@@ -14,9 +14,11 @@ Commit files related to a specific Spectra change.
 
 This is a **utility skill** (not a workflow step). It reads source file tracking data and artifact changes to stage and commit only the files belonging to one change — useful when multiple changes are in progress simultaneously.
 
-**Input**: Optionally specify a change name after `/spectra:commit` (e.g., `/spectra:commit add-auth`). If omitted, check if it can be inferred from conversation context. If vague or ambiguous you MUST prompt for available changes.
+**Input**: Optionally specify a change name after `/spectra-commit` (e.g., `/spectra-commit add-auth`). If omitted, check if it can be inferred from conversation context. If vague or ambiguous you MUST prompt for available changes.
 
 **Prerequisites**: This skill requires `git`. Run `git --version`. If git is not available (command not found or similar error), inform the user to install git and STOP.
+
+**Prerequisites**: the `spectra` CLI. When `spectra` is not found, check its install location: `%LOCALAPPDATA%\Spectra\spectra.exe` on Windows, `~/.local/bin/spectra` on macOS. When that file runs, use its full path in place of `spectra` for every remaining command, and tell the user once that `spectra` is not on this agent's PATH: fully quitting and reopening the agent (closing its window can leave it running) makes it read the current PATH. When neither runs, report the error and STOP.
 
 ## Write for the reader
 
@@ -40,7 +42,7 @@ Use the active conversation language for user-visible analysis, questions, label
 1. **Select the change**
 
    Use an explicit name, else a unique confirmed conversation target. If unresolved, list and auto-select only one candidate, otherwise ask.
-   - If `spectra list --json` returns an empty active list, inform the user there is no active change to commit. Suggest creating one with `/spectra:propose` or restoring a parked change with `spectra unpark <name>`, then STOP
+   - If `spectra list --json` returns an empty active list, inform the user there is no active change to commit. Suggest creating one with `/spectra-propose` or restoring a parked change with `spectra unpark <name>`, then STOP
    - If ambiguous, run `spectra list --json` AND `spectra list --parked --json` to get all available changes (including parked ones). Every parked change MUST be annotated with "(parked)" in the selection list, so the user never picks one without knowing. Ask the user to select using structured input if available; otherwise ask in plain text and wait for the response
    - If the user cancels the selection, end immediately — do not run any git operations
 

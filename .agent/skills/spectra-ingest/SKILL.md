@@ -14,13 +14,13 @@ Update an existing Spectra change from a plan file or conversation context.
 
 This tool has no configured plan directory. It still accepts an explicit existing plan path; bare plan-name discovery is unavailable.
 
-**Prerequisites**: Requires `spectra` CLI. If unavailable, report and STOP.
+**Prerequisites**: the `spectra` CLI. When `spectra` is not found, check its install location: `%LOCALAPPDATA%\Spectra\spectra.exe` on Windows, `~/.local/bin/spectra` on macOS. When that file runs, use its full path in place of `spectra` for every remaining command, and tell the user once that `spectra` is not on this agent's PATH: fully quitting and reopening the agent (closing its window can leave it running) makes it read the current PATH. When neither runs, report the error and STOP.
 
 **Input**: Optional existing change name or plan file:
 
-- `/spectra:ingest add-auth`
-- `/spectra:ingest ./plans/add-auth.md`
-- `/spectra:ingest`
+- `/spectra-ingest add-auth`
+- `/spectra-ingest ./plans/add-auth.md`
+- `/spectra-ingest`
 
 ## Write for the reader
 
@@ -70,7 +70,7 @@ Use the active conversation language for user-visible analysis, questions, label
 
 3. **Select the target change** (REQUIRED — ingest only updates existing changes)
 
-   Keep an explicit name, else a unique confirmed conversation target. Otherwise use the active/parked lists and auto-select only one candidate; ask only when ambiguous. Label parked candidates. With no candidates, suggest `/spectra:propose` and STOP.
+   Keep an explicit name, else a unique confirmed conversation target. Otherwise use the active/parked lists and auto-select only one candidate; ask only when ambiguous. Label parked candidates. With no candidates, suggest `/spectra-propose` and STOP.
 
    For a parked target, disclose parking. If the named ingest operation is already explicitly requested, run `spectra unpark "<name>"` as a necessary step; respect a known refusal. Otherwise ask for missing authorization. Silence does not authorize restoration.
 
@@ -122,7 +122,7 @@ For a conversation source, map the resolved context while updating artifacts.
    - When the user explicitly cancels or supersedes a requirement, remove or replace it in current proposal/design/specs; preserve unaffected content. Record a `Supersedes` decision pointing to the old decision and its replacement.
    - Remove cancelled pending tasks from the executable checklist; map each to the decision or replacement in a non-checkbox change note: cancelled pending work is not completed work.
    - Preserve completed `[x]` descriptions and touched provenance unchanged. Superseded completed behavior needs a new pending compensation or migration task linked to that history. Trace historical records by original task_desc and provenance: CLI checkbox indices differ from document task numbers; new indices cannot reinterpret old records.
-   - In the same update, repair all affected `[after: ...]` references and check for missing prerequisites and cycles with analyze/validate. Preserve existing `[P]` markers on retained tasks unchanged.
+   - In the same update, repair all affected `[after: ...]` references and check for missing prerequisites and cycles with analyze. Preserve existing `[P]` markers on retained tasks unchanged.
 
    Write updates with `--force` only for existing files:
 
@@ -134,7 +134,7 @@ For a conversation source, map the resolved context while updating artifacts.
 
    Specs use `spectra new artifact spec <capability-name> --change "<name>" --stdin --force`.
 
-   On validation failure, use the bounded validation policy below. Re-check `spectra status --change "<name>" --json` after each artifact.
+   On validation failure, follow Analyze-Fix Loop item 4 below. Re-check `spectra status --change "<name>" --json` after each artifact.
 
    Express ordering on new tasks with `[after: <task-number>]`. Leave existing `[P]` markers exactly as they are.
 
@@ -145,6 +145,7 @@ For a conversation source, map the resolved context while updating artifacts.
 5. **Inline Self-Review** (before CLI analysis)
 
    Check placeholders, consistency, scope, ambiguity, and preservation:
+   - scope: more than 15 pending tasks, any >1 hour task, or unrelated subsystems; over these limits, propose splitting into several changes or smaller tasks, keeping the root-cause solution whole. If some of those changes depend on others, name each change that is part of a dependency, the one under review included, with a two-digit order prefix (`01-`, `02-`, and so on) that places it after the changes it depends on, starting at `01` for each split; a change outside every dependency keeps its plain kebab-case name. Example: `link-issues` waits for `add-issue-config` while `refresh-readme` stands alone, so the three are `01-add-issue-config`, `02-link-issues` and `refresh-readme`.
    - quantitative claims: label every number (size, count, duration, percentage) measured or estimated. For an estimate, name the measurement that would confirm or refute it; record any decision depending on that unmeasured estimate.
    - completed tasks `[x]` still present and unchanged.
    - existing `[P]` markers preserved unchanged.
@@ -178,7 +179,7 @@ For a conversation source, map the resolved context while updating artifacts.
    spectra validate "<name>"
    ```
 
-   On failure, follow the bounded validation policy above and report the actual result.
+   On failure, follow Analyze-Fix Loop item 4 above and report the actual result.
 
 8. **Summary and next steps**
 
@@ -186,7 +187,7 @@ For a conversation source, map the resolved context while updating artifacts.
 
    With unresolved Critical or failed validation, end with blockers and next actions. Only the ready branch below offers apply.
 
-   Report completion directly, without a Done gate. With existing explicit authorization to continue apply for this target and readiness checks passed, invoke `/spectra:apply <change-name>`. Without that authorization, suggest `/spectra:apply <change-name>` as the next step and STOP. Silence does not authorize a handoff; respect a known refusal or cancellation.
+   Report completion directly, without a Done gate. With existing explicit authorization to continue apply for this target and readiness checks passed, invoke `/spectra-apply <change-name>`. Without that authorization, suggest `/spectra-apply <change-name>` as the next step and STOP. Silence does not authorize a handoff; respect a known refusal or cancellation.
 
 **Guardrails**
 

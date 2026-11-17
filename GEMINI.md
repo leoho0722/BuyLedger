@@ -1,4 +1,4 @@
-<!-- SPECTRA:START v1.3.0 -->
+<!-- SPECTRA:START v1.5.0 -->
 
 # Spectra Instructions
 
@@ -21,7 +21,7 @@ Explicit skill invocation takes precedence. Apply existing authorization within 
 discuss? → propose → apply ⇄ ingest → verify / review → archive
 
 - `discuss` is optional — skip if requirements are clear
-- Requirements change mid-work? Plan mode → `ingest` → resume `apply`
+- Requirements change mid-work? `ingest` → resume `apply`. When the user drafted the change in plan mode, that plan is the `ingest` source.
 
 ## Parked Changes
 

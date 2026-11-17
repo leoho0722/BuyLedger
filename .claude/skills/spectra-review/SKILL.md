@@ -19,6 +19,8 @@ This generated Claude Code skill runs with `context: fork` as a report-only work
 
 Run only the report core below. Return one consolidated report, then stop. Do not ask or wait for user input. Do not edit files, run rewriting formatters, stage, commit, or invoke a follow-up workflow. Missing decisions override any interactive report-core instruction: return the concrete context and missing input to the main thread, then stop. Recommendations may appear in the report, but the main thread decides what happens next.
 
+**Prerequisites**: the `spectra` CLI. When `spectra` is not found, check its install location: `%LOCALAPPDATA%\Spectra\spectra.exe` on Windows, `~/.local/bin/spectra` on macOS. When that file runs, use its full path in place of `spectra` for every remaining command, and tell the user once that `spectra` is not on this agent's PATH: fully quitting and reopening the agent (closing its window can leave it running) makes it read the current PATH. When neither runs, report the error and STOP.
+
 ---
 
 1. **Select the change**
@@ -44,7 +46,7 @@ Run only the report core below. Return one consolidated report, then stop. Do no
 5. **Review four search lenses in order**
 
    These are search lenses, not checklist categories; they SHALL NOT create a quota. Prefer a clean report over filling a category with weak findings.
-   - **Correctness**: logic, edge cases, state transitions, stale data and error paths under realistic inputs.
+   - **Correctness**: logic, edge cases, state transitions, stale data and error paths under realistic inputs; fixes that suppress a symptom while its cause remains: a swallowed error, a special case keyed to a test's input, an added retry or sleep, a default value that masks invalid state, or a disabled check.
    - **Efficiency**: repeated work, blocking, algorithm cost, wasteful IO and process spawning.
    - **Simplification and reuse**: duplication, overlooked helpers, avoidable abstractions and behavior-preserving simplifications.
    - **Convention**: divergence from local naming, boundaries, patterns or generated-output rules that creates maintenance risk.

@@ -19,6 +19,8 @@ This generated Claude Code skill runs with `context: fork` as a report-only work
 
 Run only the report core below. Return one consolidated report, then stop. Do not ask or wait for user input. Do not edit files, run rewriting formatters, stage, commit, or invoke a follow-up workflow. Missing decisions override any interactive report-core instruction: return the concrete context and missing input to the main thread, then stop. Recommendations may appear in the report, but the main thread decides what happens next.
 
+**Prerequisites**: the `spectra` CLI. When `spectra` is not found, check its install location: `%LOCALAPPDATA%\Spectra\spectra.exe` on Windows, `~/.local/bin/spectra` on macOS. When that file runs, use its full path in place of `spectra` for every remaining command, and tell the user once that `spectra` is not on this agent's PATH: fully quitting and reopening the agent (closing its window can leave it running) makes it read the current PATH. When neither runs, report the error and STOP.
+
 ---
 
 1. **Select the change**
@@ -65,7 +67,7 @@ Run only the report core below. Return one consolidated report, then stop. Do no
 5. **Verify Completeness**
 
    **Task Completion**:
-   Use `spectra list --json` task totals (`totalTasks`, `completedTasks`) for progress; tasks.md checkboxes are per-task truth. Each incomplete task is CRITICAL: recommend completing it or marking done only with verified implementation evidence.
+   Use `progress.complete`/`progress.total` from the step 3 compact JSON for progress; tasks.md checkboxes are per-task truth. Each incomplete task is CRITICAL: recommend completing it or marking done only with verified implementation evidence.
 
    **Spec Coverage**:
    With delta specs in `openspec/changes/<name>/specs/`, fetch `spectra instructions --skill verify-spec-coverage --agent claude` once and run its Spec Coverage checks. Without delta specs, skip the fetch.
@@ -86,10 +88,10 @@ Run only the report core below. Return one consolidated report, then stop. Do no
 
    Validate captured scope with `spectra scope --change "<name>" --check-snapshot "<snapshot_id>" --json` and the same supplied base. On failure, refresh scope and affected evidence; persistent instability remains unverified.
 
-   **Summary Scorecard**:
-
    ```
    ## Verification Report: <change-name>
+
+   <Final Assessment>
 
    ### Summary
    | Dimension | Status |
@@ -99,13 +101,13 @@ Run only the report core below. Return one consolidated report, then stop. Do no
    | Coherence | Followed/Issues |
    ```
 
-   Group issues by priority: CRITICAL (incomplete tasks/missing implementation), WARNING (divergence/coverage gaps), SUGGESTION (patterns/improvements). Every issue needs an actionable recommendation and file/line references.
-
    **Final Assessment**:
    - If CRITICAL issues: report them; recommend fixing and rerunning `/spectra-verify <change>` before archive.
    - If only warnings: report warnings with evidence strength and unverified items.
    - If all clear: report no conformance issues found within inspected scope, followed by execution states and any unverified items. Reserve claims of passing tests for valid execution evidence.
    - With no Critical issues, recommend "Run `/spectra-archive <change>` when ready" with the evidence limitations; task completion alone supplies no execution proof.
+
+   Group issues by priority: CRITICAL (incomplete tasks/missing implementation), WARNING (divergence/coverage gaps), SUGGESTION (patterns/improvements). Every issue needs an actionable recommendation and file/line references.
 
 **Heuristics and output**: use objective checklists, label inferences, prioritize substantive inconsistencies; uncertainty favors lower severity. Check available artifacts only and state each skipped check and reason. Use a summary table, prioritized findings and `file.ts:123` references. No vague suggestions like "consider reviewing".
 

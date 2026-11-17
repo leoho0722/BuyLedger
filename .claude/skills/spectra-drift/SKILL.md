@@ -19,6 +19,8 @@ This generated Claude Code skill runs with `context: fork` as a report-only work
 
 Run only the report core below. Return one consolidated report, then stop. Do not ask or wait for user input. Do not edit files, run rewriting formatters, stage, commit, or invoke a follow-up workflow. Missing decisions override any interactive report-core instruction: return the concrete context and missing input to the main thread, then stop. Recommendations may appear in the report, but the main thread decides what happens next.
 
+**Prerequisites**: the `spectra` CLI. When `spectra` is not found, check its install location: `%LOCALAPPDATA%\Spectra\spectra.exe` on Windows, `~/.local/bin/spectra` on macOS. When that file runs, use its full path in place of `spectra` for every remaining command, and tell the user once that `spectra` is not on this agent's PATH: fully quitting and reopening the agent (closing its window can leave it running) makes it read the current PATH. When neither runs, report the error and STOP.
+
 ---
 
 1. **Select the change**
@@ -92,5 +94,12 @@ Use the active conversation language for user-visible analysis, questions, label
 
    Present `<rendered recommended_action>` without executing it.
    ```
+
+   Read only `recommended_action`. Validate that `action_kind` is `apply`, `ingest`, or `archive`; `change_name` is non-empty; and every `flags` entry is a string flag. If validation fails, report the malformed structured action and STOP. Do not fall back to or parse `primary_recommendation`.
+
+   Render the action from this canonical mapping, appending `flags` in order:
+   - `apply` → `/spectra-apply <change_name> <flags>`
+   - `ingest` → `/spectra-ingest <change_name> <flags>`
+   - `archive` → `/spectra-archive <change_name> <flags>`
 
    Keep technical details below the plain-language conclusion. List broken anchors, blocked tasks, and maybe-resolved tasks only when non-empty. Omit empty technical detail sections entirely. Keep the report short enough to skim; the goal is to help the user decide, not to explain the scoring model.
