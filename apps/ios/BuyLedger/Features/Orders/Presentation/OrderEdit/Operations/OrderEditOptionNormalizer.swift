@@ -47,12 +47,7 @@ extension OrderEditOptionNormalizer {
         }
         let paymentMethod = draft.paymentMethod.trimmingCharacters(in: .whitespacesAndNewlines)
         if !paymentMethod.isEmpty, paymentMethods[paymentMethod] == nil {
-            paymentMethods[paymentMethod] = PaymentMethodInfo(
-                name: paymentMethod,
-                isCardless: false,
-                isBankTransfer: false,
-                isCashOnDelivery: false
-            )
+            paymentMethods[paymentMethod] = PaymentMethodInfo.withoutFlags(name: paymentMethod)
         }
         let normalizedPaymentMethods = paymentMethods.values.sorted { lhs, rhs in
             lhs.name.localizedStandardCompare(rhs.name) == .orderedAscending

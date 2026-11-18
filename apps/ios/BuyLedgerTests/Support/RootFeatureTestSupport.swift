@@ -77,11 +77,29 @@ extension RootFeatureTestSupport {
         } operation: {
             var state = build()
             if let lookupKind {
-                state.more.path.append(
-                    .lookupManagement(LookupManagementFeature.State(kind: lookupKind))
-                )
+                state.more.path.append(Self.makeLookupElement(for: lookupKind))
             }
             return state
+        }
+    }
+
+    /// 依主檔種類建立更多頁堆疊的管理畫面元素，訂單來源與付款方式各使用自己的管理畫面
+    ///
+    /// - Parameter kind: 要開啟的主檔種類
+    /// - Returns: 對應的更多頁導覽元素
+    static func makeLookupElement(for kind: LookupKind) -> MoreFeature.Path.State {
+        switch kind {
+        case .orderSource:
+            .orderSourceManagement(OrderSourceManagementFeature.State())
+
+        case .category:
+            .lookupManagement(LookupManagementFeature.State(kind: .category))
+
+        case .paymentMethod:
+            .paymentMethodManagement(PaymentMethodManagementFeature.State())
+
+        case .reconciliationStatus:
+            .lookupManagement(LookupManagementFeature.State(kind: .reconciliationStatus))
         }
     }
 
@@ -242,39 +260,34 @@ extension RootFeatureTestSupport {
         )
     }
 
-    /// 注入有等待閘門的主檔與訂單讀取替身，分別記錄讀取完成的主檔種類，以及開始讀取訂單的次數
+    /// 注入有等待閘門的主檔與訂單讀取替身，分別記錄主檔單次讀取完成的次數，以及開始讀取訂單的次數
     ///
     /// - Parameters:
     ///   - dependencies: 測試依賴集合
-    ///   - catalogs: 各種類成功讀取時回傳的目錄
-    ///   - failingKinds: 讀取失敗的主檔種類
+    ///   - catalog: 主檔讀取時回傳的目錄
+    ///   - failedKinds: 回報為讀取失敗的主檔種類
     ///   - catalogRelease: 主檔讀取的等待閘門
     ///   - orderRelease: 訂單讀取的等待閘門
-    ///   - reads: 已完成讀取的主檔種類
+    ///   - reads: 已完成的主檔讀取次數
     ///   - orderReads: 訂單讀取次數
     ///   - shouldFailOrders: 是否讓訂單讀取失敗
     static func stubCatalogAndOrders(
         _ dependencies: inout DependencyValues,
-        catalogs: [LookupKind: LookupCatalog],
-        failingKinds: Set<LookupKind> = [],
+        catalog: LookupCatalog = LookupCatalog(),
+        failedKinds: Set<LookupCatalogKind> = [],
         catalogRelease: AsyncStream<Void>,
         orderRelease: AsyncStream<Void>,
-        reads: LockIsolated<[LookupKind]>,
+        reads: LockIsolated<Int>,
         orderReads: LockIsolated<Int>,
         shouldFailOrders: Bool = false
     ) {
-        let fetchItems: LookupService.FetchItems = { kind throws(PersistenceError) in
+        let fetchCatalog: LookupService.FetchCatalog = {
             var iterator = catalogRelease.makeAsyncIterator()
             _ = await iterator.next()
             reads.withValue {
-                $0.append(kind)
+                $0 += 1
             }
-            guard !failingKinds.contains(kind) else {
-                throw .fetchFailed(
-                    underlying: TestDependencies.makeUnderlyingError(message: "lookup")
-                )
-            }
-            return catalogs[kind] ?? LookupCatalog()
+            return LookupCatalogReadResult(catalog: catalog, failedKinds: failedKinds)
         }
         let fetchOrders: OrderService.FetchOrders = { () throws(PersistenceError) in
             orderReads.withValue {
@@ -289,7 +302,7 @@ extension RootFeatureTestSupport {
             }
             return []
         }
-        dependencies.lookupService.fetchItems = fetchItems
+        dependencies.lookupService.fetchCatalog = fetchCatalog
         dependencies.orderService.fetchOrders = fetchOrders
     }
 
@@ -374,19 +387,19 @@ extension RootFeatureTestSupport {
     ///
     /// - Parameters:
     ///   - store: 已釋放主檔讀取的測試 `store`
-    ///   - catalogs: 預期的各種類回應
+    ///   - result: 預期的單次讀取結果
     ///   - expectedCatalog: 預期的完整目錄，由案例以字面值提供
     ///   - hasLoaded: 是否四種皆讀取成功
     ///   - shouldLoadOrders: 是否開始新的訂單讀取，已載入的訂單不重讀
     @MainActor
     static func receiveCatalogResponse(
         in store: TestStoreOf<RootFeature>,
-        catalogs: [LookupKind: LookupCatalog],
+        result: LookupCatalogReadResult,
         expectedCatalog: LookupCatalog,
         hasLoaded: Bool,
         shouldLoadOrders: Bool = true
     ) async {
-        await store.receive(\.more.catalog.catalogResponse, catalogs) {
+        await store.receive(\.more.catalog.catalogResponse, result) {
             $0.more.catalog.isLoading = false
             $0.more.catalog.hasLoaded = hasLoaded
             $0.more.catalog.$catalog.withLock {

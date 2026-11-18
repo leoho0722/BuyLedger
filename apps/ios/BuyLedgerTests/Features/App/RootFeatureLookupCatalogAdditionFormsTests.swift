@@ -35,6 +35,7 @@ struct RootFeatureLookupCatalogAdditionFormsTests {
             $0.lookupService.addItem = { _, _ in
                 var iterator = release.stream.makeAsyncIterator()
                 _ = await iterator.next()
+                return LookupCatalog(categories: ["美妝", "香氛"])
             }
         }
         await store.send(
@@ -101,6 +102,7 @@ struct RootFeatureLookupCatalogAdditionFormsTests {
             $0.lookupService.addItem = { _, _ in
                 var iterator = release.stream.makeAsyncIterator()
                 _ = await iterator.next()
+                return LookupCatalog(categories: ["美妝", "香氛"])
             }
         }
         await store.send(
@@ -160,6 +162,7 @@ struct RootFeatureLookupCatalogAdditionFormsTests {
             $0.lookupService.addItem = { _, _ in
                 var iterator = release.stream.makeAsyncIterator()
                 _ = await iterator.next()
+                return LookupCatalog(categories: ["美妝", "香氛"])
             }
         }
 

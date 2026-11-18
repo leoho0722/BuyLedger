@@ -20,7 +20,7 @@ struct LookupServiceRenameNoOpsTests {
     /// - Throws: fixture 寫入或資料庫讀取失敗時丟出 `.saveFailed(underlying:)` 或
     ///   `.fetchFailed(underlying:)`；未讀回訂單時由 `#require` 丟出測試斷言錯誤
     @Test(arguments: LookupRenameOperation.allCases)
-    func normalizedRenameTarget_目標名稱為空白_不開交易且保留所有資料(operation: LookupRenameOperation) async throws {
+    func renameItem_目標名稱為空白_不開交易且保留所有資料(operation: LookupRenameOperation) async throws {
         // Given
         let database = BuyLedgerDatabaseTestSupport.makeInMemoryDatabase()
         let fixture = try await Self.seedRenameFixture(in: database)
@@ -61,7 +61,7 @@ struct LookupServiceRenameNoOpsTests {
     /// - Throws: fixture 寫入或資料庫讀取失敗時丟出 `.saveFailed(underlying:)` 或
     ///   `.fetchFailed(underlying:)`；未讀回訂單時由 `#require` 丟出測試斷言錯誤
     @Test(arguments: LookupRenameOperation.allCases)
-    func normalizedRenameTarget_目標名稱未變_不開交易且保留所有資料(operation: LookupRenameOperation) async throws {
+    func renameItem_目標名稱未變_不開交易且保留所有資料(operation: LookupRenameOperation) async throws {
         // Given
         let database = BuyLedgerDatabaseTestSupport.makeInMemoryDatabase()
         let fixture = try await Self.seedRenameFixture(in: database)
@@ -289,25 +289,25 @@ private extension LookupServiceRenameNoOpsTests {
     ) async throws(PersistenceError) {
         switch operation {
         case .orderSource:
-            try await lookupService.renameItem(
+            _ = try await lookupService.renameItem(
                 .orderSource,
                 LookupItemRename(oldName: oldName, newName: newName)
             )
 
         case .category:
-            try await lookupService.renameItem(
+            _ = try await lookupService.renameItem(
                 .category,
                 LookupItemRename(oldName: oldName, newName: newName)
             )
 
         case .paymentMethod:
-            try await lookupService.renameItem(
+            _ = try await lookupService.renameItem(
                 .paymentMethod,
                 LookupItemRename(oldName: oldName, newName: newName)
             )
 
         case .reconciliationStatus:
-            try await lookupService.renameItem(
+            _ = try await lookupService.renameItem(
                 .reconciliationStatus,
                 LookupItemRename(oldName: oldName, newName: newName)
             )

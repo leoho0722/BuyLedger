@@ -14,6 +14,7 @@ import Testing
 /// `BuyLedgerMigrationPlan` 的單元測試，涵蓋 V15 至 V17 的遷移與同版本資料庫開啟
 struct SchemaMigrationTests {
 
+    // spectra-scenario: schema-migration-plan / Retained shadows do not read a domain type
     /// 驗證 V15 升至 V16 後，對帳狀態與對帳主檔都保留
     ///
     /// - Throws: 暫存 store 建立、遷移或資料讀取失敗時丟出錯誤；遷移後筆數不是 2 時由 `#require` 丟出
@@ -54,6 +55,7 @@ struct SchemaMigrationTests {
         #expect(statuses.sorted() == masterNames.sorted())
     }
 
+    // spectra-scenario: schema-migration-plan / Retained shadows do not read a domain type
     /// 驗證 V16 資料庫以 V16 schema 重新開啟後，陣列欄位、對帳狀態與照片都保留
     ///
     /// - Throws: 暫存 store 建立、資料寫入或讀取失敗時丟出錯誤；讀回筆數不是 1 時由 `#require` 丟出
@@ -75,11 +77,32 @@ struct SchemaMigrationTests {
             let context = ModelContext(container)
             context.insert(
                 BuyLedgerSchemaV16.OrderRecord(
-                    order: Self.makeOrder(
-                        id: "BL-V16-001",
-                        photos: [photo],
-                        reconciliationStatus: "對帳成功"
-                    )
+                    id: "BL-V16-001",
+                    customer: LedgerCustomer(name: "測試客戶", initials: "VX", tier: .regular),
+                    status: .confirmed,
+                    currency: "TWD",
+                    date: Date(timeIntervalSince1970: 1_700_000_000),
+                    items: [],
+                    itemCost: 0,
+                    domesticShipping: 100,
+                    internationalShipping: 200,
+                    foreignDomesticShipping: 0,
+                    cardFeeRate: 0,
+                    platformFeeRate: 0,
+                    paymentFeeRate: 0,
+                    chargedAmount: 0,
+                    cardlessDeductionAmount: 0,
+                    cardlessSupplementAmount: 0,
+                    orderSource: "蝦皮",
+                    categories: ["美妝", "服飾"],
+                    paymentMethod: "orders.list.label.cashDelivery",
+                    notes: "",
+                    reconciliationStatus: "對帳成功",
+                    campaignNames: ["春團", "夏團"],
+                    paymentReceiptStatus: "pending",
+                    isCashOnDelivery: true,
+                    photos: [photo],
+                    mergedSourceIDs: ["BL-SRC-001", "BL-SRC-002"]
                 )
             )
             try context.save()
@@ -174,6 +197,42 @@ struct SchemaMigrationTests {
         )
     }
 
+    // spectra-scenario: schema-migration-plan / Retained shadows do not read a domain type / versions locked after this change
+    /// 驗證遷移計畫依序為 V15 (下限)、V16 (保留)、V17 (目標)，保留版本的訂單、訂單來源與付款方式實體用凍結型別，目標版本用頂層型別
+    ///
+    /// - Parameter scenario: 受測版本、它在遷移計畫中的位置，以及是否使用頂層型別
+    @Test(arguments: [
+        SchemaRoleCase(schema: BuyLedgerSchemaV15.self, planIndex: 0, usesTopLevelTypes: false),
+        SchemaRoleCase(schema: BuyLedgerSchemaV16.self, planIndex: 1, usesTopLevelTypes: false),
+        SchemaRoleCase(schema: BuyLedgerSchemaV17.self, planIndex: 2, usesTopLevelTypes: true),
+    ])
+    func models_各版本訂單與主檔實體_保留版本用凍結型別且目標版本用頂層型別(scenario: SchemaRoleCase) {
+        // Given
+        let topLevelTypes: [any PersistentModel.Type] = [
+            OrderRecord.self,
+            OrderSourceRecord.self,
+            PaymentMethodRecord.self,
+        ]
+        let entityNames = ["OrderRecord", "OrderSourceRecord", "PaymentMethodRecord"]
+
+        // When
+        let models = scenario.schema.models
+        let modelIDs = Set(models.map { ObjectIdentifier($0) })
+        let modelNames = models.map { String(describing: $0) }
+        let planIDs = BuyLedgerMigrationPlan.schemas.map { ObjectIdentifier($0) }
+
+        // Then
+        #expect(planIDs.count == 3)
+        #expect(planIDs[scenario.planIndex] == ObjectIdentifier(scenario.schema))
+        for type in topLevelTypes {
+            #expect(modelIDs.contains(ObjectIdentifier(type)) == scenario.usesTopLevelTypes)
+        }
+        for name in entityNames {
+            #expect(modelNames.contains(name))
+        }
+    }
+
+    // spectra-scenario: schema-migration-plan / Retained shadows do not read a domain type
     /// 驗證 V16 升至 V17 後，訂單照片與對帳狀態主檔都保留
     ///
     /// - Throws: 暫存 store 建立、遷移或資料讀取失敗時丟出錯誤；遷移後筆數不是 2 時由 `#require` 丟出
@@ -322,6 +381,19 @@ extension SchemaMigrationTests {
         let hasSyncEntities: Bool
     }
 
+    /// 各 schema 版本在遷移計畫中的角色案例，指定訂單與主檔實體是否使用頂層型別
+    struct SchemaRoleCase: Sendable {
+
+        /// 受測的 schema 版本
+        let schema: any VersionedSchema.Type
+
+        /// 該版本在 `BuyLedgerMigrationPlan.schemas` 中的位置
+        let planIndex: Int
+
+        /// 訂單、訂單來源與付款方式實體是否使用頂層型別，否則為該版本的凍結型別
+        let usesTopLevelTypes: Bool
+    }
+
     /// 代表尚未建立單欄索引的測試 schema
     ///
     /// - Note: `@Model` 巨集展開在檔案層級，巢狀型別不能是 `private`
@@ -461,11 +533,32 @@ private extension SchemaMigrationTests {
         for (index, status) in reconciliationStatuses.enumerated() {
             context.insert(
                 BuyLedgerSchemaV15.OrderRecord(
-                    order: makeOrder(
-                        id: String(format: "BL-V15-%03d", index),
-                        photos: [photo],
-                        reconciliationStatus: status
-                    )
+                    id: String(format: "BL-V15-%03d", index),
+                    customer: LedgerCustomer(name: "測試客戶", initials: "VX", tier: .regular),
+                    status: .confirmed,
+                    currency: "TWD",
+                    date: Date(timeIntervalSince1970: 1_700_000_000),
+                    items: [],
+                    itemCost: 0,
+                    domesticShipping: 100,
+                    internationalShipping: 200,
+                    foreignDomesticShipping: 0,
+                    cardFeeRate: 0,
+                    platformFeeRate: 0,
+                    paymentFeeRate: 0,
+                    chargedAmount: 0,
+                    cardlessDeductionAmount: 0,
+                    cardlessSupplementAmount: 0,
+                    orderSource: "蝦皮",
+                    categories: ["美妝", "服飾"],
+                    paymentMethod: "orders.list.label.cashDelivery",
+                    notes: "",
+                    verificationStatus: status,
+                    campaignNames: ["春團", "夏團"],
+                    paymentReceiptStatus: "pending",
+                    isCashOnDelivery: true,
+                    photos: [photo],
+                    mergedSourceIDs: ["BL-SRC-001", "BL-SRC-002"]
                 )
             )
         }
@@ -609,7 +702,32 @@ private extension SchemaMigrationTests {
         for (id, photos) in sortedOrderPhotos {
             context.insert(
                 BuyLedgerSchemaV16.OrderRecord(
-                    order: makeOrder(id: id, photos: photos, reconciliationStatus: "對帳成功")
+                    id: id,
+                    customer: LedgerCustomer(name: "測試客戶", initials: "VX", tier: .regular),
+                    status: .confirmed,
+                    currency: "TWD",
+                    date: Date(timeIntervalSince1970: 1_700_000_000),
+                    items: [],
+                    itemCost: 0,
+                    domesticShipping: 100,
+                    internationalShipping: 200,
+                    foreignDomesticShipping: 0,
+                    cardFeeRate: 0,
+                    platformFeeRate: 0,
+                    paymentFeeRate: 0,
+                    chargedAmount: 0,
+                    cardlessDeductionAmount: 0,
+                    cardlessSupplementAmount: 0,
+                    orderSource: "蝦皮",
+                    categories: ["美妝", "服飾"],
+                    paymentMethod: "orders.list.label.cashDelivery",
+                    notes: "",
+                    reconciliationStatus: "對帳成功",
+                    campaignNames: ["春團", "夏團"],
+                    paymentReceiptStatus: "pending",
+                    isCashOnDelivery: true,
+                    photos: photos,
+                    mergedSourceIDs: ["BL-SRC-001", "BL-SRC-002"]
                 )
             )
         }

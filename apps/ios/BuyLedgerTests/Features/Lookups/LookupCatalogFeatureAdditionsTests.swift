@@ -15,6 +15,7 @@ import Testing
 @MainActor
 struct LookupCatalogFeatureAdditionsTests {
 
+    // spectra-scenario: lookup-management / A write adopts the catalog read in its transaction
     /// 驗證新增成功時，名稱加入目錄，並回報 `isStored` 為 `true`
     @Test
     func additionRequested_寫入成功_更新目錄並回報已儲存() async {
@@ -36,6 +37,7 @@ struct LookupCatalogFeatureAdditionsTests {
                 $0.date = .constant(TestDependencies.fixedNow)
                 $0.calendar = TestDependencies.fixedCalendar
                 $0.lookupService.addItem = { _, _ in
+                    LookupCatalog(categories: ["美妝", "香氛"])
                 }
             }
 
@@ -53,6 +55,7 @@ struct LookupCatalogFeatureAdditionsTests {
         }
     }
 
+    // spectra-scenario: lookup-management / A failing catalog read fails the write
     /// 驗證新增失敗時，目錄維持不變，並回報 `isStored` 為 `false`
     @Test
     func additionRequested_寫入失敗_目錄不變並回報未儲存() async {
@@ -121,6 +124,7 @@ struct LookupCatalogFeatureAdditionsTests {
         }
     }
 
+    // spectra-scenario: lookup-management / A write adopts the catalog read in its transaction
     /// 驗證新增付款方式成功時，`paymentMethods` 保留名稱與付款方式旗標，並回報已儲存
     @Test
     func additionRequested_新增付款方式成功_保留付款方式旗標() async {
@@ -142,6 +146,16 @@ struct LookupCatalogFeatureAdditionsTests {
                 $0.date = .constant(TestDependencies.fixedNow)
                 $0.calendar = TestDependencies.fixedCalendar
                 $0.lookupService.addItem = { _, _ in
+                    LookupCatalog(paymentMethods: [
+                        PaymentMethodInfo(
+                            name: "信用卡",
+                            flags: PaymentMethodFlags(
+                                isCardless: true,
+                                isBankTransfer: false,
+                                isCashOnDelivery: true
+                            )
+                        ),
+                    ])
                 }
             }
 

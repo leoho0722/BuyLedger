@@ -129,7 +129,7 @@ struct OrdersFeatureOptionWritesTests {
         await store.finish()
     }
 
-    /// 驗證根功能回報無卡付款方式新增成功時，表單的付款方式選項加入該項並選為草稿付款方式，`isSelectedPaymentMethodCardless` 為 `true`
+    /// 驗證根功能回報無卡付款方式新增成功時，表單的付款方式選項加入該項並選為草稿付款方式，`selectedPaymentMethodFlags` 的無卡旗標為 `true`
     @Test
     func rootRequest_新增無卡付款方式成功_表單選項與選取保留旗標() async {
         // Given
@@ -175,7 +175,10 @@ struct OrdersFeatureOptionWritesTests {
         #expect(
             store.state.presentation.destination?.edit?.pickers.options.paymentMethods == [info]
         )
-        #expect(store.state.presentation.destination?.edit?.isSelectedPaymentMethodCardless == true)
+        #expect(
+            store.state.presentation.destination?.edit?.selectedPaymentMethodFlags.isCardless
+                == true
+        )
         await store.finish()
     }
 

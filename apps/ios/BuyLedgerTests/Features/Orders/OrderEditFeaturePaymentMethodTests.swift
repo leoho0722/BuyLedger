@@ -46,7 +46,7 @@ struct OrderEditFeaturePaymentMethodTests {
         PaymentMethodCardlessCase(paymentMethod: "無卡存款", isCardless: true),
         PaymentMethodCardlessCase(paymentMethod: "未知付款方式", isCardless: false),
     ])
-    func isSelectedPaymentMethodCardless_依付款方式查主檔_回傳無卡旗標(testCase: PaymentMethodCardlessCase) {
+    func selectedPaymentMethodFlags_依付款方式查主檔_回傳無卡旗標(testCase: PaymentMethodCardlessCase) {
         // Given
         var state = OrderEditFeature.State(
             id: UUID(0),
@@ -59,7 +59,7 @@ struct OrderEditFeaturePaymentMethodTests {
         state.draft.paymentMethod = testCase.paymentMethod
 
         // When
-        let isActualCardless = state.isSelectedPaymentMethodCardless
+        let isActualCardless = state.selectedPaymentMethodFlags.isCardless
 
         // Then
         #expect(isActualCardless == testCase.isCardless)
@@ -100,7 +100,7 @@ struct OrderEditFeaturePaymentMethodTests {
         BankTransferCase(paymentMethod: "信用卡", isBankTransfer: false),
         BankTransferCase(paymentMethod: "orders.edit.label.bankTransfer", isBankTransfer: true),
     ])
-    func isSelectedPaymentMethodBankTransfer_依付款方式查主檔_回傳匯款旗標(testCase: BankTransferCase) {
+    func selectedPaymentMethodFlags_依付款方式查主檔_回傳匯款旗標(testCase: BankTransferCase) {
         // Given
         var state = OrderEditFeature.State(
             id: UUID(0),
@@ -113,7 +113,7 @@ struct OrderEditFeaturePaymentMethodTests {
         state.draft.paymentMethod = testCase.paymentMethod
 
         // When
-        let isActualBankTransfer = state.isSelectedPaymentMethodBankTransfer
+        let isActualBankTransfer = state.selectedPaymentMethodFlags.isBankTransfer
 
         // Then
         #expect(isActualBankTransfer == testCase.isBankTransfer)

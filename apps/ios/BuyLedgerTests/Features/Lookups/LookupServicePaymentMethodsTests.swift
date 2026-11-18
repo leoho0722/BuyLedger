@@ -17,26 +17,26 @@ struct LookupServicePaymentMethodsTests {
     /// - Throws: 查詢失敗時丟出 `PersistenceError.fetchFailed(underlying:)`；
     ///   儲存失敗時丟出 `PersistenceError.saveFailed(underlying:)`
     @Test
-    func fetchItems_付款方式多種名稱_依自然語言順序排序() async throws {
+    func fetchCatalog_付款方式多種名稱_依自然語言順序排序() async throws {
         // Given
         let service = LookupServiceTestSupport.makeService(
             database: BuyLedgerDatabaseTestSupport.makeInMemoryDatabase()
         )
-        try await service.addItem(
+        _ = try await service.addItem(
             .paymentMethod,
             LookupItemAddition(name: "Record 10", flags: .none)
         )
-        try await service.addItem(
+        _ = try await service.addItem(
             .paymentMethod,
             LookupItemAddition(name: "Record 2", flags: .none)
         )
-        try await service.addItem(
+        _ = try await service.addItem(
             .paymentMethod,
             LookupItemAddition(name: "Record 1", flags: .none)
         )
 
         // When
-        let paymentMethods = try await service.fetchItems(.paymentMethod).paymentMethods
+        let paymentMethods = await service.fetchCatalog().catalog.paymentMethods
 
         // Then
         #expect(paymentMethods.map(\.name) == ["Record 1", "Record 2", "Record 10"])
@@ -58,13 +58,13 @@ struct LookupServicePaymentMethodsTests {
         )
 
         // When
-        try await service.addItem(
+        _ = try await service.addItem(
             .paymentMethod,
             LookupItemAddition(name: scenario.rawName, flags: .none)
         )
 
         // Then
-        let paymentMethods = try await service.fetchItems(.paymentMethod).paymentMethods
+        let paymentMethods = await service.fetchCatalog().catalog.paymentMethods
         #expect(paymentMethods.map(\.name) == scenario.expectedNames)
     }
 
@@ -107,13 +107,13 @@ struct LookupServicePaymentMethodsTests {
         let expectedPaymentMethod = PaymentMethodInfo(name: scenario.name, flags: scenario.flags)
 
         // When
-        try await service.addItem(
+        _ = try await service.addItem(
             .paymentMethod,
             LookupItemAddition(name: scenario.name, flags: scenario.flags)
         )
 
         // Then
-        let paymentMethods = try await service.fetchItems(.paymentMethod).paymentMethods
+        let paymentMethods = await service.fetchCatalog().catalog.paymentMethods
         #expect(paymentMethods == [expectedPaymentMethod])
     }
 
@@ -132,16 +132,16 @@ struct LookupServicePaymentMethodsTests {
             isBankTransfer: true,
             isCashOnDelivery: true
         )
-        try await service.addItem(
+        _ = try await service.addItem(
             .paymentMethod,
             LookupItemAddition(name: "綠界", flags: originalFlags)
         )
 
         // When
-        try await service.addItem(.paymentMethod, LookupItemAddition(name: "綠界", flags: .none))
+        _ = try await service.addItem(.paymentMethod, LookupItemAddition(name: "綠界", flags: .none))
 
         // Then
-        let paymentMethods = try await service.fetchItems(.paymentMethod).paymentMethods
+        let paymentMethods = await service.fetchCatalog().catalog.paymentMethods
         #expect(paymentMethods == [PaymentMethodInfo(name: "綠界", flags: .none)])
     }
 
@@ -165,7 +165,7 @@ struct LookupServicePaymentMethodsTests {
             isBankTransfer: true,
             isCashOnDelivery: false
         )
-        try await service.addItem(
+        _ = try await service.addItem(
             .paymentMethod,
             LookupItemAddition(name: "匯款", flags: originalFlags)
         )
@@ -174,7 +174,7 @@ struct LookupServicePaymentMethodsTests {
         _ = try await service.applyPaymentMethodEdit("匯款", "匯款", updatedFlags)
 
         // Then
-        let paymentMethods = try await service.fetchItems(.paymentMethod).paymentMethods
+        let paymentMethods = await service.fetchCatalog().catalog.paymentMethods
         #expect(paymentMethods == [PaymentMethodInfo(name: "匯款", flags: updatedFlags)])
     }
 
@@ -188,14 +188,20 @@ struct LookupServicePaymentMethodsTests {
         let service = LookupServiceTestSupport.makeService(
             database: BuyLedgerDatabaseTestSupport.makeInMemoryDatabase()
         )
-        try await service.addItem(.paymentMethod, LookupItemAddition(name: "保留項目", flags: .none))
-        try await service.addItem(.paymentMethod, LookupItemAddition(name: "待刪項目", flags: .none))
+        _ = try await service.addItem(
+            .paymentMethod,
+            LookupItemAddition(name: "保留項目", flags: .none)
+        )
+        _ = try await service.addItem(
+            .paymentMethod,
+            LookupItemAddition(name: "待刪項目", flags: .none)
+        )
 
         // When
-        try await service.removeItem(.paymentMethod, "待刪項目")
+        _ = try await service.removeItem(.paymentMethod, "待刪項目")
 
         // Then
-        let paymentMethods = try await service.fetchItems(.paymentMethod).paymentMethods
+        let paymentMethods = await service.fetchCatalog().catalog.paymentMethods
         #expect(paymentMethods == [PaymentMethodInfo(name: "保留項目", flags: .none)])
     }
 
@@ -209,13 +215,16 @@ struct LookupServicePaymentMethodsTests {
         let service = LookupServiceTestSupport.makeService(
             database: BuyLedgerDatabaseTestSupport.makeInMemoryDatabase()
         )
-        try await service.addItem(.paymentMethod, LookupItemAddition(name: "保留項目", flags: .none))
+        _ = try await service.addItem(
+            .paymentMethod,
+            LookupItemAddition(name: "保留項目", flags: .none)
+        )
 
         // When
-        try await service.removeItem(.paymentMethod, "不存在的項目")
+        _ = try await service.removeItem(.paymentMethod, "不存在的項目")
 
         // Then
-        let paymentMethods = try await service.fetchItems(.paymentMethod).paymentMethods
+        let paymentMethods = await service.fetchCatalog().catalog.paymentMethods
         #expect(paymentMethods == [PaymentMethodInfo(name: "保留項目", flags: .none)])
     }
 }

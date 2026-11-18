@@ -37,7 +37,7 @@ struct PaymentMethodEditFormFeatureTests {
 
     /// 驗證付款方式表單輸入名稱時，畫面送出 `draftName` 自己的 binding action，`State` 的草稿更新為新值
     ///
-    /// - Note: 畫面綁定 `$editStore.draftName`
+    /// - Note: 畫面綁定 `$store.draftName`
     @Test
     func binding_草稿名稱改為新值_寫入草稿() async {
         // Given
@@ -58,7 +58,7 @@ struct PaymentMethodEditFormFeatureTests {
 
     /// 驗證付款方式表單切換貨到付款旗標時，畫面送出旗標自己的 binding action，`State` 的旗標更新為開啟
     ///
-    /// - Note: 畫面綁定 `$editStore.isDraftCashOnDelivery`
+    /// - Note: 畫面綁定 `$store.isDraftCashOnDelivery`
     @Test
     func binding_切換貨到付款旗標_寫入旗標() async {
         // Given

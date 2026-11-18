@@ -33,8 +33,11 @@ struct OrderMergeSavePlan: Equatable, Sendable {
     ///   - orders: 合併前的訂單
     ///   - newOrderID: 新訂單完整編號來源
     init(edit: OrderEditFeature.State, orders: [LedgerOrder], newOrderID: () -> String) {
-        let result = OrderDraft.resolveWriteResult(
-            edit,
+        let result = edit.draft.resolveWriteResult(
+            original: edit.original,
+            photos: edit.photos,
+            mergeSourceIDs: edit.mergeSourceIDs,
+            paymentMethodFlags: edit.selectedPaymentMethodFlags,
             existingOrders: orders,
             newOrderID: newOrderID
         )

@@ -117,7 +117,7 @@ struct OrderEditCampaignOptionsTests {
                 Campaign.fixture(id: "MARCH", name: "March-TW", status: .closed),
             ]
         }
-        let draft = OrderMerge.makeDraft(
+        let merged = OrderMerge.merged(
             primary: primary,
             secondary: secondary,
             now: TestDependencies.fixedNow
@@ -167,7 +167,7 @@ struct OrderEditCampaignOptionsTests {
 
         // When
         await store.send(
-            .presentation(.delegate(.mergeConfirmationDue(draft: draft, keptPhotos: [])))
+            .presentation(.delegate(.mergeConfirmationDue(merged: merged, keptPhotos: [])))
         ) {
             $0.presentation.destination = .edit(expected)
         }

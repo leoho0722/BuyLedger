@@ -38,11 +38,11 @@ struct ToolReadableWidthGuardTests {
             modifier: ".blReadableScrollContent(.form)"
         ),
         Expectation(
-            path: "BuyLedger/Features/Lookups/Presentation/Root/Views/LookupItemList.swift",
+            path: "BuyLedger/Features/Lookups/Presentation/Components/LookupItemList.swift",
             modifier: ".blReadableScrollContent(.text)"
         ),
         Expectation(
-            path: "BuyLedger/Features/Lookups/Presentation/Root/Views/LookupNameEditorSheet.swift",
+            path: "BuyLedger/Features/Lookups/Presentation/Components/LookupNameEditorSheet.swift",
             modifier: ".blReadableScrollContent(.form)"
         ),
         Expectation(
@@ -198,8 +198,7 @@ private extension ToolReadableWidthGuardTests {
                     continue
                 }
                 guard let open = openingBrace(in: chars, after: keywordStart + keyword.count),
-                      let close = closingBrace(in: chars, openedAt: open)
-                else {
+                      let close = closingBrace(in: chars, openedAt: open) else {
                     continue
                 }
                 if skipWhitespace(in: chars, from: close + 1) == start {
@@ -226,8 +225,7 @@ private extension ToolReadableWidthGuardTests {
                 let nameStart = skipWhitespace(in: chars, from: start + keyword.count)
                 guard matchesWord(typeName, in: chars, at: nameStart),
                       let open = openingBrace(in: chars, after: nameStart + typeName.count),
-                      let close = closingBrace(in: chars, openedAt: open)
-                else {
+                      let close = closingBrace(in: chars, openedAt: open) else {
                     continue
                 }
                 scopes.append(open...close)

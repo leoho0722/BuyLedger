@@ -36,7 +36,13 @@ struct OrderDraftTests {
         editState.draft.paymentMethod = ""
 
         // When
-        let result = OrderDraft.resolveWriteResult(editState, existingOrders: [existing]) {
+        let result = editState.draft.resolveWriteResult(
+            original: editState.original,
+            photos: editState.photos,
+            mergeSourceIDs: editState.mergeSourceIDs,
+            paymentMethodFlags: editState.selectedPaymentMethodFlags,
+            existingOrders: [existing]
+        ) {
             "unused"
         }
 
@@ -60,7 +66,13 @@ struct OrderDraftTests {
         editState.draft.paymentMethod = ""
 
         // When
-        let result = OrderDraft.resolveWriteResult(editState, existingOrders: []) { "GENID" }
+        let result = editState.draft.resolveWriteResult(
+            original: editState.original,
+            photos: editState.photos,
+            mergeSourceIDs: editState.mergeSourceIDs,
+            paymentMethodFlags: editState.selectedPaymentMethodFlags,
+            existingOrders: []
+        ) { "GENID" }
 
         // Then
         #expect(result.order.customer.name == "未命名客戶")
@@ -98,7 +110,13 @@ struct OrderDraftTests {
         editState.draft.reconciliationStatus = "已對帳"
 
         // When
-        let result = OrderDraft.resolveWriteResult(editState, existingOrders: []) { "GENID" }
+        let result = editState.draft.resolveWriteResult(
+            original: editState.original,
+            photos: editState.photos,
+            mergeSourceIDs: editState.mergeSourceIDs,
+            paymentMethodFlags: editState.selectedPaymentMethodFlags,
+            existingOrders: []
+        ) { "GENID" }
 
         // Then
         #expect(result.order.cardlessDeductionAmount == 0)
@@ -132,7 +150,13 @@ struct OrderDraftTests {
         editState.draft.reconciliationStatus = " 已對帳 "
 
         // When
-        let result = OrderDraft.resolveWriteResult(editState, existingOrders: []) { "GENID" }
+        let result = editState.draft.resolveWriteResult(
+            original: editState.original,
+            photos: editState.photos,
+            mergeSourceIDs: editState.mergeSourceIDs,
+            paymentMethodFlags: editState.selectedPaymentMethodFlags,
+            existingOrders: []
+        ) { "GENID" }
 
         // Then
         #expect(result.order.cardlessDeductionAmount == 500)
@@ -150,7 +174,13 @@ struct OrderDraftTests {
         editState.draft.paymentFeeRate = 2
 
         // When
-        let result = OrderDraft.resolveWriteResult(editState, existingOrders: []) { "GENID" }
+        let result = editState.draft.resolveWriteResult(
+            original: editState.original,
+            photos: editState.photos,
+            mergeSourceIDs: editState.mergeSourceIDs,
+            paymentMethodFlags: editState.selectedPaymentMethodFlags,
+            existingOrders: []
+        ) { "GENID" }
 
         // Then
         #expect(result.order.cardFeeRate == 1)
@@ -170,7 +200,13 @@ struct OrderDraftTests {
         editState.draft.foreignDomesticShipping = -30
 
         // When
-        let result = OrderDraft.resolveWriteResult(editState, existingOrders: []) { "GENID" }
+        let result = editState.draft.resolveWriteResult(
+            original: editState.original,
+            photos: editState.photos,
+            mergeSourceIDs: editState.mergeSourceIDs,
+            paymentMethodFlags: editState.selectedPaymentMethodFlags,
+            existingOrders: []
+        ) { "GENID" }
 
         // Then
         #expect(result.order.chargedAmount == 0)
@@ -189,7 +225,13 @@ struct OrderDraftTests {
         editState.draft.campaignNames = ["A團", " A團 ", "", "B團"]
 
         // When
-        let result = OrderDraft.resolveWriteResult(editState, existingOrders: []) { "GENID" }
+        let result = editState.draft.resolveWriteResult(
+            original: editState.original,
+            photos: editState.photos,
+            mergeSourceIDs: editState.mergeSourceIDs,
+            paymentMethodFlags: editState.selectedPaymentMethodFlags,
+            existingOrders: []
+        ) { "GENID" }
 
         // Then
         #expect(result.order.categories == ["美妝", "服飾"])
@@ -213,7 +255,13 @@ struct OrderDraftTests {
         editState.draft.notes = "   "
 
         // When
-        let result = OrderDraft.resolveWriteResult(editState, existingOrders: [existing]) {
+        let result = editState.draft.resolveWriteResult(
+            original: editState.original,
+            photos: editState.photos,
+            mergeSourceIDs: editState.mergeSourceIDs,
+            paymentMethodFlags: editState.selectedPaymentMethodFlags,
+            existingOrders: [existing]
+        ) {
             "unused"
         }
 

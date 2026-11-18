@@ -10,7 +10,7 @@ import Testing
 
 @testable import BuyLedger
 
-/// `OrderMerge` 的單元測試，涵蓋草稿金額、費率、備註、付款方式與品項的合併規則
+/// `OrderMerge` 的單元測試，涵蓋合併後訂單的金額、費率、備註、付款方式與品項規則
 struct OrderMergeTests {
 
     // MARK: - Properties
@@ -18,9 +18,10 @@ struct OrderMergeTests {
     /// 固定的合併當下時間
     private static let mergeDate = Date(timeIntervalSince1970: 1_777_000_000)
 
+    // spectra-scenario: order-merge / Amount fields are summed
     /// 驗證主副金額欄位合併時各自加總
     @Test
-    func makeDraft_主副金額欄位_各項加總() {
+    func merged_主副金額欄位_各項加總() {
         // Given
         let primary = Self.makeOrder(
             id: "P",
@@ -44,25 +45,26 @@ struct OrderMergeTests {
         )
 
         // When
-        let draft = OrderMerge.makeDraft(
+        let merged = OrderMerge.merged(
             primary: primary,
             secondary: secondary,
             now: Self.mergeDate
         ) { _ in false }
 
         // Then
-        #expect(draft.chargedAmount == 3_000)
-        #expect(draft.itemCost == 1_500)
-        #expect(draft.domesticShipping == 140)
-        #expect(draft.internationalShipping == 300)
-        #expect(draft.foreignDomesticShipping == 70)
-        #expect(draft.cardlessDeductionAmount == 60)
-        #expect(draft.cardlessSupplementAmount == 25)
+        #expect(merged.chargedAmount == 3_000)
+        #expect(merged.itemCost == 1_500)
+        #expect(merged.domesticShipping == 140)
+        #expect(merged.internationalShipping == 300)
+        #expect(merged.foreignDomesticShipping == 70)
+        #expect(merged.cardlessDeductionAmount == 60)
+        #expect(merged.cardlessSupplementAmount == 25)
     }
 
+    // spectra-scenario: order-merge / Fee rates use the charged-amount weighted average
     /// 驗證主訂單實付 1,000、費率 1.5%，副訂單實付 3,000、費率 2% 時，合併的刷卡費率依兩筆實付金額加權平均
     @Test
-    func makeDraft_主副刷卡費率_依實付金額加權平均() {
+    func merged_主副刷卡費率_依實付金額加權平均() {
         // Given
         // 使用可精確表示的加權結果，避免循環小數造成精度差異
         let primary = Self.makeOrder(
@@ -78,19 +80,50 @@ struct OrderMergeTests {
         let expected = Self.decimal("0.01875")
 
         // When
-        let draft = OrderMerge.makeDraft(
+        let merged = OrderMerge.merged(
             primary: primary,
             secondary: secondary,
             now: Self.mergeDate
         ) { _ in false }
 
         // Then
-        #expect(draft.cardFeeRate == expected)
+        #expect(merged.cardFeeRate == expected)
     }
 
+    // spectra-scenario: order-merge / Fee rates use the charged-amount weighted average
+    // spectra-scenario: order-merge / Fee rates use the charged-amount weighted average / weighted average and degenerate weights
+    /// 驗證主訂單實付 1,000、費率 1.5%，副訂單實付 2,000、費率 2% 時，合併的刷卡費率為 (15 + 40) ÷ 3,000，約 1.83%
+    @Test
+    func merged_加權結果為循環小數_等於加權手續費除以實付合計() {
+        // Given
+        let primary = Self.makeOrder(
+            id: "P",
+            chargedAmount: 1_000,
+            cardFeeRate: Self.decimal("0.015")
+        )
+        let secondary = Self.makeOrder(
+            id: "S",
+            chargedAmount: 2_000,
+            cardFeeRate: Self.decimal("0.02")
+        )
+        let expected = Self.decimal("55") / Self.decimal("3000")
+
+        // When
+        let merged = OrderMerge.merged(
+            primary: primary,
+            secondary: secondary,
+            now: Self.mergeDate
+        ) { _ in false }
+
+        // Then
+        #expect(merged.cardFeeRate == expected)
+    }
+
+    // spectra-scenario: order-merge / Fee rates use the charged-amount weighted average
+    // spectra-scenario: order-merge / Fee rates use the charged-amount weighted average / weighted average and degenerate weights
     /// 驗證副訂單實付為零時，其 3% 刷卡費率不影響合併結果，仍沿用主訂單的 1.5%
     @Test
-    func makeDraft_副訂單實付為零_費率沿用主訂單() {
+    func merged_副訂單實付為零_費率沿用主訂單() {
         // Given
         let primary = Self.makeOrder(
             id: "P",
@@ -100,19 +133,21 @@ struct OrderMergeTests {
         let secondary = Self.makeOrder(id: "S", chargedAmount: 0, cardFeeRate: Self.decimal("0.03"))
 
         // When
-        let draft = OrderMerge.makeDraft(
+        let merged = OrderMerge.merged(
             primary: primary,
             secondary: secondary,
             now: Self.mergeDate
         ) { _ in false }
 
         // Then
-        #expect(draft.cardFeeRate == Self.decimal("0.015"))
+        #expect(merged.cardFeeRate == Self.decimal("0.015"))
     }
 
+    // spectra-scenario: order-merge / Fee rates use the charged-amount weighted average
+    // spectra-scenario: order-merge / Fee rates use the charged-amount weighted average / weighted average and degenerate weights
     /// 驗證主副實付皆為零時，費率沿用主訂單比例且不產生非數值
     @Test
-    func makeDraft_主副實付皆為零_費率沿用主訂單() {
+    func merged_主副實付皆為零_費率沿用主訂單() {
         // Given
         // 兩筆實付皆為 0 時分母為 0，沿用主訂單比例、不得產生 NaN
         let primary = Self.makeOrder(
@@ -125,21 +160,22 @@ struct OrderMergeTests {
         let secondary = Self.makeOrder(id: "S", chargedAmount: 0, cardFeeRate: Self.decimal("0.03"))
 
         // When
-        let draft = OrderMerge.makeDraft(
+        let merged = OrderMerge.merged(
             primary: primary,
             secondary: secondary,
             now: Self.mergeDate
         ) { _ in false }
 
         // Then
-        #expect(draft.cardFeeRate == Self.decimal("0.015"))
-        #expect(draft.platformFeeRate == Self.decimal("0.03"))
-        #expect(draft.paymentFeeRate == Self.decimal("0.005"))
+        #expect(merged.cardFeeRate == Self.decimal("0.015"))
+        #expect(merged.platformFeeRate == Self.decimal("0.03"))
+        #expect(merged.paymentFeeRate == Self.decimal("0.005"))
     }
 
+    // spectra-scenario: order-merge / Categories and campaigns take the ordered union
     /// 驗證商品類別與開團名稱依主訂單在前的順序取聯集
     @Test
-    func makeDraft_主副商品類別與開團_依序取聯集() {
+    func merged_主副商品類別與開團_依序取聯集() {
         // Given
         let primary = Self.makeOrder(id: "P", categories: ["beauty"], campaignNames: ["May-JP"])
         let secondary = Self.makeOrder(
@@ -149,17 +185,19 @@ struct OrderMergeTests {
         )
 
         // When
-        let draft = OrderMerge.makeDraft(
+        let merged = OrderMerge.merged(
             primary: primary,
             secondary: secondary,
             now: Self.mergeDate
         ) { _ in false }
 
         // Then
-        #expect(draft.categories == ["beauty", "snacks"])
-        #expect(draft.campaignNames == ["May-JP", "June-KR"])
+        #expect(merged.categories == ["beauty", "snacks"])
+        #expect(merged.campaignNames == ["May-JP", "June-KR"])
     }
 
+    // spectra-scenario: order-merge / Notes join with a dash separator line
+    // spectra-scenario: order-merge / Notes join with a dash separator line / notes composition
     /// 驗證主副訂單備註依規則合併：兩邊都有備註時以分隔線串接，只有一邊有備註時沿用該邊
     ///
     /// - Parameter scenario: 主訂單與副訂單的備註，以及預期的合併結果
@@ -169,25 +207,26 @@ struct OrderMergeTests {
         NotesCase(primaryNotes: "", secondaryNotes: "含贈品", expected: "含贈品"),
         NotesCase(primaryNotes: "", secondaryNotes: "", expected: ""),
     ])
-    func makeDraft_主副備註組合_依規則合併(scenario: NotesCase) {
+    func merged_主副備註組合_依規則合併(scenario: NotesCase) {
         // Given
         let primary = Self.makeOrder(id: "P", notes: scenario.primaryNotes)
         let secondary = Self.makeOrder(id: "S", notes: scenario.secondaryNotes)
 
         // When
-        let draft = OrderMerge.makeDraft(
+        let merged = OrderMerge.merged(
             primary: primary,
             secondary: secondary,
             now: Self.mergeDate
         ) { _ in false }
 
         // Then
-        #expect(draft.notes == scenario.expected)
+        #expect(merged.notes == scenario.expected)
     }
 
-    /// 驗證主訂單為信用卡、副訂單為無卡付款的全家好開店時，付款方式、對帳狀態與貨到付款旗標都取副訂單
+    // spectra-scenario: order-merge / Cardless payment method wins on conflict
+    /// 驗證主訂單為信用卡、副訂單為無卡付款的全家好開店時，付款方式與對帳狀態都取副訂單
     @Test
-    func makeDraft_僅副訂單為無卡_付款資訊取副訂單() {
+    func merged_僅副訂單為無卡_付款資訊取副訂單() {
         // Given
         let primary = Self.makeOrder(
             id: "P",
@@ -203,76 +242,75 @@ struct OrderMergeTests {
         )
 
         // When
-        let draft = OrderMerge.makeDraft(
+        let merged = OrderMerge.merged(
             primary: primary,
             secondary: secondary,
             now: Self.mergeDate
         ) { $0 == "全家好開店" }
 
         // Then
-        #expect(draft.paymentMethod == "全家好開店")
-        #expect(draft.reconciliationStatus == "待對帳")
-        #expect(draft.isCashOnDelivery == true)
+        #expect(merged.paymentMethod == "全家好開店")
+        #expect(merged.reconciliationStatus == "待對帳")
     }
 
     /// 驗證兩筆訂單都使用信用卡時，合併付款方式仍為信用卡，對帳狀態取主訂單的「主對帳」
     @Test
-    func makeDraft_付款方式相同_取該值且對帳狀態隨主訂單() {
+    func merged_付款方式相同_取該值且對帳狀態隨主訂單() {
         // Given
         let primary = Self.makeOrder(id: "P", paymentMethod: "信用卡", reconciliationStatus: "主對帳")
         let secondary = Self.makeOrder(id: "S", paymentMethod: "信用卡", reconciliationStatus: "副對帳")
 
         // When
-        let draft = OrderMerge.makeDraft(
+        let merged = OrderMerge.merged(
             primary: primary,
             secondary: secondary,
             now: Self.mergeDate
         ) { _ in false }
 
         // Then
-        #expect(draft.paymentMethod == "信用卡")
-        #expect(draft.reconciliationStatus == "主對帳")
+        #expect(merged.paymentMethod == "信用卡")
+        #expect(merged.reconciliationStatus == "主對帳")
     }
 
     /// 驗證信用卡與銀行轉帳都判定為非無卡付款時，合併付款方式保留主訂單的信用卡
     @Test
-    func makeDraft_付款方式不同且皆非無卡_取主訂單付款方式() {
+    func merged_付款方式不同且皆非無卡_取主訂單付款方式() {
         // Given
         let primary = Self.makeOrder(id: "P", paymentMethod: "信用卡")
         let secondary = Self.makeOrder(id: "S", paymentMethod: "銀行轉帳")
 
         // When
-        let draft = OrderMerge.makeDraft(
+        let merged = OrderMerge.merged(
             primary: primary,
             secondary: secondary,
             now: Self.mergeDate
         ) { _ in false }
 
         // Then
-        #expect(draft.paymentMethod == "信用卡")
+        #expect(merged.paymentMethod == "信用卡")
     }
 
     /// 驗證主副訂單皆為無卡且付款方式不同時，仍保留主訂單的全家好開店付款方式
     @Test
-    func makeDraft_兩筆皆無卡且不同_仍取主訂單付款方式() {
+    func merged_兩筆皆無卡且不同_仍取主訂單付款方式() {
         // Given
         let primary = Self.makeOrder(id: "P", paymentMethod: "全家好開店")
         let secondary = Self.makeOrder(id: "S", paymentMethod: "7-11 賣貨便")
 
         // When
-        let draft = OrderMerge.makeDraft(
+        let merged = OrderMerge.merged(
             primary: primary,
             secondary: secondary,
             now: Self.mergeDate
         ) { _ in true }
 
         // Then
-        #expect(draft.paymentMethod == "全家好開店")
+        #expect(merged.paymentMethod == "全家好開店")
     }
 
     /// 驗證合併結果沿用主訂單的客戶、來源、幣別與狀態，日期為合併當下時間
     @Test
-    func makeDraft_沿用主訂單欄位_日期為合併當下() {
+    func merged_沿用主訂單欄位_日期為合併當下() {
         // Given
         let primary = Self.makeOrder(id: "P", status: .shipping, paymentReceiptStatus: .received)
         let secondary = Self.makeOrder(
@@ -285,25 +323,25 @@ struct OrderMergeTests {
         )
 
         // When
-        let draft = OrderMerge.makeDraft(
+        let merged = OrderMerge.merged(
             primary: primary,
             secondary: secondary,
             now: Self.mergeDate
         ) { _ in false }
 
         // Then
-        #expect(draft.customer == primary.customer)
-        #expect(draft.orderSource == primary.orderSource)
-        #expect(draft.status == .shipping)
-        #expect(draft.currency == primary.currency)
-        #expect(draft.paymentReceiptStatus == .received)
-        #expect(draft.date == Self.mergeDate)
-        #expect(draft.mergeSourceIDs == ["P", "S"])
+        #expect(merged.customer == primary.customer)
+        #expect(merged.orderSource == primary.orderSource)
+        #expect(merged.status == .shipping)
+        #expect(merged.currency == primary.currency)
+        #expect(merged.paymentReceiptStatus == .received)
+        #expect(merged.date == Self.mergeDate)
+        #expect(merged.mergedSourceIDs == ["P", "S"])
     }
 
     /// 驗證品項與照片依主訂單在前的順序串接
     @Test
-    func makeDraft_品項與照片_主訂單在前串接() {
+    func merged_品項與照片_主訂單在前串接() {
         // Given
         let photoP = Data([0x01])
         let photoS1 = Data([0x02])
@@ -320,15 +358,15 @@ struct OrderMergeTests {
         )
 
         // When
-        let draft = OrderMerge.makeDraft(
+        let merged = OrderMerge.merged(
             primary: primary,
             secondary: secondary,
             now: Self.mergeDate
         ) { _ in false }
 
         // Then
-        #expect(draft.items.map(\.name) == ["主商品", "副商品"])
-        #expect(draft.photos == [photoP, photoS1, photoS2])
+        #expect(merged.items.map(\.name) == ["主商品", "副商品"])
+        #expect(merged.photos == [photoP, photoS1, photoS2])
     }
 }
 

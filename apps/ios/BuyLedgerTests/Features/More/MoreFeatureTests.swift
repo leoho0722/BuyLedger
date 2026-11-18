@@ -95,7 +95,7 @@ struct MoreFeatureTests {
         await Self.selectLookup(kind: .orderSource, store: store)
 
         // Then
-        #expect(store.state.path[id: 0, case: \.lookupManagement]?.kind == .orderSource)
+        #expect(store.state.path[id: 0, case: \.orderSourceManagement] != nil)
         await store.finish()
     }
 
@@ -123,7 +123,7 @@ struct MoreFeatureTests {
         await Self.selectLookup(kind: .paymentMethod, store: store)
 
         // Then
-        #expect(store.state.path[id: 0, case: \.lookupManagement]?.kind == .paymentMethod)
+        #expect(store.state.path[id: 0, case: \.paymentMethodManagement] != nil)
         await store.finish()
     }
 
@@ -248,8 +248,22 @@ private extension MoreFeatureTests {
     ///   - kind: 預期建立的主檔種類
     ///   - store: 此條獨立測試的 store
     static func selectLookup(kind: LookupKind, store: TestStoreOf<MoreFeature>) async {
-        await store.send(.view(.entrySelected(.lookup(kind)))) {
-            $0.path.append(.lookupManagement(LookupManagementFeature.State(kind: kind)))
+        let entry: MoreFeature.Entry
+        switch kind {
+        case .orderSource:
+            entry = .orderSources
+
+        case .category:
+            entry = .categories
+
+        case .paymentMethod:
+            entry = .paymentMethods
+
+        case .reconciliationStatus:
+            entry = .reconciliationStatuses
+        }
+        await store.send(.view(.entrySelected(entry))) {
+            $0.path.append(RootFeatureTestSupport.makeLookupElement(for: kind))
         }
     }
 }

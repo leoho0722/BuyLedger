@@ -52,13 +52,13 @@ private extension MoreView {
             Section("orders.detail.label.manage") {
                 entryRow(.customers)
 
-                entryRow(.lookup(.orderSource))
+                entryRow(.orderSources)
 
-                entryRow(.lookup(.category))
+                entryRow(.categories)
 
-                entryRow(.lookup(.paymentMethod))
+                entryRow(.paymentMethods)
 
-                entryRow(.lookup(.reconciliationStatus))
+                entryRow(.reconciliationStatuses)
 
                 entryRow(.quote)
             }
@@ -144,6 +144,12 @@ private extension MoreView {
         case .lookupManagement(let managementStore):
             LookupManagementView(store: managementStore)
 
+        case .orderSourceManagement(let orderSourceStore):
+            OrderSourceManagementView(store: orderSourceStore)
+
+        case .paymentMethodManagement(let paymentMethodStore):
+            PaymentMethodManagementView(store: paymentMethodStore)
+
         case .quote(let quoteStore):
             QuoteView(store: quoteStore)
 
@@ -155,8 +161,20 @@ private extension MoreView {
     /// 目前工具為主檔管理時的表單與提示宿主，其他工具或沒有選取時不呈現
     @ViewBuilder
     var lookupPresentations: some View {
-        if let lookupStore = currentLookupStore {
-            LookupManagementPresentations(store: lookupStore)
+        if let toolStore = currentToolStore {
+            switch toolStore.case {
+            case .lookupManagement(let lookupStore):
+                LookupManagementPresentations(store: lookupStore)
+
+            case .orderSourceManagement(let orderSourceStore):
+                OrderSourceManagementPresentations(store: orderSourceStore)
+
+            case .paymentMethodManagement(let paymentMethodStore):
+                PaymentMethodManagementPresentations(store: paymentMethodStore)
+
+            case .customers, .fx, .quote, .settings:
+                EmptyView()
+            }
         }
     }
 }
@@ -174,14 +192,12 @@ private extension MoreView {
         }
     }
 
-    /// 目前工具為主檔管理時的子 store，其他工具或沒有選取時為 `nil`
-    var currentLookupStore: StoreOf<LookupManagementFeature>? {
-        guard let pathID = store.path.ids.last,
-              let toolStore = store.scope(state: \.path[id: pathID], action: \.path[id: pathID]),
-              case .lookupManagement(let lookupStore) = toolStore.case else {
+    /// 目前工具的導覽元素 store，沒有選取時為 `nil`
+    var currentToolStore: StoreOf<MoreFeature.Path>? {
+        guard let pathID = store.path.ids.last else {
             return nil
         }
-        return lookupStore
+        return store.scope(state: \.path[id: pathID], action: \.path[id: pathID])
     }
 
     /// 目前工具對應的目的地 key，未開啟工具時為空字串
@@ -207,8 +223,17 @@ private extension MoreView {
         case .quote:
             return "settings.more.label.quoteCalculator"
 
-        case .lookup(let kind):
-            return kind.entryTitle
+        case .orderSources:
+            return LookupCatalogKind.orderSource.entryTitle
+
+        case .categories:
+            return LookupCatalogKind.category.entryTitle
+
+        case .paymentMethods:
+            return LookupCatalogKind.paymentMethod.entryTitle
+
+        case .reconciliationStatuses:
+            return LookupCatalogKind.reconciliationStatus.entryTitle
 
         case .settings:
             return "orders.edit.title.settings"
@@ -230,8 +255,17 @@ private extension MoreView {
         case .quote:
             return "function"
 
-        case .lookup(let kind):
-            return kind.systemImage
+        case .orderSources:
+            return LookupCatalogKind.orderSource.systemImage
+
+        case .categories:
+            return LookupCatalogKind.category.systemImage
+
+        case .paymentMethods:
+            return LookupCatalogKind.paymentMethod.systemImage
+
+        case .reconciliationStatuses:
+            return LookupCatalogKind.reconciliationStatus.systemImage
 
         case .settings:
             return "gear"
@@ -253,20 +287,17 @@ private extension MoreView {
         case .quote:
             return .blGreen
 
-        case .lookup(let kind):
-            switch kind {
-            case .orderSource:
-                return .blTeal
+        case .orderSources:
+            return .blTeal
 
-            case .category:
-                return .blOrange
+        case .categories:
+            return .blOrange
 
-            case .paymentMethod:
-                return .blRed
+        case .paymentMethods:
+            return .blRed
 
-            case .reconciliationStatus:
-                return .blIndigo
-            }
+        case .reconciliationStatuses:
+            return .blIndigo
 
         case .settings:
             return .blSecondaryLabel
@@ -296,20 +327,17 @@ private extension MoreView {
         case .quote:
             return .quote
 
-        case .lookup(let kind):
-            switch kind {
-            case .orderSource:
-                return .orderSources
+        case .orderSources:
+            return .orderSources
 
-            case .category:
-                return .categories
+        case .categories:
+            return .categories
 
-            case .paymentMethod:
-                return .paymentMethods
+        case .paymentMethods:
+            return .paymentMethods
 
-            case .reconciliationStatus:
-                return .reconciliationStatuses
-            }
+        case .reconciliationStatuses:
+            return .reconciliationStatuses
 
         case .settings:
             return .settings

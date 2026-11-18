@@ -59,7 +59,7 @@
 
 ### UI 測試
 
-- **單元與 UI 測試的本機執行預設跑模擬器**：iPhone 17 (iOS 26.5，涵蓋最低版本) 與 iPad Air 11-inch (M4) (iPadOS 27.0)，以 `mobilebuildmcp simulator list` 查到的識別碼固定同一台，走 `mobilebuildmcp simulator test`；單元測試 (含守門與 snapshot) 跑 iPhone 17，UI 測試兩台各跑一次。
+- **單元與 UI 測試的本機執行預設跑模擬器**：iPhone 17 (iOS 26.5，涵蓋最低版本) 與 iPad Air 11-inch (M4) (iPadOS 27.2)，以 `mobilebuildmcp simulator list` 查到的識別碼固定同一台，走 `mobilebuildmcp simulator test`；單元測試 (含守門與 snapshot) 跑 iPhone 17，UI 測試兩台各跑一次。
   - 跑前執行 `mobilebuildmcp simulator-management set-appearance --simulator-id <模擬器識別碼> --mode light`：snapshot 基準是 iOS 26.5 模擬器淺色模式錄製的。
   - 跑 UI 測試前確認模擬器不在硬體鍵盤狀態，iPad 先單獨跑 `OrderEditKeyboardDismissUITests` 通過才算前提成立 (處理方式見 `.claude/rules/ios-ui-tests.md`)；失敗時先修環境，不改產品端鍵盤工具列。
   - 守門測試執行時會讀原始碼，執行期間不可改檔。
@@ -159,7 +159,7 @@
 - **Feature 專屬 Service 只被所屬 Feature 引用**：Feature 之間的資料經父層投影或 delegate 交給，不直接取用他人的 Service。
 - **每個 Feature 至多一個以資料庫為下層的 Service** (`Features/<Feature>/Data/` 內取用 `buyLedgerDatabase` 者)：同一交易要同時改主檔與訂單時，寫入必須在擁有者 Service 的同一次 `database.write` 內 (如 `LookupService.renameItem`、`CampaignService.renameCampaign`)。
   - 系統 framework 的 Service (`CalendarReminderService`、`OpenSettingsService`、`PhotoService`) 不以資料庫為下層，不計入。
-  - 以上兩條與訂單端只讀主檔目錄 (見 `ios-data-layer.md`) 由 `BuyLedgerTests/Guards/ServiceOwnership/ServiceOwnershipScanTests.swift` 掃描 production 程式碼守門；`Core/` 的共用 Service 與 `App/` 組合根 (含 `App/Testing/`) 不受限。
+  - 以上兩條與只有 `Features/Lookups/` 可寫入主檔目錄 (見 `ios-data-layer.md`) 由 `BuyLedgerTests/Guards/ServiceOwnership/ServiceOwnershipScanTests.swift` 掃描 production 程式碼守門；`Core/` 的共用 Service 與 `App/` 組合根 (含 `App/Testing/`) 不受限。
 
 ### SwiftData 容器與範例資料
 
@@ -199,7 +199,9 @@
   - 無畫面的子 Feature 也各自一個資料夾，資料夾名等於型別前綴 (如 `Presentation/CampaignLoad/`)。
   - 只給單一畫面用的子 View 放該畫面資料夾；跨畫面共用的放 `Presentation/Components/`；`<Feature>Formatters` 與狀態樣式放 `Presentation/Formatting/`。
   - 檔案多的畫面資料夾再依用途分 `Views/`、`Operations/`、`Queries/`、`Models/`、`Requests/`、`Plans/` 等子資料夾，Feature 本體留在畫面資料夾最上層 (如 `Orders/Presentation/OrderEdit/`)。
-  - `Data/` 只平放 Service 主檔，有多個 Service 也不分子資料夾；Service 的錯誤型別與交給 Presentation 的值型別放 `Domain/` (如 `OrderError`、`CampaignReminderLink`)，只給 Service 內部用的傳輸型別留在 `Data/` (如 `OllamaChatRequest`)。
+  - `Data/` 只平放 Service 主檔與只給 Service 內部用的型別，有多個 Service 也不分子資料夾：內部用的型別包含傳輸型別 (如 `OllamaChatRequest`) 與依主檔種類拆出的讀寫輔助型別 (如 `LookupRecordDispatch`、`NameLookupRecords`、`PaymentMethodRecords`)。
+    - 輔助型別是無 case enum，只放接收 `ModelContext` 或資料庫參數的 static func，不宣告 `DependencyKey`、不以 `@Dependency` 取用資料庫，由 Service 主檔的 `liveValue` 呼叫；不以跨檔 extension 拆 Service (ios-dev-kit 明列避免)。
+    - Service 的錯誤型別與交給 Presentation 的值型別放 `Domain/` (如 `OrderError`、`CampaignReminderLink`)。
 
 ### 測試
 

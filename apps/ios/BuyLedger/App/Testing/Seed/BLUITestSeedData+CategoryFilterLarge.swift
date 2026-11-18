@@ -47,12 +47,7 @@ private extension BLUITestSeedData {
     /// `categoryFilterLarge` 的付款方式主檔，「付款方式 01」至「付款方式 30」，皆非無卡、非銀行轉帳、非貨到付款
     static var categoryFilterLargePaymentMethods: [PaymentMethodSeed] {
         (1...30).map {
-            PaymentMethodSeed(
-                name: String(format: "付款方式 %02d", $0),
-                isCardless: false,
-                isBankTransfer: false,
-                isCashOnDelivery: false
-            )
+            PaymentMethodSeed(name: String(format: "付款方式 %02d", $0), flags: .none)
         }
     }
 

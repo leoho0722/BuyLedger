@@ -14,6 +14,8 @@ import Testing
 /// `LookupService` 的單元測試，涵蓋主檔改名，以記憶體內資料庫檢查四種主檔改名時合併主檔與更新訂單引用
 struct LookupServiceRenamesTests {
 
+    // spectra-scenario: lookup-management / A rename writes the stored lookup and the stored orders in one transaction
+    // spectra-scenario: lookup-management / A rename writes the stored lookup and the stored orders in one transaction / a rename onto an existing name that succeeds
     /// 驗證多筆訂單引用舊類別時，主檔合併為新名稱，訂單類別陣列中的舊值 (含重複的) 全部改為新名稱，其他類別維持不變
     ///
     /// - Throws: 寫入或讀取失敗時丟出 `.saveFailed(underlying:)` 或 `.fetchFailed(underlying:)`；
@@ -47,7 +49,7 @@ struct LookupServiceRenamesTests {
         )
 
         // When
-        try await lookupService.renameItem(
+        _ = try await lookupService.renameItem(
             .category,
             LookupItemRename(oldName: "服飾", newName: "衣著")
         )
@@ -82,7 +84,7 @@ struct LookupServiceRenamesTests {
         let lookupService = LookupServiceTestSupport.makeService(database: database)
 
         // When
-        try await lookupService.renameItem(
+        _ = try await lookupService.renameItem(
             .category,
             LookupItemRename(oldName: "服飾", newName: "衣著")
         )
@@ -117,7 +119,7 @@ struct LookupServiceRenamesTests {
         let lookupService = LookupServiceTestSupport.makeService(database: database)
 
         // When
-        try await lookupService.renameItem(
+        _ = try await lookupService.renameItem(
             .orderSource,
             LookupItemRename(oldName: "舊來源", newName: "新來源")
         )
@@ -204,7 +206,7 @@ struct LookupServiceRenamesTests {
         }
 
         // When
-        try await lookupService.renameItem(
+        _ = try await lookupService.renameItem(
             .paymentMethod,
             LookupItemRename(oldName: "匯款", newName: "orders.edit.label.bankTransfer")
         )
@@ -259,7 +261,7 @@ struct LookupServiceRenamesTests {
         let lookupService = LookupServiceTestSupport.makeService(database: database)
 
         // When
-        try await lookupService.renameItem(
+        _ = try await lookupService.renameItem(
             .reconciliationStatus,
             LookupItemRename(oldName: "待對帳", newName: "orders.detail.label.confirmed")
         )

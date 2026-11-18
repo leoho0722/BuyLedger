@@ -1,5 +1,5 @@
 //
-//  LookupManagementFeaturePaymentMethodCorrectionTests.swift
+//  PaymentMethodManagementFeatureCorrectionTests.swift
 //  BuyLedgerTests
 //
 //  Created by Leo Ho on 2026/9/24.
@@ -11,11 +11,12 @@ import Testing
 
 @testable import BuyLedger
 
-/// `LookupManagementFeature` 的單元測試，以 TestStore 逐步驗證付款方式編輯後的筆數查詢、確認與更正寫入
+/// `PaymentMethodManagementFeature` 的單元測試，以 TestStore 逐步驗證付款方式編輯後的筆數查詢、確認與更正寫入
 @MainActor
-struct LookupManagementFeaturePaymentMethodCorrectionTests {
+struct PaymentMethodManagementFeatureCorrectionTests {
 
-    /// 驗證付款方式更正成功的結果送達時，目錄改為新付款方式並送出 `delegate(.paymentMethodEdited)`，既有的載入失敗狀態保留
+    // spectra-scenario: lookup-management / The initial load failure stays above the list
+    /// 驗證付款方式更正成功的通知送達時，原樣轉送 `delegate(.paymentMethodEdited)` 且不改目錄 (目錄已由更正流程整份採用)，既有的載入失敗狀態保留
     @Test
     func correction_付款方式更正成功_保留初始載入失敗狀態() async {
         await LookupCatalog.withIsolatedStorage {
@@ -30,7 +31,7 @@ struct LookupManagementFeaturePaymentMethodCorrectionTests {
                 isBankTransfer: false,
                 isCashOnDelivery: false
             )
-            var initialState = LookupManagementFeature.State(kind: .paymentMethod)
+            var initialState = PaymentMethodManagementFeature.State()
             initialState.hasLoadFailed = true
             initialState.$catalog.withLock {
                 $0.paymentMethods = [PaymentMethodInfo(name: "匯款", flags: originalFlags)]
@@ -42,20 +43,12 @@ struct LookupManagementFeaturePaymentMethodCorrectionTests {
                 hasChangedFlags: true,
                 affectedOrders: []
             )
-            let expectedPaymentMethod = PaymentMethodInfo(
-                name: "orders.edit.label.bankTransfer",
-                flags: newFlags
-            )
             let store = TestStore(initialState: initialState) {
-                LookupManagementFeature()
+                PaymentMethodManagementFeature()
             }
 
             // When
-            await store.send(.correction(.delegate(.edited(plan)))) {
-                $0.$catalog.withLock {
-                    $0.paymentMethods = [expectedPaymentMethod]
-                }
-            }
+            await store.send(.correction(.delegate(.edited(plan))))
 
             // Then
             await store.receive(\.delegate.paymentMethodEdited, plan)
@@ -79,7 +72,7 @@ struct LookupManagementFeaturePaymentMethodCorrectionTests {
                 isBankTransfer: false,
                 isCashOnDelivery: false
             )
-            var initialState = LookupManagementFeature.State(kind: .paymentMethod)
+            var initialState = PaymentMethodManagementFeature.State()
             initialState.$catalog.withLock {
                 $0.paymentMethods = [PaymentMethodInfo(name: "現金", flags: originalFlags)]
             }
@@ -87,7 +80,7 @@ struct LookupManagementFeaturePaymentMethodCorrectionTests {
                 PaymentMethodEditFormFeature.State(originalName: "現金", flags: originalFlags)
             )
             let store = TestStore(initialState: initialState) {
-                LookupManagementFeature()
+                PaymentMethodManagementFeature()
             } withDependencies: {
                 $0.lookupService.countOrders = { _ in
                     1
@@ -106,7 +99,7 @@ struct LookupManagementFeaturePaymentMethodCorrectionTests {
             // Then
             await store.receive(\.destination.presented.editPaymentMethod.delegate.saved) {
                 $0.destination = nil
-                $0.isFormSheetDismissing = true
+                $0.queue.isFormSheetDismissing = true
             }
             await store.receive(\.correction.requested)
             let expectedRequest = PaymentMethodCorrectionFeature.Request(
@@ -119,14 +112,14 @@ struct LookupManagementFeaturePaymentMethodCorrectionTests {
                 $0.correction.pendingRequest = expectedRequest
             }
             await store.receive(\.correction.delegate.confirmationRequired, 1) {
-                $0.pendingAlert = LookupManagementFeatureTestSupport.paymentMethodConfirmationAlert(
-                    count: 1
-                )
+                $0.pendingAlert = PaymentMethodManagementFeatureTestSupport
+                    .paymentMethodConfirmationAlert(count: 1)
             }
             #expect(store.state.correction.pendingRequest == expectedRequest)
             #expect(
                 store.state.pendingAlert
-                    == LookupManagementFeatureTestSupport.paymentMethodConfirmationAlert(count: 1)
+                    == PaymentMethodManagementFeatureTestSupport
+                        .paymentMethodConfirmationAlert(count: 1)
             )
             await store.finish()
         }
@@ -168,22 +161,27 @@ struct LookupManagementFeaturePaymentMethodCorrectionTests {
                 hasChangedFlags: true,
                 affectedOrders: [expectedOrder]
             )
-            var initialState = LookupManagementFeature.State(kind: .paymentMethod)
+            var initialState = PaymentMethodManagementFeature.State()
             initialState.$catalog.withLock {
                 $0.paymentMethods = [PaymentMethodInfo(name: "現金", flags: originalFlags)]
             }
             initialState.correction.pendingRequest = request
-            initialState.destination = LookupManagementFeatureTestSupport
+            initialState.destination = PaymentMethodManagementFeatureTestSupport
                 .paymentMethodConfirmationAlert(count: 1)
             @Shared(.lookupCatalog) var sharedCatalog: LookupCatalog
             let expectedWrite = PaymentMethodCorrectionFeatureTestSupport
                 .PaymentMethodEditArguments(oldName: "現金", newName: "新名稱", flags: newFlags)
             let expectedPaymentMethod = PaymentMethodInfo(name: "新名稱", flags: newFlags)
+            let returnedCatalog = LookupCatalog(paymentMethods: [expectedPaymentMethod])
+            let expectedOutcome = PaymentMethodCorrectionFeature.EditOutcome(
+                plan: plan,
+                catalog: returnedCatalog
+            )
             let writes = LockIsolated(
                 [PaymentMethodCorrectionFeatureTestSupport.PaymentMethodEditArguments]()
             )
             let store = TestStore(initialState: initialState) {
-                LookupManagementFeature()
+                PaymentMethodManagementFeature()
             } withDependencies: {
                 $0.lookupService.applyPaymentMethodEdit = { oldName, newName, flags in
                     writes.withValue {
@@ -195,7 +193,10 @@ struct LookupManagementFeaturePaymentMethodCorrectionTests {
                             )
                         )
                     }
-                    return [expectedOrder]
+                    return PaymentMethodEditResult(
+                        catalog: returnedCatalog,
+                        affectedOrders: [expectedOrder]
+                    )
                 }
             }
 
@@ -211,7 +212,7 @@ struct LookupManagementFeaturePaymentMethodCorrectionTests {
                     $0.paymentMethods = [expectedPaymentMethod]
                 }
             }
-            await store.receive(\.correction.editResponse.success, plan)
+            await store.receive(\.correction.editResponse.success, expectedOutcome)
             await store.receive(\.correction.delegate.edited, plan)
             await store.receive(\.delegate.paymentMethodEdited, plan)
             #expect(store.state.destination == nil)
@@ -221,6 +222,8 @@ struct LookupManagementFeaturePaymentMethodCorrectionTests {
         }
     }
 
+    // spectra-scenario: lookup-management / A failed operation leaves the list unchanged and shows a one-time notice
+    // spectra-scenario: lookup-management / A failed operation leaves the list unchanged and shows a one-time notice / failure notices per operation
     /// 驗證查詢受影響訂單筆數失敗時，主檔維持原狀且不標記為載入失敗，寫入失敗通知暫存為 `pendingNotice`，表單關閉前不呈現
     @Test
     func correction_取得相關訂單失敗_暫存通知並保留主檔() async {
@@ -228,11 +231,11 @@ struct LookupManagementFeaturePaymentMethodCorrectionTests {
             // Given
             let paymentMethod = PaymentMethodInfo(name: "信用卡", flags: .none)
             let catalog = LookupCatalog(paymentMethods: [paymentMethod])
-            var initialState = LookupManagementFeature.State(kind: .paymentMethod)
+            var initialState = PaymentMethodManagementFeature.State()
             initialState.$catalog.withLock {
                 $0 = catalog
             }
-            initialState.isFormSheetDismissing = true
+            initialState.queue.isFormSheetDismissing = true
             let changedFlags = PaymentMethodFlags(
                 isCardless: true,
                 isBankTransfer: false,
@@ -244,7 +247,7 @@ struct LookupManagementFeaturePaymentMethodCorrectionTests {
                 )
             }
             let store = TestStore(initialState: initialState) {
-                LookupManagementFeature()
+                PaymentMethodManagementFeature()
             } withDependencies: {
                 $0.lookupService.countOrders = failingCountOrders
             }
@@ -257,17 +260,20 @@ struct LookupManagementFeaturePaymentMethodCorrectionTests {
             // Then
             await store.receive(\.correction.countResponse)
             await store.receive(\.correction.delegate.failed) {
-                $0.pendingNotice = .paymentMethodEdit
+                $0.queue.pendingNotice = .paymentMethodEdit
             }
             #expect(store.state.catalog == catalog)
             #expect(store.state.hasLoadFailed == false)
-            #expect(store.state.pendingNotice == .paymentMethodEdit)
+            #expect(store.state.queue.pendingNotice == .paymentMethodEdit)
             #expect(store.state.destination == nil)
             #expect(store.state.notice == nil)
             await store.finish()
         }
     }
 
+    // spectra-scenario: lookup-management / A failing catalog read fails the write
+    // spectra-scenario: lookup-management / A failed operation leaves the list unchanged and shows a one-time notice
+    // spectra-scenario: lookup-management / A failed operation leaves the list unchanged and shows a one-time notice / failure notices per operation
     /// 驗證確認更正寫入失敗時，主檔維持原狀且不標記為載入失敗，寫入失敗通知直接放進 `notice`
     @Test
     func correction_更正寫入失敗_顯示通知並保留主檔() async {
@@ -286,7 +292,7 @@ struct LookupManagementFeaturePaymentMethodCorrectionTests {
                 flags: flags,
                 hasChangedFlags: true
             )
-            var initialState = LookupManagementFeature.State(kind: .paymentMethod)
+            var initialState = PaymentMethodManagementFeature.State()
             initialState.$catalog.withLock {
                 $0 = catalog
             }
@@ -296,7 +302,7 @@ struct LookupManagementFeaturePaymentMethodCorrectionTests {
                 throw .saveFailed(underlying: underlyingError)
             }
             let store = TestStore(initialState: initialState) {
-                LookupManagementFeature()
+                PaymentMethodManagementFeature()
             } withDependencies: {
                 $0.lookupService.applyPaymentMethodEdit = failingApplyEdit
             }
@@ -309,7 +315,7 @@ struct LookupManagementFeaturePaymentMethodCorrectionTests {
             // Then
             await store.receive(\.correction.editResponse.failure)
             await store.receive(\.correction.delegate.failed) {
-                $0.notice = LookupManagementFeatureTestSupport.writeFailureAlert(
+                $0.notice = PaymentMethodManagementFeatureTestSupport.writeFailureAlert(
                     message: "orders.lookup.message.paymentMethodEdit"
                 )
             }
@@ -317,7 +323,7 @@ struct LookupManagementFeaturePaymentMethodCorrectionTests {
             #expect(store.state.hasLoadFailed == false)
             #expect(
                 store.state.notice
-                    == LookupManagementFeatureTestSupport.writeFailureAlert(
+                    == PaymentMethodManagementFeatureTestSupport.writeFailureAlert(
                         message: "orders.lookup.message.paymentMethodEdit"
                     )
             )

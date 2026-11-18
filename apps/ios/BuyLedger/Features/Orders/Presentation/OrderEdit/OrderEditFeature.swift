@@ -88,14 +88,14 @@ struct OrderEditFeature {
             draft != initialDraft || photos.hasEditedPhotos
         }
 
-        /// 目前付款方式是否為無卡類
-        var isSelectedPaymentMethodCardless: Bool {
-            OrderEditDraftOperations.selectedPaymentMethod(state: self)?.isCardless ?? false
+        /// 目前付款方式在主檔的分類旗標；空名稱或不在主檔時三個旗標皆關閉
+        var selectedPaymentMethodFlags: PaymentMethodFlags {
+            OrderEditDraftOperations.selectedPaymentMethod(state: self)?.currentFlags ?? .none
         }
 
         /// 是否為無卡付款且折抵超過客戶實付
         var isCardlessDeductionExceeded: Bool {
-            isSelectedPaymentMethodCardless
+            selectedPaymentMethodFlags.isCardless
                 && draft.cardlessDeductionAmount > max(0, draft.chargedAmount)
         }
 
@@ -104,19 +104,9 @@ struct OrderEditFeature {
             hasRequiredFields && !isCardlessDeductionExceeded
         }
 
-        /// 目前付款方式是否為銀行匯款
-        var isSelectedPaymentMethodBankTransfer: Bool {
-            OrderEditDraftOperations.selectedPaymentMethod(state: self)?.isBankTransfer ?? false
-        }
-
-        /// 目前付款方式是否為貨到付款
-        var isSelectedPaymentMethodCOD: Bool {
-            OrderEditDraftOperations.selectedPaymentMethod(state: self)?.isCashOnDelivery ?? false
-        }
-
         /// 是否顯示對帳狀態列
         var shouldShowReconciliationStatusRow: Bool {
-            isSelectedPaymentMethodCardless || isSelectedPaymentMethodBankTransfer
+            selectedPaymentMethodFlags.isCardless || selectedPaymentMethodFlags.isBankTransfer
         }
 
         /// 是否處於合併情境

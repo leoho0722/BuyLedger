@@ -73,3 +73,16 @@ extension PaymentMethodInfo {
         )
     }
 }
+
+// MARK: - Internal Method
+
+extension PaymentMethodInfo {
+
+    /// 以名稱建立三個旗標都關閉的付款方式資訊
+    ///
+    /// - Parameter name: 付款方式名稱
+    /// - Returns: 沒有任何分類旗標的付款方式資訊
+    static func withoutFlags(name: String) -> PaymentMethodInfo {
+        PaymentMethodInfo(name: name, flags: .none)
+    }
+}

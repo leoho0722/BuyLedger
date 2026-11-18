@@ -170,7 +170,7 @@ struct RootFeatureDefaultCurrencyTests {
             $0 = [primary, secondary]
         }
         let options = OrderEditOptions(calendar: TestDependencies.fixedCalendar)
-        let merge = OrderMerge.makeDraft(
+        let merge = OrderMerge.merged(
             primary: primary,
             secondary: secondary,
             now: TestDependencies.fixedNow,
@@ -186,7 +186,7 @@ struct RootFeatureDefaultCurrencyTests {
 
         // When
         await store.send(
-            .orders(.presentation(.delegate(.mergeConfirmationDue(draft: merge, keptPhotos: []))))
+            .orders(.presentation(.delegate(.mergeConfirmationDue(merged: merge, keptPhotos: []))))
         ) {
             $0.orders.presentation.destination = .edit(
                 OrderEditFeature.State(

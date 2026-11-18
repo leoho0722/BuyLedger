@@ -50,7 +50,7 @@ struct ServiceTestValueStrictnessTests {
         }
     }
 
-    /// 驗證主檔讀取未覆寫時，TestStore 回報 `LookupService.fetchItems` 的未實作問題，載入仍會結束並通知主檔載入完成
+    /// 驗證主檔讀取未覆寫時，TestStore 回報 `LookupService.fetchCatalog` 的未實作問題，載入仍會結束並通知主檔載入完成
     @Test
     func loadRequested_未覆寫主檔讀取_回報未實作問題() async {
         await withKnownIssue {
@@ -80,7 +80,7 @@ struct ServiceTestValueStrictnessTests {
             await store.receive(\.delegate, .loadFinished)
             await store.finish()
         } matching: {
-            $0.description.contains("LookupService.fetchItems")
+            $0.description.contains("LookupService.fetchCatalog")
         }
     }
 

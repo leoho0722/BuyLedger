@@ -10,7 +10,7 @@ import Foundation
 
 @testable import BuyLedger
 
-/// 主檔管理測試共用的提示工廠，組出刪除確認、操作失敗與付款方式更正確認的 alert
+/// 主檔管理測試共用的提示工廠，組出刪除確認與操作失敗的 alert
 enum LookupManagementFeatureTestSupport {}
 
 // MARK: - Internal Method
@@ -59,33 +59,5 @@ extension LookupManagementFeatureTestSupport {
         } message: {
             TextState(message)
         }
-    }
-
-    /// 依正式畫面的標題、按鈕與文案組出付款方式更正確認 alert，不借用被測程式的產生結果當預期值
-    ///
-    /// - Parameter count: 受影響的訂單筆數
-    /// - Returns: 含付款方式確認 alert 的 `Destination.State`
-    static func paymentMethodConfirmationAlert(
-        count: Int
-    ) -> LookupManagementFeature.Destination.State {
-        .alert(
-            AlertState<LookupManagementFeature.Destination.Alert> {
-                TextState("orders.lookup.label.correctPaymentMethod")
-            } actions: {
-                ButtonState(role: .destructive, action: .confirmPaymentMethodEdit) {
-                    TextState("orders.detail.label.confirmCorrection")
-                }
-                ButtonState(role: .cancel, action: .cancelPaymentMethodEdit) {
-                    TextState("common.action.cancel")
-                }
-            } message: {
-                TextState(
-                    LocalizedStringResource(
-                        "orders.lookup.message.confirmRecalculateNotice",
-                        defaultValue: "\(count)"
-                    )
-                )
-            }
-        )
     }
 }

@@ -17,16 +17,19 @@ struct LookupServiceTests {
     /// - Throws: 查詢失敗時丟出 `PersistenceError.fetchFailed(underlying:)`；
     ///   儲存失敗時丟出 `PersistenceError.saveFailed(underlying:)`
     @Test
-    func fetchItems_類別多種名稱_依自然語言順序排序() async throws {
+    func fetchCatalog_類別多種名稱_依自然語言順序排序() async throws {
         // Given
         let database = BuyLedgerDatabaseTestSupport.makeInMemoryDatabase()
         let service = LookupServiceTestSupport.makeService(database: database)
-        try await service.addItem(.category, LookupItemAddition(name: "Record 10", flags: .none))
-        try await service.addItem(.category, LookupItemAddition(name: "Record 2", flags: .none))
-        try await service.addItem(.category, LookupItemAddition(name: "Record 1", flags: .none))
+        _ = try await service.addItem(
+            .category,
+            LookupItemAddition(name: "Record 10", flags: .none)
+        )
+        _ = try await service.addItem(.category, LookupItemAddition(name: "Record 2", flags: .none))
+        _ = try await service.addItem(.category, LookupItemAddition(name: "Record 1", flags: .none))
 
         // When
-        let categories = try await service.fetchItems(.category).categories
+        let categories = await service.fetchCatalog().catalog.categories
 
         // Then
         #expect(categories == ["Record 1", "Record 2", "Record 10"])
@@ -48,13 +51,13 @@ struct LookupServiceTests {
         )
 
         // When
-        try await service.addItem(
+        _ = try await service.addItem(
             .category,
             LookupItemAddition(name: scenario.rawName, flags: .none)
         )
 
         // Then
-        let categories = try await service.fetchItems(.category).categories
+        let categories = await service.fetchCatalog().catalog.categories
         #expect(categories == scenario.expectedNames)
     }
 
@@ -68,13 +71,13 @@ struct LookupServiceTests {
         let service = LookupServiceTestSupport.makeService(
             database: BuyLedgerDatabaseTestSupport.makeInMemoryDatabase()
         )
-        try await service.addItem(.category, LookupItemAddition(name: "重複項目", flags: .none))
+        _ = try await service.addItem(.category, LookupItemAddition(name: "重複項目", flags: .none))
 
         // When
-        try await service.addItem(.category, LookupItemAddition(name: "重複項目", flags: .none))
+        _ = try await service.addItem(.category, LookupItemAddition(name: "重複項目", flags: .none))
 
         // Then
-        let categories = try await service.fetchItems(.category).categories
+        let categories = await service.fetchCatalog().catalog.categories
         #expect(categories == ["重複項目"])
     }
 
@@ -88,14 +91,14 @@ struct LookupServiceTests {
         let service = LookupServiceTestSupport.makeService(
             database: BuyLedgerDatabaseTestSupport.makeInMemoryDatabase()
         )
-        try await service.addItem(.category, LookupItemAddition(name: "保留項目", flags: .none))
-        try await service.addItem(.category, LookupItemAddition(name: "待刪項目", flags: .none))
+        _ = try await service.addItem(.category, LookupItemAddition(name: "保留項目", flags: .none))
+        _ = try await service.addItem(.category, LookupItemAddition(name: "待刪項目", flags: .none))
 
         // When
-        try await service.removeItem(.category, "待刪項目")
+        _ = try await service.removeItem(.category, "待刪項目")
 
         // Then
-        let categories = try await service.fetchItems(.category).categories
+        let categories = await service.fetchCatalog().catalog.categories
         #expect(categories == ["保留項目"])
     }
 
@@ -109,49 +112,43 @@ struct LookupServiceTests {
         let service = LookupServiceTestSupport.makeService(
             database: BuyLedgerDatabaseTestSupport.makeInMemoryDatabase()
         )
-        try await service.addItem(.category, LookupItemAddition(name: "保留項目", flags: .none))
+        _ = try await service.addItem(.category, LookupItemAddition(name: "保留項目", flags: .none))
 
         // When
-        try await service.removeItem(.category, "不存在的項目")
+        _ = try await service.removeItem(.category, "不存在的項目")
 
         // Then
-        let categories = try await service.fetchItems(.category).categories
+        let categories = await service.fetchCatalog().catalog.categories
         #expect(categories == ["保留項目"])
     }
 
-    /// 驗證讀取任一種類的主檔時，回傳的目錄只含該種類的項目，其他種類為空
+    /// 驗證四種主檔各有一筆資料時，單次讀取回傳含全部種類項目的完整目錄，沒有讀取失敗的種類
     ///
-    /// - Parameter kind: 要讀取的主檔種類
-    /// - Throws: 資料庫讀寫失敗時丟出 `PersistenceError`
-    @Test(arguments: LookupKind.allCases)
-    func fetchItems_指定一種主檔_只填入該種類的目錄(kind: LookupKind) async throws {
+    /// - Throws: 資料庫寫入失敗時丟出 `PersistenceError`
+    @Test
+    func fetchCatalog_四種主檔各有一筆_回傳完整目錄且沒有失敗種類() async throws {
         // Given
         let service = LookupServiceTestSupport.makeService(
             database: BuyLedgerDatabaseTestSupport.makeInMemoryDatabase()
         )
         for kind in LookupKind.allCases {
-            try await service.addItem(kind, LookupItemAddition(name: "項目", flags: .none))
+            _ = try await service.addItem(kind, LookupItemAddition(name: "項目", flags: .none))
         }
-        let expected: LookupCatalog
-        switch kind {
-        case .orderSource:
-            expected = LookupCatalog(orderSources: ["項目"])
-
-        case .category:
-            expected = LookupCatalog(categories: ["項目"])
-
-        case .paymentMethod:
-            expected = LookupCatalog(paymentMethods: [PaymentMethodInfo(name: "項目", flags: .none)])
-
-        case .reconciliationStatus:
-            expected = LookupCatalog(reconciliationStatuses: ["項目"])
-        }
+        let expected = LookupCatalogReadResult(
+            catalog: LookupCatalog(
+                orderSources: ["項目"],
+                categories: ["項目"],
+                paymentMethods: [PaymentMethodInfo(name: "項目", flags: .none)],
+                reconciliationStatuses: ["項目"]
+            ),
+            failedKinds: []
+        )
 
         // When
-        let catalog = try await service.fetchItems(kind)
+        let result = await service.fetchCatalog()
 
         // Then
-        #expect(catalog == expected)
+        #expect(result == expected)
     }
 }
 

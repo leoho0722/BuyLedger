@@ -1507,3 +1507,193 @@ code:
 tests:
   - shared/data-model/generator/test/datamodel-gen.test.ts
 -->
+
+---
+### Requirement: Retained schema version shapes are locked by a test
+
+When a later schema version changes a top-level model type, every retained version that referenced it SHALL keep declaring the shape it originally persisted by referencing a frozen shadow type instead. A shadow of a retained version SHALL be built from raw values rather than from a domain type, so that changing a domain type never changes how a retained version reads or writes its rows.
+
+A test SHALL lock the shape of every retained version. For each entity of a version it SHALL compare the attribute names, types, optionality and attribute options (including the original name and uniqueness), the indices, the uniqueness constraints, and the entity version hashes against literal values, and SHALL fail on any difference, naming the version and the entity. The literal values of a version SHALL be captured while that version still references the top-level types, and the work that later freezes that version SHALL NOT edit them, so that a shadow copied with a missing index or attribute option fails the test instead of being compared with itself. An on-disk migration test alone SHALL NOT be taken as evidence that a frozen shape is unchanged, because a store opens even when a shadow omits an index.
+
+#### Scenario: A frozen shadow that omits an index fails the test
+
+- **WHEN** the frozen V16 order source shadow is declared without the index on its name
+- **THEN** the shape test fails, naming V16 and the order source entity, while the on-disk migration tests still pass
+
+#### Scenario: Changing an attribute of a retained version fails the test
+
+- **WHEN** the type of one attribute of the V16 order shadow is changed
+- **THEN** the shape test fails, naming V16 and the order entity
+
+#### Scenario: Retained shadows do not read a domain type
+
+- **WHEN** the shadows of the retained versions are inspected
+- **THEN** none of them is constructed from an order domain value, and the migration tests build their older stores from raw values
+
+##### Example: versions locked after this change
+
+| Version | Role | Order entity | Order source and payment method entities |
+| --- | --- | --- | --- |
+| V15 | floor | frozen shadow built from raw values | frozen shadows |
+| V16 | retained | frozen shadow built from raw values | frozen shadows |
+| V17 | target | top-level type | top-level types |
+
+<!-- @trace
+source: 01-fee-prep-refactor
+updated: 2026-11-18
+code:
+  - .github/workflows/ci.yml
+  - apps/ios/BuyLedger/App/Testing/Overrides/DependencyValues+BLUITestLookupOverrides.swift
+  - apps/ios/BuyLedger/App/Testing/Seed/BLUITestSeedData+CategoryFilterLarge.swift
+  - apps/ios/BuyLedger/App/Testing/Seed/BLUITestSeedData.swift
+  - apps/ios/BuyLedger/App/Testing/TestDoubles/BLUITestLoadSource.swift
+  - apps/ios/BuyLedger/Core/Domain/LedgerOrder.swift
+  - apps/ios/BuyLedger/Core/Domain/OrderMerge.swift
+  - apps/ios/BuyLedger/Core/Domain/PaymentMethodFlags.swift
+  - apps/ios/BuyLedger/Core/Domain/PaymentMethodInfo.swift
+  - apps/ios/BuyLedger/Core/Persistence/Database/BuyLedgerSchema.swift
+  - apps/ios/BuyLedger/Core/Persistence/Records/PaymentMethodRecord.swift
+  - apps/ios/BuyLedger/Features/Lookups/Data/LookupRecordDispatch.swift
+  - apps/ios/BuyLedger/Features/Lookups/Data/LookupService.swift
+  - apps/ios/BuyLedger/Features/Lookups/Data/NameLookupRecords.swift
+  - apps/ios/BuyLedger/Features/Lookups/Data/PaymentMethodRecords.swift
+  - apps/ios/BuyLedger/Features/Lookups/Domain/LookupCatalog.swift
+  - apps/ios/BuyLedger/Features/Lookups/Domain/LookupCatalogKind.swift
+  - apps/ios/BuyLedger/Features/Lookups/Domain/LookupCatalogReadResult.swift
+  - apps/ios/BuyLedger/Features/Lookups/Domain/LookupItemRename.swift
+  - apps/ios/BuyLedger/Features/Lookups/Domain/LookupKind.swift
+  - apps/ios/BuyLedger/Features/Lookups/Domain/LookupManagedKind.swift
+  - apps/ios/BuyLedger/Features/Lookups/Domain/PaymentMethodEditResult.swift
+  - apps/ios/BuyLedger/Features/Lookups/Presentation/Components/LookupAddFormSheet.swift
+  - apps/ios/BuyLedger/Features/Lookups/Presentation/Components/LookupAlerts.swift
+  - apps/ios/BuyLedger/Features/Lookups/Presentation/Components/LookupItemList.swift
+  - apps/ios/BuyLedger/Features/Lookups/Presentation/Components/LookupItemOperations.swift
+  - apps/ios/BuyLedger/Features/Lookups/Presentation/Components/LookupItemRow.swift
+  - apps/ios/BuyLedger/Features/Lookups/Presentation/Components/LookupNameEditorSheet.swift
+  - apps/ios/BuyLedger/Features/Lookups/Presentation/Components/LookupPresentationQueue.swift
+  - apps/ios/BuyLedger/Features/Lookups/Presentation/Components/LookupRenameFormSheet.swift
+  - apps/ios/BuyLedger/Features/Lookups/Presentation/Components/LookupRenameOutcome.swift
+  - apps/ios/BuyLedger/Features/Lookups/Presentation/Components/LookupWriteFailure.swift
+  - apps/ios/BuyLedger/Features/Lookups/Presentation/Components/PaymentMethodEditFormSheet.swift
+  - apps/ios/BuyLedger/Features/Lookups/Presentation/LookupAddForm/LookupAddFormFeature.swift
+  - apps/ios/BuyLedger/Features/Lookups/Presentation/LookupCatalog/LookupCatalogFeature.swift
+  - apps/ios/BuyLedger/Features/Lookups/Presentation/OrderSourceManagement/OrderSourceManagementFeature+Destination.swift
+  - apps/ios/BuyLedger/Features/Lookups/Presentation/OrderSourceManagement/OrderSourceManagementFeature.swift
+  - apps/ios/BuyLedger/Features/Lookups/Presentation/OrderSourceManagement/OrderSourceManagementPresentations.swift
+  - apps/ios/BuyLedger/Features/Lookups/Presentation/OrderSourceManagement/OrderSourceManagementView.swift
+  - apps/ios/BuyLedger/Features/Lookups/Presentation/PaymentMethodCorrection/PaymentMethodCorrectionFeature.swift
+  - apps/ios/BuyLedger/Features/Lookups/Presentation/PaymentMethodManagement/PaymentMethodEditFormSheet.swift
+  - apps/ios/BuyLedger/Features/Lookups/Presentation/PaymentMethodManagement/PaymentMethodManagementFeature+Destination.swift
+  - apps/ios/BuyLedger/Features/Lookups/Presentation/PaymentMethodManagement/PaymentMethodManagementFeature.swift
+  - apps/ios/BuyLedger/Features/Lookups/Presentation/PaymentMethodManagement/PaymentMethodManagementPresentations.swift
+  - apps/ios/BuyLedger/Features/Lookups/Presentation/PaymentMethodManagement/PaymentMethodManagementView.swift
+  - apps/ios/BuyLedger/Features/Lookups/Presentation/Root/LookupItemOperations.swift
+  - apps/ios/BuyLedger/Features/Lookups/Presentation/Root/LookupManagementFeature+Destination.swift
+  - apps/ios/BuyLedger/Features/Lookups/Presentation/Root/LookupManagementFeature.swift
+  - apps/ios/BuyLedger/Features/Lookups/Presentation/Root/Views/LookupItemList.swift
+  - apps/ios/BuyLedger/Features/Lookups/Presentation/Root/Views/LookupItemRow.swift
+  - apps/ios/BuyLedger/Features/Lookups/Presentation/Root/Views/LookupManagementPresentations.swift
+  - apps/ios/BuyLedger/Features/Lookups/Presentation/Root/Views/LookupManagementView.swift
+  - apps/ios/BuyLedger/Features/Lookups/Presentation/Root/Views/LookupNameEditorSheet.swift
+  - apps/ios/BuyLedger/Features/More/Presentation/Root/MoreFeature.swift
+  - apps/ios/BuyLedger/Features/More/Presentation/Root/MoreView.swift
+  - apps/ios/BuyLedger/Features/Orders/Domain/LedgerOrder+OrderMutation.swift
+  - apps/ios/BuyLedger/Features/Orders/Presentation/OrderEdit/Models/OrderDraft+WriteResult.swift
+  - apps/ios/BuyLedger/Features/Orders/Presentation/OrderEdit/Operations/OrderEditOptionNormalizer.swift
+  - apps/ios/BuyLedger/Features/Orders/Presentation/OrderEdit/OrderEditFeature.swift
+  - apps/ios/BuyLedger/Features/Orders/Presentation/OrderEdit/Views/Sections/OrderEditCostSection.swift
+  - apps/ios/BuyLedger/Features/Orders/Presentation/OrderEdit/Views/Sections/OrderEditPaymentSection.swift
+  - apps/ios/BuyLedger/Features/Orders/Presentation/OrderList/Queries/OrdersListQuery.swift
+  - apps/ios/BuyLedger/Features/Orders/Presentation/OrderWrites/OrderMergeSavePlan.swift
+  - apps/ios/BuyLedger/Features/Orders/Presentation/OrderWrites/OrderWritesFeature.swift
+  - apps/ios/BuyLedger/Features/Orders/Presentation/OrdersPresentation/OrdersPresentationFeature.swift
+  - apps/ios/BuyLedger/Features/Orders/Presentation/Root/OrdersFeature.swift
+  - apps/ios/BuyLedger/Features/Orders/Presentation/Root/Plans/OrdersContainerPlan+Presentation.swift
+  - apps/ios/BuyLedger/Features/Orders/Presentation/Root/Plans/OrdersMergeFlowOperations.swift
+  - apps/ios/BuyLedgerTests/Core/Domain/LedgerOrderRebuildTests.swift
+  - apps/ios/BuyLedgerTests/Core/Domain/OrderMergeTests.swift
+  - apps/ios/BuyLedgerTests/Core/Domain/PaymentMethodFlagsTests.swift
+  - apps/ios/BuyLedgerTests/Core/Domain/PaymentMethodInfoTests.swift
+  - apps/ios/BuyLedgerTests/Core/Persistence/SchemaMigrationTests.swift
+  - apps/ios/BuyLedgerTests/Core/Persistence/SchemaShapeGuardTests.swift
+  - apps/ios/BuyLedgerTests/Features/App/RootFeatureCampaignLoadingTests.swift
+  - apps/ios/BuyLedgerTests/Features/App/RootFeatureDefaultCurrencyTests.swift
+  - apps/ios/BuyLedgerTests/Features/App/RootFeatureLoadRequestsTests.swift
+  - apps/ios/BuyLedgerTests/Features/App/RootFeatureLookupCatalogAdditionFormsTests.swift
+  - apps/ios/BuyLedgerTests/Features/App/RootFeatureLookupCatalogAdditionsTests.swift
+  - apps/ios/BuyLedgerTests/Features/App/RootFeatureLookupCatalogFailuresTests.swift
+  - apps/ios/BuyLedgerTests/Features/App/RootFeatureLookupCatalogRequestsTests.swift
+  - apps/ios/BuyLedgerTests/Features/App/RootFeatureLookupCatalogTests.swift
+  - apps/ios/BuyLedgerTests/Features/App/RootFeatureLookupRenameTests.swift
+  - apps/ios/BuyLedgerTests/Features/App/RootFeatureLookupSyncTests.swift
+  - apps/ios/BuyLedgerTests/Features/App/RootFeaturePaymentMethodCorrectionTests.swift
+  - apps/ios/BuyLedgerTests/Features/App/RootFeaturePaymentMethodRenameTests.swift
+  - apps/ios/BuyLedgerTests/Features/Lookups/LookupAddFormFeatureTests.swift
+  - apps/ios/BuyLedgerTests/Features/Lookups/LookupCatalogFeatureAdditionsTests.swift
+  - apps/ios/BuyLedgerTests/Features/Lookups/LookupCatalogFeatureTests.swift
+  - apps/ios/BuyLedgerTests/Features/Lookups/LookupCatalogTests.swift
+  - apps/ios/BuyLedgerTests/Features/Lookups/LookupItemRenameTests.swift
+  - apps/ios/BuyLedgerTests/Features/Lookups/LookupManagementFeatureAlertTimingTests.swift
+  - apps/ios/BuyLedgerTests/Features/Lookups/LookupManagementFeatureFailuresTests.swift
+  - apps/ios/BuyLedgerTests/Features/Lookups/LookupManagementFeatureFormsTests.swift
+  - apps/ios/BuyLedgerTests/Features/Lookups/LookupManagementFeaturePaymentMethodCorrectionTests.swift
+  - apps/ios/BuyLedgerTests/Features/Lookups/LookupManagementFeaturePaymentMethodStoredOrdersTests.swift
+  - apps/ios/BuyLedgerTests/Features/Lookups/LookupManagementFeatureTestSupport.swift
+  - apps/ios/BuyLedgerTests/Features/Lookups/LookupManagementFeatureTests.swift
+  - apps/ios/BuyLedgerTests/Features/Lookups/LookupRenameFormFeatureTests.swift
+  - apps/ios/BuyLedgerTests/Features/Lookups/LookupServiceCatalogResultTests.swift
+  - apps/ios/BuyLedgerTests/Features/Lookups/LookupServicePaymentMethodAtomicityTests.swift
+  - apps/ios/BuyLedgerTests/Features/Lookups/LookupServicePaymentMethodEditsTests.swift
+  - apps/ios/BuyLedgerTests/Features/Lookups/LookupServicePaymentMethodSelectionTests.swift
+  - apps/ios/BuyLedgerTests/Features/Lookups/LookupServicePaymentMethodsTests.swift
+  - apps/ios/BuyLedgerTests/Features/Lookups/LookupServiceReconciliationStatusesTests.swift
+  - apps/ios/BuyLedgerTests/Features/Lookups/LookupServiceRenameFailuresTests.swift
+  - apps/ios/BuyLedgerTests/Features/Lookups/LookupServiceRenameNoOpsTests.swift
+  - apps/ios/BuyLedgerTests/Features/Lookups/LookupServiceRenamesTests.swift
+  - apps/ios/BuyLedgerTests/Features/Lookups/LookupServiceSourcesTests.swift
+  - apps/ios/BuyLedgerTests/Features/Lookups/LookupServiceTests.swift
+  - apps/ios/BuyLedgerTests/Features/Lookups/OrderSourceManagementFeatureAlertTimingTests.swift
+  - apps/ios/BuyLedgerTests/Features/Lookups/OrderSourceManagementFeatureFailuresTests.swift
+  - apps/ios/BuyLedgerTests/Features/Lookups/OrderSourceManagementFeatureFormsTests.swift
+  - apps/ios/BuyLedgerTests/Features/Lookups/OrderSourceManagementFeatureTestSupport.swift
+  - apps/ios/BuyLedgerTests/Features/Lookups/OrderSourceManagementFeatureTests.swift
+  - apps/ios/BuyLedgerTests/Features/Lookups/PaymentMethodCorrectionFeatureConfirmationTests.swift
+  - apps/ios/BuyLedgerTests/Features/Lookups/PaymentMethodCorrectionFeatureTestSupport.swift
+  - apps/ios/BuyLedgerTests/Features/Lookups/PaymentMethodCorrectionFeatureTests.swift
+  - apps/ios/BuyLedgerTests/Features/Lookups/PaymentMethodEditFormFeatureTests.swift
+  - apps/ios/BuyLedgerTests/Features/Lookups/PaymentMethodManagementFeatureAlertTimingTests.swift
+  - apps/ios/BuyLedgerTests/Features/Lookups/PaymentMethodManagementFeatureCorrectionTests.swift
+  - apps/ios/BuyLedgerTests/Features/Lookups/PaymentMethodManagementFeatureFailuresTests.swift
+  - apps/ios/BuyLedgerTests/Features/Lookups/PaymentMethodManagementFeatureFormsTests.swift
+  - apps/ios/BuyLedgerTests/Features/Lookups/PaymentMethodManagementFeatureStoredOrdersTests.swift
+  - apps/ios/BuyLedgerTests/Features/Lookups/PaymentMethodManagementFeatureTestSupport.swift
+  - apps/ios/BuyLedgerTests/Features/Lookups/PaymentMethodManagementFeatureTests.swift
+  - apps/ios/BuyLedgerTests/Features/More/MoreFeatureEntrySelectionTests.swift
+  - apps/ios/BuyLedgerTests/Features/More/MoreFeatureRelaysTests.swift
+  - apps/ios/BuyLedgerTests/Features/More/MoreFeatureTests.swift
+  - apps/ios/BuyLedgerTests/Features/Orders/OrderDraftCustomerTests.swift
+  - apps/ios/BuyLedgerTests/Features/Orders/OrderDraftPhotosTests.swift
+  - apps/ios/BuyLedgerTests/Features/Orders/OrderDraftTests.swift
+  - apps/ios/BuyLedgerTests/Features/Orders/OrderEditCampaignOptionsTests.swift
+  - apps/ios/BuyLedgerTests/Features/Orders/OrderEditFeatureDeductionTests.swift
+  - apps/ios/BuyLedgerTests/Features/Orders/OrderEditFeaturePaymentMethodTests.swift
+  - apps/ios/BuyLedgerTests/Features/Orders/OrderEditOptionsTests.swift
+  - apps/ios/BuyLedgerTests/Features/Orders/OrderServiceMergeTests.swift
+  - apps/ios/BuyLedgerTests/Features/Orders/OrdersContainerPlanPresentationTests.swift
+  - apps/ios/BuyLedgerTests/Features/Orders/OrdersFeatureOptionWritesTests.swift
+  - apps/ios/BuyLedgerTests/Features/Orders/OrdersPresentationFeatureTransitionTests.swift
+  - apps/ios/BuyLedgerTests/Guards/ActionGrouping/ActionGroupingScanner.swift
+  - apps/ios/BuyLedgerTests/Guards/ServiceOwnership/ServiceOwnershipModels.swift
+  - apps/ios/BuyLedgerTests/Guards/ServiceOwnership/ServiceOwnershipRules.swift
+  - apps/ios/BuyLedgerTests/Guards/ServiceOwnership/ServiceOwnershipScanLookupCatalogCasesTests.swift
+  - apps/ios/BuyLedgerTests/Guards/ServiceOwnership/ServiceOwnershipScanTests.swift
+  - apps/ios/BuyLedgerTests/Guards/ServiceTestValueStrictnessTests.swift
+  - apps/ios/BuyLedgerTests/Guards/ToolReadableWidthGuardTests.swift
+  - apps/ios/BuyLedgerTests/SnapshotTests/SnapshotLookupsTests.swift
+  - apps/ios/BuyLedgerTests/SnapshotTests/SnapshotPaymentMethodManagementTests.swift
+  - apps/ios/BuyLedgerTests/SnapshotTests/__Snapshots__/SnapshotLookupsTests/lookupManagementPaymentMethodBaseline.1.png
+  - apps/ios/BuyLedgerTests/SnapshotTests/__Snapshots__/SnapshotPaymentMethodManagementTests/lookupManagementPaymentMethodBaseline.1.png
+  - apps/ios/BuyLedgerTests/Support/RootFeatureTestSupport.swift
+  - apps/ios/CLAUDE.md
+  - apps/ios/README.md
+-->

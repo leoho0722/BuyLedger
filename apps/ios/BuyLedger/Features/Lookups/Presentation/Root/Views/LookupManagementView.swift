@@ -8,7 +8,7 @@
 import ComposableArchitecture
 import SwiftUI
 
-/// 訂單來源、商品類別、付款方式與對帳狀態的管理畫面，表單與提示由分欄層的 `LookupManagementPresentations` 呈現
+/// 商品類別與對帳狀態的管理畫面，表單與提示由分欄層的 `LookupManagementPresentations` 呈現
 struct LookupManagementView: View {
 
     // MARK: - Properties
@@ -21,25 +21,23 @@ struct LookupManagementView: View {
     /// 顯示主檔清單與操作入口
     var body: some View {
         LookupItemList(
-            classificationForName: {
-                store.state.classification(for: $0)
+            classificationForName: { _ in
+                nil
             },
             hasLoadFailed: store.hasLoadFailed,
             items: store.items,
-            kind: store.state.kind
+            kind: store.state.kind.catalogKind
         ) {
             store.send(.view(.deleteButtonTapped(name: $0)))
-        } onEditPaymentMethod: {
-            store.send(.view(.editButtonTapped(name: $0)))
-        } onRename: {
+        } onEdit: {
             store.send(.view(.renameButtonTapped(name: $0)))
         }
         .task {
-            // task-finish-exempt: 只讀取本頁主檔種類的項目，以 `hasLoaded` 擋重讀，離開時取消後下次進入會重讀，不影響共用目錄的載入旗標
+            // task-finish-exempt: 讀取完整目錄但只採用本頁種類的項目，以 `hasLoaded` 擋重讀，離開時取消後下次進入會重讀，不影響共用目錄的載入旗標
             await store.send(.view(.task)).finish()
         }
         .accessibilityIdentifier(BLAccessibilityID.LookupManagement.root)
-        .navigationTitle(Text(store.state.kind.title))
+        .navigationTitle(Text(store.state.kind.catalogKind.title))
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
@@ -59,7 +57,7 @@ private extension LookupManagementView {
             store.send(.view(.addButtonTapped))
         } label: {
             // icon-only 只留 +，完整標題留作無障礙標籤、新增流程標題仍顯示於 sheet
-            Label(store.state.kind.addButtonTitle, systemImage: "plus")
+            Label(store.state.kind.catalogKind.addButtonTitle, systemImage: "plus")
         }
         .labelStyle(.iconOnly)
         .accessibilityIdentifier(BLAccessibilityID.LookupManagement.addButton)
@@ -75,48 +73,6 @@ private extension LookupManagementView {
                 var state = LookupManagementFeature.State(kind: .category)
                 state.$catalog.withLock {
                     $0.categories = ["服飾", "美妝", "精品"]
-                }
-                state.hasLoaded = true
-                return Store(initialState: state) {
-                    LookupManagementFeature()
-                }
-            }()
-        )
-    }
-}
-
-#Preview("付款方式管理") {
-    NavigationStack {
-        LookupManagementView(
-            store: {
-                var state = LookupManagementFeature.State(kind: .paymentMethod)
-                state.$catalog.withLock {
-                    $0.paymentMethods = [
-                        PaymentMethodInfo(
-                            name: "信用卡",
-                            isCardless: false,
-                            isBankTransfer: false,
-                            isCashOnDelivery: false
-                        ),
-                        PaymentMethodInfo(
-                            name: "無卡分期",
-                            isCardless: true,
-                            isBankTransfer: false,
-                            isCashOnDelivery: false
-                        ),
-                        PaymentMethodInfo(
-                            name: "銀行匯款",
-                            isCardless: false,
-                            isBankTransfer: true,
-                            isCashOnDelivery: false
-                        ),
-                        PaymentMethodInfo(
-                            name: "貨到付款",
-                            isCardless: false,
-                            isBankTransfer: false,
-                            isCashOnDelivery: true
-                        ),
-                    ]
                 }
                 state.hasLoaded = true
                 return Store(initialState: state) {

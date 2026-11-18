@@ -11,6 +11,7 @@ import Testing
 /// 服務擁有權的單元測試，涵蓋專屬服務取用邊界、各功能資料庫服務數量與訂單只讀主檔目錄
 struct ServiceOwnershipScanTests {
 
+    // spectra-scenario: lookup-management / Order features cannot write the lookup store
     /// 驗證正式原始碼中的功能只取得自己擁有或共用的服務，有跨功能引用時列出各處的檔案、行號與鍵值
     ///
     /// - Throws: 原始碼根目錄、宣告收集或檔案讀取失敗時丟出錯誤
@@ -70,11 +71,12 @@ struct ServiceOwnershipScanTests {
         )
     }
 
-    /// 驗證正式原始碼中訂單功能只以 `SharedReader` 讀取主檔目錄，不宣告可寫入的 `Shared`，有可寫入宣告時列出檔案與行號
+    // spectra-scenario: lookup-management / Order features cannot write the lookup store
+    /// 驗證正式原始碼中只有 `Features/Lookups/` 宣告可寫入的主檔目錄，其他功能只以 `SharedReader` 讀取，有可寫入宣告時列出檔案與行號
     ///
     /// - Throws: 原始碼根目錄、宣告收集或檔案讀取失敗時丟出錯誤
     @Test
-    func scanTree_正式原始碼_訂單功能只讀主檔目錄() throws {
+    func scanTree_正式原始碼_主檔功能以外只讀主檔目錄() throws {
         // Given
         let root = ServiceOwnershipScanner.productionRoot
 
@@ -84,7 +86,7 @@ struct ServiceOwnershipScanTests {
         // Then
         #expect(
             result.writableLookupCatalogs.isEmpty,
-            "訂單功能可寫入主檔目錄：\(result.writableLookupCatalogs)"
+            "主檔功能以外的功能可寫入主檔目錄：\(result.writableLookupCatalogs)"
         )
     }
 

@@ -98,12 +98,12 @@ struct OrdersPresentationFeature {
         /// - Parameter action: 目的地內部事件或關閉事件
         case destination(PresentationAction<Destination.Action>)
 
-        /// 容器算好合併草稿後啟動轉場，500ms 後送出合併確認
+        /// 容器算好合併後的訂單後啟動轉場，500ms 後送出合併確認
         ///
         /// - Parameters:
-        ///   - draft: 合併後的訂單草稿
+        ///   - merged: 合併後的訂單
         ///   - keptPhotos: 保留的照片資料
-        case mergeCandidateCompleted(draft: OrderMerge.Draft, keptPhotos: [Data])
+        case mergeCandidateCompleted(merged: LedgerOrder, keptPhotos: [Data])
 
         /// 寫入失敗等一次性通知，等關閉動畫結束後才呈現
         ///
@@ -143,9 +143,9 @@ struct OrdersPresentationFeature {
             /// 合併轉場結束，容器需建立合併確認表單
             ///
             /// - Parameters:
-            ///   - draft: 合併後的訂單草稿
+            ///   - merged: 合併後的訂單
             ///   - keptPhotos: 保留的照片資料
-            case mergeConfirmationDue(draft: OrderMerge.Draft, keptPhotos: [Data])
+            case mergeConfirmationDue(merged: LedgerOrder, keptPhotos: [Data])
         }
     }
 
@@ -228,7 +228,7 @@ private extension OrdersPresentationFeature {
         case .destination:
             return .none
 
-        case .mergeCandidateCompleted(let draft, let keptPhotos):
+        case .mergeCandidateCompleted(let merged, let keptPhotos):
             state.destination = nil
             state.queue.beginMergeTransition()
             return .run { [clock] send in
@@ -237,7 +237,7 @@ private extension OrdersPresentationFeature {
                 } catch {
                     return
                 }
-                await send(.delegate(.mergeConfirmationDue(draft: draft, keptPhotos: keptPhotos)))
+                await send(.delegate(.mergeConfirmationDue(merged: merged, keptPhotos: keptPhotos)))
             }
 
         case .noticeRequested(let notice):

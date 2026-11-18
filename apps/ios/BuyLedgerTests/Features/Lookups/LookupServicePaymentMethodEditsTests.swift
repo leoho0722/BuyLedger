@@ -41,7 +41,7 @@ struct LookupServicePaymentMethodEditsTests {
             isBankTransfer: true,
             isCashOnDelivery: true
         )
-        try await service.addItem(
+        _ = try await service.addItem(
             .paymentMethod,
             LookupItemAddition(name: "匯款", flags: originalFlags)
         )
@@ -53,7 +53,7 @@ struct LookupServicePaymentMethodEditsTests {
         _ = try await service.applyPaymentMethodEdit("匯款", " 銀行匯款 ", .none)
 
         // Then
-        let paymentMethods = try await service.fetchItems(.paymentMethod).paymentMethods
+        let paymentMethods = await service.fetchCatalog().catalog.paymentMethods
         let fetchedOrder = try await LookupServiceTestSupport.fetchOrder(
             id: original.id,
             from: database
@@ -82,19 +82,20 @@ struct LookupServicePaymentMethodEditsTests {
             paymentMethod: "匯款",
             photos: [photo]
         )
-        try await service.addItem(.paymentMethod, LookupItemAddition(name: "匯款", flags: .none))
+        _ = try await service.addItem(.paymentMethod, LookupItemAddition(name: "匯款", flags: .none))
         try await database.write { context throws(PersistenceError) in
             context.insert(OrderRecord(order: original))
         }
 
         // When
-        let updated = try await service.applyPaymentMethodEdit(
+        let result = try await service.applyPaymentMethodEdit(
             "匯款",
             "orders.edit.label.bankTransfer",
             .none
         )
 
         // Then
+        let updated = try #require(result).affectedOrders
         let fetchedOrder = try await LookupServiceTestSupport.fetchOrder(
             id: original.id,
             from: database
@@ -126,7 +127,7 @@ struct LookupServicePaymentMethodEditsTests {
             isBankTransfer: true,
             isCashOnDelivery: true
         )
-        try await service.addItem(
+        _ = try await service.addItem(
             .paymentMethod,
             LookupItemAddition(name: "匯款", flags: originalFlags)
         )
@@ -138,7 +139,7 @@ struct LookupServicePaymentMethodEditsTests {
         _ = try await service.applyPaymentMethodEdit("匯款", " \n\t ", .none)
 
         // Then
-        let paymentMethods = try await service.fetchItems(.paymentMethod).paymentMethods
+        let paymentMethods = await service.fetchCatalog().catalog.paymentMethods
         let fetchedOrder = try await LookupServiceTestSupport.fetchOrder(
             id: original.id,
             from: database

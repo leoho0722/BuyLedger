@@ -7,7 +7,7 @@
 
 import SwiftUI
 
-/// 呈現主檔清單、狀態訊息與項目操作
+/// 呈現各種主檔的清單、狀態訊息與項目操作，付款方式的編輯入口與其他種類的改名入口由 `kind` 決定
 struct LookupItemList: View {
 
     // MARK: - Properties
@@ -21,17 +21,14 @@ struct LookupItemList: View {
     /// 目前主檔項目名稱
     let items: [String]
 
-    /// 主檔種類
-    let kind: LookupKind
+    /// 主檔種類，決定空狀態文字、付款方式說明，以及編輯入口是編輯還是重新命名
+    let kind: LookupCatalogKind
 
     /// 刪除項目的動作
     let onDelete: (String) -> Void
 
-    /// 編輯付款方式的動作
-    let onEditPaymentMethod: (String) -> Void
-
-    /// 重新命名項目的動作
-    let onRename: (String) -> Void
+    /// 編輯項目的動作，付款方式為編輯、其他種類為重新命名
+    let onEdit: (String) -> Void
 
     // MARK: - Body
 
@@ -128,14 +125,14 @@ private extension LookupItemList {
     func renameOrEditButton(for item: String) -> some View {
         if kind == .paymentMethod {
             Button {
-                onEditPaymentMethod(item)
+                onEdit(item)
             } label: {
                 Label("common.action.button.edit", systemImage: "pencil")
             }
             .accessibilityIdentifier(BLAccessibilityID.LookupManagement.editButton(item))
         } else {
             Button {
-                onRename(item)
+                onEdit(item)
             } label: {
                 Label("orders.lookup.label.rename", systemImage: "pencil")
             }
@@ -156,8 +153,7 @@ private extension LookupItemList {
             items: ["服飾", "美妝", "精品"],
             kind: .category
         ) { _ in
-        } onEditPaymentMethod: { _ in
-        } onRename: { _ in
+        } onEdit: { _ in
         }
     }
 }
@@ -201,8 +197,7 @@ private extension LookupItemList {
             ],
             kind: .paymentMethod
         ) { _ in
-        } onEditPaymentMethod: { _ in
-        } onRename: { _ in
+        } onEdit: { _ in
         }
         .navigationTitle("orders.list.label.paymentMethod")
     }

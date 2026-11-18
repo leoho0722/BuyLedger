@@ -51,64 +51,6 @@ struct SnapshotLookupsTests {
         }
     }
 
-    /// 驗證付款方式主檔已載入信用卡、無卡分期、銀行匯款與貨到付款，管理頁依各自旗標顯示分類與說明，畫面符合基準圖
-    @Test
-    func lookupManagementView_付款方式已載入_顯示分類旗標與說明() async {
-        await LookupCatalog.withIsolatedStorage {
-            TestDependencies.withFixedNow {
-                // Given
-                var state = LookupManagementFeature.State(kind: .paymentMethod)
-                state.$catalog.withLock {
-                    $0.paymentMethods = [
-                        PaymentMethodInfo(
-                            name: "信用卡",
-                            isCardless: false,
-                            isBankTransfer: false,
-                            isCashOnDelivery: false
-                        ),
-                        PaymentMethodInfo(
-                            name: "無卡分期",
-                            isCardless: true,
-                            isBankTransfer: false,
-                            isCashOnDelivery: false
-                        ),
-                        PaymentMethodInfo(
-                            name: "銀行匯款",
-                            isCardless: false,
-                            isBankTransfer: true,
-                            isCashOnDelivery: false
-                        ),
-                        PaymentMethodInfo(
-                            name: "貨到付款",
-                            isCardless: false,
-                            isBankTransfer: false,
-                            isCashOnDelivery: true
-                        ),
-                    ]
-                }
-                state.hasLoaded = true
-
-                // When
-                let view = NavigationStack {
-                    LookupManagementView(
-                        store: Store(initialState: state) {
-                            EmptyReducer()
-                        }
-                    )
-                }
-                    .environment(\.locale, AppLanguage.traditionalChinese.locale)
-                    .frame(width: 393, height: 852)
-
-                // Then
-                assertSnapshot(
-                    of: view,
-                    as: .image(drawHierarchyInKeyWindow: true),
-                    testName: "lookupManagementPaymentMethodBaseline()"
-                )
-            }
-        }
-    }
-
     /// 驗證商品類別主檔為空時，管理頁顯示空狀態，畫面符合基準圖
     @Test
     func lookupManagementView_商品類別為空_顯示空狀態() async {

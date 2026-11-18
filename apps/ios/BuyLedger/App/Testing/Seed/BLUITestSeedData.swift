@@ -33,42 +33,33 @@ enum BLUITestSeedData {
 
     /// 基本付款方式主檔 (6 筆)
     private static let defaultPaymentMethods: [PaymentMethodSeed] = [
-        PaymentMethodSeed(
-            name: "信用卡",
-            isCardless: false,
-            isBankTransfer: false,
-            isCashOnDelivery: false
-        ),
+        PaymentMethodSeed(name: "信用卡", flags: .none),
         PaymentMethodSeed(
             name: "銀行轉帳",
-            isCardless: false,
-            isBankTransfer: true,
-            isCashOnDelivery: false
+            flags: PaymentMethodFlags(
+                isCardless: false,
+                isBankTransfer: true,
+                isCashOnDelivery: false
+            )
         ),
         PaymentMethodSeed(
             name: "無卡",
-            isCardless: true,
-            isBankTransfer: false,
-            isCashOnDelivery: false
+            flags: PaymentMethodFlags(
+                isCardless: true,
+                isBankTransfer: false,
+                isCashOnDelivery: false
+            )
         ),
         PaymentMethodSeed(
             name: "貨到付款",
-            isCardless: false,
-            isBankTransfer: false,
-            isCashOnDelivery: true
+            flags: PaymentMethodFlags(
+                isCardless: false,
+                isBankTransfer: false,
+                isCashOnDelivery: true
+            )
         ),
-        PaymentMethodSeed(
-            name: "LINE Pay",
-            isCardless: false,
-            isBankTransfer: false,
-            isCashOnDelivery: false
-        ),
-        PaymentMethodSeed(
-            name: "Apple Pay",
-            isCardless: false,
-            isBankTransfer: false,
-            isCashOnDelivery: false
-        ),
+        PaymentMethodSeed(name: "LINE Pay", flags: .none),
+        PaymentMethodSeed(name: "Apple Pay", flags: .none),
     ]
 
     /// 種子資料使用的 Gregorian／UTC 行事曆
@@ -90,14 +81,8 @@ extension BLUITestSeedData {
         /// 顯示於付款方式選項的名稱
         let name: String
 
-        /// 是否屬於無卡付款
-        let isCardless: Bool
-
-        /// 是否屬於銀行轉帳
-        let isBankTransfer: Bool
-
-        /// 是否屬於貨到付款
-        let isCashOnDelivery: Bool
+        /// 付款方式的分類旗標 (無卡、銀行轉帳、貨到付款)
+        let flags: PaymentMethodFlags
     }
 }
 
@@ -163,14 +148,9 @@ extension BLUITestSeedData {
         }
 
         for method in paymentMethods {
-            context.insert(
-                PaymentMethodRecord(
-                    name: method.name,
-                    isCardless: method.isCardless,
-                    isBankTransfer: method.isBankTransfer,
-                    isCashOnDelivery: method.isCashOnDelivery
-                )
-            )
+            let record = PaymentMethodRecord(name: method.name)
+            record.flags = method.flags
+            context.insert(record)
         }
 
         for name in reconciliationStatusNames {

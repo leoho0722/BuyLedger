@@ -34,7 +34,7 @@ struct LookupServicePaymentMethodAtomicityTests {
         }
         let database = BuyLedgerDatabaseTestSupport.makeDatabase(with: fixture)
         let seedService = LookupServiceTestSupport.makeService(database: database)
-        try await seedService.addItem(
+        _ = try await seedService.addItem(
             .paymentMethod,
             LookupItemAddition(name: "匯款", flags: originalFlags)
         )
@@ -66,7 +66,7 @@ struct LookupServicePaymentMethodAtomicityTests {
             isSaveFailure = false
         }
         #expect(isSaveFailure)
-        let paymentMethods = try await seedService.fetchItems(.paymentMethod).paymentMethods
+        let paymentMethods = await seedService.fetchCatalog().catalog.paymentMethods
         #expect(paymentMethods == [PaymentMethodInfo(name: "匯款", flags: originalFlags)])
         let fetchedOrder = try await LookupServiceTestSupport.fetchOrder(
             id: original.id,

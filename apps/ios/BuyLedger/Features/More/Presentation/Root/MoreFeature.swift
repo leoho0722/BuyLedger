@@ -51,7 +51,19 @@ struct MoreFeature {
                 return .fx
 
             case .lookupManagement(let lookup):
-                return .lookup(lookup.kind)
+                switch lookup.kind {
+                case .category:
+                    return .categories
+
+                case .reconciliationStatus:
+                    return .reconciliationStatuses
+                }
+
+            case .orderSourceManagement:
+                return .orderSources
+
+            case .paymentMethodManagement:
+                return .paymentMethods
 
             case .quote:
                 return .quote
@@ -113,8 +125,17 @@ struct MoreFeature {
             case .quote:
                 .quote(QuoteFeature.State())
 
-            case .lookup(let kind):
-                .lookupManagement(LookupManagementFeature.State(kind: kind))
+            case .orderSources:
+                .orderSourceManagement(OrderSourceManagementFeature.State())
+
+            case .categories:
+                .lookupManagement(LookupManagementFeature.State(kind: .category))
+
+            case .paymentMethods:
+                .paymentMethodManagement(PaymentMethodManagementFeature.State())
+
+            case .reconciliationStatuses:
+                .lookupManagement(LookupManagementFeature.State(kind: .reconciliationStatus))
 
             case .settings:
                 .settings(
@@ -232,7 +253,7 @@ struct MoreFeature {
 
 extension MoreFeature {
 
-    /// 更多頁可以推入的五種子畫面
+    /// 更多頁可以推入的七種子畫面
     @Reducer
     enum Path {
 
@@ -246,10 +267,20 @@ extension MoreFeature {
         /// - Parameter feature: 每次進入重新建立的匯率功能
         case fx(FxFeature)
 
-        /// 四種主檔共用的管理畫面
+        /// 商品類別與對帳狀態共用的管理畫面
         ///
         /// - Parameter feature: 帶有主檔種類的管理功能
         case lookupManagement(LookupManagementFeature)
+
+        /// 訂單來源的管理畫面
+        ///
+        /// - Parameter feature: 訂單來源自己的管理功能
+        case orderSourceManagement(OrderSourceManagementFeature)
+
+        /// 付款方式的管理畫面
+        ///
+        /// - Parameter feature: 付款方式自己的管理功能
+        case paymentMethodManagement(PaymentMethodManagementFeature)
 
         /// 報價試算
         ///
@@ -262,7 +293,7 @@ extension MoreFeature {
         case settings(SettingsFeature)
     }
 
-    /// 更多頁的入口，四種主檔共用同一個 `lookup` 入口並以種類區分
+    /// 更多頁的入口，依管理 Feature 列出：付款方式與訂單來源各自一個，商品類別與對帳狀態共用管理畫面
     enum Entry: Hashable {
 
         /// 匯率工具
@@ -274,10 +305,17 @@ extension MoreFeature {
         /// 報價試算
         case quote
 
-        /// 訂單來源、商品類別、付款方式或對帳狀態主檔
-        ///
-        /// - Parameter kind: 主檔種類
-        case lookup(LookupKind)
+        /// 訂單來源主檔
+        case orderSources
+
+        /// 商品類別主檔
+        case categories
+
+        /// 付款方式主檔
+        case paymentMethods
+
+        /// 對帳狀態主檔
+        case reconciliationStatuses
 
         /// 設定
         case settings
@@ -323,10 +361,21 @@ private extension MoreFeature {
             guard let kind = state.path[id: id, case: \.lookupManagement]?.kind else {
                 return .none
             }
-            return .send(.delegate(.lookupItemRenamed(kind: kind, rename: rename)))
+            return .send(.delegate(.lookupItemRenamed(kind: kind.lookupKind, rename: rename)))
 
         case .path(
-            .element(id: _, action: .lookupManagement(.delegate(.paymentMethodEdited(let plan))))
+            .element(
+                id: _,
+                action: .orderSourceManagement(.delegate(.itemRenamed(let rename)))
+            )
+        ):
+            return .send(.delegate(.lookupItemRenamed(kind: .orderSource, rename: rename)))
+
+        case .path(
+            .element(
+                id: _,
+                action: .paymentMethodManagement(.delegate(.paymentMethodEdited(let plan)))
+            )
         ):
             return .send(.delegate(.paymentMethodEdited(plan)))
 

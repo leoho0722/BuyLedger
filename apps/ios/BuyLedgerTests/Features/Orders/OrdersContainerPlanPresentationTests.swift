@@ -43,9 +43,9 @@ struct OrdersContainerPlanPresentationTests {
         #expect(edit.calendar == OrdersContainerPlanTestSupport.calendar)
     }
 
-    /// 驗證同客戶的兩筆訂單合併成草稿時，身分欄位取主訂單，金額加總，項目與照片依序併入
+    /// 驗證同客戶的兩筆訂單合併成一筆訂單時，身分欄位取主訂單，金額加總，項目與照片依序併入
     @Test
-    func mergeCandidateDraft_同客戶訂單_合併草稿取主訂單身分並加總金額() {
+    func mergedOrder_同客戶訂單_合併後訂單取主訂單身分並加總金額() {
         // Given
         let state = OrdersContainerPlanTestSupport.makeState(orders: [])
         let primary = LedgerOrder.fixture(
@@ -90,7 +90,7 @@ struct OrdersContainerPlanPresentationTests {
         )
 
         // When
-        let draft = OrdersContainerPlan.mergeCandidateDraft(
+        let merged = OrdersContainerPlan.mergedOrder(
             primary: primary,
             secondary: secondary,
             state: state,
@@ -98,26 +98,27 @@ struct OrdersContainerPlanPresentationTests {
         )
 
         // Then
-        #expect(draft.customer.name == "測試客戶")
-        #expect(draft.orderSource == "主來源")
-        #expect(draft.status == .confirmed)
-        #expect(draft.currency == .twd)
-        #expect(draft.date == OrdersContainerPlanTestSupport.now)
-        #expect(draft.categories == ["服飾", "鞋", "帽"])
-        #expect(draft.campaignNames == ["春團", "夏團"])
-        #expect(draft.paymentMethod == "現金")
-        #expect(draft.paymentReceiptStatus == .received)
-        #expect(draft.chargedAmount == 1_500)
-        #expect(draft.itemCost == 500)
-        #expect(draft.items.map(\.id) == [UUID(1), UUID(2)])
-        #expect(draft.notes == "主備註\n----------\n副備註")
-        #expect(draft.photos == [Data([1]), Data([2])])
-        #expect(draft.mergeSourceIDs == ["P", "S"])
+        #expect(merged.customer.name == "測試客戶")
+        #expect(merged.orderSource == "主來源")
+        #expect(merged.status == .confirmed)
+        #expect(merged.currency == .twd)
+        #expect(merged.date == OrdersContainerPlanTestSupport.now)
+        #expect(merged.categories == ["服飾", "鞋", "帽"])
+        #expect(merged.campaignNames == ["春團", "夏團"])
+        #expect(merged.paymentMethod == "現金")
+        #expect(merged.paymentReceiptStatus == .received)
+        #expect(merged.chargedAmount == 1_500)
+        #expect(merged.itemCost == 500)
+        #expect(merged.items.map(\.id) == [UUID(1), UUID(2)])
+        #expect(merged.notes == "主備註\n----------\n副備註")
+        #expect(merged.photos == [Data([1]), Data([2])])
+        #expect(merged.mergedSourceIDs == ["P", "S"])
     }
 
-    /// 驗證主訂單為現金、副訂單為無卡付款時，合併草稿採用副訂單的付款方式、對帳狀態與貨到付款旗標
+    // spectra-scenario: order-merge / Cardless payment method wins on conflict
+    /// 驗證主訂單為現金、副訂單為無卡付款時，合併後的訂單採用副訂單的付款方式與對帳狀態
     @Test
-    func mergeCandidateDraft_副訂單為無卡付款_採用副訂單的付款欄位() {
+    func mergedOrder_副訂單為無卡付款_採用副訂單的付款欄位() {
         // Given
         let state = OrdersContainerPlanTestSupport.makeState(orders: [])
         state.$lookupCatalog = SharedReader(
@@ -140,7 +141,7 @@ struct OrdersContainerPlanPresentationTests {
         )
 
         // When
-        let draft = OrdersContainerPlan.mergeCandidateDraft(
+        let merged = OrdersContainerPlan.mergedOrder(
             primary: primary,
             secondary: secondary,
             state: state,
@@ -148,9 +149,8 @@ struct OrdersContainerPlanPresentationTests {
         )
 
         // Then
-        #expect(draft.paymentMethod == "無卡付款")
-        #expect(draft.reconciliationStatus == "已對帳")
-        #expect(draft.isCashOnDelivery)
+        #expect(merged.paymentMethod == "無卡付款")
+        #expect(merged.reconciliationStatus == "已對帳")
     }
 
     /// 驗證合併確認表單帶著來源編號、草稿欄位與保留的照片開啟，且開啟時沒有未儲存的變更
@@ -160,7 +160,7 @@ struct OrdersContainerPlanPresentationTests {
     func mergeConfirmation_合併草稿_預填表單含來源編號與保留照片() throws {
         // Given
         let state = OrdersContainerPlanTestSupport.makeState(orders: [])
-        let draft = Self.makeMergeDraftFixture()
+        let merged = Self.makeMergedOrderFixture()
         let context = OrderDateContext(
             now: OrdersContainerPlanTestSupport.now,
             calendar: OrdersContainerPlanTestSupport.calendar
@@ -168,7 +168,7 @@ struct OrdersContainerPlanPresentationTests {
 
         // When
         let destination = OrdersContainerPlan.mergeConfirmation(
-            draft: draft,
+            merged: merged,
             keptPhotos: [Data([9])],
             state: state,
             formID: UUID(6),
@@ -199,32 +199,15 @@ struct OrdersContainerPlanPresentationTests {
 
 private extension OrdersContainerPlanPresentationTests {
 
-    /// 以字面值建立合併草稿，不經合併規則計算
+    /// 以字面值建立合併後的訂單，不經合併規則計算
     ///
-    /// - Returns: 客戶為測試客戶、金額為 1,500 且含兩個來源編號的合併草稿
-    static func makeMergeDraftFixture() -> OrderMerge.Draft {
-        OrderMerge.Draft(
+    /// - Returns: 客戶為測試客戶、金額為 1,500 且含兩個來源編號的合併後訂單
+    static func makeMergedOrderFixture() -> LedgerOrder {
+        LedgerOrder.fixture(
             customer: LedgerCustomer(name: "測試客戶", initials: "TC", tier: .regular),
-            orderSource: "合併來源",
             status: .confirmed,
             currency: .twd,
             date: OrdersContainerPlanTestSupport.now,
-            categories: ["服飾", "鞋"],
-            campaignNames: ["春團"],
-            paymentMethod: "現金",
-            reconciliationStatus: "",
-            isCashOnDelivery: false,
-            paymentReceiptStatus: .pending,
-            chargedAmount: 1_500,
-            cardlessDeductionAmount: 0,
-            cardlessSupplementAmount: 0,
-            itemCost: 500,
-            foreignDomesticShipping: 0,
-            internationalShipping: 0,
-            domesticShipping: 50,
-            cardFeeRate: 0.02,
-            platformFeeRate: 0,
-            paymentFeeRate: 0,
             items: [
                 LedgerOrderItem(
                     id: UUID(7),
@@ -233,9 +216,25 @@ private extension OrdersContainerPlanPresentationTests {
                     unitPrice: 250
                 ),
             ],
+            itemCost: 500,
+            domesticShipping: 50,
+            internationalShipping: 0,
+            foreignDomesticShipping: 0,
+            cardFeeRate: 0.02,
+            platformFeeRate: 0,
+            paymentFeeRate: 0,
+            chargedAmount: 1_500,
+            cardlessDeductionAmount: 0,
+            cardlessSupplementAmount: 0,
+            orderSource: "合併來源",
+            categories: ["服飾", "鞋"],
+            paymentMethod: "現金",
             notes: "合併備註",
+            reconciliationStatus: "",
+            campaignNames: ["春團"],
+            paymentReceiptStatus: .pending,
             photos: [Data([1])],
-            mergeSourceIDs: ["P", "S"]
+            mergedSourceIDs: ["P", "S"]
         )
     }
 }

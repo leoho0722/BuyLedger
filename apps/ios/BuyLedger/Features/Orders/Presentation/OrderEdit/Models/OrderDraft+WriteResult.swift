@@ -29,66 +29,60 @@ extension OrderDraft {
 
 extension OrderDraft {
 
-    /// 依草稿與訂單清單計算寫入結果
+    /// 依這份草稿與訂單清單計算寫入結果
     ///
     /// - Parameters:
-    ///   - editState: 編輯表單狀態
+    ///   - original: 正在編輯的既有訂單；`nil` 代表新訂單
+    ///   - photos: 照片步驟的狀態，決定既有訂單是否寫入照片
+    ///   - mergeSourceIDs: 合併來源訂單編號
+    ///   - paymentMethodFlags: 套用於寫入訂單的付款方式旗標
     ///   - existingOrders: 用於比對既有訂單與合併主訂單客戶
     ///   - newOrderID: 新訂單的編號產生器
     /// - Returns: 整理後的訂單、是否要新建訂單與是否要儲存照片
-    static func resolveWriteResult(
-        _ editState: OrderEditFeature.State,
+    func resolveWriteResult(
+        original: LedgerOrder?,
+        photos: OrderEditPhotosFeature.State,
+        mergeSourceIDs: [LedgerOrder.ID],
+        paymentMethodFlags: PaymentMethodFlags,
         existingOrders: [LedgerOrder],
         newOrderID: () -> String
     ) -> WriteResult {
-        if let original = editState.original,
+        if let original,
            let existing = existingOrders.first(where: { $0.id == original.id }) {
             // 照片完成載入且有變更時才寫入，避免覆蓋既有照片
-            let shouldWritePhotos = editState.photos.photoLoadPhase == .loaded
-                && editState.photos.hasEditedPhotos
-            let order = editState.draft.makeOrder(
+            let shouldWritePhotos = photos.photoLoadPhase == .loaded
+                && photos.hasEditedPhotos
+            let order = makeOrder(
                 existingOrder: existing,
                 mergePrimaryCustomer: nil,
-                draftPhotos: editState.photos.draftPhotos,
+                draftPhotos: photos.draftPhotos,
                 shouldWritePhotos: shouldWritePhotos,
-                mergeSourceIDs: editState.mergeSourceIDs,
+                mergeSourceIDs: mergeSourceIDs,
                 newOrderID: newOrderID
             )
             return WriteResult(
-                order: order.applyingPaymentMethodFlags(
-                    PaymentMethodFlags(
-                        isCardless: editState.isSelectedPaymentMethodCardless,
-                        isBankTransfer: editState.isSelectedPaymentMethodBankTransfer,
-                        isCashOnDelivery: editState.isSelectedPaymentMethodCOD
-                    )
-                ),
+                order: order.applyingPaymentMethodFlags(paymentMethodFlags),
                 isNewOrder: false,
                 shouldWritePhotos: shouldWritePhotos
             )
         } else {
-            let mergePrimaryCustomer = editState.mergeSourceIDs.first
+            let mergePrimaryCustomer = mergeSourceIDs.first
                 .flatMap { primaryID in
                     existingOrders.first {
                         $0.id == primaryID
                     }?.customer
                 }
-            let order = editState.draft.makeOrder(
+            let order = makeOrder(
                 existingOrder: nil,
                 mergePrimaryCustomer: mergePrimaryCustomer,
-                draftPhotos: editState.photos.draftPhotos,
+                draftPhotos: photos.draftPhotos,
                 shouldWritePhotos: true,
-                mergeSourceIDs: editState.mergeSourceIDs,
+                mergeSourceIDs: mergeSourceIDs,
                 newOrderID: newOrderID
             )
             // 新建訂單走插入分支，因此一定寫入照片
             return WriteResult(
-                order: order.applyingPaymentMethodFlags(
-                    PaymentMethodFlags(
-                        isCardless: editState.isSelectedPaymentMethodCardless,
-                        isBankTransfer: editState.isSelectedPaymentMethodBankTransfer,
-                        isCashOnDelivery: editState.isSelectedPaymentMethodCOD
-                    )
-                ),
+                order: order.applyingPaymentMethodFlags(paymentMethodFlags),
                 isNewOrder: true,
                 shouldWritePhotos: true
             )

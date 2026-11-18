@@ -169,7 +169,7 @@ struct OrdersPresentationFeatureTransitionTests {
     func mergeCandidateCompleted_合併候選完成_清空目的地並於500ms後送出確認() async {
         // Given
         let clock = TestClock()
-        let draft = Self.mergeDraft()
+        let merged = Self.mergedOrder()
         let initial = OrdersPresentationFeatureTestSupport.makeState(
             destination: OrdersPresentationFeatureTestSupport.mergeDestination()
         )
@@ -180,7 +180,7 @@ struct OrdersPresentationFeatureTransitionTests {
         }
 
         // When
-        await store.send(.mergeCandidateCompleted(draft: draft, keptPhotos: [])) {
+        await store.send(.mergeCandidateCompleted(merged: merged, keptPhotos: [])) {
             $0.destination = nil
             $0.queue.isFormClosing = true
             $0.queue.isAwaitingMergeConfirmation = true
@@ -188,7 +188,7 @@ struct OrdersPresentationFeatureTransitionTests {
 
         // Then
         await clock.advance(by: .milliseconds(500))
-        await store.receive(\.delegate, .mergeConfirmationDue(draft: draft, keptPhotos: []))
+        await store.receive(\.delegate, .mergeConfirmationDue(merged: merged, keptPhotos: []))
         await store.finish()
     }
 
@@ -197,7 +197,7 @@ struct OrdersPresentationFeatureTransitionTests {
     func noticeRequested_500ms前到達的通知_暫存且確認尚未送出() async {
         // Given
         let clock = TestClock()
-        let draft = Self.mergeDraft()
+        let merged = Self.mergedOrder()
         let notice = OrdersPresentationFeatureTestSupport.failureNotice("延遲期間失敗")
         let initial = OrdersPresentationFeatureTestSupport.makeState(
             destination: OrdersPresentationFeatureTestSupport.mergeDestination()
@@ -207,7 +207,7 @@ struct OrdersPresentationFeatureTransitionTests {
         } withDependencies: {
             $0.continuousClock = clock
         }
-        await store.send(.mergeCandidateCompleted(draft: draft, keptPhotos: [])) {
+        await store.send(.mergeCandidateCompleted(merged: merged, keptPhotos: [])) {
             $0.destination = nil
             $0.queue.isFormClosing = true
             $0.queue.isAwaitingMergeConfirmation = true
@@ -220,7 +220,7 @@ struct OrdersPresentationFeatureTransitionTests {
 
         // Then
         await clock.advance(by: .milliseconds(500))
-        await store.receive(\.delegate, .mergeConfirmationDue(draft: draft, keptPhotos: []))
+        await store.receive(\.delegate, .mergeConfirmationDue(merged: merged, keptPhotos: []))
         await store.finish()
     }
 }
@@ -229,36 +229,35 @@ struct OrdersPresentationFeatureTransitionTests {
 
 private extension OrdersPresentationFeatureTransitionTests {
 
-    /// 以字面值建立來源為 A 與 B 的合併草稿，供轉場輸入與通知內容比對
+    /// 以字面值建立來源為 A 與 B 的合併後訂單，供轉場輸入與通知內容比對
     ///
-    /// - Returns: 合併後的草稿值，作為測試的輸入
-    static func mergeDraft() -> OrderMerge.Draft {
-        OrderMerge.Draft(
+    /// - Returns: 合併後的訂單值，作為測試的輸入
+    static func mergedOrder() -> LedgerOrder {
+        LedgerOrder.fixture(
             customer: LedgerCustomer(name: "測試客戶", initials: "TC", tier: .regular),
-            orderSource: "測試來源",
             status: .confirmed,
             currency: .twd,
             date: TestDependencies.fixedNow,
-            categories: [],
-            campaignNames: [],
-            paymentMethod: "測試付款方式",
-            reconciliationStatus: "",
-            isCashOnDelivery: false,
-            paymentReceiptStatus: .pending,
-            chargedAmount: 0,
-            cardlessDeductionAmount: 0,
-            cardlessSupplementAmount: 0,
+            items: [],
             itemCost: 0,
-            foreignDomesticShipping: 0,
-            internationalShipping: 0,
             domesticShipping: 0,
+            internationalShipping: 0,
+            foreignDomesticShipping: 0,
             cardFeeRate: 0,
             platformFeeRate: 0,
             paymentFeeRate: 0,
-            items: [],
+            chargedAmount: 0,
+            cardlessDeductionAmount: 0,
+            cardlessSupplementAmount: 0,
+            orderSource: "測試來源",
+            categories: [],
+            paymentMethod: "測試付款方式",
             notes: "",
+            reconciliationStatus: "",
+            campaignNames: [],
+            paymentReceiptStatus: .pending,
             photos: [],
-            mergeSourceIDs: ["A", "B"]
+            mergedSourceIDs: ["A", "B"]
         )
     }
 }

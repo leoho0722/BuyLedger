@@ -29,7 +29,13 @@ struct OrderDraftCustomerTests {
         editState.mergeSourceIDs = [primary.id]
 
         // When
-        let result = OrderDraft.resolveWriteResult(editState, existingOrders: [primary]) {
+        let result = editState.draft.resolveWriteResult(
+            original: editState.original,
+            photos: editState.photos,
+            mergeSourceIDs: editState.mergeSourceIDs,
+            paymentMethodFlags: editState.selectedPaymentMethodFlags,
+            existingOrders: [primary]
+        ) {
             "MERGEID"
         }
 
@@ -49,7 +55,13 @@ struct OrderDraftCustomerTests {
         editState.draft.customerName = "陳大文"
 
         // When
-        let result = OrderDraft.resolveWriteResult(editState, existingOrders: []) { "GENID" }
+        let result = editState.draft.resolveWriteResult(
+            original: editState.original,
+            photos: editState.photos,
+            mergeSourceIDs: editState.mergeSourceIDs,
+            paymentMethodFlags: editState.selectedPaymentMethodFlags,
+            existingOrders: []
+        ) { "GENID" }
 
         // Then
         #expect(result.order.customer.initials == "陳大")

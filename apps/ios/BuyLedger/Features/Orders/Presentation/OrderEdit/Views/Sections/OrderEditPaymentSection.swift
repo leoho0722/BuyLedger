@@ -48,7 +48,7 @@ private extension OrderEditPaymentSection {
             identifier: BLAccessibilityID.OrderEdit.chargedAmountField
         )
 
-        if store.isSelectedPaymentMethodCardless {
+        if store.selectedPaymentMethodFlags.isCardless {
             OrderEditDecimalField(
                 title: "orders.detail.label.cardlessDeduction",
                 value: $store.cardlessDeductionAmount,
@@ -75,7 +75,7 @@ private extension OrderEditPaymentSection {
     /// 無卡付款時的計算方式說明，折抵超額時在其下方加紅字檢核訊息
     @ViewBuilder
     var sectionFooter: some View {
-        if store.isSelectedPaymentMethodCardless {
+        if store.selectedPaymentMethodFlags.isCardless {
             VStack(alignment: .leading, spacing: BLSpacing.small) {
                 Text("orders.edit.message.onlyCardlessPayment")
                     .blTextStyle(.footnote)

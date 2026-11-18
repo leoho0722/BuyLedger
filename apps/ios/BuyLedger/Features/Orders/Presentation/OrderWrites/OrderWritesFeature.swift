@@ -288,7 +288,13 @@ private extension OrderWritesFeature {
                 operations.merge(plan)
             )
         }
-        let result = OrderDraft.resolveWriteResult(edit, existingOrders: state.orders) {
+        let result = edit.draft.resolveWriteResult(
+            original: edit.original,
+            photos: edit.photos,
+            mergeSourceIDs: edit.mergeSourceIDs,
+            paymentMethodFlags: edit.selectedPaymentMethodFlags,
+            existingOrders: state.orders
+        ) {
             uuid().uuidString
         }
         return operations.save(result)

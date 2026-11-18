@@ -11,6 +11,7 @@ import XCTest
 @MainActor
 final class LookupManagementUITests: BLUITestCase {
 
+    // spectra-scenario: lookup-management / Add a lookup item
     /// 驗證新增「手作小物」商品類別後，清單出現該名稱
     ///
     /// - Throws: 主檔管理頁未就緒或新增操作未完成時丟出測試錯誤
@@ -29,6 +30,8 @@ final class LookupManagementUITests: BLUITestCase {
         }
     }
 
+    // spectra-scenario: lookup-management / Rename a lookup item
+    // spectra-scenario: lookup-management / iOS swipe-to-delete is retained
     /// 驗證商品類別「服飾」改名為「衣著」後，管理清單只顯示「衣著」，不再有「服飾」
     ///
     /// - Throws: 改名前的商品類別列不存在時丟出測試錯誤
@@ -53,6 +56,8 @@ final class LookupManagementUITests: BLUITestCase {
         XCTAssertFalse(lookupManagement.itemRow(named: "服飾").exists, "舊名稱不應留在清單")
     }
 
+    // spectra-scenario: lookup-management / Delete a lookup item
+    // spectra-scenario: lookup-management / iOS swipe-to-delete is retained
     /// 驗證確認刪除「生活雜貨」商品類別後，清單不再出現該名稱，且列數變為 3
     ///
     /// - Throws: 刪除前的商品類別列不存在時丟出測試錯誤
@@ -74,6 +79,7 @@ final class LookupManagementUITests: BLUITestCase {
         XCTAssertEqual(lookupManagement.itemCountHeaderLabel, "目前已建立 3 項", "確認刪除後標題筆數應為 3")
     }
 
+    // spectra-scenario: lookup-management / A failed operation leaves the list unchanged and shows a one-time notice
     /// 驗證刪除寫入失敗時，顯示「操作失敗」提示
     ///
     /// - Throws: 刪除確認流程未完成時丟出測試錯誤
@@ -93,6 +99,8 @@ final class LookupManagementUITests: BLUITestCase {
         try app.assertAlertMessage(contains: "操作失敗", timeout: 10)
     }
 
+    // spectra-scenario: lookup-management / A failed operation leaves the list unchanged and shows a one-time notice
+    // spectra-scenario: lookup-management / Dismissing a failure notice clears it
     /// 驗證刪除寫入失敗的提示按知道了後，原列保留且列數與標題筆數不變
     ///
     /// - Throws: 刪除失敗提示未呈現時丟出測試錯誤
@@ -237,6 +245,7 @@ final class LookupManagementUITests: BLUITestCase {
         try app.assertAlertMessage(contains: "操作失敗", timeout: 10)
     }
 
+    // spectra-scenario: lookup-management / A failed operation leaves the list unchanged and shows a one-time notice
     /// 驗證新增寫入失敗的提示按知道了後，清單不出現「失敗類別」，且不留下載入錯誤文字
     ///
     /// - Throws: 新增失敗提示未呈現時丟出測試錯誤
@@ -262,6 +271,7 @@ final class LookupManagementUITests: BLUITestCase {
         XCTAssertFalse(lookupManagement.loadFailureMessage.exists, "寫入失敗後不應留下主檔載入錯誤文字")
     }
 
+    // spectra-scenario: lookup-management / The initial load failure stays above the list
     /// 驗證進入類別管理頁時主檔首次載入失敗，頁面顯示載入錯誤文字
     ///
     /// - Throws: App 啟動或主檔管理頁未就緒時丟出測試錯誤

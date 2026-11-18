@@ -14,9 +14,9 @@ import Testing
 @MainActor
 struct RootFeatureLookupCatalogFailuresTests {
 
-    /// 驗證上次付款方式讀取失敗、目錄未完成載入時重新整理，四種主檔各重讀一次；付款方式再次失敗時維持空值、其餘主檔照常更新，目錄仍不標記為已載入，且已載入的訂單不重讀
+    /// 驗證上次付款方式讀取失敗、目錄未完成載入時重新整理，主檔重新單次讀取；付款方式再次失敗時維持空值、其餘主檔照常更新，目錄仍不標記為已載入，且已載入的訂單不重讀
     @Test
-    func insights_上次付款方式讀取失敗後重新整理_重讀四種並保留空付款方式() async {
+    func insights_上次付款方式讀取失敗後重新整理_重新單次讀取並保留空付款方式() async {
         // Given
         var initial = RootFeatureTestSupport.makeIsolatedRootState()
         initial.more.catalog.$catalog.withLock {
@@ -30,27 +30,25 @@ struct RootFeatureLookupCatalogFailuresTests {
         }
         initial.dashboard.loadState = .loaded
         initial.insights.loadState = .loaded
-        let reads = LockIsolated<[LookupKind]>([])
+        let reads = LockIsolated(0)
         let catalogRelease = AsyncStream<Void>.makeStream()
-        let fetchItems: LookupService.FetchItems = { kind throws(PersistenceError) in
+        let fetchCatalog: LookupService.FetchCatalog = {
             var iterator = catalogRelease.stream.makeAsyncIterator()
             _ = await iterator.next()
             reads.withValue {
-                $0.append(kind)
+                $0 += 1
             }
-            guard kind != .paymentMethod else {
-                throw .fetchFailed(
-                    underlying: TestDependencies.makeUnderlyingError(message: "lookup")
-                )
-            }
-            return kind == .category ? LookupCatalog(categories: ["服飾"]) : LookupCatalog()
+            return LookupCatalogReadResult(
+                catalog: LookupCatalog(categories: ["服飾"]),
+                failedKinds: [.paymentMethod]
+            )
         }
         let store = TestStore(initialState: initial) {
             RootFeature()
         } withDependencies: {
             $0.date = .constant(TestDependencies.fixedNow)
             $0.calendar = TestDependencies.fixedCalendar
-            $0.lookupService.fetchItems = fetchItems
+            $0.lookupService.fetchCatalog = fetchCatalog
         }
 
         // When
@@ -61,30 +59,21 @@ struct RootFeatureLookupCatalogFailuresTests {
         catalogRelease.continuation.finish()
         await RootFeatureTestSupport.receiveCatalogResponse(
             in: store,
-            catalogs: [
-                .orderSource: LookupCatalog(
+            result: LookupCatalogReadResult(
+                catalog: LookupCatalog(
                     orderSources: [],
-                    categories: [],
+                    categories: ["服飾"],
                     paymentMethods: [],
                     reconciliationStatuses: []
                 ),
-                .category: LookupCatalog(categories: ["服飾"]),
-                .reconciliationStatus: LookupCatalog(
-                    orderSources: [],
-                    categories: [],
-                    paymentMethods: [],
-                    reconciliationStatuses: []
-                ),
-            ],
+                failedKinds: [.paymentMethod]
+            ),
             expectedCatalog: LookupCatalog(categories: ["服飾"]),
             hasLoaded: false,
             shouldLoadOrders: false
         )
         await store.finish()
-        #expect(reads.value.filter { $0 == .orderSource }.count == 1)
-        #expect(reads.value.filter { $0 == .category }.count == 1)
-        #expect(reads.value.filter { $0 == .paymentMethod }.count == 1)
-        #expect(reads.value.filter { $0 == .reconciliationStatus }.count == 1)
+        #expect(reads.value == 1)
         #expect(store.state.more.catalog.catalog.categories == ["服飾"])
         #expect(store.state.more.catalog.catalog.paymentMethods == [])
         #expect(store.state.orders.load.hasLoaded)
@@ -106,7 +95,7 @@ struct RootFeatureLookupCatalogFailuresTests {
             $0.categories = ["既有類別"]
             $0.reconciliationStatuses = ["既有狀態"]
         }
-        let reads = LockIsolated<[LookupKind]>([])
+        let reads = LockIsolated(0)
         let orderReads = LockIsolated(0)
         let catalogRelease = AsyncStream<Void>.makeStream()
         let orderRelease = AsyncStream<Void>.makeStream()
@@ -117,8 +106,8 @@ struct RootFeatureLookupCatalogFailuresTests {
             $0.calendar = TestDependencies.fixedCalendar
             RootFeatureTestSupport.stubCatalogAndOrders(
                 &$0,
-                catalogs: [.orderSource: LookupCatalog()],
-                failingKinds: [.category, .paymentMethod, .reconciliationStatus],
+                catalog: LookupCatalog(),
+                failedKinds: [.category, .paymentMethod, .reconciliationStatus],
                 catalogRelease: catalogRelease.stream,
                 orderRelease: orderRelease.stream,
                 reads: reads,
@@ -136,14 +125,15 @@ struct RootFeatureLookupCatalogFailuresTests {
         catalogRelease.continuation.finish()
         await RootFeatureTestSupport.receiveCatalogResponse(
             in: store,
-            catalogs: [
-                .orderSource: LookupCatalog(
+            result: LookupCatalogReadResult(
+                catalog: LookupCatalog(
                     orderSources: [],
                     categories: [],
                     paymentMethods: [],
                     reconciliationStatuses: []
                 ),
-            ],
+                failedKinds: [.category, .paymentMethod, .reconciliationStatus]
+            ),
             expectedCatalog: LookupCatalog(categories: ["既有類別"], reconciliationStatuses: ["既有狀態"]),
             hasLoaded: false
         )
@@ -157,7 +147,7 @@ struct RootFeatureLookupCatalogFailuresTests {
         #expect(store.state.more.catalog.catalog.categories == ["既有類別"])
         #expect(store.state.more.catalog.catalog.reconciliationStatuses == ["既有狀態"])
         #expect(store.state.more.catalog.hasLoaded == false)
-        #expect(reads.value.count == 4)
+        #expect(reads.value == 1)
         #expect(orderReads.value == 1)
         if shouldFailOrders {
             #expect(store.state.orders.orders == [existing])

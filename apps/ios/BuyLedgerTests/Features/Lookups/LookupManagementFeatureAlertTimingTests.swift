@@ -15,29 +15,30 @@ import Testing
 @MainActor
 struct LookupManagementFeatureAlertTimingTests {
 
+    // spectra-scenario: lookup-management / A notice that is ready while the form is closing appears after the form closes
     /// 驗證新增失敗先回覆、表單關閉後，才把先前暫存的新增失敗通知放進通知狀態
     @Test
     func formSheetDismissed_新增失敗先回覆_關閉後呈現通知() async {
         await LookupCatalog.withIsolatedStorage {
             // Given
             var initialState = LookupManagementFeature.State(kind: .category)
-            initialState.isFormSheetDismissing = true
-            initialState.pendingNotice = .add
+            initialState.queue.isFormSheetDismissing = true
+            initialState.queue.pendingNotice = .add
             let store = TestStore(initialState: initialState) {
                 LookupManagementFeature()
             }
 
             // When
             await store.send(.view(.formSheetDismissed)) {
-                $0.isFormSheetDismissing = false
-                $0.pendingNotice = nil
+                $0.queue.isFormSheetDismissing = false
+                $0.queue.pendingNotice = nil
                 $0.notice = LookupManagementFeatureTestSupport.writeFailureAlert(
                     message: "orders.lookup.message.itemAddedTry"
                 )
             }
 
             // Then
-            #expect(store.state.isFormSheetDismissing == false)
+            #expect(store.state.queue.isFormSheetDismissing == false)
             #expect(
                 store.state.notice
                     == LookupManagementFeatureTestSupport.writeFailureAlert(
@@ -45,11 +46,12 @@ struct LookupManagementFeatureAlertTimingTests {
                     )
             )
             #expect(store.state.destination == nil)
-            #expect(store.state.pendingNotice == nil)
+            #expect(store.state.queue.pendingNotice == nil)
             await store.finish()
         }
     }
 
+    // spectra-scenario: lookup-management / A notice that is ready while the form is closing appears after the form closes
     /// 驗證表單已先關閉時收到新增失敗，立即放進通知狀態，不暫存也不佔用目的地
     @Test
     func addResponse_表單已先關閉_立即呈現新增失敗通知() async {
@@ -78,18 +80,19 @@ struct LookupManagementFeatureAlertTimingTests {
                     )
             )
             #expect(store.state.destination == nil)
-            #expect(store.state.pendingNotice == nil)
+            #expect(store.state.queue.pendingNotice == nil)
             await store.finish()
         }
     }
 
-    /// 驗證表單關閉中收到新增失敗時，先暫存到 `pendingNotice`，不立即呈現
+    // spectra-scenario: lookup-management / A notice that is ready while the form is closing appears after the form closes
+    /// 驗證表單關閉中收到新增失敗時，先暫存到 `queue.pendingNotice`，不立即呈現
     @Test
     func addResponse_表單關閉中_暫存新增失敗通知() async {
         await LookupCatalog.withIsolatedStorage {
             // Given
             var initialState = LookupManagementFeature.State(kind: .category)
-            initialState.isFormSheetDismissing = true
+            initialState.queue.isFormSheetDismissing = true
             initialState.$catalog.withLock {
                 $0.categories = ["服飾"]
             }
@@ -102,12 +105,12 @@ struct LookupManagementFeatureAlertTimingTests {
 
             // When
             await store.send(.addResponse(.failure(error))) {
-                $0.pendingNotice = .add
+                $0.queue.pendingNotice = .add
             }
 
             // Then
-            #expect(store.state.isFormSheetDismissing)
-            #expect(store.state.pendingNotice == .add)
+            #expect(store.state.queue.isFormSheetDismissing)
+            #expect(store.state.queue.pendingNotice == .add)
             #expect(store.state.notice == nil)
             #expect(store.state.destination == nil)
             #expect(store.state.items == ["服飾"])
@@ -115,51 +118,59 @@ struct LookupManagementFeatureAlertTimingTests {
         }
     }
 
-    /// 驗證付款方式需要回溯更正確認時，表單關閉後才呈現確認提示
+    // spectra-scenario: lookup-management / A notice that is ready while the form is closing appears after the form closes
+    // spectra-scenario: lookup-management / A notice that is ready while the form is closing appears after the form closes / an add that the store rejects immediately
+    /// 驗證類別為「服飾」且寫入立即失敗時，送出「失敗類別」後表單先關閉，關閉完成後才呈現新增失敗通知，清單維持「服飾」
+    ///
+    /// - Note: 送出與失敗回覆要經 reducer 與 effect 才會成立，因此在前置以 `send`／`receive` 建立並斷言表單先關閉
     @Test
-    func formSheetDismissed_付款方式需要確認_關閉後呈現確認() async {
+    func formSheetDismissed_新增寫入立即失敗_關閉完成後才呈現通知() async {
         await LookupCatalog.withIsolatedStorage {
             // Given
-            let newFlags = PaymentMethodFlags(
-                isCardless: true,
-                isBankTransfer: false,
-                isCashOnDelivery: false
+            var state = LookupManagementFeature.State(kind: .category)
+            state.$catalog.withLock {
+                $0.categories = ["服飾"]
+            }
+            state.destination = .add(LookupAddFormFeature.State(hasClassification: false))
+            let underlyingError = TestDependencies.makeUnderlyingError(message: "boom")
+            let expectedAlert = LookupManagementFeatureTestSupport.writeFailureAlert(
+                message: "orders.lookup.message.itemAddedTry"
             )
-            var initialState = LookupManagementFeature.State(kind: .paymentMethod)
-            initialState.isFormSheetDismissing = true
-            initialState.correction.pendingRequest = PaymentMethodCorrectionFeature.Request(
-                originalName: "現金",
-                newName: "新名稱",
-                flags: newFlags,
-                hasChangedFlags: true
-            )
-            initialState.pendingAlert = LookupManagementFeatureTestSupport
-                .paymentMethodConfirmationAlert(count: 1)
-            let store = TestStore(initialState: initialState) {
+            let rejectingAdd: LookupService.AddItem = { _, _ throws(PersistenceError) in
+                throw .saveFailed(underlying: underlyingError)
+            }
+            let store = TestStore(initialState: state) {
                 LookupManagementFeature()
+            } withDependencies: {
+                $0.lookupService.addItem = rejectingAdd
+            }
+            await store.send(
+                .destination(.presented(.add(.view(.saveButtonTapped(name: "失敗類別", flags: .none)))))
+            )
+            await store.receive(\.destination.presented.add.delegate.saved) {
+                $0.destination = nil
+                $0.queue.isFormSheetDismissing = true
+            }
+            await store.receive(\.addResponse.failure) {
+                $0.queue.pendingNotice = .add
             }
 
             // When
             await store.send(.view(.formSheetDismissed)) {
-                $0.isFormSheetDismissing = false
-                $0.pendingAlert = nil
-                $0.destination = LookupManagementFeatureTestSupport.paymentMethodConfirmationAlert(
-                    count: 1
-                )
+                $0.queue.isFormSheetDismissing = false
+                $0.queue.pendingNotice = nil
+                $0.notice = expectedAlert
             }
 
             // Then
-            #expect(store.state.isFormSheetDismissing == false)
-            #expect(store.state.pendingAlert == nil)
-            #expect(
-                store.state.destination
-                    == LookupManagementFeatureTestSupport.paymentMethodConfirmationAlert(count: 1)
-            )
+            #expect(store.state.notice == expectedAlert)
+            #expect(store.state.destination == nil)
+            #expect(store.state.items == ["服飾"])
             await store.finish()
         }
     }
 
-    /// 驗證取消表單時，`destination` 清為 `nil`，`isFormSheetDismissing` 維持 `false`，也不暫存提示
+    /// 驗證取消表單時，`destination` 清為 `nil`，`queue.isFormSheetDismissing` 維持 `false`，也不暫存提示
     @Test
     func destination_取消表單_不標記表單關閉中() async {
         await LookupCatalog.withIsolatedStorage {
@@ -177,9 +188,8 @@ struct LookupManagementFeatureAlertTimingTests {
 
             // Then
             #expect(store.state.destination == nil)
-            #expect(store.state.pendingAlert == nil)
-            #expect(store.state.pendingNotice == nil)
-            #expect(store.state.isFormSheetDismissing == false)
+            #expect(store.state.queue.pendingNotice == nil)
+            #expect(store.state.queue.isFormSheetDismissing == false)
             await store.finish()
         }
     }
@@ -205,12 +215,12 @@ struct LookupManagementFeatureAlertTimingTests {
 
             // When
             await store.send(.deleteResponse(.failure(error))) {
-                $0.pendingNotice = .delete
+                $0.queue.pendingNotice = .delete
             }
 
             // Then
             #expect(store.state.notice == nil)
-            #expect(store.state.pendingNotice == .delete)
+            #expect(store.state.queue.pendingNotice == .delete)
             #expect(
                 store.state.destination
                     == LookupManagementFeatureTestSupport.deleteConfirmationAlert(name: "美妝")
@@ -232,7 +242,7 @@ struct LookupManagementFeatureAlertTimingTests {
             initialState.destination = LookupManagementFeatureTestSupport.deleteConfirmationAlert(
                 name: "美妝"
             )
-            initialState.pendingNotice = .delete
+            initialState.queue.pendingNotice = .delete
             let store = TestStore(initialState: initialState) {
                 LookupManagementFeature()
             }
@@ -240,7 +250,7 @@ struct LookupManagementFeatureAlertTimingTests {
             // When
             await store.send(.destination(.dismiss)) {
                 $0.destination = nil
-                $0.pendingNotice = nil
+                $0.queue.pendingNotice = nil
                 $0.notice = LookupManagementFeatureTestSupport.writeFailureAlert(
                     message: "orders.lookup.message.itemDeletedTry"
                 )
@@ -248,14 +258,14 @@ struct LookupManagementFeatureAlertTimingTests {
 
             // Then
             #expect(store.state.destination == nil)
-            #expect(store.state.pendingNotice == nil)
+            #expect(store.state.queue.pendingNotice == nil)
             #expect(
                 store.state.notice
                     == LookupManagementFeatureTestSupport.writeFailureAlert(
                         message: "orders.lookup.message.itemDeletedTry"
                     )
             )
-            #expect(store.state.isFormSheetDismissing == false)
+            #expect(store.state.queue.isFormSheetDismissing == false)
             await store.finish()
         }
     }

@@ -77,7 +77,7 @@ private extension OrderEditCostSection {
     /// 貨到付款時的運費扣除說明
     @ViewBuilder
     var sectionFooter: some View {
-        if store.isSelectedPaymentMethodCOD {
+        if store.selectedPaymentMethodFlags.isCashOnDelivery {
             Text("orders.edit.message.cashDeliveryReceived")
                 .blTextStyle(.footnote)
                 .foregroundStyle(.blSecondaryLabel)

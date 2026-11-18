@@ -157,9 +157,9 @@ struct OrderEditOptionsTests {
 
         // Then
         #expect(state.pickers.options.paymentMethods == [method])
-        #expect(state.isSelectedPaymentMethodCardless)
-        #expect(state.isSelectedPaymentMethodBankTransfer)
-        #expect(state.isSelectedPaymentMethodCOD)
+        #expect(state.selectedPaymentMethodFlags.isCardless)
+        #expect(state.selectedPaymentMethodFlags.isBankTransfer)
+        #expect(state.selectedPaymentMethodFlags.isCashOnDelivery)
     }
 
     /// 驗證完整時間依注入行事曆的東十四區時區格式化，顯示為 2026/04/26 14:30:00，不跟隨執行環境的時區

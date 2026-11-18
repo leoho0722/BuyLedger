@@ -11,13 +11,14 @@ import Testing
 
 @testable import BuyLedger
 
-/// `RootFeature` 的單元測試，以 TestStore 驗證主檔四種讀取完成後才載入訂單，以及首次新增訂單時表單帶入的主檔類別
+/// `RootFeature` 的單元測試，以 TestStore 驗證主檔單次讀取完成後才載入訂單，以及首次新增訂單時表單帶入的主檔類別
 @MainActor
 struct RootFeatureLookupCatalogTests {
 
-    /// 驗證啟動時先完成四種主檔讀取並更新目錄，之後才開始讀取訂單，讀取期間訂單不載入
+    // spectra-scenario: lookup-management / The lookup catalog is read before the orders load
+    /// 驗證啟動時先完成主檔的單次讀取並更新目錄，之後才開始讀取訂單，讀取期間訂單不載入
     @Test
-    func task_主檔尚未完成_等待四種讀取後才載入訂單() async {
+    func task_主檔尚未完成_等待單次讀取後才載入訂單() async {
         // Given
         let initial = RootFeatureTestSupport.makeIsolatedRootState()
         initial.campaigns.load.$hasLoaded.withLock {
@@ -29,8 +30,21 @@ struct RootFeatureLookupCatalogTests {
             $0.reconciliationStatuses = ["舊狀態"]
         }
         let catalogReader = SharedReader(initial.more.catalog.$catalog)
-        let reads = LockIsolated<[LookupKind]>([])
+        let reads = LockIsolated(0)
         let orderReads = LockIsolated(0)
+        let catalog = LookupCatalog(
+            orderSources: ["IG"],
+            categories: ["服飾", "美妝"],
+            paymentMethods: [
+                PaymentMethodInfo(
+                    name: "orders.edit.label.bankTransfer",
+                    isCardless: false,
+                    isBankTransfer: true,
+                    isCashOnDelivery: false
+                ),
+            ],
+            reconciliationStatuses: ["待對帳"]
+        )
         let catalogRelease = AsyncStream<Void>.makeStream()
         let orderRelease = AsyncStream<Void>.makeStream()
         let currencyRelease = AsyncStream<Void>.makeStream()
@@ -41,19 +55,7 @@ struct RootFeatureLookupCatalogTests {
             $0.calendar = TestDependencies.fixedCalendar
             RootFeatureTestSupport.stubCatalogAndOrders(
                 &$0,
-                catalogs: [
-                    .orderSource: LookupCatalog(orderSources: ["IG"]),
-                    .category: LookupCatalog(categories: ["服飾", "美妝"]),
-                    .paymentMethod: LookupCatalog(paymentMethods: [
-                        PaymentMethodInfo(
-                            name: "orders.edit.label.bankTransfer",
-                            isCardless: false,
-                            isBankTransfer: true,
-                            isCashOnDelivery: false
-                        ),
-                    ]),
-                    .reconciliationStatus: LookupCatalog(reconciliationStatuses: ["待對帳"]),
-                ],
+                catalog: catalog,
                 catalogRelease: catalogRelease.stream,
                 orderRelease: orderRelease.stream,
                 reads: reads,
@@ -85,19 +87,7 @@ struct RootFeatureLookupCatalogTests {
         catalogRelease.continuation.finish()
         await RootFeatureTestSupport.receiveCatalogResponse(
             in: store,
-            catalogs: [
-                .orderSource: LookupCatalog(orderSources: ["IG"]),
-                .category: LookupCatalog(categories: ["服飾", "美妝"]),
-                .paymentMethod: LookupCatalog(paymentMethods: [
-                    PaymentMethodInfo(
-                        name: "orders.edit.label.bankTransfer",
-                        isCardless: false,
-                        isBankTransfer: true,
-                        isCashOnDelivery: false
-                    ),
-                ]),
-                .reconciliationStatus: LookupCatalog(reconciliationStatuses: ["待對帳"]),
-            ],
+            result: LookupCatalogReadResult(catalog: catalog, failedKinds: []),
             expectedCatalog: LookupCatalog(
                 orderSources: ["IG"],
                 categories: ["服飾", "美妝"],
@@ -113,10 +103,7 @@ struct RootFeatureLookupCatalogTests {
             ),
             hasLoaded: true
         )
-        #expect(
-            Set(reads.value) == [.orderSource, .category, .paymentMethod, .reconciliationStatus]
-        )
-        #expect(reads.value.count == 4)
+        #expect(reads.value == 1)
         await RootFeatureTestSupport.receiveEmptyOrders(
             in: store,
             release: orderRelease.continuation
@@ -140,6 +127,8 @@ struct RootFeatureLookupCatalogTests {
         #expect(catalogReader.wrappedValue.reconciliationStatuses == ["待對帳"])
     }
 
+    // spectra-scenario: lookup-management / The lookup catalog is read before the orders load
+    // spectra-scenario: lookup-management / The lookup catalog is read before the orders load / categories available in the first editor opened
     /// 驗證訂單與主檔都載入後，首次從總覽開新訂單，表單的類別選項含主檔中的兩個類別
     ///
     /// - Throws: 新訂單表單未呈現時由 `#require` 丟出測試斷言錯誤

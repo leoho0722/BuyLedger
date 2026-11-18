@@ -163,33 +163,11 @@ extension LedgerOrder {
             ? reconciliationStatus.trimmingCharacters(in: .whitespacesAndNewlines)
             : ""
 
-        return LedgerOrder(
-            id: id,
-            customer: customer,
-            status: status,
-            currency: currency,
-            date: date,
-            items: items,
-            itemCost: itemCost,
-            domesticShipping: domesticShipping,
-            internationalShipping: internationalShipping,
-            foreignDomesticShipping: foreignDomesticShipping,
-            cardFeeRate: cardFeeRate,
-            platformFeeRate: platformFeeRate,
-            paymentFeeRate: paymentFeeRate,
-            chargedAmount: chargedAmount,
+        return rebuilt(
             cardlessDeductionAmount: normalizedDeduction,
             cardlessSupplementAmount: normalizedSupplement,
-            orderSource: orderSource,
-            categories: categories,
-            paymentMethod: paymentMethod,
-            notes: notes,
             reconciliationStatus: normalizedReconciliationStatus,
-            campaignNames: campaignNames,
-            paymentReceiptStatus: paymentReceiptStatus,
-            isCashOnDelivery: flags.isCashOnDelivery,
-            photos: photos,
-            mergedSourceIDs: mergedSourceIDs
+            isCashOnDelivery: flags.isCashOnDelivery
         )
     }
 
@@ -198,34 +176,7 @@ extension LedgerOrder {
     /// - Parameter name: 新付款方式名稱
     /// - Returns: 改名後的訂單
     func renamingPaymentMethod(to name: String) -> LedgerOrder {
-        LedgerOrder(
-            id: id,
-            customer: customer,
-            status: status,
-            currency: currency,
-            date: date,
-            items: items,
-            itemCost: itemCost,
-            domesticShipping: domesticShipping,
-            internationalShipping: internationalShipping,
-            foreignDomesticShipping: foreignDomesticShipping,
-            cardFeeRate: cardFeeRate,
-            platformFeeRate: platformFeeRate,
-            paymentFeeRate: paymentFeeRate,
-            chargedAmount: chargedAmount,
-            cardlessDeductionAmount: cardlessDeductionAmount,
-            cardlessSupplementAmount: cardlessSupplementAmount,
-            orderSource: orderSource,
-            categories: categories,
-            paymentMethod: name,
-            notes: notes,
-            reconciliationStatus: reconciliationStatus,
-            campaignNames: campaignNames,
-            paymentReceiptStatus: paymentReceiptStatus,
-            isCashOnDelivery: isCashOnDelivery,
-            photos: photos,
-            mergedSourceIDs: mergedSourceIDs
-        )
+        rebuilt(paymentMethod: name)
     }
 
     /// 只替換訂單引用的訂單來源，保留其餘欄位
@@ -233,34 +184,7 @@ extension LedgerOrder {
     /// - Parameter name: 新訂單來源名稱
     /// - Returns: 改名後的訂單
     func renamingOrderSource(to name: String) -> LedgerOrder {
-        LedgerOrder(
-            id: id,
-            customer: customer,
-            status: status,
-            currency: currency,
-            date: date,
-            items: items,
-            itemCost: itemCost,
-            domesticShipping: domesticShipping,
-            internationalShipping: internationalShipping,
-            foreignDomesticShipping: foreignDomesticShipping,
-            cardFeeRate: cardFeeRate,
-            platformFeeRate: platformFeeRate,
-            paymentFeeRate: paymentFeeRate,
-            chargedAmount: chargedAmount,
-            cardlessDeductionAmount: cardlessDeductionAmount,
-            cardlessSupplementAmount: cardlessSupplementAmount,
-            orderSource: name,
-            categories: categories,
-            paymentMethod: paymentMethod,
-            notes: notes,
-            reconciliationStatus: reconciliationStatus,
-            campaignNames: campaignNames,
-            paymentReceiptStatus: paymentReceiptStatus,
-            isCashOnDelivery: isCashOnDelivery,
-            photos: photos,
-            mergedSourceIDs: mergedSourceIDs
-        )
+        rebuilt(orderSource: name)
     }
 
     /// 替換訂單中的指定類別
@@ -270,34 +194,7 @@ extension LedgerOrder {
     ///   - newName: 新類別名稱
     /// - Returns: 改名後的訂單
     func renamingCategory(from oldName: String, to newName: String) -> LedgerOrder {
-        LedgerOrder(
-            id: id,
-            customer: customer,
-            status: status,
-            currency: currency,
-            date: date,
-            items: items,
-            itemCost: itemCost,
-            domesticShipping: domesticShipping,
-            internationalShipping: internationalShipping,
-            foreignDomesticShipping: foreignDomesticShipping,
-            cardFeeRate: cardFeeRate,
-            platformFeeRate: platformFeeRate,
-            paymentFeeRate: paymentFeeRate,
-            chargedAmount: chargedAmount,
-            cardlessDeductionAmount: cardlessDeductionAmount,
-            cardlessSupplementAmount: cardlessSupplementAmount,
-            orderSource: orderSource,
-            categories: categories.map { $0 == oldName ? newName : $0 },
-            paymentMethod: paymentMethod,
-            notes: notes,
-            reconciliationStatus: reconciliationStatus,
-            campaignNames: campaignNames,
-            paymentReceiptStatus: paymentReceiptStatus,
-            isCashOnDelivery: isCashOnDelivery,
-            photos: photos,
-            mergedSourceIDs: mergedSourceIDs
-        )
+        rebuilt(categories: categories.map { $0 == oldName ? newName : $0 })
     }
 
     /// 只替換訂單引用的對帳狀態，保留其餘欄位
@@ -305,34 +202,7 @@ extension LedgerOrder {
     /// - Parameter name: 新對帳狀態名稱
     /// - Returns: 改名後的訂單
     func renamingReconciliationStatus(to name: String) -> LedgerOrder {
-        LedgerOrder(
-            id: id,
-            customer: customer,
-            status: status,
-            currency: currency,
-            date: date,
-            items: items,
-            itemCost: itemCost,
-            domesticShipping: domesticShipping,
-            internationalShipping: internationalShipping,
-            foreignDomesticShipping: foreignDomesticShipping,
-            cardFeeRate: cardFeeRate,
-            platformFeeRate: platformFeeRate,
-            paymentFeeRate: paymentFeeRate,
-            chargedAmount: chargedAmount,
-            cardlessDeductionAmount: cardlessDeductionAmount,
-            cardlessSupplementAmount: cardlessSupplementAmount,
-            orderSource: orderSource,
-            categories: categories,
-            paymentMethod: paymentMethod,
-            notes: notes,
-            reconciliationStatus: name,
-            campaignNames: campaignNames,
-            paymentReceiptStatus: paymentReceiptStatus,
-            isCashOnDelivery: isCashOnDelivery,
-            photos: photos,
-            mergedSourceIDs: mergedSourceIDs
-        )
+        rebuilt(reconciliationStatus: name)
     }
 
     /// 替換訂單中的指定開團名稱
@@ -342,34 +212,7 @@ extension LedgerOrder {
     ///   - newName: 新開團名稱
     /// - Returns: 改名後的訂單
     func renamingCampaign(from oldName: String, to newName: String) -> LedgerOrder {
-        LedgerOrder(
-            id: id,
-            customer: customer,
-            status: status,
-            currency: currency,
-            date: date,
-            items: items,
-            itemCost: itemCost,
-            domesticShipping: domesticShipping,
-            internationalShipping: internationalShipping,
-            foreignDomesticShipping: foreignDomesticShipping,
-            cardFeeRate: cardFeeRate,
-            platformFeeRate: platformFeeRate,
-            paymentFeeRate: paymentFeeRate,
-            chargedAmount: chargedAmount,
-            cardlessDeductionAmount: cardlessDeductionAmount,
-            cardlessSupplementAmount: cardlessSupplementAmount,
-            orderSource: orderSource,
-            categories: categories,
-            paymentMethod: paymentMethod,
-            notes: notes,
-            reconciliationStatus: reconciliationStatus,
-            campaignNames: campaignNames.map { $0 == oldName ? newName : $0 },
-            paymentReceiptStatus: paymentReceiptStatus,
-            isCashOnDelivery: isCashOnDelivery,
-            photos: photos,
-            mergedSourceIDs: mergedSourceIDs
-        )
+        rebuilt(campaignNames: campaignNames.map { $0 == oldName ? newName : $0 })
     }
 
     /// 移除訂單中的指定開團名稱
@@ -377,33 +220,95 @@ extension LedgerOrder {
     /// - Parameter name: 要移除的開團名稱
     /// - Returns: 移除後的訂單
     func removingCampaign(_ name: String) -> LedgerOrder {
+        rebuilt(campaignNames: campaignNames.filter { $0 != name })
+    }
+
+    /// 複製訂單並覆寫指定欄位，未指定 (`nil`) 的欄位沿用原值
+    ///
+    /// - Parameters:
+    ///   - id: 訂單編號
+    ///   - customer: 客戶資料
+    ///   - status: 訂單目前狀態
+    ///   - currency: 商品幣別
+    ///   - date: 訂單日期
+    ///   - items: 商品項目
+    ///   - itemCost: 商品成本 (TWD)
+    ///   - domesticShipping: 國內運費成本 (TWD)
+    ///   - internationalShipping: 國際運費成本 (TWD)
+    ///   - foreignDomesticShipping: 商品來源國的國內運費成本 (TWD)
+    ///   - cardFeeRate: 刷卡手續費比例
+    ///   - platformFeeRate: 平台手續費比例
+    ///   - paymentFeeRate: 金流手續費比例
+    ///   - chargedAmount: 向客戶收取的金額 (TWD)
+    ///   - cardlessDeductionAmount: 無卡付款的折抵金額 (TWD)
+    ///   - cardlessSupplementAmount: 無卡付款的補款金額 (TWD)
+    ///   - orderSource: 訂單來源
+    ///   - categories: 商品類別
+    ///   - paymentMethod: 付款方式
+    ///   - notes: 訂單備註
+    ///   - reconciliationStatus: 對帳狀態
+    ///   - campaignNames: 所屬開團名稱
+    ///   - paymentReceiptStatus: 收款狀態
+    ///   - isCashOnDelivery: 是否為貨到付款
+    ///   - photos: 訂單照片
+    ///   - mergedSourceIDs: 合併前的訂單編號
+    /// - Returns: 覆寫後的新訂單
+    /// - Note: 新增 stored property 時須同步補參數，漏補會讓帶預設值的新欄位靜默被清空
+    func rebuilt(
+        id: String? = nil,
+        customer: LedgerCustomer? = nil,
+        status: OrderStatus? = nil,
+        currency: CurrencyCode? = nil,
+        date: Date? = nil,
+        items: [LedgerOrderItem]? = nil,
+        itemCost: Decimal? = nil,
+        domesticShipping: Decimal? = nil,
+        internationalShipping: Decimal? = nil,
+        foreignDomesticShipping: Decimal? = nil,
+        cardFeeRate: Decimal? = nil,
+        platformFeeRate: Decimal? = nil,
+        paymentFeeRate: Decimal? = nil,
+        chargedAmount: Decimal? = nil,
+        cardlessDeductionAmount: Decimal? = nil,
+        cardlessSupplementAmount: Decimal? = nil,
+        orderSource: String? = nil,
+        categories: [String]? = nil,
+        paymentMethod: String? = nil,
+        notes: String? = nil,
+        reconciliationStatus: String? = nil,
+        campaignNames: [String]? = nil,
+        paymentReceiptStatus: PaymentReceiptStatus? = nil,
+        isCashOnDelivery: Bool? = nil,
+        photos: [Data]? = nil,
+        mergedSourceIDs: [String]? = nil
+    ) -> LedgerOrder {
         LedgerOrder(
-            id: id,
-            customer: customer,
-            status: status,
-            currency: currency,
-            date: date,
-            items: items,
-            itemCost: itemCost,
-            domesticShipping: domesticShipping,
-            internationalShipping: internationalShipping,
-            foreignDomesticShipping: foreignDomesticShipping,
-            cardFeeRate: cardFeeRate,
-            platformFeeRate: platformFeeRate,
-            paymentFeeRate: paymentFeeRate,
-            chargedAmount: chargedAmount,
-            cardlessDeductionAmount: cardlessDeductionAmount,
-            cardlessSupplementAmount: cardlessSupplementAmount,
-            orderSource: orderSource,
-            categories: categories,
-            paymentMethod: paymentMethod,
-            notes: notes,
-            reconciliationStatus: reconciliationStatus,
-            campaignNames: campaignNames.filter { $0 != name },
-            paymentReceiptStatus: paymentReceiptStatus,
-            isCashOnDelivery: isCashOnDelivery,
-            photos: photos,
-            mergedSourceIDs: mergedSourceIDs
+            id: id ?? self.id,
+            customer: customer ?? self.customer,
+            status: status ?? self.status,
+            currency: currency ?? self.currency,
+            date: date ?? self.date,
+            items: items ?? self.items,
+            itemCost: itemCost ?? self.itemCost,
+            domesticShipping: domesticShipping ?? self.domesticShipping,
+            internationalShipping: internationalShipping ?? self.internationalShipping,
+            foreignDomesticShipping: foreignDomesticShipping ?? self.foreignDomesticShipping,
+            cardFeeRate: cardFeeRate ?? self.cardFeeRate,
+            platformFeeRate: platformFeeRate ?? self.platformFeeRate,
+            paymentFeeRate: paymentFeeRate ?? self.paymentFeeRate,
+            chargedAmount: chargedAmount ?? self.chargedAmount,
+            cardlessDeductionAmount: cardlessDeductionAmount ?? self.cardlessDeductionAmount,
+            cardlessSupplementAmount: cardlessSupplementAmount ?? self.cardlessSupplementAmount,
+            orderSource: orderSource ?? self.orderSource,
+            categories: categories ?? self.categories,
+            paymentMethod: paymentMethod ?? self.paymentMethod,
+            notes: notes ?? self.notes,
+            reconciliationStatus: reconciliationStatus ?? self.reconciliationStatus,
+            campaignNames: campaignNames ?? self.campaignNames,
+            paymentReceiptStatus: paymentReceiptStatus ?? self.paymentReceiptStatus,
+            isCashOnDelivery: isCashOnDelivery ?? self.isCashOnDelivery,
+            photos: photos ?? self.photos,
+            mergedSourceIDs: mergedSourceIDs ?? self.mergedSourceIDs
         )
     }
 }

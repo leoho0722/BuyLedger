@@ -29,7 +29,13 @@ struct OrderDraftPhotosTests {
         editState.photos.hasEditedPhotos = true
 
         // When
-        let editedResult = OrderDraft.resolveWriteResult(editState, existingOrders: [existing]) {
+        let editedResult = editState.draft.resolveWriteResult(
+            original: editState.original,
+            photos: editState.photos,
+            mergeSourceIDs: editState.mergeSourceIDs,
+            paymentMethodFlags: editState.selectedPaymentMethodFlags,
+            existingOrders: [existing]
+        ) {
             "unused"
         }
 
@@ -53,7 +59,13 @@ struct OrderDraftPhotosTests {
         editState.photos.hasEditedPhotos = false
 
         // When
-        let untouchedResult = OrderDraft.resolveWriteResult(editState, existingOrders: [existing]) {
+        let untouchedResult = editState.draft.resolveWriteResult(
+            original: editState.original,
+            photos: editState.photos,
+            mergeSourceIDs: editState.mergeSourceIDs,
+            paymentMethodFlags: editState.selectedPaymentMethodFlags,
+            existingOrders: [existing]
+        ) {
             "unused"
         }
 
@@ -77,7 +89,13 @@ struct OrderDraftPhotosTests {
         editState.photos.hasEditedPhotos = true
 
         // When
-        let result = OrderDraft.resolveWriteResult(editState, existingOrders: [existing]) {
+        let result = editState.draft.resolveWriteResult(
+            original: editState.original,
+            photos: editState.photos,
+            mergeSourceIDs: editState.mergeSourceIDs,
+            paymentMethodFlags: editState.selectedPaymentMethodFlags,
+            existingOrders: [existing]
+        ) {
             "unused"
         }
 
@@ -95,7 +113,13 @@ struct OrderDraftPhotosTests {
         editState.photos.hasEditedPhotos = false
 
         // When
-        let result = OrderDraft.resolveWriteResult(editState, existingOrders: []) { "GENID" }
+        let result = editState.draft.resolveWriteResult(
+            original: editState.original,
+            photos: editState.photos,
+            mergeSourceIDs: editState.mergeSourceIDs,
+            paymentMethodFlags: editState.selectedPaymentMethodFlags,
+            existingOrders: []
+        ) { "GENID" }
 
         // Then
         #expect(result.order.photos == [Data([9, 9, 9])])

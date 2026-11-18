@@ -6,9 +6,8 @@
 //
 
 import ComposableArchitecture
-import OSLog
 
-/// 讀取與新增四種主檔目錄並寫回共用目錄；本功能沒有畫面
+/// 單次讀取與新增四種主檔目錄並寫回共用目錄；本功能沒有畫面
 @Reducer
 struct LookupCatalogFeature {
 
@@ -43,17 +42,17 @@ struct LookupCatalogFeature {
         /// - Parameter request: 種類、名稱與付款方式旗標
         case additionRequested(LookupAdditionRequest)
 
-        /// 新增寫入的唯一結果，成功時更新目錄
+        /// 新增寫入的唯一結果，成功時整份採用交易結尾讀出的目錄
         ///
         /// - Parameters:
         ///   - request: 原新增請求，原樣帶回
-        ///   - result: 寫入成功或持久化失敗
-        case additionResponse(request: LookupAdditionRequest, result: Result<Void, PersistenceError>)
+        ///   - result: 寫入後的完整目錄或持久化失敗
+        case additionResponse(request: LookupAdditionRequest, result: Result<LookupCatalog, PersistenceError>)
 
-        /// 四種主檔讀取完成的唯一結果，只包含讀取成功的種類
+        /// 四種主檔單次讀取完成的唯一結果，失敗的種類保留既有值
         ///
-        /// - Parameter catalogs: 讀取成功的種類與其目錄
-        case catalogResponse([LookupKind: LookupCatalog])
+        /// - Parameter result: 讀出的目錄與讀取失敗的種類
+        case catalogResponse(LookupCatalogReadResult)
 
         /// 父層要求載入主檔目錄，已讀取過或讀取中時不重讀
         case loadRequested
@@ -108,24 +107,21 @@ private extension LookupCatalogFeature {
             }
             return persistAddition(request)
 
-        case .additionResponse(let request, .success):
-            let addition = request.addition
-            state.$catalog.withLock {
-                $0.add(name: addition.name, kind: request.kind, flags: addition.flags)
-            }
+        case .additionResponse(let request, .success(let catalog)):
+            state.$catalog.withLock { $0 = catalog }
             return .send(.delegate(.additionCompleted(request, isStored: true)))
 
         case .additionResponse(let request, .failure):
             return .send(.delegate(.additionCompleted(request, isStored: false)))
 
-        case .catalogResponse(let catalogs):
+        case .catalogResponse(let result):
             state.isLoading = false
             state.$catalog.withLock {
-                for (kind, catalog) in catalogs {
-                    $0.replaceItems(of: kind, from: catalog)
+                for kind in LookupCatalogKind.allCases where !result.failedKinds.contains(kind) {
+                    $0.replaceItems(of: kind, from: result.catalog)
                 }
             }
-            state.hasLoaded = LookupKind.allCases.allSatisfy { catalogs[$0] != nil }
+            state.hasLoaded = result.failedKinds.isEmpty
             return .send(.delegate(.loadFinished))
 
         case .loadRequested:
@@ -140,46 +136,6 @@ private extension LookupCatalogFeature {
         }
     }
 
-    /// 並行讀取四種主檔，讀取失敗的種類略過，成功的種類以目錄回傳
-    ///
-    /// - Parameter service: 讀取主檔的 Service
-    /// - Returns: 讀取成功的種類與其目錄，失敗的種類不在結果內
-    static func fetchCatalogs(using service: LookupService) async -> [LookupKind: LookupCatalog] {
-        await withTaskGroup(of: (LookupKind, LookupCatalog?).self) { group in
-            for kind in LookupKind.allCases {
-                group.addTask {
-                    let read = await readCatalog(kind, using: service)
-                    return (kind, read)
-                }
-            }
-            var catalogs: [LookupKind: LookupCatalog] = [:]
-            for await (kind, read) in group {
-                if let catalog = read {
-                    catalogs[kind] = catalog
-                }
-            }
-            return catalogs
-        }
-    }
-
-    /// 讀取單一種類的主檔，失敗時記錄警告並回傳 `nil`，讓呼叫端保留既有目錄
-    ///
-    /// - Parameters:
-    ///   - kind: 要讀取的主檔種類
-    ///   - service: 讀取主檔的 Service
-    /// - Returns: 讀取成功的目錄，失敗時為 `nil`
-    static func readCatalog(
-        _ kind: LookupKind,
-        using service: LookupService
-    ) async -> LookupCatalog? {
-        do throws(PersistenceError) {
-            return try await service.fetchItems(kind)
-        } catch {
-            AppLogger.persistence.warning("主檔讀取失敗，保留既有目錄")
-            return nil
-        }
-    }
-
     /// 把新增請求寫入主檔，成功與失敗都以 `additionResponse` 連同原請求送回
     ///
     /// - Parameter request: 已去除頭尾空白的新增請求
@@ -188,22 +144,22 @@ private extension LookupCatalogFeature {
         let lookupService = lookupService
         return .run { send in
             do throws(PersistenceError) {
-                try await lookupService.addItem(request.kind, request.addition)
-                await send(.additionResponse(request: request, result: .success(())))
+                let catalog = try await lookupService.addItem(request.kind, request.addition)
+                await send(.additionResponse(request: request, result: .success(catalog)))
             } catch {
                 await send(.additionResponse(request: request, result: .failure(error)))
             }
         }
     }
 
-    /// 並行讀取四種主檔，結果以 `catalogResponse` 一次送回
+    /// 單次讀取四種主檔，結果以 `catalogResponse` 一次送回
     ///
     /// - Returns: 讀取主檔目錄的 Effect
     func loadCatalogs() -> Effect<Action> {
         let lookupService = lookupService
         return .run { send in
-            let catalogs = await Self.fetchCatalogs(using: lookupService)
-            await send(.catalogResponse(catalogs))
+            let result = await lookupService.fetchCatalog()
+            await send(.catalogResponse(result))
         }
     }
 }

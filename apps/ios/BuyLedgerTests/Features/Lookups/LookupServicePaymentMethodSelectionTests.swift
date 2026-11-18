@@ -49,13 +49,14 @@ struct LookupServicePaymentMethodSelectionTests {
             paymentMethod: "匯款"
         )
         let other = LookupServiceTestSupport.makePaymentOrder(id: "PM-OTHER", paymentMethod: "現金")
-        try await service.addItem(.paymentMethod, LookupItemAddition(name: "匯款", flags: .none))
+        _ = try await service.addItem(.paymentMethod, LookupItemAddition(name: "匯款", flags: .none))
         try await OrderServiceTestSupport.seed([original, other], database: database)
 
         // When
-        let updated = try await service.applyPaymentMethodEdit("匯款", "銀行匯款", .none)
+        let result = try await service.applyPaymentMethodEdit("匯款", "銀行匯款", .none)
 
         // Then
+        let updated = try #require(result).affectedOrders
         #expect(updated.map(\.id) == ["PM-MATCH"])
         let stored = try #require(
             try await LookupServiceTestSupport.fetchOrder(id: "PM-MATCH", from: database)
@@ -98,15 +99,16 @@ struct LookupServicePaymentMethodSelectionTests {
             isBankTransfer: false,
             isCashOnDelivery: true
         )
-        try await service.addItem(.paymentMethod, LookupItemAddition(name: "信用卡", flags: .none))
+        _ = try await service.addItem(.paymentMethod, LookupItemAddition(name: "信用卡", flags: .none))
         try await OrderServiceTestSupport.seed(orders, database: database)
 
         // When
-        let updated = try await service.applyPaymentMethodEdit("信用卡", "信用卡", flags)
+        let result = try await service.applyPaymentMethodEdit("信用卡", "信用卡", flags)
 
         // Then
+        let updated = try #require(result).affectedOrders
         #expect(updated.map(\.id).sorted() == ["PM-A", "PM-B"])
-        let paymentMethods = try await service.fetchItems(.paymentMethod).paymentMethods
+        let paymentMethods = await service.fetchCatalog().catalog.paymentMethods
         #expect(paymentMethods == [PaymentMethodInfo(name: "信用卡", flags: flags)])
         for id in ["PM-A", "PM-B"] {
             let returned = try #require(updated.first { $0.id == id })
@@ -131,21 +133,21 @@ struct LookupServicePaymentMethodSelectionTests {
         }
     }
 
-    /// 驗證目標名稱只含空白與換行時，`applyPaymentMethodEdit` 不開寫入交易，直接回傳空陣列
+    /// 驗證目標名稱只含空白與換行時，`applyPaymentMethodEdit` 不開寫入交易，直接回傳 `nil` 表示不採用
     ///
     /// - Throws: 呼叫失敗時丟出 `PersistenceError`
     @Test
-    func applyPaymentMethodEdit_新名稱為空白_不開交易且回傳空陣列() async throws {
+    func applyPaymentMethodEdit_新名稱為空白_不開交易且回傳nil() async throws {
         // Given
         let database = BuyLedgerDatabaseTestSupport.makeInMemoryDatabase()
         let mock = MockBuyLedgerDatabase(database: database)
         let service = LookupServiceTestSupport.makeService(database: mock)
 
         // When
-        let updated = try await service.applyPaymentMethodEdit("信用卡", " \n\t ", .none)
+        let result = try await service.applyPaymentMethodEdit("信用卡", " \n\t ", .none)
 
         // Then
-        #expect(updated == [])
+        #expect(result == nil)
         #expect(mock.writeCallCount == 0)
     }
 }

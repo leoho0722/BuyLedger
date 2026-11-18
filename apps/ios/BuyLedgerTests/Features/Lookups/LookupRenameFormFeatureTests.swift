@@ -16,13 +16,11 @@ struct LookupRenameFormFeatureTests {
 
     /// 驗證改名表單輸入名稱時，畫面送出 `draftName` 自己的 binding action，`State` 的草稿更新為新值
     ///
-    /// - Note: 畫面綁定 `$renameStore.draftName`
+    /// - Note: 畫面綁定 `$store.draftName`
     @Test
     func binding_草稿名稱改為新值_寫入草稿() async {
         // Given
-        let store = TestStore(
-            initialState: LookupRenameFormFeature.State(originalName: "服飾")
-        ) {
+        let store = TestStore(initialState: LookupRenameFormFeature.State(originalName: "服飾")) {
             LookupRenameFormFeature()
         }
 
@@ -37,13 +35,11 @@ struct LookupRenameFormFeatureTests {
 
     /// 驗證名稱欄位取得焦點時，畫面送出 `isNameFieldFocused` 自己的 binding action，`State` 記錄為聚焦
     ///
-    /// - Note: 畫面綁定 `$renameStore.isNameFieldFocused`
+    /// - Note: 畫面綁定 `$store.isNameFieldFocused`
     @Test
     func binding_名稱欄位取得焦點_寫入聚焦狀態() async {
         // Given
-        let store = TestStore(
-            initialState: LookupRenameFormFeature.State(originalName: "服飾")
-        ) {
+        let store = TestStore(initialState: LookupRenameFormFeature.State(originalName: "服飾")) {
             LookupRenameFormFeature()
         }
 
@@ -59,13 +55,11 @@ struct LookupRenameFormFeatureTests {
     /// 驗證顯示捨棄確認彈窗時，畫面送出 `isDiscardConfirmationPresented` 自己的 binding action，
     /// `State` 記錄為顯示中
     ///
-    /// - Note: 畫面綁定 `$renameStore.isDiscardConfirmationPresented`
+    /// - Note: 畫面綁定 `$store.isDiscardConfirmationPresented`
     @Test
     func binding_顯示捨棄確認_寫入確認狀態() async {
         // Given
-        let store = TestStore(
-            initialState: LookupRenameFormFeature.State(originalName: "服飾")
-        ) {
+        let store = TestStore(initialState: LookupRenameFormFeature.State(originalName: "服飾")) {
             LookupRenameFormFeature()
         }
 
@@ -167,9 +161,7 @@ struct LookupRenameFormFeatureTests {
     @Test
     func saveButtonTapped_新名稱前後有空白_送出修剪後的結果() async {
         // Given
-        let store = TestStore(
-            initialState: LookupRenameFormFeature.State(originalName: "服飾")
-        ) {
+        let store = TestStore(initialState: LookupRenameFormFeature.State(originalName: "服飾")) {
             LookupRenameFormFeature()
         }
 
@@ -184,9 +176,7 @@ struct LookupRenameFormFeatureTests {
     @Test
     func saveButtonTapped_名稱與原名稱相同_不送出() async {
         // Given
-        let store = TestStore(
-            initialState: LookupRenameFormFeature.State(originalName: "服飾")
-        ) {
+        let store = TestStore(initialState: LookupRenameFormFeature.State(originalName: "服飾")) {
             LookupRenameFormFeature()
         }
 
@@ -231,9 +221,7 @@ struct LookupRenameFormFeatureTests {
     func cancelButtonTapped_無未儲存變更_關閉表單() async {
         // Given
         let dismissCallCount = LockIsolated(0)
-        let store = TestStore(
-            initialState: LookupRenameFormFeature.State(originalName: "服飾")
-        ) {
+        let store = TestStore(initialState: LookupRenameFormFeature.State(originalName: "服飾")) {
             LookupRenameFormFeature()
         } withDependencies: {
             $0.dismiss = DismissEffect {

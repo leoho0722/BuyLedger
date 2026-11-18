@@ -7,15 +7,15 @@
 
 import Testing
 
-/// 訂單主檔目錄唯讀規則的單元測試，涵蓋各種取得形式的片段案例
+/// 主檔目錄只有 `Features/Lookups/` 可寫入的規則單元測試，涵蓋各種取得形式與功能目錄的片段案例
 struct ServiceOwnershipScanLookupCatalogCasesTests {
 
-    /// 驗證訂單功能以可寫入形式取得主檔目錄時，屬性包裝、建構與型別三種寫法都回報檔案與行號，唯讀、註解與主檔端不算違規
+    /// 驗證主檔功能以外的功能以可寫入形式取得主檔目錄時，屬性包裝、建構與型別三種寫法都回報檔案與行號，唯讀、註解與主檔功能不算違規
     ///
     /// - Parameter testCase: 原始碼片段與字面值違規
     /// - Throws: 掃描沒有適用的服務宣告時丟出 `noServiceDeclarations`
     @Test(arguments: ServiceOwnershipScanLookupCatalogCasesTests.lookupCatalogCases)
-    func scan_訂單功能取得主檔目錄的各種形式_回傳可寫入的檔案與行號(testCase: ServiceOwnershipModels.ReferenceCase) throws {
+    func scan_非主檔功能取得主檔目錄的各種形式_回傳可寫入的檔案與行號(testCase: ServiceOwnershipModels.ReferenceCase) throws {
         // Given
         let files = ServiceOwnershipFixtures.referenceServices + [testCase.file]
 
@@ -68,6 +68,32 @@ private extension ServiceOwnershipScanLookupCatalogCasesTests {
                 expected: [
                     ServiceOwnershipModels.ReferenceViolation(
                         file: "Features/Orders/WritableType.swift",
+                        line: 1,
+                        key: "lookupCatalog"
+                    ),
+                ]
+            ),
+            ServiceOwnershipModels.ReferenceCase(
+                file: ServiceOwnershipModels.SourceFile(
+                    path: "Features/More/WritableAttribute.swift",
+                    contents: "@Shared(.lookupCatalog) var lookupCatalog: LookupCatalog"
+                ),
+                expected: [
+                    ServiceOwnershipModels.ReferenceViolation(
+                        file: "Features/More/WritableAttribute.swift",
+                        line: 1,
+                        key: "lookupCatalog"
+                    ),
+                ]
+            ),
+            ServiceOwnershipModels.ReferenceCase(
+                file: ServiceOwnershipModels.SourceFile(
+                    path: "Features/App/WritableType.swift",
+                    contents: "var catalog: Shared<LookupCatalog>"
+                ),
+                expected: [
+                    ServiceOwnershipModels.ReferenceViolation(
+                        file: "Features/App/WritableType.swift",
                         line: 1,
                         key: "lookupCatalog"
                     ),

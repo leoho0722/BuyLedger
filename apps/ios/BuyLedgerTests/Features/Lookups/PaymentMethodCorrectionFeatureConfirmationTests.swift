@@ -105,8 +105,9 @@ struct PaymentMethodCorrectionFeatureConfirmationTests {
             let writes = LockIsolated<
                 [PaymentMethodCorrectionFeatureTestSupport.PaymentMethodEditArguments]
             >([])
+            let catalog = PaymentMethodCorrectionFeatureTestSupport.makeCatalog(name: "原付款方式")
             let store = PaymentMethodCorrectionFeatureTestSupport.makeStore(
-                catalog: PaymentMethodCorrectionFeatureTestSupport.makeCatalog(name: "原付款方式"),
+                catalog: catalog,
                 pendingRequest: request,
                 writes: writes,
                 returnedOrders: [expectedOrder]
@@ -125,7 +126,10 @@ struct PaymentMethodCorrectionFeatureConfirmationTests {
                 hasChangedFlags: true,
                 affectedOrders: [expectedOrder]
             )
-            await store.receive(\.editResponse.success, expectedPlan)
+            await store.receive(
+                \.editResponse.success,
+                PaymentMethodCorrectionFeature.EditOutcome(plan: expectedPlan, catalog: catalog)
+            )
             await store.receive(\.delegate.edited, expectedPlan)
             #expect(
                 writes.value == [
@@ -239,9 +243,9 @@ struct PaymentMethodCorrectionFeatureConfirmationTests {
                         )
                     }
                     if oldName == "方式A" {
-                        return [orderA]
+                        return PaymentMethodEditResult(catalog: catalog, affectedOrders: [orderA])
                     }
-                    return []
+                    return PaymentMethodEditResult(catalog: catalog, affectedOrders: [])
                 }
             }
             await store.send(.requested(originalName: "方式A", newName: "新方式A", flags: flagsA))
@@ -266,7 +270,10 @@ struct PaymentMethodCorrectionFeatureConfirmationTests {
                 hasChangedFlags: true,
                 affectedOrders: [orderA]
             )
-            await store.receive(\.editResponse.success, planA)
+            await store.receive(
+                \.editResponse.success,
+                PaymentMethodCorrectionFeature.EditOutcome(plan: planA, catalog: catalog)
+            )
             await store.receive(\.delegate.edited, planA)
             #expect(store.state.pendingRequest == requestB)
             #expect(

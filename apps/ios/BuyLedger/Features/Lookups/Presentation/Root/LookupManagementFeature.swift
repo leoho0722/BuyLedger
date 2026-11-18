@@ -7,7 +7,7 @@
 
 import ComposableArchitecture
 
-/// 管理單一種類的主檔項目
+/// 管理商品類別與對帳狀態的主檔項目，訂單來源與付款方式各由自己的管理 Feature 管理
 @Reducer
 struct LookupManagementFeature {
 
@@ -18,7 +18,7 @@ struct LookupManagementFeature {
     struct State: Equatable, Identifiable {
 
         /// 此狀態管理的主檔種類
-        let kind: LookupKind
+        let kind: LookupManagedKind
 
         /// 四種主檔共用的目錄
         @Shared(.lookupCatalog) var catalog: LookupCatalog
@@ -29,14 +29,8 @@ struct LookupManagementFeature {
         /// 是否已完成首次載入
         var hasLoaded = false
 
-        /// 表單是否已送出並正在關閉
-        var isFormSheetDismissing = false
-
-        /// 表單關閉期間等待呈現的確認框
-        var pendingAlert: Destination.State?
-
-        /// 表單關閉期間等待呈現的寫入失敗通知
-        var pendingNotice: Destination.WriteFailure?
+        /// 表單關閉與一次性失敗通知的呈現次序
+        var queue = LookupPresentationQueue()
 
         /// 目前呈現中的表單或確認框
         @Presents var destination: Destination.State?
@@ -44,33 +38,14 @@ struct LookupManagementFeature {
         /// 目前呈現中的寫入失敗通知，與 `destination` 分開呈現
         @Presents var notice: AlertState<Destination.Alert>?
 
-        /// 付款方式更正流程的狀態
-        var correction = PaymentMethodCorrectionFeature.State()
-
         /// 以主檔種類作為根畫面的識別值
-        var id: LookupKind {
+        var id: LookupManagedKind {
             kind
         }
 
         /// 目前已排序的主檔項目
         var items: [String] {
-            catalog.names(for: kind)
-        }
-
-        /// 此主檔是否包含付款方式分類
-        var hasClassification: Bool {
-            kind == .paymentMethod
-        }
-
-        /// 取得指定名稱的付款方式分類
-        ///
-        /// - Parameter name: 要查詢的主檔名稱
-        /// - Returns: 付款方式旗標；非付款方式主檔回傳 `nil`
-        func classification(for name: String) -> PaymentMethodFlags? {
-            guard hasClassification else {
-                return nil
-            }
-            return catalog.paymentMethodFlags(named: name)
+            catalog.names(for: kind.lookupKind)
         }
     }
 
@@ -101,28 +76,23 @@ struct LookupManagementFeature {
 
         /// 新增寫入結果
         ///
-        /// - Parameter result: 新增項目或持久化錯誤
-        case addResponse(Result<LookupItemAddition, PersistenceError>)
-
-        /// 付款方式更正子 Feature 的事件
-        ///
-        /// - Parameter action: 付款方式更正流程的事件
-        case correction(PaymentMethodCorrectionFeature.Action)
+        /// - Parameter result: 寫入後的完整目錄或持久化錯誤
+        case addResponse(Result<LookupCatalog, PersistenceError>)
 
         /// 刪除寫入結果
         ///
-        /// - Parameter result: 刪除名稱或持久化錯誤
-        case deleteResponse(Result<String, PersistenceError>)
+        /// - Parameter result: 寫入後的完整目錄或持久化錯誤
+        case deleteResponse(Result<LookupCatalog, PersistenceError>)
 
-        /// 主檔載入結果
+        /// 主檔單次讀取結果
         ///
-        /// - Parameter result: 載入目錄或持久化錯誤
-        case itemsResponse(Result<LookupCatalog, PersistenceError>)
+        /// - Parameter result: 讀出的目錄與讀取失敗的種類
+        case itemsResponse(LookupCatalogReadResult)
 
         /// 改名寫入結果
         ///
-        /// - Parameter result: 改名資料或持久化錯誤
-        case renameResponse(Result<LookupItemRename, PersistenceError>)
+        /// - Parameter result: 已寫入的新舊名稱與完整目錄，或持久化錯誤
+        case renameResponse(Result<LookupRenameOutcome, PersistenceError>)
 
         /// 主檔管理畫面的使用者操作
         @CasePathable
@@ -138,11 +108,6 @@ struct LookupManagementFeature {
             ///
             /// - Parameter name: 要刪除的主檔名稱
             case deleteButtonTapped(name: String)
-
-            /// 使用者要求編輯付款方式
-            ///
-            /// - Parameter name: 要編輯的付款方式名稱
-            case editButtonTapped(name: String)
 
             /// 表單關閉動畫已完成
             case formSheetDismissed
@@ -161,11 +126,6 @@ struct LookupManagementFeature {
             ///
             /// - Parameter rename: 已寫入的新舊名稱
             case itemRenamed(LookupItemRename)
-
-            /// 付款方式與訂單已一起更正
-            ///
-            /// - Parameter plan: 寫入完成的更正資料
-            case paymentMethodEdited(PaymentMethodEditPlan)
         }
     }
 
@@ -176,11 +136,8 @@ struct LookupManagementFeature {
 
     // MARK: - Body
 
-    /// 組合付款方式更正、核心邏輯、確認框與寫入失敗通知的 reducer
+    /// 組合核心邏輯、確認框與寫入失敗通知的 reducer
     var body: some ReducerOf<Self> {
-        Scope(state: \.correction, action: \.correction) {
-            PaymentMethodCorrectionFeature()
-        }
         Reduce(core)
             .ifLet(\.$destination, action: \.destination)
         // 目的地清空後才沖出暫存的寫入失敗通知
@@ -205,39 +162,23 @@ private extension LookupManagementFeature {
             guard !state.hasLoaded else {
                 return .none
             }
-            return itemOperations().load(kind: state.kind)
+            let operations = itemOperations()
+            return .run { send in
+                let result = await operations.load()
+                await send(.itemsResponse(result))
+            }
 
         case .view(.addButtonTapped):
-            state.destination = .add(
-                LookupAddFormFeature.State(hasClassification: state.hasClassification)
-            )
+            state.destination = .add(LookupAddFormFeature.State(hasClassification: false))
             return .none
 
         case .view(.deleteButtonTapped(name: let name)):
             state.destination = .deleteConfirmation(name: name)
             return .none
 
-        case .view(.editButtonTapped(name: let name)):
-            guard state.hasClassification else {
-                return .none
-            }
-            state.destination = .editPaymentMethod(
-                PaymentMethodEditFormFeature.State(
-                    originalName: name,
-                    flags: state.catalog.paymentMethodFlags(named: name)
-                )
-            )
-            return .none
-
         case .view(.formSheetDismissed):
-            state.isFormSheetDismissing = false
-            if let pendingNotice = state.pendingNotice {
-                state.notice = .lookupWriteFailure(pendingNotice)
-                state.pendingNotice = nil
-            }
-            if let pendingAlert = state.pendingAlert {
-                state.destination = pendingAlert
-                state.pendingAlert = nil
+            if let failure = state.queue.finishFormSheetDismissing() {
+                state.notice = LookupAlerts.writeFailure(failure)
             }
             return .none
 
@@ -250,39 +191,33 @@ private extension LookupManagementFeature {
 
         case .destination(.presented(.add(.delegate(.saved(let name, let flags))))):
             state.destination = nil
-            state.isFormSheetDismissing = true
-            return itemOperations().add(
-                LookupItemAddition(name: name, flags: flags),
-                kind: state.kind
-            )
+            state.queue.beginFormSheetDismissing()
+            let operations = itemOperations()
+            let addition = LookupItemAddition(name: name, flags: flags)
+            let kind = state.kind.lookupKind
+            return .run { send in
+                let result = await operations.add(addition, kind: kind)
+                await send(.addResponse(result))
+            }
 
         case .destination(.presented(.alert(.confirmDelete(name: let name)))):
-            return itemOperations().delete(name: name, kind: state.kind)
-
-        case .destination(.presented(.alert(.confirmPaymentMethodEdit))):
-            return .send(.correction(.confirmed))
-
-        case .destination(.presented(.alert(.cancelPaymentMethodEdit))):
-            return .send(.correction(.cancelled))
-
-        case .destination(
-            .presented(
-                .editPaymentMethod(.delegate(.saved(let originalName, let newName, let flags)))
-            )
-        ):
-            state.destination = nil
-            state.isFormSheetDismissing = true
-            return .send(
-                .correction(.requested(originalName: originalName, newName: newName, flags: flags))
-            )
+            let operations = itemOperations()
+            let kind = state.kind.lookupKind
+            return .run { send in
+                let result = await operations.delete(name: name, kind: kind)
+                await send(.deleteResponse(result))
+            }
 
         case .destination(.presented(.rename(.delegate(.saved(let oldName, let newName))))):
             state.destination = nil
-            state.isFormSheetDismissing = true
-            return itemOperations().rename(
-                LookupItemRename(oldName: oldName, newName: newName),
-                kind: state.kind
-            )
+            state.queue.beginFormSheetDismissing()
+            let operations = itemOperations()
+            let rename = LookupItemRename(oldName: oldName, newName: newName)
+            let kind = state.kind.lookupKind
+            return .run { send in
+                let result = await operations.rename(rename, kind: kind)
+                await send(.renameResponse(result))
+            }
 
         case .destination:
             return .none
@@ -290,57 +225,38 @@ private extension LookupManagementFeature {
         case .notice:
             return .none
 
-        case .addResponse(.success(let addition)):
-            state.$catalog.withLock {
-                $0.add(name: addition.name, kind: state.kind, flags: addition.flags)
-            }
+        case .addResponse(.success(let catalog)):
+            state.$catalog.withLock { $0 = catalog }
             return .none
 
         case .addResponse(.failure):
             presentNotice(.add, state: &state)
             return .none
 
-        case .correction(.delegate(.confirmationRequired(let count))):
-            presentDestination(.retroactiveConfirmation(affectedOrderCount: count), state: &state)
-            return .none
-
-        case .correction(.delegate(.edited(let plan))):
-            state.$catalog.withLock {
-                $0.remove(name: plan.originalName, kind: .paymentMethod)
-                $0.add(name: plan.newName, kind: .paymentMethod, flags: plan.flags)
-            }
-            return .send(.delegate(.paymentMethodEdited(plan)))
-
-        case .correction(.delegate(.failed)):
-            presentNotice(.paymentMethodEdit, state: &state)
-            return .none
-
-        case .correction:
-            return .none
-
-        case .deleteResponse(.success(let name)):
-            state.$catalog.withLock { $0.remove(name: name, kind: state.kind) }
+        case .deleteResponse(.success(let catalog)):
+            state.$catalog.withLock { $0 = catalog }
             return .none
 
         case .deleteResponse(.failure):
             presentNotice(.delete, state: &state)
             return .none
 
-        case .itemsResponse(.success(let catalog)):
-            state.$catalog.withLock { $0.replaceItems(of: state.kind, from: catalog) }
-            state.hasLoaded = true
-            state.hasLoadFailed = false
-            return .none
-
-        case .itemsResponse(.failure):
-            state.hasLoadFailed = true
-            return .none
-
-        case .renameResponse(.success(let rename)):
-            state.$catalog.withLock {
-                $0.rename(from: rename.oldName, to: rename.newName, kind: state.kind)
+        case .itemsResponse(let result):
+            let kind = state.kind.catalogKind
+            if result.failedKinds.contains(kind) {
+                state.hasLoadFailed = true
+            } else {
+                state.$catalog.withLock { $0.replaceItems(of: kind, from: result.catalog) }
+                state.hasLoaded = true
+                state.hasLoadFailed = false
             }
-            return .send(.delegate(.itemRenamed(rename)))
+            return .none
+
+        case .renameResponse(.success(let outcome)):
+            if let catalog = outcome.catalog {
+                state.$catalog.withLock { $0 = catalog }
+            }
+            return .send(.delegate(.itemRenamed(outcome.rename)))
 
         case .renameResponse(.failure):
             presentNotice(.rename, state: &state)
@@ -360,24 +276,9 @@ private extension LookupManagementFeature {
     /// - Parameters:
     ///   - failure: 失敗的主檔操作
     ///   - state: 要更新的主檔管理狀態
-    func presentNotice(_ failure: Destination.WriteFailure, state: inout State) {
-        if state.isFormSheetDismissing || state.destination != nil {
-            state.pendingNotice = failure
-        } else {
-            state.notice = .lookupWriteFailure(failure)
-        }
-    }
-
-    /// 表單正在關閉時先暫存確認框，否則直接放進目的地
-    ///
-    /// - Parameters:
-    ///   - destination: 要呈現的目的地狀態
-    ///   - state: 要更新的主檔管理狀態
-    func presentDestination(_ destination: Destination.State, state: inout State) {
-        if state.isFormSheetDismissing {
-            state.pendingAlert = destination
-        } else {
-            state.destination = destination
+    func presentNotice(_ failure: LookupWriteFailure, state: inout State) {
+        if let failure = state.queue.present(failure, hasDestination: state.destination != nil) {
+            state.notice = LookupAlerts.writeFailure(failure)
         }
     }
 
@@ -388,13 +289,10 @@ private extension LookupManagementFeature {
     ///   - action: 這次收到的主檔事件，此處只檢查目的地處理後的狀態
     /// - Returns: 沒有後續操作，固定回 `.none`
     func releasePendingNotice(state: inout State, action: Action) -> Effect<Action> {
-        guard state.destination == nil,
-              !state.isFormSheetDismissing,
-              let pendingNotice = state.pendingNotice else {
-            return .none
+        let hasDestination = state.destination != nil
+        if let failure = state.queue.releasePendingNotice(hasDestination: hasDestination) {
+            state.notice = LookupAlerts.writeFailure(failure)
         }
-        state.notice = .lookupWriteFailure(pendingNotice)
-        state.pendingNotice = nil
         return .none
     }
 }

@@ -272,12 +272,12 @@ private extension RootFeatureLoadRequestsTests {
             _ = await iterator.next()
             return [loaded]
         }
-        let fetchItems: LookupService.FetchItems = { _ in
+        let fetchCatalog: LookupService.FetchCatalog = {
             var iterator = catalogRelease.makeAsyncIterator()
             _ = await iterator.next()
-            return LookupCatalog()
+            return LookupCatalogReadResult(catalog: LookupCatalog(), failedKinds: [])
         }
-        dependencies.lookupService.fetchItems = fetchItems
+        dependencies.lookupService.fetchCatalog = fetchCatalog
     }
 
     /// 接收根功能送出的訂單重新載入，確認總覽與分析頁回到載入中，釋放後接收載入成功的同步結果
@@ -300,32 +300,15 @@ private extension RootFeatureLoadRequestsTests {
         catalogRelease.finish()
         await store.receive(
             \.more.catalog.catalogResponse,
-            [
-                .orderSource: LookupCatalog(
+            LookupCatalogReadResult(
+                catalog: LookupCatalog(
                     orderSources: [],
                     categories: [],
                     paymentMethods: [],
                     reconciliationStatuses: []
                 ),
-                .category: LookupCatalog(
-                    orderSources: [],
-                    categories: [],
-                    paymentMethods: [],
-                    reconciliationStatuses: []
-                ),
-                .paymentMethod: LookupCatalog(
-                    orderSources: [],
-                    categories: [],
-                    paymentMethods: [],
-                    reconciliationStatuses: []
-                ),
-                .reconciliationStatus: LookupCatalog(
-                    orderSources: [],
-                    categories: [],
-                    paymentMethods: [],
-                    reconciliationStatuses: []
-                ),
-            ]
+                failedKinds: []
+            )
         ) {
             $0.more.catalog.isLoading = false
             $0.more.catalog.hasLoaded = true

@@ -64,13 +64,13 @@ struct RootFeatureLookupCatalogRequestsTests {
         #expect(reads.value == 1)
     }
 
-    /// 驗證訂單分頁出現或按下重試時，Root 先完成四種主檔讀取，之後才開始讀取訂單
+    /// 驗證訂單分頁出現或按下重試時，Root 先完成主檔的單次讀取，之後才開始讀取訂單
     ///
     /// - Parameter shouldRetry: 是否送出重試事件
     @Test(arguments: [false, true])
     func orders_分頁要求載入_完成主檔後才讀取訂單(shouldRetry: Bool) async {
         // Given
-        let reads = LockIsolated<[LookupKind]>([])
+        let reads = LockIsolated(0)
         let orderReads = LockIsolated(0)
         let catalogRelease = AsyncStream<Void>.makeStream()
         let orderRelease = AsyncStream<Void>.makeStream()
@@ -81,7 +81,6 @@ struct RootFeatureLookupCatalogRequestsTests {
             $0.calendar = TestDependencies.fixedCalendar
             RootFeatureTestSupport.stubCatalogAndOrders(
                 &$0,
-                catalogs: [:],
                 catalogRelease: catalogRelease.stream,
                 orderRelease: orderRelease.stream,
                 reads: reads,
@@ -107,32 +106,15 @@ struct RootFeatureLookupCatalogRequestsTests {
         catalogRelease.continuation.finish()
         await RootFeatureTestSupport.receiveCatalogResponse(
             in: store,
-            catalogs: [
-                .orderSource: LookupCatalog(
+            result: LookupCatalogReadResult(
+                catalog: LookupCatalog(
                     orderSources: [],
                     categories: [],
                     paymentMethods: [],
                     reconciliationStatuses: []
                 ),
-                .category: LookupCatalog(
-                    orderSources: [],
-                    categories: [],
-                    paymentMethods: [],
-                    reconciliationStatuses: []
-                ),
-                .paymentMethod: LookupCatalog(
-                    orderSources: [],
-                    categories: [],
-                    paymentMethods: [],
-                    reconciliationStatuses: []
-                ),
-                .reconciliationStatus: LookupCatalog(
-                    orderSources: [],
-                    categories: [],
-                    paymentMethods: [],
-                    reconciliationStatuses: []
-                ),
-            ],
+                failedKinds: []
+            ),
             expectedCatalog: LookupCatalog(
                 orderSources: [],
                 categories: [],
@@ -146,7 +128,7 @@ struct RootFeatureLookupCatalogRequestsTests {
             release: orderRelease.continuation
         )
         await store.finish()
-        #expect(reads.value.count == 4)
+        #expect(reads.value == 1)
         #expect(orderReads.value == 1)
     }
 
@@ -184,6 +166,7 @@ struct RootFeatureLookupCatalogRequestsTests {
                 }
                 var iterator = release.stream.makeAsyncIterator()
                 _ = await iterator.next()
+                return LookupCatalog(categories: ["美妝"], paymentMethods: [info])
             }
         }
 
@@ -227,7 +210,7 @@ struct RootFeatureLookupCatalogRequestsTests {
         #expect(store.state.more.catalog.catalog.paymentMethods == [info])
         let form = store.state.orders.presentation.destination?.edit
         #expect(form?.pickers.options.paymentMethods == [info])
-        #expect(form?.isSelectedPaymentMethodCardless == true)
+        #expect(form?.selectedPaymentMethodFlags.isCardless == true)
         await store.finish()
     }
 

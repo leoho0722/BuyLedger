@@ -436,17 +436,19 @@ private extension OrdersFeature {
             return .send(.delegate(.aiSettingsRequested))
 
         case .delegate(.mergeCandidatesCompleted(let primary, let secondary, let photos)):
-            let draft = OrdersContainerPlan.mergeCandidateDraft(
+            let merged = OrdersContainerPlan.mergedOrder(
                 primary: primary,
                 secondary: secondary,
                 state: state,
                 now: date.now
             )
-            return .send(.presentation(.mergeCandidateCompleted(draft: draft, keptPhotos: photos)))
+            return .send(
+                .presentation(.mergeCandidateCompleted(merged: merged, keptPhotos: photos))
+            )
 
-        case .delegate(.mergeConfirmationDue(let draft, let keptPhotos)):
+        case .delegate(.mergeConfirmationDue(let merged, let keptPhotos)):
             let confirmation = OrdersContainerPlan.mergeConfirmation(
-                draft: draft,
+                merged: merged,
                 keptPhotos: keptPhotos,
                 state: state,
                 formID: uuid(),

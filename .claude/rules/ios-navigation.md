@@ -80,13 +80,13 @@ paths:
     - `OptionPickerSheet` 的本地 `@State` 只限搜尋與推入等互動狀態。
     - 嵌入式付款方式編輯器的草稿也在其元件內，每次推入重建。
 - **`BLTextField`、`BLNumberField` 同屬不綁 store 的元件**：文字或金額由呼叫端 `Binding` 持有，`BLNumberField` 只在內部持有字串草稿 (`@State`)，焦點由呼叫端的 `FocusState` 傳入。
-- **任一時刻只呈現一層 modal**：同一畫面的多個 sheet 併進單一 `@Presents` destination 列舉 (參考 `LookupManagementFeature.Destination`)，不靠多個 `.sheet` 各自以布林避讓。
+- **任一時刻只呈現一層 modal**：同一畫面的多個 sheet 併進單一 `@Presents` destination 列舉 (參考 `PaymentMethodManagementFeature.Destination`)，不靠多個 `.sheet` 各自以布林避讓。
     - 同一個 `destination` 的表單送出後若要接續呈現寫入失敗通知或回溯確認 alert，等 `.sheet(item:onDismiss:)` 回報關閉後才呈現：
         - 通知設進獨立通知狀態，確認 alert 設進 `destination`。
-        - 關閉期間到達的先暫存，再由關閉回呼呈現 (參考 `LookupManagementFeature.State.isFormSheetDismissing`、`pendingAlert`／`pendingNotice` 與 `formSheetDismissed`)。
+        - 關閉期間到達的先暫存，再由關閉回呼呈現 (主檔的三個管理 Feature 共用 `LookupPresentationQueue`；參考 `PaymentMethodManagementFeature` 的 `queue`、`pendingAlert` 與 `formSheetDismissed`)。
         - 開團的對應實作是 `CampaignPresentationQueue`，另涵蓋表單與其捨棄確認存在期間到達的提示 (只留最新一則)。
         - sheet 關閉動畫中設入 alert 會讓 SwiftUI 丟棄呈現，但狀態仍停在 alert。
-    - **確認 alert 之後接續的寫入失敗通知，用與 `destination` 分開的 `@Presents` 通知狀態與獨立 `.alert` 呈現** (參考 `LookupManagementFeature.State.notice`、`CampaignPresentationFeature.State.notice`)，這是單一 `destination` 的例外：
+    - **確認 alert 之後接續的寫入失敗通知，用與 `destination` 分開的 `@Presents` 通知狀態與獨立 `.alert` 呈現** (參考 `PaymentMethodManagementFeature.State.notice`、`CampaignPresentationFeature.State.notice`)，這是單一 `destination` 的例外：
         - 確認框關閉動畫期間把同一個 `destination` 改設成新 alert，SwiftUI 不呈現也不回寫 nil，狀態卡住，之後的確認框也出不來。
         - 改成 `destination` 的另一個 case 配獨立 `.alert` 也不行：TCA case 綁定的 setter 寫 nil 時不分 case，確認框晚到的 nil 會把通知一起關掉。
         - 通知只在確認框關閉後出現，兩者不同時呈現。
@@ -108,9 +108,11 @@ paths:
     - 主檔表單的 dirty 比對沿用既有行為：名稱表單比對去除空白後的名稱，付款方式表單比對未修剪的名稱。
     - 確認用 `AlertState`／`.alert`，不用 `.confirmationDialog`：取消鍵在 toolbar，iOS 26 起從 toolbar 觸發的 `.confirmationDialog` 會位置偏移。
     - 訂單照片非同步載入，不參與草稿相等比較 (載入完成會被誤判為變更)，改以 `OrderEditPhotosFeature.State.hasEditedPhotos` 旗標追蹤。
-- **主檔管理的表單與提示由 `MoreView` 分欄層的宿主 (`LookupManagementPresentations`) 呈現，只隨目前主檔工具存在**：`LookupManagementView` 本體不掛呈現修飾子。
+- **主檔管理的表單與提示由 `MoreView` 分欄層的宿主呈現，只隨目前主檔工具存在**：三個管理 Feature 各有宿主 (`LookupManagementPresentations`、`OrderSourceManagementPresentations`、`PaymentMethodManagementPresentations`)，管理畫面本體不掛呈現修飾子。
     - 理由：詳情欄內的呈現在分欄收合或展開時會被系統重新呈現，確認框與表單狀態會失效；分欄層的宿主不受影響。
-    - 宿主由 `MoreView` 在目前工具是主檔管理時掛載，傳入的是從 More 的 path 取得的主檔子 store，分欄的識別不因此改變。
+    - 宿主由 `MoreView` 在目前工具是主檔管理時依 `Path` case 掛載，傳入的是從 More 的 path 取得的管理子 store，分欄的識別不因此改變。
+    - 共用的列表、表單 sheet、提示與呈現時序判斷 (`LookupPresentationQueue`) 放 `Features/Lookups/Presentation/Components/`，新的管理 Feature 直接使用，不在 Feature 內另寫時序判斷。
+    - 把失敗寫進 `notice` 的轉接 (`presentNotice`、`releasePendingNotice`、`formSheetDismissed`) 由各 Feature 自己持有；表單關閉後才呈現的確認框暫存 (`pendingAlert`) 目前只有 `PaymentMethodManagementFeature` 有，新 Feature 需要時照它寫。
 - **開團訂購提醒用 Form 內 inline `DatePicker`**：`Toggle` 加條件顯示的 `DatePicker(displayedComponents: [.date, .hourAndMinute])`，時間戳隨表單草稿一起儲存；不另做 sheet、push 或自製對話框。
 - **alert 不裝表單**：有輸入框或開關的流程用 sheet 內表單；alert 的 actions 只支援 `Button`／`TextField`，放 `Toggle` 會被靜默丟棄。
 - **不用 `navigationBarBackButtonHidden(true)` 自繪返回鍵** (會停用邊緣滑動返回)，也不用 `.toolbarRole(.editor)` (inline 標題會變成 leading 對齊)。

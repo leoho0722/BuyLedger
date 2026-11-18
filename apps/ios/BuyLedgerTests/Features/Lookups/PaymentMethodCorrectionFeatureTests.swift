@@ -41,7 +41,10 @@ struct PaymentMethodCorrectionFeatureTests {
                 hasChangedFlags: false,
                 affectedOrders: [returnedOrder]
             )
-            await store.receive(\.editResponse.success, expectedPlan)
+            await store.receive(
+                \.editResponse.success,
+                PaymentMethodCorrectionFeature.EditOutcome(plan: expectedPlan, catalog: catalog)
+            )
             await store.receive(\.delegate.edited, expectedPlan)
             #expect(
                 writes.value == [
@@ -89,7 +92,10 @@ struct PaymentMethodCorrectionFeatureTests {
                 hasChangedFlags: true,
                 affectedOrders: []
             )
-            await store.receive(\.editResponse.success, expectedPlan)
+            await store.receive(
+                \.editResponse.success,
+                PaymentMethodCorrectionFeature.EditOutcome(plan: expectedPlan, catalog: catalog)
+            )
             await store.receive(\.delegate.edited, expectedPlan)
             #expect(
                 writes.value == [
@@ -131,7 +137,10 @@ struct PaymentMethodCorrectionFeatureTests {
                 hasChangedFlags: false,
                 affectedOrders: [returnedOrder]
             )
-            await store.receive(\.editResponse.success, expectedPlan)
+            await store.receive(
+                \.editResponse.success,
+                PaymentMethodCorrectionFeature.EditOutcome(plan: expectedPlan, catalog: catalog)
+            )
             await store.receive(\.delegate.edited, expectedPlan)
             #expect(
                 writes.value == [
@@ -142,6 +151,50 @@ struct PaymentMethodCorrectionFeatureTests {
                     ),
                 ]
             )
+            await store.finish()
+        }
+    }
+
+    // spectra-scenario: lookup-management / A write adopts the catalog read in its transaction
+    /// 驗證寫入成功時，共享目錄整份換成交易結尾回傳的完整目錄，並送出 `delegate(.edited)`
+    @Test
+    func requested_寫入成功_整份採用回傳的目錄() async {
+        await LookupCatalog.withIsolatedStorage {
+            // Given
+            let catalog = PaymentMethodCorrectionFeatureTestSupport.makeCatalog(name: "現金")
+            let returnedCatalog = LookupCatalog(
+                categories: ["服飾"],
+                paymentMethods: [PaymentMethodInfo(name: "新名稱", flags: .none)]
+            )
+            let store = PaymentMethodCorrectionFeatureTestSupport.makeStore(
+                catalog: catalog,
+                writes: LockIsolated([]),
+                returnedCatalog: returnedCatalog
+            )
+
+            // When
+            await store.send(.requested(originalName: "現金", newName: "新名稱", flags: .none))
+
+            // Then
+            let expectedPlan = PaymentMethodEditPlan(
+                originalName: "現金",
+                newName: "新名稱",
+                flags: .none,
+                hasChangedFlags: false,
+                affectedOrders: []
+            )
+            await store.receive(
+                \.editResponse.success,
+                PaymentMethodCorrectionFeature.EditOutcome(
+                    plan: expectedPlan,
+                    catalog: returnedCatalog
+                )
+            ) {
+                $0.$catalog.withLock {
+                    $0 = returnedCatalog
+                }
+            }
+            await store.receive(\.delegate.edited, expectedPlan)
             await store.finish()
         }
     }

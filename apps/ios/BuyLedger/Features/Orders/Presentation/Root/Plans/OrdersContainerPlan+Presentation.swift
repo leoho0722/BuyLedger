@@ -36,20 +36,20 @@ extension OrdersContainerPlan {
         )
     }
 
-    /// 以完成選取的兩筆訂單組出合併草稿，付款方式取自容器的清單投影
+    /// 以完成選取的兩筆訂單組出合併後的訂單，付款方式取自容器的清單投影
     ///
     /// - Parameters:
     ///   - primary: 主訂單
     ///   - secondary: 副訂單
     ///   - state: 容器的唯讀快照
-    ///   - now: 「現在」時間，供計算合併草稿使用
-    /// - Returns: 供確認表單預填的合併草稿
-    static func mergeCandidateDraft(
+    ///   - now: 「現在」時間，供計算合併後的訂單使用
+    /// - Returns: 供確認表單預填的合併後訂單
+    static func mergedOrder(
         primary: LedgerOrder,
         secondary: LedgerOrder,
         state: OrdersFeature.State,
         now: Date
-    ) -> OrderMerge.Draft {
+    ) -> LedgerOrder {
         OrdersMergeFlowOperations.mergeCandidateCompleted(
             primary: primary,
             secondary: secondary,
@@ -58,17 +58,17 @@ extension OrdersContainerPlan {
         )
     }
 
-    /// 以合併草稿、保留照片與容器的選項建立確認表單
+    /// 以合併後的訂單、保留照片與容器的選項建立確認表單
     ///
     /// - Parameters:
-    ///   - draft: 合併草稿
+    ///   - merged: 合併後的訂單
     ///   - keptPhotos: 使用者保留的照片
     ///   - state: 容器的唯讀快照
     ///   - formID: 確認表單的識別值
     ///   - context: 建立表單時的現在時間與行事曆
     /// - Returns: 合併確認表單的目的地
     static func mergeConfirmation(
-        draft: OrderMerge.Draft,
+        merged: LedgerOrder,
         keptPhotos: [Data],
         state: OrdersFeature.State,
         formID: UUID,
@@ -76,7 +76,7 @@ extension OrdersContainerPlan {
     ) -> OrdersPresentationFeature.Destination.State {
         .edit(
             OrdersMergeFlowOperations.mergeConfirmationReady(
-                draft: draft,
+                merged: merged,
                 keptPhotos: keptPhotos,
                 options: state.makeEditOptions(now: context.now, calendar: context.calendar),
                 newFormID: formID,

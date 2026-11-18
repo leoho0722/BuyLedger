@@ -7,7 +7,7 @@
 
 import ComposableArchitecture
 
-/// 查出引用原付款方式的訂單筆數、要求確認並在交易內寫入更正結果
+/// 查出引用原付款方式的訂單筆數、要求確認並在交易內寫入更正結果，寫入成功後整份採用回傳的目錄
 @Reducer
 struct PaymentMethodCorrectionFeature {
 
@@ -17,7 +17,7 @@ struct PaymentMethodCorrectionFeature {
     @ObservableState
     struct State: Equatable {
 
-        /// 四種主檔共用的目錄；用來查原付款方式目前的旗標
+        /// 四種主檔共用的目錄；用來查原付款方式目前的旗標，寫入成功後整份採用交易結尾讀出的目錄
         @Shared(.lookupCatalog) var catalog: LookupCatalog
 
         /// 等待使用者確認的更正請求
@@ -49,8 +49,8 @@ struct PaymentMethodCorrectionFeature {
 
         /// 一起寫入付款方式與訂單的結果
         ///
-        /// - Parameter result: 已寫入的更正資料或寫入錯誤
-        case editResponse(Result<PaymentMethodEditPlan, PersistenceError>)
+        /// - Parameter result: 已寫入的更正資料與完整目錄，或寫入錯誤
+        case editResponse(Result<EditOutcome, PersistenceError>)
 
         /// 使用者送出付款方式更正資料
         ///
@@ -111,6 +111,16 @@ extension PaymentMethodCorrectionFeature {
         /// 旗標是否變更；只改名時不需確認
         let hasChangedFlags: Bool
     }
+
+    /// 更正寫入成功的結果
+    struct EditOutcome: Equatable, Sendable {
+
+        /// 交給父層的更正資料
+        let plan: PaymentMethodEditPlan
+
+        /// 同一筆交易結尾讀出的完整目錄；沒有實際寫入時為 `nil`
+        let catalog: LookupCatalog?
+    }
 }
 
 // MARK: - Private Method
@@ -149,8 +159,11 @@ private extension PaymentMethodCorrectionFeature {
         case .countResponse(_, .failure):
             return .send(.delegate(.failed))
 
-        case .editResponse(.success(let plan)):
-            return .send(.delegate(.edited(plan)))
+        case .editResponse(.success(let outcome)):
+            if let catalog = outcome.catalog {
+                state.$catalog.withLock { $0 = catalog }
+            }
+            return .send(.delegate(.edited(outcome.plan)))
 
         case .editResponse(.failure):
             return .send(.delegate(.failed))
@@ -176,7 +189,7 @@ private extension PaymentMethodCorrectionFeature {
         let lookupService = lookupService
         return .run { send in
             do throws(PersistenceError) {
-                let affectedOrders = try await lookupService.applyPaymentMethodEdit(
+                let result = try await lookupService.applyPaymentMethodEdit(
                     request.originalName,
                     request.newName,
                     request.flags
@@ -186,9 +199,10 @@ private extension PaymentMethodCorrectionFeature {
                     newName: request.newName,
                     flags: request.flags,
                     hasChangedFlags: request.hasChangedFlags,
-                    affectedOrders: affectedOrders
+                    affectedOrders: result?.affectedOrders ?? []
                 )
-                await send(.editResponse(.success(plan)))
+                let outcome = EditOutcome(plan: plan, catalog: result?.catalog)
+                await send(.editResponse(.success(outcome)))
             } catch {
                 await send(.editResponse(.failure(error)))
             }

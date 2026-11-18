@@ -137,12 +137,7 @@ extension OrdersListQuery {
             guard !trimmed.isEmpty, byName[trimmed] == nil else {
                 continue
             }
-            byName[trimmed] = PaymentMethodInfo(
-                name: trimmed,
-                isCardless: false,
-                isBankTransfer: false,
-                isCashOnDelivery: false
-            )
+            byName[trimmed] = PaymentMethodInfo.withoutFlags(name: trimmed)
         }
         return byName.values
             .sorted { lhs, rhs in

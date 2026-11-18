@@ -17,16 +17,25 @@ struct LookupServiceSourcesTests {
     /// - Throws: 查詢失敗時丟出 `PersistenceError.fetchFailed(underlying:)`；
     ///   儲存失敗時丟出 `PersistenceError.saveFailed(underlying:)`
     @Test
-    func fetchItems_訂單來源多種名稱_依自然語言順序排序() async throws {
+    func fetchCatalog_訂單來源多種名稱_依自然語言順序排序() async throws {
         // Given
         let database = BuyLedgerDatabaseTestSupport.makeInMemoryDatabase()
         let service = LookupServiceTestSupport.makeService(database: database)
-        try await service.addItem(.orderSource, LookupItemAddition(name: "Record 10", flags: .none))
-        try await service.addItem(.orderSource, LookupItemAddition(name: "Record 2", flags: .none))
-        try await service.addItem(.orderSource, LookupItemAddition(name: "Record 1", flags: .none))
+        _ = try await service.addItem(
+            .orderSource,
+            LookupItemAddition(name: "Record 10", flags: .none)
+        )
+        _ = try await service.addItem(
+            .orderSource,
+            LookupItemAddition(name: "Record 2", flags: .none)
+        )
+        _ = try await service.addItem(
+            .orderSource,
+            LookupItemAddition(name: "Record 1", flags: .none)
+        )
 
         // When
-        let orderSources = try await service.fetchItems(.orderSource).orderSources
+        let orderSources = await service.fetchCatalog().catalog.orderSources
 
         // Then
         #expect(orderSources == ["Record 1", "Record 2", "Record 10"])
@@ -48,13 +57,13 @@ struct LookupServiceSourcesTests {
         )
 
         // When
-        try await service.addItem(
+        _ = try await service.addItem(
             .orderSource,
             LookupItemAddition(name: scenario.rawName, flags: .none)
         )
 
         // Then
-        let orderSources = try await service.fetchItems(.orderSource).orderSources
+        let orderSources = await service.fetchCatalog().catalog.orderSources
         #expect(orderSources == scenario.expectedNames)
     }
 
@@ -68,13 +77,13 @@ struct LookupServiceSourcesTests {
         let service = LookupServiceTestSupport.makeService(
             database: BuyLedgerDatabaseTestSupport.makeInMemoryDatabase()
         )
-        try await service.addItem(.orderSource, LookupItemAddition(name: "重複項目", flags: .none))
+        _ = try await service.addItem(.orderSource, LookupItemAddition(name: "重複項目", flags: .none))
 
         // When
-        try await service.addItem(.orderSource, LookupItemAddition(name: "重複項目", flags: .none))
+        _ = try await service.addItem(.orderSource, LookupItemAddition(name: "重複項目", flags: .none))
 
         // Then
-        let orderSources = try await service.fetchItems(.orderSource).orderSources
+        let orderSources = await service.fetchCatalog().catalog.orderSources
         #expect(orderSources == ["重複項目"])
     }
 
@@ -88,14 +97,14 @@ struct LookupServiceSourcesTests {
         let service = LookupServiceTestSupport.makeService(
             database: BuyLedgerDatabaseTestSupport.makeInMemoryDatabase()
         )
-        try await service.addItem(.orderSource, LookupItemAddition(name: "保留項目", flags: .none))
-        try await service.addItem(.orderSource, LookupItemAddition(name: "待刪項目", flags: .none))
+        _ = try await service.addItem(.orderSource, LookupItemAddition(name: "保留項目", flags: .none))
+        _ = try await service.addItem(.orderSource, LookupItemAddition(name: "待刪項目", flags: .none))
 
         // When
-        try await service.removeItem(.orderSource, "待刪項目")
+        _ = try await service.removeItem(.orderSource, "待刪項目")
 
         // Then
-        let orderSources = try await service.fetchItems(.orderSource).orderSources
+        let orderSources = await service.fetchCatalog().catalog.orderSources
         #expect(orderSources == ["保留項目"])
     }
 
@@ -109,13 +118,13 @@ struct LookupServiceSourcesTests {
         let service = LookupServiceTestSupport.makeService(
             database: BuyLedgerDatabaseTestSupport.makeInMemoryDatabase()
         )
-        try await service.addItem(.orderSource, LookupItemAddition(name: "保留項目", flags: .none))
+        _ = try await service.addItem(.orderSource, LookupItemAddition(name: "保留項目", flags: .none))
 
         // When
-        try await service.removeItem(.orderSource, "不存在的項目")
+        _ = try await service.removeItem(.orderSource, "不存在的項目")
 
         // Then
-        let orderSources = try await service.fetchItems(.orderSource).orderSources
+        let orderSources = await service.fetchCatalog().catalog.orderSources
         #expect(orderSources == ["保留項目"])
     }
 }

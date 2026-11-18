@@ -32,6 +32,7 @@ final class PaymentMethodRecord {
     // MARK: - Init
 
     /// 建立指定名稱、是否無卡、是否銀行匯款與是否貨到付款的付款方式記錄
+    ///
     /// - Parameters:
     ///   - name: 付款方式名稱
     ///   - isCardless: 是否屬於無卡類付款方式，預設 `false`
@@ -47,5 +48,26 @@ final class PaymentMethodRecord {
         self.isCardless = isCardless
         self.isBankTransfer = isBankTransfer
         self.isCashOnDelivery = isCashOnDelivery
+    }
+}
+
+// MARK: - Computed Properties
+
+extension PaymentMethodRecord {
+
+    /// 三個分類旗標的整體讀寫入口，寫入時一併覆寫三個旗標
+    var flags: PaymentMethodFlags {
+        get {
+            PaymentMethodFlags(
+                isCardless: isCardless,
+                isBankTransfer: isBankTransfer,
+                isCashOnDelivery: isCashOnDelivery
+            )
+        }
+        set {
+            isCardless = newValue.isCardless
+            isBankTransfer = newValue.isBankTransfer
+            isCashOnDelivery = newValue.isCashOnDelivery
+        }
     }
 }

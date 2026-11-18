@@ -41,22 +41,11 @@ extension DependencyValues {
         }
 
         if shouldFail {
-            lookupService.fetchItems = { kind throws(PersistenceError) in
-                let source: BLUITestLoadSource
-                switch kind {
-                case .orderSource:
-                    source = .orderSources
-
-                case .category:
-                    source = .categories
-
-                case .paymentMethod:
-                    source = .paymentMethodInfos
-
-                case .reconciliationStatus:
-                    source = .reconciliationStatuses
-                }
-                throw BLUITestErrorFactory.persistenceLoadFailed(source: source)
+            lookupService.fetchCatalog = {
+                LookupCatalogReadResult(
+                    catalog: LookupCatalog(),
+                    failedKinds: Set(LookupCatalogKind.allCases)
+                )
             }
             currencyMetadataService.fetchCodes = { () throws(CurrencyMetadataServiceError) in
                 throw BLUITestErrorFactory.currencyMetadataLoadFailed(source: .currencyCodes)

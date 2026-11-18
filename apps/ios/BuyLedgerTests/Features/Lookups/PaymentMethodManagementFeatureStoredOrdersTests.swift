@@ -1,5 +1,5 @@
 //
-//  LookupManagementFeaturePaymentMethodStoredOrdersTests.swift
+//  PaymentMethodManagementFeatureStoredOrdersTests.swift
 //  BuyLedgerTests
 //
 //  Created by Leo Ho on 2026/10/17.
@@ -11,10 +11,11 @@ import Testing
 
 @testable import BuyLedger
 
-/// `LookupManagementFeature` 的單元測試，以 TestStore 搭配測試資料庫，確認付款方式更正的筆數與重算取自資料庫
+/// `PaymentMethodManagementFeature` 的單元測試，以 TestStore 搭配測試資料庫，確認付款方式更正的筆數與重算取自資料庫
 @MainActor
-struct LookupManagementFeaturePaymentMethodStoredOrdersTests {
+struct PaymentMethodManagementFeatureStoredOrdersTests {
 
+    // spectra-scenario: lookup-management / A write adopts the catalog read in its transaction
     /// 驗證訂單尚未載入記憶體時，為信用卡開啟貨到付款並確認後，確認筆數與重算都取自資料庫，兩筆訂單的貨到付款運費為 825 且主檔更新為貨到付款
     ///
     /// - Throws: 預先寫入或讀回資料庫失敗時丟出錯誤；讀不到訂單時由 `#require` 丟出
@@ -51,7 +52,7 @@ struct LookupManagementFeaturePaymentMethodStoredOrdersTests {
                 paymentMethods: [PaymentMethodInfo(name: "信用卡", flags: .none)],
                 database: database
             )
-            var initialState = LookupManagementFeature.State(kind: .paymentMethod)
+            var initialState = PaymentMethodManagementFeature.State()
             initialState.$catalog.withLock {
                 $0.paymentMethods = [PaymentMethodInfo(name: "信用卡", flags: .none)]
             }
@@ -60,7 +61,7 @@ struct LookupManagementFeaturePaymentMethodStoredOrdersTests {
             )
             @Shared(.lookupCatalog) var sharedCatalog: LookupCatalog
             let store = TestStore(initialState: initialState) {
-                LookupManagementFeature()
+                PaymentMethodManagementFeature()
             } withDependencies: {
                 $0.lookupService.countOrders = service.countOrders
                 $0.lookupService.applyPaymentMethodEdit = service.applyPaymentMethodEdit
@@ -74,7 +75,7 @@ struct LookupManagementFeaturePaymentMethodStoredOrdersTests {
             )
             await store.receive(\.destination.presented.editPaymentMethod.delegate.saved) {
                 $0.destination = nil
-                $0.isFormSheetDismissing = true
+                $0.queue.isFormSheetDismissing = true
             }
             await store.receive(\.correction.requested)
             await store.receive(\.correction.countResponse) {
@@ -86,16 +87,14 @@ struct LookupManagementFeaturePaymentMethodStoredOrdersTests {
                 )
             }
             await store.receive(\.correction.delegate.confirmationRequired, 2) {
-                $0.pendingAlert = LookupManagementFeatureTestSupport.paymentMethodConfirmationAlert(
-                    count: 2
-                )
+                $0.pendingAlert = PaymentMethodManagementFeatureTestSupport
+                    .paymentMethodConfirmationAlert(count: 2)
             }
             await store.send(.view(.formSheetDismissed)) {
-                $0.isFormSheetDismissing = false
+                $0.queue.isFormSheetDismissing = false
                 $0.pendingAlert = nil
-                $0.destination = LookupManagementFeatureTestSupport.paymentMethodConfirmationAlert(
-                    count: 2
-                )
+                $0.destination = PaymentMethodManagementFeatureTestSupport
+                    .paymentMethodConfirmationAlert(count: 2)
             }
 
             // When
@@ -117,7 +116,7 @@ struct LookupManagementFeaturePaymentMethodStoredOrdersTests {
             #expect(
                 sharedCatalog.paymentMethods == [PaymentMethodInfo(name: "信用卡", flags: codFlags)]
             )
-            let storedMethods = try await service.fetchItems(.paymentMethod).paymentMethods
+            let storedMethods = await service.fetchCatalog().catalog.paymentMethods
             #expect(storedMethods == [PaymentMethodInfo(name: "信用卡", flags: codFlags)])
             for id in ["A", "B"] {
                 let stored = try #require(

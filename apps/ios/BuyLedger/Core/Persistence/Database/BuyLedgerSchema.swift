@@ -21,9 +21,9 @@ enum BuyLedgerSchemaV15: VersionedSchema {
         [
             OrderRecord.self,
             CategoryRecord.self,
-            PaymentMethodRecord.self,
+            BuyLedgerSchemaV15.PaymentMethodRecord.self,
             CurrencyMetadataRecord.self,
-            OrderSourceRecord.self,
+            BuyLedgerSchemaV15.OrderSourceRecord.self,
             VerificationStatusRecord.self,
             CampaignRecord.self,
             SyncMeta.self,
@@ -34,11 +34,9 @@ enum BuyLedgerSchemaV15: VersionedSchema {
 
     // MARK: - Nested Types
 
-    /// V15 的 OrderRecord 影子；保留 verificationStatus 欄位名稱
+    /// V15 的 OrderRecord 影子；保留 verificationStatus 欄位名稱，runtime 不讀寫
     @Model
     final class OrderRecord {
-
-        // MARK: - Properties
 
         /// 訂單識別碼
         var id: String
@@ -118,52 +116,158 @@ enum BuyLedgerSchemaV15: VersionedSchema {
         /// 合併來源訂單編號
         var mergedSourceIDs: [String] = []
 
-        // MARK: - Init
-
-        /// 依領域訂單建立 V15 的影子記錄
-        /// - Parameter order: 對應的領域訂單
-        init(order: LedgerOrder) {
-            self.id = order.id
-            self.customer = order.customer
-            self.status = order.status
-            self.currency = order.currency.rawValue
-            self.date = order.date
-            self.items = order.items
-            self.itemCost = order.itemCost
-            self.domesticShipping = order.domesticShipping
-            self.internationalShipping = order.internationalShipping
-            self.foreignDomesticShipping = order.foreignDomesticShipping
-            self.cardFeeRate = order.cardFeeRate
-            self.platformFeeRate = order.platformFeeRate
-            self.paymentFeeRate = order.paymentFeeRate
-            self.chargedAmount = order.chargedAmount
-            self.cardlessDeductionAmount = order.cardlessDeductionAmount
-            self.cardlessSupplementAmount = order.cardlessSupplementAmount
-            self.orderSource = order.orderSource
-            self.categories = order.categories
-            self.paymentMethod = order.paymentMethod
-            self.notes = order.notes
-            self.verificationStatus = order.reconciliationStatus
-            self.campaignNames = order.campaignNames
-            self.paymentReceiptStatus = order.paymentReceiptStatus.rawValue
-            self.isCashOnDelivery = order.isCashOnDelivery
-            self.photos = order.photos
-            self.mergedSourceIDs = order.mergedSourceIDs
+        /// 依原始欄位建立 V15 的影子記錄
+        ///
+        /// - Parameters:
+        ///   - id: 訂單識別碼
+        ///   - customer: 客戶資料
+        ///   - status: 訂單狀態
+        ///   - currency: 商品原始幣別代碼
+        ///   - date: 訂單建立或更新日期
+        ///   - items: 商品項目
+        ///   - itemCost: 商品成本
+        ///   - domesticShipping: 國內運費成本
+        ///   - internationalShipping: 國際運費成本
+        ///   - foreignDomesticShipping: 商品來源國當地國內運費成本
+        ///   - cardFeeRate: 刷卡手續費比例
+        ///   - platformFeeRate: 平台手續費比例
+        ///   - paymentFeeRate: 金流手續費比例
+        ///   - chargedAmount: 實際收款金額
+        ///   - cardlessDeductionAmount: 無卡付款折抵金額
+        ///   - cardlessSupplementAmount: 無卡付款補款金額
+        ///   - orderSource: 訂單來源
+        ///   - categories: 商品類別清單
+        ///   - paymentMethod: 付款方式
+        ///   - notes: 訂單備註
+        ///   - verificationStatus: 對帳狀態
+        ///   - campaignNames: 歸屬的開團名稱清單
+        ///   - paymentReceiptStatus: 收款狀態的原始值
+        ///   - isCashOnDelivery: 是否以貨到付款方式成立
+        ///   - photos: 訂單照片
+        ///   - mergedSourceIDs: 合併來源訂單編號
+        init(
+            id: String,
+            customer: LedgerCustomer,
+            status: OrderStatus,
+            currency: String,
+            date: Date,
+            items: [LedgerOrderItem],
+            itemCost: Decimal,
+            domesticShipping: Decimal,
+            internationalShipping: Decimal,
+            foreignDomesticShipping: Decimal,
+            cardFeeRate: Decimal,
+            platformFeeRate: Decimal,
+            paymentFeeRate: Decimal,
+            chargedAmount: Decimal,
+            cardlessDeductionAmount: Decimal,
+            cardlessSupplementAmount: Decimal,
+            orderSource: String,
+            categories: [String],
+            paymentMethod: String,
+            notes: String,
+            verificationStatus: String,
+            campaignNames: [String],
+            paymentReceiptStatus: String,
+            isCashOnDelivery: Bool,
+            photos: [Data],
+            mergedSourceIDs: [String]
+        ) {
+            self.id = id
+            self.customer = customer
+            self.status = status
+            self.currency = currency
+            self.date = date
+            self.items = items
+            self.itemCost = itemCost
+            self.domesticShipping = domesticShipping
+            self.internationalShipping = internationalShipping
+            self.foreignDomesticShipping = foreignDomesticShipping
+            self.cardFeeRate = cardFeeRate
+            self.platformFeeRate = platformFeeRate
+            self.paymentFeeRate = paymentFeeRate
+            self.chargedAmount = chargedAmount
+            self.cardlessDeductionAmount = cardlessDeductionAmount
+            self.cardlessSupplementAmount = cardlessSupplementAmount
+            self.orderSource = orderSource
+            self.categories = categories
+            self.paymentMethod = paymentMethod
+            self.notes = notes
+            self.verificationStatus = verificationStatus
+            self.campaignNames = campaignNames
+            self.paymentReceiptStatus = paymentReceiptStatus
+            self.isCashOnDelivery = isCashOnDelivery
+            self.photos = photos
+            self.mergedSourceIDs = mergedSourceIDs
         }
     }
 
-    /// V15 的對帳狀態主檔影子；V16 改名為 ReconciliationStatusRecord
+    /// V15 的付款方式主檔影子；僅為保住該版本指紋而凍結，勿新增讀寫
+    @Model
+    final class PaymentMethodRecord {
+
+        /// 以付款方式名稱建立索引，供查詢與更新
+        #Index<PaymentMethodRecord>([\.name])
+
+        /// 付款方式名稱；同時作為 upsert 識別值
+        var name: String
+
+        /// 是否屬於「無卡」類付款方式 (例如「無卡」「無卡存款」)
+        var isCardless: Bool = false
+
+        /// 是否屬於「銀行匯款」類付款方式
+        var isBankTransfer: Bool = false
+
+        /// 是否屬於「貨到付款」類付款方式
+        var isCashOnDelivery: Bool = false
+
+        /// 依原始欄位建立 V15 的付款方式影子記錄
+        ///
+        /// - Parameters:
+        ///   - name: 付款方式名稱
+        ///   - isCardless: 是否屬於無卡類付款方式
+        ///   - isBankTransfer: 是否屬於銀行匯款類付款方式
+        ///   - isCashOnDelivery: 是否屬於貨到付款類付款方式
+        init(
+            name: String,
+            isCardless: Bool = false,
+            isBankTransfer: Bool = false,
+            isCashOnDelivery: Bool = false
+        ) {
+            self.name = name
+            self.isCardless = isCardless
+            self.isBankTransfer = isBankTransfer
+            self.isCashOnDelivery = isCashOnDelivery
+        }
+    }
+
+    /// V15 的訂單來源主檔影子；僅為保住該版本指紋而凍結，勿新增讀寫
+    @Model
+    final class OrderSourceRecord {
+
+        /// 以訂單來源名稱建立索引，供查詢與更新
+        #Index<OrderSourceRecord>([\.name])
+
+        /// 訂單來源名稱；同時作為 upsert 識別值
+        var name: String
+
+        /// 依名稱建立 V15 的訂單來源影子記錄
+        ///
+        /// - Parameter name: 訂單來源名稱
+        init(name: String) {
+            self.name = name
+        }
+    }
+
+    /// V15 的對帳狀態主檔影子；V16 改名為 ReconciliationStatusRecord，runtime 不讀寫
     @Model
     final class VerificationStatusRecord {
-
-        // MARK: - Properties
 
         /// 主檔名稱
         var name: String
 
-        // MARK: - Init
-
         /// 依名稱建立 V15 的影子記錄
+        ///
         /// - Parameter name: 主檔名稱
         init(name: String) {
             self.name = name
@@ -173,8 +277,6 @@ enum BuyLedgerSchemaV15: VersionedSchema {
     /// V15 的 SyncMeta 影子；只供遷移使用，runtime 不讀寫
     @Model
     final class SyncMeta {
-
-        // MARK: - Properties
 
         /// 被同步的資料識別碼
         var entityID: String
@@ -209,9 +311,8 @@ enum BuyLedgerSchemaV15: VersionedSchema {
         /// 照片參照的 JSON 文字
         var photoRefsJSON: String
 
-        // MARK: - Init
-
         /// 依同步狀態建立 V15 的影子記錄
+        ///
         /// - Parameters:
         ///   - entityID: 被同步的資料識別碼
         ///   - collection: 資料集合名稱
@@ -255,8 +356,6 @@ enum BuyLedgerSchemaV15: VersionedSchema {
     @Model
     final class SyncQueueItem {
 
-        // MARK: - Properties
-
         /// 操作識別碼
         var opID: String
 
@@ -281,9 +380,8 @@ enum BuyLedgerSchemaV15: VersionedSchema {
         /// 加入佇列的時間
         var enqueuedAt: Date
 
-        // MARK: - Init
-
         /// 依同步操作建立 V15 的影子記錄
+        ///
         /// - Parameters:
         ///   - opID: 操作識別碼
         ///   - entityID: 被同步的資料識別碼
@@ -328,9 +426,9 @@ enum BuyLedgerSchemaV16: VersionedSchema {
         [
             OrderRecord.self,
             CategoryRecord.self,
-            PaymentMethodRecord.self,
+            BuyLedgerSchemaV16.PaymentMethodRecord.self,
             CurrencyMetadataRecord.self,
-            OrderSourceRecord.self,
+            BuyLedgerSchemaV16.OrderSourceRecord.self,
             ReconciliationStatusRecord.self,
             CampaignRecord.self,
             SyncMeta.self,
@@ -341,11 +439,9 @@ enum BuyLedgerSchemaV16: VersionedSchema {
 
     // MARK: - Nested Types
 
-    /// V16 的 OrderRecord 影子；保留 V17 前的資料形狀
+    /// V16 的 OrderRecord 影子；保留 V17 前的資料形狀，runtime 不讀寫
     @Model
     final class OrderRecord {
-
-        // MARK: - Properties
 
         /// 訂單識別碼
         var id: String
@@ -426,45 +522,152 @@ enum BuyLedgerSchemaV16: VersionedSchema {
         /// 合併來源訂單編號
         var mergedSourceIDs: [String] = []
 
-        // MARK: - Init
+        /// 依原始欄位建立 V16 的影子記錄
+        ///
+        /// - Parameters:
+        ///   - id: 訂單識別碼
+        ///   - customer: 客戶資料
+        ///   - status: 訂單狀態
+        ///   - currency: 商品原始幣別代碼
+        ///   - date: 訂單建立或更新日期
+        ///   - items: 商品項目
+        ///   - itemCost: 商品成本
+        ///   - domesticShipping: 國內運費成本
+        ///   - internationalShipping: 國際運費成本
+        ///   - foreignDomesticShipping: 商品來源國當地國內運費成本
+        ///   - cardFeeRate: 刷卡手續費比例
+        ///   - platformFeeRate: 平台手續費比例
+        ///   - paymentFeeRate: 金流手續費比例
+        ///   - chargedAmount: 實際收款金額
+        ///   - cardlessDeductionAmount: 無卡付款折抵金額
+        ///   - cardlessSupplementAmount: 無卡付款補款金額
+        ///   - orderSource: 訂單來源
+        ///   - categories: 商品類別清單
+        ///   - paymentMethod: 付款方式
+        ///   - notes: 訂單備註
+        ///   - reconciliationStatus: 對帳狀態
+        ///   - campaignNames: 歸屬的開團名稱清單
+        ///   - paymentReceiptStatus: 收款狀態的原始值
+        ///   - isCashOnDelivery: 是否以貨到付款方式成立
+        ///   - photos: 訂單照片
+        ///   - mergedSourceIDs: 合併來源訂單編號
+        init(
+            id: String,
+            customer: LedgerCustomer,
+            status: OrderStatus,
+            currency: String,
+            date: Date,
+            items: [LedgerOrderItem],
+            itemCost: Decimal,
+            domesticShipping: Decimal,
+            internationalShipping: Decimal,
+            foreignDomesticShipping: Decimal,
+            cardFeeRate: Decimal,
+            platformFeeRate: Decimal,
+            paymentFeeRate: Decimal,
+            chargedAmount: Decimal,
+            cardlessDeductionAmount: Decimal,
+            cardlessSupplementAmount: Decimal,
+            orderSource: String,
+            categories: [String],
+            paymentMethod: String,
+            notes: String,
+            reconciliationStatus: String,
+            campaignNames: [String],
+            paymentReceiptStatus: String,
+            isCashOnDelivery: Bool,
+            photos: [Data],
+            mergedSourceIDs: [String]
+        ) {
+            self.id = id
+            self.customer = customer
+            self.status = status
+            self.currency = currency
+            self.date = date
+            self.items = items
+            self.itemCost = itemCost
+            self.domesticShipping = domesticShipping
+            self.internationalShipping = internationalShipping
+            self.foreignDomesticShipping = foreignDomesticShipping
+            self.cardFeeRate = cardFeeRate
+            self.platformFeeRate = platformFeeRate
+            self.paymentFeeRate = paymentFeeRate
+            self.chargedAmount = chargedAmount
+            self.cardlessDeductionAmount = cardlessDeductionAmount
+            self.cardlessSupplementAmount = cardlessSupplementAmount
+            self.orderSource = orderSource
+            self.categories = categories
+            self.paymentMethod = paymentMethod
+            self.notes = notes
+            self.reconciliationStatus = reconciliationStatus
+            self.campaignNames = campaignNames
+            self.paymentReceiptStatus = paymentReceiptStatus
+            self.isCashOnDelivery = isCashOnDelivery
+            self.photos = photos
+            self.mergedSourceIDs = mergedSourceIDs
+        }
+    }
 
-        /// 依領域訂單建立 V16 的影子記錄
-        /// - Parameter order: 對應的領域訂單
-        init(order: LedgerOrder) {
-            self.id = order.id
-            self.customer = order.customer
-            self.status = order.status
-            self.currency = order.currency.rawValue
-            self.date = order.date
-            self.items = order.items
-            self.itemCost = order.itemCost
-            self.domesticShipping = order.domesticShipping
-            self.internationalShipping = order.internationalShipping
-            self.foreignDomesticShipping = order.foreignDomesticShipping
-            self.cardFeeRate = order.cardFeeRate
-            self.platformFeeRate = order.platformFeeRate
-            self.paymentFeeRate = order.paymentFeeRate
-            self.chargedAmount = order.chargedAmount
-            self.cardlessDeductionAmount = order.cardlessDeductionAmount
-            self.cardlessSupplementAmount = order.cardlessSupplementAmount
-            self.orderSource = order.orderSource
-            self.categories = order.categories
-            self.paymentMethod = order.paymentMethod
-            self.notes = order.notes
-            self.reconciliationStatus = order.reconciliationStatus
-            self.campaignNames = order.campaignNames
-            self.paymentReceiptStatus = order.paymentReceiptStatus.rawValue
-            self.isCashOnDelivery = order.isCashOnDelivery
-            self.photos = order.photos
-            self.mergedSourceIDs = order.mergedSourceIDs
+    /// V16 的付款方式主檔影子；僅為保住該版本指紋而凍結，勿新增讀寫
+    @Model
+    final class PaymentMethodRecord {
+
+        /// 以付款方式名稱建立索引，供查詢與更新
+        #Index<PaymentMethodRecord>([\.name])
+
+        /// 付款方式名稱；同時作為 upsert 識別值
+        var name: String
+
+        /// 是否屬於「無卡」類付款方式 (例如「無卡」「無卡存款」)
+        var isCardless: Bool = false
+
+        /// 是否屬於「銀行匯款」類付款方式
+        var isBankTransfer: Bool = false
+
+        /// 是否屬於「貨到付款」類付款方式
+        var isCashOnDelivery: Bool = false
+
+        /// 依原始欄位建立 V16 的付款方式影子記錄
+        ///
+        /// - Parameters:
+        ///   - name: 付款方式名稱
+        ///   - isCardless: 是否屬於無卡類付款方式
+        ///   - isBankTransfer: 是否屬於銀行匯款類付款方式
+        ///   - isCashOnDelivery: 是否屬於貨到付款類付款方式
+        init(
+            name: String,
+            isCardless: Bool = false,
+            isBankTransfer: Bool = false,
+            isCashOnDelivery: Bool = false
+        ) {
+            self.name = name
+            self.isCardless = isCardless
+            self.isBankTransfer = isBankTransfer
+            self.isCashOnDelivery = isCashOnDelivery
+        }
+    }
+
+    /// V16 的訂單來源主檔影子；僅為保住該版本指紋而凍結，勿新增讀寫
+    @Model
+    final class OrderSourceRecord {
+
+        /// 以訂單來源名稱建立索引，供查詢與更新
+        #Index<OrderSourceRecord>([\.name])
+
+        /// 訂單來源名稱；同時作為 upsert 識別值
+        var name: String
+
+        /// 依名稱建立 V16 的訂單來源影子記錄
+        ///
+        /// - Parameter name: 訂單來源名稱
+        init(name: String) {
+            self.name = name
         }
     }
 
     /// V16 的 SyncMeta 影子；只供遷移使用，runtime 不讀寫
     @Model
     final class SyncMeta {
-
-        // MARK: - Properties
 
         /// 被同步的資料識別碼
         var entityID: String
@@ -499,9 +702,8 @@ enum BuyLedgerSchemaV16: VersionedSchema {
         /// 照片參照的 JSON 文字
         var photoRefsJSON: String
 
-        // MARK: - Init
-
         /// 依同步狀態建立 V16 的影子記錄
+        ///
         /// - Parameters:
         ///   - entityID: 被同步的資料識別碼
         ///   - collection: 資料集合名稱
@@ -545,8 +747,6 @@ enum BuyLedgerSchemaV16: VersionedSchema {
     @Model
     final class SyncQueueItem {
 
-        // MARK: - Properties
-
         /// 操作識別碼
         var opID: String
 
@@ -571,9 +771,8 @@ enum BuyLedgerSchemaV16: VersionedSchema {
         /// 加入佇列的時間
         var enqueuedAt: Date
 
-        // MARK: - Init
-
         /// 依同步操作建立 V16 的影子記錄
+        ///
         /// - Parameters:
         ///   - opID: 操作識別碼
         ///   - entityID: 被同步的資料識別碼
@@ -671,10 +870,7 @@ enum BuyLedgerMigrationPlan: SchemaMigrationPlan {
                     ReconciliationStatusRenameMigration.carriedNames = []
                 }
             ),
-            .lightweight(
-                fromVersion: BuyLedgerSchemaV16.self,
-                toVersion: BuyLedgerSchemaV17.self
-            ),
+            .lightweight(fromVersion: BuyLedgerSchemaV16.self, toVersion: BuyLedgerSchemaV17.self),
         ]
     }
 }

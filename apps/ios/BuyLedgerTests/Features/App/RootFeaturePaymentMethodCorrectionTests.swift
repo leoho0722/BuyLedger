@@ -50,6 +50,11 @@ struct RootFeaturePaymentMethodCorrectionTests {
             hasChangedFlags: true
         )
         let updatedMaster = PaymentMethodInfo(name: "orders.edit.label.bankTransfer", flags: .none)
+        let returnedCatalog = LookupCatalog(paymentMethods: [updatedMaster])
+        let expectedOutcome = PaymentMethodCorrectionFeature.EditOutcome(
+            plan: plan,
+            catalog: returnedCatalog
+        )
         let originalFlags = PaymentMethodFlags(
             isCardless: false,
             isBankTransfer: true,
@@ -62,10 +67,9 @@ struct RootFeaturePaymentMethodCorrectionTests {
         state.more.catalog.$catalog.withLock {
             $0.paymentMethods = [PaymentMethodInfo(name: "匯款", flags: originalFlags)]
         }
-        state.more.path[id: 0, case: \.lookupManagement]?.correction.pendingRequest = request
-        state.more.path[id: 0, case: \.lookupManagement]?.destination = .retroactiveConfirmation(
-            affectedOrderCount: 1
-        )
+        state.more.path[id: 0, case: \.paymentMethodManagement]?.correction.pendingRequest = request
+        state.more.path[id: 0, case: \.paymentMethodManagement]?
+            .destination = .retroactiveConfirmation(affectedOrderCount: 1)
         let writes = LockIsolated<[PaymentMethodEditCall]>([])
         let store = TestStore(initialState: state) {
             RootFeature()
@@ -78,7 +82,10 @@ struct RootFeaturePaymentMethodCorrectionTests {
                         PaymentMethodEditCall(oldName: oldName, newName: newName, flags: flags)
                     )
                 }
-                return [normalized]
+                return PaymentMethodEditResult(
+                    catalog: returnedCatalog,
+                    affectedOrders: [normalized]
+                )
             }
         }
 
@@ -88,19 +95,19 @@ struct RootFeaturePaymentMethodCorrectionTests {
                 .path(
                     .element(
                         id: 0,
-                        action: .lookupManagement(
+                        action: .paymentMethodManagement(
                             .destination(.presented(.alert(.confirmPaymentMethodEdit)))
                         )
                     )
                 )
             )
         ) {
-            $0.more.path[id: 0, case: \.lookupManagement]?.destination = nil
+            $0.more.path[id: 0, case: \.paymentMethodManagement]?.destination = nil
         }
 
         // Then
-        await store.receive(\.more.path[id: 0].lookupManagement.correction.confirmed) {
-            $0.more.path[id: 0, case: \.lookupManagement]?.correction.pendingRequest = nil
+        await store.receive(\.more.path[id: 0].paymentMethodManagement.correction.confirmed) {
+            $0.more.path[id: 0, case: \.paymentMethodManagement]?.correction.pendingRequest = nil
             $0.more.catalog.$catalog.withLock {
                 $0.paymentMethods = [updatedMaster]
             }
@@ -115,11 +122,17 @@ struct RootFeaturePaymentMethodCorrectionTests {
             }
         }
         await store.receive(
-            \.more.path[id: 0].lookupManagement.correction.editResponse.success,
+            \.more.path[id: 0].paymentMethodManagement.correction.editResponse.success,
+            expectedOutcome
+        )
+        await store.receive(
+            \.more.path[id: 0].paymentMethodManagement.correction.delegate.edited,
             plan
         )
-        await store.receive(\.more.path[id: 0].lookupManagement.correction.delegate.edited, plan)
-        await store.receive(\.more.path[id: 0].lookupManagement.delegate.paymentMethodEdited, plan)
+        await store.receive(
+            \.more.path[id: 0].paymentMethodManagement.delegate.paymentMethodEdited,
+            plan
+        )
         await store.receive(\.more.delegate.paymentMethodEdited, plan)
         await store.receive(\.orders.rootRequest.paymentMethodFlagsApply, [normalized])
         await store.receive(\.orders.writes.paymentMethodFlagsApplyRequested, [normalized]) {
@@ -129,7 +142,7 @@ struct RootFeaturePaymentMethodCorrectionTests {
         #expect(store.state.orders.orders == [normalized])
         #expect(store.state.orders.lookupCatalog.paymentMethods == [updatedMaster])
         #expect(
-            store.state.more.path[id: 0, case: \.lookupManagement]?.items
+            store.state.more.path[id: 0, case: \.paymentMethodManagement]?.items
                 == ["orders.edit.label.bankTransfer"]
         )
         #expect(
@@ -168,10 +181,9 @@ struct RootFeaturePaymentMethodCorrectionTests {
             $0 = [original]
         }
         state.more.catalog.$catalog.withLock { $0.paymentMethods = [originalMaster] }
-        state.more.path[id: 0, case: \.lookupManagement]?.correction.pendingRequest = request
-        state.more.path[id: 0, case: \.lookupManagement]?.destination = .retroactiveConfirmation(
-            affectedOrderCount: 1
-        )
+        state.more.path[id: 0, case: \.paymentMethodManagement]?.correction.pendingRequest = request
+        state.more.path[id: 0, case: \.paymentMethodManagement]?
+            .destination = .retroactiveConfirmation(affectedOrderCount: 1)
         let store = TestStore(initialState: state) {
             RootFeature()
         } withDependencies: {
@@ -185,23 +197,23 @@ struct RootFeaturePaymentMethodCorrectionTests {
                 .path(
                     .element(
                         id: 0,
-                        action: .lookupManagement(
+                        action: .paymentMethodManagement(
                             .destination(.presented(.alert(.cancelPaymentMethodEdit)))
                         )
                     )
                 )
             )
         ) {
-            $0.more.path[id: 0, case: \.lookupManagement]?.destination = nil
+            $0.more.path[id: 0, case: \.paymentMethodManagement]?.destination = nil
         }
 
         // Then
-        await store.receive(\.more.path[id: 0].lookupManagement.correction.cancelled) {
-            $0.more.path[id: 0, case: \.lookupManagement]?.correction.pendingRequest = nil
+        await store.receive(\.more.path[id: 0].paymentMethodManagement.correction.cancelled) {
+            $0.more.path[id: 0, case: \.paymentMethodManagement]?.correction.pendingRequest = nil
         }
         #expect(store.state.orders.orders == [original])
         #expect(store.state.orders.lookupCatalog.paymentMethods == [originalMaster])
-        #expect(store.state.more.path[id: 0, case: \.lookupManagement]?.items == ["匯款"])
+        #expect(store.state.more.path[id: 0, case: \.paymentMethodManagement]?.items == ["匯款"])
         await store.finish()
     }
 
@@ -227,13 +239,15 @@ struct RootFeaturePaymentMethodCorrectionTests {
             $0 = [original]
         }
         state.more.catalog.$catalog.withLock { $0.paymentMethods = [originalMaster] }
-        state.more.path[id: 0, case: \.lookupManagement]?.correction.pendingRequest = request
-        state.more.path[id: 0, case: \.lookupManagement]?.destination = .retroactiveConfirmation(
-            affectedOrderCount: 1
-        )
+        state.more.path[id: 0, case: \.paymentMethodManagement]?.correction.pendingRequest = request
+        state.more.path[id: 0, case: \.paymentMethodManagement]?
+            .destination = .retroactiveConfirmation(affectedOrderCount: 1)
         let failingApply: LookupService.ApplyPaymentMethodEdit = { _, _, _ throws(PersistenceError) in
             throw .saveFailed(underlying: TestDependencies.makeUnderlyingError(message: "boom"))
         }
+        let expectedNotice = PaymentMethodManagementFeatureTestSupport.writeFailureAlert(
+            message: "orders.lookup.message.paymentMethodEdit"
+        )
         let store = TestStore(initialState: state) {
             RootFeature()
         } withDependencies: {
@@ -248,29 +262,29 @@ struct RootFeaturePaymentMethodCorrectionTests {
                 .path(
                     .element(
                         id: 0,
-                        action: .lookupManagement(
+                        action: .paymentMethodManagement(
                             .destination(.presented(.alert(.confirmPaymentMethodEdit)))
                         )
                     )
                 )
             )
         ) {
-            $0.more.path[id: 0, case: \.lookupManagement]?.destination = nil
+            $0.more.path[id: 0, case: \.paymentMethodManagement]?.destination = nil
         }
 
         // Then
-        await store.receive(\.more.path[id: 0].lookupManagement.correction.confirmed) {
-            $0.more.path[id: 0, case: \.lookupManagement]?.correction.pendingRequest = nil
+        await store.receive(\.more.path[id: 0].paymentMethodManagement.correction.confirmed) {
+            $0.more.path[id: 0, case: \.paymentMethodManagement]?.correction.pendingRequest = nil
         }
-        await store.receive(\.more.path[id: 0].lookupManagement.correction.editResponse.failure)
-        await store.receive(\.more.path[id: 0].lookupManagement.correction.delegate.failed) {
-            $0.more.path[id: 0, case: \.lookupManagement]?.notice = .lookupWriteFailure(
-                .paymentMethodEdit
-            )
+        await store.receive(
+            \.more.path[id: 0].paymentMethodManagement.correction.editResponse.failure
+        )
+        await store.receive(\.more.path[id: 0].paymentMethodManagement.correction.delegate.failed) {
+            $0.more.path[id: 0, case: \.paymentMethodManagement]?.notice = expectedNotice
         }
         #expect(store.state.orders.orders == [original])
         #expect(store.state.orders.lookupCatalog.paymentMethods == [originalMaster])
-        #expect(store.state.more.path[id: 0, case: \.lookupManagement]?.items == ["匯款"])
+        #expect(store.state.more.path[id: 0, case: \.paymentMethodManagement]?.items == ["匯款"])
         await store.finish()
     }
 }

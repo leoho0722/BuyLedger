@@ -322,7 +322,13 @@ struct OrderEditFeatureDeductionTests {
         await store.send(\.binding.cardlessDeductionAmount, testCase.enteredDeduction) {
             $0.draft.cardlessDeductionAmount = testCase.enteredDeduction
         }
-        let result = OrderDraft.resolveWriteResult(store.state, existingOrders: [original]) {
+        let result = store.state.draft.resolveWriteResult(
+            original: store.state.original,
+            photos: store.state.photos,
+            mergeSourceIDs: store.state.mergeSourceIDs,
+            paymentMethodFlags: store.state.selectedPaymentMethodFlags,
+            existingOrders: [original]
+        ) {
             "UNUSED"
         }
         let summary = OrderSummary(order: result.order)

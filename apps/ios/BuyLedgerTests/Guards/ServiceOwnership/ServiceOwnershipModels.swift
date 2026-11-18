@@ -55,7 +55,7 @@ extension ServiceOwnershipModels {
         /// 同一功能的重複資料庫服務，依功能名稱排序
         let duplicateDatabaseServices: [DatabaseViolation]
 
-        /// 訂單功能以可寫入形式取得的主檔目錄，依檔案與行號排序
+        /// 主檔功能以外的功能以可寫入形式取得的主檔目錄，依檔案與行號排序
         let writableLookupCatalogs: [ReferenceViolation]
     }
 

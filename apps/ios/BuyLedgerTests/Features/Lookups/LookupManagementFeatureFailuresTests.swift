@@ -15,6 +15,9 @@ import Testing
 @MainActor
 struct LookupManagementFeatureFailuresTests {
 
+    // spectra-scenario: lookup-management / A failed operation leaves the list unchanged and shows a one-time notice
+    // spectra-scenario: lookup-management / A failed operation leaves the list unchanged and shows a one-time notice / failure notices per operation
+    // spectra-scenario: lookup-management / Dismissing a failure notice clears it
     /// 驗證新增失敗的提示在表單關閉後才呈現，之後再次新增成功時，表單關閉不會重複呈現該提示
     ///
     /// - Note: 直接設定空提示無法代表曾經顯示過失敗通知，因此前置保留失敗、關閉提示與再次成功的完整流程
@@ -29,7 +32,7 @@ struct LookupManagementFeatureFailuresTests {
             state.destination = .add(LookupAddFormFeature.State(hasClassification: false))
             let observedKinds = LockIsolated<[LookupKind]>([])
             let writtenNames = LockIsolated<[String]>([])
-            let expectedAddition = LookupItemAddition(name: "手工藝品", flags: .none)
+            let returnedCatalog = LookupCatalog(categories: ["手工藝品", "服飾"])
             let underlyingError = TestDependencies.makeUnderlyingError(message: "boom")
             let expectedAlert = LookupManagementFeatureTestSupport.writeFailureAlert(
                 message: "orders.lookup.message.itemAddedTry"
@@ -45,6 +48,7 @@ struct LookupManagementFeatureFailuresTests {
                 if attempt == 1 {
                     throw .saveFailed(underlying: underlyingError)
                 }
+                return returnedCatalog
             }
             let store = TestStore(initialState: state) {
                 LookupManagementFeature()
@@ -56,14 +60,14 @@ struct LookupManagementFeatureFailuresTests {
             )
             await store.receive(\.destination.presented.add.delegate.saved) {
                 $0.destination = nil
-                $0.isFormSheetDismissing = true
+                $0.queue.isFormSheetDismissing = true
             }
             await store.receive(\.addResponse.failure) {
-                $0.pendingNotice = .add
+                $0.queue.pendingNotice = .add
             }
             await store.send(.view(.formSheetDismissed)) {
-                $0.isFormSheetDismissing = false
-                $0.pendingNotice = nil
+                $0.queue.isFormSheetDismissing = false
+                $0.queue.pendingNotice = nil
                 $0.notice = expectedAlert
             }
             await store.send(.notice(.dismiss)) {
@@ -77,20 +81,20 @@ struct LookupManagementFeatureFailuresTests {
             )
             await store.receive(\.destination.presented.add.delegate.saved) {
                 $0.destination = nil
-                $0.isFormSheetDismissing = true
+                $0.queue.isFormSheetDismissing = true
                 $0.$catalog.withLock {
                     $0.categories = ["手工藝品", "服飾"]
                 }
             }
-            await store.receive(\.addResponse.success, expectedAddition)
+            await store.receive(\.addResponse.success, returnedCatalog)
 
             // When
             await store.send(.view(.formSheetDismissed)) {
-                $0.isFormSheetDismissing = false
+                $0.queue.isFormSheetDismissing = false
             }
 
             // Then
-            #expect(store.state.isFormSheetDismissing == false)
+            #expect(store.state.queue.isFormSheetDismissing == false)
             #expect(observedKinds.value == [.category, .category])
             #expect(writtenNames.value == ["手工藝品", "手工藝品"])
             #expect(store.state.destination == nil)
@@ -99,6 +103,9 @@ struct LookupManagementFeatureFailuresTests {
         }
     }
 
+    // spectra-scenario: lookup-management / A failing catalog read fails the write
+    // spectra-scenario: lookup-management / A failed operation leaves the list unchanged and shows a one-time notice
+    // spectra-scenario: lookup-management / A failed operation leaves the list unchanged and shows a one-time notice / failure notices per operation
     /// 驗證確認刪除後寫入失敗時，項目保留在清單中、呈現寫入失敗的提示，且不標記為載入失敗
     @Test
     func destination_刪除寫入失敗_保留項目並呈現通知() async {
@@ -197,6 +204,10 @@ struct LookupManagementFeatureFailuresTests {
         }
     }
 
+    // spectra-scenario: lookup-management / A failing catalog read fails the write
+    // spectra-scenario: lookup-management / A failed operation leaves the list unchanged and shows a one-time notice
+    // spectra-scenario: lookup-management / A rename writes the stored lookup and the stored orders in one transaction
+    // spectra-scenario: lookup-management / A notice that is ready while the form is closing appears after the form closes
     /// 驗證改名寫入失敗時，清單保留原名稱且不標記為載入失敗，失敗提示先暫存在 `pendingNotice`，表單關閉前不呈現
     @Test
     func destination_重新命名寫入失敗_保留項目並暫存通知() async {
@@ -234,12 +245,12 @@ struct LookupManagementFeatureFailuresTests {
             // Then
             await store.receive(\.destination.presented.rename.delegate.saved) {
                 $0.destination = nil
-                $0.isFormSheetDismissing = true
+                $0.queue.isFormSheetDismissing = true
             }
             await store.receive(\.renameResponse.failure) {
-                $0.pendingNotice = .rename
+                $0.queue.pendingNotice = .rename
             }
-            #expect(store.state.pendingNotice == .rename)
+            #expect(store.state.queue.pendingNotice == .rename)
             #expect(store.state.destination == nil)
             #expect(store.state.items == ["服飾"])
             #expect(store.state.hasLoadFailed == false)
@@ -249,53 +260,81 @@ struct LookupManagementFeatureFailuresTests {
         }
     }
 
+    // spectra-scenario: lookup-management / The initial load failure stays above the list
     /// 驗證任一種類的主檔載入失敗時，保留原有項目並標記為載入失敗，且不視為已載入
     ///
     /// - Parameter kind: 要載入的主檔種類
-    @Test(arguments: LookupKind.allCases)
-    func task_指定查詢種類載入失敗_保留舊項目(kind: LookupKind) async {
+    @Test(arguments: LookupManagedKind.allCases)
+    func task_指定查詢種類載入失敗_保留舊項目(kind: LookupManagedKind) async {
         await LookupCatalog.withIsolatedStorage {
             // Given
             let state = LookupManagementFeature.State(kind: kind)
             state.$catalog.withLock {
                 switch kind {
-                case .orderSource:
-                    $0.orderSources = ["舊項目"]
-
                 case .category:
                     $0.categories = ["舊項目"]
-
-                case .paymentMethod:
-                    $0.paymentMethods = [PaymentMethodInfo(name: "舊項目", flags: .none)]
 
                 case .reconciliationStatus:
                     $0.reconciliationStatuses = ["舊項目"]
                 }
             }
-            let observedKinds = LockIsolated<[LookupKind]>([])
-            let underlyingError = TestDependencies.makeUnderlyingError(message: "boom")
-            let failingFetchItems: LookupService.FetchItems = { requestKind throws(PersistenceError) in
-                observedKinds.withValue {
-                    $0.append(requestKind)
-                }
-                throw .fetchFailed(underlying: underlyingError)
-            }
+            let reads = LockIsolated(0)
             let store = TestStore(initialState: state) {
                 LookupManagementFeature()
             } withDependencies: {
-                $0.lookupService.fetchItems = failingFetchItems
+                $0.lookupService.fetchCatalog = {
+                    reads.withValue {
+                        $0 += 1
+                    }
+                    return LookupCatalogReadResult(
+                        catalog: LookupCatalog(),
+                        failedKinds: Set(LookupCatalogKind.allCases)
+                    )
+                }
             }
 
             // When
             await store.send(.view(.task))
 
             // Then
-            await store.receive(\.itemsResponse.failure) {
+            await store.receive(\.itemsResponse) {
                 $0.hasLoadFailed = true
             }
-            #expect(observedKinds.value == [kind])
+            #expect(reads.value == 1)
             #expect(store.state.items == ["舊項目"])
             #expect(store.state.hasLoaded == false)
+            await store.finish()
+        }
+    }
+
+    /// 驗證只有其他種類讀取失敗時，自己的種類照常載入並標記為已載入，不顯示載入失敗
+    @Test
+    func task_其他種類讀取失敗_自己的種類照常載入() async {
+        await LookupCatalog.withIsolatedStorage {
+            // Given
+            let store = TestStore(initialState: LookupManagementFeature.State(kind: .category)) {
+                LookupManagementFeature()
+            } withDependencies: {
+                $0.lookupService.fetchCatalog = {
+                    LookupCatalogReadResult(
+                        catalog: LookupCatalog(categories: ["服飾"]),
+                        failedKinds: [.paymentMethod]
+                    )
+                }
+            }
+
+            // When
+            await store.send(.view(.task))
+
+            // Then
+            await store.receive(\.itemsResponse) {
+                $0.hasLoaded = true
+                $0.$catalog.withLock {
+                    $0.categories = ["服飾"]
+                }
+            }
+            #expect(store.state.hasLoadFailed == false)
+            #expect(store.state.items == ["服飾"])
             await store.finish()
         }
     }

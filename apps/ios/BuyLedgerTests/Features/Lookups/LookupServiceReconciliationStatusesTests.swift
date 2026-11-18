@@ -17,25 +17,25 @@ struct LookupServiceReconciliationStatusesTests {
     /// - Throws: 查詢失敗時丟出 `PersistenceError.fetchFailed(underlying:)`；
     ///   儲存失敗時丟出 `PersistenceError.saveFailed(underlying:)`
     @Test
-    func fetchItems_對帳狀態多種名稱_依自然語言順序排序() async throws {
+    func fetchCatalog_對帳狀態多種名稱_依自然語言順序排序() async throws {
         // Given
         let database = BuyLedgerDatabaseTestSupport.makeInMemoryDatabase()
         let service = LookupServiceTestSupport.makeService(database: database)
-        try await service.addItem(
+        _ = try await service.addItem(
             .reconciliationStatus,
             LookupItemAddition(name: "Record 10", flags: .none)
         )
-        try await service.addItem(
+        _ = try await service.addItem(
             .reconciliationStatus,
             LookupItemAddition(name: "Record 2", flags: .none)
         )
-        try await service.addItem(
+        _ = try await service.addItem(
             .reconciliationStatus,
             LookupItemAddition(name: "Record 1", flags: .none)
         )
 
         // When
-        let statuses = try await service.fetchItems(.reconciliationStatus).reconciliationStatuses
+        let statuses = await service.fetchCatalog().catalog.reconciliationStatuses
 
         // Then
         #expect(statuses == ["Record 1", "Record 2", "Record 10"])
@@ -57,13 +57,13 @@ struct LookupServiceReconciliationStatusesTests {
         )
 
         // When
-        try await service.addItem(
+        _ = try await service.addItem(
             .reconciliationStatus,
             LookupItemAddition(name: scenario.rawName, flags: .none)
         )
 
         // Then
-        let statuses = try await service.fetchItems(.reconciliationStatus).reconciliationStatuses
+        let statuses = await service.fetchCatalog().catalog.reconciliationStatuses
         #expect(statuses == scenario.expectedNames)
     }
 
@@ -77,19 +77,19 @@ struct LookupServiceReconciliationStatusesTests {
         let service = LookupServiceTestSupport.makeService(
             database: BuyLedgerDatabaseTestSupport.makeInMemoryDatabase()
         )
-        try await service.addItem(
+        _ = try await service.addItem(
             .reconciliationStatus,
             LookupItemAddition(name: "重複項目", flags: .none)
         )
 
         // When
-        try await service.addItem(
+        _ = try await service.addItem(
             .reconciliationStatus,
             LookupItemAddition(name: "重複項目", flags: .none)
         )
 
         // Then
-        let statuses = try await service.fetchItems(.reconciliationStatus).reconciliationStatuses
+        let statuses = await service.fetchCatalog().catalog.reconciliationStatuses
         #expect(statuses == ["重複項目"])
     }
 
@@ -103,20 +103,20 @@ struct LookupServiceReconciliationStatusesTests {
         let service = LookupServiceTestSupport.makeService(
             database: BuyLedgerDatabaseTestSupport.makeInMemoryDatabase()
         )
-        try await service.addItem(
+        _ = try await service.addItem(
             .reconciliationStatus,
             LookupItemAddition(name: "保留項目", flags: .none)
         )
-        try await service.addItem(
+        _ = try await service.addItem(
             .reconciliationStatus,
             LookupItemAddition(name: "待刪項目", flags: .none)
         )
 
         // When
-        try await service.removeItem(.reconciliationStatus, "待刪項目")
+        _ = try await service.removeItem(.reconciliationStatus, "待刪項目")
 
         // Then
-        let statuses = try await service.fetchItems(.reconciliationStatus).reconciliationStatuses
+        let statuses = await service.fetchCatalog().catalog.reconciliationStatuses
         #expect(statuses == ["保留項目"])
     }
 
@@ -130,16 +130,16 @@ struct LookupServiceReconciliationStatusesTests {
         let service = LookupServiceTestSupport.makeService(
             database: BuyLedgerDatabaseTestSupport.makeInMemoryDatabase()
         )
-        try await service.addItem(
+        _ = try await service.addItem(
             .reconciliationStatus,
             LookupItemAddition(name: "保留項目", flags: .none)
         )
 
         // When
-        try await service.removeItem(.reconciliationStatus, "不存在的項目")
+        _ = try await service.removeItem(.reconciliationStatus, "不存在的項目")
 
         // Then
-        let statuses = try await service.fetchItems(.reconciliationStatus).reconciliationStatuses
+        let statuses = await service.fetchCatalog().catalog.reconciliationStatuses
         #expect(statuses == ["保留項目"])
     }
 }

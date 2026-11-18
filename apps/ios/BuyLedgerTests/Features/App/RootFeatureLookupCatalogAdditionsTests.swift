@@ -34,6 +34,19 @@ struct RootFeatureLookupCatalogAdditionsTests {
             name: "香氛",
             flags: .none
         )
+        let catalogs: [LookupKind: LookupCatalog] = [
+            .orderSource: LookupCatalog(orderSources: ["香氛"], categories: ["美妝"]),
+            .category: LookupCatalog(categories: ["美妝", "香氛"]),
+            .paymentMethod: LookupCatalog(
+                categories: ["美妝"],
+                paymentMethods: [PaymentMethodInfo(name: "香氛", flags: .none)]
+            ),
+            .reconciliationStatus: LookupCatalog(
+                categories: ["美妝"],
+                reconciliationStatuses: ["香氛"]
+            ),
+        ]
+        let returnedCatalog = try #require(catalogs[kind])
         let store = TestStore(initialState: initial) {
             RootFeature()
         } withDependencies: {
@@ -51,6 +64,7 @@ struct RootFeatureLookupCatalogAdditionsTests {
                 }
                 var iterator = release.stream.makeAsyncIterator()
                 _ = await iterator.next()
+                return returnedCatalog
             }
         }
         let action = Self.optionAdditionAction(kind: kind, name: " 香氛 ")
@@ -65,23 +79,11 @@ struct RootFeatureLookupCatalogAdditionsTests {
         #expect(store.state.more.catalog.catalog == LookupCatalog(categories: ["美妝"]))
         #expect(store.state.orders.presentation.destination?.edit?.draft.categories == ["美妝"])
         release.continuation.finish()
-        let catalogs: [LookupKind: LookupCatalog] = [
-            .orderSource: LookupCatalog(orderSources: ["香氛"], categories: ["美妝"]),
-            .category: LookupCatalog(categories: ["美妝", "香氛"]),
-            .paymentMethod: LookupCatalog(
-                categories: ["美妝"],
-                paymentMethods: [PaymentMethodInfo(name: "香氛", flags: .none)]
-            ),
-            .reconciliationStatus: LookupCatalog(
-                categories: ["美妝"],
-                reconciliationStatuses: ["香氛"]
-            ),
-        ]
         await RootFeatureTestSupport.receiveOptionAdditionResult(
             in: store,
             request: request,
             isStored: true,
-            expectedCatalog: try #require(catalogs[kind])
+            expectedCatalog: returnedCatalog
         )
         await store.receive(
             \.orders.rootRequest,
