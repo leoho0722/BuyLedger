@@ -25,10 +25,10 @@ extension OrderSourceManagementFeature {
         /// - Parameter alert: 要呈現的 alert 內容
         @ReducerCaseIgnored case alert(AlertState<Alert>)
 
-        /// 改名表單
+        /// 編輯訂單來源表單，包含名稱、訂單來源的費用與接受的付款方式
         ///
-        /// - Parameter feature: 負責驗證新名稱的 Feature
-        case rename(LookupRenameFormFeature)
+        /// - Parameter feature: 負責預檢與送出整份設定的 Feature
+        case edit(OrderSourceEditFormFeature)
 
         /// Destination 可接收的子 Feature 與 alert action
         @CasePathable
@@ -44,10 +44,10 @@ extension OrderSourceManagementFeature {
             /// - Parameter action: alert 的選項
             case alert(Alert)
 
-            /// 改名表單事件
+            /// 編輯表單事件
             ///
-            /// - Parameter action: 改名表單的事件
-            case rename(LookupRenameFormFeature.Action)
+            /// - Parameter action: 編輯表單的事件
+            case edit(OrderSourceEditFormFeature.Action)
         }
 
         /// 訂單來源管理 alert 可執行的動作

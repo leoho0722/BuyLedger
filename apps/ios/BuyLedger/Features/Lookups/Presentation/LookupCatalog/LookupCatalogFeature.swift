@@ -7,7 +7,7 @@
 
 import ComposableArchitecture
 
-/// 單次讀取與新增四種主檔目錄並寫回共用目錄；本功能沒有畫面
+/// 單次讀取與新增五種主檔目錄並寫回共用目錄；本功能沒有畫面
 @Reducer
 struct LookupCatalogFeature {
 
@@ -17,13 +17,13 @@ struct LookupCatalogFeature {
     @ObservableState
     struct State: Equatable {
 
-        /// 四種主檔的共用目錄，只在本功能的 reducer 內更新
+        /// 五種主檔的共用目錄，只在本功能的 reducer 內更新
         @Shared(.lookupCatalog) var catalog: LookupCatalog
 
         /// 是否正在讀取主檔，讀取中的載入請求略過
         var isLoading = false
 
-        /// 四種主檔是否都讀取成功過，成功後的載入請求直接回報完成
+        /// 五種主檔是否都讀取成功過，成功後的載入請求直接回報完成
         var hasLoaded = false
     }
 
@@ -49,7 +49,7 @@ struct LookupCatalogFeature {
         ///   - result: 寫入後的完整目錄或持久化失敗
         case additionResponse(request: LookupAdditionRequest, result: Result<LookupCatalog, PersistenceError>)
 
-        /// 四種主檔單次讀取完成的唯一結果，失敗的種類保留既有值
+        /// 五種主檔單次讀取完成的唯一結果，失敗的種類保留既有值
         ///
         /// - Parameter result: 讀出的目錄與讀取失敗的種類
         case catalogResponse(LookupCatalogReadResult)
@@ -75,7 +75,7 @@ struct LookupCatalogFeature {
 
     // MARK: - Dependencies
 
-    /// 讀取與新增主檔的 Service，四種主檔共用同一個入口
+    /// 讀取與新增主檔的 Service，五種主檔共用同一個入口
     @Dependency(\.lookupService) private var lookupService
 
     // MARK: - Body
@@ -152,7 +152,7 @@ private extension LookupCatalogFeature {
         }
     }
 
-    /// 單次讀取四種主檔，結果以 `catalogResponse` 一次送回
+    /// 單次讀取五種主檔，結果以 `catalogResponse` 一次送回
     ///
     /// - Returns: 讀取主檔目錄的 Effect
     func loadCatalogs() -> Effect<Action> {

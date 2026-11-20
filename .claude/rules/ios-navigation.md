@@ -81,24 +81,24 @@ paths:
     - 嵌入式付款方式編輯器的草稿也在其元件內，每次推入重建。
 - **`BLTextField`、`BLNumberField` 同屬不綁 store 的元件**：文字或金額由呼叫端 `Binding` 持有，`BLNumberField` 只在內部持有字串草稿 (`@State`)，焦點由呼叫端的 `FocusState` 傳入。
 - **任一時刻只呈現一層 modal**：同一畫面的多個 sheet 併進單一 `@Presents` destination 列舉 (參考 `PaymentMethodManagementFeature.Destination`)，不靠多個 `.sheet` 各自以布林避讓。
-    - 同一個 `destination` 的表單送出後若要接續呈現寫入失敗通知或回溯確認 alert，等 `.sheet(item:onDismiss:)` 回報關閉後才呈現：
-        - 通知設進獨立通知狀態，確認 alert 設進 `destination`。
-        - 關閉期間到達的先暫存，再由關閉回呼呈現 (主檔的三個管理 Feature 共用 `LookupPresentationQueue`；參考 `PaymentMethodManagementFeature` 的 `queue`、`pendingAlert` 與 `formSheetDismissed`)。
-        - 開團的對應實作是 `CampaignPresentationQueue`，另涵蓋表單與其捨棄確認存在期間到達的提示 (只留最新一則)。
-        - sheet 關閉動畫中設入 alert 會讓 SwiftUI 丟棄呈現，但狀態仍停在 alert。
-    - **確認 alert 之後接續的寫入失敗通知，用與 `destination` 分開的 `@Presents` 通知狀態與獨立 `.alert` 呈現** (參考 `PaymentMethodManagementFeature.State.notice`、`CampaignPresentationFeature.State.notice`)，這是單一 `destination` 的例外：
-        - 確認框關閉動畫期間把同一個 `destination` 改設成新 alert，SwiftUI 不呈現也不回寫 nil，狀態卡住，之後的確認框也出不來。
-        - 改成 `destination` 的另一個 case 配獨立 `.alert` 也不行：TCA case 綁定的 setter 寫 nil 時不分 case，確認框晚到的 nil 會把通知一起關掉。
-        - 通知只在確認框關閉後出現，兩者不同時呈現。
-    - 訂單由 `OrdersPresentationFeature` 以 `OrdersPresentationQueue` 保護 edit、merge、aiSummary 三種 sheet 的開啟與關閉期間，失敗通知只保留最新一則；`view(.formSheetDismissed)` 才取出通知。合併轉場以 `continuousClock` 延遲 500ms，確認表單等候選 sheet 關好才開，優先於暫存通知，通知等確認表單關好才顯示。
+    - 同一個 `destination` 的表單送出、取消或下滑後要接續呈現寫入失敗通知或回溯確認 alert，從開始關閉起暫存，等 `.sheet(item:onDismiss:)` 送出的 `formSheetDismissed` 才呈現：
+        - 回呼先清除關閉旗標；`destination` 已有新的目的地 (使用者剛開了另一張表單) 時繼續保留暫存。
+        - 主檔的四個管理 Feature 共用 `LookupPresentationQueue`，取消表單 (`.destination(.dismiss)` 且關閉前是 sheet) 也要標記關閉中；回溯確認的暫存 (`pendingAlert`) 只有 `PaymentMethodManagementFeature` 有，與暫存通知同時存在時先呈現確認。
+        - 開團的對應實作是 `CampaignPresentationQueue`，另涵蓋表單與其捨棄確認存在期間到達的提示。
+        - sheet 關閉動畫中設入 alert 會讓 SwiftUI 丟棄呈現，但狀態仍停在 alert；`destination` 清成 `nil` 不代表 sheet 已關閉。
+    - **延後顯示的寫入失敗通知放在與 `destination` 分開的 `@Presents var notice`，以獨立 `.alert` 呈現**，這是單一 `destination` 的唯一例外 (kit `tca-architecture.md`)：
+        - `body` 在 `Reduce(core)` 上依序接 `.ifLet(\.$destination, …)` 與 `.ifLet(\.$notice, …)`，收尾的 `Reduce` 排最後；確認框之後的通知由收尾 `Reduce` 在 `destination` 清空後設定。
+        - 確認框關閉動畫期間把同一個 `destination` 改設成新 alert，SwiftUI 不呈現也不回寫 nil，狀態卡住，之後的確認框也出不來；改成 `destination` 的另一個 case 配獨立 `.alert` 也不行：TCA case 綁定的 setter 寫 nil 時不分 case，確認框晚到的 nil 會把通知一起關掉。會不會卡住取決於通知在關閉動畫結束前或後設定，寫入回應到達的時機無法保證，所以延後的通知一律放獨立 `notice`。
+        - 通知顯示中又到達新通知時，`notice` 維持目前這則，新通知直接丟棄：顯示中換掉 `notice`，畫面仍是第一則、關閉後第二則也不出現。
+    - 訂單由 `OrdersPresentationFeature` 以 `OrdersPresentationQueue` 保護 edit、merge、aiSummary 三種 sheet 的開啟與關閉期間，以及等待合併確認的期間，通知暫存最新一則，`view(.formSheetDismissed)` 或確認框清空後才放進 `notice`。合併轉場以 `continuousClock` 延遲 500ms，確認表單等候選 sheet 關好才開，優先於暫存通知，通知等確認表單關好才顯示。
     - 已在 sheet 內要開子畫面或選擇器時走 push，不疊第二層 sheet；訂單編輯以 `OrderEditPickersFeature.State.PickerRoute` + `navigationDestination(for:)` 驅動 (不用 `navigationDestination(item:)`，它會造成 test target 連結失敗)。
     - `OptionPickerSheet`／`PaymentMethodEditorSheet` 以 `isEmbedded: true` 嵌入宿主堆疊，預設 `false` 為自帶 `NavigationStack` 的單層 sheet。
-    - 開團的操作確認 (刪除、結團) 與寫入、提醒失敗提示只由容器的呈現子 Feature (`CampaignPresentationFeature`) 呈現，確認結果以 delegate 交容器寫入；詳情沒有 `destination`，只以 `delegate(.requested)` 請容器處理；表單自身的捨棄確認 (`CampaignEditFeature.discardConfirmation`) 保留在表單內。
-    - 訂單呈現子 Feature 的 `Destination` 統一呈現 edit、merge、aiSummary 與 alert (刪除確認、寫入失敗、AI 摘要未啟用)，存檔、新增選項、刪除確認與 AI 設定以 delegate 交容器；清單與詳情只以 `delegate(.requested(OrderRequest))` 請容器處理。清單的篩選 sheet (iPhone) 與類別選擇器 (iPad) 是清單自己的 `destination` (`OrderListFeature+Destination`)，不經容器的呈現佇列，但 `.sheet` 同樣掛在 `OrdersView` 分欄層，不掛在並排或單欄分支內：分支切換時 sheet 要有宿主。捨棄確認各留在 `OrderFilterFeature`／`OrderCategoryPickerFeature`；編輯表單的捨棄確認留在表單。
+    - 開團的操作確認 (刪除、結團) 與寫入、提醒失敗提示只由容器的呈現子 Feature (`CampaignPresentationFeature`) 呈現，確認結果以 delegate 交容器寫入；詳情沒有 `destination`，只以 `delegate(.requested)` 請容器處理；表單自身的捨棄確認 (`CampaignEditFeature` 的 `Destination` alert) 保留在表單內。
+    - 訂單呈現子 Feature 的 `Destination` 統一呈現 edit、merge、aiSummary 與確認 alert (刪除確認、AI 摘要未啟用)，寫入失敗通知由 `OrdersPresentationFeature.State.notice` 呈現；存檔、新增選項、刪除確認與 AI 設定以 delegate 交容器；清單與詳情只以 `delegate(.requested(OrderRequest))` 請容器處理。清單的篩選 sheet (iPhone) 與類別選擇器 (iPad) 是清單自己的 `destination` (`OrderListFeature+Destination`)，不經容器的呈現佇列，但 `.sheet` 同樣掛在 `OrdersView` 分欄層，不掛在並排或單欄分支內：分支切換時 sheet 要有宿主。捨棄確認各留在 `OrderFilterFeature`／`OrderCategoryPickerFeature`；編輯表單的捨棄確認留在表單。
 - **容器直接設定 `destination` 呈現的 sheet，若 sheet 內會推入子畫面，內容畫面的 `.task` 同樣只送出** (通則見「根導覽與啟動」的 `.task` 條目)：呈現子 Feature 的 `ifLet` 沒參與那次呈現，TCA 的 dismiss effect 延到第一個送進呈現 reducer 的 action 才啟動，等於掛在 `.task` 這次送出底下；推入子畫面時 `.task` 被取消，dismiss effect 跟著取消，之後 `@Dependency(\.dismiss)` 不再關閉 sheet (參考 `OrderEditView`)。
 - **`NavigationStack` 外層的 `.alert` 在 iPad 的 `NavigationSplitView` 中無法顯示在推入的頁面之上 (`.sheet` 可以)**：容器統一呈現 alert 時，把 alert 綁定掛在目前最上層的畫面，堆疊為空時掛根內容、有推入時掛最上層目的地，另一處給 `.constant(nil)` (參考 `CampaignView.alertBinding(isDetail:)`)。
     - 同一個綁定同時掛兩處會破壞 iPhone：兩層各自呈現同一個 alert。
-    - 訂單 split 的清單欄 (`OrdersCompactView`／`OrdersRegularListContent`) 與詳情欄 (`OrdersView`) 共用 `OrdersView.alertBinding(store:isDetail:)`：`path` 有詳情時只有詳情欄拿到真綁定，否則只有清單欄拿到。
+    - 訂單 split 的清單欄 (`OrdersCompactView`／`OrdersRegularListContent`) 與詳情欄 (`OrdersView`) 共用 `OrdersView.alertBinding(store:isDetail:)` 與通知用的 `noticeAlertBinding(store:isDetail:)`：`path` 有詳情時只有詳情欄拿到真綁定，否則只有清單欄拿到。
 - **push 目的地不自帶 `NavigationStack`**：巢狀 stack 會弄壞推進與 pop 動畫；嵌入元件不自帶 stack、不設關閉鈕，標題掛在內容上，由宿主 Back 返回。
 - **編輯類表單 (訂單、開團、主檔名稱、付款方式) 防未儲存變更遺失，取消與捨棄由表單的 reducer 處理**：
     - dirty 是 `Feature.State` 的計算屬性，sheet 掛 `.interactiveDismissDisabled(<isDirty>)` 擋下滑。
@@ -108,18 +108,18 @@ paths:
     - 主檔表單的 dirty 比對沿用既有行為：名稱表單比對去除空白後的名稱，付款方式表單比對未修剪的名稱。
     - 確認用 `AlertState`／`.alert`，不用 `.confirmationDialog`：取消鍵在 toolbar，iOS 26 起從 toolbar 觸發的 `.confirmationDialog` 會位置偏移。
     - 訂單照片非同步載入，不參與草稿相等比較 (載入完成會被誤判為變更)，改以 `OrderEditPhotosFeature.State.hasEditedPhotos` 旗標追蹤。
-- **主檔管理的表單與提示由 `MoreView` 分欄層的宿主呈現，只隨目前主檔工具存在**：三個管理 Feature 各有宿主 (`LookupManagementPresentations`、`OrderSourceManagementPresentations`、`PaymentMethodManagementPresentations`)，管理畫面本體不掛呈現修飾子。
+- **主檔管理的表單與提示由 `MoreView` 分欄層的宿主呈現，只隨目前主檔工具存在**：四個管理 Feature 各有宿主 (`LookupManagementPresentations`、`OrderSourceManagementPresentations`、`PaymentMethodManagementPresentations`、`FeeItemManagementPresentations`)，管理畫面本體不掛呈現修飾子。
     - 理由：詳情欄內的呈現在分欄收合或展開時會被系統重新呈現，確認框與表單狀態會失效；分欄層的宿主不受影響。
     - 宿主由 `MoreView` 在目前工具是主檔管理時依 `Path` case 掛載，傳入的是從 More 的 path 取得的管理子 store，分欄的識別不因此改變。
     - 共用的列表、表單 sheet、提示與呈現時序判斷 (`LookupPresentationQueue`) 放 `Features/Lookups/Presentation/Components/`，新的管理 Feature 直接使用，不在 Feature 內另寫時序判斷。
-    - 把失敗寫進 `notice` 的轉接 (`presentNotice`、`releasePendingNotice`、`formSheetDismissed`) 由各 Feature 自己持有；表單關閉後才呈現的確認框暫存 (`pendingAlert`) 目前只有 `PaymentMethodManagementFeature` 有，新 Feature 需要時照它寫。
+    - 把失敗寫進 `notice` 的轉接 (`presentNotice`、`releasePendingNotice`、`formSheetDismissed`) 由各 Feature 自己持有，`LookupPresentationQueue` 在已有通知時丟棄新通知；表單關閉後才呈現的確認框暫存 (`pendingAlert`) 目前只有 `PaymentMethodManagementFeature` 有，新 Feature 需要時照它寫；費用項目改名撞名的合併確認框由表單 (`FeeItemEditFormFeature`) 自己呈現，不經管理 Feature 的 `destination`。
 - **開團訂購提醒用 Form 內 inline `DatePicker`**：`Toggle` 加條件顯示的 `DatePicker(displayedComponents: [.date, .hourAndMinute])`，時間戳隨表單草稿一起儲存；不另做 sheet、push 或自製對話框。
 - **alert 不裝表單**：有輸入框或開關的流程用 sheet 內表單；alert 的 actions 只支援 `Button`／`TextField`，放 `Toggle` 會被靜默丟棄。
 - **不用 `navigationBarBackButtonHidden(true)` 自繪返回鍵** (會停用邊緣滑動返回)，也不用 `.toolbarRole(.editor)` (inline 標題會變成 leading 對齊)。
 - **不可逆的狀態轉換 (如結團) 比照刪除**：先以 `AlertState` 確認、文案點明後果與不可復原，確認後才寫入。
 - **寫入先落盤、成功才改畫面狀態，不做樂觀更新加回滾**：訂單由 `OrderWritesFeature` 在 `statusResponse`／`batchStatusResponse`／`saveResponse`／`deleteResponse` 的成功回應內更新共用資料。
     - 訂單合併 (`mergeSourceIDs` 非空) 是保留的樂觀更新加快照回滾例外。
-    - 一次性操作失敗與持續性載入失敗不共用狀態欄位：`OrdersLoadFeature.State.errorMessage` 只由載入流程更新，容器與清單以 `SharedReader` 讀取；寫入失敗經 `writes` 的 `delegate(.failed)` 交容器，容器送 `presentation(.noticeRequested(...))` 進入呈現佇列，最後呈現 `destination.alert`，隨使用者關閉而結束。共用欄位時唯一的清空點常被「已載入」旗標擋住，錯誤訊息會在後續操作成功後仍殘留。
+    - 一次性操作失敗與持續性載入失敗不共用狀態欄位：`OrdersLoadFeature.State.errorMessage` 只由載入流程更新，容器與清單以 `SharedReader` 讀取；寫入失敗經 `writes` 的 `delegate(.failed)` 交容器，容器送 `presentation(.noticeRequested(...))` 進入呈現佇列，最後放進 `notice` 呈現，隨使用者關閉而結束。共用欄位時唯一的清空點常被「已載入」旗標擋住，錯誤訊息會在後續操作成功後仍殘留。
     - 表單新增主檔選項經 Root 與 `MoreFeature` 轉給 `LookupCatalogFeature` 先落盤，成功後才更新 `lookupCatalog`；結果以 `.orders(.rootRequest(.optionAdditionCompleted(_:isStored:)))` 送回容器。請求與回應帶表單實例 id，只在目前表單 id 相符時加入並選取，不能改到關閉後重開的另一張表單。
 - **表單先自行處理能由子層判斷的驗證**：驗證通過才送出 delegate；需要父層資料的驗證 (如 `CampaignEditFeature` 的名稱衝突) 才由父層決定是否關閉表單，拒絕時把原因寫回子層 State 顯示在表單上。
 

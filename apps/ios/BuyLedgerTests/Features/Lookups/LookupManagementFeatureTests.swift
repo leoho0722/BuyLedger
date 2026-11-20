@@ -25,7 +25,7 @@ struct LookupManagementFeatureTests {
             var state = LookupManagementFeature.State(kind: kind)
             state.hasLoadFailed = true
             state.$catalog.withLock {
-                $0.orderSources = ["舊來源"]
+                $0.orderSourceInfos = [.fixture(name: "舊來源")]
                 $0.categories = ["舊類別"]
                 $0.paymentMethods = [PaymentMethodInfo(name: "舊付款", flags: .none)]
                 $0.reconciliationStatuses = ["舊狀態"]
@@ -40,7 +40,7 @@ struct LookupManagementFeatureTests {
                     }
                     return LookupCatalogReadResult(
                         catalog: LookupCatalog(
-                            orderSources: ["新來源"],
+                            orderSourceInfos: [.fixture(name: "新來源")],
                             categories: ["新類別"],
                             paymentMethods: [
                                 PaymentMethodInfo(

@@ -18,7 +18,7 @@ final class OrdersNavigationUITests: BLUITestCase {
     func testDetailSelectionChanged_收合版選取訂單後原生返回_詳情顯示營收4980且path清空() throws {
         // Given
         let app = try launch(LaunchOptions(seed: .fullOrders))
-        let orders = try OrdersScreen.open(in: app)
+        let orders = try OrdersScreen(app: app).open()
         try XCTSkipUnless(
             try ordersLayout(in: app) == .compact,
             "原生 Back 案例只適用 Orders collapsed 導覽"
@@ -87,7 +87,7 @@ final class OrdersNavigationUITests: BLUITestCase {
     func testDetailSelectionChanged_選取訂單_path與詳情同步() throws {
         // Given
         let app = try launch(LaunchOptions(seed: .fullOrders))
-        let orders = try OrdersScreen.open(in: app)
+        let orders = try OrdersScreen(app: app).open()
         try assertOrdersLayoutIsRecognized(in: app)
 
         // When
@@ -119,11 +119,8 @@ final class OrdersNavigationUITests: BLUITestCase {
     func testDetailSelectionChanged_改選另一筆訂單_path與詳情同步() throws {
         // Given
         let app = try launch(LaunchOptions(seed: .fullOrders))
-        let orders = try OrdersScreen.open(in: app)
-        try XCTSkipUnless(
-            try ordersLayout(in: app) == .regular,
-            "改選第二筆訂單需 Orders 清單與詳情並排"
-        )
+        let orders = try OrdersScreen(app: app).open()
+        try XCTSkipUnless(try ordersLayout(in: app) == .regular, "改選第二筆訂單需 Orders 清單與詳情並排")
         let detail = try orders.tapOrder(orderID: "BL-2604-017")
 
         // When
@@ -161,11 +158,8 @@ final class OrdersNavigationUITests: BLUITestCase {
     func testSearchTextChanged_搜尋排除詳情後恢復結果_清除path且不自動選取() throws {
         // Given
         let app = try launch(LaunchOptions(seed: .fullOrders))
-        let orders = try OrdersScreen.open(in: app)
-        try XCTSkipUnless(
-            try ordersLayout(in: app) == .regular,
-            "同步搜尋與詳情需 Orders 欄位並排"
-        )
+        let orders = try OrdersScreen(app: app).open()
+        try XCTSkipUnless(try ordersLayout(in: app) == .regular, "同步搜尋與詳情需 Orders 欄位並排")
         try orders.tapOrder(orderID: "BL-2604-017")
 
         // When
@@ -180,11 +174,7 @@ final class OrdersNavigationUITests: BLUITestCase {
         )
         try requireCondition(emptySelection.isEmpty, in: app, "搜尋排除詳情後 path 應清空")
         try assertEmptyState(BLAccessibilityID.Orders.listEmptyState, in: app)
-        try requireCondition(
-            orders.hasDetailEmptyState(),
-            in: app,
-            "搜尋排除詳情後未顯示無選取提示"
-        )
+        try requireCondition(orders.hasDetailEmptyState(), in: app, "搜尋排除詳情後未顯示無選取提示")
 
         // When
         try orders.search("Mika")
@@ -206,11 +196,8 @@ final class OrdersNavigationUITests: BLUITestCase {
     func testClearFiltersTapped_類別篩選已排除詳情_清除後不自動選取訂單() throws {
         // Given
         let app = try launch(LaunchOptions(seed: .fullOrders))
-        let orders = try OrdersScreen.open(in: app)
-        try XCTSkipUnless(
-            try ordersLayout(in: app) == .regular,
-            "類別篩選案例需 Orders regular 清單欄"
-        )
+        let orders = try OrdersScreen(app: app).open()
+        try XCTSkipUnless(try ordersLayout(in: app) == .regular, "類別篩選案例需 Orders regular 清單欄")
         try orders.tapOrder(orderID: "BL-2604-017")
         let picker = try orders.openCategoryPicker()
         try picker.tapPickerCategory("美妝")
@@ -246,7 +233,7 @@ final class OrdersNavigationUITests: BLUITestCase {
     func testCancelTapped_由詳情開啟編輯後取消_返回同筆詳情() throws {
         // Given
         let app = try launch(LaunchOptions(seed: .fullOrders))
-        let orders = try OrdersScreen.open(in: app)
+        let orders = try OrdersScreen(app: app).open()
         let detail = try orders.tapOrder(orderID: "BL-2604-017")
         let edit = try detail.openEdit()
         try requireCondition(
@@ -295,7 +282,7 @@ final class OrdersNavigationUITests: BLUITestCase {
     func testNewOrderTapped_訂單清單點新增_只呈現一層表單() throws {
         // Given
         let app = try launch(LaunchOptions(seed: .fullOrders))
-        let orders = try OrdersScreen.open(in: app)
+        let orders = try OrdersScreen(app: app).open()
 
         // When
         let edit = try orders.tapAddOrder()
@@ -315,7 +302,7 @@ final class OrdersNavigationUITests: BLUITestCase {
     func testCancelTapped_新增表單未修改取消_回到訂單清單() throws {
         // Given
         let app = try launch(LaunchOptions(seed: .fullOrders))
-        let orders = try OrdersScreen.open(in: app)
+        let orders = try OrdersScreen(app: app).open()
         let edit = try orders.tapAddOrder()
 
         // When

@@ -15,14 +15,14 @@ import Testing
 @MainActor
 struct LookupCatalogFeatureTests {
 
-    /// 驗證四種主檔都讀取成功時，`hasLoaded` 設為 `true`，四份目錄換成讀到的內容，並回報 `delegate(.loadFinished)`
+    /// 驗證五種主檔都讀取成功時，`hasLoaded` 設為 `true`，五份目錄換成讀到的內容，並回報 `delegate(.loadFinished)`
     @Test
     func loadRequested_四種主檔都讀取成功_設定已載入並回報完成() async {
         await LookupCatalog.withIsolatedStorage {
             // Given
             let reads = LockIsolated(0)
             let catalog = LookupCatalog(
-                orderSources: ["蝦皮"],
+                orderSourceInfos: [.fixture(name: "蝦皮")],
                 categories: ["服飾", "美妝"],
                 paymentMethods: [PaymentMethodInfo(name: "信用卡", flags: .none)],
                 reconciliationStatuses: ["已對帳"]
@@ -32,7 +32,7 @@ struct LookupCatalogFeatureTests {
             } withDependencies: {
                 $0.date = .constant(TestDependencies.fixedNow)
                 $0.calendar = TestDependencies.fixedCalendar
-                $0.lookupService.fetchCatalog = Self.makeFetchCatalog(
+                $0.lookupService.fetchCatalog = makeFetchCatalog(
                     catalog: catalog,
                     failedKinds: [],
                     reads: reads
@@ -49,7 +49,7 @@ struct LookupCatalogFeatureTests {
                 $0.isLoading = false
                 $0.hasLoaded = true
                 $0.$catalog.withLock {
-                    $0.orderSources = ["蝦皮"]
+                    $0.orderSourceInfos = [.fixture(name: "蝦皮")]
                     $0.categories = ["服飾", "美妝"]
                     $0.paymentMethods = [PaymentMethodInfo(name: "信用卡", flags: .none)]
                     $0.reconciliationStatuses = ["已對帳"]
@@ -73,7 +73,7 @@ struct LookupCatalogFeatureTests {
             } withDependencies: {
                 $0.date = .constant(TestDependencies.fixedNow)
                 $0.calendar = TestDependencies.fixedCalendar
-                $0.lookupService.fetchCatalog = Self.makeFetchCatalog(
+                $0.lookupService.fetchCatalog = makeFetchCatalog(
                     catalog: LookupCatalog(categories: ["服飾"]),
                     failedKinds: [.paymentMethod],
                     reads: reads
@@ -113,7 +113,7 @@ struct LookupCatalogFeatureTests {
             } withDependencies: {
                 $0.date = .constant(TestDependencies.fixedNow)
                 $0.calendar = TestDependencies.fixedCalendar
-                $0.lookupService.fetchCatalog = Self.makeFetchCatalog(
+                $0.lookupService.fetchCatalog = makeFetchCatalog(
                     catalog: LookupCatalog(),
                     failedKinds: [.paymentMethod],
                     reads: reads
@@ -152,7 +152,7 @@ struct LookupCatalogFeatureTests {
             } withDependencies: {
                 $0.date = .constant(TestDependencies.fixedNow)
                 $0.calendar = TestDependencies.fixedCalendar
-                $0.lookupService.fetchCatalog = Self.makeFetchCatalog(
+                $0.lookupService.fetchCatalog = makeFetchCatalog(
                     catalog: LookupCatalog(categories: ["服飾"]),
                     failedKinds: [],
                     reads: reads
@@ -238,7 +238,7 @@ private extension LookupCatalogFeatureTests {
     ///   - failedKinds: 回報為讀取失敗的種類
     ///   - reads: 累計的讀取次數
     /// - Returns: 可注入 `lookupService.fetchCatalog` 的替身
-    static func makeFetchCatalog(
+    func makeFetchCatalog(
         catalog: LookupCatalog,
         failedKinds: Set<LookupCatalogKind>,
         reads: LockIsolated<Int>

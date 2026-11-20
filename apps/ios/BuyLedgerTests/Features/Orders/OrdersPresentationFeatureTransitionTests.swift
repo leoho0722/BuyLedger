@@ -37,13 +37,36 @@ struct OrdersPresentationFeatureTransitionTests {
         #expect(store.state.queue.isFormClosing)
     }
 
-    /// 驗證提示 alert 被關閉時只清空 `destination`，`isFormClosing` 保持 `false`
+    /// 驗證關閉失敗通知會清空 `notice`，表單的關閉旗標維持 `false`
     @Test
-    func destination_提示關閉_只清空目的地() async {
+    func notice_提示關閉_只清空通知() async {
         // Given
-        let initial = OrdersPresentationFeatureTestSupport.makeState(
-            destination: OrdersPresentationFeatureTestSupport.failureNotice("寫入失敗")
+        var initial = OrdersPresentationFeature.State()
+        initial.notice = OrdersPresentationFeatureTestSupport.failureNotice("寫入失敗")
+        let store = TestStore(initialState: initial) {
+            OrdersPresentationFeature()
+        }
+
+        // When
+        await store.send(.notice(.dismiss)) {
+            $0.notice = nil
+        }
+
+        // Then
+        #expect(store.state.notice == nil)
+        #expect(store.state.queue.isFormClosing == false)
+    }
+
+    /// 驗證刪除確認關閉後，暫存通知設進獨立狀態並清除暫存
+    @Test
+    func destination_刪除確認關閉_釋出暫存通知() async {
+        // Given
+        let notice = OrdersPresentationFeatureTestSupport.failureNotice("寫入失敗")
+        var initial = OrdersPresentationFeature.State()
+        initial.destination = .alert(
+            OrdersFeatureTestSupport.expectedDeletionConfirmation(orderID: "A", customerName: "甲")
         )
+        initial.queue.pendingNotice = notice
         let store = TestStore(initialState: initial) {
             OrdersPresentationFeature()
         }
@@ -51,10 +74,12 @@ struct OrdersPresentationFeatureTransitionTests {
         // When
         await store.send(.destination(.dismiss)) {
             $0.destination = nil
+            $0.queue.pendingNotice = nil
+            $0.notice = notice
         }
 
         // Then
-        #expect(store.state.destination == nil)
+        #expect(store.state.notice == notice)
         #expect(store.state.queue.isFormClosing == false)
     }
 
@@ -146,7 +171,7 @@ struct OrdersPresentationFeatureTransitionTests {
         #expect(store.state.queue.isFormClosing)
     }
 
-    /// 驗證沒有表單且沒有等候中的轉場時，收到通知直接設為 `destination`，`pendingNotice` 不留下
+    /// 驗證沒有表單且沒有等候中的轉場時，收到通知直接設為 `notice`，`pendingNotice` 不留下
     @Test
     func noticeRequested_無表單_直接呈現通知() async {
         // Given
@@ -157,11 +182,53 @@ struct OrdersPresentationFeatureTransitionTests {
 
         // When
         await store.send(.noticeRequested(notice)) {
-            $0.destination = notice
+            $0.notice = notice
         }
 
         // Then
         #expect(store.state.queue.pendingNotice == nil)
+    }
+
+    /// 驗證已有寫入失敗通知時，第二次失敗不替換目前通知或寫入暫存
+    @Test
+    func noticeRequested_通知顯示中收到新通知_保留原通知() async {
+        // Given
+        let first = OrdersPresentationFeatureTestSupport.failureNotice("第一則失敗")
+        let second = OrdersPresentationFeatureTestSupport.failureNotice("第二則失敗")
+        var initial = OrdersPresentationFeature.State()
+        initial.notice = first
+        let store = TestStore(initialState: initial) {
+            OrdersPresentationFeature()
+        }
+
+        // When
+        await store.send(.noticeRequested(second))
+
+        // Then
+        #expect(store.state.notice == first)
+        #expect(store.state.queue.pendingNotice == nil)
+    }
+
+    /// 驗證刪除確認開啟中收到寫入失敗時，保留確認框並暫存通知
+    @Test
+    func noticeRequested_刪除確認開啟中_保留確認並暫存通知() async {
+        // Given
+        let confirmation: OrdersPresentationFeature.Destination.State = .alert(
+            OrdersFeatureTestSupport.expectedDeletionConfirmation(orderID: "A", customerName: "甲")
+        )
+        let notice = OrdersPresentationFeatureTestSupport.failureNotice("寫入失敗")
+        let initial = OrdersPresentationFeatureTestSupport.makeState(destination: confirmation)
+        let store = TestStore(initialState: initial) {
+            OrdersPresentationFeature()
+        }
+
+        // When
+        await store.send(.noticeRequested(notice)) {
+            $0.queue.pendingNotice = notice
+        }
+
+        // Then
+        #expect(store.state.destination == confirmation)
     }
 
     /// 驗證合併候選完成時清空目的地、標記表單關閉中並等待合併確認，500ms 後送出確認通知
@@ -169,7 +236,7 @@ struct OrdersPresentationFeatureTransitionTests {
     func mergeCandidateCompleted_合併候選完成_清空目的地並於500ms後送出確認() async {
         // Given
         let clock = TestClock()
-        let merged = Self.mergedOrder()
+        let merged = mergedOrder()
         let initial = OrdersPresentationFeatureTestSupport.makeState(
             destination: OrdersPresentationFeatureTestSupport.mergeDestination()
         )
@@ -197,7 +264,7 @@ struct OrdersPresentationFeatureTransitionTests {
     func noticeRequested_500ms前到達的通知_暫存且確認尚未送出() async {
         // Given
         let clock = TestClock()
-        let merged = Self.mergedOrder()
+        let merged = mergedOrder()
         let notice = OrdersPresentationFeatureTestSupport.failureNotice("延遲期間失敗")
         let initial = OrdersPresentationFeatureTestSupport.makeState(
             destination: OrdersPresentationFeatureTestSupport.mergeDestination()
@@ -232,7 +299,7 @@ private extension OrdersPresentationFeatureTransitionTests {
     /// 以字面值建立來源為 A 與 B 的合併後訂單，供轉場輸入與通知內容比對
     ///
     /// - Returns: 合併後的訂單值，作為測試的輸入
-    static func mergedOrder() -> LedgerOrder {
+    func mergedOrder() -> LedgerOrder {
         LedgerOrder.fixture(
             customer: LedgerCustomer(name: "測試客戶", initials: "TC", tier: .regular),
             status: .confirmed,

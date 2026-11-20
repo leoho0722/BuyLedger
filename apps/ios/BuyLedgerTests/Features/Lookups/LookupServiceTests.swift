@@ -122,11 +122,11 @@ struct LookupServiceTests {
         #expect(categories == ["保留項目"])
     }
 
-    /// 驗證四種主檔各有一筆資料時，單次讀取回傳含全部種類項目的完整目錄，沒有讀取失敗的種類
+    /// 驗證既有名稱主檔都有資料且費用項目為空時，單次讀取仍回傳完整目錄且沒有失敗種類
     ///
     /// - Throws: 資料庫寫入失敗時丟出 `PersistenceError`
     @Test
-    func fetchCatalog_四種主檔各有一筆_回傳完整目錄且沒有失敗種類() async throws {
+    func fetchCatalog_既有名稱主檔有資料且費用項目為空_回傳完整目錄且沒有失敗種類() async throws {
         // Given
         let service = LookupServiceTestSupport.makeService(
             database: BuyLedgerDatabaseTestSupport.makeInMemoryDatabase()
@@ -136,7 +136,7 @@ struct LookupServiceTests {
         }
         let expected = LookupCatalogReadResult(
             catalog: LookupCatalog(
-                orderSources: ["項目"],
+                orderSourceInfos: [.fixture(name: "項目")],
                 categories: ["項目"],
                 paymentMethods: [PaymentMethodInfo(name: "項目", flags: .none)],
                 reconciliationStatuses: ["項目"]

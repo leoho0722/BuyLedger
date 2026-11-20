@@ -63,7 +63,7 @@ final class DashboardAdaptiveLayoutUITests: BLUITestCase {
         let navigator = AppNavigator(app: app)
         let layout = try navigator.rootLayout()
         try XCTSkipUnless(layout == .regular, "閱讀區上限只適用 regular 根導覽的寬版視窗")
-        let dashboard = try DashboardScreen.open(in: app)
+        let dashboard = try DashboardScreen(app: app).open()
         try requireCondition(dashboard.waitUntilReady(), in: app, "總覽畫面未就緒")
 
         // When
@@ -111,7 +111,7 @@ private extension DashboardAdaptiveLayoutUITests {
         in app: XCUIApplication,
         required: [BLAccessibilityID.Dashboard.KPI]
     ) throws(UITestError) -> [BLAccessibilityID.Dashboard.KPI: String] {
-        let dashboard = try DashboardScreen.open(in: app)
+        let dashboard = try DashboardScreen(app: app).open()
         try requireCondition(dashboard.waitUntilReady(), in: app, "總覽畫面未就緒")
         var values: [BLAccessibilityID.Dashboard.KPI: String] = [:]
         for kpi in required {

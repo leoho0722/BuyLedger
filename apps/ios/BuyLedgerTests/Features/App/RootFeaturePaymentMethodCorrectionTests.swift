@@ -15,6 +15,7 @@ import Testing
 @MainActor
 struct RootFeaturePaymentMethodCorrectionTests {
 
+    // spectra-scenario: lookup-management / Edit a payment method's name and flags
     /// 驗證確認付款方式更正後，服務寫入並回傳正規化的訂單，各頁與訂單都換成同一份訂單
     @Test
     func more_確認付款方式更正_轉送相同正規化訂單() async {
@@ -28,12 +29,13 @@ struct RootFeaturePaymentMethodCorrectionTests {
             reconciliationStatus: "待對帳",
             isCashOnDelivery: true
         )
-        let normalized = RootFeatureTestSupport.rebuiltOrder(
-            original,
-            paymentMethod: "orders.edit.label.bankTransfer",
-            reconciliationStatus: "",
+        let normalized = LedgerOrder.fixture(
+            id: "BL-PM-EDIT",
+            chargedAmount: 5_000,
             cardlessDeductionAmount: 0,
             cardlessSupplementAmount: 0,
+            paymentMethod: "orders.edit.label.bankTransfer",
+            reconciliationStatus: "",
             isCashOnDelivery: false
         )
         let plan = PaymentMethodEditPlan(
@@ -134,8 +136,8 @@ struct RootFeaturePaymentMethodCorrectionTests {
             plan
         )
         await store.receive(\.more.delegate.paymentMethodEdited, plan)
-        await store.receive(\.orders.rootRequest.paymentMethodFlagsApply, [normalized])
-        await store.receive(\.orders.writes.paymentMethodFlagsApplyRequested, [normalized]) {
+        await store.receive(\.orders.rootRequest.storedOrdersApply, [normalized])
+        await store.receive(\.orders.writes.storedOrdersApplyRequested, [normalized]) {
             $0.dashboard.orders = [normalized]
             $0.insights.orders = [normalized]
         }
@@ -157,6 +159,7 @@ struct RootFeaturePaymentMethodCorrectionTests {
         await store.finish()
     }
 
+    // spectra-scenario: lookup-management / Declining leaves everything unchanged
     /// 驗證取消付款方式更正時，訂單與付款方式清單都保持原樣，不寫入任何變更
     ///
     /// - Note: 未覆寫付款方式寫入的依賴，若被呼叫會使測試失敗
@@ -180,7 +183,9 @@ struct RootFeaturePaymentMethodCorrectionTests {
         state.orders.$orders.withLock {
             $0 = [original]
         }
-        state.more.catalog.$catalog.withLock { $0.paymentMethods = [originalMaster] }
+        state.more.catalog.$catalog.withLock {
+            $0.paymentMethods = [originalMaster]
+        }
         state.more.path[id: 0, case: \.paymentMethodManagement]?.correction.pendingRequest = request
         state.more.path[id: 0, case: \.paymentMethodManagement]?
             .destination = .retroactiveConfirmation(affectedOrderCount: 1)
@@ -217,6 +222,7 @@ struct RootFeaturePaymentMethodCorrectionTests {
         await store.finish()
     }
 
+    // spectra-scenario: lookup-management / Recomputation and lookup update are atomic
     /// 驗證付款方式更正寫入失敗時，訂單與付款方式清單都保留原樣，並顯示寫入失敗的提示
     @Test
     func more_付款方式更正寫入失敗_保留訂單與主檔() async {
@@ -238,22 +244,29 @@ struct RootFeaturePaymentMethodCorrectionTests {
         state.orders.$orders.withLock {
             $0 = [original]
         }
-        state.more.catalog.$catalog.withLock { $0.paymentMethods = [originalMaster] }
+        state.more.catalog.$catalog.withLock {
+            $0.paymentMethods = [originalMaster]
+        }
         state.more.path[id: 0, case: \.paymentMethodManagement]?.correction.pendingRequest = request
         state.more.path[id: 0, case: \.paymentMethodManagement]?
             .destination = .retroactiveConfirmation(affectedOrderCount: 1)
-        let failingApply: LookupService.ApplyPaymentMethodEdit = { _, _, _ throws(PersistenceError) in
-            throw .saveFailed(underlying: TestDependencies.makeUnderlyingError(message: "boom"))
+        let expectedNotice = AlertState<PaymentMethodManagementFeature.Destination.Alert> {
+            TextState("orders.list.label.operationFailed")
+        } actions: {
+            ButtonState(role: .cancel) {
+                TextState("orders.merge.label.ok")
+            }
+        } message: {
+            TextState("orders.lookup.message.paymentMethodEdit")
         }
-        let expectedNotice = PaymentMethodManagementFeatureTestSupport.writeFailureAlert(
-            message: "orders.lookup.message.paymentMethodEdit"
-        )
         let store = TestStore(initialState: state) {
             RootFeature()
         } withDependencies: {
             $0.date = .constant(TestDependencies.fixedNow)
             $0.calendar = TestDependencies.fixedCalendar
-            $0.lookupService.applyPaymentMethodEdit = failingApply
+            $0.lookupService.applyPaymentMethodEdit = { _, _, _ throws(PersistenceError) in
+                throw .saveFailed(underlying: TestDependencies.makeUnderlyingError(message: "boom"))
+            }
         }
 
         // When

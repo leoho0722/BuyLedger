@@ -18,14 +18,14 @@ final class OrderEditRenamedCategoryUITests: BLUITestCase {
     func testCategoryPickerTapped_商品類別改名後_新訂單選擇器只顯示新名稱() throws {
         // Given
         let app = try launch(LaunchOptions(seed: .minimalOrders))
-        let lookupManagement = try LookupManagementScreen.open(.categories, in: app)
+        let lookupManagement = try LookupManagementScreen(app: app).open(.categories)
         try lookupManagement.renameItem(from: "服飾", to: "衣著")
         try requireCondition(
             lookupManagement.itemRow(named: "衣著").waitForExistence(timeout: 10),
             in: app,
             "改名後商品類別清單未出現「衣著」"
         )
-        let orders = try OrdersScreen.open(in: app)
+        let orders = try OrdersScreen(app: app).open()
         try requireCondition(orders.waitUntilReady(), in: app, "訂單清單未出現")
         let orderEdit = try orders.tapAddOrder()
 

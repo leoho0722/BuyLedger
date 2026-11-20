@@ -17,7 +17,7 @@ struct OrderEditFeaturePaymentMethodTests {
     // MARK: - Properties
 
     /// 三種常用付款方式與對應旗標
-    private static let paymentMethodCatalog: [PaymentMethodInfo] = [
+    private let paymentMethodCatalog: [PaymentMethodInfo] = [
         PaymentMethodInfo(
             name: "信用卡",
             isCardless: false,
@@ -51,7 +51,7 @@ struct OrderEditFeaturePaymentMethodTests {
         var state = OrderEditFeature.State(
             id: UUID(0),
             options: OrderEditOptions(
-                paymentMethods: Self.paymentMethodCatalog,
+                paymentMethods: paymentMethodCatalog,
                 calendar: TestDependencies.fixedCalendar
             ),
             currentDate: TestDependencies.fixedNow
@@ -79,7 +79,7 @@ struct OrderEditFeaturePaymentMethodTests {
         var state = OrderEditFeature.State(
             id: UUID(0),
             options: OrderEditOptions(
-                paymentMethods: Self.paymentMethodCatalog,
+                paymentMethods: paymentMethodCatalog,
                 calendar: TestDependencies.fixedCalendar
             ),
             currentDate: TestDependencies.fixedNow
@@ -105,7 +105,7 @@ struct OrderEditFeaturePaymentMethodTests {
         var state = OrderEditFeature.State(
             id: UUID(0),
             options: OrderEditOptions(
-                paymentMethods: Self.paymentMethodCatalog,
+                paymentMethods: paymentMethodCatalog,
                 calendar: TestDependencies.fixedCalendar
             ),
             currentDate: TestDependencies.fixedNow

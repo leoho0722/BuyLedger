@@ -5,71 +5,57 @@
 //  Created by Leo Ho on 2026/9/26.
 //
 
-import ComposableArchitecture
 import Foundation
-import SwiftData
 import Testing
 
 @testable import BuyLedger
 
-/// `OrderService` 的單元測試，涵蓋合併流程中來源查詢失敗如何包裝成持久層讀取錯誤
+/// `OrderService` 的單元測試，涵蓋資料庫替身回報寫入錯誤時合併入口保留錯誤包裝
 struct OrderServiceMergeFailureMappingTests {
 
-    /// 驗證合併時查詢來源訂單失敗，回報持久層讀取錯誤並保留底層錯誤，且不寫入合併結果
+    /// 驗證資料庫替身在合併寫入後回報持久層錯誤時，Service 保留錯誤與底層說明，且交易不落盤
     ///
-    /// - Throws: 核對用的 `ModelContext` 查詢失敗時丟出 SwiftData 底層錯誤；未取得合併錯誤、錯誤不是
-    ///   `.storage(.fetchFailed(underlying:))` 時由 `#require` 丟出測試斷言錯誤
+    /// - Throws: 種子寫入或訂單讀取失敗時丟出 `.saveFailed(underlying:)` 或
+    ///   `.fetchFailed(underlying:)`；未取得預期錯誤或來源訂單時由 `#require` 丟出測試斷言錯誤
     @Test
-    func mergeOrders_來源查詢失敗_包裝為持久層讀取錯誤() throws {
+    func mergeOrders_資料庫回報讀取錯誤_保留持久層錯誤包裝() async throws {
         // Given
-        let modelContainer = TestContainerCreationLock.withLock {
-            PersistenceContainer.makeInMemory(for: .testing)
-        }
-        let context = ModelContext(modelContainer)
-        let hasFetchedConsumedOrders = LockIsolated(false)
+        let source = OrderServiceTestSupport.makeOrder(id: "ORDER-MERGE-FAIL-SOURCE")
+        let database = BuyLedgerDatabaseTestSupport.makeInMemoryDatabase()
+        try await OrderServiceTestSupport.seed([source], database: database)
+        let mock = MockBuyLedgerDatabase(database: database)
+        let underlyingError = TestDependencies.makeUnderlyingError(message: "來源查詢失敗")
+        mock.mode = .writeFailureAfterBody(
+            error: OrderError.storage(.fetchFailed(underlying: underlyingError))
+        )
+        let service = OrderServiceTestSupport.makeService(database: mock)
         var actualError: OrderError?
 
         // When
         do {
-            try OrderService.mergeOrders(
+            try await service.mergeOrders(
                 OrderServiceTestSupport.makeOrder(id: "ORDER-MERGE-FAIL-RESULT"),
-                consumedIDs: ["ORDER-MERGE-FAIL-SOURCE"],
-                in: context
-            ) { _ throws(PersistenceError) in
-                hasFetchedConsumedOrders.setValue(true)
-                throw PersistenceError.fetchFailed(
-                    underlying: TestDependencies.makeUnderlyingError(message: "來源查詢失敗")
-                )
-            }
+                [source.id]
+            )
         } catch {
             actualError = error
         }
 
         // Then
         let error = try #require(actualError)
-        #expect(hasFetchedConsumedOrders.value)
-        let actualStorageError: PersistenceError?
+        let actualFailureDescription: String?
         switch error {
-        case .storage(let storageError):
-            actualStorageError = storageError
+        case .storage(.fetchFailed(let underlying)):
+            actualFailureDescription = underlying.localizedDescription
 
-        case .identifierCollision:
-            actualStorageError = nil
+        case .identifierCollision, .storage(.saveFailed), .storage(.containerCreationFailed):
+            actualFailureDescription = nil
         }
-        let storageError = try #require(actualStorageError)
-        let actualFetchFailure: (any Error)?
-        switch storageError {
-        case .fetchFailed(let underlying):
-            actualFetchFailure = underlying
-
-        case .saveFailed, .containerCreationFailed:
-            actualFetchFailure = nil
-        }
-        let fetchFailure = try #require(actualFetchFailure)
-        #expect(fetchFailure.localizedDescription == "來源查詢失敗")
-        let persistedIDs = try ModelContext(modelContainer)
-            .fetch(FetchDescriptor<OrderRecord>())
-            .map(\.id)
-        #expect(persistedIDs.isEmpty, "static 合併方法不得自行 save 尚未完成的合併結果")
+        let failureDescription = try #require(actualFailureDescription)
+        #expect(failureDescription == "來源查詢失敗")
+        let stored = try await service.fetchOrders()
+        #expect(stored.map(\.id) == [source.id])
+        let storedSource = try #require(stored.first)
+        #expect(storedSource.status == source.status)
     }
 }

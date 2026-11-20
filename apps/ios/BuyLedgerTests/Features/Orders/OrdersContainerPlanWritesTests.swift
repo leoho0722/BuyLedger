@@ -139,9 +139,7 @@ struct OrdersContainerPlanWritesTests {
         let outcome = OrdersContainerPlan.writeResult(.failed(scenario.failure), state: state)
 
         // Then
-        let expected = OrdersPresentationFeature.Destination.State.alert(
-            Self.expectedWriteFailureAlert(scenario.message)
-        )
+        let expected = OrdersFeatureTestSupport.failureNotice(scenario.message)
         #expect(outcome.shouldPopUnavailableDetails == scenario.shouldPopUnavailableDetails)
         #expect(outcome.notice == expected)
     }
@@ -176,28 +174,5 @@ extension OrdersContainerPlanWritesTests {
 
         /// 通知內容的本地化訊息
         let message: LocalizedStringResource
-    }
-}
-
-// MARK: - Private Method
-
-private extension OrdersContainerPlanWritesTests {
-
-    /// 建立寫入失敗的一次性通知，只有「知道了」按鈕且訊息為傳入的本地化鍵
-    ///
-    /// - Parameter message: 通知顯示的本地化訊息
-    /// - Returns: `AlertState` 值，標題為固定的本地化鍵
-    static func expectedWriteFailureAlert(
-        _ message: LocalizedStringResource
-    ) -> AlertState<OrdersPresentationFeature.Destination.Alert> {
-        AlertState {
-            TextState("orders.list.label.operationFailed")
-        } actions: {
-            ButtonState(role: .cancel) {
-                TextState("orders.merge.label.ok")
-            }
-        } message: {
-            TextState(message)
-        }
     }
 }

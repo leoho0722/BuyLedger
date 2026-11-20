@@ -21,13 +21,14 @@ struct PaymentMethodManagementView: View {
     /// 顯示付款方式清單與操作入口
     var body: some View {
         LookupItemList(
-            classificationForName: {
-                store.state.classification(for: $0)
-            },
+            footerText: "orders.lookup.message.paymentMethodGuide",
             hasLoadFailed: store.hasLoadFailed,
             items: store.items,
-            kind: .paymentMethod
+            kind: .paymentMethod,
+            rowAction: .edit
         ) {
+            LookupItemRow(classification: store.state.classification(for: $0), name: $0)
+        } onDelete: {
             store.send(.view(.deleteButtonTapped(name: $0)))
         } onEdit: {
             store.send(.view(.editButtonTapped(name: $0)))

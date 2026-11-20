@@ -49,7 +49,7 @@ struct OrdersFeatureOptionWriteFailuresTests {
         await store.finish()
     }
 
-    /// 驗證新增類別寫入失敗後，表單關好時失敗通知改為目前呈現的 `destination`，`pendingNotice` 清空
+    /// 驗證新增類別寫入失敗後，表單關好時失敗通知設進獨立的 `notice`，`pendingNotice` 清空
     @Test
     func formSheetDismissed_新增類別寫入失敗後表單關好_才呈現失敗通知() async {
         // Given
@@ -71,11 +71,11 @@ struct OrdersFeatureOptionWriteFailuresTests {
         await store.send(.view(.formSheetDismissed)) {
             $0.presentation.queue.isFormClosing = false
             $0.presentation.queue.pendingNotice = nil
-            $0.presentation.destination = notice
+            $0.presentation.notice = notice
         }
 
         // Then
-        #expect(store.state.presentation.destination == notice)
+        #expect(store.state.presentation.notice == notice)
         #expect(store.state.presentation.queue.pendingNotice == nil)
     }
 }

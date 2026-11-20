@@ -5,6 +5,8 @@
 //  Created by Leo Ho on 2026/10/9.
 //
 
+import ComposableArchitecture
+
 /// 管理三種 sheet、合併轉場與一次性通知的先後，關閉動畫結束才呈現通知
 struct OrdersPresentationQueue: Equatable {
 
@@ -16,8 +18,8 @@ struct OrdersPresentationQueue: Equatable {
     /// 候選 sheet 完成後是否仍在等待合併確認表單，通知不得搶先呈現
     var isAwaitingMergeConfirmation = false
 
-    /// 三種 sheet 開啟、關閉或合併轉場中到達的最新通知
-    var pendingNotice: OrdersPresentationFeature.Destination.State?
+    /// 目的地開啟、sheet 關閉或合併轉場中到達的最新通知
+    var pendingNotice: AlertState<OrdersPresentationFeature.Destination.Alert>?
 
     /// 500ms 已到但候選 sheet 尚未關好時，等待關閉回呼的確認表單
     var pendingMergeConfirmation: OrdersPresentationFeature.Destination.State?
@@ -27,19 +29,24 @@ struct OrdersPresentationQueue: Equatable {
 
 extension OrdersPresentationQueue {
 
-    /// 呈現通知；sheet 或合併轉場受保護期間只保留最新一則
+    /// 依目前的目的地與通知狀態，丟棄、暫存或呈現新通知
     ///
     /// - Parameters:
     ///   - notice: 要呈現的通知
     ///   - destination: 容器目前的目的地
+    ///   - presentedNotice: 正在呈現的通知
     mutating func present(
-        _ notice: OrdersPresentationFeature.Destination.State,
-        in destination: inout OrdersPresentationFeature.Destination.State?
+        _ notice: AlertState<OrdersPresentationFeature.Destination.Alert>,
+        while destination: OrdersPresentationFeature.Destination.State?,
+        into presentedNotice: inout AlertState<OrdersPresentationFeature.Destination.Alert>?
     ) {
-        if isFormClosing || isAwaitingMergeConfirmation || isFormOpen(destination) {
+        guard presentedNotice == nil else {
+            return
+        }
+        if isFormClosing || isAwaitingMergeConfirmation || destination != nil {
             pendingNotice = notice
         } else {
-            destination = notice
+            presentedNotice = notice
         }
     }
 
@@ -49,8 +56,11 @@ extension OrdersPresentationQueue {
     mutating func markFormClosing(
         dismissing destination: OrdersPresentationFeature.Destination.State?
     ) {
-        if isFormOpen(destination) {
+        switch destination {
+        case .edit?, .merge?, .aiSummary?:
             beginFormClosing()
+        case .alert?, nil:
+            break
         }
     }
 
@@ -84,9 +94,12 @@ extension OrdersPresentationQueue {
 
     /// sheet 關好後先呈現已就緒的合併確認表單，其次才取出暫存通知
     ///
-    /// - Parameter destination: 容器目前的目的地
+    /// - Parameters:
+    ///   - destination: 容器目前的目的地
+    ///   - presentedNotice: 正在呈現的通知
     mutating func finishFormClosing(
-        into destination: inout OrdersPresentationFeature.Destination.State?
+        into destination: inout OrdersPresentationFeature.Destination.State?,
+        presenting presentedNotice: inout AlertState<OrdersPresentationFeature.Destination.Alert>?
     ) {
         isFormClosing = false
         if let pendingMergeConfirmation {
@@ -95,29 +108,26 @@ extension OrdersPresentationQueue {
             isAwaitingMergeConfirmation = false
             return
         }
-        guard !isAwaitingMergeConfirmation, !isFormOpen(destination), let pendingNotice else {
+        presentPendingNotice(while: destination, into: &presentedNotice)
+    }
+
+    /// 目的地與通知已清空且沒有轉場時，釋出暫存通知
+    ///
+    /// - Parameters:
+    ///   - destination: 容器目前的目的地
+    ///   - presentedNotice: 正在呈現的通知
+    mutating func presentPendingNotice(
+        while destination: OrdersPresentationFeature.Destination.State?,
+        into presentedNotice: inout AlertState<OrdersPresentationFeature.Destination.Alert>?
+    ) {
+        guard !isFormClosing,
+              !isAwaitingMergeConfirmation,
+              destination == nil,
+              presentedNotice == nil,
+              let pendingNotice else {
             return
         }
-        destination = pendingNotice
+        presentedNotice = pendingNotice
         self.pendingNotice = nil
-    }
-}
-
-// MARK: - Private Method
-
-private extension OrdersPresentationQueue {
-
-    /// 判斷目前是否為任一受保護的 sheet
-    ///
-    /// - Parameter destination: 要檢查的目的地
-    /// - Returns: 編輯、合併候選或 AI 摘要 sheet 開啟時為 `true`
-    func isFormOpen(_ destination: OrdersPresentationFeature.Destination.State?) -> Bool {
-        switch destination {
-        case .edit?, .merge?, .aiSummary?:
-            return true
-
-        case .alert?, nil:
-            return false
-        }
     }
 }

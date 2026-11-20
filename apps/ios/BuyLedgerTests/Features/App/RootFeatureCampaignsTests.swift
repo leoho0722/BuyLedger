@@ -80,10 +80,7 @@ struct RootFeatureCampaignsTests {
         var renamedCampaign = campaign
         renamedCampaign.name = "三月日本團 (補)"
         renamedCampaign.closeDate = TestDependencies.fixedNow
-        let cascade = OrdersCascadeOperations.Request.campaignRenamed(
-            from: " \n三月日本團 \t",
-            to: "三月日本團 (補)"
-        )
+        let cascade = OrdersCascadeRequest.campaignRenamed(from: " \n三月日本團 \t", to: "三月日本團 (補)")
         var initial = CampaignIntegrationTestSupport.makeRootState(
             campaigns: [campaign],
             orders: [multi, other]

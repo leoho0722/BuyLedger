@@ -26,7 +26,8 @@ extension OrdersListQuery {
         return OrderListSnapshot(
             orders: orders,
             ids: ids,
-            isAllSelected: isAllFilteredSelected(ids: ids, selectedOrderIDs: state.selectedOrderIDs)
+            // 非空篩選結果全部已勾選才為真，不排除篩選外的勾選
+            isAllSelected: !ids.isEmpty && ids.allSatisfy { state.selectedOrderIDs.contains($0) }
         )
     }
 
@@ -215,23 +216,5 @@ extension OrdersListQuery {
             return .failed(errorMessage)
         }
         return .loading
-    }
-}
-
-// MARK: - Private Method
-
-private extension OrdersListQuery {
-
-    /// 判斷非空篩選結果是否全部已勾選，不排除篩選外的勾選
-    ///
-    /// - Parameters:
-    ///   - ids: 已篩選的訂單識別值
-    ///   - selectedOrderIDs: 已勾選的訂單識別值
-    /// - Returns: 至少一筆篩選結果且每筆都已勾選時為真
-    static func isAllFilteredSelected(
-        ids: [LedgerOrder.ID],
-        selectedOrderIDs: Set<LedgerOrder.ID>
-    ) -> Bool {
-        !ids.isEmpty && ids.allSatisfy { selectedOrderIDs.contains($0) }
     }
 }

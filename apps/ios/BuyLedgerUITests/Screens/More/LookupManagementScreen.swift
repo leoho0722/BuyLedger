@@ -28,6 +28,12 @@ extension LookupManagementScreen {
 
         /// 付款方式
         case paymentMethods
+
+        /// 訂單來源
+        case orderSources
+
+        /// 費用項目
+        case feeItems
     }
 
     /// 刪除主檔項目的觸發方式
@@ -74,23 +80,14 @@ extension LookupManagementScreen {
             .count
     }
 
-    /// 清單標題的文字，例如「目前已建立 4 項」；標題不存在時為空字串
-    var itemCountHeaderLabel: String {
-        app.descendants(matching: .any)[BLAccessibilityID.LookupManagement.itemCountHeader]
-            .firstMatch
-            .label
-    }
-
-    /// 名稱表單的文字值
-    ///
-    /// - Parameter timeout: 等待欄位出現的秒數
-    /// - Returns: 名稱欄的文字值；元素不存在或值不是字串時為 `nil`
-    func nameFieldValue(timeout: TimeInterval = 10) -> String? {
-        let field = app.textFields[BLAccessibilityID.LookupManagement.nameField]
-        guard field.waitForExistence(timeout: timeout) else {
+    /// 清單標題的文字，例如「目前已建立 4 項」；標題不存在或沒有文字時為 `nil`
+    var itemCountHeaderLabel: String? {
+        let identifier = BLAccessibilityID.LookupManagement.itemCountHeader
+        let header = app.descendants(matching: .any)[identifier].firstMatch
+        guard header.exists, !header.label.isEmpty else {
             return nil
         }
-        return field.value as? String
+        return header.label
     }
 
     /// 目前呈現中的名稱表單數量，用來確認表單沒有疊出第二層
@@ -100,6 +97,11 @@ extension LookupManagementScreen {
         app.descendants(matching: .any)
             .matching(identifier: BLAccessibilityID.LookupManagement.nameEditorRoot)
             .count
+    }
+
+    /// 目前原生 alert 的標題與訊息文字，用來比對通知顯示是否更新
+    var presentedAlertTexts: [String] {
+        app.alerts.staticTexts.allElementsBoundByIndex.map(\.label)
     }
 
     /// 名稱表單的根元素，用來等待表單關閉
@@ -118,18 +120,16 @@ extension LookupManagementScreen {
     ///
     /// - Parameters:
     ///   - kind: 主檔項目種類
-    ///   - app: 受測 App
     ///   - file: 失敗時回報的檔案位置
     ///   - line: 失敗時回報的行號
     /// - Returns: 已進入前景的主檔管理頁
     /// - Throws: 分頁、入口或主檔前景未就緒時丟出測試錯誤
     @discardableResult
-    static func open(
+    func open(
         _ kind: Kind,
-        in app: XCUIApplication,
         file: StaticString = #filePath,
         line: UInt = #line
-    ) throws(UITestError) -> LookupManagementScreen {
+    ) throws(UITestError) -> Self {
         let root = RootNavigationScreen(app: app)
         try root.goToMore(file: file, line: line)
         let row: BLAccessibilityID.More.Row
@@ -139,6 +139,12 @@ extension LookupManagementScreen {
 
         case .paymentMethods:
             row = .paymentMethods
+
+        case .orderSources:
+            row = .orderSources
+
+        case .feeItems:
+            row = .feeItems
         }
         let entry = app.descendants(matching: .any)[BLAccessibilityID.More.row(row)]
         try entry.tapAfterWaiting(in: app, file: file, line: line)
@@ -153,7 +159,19 @@ extension LookupManagementScreen {
             file: file,
             line: line
         )
-        return LookupManagementScreen(app: app)
+        return self
+    }
+
+    /// 讀取名稱表單的文字值
+    ///
+    /// - Parameter timeout: 等待欄位出現的秒數
+    /// - Returns: 名稱欄的文字值；元素不存在或值不是字串時為 `nil`
+    func nameFieldValue(timeout: TimeInterval = 10) -> String? {
+        let field = app.textFields[BLAccessibilityID.LookupManagement.nameField]
+        guard field.waitForExistence(timeout: timeout) else {
+            return nil
+        }
+        return field.value as? String
     }
 
     /// 開啟既有付款方式的編輯表單，不改動名稱
@@ -172,16 +190,75 @@ extension LookupManagementScreen {
     ) throws(UITestError) -> PaymentMethodEditorScreen {
         let row = itemRow(named: name)
         guard row.waitUntilHittable(timeout: 10) else {
-            try app.stopWithDiagnostics(
-                "付款方式「\(name)」列未出現或無法操作",
-                file: file,
-                line: line
-            )
+            try app.stopWithDiagnostics("付款方式「\(name)」列未出現或無法操作", file: file, line: line)
         }
         row.swipeLeft()
         let editButton = app.buttons[BLAccessibilityID.LookupManagement.editButton(name)]
         try editButton.tapAfterWaiting(in: app, file: file, line: line)
         let editor = PaymentMethodEditorScreen(app: app)
+        try editor.requireReady(file: file, line: line)
+        return editor
+    }
+
+    /// 開啟指定費用項目的編輯表單，不改動內容
+    ///
+    /// - Parameters:
+    ///   - name: 目前的費用項目名稱
+    ///   - file: 失敗時回報的檔案位置
+    ///   - line: 失敗時回報的行號
+    /// - Returns: 已就緒的費用項目編輯表單
+    /// - Throws: 支援的 UI 操作或等待失敗時丟出測試錯誤
+    @discardableResult
+    func openFeeItemEditor(
+        named name: String,
+        file: StaticString = #filePath,
+        line: UInt = #line
+    ) throws(UITestError) -> FeeItemEditScreen {
+        try revealAndTapEditButton(named: name, file: file, line: line)
+        let editor = FeeItemEditScreen(app: app)
+        try editor.requireReady(file: file, line: line)
+        return editor
+    }
+
+    /// 點新增按鈕開啟費用項目的新增表單，不輸入內容
+    ///
+    /// - Parameters:
+    ///   - file: 失敗時回報的檔案位置
+    ///   - line: 失敗時回報的行號
+    /// - Returns: 已就緒的費用項目新增表單
+    /// - Throws: 支援的 UI 操作或等待失敗時丟出測試錯誤
+    @discardableResult
+    func tapAddFeeItem(
+        file: StaticString = #filePath,
+        line: UInt = #line
+    ) throws(UITestError) -> FeeItemEditScreen {
+        try addButton.tapAfterWaiting(
+            in: app,
+            elementName: "費用項目新增按鈕",
+            file: file,
+            line: line
+        )
+        let editor = FeeItemEditScreen(app: app)
+        try editor.requireReady(file: file, line: line)
+        return editor
+    }
+
+    /// 開啟指定訂單來源的編輯表單，不改動內容
+    ///
+    /// - Parameters:
+    ///   - name: 目前的訂單來源名稱
+    ///   - file: 失敗時回報的檔案位置
+    ///   - line: 失敗時回報的行號
+    /// - Returns: 已就緒的訂單來源編輯表單
+    /// - Throws: 支援的 UI 操作或等待失敗時丟出測試錯誤
+    @discardableResult
+    func openOrderSourceEditor(
+        named name: String,
+        file: StaticString = #filePath,
+        line: UInt = #line
+    ) throws(UITestError) -> OrderSourceEditScreen {
+        try revealAndTapEditButton(named: name, file: file, line: line)
+        let editor = OrderSourceEditScreen(app: app)
         try editor.requireReady(file: file, line: line)
         return editor
     }
@@ -238,11 +315,7 @@ extension LookupManagementScreen {
     ) throws(UITestError) {
         let row = itemRow(named: oldName)
         guard row.waitUntilHittable(timeout: 10) else {
-            try app.stopWithDiagnostics(
-                "主檔「\(oldName)」列未出現或無法操作",
-                file: file,
-                line: line
-            )
+            try app.stopWithDiagnostics("主檔「\(oldName)」列未出現或無法操作", file: file, line: line)
         }
         row.swipeLeft()
         let renameButton = app.buttons[BLAccessibilityID.LookupManagement.renameButton(oldName)]
@@ -313,11 +386,7 @@ extension LookupManagementScreen {
     ) throws(UITestError) {
         let row = itemRow(named: name)
         guard row.waitUntilHittable(timeout: 10) else {
-            try app.stopWithDiagnostics(
-                "主檔「\(name)」列未出現或無法操作",
-                file: file,
-                line: line
-            )
+            try app.stopWithDiagnostics("主檔「\(name)」列未出現或無法操作", file: file, line: line)
         }
         switch trigger {
         case .swipe:
@@ -377,15 +446,20 @@ extension LookupManagementScreen {
     ///   - text: 要續打的文字
     ///   - file: 失敗時回報的檔案位置
     ///   - line: 失敗時回報的行號
-    /// - Note: 欄位已聚焦時不再點擊；未聚焦時由共用輸入 helper 取得焦點
     /// - Throws: 支援的 UI 操作或等待失敗時丟出測試錯誤
+    /// - Note: 欄位已聚焦時不再點擊；未聚焦時由共用輸入 helper 取得焦點
     func appendName(
         _ text: String,
         file: StaticString = #filePath,
         line: UInt = #line
     ) throws(UITestError) {
         let field = app.textFields[BLAccessibilityID.LookupManagement.nameField]
-        try field.appendText(text, in: app, file: file, line: line)
+        try field.appendText(
+            text,
+            in: app,
+            file: file,
+            line: line
+        )
     }
 
     /// 點名稱表單的取消按鈕
@@ -433,11 +507,7 @@ extension LookupManagementScreen {
     ) throws(UITestError) {
         let row = itemRow(named: name)
         guard row.waitUntilHittable(timeout: 10) else {
-            try app.stopWithDiagnostics(
-                "主檔「\(name)」列未出現或無法操作",
-                file: file,
-                line: line
-            )
+            try app.stopWithDiagnostics("主檔「\(name)」列未出現或無法操作", file: file, line: line)
         }
         row.swipeLeft()
         let renameButton = app.buttons[BLAccessibilityID.LookupManagement.renameButton(name)]
@@ -452,7 +522,7 @@ extension LookupManagementScreen {
     /// 取得指定名稱的主檔列
     ///
     /// - Parameter name: 主檔項目名稱
-    /// - Returns: 對應的主檔列元素
+    /// - Returns: 對應的無障礙主檔列元素
     func itemRow(named name: String) -> XCUIElement {
         app.descendants(matching: .any)[BLAccessibilityID.LookupManagement.row(name)]
     }
@@ -474,6 +544,18 @@ extension LookupManagementScreen {
     /// - Parameter name: 付款方式名稱
     /// - Returns: 分類值；列不存在或值不是字串時為 `nil`
     func paymentMethodClassification(named name: String) -> String? {
+        let row = itemRow(named: name)
+        guard row.exists else {
+            return nil
+        }
+        return row.value as? String
+    }
+
+    /// 讀取指定主檔列的副標題
+    ///
+    /// - Parameter name: 主檔項目名稱
+    /// - Returns: 列的 accessibility value；列不存在或值不是字串時為 `nil`
+    func itemValue(named name: String) -> String? {
         let row = itemRow(named: name)
         guard row.exists else {
             return nil
@@ -504,6 +586,32 @@ extension LookupManagementScreen: ScreenProtocol {
 
 @MainActor
 private extension LookupManagementScreen {
+
+    /// 向左滑動指定名稱的主檔列，點露出的編輯按鈕
+    ///
+    /// - Parameters:
+    ///   - name: 目前的主檔名稱
+    ///   - file: 失敗時回報的檔案位置
+    ///   - line: 失敗時回報的行號
+    /// - Throws: 列或編輯按鈕無法操作時丟出測試錯誤
+    func revealAndTapEditButton(
+        named name: String,
+        file: StaticString,
+        line: UInt
+    ) throws(UITestError) {
+        let row = itemRow(named: name)
+        guard row.waitUntilHittable(timeout: 10) else {
+            try app.stopWithDiagnostics("主檔「\(name)」列未出現或無法操作", file: file, line: line)
+        }
+        row.swipeLeft()
+        let editButton = app.buttons[BLAccessibilityID.LookupManagement.editButton(name)]
+        try editButton.tapAfterWaiting(
+            in: app,
+            elementName: "主檔編輯按鈕",
+            file: file,
+            line: line
+        )
+    }
 
     /// 在名稱表單填入內容並送出
     ///

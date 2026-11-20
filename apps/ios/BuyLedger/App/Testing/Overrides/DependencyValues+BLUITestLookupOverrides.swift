@@ -69,10 +69,61 @@ extension DependencyValues {
             lookupService.applyPaymentMethodEdit = { _, _, _ throws(PersistenceError) in
                 throw BLUITestErrorFactory.persistenceSaveFailed()
             }
+            lookupService.addFeeItem = { _ throws(PersistenceError) in
+                throw BLUITestErrorFactory.persistenceSaveFailed()
+            }
+            lookupService.removeFeeItem = { _ throws(PersistenceError) in
+                throw BLUITestErrorFactory.persistenceSaveFailed()
+            }
+            lookupService.updateFeeItem = { _, _, _ throws(PersistenceError) in
+                throw BLUITestErrorFactory.persistenceSaveFailed()
+            }
+            lookupService.updateOrderSource = { _, _, _ throws(PersistenceError) in
+                throw BLUITestErrorFactory.persistenceSaveFailed()
+            }
+            lookupService.addAcceptedPaymentMethod = { _, _ throws(PersistenceError) in
+                throw BLUITestErrorFactory.persistenceSaveFailed()
+            }
+        } else if configuration.shouldStaggerCategoryWriteFailures {
+            applyStaggeredCategoryWriteFailures(to: &lookupService)
         }
 
         self.lookupService = lookupService
         self.currencyMetadataService = currencyMetadataService
+    }
+}
+
+// MARK: - Private Method
+
+private extension DependencyValues {
+
+    /// 商品類別新增送出後讓先前的刪除立即失敗，稍後才回覆新增失敗
+    ///
+    /// - Parameter lookupService: 要覆寫商品類別新增與刪除的測試 Service
+    func applyStaggeredCategoryWriteFailures(to lookupService: inout LookupService) {
+        let (addStarted, continuation) = AsyncStream<Void>.makeStream(
+            bufferingPolicy: .bufferingNewest(1)
+        )
+        let removeItem = lookupService.removeItem
+        let addItem = lookupService.addItem
+        lookupService.removeItem = { kind, name throws(PersistenceError) in
+            guard kind == .category else {
+                return try await removeItem(kind, name)
+            }
+            var signals = addStarted.makeAsyncIterator()
+            _ = await signals.next()
+            throw BLUITestErrorFactory.persistenceSaveFailed()
+        }
+        lookupService.addItem = { kind, addition throws(PersistenceError) in
+            guard kind == .category else {
+                return try await addItem(kind, addition)
+            }
+            continuation.yield(())
+            continuation.finish()
+            // 留時間讓新增表單關好，讓 UI 測試先看到刪除失敗提示
+            try? await Task.sleep(for: .seconds(6)) // 取消延遲後仍會回傳固定的存檔失敗
+            throw BLUITestErrorFactory.persistenceSaveFailed()
+        }
     }
 }
 

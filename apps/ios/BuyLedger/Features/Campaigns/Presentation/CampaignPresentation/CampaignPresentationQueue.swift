@@ -26,17 +26,21 @@ struct CampaignPresentationQueue: Equatable {
 
 extension CampaignPresentationQueue {
 
-    /// 呈現一則通知；目的地開啟或表單關閉中先暫存 (只留最新一則)，否則直接設進通知狀態
+    /// 呈現一則通知；已有通知顯示中時丟棄新通知，目的地開啟或表單關閉中先暫存 (只留最新一則)，
+    /// 否則直接設進通知狀態
     ///
     /// - Parameters:
     ///   - notice: 要呈現的通知
     ///   - destination: 目前的目的地；非 `nil` 時先暫存通知
-    ///   - presentedNotice: 目前呈現中的通知；沒有目的地時會被新通知取代
+    ///   - presentedNotice: 目前呈現中的通知；非 `nil` 時新通知直接丟棄
     mutating func present(
         _ notice: AlertState<CampaignPresentationFeature.Destination.Alert>,
         while destination: CampaignPresentationFeature.Destination.State?,
         into presentedNotice: inout AlertState<CampaignPresentationFeature.Destination.Alert>?
     ) {
+        guard presentedNotice == nil else {
+            return
+        }
         if isFormClosing || destination != nil {
             pendingNotice = notice
         } else {
@@ -55,7 +59,7 @@ extension CampaignPresentationQueue {
     mutating func markFormClosing(
         dismissing destination: CampaignPresentationFeature.Destination.State?
     ) {
-        if isFormOpen(destination) {
+        if case .edit? = destination {
             isFormClosing = true
         }
     }
@@ -73,7 +77,7 @@ extension CampaignPresentationQueue {
         presentPendingNotice(into: &presentedNotice, while: destination)
     }
 
-    /// 目的地已關閉且表單不在關閉中時，將暫存通知移進通知狀態
+    /// 目的地與通知均未呈現且表單不在關閉中時，將暫存移進通知狀態
     ///
     /// - Parameters:
     ///   - presentedNotice: 目前呈現中的通知
@@ -82,26 +86,10 @@ extension CampaignPresentationQueue {
         into presentedNotice: inout AlertState<CampaignPresentationFeature.Destination.Alert>?,
         while destination: CampaignPresentationFeature.Destination.State?
     ) {
-        guard !isFormClosing, destination == nil, let pendingNotice else {
+        guard !isFormClosing, destination == nil, presentedNotice == nil, let pendingNotice else {
             return
         }
         presentedNotice = pendingNotice
         self.pendingNotice = nil
-    }
-}
-
-// MARK: - Private Method
-
-private extension CampaignPresentationQueue {
-
-    /// 目的地目前是否為編輯表單
-    ///
-    /// - Parameter destination: 要檢查的目的地
-    /// - Returns: 是編輯表單時為 `true`
-    func isFormOpen(_ destination: CampaignPresentationFeature.Destination.State?) -> Bool {
-        if case .edit? = destination {
-            return true
-        }
-        return false
     }
 }

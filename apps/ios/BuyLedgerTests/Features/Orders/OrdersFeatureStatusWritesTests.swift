@@ -69,7 +69,7 @@ struct OrdersFeatureStatusWritesTests {
     func list_目標為已合併_拒絕寫入並呈現失敗() async {
         // Given
         let original = LedgerOrder.fixture(id: "O1", status: .confirmed)
-        let writeFailureAlert = OrdersFeatureTestSupport.expectedWriteFailureAlert(
+        let writeFailureAlert = OrdersFeatureTestSupport.failureNotice(
             "orders.general.message.orderStatusUpdated"
         )
         let store = TestStore(initialState: OrdersFeature.State(orders: [original])) {
@@ -82,8 +82,8 @@ struct OrdersFeatureStatusWritesTests {
         // Then
         await store.receive(\.writes.statusChangeRequested)
         await store.receive(\.writes.delegate, .failed(.mergedStatusRejected))
-        await store.receive(\.presentation.noticeRequested, .alert(writeFailureAlert)) {
-            $0.presentation.destination = .alert(writeFailureAlert)
+        await store.receive(\.presentation.noticeRequested, writeFailureAlert) {
+            $0.presentation.notice = writeFailureAlert
         }
         await store.finish()
         #expect(store.state.orders == [original])
@@ -141,7 +141,7 @@ struct OrdersFeatureStatusWritesTests {
             categories: ["beauty"],
             status: .shipping
         )
-        let writeFailureAlert = OrdersFeatureTestSupport.expectedWriteFailureAlert(
+        let writeFailureAlert = OrdersFeatureTestSupport.failureNotice(
             "orders.general.message.orderStatusUpdated"
         )
         var initial = OrdersFeature.State(orders: [original])
@@ -165,8 +165,8 @@ struct OrdersFeatureStatusWritesTests {
         await store.receive(\.writes.statusChangeRequested)
         await store.receive(\.writes.statusResponse)
         await store.receive(\.writes.delegate, .failed(.status))
-        await store.receive(\.presentation.noticeRequested, .alert(writeFailureAlert)) {
-            $0.presentation.destination = .alert(writeFailureAlert)
+        await store.receive(\.presentation.noticeRequested, writeFailureAlert) {
+            $0.presentation.notice = writeFailureAlert
         }
         await store.finish()
         #expect(store.state.orders == [original])

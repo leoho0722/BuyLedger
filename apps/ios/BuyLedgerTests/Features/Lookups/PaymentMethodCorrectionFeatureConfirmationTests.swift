@@ -47,6 +47,7 @@ struct PaymentMethodCorrectionFeatureConfirmationTests {
         ),
     ]
 
+    // spectra-scenario: lookup-management / Confirmation states the blast radius
     /// 驗證三種旗標各自變更時，更正請求暫存為 `pendingRequest`，並回報需要確認及案例預期的受影響訂單筆數
     ///
     /// - Parameter scenario: 送入更正流程的付款方式旗標與預期查詢到的受影響訂單筆數
@@ -144,6 +145,7 @@ struct PaymentMethodCorrectionFeatureConfirmationTests {
         }
     }
 
+    // spectra-scenario: lookup-management / Declining leaves everything unchanged
     /// 驗證取消待確認的更正時，清除 `pendingRequest`，主檔維持原樣且不寫入
     @Test
     func cancelled_取消待處理更正_清除請求且不寫入() async {

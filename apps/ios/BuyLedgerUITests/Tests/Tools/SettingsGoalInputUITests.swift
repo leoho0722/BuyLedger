@@ -17,7 +17,7 @@ final class SettingsGoalInputUITests: BLUITestCase {
     func testMonthlyProfitGoalTWD_轉向後續輸入_目標金額寫回同一欄() throws {
         // Given
         let app = try launch(LaunchOptions(seed: .empty))
-        let settings = try SettingsScreen.open(in: app)
+        let settings = try SettingsScreen(app: app).open()
         try settings.replaceMonthlyGoal("9")
 
         // When
@@ -40,7 +40,7 @@ final class SettingsGoalInputUITests: BLUITestCase {
     func testRotateToLandscape_收鍵盤後轉向_鍵盤保持收起() throws {
         // Given
         let app = try launch(LaunchOptions(seed: .empty))
-        let settings = try SettingsScreen.open(in: app)
+        let settings = try SettingsScreen(app: app).open()
         try settings.replaceMonthlyGoal("9")
         try settings.dismissMonthlyGoalKeyboard()
 

@@ -17,7 +17,7 @@ struct PaymentMethodCorrectionFeature {
     @ObservableState
     struct State: Equatable {
 
-        /// 四種主檔共用的目錄；用來查原付款方式目前的旗標，寫入成功後整份採用交易結尾讀出的目錄
+        /// 五種主檔共用的目錄；用來查原付款方式目前的旗標，寫入成功後整份採用交易結尾讀出的目錄
         @Shared(.lookupCatalog) var catalog: LookupCatalog
 
         /// 等待使用者確認的更正請求

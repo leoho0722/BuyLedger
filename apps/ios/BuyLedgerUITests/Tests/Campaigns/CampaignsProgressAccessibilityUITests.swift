@@ -69,7 +69,7 @@ private extension CampaignsProgressAccessibilityUITests {
         file: StaticString = #filePath,
         line: UInt = #line
     ) throws(UITestError) -> String {
-        let campaigns = try CampaignsScreen.open(in: app, file: file, line: line)
+        let campaigns = try CampaignsScreen(app: app).open(file: file, line: line)
         try requireCondition(
             campaigns.hasCampaign(campaignID: CampaignSeedFixture.koreaCampaignID, timeout: 10),
             in: app,

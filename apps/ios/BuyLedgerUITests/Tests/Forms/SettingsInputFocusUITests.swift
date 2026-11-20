@@ -17,7 +17,7 @@ final class SettingsInputFocusUITests: BLUITestCase {
     func testFocusMonthlyGoalFromLeft_輸入1_取代原值() throws {
         // Given
         let app = try launch(LaunchOptions(seed: .empty))
-        let settings = try SettingsScreen.open(in: app)
+        let settings = try SettingsScreen(app: app).open()
         try settings.focusMonthlyGoalFromLeft()
 
         // When
@@ -43,7 +43,7 @@ final class SettingsInputFocusUITests: BLUITestCase {
     func testFocusMonthlyGoalFromLeft_只聚焦不輸入_收鍵盤後還原80000() throws {
         // Given
         let app = try launch(LaunchOptions(seed: .empty))
-        let settings = try SettingsScreen.open(in: app)
+        let settings = try SettingsScreen(app: app).open()
 
         // When
         try settings.focusMonthlyGoalFromLeft()
@@ -65,7 +65,7 @@ final class SettingsInputFocusUITests: BLUITestCase {
     func testFocusMonthlyGoalFromLeft_輸入後全部刪除_返回再進仍為80000() throws {
         // Given
         let app = try launch(LaunchOptions(seed: .empty))
-        let settings = try SettingsScreen.open(in: app)
+        let settings = try SettingsScreen(app: app).open()
         try settings.focusMonthlyGoalFromLeft()
         settings.monthlyGoalField.typeText("1")
         _ = Polling.wait(timeout: 3) {
@@ -87,7 +87,7 @@ final class SettingsInputFocusUITests: BLUITestCase {
         if try moreLayout(in: app) == .compact {
             try settings.goBack()
         }
-        let reopened = try SettingsScreen.open(in: app)
+        let reopened = try SettingsScreen(app: app).open()
         _ = Polling.wait(timeout: 3) {
             reopened.monthlyGoalFieldValue() == "80000"
         }

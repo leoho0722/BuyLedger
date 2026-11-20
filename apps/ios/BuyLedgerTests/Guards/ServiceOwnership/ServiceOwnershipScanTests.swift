@@ -45,6 +45,8 @@ struct ServiceOwnershipScanTests {
         )
     }
 
+    // spectra-scenario: app-layer-boundaries / A second database-backed service in a feature fails the scan / database-backed services per feature after this change
+    // spectra-scenario: app-layer-boundaries / The lookup kinds share one service
     /// 驗證正式原始碼中各功能的資料庫服務與規格「database-backed services per feature after this change」的對照表完全相同
     ///
     /// - Throws: 原始碼根目錄、宣告收集或檔案讀取失敗時丟出錯誤

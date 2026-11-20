@@ -344,7 +344,11 @@ private extension RootFeature {
 
         case .more(.delegate(.paymentMethodEdited(let plan))):
             // 轉送已正規化的訂單，不重算付款方式旗標，也不重複落盤
-            return .send(.orders(.rootRequest(.paymentMethodFlagsApply(plan.affectedOrders))))
+            return .send(.orders(.rootRequest(.storedOrdersApply(plan.affectedOrders))))
+
+        case .more(.delegate(.feeItemOrdersRewritten(let orders))):
+            // 轉送交易回傳已合成同名費用的訂單，不重做費用合成規則，也不重複落盤
+            return .send(.orders(.rootRequest(.storedOrdersApply(orders))))
 
         case .more(.delegate(.preferencesChanged(let snapshot))):
             state.preferences = snapshot

@@ -77,11 +77,18 @@ struct RootFeatureCampaignLoadingTests {
                     $0.finish()
                 }
             }
-            Self.suppressCampaignLoadingLookups(
-                &$0,
-                release: catalogRelease.stream,
-                reads: lookupReads
-            )
+            let fetchCatalog: LookupService.FetchCatalog = {
+                lookupReads.withValue {
+                    $0 += 1
+                }
+                var iterator = catalogRelease.stream.makeAsyncIterator()
+                _ = await iterator.next()
+                return LookupCatalogReadResult(
+                    catalog: LookupCatalog(),
+                    failedKinds: Set(LookupCatalogKind.allCases)
+                )
+            }
+            $0.lookupService.fetchCatalog = fetchCatalog
         }
 
         // 執行中的開團讀取無法由狀態旗標建立，需先啟動 effect 才能驗證同時請求不會重讀
@@ -161,35 +168,5 @@ struct RootFeatureCampaignLoadingTests {
         #expect(store.state.orders.campaigns == [closed])
         #expect(store.state.dashboard.campaigns == [closed])
         #expect(store.state.insights.campaigns == [closed])
-    }
-}
-
-// MARK: - Private Method
-
-private extension RootFeatureCampaignLoadingTests {
-
-    /// 讓主檔的單次讀取回報四種都失敗，並記錄讀取次數供測試核對
-    ///
-    /// - Parameters:
-    ///   - dependencies: 本測試的依賴集合
-    ///   - release: 控制主檔讀取何時完成的串流
-    ///   - reads: 主檔讀取次數
-    static func suppressCampaignLoadingLookups(
-        _ dependencies: inout DependencyValues,
-        release: AsyncStream<Void>,
-        reads: LockIsolated<Int>
-    ) {
-        let fetchCatalog: LookupService.FetchCatalog = {
-            reads.withValue {
-                $0 += 1
-            }
-            var iterator = release.makeAsyncIterator()
-            _ = await iterator.next()
-            return LookupCatalogReadResult(
-                catalog: LookupCatalog(),
-                failedKinds: Set(LookupCatalogKind.allCases)
-            )
-        }
-        dependencies.lookupService.fetchCatalog = fetchCatalog
     }
 }

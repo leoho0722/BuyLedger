@@ -191,18 +191,20 @@ struct OrdersFeatureEditFieldsTests {
             currentDate: TestDependencies.fixedNow
         )
         draft.draft.customerName = "暫定名字"
-        draft.discardConfirmation = AlertState {
-            TextState("orders.list.label.discardChanges")
-        } actions: {
-            ButtonState(role: .destructive, action: .discard) {
+        draft.destination = .alert(
+            AlertState {
                 TextState("orders.list.label.discardChanges")
+            } actions: {
+                ButtonState(role: .destructive, action: .discard) {
+                    TextState("orders.list.label.discardChanges")
+                }
+                ButtonState(role: .cancel) {
+                    TextState("orders.list.label.keepEditing")
+                }
+            } message: {
+                TextState("orders.edit.message.orderHasUnsaved")
             }
-            ButtonState(role: .cancel) {
-                TextState("orders.list.label.keepEditing")
-            }
-        } message: {
-            TextState("orders.edit.message.orderHasUnsaved")
-        }
+        )
 
         var state = OrdersFeature.State(orders: [original])
         state.refreshDateContext(
@@ -214,15 +216,12 @@ struct OrdersFeatureEditFieldsTests {
         let store = TestStore(initialState: state) {
             OrdersFeature()
         }
+        let discard: OrderEditFeature.Action = .destination(.presented(.alert(.discard)))
 
         // When
-        await store.send(
-            .presentation(
-                .destination(.presented(.edit(.discardConfirmation(.presented(.discard)))))
-            )
-        ) {
+        await store.send(.presentation(.destination(.presented(.edit(discard))))) {
             $0.presentation.destination?.modify(\.edit) {
-                $0.discardConfirmation = nil
+                $0.destination = nil
             }
         }
 

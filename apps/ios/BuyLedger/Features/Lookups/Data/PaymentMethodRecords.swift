@@ -8,7 +8,7 @@
 import Foundation
 import SwiftData
 
-/// 付款方式主檔記錄的讀寫、旗標合併，以及編輯時對引用訂單的重算
+/// 付款方式主檔記錄的讀寫、旗標覆寫，以及編輯時對引用訂單的重算
 enum PaymentMethodRecords {
 
 }
@@ -31,7 +31,7 @@ extension PaymentMethodRecords {
         return records
             .map { PaymentMethodInfo(name: $0.name, flags: $0.flags) }
             .sorted { lhs, rhs in
-                lhs.name.localizedStandardCompare(rhs.name) == .orderedAscending
+                LookupNameOrdering.areInIncreasingOrder(lhs.name, rhs.name)
             }
     }
 
@@ -52,6 +52,36 @@ extension PaymentMethodRecords {
             return
         }
         try upsert(name: name, flags: flags, in: context)
+    }
+
+    /// 主檔沒有同名付款方式時才新增並寫入旗標，名稱已存在時保留既有旗標不動
+    ///
+    /// - Parameters:
+    ///   - rawName: 尚未去除前後空白的名稱，空白時不新增
+    ///   - flags: 新增時寫入的付款方式分類旗標
+    ///   - context: 本次寫入使用的資料庫 `context`
+    /// - Throws: 讀取失敗時丟出 `PersistenceError.fetchFailed(underlying:)`
+    static func addPaymentMethodKeepingExisting(
+        rawName: String,
+        flags: PaymentMethodFlags,
+        in context: ModelContext
+    ) throws(PersistenceError) {
+        let name = rawName.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !name.isEmpty else {
+            return
+        }
+        let descriptor = FetchDescriptor<PaymentMethodRecord>(
+            predicate: #Predicate { $0.name == name }
+        )
+        let existing = try PersistenceError.mapFetch {
+            try context.fetch(descriptor).first
+        }
+        guard existing == nil else {
+            return
+        }
+        let record = PaymentMethodRecord(name: name)
+        record.flags = flags
+        context.insert(record)
     }
 
     /// 刪除符合名稱的全部付款方式記錄
@@ -75,56 +105,6 @@ extension PaymentMethodRecords {
         }
     }
 
-    /// 在同一次寫入內改名付款方式並合併主檔旗標
-    ///
-    /// - Parameters:
-    ///   - oldName: 原本的名稱
-    ///   - newName: 已去除前後空白的新名稱
-    ///   - context: 本次寫入使用的資料庫 `context`
-    /// - Throws: 查詢失敗時丟出 `PersistenceError.fetchFailed(underlying:)`
-    static func renamePaymentMethod(
-        from oldName: String,
-        to newName: String,
-        in context: ModelContext
-    ) throws(PersistenceError) {
-        let oldDescriptor = FetchDescriptor<PaymentMethodRecord>(
-            predicate: #Predicate { $0.name == oldName }
-        )
-        let oldRecords = try PersistenceError.mapFetch {
-            try context.fetch(oldDescriptor)
-        }
-        let mergedFlags = oldRecords.reduce(PaymentMethodFlags.none) { merged, record in
-            merged.merging(record.flags)
-        }
-        for record in oldRecords {
-            context.delete(record)
-        }
-
-        let newDescriptor = FetchDescriptor<PaymentMethodRecord>(
-            predicate: #Predicate { $0.name == newName }
-        )
-        let existing = try PersistenceError.mapFetch {
-            try context.fetch(newDescriptor).first
-        }
-        if let existing {
-            existing.flags = existing.flags.merging(mergedFlags)
-        } else {
-            let record = PaymentMethodRecord(name: newName)
-            record.flags = mergedFlags
-            context.insert(record)
-        }
-
-        let orderDescriptor = FetchDescriptor<OrderRecord>(
-            predicate: #Predicate { $0.paymentMethod == oldName }
-        )
-        let orderRecords = try PersistenceError.mapFetch {
-            try context.fetch(orderDescriptor)
-        }
-        for record in orderRecords {
-            record.paymentMethod = newName
-        }
-    }
-
     /// 計算資料庫內使用指定付款方式的訂單數量
     ///
     /// - Parameters:
@@ -144,7 +124,8 @@ extension PaymentMethodRecords {
         }
     }
 
-    /// 在同一次寫入內覆寫付款方式主檔，重算當下引用原名稱的訂單
+    /// 在同一次寫入內覆寫付款方式主檔，重算當下引用原名稱的訂單；名稱改變時同步所有訂單來源的接受清單，
+    /// 清單因此出現兩筆同名時保留既有名稱那筆的費用
     ///
     /// - Parameters:
     ///   - oldName: 原付款方式名稱
@@ -164,6 +145,11 @@ extension PaymentMethodRecords {
         }
         if oldName != newName {
             try removePaymentMethod(name: oldName, in: context)
+            try OrderSourceRecords.renamePaymentMethodReference(
+                from: oldName,
+                to: newName,
+                in: context
+            )
         }
         try upsert(name: newName, flags: flags, in: context)
 

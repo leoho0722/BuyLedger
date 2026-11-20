@@ -7,13 +7,13 @@
 
 import SwiftUI
 
-/// 呈現各種主檔的清單、狀態訊息與項目操作，付款方式的編輯入口與其他種類的改名入口由 `kind` 決定
-struct LookupItemList: View {
+/// 呈現主檔的清單、狀態訊息與項目操作，每列的內容、頁尾說明與編輯入口的動作種類由呼叫端決定
+struct LookupItemList<RowContent: View>: View {
 
     // MARK: - Properties
 
-    /// 依名稱查詢付款方式分類
-    let classificationForName: (String) -> PaymentMethodFlags?
+    /// 清單底部的說明文字，`nil` 代表不顯示
+    let footerText: LocalizedStringResource?
 
     /// 是否顯示首次載入失敗訊息
     let hasLoadFailed: Bool
@@ -21,14 +21,53 @@ struct LookupItemList: View {
     /// 目前主檔項目名稱
     let items: [String]
 
-    /// 主檔種類，決定空狀態文字、付款方式說明，以及編輯入口是編輯還是重新命名
+    /// 主檔種類，決定空狀態的標題與說明文字
     let kind: LookupCatalogKind
 
     /// 刪除項目的動作
     let onDelete: (String) -> Void
 
-    /// 編輯項目的動作，付款方式為編輯、其他種類為重新命名
+    /// 編輯或重新命名項目的動作
     let onEdit: (String) -> Void
+
+    /// 列的主要動作種類，決定編輯入口是編輯還是重新命名
+    let rowAction: LookupItemRowAction
+
+    /// 每列的內容，依項目名稱產生，例如名稱與付款方式分類
+    let rowContent: (String) -> RowContent
+
+    // MARK: - Init
+
+    /// 建立可自訂列內容與操作的主檔清單
+    ///
+    /// - Parameters:
+    ///   - footerText: 清單底部的說明文字
+    ///   - hasLoadFailed: 是否顯示首次載入失敗訊息
+    ///   - items: 目前主檔項目名稱
+    ///   - kind: 主檔種類
+    ///   - rowAction: 列的主要動作種類
+    ///   - rowContent: 依項目名稱建立列內容的動作
+    ///   - onDelete: 刪除項目的動作
+    ///   - onEdit: 編輯或重新命名項目的動作
+    init(
+        footerText: LocalizedStringResource?,
+        hasLoadFailed: Bool,
+        items: [String],
+        kind: LookupCatalogKind,
+        rowAction: LookupItemRowAction,
+        @ViewBuilder rowContent: @escaping (String) -> RowContent,
+        onDelete: @escaping (String) -> Void,
+        onEdit: @escaping (String) -> Void
+    ) {
+        self.footerText = footerText
+        self.hasLoadFailed = hasLoadFailed
+        self.items = items
+        self.kind = kind
+        self.onDelete = onDelete
+        self.onEdit = onEdit
+        self.rowAction = rowAction
+        self.rowContent = rowContent
+    }
 
     // MARK: - Body
 
@@ -58,7 +97,7 @@ private extension LookupItemList {
         }
     }
 
-    /// 主檔項目、筆數標題與付款方式說明
+    /// 主檔項目、筆數標題與頁尾說明
     var itemSection: some View {
         Section {
             if items.isEmpty {
@@ -69,7 +108,7 @@ private extension LookupItemList {
                 }
             } else {
                 ForEach(items, id: \.self) { item in
-                    LookupItemRow(classification: classificationForName(item), name: item)
+                    rowContent(item)
                         .accessibilityIdentifier(BLAccessibilityID.LookupManagement.row(item))
                         .contextMenu {
                             renameOrEditButton(for: item)
@@ -109,28 +148,30 @@ private extension LookupItemList {
             )
             .accessibilityIdentifier(BLAccessibilityID.LookupManagement.itemCountHeader)
         } footer: {
-            if kind == .paymentMethod {
-                Text("orders.lookup.message.paymentMethodGuide")
+            if let footerText {
+                Text(footerText)
                     .blTextStyle(.footnote)
                     .foregroundStyle(.blSecondaryLabel)
             }
         }
     }
 
-    /// 建立項目的編輯或重新命名按鈕
+    /// 依列的動作種類建立編輯或重新命名按鈕
     ///
     /// - Parameter item: 目標項目名稱
     /// - Returns: 對應的操作按鈕
     @ViewBuilder
     func renameOrEditButton(for item: String) -> some View {
-        if kind == .paymentMethod {
+        switch rowAction {
+        case .edit:
             Button {
                 onEdit(item)
             } label: {
                 Label("common.action.button.edit", systemImage: "pencil")
             }
             .accessibilityIdentifier(BLAccessibilityID.LookupManagement.editButton(item))
-        } else {
+
+        case .rename:
             Button {
                 onEdit(item)
             } label: {
@@ -146,48 +187,38 @@ private extension LookupItemList {
 #Preview("一般主檔有資料") {
     NavigationStack {
         LookupItemList(
-            classificationForName: { _ in
-                nil
-            },
+            footerText: nil,
             hasLoadFailed: false,
             items: ["服飾", "美妝", "精品"],
-            kind: .category
-        ) { _ in
+            kind: .category,
+            rowAction: .rename
+        ) {
+            Text($0)
+        } onDelete: { _ in
         } onEdit: { _ in
         }
     }
 }
 
 #Preview("付款方式含徽章與說明") {
-    NavigationStack {
+    let classificationForName: (String) -> PaymentMethodFlags? = {
+        switch $0 {
+        case "無卡分期":
+            PaymentMethodFlags(isCardless: true, isBankTransfer: false, isCashOnDelivery: false)
+
+        case "銀行匯款":
+            PaymentMethodFlags(isCardless: false, isBankTransfer: true, isCashOnDelivery: false)
+
+        case "貨到付款":
+            PaymentMethodFlags(isCardless: false, isBankTransfer: false, isCashOnDelivery: true)
+
+        default:
+            PaymentMethodFlags.none
+        }
+    }
+    return NavigationStack {
         LookupItemList(
-            classificationForName: { name in
-                switch name {
-                case "無卡分期":
-                    PaymentMethodFlags(
-                        isCardless: true,
-                        isBankTransfer: false,
-                        isCashOnDelivery: false
-                    )
-
-                case "銀行匯款":
-                    PaymentMethodFlags(
-                        isCardless: false,
-                        isBankTransfer: true,
-                        isCashOnDelivery: false
-                    )
-
-                case "貨到付款":
-                    PaymentMethodFlags(
-                        isCardless: false,
-                        isBankTransfer: false,
-                        isCashOnDelivery: true
-                    )
-
-                default:
-                    PaymentMethodFlags.none
-                }
-            },
+            footerText: "orders.lookup.message.paymentMethodGuide",
             hasLoadFailed: false,
             items: [
                 "信用卡",
@@ -195,8 +226,11 @@ private extension LookupItemList {
                 "銀行匯款",
                 "貨到付款",
             ],
-            kind: .paymentMethod
-        ) { _ in
+            kind: .paymentMethod,
+            rowAction: .edit
+        ) {
+            LookupItemRow(classification: classificationForName($0), name: $0)
+        } onDelete: { _ in
         } onEdit: { _ in
         }
         .navigationTitle("orders.list.label.paymentMethod")

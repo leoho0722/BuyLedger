@@ -156,7 +156,7 @@ struct OrdersFilterOperationsFilterSheetTests {
 
         // Then
         #expect(delegate == .cancelled)
-        #expect(state.filterDiscardConfirmation == nil)
+        #expect(state.destination?.alert == nil)
     }
 
     /// 驗證待選篩選與已套用不同時按下取消，不回傳 `cancelled`，改為呈現捨棄確認
@@ -171,7 +171,7 @@ struct OrdersFilterOperationsFilterSheetTests {
 
         // Then
         #expect(delegate == nil)
-        #expect(state.filterDiscardConfirmation != nil)
+        #expect(state.destination?.alert != nil)
     }
 
     /// 驗證確認捨棄時，待選篩選還原為全部日期、無類別、無付款方式的預設篩選

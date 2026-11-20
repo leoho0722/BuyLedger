@@ -124,7 +124,7 @@ struct OrderFilterFeatureTests {
 
         // Then
         await store.receive(\.delegate.cancelled)
-        #expect(store.state.filterDiscardConfirmation == nil)
+        #expect(store.state.destination?.alert == nil)
     }
 
     /// 驗證仍有暫存變更時按下取消，不通知清單關閉，改呈現捨棄確認框並保留暫存選擇
@@ -133,7 +133,7 @@ struct OrderFilterFeatureTests {
         // Given
         var state = OrderFilterFeatureTestSupport.makeState()
         state.pendingFilterSelection.categories = ["美妝", "書籍"]
-        let confirmation = AlertState<OrderFilterFeature.Action.FilterDiscardAlert> {
+        let confirmation = AlertState<OrderFilterFeature.Destination.Alert> {
             TextState("orders.list.label.discardChanges")
         } actions: {
             ButtonState(role: .destructive, action: .discard) {
@@ -154,18 +154,18 @@ struct OrderFilterFeatureTests {
 
         // When
         await store.send(.view(.filterCancelTapped)) {
-            $0.filterDiscardConfirmation = confirmation
+            $0.destination = .alert(confirmation)
         }
 
         // Then
         #expect(store.state.pendingFilterSelection.categories == ["美妝", "書籍"])
         #expect(store.state.committedFilterSelection.categories == [])
-        #expect(store.state.filterDiscardConfirmation == confirmation)
+        #expect(store.state.destination?.alert == confirmation)
     }
 
     /// 驗證確認捨棄時，暫存三欄還原為預設值並通知清單取消，不會把暫存套用出去
     @Test
-    func filterDiscardConfirmation_確認捨棄_還原暫存並委派取消() async {
+    func destination_確認捨棄_還原暫存並委派取消() async {
         // Given
         var state = OrderFilterFeatureTestSupport.makeState()
         state.pendingFilterSelection = OrderFilterSelection(
@@ -173,7 +173,7 @@ struct OrderFilterFeatureTests {
             categories: ["美妝", "書籍"],
             paymentMethod: "信用卡"
         )
-        state.filterDiscardConfirmation = OrdersFeatureTestSupport.expectedDiscardAlert()
+        state.destination = .alert(OrdersFeatureTestSupport.expectedDiscardAlert())
         let store = TestStore(initialState: state) {
             OrderFilterFeature()
         } withDependencies: {
@@ -182,8 +182,8 @@ struct OrderFilterFeatureTests {
         }
 
         // When
-        await store.send(.filterDiscardConfirmation(.presented(.discard))) {
-            $0.filterDiscardConfirmation = nil
+        await store.send(.destination(.presented(.alert(.discard)))) {
+            $0.destination = nil
             $0.pendingFilterSelection.datePeriod = .all
             $0.pendingFilterSelection.categories = []
             $0.pendingFilterSelection.paymentMethod = nil
@@ -198,11 +198,11 @@ struct OrderFilterFeatureTests {
 
     /// 驗證關閉捨棄確認後，確認框消失且暫存的類別保留，不通知清單取消
     @Test
-    func filterDiscardConfirmation_繼續編輯_保留暫存選擇() async {
+    func destination_繼續編輯_保留暫存選擇() async {
         // Given
         var state = OrderFilterFeatureTestSupport.makeState()
         state.pendingFilterSelection.categories = ["美妝"]
-        state.filterDiscardConfirmation = OrdersFeatureTestSupport.expectedDiscardAlert()
+        state.destination = .alert(OrdersFeatureTestSupport.expectedDiscardAlert())
         let store = TestStore(initialState: state) {
             OrderFilterFeature()
         } withDependencies: {
@@ -211,8 +211,8 @@ struct OrderFilterFeatureTests {
         }
 
         // When
-        await store.send(.filterDiscardConfirmation(.dismiss)) {
-            $0.filterDiscardConfirmation = nil
+        await store.send(.destination(.dismiss)) {
+            $0.destination = nil
         }
 
         // Then
@@ -222,7 +222,7 @@ struct OrderFilterFeatureTests {
 
     /// 驗證已套用的三欄不是預設值時，確認捨棄會把暫存還原為已套用的三欄，並通知清單取消
     @Test
-    func filterDiscardConfirmation_已套用三欄非預設_還原目前選擇() async {
+    func destination_已套用三欄非預設_還原目前選擇() async {
         // Given
         var state = OrderFilterFeatureTestSupport.makeState()
         state.committedFilterSelection = OrderFilterSelection(
@@ -231,7 +231,7 @@ struct OrderFilterFeatureTests {
             paymentMethod: "現金"
         )
         state.pendingFilterSelection = OrderFilterSelection()
-        state.filterDiscardConfirmation = OrdersFeatureTestSupport.expectedDiscardAlert()
+        state.destination = .alert(OrdersFeatureTestSupport.expectedDiscardAlert())
         let store = TestStore(initialState: state) {
             OrderFilterFeature()
         } withDependencies: {
@@ -240,8 +240,8 @@ struct OrderFilterFeatureTests {
         }
 
         // When
-        await store.send(.filterDiscardConfirmation(.presented(.discard))) {
-            $0.filterDiscardConfirmation = nil
+        await store.send(.destination(.presented(.alert(.discard)))) {
+            $0.destination = nil
             $0.pendingFilterSelection.datePeriod = .thisWeek
             $0.pendingFilterSelection.categories = ["美妝"]
             $0.pendingFilterSelection.paymentMethod = "現金"

@@ -19,18 +19,28 @@ struct RootFeatureCascadeTests {
     /// - Parameter request: 開團刪除或改名的訂單調整請求
     /// - Note: 共用訂單的變更在送出時核對，每一步實際寫入的時點另由觀察紀錄確認
     @Test(arguments: [
-        OrdersCascadeOperations.Request.campaignDeleted("舊團"),
+        OrdersCascadeRequest.campaignDeleted("舊團"),
         .campaignRenamed(from: "舊團", to: "新團"),
     ])
-    func campaigns_收到開團刪除或改名委派_轉送請求後由寫入子層同步(request: OrdersCascadeOperations.Request) async {
+    func campaigns_收到開團刪除或改名委派_轉送請求後由寫入子層同步(request: OrdersCascadeRequest) async {
         // Given
         let original = LedgerOrder.fixture(
             id: "O1",
             categories: ["舊類別", "其他類別"],
             campaignNames: ["舊團", "其他團"]
         )
-        let expected = Self.cascadeExpectedOrder(for: request, from: original)
-        let delegate = Self.makeDelegate(for: request)
+        let expected = cascadeExpectedOrder(for: request, from: original)
+        let delegate: RootFeature.Action
+        switch request {
+        case .campaignDeleted(let name):
+            delegate = .campaigns(.delegate(.campaignDeleted(name: name)))
+
+        case .campaignRenamed(let from, let to):
+            delegate = .campaigns(.delegate(.campaignRenamed(from: from, to: to)))
+
+        case .lookupItemRenamed(let kind, let rename):
+            delegate = .more(.delegate(.lookupItemRenamed(kind: kind, rename: rename)))
+        }
         let initial = RootFeatureTestSupport.makeIsolatedRootState {
             CampaignIntegrationTestSupport.makeRootState(campaigns: [], orders: [original])
         }
@@ -90,16 +100,13 @@ struct RootFeatureCascadeTests {
     func more_收到類別改名委派_轉送請求後由寫入子層同步() async {
         // Given
         let rename = LookupItemRename(oldName: "舊類別", newName: "新類別")
-        let request = OrdersCascadeOperations.Request.lookupItemRenamed(
-            kind: .category,
-            rename: rename
-        )
+        let request = OrdersCascadeRequest.lookupItemRenamed(kind: .category, rename: rename)
         let original = LedgerOrder.fixture(
             id: "O1",
             categories: ["舊類別", "其他類別"],
             campaignNames: ["舊團", "其他團"]
         )
-        let expected = Self.cascadeExpectedOrder(for: request, from: original)
+        let expected = cascadeExpectedOrder(for: request, from: original)
         let delegate = RootFeature.Action.more(
             .delegate(.lookupItemRenamed(kind: .category, rename: rename))
         )
@@ -159,21 +166,21 @@ struct RootFeatureCascadeTests {
     ///
     /// - Parameter request: 三種訂單調整請求
     @Test(arguments: [
-        OrdersCascadeOperations.Request.campaignDeleted("舊團"),
+        OrdersCascadeRequest.campaignDeleted("舊團"),
         .campaignRenamed(from: "舊團", to: "新團"),
         .lookupItemRenamed(
             kind: .category,
             rename: LookupItemRename(oldName: "舊類別", newName: "新類別")
         ),
     ])
-    func orders_寫入子層處理三種調整_同次更新開團與更多投影(request: OrdersCascadeOperations.Request) async {
+    func orders_寫入子層處理三種調整_同次更新開團與更多投影(request: OrdersCascadeRequest) async {
         // Given
         let original = LedgerOrder.fixture(
             id: "O1",
             categories: ["舊類別", "其他類別"],
             campaignNames: ["舊團", "其他團"]
         )
-        let expected = Self.cascadeExpectedOrder(for: request, from: original)
+        let expected = cascadeExpectedOrder(for: request, from: original)
         let initial = RootFeatureTestSupport.makeIsolatedRootState {
             CampaignIntegrationTestSupport.makeRootState(campaigns: [], orders: [original])
         }
@@ -217,8 +224,8 @@ private extension RootFeatureCascadeTests {
     ///   - request: 待驗證的調整種類
     ///   - original: 調整前的訂單
     /// - Returns: 只改動被調整的開團或類別，其餘欄位維持原樣的訂單
-    static func cascadeExpectedOrder(
-        for request: OrdersCascadeOperations.Request,
+    func cascadeExpectedOrder(
+        for request: OrdersCascadeRequest,
         from original: LedgerOrder
     ) -> LedgerOrder {
         switch request {
@@ -230,23 +237,6 @@ private extension RootFeatureCascadeTests {
 
         case .lookupItemRenamed:
             return RootFeatureTestSupport.rebuiltOrder(original, categories: ["新類別", "其他類別"])
-        }
-    }
-
-    /// 把調整請求對應到開團或更多頁送給 Root 的動作
-    ///
-    /// - Parameter request: 待送出的調整請求
-    /// - Returns: 開團或更多頁送給 Root 的動作
-    static func makeDelegate(for request: OrdersCascadeOperations.Request) -> RootFeature.Action {
-        switch request {
-        case .campaignDeleted(let name):
-            return .campaigns(.delegate(.campaignDeleted(name: name)))
-
-        case .campaignRenamed(let from, let to):
-            return .campaigns(.delegate(.campaignRenamed(from: from, to: to)))
-
-        case .lookupItemRenamed(let kind, let rename):
-            return .more(.delegate(.lookupItemRenamed(kind: kind, rename: rename)))
         }
     }
 }

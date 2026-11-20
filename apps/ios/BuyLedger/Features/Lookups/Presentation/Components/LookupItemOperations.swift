@@ -62,15 +62,39 @@ extension LookupItemOperations {
     ///
     /// - Parameters:
     ///   - rename: 要寫入的新舊名稱
-    ///   - kind: 要改名的主檔種類
+    ///   - kind: 要改名的名稱主檔種類
     /// - Returns: 送出寫入的新舊名稱與完整目錄 (沒有實際寫入時目錄為 `nil`)，或持久化錯誤
     func rename(
         _ rename: LookupItemRename,
-        kind: LookupKind
+        kind: LookupManagedKind
     ) async -> Result<LookupRenameOutcome, PersistenceError> {
         do throws(PersistenceError) {
             let catalog = try await lookupService.renameItem(kind, rename)
             return .success(LookupRenameOutcome(rename: rename, catalog: catalog))
+        } catch {
+            return .failure(error)
+        }
+    }
+
+    /// 寫入整份訂單來源設定，名稱改變時同一交易改名並改寫引用它的訂單
+    ///
+    /// - Parameters:
+    ///   - originalName: 編輯前的訂單來源名稱
+    ///   - edited: 編輯後的訂單來源與整份設定
+    ///   - onCollision: 新名稱與另一個訂單來源撞名時的處理方式
+    /// - Returns: 寫入結果 (完整目錄或被拒絕的原因)，或持久化錯誤
+    func updateOrderSource(
+        originalName: String,
+        edited: OrderSourceInfo,
+        onCollision: OrderSourceCollisionPolicy
+    ) async -> Result<OrderSourceWriteOutcome, PersistenceError> {
+        do throws(PersistenceError) {
+            let outcome = try await lookupService.updateOrderSource(
+                originalName,
+                edited,
+                onCollision
+            )
+            return .success(outcome)
         } catch {
             return .failure(error)
         }

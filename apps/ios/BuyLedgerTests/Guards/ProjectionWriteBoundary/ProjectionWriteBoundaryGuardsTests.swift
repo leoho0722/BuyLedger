@@ -13,13 +13,10 @@ struct ProjectionWriteBoundaryGuardsTests {
 
     // MARK: - Properties
 
-    /// App target 檔案數量下限
-    private static let minimumProductionFileCount = 100
-
     /// 涵蓋完整路徑、值參數、唯讀轉換，以及註解與字串的守門案例
     private static let sharedOrderScenarios: [ProjectionWriteBoundaryScenario] = [
         ProjectionWriteBoundaryScenario(
-            relativePath: "Features/Orders/Presentation/OrderWrites/OrdersCascadeOperations.swift",
+            relativePath: "Features/Orders/Presentation/OrderWrites/OrderWriteOperations.swift",
             source: "state.$orders.withLock { $0 = [] }",
             expectedCount: 1
         ),
@@ -101,17 +98,17 @@ struct ProjectionWriteBoundaryGuardsTests {
             expectedCount: 0
         ),
         ProjectionWriteBoundaryScenario(
-            relativePath: "Features/Orders/Presentation/OrderWrites/OrdersCascadeOperations.swift",
+            relativePath: "Features/Orders/Presentation/OrderWrites/OrderWriteOperations.swift",
             source: "state.campaigns.$orders.withLock { $0 = orders }",
             expectedCount: 1
         ),
         ProjectionWriteBoundaryScenario(
-            relativePath: "Features/Orders/Presentation/OrderWrites/OrdersCascadeOperations.swift",
+            relativePath: "Features/Orders/Presentation/OrderWrites/OrderWriteOperations.swift",
             source: "state.more.$orders.withLock { $0 = orders }",
             expectedCount: 1
         ),
         ProjectionWriteBoundaryScenario(
-            relativePath: "Features/Orders/Presentation/OrderWrites/OrdersCascadeOperations.swift",
+            relativePath: "Features/Orders/Presentation/OrderWrites/OrderWriteOperations.swift",
             source: "OrdersFeature.State(orders: orders)",
             expectedCount: 0
         ),
@@ -160,12 +157,12 @@ struct ProjectionWriteBoundaryGuardsTests {
             expectedCount: 0
         ),
         ProjectionWriteBoundaryScenario(
-            relativePath: "Features/Orders/Presentation/Root/Plans/OrdersMergeFlowOperations.swift",
+            relativePath: "Features/Orders/Presentation/Root/Plans/OrdersContainerPlan+Requests.swift",
             source: "state.$orders.withLock { $0 = [] }",
             expectedCount: 1
         ),
         ProjectionWriteBoundaryScenario(
-            relativePath: "Features/Orders/Presentation/Root/Plans/OrdersMergeFlowOperations.swift",
+            relativePath: "Features/Orders/Presentation/Root/Plans/OrdersContainerPlan+Requests.swift",
             source: "OrdersFeature.State(orders: orders)",
             expectedCount: 0
         ),
@@ -336,6 +333,9 @@ struct ProjectionWriteBoundaryGuardsTests {
         ),
     ]
 
+    /// App target 檔案數量下限
+    private let minimumProductionFileCount = 100
+
     /// 驗證投影擁有者宣告的主檔路徑都存在於 App 原始碼，清單過時時會列出缺漏的主檔
     @Test
     func projectionOwners_檢查主檔路徑_全部存在() {
@@ -373,7 +373,7 @@ struct ProjectionWriteBoundaryGuardsTests {
 
         // Then
         #expect(
-            files.count >= Self.minimumProductionFileCount,
+            files.count >= minimumProductionFileCount,
             "App target Swift 檔案數量不足，productionRoot：\(ProjectionWriteBoundaryScanner.productionRoot.path)"
         )
         for (owner, isFound) in zip(owners, declarations) {
@@ -424,7 +424,7 @@ struct ProjectionWriteBoundaryGuardsTests {
         }
 
         // Then
-        #expect(files.count >= Self.minimumProductionFileCount)
+        #expect(files.count >= minimumProductionFileCount)
         #expect(
             violations.isEmpty,
             "共享投影違規：\(ProjectionWriteBoundaryPatterns.describe(violations))"

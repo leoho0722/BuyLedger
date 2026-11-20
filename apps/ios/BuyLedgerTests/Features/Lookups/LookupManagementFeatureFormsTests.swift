@@ -110,7 +110,7 @@ struct LookupManagementFeatureFormsTests {
             }
             state.destination = .rename(LookupRenameFormFeature.State(originalName: "服飾"))
             @Shared(.lookupCatalog) var sharedCatalog: LookupCatalog
-            let observedKinds = LockIsolated<[LookupKind]>([])
+            let observedKinds = LockIsolated<[LookupManagedKind]>([])
             let writes = LockIsolated<[LookupItemRename]>([])
             let returnedCatalog = LookupCatalog(categories: ["衣著"])
             let store = TestStore(initialState: state) {

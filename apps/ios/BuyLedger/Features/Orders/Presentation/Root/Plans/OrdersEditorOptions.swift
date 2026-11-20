@@ -51,7 +51,7 @@ extension OrdersEditorOptions {
     ///
     /// - Parameters:
     ///   - orders: 訂單快照
-    ///   - catalog: 四種主檔目錄
+    ///   - catalog: 五種主檔目錄
     /// - Returns: 去重後依語言排序的訂單來源
     static func orderSources(orders: [LedgerOrder], catalog: LookupCatalog) -> [String] {
         names(master: catalog.orderSources, used: orders.map(\.orderSource))
@@ -61,7 +61,7 @@ extension OrdersEditorOptions {
     ///
     /// - Parameters:
     ///   - orders: 訂單快照
-    ///   - catalog: 四種主檔目錄
+    ///   - catalog: 五種主檔目錄
     /// - Returns: 去重後依語言排序的對帳狀態
     static func reconciliationStatuses(orders: [LedgerOrder], catalog: LookupCatalog) -> [String] {
         names(master: catalog.reconciliationStatuses, used: orders.map(\.reconciliationStatus))

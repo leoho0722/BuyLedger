@@ -13,22 +13,20 @@ final class InsightsUITests: BLUITestCase {
 
     // MARK: - Properties
 
-    /// 最後一個期間之前依序切換的兩個期間 `rawValue`，順序同 App 端 `InsightsDateRange` 的宣告順序
-    private static let precedingRangeIDs = ["thirtyDays", "sixMonths"]
-
-    /// 最後切換的期間 `rawValue`，即 `InsightsDateRange` 宣告順序中的最後一個
-    private static let lastRangeID = "twelveMonths"
-
     /// 驗證依序切換三個期間時，每次切換後分析頁都就緒且對應分段保持選取
     ///
     /// - Throws: 前兩個期間切換後畫面未就緒或分段未選取時丟出測試錯誤
     /// - Note: 情境流程：受測的就是依序切換，前兩次切換放 Given，最後一次切換為受測動作
     func testSelectRange_依序切換三個期間_畫面就緒且分段選取() throws {
         // Given
+        // 最後切換的期間 `rawValue`，即 `InsightsDateRange` 宣告順序中的最後一個
+        let lastRangeID = "twelveMonths"
+        // 最後一個期間之前依序切換的兩個期間 `rawValue`，順序同 App 端 `InsightsDateRange` 的宣告順序
+        let precedingRangeIDs = ["thirtyDays", "sixMonths"]
         let app = try launch(LaunchOptions(seed: .insightsRange))
-        let insights = try InsightsScreen.open(in: app)
+        let insights = try InsightsScreen(app: app).open()
         // 前兩次切換當下就確認，失敗時的診斷截圖停在出錯的期間
-        for rangeID in Self.precedingRangeIDs {
+        for rangeID in precedingRangeIDs {
             try insights.selectRange(rangeID)
             try requireCondition(
                 insights.waitUntilReady() && insights.isRangeSelected(rangeID),
@@ -38,14 +36,14 @@ final class InsightsUITests: BLUITestCase {
         }
 
         // When
-        try insights.selectRange(Self.lastRangeID)
+        try insights.selectRange(lastRangeID)
 
         // Then
         if !insights.waitUntilReady() {
-            failWithDiagnostics(in: app, "切到期間「\(Self.lastRangeID)」後分析頁根容器逾時仍未出現")
+            failWithDiagnostics(in: app, "切到期間「\(lastRangeID)」後分析頁根容器逾時仍未出現")
         }
-        if !insights.isRangeSelected(Self.lastRangeID) {
-            failWithDiagnostics(in: app, "切到期間「\(Self.lastRangeID)」後對應分段未呈現選取態")
+        if !insights.isRangeSelected(lastRangeID) {
+            failWithDiagnostics(in: app, "切到期間「\(lastRangeID)」後對應分段未呈現選取態")
         }
     }
 
@@ -56,7 +54,7 @@ final class InsightsUITests: BLUITestCase {
     func testTask_合併訂單_總覽趨勢類別與開團獲利一致() throws {
         // Given
         let app = try launch(LaunchOptions(seed: .revenueAttribution))
-        let dashboard = try DashboardScreen.open(in: app)
+        let dashboard = try DashboardScreen(app: app).open()
         try requireCondition(dashboard.waitUntilReady(), in: app, "營收歸屬驗收的總覽頁未就緒")
         let overviewProfit = try readNumericAmount(
             dashboard.kpiValue(.netProfit),
@@ -64,7 +62,7 @@ final class InsightsUITests: BLUITestCase {
             description: "總覽淨獲利 KPI 卡"
         )
 
-        let campaigns = try CampaignsScreen.open(in: app)
+        let campaigns = try CampaignsScreen(app: app).open()
         try requireCondition(
             campaigns.waitUntilReady()
                 && campaigns.hasCampaign(campaignID: "UITEST-REV-CAM-001")
@@ -74,7 +72,7 @@ final class InsightsUITests: BLUITestCase {
         )
 
         // When
-        let insights = try InsightsScreen.open(in: app)
+        let insights = try InsightsScreen(app: app).open()
         let trendProfit = try readNumericAmount(
             insights.totalProfitValue(),
             in: app,
@@ -120,7 +118,7 @@ final class InsightsUITests: BLUITestCase {
         let app = try launch(LaunchOptions(seed: .empty))
 
         // When
-        try InsightsScreen.open(in: app)
+        try InsightsScreen(app: app).open()
 
         // Then
         try assertEmptyState(BLAccessibilityID.Insights.emptyState, in: app)
@@ -146,19 +144,11 @@ private extension InsightsUITests {
     ) throws(UITestError) -> Int {
         let rawValue = try requireValue(value, in: app, "\(description)的元素不存在")
         try requireCondition(!rawValue.isEmpty, in: app, "\(description)的 accessibility value 為空")
+        let normalized = rawValue.filter { $0.isNumber || $0 == "-" }
         return try requireValue(
-            numericAmount(rawValue),
+            Int(normalized),
             in: app,
             "\(description)沒有可解析的 accessibility value"
         )
-    }
-
-    /// 從 UI 顯示的金額字串擷取整數，忽略幣別符號與千分位分隔符
-    ///
-    /// - Parameter value: accessibility value
-    /// - Returns: 可比較的整數金額；無法解析時回傳 `nil`
-    func numericAmount(_ value: String) -> Int? {
-        let normalized = value.filter { $0.isNumber || $0 == "-" }
-        return Int(normalized)
     }
 }

@@ -47,6 +47,9 @@ struct MoreFeature {
             case .customers:
                 return .customers
 
+            case .feeItemManagement:
+                return .feeItems
+
             case .fx:
                 return .fx
 
@@ -133,6 +136,9 @@ struct MoreFeature {
 
             case .paymentMethods:
                 .paymentMethodManagement(PaymentMethodManagementFeature.State())
+
+            case .feeItems:
+                .feeItemManagement(FeeItemManagementFeature.State())
 
             case .reconciliationStatuses:
                 .lookupManagement(LookupManagementFeature.State(kind: .reconciliationStatus))
@@ -229,6 +235,11 @@ struct MoreFeature {
             /// - Parameter plan: 已正規化的寫入內容
             case paymentMethodEdited(PaymentMethodEditPlan)
 
+            /// 費用項目改名或合併已寫入完成，交易同時回傳費用清單被改寫的訂單
+            ///
+            /// - Parameter orders: 交易回傳的已改寫訂單，不含照片，由根畫面原樣替換記憶體內的訂單
+            case feeItemOrdersRewritten([LedgerOrder])
+
             /// 設定頁已保存完整偏好
             ///
             /// - Parameter snapshot: 此次實際保存的偏好
@@ -253,7 +264,7 @@ struct MoreFeature {
 
 extension MoreFeature {
 
-    /// 更多頁可以推入的七種子畫面
+    /// 更多頁可以推入的八種子畫面
     @Reducer
     enum Path {
 
@@ -261,6 +272,11 @@ extension MoreFeature {
         ///
         /// - Parameter feature: 讀取訂單投影的客戶功能
         case customers(CustomersFeature)
+
+        /// 費用項目的管理畫面
+        ///
+        /// - Parameter feature: 費用項目自己的管理功能
+        case feeItemManagement(FeeItemManagementFeature)
 
         /// 匯率工具
         ///
@@ -293,7 +309,7 @@ extension MoreFeature {
         case settings(SettingsFeature)
     }
 
-    /// 更多頁的入口，依管理 Feature 列出：付款方式與訂單來源各自一個，商品類別與對帳狀態共用管理畫面
+    /// 更多頁的入口，依管理 Feature 列出：付款方式、訂單來源與費用項目各自一個，商品類別與對帳狀態共用管理畫面
     enum Entry: Hashable {
 
         /// 匯率工具
@@ -313,6 +329,9 @@ extension MoreFeature {
 
         /// 付款方式主檔
         case paymentMethods
+
+        /// 費用項目主檔
+        case feeItems
 
         /// 對帳狀態主檔
         case reconciliationStatuses
@@ -378,6 +397,14 @@ private extension MoreFeature {
             )
         ):
             return .send(.delegate(.paymentMethodEdited(plan)))
+
+        case .path(
+            .element(
+                id: _,
+                action: .feeItemManagement(.delegate(.feeItemOrdersRewritten(let orders)))
+            )
+        ):
+            return .send(.delegate(.feeItemOrdersRewritten(orders)))
 
         case .path(
             .element(id: _, action: .settings(.delegate(.preferencesChanged(let snapshot))))

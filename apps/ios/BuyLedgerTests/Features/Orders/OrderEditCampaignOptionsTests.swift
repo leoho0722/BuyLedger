@@ -117,11 +117,7 @@ struct OrderEditCampaignOptionsTests {
                 Campaign.fixture(id: "MARCH", name: "March-TW", status: .closed),
             ]
         }
-        let merged = OrderMerge.merged(
-            primary: primary,
-            secondary: secondary,
-            now: TestDependencies.fixedNow
-        ) { _ in false }
+        let merged = primary.merged(with: secondary, now: TestDependencies.fixedNow) { _ in false }
         let options = OrderEditOptions(
             orderSources: ["測試來源"],
             paymentMethods: [

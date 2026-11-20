@@ -194,8 +194,17 @@ private extension LookupNameEditorSheet {
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .cancellationAction) {
-                Button("common.action.cancel", action: cancelEditing)
-                    .accessibilityIdentifier(BLAccessibilityID.LookupManagement.nameCancelButton)
+                Button("common.action.cancel") {
+                    // 有外部處理時交給呼叫端，否則依未儲存變更決定顯示捨棄確認或直接關閉
+                    if let onCancel {
+                        onCancel()
+                    } else if isDirty {
+                        isDiscardConfirmationPresented = true
+                    } else {
+                        dismiss()
+                    }
+                }
+                .accessibilityIdentifier(BLAccessibilityID.LookupManagement.nameCancelButton)
             }
 
             ToolbarItem(placement: .confirmationAction) {
@@ -216,7 +225,12 @@ private extension LookupNameEditorSheet {
     /// 捨棄未儲存內容的按鈕
     var discardChangesButton: some View {
         Button("orders.list.label.discardChanges", role: .destructive) {
-            discardChanges()
+            // 有外部處理時交給呼叫端，否則直接關閉表單
+            if let onDiscardChanges {
+                onDiscardChanges()
+            } else {
+                dismiss()
+            }
         }
         .accessibilityIdentifier(BLAccessibilityID.LookupManagement.discardAlertDiscardButton)
     }
@@ -231,31 +245,6 @@ private extension LookupNameEditorSheet {
     /// 未儲存內容將被清除的說明文字
     var discardConfirmationMessage: some View {
         Text("orders.lookup.message.itemHasUnsaved")
-    }
-}
-
-// MARK: - Private Method
-
-private extension LookupNameEditorSheet {
-
-    /// 決定取消鍵的去向：有外部處理時交給呼叫端，否則依未儲存變更決定顯示捨棄確認或直接關閉
-    func cancelEditing() {
-        if let onCancel {
-            onCancel()
-        } else if isDirty {
-            isDiscardConfirmationPresented = true
-        } else {
-            dismiss()
-        }
-    }
-
-    /// 執行捨棄：有外部處理時交給呼叫端，否則直接關閉表單
-    func discardChanges() {
-        if let onDiscardChanges {
-            onDiscardChanges()
-        } else {
-            dismiss()
-        }
     }
 }
 

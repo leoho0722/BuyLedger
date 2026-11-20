@@ -19,7 +19,7 @@ final class CampaignsUITests: BLUITestCase {
         let app = try launch(LaunchOptions(seed: .empty))
 
         // When
-        _ = try CampaignsScreen.open(in: app)
+        _ = try CampaignsScreen(app: app).open()
 
         // Then
         try assertEmptyState(BLAccessibilityID.Campaigns.listEmptyState, in: app)
@@ -31,30 +31,16 @@ final class CampaignsUITests: BLUITestCase {
     func testRetryTapped_每次載入皆失敗_仍顯示失敗畫面與重試鍵() throws {
         // Given
         let app = try launch(LaunchOptions(seed: .campaignsWithOrders, loadFailure: .campaigns))
-        let campaigns = try CampaignsScreen.open(in: app)
-        try requireCondition(
-            campaigns.waitForLoadFailure(),
-            in: app,
-            "未出現開團載入失敗畫面"
-        )
-        try requireCondition(
-            campaigns.waitForRetryButton(),
-            in: app,
-            "載入失敗畫面沒有可點的重試鍵"
-        )
+        let campaigns = try CampaignsScreen(app: app).open()
+        try requireCondition(campaigns.waitForLoadFailure(), in: app, "未出現開團載入失敗畫面")
+        try requireCondition(campaigns.waitForRetryButton(), in: app, "載入失敗畫面沒有可點的重試鍵")
 
         // When
         try campaigns.tapRetry()
 
         // Then
-        XCTAssertTrue(
-            campaigns.waitForLoadFailure(timeout: 10),
-            "重試後載入失敗畫面未持續顯示"
-        )
-        XCTAssertTrue(
-            campaigns.waitForRetryButton(),
-            "重試後載入失敗畫面沒有可點的重試鍵"
-        )
+        XCTAssertTrue(campaigns.waitForLoadFailure(timeout: 10), "重試後載入失敗畫面未持續顯示")
+        XCTAssertTrue(campaigns.waitForRetryButton(), "重試後載入失敗畫面沒有可點的重試鍵")
         XCTAssertEqual(app.state, .runningForeground)
     }
 
@@ -69,14 +55,11 @@ final class CampaignsUITests: BLUITestCase {
             XCUIDevice.shared.orientation = .portrait
             _ = waitForPortraitWindow(of: app)
         }
-        let campaigns = try CampaignsScreen.open(in: app)
+        let campaigns = try CampaignsScreen(app: app).open()
         if try campaignLayout(in: app) != .compact {
             try rotateToPortrait(app)
         }
-        try XCTSkipUnless(
-            try campaignLayout(in: app) == .compact,
-            "原生返回鍵只存在於收合版面，此裝置無法建立收合版面"
-        )
+        try XCTSkipUnless(try campaignLayout(in: app) == .compact, "原生返回鍵只存在於收合版面，此裝置無法建立收合版面")
         let initialSelection = try requireValue(
             campaigns.selectedCampaignID(),
             in: app,
@@ -103,17 +86,10 @@ final class CampaignsUITests: BLUITestCase {
 
         // When
         try rotateToLandscape(app)
-        try XCTSkipUnless(
-            try campaignLayout(in: app) == .regular,
-            "此裝置無法展開為並排版面，略過展開後的未選取提示驗證"
-        )
+        try XCTSkipUnless(try campaignLayout(in: app) == .regular, "此裝置無法展開為並排版面，略過展開後的未選取提示驗證")
 
         // Then
-        XCTAssertTrue(
-            campaigns.isDetailEmptyStateShown,
-            "展開後詳情欄未顯示未選取提示"
-        )
+        XCTAssertTrue(campaigns.isDetailEmptyStateShown, "展開後詳情欄未顯示未選取提示")
         XCTAssertEqual(campaigns.selectedCampaignID(), "", "展開後選取標記應維持為空")
     }
 }
-

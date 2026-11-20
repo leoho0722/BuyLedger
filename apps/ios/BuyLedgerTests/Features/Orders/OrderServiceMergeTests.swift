@@ -29,9 +29,8 @@ struct OrderServiceMergeTests {
         let secondaryID = "BL-2604-012"
         let primary = try #require(samples.first { $0.id == primaryID })
         let secondary = try #require(samples.first { $0.id == secondaryID })
-        let merged = OrderMerge.merged(
-            primary: primary,
-            secondary: secondary,
+        let merged = primary.merged(
+            with: secondary,
             now: Date(timeIntervalSince1970: 1_777_000_000),
             isCardless: { _ in false }
         )

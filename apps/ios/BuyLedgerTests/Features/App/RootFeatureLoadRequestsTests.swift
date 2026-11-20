@@ -81,7 +81,7 @@ struct RootFeatureLoadRequestsTests {
     func dashboard_首次載入失敗後重試_轉送一次載入並同步所有頁面() async {
         // Given
         let loaded = LedgerOrder.fixture(id: "RETRY-ORDER", date: TestDependencies.fixedNow)
-        let initial = Self.makeOrdersLoadFailedState()
+        let initial = makeOrdersLoadFailedState()
         let reads = LockIsolated(0)
         let release = AsyncStream<Void>.makeStream()
         let catalogRelease = AsyncStream<Void>.makeStream()
@@ -90,7 +90,7 @@ struct RootFeatureLoadRequestsTests {
         } withDependencies: {
             $0.date = .constant(TestDependencies.fixedNow)
             $0.calendar = TestDependencies.fixedCalendar
-            Self.stubOrdersReload(
+            stubOrdersReload(
                 &$0,
                 loaded: loaded,
                 reads: reads,
@@ -109,7 +109,7 @@ struct RootFeatureLoadRequestsTests {
 
         // Then
         await store.receive(\.dashboard.delegate.refresh)
-        await Self.receiveOrdersReload(
+        await receiveOrdersReload(
             in: store,
             loaded: loaded,
             release: release.continuation,
@@ -129,7 +129,7 @@ struct RootFeatureLoadRequestsTests {
     func insights_首次載入失敗後重試_轉送一次載入並同步所有頁面() async {
         // Given
         let loaded = LedgerOrder.fixture(id: "RETRY-ORDER", date: TestDependencies.fixedNow)
-        let initial = Self.makeOrdersLoadFailedState()
+        let initial = makeOrdersLoadFailedState()
         let reads = LockIsolated(0)
         let release = AsyncStream<Void>.makeStream()
         let catalogRelease = AsyncStream<Void>.makeStream()
@@ -138,7 +138,7 @@ struct RootFeatureLoadRequestsTests {
         } withDependencies: {
             $0.date = .constant(TestDependencies.fixedNow)
             $0.calendar = TestDependencies.fixedCalendar
-            Self.stubOrdersReload(
+            stubOrdersReload(
                 &$0,
                 loaded: loaded,
                 reads: reads,
@@ -157,7 +157,7 @@ struct RootFeatureLoadRequestsTests {
 
         // Then
         await store.receive(\.insights.delegate.refresh)
-        await Self.receiveOrdersReload(
+        await receiveOrdersReload(
             in: store,
             loaded: loaded,
             release: release.continuation,
@@ -179,7 +179,7 @@ struct RootFeatureLoadRequestsTests {
     func more_客戶頁首次載入失敗後重試_轉送一次載入並同步所有頁面() async throws {
         // Given
         let loaded = LedgerOrder.fixture(id: "RETRY-ORDER", date: TestDependencies.fixedNow)
-        var initial = Self.makeOrdersLoadFailedState()
+        var initial = makeOrdersLoadFailedState()
         initial.selectedTab = .more
         initial.more.path.append(
             .customers(
@@ -198,7 +198,7 @@ struct RootFeatureLoadRequestsTests {
         } withDependencies: {
             $0.date = .constant(TestDependencies.fixedNow)
             $0.calendar = TestDependencies.fixedCalendar
-            Self.stubOrdersReload(
+            stubOrdersReload(
                 &$0,
                 loaded: loaded,
                 reads: reads,
@@ -213,7 +213,7 @@ struct RootFeatureLoadRequestsTests {
         // Then
         await store.receive(\.more.path[id: id].customers.delegate.ordersLoadRequested)
         await store.receive(\.more.delegate.ordersLoadRequested)
-        await Self.receiveOrdersReload(
+        await receiveOrdersReload(
             in: store,
             loaded: loaded,
             release: release.continuation,
@@ -236,7 +236,7 @@ private extension RootFeatureLoadRequestsTests {
     /// 建立訂單首次載入失敗的根狀態，總覽與分析頁都停在失敗畫面
     ///
     /// - Returns: 訂單載入失敗的根狀態
-    static func makeOrdersLoadFailedState() -> RootFeature.State {
+    func makeOrdersLoadFailedState() -> RootFeature.State {
         var initial = RootFeatureTestSupport.makeIsolatedRootState()
         initial.orders.load.$errorMessage.withLock {
             $0 = "orders.general.message.ordersLoadedTry"
@@ -257,7 +257,7 @@ private extension RootFeatureLoadRequestsTests {
     ///   - reads: 記錄訂單讀取次數
     ///   - release: 控制載入何時完成的串流
     ///   - catalogRelease: 控制主檔讀取何時完成的串流
-    static func stubOrdersReload(
+    func stubOrdersReload(
         _ dependencies: inout DependencyValues,
         loaded: LedgerOrder,
         reads: LockIsolated<Int>,
@@ -287,7 +287,7 @@ private extension RootFeatureLoadRequestsTests {
     ///   - loaded: 載入成功後同步到各頁的訂單
     ///   - release: 控制載入何時完成的 `continuation`
     ///   - catalogRelease: 控制主檔讀取何時完成的 `continuation`
-    static func receiveOrdersReload(
+    func receiveOrdersReload(
         in store: TestStoreOf<RootFeature>,
         loaded: LedgerOrder,
         release: AsyncStream<Void>.Continuation,
@@ -302,7 +302,7 @@ private extension RootFeatureLoadRequestsTests {
             \.more.catalog.catalogResponse,
             LookupCatalogReadResult(
                 catalog: LookupCatalog(
-                    orderSources: [],
+                    orderSourceInfos: [],
                     categories: [],
                     paymentMethods: [],
                     reconciliationStatuses: []

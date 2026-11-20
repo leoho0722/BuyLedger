@@ -37,7 +37,9 @@ extension OrdersContainerPlan {
 
         case .failed(let failure):
             outcome.shouldPopUnavailableDetails = failure == .merge
-            outcome.notice = .writeFailure(TextState(failure.message))
+            outcome.notice = OrdersPresentationFeature.writeFailureNotice(
+                TextState(failure.message)
+            )
         }
         return outcome
     }

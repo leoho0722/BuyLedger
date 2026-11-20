@@ -92,6 +92,9 @@ struct LedgerOrder: Codable, Equatable, Identifiable, Sendable {
 
     /// 合併前的訂單編號；非合併訂單為空陣列
     let mergedSourceIDs: [String]
+
+    /// 費用快照，每筆為帶入當下的完整設定；沒有費用時為空陣列
+    var feeEntries: [OrderFeeEntry] = []
 }
 
 // MARK: - Computed Properties
@@ -111,6 +114,15 @@ extension LedgerOrder {
     /// 是否計入「類別收益」彙總
     var isCountedInCategoryBreakdown: Bool {
         !isMergeResult && (OrderStatus.realizedStatuses.contains(status) || status == .merged)
+    }
+
+    /// 費用計算用的基準金額：國外刷卡支付金額為商品成本加來源國當地運費，收款金額取實際收款
+    var feeBaseAmounts: FeeBaseAmounts {
+        FeeBaseAmounts(
+            itemCost: itemCost,
+            foreignDomesticShipping: foreignDomesticShipping,
+            chargedAmount: chargedAmount
+        )
     }
 
     /// 列表中的商品摘要，每項商品一行
@@ -223,6 +235,133 @@ extension LedgerOrder {
         rebuilt(campaignNames: campaignNames.filter { $0 != name })
     }
 
+    /// 替換費用清單中的指定費用名稱，改名後若已有同名費用則合併，結果留在保留費用的位置
+    ///
+    /// - Parameters:
+    ///   - oldName: 舊的費用名稱
+    ///   - newName: 新的費用名稱
+    /// - Returns: 改名並合併後的訂單，費用清單沒有舊名稱時為原訂單
+    func renamingFeeItem(from oldName: String, to newName: String) -> LedgerOrder {
+        guard let renamedIndex = feeEntries.firstIndex(where: { $0.name == oldName }) else {
+            return self
+        }
+        let original = feeEntries[renamedIndex]
+        let renamedEntry = OrderFeeEntry(
+            name: newName,
+            calculation: original.calculation,
+            rateBase: original.rateBase,
+            rounding: original.rounding,
+            value: original.value,
+            origin: original.origin
+        )
+        let keptIndex = feeEntries.indices.first {
+            $0 != renamedIndex && feeEntries[$0].name == newName
+        }
+        var entries = feeEntries
+        if let keptIndex {
+            let kept = feeEntries[keptIndex]
+            entries[keptIndex] = kept.combined(with: renamedEntry, on: feeBaseAmounts)
+            entries.remove(at: renamedIndex)
+        } else {
+            entries[renamedIndex] = renamedEntry
+        }
+        return rebuilt(feeEntries: entries)
+    }
+
+    /// 依合併規則整合這筆 (主訂單) 與副訂單，產生合併後的新訂單
+    ///
+    /// - Parameters:
+    ///   - secondary: 副訂單 (使用者選定的那筆)
+    ///   - now: 合併當下時間；呼叫端應從 `@Dependency(\.date)` 取得
+    ///   - isCardless: 由付款方式旗標判定是否為無卡付款
+    /// - Returns: 合併後的訂單；客戶、訂單狀態、幣別、訂單來源與收款狀態沿用主訂單
+    /// - Note: 編號在儲存時才產生，空字串表示尚未指派
+    func merged(
+        with secondary: LedgerOrder,
+        now: Date,
+        isCardless: (String) -> Bool
+    ) -> LedgerOrder {
+        /// 依客戶實付計算加權平均比例；分母為 0 時沿用主訂單
+        ///
+        /// - Parameters:
+        ///   - primaryRate: 主訂單比例
+        ///   - secondaryRate: 副訂單比例
+        /// - Returns: 合併後比例
+        func weightedRate(_ primaryRate: Decimal, _ secondaryRate: Decimal) -> Decimal {
+            let totalCharged = chargedAmount + secondary.chargedAmount
+            guard totalCharged > 0 else {
+                return primaryRate
+            }
+
+            let weightedTotal = primaryRate * chargedAmount
+                + secondaryRate * secondary.chargedAmount
+            let weighted = weightedTotal / totalCharged
+            return max(0, min(1, weighted))
+        }
+
+        let paymentSource: LedgerOrder
+        if paymentMethod == secondary.paymentMethod {
+            paymentSource = self
+        } else if isCardless(secondary.paymentMethod), !isCardless(paymentMethod) {
+            // 任一方為無卡付款時，以無卡規則計算
+            paymentSource = secondary
+        } else {
+            paymentSource = self
+        }
+
+        var seenCategoryNames = Set<String>()
+        let mergedCategories = (categories + secondary.categories).filter {
+            seenCategoryNames.insert($0).inserted
+        }
+        var seenCampaignNames = Set<String>()
+        let mergedCampaignNames = (campaignNames + secondary.campaignNames).filter {
+            seenCampaignNames.insert($0).inserted
+        }
+
+        // 合併兩筆備註時，以獨立一行的多個 dash 連接非空內容
+        let trimmedPrimary = notes.trimmingCharacters(in: .whitespacesAndNewlines)
+        let trimmedSecondary = secondary.notes.trimmingCharacters(in: .whitespacesAndNewlines)
+        let mergedNotes: String
+        switch (trimmedPrimary.isEmpty, trimmedSecondary.isEmpty) {
+        case (false, false):
+            let notesSeparator = "----------"
+            mergedNotes = "\(trimmedPrimary)\n\(notesSeparator)\n\(trimmedSecondary)"
+
+        case (false, true):
+            mergedNotes = trimmedPrimary
+
+        case (true, false):
+            mergedNotes = trimmedSecondary
+
+        case (true, true):
+            mergedNotes = ""
+        }
+
+        return rebuilt(
+            id: "",
+            date: now,
+            items: items + secondary.items,
+            itemCost: itemCost + secondary.itemCost,
+            domesticShipping: domesticShipping + secondary.domesticShipping,
+            internationalShipping: internationalShipping + secondary.internationalShipping,
+            foreignDomesticShipping: foreignDomesticShipping + secondary.foreignDomesticShipping,
+            cardFeeRate: weightedRate(cardFeeRate, secondary.cardFeeRate),
+            platformFeeRate: weightedRate(platformFeeRate, secondary.platformFeeRate),
+            paymentFeeRate: weightedRate(paymentFeeRate, secondary.paymentFeeRate),
+            chargedAmount: chargedAmount + secondary.chargedAmount,
+            cardlessDeductionAmount: cardlessDeductionAmount + secondary.cardlessDeductionAmount,
+            cardlessSupplementAmount: cardlessSupplementAmount + secondary.cardlessSupplementAmount,
+            categories: mergedCategories,
+            paymentMethod: paymentSource.paymentMethod,
+            notes: mergedNotes,
+            reconciliationStatus: paymentSource.reconciliationStatus,
+            campaignNames: mergedCampaignNames,
+            isCashOnDelivery: false,
+            photos: photos + secondary.photos,
+            mergedSourceIDs: [id, secondary.id]
+        )
+    }
+
     /// 複製訂單並覆寫指定欄位，未指定 (`nil`) 的欄位沿用原值
     ///
     /// - Parameters:
@@ -252,6 +391,7 @@ extension LedgerOrder {
     ///   - isCashOnDelivery: 是否為貨到付款
     ///   - photos: 訂單照片
     ///   - mergedSourceIDs: 合併前的訂單編號
+    ///   - feeEntries: 費用快照
     /// - Returns: 覆寫後的新訂單
     /// - Note: 新增 stored property 時須同步補參數，漏補會讓帶預設值的新欄位靜默被清空
     func rebuilt(
@@ -280,7 +420,8 @@ extension LedgerOrder {
         paymentReceiptStatus: PaymentReceiptStatus? = nil,
         isCashOnDelivery: Bool? = nil,
         photos: [Data]? = nil,
-        mergedSourceIDs: [String]? = nil
+        mergedSourceIDs: [String]? = nil,
+        feeEntries: [OrderFeeEntry]? = nil
     ) -> LedgerOrder {
         LedgerOrder(
             id: id ?? self.id,
@@ -308,7 +449,8 @@ extension LedgerOrder {
             paymentReceiptStatus: paymentReceiptStatus ?? self.paymentReceiptStatus,
             isCashOnDelivery: isCashOnDelivery ?? self.isCashOnDelivery,
             photos: photos ?? self.photos,
-            mergedSourceIDs: mergedSourceIDs ?? self.mergedSourceIDs
+            mergedSourceIDs: mergedSourceIDs ?? self.mergedSourceIDs,
+            feeEntries: feeEntries ?? self.feeEntries
         )
     }
 }

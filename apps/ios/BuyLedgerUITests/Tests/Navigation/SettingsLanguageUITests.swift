@@ -20,11 +20,8 @@ final class SettingsLanguageUITests: BLUITestCase {
     func testOpenLanguagePicker_切換語言後返回再進設定_標籤為目前語言的更多() throws {
         // Given
         let app = try launch(LaunchOptions(language: .traditionalChinese))
-        let settings = try SettingsScreen.open(in: app)
-        try XCTSkipUnless(
-            try moreLayout(in: app) == .compact,
-            "返回鈕的標籤只在更多的收合導覽中適用，並排時設定頁位於詳情欄"
-        )
+        let settings = try SettingsScreen(app: app).open()
+        try XCTSkipUnless(try moreLayout(in: app) == .compact, "返回鈕的標籤只在更多的收合導覽中適用，並排時設定頁位於詳情欄")
 
         // When
         try settings.openLanguagePicker()
@@ -34,12 +31,8 @@ final class SettingsLanguageUITests: BLUITestCase {
         )
         try app.tapUniqueNativeBackButton()
         let moreRoot = app.descendants(matching: .any)[BLAccessibilityID.More.root]
-        try requireCondition(
-            moreRoot.waitForExistence(timeout: 10),
-            in: app,
-            "切換語言後返回未回到更多入口清單"
-        )
-        try SettingsScreen.open(in: app)
+        try requireCondition(moreRoot.waitForExistence(timeout: 10), in: app, "切換語言後返回未回到更多入口清單")
+        try SettingsScreen(app: app).open()
 
         // Then
         let backButton = app.navigationBars.buttons

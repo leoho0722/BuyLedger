@@ -15,67 +15,74 @@ struct LookupPresentationQueue: Equatable {
 
     // MARK: - Properties
 
-    /// 表單是否已送出並正在關閉，從收到儲存意圖到 sheet 關閉動畫結束為止
+    /// 表單是否正在關閉，從送出或取消表單到 sheet 關閉動畫結束為止
     var isFormSheetDismissing = false
 
-    /// 表單關閉或目的地開啟期間到達的寫入失敗通知；沒有時為 `nil`
-    var pendingNotice: LookupWriteFailure?
+    /// 表單關閉或目的地開啟期間到達的一次性通知；沒有時為 `nil`
+    var pendingNotice: LookupNotice?
 }
 
 // MARK: - Internal Method
 
 extension LookupPresentationQueue {
 
-    /// 標記表單已送出並開始關閉
+    /// 標記表單已因送出或取消而開始關閉
     mutating func beginFormSheetDismissing() {
         isFormSheetDismissing = true
     }
 
-    /// 處理一則寫入失敗；表單關閉中或目的地開啟時暫存，否則交回呼叫端立即呈現
+    /// 處理一次性通知，依顯示狀態丟棄、暫存或交回呼叫端立即呈現
     ///
     /// - Parameters:
-    ///   - failure: 失敗的主檔操作
+    ///   - notice: 要呈現的通知
     ///   - hasDestination: 目前是否有目的地呈現中
-    /// - Returns: 可以立即呈現的失敗，已暫存時為 `nil`
+    ///   - hasPresentedNotice: 是否已有通知顯示中
+    /// - Returns: 可以立即呈現的通知，暫存或丟棄時為 `nil`
     mutating func present(
-        _ failure: LookupWriteFailure,
-        hasDestination: Bool
-    ) -> LookupWriteFailure? {
-        guard isFormSheetDismissing || hasDestination else {
-            return failure
+        _ notice: LookupNotice,
+        hasDestination: Bool,
+        hasPresentedNotice: Bool
+    ) -> LookupNotice? {
+        guard !hasPresentedNotice else {
+            return nil
         }
-        pendingNotice = failure
+        guard isFormSheetDismissing || hasDestination else {
+            return notice
+        }
+        pendingNotice = notice
         return nil
     }
 
-    /// 表單關閉動畫結束後清除關閉旗標，取出暫存的通知
+    /// 表單關閉動畫結束後清除關閉旗標，在沒有新目的地時取出暫存的通知
     ///
-    /// - Returns: 要接著呈現的暫存通知，沒有時為 `nil`
-    mutating func finishFormSheetDismissing() -> LookupWriteFailure? {
+    /// - Parameters:
+    ///   - hasDestination: 是否已開啟另一個目的地
+    ///   - hasPresentedNotice: 是否已有通知顯示中
+    /// - Returns: 可以接著呈現的暫存通知，沒有時為 `nil`
+    mutating func finishFormSheetDismissing(
+        hasDestination: Bool,
+        hasPresentedNotice: Bool
+    ) -> LookupNotice? {
         isFormSheetDismissing = false
-        return takePendingNotice()
+        return releasePendingNotice(
+            hasDestination: hasDestination,
+            hasPresentedNotice: hasPresentedNotice
+        )
     }
 
-    /// 目的地已清空且表單不在關閉中時，取出暫存的通知
+    /// 目的地與通知均未呈現且表單不在關閉中時，取出暫存通知
     ///
-    /// - Parameter hasDestination: 目前是否仍有目的地呈現中
+    /// - Parameters:
+    ///   - hasDestination: 目前是否仍有目的地呈現中
+    ///   - hasPresentedNotice: 是否已有通知顯示中
     /// - Returns: 要呈現的暫存通知，條件不符或沒有暫存時為 `nil`
-    mutating func releasePendingNotice(hasDestination: Bool) -> LookupWriteFailure? {
-        guard !hasDestination, !isFormSheetDismissing else {
+    mutating func releasePendingNotice(
+        hasDestination: Bool,
+        hasPresentedNotice: Bool
+    ) -> LookupNotice? {
+        guard !hasDestination, !isFormSheetDismissing, !hasPresentedNotice else {
             return nil
         }
-        return takePendingNotice()
-    }
-}
-
-// MARK: - Private Method
-
-private extension LookupPresentationQueue {
-
-    /// 取出並清除暫存的通知
-    ///
-    /// - Returns: 暫存的通知，沒有時為 `nil`
-    mutating func takePendingNotice() -> LookupWriteFailure? {
         let notice = pendingNotice
         pendingNotice = nil
         return notice

@@ -25,7 +25,7 @@ struct MoreFeatureTests {
         previous.amount = 12_000
         previous.isLoading = true
         initial.path.append(.fx(previous))
-        let store = Self.makeStore(initial: initial)
+        let store = makeStore(initial: initial)
         await store.send(.path(.popFrom(id: 0))) {
             $0.path.removeAll()
         }
@@ -53,7 +53,7 @@ struct MoreFeatureTests {
         initial.$orders.withLock {
             $0 = orders
         }
-        let store = Self.makeStore(initial: initial)
+        let store = makeStore(initial: initial)
 
         // When
         await store.send(.view(.entrySelected(.customers))) {
@@ -89,10 +89,10 @@ struct MoreFeatureTests {
     @Test
     func entrySelected_推入訂單來源頁_建立對應種類() async {
         // Given
-        let store = Self.makeStore()
+        let store = makeStore()
 
         // When
-        await Self.selectLookup(kind: .orderSource, store: store)
+        await selectLookup(kind: .orderSource, store: store)
 
         // Then
         #expect(store.state.path[id: 0, case: \.orderSourceManagement] != nil)
@@ -103,10 +103,10 @@ struct MoreFeatureTests {
     @Test
     func entrySelected_推入商品類別頁_建立對應種類() async {
         // Given
-        let store = Self.makeStore()
+        let store = makeStore()
 
         // When
-        await Self.selectLookup(kind: .category, store: store)
+        await selectLookup(kind: .category, store: store)
 
         // Then
         #expect(store.state.path[id: 0, case: \.lookupManagement]?.kind == .category)
@@ -117,10 +117,10 @@ struct MoreFeatureTests {
     @Test
     func entrySelected_推入付款方式頁_建立對應種類() async {
         // Given
-        let store = Self.makeStore()
+        let store = makeStore()
 
         // When
-        await Self.selectLookup(kind: .paymentMethod, store: store)
+        await selectLookup(kind: .paymentMethod, store: store)
 
         // Then
         #expect(store.state.path[id: 0, case: \.paymentMethodManagement] != nil)
@@ -131,10 +131,10 @@ struct MoreFeatureTests {
     @Test
     func entrySelected_推入對帳狀態頁_建立對應種類() async {
         // Given
-        let store = Self.makeStore()
+        let store = makeStore()
 
         // When
-        await Self.selectLookup(kind: .reconciliationStatus, store: store)
+        await selectLookup(kind: .reconciliationStatus, store: store)
 
         // Then
         #expect(store.state.path[id: 0, case: \.lookupManagement]?.kind == .reconciliationStatus)
@@ -156,7 +156,7 @@ struct MoreFeatureTests {
         previous.targetMarginPercent = 20
         previous.rateSource.fromCurrency = .usd
         initial.path.append(.quote(previous))
-        let store = Self.makeStore(initial: initial)
+        let store = makeStore(initial: initial)
         await store.send(.path(.popFrom(id: 0))) {
             $0.path.removeAll()
         }
@@ -196,7 +196,7 @@ struct MoreFeatureTests {
         initial.preferences = preferences
         initial.biometryType = .faceID
         initial.path.append(.fx(FxFeature.State()))
-        let store = Self.makeStore(initial: initial)
+        let store = makeStore(initial: initial)
 
         // When
         await store.send(.view(.entrySelected(.settings))) {
@@ -232,7 +232,7 @@ private extension MoreFeatureTests {
     ///
     /// - Parameter initial: 要驗證的初始狀態
     /// - Returns: 不會污染其他測試主檔的 store
-    static func makeStore(
+    func makeStore(
         initial: MoreFeature.State = MoreFeature.State(appVersion: "1.7.0")
     ) -> TestStoreOf<MoreFeature> {
         TestStore(initialState: initial) {
@@ -247,7 +247,7 @@ private extension MoreFeatureTests {
     /// - Parameters:
     ///   - kind: 預期建立的主檔種類
     ///   - store: 此條獨立測試的 store
-    static func selectLookup(kind: LookupKind, store: TestStoreOf<MoreFeature>) async {
+    func selectLookup(kind: LookupKind, store: TestStoreOf<MoreFeature>) async {
         let entry: MoreFeature.Entry
         switch kind {
         case .orderSource:

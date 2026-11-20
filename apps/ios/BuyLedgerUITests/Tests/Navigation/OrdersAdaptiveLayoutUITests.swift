@@ -23,7 +23,7 @@ final class OrdersAdaptiveLayoutUITests: BLUITestCase {
         try rotateToLandscape(app)
         let layout = try navigator.rootLayout()
         try XCTSkipUnless(layout == .regular, "需 iPad regular 根導覽")
-        let orders = try OrdersScreen.open(in: app)
+        let orders = try OrdersScreen(app: app).open()
         try XCTSkipUnless(try ordersLayout(in: app) == .regular, "需 Orders 清單與詳情並排")
 
         // When
@@ -78,7 +78,7 @@ final class OrdersAdaptiveLayoutUITests: BLUITestCase {
         let app = try launch(LaunchOptions(seed: .fullOrders))
 
         // When
-        let orders = try OrdersScreen.open(in: app)
+        let orders = try OrdersScreen(app: app).open()
         try assertOrdersLayoutIsRecognized(in: app)
 
         // Then
@@ -106,7 +106,7 @@ final class OrdersAdaptiveLayoutUITests: BLUITestCase {
     func testSearchTextChanged_並排已選取後搜尋命中與排除_命中保留選取且排除後清空() throws {
         // Given
         let app = try launch(LaunchOptions(seed: .fullOrders))
-        let orders = try OrdersScreen.open(in: app)
+        let orders = try OrdersScreen(app: app).open()
         try XCTSkipUnless(try ordersLayout(in: app) == .regular, "同步搜尋與詳情需 Orders 欄位並排")
 
         // When
@@ -164,7 +164,7 @@ final class OrdersAdaptiveLayoutUITests: BLUITestCase {
         let navigator = AppNavigator(app: app)
         let layout = try navigator.rootLayout()
         try XCTSkipUnless(layout == .compact, "膠囊可捲動點選的保留區案例只適用底部分頁列的 compact 版面")
-        let orders = try OrdersScreen.open(in: app)
+        let orders = try OrdersScreen(app: app).open()
 
         // When
         try orders.selectStatusChip(filterID: "shipping")
@@ -226,7 +226,7 @@ final class OrdersAdaptiveLayoutUITests: BLUITestCase {
             in: app,
             "初始根導覽應為五個原生 Tabs，實際數量=\(initialTabCount)"
         )
-        let orders = try OrdersScreen.open(in: app)
+        let orders = try OrdersScreen(app: app).open()
         try orders.tapOrder(orderID: "BL-2604-018")
         try requireSelectedOrder("BL-2604-018", in: orders, app: app)
         try assertOrdersLayoutIsRecognized(in: app)
@@ -287,18 +287,10 @@ private extension OrdersAdaptiveLayoutUITests {
         let detail = OrderDetailScreen(app: app)
         let isExpectedOrder = Polling.wait(timeout: 10) { detail.displayedOrderID() == orderID }
         guard isExpectedOrder else {
-            try app.stopWithDiagnostics(
-                "訂單詳情逾時仍未呈現編號 \(orderID)",
-                file: file,
-                line: line
-            )
+            try app.stopWithDiagnostics("訂單詳情逾時仍未呈現編號 \(orderID)", file: file, line: line)
         }
         if let staleOrderID, detail.displayedOrderID() == staleOrderID {
-            try app.stopWithDiagnostics(
-                "訂單詳情仍顯示舊訂單 \(staleOrderID)",
-                file: file,
-                line: line
-            )
+            try app.stopWithDiagnostics("訂單詳情仍顯示舊訂單 \(staleOrderID)", file: file, line: line)
         }
     }
 
@@ -351,11 +343,7 @@ private extension OrdersAdaptiveLayoutUITests {
         _ orders: OrdersScreen,
         in app: XCUIApplication
     ) throws(UITestError) {
-        try requireCondition(
-            orders.hasDetailEmptyState(),
-            in: app,
-            "寬版未選取時未顯示詳情選取提示"
-        )
+        try requireCondition(orders.hasDetailEmptyState(), in: app, "寬版未選取時未顯示詳情選取提示")
     }
 
     /// 確認並排時詳情內容錨點與清單框線不重疊，非並排時失敗
@@ -375,11 +363,7 @@ private extension OrdersAdaptiveLayoutUITests {
             "並排框線檢查需要 Orders 清單與詳情並排"
         )
         let window = try requireValidFrame(of: app.windows.firstMatch, in: app, context: "視窗框線")
-        let listFrame = try requireValidFrame(
-            of: orders.rootElement,
-            in: app,
-            context: "並排訂單清單框線"
-        )
+        let listFrame = try requireValidFrame(of: orders.rootElement, in: app, context: "並排訂單清單框線")
         let detailFrame = try requireValue(
             foregroundOrdersDetailFrame(in: app),
             in: app,

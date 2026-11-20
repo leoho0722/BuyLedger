@@ -84,21 +84,21 @@ struct CampaignEditFeatureTests {
 
         // When
         await store.send(.view(.cancelButtonTapped)) {
-            $0.discardConfirmation = Self.discardAlert
+            $0.destination = .alert(discardAlert())
         }
 
         // Then
-        #expect(store.state.discardConfirmation == Self.discardAlert)
+        #expect(store.state.destination?.alert == discardAlert())
     }
 
     /// 驗證確認捨棄後關閉表單，捨棄確認的呈現狀態由 `ifLet` 自動清空
     @Test
     @MainActor
-    func discardConfirmation_確認捨棄_關閉表單並清除確認() async {
+    func destination_確認捨棄_關閉表單並清除確認() async {
         // Given
         var initial = CampaignEditFeatureTestSupport.makeState()
         initial.draft.name = "四月團"
-        initial.discardConfirmation = Self.discardAlert
+        initial.destination = .alert(discardAlert())
         let dismissCalls = LockIsolated(0)
         let store = TestStore(initialState: initial) {
             CampaignEditFeature()
@@ -111,14 +111,14 @@ struct CampaignEditFeatureTests {
         }
 
         // When
-        await store.send(.discardConfirmation(.presented(.discard))) {
-            $0.discardConfirmation = nil
+        await store.send(.destination(.presented(.alert(.discard)))) {
+            $0.destination = nil
         }
 
         // Then
         await store.finish()
         #expect(dismissCalls.value == 1)
-        #expect(store.state.discardConfirmation == nil)
+        #expect(store.state.destination?.alert == nil)
     }
 
     /// 驗證草稿未變更時按下取消，直接關閉表單，不呈現捨棄確認
@@ -142,7 +142,7 @@ struct CampaignEditFeatureTests {
 
         // Then
         await store.finish()
-        #expect(store.state.discardConfirmation == nil)
+        #expect(store.state.destination?.alert == nil)
         #expect(dismissCalls.value == 1)
     }
 
@@ -336,7 +336,9 @@ extension CampaignEditFeatureTests {
 private extension CampaignEditFeatureTests {
 
     /// 捨棄確認的獨立預期文案與按鈕
-    static var discardAlert: AlertState<CampaignEditFeature.Action.DiscardAlert> {
+    ///
+    /// - Returns: 捨棄或繼續編輯的確認框
+    func discardAlert() -> AlertState<CampaignEditFeature.Destination.Alert> {
         AlertState {
             TextState("orders.list.label.discardChanges")
         } actions: {

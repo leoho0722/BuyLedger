@@ -11,20 +11,20 @@ import Testing
 
 @testable import BuyLedger
 
-/// `LookupService` 的單元測試，涵蓋主檔改名目標空白或未變更時不寫入，以及改名後保留訂單照片
+/// `LookupService` 的單元測試，涵蓋名稱主檔改名目標空白或未變更時不寫入，以及改名後保留訂單照片
 struct LookupServiceRenameNoOpsTests {
 
-    /// 驗證四種主檔改名收到只含空白與換行的目標名稱時，不開寫入交易，主檔與訂單都維持原樣
+    /// 驗證名稱主檔改名收到只含空白與換行的目標名稱時，不開寫入交易，主檔與訂單都維持原樣
     ///
-    /// - Parameter operation: 要測試的 `LookupRenameOperation` 案例
+    /// - Parameter kind: 要測試的 `LookupManagedKind` 案例
     /// - Throws: fixture 寫入或資料庫讀取失敗時丟出 `.saveFailed(underlying:)` 或
     ///   `.fetchFailed(underlying:)`；未讀回訂單時由 `#require` 丟出測試斷言錯誤
-    @Test(arguments: LookupRenameOperation.allCases)
-    func renameItem_目標名稱為空白_不開交易且保留所有資料(operation: LookupRenameOperation) async throws {
+    @Test(arguments: LookupManagedKind.allCases)
+    func renameItem_目標名稱為空白_不開交易且保留所有資料(kind: LookupManagedKind) async throws {
         // Given
         let database = BuyLedgerDatabaseTestSupport.makeInMemoryDatabase()
-        let fixture = try await Self.seedRenameFixture(in: database)
-        let beforeNames = try await Self.fetchRenameMasterNames(from: database)
+        let fixture = try await seedRenameFixture(in: database)
+        let beforeNames = try await fetchRenameMasterNames(from: database)
         try #require(beforeNames == [["舊名稱"], ["舊名稱"], ["舊名稱"], ["舊名稱"]])
         let beforeOrder = try #require(
             try await OrderServiceTestSupport.fetchOrder(id: fixture.id, from: database)
@@ -38,8 +38,8 @@ struct LookupServiceRenameNoOpsTests {
         let lookupService = LookupServiceTestSupport.makeService(database: mock)
 
         // When
-        try await Self.applyRename(
-            operation,
+        try await applyRename(
+            kind,
             oldName: "舊名稱",
             newName: "  \n ",
             lookupService: lookupService
@@ -47,7 +47,7 @@ struct LookupServiceRenameNoOpsTests {
 
         // Then
         #expect(mock.writeCallCount == 0)
-        let afterNames = try await Self.fetchRenameMasterNames(from: database)
+        let afterNames = try await fetchRenameMasterNames(from: database)
         #expect(afterNames == [["舊名稱"], ["舊名稱"], ["舊名稱"], ["舊名稱"]])
         let afterOrder = try #require(
             try await OrderServiceTestSupport.fetchOrder(id: fixture.id, from: database)
@@ -55,17 +55,17 @@ struct LookupServiceRenameNoOpsTests {
         #expect(afterOrder == fixture)
     }
 
-    /// 驗證四種主檔改名收到與原名稱相同的目標時，即使前後有空白也不開寫入交易，主檔與訂單都維持原樣
+    /// 驗證名稱主檔改名收到與原名稱相同的目標時，即使前後有空白也不開寫入交易，主檔與訂單都維持原樣
     ///
-    /// - Parameter operation: 要測試的 `LookupRenameOperation` 案例
+    /// - Parameter kind: 要測試的 `LookupManagedKind` 案例
     /// - Throws: fixture 寫入或資料庫讀取失敗時丟出 `.saveFailed(underlying:)` 或
     ///   `.fetchFailed(underlying:)`；未讀回訂單時由 `#require` 丟出測試斷言錯誤
-    @Test(arguments: LookupRenameOperation.allCases)
-    func renameItem_目標名稱未變_不開交易且保留所有資料(operation: LookupRenameOperation) async throws {
+    @Test(arguments: LookupManagedKind.allCases)
+    func renameItem_目標名稱未變_不開交易且保留所有資料(kind: LookupManagedKind) async throws {
         // Given
         let database = BuyLedgerDatabaseTestSupport.makeInMemoryDatabase()
-        let fixture = try await Self.seedRenameFixture(in: database)
-        let beforeNames = try await Self.fetchRenameMasterNames(from: database)
+        let fixture = try await seedRenameFixture(in: database)
+        let beforeNames = try await fetchRenameMasterNames(from: database)
         try #require(beforeNames == [["舊名稱"], ["舊名稱"], ["舊名稱"], ["舊名稱"]])
         let beforeOrder = try #require(
             try await OrderServiceTestSupport.fetchOrder(id: fixture.id, from: database)
@@ -79,8 +79,8 @@ struct LookupServiceRenameNoOpsTests {
         let lookupService = LookupServiceTestSupport.makeService(database: mock)
 
         // When
-        try await Self.applyRename(
-            operation,
+        try await applyRename(
+            kind,
             oldName: "舊名稱",
             newName: " 舊名稱 ",
             lookupService: lookupService
@@ -88,7 +88,7 @@ struct LookupServiceRenameNoOpsTests {
 
         // Then
         #expect(mock.writeCallCount == 0)
-        let afterNames = try await Self.fetchRenameMasterNames(from: database)
+        let afterNames = try await fetchRenameMasterNames(from: database)
         #expect(afterNames == [["舊名稱"], ["舊名稱"], ["舊名稱"], ["舊名稱"]])
         let afterOrder = try #require(
             try await OrderServiceTestSupport.fetchOrder(id: fixture.id, from: database)
@@ -96,13 +96,13 @@ struct LookupServiceRenameNoOpsTests {
         #expect(afterOrder == fixture)
     }
 
-    /// 驗證四種主檔改名交易中，只有對應的訂單欄位改為新名稱，其餘欄位與照片保持不變
+    /// 驗證名稱主檔改名交易中，只有對應的訂單欄位改為新名稱，其餘欄位與照片保持不變
     ///
-    /// - Parameter operation: 要測試的 `LookupRenameOperation` 案例
+    /// - Parameter kind: 要測試的 `LookupManagedKind` 案例
     /// - Throws: 寫入或讀取失敗時丟出 `.saveFailed(underlying:)` 或 `.fetchFailed(underlying:)`；
     ///   未讀回改名後的訂單時由 `#require` 丟出測試斷言錯誤
-    @Test(arguments: LookupRenameOperation.allCases)
-    func renameItem_四種主檔改名交易_照片保持不變(operation: LookupRenameOperation) async throws {
+    @Test(arguments: LookupManagedKind.allCases)
+    func renameItem_名稱主檔改名交易_照片保持不變(kind: LookupManagedKind) async throws {
         // Given
         let database = BuyLedgerDatabaseTestSupport.makeInMemoryDatabase()
         let photo = Data([0xFF, 0xD8, 0xFF, 0xE0, 0x20])
@@ -129,8 +129,8 @@ struct LookupServiceRenameNoOpsTests {
         let lookupService = LookupServiceTestSupport.makeService(database: database)
 
         // When
-        try await Self.applyRename(
-            operation,
+        try await applyRename(
+            kind,
             oldName: "舊名稱",
             newName: "新名稱",
             lookupService: lookupService
@@ -141,35 +141,13 @@ struct LookupServiceRenameNoOpsTests {
             try await OrderServiceTestSupport.fetchOrder(id: order.id, from: database)
         )
         let expected: LedgerOrder
-        switch operation {
-        case .orderSource:
-            expected = LedgerOrder.fixture(
-                id: order.id,
-                orderSource: "新名稱",
-                categories: ["舊名稱"],
-                paymentMethod: "舊名稱",
-                reconciliationStatus: "舊名稱",
-                campaignNames: ["舊名稱"],
-                photos: [photo]
-            )
-
+        switch kind {
         case .category:
             expected = LedgerOrder.fixture(
                 id: order.id,
                 orderSource: "舊名稱",
                 categories: ["新名稱"],
                 paymentMethod: "舊名稱",
-                reconciliationStatus: "舊名稱",
-                campaignNames: ["舊名稱"],
-                photos: [photo]
-            )
-
-        case .paymentMethod:
-            expected = LedgerOrder.fixture(
-                id: order.id,
-                orderSource: "舊名稱",
-                categories: ["舊名稱"],
-                paymentMethod: "新名稱",
                 reconciliationStatus: "舊名稱",
                 campaignNames: ["舊名稱"],
                 photos: [photo]
@@ -191,27 +169,6 @@ struct LookupServiceRenameNoOpsTests {
     }
 }
 
-// MARK: - Nested Types
-
-extension LookupServiceRenameNoOpsTests {
-
-    /// 四種主檔改名入口的列舉，供參數化測試逐一執行
-    enum LookupRenameOperation: CaseIterable, Sendable {
-
-        /// 訂單來源改名
-        case orderSource
-
-        /// 商品類別改名
-        case category
-
-        /// 付款方式改名
-        case paymentMethod
-
-        /// 對帳狀態改名
-        case reconciliationStatus
-    }
-}
-
 // MARK: - Private Method
 
 private extension LookupServiceRenameNoOpsTests {
@@ -221,7 +178,7 @@ private extension LookupServiceRenameNoOpsTests {
     /// - Parameter database: 要寫入 fixture 的資料庫
     /// - Returns: 已寫入的訂單，作為改名前後比對的基準
     /// - Throws: 寫入失敗時丟出 `.saveFailed(underlying:)`
-    static func seedRenameFixture(
+    func seedRenameFixture(
         in database: BuyLedgerDatabase
     ) async throws(PersistenceError) -> LedgerOrder {
         let order = LedgerOrder.fixture(
@@ -251,7 +208,7 @@ private extension LookupServiceRenameNoOpsTests {
     /// - Parameter database: 要讀取主檔的資料庫
     /// - Returns: 類別、付款方式、訂單來源、對帳狀態的名稱陣列
     /// - Throws: 查詢失敗時丟出 `.fetchFailed(underlying:)`
-    static func fetchRenameMasterNames(
+    func fetchRenameMasterNames(
         from database: any BuyLedgerDatabaseProtocol
     ) async throws(PersistenceError) -> [[String]] {
         try await database.read { context throws(PersistenceError) in
@@ -273,44 +230,23 @@ private extension LookupServiceRenameNoOpsTests {
         }
     }
 
-    /// 依選擇的 `LookupRenameOperation` 執行改名
+    /// 依選擇的名稱主檔種類執行改名
     ///
     /// - Parameters:
-    ///   - operation: 要執行的 `LookupRenameOperation` 案例
+    ///   - kind: 要執行的 `LookupManagedKind` 案例
     ///   - oldName: 原本的名稱
     ///   - newName: 尚未去除前後空白的新名稱
     ///   - lookupService: 主檔改名使用的 Service
     /// - Throws: 查詢失敗時丟出 `.fetchFailed(underlying:)`；儲存失敗時丟出 `.saveFailed(underlying:)`
-    static func applyRename(
-        _ operation: LookupRenameOperation,
+    func applyRename(
+        _ kind: LookupManagedKind,
         oldName: String,
         newName: String,
         lookupService: LookupService
     ) async throws(PersistenceError) {
-        switch operation {
-        case .orderSource:
-            _ = try await lookupService.renameItem(
-                .orderSource,
-                LookupItemRename(oldName: oldName, newName: newName)
-            )
-
-        case .category:
-            _ = try await lookupService.renameItem(
-                .category,
-                LookupItemRename(oldName: oldName, newName: newName)
-            )
-
-        case .paymentMethod:
-            _ = try await lookupService.renameItem(
-                .paymentMethod,
-                LookupItemRename(oldName: oldName, newName: newName)
-            )
-
-        case .reconciliationStatus:
-            _ = try await lookupService.renameItem(
-                .reconciliationStatus,
-                LookupItemRename(oldName: oldName, newName: newName)
-            )
-        }
+        _ = try await lookupService.renameItem(
+            kind,
+            LookupItemRename(oldName: oldName, newName: newName)
+        )
     }
 }

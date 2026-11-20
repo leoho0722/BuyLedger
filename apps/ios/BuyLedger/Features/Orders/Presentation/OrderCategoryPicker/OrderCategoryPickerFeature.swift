@@ -45,7 +45,7 @@ struct OrderCategoryPickerFeature {
         var groupExpansion: OrderCategoryGroups.Expansion
 
         /// 未套用變更的捨棄確認
-        @Presents var discardConfirmation: AlertState<Action.DiscardAlert>?
+        @Presents var destination: Destination.State?
 
         /// 暫存類別與目前已套用集合是否不同
         var hasUnappliedChanges: Bool {
@@ -122,10 +122,10 @@ struct OrderCategoryPickerFeature {
         /// - Parameter action: 已確認的結果
         case delegate(Delegate)
 
-        /// 捨棄確認的呈現與操作
+        /// 捨棄確認的呈現與按鈕事件
         ///
-        /// - Parameter action: 確認捨棄或繼續編輯
-        case discardConfirmation(PresentationAction<DiscardAlert>)
+        /// - Parameter action: Destination 的呈現或操作事件
+        case destination(PresentationAction<Destination.Action>)
 
         /// 暫存類別、搜尋與工具列操作
         @CasePathable
@@ -169,14 +169,6 @@ struct OrderCategoryPickerFeature {
             /// 沒有變更或已確認捨棄，請清單關閉選擇器
             case cancelled
         }
-
-        /// 捨棄未套用類別的確認選項
-        @CasePathable
-        enum DiscardAlert: Equatable {
-
-            /// 確認捨棄未套用的類別
-            case discard
-        }
     }
 
     // MARK: - Body
@@ -185,9 +177,58 @@ struct OrderCategoryPickerFeature {
     var body: some ReducerOf<Self> {
         BindingReducer()
         Reduce(core)
-            .ifLet(\.$discardConfirmation, action: \.discardConfirmation)
+            .ifLet(\.$destination, action: \.destination)
     }
 }
+
+// MARK: - Nested Types
+
+extension OrderCategoryPickerFeature {
+
+    /// 類別選擇器可呈現的確認或提示
+    @Reducer
+    enum Destination {
+
+        /// 顯示確認或提示的 alert
+        ///
+        /// - Parameter alert: 要呈現的標題、訊息與按鈕
+        @ReducerCaseIgnored case alert(AlertState<Alert>)
+
+        /// Destination 可接收的 alert 事件
+        @CasePathable
+        enum Action {
+
+            /// alert 的按鈕事件
+            ///
+            /// - Parameter action: 使用者選取的選項
+            case alert(Alert)
+        }
+
+        /// 捨棄未套用類別的確認選項
+        @CasePathable
+        enum Alert: Equatable {
+
+            /// 確認捨棄未套用的類別
+            case discard
+        }
+    }
+}
+
+// MARK: - Internal Method
+
+extension OrderCategoryPickerFeature.Destination.State {
+
+    /// 建立類別選擇器未套用變更的捨棄確認
+    ///
+    /// - Returns: 包含確認內容的 Destination state
+    static func discardConfirmation() -> Self {
+        .alert(OrderFilterConfirmations.discardChanges(discard: .discard))
+    }
+}
+
+// MARK: - Equatable
+
+extension OrderCategoryPickerFeature.Destination.State: Equatable {}
 
 // MARK: - Private Method
 
@@ -237,17 +278,17 @@ private extension OrderCategoryPickerFeature {
             guard state.hasUnappliedChanges else {
                 return .send(.delegate(.cancelled))
             }
-            state.discardConfirmation = OrderFilterConfirmations.discardChanges(discard: .discard)
+            state.destination = .discardConfirmation()
             return .none
 
         case .delegate:
             return .none
 
-        case .discardConfirmation(.presented(.discard)):
+        case .destination(.presented(.alert(.discard))):
             state.pendingCategories = state.committedCategories
             return .send(.delegate(.cancelled))
 
-        case .discardConfirmation:
+        case .destination:
             return .none
         }
     }

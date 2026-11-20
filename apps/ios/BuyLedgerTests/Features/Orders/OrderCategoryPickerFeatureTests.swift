@@ -30,7 +30,7 @@ struct OrderCategoryPickerFeatureTests {
         #expect(state.groupExpansion.expandedKinds == testCase.expanded)
         #expect(state.searchText == "")
         #expect(state.isSearchFieldFocused == false)
-        #expect(state.discardConfirmation == nil)
+        #expect(state.destination?.alert == nil)
         #expect(state.hasUnappliedChanges == false)
     }
 

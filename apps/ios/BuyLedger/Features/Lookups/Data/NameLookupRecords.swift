@@ -8,7 +8,7 @@
 import Foundation
 import SwiftData
 
-/// 只有名稱的主檔 (訂單來源、商品類別、對帳狀態) 的記錄讀寫與改名
+/// 主檔名稱的共用讀寫，以及商品類別與對帳狀態的改名與訂單引用更新
 enum NameLookupRecords {
 
 }
@@ -31,9 +31,7 @@ extension NameLookupRecords {
         let records = try PersistenceError.mapFetch {
             try context.fetch(FetchDescriptor<Record>())
         }
-        return records.map(\.name).sorted { lhs, rhs in
-            lhs.localizedStandardCompare(rhs) == .orderedAscending
-        }
+        return records.map(\.name).sorted(by: LookupNameOrdering.areInIncreasingOrder)
     }
 
     /// 去除前後空白後新增主檔名稱，空白或已存在時不新增
@@ -82,24 +80,18 @@ extension NameLookupRecords {
         }
     }
 
-    /// 在同一次寫入內改名訂單來源主檔與引用它的訂單
+    /// 把訂單上引用舊訂單來源名稱的欄位改成新名稱，不動訂單來源主檔
     ///
     /// - Parameters:
     ///   - oldName: 原本的名稱
     ///   - newName: 已去除前後空白的新名稱
     ///   - context: 本次寫入使用的資料庫 `context`
     /// - Throws: 查詢失敗時丟出 `PersistenceError.fetchFailed(underlying:)`
-    static func renameOrderSource(
+    static func renameOrderSourceReferences(
         from oldName: String,
         to newName: String,
         in context: ModelContext
     ) throws(PersistenceError) {
-        try renameLookup(
-            OrderSourceRecord.self,
-            from: oldName,
-            to: newName,
-            in: context
-        )
         let descriptor = FetchDescriptor<OrderRecord>(
             predicate: #Predicate { $0.orderSource == oldName }
         )

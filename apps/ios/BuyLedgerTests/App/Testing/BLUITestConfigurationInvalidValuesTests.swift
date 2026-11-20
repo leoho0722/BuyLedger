@@ -15,6 +15,7 @@ import Testing
 /// `BLUITestConfiguration` 的單元測試，涵蓋啟動參數值無效或缺漏時退回預設設定
 struct BLUITestConfigurationInvalidValuesTests {
 
+    // spectra-scenario: ui-test-launch-harness / Unknown profile falls back to empty
     /// 驗證種子情境無法辨識時退回空資料，且測試仍維持啟用
     @Test
     func init_種子情境無法辨識_退回空資料() {

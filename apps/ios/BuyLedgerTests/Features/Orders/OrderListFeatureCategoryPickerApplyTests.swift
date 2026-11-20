@@ -165,7 +165,7 @@ struct OrderListFeatureCategoryPickerApplyTests {
         state.selectedCategories = ["beauty"]
         var picker = OrderCategoryPickerFeatureTestSupport.makeState(for: state)
         picker.pendingCategories = ["beauty", "books"]
-        picker.discardConfirmation = OrderCategoryPickerFeatureTestSupport.expectedDiscardAlert()
+        picker.destination = .alert(OrderCategoryPickerFeatureTestSupport.expectedDiscardAlert())
         state.destination = .categoryPicker(picker)
         let store = TestStore(initialState: state) {
             OrderListFeature()
@@ -173,13 +173,12 @@ struct OrderListFeatureCategoryPickerApplyTests {
             $0.date = .constant(TestDependencies.fixedNow)
             $0.calendar = TestDependencies.fixedCalendar
         }
+        let discard: OrderCategoryPickerFeature.Action = .destination(.presented(.alert(.discard)))
 
         // When
-        await store.send(
-            .destination(.presented(.categoryPicker(.discardConfirmation(.presented(.discard)))))
-        ) {
+        await store.send(.destination(.presented(.categoryPicker(discard)))) {
             $0.destination?.modify(\.categoryPicker) {
-                $0.discardConfirmation = nil
+                $0.destination = nil
                 $0.pendingCategories = ["beauty"]
             }
         }

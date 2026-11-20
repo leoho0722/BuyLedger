@@ -35,19 +35,14 @@ extension DashboardScreen {
     /// 切到總覽分頁，等待目前的前景內容、空狀態或載入失敗就緒
     ///
     /// - Parameters:
-    ///   - app: 受測 App
     ///   - file: 失敗時回報的檔案位置
     ///   - line: 失敗時回報的行號
     /// - Returns: 已進入前景的總覽畫面
     /// - Throws: 分頁無法切換或目的地未就緒時丟出測試錯誤
     @discardableResult
-    static func open(
-        in app: XCUIApplication,
-        file: StaticString = #filePath,
-        line: UInt = #line
-    ) throws(UITestError) -> DashboardScreen {
+    func open(file: StaticString = #filePath, line: UInt = #line) throws(UITestError) -> Self {
         try RootNavigationScreen(app: app).goToDashboard(file: file, line: line)
-        return DashboardScreen(app: app)
+        return self
     }
 
     /// 載入總覽版面所需元素並回傳同一快照要讀取的 identifier
@@ -292,4 +287,3 @@ private extension DashboardScreen {
         }
     }
 }
-

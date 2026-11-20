@@ -15,6 +15,7 @@ import Testing
 @MainActor
 struct RootFeatureLookupCatalogAdditionsTests {
 
+    // spectra-scenario: app-layer-boundaries / Cross-feature work goes through the root feature
     /// 驗證四種主檔選項新增成功時，名稱去除前後空白後先寫入儲存，之後才更新目錄，並在來源表單加入該選項且選取
     ///
     /// - Parameter kind: 要新增的主檔種類
@@ -35,7 +36,10 @@ struct RootFeatureLookupCatalogAdditionsTests {
             flags: .none
         )
         let catalogs: [LookupKind: LookupCatalog] = [
-            .orderSource: LookupCatalog(orderSources: ["香氛"], categories: ["美妝"]),
+            .orderSource: LookupCatalog(
+                orderSourceInfos: [.fixture(name: "香氛")],
+                categories: ["美妝"]
+            ),
             .category: LookupCatalog(categories: ["美妝", "香氛"]),
             .paymentMethod: LookupCatalog(
                 categories: ["美妝"],
@@ -67,7 +71,7 @@ struct RootFeatureLookupCatalogAdditionsTests {
                 return returnedCatalog
             }
         }
-        let action = Self.optionAdditionAction(kind: kind, name: " 香氛 ")
+        let action = optionAdditionAction(kind: kind, name: " 香氛 ")
 
         // When
         await store.send(
@@ -168,7 +172,7 @@ struct RootFeatureLookupCatalogAdditionsTests {
             $0.calendar = TestDependencies.fixedCalendar
             $0.lookupService.addItem = failingAdd
         }
-        let action = Self.optionAdditionAction(kind: kind, name: "香氛")
+        let action = optionAdditionAction(kind: kind, name: "香氛")
 
         // When
         await store.send(
@@ -221,11 +225,11 @@ struct RootFeatureLookupCatalogAdditionsTests {
         await store.send(.orders(.view(.formSheetDismissed))) {
             $0.orders.presentation.queue.isFormClosing = false
             $0.orders.presentation.queue.pendingNotice = nil
-            $0.orders.presentation.destination = notice
+            $0.orders.presentation.notice = notice
         }
 
         // Then
-        #expect(store.state.orders.presentation.destination == notice)
+        #expect(store.state.orders.presentation.notice == notice)
         #expect(store.state.orders.presentation.queue.pendingNotice == nil)
         await store.finish()
     }
@@ -242,7 +246,7 @@ private extension RootFeatureLookupCatalogAdditionsTests {
     ///   - name: 使用者輸入的名稱
     ///   - flags: 付款方式旗標
     /// - Returns: 選擇器的新增事件
-    static func optionAdditionAction(
+    func optionAdditionAction(
         kind: LookupKind,
         name: String,
         flags: PaymentMethodFlags = .none

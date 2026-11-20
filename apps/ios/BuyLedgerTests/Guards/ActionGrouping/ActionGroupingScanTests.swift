@@ -8,32 +8,119 @@
 import Foundation
 import Testing
 
-/// `ActionGroupingScanner` 的單元測試，以掃描正式原始碼守門 action 的發送者分組規則
+/// Action grouping 單元測試，以掃描正式原始碼守門 action 的發送者分組規則
 struct ActionGroupingScanTests {
-
-    // MARK: - Properties
-
-    /// 已遷移畫面的暫時性豁免清單，目前沒有任何例外
-    private static let actionAllowlist: [ActionGroupingScanner.AllowlistEntry] = []
 
     /// 驗證已遷移 Feature 的 View 只以 `store.send` 送出 view action，未列在 allowlist 內的送出都算違規
     ///
     /// - Throws: 讀取已遷移 View 的原始碼失敗時丟出
     /// - Note: 掃描範圍是已遷移 View 清單與已遷移元件目錄內的所有 Swift 檔
-    /// - Note: 未被任何送出點使用的 allowlist 條目也列為違規，由 `result.violations` 的斷言守住
+    /// - Note: 未被任何送出點使用的 allowlist 條目也列為違規，由 `violations` 的斷言守住
     @Test
-    func scanMigratedViewFiles_已遷移View_只送出ViewAction() throws {
+    func storeSend_已遷移View_只送出ViewAction() throws {
         // Given
-        let allowlist = Self.actionAllowlist
+        let allowlist: [AllowlistEntry] = []
+        let migratedViewPaths = [
+            "Features/FX/Presentation/Root/FxView.swift",
+            "Features/Quote/Presentation/Root/QuoteView.swift",
+            "Features/Settings/Presentation/Root/SettingsView.swift",
+            "Features/AISummary/Presentation/Root/AISummaryView.swift",
+            "Features/Customers/Presentation/Root/CustomersView.swift",
+            "Features/Lookups/Presentation/Root/Views/LookupManagementView.swift",
+            "Features/Lookups/Presentation/OrderSourceManagement/OrderSourceManagementView.swift",
+            "Features/Lookups/Presentation/PaymentMethodManagement/PaymentMethodManagementView.swift",
+            "Features/Campaigns/Presentation/Root/CampaignView.swift",
+            "Features/Campaigns/Presentation/CampaignList/Views/CampaignListView.swift",
+            "Features/Campaigns/Presentation/CampaignDetail/CampaignDetailView.swift",
+            "Features/Campaigns/Presentation/CampaignEdit/CampaignEditView.swift",
+            "Features/Orders/Presentation/OrderEdit/Views/OrderEditView.swift",
+            "Features/Orders/Presentation/OrderEditPhotos/OrderEditPhotosSection.swift",
+            "Features/Orders/Presentation/OrderEdit/Views/OrderEditSelectionRow.swift",
+            "Features/Orders/Presentation/OrderEdit/Views/Sections/OrderEditBasicSection.swift",
+            "Features/Orders/Presentation/OrderEdit/Views/Sections/OrderEditStatusSection.swift",
+            "Features/Orders/Presentation/OrderEdit/Views/OrderEditDecimalField.swift",
+            "Features/Orders/Presentation/OrderEdit/Views/OrderEditPercentField.swift",
+            "Features/Orders/Presentation/OrderEdit/Views/Sections/OrderEditPaymentSection.swift",
+            "Features/Orders/Presentation/OrderEdit/Views/Sections/OrderEditCostSection.swift",
+            "Features/Orders/Presentation/OrderEdit/Views/Sections/OrderEditFeesSection.swift",
+            "Features/Orders/Presentation/OrderEdit/Views/Sections/OrderEditCampaignSection.swift",
+            "Features/Orders/Presentation/OrderEdit/Views/Sections/OrderEditItemsSection.swift",
+            "Features/Orders/Presentation/OrderEdit/Views/Sections/OrderEditNotesSection.swift",
+            "Features/Orders/Presentation/OrderEdit/Views/Sections/OrderEditOriginalSection.swift",
+            "Features/Orders/Presentation/OrderEdit/Views/OrderEditPickerDestination.swift",
+            "Features/Orders/Presentation/Root/Views/OrdersView.swift",
+            "Features/Orders/Presentation/Root/Views/OrdersCompactView.swift",
+            "Features/Orders/Presentation/Root/Views/OrdersRegularListColumn.swift",
+            "Features/Orders/Presentation/Root/Views/OrdersRegularDetailColumn.swift",
+            "Features/Orders/Presentation/OrderDetail/Views/OrderDetailView.swift",
+            "Features/Orders/Presentation/OrderDetail/Views/OrderDetailContentView.swift",
+            "Features/Orders/Presentation/OrderDetail/Views/OrderDetailCostView.swift",
+            "Features/Orders/Presentation/OrderDetail/Views/OrderDetailItemsView.swift",
+            "Features/Orders/Presentation/OrderDetail/Views/OrderDetailMenu.swift",
+            "Features/Orders/Presentation/OrderDetail/Views/OrderDetailNotesView.swift",
+            "Features/Orders/Presentation/OrderDetail/Views/OrderDetailSummaryView.swift",
+            "Features/Orders/Presentation/OrderMerge/OrderMergeCandidateSheet.swift",
+            "Features/Orders/Presentation/OrderMerge/MergePhotoPickerSheet.swift",
+            "Features/Orders/Presentation/Root/Views/OrdersToolbarContent.swift",
+            "Features/Orders/Presentation/OrderList/Views/OrderSelectableRow.swift",
+            "Features/Orders/Presentation/Components/OrderRowView.swift",
+            "Features/Orders/Presentation/Components/OrderDetailRowMenu.swift",
+            "Features/Orders/Presentation/OrderFilter/Views/OrderFilterSheet.swift",
+            "Features/Orders/Presentation/OrderList/Views/OrdersCompactListView.swift",
+            "Features/Orders/Presentation/OrderFilter/Views/OrderFilterDateSection.swift",
+            "Features/Orders/Presentation/OrderFilter/Views/OrderFilterPaymentMethodSection.swift",
+            "Features/Orders/Presentation/OrderFilter/Views/OrderFilterCategorySection.swift",
+            "Features/App/Presentation/Root/RootView.swift",
+            "Features/App/Presentation/Root/RootNavigationLayout.swift",
+            "Features/App/Presentation/AppLock/AppLockView.swift",
+            "Features/App/Presentation/PersistenceFailure/PersistenceFailureView.swift",
+            "Features/More/Presentation/Root/MoreView.swift",
+            "Features/Dashboard/Presentation/Root/Views/DashboardView.swift",
+            "Features/Dashboard/Presentation/Root/Views/DashboardOngoingCampaignsSection.swift",
+            "Features/Dashboard/Presentation/Root/Views/DashboardRecentOrdersSection.swift",
+            "Features/Insights/Presentation/Root/Views/InsightsView.swift",
+        ]
+        let migratedComponentDirectories = [
+            "Features/FX/Presentation/Root",
+            "Features/Quote/Presentation/Root",
+            "Features/Lookups/Presentation/Root",
+            "Features/Lookups/Presentation/Components",
+            "Features/Lookups/Presentation/OrderSourceManagement",
+            "Features/Lookups/Presentation/PaymentMethodManagement",
+            "Features/Campaigns/Presentation/CampaignList",
+            "Features/Campaigns/Presentation/CampaignDetail",
+            "Features/Campaigns/Presentation/CampaignEdit",
+            "Features/Orders/Presentation",
+        ]
+        let productionRoot = TestPaths.iosRoot.appending(path: "BuyLedger")
+        var files = migratedViewPaths.map { productionRoot.appending(path: $0) }
+        for directory in migratedComponentDirectories {
+            files.append(
+                contentsOf: try SwiftSourceFiles.swiftFiles(
+                    under: productionRoot.appending(path: directory)
+                )
+            )
+        }
 
         // When
-        let result = try ActionGroupingScanner.scanMigratedViewFiles(allowlist: allowlist)
-
-        // Then
-        #expect(
-            result.violations.isEmpty,
-            "View action 分組違規：\(ActionGroupingScanner.describe(result.violations))"
+        var violations: [Violation] = []
+        var usedAllowlistKeys = Set<String>()
+        let sortedFiles = Set(files).sorted { lhs, rhs in lhs.path < rhs.path }
+        for file in sortedFiles {
+            let source = try String(contentsOf: file, encoding: .utf8)
+            let result = scanStoreSendContents(
+                source,
+                relativePath: SwiftSourceFiles.relativePath(of: file, under: productionRoot),
+                allowlist: allowlist
+            )
+            violations.append(contentsOf: result.violations)
+            usedAllowlistKeys.formUnion(result.usedAllowlistKeys)
+        }
+        violations.append(
+            contentsOf: unusedAllowlistViolations(allowlist: allowlist, usedKeys: usedAllowlistKeys)
         )
+        // Then
+        #expect(violations.isEmpty, "View action 分組違規：\(describe(violations))")
     }
 
     /// 驗證 Features 內的 reducer 不送出也不攔截子 Feature 的 view action
@@ -44,16 +131,24 @@ struct ActionGroupingScanTests {
     @Test
     func reducerChildViewViolations_Features原始碼_不包裝子層ViewAction() throws {
         // Given
-        let files = try SwiftSourceFiles.swiftFiles(under: ActionGroupingScanner.featuresRoot)
+        let productionRoot = TestPaths.iosRoot.appending(path: "BuyLedger")
+        let featuresRoot = productionRoot.appending(path: "Features")
+        let files = try SwiftSourceFiles.swiftFiles(under: featuresRoot)
 
         // When
-        let violations = try ActionGroupingScanner.reducerChildViewViolations(in: files)
+        var violations: [Violation] = []
+        for file in files {
+            let source = try String(contentsOf: file, encoding: .utf8)
+            violations.append(
+                contentsOf: reducerChildViewViolations(
+                    in: source,
+                    relativePath: SwiftSourceFiles.relativePath(of: file, under: productionRoot)
+                )
+            )
+        }
 
         // Then
-        #expect(
-            violations.isEmpty,
-            "reducer 不得包裝子層 view action：\(ActionGroupingScanner.describe(violations))"
-        )
+        #expect(violations.isEmpty, "reducer 不得包裝子層 view action：\(describe(violations))")
     }
 
     /// 驗證掃描器對 View 送出點片段的判斷與案例一致：`shouldPass` 為真的片段無違規，為假的片段必有違規
@@ -66,7 +161,7 @@ struct ActionGroupingScanTests {
         let source = scenario.source
 
         // When
-        let result = ActionGroupingScanner.scanStoreSendContents(
+        let result = scanStoreSendContents(
             source,
             relativePath: "Synthetic/View.swift",
             allowlist: []
@@ -75,7 +170,7 @@ struct ActionGroupingScanTests {
         // Then
         #expect(
             result.violations.isEmpty == scenario.shouldPass,
-            "\(scenario.name) 掃描結果不符：\(ActionGroupingScanner.describe(result.violations))"
+            "\(scenario.name) 掃描結果不符：\(describe(result.violations))"
         )
     }
 
@@ -89,7 +184,7 @@ struct ActionGroupingScanTests {
         let source = scenario.source
 
         // When
-        let violations = ActionGroupingScanner.reducerChildViewViolations(
+        let violations = reducerChildViewViolations(
             in: source,
             relativePath: "Synthetic/Reducer.swift"
         )
@@ -97,7 +192,7 @@ struct ActionGroupingScanTests {
         // Then
         #expect(
             violations.isEmpty == scenario.shouldPass,
-            "\(scenario.name) 掃描結果不符：\(ActionGroupingScanner.describe(violations))"
+            "\(scenario.name) 掃描結果不符：\(describe(violations))"
         )
     }
 
@@ -107,7 +202,7 @@ struct ActionGroupingScanTests {
     @Test
     func scanStoreSendContents_符合allowlist的送出點_標記為已使用() {
         // Given
-        let entry = ActionGroupingScanner.AllowlistEntry(
+        let entry = AllowlistEntry(
             relativePath: "Synthetic/View.swift",
             prefix: ".legacy(",
             reason: "自我測試的合成子層送出點",
@@ -116,12 +211,12 @@ struct ActionGroupingScanTests {
         let source = "store.send(.legacy(.perform))"
 
         // When
-        let scan = ActionGroupingScanner.scanStoreSendContents(
+        let scan = scanStoreSendContents(
             source,
             relativePath: entry.relativePath,
             allowlist: [entry]
         )
-        let violations = scan.violations + ActionGroupingScanner.unusedAllowlistViolations(
+        let violations = scan.violations + unusedAllowlistViolations(
             allowlist: [entry],
             usedKeys: scan.usedAllowlistKeys
         )
@@ -137,7 +232,7 @@ struct ActionGroupingScanTests {
     @Test
     func unusedAllowlistViolations_allowlist沒有對應送出點_回報未使用條目() {
         // Given
-        let entry = ActionGroupingScanner.AllowlistEntry(
+        let entry = AllowlistEntry(
             relativePath: "Synthetic/View.swift",
             prefix: ".legacy(",
             reason: "自我測試的合成子層送出點",
@@ -146,18 +241,177 @@ struct ActionGroupingScanTests {
         let source = "store.send(.view(.task))"
 
         // When
-        let scan = ActionGroupingScanner.scanStoreSendContents(
+        let scan = scanStoreSendContents(
             source,
             relativePath: entry.relativePath,
             allowlist: [entry]
         )
-        let violations = scan.violations + ActionGroupingScanner.unusedAllowlistViolations(
+        let violations = scan.violations + unusedAllowlistViolations(
             allowlist: [entry],
             usedKeys: scan.usedAllowlistKeys
         )
 
         // Then
         #expect(!violations.isEmpty)
-        #expect(ActionGroupingScanner.describe(violations).contains("未使用 allowlist"))
+        #expect(describe(violations).contains("未使用 allowlist"))
+    }
+}
+
+// MARK: - Nested Types
+
+private extension ActionGroupingScanTests {
+
+    /// 一筆暫時性 action allowlist 條目
+    struct AllowlistEntry: Sendable {
+
+        /// 相對於 App 正式原始碼根目錄的檔案路徑
+        let relativePath: String
+
+        /// 送出內容必須完全相符的開頭
+        let prefix: String
+
+        /// 保留豁免的原因
+        let reason: String
+
+        /// 應移除豁免的實作步驟
+        let removalStep: String
+
+        /// 由檔案與送出前綴組成的穩定 allowlist key
+        var key: String {
+            "\(relativePath)|\(prefix)"
+        }
+    }
+
+    /// 一個檔案或片段的掃描結果
+    struct ScanResult: Sendable {
+
+        /// 掃描到的違規
+        let violations: [Violation]
+
+        /// 已命中的 allowlist key
+        let usedAllowlistKeys: Set<String>
+    }
+
+    /// 掃描命中的違規位置
+    struct Violation: Sendable {
+
+        /// 相對於 App 正式原始碼根目錄的檔案路徑
+        let file: String
+
+        /// 命中的程式碼或 allowlist 說明
+        let detail: String
+    }
+}
+
+// MARK: - Private Method
+
+private extension ActionGroupingScanTests {
+
+    ///
+    /// - Parameters:
+    ///   - source: 要掃描的原始碼
+    ///   - relativePath: 相對於 App 正式原始碼根目錄的路徑
+    ///   - allowlist: 暫時性 action 豁免清單
+    /// - Returns: 掃描結果，不含未使用 allowlist 的追加違規
+    func scanStoreSendContents(
+        _ source: String,
+        relativePath: String,
+        allowlist: [AllowlistEntry]
+    ) -> ScanResult {
+        let stripped = stripCommentsAndStrings(from: source)
+        var violations: [Violation] = []
+        var usedAllowlistKeys = Set<String>()
+        let storeSendPattern = #/\b(?:store|\w+Store)\s*\.\s*send\s*\(\s*/#
+        let viewActionPrefixPattern = #/^\.\s*view\s*\(/#
+
+        for match in stripped.matches(of: storeSendPattern) {
+            let suffix = String(stripped[match.range.upperBound...])
+            let entry = allowlist.first {
+                $0.relativePath == relativePath && suffix.hasPrefix($0.prefix)
+            }
+            if let entry {
+                usedAllowlistKeys.insert(entry.key)
+                continue
+            }
+
+            guard suffix.firstMatch(of: viewActionPrefixPattern) == nil else {
+                continue
+            }
+            violations.append(
+                Violation(file: relativePath, detail: "View store.send 違規：\(snippet(suffix))")
+            )
+        }
+
+        return ScanResult(violations: violations, usedAllowlistKeys: usedAllowlistKeys)
+    }
+
+    /// 移除註解與字串字面值，保留程式碼空白與換行
+    ///
+    /// - Parameter source: 原始碼文字
+    /// - Returns: 移除註解與字串後的程式碼文字
+    func stripCommentsAndStrings(from source: String) -> String {
+        let stringPattern = #/"""[\s\S]*?"""|"([^"\\]|\\.)*"/#
+        let commentPattern = #/\/\/[^\r\n]*|\/\*[\s\S]*?\*\//#
+        return source
+            .replacing(stringPattern, with: "")
+            .replacing(commentPattern, with: "")
+    }
+
+    /// 把命中內容壓成適合錯誤訊息的一行
+    ///
+    /// - Parameter text: 命中後的原始文字
+    /// - Returns: 可讀的短片段
+    func snippet(_ text: String) -> String {
+        let normalized = text
+            .replacingOccurrences(of: "\n", with: "\\n")
+            .replacingOccurrences(of: "\r", with: "\\r")
+        return String(normalized.prefix(96))
+    }
+
+    /// 找出未被任何送出點使用的 allowlist 條目
+    ///
+    /// - Parameters:
+    ///   - allowlist: 暫時性 action 豁免清單
+    ///   - usedKeys: 已命中的 allowlist key
+    /// - Returns: 未使用條目的違規清單
+    func unusedAllowlistViolations(
+        allowlist: [AllowlistEntry],
+        usedKeys: Set<String>
+    ) -> [Violation] {
+        allowlist.compactMap { entry in
+            guard !usedKeys.contains(entry.key) else {
+                return nil
+            }
+            return Violation(
+                file: entry.relativePath,
+                detail: "未使用 allowlist：\(entry.prefix)，理由：\(entry.reason)，移除：\(entry.removalStep)"
+            )
+        }
+    }
+
+    /// 把掃描違規格式化為人可讀的條列訊息
+    ///
+    /// - Parameter violations: 違規清單
+    /// - Returns: 違規說明
+    func describe(_ violations: [Violation]) -> String {
+        guard !violations.isEmpty else {
+            return "無"
+        }
+        return violations.map { "\($0.file) (\($0.detail))" }.joined(separator: "、")
+    }
+
+    /// 找出指定檔案內容中子 Feature 的 view action 違規
+    ///
+    /// - Parameters:
+    ///   - source: 要掃描的原始碼
+    ///   - relativePath: 相對於 App 正式原始碼根目錄的路徑
+    /// - Returns: 子 Feature view action 違規清單
+    func reducerChildViewViolations(in source: String, relativePath: String) -> [Violation] {
+        let stripped = stripCommentsAndStrings(from: source)
+        let childViewPattern = #/\.\s*(?!send\b|view\b)[a-z]\w*\s*\(\s*\.\s*view\s*\(/#
+        return stripped.matches(of: childViewPattern).map { match in
+            let detail = "reducer 子層 view action 違規：\(snippet(String(stripped[match.range])))"
+            return Violation(file: relativePath, detail: detail)
+        }
     }
 }

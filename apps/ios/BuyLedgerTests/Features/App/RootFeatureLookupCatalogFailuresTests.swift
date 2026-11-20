@@ -61,7 +61,7 @@ struct RootFeatureLookupCatalogFailuresTests {
             in: store,
             result: LookupCatalogReadResult(
                 catalog: LookupCatalog(
-                    orderSources: [],
+                    orderSourceInfos: [],
                     categories: ["服飾"],
                     paymentMethods: [],
                     reconciliationStatuses: []
@@ -91,7 +91,7 @@ struct RootFeatureLookupCatalogFailuresTests {
             $0 = [existing]
         }
         initial.more.catalog.$catalog.withLock {
-            $0.orderSources = ["舊來源"]
+            $0.orderSourceInfos = [.fixture(name: "舊來源")]
             $0.categories = ["既有類別"]
             $0.reconciliationStatuses = ["既有狀態"]
         }
@@ -127,7 +127,7 @@ struct RootFeatureLookupCatalogFailuresTests {
             in: store,
             result: LookupCatalogReadResult(
                 catalog: LookupCatalog(
-                    orderSources: [],
+                    orderSourceInfos: [],
                     categories: [],
                     paymentMethods: [],
                     reconciliationStatuses: []

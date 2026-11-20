@@ -191,7 +191,7 @@ extension OrdersFilterOperations {
             return .cancelled
         }
 
-        state.filterDiscardConfirmation = OrderFilterConfirmations.discardChanges(discard: .discard)
+        state.destination = .discardConfirmation()
         return nil
     }
 

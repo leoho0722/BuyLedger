@@ -7,7 +7,7 @@
 
 import XCTest
 
-/// 根導覽的 Page Object，供 UI 測試切換分頁並等待目的地就緒
+/// 根導覽的 Page Object，供 Screen.open() 與根導覽測試切換分頁並等待目的地就緒
 struct RootNavigationScreen {
 
     // MARK: - Properties
@@ -179,8 +179,59 @@ private extension RootNavigationScreen {
 
     /// More 根入口、保留的工具頁或寬版未選取提示是否有可互動前景內容
     var isMoreDestinationForegroundReady: Bool {
-        hasForegroundElements(MoreDestinationIdentifiers.foreground)
-            || MoreDestinationIdentifiers.rowPrefixes.contains {
+        // 可表示入口清單、工具根畫面或選擇器已進入前景的 identifier
+        let foreground: [String] = [
+            BLAccessibilityID.Common.detailEmptyState,
+            BLAccessibilityID.More.row(.fx),
+            BLAccessibilityID.More.row(.customers),
+            BLAccessibilityID.More.row(.quote),
+            BLAccessibilityID.More.row(.orderSources),
+            BLAccessibilityID.More.row(.categories),
+            BLAccessibilityID.More.row(.paymentMethods),
+            BLAccessibilityID.More.row(.feeItems),
+            BLAccessibilityID.More.row(.reconciliationStatuses),
+            BLAccessibilityID.More.row(.settings),
+            BLAccessibilityID.Settings.root,
+            BLAccessibilityID.Settings.languagePicker,
+            BLAccessibilityID.Settings.defaultCurrencyRow,
+            BLAccessibilityID.Settings.monthlyGoalField,
+            BLAccessibilityID.Settings.aiSummaryToggle,
+            BLAccessibilityID.Settings.appLockToggle,
+            BLAccessibilityID.Fx.root,
+            BLAccessibilityID.Fx.amountField,
+            BLAccessibilityID.Fx.currencyPickerButton,
+            BLAccessibilityID.Fx.convertedValue,
+            BLAccessibilityID.Fx.statusBanner,
+            BLAccessibilityID.Quote.root,
+            BLAccessibilityID.Quote.principalField,
+            BLAccessibilityID.Quote.currencyPickerButton,
+            BLAccessibilityID.Quote.retryButton,
+            BLAccessibilityID.Quote.suggestedPriceValue,
+            BLAccessibilityID.Quote.statusBanner,
+            BLAccessibilityID.Customers.listRoot,
+            BLAccessibilityID.Customers.listEmptyState,
+            BLAccessibilityID.Customers.listLoadFailureRetryButton,
+            BLAccessibilityID.Customers.listLoading,
+            BLAccessibilityID.LookupManagement.root,
+            BLAccessibilityID.LookupManagement.addButton,
+            BLAccessibilityID.LookupManagement.nameField,
+            BLAccessibilityID.LookupManagement.paymentMethodNameField,
+            BLAccessibilityID.LookupManagement.paymentMethodSaveButton,
+            BLAccessibilityID.LookupManagement.loadFailureMessage,
+            BLAccessibilityID.LookupManagement.paymentMethodEditorRoot,
+            BLAccessibilityID.OptionPicker.root,
+            BLAccessibilityID.OptionPicker.addButton,
+            BLAccessibilityID.OptionPicker.doneButton,
+        ]
+        // 需要以 identifier 前綴比對的動態列
+        let rowPrefixes: [String] = [
+            BLAccessibilityID.Customers.row(customerName: ""),
+            BLAccessibilityID.Customers.topCard(customerName: ""),
+            BLAccessibilityID.LookupManagement.row(""),
+            BLAccessibilityID.OptionPicker.optionRow(""),
+        ]
+        return hasForegroundElements(foreground)
+            || rowPrefixes.contains {
                 hasHittableRow(withIdentifierPrefix: $0)
             }
     }
@@ -200,7 +251,12 @@ private extension RootNavigationScreen {
         line: UInt
     ) throws(UITestError) {
         if !isForegroundDestinationReady(for: tab) {
-            try navigator.tapRootTab(tab, timeout: timeout, file: file, line: line)
+            try navigator.tapRootTab(
+                tab,
+                timeout: timeout,
+                file: file,
+                line: line
+            )
         }
 
         let isReady = Polling.wait(timeout: timeout) {

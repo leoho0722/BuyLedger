@@ -13,7 +13,7 @@ import XCTest
 final class OrdersRegularColumnScopeUITests: BLUITestCase {
 
     /// 種子訂單的客戶名稱，不隨 App 語言變動
-    private static let customerName = "林書宇"
+    private let customerName = "林書宇"
 
     /// 驗證 regular 版面直向選取訂單後，清單控制項只佔用清單欄
     ///
@@ -21,7 +21,7 @@ final class OrdersRegularColumnScopeUITests: BLUITestCase {
     func testDetailSelectionChanged_直向_清單控制項只在清單欄內() throws {
         // Given
         let app = try launch(LaunchOptions(seed: .mergeCandidates))
-        let orders = try OrdersScreen.open(in: app)
+        let orders = try OrdersScreen(app: app).open()
         try XCTSkipUnless(
             try ordersLayout(in: app) == .regular,
             OrdersRegularColumnScopeUITestSupport.layoutScopeReason
@@ -45,7 +45,7 @@ final class OrdersRegularColumnScopeUITests: BLUITestCase {
     func testRotateToLandscape_已選取訂單_清單控制項只在清單欄內() throws {
         // Given
         let app = try launch(LaunchOptions(seed: .mergeCandidates))
-        let orders = try OrdersScreen.open(in: app)
+        let orders = try OrdersScreen(app: app).open()
         try XCTSkipUnless(
             try ordersLayout(in: app) == .regular,
             OrdersRegularColumnScopeUITestSupport.layoutScopeReason
@@ -70,7 +70,7 @@ final class OrdersRegularColumnScopeUITests: BLUITestCase {
     func testDetailSelectionChanged_直向_可見欄位依序並排且不重疊() throws {
         // Given
         let app = try launch(LaunchOptions(seed: .mergeCandidates))
-        let orders = try OrdersScreen.open(in: app)
+        let orders = try OrdersScreen(app: app).open()
         try XCTSkipUnless(
             try ordersLayout(in: app) == .regular,
             OrdersRegularColumnScopeUITestSupport.layoutScopeReason
@@ -89,7 +89,7 @@ final class OrdersRegularColumnScopeUITests: BLUITestCase {
     func testRotateToLandscape_已選取訂單_三欄依序並排且不重疊() throws {
         // Given
         let app = try launch(LaunchOptions(seed: .mergeCandidates))
-        let orders = try OrdersScreen.open(in: app)
+        let orders = try OrdersScreen(app: app).open()
         try XCTSkipUnless(
             try ordersLayout(in: app) == .regular,
             OrdersRegularColumnScopeUITestSupport.layoutScopeReason
@@ -109,7 +109,7 @@ final class OrdersRegularColumnScopeUITests: BLUITestCase {
     func testDetailSelectionChanged_選取訂單_詳情導覽列承載客戶與選單() throws {
         // Given
         let app = try launch(LaunchOptions(seed: .mergeCandidates))
-        let orders = try OrdersScreen.open(in: app)
+        let orders = try OrdersScreen(app: app).open()
         try XCTSkipUnless(
             try ordersLayout(in: app) == .regular,
             OrdersRegularColumnScopeUITestSupport.layoutScopeReason
@@ -134,7 +134,7 @@ final class OrdersRegularColumnScopeUITests: BLUITestCase {
     throws {
         // Given
         let app = try launch(LaunchOptions(seed: .mergeCandidates))
-        let orders = try OrdersScreen.open(in: app)
+        let orders = try OrdersScreen(app: app).open()
         try XCTSkipUnless(
             try ordersLayout(in: app) == .regular,
             OrdersRegularColumnScopeUITestSupport.layoutScopeReason
@@ -175,7 +175,7 @@ final class OrdersRegularColumnScopeUITests: BLUITestCase {
     throws {
         // Given
         let app = try launch(LaunchOptions(seed: .mergeCandidates))
-        let orders = try OrdersScreen.open(in: app)
+        let orders = try OrdersScreen(app: app).open()
         try XCTSkipUnless(
             try ordersLayout(in: app) == .regular,
             OrdersRegularColumnScopeUITestSupport.layoutScopeReason
@@ -211,7 +211,7 @@ final class OrdersRegularColumnScopeUITests: BLUITestCase {
     func testRotateToLandscape_多選勾選一筆_清單欄頂部顯示已選筆數() throws {
         // Given
         let app = try launch(LaunchOptions(seed: .mergeCandidates))
-        let orders = try OrdersScreen.open(in: app)
+        let orders = try OrdersScreen(app: app).open()
         try XCTSkipUnless(
             try ordersLayout(in: app) == .regular,
             OrdersRegularColumnScopeUITestSupport.layoutScopeReason
@@ -249,7 +249,7 @@ final class OrdersRegularColumnScopeUITests: BLUITestCase {
     func testSearchTextChanged_搜尋無符合訂單_詳情只顯示空狀態() throws {
         // Given
         let app = try launch(LaunchOptions(seed: .mergeCandidates))
-        let orders = try OrdersScreen.open(in: app)
+        let orders = try OrdersScreen(app: app).open()
         try XCTSkipUnless(
             try ordersLayout(in: app) == .regular,
             OrdersRegularColumnScopeUITestSupport.layoutScopeReason
@@ -261,26 +261,18 @@ final class OrdersRegularColumnScopeUITests: BLUITestCase {
         try app.hittableSearchField().clearAndType("ZZZ-NO-SUCH-ORDER", in: app)
 
         // Then
-        try requireCondition(
-            orders.hasDetailEmptyState(timeout: 10),
-            in: app,
-            "找不到元素：詳情欄無選取空狀態"
-        )
+        try requireCondition(orders.hasDetailEmptyState(timeout: 10), in: app, "找不到元素：詳情欄無選取空狀態")
         for (element, name) in [
             (detail.statusMenuButton, "狀態選單"),
             (detail.moreButton, "更多選單"),
         ] {
-            try requireCondition(
-                element.waitForDisappearance(),
-                in: app,
-                "無選取時詳情\(name)仍存在"
-            )
+            try requireCondition(element.waitForDisappearance(), in: app, "無選取時詳情\(name)仍存在")
         }
-        let customerBar = app.navigationBars.matching(identifier: Self.customerName).firstMatch
+        let customerBar = app.navigationBars.matching(identifier: customerName).firstMatch
         try requireCondition(
             customerBar.waitForDisappearance(),
             in: app,
-            "無選取時仍有原客戶「\(Self.customerName)」的詳情導覽列"
+            "無選取時仍有原客戶「\(customerName)」的詳情導覽列"
         )
     }
 }
@@ -339,11 +331,7 @@ private extension OrdersRegularColumnScopeUITests {
         isSidebarRequired: Bool
     ) throws {
         let row = OrdersScreen(app: app).orderRow(orderID: OrdersSeedFixture.mergeOrderID)
-        let rowFrame = try requireHittableFrame(
-            of: row,
-            in: app,
-            context: "\(context)，選取訂單列"
-        )
+        let rowFrame = try requireHittableFrame(of: row, in: app, context: "\(context)，選取訂單列")
         let detailFrame = try requireValue(
             foregroundOrdersDetailFrame(in: app),
             in: app,
@@ -380,29 +368,24 @@ private extension OrdersRegularColumnScopeUITests {
 
     /// 確認客戶名稱與兩個選單都位於清單欄右側的詳情導覽列
     ///
-    /// - Parameter app: 受測 App
+    /// - Parameters:
+    ///   - app: 受測 App
+    ///   - detail: 已開啟的訂單詳情 Page Object
     /// - Throws: 清單根容器或導覽列缺少，或選單位置不符時丟出測試錯誤
-    func assertDetailNavigationBar(
-        in app: XCUIApplication,
-        detail: OrderDetailScreen
-    ) throws {
+    func assertDetailNavigationBar(in app: XCUIApplication, detail: OrderDetailScreen) throws {
         let orders = OrdersScreen(app: app)
         try requireCondition(
-            app.waitForNavigationBarTitle(Self.customerName),
+            app.waitForNavigationBarTitle(customerName),
             in: app,
-            "找不到詳情導覽列標題「\(Self.customerName)」"
+            "找不到詳情導覽列標題「\(customerName)」"
         )
         let listFrame = try requireHittableFrame(
             of: orders.rootElement,
             in: app,
             context: "詳情導覽列定位的清單根容器"
         )
-        let bar = app.navigationBars.matching(identifier: Self.customerName).firstMatch
-        let barFrame = try requireHittableFrame(
-            of: bar,
-            in: app,
-            context: "詳情導覽列「\(Self.customerName)」"
-        )
+        let bar = app.navigationBars.matching(identifier: customerName).firstMatch
+        let barFrame = try requireHittableFrame(of: bar, in: app, context: "詳情導覽列「\(customerName)」")
         for (menu, name) in [
             (detail.statusMenuButton, "狀態選單"),
             (detail.moreButton, "更多選單"),
@@ -432,7 +415,9 @@ private extension OrdersRegularColumnScopeUITests {
 
     /// 等清單欄頂部的已選筆數只反映一筆後回傳該元素
     ///
-    /// - Parameter orders: 訂單清單的 Page Object
+    /// - Parameters:
+    ///   - orders: 訂單清單的 Page Object
+    ///   - app: 受測 App
     /// - Returns: 已選筆數元素
     /// - Throws: 已選筆數逾時未顯示獨立數字 1 時丟出測試錯誤
     func requireSingleSelectionSummary(

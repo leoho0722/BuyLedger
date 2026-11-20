@@ -52,7 +52,7 @@ struct OrderWritesFeature {
         /// 套用開團或主檔交易完成後的訂單調整
         ///
         /// - Parameter request: 開團刪除、開團改名或主檔改名
-        case cascadeRequested(OrdersCascadeOperations.Request)
+        case cascadeRequested(OrdersCascadeRequest)
 
         /// 刪除指定訂單
         ///
@@ -70,11 +70,6 @@ struct OrderWritesFeature {
         ///   - plan: 合併結果與原訂單快照
         ///   - result: 合併交易成功或失敗
         case mergeResponse(plan: OrderMergeSavePlan, result: Result<Void, OrderError>)
-
-        /// 套用主檔交易完成後的權威訂單快照，不重複落盤
-        ///
-        /// - Parameter orders: 已正規化的訂單
-        case paymentMethodFlagsApplyRequested([LedgerOrder])
 
         /// 收款狀態寫入的唯一結果
         ///
@@ -109,6 +104,11 @@ struct OrderWritesFeature {
         ///
         /// - Parameter result: 已寫入訂單或持久化失敗
         case statusResponse(Result<LedgerOrder, PersistenceError>)
+
+        /// 以主檔交易回傳的已改寫訂單原樣替換現存訂單，不重算、不落盤
+        ///
+        /// - Parameter orders: 主檔交易完成後的權威訂單快照
+        case storedOrdersApplyRequested([LedgerOrder])
 
         /// 容器負責的寫入後續操作
         @CasePathable
@@ -175,7 +175,7 @@ private extension OrderWritesFeature {
 
         case .batchStatusResponse(.success(let orders)):
             state.$orders.withLock {
-                OrdersCascadeOperations.applyUpdates(orders, in: &$0)
+                applyUpdates(orders, in: &$0)
             }
             return .none
 
@@ -184,7 +184,7 @@ private extension OrderWritesFeature {
 
         case .cascadeRequested(let request):
             state.$orders.withLock {
-                OrdersCascadeOperations.apply(request, in: &$0)
+                applyCascade(request, in: &$0)
             }
             return .none
 
@@ -217,15 +217,9 @@ private extension OrderWritesFeature {
             state.$orders.withLock { $0 = plan.previousOrders }
             return .send(.delegate(.failed(.merge)))
 
-        case .paymentMethodFlagsApplyRequested(let orders):
-            state.$orders.withLock {
-                OrdersCascadeOperations.applyPaymentMethodFlags(orders, in: &$0)
-            }
-            return .none
-
         case .receiptResponse(.success(let order)):
             state.$orders.withLock {
-                OrdersCascadeOperations.applyUpdates([order], in: &$0)
+                applyUpdates([order], in: &$0)
             }
             return .none
 
@@ -257,13 +251,108 @@ private extension OrderWritesFeature {
 
         case .statusResponse(.success(let order)):
             state.$orders.withLock {
-                OrdersCascadeOperations.applyUpdates([order], in: &$0)
+                applyUpdates([order], in: &$0)
             }
             return .none
 
         case .statusResponse(.failure):
             return .send(.delegate(.failed(.status)))
+
+        case .storedOrdersApplyRequested(let updatedOrders):
+            // 編號重複時以後面的為準
+            let updatedByID = Dictionary(updatedOrders.map { ($0.id, $0) }) { _, latest in latest }
+            state.$orders.withLock {
+                $0 = $0.map {
+                    updatedByID[$0.id] ?? $0
+                }
+            }
+            return .none
         }
+    }
+
+    /// 依編號替換現有訂單，不重新插入等待期間被刪除的訂單
+    ///
+    /// - Parameters:
+    ///   - updatedOrders: 寫入成功的訂單
+    ///   - orders: 寫入子層鎖定後提供的訂單
+    func applyUpdates(_ updatedOrders: [LedgerOrder], in orders: inout [LedgerOrder]) {
+        for order in updatedOrders {
+            if let index = orders.firstIndex(where: { $0.id == order.id }) {
+                orders[index] = order
+            }
+        }
+    }
+
+    /// 依調整種類更新訂單，不執行持久化或寫入共用引用
+    ///
+    /// - Parameters:
+    ///   - request: 開團或主檔的調整請求
+    ///   - orders: 寫入子層鎖定後提供的訂單
+    func applyCascade(_ request: OrdersCascadeRequest, in orders: inout [LedgerOrder]) {
+        switch request {
+        case .campaignDeleted(let name):
+            let deletedName = trimmedName(name)
+            guard !deletedName.isEmpty else {
+                return
+            }
+            orders = orders.map { order in
+                guard order.campaignNames.contains(deletedName) else {
+                    return order
+                }
+                return order.removingCampaign(deletedName)
+            }
+
+        case .campaignRenamed(let from, let to):
+            guard let rename = normalizedRename(from: from, to: to) else {
+                return
+            }
+            orders = orders.map { order in
+                guard order.campaignNames.contains(rename.oldName) else {
+                    return order
+                }
+                return order.renamingCampaign(from: rename.oldName, to: rename.newName)
+            }
+
+        case .lookupItemRenamed(let kind, let rename):
+            guard let normalized = normalizedRename(from: rename.oldName, to: rename.newName) else {
+                return
+            }
+            orders = orders.map { order in
+                guard kind.isReferenced(by: order, name: normalized.oldName) else {
+                    return order
+                }
+                return kind.renamingReference(
+                    in: order,
+                    from: normalized.oldName,
+                    to: normalized.newName
+                )
+            }
+        }
+    }
+
+    /// 去掉業務名稱的頭尾空白與換行
+    ///
+    /// - Parameter name: 待正規化的名稱
+    /// - Returns: 去除頭尾空白後的名稱
+    func trimmedName(_ name: String) -> String {
+        name.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    /// 只接受兩端非空且不同的改名，並正規化頭尾空白
+    ///
+    /// - Parameters:
+    ///   - oldName: 原名稱
+    ///   - newName: 新名稱
+    /// - Returns: 合法的改名；任一端空白或名稱相同時為 `nil`
+    func normalizedRename(from oldName: String, to newName: String) -> LookupItemRename? {
+        let trimmedOldName = trimmedName(oldName)
+        let trimmedNewName = trimmedName(newName)
+        guard !trimmedOldName.isEmpty,
+              !trimmedNewName.isEmpty,
+              trimmedOldName != trimmedNewName else {
+            return nil
+        }
+        return LookupItemRename(oldName: trimmedOldName, newName: trimmedNewName)
     }
 
     /// 依草稿解析合併或儲存意圖並寫入；合併時先在共用訂單上套用結果再落盤

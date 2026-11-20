@@ -28,31 +28,33 @@ struct OrderSourceManagementPresentations: View {
             .allowsHitTesting(false)
             .sheet(
                 item: $store.scope(state: \.$destination, action: \.destination).add,
-                onDismiss: sendFormSheetDismissed
+                onDismiss: {
+                    // 表單 sheet 關閉動畫結束後，讓暫存的提示接著顯示
+                    store.send(.view(.formSheetDismissed))
+                }
             ) {
                 LookupAddFormSheet(store: $0, kind: .orderSource)
             }
             .sheet(
-                item: $store.scope(state: \.$destination, action: \.destination).rename,
-                onDismiss: sendFormSheetDismissed
+                item: $store.scope(state: \.$destination, action: \.destination).edit,
+                onDismiss: {
+                    // 表單 sheet 關閉動畫結束後，讓暫存的提示接著顯示
+                    store.send(.view(.formSheetDismissed))
+                }
             ) {
-                LookupRenameFormSheet(
-                    store: $0,
-                    namePlaceholder: LookupCatalogKind.orderSource.nameFieldPlaceholder,
-                    title: "orders.lookup.label.renameOrderSource"
-                )
+                OrderSourceEditFormSheet(store: $0)
             }
             .alert($store.scope(state: \.$destination, action: \.destination).alert)
-            .alert($store.scope(state: \.$notice, action: \.notice))
+            .alert($store.scope(\.notice, action: \.notice))
     }
 }
 
-// MARK: - Private Method
+// MARK: - Preview
 
-private extension OrderSourceManagementPresentations {
-
-    /// 通知 Feature 表單 sheet 關閉動畫已結束，讓暫存的提示接著顯示
-    func sendFormSheetDismissed() {
-        store.send(.view(.formSheetDismissed))
-    }
+#Preview("訂單來源管理的表單與提示") {
+    OrderSourceManagementPresentations(
+        store: Store(initialState: OrderSourceManagementFeature.State()) {
+            OrderSourceManagementFeature()
+        }
+    )
 }

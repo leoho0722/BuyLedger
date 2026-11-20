@@ -40,7 +40,7 @@ struct CampaignFeatureReminderCancellationTests {
         try #require(editState.draft.reminderTimestamp == oldLink.reminderTimestamp)
         editState.draft.reminderTimestamp = changedTimestamp
         try #require(editState.isDirty)
-        editState.discardConfirmation = CampaignFeatureTestSupport.discardAlert
+        editState.destination = .alert(CampaignFeatureTestSupport.discardAlert())
         let originalLinks = ["C1": oldLink]
         var initial = CampaignFeature.State()
         initial.$campaigns.withLock {
@@ -53,15 +53,12 @@ struct CampaignFeatureReminderCancellationTests {
         let store = TestStore(initialState: initial) {
             CampaignFeature()
         }
+        let discard: CampaignEditFeature.Action = .destination(.presented(.alert(.discard)))
 
         // When
-        await store.send(
-            .presentation(
-                .destination(.presented(.edit(.discardConfirmation(.presented(.discard)))))
-            )
-        ) {
+        await store.send(.presentation(.destination(.presented(.edit(discard))))) {
             $0.presentation.destination?.modify(\.edit) {
-                $0.discardConfirmation = nil
+                $0.destination = nil
             }
         }
 

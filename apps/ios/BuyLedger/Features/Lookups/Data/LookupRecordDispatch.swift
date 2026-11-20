@@ -40,7 +40,7 @@ extension LookupRecordDispatch {
     /// 讀出完整目錄，任一種類讀取失敗就丟錯，供寫入交易結尾整份採用
     ///
     /// - Parameter context: 本次寫入使用的資料庫 `context`
-    /// - Returns: 四種主檔都讀出的完整目錄
+    /// - Returns: 五種主檔都讀出的完整目錄
     /// - Throws: 任一種類讀取失敗時丟出 `PersistenceError.fetchFailed(underlying:)`
     static func completeCatalog(
         in context: ModelContext
@@ -91,7 +91,7 @@ extension LookupRecordDispatch {
         }
     }
 
-    /// 依主檔種類移除符合名稱的全部記錄
+    /// 依主檔種類移除符合名稱的全部記錄；刪除付款方式時一併從所有訂單來源的接受清單移除
     ///
     /// - Parameters:
     ///   - kind: 要刪除的主檔種類
@@ -112,6 +112,7 @@ extension LookupRecordDispatch {
 
         case .paymentMethod:
             try PaymentMethodRecords.removePaymentMethod(name: name, in: context)
+            try OrderSourceRecords.removePaymentMethodReference(named: name, in: context)
 
         case .reconciliationStatus:
             try NameLookupRecords.removeName(
@@ -122,7 +123,7 @@ extension LookupRecordDispatch {
         }
     }
 
-    /// 依種類在同一次寫入內改名主檔與引用訂單
+    /// 依名稱主檔種類在同一次寫入內改名主檔與引用訂單
     ///
     /// - Parameters:
     ///   - kind: 要改名的主檔種類
@@ -131,20 +132,14 @@ extension LookupRecordDispatch {
     ///   - context: 本次寫入使用的資料庫 `context`
     /// - Throws: 讀取失敗時丟出 `PersistenceError.fetchFailed(underlying:)`
     static func renameItem(
-        _ kind: LookupKind,
+        _ kind: LookupManagedKind,
         from oldName: String,
         to newName: String,
         in context: ModelContext
     ) throws(PersistenceError) {
         switch kind {
-        case .orderSource:
-            try NameLookupRecords.renameOrderSource(from: oldName, to: newName, in: context)
-
         case .category:
             try NameLookupRecords.renameCategory(from: oldName, to: newName, in: context)
-
-        case .paymentMethod:
-            try PaymentMethodRecords.renamePaymentMethod(from: oldName, to: newName, in: context)
 
         case .reconciliationStatus:
             try NameLookupRecords.renameReconciliationStatus(
@@ -174,10 +169,7 @@ private extension LookupRecordDispatch {
     ) throws(PersistenceError) {
         switch kind {
         case .orderSource:
-            catalog.orderSources = try NameLookupRecords.fetchNames(
-                OrderSourceRecord.self,
-                in: context
-            )
+            catalog.orderSourceInfos = try OrderSourceRecords.fetchOrderSourceInfos(in: context)
 
         case .category:
             catalog.categories = try NameLookupRecords.fetchNames(CategoryRecord.self, in: context)
@@ -190,6 +182,9 @@ private extension LookupRecordDispatch {
                 ReconciliationStatusRecord.self,
                 in: context
             )
+
+        case .feeItem:
+            catalog.feeItems = try FeeItemRecords.fetchFeeItems(in: context)
         }
     }
 }

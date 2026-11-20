@@ -19,10 +19,9 @@ final class CustomersUITests: BLUITestCase {
         let app = try launch(LaunchOptions(seed: .empty))
 
         // When
-        _ = try CustomersScreen.open(in: app)
+        _ = try CustomersScreen(app: app).open()
 
         // Then
         try assertEmptyState(BLAccessibilityID.Customers.listEmptyState, in: app)
     }
 }
-

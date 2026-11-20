@@ -18,7 +18,7 @@ final class CampaignEditDateRowUITests: BLUITestCase {
         throws {
         // Given
         let app = try launch(LaunchOptions(seed: .empty))
-        let campaigns = try CampaignsScreen.open(in: app)
+        let campaigns = try CampaignsScreen(app: app).open()
 
         // When
         let edit = try campaigns.tapAdd()
@@ -26,10 +26,7 @@ final class CampaignEditDateRowUITests: BLUITestCase {
         // Then
         XCTAssertTrue(edit.openDatePicker.waitForExistence(timeout: 10), "開團日期列未出現")
         XCTAssertTrue(edit.closeDatePicker.exists, "結單日期列未出現")
-        XCTAssertFalse(
-            edit.reminderDatePicker.exists,
-            "提醒未開啟時不應出現提醒時間列"
-        )
+        XCTAssertFalse(edit.reminderDatePicker.exists, "提醒未開啟時不應出現提醒時間列")
     }
 
     /// 驗證在新增開團表單開啟訂購提醒後，出現提醒時間列
@@ -38,17 +35,13 @@ final class CampaignEditDateRowUITests: BLUITestCase {
     func testToggleReminder_開啟訂購提醒_出現提醒時間列() throws {
         // Given
         let app = try launch(LaunchOptions(seed: .empty))
-        let campaigns = try CampaignsScreen.open(in: app)
+        let campaigns = try CampaignsScreen(app: app).open()
         let edit = try campaigns.tapAdd()
 
         // When
         try edit.toggleReminder()
 
         // Then
-        XCTAssertTrue(
-            edit.reminderDatePicker.waitForExistence(timeout: 10),
-            "打開訂購提醒後提醒時間列未出現"
-        )
+        XCTAssertTrue(edit.reminderDatePicker.waitForExistence(timeout: 10), "打開訂購提醒後提醒時間列未出現")
     }
 }
-

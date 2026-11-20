@@ -22,10 +22,8 @@ final class OrderCategoryPickerLargeUITests: BLUITestCase {
     func testDoneTapped_捲到末格並選開團中類別_觸發鈕顯示兩項() throws {
         // Given
         let app = try launch(LaunchOptions(seed: .categoryFilterLarge))
-        let orders = try OrdersScreen.open(in: app)
-        try XCTSkipUnless(try ordersLayout(
-            in: app
-        ) == .regular, "compact 版面由篩選 sheet 測試覆蓋")
+        let orders = try OrdersScreen(app: app).open()
+        try XCTSkipUnless(try ordersLayout(in: app) == .regular, "compact 版面由篩選 sheet 測試覆蓋")
         let picker = OrderCategoryPickerScreen(app: app)
         try orders.openCategoryPicker()
         try requireCondition(

@@ -17,7 +17,7 @@ struct OrderSourceManagementFeature {
     @ObservableState
     struct State: Equatable {
 
-        /// 四種主檔共用的目錄
+        /// 五種主檔共用的目錄
         @Shared(.lookupCatalog) var catalog: LookupCatalog
 
         /// 是否已發生首次載入失敗
@@ -81,10 +81,12 @@ struct OrderSourceManagementFeature {
         /// - Parameter result: 讀出的目錄與讀取失敗的種類
         case itemsResponse(LookupCatalogReadResult)
 
-        /// 改名寫入結果
+        /// 整份設定寫入結果
         ///
-        /// - Parameter result: 已寫入的新舊名稱與完整目錄，或持久化錯誤
-        case renameResponse(Result<LookupRenameOutcome, PersistenceError>)
+        /// - Parameters:
+        ///   - result: 寫入結果、被業務規則拒絕的原因或持久化錯誤
+        ///   - rename: 名稱改變時的新舊名稱，沒有改名時為 `nil`
+        case updateResponse(result: Result<OrderSourceWriteOutcome, PersistenceError>, rename: LookupItemRename?)
 
         /// 訂單來源管理畫面的使用者操作
         @CasePathable
@@ -104,10 +106,10 @@ struct OrderSourceManagementFeature {
             /// 表單關閉動畫已完成
             case formSheetDismissed
 
-            /// 使用者要求重新命名項目
+            /// 使用者要求編輯訂單來源，開啟包含名稱、費用與接受的付款方式的表單
             ///
-            /// - Parameter name: 要重新命名的訂單來源名稱
-            case renameButtonTapped(name: String)
+            /// - Parameter name: 要編輯的訂單來源名稱
+            case editButtonTapped(name: String)
         }
 
         /// 訂單來源管理交給根畫面的結果
@@ -132,9 +134,8 @@ struct OrderSourceManagementFeature {
     var body: some ReducerOf<Self> {
         Reduce(core)
             .ifLet(\.$destination, action: \.destination)
-        // 目的地清空後才沖出暫存的寫入失敗通知
-        Reduce(releasePendingNotice)
             .ifLet(\.$notice, action: \.notice)
+        Reduce(releasePendingNotice)
     }
 }
 
@@ -169,16 +170,31 @@ private extension OrderSourceManagementFeature {
             return .none
 
         case .view(.formSheetDismissed):
-            if let failure = state.queue.finishFormSheetDismissing() {
-                state.notice = LookupAlerts.writeFailure(failure)
+            if let notice = state.queue.finishFormSheetDismissing(
+                hasDestination: state.destination != nil,
+                hasPresentedNotice: state.notice != nil
+            ) {
+                state.notice = LookupAlerts.notice(notice)
             }
             return .none
 
-        case .view(.renameButtonTapped(name: let name)):
-            state.destination = .rename(LookupRenameFormFeature.State(originalName: name))
+        case .view(.editButtonTapped(name: let name)):
+            let original = state.catalog.orderSourceInfos.first { $0.name == name }
+            guard let original else {
+                return .none
+            }
+            state.destination = .edit(
+                OrderSourceEditFormFeature.State(original: original, catalog: state.catalog)
+            )
             return .none
 
         case .delegate:
+            return .none
+
+        case .destination(.dismiss):
+            if state.destination?.add != nil || state.destination?.edit != nil {
+                state.queue.beginFormSheetDismissing()
+            }
             return .none
 
         case .destination(.presented(.add(.delegate(.saved(let name, let flags))))):
@@ -198,15 +214,8 @@ private extension OrderSourceManagementFeature {
                 await send(.deleteResponse(result))
             }
 
-        case .destination(.presented(.rename(.delegate(.saved(let oldName, let newName))))):
-            state.destination = nil
-            state.queue.beginFormSheetDismissing()
-            let operations = itemOperations()
-            let rename = LookupItemRename(oldName: oldName, newName: newName)
-            return .run { send in
-                let result = await operations.rename(rename, kind: .orderSource)
-                await send(.renameResponse(result))
-            }
+        case .destination(.presented(.edit(.delegate(.saved(let submission))))):
+            return saveEditedSource(submission, state: &state)
 
         case .destination:
             return .none
@@ -242,14 +251,19 @@ private extension OrderSourceManagementFeature {
             }
             return .none
 
-        case .renameResponse(.success(let outcome)):
-            if let catalog = outcome.catalog {
-                state.$catalog.withLock { $0 = catalog }
+        case .updateResponse(result: .success(.written(let catalog)), rename: let rename):
+            state.$catalog.withLock { $0 = catalog }
+            guard let rename else {
+                return .none
             }
-            return .send(.delegate(.itemRenamed(outcome.rename)))
+            return .send(.delegate(.itemRenamed(rename)))
 
-        case .renameResponse(.failure):
-            presentNotice(.rename, state: &state)
+        case .updateResponse(result: .success(.rejected(let rejection)), rename: _):
+            presentNotice(.orderSourceRejected(rejection), state: &state)
+            return .none
+
+        case .updateResponse(result: .failure, rename: _):
+            presentNotice(.orderSourceUpdate, state: &state)
             return .none
         }
     }
@@ -261,14 +275,46 @@ private extension OrderSourceManagementFeature {
         LookupItemOperations(lookupService: lookupService)
     }
 
-    /// 目的地呈現中或表單正在關閉時先暫存寫入失敗通知，否則直接放進通知狀態
+    /// 關閉編輯表單並寫入訂單來源的整份設定，名稱改變時通知上層同步引用的訂單
     ///
     /// - Parameters:
-    ///   - failure: 失敗的訂單來源操作
+    ///   - submission: 表單送出的訂單來源與撞名處理方式
+    ///   - state: 目前的訂單來源管理狀態
+    /// - Returns: 寫入整份設定的效果
+    func saveEditedSource(
+        _ submission: OrderSourceEditSubmission,
+        state: inout State
+    ) -> Effect<Action> {
+        state.destination = nil
+        state.queue.beginFormSheetDismissing()
+        let operations = itemOperations()
+        let change = LookupItemRename(
+            oldName: submission.originalName,
+            newName: submission.edited.name
+        )
+        let rename: LookupItemRename? = change.normalizedNewName == nil ? nil : change
+        return .run { send in
+            let result = await operations.updateOrderSource(
+                originalName: submission.originalName,
+                edited: submission.edited,
+                onCollision: submission.collision
+            )
+            await send(.updateResponse(result: result, rename: rename))
+        }
+    }
+
+    /// 將可呈現的失敗通知寫入狀態，佇列負責暫存或丟棄
+    ///
+    /// - Parameters:
+    ///   - notice: 寫入失敗的通知種類
     ///   - state: 要更新的訂單來源管理狀態
-    func presentNotice(_ failure: LookupWriteFailure, state: inout State) {
-        if let failure = state.queue.present(failure, hasDestination: state.destination != nil) {
-            state.notice = LookupAlerts.writeFailure(failure)
+    func presentNotice(_ notice: LookupNotice, state: inout State) {
+        if let notice = state.queue.present(
+            notice,
+            hasDestination: state.destination != nil,
+            hasPresentedNotice: state.notice != nil
+        ) {
+            state.notice = LookupAlerts.notice(notice)
         }
     }
 
@@ -279,9 +325,11 @@ private extension OrderSourceManagementFeature {
     ///   - action: 這次收到的事件，此處只檢查目的地處理後的狀態
     /// - Returns: 沒有後續操作，固定回 `.none`
     func releasePendingNotice(state: inout State, action: Action) -> Effect<Action> {
-        let hasDestination = state.destination != nil
-        if let failure = state.queue.releasePendingNotice(hasDestination: hasDestination) {
-            state.notice = LookupAlerts.writeFailure(failure)
+        if let notice = state.queue.releasePendingNotice(
+            hasDestination: state.destination != nil,
+            hasPresentedNotice: state.notice != nil
+        ) {
+            state.notice = LookupAlerts.notice(notice)
         }
         return .none
     }

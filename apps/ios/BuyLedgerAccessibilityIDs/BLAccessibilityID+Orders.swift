@@ -167,6 +167,14 @@ extension BLAccessibilityID {
             option("orders.list.dateChip", key: periodID)
         }
 
+        /// 取得窄版清單日期區段標題的識別碼，以區段由新到舊的序位 (0 起算) 識別
+        ///
+        /// - Parameter index: 日期區段序位
+        /// - Returns: 對應日期區段標題的 accessibility identifier
+        static func dateHeader(index: Int) -> String {
+            indexed("orders.list.dateHeader", index: index)
+        }
+
         /// 取得訂單列的識別碼，以訂單編號識別
         ///
         /// - Parameter orderID: 訂單編號

@@ -17,7 +17,9 @@ final class MergeFlowInputFocusUITests: BLUITestCase {
     func testTapLeftToFocus_合併候選搜尋既有林書宇輸入小_接續在尾端() throws {
         // Given
         let app = try launch(LaunchOptions(seed: .mergeCandidates))
-        try OrdersScreen.open(in: app).tapOrder(orderID: OrdersSeedFixture.mergeOrderID).openMerge()
+        try OrdersScreen(app: app).open()
+            .tapOrder(orderID: OrdersSeedFixture.mergeOrderID)
+            .openMerge()
         let field = try app.hittableSearchField()
         try field.tapLeftToFocus(in: app, dx: 0.12)
         field.typeText("林書宇")

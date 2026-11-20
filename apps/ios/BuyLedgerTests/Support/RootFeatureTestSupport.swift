@@ -52,12 +52,14 @@ extension RootFeatureTestSupport {
                 currencyCodes: [.twd],
                 calendar: TestDependencies.fixedCalendar
             ),
-            currentDate: TestDependencies.fixedNow
+            currentDate: TestDependencies.fixedNow,
+            prefill: OrderEditFeature.State.Prefill(
+                draft: OrderDraft(original: original, currentDate: TestDependencies.fixedNow),
+                mergeSourceIDs: isMerge ? ["A", "B"] : [],
+                keptPhotos: []
+            )
         )
         form.draft.categories = ["美妝"]
-        if isMerge {
-            form.mergeSourceIDs = ["A", "B"]
-        }
         state.orders.presentation.destination = .edit(form)
         return state
     }
@@ -258,6 +260,45 @@ extension RootFeatureTestSupport {
             photos: order.photos,
             mergedSourceIDs: order.mergedSourceIDs
         )
+    }
+
+    /// 交易回傳的合成結果，數值是兩筆費率相加
+    ///
+    /// - Returns: 金流手續費的合成費用快照
+    static func combinedEntry() -> OrderFeeEntry {
+        OrderFeeEntry(
+            name: "金流手續費",
+            calculation: .rate,
+            rateBase: .chargedAmount,
+            rounding: .unrounded,
+            value: Decimal.literal("0.025"),
+            origin: .paymentMethod
+        )
+    }
+
+    /// 改名合併前訂單上的兩筆費用，依序為金流費與金流手續費
+    ///
+    /// - Returns: 改名合併前的兩筆金流費用快照
+    static func entriesBeforeMerge() -> [OrderFeeEntry] {
+        /// 金流費快照，改名合併前訂單上的另一筆費用
+        let renamedEntry = OrderFeeEntry(
+            name: "金流費",
+            calculation: .rate,
+            rateBase: .chargedAmount,
+            rounding: .unrounded,
+            value: Decimal.literal("0.005"),
+            origin: .paymentMethod
+        )
+        /// 金流手續費快照，改名合併前訂單上既有名稱的費用
+        let existingEntry = OrderFeeEntry(
+            name: "金流手續費",
+            calculation: .rate,
+            rateBase: .chargedAmount,
+            rounding: .unrounded,
+            value: Decimal.literal("0.02"),
+            origin: .paymentMethod
+        )
+        return [renamedEntry, existingEntry]
     }
 
     /// 注入有等待閘門的主檔與訂單讀取替身，分別記錄主檔單次讀取完成的次數，以及開始讀取訂單的次數

@@ -20,7 +20,7 @@ struct LookupManagementFeature {
         /// 此狀態管理的主檔種類
         let kind: LookupManagedKind
 
-        /// 四種主檔共用的目錄
+        /// 五種主檔共用的目錄
         @Shared(.lookupCatalog) var catalog: LookupCatalog
 
         /// 是否已發生首次載入失敗
@@ -140,9 +140,8 @@ struct LookupManagementFeature {
     var body: some ReducerOf<Self> {
         Reduce(core)
             .ifLet(\.$destination, action: \.destination)
-        // 目的地清空後才沖出暫存的寫入失敗通知
-        Reduce(releasePendingNotice)
             .ifLet(\.$notice, action: \.notice)
+        Reduce(releasePendingNotice)
     }
 }
 
@@ -162,7 +161,7 @@ private extension LookupManagementFeature {
             guard !state.hasLoaded else {
                 return .none
             }
-            let operations = itemOperations()
+            let operations = LookupItemOperations(lookupService: lookupService)
             return .run { send in
                 let result = await operations.load()
                 await send(.itemsResponse(result))
@@ -177,8 +176,11 @@ private extension LookupManagementFeature {
             return .none
 
         case .view(.formSheetDismissed):
-            if let failure = state.queue.finishFormSheetDismissing() {
-                state.notice = LookupAlerts.writeFailure(failure)
+            if let notice = state.queue.finishFormSheetDismissing(
+                hasDestination: state.destination != nil,
+                hasPresentedNotice: state.notice != nil
+            ) {
+                state.notice = LookupAlerts.notice(notice)
             }
             return .none
 
@@ -189,10 +191,16 @@ private extension LookupManagementFeature {
         case .delegate:
             return .none
 
+        case .destination(.dismiss):
+            if state.destination?.add != nil || state.destination?.rename != nil {
+                state.queue.beginFormSheetDismissing()
+            }
+            return .none
+
         case .destination(.presented(.add(.delegate(.saved(let name, let flags))))):
             state.destination = nil
             state.queue.beginFormSheetDismissing()
-            let operations = itemOperations()
+            let operations = LookupItemOperations(lookupService: lookupService)
             let addition = LookupItemAddition(name: name, flags: flags)
             let kind = state.kind.lookupKind
             return .run { send in
@@ -201,7 +209,7 @@ private extension LookupManagementFeature {
             }
 
         case .destination(.presented(.alert(.confirmDelete(name: let name)))):
-            let operations = itemOperations()
+            let operations = LookupItemOperations(lookupService: lookupService)
             let kind = state.kind.lookupKind
             return .run { send in
                 let result = await operations.delete(name: name, kind: kind)
@@ -211,9 +219,9 @@ private extension LookupManagementFeature {
         case .destination(.presented(.rename(.delegate(.saved(let oldName, let newName))))):
             state.destination = nil
             state.queue.beginFormSheetDismissing()
-            let operations = itemOperations()
+            let operations = LookupItemOperations(lookupService: lookupService)
             let rename = LookupItemRename(oldName: oldName, newName: newName)
-            let kind = state.kind.lookupKind
+            let kind = state.kind
             return .run { send in
                 let result = await operations.rename(rename, kind: kind)
                 await send(.renameResponse(result))
@@ -264,21 +272,18 @@ private extension LookupManagementFeature {
         }
     }
 
-    /// 用本畫面取得的 Service 組出主檔操作物件
-    ///
-    /// - Returns: 可載入、變更與改名主檔的操作物件
-    func itemOperations() -> LookupItemOperations {
-        LookupItemOperations(lookupService: lookupService)
-    }
-
-    /// 目的地呈現中或表單正在關閉時先暫存寫入失敗通知，否則直接放進通知狀態
+    /// 將可呈現的失敗通知寫入狀態，佇列負責暫存或丟棄
     ///
     /// - Parameters:
-    ///   - failure: 失敗的主檔操作
+    ///   - notice: 寫入失敗的通知種類
     ///   - state: 要更新的主檔管理狀態
-    func presentNotice(_ failure: LookupWriteFailure, state: inout State) {
-        if let failure = state.queue.present(failure, hasDestination: state.destination != nil) {
-            state.notice = LookupAlerts.writeFailure(failure)
+    func presentNotice(_ notice: LookupNotice, state: inout State) {
+        if let notice = state.queue.present(
+            notice,
+            hasDestination: state.destination != nil,
+            hasPresentedNotice: state.notice != nil
+        ) {
+            state.notice = LookupAlerts.notice(notice)
         }
     }
 
@@ -289,9 +294,11 @@ private extension LookupManagementFeature {
     ///   - action: 這次收到的主檔事件，此處只檢查目的地處理後的狀態
     /// - Returns: 沒有後續操作，固定回 `.none`
     func releasePendingNotice(state: inout State, action: Action) -> Effect<Action> {
-        let hasDestination = state.destination != nil
-        if let failure = state.queue.releasePendingNotice(hasDestination: hasDestination) {
-            state.notice = LookupAlerts.writeFailure(failure)
+        if let notice = state.queue.releasePendingNotice(
+            hasDestination: state.destination != nil,
+            hasPresentedNotice: state.notice != nil
+        ) {
+            state.notice = LookupAlerts.notice(notice)
         }
         return .none
     }

@@ -7,6 +7,7 @@
 
 import ComposableArchitecture
 import Foundation
+import SwiftUI
 
 /// 編輯或新增訂單表單的功能
 @Reducer
@@ -28,13 +29,13 @@ struct OrderEditFeature {
         var photos: OrderEditPhotosFeature.State
 
         /// 捨棄未儲存變更的確認彈窗
-        @Presents var discardConfirmation: AlertState<Action.DiscardAlert>? = nil
+        @Presents var destination: Destination.State?
 
         /// 目前取得鍵盤焦點的欄位；`nil` 代表無焦點
         var focusedField: Field?
 
         /// 合併來源訂單編號；非空代表這是「合併訂單」的確認草稿
-        var mergeSourceIDs: [LedgerOrder.ID] = []
+        let mergeSourceIDs: [LedgerOrder.ID]
 
         /// 正規化後的選項與選擇器的推入路由
         var pickers: OrderEditPickersFeature.State
@@ -296,10 +297,10 @@ struct OrderEditFeature {
         /// - Parameter action: 通過驗證後交給父層的請求
         case delegate(Delegate)
 
-        /// 取消編輯時的捨棄確認彈窗事件
+        /// 捨棄確認的呈現與按鈕事件
         ///
-        /// - Parameter action: 彈窗的呈現或操作事件
-        case discardConfirmation(PresentationAction<DiscardAlert>)
+        /// - Parameter action: Destination 的呈現或操作事件
+        case destination(PresentationAction<Destination.Action>)
 
         /// 照片區段送出的事件與載入結果
         ///
@@ -353,14 +354,6 @@ struct OrderEditFeature {
             ///   - flags: 付款方式分類旗標；其他主檔使用 `.none`
             case addOptionRequested(kind: LookupKind, name: String, flags: PaymentMethodFlags)
         }
-
-        /// 捨棄確認彈窗的選項
-        @CasePathable
-        enum DiscardAlert: Equatable {
-
-            /// 使用者確認捨棄未儲存的變更並關閉表單
-            case discard
-        }
     }
 
     // MARK: - Dependencies
@@ -389,9 +382,71 @@ struct OrderEditFeature {
         }
 
         Reduce(core)
-            .ifLet(\.$discardConfirmation, action: \.discardConfirmation)
+            .ifLet(\.$destination, action: \.destination)
     }
 }
+
+// MARK: - Nested Types
+
+extension OrderEditFeature {
+
+    /// 訂單編輯表單可呈現的確認或提示
+    @Reducer
+    enum Destination {
+
+        /// 顯示確認或提示的 alert
+        ///
+        /// - Parameter alert: 要呈現的標題、訊息與按鈕
+        @ReducerCaseIgnored case alert(AlertState<Alert>)
+
+        /// Destination 可接收的 alert 事件
+        @CasePathable
+        enum Action {
+
+            /// alert 的按鈕事件
+            ///
+            /// - Parameter action: 使用者選取的選項
+            case alert(Alert)
+        }
+
+        /// 捨棄確認彈窗的選項
+        @CasePathable
+        enum Alert: Equatable {
+
+            /// 使用者確認捨棄未儲存的變更並關閉表單
+            case discard
+        }
+    }
+}
+
+// MARK: - Internal Method
+
+extension OrderEditFeature.Destination.State {
+
+    /// 建立訂單編輯表單的捨棄確認
+    ///
+    /// - Returns: 包含確認內容的 Destination state
+    static func discardConfirmation() -> Self {
+        .alert(
+            AlertState {
+                TextState("orders.list.label.discardChanges")
+            } actions: {
+                ButtonState(role: .destructive, action: .discard) {
+                    TextState("orders.list.label.discardChanges")
+                }
+                ButtonState(role: .cancel) {
+                    TextState("orders.list.label.keepEditing")
+                }
+            } message: {
+                TextState("orders.edit.message.orderHasUnsaved")
+            }
+        )
+    }
+}
+
+// MARK: - Equatable
+
+extension OrderEditFeature.Destination.State: Equatable {}
 
 // MARK: - Private Method
 
@@ -409,21 +464,16 @@ private extension OrderEditFeature {
             return .none
 
         case .view(let view):
-            return OrderEditOperations(dismiss: dismiss) {
-                date.now
-            } makeItemID: {
-                uuid()
-            }
-            .apply(view, state: &state)
+            return apply(view, state: &state)
 
         case .delegate:
             return .none
 
-        case .discardConfirmation(.presented(.discard)):
+        case .destination(.presented(.alert(.discard))):
             state.focusedField = nil
             return .run { _ in await dismiss() }
 
-        case .discardConfirmation:
+        case .destination:
             return .none
 
         case .photos(let photosAction):
@@ -432,5 +482,102 @@ private extension OrderEditFeature {
         case .pickers(let pickersAction):
             return OrderEditDraftOperations.applyPickers(pickersAction, state: &state)
         }
+    }
+
+    /// 依表單事件更新草稿或回傳對應效果
+    ///
+    /// - Parameters:
+    ///   - action: 草稿編輯畫面送出的事件
+    ///   - state: 要套用操作的表單狀態
+    /// - Returns: 存檔、取消或關閉效果；同步編輯不產生效果
+    func apply(_ action: Action.View, state: inout State) -> Effect<Action> {
+        switch action {
+        case .dateComponentsChanged(let value):
+            updateDate(value, state: &state)
+            return .none
+        case .cancelTapped:
+            return cancel(state: &state)
+        case .saveTapped:
+            return save(state: &state)
+        case .task:
+            if state.original == nil, state.focusedField == nil {
+                state.focusedField = .customerName
+            }
+            return .none
+        case .addItemTapped:
+            addItem(state: &state)
+            return .none
+        case .itemsDeleted(let offsets):
+            state.draft.items.remove(atOffsets: offsets)
+            return .none
+        }
+    }
+
+    /// 更新日期選擇結果，重選同分鐘或初始分鐘時保留原本秒數
+    ///
+    /// - Parameters:
+    ///   - newValue: 日期選擇器送出的值
+    ///   - state: 要更新日期的表單狀態
+    func updateDate(_ newValue: Date, state: inout State) {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(secondsFromGMT: 0) ?? .gmt
+        var components = calendar.dateComponents(
+            [.year, .month, .day, .hour, .minute],
+            from: newValue
+        )
+        let initialComponents = calendar.dateComponents(
+            [.year, .month, .day, .hour, .minute],
+            from: state.initialDraft.date
+        )
+        if components == initialComponents {
+            state.draft.date = state.initialDraft.date
+            return
+        }
+        let draftComponents = calendar.dateComponents(
+            [.year, .month, .day, .hour, .minute],
+            from: state.draft.date
+        )
+        guard components != draftComponents else {
+            return
+        }
+        components.second = calendar.component(.second, from: date.now)
+        state.draft.date = calendar.date(from: components) ?? newValue
+    }
+
+    /// 取消編輯，草稿有變更時先呈現捨棄確認
+    ///
+    /// - Parameter state: 要判斷修改狀態並清除焦點的表單狀態
+    /// - Returns: 關閉表單的效果；有未儲存變更時只更新彈窗
+    func cancel(state: inout State) -> Effect<Action> {
+        if state.isDirty {
+            state.destination = .discardConfirmation()
+            return .none
+        }
+        state.focusedField = nil
+        return .run { _ in await dismiss() }
+    }
+
+    /// 必填完整時先請父層儲存，再關閉表單
+    ///
+    /// - Parameter state: 要驗證並清除焦點的表單狀態
+    /// - Returns: 存檔請求與關閉效果；必填未齊時不產生效果
+    func save(state: inout State) -> Effect<Action> {
+        guard state.canSave else {
+            return .none
+        }
+        state.focusedField = nil
+        return .run { send in
+            await send(.delegate(.saveRequested))
+            await dismiss()
+        }
+    }
+
+    /// 以注入的識別碼新增空白商品明細
+    ///
+    /// - Parameter state: 要加入商品明細的表單狀態
+    func addItem(state: inout State) {
+        state.draft.items.append(
+            LedgerOrderItem(id: uuid(), name: "", quantity: 1, unitPrice: 0)
+        )
     }
 }

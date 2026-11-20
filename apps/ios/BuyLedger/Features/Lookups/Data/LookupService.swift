@@ -8,7 +8,7 @@
 import ComposableArchitecture
 import Foundation
 
-/// 四種主檔與引用訂單的操作入口；
+/// 五種主檔與訂單來源設定，以及引用訂單的操作入口；
 /// 正式實作在 `liveValue`、Preview 在 `previewValue`、測試預設值在 `testValue`
 struct LookupService: Sendable {
 
@@ -28,7 +28,8 @@ struct LookupService: Sendable {
     /// - Throws: 查詢、讀取完整目錄或儲存失敗時丟出 `PersistenceError`，整筆寫入都不套用
     var addItem: AddItem
 
-    /// 刪除指定名稱的主檔，不存在時保留原資料
+    /// 刪除指定名稱的主檔，不存在時保留原資料；刪除付款方式時一併從所有訂單來源的接受清單移除，
+    /// 刪除訂單來源時設定隨記錄刪除，既有訂單保留原本的值
     ///
     /// - Parameters:
     ///   - kind: 要刪除的主檔種類
@@ -37,7 +38,7 @@ struct LookupService: Sendable {
     /// - Throws: 查詢、讀取完整目錄或儲存失敗時丟出 `PersistenceError`，整筆寫入都不套用
     var removeItem: RemoveItem
 
-    /// 在同一次寫入內改名主檔與引用訂單，任一步失敗就全部不套用；付款方式撞名時合併旗標
+    /// 在同一次寫入內改名名稱主檔與引用訂單，任一步失敗就全部不套用；訂單來源與付款方式不經此入口
     ///
     /// - Parameters:
     ///   - kind: 要改名的主檔種類
@@ -62,6 +63,55 @@ struct LookupService: Sendable {
     /// - Returns: 寫回的訂單 (不包含照片) 與同一筆交易結尾讀出的完整目錄；新名稱空白而沒有寫入時為 `nil`
     /// - Throws: 查詢、訂單轉換、讀取完整目錄或儲存失敗時丟出 `PersistenceError`
     var applyPaymentMethodEdit: ApplyPaymentMethodEdit
+
+    /// 新增費用項目，值不合法或名稱已存在時被拒絕且不寫入
+    ///
+    /// - Parameter feeItem: 要新增的費用項目
+    /// - Returns: 寫入成功時帶同一筆交易結尾讀出的完整目錄，被業務規則拒絕時帶原因
+    /// - Throws: 查詢、讀取完整目錄或儲存失敗時丟出 `PersistenceError`，整筆寫入都不套用
+    var addFeeItem: AddFeeItem
+
+    /// 刪除指定名稱的費用項目並從所有訂單來源設定移除引用，既有訂單保留該筆費用，不存在時保留原資料
+    ///
+    /// - Parameter name: 要刪除的費用項目名稱
+    /// - Returns: 同一筆交易結尾讀出的完整目錄
+    /// - Throws: 查詢、讀取完整目錄或儲存失敗時丟出 `PersistenceError`，整筆寫入都不套用
+    var removeFeeItem: RemoveFeeItem
+
+    /// 以一筆寫入更新費用項目的名稱與設定：名稱不變時被訂單來源設定引用不能改計算方式；
+    /// 名稱改變時就地改名並連動改寫訂單來源設定的引用與訂單的費用清單 (同一張訂單出現同名費用時合成)，
+    /// 新名稱與另一個費用項目撞名時依 `onCollision` 拒絕或合併
+    ///
+    /// - Parameters:
+    ///   - originalName: 編輯前的費用項目名稱
+    ///   - edited: 編輯後的費用項目
+    ///   - onCollision: 新名稱與另一個費用項目撞名時的處理方式
+    /// - Returns: 寫入成功時帶同一筆交易結尾讀出的完整目錄與費用清單被改寫的訂單 (不含照片)，
+    ///   被業務規則拒絕時帶原因
+    /// - Throws: 查詢、讀取完整目錄或儲存失敗時丟出 `PersistenceError`，整筆寫入都不套用
+    var updateFeeItem: UpdateFeeItem
+
+    /// 以一筆寫入更新訂單來源的名稱與整份設定：空白名稱或設定不合法時拒絕；名稱改變時就地改名並保留設定，
+    /// 訂單的訂單來源改引用新名稱，新名稱與另一個訂單來源撞名時依 `onCollision` 拒絕或合併，
+    /// 合併時被改名那筆的設定取送出的值
+    ///
+    /// - Parameters:
+    ///   - originalName: 編輯前的訂單來源名稱
+    ///   - edited: 編輯後的訂單來源與整份設定
+    ///   - onCollision: 新名稱與另一個訂單來源撞名時的處理方式
+    /// - Returns: 寫入成功時帶同一筆交易結尾讀出的完整目錄，被業務規則拒絕時帶原因
+    /// - Throws: 查詢、讀取完整目錄或儲存失敗時丟出 `PersistenceError`，整筆寫入都不套用
+    var updateOrderSource: UpdateOrderSource
+
+    /// 選擇器新增付款方式的單一寫入：新增付款方式主檔 (名稱已存在時不改旗標)、
+    /// 加入訂單來源的接受清單，訂單來源記錄已刪除時一併重建
+    ///
+    /// - Parameters:
+    ///   - orderSourceName: 要加入接受清單的訂單來源名稱
+    ///   - addition: 付款方式名稱與新付款方式的旗標
+    /// - Returns: 同一筆交易結尾讀出的完整目錄
+    /// - Throws: 查詢、讀取完整目錄或儲存失敗時丟出 `PersistenceError`，整筆寫入都不套用
+    var addAcceptedPaymentMethod: AddAcceptedPaymentMethod
 }
 
 // MARK: - Nested Types
@@ -83,9 +133,9 @@ extension LookupService {
         _ name: String
     ) async throws(PersistenceError) -> LookupCatalog
 
-    /// `renameItem` 的函式型別
+    /// `renameItem` 的函式型別，只接受名稱主檔
     typealias RenameItem = @Sendable (
-        _ kind: LookupKind,
+        _ kind: LookupManagedKind,
         _ rename: LookupItemRename
     ) async throws(PersistenceError) -> LookupCatalog?
 
@@ -100,6 +150,36 @@ extension LookupService {
         _ newName: String,
         _ flags: PaymentMethodFlags
     ) async throws(PersistenceError) -> PaymentMethodEditResult?
+
+    /// `addFeeItem` 的函式型別
+    typealias AddFeeItem = @Sendable (
+        _ feeItem: FeeItemInfo
+    ) async throws(PersistenceError) -> FeeItemWriteOutcome
+
+    /// `removeFeeItem` 的函式型別
+    typealias RemoveFeeItem = @Sendable (
+        _ name: String
+    ) async throws(PersistenceError) -> LookupCatalog
+
+    /// `updateFeeItem` 的函式型別
+    typealias UpdateFeeItem = @Sendable (
+        _ originalName: String,
+        _ edited: FeeItemInfo,
+        _ onCollision: FeeItemCollisionPolicy
+    ) async throws(PersistenceError) -> FeeItemWriteOutcome
+
+    /// `updateOrderSource` 的函式型別
+    typealias UpdateOrderSource = @Sendable (
+        _ originalName: String,
+        _ edited: OrderSourceInfo,
+        _ onCollision: OrderSourceCollisionPolicy
+    ) async throws(PersistenceError) -> OrderSourceWriteOutcome
+
+    /// `addAcceptedPaymentMethod` 的函式型別
+    typealias AddAcceptedPaymentMethod = @Sendable (
+        _ orderSourceName: String,
+        _ addition: LookupItemAddition
+    ) async throws(PersistenceError) -> LookupCatalog
 }
 
 // MARK: - DependencyKey
@@ -162,6 +242,69 @@ extension LookupService: DependencyKey {
                     let catalog = try LookupRecordDispatch.completeCatalog(in: context)
                     return PaymentMethodEditResult(catalog: catalog, affectedOrders: affectedOrders)
                 }
+            },
+            addFeeItem: { feeItem throws(PersistenceError) in
+                let normalized = FeeItemRules.normalized(feeItem)
+                if let violation = FeeItemRules.violation(of: normalized) {
+                    return .rejected(.invalidValue(violation))
+                }
+                return try await database.write { context throws(PersistenceError) in
+                    try FeeItemRecords.addFeeItem(normalized, in: context)
+                }
+            },
+            removeFeeItem: { name throws(PersistenceError) in
+                try await database.write { context throws(PersistenceError) in
+                    try FeeItemRecords.removeFeeItem(named: name, in: context)
+                    return try LookupRecordDispatch.completeCatalog(in: context)
+                }
+            },
+            updateFeeItem: { originalName, edited, onCollision throws(PersistenceError) in
+                let normalized = FeeItemRules.normalized(edited)
+                if let violation = FeeItemRules.violation(of: normalized) {
+                    return .rejected(.invalidValue(violation))
+                }
+                return try await database.write { context throws(PersistenceError) in
+                    try FeeItemRecords.updateFeeItem(
+                        originalName: originalName,
+                        edited: normalized,
+                        onCollision: onCollision,
+                        in: context
+                    )
+                }
+            },
+            updateOrderSource: { originalName, edited, onCollision throws(PersistenceError) in
+                let name = edited.name.trimmingCharacters(in: .whitespacesAndNewlines)
+                guard !name.isEmpty else {
+                    return .rejected(.emptyName)
+                }
+                let normalized = OrderSourceInfo(
+                    name: name,
+                    fees: edited.fees,
+                    acceptedPaymentMethods: edited.acceptedPaymentMethods
+                )
+                return try await database.write { context throws(PersistenceError) in
+                    try OrderSourceRecords.updateOrderSource(
+                        originalName: originalName,
+                        edited: normalized,
+                        onCollision: onCollision,
+                        in: context
+                    )
+                }
+            },
+            addAcceptedPaymentMethod: { orderSourceName, addition throws(PersistenceError) in
+                try await database.write { context throws(PersistenceError) in
+                    try PaymentMethodRecords.addPaymentMethodKeepingExisting(
+                        rawName: addition.name,
+                        flags: addition.flags,
+                        in: context
+                    )
+                    try OrderSourceRecords.addAcceptedPaymentMethod(
+                        addition.name,
+                        toOrderSource: orderSourceName,
+                        in: context
+                    )
+                    return try LookupRecordDispatch.completeCatalog(in: context)
+                }
             }
         )
     }
@@ -181,7 +324,10 @@ extension LookupService: DependencyKey {
 
     /// 每個操作都必須由測試明確覆寫，未覆寫的呼叫會回報失敗
     static var testValue: Self {
-        Self(
+        let emptyFeeItemWrite = FeeItemWriteOutcome.written(
+            FeeItemWriteResult(catalog: LookupCatalog(), affectedOrders: [])
+        )
+        return Self(
             fetchCatalog: unimplemented(
                 "LookupService.fetchCatalog",
                 placeholder: LookupCatalogReadResult(catalog: LookupCatalog(), failedKinds: [])
@@ -193,6 +339,23 @@ extension LookupService: DependencyKey {
             applyPaymentMethodEdit: unimplemented(
                 "LookupService.applyPaymentMethodEdit",
                 placeholder: nil
+            ),
+            addFeeItem: unimplemented("LookupService.addFeeItem", placeholder: emptyFeeItemWrite),
+            removeFeeItem: unimplemented(
+                "LookupService.removeFeeItem",
+                placeholder: LookupCatalog()
+            ),
+            updateFeeItem: unimplemented(
+                "LookupService.updateFeeItem",
+                placeholder: emptyFeeItemWrite
+            ),
+            updateOrderSource: unimplemented(
+                "LookupService.updateOrderSource",
+                placeholder: .written(LookupCatalog())
+            ),
+            addAcceptedPaymentMethod: unimplemented(
+                "LookupService.addAcceptedPaymentMethod",
+                placeholder: LookupCatalog()
             )
         )
     }

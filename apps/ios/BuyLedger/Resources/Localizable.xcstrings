@@ -3677,6 +3677,22 @@
         }
       }
     },
+    "orders.edit.label.addFeeItem" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add Fee Item"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "新增費用項目"
+          }
+        }
+      }
+    },
     "orders.edit.label.addItem" : {
       "localizations" : {
         "en" : {
@@ -3993,6 +4009,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "預設幣別"
+          }
+        }
+      }
+    },
+    "orders.edit.label.feeItemName" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fee Item Name"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "費用項目名稱"
+          }
+        }
+      }
+    },
+    "orders.edit.label.feeItems" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No Fee Items"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "尚無費用項目"
           }
         }
       }
@@ -6182,6 +6230,70 @@
         }
       }
     },
+    "orders.lookup.label.addAcceptedPaymentMethod" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add Accepted Payment Method"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "新增接受的付款方式"
+          }
+        }
+      }
+    },
+    "orders.lookup.label.addFee" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add Fee"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "新增費用"
+          }
+        }
+      }
+    },
+    "orders.lookup.label.calculationFixedAmount" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fixed Amount"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "固定金額"
+          }
+        }
+      }
+    },
+    "orders.lookup.label.calculationRate" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rate"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "比例"
+          }
+        }
+      }
+    },
     "orders.lookup.label.correctPaymentMethod" : {
       "localizations" : {
         "en" : {
@@ -6198,6 +6310,38 @@
         }
       }
     },
+    "orders.lookup.label.editFeeItem" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Edit Fee Item"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "編輯費用項目"
+          }
+        }
+      }
+    },
+    "orders.lookup.label.editOrderSource" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Edit Order Source"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "編輯訂單來源"
+          }
+        }
+      }
+    },
     "orders.lookup.label.editPaymentMethod" : {
       "localizations" : {
         "en" : {
@@ -6210,6 +6354,182 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "編輯付款方式"
+          }
+        }
+      }
+    },
+    "orders.lookup.label.feeItem" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fee Item"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "費用項目"
+          }
+        }
+      }
+    },
+    "orders.lookup.label.feeItemAppliesToNewOrders" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apply to New Orders"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "新訂單自動帶入"
+          }
+        }
+      }
+    },
+    "orders.lookup.label.feeItemCalculation" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Calculation"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "算法"
+          }
+        }
+      }
+    },
+    "orders.lookup.label.feeItemDefaultValue" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Default Value"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "預設值"
+          }
+        }
+      }
+    },
+    "orders.lookup.label.feeItemFixedSubtitle" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fixed Amount %1$@"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "固定金額 %1$@"
+          }
+        }
+      }
+    },
+    "orders.lookup.label.feeItemMergeTitle" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Name Already Exists"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "名稱已存在"
+          }
+        }
+      }
+    },
+    "orders.lookup.label.feeItemRateBase" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rate Base"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "比例基準"
+          }
+        }
+      }
+    },
+    "orders.lookup.label.feeItemRateSubtitle" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rate %1$@"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "比例 %1$@"
+          }
+        }
+      }
+    },
+    "orders.lookup.label.feeItemRounding" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rounding"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "尾數處理"
+          }
+        }
+      }
+    },
+    "orders.lookup.label.feeItems" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fee Items"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "費用項目管理"
+          }
+        }
+      }
+    },
+    "orders.lookup.label.feeValue" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fee Value"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "費用數值"
           }
         }
       }
@@ -6246,6 +6566,86 @@
         }
       }
     },
+    "orders.lookup.label.mergeConfirm" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Merge"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "合併"
+          }
+        }
+      }
+    },
+    "orders.lookup.label.mergeKeepExisting" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Merge and Keep Existing Settings"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "合併並保留既有設定"
+          }
+        }
+      }
+    },
+    "orders.lookup.label.mergeUseEdited" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Merge and Use New Settings"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "合併並改用新設定"
+          }
+        }
+      }
+    },
+    "orders.lookup.label.orderSourceFees" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Order Source Fees"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "訂單來源的費用"
+          }
+        }
+      }
+    },
+    "orders.lookup.label.orderSourceMergeTitle" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Name Already Exists"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "名稱已存在"
+          }
+        }
+      }
+    },
     "orders.lookup.label.orderSources" : {
       "localizations" : {
         "en" : {
@@ -6258,6 +6658,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "訂單來源管理"
+          }
+        }
+      }
+    },
+    "orders.lookup.label.rateBaseChargedAmount" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Charged Amount"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "收款金額"
+          }
+        }
+      }
+    },
+    "orders.lookup.label.rateBaseForeignCardPayment" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Foreign Card Payment Amount"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "國外刷卡支付金額"
           }
         }
       }
@@ -6294,38 +6726,6 @@
         }
       }
     },
-    "orders.lookup.label.renameOrderSource" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Rename Order Source"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "重新命名訂單來源"
-          }
-        }
-      }
-    },
-    "orders.lookup.label.renamePaymentMethod" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Rename Payment Method"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "重新命名付款方式"
-          }
-        }
-      }
-    },
     "orders.lookup.label.renameProductCategory" : {
       "localizations" : {
         "en" : {
@@ -6354,6 +6754,70 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "重新命名對帳狀態"
+          }
+        }
+      }
+    },
+    "orders.lookup.label.roundingDown" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Round Down"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "無條件捨去"
+          }
+        }
+      }
+    },
+    "orders.lookup.label.roundingHalfUp" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Round Half Up"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "四捨五入"
+          }
+        }
+      }
+    },
+    "orders.lookup.label.roundingUnrounded" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No Rounding"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "不處理尾數"
+          }
+        }
+      }
+    },
+    "orders.lookup.label.roundingUp" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Round Up"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "無條件進位"
           }
         }
       }
@@ -6402,6 +6866,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "修改名稱與分類；變更名稱會一併更新引用此付款方式的訂單。"
+          }
+        }
+      }
+    },
+    "orders.lookup.message.enterNewFeeItem" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter a new fee item name. It will not be applied to existing orders automatically."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "輸入新的費用項目名稱；不會自動套用到任何既有訂單。"
           }
         }
       }
@@ -6470,6 +6950,150 @@
         }
       }
     },
+    "orders.lookup.message.feeItemAmountNegative" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A fixed amount cannot be negative."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "固定金額不可為負數"
+          }
+        }
+      }
+    },
+    "orders.lookup.message.feeItemCalculationLocked" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The calculation cannot be changed while these order sources use this fee item: %1$@"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "無法變更算法，以下訂單來源正在使用此費用項目：%1$@"
+          }
+        }
+      }
+    },
+    "orders.lookup.message.feeItemMergeNotice" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A fee item with this name already exists. Choose which settings to keep."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已有同名的費用項目，請選擇要保留的設定。"
+          }
+        }
+      }
+    },
+    "orders.lookup.message.feeItemNameExists" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Another fee item already uses this name."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已有使用此名稱的費用項目"
+          }
+        }
+      }
+    },
+    "orders.lookup.message.feeItemNameRequired" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter a fee item name."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "請輸入費用項目名稱"
+          }
+        }
+      }
+    },
+    "orders.lookup.message.feeItemRateInvalid" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The rate is outside the allowed range."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "比例超出可設定的範圍"
+          }
+        }
+      }
+    },
+    "orders.lookup.message.feeItemRateRange" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The rate must be between %1$@ and %2$@."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "比例須介於 %1$@ 至 %2$@ 之間"
+          }
+        }
+      }
+    },
+    "orders.lookup.message.feeItemUpdatedTry" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The fee item change could not be saved. Try again."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "無法儲存費用項目的變更，請再試一次。"
+          }
+        }
+      }
+    },
+    "orders.lookup.message.feeItemValueHint" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter a rate as a percentage and a fixed amount in TWD."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "比例以百分比輸入，固定金額以新台幣 (TWD) 輸入"
+          }
+        }
+      }
+    },
     "orders.lookup.message.itemAddedTry" : {
       "localizations" : {
         "en" : {
@@ -6534,70 +7158,6 @@
         }
       }
     },
-    "orders.lookup.message.manageItemCategories" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Manage the item categories available when editing orders."
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "管理訂單可選的商品類別清單。"
-          }
-        }
-      }
-    },
-    "orders.lookup.message.manageOrderSources" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Manage the order sources available when editing orders."
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "管理訂單可選的訂單來源清單。"
-          }
-        }
-      }
-    },
-    "orders.lookup.message.managePaymentMethods" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Manage the payment methods available when editing orders."
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "管理訂單可選的付款方式清單。"
-          }
-        }
-      }
-    },
-    "orders.lookup.message.manageReconciliationStatuses" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Manage the reconciliation statuses available when editing orders."
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "管理訂單可選的對帳狀態清單。"
-          }
-        }
-      }
-    },
     "orders.lookup.message.masterDataLoaded" : {
       "localizations" : {
         "en" : {
@@ -6610,6 +7170,166 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "主檔載入失敗，請稍後再試。"
+          }
+        }
+      }
+    },
+    "orders.lookup.message.orderSourceFeeDuplicate" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fee item %@ is listed more than once in the same list."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "費用項目「%@」在同一清單內重複"
+          }
+        }
+      }
+    },
+    "orders.lookup.message.orderSourceFeeInvalidValue" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The value for fee item %@ is not valid."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "費用項目「%@」的數值不合法"
+          }
+        }
+      }
+    },
+    "orders.lookup.message.orderSourceFeeOnBoth" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fee item %@ appears on both the order source and an accepted payment method. The configuration is not valid and was not saved."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "費用項目「%@」同時出現在訂單來源與接受的付款方式，設定不合法，未寫入"
+          }
+        }
+      }
+    },
+    "orders.lookup.message.orderSourceFeeUnknown" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fee item %@ no longer exists."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "費用項目「%@」已不存在"
+          }
+        }
+      }
+    },
+    "orders.lookup.message.orderSourceMergeNotice" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "An order source with this name already exists. Merging takes the union of both: a fee item on both sides keeps the existing value, and a conflict across positions keeps the existing order source's setting."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已有同名的訂單來源。合併會取兩者的聯集：兩邊都有的費用以既有名稱為準，跨位置衝突時保留既有名稱那邊的設定。"
+          }
+        }
+      }
+    },
+    "orders.lookup.message.orderSourceNameExists" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "An order source with this name already exists."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已有同名的訂單來源"
+          }
+        }
+      }
+    },
+    "orders.lookup.message.orderSourceNameRequired" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter an order source name."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "請輸入訂單來源名稱"
+          }
+        }
+      }
+    },
+    "orders.lookup.message.orderSourcePaymentDuplicate" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Payment method %@ is listed more than once in the accepted list."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "付款方式「%@」在接受清單內重複"
+          }
+        }
+      }
+    },
+    "orders.lookup.message.orderSourcePaymentUnknown" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Payment method %@ no longer exists."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "付款方式「%@」已不存在"
+          }
+        }
+      }
+    },
+    "orders.lookup.message.orderSourceUpdatedTry" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The order source could not be saved. Its name and settings are unchanged. Try again."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "訂單來源未能儲存，名稱與設定都維持原樣，請再試一次。"
           }
         }
       }
@@ -6674,6 +7394,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "透過上方「新增類別」加入第一個類別；訂單編輯時也能新增。"
+          }
+        }
+      }
+    },
+    "orders.lookup.message.useAddFeeItem" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Use Add Fee Item above to create the first fee item."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "透過上方「新增費用項目」加入第一個費用項目。"
           }
         }
       }

@@ -28,13 +28,19 @@ struct PaymentMethodManagementPresentations: View {
             .allowsHitTesting(false)
             .sheet(
                 item: $store.scope(state: \.$destination, action: \.destination).add,
-                onDismiss: sendFormSheetDismissed
+                onDismiss: {
+                    // 表單 sheet 關閉動畫結束後，讓暫存的提示接著顯示
+                    store.send(.view(.formSheetDismissed))
+                }
             ) {
                 LookupAddFormSheet(store: $0, kind: .paymentMethod)
             }
             .sheet(
                 item: $store.scope(state: \.$destination, action: \.destination).editPaymentMethod,
-                onDismiss: sendFormSheetDismissed
+                onDismiss: {
+                    // 表單 sheet 關閉動畫結束後，讓暫存的提示接著顯示
+                    store.send(.view(.formSheetDismissed))
+                }
             ) {
                 PaymentMethodEditFormSheet(
                     store: $0,
@@ -42,16 +48,16 @@ struct PaymentMethodManagementPresentations: View {
                 )
             }
             .alert($store.scope(state: \.$destination, action: \.destination).alert)
-            .alert($store.scope(state: \.$notice, action: \.notice))
+            .alert($store.scope(\.notice, action: \.notice))
     }
 }
 
-// MARK: - Private Method
+// MARK: - Preview
 
-private extension PaymentMethodManagementPresentations {
-
-    /// 通知 Feature 表單 sheet 關閉動畫已結束，讓暫存的提示接著顯示
-    func sendFormSheetDismissed() {
-        store.send(.view(.formSheetDismissed))
-    }
+#Preview("付款方式管理的表單與提示") {
+    PaymentMethodManagementPresentations(
+        store: Store(initialState: PaymentMethodManagementFeature.State()) {
+            PaymentMethodManagementFeature()
+        }
+    )
 }

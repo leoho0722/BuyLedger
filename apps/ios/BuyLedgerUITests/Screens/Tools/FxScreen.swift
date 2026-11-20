@@ -72,17 +72,12 @@ extension FxScreen {
     /// 從更多分頁導到匯率頁，等待結果卡片或載入失敗就緒
     ///
     /// - Parameters:
-    ///   - app: 受測 App
     ///   - file: 失敗時回報的檔案位置
     ///   - line: 失敗時回報的行號
     /// - Returns: 匯率頁的 Page Object
     /// - Throws: 支援的 UI 操作或等待失敗時丟出測試錯誤
     @discardableResult
-    static func open(
-        in app: XCUIApplication,
-        file: StaticString = #filePath,
-        line: UInt = #line
-    ) throws(UITestError) -> FxScreen {
+    func open(file: StaticString = #filePath, line: UInt = #line) throws(UITestError) -> Self {
         let root = RootNavigationScreen(app: app)
         try root.goToMore(file: file, line: line)
 
@@ -98,7 +93,7 @@ extension FxScreen {
             file: file,
             line: line
         )
-        return FxScreen(app: app)
+        return self
     }
 
     /// 開啟來源幣別選擇器並等待選擇器就緒
@@ -115,7 +110,12 @@ extension FxScreen {
     ) throws(UITestError) -> OptionPickerScreen {
         let button = app.descendants(matching: .any)[BLAccessibilityID.Fx.currencyPickerButton]
         if !button.isHittableOnScreen {
-            try app.scrollToHittable(button, within: rootElement, file: file, line: line)
+            try app.scrollToHittable(
+                button,
+                within: rootElement,
+                file: file,
+                line: line
+            )
         }
         try button.tapAfterWaiting(in: app, file: file, line: line)
         let picker = OptionPickerScreen(app: app)
@@ -165,7 +165,12 @@ extension FxScreen {
         line: UInt = #line
     ) throws(UITestError) {
         let field = app.textFields[BLAccessibilityID.Fx.amountField]
-        try app.scrollToHittable(field, within: rootElement, file: file, line: line)
+        try app.scrollToHittable(
+            field,
+            within: rootElement,
+            file: file,
+            line: line
+        )
         try field.clearAndType(
             amount,
             in: app,
@@ -188,7 +193,12 @@ extension FxScreen {
         line: UInt = #line
     ) throws(UITestError) {
         let field = app.textFields[BLAccessibilityID.Fx.amountField]
-        try app.scrollToHittable(field, within: rootElement, file: file, line: line)
+        try app.scrollToHittable(
+            field,
+            within: rootElement,
+            file: file,
+            line: line
+        )
         try field.clearAndType(
             amount,
             in: app,
@@ -223,7 +233,12 @@ extension FxScreen {
     ) throws(UITestError) {
         let field = amountField
         if !field.isHittableOnScreen {
-            try app.scrollToHittable(field, within: rootElement, file: file, line: line)
+            try app.scrollToHittable(
+                field,
+                within: rootElement,
+                file: file,
+                line: line
+            )
         }
         try field.tapLeftToFocus(in: app, file: file, line: line)
     }
@@ -244,7 +259,12 @@ extension FxScreen {
             BLAccessibilityID.Fx.presetAmountButton(amount: amount)
         ]
         if !button.isHittableOnScreen {
-            try app.scrollToHittable(button, within: rootElement, file: file, line: line)
+            try app.scrollToHittable(
+                button,
+                within: rootElement,
+                file: file,
+                line: line
+            )
         }
         try button.tapAfterWaiting(in: app, file: file, line: line)
     }

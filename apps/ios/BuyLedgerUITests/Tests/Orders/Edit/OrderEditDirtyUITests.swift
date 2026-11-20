@@ -14,13 +14,7 @@ final class OrderEditDirtyUITests: BLUITestCase {
     // MARK: - Properties
 
     /// 造成未儲存變更用的客戶名稱草稿
-    private static let draftCustomerName = "草稿客戶"
-
-    /// 捨棄確認 alert 的繼續編輯按鈕文字
-    private static let continueEditingLabel = "繼續編輯"
-
-    /// 捨棄確認 alert 的捨棄變更按鈕文字
-    private static let discardLabel = "捨棄變更"
+    private let draftCustomerName = "草稿客戶"
 
     /// 驗證未修改表單時開啟來源選擇器再返回，按取消會直接關閉表單並回到清單
     ///
@@ -28,7 +22,7 @@ final class OrderEditDirtyUITests: BLUITestCase {
     func testCancelTapped_進過選擇器返回且未修改_關閉表單() throws {
         // Given
         let app = try launch(LaunchOptions(seed: .lookupsOnly))
-        let edit = try OrdersScreen.open(in: app).tapAddOrder()
+        let edit = try OrdersScreen(app: app).open().tapAddOrder()
         let picker = try edit.openSourcePicker()
         try picker.tapBack()
         try requireCondition(edit.waitUntilReady(), in: app, "從選擇器返回後編輯表單未就緒")
@@ -46,14 +40,16 @@ final class OrderEditDirtyUITests: BLUITestCase {
     /// - Throws: 必要的 UI 操作或捨棄確認未呈現時丟出 UITestError.stopped
     func testTapAlertButton_有變更後取消選繼續編輯_停留在表單() throws {
         // Given
+        // 捨棄確認 alert 的繼續編輯按鈕文字
+        let continueEditingLabel = "繼續編輯"
         let app = try launch(LaunchOptions(seed: .lookupsOnly))
-        let edit = try OrdersScreen.open(in: app).tapAddOrder()
-        try edit.typeCustomerName(Self.draftCustomerName)
+        let edit = try OrdersScreen(app: app).open().tapAddOrder()
+        try edit.typeCustomerName(draftCustomerName)
         try edit.tapCancel()
         try requireCondition(app.alertPresented(), in: app, "有未儲存變更時點取消，捨棄確認 alert 未呈現")
 
         // When
-        try app.tapAlertButton(label: Self.continueEditingLabel)
+        try app.tapAlertButton(label: continueEditingLabel)
 
         // Then
         XCTAssertTrue(app.alertDismissed(), "點「繼續編輯」後捨棄確認 alert 未收回")
@@ -65,14 +61,16 @@ final class OrderEditDirtyUITests: BLUITestCase {
     /// - Throws: 必要的 UI 操作或捨棄確認未呈現時丟出 UITestError.stopped
     func testDiscard_有變更後取消選捨棄變更_關閉表單並回到清單() throws {
         // Given
+        // 捨棄確認 alert 的捨棄變更按鈕文字
+        let discardLabel = "捨棄變更"
         let app = try launch(LaunchOptions(seed: .lookupsOnly))
-        let edit = try OrdersScreen.open(in: app).tapAddOrder()
-        try edit.typeCustomerName(Self.draftCustomerName)
+        let edit = try OrdersScreen(app: app).open().tapAddOrder()
+        try edit.typeCustomerName(draftCustomerName)
         try edit.tapCancel()
         try requireCondition(app.alertPresented(), in: app, "有未儲存變更時點取消，捨棄確認 alert 未呈現")
 
         // When
-        try app.tapAlertButton(label: Self.discardLabel)
+        try app.tapAlertButton(label: discardLabel)
 
         // Then
         XCTAssertTrue(edit.rootElement.waitForDisappearance(), "點「捨棄變更」後編輯表單未關閉")

@@ -13,18 +13,6 @@ import SwiftData
 /// 交易隔離測試用的暫存 store 與探測模型
 enum ResidueProbeModels {
 
-    // MARK: - Properties
-
-    /// Fixture 與讀回資料庫共用的模型結構
-    static let schema = Schema([
-        OrderRecord.self,
-        CategoryRecord.self,
-        PaymentMethodRecord.self,
-        CampaignRecord.self,
-        CampaignReminderRecord.self,
-        ResidueProbeParent.self,
-        ResidueProbeChild.self,
-    ])
 }
 
 // MARK: - Nested Types
@@ -87,6 +75,24 @@ extension ResidueProbeModels {
 
 extension ResidueProbeModels {
 
+    /// 建立 fixture 與獨立讀回資料庫各自使用的模型結構
+    ///
+    /// - Returns: 每次呼叫建立的新模型結構
+    static func makeSchema() -> Schema {
+        Schema([
+            OrderRecord.self,
+            CategoryRecord.self,
+            PaymentMethodRecord.self,
+            OrderSourceRecord.self,
+            ReconciliationStatusRecord.self,
+            FeeItemRecord.self,
+            CampaignRecord.self,
+            CampaignReminderRecord.self,
+            ResidueProbeParent.self,
+            ResidueProbeChild.self,
+        ])
+    }
+
     /// 建立包含有效既有資料的暫存磁碟 store
     ///
     /// - Parameters:
@@ -106,7 +112,7 @@ extension ResidueProbeModels {
             cloudKitDatabase: .none
         )
         let container = try TestContainerCreationLock.withLock {
-            try ModelContainer(for: schema, configurations: [configuration])
+            try ModelContainer(for: makeSchema(), configurations: [configuration])
         }
         let context = ModelContext(container)
         for name in categories {

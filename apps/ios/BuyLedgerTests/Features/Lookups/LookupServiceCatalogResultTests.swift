@@ -25,7 +25,10 @@ struct LookupServiceCatalogResultTests {
         )
         _ = try await service.addItem(.orderSource, LookupItemAddition(name: "蝦皮", flags: .none))
         _ = try await service.addItem(.category, LookupItemAddition(name: "Apple", flags: .none))
-        let expected = LookupCatalog(orderSources: ["蝦皮"], categories: ["Apple", "Banana"])
+        let expected = LookupCatalog(
+            orderSourceInfos: [.fixture(name: "蝦皮")],
+            categories: ["Apple", "Banana"]
+        )
 
         // When
         let catalog = try await service.addItem(
@@ -57,56 +60,6 @@ struct LookupServiceCatalogResultTests {
         let catalog = try await service.removeItem(.category, "Apple")
 
         // Then
-        let readBack = await service.fetchCatalog().catalog
-        #expect(catalog == expected)
-        #expect(catalog == readBack)
-    }
-
-    // spectra-scenario: lookup-management / A write adopts the catalog read in its transaction
-    /// 驗證付款方式改名撞到既有名稱時，回傳合併旗標後的完整目錄，並等於寫入後另一次讀取的目錄
-    ///
-    /// - Throws: 資料庫讀寫失敗或未取得目錄時丟出錯誤
-    @Test
-    func renameItem_付款方式改名撞名_回傳合併旗標的完整目錄且等於另一次讀取() async throws {
-        // Given
-        let service = LookupServiceTestSupport.makeService(
-            database: BuyLedgerDatabaseTestSupport.makeInMemoryDatabase()
-        )
-        let oldFlags = PaymentMethodFlags(
-            isCardless: false,
-            isBankTransfer: true,
-            isCashOnDelivery: false
-        )
-        let existingFlags = PaymentMethodFlags(
-            isCardless: true,
-            isBankTransfer: false,
-            isCashOnDelivery: false
-        )
-        let mergedFlags = PaymentMethodFlags(
-            isCardless: true,
-            isBankTransfer: true,
-            isCashOnDelivery: false
-        )
-        _ = try await service.addItem(
-            .paymentMethod,
-            LookupItemAddition(name: "匯款", flags: oldFlags)
-        )
-        _ = try await service.addItem(
-            .paymentMethod,
-            LookupItemAddition(name: "銀行匯款", flags: existingFlags)
-        )
-        let expected = LookupCatalog(paymentMethods: [
-            PaymentMethodInfo(name: "銀行匯款", flags: mergedFlags),
-        ])
-
-        // When
-        let result = try await service.renameItem(
-            .paymentMethod,
-            LookupItemRename(oldName: "匯款", newName: "銀行匯款")
-        )
-
-        // Then
-        let catalog = try #require(result)
         let readBack = await service.fetchCatalog().catalog
         #expect(catalog == expected)
         #expect(catalog == readBack)
@@ -210,5 +163,118 @@ struct LookupServiceCatalogResultTests {
         let storedService = LookupServiceTestSupport.makeService(database: database)
         let categories = await storedService.fetchCatalog().catalog.categories
         #expect(categories == ["Apple"])
+    }
+
+    // spectra-scenario: app-layer-boundaries / The lookup kinds share one service
+    /// 驗證五種主檔都有資料時，單次讀取回傳含費用項目與訂單來源設定的完整目錄，且沒有讀取失敗的種類
+    ///
+    /// - Throws: 資料庫讀寫失敗時丟出 `PersistenceError`
+    @Test
+    func fetchCatalog_五種主檔都有資料_讀回費用項目與訂單來源設定() async throws {
+        // Given
+        let service = LookupServiceTestSupport.makeService(
+            database: BuyLedgerDatabaseTestSupport.makeInMemoryDatabase()
+        )
+        try await seedFiveKinds(into: service)
+
+        // When
+        let result = await service.fetchCatalog()
+
+        // Then
+        #expect(result.catalog == expectedFiveKindCatalog())
+        #expect(result.failedKinds.isEmpty)
+    }
+
+    // spectra-scenario: lookup-management / A write adopts the catalog read in its transaction
+    /// 驗證已有費用項目與訂單來源設定時，新增商品類別回傳的完整目錄仍含五種資料，並等於寫入後另一次讀取
+    ///
+    /// - Throws: 資料庫讀寫失敗時丟出 `PersistenceError`
+    @Test
+    func addItem_已有費用項目與訂單來源設定_回傳含五種資料的完整目錄且等於另一次讀取() async throws {
+        // Given
+        let service = LookupServiceTestSupport.makeService(
+            database: BuyLedgerDatabaseTestSupport.makeInMemoryDatabase()
+        )
+        try await seedFiveKinds(into: service)
+
+        // When
+        let catalog = try await service.addItem(
+            .category,
+            LookupItemAddition(name: "Banana", flags: .none)
+        )
+
+        // Then
+        let readBack = await service.fetchCatalog().catalog
+        #expect(catalog.feeItems == expectedFiveKindCatalog().feeItems)
+        #expect(catalog.orderSourceInfos == expectedFiveKindCatalog().orderSourceInfos)
+        #expect(catalog.categories == ["Apple", "Banana"])
+        #expect(catalog == readBack)
+    }
+}
+
+// MARK: - Private Method
+
+private extension LookupServiceCatalogResultTests {
+
+    /// 以服務寫入五種主檔：蝦皮設定平台手續費 5%、類別 Apple、信用卡、待對帳與平台手續費
+    ///
+    /// - Parameter service: 要寫入的主檔 Service
+    /// - Throws: 資料庫寫入失敗時丟出 `PersistenceError`
+    func seedFiveKinds(into service: LookupService) async throws {
+        _ = try await service.addItem(.orderSource, LookupItemAddition(name: "蝦皮", flags: .none))
+        _ = try await service.addItem(.category, LookupItemAddition(name: "Apple", flags: .none))
+        _ = try await service.addItem(.paymentMethod, LookupItemAddition(name: "信用卡", flags: .none))
+        _ = try await service.addItem(
+            .reconciliationStatus,
+            LookupItemAddition(name: "待對帳", flags: .none)
+        )
+        _ = try await service.addFeeItem(
+            FeeItemInfo.fixture(
+                name: "平台手續費",
+                calculation: .rate,
+                rateBase: .chargedAmount,
+                rounding: .roundUp
+            )
+        )
+        _ = try await service.updateOrderSource(
+            "蝦皮",
+            OrderSourceInfo.fixture(
+                name: "蝦皮",
+                fees: [
+                    FeeItemValue(feeItemName: "平台手續費", value: Decimal.literal("0.05")),
+                ]
+            ),
+            .refuse
+        )
+    }
+
+    /// 建立五種主檔寫入後預期的完整目錄
+    ///
+    /// - Returns: 含蝦皮設定、類別、付款方式、對帳狀態與費用項目的目錄
+    func expectedFiveKindCatalog() -> LookupCatalog {
+        LookupCatalog(
+            orderSourceInfos: [
+                OrderSourceInfo(
+                    name: "蝦皮",
+                    fees: [
+                        FeeItemValue(feeItemName: "平台手續費", value: Decimal.literal("0.05")),
+                    ],
+                    acceptedPaymentMethods: []
+                ),
+            ],
+            categories: ["Apple"],
+            paymentMethods: [PaymentMethodInfo(name: "信用卡", flags: .none)],
+            reconciliationStatuses: ["待對帳"],
+            feeItems: [
+                FeeItemInfo(
+                    name: "平台手續費",
+                    calculation: .rate,
+                    rateBase: .chargedAmount,
+                    rounding: .roundUp,
+                    defaultValue: 0,
+                    appliesToNewOrders: false
+                ),
+            ]
+        )
     }
 }

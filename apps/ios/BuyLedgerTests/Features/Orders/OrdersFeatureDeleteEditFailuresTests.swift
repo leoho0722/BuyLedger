@@ -42,7 +42,7 @@ struct OrdersFeatureDeleteEditFailuresTests {
                 customerName: original.customer.name
             )
         )
-        let writeFailureAlert = OrdersFeatureTestSupport.expectedWriteFailureAlert(
+        let writeFailureAlert = OrdersFeatureTestSupport.failureNotice(
             "orders.general.message.orderDeletedTry"
         )
 
@@ -63,8 +63,8 @@ struct OrdersFeatureDeleteEditFailuresTests {
         await store.receive(\.writes.deleteRequested)
         await store.receive(\.writes.deleteResponse)
         await store.receive(\.writes.delegate, .failed(.delete))
-        await store.receive(\.presentation.noticeRequested, .alert(writeFailureAlert)) {
-            $0.presentation.destination = .alert(writeFailureAlert)
+        await store.receive(\.presentation.noticeRequested, writeFailureAlert) {
+            $0.presentation.notice = writeFailureAlert
         }
 
         // When
@@ -110,7 +110,7 @@ struct OrdersFeatureDeleteEditFailuresTests {
             try await service.fetchOrders().map(LedgerOrder.normalizingItemIdentifiers)
         }
         let persistedOrders = LedgerOrder.sampleOrders.map(LedgerOrder.normalizingItemIdentifiers)
-        let writeFailureAlert = OrdersFeatureTestSupport.expectedWriteFailureAlert(
+        let writeFailureAlert = OrdersFeatureTestSupport.failureNotice(
             "orders.general.message.orderSavedTry"
         )
 
@@ -148,13 +148,13 @@ struct OrdersFeatureDeleteEditFailuresTests {
         }
         await store.receive(\.writes.saveResponse)
         await store.receive(\.writes.delegate, .failed(.save))
-        await store.receive(\.presentation.noticeRequested, .alert(writeFailureAlert)) {
-            $0.presentation.queue.pendingNotice = .alert(writeFailureAlert)
+        await store.receive(\.presentation.noticeRequested, writeFailureAlert) {
+            $0.presentation.queue.pendingNotice = writeFailureAlert
         }
         await store.send(.view(.formSheetDismissed)) {
             $0.presentation.queue.isFormClosing = false
             $0.presentation.queue.pendingNotice = nil
-            $0.presentation.destination = .alert(writeFailureAlert)
+            $0.presentation.notice = writeFailureAlert
         }
 
         // When

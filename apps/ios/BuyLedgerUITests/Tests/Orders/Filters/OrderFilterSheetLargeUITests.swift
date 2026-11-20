@@ -23,7 +23,7 @@ final class OrderFilterSheetLargeUITests: BLUITestCase {
     func testFilterApplyTapped_展開已收單捲到末格_觸發鈕兩項且結果兩筆() throws {
         // Given
         let app = try launch(LaunchOptions(seed: .categoryFilterLarge))
-        let orders = try OrdersScreen.open(in: app)
+        let orders = try OrdersScreen(app: app).open()
         try XCTSkipUnless(try ordersLayout(in: app) == .compact, "regular 版面由類別選擇器測試覆蓋")
         let filterSheet = try orders.openFilterSheet()
         try requireCondition(

@@ -106,17 +106,12 @@ extension QuoteScreen {
     /// 從更多分頁導到報價頁，等待試算內容或載入失敗就緒
     ///
     /// - Parameters:
-    ///   - app: 受測 App
     ///   - file: 失敗時回報的檔案位置
     ///   - line: 失敗時回報的行號
     /// - Returns: 報價頁的 Page Object
     /// - Throws: 支援的 UI 操作或等待失敗時丟出測試錯誤
     @discardableResult
-    static func open(
-        in app: XCUIApplication,
-        file: StaticString = #filePath,
-        line: UInt = #line
-    ) throws(UITestError) -> QuoteScreen {
+    func open(file: StaticString = #filePath, line: UInt = #line) throws(UITestError) -> Self {
         let root = RootNavigationScreen(app: app)
         try root.goToMore(file: file, line: line)
 
@@ -132,7 +127,7 @@ extension QuoteScreen {
             file: file,
             line: line
         )
-        return QuoteScreen(app: app)
+        return self
     }
 
     /// 露出指定欄位後點左側取得焦點，保留當前鍵盤供直接換欄測試
@@ -150,7 +145,12 @@ extension QuoteScreen {
         line: UInt = #line
     ) throws(UITestError) {
         if !field.isHittableOnScreen {
-            try app.scrollToHittable(field, within: rootElement, file: file, line: line)
+            try app.scrollToHittable(
+                field,
+                within: rootElement,
+                file: file,
+                line: line
+            )
         }
         try field.tapLeftToFocus(
             in: app,
@@ -189,7 +189,12 @@ extension QuoteScreen {
     ) throws(UITestError) -> OptionPickerScreen {
         let button = app.descendants(matching: .any)[BLAccessibilityID.Quote.currencyPickerButton]
         if !button.isHittableOnScreen {
-            try app.scrollToHittable(button, within: rootElement, file: file, line: line)
+            try app.scrollToHittable(
+                button,
+                within: rootElement,
+                file: file,
+                line: line
+            )
         }
         try button.tapAfterWaiting(in: app, file: file, line: line)
         let picker = OptionPickerScreen(app: app)
@@ -239,7 +244,12 @@ extension QuoteScreen {
         line: UInt = #line
     ) throws(UITestError) {
         let field = app.textFields[BLAccessibilityID.Quote.principalField]
-        try app.scrollToHittable(field, within: rootElement, file: file, line: line)
+        try app.scrollToHittable(
+            field,
+            within: rootElement,
+            file: file,
+            line: line
+        )
         try field.clearAndType(
             amount,
             in: app,
@@ -262,7 +272,12 @@ extension QuoteScreen {
         line: UInt = #line
     ) throws(UITestError) {
         let field = app.textFields[BLAccessibilityID.Quote.principalField]
-        try app.scrollToHittable(field, within: rootElement, file: file, line: line)
+        try app.scrollToHittable(
+            field,
+            within: rootElement,
+            file: file,
+            line: line
+        )
         try field.clearAndType(
             amount,
             in: app,

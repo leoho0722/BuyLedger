@@ -156,8 +156,7 @@ private extension OrderDraft {
             )
 
             // 未寫入照片時，記憶體中的訂單維持空陣列
-            return LedgerOrder(
-                id: existingOrder.id,
+            return existingOrder.rebuilt(
                 customer: updatedCustomer,
                 status: status,
                 currency: currency,
@@ -184,8 +183,7 @@ private extension OrderDraft {
                 campaignNames: normalizedCampaignNames,
                 paymentReceiptStatus: paymentReceiptStatus,
                 isCashOnDelivery: false,
-                photos: shouldWritePhotos ? draftPhotos : [],
-                mergedSourceIDs: existingOrder.mergedSourceIDs
+                photos: shouldWritePhotos ? draftPhotos : []
             )
         } else {
             let resolvedName = trimmedName.isEmpty ? "未命名客戶" : trimmedName

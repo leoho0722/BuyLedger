@@ -17,7 +17,7 @@ final class FxInputFocusUITests: BLUITestCase {
     func testFocusAmountFromLeft_輸入5_取代預設金額() throws {
         // Given
         let app = try launch(LaunchOptions(seed: .empty))
-        let fx = try FxScreen.open(in: app)
+        let fx = try FxScreen(app: app).open()
         try fx.focusAmountFromLeft()
 
         // When
@@ -43,7 +43,7 @@ final class FxInputFocusUITests: BLUITestCase {
     func testFocusAmountFromLeft_只聚焦不輸入_收鍵盤後還原預設金額() throws {
         // Given
         let app = try launch(LaunchOptions(seed: .empty))
-        let fx = try FxScreen.open(in: app)
+        let fx = try FxScreen(app: app).open()
 
         // When
         try fx.focusAmountFromLeft()
@@ -65,7 +65,7 @@ final class FxInputFocusUITests: BLUITestCase {
     func testQuickAmountTapped_未聚焦時點按鈕_金額欄顯示該金額() throws {
         // Given
         let app = try launch(LaunchOptions(seed: .empty))
-        let fx = try FxScreen.open(in: app)
+        let fx = try FxScreen(app: app).open()
 
         // When
         try fx.tapPresetAmount("50000")

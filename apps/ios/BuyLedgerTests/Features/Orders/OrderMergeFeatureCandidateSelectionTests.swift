@@ -192,15 +192,17 @@ struct OrderMergeFeatureCandidateSelectionTests {
 
         // Then
         await store.receive(\.candidatePhotosResponse.failure) {
-            $0.photoLoadFailureAlert = AlertState {
-                TextState("orders.list.label.operationFailed")
-            } actions: {
-                ButtonState(role: .cancel) {
-                    TextState("orders.merge.label.ok")
+            $0.destination = .alert(
+                AlertState {
+                    TextState("orders.list.label.operationFailed")
+                } actions: {
+                    ButtonState(role: .cancel) {
+                        TextState("orders.merge.label.ok")
+                    }
+                } message: {
+                    TextState("orders.merge.message.orderPhotosLoaded")
                 }
-            } message: {
-                TextState("orders.merge.message.orderPhotosLoaded")
-            }
+            )
         }
         #expect(store.state.step == .selectCandidate, "載入失敗後仍可重新選取候選訂單重試")
     }

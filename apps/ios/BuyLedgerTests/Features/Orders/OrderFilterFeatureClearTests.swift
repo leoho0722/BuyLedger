@@ -255,7 +255,7 @@ struct OrderFilterFeatureClearTests {
 
         // Then
         #expect(store.state.hasUnappliedFilterChanges == false)
-        #expect(store.state.filterDiscardConfirmation == nil)
+        #expect(store.state.destination?.alert == nil)
         #expect(store.state.committedFilterSelection.categories == ["beauty"])
     }
 }

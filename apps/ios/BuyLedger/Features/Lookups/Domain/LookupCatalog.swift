@@ -7,13 +7,13 @@
 
 import Foundation
 
-/// 四種主檔 (訂單來源、商品類別、付款方式、對帳狀態) 的單一來源
+/// 五種主檔 (訂單來源、商品類別、付款方式、對帳狀態、費用項目) 的單一來源
 struct LookupCatalog: Equatable, Sendable {
 
     // MARK: - Properties
 
-    /// 訂單來源清單 (已排序)
-    var orderSources: [String] = []
+    /// 訂單來源清單 (已排序)，含各來源的費用與接受的付款方式
+    var orderSourceInfos: [OrderSourceInfo] = []
 
     /// 商品類別清單 (已排序)
     var categories: [String] = []
@@ -23,6 +23,19 @@ struct LookupCatalog: Equatable, Sendable {
 
     /// 對帳狀態清單 (已排序)
     var reconciliationStatuses: [String] = []
+
+    /// 費用項目清單 (已依名稱排序)
+    var feeItems: [FeeItemInfo] = []
+}
+
+// MARK: - Computed Properties
+
+extension LookupCatalog {
+
+    /// 訂單來源名稱清單 (已排序)，由 `orderSourceInfos` 衍生，不提供會丟掉設定的 setter
+    var orderSources: [String] {
+        orderSourceInfos.map(\.name)
+    }
 }
 
 // MARK: - Internal Method
@@ -65,7 +78,7 @@ extension LookupCatalog {
     mutating func replaceItems(of kind: LookupCatalogKind, from catalog: LookupCatalog) {
         switch kind {
         case .orderSource:
-            orderSources = catalog.orderSources
+            orderSourceInfos = catalog.orderSourceInfos
 
         case .category:
             categories = catalog.categories
@@ -75,6 +88,9 @@ extension LookupCatalog {
 
         case .reconciliationStatus:
             reconciliationStatuses = catalog.reconciliationStatuses
+
+        case .feeItem:
+            feeItems = catalog.feeItems
         }
     }
 }

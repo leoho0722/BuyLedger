@@ -17,7 +17,7 @@ final class QuoteInputFocusUITests: BLUITestCase {
     func testFocusFieldFromLeft_既有本金重新輸入_取代原值並更新售價() throws {
         // Given
         let app = try launch(LaunchOptions(seed: .empty))
-        let quote = try QuoteScreen.open(in: app)
+        let quote = try QuoteScreen(app: app).open()
         try preparePrincipal(in: quote)
 
         // When
@@ -38,7 +38,7 @@ final class QuoteInputFocusUITests: BLUITestCase {
     func testFocusFieldFromLeft_本金直接換到運費_運費清空後輸入且本金不變() throws {
         // Given
         let app = try launch(LaunchOptions(seed: .empty))
-        let quote = try QuoteScreen.open(in: app)
+        let quote = try QuoteScreen(app: app).open()
         try quote.focusFieldFromLeft(quote.localShippingField)
         quote.localShippingField.typeText("30")
         try quote.dismissKeyboard(for: quote.localShippingField)
@@ -81,7 +81,7 @@ final class QuoteInputFocusUITests: BLUITestCase {
     func testFocusFieldFromLeft_本金未輸入即失焦_聚焦清空且恢復原值() throws {
         // Given
         let app = try launch(LaunchOptions(seed: .empty))
-        let quote = try QuoteScreen.open(in: app)
+        let quote = try QuoteScreen(app: app).open()
         try preparePrincipal(in: quote)
         try requireCondition(
             quote.principalField.placeholderValue == "0",
@@ -109,7 +109,7 @@ final class QuoteInputFocusUITests: BLUITestCase {
     func testFocusFieldFromLeft_零值本金輸入中_未失焦即更新建議售價() throws {
         // Given
         let app = try launch(LaunchOptions(seed: .empty))
-        let quote = try QuoteScreen.open(in: app)
+        let quote = try QuoteScreen(app: app).open()
         try requireCondition(
             quote.principalFieldValue() == "0",
             in: app,
@@ -135,7 +135,7 @@ final class QuoteInputFocusUITests: BLUITestCase {
     func testFocusFieldFromLeft_零值刷卡費率輸入_取代原值並恢復一位小數() throws {
         // Given
         let app = try launch(LaunchOptions(seed: .empty))
-        let quote = try QuoteScreen.open(in: app)
+        let quote = try QuoteScreen(app: app).open()
         try requireCondition(
             quote.cardFeeFieldValue() == "0.0",
             in: app,
@@ -166,7 +166,7 @@ final class QuoteInputFocusUITests: BLUITestCase {
     func testFocusFieldFromLeft_本金輸入小數_失焦後保留小數值() throws {
         // Given
         let app = try launch(LaunchOptions(seed: .empty))
-        let quote = try QuoteScreen.open(in: app)
+        let quote = try QuoteScreen(app: app).open()
 
         // When
         try quote.focusFieldFromLeft(quote.principalField)

@@ -6,6 +6,7 @@
 //
 
 import ComposableArchitecture
+import Foundation
 import Testing
 
 @testable import BuyLedger
@@ -63,7 +64,20 @@ struct OrdersFeatureAISummaryProjectionTests {
 
         // When
         await store.send(.list(.delegate(.requested(.aiSummary)))) {
-            $0.presentation.destination = .aiDisabled
+            $0.presentation.destination = .alert(
+                AlertState<OrdersPresentationFeature.Destination.Alert> {
+                    TextState("orders.general.label.aiItemSummary")
+                } actions: {
+                    ButtonState(role: .cancel) {
+                        TextState("common.action.label.close")
+                    }
+                    ButtonState(action: .goToAISettings) {
+                        TextState("orders.general.label.openSettings2")
+                    }
+                } message: {
+                    TextState("orders.general.message.enableAiItem")
+                }
+            )
         }
 
         // Then

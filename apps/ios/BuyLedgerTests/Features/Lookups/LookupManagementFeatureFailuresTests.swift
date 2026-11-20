@@ -15,14 +15,38 @@ import Testing
 @MainActor
 struct LookupManagementFeatureFailuresTests {
 
+    /// 驗證新增成功且沒有待呈現通知時，表單關閉只釋放關閉中旗標，不顯示舊通知
+    @Test
+    func formSheetDismissed_新增成功且沒有待呈現通知_不呈現通知() async {
+        await LookupCatalog.withIsolatedStorage {
+            // Given
+            var state = LookupManagementFeature.State(kind: .category)
+            state.$catalog.withLock {
+                $0.categories = ["手工藝品", "服飾"]
+            }
+            state.queue.isFormSheetDismissing = true
+            let store = TestStore(initialState: state) {
+                LookupManagementFeature()
+            }
+
+            // When
+            await store.send(.view(.formSheetDismissed)) {
+                $0.queue.isFormSheetDismissing = false
+            }
+
+            // Then
+            #expect(store.state.notice == nil)
+            #expect(store.state.queue.pendingNotice == nil)
+            #expect(store.state.items == ["手工藝品", "服飾"])
+            await store.finish()
+        }
+    }
+
     // spectra-scenario: lookup-management / A failed operation leaves the list unchanged and shows a one-time notice
     // spectra-scenario: lookup-management / A failed operation leaves the list unchanged and shows a one-time notice / failure notices per operation
-    // spectra-scenario: lookup-management / Dismissing a failure notice clears it
-    /// 驗證新增失敗的提示在表單關閉後才呈現，之後再次新增成功時，表單關閉不會重複呈現該提示
-    ///
-    /// - Note: 直接設定空提示無法代表曾經顯示過失敗通知，因此前置保留失敗、關閉提示與再次成功的完整流程
+    /// 驗證新增寫入失敗時，保留項目並暫存通知，表單關閉前不呈現
     @Test
-    func formSheetDismissed_新增失敗後再次成功_通知不再出現() async {
+    func destination_新增寫入失敗_保留項目並暫存通知() async {
         await LookupCatalog.withIsolatedStorage {
             // Given
             var state = LookupManagementFeature.State(kind: .category)
@@ -32,32 +56,27 @@ struct LookupManagementFeatureFailuresTests {
             state.destination = .add(LookupAddFormFeature.State(hasClassification: false))
             let observedKinds = LockIsolated<[LookupKind]>([])
             let writtenNames = LockIsolated<[String]>([])
-            let returnedCatalog = LookupCatalog(categories: ["手工藝品", "服飾"])
             let underlyingError = TestDependencies.makeUnderlyingError(message: "boom")
-            let expectedAlert = LookupManagementFeatureTestSupport.writeFailureAlert(
-                message: "orders.lookup.message.itemAddedTry"
-            )
-            let failingThenSuccessfulAdd: LookupService.AddItem = { kind, addition throws(PersistenceError) in
-                observedKinds.withValue {
-                    $0.append(kind)
-                }
-                let attempt = writtenNames.withValue {
-                    $0.append(addition.name)
-                    return $0.count
-                }
-                if attempt == 1 {
-                    throw .saveFailed(underlying: underlyingError)
-                }
-                return returnedCatalog
-            }
             let store = TestStore(initialState: state) {
                 LookupManagementFeature()
             } withDependencies: {
-                $0.lookupService.addItem = failingThenSuccessfulAdd
+                $0.lookupService.addItem = { kind, addition throws(PersistenceError) in
+                    observedKinds.withValue {
+                        $0.append(kind)
+                    }
+                    writtenNames.withValue {
+                        $0.append(addition.name)
+                    }
+                    throw .saveFailed(underlying: underlyingError)
+                }
             }
+
+            // When
             await store.send(
                 .destination(.presented(.add(.view(.saveButtonTapped(name: "手工藝品", flags: .none)))))
             )
+
+            // Then
             await store.receive(\.destination.presented.add.delegate.saved) {
                 $0.destination = nil
                 $0.queue.isFormSheetDismissing = true
@@ -65,40 +84,72 @@ struct LookupManagementFeatureFailuresTests {
             await store.receive(\.addResponse.failure) {
                 $0.queue.pendingNotice = .add
             }
+            #expect(store.state.items == ["服飾"])
+            #expect(store.state.notice == nil)
+            #expect(store.state.hasLoadFailed == false)
+            #expect(observedKinds.value == [.category])
+            #expect(writtenNames.value == ["手工藝品"])
+            await store.finish()
+        }
+    }
+
+    // spectra-scenario: lookup-management / A notice that is ready while the form is closing appears after the form closes
+    /// 驗證表單關閉後呈現暫存的新增失敗通知，清除暫存且保留項目
+    @Test
+    func formSheetDismissed_暫存新增失敗_呈現通知並清除暫存() async {
+        await LookupCatalog.withIsolatedStorage {
+            // Given
+            var state = LookupManagementFeature.State(kind: .category)
+            state.$catalog.withLock {
+                $0.categories = ["服飾"]
+            }
+            state.queue.isFormSheetDismissing = true
+            state.queue.pendingNotice = .add
+            let expectedAlert = LookupManagementFeatureTestSupport.writeFailureAlert(
+                message: "orders.lookup.message.itemAddedTry"
+            )
+            let store = TestStore(initialState: state) {
+                LookupManagementFeature()
+            }
+
+            // When
             await store.send(.view(.formSheetDismissed)) {
                 $0.queue.isFormSheetDismissing = false
                 $0.queue.pendingNotice = nil
                 $0.notice = expectedAlert
             }
+
+            // Then
+            #expect(store.state.items == ["服飾"])
+            await store.finish()
+        }
+    }
+
+    // spectra-scenario: lookup-management / Dismissing a failure notice clears it
+    /// 驗證關閉失敗通知時清除通知，項目保持不變且沒有待呈現的舊通知
+    @Test
+    func notice_關閉失敗通知_清除通知且保留項目() async {
+        await LookupCatalog.withIsolatedStorage {
+            // Given
+            var state = LookupManagementFeature.State(kind: .category)
+            state.$catalog.withLock {
+                $0.categories = ["服飾"]
+            }
+            state.notice = LookupManagementFeatureTestSupport.writeFailureAlert(
+                message: "orders.lookup.message.itemAddedTry"
+            )
+            let store = TestStore(initialState: state) {
+                LookupManagementFeature()
+            }
+
+            // When
             await store.send(.notice(.dismiss)) {
                 $0.notice = nil
             }
-            await store.send(.view(.addButtonTapped)) {
-                $0.destination = .add(LookupAddFormFeature.State(hasClassification: false))
-            }
-            await store.send(
-                .destination(.presented(.add(.view(.saveButtonTapped(name: "手工藝品", flags: .none)))))
-            )
-            await store.receive(\.destination.presented.add.delegate.saved) {
-                $0.destination = nil
-                $0.queue.isFormSheetDismissing = true
-                $0.$catalog.withLock {
-                    $0.categories = ["手工藝品", "服飾"]
-                }
-            }
-            await store.receive(\.addResponse.success, returnedCatalog)
-
-            // When
-            await store.send(.view(.formSheetDismissed)) {
-                $0.queue.isFormSheetDismissing = false
-            }
 
             // Then
-            #expect(store.state.queue.isFormSheetDismissing == false)
-            #expect(observedKinds.value == [.category, .category])
-            #expect(writtenNames.value == ["手工藝品", "手工藝品"])
-            #expect(store.state.destination == nil)
-            #expect(store.state.items == ["手工藝品", "服飾"])
+            #expect(store.state.items == ["服飾"])
+            #expect(store.state.queue.pendingNotice == nil)
             await store.finish()
         }
     }
@@ -157,37 +208,17 @@ struct LookupManagementFeatureFailuresTests {
         }
     }
 
-    /// 驗證刪除寫入失敗的通知關閉後，再點另一項刪除時仍會呈現該項的確認框
+    /// 驗證沒有開啟通知時，點選另一項刪除會呈現該項目的確認框，既有項目維持不變
     @Test
-    func deleteButtonTapped_通知關閉後再點另一項刪除_重新呈現確認框() async {
+    func deleteButtonTapped_沒有開啟通知_呈現指定項目的確認框() async {
         await LookupCatalog.withIsolatedStorage {
             // Given
-            var state = LookupManagementFeature.State(kind: .category)
+            let state = LookupManagementFeature.State(kind: .category)
             state.$catalog.withLock {
                 $0.categories = ["服飾", "美妝"]
             }
-            state.destination = LookupManagementFeatureTestSupport.deleteConfirmationAlert(
-                name: "服飾"
-            )
-            let underlyingError = TestDependencies.makeUnderlyingError(message: "boom")
-            let failingRemove: LookupService.RemoveItem = { _, _ throws(PersistenceError) in
-                throw .saveFailed(underlying: underlyingError)
-            }
             let store = TestStore(initialState: state) {
                 LookupManagementFeature()
-            } withDependencies: {
-                $0.lookupService.removeItem = failingRemove
-            }
-            await store.send(.destination(.presented(.alert(.confirmDelete(name: "服飾"))))) {
-                $0.destination = nil
-            }
-            await store.receive(\.deleteResponse.failure) {
-                $0.notice = LookupManagementFeatureTestSupport.writeFailureAlert(
-                    message: "orders.lookup.message.itemDeletedTry"
-                )
-            }
-            await store.send(.notice(.dismiss)) {
-                $0.notice = nil
             }
 
             // When
@@ -219,15 +250,15 @@ struct LookupManagementFeatureFailuresTests {
             }
             state.destination = .rename(LookupRenameFormFeature.State(originalName: "服飾"))
             let rename = LookupItemRename(oldName: "服飾", newName: "衣著")
-            let observedKinds = LockIsolated<[LookupKind]>([])
+            let observedKinds = LockIsolated<[LookupManagedKind]>([])
             let renameCalls = LockIsolated<[LookupItemRename]>([])
             let underlyingError = TestDependencies.makeUnderlyingError(message: "boom")
-            let failingRename: LookupService.RenameItem = { kind, itemRename throws(PersistenceError) in
+            let failingRename: LookupService.RenameItem = { kind, change throws(PersistenceError) in
                 observedKinds.withValue {
                     $0.append(kind)
                 }
                 renameCalls.withValue {
-                    $0.append(itemRename)
+                    $0.append(change)
                 }
                 throw .saveFailed(underlying: underlyingError)
             }

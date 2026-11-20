@@ -11,6 +11,11 @@ import XCTest
 @MainActor
 final class RootNavigationToolLoadUITests: BLUITestCase {
 
+    // MARK: - Properties
+
+    /// 點重試鍵後等待載入中指示器出現的秒數
+    private let retryLoadingAppearance: TimeInterval = 3
+
     /// 驗證匯率頁延遲讀取期間切分頁後仍完成失敗，重試再次至少等待啟動選項指定的延遲
     ///
     /// - Throws: 導覽、讀取時間窗或重試操作失敗時丟出 UITestError.stopped
@@ -26,7 +31,7 @@ final class RootNavigationToolLoadUITests: BLUITestCase {
             retryButtonIdentifier: BLAccessibilityID.Fx.retryButton
         )
         let readStartedAt = Date.now
-        let screen = try FxScreen.open(in: app)
+        let screen = try FxScreen(app: app).open()
 
         // When
         try switchTabAndReturnDuringRead(
@@ -60,10 +65,7 @@ final class RootNavigationToolLoadUITests: BLUITestCase {
         try screen.tapRetry()
 
         // Then
-        XCTAssertTrue(
-            screen.waitForLoading(timeout: Timing.retryLoadingAppearance),
-            "匯率頁點重試鍵後未顯示載入中"
-        )
+        XCTAssertTrue(screen.waitForLoading(timeout: retryLoadingAppearance), "匯率頁點重試鍵後未顯示載入中")
         let hasRetryFailure = screen.waitForLoadFailure(timeout: options.delayedReadFailureTimeout)
         let retryElapsed = Date.now.timeIntervalSince(retryStartedAt)
         XCTAssertTrue(hasRetryFailure, "匯率頁重試後未在逾時內顯示失敗訊息")
@@ -97,7 +99,7 @@ final class RootNavigationToolLoadUITests: BLUITestCase {
             retryButtonIdentifier: BLAccessibilityID.Quote.retryButton
         )
         let readStartedAt = Date.now
-        let screen = try QuoteScreen.open(in: app)
+        let screen = try QuoteScreen(app: app).open()
 
         // When
         try switchTabAndReturnDuringRead(
@@ -131,10 +133,7 @@ final class RootNavigationToolLoadUITests: BLUITestCase {
         try screen.tapRetry()
 
         // Then
-        XCTAssertTrue(
-            screen.waitForLoading(timeout: Timing.retryLoadingAppearance),
-            "報價頁點重試鍵後未顯示載入中"
-        )
+        XCTAssertTrue(screen.waitForLoading(timeout: retryLoadingAppearance), "報價頁點重試鍵後未顯示載入中")
         let hasRetryFailure = screen.waitForLoadFailure(timeout: options.delayedReadFailureTimeout)
         let retryElapsed = Date.now.timeIntervalSince(retryStartedAt)
         XCTAssertTrue(hasRetryFailure, "報價頁重試後未在逾時內顯示失敗訊息")
@@ -157,19 +156,6 @@ final class RootNavigationToolLoadUITests: BLUITestCase {
 // MARK: - Nested Types
 
 private extension RootNavigationToolLoadUITests {
-
-    /// 載入中指示器出現的觀察時間窗，失敗逾時由啟動選項推導
-    enum Timing {
-
-        /// 開啟工具頁後等待載入中指示器出現的秒數
-        static let loadingAppearance: TimeInterval = 5
-
-        /// 切回更多分頁後等待載入中指示器仍在的秒數
-        static let loadingAfterReturn: TimeInterval = 2
-
-        /// 點重試鍵後等待載入中指示器出現的秒數
-        static let retryLoadingAppearance: TimeInterval = 3
-    }
 
     /// 工具頁的診斷名稱與共用穩定性斷言參數，不直接查詢元素
     struct ToolLoadElements {
@@ -211,8 +197,12 @@ private extension RootNavigationToolLoadUITests {
         file: StaticString = #filePath,
         line: UInt = #line
     ) throws(UITestError) {
+        // 開啟工具頁後等待載入中指示器出現的秒數
+        let loadingAppearance: TimeInterval = 5
+        // 切回更多分頁後等待載入中指示器仍在的秒數
+        let loadingAfterReturn: TimeInterval = 2
         try requireCondition(
-            waitForLoading(Timing.loadingAppearance),
+            waitForLoading(loadingAppearance),
             in: tool.app,
             "\(tool.name)開啟後未顯示載入中，匯率讀取已結束或未進行，時間窗不存在",
             file: file,
@@ -224,7 +214,7 @@ private extension RootNavigationToolLoadUITests {
         try navigator.selectTab(.dashboard, file: file, line: line)
         try navigator.selectTab(.more, file: file, line: line)
 
-        let isLoadingShown = waitForLoading(Timing.loadingAfterReturn)
+        let isLoadingShown = waitForLoading(loadingAfterReturn)
         let elapsed = Date.now.timeIntervalSince(loadingSeenAt)
         let elapsedText = String(format: "%.1f", elapsed)
         try requireCondition(

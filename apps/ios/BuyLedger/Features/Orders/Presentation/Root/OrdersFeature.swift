@@ -24,7 +24,7 @@ struct OrdersFeature {
         /// 訂單清單的篩選、搜尋與批次勾選
         var list: OrderListFeature.State
 
-        /// 主檔端維護的四種主檔目錄，訂單容器只讀取
+        /// 主檔端維護的五種主檔目錄，訂單容器只讀取
         @SharedReader(.lookupCatalog) var lookupCatalog: LookupCatalog
 
         /// 啟動時載入的共用幣別清單，表單建立時只讀取現有值
@@ -139,13 +139,13 @@ struct OrdersFeature {
         ///   - now: 新訂單日期與評估開團結單日的現在時間
         ///   - calendar: 建立表單時的注入行事曆
         mutating func presentNewOrder(id: UUID, now: Date, calendar: Calendar) {
-            let destination = OrdersContainerPlan.newOrder(
+            let edit = OrderEditFeature.State(
                 id: id,
-                state: self,
-                now: now,
-                calendar: calendar
+                options: makeEditOptions(now: now, calendar: calendar),
+                currentDate: now,
+                defaultCurrency: defaultCurrency
             )
-            presentation.present(destination)
+            presentation.present(.edit(edit))
         }
 
         /// 以唯讀快照建立所有表單入口共用的選項
@@ -359,15 +359,24 @@ private extension OrdersFeature {
         case .rootRequest(.receiptStatusChange(let id, let status)):
             return .send(.writes(.receiptToggleRequested(id: id, status: status)))
 
-        case .rootRequest(.paymentMethodFlagsApply(let orders)):
-            return .send(.writes(.paymentMethodFlagsApplyRequested(orders)))
+        case .rootRequest(.storedOrdersApply(let orders)):
+            return .send(.writes(.storedOrdersApplyRequested(orders)))
 
         case .rootRequest(.optionAdditionCompleted(let request, let isStored)):
             return state.presentation.applyOptionAddition(request, isStored: isStored)
                 .map(Action.presentation)
 
-        case .writes(let action):
-            return applyWriteResult(action, state: &state)
+        case .writes(.delegate(let result)):
+            let outcome = OrdersContainerPlan.writeResult(result, state: state)
+            state.detail.apply(outcome)
+            state.presentation.apply(outcome)
+            if let notice = outcome.notice {
+                return .send(.presentation(.noticeRequested(notice)))
+            }
+            return .none
+
+        case .writes:
+            return .none
         }
     }
 
@@ -436,51 +445,34 @@ private extension OrdersFeature {
             return .send(.delegate(.aiSettingsRequested))
 
         case .delegate(.mergeCandidatesCompleted(let primary, let secondary, let photos)):
-            let merged = OrdersContainerPlan.mergedOrder(
-                primary: primary,
-                secondary: secondary,
-                state: state,
-                now: date.now
-            )
+            let paymentMethods = state.list.availablePaymentMethods
+            let cardlessNames = Set(paymentMethods.filter(\.isCardless).map(\.name))
+            let merged = primary.merged(with: secondary, now: date.now) {
+                cardlessNames.contains($0)
+            }
             return .send(
                 .presentation(.mergeCandidateCompleted(merged: merged, keptPhotos: photos))
             )
 
         case .delegate(.mergeConfirmationDue(let merged, let keptPhotos)):
-            let confirmation = OrdersContainerPlan.mergeConfirmation(
-                merged: merged,
-                keptPhotos: keptPhotos,
-                state: state,
-                formID: uuid(),
-                context: OrderDateContext(now: date.now, calendar: calendar)
+            let context = OrderDateContext(now: date.now, calendar: calendar)
+            let edit = OrderEditFeature.State(
+                id: uuid(),
+                options: state.makeEditOptions(now: context.now, calendar: context.calendar),
+                currentDate: context.now,
+                defaultCurrency: state.defaultCurrency,
+                prefill: OrderEditFeature.State.Prefill(
+                    draft: OrderDraft(original: merged, currentDate: context.now),
+                    mergeSourceIDs: merged.mergedSourceIDs,
+                    keptPhotos: keptPhotos
+                )
             )
+            let confirmation = OrdersPresentationFeature.Destination.State.edit(edit)
             state.presentation.presentMergeConfirmation(confirmation)
             return .none
 
-        case .destination, .mergeCandidateCompleted, .noticeRequested:
+        case .destination, .mergeCandidateCompleted, .notice, .noticeRequested:
             return .none
         }
-    }
-
-    /// 寫入子層完成後套用結果到各子層，並回傳一次性通知的 Effect
-    ///
-    /// - Parameters:
-    ///   - action: 寫入子層的事件，只有委派會被套用
-    ///   - state: 容器目前的狀態，直接就地修改
-    /// - Returns: 通知的 Effect，沒有就回傳 `.none`
-    func applyWriteResult(
-        _ action: OrderWritesFeature.Action,
-        state: inout State
-    ) -> Effect<Action> {
-        guard case .delegate(let result) = action else {
-            return .none
-        }
-        let outcome = OrdersContainerPlan.writeResult(result, state: state)
-        state.detail.apply(outcome)
-        state.presentation.apply(outcome)
-        if let notice = outcome.notice {
-            return .send(.presentation(.noticeRequested(notice)))
-        }
-        return .none
     }
 }

@@ -28,13 +28,19 @@ struct LookupManagementPresentations: View {
             .allowsHitTesting(false)
             .sheet(
                 item: $store.scope(state: \.$destination, action: \.destination).add,
-                onDismiss: sendFormSheetDismissed
+                onDismiss: {
+                    // 表單 sheet 關閉動畫結束後，讓暫存的提示接著顯示
+                    store.send(.view(.formSheetDismissed))
+                }
             ) {
                 LookupAddFormSheet(store: $0, kind: store.state.kind.catalogKind)
             }
             .sheet(
                 item: $store.scope(state: \.$destination, action: \.destination).rename,
-                onDismiss: sendFormSheetDismissed
+                onDismiss: {
+                    // 表單 sheet 關閉動畫結束後，讓暫存的提示接著顯示
+                    store.send(.view(.formSheetDismissed))
+                }
             ) {
                 LookupRenameFormSheet(
                     store: $0,
@@ -43,7 +49,7 @@ struct LookupManagementPresentations: View {
                 )
             }
             .alert($store.scope(state: \.$destination, action: \.destination).alert)
-            .alert($store.scope(state: \.$notice, action: \.notice))
+            .alert($store.scope(\.notice, action: \.notice))
     }
 }
 
@@ -61,9 +67,14 @@ private extension LookupManagementPresentations {
             "orders.lookup.label.renameStatus"
         }
     }
+}
 
-    /// 通知 Feature 表單 sheet 關閉動畫已結束，讓暫存的提示接著顯示
-    func sendFormSheetDismissed() {
-        store.send(.view(.formSheetDismissed))
-    }
+// MARK: - Preview
+
+#Preview("商品類別管理的表單與提示") {
+    LookupManagementPresentations(
+        store: Store(initialState: LookupManagementFeature.State(kind: .category)) {
+            LookupManagementFeature()
+        }
+    )
 }

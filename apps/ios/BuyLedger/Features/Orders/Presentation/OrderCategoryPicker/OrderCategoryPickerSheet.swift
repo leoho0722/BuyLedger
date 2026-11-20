@@ -22,52 +22,7 @@ struct OrderCategoryPickerSheet: View {
     var body: some View {
         let groups = store.categoryGroups
         NavigationStack {
-            List {
-                Section {
-                    OrderCategoryFilterRows.SearchRow(
-                        isSearchFieldFocused: $store.isSearchFieldFocused,
-                        searchText: $store.searchText,
-                        clearIdentifier: BLAccessibilityID.Orders.categoryPickerSearchClearButton,
-                        fieldIdentifier: BLAccessibilityID.Orders.categoryPickerSearchField,
-                        onClear: {
-                            store.send(.view(.searchClearTapped))
-                        },
-                        onSubmit: {
-                            store.send(.view(.searchSubmitted))
-                        }
-                    )
-                }
-                .listSectionMargins(.bottom, BLSpacing.medium)
-
-                Section {
-                    OrderCategoryFilterRows.AllAndEmptyRows(
-                        allIdentifier: BLAccessibilityID.Orders.categoryPickerAllOption,
-                        isAllSelected: store.pendingCategories.isEmpty,
-                        isEmpty: groups.isEmpty,
-                        onAllTapped: {
-                            store.send(.view(.allTapped))
-                        }
-                    )
-                }
-                .listSectionMargins(.top, 0)
-
-                OrderCategoryGrid(
-                    groups: groups,
-                    initialColumnCount: 4,
-                    onCategoryTapped: {
-                        store.send(.view(.categoryToggled($0)))
-                    },
-                    onGroupTapped: {
-                        store.send(.view(.groupToggled($0)))
-                    },
-                    selected: store.pendingCategories
-                )
-                .blTextStyle(.subhead)
-            }
-            .listStyle(.insetGrouped)
-            .environment(\.defaultMinListRowHeight, BLHitTarget.minimum)
-            .accessibilityIdentifier(BLAccessibilityID.Orders.categoryPickerSheet)
-            .scrollDismissesKeyboard(.interactively)
+            categoryList(groups: groups)
             .navigationTitle(Text("orders.list.label.category1"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -77,13 +32,61 @@ struct OrderCategoryPickerSheet: View {
         .interactiveDismissDisabled(store.hasUnappliedChanges)
         .presentationSizing(.form)
         .presentationDragIndicator(.visible)
-        .alert($store.scope(state: \.discardConfirmation, action: \.discardConfirmation))
+        .alert($store.scope(state: \.$destination, action: \.destination).alert)
     }
 }
 
 // MARK: - Private Views
 
 private extension OrderCategoryPickerSheet {
+
+    /// 類別選擇清單與搜尋列
+    func categoryList(groups: [OrderCategoryGroups.Display]) -> some View {
+        List {
+            Section {
+                OrderCategoryFilterRows.SearchRow(
+                    isSearchFieldFocused: $store.isSearchFieldFocused,
+                    searchText: $store.searchText,
+                    clearIdentifier: BLAccessibilityID.Orders.categoryPickerSearchClearButton,
+                    fieldIdentifier: BLAccessibilityID.Orders.categoryPickerSearchField,
+                    onClear: {
+                        store.send(.view(.searchClearTapped))
+                    }
+                ) {
+                    store.send(.view(.searchSubmitted))
+                }
+            }
+            .listSectionMargins(.bottom, BLSpacing.medium)
+
+            Section {
+                OrderCategoryFilterRows.AllAndEmptyRows(
+                    allIdentifier: BLAccessibilityID.Orders.categoryPickerAllOption,
+                    isAllSelected: store.pendingCategories.isEmpty,
+                    isEmpty: groups.isEmpty
+                ) {
+                    store.send(.view(.allTapped))
+                }
+            }
+            .listSectionMargins(.top, 0)
+
+            OrderCategoryGrid(
+                groups: groups,
+                initialColumnCount: 4,
+                onCategoryTapped: {
+                    store.send(.view(.categoryToggled($0)))
+                },
+                onGroupTapped: {
+                    store.send(.view(.groupToggled($0)))
+                },
+                selected: store.pendingCategories
+            )
+            .blTextStyle(.subhead)
+        }
+        .listStyle(.insetGrouped)
+        .environment(\.defaultMinListRowHeight, BLHitTarget.minimum)
+        .accessibilityIdentifier(BLAccessibilityID.Orders.categoryPickerSheet)
+        .scrollDismissesKeyboard(.interactively)
+    }
 
     /// 選擇器頂部的取消與完成入口
     @ToolbarContentBuilder

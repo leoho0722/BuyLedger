@@ -7,7 +7,7 @@ paths:
 
 - **單元測試放 `apps/ios/BuyLedgerTests/`，依 kit 鏡像正式程式碼到 Feature 層，檔名對應被測型別或功能** (如 `Features/Orders/OrderListFeatureTests.swift`)。
     - `Core/<能力>/`、`Shared/<模組>/`、`App/Testing/` 同樣鏡像；原始碼掃描與守門測試放 `Guards/`，snapshot 測試放 `SnapshotTests/`；共用 helper 與 fixture 的位置依 kit `file-templates.md` tests 一節。
-- **Guards 子資料夾之間共用的掃描型別放 `Guards/Scanning/`**：Guards 自己的掃描 helper 依職責命名成型別 (如 `LayerBoundaryScanner`)，不併進 TestSupport。
+- **Guards 子資料夾之間共用的掃描型別放 `Guards/Scanning/`**：Guards 的掃描 helper 被多個型別使用時才依職責獨立成型別 (如 `LayerBoundaryScanner`)，只給一個測試型別用的寫成該測試型別的 `private` 成員 (kit `static` 的判斷順序)；都不併進 TestSupport。
 - **讀原始碼或設定檔的測試以 `TestPaths.iosRoot` 取得 `apps/ios`**，不以 `#filePath` 往上退固定層數：測試檔搬到其他層級時，固定層數會指錯目錄。
     - 多個測試共用一次掃描結果 (`static let` 快取) 時，前提不成立 (如目錄讀到 0 個檔) 要丟自有錯誤並以 `mapError` 包住快取的錯誤，不用 `#require`：`ExpectationFailedError` 只在第一個觸發初始化的測試記錄問題，其他測試重丟同一個錯誤時不記錄、算通過 (參考 `AccessibilityIdentifierScanTests` 的 `ProductionScanError`)。
 - **helper、fixture、nested type 所在的 extension 照 kit 的區名設 MARK**。
@@ -91,7 +91,7 @@ paths:
 ## 完整回歸
 
 - **`BuyLedger.xctestplan` 的 `BuyLedgerTests` 關閉平行執行 (`"parallelizable" : false`)，不得改回平行**：同一 process 內並行使用多個版本化 schema 的容器 (`SchemaMigrationTests` 的舊版 schema 與其他 SwiftData 測試) 時，SwiftData `save` 會從 `KeyedEncodingContainer.encodeNil` 丟出 Objective-C 例外，整個測試 process 崩潰。
-    - 再出現 `Crash: BuyLedger` 時，先查 test plan 是否被改回平行，以及崩潰報告 `~/Library/Logs/DiagnosticReports/BuyLedger-*.ips` 的崩潰執行緒。
+    - 再出現 `Crash: BuyLedger` 時，先查 test plan 是否被改回平行、`BuyLedgerDatabase` 的 context 是否仍關閉自動存檔 (見 `ios-data-layer.md`「訂單寫入」)，以及崩潰報告 `~/Library/Logs/DiagnosticReports/BuyLedger-*.ips` 的崩潰執行緒。
 
 ## 效能測試 (`OrdersFeaturePerformanceTests`、`OrdersFeatureFilterSheetPerformanceTests`)
 

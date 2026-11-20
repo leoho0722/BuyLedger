@@ -47,7 +47,7 @@ struct CampaignFeaturePresentationTests {
         // Given
         var editState = CampaignFeatureTestSupport.makeEditState()
         editState.draft.name = "團"
-        editState.discardConfirmation = CampaignFeatureTestSupport.discardAlert
+        editState.destination = .alert(CampaignFeatureTestSupport.discardAlert())
         let pendingNotice = CampaignFeatureTestSupport.failureAlert(
             "campaigns.general.message.campaignSettledTry"
         )
@@ -57,15 +57,12 @@ struct CampaignFeaturePresentationTests {
         let store = TestStore(initialState: initial) {
             CampaignFeature()
         }
+        let discard: CampaignEditFeature.Action = .destination(.presented(.alert(.discard)))
 
         // When
-        await store.send(
-            .presentation(
-                .destination(.presented(.edit(.discardConfirmation(.presented(.discard)))))
-            )
-        ) {
+        await store.send(.presentation(.destination(.presented(.edit(discard))))) {
             $0.presentation.destination?.modify(\.edit) {
-                $0.discardConfirmation = nil
+                $0.destination = nil
             }
         }
 
@@ -84,7 +81,7 @@ struct CampaignFeaturePresentationTests {
         // Given
         var editState = CampaignFeatureTestSupport.makeEditState()
         editState.draft.name = "團"
-        editState.discardConfirmation = CampaignFeatureTestSupport.discardAlert
+        editState.destination = .alert(CampaignFeatureTestSupport.discardAlert())
         let pendingNotice = CampaignFeatureTestSupport.failureAlert(
             "campaigns.general.message.campaignSettledTry"
         )
@@ -96,11 +93,9 @@ struct CampaignFeaturePresentationTests {
         }
 
         // When
-        await store.send(
-            .presentation(.destination(.presented(.edit(.discardConfirmation(.dismiss)))))
-        ) {
+        await store.send(.presentation(.destination(.presented(.edit(.destination(.dismiss)))))) {
             $0.presentation.destination?.modify(\.edit) {
-                $0.discardConfirmation = nil
+                $0.destination = nil
             }
         }
 
@@ -196,14 +191,11 @@ struct CampaignFeaturePresentationTests {
         await store.send(.reminder(.delegate(.failed(failure))))
 
         // Then
-        await store.receive(
-            \.presentation.noticeRequested,
-            Self.reminderFailureAlert(for: failure)
-        ) {
-            $0.presentation.notice = Self.reminderFailureAlert(for: failure)
+        await store.receive(\.presentation.noticeRequested, reminderFailureAlert(for: failure)) {
+            $0.presentation.notice = reminderFailureAlert(for: failure)
         }
         #expect(store.state.presentation.destination == nil)
-        #expect(store.state.presentation.notice == Self.reminderFailureAlert(for: failure))
+        #expect(store.state.presentation.notice == reminderFailureAlert(for: failure))
         #expect(store.state.presentation.queue.pendingNotice == nil)
     }
 
@@ -226,7 +218,7 @@ struct CampaignFeaturePresentationTests {
         await store.send(.reminder(.delegate(.failed(.creationFailed))))
 
         // Then
-        let expectedNotice = Self.reminderFailureAlert(for: .creationFailed)
+        let expectedNotice = reminderFailureAlert(for: .creationFailed)
         await store.receive(\.presentation.noticeRequested, expectedNotice) {
             $0.presentation.queue.pendingNotice = expectedNotice
         }
@@ -271,7 +263,7 @@ private extension CampaignFeaturePresentationTests {
     ///
     /// - Parameter failure: 提醒流程的失敗種類
     /// - Returns: 對應文案的通知狀態
-    static func reminderFailureAlert(
+    func reminderFailureAlert(
         for failure: CampaignReminderFeature.Failure
     ) -> AlertState<CampaignPresentationFeature.Destination.Alert> {
         switch failure {

@@ -15,7 +15,7 @@ final class BLUITestConfigurationUITests: BLUITestCase {
     // MARK: - Properties
 
     /// 固定參考時間：2026/6/15 00:00 UTC
-    private static let referenceDate = Date(timeIntervalSince1970: 1_781_481_600)
+    private let referenceDate = Date(timeIntervalSince1970: 1_781_481_600)
 
     /// 驗證訂單延遲失敗情境序列化預設讀取延遲秒數
     func testLaunchArguments_訂單延遲失敗預設秒數_帶延遲情境與8秒() {
@@ -56,6 +56,7 @@ final class BLUITestConfigurationUITests: BLUITestCase {
         XCTAssertFalse(arguments.contains("-BLUITestReadDelaySeconds"), "沒有讀取失敗情境時不應帶讀取延遲秒數旗標")
     }
 
+    // spectra-scenario: ui-test-launch-harness / Empty profile yields empty states
     /// 驗證有資料的 App 終止後以空資料重新啟動，總覽顯示空狀態，不殘留第一次啟動的訂單
     ///
     /// - Throws: 兩次啟動的總覽未就緒、首次啟動缺少預期資料或重啟後空狀態未出現時丟出測試錯誤
@@ -80,6 +81,45 @@ final class BLUITestConfigurationUITests: BLUITestCase {
 
         // Then
         try assertEmptyState(BLAccessibilityID.Dashboard.emptyState, in: second)
+    }
+
+    // spectra-scenario: ui-test-launch-harness / Empty profile yields empty states
+    /// 驗證以空資料種子啟動後，訂單清單顯示沒有符合條件訂單的空狀態
+    ///
+    /// - Throws: 訂單分頁未就緒，或清單空狀態未出現時丟出測試錯誤
+    func testLaunch_空資料種子_訂單清單顯示空狀態() throws {
+        // Given
+        let app = try launch(LaunchOptions(seed: .empty))
+
+        // When
+        try OrdersScreen(app: app).open()
+
+        // Then
+        try assertEmptyState(BLAccessibilityID.Orders.listEmptyState, in: app)
+    }
+
+    // spectra-scenario: ui-test-launch-harness / Populated profile yields content
+    /// 驗證以有資料的種子啟動後，總覽顯示內容而不是引導空狀態，訂單清單列出該種子宣告的 3 筆訂單
+    ///
+    /// - Throws: 總覽或訂單分頁未就緒、總覽內容未出現，或訂單清單與種子宣告不符時丟出測試錯誤
+    func testLaunch_有資料種子_總覽顯示內容且訂單清單列出三筆訂單() throws {
+        // Given
+        let app = try launch(LaunchOptions(seed: .minimalOrders))
+        let dashboard = try DashboardScreen(app: app).open()
+        try requireCondition(dashboard.waitUntilReady(), in: app, "有資料啟動後總覽頁未就緒")
+        try requireCondition(
+            dashboard.recentOrderRow(orderID: "UITEST-MIN-001").waitForExistence(timeout: 10),
+            in: app,
+            "有資料啟動後總覽的近期訂單未出現 UITEST-MIN-001"
+        )
+
+        // When
+        let isOnboardingShown = dashboard.isEmptyStateShown
+        let orders = try OrdersScreen(app: app).open()
+
+        // Then
+        XCTAssertFalse(isOnboardingShown, "有資料啟動後總覽不應顯示引導空狀態")
+        try assertListedOrderIDs(["UITEST-MIN-001", "UITEST-MIN-002", "UITEST-MIN-003"], orders)
     }
 
     /// 驗證英文啟動後終止，不帶語言參數重新啟動時，語言不跨啟動外洩
@@ -134,10 +174,10 @@ final class BLUITestConfigurationUITests: BLUITestCase {
             .month(.wide)
             .day(.defaultDigits)
             .weekday(.wide)
-        let expectedSubtitle = Self.referenceDate.formatted(dateStyle)
+        let expectedSubtitle = referenceDate.formatted(dateStyle)
         let options = LaunchOptions(
             seed: .fullOrders,
-            referenceDate: Self.referenceDate,
+            referenceDate: referenceDate,
             language: .traditionalChinese
         )
 
@@ -165,13 +205,49 @@ final class BLUITestConfigurationUITests: BLUITestCase {
         )
     }
 
+    // spectra-scenario: ui-test-launch-harness / Seeded dates follow the injected reference time
+    /// 驗證指定固定參考時間啟動後，種子中今天與昨天的訂單分別歸在窄版清單的今天與昨天區段
+    ///
+    /// - Throws: 版面不適用、訂單列未出現，或訂單所屬的區段標題不符時丟出測試錯誤
+    /// - Note: 日期區段標題只存在窄版清單，並排版面的每列自帶日期，不在這條情境內
+    func testLaunch_指定固定參考時間_種子訂單依今天與昨天分區段() throws {
+        // Given
+        let app = try launch(
+            LaunchOptions(
+                seed: .minimalOrders,
+                referenceDate: referenceDate,
+                language: .traditionalChinese
+            )
+        )
+        let orders = try OrdersScreen(app: app).open()
+        try XCTSkipUnless(try ordersLayout(in: app) == .compact, "日期區段標題只存在窄版清單 (compact 版面)")
+        try requireCondition(
+            orders.hasOrder(orderID: "UITEST-MIN-001", timeout: 10),
+            in: app,
+            "固定時間啟動後找不到種子訂單 UITEST-MIN-001"
+        )
+        try requireCondition(
+            orders.hasOrder(orderID: "UITEST-MIN-002", timeout: 10),
+            in: app,
+            "固定時間啟動後找不到種子訂單 UITEST-MIN-002"
+        )
+
+        // When
+        let todaySection = dateSectionTitle(ofOrderID: "UITEST-MIN-001", in: orders)
+        let yesterdaySection = dateSectionTitle(ofOrderID: "UITEST-MIN-002", in: orders)
+
+        // Then
+        XCTAssertEqual(todaySection, "今天", "UITEST-MIN-001 應歸在今天區段")
+        XCTAssertEqual(yesterdaySection, "昨天", "UITEST-MIN-002 應歸在昨天區段")
+    }
+
     /// 驗證行事曆授權由替身授予、開團資料已載入後，儲存開團提醒可返回詳情頁，且不出現系統權限彈窗
     ///
     /// - Throws: 開團、詳情或編輯表單未就緒，或儲存後詳情未回到可用狀態、出現系統彈窗時丟出測試錯誤
     func testSaveButtonTapped_行事曆替身授予權限_不出現系統權限彈窗() throws {
         // Given
         let app = try launch(LaunchOptions(seed: .campaignsWithOrders, calendarAccess: .granted))
-        let campaigns = try CampaignsScreen.open(in: app)
+        let campaigns = try CampaignsScreen(app: app).open()
         let campaignID = CampaignSeedFixture.koreaCampaignID
         try requireCondition(
             campaigns.hasCampaign(campaignID: campaignID),
@@ -195,6 +271,19 @@ final class BLUITestConfigurationUITests: BLUITestCase {
 // MARK: - Private Method
 
 private extension BLUITestConfigurationUITests {
+
+    /// 取訂單列所在的窄版清單日期區段標題文字
+    ///
+    /// - Parameters:
+    ///   - orderID: 訂單編號
+    ///   - orders: 訂單清單的 Page Object
+    /// - Returns: 訂單所屬區段的標題；找不到訂單列或所屬標題時為 `nil`
+    func dateSectionTitle(ofOrderID orderID: String, in orders: OrdersScreen) -> String? {
+        guard let index = orders.dateHeaderIndex(containingOrderID: orderID) else {
+            return nil
+        }
+        return orders.dateHeader(index: index).label
+    }
 
     /// 斷言指定啟動參數旗標後的值
     ///

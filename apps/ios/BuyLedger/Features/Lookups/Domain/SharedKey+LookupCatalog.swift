@@ -7,9 +7,11 @@
 
 import ComposableArchitecture
 
+// MARK: - LookupCatalog
+
 extension SharedKey where Self == InMemoryKey<LookupCatalog>.Default {
 
-    /// 四種主檔共用、只存在記憶體的目錄鍵值
+    /// 五種主檔共用、只存在記憶體的目錄鍵值
     static var lookupCatalog: Self {
         Self[.inMemory("lookupCatalog"), default: LookupCatalog()]
     }

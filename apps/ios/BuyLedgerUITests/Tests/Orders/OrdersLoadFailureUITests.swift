@@ -20,17 +20,13 @@ final class OrdersLoadFailureUITests: BLUITestCase {
         // Given
         let options = LaunchOptions(loadFailure: .ordersDelayed)
         let app = try launch(options)
-        let orders = try OrdersScreen.open(in: app)
+        let orders = try OrdersScreen(app: app).open()
         try requireCondition(
             orders.waitForLoadFailure(timeout: options.delayedReadFailureTimeout),
             in: app,
             "訂單讀取失敗後清單未顯示載入失敗訊息"
         )
-        try requireCondition(
-            !orders.hasEmptyState(timeout: 0),
-            in: app,
-            "訂單載入失敗時仍顯示沒有符合的訂單空狀態"
-        )
+        try requireCondition(!orders.hasEmptyState(timeout: 0), in: app, "訂單載入失敗時仍顯示沒有符合的訂單空狀態")
 
         // When
         try orders.tapRetry()

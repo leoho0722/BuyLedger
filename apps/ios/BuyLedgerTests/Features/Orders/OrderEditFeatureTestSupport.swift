@@ -96,12 +96,15 @@ extension OrderEditFeatureTestSupport {
             )
 
         case .mergeDraft:
-            var initial = OrderEditFeature.State(
+            state = OrderEditFeature.State(
                 id: UUID(0),
-                currentDate: TestDependencies.fixedNow
+                currentDate: TestDependencies.fixedNow,
+                prefill: OrderEditFeature.State.Prefill(
+                    draft: OrderDraft(original: nil, currentDate: TestDependencies.fixedNow),
+                    mergeSourceIDs: ["BL-A", "BL-B"],
+                    keptPhotos: []
+                )
             )
-            initial.mergeSourceIDs = ["BL-A", "BL-B"]
-            state = initial
 
         case .mergedResult:
             let mergedOrder = LedgerOrder.sampleOrders.first {

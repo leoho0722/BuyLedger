@@ -13,16 +13,13 @@ final class OrderEditInputFocusUITests: BLUITestCase {
 
     // MARK: - Properties
 
-    /// 以注音組成候選字「小」需要的軟體鍵盤按鍵
-    private static let zhuyinKeys = ["ㄒ", "ㄧ", "ㄠ", "三聲、"]
-
     /// 驗證新訂單實付金額 0 從左側聚焦後輸入 1000，輸入中只顯示 1000 而不是 01000 或 10000，按完成鍵後仍是 1000
     ///
     /// - Throws: 必要的 UI 操作或前置條件失敗時丟出 UITestError.stopped
     func testFocusChargedAmountFromLeft_零值輸入_即時取代且失焦保留() throws {
         // Given
         let app = try launch(LaunchOptions(seed: .lookupsOnly))
-        let edit = try OrdersScreen.open(in: app).tapAddOrder()
+        let edit = try OrdersScreen(app: app).open().tapAddOrder()
         try edit.dismissCustomerKeyboard()
         try edit.revealPaymentField(edit.chargedAmountField, isScrollingDown: true)
         try requireCondition(edit.chargedAmountValue == "0", in: app, "聚焦前實付應顯示 0")
@@ -51,7 +48,7 @@ final class OrderEditInputFocusUITests: BLUITestCase {
     func testFocusCustomerFromLeft_既有名稱接續輸入_新增文字接在尾端() throws {
         // Given
         let app = try launch(LaunchOptions(seed: .minimalOrders))
-        let edit = try OrdersScreen.open(in: app).tapOrder(orderID: "UITEST-MIN-001").openEdit()
+        let edit = try OrdersScreen(app: app).open().tapOrder(orderID: "UITEST-MIN-001").openEdit()
 
         // When
         try edit.focusCustomerFromLeft()
@@ -69,17 +66,19 @@ final class OrderEditInputFocusUITests: BLUITestCase {
     /// - Throws: UI 操作失敗時丟出 UITestError.stopped，系統未提供注音按鍵時丟出 XCTSkip
     func testFocusCustomerFromLeft_逐鍵注音組字_保留原文並追加候選字() throws {
         // Given
+        // 以注音組成候選字「小」需要的軟體鍵盤按鍵
+        let zhuyinKeys = ["ㄒ", "ㄧ", "ㄠ", "三聲、"]
         let app = try launch(LaunchOptions(seed: .minimalOrders))
-        let edit = try OrdersScreen.open(in: app).tapOrder(orderID: "UITEST-MIN-001").openEdit()
+        let edit = try OrdersScreen(app: app).open().tapOrder(orderID: "UITEST-MIN-001").openEdit()
         try edit.focusCustomerFromLeft()
-        for symbol in Self.zhuyinKeys {
+        for symbol in zhuyinKeys {
             guard app.waitForKeyboardKey(symbol, timeout: 2) else {
                 throw XCTSkip("系統鍵盤未提供注音按鍵「\(symbol)」，無法驗證逐鍵組字的外部環境差異")
             }
         }
 
         // When
-        for symbol in Self.zhuyinKeys {
+        for symbol in zhuyinKeys {
             try app.tapKeyboardKey(symbol)
         }
         try app.tapKeyboardCandidate("小")
@@ -97,7 +96,7 @@ final class OrderEditInputFocusUITests: BLUITestCase {
     func testFocusChargedAmountFromLeft_未輸入即失焦_還原原值且直接取消() throws {
         // Given
         let app = try launch(LaunchOptions(seed: .minimalOrders))
-        let edit = try OrdersScreen.open(in: app).tapOrder(orderID: "UITEST-MIN-001").openEdit()
+        let edit = try OrdersScreen(app: app).open().tapOrder(orderID: "UITEST-MIN-001").openEdit()
 
         // When
         try edit.focusChargedAmountFromLeft()
@@ -124,7 +123,7 @@ final class OrderEditInputFocusUITests: BLUITestCase {
     func testFocusChargedAmountFromLeft_輸入後全部刪除_還原原值且直接取消() throws {
         // Given
         let app = try launch(LaunchOptions(seed: .minimalOrders))
-        let edit = try OrdersScreen.open(in: app).tapOrder(orderID: "UITEST-MIN-001").openEdit()
+        let edit = try OrdersScreen(app: app).open().tapOrder(orderID: "UITEST-MIN-001").openEdit()
 
         // When
         try edit.focusChargedAmountFromLeft()
@@ -161,7 +160,7 @@ final class OrderEditInputFocusUITests: BLUITestCase {
     func testFocusCustomerFromLeft_再次點左側_原文保留且新字不在尾端() throws {
         // Given
         let app = try launch(LaunchOptions(seed: .minimalOrders))
-        let edit = try OrdersScreen.open(in: app).tapOrder(orderID: "UITEST-MIN-001").openEdit()
+        let edit = try OrdersScreen(app: app).open().tapOrder(orderID: "UITEST-MIN-001").openEdit()
         try edit.focusCustomerFromLeft()
 
         // When
@@ -184,7 +183,7 @@ final class OrderEditInputFocusUITests: BLUITestCase {
     func testTapLeftToFocus_刷卡費率再次點左側_保留已輸入文字() throws {
         // Given
         let app = try launch(LaunchOptions(seed: .lookupsOnly))
-        let edit = try OrdersScreen.open(in: app).tapAddOrder()
+        let edit = try OrdersScreen(app: app).open().tapAddOrder()
         try edit.dismissCustomerKeyboard()
         try edit.moveFieldToUpperForm(edit.cardFeeRateField)
         try edit.cardFeeRateField.tapLeftToFocus(in: app)
@@ -213,7 +212,7 @@ final class OrderEditInputFocusUITests: BLUITestCase {
     func testFocusFromLeft_從品項名稱直接點單價_輸入取代原值() throws {
         // Given
         let app = try launch(LaunchOptions(seed: .minimalOrders))
-        let edit = try OrdersScreen.open(in: app).tapOrder(orderID: "UITEST-MIN-001").openEdit()
+        let edit = try OrdersScreen(app: app).open().tapOrder(orderID: "UITEST-MIN-001").openEdit()
         try edit.focusFromLeft(edit.itemNameField, isSwipingUp: true)
 
         // When
@@ -233,7 +232,7 @@ final class OrderEditInputFocusUITests: BLUITestCase {
     func testFocusNotesFromFirstLine_多行備註_新增文字接在尾端() throws {
         // Given
         let app = try launch(LaunchOptions(seed: .lookupsOnly))
-        let edit = try OrdersScreen.open(in: app).tapAddOrder()
+        let edit = try OrdersScreen(app: app).open().tapAddOrder()
         try edit.dismissCustomerKeyboard()
         try edit.focusFromLeft(edit.notesField, isSwipingUp: true)
         edit.notesField.typeText("第一行")
@@ -259,7 +258,7 @@ final class OrderEditInputFocusUITests: BLUITestCase {
     func testDismissNumericKeyboard_刷卡費率輸入小數_依格式捨入() throws {
         // Given
         let app = try launch(LaunchOptions(seed: .lookupsOnly))
-        let edit = try OrdersScreen.open(in: app).tapAddOrder()
+        let edit = try OrdersScreen(app: app).open().tapAddOrder()
         try edit.dismissCustomerKeyboard()
         try edit.focusFromLeft(edit.cardFeeRateField, isSwipingUp: true)
 
@@ -280,7 +279,7 @@ final class OrderEditInputFocusUITests: BLUITestCase {
     func testFocusFromLeft_無卡折抵超過實付金額_保留輸入並提示調整() throws {
         // Given
         let app = try launch(LaunchOptions(seed: .minimalOrders))
-        let edit = try OrdersScreen.open(in: app).tapOrder(orderID: "UITEST-MIN-001").openEdit()
+        let edit = try OrdersScreen(app: app).open().tapOrder(orderID: "UITEST-MIN-001").openEdit()
         try edit.typeChargedAmount("1000")
         let picker = try edit.openPaymentPicker()
         try picker.selectOption("無卡")
@@ -329,7 +328,7 @@ final class OrderEditInputFocusUITests: BLUITestCase {
     func testFocusFromLeft_無卡折抵改回實付以內_提示消失且可儲存() throws {
         // Given
         let app = try launch(LaunchOptions(seed: .minimalOrders))
-        let edit = try OrdersScreen.open(in: app).tapOrder(orderID: "UITEST-MIN-001").openEdit()
+        let edit = try OrdersScreen(app: app).open().tapOrder(orderID: "UITEST-MIN-001").openEdit()
         try edit.typeChargedAmount("1000")
         let picker = try edit.openPaymentPicker()
         try picker.selectOption("無卡")
@@ -370,10 +369,9 @@ final class OrderEditInputFocusUITests: BLUITestCase {
 
     /// 驗證已有折抵的無卡訂單提高實付並存檔後，重新開啟仍保留原折抵
     ///
+    /// - Throws: 必要的 UI 操作或前置條件失敗時丟出 UITestError.stopped
     /// - Note: 種子訂單 `UITEST-MIN-001` 的實付是 4200，所以改成高於它的 5000
     /// - Note: 中途值的連動由 `OrderEditFeatureDeductionTests` 驗證
-    ///
-    /// - Throws: 必要的 UI 操作或前置條件失敗時丟出 UITestError.stopped
     func testFocusChargedAmountFromLeft_已有折抵時提高實付_存檔重開保留折抵() throws {
         // Given
         let app = try launch(LaunchOptions(seed: .minimalOrders))
@@ -406,9 +404,8 @@ final class OrderEditInputFocusUITests: BLUITestCase {
 
     /// 驗證已有折抵的無卡訂單實付輸入後全部刪除，折抵還原且取消直接關閉表單
     ///
-    /// - Note: 種子訂單 `UITEST-MIN-001` 的實付是 4200，刪空後還原的是這個值
-    ///
     /// - Throws: 必要的 UI 操作或前置條件失敗時丟出 UITestError.stopped
+    /// - Note: 種子訂單 `UITEST-MIN-001` 的實付是 4200，刪空後還原的是這個值
     func testFocusChargedAmountFromLeft_已有折抵時輸入再刪空_還原折抵且直接取消() throws {
         // Given
         let app = try launch(LaunchOptions(seed: .minimalOrders))
@@ -455,7 +452,7 @@ final class OrderEditInputFocusUITests: BLUITestCase {
     func testFocusFromLeft_刷卡費率零值輸入_即時取代() throws {
         // Given
         let app = try launch(LaunchOptions(seed: .lookupsOnly))
-        let edit = try OrdersScreen.open(in: app).tapAddOrder()
+        let edit = try OrdersScreen(app: app).open().tapAddOrder()
         try edit.dismissCustomerKeyboard()
 
         // When
@@ -482,7 +479,7 @@ final class OrderEditInputFocusUITests: BLUITestCase {
     func testFocusFromLeft_刷卡費率未輸入即失焦_還原原值() throws {
         // Given
         let app = try launch(LaunchOptions(seed: .lookupsOnly))
-        let edit = try OrdersScreen.open(in: app).tapAddOrder()
+        let edit = try OrdersScreen(app: app).open().tapAddOrder()
         try edit.dismissCustomerKeyboard()
 
         // When
@@ -517,7 +514,7 @@ private extension OrderEditInputFocusUITests {
         file: StaticString = #filePath,
         line: UInt = #line
     ) throws(UITestError) -> OrderEditScreen {
-        let edit = try OrdersScreen.open(in: app, file: file, line: line)
+        let edit = try OrdersScreen(app: app).open(file: file, line: line)
             .tapOrder(orderID: "UITEST-MIN-001", file: file, line: line)
             .openEdit(file: file, line: line)
         try edit.dismissCustomerKeyboard(file: file, line: line)

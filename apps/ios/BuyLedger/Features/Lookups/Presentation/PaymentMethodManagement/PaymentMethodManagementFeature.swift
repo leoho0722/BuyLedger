@@ -17,7 +17,7 @@ struct PaymentMethodManagementFeature {
     @ObservableState
     struct State: Equatable {
 
-        /// 四種主檔共用的目錄
+        /// 五種主檔共用的目錄
         @Shared(.lookupCatalog) var catalog: LookupCatalog
 
         /// 是否已發生首次載入失敗
@@ -149,9 +149,8 @@ struct PaymentMethodManagementFeature {
         }
         Reduce(core)
             .ifLet(\.$destination, action: \.destination)
-        // 目的地清空後才沖出暫存的寫入失敗通知
-        Reduce(releasePendingNotice)
             .ifLet(\.$notice, action: \.notice)
+        Reduce(releasePendingNotice)
     }
 }
 
@@ -171,7 +170,7 @@ private extension PaymentMethodManagementFeature {
             guard !state.hasLoaded else {
                 return .none
             }
-            let operations = itemOperations()
+            let operations = LookupItemOperations(lookupService: lookupService)
             return .run { send in
                 let result = await operations.load()
                 await send(.itemsResponse(result))
@@ -195,22 +194,21 @@ private extension PaymentMethodManagementFeature {
             return .none
 
         case .view(.formSheetDismissed):
-            if let failure = state.queue.finishFormSheetDismissing() {
-                state.notice = LookupAlerts.writeFailure(failure)
-            }
-            if let pendingAlert = state.pendingAlert {
-                state.destination = pendingAlert
-                state.pendingAlert = nil
-            }
-            return .none
+            return presentPendingAfterFormSheetDismissal(state: &state)
 
         case .delegate:
+            return .none
+
+        case .destination(.dismiss):
+            if state.destination?.add != nil || state.destination?.editPaymentMethod != nil {
+                state.queue.beginFormSheetDismissing()
+            }
             return .none
 
         case .destination(.presented(.add(.delegate(.saved(let name, let flags))))):
             state.destination = nil
             state.queue.beginFormSheetDismissing()
-            let operations = itemOperations()
+            let operations = LookupItemOperations(lookupService: lookupService)
             let addition = LookupItemAddition(name: name, flags: flags)
             return .run { send in
                 let result = await operations.add(addition, kind: .paymentMethod)
@@ -218,7 +216,7 @@ private extension PaymentMethodManagementFeature {
             }
 
         case .destination(.presented(.alert(.confirmDelete(name: let name)))):
-            let operations = itemOperations()
+            let operations = LookupItemOperations(lookupService: lookupService)
             return .run { send in
                 let result = await operations.delete(name: name, kind: .paymentMethod)
                 await send(.deleteResponse(result))
@@ -256,7 +254,12 @@ private extension PaymentMethodManagementFeature {
             return .none
 
         case .correction(.delegate(.confirmationRequired(let count))):
-            presentDestination(.retroactiveConfirmation(affectedOrderCount: count), state: &state)
+            let confirmation = Destination.State.retroactiveConfirmation(affectedOrderCount: count)
+            if state.queue.isFormSheetDismissing {
+                state.pendingAlert = confirmation
+            } else {
+                state.destination = confirmation
+            }
             return .none
 
         case .correction(.delegate(.edited(let plan))):
@@ -291,34 +294,36 @@ private extension PaymentMethodManagementFeature {
         }
     }
 
-    /// 用本畫面取得的 Service 組出主檔操作物件
+    /// 表單 sheet 關閉動畫結束後，沒有新目的地時呈現暫存的回溯確認，再放出暫存的寫入失敗通知
     ///
-    /// - Returns: 可載入與變更主檔的操作物件
-    func itemOperations() -> LookupItemOperations {
-        LookupItemOperations(lookupService: lookupService)
-    }
-
-    /// 目的地呈現中或表單正在關閉時先暫存寫入失敗通知，否則直接放進通知狀態
-    ///
-    /// - Parameters:
-    ///   - failure: 失敗的付款方式操作
-    ///   - state: 要更新的付款方式管理狀態
-    func presentNotice(_ failure: LookupWriteFailure, state: inout State) {
-        if let failure = state.queue.present(failure, hasDestination: state.destination != nil) {
-            state.notice = LookupAlerts.writeFailure(failure)
+    /// - Parameter state: 目前的付款方式管理狀態
+    /// - Returns: 沒有後續操作，固定回 `.none`
+    func presentPendingAfterFormSheetDismissal(state: inout State) -> Effect<Action> {
+        if state.destination == nil, let pendingAlert = state.pendingAlert {
+            state.destination = pendingAlert
+            state.pendingAlert = nil
         }
+        if let notice = state.queue.finishFormSheetDismissing(
+            hasDestination: state.destination != nil,
+            hasPresentedNotice: state.notice != nil
+        ) {
+            state.notice = LookupAlerts.notice(notice)
+        }
+        return .none
     }
 
-    /// 表單正在關閉時先暫存確認框，否則直接放進目的地
+    /// 將可呈現的失敗通知寫入狀態，佇列負責暫存或丟棄
     ///
     /// - Parameters:
-    ///   - destination: 要呈現的目的地狀態
+    ///   - notice: 寫入失敗的通知種類
     ///   - state: 要更新的付款方式管理狀態
-    func presentDestination(_ destination: Destination.State, state: inout State) {
-        if state.queue.isFormSheetDismissing {
-            state.pendingAlert = destination
-        } else {
-            state.destination = destination
+    func presentNotice(_ notice: LookupNotice, state: inout State) {
+        if let notice = state.queue.present(
+            notice,
+            hasDestination: state.destination != nil,
+            hasPresentedNotice: state.notice != nil
+        ) {
+            state.notice = LookupAlerts.notice(notice)
         }
     }
 
@@ -329,9 +334,11 @@ private extension PaymentMethodManagementFeature {
     ///   - action: 這次收到的事件，此處只檢查目的地處理後的狀態
     /// - Returns: 沒有後續操作，固定回 `.none`
     func releasePendingNotice(state: inout State, action: Action) -> Effect<Action> {
-        let hasDestination = state.destination != nil
-        if let failure = state.queue.releasePendingNotice(hasDestination: hasDestination) {
-            state.notice = LookupAlerts.writeFailure(failure)
+        if let failure = state.queue.releasePendingNotice(
+            hasDestination: state.destination != nil,
+            hasPresentedNotice: state.notice != nil
+        ) {
+            state.notice = LookupAlerts.notice(failure)
         }
         return .none
     }

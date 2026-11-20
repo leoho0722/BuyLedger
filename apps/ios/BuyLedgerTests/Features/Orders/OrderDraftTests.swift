@@ -268,4 +268,50 @@ struct OrderDraftTests {
         // Then
         #expect(result.order.notes == "")
     }
+
+    /// 驗證草稿只改動備註時，既有訂單的費用快照沿用原值，不因重建訂單而清空
+    @Test
+    func resolveWriteResult_編輯既有訂單並改備註_保留原訂單的費用快照() {
+        // Given
+        let feeEntries = [
+            OrderFeeEntry(
+                name: "平台手續費",
+                calculation: .rate,
+                rateBase: .chargedAmount,
+                rounding: .roundUp,
+                value: Decimal.literal("0.05"),
+                origin: .orderSource
+            ),
+            OrderFeeEntry(
+                name: "包材費",
+                calculation: .fixedAmount,
+                rateBase: .chargedAmount,
+                rounding: .unrounded,
+                value: 30,
+                origin: .other
+            ),
+        ]
+        let existing = OrderDraftTestSupport.makeOrder(id: "BL-001", customerName: "客戶")
+            .rebuilt(feeEntries: feeEntries)
+        var editState = OrderEditFeature.State(
+            original: existing,
+            id: UUID(0),
+            currentDate: TestDependencies.fixedNow
+        )
+        editState.draft.notes = "新備註"
+
+        // When
+        let result = editState.draft.resolveWriteResult(
+            original: editState.original,
+            photos: editState.photos,
+            mergeSourceIDs: editState.mergeSourceIDs,
+            paymentMethodFlags: editState.selectedPaymentMethodFlags,
+            existingOrders: [existing]
+        ) {
+            "unused"
+        }
+
+        // Then
+        #expect(result.order.feeEntries == feeEntries)
+    }
 }

@@ -16,9 +16,9 @@ import Testing
 struct PaymentMethodManagementFeatureAlertTimingTests {
 
     // spectra-scenario: lookup-management / A notice that is ready while the form is closing appears after the form closes
-    /// 驗證付款方式需要回溯更正確認時，表單關閉後才呈現確認提示
+    /// 驗證表單關閉後先呈現回溯更正確認框，暫存的新增失敗通知留到確認框關閉
     @Test
-    func formSheetDismissed_付款方式需要確認_關閉後呈現確認() async {
+    func formSheetDismissed_同時有回溯確認與暫存通知_優先呈現確認() async {
         await LookupCatalog.withIsolatedStorage {
             // Given
             let newFlags = PaymentMethodFlags(
@@ -28,6 +28,7 @@ struct PaymentMethodManagementFeatureAlertTimingTests {
             )
             var initialState = PaymentMethodManagementFeature.State()
             initialState.queue.isFormSheetDismissing = true
+            initialState.queue.pendingNotice = .add
             initialState.correction.pendingRequest = PaymentMethodCorrectionFeature.Request(
                 originalName: "現金",
                 newName: "新名稱",
@@ -51,11 +52,42 @@ struct PaymentMethodManagementFeatureAlertTimingTests {
             // Then
             #expect(store.state.queue.isFormSheetDismissing == false)
             #expect(store.state.pendingAlert == nil)
+            #expect(store.state.queue.pendingNotice == .add)
+            #expect(store.state.notice == nil)
             #expect(
                 store.state.destination
                     == PaymentMethodManagementFeatureTestSupport
                         .paymentMethodConfirmationAlert(count: 1)
             )
+            await store.finish()
+        }
+    }
+
+    /// 驗證取消表單時保留暫存的刪除失敗提示，等表單關閉動畫結束才呈現
+    @Test
+    func destination_取消表單且有暫存通知_等表單關閉() async {
+        await LookupCatalog.withIsolatedStorage {
+            // Given
+            var initialState = PaymentMethodManagementFeature.State()
+            initialState.destination = .editPaymentMethod(
+                PaymentMethodEditFormFeature.State(originalName: "現金", flags: .none)
+            )
+            initialState.queue.pendingNotice = .delete
+            let store = TestStore(initialState: initialState) {
+                PaymentMethodManagementFeature()
+            }
+
+            // When
+            await store.send(.destination(.dismiss)) {
+                $0.destination = nil
+                $0.queue.isFormSheetDismissing = true
+            }
+
+            // Then
+            #expect(store.state.destination == nil)
+            #expect(store.state.queue.isFormSheetDismissing)
+            #expect(store.state.queue.pendingNotice == .delete)
+            #expect(store.state.notice == nil)
             await store.finish()
         }
     }

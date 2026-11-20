@@ -118,7 +118,7 @@ struct OrderCategoryPickerFeatureSelectionTests {
         // Then
         #expect(store.state.committedCategories == ["snacks"])
         #expect(store.state.hasUnappliedChanges == false)
-        #expect(store.state.discardConfirmation == nil)
+        #expect(store.state.destination?.alert == nil)
     }
 
     /// 驗證按下完成時，送出套用通知並帶上完整的暫存集合，已套用集合與暫存都不改

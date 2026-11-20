@@ -95,7 +95,7 @@ extension OrdersFeatureTestSupport {
     /// 建立捨棄篩選變更的確認 alert
     ///
     /// - Returns: 捨棄前顯示的確認 alert
-    static func expectedDiscardAlert() -> AlertState<OrderFilterFeature.Action.FilterDiscardAlert> {
+    static func expectedDiscardAlert() -> AlertState<OrderFilterFeature.Destination.Alert> {
         AlertState {
             TextState("orders.list.label.discardChanges")
         } actions: {
@@ -113,21 +113,19 @@ extension OrdersFeatureTestSupport {
     /// 建立只有「知道了」按鈕的失敗通知，供比對預期值
     ///
     /// - Parameter message: 預期通知訊息
-    /// - Returns: `.alert` case 的目的地狀態，可直接指派給訂單分頁的目的地或暫存通知
+    /// - Returns: 可直接指派給通知狀態或暫存通知的 alert
     static func failureNotice(
         _ message: LocalizedStringResource
-    ) -> OrdersPresentationFeature.Destination.State {
-        .alert(
-            AlertState<OrdersPresentationFeature.Destination.Alert> {
-                TextState("orders.list.label.operationFailed")
-            } actions: {
-                ButtonState(role: .cancel) {
-                    TextState("orders.merge.label.ok")
-                }
-            } message: {
-                TextState(message)
+    ) -> AlertState<OrdersPresentationFeature.Destination.Alert> {
+        AlertState {
+            TextState("orders.list.label.operationFailed")
+        } actions: {
+            ButtonState(role: .cancel) {
+                TextState("orders.merge.label.ok")
             }
-        )
+        } message: {
+            TextState(message)
+        }
     }
 
     /// 建立只變更狀態的訂單複本
@@ -165,24 +163,6 @@ extension OrdersFeatureTestSupport {
             photos: order.photos,
             mergedSourceIDs: order.mergedSourceIDs
         )
-    }
-
-    /// 建立寫入失敗 alert，供測試比對
-    ///
-    /// - Parameter message: alert 顯示的錯誤訊息
-    /// - Returns: 寫入失敗時顯示的 alert
-    static func expectedWriteFailureAlert(
-        _ message: LocalizedStringResource
-    ) -> AlertState<OrdersPresentationFeature.Destination.Alert> {
-        AlertState {
-            TextState("orders.list.label.operationFailed")
-        } actions: {
-            ButtonState(role: .cancel) {
-                TextState("orders.merge.label.ok")
-            }
-        } message: {
-            TextState(message)
-        }
     }
 
     /// 建立刪除訂單的確認 alert

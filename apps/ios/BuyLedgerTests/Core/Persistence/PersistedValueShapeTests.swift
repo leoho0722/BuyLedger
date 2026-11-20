@@ -11,13 +11,13 @@ import Testing
 
 @testable import BuyLedger
 
-/// 落盤記錄內嵌值型別的形狀測試，鎖住編碼鍵、儲存屬性、raw value 與幣別代碼
+/// 落盤記錄內嵌值型別的形狀測試，鎖住編碼鍵、儲存屬性、raw value 與幣別代碼，含費用快照的持久層 struct 與費用列舉
 struct PersistedValueShapeTests {
 
     // MARK: - Properties
 
     /// 持久化形狀改變時附在失敗訊息上的指引
-    private static let shapeChangedComment: Comment = "持久化形狀改變，見 `.claude/rules/ios-data-layer.md`"
+    private let shapeChangedComment: Comment = "持久化形狀改變，見 `.claude/rules/ios-data-layer.md`"
 
     /// 驗證訂單項目編碼後只含名稱、數量與單價三個鍵，不寫出識別碼
     ///
@@ -40,7 +40,7 @@ struct PersistedValueShapeTests {
         let json = String(decoding: data, as: UTF8.self)
 
         // Then
-        #expect(json == expectedJSON, Self.shapeChangedComment)
+        #expect(json == expectedJSON, shapeChangedComment)
     }
 
     /// 驗證缺少識別碼的 JSON 可解碼成訂單項目，且名稱、數量與單價相同
@@ -55,9 +55,9 @@ struct PersistedValueShapeTests {
         let item = try JSONDecoder().decode(LedgerOrderItem.self, from: data)
 
         // Then
-        #expect(item.name == "Tote", Self.shapeChangedComment)
-        #expect(item.quantity == 2, Self.shapeChangedComment)
-        #expect(item.unitPrice == 1200, Self.shapeChangedComment)
+        #expect(item.name == "Tote", shapeChangedComment)
+        #expect(item.quantity == 2, shapeChangedComment)
+        #expect(item.unitPrice == 1200, shapeChangedComment)
     }
 
     /// 驗證訂單項目的儲存屬性依宣告順序為識別碼、名稱、數量與單價，型別分別為 UUID、文字、整數與十進位數
@@ -83,7 +83,7 @@ struct PersistedValueShapeTests {
             .map { "\($0.label ?? ""): \(type(of: $0.value))" }
 
         // Then
-        #expect(properties == expectedProperties, Self.shapeChangedComment)
+        #expect(properties == expectedProperties, shapeChangedComment)
     }
 
     /// 驗證客戶編碼後的鍵只有縮寫、名稱與分級
@@ -100,7 +100,7 @@ struct PersistedValueShapeTests {
         let json = try #require(object as? [String: Any])
 
         // Then
-        #expect(Set(json.keys) == ["initials", "name", "tier"], Self.shapeChangedComment)
+        #expect(Set(json.keys) == ["initials", "name", "tier"], shapeChangedComment)
     }
 
     /// 驗證客戶的儲存屬性依宣告順序為名稱、縮寫與分級，型別分別為文字、文字與客戶分級
@@ -115,7 +115,7 @@ struct PersistedValueShapeTests {
             .map { "\($0.label ?? ""): \(type(of: $0.value))" }
 
         // Then
-        #expect(properties == expectedProperties, Self.shapeChangedComment)
+        #expect(properties == expectedProperties, shapeChangedComment)
     }
 
     /// 驗證訂單狀態每個狀態值的 raw value 集合與落盤字面值相同
@@ -139,7 +139,7 @@ struct PersistedValueShapeTests {
         let rawValues = Set(OrderStatus.allCases.map(\.rawValue))
 
         // Then
-        #expect(rawValues == expectedRawValues, Self.shapeChangedComment)
+        #expect(rawValues == expectedRawValues, shapeChangedComment)
     }
 
     /// 驗證開團狀態每個狀態值的 raw value 集合與落盤字面值相同
@@ -152,7 +152,7 @@ struct PersistedValueShapeTests {
         let rawValues = Set(CampaignStatus.allCases.map(\.rawValue))
 
         // Then
-        #expect(rawValues == expectedRawValues, Self.shapeChangedComment)
+        #expect(rawValues == expectedRawValues, shapeChangedComment)
     }
 
     /// 驗證收款狀態每個狀態值的 raw value 集合與落盤字面值相同
@@ -165,7 +165,7 @@ struct PersistedValueShapeTests {
         let rawValues = Set(PaymentReceiptStatus.allCases.map(\.rawValue))
 
         // Then
-        #expect(rawValues == expectedRawValues, Self.shapeChangedComment)
+        #expect(rawValues == expectedRawValues, shapeChangedComment)
     }
 
     /// 驗證客戶分級的 raw value 與落盤字面值相同
@@ -191,7 +191,257 @@ struct PersistedValueShapeTests {
         let rawValue = tier.rawValue
 
         // Then
-        #expect(rawValue == expectedRawValue, Self.shapeChangedComment)
+        #expect(rawValue == expectedRawValue, shapeChangedComment)
+    }
+
+    /// 驗證費用快照編碼後只含名稱、計算方式、比例基準、尾數處理、數值與來源六個鍵，列舉以原始字串輸出
+    ///
+    /// - Throws: 編碼失敗時丟出錯誤
+    @Test
+    func encode_費用快照_只輸出六個鍵且列舉為原始字串() throws {
+        // Given
+        let entry = PersistedFeeEntry(
+            name: "平台手續費",
+            calculation: "rate",
+            rateBase: "chargedAmount",
+            rounding: "roundUp",
+            value: 30,
+            origin: "orderSource"
+        )
+        let expectedJSON = """
+            {"calculation":"rate","name":"平台手續費","origin":"orderSource",\
+            "rateBase":"chargedAmount","rounding":"roundUp","value":30}
+            """
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = .sortedKeys
+
+        // When
+        let data = try encoder.encode(entry)
+        let json = String(decoding: data, as: UTF8.self)
+
+        // Then
+        #expect(json == expectedJSON, shapeChangedComment)
+    }
+
+    /// 驗證六個鍵的 JSON 可解碼成費用快照，各欄位與原始字串相同
+    ///
+    /// - Throws: 資料缺少欄位而無法解碼時丟出錯誤
+    @Test
+    func decode_六個鍵的資料_還原費用快照各欄位() throws {
+        // Given
+        let data = Data(
+            """
+            {"calculation":"fixedAmount","name":"運費","origin":"paymentMethod",\
+            "rateBase":"foreignCardPayment","rounding":"roundDown","value":15}
+            """.utf8
+        )
+
+        // When
+        let entry = try JSONDecoder().decode(PersistedFeeEntry.self, from: data)
+
+        // Then
+        #expect(entry.name == "運費", shapeChangedComment)
+        #expect(entry.calculation == "fixedAmount", shapeChangedComment)
+        #expect(entry.rateBase == "foreignCardPayment", shapeChangedComment)
+        #expect(entry.rounding == "roundDown", shapeChangedComment)
+        #expect(entry.value == 15, shapeChangedComment)
+        #expect(entry.origin == "paymentMethod", shapeChangedComment)
+    }
+
+    /// 驗證費用快照的儲存屬性依宣告順序為名稱、計算方式、比例基準、尾數處理、數值與來源
+    @Test
+    func storedProperties_費用快照_依宣告順序為名稱計算方式基準尾數數值與來源() {
+        // Given
+        let entry = PersistedFeeEntry(
+            name: "平台手續費",
+            calculation: "rate",
+            rateBase: "chargedAmount",
+            rounding: "roundUp",
+            value: 30,
+            origin: "orderSource"
+        )
+        let expectedProperties = [
+            "name: String",
+            "calculation: String",
+            "rateBase: String",
+            "rounding: String",
+            "value: NSDecimal",
+            "origin: String",
+        ]
+
+        // When
+        let properties = Mirror(reflecting: entry).children
+            .map { "\($0.label ?? ""): \(type(of: $0.value))" }
+
+        // Then
+        #expect(properties == expectedProperties, shapeChangedComment)
+    }
+
+    /// 驗證費用項目值編碼後只含費用項目名稱與數值兩個鍵
+    ///
+    /// - Throws: 編碼失敗時丟出錯誤
+    @Test
+    func encode_費用項目值_只輸出費用項目名稱與數值() throws {
+        // Given
+        let value = PersistedFeeItemValue(feeItemName: "金流手續費", value: 2)
+        let expectedJSON = #"{"feeItemName":"金流手續費","value":2}"#
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = .sortedKeys
+
+        // When
+        let data = try encoder.encode(value)
+        let json = String(decoding: data, as: UTF8.self)
+
+        // Then
+        #expect(json == expectedJSON, shapeChangedComment)
+    }
+
+    /// 驗證兩個鍵的 JSON 可解碼成費用項目值，欄位與資料相同
+    ///
+    /// - Throws: 資料缺少欄位而無法解碼時丟出錯誤
+    @Test
+    func decode_兩個鍵的資料_還原費用項目值() throws {
+        // Given
+        let data = Data(#"{"feeItemName":"平台手續費","value":5}"#.utf8)
+
+        // When
+        let value = try JSONDecoder().decode(PersistedFeeItemValue.self, from: data)
+
+        // Then
+        #expect(value.feeItemName == "平台手續費", shapeChangedComment)
+        #expect(value.value == 5, shapeChangedComment)
+    }
+
+    /// 驗證費用項目值的儲存屬性依宣告順序為費用項目名稱與數值
+    @Test
+    func storedProperties_費用項目值_依宣告順序為費用項目名稱與數值() {
+        // Given
+        let value = PersistedFeeItemValue(feeItemName: "金流手續費", value: 2)
+        let expectedProperties = ["feeItemName: String", "value: NSDecimal"]
+
+        // When
+        let properties = Mirror(reflecting: value).children
+            .map { "\($0.label ?? ""): \(type(of: $0.value))" }
+
+        // Then
+        #expect(properties == expectedProperties, shapeChangedComment)
+    }
+
+    /// 驗證接受的付款方式編碼後只含付款方式名稱與費用清單兩個鍵，費用清單內為費用項目值
+    ///
+    /// - Throws: 編碼失敗時丟出錯誤
+    @Test
+    func encode_接受的付款方式_只輸出付款方式名稱與費用清單() throws {
+        // Given
+        let method = PersistedAcceptedPaymentMethod(
+            paymentMethodName: "信用卡",
+            fees: [PersistedFeeItemValue(feeItemName: "金流手續費", value: 2)]
+        )
+        let expectedJSON = """
+            {"fees":[{"feeItemName":"金流手續費","value":2}],"paymentMethodName":"信用卡"}
+            """
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = .sortedKeys
+
+        // When
+        let data = try encoder.encode(method)
+        let json = String(decoding: data, as: UTF8.self)
+
+        // Then
+        #expect(json == expectedJSON, shapeChangedComment)
+    }
+
+    /// 驗證兩個鍵的 JSON 可解碼成接受的付款方式，費用清單還原成費用項目值
+    ///
+    /// - Throws: 資料缺少欄位而無法解碼時丟出錯誤
+    @Test
+    func decode_兩個鍵的資料_還原接受的付款方式與費用清單() throws {
+        // Given
+        let data = Data(
+            """
+            {"fees":[{"feeItemName":"金流手續費","value":2}],"paymentMethodName":"銀行轉帳"}
+            """.utf8
+        )
+
+        // When
+        let method = try JSONDecoder().decode(PersistedAcceptedPaymentMethod.self, from: data)
+
+        // Then
+        #expect(method.paymentMethodName == "銀行轉帳", shapeChangedComment)
+        #expect(
+            method.fees == [PersistedFeeItemValue(feeItemName: "金流手續費", value: 2)],
+            shapeChangedComment
+        )
+    }
+
+    /// 驗證接受的付款方式的儲存屬性依宣告順序為付款方式名稱與費用清單
+    @Test
+    func storedProperties_接受的付款方式_依宣告順序為付款方式名稱與費用清單() {
+        // Given
+        let method = PersistedAcceptedPaymentMethod(paymentMethodName: "信用卡", fees: [])
+        let expectedProperties = [
+            "paymentMethodName: String",
+            "fees: Array<PersistedFeeItemValue>",
+        ]
+
+        // When
+        let properties = Mirror(reflecting: method).children
+            .map { "\($0.label ?? ""): \(type(of: $0.value))" }
+
+        // Then
+        #expect(properties == expectedProperties, shapeChangedComment)
+    }
+
+    /// 驗證費用計算方式每個值的 raw value 集合與落盤字面值相同
+    @Test
+    func rawValue_費用計算方式_等於落盤字面值集合() {
+        // Given
+        let expectedRawValues: Set<String> = ["fixedAmount", "rate"]
+
+        // When
+        let rawValues = Set(FeeCalculation.allCases.map(\.rawValue))
+
+        // Then
+        #expect(rawValues == expectedRawValues, shapeChangedComment)
+    }
+
+    /// 驗證費用比例基準每個值的 raw value 集合與落盤字面值相同
+    @Test
+    func rawValue_費用比例基準_等於落盤字面值集合() {
+        // Given
+        let expectedRawValues: Set<String> = ["foreignCardPayment", "chargedAmount"]
+
+        // When
+        let rawValues = Set(FeeRateBase.allCases.map(\.rawValue))
+
+        // Then
+        #expect(rawValues == expectedRawValues, shapeChangedComment)
+    }
+
+    /// 驗證費用尾數處理每個值的 raw value 集合與落盤字面值相同
+    @Test
+    func rawValue_費用尾數處理_等於落盤字面值集合() {
+        // Given
+        let expectedRawValues: Set<String> = ["unrounded", "roundUp", "roundHalfUp", "roundDown"]
+
+        // When
+        let rawValues = Set(FeeRounding.allCases.map(\.rawValue))
+
+        // Then
+        #expect(rawValues == expectedRawValues, shapeChangedComment)
+    }
+
+    /// 驗證費用來源每個值的 raw value 集合與落盤字面值相同
+    @Test
+    func rawValue_費用來源_等於落盤字面值集合() {
+        // Given
+        let expectedRawValues: Set<String> = ["orderSource", "paymentMethod", "other"]
+
+        // When
+        let rawValues = Set(FeeEntryOrigin.allCases.map(\.rawValue))
+
+        // Then
+        #expect(rawValues == expectedRawValues, shapeChangedComment)
     }
 
     /// 驗證內建幣別常數的代碼與落盤字面值相同
@@ -205,7 +455,7 @@ struct PersistedValueShapeTests {
         let rawValues = currencies.map(\.rawValue)
 
         // Then
-        #expect(rawValues == expectedRawValues, Self.shapeChangedComment)
+        #expect(rawValues == expectedRawValues, shapeChangedComment)
     }
 
     /// 驗證幣別代碼編碼成單一字串，作為搬移 `Codable` 實作的安全網

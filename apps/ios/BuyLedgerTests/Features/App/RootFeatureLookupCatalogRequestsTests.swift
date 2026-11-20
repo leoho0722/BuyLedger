@@ -15,9 +15,9 @@ import Testing
 @MainActor
 struct RootFeatureLookupCatalogRequestsTests {
 
-    /// 驗證主檔四種都已載入時，重新整理略過主檔讀取，原目錄保持不變，並直接繼續載入訂單
+    /// 驗證主檔都已載入時，重新整理略過主檔讀取，原目錄保持不變，並直接繼續載入訂單
     @Test
-    func dashboard_重新整理時四種主檔已載入_略過主檔讀取並保留原目錄() async {
+    func dashboard_重新整理時主檔已載入_略過主檔讀取並保留原目錄() async {
         // Given
         var initial = RootFeatureTestSupport.makeIsolatedRootState()
         initial.more.catalog.hasLoaded = true
@@ -74,6 +74,7 @@ struct RootFeatureLookupCatalogRequestsTests {
         let orderReads = LockIsolated(0)
         let catalogRelease = AsyncStream<Void>.makeStream()
         let orderRelease = AsyncStream<Void>.makeStream()
+        let action: OrderListFeature.Action.View = shouldRetry ? .retryTapped : .task
         let store = TestStore(initialState: RootFeatureTestSupport.makeIsolatedRootState()) {
             RootFeature()
         } withDependencies: {
@@ -89,7 +90,6 @@ struct RootFeatureLookupCatalogRequestsTests {
         }
 
         // When
-        let action: OrderListFeature.Action.View = shouldRetry ? .retryTapped : .task
         await store.send(.orders(.list(.view(action)))) {
             $0.orders.list.dateContext = OrderDateContext(
                 now: TestDependencies.fixedNow,
@@ -108,7 +108,7 @@ struct RootFeatureLookupCatalogRequestsTests {
             in: store,
             result: LookupCatalogReadResult(
                 catalog: LookupCatalog(
-                    orderSources: [],
+                    orderSourceInfos: [],
                     categories: [],
                     paymentMethods: [],
                     reconciliationStatuses: []
@@ -116,7 +116,7 @@ struct RootFeatureLookupCatalogRequestsTests {
                 failedKinds: []
             ),
             expectedCatalog: LookupCatalog(
-                orderSources: [],
+                orderSourceInfos: [],
                 categories: [],
                 paymentMethods: [],
                 reconciliationStatuses: []

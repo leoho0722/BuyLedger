@@ -5,6 +5,7 @@
 //  Created by Leo Ho on 2026/8/1.
 //
 
+import Foundation
 import Testing
 
 @testable import BuyLedger
@@ -21,19 +22,19 @@ struct LookupCatalogTests {
         isCashOnDelivery: false
     )
 
-    /// 只含無卡旗標的付款方式旗標
-    private static let cardlessFlags = PaymentMethodFlags(
-        isCardless: true,
-        isBankTransfer: false,
-        isCashOnDelivery: false
-    )
-
     /// 規格範例表列出的三種付款方式旗標查詢情境
     private static let paymentMethodFlagLookupExamples: [PaymentMethodFlagLookupExample] = [
         PaymentMethodFlagLookupExample(
             entries: [
                 PaymentMethodInfo(name: "匯款", flags: Self.bankTransferFlags),
-                PaymentMethodInfo(name: "匯款", flags: Self.cardlessFlags),
+                PaymentMethodInfo(
+                    name: "匯款",
+                    flags: PaymentMethodFlags(
+                        isCardless: true,
+                        isBankTransfer: false,
+                        isCashOnDelivery: false
+                    )
+                ),
             ],
             name: "匯款",
             expectedFlags: Self.bankTransferFlags
@@ -50,7 +51,7 @@ struct LookupCatalogTests {
         ),
     ]
 
-    /// 四種主檔各自替換時的預期結果，只有指定種類更新，其餘清單保留舊值
+    /// 各類主檔替換時的預期結果，只有指定種類更新，其餘清單保留舊值
     private static let replaceItemsScenarios: [ReplaceItemsScenario] = [
         ReplaceItemsScenario(
             kind: .orderSource,
@@ -97,20 +98,20 @@ struct LookupCatalogTests {
         #expect(flags == example.expectedFlags)
     }
 
-    /// 驗證原目錄與新目錄都有四種主檔項目時，`replaceItems(of:from:)` 只替換指定種類，其餘清單保留舊值
+    /// 驗證原目錄與新目錄都有資料時，`replaceItems(of:from:)` 只替換指定種類，其餘清單保留舊值
     ///
-    /// - Parameter scenario: 要替換的目錄種類與替換後四種清單的預期值
+    /// - Parameter scenario: 要替換的目錄種類與替換後各類清單的預期值
     @Test(arguments: LookupCatalogTests.replaceItemsScenarios)
     func replaceItems_指定種類_只更新該種類(scenario: ReplaceItemsScenario) {
         // Given
         var catalog = LookupCatalog(
-            orderSources: ["舊來源"],
+            orderSourceInfos: [.fixture(name: "舊來源")],
             categories: ["舊分類"],
             paymentMethods: [PaymentMethodInfo(name: "舊付款", flags: .none)],
             reconciliationStatuses: ["舊狀態"]
         )
         let fetchedCatalog = LookupCatalog(
-            orderSources: ["新來源"],
+            orderSourceInfos: [.fixture(name: "新來源")],
             categories: ["新分類"],
             paymentMethods: [PaymentMethodInfo(name: "新付款", flags: .none)],
             reconciliationStatuses: ["新狀態"]
@@ -124,6 +125,72 @@ struct LookupCatalogTests {
         #expect(catalog.categories == scenario.expectedCategories)
         #expect(catalog.paymentMethods == scenario.expectedPaymentMethods)
         #expect(catalog.reconciliationStatuses == scenario.expectedReconciliationStatuses)
+    }
+
+    /// 驗證替換費用項目時，只更新費用項目清單，訂單來源與商品類別等其餘清單保留舊值
+    @Test
+    func replaceItems_費用項目_只更新費用項目清單() {
+        // Given
+        var catalog = LookupCatalog(
+            orderSourceInfos: [.fixture(name: "舊來源")],
+            categories: ["舊分類"],
+            feeItems: [.fixture(name: "舊費用")]
+        )
+        let fetchedCatalog = LookupCatalog(
+            orderSourceInfos: [.fixture(name: "新來源")],
+            categories: ["新分類"],
+            feeItems: [.fixture(name: "新費用")]
+        )
+
+        // When
+        catalog.replaceItems(of: .feeItem, from: fetchedCatalog)
+
+        // Then
+        #expect(catalog.feeItems == [.fixture(name: "新費用")])
+        #expect(catalog.orderSources == ["舊來源"])
+        #expect(catalog.categories == ["舊分類"])
+    }
+
+    /// 驗證替換訂單來源時，連同各來源的費用與接受的付款方式一起替換，不只替換名稱
+    @Test
+    func replaceItems_訂單來源_連同費用與接受的付款方式一起替換() {
+        // Given
+        var catalog = LookupCatalog(orderSourceInfos: [.fixture(name: "舊來源")])
+        let configured = OrderSourceInfo.fixture(
+            name: "蝦皮",
+            fees: [FeeItemValue(feeItemName: "平台手續費", value: 5)],
+            acceptedPaymentMethods: [
+                AcceptedPaymentMethod(
+                    paymentMethodName: "信用卡",
+                    fees: [FeeItemValue(feeItemName: "金流手續費", value: 2)]
+                ),
+            ]
+        )
+        let fetchedCatalog = LookupCatalog(orderSourceInfos: [configured])
+
+        // When
+        catalog.replaceItems(of: .orderSource, from: fetchedCatalog)
+
+        // Then
+        #expect(catalog.orderSourceInfos == [configured])
+    }
+
+    /// 驗證訂單來源名稱清單由訂單來源設定衍生，名稱順序與設定清單相同
+    @Test
+    func orderSources_目錄含訂單來源設定_由設定衍生名稱清單並保留順序() {
+        // Given
+        let catalog = LookupCatalog(
+            orderSourceInfos: [
+                .fixture(name: "蝦皮", fees: [FeeItemValue(feeItemName: "平台手續費", value: 5)]),
+                .fixture(name: "IG"),
+            ]
+        )
+
+        // When
+        let orderSources = catalog.orderSources
+
+        // Then
+        #expect(orderSources == ["蝦皮", "IG"])
     }
 }
 
@@ -144,7 +211,7 @@ extension LookupCatalogTests {
         let expectedFlags: PaymentMethodFlags
     }
 
-    /// 一組要替換的目錄種類與替換後四種清單的預期值
+    /// 一組要替換的目錄種類與替換後各類清單的預期值
     struct ReplaceItemsScenario: Sendable {
 
         /// 要替換的目錄種類

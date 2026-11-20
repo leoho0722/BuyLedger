@@ -14,6 +14,8 @@ import Testing
 /// `LookupService` 的單元測試，涵蓋付款方式編輯，以記憶體內資料庫讀回主檔與訂單，檢查更新結果、照片保留與空白名稱的處理
 struct LookupServicePaymentMethodEditsTests {
 
+    // spectra-scenario: lookup-management / Edit a payment method's name and flags
+    // spectra-scenario: lookup-management / Clearing the cardless flag clears dependent amounts
     /// 驗證付款方式改為含前後空白的新名稱且旗標改為 `none` 時，讀回的主檔為修剪後的名稱，訂單依新旗標正規化
     ///
     /// - Throws: 資料庫讀取失敗時丟出 `PersistenceError.fetchFailed(underlying:)`；

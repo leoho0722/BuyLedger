@@ -45,7 +45,10 @@ private extension OrdersCompactView {
         )
         let selection: Binding<LedgerOrder.ID?>? = listStore.isSelecting
             ? nil
-            : detailSelectionBinding
+            : Binding(
+                get: { store.selectedOrderID },
+                set: { store.send(.view(.detailSelectionChanged($0))) }
+            )
 
         return OrdersCompactListView(store: listStore, sections: sections, selection: selection)
             .task {
@@ -65,20 +68,7 @@ private extension OrdersCompactView {
                 )
             }
             .alert(OrdersView.alertBinding(store: store, isDetail: false))
-    }
-}
-
-// MARK: - Private Method
-
-private extension OrdersCompactView {
-
-    /// 將原生清單選取讀寫轉送到唯一詳情 `path`
-    var detailSelectionBinding: Binding<LedgerOrder.ID?> {
-        Binding {
-            store.selectedOrderID
-        } set: {
-            store.send(.view(.detailSelectionChanged($0)))
-        }
+            .alert(OrdersView.noticeAlertBinding(store: store, isDetail: false))
     }
 }
 

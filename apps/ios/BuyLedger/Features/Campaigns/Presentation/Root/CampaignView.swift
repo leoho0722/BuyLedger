@@ -45,7 +45,10 @@ struct CampaignView: View {
             item: $store
                 .scope(state: \.presentation.$destination, action: \.presentation.destination)
                 .edit,
-            onDismiss: sendFormSheetDismissed
+            onDismiss: {
+                // 表單 sheet 關閉動畫結束後，請容器呈現暫存通知
+                store.send(.view(.formSheetDismissed))
+            }
         ) {
             CampaignEditView(store: $0)
         }
@@ -143,12 +146,7 @@ private extension CampaignView {
         guard isDetail == isDetailOnTop else {
             return .constant(nil)
         }
-        return $store.scope(state: \.presentation.$notice, action: \.presentation.notice)
-    }
-
-    /// 表單 sheet 關閉動畫結束後，請容器呈現暫存通知
-    func sendFormSheetDismissed() {
-        store.send(.view(.formSheetDismissed))
+        return $store.scope(\.presentation.notice, action: \.presentation.notice)
     }
 }
 

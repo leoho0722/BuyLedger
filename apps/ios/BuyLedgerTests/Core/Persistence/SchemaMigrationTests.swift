@@ -11,24 +11,25 @@ import Testing
 
 @testable import BuyLedger
 
-/// `BuyLedgerMigrationPlan` 的單元測試，涵蓋 V15 至 V17 的遷移與同版本資料庫開啟
+/// `BuyLedgerMigrationPlan` 的單元測試，涵蓋 V15 至 V18 的遷移、V18 費用資料回填與同版本資料庫開啟
 struct SchemaMigrationTests {
 
     // spectra-scenario: schema-migration-plan / Retained shadows do not read a domain type
-    /// 驗證 V15 升至 V16 後，對帳狀態與對帳主檔都保留
+    // spectra-scenario: schema-migration-plan / Reconciliation-status rename migration preserves values
+    /// 驗證 V15 升至 V16 後，對帳狀態與對帳主檔都保留；遷移計畫只到 V16，不含之後的階段
     ///
     /// - Throws: 暫存 store 建立、遷移或資料讀取失敗時丟出錯誤；遷移後筆數不是 2 時由 `#require` 丟出
     @Test
     func stages_V15資料庫升至V16_保留對帳狀態與主檔() throws {
         // Given
-        let storeURL = try Self.makeTemporaryStoreURL()
+        let storeURL = try makeTemporaryStoreURL()
         defer {
-            Self.removeStore(at: storeURL)
+            removeStore(at: storeURL)
         }
 
         let photo = Data([0xFF, 0xD8, 0xFF, 0xE0, 0x10])
         let masterNames = ["待對帳", "對帳成功", "對帳失敗"]
-        try Self.seedV15Store(
+        try seedV15Store(
             at: storeURL,
             photo: photo,
             reconciliationStatuses: ["對帳成功", "待對帳"],
@@ -37,16 +38,13 @@ struct SchemaMigrationTests {
 
         // When
         // 目標版本是 V16，讀回時要用 V16 的凍結型別
-        let migrated = try Self.fetchV16Orders(
-            at: storeURL,
-            migrationPlan: BuyLedgerMigrationPlan.self
-        )
+        let migrated = try fetchV16Orders(at: storeURL, migrationPlan: MigrationPlanThroughV16.self)
 
         // Then
-        let statuses = try Self.fetchReconciliationStatuses(
+        let statuses = try fetchReconciliationStatuses(
             at: storeURL,
             versionedSchema: BuyLedgerSchemaV16.self,
-            migrationPlan: BuyLedgerMigrationPlan.self
+            migrationPlan: MigrationPlanThroughV16.self
         )
         try #require(migrated.count == 2)
         let ordersByID = Dictionary(migrated.map { ($0.id, $0) }) { first, _ in first }
@@ -62,57 +60,25 @@ struct SchemaMigrationTests {
     @Test
     func schemas_V16資料庫以V16開啟_讀回陣列欄位對帳狀態與照片() throws {
         // Given
-        let storeURL = try Self.makeTemporaryStoreURL()
+        let storeURL = try makeTemporaryStoreURL()
         defer {
-            Self.removeStore(at: storeURL)
+            removeStore(at: storeURL)
         }
 
         let photo = Data([0xFF, 0xD8, 0xFF, 0xE0, 0x10])
         do {
-            let container = try Self.makeContainer(
+            let container = try makeContainer(
                 versionedSchema: BuyLedgerSchemaV16.self,
                 migrationPlan: nil,
                 url: storeURL
             )
             let context = ModelContext(container)
-            context.insert(
-                BuyLedgerSchemaV16.OrderRecord(
-                    id: "BL-V16-001",
-                    customer: LedgerCustomer(name: "測試客戶", initials: "VX", tier: .regular),
-                    status: .confirmed,
-                    currency: "TWD",
-                    date: Date(timeIntervalSince1970: 1_700_000_000),
-                    items: [],
-                    itemCost: 0,
-                    domesticShipping: 100,
-                    internationalShipping: 200,
-                    foreignDomesticShipping: 0,
-                    cardFeeRate: 0,
-                    platformFeeRate: 0,
-                    paymentFeeRate: 0,
-                    chargedAmount: 0,
-                    cardlessDeductionAmount: 0,
-                    cardlessSupplementAmount: 0,
-                    orderSource: "蝦皮",
-                    categories: ["美妝", "服飾"],
-                    paymentMethod: "orders.list.label.cashDelivery",
-                    notes: "",
-                    reconciliationStatus: "對帳成功",
-                    campaignNames: ["春團", "夏團"],
-                    paymentReceiptStatus: "pending",
-                    isCashOnDelivery: true,
-                    photos: [photo],
-                    mergedSourceIDs: ["BL-SRC-001", "BL-SRC-002"]
-                )
-            )
+            context.insert(makeV16Order(ShadowOrderFields(id: "BL-V16-001", photos: [photo])))
             try context.save()
         }
 
         // When
-        let reopened = try Self.fetchV16Orders(
-            at: storeURL,
-            migrationPlan: BuyLedgerMigrationPlan.self
-        )
+        let reopened = try fetchV16Orders(at: storeURL, migrationPlan: BuyLedgerMigrationPlan.self)
 
         // Then
         try #require(reopened.count == 1)
@@ -125,15 +91,15 @@ struct SchemaMigrationTests {
         #expect(order.photos == [photo])
     }
 
-    /// 驗證以真實 bootstrap 重開 V17 資料庫後，狀態維持正常，陣列欄位與照片都保留
+    /// 驗證以真實 bootstrap 重開 V18 資料庫後，狀態維持正常，陣列欄位與照片都保留
     ///
     /// - Throws: 暫存 store 建立、資料寫入或讀取失敗時丟出錯誤；開啟狀態不是 `.healthy` 或讀回筆數不是 1 時由 `#require` 丟出
     @Test
-    func makeBootstrapForTesting_V17資料庫重新開啟_維持正常狀態並保留陣列欄位與照片() throws {
+    func makeBootstrapForTesting_V18資料庫重新開啟_維持正常狀態並保留陣列欄位與照片() throws {
         // Given
-        let storeURL = try Self.makeTemporaryStoreURL()
+        let storeURL = try makeTemporaryStoreURL()
         defer {
-            Self.removeStore(at: storeURL)
+            removeStore(at: storeURL)
         }
 
         let photo = Data([0xFF, 0xD8, 0xFF, 0xE0, 0x10])
@@ -145,8 +111,8 @@ struct SchemaMigrationTests {
             let context = ModelContext(bootstrap.container)
             context.insert(
                 OrderRecord(
-                    order: Self.makeOrder(
-                        id: "BL-V17-001",
+                    order: makeOrder(
+                        id: "BL-V18-001",
                         photos: [photo],
                         reconciliationStatus: "對帳成功"
                     )
@@ -166,7 +132,7 @@ struct SchemaMigrationTests {
         try #require(reopened.status == .healthy)
         try #require(orders.count == 1)
         let order = try #require(orders.first)
-        #expect(order.id == "BL-V17-001")
+        #expect(order.id == "BL-V18-001")
         #expect(order.categories == ["美妝", "服飾"])
         #expect(order.campaignNames == ["春團", "夏團"])
         #expect(order.mergedSourceIDs == ["BL-SRC-001", "BL-SRC-002"])
@@ -174,13 +140,14 @@ struct SchemaMigrationTests {
         #expect(order.photos == [photo])
     }
 
-    /// 驗證 V15 與 V16 保留兩種同步實體，V17 的模型清單則排除它們
+    /// 驗證 V15 與 V16 保留兩種同步實體，V17 與 V18 的模型清單則排除它們
     ///
     /// - Parameter scenario: 要讀取的 schema 版本，以及是否應包含同步實體
     @Test(arguments: [
         SchemaModelCase(versionedSchema: BuyLedgerSchemaV15.self, hasSyncEntities: true),
         SchemaModelCase(versionedSchema: BuyLedgerSchemaV16.self, hasSyncEntities: true),
         SchemaModelCase(versionedSchema: BuyLedgerSchemaV17.self, hasSyncEntities: false),
+        SchemaModelCase(versionedSchema: BuyLedgerSchemaV18.self, hasSyncEntities: false),
     ])
     func models_各版本資料模型_依版本包含或排除同步實體(scenario: SchemaModelCase) {
         // Given
@@ -198,15 +165,17 @@ struct SchemaMigrationTests {
     }
 
     // spectra-scenario: schema-migration-plan / Retained shadows do not read a domain type / versions locked after this change
-    /// 驗證遷移計畫依序為 V15 (下限)、V16 (保留)、V17 (目標)，保留版本的訂單、訂單來源與付款方式實體用凍結型別，目標版本用頂層型別
+    /// 驗證遷移計畫依序為 V15 (下限)、V16 與 V17 (保留)、V18 (目標)，保留版本的訂單、訂單來源與付款方式實體用凍結型別，目標版本用頂層型別
     ///
     /// - Parameter scenario: 受測版本、它在遷移計畫中的位置，以及是否使用頂層型別
+    /// - Throws: 遷移計畫的版本數不是 4 時由 `#require` 丟出
     @Test(arguments: [
-        SchemaRoleCase(schema: BuyLedgerSchemaV15.self, planIndex: 0, usesTopLevelTypes: false),
-        SchemaRoleCase(schema: BuyLedgerSchemaV16.self, planIndex: 1, usesTopLevelTypes: false),
-        SchemaRoleCase(schema: BuyLedgerSchemaV17.self, planIndex: 2, usesTopLevelTypes: true),
+        SchemaRoleCase(schema: BuyLedgerSchemaV15.self, planIndex: 0, hasTopLevelTypes: false),
+        SchemaRoleCase(schema: BuyLedgerSchemaV16.self, planIndex: 1, hasTopLevelTypes: false),
+        SchemaRoleCase(schema: BuyLedgerSchemaV17.self, planIndex: 2, hasTopLevelTypes: false),
+        SchemaRoleCase(schema: BuyLedgerSchemaV18.self, planIndex: 3, hasTopLevelTypes: true),
     ])
-    func models_各版本訂單與主檔實體_保留版本用凍結型別且目標版本用頂層型別(scenario: SchemaRoleCase) {
+    func models_各版本訂單與主檔實體_保留版本用凍結型別且目標版本用頂層型別(scenario: SchemaRoleCase) throws {
         // Given
         let topLevelTypes: [any PersistentModel.Type] = [
             OrderRecord.self,
@@ -222,10 +191,10 @@ struct SchemaMigrationTests {
         let planIDs = BuyLedgerMigrationPlan.schemas.map { ObjectIdentifier($0) }
 
         // Then
-        #expect(planIDs.count == 3)
+        try #require(planIDs.count == 4)
         #expect(planIDs[scenario.planIndex] == ObjectIdentifier(scenario.schema))
         for type in topLevelTypes {
-            #expect(modelIDs.contains(ObjectIdentifier(type)) == scenario.usesTopLevelTypes)
+            #expect(modelIDs.contains(ObjectIdentifier(type)) == scenario.hasTopLevelTypes)
         }
         for name in entityNames {
             #expect(modelNames.contains(name))
@@ -233,21 +202,21 @@ struct SchemaMigrationTests {
     }
 
     // spectra-scenario: schema-migration-plan / Retained shadows do not read a domain type
-    /// 驗證 V16 升至 V17 後，訂單照片與對帳狀態主檔都保留
+    /// 驗證 V16 升至 V17 後，訂單照片與對帳狀態主檔都保留；遷移計畫只到 V17，不含之後的階段
     ///
     /// - Throws: 暫存 store 建立、遷移或資料讀取失敗時丟出錯誤；遷移後筆數不是 2 時由 `#require` 丟出
     @Test
     func stages_V16資料庫升至V17_保留訂單照片與對帳主檔() throws {
         // Given
-        let storeURL = try Self.makeTemporaryStoreURL()
+        let storeURL = try makeTemporaryStoreURL()
         defer {
-            Self.removeStore(at: storeURL)
+            removeStore(at: storeURL)
         }
 
         let photoA = Data([0xFF, 0xD8, 0xFF, 0xE0, 0xA1])
         let photoB = Data([0xFF, 0xD8, 0xFF, 0xE0, 0xB2])
         let masterNames = ["待對帳", "對帳成功", "對帳失敗"]
-        try Self.seedV16Store(
+        try seedV16Store(
             at: storeURL,
             orderPhotos: [
                 "BL-V16-000": [photoA],
@@ -257,16 +226,13 @@ struct SchemaMigrationTests {
         )
 
         // When
-        let migrated = try Self.fetchOrders(
-            at: storeURL,
-            migrationPlan: BuyLedgerMigrationPlan.self
-        )
+        let migrated = try fetchV17Orders(at: storeURL, migrationPlan: MigrationPlanThroughV17.self)
 
         // Then
-        let statuses = try Self.fetchReconciliationStatuses(
+        let statuses = try fetchReconciliationStatuses(
             at: storeURL,
             versionedSchema: BuyLedgerSchemaV17.self,
-            migrationPlan: BuyLedgerMigrationPlan.self
+            migrationPlan: MigrationPlanThroughV17.self
         )
         try #require(migrated.count == 2)
         let ordersByID = Dictionary(migrated.map { ($0.id, $0) }) { first, _ in first }
@@ -280,20 +246,21 @@ struct SchemaMigrationTests {
         #expect(statuses.sorted() == masterNames.sorted())
     }
 
-    /// 驗證 V15 經 V16 升至 V17 後，對帳狀態、照片與對帳主檔都保留
+    // spectra-scenario: schema-migration-plan / Reconciliation-status rename migration preserves values
+    /// 驗證 V15 經 V16 升至 V17 後，對帳狀態、照片與對帳主檔都保留；遷移計畫只到 V17，不含之後的階段
     ///
     /// - Throws: 暫存 store 建立、遷移或資料讀取失敗時丟出錯誤；遷移後筆數不是 2 時由 `#require` 丟出
     @Test
     func stages_V15資料庫升至V17_保留對帳狀態照片與主檔() throws {
         // Given
-        let storeURL = try Self.makeTemporaryStoreURL()
+        let storeURL = try makeTemporaryStoreURL()
         defer {
-            Self.removeStore(at: storeURL)
+            removeStore(at: storeURL)
         }
 
         let photo = Data([0xFF, 0xD8, 0xFF, 0xE0, 0x10])
         let masterNames = ["待對帳", "對帳成功", "對帳失敗"]
-        try Self.seedV15Store(
+        try seedV15Store(
             at: storeURL,
             photo: photo,
             reconciliationStatuses: ["對帳成功", "待對帳"],
@@ -301,16 +268,13 @@ struct SchemaMigrationTests {
         )
 
         // When
-        let migrated = try Self.fetchOrders(
-            at: storeURL,
-            migrationPlan: BuyLedgerMigrationPlan.self
-        )
+        let migrated = try fetchV17Orders(at: storeURL, migrationPlan: MigrationPlanThroughV17.self)
 
         // Then
-        let statuses = try Self.fetchReconciliationStatuses(
+        let statuses = try fetchReconciliationStatuses(
             at: storeURL,
             versionedSchema: BuyLedgerSchemaV17.self,
-            migrationPlan: BuyLedgerMigrationPlan.self
+            migrationPlan: MigrationPlanThroughV17.self
         )
         try #require(migrated.count == 2)
         let ordersByID = Dictionary(migrated.map { ($0.id, $0) }) { first, _ in first }
@@ -329,13 +293,13 @@ struct SchemaMigrationTests {
     @Test
     func init_同版本schema加單欄索引_直接開啟並保留資料() throws {
         // Given
-        let storeURL = try Self.makeTemporaryStoreURL()
+        let storeURL = try makeTemporaryStoreURL()
         defer {
-            Self.removeStore(at: storeURL)
+            removeStore(at: storeURL)
         }
 
         do {
-            let originalContainer = try Self.makeContainer(
+            let originalContainer = try makeContainer(
                 versionedSchema: IndexAdditionNoIndexSchema.self,
                 migrationPlan: nil,
                 url: storeURL
@@ -349,7 +313,7 @@ struct SchemaMigrationTests {
 
         // When
         // 新增索引不需要遷移計畫，直接用新 schema 開啟
-        let indexedContainer = try Self.makeContainer(
+        let indexedContainer = try makeContainer(
             versionedSchema: IndexAdditionIndexedSchema.self,
             migrationPlan: nil,
             url: storeURL
@@ -364,6 +328,296 @@ struct SchemaMigrationTests {
         let probe = try #require(probes.first)
         #expect(probe.identifier == "probe-001")
         #expect(probe.label == "無索引時期寫入")
+    }
+
+    // spectra-scenario: schema-migration-plan / Orders and lookups after the migration
+    // spectra-scenario: schema-migration-plan / Orders and lookups after the migration / migrated values
+    /// 驗證 V17 的範例表三筆訂單升至 V18 後，建立三個費用項目，蝦皮取最近訂單 B 的費率，IG 沒有費用
+    ///
+    /// - Throws: 暫存 store 建立、遷移或資料讀取失敗時丟出錯誤
+    @Test
+    func stages_V17範例表三筆訂單升至V18_費用項目與訂單來源設定符合範例表() throws {
+        // Given
+        let storeURL = try makeTemporaryStoreURL()
+        defer {
+            removeStore(at: storeURL)
+        }
+
+        try seedV17Store(
+            at: storeURL,
+            orders: migratedValueOrders(),
+            lookups: migratedValueLookups()
+        )
+
+        // When
+        let store = try fetchMigratedStore(at: storeURL)
+
+        // Then
+        #expect(
+            store.feeItems == [
+                "刷卡手續費": MigratedFeeItem(
+                    calculation: "rate",
+                    rateBase: "foreignCardPayment",
+                    rounding: "unrounded",
+                    defaultValue: 0,
+                    appliesToNewOrders: true
+                ),
+                "平台手續費": MigratedFeeItem(
+                    calculation: "rate",
+                    rateBase: "chargedAmount",
+                    rounding: "roundUp",
+                    defaultValue: 0,
+                    appliesToNewOrders: false
+                ),
+                "金流手續費": MigratedFeeItem(
+                    calculation: "rate",
+                    rateBase: "chargedAmount",
+                    rounding: "unrounded",
+                    defaultValue: 0,
+                    appliesToNewOrders: false
+                ),
+            ]
+        )
+        #expect(
+            store.orderSources["蝦皮"] == MigratedOrderSource(
+                fees: [PersistedFeeItemValue(feeItemName: "平台手續費", value: Decimal.literal("0.06"))],
+                acceptedPaymentMethods: [
+                    PersistedAcceptedPaymentMethod(
+                        paymentMethodName: "信用卡",
+                        fees: [
+                            PersistedFeeItemValue(
+                                feeItemName: "金流手續費",
+                                value: Decimal.literal("0.025")
+                            ),
+                        ]
+                    ),
+                ]
+            )
+        )
+        #expect(
+            store.orderSources["IG"] == MigratedOrderSource(
+                fees: [],
+                acceptedPaymentMethods: [
+                    PersistedAcceptedPaymentMethod(paymentMethodName: "銀行轉帳", fees: []),
+                ]
+            )
+        )
+    }
+
+    // spectra-scenario: schema-migration-plan / Orders and lookups after the migration
+    // spectra-scenario: schema-migration-plan / Orders and lookups after the migration / migrated values
+    /// 驗證 V17 的範例表三筆訂單升至 V18 後，每張訂單依自己的費率建立費用清單，費率為 0 的訂單 C 沒有費用
+    ///
+    /// - Throws: 暫存 store 建立、遷移或資料讀取失敗時丟出錯誤
+    @Test
+    func stages_V17範例表三筆訂單升至V18_訂單依自己的費率建立費用清單() throws {
+        // Given
+        let storeURL = try makeTemporaryStoreURL()
+        defer {
+            removeStore(at: storeURL)
+        }
+
+        try seedV17Store(
+            at: storeURL,
+            orders: migratedValueOrders(),
+            lookups: migratedValueLookups()
+        )
+
+        // When
+        let store = try fetchMigratedStore(at: storeURL)
+
+        // Then
+        #expect(
+            store.orders["A"]?.feeEntries == [
+                FeeBackfillTestSupport.cardFeeEntry("0.015"),
+                FeeBackfillTestSupport.platformFeeEntry("0.05"),
+                FeeBackfillTestSupport.paymentFeeEntry("0.02"),
+            ]
+        )
+        #expect(
+            store.orders["B"]?.feeEntries == [
+                FeeBackfillTestSupport.cardFeeEntry("0.015"),
+                FeeBackfillTestSupport.platformFeeEntry("0.06"),
+                FeeBackfillTestSupport.paymentFeeEntry("0.025"),
+            ]
+        )
+        #expect(store.orders["C"]?.feeEntries == [])
+    }
+
+    // spectra-scenario: schema-migration-plan / Names used only by orders get records
+    /// 驗證 V17 的訂單 D 用到主檔沒有的 IG 與街口支付時，升至 V18 後補建兩筆主檔記錄，且訂單 D 只多了費用清單
+    ///
+    /// - Throws: 暫存 store 建立、遷移或資料讀取失敗時丟出錯誤
+    @Test
+    func stages_V17訂單使用主檔沒有的名稱升至V18_補建訂單來源與付款方式記錄() throws {
+        // Given
+        let storeURL = try makeTemporaryStoreURL()
+        defer {
+            removeStore(at: storeURL)
+        }
+
+        try seedV17Store(
+            at: storeURL,
+            orders: [
+                ShadowOrderFields(
+                    id: "D",
+                    date: FeeBackfillTestSupport.date(year: 2026, month: 7, day: 1),
+                    orderSource: "IG",
+                    paymentMethod: "街口支付",
+                    cardFeeRate: Decimal.literal("0.015")
+                ),
+            ],
+            lookups: ShadowLookupRows()
+        )
+
+        // When
+        let store = try fetchMigratedStore(at: storeURL)
+
+        // Then
+        #expect(
+            store.orderSources == [
+                "IG": MigratedOrderSource(
+                    fees: [],
+                    acceptedPaymentMethods: [
+                        PersistedAcceptedPaymentMethod(paymentMethodName: "街口支付", fees: []),
+                    ]
+                ),
+            ]
+        )
+        #expect(store.paymentMethods == ["街口支付": PaymentMethodFlags.none])
+        #expect(
+            store.orders["D"] == MigratedOrder(
+                orderSource: "IG",
+                paymentMethod: "街口支付",
+                isCashOnDelivery: true,
+                cardFeeRate: Decimal.literal("0.015"),
+                platformFeeRate: 0,
+                paymentFeeRate: 0,
+                feeEntries: [FeeBackfillTestSupport.cardFeeEntry("0.015")]
+            )
+        )
+    }
+
+    // spectra-scenario: schema-migration-plan / The old fields are kept at V18
+    /// 驗證 V17 的訂單 A 升至 V18 後，三個舊費率欄位與貨到付款欄位仍保留原值
+    ///
+    /// - Throws: 暫存 store 建立、遷移或資料讀取失敗時丟出錯誤；讀不到訂單 A 時由 `#require` 丟出
+    @Test
+    func stages_V17範例表三筆訂單升至V18_保留舊費率欄位與貨到付款欄位() throws {
+        // Given
+        let storeURL = try makeTemporaryStoreURL()
+        defer {
+            removeStore(at: storeURL)
+        }
+
+        try seedV17Store(
+            at: storeURL,
+            orders: migratedValueOrders(),
+            lookups: migratedValueLookups()
+        )
+
+        // When
+        let store = try fetchMigratedStore(at: storeURL)
+
+        // Then
+        let orderA = try #require(store.orders["A"])
+        #expect(orderA.cardFeeRate == Decimal.literal("0.015"))
+        #expect(orderA.platformFeeRate == Decimal.literal("0.05"))
+        #expect(orderA.paymentFeeRate == Decimal.literal("0.02"))
+        #expect(orderA.isCashOnDelivery)
+    }
+
+    // spectra-scenario: schema-migration-plan / A fresh store starts without fee configuration
+    /// 驗證全新的 V18 store 沒有任何費用項目，新增的訂單來源也沒有費用與接受的付款方式
+    ///
+    /// - Throws: 暫存 store 建立、資料寫入或讀取失敗時丟出錯誤；讀不到新增的訂單來源時由 `#require` 丟出
+    @Test
+    func init_全新store開在V18_費用項目為空且新增的訂單來源沒有費用設定() throws {
+        // Given
+        let storeURL = try makeTemporaryStoreURL()
+        defer {
+            removeStore(at: storeURL)
+        }
+
+        // When
+        let container = try makeContainer(
+            versionedSchema: BuyLedgerSchemaV18.self,
+            migrationPlan: BuyLedgerMigrationPlan.self,
+            url: storeURL
+        )
+        let context = ModelContext(container)
+        context.insert(OrderSourceRecord(name: "蝦皮"))
+        try context.save()
+
+        // Then
+        let feeItems = try context.fetch(FetchDescriptor<FeeItemRecord>())
+        let orderSources = try context.fetch(FetchDescriptor<OrderSourceRecord>())
+        #expect(feeItems.isEmpty)
+        try #require(orderSources.count == 1)
+        let orderSource = try #require(orderSources.first)
+        #expect(orderSource.fees.isEmpty)
+        #expect(orderSource.acceptedPaymentMethods.isEmpty)
+    }
+
+    // spectra-scenario: schema-migration-plan / Orders survive floor-to-target migration
+    // spectra-scenario: schema-migration-plan / Orders survive floor-to-target migration / an order and its master data survive V15 to V18 migration
+    /// 驗證 V15 帶訂單來源與付款方式主檔資料列升至 V18 後，原有的主檔記錄與付款方式旗標都保留，訂單的照片位元組與費用以外的欄位也不變
+    ///
+    /// - Throws: 暫存 store 建立、遷移或資料讀取失敗時丟出錯誤；遷移後的訂單筆數不是 1 時由 `#require` 丟出
+    @Test
+    func stages_V15帶主檔資料列升至V18_保留訂單來源與付款方式記錄與旗標() throws {
+        // Given
+        let storeURL = try makeTemporaryStoreURL()
+        defer {
+            removeStore(at: storeURL)
+        }
+
+        let photo = Data([0xFF, 0xD8, 0xFF, 0xE0, 0x10])
+        try seedV15Store(
+            at: storeURL,
+            photo: photo,
+            reconciliationStatuses: ["對帳成功"],
+            masterNames: ["對帳成功"],
+            lookups: ShadowLookupRows(
+                orderSourceNames: ["蝦皮", "IG"],
+                paymentMethods: [
+                    ShadowPaymentMethod(name: "無卡", isCardless: true),
+                    ShadowPaymentMethod(name: "匯款", isBankTransfer: true),
+                    ShadowPaymentMethod(name: "信用卡"),
+                ]
+            )
+        )
+
+        // When
+        let store = try fetchMigratedStore(at: storeURL)
+
+        // Then
+        let cardlessFlags = PaymentMethodFlags(
+            isCardless: true,
+            isBankTransfer: false,
+            isCashOnDelivery: false
+        )
+        let bankTransferFlags = PaymentMethodFlags(
+            isCardless: false,
+            isBankTransfer: true,
+            isCashOnDelivery: false
+        )
+        #expect(store.orderSources["蝦皮"] != nil)
+        #expect(store.orderSources["IG"] != nil)
+        #expect(store.paymentMethods["無卡"] == cardlessFlags)
+        #expect(store.paymentMethods["匯款"] == bankTransferFlags)
+        #expect(store.paymentMethods["信用卡"] == PaymentMethodFlags.none)
+        try #require(store.orderContents.count == 1)
+        #expect(
+            store.orderContents["BL-V15-000"] == MigratedOrderContent(
+                customer: LedgerCustomer(name: "測試客戶", initials: "VX", tier: .regular),
+                categories: ["美妝", "服飾"],
+                campaignNames: ["春團", "夏團"],
+                mergedSourceIDs: ["BL-SRC-001", "BL-SRC-002"],
+                reconciliationStatus: "對帳成功",
+                photos: [photo]
+            )
+        )
     }
 }
 
@@ -391,7 +645,191 @@ extension SchemaMigrationTests {
         let planIndex: Int
 
         /// 訂單、訂單來源與付款方式實體是否使用頂層型別，否則為該版本的凍結型別
-        let usesTopLevelTypes: Bool
+        let hasTopLevelTypes: Bool
+    }
+
+    /// 遷移測試寫入凍結版本訂單的欄位，未指定的欄位使用各測試共用的固定值
+    struct ShadowOrderFields: Sendable {
+
+        /// 訂單識別碼
+        let id: String
+
+        /// 訂單日期
+        var date = Date(timeIntervalSince1970: 1_700_000_000)
+
+        /// 訂單來源名稱
+        var orderSource = "蝦皮"
+
+        /// 付款方式名稱
+        var paymentMethod = "orders.list.label.cashDelivery"
+
+        /// 刷卡手續費率
+        var cardFeeRate: Decimal = 0
+
+        /// 平台手續費率
+        var platformFeeRate: Decimal = 0
+
+        /// 金流手續費率
+        var paymentFeeRate: Decimal = 0
+
+        /// 對帳狀態
+        var reconciliationStatus = "對帳成功"
+
+        /// 訂單照片
+        var photos: [Data] = []
+    }
+
+    /// 遷移測試寫入凍結版本的付款方式主檔列
+    struct ShadowPaymentMethod: Sendable {
+
+        /// 付款方式名稱
+        let name: String
+
+        /// 是否屬於無卡類付款方式
+        var isCardless = false
+
+        /// 是否屬於銀行匯款類付款方式
+        var isBankTransfer = false
+
+        /// 是否屬於貨到付款類付款方式
+        var isCashOnDelivery = false
+    }
+
+    /// 遷移測試寫入凍結版本的訂單來源與付款方式主檔列
+    struct ShadowLookupRows: Sendable {
+
+        /// 訂單來源名稱
+        var orderSourceNames: [String] = []
+
+        /// 付款方式主檔列
+        var paymentMethods: [ShadowPaymentMethod] = []
+    }
+
+    /// 遷移後讀出的費用項目欄位，以費用項目名稱為鍵比對
+    struct MigratedFeeItem: Equatable, Sendable {
+
+        /// 計算方式的原始字串
+        let calculation: String
+
+        /// 比例基準的原始字串
+        let rateBase: String
+
+        /// 尾數處理的原始字串
+        let rounding: String
+
+        /// 預設值
+        let defaultValue: Decimal
+
+        /// 是否自動帶入新訂單
+        let appliesToNewOrders: Bool
+    }
+
+    /// 遷移後讀出的訂單來源設定，以訂單來源名稱為鍵比對
+    struct MigratedOrderSource: Equatable, Sendable {
+
+        /// 訂單來源的費用項目值
+        let fees: [PersistedFeeItemValue]
+
+        /// 訂單來源接受的付款方式與各自的費用
+        let acceptedPaymentMethods: [PersistedAcceptedPaymentMethod]
+    }
+
+    /// 遷移後讀出的訂單欄位，以訂單識別碼為鍵比對
+    struct MigratedOrder: Equatable, Sendable {
+
+        /// 訂單來源名稱
+        let orderSource: String
+
+        /// 付款方式名稱
+        let paymentMethod: String
+
+        /// 是否以貨到付款方式成立
+        let isCashOnDelivery: Bool
+
+        /// 刷卡手續費率
+        let cardFeeRate: Decimal
+
+        /// 平台手續費率
+        let platformFeeRate: Decimal
+
+        /// 金流手續費率
+        let paymentFeeRate: Decimal
+
+        /// 費用清單
+        let feeEntries: [PersistedFeeEntry]
+    }
+
+    /// 遷移後讀出的訂單內容欄位，以訂單識別碼為鍵比對，確認費用以外的欄位沒有被回填改動
+    struct MigratedOrderContent: Equatable, Sendable {
+
+        /// 客戶資料
+        let customer: LedgerCustomer
+
+        /// 商品類別清單
+        let categories: [String]
+
+        /// 歸屬的開團名稱清單
+        let campaignNames: [String]
+
+        /// 合併來源訂單編號
+        let mergedSourceIDs: [String]
+
+        /// 對帳狀態
+        let reconciliationStatus: String
+
+        /// 訂單照片
+        let photos: [Data]
+    }
+
+    /// 遷移後從 V18 store 讀出的訂單、費用項目、訂單來源設定與付款方式旗標
+    struct MigratedStore: Sendable {
+
+        /// 以訂單識別碼為鍵的訂單
+        let orders: [String: MigratedOrder]
+
+        /// 以訂單識別碼為鍵的訂單內容欄位
+        let orderContents: [String: MigratedOrderContent]
+
+        /// 以費用項目名稱為鍵的費用項目
+        let feeItems: [String: MigratedFeeItem]
+
+        /// 以訂單來源名稱為鍵的訂單來源設定
+        let orderSources: [String: MigratedOrderSource]
+
+        /// 以付款方式名稱為鍵的付款方式旗標
+        let paymentMethods: [String: PaymentMethodFlags]
+    }
+
+    /// 只到 V16 的遷移計畫，取 `BuyLedgerMigrationPlan` 的前兩個版本與第一個階段
+    ///
+    /// - Note: 完整計畫末端有 V17 → V18 的 custom 階段，以完整計畫開在中間版本的 store 會丟出 `loadIssueModelContainer`
+    enum MigrationPlanThroughV16: SchemaMigrationPlan {
+
+        /// 遷移計畫的版本，V15 與 V16
+        static var schemas: [any VersionedSchema.Type] {
+            Array(BuyLedgerMigrationPlan.schemas.prefix(2))
+        }
+
+        /// 遷移計畫的階段，V15 → V16
+        static var stages: [MigrationStage] {
+            Array(BuyLedgerMigrationPlan.stages.prefix(1))
+        }
+    }
+
+    /// 只到 V17 的遷移計畫，取 `BuyLedgerMigrationPlan` 的前三個版本與前兩個階段
+    ///
+    /// - Note: 完整計畫末端有 V17 → V18 的 custom 階段，以完整計畫開在中間版本的 store 會丟出 `loadIssueModelContainer`
+    enum MigrationPlanThroughV17: SchemaMigrationPlan {
+
+        /// 遷移計畫的版本，V15、V16 與 V17
+        static var schemas: [any VersionedSchema.Type] {
+            Array(BuyLedgerMigrationPlan.schemas.prefix(3))
+        }
+
+        /// 遷移計畫的階段，V15 → V16 與 V16 → V17
+        static var stages: [MigrationStage] {
+            Array(BuyLedgerMigrationPlan.stages.prefix(2))
+        }
     }
 
     /// 代表尚未建立單欄索引的測試 schema
@@ -484,7 +922,7 @@ private extension SchemaMigrationTests {
     ///
     /// - Returns: 暫存 store 路徑
     /// - Throws: 暫存目錄建立失敗時丟出檔案系統錯誤
-    static func makeTemporaryStoreURL() throws -> URL {
+    func makeTemporaryStoreURL() throws -> URL {
         let directory = FileManager.default.temporaryDirectory
             .appending(path: "BuyLedgerMigrationTests", directoryHint: .isDirectory)
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
@@ -494,7 +932,7 @@ private extension SchemaMigrationTests {
     /// 移除 store 主檔與相關附屬檔案
     ///
     /// - Parameter url: 要移除的 store URL
-    static func removeStore(at url: URL) {
+    func removeStore(at url: URL) {
         let fileManager = FileManager.default
         for suffix in ["", "-wal", "-shm"] {
             let candidate = URL(filePath: url.path + suffix)
@@ -509,19 +947,21 @@ private extension SchemaMigrationTests {
         }
     }
 
-    /// 建立含訂單、照片與對帳主檔的 V15 測試 store
+    /// 建立含訂單、照片、對帳主檔與其他主檔資料列的 V15 測試 store
     ///
     /// - Parameters:
     ///   - url: 要建立的 store URL
     ///   - photo: 每筆訂單要寫入的照片資料
     ///   - reconciliationStatuses: 每筆訂單的對帳狀態，筆數也是訂單筆數
     ///   - masterNames: V15 對帳狀態主檔的全部名稱
+    ///   - lookups: 要另外寫入的訂單來源與付款方式主檔列，預設沒有
     /// - Throws: SwiftData 容器建立或初始資料寫入失敗時丟出錯誤
-    static func seedV15Store(
+    func seedV15Store(
         at url: URL,
         photo: Data,
         reconciliationStatuses: [String],
-        masterNames: [String]
+        masterNames: [String],
+        lookups: ShadowLookupRows = ShadowLookupRows()
     ) throws {
         let container = try makeContainer(
             versionedSchema: BuyLedgerSchemaV15.self,
@@ -531,39 +971,28 @@ private extension SchemaMigrationTests {
         let context = ModelContext(container)
 
         for (index, status) in reconciliationStatuses.enumerated() {
-            context.insert(
-                BuyLedgerSchemaV15.OrderRecord(
-                    id: String(format: "BL-V15-%03d", index),
-                    customer: LedgerCustomer(name: "測試客戶", initials: "VX", tier: .regular),
-                    status: .confirmed,
-                    currency: "TWD",
-                    date: Date(timeIntervalSince1970: 1_700_000_000),
-                    items: [],
-                    itemCost: 0,
-                    domesticShipping: 100,
-                    internationalShipping: 200,
-                    foreignDomesticShipping: 0,
-                    cardFeeRate: 0,
-                    platformFeeRate: 0,
-                    paymentFeeRate: 0,
-                    chargedAmount: 0,
-                    cardlessDeductionAmount: 0,
-                    cardlessSupplementAmount: 0,
-                    orderSource: "蝦皮",
-                    categories: ["美妝", "服飾"],
-                    paymentMethod: "orders.list.label.cashDelivery",
-                    notes: "",
-                    verificationStatus: status,
-                    campaignNames: ["春團", "夏團"],
-                    paymentReceiptStatus: "pending",
-                    isCashOnDelivery: true,
-                    photos: [photo],
-                    mergedSourceIDs: ["BL-SRC-001", "BL-SRC-002"]
-                )
+            let fields = ShadowOrderFields(
+                id: String(format: "BL-V15-%03d", index),
+                reconciliationStatus: status,
+                photos: [photo]
             )
+            context.insert(makeV15Order(fields))
         }
         for name in masterNames {
             context.insert(BuyLedgerSchemaV15.VerificationStatusRecord(name: name))
+        }
+        for name in lookups.orderSourceNames {
+            context.insert(BuyLedgerSchemaV15.OrderSourceRecord(name: name))
+        }
+        for method in lookups.paymentMethods {
+            context.insert(
+                BuyLedgerSchemaV15.PaymentMethodRecord(
+                    name: method.name,
+                    isCardless: method.isCardless,
+                    isBankTransfer: method.isBankTransfer,
+                    isCashOnDelivery: method.isCashOnDelivery
+                )
+            )
         }
         try context.save()
     }
@@ -576,7 +1005,7 @@ private extension SchemaMigrationTests {
     ///   - url: store 的檔案 URL
     /// - Returns: 已開啟的 SwiftData 容器
     /// - Throws: SwiftData 容器建立失敗時丟出錯誤
-    static func makeContainer(
+    func makeContainer(
         versionedSchema: any VersionedSchema.Type,
         migrationPlan: (any SchemaMigrationPlan.Type)?,
         url: URL
@@ -593,6 +1022,122 @@ private extension SchemaMigrationTests {
         }
     }
 
+    /// 以固定的客戶、商品與運費欄位建立 V15 的凍結訂單
+    ///
+    /// - Parameter fields: 訂單識別碼、日期、名稱、費率、對帳狀態與照片
+    /// - Returns: V15 的凍結訂單記錄
+    func makeV15Order(_ fields: ShadowOrderFields) -> BuyLedgerSchemaV15.OrderRecord {
+        BuyLedgerSchemaV15.OrderRecord(
+            id: fields.id,
+            customer: LedgerCustomer(name: "測試客戶", initials: "VX", tier: .regular),
+            status: .confirmed,
+            currency: "TWD",
+            date: fields.date,
+            items: [],
+            itemCost: 0,
+            domesticShipping: 100,
+            internationalShipping: 200,
+            foreignDomesticShipping: 0,
+            cardFeeRate: fields.cardFeeRate,
+            platformFeeRate: fields.platformFeeRate,
+            paymentFeeRate: fields.paymentFeeRate,
+            chargedAmount: 0,
+            cardlessDeductionAmount: 0,
+            cardlessSupplementAmount: 0,
+            orderSource: fields.orderSource,
+            categories: ["美妝", "服飾"],
+            paymentMethod: fields.paymentMethod,
+            notes: "",
+            verificationStatus: fields.reconciliationStatus,
+            campaignNames: ["春團", "夏團"],
+            paymentReceiptStatus: "pending",
+            isCashOnDelivery: true,
+            photos: fields.photos,
+            mergedSourceIDs: ["BL-SRC-001", "BL-SRC-002"]
+        )
+    }
+
+    /// 開啟 V16 schema 並讀取訂單
+    ///
+    /// - Parameters:
+    ///   - url: store 的檔案 URL
+    ///   - migrationPlan: 開啟 store 時使用的遷移計畫
+    /// - Returns: V16 schema 的訂單記錄
+    /// - Throws: SwiftData 容器建立或訂單讀取失敗時丟出錯誤
+    func fetchV16Orders(
+        at url: URL,
+        migrationPlan: any SchemaMigrationPlan.Type
+    ) throws -> [BuyLedgerSchemaV16.OrderRecord] {
+        let container = try makeContainer(
+            versionedSchema: BuyLedgerSchemaV16.self,
+            migrationPlan: migrationPlan,
+            url: url
+        )
+        let context = ModelContext(container)
+
+        return try context.fetch(FetchDescriptor<BuyLedgerSchemaV16.OrderRecord>())
+    }
+
+    /// 開啟指定 schema 並讀取對帳狀態主檔
+    ///
+    /// - Parameters:
+    ///   - url: store 的檔案 URL
+    ///   - versionedSchema: 要開啟的版本化 schema
+    ///   - migrationPlan: 開啟 store 時使用的遷移計畫
+    /// - Returns: 對帳狀態名稱
+    /// - Throws: SwiftData 容器建立或主檔讀取失敗時丟出錯誤
+    func fetchReconciliationStatuses(
+        at url: URL,
+        versionedSchema: any VersionedSchema.Type,
+        migrationPlan: any SchemaMigrationPlan.Type
+    ) throws -> [String] {
+        let container = try makeContainer(
+            versionedSchema: versionedSchema,
+            migrationPlan: migrationPlan,
+            url: url
+        )
+        let context = ModelContext(container)
+
+        return try context.fetch(FetchDescriptor<ReconciliationStatusRecord>()).map {
+            $0.name
+        }
+    }
+
+    /// 以固定的客戶、商品與運費欄位建立 V16 的凍結訂單
+    ///
+    /// - Parameter fields: 訂單識別碼、日期、名稱、費率、對帳狀態與照片
+    /// - Returns: V16 的凍結訂單記錄
+    func makeV16Order(_ fields: ShadowOrderFields) -> BuyLedgerSchemaV16.OrderRecord {
+        BuyLedgerSchemaV16.OrderRecord(
+            id: fields.id,
+            customer: LedgerCustomer(name: "測試客戶", initials: "VX", tier: .regular),
+            status: .confirmed,
+            currency: "TWD",
+            date: fields.date,
+            items: [],
+            itemCost: 0,
+            domesticShipping: 100,
+            internationalShipping: 200,
+            foreignDomesticShipping: 0,
+            cardFeeRate: fields.cardFeeRate,
+            platformFeeRate: fields.platformFeeRate,
+            paymentFeeRate: fields.paymentFeeRate,
+            chargedAmount: 0,
+            cardlessDeductionAmount: 0,
+            cardlessSupplementAmount: 0,
+            orderSource: fields.orderSource,
+            categories: ["美妝", "服飾"],
+            paymentMethod: fields.paymentMethod,
+            notes: "",
+            reconciliationStatus: fields.reconciliationStatus,
+            campaignNames: ["春團", "夏團"],
+            paymentReceiptStatus: "pending",
+            isCashOnDelivery: true,
+            photos: fields.photos,
+            mergedSourceIDs: ["BL-SRC-001", "BL-SRC-002"]
+        )
+    }
+
     /// 建立遷移測試固定欄位的訂單
     ///
     /// - Parameters:
@@ -600,7 +1145,7 @@ private extension SchemaMigrationTests {
     ///   - photos: 訂單照片
     ///   - reconciliationStatus: 訂單的對帳狀態
     /// - Returns: 遷移測試使用的領域訂單
-    static func makeOrder(id: String, photos: [Data], reconciliationStatus: String) -> LedgerOrder {
+    func makeOrder(id: String, photos: [Data], reconciliationStatus: String) -> LedgerOrder {
         LedgerOrder(
             id: id,
             customer: LedgerCustomer(name: "測試客戶", initials: "VX", tier: .regular),
@@ -631,52 +1176,6 @@ private extension SchemaMigrationTests {
         )
     }
 
-    /// 開啟 V16 schema 並讀取訂單
-    ///
-    /// - Parameters:
-    ///   - url: store 的檔案 URL
-    ///   - migrationPlan: 開啟 store 時使用的遷移計畫
-    /// - Returns: V16 schema 的訂單記錄
-    /// - Throws: SwiftData 容器建立或訂單讀取失敗時丟出錯誤
-    static func fetchV16Orders(
-        at url: URL,
-        migrationPlan: any SchemaMigrationPlan.Type
-    ) throws -> [BuyLedgerSchemaV16.OrderRecord] {
-        let container = try makeContainer(
-            versionedSchema: BuyLedgerSchemaV16.self,
-            migrationPlan: migrationPlan,
-            url: url
-        )
-        let context = ModelContext(container)
-
-        return try context.fetch(FetchDescriptor<BuyLedgerSchemaV16.OrderRecord>())
-    }
-
-    /// 開啟指定 schema 並讀取對帳狀態主檔
-    ///
-    /// - Parameters:
-    ///   - url: store 的檔案 URL
-    ///   - versionedSchema: 要開啟的版本化 schema
-    ///   - migrationPlan: 開啟 store 時使用的遷移計畫
-    /// - Returns: 對帳狀態名稱
-    /// - Throws: SwiftData 容器建立或主檔讀取失敗時丟出錯誤
-    static func fetchReconciliationStatuses(
-        at url: URL,
-        versionedSchema: any VersionedSchema.Type,
-        migrationPlan: any SchemaMigrationPlan.Type
-    ) throws -> [String] {
-        let container = try makeContainer(
-            versionedSchema: versionedSchema,
-            migrationPlan: migrationPlan,
-            url: url
-        )
-        let context = ModelContext(container)
-
-        return try context.fetch(FetchDescriptor<ReconciliationStatusRecord>()).map {
-            $0.name
-        }
-    }
-
     /// 建立含照片與對帳主檔的 V16 測試 store
     ///
     /// - Parameters:
@@ -684,11 +1183,7 @@ private extension SchemaMigrationTests {
     ///   - orderPhotos: 訂單識別值對應的照片清單
     ///   - masterNames: 對帳狀態主檔的全部名稱
     /// - Throws: SwiftData 容器建立或初始資料寫入失敗時丟出錯誤
-    static func seedV16Store(
-        at url: URL,
-        orderPhotos: [String: [Data]],
-        masterNames: [String]
-    ) throws {
+    func seedV16Store(at url: URL, orderPhotos: [String: [Data]], masterNames: [String]) throws {
         let container = try makeContainer(
             versionedSchema: BuyLedgerSchemaV16.self,
             migrationPlan: nil,
@@ -700,36 +1195,7 @@ private extension SchemaMigrationTests {
             lhs.key < rhs.key
         }
         for (id, photos) in sortedOrderPhotos {
-            context.insert(
-                BuyLedgerSchemaV16.OrderRecord(
-                    id: id,
-                    customer: LedgerCustomer(name: "測試客戶", initials: "VX", tier: .regular),
-                    status: .confirmed,
-                    currency: "TWD",
-                    date: Date(timeIntervalSince1970: 1_700_000_000),
-                    items: [],
-                    itemCost: 0,
-                    domesticShipping: 100,
-                    internationalShipping: 200,
-                    foreignDomesticShipping: 0,
-                    cardFeeRate: 0,
-                    platformFeeRate: 0,
-                    paymentFeeRate: 0,
-                    chargedAmount: 0,
-                    cardlessDeductionAmount: 0,
-                    cardlessSupplementAmount: 0,
-                    orderSource: "蝦皮",
-                    categories: ["美妝", "服飾"],
-                    paymentMethod: "orders.list.label.cashDelivery",
-                    notes: "",
-                    reconciliationStatus: "對帳成功",
-                    campaignNames: ["春團", "夏團"],
-                    paymentReceiptStatus: "pending",
-                    isCashOnDelivery: true,
-                    photos: photos,
-                    mergedSourceIDs: ["BL-SRC-001", "BL-SRC-002"]
-                )
-            )
+            context.insert(makeV16Order(ShadowOrderFields(id: id, photos: photos)))
         }
         for name in masterNames {
             context.insert(ReconciliationStatusRecord(name: name))
@@ -742,12 +1208,12 @@ private extension SchemaMigrationTests {
     /// - Parameters:
     ///   - url: store 的檔案 URL
     ///   - migrationPlan: 開啟 store 時使用的遷移計畫
-    /// - Returns: V17 訂單記錄
+    /// - Returns: V17 的凍結訂單記錄
     /// - Throws: SwiftData 容器建立或訂單讀取失敗時丟出錯誤
-    static func fetchOrders(
+    func fetchV17Orders(
         at url: URL,
         migrationPlan: any SchemaMigrationPlan.Type
-    ) throws -> [OrderRecord] {
+    ) throws -> [BuyLedgerSchemaV17.OrderRecord] {
         let container = try makeContainer(
             versionedSchema: BuyLedgerSchemaV17.self,
             migrationPlan: migrationPlan,
@@ -755,6 +1221,206 @@ private extension SchemaMigrationTests {
         )
         let context = ModelContext(container)
 
-        return try context.fetch(FetchDescriptor<OrderRecord>())
+        return try context.fetch(FetchDescriptor<BuyLedgerSchemaV17.OrderRecord>())
+    }
+
+    /// 建立含訂單、訂單來源與付款方式主檔列的 V17 測試 store
+    ///
+    /// - Parameters:
+    ///   - url: 要建立的 store URL
+    ///   - orders: 要寫入的凍結訂單欄位
+    ///   - lookups: 要寫入的訂單來源與付款方式主檔列
+    /// - Throws: SwiftData 容器建立或初始資料寫入失敗時丟出錯誤
+    func seedV17Store(at url: URL, orders: [ShadowOrderFields], lookups: ShadowLookupRows) throws {
+        let container = try makeContainer(
+            versionedSchema: BuyLedgerSchemaV17.self,
+            migrationPlan: nil,
+            url: url
+        )
+        let context = ModelContext(container)
+
+        for fields in orders {
+            context.insert(makeV17Order(fields))
+        }
+        for name in lookups.orderSourceNames {
+            context.insert(BuyLedgerSchemaV17.OrderSourceRecord(name: name))
+        }
+        for method in lookups.paymentMethods {
+            context.insert(
+                BuyLedgerSchemaV17.PaymentMethodRecord(
+                    name: method.name,
+                    isCardless: method.isCardless,
+                    isBankTransfer: method.isBankTransfer,
+                    isCashOnDelivery: method.isCashOnDelivery
+                )
+            )
+        }
+        try context.save()
+    }
+
+    /// 以固定的客戶、商品與運費欄位建立 V17 的凍結訂單
+    ///
+    /// - Parameter fields: 訂單識別碼、日期、名稱、費率、對帳狀態與照片
+    /// - Returns: V17 的凍結訂單記錄
+    func makeV17Order(_ fields: ShadowOrderFields) -> BuyLedgerSchemaV17.OrderRecord {
+        BuyLedgerSchemaV17.OrderRecord(
+            id: fields.id,
+            customer: LedgerCustomer(name: "測試客戶", initials: "VX", tier: .regular),
+            status: .confirmed,
+            currency: "TWD",
+            date: fields.date,
+            items: [],
+            itemCost: 0,
+            domesticShipping: 100,
+            internationalShipping: 200,
+            foreignDomesticShipping: 0,
+            cardFeeRate: fields.cardFeeRate,
+            platformFeeRate: fields.platformFeeRate,
+            paymentFeeRate: fields.paymentFeeRate,
+            chargedAmount: 0,
+            cardlessDeductionAmount: 0,
+            cardlessSupplementAmount: 0,
+            orderSource: fields.orderSource,
+            categories: ["美妝", "服飾"],
+            paymentMethod: fields.paymentMethod,
+            notes: "",
+            reconciliationStatus: fields.reconciliationStatus,
+            campaignNames: ["春團", "夏團"],
+            paymentReceiptStatus: "pending",
+            isCashOnDelivery: true,
+            photos: fields.photos,
+            mergedSourceIDs: ["BL-SRC-001", "BL-SRC-002"]
+        )
+    }
+
+    /// 建立三張範例訂單：A 與 B 是蝦皮的信用卡訂單，C 是最近的 IG 銀行轉帳訂單且費率都為 0
+    ///
+    /// - Returns: 訂單 A、B、C 的凍結訂單欄位
+    func migratedValueOrders() -> [ShadowOrderFields] {
+        [
+            ShadowOrderFields(
+                id: "A",
+                date: FeeBackfillTestSupport.date(year: 2026, month: 5, day: 1),
+                orderSource: "蝦皮",
+                paymentMethod: "信用卡",
+                cardFeeRate: Decimal.literal("0.015"),
+                platformFeeRate: Decimal.literal("0.05"),
+                paymentFeeRate: Decimal.literal("0.02")
+            ),
+            ShadowOrderFields(
+                id: "B",
+                date: FeeBackfillTestSupport.date(year: 2026, month: 6, day: 1),
+                orderSource: "蝦皮",
+                paymentMethod: "信用卡",
+                cardFeeRate: Decimal.literal("0.015"),
+                platformFeeRate: Decimal.literal("0.06"),
+                paymentFeeRate: Decimal.literal("0.025")
+            ),
+            ShadowOrderFields(
+                id: "C",
+                date: FeeBackfillTestSupport.date(year: 2026, month: 6, day: 2),
+                orderSource: "IG",
+                paymentMethod: "銀行轉帳"
+            ),
+        ]
+    }
+
+    /// 建立三張範例訂單用到的訂單來源與付款方式，主檔都已存在且付款方式旗標全關
+    ///
+    /// - Returns: 蝦皮、IG 兩個訂單來源與信用卡、銀行轉帳兩個付款方式
+    func migratedValueLookups() -> ShadowLookupRows {
+        ShadowLookupRows(
+            orderSourceNames: ["蝦皮", "IG"],
+            paymentMethods: [
+                ShadowPaymentMethod(name: "信用卡"),
+                ShadowPaymentMethod(name: "銀行轉帳"),
+            ]
+        )
+    }
+
+    /// 以遷移計畫開啟 V18 store，讀出訂單、費用項目、訂單來源設定與付款方式旗標
+    ///
+    /// - Parameter url: store 的檔案 URL
+    /// - Returns: 遷移後的資料，以名稱或識別碼為鍵；鍵重複時記錄測試問題
+    /// - Throws: SwiftData 容器建立、遷移或資料讀取失敗時丟出錯誤
+    func fetchMigratedStore(at url: URL) throws -> MigratedStore {
+        let container = try makeContainer(
+            versionedSchema: BuyLedgerSchemaV18.self,
+            migrationPlan: BuyLedgerMigrationPlan.self,
+            url: url
+        )
+        let context = ModelContext(container)
+
+        let orderRecords = try context.fetch(FetchDescriptor<OrderRecord>())
+        let orders = orderRecords.map {
+            (
+                $0.id,
+                MigratedOrder(
+                    orderSource: $0.orderSource,
+                    paymentMethod: $0.paymentMethod,
+                    isCashOnDelivery: $0.isCashOnDelivery,
+                    cardFeeRate: $0.cardFeeRate,
+                    platformFeeRate: $0.platformFeeRate,
+                    paymentFeeRate: $0.paymentFeeRate,
+                    feeEntries: $0.feeEntries
+                )
+            )
+        }
+        let orderContents = orderRecords.map {
+            (
+                $0.id,
+                MigratedOrderContent(
+                    customer: $0.customer,
+                    categories: $0.categories,
+                    campaignNames: $0.campaignNames,
+                    mergedSourceIDs: $0.mergedSourceIDs,
+                    reconciliationStatus: $0.reconciliationStatus,
+                    photos: $0.photos
+                )
+            )
+        }
+        let feeItems = try context.fetch(FetchDescriptor<FeeItemRecord>()).map {
+            (
+                $0.name,
+                MigratedFeeItem(
+                    calculation: $0.calculation,
+                    rateBase: $0.rateBase,
+                    rounding: $0.rounding,
+                    defaultValue: $0.defaultValue,
+                    appliesToNewOrders: $0.appliesToNewOrders
+                )
+            )
+        }
+        let orderSources = try context.fetch(FetchDescriptor<OrderSourceRecord>()).map {
+            (
+                $0.name,
+                MigratedOrderSource(
+                    fees: $0.fees,
+                    acceptedPaymentMethods: $0.acceptedPaymentMethods
+                )
+            )
+        }
+        let paymentMethods = try context.fetch(FetchDescriptor<PaymentMethodRecord>()).map {
+            ($0.name, $0.flags)
+        }
+        return MigratedStore(
+            orders: uniquelyKeyed(orders, entity: "訂單"),
+            orderContents: uniquelyKeyed(orderContents, entity: "訂單"),
+            feeItems: uniquelyKeyed(feeItems, entity: "費用項目"),
+            orderSources: uniquelyKeyed(orderSources, entity: "訂單來源"),
+            paymentMethods: uniquelyKeyed(paymentMethods, entity: "付款方式")
+        )
+    }
+
+    /// 把成對的鍵與值轉成字典，鍵重複時記錄測試問題，避免合併重複記錄後讓筆數斷言失效
+    ///
+    /// - Parameters:
+    ///   - pairs: 鍵與值的配對
+    ///   - entity: 重複時顯示在測試問題中的記錄種類
+    /// - Returns: 以鍵對應值的字典，重複的鍵保留先出現的值
+    func uniquelyKeyed<Value>(_ pairs: [(String, Value)], entity: String) -> [String: Value] {
+        let dictionary = Dictionary(pairs) { first, _ in first }
+        #expect(dictionary.count == pairs.count, "遷移後的\(entity)記錄出現重複的鍵")
+        return dictionary
     }
 }

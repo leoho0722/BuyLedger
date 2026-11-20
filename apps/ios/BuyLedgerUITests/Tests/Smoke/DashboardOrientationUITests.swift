@@ -20,7 +20,7 @@ final class DashboardOrientationUITests: BLUITestCase {
     func testRotateToLandscape_含開團與訂單資料_首頁符合裝置版面() throws {
         // Given
         let app = try launch(LaunchOptions(seed: .campaignsWithOrders))
-        let dashboard = try DashboardScreen.open(in: app)
+        let dashboard = try DashboardScreen(app: app).open()
         try requireCondition(dashboard.waitUntilReady(), in: app, "直向啟動後總覽內容未就緒")
         let navigator = AppNavigator(app: app)
         let expectedLayout = try navigator.rootLayout()

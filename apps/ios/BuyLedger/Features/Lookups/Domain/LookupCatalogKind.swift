@@ -21,6 +21,9 @@ enum LookupCatalogKind: CaseIterable, Sendable {
 
     /// 對帳狀態主檔
     case reconciliationStatus
+
+    /// 費用項目主檔
+    case feeItem
 }
 
 // MARK: - Computed Properties
@@ -41,6 +44,9 @@ extension LookupCatalogKind {
 
         case .reconciliationStatus:
             "orders.lookup.label.reconciliationStatuses"
+
+        case .feeItem:
+            "orders.lookup.label.feeItems"
         }
     }
 
@@ -58,23 +64,9 @@ extension LookupCatalogKind {
 
         case .reconciliationStatus:
             "orders.edit.label.reconciliationStatus"
-        }
-    }
 
-    /// 更多頁主檔入口的說明文字
-    var entrySubtitle: LocalizedStringResource {
-        switch self {
-        case .orderSource:
-            "orders.lookup.message.manageOrderSources"
-
-        case .category:
-            "orders.lookup.message.manageItemCategories"
-
-        case .paymentMethod:
-            "orders.lookup.message.managePaymentMethods"
-
-        case .reconciliationStatus:
-            "orders.lookup.message.manageReconciliationStatuses"
+        case .feeItem:
+            "orders.lookup.label.feeItem"
         }
     }
 
@@ -92,6 +84,9 @@ extension LookupCatalogKind {
 
         case .reconciliationStatus:
             "checkmark.seal"
+
+        case .feeItem:
+            "percent"
         }
     }
 
@@ -109,6 +104,9 @@ extension LookupCatalogKind {
 
         case .reconciliationStatus:
             "orders.edit.label.addStatus"
+
+        case .feeItem:
+            "orders.edit.label.addFeeItem"
         }
     }
 
@@ -126,6 +124,9 @@ extension LookupCatalogKind {
 
         case .reconciliationStatus:
             "orders.edit.label.reconciliationStatuses"
+
+        case .feeItem:
+            "orders.edit.label.feeItems"
         }
     }
 
@@ -143,6 +144,9 @@ extension LookupCatalogKind {
 
         case .reconciliationStatus:
             "orders.lookup.message.useAddReconciliation"
+
+        case .feeItem:
+            "orders.lookup.message.useAddFeeItem"
         }
     }
 
@@ -160,6 +164,9 @@ extension LookupCatalogKind {
 
         case .reconciliationStatus:
             "orders.edit.label.addStatus"
+
+        case .feeItem:
+            "orders.edit.label.addFeeItem"
         }
     }
 
@@ -177,6 +184,9 @@ extension LookupCatalogKind {
 
         case .reconciliationStatus:
             "orders.lookup.message.enterNewReconciliation"
+
+        case .feeItem:
+            "orders.lookup.message.enterNewFeeItem"
         }
     }
 
@@ -194,6 +204,9 @@ extension LookupCatalogKind {
 
         case .reconciliationStatus:
             "orders.edit.label.reconciliationStatusName"
+
+        case .feeItem:
+            "orders.edit.label.feeItemName"
         }
     }
 }

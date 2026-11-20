@@ -14,10 +14,10 @@ final class OptionPickerCurrencyUITests: BLUITestCase {
     // MARK: - Properties
 
     /// 測試使用的幣別原始值
-    private static let currencyCode = "TWD"
+    private let currencyCode = "TWD"
 
     /// 搜尋後應被濾除的對照幣別原始值 (預設幣別清單中排在 TWD 之後的第一個)
-    private static let nonTargetCurrencyCode = "KRW"
+    private let nonTargetCurrencyCode = "KRW"
 
     /// 驗證設定頁幣別選擇器在正體中文下，列標題顯示「新台幣」
     ///
@@ -27,7 +27,7 @@ final class OptionPickerCurrencyUITests: BLUITestCase {
         let picker = try openPicker(.settings, language: .traditionalChinese)
 
         // When
-        let label = try picker.optionLabel(for: Self.currencyCode)
+        let label = try picker.optionLabel(for: currencyCode)
 
         // Then
         XCTAssertEqual(label, "新台幣")
@@ -71,7 +71,7 @@ final class OptionPickerCurrencyUITests: BLUITestCase {
         let picker = try openPicker(.settings, language: .english)
 
         // When
-        let label = try picker.optionLabel(for: Self.currencyCode)
+        let label = try picker.optionLabel(for: currencyCode)
 
         // Then
         XCTAssertEqual(label, "TWD")
@@ -115,7 +115,7 @@ final class OptionPickerCurrencyUITests: BLUITestCase {
         let picker = try openPicker(.quote, language: .traditionalChinese)
 
         // When
-        let label = try picker.optionLabel(for: Self.currencyCode)
+        let label = try picker.optionLabel(for: currencyCode)
 
         // Then
         XCTAssertEqual(label, "新台幣")
@@ -159,7 +159,7 @@ final class OptionPickerCurrencyUITests: BLUITestCase {
         let picker = try openPicker(.quote, language: .english)
 
         // When
-        let label = try picker.optionLabel(for: Self.currencyCode)
+        let label = try picker.optionLabel(for: currencyCode)
 
         // Then
         XCTAssertEqual(label, "TWD")
@@ -203,7 +203,7 @@ final class OptionPickerCurrencyUITests: BLUITestCase {
         let picker = try openPicker(.fx, language: .traditionalChinese)
 
         // When
-        let label = try picker.optionLabel(for: Self.currencyCode)
+        let label = try picker.optionLabel(for: currencyCode)
 
         // Then
         XCTAssertEqual(label, "新台幣")
@@ -247,7 +247,7 @@ final class OptionPickerCurrencyUITests: BLUITestCase {
         let picker = try openPicker(.fx, language: .english)
 
         // When
-        let label = try picker.optionLabel(for: Self.currencyCode)
+        let label = try picker.optionLabel(for: currencyCode)
 
         // Then
         XCTAssertEqual(label, "TWD")
@@ -291,7 +291,7 @@ final class OptionPickerCurrencyUITests: BLUITestCase {
         let picker = try openPicker(.orderEdit, language: .traditionalChinese)
 
         // When
-        let label = try picker.optionLabel(for: Self.currencyCode)
+        let label = try picker.optionLabel(for: currencyCode)
 
         // Then
         XCTAssertEqual(label, "新台幣")
@@ -335,7 +335,7 @@ final class OptionPickerCurrencyUITests: BLUITestCase {
         let picker = try openPicker(.orderEdit, language: .english)
 
         // When
-        let label = try picker.optionLabel(for: Self.currencyCode)
+        let label = try picker.optionLabel(for: currencyCode)
 
         // Then
         XCTAssertEqual(label, "TWD")
@@ -419,7 +419,7 @@ private extension OptionPickerCurrencyUITests {
         )
         switch destination {
         case .settings:
-            let settings = try SettingsScreen.open(in: app, file: file, line: line)
+            let settings = try SettingsScreen(app: app).open(file: file, line: line)
             try requireCondition(
                 settings.waitUntilReady(),
                 in: app,
@@ -430,7 +430,7 @@ private extension OptionPickerCurrencyUITests {
             return try settings.openDefaultCurrency(file: file, line: line)
 
         case .quote:
-            let quote = try QuoteScreen.open(in: app, file: file, line: line)
+            let quote = try QuoteScreen(app: app).open(file: file, line: line)
             try requireCondition(
                 quote.waitUntilReady(),
                 in: app,
@@ -441,7 +441,7 @@ private extension OptionPickerCurrencyUITests {
             return try quote.openCurrencyPicker(file: file, line: line)
 
         case .fx:
-            let fx = try FxScreen.open(in: app, file: file, line: line)
+            let fx = try FxScreen(app: app).open(file: file, line: line)
             try requireCondition(
                 fx.waitUntilReady(),
                 in: app,
@@ -452,7 +452,7 @@ private extension OptionPickerCurrencyUITests {
             return try fx.openCurrencyPicker(file: file, line: line)
 
         case .orderEdit:
-            let orders = try OrdersScreen.open(in: app, file: file, line: line)
+            let orders = try OrdersScreen(app: app).open(file: file, line: line)
             try requireCondition(
                 orders.waitUntilReady(),
                 in: app,
@@ -478,9 +478,9 @@ private extension OptionPickerCurrencyUITests {
         line: UInt = #line
     ) throws(UITestError) {
         try requireCondition(
-            picker.hasOption(Self.nonTargetCurrencyCode),
+            picker.hasOption(nonTargetCurrencyCode),
             in: picker.app,
-            "搜尋前幣別選擇器沒有對照幣別「\(Self.nonTargetCurrencyCode)」",
+            "搜尋前幣別選擇器沒有對照幣別「\(nonTargetCurrencyCode)」",
             file: file,
             line: line
         )
@@ -498,10 +498,15 @@ private extension OptionPickerCurrencyUITests {
         file: StaticString = #filePath,
         line: UInt = #line
     ) throws(UITestError) {
-        let label = try picker.optionLabel(for: Self.currencyCode, file: file, line: line)
-        XCTAssertNotNil(label, "搜尋後應保留 TWD 列", file: file, line: line)
+        let label = try picker.optionLabel(for: currencyCode, file: file, line: line)
+        XCTAssertNotNil(
+            label,
+            "搜尋後應保留 TWD 列",
+            file: file,
+            line: line
+        )
         XCTAssertTrue(
-            picker.waitForOptionDismissal(Self.nonTargetCurrencyCode),
+            picker.waitForOptionDismissal(nonTargetCurrencyCode),
             "搜尋後不應保留 KRW 列",
             file: file,
             line: line

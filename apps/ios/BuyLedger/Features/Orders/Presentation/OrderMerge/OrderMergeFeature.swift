@@ -43,7 +43,7 @@ struct OrderMergeFeature {
         var selectedPhotoIndices: Set<Int> = []
 
         /// 載入雙方照片失敗時顯示一次性說明對話框
-        @Presents var photoLoadFailureAlert: AlertState<Action.Alert>?
+        @Presents var destination: Destination.State?
 
         /// sheet item 的穩定識別值
         let id: UUID
@@ -67,7 +67,15 @@ struct OrderMergeFeature {
         /// - Parameter locale: App 選定、用於日期區段標題的語系
         /// - Returns: 依日期由新到舊排序的候選區段
         func candidateSections(locale: Locale) -> [OrderDateSection] {
-            OrderDateSection.group(
+            let query = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
+            let filteredCandidates = query.isEmpty
+                ? candidates
+                : candidates.filter {
+                    ([$0.id, $0.customer.name] + $0.categories + $0.items.map(\.name))
+                        .joined(separator: " ")
+                        .localizedStandardContains(query)
+                }
+            return OrderDateSection.group(
                 filteredCandidates,
                 referenceDate: dateContext.now,
                 calendar: dateContext.calendar,
@@ -94,20 +102,6 @@ struct OrderMergeFeature {
                 defaultValue: "\(primary.currency.rawValue)\(primary.customer.name)"
             )
         }
-
-        /// 依搜尋字串過濾後的候選清單；比對客戶名稱、單號、類別與商品名稱
-        private var filteredCandidates: [LedgerOrder] {
-            let query = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
-            guard !query.isEmpty else {
-                return candidates
-            }
-
-            return candidates.filter {
-                ([$0.id, $0.customer.name] + $0.categories + $0.items.map(\.name))
-                    .joined(separator: " ")
-                    .localizedStandardContains(query)
-            }
-        }
     }
 
     // MARK: - Action
@@ -131,15 +125,15 @@ struct OrderMergeFeature {
         /// - Parameter action: 要回報給父層的結果
         case delegate(Delegate)
 
-        /// 照片載入失敗對話框的呈現／關閉
+        /// 照片載入失敗提示的呈現事件
         ///
-        /// - Parameter action: 對話框的呈現或操作事件
-        case photoLoadFailureAlert(PresentationAction<Alert>)
+        /// - Parameter action: Destination 的呈現或操作事件
+        case destination(PresentationAction<Destination.Action>)
 
         /// 雙方照片的載入結果；失敗時停留在候選步驟，使用者可重新選取候選訂單
         ///
         /// - Parameter result: 成功帶回被選為副訂單的候選與串接照片，失敗帶回錯誤
-        case candidatePhotosResponse(Result<CandidatePhotos, any Error>)
+        case candidatePhotosResponse(Result<CandidatePhotos, PersistenceError>)
 
         /// 候選選擇與照片挑選畫面的操作
         @CasePathable
@@ -177,11 +171,6 @@ struct OrderMergeFeature {
             ///   - keptPhotos: 合併後保留的照片
             case completed(primary: LedgerOrder, secondary: LedgerOrder, keptPhotos: [Data])
         }
-
-        /// 照片載入失敗提示的操作
-        enum Alert: Equatable {
-
-        }
     }
 
     // MARK: - Dependencies
@@ -199,7 +188,7 @@ struct OrderMergeFeature {
         BindingReducer()
 
         Reduce(core)
-            .ifLet(\.$photoLoadFailureAlert, action: \.photoLoadFailureAlert)
+            .ifLet(\.$destination, action: \.destination)
     }
 }
 
@@ -207,14 +196,29 @@ struct OrderMergeFeature {
 
 extension OrderMergeFeature {
 
-    /// 合併流程的步驟
-    enum Step: Hashable {
+    /// 訂單合併候選畫面可呈現的確認或提示
+    @Reducer
+    enum Destination {
 
-        /// 選擇要合併的第二筆訂單
-        case selectCandidate
+        /// 顯示確認或提示的 alert
+        ///
+        /// - Parameter alert: 要呈現的標題、訊息與按鈕
+        @ReducerCaseIgnored case alert(AlertState<Alert>)
 
-        /// 照片合計超過上限時的照片挑選
-        case selectPhotos
+        /// Destination 可接收的 alert 事件
+        @CasePathable
+        enum Action {
+
+            /// alert 的按鈕事件
+            ///
+            /// - Parameter action: 使用者選取的選項
+            case alert(Alert)
+        }
+
+        /// 照片載入失敗提示沒有需要處理的按鈕動作
+        enum Alert: Equatable {
+
+        }
     }
 
     /// 選定副訂單後載入的雙方照片，照片已依主前副後串接
@@ -226,7 +230,43 @@ extension OrderMergeFeature {
         /// 主訂單照片在前、副訂單照片在後的串接結果
         let photos: [Data]
     }
+
+    /// 合併流程的步驟
+    enum Step: Hashable {
+
+        /// 選擇要合併的第二筆訂單
+        case selectCandidate
+
+        /// 照片合計超過上限時的照片挑選
+        case selectPhotos
+    }
 }
+
+// MARK: - Internal Method
+
+extension OrderMergeFeature.Destination.State {
+
+    /// 建立合併候選照片載入失敗的提示
+    ///
+    /// - Returns: 包含照片載入失敗提示的 Destination state
+    static func photoLoadFailure() -> Self {
+        .alert(
+            AlertState {
+                TextState("orders.list.label.operationFailed")
+            } actions: {
+                ButtonState(role: .cancel) {
+                    TextState("orders.merge.label.ok")
+                }
+            } message: {
+                TextState("orders.merge.message.orderPhotosLoaded")
+            }
+        )
+    }
+}
+
+// MARK: - Equatable
+
+extension OrderMergeFeature.Destination.State: Equatable {}
 
 // MARK: - Private Method
 
@@ -252,7 +292,16 @@ private extension OrderMergeFeature {
             return fetchCandidatePhotos(for: id, state: state)
 
         case .view(.photoToggled(let index)):
-            return toggleSelectedPhoto(at: index, state: &state)
+            guard state.combinedPhotos.indices.contains(index) else {
+                return .none
+            }
+            if state.selectedPhotoIndices.contains(index) {
+                state.selectedPhotoIndices.remove(index)
+            } else if state.selectedPhotoIndices.count < LedgerOrder.maxPhotoCount {
+                // 已達上限時忽略新增勾選，確保保留照片永不超過上限
+                state.selectedPhotoIndices.insert(index)
+            }
+            return .none
 
         case .view(.photoStepConfirmTapped):
             return confirmSelectedPhotos(in: state)
@@ -268,22 +317,14 @@ private extension OrderMergeFeature {
         case .delegate:
             return .none
 
-        case .photoLoadFailureAlert:
+        case .destination:
             return .none
 
         case .candidatePhotosResponse(.success(let loaded)):
             return completeOrSelectPhotos(loaded, state: &state)
 
         case .candidatePhotosResponse(.failure):
-            state.photoLoadFailureAlert = AlertState {
-                TextState("orders.list.label.operationFailed")
-            } actions: {
-                ButtonState(role: .cancel) {
-                    TextState("orders.merge.label.ok")
-                }
-            } message: {
-                TextState("orders.merge.message.orderPhotosLoaded")
-            }
+            state.destination = .photoLoadFailure()
             return .none
         }
     }
@@ -304,13 +345,9 @@ private extension OrderMergeFeature {
         let secondaryID = secondary.id
         let orderService = orderService
         return .run { send in
-            do {
-                async let primaryPhotosTask = orderService.fetchOrderPhotos(primaryID)
-                async let secondaryPhotosTask = orderService.fetchOrderPhotos(secondaryID)
-                let (primaryPhotos, secondaryPhotos) = try await (
-                    primaryPhotosTask,
-                    secondaryPhotosTask
-                )
+            do throws(PersistenceError) {
+                let primaryPhotos = try await orderService.fetchOrderPhotos(primaryID)
+                let secondaryPhotos = try await orderService.fetchOrderPhotos(secondaryID)
                 let photos = CandidatePhotos(
                     secondary: secondary,
                     photos: primaryPhotos + secondaryPhotos
@@ -321,26 +358,6 @@ private extension OrderMergeFeature {
                 await send(.candidatePhotosResponse(.failure(error)))
             }
         }
-    }
-
-    /// 切換照片的保留狀態；已達上限時不再新增勾選
-    ///
-    /// - Parameters:
-    ///   - index: 照片在串接照片中的位置
-    ///   - state: 合併流程的目前狀態，直接就地修改
-    /// - Returns: 沒有後續 Effect，固定為 `.none`
-    func toggleSelectedPhoto(at index: Int, state: inout State) -> Effect<Action> {
-        guard state.combinedPhotos.indices.contains(index) else {
-            return .none
-        }
-
-        if state.selectedPhotoIndices.contains(index) {
-            state.selectedPhotoIndices.remove(index)
-        } else if state.selectedPhotoIndices.count < LedgerOrder.maxPhotoCount {
-            // 已達上限時忽略新增勾選，確保保留照片永不超過上限
-            state.selectedPhotoIndices.insert(index)
-        }
-        return .none
     }
 
     /// 以目前勾選的照片完成合併，交給父層開啟確認表單

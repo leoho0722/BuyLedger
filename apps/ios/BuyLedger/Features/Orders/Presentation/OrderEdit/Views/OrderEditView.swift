@@ -47,7 +47,7 @@ struct OrderEditView: View {
         }
         // 有未儲存變更時阻擋下滑關閉，取消鍵交由 reducer 呈現捨棄確認
         .interactiveDismissDisabled(store.isDirty)
-        .alert($store.scope(state: \.discardConfirmation, action: \.discardConfirmation))
+        .alert($store.scope(state: \.$destination, action: \.destination).alert)
     }
 }
 
@@ -126,14 +126,9 @@ private extension OrderEditView {
 
 private extension OrderEditView {
 
-    /// 只負責選項清單、選擇器路由與選取請求的子 store
-    var pickerStore: StoreOf<OrderEditPickersFeature> {
-        store.scope(state: \.pickers, action: \.pickers)
-    }
-
     /// 訂單編輯表單的選擇器導覽路徑
     var pickerPath: Binding<[OrderEditPickersFeature.State.PickerRoute]> {
-        @Bindable var bindablePickers = pickerStore
+        @Bindable var bindablePickers = store.scope(state: \.pickers, action: \.pickers)
         return Binding {
             bindablePickers.pickerRoute.map {
                 [$0]

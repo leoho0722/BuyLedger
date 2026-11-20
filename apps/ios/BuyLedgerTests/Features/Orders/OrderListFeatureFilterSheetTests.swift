@@ -321,7 +321,7 @@ struct OrderListFeatureFilterSheetTests {
                 paymentMethod: nil
             )
         }
-        let expectedConfirmation = AlertState<OrderFilterFeature.Action.FilterDiscardAlert> {
+        let expectedConfirmation = AlertState<OrderFilterFeature.Destination.Alert> {
             TextState("orders.list.label.discardChanges")
         } actions: {
             ButtonState(role: .destructive, action: .discard) {
@@ -344,14 +344,12 @@ struct OrderListFeatureFilterSheetTests {
         // When
         await store.send(.destination(.presented(.filterSheet(.view(.filterCancelTapped))))) {
             $0.destination?.modify(\.filterSheet) {
-                $0.filterDiscardConfirmation = expectedConfirmation
+                $0.destination = .alert(expectedConfirmation)
             }
         }
 
         // Then
-        #expect(
-            store.state.destination?.filterSheet?.filterDiscardConfirmation == expectedConfirmation
-        )
+        #expect(store.state.destination?.filterSheet?.destination?.alert == expectedConfirmation)
         #expect(store.state.destination != nil)
     }
 
@@ -370,7 +368,7 @@ struct OrderListFeatureFilterSheetTests {
         }
         let confirmation = OrdersFeatureTestSupport.expectedDiscardAlert()
         state.destination?.modify(\.filterSheet) {
-            $0.filterDiscardConfirmation = confirmation
+            $0.destination = .alert(confirmation)
         }
 
         let store = TestStore(initialState: state) {
@@ -379,13 +377,12 @@ struct OrderListFeatureFilterSheetTests {
             $0.date = .constant(TestDependencies.fixedNow)
             $0.calendar = TestDependencies.fixedCalendar
         }
+        let discard: OrderFilterFeature.Action = .destination(.presented(.alert(.discard)))
 
         // When
-        await store.send(
-            .destination(.presented(.filterSheet(.filterDiscardConfirmation(.presented(.discard)))))
-        ) {
+        await store.send(.destination(.presented(.filterSheet(discard)))) {
             $0.destination?.modify(\.filterSheet) {
-                $0.filterDiscardConfirmation = nil
+                $0.destination = nil
                 $0.pendingFilterSelection.datePeriod = .all
                 $0.pendingFilterSelection.categories = []
                 $0.pendingFilterSelection.paymentMethod = nil

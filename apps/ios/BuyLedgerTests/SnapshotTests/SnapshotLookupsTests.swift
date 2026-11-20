@@ -12,7 +12,7 @@ import Testing
 
 @testable import BuyLedger
 
-/// `LookupManagementView` 與 `LookupNameEditorSheet` 的快照測試，涵蓋主檔管理畫面與名稱編輯工作表
+/// 主檔管理畫面 (`LookupManagementView`、`FeeItemManagementView`) 與 `LookupNameEditorSheet` 的快照測試
 ///
 /// - Note: `testName` 沿用既有基準圖的檔名，改名後仍對應原基準圖
 @MainActor
@@ -76,6 +76,37 @@ struct SnapshotLookupsTests {
                     of: view,
                     as: .image(drawHierarchyInKeyWindow: true),
                     testName: "lookupManagementEmptyBaseline()"
+                )
+            }
+        }
+    }
+
+    // spectra-scenario: lookup-management / Empty fee item list
+    /// 驗證費用項目主檔為空時，費用項目管理頁顯示空狀態，畫面符合基準圖
+    @Test
+    func feeItemManagementView_費用項目為空_顯示空狀態() async {
+        await LookupCatalog.withIsolatedStorage {
+            TestDependencies.withFixedNow {
+                // Given
+                var state = FeeItemManagementFeature.State()
+                state.hasLoaded = true
+
+                // When
+                let view = NavigationStack {
+                    FeeItemManagementView(
+                        store: Store(initialState: state) {
+                            EmptyReducer()
+                        }
+                    )
+                }
+                    .environment(\.locale, AppLanguage.traditionalChinese.locale)
+                    .frame(width: 393, height: 852)
+
+                // Then
+                assertSnapshot(
+                    of: view,
+                    as: .image(drawHierarchyInKeyWindow: true),
+                    testName: "feeItemManagementEmptyBaseline()"
                 )
             }
         }

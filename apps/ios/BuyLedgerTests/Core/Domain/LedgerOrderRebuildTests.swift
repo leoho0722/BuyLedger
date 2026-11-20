@@ -18,9 +18,9 @@ struct LedgerOrderRebuildTests {
     @Test
     func renamingPaymentMethod_改名_只替換付款方式其餘不變() {
         // Given
-        let order = Self.makeOrder()
+        let order = makeOrder()
         let newName = "新付款方式"
-        let expected = Self.makeOrder(paymentMethod: newName)
+        let expected = makeOrder(paymentMethod: newName)
 
         // When
         let result = order.renamingPaymentMethod(to: newName)
@@ -33,9 +33,9 @@ struct LedgerOrderRebuildTests {
     @Test
     func renamingOrderSource_改名_只替換訂單來源其餘不變() {
         // Given
-        let order = Self.makeOrder()
+        let order = makeOrder()
         let newName = "新來源"
-        let expected = Self.makeOrder(orderSource: newName)
+        let expected = makeOrder(orderSource: newName)
 
         // When
         let result = order.renamingOrderSource(to: newName)
@@ -48,8 +48,8 @@ struct LedgerOrderRebuildTests {
     @Test
     func renamingCategory_改名指定類別_只替換該類別其餘不變() {
         // Given
-        let order = Self.makeOrder()
-        let expected = Self.makeOrder(categories: ["新類別A", "類別B"])
+        let order = makeOrder()
+        let expected = makeOrder(categories: ["新類別A", "類別B"])
 
         // When
         let result = order.renamingCategory(from: "類別A", to: "新類別A")
@@ -62,9 +62,9 @@ struct LedgerOrderRebuildTests {
     @Test
     func renamingReconciliationStatus_改名_只替換對帳狀態其餘不變() {
         // Given
-        let order = Self.makeOrder()
+        let order = makeOrder()
         let newName = "新對帳狀態"
-        let expected = Self.makeOrder(reconciliationStatus: newName)
+        let expected = makeOrder(reconciliationStatus: newName)
 
         // When
         let result = order.renamingReconciliationStatus(to: newName)
@@ -77,8 +77,8 @@ struct LedgerOrderRebuildTests {
     @Test
     func renamingCampaign_改名指定開團_只替換該開團其餘不變() {
         // Given
-        let order = Self.makeOrder()
-        let expected = Self.makeOrder(campaignNames: ["新開團A", "開團B"])
+        let order = makeOrder()
+        let expected = makeOrder(campaignNames: ["新開團A", "開團B"])
 
         // When
         let result = order.renamingCampaign(from: "開團A", to: "新開團A")
@@ -91,8 +91,8 @@ struct LedgerOrderRebuildTests {
     @Test
     func removingCampaign_移除開團_只剔除該開團其餘不變() {
         // Given
-        let order = Self.makeOrder()
-        let expected = Self.makeOrder(campaignNames: ["開團A"])
+        let order = makeOrder()
+        let expected = makeOrder(campaignNames: ["開團A"])
 
         // When
         let result = order.removingCampaign("開團B")
@@ -105,13 +105,13 @@ struct LedgerOrderRebuildTests {
     @Test
     func applyingPaymentMethodFlags_無卡付款_只正規化對帳狀態與貨到付款旗標() {
         // Given
-        let order = Self.makeOrder(reconciliationStatus: "  對帳A  ")
+        let order = makeOrder(reconciliationStatus: "  對帳A  ")
         let flags = PaymentMethodFlags(
             isCardless: true,
             isBankTransfer: false,
             isCashOnDelivery: false
         )
-        let expected = Self.makeOrder(reconciliationStatus: "對帳A", isCashOnDelivery: false)
+        let expected = makeOrder(reconciliationStatus: "對帳A", isCashOnDelivery: false)
 
         // When
         let result = order.applyingPaymentMethodFlags(flags)
@@ -124,8 +124,8 @@ struct LedgerOrderRebuildTests {
     @Test
     func withStatus_變更狀態_只替換訂單狀態其餘不變() {
         // Given
-        let order = Self.makeOrder()
-        let expected = Self.makeOrder(status: .delivered)
+        let order = makeOrder()
+        let expected = makeOrder(status: .delivered)
 
         // When
         let result = order.withStatus(.delivered)
@@ -138,8 +138,8 @@ struct LedgerOrderRebuildTests {
     @Test
     func withPaymentReceiptStatus_變更收款狀態_只替換收款狀態其餘不變() {
         // Given
-        let order = Self.makeOrder()
-        let expected = Self.makeOrder(paymentReceiptStatus: .pending)
+        let order = makeOrder()
+        let expected = makeOrder(paymentReceiptStatus: .pending)
 
         // When
         let result = order.withPaymentReceiptStatus(.pending)
@@ -182,8 +182,9 @@ private extension LedgerOrderRebuildTests {
     ///   - isCashOnDelivery: 是否為貨到付款
     ///   - photos: 訂單照片
     ///   - mergedSourceIDs: 合併前的訂單編號
+    ///   - feeEntries: 費用快照
     /// - Returns: 測試用訂單
-    static func makeOrder(
+    func makeOrder(
         id: String = "rebuild-1",
         customer: LedgerCustomer = LedgerCustomer(name: "重建客戶", initials: "RC", tier: .vip),
         status: OrderStatus = .shipping,
@@ -216,7 +217,25 @@ private extension LedgerOrderRebuildTests {
         paymentReceiptStatus: PaymentReceiptStatus = .received,
         isCashOnDelivery: Bool = true,
         photos: [Data] = [Data([1])],
-        mergedSourceIDs: [String] = ["m1"]
+        mergedSourceIDs: [String] = ["m1"],
+        feeEntries: [OrderFeeEntry] = [
+            OrderFeeEntry(
+                name: "平台手續費",
+                calculation: .rate,
+                rateBase: .chargedAmount,
+                rounding: .roundUp,
+                value: Decimal.literal("0.05"),
+                origin: .orderSource
+            ),
+            OrderFeeEntry(
+                name: "包材費",
+                calculation: .fixedAmount,
+                rateBase: .chargedAmount,
+                rounding: .unrounded,
+                value: 30,
+                origin: .other
+            ),
+        ]
     ) -> LedgerOrder {
         LedgerOrder.fixture(
             id: id,
@@ -244,7 +263,8 @@ private extension LedgerOrderRebuildTests {
             paymentReceiptStatus: paymentReceiptStatus,
             isCashOnDelivery: isCashOnDelivery,
             photos: photos,
-            mergedSourceIDs: mergedSourceIDs
+            mergedSourceIDs: mergedSourceIDs,
+            feeEntries: feeEntries
         )
     }
 }

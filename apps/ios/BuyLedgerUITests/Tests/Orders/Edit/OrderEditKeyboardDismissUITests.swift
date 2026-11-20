@@ -17,7 +17,7 @@ final class OrderEditKeyboardDismissUITests: BLUITestCase {
     func testSubmitCustomerName_文字鍵盤顯示中_按return收起鍵盤() throws {
         // Given
         let app = try launch(LaunchOptions(seed: .lookupsOnly))
-        let edit = try OrdersScreen.open(in: app).tapAddOrder()
+        let edit = try OrdersScreen(app: app).open().tapAddOrder()
         try edit.typeCustomerName("測試客戶")
         let keyboard = app.keyboards.firstMatch
         try requireCondition(keyboard.waitForExistence(timeout: 5), in: app, "輸入後鍵盤未呈現")
@@ -35,7 +35,7 @@ final class OrderEditKeyboardDismissUITests: BLUITestCase {
     func testTapNumericKeyboardDone_數字鍵盤顯示中_收起鍵盤() throws {
         // Given
         let app = try launch(LaunchOptions(seed: .lookupsOnly))
-        let edit = try OrdersScreen.open(in: app).tapAddOrder()
+        let edit = try OrdersScreen(app: app).open().tapAddOrder()
         try edit.typeChargedAmount("123", shouldDismissKeyboard: false)
         try requireCondition(
             app.waitForNumericKeyboardPresentation(timeout: 5),

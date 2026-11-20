@@ -15,7 +15,7 @@ struct InsightsScreen {
     /// 分段的宣告序位，對齊 `InsightsDateRange`
     ///
     /// - Note: 順序須與 App 端 `InsightsDateRange.allCases` 一致
-    private static let rangeOrder = ["thirtyDays", "sixMonths", "twelveMonths"]
+    private let rangeOrder = ["thirtyDays", "sixMonths", "twelveMonths"]
 
     /// 受測 App
     let app: XCUIApplication
@@ -29,19 +29,14 @@ extension InsightsScreen {
     /// 切到分析分頁，等待目前的前景內容、空狀態或載入失敗就緒
     ///
     /// - Parameters:
-    ///   - app: 受測 App
     ///   - file: 失敗時回報的檔案位置
     ///   - line: 失敗時回報的行號
     /// - Returns: 已進入前景的分析畫面
     /// - Throws: 分頁無法切換或目的地未就緒時丟出測試錯誤
     @discardableResult
-    static func open(
-        in app: XCUIApplication,
-        file: StaticString = #filePath,
-        line: UInt = #line
-    ) throws(UITestError) -> InsightsScreen {
+    func open(file: StaticString = #filePath, line: UInt = #line) throws(UITestError) -> Self {
         try RootNavigationScreen(app: app).goToInsights(file: file, line: line)
-        return InsightsScreen(app: app)
+        return self
     }
 
     /// 載入分析版面所需元素並回傳同一快照要讀取的 identifier
@@ -101,11 +96,11 @@ extension InsightsScreen {
             return
         }
 
-        if let index = Self.rangeOrder.firstIndex(of: rangeID) {
+        if let index = rangeOrder.firstIndex(of: rangeID) {
             let segments = app.segmentedControls.buttons
-            guard segments.count == Self.rangeOrder.count else {
+            guard segments.count == rangeOrder.count else {
                 let message = """
-                    分析期間分段數 \(segments.count) 與宣告的 \(Self.rangeOrder.count) 個不符，\
+                    分析期間分段數 \(segments.count) 與宣告的 \(rangeOrder.count) 個不符，\
                     無法依位置點選
                     """
                 try app.stopWithDiagnostics(message, file: file, line: line)
@@ -133,8 +128,8 @@ extension InsightsScreen {
             return byID.isSelected
         }
         let segments = app.segmentedControls.buttons
-        guard let index = Self.rangeOrder.firstIndex(of: rangeID),
-              segments.count == Self.rangeOrder.count else {
+        guard let index = rangeOrder.firstIndex(of: rangeID),
+              segments.count == rangeOrder.count else {
             return false
         }
         return segments.element(boundBy: index).isSelected

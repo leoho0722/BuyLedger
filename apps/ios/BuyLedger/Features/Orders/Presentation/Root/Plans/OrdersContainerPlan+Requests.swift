@@ -68,7 +68,7 @@ extension OrdersContainerPlan {
 
         case .aiSummary:
             guard state.aiSummarySettings.isEnabled else {
-                return .present(.aiDisabled)
+                return .present(.aiDisabled())
             }
             return .present(
                 .aiSummary(

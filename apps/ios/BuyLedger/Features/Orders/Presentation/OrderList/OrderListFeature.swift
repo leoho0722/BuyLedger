@@ -45,7 +45,7 @@ struct OrderListFeature {
         /// 多選模式下已勾選的訂單編號集合
         var selectedOrderIDs: Set<LedgerOrder.ID> = []
 
-        /// 主檔端維護、供篩選使用的四種唯讀主檔目錄
+        /// 主檔端維護、供篩選使用的五種唯讀主檔目錄
         @SharedReader(.lookupCatalog) var lookupCatalog: LookupCatalog
 
         /// 是否已完成載入，由載入子層維護

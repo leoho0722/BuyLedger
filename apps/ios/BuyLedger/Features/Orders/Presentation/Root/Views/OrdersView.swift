@@ -68,7 +68,7 @@ private extension OrdersView {
     /// 清單欄內容，依 Orders 自身的水平尺寸分類決定並排或單欄
     @ViewBuilder
     var listContent: some View {
-        if Self.usesRegularList(horizontalSizeClass: horizontalSizeClass) {
+        if horizontalSizeClass == .regular {
             OrdersRegularListContent(store: store, language: language)
         } else {
             OrdersCompactView(store: store, language: language)
@@ -79,6 +79,7 @@ private extension OrdersView {
     var detailContent: some View {
         OrdersRegularDetailColumn(store: store)
             .alert(OrdersView.alertBinding(store: store, isDetail: true))
+            .alert(OrdersView.noticeAlertBinding(store: store, isDetail: true))
     }
 }
 
@@ -99,14 +100,6 @@ extension OrdersView {
 
 extension OrdersView {
 
-    /// 判斷清單是否採並排排列；缺少尺寸分類時退回單欄，清單與詳情仍可由原生返回到達
-    ///
-    /// - Parameter horizontalSizeClass: Orders 自身的水平尺寸分類
-    /// - Returns: 只有 `.regular` 時為 `true`
-    static func usesRegularList(horizontalSizeClass: UserInterfaceSizeClass?) -> Bool {
-        horizontalSizeClass == .regular
-    }
-
     /// 提供目前可見層的 alert 綁定，另一層使用常數 `nil`
     ///
     /// - Parameters:
@@ -118,7 +111,21 @@ extension OrdersView {
             return .constant(nil)
         }
         @Bindable var presentation = store.scope(state: \.presentation, action: \.presentation)
-        return $presentation.scope(state: \.$destination, action: \.destination).alert
+        return $presentation.scope(\.destination?.alert, action: \.destination.alert)
+    }
+
+    /// 提供目前可見層的獨立通知綁定
+    ///
+    /// - Parameters:
+    ///   - store: Orders 容器的狀態與事件來源
+    ///   - isDetail: 是否為目前詳情層
+    /// - Returns: 目前可見層的通知綁定，另一層為常數 `nil`
+    static func noticeAlertBinding(store: StoreOf<OrdersFeature>, isDetail: Bool) -> AlertBinding {
+        guard isDetail == !store.detail.path.isEmpty else {
+            return .constant(nil)
+        }
+        @Bindable var presentation = store.scope(state: \.presentation, action: \.presentation)
+        return $presentation.scope(\.notice, action: \.notice)
     }
 }
 

@@ -24,9 +24,17 @@ struct OrderDraftCustomerTests {
             initials: "PP",
             tier: .vip
         )
-        var editState = OrderEditFeature.State(id: UUID(0), currentDate: TestDependencies.fixedNow)
-        editState.draft.customerName = "王小明"
-        editState.mergeSourceIDs = [primary.id]
+        var draft = OrderDraft(original: nil, currentDate: TestDependencies.fixedNow)
+        draft.customerName = "王小明"
+        let editState = OrderEditFeature.State(
+            id: UUID(0),
+            currentDate: TestDependencies.fixedNow,
+            prefill: OrderEditFeature.State.Prefill(
+                draft: draft,
+                mergeSourceIDs: [primary.id],
+                keptPhotos: []
+            )
+        )
 
         // When
         let result = editState.draft.resolveWriteResult(

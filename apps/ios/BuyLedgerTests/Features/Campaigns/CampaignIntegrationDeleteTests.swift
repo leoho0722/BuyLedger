@@ -77,7 +77,7 @@ struct CampaignIntegrationDeleteTests {
         let expectedFirst = CampaignIntegrationTestSupport.rebuilt(first, campaignNames: [])
         let expectedSecond = CampaignIntegrationTestSupport.rebuilt(second, campaignNames: [])
         let expectedOrders = [expectedFirst, expectedSecond, other]
-        let cascade = OrdersCascadeOperations.Request.campaignDeleted("四月團")
+        let cascade = OrdersCascadeRequest.campaignDeleted("四月團")
         let calls = LockIsolated<[String]>([])
         var initial = CampaignIntegrationTestSupport.makeRootState(
             campaigns: [campaign, otherCampaign],

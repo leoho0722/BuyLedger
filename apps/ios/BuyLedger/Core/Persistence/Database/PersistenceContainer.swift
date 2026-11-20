@@ -107,6 +107,7 @@ extension PersistenceContainer {
         do {
             return try make(isInMemoryOnly: true, storeURL: nil)
         } catch {
+            // 記憶體容器建不起來代表資料庫定義有誤，沒有可退的資料庫，App 無法繼續
             fatalError(
                 "Unable to create the \(context.label) in-memory container: \(error.localizedDescription)"
             )
@@ -163,6 +164,7 @@ private extension PersistenceContainer {
                 AppLogger.persistence.fault(
                     "SwiftData in-memory fallback could not open: \(message, privacy: .public)"
                 )
+                // 連記憶體容器都建不起來代表資料庫定義有誤，沒有可退的資料庫，App 無法繼續
                 fatalError(
                     "SwiftData schema definition is invalid and cannot create an in-memory container."
                 )
@@ -182,7 +184,7 @@ private extension PersistenceContainer {
         isInMemoryOnly: Bool,
         storeURL: URL?
     ) throws(PersistenceError) -> ModelContainer {
-        let schema = Schema(versionedSchema: BuyLedgerSchemaV17.self)
+        let schema = Schema(versionedSchema: BuyLedgerSchemaV18.self)
 
         let configuration: ModelConfiguration
         if let persistentStoreURL = try resolvePersistentStoreURL(

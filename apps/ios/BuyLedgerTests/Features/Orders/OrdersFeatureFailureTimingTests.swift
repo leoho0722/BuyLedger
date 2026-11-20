@@ -21,7 +21,7 @@ struct OrdersFeatureFailureTimingTests {
     @Test(arguments: FormSheet.allCases)
     func presentation_三種表單開啟中收到通知_暫存通知並保留表單(sheet: FormSheet) async {
         // Given
-        let destination = Self.makeTimingDestination(sheet)
+        let destination = makeTimingDestination(sheet)
         var initial = OrdersFeature.State()
         initial.refreshDateContext(
             now: TestDependencies.fixedNow,
@@ -61,7 +61,7 @@ struct OrdersFeatureFailureTimingTests {
             now: TestDependencies.fixedNow,
             calendar: TestDependencies.fixedCalendar
         )
-        initial.presentation.destination = Self.makeTimingDestination(sheet)
+        initial.presentation.destination = makeTimingDestination(sheet)
         initial.presentation.queue.pendingNotice = OrdersFeatureTestSupport.failureNotice("第一則失敗")
         let store = TestStore(initialState: initial) {
             OrdersFeature()
@@ -93,7 +93,7 @@ struct OrdersFeatureFailureTimingTests {
             now: TestDependencies.fixedNow,
             calendar: TestDependencies.fixedCalendar
         )
-        initial.presentation.destination = OrdersFeatureTestSupport.failureNotice("第一則失敗")
+        initial.presentation.notice = OrdersFeatureTestSupport.failureNotice("第一則失敗")
         let store = TestStore(initialState: initial) {
             OrdersFeature()
         } withDependencies: {
@@ -105,9 +105,7 @@ struct OrdersFeatureFailureTimingTests {
         await store.send(.view(.formSheetDismissed))
 
         // Then
-        #expect(
-            store.state.presentation.destination == OrdersFeatureTestSupport.failureNotice("第一則失敗")
-        )
+        #expect(store.state.presentation.notice == OrdersFeatureTestSupport.failureNotice("第一則失敗"))
         #expect(store.state.presentation.queue.isFormClosing == false)
         #expect(store.state.presentation.queue.pendingNotice == nil)
     }
@@ -166,13 +164,11 @@ struct OrdersFeatureFailureTimingTests {
         await store.send(.view(.formSheetDismissed)) {
             $0.presentation.queue.isFormClosing = false
             $0.presentation.queue.pendingNotice = nil
-            $0.presentation.destination = OrdersFeatureTestSupport.failureNotice("第二則失敗")
+            $0.presentation.notice = OrdersFeatureTestSupport.failureNotice("第二則失敗")
         }
 
         // Then
-        #expect(
-            store.state.presentation.destination == OrdersFeatureTestSupport.failureNotice("第二則失敗")
-        )
+        #expect(store.state.presentation.notice == OrdersFeatureTestSupport.failureNotice("第二則失敗"))
         #expect(store.state.presentation.queue.isFormClosing == false)
         #expect(store.state.presentation.queue.isAwaitingMergeConfirmation == false)
         #expect(store.state.presentation.queue.pendingNotice == nil)
@@ -206,9 +202,7 @@ private extension OrdersFeatureFailureTimingTests {
     ///
     /// - Parameter sheet: 要建立的表單種類
     /// - Returns: 可直接指派給訂單分頁狀態的表單
-    static func makeTimingDestination(
-        _ sheet: FormSheet
-    ) -> OrdersPresentationFeature.Destination.State {
+    func makeTimingDestination(_ sheet: FormSheet) -> OrdersPresentationFeature.Destination.State {
         switch sheet {
         case .edit:
             return .edit(

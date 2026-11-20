@@ -13,21 +13,20 @@ final class AISummaryUITests: BLUITestCase {
 
     // MARK: - Properties
 
-    /// AI 未開啟提示 alert 的關閉按鈕文字
-    private static let aiDisabledCloseLabel = "關閉"
-
     /// 驗證未開啟 AI 時點總結入口會呈現提示，按關閉後可返回原畫面
     ///
     /// - Throws: 必要的 UI 操作或提示未呈現時丟出 UITestError.stopped
     func testAiSummaryTapped_AI未開啟_顯示提示且可關閉() throws {
         // Given
+        // AI 未開啟提示 alert 的關閉按鈕文字
+        let aiDisabledCloseLabel = "關閉"
         let app = try launch(LaunchOptions(seed: .fullOrders))
-        let orders = try OrdersScreen.open(in: app)
+        let orders = try OrdersScreen(app: app).open()
 
         // When
         try orders.tapAISummary()
         try requireCondition(app.alertPresented(), in: app, "未開啟 AI 時點總結入口，提示 alert 未呈現")
-        try app.tapAlertButton(label: Self.aiDisabledCloseLabel)
+        try app.tapAlertButton(label: aiDisabledCloseLabel)
 
         // Then
         XCTAssertTrue(app.alertDismissed(), "點「關閉」後未開啟提示 alert 未收回")
@@ -39,7 +38,7 @@ final class AISummaryUITests: BLUITestCase {
     func testAiSummaryTapped_AI已開啟_推出總結且可關閉() throws {
         // Given
         let app = try launch(LaunchOptions(seed: .fullOrders, shouldUseAISummary: true))
-        let orders = try OrdersScreen.open(in: app)
+        let orders = try OrdersScreen(app: app).open()
 
         // When
         let summary = try orders.openAISummary()

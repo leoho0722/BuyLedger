@@ -200,9 +200,16 @@ extension CampaignFeatureTestSupport {
             TextState("campaigns.general.message.allowCalendarAccess")
         }
     }
+}
+
+// MARK: - Internal Method
+
+extension CampaignFeatureTestSupport {
 
     /// 表單有未儲存變更時，按下取消會呈現的捨棄確認
-    static var discardAlert: AlertState<CampaignEditFeature.Action.DiscardAlert> {
+    ///
+    /// - Returns: 捨棄或繼續編輯的確認框
+    static func discardAlert() -> AlertState<CampaignEditFeature.Destination.Alert> {
         AlertState {
             TextState("orders.list.label.discardChanges")
         } actions: {
@@ -216,11 +223,6 @@ extension CampaignFeatureTestSupport {
             TextState("campaigns.edit.message.campaignHasUnsaved")
         }
     }
-}
-
-// MARK: - Internal Method
-
-extension CampaignFeatureTestSupport {
 
     /// 建立沒有任何變更的新增開團表單狀態
     ///

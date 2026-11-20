@@ -28,8 +28,8 @@ final class DashboardLayoutUITests: BLUITestCase {
                 && layout.frames.hero.isAbove(layout.frames.revenue)
                 && isSameRow(layout.frames.revenue, layout.frames.cost)
                 && isSameRow(layout.frames.grossMargin, layout.frames.activeOrders)
-                && isSameColumn(layout.frames.revenue, layout.frames.grossMargin)
-                && isSameColumn(layout.frames.cost, layout.frames.activeOrders)
+                && abs(layout.frames.revenue.minX - layout.frames.grossMargin.minX) <= 1
+                && abs(layout.frames.cost.minX - layout.frames.activeOrders.minX) <= 1
                 && layout.frames.revenue.isAbove(layout.frames.grossMargin)
                 && layout.frames.grossMargin.isAbove(layout.frames.campaign)
                 && layout.frames.activeOrders.isAbove(layout.frames.campaign)
@@ -129,7 +129,7 @@ private extension DashboardLayoutUITests {
         let app = try launch(
             LaunchOptions(seed: .revenueAttribution, contentSizeCategory: contentSizeCategory)
         )
-        let screen = try DashboardScreen.open(in: app)
+        let screen = try DashboardScreen(app: app).open()
         try requireCondition(screen.waitUntilReady(), in: app, "總覽內容未就緒")
         return (app, screen)
     }
@@ -254,15 +254,5 @@ private extension DashboardLayoutUITests {
             && leading.maxX <= trailing.minX
             && leading.minY < trailing.maxY
             && trailing.minY < leading.maxY
-    }
-
-    /// 判斷兩個元素的左緣是否對齊
-    ///
-    /// - Parameters:
-    ///   - upper: 上方元素框線
-    ///   - lower: 下方元素框線
-    /// - Returns: 左緣差距是否不超過一個 point
-    func isSameColumn(_ upper: CGRect, _ lower: CGRect) -> Bool {
-        abs(upper.minX - lower.minX) <= 1
     }
 }

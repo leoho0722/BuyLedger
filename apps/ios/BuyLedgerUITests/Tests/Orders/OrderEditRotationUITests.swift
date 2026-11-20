@@ -18,7 +18,7 @@ final class OrderEditRotationUITests: BLUITestCase {
     func testDraft_編輯草稿與焦點轉向往返_保留草稿焦點與單一Sheet() throws {
         // Given
         let app = try launch(LaunchOptions(seed: .fullOrders))
-        let orders = try OrdersScreen.open(in: app)
+        let orders = try OrdersScreen(app: app).open()
         let detail = try orders.tapOrder(orderID: "BL-2604-017")
         let edit = try detail.openEdit()
         try edit.typeCustomerName("DuoDraft")
@@ -43,11 +43,7 @@ final class OrderEditRotationUITests: BLUITestCase {
         try customerField.appendText("X", in: app)
 
         // Then
-        try requireCondition(
-            edit.customerValue == "DuoDraftX",
-            in: app,
-            "轉向後客戶欄位未保留焦點並接續輸入"
-        )
+        try requireCondition(edit.customerValue == "DuoDraftX", in: app, "轉向後客戶欄位未保留焦點並接續輸入")
 
         // When
         try rotateToPortrait(app)
@@ -65,20 +61,12 @@ final class OrderEditRotationUITests: BLUITestCase {
             in: app,
             "方向改變後 Orders path 標記不存在"
         )
-        try requireCondition(
-            selectedOrderID == "BL-2604-017",
-            in: app,
-            "方向改變後 Orders path 選取不應改變"
-        )
+        try requireCondition(selectedOrderID == "BL-2604-017", in: app, "方向改變後 Orders path 選取不應改變")
 
         // When
         try edit.tapCancel()
 
         // Then
-        try requireCondition(
-            app.alertPresented(timeout: 10),
-            in: app,
-            "取消修改草稿後未顯示既有捨棄確認"
-        )
+        try requireCondition(app.alertPresented(timeout: 10), in: app, "取消修改草稿後未顯示既有捨棄確認")
     }
 }

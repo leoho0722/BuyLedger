@@ -102,7 +102,7 @@ private extension InsightsLayoutUITests {
         seed: LaunchOptions.SeedProfile
     ) throws -> (app: XCUIApplication, screen: InsightsScreen) {
         let app = try launch(LaunchOptions(seed: seed))
-        let screen = try InsightsScreen.open(in: app)
+        let screen = try InsightsScreen(app: app).open()
         try requireCondition(screen.waitUntilReady(), in: app, "分析內容未就緒")
         return (app, screen)
     }

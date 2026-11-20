@@ -29,36 +29,40 @@ struct OrderEditFeatureDiscardTests {
 
         // When
         await store.send(.view(.cancelTapped)) {
-            $0.discardConfirmation = AlertState {
+            $0.destination = .alert(
+                AlertState {
+                    TextState("orders.list.label.discardChanges")
+                } actions: {
+                    ButtonState(role: .destructive, action: .discard) {
+                        TextState("orders.list.label.discardChanges")
+                    }
+                    ButtonState(role: .cancel) {
+                        TextState("orders.list.label.keepEditing")
+                    }
+                } message: {
+                    TextState("orders.edit.message.orderHasUnsaved")
+                }
+            )
+        }
+
+        // Then
+        #expect(store.state.destination?.alert != nil)
+    }
+
+    /// 驗證在捨棄確認框選擇捨棄後，清空確認框並以 `dismiss` 關閉表單，且只呼叫一次
+    @Test
+    func destination_選擇捨棄_關閉表單() async {
+        // Given
+        var initial = OrderEditFeature.State(id: UUID(0), currentDate: TestDependencies.fixedNow)
+        initial.destination = .alert(
+            AlertState {
                 TextState("orders.list.label.discardChanges")
             } actions: {
                 ButtonState(role: .destructive, action: .discard) {
                     TextState("orders.list.label.discardChanges")
                 }
-                ButtonState(role: .cancel) {
-                    TextState("orders.list.label.keepEditing")
-                }
-            } message: {
-                TextState("orders.edit.message.orderHasUnsaved")
             }
-        }
-
-        // Then
-        #expect(store.state.discardConfirmation != nil)
-    }
-
-    /// 驗證在捨棄確認框選擇捨棄後，清空確認框並以 `dismiss` 關閉表單，且只呼叫一次
-    @Test
-    func discardConfirmation_選擇捨棄_關閉表單() async {
-        // Given
-        var initial = OrderEditFeature.State(id: UUID(0), currentDate: TestDependencies.fixedNow)
-        initial.discardConfirmation = AlertState {
-            TextState("orders.list.label.discardChanges")
-        } actions: {
-            ButtonState(role: .destructive, action: .discard) {
-                TextState("orders.list.label.discardChanges")
-            }
-        }
+        )
         let dismissCallCount = LockIsolated(0)
         let store = TestStore(initialState: initial) {
             OrderEditFeature()
@@ -71,8 +75,8 @@ struct OrderEditFeatureDiscardTests {
         }
 
         // When
-        await store.send(.discardConfirmation(.presented(.discard))) {
-            $0.discardConfirmation = nil
+        await store.send(.destination(.presented(.alert(.discard)))) {
+            $0.destination = nil
         }
 
         // Then

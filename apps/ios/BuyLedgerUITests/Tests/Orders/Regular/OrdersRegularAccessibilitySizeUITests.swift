@@ -24,7 +24,7 @@ final class OrdersRegularAccessibilitySizeUITests: BLUITestCase {
         let app = try launch(options)
 
         // When
-        _ = try OrdersScreen.open(in: app)
+        _ = try OrdersScreen(app: app).open()
         try XCTSkipUnless(
             try ordersLayout(in: app) == .regular,
             OrdersRegularColumnScopeUITestSupport.layoutScopeReason
@@ -45,7 +45,7 @@ final class OrdersRegularAccessibilitySizeUITests: BLUITestCase {
             contentSizeCategory: .accessibilityExtraExtraExtraLarge
         )
         let app = try launch(options)
-        _ = try OrdersScreen.open(in: app)
+        _ = try OrdersScreen(app: app).open()
         try XCTSkipUnless(
             try ordersLayout(in: app) == .regular,
             OrdersRegularColumnScopeUITestSupport.layoutScopeReason
@@ -64,18 +64,14 @@ final class OrdersRegularAccessibilitySizeUITests: BLUITestCase {
     func testTask_標準字級_篩選區固定在清單捲動範圍上方() throws {
         // Given
         let app = try launch(LaunchOptions(seed: .categoryFilter))
-        let orders = try OrdersScreen.open(in: app)
+        let orders = try OrdersScreen(app: app).open()
         try XCTSkipUnless(
             try ordersLayout(in: app) == .regular,
             OrdersRegularColumnScopeUITestSupport.layoutScopeReason
         )
 
         // When
-        let listFrame = try requireValidFrame(
-            of: orders.rootElement,
-            in: app,
-            context: "訂單清單捲動範圍"
-        )
+        let listFrame = try requireValidFrame(of: orders.rootElement, in: app, context: "訂單清單捲動範圍")
         let clearFrame = try requireValidFrame(
             of: orders.regularClearFiltersButton,
             in: app,
@@ -102,7 +98,7 @@ final class OrdersRegularAccessibilitySizeUITests: BLUITestCase {
                 contentSizeCategory: .accessibilityExtraExtraExtraLarge
             )
         )
-        let orders = try OrdersScreen.open(in: app)
+        let orders = try OrdersScreen(app: app).open()
         try XCTSkipUnless(
             try ordersLayout(in: app) == .regular,
             OrdersRegularColumnScopeUITestSupport.layoutScopeReason
@@ -134,7 +130,7 @@ final class OrdersRegularAccessibilitySizeUITests: BLUITestCase {
                 contentSizeCategory: .accessibilityExtraExtraExtraLarge
             )
         )
-        let orders = try OrdersScreen.open(in: app)
+        let orders = try OrdersScreen(app: app).open()
         try XCTSkipUnless(
             try ordersLayout(in: app) == .regular,
             OrdersRegularColumnScopeUITestSupport.layoutScopeReason
@@ -171,7 +167,7 @@ final class OrdersRegularAccessibilitySizeUITests: BLUITestCase {
                 contentSizeCategory: .accessibilityExtraExtraExtraLarge
             )
         )
-        let orders = try OrdersScreen.open(in: app)
+        let orders = try OrdersScreen(app: app).open()
         try XCTSkipUnless(
             try ordersLayout(in: app) == .regular,
             OrdersRegularColumnScopeUITestSupport.layoutScopeReason
@@ -186,11 +182,7 @@ final class OrdersRegularAccessibilitySizeUITests: BLUITestCase {
         try orders.selectRegularDateChip("thisMonth")
 
         // Then
-        try requireCondition(
-            orders.isRegularDateChipSelected("thisMonth"),
-            in: app,
-            "本月日期膠囊應呈選取狀態"
-        )
+        try requireCondition(orders.isRegularDateChipSelected("thisMonth"), in: app, "本月日期膠囊應呈選取狀態")
     }
 }
 
@@ -204,11 +196,7 @@ private extension OrdersRegularAccessibilitySizeUITests {
     /// - Throws: 元素缺少、控制項越界或相鄰項目重疊時丟出測試錯誤
     func assertScrollableFilters(in app: XCUIApplication) throws {
         let orders = OrdersScreen(app: app)
-        let listFrame = try requireValidFrame(
-            of: orders.rootElement,
-            in: app,
-            context: "訂單清單捲動範圍"
-        )
+        let listFrame = try requireValidFrame(of: orders.rootElement, in: app, context: "訂單清單捲動範圍")
         let filters: [(XCUIElement, String)] = [
             (orders.statusChip("all"), "狀態膠囊"),
             (orders.dateChip("all"), "全部時間膠囊"),

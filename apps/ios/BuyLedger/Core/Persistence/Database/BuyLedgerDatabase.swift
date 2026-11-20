@@ -101,6 +101,7 @@ extension BuyLedgerDatabase: BuyLedgerDatabaseProtocol {
         _ body: @Sendable (ModelContext) throws(Failure) -> Value
     ) async throws(Failure) -> Value {
         let context = ModelContext(modelContainer)
+        context.autosaveEnabled = false
         return try body(context)
     }
 
@@ -109,11 +110,13 @@ extension BuyLedgerDatabase: BuyLedgerDatabaseProtocol {
     /// - Parameter body: 要在新建的 `ModelContext` 執行的寫入主體
     /// - Returns: `body` 的回傳值，`save()` 成功後才交回
     /// - Throws: `body` 丟出其 `Failure`；`save()` 失敗丟出 `Failure.storage(.saveFailed(underlying:))`
-    /// - Note: 主體或保存失敗後都直接丟棄 `context`，不執行 `rollback`
+    /// - Note: 主體或保存失敗後都直接丟棄 `context`，不執行 `rollback`；`context` 關閉自動存檔，
+    ///   丟棄後不會被 SwiftData 在主執行緒重存
     func write<Value: Sendable, Failure: StorageFailureWrapping>(
         _ body: @Sendable (ModelContext) throws(Failure) -> Value
     ) async throws(Failure) -> Value {
         let context = ModelContext(modelContainer)
+        context.autosaveEnabled = false
         let value = try body(context)
         do {
             try context.save()

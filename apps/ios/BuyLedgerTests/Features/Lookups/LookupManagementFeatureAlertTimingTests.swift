@@ -85,6 +85,32 @@ struct LookupManagementFeatureAlertTimingTests {
         }
     }
 
+    /// 驗證刪除失敗提示仍顯示時，新增失敗會丟棄而不寫入暫存
+    @Test
+    func addResponse_通知顯示中收到新通知_保留原通知() async {
+        await LookupCatalog.withIsolatedStorage {
+            // Given
+            let deleteNotice = LookupManagementFeatureTestSupport.writeFailureAlert(
+                message: "orders.lookup.message.itemDeletedTry"
+            )
+            var initialState = LookupManagementFeature.State(kind: .category)
+            initialState.notice = deleteNotice
+            let error = PersistenceError.saveFailed(
+                underlying: TestDependencies.makeUnderlyingError(message: "boom")
+            )
+            let store = TestStore(initialState: initialState) {
+                LookupManagementFeature()
+            }
+
+            // When
+            await store.send(.addResponse(.failure(error)))
+
+            // Then
+            #expect(store.state.notice == deleteNotice)
+            #expect(store.state.queue.pendingNotice == nil)
+        }
+    }
+
     // spectra-scenario: lookup-management / A notice that is ready while the form is closing appears after the form closes
     /// 驗證表單關閉中收到新增失敗時，先暫存到 `queue.pendingNotice`，不立即呈現
     @Test
@@ -170,13 +196,14 @@ struct LookupManagementFeatureAlertTimingTests {
         }
     }
 
-    /// 驗證取消表單時，`destination` 清為 `nil`，`queue.isFormSheetDismissing` 維持 `false`，也不暫存提示
+    /// 驗證取消表單時保留暫存的刪除失敗提示，等表單關閉動畫結束才呈現
     @Test
-    func destination_取消表單_不標記表單關閉中() async {
+    func destination_取消表單且有暫存通知_等表單關閉() async {
         await LookupCatalog.withIsolatedStorage {
             // Given
             var initialState = LookupManagementFeature.State(kind: .category)
             initialState.destination = .add(LookupAddFormFeature.State(hasClassification: false))
+            initialState.queue.pendingNotice = .delete
             let store = TestStore(initialState: initialState) {
                 LookupManagementFeature()
             }
@@ -184,12 +211,41 @@ struct LookupManagementFeatureAlertTimingTests {
             // When
             await store.send(.destination(.dismiss)) {
                 $0.destination = nil
+                $0.queue.isFormSheetDismissing = true
             }
 
             // Then
             #expect(store.state.destination == nil)
-            #expect(store.state.queue.pendingNotice == nil)
-            #expect(store.state.queue.isFormSheetDismissing == false)
+            #expect(store.state.queue.isFormSheetDismissing)
+            #expect(store.state.queue.pendingNotice == .delete)
+            #expect(store.state.notice == nil)
+            await store.finish()
+        }
+    }
+
+    /// 驗證舊表單的關閉回呼晚到時，保留新開的改名表單與待呈現的刪除失敗通知
+    @Test
+    func formSheetDismissed_已開另一個表單_保留暫存通知() async {
+        await LookupCatalog.withIsolatedStorage {
+            // Given
+            let renameState = LookupRenameFormFeature.State(originalName: "服飾")
+            var initialState = LookupManagementFeature.State(kind: .category)
+            initialState.destination = .rename(renameState)
+            initialState.queue.isFormSheetDismissing = true
+            initialState.queue.pendingNotice = .delete
+            let store = TestStore(initialState: initialState) {
+                LookupManagementFeature()
+            }
+
+            // When
+            await store.send(.view(.formSheetDismissed)) {
+                $0.queue.isFormSheetDismissing = false
+            }
+
+            // Then
+            #expect(store.state.destination == .rename(renameState))
+            #expect(store.state.queue.pendingNotice == .delete)
+            #expect(store.state.notice == nil)
             await store.finish()
         }
     }

@@ -23,7 +23,7 @@ struct PaymentMethodManagementFeatureTests {
             var state = PaymentMethodManagementFeature.State()
             state.hasLoadFailed = true
             state.$catalog.withLock {
-                $0.orderSources = ["舊來源"]
+                $0.orderSourceInfos = [.fixture(name: "舊來源")]
                 $0.categories = ["舊類別"]
                 $0.paymentMethods = [PaymentMethodInfo(name: "舊付款", flags: .none)]
                 $0.reconciliationStatuses = ["舊狀態"]
@@ -38,7 +38,7 @@ struct PaymentMethodManagementFeatureTests {
                     }
                     return LookupCatalogReadResult(
                         catalog: LookupCatalog(
-                            orderSources: ["新來源"],
+                            orderSourceInfos: [.fixture(name: "新來源")],
                             categories: ["新類別"],
                             paymentMethods: [
                                 PaymentMethodInfo(
@@ -240,6 +240,68 @@ struct PaymentMethodManagementFeatureTests {
             #expect(observedKinds.value == [.paymentMethod])
             #expect(removeCalls.value == ["信用卡"])
             #expect(store.state.items.isEmpty)
+            await store.finish()
+        }
+    }
+
+    // spectra-scenario: lookup-management / A write adopts the catalog read in its transaction
+    /// 驗證刪除付款方式後，服務回傳的目錄中訂單來源的接受清單不含該付款方式時，共用目錄的訂單來源設定也同步更新
+    @Test
+    func destination_確認刪除項目_採用回傳目錄中已移除的接受清單() async {
+        await LookupCatalog.withIsolatedStorage {
+            // Given
+            @Shared(.lookupCatalog) var sharedCatalog: LookupCatalog
+            var state = PaymentMethodManagementFeature.State()
+            state.$catalog.withLock {
+                $0.paymentMethods = [
+                    PaymentMethodInfo(name: "LINE Pay", flags: .none),
+                    PaymentMethodInfo(name: "信用卡", flags: .none),
+                ]
+                $0.orderSourceInfos = [
+                    .fixture(
+                        name: "官網",
+                        acceptedPaymentMethods: [
+                            AcceptedPaymentMethod(paymentMethodName: "LINE Pay", fees: []),
+                            AcceptedPaymentMethod(paymentMethodName: "信用卡", fees: []),
+                        ]
+                    ),
+                ]
+            }
+            state.destination = PaymentMethodManagementFeatureTestSupport.deleteConfirmationAlert(
+                name: "LINE Pay"
+            )
+            let returnedCatalog = LookupCatalog(
+                orderSourceInfos: [
+                    .fixture(
+                        name: "官網",
+                        acceptedPaymentMethods: [
+                            AcceptedPaymentMethod(paymentMethodName: "信用卡", fees: []),
+                        ]
+                    ),
+                ],
+                paymentMethods: [PaymentMethodInfo(name: "信用卡", flags: .none)]
+            )
+            let store = TestStore(initialState: state) {
+                PaymentMethodManagementFeature()
+            } withDependencies: {
+                $0.lookupService.removeItem = { _, _ in
+                    returnedCatalog
+                }
+            }
+
+            // When
+            await store.send(.destination(.presented(.alert(.confirmDelete(name: "LINE Pay"))))) {
+                $0.destination = nil
+            }
+
+            // Then
+            await store.receive(\.deleteResponse.success, returnedCatalog) {
+                $0.$catalog.withLock {
+                    $0 = returnedCatalog
+                }
+            }
+            #expect(sharedCatalog.orderSourceInfos == returnedCatalog.orderSourceInfos)
+            #expect(sharedCatalog.paymentMethods == returnedCatalog.paymentMethods)
             await store.finish()
         }
     }

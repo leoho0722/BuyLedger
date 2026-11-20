@@ -153,12 +153,18 @@ private extension OrderWritesFeatureMergeTests {
     ///
     /// - Returns: 可儲存的合併確認表單
     static func makeMergeEdit() -> OrderEditFeature.State {
-        var edit = OrderEditFeature.State(id: UUID(2), currentDate: TestDependencies.fixedNow)
-        edit.draft.customerName = "合併客戶"
-        edit.draft.orderSource = "IG"
-        edit.draft.categories = ["美妝", "食品"]
-        edit.mergeSourceIDs = ["O1", "OTHER"]
-        edit.photos.draftPhotos = [Data([8])]
-        return edit
+        var draft = OrderDraft(original: nil, currentDate: TestDependencies.fixedNow)
+        draft.customerName = "合併客戶"
+        draft.orderSource = "IG"
+        draft.categories = ["美妝", "食品"]
+        return OrderEditFeature.State(
+            id: UUID(2),
+            currentDate: TestDependencies.fixedNow,
+            prefill: OrderEditFeature.State.Prefill(
+                draft: draft,
+                mergeSourceIDs: ["O1", "OTHER"],
+                keptPhotos: [Data([8])]
+            )
+        )
     }
 }

@@ -60,7 +60,7 @@ extension OrderCategoryPickerFeatureTestSupport {
     /// 建立捨棄確認對話方塊之字面值預期
     ///
     /// - Returns: 字面值的確認資料
-    static func expectedDiscardAlert() -> AlertState<OrderCategoryPickerFeature.Action.DiscardAlert> {
+    static func expectedDiscardAlert() -> AlertState<OrderCategoryPickerFeature.Destination.Alert> {
         AlertState {
             TextState("orders.list.label.discardChanges")
         } actions: {

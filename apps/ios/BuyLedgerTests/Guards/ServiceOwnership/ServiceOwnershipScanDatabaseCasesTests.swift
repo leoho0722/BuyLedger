@@ -11,6 +11,7 @@ import Testing
 /// 資料庫服務歸屬規則的單元測試，涵蓋各種依賴寫法與目錄位置下每個功能至多一個服務的限制
 struct ServiceOwnershipScanDatabaseCasesTests {
 
+    // spectra-scenario: app-layer-boundaries / A second database-backed service in a feature fails the scan
     /// 驗證各種資料庫依賴寫法與目錄位置下，同一功能的重複資料庫服務名單精確符合預期，系統服務、非程式碼與共用目錄不計入
     ///
     /// - Parameter testCase: 服務宣告片段與字面值違規

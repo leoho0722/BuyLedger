@@ -61,7 +61,7 @@
 
 - **單元與 UI 測試的本機執行預設跑模擬器**：iPhone 17 (iOS 26.5，涵蓋最低版本) 與 iPad Air 11-inch (M4) (iPadOS 27.2)，以 `mobilebuildmcp simulator list` 查到的識別碼固定同一台，走 `mobilebuildmcp simulator test`；單元測試 (含守門與 snapshot) 跑 iPhone 17，UI 測試兩台各跑一次。
   - 跑前執行 `mobilebuildmcp simulator-management set-appearance --simulator-id <模擬器識別碼> --mode light`：snapshot 基準是 iOS 26.5 模擬器淺色模式錄製的。
-  - 跑 UI 測試前確認模擬器不在硬體鍵盤狀態，iPad 先單獨跑 `OrderEditKeyboardDismissUITests` 通過才算前提成立 (處理方式見 `.claude/rules/ios-ui-tests.md`)；失敗時先修環境，不改產品端鍵盤工具列。
+  - 跑 UI 測試前確認模擬器不在硬體鍵盤狀態，兩台都先單獨跑 `OrderEditKeyboardDismissUITests` 通過才算前提成立，重開模擬器後狀態可能回到硬體鍵盤 (處理方式見 `.claude/rules/ios-ui-tests.md`)；失敗時先修環境，不改產品端鍵盤工具列。
   - 守門測試執行時會讀原始碼，執行期間不可改檔。
 - **需要實機時 (硬體相依或使用者指定) 改跑 iPhone 12 (iOS 26.x) 與 iPad Air 5 (iPadOS 27.x)**：以 UDID 固定同一台，走 `mobilebuildmcp device test`。Automatic signing 的 device build 要帶 `-allowProvisioningUpdates -allowProvisioningDeviceRegistration`。
   - 實機前置：開啟 UI 自動化、未接硬體鍵盤、解鎖。
@@ -114,7 +114,7 @@
 - **跨 feature 意圖由子層 reducer 以 delegate 交給根 feature**：畫面只送自身 Feature 的 `view` action，由 reducer 轉成 delegate；Root 的 view case 與子層 delegate case 呼叫同一個 `RootNavigationOperations` 方法 (如 `showOrders(customer:state:)`、`showCampaign(named:state:)`)，不以 `.send` 轉成另一個根 case，也不新增平行的根 action；`RootNavigationOperations` 不改「更多」的堆疊，「更多」的深連結送 `MoreFeature` 的請求 action。
 - **父層不以 `.send` 或 reducer case 送出、攔截子層的 `.view(...)` action**。
 - **父層要求子層載入或套用資料時送專用請求 action，子層是有 View 的容器也一樣**：請求只由父層送、子層 reducer 處理，不代替使用者互動。
-  - Root 對 Orders 送 `rootRequest(OrdersRootRequest)` (`load`、`cascade`、`receiptStatusChange`、`paymentMethodFlagsApply`、`optionAdditionCompleted`)，由容器轉給載入、寫入或呈現子 Feature；需要父層處理的結果經 delegate 回報，其餘成功結果由共用資料觀察。
+  - Root 對 Orders 送 `rootRequest(OrdersRootRequest)` (`load`、`cascade`、`receiptStatusChange`、`storedOrdersApply`、`optionAdditionCompleted`)，由容器轉給載入、寫入或呈現子 Feature；需要父層處理的結果經 delegate 回報，其餘成功結果由共用資料觀察。
   - 例外：無 View 的呈現與導覽子 Feature (`OrdersPresentationFeature`、`OrdersDetailNavigationFeature`、`CampaignPresentationFeature`) 在同一次更新內必須完成的呈現與導覽 (Root 開新訂單、寫入結果關閉表單、顯示詳情、表單關閉收尾)，由容器直接呼叫子 State 的 `mutating` 方法；寫入失敗等一次性通知仍送 `noticeRequested` action，維持下一個 action 才呈現的時序。
 - **子層啟動所需資料在建立 State 時帶齊，首幀不依賴額外的載入 action**：`BuyLedgerApp` 讀出的設定快照與 App 版本直接傳入 `RootFeature.State`；設定頁推入時由 `MoreFeature` 以偏好與辨識類型的投影建立 `SettingsFeature.State`。
 
@@ -123,7 +123,7 @@
 - **Feature 過大、需要拆檔時依 `tca-architecture.md` 的拆分順序**：`Path`／`Destination` 移到 `<Name>+Path.swift`／`<Name>+Destination.swift` → 可獨立的流程抽成子 Feature 以 `Scope` 組合。
   - 沒有自己 View 的子 Feature 不設 `view` 分組，由父層轉送 (如 `QuoteRateFeature`、`PaymentMethodCorrectionFeature`、`OrdersPresentationFeature`、`RootLaunchFeature`)。
 - **重複的計算或讀寫分派收進同域輔助型別**：
-  - 純計算放無 case 的 enum，只放 `static func`，以 `inout State` 與明確參數溝通 (如 `OrdersFilterOperations`)。
+  - 只有一個型別呼叫的計算寫成該型別的 private 方法或 local function，不另立輔助 enum (「方便獨立測試」不算理由，測試改經呼叫端驗證)；被多個型別共用時才收進無 case 的 enum，只放 `static func`，以 `inout State` 與明確參數溝通 (如 `OrdersFilterOperations`)。
   - 需要依賴的讀寫分派放持有依賴值的 struct，由 reducer 以自己的 `@Dependency` 建立 (如 `LookupItemOperations`)。
   - 需要 reducer 解析後的時間與行事曆的操作放持有這兩個值的 struct，由 reducer 以注入的 `date.now`、`calendar` 建立 (如 `RootNavigationOperations`)。
   - 輔助型別不宣告 `@Dependency`，也不呼叫 `Date()`／`UUID()`／`Calendar.current`，由 reducer 解析後傳入；被它跨檔呼叫的 State 方法或靜態工廠要是 internal。
@@ -163,7 +163,7 @@
 
 ### SwiftData 容器與範例資料
 
-- **Production 的 SwiftData 容器只由 `BuyLedgerDatabaseKey.liveValue` 從 `PersistenceContainer.bootstrap` 建立**：多個容器會讓同一 process 的資料狀態不一致 (即使 SQLite 同名)。
+- **Production 的 SwiftData 容器在同一 process 只建立一個**：多個容器會讓同一 process 的資料狀態不一致 (即使 SQLite 同名)。現行由 `BuyLedgerDatabaseKey.liveValue` 從 `PersistenceContainer.bootstrap` 取得，遷移見「過渡例外」。
   - Service 透過 `@Dependency(\.buyLedgerDatabase)` 共用該 Database，不另建容器或存取全域單例；工廠函式 (`make`、`makeBootstrap`) 維持 `private`。
 - **Production `liveValue` 不載入範例資料**，首次啟動是真正的空狀態；`LedgerOrder.sampleOrders`、`FxRateSnapshot.fallback`、`FxRates` 只用於 Preview 與測試。
   - 不以 Database 為下層的 Service 由各自的 `previewValue` 提供固定假資料。
@@ -197,10 +197,13 @@
 
 - **Feature 依 kit 分 `Presentation/`、`Domain/`、`Data/`，沒有內容的層不建資料夾**：根畫面放 `Presentation/Root/`。
   - 無畫面的子 Feature 也各自一個資料夾，資料夾名等於型別前綴 (如 `Presentation/CampaignLoad/`)。
-  - 只給單一畫面用的子 View 放該畫面資料夾；跨畫面共用的放 `Presentation/Components/`；`<Feature>Formatters` 與狀態樣式放 `Presentation/Formatting/`。
+  - 只給單一畫面用的子 View 放該畫面資料夾；跨畫面共用的放 `Presentation/Components/`；`<Feature>Formatters` 與 `FormatStyle` 等格式化型別放 `Presentation/Formatting/`。自己型別的顯示文字與狀態樣式寫在該型別的主檔，不另開跨檔 extension (kit「Extension 的使用時機」)。
   - 檔案多的畫面資料夾再依用途分 `Views/`、`Operations/`、`Queries/`、`Models/`、`Requests/`、`Plans/` 等子資料夾，Feature 本體留在畫面資料夾最上層 (如 `Orders/Presentation/OrderEdit/`)。
   - `Data/` 只平放 Service 主檔與只給 Service 內部用的型別，有多個 Service 也不分子資料夾：內部用的型別包含傳輸型別 (如 `OllamaChatRequest`) 與依主檔種類拆出的讀寫輔助型別 (如 `LookupRecordDispatch`、`NameLookupRecords`、`PaymentMethodRecords`)。
-    - 輔助型別是無 case enum，只放接收 `ModelContext` 或資料庫參數的 static func，不宣告 `DependencyKey`、不以 `@Dependency` 取用資料庫，由 Service 主檔的 `liveValue` 呼叫；不以跨檔 extension 拆 Service (ios-dev-kit 明列避免)。
+    - 依主檔種類拆出的輔助型別命名為 `<Name>Records`：無 case enum，只放同步 `static func`，只在當次呼叫內使用呼叫端傳入的 `ModelContext`，不另取依賴、不保存 `context`、不自行 `save()` (kit「資料存取 helper」)。
+    - 最外層入口限 Service 主檔的 `liveValue`、Database 實作與版本化 migration callback，Records 之間傳同一個 `context` 互呼也算；遷移專用的放 `Core/Persistence/` (如 `FeeBackfillRecords`)。
+    - 內部 helper 依 kit 判斷順序：只被一個函式使用時寫進呼叫處或寫成 local function，被兩個以上函式使用才留 `private static func`。
+    - 不宣告 `DependencyKey`、不以 `@Dependency` 取用資料庫；不以跨檔 extension 拆 Service (ios-dev-kit 明列避免)。
     - Service 的錯誤型別與交給 Presentation 的值型別放 `Domain/` (如 `OrderError`、`CampaignReminderLink`)。
 
 ### 測試
@@ -237,6 +240,11 @@
   - `AppLaunchConfigurator` 以參數預設值注入 `CrashDiagnosticsClient`，預設正式實作並可由呼叫端替換。
 - **已決定改依 kit、尚未遷移**：
   - 格式化：現有 `BLFormatters` 與各 `<Feature>Formatters` 的靜態函式待改為 `FormatStyle`；新增的格式化依 kit 寫 `FormatStyle`。
+  - 跨檔 extension 自己型別的既有檔 (`OrderStatus+Presentation`、`OrderDraft+WriteResult`、`LedgerOrder+OrderMutation`、`LedgerOrder+Samples`、`OrdersContainerPlan+Writes`／`+Requests`) 待併回各自型別的主檔；新程式不再新增這類檔。
+  - 只有一個呼叫型別的既有輔助 enum (`OrderEditPickerOperations`、`OrderListInteraction`) 待收回呼叫端。
+  - `LookupRecordDispatch` 依 kit 的資料存取 helper 命名待改為 `<Name>Records`。
+  - `BLUITestHarness` 的可變 `static var modelContainer` 與 static I/O 函式，待連同 `AppLaunchConfigurator` 的啟動持有關係一起整理。
+  - `PersistenceContainer.bootstrap` 以 `static let` 保存 production 容器，違反 kit「正式程式碼不以 `static` 保存 Database 與儲存容器」，待另開 change 改由 App 進入點建立一次、以 `prepareDependencies` 注入 Database，開啟結果直接傳給啟動流程；進入點先以 `RuntimeEnvironment` 判斷，只有正式啟動建立磁碟容器，Preview 沿用 `previewValue`、單元測試不注入、UI 測試依 `-uiTesting` 注入測試資料庫 (`prepareDependencies` 撤不回已開啟的磁碟資料庫)。遷移要驗證 `BuyLedgerApp.init` 與 `AppDelegate` 設定的執行順序、degraded 時的復原與畫面切換，以及 UI 測試 harness 不重複準備同一個依賴。
 
 ## 已裁定的產品決策
 

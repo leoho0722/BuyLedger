@@ -35,6 +35,7 @@ struct LookupServicePaymentMethodSelectionTests {
         #expect(count == 2)
     }
 
+    // spectra-scenario: lookup-management / Recomputation reads the orders stored when the write runs
     /// 驗證 `applyPaymentMethodEdit` 在交易內只重算仍為原名稱的訂單，付款方式為現金的訂單維持原值
     ///
     /// - Throws: 資料庫讀寫失敗時丟出 `PersistenceError`；
@@ -72,6 +73,8 @@ struct LookupServicePaymentMethodSelectionTests {
         #expect(LedgerOrder.normalizingItemIdentifiers(unchanged) == other)
     }
 
+    // spectra-scenario: lookup-management / Correcting a missed cash-on-delivery flag fixes existing profit
+    // spectra-scenario: lookup-management / Recomputation reads the orders stored when the write runs
     /// 驗證資料庫內兩筆信用卡訂單未經畫面載入時，`applyPaymentMethodEdit` 仍在交易內重算並回傳兩筆，貨到付款運費計入成本
     ///
     /// - Throws: 資料庫讀寫失敗時丟出 `PersistenceError`；

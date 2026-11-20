@@ -52,7 +52,7 @@ struct RootFeatureLookupSyncTests {
         state.more.path[id: 0, case: \.lookupManagement]?.destination = .rename(
             LookupRenameFormFeature.State(originalName: "美妝")
         )
-        let renameKinds = LockIsolated<[LookupKind]>([])
+        let renameKinds = LockIsolated<[LookupManagedKind]>([])
         let returnedCatalog = LookupCatalog(categories: ["服飾", "彩妝保養"])
         let store = TestStore(initialState: state) {
             RootFeature()
@@ -68,10 +68,7 @@ struct RootFeatureLookupSyncTests {
         }
         let rename = LookupItemRename(oldName: "美妝", newName: "彩妝保養")
         let expectedOutcome = LookupRenameOutcome(rename: rename, catalog: returnedCatalog)
-        let cascade = OrdersCascadeOperations.Request.lookupItemRenamed(
-            kind: .category,
-            rename: rename
-        )
+        let cascade = OrdersCascadeRequest.lookupItemRenamed(kind: .category, rename: rename)
 
         // When
         await store.send(
@@ -128,6 +125,7 @@ struct RootFeatureLookupSyncTests {
     }
 
     // spectra-scenario: lookup-management / Adding inside the order editor is visible in management
+    // spectra-scenario: app-layer-boundaries / Cross-feature work goes through the root feature
     /// 驗證訂單編輯中新增類別時，寫入執行前目錄尚無該項目，寫入成功後才同步到表單與主檔管理頁
     @Test
     func orders_訂單編輯中新增分類_成功寫入儲存後同步至查詢管理() async {
@@ -285,7 +283,7 @@ struct RootFeatureLookupSyncTests {
         state.more.path[id: 0, case: \.lookupManagement]?.destination = .rename(
             LookupRenameFormFeature.State(originalName: "服飾")
         )
-        let renameKinds = LockIsolated<[LookupKind]>([])
+        let renameKinds = LockIsolated<[LookupManagedKind]>([])
         let renameCalls = LockIsolated<[LookupItemRename]>([])
         let failingRename: LookupService.RenameItem = { kind, itemRename throws(PersistenceError) in
             renameKinds.withValue {

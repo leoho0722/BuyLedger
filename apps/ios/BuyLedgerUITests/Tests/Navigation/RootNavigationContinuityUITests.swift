@@ -856,7 +856,7 @@ final class RootNavigationContinuityUITests: BLUITestCase {
     func testTabSelected_開團詳情已套用未收款篩選_往返分頁後篩選保留() throws {
         // Given
         let app = try launch(LaunchOptions(seed: .campaignsWithOrders))
-        let detail = try CampaignsScreen.open(in: app)
+        let detail = try CampaignsScreen(app: app).open()
             .openDetail(campaignID: CampaignSeedFixture.koreaCampaignID)
         let root = RootNavigationScreen(app: app)
         try detail.revealDistributionRowsBeforeFilter()
@@ -1010,7 +1010,7 @@ final class RootNavigationContinuityUITests: BLUITestCase {
 
         // When
         try root.goToMore()
-        let settings = try SettingsScreen.open(in: app)
+        let settings = try SettingsScreen(app: app).open()
 
         // Then
         try requireCondition(settings.waitUntilReady(), in: app, "進入設定後設定頁未就緒")

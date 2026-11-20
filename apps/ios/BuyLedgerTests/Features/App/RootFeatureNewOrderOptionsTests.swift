@@ -33,7 +33,7 @@ struct RootFeatureNewOrderOptionsTests {
             isBankTransfer: false,
             isCashOnDelivery: false
         )
-        var initial = Self.makeNewOrderCatalogState(method: method)
+        var initial = makeNewOrderCatalogState(method: method)
         initial.selectedTab = .dashboard
         let expectedOptions = OrderEditOptions(
             orderSources: ["IG", "LINE", "蝦皮"],
@@ -99,7 +99,7 @@ struct RootFeatureNewOrderOptionsTests {
             isBankTransfer: false,
             isCashOnDelivery: false
         )
-        var initial = Self.makeNewOrderCatalogState(method: method)
+        var initial = makeNewOrderCatalogState(method: method)
         initial.selectedTab = .orders
         let expectedOptions = OrderEditOptions(
             orderSources: ["IG", "LINE", "蝦皮"],
@@ -305,10 +305,10 @@ private extension RootFeatureNewOrderOptionsTests {
     ///
     /// - Parameter method: 主檔中已登錄的付款方式
     /// - Returns: 帶有主檔、幣別、訂單與開團資料的根狀態
-    static func makeNewOrderCatalogState(method: PaymentMethodInfo) -> RootFeature.State {
+    func makeNewOrderCatalogState(method: PaymentMethodInfo) -> RootFeature.State {
         let initial = RootFeatureTestSupport.makeIsolatedRootState()
         initial.more.catalog.$catalog.withLock {
-            $0.orderSources = ["IG", "LINE"]
+            $0.orderSourceInfos = [.fixture(name: "IG"), .fixture(name: "LINE")]
             $0.categories = ["美妝", "服飾"]
             $0.paymentMethods = [method]
             $0.reconciliationStatuses = ["已對帳"]

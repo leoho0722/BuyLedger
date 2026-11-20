@@ -42,6 +42,7 @@ extension LedgerOrder {
     ///   - isCashOnDelivery: 是否為貨到付款
     ///   - photos: 訂單照片
     ///   - mergedSourceIDs: 合併前的訂單編號
+    ///   - feeEntries: 費用快照
     /// - Returns: 套用參數後的訂單，其餘欄位為固定值
     static func fixture(
         id: String = "fixture-order-id",
@@ -69,7 +70,8 @@ extension LedgerOrder {
         paymentReceiptStatus: PaymentReceiptStatus = .pending,
         isCashOnDelivery: Bool = false,
         photos: [Data] = [],
-        mergedSourceIDs: [String] = []
+        mergedSourceIDs: [String] = [],
+        feeEntries: [OrderFeeEntry] = []
     ) -> LedgerOrder {
         LedgerOrder(
             id: id,
@@ -97,7 +99,8 @@ extension LedgerOrder {
             paymentReceiptStatus: paymentReceiptStatus,
             isCashOnDelivery: isCashOnDelivery,
             photos: photos,
-            mergedSourceIDs: mergedSourceIDs
+            mergedSourceIDs: mergedSourceIDs,
+            feeEntries: feeEntries
         )
     }
 }

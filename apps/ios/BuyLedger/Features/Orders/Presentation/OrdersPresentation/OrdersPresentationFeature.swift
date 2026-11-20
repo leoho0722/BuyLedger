@@ -21,6 +21,9 @@ struct OrdersPresentationFeature {
         /// 目前呈現的表單或 alert，同一時間只有一個目的地
         @Presents var destination: Destination.State?
 
+        /// 由獨立 alert 呈現的一次性失敗通知
+        @Presents var notice: AlertState<Destination.Alert>?
+
         /// sheet 關閉與合併轉場期間的一次性通知佇列
         var queue = OrdersPresentationQueue()
 
@@ -33,9 +36,11 @@ struct OrdersPresentationFeature {
 
         /// 表單關閉動畫完成後，依佇列先呈現就緒的合併確認，其次取出暫存通知
         mutating func finishFormClosing() {
-            var current = destination
-            queue.finishFormClosing(into: &current)
-            destination = current
+            var currentDestination = destination
+            var currentNotice = notice
+            queue.finishFormClosing(into: &currentDestination, presenting: &currentNotice)
+            destination = currentDestination
+            notice = currentNotice
         }
 
         /// 呈現合併候選完成後的確認表單，等候選關閉後才呈現
@@ -71,7 +76,8 @@ struct OrdersPresentationFeature {
         ) -> Effect<Action> {
             if !isStored {
                 let message = OrderWriteOperations.Failure.option(request.kind).message
-                return .send(.noticeRequested(.writeFailure(TextState(message))))
+                let notice = OrdersPresentationFeature.writeFailureNotice(TextState(message))
+                return .send(.noticeRequested(notice))
             }
             guard destination?.edit?.id == request.id else {
                 return .none
@@ -105,10 +111,15 @@ struct OrdersPresentationFeature {
         ///   - keptPhotos: 保留的照片資料
         case mergeCandidateCompleted(merged: LedgerOrder, keptPhotos: [Data])
 
-        /// 寫入失敗等一次性通知，等關閉動畫結束後才呈現
+        /// 獨立通知的呈現與關閉事件
         ///
-        /// - Parameter notice: 要呈現的通知目的地
-        case noticeRequested(Destination.State)
+        /// - Parameter action: 通知的呈現或關閉事件
+        case notice(PresentationAction<Destination.Alert>)
+
+        /// 寫入失敗等一次性通知，等目前目的地關閉後才呈現
+        ///
+        /// - Parameter notice: 要呈現的通知
+        case noticeRequested(AlertState<Destination.Alert>)
 
         /// 呈現子層交給容器的意圖
         @CasePathable
@@ -160,6 +171,29 @@ struct OrdersPresentationFeature {
     var body: some ReducerOf<Self> {
         Reduce(core)
             .ifLet(\.$destination, action: \.destination)
+            .ifLet(\.$notice, action: \.notice)
+        Reduce(releasePendingNotice)
+    }
+}
+
+// MARK: - Internal Method
+
+extension OrdersPresentationFeature {
+
+    /// 建立一次性寫入失敗通知，供訂單與表單主檔寫入失敗共用
+    ///
+    /// - Parameter message: 已本地化的失敗原因
+    /// - Returns: 只有「知道了」按鈕的通知
+    static func writeFailureNotice(_ message: TextState) -> AlertState<Destination.Alert> {
+        AlertState {
+            TextState("orders.list.label.operationFailed")
+        } actions: {
+            ButtonState(role: .cancel) {
+                TextState("orders.merge.label.ok")
+            }
+        } message: {
+            message
+        }
     }
 }
 
@@ -240,11 +274,29 @@ private extension OrdersPresentationFeature {
                 await send(.delegate(.mergeConfirmationDue(merged: merged, keptPhotos: keptPhotos)))
             }
 
+        case .notice:
+            return .none
+
         case .noticeRequested(let notice):
-            var current = state.destination
-            state.queue.present(notice, in: &current)
-            state.destination = current
+            var currentNotice = state.notice
+            state.queue.present(notice, while: state.destination, into: &currentNotice)
+            state.notice = currentNotice
             return .none
         }
+    }
+
+    /// 在確認框被清空後，釋出可呈現的暫存通知
+    ///
+    /// - Parameters:
+    ///   - state: 目的地與通知已處理後的呈現狀態
+    ///   - action: 觸發此更新的事件
+    /// - Returns: 只更新呈現狀態，回傳 `.none`
+    func releasePendingNotice(state: inout State, action: Action) -> Effect<Action> {
+        var currentNotice = state.notice
+        state.queue.presentPendingNotice(while: state.destination, into: &currentNotice)
+        if currentNotice != state.notice {
+            state.notice = currentNotice
+        }
+        return .none
     }
 }

@@ -21,13 +21,14 @@ struct LookupManagementView: View {
     /// 顯示主檔清單與操作入口
     var body: some View {
         LookupItemList(
-            classificationForName: { _ in
-                nil
-            },
+            footerText: nil,
             hasLoadFailed: store.hasLoadFailed,
             items: store.items,
-            kind: store.state.kind.catalogKind
+            kind: store.state.kind.catalogKind,
+            rowAction: .rename
         ) {
+            Text($0)
+        } onDelete: {
             store.send(.view(.deleteButtonTapped(name: $0)))
         } onEdit: {
             store.send(.view(.renameButtonTapped(name: $0)))

@@ -25,7 +25,7 @@ struct RootFeatureLookupCatalogTests {
             $0 = true
         }
         initial.more.catalog.$catalog.withLock {
-            $0.orderSources = ["舊來源"]
+            $0.orderSourceInfos = [.fixture(name: "舊來源")]
             $0.categories = ["舊類別"]
             $0.reconciliationStatuses = ["舊狀態"]
         }
@@ -33,7 +33,7 @@ struct RootFeatureLookupCatalogTests {
         let reads = LockIsolated(0)
         let orderReads = LockIsolated(0)
         let catalog = LookupCatalog(
-            orderSources: ["IG"],
+            orderSourceInfos: [.fixture(name: "IG")],
             categories: ["服飾", "美妝"],
             paymentMethods: [
                 PaymentMethodInfo(
@@ -89,7 +89,7 @@ struct RootFeatureLookupCatalogTests {
             in: store,
             result: LookupCatalogReadResult(catalog: catalog, failedKinds: []),
             expectedCatalog: LookupCatalog(
-                orderSources: ["IG"],
+                orderSourceInfos: [.fixture(name: "IG")],
                 categories: ["服飾", "美妝"],
                 paymentMethods: [
                     PaymentMethodInfo(

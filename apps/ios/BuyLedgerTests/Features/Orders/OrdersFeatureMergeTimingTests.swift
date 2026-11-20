@@ -21,12 +21,12 @@ struct OrdersFeatureMergeTimingTests {
     @Test(arguments: [true, false])
     func presentation_合併轉場中到達失敗通知_暫存通知不搶先呈現(isFormClosing: Bool) async {
         // Given
-        let fixture = Self.makeMergeTimingFixture()
+        let fixture = makeMergeTimingFixture()
         var initial = fixture.initial
         initial.presentation.destination = nil
         initial.presentation.queue.isFormClosing = isFormClosing
         initial.presentation.queue.isAwaitingMergeConfirmation = true
-        let store = Self.makeStore(initial: initial)
+        let store = makeStore(initial: initial)
 
         // When
         await store.send(
@@ -49,10 +49,10 @@ struct OrdersFeatureMergeTimingTests {
         // Given
         let clock = TestClock()
         let requestedDelays = LockIsolated<[Duration]>([])
-        let fixture = Self.makeMergeTimingFixture()
+        let fixture = makeMergeTimingFixture()
         var initial = fixture.initial
         initial.presentation.queue.pendingNotice = OrdersFeatureTestSupport.failureNotice("延遲期間失敗")
-        let store = Self.makeStore(
+        let store = makeStore(
             initial: initial,
             clock: RecordingClock(base: clock, requestedDelays: requestedDelays)
         )
@@ -114,10 +114,10 @@ struct OrdersFeatureMergeTimingTests {
     @Test
     func presentation_合併確認表單開啟中到達失敗通知_暫存通知並保留表單() async {
         // Given
-        let fixture = Self.makeMergeTimingFixture()
+        let fixture = makeMergeTimingFixture()
         var initial = fixture.initial
         initial.presentation.destination = .edit(fixture.confirmation)
-        let store = Self.makeStore(initial: initial)
+        let store = makeStore(initial: initial)
 
         // When
         await store.send(
@@ -140,13 +140,13 @@ struct OrdersFeatureMergeTimingTests {
     @Test
     func presentation_關閉合併確認表單_標記關閉中並保留暫存通知() async {
         // Given
-        let fixture = Self.makeMergeTimingFixture()
+        let fixture = makeMergeTimingFixture()
         var initial = fixture.initial
         initial.presentation.destination = .edit(fixture.confirmation)
         initial.presentation.queue.pendingNotice = OrdersFeatureTestSupport.failureNotice(
             "確認表單開啟後失敗"
         )
-        let store = Self.makeStore(initial: initial)
+        let store = makeStore(initial: initial)
 
         // When
         await store.send(.presentation(.destination(.dismiss))) {
@@ -162,29 +162,29 @@ struct OrdersFeatureMergeTimingTests {
         )
     }
 
-    /// 驗證合併確認表單關閉中有暫存通知時，表單關好後該通知改為目前呈現的 `destination`，`pendingNotice` 與關閉中的標記一併清空
+    /// 驗證合併確認表單關閉中有暫存通知時，表單關好後該通知設進獨立的 `notice`，`pendingNotice` 與關閉中的標記一併清空
     @Test
     func formSheetDismissed_合併確認表單關閉中有暫存通知_關好後呈現通知() async {
         // Given
-        let fixture = Self.makeMergeTimingFixture()
+        let fixture = makeMergeTimingFixture()
         var initial = fixture.initial
         initial.presentation.destination = nil
         initial.presentation.queue.isFormClosing = true
         initial.presentation.queue.pendingNotice = OrdersFeatureTestSupport.failureNotice(
             "確認表單開啟後失敗"
         )
-        let store = Self.makeStore(initial: initial)
+        let store = makeStore(initial: initial)
 
         // When
         await store.send(.view(.formSheetDismissed)) {
-            $0.presentation.destination = OrdersFeatureTestSupport.failureNotice("確認表單開啟後失敗")
+            $0.presentation.notice = OrdersFeatureTestSupport.failureNotice("確認表單開啟後失敗")
             $0.presentation.queue.isFormClosing = false
             $0.presentation.queue.pendingNotice = nil
         }
 
         // Then
         #expect(
-            store.state.presentation.destination
+            store.state.presentation.notice
                 == OrdersFeatureTestSupport.failureNotice("確認表單開啟後失敗")
         )
         #expect(store.state.presentation.queue.isFormClosing == false)
@@ -199,8 +199,8 @@ struct OrdersFeatureMergeTimingTests {
         // Given
         let clock = TestClock()
         let requestedDelays = LockIsolated<[Duration]>([])
-        let fixture = Self.makeMergeTimingFixture()
-        let store = Self.makeStore(
+        let fixture = makeMergeTimingFixture()
+        let store = makeStore(
             initial: fixture.initial,
             clock: RecordingClock(base: clock, requestedDelays: requestedDelays)
         )
@@ -254,7 +254,7 @@ struct OrdersFeatureMergeTimingTests {
     @Test
     func formSheetDismissed_延遲先完成關閉回呼晚到_仍優先開啟確認表單() async {
         // Given
-        let fixture = Self.makeMergeTimingFixture()
+        let fixture = makeMergeTimingFixture()
         var initial = fixture.initial
         initial.presentation.destination = nil
         initial.presentation.queue.isFormClosing = true
@@ -263,7 +263,7 @@ struct OrdersFeatureMergeTimingTests {
         initial.presentation.queue.pendingNotice = OrdersFeatureTestSupport.failureNotice(
             "500ms 後失敗"
         )
-        let store = Self.makeStore(initial: initial)
+        let store = makeStore(initial: initial)
 
         // When
         await store.send(.view(.formSheetDismissed)) {
@@ -346,7 +346,7 @@ private extension OrdersFeatureMergeTimingTests {
     /// 建立合併轉場測試用的兩筆來源訂單，以及金額寫死的預期確認表單
     ///
     /// - Returns: 訂單分頁初始狀態、兩筆來源訂單與合併金額 1,500 的確認表單
-    static func makeMergeTimingFixture() -> MergeTimingFixture {
+    func makeMergeTimingFixture() -> MergeTimingFixture {
         let primary = LedgerOrder.fixture(
             id: "A",
             date: TestDependencies.fixedNow,
@@ -411,7 +411,7 @@ private extension OrdersFeatureMergeTimingTests {
     ///   - initial: 訂單分頁初始狀態
     ///   - clock: 控制合併轉場 500ms 延遲的時脈
     /// - Returns: 合併轉場測試使用的 store
-    static func makeStore(
+    func makeStore(
         initial: OrdersFeature.State,
         clock: any Clock<Duration> = TestClock()
     ) -> TestStoreOf<OrdersFeature> {

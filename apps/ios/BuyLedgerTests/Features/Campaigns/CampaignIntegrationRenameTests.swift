@@ -112,7 +112,7 @@ struct CampaignIntegrationRenameTests {
         var expectedCampaign = campaign
         expectedCampaign.name = "新團"
         expectedCampaign.closeDate = Date(timeIntervalSince1970: 1_777_507_200)
-        let cascade = OrdersCascadeOperations.Request.campaignRenamed(from: "舊團", to: "新團")
+        let cascade = OrdersCascadeRequest.campaignRenamed(from: "舊團", to: "新團")
         let calls = LockIsolated<[String]>([])
         let saved = LockIsolated<[Campaign]>([])
         var initial = CampaignIntegrationTestSupport.makeRootState(

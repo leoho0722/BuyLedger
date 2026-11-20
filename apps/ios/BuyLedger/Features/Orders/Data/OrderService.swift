@@ -17,7 +17,7 @@ struct OrderService: Sendable {
 
     /// 讀取目前可顯示的訂單
     ///
-    /// - Returns: 依日期由新到舊排序的訂單；不含照片內容，照片另以 `fetchOrderPhotos` 讀取
+    /// - Returns: 依日期排序且不含照片的訂單，照片另以 `fetchOrderPhotos` 讀取
     /// - Throws: 查詢失敗時丟出 `.fetchFailed(underlying:)`；
     ///   資料解碼失敗時丟出 `.fetchFailed(underlying: RecordDecodingError)`
     var fetchOrders: FetchOrders
@@ -25,21 +25,22 @@ struct OrderService: Sendable {
     /// 新增一筆訂單，編號已存在時不覆蓋
     ///
     /// - Parameter order: 要新增的訂單
-    /// - Throws: 編號已存在時丟出 `.identifierCollision(id:)`；
-    ///   查詢失敗時丟出 `.storage(.fetchFailed(underlying:))`；
-    ///   儲存失敗時丟出 `.storage(.saveFailed(underlying:))`
+    /// - Throws: 編號已存在時丟出 `.identifierCollision(id:)`；查詢失敗時丟出
+    ///   `.storage(.fetchFailed(underlying:))`；儲存失敗時丟出 `.storage(.saveFailed(underlying:))`
     var createOrder: CreateOrder
 
     /// 新增或更新訂單但保留已存照片
     ///
     /// - Parameter order: 要新增或更新的訂單
-    /// - Throws: 查詢失敗時丟出 `.fetchFailed(underlying:)`；儲存失敗時丟出 `.saveFailed(underlying:)`
+    /// - Throws: 查詢失敗時丟出 `.fetchFailed(underlying:)`；
+    ///   儲存失敗時丟出 `.saveFailed(underlying:)`
     var saveOrder: SaveOrder
 
     /// 批次新增或更新訂單但保留已存照片
     ///
     /// - Parameter orders: 要新增或更新的訂單；空陣列不變更資料
-    /// - Throws: 查詢失敗時丟出 `.fetchFailed(underlying:)`；儲存失敗時丟出 `.saveFailed(underlying:)`
+    /// - Throws: 查詢失敗時丟出 `.fetchFailed(underlying:)`；
+    ///   儲存失敗時丟出 `.saveFailed(underlying:)`
     var saveOrders: SaveOrders
 
     /// 依訂單編號讀取照片
@@ -52,13 +53,15 @@ struct OrderService: Sendable {
     /// 新增或更新訂單並以傳入照片覆蓋已存照片
     ///
     /// - Parameter order: 要新增或更新的訂單與完整照片集合
-    /// - Throws: 查詢失敗時丟出 `.fetchFailed(underlying:)`；儲存失敗時丟出 `.saveFailed(underlying:)`
+    /// - Throws: 查詢失敗時丟出 `.fetchFailed(underlying:)`；
+    ///   儲存失敗時丟出 `.saveFailed(underlying:)`
     var saveOrderPersistingPhotos: SaveOrderPersistingPhotos
 
     /// 刪除指定編號的訂單
     ///
     /// - Parameter id: 要刪除的訂單編號；不存在時不變更資料
-    /// - Throws: 查詢失敗時丟出 `.fetchFailed(underlying:)`；儲存失敗時丟出 `.saveFailed(underlying:)`
+    /// - Throws: 查詢失敗時丟出 `.fetchFailed(underlying:)`；
+    ///   儲存失敗時丟出 `.saveFailed(underlying:)`
     var removeOrder: RemoveOrder
 
     /// 建立合併訂單並標記來源訂單
@@ -66,9 +69,8 @@ struct OrderService: Sendable {
     /// - Parameters:
     ///   - newOrder: 合併後要新增的訂單
     ///   - consumedIDs: 要標記為已合併的來源訂單編號
-    /// - Throws: 編號已存在時丟出 `.identifierCollision(id:)`；
-    ///   查詢失敗時丟出 `.storage(.fetchFailed(underlying:))`；
-    ///   儲存失敗時丟出 `.storage(.saveFailed(underlying:))`
+    /// - Throws: 編號已存在時丟出 `.identifierCollision(id:)`；查詢失敗時丟出
+    ///   `.storage(.fetchFailed(underlying:))`；儲存失敗時丟出 `.storage(.saveFailed(underlying:))`
     var mergeOrders: MergeOrders
 }
 
@@ -108,61 +110,6 @@ extension OrderService {
         _ newOrder: LedgerOrder,
         _ consumedIDs: [LedgerOrder.ID]
     ) async throws(OrderError) -> Void
-
-    /// 讀取合併來源訂單所用的函式型別
-    typealias ConsumedOrderFetcher = (
-        FetchDescriptor<OrderRecord>
-    ) throws(PersistenceError) -> [OrderRecord]
-}
-
-// MARK: - Internal Method
-
-extension OrderService {
-
-    /// 建立合併訂單並將來源訂單標記為已合併
-    ///
-    /// - Parameters:
-    ///   - newOrder: 合併後的訂單
-    ///   - consumedIDs: 被合併消耗的訂單編號
-    ///   - context: 本次寫入使用的資料庫 `context`
-    ///   - consumedOrderFetcher: 讀取被合併來源訂單的操作
-    /// - Throws: 編號已存在時丟出 `.identifierCollision(id:)`；
-    ///   查詢合併訂單是否已存在失敗時丟出 `.storage(.fetchFailed(underlying:))`；
-    ///   `consumedOrderFetcher` 丟出的 `PersistenceError` 原樣包入 `.storage(_:)`
-    static func mergeOrders(
-        _ newOrder: LedgerOrder,
-        consumedIDs: [LedgerOrder.ID],
-        in context: ModelContext,
-        consumedOrderFetcher: ConsumedOrderFetcher
-    ) throws(OrderError) {
-        let newID = newOrder.id
-        let descriptor = FetchDescriptor<OrderRecord>(predicate: #Predicate { $0.id == newID })
-        let existing: OrderRecord?
-        do {
-            existing = try PersistenceError.mapFetch {
-                try context.fetch(descriptor).first
-            }
-        } catch {
-            throw .storage(error)
-        }
-        guard existing == nil else {
-            throw .identifierCollision(id: newID)
-        }
-
-        context.insert(OrderRecord(order: newOrder))
-        let consumedDescriptor = FetchDescriptor<OrderRecord>(
-            predicate: idMembershipPredicate(Set(consumedIDs))
-        )
-        let records: [OrderRecord]
-        do {
-            records = try consumedOrderFetcher(consumedDescriptor)
-        } catch {
-            throw .storage(error)
-        }
-        for record in records where record.id != newID {
-            record.status = .merged
-        }
-    }
 }
 
 // MARK: - DependencyKey
@@ -181,12 +128,21 @@ extension OrderService: DependencyKey {
             },
             createOrder: { order throws(OrderError) in
                 try await database.write { context throws(OrderError) in
-                    try Self.createOrder(order, in: context)
+                    let existing: OrderRecord?
+                    do throws(PersistenceError) {
+                        existing = try Self.fetchRecord(id: order.id, in: context)
+                    } catch {
+                        throw .storage(error)
+                    }
+                    guard existing == nil else {
+                        throw .identifierCollision(id: order.id)
+                    }
+                    context.insert(OrderRecord(order: order))
                 }
             },
             saveOrder: { order throws(PersistenceError) in
                 try await database.write { context throws(PersistenceError) in
-                    try Self.saveOrder(order, in: context)
+                    try Self.upsert(order, persistingPhotos: false, in: context)
                 }
             },
             saveOrders: { orders throws(PersistenceError) in
@@ -196,17 +152,35 @@ extension OrderService: DependencyKey {
             },
             fetchOrderPhotos: { id throws(PersistenceError) in
                 try await database.read { context throws(PersistenceError) in
-                    try Self.fetchOrderPhotos(id: id, in: context)
+                    var descriptor = FetchDescriptor<OrderRecord>(
+                        predicate: #Predicate {
+                            $0.id == id
+                        }
+                    )
+                    descriptor.propertiesToFetch = [\.photos]
+                    return try PersistenceError.mapFetch {
+                        try context.fetch(descriptor).first?.photos ?? []
+                    }
                 }
             },
             saveOrderPersistingPhotos: { order throws(PersistenceError) in
                 try await database.write { context throws(PersistenceError) in
-                    try Self.saveOrderPersistingPhotos(order, in: context)
+                    try Self.upsert(order, persistingPhotos: true, in: context)
                 }
             },
             removeOrder: { id throws(PersistenceError) in
                 try await database.write { context throws(PersistenceError) in
-                    try Self.removeOrder(id: id, in: context)
+                    let descriptor = FetchDescriptor<OrderRecord>(
+                        predicate: #Predicate {
+                            $0.id == id
+                        }
+                    )
+                    let records = try PersistenceError.mapFetch {
+                        try context.fetch(descriptor)
+                    }
+                    for record in records {
+                        context.delete(record)
+                    }
                 }
             },
             mergeOrders: { newOrder, consumedIDs throws(OrderError) in
@@ -259,33 +233,7 @@ private extension OrderService {
         var descriptor = FetchDescriptor<OrderRecord>(sortBy: [
             SortDescriptor(\.date, order: .reverse),
         ])
-        descriptor.propertiesToFetch = [
-            \.id,
-            \.customer,
-            \.status,
-            \.currency,
-            \.date,
-            \.items,
-            \.itemCost,
-            \.domesticShipping,
-            \.internationalShipping,
-            \.foreignDomesticShipping,
-            \.cardFeeRate,
-            \.platformFeeRate,
-            \.paymentFeeRate,
-            \.chargedAmount,
-            \.cardlessDeductionAmount,
-            \.cardlessSupplementAmount,
-            \.orderSource,
-            \.categories,
-            \.paymentMethod,
-            \.notes,
-            \.reconciliationStatus,
-            \.campaignNames,
-            \.paymentReceiptStatus,
-            \.isCashOnDelivery,
-            \.mergedSourceIDs,
-        ]
+        descriptor.propertiesToFetch = OrderRecord.propertiesToFetchExcludingPhotos
         let records = try PersistenceError.mapFetch {
             try context.fetch(descriptor)
         }
@@ -297,46 +245,83 @@ private extension OrderService {
         return orders
     }
 
-    /// 新增一筆訂單，編號已存在時不覆蓋
+    /// 讀出指定編號的第一筆訂單記錄
     ///
     /// - Parameters:
-    ///   - order: 要新增的訂單
+    ///   - id: 訂單編號
+    ///   - context: 本次讀取使用的資料庫 `context`
+    /// - Returns: 編號相符的第一筆記錄；不存在時為 `nil`
+    /// - Throws: 查詢失敗時丟出 `PersistenceError.fetchFailed(underlying:)`
+    static func fetchRecord(
+        id: LedgerOrder.ID,
+        in context: ModelContext
+    ) throws(PersistenceError) -> OrderRecord? {
+        let descriptor = FetchDescriptor<OrderRecord>(predicate: #Predicate { $0.id == id })
+        return try PersistenceError.mapFetch {
+            try context.fetch(descriptor).first
+        }
+    }
+
+    /// 以單筆讀取結果新增或更新訂單；依旗標決定是否也覆蓋照片
+    ///
+    /// - Parameters:
+    ///   - order: 要新增或更新的訂單
+    ///   - persistingPhotos: 是否以輸入訂單的照片覆蓋既有照片
+    ///   - context: 本次寫入使用的資料庫 `context`
+    /// - Throws: 查詢失敗時丟出 `.fetchFailed(underlying:)`
+    static func upsert(
+        _ order: LedgerOrder,
+        persistingPhotos: Bool,
+        in context: ModelContext
+    ) throws(PersistenceError) {
+        let existing = try fetchRecord(id: order.id, in: context)
+        if let existing {
+            existing.apply(order)
+            if persistingPhotos {
+                existing.photos = order.photos
+            }
+        } else {
+            context.insert(OrderRecord(order: order))
+        }
+    }
+
+    /// 建立合併訂單並將指定來源訂單標記為已合併
+    ///
+    /// - Parameters:
+    ///   - newOrder: 合併後的訂單
+    ///   - consumedIDs: 被合併消耗的訂單編號
     ///   - context: 本次寫入使用的資料庫 `context`
     /// - Throws: 編號已存在時丟出 `.identifierCollision(id:)`；
-    ///   查詢失敗時丟出 `.storage(.fetchFailed(underlying:))`
-    static func createOrder(_ order: LedgerOrder, in context: ModelContext) throws(OrderError) {
-        let id = order.id
-        let descriptor = FetchDescriptor<OrderRecord>(predicate: #Predicate { $0.id == id })
+    ///   查詢或儲存失敗時將持久層錯誤包入 `.storage(_:)`
+    private static func mergeOrders(
+        _ newOrder: LedgerOrder,
+        consumedIDs: [LedgerOrder.ID],
+        in context: ModelContext
+    ) throws(OrderError) {
         let existing: OrderRecord?
         do {
-            existing = try PersistenceError.mapFetch {
-                try context.fetch(descriptor).first
-            }
+            existing = try fetchRecord(id: newOrder.id, in: context)
         } catch {
             throw .storage(error)
         }
         guard existing == nil else {
-            throw .identifierCollision(id: id)
+            throw .identifierCollision(id: newOrder.id)
         }
-        context.insert(OrderRecord(order: order))
-    }
 
-    /// 新增或更新訂單，更新時保留已存照片
-    ///
-    /// - Parameters:
-    ///   - order: 要新增或更新的訂單
-    ///   - context: 本次寫入使用的資料庫 `context`
-    /// - Throws: 查詢失敗時丟出 `PersistenceError.fetchFailed(underlying:)`
-    static func saveOrder(_ order: LedgerOrder, in context: ModelContext) throws(PersistenceError) {
-        let id = order.id
-        let descriptor = FetchDescriptor<OrderRecord>(predicate: #Predicate { $0.id == id })
-        let existing = try PersistenceError.mapFetch {
-            try context.fetch(descriptor).first
+        context.insert(OrderRecord(order: newOrder))
+        let consumedDescriptor = FetchDescriptor<OrderRecord>(
+            predicate: idMembershipPredicate(Set(consumedIDs))
+        )
+        let records: [OrderRecord]
+        do {
+            records = try PersistenceError.mapFetch {
+                try context.fetch(consumedDescriptor)
+            }
+        } catch {
+            throw .storage(error)
         }
-        if let existing {
-            existing.apply(order)
-        } else {
-            context.insert(OrderRecord(order: order))
+        for record in records where record.id != newOrder.id {
+            record.status = .merged
         }
     }
 
@@ -377,87 +362,6 @@ private extension OrderService {
     /// - Returns: 僅命中指定編號的查詢條件
     static func idMembershipPredicate(_ ids: Set<String>) -> Predicate<OrderRecord> {
         #Predicate<OrderRecord> { ids.contains($0.id) }
-    }
-
-    /// 讀取指定訂單的照片，保持儲存順序
-    ///
-    /// - Parameters:
-    ///   - id: 訂單編號
-    ///   - context: 本次讀取使用的資料庫 `context`
-    /// - Returns: 訂單照片；訂單不存在時為空陣列
-    /// - Throws: 查詢失敗時丟出 `PersistenceError.fetchFailed(underlying:)`
-    static func fetchOrderPhotos(
-        id: LedgerOrder.ID,
-        in context: ModelContext
-    ) throws(PersistenceError) -> [Data] {
-        var descriptor = FetchDescriptor<OrderRecord>(predicate: #Predicate { $0.id == id })
-        descriptor.propertiesToFetch = [\.photos]
-        return try PersistenceError.mapFetch {
-            try context.fetch(descriptor).first?.photos ?? []
-        }
-    }
-
-    /// 新增或更新訂單，並以傳入照片覆蓋已存照片
-    ///
-    /// - Parameters:
-    ///   - order: 要新增或更新的訂單與完整照片集合
-    ///   - context: 本次寫入使用的資料庫 `context`
-    /// - Throws: 查詢失敗時丟出 `PersistenceError.fetchFailed(underlying:)`
-    static func saveOrderPersistingPhotos(
-        _ order: LedgerOrder,
-        in context: ModelContext
-    ) throws(PersistenceError) {
-        let id = order.id
-        let descriptor = FetchDescriptor<OrderRecord>(predicate: #Predicate { $0.id == id })
-        let existing = try PersistenceError.mapFetch {
-            try context.fetch(descriptor).first
-        }
-        if let existing {
-            existing.apply(order)
-            existing.photos = order.photos
-        } else {
-            context.insert(OrderRecord(order: order))
-        }
-    }
-
-    /// 刪除指定編號的所有訂單記錄
-    ///
-    /// - Parameters:
-    ///   - id: 要刪除的訂單編號
-    ///   - context: 本次寫入使用的資料庫 `context`
-    /// - Throws: 查詢失敗時丟出 `PersistenceError.fetchFailed(underlying:)`
-    static func removeOrder(id: LedgerOrder.ID, in context: ModelContext) throws(PersistenceError) {
-        let descriptor = FetchDescriptor<OrderRecord>(predicate: #Predicate { $0.id == id })
-        let records = try PersistenceError.mapFetch {
-            try context.fetch(descriptor)
-        }
-        for record in records {
-            context.delete(record)
-        }
-    }
-
-    /// 建立合併訂單並將來源訂單標記為已合併
-    ///
-    /// - Parameters:
-    ///   - newOrder: 合併後的訂單
-    ///   - consumedIDs: 被合併消耗的訂單編號
-    ///   - context: 本次寫入使用的資料庫 `context`
-    /// - Throws: 編號已存在時丟出 `.identifierCollision(id:)`；
-    ///   查詢失敗時丟出 `.storage(.fetchFailed(underlying:))`
-    static func mergeOrders(
-        _ newOrder: LedgerOrder,
-        consumedIDs: [LedgerOrder.ID],
-        in context: ModelContext
-    ) throws(OrderError) {
-        try mergeOrders(
-            newOrder,
-            consumedIDs: consumedIDs,
-            in: context
-        ) { descriptor throws(PersistenceError) in
-            try PersistenceError.mapFetch {
-                try context.fetch(descriptor)
-            }
-        }
     }
 }
 

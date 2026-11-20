@@ -17,11 +17,11 @@ enum LookupAlerts {
 
 extension LookupAlerts {
 
-    /// 建立主檔寫入失敗的一次性通知
+    /// 建立主檔管理畫面的一次性通知，寫入失敗與費用項目的拒絕共用同一個標題與確認鈕
     ///
-    /// - Parameter failure: 失敗的主檔操作
-    /// - Returns: 只有確認鈕的失敗通知
-    static func writeFailure<Action>(_ failure: LookupWriteFailure) -> AlertState<Action> {
+    /// - Parameter notice: 通知的種類與原因
+    /// - Returns: 只有確認鈕的通知
+    static func notice<Action>(_ notice: LookupNotice) -> AlertState<Action> {
         AlertState<Action> {
             TextState("orders.list.label.operationFailed")
         } actions: {
@@ -29,7 +29,7 @@ extension LookupAlerts {
                 TextState("orders.merge.label.ok")
             }
         } message: {
-            switch failure {
+            switch notice {
             case .add:
                 TextState("orders.lookup.message.itemAddedTry")
 
@@ -41,6 +41,18 @@ extension LookupAlerts {
 
             case .paymentMethodEdit:
                 TextState("orders.lookup.message.paymentMethodEdit")
+
+            case .feeItemUpdate:
+                TextState("orders.lookup.message.feeItemUpdatedTry")
+
+            case .feeItemRejected(let rejection):
+                TextState(rejection.message)
+
+            case .orderSourceUpdate:
+                TextState("orders.lookup.message.orderSourceUpdatedTry")
+
+            case .orderSourceRejected(let rejection):
+                TextState(rejection.message)
             }
         }
     }

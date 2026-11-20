@@ -17,7 +17,7 @@ final class CampaignEditInputFocusUITests: BLUITestCase {
     func testFocusFromLeft_既有開團名稱接續輸入_新增文字接在尾端() throws {
         // Given
         let app = try launch(LaunchOptions(seed: .campaignsWithOrders))
-        let campaigns = try CampaignsScreen.open(in: app)
+        let campaigns = try CampaignsScreen(app: app).open()
         let detail = try campaigns.openDetail(campaignID: CampaignSeedFixture.koreaCampaignID)
         try detail.openMoreMenu()
         let edit = try detail.tapEdit()
@@ -51,7 +51,7 @@ final class CampaignEditInputFocusUITests: BLUITestCase {
     func testFocusNotesFromFirstLine_開團多行備註接續輸入_新增文字接在尾端() throws {
         // Given
         let app = try launch(LaunchOptions(seed: .campaignsWithOrders))
-        let campaigns = try CampaignsScreen.open(in: app)
+        let campaigns = try CampaignsScreen(app: app).open()
         let detail = try campaigns.openDetail(campaignID: "CMP-SAMPLE-JP-MAR")
         try detail.openMoreMenu()
         let edit = try detail.tapEdit()

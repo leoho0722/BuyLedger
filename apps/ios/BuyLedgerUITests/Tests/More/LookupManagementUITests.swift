@@ -18,7 +18,7 @@ final class LookupManagementUITests: BLUITestCase {
     func testSaveButtonTapped_新增商品類別_清單出現新名稱() throws {
         // Given
         let app = try launch(LaunchOptions(seed: .lookupsOnly))
-        let lookupManagement = try LookupManagementScreen.open(.categories, in: app)
+        let lookupManagement = try LookupManagementScreen(app: app).open(.categories)
 
         // When
         try lookupManagement.addItem(named: "手作小物")
@@ -38,7 +38,7 @@ final class LookupManagementUITests: BLUITestCase {
     func testSaveButtonTapped_商品類別改名_管理清單只顯示新名稱() throws {
         // Given
         let app = try launch(LaunchOptions(seed: .minimalOrders))
-        let lookupManagement = try LookupManagementScreen.open(.categories, in: app)
+        let lookupManagement = try LookupManagementScreen(app: app).open(.categories)
         try requireCondition(
             lookupManagement.itemRow(named: "服飾").waitForExistence(timeout: 10),
             in: app,
@@ -64,7 +64,7 @@ final class LookupManagementUITests: BLUITestCase {
     func testConfirmDelete_確認刪除商品類別_清單移除該名稱() throws {
         // Given
         let app = try launch(LaunchOptions(seed: .lookupsOnly))
-        let lookupManagement = try LookupManagementScreen.open(.categories, in: app)
+        let lookupManagement = try LookupManagementScreen(app: app).open(.categories)
         let deletedRow = lookupManagement.itemRow(named: "生活雜貨")
         try requireCondition(deletedRow.waitForExistence(timeout: 10), in: app, "刪除前商品類別清單沒有「生活雜貨」")
 
@@ -76,7 +76,63 @@ final class LookupManagementUITests: BLUITestCase {
             failWithDiagnostics(in: app, "確認刪除後商品類別仍留在清單")
         }
         try requireCondition(lookupManagement.waitForRowCount(3), in: app, "確認刪除後清單列數不為 3")
-        XCTAssertEqual(lookupManagement.itemCountHeaderLabel, "目前已建立 3 項", "確認刪除後標題筆數應為 3")
+        XCTAssertEqual(
+            try requireValue(lookupManagement.itemCountHeaderLabel, in: app, "清單標題未出現"),
+            "目前已建立 3 項",
+            "確認刪除後標題筆數應為 3"
+        )
+    }
+
+    // spectra-scenario: lookup-management / iOS swipe-to-delete is retained
+    /// 驗證以滑動刪除並確認刪除沒有被引用的費用項目「包材費」後，清單不再出現該名稱，且列數變為 3
+    ///
+    /// - Throws: 刪除前的費用項目列不存在時丟出測試錯誤
+    func testConfirmDelete_確認刪除費用項目_清單移除該名稱() throws {
+        // Given
+        let app = try launch(LaunchOptions(seed: .lookupsOnly))
+        let lookupManagement = try LookupManagementScreen(app: app).open(.feeItems)
+        let deletedRow = lookupManagement.itemRow(named: "包材費")
+        try requireCondition(deletedRow.waitForExistence(timeout: 10), in: app, "刪除前費用項目清單沒有「包材費」")
+
+        // When
+        try lookupManagement.deleteItem(named: "包材費")
+
+        // Then
+        if !deletedRow.waitForDisappearance(timeout: 10) {
+            failWithDiagnostics(in: app, "確認刪除後費用項目仍留在清單")
+        }
+        try requireCondition(lookupManagement.waitForRowCount(3), in: app, "確認刪除後清單列數不為 3")
+        XCTAssertEqual(
+            try requireValue(lookupManagement.itemCountHeaderLabel, in: app, "清單標題未出現"),
+            "目前已建立 3 項",
+            "確認刪除後標題筆數應為 3"
+        )
+    }
+
+    // spectra-scenario: lookup-management / iOS swipe-to-delete is retained
+    /// 驗證以滑動刪除並確認刪除沒有設定的訂單來源「代購社團」後，清單不再出現該名稱，且列數變為 3
+    ///
+    /// - Throws: 刪除前的訂單來源列不存在時丟出測試錯誤
+    func testConfirmDelete_確認刪除訂單來源_清單移除該名稱() throws {
+        // Given
+        let app = try launch(LaunchOptions(seed: .lookupsOnly))
+        let lookupManagement = try LookupManagementScreen(app: app).open(.orderSources)
+        let deletedRow = lookupManagement.itemRow(named: "代購社團")
+        try requireCondition(deletedRow.waitForExistence(timeout: 10), in: app, "刪除前訂單來源清單沒有「代購社團」")
+
+        // When
+        try lookupManagement.deleteItem(named: "代購社團")
+
+        // Then
+        if !deletedRow.waitForDisappearance(timeout: 10) {
+            failWithDiagnostics(in: app, "確認刪除後訂單來源仍留在清單")
+        }
+        try requireCondition(lookupManagement.waitForRowCount(3), in: app, "確認刪除後清單列數不為 3")
+        XCTAssertEqual(
+            try requireValue(lookupManagement.itemCountHeaderLabel, in: app, "清單標題未出現"),
+            "目前已建立 3 項",
+            "確認刪除後標題筆數應為 3"
+        )
     }
 
     // spectra-scenario: lookup-management / A failed operation leaves the list unchanged and shows a one-time notice
@@ -90,7 +146,7 @@ final class LookupManagementUITests: BLUITestCase {
         options.shouldFailLookupWrites = true
         options.shouldKeepViewAnimations = true
         let app = try launch(options)
-        let lookupManagement = try LookupManagementScreen.open(.categories, in: app)
+        let lookupManagement = try LookupManagementScreen(app: app).open(.categories)
 
         // When
         try lookupManagement.requestDeletion(named: "生活雜貨")
@@ -111,7 +167,7 @@ final class LookupManagementUITests: BLUITestCase {
         options.shouldFailLookupWrites = true
         options.shouldKeepViewAnimations = true
         let app = try launch(options)
-        let lookupManagement = try LookupManagementScreen.open(.categories, in: app)
+        let lookupManagement = try LookupManagementScreen(app: app).open(.categories)
         try lookupManagement.requestDeletion(named: "生活雜貨")
         try app.assertAlertMessage(contains: "操作失敗", timeout: 10)
 
@@ -126,7 +182,11 @@ final class LookupManagementUITests: BLUITestCase {
         XCTAssertTrue(retainedRow.waitForExistence(timeout: 5), "刪除寫入失敗後清單應保留「生活雜貨」")
         XCTAssertFalse(lookupManagement.loadFailureMessage.exists, "刪除寫入失敗後不應留下主檔載入錯誤文字")
         try requireCondition(lookupManagement.waitForRowCount(4), in: app, "刪除寫入失敗後清單列數不為 4")
-        XCTAssertEqual(lookupManagement.itemCountHeaderLabel, "目前已建立 4 項", "刪除寫入失敗後標題筆數應為 4")
+        XCTAssertEqual(
+            try requireValue(lookupManagement.itemCountHeaderLabel, in: app, "清單標題未出現"),
+            "目前已建立 4 項",
+            "刪除寫入失敗後標題筆數應為 4"
+        )
     }
 
     /// 驗證長按列開啟內容選單刪除且寫入失敗時，顯示「操作失敗」提示
@@ -139,7 +199,7 @@ final class LookupManagementUITests: BLUITestCase {
         options.shouldFailLookupWrites = true
         options.shouldKeepViewAnimations = true
         let app = try launch(options)
-        let lookupManagement = try LookupManagementScreen.open(.categories, in: app)
+        let lookupManagement = try LookupManagementScreen(app: app).open(.categories)
 
         // When
         try lookupManagement.requestDeletion(named: "生活雜貨", via: .contextMenu)
@@ -157,7 +217,7 @@ final class LookupManagementUITests: BLUITestCase {
         options.shouldFailLookupWrites = true
         options.shouldKeepViewAnimations = true
         let app = try launch(options)
-        let lookupManagement = try LookupManagementScreen.open(.categories, in: app)
+        let lookupManagement = try LookupManagementScreen(app: app).open(.categories)
         try lookupManagement.requestDeletion(named: "生活雜貨", via: .contextMenu)
         try app.assertAlertMessage(contains: "操作失敗", timeout: 10)
 
@@ -171,7 +231,11 @@ final class LookupManagementUITests: BLUITestCase {
         let retainedRow = lookupManagement.itemRow(named: "生活雜貨")
         XCTAssertTrue(retainedRow.waitForExistence(timeout: 5), "內容選單刪除寫入失敗後清單應保留「生活雜貨」")
         try requireCondition(lookupManagement.waitForRowCount(4), in: app, "內容選單刪除寫入失敗後清單列數不為 4")
-        XCTAssertEqual(lookupManagement.itemCountHeaderLabel, "目前已建立 4 項", "內容選單刪除寫入失敗後標題筆數應為 4")
+        XCTAssertEqual(
+            try requireValue(lookupManagement.itemCountHeaderLabel, in: app, "清單標題未出現"),
+            "目前已建立 4 項",
+            "內容選單刪除寫入失敗後標題筆數應為 4"
+        )
     }
 
     /// 驗證「操作失敗」提示關閉後，再次刪除「服飾」時仍會呈現刪除確認框
@@ -184,7 +248,7 @@ final class LookupManagementUITests: BLUITestCase {
         options.shouldFailLookupWrites = true
         options.shouldKeepViewAnimations = true
         let app = try launch(options)
-        let lookupManagement = try LookupManagementScreen.open(.categories, in: app)
+        let lookupManagement = try LookupManagementScreen(app: app).open(.categories)
         try lookupManagement.requestDeletion(named: "生活雜貨")
         try app.assertAlertMessage(contains: "操作失敗", timeout: 10)
         try app.tapAlertButton(label: "知道了")
@@ -197,6 +261,51 @@ final class LookupManagementUITests: BLUITestCase {
         try requireCondition(app.alertPresented(), in: app, "關閉失敗提示後再刪除「服飾」，刪除確認框未呈現")
     }
 
+    /// 驗證刪除失敗提示開啟時收到新增失敗，保留第一則，關閉後仍能開啟刪除確認框
+    ///
+    /// - Throws: 主檔管理、通知或後續刪除確認框未就緒時丟出測試錯誤
+    func testSaveButtonTapped_失敗通知顯示中收到第二則_維持第一則且仍能開刪除確認() throws {
+        // Given
+        var options = LaunchOptions(seed: .lookupsOnly, language: .traditionalChinese)
+        options.shouldStaggerCategoryWriteFailures = true
+        options.shouldKeepViewAnimations = true
+        let app = try launch(options)
+        let lookupManagement = try LookupManagementScreen(app: app).open(.categories)
+        try lookupManagement.deleteItem(named: "生活雜貨")
+
+        // When
+        try lookupManagement.addItem(named: "失敗類別")
+
+        // Then
+        try app.assertAlertMessage(contains: "刪除失敗，請稍後再試。")
+        let hasSecondNotice = Polling.wait(timeout: 10) {
+            lookupManagement.presentedAlertTexts.contains("新增失敗，請稍後再試。")
+        }
+        let shownText = lookupManagement.presentedAlertTexts
+        let hasFirstNotice = shownText.contains("刪除失敗，請稍後再試。")
+        let alertCount = app.alerts.count
+        let observation = "收到第二則通知後有 \(alertCount) 個 alert，文字為 \(shownText)"
+        XCTContext.runActivity(named: "觀察第二則主檔通知") {
+            let attachment = XCTAttachment(string: observation)
+            attachment.lifetime = .keepAlways
+            $0.add(attachment)
+        }
+
+        XCTAssertTrue(
+            !hasSecondNotice && hasFirstNotice && alertCount == 1,
+            "應維持第一則刪除失敗通知。\(observation)"
+        )
+
+        // When
+        try app.tapAlertButton(label: "知道了")
+        try requireCondition(app.alertDismissed(), in: app, "第一則通知未關閉。\(observation)")
+        try requireCondition(!app.alertPresented(timeout: 2), in: app, "第一則通知關閉後不應再呈現第二則")
+        try lookupManagement.beginDeletion(named: "服飾")
+
+        // Then
+        try app.assertAlertMessage(contains: "刪除項目")
+    }
+
     /// 驗證滑動刪除後在確認對話框按取消，列仍保留且列數不變，且沒有嘗試寫入
     ///
     /// - Throws: 刪除確認對話框未出現或列數不符時丟出測試錯誤
@@ -206,7 +315,7 @@ final class LookupManagementUITests: BLUITestCase {
         var options = LaunchOptions(seed: .lookupsOnly)
         options.shouldFailLookupWrites = true
         let app = try launch(options)
-        let lookupManagement = try LookupManagementScreen.open(.categories, in: app)
+        let lookupManagement = try LookupManagementScreen(app: app).open(.categories)
         try lookupManagement.beginDeletion(named: "生活雜貨")
         try requireCondition(app.alertPresented(), in: app, "滑動刪除後未出現刪除確認對話框")
 
@@ -223,7 +332,11 @@ final class LookupManagementUITests: BLUITestCase {
             "取消刪除後清單應保留「生活雜貨」"
         )
         try requireCondition(lookupManagement.waitForRowCount(4), in: app, "取消刪除後清單列數不為 4")
-        XCTAssertEqual(lookupManagement.itemCountHeaderLabel, "目前已建立 4 項", "取消刪除後標題筆數應為 4")
+        XCTAssertEqual(
+            try requireValue(lookupManagement.itemCountHeaderLabel, in: app, "清單標題未出現"),
+            "目前已建立 4 項",
+            "取消刪除後標題筆數應為 4"
+        )
     }
 
     /// 驗證新增「失敗類別」的寫入失敗時，顯示「操作失敗」提示
@@ -236,7 +349,7 @@ final class LookupManagementUITests: BLUITestCase {
         options.shouldFailLookupWrites = true
         options.shouldKeepViewAnimations = true
         let app = try launch(options)
-        let lookupManagement = try LookupManagementScreen.open(.categories, in: app)
+        let lookupManagement = try LookupManagementScreen(app: app).open(.categories)
 
         // When
         try lookupManagement.addItem(named: "失敗類別")
@@ -256,7 +369,7 @@ final class LookupManagementUITests: BLUITestCase {
         options.shouldFailLookupWrites = true
         options.shouldKeepViewAnimations = true
         let app = try launch(options)
-        let lookupManagement = try LookupManagementScreen.open(.categories, in: app)
+        let lookupManagement = try LookupManagementScreen(app: app).open(.categories)
         try lookupManagement.addItem(named: "失敗類別")
         try app.assertAlertMessage(contains: "操作失敗", timeout: 10)
 
@@ -281,7 +394,7 @@ final class LookupManagementUITests: BLUITestCase {
         let app = try launch(options)
 
         // When
-        let lookupManagement = try LookupManagementScreen.open(.categories, in: app)
+        let lookupManagement = try LookupManagementScreen(app: app).open(.categories)
 
         // Then
         if !lookupManagement.loadFailureMessage.waitForExistence(timeout: 10) {
@@ -295,7 +408,7 @@ final class LookupManagementUITests: BLUITestCase {
     func testDraftName_改名表單轉向後續輸入_草稿保留且單層sheet() throws {
         // Given
         let app = try launch(LaunchOptions(seed: .minimalOrders))
-        let lookupManagement = try LookupManagementScreen.open(.categories, in: app)
+        let lookupManagement = try LookupManagementScreen(app: app).open(.categories)
         try lookupManagement.beginRename(from: "服飾")
         try lookupManagement.replaceName("衣著")
 
@@ -320,7 +433,7 @@ final class LookupManagementUITests: BLUITestCase {
     func testCancelButtonTapped_新增表單有未儲存內容_顯示捨棄確認() throws {
         // Given
         let app = try launch(LaunchOptions(seed: .lookupsOnly))
-        let lookupManagement = try LookupManagementScreen.open(.categories, in: app)
+        let lookupManagement = try LookupManagementScreen(app: app).open(.categories)
         try lookupManagement.beginAddItem()
         try lookupManagement.replaceName("手作小物")
 
@@ -337,7 +450,7 @@ final class LookupManagementUITests: BLUITestCase {
     func testTapAlertButton_捨棄確認選繼續編輯_保留草稿且單層sheet() throws {
         // Given
         let app = try launch(LaunchOptions(seed: .lookupsOnly))
-        let lookupManagement = try LookupManagementScreen.open(.categories, in: app)
+        let lookupManagement = try LookupManagementScreen(app: app).open(.categories)
         try lookupManagement.beginAddItem()
         try lookupManagement.replaceName("手作小物")
         try lookupManagement.tapNameCancel()
@@ -357,7 +470,7 @@ final class LookupManagementUITests: BLUITestCase {
     func testDiscardChangesButtonTapped_確認捨棄_關閉表單不新增項目() throws {
         // Given
         let app = try launch(LaunchOptions(seed: .lookupsOnly))
-        let lookupManagement = try LookupManagementScreen.open(.categories, in: app)
+        let lookupManagement = try LookupManagementScreen(app: app).open(.categories)
         try lookupManagement.beginAddItem()
         try lookupManagement.replaceName("手作小物")
         try lookupManagement.tapNameCancel()

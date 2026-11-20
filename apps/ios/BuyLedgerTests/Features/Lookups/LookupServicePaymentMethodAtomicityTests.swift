@@ -12,6 +12,7 @@ import Testing
 /// `LookupService` 的單元測試，涵蓋付款方式編輯的原子性，以磁碟資料庫搭配 `saveFailureAfterBody` 模擬失敗
 struct LookupServicePaymentMethodAtomicityTests {
 
+    // spectra-scenario: lookup-management / Recomputation and lookup update are atomic
     /// 驗證交易內容寫入後 save 失敗時，`applyPaymentMethodEdit` 丟出 `saveFailed`，主檔與訂單都維持原值、不留下半套資料
     ///
     /// - Throws: fixture 建立失敗時丟出底層錯誤；seed 寫入失敗時丟出 `PersistenceError.saveFailed(underlying:)`；

@@ -49,19 +49,19 @@ extension OrdersPresentationFeatureTestSupport {
     /// 建立寫入失敗的一次性提示，只有「知道了」按鈕
     ///
     /// - Parameter message: 提示的說明文字
-    /// - Returns: 帶有指定說明的提示目的地
-    static func failureNotice(_ message: String) -> OrdersPresentationFeature.Destination.State {
-        .alert(
-            AlertState<OrdersPresentationFeature.Destination.Alert> {
-                TextState("orders.list.label.operationFailed")
-            } actions: {
-                ButtonState(role: .cancel) {
-                    TextState("orders.merge.label.ok")
-                }
-            } message: {
-                TextState(message)
+    /// - Returns: 帶有指定說明的通知
+    static func failureNotice(
+        _ message: String
+    ) -> AlertState<OrdersPresentationFeature.Destination.Alert> {
+        AlertState {
+            TextState("orders.list.label.operationFailed")
+        } actions: {
+            ButtonState(role: .cancel) {
+                TextState("orders.merge.label.ok")
             }
-        )
+        } message: {
+            TextState(message)
+        }
     }
 
     /// 建立合併候選表單的目的地，來源訂單為 A 與 B

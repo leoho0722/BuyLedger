@@ -46,7 +46,15 @@ struct OrdersFeatureMergeSaveTests {
         draft.draft.orderSource = "IG"
         draft.draft.categories = ["美妝", "服飾"]
         draft.draft.chargedAmount = 17_480
-        draft.mergeSourceIDs = [primaryID, secondaryID]
+        draft = OrderEditFeature.State(
+            id: draft.id,
+            currentDate: draft.draft.date,
+            prefill: OrderEditFeature.State.Prefill(
+                draft: draft.draft,
+                mergeSourceIDs: [primaryID, secondaryID],
+                keptPhotos: draft.photos.draftPhotos
+            )
+        )
         state.presentation.destination = .edit(draft)
 
         let mergedOrders = LockIsolated<[LedgerOrder]>([])
@@ -133,8 +141,15 @@ struct OrdersFeatureMergeSaveTests {
         draft.draft.orderSource = "IG"
         draft.draft.categories = ["美妝", "服飾"]
         draft.draft.chargedAmount = 17_480
-        draft.mergeSourceIDs = [primaryID, secondaryID]
-        draft.photos.draftPhotos = keptPhotos
+        draft = OrderEditFeature.State(
+            id: draft.id,
+            currentDate: draft.draft.date,
+            prefill: OrderEditFeature.State.Prefill(
+                draft: draft.draft,
+                mergeSourceIDs: [primaryID, secondaryID],
+                keptPhotos: keptPhotos
+            )
+        )
         state.presentation.destination = .edit(draft)
 
         let mergedOrders = LockIsolated<[LedgerOrder]>([])
@@ -192,8 +207,15 @@ struct OrdersFeatureMergeSaveTests {
             now: TestDependencies.fixedNow,
             calendar: TestDependencies.fixedCalendar
         )
-        var draft = OrderEditFeature.State(id: UUID(0), currentDate: TestDependencies.fixedNow)
-        draft.mergeSourceIDs = ["BL-2604-018", "BL-2604-012"]
+        var draft = OrderEditFeature.State(
+            id: UUID(0),
+            currentDate: TestDependencies.fixedNow,
+            prefill: OrderEditFeature.State.Prefill(
+                draft: OrderDraft(original: nil, currentDate: TestDependencies.fixedNow),
+                mergeSourceIDs: ["BL-2604-018", "BL-2604-012"],
+                keptPhotos: []
+            )
+        )
         draft.draft.customerName = "林書宇"
         state.presentation.destination = .edit(draft)
         let store = TestStore(initialState: state) {
@@ -203,23 +225,25 @@ struct OrdersFeatureMergeSaveTests {
         // When
         await store.send(.presentation(.destination(.presented(.edit(.view(.cancelTapped)))))) {
             $0.presentation.destination?.modify(\.edit) {
-                $0.discardConfirmation = AlertState {
-                    TextState("orders.list.label.discardChanges")
-                } actions: {
-                    ButtonState(role: .destructive, action: .discard) {
+                $0.destination = .alert(
+                    AlertState {
                         TextState("orders.list.label.discardChanges")
+                    } actions: {
+                        ButtonState(role: .destructive, action: .discard) {
+                            TextState("orders.list.label.discardChanges")
+                        }
+                        ButtonState(role: .cancel) {
+                            TextState("orders.list.label.keepEditing")
+                        }
+                    } message: {
+                        TextState("orders.edit.message.orderHasUnsaved")
                     }
-                    ButtonState(role: .cancel) {
-                        TextState("orders.list.label.keepEditing")
-                    }
-                } message: {
-                    TextState("orders.edit.message.orderHasUnsaved")
-                }
+                )
             }
         }
 
         // Then
-        #expect(store.state.presentation.destination?.edit?.discardConfirmation != nil)
+        #expect(store.state.presentation.destination?.edit?.destination?.alert != nil)
         #expect(store.state.orders == LedgerOrder.sampleOrders)
     }
 }

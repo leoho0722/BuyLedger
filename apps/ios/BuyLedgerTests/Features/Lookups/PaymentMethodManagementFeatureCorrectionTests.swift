@@ -57,6 +57,7 @@ struct PaymentMethodManagementFeatureCorrectionTests {
         }
     }
 
+    // spectra-scenario: lookup-management / Confirmation states the blast radius
     /// 驗證編輯付款方式且影響 1 筆訂單時，更正請求存入 `pendingRequest`，確認框暫存為 `pendingAlert` 且尚未呈現
     @Test
     func destination_編輯付款方式且影響訂單_暫存更正確認() async {
@@ -125,6 +126,7 @@ struct PaymentMethodManagementFeatureCorrectionTests {
         }
     }
 
+    // spectra-scenario: lookup-management / Edit a payment method's name and flags
     /// 驗證確認更正時，服務以新名稱與旗標寫入一次，目錄與共享目錄改為新付款方式，並以服務回傳的受影響訂單送出 `delegate(.paymentMethodEdited)`
     @Test
     func destination_確認更正付款方式_一起寫入並更新主檔() async {

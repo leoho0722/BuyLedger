@@ -21,16 +21,17 @@ struct OrderSourceManagementView: View {
     /// 顯示訂單來源清單與操作入口
     var body: some View {
         LookupItemList(
-            classificationForName: { _ in
-                nil
-            },
+            footerText: nil,
             hasLoadFailed: store.hasLoadFailed,
             items: store.items,
-            kind: .orderSource
+            kind: .orderSource,
+            rowAction: .edit
         ) {
+            Text($0)
+        } onDelete: {
             store.send(.view(.deleteButtonTapped(name: $0)))
         } onEdit: {
-            store.send(.view(.renameButtonTapped(name: $0)))
+            store.send(.view(.editButtonTapped(name: $0)))
         }
         .task {
             // task-finish-exempt: 讀取完整目錄但只採用訂單來源的項目，以 `hasLoaded` 擋重讀，離開時取消後下次進入會重讀，不影響共用目錄的載入旗標
@@ -72,7 +73,9 @@ private extension OrderSourceManagementView {
             store: {
                 var state = OrderSourceManagementFeature.State()
                 state.$catalog.withLock {
-                    $0.orderSources = ["蝦皮", "Instagram", "朋友推薦"]
+                    $0.orderSourceInfos = ["蝦皮", "Instagram", "朋友推薦"].map {
+                        OrderSourceInfo(name: $0, fees: [], acceptedPaymentMethods: [])
+                    }
                 }
                 state.hasLoaded = true
                 return Store(initialState: state) {
@@ -89,7 +92,7 @@ private extension OrderSourceManagementView {
             store: {
                 var state = OrderSourceManagementFeature.State()
                 state.$catalog.withLock {
-                    $0.orderSources = []
+                    $0.orderSourceInfos = []
                 }
                 state.hasLoaded = true
                 return Store(initialState: state) {
@@ -106,7 +109,7 @@ private extension OrderSourceManagementView {
             store: {
                 var state = OrderSourceManagementFeature.State()
                 state.$catalog.withLock {
-                    $0.orderSources = []
+                    $0.orderSourceInfos = []
                 }
                 state.hasLoadFailed = true
                 state.hasLoaded = true

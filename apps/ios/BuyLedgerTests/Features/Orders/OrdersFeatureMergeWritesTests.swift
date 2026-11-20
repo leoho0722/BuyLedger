@@ -22,11 +22,19 @@ struct OrdersFeatureMergeWritesTests {
         // Given
         let original = LedgerOrder.fixture(id: "A", categories: ["美妝"])
         let other = LedgerOrder.fixture(id: "B", status: .shipping, categories: ["食品"])
-        var edit = OrderEditFeature.State(id: UUID(2), currentDate: TestDependencies.fixedNow)
-        edit.draft.customerName = "測試客戶"
-        edit.draft.orderSource = "IG"
-        edit.draft.categories = ["美妝", "食品"]
-        edit.mergeSourceIDs = ["A", "B"]
+        var draft = OrderDraft(original: nil, currentDate: TestDependencies.fixedNow)
+        draft.customerName = "測試客戶"
+        draft.orderSource = "IG"
+        draft.categories = ["美妝", "食品"]
+        let edit = OrderEditFeature.State(
+            id: UUID(2),
+            currentDate: TestDependencies.fixedNow,
+            prefill: OrderEditFeature.State.Prefill(
+                draft: draft,
+                mergeSourceIDs: ["A", "B"],
+                keptPhotos: []
+            )
+        )
         let expected = LedgerOrder.fixture(
             id: "BL-DRAFT-00000000-0000-0000-0000-000000000000",
             status: .quoting,
@@ -49,7 +57,13 @@ struct OrdersFeatureMergeWritesTests {
                 .saveFailed(underlying: TestDependencies.makeUnderlyingError(message: "失敗"))
             )
         }
-        let initial = Self.makeMergeWriteState(orders: [original, other], edit: edit)
+        var initial = OrdersFeature.State()
+        initial.refreshDateContext(
+            now: TestDependencies.fixedNow,
+            calendar: TestDependencies.fixedCalendar
+        )
+        initial.$orders.withLock { $0 = [original, other] }
+        initial.presentation.destination = .edit(edit)
         let store = TestStore(initialState: initial) {
             OrdersFeature()
         } withDependencies: {
@@ -95,7 +109,7 @@ struct OrdersFeatureMergeWritesTests {
         await store.finish()
     }
 
-    /// 驗證合併失敗的提示已暫存、表單關好時，提示改為目前呈現的 `destination`，`pendingNotice` 清空
+    /// 驗證合併失敗的提示已暫存、表單關好時，提示設進獨立的 `notice`，`pendingNotice` 清空
     @Test
     func formSheetDismissed_合併失敗通知已暫存_關好表單後呈現失敗提示() async {
         // Given
@@ -125,39 +139,12 @@ struct OrdersFeatureMergeWritesTests {
         await store.send(.view(.formSheetDismissed)) {
             $0.presentation.queue.isFormClosing = false
             $0.presentation.queue.pendingNotice = nil
-            $0.presentation.destination = notice
+            $0.presentation.notice = notice
         }
 
         // Then
         #expect(store.state.orders == [original, other])
-        #expect(store.state.presentation.destination == notice)
+        #expect(store.state.presentation.notice == notice)
         await store.finish()
-    }
-}
-
-// MARK: - Private Method
-
-private extension OrdersFeatureMergeWritesTests {
-
-    /// 建立訂單分頁狀態，列表放入指定訂單，並把指定的合併表單設為 `destination`，日期固定為 `TestDependencies.fixedNow`
-    ///
-    /// - Parameters:
-    ///   - orders: 合併前的來源訂單
-    ///   - edit: 要儲存的合併表單
-    /// - Returns: 含指定訂單與合併表單的訂單分頁狀態
-    static func makeMergeWriteState(
-        orders: [LedgerOrder],
-        edit: OrderEditFeature.State
-    ) -> OrdersFeature.State {
-        var state = OrdersFeature.State()
-        state.refreshDateContext(
-            now: TestDependencies.fixedNow,
-            calendar: TestDependencies.fixedCalendar
-        )
-        state.$orders.withLock {
-            $0 = orders
-        }
-        state.presentation.destination = .edit(edit)
-        return state
     }
 }

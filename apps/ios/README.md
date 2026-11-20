@@ -32,7 +32,7 @@ apps/ios/
 │   ├── Core/
 │   │   ├── Domain/               # LedgerOrder、Campaign、FxRateSnapshot、CurrencyCode 等領域 model
 │   │   ├── Persistence/
-│   │   │   ├── Database/         # BuyLedgerDatabase (actor)、PersistenceContainer、BuyLedgerSchema (版本與遷移)
+│   │   │   ├── Database/         # BuyLedgerDatabase (actor)、PersistenceContainer、BuyLedgerSchema (版本與遷移)、FeeBackfill、FeeBackfillRecords (費用回填)
 │   │   │   ├── Records/          # SwiftData @Model Record
 │   │   │   └── Errors/           # 持久化錯誤型別
 │   │   ├── Authentication/       # BiometricAuthService (App 鎖定與設定頁共用的本機驗證)
@@ -94,17 +94,18 @@ apps/ios/
 │   │   │   │   │   └── Views/    # InsightsView 與五張分析卡
 │   │   │   │   └── Formatting/   # InsightsFormatters
 │   │   │   └── Domain/           # InsightsStats 與各卡統計、日期範圍與脈絡
-│   │   ├── Lookups/              # 主檔管理 (訂單來源／商品類別／付款方式／對帳狀態)
+│   │   ├── Lookups/              # 主檔管理 (訂單來源／商品類別／付款方式／對帳狀態／費用項目)
 │   │   │   ├── Presentation/
 │   │   │   │   ├── Root/         # LookupManagementFeature (商品類別與對帳狀態共用)
 │   │   │   │   │   └── Views/    # 共用管理頁與其呈現宿主
-│   │   │   │   ├── OrderSourceManagement/、PaymentMethodManagement/ # 訂單來源與付款方式各自的管理 Feature、畫面與呈現宿主
+│   │   │   │   ├── OrderSourceManagement/、PaymentMethodManagement/、FeeItemManagement/ # 訂單來源、付款方式與費用項目各自的管理 Feature、畫面與呈現宿主
+│   │   │   │   ├── OrderSourceEditForm/、FeeItemEditForm/ # 訂單來源與費用項目的整筆編輯表單 Feature 與畫面
 │   │   │   │   ├── Components/   # 管理畫面共用的讀寫操作、列表、名稱編輯與表單 sheet、提示與失敗通知暫存
 │   │   │   │   ├── LookupAddForm/、LookupRenameForm/、PaymentMethodEditForm/ # 三種表單的無畫面 Feature
 │   │   │   │   ├── PaymentMethodCorrection/ # 無畫面：付款方式更正
 │   │   │   │   └── LookupCatalog/ # 無畫面：載入與新增主檔目錄
-│   │   │   ├── Domain/           # LookupCatalog、主檔種類 (LookupKind／LookupCatalogKind／LookupManagedKind) 與請求／結果型別
-│   │   │   └── Data/             # LookupService 與依主檔種類拆出的讀寫輔助型別 (LookupRecordDispatch、NameLookupRecords、PaymentMethodRecords)
+│   │   │   ├── Domain/           # LookupCatalog、主檔種類 (LookupKind／LookupCatalogKind／LookupManagedKind)、費用項目與訂單來源設定的規則與結果型別
+│   │   │   └── Data/             # LookupService 與依主檔種類拆出的讀寫輔助型別 (LookupRecordDispatch、NameLookupRecords、PaymentMethodRecords、FeeItemRecords、OrderSourceRecords)
 │   │   ├── More/                 # iOS「更多」分頁
 │   │   │   └── Presentation/
 │   │   │       └── Root/         # MoreFeature + MoreView
@@ -338,16 +339,16 @@ ASC_ISSUER_ID=xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx \
 - **訂單**：`OrdersView` 以 `NavigationSplitView` 呈現清單欄與詳情欄，目前詳情只存在 `OrdersDetailNavigationFeature` 的 `StackState`；寬度不足時由系統收合為堆疊並提供原生返回。清單欄依自身環境選呈現：水平 compact 用窄版清單，水平 regular 用寬版清單欄，垂直 compact 時寬版清單欄改用精簡篩選。編輯、合併與 AI 摘要 sheet 綁定 `OrdersPresentationFeature` 的單一 `destination`，掛在 `OrdersView` 外層。
 - **開團**：`CampaignView` 以 `NavigationSplitView` 呈現開團清單與目前詳情，詳情只存在 `CampaignFeature` 的 `StackState`；清單選取由該路徑投影，未選取時詳情欄顯示提示。
 - **總覽與分析**：所有寬度都依同一順序垂直排列 (總覽為日期、本月摘要、含成本的四項 KPI、進行中開團、近期訂單；分析為期間、走勢、類別、成本、有資料才出現的開團毛利、熱力圖)，KPI 標準字級兩欄、輔助字級單欄；捲動內容以閱讀寬度限寬置中。
-- **更多**：`MoreView` 以 `NavigationSplitView` 呈現入口清單與目前工具 (匯率工具、客戶名單、報價試算、四種主檔管理與設定)，目前工具是 `MoreFeature` 的 `StackState` 根元素；重選同一工具保留狀態，改選其他工具才替換。工具的子畫面由詳情欄的 `NavigationStack` 承載；切分頁時保留，回到「更多」時仍在原目的地。
+- **更多**：`MoreView` 以 `NavigationSplitView` 呈現入口清單與目前工具 (匯率工具、客戶名單、報價試算、五種主檔管理與設定)，目前工具是 `MoreFeature` 的 `StackState` 根元素；重選同一工具保留狀態，改選其他工具才替換。工具的子畫面由詳情欄的 `NavigationStack` 承載；切分頁時保留，回到「更多」時仍在原目的地。
 
 ### 資料層
 
 - **Service 層**：`OrderService`、`LookupService`、`CampaignService` 等以資料庫為下層的 Service 放在各 Feature 的 `Data/`，透過 `BuyLedgerDatabase` 操作 SwiftData，每次讀寫使用一次性 context；跨 Feature 共用的 Service 放 `Core/` (依能力分資料夾)。production 唯一的 `ModelContainer` 由 `BuyLedgerDatabaseKey.liveValue` 從 `PersistenceContainer.bootstrap` 取得，Feature 以 `@Dependency(\.xxxService)` 取用 Service。
 - **訂單資料**：`OrdersFeature` 持有無鍵 `@Shared` 訂單，只有 `OrdersLoadFeature` 與 `OrderWritesFeature` 在 reducer 內更新，清單與詳情只拿 `SharedReader`。Root 在來源改動的同一次 action 把訂單投影給開團、「更多」、首頁與分析，並把開團、預設幣別與 AI 摘要設定投影給 Orders。
-- **主檔資料** (訂單來源／商品類別／付款方式／對帳狀態)：以 `@Shared(.lookupCatalog)` 的 `LookupCatalog` 為單一來源，讀寫經 `LookupService`；寫入者只有 `Features/Lookups/` 內的 Feature (`LookupCatalogFeature` 負責載入與表單新增選項，三個管理 Feature 負責管理頁 CRUD，`PaymentMethodCorrectionFeature` 負責付款方式更正)，其他功能唯讀；目錄單次讀取，每筆寫入回傳交易內讀出的完整目錄並整份採用。改名由 `LookupService.renameItem` 在同一筆交易內改主檔與引用訂單，Root 再以 `.orders(.rootRequest(.cascade(...)))` 同步共用訂單。
+- **主檔資料** (訂單來源／商品類別／付款方式／對帳狀態／費用項目)：以 `@Shared(.lookupCatalog)` 的 `LookupCatalog` 為單一來源，讀寫經 `LookupService`；寫入者只有 `Features/Lookups/` 內的 Feature (`LookupCatalogFeature` 負責載入與表單新增選項，四個管理 Feature 負責管理頁 CRUD，`PaymentMethodCorrectionFeature` 負責付款方式更正)，其他功能唯讀；目錄單次讀取，每筆寫入回傳交易內讀出的完整目錄並整份採用。商品類別與對帳狀態改名由 `LookupService.renameItem` 在同一筆交易內改主檔與引用訂單；訂單來源、付款方式與費用項目以整筆寫入 (`updateOrderSource`、`applyPaymentMethodEdit`、`updateFeeItem`) 在同一交易內完成。Root 依結果同步共用訂單：名稱替換 (含訂單來源) 送 `.orders(.rootRequest(.cascade(...)))`；付款方式與費用項目的整筆寫入回傳改寫後的訂單，送 `.orders(.rootRequest(.storedOrdersApply(...)))`。
 - **啟動順序**：Root 先讀主檔目錄，讀取結束後才載入訂單；開團載入與自動結單由 `CampaignLoadFeature` 負責，幣別快取載入到 `@Shared(.currencyCodes)`。訂單表單的選項 (主檔、開團、幣別與行事曆) 一律由容器建立 `OrderEditOptions` 交入，表單不自行讀取。
 - **範例資料**：`liveValue` 是純本機 SwiftData、**不自動 seed**，首次啟動是真正的空狀態；`BuyLedgerDatabaseKey.previewValue` 是 seed 過 `LedgerOrder.sampleOrders` 與 `CurrencyCode.defaults` 的記憶體資料庫，以資料庫為下層的 Service 的 `previewValue` 共用它，只能在 Preview 與測試使用。`LedgerOrder.sampleOrders` 與 `FxRateSnapshot.fallback` runtime 不讀取。
-- **Schema 版本化**：`BuyLedgerSchema.swift` 以 `VersionedSchema` (floor `BuyLedgerSchemaV15` → target `BuyLedgerSchemaV17`) 與 `BuyLedgerMigrationPlan` 管理遷移，新增欄位／表走 lightweight，改既有欄位型別或 `@Model` 類別名走 custom dump-and-restore；硬規則見 [`.claude/rules/ios-data-layer.md`](../../.claude/rules/ios-data-layer.md) 的「Schema 與遷移」。行事曆事件識別碼是裝置本機資料，存在獨立的 `CampaignReminderRecord`，不進 `Campaign` 領域型別。
+- **Schema 版本化**：`BuyLedgerSchema.swift` 以 `VersionedSchema` (floor `BuyLedgerSchemaV15` → target `BuyLedgerSchemaV18`) 與 `BuyLedgerMigrationPlan` 管理遷移，新增欄位／表走 lightweight，改既有欄位型別或 `@Model` 類別名走 custom dump-and-restore，需由既有資料列回填衍生資料時也走 custom；硬規則見 [`.claude/rules/ios-data-layer.md`](../../.claude/rules/ios-data-layer.md) 的「Schema 與遷移」。行事曆事件識別碼是裝置本機資料，存在獨立的 `CampaignReminderRecord`，不進 `Campaign` 領域型別。
 
 ### 隱私與遙測
 

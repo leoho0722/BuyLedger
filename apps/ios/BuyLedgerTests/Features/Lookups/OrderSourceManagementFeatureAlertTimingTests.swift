@@ -94,7 +94,7 @@ struct OrderSourceManagementFeatureAlertTimingTests {
             var initialState = OrderSourceManagementFeature.State()
             initialState.queue.isFormSheetDismissing = true
             initialState.$catalog.withLock {
-                $0.orderSources = ["蝦皮"]
+                $0.orderSourceInfos = [.fixture(name: "蝦皮")]
             }
             let error = PersistenceError.saveFailed(
                 underlying: TestDependencies.makeUnderlyingError(message: "boom")
@@ -118,13 +118,14 @@ struct OrderSourceManagementFeatureAlertTimingTests {
         }
     }
 
-    /// 驗證取消表單時，`destination` 清為 `nil`，`queue.isFormSheetDismissing` 維持 `false`，也不暫存提示
+    /// 驗證取消表單時保留暫存的刪除失敗提示，等表單關閉動畫結束才呈現
     @Test
-    func destination_取消表單_不標記表單關閉中() async {
+    func destination_取消表單且有暫存通知_等表單關閉() async {
         await LookupCatalog.withIsolatedStorage {
             // Given
             var initialState = OrderSourceManagementFeature.State()
             initialState.destination = .add(LookupAddFormFeature.State(hasClassification: false))
+            initialState.queue.pendingNotice = .delete
             let store = TestStore(initialState: initialState) {
                 OrderSourceManagementFeature()
             }
@@ -132,12 +133,14 @@ struct OrderSourceManagementFeatureAlertTimingTests {
             // When
             await store.send(.destination(.dismiss)) {
                 $0.destination = nil
+                $0.queue.isFormSheetDismissing = true
             }
 
             // Then
             #expect(store.state.destination == nil)
-            #expect(store.state.queue.pendingNotice == nil)
-            #expect(store.state.queue.isFormSheetDismissing == false)
+            #expect(store.state.queue.isFormSheetDismissing)
+            #expect(store.state.queue.pendingNotice == .delete)
+            #expect(store.state.notice == nil)
             await store.finish()
         }
     }
@@ -149,7 +152,7 @@ struct OrderSourceManagementFeatureAlertTimingTests {
             // Given
             var initialState = OrderSourceManagementFeature.State()
             initialState.$catalog.withLock {
-                $0.orderSources = ["蝦皮", "Instagram"]
+                $0.orderSourceInfos = [.fixture(name: "蝦皮"), .fixture(name: "Instagram")]
             }
             initialState.destination = OrderSourceManagementFeatureTestSupport
                 .deleteConfirmationAlert(name: "Instagram")
@@ -185,7 +188,7 @@ struct OrderSourceManagementFeatureAlertTimingTests {
             // Given
             var initialState = OrderSourceManagementFeature.State()
             initialState.$catalog.withLock {
-                $0.orderSources = ["蝦皮", "Instagram"]
+                $0.orderSourceInfos = [.fixture(name: "蝦皮"), .fixture(name: "Instagram")]
             }
             initialState.destination = OrderSourceManagementFeatureTestSupport
                 .deleteConfirmationAlert(name: "Instagram")

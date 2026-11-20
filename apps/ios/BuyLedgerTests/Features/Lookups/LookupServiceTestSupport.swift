@@ -11,8 +11,10 @@ import SwiftData
 
 @testable import BuyLedger
 
-/// 主檔測試共用的 Service 工廠、付款方式測試訂單與訂單讀回操作
-enum LookupServiceTestSupport {}
+/// 主檔測試共用的 Service 工廠、費用數值、付款方式測試訂單與訂單讀回操作
+enum LookupServiceTestSupport {
+
+}
 
 // MARK: - Internal Method
 
@@ -28,6 +30,16 @@ extension LookupServiceTestSupport {
         } operation: {
             LookupService.liveValue
         }
+    }
+
+    /// 建立訂單來源設定上的費用數值
+    ///
+    /// - Parameters:
+    ///   - name: 費用項目名稱
+    ///   - value: 十進位字串表示的數值
+    /// - Returns: 費用項目與數值的配對
+    static func feeValue(_ name: String, _ value: String) -> FeeItemValue {
+        FeeItemValue(feeItemName: name, value: Decimal.literal(value))
     }
 
     /// 建立付款方式編輯測試使用的訂單

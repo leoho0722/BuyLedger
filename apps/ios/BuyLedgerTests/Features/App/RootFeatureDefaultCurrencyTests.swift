@@ -170,12 +170,7 @@ struct RootFeatureDefaultCurrencyTests {
             $0 = [primary, secondary]
         }
         let options = OrderEditOptions(calendar: TestDependencies.fixedCalendar)
-        let merge = OrderMerge.merged(
-            primary: primary,
-            secondary: secondary,
-            now: TestDependencies.fixedNow,
-            isCardless: { _ in false }
-        )
+        let merge = primary.merged(with: secondary, now: TestDependencies.fixedNow) { _ in false }
         let store = TestStore(initialState: initial) {
             RootFeature()
         } withDependencies: {
