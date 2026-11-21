@@ -7,7 +7,7 @@
 
 import CoreGraphics
 
-// MARK: - 框線有效性
+// MARK: - Computed Properties
 
 /// 提供判斷畫面框線是否可供量測的條件
 extension CGRect {
@@ -20,6 +20,11 @@ extension CGRect {
             && minX.isFinite && minY.isFinite
             && maxX.isFinite && maxY.isFinite
     }
+}
+
+// MARK: - Internal Method
+
+extension CGRect {
 
     /// 判斷此框線是否位於另一個框線上方
     ///

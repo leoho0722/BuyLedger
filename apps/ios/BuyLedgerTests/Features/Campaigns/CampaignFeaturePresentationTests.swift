@@ -19,7 +19,7 @@ struct CampaignFeaturePresentationTests {
     @Test
     func presentation_取消無變更的表單_進入關閉中且暫存通知不提前呈現() async {
         // Given
-        let pendingNotice = CampaignFeatureTestSupport.failureAlert(
+        let pendingNotice = CampaignPresentationFeatureTestSupport.failureAlert(
             "campaigns.general.message.automaticallyUpdatingCampaign"
         )
         var initial = CampaignFeature.State()
@@ -47,8 +47,8 @@ struct CampaignFeaturePresentationTests {
         // Given
         var editState = CampaignFeatureTestSupport.makeEditState()
         editState.draft.name = "團"
-        editState.destination = .alert(CampaignFeatureTestSupport.discardAlert())
-        let pendingNotice = CampaignFeatureTestSupport.failureAlert(
+        editState.destination = .alert(CampaignEditFeatureTestSupport.discardAlert())
+        let pendingNotice = CampaignPresentationFeatureTestSupport.failureAlert(
             "campaigns.general.message.campaignSettledTry"
         )
         var initial = CampaignFeature.State()
@@ -81,8 +81,8 @@ struct CampaignFeaturePresentationTests {
         // Given
         var editState = CampaignFeatureTestSupport.makeEditState()
         editState.draft.name = "團"
-        editState.destination = .alert(CampaignFeatureTestSupport.discardAlert())
-        let pendingNotice = CampaignFeatureTestSupport.failureAlert(
+        editState.destination = .alert(CampaignEditFeatureTestSupport.discardAlert())
+        let pendingNotice = CampaignPresentationFeatureTestSupport.failureAlert(
             "campaigns.general.message.campaignSettledTry"
         )
         var initial = CampaignFeature.State()
@@ -110,7 +110,7 @@ struct CampaignFeaturePresentationTests {
     func presentation_提示關閉後_通知狀態為空() async {
         // Given
         var initial = CampaignFeature.State()
-        initial.presentation.notice = CampaignFeatureTestSupport.failureAlert(
+        initial.presentation.notice = CampaignPresentationFeatureTestSupport.failureAlert(
             "campaigns.general.message.campaignDeletedTry"
         )
         let store = TestStore(initialState: initial) {
@@ -143,7 +143,7 @@ struct CampaignFeaturePresentationTests {
         initial.$campaigns.withLock {
             $0 = [campaign]
         }
-        initial.presentation.notice = CampaignFeatureTestSupport.failureAlert(
+        initial.presentation.notice = CampaignPresentationFeatureTestSupport.failureAlert(
             "campaigns.general.message.campaignDeletedTry"
         )
         let store = TestStore(initialState: initial) {
@@ -158,14 +158,14 @@ struct CampaignFeaturePresentationTests {
 
         // Then
         await store.receive(\.list.delegate.requested) {
-            $0.presentation.destination = CampaignFeatureTestSupport.deletionAlert(
+            $0.presentation.destination = CampaignPresentationFeatureTestSupport.deletionAlert(
                 id: "C1",
                 name: "團"
             )
         }
         #expect(
             store.state.presentation.destination
-                == CampaignFeatureTestSupport.deletionAlert(id: "C1", name: "團")
+                == CampaignPresentationFeatureTestSupport.deletionAlert(id: "C1", name: "團")
         )
     }
 
@@ -234,7 +234,7 @@ struct CampaignFeaturePresentationTests {
         // Given
         let hasOpenedSettings = LockIsolated(false)
         var initial = CampaignFeature.State()
-        initial.presentation.notice = CampaignFeatureTestSupport.accessDeniedAlert
+        initial.presentation.notice = CampaignPresentationFeatureTestSupport.accessDeniedAlert()
         let store = TestStore(initialState: initial) {
             CampaignFeature()
         } withDependencies: {
@@ -268,38 +268,38 @@ private extension CampaignFeaturePresentationTests {
     ) -> AlertState<CampaignPresentationFeature.Destination.Alert> {
         switch failure {
         case .accessDenied:
-            return CampaignFeatureTestSupport.accessDeniedAlert
+            return CampaignPresentationFeatureTestSupport.accessDeniedAlert()
 
         case .accessRestricted:
-            return CampaignFeatureTestSupport.titledAlert(
+            return CampaignPresentationFeatureTestSupport.titledAlert(
                 "campaigns.general.label.calendarUnavailable",
                 message: "campaigns.general.message.calendarAccessRestricted"
             )
 
         case .creationFailed:
-            return CampaignFeatureTestSupport.titledAlert(
+            return CampaignPresentationFeatureTestSupport.titledAlert(
                 "campaigns.general.label.unableCreateReminder",
                 message: "campaigns.general.message.reminderCreatedPlease"
             )
 
         case .calendarUnavailable:
-            return CampaignFeatureTestSupport.titledAlert(
+            return CampaignPresentationFeatureTestSupport.titledAlert(
                 "campaigns.reminder.label.writableCalendarFound",
                 message: "campaigns.general.message.writableCalendarFound"
             )
 
         case .linkRemovalFailed:
-            return CampaignFeatureTestSupport.failureAlert(
+            return CampaignPresentationFeatureTestSupport.failureAlert(
                 "campaigns.general.message.removingReminderLink"
             )
 
         case .oldEventRemovalFailed:
-            return CampaignFeatureTestSupport.failureAlert(
+            return CampaignPresentationFeatureTestSupport.failureAlert(
                 "campaigns.general.message.reminderUpdatedBut"
             )
 
         case .eventRemovalAfterDeleteFailed:
-            return CampaignFeatureTestSupport.failureAlert(
+            return CampaignPresentationFeatureTestSupport.failureAlert(
                 "campaigns.general.message.campaignDeletedBut"
             )
         }

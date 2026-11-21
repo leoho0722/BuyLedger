@@ -28,7 +28,7 @@ struct OrderSourceEditFormSheet: View {
         }
         // 有未儲存變更時阻擋下滑關閉，避免草稿靜默遺失；取消鍵改以彈窗確認
         .interactiveDismissDisabled(store.isDirty)
-        .alert($store.scope(state: \.$destination, action: \.destination).alert)
+        .alert($store.scope(\.destination?.alert, action: \.destination.alert))
     }
 }
 

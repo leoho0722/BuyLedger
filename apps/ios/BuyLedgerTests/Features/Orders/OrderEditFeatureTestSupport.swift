@@ -126,4 +126,22 @@ extension OrderEditFeatureTestSupport {
         }
         return state
     }
+
+    /// 建立訂單有未儲存變更時，按下取消會呈現的捨棄確認
+    ///
+    /// - Returns: 捨棄或繼續編輯的確認 alert
+    static func discardAlert() -> AlertState<OrderEditFeature.Destination.Alert> {
+        AlertState {
+            TextState("orders.list.label.discardChanges")
+        } actions: {
+            ButtonState(role: .destructive, action: .discard) {
+                TextState("orders.list.label.discardChanges")
+            }
+            ButtonState(role: .cancel) {
+                TextState("orders.list.label.keepEditing")
+            }
+        } message: {
+            TextState("orders.edit.message.orderHasUnsaved")
+        }
+    }
 }

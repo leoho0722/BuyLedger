@@ -10,8 +10,7 @@ import Testing
 
 @testable import BuyLedger
 
-/// `LedgerOrder.renamingFeeItem(from:to:)` 的單元測試，涵蓋改名後的合併位置與來源、沒有同名費用，
-/// 以及找不到舊名稱的情況
+/// `LedgerOrder.renamingFeeItem(from:to:)` 的單元測試，涵蓋改名後的合併位置與來源、沒有同名費用，以及找不到舊名稱的情況
 struct LedgerOrderFeeItemRenamingTests {
 
     // spectra-scenario: order-fee-items / A rename that is not a merge still combines same-name entries

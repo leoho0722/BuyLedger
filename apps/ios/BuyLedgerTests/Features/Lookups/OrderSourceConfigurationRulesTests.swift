@@ -162,8 +162,7 @@ struct OrderSourceConfigurationRulesTests {
         ),
     ]
 
-    /// 驗證訂單來源的設定：不同組合可各設同一費用項目；同一費用項目不可同時在自身費用與組合、
-    /// 清單內不可重複、只能引用存在的費用項目與付款方式、數值依該費用項目的計算方式限定範圍
+    /// 驗證訂單來源的設定：不同組合可各設同一費用項目；同一費用項目不可同時在自身費用與組合、清單內不可重複、只能引用存在的費用項目與付款方式、數值依該費用項目的計算方式限定範圍
     ///
     /// - Parameter example: 要檢查的訂單來源設定與預期的違規原因，符合時為 `nil`
     @Test(arguments: OrderSourceConfigurationRulesTests.examples)

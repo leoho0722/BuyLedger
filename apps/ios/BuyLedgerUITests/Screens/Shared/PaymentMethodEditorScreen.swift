@@ -8,6 +8,7 @@
 import XCTest
 
 /// 付款方式編輯器 (`PaymentMethodEditorSheet`) 的 Page Object
+@MainActor
 struct PaymentMethodEditorScreen {
 
     // MARK: - Properties
@@ -16,9 +17,19 @@ struct PaymentMethodEditorScreen {
     let app: XCUIApplication
 }
 
+// MARK: - Computed Properties
+
+extension PaymentMethodEditorScreen {
+
+    /// 貨到付款開關目前是否為開啟狀態；開關不存在時為 `false`
+    var isCashOnDeliveryOn: Bool {
+        let toggle = cashOnDeliveryToggle
+        return toggle.exists && (toggle.value as? String) == "1"
+    }
+}
+
 // MARK: - Internal Method
 
-@MainActor
 extension PaymentMethodEditorScreen {
 
     /// 清空並填入付款方式名稱
@@ -53,12 +64,6 @@ extension PaymentMethodEditorScreen {
         try button.tapAfterWaiting(in: app, file: file, line: line)
     }
 
-    /// 貨到付款開關目前是否為開啟狀態；開關不存在時為 `false`
-    var isCashOnDeliveryOn: Bool {
-        let toggle = cashOnDeliveryToggle
-        return toggle.exists && (toggle.value as? String) == "1"
-    }
-
     /// 將貨到付款開關捲入可點範圍
     ///
     /// - Parameters:
@@ -73,7 +78,12 @@ extension PaymentMethodEditorScreen {
         if toggle.waitUntilHittable() {
             return
         }
-        try app.scrollToHittable(toggle, within: rootElement, file: file, line: line)
+        try app.scrollToHittable(
+            toggle,
+            within: rootElement,
+            file: file,
+            line: line
+        )
     }
 
     /// 點付款方式表單內的貨到付款開關並等待值翻轉
@@ -102,7 +112,7 @@ extension PaymentMethodEditorScreen {
 
 extension PaymentMethodEditorScreen: ScreenProtocol {
 
-    /// 判定編輯器已就緒的根 identifier (表單容器)
+    /// 付款方式編輯器表單容器的識別碼，取自 `BLAccessibilityID.LookupManagement.paymentMethodEditorRoot`
     var rootIdentifier: String {
         BLAccessibilityID.LookupManagement.paymentMethodEditorRoot
     }
@@ -110,7 +120,6 @@ extension PaymentMethodEditorScreen: ScreenProtocol {
 
 // MARK: - Private Method
 
-@MainActor
 private extension PaymentMethodEditorScreen {
 
     /// 付款方式編輯表單中的貨到付款開關

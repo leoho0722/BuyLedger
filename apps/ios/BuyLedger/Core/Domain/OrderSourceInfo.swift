@@ -24,16 +24,14 @@ struct OrderSourceInfo: Equatable, Sendable {
 
 extension OrderSourceInfo {
 
-    /// 把訂單來源設定裡引用的費用項目名稱改成新名稱，數值與位置不動；
-    /// 新名稱已有引用時 (改名合併) 保留既有名稱那邊的位置與數值，捨棄被改名那邊
+    /// 把訂單來源設定裡引用的費用項目名稱改成新名稱，數值與位置不動；新名稱已有引用時 (改名合併) 保留既有名稱那邊的位置與數值，捨棄被改名那邊
     ///
     /// - Parameters:
     ///   - oldName: 被改名的費用項目舊名稱
     ///   - newName: 費用項目的新名稱，可能已有引用
     /// - Returns: 改寫後的訂單來源；沒有引用舊名稱時原樣回傳
     func renamingFeeItem(from oldName: String, to newName: String) -> OrderSourceInfo {
-        /// 改寫單一費用清單：清單已有新名稱，或另一個位置已有新名稱 (`shouldDropOldName`) 時移除舊名稱，
-        /// 否則把舊名稱就地改成新名稱
+        /// 改寫單一費用清單：清單已有新名稱，或另一個位置已有新名稱 (`shouldDropOldName`) 時移除舊名稱，否則把舊名稱就地改成新名稱
         ///
         /// - Parameters:
         ///   - fees: 自身費用清單或某個組合的費用清單
@@ -72,8 +70,7 @@ extension OrderSourceInfo {
         )
     }
 
-    /// 從訂單來源設定移除對費用項目的引用：自身費用與每個接受的付款方式的費用都拿掉該名稱，
-    /// 接受的付款方式本身保留
+    /// 從訂單來源設定移除對費用項目的引用：自身費用與每個接受的付款方式的費用都拿掉該名稱，接受的付款方式本身保留
     ///
     /// - Parameter feeItemName: 被刪除的費用項目名稱
     /// - Returns: 移除引用後的訂單來源；沒有引用時原樣回傳
@@ -92,8 +89,7 @@ extension OrderSourceInfo {
         )
     }
 
-    /// 把訂單來源接受清單裡的付款方式名稱改成新名稱，費用與位置不動；
-    /// 接受清單已有新名稱時 (出現兩筆同名) 保留既有名稱那筆與它的費用，移除舊名稱那筆
+    /// 把訂單來源接受清單裡的付款方式名稱改成新名稱，費用與位置不動；接受清單已有新名稱時 (出現兩筆同名) 保留既有名稱那筆與它的費用，移除舊名稱那筆
     ///
     /// - Parameters:
     ///   - oldName: 被改名的付款方式舊名稱
@@ -115,11 +111,7 @@ extension OrderSourceInfo {
                 return AcceptedPaymentMethod(paymentMethodName: newName, fees: method.fees)
             }
         }
-        return OrderSourceInfo(
-            name: name,
-            fees: fees,
-            acceptedPaymentMethods: rewrittenMethods
-        )
+        return OrderSourceInfo(name: name, fees: fees, acceptedPaymentMethods: rewrittenMethods)
     }
 
     /// 從訂單來源的接受清單移除付款方式，連同它底下的費用一併移除
@@ -144,8 +136,7 @@ extension OrderSourceInfo {
     func merging(_ renamed: OrderSourceInfo) -> OrderSourceInfo {
         let existingOwnNames = Set(fees.map(\.feeItemName))
 
-        /// 取出被併入那邊的組合費用中要補上的項目：既有組合已有的費用項目不補 (保留既有數值)，
-        /// 既有名稱自身費用已有的費用項目不補 (跨位置衝突以既有名稱為準)
+        /// 取出被併入那邊的組合費用中要補上的項目：既有組合已有的費用項目不補 (保留既有數值)，既有名稱自身費用已有的費用項目不補 (跨位置衝突以既有名稱為準)
         ///
         /// - Parameters:
         ///   - method: 被併入那邊的同一個付款方式；沒有時為 `nil`
@@ -176,10 +167,7 @@ extension OrderSourceInfo {
             }
             return AcceptedPaymentMethod(
                 paymentMethodName: method.paymentMethodName,
-                fees: method.fees + addedCombinationFees(
-                    of: renamedMethod,
-                    keeping: method.fees
-                )
+                fees: method.fees + addedCombinationFees(of: renamedMethod, keeping: method.fees)
             )
         }
         let addedMethods = renamed.acceptedPaymentMethods

@@ -13,6 +13,34 @@ import Testing
 /// `LookupService` 的單元測試，涵蓋寫入回傳的完整目錄，以及交易結尾讀取目錄失敗時整筆寫入失敗
 struct LookupServiceCatalogResultTests {
 
+    // MARK: - Properties
+
+    /// 五種主檔寫入後預期的完整目錄，含蝦皮設定、類別、付款方式、對帳狀態與費用項目
+    private let expectedFiveKindCatalog = LookupCatalog(
+        orderSourceInfos: [
+            OrderSourceInfo(
+                name: "蝦皮",
+                fees: [
+                    FeeItemValue(feeItemName: "平台手續費", value: Decimal.literal("0.05")),
+                ],
+                acceptedPaymentMethods: []
+            ),
+        ],
+        categories: ["Apple"],
+        paymentMethods: [PaymentMethodInfo(name: "信用卡", flags: .none)],
+        reconciliationStatuses: ["待對帳"],
+        feeItems: [
+            FeeItemInfo(
+                name: "平台手續費",
+                calculation: .rate,
+                rateBase: .chargedAmount,
+                rounding: .roundUp,
+                defaultValue: 0,
+                appliesToNewOrders: false
+            ),
+        ]
+    )
+
     // spectra-scenario: lookup-management / A write adopts the catalog read in its transaction
     /// 驗證新增商品類別後，回傳含既有項目與新項目的完整目錄，並等於寫入後另一次讀取的目錄
     ///
@@ -181,7 +209,7 @@ struct LookupServiceCatalogResultTests {
         let result = await service.fetchCatalog()
 
         // Then
-        #expect(result.catalog == expectedFiveKindCatalog())
+        #expect(result.catalog == expectedFiveKindCatalog)
         #expect(result.failedKinds.isEmpty)
     }
 
@@ -205,8 +233,8 @@ struct LookupServiceCatalogResultTests {
 
         // Then
         let readBack = await service.fetchCatalog().catalog
-        #expect(catalog.feeItems == expectedFiveKindCatalog().feeItems)
-        #expect(catalog.orderSourceInfos == expectedFiveKindCatalog().orderSourceInfos)
+        #expect(catalog.feeItems == expectedFiveKindCatalog.feeItems)
+        #expect(catalog.orderSourceInfos == expectedFiveKindCatalog.orderSourceInfos)
         #expect(catalog.categories == ["Apple", "Banana"])
         #expect(catalog == readBack)
     }
@@ -245,36 +273,6 @@ private extension LookupServiceCatalogResultTests {
                 ]
             ),
             .refuse
-        )
-    }
-
-    /// 建立五種主檔寫入後預期的完整目錄
-    ///
-    /// - Returns: 含蝦皮設定、類別、付款方式、對帳狀態與費用項目的目錄
-    func expectedFiveKindCatalog() -> LookupCatalog {
-        LookupCatalog(
-            orderSourceInfos: [
-                OrderSourceInfo(
-                    name: "蝦皮",
-                    fees: [
-                        FeeItemValue(feeItemName: "平台手續費", value: Decimal.literal("0.05")),
-                    ],
-                    acceptedPaymentMethods: []
-                ),
-            ],
-            categories: ["Apple"],
-            paymentMethods: [PaymentMethodInfo(name: "信用卡", flags: .none)],
-            reconciliationStatuses: ["待對帳"],
-            feeItems: [
-                FeeItemInfo(
-                    name: "平台手續費",
-                    calculation: .rate,
-                    rateBase: .chargedAmount,
-                    rounding: .roundUp,
-                    defaultValue: 0,
-                    appliesToNewOrders: false
-                ),
-            ]
         )
     }
 }

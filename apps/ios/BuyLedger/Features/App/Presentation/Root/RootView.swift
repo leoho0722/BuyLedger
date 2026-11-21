@@ -22,7 +22,7 @@ struct RootView: View {
     var body: some View {
         Group {
             if let failureStore = store.scope(
-                state: \.persistenceFailure,
+                \.persistenceFailure,
                 action: \.persistenceFailure.presented
             ) {
                 PersistenceFailureView(store: failureStore)
@@ -44,7 +44,7 @@ private extension RootView {
     var mainContent: some View {
         ZStack {
             if store.appLock.isLocked {
-                AppLockView(store: store.scope(state: \.appLock, action: \.appLock))
+                AppLockView(store: store.scope(\.appLock, action: \.appLock))
             } else {
                 rootNavigation
             }

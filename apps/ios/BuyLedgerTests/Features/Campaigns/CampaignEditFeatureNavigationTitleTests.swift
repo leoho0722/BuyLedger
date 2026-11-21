@@ -33,7 +33,7 @@ struct CampaignEditFeatureNavigationTitleTests {
     func navigationTitleKey_編輯表單_回傳編輯開團的鍵() {
         // Given
         let state = CampaignEditFeatureTestSupport.makeState(
-            original: CampaignEditFeatureTestSupport.original
+            original: CampaignEditFeatureTestSupport.original()
         )
 
         // When

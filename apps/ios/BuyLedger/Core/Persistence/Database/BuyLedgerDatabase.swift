@@ -159,8 +159,9 @@ extension BuyLedgerDatabase: BuyLedgerDatabaseProtocol {
 
 // MARK: - DependencyKey
 
-/// 把 `BuyLedgerDatabaseProtocol` 註冊進 TCA 依賴系統：正式 App 用正式實作，Preview 用 seed 過的記憶體資料庫；
-/// 不宣告測試值，測 Service 時漏了以 `withDependencies` 注入 mock 就會直接失敗
+/// 把 `BuyLedgerDatabaseProtocol` 註冊進 TCA 依賴系統：正式 App 用正式實作，Preview 用 seed 過的記憶體資料庫
+///
+/// - Note: 不宣告測試值，測 Service 時漏了以 `withDependencies` 注入 mock 就會直接失敗
 enum BuyLedgerDatabaseKey: DependencyKey {
 
     /// 正式環境使用啟動時建立的 `ModelContainer`，並在依賴註冊處注入 Application Support 目錄解析

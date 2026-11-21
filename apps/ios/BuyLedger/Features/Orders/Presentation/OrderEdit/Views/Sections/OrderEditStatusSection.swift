@@ -56,11 +56,10 @@ private extension OrderEditStatusSection {
     var currencyPickerRow: some View {
         OrderEditSelectionRow(
             title: "orders.edit.label.currency",
-            identifier: BLAccessibilityID.OrderEdit.currencyRow,
-            action: {
-                pickerStore.send(.view(.currencyPickerTapped))
-            }
+            identifier: BLAccessibilityID.OrderEdit.currencyRow
         ) {
+            pickerStore.send(.view(.currencyPickerTapped))
+        } value: {
             Text(
                 CurrencyDisplayName.text(
                     code: store.draft.currency.rawValue,
@@ -76,11 +75,10 @@ private extension OrderEditStatusSection {
     var paymentMethodPickerRow: some View {
         OrderEditSelectionRow(
             title: "orders.list.label.paymentMethod",
-            identifier: BLAccessibilityID.OrderEdit.paymentRow,
-            action: {
-                pickerStore.send(.view(.paymentMethodPickerTapped))
-            }
+            identifier: BLAccessibilityID.OrderEdit.paymentRow
         ) {
+            pickerStore.send(.view(.paymentMethodPickerTapped))
+        } value: {
             Group {
                 if store.draft.paymentMethod.isEmpty {
                     Text("orders.list.label.selectPaymentMethod")
@@ -95,11 +93,10 @@ private extension OrderEditStatusSection {
     var reconciliationStatusPickerRow: some View {
         OrderEditSelectionRow(
             title: "orders.edit.label.reconciliationStatus",
-            identifier: BLAccessibilityID.OrderEdit.reconciliationRow,
-            action: {
-                pickerStore.send(.view(.reconciliationStatusPickerTapped))
-            }
+            identifier: BLAccessibilityID.OrderEdit.reconciliationRow
         ) {
+            pickerStore.send(.view(.reconciliationStatusPickerTapped))
+        } value: {
             Group {
                 if store.draft.reconciliationStatus.isEmpty {
                     Text("orders.edit.label.reconciliationStatus2")
@@ -117,7 +114,7 @@ private extension OrderEditStatusSection {
 
     /// 只負責選項清單、選擇器路由與選取請求的子 store
     var pickerStore: StoreOf<OrderEditPickersFeature> {
-        store.scope(state: \.pickers, action: \.pickers)
+        store.scope(\.pickers, action: \.pickers)
     }
 }
 

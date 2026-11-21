@@ -8,6 +8,7 @@
 import XCTest
 
 /// 根導覽的 Page Object，供 Screen.open() 與根導覽測試切換分頁並等待目的地就緒
+@MainActor
 struct RootNavigationScreen {
 
     // MARK: - Properties
@@ -31,7 +32,6 @@ struct RootNavigationScreen {
 
 // MARK: - Internal Method
 
-@MainActor
 extension RootNavigationScreen {
 
     /// 切到總覽頁並等待前景就緒
@@ -154,7 +154,9 @@ extension RootNavigationScreen {
     ) throws(UITestError) {
         let isReady = Polling.wait(timeout: timeout) {
             hasForegroundElements(identifiers)
-                || identifierPrefixes.contains { hasHittableRow(withIdentifierPrefix: $0) }
+                || identifierPrefixes.contains {
+                    hasHittableRow(withIdentifierPrefix: $0)
+                }
         }
         guard isReady else {
             try app.stopWithDiagnostics(message, file: file, line: line)
@@ -174,7 +176,6 @@ extension RootNavigationScreen: ScreenProtocol {
 
 // MARK: - Private Method
 
-@MainActor
 private extension RootNavigationScreen {
 
     /// More 根入口、保留的工具頁或寬版未選取提示是否有可互動前景內容

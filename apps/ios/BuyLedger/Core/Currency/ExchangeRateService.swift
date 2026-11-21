@@ -8,8 +8,7 @@
 import ComposableArchitecture
 import Foundation
 
-/// 取得指定基準幣別最新匯率的操作入口；
-/// 正式實作在 `liveValue`、Preview 假資料在 `previewValue`、測試預設值在 `testValue`
+/// 取得指定基準幣別最新匯率的操作入口；正式實作在 `liveValue`、Preview 假資料在 `previewValue`、測試預設值在 `testValue`
 struct ExchangeRateService: Sendable {
 
     // MARK: - Properties
@@ -39,8 +38,9 @@ extension ExchangeRateService {
 
 extension ExchangeRateService: DependencyKey {
 
-    /// 正式 App 使用注入的 HTTP、設定來源與目前時間取得最新匯率；
-    /// 必須是 computed property，測試才能用 `withDependencies` 換掉 Client、Store 與時間
+    /// 正式 App 使用注入的 HTTP、設定來源與目前時間取得最新匯率
+    ///
+    /// - Note: 必須是 computed property，測試才能用 `withDependencies` 換掉 Client、Store 與時間
     static var liveValue: Self {
         @Dependency(\.httpClient) var httpClient
         @Dependency(\.appConfigurationStore) var configurationStore

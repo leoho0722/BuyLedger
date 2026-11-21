@@ -7,18 +7,14 @@
 
 import XCTest
 
-/// regular 版面類別選擇器流程 UI 測試
-/// 涵蓋多選、下滑、捨棄確認與搜尋
+/// regular 版面類別選擇器流程 UI 測試，涵蓋多選、下滑、捨棄確認與搜尋
 ///
 /// - Note: 只在 regular 版面執行
 /// - Note: 種子為 `categoryFilter`
 @MainActor
 final class OrderCategoryPickerUITests: BLUITestCase {
 
-    // MARK: - Properties
-
-    /// 驗證 regular 版面類別選擇器同一列點 3C 與美妝後完成
-    /// 類別觸發鈕顯示「類別：2 項」，清單列出六筆訂單
+    /// 驗證 regular 版面類別選擇器同一列點 3C 與美妝後完成，類別觸發鈕顯示「類別：2 項」，清單列出六筆訂單
     ///
     /// - Throws: 版面不符時由 `XCTSkip` 宣告適用版面
     func testDoneTapped_同列點兩格並完成_觸發鈕顯示兩項() throws {
@@ -72,13 +68,11 @@ final class OrderCategoryPickerUITests: BLUITestCase {
         XCTAssertTrue(picker.isPickerCategorySelected("美妝"), "下滑後美妝選取狀態應保留")
     }
 
-    /// 驗證類別選擇器有變更時選繼續編輯
-    /// 選擇器保持開啟且美妝仍為選中
+    /// 驗證類別選擇器有變更時選繼續編輯，選擇器保持開啟且美妝仍為選中
     ///
     /// - Throws: 版面不符時由 `XCTSkip` 宣告適用版面
     ///   捨棄確認未呈現時丟出測試錯誤
-    func testTapDiscardKeepEditing_類別選擇器捨棄確認選繼續編輯_留在選擇器()
-        throws {
+    func testTapDiscardKeepEditing_類別選擇器捨棄確認選繼續編輯_留在選擇器() throws {
         // Given
         let app = try launch(LaunchOptions(seed: .categoryFilter))
         let orders = try OrdersScreen(app: app).open()
@@ -97,8 +91,7 @@ final class OrderCategoryPickerUITests: BLUITestCase {
         XCTAssertTrue(picker.isPickerCategorySelected("美妝"), "選繼續編輯後美妝應仍為選中")
     }
 
-    /// 驗證類別選擇器搜尋欄輸入「食」後收到該文字
-    /// 相符的零食列顯示，不符的美妝列隱藏
+    /// 驗證類別選擇器搜尋欄輸入「食」後收到該文字，相符的零食列顯示，不符的美妝列隱藏
     ///
     /// - Throws: 版面不符時由 `XCTSkip` 宣告適用版面
     func testTypePickerSearch_輸入文字_顯示相符並隱藏不符類別() throws {
@@ -118,8 +111,7 @@ final class OrderCategoryPickerUITests: BLUITestCase {
         XCTAssertFalse(orders.filterCategoryCell("美妝").exists, "搜尋後不應顯示美妝")
     }
 
-    /// 驗證輸入「食」後清除搜尋
-    /// 被篩掉的「美妝」恢復顯示，且搜尋欄為空
+    /// 驗證輸入「食」後清除搜尋，被篩掉的「美妝」恢復顯示，且搜尋欄為空
     ///
     /// - Throws: 版面不符時由 `XCTSkip` 宣告適用版面
     func testSearchClearTapped_清除搜尋_恢復被篩掉的類別並清空搜尋欄() throws {

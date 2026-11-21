@@ -83,10 +83,11 @@ struct CampaignIntegrationDeleteTests {
             campaigns: [campaign, otherCampaign],
             orders: [first, second, other]
         )
-        initial.campaigns.presentation.destination = CampaignFeatureTestSupport.deletionAlert(
+        let deletionAlert = CampaignPresentationFeatureTestSupport.deletionAlert(
             id: "C1",
             name: "四月團"
         )
+        initial.campaigns.presentation.destination = deletionAlert
         let store = TestStore(initialState: initial) {
             RootFeature()
         } withDependencies: {

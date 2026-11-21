@@ -22,7 +22,7 @@ struct OrdersRegularDetailColumn: View {
     var body: some View {
         if let pathID = store.detail.path.ids.last,
            let detailStore = store.scope(
-               state: \.detail.path[id: pathID, case: \.detail],
+               \.detail.path[id: pathID, case: \.detail],
                action: \.detail.path[id: pathID].detail
            ),
            detailStore.order != nil {

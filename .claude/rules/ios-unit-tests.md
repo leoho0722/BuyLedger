@@ -18,7 +18,7 @@ paths:
     - 變動的部分寫成字面值：`TestStore` 用 `$0.欄位 = 字面值`；`#expect` 以測試在 Given 自己建的輸入為底，只改要驗證的欄位。不把整筆資料展開成全欄位字面值：`TestStore` 已比對整個 State，全展開只增加 schema 新增欄位時的修改量。
     - 狀態不變時比對 Given 輸入，或 `send` 不帶 closure 讓 `TestStore` 保證沒有變更。
     - 要和預期值比對的資料不帶預設隨機值：`LedgerOrderItem` 等型別的 `id` 在 Given 固定 (如 `UUID(0)`)。
-    - 驗證完整結構本身時 (如確認框的文案與按鈕) 才寫完整字面值。
+    - alert 與 confirmationDialog 的預期值一律寫完整字面值 (標題、按鈕的 role 與 action、訊息)，不呼叫正式程式碼 `Destination.State` 的建構方法；宣告位置依 kit (單一測試用區域 `let`、同型別共用 instance `private let`、跨型別共用寫 `static func`，放宣告其按鈕 action 型別的 Feature 的 TestSupport；獨立的 notice 另外宣告 action 型別時，放持有該 notice 的 Feature)；呼叫 TestSupport 成員只有一兩行時寫在各測試的使用處，不另存成 instance `private let`。
 - **Swift Testing 的方法層 `-only-testing` 必須帶完整的參數列**。
     - 無參數寫 `()`，例如 `BuyLedgerTests/OrderServiceReadsTests/fetchOrders_讀取清單_不載入照片位元組()`；省略括號會安靜地選不到方法。
     - 參數化測試 (`@Test(arguments:)`) 要寫出參數標籤，例如 `refreshIfStale_快取年齡在七天門檻前後_依門檻決定是否刷新(scenario:)`；只寫 `()` 同樣會選到 0 條。

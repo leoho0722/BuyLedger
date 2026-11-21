@@ -18,10 +18,10 @@ struct OrderWritesFeatureCreateTests {
     // MARK: - Properties
 
     /// 失敗情境下應維持不變的原訂單
-    private static let original = OrderWritesFeatureTestSupport.original
+    private let original = OrderWritesFeatureTestSupport.original()
 
     /// 不參與操作的另一筆訂單
-    private static let other = OrderWritesFeatureTestSupport.other
+    private let other = OrderWritesFeatureTestSupport.other()
 
     /// 驗證儲存請求時，原訂單仍在共用清單內就呼叫 `saveOrder` 更新，已被並行移除就呼叫 `createOrder` 建立新訂單，兩種情境都依解析出的寫入意圖決定
     ///
@@ -32,7 +32,7 @@ struct OrderWritesFeatureCreateTests {
         let initial = OrderWritesFeatureTestSupport.makeState()
         if !isOriginalPresent {
             initial.$orders.withLock {
-                $0 = [Self.other]
+                $0 = [other]
             }
         }
         let edit = OrderWritesFeatureTestSupport.makeEdit()
@@ -81,12 +81,12 @@ struct OrderWritesFeatureCreateTests {
         // Then
         await store.receive(\.saveResponse) {
             $0.$orders.withLock {
-                $0 = [expected, Self.other]
+                $0 = [expected, other]
             }
         }
         await store.receive(\.delegate, .saved(id: expected.id, isNewOrder: !isOriginalPresent))
         await store.finish()
-        let expectedBeforeWrite = isOriginalPresent ? [Self.original, Self.other] : [Self.other]
+        let expectedBeforeWrite = isOriginalPresent ? [original, other] : [other]
         #expect(observedOrders.value == [expectedBeforeWrite])
         #expect(calls.value == [expected])
     }
@@ -141,7 +141,7 @@ struct OrderWritesFeatureCreateTests {
         }
         await store.receive(\.delegate, .saved(id: expected.id, isNewOrder: true))
         await store.finish()
-        #expect(observedOrders.value == [[Self.original, Self.other]])
+        #expect(observedOrders.value == [[original, other]])
         #expect(calls.value == [expected])
     }
 
@@ -179,9 +179,9 @@ struct OrderWritesFeatureCreateTests {
         await store.receive(\.saveResponse)
         await store.receive(\.delegate, .failed(.save))
         await store.finish()
-        #expect(observedOrders.value == [[Self.original, Self.other]])
+        #expect(observedOrders.value == [[original, other]])
         #expect(calls.value.count == 1)
         #expect(calls.value.first?.id == "BL-DRAFT-00000000-0000-0000-0000-000000000001")
-        #expect(initial.orders == [Self.original, Self.other])
+        #expect(initial.orders == [original, other])
     }
 }

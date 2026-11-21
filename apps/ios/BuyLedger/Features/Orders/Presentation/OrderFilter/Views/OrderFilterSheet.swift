@@ -47,7 +47,7 @@ struct OrderFilterSheet: View {
         .interactiveDismissDisabled(store.hasUnappliedFilterChanges)
         .presentationDetents([.medium, .large])
         .presentationDragIndicator(.visible)
-        .alert($store.scope(state: \.$destination, action: \.destination).alert)
+        .alert($store.scope(\.destination?.alert, action: \.destination.alert))
     }
 }
 
@@ -116,7 +116,6 @@ private extension OrderFilterSheet {
         .buttonStyle(.borderedProminent)
         .accessibilityIdentifier(BLAccessibilityID.Orders.filterApplyButton)
     }
-
 }
 
 // MARK: - Preview

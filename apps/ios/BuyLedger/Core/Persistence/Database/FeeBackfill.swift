@@ -7,8 +7,7 @@
 
 import Foundation
 
-/// 把 V17 訂單的三個費率回填成費用項目、訂單來源設定與每張訂單的費用清單；
-/// 只依原始值計算，名稱與列舉原始值用字面值，不引用會演進的 domain 型別
+/// 把 V17 訂單的三個費率回填成費用項目、訂單來源設定與每張訂單的費用清單；只依原始值計算，名稱與列舉原始值用字面值，不引用會演進的 domain 型別
 enum FeeBackfill {
 
     // MARK: - Properties
@@ -221,18 +220,13 @@ private extension FeeBackfill {
     /// - Returns: 各訂單來源的平台手續費與接受的付款方式
     static func orderSourceConfigurations(of orders: [OrderRow]) -> [OrderSourceConfiguration] {
         let ordersWithSource = orders.filter { !$0.orderSource.isEmpty }
-        return Dictionary(grouping: ordersWithSource, by: \.orderSource)
-            .sorted { lhs, rhs in
-                lhs.key < rhs.key
-            }
+        return sortedByKey(Dictionary(grouping: ordersWithSource, by: \.orderSource))
             .map { sourceName, sourceOrders in
                 let paymentOrders = sourceOrders.filter {
                     !$0.paymentMethod.isEmpty
                 }
-                let acceptedMethods = Dictionary(grouping: paymentOrders, by: \.paymentMethod)
-                    .sorted { lhs, rhs in
-                        lhs.key < rhs.key
-                    }
+                let paymentGroups = Dictionary(grouping: paymentOrders, by: \.paymentMethod)
+                let acceptedMethods = sortedByKey(paymentGroups)
                     .map {
                         PersistedAcceptedPaymentMethod(
                             paymentMethodName: $0.key,
@@ -251,6 +245,16 @@ private extension FeeBackfill {
                     acceptedPaymentMethods: acceptedMethods
                 )
             }
+    }
+
+    /// 依名稱由小到大排序分組後的訂單
+    ///
+    /// - Parameter groups: 以名稱分組的訂單
+    /// - Returns: 依名稱排序的分組，每組為名稱與屬於該名稱的訂單
+    static func sortedByKey(_ groups: [String: [OrderRow]]) -> [(key: String, value: [OrderRow])] {
+        groups.sorted { lhs, rhs in
+            lhs.key < rhs.key
+        }
     }
 
     /// 建立費用項目值，費率為 0 或沒有訂單時不建立

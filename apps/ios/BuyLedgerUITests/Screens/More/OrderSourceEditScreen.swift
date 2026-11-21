@@ -11,6 +11,7 @@ import XCTest
 ///
 /// - Note: 自身費用列與接受付款方式區段依畫面順序定位，序位從 0 起算；付款方式費用列則跨區段攤平。
 ///   新增一列時選到哪個項目由主檔排序決定，測試不依賴它，要的項目由選單明確選取
+@MainActor
 struct OrderSourceEditScreen {
 
     // MARK: - Properties
@@ -21,7 +22,6 @@ struct OrderSourceEditScreen {
 
 // MARK: - Computed Properties
 
-@MainActor
 extension OrderSourceEditScreen {
 
     /// 名稱欄目前的文字；欄位不存在或值不是字串時為 `nil`
@@ -49,7 +49,6 @@ extension OrderSourceEditScreen {
 
 // MARK: - Internal Method
 
-@MainActor
 extension OrderSourceEditScreen {
 
     /// 點「新增費用」，在訂單來源自身的費用清單末端加一列
@@ -224,7 +223,7 @@ extension OrderSourceEditScreen {
         try field.dismissNumericKeyboard(in: app, file: file, line: line)
     }
 
-    /// 自身費用指定序位那一列目前選取的費用項目名稱
+    /// 讀取自身費用指定序位那一列目前選取的費用項目名稱
     ///
     /// - Parameter index: 自身費用列的序位
     /// - Returns: 選取的名稱；那一列不存在時為 `nil`
@@ -232,7 +231,7 @@ extension OrderSourceEditScreen {
         selectedText(of: feeItemPicker(at: index))
     }
 
-    /// 自身費用指定序位那一列的數值欄文字
+    /// 讀取自身費用指定序位那一列的數值欄文字
     ///
     /// - Parameter index: 自身費用列的序位
     /// - Returns: 數值欄的文字；那一列不存在或值不是字串時為 `nil`
@@ -241,7 +240,7 @@ extension OrderSourceEditScreen {
         return field.exists ? field.value as? String : nil
     }
 
-    /// 指定序位的接受付款方式區段目前選取的付款方式名稱
+    /// 讀取指定序位的接受付款方式區段目前選取的付款方式名稱
     ///
     /// - Parameter index: 接受付款方式區段的序位
     /// - Returns: 選取的名稱；那一個區段不存在時為 `nil`
@@ -249,7 +248,7 @@ extension OrderSourceEditScreen {
         selectedText(of: paymentMethodPicker(at: index))
     }
 
-    /// 指定接受的付款方式費用列目前選取的費用項目名稱
+    /// 讀取指定接受的付款方式費用列目前選取的費用項目名稱
     ///
     /// - Parameter paymentFeeIndex: 跨所有接受付款方式區段攤平後的費用列序位
     /// - Returns: 選取的名稱；那一列不存在時為 `nil`
@@ -257,7 +256,7 @@ extension OrderSourceEditScreen {
         selectedText(of: paymentFeePicker(at: paymentFeeIndex))
     }
 
-    /// 指定接受的付款方式費用列的數值欄文字
+    /// 讀取指定接受的付款方式費用列的數值欄文字
     ///
     /// - Parameter paymentFeeIndex: 跨所有接受付款方式區段攤平後的費用列序位
     /// - Returns: 數值欄的文字；那一列不存在或值不是字串時為 `nil`
@@ -311,7 +310,7 @@ extension OrderSourceEditScreen {
 
 extension OrderSourceEditScreen: ScreenProtocol {
 
-    /// 判定訂單來源表單已就緒的根 identifier
+    /// 訂單來源表單根元素的識別碼，取自 `BLAccessibilityID.OrderSourceEdit.root`
     var rootIdentifier: String {
         BLAccessibilityID.OrderSourceEdit.root
     }
@@ -319,10 +318,9 @@ extension OrderSourceEditScreen: ScreenProtocol {
 
 // MARK: - Private Method
 
-@MainActor
 private extension OrderSourceEditScreen {
 
-    /// 自身費用指定序位那一列的費用項目選單
+    /// 取得自身費用指定序位那一列的費用項目選單
     ///
     /// - Parameter index: 自身費用列的序位
     /// - Returns: 對應的選單元素
@@ -331,7 +329,7 @@ private extension OrderSourceEditScreen {
         return app.descendants(matching: .any)[identifier].firstMatch
     }
 
-    /// 自身費用指定序位那一列的數值欄
+    /// 取得自身費用指定序位那一列的數值欄
     ///
     /// - Parameter index: 自身費用列的序位
     /// - Returns: 對應的數值欄元素
@@ -339,7 +337,7 @@ private extension OrderSourceEditScreen {
         app.textFields[BLAccessibilityID.OrderSourceEdit.feeValueField(index: index)]
     }
 
-    /// 指定序位的接受付款方式區段的付款方式選單
+    /// 取得指定序位的接受付款方式區段的付款方式選單
     ///
     /// - Parameter index: 接受付款方式區段的序位
     /// - Returns: 對應的選單元素

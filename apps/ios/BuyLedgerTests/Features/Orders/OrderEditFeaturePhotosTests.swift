@@ -156,8 +156,7 @@ struct OrderEditFeaturePhotosTests {
         }
     }
 
-    /// 驗證選取照片時，畫面送出 `photoPickerSelection` 自己的 binding action，先清除舊失敗數，
-    /// 選取的項目送達匯入服務，成功的照片接在既有照片之後並回報本批失敗數
+    /// 驗證選取照片時，畫面送出 `photoPickerSelection` 自己的 binding action，先清舊失敗數，選取項目送達匯入服務，成功照片接在既有照片後並回報本批失敗數
     ///
     /// - Note: 畫面綁定照片區段的 `$store.photoPickerSelection`，對父表單送出的是
     ///   `\.photos.binding.photoPickerSelection`；對照見 `binding_修改顧客名稱_不觸發照片匯入`
@@ -197,8 +196,7 @@ struct OrderEditFeaturePhotosTests {
         #expect(receivedItems.value == items)
     }
 
-    /// 驗證表單修改顧客名稱時，畫面送出整份草稿的 binding action，只更新草稿，不觸發照片匯入，
-    /// 照片與已編輯標記維持原樣
+    /// 驗證表單修改顧客名稱時，畫面送出整份草稿的 binding action，只更新草稿，不觸發照片匯入，照片與已編輯標記維持原樣
     ///
     /// - Note: 畫面綁定 `$store.draft.customerName`；未覆寫 `photoService.importPhotos`，
     ///   被呼叫時 `unimplemented` 會讓測試失敗，與 `photos_選取照片_清除舊失敗數並送達匯入服務` 對照

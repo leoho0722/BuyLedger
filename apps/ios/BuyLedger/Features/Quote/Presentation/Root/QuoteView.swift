@@ -54,8 +54,10 @@ struct QuoteView: View {
         }
         .sheet(
             isPresented: Binding(
-                $store.scope(state: \.rateSource.$destination, action: \.rateSource.destination)
-                    .currencyPicker
+                $store.scope(
+                    \.rateSource.destination?.currencyPicker,
+                    action: \.rateSource.destination.currencyPicker
+                )
             )
         ) {
             currencyPickerSheet

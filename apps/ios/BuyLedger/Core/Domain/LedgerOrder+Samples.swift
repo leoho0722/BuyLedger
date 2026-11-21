@@ -7,7 +7,7 @@
 
 import Foundation
 
-// MARK: - Sample Data
+// MARK: - Properties
 
 extension LedgerOrder {
 
@@ -17,25 +17,13 @@ extension LedgerOrder {
     nonisolated static let sampleOrders: [LedgerOrder] = [
         LedgerOrder(
             id: "BL-2604-018",
-            customer: LedgerCustomer(
-                name: "林書宇",
-                initials: "SY",
-                tier: .vip
-            ),
+            customer: LedgerCustomer(name: "林書宇", initials: "SY", tier: .vip),
             status: .shipping,
             currency: .krw,
             date: sampleDate(year: 2026, month: 4, day: 26),
             items: [
-                LedgerOrderItem(
-                    name: "Tamburins 香水 Chamo 50ml",
-                    quantity: 1,
-                    unitPrice: 95_000
-                ),
-                LedgerOrderItem(
-                    name: "Gentle Monster Her 02",
-                    quantity: 1,
-                    unitPrice: 295_000
-                ),
+                LedgerOrderItem(name: "Tamburins 香水 Chamo 50ml", quantity: 1, unitPrice: 95_000),
+                LedgerOrderItem(name: "Gentle Monster Her 02", quantity: 1, unitPrice: 295_000),
             ],
             itemCost: decimal(significand: 390_000) * decimal(significand: 228, exponent: -4),
             domesticShipping: 80,
@@ -60,20 +48,12 @@ extension LedgerOrder {
         ),
         LedgerOrder(
             id: "BL-2604-017",
-            customer: LedgerCustomer(
-                name: "Mika 周",
-                initials: "MZ",
-                tier: .regular
-            ),
+            customer: LedgerCustomer(name: "Mika 周", initials: "MZ", tier: .regular),
             status: .purchased,
             currency: .jpy,
             date: sampleDate(year: 2026, month: 4, day: 24),
             items: [
-                LedgerOrderItem(
-                    name: "Snidel 春季針織外套 (M)",
-                    quantity: 1,
-                    unitPrice: 18_700
-                )
+                LedgerOrderItem(name: "Snidel 春季針織外套 (M)", quantity: 1, unitPrice: 18_700),
             ],
             itemCost: decimal(significand: 18_700) * decimal(significand: 2_105, exponent: -4),
             domesticShipping: 0,
@@ -98,11 +78,7 @@ extension LedgerOrder {
         ),
         LedgerOrder(
             id: "BL-2604-016",
-            customer: LedgerCustomer(
-                name: "Ariel 陳",
-                initials: "AC",
-                tier: .regular
-            ),
+            customer: LedgerCustomer(name: "Ariel 陳", initials: "AC", tier: .regular),
             status: .delivered,
             currency: .krw,
             date: sampleDate(year: 2026, month: 4, day: 22),
@@ -112,11 +88,7 @@ extension LedgerOrder {
                     quantity: 1,
                     unitPrice: 220_000
                 ),
-                LedgerOrderItem(
-                    name: "Hera Black Cushion #21",
-                    quantity: 2,
-                    unitPrice: 68_000
-                ),
+                LedgerOrderItem(name: "Hera Black Cushion #21", quantity: 2, unitPrice: 68_000),
             ],
             itemCost: decimal(significand: 356_000) * decimal(significand: 228, exponent: -4),
             domesticShipping: 0,
@@ -141,20 +113,12 @@ extension LedgerOrder {
         ),
         LedgerOrder(
             id: "BL-2604-015",
-            customer: LedgerCustomer(
-                name: "Joyce 黃",
-                initials: "JH",
-                tier: .vip
-            ),
+            customer: LedgerCustomer(name: "Joyce 黃", initials: "JH", tier: .vip),
             status: .quoting,
             currency: CurrencyCode(rawValue: "EUR"),
             date: sampleDate(year: 2026, month: 4, day: 21),
             items: [
-                LedgerOrderItem(
-                    name: "Polène Numéro Un Nano 米色",
-                    quantity: 1,
-                    unitPrice: 390
-                )
+                LedgerOrderItem(name: "Polène Numéro Un Nano 米色", quantity: 1, unitPrice: 390),
             ],
             itemCost: decimal(significand: 390) * decimal(significand: 352, exponent: -1),
             domesticShipping: 0,
@@ -179,25 +143,13 @@ extension LedgerOrder {
         ),
         LedgerOrder(
             id: "BL-2604-014",
-            customer: LedgerCustomer(
-                name: "Vivi 王",
-                initials: "VW",
-                tier: .regular
-            ),
+            customer: LedgerCustomer(name: "Vivi 王", initials: "VW", tier: .regular),
             status: .confirmed,
             currency: .jpy,
             date: sampleDate(year: 2026, month: 4, day: 20),
             items: [
-                LedgerOrderItem(
-                    name: "Sulwhasoo 滋陰生 60ml",
-                    quantity: 1,
-                    unitPrice: 27_000
-                ),
-                LedgerOrderItem(
-                    name: "Innisfree 綠茶精華 80ml",
-                    quantity: 1,
-                    unitPrice: 4_500
-                ),
+                LedgerOrderItem(name: "Sulwhasoo 滋陰生 60ml", quantity: 1, unitPrice: 27_000),
+                LedgerOrderItem(name: "Innisfree 綠茶精華 80ml", quantity: 1, unitPrice: 4_500),
             ],
             itemCost: decimal(significand: 31_500) * decimal(significand: 2_105, exponent: -4),
             domesticShipping: 250,
@@ -227,11 +179,7 @@ extension LedgerOrder {
             currency: .usd,
             date: sampleDate(year: 2026, month: 4, day: 18),
             items: [
-                LedgerOrderItem(
-                    name: "Le Labo Santal 33 50ml",
-                    quantity: 1,
-                    unitPrice: 218
-                )
+                LedgerOrderItem(name: "Le Labo Santal 33 50ml", quantity: 1, unitPrice: 218),
             ],
             itemCost: decimal(significand: 218) * decimal(significand: 3_245, exponent: -2),
             domesticShipping: 0,
@@ -256,20 +204,12 @@ extension LedgerOrder {
         ),
         LedgerOrder(
             id: "BL-2604-012",
-            customer: LedgerCustomer(
-                name: "林書宇",
-                initials: "SY",
-                tier: .vip
-            ),
+            customer: LedgerCustomer(name: "林書宇", initials: "SY", tier: .vip),
             status: .delivered,
             currency: .krw,
             date: sampleDate(year: 2026, month: 4, day: 15),
             items: [
-                LedgerOrderItem(
-                    name: "Adererror 標準 Logo Tee 黑",
-                    quantity: 2,
-                    unitPrice: 89_000
-                )
+                LedgerOrderItem(name: "Adererror 標準 Logo Tee 黑", quantity: 2, unitPrice: 89_000),
             ],
             itemCost: decimal(significand: 178_000) * decimal(significand: 228, exponent: -4),
             domesticShipping: 60,
@@ -294,25 +234,13 @@ extension LedgerOrder {
         ),
         LedgerOrder(
             id: "BL-2604-011",
-            customer: LedgerCustomer(
-                name: "Mika 周",
-                initials: "MZ",
-                tier: .regular
-            ),
+            customer: LedgerCustomer(name: "Mika 周", initials: "MZ", tier: .regular),
             status: .shipping,
             currency: .krw,
             date: sampleDate(year: 2026, month: 4, day: 12),
             items: [
-                LedgerOrderItem(
-                    name: "Hince 絲絨唇釉 #07",
-                    quantity: 1,
-                    unitPrice: 22_000
-                ),
-                LedgerOrderItem(
-                    name: "Matin Kim 寬版牛仔褲 (S)",
-                    quantity: 1,
-                    unitPrice: 79_000
-                ),
+                LedgerOrderItem(name: "Hince 絲絨唇釉 #07", quantity: 1, unitPrice: 22_000),
+                LedgerOrderItem(name: "Matin Kim 寬版牛仔褲 (S)", quantity: 1, unitPrice: 79_000),
             ],
             itemCost: decimal(significand: 101_000) * decimal(significand: 228, exponent: -4),
             domesticShipping: 60,
@@ -336,9 +264,21 @@ extension LedgerOrder {
             mergedSourceIDs: ["BL-2603-905", "BL-2603-906"]
         ),
     ]
+#else
+    /// 沒有除錯資料時提供的空訂單範例
+    nonisolated static let sampleOrders: [LedgerOrder] = []
+#endif
+}
+
+// MARK: - Computed Properties
+
+extension LedgerOrder {
 
     /// 將範例訂單分配到範例開團，供 Preview 顯示
-    nonisolated static let sampleCampaignOrders: [LedgerOrder] = {
+    ///
+    /// - Note: 非除錯組態回傳空陣列
+    nonisolated static var sampleCampaignOrders: [LedgerOrder] {
+#if DEBUG
         let assignments: [(campaign: String, receipt: PaymentReceiptStatus)] = [
             ("四月韓國團", .received),
             ("四月韓國團", .pending),
@@ -346,49 +286,43 @@ extension LedgerOrder {
             ("四月韓國團", .received),
         ]
 
-        let assigned = zip(
-            LedgerOrder.sampleOrders.prefix(assignments.count),
-            assignments
-        ).map { order, assignment in
-            LedgerOrder(
-                id: order.id,
-                customer: order.customer,
-                status: order.status,
-                currency: order.currency,
-                date: order.date,
-                items: order.items,
-                itemCost: order.itemCost,
-                domesticShipping: order.domesticShipping,
-                internationalShipping: order.internationalShipping,
-                foreignDomesticShipping: order.foreignDomesticShipping,
-                cardFeeRate: order.cardFeeRate,
-                platformFeeRate: order.platformFeeRate,
-                paymentFeeRate: order.paymentFeeRate,
-                chargedAmount: order.chargedAmount,
-                cardlessDeductionAmount: order.cardlessDeductionAmount,
-                cardlessSupplementAmount: order.cardlessSupplementAmount,
-                orderSource: order.orderSource,
-                categories: order.categories,
-                paymentMethod: order.paymentMethod,
-                notes: order.notes,
-                reconciliationStatus: order.reconciliationStatus,
-                campaignNames: [assignment.campaign],
-                paymentReceiptStatus: assignment.receipt,
-                isCashOnDelivery: order.isCashOnDelivery,
-                photos: order.photos,
-                mergedSourceIDs: order.mergedSourceIDs
-            )
-        }
+        let assigned = zip(LedgerOrder.sampleOrders.prefix(assignments.count), assignments)
+            .map { order, assignment in
+                LedgerOrder(
+                    id: order.id,
+                    customer: order.customer,
+                    status: order.status,
+                    currency: order.currency,
+                    date: order.date,
+                    items: order.items,
+                    itemCost: order.itemCost,
+                    domesticShipping: order.domesticShipping,
+                    internationalShipping: order.internationalShipping,
+                    foreignDomesticShipping: order.foreignDomesticShipping,
+                    cardFeeRate: order.cardFeeRate,
+                    platformFeeRate: order.platformFeeRate,
+                    paymentFeeRate: order.paymentFeeRate,
+                    chargedAmount: order.chargedAmount,
+                    cardlessDeductionAmount: order.cardlessDeductionAmount,
+                    cardlessSupplementAmount: order.cardlessSupplementAmount,
+                    orderSource: order.orderSource,
+                    categories: order.categories,
+                    paymentMethod: order.paymentMethod,
+                    notes: order.notes,
+                    reconciliationStatus: order.reconciliationStatus,
+                    campaignNames: [assignment.campaign],
+                    paymentReceiptStatus: assignment.receipt,
+                    isCashOnDelivery: order.isCashOnDelivery,
+                    photos: order.photos,
+                    mergedSourceIDs: order.mergedSourceIDs
+                )
+            }
 
         return assigned + LedgerOrder.sampleOrders.dropFirst(assignments.count)
-    }()
 #else
-    /// 沒有除錯資料時提供的空訂單範例
-    nonisolated static let sampleOrders: [LedgerOrder] = []
-
-    /// 沒有除錯資料時提供的空開團訂單範例
-    nonisolated static let sampleCampaignOrders: [LedgerOrder] = []
+        return []
 #endif
+    }
 }
 
 // MARK: - Private Method
@@ -396,16 +330,13 @@ extension LedgerOrder {
 private extension LedgerOrder {
 
     /// 建立固定時區的範例日期
+    ///
     /// - Parameters:
     ///   - year: 年份
     ///   - month: 月份
     ///   - day: 日期
     /// - Returns: 可重現的範例日期
-    nonisolated static func sampleDate(
-        year: Int,
-        month: Int,
-        day: Int
-    ) -> Date {
+    nonisolated static func sampleDate(year: Int, month: Int, day: Int) -> Date {
         var components = DateComponents()
         components.calendar = Calendar(identifier: .gregorian)
         components.timeZone = TimeZone(secondsFromGMT: 0)
@@ -417,6 +348,7 @@ private extension LedgerOrder {
     }
 
     /// 以精確的有效數字與十次方建立 `Decimal`
+    ///
     /// - Parameters:
     ///   - significand: 有效數字
     ///   - exponent: 十次方次數

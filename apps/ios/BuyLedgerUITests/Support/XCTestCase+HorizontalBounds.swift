@@ -8,7 +8,7 @@
 import CoreGraphics
 import XCTest
 
-// MARK: - 框線查詢
+// MARK: - Internal Method
 
 @MainActor
 extension XCTestCase {

@@ -25,7 +25,7 @@ struct OrdersFeatureDeletionTests {
             now: TestDependencies.fixedNow,
             calendar: TestDependencies.fixedCalendar
         )
-        let expectedConfirmation = OrdersFeatureTestSupport.expectedDeletionConfirmation(
+        let expectedConfirmation = OrdersPresentationFeatureTestSupport.deletionConfirmation(
             orderID: "O1",
             customerName: "客戶"
         )
@@ -57,7 +57,7 @@ struct OrdersFeatureDeletionTests {
         )
         state.detail.showDetail(orderID: originalID)
         state.presentation.destination = .alert(
-            OrdersFeatureTestSupport.expectedDeletionConfirmation(
+            OrdersPresentationFeatureTestSupport.deletionConfirmation(
                 orderID: originalID,
                 customerName: original.customer.name
             )

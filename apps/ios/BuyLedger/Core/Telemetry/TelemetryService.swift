@@ -10,8 +10,7 @@ import FirebaseAnalytics
 import FirebaseCrashlytics
 import FirebasePerformance
 
-/// 控制 Firebase 遙測資料的收集時機與範圍；
-/// 正式實作在 `liveValue`、Preview 假資料在 `previewValue`、測試預設值在 `testValue`
+/// 控制 Firebase 遙測資料的收集時機與範圍；正式實作在 `liveValue`、Preview 假資料在 `previewValue`、測試預設值在 `testValue`
 struct TelemetryService: Sendable {
 
     // MARK: - Properties
@@ -43,18 +42,11 @@ extension TelemetryService: DependencyKey {
     /// 直接設定各 Firebase SDK 的收集開關，Performance 在兩個操作都會開啟
     static var liveValue: Self {
         Self(
-            enablePreInitializationCollection: {
-                let performance = Performance.sharedInstance()
-                performance.isInstrumentationEnabled = true
-                performance.isDataCollectionEnabled = true
-            },
+            enablePreInitializationCollection: { Self.enablePerformanceCollection() },
             enableCollection: {
                 Analytics.setAnalyticsCollectionEnabled(true)
                 Crashlytics.crashlytics().setCrashlyticsCollectionEnabled(true)
-
-                let performance = Performance.sharedInstance()
-                performance.isInstrumentationEnabled = true
-                performance.isDataCollectionEnabled = true
+                Self.enablePerformanceCollection()
             }
         )
     }
@@ -83,6 +75,18 @@ extension TelemetryService: DependencyKey {
             ),
             enableCollection: unimplemented("TelemetryService.enableCollection")
         )
+    }
+}
+
+// MARK: - Private Method
+
+private extension TelemetryService {
+
+    /// 開啟 Performance 的自動效能量測與資料收集
+    static func enablePerformanceCollection() {
+        let performance = Performance.sharedInstance()
+        performance.isInstrumentationEnabled = true
+        performance.isDataCollectionEnabled = true
     }
 }
 

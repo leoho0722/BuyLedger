@@ -158,7 +158,9 @@ struct RootFeatureLookupCatalogAdditionsTests {
             .paymentMethod: "orders.general.message.paymentMethodAdded",
             .reconciliationStatus: "orders.general.message.reconciliationStatusAdded",
         ]
-        let notice = OrdersFeatureTestSupport.failureNotice(try #require(messages[kind]))
+        let notice = OrdersPresentationFeatureTestSupport.failureNotice(
+            try #require(messages[kind])
+        )
         let request = LookupAdditionRequest(
             id: UUID(0),
             kind: kind,
@@ -207,7 +209,7 @@ struct RootFeatureLookupCatalogAdditionsTests {
     @Test
     func orders_失敗提示排隊中關閉表單_關閉動畫結束後呈現提示() async {
         // Given
-        let notice = OrdersFeatureTestSupport.failureNotice(
+        let notice = OrdersPresentationFeatureTestSupport.failureNotice(
             "orders.general.message.categoryAddedTry"
         )
         var initial = RootFeatureTestSupport.makeOptionAdditionRootState()

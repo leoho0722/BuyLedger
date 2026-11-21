@@ -15,6 +15,22 @@ import Testing
 @MainActor
 struct PersistenceFailureFeatureTests {
 
+    // MARK: - Properties
+
+    /// 復原確認視窗的預期內容
+    private let confirmationAlert: ConfirmationAlert = AlertState {
+        TextState("common.general.label.continueBlankDatabase")
+    } actions: {
+        ButtonState(role: .destructive, action: .confirmRecovery) {
+            TextState("common.general.label.keepBackupContinue")
+        }
+        ButtonState(role: .cancel) {
+            TextState("common.action.cancel")
+        }
+    } message: {
+        TextState("common.general.message.movesDataCannot")
+    }
+
     /// 驗證尚未確認時按下復原，只呈現確認視窗，畫面仍維持阻斷
     ///
     /// - Note: `testValue` 的 `quarantineStore` 為 `unimplemented`，非預期呼叫會使測試失敗
@@ -27,7 +43,7 @@ struct PersistenceFailureFeatureTests {
 
         // When
         await store.send(.view(.recoveryTapped)) {
-            $0.destination = .alert(Self.expectedConfirmationAlert)
+            $0.destination = .alert(confirmationAlert)
         }
 
         // Then
@@ -41,7 +57,7 @@ struct PersistenceFailureFeatureTests {
     func destination_取消確認視窗_維持阻斷且不搬移檔案() async {
         // Given
         var initial = PersistenceFailureFeature.State()
-        initial.destination = .alert(Self.expectedConfirmationAlert)
+        initial.destination = .alert(confirmationAlert)
         let store = TestStore(initialState: initial) {
             PersistenceFailureFeature()
         }
@@ -61,7 +77,7 @@ struct PersistenceFailureFeatureTests {
         // Given
         let callCount = LockIsolated(0)
         var initial = PersistenceFailureFeature.State()
-        initial.destination = .alert(Self.expectedConfirmationAlert)
+        initial.destination = .alert(confirmationAlert)
         let store = TestStore(initialState: initial) {
             PersistenceFailureFeature()
         } withDependencies: {
@@ -95,7 +111,7 @@ struct PersistenceFailureFeatureTests {
             throw scenario.error
         }
         var initial = PersistenceFailureFeature.State()
-        initial.destination = .alert(Self.expectedConfirmationAlert)
+        initial.destination = .alert(confirmationAlert)
         let store = TestStore(initialState: initial) {
             PersistenceFailureFeature()
         } withDependencies: {
@@ -154,26 +170,5 @@ extension PersistenceFailureFeatureTests {
 
         /// 預期顯示的底層錯誤訊息
         let expectedReason: String
-    }
-}
-
-// MARK: - Private Method
-
-private extension PersistenceFailureFeatureTests {
-
-    /// 復原確認視窗的預期內容
-    static var expectedConfirmationAlert: ConfirmationAlert {
-        AlertState {
-            TextState("common.general.label.continueBlankDatabase")
-        } actions: {
-            ButtonState(role: .destructive, action: .confirmRecovery) {
-                TextState("common.general.label.keepBackupContinue")
-            }
-            ButtonState(role: .cancel) {
-                TextState("common.action.cancel")
-            }
-        } message: {
-            TextState("common.general.message.movesDataCannot")
-        }
     }
 }

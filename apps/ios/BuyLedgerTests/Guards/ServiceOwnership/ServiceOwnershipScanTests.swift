@@ -167,7 +167,7 @@ struct ServiceOwnershipScanTests {
     @Test
     func scan_功能與共用服務宣告_保留目錄擁有者與資料庫分類() throws {
         // Given
-        let files = ServiceOwnershipFixtures.referenceServices
+        let files = ServiceOwnershipFixtures.referenceServices()
 
         // When
         let result = try ServiceOwnershipScanner.scan(files: files)

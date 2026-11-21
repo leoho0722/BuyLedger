@@ -225,20 +225,7 @@ struct OrdersFeatureMergeSaveTests {
         // When
         await store.send(.presentation(.destination(.presented(.edit(.view(.cancelTapped)))))) {
             $0.presentation.destination?.modify(\.edit) {
-                $0.destination = .alert(
-                    AlertState {
-                        TextState("orders.list.label.discardChanges")
-                    } actions: {
-                        ButtonState(role: .destructive, action: .discard) {
-                            TextState("orders.list.label.discardChanges")
-                        }
-                        ButtonState(role: .cancel) {
-                            TextState("orders.list.label.keepEditing")
-                        }
-                    } message: {
-                        TextState("orders.edit.message.orderHasUnsaved")
-                    }
-                )
+                $0.destination = .alert(OrderEditFeatureTestSupport.discardAlert())
             }
         }
 

@@ -339,22 +339,23 @@ private extension FeeItemEditFormFeature {
             let collision = candidate.name == original.name
                 ? nil
                 : state.catalog.feeItems.first { $0.name == candidate.name }
-            guard let collision else {
+            if let collision {
+                let orderSources = state.catalog.orderSourceInfos
+                let blockers = FeeItemRules.mergeBlockers(
+                    renamed: original,
+                    edited: candidate,
+                    existing: collision,
+                    in: orderSources
+                )
+                if !blockers.isEmpty {
+                    state.rejection = .calculationLocked(referencingOrderSources: blockers)
+                    return .none
+                }
+                state.destination = .mergeConfirmation()
+                return .none
+            } else {
                 return submitEdit(original: original, candidate: candidate, state: &state)
             }
-            let orderSources = state.catalog.orderSourceInfos
-            let blockers = FeeItemRules.mergeBlockers(
-                renamed: original,
-                edited: candidate,
-                existing: collision,
-                in: orderSources
-            )
-            if !blockers.isEmpty {
-                state.rejection = .calculationLocked(referencingOrderSources: blockers)
-                return .none
-            }
-            state.destination = .mergeConfirmation()
-            return .none
         }
         if state.catalog.feeItems.contains(where: { $0.name == candidate.name }) {
             state.rejection = .nameAlreadyUsed

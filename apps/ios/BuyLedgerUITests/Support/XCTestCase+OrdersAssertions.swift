@@ -7,7 +7,7 @@
 
 import XCTest
 
-// MARK: - 訂單內容斷言
+// MARK: - Internal Method
 
 /// 跨資料夾共用的訂單清單與詳情斷言
 @MainActor

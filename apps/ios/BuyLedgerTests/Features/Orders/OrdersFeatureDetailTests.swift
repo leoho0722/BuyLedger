@@ -25,7 +25,7 @@ struct OrdersFeatureDetailTests {
         )
         initial.detail.showDetail(orderID: "A")
         initial.presentation.destination = .alert(
-            OrdersFeatureTestSupport.expectedDeletionConfirmation(
+            OrdersPresentationFeatureTestSupport.deletionConfirmation(
                 orderID: "A",
                 customerName: "測試客戶"
             )
@@ -275,7 +275,7 @@ struct OrdersFeatureDetailTests {
         // Given
         let initial = OrdersFeature.State(orders: [])
         let updatedOrders = [LedgerOrder.fixture(id: "A"), LedgerOrder.fixture(id: "B")]
-        let store = Self.makeStore(initial: initial)
+        let store = makeStore(initial: initial)
 
         // When
         await store.send(.load(.loadResponse(.init(orders: .success(updatedOrders))))) {
@@ -305,7 +305,7 @@ struct OrdersFeatureDetailTests {
             $0 = true
         }
         let updatedOrders = [LedgerOrder.fixture(id: "A"), LedgerOrder.fixture(id: "B")]
-        let store = Self.makeStore(initial: initial)
+        let store = makeStore(initial: initial)
 
         // When
         await store.send(.load(.loadResponse(.init(orders: .success(updatedOrders))))) {
@@ -359,7 +359,7 @@ struct OrdersFeatureDetailTests {
         // Given
         var initial = OrdersFeature.State(orders: [LedgerOrder.fixture(id: "A")])
         initial.detail.showDetail(orderID: "A")
-        let store = Self.makeStore(initial: initial)
+        let store = makeStore(initial: initial)
 
         // When
         await store.send(.view(.detailSelectionChanged(nil))) {
@@ -377,7 +377,7 @@ struct OrdersFeatureDetailTests {
         var initial = OrdersFeature.State(orders: [LedgerOrder.fixture(id: "A")])
         initial.detail.showDetail(orderID: "A")
         let initialPathIDs = Array(initial.detail.path.ids)
-        let store = Self.makeStore(initial: initial)
+        let store = makeStore(initial: initial)
 
         // When
         await store.send(.view(.detailSelectionChanged("A")))
@@ -395,7 +395,7 @@ struct OrdersFeatureDetailTests {
         // Given
         var initial = OrdersFeature.State(orders: [LedgerOrder.fixture(id: "A")])
         initial.detail.showDetail(orderID: "A")
-        let store = Self.makeStore(initial: initial)
+        let store = makeStore(initial: initial)
         let initialPathIDs = Array(store.state.detail.path.ids)
 
         // When
@@ -416,7 +416,7 @@ struct OrdersFeatureDetailTests {
             LedgerOrder.fixture(id: "B"),
         ])
         initial.detail.showDetail(orderID: "A")
-        let store = Self.makeStore(initial: initial)
+        let store = makeStore(initial: initial)
         let initialPathIDs = Array(store.state.detail.path.ids)
 
         // When
@@ -438,13 +438,13 @@ struct OrdersFeatureDetailTests {
     @Test
     func list_篩選面板排除推入詳情_清空path() async {
         // Given
-        var initial = Self.makeInitialState()
+        var initial = makeInitialState()
         initial.detail.showDetail(orderID: "A")
         initial.list.destination = .filterSheet(
             OrderFilterFeatureTestSupport.makeState(for: initial.list)
         )
         let appliedSelection = OrderFilterSelection(categories: ["books"])
-        let store = Self.makeStore(initial: initial)
+        let store = makeStore(initial: initial)
 
         // When
         await store.send(
@@ -465,12 +465,12 @@ struct OrdersFeatureDetailTests {
     @Test
     func list_類別選擇器排除推入詳情_清空path() async {
         // Given
-        var initial = Self.makeInitialState()
+        var initial = makeInitialState()
         initial.detail.showDetail(orderID: "A")
         initial.list.destination = .categoryPicker(
             OrderCategoryPickerFeatureTestSupport.makeState(for: initial.list)
         )
-        let store = Self.makeStore(initial: initial)
+        let store = makeStore(initial: initial)
 
         // When
         await store.send(
@@ -491,9 +491,9 @@ struct OrdersFeatureDetailTests {
     @Test
     func list_狀態篩選排除推入詳情_清空path() async {
         // Given
-        var initial = Self.makeInitialState()
+        var initial = makeInitialState()
         initial.detail.showDetail(orderID: "A")
-        let store = Self.makeStore(initial: initial)
+        let store = makeStore(initial: initial)
 
         // When
         await store.send(.list(.view(.statusFilterSelected(.status(.arrived))))) {
@@ -511,10 +511,10 @@ struct OrdersFeatureDetailTests {
     @Test
     func list_狀態篩選仍命中推入詳情_保留path識別值與詳情() async {
         // Given
-        var initial = Self.makeInitialState()
+        var initial = makeInitialState()
         initial.detail.showDetail(orderID: "A")
         let retained = initial.detail.path.first?.detail
-        let store = Self.makeStore(initial: initial)
+        let store = makeStore(initial: initial)
 
         // When
         await store.send(.list(.view(.statusFilterSelected(.shipping)))) {
@@ -530,10 +530,10 @@ struct OrdersFeatureDetailTests {
     @Test
     func list_日期篩選仍命中推入詳情_保留path識別值與詳情() async {
         // Given
-        var initial = Self.makeInitialState()
+        var initial = makeInitialState()
         initial.detail.showDetail(orderID: "A")
         let retained = initial.detail.path.first?.detail
-        let store = Self.makeStore(initial: initial)
+        let store = makeStore(initial: initial)
 
         // When
         await store.send(.list(.view(.datePeriodSelected(.thisMonth)))) {
@@ -549,10 +549,10 @@ struct OrdersFeatureDetailTests {
     @Test
     func list_付款篩選仍命中推入詳情_保留path識別值與詳情() async {
         // Given
-        var initial = Self.makeInitialState()
+        var initial = makeInitialState()
         initial.detail.showDetail(orderID: "A")
         let retained = initial.detail.path.first?.detail
-        let store = Self.makeStore(initial: initial)
+        let store = makeStore(initial: initial)
 
         // When
         await store.send(.list(.view(.paymentMethodFilterSelected("付款")))) {
@@ -568,13 +568,13 @@ struct OrdersFeatureDetailTests {
     @Test
     func list_類別選擇器仍命中推入詳情_保留path識別值與詳情() async {
         // Given
-        var initial = Self.makeInitialState()
+        var initial = makeInitialState()
         initial.detail.showDetail(orderID: "A")
         initial.list.destination = .categoryPicker(
             OrderCategoryPickerFeatureTestSupport.makeState(for: initial.list)
         )
         let retained = initial.detail.path.first?.detail
-        let store = Self.makeStore(initial: initial)
+        let store = makeStore(initial: initial)
 
         // When
         await store.send(
@@ -593,14 +593,14 @@ struct OrdersFeatureDetailTests {
     @Test
     func list_篩選面板仍命中推入詳情_保留path識別值與詳情() async {
         // Given
-        var initial = Self.makeInitialState()
+        var initial = makeInitialState()
         initial.detail.showDetail(orderID: "A")
         initial.list.destination = .filterSheet(
             OrderFilterFeatureTestSupport.makeState(for: initial.list)
         )
         let retained = initial.detail.path.first?.detail
         let appliedSelection = OrderFilterSelection(categories: ["beauty"])
-        let store = Self.makeStore(initial: initial)
+        let store = makeStore(initial: initial)
 
         // When
         await store.send(
@@ -619,10 +619,10 @@ struct OrdersFeatureDetailTests {
     @Test
     func list_搜尋仍命中推入詳情_保留path識別值與詳情() async {
         // Given
-        var initial = Self.makeInitialState()
+        var initial = makeInitialState()
         initial.detail.showDetail(orderID: "A")
         let retained = initial.detail.path.first?.detail
-        let store = Self.makeStore(initial: initial)
+        let store = makeStore(initial: initial)
 
         // When
         await store.send(.list(.view(.searchTextChanged("客戶")))) {
@@ -638,9 +638,9 @@ struct OrdersFeatureDetailTests {
     @Test
     func list_搜尋排除推入詳情_下一個action清空path() async {
         // Given
-        var initial = Self.makeInitialState()
+        var initial = makeInitialState()
         initial.detail.showDetail(orderID: "A")
-        let store = Self.makeStore(initial: initial)
+        let store = makeStore(initial: initial)
 
         // When
         await store.send(.list(.view(.searchTextChanged("不存在")))) {
@@ -660,9 +660,9 @@ struct OrdersFeatureDetailTests {
     @Test
     func list_日期篩選排除推入詳情_清空path() async {
         // Given
-        var initial = Self.makeInitialState()
+        var initial = makeInitialState()
         initial.detail.showDetail(orderID: "A")
-        let store = Self.makeStore(initial: initial)
+        let store = makeStore(initial: initial)
 
         // When
         await store.send(.list(.view(.datePeriodSelected(.lastMonth)))) {
@@ -680,9 +680,9 @@ struct OrdersFeatureDetailTests {
     @Test
     func list_付款篩選排除推入詳情_清空path() async {
         // Given
-        var initial = Self.makeInitialState()
+        var initial = makeInitialState()
         initial.detail.showDetail(orderID: "A")
-        let store = Self.makeStore(initial: initial)
+        let store = makeStore(initial: initial)
 
         // When
         await store.send(.list(.view(.paymentMethodFilterSelected("其他")))) {
@@ -700,11 +700,11 @@ struct OrdersFeatureDetailTests {
     @Test
     func list_清除篩選仍命中推入詳情_保留path識別值與詳情() async {
         // Given
-        var initial = Self.makeInitialState()
+        var initial = makeInitialState()
         initial.list.selectedCategories = ["beauty"]
         initial.detail.showDetail(orderID: "A")
         let retained = initial.detail.path.first?.detail
-        let store = Self.makeStore(initial: initial)
+        let store = makeStore(initial: initial)
 
         // When
         await store.send(.list(.view(.clearFiltersTapped))) {
@@ -720,9 +720,9 @@ struct OrdersFeatureDetailTests {
     @Test
     func list_清除篩選且無詳情_不自動開啟詳情() async {
         // Given
-        var initial = Self.makeInitialState()
+        var initial = makeInitialState()
         initial.list.selectedCategories = ["beauty"]
-        let store = Self.makeStore(initial: initial)
+        let store = makeStore(initial: initial)
 
         // When
         await store.send(.list(.view(.clearFiltersTapped))) {
@@ -737,11 +737,11 @@ struct OrdersFeatureDetailTests {
     @Test
     func list_進入批次模式且詳情不符篩選_保留明確目標() async {
         // Given
-        var initial = Self.makeInitialState()
+        var initial = makeInitialState()
         initial.list.selectedStatus = .status(.arrived)
         initial.detail.showDetail(orderID: "A")
         let retained = initial.detail.path.first?.detail
-        let store = Self.makeStore(initial: initial)
+        let store = makeStore(initial: initial)
 
         // When
         await store.send(.list(.view(.selectionModeToggled))) {
@@ -762,7 +762,7 @@ private extension OrdersFeatureDetailTests {
     ///
     /// - Parameter initial: 測試的初始訂單狀態
     /// - Returns: 訂單功能測試使用的 store
-    static func makeStore(initial: OrdersFeature.State) -> TestStoreOf<OrdersFeature> {
+    func makeStore(initial: OrdersFeature.State) -> TestStoreOf<OrdersFeature> {
         TestStore(initialState: initial) {
             OrdersFeature()
         } withDependencies: {
@@ -774,7 +774,7 @@ private extension OrdersFeatureDetailTests {
     /// 建立含兩筆固定訂單與已記錄日期脈絡的詳情測試初始狀態
     ///
     /// - Returns: 可供清單操作與詳情路徑測試使用的訂單狀態
-    static func makeInitialState() -> OrdersFeature.State {
+    func makeInitialState() -> OrdersFeature.State {
         var state = OrdersFeature.State(orders: [
             OrdersFeatureTestSupport.makeOrder(id: "A", category: "beauty", status: .shipping),
             OrdersFeatureTestSupport.makeOrder(id: "B", category: "books", status: .arrived),

@@ -33,14 +33,15 @@ private extension OrdersRegularListContent {
 
     /// 寬版清單欄與其搜尋及工具列；清單快照只取一次，清單與工具列共用
     var listContent: some View {
-        @Bindable var listStore = store.scope(state: \.list, action: \.list)
+        @Bindable var listStore = store.scope(\.list, action: \.list)
         let snapshot = listStore.state.listSnapshot()
         let selection: Binding<LedgerOrder.ID?>? = listStore.isSelecting
             ? nil
-            : Binding(
-                get: { store.selectedOrderID },
-                set: { store.send(.view(.detailSelectionChanged($0))) }
-            )
+            : Binding {
+                store.selectedOrderID
+            } set: {
+                store.send(.view(.detailSelectionChanged($0)))
+            }
 
         return OrdersRegularListColumn(
             store: listStore,

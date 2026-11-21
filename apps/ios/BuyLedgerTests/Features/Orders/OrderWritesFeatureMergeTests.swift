@@ -18,19 +18,42 @@ struct OrderWritesFeatureMergeTests {
 
     // MARK: - Properties
 
-    /// 失敗情境下應維持不變的原訂單
-    private static let original = OrderWritesFeatureTestSupport.original
+    /// 合併請求中的預期新增結果，以字面值獨立定義
+    private let expectedMergedOrder = LedgerOrder.fixture(
+        id: "BL-DRAFT-00000000-0000-0000-0000-000000000000",
+        customer: LedgerCustomer(name: "合併客戶", initials: "TC", tier: .regular),
+        status: .quoting,
+        date: TestDependencies.fixedNow,
+        orderSource: "IG",
+        categories: ["美妝", "食品"],
+        paymentMethod: "",
+        photos: [Data([8])],
+        mergedSourceIDs: ["O1", "OTHER"]
+    )
 
-    /// 不參與操作的另一筆訂單
-    private static let other = OrderWritesFeatureTestSupport.other
+    /// 包含兩筆來源與一張保留照片的合併草稿表單
+    private let mergeEdit: OrderEditFeature.State = {
+        var draft = OrderDraft(original: nil, currentDate: TestDependencies.fixedNow)
+        draft.customerName = "合併客戶"
+        draft.orderSource = "IG"
+        draft.categories = ["美妝", "食品"]
+        return OrderEditFeature.State(
+            id: UUID(2),
+            currentDate: TestDependencies.fixedNow,
+            prefill: OrderEditFeature.State.Prefill(
+                draft: draft,
+                mergeSourceIDs: ["O1", "OTHER"],
+                keptPhotos: [Data([8])]
+            )
+        )
+    }()
 
     /// 驗證合併成功時，寫入前已把兩筆來源改為已合併並加入結果，成功回應不再改動清單
     @Test
     func saveRequested_合併成功_先更新訂單再單次落盤() async {
         // Given
         let initial = OrderWritesFeatureTestSupport.makeState()
-        let edit = Self.makeMergeEdit()
-        let expected = Self.expectedMergedOrder
+        let expected = expectedMergedOrder
         let sourceA = LedgerOrder.fixture(id: "O1", status: .merged, categories: ["美妝"])
         let sourceB = LedgerOrder.fixture(id: "OTHER", status: .merged, categories: ["食品"])
         let shared = initial.$orders
@@ -57,7 +80,7 @@ struct OrderWritesFeatureMergeTests {
         }
 
         // When
-        await store.send(.saveRequested(edit)) {
+        await store.send(.saveRequested(mergeEdit)) {
             $0.$orders.withLock {
                 $0 = [expected, sourceA, sourceB]
             }
@@ -77,9 +100,10 @@ struct OrderWritesFeatureMergeTests {
     @Test
     func saveRequested_合併失敗_回滾快照並回報失敗() async {
         // Given
+        let original = OrderWritesFeatureTestSupport.original()
+        let other = OrderWritesFeatureTestSupport.other()
         let initial = OrderWritesFeatureTestSupport.makeState()
-        let edit = Self.makeMergeEdit()
-        let expected = Self.expectedMergedOrder
+        let expected = expectedMergedOrder
         let sourceA = LedgerOrder.fixture(id: "O1", status: .merged, categories: ["美妝"])
         let sourceB = LedgerOrder.fixture(id: "OTHER", status: .merged, categories: ["食品"])
         let clock = TestClock()
@@ -108,7 +132,7 @@ struct OrderWritesFeatureMergeTests {
         }
 
         // When
-        await store.send(.saveRequested(edit)) {
+        await store.send(.saveRequested(mergeEdit)) {
             $0.$orders.withLock {
                 $0 = [expected, sourceA, sourceB]
             }
@@ -120,51 +144,12 @@ struct OrderWritesFeatureMergeTests {
         await clock.advance(by: .seconds(1))
         await store.receive(\.mergeResponse) {
             $0.$orders.withLock {
-                $0 = [Self.original, Self.other]
+                $0 = [original, other]
             }
         }
         await store.receive(\.delegate, .failed(.merge))
         #expect(observed.value == [[expected, sourceA, sourceB]])
-        #expect(store.state.orders == [Self.original, Self.other])
+        #expect(store.state.orders == [original, other])
         await store.finish()
-    }
-}
-
-// MARK: - Private Method
-
-private extension OrderWritesFeatureMergeTests {
-
-    /// 合併請求中的預期新增結果，以字面值獨立定義
-    static var expectedMergedOrder: LedgerOrder {
-        LedgerOrder.fixture(
-            id: "BL-DRAFT-00000000-0000-0000-0000-000000000000",
-            customer: LedgerCustomer(name: "合併客戶", initials: "TC", tier: .regular),
-            status: .quoting,
-            date: TestDependencies.fixedNow,
-            orderSource: "IG",
-            categories: ["美妝", "食品"],
-            paymentMethod: "",
-            photos: [Data([8])],
-            mergedSourceIDs: ["O1", "OTHER"]
-        )
-    }
-
-    /// 建立包含兩筆來源與一張保留照片的合併草稿
-    ///
-    /// - Returns: 可儲存的合併確認表單
-    static func makeMergeEdit() -> OrderEditFeature.State {
-        var draft = OrderDraft(original: nil, currentDate: TestDependencies.fixedNow)
-        draft.customerName = "合併客戶"
-        draft.orderSource = "IG"
-        draft.categories = ["美妝", "食品"]
-        return OrderEditFeature.State(
-            id: UUID(2),
-            currentDate: TestDependencies.fixedNow,
-            prefill: OrderEditFeature.State.Prefill(
-                draft: draft,
-                mergeSourceIDs: ["O1", "OTHER"],
-                keptPhotos: [Data([8])]
-            )
-        )
     }
 }

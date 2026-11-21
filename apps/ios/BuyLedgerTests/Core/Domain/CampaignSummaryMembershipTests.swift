@@ -13,6 +13,49 @@ import Testing
 /// `CampaignSummary` 的單元測試，涵蓋未歸團、合併結果與多團訂單的成員歸屬
 struct CampaignSummaryMembershipTests {
 
+    // MARK: - Properties
+
+    /// 合併前後的三筆訂單：兩筆原始訂單分屬五月團與六月團，一筆為合併結果
+    private let mergedOrders: [LedgerOrder] = [
+        CampaignSummaryTestSupport.makeOrder(
+            id: "A",
+            customer: "客",
+            campaign: "May-JP",
+            charged: 1_000,
+            status: .merged,
+            itemCost: 200
+        ),
+        CampaignSummaryTestSupport.makeOrder(
+            id: "B",
+            customer: "客",
+            campaign: "June-KR",
+            charged: 2_000,
+            status: .merged,
+            itemCost: 300
+        ),
+        CampaignSummaryTestSupport.makeOrder(
+            id: "M",
+            customer: "客",
+            campaign: "",
+            charged: 3_000,
+            status: .shipping,
+            itemCost: 500,
+            campaignNames: ["May-JP", "June-KR"],
+            mergedSourceIDs: ["A", "B"]
+        ),
+    ]
+
+    /// 一筆同時帶五月團與六月團名稱的原始訂單，應收 900
+    private let multiCampaignOrders: [LedgerOrder] = [
+        CampaignSummaryTestSupport.makeOrder(
+            id: "O1",
+            customer: "客",
+            campaign: "",
+            charged: 900,
+            campaignNames: ["May-JP", "June-KR"]
+        ),
+    ]
+
     /// 驗證未歸團的訂單不計入彙總，即使金額再大也不影響應收與分貨
     @Test
     func init_含未歸團訂單_彙總排除未歸團訂單() {
@@ -47,7 +90,7 @@ struct CampaignSummaryMembershipTests {
     @Test
     func init_含合併結果訂單的五月團_只統計合併前的原始訂單() {
         // Given
-        let orders = Self.makeMergedOrders()
+        let orders = mergedOrders
 
         // When
         let mayTeam = CampaignSummary(campaignName: "May-JP", orders: orders)
@@ -62,7 +105,7 @@ struct CampaignSummaryMembershipTests {
     @Test
     func init_含合併結果訂單的六月團_只統計合併前的原始訂單() {
         // Given
-        let orders = Self.makeMergedOrders()
+        let orders = mergedOrders
 
         // When
         let juneTeam = CampaignSummary(campaignName: "June-KR", orders: orders)
@@ -76,7 +119,7 @@ struct CampaignSummaryMembershipTests {
     @Test
     func init_原始訂單帶多個開團_全額計入五月團() {
         // Given
-        let orders = Self.makeMultiCampaignOrders()
+        let orders = multiCampaignOrders
 
         // When
         let mayTeam = CampaignSummary(campaignName: "May-JP", orders: orders)
@@ -89,7 +132,7 @@ struct CampaignSummaryMembershipTests {
     @Test
     func init_原始訂單帶多個開團_全額計入六月團() {
         // Given
-        let orders = Self.makeMultiCampaignOrders()
+        let orders = multiCampaignOrders
 
         // When
         let juneTeam = CampaignSummary(campaignName: "June-KR", orders: orders)
@@ -147,56 +190,3 @@ struct CampaignSummaryMembershipTests {
     }
 }
 
-// MARK: - Private Method
-
-private extension CampaignSummaryMembershipTests {
-
-    /// 建立合併前後的三筆訂單：兩筆原始訂單分屬五月團與六月團，一筆合併結果訂單
-    ///
-    /// - Returns: 含合併結果訂單的訂單清單
-    static func makeMergedOrders() -> [LedgerOrder] {
-        [
-            CampaignSummaryTestSupport.makeOrder(
-                id: "A",
-                customer: "客",
-                campaign: "May-JP",
-                charged: 1_000,
-                status: .merged,
-                itemCost: 200
-            ),
-            CampaignSummaryTestSupport.makeOrder(
-                id: "B",
-                customer: "客",
-                campaign: "June-KR",
-                charged: 2_000,
-                status: .merged,
-                itemCost: 300
-            ),
-            CampaignSummaryTestSupport.makeOrder(
-                id: "M",
-                customer: "客",
-                campaign: "",
-                charged: 3_000,
-                status: .shipping,
-                itemCost: 500,
-                campaignNames: ["May-JP", "June-KR"],
-                mergedSourceIDs: ["A", "B"]
-            ),
-        ]
-    }
-
-    /// 建立一筆同時帶五月團與六月團名稱的原始訂單，應收 900
-    ///
-    /// - Returns: 帶兩個開團名稱的單筆訂單清單
-    static func makeMultiCampaignOrders() -> [LedgerOrder] {
-        [
-            CampaignSummaryTestSupport.makeOrder(
-                id: "O1",
-                customer: "客",
-                campaign: "",
-                charged: 900,
-                campaignNames: ["May-JP", "June-KR"]
-            ),
-        ]
-    }
-}

@@ -26,8 +26,7 @@ struct CampaignPresentationQueue: Equatable {
 
 extension CampaignPresentationQueue {
 
-    /// 呈現一則通知；已有通知顯示中時丟棄新通知，目的地開啟或表單關閉中先暫存 (只留最新一則)，
-    /// 否則直接設進通知狀態
+    /// 呈現一則通知；已有通知顯示中時丟棄新通知，目的地開啟或表單關閉中先暫存 (只留最新一則)，否則直接設進通知狀態
     ///
     /// - Parameters:
     ///   - notice: 要呈現的通知

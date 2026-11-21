@@ -117,7 +117,7 @@ private extension MoreView {
     @ViewBuilder
     var detailContent: some View {
         if let pathID = store.path.ids.last,
-           let toolStore = store.scope(state: \.path[id: pathID], action: \.path[id: pathID]) {
+           let toolStore = store.scope(\.path[id: pathID], action: \.path[id: pathID]) {
             NavigationStack {
                 toolContent(for: toolStore)
             }
@@ -173,7 +173,7 @@ private extension MoreView {
     @ViewBuilder
     var lookupPresentations: some View {
         if let pathID = store.path.ids.last,
-           let toolStore = store.scope(state: \.path[id: pathID], action: \.path[id: pathID]) {
+           let toolStore = store.scope(\.path[id: pathID], action: \.path[id: pathID]) {
             switch toolStore.case {
             case .lookupManagement(let lookupStore):
                 LookupManagementPresentations(store: lookupStore)

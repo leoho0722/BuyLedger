@@ -8,6 +8,7 @@
 import XCTest
 
 /// 選項選擇器 (`OptionPickerSheet`) 的 Page Object
+@MainActor
 struct OptionPickerScreen {
 
     // MARK: - Properties
@@ -18,7 +19,6 @@ struct OptionPickerScreen {
 
 // MARK: - Internal Method
 
-@MainActor
 extension OptionPickerScreen {
 
     /// 點選指定原始值的選項列
@@ -186,7 +186,7 @@ extension OptionPickerScreen {
 
 extension OptionPickerScreen: ScreenProtocol {
 
-    /// 判定選擇器已就緒的根 identifier (選項清單容器)
+    /// 選項清單容器的識別碼，取自 `BLAccessibilityID.OptionPicker.root`
     var rootIdentifier: String {
         BLAccessibilityID.OptionPicker.root
     }
@@ -194,7 +194,6 @@ extension OptionPickerScreen: ScreenProtocol {
 
 // MARK: - Private Method
 
-@MainActor
 private extension OptionPickerScreen {
 
     /// 取指定原始值的選項列

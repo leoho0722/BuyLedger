@@ -15,19 +15,6 @@ struct BLFormattersTests {
 
     // MARK: - Properties
 
-    /// 固定為 UTC 中午的參考日期，避免裝置時區讓日期跨日
-    private static let shortDateReferenceDate: Date = {
-        var calendar = Calendar(identifier: .gregorian)
-        calendar.timeZone = TimeZone(secondsFromGMT: 0) ?? .gmt
-        let components = DateComponents(
-            year: 2026,
-            month: 4,
-            day: 30,
-            hour: 12
-        )
-        return calendar.date(from: components) ?? Date(timeIntervalSince1970: 0)
-    }()
-
     /// 測試固定使用的呈現 locale，與 ``OrderCalculationTests`` 既有慣例一致
     private static let locale = Locale(identifier: "en")
 
@@ -225,11 +212,21 @@ struct BLFormattersTests {
     ])
     func shortDate_依地區設定_顯示月日短日期(scenario: ShortDateCase) {
         // Given
-        let date = Self.shortDateReferenceDate
+        // 固定為 UTC 中午，避免裝置時區讓日期跨日
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(secondsFromGMT: 0) ?? .gmt
+        let components = DateComponents(
+            year: 2026,
+            month: 4,
+            day: 30,
+            hour: 12
+        )
+        let shortDateReferenceDate = calendar.date(from: components)
+            ?? Date(timeIntervalSince1970: 0)
         let locale = Locale(identifier: scenario.localeIdentifier)
 
         // When
-        let formatted = BLFormatters.shortDate(date, locale: locale)
+        let formatted = BLFormatters.shortDate(shortDateReferenceDate, locale: locale)
 
         // Then
         #expect(formatted == scenario.expected)

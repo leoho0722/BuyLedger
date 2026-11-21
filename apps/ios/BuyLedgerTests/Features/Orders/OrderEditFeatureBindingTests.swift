@@ -59,8 +59,7 @@ struct OrderEditFeatureBindingTests {
         #expect(store.state.draft.status == .delivered)
     }
 
-    /// 驗證折抵初始為 0 時，表單輸入實收金額 12,345，畫面送出 `chargedAmount` 自己的 binding action，
-    /// 草稿的 `chargedAmount` 更新為 12,345，折抵維持 0
+    /// 驗證折抵初始為 0 時，輸入實收金額 12,345，畫面送出 `chargedAmount` 自己的 binding action，草稿更新為 12,345，折抵維持 0
     ///
     /// - Note: 畫面綁定 `$store.chargedAmount`，這是可寫的 computed property，送出自己的 key path
     @Test
@@ -81,8 +80,7 @@ struct OrderEditFeatureBindingTests {
         #expect(store.state.draft.cardlessDeductionAmount == 0)
     }
 
-    /// 驗證商品成本、運費與手續費率等成本欄位經表單輸入時，畫面送出整份草稿的 binding action，
-    /// 草稿中對應欄位更新為輸入的值，其他欄位維持原值
+    /// 驗證商品成本、運費與手續費率等成本欄位經表單輸入時，畫面送出整份草稿的 binding action，草稿中對應欄位更新為輸入的值，其他欄位維持原值
     ///
     /// - Parameter field: 要更新的訂單草稿欄位
     /// - Note: 畫面綁定 `$store.draft.<欄位>`，巢狀欄位送出的是整個 `draft`

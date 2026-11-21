@@ -17,10 +17,10 @@ struct OrderWritesFeatureBatchDeleteTests {
     // MARK: - Properties
 
     /// 失敗情境下應維持不變的原訂單
-    private static let original = OrderWritesFeatureTestSupport.original
+    private let original = OrderWritesFeatureTestSupport.original()
 
     /// 不參與操作的另一筆訂單
-    private static let other = OrderWritesFeatureTestSupport.other
+    private let other = OrderWritesFeatureTestSupport.other()
 
     /// 驗證批次狀態變更寫入成功時，`saveOrders` 收到整批訂單，回應只依編號更新共用清單中的現有訂單，編號不存在的訂單不插入
     @Test
@@ -57,9 +57,9 @@ struct OrderWritesFeatureBatchDeleteTests {
             }
         }
         await store.finish()
-        #expect(observedOrders.value == [[Self.original, Self.other]])
+        #expect(observedOrders.value == [[original, other]])
         #expect(calls.value == [changed])
-        #expect(initial.orders == [changed[0], Self.other])
+        #expect(initial.orders == [changed[0], other])
     }
 
     /// 驗證批次寫入失敗時，共用清單維持原值、不套用任何變更，並回報批次狀態變更失敗
@@ -96,9 +96,9 @@ struct OrderWritesFeatureBatchDeleteTests {
         await store.receive(\.batchStatusResponse.failure)
         await store.receive(\.delegate, .failed(.batchStatus))
         await store.finish()
-        #expect(observedOrders.value == [[Self.original, Self.other]])
+        #expect(observedOrders.value == [[original, other]])
         #expect(calls.value == [changed])
-        #expect(initial.orders == [Self.original, Self.other])
+        #expect(initial.orders == [original, other])
     }
 
     /// 驗證刪除寫入成功後才移除共用清單中的目標訂單，並通知訂單已刪除
@@ -128,14 +128,14 @@ struct OrderWritesFeatureBatchDeleteTests {
         // Then
         await store.receive(\.deleteResponse.success, "O1") {
             $0.$orders.withLock {
-                $0 = [Self.other]
+                $0 = [other]
             }
         }
         await store.receive(\.delegate, .deleted("O1"))
         await store.finish()
-        #expect(observedOrders.value == [[Self.original, Self.other]])
+        #expect(observedOrders.value == [[original, other]])
         #expect(calls.value == ["O1"])
-        #expect(initial.orders == [Self.other])
+        #expect(initial.orders == [other])
     }
 
     /// 驗證刪除寫入失敗時，共用清單保留原訂單，並回報刪除失敗
@@ -168,8 +168,8 @@ struct OrderWritesFeatureBatchDeleteTests {
         await store.receive(\.deleteResponse.failure)
         await store.receive(\.delegate, .failed(.delete))
         await store.finish()
-        #expect(observedOrders.value == [[Self.original, Self.other]])
+        #expect(observedOrders.value == [[original, other]])
         #expect(calls.value == ["O1"])
-        #expect(initial.orders == [Self.original, Self.other])
+        #expect(initial.orders == [original, other])
     }
 }

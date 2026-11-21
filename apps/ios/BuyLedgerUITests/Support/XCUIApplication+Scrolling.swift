@@ -7,7 +7,7 @@
 
 import XCTest
 
-// MARK: - 捲動互動
+// MARK: - Internal Method
 
 /// 把離屏元素捲進可點位置的捲動 helper
 @MainActor
@@ -19,10 +19,7 @@ extension XCUIApplication {
     ///   - identifiers: 要確認存在的 accessibility identifier
     ///   - container: 可捲動的容器
     /// - Note: 只會向下捲動；未能捲到可點位置時由後續讀取捕捉
-    func loadMissingElements(
-        with identifiers: [String],
-        within container: XCUIElement
-    ) {
+    func loadMissingElements(with identifiers: [String], within container: XCUIElement) {
         for identifier in identifiers {
             let element = descendants(matching: .any)[identifier].firstMatch
             guard element.snapshotFrame == nil else {
@@ -206,7 +203,7 @@ extension XCUIApplication {
     }
 }
 
-// MARK: - 捲動目標判定
+// MARK: - Private Method
 
 @MainActor
 private extension XCUIApplication {

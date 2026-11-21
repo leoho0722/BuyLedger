@@ -321,18 +321,7 @@ struct OrderListFeatureFilterSheetTests {
                 paymentMethod: nil
             )
         }
-        let expectedConfirmation = AlertState<OrderFilterFeature.Destination.Alert> {
-            TextState("orders.list.label.discardChanges")
-        } actions: {
-            ButtonState(role: .destructive, action: .discard) {
-                TextState("orders.list.label.discardChanges")
-            }
-            ButtonState(role: .cancel) {
-                TextState("orders.list.label.keepEditing")
-            }
-        } message: {
-            TextState("orders.list.message.filtersHaveApplied")
-        }
+        let expectedConfirmation = OrderFilterFeatureTestSupport.discardAlert()
 
         let store = TestStore(initialState: state) {
             OrderListFeature()
@@ -366,7 +355,7 @@ struct OrderListFeatureFilterSheetTests {
                 paymentMethod: "信用卡"
             )
         }
-        let confirmation = OrdersFeatureTestSupport.expectedDiscardAlert()
+        let confirmation = OrderFilterFeatureTestSupport.discardAlert()
         state.destination?.modify(\.filterSheet) {
             $0.destination = .alert(confirmation)
         }

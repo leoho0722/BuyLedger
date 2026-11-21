@@ -13,12 +13,56 @@ import Testing
 /// `FeeBackfill` 的單元測試，涵蓋 V17 費率回填成費用項目、主檔記錄、訂單來源設定與訂單費用清單的規則
 struct FeeBackfillTests {
 
+    // MARK: - Properties
+
+    /// 三張範例訂單：A 與 B 是蝦皮的信用卡訂單，C 是最近的 IG 銀行轉帳訂單且費率都為 0
+    private let migratedValueOrders: [FeeBackfill.OrderRow] = [
+        FeeBackfill.OrderRow(
+            id: "A",
+            date: FeeBackfillTestSupport.date(year: 2026, month: 5, day: 1),
+            orderSource: "蝦皮",
+            paymentMethod: "信用卡",
+            cardFeeRate: Decimal.literal("0.015"),
+            platformFeeRate: Decimal.literal("0.05"),
+            paymentFeeRate: Decimal.literal("0.02")
+        ),
+        FeeBackfill.OrderRow(
+            id: "B",
+            date: FeeBackfillTestSupport.date(year: 2026, month: 6, day: 1),
+            orderSource: "蝦皮",
+            paymentMethod: "信用卡",
+            cardFeeRate: Decimal.literal("0.015"),
+            platformFeeRate: Decimal.literal("0.06"),
+            paymentFeeRate: Decimal.literal("0.025")
+        ),
+        FeeBackfill.OrderRow(
+            id: "C",
+            date: FeeBackfillTestSupport.date(year: 2026, month: 6, day: 2),
+            orderSource: "IG",
+            paymentMethod: "銀行轉帳",
+            cardFeeRate: 0,
+            platformFeeRate: 0,
+            paymentFeeRate: 0
+        ),
+    ]
+
+    /// IG 與街口支付都不在主檔的訂單 D，只有刷卡費率
+    private let orderD = FeeBackfill.OrderRow(
+        id: "D",
+        date: FeeBackfillTestSupport.date(year: 2026, month: 7, day: 1),
+        orderSource: "IG",
+        paymentMethod: "街口支付",
+        cardFeeRate: Decimal.literal("0.015"),
+        platformFeeRate: 0,
+        paymentFeeRate: 0
+    )
+
     // spectra-scenario: schema-migration-plan / Orders and lookups after the migration / migrated values
     /// 驗證最近一張訂單的刷卡費率為 0 時，刷卡手續費預設值為 0，並建立三個欄位完整的費用項目
     @Test
     func backfill_範例表三筆訂單_刷卡預設值取最近訂單且三個費用項目欄位完整() {
         // Given
-        let orders = migratedValueOrders()
+        let orders = migratedValueOrders
 
         // When
         let output = FeeBackfill.backfill(
@@ -36,7 +80,7 @@ struct FeeBackfillTests {
     @Test
     func backfill_範例表三筆訂單_訂單來源設定取最近訂單的費率() {
         // Given
-        let orders = migratedValueOrders()
+        let orders = migratedValueOrders
 
         // When
         let output = FeeBackfill.backfill(
@@ -74,7 +118,7 @@ struct FeeBackfillTests {
     @Test
     func backfill_範例表三筆訂單_每張訂單依自己的費率建立費用清單() {
         // Given
-        let orders = migratedValueOrders()
+        let orders = migratedValueOrders
 
         // When
         let output = FeeBackfill.backfill(
@@ -106,7 +150,7 @@ struct FeeBackfillTests {
     @Test
     func backfill_範例表三筆訂單的名稱皆在主檔_沒有缺少的名稱() {
         // Given
-        let orders = migratedValueOrders()
+        let orders = migratedValueOrders
 
         // When
         let output = FeeBackfill.backfill(
@@ -125,7 +169,7 @@ struct FeeBackfillTests {
     @Test
     func backfill_訂單使用主檔沒有的名稱_列出缺少的訂單來源與付款方式() {
         // Given
-        let orders = [orderD()]
+        let orders = [orderD]
 
         // When
         let output = FeeBackfill.backfill(
@@ -144,7 +188,7 @@ struct FeeBackfillTests {
     @Test
     func backfill_訂單使用主檔沒有的名稱_訂單來源接受該付款方式且沒有費用() {
         // Given
-        let orders = [orderD()]
+        let orders = [orderD]
 
         // When
         let output = FeeBackfill.backfill(
@@ -172,7 +216,7 @@ struct FeeBackfillTests {
     @Test
     func backfill_訂單使用主檔沒有的名稱_訂單只增加費率不為零的費用() {
         // Given
-        let orders = [orderD()]
+        let orders = [orderD]
 
         // When
         let output = FeeBackfill.backfill(
@@ -623,69 +667,6 @@ struct FeeBackfillTests {
 
 private extension FeeBackfillTests {
 
-    /// 建立三張範例訂單：A 與 B 是蝦皮的信用卡訂單，C 是最近的 IG 銀行轉帳訂單且費率都為 0
-    ///
-    /// - Returns: 訂單 A、B、C
-    func migratedValueOrders() -> [FeeBackfill.OrderRow] {
-        [
-            orderRow(
-                id: "A",
-                date: FeeBackfillTestSupport.date(year: 2026, month: 5, day: 1),
-                orderSource: "蝦皮",
-                paymentMethod: "信用卡",
-                cardFeeRate: Decimal.literal("0.015"),
-                platformFeeRate: Decimal.literal("0.05"),
-                paymentFeeRate: Decimal.literal("0.02")
-            ),
-            orderRow(
-                id: "B",
-                date: FeeBackfillTestSupport.date(year: 2026, month: 6, day: 1),
-                orderSource: "蝦皮",
-                paymentMethod: "信用卡",
-                cardFeeRate: Decimal.literal("0.015"),
-                platformFeeRate: Decimal.literal("0.06"),
-                paymentFeeRate: Decimal.literal("0.025")
-            ),
-            orderRow(
-                id: "C",
-                date: FeeBackfillTestSupport.date(year: 2026, month: 6, day: 2),
-                orderSource: "IG",
-                paymentMethod: "銀行轉帳"
-            ),
-        ]
-    }
-
-    /// 建立回填輸入的訂單，未指定的費率為 0
-    ///
-    /// - Parameters:
-    ///   - id: 訂單識別碼
-    ///   - date: 訂單日期
-    ///   - orderSource: 訂單來源名稱
-    ///   - paymentMethod: 付款方式名稱
-    ///   - cardFeeRate: 刷卡手續費率
-    ///   - platformFeeRate: 平台手續費率
-    ///   - paymentFeeRate: 金流手續費率
-    /// - Returns: 回填輸入的訂單
-    func orderRow(
-        id: String,
-        date: Date,
-        orderSource: String,
-        paymentMethod: String,
-        cardFeeRate: Decimal = 0,
-        platformFeeRate: Decimal = 0,
-        paymentFeeRate: Decimal = 0
-    ) -> FeeBackfill.OrderRow {
-        FeeBackfill.OrderRow(
-            id: id,
-            date: date,
-            orderSource: orderSource,
-            paymentMethod: paymentMethod,
-            cardFeeRate: cardFeeRate,
-            platformFeeRate: platformFeeRate,
-            paymentFeeRate: paymentFeeRate
-        )
-    }
-
     /// 建立三個費用項目的預期欄位，依刷卡、平台、金流的順序
     ///
     /// - Parameter cardDefaultValue: 刷卡手續費預期的預設值
@@ -719,16 +700,34 @@ private extension FeeBackfillTests {
         ]
     }
 
-    /// 建立訂單 D：IG 與街口支付都不在主檔，只有刷卡費率
+    /// 建立回填輸入的訂單，未指定的費率為 0
     ///
-    /// - Returns: 訂單 D
-    func orderD() -> FeeBackfill.OrderRow {
-        orderRow(
-            id: "D",
-            date: FeeBackfillTestSupport.date(year: 2026, month: 7, day: 1),
-            orderSource: "IG",
-            paymentMethod: "街口支付",
-            cardFeeRate: Decimal.literal("0.015")
+    /// - Parameters:
+    ///   - id: 訂單識別碼
+    ///   - date: 訂單日期
+    ///   - orderSource: 訂單來源名稱
+    ///   - paymentMethod: 付款方式名稱
+    ///   - cardFeeRate: 刷卡手續費率
+    ///   - platformFeeRate: 平台手續費率
+    ///   - paymentFeeRate: 金流手續費率
+    /// - Returns: 回填輸入的訂單
+    func orderRow(
+        id: String,
+        date: Date,
+        orderSource: String,
+        paymentMethod: String,
+        cardFeeRate: Decimal = 0,
+        platformFeeRate: Decimal = 0,
+        paymentFeeRate: Decimal = 0
+    ) -> FeeBackfill.OrderRow {
+        FeeBackfill.OrderRow(
+            id: id,
+            date: date,
+            orderSource: orderSource,
+            paymentMethod: paymentMethod,
+            cardFeeRate: cardFeeRate,
+            platformFeeRate: platformFeeRate,
+            paymentFeeRate: paymentFeeRate
         )
     }
 }

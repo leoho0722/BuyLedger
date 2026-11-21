@@ -26,36 +26,24 @@ struct OrdersView: View {
 
     /// 以唯一詳情路徑承載 Orders split 與共用表單的分欄宿主
     var body: some View {
-        @Bindable var presentation = store.scope(state: \.presentation, action: \.presentation)
-        @Bindable var list = store.scope(state: \.list, action: \.list)
-
         NavigationSplitView {
             listContent
         } detail: {
             detailContent
         }
-        .sheet(
-            item: $presentation.scope(state: \.$destination, action: \.destination).edit,
-            onDismiss: sendFormSheetDismissed
-        ) {
+        .sheet(item: editFormStore, onDismiss: sendFormSheetDismissed) {
             OrderEditView(store: $0)
         }
-        .sheet(
-            item: $presentation.scope(state: \.$destination, action: \.destination).aiSummary,
-            onDismiss: sendFormSheetDismissed
-        ) {
+        .sheet(item: aiSummaryStore, onDismiss: sendFormSheetDismissed) {
             AISummaryView(store: $0)
         }
-        .sheet(
-            item: $presentation.scope(state: \.$destination, action: \.destination).merge,
-            onDismiss: sendFormSheetDismissed
-        ) {
+        .sheet(item: mergeStore, onDismiss: sendFormSheetDismissed) {
             OrderMergeCandidateSheet(store: $0)
         }
-        .sheet(item: $list.scope(state: \.$destination, action: \.destination).filterSheet) {
+        .sheet(item: filterSheetStore) {
             OrderFilterSheet(store: $0)
         }
-        .sheet(item: $list.scope(state: \.$destination, action: \.destination).categoryPicker) {
+        .sheet(item: categoryPickerStore) {
             OrderCategoryPickerSheet(store: $0)
         }
     }
@@ -110,7 +98,7 @@ extension OrdersView {
         guard isDetail == !store.detail.path.isEmpty else {
             return .constant(nil)
         }
-        @Bindable var presentation = store.scope(state: \.presentation, action: \.presentation)
+        @Bindable var presentation = store.scope(\.presentation, action: \.presentation)
         return $presentation.scope(\.destination?.alert, action: \.destination.alert)
     }
 
@@ -124,7 +112,7 @@ extension OrdersView {
         guard isDetail == !store.detail.path.isEmpty else {
             return .constant(nil)
         }
-        @Bindable var presentation = store.scope(state: \.presentation, action: \.presentation)
+        @Bindable var presentation = store.scope(\.presentation, action: \.presentation)
         return $presentation.scope(\.notice, action: \.notice)
     }
 }
@@ -132,6 +120,34 @@ extension OrdersView {
 // MARK: - Private Method
 
 private extension OrdersView {
+
+    /// 訂單編輯表單 sheet 的子 store 綁定
+    var editFormStore: Binding<StoreOf<OrderEditFeature>?> {
+        $store.scope(\.presentation.destination?.edit, action: \.presentation.destination.edit)
+    }
+
+    /// AI 摘要 sheet 的子 store 綁定
+    var aiSummaryStore: Binding<StoreOf<AISummaryFeature>?> {
+        $store.scope(
+            \.presentation.destination?.aiSummary,
+            action: \.presentation.destination.aiSummary
+        )
+    }
+
+    /// 合併候選 sheet 的子 store 綁定
+    var mergeStore: Binding<StoreOf<OrderMergeFeature>?> {
+        $store.scope(\.presentation.destination?.merge, action: \.presentation.destination.merge)
+    }
+
+    /// 清單篩選 sheet 的子 store 綁定
+    var filterSheetStore: Binding<StoreOf<OrderFilterFeature>?> {
+        $store.scope(\.list.destination?.filterSheet, action: \.list.destination.filterSheet)
+    }
+
+    /// 類別選擇器 sheet 的子 store 綁定
+    var categoryPickerStore: Binding<StoreOf<OrderCategoryPickerFeature>?> {
+        $store.scope(\.list.destination?.categoryPicker, action: \.list.destination.categoryPicker)
+    }
 
     /// 表單的關閉動畫完成後通知容器取出暫存通知
     func sendFormSheetDismissed() {

@@ -31,7 +31,7 @@ struct CampaignFeatureDeletionReminderTests {
         initial.$campaigns.withLock {
             $0 = [campaign]
         }
-        initial.presentation.destination = CampaignFeatureTestSupport.deletionAlert(
+        initial.presentation.destination = CampaignPresentationFeatureTestSupport.deletionAlert(
             id: "C1",
             name: "團"
         )
@@ -108,7 +108,7 @@ struct CampaignFeatureDeletionReminderTests {
         initial.$campaigns.withLock {
             $0 = [campaign]
         }
-        initial.presentation.destination = CampaignFeatureTestSupport.deletionAlert(
+        initial.presentation.destination = CampaignPresentationFeatureTestSupport.deletionAlert(
             id: "C1",
             name: "團"
         )
@@ -162,7 +162,7 @@ struct CampaignFeatureDeletionReminderTests {
         initial.$campaigns.withLock {
             $0 = [campaign]
         }
-        initial.presentation.destination = CampaignFeatureTestSupport.deletionAlert(
+        initial.presentation.destination = CampaignPresentationFeatureTestSupport.deletionAlert(
             id: "C1",
             name: "團"
         )
@@ -222,9 +222,11 @@ struct CampaignFeatureDeletionReminderTests {
         await store.receive(\.reminder.delegate.failed, .eventRemovalAfterDeleteFailed)
         await store.receive(
             \.presentation.noticeRequested,
-            CampaignFeatureTestSupport.failureAlert("campaigns.general.message.campaignDeletedBut")
+            CampaignPresentationFeatureTestSupport.failureAlert(
+                "campaigns.general.message.campaignDeletedBut"
+            )
         ) {
-            $0.presentation.notice = CampaignFeatureTestSupport.failureAlert(
+            $0.presentation.notice = CampaignPresentationFeatureTestSupport.failureAlert(
                 "campaigns.general.message.campaignDeletedBut"
             )
         }

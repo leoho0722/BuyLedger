@@ -7,7 +7,7 @@
 
 import ComposableArchitecture
 
-// MARK: - LookupCatalog
+// MARK: - Computed Properties
 
 extension SharedKey where Self == InMemoryKey<LookupCatalog>.Default {
 

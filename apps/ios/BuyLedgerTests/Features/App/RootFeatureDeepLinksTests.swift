@@ -19,8 +19,8 @@ struct RootFeatureDeepLinksTests {
     @Test
     func dashboard_點選總覽開團_切至開團頁並推入該團詳情() async {
         // Given
-        let initial = Self.makeCampaignDeepLinkState()
-        let store = Self.makeCampaignDeepLinkStore(initial: initial)
+        let initial = makeCampaignDeepLinkState()
+        let store = makeCampaignDeepLinkStore(initial: initial)
 
         // When
         await store.send(.dashboard(.delegate(.campaignTapped("四月韓國團")))) {
@@ -31,7 +31,7 @@ struct RootFeatureDeepLinksTests {
         }
 
         // Then
-        await Self.assertCampaignDeepLink(store)
+        await assertCampaignDeepLink(store)
         #expect(store.state.selectedTab == .campaigns)
     }
 
@@ -132,8 +132,8 @@ struct RootFeatureDeepLinksTests {
     @Test
     func insights_點選洞察開團_切至開團頁並推入該團詳情() async {
         // Given
-        let initial = Self.makeCampaignDeepLinkState()
-        let store = Self.makeCampaignDeepLinkStore(initial: initial)
+        let initial = makeCampaignDeepLinkState()
+        let store = makeCampaignDeepLinkStore(initial: initial)
 
         // When
         await store.send(.insights(.delegate(.campaignTapped("四月韓國團")))) {
@@ -144,7 +144,7 @@ struct RootFeatureDeepLinksTests {
         }
 
         // Then
-        await Self.assertCampaignDeepLink(store)
+        await assertCampaignDeepLink(store)
         #expect(store.state.selectedTab == .campaigns)
     }
 
@@ -190,7 +190,9 @@ struct RootFeatureDeepLinksTests {
             isBiometricUnlockEnabled: false
         )
         var initial = RootFeature.State()
-        initial.orders.presentation.destination = .alert(Self.aiDisabledAlert())
+        initial.orders.presentation.destination = .alert(
+            OrdersPresentationFeatureTestSupport.aiDisabledAlert()
+        )
         let store = TestStore(initialState: initial) {
             RootFeature()
         } withDependencies: {
@@ -241,7 +243,9 @@ struct RootFeatureDeepLinksTests {
         initial.more.path.append(.fx(FxFeature.State()))
         initial.more.showSettings()
         initial.more.path.append(.quote(QuoteFeature.State()))
-        initial.orders.presentation.destination = .alert(Self.aiDisabledAlert())
+        initial.orders.presentation.destination = .alert(
+            OrdersPresentationFeatureTestSupport.aiDisabledAlert()
+        )
         let store = TestStore(initialState: initial) {
             RootFeature()
         } withDependencies: {
@@ -286,7 +290,9 @@ struct RootFeatureDeepLinksTests {
         initial.more.showSettings()
         initial.more.path[id: 0, case: \.settings]?.monthlyProfitGoalTWD = 12_345
         let pathIDs = initial.more.path.ids
-        initial.orders.presentation.destination = .alert(Self.aiDisabledAlert())
+        initial.orders.presentation.destination = .alert(
+            OrdersPresentationFeatureTestSupport.aiDisabledAlert()
+        )
         let store = TestStore(initialState: initial) {
             RootFeature()
         } withDependencies: {
@@ -322,7 +328,7 @@ private extension RootFeatureDeepLinksTests {
     /// 建立已載入「四月韓國團」與同一筆訂單的根狀態，供總覽與分析頁的開團跳轉測試共用
     ///
     /// - Returns: 已載入開團、尚未處理跳轉的根狀態
-    static func makeCampaignDeepLinkState() -> RootFeature.State {
+    func makeCampaignDeepLinkState() -> RootFeature.State {
         let campaign = Campaign.fixture(
             id: "C1",
             name: "四月韓國團",
@@ -348,7 +354,7 @@ private extension RootFeatureDeepLinksTests {
     ///
     /// - Parameter initial: 測試自行建立的根狀態
     /// - Returns: 尚未處理跳轉的根 `store`
-    static func makeCampaignDeepLinkStore(initial: RootFeature.State) -> TestStoreOf<RootFeature> {
+    func makeCampaignDeepLinkStore(initial: RootFeature.State) -> TestStoreOf<RootFeature> {
         TestStore(initialState: initial) {
             RootFeature()
         } withDependencies: {
@@ -360,7 +366,7 @@ private extension RootFeatureDeepLinksTests {
     /// 核對跳轉到開團後的詳情，以及各頁面的訂單是否都已同步更新
     ///
     /// - Parameter store: 已完成跳轉狀態更新的根 `store`
-    static func assertCampaignDeepLink(_ store: TestStoreOf<RootFeature>) async {
+    func assertCampaignDeepLink(_ store: TestStoreOf<RootFeature>) async {
         let order = RootFeatureTestSupport.makeTestOrder(
             id: "DEEP-LINK",
             categories: ["美妝"],
@@ -375,23 +381,5 @@ private extension RootFeatureDeepLinksTests {
         #expect(store.state.campaigns.orders == [order])
         #expect(store.state.dashboard.orders == [order])
         #expect(store.state.insights.orders == [order])
-    }
-
-    /// 建立 AI 功能未開啟時顯示的提示
-    ///
-    /// - Returns: 含關閉與前往 AI 設定按鈕的 `AlertState`
-    static func aiDisabledAlert() -> AlertState<OrdersPresentationFeature.Destination.Alert> {
-        AlertState {
-            TextState("orders.general.label.aiItemSummary")
-        } actions: {
-            ButtonState(role: .cancel) {
-                TextState("common.action.label.close")
-            }
-            ButtonState(action: .goToAISettings) {
-                TextState("orders.general.label.openSettings2")
-            }
-        } message: {
-            TextState("orders.general.message.enableAiItem")
-        }
     }
 }

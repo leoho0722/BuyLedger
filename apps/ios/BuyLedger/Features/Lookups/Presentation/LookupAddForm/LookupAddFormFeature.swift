@@ -53,9 +53,7 @@ struct LookupAddFormFeature {
             )
         }
 
-        /// 是否有未儲存的變更
-        ///
-        /// 付款方式表單比對未修剪的名稱與旗標，名稱表單比對去除空白後的名稱
+        /// 是否有未儲存的變更；付款方式表單比對未修剪的名稱與旗標，名稱表單比對去除空白後的名稱
         var isDirty: Bool {
             if hasClassification {
                 return !draftName.isEmpty || draftFlags != PaymentMethodFlags.none

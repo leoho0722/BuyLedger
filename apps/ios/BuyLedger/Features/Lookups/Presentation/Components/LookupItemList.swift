@@ -113,26 +113,12 @@ private extension LookupItemList {
                         .contextMenu {
                             renameOrEditButton(for: item)
 
-                            Button(role: .destructive) {
-                                onDelete(item)
-                            } label: {
-                                Label("common.action.button.delete", systemImage: "trash")
-                            }
-                            .accessibilityIdentifier(
-                                BLAccessibilityID.LookupManagement.deleteButton(item)
-                            )
+                            deleteButton(for: item, role: .destructive)
                         }
                         .swipeActions(edge: .trailing) {
                             // 不用 destructive 角色，系統會先移除列，確認後再刪除會因列數不符而閃退
-                            Button {
-                                onDelete(item)
-                            } label: {
-                                Label("common.action.button.delete", systemImage: "trash")
-                            }
-                            .tint(.blRed)
-                            .accessibilityIdentifier(
-                                BLAccessibilityID.LookupManagement.deleteButton(item)
-                            )
+                            deleteButton(for: item, role: nil)
+                                .tint(.blRed)
 
                             renameOrEditButton(for: item)
                                 .tint(.blOrange)
@@ -160,25 +146,39 @@ private extension LookupItemList {
     ///
     /// - Parameter item: 目標項目名稱
     /// - Returns: 對應的操作按鈕
-    @ViewBuilder
     func renameOrEditButton(for item: String) -> some View {
+        let title: LocalizedStringResource
+        let identifier: String
         switch rowAction {
         case .edit:
-            Button {
-                onEdit(item)
-            } label: {
-                Label("common.action.button.edit", systemImage: "pencil")
-            }
-            .accessibilityIdentifier(BLAccessibilityID.LookupManagement.editButton(item))
+            title = "common.action.button.edit"
+            identifier = BLAccessibilityID.LookupManagement.editButton(item)
 
         case .rename:
-            Button {
-                onEdit(item)
-            } label: {
-                Label("orders.lookup.label.rename", systemImage: "pencil")
-            }
-            .accessibilityIdentifier(BLAccessibilityID.LookupManagement.renameButton(item))
+            title = "orders.lookup.label.rename"
+            identifier = BLAccessibilityID.LookupManagement.renameButton(item)
         }
+        return Button {
+            onEdit(item)
+        } label: {
+            Label(title, systemImage: "pencil")
+        }
+        .accessibilityIdentifier(identifier)
+    }
+
+    /// 建立刪除項目的按鈕
+    ///
+    /// - Parameters:
+    ///   - item: 目標項目名稱
+    ///   - role: 按鈕角色，`nil` 代表一般按鈕
+    /// - Returns: 刪除按鈕
+    func deleteButton(for item: String, role: ButtonRole?) -> some View {
+        Button(role: role) {
+            onDelete(item)
+        } label: {
+            Label("common.action.button.delete", systemImage: "trash")
+        }
+        .accessibilityIdentifier(BLAccessibilityID.LookupManagement.deleteButton(item))
     }
 }
 

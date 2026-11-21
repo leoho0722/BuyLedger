@@ -8,6 +8,7 @@
 import XCTest
 
 /// 客戶名單頁的 Page Object
+@MainActor
 struct CustomersScreen {
 
     // MARK: - Properties
@@ -18,7 +19,6 @@ struct CustomersScreen {
 
 // MARK: - Internal Method
 
-@MainActor
 extension CustomersScreen {
 
     /// 從更多分頁導到客戶頁，等待清單、空狀態、載入中或載入失敗就緒
@@ -123,7 +123,7 @@ extension CustomersScreen {
 
 extension CustomersScreen: ScreenProtocol {
 
-    /// 判定客戶名單已就緒的根元素 identifier (捲動容器)
+    /// 客戶名單捲動容器的識別碼，取自 `BLAccessibilityID.Customers.listRoot`
     var rootIdentifier: String {
         BLAccessibilityID.Customers.listRoot
     }
@@ -131,7 +131,6 @@ extension CustomersScreen: ScreenProtocol {
 
 // MARK: - Private Method
 
-@MainActor
 private extension CustomersScreen {
 
     /// 取指定客戶名的客戶列

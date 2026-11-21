@@ -56,6 +56,37 @@ struct FeeItemEditFormFeatureTests {
         acceptedPaymentMethods: []
     )
 
+    /// 合併確認框的標題、合併選項與取消按鈕
+    private let mergeConfirmation = AlertState<FeeItemEditFormFeature.Destination.Alert> {
+        TextState("orders.lookup.label.feeItemMergeTitle")
+    } actions: {
+        ButtonState(action: .mergeKeepingExisting) {
+            TextState("orders.lookup.label.mergeKeepExisting")
+        }
+        ButtonState(action: .mergeUsingEdited) {
+            TextState("orders.lookup.label.mergeUseEdited")
+        }
+        ButtonState(role: .cancel) {
+            TextState("common.action.cancel")
+        }
+    } message: {
+        TextState("orders.lookup.message.feeItemMergeNotice")
+    }
+
+    /// 捨棄確認框的標題、捨棄選項與繼續編輯按鈕
+    private let discardConfirmation = AlertState<FeeItemEditFormFeature.Destination.Alert> {
+        TextState("orders.list.label.discardChanges")
+    } actions: {
+        ButtonState(role: .destructive, action: .discardChanges) {
+            TextState("orders.list.label.discardChanges")
+        }
+        ButtonState(role: .cancel) {
+            TextState("orders.list.label.keepEditing")
+        }
+    } message: {
+        TextState("orders.lookup.message.itemHasUnsaved")
+    }
+
     /// 驗證新增表單開啟時，草稿為預設值且沒有未儲存的變更
     @Test
     func init_新增表單_草稿為預設值() {
@@ -622,40 +653,5 @@ private extension FeeItemEditFormFeatureTests {
             orderSourceInfos: [shopee],
             feeItems: [packagingFee, platformFee, shippingFee]
         )
-    }
-
-    /// 合併確認框的完整字面值：標題說明名稱已存在，三個按鈕分別是保留既有、改用新設定與取消
-    var mergeConfirmation: AlertState<FeeItemEditFormFeature.Destination.Alert> {
-        AlertState<FeeItemEditFormFeature.Destination.Alert> {
-            TextState("orders.lookup.label.feeItemMergeTitle")
-        } actions: {
-            ButtonState(action: .mergeKeepingExisting) {
-                TextState("orders.lookup.label.mergeKeepExisting")
-            }
-            ButtonState(action: .mergeUsingEdited) {
-                TextState("orders.lookup.label.mergeUseEdited")
-            }
-            ButtonState(role: .cancel) {
-                TextState("common.action.cancel")
-            }
-        } message: {
-            TextState("orders.lookup.message.feeItemMergeNotice")
-        }
-    }
-
-    /// 捨棄確認框的完整字面值：捨棄變更或繼續編輯
-    var discardConfirmation: AlertState<FeeItemEditFormFeature.Destination.Alert> {
-        AlertState<FeeItemEditFormFeature.Destination.Alert> {
-            TextState("orders.list.label.discardChanges")
-        } actions: {
-            ButtonState(role: .destructive, action: .discardChanges) {
-                TextState("orders.list.label.discardChanges")
-            }
-            ButtonState(role: .cancel) {
-                TextState("orders.list.label.keepEditing")
-            }
-        } message: {
-            TextState("orders.lookup.message.itemHasUnsaved")
-        }
     }
 }

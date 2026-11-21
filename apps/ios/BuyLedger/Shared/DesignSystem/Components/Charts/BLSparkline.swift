@@ -19,12 +19,10 @@ struct BLSparkline: View {
     /// 走勢圖高度
     @ScaledMetric var height: CGFloat = 40
 
-    /// 圖表無障礙描述的 X 軸標題；`nil` 時依環境 `locale` 解析預設文字；
-    /// `AXChartDescriptor` 不會翻譯，呼叫端傳入字串時應已本地化
+    /// 圖表無障礙描述的 X 軸標題；`nil` 時依環境 `locale` 解析預設文字；`AXChartDescriptor` 不會翻譯，呼叫端傳入字串時應已本地化
     var axisXTitle: String? = nil
 
-    /// 圖表無障礙描述的 Y 軸標題；`nil` 時依環境 `locale` 解析預設文字；
-    /// `AXChartDescriptor` 不會翻譯，呼叫端傳入字串時應已本地化
+    /// 圖表無障礙描述的 Y 軸標題；`nil` 時依環境 `locale` 解析預設文字；`AXChartDescriptor` 不會翻譯，呼叫端傳入字串時應已本地化
     var axisYTitle: String? = nil
 
     /// 走勢圖要呈現的數值
@@ -36,8 +34,7 @@ struct BLSparkline: View {
     /// - Returns: 該資料點的朗讀文字
     var pointOrdinalDescription: ((_ ordinal: Int) -> String)? = nil
 
-    /// 圖表資料序列名稱；`nil` 時依環境 `locale` 解析預設文字；
-    /// `AXChartDescriptor` 不會翻譯，呼叫端傳入字串時應已本地化
+    /// 圖表資料序列名稱；`nil` 時依環境 `locale` 解析預設文字；`AXChartDescriptor` 不會翻譯，呼叫端傳入字串時應已本地化
     var seriesName: String? = nil
 
     /// 供輔助技術朗讀的趨勢摘要，以 catalog key 攜帶
@@ -209,15 +206,13 @@ extension BLSparkline {
             let xAxis = AXNumericDataAxisDescriptor(
                 title: axisXTitle,
                 range: 0...lastIndex,
-                gridlinePositions: [],
-                valueDescriptionProvider: { pointOrdinalDescription(Int($0) + 1) }
-            )
+                gridlinePositions: []
+            ) { pointOrdinalDescription(Int($0) + 1) }
             let yAxis = AXNumericDataAxisDescriptor(
                 title: axisYTitle,
                 range: (data.min() ?? 0)...(data.max() ?? 0),
-                gridlinePositions: [],
-                valueDescriptionProvider: { $0.formatted() }
-            )
+                gridlinePositions: []
+            ) { $0.formatted() }
             let series = AXDataSeriesDescriptor(
                 name: seriesName,
                 isContinuous: true,

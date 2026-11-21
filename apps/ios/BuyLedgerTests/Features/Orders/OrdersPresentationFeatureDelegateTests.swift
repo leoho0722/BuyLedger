@@ -115,7 +115,12 @@ struct OrdersPresentationFeatureDelegateTests {
     func destination_確認刪除_清空提示並轉送刪除訂單() async {
         // Given
         let initial = OrdersPresentationFeatureTestSupport.makeState(
-            destination: Self.deleteAlert()
+            destination: .alert(
+                OrdersPresentationFeatureTestSupport.deletionConfirmation(
+                    orderID: "A",
+                    customerName: "A"
+                )
+            )
         )
         let store = TestStore(initialState: initial) {
             OrdersPresentationFeature()
@@ -138,7 +143,7 @@ struct OrdersPresentationFeatureDelegateTests {
     func destination_前往開啟設定_清空提示並轉送設定請求() async {
         // Given
         let initial = OrdersPresentationFeatureTestSupport.makeState(
-            destination: Self.aiSettingsAlert()
+            destination: .alert(OrdersPresentationFeatureTestSupport.aiDisabledAlert())
         )
         let store = TestStore(initialState: initial) {
             OrdersPresentationFeature()
@@ -154,55 +159,5 @@ struct OrdersPresentationFeatureDelegateTests {
 
         // Then
         await store.receive(\.delegate, .aiSettingsRequested)
-    }
-}
-
-// MARK: - Private Method
-
-private extension OrdersPresentationFeatureDelegateTests {
-
-    /// 建立刪除訂單的確認提示，刪除按鈕帶入訂單識別值 A
-    ///
-    /// - Returns: 帶有確認刪除動作的提示目的地
-    static func deleteAlert() -> OrdersPresentationFeature.Destination.State {
-        .alert(
-            AlertState<OrdersPresentationFeature.Destination.Alert> {
-                TextState("orders.detail.label.deleteOrder")
-            } actions: {
-                ButtonState(role: .destructive, action: .confirmDelete("A")) {
-                    TextState("common.action.button.delete")
-                }
-                ButtonState(role: .cancel) {
-                    TextState("common.action.cancel")
-                }
-            } message: {
-                TextState(
-                    LocalizedStringResource(
-                        "orders.detail.message.deleteUndoneNotice",
-                        defaultValue: "\("A")"
-                    )
-                )
-            }
-        )
-    }
-
-    /// 建立 AI 商品明細摘要未啟用的提示，前往開啟按鈕帶入設定動作
-    ///
-    /// - Returns: 帶有前往設定動作的提示目的地
-    static func aiSettingsAlert() -> OrdersPresentationFeature.Destination.State {
-        .alert(
-            AlertState<OrdersPresentationFeature.Destination.Alert> {
-                TextState("orders.general.label.aiItemSummary")
-            } actions: {
-                ButtonState(role: .cancel) {
-                    TextState("common.action.label.close")
-                }
-                ButtonState(action: .goToAISettings) {
-                    TextState("orders.general.label.openSettings2")
-                }
-            } message: {
-                TextState("orders.general.message.enableAiItem")
-            }
-        )
     }
 }

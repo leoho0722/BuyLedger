@@ -291,8 +291,7 @@ extension AISummaryServiceTests {
         /// - Parameter statusCode: 回應的 HTTP 狀態碼
         case http(statusCode: Int)
 
-        /// 上述兩類以外的 `APIError` (`transport`、`decoding`、`apiError`、`quotaExceeded`)，
-        /// 測試預期不會出現
+        /// 上述兩類以外的 `APIError` (`transport`、`decoding`、`apiError`、`quotaExceeded`)，測試預期不會出現
         case other
     }
 

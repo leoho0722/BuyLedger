@@ -16,12 +16,24 @@ import Testing
 @MainActor
 struct SnapshotCampaignDetailTests {
 
+    // MARK: - Properties
+
+    /// 詳情與編輯表單共用的開團：開團中、有結單日與備註
+    private let detailCampaign = Campaign.fixture(
+        id: "campaign-detail",
+        name: "四月韓國團",
+        openDate: SnapshotTestSupport.campaignDate(daysAgo: 20),
+        closeDate: SnapshotTestSupport.campaignDate(daysAgo: -5),
+        status: .ongoing,
+        notes: "美妝與服飾為主，集運倉收滿即出。"
+    )
+
     /// 驗證一般開團詳情顯示結單日與訂購提醒時間，並列出已全數收款與仍有未收款的客戶分貨，畫面符合基準圖
     @Test
     func campaignDetailView_一般開團含提醒_符合基準圖() {
         TestDependencies.withFixedNow {
             // Given
-            let state = Self.makeDetailState()
+            let state = makeDetailState()
 
             // When
             let view = NavigationStack {
@@ -44,7 +56,7 @@ struct SnapshotCampaignDetailTests {
     func campaignDetailView_只看未收款_符合基準圖() {
         TestDependencies.withFixedNow {
             // Given
-            let state = Self.makeDetailState()
+            let state = makeDetailState()
             state.$isShowingUnpaidOnly.withLock {
                 $0 = true
             }
@@ -73,7 +85,7 @@ struct SnapshotCampaignDetailTests {
     func campaignEditNotesSection_編輯既有開團_符合基準圖() {
         TestDependencies.withFixedNow {
             // Given
-            let campaign = Self.makeDetailCampaign()
+            let campaign = detailCampaign
 
             // When
             let view = SnapshotSectionView {
@@ -95,8 +107,8 @@ private extension SnapshotCampaignDetailTests {
     /// 建立詳情畫面的已載入狀態：一個有結單日與提醒連結的開團，附三位客戶的五筆訂單
     ///
     /// - Returns: 小美兩筆都已收款，阿凱一筆已收一筆未收，小安一筆未收的詳情狀態
-    static func makeDetailState() -> CampaignDetailFeature.State {
-        let campaign = makeDetailCampaign()
+    func makeDetailState() -> CampaignDetailFeature.State {
+        let campaign = detailCampaign
         let orders = SnapshotTestSupport.makeOrders(
             for: campaign,
             rows: [
@@ -146,20 +158,6 @@ private extension SnapshotCampaignDetailTests {
                 ),
             ]),
             isShowingUnpaidOnly: Shared(value: false)
-        )
-    }
-
-    /// 建立詳情與編輯表單共用的開團：開團中、有結單日與備註
-    ///
-    /// - Returns: 開團日期在固定現在時間的 20 天前、結單日在 5 天後的開團
-    static func makeDetailCampaign() -> Campaign {
-        Campaign.fixture(
-            id: "campaign-detail",
-            name: "四月韓國團",
-            openDate: SnapshotTestSupport.campaignDate(daysAgo: 20),
-            closeDate: SnapshotTestSupport.campaignDate(daysAgo: -5),
-            status: .ongoing,
-            notes: "美妝與服飾為主，集運倉收滿即出。"
         )
     }
 }

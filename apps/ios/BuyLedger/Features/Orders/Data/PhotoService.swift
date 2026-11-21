@@ -9,8 +9,7 @@ import ComposableArchitecture
 import PhotosUI
 import SwiftUI
 
-/// 從 `PhotosPicker` 選取項目匯入照片的操作入口；
-/// 正式實作在 `liveValue`、Preview 假資料在 `previewValue`、測試預設值在 `testValue`
+/// 從 `PhotosPicker` 選取項目匯入照片的操作入口；正式實作在 `liveValue`、Preview 假資料在 `previewValue`、測試預設值在 `testValue`
 struct PhotoService: Sendable {
 
     // MARK: - Properties

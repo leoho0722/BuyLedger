@@ -10,15 +10,17 @@ import Foundation
 
 @testable import BuyLedger
 
-/// 提供開團編輯測試共用的原開團與狀態建立操作
+/// 提供開團編輯測試共用的原開團、狀態建立操作與捨棄確認
 enum CampaignEditFeatureTestSupport {}
 
-// MARK: - Computed Properties
+// MARK: - Internal Method
 
 extension CampaignEditFeatureTestSupport {
 
-    /// 固定內容的原開團，供編輯與請求內容斷言使用
-    static var original: Campaign {
+    /// 建立固定內容的原開團，供編輯與請求內容斷言使用
+    ///
+    /// - Returns: 識別值為 C1 的進行中開團
+    static func original() -> Campaign {
         Campaign.fixture(
             id: "C1",
             name: "三月團",
@@ -27,11 +29,6 @@ extension CampaignEditFeatureTestSupport {
             notes: ""
         )
     }
-}
-
-// MARK: - Internal Method
-
-extension CampaignEditFeatureTestSupport {
 
     /// 建立固定識別值與時間的表單狀態
     ///
@@ -44,5 +41,23 @@ extension CampaignEditFeatureTestSupport {
             currentDate: Date(timeIntervalSince1970: 0),
             reminderTimestamp: Date(timeIntervalSince1970: 0)
         )
+    }
+
+    /// 建立表單有未儲存變更時，按下取消會呈現的捨棄確認
+    ///
+    /// - Returns: 捨棄或繼續編輯的確認框
+    static func discardAlert() -> AlertState<CampaignEditFeature.Destination.Alert> {
+        AlertState {
+            TextState("orders.list.label.discardChanges")
+        } actions: {
+            ButtonState(role: .destructive, action: .discard) {
+                TextState("orders.list.label.discardChanges")
+            }
+            ButtonState(role: .cancel) {
+                TextState("orders.list.label.keepEditing")
+            }
+        } message: {
+            TextState("campaigns.edit.message.campaignHasUnsaved")
+        }
     }
 }

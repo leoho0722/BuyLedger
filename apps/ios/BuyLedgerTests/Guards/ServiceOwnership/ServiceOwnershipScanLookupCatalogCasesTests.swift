@@ -17,7 +17,7 @@ struct ServiceOwnershipScanLookupCatalogCasesTests {
     @Test(arguments: ServiceOwnershipScanLookupCatalogCasesTests.lookupCatalogCases)
     func scan_非主檔功能取得主檔目錄的各種形式_回傳可寫入的檔案與行號(testCase: ServiceOwnershipModels.ReferenceCase) throws {
         // Given
-        let files = ServiceOwnershipFixtures.referenceServices + [testCase.file]
+        let files = ServiceOwnershipFixtures.referenceServices() + [testCase.file]
 
         // When
         let result = try ServiceOwnershipScanner.scan(files: files)

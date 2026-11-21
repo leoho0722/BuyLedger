@@ -51,7 +51,7 @@ extension OrdersPresentationFeatureTestSupport {
     /// - Parameter message: 提示的說明文字
     /// - Returns: 帶有指定說明的通知
     static func failureNotice(
-        _ message: String
+        _ message: LocalizedStringResource
     ) -> AlertState<OrdersPresentationFeature.Destination.Alert> {
         AlertState {
             TextState("orders.list.label.operationFailed")
@@ -61,6 +61,53 @@ extension OrdersPresentationFeatureTestSupport {
             }
         } message: {
             TextState(message)
+        }
+    }
+
+    /// 建立 AI 商品明細總結未啟用的提示，提供關閉與前往設定兩個按鈕
+    ///
+    /// - Returns: 未啟用提示的 alert
+    static func aiDisabledAlert() -> AlertState<OrdersPresentationFeature.Destination.Alert> {
+        AlertState {
+            TextState("orders.general.label.aiItemSummary")
+        } actions: {
+            ButtonState(role: .cancel) {
+                TextState("common.action.label.close")
+            }
+            ButtonState(action: .goToAISettings) {
+                TextState("orders.general.label.openSettings2")
+            }
+        } message: {
+            TextState("orders.general.message.enableAiItem")
+        }
+    }
+
+    /// 建立刪除訂單的確認 alert，確認按鈕帶著要刪除的訂單識別值
+    ///
+    /// - Parameters:
+    ///   - orderID: 要刪除的訂單識別值
+    ///   - customerName: 訂單的客戶名稱
+    /// - Returns: 刪除確認 alert
+    static func deletionConfirmation(
+        orderID: LedgerOrder.ID,
+        customerName: String
+    ) -> AlertState<OrdersPresentationFeature.Destination.Alert> {
+        AlertState {
+            TextState("orders.detail.label.deleteOrder")
+        } actions: {
+            ButtonState(role: .destructive, action: .confirmDelete(orderID)) {
+                TextState("common.action.button.delete")
+            }
+            ButtonState(role: .cancel) {
+                TextState("common.action.cancel")
+            }
+        } message: {
+            TextState(
+                LocalizedStringResource(
+                    "orders.detail.message.deleteUndoneNotice",
+                    defaultValue: "\(customerName)"
+                )
+            )
         }
     }
 

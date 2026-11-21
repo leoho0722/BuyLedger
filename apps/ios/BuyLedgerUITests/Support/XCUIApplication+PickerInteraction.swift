@@ -7,7 +7,7 @@
 
 import XCTest
 
-// MARK: - 選單式 Picker 互動
+// MARK: - Internal Method
 
 @MainActor
 extension XCUIApplication {

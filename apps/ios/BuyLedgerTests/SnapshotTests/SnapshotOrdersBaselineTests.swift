@@ -22,7 +22,41 @@ struct SnapshotOrdersBaselineTests {
         await LookupCatalog.withIsolatedStorage {
             TestDependencies.withFixedNow {
                 // Given
-                let order = Self.makeOrdersBaselineOrder()
+                let order = LedgerOrder(
+                    id: "BL-ORDERS-BASELINE-001",
+                    customer: LedgerCustomer(name: "林書宇", initials: "SY", tier: .vip),
+                    status: .shipping,
+                    currency: .jpy,
+                    date: TestDependencies.fixedNow,
+                    items: [
+                        LedgerOrderItem(
+                            id: UUID(0),
+                            name: "示範商品",
+                            quantity: 1,
+                            unitPrice: 30_000
+                        ),
+                    ],
+                    itemCost: 6_000,
+                    domesticShipping: 80,
+                    internationalShipping: 320,
+                    foreignDomesticShipping: 120,
+                    cardFeeRate: Decimal(sign: .plus, exponent: -3, significand: 15),
+                    platformFeeRate: Decimal(sign: .plus, exponent: -2, significand: 3),
+                    paymentFeeRate: Decimal(sign: .plus, exponent: -3, significand: 5),
+                    chargedAmount: 10_000,
+                    cardlessDeductionAmount: 0,
+                    cardlessSupplementAmount: 0,
+                    orderSource: "蝦皮",
+                    categories: ["美妝"],
+                    paymentMethod: "信用卡",
+                    notes: "",
+                    reconciliationStatus: "",
+                    campaignNames: [],
+                    paymentReceiptStatus: .pending,
+                    isCashOnDelivery: false,
+                    photos: [],
+                    mergedSourceIDs: []
+                )
                 var state = OrdersFeature.State(orders: [order])
                 state.refreshDateContext(
                     now: TestDependencies.fixedNow,
@@ -118,48 +152,3 @@ struct SnapshotOrdersBaselineTests {
     }
 }
 
-// MARK: - Private Method
-
-private extension SnapshotOrdersBaselineTests {
-
-    /// 建立包含運費與三種手續費的固定訂單，供詳情基準畫面使用
-    ///
-    /// - Returns: 不讀取系統時間或隨機識別值的訂單
-    static func makeOrdersBaselineOrder() -> LedgerOrder {
-        LedgerOrder(
-            id: "BL-ORDERS-BASELINE-001",
-            customer: LedgerCustomer(name: "林書宇", initials: "SY", tier: .vip),
-            status: .shipping,
-            currency: .jpy,
-            date: TestDependencies.fixedNow,
-            items: [
-                LedgerOrderItem(
-                    id: UUID(0),
-                    name: "示範商品",
-                    quantity: 1,
-                    unitPrice: 30_000
-                ),
-            ],
-            itemCost: 6_000,
-            domesticShipping: 80,
-            internationalShipping: 320,
-            foreignDomesticShipping: 120,
-            cardFeeRate: Decimal(sign: .plus, exponent: -3, significand: 15),
-            platformFeeRate: Decimal(sign: .plus, exponent: -2, significand: 3),
-            paymentFeeRate: Decimal(sign: .plus, exponent: -3, significand: 5),
-            chargedAmount: 10_000,
-            cardlessDeductionAmount: 0,
-            cardlessSupplementAmount: 0,
-            orderSource: "蝦皮",
-            categories: ["美妝"],
-            paymentMethod: "信用卡",
-            notes: "",
-            reconciliationStatus: "",
-            campaignNames: [],
-            paymentReceiptStatus: .pending,
-            isCashOnDelivery: false,
-            photos: [],
-            mergedSourceIDs: []
-        )
-    }
-}

@@ -23,12 +23,10 @@ struct BLDonutChart: View {
     /// 圈狀圖直徑，隨字級縮放
     @ScaledMetric(relativeTo: .headline) private var diameter: CGFloat = 150
 
-    /// 圖表無障礙描述的 X 軸標題；`nil` 時依環境 `locale` 解析預設文字；
-    /// `AXChartDescriptor` 不會翻譯，呼叫端傳入字串時應已本地化
+    /// 圖表無障礙描述的 X 軸標題；`nil` 時依環境 `locale` 解析預設文字；`AXChartDescriptor` 不會翻譯，呼叫端傳入字串時應已本地化
     var axisXTitle: String? = nil
 
-    /// 圖表無障礙描述的 Y 軸標題；`nil` 時依環境 `locale` 解析預設文字；
-    /// `AXChartDescriptor` 不會翻譯，呼叫端傳入字串時應已本地化
+    /// 圖表無障礙描述的 Y 軸標題；`nil` 時依環境 `locale` 解析預設文字；`AXChartDescriptor` 不會翻譯，呼叫端傳入字串時應已本地化
     var axisYTitle: String? = nil
 
     /// 圈狀圖中央上方的輔助標題，以 catalog key 攜帶，跟隨畫面 `\.locale` 呈現
@@ -40,8 +38,7 @@ struct BLDonutChart: View {
     /// 圈狀圖要呈現的區段
     let segments: [BLDonutSegment]
 
-    /// 圖表資料序列名稱；`nil` 時依環境 `locale` 解析預設文字；
-    /// `AXChartDescriptor` 不會翻譯，呼叫端傳入字串時應已本地化
+    /// 圖表資料序列名稱；`nil` 時依環境 `locale` 解析預設文字；`AXChartDescriptor` 不會翻譯，呼叫端傳入字串時應已本地化
     var seriesName: String? = nil
 
     // MARK: - Body

@@ -27,20 +27,14 @@ struct LookupManagementPresentations: View {
             .accessibilityHidden(true)
             .allowsHitTesting(false)
             .sheet(
-                item: $store.scope(state: \.$destination, action: \.destination).add,
-                onDismiss: {
-                    // 表單 sheet 關閉動畫結束後，讓暫存的提示接著顯示
-                    store.send(.view(.formSheetDismissed))
-                }
+                item: $store.scope(\.destination?.add, action: \.destination.add),
+                onDismiss: sendFormSheetDismissed
             ) {
                 LookupAddFormSheet(store: $0, kind: store.state.kind.catalogKind)
             }
             .sheet(
-                item: $store.scope(state: \.$destination, action: \.destination).rename,
-                onDismiss: {
-                    // 表單 sheet 關閉動畫結束後，讓暫存的提示接著顯示
-                    store.send(.view(.formSheetDismissed))
-                }
+                item: $store.scope(\.destination?.rename, action: \.destination.rename),
+                onDismiss: sendFormSheetDismissed
             ) {
                 LookupRenameFormSheet(
                     store: $0,
@@ -48,7 +42,7 @@ struct LookupManagementPresentations: View {
                     title: renameSheetTitle
                 )
             }
-            .alert($store.scope(state: \.$destination, action: \.destination).alert)
+            .alert($store.scope(\.destination?.alert, action: \.destination.alert))
             .alert($store.scope(\.notice, action: \.notice))
     }
 }
@@ -66,6 +60,11 @@ private extension LookupManagementPresentations {
         case .reconciliationStatus:
             "orders.lookup.label.renameStatus"
         }
+    }
+
+    /// 通知 Feature 表單 sheet 的關閉動畫已結束，讓暫存的提示接著顯示
+    func sendFormSheetDismissed() {
+        store.send(.view(.formSheetDismissed))
     }
 }
 

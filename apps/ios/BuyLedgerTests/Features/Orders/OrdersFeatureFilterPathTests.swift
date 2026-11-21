@@ -18,10 +18,10 @@ struct OrdersFeatureFilterPathTests {
     @Test
     func list_篩選後仍含目的地_保留017與詳情() async {
         // Given
-        var initial = Self.makeOrdersState()
+        var initial = makeOrdersState()
         initial.list.selectedStatus = .status(.arrived)
         initial.detail.showDetail(orderID: "BL-2604-017")
-        let store = Self.makeStore(initial: initial)
+        let store = makeStore(initial: initial)
 
         // When
         await store.send(.list(.view(.statusFilterSelected(.all)))) {
@@ -39,9 +39,9 @@ struct OrdersFeatureFilterPathTests {
     @Test
     func list_篩選後排除目的地_清空path() async {
         // Given
-        var initial = Self.makeOrdersState()
+        var initial = makeOrdersState()
         initial.detail.showDetail(orderID: "BL-2604-017")
-        let store = Self.makeStore(initial: initial)
+        let store = makeStore(initial: initial)
 
         // When
         await store.send(.list(.view(.statusFilterSelected(.status(.shipping))))) {
@@ -61,9 +61,9 @@ struct OrdersFeatureFilterPathTests {
     @Test
     func list_篩選後結果為空_清空path() async {
         // Given
-        var initial = Self.makeOrdersState()
+        var initial = makeOrdersState()
         initial.detail.showDetail(orderID: "BL-2604-017")
-        let store = Self.makeStore(initial: initial)
+        let store = makeStore(initial: initial)
 
         // When
         await store.send(.list(.view(.statusFilterSelected(.status(.quoting))))) {
@@ -83,9 +83,9 @@ struct OrdersFeatureFilterPathTests {
     @Test
     func list_無目的地篩選後有結果_維持未選取() async {
         // Given
-        var initial = Self.makeOrdersState()
+        var initial = makeOrdersState()
         initial.list.selectedStatus = .status(.quoting)
-        let store = Self.makeStore(initial: initial)
+        let store = makeStore(initial: initial)
 
         // When
         await store.send(.list(.view(.statusFilterSelected(.all)))) {
@@ -102,7 +102,7 @@ struct OrdersFeatureFilterPathTests {
     @Test
     func list_三項待確認皆變更_目的地符合最終條件保留詳情() async {
         // Given
-        var initial = Self.makeOrdersState()
+        var initial = makeOrdersState()
         initial.detail.showDetail(orderID: "BL-2604-017")
         initial.list.destination = .filterSheet(
             OrderFilterFeatureTestSupport.makeState(for: initial.list)
@@ -114,7 +114,7 @@ struct OrdersFeatureFilterPathTests {
                 paymentMethod: "轉帳"
             )
         }
-        let store = Self.makeStore(initial: initial)
+        let store = makeStore(initial: initial)
 
         // When
         await store.send(.list(.destination(.presented(.filterSheet(.view(.filterApplyTapped))))))
@@ -143,7 +143,7 @@ struct OrdersFeatureFilterPathTests {
     @Test
     func list_三項待確認皆變更_目的地不符最終條件清空path() async {
         // Given
-        var initial = Self.makeOrdersState()
+        var initial = makeOrdersState()
         initial.detail.showDetail(orderID: "BL-2604-017")
         initial.list.destination = .filterSheet(
             OrderFilterFeatureTestSupport.makeState(for: initial.list)
@@ -155,7 +155,7 @@ struct OrdersFeatureFilterPathTests {
                 paymentMethod: "現金"
             )
         }
-        let store = Self.makeStore(initial: initial)
+        let store = makeStore(initial: initial)
 
         // When
         await store.send(.list(.destination(.presented(.filterSheet(.view(.filterApplyTapped))))))
@@ -186,7 +186,7 @@ struct OrdersFeatureFilterPathTests {
     @Test
     func list_三項待確認皆變更_無目的地維持未選取() async {
         // Given
-        var initial = Self.makeOrdersState()
+        var initial = makeOrdersState()
         initial.list.destination = .filterSheet(
             OrderFilterFeatureTestSupport.makeState(for: initial.list)
         )
@@ -197,7 +197,7 @@ struct OrdersFeatureFilterPathTests {
                 paymentMethod: "轉帳"
             )
         }
-        let store = Self.makeStore(initial: initial)
+        let store = makeStore(initial: initial)
 
         // When
         await store.send(.list(.destination(.presented(.filterSheet(.view(.filterApplyTapped))))))
@@ -229,7 +229,7 @@ private extension OrdersFeatureFilterPathTests {
     /// 建立兩筆訂單的功能狀態：BL-2604-015 為出貨中、零食、現金，BL-2604-017 為已到貨、美妝、轉帳
     ///
     /// - Returns: 記錄固定日期脈絡的訂單功能狀態
-    static func makeOrdersState() -> OrdersFeature.State {
+    func makeOrdersState() -> OrdersFeature.State {
         var state = OrdersFeature.State(orders: [
             OrdersFeatureTestSupport.makeOrder(
                 id: "BL-2604-015",
@@ -255,7 +255,7 @@ private extension OrdersFeatureFilterPathTests {
     ///
     /// - Parameter initial: 測試的初始訂單狀態
     /// - Returns: 訂單功能測試使用的 store
-    static func makeStore(initial: OrdersFeature.State) -> TestStoreOf<OrdersFeature> {
+    func makeStore(initial: OrdersFeature.State) -> TestStoreOf<OrdersFeature> {
         TestStore(initialState: initial) {
             OrdersFeature()
         } withDependencies: {

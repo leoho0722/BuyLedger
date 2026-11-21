@@ -36,6 +36,34 @@ struct OrderSourceEditFormFeatureTests {
         ]
     )
 
+    /// 合併確認框的標題、合併選項與取消按鈕
+    private let mergeConfirmation = AlertState<OrderSourceEditFormFeature.Destination.Alert> {
+        TextState("orders.lookup.label.orderSourceMergeTitle")
+    } actions: {
+        ButtonState(action: .merge) {
+            TextState("orders.lookup.label.mergeConfirm")
+        }
+        ButtonState(role: .cancel) {
+            TextState("common.action.cancel")
+        }
+    } message: {
+        TextState("orders.lookup.message.orderSourceMergeNotice")
+    }
+
+    /// 捨棄確認框的標題、捨棄選項與繼續編輯按鈕
+    private let discardConfirmation = AlertState<OrderSourceEditFormFeature.Destination.Alert> {
+        TextState("orders.list.label.discardChanges")
+    } actions: {
+        ButtonState(role: .destructive, action: .discardChanges) {
+            TextState("orders.list.label.discardChanges")
+        }
+        ButtonState(role: .cancel) {
+            TextState("orders.list.label.keepEditing")
+        }
+    } message: {
+        TextState("orders.lookup.message.itemHasUnsaved")
+    }
+
     /// 驗證編輯訂單來源時，草稿的名稱、自身費用與接受的付款方式等於開啟時的值，且沒有未儲存的變更
     @Test
     func init_編輯訂單來源_草稿等於開啟時的值() {
@@ -890,37 +918,5 @@ private extension OrderSourceEditFormFeatureTests {
                 ),
             ]
         )
-    }
-
-    /// 合併確認框的完整字面值：標題說明名稱已存在，兩個按鈕分別是合併與取消
-    var mergeConfirmation: AlertState<OrderSourceEditFormFeature.Destination.Alert> {
-        AlertState<OrderSourceEditFormFeature.Destination.Alert> {
-            TextState("orders.lookup.label.orderSourceMergeTitle")
-        } actions: {
-            ButtonState(action: .merge) {
-                TextState("orders.lookup.label.mergeConfirm")
-            }
-            ButtonState(role: .cancel) {
-                TextState("common.action.cancel")
-            }
-        } message: {
-            TextState("orders.lookup.message.orderSourceMergeNotice")
-        }
-    }
-
-    /// 捨棄確認框的完整字面值：捨棄變更或繼續編輯
-    var discardConfirmation: AlertState<OrderSourceEditFormFeature.Destination.Alert> {
-        AlertState<OrderSourceEditFormFeature.Destination.Alert> {
-            TextState("orders.list.label.discardChanges")
-        } actions: {
-            ButtonState(role: .destructive, action: .discardChanges) {
-                TextState("orders.list.label.discardChanges")
-            }
-            ButtonState(role: .cancel) {
-                TextState("orders.list.label.keepEditing")
-            }
-        } message: {
-            TextState("orders.lookup.message.itemHasUnsaved")
-        }
     }
 }

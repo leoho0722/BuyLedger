@@ -13,11 +13,6 @@ import Testing
 /// `InsightsStats` 的單元測試，涵蓋走勢區間與上期比較
 struct InsightsStatsTests {
 
-    // MARK: - Properties
-
-    /// 解析字面值 `Decimal` 用的固定 locale，避免十進位字串解析受執行環境影響
-    private static let posixLocale = Locale(identifier: "en_US_POSIX")
-
     /// 驗證三十天區間產生三十段逐日走勢，首尾標籤為 04/01 與 04/30，各段獲利合計與 `totalProfit` 同為 700
     @Test
     func trendBuckets_三十天區間_產生三十段逐日且合計為總獲利() {
@@ -85,7 +80,7 @@ struct InsightsStatsTests {
     @Test
     func trendRatio_上期有訂單_為本期減上期除以上期絕對值() throws {
         // Given
-        let previousDate = try Self.date(year: 2025, month: 2, day: 15)
+        let previousDate = try date(year: 2025, month: 2, day: 15)
         let orders = [
             InsightsStatsTestSupport.makeOrder(
                 id: "cur",
@@ -100,7 +95,7 @@ struct InsightsStatsTests {
                 charged: 400
             ),
         ]
-        let expectedRatio = try Self.decimal("1.5")
+        let expectedRatio = try decimal("1.5")
 
         // When
         let stats = InsightsStats(
@@ -146,7 +141,7 @@ struct InsightsStatsTests {
     @Test
     func trendRatio_上期合計為零_無比較值() throws {
         // Given
-        let previousDate = try Self.date(year: 2025, month: 2, day: 15)
+        let previousDate = try date(year: 2025, month: 2, day: 15)
         let orders = [
             InsightsStatsTestSupport.makeOrder(
                 id: "cur",
@@ -185,7 +180,7 @@ struct InsightsStatsTests {
     ])
     func trendRatio_上期為負_依差額與上期絕對值計算(scenario: TrendRatioScenario) throws {
         // Given
-        let previousDate = try Self.date(year: 2025, month: 2, day: 15)
+        let previousDate = try date(year: 2025, month: 2, day: 15)
         let orders = [
             InsightsStatsTestSupport.makeOrder(
                 id: "current",
@@ -202,7 +197,7 @@ struct InsightsStatsTests {
                 itemCost: scenario.previous < 0 ? -scenario.previous : 0
             ),
         ]
-        let expectedRatio = try Self.decimal(scenario.ratioText)
+        let expectedRatio = try decimal(scenario.ratioText)
 
         // When
         let stats = InsightsStats(
@@ -222,10 +217,10 @@ struct InsightsStatsTests {
     @Test
     func totalProfit_十二個月區間_等於各段小數精確加總() throws {
         // Given
-        let firstDate = try Self.date(year: 2026, month: 3, day: 1)
-        let firstCharged = try Self.decimal("100.123456789123456789")
-        let secondCharged = try Self.decimal("200.987654321987654321")
-        let expectedTotal = try Self.decimal("301.111111111111111110")
+        let firstDate = try date(year: 2026, month: 3, day: 1)
+        let firstCharged = try decimal("100.123456789123456789")
+        let secondCharged = try decimal("200.987654321987654321")
+        let expectedTotal = try decimal("301.111111111111111110")
         let orders = [
             InsightsStatsTestSupport.makeOrder(
                 id: "first",
@@ -297,7 +292,7 @@ private extension InsightsStatsTests {
     ///   - day: 日期
     /// - Returns: 指定日期 UTC 零時的時間值
     /// - Throws: 年月日無法組成有效日期時丟出
-    static func date(year: Int, month: Int, day: Int) throws -> Date {
+    func date(year: Int, month: Int, day: Int) throws -> Date {
         var components = DateComponents()
         components.calendar = Calendar(identifier: .gregorian)
         components.timeZone = TimeZone(secondsFromGMT: 0)
@@ -312,7 +307,9 @@ private extension InsightsStatsTests {
     /// - Parameter text: 十進位字面值字串
     /// - Returns: 解析後的 `Decimal`
     /// - Throws: 字串無法解析時丟出
-    static func decimal(_ text: String) throws -> Decimal {
-        try #require(Decimal(string: text, locale: posixLocale))
+    func decimal(_ text: String) throws -> Decimal {
+        // 固定 locale，避免十進位字串解析受執行環境影響
+        let posixLocale = Locale(identifier: "en_US_POSIX")
+        return try #require(Decimal(string: text, locale: posixLocale))
     }
 }

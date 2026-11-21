@@ -7,7 +7,7 @@
 
 import XCTest
 
-// MARK: - 合併朗讀文字
+// MARK: - Computed Properties
 
 extension XCUIElement {
 

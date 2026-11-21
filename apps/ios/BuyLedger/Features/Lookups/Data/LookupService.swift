@@ -8,8 +8,7 @@
 import ComposableArchitecture
 import Foundation
 
-/// 五種主檔與訂單來源設定，以及引用訂單的操作入口；
-/// 正式實作在 `liveValue`、Preview 在 `previewValue`、測試預設值在 `testValue`
+/// 五種主檔與訂單來源設定，以及引用訂單的操作入口；正式實作在 `liveValue`、Preview 在 `previewValue`、測試預設值在 `testValue`
 struct LookupService: Sendable {
 
     // MARK: - Properties
@@ -28,8 +27,7 @@ struct LookupService: Sendable {
     /// - Throws: 查詢、讀取完整目錄或儲存失敗時丟出 `PersistenceError`，整筆寫入都不套用
     var addItem: AddItem
 
-    /// 刪除指定名稱的主檔，不存在時保留原資料；刪除付款方式時一併從所有訂單來源的接受清單移除，
-    /// 刪除訂單來源時設定隨記錄刪除，既有訂單保留原本的值
+    /// 刪除指定名稱的主檔，不存在時保留原資料；刪除付款方式時一併從所有訂單來源的接受清單移除，刪除訂單來源時設定隨記錄刪除，既有訂單保留原本的值
     ///
     /// - Parameters:
     ///   - kind: 要刪除的主檔種類
@@ -78,9 +76,7 @@ struct LookupService: Sendable {
     /// - Throws: 查詢、讀取完整目錄或儲存失敗時丟出 `PersistenceError`，整筆寫入都不套用
     var removeFeeItem: RemoveFeeItem
 
-    /// 以一筆寫入更新費用項目的名稱與設定：名稱不變時被訂單來源設定引用不能改計算方式；
-    /// 名稱改變時就地改名並連動改寫訂單來源設定的引用與訂單的費用清單 (同一張訂單出現同名費用時合成)，
-    /// 新名稱與另一個費用項目撞名時依 `onCollision` 拒絕或合併
+    /// 以一筆寫入更新費用項目的名稱與設定
     ///
     /// - Parameters:
     ///   - originalName: 編輯前的費用項目名稱
@@ -89,11 +85,12 @@ struct LookupService: Sendable {
     /// - Returns: 寫入成功時帶同一筆交易結尾讀出的完整目錄與費用清單被改寫的訂單 (不含照片)，
     ///   被業務規則拒絕時帶原因
     /// - Throws: 查詢、讀取完整目錄或儲存失敗時丟出 `PersistenceError`，整筆寫入都不套用
+    /// - Note: 名稱不變時，被訂單來源設定引用的費用項目不能改計算方式
+    /// - Note: 名稱改變時就地改名，並連動改寫訂單來源設定的引用與訂單的費用清單 (同一張訂單出現同名費用時合成)
+    /// - Note: 新名稱與另一個費用項目撞名時依 `onCollision` 拒絕或合併
     var updateFeeItem: UpdateFeeItem
 
-    /// 以一筆寫入更新訂單來源的名稱與整份設定：空白名稱或設定不合法時拒絕；名稱改變時就地改名並保留設定，
-    /// 訂單的訂單來源改引用新名稱，新名稱與另一個訂單來源撞名時依 `onCollision` 拒絕或合併，
-    /// 合併時被改名那筆的設定取送出的值
+    /// 以一筆寫入更新訂單來源的名稱與整份設定
     ///
     /// - Parameters:
     ///   - originalName: 編輯前的訂單來源名稱
@@ -101,10 +98,12 @@ struct LookupService: Sendable {
     ///   - onCollision: 新名稱與另一個訂單來源撞名時的處理方式
     /// - Returns: 寫入成功時帶同一筆交易結尾讀出的完整目錄，被業務規則拒絕時帶原因
     /// - Throws: 查詢、讀取完整目錄或儲存失敗時丟出 `PersistenceError`，整筆寫入都不套用
+    /// - Note: 空白名稱或設定不合法時拒絕
+    /// - Note: 名稱改變時就地改名並保留設定，訂單的訂單來源改引用新名稱
+    /// - Note: 新名稱與另一個訂單來源撞名時依 `onCollision` 拒絕或合併，合併時被改名那筆的設定取送出的值
     var updateOrderSource: UpdateOrderSource
 
-    /// 選擇器新增付款方式的單一寫入：新增付款方式主檔 (名稱已存在時不改旗標)、
-    /// 加入訂單來源的接受清單，訂單來源記錄已刪除時一併重建
+    /// 選擇器新增付款方式的單一寫入：新增付款方式主檔 (名稱已存在時不改旗標)、加入訂單來源的接受清單，訂單來源記錄已刪除時一併重建
     ///
     /// - Parameters:
     ///   - orderSourceName: 要加入接受清單的訂單來源名稱
@@ -244,12 +243,10 @@ extension LookupService: DependencyKey {
                 }
             },
             addFeeItem: { feeItem throws(PersistenceError) in
-                let normalized = FeeItemRules.normalized(feeItem)
-                if let violation = FeeItemRules.violation(of: normalized) {
-                    return .rejected(.invalidValue(violation))
-                }
-                return try await database.write { context throws(PersistenceError) in
-                    try FeeItemRecords.addFeeItem(normalized, in: context)
+                try await Self.writeValidFeeItem(feeItem) { normalized throws(PersistenceError) in
+                    try await database.write { context throws(PersistenceError) in
+                        try FeeItemRecords.addFeeItem(normalized, in: context)
+                    }
                 }
             },
             removeFeeItem: { name throws(PersistenceError) in
@@ -259,17 +256,15 @@ extension LookupService: DependencyKey {
                 }
             },
             updateFeeItem: { originalName, edited, onCollision throws(PersistenceError) in
-                let normalized = FeeItemRules.normalized(edited)
-                if let violation = FeeItemRules.violation(of: normalized) {
-                    return .rejected(.invalidValue(violation))
-                }
-                return try await database.write { context throws(PersistenceError) in
-                    try FeeItemRecords.updateFeeItem(
-                        originalName: originalName,
-                        edited: normalized,
-                        onCollision: onCollision,
-                        in: context
-                    )
+                try await Self.writeValidFeeItem(edited) { normalized throws(PersistenceError) in
+                    try await database.write { context throws(PersistenceError) in
+                        try FeeItemRecords.updateFeeItem(
+                            originalName: originalName,
+                            edited: normalized,
+                            onCollision: onCollision,
+                            in: context
+                        )
+                    }
                 }
             },
             updateOrderSource: { originalName, edited, onCollision throws(PersistenceError) in
@@ -358,6 +353,29 @@ extension LookupService: DependencyKey {
                 placeholder: LookupCatalog()
             )
         )
+    }
+}
+
+// MARK: - Private Method
+
+private extension LookupService {
+
+    /// 正規化費用項目並檢查值是否合法，合法才交給 `write` 寫入
+    ///
+    /// - Parameters:
+    ///   - feeItem: 要寫入的費用項目
+    ///   - write: 以正規化後的費用項目執行寫入的操作
+    /// - Returns: 值不合法時為被拒絕的原因，不呼叫 `write`；合法時為 `write` 的結果
+    /// - Throws: `write` 丟出的 `PersistenceError`
+    static func writeValidFeeItem(
+        _ feeItem: FeeItemInfo,
+        using write: (FeeItemInfo) async throws(PersistenceError) -> FeeItemWriteOutcome
+    ) async throws(PersistenceError) -> FeeItemWriteOutcome {
+        let normalized = FeeItemRules.normalized(feeItem)
+        if let violation = FeeItemRules.violation(of: normalized) {
+            return .rejected(.invalidValue(violation))
+        }
+        return try await write(normalized)
     }
 }
 

@@ -148,7 +148,18 @@ struct OrderCostBreakdownTests {
     @Test
     func donutSlices_多項成本_依序產生各區段的字面值() {
         // Given
-        let components = Self.makeDonutComponents()
+        let components = [
+            OrderCostBreakdown.Component(
+                title: "orders.detail.label.itemCost",
+                value: 1_200,
+                tone: .accent
+            ),
+            OrderCostBreakdown.Component(
+                title: "orders.detail.label.cardFee",
+                value: 300,
+                tone: .orange
+            ),
+        ]
         let locale = Locale(identifier: "en")
 
         // When
@@ -223,28 +234,5 @@ extension OrderCostBreakdownTests {
 
         /// 該語言的目錄翻譯
         let expected: String
-    }
-}
-
-// MARK: - Private Method
-
-private extension OrderCostBreakdownTests {
-
-    /// 建立商品金額與刷卡手續費兩項成本，供圈狀圖區段測試使用
-    ///
-    /// - Returns: 依商品金額、刷卡手續費順序排列的成本項目
-    static func makeDonutComponents() -> [OrderCostBreakdown.Component] {
-        [
-            OrderCostBreakdown.Component(
-                title: "orders.detail.label.itemCost",
-                value: 1_200,
-                tone: .accent
-            ),
-            OrderCostBreakdown.Component(
-                title: "orders.detail.label.cardFee",
-                value: 300,
-                tone: .orange
-            ),
-        ]
     }
 }

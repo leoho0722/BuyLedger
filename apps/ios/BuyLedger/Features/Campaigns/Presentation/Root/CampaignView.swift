@@ -25,7 +25,7 @@ struct CampaignView: View {
     var body: some View {
         NavigationSplitView {
             CampaignListView(
-                store: store.scope(state: \.list, action: \.list),
+                store: store.scope(\.list, action: \.list),
                 language: language,
                 selection: selectionBinding
             )
@@ -42,14 +42,14 @@ struct CampaignView: View {
             await store.send(.view(.task)).finish()
         }
         .sheet(
-            item: $store
-                .scope(state: \.presentation.$destination, action: \.presentation.destination)
-                .edit,
-            onDismiss: {
-                // 表單 sheet 關閉動畫結束後，請容器呈現暫存通知
-                store.send(.view(.formSheetDismissed))
-            }
+            item: $store.scope(
+                \.presentation.destination?.edit,
+                action: \.presentation.destination.edit
+            )
         ) {
+            // 表單 sheet 關閉動畫結束後，請容器呈現暫存通知
+            store.send(.view(.formSheetDismissed))
+        } content: {
             CampaignEditView(store: $0)
         }
     }
@@ -107,10 +107,7 @@ private extension CampaignView {
         guard let pathID = store.path.ids.last else {
             return nil
         }
-        return store.scope(
-            state: \.path[id: pathID, case: \.detail],
-            action: \.path[id: pathID].detail
-        )
+        return store.scope(\.path[id: pathID, case: \.detail], action: \.path[id: pathID].detail)
     }
 
     /// 清單選取與導覽路徑的雙向綁定；`nil` 代表系統已返回開團清單
@@ -132,9 +129,10 @@ private extension CampaignView {
         guard isDetail == isDetailOnTop else {
             return .constant(nil)
         }
-        return $store
-            .scope(state: \.presentation.$destination, action: \.presentation.destination)
-            .alert
+        return $store.scope(
+            \.presentation.destination?.alert,
+            action: \.presentation.destination.alert
+        )
     }
 
     /// 依呼叫端是否為詳情，取得獨立通知 alert 的綁定

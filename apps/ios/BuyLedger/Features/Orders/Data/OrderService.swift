@@ -9,8 +9,7 @@ import ComposableArchitecture
 import Foundation
 import SwiftData
 
-/// 訂單讀寫的操作入口；
-/// 正式實作在 `liveValue`、Preview 在 `previewValue`、測試預設值在 `testValue`
+/// 訂單讀寫的操作入口；正式實作在 `liveValue`、Preview 在 `previewValue`、測試預設值在 `testValue`
 struct OrderService: Sendable {
 
     // MARK: - Properties
@@ -116,8 +115,7 @@ extension OrderService {
 
 extension OrderService: DependencyKey {
 
-    /// 正式 App 使用注入的資料庫執行訂單操作；
-    /// 必須是 computed property，測試才能用 `withDependencies` 換掉 Database
+    /// 正式 App 使用注入的資料庫執行訂單操作；必須是 computed property，測試才能用 `withDependencies` 換掉 Database
     static var liveValue: Self {
         @Dependency(\.buyLedgerDatabase) var database
         return Self(
@@ -152,11 +150,7 @@ extension OrderService: DependencyKey {
             },
             fetchOrderPhotos: { id throws(PersistenceError) in
                 try await database.read { context throws(PersistenceError) in
-                    var descriptor = FetchDescriptor<OrderRecord>(
-                        predicate: #Predicate {
-                            $0.id == id
-                        }
-                    )
+                    var descriptor = Self.orderDescriptor(id: id)
                     descriptor.propertiesToFetch = [\.photos]
                     return try PersistenceError.mapFetch {
                         try context.fetch(descriptor).first?.photos ?? []
@@ -170,11 +164,7 @@ extension OrderService: DependencyKey {
             },
             removeOrder: { id throws(PersistenceError) in
                 try await database.write { context throws(PersistenceError) in
-                    let descriptor = FetchDescriptor<OrderRecord>(
-                        predicate: #Predicate {
-                            $0.id == id
-                        }
-                    )
+                    let descriptor = Self.orderDescriptor(id: id)
                     let records = try PersistenceError.mapFetch {
                         try context.fetch(descriptor)
                     }
@@ -256,10 +246,18 @@ private extension OrderService {
         id: LedgerOrder.ID,
         in context: ModelContext
     ) throws(PersistenceError) -> OrderRecord? {
-        let descriptor = FetchDescriptor<OrderRecord>(predicate: #Predicate { $0.id == id })
+        let descriptor = orderDescriptor(id: id)
         return try PersistenceError.mapFetch {
             try context.fetch(descriptor).first
         }
+    }
+
+    /// 建立依訂單編號篩選的記錄描述
+    ///
+    /// - Parameter id: 訂單編號
+    /// - Returns: 依編號篩選的訂單描述
+    static func orderDescriptor(id: LedgerOrder.ID) -> FetchDescriptor<OrderRecord> {
+        FetchDescriptor<OrderRecord>(predicate: #Predicate { $0.id == id })
     }
 
     /// 以單筆讀取結果新增或更新訂單；依旗標決定是否也覆蓋照片
@@ -282,46 +280,6 @@ private extension OrderService {
             }
         } else {
             context.insert(OrderRecord(order: order))
-        }
-    }
-
-    /// 建立合併訂單並將指定來源訂單標記為已合併
-    ///
-    /// - Parameters:
-    ///   - newOrder: 合併後的訂單
-    ///   - consumedIDs: 被合併消耗的訂單編號
-    ///   - context: 本次寫入使用的資料庫 `context`
-    /// - Throws: 編號已存在時丟出 `.identifierCollision(id:)`；
-    ///   查詢或儲存失敗時將持久層錯誤包入 `.storage(_:)`
-    private static func mergeOrders(
-        _ newOrder: LedgerOrder,
-        consumedIDs: [LedgerOrder.ID],
-        in context: ModelContext
-    ) throws(OrderError) {
-        let existing: OrderRecord?
-        do {
-            existing = try fetchRecord(id: newOrder.id, in: context)
-        } catch {
-            throw .storage(error)
-        }
-        guard existing == nil else {
-            throw .identifierCollision(id: newOrder.id)
-        }
-
-        context.insert(OrderRecord(order: newOrder))
-        let consumedDescriptor = FetchDescriptor<OrderRecord>(
-            predicate: idMembershipPredicate(Set(consumedIDs))
-        )
-        let records: [OrderRecord]
-        do {
-            records = try PersistenceError.mapFetch {
-                try context.fetch(consumedDescriptor)
-            }
-        } catch {
-            throw .storage(error)
-        }
-        for record in records where record.id != newOrder.id {
-            record.status = .merged
         }
     }
 
@@ -362,6 +320,46 @@ private extension OrderService {
     /// - Returns: 僅命中指定編號的查詢條件
     static func idMembershipPredicate(_ ids: Set<String>) -> Predicate<OrderRecord> {
         #Predicate<OrderRecord> { ids.contains($0.id) }
+    }
+
+    /// 建立合併訂單並將指定來源訂單標記為已合併
+    ///
+    /// - Parameters:
+    ///   - newOrder: 合併後的訂單
+    ///   - consumedIDs: 被合併消耗的訂單編號
+    ///   - context: 本次寫入使用的資料庫 `context`
+    /// - Throws: 編號已存在時丟出 `.identifierCollision(id:)`；
+    ///   查詢或儲存失敗時將持久層錯誤包入 `.storage(_:)`
+    static func mergeOrders(
+        _ newOrder: LedgerOrder,
+        consumedIDs: [LedgerOrder.ID],
+        in context: ModelContext
+    ) throws(OrderError) {
+        let existing: OrderRecord?
+        do {
+            existing = try fetchRecord(id: newOrder.id, in: context)
+        } catch {
+            throw .storage(error)
+        }
+        guard existing == nil else {
+            throw .identifierCollision(id: newOrder.id)
+        }
+
+        context.insert(OrderRecord(order: newOrder))
+        let consumedDescriptor = FetchDescriptor<OrderRecord>(
+            predicate: idMembershipPredicate(Set(consumedIDs))
+        )
+        let records: [OrderRecord]
+        do {
+            records = try PersistenceError.mapFetch {
+                try context.fetch(consumedDescriptor)
+            }
+        } catch {
+            throw .storage(error)
+        }
+        for record in records where record.id != newOrder.id {
+            record.status = .merged
+        }
     }
 }
 

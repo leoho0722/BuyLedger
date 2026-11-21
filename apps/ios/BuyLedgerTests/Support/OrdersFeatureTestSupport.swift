@@ -92,42 +92,6 @@ extension OrdersFeatureTestSupport {
         )
     }
 
-    /// 建立捨棄篩選變更的確認 alert
-    ///
-    /// - Returns: 捨棄前顯示的確認 alert
-    static func expectedDiscardAlert() -> AlertState<OrderFilterFeature.Destination.Alert> {
-        AlertState {
-            TextState("orders.list.label.discardChanges")
-        } actions: {
-            ButtonState(role: .destructive, action: .discard) {
-                TextState("orders.list.label.discardChanges")
-            }
-            ButtonState(role: .cancel) {
-                TextState("orders.list.label.keepEditing")
-            }
-        } message: {
-            TextState("orders.list.message.filtersHaveApplied")
-        }
-    }
-
-    /// 建立只有「知道了」按鈕的失敗通知，供比對預期值
-    ///
-    /// - Parameter message: 預期通知訊息
-    /// - Returns: 可直接指派給通知狀態或暫存通知的 alert
-    static func failureNotice(
-        _ message: LocalizedStringResource
-    ) -> AlertState<OrdersPresentationFeature.Destination.Alert> {
-        AlertState {
-            TextState("orders.list.label.operationFailed")
-        } actions: {
-            ButtonState(role: .cancel) {
-                TextState("orders.merge.label.ok")
-            }
-        } message: {
-            TextState(message)
-        }
-    }
-
     /// 建立只變更狀態的訂單複本
     ///
     /// - Parameters:
@@ -163,35 +127,6 @@ extension OrdersFeatureTestSupport {
             photos: order.photos,
             mergedSourceIDs: order.mergedSourceIDs
         )
-    }
-
-    /// 建立刪除訂單的確認 alert
-    ///
-    /// - Parameters:
-    ///   - orderID: 要刪除的訂單編號
-    ///   - customerName: 訂單所屬客戶名稱
-    /// - Returns: 刪除前顯示的確認 alert
-    static func expectedDeletionConfirmation(
-        orderID: LedgerOrder.ID,
-        customerName: String
-    ) -> AlertState<OrdersPresentationFeature.Destination.Alert> {
-        AlertState {
-            TextState("orders.detail.label.deleteOrder")
-        } actions: {
-            ButtonState(role: .destructive, action: .confirmDelete(orderID)) {
-                TextState("common.action.button.delete")
-            }
-            ButtonState(role: .cancel) {
-                TextState("common.action.cancel")
-            }
-        } message: {
-            TextState(
-                LocalizedStringResource(
-                    "orders.detail.message.deleteUndoneNotice",
-                    defaultValue: "\(customerName)"
-                )
-            )
-        }
     }
 
     /// 以唯讀常數目錄建立已有「美妝」類別且開著編輯表單的訂單分頁狀態

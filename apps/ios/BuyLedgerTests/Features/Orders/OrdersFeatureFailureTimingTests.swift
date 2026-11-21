@@ -21,6 +21,7 @@ struct OrdersFeatureFailureTimingTests {
     @Test(arguments: FormSheet.allCases)
     func presentation_三種表單開啟中收到通知_暫存通知並保留表單(sheet: FormSheet) async {
         // Given
+        let notice = OrdersPresentationFeatureTestSupport.failureNotice("第一則失敗")
         let destination = makeTimingDestination(sheet)
         var initial = OrdersFeature.State()
         initial.refreshDateContext(
@@ -36,18 +37,13 @@ struct OrdersFeatureFailureTimingTests {
         }
 
         // When
-        await store.send(
-            .presentation(.noticeRequested(OrdersFeatureTestSupport.failureNotice("第一則失敗")))
-        ) {
-            $0.presentation.queue.pendingNotice = OrdersFeatureTestSupport.failureNotice("第一則失敗")
+        await store.send(.presentation(.noticeRequested(notice))) {
+            $0.presentation.queue.pendingNotice = notice
         }
 
         // Then
         #expect(store.state.presentation.destination == destination)
-        #expect(
-            store.state.presentation.queue.pendingNotice
-                == OrdersFeatureTestSupport.failureNotice("第一則失敗")
-        )
+        #expect(store.state.presentation.queue.pendingNotice == notice)
     }
 
     /// 驗證三種表單被關閉時，目的地清空並標記為關閉中，暫存通知仍保留
@@ -56,13 +52,14 @@ struct OrdersFeatureFailureTimingTests {
     @Test(arguments: FormSheet.allCases)
     func presentation_三種表單關閉_標記關閉中並保留暫存通知(sheet: FormSheet) async {
         // Given
+        let notice = OrdersPresentationFeatureTestSupport.failureNotice("第一則失敗")
         var initial = OrdersFeature.State()
         initial.refreshDateContext(
             now: TestDependencies.fixedNow,
             calendar: TestDependencies.fixedCalendar
         )
         initial.presentation.destination = makeTimingDestination(sheet)
-        initial.presentation.queue.pendingNotice = OrdersFeatureTestSupport.failureNotice("第一則失敗")
+        initial.presentation.queue.pendingNotice = notice
         let store = TestStore(initialState: initial) {
             OrdersFeature()
         } withDependencies: {
@@ -78,22 +75,20 @@ struct OrdersFeatureFailureTimingTests {
 
         // Then
         #expect(store.state.presentation.destination == nil)
-        #expect(
-            store.state.presentation.queue.pendingNotice
-                == OrdersFeatureTestSupport.failureNotice("第一則失敗")
-        )
+        #expect(store.state.presentation.queue.pendingNotice == notice)
     }
 
     /// 驗證通知已取出並呈現後，再收到關閉回呼時，呈現中的通知不變，暫存維持為空
     @Test
     func formSheetDismissed_通知已取出後再次回呼_不重複呈現() async {
         // Given
+        let notice = OrdersPresentationFeatureTestSupport.failureNotice("第一則失敗")
         var initial = OrdersFeature.State()
         initial.refreshDateContext(
             now: TestDependencies.fixedNow,
             calendar: TestDependencies.fixedCalendar
         )
-        initial.presentation.notice = OrdersFeatureTestSupport.failureNotice("第一則失敗")
+        initial.presentation.notice = notice
         let store = TestStore(initialState: initial) {
             OrdersFeature()
         } withDependencies: {
@@ -105,7 +100,7 @@ struct OrdersFeatureFailureTimingTests {
         await store.send(.view(.formSheetDismissed))
 
         // Then
-        #expect(store.state.presentation.notice == OrdersFeatureTestSupport.failureNotice("第一則失敗"))
+        #expect(store.state.presentation.notice == notice)
         #expect(store.state.presentation.queue.isFormClosing == false)
         #expect(store.state.presentation.queue.pendingNotice == nil)
     }
@@ -114,13 +109,15 @@ struct OrdersFeatureFailureTimingTests {
     @Test
     func presentation_關閉中已有暫存通知_只保留最新一則() async {
         // Given
+        let previousNotice = OrdersPresentationFeatureTestSupport.failureNotice("第一則失敗")
+        let notice = OrdersPresentationFeatureTestSupport.failureNotice("第二則失敗")
         var initial = OrdersFeature.State()
         initial.refreshDateContext(
             now: TestDependencies.fixedNow,
             calendar: TestDependencies.fixedCalendar
         )
         initial.presentation.queue.isFormClosing = true
-        initial.presentation.queue.pendingNotice = OrdersFeatureTestSupport.failureNotice("第一則失敗")
+        initial.presentation.queue.pendingNotice = previousNotice
         let store = TestStore(initialState: initial) {
             OrdersFeature()
         } withDependencies: {
@@ -129,30 +126,26 @@ struct OrdersFeatureFailureTimingTests {
         }
 
         // When
-        await store.send(
-            .presentation(.noticeRequested(OrdersFeatureTestSupport.failureNotice("第二則失敗")))
-        ) {
-            $0.presentation.queue.pendingNotice = OrdersFeatureTestSupport.failureNotice("第二則失敗")
+        await store.send(.presentation(.noticeRequested(notice))) {
+            $0.presentation.queue.pendingNotice = notice
         }
 
         // Then
-        #expect(
-            store.state.presentation.queue.pendingNotice
-                == OrdersFeatureTestSupport.failureNotice("第二則失敗")
-        )
+        #expect(store.state.presentation.queue.pendingNotice == notice)
     }
 
     /// 驗證關閉動畫完成時，取出暫存的最新通知並呈現，暫存隨之清空
     @Test
     func formSheetDismissed_關閉中有暫存通知_呈現最新一則() async {
         // Given
+        let notice = OrdersPresentationFeatureTestSupport.failureNotice("第二則失敗")
         var initial = OrdersFeature.State()
         initial.refreshDateContext(
             now: TestDependencies.fixedNow,
             calendar: TestDependencies.fixedCalendar
         )
         initial.presentation.queue.isFormClosing = true
-        initial.presentation.queue.pendingNotice = OrdersFeatureTestSupport.failureNotice("第二則失敗")
+        initial.presentation.queue.pendingNotice = notice
         let store = TestStore(initialState: initial) {
             OrdersFeature()
         } withDependencies: {
@@ -164,11 +157,11 @@ struct OrdersFeatureFailureTimingTests {
         await store.send(.view(.formSheetDismissed)) {
             $0.presentation.queue.isFormClosing = false
             $0.presentation.queue.pendingNotice = nil
-            $0.presentation.notice = OrdersFeatureTestSupport.failureNotice("第二則失敗")
+            $0.presentation.notice = notice
         }
 
         // Then
-        #expect(store.state.presentation.notice == OrdersFeatureTestSupport.failureNotice("第二則失敗"))
+        #expect(store.state.presentation.notice == notice)
         #expect(store.state.presentation.queue.isFormClosing == false)
         #expect(store.state.presentation.queue.isAwaitingMergeConfirmation == false)
         #expect(store.state.presentation.queue.pendingNotice == nil)

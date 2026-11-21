@@ -30,7 +30,7 @@ struct OrderMergeFeatureCandidateSelectionTests {
             initialState: OrderMergeFeature.State(
                 primary: primary,
                 orders: [primary, secondary],
-                dateContext: OrderMergeFeatureTestSupport.fixedDateContext
+                dateContext: OrderMergeFeatureTestSupport.fixedDateContext()
             )
         ) {
             OrderMergeFeature()
@@ -78,7 +78,7 @@ struct OrderMergeFeatureCandidateSelectionTests {
             initialState: OrderMergeFeature.State(
                 primary: primary,
                 orders: [primary, secondary],
-                dateContext: OrderMergeFeatureTestSupport.fixedDateContext
+                dateContext: OrderMergeFeatureTestSupport.fixedDateContext()
             )
         ) {
             OrderMergeFeature()
@@ -133,7 +133,7 @@ struct OrderMergeFeatureCandidateSelectionTests {
             initialState: OrderMergeFeature.State(
                 primary: primary,
                 orders: [primary, secondary],
-                dateContext: OrderMergeFeatureTestSupport.fixedDateContext
+                dateContext: OrderMergeFeatureTestSupport.fixedDateContext()
             )
         ) {
             OrderMergeFeature()
@@ -178,7 +178,7 @@ struct OrderMergeFeatureCandidateSelectionTests {
             initialState: OrderMergeFeature.State(
                 primary: primary,
                 orders: [primary, secondary],
-                dateContext: OrderMergeFeatureTestSupport.fixedDateContext
+                dateContext: OrderMergeFeatureTestSupport.fixedDateContext()
             )
         ) {
             OrderMergeFeature()

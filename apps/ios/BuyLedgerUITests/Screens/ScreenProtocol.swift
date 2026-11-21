@@ -8,12 +8,13 @@
 import XCTest
 
 /// 所有 Page Object 的共同契約
+@MainActor
 protocol ScreenProtocol {
 
     /// 受測 App
     var app: XCUIApplication { get }
 
-    /// 判定畫面已就緒的根元素 identifier
+    /// 判定畫面就緒時所用的根元素識別碼
     var rootIdentifier: String { get }
 }
 
@@ -42,7 +43,6 @@ extension ScreenProtocol {
 
 // MARK: - Internal Method
 
-@MainActor
 extension ScreenProtocol {
 
     /// 等待根元素出現，視為畫面就緒

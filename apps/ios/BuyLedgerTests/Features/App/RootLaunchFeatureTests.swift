@@ -21,7 +21,7 @@ struct RootLaunchFeatureTests {
         // Given
         let refreshTTLs = LockIsolated<[TimeInterval]>([])
         let calls = LockIsolated<[String]>([])
-        let initial = Self.makeIsolatedLaunchState()
+        let initial = makeIsolatedLaunchState()
         let store = TestStore(initialState: initial) {
             RootLaunchFeature()
         } withDependencies: {
@@ -63,7 +63,7 @@ struct RootLaunchFeatureTests {
         // Given
         let timeChanges = AsyncStream<Void>.makeStream()
         let currencyRelease = AsyncStream<Void>.makeStream()
-        let initial = Self.makeIsolatedLaunchState()
+        let initial = makeIsolatedLaunchState()
         let store = TestStore(initialState: initial) {
             RootLaunchFeature()
         } withDependencies: {
@@ -100,7 +100,7 @@ struct RootLaunchFeatureTests {
         let hasTerminated = LockIsolated<[Bool]>([])
         let subscriptionStarted = AsyncStream<Int>.makeStream()
         var subscriptionIterator = subscriptionStarted.stream.makeAsyncIterator()
-        let initial = Self.makeIsolatedLaunchState()
+        let initial = makeIsolatedLaunchState()
         let store = TestStore(initialState: initial) {
             RootLaunchFeature()
         } withDependencies: {
@@ -160,7 +160,7 @@ struct RootLaunchFeatureTests {
     @Test
     func currencyCodesResponse_成功且非空_寫入共用幣別清單() async {
         // Given
-        let initial = Self.makeIsolatedLaunchState()
+        let initial = makeIsolatedLaunchState()
         initial.$currencyCodes.withLock {
             $0 = [.usd]
         }
@@ -185,7 +185,7 @@ struct RootLaunchFeatureTests {
     @Test
     func currencyCodesResponse_成功但為空_保留原共用清單() async {
         // Given
-        let initial = Self.makeIsolatedLaunchState()
+        let initial = makeIsolatedLaunchState()
         initial.$currencyCodes.withLock {
             $0 = [.usd]
         }
@@ -204,7 +204,7 @@ struct RootLaunchFeatureTests {
     @Test
     func currencyCodesResponse_讀取失敗_保留原共用清單() async {
         // Given
-        let initial = Self.makeIsolatedLaunchState()
+        let initial = makeIsolatedLaunchState()
         initial.$currencyCodes.withLock {
             $0 = [.usd]
         }
@@ -227,7 +227,7 @@ private extension RootLaunchFeatureTests {
     /// 建立使用獨立記憶體儲存的啟動狀態，避免改寫幣別清單影響同批次的其他測試
     ///
     /// - Returns: 幣別清單為空的啟動狀態
-    static func makeIsolatedLaunchState() -> RootLaunchFeature.State {
+    func makeIsolatedLaunchState() -> RootLaunchFeature.State {
         withDependencies {
             $0.defaultInMemoryStorage = InMemoryStorage()
         } operation: {

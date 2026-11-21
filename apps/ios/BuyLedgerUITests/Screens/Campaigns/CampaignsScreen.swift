@@ -8,6 +8,7 @@
 import XCTest
 
 /// 開團列表頁的 Page Object
+@MainActor
 struct CampaignsScreen {
 
     // MARK: - Properties
@@ -18,7 +19,6 @@ struct CampaignsScreen {
 
 // MARK: - Computed Properties
 
-@MainActor
 extension CampaignsScreen {
 
     /// 是否正顯示詳情欄未選取提示
@@ -35,7 +35,6 @@ extension CampaignsScreen {
 
 // MARK: - Internal Method
 
-@MainActor
 extension CampaignsScreen {
 
     /// 切到開團分頁，等待目前的前景內容、空狀態或載入失敗就緒
@@ -181,7 +180,7 @@ extension CampaignsScreen {
 
 extension CampaignsScreen: ScreenProtocol {
 
-    /// 判定開團列表已就緒的根 identifier (列表捲動容器)
+    /// 開團列表捲動容器的識別碼，取自 `BLAccessibilityID.Campaigns.listRoot`
     var rootIdentifier: String {
         BLAccessibilityID.Campaigns.listRoot
     }

@@ -79,8 +79,7 @@ struct OrderPercentConversionTests {
         #expect(percentage == expectedPercentage)
     }
 
-    /// 驗證三種費率欄輸入規格範例時，換算後的費率經整份草稿的 binding action 寫入，
-    /// 草稿寫入捨入後的費率、讀回的百分比符合規格，且草稿標為已修改
+    /// 驗證三種費率欄輸入規格範例時，換算後的費率經整份草稿的 binding action 寫入，草稿寫入捨入後的費率、讀回的百分比符合規格，且草稿標為已修改
     ///
     /// - Parameters:
     ///   - example: 規格範例與獨立的期望字面值

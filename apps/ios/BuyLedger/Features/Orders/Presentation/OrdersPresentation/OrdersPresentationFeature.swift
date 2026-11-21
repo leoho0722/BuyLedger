@@ -104,17 +104,17 @@ struct OrdersPresentationFeature {
         /// - Parameter action: 目的地內部事件或關閉事件
         case destination(PresentationAction<Destination.Action>)
 
+        /// 獨立通知的呈現與關閉事件
+        ///
+        /// - Parameter action: 通知的呈現或關閉事件
+        case notice(PresentationAction<Destination.Alert>)
+
         /// 容器算好合併後的訂單後啟動轉場，500ms 後送出合併確認
         ///
         /// - Parameters:
         ///   - merged: 合併後的訂單
         ///   - keptPhotos: 保留的照片資料
         case mergeCandidateCompleted(merged: LedgerOrder, keptPhotos: [Data])
-
-        /// 獨立通知的呈現與關閉事件
-        ///
-        /// - Parameter action: 通知的呈現或關閉事件
-        case notice(PresentationAction<Destination.Alert>)
 
         /// 寫入失敗等一次性通知，等目前目的地關閉後才呈現
         ///
@@ -262,6 +262,9 @@ private extension OrdersPresentationFeature {
         case .destination:
             return .none
 
+        case .notice:
+            return .none
+
         case .mergeCandidateCompleted(let merged, let keptPhotos):
             state.destination = nil
             state.queue.beginMergeTransition()
@@ -273,9 +276,6 @@ private extension OrdersPresentationFeature {
                 }
                 await send(.delegate(.mergeConfirmationDue(merged: merged, keptPhotos: keptPhotos)))
             }
-
-        case .notice:
-            return .none
 
         case .noticeRequested(let notice):
             var currentNotice = state.notice

@@ -11,8 +11,7 @@ import Testing
 
 @testable import BuyLedger
 
-/// `LookupService` 的單元測試，涵蓋訂單來源改名與合併 (含資料庫有同名多筆記錄的情形)、
-/// 付款方式編輯改名與刪除，以及刪除訂單來源時連動訂單來源設定與訂單
+/// `LookupService` 的單元測試，涵蓋訂單來源改名與合併 (含資料庫有同名多筆記錄的情形)、付款方式編輯改名與刪除，以及刪除訂單來源時連動訂單來源設定與訂單
 struct LookupServiceOrderSourceCascadeTests {
 
     // MARK: - Properties

@@ -12,19 +12,16 @@ import Foundation
 /// 提供訂單合併測試共用的日期脈絡與訂單資料
 enum OrderMergeFeatureTestSupport {}
 
-// MARK: - Computed Properties
-
-extension OrderMergeFeatureTestSupport {
-
-    /// 合併流程測試共用的固定時間與行事曆
-    static var fixedDateContext: OrderDateContext {
-        OrderDateContext(now: TestDependencies.fixedNow, calendar: TestDependencies.fixedCalendar)
-    }
-}
-
 // MARK: - Internal Method
 
 extension OrderMergeFeatureTestSupport {
+
+    /// 建立合併流程測試共用的固定時間與行事曆
+    ///
+    /// - Returns: 固定時間與行事曆組成的訂單日期脈絡
+    static func fixedDateContext() -> OrderDateContext {
+        OrderDateContext(now: TestDependencies.fixedNow, calendar: TestDependencies.fixedCalendar)
+    }
 
     /// 建立測試訂單；未指定的欄位使用預設值
     ///

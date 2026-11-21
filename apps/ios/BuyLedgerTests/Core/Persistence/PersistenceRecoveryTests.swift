@@ -17,7 +17,7 @@ struct PersistenceRecoveryTests {
     // MARK: - Properties
 
     /// 測試專用的暫存根目錄
-    private static let testRoot = FileManager.default.temporaryDirectory
+    private let testRoot = FileManager.default.temporaryDirectory
         .appendingPathComponent("BuyLedgerPersistenceRecoveryTests", isDirectory: true)
 
     /// 驗證隔離指定資料目錄時，store 與 sidecar 檔案都被移走，且位元內容保留不變
@@ -27,9 +27,9 @@ struct PersistenceRecoveryTests {
     @Test
     func quarantine_指定資料目錄_移動資料庫檔案並保留內容() throws {
         // Given
-        let sourceDirectory = try Self.prepareDirectory(named: "move-preserves-contents")
-        let backupDirectory = try Self.prepareDirectory(named: "move-preserves-contents-backups")
-        let expectedFiles = try Self.writeStoreFiles(in: sourceDirectory)
+        let sourceDirectory = try prepareDirectory(named: "move-preserves-contents")
+        let backupDirectory = try prepareDirectory(named: "move-preserves-contents-backups")
+        let expectedFiles = try writeStoreFiles(in: sourceDirectory)
 
         // When
         let recoveredDirectory = try PersistenceStoreQuarantine.quarantine(
@@ -53,13 +53,13 @@ struct PersistenceRecoveryTests {
     @Test
     func quarantine_目標序號已存在_使用下一個復原序號() throws {
         // Given
-        let sourceDirectory = try Self.prepareDirectory(named: "increments-index")
-        let backupDirectory = try Self.prepareDirectory(named: "increments-index-backups")
+        let sourceDirectory = try prepareDirectory(named: "increments-index")
+        let backupDirectory = try prepareDirectory(named: "increments-index-backups")
         try FileManager.default.createDirectory(
             at: backupDirectory.appendingPathComponent("Recovered-1", isDirectory: true),
             withIntermediateDirectories: true
         )
-        try Self.writeStoreFiles(in: sourceDirectory)
+        try writeStoreFiles(in: sourceDirectory)
 
         // When
         let recoveredDirectory = try PersistenceStoreQuarantine.quarantine(
@@ -77,7 +77,7 @@ struct PersistenceRecoveryTests {
     @Test
     func quarantine_沒有資料庫檔案_回傳空值且不建立目錄() throws {
         // Given
-        let sourceDirectory = try Self.prepareDirectory(named: "nothing-to-quarantine")
+        let sourceDirectory = try prepareDirectory(named: "nothing-to-quarantine")
         let backupDirectory = sourceDirectory.appendingPathComponent("backups", isDirectory: true)
 
         // When
@@ -97,10 +97,10 @@ struct PersistenceRecoveryTests {
     @Test
     func quarantine_建立備份目錄失敗_回報復原錯誤() throws {
         // Given
-        let sourceDirectory = try Self.prepareDirectory(named: "backup-path-is-file")
+        let sourceDirectory = try prepareDirectory(named: "backup-path-is-file")
         let backupPath = sourceDirectory.appendingPathComponent("backup-target", isDirectory: true)
         try Data([0x01]).write(to: backupPath)
-        try Self.writeStoreFiles(in: sourceDirectory)
+        try writeStoreFiles(in: sourceDirectory)
         var actualError: PersistenceRecoveryError?
 
         // When
@@ -154,9 +154,9 @@ struct PersistenceRecoveryTests {
     @Test
     func quarantine_移動資料庫檔案失敗_回報檔名與底層錯誤() throws {
         // Given
-        let sourceDirectory = try Self.prepareDirectory(named: "sidecar-file-is-locked")
-        let backupDirectory = try Self.prepareDirectory(named: "sidecar-file-is-locked-backups")
-        try Self.writeStoreFiles(in: sourceDirectory)
+        let sourceDirectory = try prepareDirectory(named: "sidecar-file-is-locked")
+        let backupDirectory = try prepareDirectory(named: "sidecar-file-is-locked-backups")
+        try writeStoreFiles(in: sourceDirectory)
         let sidecarURL = sourceDirectory.appendingPathComponent("BuyLedger.store-wal")
         try FileManager.default.setAttributes([.immutable: true], ofItemAtPath: sidecarURL.path)
         defer {
@@ -203,11 +203,11 @@ struct PersistenceRecoveryTests {
     @Test
     func makeBootstrapForTesting_資料庫無法遷移_原地保留資料庫() throws {
         // Given
-        let sourceDirectory = try Self.prepareDirectory(named: "below-migration-floor")
+        let sourceDirectory = try prepareDirectory(named: "below-migration-floor")
         let storeURL = sourceDirectory.appendingPathComponent("BuyLedger.store")
-        let sourceContainer = try Self.createBelowFloorStore(at: storeURL)
+        let sourceContainer = try createBelowFloorStore(at: storeURL)
 
-        let originalFiles = try Self.storeFiles(in: sourceDirectory)
+        let originalFiles = try storeFiles(in: sourceDirectory)
         let expectedNames: Set<String> = [
             "BuyLedger.store",
             "BuyLedger.store-wal",
@@ -221,7 +221,7 @@ struct PersistenceRecoveryTests {
         }
 
         // Then
-        let preservedFiles = try Self.storeFiles(in: sourceDirectory)
+        let preservedFiles = try storeFiles(in: sourceDirectory)
         let sourceContents = try FileManager.default.contentsOfDirectory(
             atPath: sourceDirectory.path
         )
@@ -253,7 +253,7 @@ struct PersistenceRecoveryTests {
     @Test
     func makePersistentForTesting_資料庫目錄不存在_建立目錄並回傳容器() throws {
         // Given
-        let root = Self.testRoot.appendingPathComponent(
+        let root = testRoot.appendingPathComponent(
             "creates-missing-store-directory-\(UUID().uuidString)",
             isDirectory: true
         )
@@ -280,7 +280,7 @@ struct PersistenceRecoveryTests {
     @Test
     func makePersistentForTesting_父路徑是檔案_回報容器建立錯誤() throws {
         // Given
-        let root = try Self.prepareDirectory(named: "container-parent-is-file")
+        let root = try prepareDirectory(named: "container-parent-is-file")
         let blockedParent = root.appendingPathComponent("blocked-parent")
         try Data([0x01]).write(to: blockedParent)
         let storeURL = blockedParent.appendingPathComponent("BuyLedger.store")
@@ -359,7 +359,7 @@ private extension PersistenceRecoveryTests {
     /// - Parameter name: 暫存目錄名稱
     /// - Returns: 建立的暫存目錄
     /// - Throws: 暫存目錄建立失敗時丟出錯誤
-    static func prepareDirectory(named name: String) throws -> URL {
+    func prepareDirectory(named name: String) throws -> URL {
         var index = 1
 
         while true {
@@ -384,7 +384,7 @@ private extension PersistenceRecoveryTests {
     /// - Returns: 寫入的檔案內容
     /// - Throws: 測試檔案寫入失敗時丟出錯誤
     @discardableResult
-    static func writeStoreFiles(in directory: URL) throws -> [String: Data] {
+    func writeStoreFiles(in directory: URL) throws -> [String: Data] {
         let files = [
             "BuyLedger.store": Data([0x01, 0x02, 0x03]),
             "BuyLedger.store-wal": Data([0x04, 0x05]),
@@ -404,7 +404,7 @@ private extension PersistenceRecoveryTests {
     /// - Parameter url: store 路徑
     /// - Returns: 建立的 `ModelContainer`
     /// - Throws: 測試容器建立或資料寫入失敗時丟出錯誤
-    static func createBelowFloorStore(at url: URL) throws -> ModelContainer {
+    func createBelowFloorStore(at url: URL) throws -> ModelContainer {
         let schema = Schema(versionedSchema: Self.BelowMigrationFloorSchema.self)
         let configuration = ModelConfiguration(schema: schema, url: url, cloudKitDatabase: .none)
         let container = try TestContainerCreationLock.withLock {
@@ -421,7 +421,7 @@ private extension PersistenceRecoveryTests {
     /// - Parameter directory: store 所在的目錄
     /// - Returns: store 檔案內容
     /// - Throws: 測試檔案讀取失敗時丟出錯誤
-    static func storeFiles(in directory: URL) throws -> [String: Data] {
+    func storeFiles(in directory: URL) throws -> [String: Data] {
         try FileManager.default.contentsOfDirectory(atPath: directory.path)
             .filter { $0.hasPrefix("BuyLedger.store") }
             .reduce(into: [:]) { files, name in

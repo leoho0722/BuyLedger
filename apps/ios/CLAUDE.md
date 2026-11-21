@@ -202,7 +202,7 @@
   - `Data/` 只平放 Service 主檔與只給 Service 內部用的型別，有多個 Service 也不分子資料夾：內部用的型別包含傳輸型別 (如 `OllamaChatRequest`) 與依主檔種類拆出的讀寫輔助型別 (如 `LookupRecordDispatch`、`NameLookupRecords`、`PaymentMethodRecords`)。
     - 依主檔種類拆出的輔助型別命名為 `<Name>Records`：無 case enum，只放同步 `static func`，只在當次呼叫內使用呼叫端傳入的 `ModelContext`，不另取依賴、不保存 `context`、不自行 `save()` (kit「資料存取 helper」)。
     - 最外層入口限 Service 主檔的 `liveValue`、Database 實作與版本化 migration callback，Records 之間傳同一個 `context` 互呼也算；遷移專用的放 `Core/Persistence/` (如 `FeeBackfillRecords`)。
-    - 內部 helper 依 kit 判斷順序：只被一個函式使用時寫進呼叫處或寫成 local function，被兩個以上函式使用才留 `private static func`。
+    - 內部 helper 依 kit「函式拆分」：只在一處使用、未達 15 行的寫回呼叫處；同一函式內重複 3 行以上、達 15 行的獨立演算法，或被兩個以上函式使用的，才留 `private static func`；local function 只用於同一函式內重複、需要捕捉外層變數、未達 15 行的邏輯。
     - 不宣告 `DependencyKey`、不以 `@Dependency` 取用資料庫；不以跨檔 extension 拆 Service (ios-dev-kit 明列避免)。
     - Service 的錯誤型別與交給 Presentation 的值型別放 `Domain/` (如 `OrderError`、`CampaignReminderLink`)。
 

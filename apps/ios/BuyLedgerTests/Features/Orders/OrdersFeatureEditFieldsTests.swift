@@ -191,20 +191,7 @@ struct OrdersFeatureEditFieldsTests {
             currentDate: TestDependencies.fixedNow
         )
         draft.draft.customerName = "暫定名字"
-        draft.destination = .alert(
-            AlertState {
-                TextState("orders.list.label.discardChanges")
-            } actions: {
-                ButtonState(role: .destructive, action: .discard) {
-                    TextState("orders.list.label.discardChanges")
-                }
-                ButtonState(role: .cancel) {
-                    TextState("orders.list.label.keepEditing")
-                }
-            } message: {
-                TextState("orders.edit.message.orderHasUnsaved")
-            }
-        )
+        draft.destination = .alert(OrderEditFeatureTestSupport.discardAlert())
 
         var state = OrdersFeature.State(orders: [original])
         state.refreshDateContext(

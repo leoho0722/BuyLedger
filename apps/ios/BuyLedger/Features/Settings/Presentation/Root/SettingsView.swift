@@ -51,7 +51,7 @@ struct SettingsView: View {
         .toolbar {
             keyboardToolbar
         }
-        .alert($store.scope(state: \.destination?.alert, action: \.destination.alert))
+        .alert($store.scope(\.destination?.alert, action: \.destination.alert))
     }
 }
 

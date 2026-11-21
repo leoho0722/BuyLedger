@@ -66,8 +66,7 @@ struct OrderCategoryPickerFeatureSearchTests {
         #expect(store.state.categoryGroups.first { $0.kind == .closed }?.isExpanded == false)
     }
 
-    /// 驗證輸入搜尋文字時，畫面送出 `searchText` 自己的 binding action，只寫入搜尋欄位，
-    /// 暫存集合與是否有未套用變更都不變
+    /// 驗證輸入搜尋文字時，畫面送出 `searchText` 自己的 binding action，只寫入搜尋欄位，暫存集合與是否有未套用變更都不變
     ///
     /// - Note: 畫面綁定 `$store.searchText`
     @Test
@@ -94,8 +93,7 @@ struct OrderCategoryPickerFeatureSearchTests {
         #expect(store.state.hasUnappliedChanges == false)
     }
 
-    /// 驗證同步原生焦點狀態時，畫面送出 `isSearchFieldFocused` 自己的 binding action，
-    /// 只更新搜尋欄焦點，暫存集合與是否有未套用變更都不變
+    /// 驗證同步原生焦點狀態時，畫面送出 `isSearchFieldFocused` 自己的 binding action，只更新搜尋欄焦點，暫存集合與是否有未套用變更都不變
     ///
     /// - Note: 畫面綁定 `$store.isSearchFieldFocused`
     @Test

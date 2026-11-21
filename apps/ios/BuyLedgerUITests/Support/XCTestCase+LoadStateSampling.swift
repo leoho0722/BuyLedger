@@ -7,7 +7,7 @@
 
 import XCTest
 
-// MARK: - 載入狀態取樣參數
+// MARK: - Nested Types
 
 extension XCTestCase {
 
@@ -25,7 +25,7 @@ extension XCTestCase {
     }
 }
 
-// MARK: - 載入狀態穩定判定
+// MARK: - Internal Method
 
 @MainActor
 extension XCTestCase {

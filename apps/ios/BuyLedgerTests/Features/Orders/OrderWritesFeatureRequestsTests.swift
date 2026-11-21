@@ -18,7 +18,7 @@ struct OrderWritesFeatureRequestsTests {
     // MARK: - Properties
 
     /// 不參與操作的另一筆訂單
-    private let other = OrderWritesFeatureTestSupport.other
+    private let other = OrderWritesFeatureTestSupport.other()
 
     /// 驗證套用主檔交易回傳的訂單時，已改寫的訂單覆寫共用清單中的現存訂單並原樣採用其中的數值，清單外的訂單不插入，且不呼叫寫入服務
     @Test
@@ -77,6 +77,6 @@ struct OrderWritesFeatureRequestsTests {
 
         // Then
         await store.finish()
-        #expect(store.state.orders == [OrderWritesFeatureTestSupport.original, other])
+        #expect(store.state.orders == [OrderWritesFeatureTestSupport.original(), other])
     }
 }

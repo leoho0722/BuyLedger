@@ -13,19 +13,6 @@ struct InputFieldConventionScanTests {
 
     // MARK: - Properties
 
-    /// 允許直接宣告 `TextField` 的檔案名稱：兩個共用輸入元件、alert 內的新增選項欄位與 Preview 示範
-    private static let allowedFileNames: Set<String> = [
-        "BLTextField.swift",
-        "BLNumberField.swift",
-        "OptionPickerAddSection.swift",
-        "BLReadableContentLayout.swift",
-    ]
-
-    /// 允許使用 `searchable`、`searchFocused`、`searchSelection` 的檔案相對路徑，只有共用搜尋入口
-    private static let allowedSearchPaths: Set<String> = [
-        "Shared/DesignSystem/Foundations/ViewModifiers/BLSearchableModifier.swift",
-    ]
-
     /// 比對完整識別字 `TextField` 的樣式
     ///
     /// - Note: 前後不可緊接識別字字元，避免誤判 `BLTextField` 與 `TextFieldStyle`；不要求緊接左括號，泛型特殊化與括號前有空白的寫法才不會漏判
@@ -37,17 +24,22 @@ struct InputFieldConventionScanTests {
     private static let searchAPIPattern =
         #"(?<![A-Za-z0-9_])(searchable|searchFocused|searchSelection)(?![A-Za-z0-9_])"#
 
+    /// 允許使用 `searchable`、`searchFocused`、`searchSelection` 的檔案相對路徑，只有共用搜尋入口
+    private let allowedSearchPaths: Set<String> = [
+        "Shared/DesignSystem/Foundations/ViewModifiers/BLSearchableModifier.swift",
+    ]
+
     /// 驗證允許清單內的檔案至少掃到一處 `TextField`，找不到時表示掃描樣式已失效
     ///
     /// - Throws: 原始檔掃描失敗時丟出錯誤
     @Test
     func textFieldOccurrences_允許清單檔案_至少掃到一處() throws {
         // Given
-        let root = Self.productionRoot
+        let root = productionRoot
 
         // When
-        let occurrences = try Self.occurrences(under: root, matching: Self.textFieldPattern)
-        let allowed = occurrences.filter { Self.isAllowedTextField($0) }
+        let occurrences = try occurrences(under: root, matching: Self.textFieldPattern)
+        let allowed = occurrences.filter { isAllowedTextField($0) }
 
         // Then
         #expect(!allowed.isEmpty, "允許清單內掃到 0 處 `TextField`，掃描樣式疑似失效：\(root.path)")
@@ -59,18 +51,18 @@ struct InputFieldConventionScanTests {
     @Test
     func textFieldOccurrences_正式原始碼_僅允許清單檔案宣告() throws {
         // Given
-        let root = Self.productionRoot
+        let root = productionRoot
 
         // When
-        let occurrences = try Self.occurrences(under: root, matching: Self.textFieldPattern)
-        let violations = occurrences.filter { !Self.isAllowedTextField($0) }
+        let occurrences = try occurrences(under: root, matching: Self.textFieldPattern)
+        let violations = occurrences.filter { !isAllowedTextField($0) }
 
         // Then
         #expect(
             violations.isEmpty,
             """
             以下位置直接宣告 `TextField`，文字輸入欄應改用 `BLTextField`，數字輸入欄應改用 `BLNumberField`，\
-            焦點由呼叫端以 `FocusState` 傳入：\(Self.describe(violations))
+            焦點由呼叫端以 `FocusState` 傳入：\(describe(violations))
             """
         )
     }
@@ -81,17 +73,14 @@ struct InputFieldConventionScanTests {
     @Test
     func searchAPIOccurrences_共用搜尋入口檔案_至少掃到一處() throws {
         // Given
-        let root = Self.productionRoot
+        let root = productionRoot
 
         // When
-        let occurrences = try Self.occurrences(under: root, matching: Self.searchAPIPattern)
-        let allowed = occurrences.filter { Self.isAllowedSearchAPI($0) }
+        let occurrences = try occurrences(under: root, matching: Self.searchAPIPattern)
+        let allowed = occurrences.filter { isAllowedSearchAPI($0) }
 
         // Then
-        #expect(
-            !allowed.isEmpty,
-            "共用搜尋入口檔案掃到 0 處系統搜尋 API，檔案可能已搬移或掃描樣式失效：\(Self.allowedSearchPaths)"
-        )
+        #expect(!allowed.isEmpty, "共用搜尋入口檔案掃到 0 處系統搜尋 API，檔案可能已搬移或掃描樣式失效：\(allowedSearchPaths)")
     }
 
     /// 驗證正式原始碼只有共用搜尋入口使用 `searchable`、`searchFocused`、`searchSelection`，其餘位置會列出檔案與行號
@@ -100,18 +89,18 @@ struct InputFieldConventionScanTests {
     @Test
     func searchAPIOccurrences_正式原始碼_僅共用搜尋入口使用() throws {
         // Given
-        let root = Self.productionRoot
+        let root = productionRoot
 
         // When
-        let occurrences = try Self.occurrences(under: root, matching: Self.searchAPIPattern)
-        let violations = occurrences.filter { !Self.isAllowedSearchAPI($0) }
+        let occurrences = try occurrences(under: root, matching: Self.searchAPIPattern)
+        let violations = occurrences.filter { !isAllowedSearchAPI($0) }
 
         // Then
         #expect(
             violations.isEmpty,
             """
             以下位置直接使用 `searchable`、`searchFocused`、`searchSelection`，搜尋欄應改用 `.blSearchable(text:prompt:)`，\
-            由共用入口統一套用焦點與游標追蹤：\(Self.describe(violations))
+            由共用入口統一套用焦點與游標追蹤：\(describe(violations))
             """
         )
     }
@@ -137,7 +126,7 @@ private extension InputFieldConventionScanTests {
 private extension InputFieldConventionScanTests {
 
     /// 受掃描的產品程式碼目錄；只含 App target 本身
-    static var productionRoot: URL {
+    var productionRoot: URL {
         TestPaths.iosRoot.appending(path: "BuyLedger")
     }
 
@@ -148,7 +137,7 @@ private extension InputFieldConventionScanTests {
     ///   - pattern: 要比對的正規表示式樣式
     /// - Returns: 命中清單，依檔案與行號排序
     /// - Throws: 原始檔讀取或規則編譯失敗時丟出錯誤
-    static func occurrences(under root: URL, matching pattern: String) throws -> [Occurrence] {
+    func occurrences(under root: URL, matching pattern: String) throws -> [Occurrence] {
         let regex = try NSRegularExpression(pattern: pattern)
         var occurrences: [Occurrence] = []
 
@@ -176,15 +165,23 @@ private extension InputFieldConventionScanTests {
     ///
     /// - Parameter occurrence: 掃描命中的位置
     /// - Returns: 命中所在的檔名是否在允許清單內
-    static func isAllowedTextField(_ occurrence: Occurrence) -> Bool {
-        allowedFileNames.contains((occurrence.file as NSString).lastPathComponent)
+    func isAllowedTextField(_ occurrence: Occurrence) -> Bool {
+        // 允許直接宣告 `TextField` 的檔案名稱：兩個共用輸入元件、alert 內的新增選項欄位與 Preview 示範
+        let allowedFileNames: Set<String> = [
+            "BLTextField.swift",
+            "BLNumberField.swift",
+            "OptionPickerAddSection.swift",
+            "BLReadableContentLayout.swift",
+        ]
+
+        return allowedFileNames.contains((occurrence.file as NSString).lastPathComponent)
     }
 
     /// 把命中清單轉成可讀的檔案與行號列表
     ///
     /// - Parameter occurrences: 違規的命中清單
     /// - Returns: 以換行串接的檔案與行號字串
-    static func describe(_ occurrences: [Occurrence]) -> String {
+    func describe(_ occurrences: [Occurrence]) -> String {
         occurrences
             .map { "\($0.file):\($0.line)" }
             .joined(separator: "\n")
@@ -194,7 +191,7 @@ private extension InputFieldConventionScanTests {
     ///
     /// - Parameter occurrence: 掃描命中的位置
     /// - Returns: 命中所在的相對路徑是否在允許清單內
-    static func isAllowedSearchAPI(_ occurrence: Occurrence) -> Bool {
+    func isAllowedSearchAPI(_ occurrence: Occurrence) -> Bool {
         allowedSearchPaths.contains(occurrence.file)
     }
 }

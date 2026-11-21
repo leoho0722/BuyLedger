@@ -45,6 +45,9 @@ struct CampaignFeatureWriteFailuresTests {
             }
             throw .saveFailed(underlying: TestDependencies.makeUnderlyingError(message: "boom"))
         }
+        let pendingNotice = CampaignPresentationFeatureTestSupport.failureAlert(
+            "campaigns.general.message.campaignSavedTry"
+        )
         let store = TestStore(initialState: initial) {
             CampaignFeature()
         } withDependencies: {
@@ -66,9 +69,7 @@ struct CampaignFeatureWriteFailuresTests {
         await store.receive(\.writes.saveResponse.failure)
         await store.receive(\.writes.delegate.failed)
         await store.receive(\.presentation.noticeRequested, .writeFailure(.save)) {
-            $0.presentation.queue.pendingNotice = CampaignFeatureTestSupport.failureAlert(
-                "campaigns.general.message.campaignSavedTry"
-            )
+            $0.presentation.queue.pendingNotice = pendingNotice
         }
         #expect(store.state.campaigns.isEmpty, "寫入失敗不應插入開團")
         #expect(savedCampaigns.value == [expectedCampaign])
@@ -112,7 +113,7 @@ struct CampaignFeatureWriteFailuresTests {
         await store.receive(\.writes.statusResponse.failure)
         await store.receive(\.writes.delegate.failed)
         await store.receive(\.presentation.noticeRequested, .writeFailure(.status)) {
-            $0.presentation.notice = CampaignFeatureTestSupport.failureAlert(
+            $0.presentation.notice = CampaignPresentationFeatureTestSupport.failureAlert(
                 "campaigns.general.message.campaignStatusUpdated"
             )
         }
@@ -134,7 +135,7 @@ struct CampaignFeatureWriteFailuresTests {
         initial.$campaigns.withLock {
             $0 = [campaign]
         }
-        initial.presentation.destination = CampaignFeatureTestSupport.settleAlert(
+        initial.presentation.destination = CampaignPresentationFeatureTestSupport.settleAlert(
             id: "C1",
             name: "團"
         )
@@ -166,7 +167,7 @@ struct CampaignFeatureWriteFailuresTests {
         await store.receive(\.writes.settleResponse.failure)
         await store.receive(\.writes.delegate.failed)
         await store.receive(\.presentation.noticeRequested, .writeFailure(.settle)) {
-            $0.presentation.notice = CampaignFeatureTestSupport.failureAlert(
+            $0.presentation.notice = CampaignPresentationFeatureTestSupport.failureAlert(
                 "campaigns.general.message.campaignSettledTry"
             )
         }
@@ -188,7 +189,7 @@ struct CampaignFeatureWriteFailuresTests {
         initial.$campaigns.withLock {
             $0 = [campaign]
         }
-        initial.presentation.destination = CampaignFeatureTestSupport.deletionAlert(
+        initial.presentation.destination = CampaignPresentationFeatureTestSupport.deletionAlert(
             id: "C1",
             name: "團"
         )
@@ -204,15 +205,9 @@ struct CampaignFeatureWriteFailuresTests {
             }
             throw .saveFailed(underlying: TestDependencies.makeUnderlyingError(message: "boom"))
         }
-        let expectedNotice = AlertState<CampaignPresentationFeature.Destination.Alert> {
-            TextState("orders.list.label.operationFailed")
-        } actions: {
-            ButtonState(role: .cancel) {
-                TextState("orders.merge.label.ok")
-            }
-        } message: {
-            TextState("campaigns.general.message.campaignDeletedTry")
-        }
+        let expectedNotice = CampaignPresentationFeatureTestSupport.failureAlert(
+            "campaigns.general.message.campaignDeletedTry"
+        )
         let store = TestStore(initialState: initial) {
             CampaignFeature()
         } withDependencies: {

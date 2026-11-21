@@ -8,6 +8,7 @@
 import XCTest
 
 /// 分析頁的 Page Object
+@MainActor
 struct InsightsScreen {
 
     // MARK: - Properties
@@ -23,7 +24,6 @@ struct InsightsScreen {
 
 // MARK: - Internal Method
 
-@MainActor
 extension InsightsScreen {
 
     /// 切到分析分頁，等待目前的前景內容、空狀態或載入失敗就緒
@@ -240,7 +240,7 @@ extension InsightsScreen {
 
 extension InsightsScreen: ScreenProtocol {
 
-    /// 判定分析頁已就緒的根元素 identifier (分析內容捲動容器)
+    /// 分析內容捲動容器的識別碼，取自 `BLAccessibilityID.Insights.root`
     var rootIdentifier: String {
         BLAccessibilityID.Insights.root
     }
@@ -248,7 +248,6 @@ extension InsightsScreen: ScreenProtocol {
 
 // MARK: - Private Method
 
-@MainActor
 private extension InsightsScreen {
 
     /// 捲入分析頁可見範圍後讀取 accessibility value，不要求元素可點

@@ -8,6 +8,7 @@
 import XCTest
 
 /// 主檔管理頁的 Page Object，依種類操作不同主檔
+@MainActor
 struct LookupManagementScreen {
 
     // MARK: - Properties
@@ -49,7 +50,6 @@ extension LookupManagementScreen {
 
 // MARK: - Computed Properties
 
-@MainActor
 extension LookupManagementScreen {
 
     /// 單欄主檔名稱輸入欄位
@@ -113,7 +113,6 @@ extension LookupManagementScreen {
 
 // MARK: - Internal Method
 
-@MainActor
 extension LookupManagementScreen {
 
     /// 從更多分頁開啟指定種類的主檔管理頁
@@ -576,7 +575,7 @@ extension LookupManagementScreen {
 
 extension LookupManagementScreen: ScreenProtocol {
 
-    /// 判定主檔管理頁已就緒的根 identifier
+    /// 主檔管理頁根元素的識別碼，取自 `BLAccessibilityID.LookupManagement.root`
     var rootIdentifier: String {
         BLAccessibilityID.LookupManagement.root
     }
@@ -584,7 +583,6 @@ extension LookupManagementScreen: ScreenProtocol {
 
 // MARK: - Private Method
 
-@MainActor
 private extension LookupManagementScreen {
 
     /// 向左滑動指定名稱的主檔列，點露出的編輯按鈕

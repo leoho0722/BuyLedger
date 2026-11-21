@@ -20,19 +20,18 @@ struct OrderCategoryPickerSheet: View {
 
     /// 搜尋採固定識別的普通列，避免 header 隨結果更新重建而使輸入框失焦，分組每次重繪只算一次
     var body: some View {
-        let groups = store.categoryGroups
         NavigationStack {
-            categoryList(groups: groups)
-            .navigationTitle(Text("orders.list.label.category1"))
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                pickerToolbar
-            }
+            categoryList(groups: store.categoryGroups)
+                .navigationTitle(Text("orders.list.label.category1"))
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbar {
+                    pickerToolbar
+                }
         }
         .interactiveDismissDisabled(store.hasUnappliedChanges)
         .presentationSizing(.form)
         .presentationDragIndicator(.visible)
-        .alert($store.scope(state: \.$destination, action: \.destination).alert)
+        .alert($store.scope(\.destination?.alert, action: \.destination.alert))
     }
 }
 
@@ -41,6 +40,9 @@ struct OrderCategoryPickerSheet: View {
 private extension OrderCategoryPickerSheet {
 
     /// 類別選擇清單與搜尋列
+    ///
+    /// - Parameter groups: 依群組整理好、要顯示的類別
+    /// - Returns: 類別選擇清單
     func categoryList(groups: [OrderCategoryGroups.Display]) -> some View {
         List {
             Section {

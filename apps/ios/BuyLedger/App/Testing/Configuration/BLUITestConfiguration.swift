@@ -14,9 +14,6 @@ struct BLUITestConfiguration: Equatable, Sendable {
 
     // MARK: - Properties
 
-    /// 由啟動參數建立的設定
-    static let current = BLUITestConfiguration(arguments: ProcessInfo.processInfo.arguments)
-
     /// 未指定 `-BLUITestNow` 時的參考時間：2026-04-30T00:00:00Z
     static let defaultReferenceDate = Date(timeIntervalSince1970: 1_777_507_200)
 
@@ -106,6 +103,16 @@ struct BLUITestConfiguration: Equatable, Sendable {
         persistenceMode = Self.option(for: "-BLUITestPersistence", in: arguments) ?? .inMemory
         shouldResetPersistentStore = arguments.contains("-BLUITestResetPersistentStore")
         shouldKeepViewAnimations = arguments.contains("-BLUITestKeepViewAnimations")
+    }
+}
+
+// MARK: - Computed Properties
+
+extension BLUITestConfiguration {
+
+    /// 由啟動參數建立的設定
+    static var current: Self {
+        Self(arguments: ProcessInfo.processInfo.arguments)
     }
 }
 

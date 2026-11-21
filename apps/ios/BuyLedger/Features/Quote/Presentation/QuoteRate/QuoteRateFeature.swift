@@ -68,20 +68,6 @@ struct QuoteRateFeature {
     @CasePathable
     enum Action {
 
-        /// 畫面出現時載入幣別清單；尚無匯率快照時一併載入匯率
-        case task
-
-        /// 重新載入匯率
-        case refreshRequested
-
-        /// 開啟幣別選擇 sheet
-        case pickerTapped
-
-        /// 選定來源幣別
-        ///
-        /// - Parameter code: 使用者選定的 ISO code 字串
-        case currencySelected(String)
-
         /// 幣別選擇流程事件
         ///
         /// - Parameter action: 目前呈現中的目的地事件
@@ -92,10 +78,24 @@ struct QuoteRateFeature {
         /// - Parameter result: 成功帶回幣別清單，失敗帶回錯誤
         case currencyCodesResponse(Result<[CurrencyCode], CurrencyMetadataServiceError>)
 
+        /// 選定來源幣別
+        ///
+        /// - Parameter code: 使用者選定的 ISO code 字串
+        case currencySelected(String)
+
+        /// 開啟幣別選擇 sheet
+        case pickerTapped
+
         /// 匯率載入結果
         ///
         /// - Parameter result: 成功帶回匯率快照，失敗帶回錯誤
         case ratesResponse(Result<FxRateSnapshot, APIError>)
+
+        /// 重新載入匯率
+        case refreshRequested
+
+        /// 畫面出現時載入幣別清單；尚無匯率快照時一併載入匯率
+        case task
     }
 
     // MARK: - Dependencies
@@ -152,26 +152,6 @@ private extension QuoteRateFeature {
     /// - Returns: 接下來要執行的 Effect，沒有就回 `.none`
     func core(state: inout State, action: Action) -> Effect<Action> {
         switch action {
-        case .task:
-            return loadOnAppear(state: &state)
-
-        case .refreshRequested:
-            guard !state.isLoading else {
-                return .none
-            }
-            state.isLoading = true
-            state.errorMessage = nil
-            return loadRates()
-
-        case .pickerTapped:
-            state.destination = .currencyPicker
-            return .none
-
-        case .currencySelected(let code):
-            state.fromCurrency = CurrencyCode(rawValue: code)
-            state.destination = nil
-            return .none
-
         case .destination:
             return .none
 
@@ -189,6 +169,15 @@ private extension QuoteRateFeature {
         case .currencyCodesResponse(.failure):
             return .none
 
+        case .currencySelected(let code):
+            state.fromCurrency = CurrencyCode(rawValue: code)
+            state.destination = nil
+            return .none
+
+        case .pickerTapped:
+            state.destination = .currencyPicker
+            return .none
+
         case .ratesResponse(.success(let snapshot)):
             state.isLoading = false
             state.snapshot = snapshot
@@ -199,6 +188,17 @@ private extension QuoteRateFeature {
             state.isLoading = false
             state.errorMessage = Self.userMessage(for: error)
             return .none
+
+        case .refreshRequested:
+            guard !state.isLoading else {
+                return .none
+            }
+            state.isLoading = true
+            state.errorMessage = nil
+            return loadRates()
+
+        case .task:
+            return loadOnAppear(state: &state)
         }
     }
 

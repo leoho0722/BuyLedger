@@ -14,6 +14,19 @@ import Testing
 /// `OrdersQuery` 的單元測試，逐項斷言各篩選條件、條件交集與日期邊界的行為
 struct OrdersQueryTests {
 
+    // MARK: - Properties
+
+    /// 類別與付款方式篩選共用的兩筆訂單，只有識別值 match 的訂單含「Selected」類別與付款方式
+    private let selectionOrders = [
+        LedgerOrder.fixture(
+            id: "match",
+            date: TestDependencies.fixedNow,
+            categories: ["other", "Selected"],
+            paymentMethod: "Selected"
+        ),
+        LedgerOrder.fixture(id: "other", date: TestDependencies.fixedNow),
+    ]
+
     /// 驗證沒有篩選條件且搜尋文字只有空白與換行時，訂單保留輸入順序，不被篩除
     @Test
     func filteredOrders_沒有篩選與空白搜尋_保留輸入順序() {
@@ -53,10 +66,9 @@ struct OrdersQueryTests {
     @Test(arguments: SelectionCase.allCases)
     func filteredOrders_類別篩選_只保留精確符合者(scenario: SelectionCase) {
         // Given
-        let orders = Self.makeSelectionOrders()
 
         // When
-        let result = filtered(orders: orders, category: scenario.selection)
+        let result = filtered(orders: selectionOrders, category: scenario.selection)
 
         // Then
         #expect(result.map(\.id) == scenario.expectedIDs)
@@ -68,10 +80,9 @@ struct OrdersQueryTests {
     @Test(arguments: SelectionCase.allCases)
     func filteredOrders_付款方式篩選_只保留精確符合者(scenario: SelectionCase) {
         // Given
-        let orders = Self.makeSelectionOrders()
 
         // When
-        let result = filtered(orders: orders, paymentMethod: scenario.selection)
+        let result = filtered(orders: selectionOrders, paymentMethod: scenario.selection)
 
         // Then
         #expect(result.map(\.id) == scenario.expectedIDs)
@@ -83,11 +94,10 @@ struct OrdersQueryTests {
     @Test(arguments: SelectionCase.allCases)
     func filteredOrders_類別與付款方式組合_只保留精確符合者(scenario: SelectionCase) {
         // Given
-        let orders = Self.makeSelectionOrders()
 
         // When
         let result = filtered(
-            orders: orders,
+            orders: selectionOrders,
             status: .status(.confirmed),
             period: .thisMonth,
             category: scenario.selection,
@@ -287,21 +297,6 @@ extension OrdersQueryTests {
 // MARK: - Private Method
 
 private extension OrdersQueryTests {
-
-    /// 建立類別與付款方式篩選共用的兩筆訂單，只有識別值 match 的訂單含「Selected」類別與付款方式
-    ///
-    /// - Returns: 符合與不符合篩選值的兩筆訂單
-    static func makeSelectionOrders() -> [LedgerOrder] {
-        [
-            LedgerOrder.fixture(
-                id: "match",
-                date: TestDependencies.fixedNow,
-                categories: ["other", "Selected"],
-                paymentMethod: "Selected"
-            ),
-            LedgerOrder.fixture(id: "other", date: TestDependencies.fixedNow),
-        ]
-    }
 
     /// 執行固定時間與 UTC 行事曆的訂單篩選，省略的條件代表未選取
     ///

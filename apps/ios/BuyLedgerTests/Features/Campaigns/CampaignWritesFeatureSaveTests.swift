@@ -44,7 +44,7 @@ struct CampaignWritesFeatureSaveTests {
         )
         let campaigns = Shared(
             value: scenario.isEditing
-                ? [older, CampaignWritesFeatureTestSupport.campaign, newer]
+                ? [older, CampaignWritesFeatureTestSupport.campaign(), newer]
                 : [older, newer]
         )
         let reminder = scenario.hasReminder ? CampaignWritesFeatureTestSupport.reminder : nil
@@ -79,9 +79,9 @@ struct CampaignWritesFeatureSaveTests {
     @Test
     func saveRequested_儲存失敗_清單不變且不送儲存完成() async {
         // Given
-        var saved = CampaignWritesFeatureTestSupport.campaign
+        var saved = CampaignWritesFeatureTestSupport.campaign()
         saved.name = "新團"
-        let campaigns = Shared(value: [CampaignWritesFeatureTestSupport.campaign])
+        let campaigns = Shared(value: [CampaignWritesFeatureTestSupport.campaign()])
         let plan = CampaignSavePlan(
             campaign: saved,
             rename: .init(from: "原團", to: "新團"),
@@ -108,7 +108,7 @@ struct CampaignWritesFeatureSaveTests {
         await store.receive(\.delegate, .failed(.save))
         await store.finish()
         #expect(calls.value == [saved])
-        #expect(campaigns.wrappedValue == [CampaignWritesFeatureTestSupport.campaign])
+        #expect(campaigns.wrappedValue == [CampaignWritesFeatureTestSupport.campaign()])
     }
 }
 

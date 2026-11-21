@@ -7,7 +7,7 @@
 
 import XCTest
 
-// MARK: - 警告框互動
+// MARK: - Internal Method
 
 /// Alert 的定位與斷言 helper
 extension XCUIApplication {
@@ -45,11 +45,7 @@ extension XCUIApplication {
         guard alerts.firstMatch.exists else {
             try stopWithDiagnostics("畫面上沒有呈現任何 alert，無法比對訊息", file: file, line: line)
         }
-        try stopWithDiagnostics(
-            "alert 訊息不含預期文字：\(substring)",
-            file: file,
-            line: line
-        )
+        try stopWithDiagnostics("alert 訊息不含預期文字：\(substring)", file: file, line: line)
     }
 
     /// 點目前 alert 中指定 identifier 的按鈕
@@ -59,9 +55,9 @@ extension XCUIApplication {
     ///   - timeout: 等待按鈕可互動的秒數
     ///   - file: 失敗時回報的來源檔案
     ///   - line: 失敗時回報的來源行號
+    /// - Throws: 必要的 UI 操作或前置條件失敗時丟出測試錯誤
     /// - Note: 框線不穩時照樣點擊
     /// - Note: 首次點擊後 alert 仍在且位置改變時重試一次
-    /// - Throws: 必要的 UI 操作或前置條件失敗時丟出測試錯誤
     func tapAlertButton(
         _ identifier: String,
         timeout: TimeInterval = 10,
@@ -86,9 +82,9 @@ extension XCUIApplication {
     ///   - timeout: 等待按鈕可互動的秒數
     ///   - file: 失敗時回報的來源檔案
     ///   - line: 失敗時回報的來源行號
+    /// - Throws: 必要的 UI 操作或前置條件失敗時丟出測試錯誤
     /// - Note: 框線不穩時照樣點擊
     /// - Note: 首次點擊後 alert 仍在且位置改變時重試一次
-    /// - Throws: 必要的 UI 操作或前置條件失敗時丟出測試錯誤
     func tapAlertButton(
         label: String,
         timeout: TimeInterval = 10,
@@ -114,7 +110,7 @@ extension XCUIApplication {
     }
 }
 
-// MARK: - 警告框按鈕處理
+// MARK: - Private Method
 
 private extension XCUIApplication {
 
@@ -140,11 +136,7 @@ private extension XCUIApplication {
         // 鍵盤升起會讓 alert 上移，點擊前等框線穩定；逾時仍不穩時照樣點擊
         // 表單位置已變動時仍需嘗試點擊，避免等待結果中止重試流程
         // 框線逾時仍照常點擊
-        _ = button.waitUntilStableAndHittable(
-            timeout: 2,
-            sampleInterval: 0.2,
-            requiredSamples: 3
-        )
+        _ = button.waitUntilStableAndHittable(timeout: 2, sampleInterval: 0.2, requiredSamples: 3)
         guard let frameBeforeTap = button.snapshotFrame else {
             try stopWithDiagnostics("Alert 按鈕框線不可用，無法安全點擊", file: file, line: line)
         }
@@ -158,11 +150,7 @@ private extension XCUIApplication {
 
         // 重試前框線不穩時仍需點擊，沿用首次點擊的容錯規則
         // 框線逾時仍照常重試
-        _ = button.waitUntilStableAndHittable(
-            timeout: 2,
-            sampleInterval: 0.2,
-            requiredSamples: 3
-        )
+        _ = button.waitUntilStableAndHittable(timeout: 2, sampleInterval: 0.2, requiredSamples: 3)
         guard let retryFrameBeforeTap = button.snapshotFrame else {
             try stopWithDiagnostics("Alert 按鈕移動後框線不可用，無法安全重試", file: file, line: line)
         }

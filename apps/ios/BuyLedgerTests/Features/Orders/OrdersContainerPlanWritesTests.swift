@@ -126,8 +126,7 @@ struct OrdersContainerPlanWritesTests {
         #expect(outcome.closesEditOf == "A")
     }
 
-    /// 驗證寫入失敗時，依失敗原因決定是否移除已不存在的詳情
-    /// 並以一次性通知顯示對應訊息
+    /// 驗證寫入失敗時，依失敗原因決定是否移除已不存在的詳情，並以一次性通知顯示對應訊息
     ///
     /// - Parameter scenario: 寫入失敗案例，含失敗原因、是否移除詳情與通知訊息
     @Test(arguments: WriteFailureCase.allCases)
@@ -139,7 +138,7 @@ struct OrdersContainerPlanWritesTests {
         let outcome = OrdersContainerPlan.writeResult(.failed(scenario.failure), state: state)
 
         // Then
-        let expected = OrdersFeatureTestSupport.failureNotice(scenario.message)
+        let expected = OrdersPresentationFeatureTestSupport.failureNotice(scenario.message)
         #expect(outcome.shouldPopUnavailableDetails == scenario.shouldPopUnavailableDetails)
         #expect(outcome.notice == expected)
     }

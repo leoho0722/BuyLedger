@@ -52,7 +52,7 @@ struct OrderMergeFeatureTests {
             initialState: OrderMergeFeature.State(
                 primary: primary,
                 orders: orders,
-                dateContext: OrderMergeFeatureTestSupport.fixedDateContext
+                dateContext: OrderMergeFeatureTestSupport.fixedDateContext()
             )
         ) {
             OrderMergeFeature()

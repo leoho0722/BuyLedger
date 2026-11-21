@@ -8,6 +8,7 @@
 import XCTest
 
 /// 設定頁的 Page Object
+@MainActor
 struct SettingsScreen {
 
     // MARK: - Properties
@@ -18,7 +19,6 @@ struct SettingsScreen {
 
 // MARK: - Computed Properties
 
-@MainActor
 extension SettingsScreen {
 
     /// 設定頁的預設幣別列
@@ -30,23 +30,10 @@ extension SettingsScreen {
     var monthlyGoalField: XCUIElement {
         app.textFields[BLAccessibilityID.Settings.monthlyGoalField].firstMatch
     }
-
-    /// 每月目標金額欄目前的文字值
-    ///
-    /// - Parameter timeout: 等待欄位出現的秒數
-    /// - Returns: 目標金額欄的文字值；元素不存在或值不是字串時為 `nil`
-    func monthlyGoalFieldValue(timeout: TimeInterval = 10) -> String? {
-        let field = app.textFields[BLAccessibilityID.Settings.monthlyGoalField]
-        guard field.waitForExistence(timeout: timeout) else {
-            return nil
-        }
-        return field.value as? String
-    }
 }
 
 // MARK: - Internal Method
 
-@MainActor
 extension SettingsScreen {
 
     /// 從「更多」分頁導到設定頁並等待設定根元素就緒
@@ -201,6 +188,18 @@ extension SettingsScreen {
         let field = app.textFields[BLAccessibilityID.Settings.monthlyGoalField]
         try field.dismissNumericKeyboard(in: app, file: file, line: line)
     }
+
+    /// 讀取每月目標金額欄目前的文字值
+    ///
+    /// - Parameter timeout: 等待欄位出現的秒數
+    /// - Returns: 目標金額欄的文字值；元素不存在或值不是字串時為 `nil`
+    func monthlyGoalFieldValue(timeout: TimeInterval = 10) -> String? {
+        let field = app.textFields[BLAccessibilityID.Settings.monthlyGoalField]
+        guard field.waitForExistence(timeout: timeout) else {
+            return nil
+        }
+        return field.value as? String
+    }
 }
 
 // MARK: - ScreenProtocol
@@ -215,7 +214,6 @@ extension SettingsScreen: ScreenProtocol {
 
 // MARK: - Private Method
 
-@MainActor
 private extension SettingsScreen {
 
     /// 以 identifier 命中畫面上的元素 (不限型別)

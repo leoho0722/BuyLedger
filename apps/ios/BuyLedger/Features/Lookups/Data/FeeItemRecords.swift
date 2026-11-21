@@ -56,9 +56,6 @@ extension FeeItemRecords {
 
     /// 以編輯後的設定寫入費用項目並允許改名
     ///
-    /// 名稱不變時覆寫設定；被訂單來源設定引用時不能改計算方式。名稱改變時會連動改寫訂單來源
-    /// 設定與訂單費用清單，新名稱已被使用時依撞名處理方式拒絕或合併，記錄不存在時則新建
-    ///
     /// - Parameters:
     ///   - originalName: 編輯前的費用項目名稱
     ///   - edited: 編輯後的費用項目，名稱已去除前後空白且值已通過檢查
@@ -66,6 +63,9 @@ extension FeeItemRecords {
     ///   - context: 本次寫入使用的資料庫 `context`
     /// - Returns: 寫入成功時帶交易結尾的完整目錄與受影響訂單；被拒絕時帶原因且不寫入資料
     /// - Throws: 讀取失敗時丟出 `PersistenceError.fetchFailed(underlying:)`
+    /// - Note: 名稱不變時覆寫設定；被訂單來源設定引用時不能改計算方式
+    /// - Note: 名稱改變時會連動改寫訂單來源設定與訂單費用清單
+    /// - Note: 新名稱已被使用時依撞名處理方式拒絕或合併，記錄不存在時則新建
     /// - Note: 拒絕都發生在第一個寫入之前
     static func updateFeeItem(
         originalName: String,
@@ -169,9 +169,7 @@ extension FeeItemRecords {
         return .written(FeeItemWriteResult(catalog: catalog, affectedOrders: affectedOrders))
     }
 
-    /// 刪除符合名稱的費用項目記錄並移除訂單來源設定引用
-    ///
-    /// 既有訂單的費用快照與不存在的記錄不變
+    /// 刪除符合名稱的費用項目記錄並移除訂單來源設定引用，既有訂單的費用快照與不存在的記錄不變
     ///
     /// - Parameters:
     ///   - name: 要刪除的費用項目名稱

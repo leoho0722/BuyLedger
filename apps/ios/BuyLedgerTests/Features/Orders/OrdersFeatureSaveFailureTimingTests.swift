@@ -20,7 +20,9 @@ struct OrdersFeatureSaveFailureTimingTests {
     @Test
     func formSheetDismissed_儲存失敗先於關閉回呼到達_關閉後才呈現通知() async {
         // Given
-        let notice = OrdersFeatureTestSupport.failureNotice("orders.general.message.orderSavedTry")
+        let notice = OrdersPresentationFeatureTestSupport.failureNotice(
+            "orders.general.message.orderSavedTry"
+        )
         var initial = makeSaveTimingState()
         initial.presentation.destination = nil
         initial.presentation.queue.isFormClosing = true
@@ -92,16 +94,20 @@ struct OrdersFeatureSaveFailureTimingTests {
         await store.receive(\.writes.delegate.failed)
         await store.receive(
             \.presentation.noticeRequested,
-            OrdersFeatureTestSupport.failureNotice("orders.general.message.orderSavedTry")
+            OrdersPresentationFeatureTestSupport.failureNotice(
+                "orders.general.message.orderSavedTry"
+            )
         ) {
-            $0.presentation.notice = OrdersFeatureTestSupport.failureNotice(
+            $0.presentation.notice = OrdersPresentationFeatureTestSupport.failureNotice(
                 "orders.general.message.orderSavedTry"
             )
         }
         #expect(store.state.orders == [])
         #expect(
             store.state.presentation.notice
-                == OrdersFeatureTestSupport.failureNotice("orders.general.message.orderSavedTry")
+                == OrdersPresentationFeatureTestSupport.failureNotice(
+                    "orders.general.message.orderSavedTry"
+                )
         )
         #expect(store.state.presentation.queue.isFormClosing == false)
         #expect(store.state.presentation.queue.isAwaitingMergeConfirmation == false)

@@ -52,8 +52,7 @@ struct LookupRenameFormFeatureTests {
         #expect(store.state.isNameFieldFocused == true)
     }
 
-    /// 驗證顯示捨棄確認彈窗時，畫面送出 `isDiscardConfirmationPresented` 自己的 binding action，
-    /// `State` 記錄為顯示中
+    /// 驗證顯示捨棄確認彈窗時，畫面送出 `isDiscardConfirmationPresented` 自己的 binding action，`State` 記錄為顯示中
     ///
     /// - Note: 畫面綁定 `$store.isDiscardConfirmationPresented`
     @Test

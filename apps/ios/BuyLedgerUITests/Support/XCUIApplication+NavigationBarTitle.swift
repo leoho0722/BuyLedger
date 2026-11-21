@@ -8,7 +8,7 @@
 import Foundation
 import XCTest
 
-// MARK: - 導覽列標題讀取
+// MARK: - Internal Method
 
 /// 依目前畫面顯示的標題查詢系統導覽列
 @MainActor

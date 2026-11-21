@@ -6,7 +6,7 @@
 //
 
 import ComposableArchitecture
-import Foundation
+import SwiftUI
 import Testing
 
 @testable import BuyLedger
@@ -14,10 +14,24 @@ import Testing
 /// `CampaignPresentationQueue` 的單元測試，涵蓋目的地開啟、表單關閉中與可呈現時的通知流程
 struct CampaignPresentationQueueTests {
 
+    // MARK: - Properties
+
+    /// 開啟中的新增表單
+    private let openForm = CampaignPresentationFeature.Destination.State.edit(
+        CampaignEditFeature.State(
+            id: UUID(0),
+            currentDate: Date(timeIntervalSince1970: 0),
+            reminderTimestamp: Date(timeIntervalSince1970: 0)
+        )
+    )
+
     /// 驗證沒有目的地且表單未關閉時，通知直接設進獨立通知狀態，不經暫存
     @Test
     func present_沒有目的地_直接呈現通知() {
         // Given
+        let firstNotice = CampaignPresentationFeatureTestSupport.failureAlert(
+            "campaigns.general.message.campaignSavedTry"
+        )
         var queue = CampaignPresentationQueue()
         let destination: CampaignPresentationFeature.Destination.State? = nil
         var notice: AlertState<CampaignPresentationFeature.Destination.Alert>?
@@ -35,6 +49,12 @@ struct CampaignPresentationQueueTests {
     @Test
     func present_提示顯示中收到新通知_保留原提示() {
         // Given
+        let firstNotice = CampaignPresentationFeatureTestSupport.failureAlert(
+            "campaigns.general.message.campaignSavedTry"
+        )
+        let secondNotice = CampaignPresentationFeatureTestSupport.failureAlert(
+            "campaigns.general.message.campaignSettledTry"
+        )
         var queue = CampaignPresentationQueue()
         let destination: CampaignPresentationFeature.Destination.State? = nil
         var notice: AlertState<CampaignPresentationFeature.Destination.Alert>? = firstNotice
@@ -51,6 +71,9 @@ struct CampaignPresentationQueueTests {
     @Test
     func present_表單開啟中_暫存通知且表單維持開啟() {
         // Given
+        let firstNotice = CampaignPresentationFeatureTestSupport.failureAlert(
+            "campaigns.general.message.campaignSavedTry"
+        )
         var queue = CampaignPresentationQueue()
         let destination: CampaignPresentationFeature.Destination.State? = openForm
         var notice: AlertState<CampaignPresentationFeature.Destination.Alert>?
@@ -68,8 +91,11 @@ struct CampaignPresentationQueueTests {
     @Test
     func present_確認框開啟中_暫存通知且確認框保留() {
         // Given
+        let firstNotice = CampaignPresentationFeatureTestSupport.failureAlert(
+            "campaigns.general.message.campaignSavedTry"
+        )
         var queue = CampaignPresentationQueue()
-        let destination = CampaignFeatureTestSupport.deletionAlert(id: "C1", name: "開團")
+        let destination = CampaignPresentationFeatureTestSupport.deletionAlert(id: "C1", name: "開團")
         var notice: AlertState<CampaignPresentationFeature.Destination.Alert>?
 
         // When
@@ -85,6 +111,9 @@ struct CampaignPresentationQueueTests {
     @Test
     func present_表單關閉中_暫存通知而不設進目的地() {
         // Given
+        let firstNotice = CampaignPresentationFeatureTestSupport.failureAlert(
+            "campaigns.general.message.campaignSavedTry"
+        )
         var queue = CampaignPresentationQueue()
         queue.isFormClosing = true
         let destination: CampaignPresentationFeature.Destination.State? = nil
@@ -103,6 +132,12 @@ struct CampaignPresentationQueueTests {
     @Test
     func present_關閉中連續兩則_只保留最新一則() {
         // Given
+        let firstNotice = CampaignPresentationFeatureTestSupport.failureAlert(
+            "campaigns.general.message.campaignSavedTry"
+        )
+        let secondNotice = CampaignPresentationFeatureTestSupport.failureAlert(
+            "campaigns.general.message.campaignSettledTry"
+        )
         var queue = CampaignPresentationQueue()
         queue.isFormClosing = true
         let destination: CampaignPresentationFeature.Destination.State? = nil
@@ -160,6 +195,9 @@ struct CampaignPresentationQueueTests {
     @Test
     func finishFormClosing_有暫存通知_移進通知並清空暫存() {
         // Given
+        let firstNotice = CampaignPresentationFeatureTestSupport.failureAlert(
+            "campaigns.general.message.campaignSavedTry"
+        )
         var queue = CampaignPresentationQueue()
         queue.isFormClosing = true
         queue.pendingNotice = firstNotice
@@ -197,6 +235,9 @@ struct CampaignPresentationQueueTests {
     @Test
     func finishFormClosing_通知已移出後再次呼叫_維持原通知() {
         // Given
+        let firstNotice = CampaignPresentationFeatureTestSupport.failureAlert(
+            "campaigns.general.message.campaignSavedTry"
+        )
         var queue = CampaignPresentationQueue()
         let destination: CampaignPresentationFeature.Destination.State? = nil
         var notice: AlertState<CampaignPresentationFeature.Destination.Alert>? = firstNotice
@@ -213,6 +254,9 @@ struct CampaignPresentationQueueTests {
     @Test
     func finishFormClosing_目的地又開了新表單_暫存通知繼續等待() {
         // Given
+        let firstNotice = CampaignPresentationFeatureTestSupport.failureAlert(
+            "campaigns.general.message.campaignSavedTry"
+        )
         var queue = CampaignPresentationQueue()
         queue.isFormClosing = true
         queue.pendingNotice = firstNotice
@@ -232,10 +276,13 @@ struct CampaignPresentationQueueTests {
     @Test
     func finishFormClosing_確認框仍開啟_暫存通知繼續等待() {
         // Given
+        let firstNotice = CampaignPresentationFeatureTestSupport.failureAlert(
+            "campaigns.general.message.campaignSavedTry"
+        )
         var queue = CampaignPresentationQueue()
         queue.isFormClosing = true
         queue.pendingNotice = firstNotice
-        let destination = CampaignFeatureTestSupport.deletionAlert(id: "C1", name: "開團")
+        let destination = CampaignPresentationFeatureTestSupport.deletionAlert(id: "C1", name: "開團")
         var notice: AlertState<CampaignPresentationFeature.Destination.Alert>?
 
         // When
@@ -251,6 +298,9 @@ struct CampaignPresentationQueueTests {
     @Test
     func presentPendingNotice_目的地已關閉_呈現通知並清空佇列() {
         // Given
+        let firstNotice = CampaignPresentationFeatureTestSupport.failureAlert(
+            "campaigns.general.message.campaignSavedTry"
+        )
         var queue = CampaignPresentationQueue()
         queue.pendingNotice = firstNotice
         var notice: AlertState<CampaignPresentationFeature.Destination.Alert>?
@@ -262,47 +312,5 @@ struct CampaignPresentationQueueTests {
         #expect(notice == firstNotice)
         #expect(queue.pendingNotice == nil)
         #expect(queue.isFormClosing == false)
-    }
-}
-
-// MARK: - Private Method
-
-private extension CampaignPresentationQueueTests {
-
-    /// 提示「操作失敗」的 alert，內文為開團儲存失敗
-    var firstNotice: AlertState<CampaignPresentationFeature.Destination.Alert> {
-        AlertState {
-            TextState("orders.list.label.operationFailed")
-        } actions: {
-            ButtonState(role: .cancel) {
-                TextState("orders.merge.label.ok")
-            }
-        } message: {
-            TextState("campaigns.general.message.campaignSavedTry")
-        }
-    }
-
-    /// 第二則測試通知，內容與第一則不同
-    var secondNotice: AlertState<CampaignPresentationFeature.Destination.Alert> {
-        AlertState {
-            TextState("orders.list.label.operationFailed")
-        } actions: {
-            ButtonState(role: .cancel) {
-                TextState("orders.merge.label.ok")
-            }
-        } message: {
-            TextState("campaigns.general.message.campaignSettledTry")
-        }
-    }
-
-    /// 開啟中的新增表單
-    var openForm: CampaignPresentationFeature.Destination.State {
-        .edit(
-            CampaignEditFeature.State(
-                id: UUID(0),
-                currentDate: Date(timeIntervalSince1970: 0),
-                reminderTimestamp: Date(timeIntervalSince1970: 0)
-            )
-        )
     }
 }

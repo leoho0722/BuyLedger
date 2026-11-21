@@ -10,12 +10,14 @@ import Foundation
 /// 服務擁有權守門測試共用的服務宣告片段
 enum ServiceOwnershipFixtures {}
 
-// MARK: - Computed Properties
+// MARK: - Internal Method
 
 extension ServiceOwnershipFixtures {
 
-    /// 引用案例共用的服務宣告清單，擁有者由各檔的字面值路徑決定
-    static var referenceServices: [ServiceOwnershipModels.SourceFile] {
+    /// 建立引用案例共用的服務宣告清單，擁有者由各檔的字面值路徑決定
+    ///
+    /// - Returns: 引用案例共用的服務宣告
+    static func referenceServices() -> [ServiceOwnershipModels.SourceFile] {
         [
             serviceSource(
                 path: "Features/Orders/Data/Order/OrderService+Dependency.swift",
@@ -42,11 +44,6 @@ extension ServiceOwnershipFixtures {
             ),
         ]
     }
-}
-
-// MARK: - Internal Method
-
-extension ServiceOwnershipFixtures {
 
     /// 以測試字面值組成一個服務的依賴宣告片段，不執行片段程式碼
     ///

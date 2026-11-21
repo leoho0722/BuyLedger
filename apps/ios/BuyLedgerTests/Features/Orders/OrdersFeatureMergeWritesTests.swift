@@ -46,6 +46,9 @@ struct OrdersFeatureMergeWritesTests {
         )
         let sourceA = LedgerOrder.fixture(id: "A", status: .merged, categories: ["美妝"])
         let sourceB = LedgerOrder.fixture(id: "B", status: .merged, categories: ["食品"])
+        let notice = OrdersPresentationFeatureTestSupport.failureNotice(
+            "orders.general.message.mergedOrderSaved"
+        )
         let clock = TestClock()
         let failingMerge: OrderService.MergeOrders = { _, _ throws(OrderError) in
             do {
@@ -96,13 +99,8 @@ struct OrdersFeatureMergeWritesTests {
             }
         }
         await store.receive(\.writes.delegate, .failed(.merge))
-        await store.receive(
-            \.presentation.noticeRequested,
-            OrdersFeatureTestSupport.failureNotice("orders.general.message.mergedOrderSaved")
-        ) {
-            $0.presentation.queue.pendingNotice = OrdersFeatureTestSupport.failureNotice(
-                "orders.general.message.mergedOrderSaved"
-            )
+        await store.receive(\.presentation.noticeRequested, notice) {
+            $0.presentation.queue.pendingNotice = notice
         }
         #expect(store.state.orders == [original, other])
         #expect(store.state.detail.path.isEmpty)
@@ -115,7 +113,7 @@ struct OrdersFeatureMergeWritesTests {
         // Given
         let original = LedgerOrder.fixture(id: "A", categories: ["美妝"])
         let other = LedgerOrder.fixture(id: "B", status: .shipping, categories: ["食品"])
-        let notice = OrdersFeatureTestSupport.failureNotice(
+        let notice = OrdersPresentationFeatureTestSupport.failureNotice(
             "orders.general.message.mergedOrderSaved"
         )
         var initial = OrdersFeature.State()

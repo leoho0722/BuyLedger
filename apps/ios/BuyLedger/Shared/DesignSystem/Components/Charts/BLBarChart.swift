@@ -27,12 +27,10 @@ struct BLBarChart: View {
     @ScaledMetric(relativeTo: .caption2)
     private var scaledLabelSpacing: CGFloat = Layout.minLabelSpacing
 
-    /// 圖表無障礙描述的 X 軸標題；`nil` 時依環境 `locale` 解析預設文字；
-    /// `AXChartDescriptor` 不會翻譯，呼叫端傳入字串時應已本地化
+    /// 圖表無障礙描述的 X 軸標題；`nil` 時依環境 `locale` 解析預設文字；`AXChartDescriptor` 不會翻譯，呼叫端傳入字串時應已本地化
     var axisXTitle: String? = nil
 
-    /// 圖表無障礙描述的 Y 軸標題；`nil` 時依環境 `locale` 解析預設文字；
-    /// `AXChartDescriptor` 不會翻譯，呼叫端傳入字串時應已本地化
+    /// 圖表無障礙描述的 Y 軸標題；`nil` 時依環境 `locale` 解析預設文字；`AXChartDescriptor` 不會翻譯，呼叫端傳入字串時應已本地化
     var axisYTitle: String? = nil
 
     /// 長條圖要呈現的資料
@@ -41,8 +39,7 @@ struct BLBarChart: View {
     /// 是否啟用水平捲動；預設關閉
     var isScrollEnabled: Bool = false
 
-    /// 圖表資料序列名稱；`nil` 時依環境 `locale` 解析預設文字；
-    /// `AXChartDescriptor` 不會翻譯，呼叫端傳入字串時應已本地化
+    /// 圖表資料序列名稱；`nil` 時依環境 `locale` 解析預設文字；`AXChartDescriptor` 不會翻譯，呼叫端傳入字串時應已本地化
     var seriesName: String? = nil
 
     // MARK: - Body

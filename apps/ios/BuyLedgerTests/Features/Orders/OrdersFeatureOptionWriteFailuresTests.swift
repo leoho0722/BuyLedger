@@ -33,7 +33,7 @@ struct OrdersFeatureOptionWriteFailuresTests {
             name: "香氛",
             flags: .none
         )
-        let notice = OrdersFeatureTestSupport.failureNotice(
+        let notice = OrdersPresentationFeatureTestSupport.failureNotice(
             "orders.general.message.categoryAddedTry"
         )
 
@@ -53,7 +53,7 @@ struct OrdersFeatureOptionWriteFailuresTests {
     @Test
     func formSheetDismissed_新增類別寫入失敗後表單關好_才呈現失敗通知() async {
         // Given
-        let notice = OrdersFeatureTestSupport.failureNotice(
+        let notice = OrdersPresentationFeatureTestSupport.failureNotice(
             "orders.general.message.categoryAddedTry"
         )
         var initial = OrdersFeatureTestSupport.makeOptionState()

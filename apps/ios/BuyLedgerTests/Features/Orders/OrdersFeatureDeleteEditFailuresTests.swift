@@ -37,12 +37,12 @@ struct OrdersFeatureDeleteEditFailuresTests {
             calendar: TestDependencies.fixedCalendar
         )
         state.presentation.destination = .alert(
-            OrdersFeatureTestSupport.expectedDeletionConfirmation(
+            OrdersPresentationFeatureTestSupport.deletionConfirmation(
                 orderID: original.id,
                 customerName: original.customer.name
             )
         )
-        let writeFailureAlert = OrdersFeatureTestSupport.failureNotice(
+        let writeFailureAlert = OrdersPresentationFeatureTestSupport.failureNotice(
             "orders.general.message.orderDeletedTry"
         )
 
@@ -110,7 +110,7 @@ struct OrdersFeatureDeleteEditFailuresTests {
             try await service.fetchOrders().map(LedgerOrder.normalizingItemIdentifiers)
         }
         let persistedOrders = LedgerOrder.sampleOrders.map(LedgerOrder.normalizingItemIdentifiers)
-        let writeFailureAlert = OrdersFeatureTestSupport.failureNotice(
+        let writeFailureAlert = OrdersPresentationFeatureTestSupport.failureNotice(
             "orders.general.message.orderSavedTry"
         )
 

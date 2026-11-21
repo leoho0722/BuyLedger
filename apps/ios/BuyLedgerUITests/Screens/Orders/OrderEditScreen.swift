@@ -8,6 +8,7 @@
 import XCTest
 
 /// 訂單編輯表單的 Page Object
+@MainActor
 struct OrderEditScreen {
 
     // MARK: - Properties
@@ -18,7 +19,6 @@ struct OrderEditScreen {
 
 // MARK: - Computed Properties
 
-@MainActor
 extension OrderEditScreen {
 
     /// 可及性樹中符合訂單編輯表單根識別值的元素數量
@@ -123,7 +123,6 @@ extension OrderEditScreen {
 
 // MARK: - Internal Method
 
-@MainActor
 extension OrderEditScreen {
 
     /// 等待儲存按鈕可用
@@ -598,7 +597,7 @@ extension OrderEditScreen {
 
 extension OrderEditScreen: ScreenProtocol {
 
-    /// 判定編輯表單已就緒的根 identifier (表單捲動容器)
+    /// 編輯表單捲動容器的識別碼，取自 `BLAccessibilityID.OrderEdit.root`
     var rootIdentifier: String {
         BLAccessibilityID.OrderEdit.root
     }
@@ -606,7 +605,6 @@ extension OrderEditScreen: ScreenProtocol {
 
 // MARK: - Private Method
 
-@MainActor
 private extension OrderEditScreen {
 
     /// 表單工具列的儲存按鈕

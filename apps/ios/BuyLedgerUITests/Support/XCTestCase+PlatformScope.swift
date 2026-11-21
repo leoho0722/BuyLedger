@@ -7,7 +7,7 @@
 
 import XCTest
 
-// MARK: - 版面判定型別
+// MARK: - Nested Types
 
 extension XCTestCase {
 
@@ -22,7 +22,7 @@ extension XCTestCase {
     }
 }
 
-// MARK: - 版面適用範圍
+// MARK: - Internal Method
 
 @MainActor
 extension XCTestCase {
@@ -223,7 +223,7 @@ extension XCTestCase {
     }
 }
 
-// MARK: - 前景版面量測
+// MARK: - Private Method
 
 @MainActor
 private extension XCTestCase {
@@ -307,22 +307,6 @@ private extension XCTestCase {
         return visibleFrame(of: emptyState, in: app)
     }
 
-    /// 依序尋找第一個可互動且位於視窗內的錨點
-    ///
-    /// - Parameters:
-    ///   - identifiers: 錨點的 accessibility identifiers
-    ///   - app: 受測 App
-    /// - Returns: 第一個可見錨點與視窗的交集；皆不可見時為 `nil`
-    func foregroundAnchorFrame(for identifiers: [String], in app: XCUIApplication) -> CGRect? {
-        for identifier in identifiers {
-            let element = app.descendants(matching: .any)[identifier].firstMatch
-            if element.isHittableOnScreen, let frame = visibleFrame(of: element, in: app) {
-                return frame
-            }
-        }
-        return nil
-    }
-
     /// 取得元素框線與 App 視窗相交後的有效框線
     ///
     /// - Parameters:
@@ -352,6 +336,43 @@ private extension XCTestCase {
     /// - Note: 不退回容器本身；空狀態容器在 iPadOS 27 會延伸到清單欄底下，其框線不代表詳情欄
     func emptyStatePrompt(in app: XCUIApplication, containerIdentifier: String) -> XCUIElement {
         app.descendants(matching: .any)[containerIdentifier].firstMatch.staticTexts.firstMatch
+    }
+
+    /// 依序尋找第一個可互動且位於視窗內的錨點
+    ///
+    /// - Parameters:
+    ///   - identifiers: 錨點的 accessibility identifiers
+    ///   - app: 受測 App
+    /// - Returns: 第一個可見錨點與視窗的交集；皆不可見時為 `nil`
+    func foregroundAnchorFrame(for identifiers: [String], in app: XCUIApplication) -> CGRect? {
+        for identifier in identifiers {
+            let element = app.descendants(matching: .any)[identifier].firstMatch
+            if element.isHittableOnScreen, let frame = visibleFrame(of: element, in: app) {
+                return frame
+            }
+        }
+        return nil
+    }
+
+    /// 取得 More 可呈現的工具根與識別碼
+    ///
+    /// - Parameter app: 受測 App
+    /// - Returns: 依工具順序排列的根識別碼與元素
+    func moreDetailRoots(in app: XCUIApplication) -> [(identifier: String, element: XCUIElement)] {
+        // 「更多」工具詳情欄的根 identifier，依工具順序排列
+        let detailRoots: [String] = [
+            BLAccessibilityID.Fx.root,
+            BLAccessibilityID.Quote.root,
+            BLAccessibilityID.Settings.root,
+            BLAccessibilityID.Customers.listRoot,
+            BLAccessibilityID.LookupManagement.root,
+        ]
+        return detailRoots.map {
+            (
+                identifier: $0,
+                element: app.descendants(matching: .any).matching(identifier: $0).firstMatch
+            )
+        }
     }
 
     /// 從工具根的前 10 個文字與前 10 個 cell 取第一個可互動且位於視窗內的框線
@@ -385,26 +406,5 @@ private extension XCTestCase {
             }
         }
         return (nil, sampledElementCount)
-    }
-
-    /// 取得 More 可呈現的工具根與識別碼
-    ///
-    /// - Parameter app: 受測 App
-    /// - Returns: 依工具順序排列的根識別碼與元素
-    func moreDetailRoots(in app: XCUIApplication) -> [(identifier: String, element: XCUIElement)] {
-        // 「更多」工具詳情欄的根 identifier，依工具順序排列
-        let detailRoots: [String] = [
-            BLAccessibilityID.Fx.root,
-            BLAccessibilityID.Quote.root,
-            BLAccessibilityID.Settings.root,
-            BLAccessibilityID.Customers.listRoot,
-            BLAccessibilityID.LookupManagement.root,
-        ]
-        return detailRoots.map {
-            (
-                identifier: $0,
-                element: app.descendants(matching: .any).matching(identifier: $0).firstMatch
-            )
-        }
     }
 }

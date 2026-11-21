@@ -19,7 +19,7 @@ struct OrdersFeatureMergePrefillTests {
     @Test
     func presentation_合併預填草稿未修改_取消直接關閉() async {
         // Given
-        let fixture = Self.makeMergePrefillFixture()
+        let fixture = makeMergePrefillFixture()
         var initial = fixture.initial
         initial.presentation.destination = .edit(fixture.expected)
         let store = TestStore(initialState: initial) {
@@ -43,15 +43,14 @@ struct OrdersFeatureMergePrefillTests {
         #expect(store.state.orders == fixture.orders)
     }
 
-    /// 驗證合併確認表單輸入客戶名稱時，畫面送出整份草稿的 binding action，才判定為已修改，
-    /// 保留的照片不計為變更
+    /// 驗證合併確認表單輸入客戶名稱時，畫面送出整份草稿的 binding action，才判定為已修改，保留的照片不計為變更
     ///
     /// - Note: 畫面綁定 `$store.draft.customerName`，巢狀欄位送出的是整個 `draft`；
     ///   未修改時的對照見 `presentation_合併預填草稿未修改_取消直接關閉`
     @Test
     func presentation_合併確認修改顧客名稱_才判定已修改() async {
         // Given
-        let fixture = Self.makeMergePrefillFixture()
+        let fixture = makeMergePrefillFixture()
         var initial = fixture.initial
         initial.presentation.destination = .edit(fixture.expected)
         var editedDraft = fixture.expected.draft
@@ -105,7 +104,7 @@ private extension OrdersFeatureMergePrefillTests {
     /// 建立兩筆韓圓訂單與金額為字面值的預期表單，預期表單不由合併結果算出
     ///
     /// - Returns: 訂單分頁初始狀態、初始訂單與預期的表單狀態
-    static func makeMergePrefillFixture() -> MergePrefillFixture {
+    func makeMergePrefillFixture() -> MergePrefillFixture {
         let primary = LedgerOrder.fixture(
             id: "PRIMARY",
             currency: .krw,

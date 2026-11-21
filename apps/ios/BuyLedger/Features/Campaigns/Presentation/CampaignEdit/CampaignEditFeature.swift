@@ -137,7 +137,7 @@ struct CampaignEditFeature {
     // MARK: - Action
 
     /// 表單可處理的事件
-    enum Action: BindableAction, Equatable {
+    enum Action: BindableAction {
 
         /// `SwiftUI` 雙向繫結事件
         ///
@@ -271,8 +271,6 @@ extension CampaignEditFeature.Destination.State {
 
 extension CampaignEditFeature.Destination.State: Equatable {}
 
-extension CampaignEditFeature.Destination.Action: Equatable {}
-
 // MARK: - Private Method
 
 private extension CampaignEditFeature {
@@ -302,9 +300,7 @@ private extension CampaignEditFeature {
 
         case .view(.cancelButtonTapped):
             guard state.isDirty else {
-                return .run { _ in
-                    await dismiss()
-                }
+                return .run { _ in await dismiss() }
             }
             state.destination = .discardConfirmation()
             return .none
@@ -313,9 +309,7 @@ private extension CampaignEditFeature {
             return .none
 
         case .destination(.presented(.alert(.discard))):
-            return .run { _ in
-                await dismiss()
-            }
+            return .run { _ in await dismiss() }
 
         case .destination:
             return .none

@@ -16,7 +16,7 @@ struct CampaignSavePlanTests {
     // MARK: - Properties
 
     /// 含結算日期的原始開團，用來確認編輯時不清除結算日期
-    private static let original = Campaign.fixture(
+    private let originalCampaign = Campaign.fixture(
         id: "ORIGINAL",
         name: "原團",
         openDate: Date(timeIntervalSince1970: 1_000),
@@ -33,7 +33,7 @@ struct CampaignSavePlanTests {
     func make_新增_組出新識別值與空結算日期() throws {
         // Given
         let calendar = try TestDependencies.makeUTCCalendar()
-        let request = Self.makeEditedRequest(original: nil)
+        let request = makeEditedRequest(original: nil)
         let expected = Campaign(
             id: "NEW-ID",
             name: "新團",
@@ -64,7 +64,7 @@ struct CampaignSavePlanTests {
     func make_編輯_保留原識別值與結算日期() throws {
         // Given
         let calendar = try TestDependencies.makeUTCCalendar()
-        let request = Self.makeEditedRequest(original: Self.original)
+        let request = makeEditedRequest(original: originalCampaign)
         let expected = Campaign(
             id: "ORIGINAL",
             name: "新團",
@@ -97,14 +97,14 @@ struct CampaignSavePlanTests {
         // Given
         let calendar = try TestDependencies.makeUTCCalendar()
         let original = scenario.originalName.map { name in
-            var campaign = Self.original
+            var campaign = originalCampaign
             campaign.name = name
             return campaign
         }
         let request = CampaignEditFeature.SaveRequest(
             original: original,
             name: scenario.newName,
-            draft: Self.draft(original: original)
+            draft: draft(original: original)
         )
 
         // When
@@ -127,11 +127,11 @@ struct CampaignSavePlanTests {
     func make_提醒意圖與既有連結_組出完整請求或略過(scenario: ReminderCase) throws {
         // Given
         let calendar = try TestDependencies.makeUTCCalendar()
-        var draft = Self.draft(original: Self.original)
+        var draft = self.draft(original: originalCampaign)
         draft.wantsReminder = scenario.isReminderWanted
         draft.reminderTimestamp = scenario.timestamp
         let request = CampaignEditFeature.SaveRequest(
-            original: Self.original,
+            original: originalCampaign,
             name: scenario.name,
             draft: draft
         )
@@ -284,8 +284,8 @@ private extension CampaignSavePlanTests {
     ///
     /// - Parameter original: 要編輯的原開團；`nil` 表示新增
     /// - Returns: 名稱與備註待去除頭尾空白的儲存請求
-    static func makeEditedRequest(original: Campaign?) -> CampaignEditFeature.SaveRequest {
-        var draft = Self.draft(original: original)
+    func makeEditedRequest(original: Campaign?) -> CampaignEditFeature.SaveRequest {
+        var draft = self.draft(original: original)
         draft.name = "  新團  "
         draft.openDate = Date(timeIntervalSince1970: 4_000)
         draft.closeDate = Date(timeIntervalSince1970: 5_000)
@@ -298,7 +298,7 @@ private extension CampaignSavePlanTests {
     ///
     /// - Parameter original: 草稿的原開團；`nil` 表示新增
     /// - Returns: 使用固定日期與提醒時間的草稿
-    static func draft(original: Campaign?) -> CampaignDraft {
+    func draft(original: Campaign?) -> CampaignDraft {
         CampaignDraft(
             original: original,
             currentDate: Date(timeIntervalSince1970: 0),

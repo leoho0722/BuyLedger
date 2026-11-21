@@ -7,8 +7,7 @@
 
 import ComposableArchitecture
 
-/// 將無法開啟的資料庫 store 移到隔離備份目錄；
-/// 正式實作在 `liveValue`、Preview 在 `previewValue`、測試預設值在 `testValue`
+/// 將無法開啟的資料庫 store 移到隔離備份目錄；正式實作在 `liveValue`、Preview 在 `previewValue`、測試預設值在 `testValue`
 struct PersistenceRecoveryService: Sendable {
 
     // MARK: - Properties
@@ -32,8 +31,9 @@ extension PersistenceRecoveryService {
 
 extension PersistenceRecoveryService: DependencyKey {
 
-    /// 正式 App 委由 Database 隔離 store，位置依 Database 建立時指定的 `storeLocation`；
-    /// 必須是 computed property，測試才能用 `withDependencies` 換掉 Database
+    /// 正式 App 委由 Database 隔離 store，位置依 Database 建立時指定的 `storeLocation`
+    ///
+    /// - Note: 必須是 computed property，測試才能用 `withDependencies` 換掉 Database
     static var liveValue: Self {
         @Dependency(\.buyLedgerDatabase) var database
         return Self(

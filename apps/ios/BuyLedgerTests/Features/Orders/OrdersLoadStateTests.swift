@@ -118,7 +118,7 @@ struct OrdersLoadStateTests {
     func rootRequest_重新載入成功_恢復訂單內容() async {
         // Given
         let order = LedgerOrder.fixture(id: "RETRY-1")
-        let initial = Self.makeRetryState()
+        let initial = makeRetryState()
         let store = TestStore(initialState: initial) {
             OrdersFeature()
         } withDependencies: {
@@ -209,7 +209,7 @@ struct OrdersLoadStateTests {
             }
             return try result.get()
         }
-        let initial = Self.makeRetryState()
+        let initial = makeRetryState()
         let store = TestStore(initialState: initial) {
             OrdersFeature()
         } withDependencies: {
@@ -258,7 +258,7 @@ private extension OrdersLoadStateTests {
     /// 建立已有載入錯誤的重試初值，供 `TestStore` 的重新載入測試使用
     ///
     /// - Returns: 尚未載入且含錯誤訊息的訂單分頁狀態
-    static func makeRetryState() -> OrdersFeature.State {
+    func makeRetryState() -> OrdersFeature.State {
         let state = OrdersFeature.State()
         state.load.$errorMessage.withLock {
             $0 = "orders.general.message.ordersLoadedTry"

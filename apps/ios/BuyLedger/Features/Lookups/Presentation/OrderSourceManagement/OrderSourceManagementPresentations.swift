@@ -27,25 +27,29 @@ struct OrderSourceManagementPresentations: View {
             .accessibilityHidden(true)
             .allowsHitTesting(false)
             .sheet(
-                item: $store.scope(state: \.$destination, action: \.destination).add,
-                onDismiss: {
-                    // 表單 sheet 關閉動畫結束後，讓暫存的提示接著顯示
-                    store.send(.view(.formSheetDismissed))
-                }
+                item: $store.scope(\.destination?.add, action: \.destination.add),
+                onDismiss: sendFormSheetDismissed
             ) {
                 LookupAddFormSheet(store: $0, kind: .orderSource)
             }
             .sheet(
-                item: $store.scope(state: \.$destination, action: \.destination).edit,
-                onDismiss: {
-                    // 表單 sheet 關閉動畫結束後，讓暫存的提示接著顯示
-                    store.send(.view(.formSheetDismissed))
-                }
+                item: $store.scope(\.destination?.edit, action: \.destination.edit),
+                onDismiss: sendFormSheetDismissed
             ) {
                 OrderSourceEditFormSheet(store: $0)
             }
-            .alert($store.scope(state: \.$destination, action: \.destination).alert)
+            .alert($store.scope(\.destination?.alert, action: \.destination.alert))
             .alert($store.scope(\.notice, action: \.notice))
+    }
+}
+
+// MARK: - Private Method
+
+private extension OrderSourceManagementPresentations {
+
+    /// 通知 Feature 表單 sheet 的關閉動畫已結束，讓暫存的提示接著顯示
+    func sendFormSheetDismissed() {
+        store.send(.view(.formSheetDismissed))
     }
 }
 

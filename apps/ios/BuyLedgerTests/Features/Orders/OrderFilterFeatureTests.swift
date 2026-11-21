@@ -133,18 +133,7 @@ struct OrderFilterFeatureTests {
         // Given
         var state = OrderFilterFeatureTestSupport.makeState()
         state.pendingFilterSelection.categories = ["美妝", "書籍"]
-        let confirmation = AlertState<OrderFilterFeature.Destination.Alert> {
-            TextState("orders.list.label.discardChanges")
-        } actions: {
-            ButtonState(role: .destructive, action: .discard) {
-                TextState("orders.list.label.discardChanges")
-            }
-            ButtonState(role: .cancel) {
-                TextState("orders.list.label.keepEditing")
-            }
-        } message: {
-            TextState("orders.list.message.filtersHaveApplied")
-        }
+        let confirmation = OrderFilterFeatureTestSupport.discardAlert()
         let store = TestStore(initialState: state) {
             OrderFilterFeature()
         } withDependencies: {
@@ -173,7 +162,7 @@ struct OrderFilterFeatureTests {
             categories: ["美妝", "書籍"],
             paymentMethod: "信用卡"
         )
-        state.destination = .alert(OrdersFeatureTestSupport.expectedDiscardAlert())
+        state.destination = .alert(OrderFilterFeatureTestSupport.discardAlert())
         let store = TestStore(initialState: state) {
             OrderFilterFeature()
         } withDependencies: {
@@ -202,7 +191,7 @@ struct OrderFilterFeatureTests {
         // Given
         var state = OrderFilterFeatureTestSupport.makeState()
         state.pendingFilterSelection.categories = ["美妝"]
-        state.destination = .alert(OrdersFeatureTestSupport.expectedDiscardAlert())
+        state.destination = .alert(OrderFilterFeatureTestSupport.discardAlert())
         let store = TestStore(initialState: state) {
             OrderFilterFeature()
         } withDependencies: {
@@ -231,7 +220,7 @@ struct OrderFilterFeatureTests {
             paymentMethod: "現金"
         )
         state.pendingFilterSelection = OrderFilterSelection()
-        state.destination = .alert(OrdersFeatureTestSupport.expectedDiscardAlert())
+        state.destination = .alert(OrderFilterFeatureTestSupport.discardAlert())
         let store = TestStore(initialState: state) {
             OrderFilterFeature()
         } withDependencies: {

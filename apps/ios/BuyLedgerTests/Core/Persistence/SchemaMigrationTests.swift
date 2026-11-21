@@ -14,6 +14,45 @@ import Testing
 /// `BuyLedgerMigrationPlan` 的單元測試，涵蓋 V15 至 V18 的遷移、V18 費用資料回填與同版本資料庫開啟
 struct SchemaMigrationTests {
 
+    // MARK: - Properties
+
+    /// 三張範例訂單：A 與 B 是蝦皮的信用卡訂單，C 是最近的 IG 銀行轉帳訂單且費率都為 0
+    private let migratedValueOrders: [ShadowOrderFields] = [
+        ShadowOrderFields(
+            id: "A",
+            date: FeeBackfillTestSupport.date(year: 2026, month: 5, day: 1),
+            orderSource: "蝦皮",
+            paymentMethod: "信用卡",
+            cardFeeRate: Decimal.literal("0.015"),
+            platformFeeRate: Decimal.literal("0.05"),
+            paymentFeeRate: Decimal.literal("0.02")
+        ),
+        ShadowOrderFields(
+            id: "B",
+            date: FeeBackfillTestSupport.date(year: 2026, month: 6, day: 1),
+            orderSource: "蝦皮",
+            paymentMethod: "信用卡",
+            cardFeeRate: Decimal.literal("0.015"),
+            platformFeeRate: Decimal.literal("0.06"),
+            paymentFeeRate: Decimal.literal("0.025")
+        ),
+        ShadowOrderFields(
+            id: "C",
+            date: FeeBackfillTestSupport.date(year: 2026, month: 6, day: 2),
+            orderSource: "IG",
+            paymentMethod: "銀行轉帳"
+        ),
+    ]
+
+    /// 三張範例訂單用到的訂單來源與付款方式，主檔都已存在且付款方式旗標全關
+    private let migratedValueLookups = ShadowLookupRows(
+        orderSourceNames: ["蝦皮", "IG"],
+        paymentMethods: [
+            ShadowPaymentMethod(name: "信用卡"),
+            ShadowPaymentMethod(name: "銀行轉帳"),
+        ]
+    )
+
     // spectra-scenario: schema-migration-plan / Retained shadows do not read a domain type
     // spectra-scenario: schema-migration-plan / Reconciliation-status rename migration preserves values
     /// 驗證 V15 升至 V16 後，對帳狀態與對帳主檔都保留；遷移計畫只到 V16，不含之後的階段
@@ -343,11 +382,7 @@ struct SchemaMigrationTests {
             removeStore(at: storeURL)
         }
 
-        try seedV17Store(
-            at: storeURL,
-            orders: migratedValueOrders(),
-            lookups: migratedValueLookups()
-        )
+        try seedV17Store(at: storeURL, orders: migratedValueOrders, lookups: migratedValueLookups)
 
         // When
         let store = try fetchMigratedStore(at: storeURL)
@@ -417,11 +452,7 @@ struct SchemaMigrationTests {
             removeStore(at: storeURL)
         }
 
-        try seedV17Store(
-            at: storeURL,
-            orders: migratedValueOrders(),
-            lookups: migratedValueLookups()
-        )
+        try seedV17Store(at: storeURL, orders: migratedValueOrders, lookups: migratedValueLookups)
 
         // When
         let store = try fetchMigratedStore(at: storeURL)
@@ -510,11 +541,7 @@ struct SchemaMigrationTests {
             removeStore(at: storeURL)
         }
 
-        try seedV17Store(
-            at: storeURL,
-            orders: migratedValueOrders(),
-            lookups: migratedValueLookups()
-        )
+        try seedV17Store(at: storeURL, orders: migratedValueOrders, lookups: migratedValueLookups)
 
         // When
         let store = try fetchMigratedStore(at: storeURL)
@@ -1290,51 +1317,6 @@ private extension SchemaMigrationTests {
             isCashOnDelivery: true,
             photos: fields.photos,
             mergedSourceIDs: ["BL-SRC-001", "BL-SRC-002"]
-        )
-    }
-
-    /// 建立三張範例訂單：A 與 B 是蝦皮的信用卡訂單，C 是最近的 IG 銀行轉帳訂單且費率都為 0
-    ///
-    /// - Returns: 訂單 A、B、C 的凍結訂單欄位
-    func migratedValueOrders() -> [ShadowOrderFields] {
-        [
-            ShadowOrderFields(
-                id: "A",
-                date: FeeBackfillTestSupport.date(year: 2026, month: 5, day: 1),
-                orderSource: "蝦皮",
-                paymentMethod: "信用卡",
-                cardFeeRate: Decimal.literal("0.015"),
-                platformFeeRate: Decimal.literal("0.05"),
-                paymentFeeRate: Decimal.literal("0.02")
-            ),
-            ShadowOrderFields(
-                id: "B",
-                date: FeeBackfillTestSupport.date(year: 2026, month: 6, day: 1),
-                orderSource: "蝦皮",
-                paymentMethod: "信用卡",
-                cardFeeRate: Decimal.literal("0.015"),
-                platformFeeRate: Decimal.literal("0.06"),
-                paymentFeeRate: Decimal.literal("0.025")
-            ),
-            ShadowOrderFields(
-                id: "C",
-                date: FeeBackfillTestSupport.date(year: 2026, month: 6, day: 2),
-                orderSource: "IG",
-                paymentMethod: "銀行轉帳"
-            ),
-        ]
-    }
-
-    /// 建立三張範例訂單用到的訂單來源與付款方式，主檔都已存在且付款方式旗標全關
-    ///
-    /// - Returns: 蝦皮、IG 兩個訂單來源與信用卡、銀行轉帳兩個付款方式
-    func migratedValueLookups() -> ShadowLookupRows {
-        ShadowLookupRows(
-            orderSourceNames: ["蝦皮", "IG"],
-            paymentMethods: [
-                ShadowPaymentMethod(name: "信用卡"),
-                ShadowPaymentMethod(name: "銀行轉帳"),
-            ]
         )
     }
 

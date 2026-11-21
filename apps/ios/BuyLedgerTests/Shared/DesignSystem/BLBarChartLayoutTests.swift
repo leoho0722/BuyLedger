@@ -13,11 +13,18 @@ import Testing
 /// `BLBarChart.Layout.stridedLabels` 的 X 軸標籤抽樣測試
 struct BLBarChartLayoutTests {
 
+    // MARK: - Properties
+
+    /// 十二個月的長條圖資料，標籤依序為「1 月」至「12 月」
+    private let monthlyData = (1...12).map {
+        BLBarChartValue(label: "\($0) 月", value: Double($0), valueDescription: "NT$\($0)")
+    }
+
     /// 驗證標準間距下，十二筆資料依寬度抽稀為六個標籤，並保留最後一筆作為右端錨點
     @Test
     func stridedLabels_標準間距_依寬度抽稀並保留最後一筆() {
         // Given
-        let data = Self.monthlyData()
+        let data = monthlyData
 
         // When
         let labels = BLBarChart.Layout.stridedLabels(
@@ -34,7 +41,7 @@ struct BLBarChartLayoutTests {
     @Test
     func stridedLabels_無障礙放大間距_加大抽樣間隔() {
         // Given
-        let data = Self.monthlyData()
+        let data = monthlyData
 
         // When
         let labels = BLBarChart.Layout.stridedLabels(
@@ -68,7 +75,7 @@ struct BLBarChartLayoutTests {
     @Test
     func stridedLabels_單筆資料_只保留該筆() {
         // Given
-        let data = [Self.monthlyData()[0]]
+        let data = [monthlyData[0]]
 
         // When
         let labels = BLBarChart.Layout.stridedLabels(
@@ -85,7 +92,7 @@ struct BLBarChartLayoutTests {
     @Test
     func stridedLabels_容量不足兩個_只保留首尾() {
         // Given
-        let data = Self.monthlyData()
+        let data = monthlyData
 
         // When
         let labels = BLBarChart.Layout.stridedLabels(
@@ -99,16 +106,3 @@ struct BLBarChartLayoutTests {
     }
 }
 
-// MARK: - Private Method
-
-private extension BLBarChartLayoutTests {
-
-    /// 產生十二個月的長條圖資料，標籤依序為「1 月」至「12 月」
-    ///
-    /// - Returns: 十二筆長條圖資料，數值由 1 遞增至 12
-    static func monthlyData() -> [BLBarChartValue] {
-        (1...12).map {
-            BLBarChartValue(label: "\($0) 月", value: Double($0), valueDescription: "NT$\($0)")
-        }
-    }
-}

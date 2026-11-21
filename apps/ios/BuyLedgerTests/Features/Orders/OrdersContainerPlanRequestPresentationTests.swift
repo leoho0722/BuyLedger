@@ -37,7 +37,7 @@ struct OrdersContainerPlanRequestPresentationTests {
         )
 
         // Then
-        let destination = try #require(Self.presentedDestination(outcome))
+        let destination = try #require(presentedDestination(outcome))
         let edit = try #require(OrdersContainerPlanTestSupport.editState(of: destination))
         #expect(edit.id == UUID(1))
         #expect(edit.original?.id == "A")
@@ -70,7 +70,7 @@ struct OrdersContainerPlanRequestPresentationTests {
         )
 
         // Then
-        let destination = try #require(Self.presentedDestination(outcome))
+        let destination = try #require(presentedDestination(outcome))
         let edit = try #require(OrdersContainerPlanTestSupport.editState(of: destination))
         #expect(edit.id == UUID(2))
         #expect(edit.original == nil)
@@ -96,8 +96,11 @@ struct OrdersContainerPlanRequestPresentationTests {
         )
 
         // Then
-        let destination = try #require(Self.presentedDestination(outcome))
-        let alert = Self.expectedDeletionConfirmation(orderID: "A", customerName: "測試客戶")
+        let destination = try #require(presentedDestination(outcome))
+        let alert = OrdersPresentationFeatureTestSupport.deletionConfirmation(
+            orderID: "A",
+            customerName: "測試客戶"
+        )
         #expect(destination == .alert(alert))
     }
 
@@ -107,7 +110,7 @@ struct OrdersContainerPlanRequestPresentationTests {
     @Test
     func fulfill_合併可合併訂單清單已有日期脈絡_沿用清單的日期脈絡() throws {
         // Given
-        var state = Self.makeMergeState()
+        var state = makeMergeState()
         state.list.dateContext = OrderDateContext(
             now: OrdersContainerPlanTestSupport.now,
             calendar: OrdersContainerPlanTestSupport.calendar
@@ -131,8 +134,8 @@ struct OrdersContainerPlanRequestPresentationTests {
         }
 
         // Then
-        let destination = try #require(Self.presentedDestination(outcome))
-        let merge = try #require(Self.mergeState(of: destination))
+        let destination = try #require(presentedDestination(outcome))
+        let merge = try #require(mergeState(of: destination))
         #expect(merge.id == UUID(3))
         #expect(merge.primary.id == "A")
         #expect(merge.candidates.map(\.id) == ["B"])
@@ -145,7 +148,7 @@ struct OrdersContainerPlanRequestPresentationTests {
     @Test
     func fulfill_合併可合併訂單清單無日期脈絡_改用傳入的日期脈絡() throws {
         // Given
-        let state = Self.makeMergeState()
+        let state = makeMergeState()
         let passedNow = Date(timeIntervalSince1970: 1_790_000_000)
         let passed = OrderDateContext(
             now: passedNow,
@@ -165,8 +168,8 @@ struct OrdersContainerPlanRequestPresentationTests {
         }
 
         // Then
-        let destination = try #require(Self.presentedDestination(outcome))
-        let merge = try #require(Self.mergeState(of: destination))
+        let destination = try #require(presentedDestination(outcome))
+        let merge = try #require(mergeState(of: destination))
         #expect(merge.primary.id == "A")
         #expect(merge.dateContext.now == passedNow)
     }
@@ -189,8 +192,8 @@ struct OrdersContainerPlanRequestPresentationTests {
         )
 
         // Then
-        let destination = try #require(Self.presentedDestination(outcome))
-        #expect(destination == .alert(Self.aiDisabledAlert()))
+        let destination = try #require(presentedDestination(outcome))
+        #expect(destination == .alert(OrdersPresentationFeatureTestSupport.aiDisabledAlert()))
     }
 
     /// 驗證 AI 摘要已啟用時，呈現帶模型與提示文字的摘要狀態，提示內容涵蓋清單目前的所有類別
@@ -223,8 +226,8 @@ struct OrdersContainerPlanRequestPresentationTests {
         )
 
         // Then
-        let destination = try #require(Self.presentedDestination(outcome))
-        let summary = try #require(Self.aiSummaryState(of: destination))
+        let destination = try #require(presentedDestination(outcome))
+        let summary = try #require(aiSummaryState(of: destination))
         #expect(summary.model == "test-model")
         #expect(summary.prompt.contains("(涵蓋目前列表所有類別)"))
         #expect(summary.prompt.contains("- [測試類別] 測試品項 x2 @ 100 TWD"))
@@ -239,7 +242,7 @@ private extension OrdersContainerPlanRequestPresentationTests {
     ///
     /// - Parameter outcome: `fulfill` 回傳的請求結果
     /// - Returns: 要呈現的目的地
-    static func presentedDestination(
+    func presentedDestination(
         _ outcome: OrdersRequestOutcome
     ) -> OrdersPresentationFeature.Destination.State? {
         guard case .present(let destination) = outcome else {
@@ -248,39 +251,10 @@ private extension OrdersContainerPlanRequestPresentationTests {
         return destination
     }
 
-    /// 建立刪除訂單的確認 alert，確認按鈕帶著要刪除的訂單識別值
-    ///
-    /// - Parameters:
-    ///   - orderID: 要刪除的訂單識別值
-    ///   - customerName: 訂單的客戶名稱
-    /// - Returns: 刪除確認 alert
-    static func expectedDeletionConfirmation(
-        orderID: LedgerOrder.ID,
-        customerName: String
-    ) -> AlertState<OrdersPresentationFeature.Destination.Alert> {
-        AlertState {
-            TextState("orders.detail.label.deleteOrder")
-        } actions: {
-            ButtonState(role: .destructive, action: .confirmDelete(orderID)) {
-                TextState("common.action.button.delete")
-            }
-            ButtonState(role: .cancel) {
-                TextState("common.action.cancel")
-            }
-        } message: {
-            TextState(
-                LocalizedStringResource(
-                    "orders.detail.message.deleteUndoneNotice",
-                    defaultValue: "\(customerName)"
-                )
-            )
-        }
-    }
-
     /// 建立可合併的訂單 A、同客戶同幣別的候選 B，以及不符資格的其他客戶與已合併訂單
     ///
     /// - Returns: `OrdersFeature` 狀態，A 的候選清單只有 B
-    static func makeMergeState() -> OrdersFeature.State {
+    func makeMergeState() -> OrdersFeature.State {
         OrdersContainerPlanTestSupport.makeState(orders: [
             LedgerOrder.fixture(id: "A"),
             LedgerOrder.fixture(id: "B"),
@@ -296,7 +270,7 @@ private extension OrdersContainerPlanRequestPresentationTests {
     ///
     /// - Parameter destination: 要查詢的呈現目的地
     /// - Returns: 合併候選表單的狀態
-    static func mergeState(
+    func mergeState(
         of destination: OrdersPresentationFeature.Destination.State
     ) -> OrderMergeFeature.State? {
         guard case .merge(let merge) = destination else {
@@ -305,29 +279,11 @@ private extension OrdersContainerPlanRequestPresentationTests {
         return merge
     }
 
-    /// 建立 AI 商品明細總結未啟用的提示，提供關閉與前往設定兩個按鈕
-    ///
-    /// - Returns: 未啟用提示的 alert
-    static func aiDisabledAlert() -> AlertState<OrdersPresentationFeature.Destination.Alert> {
-        AlertState {
-            TextState("orders.general.label.aiItemSummary")
-        } actions: {
-            ButtonState(role: .cancel) {
-                TextState("common.action.label.close")
-            }
-            ButtonState(action: .goToAISettings) {
-                TextState("orders.general.label.openSettings2")
-            }
-        } message: {
-            TextState("orders.general.message.enableAiItem")
-        }
-    }
-
     /// 取出目的地中的 AI 摘要狀態，其他種類的目的地為 `nil`
     ///
     /// - Parameter destination: 要查詢的呈現目的地
     /// - Returns: AI 摘要的狀態
-    static func aiSummaryState(
+    func aiSummaryState(
         of destination: OrdersPresentationFeature.Destination.State
     ) -> AISummaryFeature.State? {
         guard case .aiSummary(let summary) = destination else {

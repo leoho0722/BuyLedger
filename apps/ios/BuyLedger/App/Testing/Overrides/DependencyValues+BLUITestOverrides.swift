@@ -11,7 +11,7 @@ import SwiftData
 
 #if DEBUG
 
-// MARK: - UI Test Overrides
+// MARK: - Internal Method
 
 extension DependencyValues {
 
@@ -77,7 +77,7 @@ extension DependencyValues {
     }
 }
 
-// MARK: - UI Test Override Steps
+// MARK: - Private Method
 
 private extension DependencyValues {
 

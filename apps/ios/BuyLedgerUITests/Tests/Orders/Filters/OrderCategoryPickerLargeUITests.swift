@@ -14,8 +14,7 @@ import XCTest
 @MainActor
 final class OrderCategoryPickerLargeUITests: BLUITestCase {
 
-    /// 驗證 regular 版面選取末格與開團中類別後完成
-    /// 觸發鈕顯示兩項且清單列出兩筆
+    /// 驗證 regular 版面選取末格與開團中類別後完成，觸發鈕顯示兩項且清單列出兩筆
     ///
     /// - Throws: 版面不符時由 `XCTSkip` 宣告適用版面
     ///   開啟選擇器時已收單組不是已收合狀態時丟出測試錯誤

@@ -21,11 +21,11 @@ struct SnapshotCampaignsTests {
     func campaignListView_依日分組含今天與昨天_符合基準圖() {
         TestDependencies.withFixedNow {
             // Given
-            var state = Self.makeRecentDaysListState()
+            var state = makeRecentDaysListState()
             state.grouping = .day
 
             // When
-            let view = Self.makeListView(state: state, language: .traditionalChinese)
+            let view = makeListView(state: state, language: .traditionalChinese)
 
             // Then
             assertSnapshot(of: view, as: .image(drawHierarchyInKeyWindow: true))
@@ -37,11 +37,11 @@ struct SnapshotCampaignsTests {
     func campaignListView_依月分組_符合基準圖() {
         TestDependencies.withFixedNow {
             // Given
-            var state = Self.makeRecentDaysListState()
+            var state = makeRecentDaysListState()
             state.grouping = .month
 
             // When
-            let view = Self.makeListView(state: state, language: .traditionalChinese)
+            let view = makeListView(state: state, language: .traditionalChinese)
 
             // Then
             assertSnapshot(of: view, as: .image(drawHierarchyInKeyWindow: true))
@@ -53,11 +53,83 @@ struct SnapshotCampaignsTests {
     func campaignListView_依年分組_符合基準圖() {
         TestDependencies.withFixedNow {
             // Given
-            var state = Self.makeAcrossMonthsListState()
+            let april = Campaign.fixture(
+                id: "campaign-april-29",
+                name: "四月預購團",
+                openDate: SnapshotTestSupport.campaignDate(daysAgo: 1)
+            )
+            let march = Campaign.fixture(
+                id: "campaign-march-12",
+                name: "三月日本團",
+                openDate: SnapshotTestSupport.campaignDate(daysAgo: 49),
+                status: .closed,
+                settledDate: SnapshotTestSupport.campaignDate(daysAgo: 44)
+            )
+            let january = Campaign.fixture(
+                id: "campaign-january-20",
+                name: "一月年貨團",
+                openDate: SnapshotTestSupport.campaignDate(daysAgo: 100),
+                status: .closed,
+                settledDate: SnapshotTestSupport.campaignDate(daysAgo: 95)
+            )
+            let aprilOrders = SnapshotTestSupport.makeOrders(
+                for: april,
+                rows: [
+                    SnapshotTestSupport.CampaignOrderRow(
+                        customer: "小美",
+                        amount: 2_400,
+                        status: .arrived,
+                        isReceived: true
+                    ),
+                    SnapshotTestSupport.CampaignOrderRow(
+                        customer: "阿凱",
+                        amount: 1_200,
+                        status: .shipping,
+                        isReceived: false
+                    ),
+                ]
+            )
+            let marchOrders = SnapshotTestSupport.makeOrders(
+                for: march,
+                rows: [
+                    SnapshotTestSupport.CampaignOrderRow(
+                        customer: "小安",
+                        amount: 4_200,
+                        status: .delivered,
+                        isReceived: true
+                    ),
+                ]
+            )
+            let januaryOrders = SnapshotTestSupport.makeOrders(
+                for: january,
+                rows: [
+                    SnapshotTestSupport.CampaignOrderRow(
+                        customer: "阿凱",
+                        amount: 1_800,
+                        status: .pickedUp,
+                        isReceived: true
+                    ),
+                    SnapshotTestSupport.CampaignOrderRow(
+                        customer: "小美",
+                        amount: 2_200,
+                        status: .delivered,
+                        isReceived: true
+                    ),
+                ]
+            )
+            var state = CampaignListFeature.State(
+                campaigns: SharedReader(value: [april, march, january]),
+                orders: SharedReader(value: aprilOrders + marchOrders + januaryOrders),
+                hasLoaded: SharedReader(value: true)
+            )
+            state.dateContext = CampaignDateContext(
+                now: TestDependencies.fixedNow,
+                calendar: TestDependencies.fixedCalendar
+            )
             state.grouping = .year
 
             // When
-            let view = Self.makeListView(state: state, language: .traditionalChinese)
+            let view = makeListView(state: state, language: .traditionalChinese)
 
             // Then
             assertSnapshot(of: view, as: .image(drawHierarchyInKeyWindow: true))
@@ -69,11 +141,11 @@ struct SnapshotCampaignsTests {
     func campaignListView_英文月分組_符合基準圖() {
         TestDependencies.withFixedNow {
             // Given
-            var state = Self.makeRecentDaysListState()
+            var state = makeRecentDaysListState()
             state.grouping = .month
 
             // When
-            let view = Self.makeListView(state: state, language: .english)
+            let view = makeListView(state: state, language: .english)
 
             // Then
             assertSnapshot(of: view, as: .image(drawHierarchyInKeyWindow: true))
@@ -120,7 +192,7 @@ struct SnapshotCampaignsTests {
             state.grouping = .day
 
             // When
-            let view = Self.makeListView(state: state, language: .traditionalChinese)
+            let view = makeListView(state: state, language: .traditionalChinese)
 
             // Then
             assertSnapshot(of: view, as: .image(drawHierarchyInKeyWindow: true))
@@ -132,12 +204,12 @@ struct SnapshotCampaignsTests {
     func campaignListView_選取其中一筆開團_符合基準圖() {
         TestDependencies.withFixedNow {
             // Given
-            var state = Self.makeRecentDaysListState()
+            var state = makeRecentDaysListState()
             state.grouping = .day
             let selectedCampaignID: Campaign.ID = "campaign-april-10"
 
             // When
-            let view = Self.makeListView(
+            let view = makeListView(
                 state: state,
                 language: .traditionalChinese,
                 selectedCampaignID: selectedCampaignID
@@ -160,7 +232,7 @@ struct SnapshotCampaignsTests {
             )
 
             // When
-            let view = Self.makeListView(state: state, language: .traditionalChinese)
+            let view = makeListView(state: state, language: .traditionalChinese)
 
             // Then
             assertSnapshot(of: view, as: .image(drawHierarchyInKeyWindow: true))
@@ -175,7 +247,7 @@ private extension SnapshotCampaignsTests {
     /// 建立今天、昨天與同月較早一天各有一個開團的已載入列表狀態
     ///
     /// - Returns: 附訂單的列表狀態，分組方式維持預設
-    static func makeRecentDaysListState() -> CampaignListFeature.State {
+    func makeRecentDaysListState() -> CampaignListFeature.State {
         let today = Campaign.fixture(
             id: "campaign-today",
             name: "今日現貨團",
@@ -271,7 +343,7 @@ private extension SnapshotCampaignsTests {
     ///   - language: 根標題與環境使用的語系
     ///   - selectedCampaignID: 目前詳情對應的開團識別值，`nil` 表示沒有選取
     /// - Returns: 393 × 852 的列表導覽宿主
-    static func makeListView(
+    func makeListView(
         state: CampaignListFeature.State,
         language: AppLanguage,
         selectedCampaignID: Campaign.ID? = nil
@@ -287,86 +359,5 @@ private extension SnapshotCampaignsTests {
         }
         .environment(\.locale, language.locale)
         .frame(width: 393, height: 852)
-    }
-
-    /// 建立同一年四月、三月與一月各有一個開團的已載入列表狀態
-    ///
-    /// - Returns: 附訂單的列表狀態，分組方式維持預設
-    static func makeAcrossMonthsListState() -> CampaignListFeature.State {
-        let april = Campaign.fixture(
-            id: "campaign-april-29",
-            name: "四月預購團",
-            openDate: SnapshotTestSupport.campaignDate(daysAgo: 1)
-        )
-        let march = Campaign.fixture(
-            id: "campaign-march-12",
-            name: "三月日本團",
-            openDate: SnapshotTestSupport.campaignDate(daysAgo: 49),
-            status: .closed,
-            settledDate: SnapshotTestSupport.campaignDate(daysAgo: 44)
-        )
-        let january = Campaign.fixture(
-            id: "campaign-january-20",
-            name: "一月年貨團",
-            openDate: SnapshotTestSupport.campaignDate(daysAgo: 100),
-            status: .closed,
-            settledDate: SnapshotTestSupport.campaignDate(daysAgo: 95)
-        )
-        let aprilOrders = SnapshotTestSupport.makeOrders(
-            for: april,
-            rows: [
-                SnapshotTestSupport.CampaignOrderRow(
-                    customer: "小美",
-                    amount: 2_400,
-                    status: .arrived,
-                    isReceived: true
-                ),
-                SnapshotTestSupport.CampaignOrderRow(
-                    customer: "阿凱",
-                    amount: 1_200,
-                    status: .shipping,
-                    isReceived: false
-                ),
-            ]
-        )
-        let marchOrders = SnapshotTestSupport.makeOrders(
-            for: march,
-            rows: [
-                SnapshotTestSupport.CampaignOrderRow(
-                    customer: "小安",
-                    amount: 4_200,
-                    status: .delivered,
-                    isReceived: true
-                ),
-            ]
-        )
-        let januaryOrders = SnapshotTestSupport.makeOrders(
-            for: january,
-            rows: [
-                SnapshotTestSupport.CampaignOrderRow(
-                    customer: "阿凱",
-                    amount: 1_800,
-                    status: .pickedUp,
-                    isReceived: true
-                ),
-                SnapshotTestSupport.CampaignOrderRow(
-                    customer: "小美",
-                    amount: 2_200,
-                    status: .delivered,
-                    isReceived: true
-                ),
-            ]
-        )
-
-        var state = CampaignListFeature.State(
-            campaigns: SharedReader(value: [april, march, january]),
-            orders: SharedReader(value: aprilOrders + marchOrders + januaryOrders),
-            hasLoaded: SharedReader(value: true)
-        )
-        state.dateContext = CampaignDateContext(
-            now: TestDependencies.fixedNow,
-            calendar: TestDependencies.fixedCalendar
-        )
-        return state
     }
 }

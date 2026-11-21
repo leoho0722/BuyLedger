@@ -214,17 +214,18 @@ private extension PaymentMethodCorrectionFeature {
     /// - Parameter request: 使用者送出的更正請求
     /// - Returns: 查詢或寫入的 Effect，結果分別送回 `countResponse` 與 `editResponse`
     func startCorrection(_ request: Request) -> Effect<Action> {
-        guard request.hasChangedFlags else {
-            return write(request: request)
-        }
-        let lookupService = lookupService
-        return .run { send in
-            do throws(PersistenceError) {
-                let count = try await lookupService.countOrders(request.originalName)
-                await send(.countResponse(request: request, result: .success(count)))
-            } catch {
-                await send(.countResponse(request: request, result: .failure(error)))
+        if request.hasChangedFlags {
+            let lookupService = lookupService
+            return .run { send in
+                do throws(PersistenceError) {
+                    let count = try await lookupService.countOrders(request.originalName)
+                    await send(.countResponse(request: request, result: .success(count)))
+                } catch {
+                    await send(.countResponse(request: request, result: .failure(error)))
+                }
             }
+        } else {
+            return write(request: request)
         }
     }
 }

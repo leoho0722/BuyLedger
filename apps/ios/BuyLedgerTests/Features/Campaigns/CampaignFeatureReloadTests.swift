@@ -41,7 +41,7 @@ struct CampaignFeatureReloadTests {
             $0 = [existing]
         }
         initial.presentation.destination = .edit(editState)
-        let expectedNotice = CampaignFeatureTestSupport.failureAlert(
+        let expectedNotice = CampaignPresentationFeatureTestSupport.failureAlert(
             "campaigns.general.message.campaignSavedTry"
         )
         let fixture = try await CampaignFeatureTestSupport.makeReloadConsistencyDatabase(seeding: [
@@ -136,15 +136,9 @@ struct CampaignFeatureReloadTests {
         await store.receive(\.writes.statusResponse.failure)
         await store.receive(\.writes.delegate.failed)
         await store.receive(\.presentation.noticeRequested, .writeFailure(.status)) {
-            $0.presentation.notice = AlertState<CampaignPresentationFeature.Destination.Alert> {
-                TextState("orders.list.label.operationFailed")
-            } actions: {
-                ButtonState(role: .cancel) {
-                    TextState("orders.merge.label.ok")
-                }
-            } message: {
-                TextState("campaigns.general.message.campaignStatusUpdated")
-            }
+            $0.presentation.notice = CampaignPresentationFeatureTestSupport.failureAlert(
+                "campaigns.general.message.campaignStatusUpdated"
+            )
         }
 
         // When
@@ -195,7 +189,7 @@ struct CampaignFeatureReloadTests {
             $0 = [campaign]
         }
         initial.showDetail(campaignID: "C1")
-        initial.presentation.destination = CampaignFeatureTestSupport.settleAlert(
+        initial.presentation.destination = CampaignPresentationFeatureTestSupport.settleAlert(
             id: "C1",
             name: "團"
         )
@@ -219,15 +213,9 @@ struct CampaignFeatureReloadTests {
         await store.receive(\.writes.settleResponse.failure)
         await store.receive(\.writes.delegate.failed)
         await store.receive(\.presentation.noticeRequested, .writeFailure(.settle)) {
-            $0.presentation.notice = AlertState<CampaignPresentationFeature.Destination.Alert> {
-                TextState("orders.list.label.operationFailed")
-            } actions: {
-                ButtonState(role: .cancel) {
-                    TextState("orders.merge.label.ok")
-                }
-            } message: {
-                TextState("campaigns.general.message.campaignSettledTry")
-            }
+            $0.presentation.notice = CampaignPresentationFeatureTestSupport.failureAlert(
+                "campaigns.general.message.campaignSettledTry"
+            )
         }
 
         // When

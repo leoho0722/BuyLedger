@@ -54,7 +54,7 @@ struct FxView: View {
         }
         .sheet(
             isPresented: Binding(
-                $store.scope(state: \.$destination, action: \.destination).currencyPicker
+                $store.scope(\.destination?.currencyPicker, action: \.destination.currencyPicker)
             )
         ) {
             currencyPickerSheet

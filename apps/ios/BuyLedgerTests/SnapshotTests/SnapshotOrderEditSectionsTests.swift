@@ -23,10 +23,10 @@ struct SnapshotOrderEditSectionsTests {
     func orderEditStatusSection_一般既有訂單_符合基準圖() throws {
         try TestDependencies.withFixedNow {
             // Given
-            let store = try Self.makeSectionStore(original: LedgerOrder.sampleOrders[0])
+            let store = try makeSectionStore(original: LedgerOrder.sampleOrders[0])
 
             // When
-            let view = Self.orderEditSection(height: 240) { _ in
+            let view = orderEditSection(height: 240) { _ in
                 OrderEditStatusSection(store: store)
             }
 
@@ -42,10 +42,10 @@ struct SnapshotOrderEditSectionsTests {
     func orderEditPaymentSection_一般既有訂單_符合基準圖() throws {
         try TestDependencies.withFixedNow {
             // Given
-            let store = try Self.makeSectionStore(original: LedgerOrder.sampleOrders[0])
+            let store = try makeSectionStore(original: LedgerOrder.sampleOrders[0])
 
             // When
-            let view = Self.orderEditSection(height: 160) {
+            let view = orderEditSection(height: 160) {
                 OrderEditPaymentSection(store: store, focusedField: $0)
             }
 
@@ -61,10 +61,10 @@ struct SnapshotOrderEditSectionsTests {
     func orderEditCampaignSection_一般既有訂單_符合基準圖() throws {
         try TestDependencies.withFixedNow {
             // Given
-            let store = try Self.makeSectionStore(original: LedgerOrder.sampleOrders[0])
+            let store = try makeSectionStore(original: LedgerOrder.sampleOrders[0])
 
             // When
-            let view = Self.orderEditSection(height: 200) { _ in
+            let view = orderEditSection(height: 200) { _ in
                 OrderEditCampaignSection(store: store)
             }
 
@@ -80,10 +80,10 @@ struct SnapshotOrderEditSectionsTests {
     func orderEditCostSection_一般既有訂單_符合基準圖() throws {
         try TestDependencies.withFixedNow {
             // Given
-            let store = try Self.makeSectionStore(original: LedgerOrder.sampleOrders[0])
+            let store = try makeSectionStore(original: LedgerOrder.sampleOrders[0])
 
             // When
-            let view = Self.orderEditSection(height: 380) {
+            let view = orderEditSection(height: 380) {
                 OrderEditCostSection(store: store, focusedField: $0)
             }
 
@@ -99,10 +99,10 @@ struct SnapshotOrderEditSectionsTests {
     func orderEditFeesSection_一般既有訂單_符合基準圖() throws {
         try TestDependencies.withFixedNow {
             // Given
-            let store = try Self.makeSectionStore(original: LedgerOrder.sampleOrders[0])
+            let store = try makeSectionStore(original: LedgerOrder.sampleOrders[0])
 
             // When
-            let view = Self.orderEditSection(height: 340) {
+            let view = orderEditSection(height: 340) {
                 OrderEditFeesSection(store: store, focusedField: $0)
             }
 
@@ -118,10 +118,10 @@ struct SnapshotOrderEditSectionsTests {
     func orderEditItemsSection_一般既有訂單_符合基準圖() throws {
         try TestDependencies.withFixedNow {
             // Given
-            let store = try Self.makeSectionStore(original: LedgerOrder.sampleOrders[0])
+            let store = try makeSectionStore(original: LedgerOrder.sampleOrders[0])
 
             // When
-            let view = Self.orderEditSection(height: 380) {
+            let view = orderEditSection(height: 380) {
                 OrderEditItemsSection(store: store, focusedField: $0)
             }
 
@@ -143,10 +143,10 @@ struct SnapshotOrderEditSectionsTests {
                     $0.id == "BL-2604-017"
                 }
             )
-            let store = try Self.makeSectionStore(original: order)
+            let store = try makeSectionStore(original: order)
 
             // When
-            let view = Self.orderEditSection(height: 480) {
+            let view = orderEditSection(height: 480) {
                 OrderEditItemsSection(store: store, focusedField: $0)
             }
             .environment(\.dynamicTypeSize, .accessibility5)
@@ -163,10 +163,10 @@ struct SnapshotOrderEditSectionsTests {
     func orderEditNotesSection_一般既有訂單_符合基準圖() throws {
         try TestDependencies.withFixedNow {
             // Given
-            let store = try Self.makeSectionStore(original: LedgerOrder.sampleOrders[0])
+            let store = try makeSectionStore(original: LedgerOrder.sampleOrders[0])
 
             // When
-            let view = Self.orderEditSection(height: 180) {
+            let view = orderEditSection(height: 180) {
                 OrderEditNotesSection(notes: .constant(store.draft.notes), focusedField: $0)
             }
 
@@ -182,11 +182,11 @@ struct SnapshotOrderEditSectionsTests {
     func orderEditPhotosSection_一般既有訂單_符合基準圖() throws {
         try TestDependencies.withFixedNow {
             // Given
-            let store = try Self.makeSectionStore(original: LedgerOrder.sampleOrders[0])
+            let store = try makeSectionStore(original: LedgerOrder.sampleOrders[0])
 
             // When
-            let view = Self.orderEditSection(height: 160) { _ in
-                OrderEditPhotosSection(store: store.scope(state: \.photos, action: \.photos))
+            let view = orderEditSection(height: 160) { _ in
+                OrderEditPhotosSection(store: store.scope(\.photos, action: \.photos))
             }
 
             // Then
@@ -201,10 +201,10 @@ struct SnapshotOrderEditSectionsTests {
     func orderEditOriginalSection_一般既有訂單_符合基準圖() throws {
         try TestDependencies.withFixedNow {
             // Given
-            let store = try Self.makeSectionStore(original: LedgerOrder.sampleOrders[0])
+            let store = try makeSectionStore(original: LedgerOrder.sampleOrders[0])
 
             // When
-            let view = Self.orderEditSection(height: 140) { _ in
+            let view = orderEditSection(height: 140) { _ in
                 OrderEditOriginalSection(original: store.original)
             }
 
@@ -225,10 +225,10 @@ struct SnapshotOrderEditSectionsTests {
                     !$0.mergedSourceIDs.isEmpty
                 }
             )
-            let store = try Self.makeSectionStore(original: mergedOrder)
+            let store = try makeSectionStore(original: mergedOrder)
 
             // When
-            let view = Self.orderEditSection(height: 200) { _ in
+            let view = orderEditSection(height: 200) { _ in
                 OrderEditCampaignSection(store: store)
             }
 
@@ -244,10 +244,10 @@ struct SnapshotOrderEditSectionsTests {
     func orderEditCampaignSection_未歸團英文模式_顯示翻譯文字() throws {
         try TestDependencies.withFixedNow {
             // Given
-            let store = try Self.makeMergedCampaignStore(campaignNames: [])
+            let store = try makeMergedCampaignStore(campaignNames: [])
 
             // When
-            let view = Self.orderEditSection(height: 200, language: .english) { _ in
+            let view = orderEditSection(height: 200, language: .english) { _ in
                 OrderEditCampaignSection(store: store)
             }
 
@@ -264,12 +264,12 @@ struct SnapshotOrderEditSectionsTests {
     func orderEditCampaignSection_開團名稱等於本地化鍵_以原文顯示() throws {
         try TestDependencies.withFixedNow {
             // Given
-            let store = try Self.makeMergedCampaignStore(
+            let store = try makeMergedCampaignStore(
                 campaignNames: ["orders.detail.label.unassigned"]
             )
 
             // When
-            let view = Self.orderEditSection(height: 200, language: .english) { _ in
+            let view = orderEditSection(height: 200, language: .english) { _ in
                 OrderEditCampaignSection(store: store)
             }
 
@@ -285,16 +285,44 @@ struct SnapshotOrderEditSectionsTests {
     func orderEditOriginalSection_長訂單識別碼_顯示短識別碼() throws {
         try TestDependencies.withFixedNow {
             // Given
-            let store = try Self.makeSectionStore(original: Self.longIdentifierOrder)
+            let longIdentifierOrder = LedgerOrder(
+                id: "BL-DRAFT-00000000-0000-0000-0000-000000000000",
+                customer: LedgerCustomer(name: "長編號測試", initials: "LI", tier: .regular),
+                status: .quoting,
+                currency: .twd,
+                date: TestDependencies.fixedNow,
+                items: [LedgerOrderItem(name: "示範商品", quantity: 1, unitPrice: 1_000)],
+                itemCost: 600,
+                domesticShipping: 0,
+                internationalShipping: 0,
+                foreignDomesticShipping: 0,
+                cardFeeRate: 0,
+                platformFeeRate: 0,
+                paymentFeeRate: 0,
+                chargedAmount: 1_000,
+                cardlessDeductionAmount: 0,
+                cardlessSupplementAmount: 0,
+                orderSource: "蝦皮",
+                categories: ["美妝"],
+                paymentMethod: "信用卡",
+                notes: "",
+                reconciliationStatus: "",
+                campaignNames: [],
+                paymentReceiptStatus: .pending,
+                isCashOnDelivery: false,
+                photos: [],
+                mergedSourceIDs: []
+            )
+            let store = try makeSectionStore(original: longIdentifierOrder)
 
             // When
-            let view = Self.orderEditSection(height: 140) { _ in
+            let view = orderEditSection(height: 140) { _ in
                 OrderEditOriginalSection(original: store.original)
             }
 
             // Then
             assertSnapshot(of: view, as: .image(drawHierarchyInKeyWindow: true))
-            #expect(Self.longIdentifierOrder.displayID == "BL-DRAFT-000000")
+            #expect(longIdentifierOrder.displayID == "BL-DRAFT-000000")
         }
     }
 }
@@ -303,44 +331,12 @@ struct SnapshotOrderEditSectionsTests {
 
 private extension SnapshotOrderEditSectionsTests {
 
-    /// 編號長度遠超過短識別碼的訂單，供原始訂單區段驗證截短
-    static var longIdentifierOrder: LedgerOrder {
-        LedgerOrder(
-            id: "BL-DRAFT-00000000-0000-0000-0000-000000000000",
-            customer: LedgerCustomer(name: "長編號測試", initials: "LI", tier: .regular),
-            status: .quoting,
-            currency: .twd,
-            date: TestDependencies.fixedNow,
-            items: [LedgerOrderItem(name: "示範商品", quantity: 1, unitPrice: 1_000)],
-            itemCost: 600,
-            domesticShipping: 0,
-            internationalShipping: 0,
-            foreignDomesticShipping: 0,
-            cardFeeRate: 0,
-            platformFeeRate: 0,
-            paymentFeeRate: 0,
-            chargedAmount: 1_000,
-            cardlessDeductionAmount: 0,
-            cardlessSupplementAmount: 0,
-            orderSource: "蝦皮",
-            categories: ["美妝"],
-            paymentMethod: "信用卡",
-            notes: "",
-            reconciliationStatus: "",
-            campaignNames: [],
-            paymentReceiptStatus: .pending,
-            isCashOnDelivery: false,
-            photos: [],
-            mergedSourceIDs: []
-        )
-    }
-
     /// 以快照用的表單狀態建立訂單編輯 store
     ///
     /// - Parameter original: 表單要顯示的既有訂單
     /// - Returns: 照片已載入、時間固定的訂單編輯 store
     /// - Throws: `Asia/Taipei` 時區不存在時由 `#require` 丟出
-    static func makeSectionStore(original: LedgerOrder) throws -> StoreOf<OrderEditFeature> {
+    func makeSectionStore(original: LedgerOrder) throws -> StoreOf<OrderEditFeature> {
         let state = try SnapshotTestSupport.makeOrderEditSnapshotState(original: original)
         return Store(initialState: state) {
             OrderEditFeature()
@@ -355,7 +351,7 @@ private extension SnapshotOrderEditSectionsTests {
     ///   - content: 以焦點綁定建立的區段
     /// - Returns: 套用指定語系與固定尺寸的區段宿主
     /// - Note: 於 key window 渲染，離屏渲染畫不出系統分段控制等元件的選取狀態
-    static func orderEditSection<Content: View>(
+    func orderEditSection<Content: View>(
         height: CGFloat,
         language: AppLanguage = .traditionalChinese,
         @ViewBuilder content: @escaping (
@@ -372,9 +368,7 @@ private extension SnapshotOrderEditSectionsTests {
     /// - Parameter campaignNames: 草稿的開團名稱，空陣列代表未歸團
     /// - Returns: 處於合併情境、照片已載入、時間固定的訂單編輯 store
     /// - Throws: 範例訂單沒有合併訂單或 `Asia/Taipei` 時區不存在時由 `#require` 丟出
-    static func makeMergedCampaignStore(
-        campaignNames: [String]
-    ) throws -> StoreOf<OrderEditFeature> {
+    func makeMergedCampaignStore(campaignNames: [String]) throws -> StoreOf<OrderEditFeature> {
         let mergedOrder = try #require(
             LedgerOrder.sampleOrders.first {
                 !$0.mergedSourceIDs.isEmpty

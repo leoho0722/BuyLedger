@@ -90,11 +90,6 @@ struct RootFeature {
         /// - Parameter action: 啟動或切換導覽的操作
         case view(View)
 
-        /// 持久層失敗時的復原流程
-        ///
-        /// - Parameter action: 阻斷畫面的呈現或復原事件
-        case persistenceFailure(PresentationAction<PersistenceFailureFeature.Action>)
-
         /// 殼層鎖定與場景生命週期事件
         ///
         /// - Parameter action: 鎖定功能送出的事件
@@ -129,6 +124,11 @@ struct RootFeature {
         ///
         /// - Parameter action: 訂單功能送出的事件
         case orders(OrdersFeature.Action)
+
+        /// 持久層失敗時的復原流程
+        ///
+        /// - Parameter action: 阻斷畫面的呈現或復原事件
+        case persistenceFailure(PresentationAction<PersistenceFailureFeature.Action>)
 
         /// 根導覽宿主的使用者操作
         @CasePathable
@@ -267,9 +267,6 @@ private extension RootFeature {
             state.selectedTab = tab
             return .none
 
-        case .persistenceFailure:
-            return .none
-
         case .appLock(.delegate(.didBecomeActive)):
             navigation.refreshDateContexts(state: &state)
             return .none
@@ -365,6 +362,9 @@ private extension RootFeature {
             return .send(.more(.settingsRequested))
 
         case .orders:
+            return .none
+
+        case .persistenceFailure:
             return .none
         }
     }

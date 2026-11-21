@@ -35,11 +35,7 @@ extension OrderSourceRecords {
             }
     }
 
-    /// 以編輯後的費用與接受的付款方式整份覆寫訂單來源，名稱可以同時改變；設定不符不變式時拒絕，不寫入；
-    /// 資料表沒有唯一性約束，名稱相符的每一筆記錄都處理，不刪除重複記錄：名稱改變時全部就地改名並套用設定，
-    /// 訂單的訂單來源改引用新名稱，新名稱已被另一個訂單來源使用時依撞名處理方式拒絕，
-    /// 或合併 (被改名那筆的設定取送出的值，合併基準取新名稱第一筆)，合併結果寫進新名稱的每一筆記錄，
-    /// 被改名的記錄全部刪除；沒有任何相符的記錄時以編輯後的設定新建一筆
+    /// 以編輯後的費用與接受的付款方式整份覆寫訂單來源，名稱可以同時改變
     ///
     /// - Parameters:
     ///   - originalName: 編輯前的訂單來源名稱
@@ -48,6 +44,12 @@ extension OrderSourceRecords {
     ///   - context: 本次寫入使用的資料庫 `context`
     /// - Returns: 寫入成功時帶同一筆交易結尾讀出的完整目錄，被拒絕時帶原因，且不寫入任何資料
     /// - Throws: 讀取失敗時丟出 `PersistenceError.fetchFailed(underlying:)`
+    /// - Note: 設定不符不變式時拒絕，不寫入
+    /// - Note: 資料表沒有唯一性約束，名稱相符的每一筆記錄都處理，不刪除重複記錄
+    /// - Note: 名稱改變時全部就地改名並套用設定，訂單的訂單來源改引用新名稱
+    /// - Note: 新名稱已被另一個訂單來源使用時依撞名處理方式拒絕或合併
+    /// - Note: 合併時被改名那筆的設定取送出的值，合併基準取新名稱第一筆，結果寫進新名稱的每一筆記錄
+    /// - Note: 合併後被改名的記錄全部刪除；沒有任何相符的記錄時以編輯後的設定新建一筆
     /// - Note: 拒絕都發生在第一個寫入之前
     static func updateOrderSource(
         originalName: String,
@@ -58,13 +60,12 @@ extension OrderSourceRecords {
         let newName = edited.name
         let feeItems = try FeeItemRecords.fetchFeeItems(in: context)
         let paymentMethods = try PaymentMethodRecords.fetchPaymentMethodInfos(in: context)
-        let violation = OrderSourceConfigurationRules.violation(
+        if let rejection = configurationRejection(
             of: edited,
             feeItems: feeItems,
             paymentMethods: paymentMethods
-        )
-        if let violation {
-            return .rejected(.invalidConfiguration(violation))
+        ) {
+            return rejection
         }
         if newName == originalName {
             try overwriteRecords(named: originalName, with: edited, in: context)
@@ -77,13 +78,12 @@ extension OrderSourceRecords {
                 return .rejected(.nameAlreadyUsed)
             }
             let merged = orderSourceInfo(from: firstExisting).merging(edited)
-            let mergedViolation = OrderSourceConfigurationRules.violation(
+            if let rejection = configurationRejection(
                 of: merged,
                 feeItems: feeItems,
                 paymentMethods: paymentMethods
-            )
-            if let mergedViolation {
-                return .rejected(.invalidConfiguration(mergedViolation))
+            ) {
+                return rejection
             }
             for record in existingRecords {
                 apply(merged, to: record)
@@ -102,8 +102,7 @@ extension OrderSourceRecords {
         return .written(try LookupRecordDispatch.completeCatalog(in: context))
     }
 
-    /// 把所有訂單來源接受清單裡的付款方式名稱改成新名稱，接受清單因此出現兩筆同名時保留既有名稱那筆與它的費用，
-    /// 沒有接受該付款方式的訂單來源不動
+    /// 把所有訂單來源接受清單裡的付款方式名稱改成新名稱，接受清單因此出現兩筆同名時保留既有名稱那筆與它的費用，沒有接受該付款方式的訂單來源不動
     ///
     /// - Parameters:
     ///   - oldName: 被改名的付款方式舊名稱
@@ -167,8 +166,7 @@ extension OrderSourceRecords {
         }
     }
 
-    /// 把付款方式加進訂單來源的接受清單，費用為空；名稱相符的每一筆記錄都處理，
-    /// 已在清單內的記錄不動，沒有任何相符的記錄時新建一筆並加入
+    /// 把付款方式加進訂單來源的接受清單，費用為空；名稱相符的每一筆記錄都處理，已在清單內的記錄不動，沒有任何相符的記錄時新建一筆並加入
     ///
     /// - Parameters:
     ///   - paymentMethodName: 要接受的付款方式名稱，空白時不寫入
@@ -230,23 +228,26 @@ private extension OrderSourceRecords {
         )
     }
 
-    /// 讀出名稱相符的訂單來源記錄
+    /// 檢查訂單來源的整份設定是否符合不變式，不符合時給出拒絕結果
     ///
     /// - Parameters:
-    ///   - name: 訂單來源名稱
-    ///   - context: 本次讀取使用的資料庫 `context`
-    /// - Returns: 名稱相符的記錄，沒有時為空陣列
-    /// - Throws: 讀取失敗時丟出 `PersistenceError.fetchFailed(underlying:)`
-    static func fetchRecords(
-        named name: String,
-        in context: ModelContext
-    ) throws(PersistenceError) -> [OrderSourceRecord] {
-        let descriptor = FetchDescriptor<OrderSourceRecord>(
-            predicate: OrderSourceRecord.matchingName(name)
-        )
-        return try PersistenceError.mapFetch {
-            try context.fetch(descriptor)
+    ///   - orderSource: 要檢查的訂單來源與整份設定
+    ///   - feeItems: 主檔目前的費用項目
+    ///   - paymentMethods: 主檔目前的付款方式
+    /// - Returns: 設定不符不變式時為拒絕結果；符合時為 `nil`
+    static func configurationRejection(
+        of orderSource: OrderSourceInfo,
+        feeItems: [FeeItemInfo],
+        paymentMethods: [PaymentMethodInfo]
+    ) -> OrderSourceWriteOutcome? {
+        guard let violation = OrderSourceConfigurationRules.violation(
+            of: orderSource,
+            feeItems: feeItems,
+            paymentMethods: paymentMethods
+        ) else {
+            return nil
         }
+        return .rejected(.invalidConfiguration(violation))
     }
 
     /// 把名稱相符的每一筆記錄改成送出的名稱與整份設定，沒有相符的記錄時新建一筆
@@ -270,6 +271,25 @@ private extension OrderSourceRecords {
         for record in records {
             record.name = info.name
             apply(info, to: record)
+        }
+    }
+
+    /// 讀出名稱相符的訂單來源記錄
+    ///
+    /// - Parameters:
+    ///   - name: 訂單來源名稱
+    ///   - context: 本次讀取使用的資料庫 `context`
+    /// - Returns: 名稱相符的記錄，沒有時為空陣列
+    /// - Throws: 讀取失敗時丟出 `PersistenceError.fetchFailed(underlying:)`
+    static func fetchRecords(
+        named name: String,
+        in context: ModelContext
+    ) throws(PersistenceError) -> [OrderSourceRecord] {
+        let descriptor = FetchDescriptor<OrderSourceRecord>(
+            predicate: OrderSourceRecord.matchingName(name)
+        )
+        return try PersistenceError.mapFetch {
+            try context.fetch(descriptor)
         }
     }
 

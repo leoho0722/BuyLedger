@@ -21,7 +21,7 @@ struct CampaignFeatureReminderRenameTests {
     @Test
     func presentation_改名儲存成功_轉送內容正確的重建提醒請求() async {
         // Given
-        let scenario = CampaignFeatureTestSupport.ReminderRequestScenario.renamedScenario
+        let scenario = CampaignFeatureTestSupport.ReminderRequestScenario.renamedScenario()
         var editState = CampaignEditFeature.State(
             original: scenario.original,
             id: UUID(0),
@@ -38,6 +38,7 @@ struct CampaignFeatureReminderRenameTests {
             $0 = scenario.links
         }
         initial.presentation.destination = .edit(editState)
+        let accessDeniedAlert = CampaignPresentationFeatureTestSupport.accessDeniedAlert()
         let store = TestStore(initialState: initial) {
             CampaignFeature()
         } withDependencies: {
@@ -72,7 +73,7 @@ struct CampaignFeatureReminderRenameTests {
         await store.receive(\.reminder.createResponse)
         await store.receive(\.reminder.delegate.failed, .accessDenied)
         await store.receive(\.presentation.noticeRequested, .reminderFailure(.accessDenied)) {
-            $0.presentation.queue.pendingNotice = CampaignFeatureTestSupport.accessDeniedAlert
+            $0.presentation.queue.pendingNotice = accessDeniedAlert
         }
         #expect(store.state.reminderLinks == scenario.links)
     }

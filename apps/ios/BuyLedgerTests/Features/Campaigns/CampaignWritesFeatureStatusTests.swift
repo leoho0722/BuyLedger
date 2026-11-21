@@ -20,10 +20,10 @@ struct CampaignWritesFeatureStatusTests {
     func statusChangeRequested_寫入成功_只更新狀態() async {
         // Given
         let campaigns = Shared(value: [
-            CampaignWritesFeatureTestSupport.campaign,
-            CampaignWritesFeatureTestSupport.otherCampaign,
+            CampaignWritesFeatureTestSupport.campaign(),
+            CampaignWritesFeatureTestSupport.otherCampaign(),
         ])
-        var expected = CampaignWritesFeatureTestSupport.campaign
+        var expected = CampaignWritesFeatureTestSupport.campaign()
         expected.status = .closed
         let calls = LockIsolated<[Campaign]>([])
         let store = TestStore(initialState: CampaignWritesFeature.State(campaigns: campaigns)) {
@@ -50,7 +50,7 @@ struct CampaignWritesFeatureStatusTests {
         #expect(
             campaigns.wrappedValue == [
                 expected,
-                CampaignWritesFeatureTestSupport.otherCampaign,
+                CampaignWritesFeatureTestSupport.otherCampaign(),
             ]
         )
     }
@@ -60,10 +60,10 @@ struct CampaignWritesFeatureStatusTests {
     func statusChangeRequested_寫入失敗_保留開團並回報失敗() async {
         // Given
         let campaigns = Shared(value: [
-            CampaignWritesFeatureTestSupport.campaign,
-            CampaignWritesFeatureTestSupport.otherCampaign,
+            CampaignWritesFeatureTestSupport.campaign(),
+            CampaignWritesFeatureTestSupport.otherCampaign(),
         ])
-        var expected = CampaignWritesFeatureTestSupport.campaign
+        var expected = CampaignWritesFeatureTestSupport.campaign()
         expected.status = .closed
         let calls = LockIsolated<[Campaign]>([])
         let failingSave: CampaignService.SaveCampaign = { campaign throws(PersistenceError) in
@@ -88,8 +88,8 @@ struct CampaignWritesFeatureStatusTests {
         #expect(calls.value == [expected])
         #expect(
             campaigns.wrappedValue == [
-                CampaignWritesFeatureTestSupport.campaign,
-                CampaignWritesFeatureTestSupport.otherCampaign,
+                CampaignWritesFeatureTestSupport.campaign(),
+                CampaignWritesFeatureTestSupport.otherCampaign(),
             ]
         )
     }
@@ -98,14 +98,14 @@ struct CampaignWritesFeatureStatusTests {
     @Test
     func statusResponse_等待期間開團已變更_只套用狀態() async {
         // Given
-        var latest = CampaignWritesFeatureTestSupport.campaign
+        var latest = CampaignWritesFeatureTestSupport.campaign()
         latest.name = "最新團"
         latest.notes = "最新備註"
         latest.openDate = Date(timeIntervalSince1970: 8_000)
         latest.closeDate = nil
         latest.settledDate = Date(timeIntervalSince1970: 7_000)
-        let campaigns = Shared(value: [latest, CampaignWritesFeatureTestSupport.otherCampaign])
-        var stale = CampaignWritesFeatureTestSupport.campaign
+        let campaigns = Shared(value: [latest, CampaignWritesFeatureTestSupport.otherCampaign()])
+        var stale = CampaignWritesFeatureTestSupport.campaign()
         stale.status = .closed
         let store = TestStore(initialState: CampaignWritesFeature.State(campaigns: campaigns)) {
             CampaignWritesFeature()
@@ -120,6 +120,6 @@ struct CampaignWritesFeatureStatusTests {
 
         // Then
         latest.status = .closed
-        #expect(store.state.campaigns == [latest, CampaignWritesFeatureTestSupport.otherCampaign])
+        #expect(store.state.campaigns == [latest, CampaignWritesFeatureTestSupport.otherCampaign()])
     }
 }

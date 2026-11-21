@@ -8,6 +8,7 @@
 import XCTest
 
 /// 總覽頁的 Page Object
+@MainActor
 struct DashboardScreen {
 
     // MARK: - Properties
@@ -18,7 +19,6 @@ struct DashboardScreen {
 
 // MARK: - Computed Properties
 
-@MainActor
 extension DashboardScreen {
 
     /// 是否正顯示尚無資料的引導空狀態
@@ -29,7 +29,6 @@ extension DashboardScreen {
 
 // MARK: - Internal Method
 
-@MainActor
 extension DashboardScreen {
 
     /// 切到總覽分頁，等待目前的前景內容、空狀態或載入失敗就緒
@@ -249,7 +248,7 @@ extension DashboardScreen {
 
 extension DashboardScreen: ScreenProtocol {
 
-    /// 判定總覽頁已就緒的根元素 identifier
+    /// 總覽頁根元素的識別碼，取自 `BLAccessibilityID.Dashboard.root`
     var rootIdentifier: String {
         BLAccessibilityID.Dashboard.root
     }
@@ -257,7 +256,6 @@ extension DashboardScreen: ScreenProtocol {
 
 // MARK: - Private Method
 
-@MainActor
 private extension DashboardScreen {
 
     /// 空狀態的主要行動按鈕

@@ -29,7 +29,7 @@ final class OrdersFeaturePerformanceTests: XCTestCase {
     /// 驗證 1,000 筆訂單、搜尋文字為空 (篩選條件最少) 時，連續 20 次取 `filteredOrders` 的耗時未超過退化門檻
     func testFilteredOrders_千筆訂單無搜尋文字_耗時未超過退化門檻() {
         // Given
-        let state = OrderListFeatureTestSupport.makeState(orders: Self.makeOrders(count: 1_000))
+        let state = OrderListFeatureTestSupport.makeState(orders: makeOrders(count: 1_000))
 
         // When
         let elapsed = Self.clock.measure {
@@ -39,7 +39,7 @@ final class OrdersFeaturePerformanceTests: XCTestCase {
         }
 
         // Then
-        Self.assertNoRegression(elapsed, label: "testFilteredOrders_千筆訂單無搜尋文字_耗時未超過退化門檻")
+        assertNoRegression(elapsed, label: "testFilteredOrders_千筆訂單無搜尋文字_耗時未超過退化門檻")
     }
 
     /// 驗證 1,000 筆訂單搜尋「even」命中 600 筆時，連續 20 次篩選的耗時未超過退化門檻
@@ -47,7 +47,7 @@ final class OrdersFeaturePerformanceTests: XCTestCase {
     /// - Note: 命中內容是偶數客戶 500 筆與類別「evenly numbered」200 筆的聯集
     func testFilteredOrders_千筆訂單搜尋命中六百筆_耗時未超過退化門檻() {
         // Given
-        var state = OrderListFeatureTestSupport.makeState(orders: Self.makeOrders(count: 1_000))
+        var state = OrderListFeatureTestSupport.makeState(orders: makeOrders(count: 1_000))
         state.searchText = "even"
 
         // When
@@ -58,7 +58,7 @@ final class OrdersFeaturePerformanceTests: XCTestCase {
         }
 
         // Then
-        Self.assertNoRegression(elapsed, label: "testFilteredOrders_千筆訂單搜尋命中六百筆_耗時未超過退化門檻")
+        assertNoRegression(elapsed, label: "testFilteredOrders_千筆訂單搜尋命中六百筆_耗時未超過退化門檻")
     }
 
     /// 驗證 1,000 筆訂單同時套用搜尋、狀態與日期條件時，連續 20 次篩選的耗時未超過退化門檻
@@ -66,7 +66,7 @@ final class OrdersFeaturePerformanceTests: XCTestCase {
     /// - Note: 條件為搜尋「evenly numbered」、狀態 `delivered` 與日期區間 `thisMonth`
     func testFilteredOrders_千筆訂單全部篩選同時套用_耗時未超過退化門檻() {
         // Given
-        var state = OrderListFeatureTestSupport.makeState(orders: Self.makeOrders(count: 1_000))
+        var state = OrderListFeatureTestSupport.makeState(orders: makeOrders(count: 1_000))
         state.searchText = "evenly numbered"
         state.selectedStatus = .status(.delivered)
         state.selectedDatePeriod = .thisMonth
@@ -79,13 +79,13 @@ final class OrdersFeaturePerformanceTests: XCTestCase {
         }
 
         // Then
-        Self.assertNoRegression(elapsed, label: "testFilteredOrders_千筆訂單全部篩選同時套用_耗時未超過退化門檻")
+        assertNoRegression(elapsed, label: "testFilteredOrders_千筆訂單全部篩選同時套用_耗時未超過退化門檻")
     }
 
     /// 驗證 1,000 筆訂單的總覽統計，連續 20 次建立 `DashboardStats` 的耗時未超過退化門檻
     func testDashboardStats_千筆訂單_耗時未超過退化門檻() {
         // Given
-        let orders = Self.makeOrders(count: 1_000)
+        let orders = makeOrders(count: 1_000)
 
         // When
         let elapsed = Self.clock.measure {
@@ -100,7 +100,7 @@ final class OrdersFeaturePerformanceTests: XCTestCase {
         }
 
         // Then
-        Self.assertNoRegression(elapsed, label: "testDashboardStats_千筆訂單_耗時未超過退化門檻")
+        assertNoRegression(elapsed, label: "testDashboardStats_千筆訂單_耗時未超過退化門檻")
     }
 
     /// 驗證 1,000 筆訂單、50 類別、20 開團的類別分組，連續 20 輪分組後分別以空搜尋文字與「類別」顯示，耗時未超過小規模退化門檻
@@ -137,7 +137,7 @@ final class OrdersFeaturePerformanceTests: XCTestCase {
         }
 
         // Then
-        Self.assertNoRegression(
+        assertNoRegression(
             elapsed,
             threshold: Self.categoryGroupsSmallScaleThreshold,
             label: "testCategoryGroups_小規模千筆訂單_耗時未超過退化門檻"
@@ -178,7 +178,7 @@ final class OrdersFeaturePerformanceTests: XCTestCase {
         }
 
         // Then
-        Self.assertNoRegression(
+        assertNoRegression(
             elapsed,
             threshold: Self.categoryGroupsLargeScaleThreshold,
             label: "testCategoryGroups_大規模萬筆訂單_耗時未超過退化門檻"
@@ -194,7 +194,7 @@ private extension OrdersFeaturePerformanceTests {
     ///
     /// - Parameter count: 要產生的訂單數量
     /// - Returns: 產生的測試訂單清單
-    static func makeOrders(count: Int) -> [LedgerOrder] {
+    func makeOrders(count: Int) -> [LedgerOrder] {
         let statuses: [OrderStatus] = [
             .quoting,
             .confirmed,
@@ -258,7 +258,7 @@ private extension OrdersFeaturePerformanceTests {
     ///   - elapsed: 單次計時的結果
     ///   - threshold: 允許的最長耗時
     ///   - label: 超出門檻時訊息中標示的測試名稱
-    static func assertNoRegression(
+    func assertNoRegression(
         _ elapsed: Duration,
         threshold: Duration = regressionThreshold,
         label: String

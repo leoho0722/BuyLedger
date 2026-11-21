@@ -17,9 +17,6 @@ struct RootFeatureForegroundTests {
 
     // MARK: - Properties
 
-    /// 詳情開啟時記錄的日期脈絡時間 (2026-04-29 00:00 UTC)
-    private static let aprilTwentyNinth = Date(timeIntervalSince1970: 1_777_420_800)
-
     /// 跨入下月的時間 (2026-05-01 00:00 UTC)
     private static let mayFirst = Date(timeIntervalSince1970: 1_777_593_600)
 
@@ -27,15 +24,18 @@ struct RootFeatureForegroundTests {
     @Test
     func appLock_回到前景_更多頁辨識類型同步() async {
         // Given
+        // 只差週起點的舊行事曆，刷新後應換回注入的行事曆
+        var staleCalendar = TestDependencies.fixedCalendar
+        staleCalendar.firstWeekday = 2
         var initial = RootFeature.State(appVersion: "1.7.0 (312)")
         initial.more.showSettings()
         initial.dashboard.dateContext = DashboardDateContext(
             now: Date(timeIntervalSince1970: 1_777_420_800), // 2026-04-29 00:00 UTC
-            calendar: Self.makeStaleCalendar()
+            calendar: staleCalendar
         )
         initial.insights.dateContext = InsightsDateContext(
             now: Date(timeIntervalSince1970: 1_777_420_800), // 2026-04-29 00:00 UTC
-            calendar: Self.makeStaleCalendar()
+            calendar: staleCalendar
         )
         let store = TestStore(initialState: initial) {
             RootFeature()
@@ -96,7 +96,7 @@ struct RootFeatureForegroundTests {
             ),
             Campaign.fixture(id: "Y", openDate: Date(timeIntervalSince1970: 1_778_457_600)),
         ]
-        let initial = Self.makeCampaignDateState(
+        let initial = makeCampaignDateState(
             campaigns: campaigns,
             recordedDate: Date(timeIntervalSince1970: 1_778_580_000), // 2026-05-12 10:00 UTC
             calendar: TestDependencies.fixedCalendar
@@ -141,7 +141,7 @@ struct RootFeatureForegroundTests {
         let locale = Locale(identifier: "zh-Hant_TW")
         let midnight = Date(timeIntervalSince1970: 1_778_630_400) // 2026-05-13 00:00 UTC
         let campaign = Campaign.fixture(openDate: Date(timeIntervalSince1970: 1_778_544_000))
-        var initial = Self.makeCampaignDateState(
+        var initial = makeCampaignDateState(
             campaigns: [campaign],
             recordedDate: Date(timeIntervalSince1970: 1_778_629_800), // 2026-05-12 23:50 UTC
             calendar: calendar
@@ -199,7 +199,7 @@ struct RootFeatureForegroundTests {
     func appLock_跨月後回到前景_清空被本月篩選排除的訂單詳情() async {
         // Given
         let calendar = TestDependencies.fixedCalendar
-        let initial = Self.makeDateFilteredDetailState()
+        let initial = makeDateFilteredDetailState()
         let store = TestStore(initialState: initial) {
             RootFeature()
         } withDependencies: {
@@ -233,7 +233,7 @@ struct RootFeatureForegroundTests {
     func launch_系統時間變更跨月_清空被本月篩選排除的訂單詳情() async {
         // Given
         let calendar = TestDependencies.fixedCalendar
-        let initial = Self.makeDateFilteredDetailState()
+        let initial = makeDateFilteredDetailState()
         let store = TestStore(initialState: initial) {
             RootFeature()
         } withDependencies: {
@@ -263,15 +263,6 @@ struct RootFeatureForegroundTests {
 
 private extension RootFeatureForegroundTests {
 
-    /// 建立與 `TestDependencies.fixedCalendar` 只差週起點的舊行事曆，供刷新後換回注入行事曆的情境使用
-    ///
-    /// - Returns: 週起點為星期一的公曆行事曆
-    static func makeStaleCalendar() -> Calendar {
-        var calendar = TestDependencies.fixedCalendar
-        calendar.firstWeekday = 2
-        return calendar
-    }
-
     /// 建立已載入開團的根狀態，並記下指定的日期與行事曆，總覽與分析也記下同一組日期，供日期刷新測試使用
     ///
     /// - Parameters:
@@ -279,7 +270,7 @@ private extension RootFeatureForegroundTests {
     ///   - recordedDate: 各頁先前記錄的現在時間
     ///   - calendar: 各頁先前記錄的行事曆
     /// - Returns: 帶有開團與日期資訊的根狀態
-    static func makeCampaignDateState(
+    func makeCampaignDateState(
         campaigns: [Campaign],
         recordedDate: Date,
         calendar: Calendar
@@ -301,8 +292,9 @@ private extension RootFeatureForegroundTests {
     /// 建立開著 `BL-2604-017` 詳情、套用本月篩選且日期脈絡停在 2026-04-29 的根狀態
     ///
     /// - Returns: 跨到下月後詳情會被本月篩選排除的根狀態
-    static func makeDateFilteredDetailState() -> RootFeature.State {
+    func makeDateFilteredDetailState() -> RootFeature.State {
         let calendar = TestDependencies.fixedCalendar
+        let aprilTwentyNinth = Date(timeIntervalSince1970: 1_777_420_800) // 2026-04-29 00:00 UTC
         var state = makeCampaignDateState(
             campaigns: [],
             recordedDate: aprilTwentyNinth,

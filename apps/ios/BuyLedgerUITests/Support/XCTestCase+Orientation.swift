@@ -7,14 +7,17 @@
 
 import XCTest
 
-// MARK: - 畫面方向控制
+// MARK: - Internal Method
 
 @MainActor
 extension XCTestCase {
 
     /// 轉為橫向並等到 App 視窗寬大於高，完成後附上橫向視窗的點數尺寸
     ///
-    /// - Parameter app: 受測 App
+    /// - Parameters:
+    ///   - app: 受測 App
+    ///   - file: 失敗時回報的檔案位置
+    ///   - line: 失敗時回報的行號
     /// - Throws: 逾時仍未轉為橫向時丟出測試錯誤
     func rotateToLandscape(
         _ app: XCUIApplication,
@@ -42,7 +45,10 @@ extension XCTestCase {
 
     /// 轉回直向並等到 App 視窗高大於寬
     ///
-    /// - Parameter app: 受測 App
+    /// - Parameters:
+    ///   - app: 受測 App
+    ///   - file: 失敗時回報的檔案位置
+    ///   - line: 失敗時回報的行號
     /// - Throws: 逾時仍未轉為直向時丟出測試錯誤
     func rotateToPortrait(
         _ app: XCUIApplication,
@@ -78,12 +84,6 @@ extension XCTestCase {
     func waitForPortraitWindow(of app: XCUIApplication, timeout: TimeInterval = 15) -> Bool {
         waitForWindow(of: app, timeout: timeout) { $0.height > $0.width }
     }
-}
-
-// MARK: - 視窗尺寸等待
-
-@MainActor
-extension XCTestCase {
 
     /// 在逾時內輪詢 App 視窗尺寸，直到符合指定方向
     ///

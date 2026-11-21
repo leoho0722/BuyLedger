@@ -7,7 +7,7 @@
 
 import SwiftUI
 
-// MARK: - Layout Measurement
+// MARK: - Internal Method
 
 extension View {
 

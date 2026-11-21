@@ -40,7 +40,7 @@ struct CampaignFeatureReminderCancellationTests {
         try #require(editState.draft.reminderTimestamp == oldLink.reminderTimestamp)
         editState.draft.reminderTimestamp = changedTimestamp
         try #require(editState.isDirty)
-        editState.destination = .alert(CampaignFeatureTestSupport.discardAlert())
+        editState.destination = .alert(CampaignEditFeatureTestSupport.discardAlert())
         let originalLinks = ["C1": oldLink]
         var initial = CampaignFeature.State()
         initial.$campaigns.withLock {

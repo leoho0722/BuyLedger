@@ -201,7 +201,7 @@ private extension OrderEditPickerDestination {
 
     /// 只負責選項清單、選擇器路由與選取請求的子 store
     var pickerStore: StoreOf<OrderEditPickersFeature> {
-        store.scope(state: \.pickers, action: \.pickers)
+        store.scope(\.pickers, action: \.pickers)
     }
 
     /// 合併時使用多選模式，其餘情境使用單選

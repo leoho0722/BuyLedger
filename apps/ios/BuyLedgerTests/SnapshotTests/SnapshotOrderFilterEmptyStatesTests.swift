@@ -25,7 +25,34 @@ struct SnapshotOrderFilterEmptyStatesTests {
         await LookupCatalog.withIsolatedStorage {
             TestDependencies.withFixedNow {
                 // Given
-                let order = Self.makeOptionlessOrder()
+                let order = LedgerOrder(
+                    id: "BL-ORDERS-OPTIONLESS-001",
+                    customer: LedgerCustomer(name: "", initials: "", tier: .regular),
+                    status: .purchased,
+                    currency: .twd,
+                    date: TestDependencies.fixedNow,
+                    items: [],
+                    itemCost: 0,
+                    domesticShipping: 0,
+                    internationalShipping: 0,
+                    foreignDomesticShipping: 0,
+                    cardFeeRate: 0,
+                    platformFeeRate: 0,
+                    paymentFeeRate: 0,
+                    chargedAmount: 0,
+                    cardlessDeductionAmount: 0,
+                    cardlessSupplementAmount: 0,
+                    orderSource: "",
+                    categories: [],
+                    paymentMethod: "",
+                    notes: "",
+                    reconciliationStatus: "",
+                    campaignNames: [],
+                    paymentReceiptStatus: .pending,
+                    isCashOnDelivery: false,
+                    photos: [],
+                    mergedSourceIDs: []
+                )
                 var state = OrdersFeature.State(orders: [order])
                 state.refreshDateContext(
                     now: TestDependencies.fixedNow,
@@ -62,7 +89,7 @@ struct SnapshotOrderFilterEmptyStatesTests {
     func orderFilterSheet_搜尋無符合類別_符合基準圖() {
         TestDependencies.withFixedNow {
             // Given
-            var state = Self.makeFilterState(categories: ["beauty", "snacks"])
+            var state = makeFilterState(categories: ["beauty", "snacks"])
             state.filterSheetSearchText = "無此類別"
 
             // When
@@ -88,7 +115,7 @@ struct SnapshotOrderFilterEmptyStatesTests {
     func orderCategoryPickerSheet_搜尋無符合類別_符合基準圖() {
         TestDependencies.withFixedNow {
             // Given
-            var state = Self.makeCategoryPickerState(categories: ["beauty", "snacks"])
+            var state = makeCategoryPickerState(categories: ["beauty", "snacks"])
             state.searchText = "無此類別"
 
             // When
@@ -114,45 +141,11 @@ struct SnapshotOrderFilterEmptyStatesTests {
 
 private extension SnapshotOrderFilterEmptyStatesTests {
 
-    /// 建立沒有付款方式與類別的固定訂單，供寬版清單在主檔與訂單都無選項時隱藏觸發鈕
-    ///
-    /// - Returns: 不讀取系統時間或隨機識別值的訂單
-    static func makeOptionlessOrder() -> LedgerOrder {
-        LedgerOrder(
-            id: "BL-ORDERS-OPTIONLESS-001",
-            customer: LedgerCustomer(name: "", initials: "", tier: .regular),
-            status: .purchased,
-            currency: .twd,
-            date: TestDependencies.fixedNow,
-            items: [],
-            itemCost: 0,
-            domesticShipping: 0,
-            internationalShipping: 0,
-            foreignDomesticShipping: 0,
-            cardFeeRate: 0,
-            platformFeeRate: 0,
-            paymentFeeRate: 0,
-            chargedAmount: 0,
-            cardlessDeductionAmount: 0,
-            cardlessSupplementAmount: 0,
-            orderSource: "",
-            categories: [],
-            paymentMethod: "",
-            notes: "",
-            reconciliationStatus: "",
-            campaignNames: [],
-            paymentReceiptStatus: .pending,
-            isCashOnDelivery: false,
-            photos: [],
-            mergedSourceIDs: []
-        )
-    }
-
     /// 建立只含指定類別、沒有訂單與開團的篩選狀態
     ///
     /// - Parameter categories: 主檔的類別
     /// - Returns: 篩選狀態，未套用任何條件
-    static func makeFilterState(categories: [String]) -> OrderFilterFeature.State {
+    func makeFilterState(categories: [String]) -> OrderFilterFeature.State {
         OrderFilterFeature.State(
             orders: SharedReader(value: []),
             campaigns: SharedReader(value: []),
@@ -171,7 +164,7 @@ private extension SnapshotOrderFilterEmptyStatesTests {
     ///
     /// - Parameter categories: 主檔的類別
     /// - Returns: 類別選擇器狀態，未選取任何類別
-    static func makeCategoryPickerState(categories: [String]) -> OrderCategoryPickerFeature.State {
+    func makeCategoryPickerState(categories: [String]) -> OrderCategoryPickerFeature.State {
         OrderCategoryPickerFeature.State(
             orders: SharedReader(value: []),
             campaigns: SharedReader(value: []),

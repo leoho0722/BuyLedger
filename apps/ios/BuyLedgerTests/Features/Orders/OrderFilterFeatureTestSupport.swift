@@ -6,6 +6,7 @@
 //
 
 import ComposableArchitecture
+import Foundation
 
 @testable import BuyLedger
 
@@ -15,6 +16,24 @@ enum OrderFilterFeatureTestSupport {}
 // MARK: - Internal Method
 
 extension OrderFilterFeatureTestSupport {
+
+    /// 建立捨棄篩選變更的確認 alert
+    ///
+    /// - Returns: 捨棄前顯示的確認 alert
+    static func discardAlert() -> AlertState<OrderFilterFeature.Destination.Alert> {
+        AlertState {
+            TextState("orders.list.label.discardChanges")
+        } actions: {
+            ButtonState(role: .destructive, action: .discard) {
+                TextState("orders.list.label.discardChanges")
+            }
+            ButtonState(role: .cancel) {
+                TextState("orders.list.label.keepEditing")
+            }
+        } message: {
+            TextState("orders.list.message.filtersHaveApplied")
+        }
+    }
 
     /// 建立沒有訂單的篩選面板初始狀態，可指定可用類別與已套用的篩選
     ///

@@ -22,7 +22,7 @@ struct CampaignEditFeatureTests {
     func isDirty_名稱修改後還原_恢復初始草稿(hasOriginal: Bool) throws {
         // Given
         var state = CampaignEditFeatureTestSupport.makeState(
-            original: hasOriginal ? CampaignEditFeatureTestSupport.original : nil
+            original: hasOriginal ? CampaignEditFeatureTestSupport.original() : nil
         )
         try #require(state.isDirty == false)
         state.draft.name = "四月團"
@@ -84,11 +84,11 @@ struct CampaignEditFeatureTests {
 
         // When
         await store.send(.view(.cancelButtonTapped)) {
-            $0.destination = .alert(discardAlert())
+            $0.destination = .alert(CampaignEditFeatureTestSupport.discardAlert())
         }
 
         // Then
-        #expect(store.state.destination?.alert == discardAlert())
+        #expect(store.state.destination?.alert == CampaignEditFeatureTestSupport.discardAlert())
     }
 
     /// 驗證確認捨棄後關閉表單，捨棄確認的呈現狀態由 `ifLet` 自動清空
@@ -98,7 +98,7 @@ struct CampaignEditFeatureTests {
         // Given
         var initial = CampaignEditFeatureTestSupport.makeState()
         initial.draft.name = "四月團"
-        initial.destination = .alert(discardAlert())
+        initial.destination = .alert(CampaignEditFeatureTestSupport.discardAlert())
         let dismissCalls = LockIsolated(0)
         let store = TestStore(initialState: initial) {
             CampaignEditFeature()
@@ -244,7 +244,7 @@ struct CampaignEditFeatureTests {
     @MainActor
     func saveButtonTapped_名稱有效_送出完整請求且不關閉(hasOriginal: Bool) async {
         // Given
-        let original = hasOriginal ? CampaignEditFeatureTestSupport.original : nil
+        let original = hasOriginal ? CampaignEditFeatureTestSupport.original() : nil
         var initial = CampaignEditFeatureTestSupport.makeState(original: original)
         initial.draft.name = " \n四月團\t "
         initial.draft.openDate = Date(timeIntervalSince1970: 3_600)
@@ -328,28 +328,5 @@ extension CampaignEditFeatureTests {
 
         /// 草稿的提醒時間被修改
         case reminderTimestamp
-    }
-}
-
-// MARK: - Private Method
-
-private extension CampaignEditFeatureTests {
-
-    /// 捨棄確認的獨立預期文案與按鈕
-    ///
-    /// - Returns: 捨棄或繼續編輯的確認框
-    func discardAlert() -> AlertState<CampaignEditFeature.Destination.Alert> {
-        AlertState {
-            TextState("orders.list.label.discardChanges")
-        } actions: {
-            ButtonState(role: .destructive, action: .discard) {
-                TextState("orders.list.label.discardChanges")
-            }
-            ButtonState(role: .cancel) {
-                TextState("orders.list.label.keepEditing")
-            }
-        } message: {
-            TextState("campaigns.edit.message.campaignHasUnsaved")
-        }
     }
 }

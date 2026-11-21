@@ -69,7 +69,7 @@ struct OrdersFeatureStatusWritesTests {
     func list_目標為已合併_拒絕寫入並呈現失敗() async {
         // Given
         let original = LedgerOrder.fixture(id: "O1", status: .confirmed)
-        let writeFailureAlert = OrdersFeatureTestSupport.failureNotice(
+        let writeFailureAlert = OrdersPresentationFeatureTestSupport.failureNotice(
             "orders.general.message.orderStatusUpdated"
         )
         let store = TestStore(initialState: OrdersFeature.State(orders: [original])) {
@@ -141,7 +141,7 @@ struct OrdersFeatureStatusWritesTests {
             categories: ["beauty"],
             status: .shipping
         )
-        let writeFailureAlert = OrdersFeatureTestSupport.failureNotice(
+        let writeFailureAlert = OrdersPresentationFeatureTestSupport.failureNotice(
             "orders.general.message.orderStatusUpdated"
         )
         var initial = OrdersFeature.State(orders: [original])

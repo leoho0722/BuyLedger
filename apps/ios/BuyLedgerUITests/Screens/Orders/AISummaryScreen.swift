@@ -8,6 +8,7 @@
 import XCTest
 
 /// AI 商品明細總結 sheet 的 Page Object
+@MainActor
 struct AISummaryScreen {
 
     // MARK: - Properties
@@ -18,7 +19,6 @@ struct AISummaryScreen {
 
 // MARK: - Internal Method
 
-@MainActor
 extension AISummaryScreen {
 
     /// 點導覽列的關閉按鈕，收起 sheet
@@ -37,7 +37,7 @@ extension AISummaryScreen {
 
 extension AISummaryScreen: ScreenProtocol {
 
-    /// 判定總結 sheet 已就緒的根 identifier (內容容器)
+    /// 總結 sheet 內容容器的識別碼，取自 `BLAccessibilityID.AISummary.root`
     var rootIdentifier: String {
         BLAccessibilityID.AISummary.root
     }

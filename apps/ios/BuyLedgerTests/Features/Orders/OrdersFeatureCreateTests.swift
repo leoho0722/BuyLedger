@@ -196,7 +196,9 @@ struct OrdersFeatureCreateTests {
         }
         await store.receive(\.writes.saveResponse)
         await store.receive(\.writes.delegate, .failed(.save))
-        let notice = OrdersFeatureTestSupport.failureNotice("orders.general.message.orderSavedTry")
+        let notice = OrdersPresentationFeatureTestSupport.failureNotice(
+            "orders.general.message.orderSavedTry"
+        )
         await store.receive(\.presentation.noticeRequested, notice) {
             $0.presentation.queue.pendingNotice = notice
         }

@@ -8,6 +8,7 @@
 import XCTest
 
 /// 報價試算頁的 Page Object
+@MainActor
 struct QuoteScreen {
 
     // MARK: - Properties
@@ -18,7 +19,6 @@ struct QuoteScreen {
 
 // MARK: - Computed Properties
 
-@MainActor
 extension QuoteScreen {
 
     /// 商品本金輸入欄位
@@ -31,76 +31,14 @@ extension QuoteScreen {
         app.textFields[BLAccessibilityID.Quote.localShippingField].firstMatch
     }
 
-    /// 當地運費欄目前的文字值，元素不存在或值不是字串時為缺值
-    ///
-    /// - Parameter timeout: 等待欄位出現的秒數
-    /// - Returns: 當地運費欄的文字值；元素不存在或值不是字串時為 `nil`
-    func localShippingFieldValue(timeout: TimeInterval = 10) -> String? {
-        let field = localShippingField
-        guard field.waitForExistence(timeout: timeout) else {
-            return nil
-        }
-        return field.value as? String
-    }
-
     /// 刷卡費率輸入欄位
     var cardFeeField: XCUIElement {
         app.textFields[BLAccessibilityID.Quote.cardFeeField].firstMatch
-    }
-
-    /// 刷卡費率欄目前的文字值，元素不存在或值不是字串時為缺值
-    ///
-    /// - Parameter timeout: 等待欄位出現的秒數
-    /// - Returns: 刷卡費率欄的文字值；元素不存在或值不是字串時為 `nil`
-    func cardFeeFieldValue(timeout: TimeInterval = 10) -> String? {
-        let field = cardFeeField
-        guard field.waitForExistence(timeout: timeout) else {
-            return nil
-        }
-        return field.value as? String
-    }
-
-    /// 建議售價 hero 卡的 accessibility value
-    ///
-    /// - Parameter timeout: 等待結果出現的秒數
-    /// - Returns: 建議售價的 accessibility value；元素不存在時為 `nil`
-    func suggestedPriceValue(timeout: TimeInterval = 10) -> String? {
-        // 合併朗讀卡片在 XCUITest 歸為 `staticText`，故以 `any` 查詢
-        let element = app.descendants(matching: .any)[BLAccessibilityID.Quote.suggestedPriceValue]
-        guard element.waitForExistence(timeout: timeout) else {
-            return nil
-        }
-        return element.value as? String
-    }
-
-    /// 來源幣別按鈕的 ISO 代碼
-    ///
-    /// - Parameter timeout: 等待幣別按鈕出現的秒數
-    /// - Returns: 來源幣別代碼；元素不存在時為 `nil`
-    func sourceCurrencyCode(timeout: TimeInterval = 10) -> String? {
-        let element = app.descendants(matching: .any)[BLAccessibilityID.Quote.currencyPickerButton]
-        guard element.waitForExistence(timeout: timeout) else {
-            return nil
-        }
-        return element.value as? String
-    }
-
-    /// 本金欄目前的文字值
-    ///
-    /// - Parameter timeout: 等待欄位出現的秒數
-    /// - Returns: 本金欄的文字值；元素不存在或值不是字串時為 `nil`
-    func principalFieldValue(timeout: TimeInterval = 10) -> String? {
-        let field = app.textFields[BLAccessibilityID.Quote.principalField]
-        guard field.waitForExistence(timeout: timeout) else {
-            return nil
-        }
-        return field.value as? String
     }
 }
 
 // MARK: - Internal Method
 
-@MainActor
 extension QuoteScreen {
 
     /// 從更多分頁導到報價頁，等待試算內容或載入失敗就緒
@@ -314,13 +252,74 @@ extension QuoteScreen {
         let field = app.textFields[BLAccessibilityID.Quote.principalField]
         try field.dismissNumericKeyboard(in: app, file: file, line: line)
     }
+
+    /// 讀取當地運費欄目前的文字值，元素不存在或值不是字串時為缺值
+    ///
+    /// - Parameter timeout: 等待欄位出現的秒數
+    /// - Returns: 當地運費欄的文字值；元素不存在或值不是字串時為 `nil`
+    func localShippingFieldValue(timeout: TimeInterval = 10) -> String? {
+        let field = localShippingField
+        guard field.waitForExistence(timeout: timeout) else {
+            return nil
+        }
+        return field.value as? String
+    }
+
+    /// 讀取刷卡費率欄目前的文字值，元素不存在或值不是字串時為缺值
+    ///
+    /// - Parameter timeout: 等待欄位出現的秒數
+    /// - Returns: 刷卡費率欄的文字值；元素不存在或值不是字串時為 `nil`
+    func cardFeeFieldValue(timeout: TimeInterval = 10) -> String? {
+        let field = cardFeeField
+        guard field.waitForExistence(timeout: timeout) else {
+            return nil
+        }
+        return field.value as? String
+    }
+
+    /// 讀取建議售價 hero 卡的 accessibility value
+    ///
+    /// - Parameter timeout: 等待結果出現的秒數
+    /// - Returns: 建議售價的 accessibility value；元素不存在時為 `nil`
+    func suggestedPriceValue(timeout: TimeInterval = 10) -> String? {
+        // 合併朗讀卡片在 XCUITest 歸為 `staticText`，故以 `any` 查詢
+        let element = app.descendants(matching: .any)[BLAccessibilityID.Quote.suggestedPriceValue]
+        guard element.waitForExistence(timeout: timeout) else {
+            return nil
+        }
+        return element.value as? String
+    }
+
+    /// 讀取來源幣別按鈕的 ISO 代碼
+    ///
+    /// - Parameter timeout: 等待幣別按鈕出現的秒數
+    /// - Returns: 來源幣別代碼；元素不存在時為 `nil`
+    func sourceCurrencyCode(timeout: TimeInterval = 10) -> String? {
+        let element = app.descendants(matching: .any)[BLAccessibilityID.Quote.currencyPickerButton]
+        guard element.waitForExistence(timeout: timeout) else {
+            return nil
+        }
+        return element.value as? String
+    }
+
+    /// 讀取本金欄目前的文字值
+    ///
+    /// - Parameter timeout: 等待欄位出現的秒數
+    /// - Returns: 本金欄的文字值；元素不存在或值不是字串時為 `nil`
+    func principalFieldValue(timeout: TimeInterval = 10) -> String? {
+        let field = app.textFields[BLAccessibilityID.Quote.principalField]
+        guard field.waitForExistence(timeout: timeout) else {
+            return nil
+        }
+        return field.value as? String
+    }
 }
 
 // MARK: - ScreenProtocol
 
 extension QuoteScreen: ScreenProtocol {
 
-    /// 判定報價頁已就緒的根 identifier (捲動容器)
+    /// 報價頁捲動容器的識別碼，取自 `BLAccessibilityID.Quote.root`
     var rootIdentifier: String {
         BLAccessibilityID.Quote.root
     }

@@ -8,8 +8,7 @@
 import ComposableArchitecture
 import LocalAuthentication
 
-/// 提供裝置本機驗證與生物辨識類型；
-/// 正式實作在 `liveValue`、Preview 假資料在 `previewValue`、測試預設值在 `testValue`
+/// 提供裝置本機驗證與生物辨識類型；正式實作在 `liveValue`、Preview 假資料在 `previewValue`、測試預設值在 `testValue`
 struct BiometricAuthService: Sendable {
 
     // MARK: - Properties

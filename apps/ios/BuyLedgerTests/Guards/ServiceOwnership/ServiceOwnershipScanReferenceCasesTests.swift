@@ -21,7 +21,7 @@ struct ServiceOwnershipScanReferenceCasesTests {
     @Test(arguments: ServiceOwnershipScanReferenceCasesTests.referenceCases)
     func scan_各種服務引用形式_回傳精確檔案行號與鍵值(testCase: ServiceOwnershipModels.ReferenceCase) throws {
         // Given
-        let files = ServiceOwnershipFixtures.referenceServices + [testCase.file]
+        let files = ServiceOwnershipFixtures.referenceServices() + [testCase.file]
 
         // When
         let result = try ServiceOwnershipScanner.scan(files: files)

@@ -7,8 +7,7 @@
 
 import XCTest
 
-/// UI 測試啟動設定，涵蓋啟動參數組成、資料、語言、固定時間及
-/// 行事曆替身
+/// UI 測試啟動設定，涵蓋啟動參數組成、資料、語言、固定時間及行事曆替身
 @MainActor
 final class BLUITestConfigurationUITests: BLUITestCase {
 
@@ -272,19 +271,6 @@ final class BLUITestConfigurationUITests: BLUITestCase {
 
 private extension BLUITestConfigurationUITests {
 
-    /// 取訂單列所在的窄版清單日期區段標題文字
-    ///
-    /// - Parameters:
-    ///   - orderID: 訂單編號
-    ///   - orders: 訂單清單的 Page Object
-    /// - Returns: 訂單所屬區段的標題；找不到訂單列或所屬標題時為 `nil`
-    func dateSectionTitle(ofOrderID orderID: String, in orders: OrdersScreen) -> String? {
-        guard let index = orders.dateHeaderIndex(containingOrderID: orderID) else {
-            return nil
-        }
-        return orders.dateHeader(index: index).label
-    }
-
     /// 斷言指定啟動參數旗標後的值
     ///
     /// - Parameters:
@@ -315,5 +301,18 @@ private extension BLUITestConfigurationUITests {
             file: file,
             line: line
         )
+    }
+
+    /// 取訂單列所在的窄版清單日期區段標題文字
+    ///
+    /// - Parameters:
+    ///   - orderID: 訂單編號
+    ///   - orders: 訂單清單的 Page Object
+    /// - Returns: 訂單所屬區段的標題；找不到訂單列或所屬標題時為 `nil`
+    func dateSectionTitle(ofOrderID orderID: String, in orders: OrdersScreen) -> String? {
+        guard let index = orders.dateHeaderIndex(containingOrderID: orderID) else {
+            return nil
+        }
+        return orders.dateHeader(index: index).label
     }
 }

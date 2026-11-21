@@ -32,7 +32,7 @@ struct OrdersFeatureStatusFailuresTests {
         defer {
             BuyLedgerDatabaseTestSupport.removeTemporaryDirectory(at: directoryURL)
         }
-        let writeFailureAlert = OrdersFeatureTestSupport.failureNotice(
+        let writeFailureAlert = OrdersPresentationFeatureTestSupport.failureNotice(
             "orders.general.message.orderStatusUpdated"
         )
         let fetchOrders: OrderService.FetchOrders = { () throws(PersistenceError) in
@@ -98,7 +98,7 @@ struct OrdersFeatureStatusFailuresTests {
         defer {
             BuyLedgerDatabaseTestSupport.removeTemporaryDirectory(at: directoryURL)
         }
-        let writeFailureAlert = OrdersFeatureTestSupport.failureNotice(
+        let writeFailureAlert = OrdersPresentationFeatureTestSupport.failureNotice(
             "orders.general.message.receiptStatusUpdated"
         )
         let fetchOrders: OrderService.FetchOrders = { () throws(PersistenceError) in
@@ -192,7 +192,7 @@ struct OrdersFeatureStatusFailuresTests {
         let fetchOrders: OrderService.FetchOrders = { () throws(PersistenceError) in
             try await service.fetchOrders().map(LedgerOrder.normalizingItemIdentifiers)
         }
-        let writeFailureAlert = OrdersFeatureTestSupport.failureNotice(
+        let writeFailureAlert = OrdersPresentationFeatureTestSupport.failureNotice(
             "orders.general.message.batchStatusUpdate"
         )
         var state = OrdersFeature.State(orders: orders)

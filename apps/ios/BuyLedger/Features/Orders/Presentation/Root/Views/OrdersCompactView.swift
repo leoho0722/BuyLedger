@@ -36,7 +36,7 @@ private extension OrdersCompactView {
 
     /// 訂單清單與搜尋、工具列
     var navigationContent: some View {
-        @Bindable var listStore = store.scope(state: \.list, action: \.list)
+        @Bindable var listStore = store.scope(\.list, action: \.list)
         let snapshot = listStore.state.listSnapshot()
         let sections = OrdersListQuery.dateSections(
             orders: snapshot.orders,
@@ -45,10 +45,11 @@ private extension OrdersCompactView {
         )
         let selection: Binding<LedgerOrder.ID?>? = listStore.isSelecting
             ? nil
-            : Binding(
-                get: { store.selectedOrderID },
-                set: { store.send(.view(.detailSelectionChanged($0))) }
-            )
+            : Binding {
+                store.selectedOrderID
+            } set: {
+                store.send(.view(.detailSelectionChanged($0)))
+            }
 
         return OrdersCompactListView(store: listStore, sections: sections, selection: selection)
             .task {

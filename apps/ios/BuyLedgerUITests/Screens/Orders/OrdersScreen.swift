@@ -8,6 +8,7 @@
 import XCTest
 
 /// 訂單清單頁的 Page Object
+@MainActor
 struct OrdersScreen {
 
     // MARK: - Properties
@@ -18,7 +19,6 @@ struct OrdersScreen {
 
 // MARK: - Computed Properties
 
-@MainActor
 extension OrdersScreen {
 
     /// regular 版面的付款方式入口
@@ -89,7 +89,6 @@ extension OrdersScreen {
 
 // MARK: - Internal Method
 
-@MainActor
 extension OrdersScreen {
 
     /// 等待訂單清單的載入失敗狀態出現
@@ -217,7 +216,9 @@ extension OrdersScreen {
     /// - Returns: 是否至少有一筆可互動的訂單列
     func hasHittableOrderRow(timeout: TimeInterval = 10) -> Bool {
         Polling.wait(timeout: timeout) {
-            orderRows.allElementsBoundByIndex.contains { $0.isHittableOnScreen }
+            orderRows.allElementsBoundByIndex.contains {
+                $0.isHittableOnScreen
+            }
         }
     }
 
@@ -240,7 +241,7 @@ extension OrdersScreen {
         return self
     }
 
-    /// 目前路徑投影到畫面的訂單識別碼，連續三次取樣相同才回傳
+    /// 讀取目前路徑投影到畫面的訂單識別碼，連續三次取樣相同才回傳
     ///
     /// - Returns: 穩定的訂單識別碼；逾時時回傳最後一次取樣
     /// - Note: 詳情根的值是顯示中的訂單識別碼；只見清單或詳情空狀態時為空字串；三者都不存在時為 `nil`
@@ -276,14 +277,14 @@ extension OrdersScreen {
         filterTrigger.label
     }
 
-    /// regular 版面類別觸發鈕目前的標題，例如「類別：2 項」
+    /// 讀取 regular 版面類別觸發鈕目前的標題，例如「類別：2 項」
     ///
     /// - Returns: 入口元素目前的可及性標籤
     func categoryTriggerLabel() -> String {
         categoryTrigger.label
     }
 
-    /// regular 版面付款方式 Menu 目前的標題，例如「付款方式：信用卡」
+    /// 讀取 regular 版面付款方式 Menu 目前的標題，例如「付款方式：信用卡」
     ///
     /// - Returns: 入口元素目前的可及性標籤
     func paymentMethodTriggerLabel() -> String {
@@ -787,7 +788,7 @@ extension OrdersScreen {
 
 extension OrdersScreen: ScreenProtocol {
 
-    /// 判定訂單清單已就緒的根 identifier (清單捲動容器)
+    /// 訂單清單捲動容器的識別碼，取自 `BLAccessibilityID.Orders.listRoot`
     var rootIdentifier: String {
         BLAccessibilityID.Orders.listRoot
     }
@@ -795,7 +796,6 @@ extension OrdersScreen: ScreenProtocol {
 
 // MARK: - Private Method
 
-@MainActor
 private extension OrdersScreen {
 
     /// 訂單清單根元素的完整查詢，保留重複根的計數
@@ -855,7 +855,9 @@ private extension OrdersScreen {
         }
         return hasHittableOrderRow(timeout: 0)
             || queries.contains {
-                $0.allElementsBoundByIndex.contains { $0.isHittableOnScreen }
+                $0.allElementsBoundByIndex.contains {
+                    $0.isHittableOnScreen
+                }
             }
     }
 

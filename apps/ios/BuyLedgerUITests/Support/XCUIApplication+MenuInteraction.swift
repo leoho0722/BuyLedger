@@ -7,7 +7,7 @@
 
 import XCTest
 
-// MARK: - 選單互動
+// MARK: - Internal Method
 
 @MainActor
 extension XCUIApplication {
@@ -69,14 +69,12 @@ extension XCUIApplication {
         ) // 選單項目框線逾時仍照常點擊
         candidate.tap()
         if didUseLabelFallback, let label {
-            XCTContext.runActivity(
-                named: "選單項目以標籤回退：identifier \(identifier)，標籤 \(label)"
-            ) { _ in }
+            XCTContext.runActivity(named: "選單項目以標籤回退：identifier \(identifier)，標籤 \(label)") { _ in }
         }
     }
 }
 
-// MARK: - 選單候選判定
+// MARK: - Private Method
 
 @MainActor
 private extension XCUIApplication {

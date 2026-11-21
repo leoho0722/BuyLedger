@@ -8,6 +8,7 @@
 import XCTest
 
 /// 費用項目編輯表單 (`FeeItemEditFormSheet`) 的 Page Object，新增與編輯共用
+@MainActor
 struct FeeItemEditScreen {
 
     // MARK: - Properties
@@ -33,18 +34,7 @@ extension FeeItemEditScreen {
 
 // MARK: - Computed Properties
 
-@MainActor
 extension FeeItemEditScreen {
-
-    /// 名稱輸入欄位
-    private var nameField: XCUIElement {
-        app.textFields[BLAccessibilityID.FeeItemEdit.nameField]
-    }
-
-    /// 預設值輸入欄位
-    private var valueField: XCUIElement {
-        app.textFields[BLAccessibilityID.FeeItemEdit.valueField]
-    }
 
     /// 名稱欄目前的文字；欄位不存在或值不是字串時為 `nil`
     var nameText: String? {
@@ -84,7 +74,6 @@ extension FeeItemEditScreen {
 
 // MARK: - Internal Method
 
-@MainActor
 extension FeeItemEditScreen {
 
     /// 清空名稱欄後輸入新名稱
@@ -261,7 +250,7 @@ extension FeeItemEditScreen {
 
 extension FeeItemEditScreen: ScreenProtocol {
 
-    /// 判定費用項目表單已就緒的根 identifier
+    /// 費用項目表單根元素的識別碼，取自 `BLAccessibilityID.FeeItemEdit.root`
     var rootIdentifier: String {
         BLAccessibilityID.FeeItemEdit.root
     }
@@ -269,8 +258,17 @@ extension FeeItemEditScreen: ScreenProtocol {
 
 // MARK: - Private Method
 
-@MainActor
 private extension FeeItemEditScreen {
+
+    /// 名稱輸入欄位
+    var nameField: XCUIElement {
+        app.textFields[BLAccessibilityID.FeeItemEdit.nameField]
+    }
+
+    /// 預設值輸入欄位
+    var valueField: XCUIElement {
+        app.textFields[BLAccessibilityID.FeeItemEdit.valueField]
+    }
 
     /// 新訂單自動帶入開關
     var appliesToNewOrdersToggle: XCUIElement {

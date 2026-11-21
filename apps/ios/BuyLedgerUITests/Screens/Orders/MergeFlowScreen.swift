@@ -8,6 +8,7 @@
 import XCTest
 
 /// 訂單合併流程的 Page Object
+@MainActor
 struct MergeFlowScreen {
 
     // MARK: - Properties
@@ -18,7 +19,6 @@ struct MergeFlowScreen {
 
 // MARK: - Internal Method
 
-@MainActor
 extension MergeFlowScreen {
 
     /// 等待指定訂單編號的候選列出現
@@ -76,7 +76,6 @@ extension MergeFlowScreen: ScreenProtocol {
 
 // MARK: - Private Method
 
-@MainActor
 private extension MergeFlowScreen {
 
     /// 取指定訂單編號的候選列

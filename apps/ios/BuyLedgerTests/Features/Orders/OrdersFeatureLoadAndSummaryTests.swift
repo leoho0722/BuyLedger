@@ -186,18 +186,7 @@ struct OrdersFeatureLoadAndSummaryTests {
         // When
         await store.send(.list(.delegate(.requested(.aiSummary)))) {
             $0.presentation.destination = .alert(
-                AlertState {
-                    TextState("orders.general.label.aiItemSummary")
-                } actions: {
-                    ButtonState(role: .cancel) {
-                        TextState("common.action.label.close")
-                    }
-                    ButtonState(action: .goToAISettings) {
-                        TextState("orders.general.label.openSettings2")
-                    }
-                } message: {
-                    TextState("orders.general.message.enableAiItem")
-                }
+                OrdersPresentationFeatureTestSupport.aiDisabledAlert()
             )
         }
 

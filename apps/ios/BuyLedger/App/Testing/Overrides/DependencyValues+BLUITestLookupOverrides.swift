@@ -107,22 +107,24 @@ private extension DependencyValues {
         let removeItem = lookupService.removeItem
         let addItem = lookupService.addItem
         lookupService.removeItem = { kind, name throws(PersistenceError) in
-            guard kind == .category else {
+            if kind == .category {
+                var signals = addStarted.makeAsyncIterator()
+                _ = await signals.next()
+                throw BLUITestErrorFactory.persistenceSaveFailed()
+            } else {
                 return try await removeItem(kind, name)
             }
-            var signals = addStarted.makeAsyncIterator()
-            _ = await signals.next()
-            throw BLUITestErrorFactory.persistenceSaveFailed()
         }
         lookupService.addItem = { kind, addition throws(PersistenceError) in
-            guard kind == .category else {
+            if kind == .category {
+                continuation.yield(())
+                continuation.finish()
+                // 留時間讓新增表單關好，讓 UI 測試先看到刪除失敗提示
+                try? await Task.sleep(for: .seconds(6)) // 取消延遲後仍會回傳固定的存檔失敗
+                throw BLUITestErrorFactory.persistenceSaveFailed()
+            } else {
                 return try await addItem(kind, addition)
             }
-            continuation.yield(())
-            continuation.finish()
-            // 留時間讓新增表單關好，讓 UI 測試先看到刪除失敗提示
-            try? await Task.sleep(for: .seconds(6)) // 取消延遲後仍會回傳固定的存檔失敗
-            throw BLUITestErrorFactory.persistenceSaveFailed()
         }
     }
 }

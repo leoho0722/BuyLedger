@@ -6,7 +6,7 @@
 //
 
 import ComposableArchitecture
-import Foundation
+import SwiftUI
 import Testing
 
 @testable import BuyLedger
@@ -34,7 +34,7 @@ struct CampaignFeatureReloadDeleteTests {
         initial.$campaigns.withLock {
             $0 = [campaign]
         }
-        initial.presentation.destination = CampaignFeatureTestSupport.deletionAlert(
+        initial.presentation.destination = CampaignPresentationFeatureTestSupport.deletionAlert(
             id: "C1",
             name: "團"
         )
@@ -58,15 +58,9 @@ struct CampaignFeatureReloadDeleteTests {
         await store.receive(\.writes.deleteResponse.failure)
         await store.receive(\.writes.delegate.failed)
         await store.receive(\.presentation.noticeRequested, .writeFailure(.delete)) {
-            $0.presentation.notice = AlertState<CampaignPresentationFeature.Destination.Alert> {
-                TextState("orders.list.label.operationFailed")
-            } actions: {
-                ButtonState(role: .cancel) {
-                    TextState("orders.merge.label.ok")
-                }
-            } message: {
-                TextState("campaigns.general.message.campaignDeletedTry")
-            }
+            $0.presentation.notice = CampaignPresentationFeatureTestSupport.failureAlert(
+                "campaigns.general.message.campaignDeletedTry"
+            )
         }
 
         // When
@@ -117,7 +111,7 @@ struct CampaignFeatureReloadDeleteTests {
             $0 = [campaign]
         }
         initial.showDetail(campaignID: "C1")
-        initial.presentation.destination = CampaignFeatureTestSupport.deletionAlert(
+        initial.presentation.destination = CampaignPresentationFeatureTestSupport.deletionAlert(
             id: "C1",
             name: "團"
         )
@@ -141,15 +135,9 @@ struct CampaignFeatureReloadDeleteTests {
         await store.receive(\.writes.deleteResponse.failure)
         await store.receive(\.writes.delegate.failed)
         await store.receive(\.presentation.noticeRequested, .writeFailure(.delete)) {
-            $0.presentation.notice = AlertState<CampaignPresentationFeature.Destination.Alert> {
-                TextState("orders.list.label.operationFailed")
-            } actions: {
-                ButtonState(role: .cancel) {
-                    TextState("orders.merge.label.ok")
-                }
-            } message: {
-                TextState("campaigns.general.message.campaignDeletedTry")
-            }
+            $0.presentation.notice = CampaignPresentationFeatureTestSupport.failureAlert(
+                "campaigns.general.message.campaignDeletedTry"
+            )
         }
 
         // When

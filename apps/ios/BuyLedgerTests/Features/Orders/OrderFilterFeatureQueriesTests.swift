@@ -129,8 +129,7 @@ struct OrderFilterFeatureQueriesTests {
         #expect(state.filterSheetCategoryGroups.flatMap(\.visibleCategories) == ["books"])
     }
 
-    /// 驗證輸入篩選搜尋文字時，畫面送出 `filterSheetSearchText` 自己的 binding action，
-    /// 只更新搜尋文字，暫存條件與未套用變更都不變
+    /// 驗證輸入篩選搜尋文字時，畫面送出 `filterSheetSearchText` 自己的 binding action，只更新搜尋文字，暫存條件與未套用變更都不變
     ///
     /// - Note: 畫面綁定 `$store.filterSheetSearchText`
     @Test
@@ -158,8 +157,7 @@ struct OrderFilterFeatureQueriesTests {
         #expect(store.state.hasUnappliedFilterChanges == false)
     }
 
-    /// 驗證日期選單選取本月時，畫面送出暫存日期的 view action，只更新暫存日期，
-    /// 類別、付款方式與已套用條件都不變
+    /// 驗證日期選單選取本月時，畫面送出暫存日期的 view action，只更新暫存日期，類別、付款方式與已套用條件都不變
     ///
     /// - Note: 畫面綁定 `$store.pendingFilterSelection.datePeriod`，以
     ///   `.sending(\.view.filterPendingDatePeriodSelected)` 轉成 view action，不是 binding action
@@ -189,8 +187,7 @@ struct OrderFilterFeatureQueriesTests {
         )
     }
 
-    /// 驗證付款方式選單選取信用卡時，畫面送出暫存付款方式的 view action，
-    /// 只更新暫存付款方式，日期與類別保留，已套用的條件不變
+    /// 驗證付款方式選單選取信用卡時，畫面送出暫存付款方式的 view action，只更新暫存付款方式，日期與類別保留，已套用的條件不變
     ///
     /// - Note: 畫面綁定 `$store.pendingFilterSelection.paymentMethod`，以
     ///   `.sending(\.view.filterPendingPaymentMethodSelected)` 轉成 view action，不是 binding action

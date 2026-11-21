@@ -7,7 +7,7 @@
 
 import XCTest
 
-// MARK: - 測試診斷
+// MARK: - Internal Method
 
 extension XCTestCase {
 

@@ -27,25 +27,40 @@ struct FeeItemManagementPresentations: View {
             .accessibilityHidden(true)
             .allowsHitTesting(false)
             .sheet(
-                item: $store.scope(state: \.$destination, action: \.destination).add,
-                onDismiss: {
-                    // 表單 sheet 關閉動畫結束後，讓暫存的提示接著顯示
-                    store.send(.view(.formSheetDismissed))
-                }
-            ) {
-                FeeItemEditFormSheet(store: $0)
-            }
+                item: $store.scope(\.destination?.add, action: \.destination.add),
+                onDismiss: sendFormSheetDismissed,
+                content: editFormSheet
+            )
             .sheet(
-                item: $store.scope(state: \.$destination, action: \.destination).edit,
-                onDismiss: {
-                    // 表單 sheet 關閉動畫結束後，讓暫存的提示接著顯示
-                    store.send(.view(.formSheetDismissed))
-                }
-            ) {
-                FeeItemEditFormSheet(store: $0)
-            }
-            .alert($store.scope(state: \.$destination, action: \.destination).alert)
+                item: $store.scope(\.destination?.edit, action: \.destination.edit),
+                onDismiss: sendFormSheetDismissed,
+                content: editFormSheet
+            )
+            .alert($store.scope(\.destination?.alert, action: \.destination.alert))
             .alert($store.scope(\.notice, action: \.notice))
+    }
+}
+
+// MARK: - Private Views
+
+private extension FeeItemManagementPresentations {
+
+    /// 費用項目的編輯表單 sheet，新增與編輯共用同一份呈現
+    ///
+    /// - Parameter formStore: 表單的子 store
+    /// - Returns: 費用項目的編輯表單
+    func editFormSheet(_ formStore: StoreOf<FeeItemEditFormFeature>) -> some View {
+        FeeItemEditFormSheet(store: formStore)
+    }
+}
+
+// MARK: - Private Method
+
+private extension FeeItemManagementPresentations {
+
+    /// 通知 Feature 表單 sheet 的關閉動畫已結束，讓暫存的提示接著顯示
+    func sendFormSheetDismissed() {
+        store.send(.view(.formSheetDismissed))
     }
 }
 
