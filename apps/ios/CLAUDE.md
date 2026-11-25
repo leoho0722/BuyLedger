@@ -66,6 +66,8 @@
 - **需要實機時 (硬體相依或使用者指定) 改跑 iPhone 12 (iOS 26.x) 與 iPad Air 5 (iPadOS 27.x)**：以 UDID 固定同一台，走 `mobilebuildmcp device test`。Automatic signing 的 device build 要帶 `-allowProvisioningUpdates -allowProvisioningDeviceRegistration`。
   - 實機前置：開啟 UI 自動化、未接硬體鍵盤、解鎖。
   - 讀 repo 原始碼的守門測試 (實機讀不到 Mac 上的檔案，一定失敗) 與 snapshot 測試仍跑 iPhone 17 iOS 26.5 模擬器。
+- **完整 UI 主回歸只在 change 的最終驗收跑一次**：中途的 task 與合併各自已驗證過的分支，只跑實際改到區域的受影響類別，加上跨區跳轉進該區的測試與冒煙 `RootNavigationLaunchUITests`、`RootNavigationOrientationUITests`；各自驗證過的內容不必重跑。
+  - 要跑完整回歸先說明理由並取得使用者同意；`.claude/hooks/full-ui-regression-guard.sh` 在 `test_sim` 或 `mobilebuildmcp … test` 帶未指定類別的 `-only-testing:BuyLedgerUITests`，或 CLI 以 `BuyLedgerUITests` scheme 執行卻沒有指定類別時要求確認。
 - **`BuyLedgerUITests` 走獨立 scheme**：`-only-testing` 跑 UI 測試要指定 `BuyLedgerUITests` scheme，指定 `--scheme BuyLedger` 會回「isn't a member of the specified test plan or scheme」。
   - 全功能回歸用 `--extra-args -only-testing:BuyLedgerUITests --extra-args -skip-testing:BuyLedgerUITests/LaunchPerformanceTests`，不靠 `--extra-args -testPlan` (CLI 會忽略、退回 scheme 預設的效能計畫)；單一類別用 `-only-testing:BuyLedgerUITests/<類別>`。
   - 測試計畫：`BuyLedger.xctestplan` (單元測試，鎖 zh-Hant／TW、字母序執行)、`BuyLedgerUITests.xctestplan` (UI 主回歸，鎖 zh-Hant／TW、關閉隨機順序、排除效能測試)、`BuyLedgerUITests-Performance.xctestplan` (效能)；三份都只統計 App target 覆蓋率、不設門檻。
@@ -153,7 +155,7 @@
 
 - **TCA 相依一律以 `DependencyValues` 的 key path 取用** (如 `\.orderService`、`\.buyLedgerDatabase`)：Feature 與 App 組合根取用 Service，Service 的 `liveValue` 以相同方式取得 Database、Client、Store 等技術相依。
 - **Feature 的業務操作由 `Sendable` Service struct 提供，每個操作一個 closure**：`liveValue` 必須是 computed property 並以 key path 注入相依，不用 `static let` 固定第一次解析到的依賴。
-  - Client 與 Store 只提供技術操作：`HTTPClient` 負責 HTTP 傳輸，`UserDefaultsStore` 只讀寫偏好值，`AppConfigurationStore` 只讀取並正規化 Info.plist 設定；設定 key 與快照組裝留在 `SettingsService`，API key 名稱留在使用端 (`ExchangeRateEndpoint`、`AISummaryService`)。
+  - Client 與 Store 只提供技術操作：`HTTPClient` 負責 HTTP 傳輸，`UserDefaultsStore` 只讀寫偏好值，`AppConfigurationStore` 只讀取並正規化 Info.plist 設定；設定 key 與快照組裝留在 `SettingsService`，API key 名稱留在使用端 (匯率是 `ExchangeRateEndpoint`；AI 摘要依供應商由 `AISummaryProvider.apiKeyConfigurationKey` 提供)。
   - 只有會失敗的操作才用 typed throws，不為符合型別樣板加 `throws` (如 `UserDefaultsStore`、`AppConfigurationStore`、`SettingsService.load`／`save`)。
   - effect 內把 Service 錯誤傳進 `Result<_, PersistenceError>` 時寫 `do throws(PersistenceError) { … } catch { … }`：一般 `do`／`catch` 的 `error` 是 `any Error`，編不過。
 - **Feature 專屬 Service 只被所屬 Feature 引用**：Feature 之間的資料經父層投影或 delegate 交給，不直接取用他人的 Service。
@@ -199,7 +201,7 @@
   - 無畫面的子 Feature 也各自一個資料夾，資料夾名等於型別前綴 (如 `Presentation/CampaignLoad/`)。
   - 只給單一畫面用的子 View 放該畫面資料夾；跨畫面共用的放 `Presentation/Components/`；`<Feature>Formatters` 與 `FormatStyle` 等格式化型別放 `Presentation/Formatting/`。自己型別的顯示文字與狀態樣式寫在該型別的主檔，不另開跨檔 extension (kit「Extension 的使用時機」)。
   - 檔案多的畫面資料夾再依用途分 `Views/`、`Operations/`、`Queries/`、`Models/`、`Requests/`、`Plans/` 等子資料夾，Feature 本體留在畫面資料夾最上層 (如 `Orders/Presentation/OrderEdit/`)。
-  - `Data/` 只平放 Service 主檔與只給 Service 內部用的型別，有多個 Service 也不分子資料夾：內部用的型別包含傳輸型別 (如 `OllamaChatRequest`) 與依主檔種類拆出的讀寫輔助型別 (如 `LookupCatalogRecords`、`NameLookupRecords`、`PaymentMethodRecords`)。
+  - `Data/` 只平放 Service 主檔與只給 Service 內部用的型別，有多個 Service 也不分子資料夾：內部用的型別包含傳輸型別 (請求與回應的編解碼型別) 與依主檔種類拆出的讀寫輔助型別 (如 `LookupCatalogRecords`、`NameLookupRecords`、`PaymentMethodRecords`)。
     - 依主檔種類拆出的輔助型別命名為 `<Name>Records`：無 case enum，對外只放同步 `static func` (內部可另有 private 巢狀值型別與常數)，只在當次呼叫內使用呼叫端傳入的 `ModelContext`，不另取依賴、不保存 `context`、不自行 `save()` (kit「資料存取 helper」)。
     - 最外層入口限 Service 主檔的 `liveValue`、Database 實作與版本化 migration callback，Records 之間傳同一個 `context` 互呼也算；遷移專用的放 `Core/Persistence/` (如 `FeeBackfillRecords`)。
     - 內部 helper 依 kit「函式拆分」：只在一處使用、未達 15 行的寫回呼叫處；同一函式內重複 3 行以上、達 15 行的獨立演算法，或被兩個以上函式使用的，才留 `private static func`；local function 只用於同一函式內重複、需要捕捉外層變數、未達 15 行的邏輯。

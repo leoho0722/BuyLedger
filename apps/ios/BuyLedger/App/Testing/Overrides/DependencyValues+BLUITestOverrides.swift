@@ -275,7 +275,7 @@ private extension DependencyValues {
     /// - Returns: 固定段落一次送完即結束的 AI 摘要 Service
     func makeAISummaryService() -> AISummaryService {
         AISummaryService(
-            streamSummary: { _, _, _ in
+            streamSummary: { _, _, _, _ in
                 AsyncThrowingStream<String, any Error> { continuation in
                     for chunk in [
                         "## 商品明細總結\n\n",
@@ -288,7 +288,7 @@ private extension DependencyValues {
                     continuation.finish()
                 }
             },
-            apiKey: { BLUITestStubs.stubAPIKey }
+            apiKey: { _ in BLUITestStubs.stubAPIKey }
         )
     }
 

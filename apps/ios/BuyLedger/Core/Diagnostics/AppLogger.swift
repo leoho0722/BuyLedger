@@ -21,4 +21,9 @@ extension AppLogger {
     static var persistence: Logger {
         Logger(subsystem: Bundle.main.bundleIdentifier ?? "BuyLedger", category: "Persistence")
     }
+
+    /// AI 推論日誌
+    static var inference: Logger {
+        Logger(subsystem: Bundle.main.bundleIdentifier ?? "BuyLedger", category: "Inference")
+    }
 }
