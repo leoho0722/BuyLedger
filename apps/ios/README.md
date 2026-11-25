@@ -32,7 +32,7 @@ apps/ios/
 │   ├── Core/
 │   │   ├── Domain/               # LedgerOrder、Campaign、FxRateSnapshot、CurrencyCode 等領域 model
 │   │   ├── Persistence/
-│   │   │   ├── Database/         # BuyLedgerDatabase (actor)、PersistenceContainer、BuyLedgerSchema (版本與遷移)、FeeBackfill、FeeBackfillRecords (費用回填)
+│   │   │   ├── Database/         # BuyLedgerDatabase (actor)、PersistenceContainer、BuyLedgerSchema (版本與遷移)、FeeBackfillRecords (費用回填)
 │   │   │   ├── Records/          # SwiftData @Model Record
 │   │   │   └── Errors/           # 持久化錯誤型別
 │   │   ├── Authentication/       # BiometricAuthService (App 鎖定與設定頁共用的本機驗證)
@@ -53,7 +53,7 @@ apps/ios/
 │   │   │   └── Data/             # AISummaryService 與 Ollama 請求／回應型別
 │   │   ├── App/                  # App 殼層
 │   │   │   ├── Presentation/
-│   │   │   │   ├── Root/         # RootFeature、RootView、RootNavigationLayout (原生根導覽)、RootNavigationOperations、SidebarBadgeCounts
+│   │   │   │   ├── Root/         # RootFeature、RootView、RootNavigationLayout (原生根導覽)、RootNavigationOperations
 │   │   │   │   ├── RootLaunch/   # 無畫面：啟動幣別載入與系統重大時間變更
 │   │   │   │   ├── AppLock/      # AppLockFeature + AppLockView
 │   │   │   │   └── PersistenceFailure/ # 資料庫無法開啟時的復原畫面
@@ -105,7 +105,7 @@ apps/ios/
 │   │   │   │   ├── PaymentMethodCorrection/ # 無畫面：付款方式更正
 │   │   │   │   └── LookupCatalog/ # 無畫面：載入與新增主檔目錄
 │   │   │   ├── Domain/           # LookupCatalog、主檔種類 (LookupKind／LookupCatalogKind／LookupManagedKind)、費用項目與訂單來源設定的規則與結果型別
-│   │   │   └── Data/             # LookupService 與依主檔種類拆出的讀寫輔助型別 (LookupRecordDispatch、NameLookupRecords、PaymentMethodRecords、FeeItemRecords、OrderSourceRecords)
+│   │   │   └── Data/             # LookupService 與依主檔種類拆出的讀寫輔助型別 (LookupCatalogRecords、NameLookupRecords、PaymentMethodRecords、FeeItemRecords、OrderSourceRecords)
 │   │   ├── More/                 # iOS「更多」分頁
 │   │   │   └── Presentation/
 │   │   │       └── Root/         # MoreFeature + MoreView
@@ -152,7 +152,6 @@ apps/ios/
 │   │       └── Data/             # SettingsService
 │   ├── Shared/
 │   │   ├── Localization/         # AppLanguage、CurrencyDisplayName
-│   │   ├── Media/                # PhotoDataProcessor (照片降採樣與重編碼)
 │   │   └── DesignSystem/
 │   │       ├── Foundations/      # 色彩、字級、間距等 token，BLFormatters 與 ViewModifiers/
 │   │       └── Components/       # 可重用元件，依類型分 Avatar、Buttons、Cards、Charts、Chips、Forms、Images、Pickers、Progress、States、Status、Tags
@@ -165,7 +164,7 @@ apps/ios/
 │   ├── SnapshotTests/            # snapshot 測試；baseline 在 __Snapshots__/<測試檔名>/
 │   ├── Mocks/                    # Database、HTTPClient、Store 的 Mock 與 MockURLProtocol
 │   ├── Fixtures/                 # 測試用固定資料
-│   └── Support/                  # TestDependencies、TestPaths 與共用的 <Base>TestSupport
+│   └── Support/                  # TestDependencies、TestPaths、以主題命名的共用命名空間 (如 SnapshotTestData) 與共用的 <Base>TestSupport
 ├── BuyLedgerUITests/             # XCUITest
 │   ├── Support/                  # 共用 helper 平放：自有型別一型一檔，系統型別擴充為 <Type>+<Feature>.swift (操作、等待、斷言、版面、開團流程與種子固定值)
 │   ├── Screens/                  # Page Object，依區域分 App、Orders、Campaigns、Dashboard、Insights、Customers、More、Tools，跨區共用的放 Shared

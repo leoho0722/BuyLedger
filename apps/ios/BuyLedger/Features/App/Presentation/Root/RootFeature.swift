@@ -47,6 +47,11 @@ struct RootFeature {
         /// 更多頁的堆疊導覽與子畫面投影
         var more: MoreFeature.State
 
+        /// 進行中的訂單數量，顯示在側邊欄「訂單」分頁的紅色徽章
+        var activeOrderCount: Int {
+            orders.orders.count { OrderStatus.activeStatuses.contains($0.status) }
+        }
+
         /// 依持久層結果與設定狀態初始化畫面
         ///
         /// - Parameters:

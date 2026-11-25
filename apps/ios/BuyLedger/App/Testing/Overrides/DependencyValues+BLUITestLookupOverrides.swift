@@ -5,10 +5,9 @@
 //  Created by Leo Ho on 2026/10/16.
 //
 
-import Dependencies
-import Foundation
-
 #if DEBUG
+
+import Dependencies
 
 // MARK: - Internal Method
 
@@ -23,9 +22,6 @@ extension DependencyValues {
         _ configuration: BLUITestConfiguration,
         database: BuyLedgerDatabase
     ) {
-        let shouldFail = configuration.loadFailure == .lookups
-        let shouldFailWrites = configuration.shouldFailLookupWrites
-
         var lookupService = withDependencies {
             $0.buyLedgerDatabase = database
         } operation: {
@@ -40,7 +36,10 @@ extension DependencyValues {
             CurrencyMetadataService.liveValue
         }
 
-        if shouldFail {
+        if configuration.loadFailure == .lookups {
+            let loadError: CurrencyMetadataServiceError = .persistence(
+                .storage(BLUITestErrorFactory.persistenceLoadFailed(source: .currencyCodes))
+            )
             lookupService.fetchCatalog = {
                 LookupCatalogReadResult(
                     catalog: LookupCatalog(),
@@ -48,15 +47,15 @@ extension DependencyValues {
                 )
             }
             currencyMetadataService.fetchCodes = { () throws(CurrencyMetadataServiceError) in
-                throw BLUITestErrorFactory.currencyMetadataLoadFailed(source: .currencyCodes)
+                throw loadError
             }
             // 刷新也失敗，避免載入失敗時寫入資料
             currencyMetadataService.refreshIfStale = { _ throws(CurrencyMetadataServiceError) in
-                throw BLUITestErrorFactory.currencyMetadataLoadFailed(source: .currencyCodes)
+                throw loadError
             }
         }
 
-        if shouldFailWrites {
+        if configuration.shouldFailLookupWrites {
             lookupService.addItem = { _, _ throws(PersistenceError) in
                 throw BLUITestErrorFactory.persistenceSaveFailed()
             }
@@ -120,7 +119,7 @@ private extension DependencyValues {
                 continuation.yield(())
                 continuation.finish()
                 // 留時間讓新增表單關好，讓 UI 測試先看到刪除失敗提示
-                try? await Task.sleep(for: .seconds(6)) // 取消延遲後仍會回傳固定的存檔失敗
+                try? await Task.sleep(for: .seconds(6)) // 失敗可忽略，因為取消延遲後仍回傳存檔失敗
                 throw BLUITestErrorFactory.persistenceSaveFailed()
             } else {
                 return try await addItem(kind, addition)

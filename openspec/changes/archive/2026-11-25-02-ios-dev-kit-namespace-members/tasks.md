@@ -1,0 +1,235 @@
+<!--
+平行組與分工 (2026-11-22 依 `hc ls` 暫定，主對話代定；apply 時重查 `hc ls` 再指派)：
+- 組 A (可同時進行，改的檔不重疊)：
+  - 1.1 回填測試改寫：t16 (claude-sonnet-xhigh-impl)。
+  - 1.3 隔離備份：t1n (codex-sol-xhigh-impl)。
+  - 2.1 走勢、2.2 範例匯率、2.4 主檔：t9 (codex-luna-max-impl)，三者依序做。
+  - 2.3 側邊欄徽章、2.5 AI 總結與設定、4.1 測試小項：t8 (claude-haiku-max-impl)，三者依序做。
+  - 3.1 UI 測試替身：t1n，在 1.3 之後做 (同一位實作者，不是檔案依賴)。
+  - 2.6 照片降採樣：t16，在 1.2 之後做 (同一位實作者，不是檔案依賴)。
+- 組 B：1.2 在 1.1 之後，由 t16 實作。1.1 刪掉建構 `FeeBackfill` 巢狀型別的測試後，1.2 才能把它們改成 private。
+- 組 C：
+  - 5.1 文件：主對話。
+  - 5.2 審查：t17 審正式程式碼，t1p 審測試，兩位都沒有參與實作，逐檔逐條做 style 閘門；主對話同時審查。
+  - 5.3、5.4 驗證：主對話。
+- 各組改的檔：
+  - 1.1：`BuyLedgerTests/Core/Persistence/` 的 `FeeBackfillTests.swift` (刪除)、`FeeBackfillRecordsDerivationTests.swift` (新增)、`FeeBackfillTestSupport.swift` 改名為 `FeeBackfillRecordsTestSupport.swift`、`FeeBackfillRecordsTests.swift`、`SchemaMigrationTests.swift`。
+  - 1.2：`Core/Persistence/Database/` 的 `FeeBackfill.swift` (刪除) 與 `FeeBackfillRecords.swift`。
+  - 1.3：`BuyLedgerDatabase.swift`、`PersistenceStoreQuarantine.swift` (刪除)，以及測試 `PersistenceRecoveryTests.swift`、`BuyLedgerDatabaseQuarantineTests.swift`。
+  - 2.1：`Features/Insights/Domain/` 的 `InsightsStats.swift`、`InsightsTrend.swift` (刪除)，以及 `InsightsAttributionTests.swift`、`InsightsStatsBreakdownTests.swift`。
+  - 2.2：`FxRateSnapshot.swift`、`FxRates.swift` (刪除)，以及測試 `FxRateSnapshotTests.swift` (既有檔) 與 `FxRatesTests.swift` (刪除)。
+  - 2.3：`Core/Domain/OrderStatus.swift`、`Features/Dashboard/Domain/DashboardStats.swift`、測試 `Core/Domain/OrderStatusTests.swift`、`RootFeature.swift`、`RootNavigationLayout.swift`、`SidebarBadgeCounts.swift` (刪除)、`Localizable.xcstrings`，以及測試 `SidebarBadgeCountsTests.swift` (刪除) 與 `RootFeatureSidebarBadgeTests.swift` (新增)。
+  - 2.4：`Features/Lookups/` 的 `FeeItemRules.swift`、`LookupService.swift`、`LookupRecordDispatch.swift` 改名為 `LookupCatalogRecords.swift`、`FeeItemRecords.swift`、`OrderSourceRecords.swift`，以及 `FeeItemRulesTests.swift`、`LookupServiceFeeItemsTests.swift`。
+  - 2.5：`AppLogger.swift`、`AISummaryFeature.swift`、`AISummaryModelCatalog.swift`、`SettingsFeature.swift`、`SettingsView.swift`。
+  - 2.6：`Core/Extensions/Data+Extensions.swift` (新增)、`Shared/Media/PhotoDataProcessor.swift` (刪除)、`Features/Orders/Data/PhotoService.swift`，以及測試 `BuyLedgerTests/Core/Extensions/Data+ExtensionsTests.swift` (新增) 與 `BuyLedgerTests/Shared/Media/PhotoDataProcessorTests.swift` (刪除)。
+  - 3.1：`App/Testing/TestDoubles/` 的 `BLUITestErrorFactory.swift`、`BLUITestStubs.swift`、`BLUITestCurrencyMetadataHTTPClient.swift`，以及 `App/Testing/Overrides/` 的兩個 `DependencyValues+BLUITest*Overrides.swift`。
+  - 4.1：`LocalizationCatalogLiteralScan.swift`、`BuyLedgerUITests/Support/XCTestCase+LoadStateSampling.swift`、`BuyLedgerTests/SnapshotTests/SnapshotTestSupport.swift` (刪除)、`BuyLedgerTests/Support/SnapshotTestData.swift` (新增)，以及 `SnapshotTests/` 的 `SnapshotCampaignsTests.swift`、`SnapshotCampaignDetailTests.swift`、`SnapshotOrderEditTests.swift`、`SnapshotOrderEditSectionsTests.swift`。
+  - 5.1：`apps/ios/CLAUDE.md`、`apps/ios/README.md`、`.claude/rules/ios-data-layer.md`、`.claude/rules/ios-navigation.md`。
+- 所有實作任務：
+  - agent 只改檔；Codex 另跑 `swiftc -parse`。
+  - 建置、測試與勾選由主對話依序執行，同一時間只跑一組測試，測試執行期間不改檔。
+  - 改到的檔依 kit 整檔對齊，行寬以字元數計 (中文字算 1)，不改寫合規內容；design Non-Goals 與 `apps/ios/CLAUDE.md`「過渡例外」列名的項目不在本 change 修 (見 design Implementation Contract「改到的檔整檔對齊」的優先序)。
+  - 只用一次的值與未達 15 行的單一呼叫邏輯，依 kit `static` 判斷順序與「函式拆分」寫在使用處，不另立成員。
+  - 實作者整檔檢查改到的檔，在回報列出順手修正的既有違規 (例如 `DashboardStats.recentOrdersCount` 只用一次的常數)。
+- tdd：本 change 搬動成員、不改行為。改寫的測試保留原情境與預期值，唯一例外是 1.3 的「建立備份目錄失敗」(見 design)；唯一新增的涵蓋是 2.3 的徽章筆數 (原本沒有測試)，先寫測試並確認在 `activeOrderCount` 加入前編譯失敗，再實作。2.6 的擴充與 4.1 的 `SnapshotTestData` 只搬動，不另寫先失敗的測試。
+- 2026-11-25 依使用者執行的 `/spectra-ingest` 新增 2.6，並在 4.1 加入 `SnapshotTestData` 一項 (kit 8.2.0 K5、K6)。
+- 2026-11-25 依 t1p、t17 的兩輪規劃審查與使用者對三題的決定修訂：`LocalizationSourceScanner` 移出本 change (原 4.1 第一點，改歸 `05-ios-dev-kit-8-test-fixtures`)、2.3 加 `OrderStatus.activeStatuses`、1.1 的同日比序測試加變異驗證；其餘修正見 design。
+-->
+
+## 1. 持久化
+
+- [x] 1.1 依 design「搬成 private 的成員改經擁有者的測試涵蓋」與「回填計算併進 FeeBackfillRecords」，先改寫回填的測試：
+  - `FeeBackfillTestSupport.swift` 改名 `FeeBackfillRecordsTestSupport.swift`，型別改名 `FeeBackfillRecordsTestSupport`；`FeeBackfillRecordsTests`、`SchemaMigrationTests` 的引用同步。
+  - 在 `FeeBackfillRecordsTestSupport` 新增 static 成員：插入一筆訂單資料列 (參數只有原始值：識別碼、日期、訂單來源、付款方式、三個費率，形狀沿用 `FeeBackfillTests` 現有的 `orderRow(...)`)、建立記憶體容器、讀回內容。`FeeBackfillRecordsTests` 現有 2 個測試改用這些成員，斷言不變。
+  - 讀回內容沿用 `FeeBackfillRecordsTests` 的 `readContent(from:)`，連同 `StoreContent`、`OrderSourceContent`、`CardFeeItemContent` 三個型別一起搬進 `FeeBackfillRecordsTestSupport`；`StoreContent` 補齊 18 條測試需要的欄位 (例如三個費用項目的完整欄位)。
+  - `FeeBackfillTests` 的 18 個測試全部改寫成 `FeeBackfillRecordsDerivationTests`：以上述成員放入對應的 `OrderRecord`、`OrderSourceRecord`、`PaymentMethodRecord`、`FeeItemRecord` → 呼叫 `FeeBackfillRecords.fillMissing(in:)` → 讀回驗證。
+  - 測試名稱改成 `fillMissing_<原情境>_<原預期>`，預期值逐條保留。
+  - 純函式輸出中只有順序的差異 (缺少名稱的排序、訂單來源設定的排序)，讀回資料庫後無法觀察，改成比對集合，並在本 task 的紀錄註明是哪幾條。
+  - 兩張訂單日期相同的參數化測試，依使用者 2026-11-25 決定保留參數化，參數改成控制資料列的插入順序。
+  - 刪除 `FeeBackfillTests.swift`；本任務不改 `FeeBackfill.swift` 與 `FeeBackfillRecords.swift`。
+  - 驗證：
+    - 實作者交回前 `swiftc -parse`；主對話建置後跑 `FeeBackfillRecordsDerivationTests`、`FeeBackfillRecordsTests`、`SchemaMigrationTests`，0 失敗。
+    - 變異驗證 (主對話)：暫時把 `FeeBackfill` 的同日比序改成「先讀到的勝出」，跑同日比序的參數化測試 3 次，再還原並重跑通過。依 design 的三種結果處理：恰好一個參數失敗就保留參數化；兩個都失敗就退回單一測試並記錄失去「與輸入順序無關」的涵蓋；都沒失敗就先對調兩筆的識別碼大小再驗一次，仍測不到就停下回報使用者。3 次結果不一致時也停下回報。
+  - 紀錄：在本 task 下列出 18 個舊測試名稱與新測試名稱的對照，以及變異驗證的結果。
+  - 實作紀錄 (2026-11-25，實作 t16，驗證主對話)：
+    - 18 條測試已改寫並通過 (iPhone 17 跑 18 個類別 131 條，0 失敗)；新舊名稱對照見下方。`FeeBackfillRecordsTestSupport.insertOrder` 多一個 `feeEntries` 參數 (預設空陣列)，讓 `FeeBackfillRecordsTests` 的訂單建構也收在 TestSupport。
+    - 第一次變異驗證 (兩筆同日訂單、2 組插入順序，重跑 3 次)：2 次兩個參數都通過、1 次失敗，結果不一致；SwiftData 的讀取順序不受插入順序控制。依 design 停下回報。
+    - **使用者 2026-11-25 決定**：改成 4 筆同日訂單，識別碼最大的那筆不在最前也不在最後插入，再做 5 次變異驗證並記錄抓到的次數；不論結果都保留這條測試，並寫明它是機率性的防線與抓到率。
+    - 新舊測試名稱對照 (`FeeBackfillTests` → `FeeBackfillRecordsDerivationTests`，情境與預期段逐字保留)：
+      - `backfill_範例表三筆訂單_刷卡預設值取最近訂單且三個費用項目欄位完整` → `fillMissing_範例表三筆訂單_刷卡預設值取最近訂單且三個費用項目欄位完整`
+      - `backfill_範例表三筆訂單_訂單來源設定取最近訂單的費率` → `fillMissing_範例表三筆訂單_訂單來源設定取最近訂單的費率`
+      - `backfill_範例表三筆訂單_每張訂單依自己的費率建立費用清單` → `fillMissing_範例表三筆訂單_每張訂單依自己的費率建立費用清單`
+      - `backfill_範例表三筆訂單的名稱皆在主檔_沒有缺少的名稱` → `fillMissing_範例表三筆訂單的名稱皆在主檔_沒有缺少的名稱`
+      - `backfill_訂單使用主檔沒有的名稱_列出缺少的訂單來源與付款方式` → `fillMissing_訂單使用主檔沒有的名稱_列出缺少的訂單來源與付款方式`
+      - `backfill_訂單使用主檔沒有的名稱_訂單來源接受該付款方式且沒有費用` → `fillMissing_訂單使用主檔沒有的名稱_訂單來源接受該付款方式且沒有費用`
+      - `backfill_訂單使用主檔沒有的名稱_訂單只增加費率不為零的費用` → `fillMissing_訂單使用主檔沒有的名稱_訂單只增加費率不為零的費用`
+      - `backfill_最近訂單刷卡費率為零_刷卡預設值為零` → `fillMissing_最近訂單刷卡費率為零_刷卡預設值為零`
+      - `backfill_最近訂單平台費率為零_訂單來源沒有平台手續費` → `fillMissing_最近訂單平台費率為零_訂單來源沒有平台手續費`
+      - `backfill_最近訂單金流費率為零_接受的付款方式沒有金流手續費` → `fillMissing_最近訂單金流費率為零_接受的付款方式沒有金流手續費`
+      - `backfill_訂單費率為零_費用清單略過該筆` → `fillMissing_訂單費率為零_費用清單略過該筆`
+      - `backfill_訂單來源為空字串_不建設定與組合但訂單照建費用` → `fillMissing_訂單來源為空字串_不建設定與組合但訂單照建費用`
+      - `backfill_付款方式為空字串_不建組合但訂單來源平台費照建` → `fillMissing_付款方式為空字串_不建組合但訂單來源平台費照建`
+      - `backfill_訂單來源為空字串且付款方式不在主檔_付款方式仍列入缺少名稱` → `fillMissing_訂單來源為空字串且付款方式不在主檔_付款方式仍列入缺少名稱`
+      - `backfill_兩張訂單日期相同_識別碼較大者的費率勝出(isLargerIDFirst:)` → `fillMissing_兩張訂單日期相同_識別碼較大者的費率勝出(isLargerIDInsertedFirst:)`
+      - `backfill_同一來源搭配兩種付款方式_各自建立接受的付款方式` → `fillMissing_同一來源搭配兩種付款方式_各自建立接受的付款方式`
+      - `backfill_組合最近訂單早於來源最近訂單_平台費取來源最近金流費取組合最近` → `fillMissing_組合最近訂單早於來源最近訂單_平台費取來源最近金流費取組合最近`
+      - `backfill_沒有訂單_三個費用項目預設值為零且其餘輸出為空` → `fillMissing_沒有訂單_三個費用項目預設值為零且其餘輸出為空`
+    - 只有順序差異、改成集合比對的：缺少名稱 (第 4、5、13、14 條的舊測試) 改以 `Set` 比對主檔名稱並鎖筆數；訂單來源設定改成以名稱為鍵的字典；費用項目改成依名稱排序的陣列。
+    - 第二次變異驗證 (4 筆同日訂單，識別碼最大者不在最前也不在最後插入，2 組插入順序，重跑 5 次)：5 次都失敗；失敗數分別為 4、4、2、2、2 (每個參數 2 個斷言)，以整條測試計 5/5，以參數計 10 次中 7 次。讀取順序仍沒有保證，這條測試是機率性的防線，本次量到的抓到率是 5/5。`FeeBackfill.swift` 已還原，與 HEAD 相同。
+    - 新測試名稱：`fillMissing_四張訂單日期相同_識別碼最大者的費率勝出(insertionOrder:)` (取代 `fillMissing_兩張訂單日期相同_識別碼較大者的費率勝出(isLargerIDInsertedFirst:)`)；iPhone 17 跑 30 個類別 234 條，0 失敗。
+- [x] 1.2 [after: 1.1] (1.1 刪掉建構 `FeeBackfill` 巢狀型別的測試後，這些型別才能改成 private) 回填計算併進 FeeBackfillRecords：
+  - `FeeBackfill` 的 `backfill`、`latestOrder`、`orderSourceConfigurations`、`sortedByKey`、`feeValues`、2 個常數與 4 個巢狀型別 (`OrderRow`、`FeeItemRow`、`OrderSourceConfiguration`、`Output`)，成為 `FeeBackfillRecords` 的 private 成員。
+  - 內部 helper 依 kit「函式拆分」與 `apps/ios/CLAUDE.md` 的 Records 內部 helper 規則決定保留或寫回。
+  - 缺少名稱的 `.sorted()` 與訂單來源設定依名稱排序保留 (維持插入順序固定)；紀錄註明這兩處排序沒有測試涵蓋。
+  - `fillMissing(in:)` 的簽名與寫回行為不變；刪除 `FeeBackfill.swift`。
+  - 驗證：實作者交回前 `swiftc -parse`；主對話建置後跑 `FeeBackfillRecordsDerivationTests`、`FeeBackfillRecordsTests`、`SchemaMigrationTests`，0 失敗；`grep -rnE 'FeeBackfill\b|FeeBackfillTestSupport' apps/ios/BuyLedger apps/ios/BuyLedgerTests` 沒有結果 (含 doc comment 殘留的舊名稱；文件到 5.1 才同步，不在這裡檢查)。
+  - 實作紀錄 (2026-11-25，實作 t16，驗證主對話)：
+    - `sortedByKey` 寫回兩個呼叫處；`backfill`、`orderSourceConfigurations` (達 15 行)、`latestOrder` (兩個函式使用)、`feeValues` (同一函式內重複) 留成 private static。
+    - 沒有測試涵蓋的排序 (保留)：缺少名稱 (`missingOrderSourceNames`、`missingPaymentMethodNames`) 的 `.sorted()`，以及訂單來源設定依名稱排序；接受的付款方式排序會落盤，仍由測試驗證。
+    - 實作者把 4 個巢狀型別寫成 `extension` 內的 `private struct`，同檔 `private extension` 的方法以它們為參數與回傳型別而編譯失敗；主對話改成 `private extension` 內不加修飾詞的 `struct` (與 2.3 的 `DashboardStats.MonthlyTotals` 同一修法)。
+    - 驗證：`FeeBackfillRecordsDerivationTests`、`FeeBackfillRecordsTests`、`SchemaMigrationTests` 34 條，0 失敗；`grep -rnE 'FeeBackfill\b|FeeBackfillTestSupport' apps/ios/BuyLedger apps/ios/BuyLedgerTests` 沒有結果。
+- [x] 1.3 隔離備份併進 BuyLedgerDatabase，同時滿足 delta spec 的「Persistence boundaries use complete typed throws contracts」與「Store quarantine uses a separate typed recovery error」：
+  - `PersistenceStoreQuarantine.quarantine` 改成 `BuyLedgerDatabase` 的 private 方法，收成一個目錄參數 (兩個呼叫處的來源與備份目錄相同)。
+  - `storeFileURLs`、`nextAvailableDirectory` 依「函式拆分」寫回本體 (各只用一次、未達 15 行)；`storeFileNames` 只在一處使用，寫在使用處。
+  - 刪除本體第一個 `createDirectory(at:withIntermediateDirectories: true)` (作用在已含 store 檔的目錄，永遠成功)；`directoryCreationFailed` 只來自建立 `Recovered-N`。
+  - 刪除 `PersistenceStoreQuarantine.swift`；`quarantineStore()` 的簽名、錯誤分類與回傳值不變。
+  - `PersistenceRecoveryTests` 直接呼叫 `quarantine` 的 5 個測試，改經 `BuyLedgerDatabase(modelContainer:storeLocation: .directory(...))` 的 `quarantineStore()` 驗證，併進 `BuyLedgerDatabaseQuarantineTests`。5 個測試：移動並保留內容、目標序號已存在、沒有資料庫檔案、建立備份目錄失敗、移動失敗。
+  - 與該檔既有 3 個測試重複的情境只留斷言較完整的一份。
+  - 建立備份目錄失敗的情境：移除 store 目錄的寫入權限，讓建立 `Recovered-N` 失敗，權限在 `defer` 還原；預期 `directoryCreationFailed`，底層錯誤 `NSCocoaErrorDomain`、`NSFileWriteNoPermissionError`。構造不出時停下回報，不放寬存取層級。
+  - 改寫或搬動的測試上方，依 delta spec 加 `// spectra-scenario: persistence-error-contract / <scenario>` 標記。
+  - `PersistenceRecoveryTests` 的型別 doc 不再提 `PersistenceStoreQuarantine`；剩下的 5 個測試不拆檔 (見 design Non-Goals 的 bootstrap 一項)。
+  - 驗證：實作者交回前 `swiftc -parse`；主對話建置後跑 `BuyLedgerDatabaseQuarantineTests`、`PersistenceRecoveryTests`、`PersistenceFailureFeature` 相關測試類別，0 失敗。「建立備份目錄失敗」的錯誤碼是推定值，實測不同時記錄實際值與原因再改字面值。
+  - 紀錄：在本 task 下記錄刪除的重複測試名稱，以及「建立備份目錄失敗」的預期值改變 (原 `NSFileWriteFileExistsError`) 與原因 (簽名收斂成一個目錄)。
+  - 實作紀錄 (2026-11-25，實作 t1n，驗證主對話)：
+    - 刪除的重複測試：`BuyLedgerDatabaseQuarantineTests.quarantineStore_指定資料目錄_移動資料庫檔案` (保留搬入的 `quarantineStore_指定資料目錄_移動資料庫檔案並保留內容`，斷言較完整)。
+    - 「建立備份目錄失敗」的預期值由 `NSFileWriteFileExistsError` 改為 `NSFileWriteNoPermissionError`，原因是簽名收斂成一個目錄後原觸發方式不存在；主對話實測與推定值相符 (`quarantineStore_建立備份目錄失敗_回報復原錯誤` 通過)。
+    - 驗證：iPhone 17 跑 18 個類別共 131 條 (含本 task 的 `BuyLedgerDatabaseQuarantineTests`、`PersistenceRecoveryTests`、`PersistenceFailureFeatureTests`)，0 失敗。
+  - spectra-exclude: persistence-error-contract / A persistence-only service exposes the persistence error type | 型別簽章由編譯器檢查 (typed throws)，執行期測試觀察不到；本 change 只改寫需求主詞，簽章不變
+  - spectra-exclude: persistence-error-contract / A persistence-only service exposes the persistence error type / Fetching orders through the service | 型別簽章由編譯器檢查 (typed throws)，執行期測試觀察不到；本 change 只改寫需求主詞，簽章不變
+  - spectra-exclude: persistence-error-contract / A combined service exposes its complete error union | 型別簽章由編譯器檢查 (typed throws)，執行期測試觀察不到；本 change 只改寫需求主詞，簽章不變
+  - spectra-exclude: persistence-error-contract / A combined service exposes its complete error union / Distinguishing API and cache failures | 型別簽章由編譯器檢查 (typed throws)，執行期測試觀察不到；本 change 只改寫需求主詞，簽章不變
+  - 情境「An in-memory database has nothing to quarantine」的 THEN 第二句「沒有解析、建立或搬移任何目錄」沒有斷言：`.inMemory` 分支沒有路徑也沒有解析用的 closure，結構上碰不到檔案系統，測試環境觀察不到；測試只斷言回傳 `nil` (`/spectra-verify` 2026-11-25 指出，使用者採納此記錄方式)。
+  - 覆蓋檢查補記 (2026-11-25，主對話)：`BuyLedgerDatabaseQuarantineTests` 兩條補上情境層的標記 (搬移失敗、Application Support 解析失敗)，`PersistenceRecoveryTests.errorDescription_復原錯誤包含底層原因_回傳底層本地化說明` 補上「The failure screen still shows a readable reason」標記；只加註解，不改測試內容。verify 後另在真正驗證畫面的 `PersistenceFailureFeatureTests.destination_確認復原但隔離目錄建立或解析失敗_顯示原因並維持阻斷(scenario:)` 補上同一標記。
+
+## 2. 領域計算與各 Feature
+
+- [x] 2.1 走勢計算併回 InsightsStats：
+  - `InsightsTrend` 的 `makeTrendBuckets`、`previousPeriodProfit`、`comparisonRatio`、`dailyTrendBuckets`、`monthlyTrendBuckets` 成為 `InsightsStats` 的 private static；`InsightsStats.categoryBreakdown` 改成 private。
+  - 刪除 `InsightsTrend.swift`。
+  - `InsightsAttributionTests` 的 3 處與 `InsightsStatsBreakdownTests` 的 2 處直接呼叫，改讀 `InsightsStats.init(...)` 的 `categories`，預期值不變；這 5 個測試的方法名稱由 `categoryBreakdown_` 開頭改成 `init_` 開頭，doc 同步改成經 `init` 驗證。
+  - 驗證：實作者交回前 `swiftc -parse`；主對話建置後跑 `InsightsAttributionTests`、`InsightsStatsBreakdownTests` 與其他 `InsightsStats*Tests`、`SnapshotTests` 的分析頁類別，0 失敗。
+  - 5.2 審查後的調整 (t17 指出，主對話採納)：`comparisonRatio` 本體 4 行、只用一次，依「函式拆分」寫回 `init`，不再是 private static；Private Method 區改依呼叫者在前、深度優先排列。
+  - 實作紀錄 (2026-11-25，實作 t9，驗證主對話)：5 個測試改名 `init_` 開頭，預期值不變；iPhone 17 跑 `InsightsAttributionTests`、`InsightsStatsBreakdownTests`、`InsightsStatsTests`、`SnapshotInsightsTests` 等 131 條，0 失敗。
+- [x] 2.2 範例匯率併進 FxRateSnapshot.fallback：
+  - `fallback` 改成唯讀 computed `static var`，原 `FxRates.toTWD` 的字典字面值 (四個幣別) 直接寫在 for-in 的序列位置 (只用一次，`static` 判斷順序第 1 步)；序列位置沒有型別脈絡，字面值要自帶型別 (例如結尾加 `as [CurrencyCode: Decimal]`)。刪除 `FxRates.swift`。
+  - `FxRatesTests` 唯一的測試併進既有的 `FxRateSnapshotTests.swift`，改經 `FxRateSnapshot.fallback` 驗證：基準是 TWD、TWD 匯率為 1，KRW、JPY、USD 的匯率是 0.0228、0.2105、32.45 的倒數。倒數寫成測試內的算式 (例如 `Decimal(1) / Decimal.literal("0.0228")`)，不用 `twdRate(for:)` 往返比對。刪除 `FxRatesTests.swift`。
+  - 驗證：實作者交回前 `swiftc -parse`；主對話建置後跑 `FxRateSnapshotTests`、`SnapshotToolsTests`，0 失敗。
+  - 實作紀錄 (2026-11-25，實作 t9，驗證主對話)：`FxRatesTests` 的測試併入 `FxRateSnapshotTests` 並改名 `fallback_範例匯率_以新台幣為基準並反轉外幣匯率`；iPhone 17 跑 `FxRateSnapshotTests`、`SnapshotToolsTests` 等 131 條，0 失敗。
+- [x] 2.3 側邊欄進行中筆數由 RootFeature.State 提供，進行中狀態集合收成一份：
+  - 新增 `OrderStatus.activeStatuses` (已確認、已採購、運送中、部分到貨、已到貨)，與同檔的 `realizedStatuses`、`deliveryStatuses` 同一區；`DashboardStats` 改引用它，刪除自己的 `private static let activeStatuses`。
+  - 新增 `RootFeature.State.activeOrderCount`，寫在 `State` 本體，計算狀態屬於 `OrderStatus.activeStatuses` 的訂單數。
+  - `RootNavigationLayout` 的「訂單」分頁徽章改讀 `store.activeOrderCount`。
+  - 刪除 `SidebarBadgeCounts.swift`、`SidebarBadgeCountsTests.swift`，以及 `Localizable.xcstrings` 中只有 `accessibilityValue` 使用的 `common.general.label.ldProgress` 條目。
+  - 新增 `RootFeatureSidebarBadgeTests`：涵蓋 10 個訂單狀態各一筆時筆數為 5，以及沒有進行中訂單時為 0；State 以 `RootFeatureTestSupport.makeIsolatedRootState` 建立。先寫測試，確認在 `activeOrderCount` 加入前編譯失敗。
+  - `OrderStatusTests` 比照既有的 `realizedStatuses` 測試，加一條明列 5 個狀態的 `activeStatuses` 測試，預期值寫字面值。
+  - 驗證：實作者交回前 `swiftc -parse`；主對話建置後跑 `RootFeatureSidebarBadgeTests`、`OrderStatusTests`、`DashboardStatsTests`、`DashboardStatsComparisonTests`、`DashboardStatsProgressTests`、`LocalizationCatalogTests`，0 失敗；`Localizable.xcstrings` 的 diff 只有刪除該條目；徽章畫面由 5.4 確認。
+  - 實作紀錄 (2026-11-25，實作 t8，驗證主對話)：
+    - RED：先只寫測試建置，`RootFeatureSidebarBadgeTests` 因 `RootFeature.State` 沒有 `activeOrderCount` 編譯失敗 (預期)；`OrderStatusTests` 的 `activeStatuses` 測試所在批次沒有編譯到，它的失敗未實際觀察到。同次建置另抓到測試檔漏 `import Foundation`，屬寫法錯誤，第二階段修正。
+    - 整檔對齊：`DashboardStats.recentOrdersCount` 寫回使用處；`fileprivate struct MonthlyTotals` 改成 `private extension` 內的 `struct` (實作者改成 `private struct` 時同檔 private 方法回傳它而編譯失敗，主對話修正)。
+    - 刪除的測試：`SidebarBadgeCountsTests` 的 `accessibilityValue_數量非正數或缺值_回傳空字串`、`accessibilityValue_正數徽章_保留筆數與本地化文案` (隨無呼叫端的成員刪除)。
+    - GREEN：iPhone 17 跑 `RootFeatureSidebarBadgeTests`、`OrderStatusTests`、`DashboardStats*Tests`、`LocalizationCatalogTests` 等 131 條，0 失敗；`Localizable.xcstrings` 的 diff 只有刪除該條目 (16 行)。
+- [x] 2.4 費用項目正規化併進 LookupService，並把 LookupRecordDispatch 改名 LookupCatalogRecords：
+  - `FeeItemRules.normalized` 依 kit「函式拆分」寫回 `LookupService.writeValidFeeItem` 的呼叫處 (只在一處使用、本體未達 15 行)。
+  - `FeeItemRulesTests` 的 `normalized` 測試移到 `LookupServiceFeeItemsTests`，經 `LookupService` 的費用項目寫入驗證：名稱前後的空白與換行被去除，其餘欄位不變。該檔已有同一情境時不重複新增，並在本 task 的紀錄寫明既有測試名稱。
+  - `LookupRecordDispatch` 改名 `LookupCatalogRecords`，檔名跟著改；`LookupService`、`FeeItemRecords`、`OrderSourceRecords` 的呼叫處同步。函式簽名與本體不變。
+  - 驗證：實作者交回前 `swiftc -parse`；主對話建置後跑 `LookupService*Tests`、`FeeItemRulesTests`，0 失敗。
+  - 實作紀錄 (2026-11-25，實作 t9，驗證主對話)：`LookupServiceFeeItemsTests` 原本沒有名稱前後含空白與換行的情境，新增 `addFeeItem_名稱含前後空白與換行_修剪名稱且其他欄位不變`，刪除 `FeeItemRulesTests` 的 `normalized_名稱含前後空白_只去除名稱前後的空白`；iPhone 17 跑 15 個 `LookupService*Tests` 與 `FeeItemRulesTests` 等 234 條，0 失敗。
+- [x] 2.5 AI 總結日誌改用區域 Logger，AI 模型候選清單由 SettingsFeature.State 提供：
+  - `AISummaryFeature` 唯一使用推論日誌的函式，改用區域 `let logger = Logger(subsystem: Bundle.main.bundleIdentifier ?? "BuyLedger", category: "Inference")`。
+  - `AppLogger` 移除 `inference`、`Category` 與 `subsystem`，`persistence` 寫成 `Logger(subsystem: Bundle.main.bundleIdentifier ?? "BuyLedger", category: "Persistence")`。
+  - `SettingsFeature.State` 本體新增包在 `#if DEBUG` 內的 computed property `aiSummaryModelCandidates`，內容為 `[AISummaryModelCatalog.defaultModel, "gpt-oss:120b-cloud"]` (與原 `AISummaryModelCatalog.candidates` 相同)；`SettingsView` 的 DEBUG 模型選擇器改讀 `store.aiSummaryModelCandidates`；`AISummaryModelCatalog` 只留 `defaultModel`。
+  - 驗證：實作者交回前 `swiftc -parse`；主對話建置 Debug 與 Release 設定後跑 `AISummaryFeature*Tests`、`SettingsFeature*Tests`，0 失敗。
+  - 實作紀錄 (2026-11-25，實作 t8，驗證主對話)：Debug 建置隨單元測試通過 (`AISummaryFeatureTests`、`SettingsFeatureTests`、`SettingsFeatureAppLockTests` 等 234 條，0 失敗)，Release 建置成功；整檔對齊把 `AppLogger` 的 computed property 移進 extension、移除 `AISummaryModelCatalog` 未使用的 `import Foundation`。
+- [x] 2.6 依 design「照片降採樣改寫成 Data 擴充」，把照片降採樣改寫成 `Data` 擴充：
+  - 新增 `Core/Extensions/Data+Extensions.swift`，以 `// MARK: - Image Downsampling` 分區，提供 instance 方法 `downscaledJPEGData(maxPixelSize:compressionQuality:) -> Data?`；兩個參數不給預設值，本體與原 `PhotoDataProcessor.downscaledJPEGData` 相同，無法解碼或編碼失敗時回傳 `nil`。
+  - `PhotoService.liveValue` 的匯入改呼叫 `raw.downscaledJPEGData(maxPixelSize: 1_600, compressionQuality: 0.75)`，兩個數值寫在呼叫處，與原預設值逐字相同。
+  - 刪除 `Shared/Media/PhotoDataProcessor.swift` 與空的 `Shared/Media/` 資料夾。
+  - `PhotoDataProcessorTests` 改成 `BuyLedgerTests/Core/Extensions/Data+ExtensionsTests.swift` 的 `DataExtensionsTests`：3 個測試的方法名稱、情境與預期值不變，呼叫改成 `source.downscaledJPEGData(maxPixelSize: 1_600, compressionQuality: 0.75)`；型別 doc 改寫成測 `Data` 擴充；刪除 `BuyLedgerTests/Shared/Media/` 資料夾。
+  - 驗證：實作者交回前 `swiftc -parse`；主對話建置後跑 `DataExtensionsTests`，0 失敗 (測試 target 沒有直接測 `PhotoService` 的類別，`liveValue` 的匯入由 5.4 確認)；`grep -rn 'PhotoDataProcessor' apps/ios/BuyLedger apps/ios/BuyLedgerTests` 沒有結果 (README 到 5.1 才同步，不在這裡檢查)。
+  - 實作紀錄 (2026-11-25，實作 t16，驗證主對話)：`DataExtensionsTests` 3 條通過 (234 條中)；整檔對齊把測試的兩個 static helper 改成 instance 方法；照片匯入的畫面由 5.4 確認。
+
+## 3. UI 測試替身
+
+- [x] 3.1 依 design「UI 測試替身依成員搬進各檔的 DependencyValues 擴充」的對照表，搬動 `BLUITestErrorFactory` 與 `BLUITestStubs` 的成員：
+  - `makePhotoService`、`makeBiometricAuthService`、`makeAISummaryService` (本體達 15 行) 搬進 `DependencyValues+BLUITestOverrides.swift` 的 `private extension DependencyValues`，改成 instance 方法；回傳的 closure 只引用參數、區域值與 `BLUITestStubs` 的 static 成員，不呼叫 `DependencyValues` 的 instance 成員。
+  - `makeCalendarReminderService`、`makeExchangeRateService` (只用一次、未達 15 行) 寫回 `applyUITestOverrides` 的呼叫處；closure 只捕捉區域值，不捕捉 `self`。行數依「函式拆分」複核，與 design 不同時照實際行數歸類並記錄。
+  - `makePalettePhotos` 寫回 `makePhotoService` 的 `cache.resolvedPhotos { }` closure；只被工廠使用的常數依 `static` 判斷順序寫在使用處或區域 `let`。
+  - 錯誤值寫回呼叫處，不搬成成員：
+    - `exchangeRateLoadFailed`：只在一個 closure 內使用一次，在該 closure 的 `throw` 處直接建立錯誤值。
+    - `currencyMetadataLoadFailed(source: .currencyCodes)`：在 `applyLookupOverrides` 內、closure 外一個區域 `let`，兩個 closure 共用。
+    - `unsupportedBase`：寫回 `applyUITestOverrides` 內匯率 Service 的 `fetchLatest` closure 的 `throw`。
+  - `stubSupportedCodes` 只在 `BLUITestCurrencyMetadataHTTPClient.data(for:)` 使用一次，寫在使用處 (`BLUITestStubs.twdBasedRates.keys.map(\.rawValue).sorted()`)，不寫成 `static let` (值不是字面值)。
+  - `persistenceLoadFailed`、`persistenceSaveFailed`、`stubAPIKey`、`twdBasedRates` 留在原命名空間 (`twdBasedRates` 改 internal)。
+  - 替身回傳的資料、延遲與錯誤都不變。
+  - 驗證：實作者交回前 `swiftc -parse`；主對話建置 App 與 UI 測試 target 成功；`mutating func` 內的捕捉以建置為準，工廠 closure 的隱含捕捉 (建置不報錯) 以 5.2 審查為準；行為由 5.4 的 UI 測試子集確認。
+  - 實作紀錄 (2026-11-25，實作 t1n，驗證主對話)：工廠行數複核與 design 相符 (行事曆 11、匯率 14 寫回；照片、生物辨識、AI 總結留成方法)；App 與 UI 測試 target 建置成功 (`BLUITestConfigurationUITests` 10 條通過)；工廠 closure 的隱含捕捉留給 5.2 審查。
+
+## 4. 測試 target
+
+- [x] 4.1 依 design「測試 target 的小項」與「快照測試共用資料搬進 Support」，處理測試 target 的三個小項，都不改測試的斷言：
+  - 刪除 `LocalizationCatalogLiteralScan.iosRootURL`。
+  - `XCTestCase+LoadStateSampling.swift` 的 `LoadStateSampling` 改寫：三個常數 (10、15、0.2) 依 `static` 判斷順序第 1 步寫在使用處，原說明改成行內註解，移除巢狀 enum；檔名不變。
+  - `SnapshotTests/SnapshotTestSupport.swift` 移到 `Support/SnapshotTestData.swift`，型別改名 `SnapshotTestData`，檔頭與型別 doc 跟著改；成員簽名與本體不變；`SnapshotCampaignsTests`、`SnapshotCampaignDetailTests`、`SnapshotOrderEditTests`、`SnapshotOrderEditSectionsTests` 的引用改用新名稱。
+  - 驗證：實作者交回前 `swiftc -parse`；主對話建置後跑 `LocalizationCatalogTests`、`LocalizationCatalogSourceGuardsTests`、`TestSuiteIntegrityTests` 與上列 4 個快照測試類別，0 失敗，`__Snapshots__/` 沒有變動；UI 測試 target 建置成功，`assertLoadStateStaysStable` 的呼叫者由 5.4 的 UI 測試子集執行。
+  - 實作紀錄 (2026-11-25，實作 t1n，驗證主對話)：`LocalizationCatalogTests`、`LocalizationCatalogSourceGuardsTests`、`TestSuiteIntegrityTests` 與 4 個快照類別通過 (234 條中)，`__Snapshots__/` 沒有變動；UI 測試 target 建置成功。整檔對齊把 `LocalizationCatalogLiteralScan` 三個只用一次的常數寫回使用處。
+
+## 5. 文件、審查與驗證
+
+- [x] 5.1 [after: 1.2, 1.3, 2.1, 2.2, 2.3, 2.4, 2.5, 2.6, 3.1, 4.1] (文件描述搬動後的名稱，熱點文件集中一次改) 同步文件，讓文件不再引用已移除或改名的型別：
+  - `apps/ios/CLAUDE.md`：
+    - 範例資料一條刪掉 `FxRates`。
+    - `Data/` 一條的範例改成 `LookupCatalogRecords`。
+    - `<Name>Records` 一條「無 case enum，只放同步 `static func`」補上：可含只供內部使用的 private 巢狀值型別與常數 (1.2 之後 `FeeBackfillRecords` 有這兩種)。
+    - 刪除過渡例外中 `LookupRecordDispatch` 待改名一條。
+  - `.claude/rules/ios-data-layer.md`：
+    - 主檔種類窮舉一條改指 `LookupCatalogRecords`；`OrderEditDraftOperations` 的引用留給 `04-ios-dev-kit-orders-namespaces`。
+    - 回填衍生資料一條改成「回填計算寫成遷移專用 Records 的 private 純函式 (如 `FeeBackfillRecords`)」，其餘性質描述不變。
+  - `.claude/rules/ios-navigation.md`：徽章改指 `RootFeature.State.activeOrderCount`。
+  - `apps/ios/README.md`：
+    - 專案結構中的 `FeeBackfill`、`SidebarBadgeCounts`、`LookupRecordDispatch` 改成現況。
+    - 刪除 `Shared/` 底下 `Media/` 一列 (`PhotoDataProcessor`)；`Core/Extensions/` 一列的描述 (系統型別的通用 extension) 仍然成立。
+    - `BuyLedgerTests/Support/` 一列的描述補上以主題命名的共用命名空間 (如 `SnapshotTestData`)。
+  - 依根目錄 `CLAUDE.md`「文件同步鐵則」對照 `git status --short` 逐列檢查。
+  - 驗證：內容審查；`grep -rnE 'FeeBackfill\b|FeeBackfillTestSupport|FxRates\b|SidebarBadgeCounts|LookupRecordDispatch|PersistenceStoreQuarantine|InsightsTrend\b|PhotoDataProcessor|SnapshotTestSupport|Media/' apps/ios/CLAUDE.md apps/ios/README.md .claude/rules` 沒有結果。
+  - 實作紀錄 (2026-11-25，主對話)：`apps/ios/CLAUDE.md` (範例資料、`Data/` 範例、Records 說明補 private 巢狀型別與常數、刪除 `LookupRecordDispatch` 過渡例外)、`.claude/rules/ios-data-layer.md` (3 處改指 `LookupCatalogRecords`、回填規則改寫)、`.claude/rules/ios-navigation.md` (徽章來源)、`apps/ios/README.md` (Database、Root、Lookups Data 三列、刪 `Media/` 一列、`BuyLedgerTests/Support/` 描述)；5.1 的 grep 沒有結果。
+- [x] 5.2 [after: 5.1] (審查涵蓋全部改動與文件) 審查：
+  - t17 審正式程式碼與文件，t1p 審測試，逐檔逐條做 style 閘門並回報清單。
+  - 主對話同時審查架構、正確性與測試，確認以下六點：
+    - 3.1 的 3 個工廠方法回傳的 closure 內沒有呼叫 `DependencyValues` 的 instance 成員。
+    - 2.6 的 `PhotoService` 傳入 1_600 與 0.75，與原 `PhotoDataProcessor` 的預設值逐字相同。
+    - 依 design「拆成三個 change，本 change 只收不受 kit 待定條文影響的項目」與 Non-Goals，沒有動到範圍外的項目 (含 `LocalizationSourceScanner`)。
+    - 依「OrderFeeEntryResolver 的三個成員保留到 03-order-quote-fee-entries」，`OrderFeeEntryResolver` 與其測試未被刪改。
+    - 1.1 的 18 條新舊測試對照完整，變異驗證有紀錄。
+    - 1.3 的預期值改變與 1.2 沒有測試涵蓋的排序都已記錄。
+  - 驗證：審查清單的必修項目全部修正，修正後主對話重跑受影響的測試類別 0 失敗。
+  - 審查紀錄 (2026-11-25)：
+    - t17 (正式程式碼與文件 37 檔)：必修 5 項 (`FxRateSnapshot.fallback` 移到 Computed Properties、`FeeBackfillRecords` 型別 doc 改用 `- Note:`、`Data+Extensions` 兩處部分換行、`comparisonRatio` 寫回 `init`、`InsightsStats` Private Method 順序)、建議 2 項；三個工廠 closure 不捕捉 `DependencyValues` instance 成員、1_600 與 0.75 逐字相同，兩項特別確認通過。
+    - t1p (測試 27 檔)：必修 7 類 12 處 (`@Test(arguments:)` 貼合寫法、4 處未達斷行條件卻拆行、helper 順序、兩參數 closure 具名、`RootFeatureSidebarBadgeTests` 的 `private extension` 與 instance helper、`FxRateSnapshotTests` 受測呼叫移到 When、3 處型別說明)、建議 11 項；1.1 的 18 條對照、變異驗證紀錄、1.3 預期值紀錄、快照只改型別引用四項確認通過。
+    - 主對話同時審查架構、正確性與測試，判定 t8 回報的 `OrderStatusTests` `==` 位置合規 (運算子放續行行首)，不改。
+    - 修正由 t9、t16、t8、t1n 依檔案分工完成；主對話重跑受影響的 16 個類別 122 條，0 失敗；t17、t1p 複核各自項目，皆無必修。
+- [x] 5.3 [after: 5.2] (驗證最終內容) 主對話在 iPhone 17 (iOS 26.5，`CBE3AABB-FFBF-4F91-AFF9-5DD283DDB410`) 建置並跑完整 `BuyLedgerTests`：
+  - 驗證：0 失敗，記錄通過、略過的實際條數 (`1d7ba741` 基準為 2418／0／1)。
+  - `grep -rnE 'FeeBackfill\b|FeeBackfillTestSupport|PersistenceStoreQuarantine|InsightsTrend\b|FxRates\b|SidebarBadgeCounts|LookupRecordDispatch|AppLogger\.inference|enum Category: String|FeeItemRules\.normalized|AISummaryModelCatalog\.candidates|BLUITestStubs\.make|(BLUITestErrorFactory\.|func )(exchangeRateLoadFailed|currencyMetadataLoadFailed|unsupportedBase)\b|iosRootURL|enum LoadStateSampling|LoadStateSampling\.(firstAppearanceTimeout|sampleCount|interval)|common\.general\.label\.ldProgress|PhotoDataProcessor|SnapshotTestSupport|private static let activeStatuses' --exclude-dir=build apps/ios` 沒有結果 (排除被 git 忽略的本機打包紀錄 `apps/ios/build/`)；`apps/ios/BuyLedger/Shared/Media/` 與 `apps/ios/BuyLedgerTests/Shared/Media/` 不存在。
+  - 測試執行期間 `git status` 不變。
+  - 驗證紀錄 (2026-11-25，主對話)：iPhone 17 (iOS 26.5) 完整 `BuyLedgerTests` 2418 條通過、0 失敗、1 條略過 (與 `1d7ba741` 基準相同；刪除與新增的測試數量相抵)；驗收 grep 在工作樹沒有結果 (同一樣式在 HEAD 命中 194 處，確認樣式有效)，兩個 `Shared/Media/` 都不存在；測試執行期間 `git status` 不變。
+  - verify 後補記 (2026-11-25，主對話)：5.3 之後只在 `BuyLedgerDatabaseQuarantineTests`、`PersistenceRecoveryTests`、`PersistenceFailureFeatureTests` 補情境標記註解；重跑這 3 個類別 16 條通過、0 失敗，測試期間 `git status` 不變。
+- [x] 5.4 [after: 5.3] (完整單元測試通過後才跑 UI 測試，同一時間只跑一組) 主對話執行 UI 驗收：
+  - iPhone 17 跑 `Smoke`、`Tools`、`Navigation`、`More` 四個資料夾，以及 `Orders/Detail/PhotoViewerUITests`、`Orders/Detail/AISummaryUITests`、`Campaigns/CampaignEditDateRowUITests`。
+  - 以 UI 自動化確認「訂單」分頁的進行中徽章：iPhone 17 的分頁列與 iPad Air 11-inch (M4) (`87D1F7D3-6EF8-4872-A56B-55EBC3D39160`) 的側邊欄，筆數都等於 UI 測試種子資料中進行中的訂單數。
+  - 照片匯入 (2.6)：iPhone 17 以一般啟動 (不是 UI 測試模式) 開啟一筆訂單的編輯畫面，從系統照片挑選器加入一張模擬器相簿的照片，以 UI 自動化確認照片出現在照片區段。相簿沒有照片或挑選器無法以 UI 自動化操作時，記錄為未驗證並回報，不自行加入照片。
+  - 驗證：UI 測試 0 失敗，依版面略過的照實記錄；兩台的徽章筆數與種子資料相符；照片匯入的結果照實記錄。
+  - 驗收紀錄 (2026-11-25，主對話)：
+    - 前提：iPhone 17 單獨跑 `OrderEditKeyboardDismissUITests` 2 條通過 (不在硬體鍵盤狀態)。
+    - UI 測試子集 (4 個資料夾 + 3 個類別，共 32 類 123 條)：第一次 93 通過、18 失敗、12 依版面略過；18 條失敗訊息全是「轉向後 App 視窗寬仍未大於高」(模擬器轉向沒有生效)。依 `.claude/rules/ios-ui-tests.md`「轉向測試」，`erase --shutdown-first` → `boot` → 淺色外觀後，鍵盤前提再跑一次通過，18 條單獨重跑 16 通過、0 失敗、2 依版面略過 (`OrdersAdaptiveLayoutUITests.testDetailSelectionChanged_並排選取後反覆轉向與改選_路徑與詳情同為當前訂單`、`RootNavigationContinuityUITests.testRevealSidebarIfCollapsed_橫向訂單前景_膠囊與新增鈕在保留區外`，需要並排版面)。合計 109 通過、0 失敗、14 依版面略過。
+    - 徽章：以 `-BLUITest -BLUITestSeed minimalOrders` 啟動 (3 筆訂單：已確認、運送中、已交付，進行中 2 筆)，iPhone 17 分頁列「訂單」徽章為 2；iPad Air 11-inch (M4) 安裝同一份建置後，頂部分頁列與展開的側邊欄「訂單」都顯示 2。總覽的「進行中訂單」同為 2。
+    - 照片匯入：一般啟動開啟新增訂單表單、點「加入照片」，系統照片挑選器有出現 (模擬器相簿有範例照片)，但挑選器在另一個程序，`snapshot-ui` 取不到其中的元素，ui-automation 無法選取照片。依 design 記為**未驗證**；沒有自行加入照片，App 已結束、表單未存。

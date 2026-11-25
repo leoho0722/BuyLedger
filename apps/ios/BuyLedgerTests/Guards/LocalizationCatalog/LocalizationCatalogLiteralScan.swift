@@ -9,23 +9,7 @@ import Foundation
 import Testing
 
 /// 掃描使用者可見的字串字面值與禁止的導覽標題寫法
-enum LocalizationCatalogLiteralScan {
-
-    // MARK: - Properties
-
-    /// native `navigationTitle` 不得直接接收的本地化字面值 pattern
-    private static let forbiddenNavigationTitlePatterns = [
-        ".navigationTitle(\"",
-        ".navigationTitle(Text(\"",
-        ".navigationTitle(Text(LocalizedStringKey(",
-    ]
-
-    /// modifier 字串引數前的最大比對長度
-    private static let modifierArgumentLookaheadLimit = 160
-
-    /// 往回檢查行事曆標題的行數
-    private static let calendarTitleLookbackLines = 3
-}
+enum LocalizationCatalogLiteralScan {}
 
 // MARK: - Nested Types
 
@@ -39,16 +23,6 @@ extension LocalizationCatalogLiteralScan {
 
         /// 字串所在的原始檔相對路徑與行號
         let location: String
-    }
-}
-
-// MARK: - Computed Properties
-
-extension LocalizationCatalogLiteralScan {
-
-    /// 測試 target 所在的 iOS 平台目錄 (`apps/ios`)，由 `TestPaths.iosRoot` 取得
-    static var iosRootURL: URL {
-        TestPaths.iosRoot
     }
 }
 
@@ -135,7 +109,11 @@ extension LocalizationCatalogLiteralScan {
     /// - Parameter source: 要檢查的 Swift 原始碼
     /// - Returns: 命中任一禁止 pattern 時為 `true`
     static func containsForbiddenNavigationTitlePattern(in source: String) -> Bool {
-        forbiddenNavigationTitlePatterns.contains(where: source.contains)
+        [
+            ".navigationTitle(\"",
+            ".navigationTitle(Text(\"",
+            ".navigationTitle(Text(LocalizedStringKey(",
+        ].contains(where: source.contains)
     }
 }
 
@@ -168,8 +146,9 @@ private extension LocalizationCatalogLiteralScan {
         )
 
         // 規則 B：SwiftUI modifier 的字串參數也算可見文字
+        // `LocalizedStringKey` 的字串引數前最多比對 160 個字元
         let visiblePatterns = [
-            "\\bLocalizedStringKey\\s*\\([^\\n)]{0,\(Self.modifierArgumentLookaheadLimit)}?\"((?:\\\\.|[^\"\\\\])*)\"",
+            "\\bLocalizedStringKey\\s*\\([^\\n)]{0,160}?\"((?:\\\\.|[^\"\\\\])*)\"",
             "\\.(?:navigationTitle|accessibilityLabel|accessibilityValue|accessibilityHint|prompt|alert|confirmationDialog|rootNavigationTitle|help)\\s*\\(\\s*(?:Text\\s*\\(\\s*)?\"((?:\\\\.|[^\"\\\\])*)\"",
             "\\b(?:title|label|message|description|emptyTitle|emptyDescription|addButtonTitle|addAlertTitle|namePlaceholder|submitTitle|unit|centerTitle|accessibilitySummary|retryTitle|delta)\\s*:\\s*\"((?:\\\\.|[^\"\\\\])*)\"",
             "\\bsend\\s*\\(\\s*\\.[A-Za-z0-9_]+\\s*\\(\\s*\"((?:\\\\.|[^\"\\\\])*)\"",
@@ -251,7 +230,8 @@ private extension LocalizationCatalogLiteralScan {
         }
 
         // 排除規則 6：EventKit 標題不需本地化
-        let windowStart = max(0, lineNumber - Self.calendarTitleLookbackLines)
+        // 從當行往前最多檢查 3 行
+        let windowStart = max(0, lineNumber - 3)
         let precedingWindow = lines[windowStart...lineNumber]
         if (precedingWindow.contains { $0.contains("reminderTitle") }) {
             return true

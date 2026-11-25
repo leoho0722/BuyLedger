@@ -69,7 +69,7 @@ extension OrderSourceRecords {
         }
         if newName == originalName {
             try overwriteRecords(named: originalName, with: edited, in: context)
-            return .written(try LookupRecordDispatch.completeCatalog(in: context))
+            return .written(try LookupCatalogRecords.completeCatalog(in: context))
         }
 
         let existingRecords = try fetchRecords(named: newName, in: context)
@@ -99,7 +99,7 @@ extension OrderSourceRecords {
             to: newName,
             in: context
         )
-        return .written(try LookupRecordDispatch.completeCatalog(in: context))
+        return .written(try LookupCatalogRecords.completeCatalog(in: context))
     }
 
     /// 把所有訂單來源接受清單裡的付款方式名稱改成新名稱，接受清單因此出現兩筆同名時保留既有名稱那筆與它的費用，沒有接受該付款方式的訂單來源不動

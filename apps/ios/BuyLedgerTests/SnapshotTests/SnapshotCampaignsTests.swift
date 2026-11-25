@@ -56,32 +56,32 @@ struct SnapshotCampaignsTests {
             let april = Campaign.fixture(
                 id: "campaign-april-29",
                 name: "四月預購團",
-                openDate: SnapshotTestSupport.campaignDate(daysAgo: 1)
+                openDate: SnapshotTestData.campaignDate(daysAgo: 1)
             )
             let march = Campaign.fixture(
                 id: "campaign-march-12",
                 name: "三月日本團",
-                openDate: SnapshotTestSupport.campaignDate(daysAgo: 49),
+                openDate: SnapshotTestData.campaignDate(daysAgo: 49),
                 status: .closed,
-                settledDate: SnapshotTestSupport.campaignDate(daysAgo: 44)
+                settledDate: SnapshotTestData.campaignDate(daysAgo: 44)
             )
             let january = Campaign.fixture(
                 id: "campaign-january-20",
                 name: "一月年貨團",
-                openDate: SnapshotTestSupport.campaignDate(daysAgo: 100),
+                openDate: SnapshotTestData.campaignDate(daysAgo: 100),
                 status: .closed,
-                settledDate: SnapshotTestSupport.campaignDate(daysAgo: 95)
+                settledDate: SnapshotTestData.campaignDate(daysAgo: 95)
             )
-            let aprilOrders = SnapshotTestSupport.makeOrders(
+            let aprilOrders = SnapshotTestData.makeOrders(
                 for: april,
                 rows: [
-                    SnapshotTestSupport.CampaignOrderRow(
+                    SnapshotTestData.CampaignOrderRow(
                         customer: "小美",
                         amount: 2_400,
                         status: .arrived,
                         isReceived: true
                     ),
-                    SnapshotTestSupport.CampaignOrderRow(
+                    SnapshotTestData.CampaignOrderRow(
                         customer: "阿凱",
                         amount: 1_200,
                         status: .shipping,
@@ -89,10 +89,10 @@ struct SnapshotCampaignsTests {
                     ),
                 ]
             )
-            let marchOrders = SnapshotTestSupport.makeOrders(
+            let marchOrders = SnapshotTestData.makeOrders(
                 for: march,
                 rows: [
-                    SnapshotTestSupport.CampaignOrderRow(
+                    SnapshotTestData.CampaignOrderRow(
                         customer: "小安",
                         amount: 4_200,
                         status: .delivered,
@@ -100,16 +100,16 @@ struct SnapshotCampaignsTests {
                     ),
                 ]
             )
-            let januaryOrders = SnapshotTestSupport.makeOrders(
+            let januaryOrders = SnapshotTestData.makeOrders(
                 for: january,
                 rows: [
-                    SnapshotTestSupport.CampaignOrderRow(
+                    SnapshotTestData.CampaignOrderRow(
                         customer: "阿凱",
                         amount: 1_800,
                         status: .pickedUp,
                         isReceived: true
                     ),
-                    SnapshotTestSupport.CampaignOrderRow(
+                    SnapshotTestData.CampaignOrderRow(
                         customer: "小美",
                         amount: 2_200,
                         status: .delivered,
@@ -161,23 +161,23 @@ struct SnapshotCampaignsTests {
                 Campaign.fixture(
                     id: "campaign-same-day-1",
                     name: "今日現貨團",
-                    openDate: SnapshotTestSupport.campaignDate(daysAgo: 0)
+                    openDate: SnapshotTestData.campaignDate(daysAgo: 0)
                 ),
                 Campaign.fixture(
                     id: "campaign-same-day-2",
                     name: "今日預購團",
-                    openDate: SnapshotTestSupport.campaignDate(daysAgo: 0)
+                    openDate: SnapshotTestData.campaignDate(daysAgo: 0)
                 ),
                 Campaign.fixture(
                     id: "campaign-same-day-3",
                     name: "今日限量團",
-                    openDate: SnapshotTestSupport.campaignDate(daysAgo: 0)
+                    openDate: SnapshotTestData.campaignDate(daysAgo: 0)
                 ),
             ]
             let otherDayCampaign = Campaign.fixture(
                 id: "campaign-other-day",
                 name: "昨日預購團",
-                openDate: SnapshotTestSupport.campaignDate(daysAgo: 1),
+                openDate: SnapshotTestData.campaignDate(daysAgo: 1),
                 status: .closed
             )
             var state = CampaignListFeature.State(
@@ -251,31 +251,31 @@ private extension SnapshotCampaignsTests {
         let today = Campaign.fixture(
             id: "campaign-today",
             name: "今日現貨團",
-            openDate: SnapshotTestSupport.campaignDate(daysAgo: 0)
+            openDate: SnapshotTestData.campaignDate(daysAgo: 0)
         )
         let yesterday = Campaign.fixture(
             id: "campaign-yesterday",
             name: "昨日預購團",
-            openDate: SnapshotTestSupport.campaignDate(daysAgo: 1),
+            openDate: SnapshotTestData.campaignDate(daysAgo: 1),
             status: .closed
         )
         let earlier = Campaign.fixture(
             id: "campaign-april-10",
             name: "四月韓國團",
-            openDate: SnapshotTestSupport.campaignDate(daysAgo: 20),
+            openDate: SnapshotTestData.campaignDate(daysAgo: 20),
             status: .closed,
-            settledDate: SnapshotTestSupport.campaignDate(daysAgo: 15)
+            settledDate: SnapshotTestData.campaignDate(daysAgo: 15)
         )
-        let todayOrders = SnapshotTestSupport.makeOrders(
+        let todayOrders = SnapshotTestData.makeOrders(
             for: today,
             rows: [
-                SnapshotTestSupport.CampaignOrderRow(
+                SnapshotTestData.CampaignOrderRow(
                     customer: "小美",
                     amount: 1_200,
                     status: .arrived,
                     isReceived: true
                 ),
-                SnapshotTestSupport.CampaignOrderRow(
+                SnapshotTestData.CampaignOrderRow(
                     customer: "阿凱",
                     amount: 800,
                     status: .purchased,
@@ -283,22 +283,22 @@ private extension SnapshotCampaignsTests {
                 ),
             ]
         )
-        let yesterdayOrders = SnapshotTestSupport.makeOrders(
+        let yesterdayOrders = SnapshotTestData.makeOrders(
             for: yesterday,
             rows: [
-                SnapshotTestSupport.CampaignOrderRow(
+                SnapshotTestData.CampaignOrderRow(
                     customer: "阿凱",
                     amount: 2_400,
                     status: .delivered,
                     isReceived: true
                 ),
-                SnapshotTestSupport.CampaignOrderRow(
+                SnapshotTestData.CampaignOrderRow(
                     customer: "小安",
                     amount: 1_500,
                     status: .arrived,
                     isReceived: false
                 ),
-                SnapshotTestSupport.CampaignOrderRow(
+                SnapshotTestData.CampaignOrderRow(
                     customer: "小美",
                     amount: 900,
                     status: .shipping,
@@ -306,16 +306,16 @@ private extension SnapshotCampaignsTests {
                 ),
             ]
         )
-        let earlierOrders = SnapshotTestSupport.makeOrders(
+        let earlierOrders = SnapshotTestData.makeOrders(
             for: earlier,
             rows: [
-                SnapshotTestSupport.CampaignOrderRow(
+                SnapshotTestData.CampaignOrderRow(
                     customer: "小美",
                     amount: 3_600,
                     status: .delivered,
                     isReceived: true
                 ),
-                SnapshotTestSupport.CampaignOrderRow(
+                SnapshotTestData.CampaignOrderRow(
                     customer: "小安",
                     amount: 2_800,
                     status: .pickedUp,

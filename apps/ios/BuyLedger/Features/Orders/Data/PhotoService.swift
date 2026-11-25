@@ -42,7 +42,10 @@ extension PhotoService: DependencyKey {
                 for item in items {
                     do {
                         if let raw = try await item.loadTransferable(type: Data.self),
-                           let normalized = PhotoDataProcessor.downscaledJPEGData(from: raw) {
+                           let normalized = raw.downscaledJPEGData(
+                               maxPixelSize: 1_600,
+                               compressionQuality: 0.75
+                           ) {
                             photos.append(normalized)
                         } else {
                             failedCount += 1

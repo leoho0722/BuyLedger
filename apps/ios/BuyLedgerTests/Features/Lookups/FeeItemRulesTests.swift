@@ -110,34 +110,6 @@ struct FeeItemRulesTests {
         #expect(violation == example.expectedViolation)
     }
 
-    /// 驗證名稱前後的空白與換行會去除，其餘欄位不變
-    @Test
-    func normalized_名稱含前後空白_只去除名稱前後的空白() {
-        // Given
-        let feeItem = FeeItemInfo.fixture(
-            name: " \n包材費\t ",
-            calculation: .fixedAmount,
-            rounding: .roundUp,
-            defaultValue: 30,
-            appliesToNewOrders: true
-        )
-
-        // When
-        let normalized = FeeItemRules.normalized(feeItem)
-
-        // Then
-        #expect(
-            normalized == FeeItemInfo(
-                name: "包材費",
-                calculation: .fixedAmount,
-                rateBase: .chargedAmount,
-                rounding: .roundUp,
-                defaultValue: 30,
-                appliesToNewOrders: true
-            )
-        )
-    }
-
     /// 驗證計算方式由比例改成固定金額時，列出以自身費用引用該費用項目的訂單來源
     @Test
     func orderSourcesBlockingCalculationChange_自身費用引用_列出引用的訂單來源() {

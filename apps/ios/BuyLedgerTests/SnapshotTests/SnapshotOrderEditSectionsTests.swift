@@ -337,7 +337,7 @@ private extension SnapshotOrderEditSectionsTests {
     /// - Returns: 照片已載入、時間固定的訂單編輯 store
     /// - Throws: `Asia/Taipei` 時區不存在時由 `#require` 丟出
     func makeSectionStore(original: LedgerOrder) throws -> StoreOf<OrderEditFeature> {
-        let state = try SnapshotTestSupport.makeOrderEditSnapshotState(original: original)
+        let state = try SnapshotTestData.makeOrderEditSnapshotState(original: original)
         return Store(initialState: state) {
             OrderEditFeature()
         }
@@ -374,7 +374,7 @@ private extension SnapshotOrderEditSectionsTests {
                 !$0.mergedSourceIDs.isEmpty
             }
         )
-        var state = try SnapshotTestSupport.makeOrderEditSnapshotState(original: mergedOrder)
+        var state = try SnapshotTestData.makeOrderEditSnapshotState(original: mergedOrder)
         state.draft.campaignNames = campaignNames
         return Store(initialState: state) {
             OrderEditFeature()

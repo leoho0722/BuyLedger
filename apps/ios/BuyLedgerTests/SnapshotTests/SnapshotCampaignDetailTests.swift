@@ -22,8 +22,8 @@ struct SnapshotCampaignDetailTests {
     private let detailCampaign = Campaign.fixture(
         id: "campaign-detail",
         name: "四月韓國團",
-        openDate: SnapshotTestSupport.campaignDate(daysAgo: 20),
-        closeDate: SnapshotTestSupport.campaignDate(daysAgo: -5),
+        openDate: SnapshotTestData.campaignDate(daysAgo: 20),
+        closeDate: SnapshotTestData.campaignDate(daysAgo: -5),
         status: .ongoing,
         notes: "美妝與服飾為主，集運倉收滿即出。"
     )
@@ -109,34 +109,34 @@ private extension SnapshotCampaignDetailTests {
     /// - Returns: 小美兩筆都已收款，阿凱一筆已收一筆未收，小安一筆未收的詳情狀態
     func makeDetailState() -> CampaignDetailFeature.State {
         let campaign = detailCampaign
-        let orders = SnapshotTestSupport.makeOrders(
+        let orders = SnapshotTestData.makeOrders(
             for: campaign,
             rows: [
-                SnapshotTestSupport.CampaignOrderRow(
+                SnapshotTestData.CampaignOrderRow(
                     customer: "小美",
                     amount: 1_200,
                     status: .arrived,
                     isReceived: true
                 ),
-                SnapshotTestSupport.CampaignOrderRow(
+                SnapshotTestData.CampaignOrderRow(
                     customer: "小美",
                     amount: 1_800,
                     status: .delivered,
                     isReceived: true
                 ),
-                SnapshotTestSupport.CampaignOrderRow(
+                SnapshotTestData.CampaignOrderRow(
                     customer: "阿凱",
                     amount: 2_400,
                     status: .delivered,
                     isReceived: true
                 ),
-                SnapshotTestSupport.CampaignOrderRow(
+                SnapshotTestData.CampaignOrderRow(
                     customer: "阿凱",
                     amount: 1_000,
                     status: .confirmed,
                     isReceived: false
                 ),
-                SnapshotTestSupport.CampaignOrderRow(
+                SnapshotTestData.CampaignOrderRow(
                     customer: "小安",
                     amount: 3_200,
                     status: .purchased,

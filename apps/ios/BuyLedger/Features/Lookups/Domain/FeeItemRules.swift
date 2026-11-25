@@ -52,21 +52,6 @@ extension FeeItemRules {
         }
     }
 
-    /// 去除費用項目名稱前後的空白，其餘欄位不變
-    ///
-    /// - Parameter item: 尚未正規化名稱的費用項目
-    /// - Returns: 名稱已去除前後空白的費用項目
-    static func normalized(_ item: FeeItemInfo) -> FeeItemInfo {
-        FeeItemInfo(
-            name: item.name.trimmingCharacters(in: .whitespacesAndNewlines),
-            calculation: item.calculation,
-            rateBase: item.rateBase,
-            rounding: item.rounding,
-            defaultValue: item.defaultValue,
-            appliesToNewOrders: item.appliesToNewOrders
-        )
-    }
-
     /// 找出擋住合併的訂單來源，改名時可以同時修改未被引用的計算方式
     ///
     /// - Parameters:

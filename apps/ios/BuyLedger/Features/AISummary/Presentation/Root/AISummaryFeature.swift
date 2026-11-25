@@ -288,7 +288,11 @@ private extension AISummaryFeature {
                     break
                 }
             } else {
-                AppLogger.inference.error("AI 總結無法啟動：OLLAMA_API_KEY 未注入 (xcconfig 未設定)")
+                let logger = Logger(
+                    subsystem: Bundle.main.bundleIdentifier ?? "BuyLedger",
+                    category: "Inference"
+                )
+                logger.error("AI 總結無法啟動：OLLAMA_API_KEY 未注入 (xcconfig 未設定)")
                 await send(.streamFailed("ai.summary.message.aiSummariesSet"))
             }
         }

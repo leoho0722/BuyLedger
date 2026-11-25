@@ -22,7 +22,7 @@ struct SnapshotOrderEditTests {
     @Test(arguments: [false, true])
     func task_訂單編輯快照出現_不啟動服務(shouldRepeatTask: Bool) async throws {
         // Given
-        let initialState = try SnapshotTestSupport.makeOrderEditSnapshotState(
+        let initialState = try SnapshotTestData.makeOrderEditSnapshotState(
             original: LedgerOrder.sampleOrders[0]
         )
         let store = TestDependencies.withFixedNow {
@@ -50,7 +50,7 @@ struct SnapshotOrderEditTests {
     @Test(arguments: [false, true])
     func photos_訂單編輯快照照片區段出現_不啟動服務(shouldRepeatTask: Bool) async throws {
         // Given
-        let initialState = try SnapshotTestSupport.makeOrderEditSnapshotState(
+        let initialState = try SnapshotTestData.makeOrderEditSnapshotState(
             original: LedgerOrder.sampleOrders[0]
         )
         let store = TestDependencies.withFixedNow {

@@ -105,7 +105,7 @@ private extension SettingsView {
     var modelPicker: some View {
         OptionPickerSheet(
             title: "settings.preference.label.selectAiModel",
-            options: AISummaryModelCatalog.candidates,
+            options: store.aiSummaryModelCandidates,
             selection: .single(
                 selected: store.aiSummaryModel,
                 onSelect: {

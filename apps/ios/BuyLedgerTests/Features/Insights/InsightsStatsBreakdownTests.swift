@@ -95,9 +95,9 @@ struct InsightsStatsBreakdownTests {
         #expect(stats.costSegments.map(\.tone) == [.accent, .teal, .purple, .orange])
     }
 
-    /// 驗證 `categoryBreakdown` 以第一名獲利為分母，獲利為負的類別比例夾限為零
+    /// 驗證 `categories` 以第一名獲利為分母，負獲利類別的比例夾限為零
     @Test
-    func categoryBreakdown_第一名為分母_負獲利類別比例為零() {
+    func init_第一名為分母_負獲利類別比例為零() {
         // Given
         let orders = [
             InsightsStatsTestSupport.makeOrder(
@@ -118,21 +118,26 @@ struct InsightsStatsBreakdownTests {
         ]
 
         // When
-        let breakdown = InsightsStats.categoryBreakdown(orders: orders)
+        let breakdown = InsightsStats(
+            orders: orders,
+            range: .twelveMonths,
+            referenceDate: TestDependencies.fixedNow,
+            calendar: TestDependencies.fixedCalendar
+        ).categories
 
         // Then
         #expect(breakdown.map(\.name) == ["beauty", "snacks"])
         #expect(breakdown.map(\.ratio) == [1.0, 0.0])
     }
 
-    /// 驗證第一名獲利為零或負值時分母不成立，`categoryBreakdown` 各類別比例全為零
+    /// 驗證 `categories` 遇到第一名獲利為零或負值時，各類別比例都為零
     ///
     /// - Parameter scenario: 第一名與第二名類別的商品成本
     @Test(arguments: [
         CategoryCostScenario(firstItemCost: Decimal(0), secondItemCost: Decimal(0)),
         CategoryCostScenario(firstItemCost: Decimal(50), secondItemCost: Decimal(80)),
     ])
-    func categoryBreakdown_第一名獲利為零或負_各類別比例全為零(scenario: CategoryCostScenario) {
+    func init_第一名獲利為零或負_各類別比例全為零(scenario: CategoryCostScenario) {
         // Given
         let orders = [
             InsightsStatsTestSupport.makeOrder(
@@ -154,7 +159,12 @@ struct InsightsStatsBreakdownTests {
         ]
 
         // When
-        let breakdown = InsightsStats.categoryBreakdown(orders: orders)
+        let breakdown = InsightsStats(
+            orders: orders,
+            range: .twelveMonths,
+            referenceDate: TestDependencies.fixedNow,
+            calendar: TestDependencies.fixedCalendar
+        ).categories
 
         // Then
         #expect(breakdown.map(\.ratio) == [0.0, 0.0])

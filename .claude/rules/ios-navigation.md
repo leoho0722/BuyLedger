@@ -54,7 +54,7 @@ paths:
     - 客戶名稱與類別深連結由 Root 呼叫容器的 `applyFilterNavigation(searchText:category:now:calendar:)`，容器套用清單篩選並在同一次更新內檢查 `path` (Root 的 action 不經過容器的 `.onChange`)；不符合時清空詳情，不改選其他訂單。Root 不直接改清單的篩選欄位。
     - 回到前景與系統時間變更時，容器的 `refreshDateContext(now:calendar:)` 只清除因這次刷新才被日期篩選排除的詳情：刷新前已被排除的詳情 (改狀態到篩選外) 刻意保留，一律檢查會在每次回到前景時清掉它。`applyFilterNavigation` 不經此方法，要先套新篩選再檢查。
     - 存檔與合併完成不自動開啟詳情；合併讓目前詳情的訂單消失時清除該詳情。
-- **根導覽的選取狀態只有 `RootFeature.State.selectedTab`**：`RootNavigationLayout` 以 `$store.selectedTab.sending(\.view.tabSelected)` 綁定原生 `TabView`，不另設選取狀態；「訂單」分頁的進行中徽章由 `SidebarBadgeCounts.activeOrderCount` 提供。
+- **根導覽的選取狀態只有 `RootFeature.State.selectedTab`**：`RootNavigationLayout` 以 `$store.selectedTab.sending(\.view.tabSelected)` 綁定原生 `TabView`，不另設選取狀態；「訂單」分頁的進行中徽章由 `RootFeature.State.activeOrderCount` 提供。
 
 ## App 鎖定
 

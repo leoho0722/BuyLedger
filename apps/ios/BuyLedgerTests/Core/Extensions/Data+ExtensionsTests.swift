@@ -1,5 +1,5 @@
 //
-//  PhotoDataProcessorTests.swift
+//  Data+ExtensionsTests.swift
 //  BuyLedgerTests
 //
 //  Created by Leo Ho on 2026/6/6.
@@ -13,8 +13,8 @@ import UniformTypeIdentifiers
 
 @testable import BuyLedger
 
-/// `PhotoDataProcessor` 的單元測試，涵蓋照片資料的降採樣與 JPEG 重編碼
-struct PhotoDataProcessorTests {
+/// `Data` 擴充的單元測試，涵蓋照片資料的降採樣與 JPEG 重編碼
+struct DataExtensionsTests {
 
     /// 驗證 2400×1200 的 PNG 轉成 JPEG 後為 1600×800，最長邊不超過 1600 像素且維持比例
     ///
@@ -22,13 +22,15 @@ struct PhotoDataProcessorTests {
     @Test
     func downscaledJPEGData_超過像素上限的影像_降採樣並重編碼為JPEG() throws {
         // Given
-        let source = try #require(Self.makePNGData(width: 2_400, height: 1_200))
+        let source = try #require(makePNGData(width: 2_400, height: 1_200))
 
         // When
-        let processed = try #require(PhotoDataProcessor.downscaledJPEGData(from: source))
+        let processed = try #require(
+            source.downscaledJPEGData(maxPixelSize: 1_600, compressionQuality: 0.75)
+        )
 
         // Then
-        let info = try #require(Self.imageInfo(from: processed))
+        let info = try #require(imageInfo(from: processed))
         #expect(info.type == UTType.jpeg.identifier)
         #expect(max(info.width, info.height) <= 1_600)
         // 等比例縮放：2400×1200 → 1600×800
@@ -42,13 +44,15 @@ struct PhotoDataProcessorTests {
     @Test
     func downscaledJPEGData_尺寸在上限內的影像_不放大只重編碼() throws {
         // Given
-        let source = try #require(Self.makePNGData(width: 800, height: 400))
+        let source = try #require(makePNGData(width: 800, height: 400))
 
         // When
-        let processed = try #require(PhotoDataProcessor.downscaledJPEGData(from: source))
+        let processed = try #require(
+            source.downscaledJPEGData(maxPixelSize: 1_600, compressionQuality: 0.75)
+        )
 
         // Then
-        let info = try #require(Self.imageInfo(from: processed))
+        let info = try #require(imageInfo(from: processed))
         #expect(info.type == UTType.jpeg.identifier)
         #expect(info.width == 800)
         #expect(info.height == 400)
@@ -61,7 +65,7 @@ struct PhotoDataProcessorTests {
         let garbage = Data([0x00, 0x01, 0x02, 0x03])
 
         // When
-        let processed = PhotoDataProcessor.downscaledJPEGData(from: garbage)
+        let processed = garbage.downscaledJPEGData(maxPixelSize: 1_600, compressionQuality: 0.75)
 
         // Then
         #expect(processed == nil)
@@ -70,7 +74,7 @@ struct PhotoDataProcessorTests {
 
 // MARK: - Nested Types
 
-private extension PhotoDataProcessorTests {
+private extension DataExtensionsTests {
 
     /// 影像 data 解析出的尺寸與容器格式
     struct ImageInfo: Sendable {
@@ -88,7 +92,7 @@ private extension PhotoDataProcessorTests {
 
 // MARK: - Private Method
 
-private extension PhotoDataProcessorTests {
+private extension DataExtensionsTests {
 
     /// 以 CoreGraphics 合成指定尺寸的純色影像並編碼為 PNG data
     ///
@@ -96,7 +100,7 @@ private extension PhotoDataProcessorTests {
     ///   - width: 影像寬度
     ///   - height: 影像高度
     /// - Returns: PNG 影像資料；無法建立影像時為 `nil`
-    static func makePNGData(width: Int, height: Int) -> Data? {
+    func makePNGData(width: Int, height: Int) -> Data? {
         let colorSpace = CGColorSpaceCreateDeviceRGB()
         guard let context = CGContext(
             data: nil,
@@ -151,7 +155,7 @@ private extension PhotoDataProcessorTests {
     ///
     /// - Parameter data: 要解析的影像資料
     /// - Returns: 影像寬度、高度與容器格式；無法解析時為 `nil`
-    private static func imageInfo(from data: Data) -> ImageInfo? {
+    func imageInfo(from data: Data) -> ImageInfo? {
         guard let source = CGImageSourceCreateWithData(data as CFData, nil),
               let type = CGImageSourceGetType(source),
               let properties = CGImageSourceCopyPropertiesAtIndex(source, 0, nil)

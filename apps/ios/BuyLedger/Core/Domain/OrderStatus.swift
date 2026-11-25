@@ -53,6 +53,15 @@ enum OrderStatus: String, CaseIterable, Codable, Sendable {
         .pickedUp,
     ]
 
+    /// 視為「進行中」的訂單狀態集合，為側邊欄徽章與總覽進行中筆數的單一事實來源
+    static let activeStatuses: Set<OrderStatus> = [
+        .confirmed,
+        .purchased,
+        .shipping,
+        .partiallyArrived,
+        .arrived,
+    ]
+
     /// 視為「已到貨」的訂單狀態集合，為開團到貨進度的單一事實來源
     static let deliveryStatuses: Set<OrderStatus> = [
         .arrived,

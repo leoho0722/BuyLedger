@@ -5,11 +5,12 @@
 //  Created by Leo Ho on 2026/7/24.
 //
 
+#if DEBUG
+
 import Dependencies
 import Foundation
 import SwiftData
-
-#if DEBUG
+import UIKit
 
 // MARK: - Internal Method
 
@@ -46,30 +47,59 @@ extension DependencyValues {
         applyCampaignOverrides(configuration, database: database)
         applyLookupOverrides(configuration, database: database)
 
-        self.photoService = BLUITestStubs.makePhotoService()
-        self.calendarReminderService = BLUITestStubs.makeCalendarReminderService(
-            access: configuration.calendarAccess
+        self.photoService = makePhotoService()
+
+        // UI 測試只需模擬授權與拒絕
+        let resolvedAccess: CalendarAccessResult
+        if configuration.calendarAccess == .granted {
+            resolvedAccess = .granted
+        } else {
+            resolvedAccess = .denied
+        }
+        self.calendarReminderService = CalendarReminderService(
+            requestAccess: { resolvedAccess },
+            addReminder: { _, _, _ in "ui-test-event-identifier" },
+            removeReminder: { _ in }
         )
-        self.biometricAuthService = BLUITestStubs.makeBiometricAuthService(
+
+        self.biometricAuthService = makeBiometricAuthService(
             scenario: configuration.biometricScenario
         )
         self.openSettingsService = OpenSettingsService(
             open: {}
         )
 
-        var exchangeRateService = BLUITestStubs.makeExchangeRateService(
-            referenceDate: configuration.referenceDate
+        var exchangeRateService = ExchangeRateService(
+            fetchLatest: { base throws(APIError) in
+                // 固定表以 TWD 為基準，改用其他基準時整表除以該幣別的 TWD 匯率
+                guard let baseRate = BLUITestStubs.twdBasedRates[base], baseRate > 0 else {
+                    throw .apiError(code: "unsupported-base-\(base.rawValue)")
+                }
+                return FxRateSnapshot(
+                    date: configuration.referenceDate,
+                    base: base,
+                    rates: BLUITestStubs.twdBasedRates.mapValues {
+                        $0 / baseRate
+                    }
+                )
+            }
         )
         if configuration.loadFailure == .exchangeRatesDelayed {
             exchangeRateService.fetchLatest = { _ throws(APIError) in
                 if let readDelay = configuration.readDelay {
-                    try? await Task.sleep(for: readDelay) // 取消延遲後仍會回傳固定的匯率失敗
+                    try? await Task.sleep(for: readDelay) // 失敗可忽略，因為取消延遲後仍回傳匯率失敗
                 }
-                throw BLUITestErrorFactory.exchangeRateLoadFailed()
+                throw .transport(
+                    underlying: NSError(
+                        domain: "com.leoho.BuyLedger.ui-test",
+                        code: 3,
+                        userInfo: [NSLocalizedDescriptionKey: "UI 測試注入的匯率讀取失敗"]
+                    )
+                )
             }
         }
         self.exchangeRateService = exchangeRateService
-        self.aiSummaryService = BLUITestStubs.makeAISummaryService()
+        self.aiSummaryService = makeAISummaryService()
         // 兜底：上面兩個 Service 已不經過 HTTP，真的走到這裡代表有漏網的網路路徑
         self.httpClient = PreviewHTTPClient()
 
@@ -169,6 +199,97 @@ private extension DependencyValues {
         // 提醒連結不受 `loadFailure` 影響：失敗情境要驗的是開團清單本身的錯誤畫面，
         // 故 `configuration.loadFailure == .campaigns` 時僅覆寫 `fetchCampaigns`，保留 live 的提醒操作
         self.campaignService = campaignService
+    }
+
+    /// 建立不開系統選擇器的照片 Service
+    ///
+    /// - Returns: 依選取數量回傳純色 JPEG 的 `PhotoService`
+    func makePhotoService() -> PhotoService {
+        let cache = BLUITestPhotoCache()
+
+        return PhotoService(
+            importPhotos: { items in
+                guard !items.isEmpty else {
+                    return PhotoImportResult(photos: [], failedCount: 0)
+                }
+                let photos = cache.resolvedPhotos {
+                    let side: CGFloat = 240
+                    let size = CGSize(width: side, height: side)
+                    let renderer = UIGraphicsImageRenderer(size: size)
+
+                    // 相鄰兩張使用不同顏色，讓 UI 測試能區分縮圖
+                    return ([
+                        .systemBlue,
+                        .systemPink,
+                        .systemGreen,
+                        .systemOrange,
+                    ] as [UIColor]).map { color in
+                        renderer.jpegData(withCompressionQuality: 0.8) { context in
+                            color.setFill()
+                            context.fill(CGRect(origin: .zero, size: size))
+                        }
+                    }
+                }
+                guard !photos.isEmpty else {
+                    return PhotoImportResult(photos: [], failedCount: 0)
+                }
+                return PhotoImportResult(
+                    photos: items.indices.map {
+                        photos[$0 % photos.count]
+                    },
+                    failedCount: 0
+                )
+            }
+        )
+    }
+
+    /// 建立不彈出系統生物辨識提示的本機驗證 Service
+    ///
+    /// - Parameter scenario: 要模擬的驗證情境
+    /// - Returns: 固定回傳測試用的生物辨識 Service
+    func makeBiometricAuthService(scenario: BLUITestBiometricScenario) -> BiometricAuthService {
+        BiometricAuthService(
+            isAvailable: { true },
+            authenticate: { _ in
+                switch scenario {
+                case .success:
+                    return .success
+
+                case .successDelayed:
+                    // 讓 UI 測試先看到鎖定畫面，並在預設 8 秒的讀取延遲結束前解鎖
+                    try? await Task.sleep(for: .seconds(4)) // 失敗可忽略，因為取消延遲後仍回傳成功
+                    return .success
+
+                case .failure:
+                    // 讓 UI 測試觀察到重試的中間狀態
+                    try? await Task.sleep(for: .seconds(3)) // 失敗可忽略，因為取消延遲後仍回傳失敗
+                    return .failure
+                }
+            },
+            biometryType: { .faceID }
+        )
+    }
+
+    /// 建立回傳固定文字與測試金鑰的 AI 摘要 Service
+    ///
+    /// - Returns: 固定段落一次送完即結束的 AI 摘要 Service
+    func makeAISummaryService() -> AISummaryService {
+        AISummaryService(
+            streamSummary: { _, _, _ in
+                AsyncThrowingStream<String, any Error> { continuation in
+                    for chunk in [
+                        "## 商品明細總結\n\n",
+                        "本批訂單以 3C 配件為主，重點如下：\n\n",
+                        "- **熱門品項**：藍牙耳機 x3、保溫瓶 x2\n",
+                        "- **金額區間**：單價集中在 NT$300–1,200\n",
+                    ] {
+                        continuation.yield(chunk)
+                    }
+                    continuation.finish()
+                }
+            },
+            apiKey: { BLUITestStubs.stubAPIKey }
+        )
     }
 
     /// 將設定改存於記憶體，並依設定覆寫語言、預設幣別、月目標、AI 總結與 App 鎖定

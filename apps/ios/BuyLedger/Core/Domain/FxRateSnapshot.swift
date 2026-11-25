@@ -12,20 +12,6 @@ struct FxRateSnapshot: Equatable, Sendable {
 
     // MARK: - Properties
 
-    /// Preview 與測試使用的預設匯率快照
-    static let fallback: FxRateSnapshot = {
-        var rates: [CurrencyCode: Decimal] = [:]
-        for (currency, rateToTWD) in FxRates.toTWD where currency != CurrencyCode.twd {
-            // 把「1 currency = X TWD」轉成「1 TWD = (1/X) currency」
-            if rateToTWD > 0 {
-                rates[currency] = Decimal(1) / rateToTWD
-            }
-        }
-        rates[CurrencyCode.twd] = 1
-
-        return FxRateSnapshot(date: Date(timeIntervalSince1970: 0), base: .twd, rates: rates)
-    }()
-
     /// 匯率時間
     let date: Date
 
@@ -34,6 +20,30 @@ struct FxRateSnapshot: Equatable, Sendable {
 
     /// 各目標幣別的匯率，表示 1 單位基準幣別可換多少目標幣別
     let rates: [CurrencyCode: Decimal]
+}
+
+// MARK: - Computed Properties
+
+extension FxRateSnapshot {
+
+    /// Preview 與測試使用的預設匯率快照
+    static var fallback: FxRateSnapshot {
+        var rates: [CurrencyCode: Decimal] = [:]
+        for (currency, rateToTWD) in [
+            CurrencyCode.twd: Decimal(1),
+            CurrencyCode.krw: Decimal(sign: .plus, exponent: -4, significand: 228),
+            CurrencyCode.jpy: Decimal(sign: .plus, exponent: -4, significand: 2105),
+            CurrencyCode.usd: Decimal(sign: .plus, exponent: -2, significand: 3245),
+        ] where currency != CurrencyCode.twd {
+            // 把「1 currency = X TWD」轉成「1 TWD = (1/X) currency」
+            if rateToTWD > 0 {
+                rates[currency] = Decimal(1) / rateToTWD
+            }
+        }
+        rates[CurrencyCode.twd] = 1
+
+        return FxRateSnapshot(date: Date(timeIntervalSince1970: 0), base: .twd, rates: rates)
+    }
 }
 
 // MARK: - Internal Method

@@ -63,6 +63,13 @@ struct SettingsFeature {
             )
         }
 
+#if DEBUG
+        /// Debug 模型切換 sheet 的建議候選清單，第一筆為預設模型
+        var aiSummaryModelCandidates: [String] {
+            [AISummaryModelCatalog.defaultModel, "gpt-oss:120b-cloud"]
+        }
+#endif
+
         /// 以持久化快照、版本文字與辨識類型建立設定狀態
         ///
         /// - Parameters:

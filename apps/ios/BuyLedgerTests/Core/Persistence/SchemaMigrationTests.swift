@@ -20,7 +20,7 @@ struct SchemaMigrationTests {
     private let migratedValueOrders: [ShadowOrderFields] = [
         ShadowOrderFields(
             id: "A",
-            date: FeeBackfillTestSupport.date(year: 2026, month: 5, day: 1),
+            date: FeeBackfillRecordsTestSupport.date(year: 2026, month: 5, day: 1),
             orderSource: "蝦皮",
             paymentMethod: "信用卡",
             cardFeeRate: Decimal.literal("0.015"),
@@ -29,7 +29,7 @@ struct SchemaMigrationTests {
         ),
         ShadowOrderFields(
             id: "B",
-            date: FeeBackfillTestSupport.date(year: 2026, month: 6, day: 1),
+            date: FeeBackfillRecordsTestSupport.date(year: 2026, month: 6, day: 1),
             orderSource: "蝦皮",
             paymentMethod: "信用卡",
             cardFeeRate: Decimal.literal("0.015"),
@@ -38,7 +38,7 @@ struct SchemaMigrationTests {
         ),
         ShadowOrderFields(
             id: "C",
-            date: FeeBackfillTestSupport.date(year: 2026, month: 6, day: 2),
+            date: FeeBackfillRecordsTestSupport.date(year: 2026, month: 6, day: 2),
             orderSource: "IG",
             paymentMethod: "銀行轉帳"
         ),
@@ -460,16 +460,16 @@ struct SchemaMigrationTests {
         // Then
         #expect(
             store.orders["A"]?.feeEntries == [
-                FeeBackfillTestSupport.cardFeeEntry("0.015"),
-                FeeBackfillTestSupport.platformFeeEntry("0.05"),
-                FeeBackfillTestSupport.paymentFeeEntry("0.02"),
+                FeeBackfillRecordsTestSupport.cardFeeEntry("0.015"),
+                FeeBackfillRecordsTestSupport.platformFeeEntry("0.05"),
+                FeeBackfillRecordsTestSupport.paymentFeeEntry("0.02"),
             ]
         )
         #expect(
             store.orders["B"]?.feeEntries == [
-                FeeBackfillTestSupport.cardFeeEntry("0.015"),
-                FeeBackfillTestSupport.platformFeeEntry("0.06"),
-                FeeBackfillTestSupport.paymentFeeEntry("0.025"),
+                FeeBackfillRecordsTestSupport.cardFeeEntry("0.015"),
+                FeeBackfillRecordsTestSupport.platformFeeEntry("0.06"),
+                FeeBackfillRecordsTestSupport.paymentFeeEntry("0.025"),
             ]
         )
         #expect(store.orders["C"]?.feeEntries == [])
@@ -492,7 +492,7 @@ struct SchemaMigrationTests {
             orders: [
                 ShadowOrderFields(
                     id: "D",
-                    date: FeeBackfillTestSupport.date(year: 2026, month: 7, day: 1),
+                    date: FeeBackfillRecordsTestSupport.date(year: 2026, month: 7, day: 1),
                     orderSource: "IG",
                     paymentMethod: "街口支付",
                     cardFeeRate: Decimal.literal("0.015")
@@ -524,7 +524,7 @@ struct SchemaMigrationTests {
                 cardFeeRate: Decimal.literal("0.015"),
                 platformFeeRate: 0,
                 paymentFeeRate: 0,
-                feeEntries: [FeeBackfillTestSupport.cardFeeEntry("0.015")]
+                feeEntries: [FeeBackfillRecordsTestSupport.cardFeeEntry("0.015")]
             )
         )
     }

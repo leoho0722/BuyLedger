@@ -101,6 +101,7 @@ struct PersistenceFailureFeatureTests {
         #expect(callCount.value == 1)
     }
 
+    // spectra-scenario: persistence-error-contract / The failure screen still shows a readable reason
     /// 驗證確認復原後隔離目錄建立或解析失敗時，畫面顯示底層錯誤的訊息作為原因，並維持阻斷、不切到重新啟動
     ///
     /// - Parameter scenario: 隔離失敗的分類與底層錯誤，以及預期顯示的底層錯誤訊息

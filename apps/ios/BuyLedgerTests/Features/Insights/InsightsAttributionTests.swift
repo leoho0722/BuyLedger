@@ -13,31 +13,31 @@ import Testing
 /// `InsightsStats` 的單元測試，涵蓋類別歸屬計算與類別標籤文字
 struct InsightsAttributionTests {
 
-    /// 驗證 `categoryBreakdown` 遇到合併結果與報價單時，只計入被合併的原始訂單 A、B，排除合併結果 M 與報價單 D
+    /// 驗證 `categories` 遇到合併結果與報價單時，只計入被合併的原始訂單 A、B，排除合併結果 M 與報價單 D
     @Test
-    func categoryBreakdown_合併訂單與報價單_只計被合併的原始訂單() {
+    func init_合併訂單與報價單_只計被合併的原始訂單() {
         // Given
         let orders = [
-            Self.makeOrder(
+            makeOrder(
                 id: "A",
                 status: .merged,
                 categories: ["beauty"],
                 charged: 1_000
             ),
-            Self.makeOrder(
+            makeOrder(
                 id: "B",
                 status: .merged,
                 categories: ["snacks"],
                 charged: 2_000
             ),
-            Self.makeOrder(
+            makeOrder(
                 id: "M",
                 status: .purchased,
                 categories: ["beauty", "snacks"],
                 charged: 3_000,
                 mergedSourceIDs: ["A", "B"]
             ),
-            Self.makeOrder(
+            makeOrder(
                 id: "D",
                 status: .quoting,
                 categories: ["beauty"],
@@ -46,7 +46,12 @@ struct InsightsAttributionTests {
         ]
 
         // When
-        let breakdown = InsightsStats.categoryBreakdown(orders: orders)
+        let breakdown = InsightsStats(
+            orders: orders,
+            range: .twelveMonths,
+            referenceDate: TestDependencies.fixedNow,
+            calendar: TestDependencies.fixedCalendar
+        ).categories
 
         // Then
         #expect(breakdown.map(\.name) == ["snacks", "beauty"])
@@ -54,37 +59,37 @@ struct InsightsAttributionTests {
         #expect(breakdown.first { $0.name == "snacks" }?.profit == 2_000)
     }
 
-    /// 驗證連續合併後，各原始訂單仍只計一次，beauty 為 A 加 C，snacks 為 B
+    /// 驗證 `categories` 遇到連續合併時，各原始訂單仍只計一次，beauty 為 A 加 C，snacks 為 B
     @Test
-    func categoryBreakdown_連續合併_各原始訂單只計一次() {
+    func init_連續合併_各原始訂單只計一次() {
         // Given
         let orders = [
-            Self.makeOrder(
+            makeOrder(
                 id: "A",
                 status: .merged,
                 categories: ["beauty"],
                 charged: 1_000
             ),
-            Self.makeOrder(
+            makeOrder(
                 id: "B",
                 status: .merged,
                 categories: ["snacks"],
                 charged: 2_000
             ),
-            Self.makeOrder(
+            makeOrder(
                 id: "M1",
                 status: .merged,
                 categories: ["beauty", "snacks"],
                 charged: 3_000,
                 mergedSourceIDs: ["A", "B"]
             ),
-            Self.makeOrder(
+            makeOrder(
                 id: "C",
                 status: .merged,
                 categories: ["beauty"],
                 charged: 500
             ),
-            Self.makeOrder(
+            makeOrder(
                 id: "M2",
                 status: .shipping,
                 categories: ["beauty", "snacks"],
@@ -94,7 +99,12 @@ struct InsightsAttributionTests {
         ]
 
         // When
-        let breakdown = InsightsStats.categoryBreakdown(orders: orders)
+        let breakdown = InsightsStats(
+            orders: orders,
+            range: .twelveMonths,
+            referenceDate: TestDependencies.fixedNow,
+            calendar: TestDependencies.fixedCalendar
+        ).categories
 
         // Then
         #expect(breakdown.first { $0.name == "beauty" }?.profit == 1_500)
@@ -120,18 +130,18 @@ struct InsightsAttributionTests {
         #expect(text == scenario.expected)
     }
 
-    /// 驗證 `categoryBreakdown` 中，多類別訂單 C 在每個類別各完整計入，沒有類別的訂單 E 不歸入任何類別
+    /// 驗證 `categories` 遇到多類別與無類別訂單時，多類別訂單 C 在每個類別各完整計入，無類別訂單 E 不列入
     @Test
-    func categoryBreakdown_多類別與無類別訂單_各類別完整計入無類別排除() {
+    func init_多類別與無類別訂單_各類別完整計入無類別排除() {
         // Given
         let orders = [
-            Self.makeOrder(
+            makeOrder(
                 id: "C",
                 status: .delivered,
                 categories: ["beauty", "snacks"],
                 charged: 900
             ),
-            Self.makeOrder(
+            makeOrder(
                 id: "E",
                 status: .delivered,
                 categories: [],
@@ -140,7 +150,12 @@ struct InsightsAttributionTests {
         ]
 
         // When
-        let breakdown = InsightsStats.categoryBreakdown(orders: orders)
+        let breakdown = InsightsStats(
+            orders: orders,
+            range: .twelveMonths,
+            referenceDate: TestDependencies.fixedNow,
+            calendar: TestDependencies.fixedCalendar
+        ).categories
 
         // Then
         #expect(breakdown.map(\.name).sorted() == ["beauty", "snacks"])
@@ -176,7 +191,7 @@ private extension InsightsAttributionTests {
     ///   - charged: 客戶實付金額
     ///   - mergedSourceIDs: 被合併的來源訂單編號
     /// - Returns: 建立的測試訂單
-    static func makeOrder(
+    func makeOrder(
         id: String,
         status: OrderStatus,
         categories: [String],

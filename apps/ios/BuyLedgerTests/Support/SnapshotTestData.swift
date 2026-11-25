@@ -1,5 +1,5 @@
 //
-//  SnapshotTestSupport.swift
+//  SnapshotTestData.swift
 //  BuyLedgerTests
 //
 //  Created by Leo Ho on 2026/10/3.
@@ -11,12 +11,12 @@ import Testing
 
 @testable import BuyLedger
 
-/// 提供快照測試共用的開團訂單資料與編輯狀態建構輔助
-enum SnapshotTestSupport {}
+/// 快照測試共用的開團訂單、日期與訂單編輯狀態
+enum SnapshotTestData {}
 
 // MARK: - Nested Types
 
-extension SnapshotTestSupport {
+extension SnapshotTestData {
 
     /// 單筆快照訂單的客戶、金額、訂單狀態與收款狀態
     struct CampaignOrderRow: Sendable {
@@ -37,7 +37,7 @@ extension SnapshotTestSupport {
 
 // MARK: - Internal Method
 
-extension SnapshotTestSupport {
+extension SnapshotTestData {
 
     /// 取得距固定現在時間指定天數的正午時間，以免時區換算後跨日
     ///
@@ -102,7 +102,7 @@ extension SnapshotTestSupport {
 
 // MARK: - Private Method
 
-private extension SnapshotTestSupport {
+private extension SnapshotTestData {
 
     /// 建立時區固定為 `Asia/Taipei` 的西曆，供表單的完整時間格式化使用
     ///

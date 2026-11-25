@@ -46,7 +46,7 @@ struct RootNavigationLayout: View {
             ) {
                 destination(for: .orders)
             }
-            .badge(SidebarBadgeCounts.activeOrderCount(orders: store.orders.orders))
+            .badge(store.activeOrderCount)
             .accessibilityIdentifier(BLAccessibilityID.Root.tab(.orders))
 
             Tab(

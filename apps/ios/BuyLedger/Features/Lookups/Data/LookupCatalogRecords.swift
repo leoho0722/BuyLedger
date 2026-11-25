@@ -1,5 +1,5 @@
 //
-//  LookupRecordDispatch.swift
+//  LookupCatalogRecords.swift
 //  BuyLedger
 //
 //  Created by Leo Ho on 2026/11/17.
@@ -9,13 +9,13 @@ import OSLog
 import SwiftData
 
 /// 依主檔種類把讀取、新增、刪除與改名分派到對應的記錄操作
-enum LookupRecordDispatch {
+enum LookupCatalogRecords {
 
 }
 
 // MARK: - Internal Method
 
-extension LookupRecordDispatch {
+extension LookupCatalogRecords {
 
     /// 單次讀出完整目錄，讀取失敗的種類記入 `failedKinds` 並留空，其餘種類照常讀出
     ///
@@ -153,7 +153,7 @@ extension LookupRecordDispatch {
 
 // MARK: - Private Method
 
-private extension LookupRecordDispatch {
+private extension LookupCatalogRecords {
 
     /// 依主檔種類讀出項目，放進目錄對應的欄位
     ///

@@ -50,7 +50,7 @@ extension FeeItemRecords {
             return .rejected(.nameAlreadyUsed)
         }
         insertRecord(for: feeItem, in: context)
-        let catalog = try LookupRecordDispatch.completeCatalog(in: context)
+        let catalog = try LookupCatalogRecords.completeCatalog(in: context)
         return .written(FeeItemWriteResult(catalog: catalog, affectedOrders: []))
     }
 
@@ -110,7 +110,7 @@ extension FeeItemRecords {
         }
         if edited.name == originalName {
             try overwriteRecord()
-            let catalog = try LookupRecordDispatch.completeCatalog(in: context)
+            let catalog = try LookupCatalogRecords.completeCatalog(in: context)
             return .written(FeeItemWriteResult(catalog: catalog, affectedOrders: []))
         }
 
@@ -165,7 +165,7 @@ extension FeeItemRecords {
             record.replaceFeeEntries(with: rewritten.feeEntries)
             affectedOrders.append(rewritten)
         }
-        let catalog = try LookupRecordDispatch.completeCatalog(in: context)
+        let catalog = try LookupCatalogRecords.completeCatalog(in: context)
         return .written(FeeItemWriteResult(catalog: catalog, affectedOrders: affectedOrders))
     }
 

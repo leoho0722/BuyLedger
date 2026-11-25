@@ -119,6 +119,43 @@ struct LookupServiceFeeItemsTests {
         )
     }
 
+    /// 驗證新增名稱前後含空白與換行的費用項目後，名稱被修剪且其餘欄位保持不變
+    ///
+    /// - Throws: 資料庫讀寫失敗時丟出 `PersistenceError`
+    @Test
+    func addFeeItem_名稱含前後空白與換行_修剪名稱且其他欄位不變() async throws {
+        // Given
+        let service = LookupServiceTestSupport.makeService(
+            database: BuyLedgerDatabaseTestSupport.makeInMemoryDatabase()
+        )
+        let feeItem = FeeItemInfo.fixture(
+            name: " \n包材費\t ",
+            calculation: .fixedAmount,
+            rounding: .roundUp,
+            defaultValue: 30,
+            appliesToNewOrders: true
+        )
+
+        // When
+        let outcome = try await service.addFeeItem(feeItem)
+
+        // Then
+        let readBack = await service.fetchCatalog().catalog
+        #expect(outcome == .written(FeeItemWriteResult(catalog: readBack, affectedOrders: [])))
+        #expect(
+            readBack.feeItems == [
+                FeeItemInfo(
+                    name: "包材費",
+                    calculation: .fixedAmount,
+                    rateBase: .chargedAmount,
+                    rounding: .roundUp,
+                    defaultValue: 30,
+                    appliesToNewOrders: true
+                ),
+            ]
+        )
+    }
+
     // spectra-scenario: order-fee-items / A rate item with the foreign card payment base
     /// 驗證新增以國外刷卡支付金額為基準、不處理尾數、自動帶入的 1.5% 刷卡手續費後，各欄位照存
     ///

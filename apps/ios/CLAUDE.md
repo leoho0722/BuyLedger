@@ -165,7 +165,7 @@
 
 - **Production 的 SwiftData 容器在同一 process 只建立一個**：多個容器會讓同一 process 的資料狀態不一致 (即使 SQLite 同名)。現行由 `BuyLedgerDatabaseKey.liveValue` 從 `PersistenceContainer.bootstrap` 取得，遷移見「過渡例外」。
   - Service 透過 `@Dependency(\.buyLedgerDatabase)` 共用該 Database，不另建容器或存取全域單例；工廠函式 (`make`、`makeBootstrap`) 維持 `private`。
-- **Production `liveValue` 不載入範例資料**，首次啟動是真正的空狀態；`LedgerOrder.sampleOrders`、`FxRateSnapshot.fallback`、`FxRates` 只用於 Preview 與測試。
+- **Production `liveValue` 不載入範例資料**，首次啟動是真正的空狀態；`LedgerOrder.sampleOrders`、`FxRateSnapshot.fallback` 只用於 Preview 與測試。
   - 不以 Database 為下層的 Service 由各自的 `previewValue` 提供固定假資料。
   - 以 Database 為下層的 Service 共用一個記憶體 Database，只 seed 一次 `LedgerOrder.sampleOrders` 與 `CurrencyCode.defaults` (幣別快取標成永不過期，Preview 不發網路請求)；其 `previewValue` 通過環境 assert 後回傳 `liveValue`。
 
@@ -199,8 +199,8 @@
   - 無畫面的子 Feature 也各自一個資料夾，資料夾名等於型別前綴 (如 `Presentation/CampaignLoad/`)。
   - 只給單一畫面用的子 View 放該畫面資料夾；跨畫面共用的放 `Presentation/Components/`；`<Feature>Formatters` 與 `FormatStyle` 等格式化型別放 `Presentation/Formatting/`。自己型別的顯示文字與狀態樣式寫在該型別的主檔，不另開跨檔 extension (kit「Extension 的使用時機」)。
   - 檔案多的畫面資料夾再依用途分 `Views/`、`Operations/`、`Queries/`、`Models/`、`Requests/`、`Plans/` 等子資料夾，Feature 本體留在畫面資料夾最上層 (如 `Orders/Presentation/OrderEdit/`)。
-  - `Data/` 只平放 Service 主檔與只給 Service 內部用的型別，有多個 Service 也不分子資料夾：內部用的型別包含傳輸型別 (如 `OllamaChatRequest`) 與依主檔種類拆出的讀寫輔助型別 (如 `LookupRecordDispatch`、`NameLookupRecords`、`PaymentMethodRecords`)。
-    - 依主檔種類拆出的輔助型別命名為 `<Name>Records`：無 case enum，只放同步 `static func`，只在當次呼叫內使用呼叫端傳入的 `ModelContext`，不另取依賴、不保存 `context`、不自行 `save()` (kit「資料存取 helper」)。
+  - `Data/` 只平放 Service 主檔與只給 Service 內部用的型別，有多個 Service 也不分子資料夾：內部用的型別包含傳輸型別 (如 `OllamaChatRequest`) 與依主檔種類拆出的讀寫輔助型別 (如 `LookupCatalogRecords`、`NameLookupRecords`、`PaymentMethodRecords`)。
+    - 依主檔種類拆出的輔助型別命名為 `<Name>Records`：無 case enum，對外只放同步 `static func` (內部可另有 private 巢狀值型別與常數)，只在當次呼叫內使用呼叫端傳入的 `ModelContext`，不另取依賴、不保存 `context`、不自行 `save()` (kit「資料存取 helper」)。
     - 最外層入口限 Service 主檔的 `liveValue`、Database 實作與版本化 migration callback，Records 之間傳同一個 `context` 互呼也算；遷移專用的放 `Core/Persistence/` (如 `FeeBackfillRecords`)。
     - 內部 helper 依 kit「函式拆分」：只在一處使用、未達 15 行的寫回呼叫處；同一函式內重複 3 行以上、達 15 行的獨立演算法，或被兩個以上函式使用的，才留 `private static func`；local function 只用於同一函式內重複、需要捕捉外層變數、未達 15 行的邏輯。
     - 不宣告 `DependencyKey`、不以 `@Dependency` 取用資料庫；不以跨檔 extension 拆 Service (ios-dev-kit 明列避免)。
@@ -242,7 +242,6 @@
   - 格式化：現有 `BLFormatters` 與各 `<Feature>Formatters` 的靜態函式待改為 `FormatStyle`；新增的格式化依 kit 寫 `FormatStyle`。
   - 跨檔 extension 自己型別的既有檔 (`OrderStatus+Presentation`、`OrderDraft+WriteResult`、`LedgerOrder+OrderMutation`、`LedgerOrder+Samples`、`OrdersContainerPlan+Writes`／`+Requests`) 待併回各自型別的主檔；新程式不再新增這類檔。
   - 只有一個呼叫型別的既有輔助 enum (`OrderEditPickerOperations`、`OrderListInteraction`) 待收回呼叫端。
-  - `LookupRecordDispatch` 依 kit 的資料存取 helper 命名待改為 `<Name>Records`。
   - `BLUITestHarness` 的可變 `static var modelContainer` 與 static I/O 函式，待連同 `AppLaunchConfigurator` 的啟動持有關係一起整理。
   - `PersistenceContainer.bootstrap` 以 `static let` 保存 production 容器，違反 kit「正式程式碼不以 `static` 保存 Database 與儲存容器」，待另開 change 改由 App 進入點建立一次、以 `prepareDependencies` 注入 Database，開啟結果直接傳給啟動流程；進入點先以 `RuntimeEnvironment` 判斷，只有正式啟動建立磁碟容器，Preview 沿用 `previewValue`、單元測試不注入、UI 測試依 `-uiTesting` 注入測試資料庫 (`prepareDependencies` 撤不回已開啟的磁碟資料庫)。遷移要驗證 `BuyLedgerApp.init` 與 `AppDelegate` 設定的執行順序、degraded 時的復原與畫面切換，以及 UI 測試 harness 不重複準備同一個依賴。
 

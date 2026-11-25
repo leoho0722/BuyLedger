@@ -192,19 +192,19 @@ extension LookupService: DependencyKey {
         return Self(
             fetchCatalog: {
                 await database.read {
-                    LookupRecordDispatch.readCatalog(in: $0)
+                    LookupCatalogRecords.readCatalog(in: $0)
                 }
             },
             addItem: { kind, addition throws(PersistenceError) in
                 try await database.write { context throws(PersistenceError) in
-                    try LookupRecordDispatch.addItem(kind, addition: addition, in: context)
-                    return try LookupRecordDispatch.completeCatalog(in: context)
+                    try LookupCatalogRecords.addItem(kind, addition: addition, in: context)
+                    return try LookupCatalogRecords.completeCatalog(in: context)
                 }
             },
             removeItem: { kind, name throws(PersistenceError) in
                 try await database.write { context throws(PersistenceError) in
-                    try LookupRecordDispatch.removeItem(kind, name: name, in: context)
-                    return try LookupRecordDispatch.completeCatalog(in: context)
+                    try LookupCatalogRecords.removeItem(kind, name: name, in: context)
+                    return try LookupCatalogRecords.completeCatalog(in: context)
                 }
             },
             renameItem: { kind, rename throws(PersistenceError) in
@@ -212,13 +212,13 @@ extension LookupService: DependencyKey {
                     return nil
                 }
                 return try await database.write { context throws(PersistenceError) in
-                    try LookupRecordDispatch.renameItem(
+                    try LookupCatalogRecords.renameItem(
                         kind,
                         from: rename.oldName,
                         to: newName,
                         in: context
                     )
-                    return try LookupRecordDispatch.completeCatalog(in: context)
+                    return try LookupCatalogRecords.completeCatalog(in: context)
                 }
             },
             countOrders: { paymentMethod throws(PersistenceError) in
@@ -238,7 +238,7 @@ extension LookupService: DependencyKey {
                         flags: flags,
                         in: context
                     )
-                    let catalog = try LookupRecordDispatch.completeCatalog(in: context)
+                    let catalog = try LookupCatalogRecords.completeCatalog(in: context)
                     return PaymentMethodEditResult(catalog: catalog, affectedOrders: affectedOrders)
                 }
             },
@@ -252,7 +252,7 @@ extension LookupService: DependencyKey {
             removeFeeItem: { name throws(PersistenceError) in
                 try await database.write { context throws(PersistenceError) in
                     try FeeItemRecords.removeFeeItem(named: name, in: context)
-                    return try LookupRecordDispatch.completeCatalog(in: context)
+                    return try LookupCatalogRecords.completeCatalog(in: context)
                 }
             },
             updateFeeItem: { originalName, edited, onCollision throws(PersistenceError) in
@@ -298,7 +298,7 @@ extension LookupService: DependencyKey {
                         toOrderSource: orderSourceName,
                         in: context
                     )
-                    return try LookupRecordDispatch.completeCatalog(in: context)
+                    return try LookupCatalogRecords.completeCatalog(in: context)
                 }
             }
         )
@@ -371,7 +371,14 @@ private extension LookupService {
         _ feeItem: FeeItemInfo,
         using write: (FeeItemInfo) async throws(PersistenceError) -> FeeItemWriteOutcome
     ) async throws(PersistenceError) -> FeeItemWriteOutcome {
-        let normalized = FeeItemRules.normalized(feeItem)
+        let normalized = FeeItemInfo(
+            name: feeItem.name.trimmingCharacters(in: .whitespacesAndNewlines),
+            calculation: feeItem.calculation,
+            rateBase: feeItem.rateBase,
+            rounding: feeItem.rounding,
+            defaultValue: feeItem.defaultValue,
+            appliesToNewOrders: feeItem.appliesToNewOrders
+        )
         if let violation = FeeItemRules.violation(of: normalized) {
             return .rejected(.invalidValue(violation))
         }
