@@ -29,9 +29,12 @@ paths:
 ## 單一來源
 
 - **必須對齊的尺寸由單一來源推導，不各自寫死** (`BLListMetrics.dividerInset` 由 `avatarSize` 推導)：各自寫死會在一方改動時默默錯開。
-- **金額與百分比格式化依 kit 寫成自訂 `FormatStyle` (放 `Core/Formatters/`)，畫面以 `Text(_:format:)`／`formatted(_:)` 套用，不各自重寫等價設定**；要用 `<Feature>Formatters` 靜態函式時先與使用者個案討論。
-    - 現有靜態函式遷移前維持：`OrderFormatters`／`CampaignFormatters` 只保留 feature 專屬方法，TWD 金額與比例百分比一律委派 `BLFormatters`。
-    - 兩個 `shortDate` 同名但格式不同 (`OrderFormatters` 用 `.month(.defaultDigits).day(.defaultDigits)`、`CampaignFormatters` 用 `.month(.abbreviated).day()`)，遷移時也不可合併。
+- **給畫面顯示的格式化依 kit 寫成 `FormatStyle`，畫面以 `Text(_:format:)`／`formatted(_:)` 套用，不寫格式化 helper**：
+    - 系統樣式在使用處寫完整的鏈並明確帶 `.locale(locale)`，或用 `Date.FormatStyle(date:time:locale:calendar:timeZone:)`；另設 `calendar`、時區時先以含 `locale` 的鏈建立再設屬性，不另寫一行 `style.locale = locale`。`DisplayFormatLocaleScanTests` 守門，例外只有輸入欄的數字格式與三個圖表座標軸。
+    - 共用的系統樣式設定由 `Core/Extensions/FormatStyle+Extensions.swift` 的 `twd(locale:)`、`percentUpToOneFractionDigit(locale:)` 提供；新增存取子的條件依 kit (至少兩個能依賴 Core 的型別使用同一組設定)。
+    - 自訂樣式依 kit「Formatters」放置：只用 Core 看得到的型別、名稱不帶業務名詞放 `Core/Formatters/`，用到 Feature 型別或離不開業務名詞放該 Feature 的 `Presentation/Formatting/`。`locale`、`calendar`、`now` 由 init 傳入、不給預設值 (專案禁止讀 `Locale.current` 等，優先於 kit 樣板)；存取子名稱是型別名去掉 `FormatStyle` 的小駝峰。
+    - Design System 元件不使用 `Core/Formatters` 的樣式與 `Core/Extensions` 的格式存取子，寫完整的系統鏈 (參考 `BLProgressView`)：DesignSystem 日後抽成 package 時不依賴 Core。`LayerBoundaryTests` 以推導的樣式型別名與存取子名稱守門。
+    - 兩種短日期格式不同、不可合併：月日數字 `.month(.defaultDigits).day(.defaultDigits)` (客戶、訂單) 與縮寫月份 `.month(.abbreviated).day()` (開團詳情)。
 - **字級一律走 `BLTypographyStyle` token**：View 用 `.blTextStyle(_:)`，需要 `Font` 值才用 `BLTypographyStyle.<case>.font`，不手寫 `.font(.footnote)` 等字面值。
     - token 沒內建的字重用 `BLTypographyStyle.<case>.font.weight(_:)` 組合。
     - 只有代表獨立具名層級的字重才新增 case (如 `title3Bold`)；純強調用的組合 (`subheadline` 搭 `.semibold` 等) 不論出現幾次都留在呼叫端。
@@ -74,7 +77,7 @@ paths:
 - **資料型別帶語意色調與方向，不持有 `Color`，由畫面換算色彩**：如 `InsightsCostSegment.tone`、走勢方向 `BLTrend` (`init(delta:)` 依差值正負判定)；綠、紅、三級文字色等換算留在畫面的 Private Method。
 - **`Shared/DesignSystem/` 不得引用 `Core/Domain/` 的領域型別，也不得 import `ComposableArchitecture`**：領域值由呼叫端轉成 primitive 或 Design System 自有型別，架構框架的依賴容器只留在 Feature 層。
     - `LayerBoundaryTests` 掃描 `Shared/DesignSystem/` 與 `Core/Domain/` 全部檔案的宣告清單，並以 mutation test 驗證兩條分層規則會轉紅；TCA import 比對必須涵蓋前置 attribute、限定 import 與子符號。
-- **幣別顯示名稱只能由 `CurrencyDisplayName` 提供**：`DesignSystemSourceScanTests` 掃描完整 production root，allowlist 僅為 `Shared/Localization/CurrencyDisplayName.swift`，避免任何 Feature 或其他 Shared 模組重新建立 Foundation 查表。
+- **幣別顯示名稱一律用 `CurrencyNameFormatStyle`，Foundation 查表只在 `CurrencyDisplayName`**：`DesignSystemSourceScanTests` 掃描完整 production root，allowlist 僅為 `Shared/Localization/CurrencyDisplayName.swift`，避免任何 Feature 或其他 Shared 模組重新建立查表；選擇器的標題與搜尋補充文字由 `CurrencyDisplayName.optionLabeling(locale:)` 提供。
 - **語言判斷只能由 `AppLanguage(locale:)` 提供**：`DesignSystemSourceScanTests` 同樣掃描完整 production root，allowlist 僅為 `Shared/Localization/AppLanguage.swift`；畫面不得自行以 `languageCode?.identifier` 比對 locale，否則兩個畫面的語言判斷不一致時沒有任何測試會偵測到。
 - **彩底 hero 卡一律用 `.blHeroCardBackground()`**，不以系統色自組漸層，也不在其他地方讀取 `BLHeroGradientStart`／`End` 資源 (由 `BLHeroCardBackground.gradientColors` 直接讀這兩個 asset)。
     - hero 卡文字固定 `.foregroundStyle(.white)` 是刻意例外 (疊在受測漸層上取得最高對比)。

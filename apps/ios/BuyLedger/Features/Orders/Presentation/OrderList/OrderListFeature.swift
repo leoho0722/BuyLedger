@@ -185,6 +185,43 @@ struct OrderListFeature {
         mutating func applyFilterNavigation(searchText: String, category: String?) {
             OrdersFilterOperations.applyNavigation(searchText, category: category, state: &self)
         }
+
+        /// 商品類別篩選觸發鈕的標題，顯示單一類別名稱或項數，沒有選取時顯示「全部」
+        ///
+        /// - Parameter locale: 顯示標題使用的語系
+        /// - Returns: 選取兩項以上時為項數，否則為排序後的第一項，沒有選取時為解析後的「全部」
+        func categoryFilterTitle(locale: Locale) -> LocalizedStringResource {
+            let language = AppLanguage(locale: locale)
+            if selectedCategories.count >= 2 {
+                return LocalizedStringResource(
+                    "orders.filter.label.categoryCountFormat",
+                    defaultValue: "\(selectedCategories.count)"
+                )
+            }
+            let sortedCategories = selectedCategories.sorted { lhs, rhs in
+                lhs.localizedStandardCompare(rhs) == .orderedAscending
+            }
+            let current = sortedCategories.first
+                ?? language.resolve(LocalizedStringResource("common.action.label.all"))
+            return LocalizedStringResource(
+                "orders.filter.label.categoryFormat",
+                defaultValue: "\(current)"
+            )
+        }
+
+        /// 付款方式篩選觸發鈕的標題，顯示付款方式名稱原文，沒有選取時顯示「全部」
+        ///
+        /// - Parameter locale: 顯示標題使用的語系
+        /// - Returns: 付款方式名稱保留原文，沒有選取時為解析後的「全部」
+        func paymentMethodFilterTitle(locale: Locale) -> LocalizedStringResource {
+            let language = AppLanguage(locale: locale)
+            let current = selectedPaymentMethod
+                ?? language.resolve(LocalizedStringResource("common.action.label.all"))
+            return LocalizedStringResource(
+                "orders.filter.label.paymentMethodFormat",
+                defaultValue: "\(current)"
+            )
+        }
     }
 
     // MARK: - Action

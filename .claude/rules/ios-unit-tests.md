@@ -10,6 +10,7 @@ paths:
 - **Guards 子資料夾之間共用的掃描型別放 `Guards/Scanning/`**：Guards 的掃描 helper 被多個型別使用時才依職責獨立成型別 (如 `LayerBoundaryScanner`)，只給一個測試型別用的寫成該測試型別的 `private` 成員 (kit `static` 的判斷順序)；都不併進 TestSupport。
 - **讀原始碼或設定檔的測試以 `TestPaths.iosRoot` 取得 `apps/ios`**，不以 `#filePath` 往上退固定層數：測試檔搬到其他層級時，固定層數會指錯目錄。
     - 多個測試共用一次掃描結果 (`static let` 快取) 時，前提不成立 (如目錄讀到 0 個檔) 要丟自有錯誤並以 `mapError` 包住快取的錯誤，不用 `#require`：`ExpectationFailedError` 只在第一個觸發初始化的測試記錄問題，其他測試重丟同一個錯誤時不記錄、算通過 (參考 `AccessibilityIdentifierScanTests` 的 `ProductionScanError`)。
+- **掃描守門的 Swift Regex 不用 `\b` 當識別字邊界，改寫 `(?![A-Za-z0-9_])`**：Swift Regex 預設依 Unicode 斷詞，`.dateTime.month()` 中間的 `.` 不算詞界，`\.dateTime\b` 比不到；目前的 Xcode 工具鏈編譯含 lookbehind 的 regex literal 會報「lookbehind is not currently supported」，前方邊界寫 `(?:^|[^A-Za-z0-9_])`。以 Python 等其他語言事先驗證規則時，`\b` 是 ASCII 規則，結果會不同。
 - **helper、fixture、nested type 所在的 extension 照 kit 的區名設 MARK**。
 - **`Bool` 命名規則 (以 `is`／`has`／`can`／`should` 開頭) 同樣適用測試**。
     - 屬性、區域變數、測試參數與 `@Test(arguments:)` 的欄位都用描述事實的名稱。

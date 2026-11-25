@@ -5,12 +5,13 @@
 //  Created by Leo Ho on 2026/7/31.
 //
 
+import Foundation
 import LocalAuthentication
 import Testing
 
 @testable import BuyLedger
 
-/// `BiometricAuthService` 的單元測試，涵蓋系統驗證結果與生物辨識類型的映射
+/// `BiometricAuthService` 的單元測試，涵蓋系統驗證結果、生物辨識類型的映射與解鎖按鈕標題
 struct BiometricAuthServiceTests {
 
     /// 驗證系統回報成功時，不論是否同時提供底層錯誤，結果都是成功
@@ -95,6 +96,25 @@ struct BiometricAuthServiceTests {
         // Then
         #expect(result == scenario.expectedKind)
     }
+
+    /// 驗證各生物辨識種類取得各自的解鎖按鈕標題，Face ID、Touch ID 與不可用使用不同的本地化鍵
+    ///
+    /// - Parameter scenario: 生物辨識種類與預期的標題本地化鍵
+    @Test(arguments: [
+        UnlockTitleCase(kind: .faceID, key: "settings.preference.label.unlockFaceId"),
+        UnlockTitleCase(kind: .touchID, key: "settings.preference.label.unlockTouchId"),
+        UnlockTitleCase(kind: .unavailable, key: "settings.preference.label.unlock"),
+    ])
+    func unlockTitle_各生物辨識種類_回傳對應的本地化鍵(scenario: UnlockTitleCase) {
+        // Given
+        let kind = scenario.kind
+
+        // When
+        let title = kind.unlockTitle
+
+        // Then
+        #expect(title.key == scenario.key)
+    }
 }
 
 // MARK: - Nested Types
@@ -109,5 +129,15 @@ extension BiometricAuthServiceTests {
 
         /// 預期映射的生物辨識種類
         let expectedKind: BiometricAuthService.BiometryKind
+    }
+
+    /// 解鎖按鈕標題的測試案例：生物辨識種類與預期的本地化鍵
+    struct UnlockTitleCase: Sendable {
+
+        /// 裝置支援的生物辨識種類
+        let kind: BiometricAuthService.BiometryKind
+
+        /// 預期的標題本地化鍵
+        let key: String
     }
 }

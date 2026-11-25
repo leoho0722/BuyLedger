@@ -124,7 +124,7 @@ struct OrderEditFeature {
         var campaignsDisplayText: CampaignsDisplayText {
             draft.campaignNames.isEmpty
                 ? .unassigned
-                : .names(OrderFormatters.campaignsDisplayText(draft.campaignNames))
+                : .names(draft.campaignNames.formatted(.ideographicCommaList(omitsBlank: false)))
         }
 
         /// 依原始訂單與父層帶入的選項建立草稿狀態
@@ -258,14 +258,30 @@ struct OrderEditFeature {
         /// - Parameter locale: 畫面目前套用的語言與地區
         /// - Returns: 含完整時間戳參數的本地化資源
         func orderDateTimestampText(locale: Locale) -> LocalizedStringResource {
-            let timestamp = OrderFormatters.fullTimestamp(
-                draft.date,
-                calendar: calendar,
-                locale: locale
+            let timestamp = draft.date.formatted(
+                .fullTimestamp(timeZone: calendar.timeZone, locale: locale)
             )
             return LocalizedStringResource(
                 "orders.edit.label.orderDateTimestamp",
                 defaultValue: "\(timestamp)"
+            )
+        }
+
+        /// 提供手續費輸入說明 resource，數字依 App 語言格式化
+        ///
+        /// - Parameter locale: App 選定、用於數字呈現的 `locale`
+        /// - Returns: 帶有格式化數字參數的手續費輸入說明 resource
+        func feeRateInputMessage(locale: Locale) -> LocalizedStringResource {
+            let exampleValue = 1.5.formatted(
+                .number.precision(.fractionLength(0...1)).locale(locale)
+            )
+            let examplePercent = 0.015.formatted(.percentUpToOneFractionDigit(locale: locale))
+            let minimumPercent = 0.0.formatted(.percentUpToOneFractionDigit(locale: locale))
+            let maximumPercent = 1.0.formatted(.percentUpToOneFractionDigit(locale: locale))
+
+            return LocalizedStringResource(
+                "orders.edit.message.feeRateInputNotice",
+                defaultValue: "\(exampleValue)\(examplePercent)\(minimumPercent)\(maximumPercent)"
             )
         }
 
@@ -495,18 +511,23 @@ private extension OrderEditFeature {
         case .dateComponentsChanged(let value):
             updateDate(value, state: &state)
             return .none
+
         case .cancelTapped:
             return cancel(state: &state)
+
         case .saveTapped:
             return save(state: &state)
+
         case .task:
             if state.original == nil, state.focusedField == nil {
                 state.focusedField = .customerName
             }
             return .none
+
         case .addItemTapped:
             addItem(state: &state)
             return .none
+
         case .itemsDeleted(let offsets):
             state.draft.items.remove(atOffsets: offsets)
             return .none

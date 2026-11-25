@@ -234,13 +234,14 @@ struct SnapshotInsightsTests {
                 ),
                 InsightsCostSegment(label: "orders.detail.label.fees", value: 900, tone: .orange),
             ]
+            let state = InsightsFeature.State()
+            let slices = state.costDonutSlices(
+                segments,
+                locale: AppLanguage.traditionalChinese.locale
+            )
 
             // When
-            let view = InsightsCostStructureCard(
-                language: .traditionalChinese,
-                segments: segments,
-                totalCost: 14_400
-            )
+            let view = InsightsCostStructureCard(slices: slices, totalCost: 14_400)
                 .environment(\.locale, AppLanguage.traditionalChinese.locale)
                 .environment(\.dynamicTypeSize, .accessibility5)
                 .frame(width: 393, height: 800, alignment: .top)

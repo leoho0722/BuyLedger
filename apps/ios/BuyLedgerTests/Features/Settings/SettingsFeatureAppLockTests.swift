@@ -11,7 +11,7 @@ import Testing
 
 @testable import BuyLedger
 
-/// `SettingsFeature` 的單元測試，涵蓋 App 鎖定開關的身分驗證、偏好保存與失敗說明
+/// `SettingsFeature` 的單元測試，涵蓋 App 鎖定開關的身分驗證、偏好保存、失敗說明與保護說明
 @MainActor
 struct SettingsFeatureAppLockTests {
 
@@ -160,6 +160,28 @@ struct SettingsFeatureAppLockTests {
         await store.finish()
         #expect(saved.value == [expected])
     }
+
+    /// 驗證設定頁的 App 鎖定說明依建構時帶入的辨識類型，Face ID、Touch ID 與不可用使用不同的本地化鍵
+    ///
+    /// - Parameter scenario: 辨識類型與預期的說明本地化鍵
+    @Test(arguments: [
+        DescriptionCase(kind: .faceID, key: "settings.preference.message.whenEnabled"),
+        DescriptionCase(kind: .touchID, key: "settings.preference.message.whenEnabledLeaving"),
+        DescriptionCase(
+            kind: .unavailable,
+            key: "settings.preference.message.whenEnabledLeavingThe"
+        ),
+    ])
+    func protectionDescription_各辨識類型_回傳對應的本地化鍵(scenario: DescriptionCase) {
+        // Given
+        let state = SettingsFeature.State(biometryType: scenario.kind)
+
+        // When
+        let description = state.protectionDescription
+
+        // Then
+        #expect(description.key == scenario.key)
+    }
 }
 
 // MARK: - Nested Types
@@ -183,6 +205,16 @@ extension SettingsFeatureAppLockTests {
 
         /// catalog 中該語言的理由文字
         let expectedReason: String
+    }
+
+    /// App 鎖定說明的測試案例：辨識類型與預期的說明本地化鍵
+    struct DescriptionCase: Sendable {
+
+        /// 建構設定頁時帶入的裝置辨識類型
+        let kind: BiometricAuthService.BiometryKind
+
+        /// 預期的說明本地化鍵
+        let key: String
     }
 }
 

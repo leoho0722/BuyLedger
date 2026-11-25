@@ -116,7 +116,7 @@ private extension CustomersView {
     @ViewBuilder
     func topThree(topCustomers: [CustomerRank]) -> some View {
         VStack(alignment: .leading, spacing: BLSpacing.medium) {
-            Text(CustomerFormatters.topCountLabel())
+            Text(store.topCountLabel)
                 .font(BLTypographyStyle.subhead.font.weight(.semibold))
                 .foregroundStyle(.blSecondaryLabel)
                 .textCase(.uppercase)
@@ -150,7 +150,7 @@ private extension CustomersView {
                     )
                     // 累計消費放在 `accessibilityValue`，UI 測試從 `element.value` 讀取
                     .accessibilityValue(
-                        BLFormatters.twd(ranked.customer.totalSpent, locale: locale)
+                        ranked.customer.totalSpent.formatted(.twd(locale: locale))
                     )
                 }
             }
@@ -178,8 +178,8 @@ private extension CustomersView {
                         defaultValue: "\(customers.count)"
                     )
                 )
-                    .blTextStyle(.footnote)
-                    .foregroundStyle(.blSecondaryLabel)
+                .blTextStyle(.footnote)
+                .foregroundStyle(.blSecondaryLabel)
             }
 
             BLCard(padding: 0) {
@@ -204,7 +204,7 @@ private extension CustomersView {
                             BLAccessibilityID.Customers.row(customerName: customer.id)
                         )
                         // 累計消費放在 `accessibilityValue`，UI 測試從 `element.value` 讀取
-                        .accessibilityValue(BLFormatters.twd(customer.totalSpent, locale: locale))
+                        .accessibilityValue(customer.totalSpent.formatted(.twd(locale: locale)))
 
                         if index < customers.count - 1 {
                             Divider()

@@ -93,14 +93,22 @@ private extension FxStatusBanner {
 
     /// 已連線的狀態內容
     var connectedContent: some View {
-        HStack(spacing: BLSpacing.small) {
+        let timestampFormat: Date.FormatStyle = .dateTime
+            .month(.defaultDigits)
+            .day(.defaultDigits)
+            .hour(.defaultDigits(amPM: .omitted))
+            .minute(.twoDigits)
+            .locale(locale)
+        let timestamp = OptionalPlaceholderFormatStyle(timestampFormat).format(snapshotDate)
+
+        return HStack(spacing: BLSpacing.small) {
             Image(systemName: "checkmark.circle.fill")
                 .foregroundStyle(.blGreen)
 
             Text(
                 LocalizedStringResource(
                     "fx.rates.message.connectedTimestamp",
-                    defaultValue: "\(FxFormatters.snapshotTimestamp(snapshotDate, locale: locale))"
+                    defaultValue: "\(timestamp)"
                 )
             )
             .blTextStyle(.footnote)

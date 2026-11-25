@@ -140,7 +140,7 @@ extension OrderCostBreakdown {
             DonutSlice(
                 label: $0.title,
                 value: NSDecimalNumber(decimal: $0.value).doubleValue,
-                valueDescription: OrderFormatters.twd($0.value, locale: locale),
+                valueDescription: $0.value.formatted(.twd(locale: locale)),
                 tone: $0.tone
             )
         }

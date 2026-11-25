@@ -125,7 +125,11 @@ private extension BLProgressView {
         if let trailingText {
             Text(trailingText)
         } else {
-            Text(BLFormatters.percent(Decimal(clampedValue), locale: locale, fractionLength: 0))
+            Text(
+                Decimal(clampedValue).formatted(
+                    .percent.precision(.fractionLength(0)).locale(locale)
+                )
+            )
         }
     }
 

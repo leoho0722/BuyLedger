@@ -15,11 +15,8 @@ struct InsightsCostStructureCard: View {
     /// App 根層依語言偏好注入的 `locale`
     @Environment(\.locale) private var locale
 
-    /// App 目前選用的顯示語系，用於成本切片標籤
-    let language: AppLanguage
-
-    /// 成本結構的各個區塊
-    let segments: [InsightsCostSegment]
+    /// 成本結構的各個區塊，金額描述已由 `InsightsFeature.State` 格式化
+    let slices: [InsightsFeature.State.CostSlice]
 
     /// 全期成本總和，顯示在圈狀圖中央
     let totalCost: Decimal
@@ -63,7 +60,7 @@ private extension InsightsCostStructureCard {
     var donut: some View {
         BLDonutChart(
             centerTitle: "orders.detail.label.totalCost",
-            centerValue: BLFormatters.twd(totalCost, locale: locale),
+            centerValue: totalCost.formatted(.twd(locale: locale)),
             segments: donutSegments
         )
         .frame(maxWidth: .infinity)
@@ -73,7 +70,7 @@ private extension InsightsCostStructureCard {
     /// 圖例，每個成本區塊一列
     var legend: some View {
         VStack(alignment: .leading, spacing: BLSpacing.small) {
-            ForEach(segments) {
+            ForEach(slices) {
                 legendRow($0)
             }
         }
@@ -81,22 +78,22 @@ private extension InsightsCostStructureCard {
 
     /// 組出圖例單列，依序為色塊、區塊名稱與金額
     ///
-    /// - Parameter segment: 成本區塊
+    /// - Parameter slice: 成本區塊
     /// - Returns: 圖例列
-    func legendRow(_ segment: InsightsCostSegment) -> some View {
+    func legendRow(_ slice: InsightsFeature.State.CostSlice) -> some View {
         HStack(spacing: BLSpacing.small) {
             RoundedRectangle(cornerRadius: 2, style: .continuous)
                 .frame(width: 8, height: 8)
-                .foregroundStyle(color(for: segment.tone))
+                .foregroundStyle(color(for: slice.tone))
                 .accessibilityHidden(true)
 
-            Text(segment.label)
+            Text(slice.label)
                 .blTextStyle(.caption)
                 .foregroundStyle(.blSecondaryLabel)
 
             Spacer()
 
-            Text(BLFormatters.twd(segment.value, locale: locale))
+            Text(verbatim: slice.valueDescription)
                 .font(BLTypographyStyle.caption.font.weight(.semibold))
                 .monospacedDigit()
                 .foregroundStyle(.blLabel)
@@ -109,11 +106,11 @@ private extension InsightsCostStructureCard {
 
 private extension InsightsCostStructureCard {
 
-    /// 圈狀圖的區段：金額與描述由 `InsightsFormatters` 換算，標籤本地化與色彩在這裡套用
+    /// 圈狀圖的區段：標籤依環境 `locale` 解析，色彩依語意色調套用
     var donutSegments: [BLDonutSegment] {
-        InsightsFormatters.costDonutSlices(segments, locale: locale).map {
+        slices.map {
             BLDonutSegment(
-                label: language.resolve($0.label),
+                label: AppLanguage.resolve($0.label, locale: locale),
                 value: $0.value,
                 color: color(for: $0.tone),
                 valueDescription: $0.valueDescription
@@ -145,21 +142,25 @@ private extension InsightsCostStructureCard {
 // MARK: - Preview
 
 #Preview("insights.chart.label.costStructure") {
+    let segments = [
+        InsightsCostSegment(
+            label: "orders.detail.label.itemCost",
+            value: 12_000,
+            tone: .accent
+        ),
+        InsightsCostSegment(
+            label: "orders.detail.label.localShipping",
+            value: 1_500,
+            tone: .teal
+        ),
+        InsightsCostSegment(label: "orders.detail.label.fees", value: 900, tone: .orange),
+    ]
+
     InsightsCostStructureCard(
-        language: .traditionalChinese,
-        segments: [
-            InsightsCostSegment(
-                label: "orders.detail.label.itemCost",
-                value: 12_000,
-                tone: .accent
-            ),
-            InsightsCostSegment(
-                label: "orders.detail.label.localShipping",
-                value: 1_500,
-                tone: .teal
-            ),
-            InsightsCostSegment(label: "orders.detail.label.fees", value: 900, tone: .orange),
-        ],
+        slices: InsightsFeature.State().costDonutSlices(
+            segments,
+            locale: AppLanguage.traditionalChinese.locale
+        ),
         totalCost: 14_400
     )
     .padding()

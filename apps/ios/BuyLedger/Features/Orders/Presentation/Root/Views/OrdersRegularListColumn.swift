@@ -186,10 +186,7 @@ private extension OrdersRegularListColumn {
                 isExpanded: true,
                 isSelected: store.hasPaymentMethodFilter,
                 style: .purple,
-                title: OrderFormatters.paymentMethodFilterTitle(
-                    store.selectedPaymentMethod,
-                    locale: locale
-                ),
+                title: store.state.paymentMethodFilterTitle(locale: locale),
                 trailingIcon: "chevron.down"
             )
         }
@@ -210,10 +207,7 @@ private extension OrdersRegularListColumn {
                 isExpanded: true,
                 isSelected: store.hasCategoryFilter,
                 style: .purple,
-                title: OrderFormatters.categoryFilterTitle(
-                    store.selectedCategories,
-                    locale: locale
-                ),
+                title: store.state.categoryFilterTitle(locale: locale),
                 trailingIcon: "chevron.down"
             )
         }

@@ -12,9 +12,6 @@ struct QuoteStatusBanner: View {
 
     // MARK: - Properties
 
-    /// App 根層依語言偏好注入的 `locale`
-    @Environment(\.locale) private var locale
-
     /// 是否正在載入匯率
     let isLoading: Bool
 
@@ -26,6 +23,9 @@ struct QuoteStatusBanner: View {
 
     /// 匯率不可用時顯示的原因
     let rateUnavailableReason: LocalizedStringResource?
+
+    /// 目標毛利達上限時顯示的提示
+    let targetMarginLimitMessage: LocalizedStringResource
 
     // MARK: - Body
 
@@ -103,7 +103,7 @@ private extension QuoteStatusBanner {
             Image(systemName: "info.circle.fill")
                 .foregroundStyle(.blSecondaryLabel)
 
-            Text(QuoteFormatters.targetMarginLimitMessage(locale: locale))
+            Text(targetMarginLimitMessage)
                 .blTextStyle(.footnote)
                 .foregroundStyle(.blSecondaryLabel)
 
@@ -124,7 +124,10 @@ private extension QuoteStatusBanner {
         isTargetMarginBelowOneHundredPercent: true,
         onRetry: {
         },
-        rateUnavailableReason: nil
+        rateUnavailableReason: nil,
+        targetMarginLimitMessage: QuoteFeature.State().targetMarginLimitMessage(
+            locale: AppLanguage.traditionalChinese.locale
+        )
     )
     .padding()
 }
@@ -135,7 +138,10 @@ private extension QuoteStatusBanner {
         isTargetMarginBelowOneHundredPercent: true,
         onRetry: {
         },
-        rateUnavailableReason: "quote.calculator.message.exchangeRateAvailable"
+        rateUnavailableReason: "quote.calculator.message.exchangeRateAvailable",
+        targetMarginLimitMessage: QuoteFeature.State().targetMarginLimitMessage(
+            locale: AppLanguage.traditionalChinese.locale
+        )
     )
     .padding()
 }
@@ -146,7 +152,10 @@ private extension QuoteStatusBanner {
         isTargetMarginBelowOneHundredPercent: false,
         onRetry: {
         },
-        rateUnavailableReason: nil
+        rateUnavailableReason: nil,
+        targetMarginLimitMessage: QuoteFeature.State().targetMarginLimitMessage(
+            locale: AppLanguage.traditionalChinese.locale
+        )
     )
     .padding()
 }

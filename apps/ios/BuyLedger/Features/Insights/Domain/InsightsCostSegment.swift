@@ -42,13 +42,3 @@ extension InsightsCostSegment {
         case orange
     }
 }
-
-// MARK: - Identifiable
-
-extension InsightsCostSegment: Identifiable {
-
-    /// 用本地化標籤的 key 當識別值
-    var id: String {
-        label.key
-    }
-}

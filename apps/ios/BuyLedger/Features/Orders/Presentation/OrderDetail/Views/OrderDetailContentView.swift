@@ -120,23 +120,22 @@ private extension OrderDetailContentView {
                 BLStatusPill(order.status.title, tone: order.status.tone)
 
                 HStack(spacing: BLSpacing.small) {
-                    Text(OrderFormatters.shortDate(order.date, locale: locale))
-                        .fixedSize(horizontal: false, vertical: true)
-                        .blTextStyle(.footnote)
-                        .foregroundStyle(.blSecondaryLabel)
-
-                    Text(verbatim: "·")
-                        .foregroundStyle(.blSecondaryLabel)
-
                     Text(
-                        CurrencyDisplayName.text(
-                            code: order.currency.rawValue,
-                            language: AppLanguage(locale: locale)
+                        order.date.formatted(
+                            .dateTime.month(.defaultDigits).day(.defaultDigits).locale(locale)
                         )
                     )
                     .fixedSize(horizontal: false, vertical: true)
                     .blTextStyle(.footnote)
                     .foregroundStyle(.blSecondaryLabel)
+
+                    Text(verbatim: "·")
+                        .foregroundStyle(.blSecondaryLabel)
+
+                    Text(order.currency.rawValue.formatted(.currencyName(locale: locale)))
+                        .fixedSize(horizontal: false, vertical: true)
+                        .blTextStyle(.footnote)
+                        .foregroundStyle(.blSecondaryLabel)
                 }
             }
         }

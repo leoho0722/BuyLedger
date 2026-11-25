@@ -53,7 +53,7 @@ private extension OrderDetailCostView {
                 VStack(alignment: .leading, spacing: BLSpacing.large) {
                     BLDonutChart(
                         centerTitle: "orders.detail.label.totalCost",
-                        centerValue: OrderFormatters.twd(order.summary.totalCost, locale: locale),
+                        centerValue: order.summary.totalCost.formatted(.twd(locale: locale)),
                         segments: donutSegments
                     )
                     .frame(maxWidth: .infinity)
@@ -90,7 +90,7 @@ private extension OrderDetailCostView {
 
             Spacer()
 
-            Text(OrderFormatters.twd(component.value, locale: locale))
+            Text(component.value.formatted(.twd(locale: locale)))
                 .font(BLTypographyStyle.footnote.font.weight(.semibold))
                 .monospacedDigit()
         }

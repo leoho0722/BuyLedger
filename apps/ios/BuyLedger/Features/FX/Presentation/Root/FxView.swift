@@ -90,7 +90,7 @@ private extension FxView {
                 rate: {
                     store.state.displayRate(for: $0)
                 },
-                snapshotDate: store.snapshot?.date
+                rateSourceSubtitle: store.state.rateSourceSubtitle(locale: locale)
             )
         }
     }
@@ -137,15 +137,10 @@ private extension FxView {
 
                 Spacer()
 
-                Text(
-                    CurrencyDisplayName.text(
-                        code: store.fromCurrency.rawValue,
-                        language: AppLanguage(locale: locale)
-                    )
-                )
-                .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 1)
-                .font(BLTypographyStyle.subhead.font.weight(.semibold))
-                .foregroundStyle(.blLabel)
+                Text(store.fromCurrency.rawValue.formatted(.currencyName(locale: locale)))
+                    .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 1)
+                    .font(BLTypographyStyle.subhead.font.weight(.semibold))
+                    .foregroundStyle(.blLabel)
 
                 Image(systemName: "chevron.right")
                     .font(BLTypographyStyle.caption.font.weight(.semibold))
@@ -184,32 +179,29 @@ private extension FxView {
     /// 換算結果區塊
     @ViewBuilder
     var conversionResult: some View {
+        let twdFormat: Decimal.FormatStyle.Currency = .twd(locale: locale)
+        let optionalTwdFormat = OptionalPlaceholderFormatStyle(twdFormat)
+
         VStack(alignment: .leading, spacing: BLSpacing.extraSmall) {
             Text("fx.rates.label.twd")
                 .font(BLTypographyStyle.caption.font.weight(.semibold))
                 .foregroundStyle(.blAccent)
 
-            Text(BLFormatters.twd(store.convertedTWD, locale: locale))
+            Text(store.convertedTWD, format: optionalTwdFormat)
                 .font(.system(size: heroAmountSize, weight: .bold))
                 .monospacedDigit()
                 .foregroundStyle(.blAccent)
 
-            Text(
-                FxFormatters.conversionLabel(
-                    from: store.fromCurrency,
-                    rate: store.rate,
-                    locale: locale
-                )
-            )
-            .blTextStyle(.caption)
-            .foregroundStyle(.blSecondaryLabel)
+            Text(store.state.conversionLabel(locale: locale))
+                .blTextStyle(.caption)
+                .foregroundStyle(.blSecondaryLabel)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(BLSpacing.medium)
         .background(.blAccent.opacity(0.12))
         .clipShape(RoundedRectangle(cornerRadius: BLRadius.medium, style: .continuous))
         .accessibilityElement(children: .combine)
-        .accessibilityValue(BLFormatters.twd(store.convertedTWD, locale: locale))
+        .accessibilityValue(optionalTwdFormat.format(store.convertedTWD))
         .accessibilityIdentifier(BLAccessibilityID.Fx.convertedValue)
     }
 
@@ -221,7 +213,7 @@ private extension FxView {
                 Button {
                     store.send(.view(.quickAmountTapped(value)))
                 } label: {
-                    Text(FxFormatters.presetAmount(value, locale: locale))
+                    Text(value.formatted(.number.precision(.fractionLength(0)).locale(locale)))
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, BLSpacing.small)
                         .font(BLTypographyStyle.footnote.font.weight(.semibold))

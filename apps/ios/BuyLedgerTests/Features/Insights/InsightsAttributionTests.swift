@@ -10,7 +10,7 @@ import Testing
 
 @testable import BuyLedger
 
-/// `InsightsStats` 的單元測試，涵蓋類別歸屬計算與類別標籤文字
+/// `InsightsStats` 的單元測試，涵蓋類別歸屬計算
 struct InsightsAttributionTests {
 
     /// 驗證 `categories` 遇到合併結果與報價單時，只計入被合併的原始訂單 A、B，排除合併結果 M 與報價單 D
@@ -111,25 +111,6 @@ struct InsightsAttributionTests {
         #expect(breakdown.first { $0.name == "snacks" }?.profit == 2_000)
     }
 
-    /// 驗證 `OrderFormatters.categoriesTagText` 以頓號串接多個類別，空陣列與空白項目不顯示
-    ///
-    /// - Parameter scenario: 商品類別與預期顯示的標籤文字
-    @Test(arguments: [
-        CategoriesTagTextScenario(categories: ["服飾"], expected: "服飾"),
-        CategoriesTagTextScenario(categories: ["服飾", "美妝"], expected: "服飾、美妝"),
-        CategoriesTagTextScenario(categories: [], expected: ""),
-        CategoriesTagTextScenario(categories: ["   "], expected: ""),
-    ])
-    func categoriesTagText_類別數量與空白_頓號串接或省略(scenario: CategoriesTagTextScenario) {
-        // Given
-
-        // When
-        let text = OrderFormatters.categoriesTagText(for: scenario.categories)
-
-        // Then
-        #expect(text == scenario.expected)
-    }
-
     /// 驗證 `categories` 遇到多類別與無類別訂單時，多類別訂單 C 在每個類別各完整計入，無類別訂單 E 不列入
     @Test
     func init_多類別與無類別訂單_各類別完整計入無類別排除() {
@@ -160,21 +141,6 @@ struct InsightsAttributionTests {
         // Then
         #expect(breakdown.map(\.name).sorted() == ["beauty", "snacks"])
         #expect(breakdown.allSatisfy { $0.profit == 900 })
-    }
-}
-
-// MARK: - Nested Types
-
-extension InsightsAttributionTests {
-
-    /// 一組商品類別與預期顯示的標籤文字
-    struct CategoriesTagTextScenario: Sendable {
-
-        /// 商品類別，空陣列代表沒有類別
-        let categories: [String]
-
-        /// 預期顯示的標籤文字
-        let expected: String
     }
 }
 

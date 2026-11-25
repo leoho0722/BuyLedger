@@ -104,9 +104,10 @@
   - 組裝根例外：`App/Testing/` 的 `BLUITest*` 認得所有 feature，與 `App/AppLaunchConfigurator` 同層，不放 Core。
   - 只有程式碼依賴算違規，文件註解以反引號引用 Feature 符號不算。
   - `LayerBoundaryTests` 動態掃描 `Core/` 與 `Shared/` 守門，`App/` 刻意不掃。
+- **`Shared/` 依 kit 屬 Core 層級，`Core/` 可以引用它**：例如 `Core/Formatters` 的樣式使用 `Shared/Localization` 的 `AppLanguage` 與 `CurrencyDisplayName`；`Shared/DesignSystem/` 反過來不使用 Core 的格式樣式 (見 `ios-design-system.md`)。
 - **`Shared/DesignSystem/` 不引用 `Core/Domain/` 的領域型別，也不 import `ComposableArchitecture`**：可重用元件以 primitive 或 Design System 自有型別接收資料，架構相依留在 Feature 端。
   - `LayerBoundaryTests` 掃描 `Core/Domain/` 全部檔案的宣告名稱，並以變異驗證確認兩條守門真的會轉紅。
-- **商業邏輯與資料計算 (彙總、分組、排序、格式化) 放 reducer 或可測試的 helper**，View (含 Swift Charts) 只負責呈現。
+- **商業邏輯與資料計算 (彙總、分組、排序) 放 reducer 或可測試的 helper，給畫面顯示的格式化寫成 `FormatStyle` (見 `ios-design-system.md`)**，View (含 Swift Charts) 只負責呈現。
 
 ### Feature 之間
 
@@ -187,7 +188,7 @@
   - Feature 測試只覆寫會呼叫到的 closure；直接測 Service 的 `liveValue` 時，明確注入所需 Client、Store 與 Database。
   - Client、Store、Database 不宣告 `testValue`，測試以 `withDependencies` 注入替身，避免誤連正式網路或資料庫。
 - **測試固定注入的時間與曆法**：`TestStore` 用 `withDependencies: { $0.date = .constant(TestDependencies.fixedNow) }`；Calendar 相關測試固定 `TimeZone(secondsFromGMT: 0)` 與 `Calendar(identifier: .gregorian)`。
-  - 例外：驗證「依注入的時區或曆法格式化」的測試，注入值要與執行環境不同才分得出注入值與裝置值 (如 `DateSectionFormattingTests` 的 `Pacific/Kiritimati` 與民國曆)，不套用固定值。
+  - 例外：驗證「依注入的時區或曆法格式化」的測試，注入值要與執行環境不同才分得出注入值與裝置值 (如 `DaySectionTitleFormatStyleTests`、`FullTimestampFormatStyleTests` 的 `Pacific/Kiritimati` 與民國曆)，不套用固定值。
 
 ## ios-dev-kit 規範與專案差異
 
@@ -199,7 +200,7 @@
 
 - **Feature 依 kit 分 `Presentation/`、`Domain/`、`Data/`，沒有內容的層不建資料夾**：根畫面放 `Presentation/Root/`。
   - 無畫面的子 Feature 也各自一個資料夾，資料夾名等於型別前綴 (如 `Presentation/CampaignLoad/`)。
-  - 只給單一畫面用的子 View 放該畫面資料夾；跨畫面共用的放 `Presentation/Components/`；`<Feature>Formatters` 與 `FormatStyle` 等格式化型別放 `Presentation/Formatting/`。自己型別的顯示文字與狀態樣式寫在該型別的主檔，不另開跨檔 extension (kit「Extension 的使用時機」)。
+  - 只給單一畫面用的子 View 放該畫面資料夾；跨畫面共用的放 `Presentation/Components/`；用到本 Feature 型別或離不開業務名詞的 `FormatStyle` 放 `Presentation/Formatting/`，其餘自訂樣式放 `Core/Formatters/` (kit「Formatters」)。自己型別的顯示文字與狀態樣式寫在該型別的主檔，不另開跨檔 extension (kit「Extension 的使用時機」)。
   - 檔案多的畫面資料夾再依用途分 `Views/`、`Operations/`、`Queries/`、`Models/`、`Requests/`、`Plans/` 等子資料夾，Feature 本體留在畫面資料夾最上層 (如 `Orders/Presentation/OrderEdit/`)。
   - `Data/` 只平放 Service 主檔與只給 Service 內部用的型別，有多個 Service 也不分子資料夾：內部用的型別包含傳輸型別 (請求與回應的編解碼型別) 與依主檔種類拆出的讀寫輔助型別 (如 `LookupCatalogRecords`、`NameLookupRecords`、`PaymentMethodRecords`)。
     - 依主檔種類拆出的輔助型別命名為 `<Name>Records`：無 case enum，對外只放同步 `static func` (內部可另有 private 巢狀值型別與常數)，只在當次呼叫內使用呼叫端傳入的 `ModelContext`，不另取依賴、不保存 `context`、不自行 `save()` (kit「資料存取 helper」)。
@@ -230,7 +231,6 @@
   - `CampaignFeature` 以無鍵 `@Shared` 持有開團、訂單投影、提醒連結與只看未收款；`MoreFeature.State.orders` 與 `MoreFeature.State.ordersLoadState` 是客戶頁讀取的訂單投影與訂單載入狀態投影。開團與「更多」的訂單投影及載入狀態投影僅由 Root 更新，不能與 Orders 的資料來源混用。
   - `OrdersFeature.State.campaigns` 是無鍵 `@Shared` 開團投影，清單以同一份 `SharedReader` 讀取；容器可寫，但只有 Root 在 reducer 內以 `orders.$campaigns.withLock` 同步，`Guards/ProjectionWriteBoundary/` 的守門測試 (`ProjectionWriteBoundary*Tests`) 守住訂單範圍的寫入、可寫引用外傳與重綁。
   - Root 的 `RootLaunchFeature` 載入幣別快取，非空才寫入 `.currencyCodes`；Orders 以 `@SharedReader(.currencyCodes)` 建立表單選項，讀取失敗或空結果保留原值。
-- **格式化依 kit 用 `FormatStyle`，要用 `<Feature>Formatters` 靜態函式時先與使用者個案討論**：`FormatStyle` 較接近 SwiftUI 原生寫法；現有的靜態函式見下方「過渡例外」。
 
 ### 過渡例外
 
@@ -241,7 +241,6 @@
   - Service 直接呼叫系統 framework (例如 EventKit、PhotosUI、LocalAuthentication、UIApplication)。
   - `AppLaunchConfigurator` 以參數預設值注入 `CrashDiagnosticsClient`，預設正式實作並可由呼叫端替換。
 - **已決定改依 kit、尚未遷移**：
-  - 格式化：現有 `BLFormatters` 與各 `<Feature>Formatters` 的靜態函式待改為 `FormatStyle`；新增的格式化依 kit 寫 `FormatStyle`。
   - 跨檔 extension 自己型別的既有檔 (`OrderStatus+Presentation`、`OrderDraft+WriteResult`、`LedgerOrder+OrderMutation`、`LedgerOrder+Samples`、`OrdersContainerPlan+Writes`／`+Requests`) 待併回各自型別的主檔；新程式不再新增這類檔。
   - 只有一個呼叫型別的既有輔助 enum (`OrderEditPickerOperations`、`OrderListInteraction`) 待收回呼叫端。
   - `BLUITestHarness` 的可變 `static var modelContainer` 與 static I/O 函式，待連同 `AppLaunchConfigurator` 的啟動持有關係一起整理。

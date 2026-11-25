@@ -212,7 +212,10 @@ private extension DashboardView {
                 titleHeader(dateContext: dateContext)
             }
 
-            DashboardSummarySection(stats: stats)
+            DashboardSummarySection(
+                sparklineSummary: store.state.sparklineSummary(stats.sparkline, locale: locale),
+                stats: stats
+            )
 
             DashboardOngoingCampaignsSection(store: store)
 
@@ -225,8 +228,16 @@ private extension DashboardView {
     /// - Parameter dateContext: 總覽記錄的現在時間與行事曆
     /// - Returns: 日期子標 view
     func titleHeader(dateContext: DashboardDateContext) -> some View {
-        VStack(alignment: .leading, spacing: 2) {
-            Text(DashboardFormatters.dateSubtitle(for: dateContext, locale: locale))
+        var style = Date.FormatStyle.dateTime
+            .locale(locale)
+            .month(.wide)
+            .day(.defaultDigits)
+            .weekday(.wide)
+        style.calendar = dateContext.calendar
+        style.timeZone = dateContext.calendar.timeZone
+
+        return VStack(alignment: .leading, spacing: 2) {
+            Text(dateContext.now.formatted(style))
                 .font(BLTypographyStyle.footnote.font.weight(.medium))
                 .foregroundStyle(.blSecondaryLabel)
                 .accessibilityIdentifier(BLAccessibilityID.Dashboard.currentDateSubtitle)

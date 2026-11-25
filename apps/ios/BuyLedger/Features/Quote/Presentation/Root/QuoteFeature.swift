@@ -161,6 +161,27 @@ struct QuoteFeature {
             /// 目標毛利率
             case targetMarginPercent
         }
+
+        /// 依 App 語言組出目標毛利上限提示
+        ///
+        /// - Parameter locale: 用於格式化百分比與解析提示的地區設定
+        /// - Returns: 含目標毛利上限的本地化提示
+        func targetMarginLimitMessage(locale: Locale) -> LocalizedStringResource {
+            let targetMargin = 1.0.formatted(.percentUpToOneFractionDigit(locale: locale))
+            return LocalizedStringResource(
+                "quote.calculator.message.targetMarginLimitNotice",
+                defaultValue: "\(targetMargin)"
+            )
+        }
+
+        /// 計算單一成本項目占目前總成本的比例
+        ///
+        /// - Parameter value: 成本項目的金額
+        /// - Returns: 項目占總成本的比例，總成本不足一時以一作為分母
+        func costShare(of value: Decimal) -> Double {
+            let total = max(costTWD, 1)
+            return NSDecimalNumber(decimal: value / total).doubleValue
+        }
     }
 
     // MARK: - Action

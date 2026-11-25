@@ -51,8 +51,8 @@ private extension InsightsHeatmapCard {
                 defaultValue: "\(weekCount)"
             )
         )
-            .font(BLTypographyStyle.subhead.font.weight(.semibold))
-            .foregroundStyle(.blLabel)
+        .font(BLTypographyStyle.subhead.font.weight(.semibold))
+        .foregroundStyle(.blLabel)
     }
 
     /// 格狀熱力圖：第一列為週次標籤，其後每個星期一列，並附整圖的無障礙摘要
@@ -86,7 +86,7 @@ private extension InsightsHeatmapCard {
     /// 週次標籤列，W1 為最早的一週
     var weekLabels: some View {
         ForEach(0..<weekCount, id: \.self) {
-            Text(verbatim: InsightsFormatters.weekLabel($0 + 1))
+            Text(verbatim: "W\($0 + 1)")
                 .frame(maxWidth: .infinity)
                 .blTextStyle(.caption2)
                 .foregroundStyle(.blSecondaryLabel)

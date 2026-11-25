@@ -42,6 +42,14 @@ struct CustomersFeature {
                 .map { CustomerRank(rank: $0.offset + 1, customer: $0.element) }
         }
 
+        /// 強調區塊標題，顯示固定名額的前三名
+        var topCountLabel: LocalizedStringResource {
+            LocalizedStringResource(
+                "customers.list.label.topCount",
+                defaultValue: "\(CustomersFeature.topHighlightCount)"
+            )
+        }
+
         /// 依訂單載入結果決定顯示進度、失敗原因、空名單或客戶清單
         var screenState: ScreenState {
             switch loadState {

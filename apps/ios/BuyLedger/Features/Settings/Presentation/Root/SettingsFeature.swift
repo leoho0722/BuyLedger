@@ -67,6 +67,20 @@ struct SettingsFeature {
             )
         }
 
+        /// 依裝置辨識類型顯示的 App 鎖定說明
+        var protectionDescription: LocalizedStringResource {
+            switch biometryType {
+            case .faceID:
+                return LocalizedStringResource("settings.preference.message.whenEnabled")
+
+            case .touchID:
+                return LocalizedStringResource("settings.preference.message.whenEnabledLeaving")
+
+            case .unavailable:
+                return LocalizedStringResource("settings.preference.message.whenEnabledLeavingThe")
+            }
+        }
+
         /// 以持久化快照、版本文字與辨識類型建立設定狀態
         ///
         /// - Parameters:

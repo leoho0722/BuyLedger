@@ -81,11 +81,11 @@ private extension InsightsTrendCard {
 
     /// 期間內的淨獲利金額，朗讀內容與顯示金額相同
     var profitText: some View {
-        Text(BLFormatters.twd(totalProfit, locale: locale))
+        Text(totalProfit.formatted(.twd(locale: locale)))
             .font(.system(size: heroProfitSize, weight: .bold))
             .monospacedDigit()
             .foregroundStyle(.blLabel)
-            .accessibilityValue(Text(BLFormatters.twd(totalProfit, locale: locale)))
+            .accessibilityValue(Text(totalProfit.formatted(.twd(locale: locale))))
             .accessibilityIdentifier(BLAccessibilityID.Insights.trendTotalProfit)
     }
 

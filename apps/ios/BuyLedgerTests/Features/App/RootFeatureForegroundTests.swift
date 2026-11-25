@@ -123,9 +123,12 @@ struct RootFeatureForegroundTests {
         }
         await store.finish()
         let context = try #require(store.state.campaigns.list.dateContext)
-        let titles = store.state.campaigns.list.dateSections.map {
-            CampaignFormatters.sectionTitle($0.title, context: context, locale: locale)
-        }
+        let style = CampaignSectionTitleFormatStyle(
+            now: context.now,
+            calendar: context.calendar,
+            locale: locale
+        )
+        let titles = store.state.campaigns.list.dateSections.map { style.format($0.title) }
         #expect(titles == ["昨天", "5月11日週一"])
         #expect(store.state.campaigns.campaigns == campaigns)
     }
@@ -187,9 +190,12 @@ struct RootFeatureForegroundTests {
         }
         await store.finish()
         let context = try #require(store.state.campaigns.list.dateContext)
-        let titles = store.state.campaigns.list.dateSections.map {
-            CampaignFormatters.sectionTitle($0.title, context: context, locale: locale)
-        }
+        let style = CampaignSectionTitleFormatStyle(
+            now: context.now,
+            calendar: context.calendar,
+            locale: locale
+        )
+        let titles = store.state.campaigns.list.dateSections.map { style.format($0.title) }
         #expect(titles == ["昨天"])
         #expect(store.state.campaigns.campaigns == [campaign])
     }

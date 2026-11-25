@@ -45,6 +45,24 @@ extension LayerBoundaryPatterns {
         }
     }
 
+    /// `extension FormatStyle` 區塊開頭的比對規則，有沒有 `where` 條件都算
+    ///
+    /// - Throws: 正規表示式建立失敗時丟出錯誤
+    static var formatStyleExtensionPattern: NSRegularExpression {
+        get throws {
+            try NSRegularExpression(pattern: #"^\s*extension\s+FormatStyle\b"#)
+        }
+    }
+
+    /// `static func` 或 `static var` 宣告的名稱擷取規則
+    ///
+    /// - Throws: 正規表示式建立失敗時丟出錯誤
+    static var staticAccessorPattern: NSRegularExpression {
+        get throws {
+            try NSRegularExpression(pattern: #"\bstatic\s+(?:func|var)\s+([A-Za-z_][A-Za-z0-9_]*)"#)
+        }
+    }
+
     /// 不應納入對外宣告清單的存取修飾詞比對規則
     ///
     /// - Throws: 正規表示式建立失敗時丟出錯誤

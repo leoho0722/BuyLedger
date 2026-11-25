@@ -36,7 +36,7 @@ paths:
     - 掃描守門只涵蓋 `.animation(`；新增 `withAnimation`／`.transition`／`.symbolEffect` 時要人工確認。
 - **圖表元件呼叫 `.accessibilityChartDescriptor(_:)` 提供原生圖表導覽**，新增圖表元件比照。
     - `AXChartDescriptor` 的標題與序列名是 `String`，不隨 App 內語言切換翻譯；`BLBarChart`／`BLDonutChart`／`BLSparkline` 因此開放為建構參數，由呼叫端以 `AppLanguage.resolve(_:)` 傳入已解析的字串，未傳入 (`nil`) 時元件依環境 `locale` 解析預設文字。
-    - Design System 元件不持有 `AppLanguage` 是既有慣例 (不是分層限制)；不持有語言狀態的 view (如 `OrderDetailContentView`) 由 `@Environment(\.locale)` 換算出 `language`，並與 `CurrencyDisplayName.text(code:language:)` 共用同一入口；picker 搜尋補充文字走 `CurrencyDisplayName.searchKeywords(code:locale:)`。
+    - Design System 元件不持有 `AppLanguage` 是既有慣例 (不是分層限制)；不持有語言狀態的 view (如 `OrderDetailContentView`) 以 `@Environment(\.locale)` 取得 App 語言，幣別名稱用 `CurrencyNameFormatStyle`；picker 的搜尋補充文字由 `CurrencyDisplayName.optionLabeling(locale:)` 提供。
     - 這些字面值同樣要進 `Localizable.xcstrings`。
 
 ## 本地化
@@ -74,5 +74,5 @@ paths:
   - 插入的條目依 key 字母序放在正確位置：位置不對時 Xcode IDE 建置會重排條目。
   - `LocalizationCatalogTests` 會掃描程式碼中的使用者可見字面值；型別呼叫自動涵蓋，但文字類 modifier (如 `.help`) 與 display property 是列舉清單，新增這兩類時同步補 `LocalizationCatalogLiteralScan.swift` `visibleLiteralStarts` 內的 `visiblePatterns`，以及 `String+SourceLiteralScan.swift` `isDisplayScopeDeclaration` 內的 `displayProperties`。
   - 直接作為型別呼叫引數的多行 `"""` 字面值掃描抓不到，要人工確認已進 catalog。
-  - 回傳 `LocalizedStringKey`／`LocalizedStringResource` 的函式與屬性，本體內的字面值 (含插值) 都會被當成目錄 key 檢查：組出 verbatim 文字 (金額、百分比、`MoM` 等) 的格式化函式回傳 `String`，由呼叫端以 verbatim 呈現 (參考 `DashboardFormatters.percentDelta` 與 `DashboardKPITile`)。
+  - 回傳 `LocalizedStringKey`／`LocalizedStringResource` 的函式與屬性，本體內的字面值 (含插值) 都會被當成目錄 key 檢查：組出 verbatim 文字 (金額、百分比、`MoM` 等) 的格式化寫成 `FormatStyle` (`format(_:)` 回傳 `String`)，由呼叫端以 verbatim 呈現 (參考 `MonthOverMonthFormatStyle` 與 `DashboardKPITile`)。
   - 純插值的字面值 (例如 defaultValue `"\(a)\(b)"`) 不含可翻譯文字，掃描器不列為待收錄。

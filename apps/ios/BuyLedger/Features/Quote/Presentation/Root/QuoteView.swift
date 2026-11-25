@@ -78,7 +78,8 @@ private extension QuoteView {
                 onRetry: {
                     store.send(.view(.retryTapped))
                 },
-                rateUnavailableReason: store.rateSource.rateUnavailableReason
+                rateUnavailableReason: store.rateSource.rateUnavailableReason,
+                targetMarginLimitMessage: store.state.targetMarginLimitMessage(locale: locale)
             )
             .accessibilityElement(children: .contain)
             .accessibilityIdentifier(BLAccessibilityID.Quote.statusBanner)
@@ -101,6 +102,9 @@ private extension QuoteView {
 
             QuoteBreakdownCard(
                 cardFeeTWD: store.cardFeeTWD,
+                costShare: {
+                    store.state.costShare(of: $0)
+                },
                 costTWD: store.costTWD,
                 domesticTWD: store.domesticTWD,
                 hasUsableRate: store.rateSource.hasUsableRate,
@@ -120,7 +124,7 @@ private extension QuoteView {
                 .font(BLTypographyStyle.caption.font.weight(.semibold))
                 .textCase(.uppercase)
 
-            Text(BLFormatters.twd(store.displayedSuggestedTWD, locale: locale))
+            Text(store.displayedSuggestedTWD, format: .optionalPlaceholder(.twd(locale: locale)))
                 .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 1)
                 .minimumScaleFactor(dynamicTypeSize.isAccessibilitySize ? 1 : 0.7)
                 .font(.system(size: heroPriceSize, weight: .bold))
@@ -135,13 +139,13 @@ private extension QuoteView {
                 Text(
                     LocalizedStringResource(
                         "quote.calculator.label.estimatedProfit",
-                        defaultValue: "\(BLFormatters.twd(profitTWD, locale: locale))\(BLFormatters.percent(scaled: marginPercent, locale: locale))"
+                        defaultValue: "\(profitTWD.formatted(.twd(locale: locale)))\((marginPercent / 100).formatted(.percent.precision(.fractionLength(1)).locale(locale)))"
                     )
                 )
                 .blTextStyle(.footnote)
 
             case .marginTooHigh:
-                Text(QuoteFormatters.targetMarginLimitMessage(locale: locale))
+                Text(store.state.targetMarginLimitMessage(locale: locale))
                     .blTextStyle(.footnote)
             }
         }
@@ -151,7 +155,9 @@ private extension QuoteView {
         .blHeroCardBackground()
         .blCardShadow()
         .accessibilityElement(children: .combine)
-        .accessibilityValue(BLFormatters.twd(store.displayedSuggestedTWD, locale: locale))
+        .accessibilityValue(
+            OptionalPlaceholderFormatStyle(.twd(locale: locale)).format(store.displayedSuggestedTWD)
+        )
         .accessibilityIdentifier(BLAccessibilityID.Quote.suggestedPriceValue)
     }
 

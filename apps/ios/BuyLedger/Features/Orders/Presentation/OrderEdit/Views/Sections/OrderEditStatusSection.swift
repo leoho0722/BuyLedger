@@ -60,12 +60,7 @@ private extension OrderEditStatusSection {
         ) {
             pickerStore.send(.view(.currencyPickerTapped))
         } value: {
-            Text(
-                CurrencyDisplayName.text(
-                    code: store.draft.currency.rawValue,
-                    language: AppLanguage(locale: locale)
-                )
-            )
+            Text(store.draft.currency.rawValue, format: .currencyName(locale: locale))
         }
         // 幣別代碼放在 `accessibilityValue`，UI 測試從 `element.value` 讀取
         .accessibilityValue(store.draft.currency.rawValue)

@@ -95,13 +95,12 @@ struct CampaignListFeatureDateContextTests {
 
         // Then
         let context = try #require(store.state.dateContext)
-        let titles = store.state.dateSections.map {
-            CampaignFormatters.sectionTitle(
-                $0.title,
-                context: context,
-                locale: Locale(identifier: "zh-Hant_TW")
-            )
-        }
+        let style = CampaignSectionTitleFormatStyle(
+            now: context.now,
+            calendar: context.calendar,
+            locale: Locale(identifier: "zh-Hant_TW")
+        )
+        let titles = store.state.dateSections.map { style.format($0.title) }
         #expect(titles == ["今天", "昨天", "5月8日週五"])
         #expect(store.state.dateContext?.now == Date(timeIntervalSince1970: 1_778_580_000))
     }
@@ -144,13 +143,12 @@ struct CampaignListFeatureDateContextTests {
         // Then
         await store.receive(\.delegate.loadRequested)
         let context = try #require(store.state.dateContext)
-        let titles = store.state.dateSections.map {
-            CampaignFormatters.sectionTitle(
-                $0.title,
-                context: context,
-                locale: Locale(identifier: "zh-Hant_TW")
-            )
-        }
+        let style = CampaignSectionTitleFormatStyle(
+            now: context.now,
+            calendar: context.calendar,
+            locale: Locale(identifier: "zh-Hant_TW")
+        )
+        let titles = store.state.dateSections.map { style.format($0.title) }
         #expect(titles == ["昨天"])
     }
 

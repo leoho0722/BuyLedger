@@ -11,7 +11,7 @@ import Testing
 
 @testable import BuyLedger
 
-/// `OrderEditFeature.State` 顯示文字的單元測試，守住數量、幣別標題與完整訂購時間
+/// `OrderEditFeature.State` 顯示文字的單元測試，守住數量、幣別標題、完整訂購時間與手續費輸入說明
 struct OrderEditFeatureDisplayTextTests {
 
     /// 驗證商品數量在中英文都保留原本標籤、空格與數字
@@ -75,28 +75,38 @@ struct OrderEditFeatureDisplayTextTests {
         #expect(AppLanguage.resolve(resource, locale: locale) == testCase.expected)
     }
 
-    /// 驗證中英文訂購日期說明沿用注入的 UTC 加十四小時，並保留西曆及秒數
+    /// 驗證訂購日期說明使用固定的本地化鍵，兩種語言的完整文字都帶入注入行事曆東十四區的 2026/04/26 14:30:00
     ///
     /// - Parameter testCase: 語言與字面值預期日期說明
-    /// - Throws: 無法建立測試時區時由 `#require` 丟出測試錯誤
+    /// - Throws: 時區或指定訂單時間無法建立時由 `#require` 丟出
     @Test(arguments: [
         OrderDateTimestampCase(
             localeIdentifier: "zh-Hant-TW",
-            expected: "訂購日期：2026/04/30 14:00:37"
+            expected: "訂購日期：2026/04/26 14:30:00"
         ),
         OrderDateTimestampCase(
             localeIdentifier: "en-US",
-            expected: "Order Date: 2026/04/30 14:00:37"
+            expected: "Order Date: 2026/04/26 14:30:00"
         ),
     ])
-    func orderDateTimestampText_語言與注入時區不同_保留完整時間戳(testCase: OrderDateTimestampCase) throws {
+    func orderDateTimestampText_注入東十四區行事曆_顯示當地訂單時間(testCase: OrderDateTimestampCase) throws {
         // Given
-        var calendar = Calendar(identifier: .buddhist)
-        calendar.timeZone = try #require(TimeZone(secondsFromGMT: 14 * 60 * 60))
+        var calendar = TestDependencies.fixedCalendar
+        calendar.timeZone = try #require(TimeZone(identifier: "Pacific/Kiritimati"))
+        let components = DateComponents(
+            year: 2026,
+            month: 4,
+            day: 26,
+            hour: 14,
+            minute: 30,
+            second: 0
+        )
+        let date = try #require(calendar.date(from: components))
         let state = OrderEditFeature.State(
+            original: LedgerOrder.fixture(date: date),
             id: UUID(0),
             options: OrderEditOptions(calendar: calendar),
-            currentDate: TestDependencies.fixedNow.addingTimeInterval(37)
+            currentDate: TestDependencies.fixedNow
         )
         let locale = Locale(identifier: testCase.localeIdentifier)
 
@@ -106,6 +116,32 @@ struct OrderEditFeatureDisplayTextTests {
         // Then
         #expect(resource.key == "orders.edit.label.orderDateTimestamp")
         #expect(AppLanguage.resolve(resource, locale: locale) == testCase.expected)
+    }
+
+    /// 驗證手續費輸入說明使用固定的本地化鍵，兩種語言的完整文字都帶入範例 1.5、1.5%、下限 0% 與上限 100%
+    ///
+    /// - Parameter testCase: App 語言與字面值預期說明
+    @Test(arguments: [
+        FeeRateMessageCase(
+            language: .traditionalChinese,
+            expected: "輸入百分比例如 1.5 表示 1.5%；超出 0% ~ 100% 範圍會自動限制。"
+        ),
+        FeeRateMessageCase(
+            language: .english,
+            expected: "Enter 1.5 for 1.5%. Values outside 0% ~ 100% are automatically limited."
+        ),
+    ])
+    func feeRateInputMessage_各語言_顯示相符說明(testCase: FeeRateMessageCase) {
+        // Given
+        let state = OrderEditFeature.State(id: UUID(0), currentDate: TestDependencies.fixedNow)
+        let locale = testCase.language.locale
+
+        // When
+        let message = state.feeRateInputMessage(locale: locale)
+
+        // Then
+        #expect(message.key == "orders.edit.message.feeRateInputNotice")
+        #expect(AppLanguage.resolve(message, locale: locale) == testCase.expected)
     }
 }
 
@@ -146,6 +182,16 @@ extension OrderEditFeatureDisplayTextTests {
         let localeIdentifier: String
 
         /// 含標籤與完整時間戳的預期文字
+        let expected: String
+    }
+
+    /// 手續費輸入說明的語言與預期結果
+    struct FeeRateMessageCase: Sendable {
+
+        /// 說明使用的 App 語言
+        let language: AppLanguage
+
+        /// 預期的完整說明文字
         let expected: String
     }
 }

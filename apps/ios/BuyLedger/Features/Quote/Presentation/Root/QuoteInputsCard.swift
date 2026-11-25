@@ -152,15 +152,10 @@ private extension QuoteInputsCard {
 
                 Spacer()
 
-                Text(
-                    CurrencyDisplayName.text(
-                        code: currencyCode,
-                        language: AppLanguage(locale: locale)
-                    )
-                )
-                .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 1)
-                .font(BLTypographyStyle.subhead.font.weight(.semibold))
-                .foregroundStyle(.blLabel)
+                Text(currencyCode, format: .currencyName(locale: locale))
+                    .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 1)
+                    .font(BLTypographyStyle.subhead.font.weight(.semibold))
+                    .foregroundStyle(.blLabel)
 
                 Image(systemName: "chevron.right")
                     .font(BLTypographyStyle.caption.font.weight(.semibold))

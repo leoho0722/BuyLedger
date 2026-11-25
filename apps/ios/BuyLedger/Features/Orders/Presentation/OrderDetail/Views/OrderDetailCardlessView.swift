@@ -46,10 +46,12 @@ private extension OrderDetailCardlessView {
 
                     Spacer()
 
-                    Text(OrderFormatters.minusTWD(order.cardlessDeductionAmount, locale: locale))
-                        .font(BLTypographyStyle.subhead.font.weight(.semibold))
-                        .monospacedDigit()
-                        .foregroundStyle(.blRed)
+                    Text(
+                        order.cardlessDeductionAmount.formatted(.leadingMinus(.twd(locale: locale)))
+                    )
+                    .font(BLTypographyStyle.subhead.font.weight(.semibold))
+                    .monospacedDigit()
+                    .foregroundStyle(.blRed)
                 }
                 .accessibilityElement(children: .combine)
 
@@ -60,10 +62,14 @@ private extension OrderDetailCardlessView {
 
                     Spacer()
 
-                    Text(OrderFormatters.plusTWD(order.cardlessSupplementAmount, locale: locale))
-                        .font(BLTypographyStyle.subhead.font.weight(.semibold))
-                        .monospacedDigit()
-                        .foregroundStyle(.blGreen)
+                    Text(
+                        order.cardlessSupplementAmount.formatted(
+                            .twd(locale: locale).sign(strategy: .always(showZero: true))
+                        )
+                    )
+                    .font(BLTypographyStyle.subhead.font.weight(.semibold))
+                    .monospacedDigit()
+                    .foregroundStyle(.blGreen)
                 }
                 .accessibilityElement(children: .combine)
             }

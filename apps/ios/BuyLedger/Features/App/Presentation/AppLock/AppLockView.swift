@@ -70,7 +70,7 @@ private extension AppLockView {
 
     /// 重新驗證按鈕
     var retryButton: some View {
-        Button(AppLockFormatters.unlockTitle(for: store.biometryType)) {
+        Button(store.biometryType.unlockTitle) {
             store.send(.view(.retryUnlockTapped))
         }
         .buttonStyle(.borderedProminent)

@@ -48,11 +48,8 @@ extension OrderDateSection {
             .map {
                 OrderDateSection(
                     id: $0,
-                    title: OrderFormatters.daySectionTitle(
-                        for: $0,
-                        referenceDate: referenceDate,
-                        calendar: calendar,
-                        locale: locale
+                    title: $0.formatted(
+                        .daySectionTitle(now: referenceDate, calendar: calendar, locale: locale)
                     ),
                     orders: (grouped[$0] ?? []).sorted { first, second in
                         first.date > second.date

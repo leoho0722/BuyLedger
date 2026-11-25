@@ -79,7 +79,7 @@ private extension InsightsCategoryCard {
                     )
                 )
             )
-            .accessibilityValue(Text(BLFormatters.twd(category.profit, locale: locale)))
+            .accessibilityValue(Text(category.profit.formatted(.twd(locale: locale))))
             .accessibilityIdentifier(
                 BLAccessibilityID.Insights.categoryRankRow(category: category.name)
             )
@@ -97,14 +97,14 @@ private extension InsightsCategoryCard {
     func categoryRow(rank: Int, category: InsightsCategory, tint: Color) -> some View {
         VStack(alignment: .leading, spacing: 6) {
             categoryRowLayout {
-                Text(verbatim: InsightsFormatters.rankTitle(rank: rank, name: category.name))
+                Text(verbatim: "\(rank). \(category.name)")
                     .font(BLTypographyStyle.subhead.font.weight(.semibold))
                     .foregroundStyle(.blLabel)
 
                 Spacer()
 
                 HStack {
-                    Text(BLFormatters.twd(category.profit, locale: locale))
+                    Text(category.profit.formatted(.twd(locale: locale)))
                         .font(BLTypographyStyle.subhead.font.weight(.semibold))
                         .monospacedDigit()
                         .foregroundStyle(.blLabel)

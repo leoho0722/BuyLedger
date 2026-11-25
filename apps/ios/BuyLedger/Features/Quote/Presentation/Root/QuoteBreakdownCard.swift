@@ -18,6 +18,9 @@ struct QuoteBreakdownCard: View {
     /// 刷卡手續費 TWD
     let cardFeeTWD: Decimal
 
+    /// 依成本項目金額計算其占總成本的比例
+    let costShare: (Decimal) -> Double
+
     /// 總成本 TWD
     let costTWD: Decimal
 
@@ -93,7 +96,7 @@ private extension QuoteBreakdownCard {
 
                     Spacer()
 
-                    Text(BLFormatters.twd(costTWD, locale: locale))
+                    Text(costTWD, format: .twd(locale: locale))
                         .font(BLTypographyStyle.subhead.font.bold())
                         .monospacedDigit()
                         .foregroundStyle(.blLabel)
@@ -112,8 +115,8 @@ private extension QuoteBreakdownCard {
         BLProgressView(
             tint: item.color,
             title: item.label,
-            trailingText: BLFormatters.twd(item.value, locale: locale),
-            value: QuoteFormatters.costShare(of: item.value, costTWD: costTWD)
+            trailingText: item.value.formatted(.twd(locale: locale)),
+            value: costShare(item.value)
         )
     }
 }
@@ -181,29 +184,53 @@ private extension QuoteBreakdownCard {
 // MARK: - Preview
 
 #Preview("可試算") {
-    QuoteBreakdownCard(
-        cardFeeTWD: 48,
-        costTWD: 3_770,
-        domesticTWD: 130,
-        hasUsableRate: true,
+    let state = QuoteFeature.State(
+        rateSource: QuoteRateFeature.State(
+            fromCurrency: .krw,
+            snapshot: FxRateSnapshot.fallback
+        ),
+        itemPrice: 100_000,
+        domesticShipping: 5_000,
         internationalShippingTWD: 180,
-        itemTWD: 3_250,
-        paymentFeeTWD: 65,
-        platformFeeTWD: 97
+        cardFeePercent: 1.5,
+        paymentFeePercent: 2,
+        platformFeePercent: 3
+    )
+
+    return QuoteBreakdownCard(
+        cardFeeTWD: state.cardFeeTWD,
+        costShare: {
+            state.costShare(of: $0)
+        },
+        costTWD: state.costTWD,
+        domesticTWD: state.domesticTWD,
+        hasUsableRate: state.rateSource.hasUsableRate,
+        internationalShippingTWD: state.internationalShippingTWD,
+        itemTWD: state.itemTWD,
+        paymentFeeTWD: state.paymentFeeTWD,
+        platformFeeTWD: state.platformFeeTWD
     )
     .padding()
 }
 
 #Preview("無可用匯率") {
-    QuoteBreakdownCard(
-        cardFeeTWD: 0,
-        costTWD: 180,
-        domesticTWD: 0,
-        hasUsableRate: false,
-        internationalShippingTWD: 180,
-        itemTWD: 0,
-        paymentFeeTWD: 0,
-        platformFeeTWD: 0
+    let state = QuoteFeature.State(
+        rateSource: QuoteRateFeature.State(fromCurrency: .krw),
+        internationalShippingTWD: 180
+    )
+
+    return QuoteBreakdownCard(
+        cardFeeTWD: state.cardFeeTWD,
+        costShare: {
+            state.costShare(of: $0)
+        },
+        costTWD: state.costTWD,
+        domesticTWD: state.domesticTWD,
+        hasUsableRate: state.rateSource.hasUsableRate,
+        internationalShippingTWD: state.internationalShippingTWD,
+        itemTWD: state.itemTWD,
+        paymentFeeTWD: state.paymentFeeTWD,
+        platformFeeTWD: state.platformFeeTWD
     )
     .padding()
 }

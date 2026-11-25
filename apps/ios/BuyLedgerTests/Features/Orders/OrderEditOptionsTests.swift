@@ -162,41 +162,6 @@ struct OrderEditOptionsTests {
         #expect(state.selectedPaymentMethodFlags.isCashOnDelivery)
     }
 
-    /// 驗證完整時間依注入行事曆的東十四區時區格式化，顯示為 2026/04/26 14:30:00，不跟隨執行環境的時區
-    ///
-    /// - Throws: 時區或指定訂單時間無法建立時由 `#require` 丟出
-    @Test
-    func fullTimestamp_注入東十四區行事曆_顯示當地訂單時間() throws {
-        // Given
-        var calendar = TestDependencies.fixedCalendar
-        calendar.timeZone = try #require(TimeZone(identifier: "Pacific/Kiritimati"))
-        let components = DateComponents(
-            year: 2026,
-            month: 4,
-            day: 26,
-            hour: 14,
-            minute: 30,
-            second: 0
-        )
-        let date = try #require(calendar.date(from: components))
-        let state = OrderEditFeature.State(
-            original: LedgerOrder.fixture(date: date),
-            id: UUID(0),
-            options: OrderEditOptions(calendar: calendar),
-            currentDate: TestDependencies.fixedNow
-        )
-
-        // When
-        let timestamp = OrderFormatters.fullTimestamp(
-            state.draft.date,
-            calendar: state.calendar,
-            locale: Locale(identifier: "zh-Hant_TW")
-        )
-
-        // Then
-        #expect(timestamp == "2026/04/26 14:30:00")
-    }
-
     /// 驗證新增訂單來源、商品類別或對帳狀態時，名稱依自然排序插入 (如 A2 排在 A10 前)，重複名稱不改動清單，其餘選項與行事曆不變
     ///
     /// - Parameter testCase: 測試輸入與字面值預期結果

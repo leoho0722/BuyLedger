@@ -149,7 +149,10 @@ private extension InsightsView {
 
                 campaignProfitCard(ranks: store.campaignRanks)
 
-                InsightsHeatmapCard(heatmap: heatmap, weekdayLabels: weekdayLabels)
+                InsightsHeatmapCard(
+                    heatmap: heatmap,
+                    weekdayLabels: store.state.weekdayLabels(locale: locale)
+                )
             }
             .padding(.horizontal, BLSpacing.large)
             .padding(.vertical, BLSpacing.large)
@@ -178,8 +181,8 @@ private extension InsightsView {
     /// - Returns: 走勢卡
     func trendCard(stats: InsightsStats) -> some View {
         InsightsTrendCard(
-            bars: InsightsFormatters.trendBars(stats.trendBuckets, locale: locale),
-            delta: InsightsFormatters.trendDelta(stats.trendRatio, locale: locale),
+            bars: store.state.trendBars(stats.trendBuckets, locale: locale),
+            delta: stats.trendRatio.map { $0.formatted(.trendArrowPercent(locale: locale)) },
             range: store.insightsDateRange,
             totalProfit: stats.totalProfit,
             trend: BLTrend(delta: stats.trendRatio)
@@ -214,8 +217,7 @@ private extension InsightsView {
     /// - Returns: 圈狀圖加圖例的成本結構卡
     func costStructureCard(stats: InsightsStats) -> some View {
         InsightsCostStructureCard(
-            language: language,
-            segments: stats.costSegments,
+            slices: store.state.costDonutSlices(stats.costSegments, locale: locale),
             totalCost: stats.totalCost
         )
     }
@@ -234,19 +236,6 @@ private extension InsightsView {
                 ranks: ranks
             )
         }
-    }
-}
-
-// MARK: - Private Method
-
-private extension InsightsView {
-
-    /// 熱力圖左側的星期縮寫，依記錄的行事曆與 App 選定的 `locale` 排列；尚未記錄日期時為空陣列
-    var weekdayLabels: [String] {
-        guard let calendar = store.dateContext?.calendar else {
-            return []
-        }
-        return InsightsFormatters.weekdayLabels(calendar: calendar, locale: locale)
     }
 }
 

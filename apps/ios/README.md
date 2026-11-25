@@ -44,8 +44,8 @@ apps/ios/
 │   │   ├── Environment/          # RuntimeEnvironment (判斷 Preview／UI 測試／單元測試)
 │   │   ├── Diagnostics/          # CrashDiagnosticsClient (啟動診斷的可替換介面)
 │   │   ├── Telemetry/            # TelemetryService (開啟 Firebase 遙測收集)
-│   │   ├── Formatters/           # 跨 Feature 共用的自訂 FormatStyle (如最多一位小數的百分比)
-│   │   └── Extensions/           # 系統型別的通用 extension (一型一檔)
+│   │   ├── Formatters/           # 跨 Feature 共用的自訂 FormatStyle (如日期區段標題、頓號串接、幣別名稱)
+│   │   └── Extensions/           # 系統型別的通用 extension (一型一檔，含台幣金額與最多一位小數百分比的 FormatStyle 存取子)
 │   ├── Features/                 # 依功能切分的 TCA feature，依 ios-dev-kit 分 Presentation／Domain／Data
 │   │   ├── AISummary/            # 訂單 AI 商品明細總結 (LKAIKit／Anthropic 串流)
 │   │   │   ├── Presentation/
@@ -72,28 +72,26 @@ apps/ios/
 │   │   │   │   ├── CampaignWrites/ # 無畫面：寫入
 │   │   │   │   ├── CampaignReminder/ # 無畫面：訂購提醒
 │   │   │   │   ├── CampaignPresentation/ # 無畫面：表單、確認框與通知的呈現
-│   │   │   │   └── Formatting/   # CampaignFormatters 與狀態樣式
+│   │   │   │   └── Formatting/   # CampaignSectionTitleFormatStyle 與狀態樣式
 │   │   │   ├── Domain/           # 日期脈絡、提醒連結、行事曆權限與錯誤型別
 │   │   │   └── Data/             # CampaignService、CalendarReminderService、OpenSettingsService
 │   │   ├── Customers/            # 客戶名單
 │   │   │   └── Presentation/
 │   │   │       ├── Root/         # CustomersFeature + CustomersView
-│   │   │       └── Formatting/   # CustomerFormatters 與名次徽章樣式
+│   │   │       └── Formatting/   # CustomerTierTitleFormatStyle 與名次徽章樣式
 │   │   ├── Dashboard/            # 總覽頁
 │   │   │   ├── Presentation/
 │   │   │   │   ├── Root/         # DashboardFeature
 │   │   │   │   │   └── Views/    # DashboardView 與各區段
-│   │   │   │   └── Formatting/   # DashboardFormatters
+│   │   │   │   └── Formatting/   # GoalProgressFormatStyle
 │   │   │   └── Domain/           # DashboardStats、DashboardDateContext
 │   │   ├── FX/                   # 匯率工具
 │   │   │   └── Presentation/
-│   │   │       ├── Root/         # FxFeature + FxView
-│   │   │       └── Formatting/   # FxFormatters
+│   │   │       └── Root/         # FxFeature + FxView
 │   │   ├── Insights/             # 趨勢分析
 │   │   │   ├── Presentation/
-│   │   │   │   ├── Root/         # InsightsFeature
-│   │   │   │   │   └── Views/    # InsightsView 與五張分析卡
-│   │   │   │   └── Formatting/   # InsightsFormatters
+│   │   │   │   └── Root/         # InsightsFeature
+│   │   │   │       └── Views/    # InsightsView 與五張分析卡
 │   │   │   └── Domain/           # InsightsStats 與各卡統計、日期範圍與脈絡
 │   │   ├── Lookups/              # 主檔管理 (訂單來源／商品類別／付款方式／對帳狀態／費用項目)
 │   │   │   ├── Presentation/
@@ -138,23 +136,22 @@ apps/ios/
 │   │   │   │   ├── OrderWrites/  # 無畫面：寫入與交易後的調整
 │   │   │   │   ├── OrdersPresentation/ # 無畫面：編輯、合併、AI 摘要與 alert 的呈現
 │   │   │   │   ├── Components/   # 跨畫面共用的列、選單與類別篩選元件
-│   │   │   │   └── Formatting/   # OrderFormatters 與狀態樣式
+│   │   │   │   └── Formatting/   # OrderMarginFormatStyle、RevenueAndProfitFormatStyle 與狀態樣式
 │   │   │   ├── Domain/           # 日期脈絡、狀態規則、載入狀態、OrderError 等訂單領域型別
 │   │   │   └── Data/             # OrderService、PhotoService
 │   │   ├── Quote/                # 報價試算
 │   │   │   └── Presentation/
 │   │   │       ├── Root/         # QuoteFeature + QuoteView
-│   │   │       ├── QuoteRate/    # 無畫面：匯率來源與來源幣別選擇
-│   │   │       └── Formatting/   # QuoteFormatters
+│   │   │       └── QuoteRate/    # 無畫面：匯率來源與來源幣別選擇
 │   │   └── Settings/             # 設定
 │   │       ├── Presentation/
 │   │       │   └── Root/         # SettingsFeature + SettingsView (含 App 鎖定的啟用驗證)
 │   │       ├── Domain/           # SettingsSnapshot
 │   │       └── Data/             # SettingsService
 │   ├── Shared/
-│   │   ├── Localization/         # AppLanguage、CurrencyDisplayName
+│   │   ├── Localization/         # AppLanguage、CurrencyDisplayName (幣別查表與選擇器設定)
 │   │   └── DesignSystem/
-│   │       ├── Foundations/      # 色彩、字級、間距等 token，BLFormatters 與 ViewModifiers/
+│   │       ├── Foundations/      # 色彩、字級、間距等 token 與 ViewModifiers/
 │   │       └── Components/       # 可重用元件，依類型分 Avatar、Buttons、Cards、Charts、Chips、Forms、Images、Pickers、Progress、States、Status、Tags
 │   └── Resources/                # Info.plist、PrivacyInfo.xcprivacy、字串目錄、assets 與設定範本 (見「開發環境設定」)
 ├── BuyLedgerAccessibilityIDs/    # UI 測試 identifier 常數 (BLAccessibilityID+<區域>.swift，同時編入 App 與 UITests)

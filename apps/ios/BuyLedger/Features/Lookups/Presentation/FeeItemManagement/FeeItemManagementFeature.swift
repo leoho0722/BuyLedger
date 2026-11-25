@@ -69,9 +69,10 @@ struct FeeItemManagementFeature {
                 )
 
             case .fixedAmount:
+                let amount = item.defaultValue.formatted(.twd(locale: locale))
                 return LocalizedStringResource(
                     "orders.lookup.label.feeItemFixedSubtitle",
-                    defaultValue: "\(BLFormatters.twd(item.defaultValue, locale: locale))"
+                    defaultValue: "\(amount)"
                 )
             }
         }

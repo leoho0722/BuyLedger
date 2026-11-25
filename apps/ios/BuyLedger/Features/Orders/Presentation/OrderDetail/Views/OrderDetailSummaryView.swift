@@ -65,7 +65,9 @@ private extension OrderDetailSummaryView {
     @ViewBuilder
     var profitValues: some View {
         let summary = order.summary
-        let profitValue = OrderFormatters.signedTWD(summary.profit, locale: locale)
+        let profitValue = summary.profit.formatted(
+            .twd(locale: locale).sign(strategy: .always(showZero: true))
+        )
 
         VStack(alignment: .leading, spacing: BLSpacing.extraSmall) {
             Text("orders.detail.label.profit")
@@ -94,7 +96,7 @@ private extension OrderDetailSummaryView {
                 .font(BLTypographyStyle.footnote.font.weight(.semibold))
                 .foregroundStyle(.blSecondaryLabel)
 
-            Text(OrderFormatters.marginPercent(summary, locale: locale))
+            Text(summary, format: .orderMargin(locale: locale))
                 .blTextStyle(.title3Bold)
                 .monospacedDigit()
         }
@@ -119,8 +121,8 @@ private extension OrderDetailSummaryView {
     @ViewBuilder
     var metricValues: some View {
         let summary = order.summary
-        let revenueValue = OrderFormatters.twd(summary.revenue, locale: locale)
-        let costValue = OrderFormatters.twd(summary.totalCost, locale: locale)
+        let revenueValue = summary.revenue.formatted(.twd(locale: locale))
+        let costValue = summary.totalCost.formatted(.twd(locale: locale))
 
         metric("orders.detail.label.totalPayment", value: revenueValue)
             .accessibilityElement(children: .combine)
@@ -140,7 +142,7 @@ private extension OrderDetailSummaryView {
             Spacer()
         }
 
-        metric("orders.detail.label.fees", value: OrderFormatters.twd(summary.fees, locale: locale))
+        metric("orders.detail.label.fees", value: summary.fees.formatted(.twd(locale: locale)))
             .accessibilityElement(children: .combine)
     }
 

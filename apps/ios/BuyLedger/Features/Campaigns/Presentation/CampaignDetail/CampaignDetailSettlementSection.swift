@@ -50,10 +50,10 @@ private extension CampaignDetailSettlementSection {
     var receivablesRow: some View {
         LabeledContent(
             "campaigns.detail.label.receivable",
-            value: CampaignFormatters.twd(summary.receivables, locale: locale)
+            value: summary.receivables.formatted(.twd(locale: locale))
         )
         .accessibilityElement(children: .combine)
-        .accessibilityValue(CampaignFormatters.twd(summary.receivables, locale: locale))
+        .accessibilityValue(summary.receivables.formatted(.twd(locale: locale)))
         .accessibilityIdentifier(BLAccessibilityID.Campaigns.detailSummary(.receivables))
     }
 
@@ -61,10 +61,10 @@ private extension CampaignDetailSettlementSection {
     var receivedRow: some View {
         LabeledContent(
             "orders.edit.label.paid",
-            value: CampaignFormatters.twd(summary.receivedAmount, locale: locale)
+            value: summary.receivedAmount.formatted(.twd(locale: locale))
         )
         .accessibilityElement(children: .combine)
-        .accessibilityValue(CampaignFormatters.twd(summary.receivedAmount, locale: locale))
+        .accessibilityValue(summary.receivedAmount.formatted(.twd(locale: locale)))
         .accessibilityIdentifier(BLAccessibilityID.Campaigns.detailSummary(.received))
     }
 
@@ -72,7 +72,7 @@ private extension CampaignDetailSettlementSection {
     var outstandingRow: some View {
         LabeledContent(
             "campaigns.detail.label.unpaid",
-            value: CampaignFormatters.twd(summary.outstandingAmount, locale: locale)
+            value: summary.outstandingAmount.formatted(.twd(locale: locale))
         )
     }
 
@@ -81,9 +81,8 @@ private extension CampaignDetailSettlementSection {
         BLProgressView(
             tint: .blGreen,
             title: "campaigns.detail.label.paymentProgress",
-            trailingText: CampaignFormatters.receivedRatioText(
-                summary.receivedRatio,
-                locale: locale
+            trailingText: Decimal(summary.receivedRatio).formatted(
+                .percent.precision(.fractionLength(0)).locale(locale)
             ),
             value: summary.receivedRatio
         )
@@ -93,9 +92,8 @@ private extension CampaignDetailSettlementSection {
     var deliveryProgress: some View {
         BLProgressView(
             title: "campaigns.detail.label.arrivalProgress",
-            trailingText: CampaignFormatters.deliveryProgress(
-                arrived: summary.arrivedCount,
-                active: summary.activeCount
+            trailingText: summary.arrivedCount.formatted(
+                .progressCount(total: summary.activeCount)
             ),
             value: summary.deliveryRatio
         )
@@ -105,7 +103,7 @@ private extension CampaignDetailSettlementSection {
     var costRow: some View {
         LabeledContent(
             "orders.detail.label.totalCost",
-            value: CampaignFormatters.twd(summary.totalCost, locale: locale)
+            value: summary.totalCost.formatted(.twd(locale: locale))
         )
     }
 
@@ -113,7 +111,7 @@ private extension CampaignDetailSettlementSection {
     var profitRow: some View {
         LabeledContent(
             "orders.detail.label.grossProfit",
-            value: CampaignFormatters.twd(summary.profit, locale: locale)
+            value: summary.profit.formatted(.twd(locale: locale))
         )
     }
 
@@ -121,7 +119,7 @@ private extension CampaignDetailSettlementSection {
     var marginRow: some View {
         LabeledContent(
             "campaigns.detail.label.profitMargin",
-            value: BLFormatters.percent(summary.margin, locale: locale)
+            value: summary.margin.formatted(.percent.precision(.fractionLength(1)).locale(locale))
         )
     }
 }
