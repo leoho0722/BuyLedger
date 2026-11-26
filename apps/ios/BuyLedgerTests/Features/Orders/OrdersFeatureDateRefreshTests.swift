@@ -154,7 +154,7 @@ private extension OrdersFeatureDateRefreshTests {
     /// - Parameter datePeriod: 要套用的日期篩選
     /// - Returns: 含一筆 2026-04-24 訂單與其詳情路徑的 `OrdersFeature` 狀態
     func makeState(datePeriod: OrderDatePeriod) -> OrdersFeature.State {
-        var state = OrdersContainerPlanTestSupport.makeState(orders: [
+        var state = OrdersFeatureTestSupport.makeState(orders: [
             LedgerOrder.fixture(
                 id: "BL-2604-017",
                 customer: LedgerCustomer(name: "Mika 周", initials: "MZ", tier: .regular),

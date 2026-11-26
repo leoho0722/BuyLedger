@@ -48,7 +48,7 @@ private extension OrderEditFeesSection {
             focusedField: focusedField,
             identifier: BLAccessibilityID.OrderEdit.cardFeeRateField,
             title: "orders.edit.label.cardFee",
-            value: $store.draft.cardFeeRate
+            value: $store.cardFeeRatePercentage
         )
 
         OrderEditPercentField(
@@ -56,7 +56,7 @@ private extension OrderEditFeesSection {
             focusedField: focusedField,
             identifier: BLAccessibilityID.OrderEdit.platformFeeRateField,
             title: "orders.edit.label.platformFee",
-            value: $store.draft.platformFeeRate
+            value: $store.platformFeeRatePercentage
         )
 
         OrderEditPercentField(
@@ -64,7 +64,7 @@ private extension OrderEditFeesSection {
             focusedField: focusedField,
             identifier: BLAccessibilityID.OrderEdit.paymentFeeRateField,
             title: "orders.edit.label.paymentProcessingFee",
-            value: $store.draft.paymentFeeRate
+            value: $store.paymentFeeRatePercentage
         )
     }
 

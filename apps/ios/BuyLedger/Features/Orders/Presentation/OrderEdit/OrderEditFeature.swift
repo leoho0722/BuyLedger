@@ -74,14 +74,58 @@ struct OrderEditFeature {
             }
         }
 
+        /// 刷卡手續費率的百分比繫結入口，畫面以百分比輸入，寫回時先捨入到兩位小數
+        var cardFeeRatePercentage: Decimal {
+            get {
+                draft.cardFeeRate * 100
+            }
+            set {
+                writeFeeRate(\.cardFeeRate, percentage: newValue)
+            }
+        }
+
+        /// 平台手續費率的百分比繫結入口，畫面以百分比輸入，寫回時先捨入到兩位小數
+        var platformFeeRatePercentage: Decimal {
+            get {
+                draft.platformFeeRate * 100
+            }
+            set {
+                writeFeeRate(\.platformFeeRate, percentage: newValue)
+            }
+        }
+
+        /// 金流手續費率的百分比繫結入口，畫面以百分比輸入，寫回時先捨入到兩位小數
+        var paymentFeeRatePercentage: Decimal {
+            get {
+                draft.paymentFeeRate * 100
+            }
+            set {
+                writeFeeRate(\.paymentFeeRate, percentage: newValue)
+            }
+        }
+
         /// 目前聚焦的欄位是否使用數字鍵盤
         var isNumericFieldFocused: Bool {
-            OrderEditDraftOperations.isNumericFieldFocused(focusedField)
+            switch focusedField {
+            case .chargedAmount, .cardlessDeduction, .cardlessSupplement, .itemCost,
+                    .foreignDomesticShipping, .internationalShipping, .domesticShipping,
+                    .cardFeeRate, .platformFeeRate, .paymentFeeRate, .itemUnitPrice:
+                return true
+
+            case .customerName, .itemName, .notes, nil:
+                return false
+            }
         }
 
         /// 顧客名稱、訂單來源與至少一個商品類別是否皆已填寫
         var hasRequiredFields: Bool {
-            OrderEditDraftOperations.hasRequiredFields(draft: draft)
+            let fields = [draft.customerName, draft.orderSource]
+            let hasCategory = draft.categories.contains {
+                !$0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+            }
+            return hasCategory && fields.allSatisfy {
+                !$0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+            }
         }
 
         /// 草稿或照片是否有未儲存變更
@@ -91,7 +135,12 @@ struct OrderEditFeature {
 
         /// 目前付款方式在主檔的分類旗標；空名稱或不在主檔時三個旗標皆關閉
         var selectedPaymentMethodFlags: PaymentMethodFlags {
-            OrderEditDraftOperations.selectedPaymentMethod(state: self)?.currentFlags ?? .none
+            let trimmed = draft.paymentMethod.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !trimmed.isEmpty else {
+                return .none
+            }
+            let paymentMethod = pickers.options.paymentMethods.first { $0.name == trimmed }
+            return paymentMethod?.currentFlags ?? .none
         }
 
         /// 是否為無卡付款且折抵超過客戶實付
@@ -145,15 +194,17 @@ struct OrderEditFeature {
             prefill: Prefill? = nil
         ) {
             self.original = original
-            let draft = OrderEditDraftOperations.prepareDraft(
+            let draft = prefill?.draft ?? OrderDraft(
                 original: original,
                 currentDate: currentDate,
-                defaultCurrency: defaultCurrency,
-                prefill: prefill
+                defaultCurrency: defaultCurrency
             )
             self.draft = draft
             self.initialDraft = draft
-            self.photos = OrderEditDraftOperations.photos(original: original, prefill: prefill)
+            self.photos = OrderEditPhotosFeature.State(
+                orderID: original?.id,
+                draftPhotos: prefill?.keptPhotos ?? []
+            )
             self.mergeSourceIDs = prefill?.mergeSourceIDs ?? []
             self.calendar = options.calendar
             self.pickers = OrderEditPickersFeature.State(options: options, draft: draft)
@@ -289,7 +340,52 @@ struct OrderEditFeature {
         ///
         /// - Parameter request: 已成功寫入的主檔新增請求
         mutating func applyAddedOption(_ request: LookupAdditionRequest) {
-            OrderEditDraftOperations.applyAddition(request, state: &self)
+            pickers.options.applyAddition(request)
+            let name = request.addition.name
+            switch request.kind {
+            case .orderSource:
+                draft.orderSource = name
+
+            case .category:
+                if isMergeContext {
+                    if !draft.categories.contains(name) {
+                        draft.categories.append(name)
+                    }
+                } else {
+                    draft.categories = [name]
+                }
+
+            case .paymentMethod:
+                draft.paymentMethod = name
+
+            case .reconciliationStatus:
+                draft.reconciliationStatus = name
+            }
+        }
+
+        /// 將畫面輸入的百分比先四捨五入到兩位小數，再換算為費率寫回草稿；與目前費率相同時不寫回
+        ///
+        /// - Parameters:
+        ///   - keyPath: 要寫回的草稿費率欄位
+        ///   - percentage: 畫面輸入的百分比
+        /// - Note: 正負數的中點皆向遠離零的方向捨入
+        private mutating func writeFeeRate(
+            _ keyPath: WritableKeyPath<OrderDraft, Decimal>,
+            percentage: Decimal
+        ) {
+            var value = percentage
+            var rounded = Decimal()
+            NSDecimalRound(
+                &rounded,
+                &value,
+                2,
+                .plain
+            )
+            let rate = rounded / 100
+            guard rate != draft[keyPath: keyPath] else {
+                return
+            }
+            draft[keyPath: keyPath] = rate
         }
     }
 
@@ -492,11 +588,21 @@ private extension OrderEditFeature {
         case .destination:
             return .none
 
-        case .photos(let photosAction):
-            return OrderEditDraftOperations.applyPhotos(photosAction, state: &state)
+        case .photos(.delegate(let delegate)):
+            switch delegate {
+            case .photoViewerRequested(let index):
+                state.pickers.pickerRoute = .photoViewer(index: index)
+            }
+            return .none
 
-        case .pickers(let pickersAction):
-            return OrderEditDraftOperations.applyPickers(pickersAction, state: &state)
+        case .photos:
+            return .none
+
+        case .pickers(.delegate(let selection)):
+            return applyPickerSelection(selection, state: &state)
+
+        case .pickers:
+            return .none
         }
     }
 
@@ -598,7 +704,61 @@ private extension OrderEditFeature {
     /// - Parameter state: 要加入商品明細的表單狀態
     func addItem(state: inout State) {
         state.draft.items.append(
-            LedgerOrderItem(id: uuid(), name: "", quantity: 1, unitPrice: 0)
+            LedgerOrderItem(
+                id: uuid(),
+                name: "",
+                quantity: 1,
+                unitPrice: 0
+            )
         )
+    }
+
+    /// 將子層選取請求套用到父層持有的草稿
+    ///
+    /// - Parameters:
+    ///   - selection: 子層回報的選取或新增選項
+    ///   - state: 唯一持有訂單草稿的父層狀態
+    /// - Returns: 新增選項時轉送父層原有的主檔請求；其他選取不產生效果
+    func applyPickerSelection(
+        _ selection: OrderEditPickersFeature.Action.Delegate,
+        state: inout State
+    ) -> Effect<Action> {
+        switch selection {
+        case .orderSourceSelected(let name):
+            state.draft.orderSource = name
+
+        case .categorySelected(let name):
+            state.draft.categories = [name]
+
+        case .categoryToggled(let name):
+            if let index = state.draft.categories.firstIndex(of: name) {
+                state.draft.categories.remove(at: index)
+            } else {
+                state.draft.categories.append(name)
+            }
+
+        case .campaignSelected(let name):
+            state.draft.campaignNames = name.isEmpty ? [] : [name]
+
+        case .campaignToggled(let name):
+            if let index = state.draft.campaignNames.firstIndex(of: name) {
+                state.draft.campaignNames.remove(at: index)
+            } else {
+                state.draft.campaignNames.append(name)
+            }
+
+        case .paymentMethodSelected(let name):
+            state.draft.paymentMethod = name
+
+        case .reconciliationStatusSelected(let name):
+            state.draft.reconciliationStatus = name
+
+        case .currencySelected(let code):
+            state.draft.currency = CurrencyCode(rawValue: code)
+
+        case .addOptionRequested(let kind, let name, let flags):
+            return .send(.delegate(.addOptionRequested(kind: kind, name: name, flags: flags)))
+        }
+        return .none
     }
 }

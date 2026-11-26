@@ -138,9 +138,9 @@ struct OrderCategoryGroupsEntryPointTests {
 
         // When
         let groups = OrderCategoryGroups.groups(
-            categories: categories,
             orders: orders,
             campaigns: campaigns,
+            catalog: LookupCatalog(categories: categories),
             context: context
         )
 

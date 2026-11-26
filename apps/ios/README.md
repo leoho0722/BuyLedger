@@ -113,10 +113,9 @@ apps/ios/
 │   │   │   │   ├── Root/         # OrdersFeature (容器，持有共用訂單與 Root 投影)
 │   │   │   │   │   ├── Views/    # OrdersView (清單與詳情分欄宿主)
 │   │   │   │   │   ├── Requests/ # Root 與清單／詳情送進容器的請求
-│   │   │   │   │   └── Plans/    # 容器的請求、寫入與呈現計畫
+│   │   │   │   │   └── Plans/    # 容器請求與寫入的結果型別 (OrdersRequestOutcome、OrdersWriteOutcome)
 │   │   │   │   ├── OrderList/    # OrderListFeature (搜尋、多選、日期分組與 iPad 選取)
 │   │   │   │   │   ├── Views/
-│   │   │   │   │   ├── Operations/
 │   │   │   │   │   └── Queries/
 │   │   │   │   ├── OrderDetail/  # OrderDetailFeature (iPhone 推入與 iPad 詳情欄共用)
 │   │   │   │   │   └── Views/
@@ -124,8 +123,7 @@ apps/ios/
 │   │   │   │   ├── OrderEdit/    # OrderEditFeature (草稿、驗證、焦點與存檔請求)
 │   │   │   │   │   ├── Views/    # 表單畫面與欄位
 │   │   │   │   │   │   └── Sections/ # 九個表單區段
-│   │   │   │   │   ├── Models/   # OrderDraft、OrderEditOptions
-│   │   │   │   │   └── Operations/
+│   │   │   │   │   └── Models/   # OrderDraft、OrderEditOptions
 │   │   │   │   ├── OrderEditPhotos/ # 表單的照片載入、匯入與編輯
 │   │   │   │   ├── OrderEditPickers/ # 表單的選項清單與選擇器路由
 │   │   │   │   ├── OrderFilter/  # OrderFilterFeature (iPhone 篩選 sheet)

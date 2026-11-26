@@ -82,9 +82,9 @@ extension OrdersFeaturePerformanceTestSupport {
         )
         let selected = Set(categories.prefix(5))
         let groups = OrderCategoryGroups.groups(
-            categories: categories,
             orders: orders,
             campaigns: campaigns,
+            catalog: LookupCatalog(categories: categories),
             context: context
         )
 

@@ -58,7 +58,18 @@ struct OrderMergeFeature {
             @Dependency(\.uuid) var uuid
             self.primary = primary
             self.dateContext = dateContext
-            self.candidates = OrderMergeCandidates.eligible(for: primary, in: orders)
+            self.candidates = orders.filter { candidate in
+                guard candidate.id != primary.id else {
+                    return false
+                }
+                guard OrderStatusRules.canMerge(status: candidate.status) else {
+                    return false
+                }
+                guard candidate.currency == primary.currency else {
+                    return false
+                }
+                return candidate.customer.name == primary.customer.name
+            }
             self.id = uuid()
         }
 

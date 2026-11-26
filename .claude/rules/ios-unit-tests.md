@@ -122,7 +122,7 @@ paths:
 - **執行前的模擬器外觀設定見 `apps/ios/CLAUDE.md`；含 `.borderedProminent` 工具列按鈕的畫面的渲染方式見 `ios-design-system.md`**。
 - **編輯表單 (訂單、開團) 逐區段拍攝，含系統 `DatePicker` 的區段不拍**：compact `DatePicker` 的日期膠囊會隨真實時間在數字、年月日與折成兩行之間切換，注入時間控制不到，整張表單的基準圖只在部分時段成立。
     - 區段以 `SnapshotSectionView` 放進分組 `Form` 單獨渲染 (它持有 `@FocusState`，供需要焦點綁定的區段建立)，以 `.image(drawHierarchyInKeyWindow: true)` 拍攝：離屏渲染畫不出系統分段控制的選取狀態。
-    - 含 `DatePicker` 的區段改由單元測試守它顯示的值 (如 `OrderEditDraftOperationsTests`)、UI 測試守日期列與 App 自己格式化的時間戳 (`OrderEditDateRowUITests`、`CampaignEditDateRowUITests`)。
+    - 含 `DatePicker` 的區段改由單元測試守它顯示的值 (如 `OrderEditFeatureDatesTests`)、UI 測試守日期列與 App 自己格式化的時間戳 (`OrderEditDateRowUITests`、`CampaignEditDateRowUITests`)。
     - 每條 snapshot 只比對一張參考圖，不以替代圖接受不符。
 - **完整回歸偶發的 snapshot mismatch 先按已知雜訊處理**：目前已知測試為 `ordersCompactView_多選模式_顯示勾選與工具列`。
     - **像素型**徵狀是肉眼完全相同、差異只在導覽列區域且最大單通道差值個位數；判斷方式是用 PIL 比對 `ImageChops.difference` 的 bbox 與最大差值。

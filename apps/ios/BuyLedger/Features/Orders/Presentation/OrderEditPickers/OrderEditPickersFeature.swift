@@ -6,6 +6,7 @@
 //
 
 import ComposableArchitecture
+import Foundation
 
 /// 管理訂單編輯的選項清單與選擇器路由，草稿選取交由父層套用
 @Reducer
@@ -29,7 +30,7 @@ struct OrderEditPickersFeature {
         ///   - options: 父層注入的選項清單
         ///   - draft: 只供初始化整理使用的草稿快照
         init(options: OrderEditOptions = .empty, draft: OrderDraft) {
-            self.options = OrderEditOptionNormalizer.normalized(options: options, draft: draft)
+            self.options = Self.normalized(options: options, draft: draft)
         }
 
         /// 訂單編輯表單內可推入的選擇器與照片檢視器
@@ -57,6 +58,83 @@ struct OrderEditPickersFeature {
             ///
             /// - Parameter index: 要檢視的照片位置
             case photoViewer(index: Int)
+        }
+
+        /// 整理父層注入的清單，並補入草稿已使用的值
+        ///
+        /// - Parameters:
+        ///   - options: 父層提供的選項與行事曆
+        ///   - draft: 開啟表單時的草稿快照，不由此型別持有
+        /// - Returns: 去重、補齊並排序後的選項
+        private static func normalized(
+            options: OrderEditOptions,
+            draft: OrderDraft
+        ) -> OrderEditOptions {
+            var orderSources = Set(options.orderSources)
+            let orderSource = draft.orderSource.trimmingCharacters(in: .whitespacesAndNewlines)
+            if !orderSource.isEmpty {
+                orderSources.insert(orderSource)
+            }
+            let normalizedOrderSources = orderSources.sorted { lhs, rhs in
+                lhs.localizedStandardCompare(rhs) == .orderedAscending
+            }
+
+            var categories = Set(options.categories)
+            let draftCategories = draft.categories.map {
+                $0.trimmingCharacters(in: .whitespacesAndNewlines)
+            }
+            categories.formUnion(draftCategories.filter { !$0.isEmpty })
+            let normalizedCategories = categories.sorted { lhs, rhs in
+                lhs.localizedStandardCompare(rhs) == .orderedAscending
+            }
+
+            var paymentMethods: [String: PaymentMethodInfo] = [:]
+            for info in options.paymentMethods {
+                paymentMethods[info.name] = info
+            }
+            let paymentMethod = draft.paymentMethod.trimmingCharacters(in: .whitespacesAndNewlines)
+            if !paymentMethod.isEmpty, paymentMethods[paymentMethod] == nil {
+                paymentMethods[paymentMethod] = PaymentMethodInfo.withoutFlags(name: paymentMethod)
+            }
+            let normalizedPaymentMethods = paymentMethods.values.sorted { lhs, rhs in
+                lhs.name.localizedStandardCompare(rhs.name) == .orderedAscending
+            }
+
+            var reconciliationStatuses = Set(options.reconciliationStatuses)
+            let reconciliationStatus = draft.reconciliationStatus
+                .trimmingCharacters(in: .whitespacesAndNewlines)
+            if !reconciliationStatus.isEmpty {
+                reconciliationStatuses.insert(reconciliationStatus)
+            }
+            let normalizedReconciliationStatuses = reconciliationStatuses.sorted { lhs, rhs in
+                lhs.localizedStandardCompare(rhs) == .orderedAscending
+            }
+
+            var campaigns = Set(options.campaigns)
+            let draftCampaigns = draft.campaignNames.map {
+                $0.trimmingCharacters(in: .whitespacesAndNewlines)
+            }
+            campaigns.formUnion(draftCampaigns.filter { !$0.isEmpty })
+            let normalizedCampaigns = campaigns.sorted { lhs, rhs in
+                lhs.localizedStandardCompare(rhs) == .orderedAscending
+            }
+
+            let currencyCodes = options.currencyCodes.isEmpty
+                ? CurrencyCode.defaults : options.currencyCodes
+            var currencies = Set(currencyCodes)
+            currencies.insert(draft.currency)
+            let normalizedCurrencies = currencies.sorted { lhs, rhs in
+                lhs.rawValue.localizedStandardCompare(rhs.rawValue) == .orderedAscending
+            }
+            return OrderEditOptions(
+                orderSources: normalizedOrderSources,
+                categories: normalizedCategories,
+                paymentMethods: normalizedPaymentMethods,
+                reconciliationStatuses: normalizedReconciliationStatuses,
+                campaigns: normalizedCampaigns,
+                currencyCodes: normalizedCurrencies,
+                calendar: options.calendar
+            )
         }
     }
 
@@ -244,11 +322,88 @@ private extension OrderEditPickersFeature {
         case .binding:
             return .none
 
-        case .view(let view):
-            return OrderEditPickerOperations.apply(view, state: &state)
+        case .view(.addOrderSourceTapped(let name)):
+            return add(name: name, kind: .orderSource, flags: .none)
+
+        case .view(.addCategoryTapped(let name)):
+            return add(name: name, kind: .category, flags: .none)
+
+        case .view(.categorySelected(let name)):
+            let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !trimmed.isEmpty else {
+                return .none
+            }
+            return .send(.delegate(.categorySelected(trimmed)))
+
+        case .view(.categoryToggled(let value)):
+            return .send(.delegate(.categoryToggled(value)))
+
+        case .view(.campaignSelected(let name)):
+            let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
+            return .send(.delegate(.campaignSelected(trimmed)))
+
+        case .view(.campaignToggled(let value)):
+            return .send(.delegate(.campaignToggled(value)))
+
+        case .view(.addPaymentMethodTapped(let name, let flags)):
+            return add(name: name, kind: .paymentMethod, flags: flags)
+
+        case .view(.addReconciliationStatusTapped(let name)):
+            return add(name: name, kind: .reconciliationStatus, flags: .none)
+
+        case .view(.orderSourcePickerTapped):
+            state.pickerRoute = .orderSource
+            return .none
+
+        case .view(.categoryPickerTapped):
+            state.pickerRoute = .category
+            return .none
+
+        case .view(.campaignPickerTapped):
+            state.pickerRoute = .campaign
+            return .none
+
+        case .view(.currencyPickerTapped):
+            state.pickerRoute = .currency
+            return .none
+
+        case .view(.paymentMethodPickerTapped):
+            state.pickerRoute = .paymentMethod
+            return .none
+
+        case .view(.reconciliationStatusPickerTapped):
+            state.pickerRoute = .reconciliationStatus
+            return .none
+
+        case .view(.orderSourceSelected(let value)):
+            return .send(.delegate(.orderSourceSelected(value)))
+
+        case .view(.paymentMethodSelected(let value)):
+            return .send(.delegate(.paymentMethodSelected(value)))
+
+        case .view(.reconciliationStatusSelected(let value)):
+            return .send(.delegate(.reconciliationStatusSelected(value)))
+
+        case .view(.currencySelected(let value)):
+            return .send(.delegate(.currencySelected(value)))
 
         case .delegate:
             return .none
         }
+    }
+
+    /// 將非空名稱整理後請父層寫入主檔，清單與草稿保持原值
+    ///
+    /// - Parameters:
+    ///   - name: 尚未去除前後空白的名稱
+    ///   - kind: 要加入的主檔種類
+    ///   - flags: 付款方式分類旗標
+    /// - Returns: 帶整理後名稱的新增請求；空名稱不產生效果
+    func add(name: String, kind: LookupKind, flags: PaymentMethodFlags) -> Effect<Action> {
+        let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else {
+            return .none
+        }
+        return .send(.delegate(.addOptionRequested(kind: kind, name: trimmed, flags: flags)))
     }
 }

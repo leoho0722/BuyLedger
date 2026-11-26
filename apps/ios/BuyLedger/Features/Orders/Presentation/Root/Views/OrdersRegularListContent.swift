@@ -61,8 +61,8 @@ private extension OrdersRegularListContent {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 OrdersToolbarContent(
-                    isAllFilteredSelected: snapshot.isAllSelected,
                     filteredIDs: snapshot.ids,
+                    isAllFilteredSelected: snapshot.isAllSelected,
                     store: listStore
                 )
             }

@@ -106,12 +106,12 @@ struct RootFeatureLookupRenameTests {
         #expect(updatedNames.value == ["舊來源"])
         #expect(submittedInfos.value == [.fixture(name: "新來源", fees: [fee])])
         #expect(store.state.more.path[id: 0, case: \.orderSourceManagement]?.items == ["新來源"])
-        let sources = OrdersEditorOptions.orderSources(
-            orders: store.state.orders.orders,
-            catalog: store.state.orders.lookupCatalog
+        let options = store.state.orders.makeEditOptions(
+            now: TestDependencies.fixedNow,
+            calendar: TestDependencies.fixedCalendar
         )
-        #expect(sources.contains("新來源"))
-        #expect(!sources.contains("舊來源"))
+        #expect(options.orderSources.contains("新來源"))
+        #expect(!options.orderSources.contains("舊來源"))
         #expect(store.state.orders.orders.first?.orderSource == "新來源")
         await store.finish()
     }
@@ -296,12 +296,12 @@ struct RootFeatureLookupRenameTests {
         }
         #expect(renameKinds.value == [.reconciliationStatus])
         #expect(store.state.more.path[id: 0, case: \.lookupManagement]?.items == ["已對帳"])
-        let statuses = OrdersEditorOptions.reconciliationStatuses(
-            orders: store.state.orders.orders,
-            catalog: store.state.orders.lookupCatalog
+        let options = store.state.orders.makeEditOptions(
+            now: TestDependencies.fixedNow,
+            calendar: TestDependencies.fixedCalendar
         )
-        #expect(statuses.contains("已對帳"))
-        #expect(!statuses.contains("待對帳"))
+        #expect(options.reconciliationStatuses.contains("已對帳"))
+        #expect(!options.reconciliationStatuses.contains("待對帳"))
         #expect(store.state.orders.orders.first?.reconciliationStatus == "已對帳")
         await store.finish()
     }

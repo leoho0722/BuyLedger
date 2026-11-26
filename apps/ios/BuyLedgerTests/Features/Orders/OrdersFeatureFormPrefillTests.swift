@@ -22,33 +22,33 @@ struct OrdersFeatureFormPrefillTests {
     @Test
     func presentNewOrder_新增表單_帶入識別值現在時間與預設幣別() throws {
         // Given
-        var state = OrdersContainerPlanTestSupport.makeState(orders: [])
+        var state = OrdersFeatureTestSupport.makeState(orders: [])
         state.defaultCurrency = .usd
 
         // When
         state.presentNewOrder(
             id: UUID(4),
-            now: OrdersContainerPlanTestSupport.now,
-            calendar: OrdersContainerPlanTestSupport.calendar
+            now: OrdersFeatureTestSupport.now,
+            calendar: OrdersFeatureTestSupport.calendar
         )
 
         // Then
         let edit = try #require(state.presentation.destination?.edit)
         #expect(edit.id == UUID(4))
         #expect(edit.original == nil)
-        #expect(edit.draft.date == OrdersContainerPlanTestSupport.now)
+        #expect(edit.draft.date == OrdersFeatureTestSupport.now)
         #expect(edit.draft.currency == .usd)
         #expect(edit.draft.status == .quoting)
         #expect(edit.draft.customerName == "")
         #expect(edit.mergeSourceIDs.isEmpty)
-        #expect(edit.calendar == OrdersContainerPlanTestSupport.calendar)
+        #expect(edit.calendar == OrdersFeatureTestSupport.calendar)
     }
 
     /// 驗證同客戶的兩筆訂單完成候選選取後，容器組出的合併草稿取主訂單的身分欄位，金額加總，項目依序併入
     @Test
-    func mergeCandidatesCompleted_同客戶訂單_確認草稿取主訂單身分並加總金額() async {
+    func presentation_同客戶訂單_確認草稿取主訂單身分並加總金額() async {
         // Given
-        let now = OrdersContainerPlanTestSupport.now
+        let now = OrdersFeatureTestSupport.now
         let primary = LedgerOrder.fixture(
             id: "P",
             status: .confirmed,
@@ -99,8 +99,18 @@ struct OrdersFeatureFormPrefillTests {
         expectedDraft.chargedAmount = 1_500
         expectedDraft.itemCost = 500
         expectedDraft.items = [
-            LedgerOrderItem(id: UUID(1), name: "主品項", quantity: 1, unitPrice: 1_000),
-            LedgerOrderItem(id: UUID(2), name: "副品項", quantity: 2, unitPrice: 250),
+            LedgerOrderItem(
+                id: UUID(1),
+                name: "主品項",
+                quantity: 1,
+                unitPrice: 1_000
+            ),
+            LedgerOrderItem(
+                id: UUID(2),
+                name: "副品項",
+                quantity: 2,
+                unitPrice: 250
+            ),
         ]
         expectedDraft.notes = "主備註\n----------\n副備註"
         expectedDraft.paymentMethod = "現金"
@@ -108,14 +118,11 @@ struct OrdersFeatureFormPrefillTests {
         expectedDraft.paymentReceiptStatus = .received
         let expectedConfirmation = makeExpectedConfirmation(
             draft: expectedDraft,
-            options: OrderEditOptions(calendar: OrdersContainerPlanTestSupport.calendar),
+            options: OrderEditOptions(calendar: OrdersFeatureTestSupport.calendar),
             mergeSourceIDs: ["P", "S"]
         )
         let clock = TestClock()
-        let store = makeStore(
-            initial: OrdersContainerPlanTestSupport.makeState(orders: []),
-            clock: clock
-        )
+        let store = makeStore(initial: OrdersFeatureTestSupport.makeState(orders: []), clock: clock)
 
         // When
         await store.send(
@@ -146,10 +153,10 @@ struct OrdersFeatureFormPrefillTests {
     // spectra-scenario: order-merge / Cardless payment method wins on conflict
     /// 驗證主訂單為現金、副訂單為無卡付款時，合併草稿採用副訂單的付款方式與對帳狀態
     @Test
-    func mergeCandidatesCompleted_副訂單為無卡付款_確認草稿採用副訂單的付款欄位() async {
+    func presentation_副訂單為無卡付款_確認草稿採用副訂單的付款欄位() async {
         // Given
-        let now = OrdersContainerPlanTestSupport.now
-        let state = OrdersContainerPlanTestSupport.makeState(orders: [])
+        let now = OrdersFeatureTestSupport.now
+        let state = OrdersFeatureTestSupport.makeState(orders: [])
         let cardlessMethod = PaymentMethodInfo(
             name: "無卡付款",
             isCardless: true,
@@ -175,7 +182,7 @@ struct OrdersFeatureFormPrefillTests {
             draft: expectedDraft,
             options: OrderEditOptions(
                 paymentMethods: [cardlessMethod],
-                calendar: OrdersContainerPlanTestSupport.calendar
+                calendar: OrdersFeatureTestSupport.calendar
             ),
             mergeSourceIDs: ["P", "S"]
         )
@@ -206,8 +213,6 @@ struct OrdersFeatureFormPrefillTests {
         }
         await store.finish()
     }
-
-
 }
 
 // MARK: - Private Method
@@ -229,7 +234,7 @@ private extension OrdersFeatureFormPrefillTests {
         OrderEditFeature.State(
             id: UUID(0),
             options: options,
-            currentDate: OrdersContainerPlanTestSupport.now,
+            currentDate: OrdersFeatureTestSupport.now,
             prefill: OrderEditFeature.State.Prefill(
                 draft: draft,
                 mergeSourceIDs: mergeSourceIDs,
@@ -253,9 +258,8 @@ private extension OrdersFeatureFormPrefillTests {
         } withDependencies: {
             $0.continuousClock = clock
             $0.uuid = .constant(UUID(0))
-            $0.date = .constant(OrdersContainerPlanTestSupport.now)
-            $0.calendar = OrdersContainerPlanTestSupport.calendar
+            $0.date = .constant(OrdersFeatureTestSupport.now)
+            $0.calendar = OrdersFeatureTestSupport.calendar
         }
     }
-
 }

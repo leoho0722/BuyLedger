@@ -1,5 +1,5 @@
 //
-//  OrdersContainerPlanRequestPresentationTests.swift
+//  OrdersFeatureRequestPresentationTests.swift
 //  BuyLedgerTests
 //
 //  Created by Leo Ho on 2026/10/9.
@@ -11,70 +11,60 @@ import Testing
 
 @testable import BuyLedger
 
-/// `OrdersContainerPlan` 的單元測試，涵蓋請求產生的編輯、合併、刪除與摘要目的地
-struct OrdersContainerPlanRequestPresentationTests {
+/// `OrdersFeature.State` 的單元測試，涵蓋請求產生的編輯、合併、刪除與摘要目的地
+struct OrdersFeatureRequestPresentationTests {
 
     /// 驗證識別值與日期脈絡齊備時，編輯既有訂單會呈現帶入原訂單內容的編輯表單，且不是合併情境
     ///
     /// - Throws: 呈現的目的地不是訂單編輯表單時由 `#require` 丟出
     @Test
-    func fulfill_編輯既有訂單齊備識別值與日期脈絡_呈現編輯表單() throws {
+    func requestOutcome_編輯既有訂單齊備識別值與日期脈絡_呈現編輯表單() throws {
         // Given
-        let state = OrdersContainerPlanTestSupport.makeState(orders: [
+        let state = OrdersFeatureTestSupport.makeState(orders: [
             LedgerOrder.fixture(id: "A", chargedAmount: 1_500),
         ])
         let context = OrderDateContext(
-            now: OrdersContainerPlanTestSupport.now,
-            calendar: OrdersContainerPlanTestSupport.calendar
+            now: OrdersFeatureTestSupport.now,
+            calendar: OrdersFeatureTestSupport.calendar
         )
 
         // When
-        let outcome = OrdersContainerPlan.fulfill(
-            .edit("A"),
-            state: state,
-            context: context,
-            formID: UUID(1)
-        )
+        let outcome = state.requestOutcome(for: .edit("A"), context: context, formID: UUID(1))
 
         // Then
         let destination = try #require(presentedDestination(outcome))
-        let edit = try #require(OrdersContainerPlanTestSupport.editState(of: destination))
+        let edit = try #require(editState(of: destination))
         #expect(edit.id == UUID(1))
         #expect(edit.original?.id == "A")
         #expect(edit.draft.customerName == "測試客戶")
         #expect(edit.draft.chargedAmount == 1_500)
         #expect(edit.draft.currency == .twd)
         #expect(!edit.isMergeContext)
-        #expect(edit.calendar == OrdersContainerPlanTestSupport.calendar)
+        #expect(edit.calendar == OrdersFeatureTestSupport.calendar)
     }
 
     /// 驗證識別值與日期脈絡齊備時，新增請求呈現空白表單，幣別採用狀態的 `defaultCurrency`
     ///
     /// - Throws: 呈現的目的地不是訂單編輯表單時由 `#require` 丟出
     @Test
-    func fulfill_新增訂單齊備識別值與日期脈絡_呈現空白表單() throws {
+    func requestOutcome_新增訂單齊備識別值與日期脈絡_呈現空白表單() throws {
         // Given
-        var state = OrdersContainerPlanTestSupport.makeState(orders: [])
+        var state = OrdersFeatureTestSupport.makeState(orders: [])
         state.defaultCurrency = .usd
         let context = OrderDateContext(
-            now: OrdersContainerPlanTestSupport.now,
-            calendar: OrdersContainerPlanTestSupport.calendar
+            now: OrdersFeatureTestSupport.now,
+            calendar: OrdersFeatureTestSupport.calendar
         )
 
         // When
-        let outcome = OrdersContainerPlan.fulfill(
-            .create,
-            state: state,
-            context: context,
-            formID: UUID(2)
-        )
+        let outcome = state.requestOutcome(for: .create, context: context, formID: UUID(2))
 
         // Then
         let destination = try #require(presentedDestination(outcome))
-        let edit = try #require(OrdersContainerPlanTestSupport.editState(of: destination))
+        let edit = try #require(editState(of: destination))
         #expect(edit.id == UUID(2))
         #expect(edit.original == nil)
-        #expect(edit.draft.date == OrdersContainerPlanTestSupport.now)
+        #expect(edit.draft.date == OrdersFeatureTestSupport.now)
         #expect(edit.draft.currency == .usd)
         #expect(edit.draft.status == .quoting)
     }
@@ -83,17 +73,12 @@ struct OrdersContainerPlanRequestPresentationTests {
     ///
     /// - Throws: 呈現的目的地不是 alert 時由 `#require` 丟出
     @Test
-    func fulfill_刪除訂單_呈現刪除確認alert() throws {
+    func requestOutcome_刪除訂單_呈現刪除確認alert() throws {
         // Given
-        let state = OrdersContainerPlanTestSupport.makeState(orders: [LedgerOrder.fixture(id: "A")])
+        let state = OrdersFeatureTestSupport.makeState(orders: [LedgerOrder.fixture(id: "A")])
 
         // When
-        let outcome = OrdersContainerPlan.fulfill(
-            .delete("A"),
-            state: state,
-            context: nil,
-            formID: nil
-        )
+        let outcome = state.requestOutcome(for: .delete("A"), context: nil, formID: nil)
 
         // Then
         let destination = try #require(presentedDestination(outcome))
@@ -108,29 +93,21 @@ struct OrdersContainerPlanRequestPresentationTests {
     ///
     /// - Throws: 呈現的目的地不是合併候選表單時由 `#require` 丟出
     @Test
-    func fulfill_合併可合併訂單清單已有日期脈絡_沿用清單的日期脈絡() throws {
+    func requestOutcome_合併可合併訂單清單已有日期脈絡_沿用清單的日期脈絡() throws {
         // Given
         var state = makeMergeState()
         state.list.dateContext = OrderDateContext(
-            now: OrdersContainerPlanTestSupport.now,
-            calendar: OrdersContainerPlanTestSupport.calendar
+            now: OrdersFeatureTestSupport.now,
+            calendar: OrdersFeatureTestSupport.calendar
         )
         let passedNow = Date(timeIntervalSince1970: 1_790_000_000)
-        let passed = OrderDateContext(
-            now: passedNow,
-            calendar: OrdersContainerPlanTestSupport.calendar
-        )
+        let passed = OrderDateContext(now: passedNow, calendar: OrdersFeatureTestSupport.calendar)
 
         // When
         let outcome = withDependencies {
             $0.uuid = .constant(UUID(3))
         } operation: {
-            OrdersContainerPlan.fulfill(
-                .merge("A"),
-                state: state,
-                context: passed,
-                formID: nil
-            )
+            state.requestOutcome(for: .merge("A"), context: passed, formID: nil)
         }
 
         // Then
@@ -139,32 +116,24 @@ struct OrdersContainerPlanRequestPresentationTests {
         #expect(merge.id == UUID(3))
         #expect(merge.primary.id == "A")
         #expect(merge.candidates.map(\.id) == ["B"])
-        #expect(merge.dateContext.now == OrdersContainerPlanTestSupport.now)
+        #expect(merge.dateContext.now == OrdersFeatureTestSupport.now)
     }
 
     /// 驗證清單沒有日期脈絡時，可合併的訂單發起合併改用傳入的日期脈絡，候選表單的時間也以它為準
     ///
     /// - Throws: 呈現的目的地不是合併候選表單時由 `#require` 丟出
     @Test
-    func fulfill_合併可合併訂單清單無日期脈絡_改用傳入的日期脈絡() throws {
+    func requestOutcome_合併可合併訂單清單無日期脈絡_改用傳入的日期脈絡() throws {
         // Given
         let state = makeMergeState()
         let passedNow = Date(timeIntervalSince1970: 1_790_000_000)
-        let passed = OrderDateContext(
-            now: passedNow,
-            calendar: OrdersContainerPlanTestSupport.calendar
-        )
+        let passed = OrderDateContext(now: passedNow, calendar: OrdersFeatureTestSupport.calendar)
 
         // When
         let outcome = withDependencies {
             $0.uuid = .constant(UUID(3))
         } operation: {
-            OrdersContainerPlan.fulfill(
-                .merge("A"),
-                state: state,
-                context: passed,
-                formID: nil
-            )
+            state.requestOutcome(for: .merge("A"), context: passed, formID: nil)
         }
 
         // Then
@@ -178,9 +147,9 @@ struct OrdersContainerPlanRequestPresentationTests {
     ///
     /// - Throws: 呈現的目的地不是 alert 時由 `#require` 丟出
     @Test
-    func fulfill_AI摘要未啟用_呈現未啟用的提示() throws {
+    func requestOutcome_AI摘要未啟用_呈現未啟用的提示() throws {
         // Given
-        var state = OrdersContainerPlanTestSupport.makeState(orders: [])
+        var state = OrdersFeatureTestSupport.makeState(orders: [])
         state.aiSummarySettings = OrderAISummarySettings(
             isEnabled: false,
             provider: .anthropic,
@@ -188,12 +157,7 @@ struct OrdersContainerPlanRequestPresentationTests {
         )
 
         // When
-        let outcome = OrdersContainerPlan.fulfill(
-            .aiSummary,
-            state: state,
-            context: nil,
-            formID: nil
-        )
+        let outcome = state.requestOutcome(for: .aiSummary, context: nil, formID: nil)
 
         // Then
         let destination = try #require(presentedDestination(outcome))
@@ -204,7 +168,7 @@ struct OrdersContainerPlanRequestPresentationTests {
     ///
     /// - Throws: 呈現的目的地不是 AI 摘要時由 `#require` 丟出
     @Test
-    func fulfill_AI摘要已啟用_呈現帶模型與提示文字的摘要() throws {
+    func requestOutcome_AI摘要已啟用_呈現帶模型與提示文字的摘要() throws {
         // Given
         let item = LedgerOrderItem(
             id: UUID(9),
@@ -212,7 +176,7 @@ struct OrdersContainerPlanRequestPresentationTests {
             quantity: 2,
             unitPrice: 100
         )
-        var state = OrdersContainerPlanTestSupport.makeState(orders: [
+        var state = OrdersFeatureTestSupport.makeState(orders: [
             LedgerOrder.fixture(id: "A", items: [item], categories: ["測試類別"]),
         ])
         state.aiSummarySettings = OrderAISummarySettings(
@@ -221,17 +185,12 @@ struct OrdersContainerPlanRequestPresentationTests {
             model: "test-model"
         )
         state.list.dateContext = OrderDateContext(
-            now: OrdersContainerPlanTestSupport.now,
-            calendar: OrdersContainerPlanTestSupport.calendar
+            now: OrdersFeatureTestSupport.now,
+            calendar: OrdersFeatureTestSupport.calendar
         )
 
         // When
-        let outcome = OrdersContainerPlan.fulfill(
-            .aiSummary,
-            state: state,
-            context: nil,
-            formID: nil
-        )
+        let outcome = state.requestOutcome(for: .aiSummary, context: nil, formID: nil)
 
         // Then
         let destination = try #require(presentedDestination(outcome))
@@ -244,11 +203,11 @@ struct OrdersContainerPlanRequestPresentationTests {
 
 // MARK: - Private Method
 
-private extension OrdersContainerPlanRequestPresentationTests {
+private extension OrdersFeatureRequestPresentationTests {
 
     /// 取出 `.present` 結果中的目的地，其他結果為 `nil`
     ///
-    /// - Parameter outcome: `fulfill` 回傳的請求結果
+    /// - Parameter outcome: `requestOutcome` 回傳的請求結果
     /// - Returns: 要呈現的目的地
     func presentedDestination(
         _ outcome: OrdersRequestOutcome
@@ -259,11 +218,24 @@ private extension OrdersContainerPlanRequestPresentationTests {
         return destination
     }
 
+    /// 取出表單目的地中的訂單編輯狀態，其他種類的目的地為 `nil`
+    ///
+    /// - Parameter destination: 要查詢的呈現目的地
+    /// - Returns: 訂單編輯表單的狀態
+    func editState(
+        of destination: OrdersPresentationFeature.Destination.State
+    ) -> OrderEditFeature.State? {
+        guard case .edit(let edit) = destination else {
+            return nil
+        }
+        return edit
+    }
+
     /// 建立可合併的訂單 A、同客戶同幣別的候選 B，以及不符資格的其他客戶與已合併訂單
     ///
     /// - Returns: `OrdersFeature` 狀態，A 的候選清單只有 B
     func makeMergeState() -> OrdersFeature.State {
-        OrdersContainerPlanTestSupport.makeState(orders: [
+        OrdersFeatureTestSupport.makeState(orders: [
             LedgerOrder.fixture(id: "A"),
             LedgerOrder.fixture(id: "B"),
             LedgerOrder.fixture(

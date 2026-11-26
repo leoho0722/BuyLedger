@@ -306,7 +306,7 @@ private extension RootFeatureForegroundTests {
             recordedDate: aprilTwentyNinth,
             calendar: calendar
         )
-        state.orders = OrdersContainerPlanTestSupport.makeState(orders: [
+        state.orders = OrdersFeatureTestSupport.makeState(orders: [
             LedgerOrder.fixture(
                 id: "BL-2604-017",
                 date: Date(timeIntervalSince1970: 1_776_988_800)

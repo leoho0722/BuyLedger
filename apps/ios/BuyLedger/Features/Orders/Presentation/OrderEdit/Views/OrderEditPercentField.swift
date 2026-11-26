@@ -27,7 +27,7 @@ struct OrderEditPercentField: View {
     /// 欄位的本地化標題
     let title: LocalizedStringResource
 
-    /// 草稿中 0 至 1 比例值的雙向綁定
+    /// 費率的百分比雙向綁定，數值以百分比計 (如 1.5 代表 1.5%)
     let value: Binding<Decimal>
 
     // MARK: - Body
@@ -62,11 +62,11 @@ private extension OrderEditPercentField {
             .fixedSize(horizontal: false, vertical: true)
     }
 
-    /// 百分比數值與符號，沿用共用的比例換算綁定
+    /// 百分比數值與符號，直接寫回呼叫端提供的百分比綁定
     var numberField: some View {
         HStack(spacing: BLSpacing.extraSmall) {
             BLNumberField(
-                value: OrderPercentConversion.percentageBinding(for: value),
+                value: value,
                 format: .number.precision(.fractionLength(2)).grouping(.never),
                 focus: focusedField,
                 equals: field
@@ -97,7 +97,7 @@ private extension OrderEditPercentField {
             focusedField: $focusedField,
             identifier: nil,
             title: "orders.edit.label.cardFee",
-            value: .constant(0.015)
+            value: .constant(1.5)
         )
     }
 }

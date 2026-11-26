@@ -135,7 +135,7 @@ struct OrderListFeatureFilterSheetTests {
                     category: "beauty",
                     paymentMethod: "現金"
                 ),
-                OrdersFilterOperationsTestSupport.makeOrder(
+                OrderListFeatureTestSupport.makeOrder(
                     id: "N4",
                     date: TestDependencies.fixedNow.addingTimeInterval(-3_456_000),
                     category: "beauty",

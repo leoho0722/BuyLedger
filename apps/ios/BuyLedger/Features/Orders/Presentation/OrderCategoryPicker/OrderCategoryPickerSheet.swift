@@ -46,22 +46,21 @@ private extension OrderCategoryPickerSheet {
     func categoryList(groups: [OrderCategoryGroups.Display]) -> some View {
         List {
             Section {
-                OrderCategoryFilterRows.SearchRow(
+                OrderCategorySearchRow(
                     isSearchFieldFocused: $store.isSearchFieldFocused,
                     searchText: $store.searchText,
                     clearIdentifier: BLAccessibilityID.Orders.categoryPickerSearchClearButton,
-                    fieldIdentifier: BLAccessibilityID.Orders.categoryPickerSearchField,
-                    onClear: {
-                        store.send(.view(.searchClearTapped))
-                    }
+                    fieldIdentifier: BLAccessibilityID.Orders.categoryPickerSearchField
                 ) {
+                    store.send(.view(.searchClearTapped))
+                } onSubmit: {
                     store.send(.view(.searchSubmitted))
                 }
             }
             .listSectionMargins(.bottom, BLSpacing.medium)
 
             Section {
-                OrderCategoryFilterRows.AllAndEmptyRows(
+                OrderCategoryAllAndEmptyRows(
                     allIdentifier: BLAccessibilityID.Orders.categoryPickerAllOption,
                     isAllSelected: store.pendingCategories.isEmpty,
                     isEmpty: groups.isEmpty

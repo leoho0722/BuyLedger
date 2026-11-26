@@ -49,9 +49,8 @@ struct OrderListFeatureDatesTests {
             calendar: TestDependencies.fixedCalendar
         )
         let initialSnapshot = state.list.listSnapshot()
-        let initialSections = OrdersListQuery.dateSections(
-            orders: initialSnapshot.orders,
-            context: state.list.dateContext,
+        let initialSections = state.list.dateSections(
+            of: initialSnapshot.orders,
             locale: Locale(identifier: "zh-Hant_TW")
         )
 
@@ -63,9 +62,8 @@ struct OrderListFeatureDatesTests {
 
         // Then
         let snapshot = state.list.listSnapshot()
-        let sections = OrdersListQuery.dateSections(
-            orders: snapshot.orders,
-            context: state.list.dateContext,
+        let sections = state.list.dateSections(
+            of: snapshot.orders,
             locale: Locale(identifier: "zh-Hant_TW")
         )
         #expect(initialSections.map(\.title) == ["今天"])
@@ -97,9 +95,8 @@ struct OrderListFeatureDatesTests {
 
         // Then
         let snapshot = state.list.listSnapshot()
-        let sections = OrdersListQuery.dateSections(
-            orders: snapshot.orders,
-            context: state.list.dateContext,
+        let sections = state.list.dateSections(
+            of: snapshot.orders,
             locale: Locale(identifier: "zh-Hant_TW")
         )
         #expect(sections.map(\.title) == ["今天"])
@@ -118,9 +115,8 @@ struct OrderListFeatureDatesTests {
 
         // When
         let snapshot = state.listSnapshot()
-        let sections = OrdersListQuery.dateSections(
-            orders: snapshot.orders,
-            context: state.dateContext,
+        let sections = state.dateSections(
+            of: snapshot.orders,
             locale: Locale(identifier: "zh-Hant_TW")
         )
 
@@ -140,9 +136,8 @@ struct OrderListFeatureDatesTests {
 
         // When
         let snapshot = state.listSnapshot()
-        let sections = OrdersListQuery.dateSections(
-            orders: snapshot.orders,
-            context: state.dateContext,
+        let sections = state.dateSections(
+            of: snapshot.orders,
             locale: Locale(identifier: "zh-Hant_TW")
         )
 

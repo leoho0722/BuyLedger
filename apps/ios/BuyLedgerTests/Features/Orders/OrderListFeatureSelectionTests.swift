@@ -214,4 +214,124 @@ struct OrderListFeatureSelectionTests {
         #expect(store.state.isSelecting)
         #expect(store.state.selectedOrderIDs == ["O1"])
     }
+
+    /// 驗證批次狀態清單依既有順序列出除已合併外的所有狀態
+    @Test
+    func batchTargetStatuses_批次狀態清單_保留順序並排除已合併() {
+        // Given
+        let state = OrderListFeatureTestSupport.makeState()
+        let expectedStatuses: [OrderStatus] = [
+            .quoting,
+            .confirmed,
+            .purchased,
+            .shipping,
+            .partiallyArrived,
+            .arrived,
+            .delivered,
+            .pickedUp,
+            .cancelled,
+        ]
+
+        // When
+        let statuses = state.batchTargetStatuses
+
+        // Then
+        #expect(statuses == expectedStatuses)
+    }
+
+    /// 驗證套用狀態篩選時按下全選，只勾選符合該狀態的訂單 A，被篩掉的訂單 B 不會被勾選
+    @Test
+    func selectAllTapped_狀態篩選中_只勾選相符狀態的訂單() async {
+        // Given
+        var initial = OrdersFeature.State(orders: [
+            OrdersFeatureTestSupport.makeOrder(id: "A", categories: ["beauty"], status: .quoting),
+            OrdersFeatureTestSupport.makeOrder(id: "B", categories: ["beauty"], status: .delivered),
+        ])
+        initial.refreshDateContext(
+            now: TestDependencies.fixedNow,
+            calendar: TestDependencies.fixedCalendar
+        )
+        initial.list.isSelecting = true
+        initial.list.selectedStatus = .status(.quoting)
+        let store = TestStore(initialState: initial.list) {
+            OrderListFeature()
+        } withDependencies: {
+            $0.date = .constant(TestDependencies.fixedNow)
+            $0.calendar = TestDependencies.fixedCalendar
+        }
+
+        // When
+        await store.send(.view(.selectAllTapped)) {
+            $0.selectedOrderIDs = ["A"]
+        }
+
+        // Then
+        #expect(store.state.selectedOrderIDs == ["A"])
+    }
+
+    /// 驗證批次改狀態時，只有已選且狀態不同的訂單 A 會列入寫入請求，已是目標狀態的 B 與未選取的 C 都不變，並離開多選模式
+    @Test
+    func batchStatusChanged_混合狀態與選取_只請求實際變更() async {
+        // Given
+        let orders = [
+            OrdersFeatureTestSupport.makeOrder(id: "A", categories: ["beauty"], status: .quoting),
+            OrdersFeatureTestSupport.makeOrder(id: "B", categories: ["beauty"], status: .delivered),
+            OrdersFeatureTestSupport.makeOrder(id: "C", categories: ["beauty"], status: .quoting),
+        ]
+        var initial = OrdersFeature.State(orders: orders)
+        initial.refreshDateContext(
+            now: TestDependencies.fixedNow,
+            calendar: TestDependencies.fixedCalendar
+        )
+        initial.list.isSelecting = true
+        // B 已達目標狀態，C 未選取；兩者都不應更新
+        initial.list.selectedOrderIDs = ["A", "B"]
+        let expectedChanged = OrdersFeatureTestSupport.withStatus(orders[0], status: .delivered)
+        let store = TestStore(initialState: initial.list) {
+            OrderListFeature()
+        } withDependencies: {
+            $0.date = .constant(TestDependencies.fixedNow)
+            $0.calendar = TestDependencies.fixedCalendar
+        }
+
+        // When
+        await store.send(.view(.batchStatusChanged(.delivered))) {
+            $0.isSelecting = false
+            $0.selectedOrderIDs = []
+        }
+
+        // Then
+        await store.receive(\.delegate.requested, .batchStatusChange([expectedChanged]))
+    }
+
+    /// 驗證批次目標狀態與現況相同時，不請求寫入，仍離開多選模式並清空已選的訂單
+    @Test
+    func batchStatusChanged_狀態沒有變更_退出並清空選取() async {
+        // Given
+        var initial = OrdersFeature.State(orders: [
+            OrdersFeatureTestSupport.makeOrder(id: "A", categories: ["beauty"], status: .delivered),
+        ])
+        initial.refreshDateContext(
+            now: TestDependencies.fixedNow,
+            calendar: TestDependencies.fixedCalendar
+        )
+        initial.list.isSelecting = true
+        initial.list.selectedOrderIDs = ["A"]
+        let store = TestStore(initialState: initial.list) {
+            OrderListFeature()
+        } withDependencies: {
+            $0.date = .constant(TestDependencies.fixedNow)
+            $0.calendar = TestDependencies.fixedCalendar
+        }
+
+        // When
+        await store.send(.view(.batchStatusChanged(.delivered))) {
+            $0.isSelecting = false
+            $0.selectedOrderIDs = []
+        }
+
+        // Then
+        #expect(store.state.isSelecting == false)
+        #expect(store.state.selectedOrderIDs.isEmpty)
+    }
 }

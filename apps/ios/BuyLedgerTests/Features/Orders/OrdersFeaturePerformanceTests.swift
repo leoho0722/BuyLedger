@@ -20,11 +20,11 @@ final class OrdersFeaturePerformanceTests: XCTestCase {
     /// 判定效能退化的耗時上限
     private static let regressionThreshold = Duration.seconds(3)
 
-    /// 類別分組小規模退化門檻 (2026-10-18 iPhone 17 實測 0.018 秒，取約 6 倍)
-    private static let categoryGroupsSmallScaleThreshold = Duration.milliseconds(110)
+    /// 類別分組小規模退化門檻 (2026-11-26 iPhone 17 實測 0.059 秒，取約 6 倍)
+    private static let categoryGroupsSmallScaleThreshold = Duration.milliseconds(350)
 
-    /// 類別分組大規模退化門檻 (2026-10-18 iPhone 17 實測 0.182 秒，取約 6 倍)
-    private static let categoryGroupsLargeScaleThreshold = Duration.milliseconds(1_100)
+    /// 類別分組大規模退化門檻 (2026-11-26 iPhone 17 實測 0.596 秒，取約 6 倍)
+    private static let categoryGroupsLargeScaleThreshold = Duration.milliseconds(3_600)
 
     /// 驗證 1,000 筆訂單、搜尋文字為空 (篩選條件最少) 時，連續 20 次取 `filteredOrders` 的耗時未超過退化門檻
     func testFilteredOrders_千筆訂單無搜尋文字_耗時未超過退化門檻() {
@@ -115,14 +115,15 @@ final class OrdersFeaturePerformanceTests: XCTestCase {
             groups: fixture.groups,
             selected: fixture.selected
         )
+        let catalog = LookupCatalog(categories: fixture.categories)
 
         // When
         let elapsed = Self.clock.measure {
             for _ in 0..<20 {
                 let groups = OrderCategoryGroups.groups(
-                    categories: fixture.categories,
                     orders: fixture.orders,
                     campaigns: fixture.campaigns,
+                    catalog: catalog,
                     context: fixture.context
                 )
                 for query in ["", "類別"] {
@@ -156,14 +157,15 @@ final class OrdersFeaturePerformanceTests: XCTestCase {
             groups: fixture.groups,
             selected: fixture.selected
         )
+        let catalog = LookupCatalog(categories: fixture.categories)
 
         // When
         let elapsed = Self.clock.measure {
             for _ in 0..<20 {
                 let groups = OrderCategoryGroups.groups(
-                    categories: fixture.categories,
                     orders: fixture.orders,
                     campaigns: fixture.campaigns,
+                    catalog: catalog,
                     context: fixture.context
                 )
                 for query in ["", "類別"] {

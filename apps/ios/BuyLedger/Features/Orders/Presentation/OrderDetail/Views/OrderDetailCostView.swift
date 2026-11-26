@@ -26,7 +26,7 @@ struct OrderDetailCostView: View {
     @ScaledMetric(relativeTo: .footnote) private var indicatorSize: CGFloat = 8
 
     /// 詳情 State 計算的成本項目
-    let components: [OrderCostBreakdown.Component]
+    let components: [OrderDetailFeature.State.CostComponent]
 
     /// 目前詳情顯示的訂單
     let order: LedgerOrder
@@ -75,7 +75,7 @@ private extension OrderDetailCostView {
     ///
     /// - Parameter component: 詳情狀態提供的成本項目
     /// - Returns: 合併為單一朗讀單位的圖例列
-    func legendRow(_ component: OrderCostBreakdown.Component) -> some View {
+    func legendRow(_ component: OrderDetailFeature.State.CostComponent) -> some View {
         legendLayout {
             HStack(spacing: BLSpacing.small) {
                 RoundedRectangle(cornerRadius: indicatorRadius, style: .continuous)
@@ -103,14 +103,14 @@ private extension OrderDetailCostView {
 
 private extension OrderDetailCostView {
 
-    /// 圈狀圖的區段，由成本切片依語意色調換算為畫面色盤顏色
+    /// 圈狀圖的區段，由成本項目依語意色調換算為畫面色盤顏色，朗讀金額以系統樣式格式化
     var donutSegments: [BLDonutSegment] {
-        OrderCostBreakdown.donutSlices(for: components, locale: locale).map {
+        components.map {
             BLDonutSegment(
-                label: AppLanguage.resolve($0.label, locale: locale),
-                value: $0.value,
+                label: AppLanguage.resolve($0.title, locale: locale),
+                value: NSDecimalNumber(decimal: $0.value).doubleValue,
                 color: costColor(for: $0.tone),
-                valueDescription: $0.valueDescription
+                valueDescription: $0.value.formatted(.twd(locale: locale))
             )
         }
     }
@@ -126,7 +126,7 @@ private extension OrderDetailCostView {
     ///
     /// - Parameter tone: 成本項目的語意色調
     /// - Returns: 該色調在色盤中的顏色
-    func costColor(for tone: OrderCostBreakdown.Tone) -> Color {
+    func costColor(for tone: OrderDetailFeature.State.CostComponent.Tone) -> Color {
         switch tone {
         case .accent:
             return .blAccent

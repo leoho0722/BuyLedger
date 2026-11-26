@@ -62,9 +62,9 @@ struct OrderCategoryGroupsTests {
 
         // When
         let groups = OrderCategoryGroups.groups(
-            categories: specFixture.categories,
             orders: specFixture.orders,
             campaigns: specFixture.campaigns,
+            catalog: LookupCatalog(categories: specFixture.categories),
             context: specFixture.context
         )
 
@@ -94,9 +94,9 @@ struct OrderCategoryGroupsTests {
 
         // When
         let groups = OrderCategoryGroups.groups(
-            categories: specFixture.categories,
             orders: specFixture.orders,
             campaigns: specFixture.campaigns,
+            catalog: LookupCatalog(categories: specFixture.categories),
             context: specFixture.context
         )
         let group = groups.first { $0.categories.contains(testCase.category) }
@@ -126,9 +126,9 @@ struct OrderCategoryGroupsTests {
 
         // When
         let groups = OrderCategoryGroups.groups(
-            categories: ["美妝"],
             orders: orders,
             campaigns: [futureClosedCampaign],
+            catalog: LookupCatalog(categories: ["美妝"]),
             context: context
         )
 
@@ -150,9 +150,9 @@ struct OrderCategoryGroupsTests {
 
         // When
         let groups = OrderCategoryGroups.groups(
-            categories: ["精品"],
             orders: orders,
             campaigns: [],
+            catalog: LookupCatalog(categories: ["精品"]),
             context: context
         )
 
@@ -160,16 +160,20 @@ struct OrderCategoryGroupsTests {
         #expect(groups == [OrderCategoryGroups.Group(kind: .closed, categories: ["精品"])])
     }
 
-    /// 驗證可用類別為空時，即使訂單與開團都有資料，仍回傳空陣列
+    /// 驗證主檔與訂單都沒有可用類別時，即使訂單與開團都有資料，仍回傳空陣列
     @Test
     func groups_可用類別為空_回傳空陣列() {
         // Given
+        // `groups` 會併入訂單上的類別，所以訂單只帶開團關聯、不帶類別
+        let orders = [
+            LedgerOrder.fixture(id: "O1", categories: [], campaignNames: ["春季團"]),
+        ]
 
         // When
         let groups = OrderCategoryGroups.groups(
-            categories: [],
-            orders: specFixture.orders,
+            orders: orders,
             campaigns: specFixture.campaigns,
+            catalog: LookupCatalog(),
             context: specFixture.context
         )
 
@@ -181,12 +185,14 @@ struct OrderCategoryGroupsTests {
     @Test
     func groups_僅單一進行中類別_僅回傳開團中組() {
         // Given
+        // `groups` 會併入訂單上的類別，所以只取類別在可用類別內的訂單 O1
+        let orders = specFixture.orders.filter { $0.id == "O1" }
 
         // When
         let groups = OrderCategoryGroups.groups(
-            categories: ["美妝"],
-            orders: specFixture.orders,
+            orders: orders,
             campaigns: specFixture.campaigns,
+            catalog: LookupCatalog(categories: ["美妝"]),
             context: specFixture.context
         )
 
@@ -198,12 +204,14 @@ struct OrderCategoryGroupsTests {
     @Test
     func groups_所有類別皆為開團中_不回傳已收單組() {
         // Given
+        // `groups` 會併入訂單上的類別，所以只取類別在可用類別內的訂單 O1 與 O2
+        let orders = specFixture.orders.filter { ["O1", "O2"].contains($0.id) }
 
         // When
         let groups = OrderCategoryGroups.groups(
-            categories: ["3C", "美妝", "零食"],
-            orders: specFixture.orders,
+            orders: orders,
             campaigns: specFixture.campaigns,
+            catalog: LookupCatalog(categories: ["3C", "美妝", "零食"]),
             context: specFixture.context
         )
 
@@ -219,12 +227,14 @@ struct OrderCategoryGroupsTests {
     @Test
     func groups_所有類別皆為已收單_不回傳開團中組() {
         // Given
+        // `groups` 會併入訂單上的類別，所以只取類別在可用類別內的訂單 O5
+        let orders = specFixture.orders.filter { $0.id == "O5" }
 
         // When
         let groups = OrderCategoryGroups.groups(
-            categories: ["保健", "書籍"],
-            orders: specFixture.orders,
+            orders: orders,
             campaigns: specFixture.campaigns,
+            catalog: LookupCatalog(categories: ["保健", "書籍"]),
             context: specFixture.context
         )
 

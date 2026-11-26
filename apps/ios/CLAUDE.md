@@ -71,6 +71,7 @@
 - **`BuyLedgerUITests` 走獨立 scheme**：`-only-testing` 跑 UI 測試要指定 `BuyLedgerUITests` scheme，指定 `--scheme BuyLedger` 會回「isn't a member of the specified test plan or scheme」。
   - 全功能回歸用 `--extra-args -only-testing:BuyLedgerUITests --extra-args -skip-testing:BuyLedgerUITests/LaunchPerformanceTests`，不靠 `--extra-args -testPlan` (CLI 會忽略、退回 scheme 預設的效能計畫)；單一類別用 `-only-testing:BuyLedgerUITests/<類別>`。
   - 測試計畫：`BuyLedger.xctestplan` (單元測試，鎖 zh-Hant／TW、字母序執行)、`BuyLedgerUITests.xctestplan` (UI 主回歸，鎖 zh-Hant／TW、關閉隨機順序、排除效能測試)、`BuyLedgerUITests-Performance.xctestplan` (效能)；三份都只統計 App target 覆蓋率、不設門檻。
+- **MCP `test_sim` 超過 30 分鐘沒有回應會被 Claude Code 中止，但 xcodebuild 仍在背景跑完**：一次送出的 UI 測試範圍控制在約 25 分鐘內 (iPad 比 iPhone 慢)；已被中止時不要重送，等 xcodebuild 行程結束後從回傳的 log 讀 `Executed … tests` 與 `** TEST EXECUTE SUCCEEDED **`。
 - **session defaults 帶 `projectPath` 時，`mobilebuildmcp device test --test-products-path` 會回 `Mutually exclusive parameters provided: testProductsPath, projectPath`**：重用 test products 要拿掉 project 參數，或直接重新 build。
 - **訂單編輯表單 TextField 偶發的「Activation point invalid」屬環境雜訊**：失敗的測試與元素在連續重跑間不一致即為雜訊，單獨重跑轉綠即可，不改測試碼或放寬斷言；同一條穩定重現才是真缺陷。
 
@@ -84,6 +85,8 @@
   - 回傳的 OSLog 檔只擷取啟動後一小段時間，Runtime Logs 檔 (stdout) 才持續到 App 結束：需要跨背景與前景觀察的暫時診斷用 `print`。
 - **`--launch-args`／`--extra-args` 的純數字值會驗證失敗** (如 `-test-iterations 3`)，改用 `--json '{"launchArgs":[...]}'`／`--json '{"extraArgs":[...]}'`；`-BLUITest` 模式的設定存在記憶體，驗證「重開後仍保留設定」要以正式模式啟動。
   - `-BLUITest` 模式會關閉 UIView 動畫：要看轉場或逐格確認動畫時加 `-BLUITestKeepViewAnimations`，或改用正式模式。
+- **`snapshot-ui` 預設輸出的目標清單有數量上限，鍵盤按鍵常被截掉**：找不到元素時改讀 `--output json --verbose` 的 `elements` (含全部元素與 identifier)。
+  - 選單展開時，被選單蓋住的同名元素 (如狀態膠囊與狀態選單項目) 仍在快照內：依標籤找 ref 時取選單項目，點到被蓋住的元素會觸發該座標上的選單項目。
 - **列位於分頁列範圍下方時 `touch` 會點到分頁列**，先捲動讓目標露出再點。
 - **sheet 內 `List` 最後一列的 `touch`／`tap` 可能回報成功卻沒觸發** (同一 sheet 其他列正常)：改以 XCUITest 驗證 (正式 UI 測試，或量完即刪的暫時測試)，不反覆重試。
 - **iPad 模擬器多工模式維持「全螢幕 App」**：「視窗 App」模式下 `snapshot-ui` 取不到可及性樹。
@@ -126,11 +129,11 @@
 - **Feature 過大、需要拆檔時依 `tca-architecture.md` 的拆分順序**：`Path`／`Destination` 移到 `<Name>+Path.swift`／`<Name>+Destination.swift` → 可獨立的流程抽成子 Feature 以 `Scope` 組合。
   - 沒有自己 View 的子 Feature 不設 `view` 分組，由父層轉送 (如 `QuoteRateFeature`、`PaymentMethodCorrectionFeature`、`OrdersPresentationFeature`、`RootLaunchFeature`)。
 - **重複的計算或讀寫分派收進同域輔助型別**：
-  - 只有一個型別呼叫的計算寫成該型別的 private 方法或 local function，不另立輔助 enum (「方便獨立測試」不算理由，測試改經呼叫端驗證)；被多個型別共用時才收進無 case 的 enum，只放 `static func`，以 `inout State` 與明確參數溝通 (如 `OrdersFilterOperations`)。
+  - 依 kit「命名空間以成員為單位判斷」：只被一個型別呼叫的成員 (Feature 與它的 `State`、`Destination` 算同一個) 寫回該型別本體，不另立輔助 enum (「方便獨立測試」不算理由，測試改經呼叫端驗證)；被兩個以上型別呼叫時才收進無 case 的 enum，只放 `static func`，以明確參數溝通 (如 `OrderCategoryGroups`、`OrderStatusRules`)。
   - 需要依賴的讀寫分派放持有依賴值的 struct，由 reducer 以自己的 `@Dependency` 建立 (如 `LookupItemOperations`)。
   - 需要 reducer 解析後的時間與行事曆的操作放持有這兩個值的 struct，由 reducer 以注入的 `date.now`、`calendar` 建立 (如 `RootNavigationOperations`)。
   - 輔助型別不宣告 `@Dependency`，也不呼叫 `Date()`／`UUID()`／`Calendar.current`，由 reducer 解析後傳入；被它跨檔呼叫的 State 方法或靜態工廠要是 internal。
-  - 投影擁有者 (含 `OrdersFeature`、`CampaignFeature`) 的主檔以外不接收 `inout` 容器 State，也不外傳可寫的共享引用：輔助型別讀值快照並回傳計畫，由容器 reducer 套用，避免繞過投影與共享寫入守門。
+  - 投影擁有者 (含 `OrdersFeature`、`CampaignFeature`) 的主檔以外不接收 `inout` 容器 State，也不外傳可寫的共享引用：讀容器狀態產生結果的計算寫成主檔內容器 `State` 的方法，只回傳結果值 (如 `OrdersFeature.State.requestOutcome(for:context:formID:)`、`writeOutcome(for:)`)，由容器 reducer 套用，避免繞過投影與共享寫入守門。
 - **主 switch 維持窮舉、零預設分支**：`TestSuiteIntegrityTests` 守門，不得改寫成 `default:` 換行再 `return .none` 等規避形式。
   - 因型別檢查逾時拆成多段 `Reduce` 時，段間以明列的 case 清單交出，不用預設分支；每段抽成具名方法，以 `Reduce(段名)` 組合。
 - **草稿型別標 `@ObservableState`**：只標 `Equatable` 會退化成整張表單重繪；非同步載入的欄位不參與草稿相等比較，另以旗標追蹤。
@@ -201,7 +204,7 @@
 - **Feature 依 kit 分 `Presentation/`、`Domain/`、`Data/`，沒有內容的層不建資料夾**：根畫面放 `Presentation/Root/`。
   - 無畫面的子 Feature 也各自一個資料夾，資料夾名等於型別前綴 (如 `Presentation/CampaignLoad/`)。
   - 只給單一畫面用的子 View 放該畫面資料夾；跨畫面共用的放 `Presentation/Components/`；用到本 Feature 型別或離不開業務名詞的 `FormatStyle` 放 `Presentation/Formatting/`，其餘自訂樣式放 `Core/Formatters/` (kit「Formatters」)。自己型別的顯示文字與狀態樣式寫在該型別的主檔，不另開跨檔 extension (kit「Extension 的使用時機」)。
-  - 檔案多的畫面資料夾再依用途分 `Views/`、`Operations/`、`Queries/`、`Models/`、`Requests/`、`Plans/` 等子資料夾，Feature 本體留在畫面資料夾最上層 (如 `Orders/Presentation/OrderEdit/`)。
+  - 檔案多的畫面資料夾再依用途分 `Views/`、`Queries/`、`Models/`、`Requests/`、`Plans/` 等子資料夾，Feature 本體留在畫面資料夾最上層 (如 `Orders/Presentation/OrderEdit/`)。
   - `Data/` 只平放 Service 主檔與只給 Service 內部用的型別，有多個 Service 也不分子資料夾：內部用的型別包含傳輸型別 (請求與回應的編解碼型別) 與依主檔種類拆出的讀寫輔助型別 (如 `LookupCatalogRecords`、`NameLookupRecords`、`PaymentMethodRecords`)。
     - 依主檔種類拆出的輔助型別命名為 `<Name>Records`：無 case enum，對外只放同步 `static func` (內部可另有 private 巢狀值型別與常數)，只在當次呼叫內使用呼叫端傳入的 `ModelContext`，不另取依賴、不保存 `context`、不自行 `save()` (kit「資料存取 helper」)。
     - 最外層入口限 Service 主檔的 `liveValue`、Database 實作與版本化 migration callback，Records 之間傳同一個 `context` 互呼也算；遷移專用的放 `Core/Persistence/` (如 `FeeBackfillRecords`)。
@@ -241,8 +244,7 @@
   - Service 直接呼叫系統 framework (例如 EventKit、PhotosUI、LocalAuthentication、UIApplication)。
   - `AppLaunchConfigurator` 以參數預設值注入 `CrashDiagnosticsClient`，預設正式實作並可由呼叫端替換。
 - **已決定改依 kit、尚未遷移**：
-  - 跨檔 extension 自己型別的既有檔 (`OrderStatus+Presentation`、`OrderDraft+WriteResult`、`LedgerOrder+OrderMutation`、`LedgerOrder+Samples`、`OrdersContainerPlan+Writes`／`+Requests`) 待併回各自型別的主檔；新程式不再新增這類檔。
-  - 只有一個呼叫型別的既有輔助 enum (`OrderEditPickerOperations`、`OrderListInteraction`) 待收回呼叫端。
+  - 跨檔 extension 自己型別的既有檔 (`OrderStatus+Presentation`、`OrderDraft+WriteResult`、`LedgerOrder+OrderMutation`、`LedgerOrder+Samples`) 待另開 change 併回各自型別的主檔；新程式不再新增這類檔。
   - `BLUITestHarness` 的可變 `static var modelContainer` 與 static I/O 函式，待連同 `AppLaunchConfigurator` 的啟動持有關係一起整理。
   - `PersistenceContainer.bootstrap` 以 `static let` 保存 production 容器，違反 kit「正式程式碼不以 `static` 保存 Database 與儲存容器」，待另開 change 改由 App 進入點建立一次、以 `prepareDependencies` 注入 Database，開啟結果直接傳給啟動流程；進入點先以 `RuntimeEnvironment` 判斷，只有正式啟動建立磁碟容器，Preview 沿用 `previewValue`、單元測試不注入、UI 測試依 `-uiTesting` 注入測試資料庫 (`prepareDependencies` 撤不回已開啟的磁碟資料庫)。遷移要驗證 `BuyLedgerApp.init` 與 `AppDelegate` 設定的執行順序、degraded 時的復原與畫面切換，以及 UI 測試 harness 不重複準備同一個依賴。
 

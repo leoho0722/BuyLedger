@@ -52,6 +52,45 @@ struct OrderListFeatureClearFiltersTests {
         #expect(store.state.destination == nil)
     }
 
+    /// 驗證任一或多項條件啟用時按下清除，清除日期、類別與付款方式，保留狀態與搜尋文字，結果仍列出符合條件的訂單
+    ///
+    /// - Parameter filterCase: 已套用的日期、類別與付款方式
+    @Test(arguments: ClearFilterCase.allCases)
+    func clearFiltersTapped_單項或混合條件啟用_還原預設並保留狀態與搜尋(filterCase: ClearFilterCase) async {
+        // Given
+        var state = OrderListFeatureTestSupport.makeClearFiltersState()
+        state.selectedDatePeriod = filterCase.datePeriod
+        state.selectedCategories = filterCase.categories
+        state.selectedPaymentMethod = filterCase.paymentMethod
+        let store = TestStore(initialState: state) {
+            OrderListFeature()
+        } withDependencies: {
+            $0.date = .constant(TestDependencies.fixedNow)
+            $0.calendar = TestDependencies.fixedCalendar
+        }
+
+        // When
+        await store.send(.view(.clearFiltersTapped)) {
+            $0.selectedDatePeriod = .all
+            $0.selectedCategories = []
+            $0.selectedPaymentMethod = nil
+        }
+
+        // Then
+        #expect(store.state.selectedStatus == .status(.purchased))
+        #expect(store.state.searchText == "Alice")
+        #expect(
+            store.state.filteredOrders.map(\.id) == [
+                "restored",
+                "dateOnly",
+                "categoryOnly",
+                "paymentOnly",
+                "matched",
+            ]
+        )
+        #expect(store.state.committedFilterSelection.isActive == false)
+    }
+
     /// 驗證三項篩選已是預設時按下清除，狀態與搜尋都保留，不改變篩選，清除後篩選仍為未啟用 (狀態與搜尋不算在內)
     @Test
     func clearFiltersTapped_三項已是預設_保留狀態與搜尋且不委派() async {
@@ -193,5 +232,35 @@ struct OrderListFeatureClearFiltersTests {
         #expect(store.state.filteredOrders.map(\.id) == ["remaining"])
         #expect(store.state.hasCategoryFilter == false)
         #expect(store.state.committedFilterSelection.isActive == false)
+    }
+}
+
+// MARK: - Nested Types
+
+extension OrderListFeatureClearFiltersTests {
+
+    /// 清除篩選的一組已套用條件
+    struct ClearFilterCase: Sendable {
+
+        /// 三項條件的七種啟用組合，另含多個類別的清空案例
+        static let allCases = [
+            Self(datePeriod: .thisMonth, categories: [], paymentMethod: nil),
+            Self(datePeriod: .all, categories: ["beauty"], paymentMethod: nil),
+            Self(datePeriod: .all, categories: [], paymentMethod: "現金"),
+            Self(datePeriod: .thisMonth, categories: ["beauty"], paymentMethod: nil),
+            Self(datePeriod: .thisMonth, categories: [], paymentMethod: "現金"),
+            Self(datePeriod: .all, categories: ["beauty"], paymentMethod: "現金"),
+            Self(datePeriod: .thisMonth, categories: ["beauty"], paymentMethod: "現金"),
+            Self(datePeriod: .all, categories: ["beauty", "books"], paymentMethod: nil),
+        ]
+
+        /// 已套用日期
+        let datePeriod: OrderDatePeriod
+
+        /// 已套用類別集合
+        let categories: Set<String>
+
+        /// 已套用付款方式
+        let paymentMethod: String?
     }
 }

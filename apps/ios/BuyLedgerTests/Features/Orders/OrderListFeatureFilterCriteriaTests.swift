@@ -1,5 +1,5 @@
 //
-//  OrdersQueryTests.swift
+//  OrderListFeatureFilterCriteriaTests.swift
 //  BuyLedgerTests
 //
 //  Created by Leo Ho on 2026/10/7.
@@ -11,8 +11,8 @@ import Testing
 
 @testable import BuyLedger
 
-/// `OrdersQuery` 的單元測試，逐項斷言各篩選條件、條件交集與日期邊界的行為
-struct OrdersQueryTests {
+/// `OrderListFeature.State` 的 `filteredOrders` 單元測試，逐項斷言各篩選條件、條件交集與日期邊界的行為
+struct OrderListFeatureFilterCriteriaTests {
 
     // MARK: - Properties
 
@@ -171,11 +171,137 @@ struct OrdersQueryTests {
         // Then
         #expect(result.map(\.id) == scenario.expectedIDs)
     }
+
+    /// 驗證多類別條件與狀態取交集，類別集合為空時不限類別、保留未分類的訂單，回傳所有條件相符的訂單
+    ///
+    /// - Parameter testCase: 規格表的狀態篩選、類別集合與訂單識別值
+    @Test(arguments: [
+        StatusCategoryCase(
+            status: OrderStatusFilter.status(.purchased),
+            categories: Set<String>(["beauty"]),
+            expectedIDs: ["O1"]
+        ),
+        StatusCategoryCase(
+            status: .status(.purchased),
+            categories: Set<String>(["beauty", "snacks"]),
+            expectedIDs: ["O1", "O3"]
+        ),
+        StatusCategoryCase(
+            status: .status(.purchased),
+            categories: Set<String>(["books"]),
+            expectedIDs: ["O4"]
+        ),
+        StatusCategoryCase(
+            status: .status(.purchased),
+            categories: Set<String>(),
+            expectedIDs: ["O1", "O3", "O4", "O5"]
+        ),
+        StatusCategoryCase(
+            status: .all,
+            categories: Set<String>(["snacks"]),
+            expectedIDs: ["O2", "O3"]
+        ),
+    ])
+    func filteredOrders_多類別與狀態範例_回傳所有條件相符訂單(testCase: StatusCategoryCase) {
+        // Given
+        let orders = [
+            LedgerOrder.fixture(id: "O1", status: .purchased, categories: ["beauty"]),
+            LedgerOrder.fixture(id: "O2", status: .quoting, categories: ["beauty", "snacks"]),
+            LedgerOrder.fixture(id: "O3", status: .purchased, categories: ["snacks"]),
+            LedgerOrder.fixture(id: "O4", status: .purchased, categories: ["books"]),
+            LedgerOrder.fixture(id: "O5", status: .purchased, categories: []),
+        ]
+        var state = OrderListFeatureTestSupport.makeState(orders: orders)
+        state.selectedStatus = testCase.status
+        state.selectedCategories = testCase.categories
+
+        // When
+        let result = state.filteredOrders
+
+        // Then
+        #expect(result.map(\.id) == testCase.expectedIDs)
+    }
+
+    /// 驗證多選類別與狀態、本月日期區間、付款方式及搜尋文字同時套用時，只保留全部條件都相符的 match-beauty 與 match-books
+    @Test
+    func filteredOrders_多類別結合全部篩選_只保留完整相符訂單() {
+        // Given
+        let orders = [
+            LedgerOrder.fixture(
+                id: "match-beauty",
+                date: TestDependencies.fixedNow,
+                categories: ["beauty"],
+                paymentMethod: "Card"
+            ),
+            LedgerOrder.fixture(
+                id: "match-books",
+                date: TestDependencies.fixedNow,
+                categories: ["books"],
+                paymentMethod: "Card"
+            ),
+            LedgerOrder.fixture(
+                id: "match-other",
+                date: TestDependencies.fixedNow,
+                categories: ["snacks"],
+                paymentMethod: "Card"
+            ),
+            LedgerOrder.fixture(
+                id: "match-status",
+                status: .purchased,
+                date: TestDependencies.fixedNow,
+                categories: ["beauty"],
+                paymentMethod: "Card"
+            ),
+            LedgerOrder.fixture(
+                id: "match-date",
+                date: Date(timeIntervalSince1970: 0),
+                categories: ["beauty"],
+                paymentMethod: "Card"
+            ),
+            LedgerOrder.fixture(
+                id: "match-payment",
+                date: TestDependencies.fixedNow,
+                categories: ["beauty"],
+                paymentMethod: "Cash"
+            ),
+            LedgerOrder.fixture(
+                id: "outside-search",
+                date: TestDependencies.fixedNow,
+                categories: ["beauty"],
+                paymentMethod: "Card"
+            ),
+        ]
+        var state = OrderListFeatureTestSupport.makeState(orders: orders)
+        state.selectedStatus = .status(.confirmed)
+        state.selectedDatePeriod = .thisMonth
+        state.selectedCategories = ["beauty", "books"]
+        state.selectedPaymentMethod = "Card"
+        state.searchText = "match"
+
+        // When
+        let result = state.filteredOrders
+
+        // Then
+        #expect(result.map(\.id) == ["match-beauty", "match-books"])
+    }
 }
 
 // MARK: - Nested Types
 
-extension OrdersQueryTests {
+extension OrderListFeatureFilterCriteriaTests {
+
+    /// 狀態與類別條件及預期訂單識別值的案例
+    struct StatusCategoryCase: Sendable {
+
+        /// 狀態篩選
+        let status: OrderStatusFilter
+
+        /// 選取的商品類別
+        let categories: Set<String>
+
+        /// 規格表列出的訂單識別值
+        let expectedIDs: [String]
+    }
 
     /// 狀態篩選與預期保留的訂單識別值
     struct StatusFilterCase: Sendable {
@@ -296,7 +422,7 @@ extension OrdersQueryTests {
 
 // MARK: - Private Method
 
-private extension OrdersQueryTests {
+private extension OrderListFeatureFilterCriteriaTests {
 
     /// 執行固定時間與 UTC 行事曆的訂單篩選，省略的條件代表未選取
     ///
@@ -319,15 +445,13 @@ private extension OrdersQueryTests {
         var calendar = TestDependencies.fixedCalendar
         calendar.firstWeekday = 1
         calendar.minimumDaysInFirstWeek = 1
-        return OrdersQuery.filteredOrders(
-            orders: orders,
-            selectedStatus: status,
-            selectedDatePeriod: period,
-            selectedCategories: category.map { [$0] } ?? [],
-            selectedPaymentMethod: paymentMethod,
-            searchText: searchText,
-            now: TestDependencies.fixedNow,
-            calendar: calendar
-        )
+        var state = OrderListFeatureTestSupport.makeState(orders: orders)
+        state.dateContext = OrderDateContext(now: TestDependencies.fixedNow, calendar: calendar)
+        state.selectedStatus = status
+        state.selectedDatePeriod = period
+        state.selectedCategories = category.map { [$0] } ?? []
+        state.selectedPaymentMethod = paymentMethod
+        state.searchText = searchText
+        return state.filteredOrders
     }
 }

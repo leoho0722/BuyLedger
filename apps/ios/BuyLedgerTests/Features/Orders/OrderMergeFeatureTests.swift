@@ -11,12 +11,12 @@ import Testing
 
 @testable import BuyLedger
 
-/// `OrderMergeCandidates` 與 `OrderMergeFeature` 的單元測試，涵蓋合併候選的資格、搜尋、分組與日期脈絡
+/// `OrderMergeFeature` 的單元測試，涵蓋合併候選的資格、搜尋、分組與日期脈絡
 struct OrderMergeFeatureTests {
 
     /// 驗證只有同客戶、同幣別、狀態非已合併或已取消，且不是主訂單本身的訂單會列為候選
     @Test
-    func eligible_各種資格組合_只回傳符合資格訂單() {
+    func candidates_各種資格組合_只回傳符合資格訂單() {
         // Given
         let primary = OrderMergeFeatureTestSupport.makeOrder(id: "O1", status: .shipping)
         let orders = [
@@ -28,12 +28,21 @@ struct OrderMergeFeatureTests {
             OrderMergeFeatureTestSupport.makeOrder(id: "O6", status: .purchased, customer: "Bob"),
             OrderMergeFeatureTestSupport.makeOrder(id: "O7", status: .delivered),
         ]
+        let state = withDependencies {
+            $0.uuid = .incrementing
+        } operation: {
+            OrderMergeFeature.State(
+                primary: primary,
+                orders: orders,
+                dateContext: OrderMergeFeatureTestSupport.fixedDateContext()
+            )
+        }
 
         // When
-        let eligible = OrderMergeCandidates.eligible(for: primary, in: orders)
+        let candidates = state.candidates
 
         // Then
-        #expect(eligible.map(\.id) == ["O2", "O7"])
+        #expect(candidates.map(\.id) == ["O2", "O7"])
     }
 
     /// 驗證輸入搜尋文字後，候選區段即時篩選，只保留商品名稱符合的訂單

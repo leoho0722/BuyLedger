@@ -5,6 +5,7 @@
 //  Created by Leo Ho on 2026/10/9.
 //
 
+import ComposableArchitecture
 import Foundation
 import Testing
 
@@ -100,11 +101,61 @@ struct OrderListFeatureFilterLabelsTests {
         // Then
         #expect(hasPaymentMethodFilter == true)
     }
+
+    /// 驗證主檔或訂單任一處有非空白類別時，`hasAvailableCategories` 回傳 `true`，全為空白或皆無時回傳 `false`
+    ///
+    /// - Parameter testCase: 主檔類別、訂單類別與預期可用狀態的案例
+    @Test(arguments: [
+        AvailableCategoriesCase(catalogCategories: [], orderCategories: [], isAvailable: false),
+        AvailableCategoriesCase(
+            catalogCategories: ["beauty"],
+            orderCategories: [],
+            isAvailable: true
+        ),
+        AvailableCategoriesCase(
+            catalogCategories: [],
+            orderCategories: ["  ", "\n\t"],
+            isAvailable: false
+        ),
+        AvailableCategoriesCase(
+            catalogCategories: [],
+            orderCategories: ["snacks"],
+            isAvailable: true
+        ),
+    ])
+    func hasAvailableCategories_主檔與訂單類別組合_依是否有非空白類別回傳(testCase: AvailableCategoriesCase) {
+        // Given
+        let state = OrderListFeatureTestSupport.makeState(orders: [
+            LedgerOrder.fixture(id: "O1", categories: testCase.orderCategories),
+        ])
+        state.$lookupCatalog = SharedReader(
+            value: LookupCatalog(categories: testCase.catalogCategories)
+        )
+
+        // When
+        let hasAvailableCategories = state.hasAvailableCategories
+
+        // Then
+        #expect(hasAvailableCategories == testCase.isAvailable)
+    }
 }
 
 // MARK: - Nested Types
 
 extension OrderListFeatureFilterLabelsTests {
+
+    /// 主檔與訂單類別組合及是否有可用類別的案例
+    struct AvailableCategoriesCase: Sendable {
+
+        /// 主檔類別清單
+        let catalogCategories: [String]
+
+        /// 訂單商品類別清單
+        let orderCategories: [String]
+
+        /// 是否存在可用商品類別
+        let isAvailable: Bool
+    }
 
     /// 類別觸發鈕標題的測試案例，含已選類別、顯示語言與預期結果
     struct CategoryFilterTitleCase: Sendable {

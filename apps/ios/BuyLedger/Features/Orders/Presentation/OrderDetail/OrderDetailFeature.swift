@@ -46,11 +46,53 @@ struct OrderDetailFeature {
         }
 
         /// 成本圖表使用的金額與語意色調
-        var costComponents: [OrderCostBreakdown.Component] {
+        var costComponents: [CostComponent] {
             guard let order else {
                 return []
             }
-            return OrderCostBreakdown.components(for: order)
+            let summary = order.summary
+            let codDomesticShipping = order.isCashOnDelivery ? order.domesticShipping : 0
+            let codInternationalShipping = order.isCashOnDelivery ? order.internationalShipping : 0
+            let codForeignDomesticShipping = order.isCashOnDelivery
+                ? order.foreignDomesticShipping : 0
+            return [
+                CostComponent(
+                    title: "orders.detail.label.itemCost",
+                    value: order.itemCost,
+                    tone: .accent
+                ),
+                CostComponent(
+                    title: "orders.detail.label.cardFee",
+                    value: summary.cardFee,
+                    tone: .orange
+                ),
+                CostComponent(
+                    title: "orders.detail.label.platformFee",
+                    value: summary.platformFee,
+                    tone: .teal
+                ),
+                CostComponent(
+                    title: "orders.detail.label.paymentProcessingFee",
+                    value: summary.paymentFee,
+                    tone: .purple
+                ),
+                CostComponent(
+                    title: "orders.detail.label.localShipping",
+                    value: codDomesticShipping,
+                    tone: .indigo
+                ),
+                CostComponent(
+                    title: "orders.detail.label.internationalShipping",
+                    value: codInternationalShipping,
+                    tone: .pink
+                ),
+                CostComponent(
+                    title: "orders.detail.label.foreignLocalShipping",
+                    value: codForeignDomesticShipping,
+                    tone: .yellow
+                ),
+            ]
+                .filter { $0.value > 0 }
         }
 
         /// 訂單來源去除前後空白後的文字，空白時顯示空狀態符號
@@ -61,13 +103,13 @@ struct OrderDetailFeature {
 
         /// 商品類別去除空白後以「、」串接的文字，沒有有效類別時顯示空狀態符號
         var categoriesText: String {
-            let names = Self.validNames(order?.categories ?? [])
+            let names = validNames(order?.categories ?? [])
             return names.isEmpty ? "—" : names.joined(separator: "、")
         }
 
         /// 開團名稱去除空白後以「、」串接的文字；沒有有效開團時為 `nil`，畫面改顯示未歸團
         var campaignNamesText: String? {
-            let names = Self.validNames(order?.campaignNames ?? [])
+            let names = validNames(order?.campaignNames ?? [])
             return names.isEmpty ? nil : names.joined(separator: "、")
         }
 
@@ -105,11 +147,54 @@ struct OrderDetailFeature {
             self._orders = orders
         }
 
+        /// 一項成本的標題、金額與語意色調
+        struct CostComponent: Equatable, Identifiable, Sendable {
+
+            /// 成本項目的本地化標題
+            let title: LocalizedStringResource
+
+            /// 成本項目金額
+            let value: Decimal
+
+            /// 畫面應使用的色調
+            let tone: Tone
+
+            /// 成本項目使用的語意色調，由畫面轉成色盤顏色
+            enum Tone: Equatable, Sendable {
+
+                /// 商品金額的強調色調
+                case accent
+
+                /// 刷卡手續費的橘色色調
+                case orange
+
+                /// 平台手續費的藍綠色色調
+                case teal
+
+                /// 金流手續費的紫色色調
+                case purple
+
+                /// 國內運費的靛色色調
+                case indigo
+
+                /// 國際運費的粉紅色色調
+                case pink
+
+                /// 外國國內運費的黃色色調
+                case yellow
+            }
+
+            /// 以本地化標題的 key 識別成本項目
+            var id: String {
+                title.key
+            }
+        }
+
         /// 去除前後空白並排除空白名稱，保留原有順序
         ///
         /// - Parameter names: 原始名稱
         /// - Returns: 去除空白後仍有內容的名稱
-        private static func validNames(_ names: [String]) -> [String] {
+        private func validNames(_ names: [String]) -> [String] {
             names
                 .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
                 .filter { !$0.isEmpty }

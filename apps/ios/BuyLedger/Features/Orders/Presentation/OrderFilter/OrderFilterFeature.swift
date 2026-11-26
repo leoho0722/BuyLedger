@@ -265,7 +265,7 @@ private extension OrderFilterFeature {
             return .none
 
         case .view(.filterPendingDatePeriodSelected(let period)):
-            OrdersFilterOperations.filterPendingDatePeriodSelected(period, state: &state)
+            state.pendingFilterSelection.datePeriod = period
             return .none
 
         case .view(.filterPendingCategoryToggled(let category)):
@@ -287,7 +287,7 @@ private extension OrderFilterFeature {
             return .none
 
         case .view(.filterPendingPaymentMethodSelected(let paymentMethod)):
-            OrdersFilterOperations.filterPendingPaymentMethodSelected(paymentMethod, state: &state)
+            state.pendingFilterSelection.paymentMethod = paymentMethod
             return .none
 
         case .view(.filterClearTapped):
@@ -306,16 +306,18 @@ private extension OrderFilterFeature {
             return .send(.delegate(.applied(state.pendingFilterSelection)))
 
         case .view(.filterCancelTapped):
-            guard let delegate = OrdersFilterOperations.filterCancelTapped(state: &state) else {
+            if state.hasUnappliedFilterChanges {
+                state.destination = .discardConfirmation()
                 return .none
+            } else {
+                return .send(.delegate(.cancelled))
             }
-            return .send(.delegate(delegate))
 
         case .delegate:
             return .none
 
         case .destination(.presented(.alert(.discard))):
-            OrdersFilterOperations.filterDiscardConfirmed(state: &state)
+            state.pendingFilterSelection = state.committedFilterSelection
             return .send(.delegate(.cancelled))
 
         case .destination:

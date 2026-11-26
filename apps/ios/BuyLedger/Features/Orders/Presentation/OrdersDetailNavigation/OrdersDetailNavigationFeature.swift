@@ -34,7 +34,14 @@ struct OrdersDetailNavigationFeature {
         ///
         /// - Parameter orderID: 要顯示的訂單識別值
         mutating func showDetail(orderID: LedgerOrder.ID) {
-            OrdersDetailSelection.showDetail(orderID: orderID, orders: orders, path: &path)
+            guard orders.wrappedValue.contains(where: { $0.id == orderID }) else {
+                return
+            }
+            if path.count == 1, path.last?.detail?.orderID == orderID {
+                return
+            }
+            path.removeAll()
+            path.append(.detail(OrderDetailFeature.State(orderID: orderID, orders: orders)))
         }
 
         /// 清空所有詳情路徑，回到訂單根清單
@@ -50,20 +57,23 @@ struct OrdersDetailNavigationFeature {
                 path.popDetail(orderID: id)
             }
             if outcome.shouldPopUnavailableDetails {
-                popUnavailable(orders: orders.wrappedValue)
+                popUnavailable()
             }
         }
 
         /// 載入完成後只移除已不存在訂單的詳情
         mutating func applyLoadedOrders() {
-            popUnavailable(orders: orders.wrappedValue)
+            popUnavailable()
         }
 
         /// 移除已不存在訂單的詳情，保留仍存在元素的識別值
-        ///
-        /// - Parameter orders: 目前可用的訂單快照
-        private mutating func popUnavailable(orders: [LedgerOrder]) {
-            OrdersDetailSelection.popUnavailable(orders: orders, path: &path)
+        private mutating func popUnavailable() {
+            let availableIDs = Set(orders.wrappedValue.map(\.id))
+            let removedIDs = path.compactMap { $0.detail?.orderID }
+                .filter { !availableIDs.contains($0) }
+            for id in removedIDs {
+                path.popDetail(orderID: id)
+            }
         }
     }
 

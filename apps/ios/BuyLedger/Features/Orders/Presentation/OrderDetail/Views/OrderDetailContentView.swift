@@ -30,7 +30,7 @@ struct OrderDetailContentView: View {
     let categoriesText: String
 
     /// 詳情 State 提供的成本項目
-    let costComponents: [OrderCostBreakdown.Component]
+    let costComponents: [OrderDetailFeature.State.CostComponent]
 
     /// 是否有卡折抵或補款金額，決定是否顯示無卡明細卡片
     let hasCardlessAdjustments: Bool

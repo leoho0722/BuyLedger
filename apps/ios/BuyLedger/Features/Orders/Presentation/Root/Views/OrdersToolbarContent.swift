@@ -13,11 +13,11 @@ struct OrdersToolbarContent: ToolbarContent {
 
     // MARK: - Properties
 
-    /// 目前是否已全選篩選結果，由清單狀態計算後傳入
-    let isAllFilteredSelected: Bool
-
     /// 套用篩選後的訂單識別值，用於顯示筆數
     let filteredIDs: [LedgerOrder.ID]
+
+    /// 目前是否已全選篩選結果，由清單狀態計算後傳入
+    let isAllFilteredSelected: Bool
 
     /// 畫面的狀態與事件來源，由父層建立後傳入
     let store: StoreOf<OrderListFeature>
@@ -72,7 +72,7 @@ private extension OrdersToolbarContent {
     var batchStatusMenu: some View {
         Menu {
             // 「已合併」僅能由合併流程寫入，批次目標清單一律排除
-            ForEach(OrdersBatchOperations.targetStatuses()) { status in
+            ForEach(store.batchTargetStatuses) { status in
                 Button(status.title) {
                     store.send(.view(.batchStatusChanged(status)))
                 }
@@ -101,6 +101,19 @@ private extension OrdersToolbarContent {
             .accessibilityIdentifier(BLAccessibilityID.Orders.orderCountLabel)
     }
 
+    /// 顯示 AI 總結與多選模式入口
+    var moreMenu: some View {
+        Menu {
+            aiSummaryButton
+
+            selectionModeButton
+        } label: {
+            Image(systemName: "ellipsis.circle")
+        }
+        .accessibilityLabel("orders.detail.label.moreActions")
+        .accessibilityIdentifier(BLAccessibilityID.Orders.batchMenuButton)
+    }
+
     /// 建立目前篩選結果的 AI 總結，沒有結果時停用
     var aiSummaryButton: some View {
         Button {
@@ -123,19 +136,6 @@ private extension OrdersToolbarContent {
         .accessibilityIdentifier(BLAccessibilityID.Orders.selectionModeButton)
     }
 
-    /// 顯示 AI 總結與多選模式入口
-    var moreMenu: some View {
-        Menu {
-            aiSummaryButton
-
-            selectionModeButton
-        } label: {
-            Image(systemName: "ellipsis.circle")
-        }
-        .accessibilityLabel("orders.detail.label.moreActions")
-        .accessibilityIdentifier(BLAccessibilityID.Orders.batchMenuButton)
-    }
-
     /// 開啟新增訂單表單
     var newOrderButton: some View {
         Button {
@@ -155,8 +155,8 @@ private extension OrdersToolbarContent {
         Color.clear
             .toolbar {
                 OrdersToolbarContent(
-                    isAllFilteredSelected: false,
                     filteredIDs: [],
+                    isAllFilteredSelected: false,
                     store: Store(
                         initialState: OrderListFeature.State(orders: SharedReader(value: []))
                     ) {

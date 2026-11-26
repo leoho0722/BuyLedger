@@ -140,7 +140,7 @@ paths:
 - **多個輸入欄不共用同一個 Bool 焦點**：共用時換欄不會產生 `false` 到 `true` 的轉換，輸入欄判斷不出自己取得焦點，`BLNumberField` 不會清空，輸入會插進原值。每欄以列舉的一個值表示 (參考 `QuoteFeature.State.focusedField`)。
 - **跨欄位限制以檢核訊息提示並停用儲存，reducer 不在輸入時改寫另一欄**：數字欄逐字寫回，夾限會在輸入中途把另一欄改成中途值；存檔時的正規化 (`LedgerOrder.applyingPaymentMethodFlags`) 保留為其他寫入路徑的防線。
     - 參考 `OrderEditFeature.State.isCardlessDeductionExceeded` 與收款區段底部的紅字。
-- **輸入會改變清單內容的 `TextField` 不放 `List` 的 section header**：內容變動時 header 會重建，輸入一個字就失焦、鍵盤收起；改放獨立 section 的普通列並給固定 `.id` (參考 `OrderCategoryFilterRows.SearchRow` 的類別搜尋)。
+- **輸入會改變清單內容的 `TextField` 不放 `List` 的 section header**：內容變動時 header 會重建，輸入一個字就失焦、鍵盤收起；改放獨立 section 的普通列並給固定 `.id` (參考 `OrderCategorySearchRow` 的類別搜尋)。
     - insetGrouped 會以儲存格圓角遮罩列的內容與背景，沒有公開 API 可關閉；列內灰底改用 `Capsule`，與儲存格輪廓一致。
 - **數字鍵盤工具列只放一個「完成」**，不加上一欄／下一欄箭頭。
     - 只在焦點位於數字欄時顯示 (參考 `OrderEditFeature.State.isNumericFieldFocused`)，整個畫面只有數字欄時才可無條件顯示；完成鍵以 store binding 把 `focusedField` 設為 `nil`。

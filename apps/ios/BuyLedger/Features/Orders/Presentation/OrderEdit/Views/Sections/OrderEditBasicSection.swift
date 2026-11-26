@@ -90,7 +90,9 @@ private extension OrderEditBasicSection {
                     Text("orders.edit.label.selectCategories")
                 } else {
                     Text(
-                        verbatim: OrderEditDraftOperations.categoriesDisplayText(draft: store.draft)
+                        verbatim: store.draft.categories.formatted(
+                            .ideographicCommaList(omitsBlank: false)
+                        )
                     )
                 }
             }

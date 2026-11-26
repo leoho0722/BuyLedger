@@ -101,18 +101,13 @@ struct BLUITestSeedCategoryFilterTests {
     func seed_本月信用卡選美妝與書籍_回傳四筆() throws {
         // Given
         let seeded = try readBack(.categoryFilter)
+        var state = OrderListFeatureTestSupport.makeState(orders: seeded.orders)
+        state.selectedDatePeriod = .thisMonth
+        state.selectedCategories = ["美妝", "書籍"]
+        state.selectedPaymentMethod = "信用卡"
 
         // When
-        let result = OrdersQuery.filteredOrders(
-            orders: seeded.orders,
-            selectedStatus: .all,
-            selectedDatePeriod: .thisMonth,
-            selectedCategories: ["美妝", "書籍"],
-            selectedPaymentMethod: "信用卡",
-            searchText: "",
-            now: TestDependencies.fixedNow,
-            calendar: TestDependencies.fixedCalendar
-        )
+        let result = state.filteredOrders
 
         // Then
         #expect(
@@ -132,18 +127,10 @@ struct BLUITestSeedCategoryFilterTests {
     func seed_不限條件_回傳全部十筆() throws {
         // Given
         let seeded = try readBack(.categoryFilter)
+        let state = OrderListFeatureTestSupport.makeState(orders: seeded.orders)
 
         // When
-        let result = OrdersQuery.filteredOrders(
-            orders: seeded.orders,
-            selectedStatus: .all,
-            selectedDatePeriod: .all,
-            selectedCategories: [],
-            selectedPaymentMethod: nil,
-            searchText: "",
-            now: TestDependencies.fixedNow,
-            calendar: TestDependencies.fixedCalendar
-        )
+        let result = state.filteredOrders
 
         // Then
         #expect(result.count == 10)
@@ -263,9 +250,9 @@ private extension BLUITestSeedCategoryFilterTests {
     /// - Returns: 開團中與已收單分組
     func groups(of seeded: SeededDataset) -> [OrderCategoryGroups.Group] {
         OrderCategoryGroups.groups(
-            categories: seeded.categories,
             orders: seeded.orders,
             campaigns: seeded.campaigns,
+            catalog: LookupCatalog(categories: seeded.categories),
             context: OrderDateContext(
                 now: TestDependencies.fixedNow,
                 calendar: TestDependencies.fixedCalendar

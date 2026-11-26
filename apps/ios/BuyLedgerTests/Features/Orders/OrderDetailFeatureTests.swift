@@ -123,6 +123,17 @@ struct OrderDetailFeatureTests {
                 "orders.detail.label.foreignLocalShipping",
             ]
         )
+        #expect(
+            components.map(\.id) == [
+                "orders.detail.label.itemCost",
+                "orders.detail.label.cardFee",
+                "orders.detail.label.platformFee",
+                "orders.detail.label.paymentProcessingFee",
+                "orders.detail.label.localShipping",
+                "orders.detail.label.internationalShipping",
+                "orders.detail.label.foreignLocalShipping",
+            ]
+        )
         #expect(components.map(\.value) == [100, 10, 20, 30, 11, 22, 33])
         #expect(
             components.map(\.tone) == [.accent, .orange, .teal, .purple, .indigo, .pink, .yellow]

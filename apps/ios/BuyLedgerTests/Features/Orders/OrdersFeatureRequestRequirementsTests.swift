@@ -1,5 +1,5 @@
 //
-//  OrdersContainerPlanTests.swift
+//  OrdersFeatureRequestRequirementsTests.swift
 //  BuyLedgerTests
 //
 //  Created by Leo Ho on 2026/10/9.
@@ -9,8 +9,8 @@ import Testing
 
 @testable import BuyLedger
 
-/// `OrdersContainerPlan` 的單元測試，涵蓋請求所需的表單識別值與日期脈絡
-struct OrdersContainerPlanTests {
+/// `OrdersFeature.State` 的單元測試，涵蓋請求所需的表單識別值與日期脈絡
+struct OrdersFeatureRequestRequirementsTests {
 
     /// 驗證各種請求是否需要表單識別值，新增與有效編輯需要，合併、刪除與狀態變更等不需要
     ///
@@ -18,10 +18,10 @@ struct OrdersContainerPlanTests {
     @Test(arguments: FormIDCase.allCases)
     func requiresFormID_請求種類_依規則決定是否需要表單識別值(scenario: FormIDCase) {
         // Given
-        let state = OrdersContainerPlanTestSupport.makeState(orders: [LedgerOrder.fixture(id: "A")])
+        let state = OrdersFeatureTestSupport.makeState(orders: [LedgerOrder.fixture(id: "A")])
 
         // When
-        let isRequired = OrdersContainerPlan.requiresFormID(scenario.request, state: state)
+        let isRequired = state.requiresFormID(scenario.request)
 
         // Then
         #expect(isRequired == scenario.isFormIDRequired)
@@ -33,10 +33,10 @@ struct OrdersContainerPlanTests {
     @Test(arguments: DateContextCase.allCases)
     func requiresDateContext_請求種類_依規則決定是否需要日期脈絡(scenario: DateContextCase) {
         // Given
-        let state = OrdersContainerPlanTestSupport.makeRuleState()
+        let state = OrdersFeatureTestSupport.makeRuleState()
 
         // When
-        let isRequired = OrdersContainerPlan.requiresDateContext(scenario.request, state: state)
+        let isRequired = state.requiresDateContext(scenario.request)
 
         // Then
         #expect(isRequired == scenario.isDateContextRequired)
@@ -46,14 +46,14 @@ struct OrdersContainerPlanTests {
     @Test
     func requiresDateContext_清單已有日期脈絡_合併不需要() {
         // Given
-        var state = OrdersContainerPlanTestSupport.makeRuleState()
+        var state = OrdersFeatureTestSupport.makeRuleState()
         state.list.dateContext = OrderDateContext(
-            now: OrdersContainerPlanTestSupport.now,
-            calendar: OrdersContainerPlanTestSupport.calendar
+            now: OrdersFeatureTestSupport.now,
+            calendar: OrdersFeatureTestSupport.calendar
         )
 
         // When
-        let isRequired = OrdersContainerPlan.requiresDateContext(.merge("A"), state: state)
+        let isRequired = state.requiresDateContext(.merge("A"))
 
         // Then
         #expect(isRequired == false)
@@ -62,7 +62,7 @@ struct OrdersContainerPlanTests {
 
 // MARK: - Nested Types
 
-extension OrdersContainerPlanTests {
+extension OrdersFeatureRequestRequirementsTests {
 
     /// 操作請求與預期是否需要表單識別值的測試案例
     struct FormIDCase: Sendable {

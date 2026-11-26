@@ -147,22 +147,22 @@ struct ProjectionWriteBoundaryGuardsTests {
             expectedCount: 1
         ),
         ProjectionWriteBoundaryScenario(
-            relativePath: "Features/Orders/Presentation/OrderList/Operations/OrdersBatchOperations.swift",
+            relativePath: "Features/Orders/Presentation/OrderList/OrderListFeature.swift",
             source: "state.$orders.withLock { $0 = [] }",
             expectedCount: 1
         ),
         ProjectionWriteBoundaryScenario(
-            relativePath: "Features/Orders/Presentation/OrderList/Operations/OrdersBatchOperations.swift",
+            relativePath: "Features/Orders/Presentation/OrderList/OrderListFeature.swift",
             source: "OrdersFeature.State(orders: orders)",
             expectedCount: 0
         ),
         ProjectionWriteBoundaryScenario(
-            relativePath: "Features/Orders/Presentation/Root/Plans/OrdersContainerPlan+Requests.swift",
+            relativePath: "Features/Orders/Presentation/Root/Plans/OrdersRequestOutcome.swift",
             source: "state.$orders.withLock { $0 = [] }",
             expectedCount: 1
         ),
         ProjectionWriteBoundaryScenario(
-            relativePath: "Features/Orders/Presentation/Root/Plans/OrdersContainerPlan+Requests.swift",
+            relativePath: "Features/Orders/Presentation/Root/Plans/OrdersRequestOutcome.swift",
             source: "OrdersFeature.State(orders: orders)",
             expectedCount: 0
         ),
