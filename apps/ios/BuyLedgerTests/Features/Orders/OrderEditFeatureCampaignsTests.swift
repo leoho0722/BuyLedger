@@ -18,7 +18,7 @@ struct OrderEditFeatureCampaignsTests {
     @Test
     func campaignsDisplayText_未選開團_呈現為未歸團() {
         // Given
-        let state = OrderEditFeature.State(id: UUID(0), currentDate: TestDependencies.fixedNow)
+        let state = OrderEditFeature.State(id: UUID(0), currentDate: TestEnvironment.fixedNow)
 
         // When
         let display = state.campaignsDisplayText
@@ -31,7 +31,7 @@ struct OrderEditFeatureCampaignsTests {
     @Test
     func campaignsDisplayText_已選多個開團_保留名稱並以頓號串接() {
         // Given
-        var state = OrderEditFeature.State(id: UUID(0), currentDate: TestDependencies.fixedNow)
+        var state = OrderEditFeature.State(id: UUID(0), currentDate: TestEnvironment.fixedNow)
         state.draft.campaignNames = ["三月日本團", "四月韓國團"]
 
         // When
@@ -45,7 +45,7 @@ struct OrderEditFeatureCampaignsTests {
     @Test
     func campaignsDisplayText_英文開團名稱等於本地化鍵_保留原始名稱() {
         // Given
-        var state = OrderEditFeature.State(id: UUID(0), currentDate: TestDependencies.fixedNow)
+        var state = OrderEditFeature.State(id: UUID(0), currentDate: TestEnvironment.fixedNow)
         state.draft.campaignNames = ["orders.detail.label.unassigned"]
 
         // When
@@ -62,8 +62,8 @@ struct OrderEditFeatureCampaignsTests {
         let campaign = Campaign(
             id: "C1",
             name: "今天團",
-            openDate: TestDependencies.fixedNow,
-            closeDate: TestDependencies.fixedNow,
+            openDate: TestEnvironment.fixedNow,
+            closeDate: TestEnvironment.fixedNow,
             status: .ongoing,
             settledDate: nil,
             notes: ""
@@ -81,10 +81,10 @@ struct OrderEditFeatureCampaignsTests {
         let state = OrderEditFeature.State(
             id: UUID(0),
             options: orders.makeEditOptions(
-                now: TestDependencies.fixedNow,
-                calendar: TestDependencies.fixedCalendar
+                now: TestEnvironment.fixedNow,
+                calendar: TestEnvironment.fixedCalendar()
             ),
-            currentDate: TestDependencies.fixedNow
+            currentDate: TestEnvironment.fixedNow
         )
 
         // Then
@@ -98,8 +98,8 @@ struct OrderEditFeatureCampaignsTests {
         let yesterdayCampaign = Campaign(
             id: "C1",
             name: "昨天團",
-            openDate: TestDependencies.fixedNow.addingTimeInterval(-172_800),
-            closeDate: TestDependencies.fixedNow.addingTimeInterval(-86_400),
+            openDate: TestEnvironment.fixedNow.addingTimeInterval(-172_800),
+            closeDate: TestEnvironment.fixedNow.addingTimeInterval(-86_400),
             status: .ongoing,
             settledDate: nil,
             notes: ""
@@ -107,8 +107,8 @@ struct OrderEditFeatureCampaignsTests {
         let todayCampaign = Campaign(
             id: "C2",
             name: "今天團",
-            openDate: TestDependencies.fixedNow,
-            closeDate: TestDependencies.fixedNow,
+            openDate: TestEnvironment.fixedNow,
+            closeDate: TestEnvironment.fixedNow,
             status: .ongoing,
             settledDate: nil,
             notes: ""
@@ -126,10 +126,10 @@ struct OrderEditFeatureCampaignsTests {
         let state = OrderEditFeature.State(
             id: UUID(0),
             options: orders.makeEditOptions(
-                now: TestDependencies.fixedNow,
-                calendar: TestDependencies.fixedCalendar
+                now: TestEnvironment.fixedNow,
+                calendar: TestEnvironment.fixedCalendar()
             ),
-            currentDate: TestDependencies.fixedNow
+            currentDate: TestEnvironment.fixedNow
         )
 
         // Then
@@ -139,20 +139,20 @@ struct OrderEditFeatureCampaignsTests {
     /// 驗證選取開團時，草稿的開團歸屬改為所選的單一開團，選取空白則清空歸屬
     ///
     /// - Parameter testCase: 測試輸入與字面值預期結果
-    @Test(arguments: [
-        CampaignSelectionCase(selection: "", expected: []),
-        CampaignSelectionCase(selection: "三月日本團", expected: ["三月日本團"]),
-    ])
+    @Test(
+        .dependencies(TestEnvironment.fixDateEnvironment),
+        arguments: [
+            CampaignSelectionCase(selection: "", expected: []),
+            CampaignSelectionCase(selection: "三月日本團", expected: ["三月日本團"]),
+        ]
+    )
     @MainActor
     func pickers_選取開團名稱_空白清空或有效名稱改為單一開團(testCase: CampaignSelectionCase) async {
         // Given
-        var initial = OrderEditFeature.State(id: UUID(0), currentDate: TestDependencies.fixedNow)
+        var initial = OrderEditFeature.State(id: UUID(0), currentDate: TestEnvironment.fixedNow)
         initial.draft.campaignNames = ["四月韓國團"]
         let store = TestStore(initialState: initial) {
             OrderEditFeature()
-        } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
         }
 
         // When
@@ -168,28 +168,28 @@ struct OrderEditFeatureCampaignsTests {
     /// 驗證切換開團時，未選取的開團附加到清單末端，已選取的開團移除，其餘選取維持不變
     ///
     /// - Parameter testCase: 開團切換的起始選取、切換項目與預期結果
-    @Test(arguments: [
-        CampaignToggleCase(
-            initialCampaigns: ["四月韓國團"],
-            campaign: "三月日本團",
-            expected: ["四月韓國團", "三月日本團"]
-        ),
-        CampaignToggleCase(
-            initialCampaigns: ["四月韓國團", "三月日本團"],
-            campaign: "四月韓國團",
-            expected: ["三月日本團"]
-        ),
-    ])
+    @Test(
+        .dependencies(TestEnvironment.fixDateEnvironment),
+        arguments: [
+            CampaignToggleCase(
+                initialCampaigns: ["四月韓國團"],
+                campaign: "三月日本團",
+                expected: ["四月韓國團", "三月日本團"]
+            ),
+            CampaignToggleCase(
+                initialCampaigns: ["四月韓國團", "三月日本團"],
+                campaign: "四月韓國團",
+                expected: ["三月日本團"]
+            ),
+        ]
+    )
     @MainActor
     func pickers_切換開團未選或已選_加入或移除選取(testCase: CampaignToggleCase) async {
         // Given
-        var initial = OrderEditFeature.State(id: UUID(0), currentDate: TestDependencies.fixedNow)
+        var initial = OrderEditFeature.State(id: UUID(0), currentDate: TestEnvironment.fixedNow)
         initial.draft.campaignNames = testCase.initialCampaigns
         let store = TestStore(initialState: initial) {
             OrderEditFeature()
-        } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
         }
 
         // When
@@ -203,16 +203,13 @@ struct OrderEditFeatureCampaignsTests {
     }
 
     /// 驗證尚未開啟選擇器時，點選開團按鈕會推入開團選擇器，並把 `pickerRoute` 設為 `.campaign`
-    @Test
+    @Test(.dependencies(TestEnvironment.fixDateEnvironment))
     @MainActor
     func pickers_點選開團按鈕時尚未開啟選擇器_推入開團選擇器() async {
         // Given
-        let initial = OrderEditFeature.State(id: UUID(0), currentDate: TestDependencies.fixedNow)
+        let initial = OrderEditFeature.State(id: UUID(0), currentDate: TestEnvironment.fixedNow)
         let store = TestStore(initialState: initial) {
             OrderEditFeature()
-        } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
         }
 
         // When

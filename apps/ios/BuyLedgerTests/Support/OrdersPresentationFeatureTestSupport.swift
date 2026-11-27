@@ -43,7 +43,7 @@ extension OrdersPresentationFeatureTestSupport {
         id: UUID = UUID(0),
         original: LedgerOrder? = nil
     ) -> OrderEditFeature.State {
-        OrderEditFeature.State(original: original, id: id, currentDate: TestDependencies.fixedNow)
+        OrderEditFeature.State(original: original, id: id, currentDate: TestEnvironment.fixedNow)
     }
 
     /// 建立寫入失敗的一次性提示，只有「知道了」按鈕
@@ -125,8 +125,8 @@ extension OrdersPresentationFeatureTestSupport {
                     primary: primary,
                     orders: [primary, secondary],
                     dateContext: OrderDateContext(
-                        now: TestDependencies.fixedNow,
-                        calendar: TestDependencies.fixedCalendar
+                        now: TestEnvironment.fixedNow,
+                        calendar: TestEnvironment.fixedCalendar()
                     )
                 )
             )

@@ -67,7 +67,7 @@ extension LookupServiceTestSupport {
             customer: LedgerCustomer(name: "付款測試", initials: "PM", tier: .regular),
             status: .delivered,
             currency: .twd,
-            date: TestDependencies.fixedNow,
+            date: TestEnvironment.fixedNow,
             items: [
                 LedgerOrderItem(
                     id: UUID(0),

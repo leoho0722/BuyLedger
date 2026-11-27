@@ -22,7 +22,7 @@ struct OrdersPresentationFeatureTransitionTests {
         customer: LedgerCustomer(name: "測試客戶", initials: "TC", tier: .regular),
         status: .confirmed,
         currency: .twd,
-        date: TestDependencies.fixedNow,
+        date: TestEnvironment.fixedNow,
         items: [],
         itemCost: 0,
         domesticShipping: 0,

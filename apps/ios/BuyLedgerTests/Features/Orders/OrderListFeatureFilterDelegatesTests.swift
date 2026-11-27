@@ -14,7 +14,7 @@ import Testing
 struct OrderListFeatureFilterDelegatesTests {
 
     /// 驗證套用 beauty 與 books 後，清單只列出符合的 books 與 beauty，已排除的 outside 不再列出，不委派任何請求
-    @Test
+    @Test(.dependencies(TestEnvironment.fixDateEnvironment))
     @MainActor
     func destination_套用多類別_只列出符合的訂單() async {
         // Given
@@ -29,9 +29,6 @@ struct OrderListFeatureFilterDelegatesTests {
         }
         let store = TestStore(initialState: state) {
             OrderListFeature()
-        } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
         }
 
         // When
@@ -53,7 +50,7 @@ struct OrderListFeatureFilterDelegatesTests {
     }
 
     /// 驗證提交的類別集合與已套用的相同 (僅排列不同) 時，清單接收套用結果並關閉篩選面板，已套用類別保持不變，不委派任何請求
-    @Test
+    @Test(.dependencies(TestEnvironment.fixDateEnvironment))
     @MainActor
     func destination_多類別集合相同_關閉且保留類別() async {
         // Given
@@ -68,9 +65,6 @@ struct OrderListFeatureFilterDelegatesTests {
         }
         let store = TestStore(initialState: state) {
             OrderListFeature()
-        } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
         }
 
         // When
@@ -91,7 +85,7 @@ struct OrderListFeatureFilterDelegatesTests {
     }
 
     /// 驗證套用三欄篩選時，日期、類別與付款方式寫入清單，狀態與搜尋保留，並關閉篩選面板
-    @Test
+    @Test(.dependencies(TestEnvironment.fixDateEnvironment))
     @MainActor
     func destination_套用三欄篩選_保留狀態搜尋並關閉目的地() async {
         // Given
@@ -108,9 +102,6 @@ struct OrderListFeatureFilterDelegatesTests {
         }
         let store = TestStore(initialState: state) {
             OrderListFeature()
-        } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
         }
 
         // When
@@ -135,7 +126,7 @@ struct OrderListFeatureFilterDelegatesTests {
     }
 
     /// 驗證篩選面板開啟時改清單的日期，面板的已套用日期同步為本月，暫存日期維持全部並視為有未套用變更
-    @Test
+    @Test(.dependencies(TestEnvironment.fixDateEnvironment))
     @MainActor
     func datePeriodSelected_篩選面板開啟中_同步子層已套用值() async {
         // Given
@@ -143,9 +134,6 @@ struct OrderListFeatureFilterDelegatesTests {
         state.destination = .filterSheet(OrderFilterFeatureTestSupport.makeState(for: state))
         let store = TestStore(initialState: state) {
             OrderListFeature()
-        } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
         }
 
         // When

@@ -22,57 +22,55 @@ struct SnapshotPaymentMethodManagementTests {
     @Test
     func lookupManagementView_付款方式已載入_顯示分類旗標與說明() async {
         await LookupCatalog.withIsolatedStorage {
-            TestDependencies.withFixedNow {
-                // Given
-                var state = PaymentMethodManagementFeature.State()
-                state.$catalog.withLock {
-                    $0.paymentMethods = [
-                        PaymentMethodInfo(
-                            name: "信用卡",
-                            isCardless: false,
-                            isBankTransfer: false,
-                            isCashOnDelivery: false
-                        ),
-                        PaymentMethodInfo(
-                            name: "無卡分期",
-                            isCardless: true,
-                            isBankTransfer: false,
-                            isCashOnDelivery: false
-                        ),
-                        PaymentMethodInfo(
-                            name: "銀行匯款",
-                            isCardless: false,
-                            isBankTransfer: true,
-                            isCashOnDelivery: false
-                        ),
-                        PaymentMethodInfo(
-                            name: "貨到付款",
-                            isCardless: false,
-                            isBankTransfer: false,
-                            isCashOnDelivery: true
-                        ),
-                    ]
-                }
-                state.hasLoaded = true
+            // Given
+            var state = PaymentMethodManagementFeature.State()
+            state.$catalog.withLock {
+                $0.paymentMethods = [
+                    PaymentMethodInfo(
+                        name: "信用卡",
+                        isCardless: false,
+                        isBankTransfer: false,
+                        isCashOnDelivery: false
+                    ),
+                    PaymentMethodInfo(
+                        name: "無卡分期",
+                        isCardless: true,
+                        isBankTransfer: false,
+                        isCashOnDelivery: false
+                    ),
+                    PaymentMethodInfo(
+                        name: "銀行匯款",
+                        isCardless: false,
+                        isBankTransfer: true,
+                        isCashOnDelivery: false
+                    ),
+                    PaymentMethodInfo(
+                        name: "貨到付款",
+                        isCardless: false,
+                        isBankTransfer: false,
+                        isCashOnDelivery: true
+                    ),
+                ]
+            }
+            state.hasLoaded = true
 
-                // When
-                let view = NavigationStack {
-                    PaymentMethodManagementView(
-                        store: Store(initialState: state) {
-                            EmptyReducer()
-                        }
-                    )
-                }
-                    .environment(\.locale, AppLanguage.traditionalChinese.locale)
-                    .frame(width: 393, height: 852)
-
-                // Then
-                assertSnapshot(
-                    of: view,
-                    as: .image(drawHierarchyInKeyWindow: true),
-                    testName: "lookupManagementPaymentMethodBaseline()"
+            // When
+            let view = NavigationStack {
+                PaymentMethodManagementView(
+                    store: Store(initialState: state) {
+                        EmptyReducer()
+                    }
                 )
             }
+                .environment(\.locale, AppLanguage.traditionalChinese.locale)
+                .frame(width: 393, height: 852)
+
+            // Then
+            assertSnapshot(
+                of: view,
+                as: .image(drawHierarchyInKeyWindow: true),
+                testName: "lookupManagementPaymentMethodBaseline()"
+            )
         }
     }
 }

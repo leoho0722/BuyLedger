@@ -26,8 +26,8 @@ struct CampaignListFeatureRowSummariesTests {
         let order = LedgerOrder.fixture(id: "OA", chargedAmount: 1_200, campaignNames: ["進行團"])
         var state = CampaignListFeatureTestSupport.makeState(campaigns: [ongoing], orders: [order])
         state.dateContext = CampaignDateContext(
-            now: TestDependencies.fixedNow,
-            calendar: TestDependencies.fixedCalendar
+            now: TestEnvironment.fixedNow,
+            calendar: TestEnvironment.fixedCalendar()
         )
 
         // When
@@ -50,8 +50,8 @@ struct CampaignListFeatureRowSummariesTests {
         )
         var state = CampaignListFeatureTestSupport.makeState(campaigns: [ongoing])
         state.dateContext = CampaignDateContext(
-            now: TestDependencies.fixedNow,
-            calendar: TestDependencies.fixedCalendar
+            now: TestEnvironment.fixedNow,
+            calendar: TestEnvironment.fixedCalendar()
         )
 
         // When

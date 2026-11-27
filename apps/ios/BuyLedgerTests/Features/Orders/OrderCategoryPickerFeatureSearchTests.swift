@@ -12,6 +12,7 @@ import Testing
 
 /// `OrderCategoryPickerFeature` 的單元測試，涵蓋搜尋送出、搜尋清除與輸入綁定，綁定以 `TestStore` 送出畫面實際送出的 action
 @MainActor
+@Suite(.dependencies(TestEnvironment.fixDateEnvironment))
 struct OrderCategoryPickerFeatureSearchTests {
 
     /// 驗證搜尋欄有焦點時送出搜尋，焦點收起，搜尋文字與暫存類別都保留不變
@@ -23,9 +24,6 @@ struct OrderCategoryPickerFeatureSearchTests {
         state.isSearchFieldFocused = true
         let store = TestStore(initialState: state) {
             OrderCategoryPickerFeature()
-        } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
         }
 
         // When
@@ -48,9 +46,6 @@ struct OrderCategoryPickerFeatureSearchTests {
         state.isSearchFieldFocused = true
         let store = TestStore(initialState: state) {
             OrderCategoryPickerFeature()
-        } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
         }
 
         // When
@@ -76,9 +71,6 @@ struct OrderCategoryPickerFeatureSearchTests {
             initialState: OrderCategoryPickerFeatureTestSupport.makeState(committed: ["snacks"])
         ) {
             OrderCategoryPickerFeature()
-        } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
         }
 
         // When
@@ -103,9 +95,6 @@ struct OrderCategoryPickerFeatureSearchTests {
             initialState: OrderCategoryPickerFeatureTestSupport.makeState(committed: ["snacks"])
         ) {
             OrderCategoryPickerFeature()
-        } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
         }
 
         // When

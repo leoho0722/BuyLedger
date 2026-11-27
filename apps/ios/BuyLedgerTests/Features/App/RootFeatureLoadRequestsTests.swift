@@ -13,6 +13,7 @@ import Testing
 
 /// `RootFeature` 的單元測試，以 `TestStore` 驗證啟動與首次載入失敗後重試時，訂單載入請求如何送出，以及各頁如何同步
 @MainActor
+@Suite(.dependencies(TestEnvironment.fixDateEnvironment))
 struct RootFeatureLoadRequestsTests {
 
     /// 驗證啟動時，訂單與開團各只收到一次載入請求，啟動後停在總覽分頁
@@ -47,8 +48,6 @@ struct RootFeatureLoadRequestsTests {
                 }
             }
         } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
             $0.currencyMetadataService.refreshIfStale = { _ in
                 var iterator = currencyRelease.stream.makeAsyncIterator()
                 _ = await iterator.next()
@@ -80,7 +79,7 @@ struct RootFeatureLoadRequestsTests {
     @Test
     func dashboard_首次載入失敗後重試_轉送一次載入並同步所有頁面() async {
         // Given
-        let loaded = LedgerOrder.fixture(id: "RETRY-ORDER", date: TestDependencies.fixedNow)
+        let loaded = LedgerOrder.fixture(id: "RETRY-ORDER", date: TestEnvironment.fixedNow)
         let initial = makeOrdersLoadFailedState()
         let reads = LockIsolated(0)
         let release = AsyncStream<Void>.makeStream()
@@ -88,8 +87,6 @@ struct RootFeatureLoadRequestsTests {
         let store = TestStore(initialState: initial) {
             RootFeature()
         } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
             stubOrdersReload(
                 &$0,
                 loaded: loaded,
@@ -102,8 +99,8 @@ struct RootFeatureLoadRequestsTests {
         // When
         await store.send(.dashboard(.view(.retryTapped))) {
             $0.dashboard.dateContext = DashboardDateContext(
-                now: TestDependencies.fixedNow,
-                calendar: TestDependencies.fixedCalendar
+                now: TestEnvironment.fixedNow,
+                calendar: TestEnvironment.fixedCalendar()
             )
         }
 
@@ -128,7 +125,7 @@ struct RootFeatureLoadRequestsTests {
     @Test
     func insights_首次載入失敗後重試_轉送一次載入並同步所有頁面() async {
         // Given
-        let loaded = LedgerOrder.fixture(id: "RETRY-ORDER", date: TestDependencies.fixedNow)
+        let loaded = LedgerOrder.fixture(id: "RETRY-ORDER", date: TestEnvironment.fixedNow)
         let initial = makeOrdersLoadFailedState()
         let reads = LockIsolated(0)
         let release = AsyncStream<Void>.makeStream()
@@ -136,8 +133,6 @@ struct RootFeatureLoadRequestsTests {
         let store = TestStore(initialState: initial) {
             RootFeature()
         } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
             stubOrdersReload(
                 &$0,
                 loaded: loaded,
@@ -150,8 +145,8 @@ struct RootFeatureLoadRequestsTests {
         // When
         await store.send(.insights(.view(.retryTapped))) {
             $0.insights.dateContext = InsightsDateContext(
-                now: TestDependencies.fixedNow,
-                calendar: TestDependencies.fixedCalendar
+                now: TestEnvironment.fixedNow,
+                calendar: TestEnvironment.fixedCalendar()
             )
         }
 
@@ -178,7 +173,7 @@ struct RootFeatureLoadRequestsTests {
     @Test
     func more_客戶頁首次載入失敗後重試_轉送一次載入並同步所有頁面() async throws {
         // Given
-        let loaded = LedgerOrder.fixture(id: "RETRY-ORDER", date: TestDependencies.fixedNow)
+        let loaded = LedgerOrder.fixture(id: "RETRY-ORDER", date: TestEnvironment.fixedNow)
         var initial = makeOrdersLoadFailedState()
         initial.selectedTab = .more
         initial.more.path.append(
@@ -196,8 +191,6 @@ struct RootFeatureLoadRequestsTests {
         let store = TestStore(initialState: initial) {
             RootFeature()
         } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
             stubOrdersReload(
                 &$0,
                 loaded: loaded,

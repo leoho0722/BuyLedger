@@ -20,11 +20,11 @@ struct OrderListFeatureFilterCriteriaTests {
     private let selectionOrders = [
         LedgerOrder.fixture(
             id: "match",
-            date: TestDependencies.fixedNow,
+            date: TestEnvironment.fixedNow,
             categories: ["other", "Selected"],
             paymentMethod: "Selected"
         ),
-        LedgerOrder.fixture(id: "other", date: TestDependencies.fixedNow),
+        LedgerOrder.fixture(id: "other", date: TestEnvironment.fixedNow),
     ]
 
     /// 驗證沒有篩選條件且搜尋文字只有空白與換行時，訂單保留輸入順序，不被篩除
@@ -32,8 +32,8 @@ struct OrderListFeatureFilterCriteriaTests {
     func filteredOrders_沒有篩選與空白搜尋_保留輸入順序() {
         // Given
         let orders = [
-            LedgerOrder.fixture(id: "z", status: .merged, date: TestDependencies.fixedNow),
-            LedgerOrder.fixture(id: "a", status: .cancelled, date: TestDependencies.fixedNow),
+            LedgerOrder.fixture(id: "z", status: .merged, date: TestEnvironment.fixedNow),
+            LedgerOrder.fixture(id: "a", status: .cancelled, date: TestEnvironment.fixedNow),
         ]
 
         // When
@@ -50,7 +50,7 @@ struct OrderListFeatureFilterCriteriaTests {
     func filteredOrders_所有狀態篩選_僅保留指定狀態(scenario: StatusFilterCase) {
         // Given
         let orders = OrderStatus.allCases.map {
-            LedgerOrder.fixture(id: $0.rawValue, status: $0, date: TestDependencies.fixedNow)
+            LedgerOrder.fixture(id: $0.rawValue, status: $0, date: TestEnvironment.fixedNow)
         }
 
         // When
@@ -119,7 +119,7 @@ struct OrderListFeatureFilterCriteriaTests {
                 id: "Alpha-ID",
                 customer: LedgerCustomer(name: "小明", initials: "XM", tier: .regular),
                 currency: .jpy,
-                date: TestDependencies.fixedNow,
+                date: TestEnvironment.fixedNow,
                 items: [
                     LedgerOrderItem(
                         id: UUID(0),
@@ -149,7 +149,7 @@ struct OrderListFeatureFilterCriteriaTests {
     @Test(arguments: DatePeriodCase.allCases)
     func filteredOrders_日期區間端點_包含起點排除終點(scenario: DatePeriodCase) {
         // Given
-        let now = TestDependencies.fixedNow
+        let now = TestEnvironment.fixedNow
         let boundaries: [(String, TimeInterval)] = [
             ("feb-end", -5_184_001),
             ("mar-start", -5_184_000),
@@ -229,26 +229,26 @@ struct OrderListFeatureFilterCriteriaTests {
         let orders = [
             LedgerOrder.fixture(
                 id: "match-beauty",
-                date: TestDependencies.fixedNow,
+                date: TestEnvironment.fixedNow,
                 categories: ["beauty"],
                 paymentMethod: "Card"
             ),
             LedgerOrder.fixture(
                 id: "match-books",
-                date: TestDependencies.fixedNow,
+                date: TestEnvironment.fixedNow,
                 categories: ["books"],
                 paymentMethod: "Card"
             ),
             LedgerOrder.fixture(
                 id: "match-other",
-                date: TestDependencies.fixedNow,
+                date: TestEnvironment.fixedNow,
                 categories: ["snacks"],
                 paymentMethod: "Card"
             ),
             LedgerOrder.fixture(
                 id: "match-status",
                 status: .purchased,
-                date: TestDependencies.fixedNow,
+                date: TestEnvironment.fixedNow,
                 categories: ["beauty"],
                 paymentMethod: "Card"
             ),
@@ -260,13 +260,13 @@ struct OrderListFeatureFilterCriteriaTests {
             ),
             LedgerOrder.fixture(
                 id: "match-payment",
-                date: TestDependencies.fixedNow,
+                date: TestEnvironment.fixedNow,
                 categories: ["beauty"],
                 paymentMethod: "Cash"
             ),
             LedgerOrder.fixture(
                 id: "outside-search",
-                date: TestDependencies.fixedNow,
+                date: TestEnvironment.fixedNow,
                 categories: ["beauty"],
                 paymentMethod: "Card"
             ),
@@ -442,11 +442,11 @@ private extension OrderListFeatureFilterCriteriaTests {
         paymentMethod: String? = nil,
         searchText: String = ""
     ) -> [LedgerOrder] {
-        var calendar = TestDependencies.fixedCalendar
+        var calendar = TestEnvironment.fixedCalendar()
         calendar.firstWeekday = 1
         calendar.minimumDaysInFirstWeek = 1
         var state = OrderListFeatureTestSupport.makeState(orders: orders)
-        state.dateContext = OrderDateContext(now: TestDependencies.fixedNow, calendar: calendar)
+        state.dateContext = OrderDateContext(now: TestEnvironment.fixedNow, calendar: calendar)
         state.selectedStatus = status
         state.selectedDatePeriod = period
         state.selectedCategories = category.map { [$0] } ?? []

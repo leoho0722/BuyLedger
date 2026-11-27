@@ -15,18 +15,17 @@ import Testing
 struct OrderListFeatureDatesTests {
 
     /// 驗證選擇本月時，清單依已記錄日期脈絡篩出 APRIL，排除 MAY，不委派任何請求
-    @Test
+    @Test(.dependencies(TestEnvironment.fixDateEnvironment))
     @MainActor
     func datePeriodSelected_即時時間與記錄不同_依記錄日期篩選() async {
         // Given
-        let april = LedgerOrder.fixture(id: "APRIL", date: TestDependencies.fixedNow)
+        let april = LedgerOrder.fixture(id: "APRIL", date: TestEnvironment.fixedNow)
         let may = LedgerOrder.fixture(id: "MAY", date: Date(timeIntervalSince1970: 1_777_593_600))
         let initial = OrderListFeatureTestSupport.makeState(orders: [may, april])
         let store = TestStore(initialState: initial) {
             OrderListFeature()
         } withDependencies: {
             $0.date = .constant(Date(timeIntervalSince1970: 1_777_593_600))
-            $0.calendar = TestDependencies.fixedCalendar
         }
 
         // When
@@ -42,11 +41,11 @@ struct OrderListFeatureDatesTests {
     @Test
     func refreshDateContext_跨午夜_日期標題由今天改為昨天() {
         // Given
-        let order = LedgerOrder.fixture(id: "APRIL", date: TestDependencies.fixedNow)
+        let order = LedgerOrder.fixture(id: "APRIL", date: TestEnvironment.fixedNow)
         var state = OrdersFeature.State(orders: [order])
         state.refreshDateContext(
-            now: TestDependencies.fixedNow,
-            calendar: TestDependencies.fixedCalendar
+            now: TestEnvironment.fixedNow,
+            calendar: TestEnvironment.fixedCalendar()
         )
         let initialSnapshot = state.list.listSnapshot()
         let initialSections = state.list.dateSections(
@@ -57,7 +56,7 @@ struct OrderListFeatureDatesTests {
         // When
         state.refreshDateContext(
             now: Date(timeIntervalSince1970: 1_777_593_600),
-            calendar: TestDependencies.fixedCalendar
+            calendar: TestEnvironment.fixedCalendar()
         )
 
         // Then
@@ -82,7 +81,7 @@ struct OrderListFeatureDatesTests {
             date: Date(timeIntervalSince1970: 1_777_590_000)
         )
         let late = LedgerOrder.fixture(id: "LATE", date: Date(timeIntervalSince1970: 1_777_597_200))
-        var calendar = TestDependencies.fixedCalendar
+        var calendar = TestEnvironment.fixedCalendar()
         let zone = try #require(TimeZone(secondsFromGMT: 28_800))
         calendar.timeZone = zone
         var state = OrdersFeature.State(orders: [early, late])
@@ -109,7 +108,7 @@ struct OrderListFeatureDatesTests {
     func listSnapshot_沒有日期脈絡_回傳空清單與空區段() {
         // Given
         var state = OrderListFeatureTestSupport.makeState(orders: [
-            LedgerOrder.fixture(id: "A", date: TestDependencies.fixedNow),
+            LedgerOrder.fixture(id: "A", date: TestEnvironment.fixedNow),
         ])
         state.dateContext = nil
 
@@ -130,7 +129,7 @@ struct OrderListFeatureDatesTests {
     func dateSections_篩選無結果_回傳空區段() {
         // Given
         var state = OrderListFeatureTestSupport.makeState(orders: [
-            LedgerOrder.fixture(id: "A", date: TestDependencies.fixedNow, categories: ["美妝"]),
+            LedgerOrder.fixture(id: "A", date: TestEnvironment.fixedNow, categories: ["美妝"]),
         ])
         state.selectedCategories = ["食品"]
 

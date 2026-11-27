@@ -77,8 +77,8 @@ extension OrdersFeaturePerformanceTestSupport {
             )
         }
         let context = OrderDateContext(
-            now: TestDependencies.fixedNow,
-            calendar: TestDependencies.fixedCalendar
+            now: TestEnvironment.fixedNow,
+            calendar: TestEnvironment.fixedCalendar()
         )
         let selected = Set(categories.prefix(5))
         let groups = OrderCategoryGroups.groups(

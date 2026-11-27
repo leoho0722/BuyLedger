@@ -169,7 +169,7 @@ struct OrderMergeFeatureCandidateSelectionTests {
         let failingFetchPhotos: OrderService.FetchOrderPhotos = { id throws(PersistenceError) in
             guard id != "O2" else {
                 throw .fetchFailed(
-                    underlying: TestDependencies.makeUnderlyingError(message: "photo load failed")
+                    underlying: TestErrors.makeUnderlyingError(message: "photo load failed")
                 )
             }
             return []

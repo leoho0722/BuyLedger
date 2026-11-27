@@ -14,6 +14,7 @@ import Testing
 
 /// `OrderWritesFeature` 的單元測試，以 `TestStore` 驗證先更新合併清單、再寫入一次，失敗時還原訂單
 @MainActor
+@Suite(.dependencies(TestEnvironment.fixDateEnvironment))
 struct OrderWritesFeatureMergeTests {
 
     // MARK: - Properties
@@ -23,7 +24,7 @@ struct OrderWritesFeatureMergeTests {
         id: "BL-DRAFT-00000000-0000-0000-0000-000000000000",
         customer: LedgerCustomer(name: "合併客戶", initials: "TC", tier: .regular),
         status: .quoting,
-        date: TestDependencies.fixedNow,
+        date: TestEnvironment.fixedNow,
         orderSource: "IG",
         categories: ["美妝", "食品"],
         paymentMethod: "",
@@ -33,13 +34,13 @@ struct OrderWritesFeatureMergeTests {
 
     /// 包含兩筆來源與一張保留照片的合併草稿表單
     private let mergeEdit: OrderEditFeature.State = {
-        var draft = OrderDraft(original: nil, currentDate: TestDependencies.fixedNow)
+        var draft = OrderDraft(original: nil, currentDate: TestEnvironment.fixedNow)
         draft.customerName = "合併客戶"
         draft.orderSource = "IG"
         draft.categories = ["美妝", "食品"]
         return OrderEditFeature.State(
             id: UUID(2),
-            currentDate: TestDependencies.fixedNow,
+            currentDate: TestEnvironment.fixedNow,
             prefill: OrderEditFeature.State.Prefill(
                 draft: draft,
                 mergeSourceIDs: ["O1", "OTHER"],
@@ -63,8 +64,6 @@ struct OrderWritesFeatureMergeTests {
         let store = TestStore(initialState: initial) {
             OrderWritesFeature()
         } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
             $0.uuid = .constant(UUID(0))
             $0.orderService.mergeOrders = { order, sourceIDs in
                 observed.withValue {
@@ -118,15 +117,11 @@ struct OrderWritesFeatureMergeTests {
             } catch {
                 throw .storage(.saveFailed(underlying: error))
             }
-            throw .storage(
-                .saveFailed(underlying: TestDependencies.makeUnderlyingError(message: "失敗"))
-            )
+            throw .storage(.saveFailed(underlying: TestErrors.makeUnderlyingError(message: "失敗")))
         }
         let store = TestStore(initialState: initial) {
             OrderWritesFeature()
         } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
             $0.uuid = .constant(UUID(0))
             $0.orderService.mergeOrders = failingMerge
         }

@@ -12,6 +12,7 @@ import Testing
 
 /// `OrderFilterFeature` 的單元測試，涵蓋訂單分頁篩選面板的暫存清除、重設，以及套用後與清單的連動
 @MainActor
+@Suite(.dependencies(TestEnvironment.fixDateEnvironment))
 struct OrderFilterFeatureClearTests {
 
     /// 驗證暫存中已有日期與付款方式時切換類別，日期與付款方式保留在暫存，已套用的條件不變
@@ -23,9 +24,6 @@ struct OrderFilterFeatureClearTests {
         state.pendingFilterSelection.paymentMethod = "轉帳"
         let store = TestStore(initialState: state) {
             OrderFilterFeature()
-        } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
         }
 
         // When
@@ -59,9 +57,6 @@ struct OrderFilterFeatureClearTests {
         state.categoryGroupExpansion.expandedKinds = [.ongoing]
         let store = TestStore(initialState: state) {
             OrderFilterFeature()
-        } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
         }
 
         // When
@@ -92,9 +87,6 @@ struct OrderFilterFeatureClearTests {
         )
         let store = TestStore(initialState: state) {
             OrderFilterFeature()
-        } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
         }
 
         // When
@@ -118,9 +110,6 @@ struct OrderFilterFeatureClearTests {
         // Given
         let store = TestStore(initialState: OrderFilterFeatureTestSupport.makeState()) {
             OrderFilterFeature()
-        } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
         }
 
         // When
@@ -152,9 +141,6 @@ struct OrderFilterFeatureClearTests {
         }
         let store = TestStore(initialState: state) {
             OrderListFeature()
-        } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
         }
 
         // When
@@ -205,9 +191,6 @@ struct OrderFilterFeatureClearTests {
         }
         let store = TestStore(initialState: state) {
             OrderListFeature()
-        } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
         }
 
         // When
@@ -243,9 +226,6 @@ struct OrderFilterFeatureClearTests {
         state.pendingFilterSelection.categories = []
         let store = TestStore(initialState: state) {
             OrderFilterFeature()
-        } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
         }
 
         // When

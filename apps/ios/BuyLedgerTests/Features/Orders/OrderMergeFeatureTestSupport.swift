@@ -20,7 +20,7 @@ extension OrderMergeFeatureTestSupport {
     ///
     /// - Returns: 固定時間與行事曆組成的訂單日期脈絡
     static func fixedDateContext() -> OrderDateContext {
-        OrderDateContext(now: TestDependencies.fixedNow, calendar: TestDependencies.fixedCalendar)
+        OrderDateContext(now: TestEnvironment.fixedNow, calendar: TestEnvironment.fixedCalendar())
     }
 
     /// 建立測試訂單；未指定的欄位使用預設值

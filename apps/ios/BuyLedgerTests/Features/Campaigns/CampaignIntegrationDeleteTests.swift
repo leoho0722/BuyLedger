@@ -13,6 +13,7 @@ import Testing
 
 /// `RootFeature` 的單元測試，涵蓋從列表刪除開團後，清除訂單歸屬並同步各頁投影
 @MainActor
+@Suite(.dependencies(TestEnvironment.fixDateEnvironment))
 struct CampaignIntegrationDeleteTests {
 
     /// 驗證列表刪除開團並確認後，刪除成功才清除該團訂單的開團歸屬，其他開團與訂單維持不變，各頁投影同步
@@ -22,7 +23,7 @@ struct CampaignIntegrationDeleteTests {
         let campaign = Campaign(
             id: "C1",
             name: "四月團",
-            openDate: Date(timeIntervalSince1970: 1_777_507_200),
+            openDate: TestEnvironment.fixedNow,
             closeDate: nil,
             status: .ongoing,
             settledDate: nil,
@@ -31,7 +32,7 @@ struct CampaignIntegrationDeleteTests {
         let otherCampaign = Campaign(
             id: "C2",
             name: "其他團",
-            openDate: Date(timeIntervalSince1970: 1_777_507_200),
+            openDate: TestEnvironment.fixedNow,
             closeDate: nil,
             status: .ongoing,
             settledDate: nil,
@@ -44,7 +45,7 @@ struct CampaignIntegrationDeleteTests {
             customer: LedgerCustomer(name: "客戶", initials: "XX", tier: .regular),
             status: .confirmed,
             currency: .twd,
-            date: Date(timeIntervalSince1970: 1_777_507_200),
+            date: TestEnvironment.fixedNow,
             items: [
                 LedgerOrderItem(
                     id: UUID(0),
@@ -91,8 +92,6 @@ struct CampaignIntegrationDeleteTests {
         let store = TestStore(initialState: initial) {
             RootFeature()
         } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
             $0.campaignService.removeCampaign = { id, name in
                 calls.withValue {
                     $0.append(contentsOf: [id, name])

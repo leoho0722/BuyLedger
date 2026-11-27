@@ -52,9 +52,9 @@ struct OrderEditFeaturePaymentMethodTests {
             id: UUID(0),
             options: OrderEditOptions(
                 paymentMethods: paymentMethodCatalog,
-                calendar: TestDependencies.fixedCalendar
+                calendar: TestEnvironment.fixedCalendar()
             ),
-            currentDate: TestDependencies.fixedNow
+            currentDate: TestEnvironment.fixedNow
         )
         state.draft.paymentMethod = testCase.paymentMethod
 
@@ -80,9 +80,9 @@ struct OrderEditFeaturePaymentMethodTests {
             id: UUID(0),
             options: OrderEditOptions(
                 paymentMethods: paymentMethodCatalog,
-                calendar: TestDependencies.fixedCalendar
+                calendar: TestEnvironment.fixedCalendar()
             ),
-            currentDate: TestDependencies.fixedNow
+            currentDate: TestEnvironment.fixedNow
         )
         state.draft.paymentMethod = testCase.paymentMethod
 
@@ -106,9 +106,9 @@ struct OrderEditFeaturePaymentMethodTests {
             id: UUID(0),
             options: OrderEditOptions(
                 paymentMethods: paymentMethodCatalog,
-                calendar: TestDependencies.fixedCalendar
+                calendar: TestEnvironment.fixedCalendar()
             ),
-            currentDate: TestDependencies.fixedNow
+            currentDate: TestEnvironment.fixedNow
         )
         state.draft.paymentMethod = testCase.paymentMethod
 
@@ -124,7 +124,7 @@ struct OrderEditFeaturePaymentMethodTests {
     @MainActor
     func pickers_點選付款方式按鈕時尚未開啟選擇器_推入付款方式選擇器() async {
         // Given
-        let initial = OrderEditFeature.State(id: UUID(0), currentDate: TestDependencies.fixedNow)
+        let initial = OrderEditFeature.State(id: UUID(0), currentDate: TestEnvironment.fixedNow)
         let store = TestStore(initialState: initial) {
             OrderEditFeature()
         }
@@ -143,7 +143,7 @@ struct OrderEditFeaturePaymentMethodTests {
     @MainActor
     func pickers_選取付款方式且草稿尚無付款方式_更新草稿() async {
         // Given
-        let initial = OrderEditFeature.State(id: UUID(0), currentDate: TestDependencies.fixedNow)
+        let initial = OrderEditFeature.State(id: UUID(0), currentDate: TestEnvironment.fixedNow)
         let store = TestStore(initialState: initial) {
             OrderEditFeature()
         }

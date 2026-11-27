@@ -13,6 +13,7 @@ import Testing
 
 /// `RootFeature` 的單元測試，以 TestStore 驗證主檔已載入時略過讀取、主檔完成後才讀取訂單，以及新增選項的請求如何處理
 @MainActor
+@Suite(.dependencies(TestEnvironment.fixDateEnvironment))
 struct RootFeatureLookupCatalogRequestsTests {
 
     /// 驗證主檔都已載入時，重新整理略過主檔讀取，原目錄保持不變，並直接繼續載入訂單
@@ -30,8 +31,6 @@ struct RootFeatureLookupCatalogRequestsTests {
         let store = TestStore(initialState: initial) {
             RootFeature()
         } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
             $0.orderService.fetchOrders = {
                 reads.withValue {
                     $0 += 1
@@ -78,8 +77,6 @@ struct RootFeatureLookupCatalogRequestsTests {
         let store = TestStore(initialState: RootFeatureTestSupport.makeIsolatedRootState()) {
             RootFeature()
         } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
             RootFeatureTestSupport.stubCatalogAndOrders(
                 &$0,
                 catalogRelease: catalogRelease.stream,
@@ -92,8 +89,8 @@ struct RootFeatureLookupCatalogRequestsTests {
         // When
         await store.send(.orders(.list(.view(action)))) {
             $0.orders.list.dateContext = OrderDateContext(
-                now: TestDependencies.fixedNow,
-                calendar: TestDependencies.fixedCalendar
+                now: TestEnvironment.fixedNow,
+                calendar: TestEnvironment.fixedCalendar()
             )
         }
 
@@ -155,8 +152,6 @@ struct RootFeatureLookupCatalogRequestsTests {
         let store = TestStore(initialState: initial) {
             RootFeature()
         } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
             $0.lookupService.addItem = { kind, addition in
                 kinds.withValue {
                     $0.append(kind)
@@ -228,9 +223,6 @@ struct RootFeatureLookupCatalogRequestsTests {
         )
         let store = TestStore(initialState: initial) {
             RootFeature()
-        } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
         }
 
         // When

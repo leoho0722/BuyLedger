@@ -13,6 +13,7 @@ import Testing
 
 /// `OrdersFeature` 的單元測試，以 TestStore 逐步驗證合併草稿的預填欄位與未儲存變更判斷
 @MainActor
+@Suite(.dependencies(TestEnvironment.fixDateEnvironment))
 struct OrdersFeatureMergePrefillTests {
 
     /// 驗證合併確認表單帶著預填內容與照片開啟，未改動時按取消會直接關閉
@@ -25,8 +26,6 @@ struct OrdersFeatureMergePrefillTests {
         let store = TestStore(initialState: initial) {
             OrdersFeature()
         } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
             $0.uuid = .constant(UUID(0))
         }
 
@@ -58,8 +57,6 @@ struct OrdersFeatureMergePrefillTests {
         let store = TestStore(initialState: initial) {
             OrdersFeature()
         } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
             $0.uuid = .constant(UUID(0))
         }
 
@@ -108,7 +105,7 @@ private extension OrdersFeatureMergePrefillTests {
         let primary = LedgerOrder.fixture(
             id: "PRIMARY",
             currency: .krw,
-            date: TestDependencies.fixedNow,
+            date: TestEnvironment.fixedNow,
             chargedAmount: 1_200,
             orderSource: "",
             paymentMethod: "",
@@ -117,7 +114,7 @@ private extension OrdersFeatureMergePrefillTests {
         let secondary = LedgerOrder.fixture(
             id: "SECONDARY",
             currency: .krw,
-            date: TestDependencies.fixedNow,
+            date: TestEnvironment.fixedNow,
             chargedAmount: 300,
             orderSource: "",
             paymentMethod: "",
@@ -132,7 +129,7 @@ private extension OrdersFeatureMergePrefillTests {
         initial.$orders.withLock {
             $0 = orders
         }
-        var expectedDraft = OrderDraft(original: nil, currentDate: TestDependencies.fixedNow)
+        var expectedDraft = OrderDraft(original: nil, currentDate: TestEnvironment.fixedNow)
         expectedDraft.customerName = "測試客戶"
         expectedDraft.orderSource = ""
         expectedDraft.categories = []
@@ -150,15 +147,15 @@ private extension OrdersFeatureMergePrefillTests {
         expectedDraft.paymentFeeRate = 0
         expectedDraft.items = []
         expectedDraft.notes = ""
-        expectedDraft.date = TestDependencies.fixedNow
+        expectedDraft.date = TestEnvironment.fixedNow
         expectedDraft.paymentMethod = ""
         expectedDraft.reconciliationStatus = ""
         expectedDraft.campaignNames = []
         expectedDraft.paymentReceiptStatus = .pending
         let expected = OrderEditFeature.State(
             id: UUID(0),
-            options: OrderEditOptions(calendar: TestDependencies.fixedCalendar),
-            currentDate: TestDependencies.fixedNow,
+            options: OrderEditOptions(calendar: TestEnvironment.fixedCalendar()),
+            currentDate: TestEnvironment.fixedNow,
             prefill: OrderEditFeature.State.Prefill(
                 draft: expectedDraft,
                 mergeSourceIDs: ["PRIMARY", "SECONDARY"],

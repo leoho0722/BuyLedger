@@ -22,8 +22,8 @@ struct OrderDateSectionTests {
         // When
         let sections = OrderDateSection.group(
             orders,
-            referenceDate: TestDependencies.fixedNow,
-            calendar: TestDependencies.fixedCalendar,
+            referenceDate: TestEnvironment.fixedNow,
+            calendar: TestEnvironment.fixedCalendar(),
             locale: Locale(identifier: "zh-Hant")
         )
 
@@ -35,7 +35,7 @@ struct OrderDateSectionTests {
     @Test
     func group_午夜邊界與未排序訂單_依日分組並由新到舊() {
         // Given
-        let now = TestDependencies.fixedNow
+        let now = TestEnvironment.fixedNow
         let orders = [
             LedgerOrder.fixture(id: "yesterday", date: now.addingTimeInterval(-1)),
             LedgerOrder.fixture(id: "today-early", date: now),
@@ -51,7 +51,7 @@ struct OrderDateSectionTests {
         let sections = OrderDateSection.group(
             orders,
             referenceDate: now,
-            calendar: TestDependencies.fixedCalendar,
+            calendar: TestEnvironment.fixedCalendar(),
             locale: Locale(identifier: "zh-Hant")
         )
 

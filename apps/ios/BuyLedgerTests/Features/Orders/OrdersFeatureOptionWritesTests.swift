@@ -13,6 +13,7 @@ import Testing
 
 /// `OrdersFeature` 的單元測試，以 `TestStore` 逐步驗證主檔選項的新增請求、寫入結果與來源表單更新
 @MainActor
+@Suite(.dependencies(TestEnvironment.fixDateEnvironment))
 struct OrdersFeatureOptionWritesTests {
 
     /// 驗證編輯表單的選擇器按下新增類別時，名稱去除頭尾空白後，連同來源表單識別值交給根功能，主檔與草稿都不變
@@ -22,9 +23,6 @@ struct OrdersFeatureOptionWritesTests {
         let initial = OrdersFeatureTestSupport.makeOptionState()
         let store = TestStore(initialState: initial) {
             OrdersFeature()
-        } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
         }
         let request = LookupAdditionRequest(
             id: UUID(0),
@@ -63,9 +61,6 @@ struct OrdersFeatureOptionWritesTests {
         let initial = OrdersFeatureTestSupport.makeOptionState()
         let store = TestStore(initialState: initial) {
             OrdersFeature()
-        } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
         }
         let request = LookupAdditionRequest(
             id: UUID(0),
@@ -96,8 +91,11 @@ struct OrdersFeatureOptionWritesTests {
         let formB = OrderEditFeature.State(
             original: original,
             id: UUID(1),
-            options: OrderEditOptions(categories: ["美妝"], calendar: TestDependencies.fixedCalendar),
-            currentDate: TestDependencies.fixedNow
+            options: OrderEditOptions(
+                categories: ["美妝"],
+                calendar: TestEnvironment.fixedCalendar()
+            ),
+            currentDate: TestEnvironment.fixedNow
         )
         var initial = OrdersFeatureTestSupport.makeOptionState()
         initial.$orders.withLock {
@@ -108,9 +106,6 @@ struct OrdersFeatureOptionWritesTests {
         initial.presentation.destination = .edit(formB)
         let store = TestStore(initialState: initial) {
             OrdersFeature()
-        } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
         }
         let request = LookupAdditionRequest(
             id: UUID(0),
@@ -151,9 +146,6 @@ struct OrdersFeatureOptionWritesTests {
         initial.list.$lookupCatalog = initial.$lookupCatalog
         let store = TestStore(initialState: initial) {
             OrdersFeature()
-        } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
         }
         let request = LookupAdditionRequest(
             id: UUID(0),
@@ -188,7 +180,7 @@ struct OrdersFeatureOptionWritesTests {
         // Given
         var state = OrdersFeatureTestSupport.makeOptionState()
         state.presentation.destination = .edit(
-            OrderEditFeature.State(id: UUID(5), currentDate: TestDependencies.fixedNow)
+            OrderEditFeature.State(id: UUID(5), currentDate: TestEnvironment.fixedNow)
         )
         let flags = PaymentMethodFlags(
             isCardless: true,
@@ -203,9 +195,6 @@ struct OrdersFeatureOptionWritesTests {
         )
         let store = TestStore(initialState: state) {
             OrdersFeature()
-        } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
         }
 
         // When
@@ -236,7 +225,7 @@ struct OrdersFeatureOptionWritesTests {
         // Given
         var state = OrdersFeatureTestSupport.makeOptionState()
         state.presentation.destination = .edit(
-            OrderEditFeature.State(id: UUID(5), currentDate: TestDependencies.fixedNow)
+            OrderEditFeature.State(id: UUID(5), currentDate: TestEnvironment.fixedNow)
         )
         let request = LookupAdditionRequest(
             id: UUID(5),
@@ -246,9 +235,6 @@ struct OrdersFeatureOptionWritesTests {
         )
         let store = TestStore(initialState: state) {
             OrdersFeature()
-        } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
         }
 
         // When

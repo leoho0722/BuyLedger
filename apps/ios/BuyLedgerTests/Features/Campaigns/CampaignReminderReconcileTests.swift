@@ -116,7 +116,7 @@ struct CampaignReminderReconcileTests {
     @Test(arguments: DefaultTimestampCase.allCases)
     func defaultTimestamp_結單日有無設定_取對應日期上午九點(scenario: DefaultTimestampCase) throws {
         // Given
-        let calendar = try TestDependencies.makeUTCCalendar()
+        let calendar = try TestEnvironment.makeUTCCalendar()
         let closeDate = scenario.hasCloseDate ? Date(timeIntervalSince1970: 1_778_604_015) : nil
         let now = Date(timeIntervalSince1970: 1_778_264_430)
 

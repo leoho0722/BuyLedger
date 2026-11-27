@@ -18,13 +18,13 @@ struct CampaignEditFeatureInitTests {
     @Test
     func init_新增表單_帶預設草稿與今天上午九點提醒時間() {
         // Given
-        let now = TestDependencies.fixedNow
+        let now = TestEnvironment.fixedNow
 
         // When
         let state = CampaignEditFeature.State(
             id: UUID(0),
             now: now,
-            calendar: TestDependencies.fixedCalendar
+            calendar: TestEnvironment.fixedCalendar()
         )
 
         // Then
@@ -54,8 +54,8 @@ struct CampaignEditFeatureInitTests {
             original: campaign,
             link: link,
             id: UUID(0),
-            now: TestDependencies.fixedNow,
-            calendar: TestDependencies.fixedCalendar
+            now: TestEnvironment.fixedNow,
+            calendar: TestEnvironment.fixedCalendar()
         )
 
         // Then
@@ -82,8 +82,8 @@ struct CampaignEditFeatureInitTests {
             original: campaign,
             link: nil,
             id: UUID(0),
-            now: TestDependencies.fixedNow,
-            calendar: TestDependencies.fixedCalendar
+            now: TestEnvironment.fixedNow,
+            calendar: TestEnvironment.fixedCalendar()
         )
 
         // Then
@@ -107,8 +107,8 @@ struct CampaignEditFeatureInitTests {
             original: campaign,
             link: nil,
             id: UUID(0),
-            now: TestDependencies.fixedNow,
-            calendar: TestDependencies.fixedCalendar
+            now: TestEnvironment.fixedNow,
+            calendar: TestEnvironment.fixedCalendar()
         )
 
         // Then

@@ -81,7 +81,7 @@ struct OrderFilterFeatureSearchTests {
     }
 
     /// 驗證搜尋中點擊已收單組的標題時，儲存的展開狀態不變，該組仍因搜尋而顯示展開，搜尋文字與暫存選取也都保留
-    @Test
+    @Test(.dependencies(TestEnvironment.fixDateEnvironment))
     @MainActor
     func filterCategoryGroupToggled_搜尋中點已收單標題_保留儲存展開與選取() async {
         // Given
@@ -96,9 +96,6 @@ struct OrderFilterFeatureSearchTests {
         state.filterSheetSearchText = "食"
         let store = TestStore(initialState: state) {
             OrderFilterFeature()
-        } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
         }
 
         // When
@@ -114,7 +111,7 @@ struct OrderFilterFeatureSearchTests {
     }
 
     /// 驗證搜尋欄有焦點時按下 return，只收起焦點，搜尋文字與暫存選取都保留
-    @Test
+    @Test(.dependencies(TestEnvironment.fixDateEnvironment))
     @MainActor
     func filterSearchSubmitted_搜尋欄有焦點_清除焦點並保留文字() async {
         // Given
@@ -124,9 +121,6 @@ struct OrderFilterFeatureSearchTests {
         state.pendingFilterSelection.categories = ["美妝"]
         let store = TestStore(initialState: state) {
             OrderFilterFeature()
-        } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
         }
 
         // When
@@ -140,7 +134,7 @@ struct OrderFilterFeatureSearchTests {
     }
 
     /// 驗證清除搜尋文字後，原本因搜尋而展開的已收單組恢復為儲存的收合狀態，暫存選取與搜尋欄焦點都保留
-    @Test
+    @Test(.dependencies(TestEnvironment.fixDateEnvironment))
     @MainActor
     func filterSearchClearTapped_搜尋隱藏已選類別_恢復組並保留選取與焦點() async {
         // Given
@@ -156,9 +150,6 @@ struct OrderFilterFeatureSearchTests {
         state.isSearchFieldFocused = true
         let store = TestStore(initialState: state) {
             OrderFilterFeature()
-        } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
         }
 
         // When
@@ -201,8 +192,8 @@ struct OrderFilterFeatureSearchTests {
 
         // When
         state.dateContext = OrderDateContext(
-            now: TestDependencies.fixedNow.addingTimeInterval(86_400),
-            calendar: TestDependencies.fixedCalendar
+            now: TestEnvironment.fixedNow.addingTimeInterval(86_400),
+            calendar: TestEnvironment.fixedCalendar()
         )
         let groups = state.filterSheetCategoryGroups
 
@@ -217,7 +208,7 @@ struct OrderFilterFeatureSearchTests {
     func filterSheetCategoryGroups_共用開團更新_讀取最新分組並保留展開() {
         // Given
         let campaigns = Shared<[Campaign]>(value: [
-            Campaign.fixture(id: "spring", name: "春季團", closeDate: TestDependencies.fixedNow),
+            Campaign.fixture(id: "spring", name: "春季團", closeDate: TestEnvironment.fixedNow),
             Campaign.fixture(id: "winter", name: "冬季團", status: .closed),
         ])
         var state = OrderFilterFeatureTestSupport.makeGroupedState(

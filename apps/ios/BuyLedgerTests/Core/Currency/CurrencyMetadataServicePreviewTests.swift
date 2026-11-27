@@ -38,7 +38,7 @@ struct CurrencyMetadataServicePreviewTests {
     /// 驗證 Preview 快取仍在七天期限內時，不重新抓取，也不讀取 API 金鑰或發出請求
     ///
     /// - Throws: 讀取快取失敗時丟出持久化讀取錯誤
-    @Test
+    @Test(.dependencies(TestEnvironment.fixDateEnvironment))
     func previewValue_檢查快取_不重新抓取也不發出請求() async throws {
         // Given
         let ttl = 7.0 * 24 * 60 * 60
@@ -51,7 +51,6 @@ struct CurrencyMetadataServicePreviewTests {
             $0.buyLedgerDatabase = database
             $0.httpClient = httpClient
             $0.appConfigurationStore = configurationStore
-            $0.date = .constant(TestDependencies.fixedNow)
         } operation: {
             CurrencyMetadataService.previewValue
         }

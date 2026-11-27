@@ -13,6 +13,7 @@ import Testing
 
 /// `CampaignLoadFeature` 的單元測試，以 TestStore 逐步驗證未逾期與結單當日開團的狀態維持
 @MainActor
+@Suite(.dependencies(TestEnvironment.fixDateEnvironment))
 struct CampaignLoadFeatureDatesTests {
 
     /// 驗證載入沒有結單日的開團時維持進行中，也不寫回
@@ -31,8 +32,6 @@ struct CampaignLoadFeatureDatesTests {
         let store = TestStore(initialState: CampaignLoadFeatureTestSupport.makeState()) {
             CampaignLoadFeature()
         } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
             $0.campaignService.fetchCampaigns = {
                 [campaign]
             }
@@ -78,7 +77,6 @@ struct CampaignLoadFeatureDatesTests {
             CampaignLoadFeature()
         } withDependencies: {
             $0.date = .constant(now)
-            $0.calendar = TestDependencies.fixedCalendar
             $0.campaignService.fetchCampaigns = {
                 [campaign]
             }
@@ -115,7 +113,7 @@ struct CampaignLoadFeatureDatesTests {
         let timeZone = try #require(TimeZone(identifier: timeZoneIdentifier))
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = timeZone
-        let today = calendar.startOfDay(for: TestDependencies.fixedNow)
+        let today = calendar.startOfDay(for: TestEnvironment.fixedNow)
         let closeDate = try #require(calendar.date(byAdding: .hour, value: 9, to: today))
         let now = try #require(calendar.date(byAdding: .hour, value: 15, to: today))
         let campaign = Campaign(
@@ -133,6 +131,7 @@ struct CampaignLoadFeatureDatesTests {
         } withDependencies: {
             $0.date = .constant(now)
             $0.calendar = calendar
+            $0.timeZone = calendar.timeZone
             $0.campaignService.fetchCampaigns = {
                 [campaign]
             }

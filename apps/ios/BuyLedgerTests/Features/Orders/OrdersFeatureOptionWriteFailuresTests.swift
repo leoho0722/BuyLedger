@@ -13,6 +13,7 @@ import Testing
 
 /// `OrdersFeature` 的單元測試，以 TestStore 逐步驗證主檔選項寫入失敗時的資料與通知處理
 @MainActor
+@Suite(.dependencies(TestEnvironment.fixDateEnvironment))
 struct OrdersFeatureOptionWriteFailuresTests {
 
     /// 驗證根功能送來的 `optionAdditionCompleted` 回報類別未儲存時，類別清單與編輯表單都維持原樣，失敗通知暫存在 `pendingNotice`
@@ -23,9 +24,6 @@ struct OrdersFeatureOptionWriteFailuresTests {
         let initialEdit = initialState.presentation.destination?.edit
         let store = TestStore(initialState: initialState) {
             OrdersFeature()
-        } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
         }
         let request = LookupAdditionRequest(
             id: UUID(0),
@@ -62,9 +60,6 @@ struct OrdersFeatureOptionWriteFailuresTests {
         initial.presentation.queue.pendingNotice = notice
         let store = TestStore(initialState: initial) {
             OrdersFeature()
-        } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
         }
 
         // When

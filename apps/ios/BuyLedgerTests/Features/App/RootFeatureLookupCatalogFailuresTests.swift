@@ -12,6 +12,7 @@ import Testing
 
 /// `RootFeature` 的單元測試，以 TestStore 驗證重新整理時部分主檔讀取失敗，目錄如何保留已有內容
 @MainActor
+@Suite(.dependencies(TestEnvironment.fixDateEnvironment))
 struct RootFeatureLookupCatalogFailuresTests {
 
     /// 驗證上次付款方式讀取失敗、目錄未完成載入時重新整理，主檔重新單次讀取；付款方式再次失敗時維持空值、其餘主檔照常更新，目錄仍不標記為已載入，且已載入的訂單不重讀
@@ -46,8 +47,6 @@ struct RootFeatureLookupCatalogFailuresTests {
         let store = TestStore(initialState: initial) {
             RootFeature()
         } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
             $0.lookupService.fetchCatalog = fetchCatalog
         }
 
@@ -86,7 +85,7 @@ struct RootFeatureLookupCatalogFailuresTests {
     func dashboard_重新整理時部分主檔失敗_只更新成功來源並獨立處理訂單(shouldFailOrders: Bool) async {
         // Given
         let initial = RootFeatureTestSupport.makeIsolatedRootState()
-        let existing = LedgerOrder.fixture(id: "existing", date: TestDependencies.fixedNow)
+        let existing = LedgerOrder.fixture(id: "existing", date: TestEnvironment.fixedNow)
         initial.orders.$orders.withLock {
             $0 = [existing]
         }
@@ -102,8 +101,6 @@ struct RootFeatureLookupCatalogFailuresTests {
         let store = TestStore(initialState: initial) {
             RootFeature()
         } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
             RootFeatureTestSupport.stubCatalogAndOrders(
                 &$0,
                 catalog: LookupCatalog(),

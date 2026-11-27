@@ -54,7 +54,7 @@ struct OrderEditFeatureFeeRatePercentTests {
         // Given
         let entered = try #require(example.entered)
         let expectedRate = try #require(example.stored)
-        var state = OrderEditFeature.State(id: UUID(0), currentDate: TestDependencies.fixedNow)
+        var state = OrderEditFeature.State(id: UUID(0), currentDate: TestEnvironment.fixedNow)
 
         // When
         state.cardFeeRatePercentage = entered
@@ -72,7 +72,7 @@ struct OrderEditFeatureFeeRatePercentTests {
         // Given
         let storedRate = try #require(example.stored)
         let expectedPercentage = try #require(example.displayed)
-        var state = OrderEditFeature.State(id: UUID(0), currentDate: TestDependencies.fixedNow)
+        var state = OrderEditFeature.State(id: UUID(0), currentDate: TestEnvironment.fixedNow)
         state.draft.cardFeeRate = storedRate
 
         // When
@@ -89,7 +89,7 @@ struct OrderEditFeatureFeeRatePercentTests {
     func cardFeeRatePercentage_負百分比中點_捨入方向遠離零() throws {
         // Given
         let entered = try #require(Decimal(string: "-4.565"))
-        var state = OrderEditFeature.State(id: UUID(0), currentDate: TestDependencies.fixedNow)
+        var state = OrderEditFeature.State(id: UUID(0), currentDate: TestEnvironment.fixedNow)
 
         // When
         state.cardFeeRatePercentage = entered
@@ -114,7 +114,7 @@ struct OrderEditFeatureFeeRatePercentTests {
         let entered = try #require(example.entered)
         let expectedRate = try #require(example.stored)
         let expectedPercentage = try #require(example.displayed)
-        let initial = OrderEditFeature.State(id: UUID(0), currentDate: TestDependencies.fixedNow)
+        let initial = OrderEditFeature.State(id: UUID(0), currentDate: TestEnvironment.fixedNow)
         let store = TestStore(initialState: initial) {
             OrderEditFeature()
         }
@@ -139,7 +139,7 @@ struct OrderEditFeatureFeeRatePercentTests {
         // Given
         let order = LedgerOrder.fixture(
             id: "A",
-            date: TestDependencies.fixedNow,
+            date: TestEnvironment.fixedNow,
             cardFeeRate: Decimal.literal("0.0456"),
             platformFeeRate: Decimal.literal("0.0456"),
             paymentFeeRate: Decimal.literal("0.0456")
@@ -147,7 +147,7 @@ struct OrderEditFeatureFeeRatePercentTests {
         let initial = OrderEditFeature.State(
             original: order,
             id: UUID(0),
-            currentDate: TestDependencies.fixedNow
+            currentDate: TestEnvironment.fixedNow
         )
         let displayed = initial[keyPath: field.percentageKeyPath]
         let store = TestStore(initialState: initial) {

@@ -104,7 +104,7 @@ struct PaymentMethodManagementFeatureAlertTimingTests {
                 $0.paymentMethods = [PaymentMethodInfo(name: "信用卡", flags: .none)]
             }
             let error = PersistenceError.saveFailed(
-                underlying: TestDependencies.makeUnderlyingError(message: "boom")
+                underlying: TestErrors.makeUnderlyingError(message: "boom")
             )
             let store = TestStore(initialState: initialState) {
                 PaymentMethodManagementFeature()
@@ -132,7 +132,7 @@ struct PaymentMethodManagementFeatureAlertTimingTests {
         await LookupCatalog.withIsolatedStorage {
             // Given
             let error = PersistenceError.saveFailed(
-                underlying: TestDependencies.makeUnderlyingError(message: "boom")
+                underlying: TestErrors.makeUnderlyingError(message: "boom")
             )
             let store = TestStore(initialState: PaymentMethodManagementFeature.State()) {
                 PaymentMethodManagementFeature()

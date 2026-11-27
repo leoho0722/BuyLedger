@@ -28,7 +28,7 @@ struct OrderDraftTests {
         var editState = OrderEditFeature.State(
             original: existing,
             id: UUID(0),
-            currentDate: TestDependencies.fixedNow
+            currentDate: TestEnvironment.fixedNow
         )
         editState.draft.customerName = "   "
         editState.draft.orderSource = ""
@@ -59,7 +59,7 @@ struct OrderDraftTests {
     @Test
     func resolveWriteResult_新建訂單欄位為空_使用預設值() {
         // Given
-        var editState = OrderEditFeature.State(id: UUID(0), currentDate: TestDependencies.fixedNow)
+        var editState = OrderEditFeature.State(id: UUID(0), currentDate: TestEnvironment.fixedNow)
         editState.draft.customerName = ""
         editState.draft.orderSource = ""
         editState.draft.categories = []
@@ -100,9 +100,9 @@ struct OrderDraftTests {
                         isCashOnDelivery: false
                     ),
                 ],
-                calendar: TestDependencies.fixedCalendar
+                calendar: TestEnvironment.fixedCalendar()
             ),
-            currentDate: TestDependencies.fixedNow
+            currentDate: TestEnvironment.fixedNow
         )
         editState.draft.paymentMethod = "信用卡"
         editState.draft.cardlessDeductionAmount = 500
@@ -139,9 +139,9 @@ struct OrderDraftTests {
                         isCashOnDelivery: false
                     ),
                 ],
-                calendar: TestDependencies.fixedCalendar
+                calendar: TestEnvironment.fixedCalendar()
             ),
-            currentDate: TestDependencies.fixedNow
+            currentDate: TestEnvironment.fixedNow
         )
         editState.draft.paymentMethod = "無卡存款"
         editState.draft.chargedAmount = 1_000
@@ -168,7 +168,7 @@ struct OrderDraftTests {
     @Test
     func resolveWriteResult_費率超出範圍_夾限在零到一之間() {
         // Given
-        var editState = OrderEditFeature.State(id: UUID(0), currentDate: TestDependencies.fixedNow)
+        var editState = OrderEditFeature.State(id: UUID(0), currentDate: TestEnvironment.fixedNow)
         editState.draft.cardFeeRate = 1.5
         editState.draft.platformFeeRate = -0.5
         editState.draft.paymentFeeRate = 2
@@ -192,7 +192,7 @@ struct OrderDraftTests {
     @Test
     func resolveWriteResult_金額為負值_夾限為零() {
         // Given
-        var editState = OrderEditFeature.State(id: UUID(0), currentDate: TestDependencies.fixedNow)
+        var editState = OrderEditFeature.State(id: UUID(0), currentDate: TestEnvironment.fixedNow)
         editState.draft.chargedAmount = -100
         editState.draft.itemCost = -50
         editState.draft.domesticShipping = -10
@@ -220,7 +220,7 @@ struct OrderDraftTests {
     @Test
     func resolveWriteResult_類別與開團名稱含空白或重複_正規化並保留順序() {
         // Given
-        var editState = OrderEditFeature.State(id: UUID(0), currentDate: TestDependencies.fixedNow)
+        var editState = OrderEditFeature.State(id: UUID(0), currentDate: TestEnvironment.fixedNow)
         editState.draft.categories = [" 美妝 ", "美妝", "", "服飾"]
         editState.draft.campaignNames = ["A團", " A團 ", "", "B團"]
 
@@ -250,7 +250,7 @@ struct OrderDraftTests {
         var editState = OrderEditFeature.State(
             original: existing,
             id: UUID(0),
-            currentDate: TestDependencies.fixedNow
+            currentDate: TestEnvironment.fixedNow
         )
         editState.draft.notes = "   "
 
@@ -296,7 +296,7 @@ struct OrderDraftTests {
         var editState = OrderEditFeature.State(
             original: existing,
             id: UUID(0),
-            currentDate: TestDependencies.fixedNow
+            currentDate: TestEnvironment.fixedNow
         )
         editState.draft.notes = "新備註"
 

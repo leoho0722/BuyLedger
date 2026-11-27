@@ -13,6 +13,7 @@ import Testing
 
 /// `LookupCatalogFeature` 的單元測試，以 TestStore 逐步驗證新增項目的寫入、空白名稱略過與付款方式旗標保存
 @MainActor
+@Suite(.dependencies(TestEnvironment.fixDateEnvironment))
 struct LookupCatalogFeatureAdditionsTests {
 
     // spectra-scenario: lookup-management / A write adopts the catalog read in its transaction
@@ -34,8 +35,6 @@ struct LookupCatalogFeatureAdditionsTests {
             let store = TestStore(initialState: initialState) {
                 LookupCatalogFeature()
             } withDependencies: {
-                $0.date = .constant(TestDependencies.fixedNow)
-                $0.calendar = TestDependencies.fixedCalendar
                 $0.lookupService.addItem = { _, _ in
                     LookupCatalog(categories: ["美妝", "香氛"])
                 }
@@ -71,15 +70,13 @@ struct LookupCatalogFeatureAdditionsTests {
                 name: "香氛",
                 flags: .none
             )
-            let underlying = TestDependencies.makeUnderlyingError(message: "寫入失敗")
+            let underlying = TestErrors.makeUnderlyingError(message: "寫入失敗")
             let failingAdd: LookupService.AddItem = { _, _ throws(PersistenceError) in
                 throw .saveFailed(underlying: underlying)
             }
             let store = TestStore(initialState: initialState) {
                 LookupCatalogFeature()
             } withDependencies: {
-                $0.date = .constant(TestDependencies.fixedNow)
-                $0.calendar = TestDependencies.fixedCalendar
                 $0.lookupService.addItem = failingAdd
             }
 
@@ -107,9 +104,6 @@ struct LookupCatalogFeatureAdditionsTests {
             )
             let store = TestStore(initialState: LookupCatalogFeature.State()) {
                 LookupCatalogFeature()
-            } withDependencies: {
-                $0.date = .constant(TestDependencies.fixedNow)
-                $0.calendar = TestDependencies.fixedCalendar
             }
 
             // When
@@ -143,8 +137,6 @@ struct LookupCatalogFeatureAdditionsTests {
             let store = TestStore(initialState: LookupCatalogFeature.State()) {
                 LookupCatalogFeature()
             } withDependencies: {
-                $0.date = .constant(TestDependencies.fixedNow)
-                $0.calendar = TestDependencies.fixedCalendar
                 $0.lookupService.addItem = { _, _ in
                     LookupCatalog(paymentMethods: [
                         PaymentMethodInfo(

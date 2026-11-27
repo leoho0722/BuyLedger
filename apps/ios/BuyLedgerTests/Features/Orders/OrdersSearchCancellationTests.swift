@@ -13,6 +13,7 @@ import Testing
 
 /// `OrderListFeature` 的單元測試，以 `TestStore` 逐步驗證系統搜尋列取消後的篩選狀態
 @MainActor
+@Suite(.dependencies(TestEnvironment.fixDateEnvironment))
 struct OrdersSearchCancellationTests {
 
     // MARK: - Properties
@@ -35,9 +36,6 @@ struct OrdersSearchCancellationTests {
         try #require(initial.filteredOrders.map(\.id) == ["B"])
         let store = TestStore(initialState: initial) {
             OrderListFeature()
-        } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
         }
 
         // When
@@ -60,9 +58,6 @@ struct OrdersSearchCancellationTests {
         initial.searchText = "阿明"
         let store = TestStore(initialState: initial) {
             OrderListFeature()
-        } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
         }
 
         // When
@@ -94,7 +89,7 @@ private extension OrdersSearchCancellationTests {
             customer: LedgerCustomer(name: customer, initials: "XX", tier: .regular),
             status: .delivered,
             currency: .twd,
-            date: TestDependencies.fixedNow,
+            date: TestEnvironment.fixedNow,
             items: [
                 LedgerOrderItem(
                     id: UUID(0),

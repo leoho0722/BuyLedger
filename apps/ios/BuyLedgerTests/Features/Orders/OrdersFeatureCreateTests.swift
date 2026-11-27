@@ -13,6 +13,7 @@ import Testing
 
 /// `OrdersFeature` 的單元測試，以 `TestStore` 逐步驗證新增訂單的寫入、照片與失敗處理
 @MainActor
+@Suite(.dependencies(TestEnvironment.fixDateEnvironment))
 struct OrdersFeatureCreateTests {
 
     /// 驗證新增含照片訂單存檔成功後加入清單但不自動開啟詳情
@@ -21,7 +22,7 @@ struct OrdersFeatureCreateTests {
         // Given
         let photos = [Data([0xA1])]
 
-        var draft = OrderEditFeature.State(id: UUID(0), currentDate: TestDependencies.fixedNow)
+        var draft = OrderEditFeature.State(id: UUID(0), currentDate: TestEnvironment.fixedNow)
         draft.draft.customerName = "新照片客戶"
         draft.draft.orderSource = "IG"
         draft.draft.categories = ["美妝"]
@@ -29,8 +30,8 @@ struct OrdersFeatureCreateTests {
 
         var state = OrdersFeature.State()
         state.refreshDateContext(
-            now: TestDependencies.fixedNow,
-            calendar: TestDependencies.fixedCalendar
+            now: TestEnvironment.fixedNow,
+            calendar: TestEnvironment.fixedCalendar()
         )
         state.load.$hasLoaded.withLock {
             $0 = true
@@ -41,8 +42,6 @@ struct OrdersFeatureCreateTests {
         let store = TestStore(initialState: state) {
             OrdersFeature()
         } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
             $0.uuid = .incrementing
             $0.orderService.createOrder = { order in
                 createdOrders.withValue {
@@ -54,7 +53,7 @@ struct OrdersFeatureCreateTests {
             id: "BL-DRAFT-00000000-0000-0000-0000-000000000000",
             customer: LedgerCustomer(name: "新照片客戶", initials: "新照", tier: .new),
             status: .quoting,
-            date: TestDependencies.fixedNow,
+            date: TestEnvironment.fixedNow,
             orderSource: "IG",
             categories: ["美妝"],
             paymentMethod: "",
@@ -90,15 +89,15 @@ struct OrdersFeatureCreateTests {
     @Test
     func presentation_新增訂單存檔_不自動開啟詳情() async {
         // Given
-        var draft = OrderEditFeature.State(id: UUID(0), currentDate: TestDependencies.fixedNow)
+        var draft = OrderEditFeature.State(id: UUID(0), currentDate: TestEnvironment.fixedNow)
         draft.draft.customerName = "新客戶"
         draft.draft.orderSource = "IG"
         draft.draft.categories = ["美妝"]
 
         var state = OrdersFeature.State(orders: LedgerOrder.sampleOrders)
         state.refreshDateContext(
-            now: TestDependencies.fixedNow,
-            calendar: TestDependencies.fixedCalendar
+            now: TestEnvironment.fixedNow,
+            calendar: TestEnvironment.fixedCalendar()
         )
         state.load.$hasLoaded.withLock {
             $0 = true
@@ -110,8 +109,6 @@ struct OrdersFeatureCreateTests {
         let store = TestStore(initialState: state) {
             OrdersFeature()
         } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
             $0.uuid = .incrementing
             $0.orderService.createOrder = { order in
                 createdOrders.withValue {
@@ -123,7 +120,7 @@ struct OrdersFeatureCreateTests {
             id: "BL-DRAFT-00000000-0000-0000-0000-000000000000",
             customer: LedgerCustomer(name: "新客戶", initials: "新客", tier: .new),
             status: .quoting,
-            date: TestDependencies.fixedNow,
+            date: TestEnvironment.fixedNow,
             orderSource: "IG",
             categories: ["美妝"],
             paymentMethod: ""
@@ -156,15 +153,15 @@ struct OrdersFeatureCreateTests {
     @Test
     func presentation_新增操作失敗_不加入訂單() async {
         // Given
-        var draft = OrderEditFeature.State(id: UUID(0), currentDate: TestDependencies.fixedNow)
+        var draft = OrderEditFeature.State(id: UUID(0), currentDate: TestEnvironment.fixedNow)
         draft.draft.customerName = "新客戶"
         draft.draft.orderSource = "IG"
         draft.draft.categories = ["美妝"]
 
         var state = OrdersFeature.State(orders: LedgerOrder.sampleOrders)
         state.refreshDateContext(
-            now: TestDependencies.fixedNow,
-            calendar: TestDependencies.fixedCalendar
+            now: TestEnvironment.fixedNow,
+            calendar: TestEnvironment.fixedCalendar()
         )
         state.presentation.destination = .edit(draft)
 
@@ -176,8 +173,6 @@ struct OrdersFeatureCreateTests {
         let store = TestStore(initialState: state) {
             OrdersFeature()
         } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
             $0.uuid = .incrementing
             $0.orderService.createOrder = failingCreate
         }

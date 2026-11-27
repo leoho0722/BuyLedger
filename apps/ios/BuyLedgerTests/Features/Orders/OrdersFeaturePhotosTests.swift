@@ -28,7 +28,7 @@ struct OrdersFeaturePhotosTests {
         var draft = OrderEditFeature.State(
             original: original,
             id: UUID(0),
-            currentDate: TestDependencies.fixedNow
+            currentDate: TestEnvironment.fixedNow
         )
         draft.photos.photoLoadPhase = .loaded
         draft.photos.hasEditedPhotos = true
@@ -36,8 +36,8 @@ struct OrdersFeaturePhotosTests {
 
         var state = OrdersFeature.State(orders: [original])
         state.refreshDateContext(
-            now: TestDependencies.fixedNow,
-            calendar: TestDependencies.fixedCalendar
+            now: TestEnvironment.fixedNow,
+            calendar: TestEnvironment.fixedCalendar()
         )
         state.presentation.destination = .edit(draft)
 
@@ -86,7 +86,7 @@ struct OrdersFeaturePhotosTests {
         var draft = OrderEditFeature.State(
             original: original,
             id: UUID(0),
-            currentDate: TestDependencies.fixedNow
+            currentDate: TestEnvironment.fixedNow
         )
         draft.photos.photoLoadPhase = phase
         draft.photos.hasEditedPhotos = true
@@ -95,8 +95,8 @@ struct OrdersFeaturePhotosTests {
 
         var state = OrdersFeature.State(orders: [original])
         state.refreshDateContext(
-            now: TestDependencies.fixedNow,
-            calendar: TestDependencies.fixedCalendar
+            now: TestEnvironment.fixedNow,
+            calendar: TestEnvironment.fixedCalendar()
         )
         state.presentation.destination = .edit(draft)
 

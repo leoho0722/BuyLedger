@@ -36,8 +36,8 @@ struct DashboardStatsComparisonTests {
         let stats = DashboardStats(
             orders: orders,
             monthlyGoal: 0,
-            referenceDate: TestDependencies.fixedNow,
-            calendar: TestDependencies.fixedCalendar
+            referenceDate: TestEnvironment.fixedNow,
+            calendar: TestEnvironment.fixedCalendar()
         )
 
         // Then
@@ -63,8 +63,8 @@ struct DashboardStatsComparisonTests {
         let stats = DashboardStats(
             orders: orders,
             monthlyGoal: 0,
-            referenceDate: TestDependencies.fixedNow,
-            calendar: TestDependencies.fixedCalendar
+            referenceDate: TestEnvironment.fixedNow,
+            calendar: TestEnvironment.fixedCalendar()
         )
 
         // Then
@@ -99,8 +99,8 @@ struct DashboardStatsComparisonTests {
         let stats = DashboardStats(
             orders: orders,
             monthlyGoal: 0,
-            referenceDate: TestDependencies.fixedNow,
-            calendar: TestDependencies.fixedCalendar
+            referenceDate: TestEnvironment.fixedNow,
+            calendar: TestEnvironment.fixedCalendar()
         )
 
         // Then
@@ -112,7 +112,7 @@ struct DashboardStatsComparisonTests {
 
 private extension DashboardStatsComparisonTests {
 
-    /// 取得 2026 年 3 月 (`TestDependencies.fixedNow` 前一個月) 的指定日期，UTC 零時
+    /// 取得 2026 年 3 月 (`TestEnvironment.fixedNow` 前一個月) 的指定日期，UTC 零時
     ///
     /// - Parameter day: 日期
     /// - Returns: 指定日期 UTC 零時的時間值

@@ -21,8 +21,8 @@ struct OrdersFeatureAIDisabledAlertTests {
         // Given
         var initial = OrdersFeature.State()
         initial.refreshDateContext(
-            now: TestDependencies.fixedNow,
-            calendar: TestDependencies.fixedCalendar
+            now: TestEnvironment.fixedNow,
+            calendar: TestEnvironment.fixedCalendar()
         )
         initial.presentation.destination = .alert(
             OrdersPresentationFeatureTestSupport.aiDisabledAlert()

@@ -13,6 +13,7 @@ import Testing
 
 /// `RootFeature` 的單元測試，涵蓋總覽開團卡深連結推入詳情，以及之後的收款切換與返回列表
 @MainActor
+@Suite(.dependencies(TestEnvironment.fixDateEnvironment))
 struct CampaignIntegrationNavigationTests {
 
     /// 驗證開團已載入時，點選總覽的開團卡會切到開團分頁並推入對應詳情，各頁的訂單資料都一致
@@ -22,7 +23,7 @@ struct CampaignIntegrationNavigationTests {
         let campaign = Campaign(
             id: "C1",
             name: "四月韓國團",
-            openDate: Date(timeIntervalSince1970: 1_777_507_200),
+            openDate: TestEnvironment.fixedNow,
             closeDate: nil,
             status: .ongoing,
             settledDate: nil,
@@ -31,7 +32,7 @@ struct CampaignIntegrationNavigationTests {
         let other = Campaign(
             id: "C2",
             name: "其他團",
-            openDate: Date(timeIntervalSince1970: 1_777_507_200),
+            openDate: TestEnvironment.fixedNow,
             closeDate: nil,
             status: .ongoing,
             settledDate: nil,
@@ -42,7 +43,7 @@ struct CampaignIntegrationNavigationTests {
             customer: LedgerCustomer(name: "客戶", initials: "XX", tier: .regular),
             status: .confirmed,
             currency: .twd,
-            date: Date(timeIntervalSince1970: 1_777_507_200),
+            date: TestEnvironment.fixedNow,
             items: [
                 LedgerOrderItem(
                     id: UUID(0),
@@ -81,9 +82,6 @@ struct CampaignIntegrationNavigationTests {
         }
         let store = TestStore(initialState: initial) {
             RootFeature()
-        } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
         }
 
         // When
@@ -109,7 +107,9 @@ struct CampaignIntegrationNavigationTests {
     func dashboard_詳情A顯示中點選開團卡B_堆疊只剩B() async {
         // Given
         let initial = Self.makeDeepLinkState(detailCampaignID: "A", selectedTab: .dashboard)
-        let store = Self.makeDeepLinkStore(initial: initial)
+        let store = TestStore(initialState: initial) {
+            RootFeature()
+        }
 
         // When
         await store.send(.dashboard(.delegate(.campaignTapped("乙團")))) {
@@ -135,8 +135,6 @@ struct CampaignIntegrationNavigationTests {
         let store = TestStore(initialState: initial) {
             RootFeature()
         } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
             $0.orderService.saveOrder = { _ in
             }
         }
@@ -146,7 +144,7 @@ struct CampaignIntegrationNavigationTests {
         await store.send(\.campaigns.path[id: detailID].detail.view.receiptToggleTapped, "O1")
 
         // Then
-        await Self.receiveReceiptToggle(store, detailID: detailID)
+        await receiveReceiptToggle(store, detailID: detailID)
         #expect(store.state.orders.orders.map(\.paymentReceiptStatus) == [.received])
     }
 
@@ -157,7 +155,9 @@ struct CampaignIntegrationNavigationTests {
     func campaigns_深連結後從詳情返回列表_堆疊清空() async throws {
         // Given
         let initial = Self.makeDeepLinkState(detailCampaignID: "B", selectedTab: .campaigns)
-        let store = Self.makeDeepLinkStore(initial: initial)
+        let store = TestStore(initialState: initial) {
+            RootFeature()
+        }
         let detailID = try #require(store.state.campaigns.path.ids.first)
 
         // When
@@ -214,28 +214,12 @@ private extension CampaignIntegrationNavigationTests {
         LedgerOrder.fixture(id: "O1", campaignNames: ["乙團"], paymentReceiptStatus: status)
     }
 
-    /// 以固定日期與行事曆建立根功能測試 `TestStore`
-    ///
-    /// - Parameter initial: Given 自建的根功能初始狀態
-    /// - Returns: 以指定狀態啟動的根功能 `TestStore`
-    static func makeDeepLinkStore(initial: RootFeature.State) -> TestStoreOf<RootFeature> {
-        TestStore(initialState: initial) {
-            RootFeature()
-        } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
-        }
-    }
-
     /// 接收詳情收款切換經開團功能、根功能到訂單同步的完整序列
     ///
     /// - Parameters:
     ///   - store: 根功能測試 `TestStore`
     ///   - detailID: 乙團詳情在堆疊中的識別值
-    static func receiveReceiptToggle(
-        _ store: TestStoreOf<RootFeature>,
-        detailID: StackElementID
-    ) async {
+    func receiveReceiptToggle(_ store: TestStoreOf<RootFeature>, detailID: StackElementID) async {
         let receivedOrder = LedgerOrder(
             id: "O1",
             customer: LedgerCustomer(name: "測試客戶", initials: "TC", tier: .regular),

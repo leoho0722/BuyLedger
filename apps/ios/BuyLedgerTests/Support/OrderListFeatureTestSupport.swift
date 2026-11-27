@@ -28,8 +28,8 @@ extension OrderListFeatureTestSupport {
         }
         var state = OrderListFeature.State(orders: SharedReader(sharedOrders))
         state.dateContext = OrderDateContext(
-            now: TestDependencies.fixedNow,
-            calendar: TestDependencies.fixedCalendar
+            now: TestEnvironment.fixedNow,
+            calendar: TestEnvironment.fixedCalendar()
         )
         return state
     }
@@ -40,7 +40,7 @@ extension OrderListFeatureTestSupport {
     static func makeClearFiltersState() -> OrderListFeature.State {
         let alice = LedgerCustomer(name: "Alice", initials: "AL", tier: .regular)
         let bob = LedgerCustomer(name: "Bob", initials: "BO", tier: .regular)
-        let now = TestDependencies.fixedNow
+        let now = TestEnvironment.fixedNow
         let previousMonth = now.addingTimeInterval(-3_456_000)
         var state = OrderListFeatureTestSupport.makeState(orders: [
             LedgerOrder.fixture(
@@ -121,7 +121,7 @@ extension OrderListFeatureTestSupport {
     static func makeOrder(
         id: String,
         status: OrderStatus = .quoting,
-        date: Date = TestDependencies.fixedNow,
+        date: Date = TestEnvironment.fixedNow,
         category: String = "類別",
         paymentMethod: String = "付款"
     ) -> LedgerOrder {

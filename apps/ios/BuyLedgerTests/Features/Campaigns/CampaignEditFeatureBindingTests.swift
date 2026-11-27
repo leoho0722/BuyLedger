@@ -21,8 +21,8 @@ struct CampaignEditFeatureBindingTests {
     private let conflictedState: CampaignEditFeature.State = {
         var state = CampaignEditFeature.State(
             id: UUID(0),
-            now: TestDependencies.fixedNow,
-            calendar: TestDependencies.fixedCalendar
+            now: TestEnvironment.fixedNow,
+            calendar: TestEnvironment.fixedCalendar()
         )
         state.nameConflictMessage = "campaigns.edit.message.anotherCampaignAlready"
         return state

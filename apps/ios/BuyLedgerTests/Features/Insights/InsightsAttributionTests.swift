@@ -49,8 +49,8 @@ struct InsightsAttributionTests {
         let breakdown = InsightsStats(
             orders: orders,
             range: .twelveMonths,
-            referenceDate: TestDependencies.fixedNow,
-            calendar: TestDependencies.fixedCalendar
+            referenceDate: TestEnvironment.fixedNow,
+            calendar: TestEnvironment.fixedCalendar()
         ).categories
 
         // Then
@@ -102,8 +102,8 @@ struct InsightsAttributionTests {
         let breakdown = InsightsStats(
             orders: orders,
             range: .twelveMonths,
-            referenceDate: TestDependencies.fixedNow,
-            calendar: TestDependencies.fixedCalendar
+            referenceDate: TestEnvironment.fixedNow,
+            calendar: TestEnvironment.fixedCalendar()
         ).categories
 
         // Then
@@ -134,8 +134,8 @@ struct InsightsAttributionTests {
         let breakdown = InsightsStats(
             orders: orders,
             range: .twelveMonths,
-            referenceDate: TestDependencies.fixedNow,
-            calendar: TestDependencies.fixedCalendar
+            referenceDate: TestEnvironment.fixedNow,
+            calendar: TestEnvironment.fixedCalendar()
         ).categories
 
         // Then

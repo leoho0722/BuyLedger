@@ -13,6 +13,7 @@ import Testing
 
 /// `InsightsFeature` 的單元測試，以 TestStore 逐步驗證畫面出現與重試時，日期脈絡改用注入的現在時間與行事曆
 @MainActor
+@Suite(.dependencies(TestEnvironment.fixDateEnvironment))
 struct InsightsFeatureDateContextTests {
 
     /// 驗證已記錄舊日期脈絡時畫面出現，`dateContext` 覆寫為注入的現在時間與行事曆，並送出 `delegate(.refresh)`
@@ -22,7 +23,7 @@ struct InsightsFeatureDateContextTests {
     @Test
     func task_舊日期脈絡存在時畫面出現_覆寫為注入的日期與行事曆() async {
         // Given
-        var staleCalendar = TestDependencies.fixedCalendar
+        var staleCalendar = TestEnvironment.fixedCalendar()
         staleCalendar.firstWeekday = 2
         var initial = InsightsFeature.State()
         initial.dateContext = InsightsDateContext(
@@ -31,16 +32,13 @@ struct InsightsFeatureDateContextTests {
         )
         let store = TestStore(initialState: initial) {
             InsightsFeature()
-        } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
         }
 
         // When
         await store.send(.view(.task)) {
             $0.dateContext = InsightsDateContext(
-                now: Date(timeIntervalSince1970: 1_777_507_200),
-                calendar: TestDependencies.fixedCalendar
+                now: TestEnvironment.fixedNow,
+                calendar: TestEnvironment.fixedCalendar()
             )
         }
 
@@ -55,7 +53,7 @@ struct InsightsFeatureDateContextTests {
     @Test
     func retryTapped_載入失敗且有舊日期脈絡時點擊重試_覆寫為注入的日期與行事曆() async {
         // Given
-        var staleCalendar = TestDependencies.fixedCalendar
+        var staleCalendar = TestEnvironment.fixedCalendar()
         staleCalendar.firstWeekday = 2
         var initial = InsightsFeature.State()
         initial.loadState = .failed("orders.general.message.ordersLoadedTry")
@@ -65,16 +63,13 @@ struct InsightsFeatureDateContextTests {
         )
         let store = TestStore(initialState: initial) {
             InsightsFeature()
-        } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
         }
 
         // When
         await store.send(.view(.retryTapped)) {
             $0.dateContext = InsightsDateContext(
-                now: Date(timeIntervalSince1970: 1_777_507_200),
-                calendar: TestDependencies.fixedCalendar
+                now: TestEnvironment.fixedNow,
+                calendar: TestEnvironment.fixedCalendar()
             )
         }
 

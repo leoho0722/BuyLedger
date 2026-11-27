@@ -39,7 +39,7 @@ struct CampaignFeatureDeletionReminderTests {
             $0 = [
                 "C1": CampaignReminderLink(
                     eventIdentifier: "EVT-link",
-                    reminderTimestamp: TestDependencies.fixedNow
+                    reminderTimestamp: TestEnvironment.fixedNow
                 ),
             ]
         }
@@ -170,7 +170,7 @@ struct CampaignFeatureDeletionReminderTests {
             $0 = [
                 "C1": CampaignReminderLink(
                     eventIdentifier: "EVT-1",
-                    reminderTimestamp: TestDependencies.fixedNow
+                    reminderTimestamp: TestEnvironment.fixedNow
                 ),
             ]
         }
@@ -182,7 +182,7 @@ struct CampaignFeatureDeletionReminderTests {
             removedEventIdentifiers.withValue {
                 $0.append(identifier)
             }
-            throw .system(underlying: TestDependencies.makeUnderlyingError(message: "boom"))
+            throw .system(underlying: TestErrors.makeUnderlyingError(message: "boom"))
         }
         let store = TestStore(initialState: initial) {
             CampaignFeature()

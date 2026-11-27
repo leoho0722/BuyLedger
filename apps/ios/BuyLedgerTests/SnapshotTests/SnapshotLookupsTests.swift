@@ -22,32 +22,30 @@ struct SnapshotLookupsTests {
     @Test
     func lookupManagementView_商品類別已載入_顯示目錄與導覽列() async {
         await LookupCatalog.withIsolatedStorage {
-            TestDependencies.withFixedNow {
-                // Given
-                var state = LookupManagementFeature.State(kind: .category)
-                state.$catalog.withLock {
-                    $0.categories = ["服飾", "美妝", "精品"]
-                }
-                state.hasLoaded = true
+            // Given
+            var state = LookupManagementFeature.State(kind: .category)
+            state.$catalog.withLock {
+                $0.categories = ["服飾", "美妝", "精品"]
+            }
+            state.hasLoaded = true
 
-                // When
-                let view = NavigationStack {
-                    LookupManagementView(
-                        store: Store(initialState: state) {
-                            EmptyReducer()
-                        }
-                    )
-                }
-                    .environment(\.locale, AppLanguage.traditionalChinese.locale)
-                    .frame(width: 393, height: 852)
-
-                // Then
-                assertSnapshot(
-                    of: view,
-                    as: .image(drawHierarchyInKeyWindow: true),
-                    testName: "lookupManagementCategoryBaseline()"
+            // When
+            let view = NavigationStack {
+                LookupManagementView(
+                    store: Store(initialState: state) {
+                        EmptyReducer()
+                    }
                 )
             }
+                .environment(\.locale, AppLanguage.traditionalChinese.locale)
+                .frame(width: 393, height: 852)
+
+            // Then
+            assertSnapshot(
+                of: view,
+                as: .image(drawHierarchyInKeyWindow: true),
+                testName: "lookupManagementCategoryBaseline()"
+            )
         }
     }
 
@@ -55,29 +53,27 @@ struct SnapshotLookupsTests {
     @Test
     func lookupManagementView_商品類別為空_顯示空狀態() async {
         await LookupCatalog.withIsolatedStorage {
-            TestDependencies.withFixedNow {
-                // Given
-                var state = LookupManagementFeature.State(kind: .category)
-                state.hasLoaded = true
+            // Given
+            var state = LookupManagementFeature.State(kind: .category)
+            state.hasLoaded = true
 
-                // When
-                let view = NavigationStack {
-                    LookupManagementView(
-                        store: Store(initialState: state) {
-                            EmptyReducer()
-                        }
-                    )
-                }
-                    .environment(\.locale, AppLanguage.traditionalChinese.locale)
-                    .frame(width: 393, height: 852)
-
-                // Then
-                assertSnapshot(
-                    of: view,
-                    as: .image(drawHierarchyInKeyWindow: true),
-                    testName: "lookupManagementEmptyBaseline()"
+            // When
+            let view = NavigationStack {
+                LookupManagementView(
+                    store: Store(initialState: state) {
+                        EmptyReducer()
+                    }
                 )
             }
+                .environment(\.locale, AppLanguage.traditionalChinese.locale)
+                .frame(width: 393, height: 852)
+
+            // Then
+            assertSnapshot(
+                of: view,
+                as: .image(drawHierarchyInKeyWindow: true),
+                testName: "lookupManagementEmptyBaseline()"
+            )
         }
     }
 
@@ -86,29 +82,27 @@ struct SnapshotLookupsTests {
     @Test
     func feeItemManagementView_費用項目為空_顯示空狀態() async {
         await LookupCatalog.withIsolatedStorage {
-            TestDependencies.withFixedNow {
-                // Given
-                var state = FeeItemManagementFeature.State()
-                state.hasLoaded = true
+            // Given
+            var state = FeeItemManagementFeature.State()
+            state.hasLoaded = true
 
-                // When
-                let view = NavigationStack {
-                    FeeItemManagementView(
-                        store: Store(initialState: state) {
-                            EmptyReducer()
-                        }
-                    )
-                }
-                    .environment(\.locale, AppLanguage.traditionalChinese.locale)
-                    .frame(width: 393, height: 852)
-
-                // Then
-                assertSnapshot(
-                    of: view,
-                    as: .image(drawHierarchyInKeyWindow: true),
-                    testName: "feeItemManagementEmptyBaseline()"
+            // When
+            let view = NavigationStack {
+                FeeItemManagementView(
+                    store: Store(initialState: state) {
+                        EmptyReducer()
+                    }
                 )
             }
+                .environment(\.locale, AppLanguage.traditionalChinese.locale)
+                .frame(width: 393, height: 852)
+
+            // Then
+            assertSnapshot(
+                of: view,
+                as: .image(drawHierarchyInKeyWindow: true),
+                testName: "feeItemManagementEmptyBaseline()"
+            )
         }
     }
 
@@ -116,30 +110,28 @@ struct SnapshotLookupsTests {
     @Test
     func lookupManagementView_商品類別載入失敗_顯示錯誤文字() async {
         await LookupCatalog.withIsolatedStorage {
-            TestDependencies.withFixedNow {
-                // Given
-                var state = LookupManagementFeature.State(kind: .category)
-                state.hasLoadFailed = true
-                state.hasLoaded = true
+            // Given
+            var state = LookupManagementFeature.State(kind: .category)
+            state.hasLoadFailed = true
+            state.hasLoaded = true
 
-                // When
-                let view = NavigationStack {
-                    LookupManagementView(
-                        store: Store(initialState: state) {
-                            EmptyReducer()
-                        }
-                    )
-                }
-                    .environment(\.locale, AppLanguage.traditionalChinese.locale)
-                    .frame(width: 393, height: 852)
-
-                // Then
-                assertSnapshot(
-                    of: view,
-                    as: .image(drawHierarchyInKeyWindow: true),
-                    testName: "lookupManagementLoadFailureBaseline()"
+            // When
+            let view = NavigationStack {
+                LookupManagementView(
+                    store: Store(initialState: state) {
+                        EmptyReducer()
+                    }
                 )
             }
+                .environment(\.locale, AppLanguage.traditionalChinese.locale)
+                .frame(width: 393, height: 852)
+
+            // Then
+            assertSnapshot(
+                of: view,
+                as: .image(drawHierarchyInKeyWindow: true),
+                testName: "lookupManagementLoadFailureBaseline()"
+            )
         }
     }
 
@@ -147,28 +139,26 @@ struct SnapshotLookupsTests {
     @Test
     func lookupNameEditorSheet_重新命名商品類別_顯示原名稱與儲存按鈕() async {
         await LookupCatalog.withIsolatedStorage {
-            TestDependencies.withFixedNow {
-                // Given
+            // Given
 
-                // When
-                let view = LookupNameEditorSheet(
-                    title: "orders.lookup.label.renameProductCategory",
-                    message: "orders.lookup.message.ordersReferencingName",
-                    namePlaceholder: "orders.edit.label.categoryName",
-                    submitTitle: "orders.edit.button.save",
-                    initialName: "服飾"
-                ) { _ in
-                }
-                    .environment(\.locale, AppLanguage.traditionalChinese.locale)
-                    .frame(width: 393, height: 852)
-
-                // Then
-                assertSnapshot(
-                    of: view,
-                    as: .image(drawHierarchyInKeyWindow: true),
-                    testName: "lookupNameEditorSheetRenameBaseline()"
-                )
+            // When
+            let view = LookupNameEditorSheet(
+                title: "orders.lookup.label.renameProductCategory",
+                message: "orders.lookup.message.ordersReferencingName",
+                namePlaceholder: "orders.edit.label.categoryName",
+                submitTitle: "orders.edit.button.save",
+                initialName: "服飾"
+            ) { _ in
             }
+                .environment(\.locale, AppLanguage.traditionalChinese.locale)
+                .frame(width: 393, height: 852)
+
+            // Then
+            assertSnapshot(
+                of: view,
+                as: .image(drawHierarchyInKeyWindow: true),
+                testName: "lookupNameEditorSheetRenameBaseline()"
+            )
         }
     }
 }

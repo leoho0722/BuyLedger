@@ -84,8 +84,8 @@ struct CampaignListFeatureInteractionsTests {
         var initial = CampaignListFeatureTestSupport.makeState(campaigns: [ongoing, closed])
         initial.statusFilter = scenario.status == .closed ? .ongoing : .closed
         initial.dateContext = CampaignDateContext(
-            now: TestDependencies.fixedNow,
-            calendar: TestDependencies.fixedCalendar
+            now: TestEnvironment.fixedNow,
+            calendar: TestEnvironment.fixedCalendar()
         )
         let store = TestStore(initialState: initial) {
             CampaignListFeature()
@@ -120,8 +120,8 @@ struct CampaignListFeatureInteractionsTests {
         var initial = CampaignListFeatureTestSupport.makeState(campaigns: [campaign])
         initial.grouping = scenario.grouping == .day ? .month : .day
         initial.dateContext = CampaignDateContext(
-            now: TestDependencies.fixedNow,
-            calendar: TestDependencies.fixedCalendar
+            now: TestEnvironment.fixedNow,
+            calendar: TestEnvironment.fixedCalendar()
         )
         let store = TestStore(initialState: initial) {
             CampaignListFeature()

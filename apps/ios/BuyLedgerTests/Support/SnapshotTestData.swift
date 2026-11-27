@@ -46,7 +46,7 @@ extension SnapshotTestData {
     static func campaignDate(daysAgo days: Int) -> Date {
         // UTC 沒有日光節約時間，每一天都是 86,400 秒
         let offset = TimeInterval(12 * 3_600 - days * 86_400)
-        return TestDependencies.fixedNow.addingTimeInterval(offset)
+        return TestEnvironment.fixedNow.addingTimeInterval(offset)
     }
 
     /// 建立歸屬指定開團的訂單，訂單識別值依開團識別值與順序固定
@@ -65,7 +65,7 @@ extension SnapshotTestData {
                     tier: .regular
                 ),
                 status: row.status,
-                date: TestDependencies.fixedNow,
+                date: TestEnvironment.fixedNow,
                 items: [
                     LedgerOrderItem(
                         id: UUID(0),
@@ -92,7 +92,7 @@ extension SnapshotTestData {
             original: original,
             id: UUID(0),
             options: OrderEditOptions(calendar: try makeOrderEditCalendar()),
-            currentDate: TestDependencies.fixedNow
+            currentDate: TestEnvironment.fixedNow
         )
         // key window 渲染可能觸發照片區段的載入，快照只呈現已備妥的內容
         state.photos.photoLoadPhase = .loaded

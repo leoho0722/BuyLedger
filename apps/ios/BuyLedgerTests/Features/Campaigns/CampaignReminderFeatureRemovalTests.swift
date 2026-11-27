@@ -26,7 +26,7 @@ struct CampaignReminderFeatureRemovalTests {
             removedEventIdentifiers.withValue {
                 $0.append(eventIdentifier)
             }
-            throw .system(underlying: TestDependencies.makeUnderlyingError(message: "boom"))
+            throw .system(underlying: TestErrors.makeUnderlyingError(message: "boom"))
         }
         let store = CampaignReminderFeatureTestSupport.makeStore(
             links: Shared(value: [
@@ -64,7 +64,7 @@ struct CampaignReminderFeatureRemovalTests {
     func reconcileRequested_移除提醒但連結移除失敗_保留連結並回報() async {
         // Given
         let failingRemoveLink: CampaignService.RemoveReminderLink = { _ throws(PersistenceError) in
-            throw .saveFailed(underlying: TestDependencies.makeUnderlyingError(message: "boom"))
+            throw .saveFailed(underlying: TestErrors.makeUnderlyingError(message: "boom"))
         }
         let store = CampaignReminderFeatureTestSupport.makeStore(
             links: Shared(value: [
@@ -172,7 +172,7 @@ struct CampaignReminderFeatureRemovalTests {
             removedEventIdentifiers.withValue {
                 $0.append(eventIdentifier)
             }
-            throw .system(underlying: TestDependencies.makeUnderlyingError(message: "boom"))
+            throw .system(underlying: TestErrors.makeUnderlyingError(message: "boom"))
         }
         let store = CampaignReminderFeatureTestSupport.makeStore(
             links: Shared(value: [

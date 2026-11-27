@@ -13,6 +13,7 @@ import Testing
 
 /// `RootFeature` 的單元測試，以 TestStore 驗證啟動與訂單分頁同時載入時，過期開團只自動結單一次
 @MainActor
+@Suite(.dependencies(TestEnvironment.fixDateEnvironment))
 struct RootFeatureCampaignLoadingTests {
 
     /// 驗證啟動載入與訂單分頁載入同時進行時，開團只讀取一次，過期的開團自動結單並寫回一次
@@ -41,8 +42,6 @@ struct RootFeatureCampaignLoadingTests {
         let store = TestStore(initialState: RootFeatureTestSupport.makeIsolatedRootState()) {
             RootFeature()
         } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
             $0.campaignService.fetchCampaigns = {
                 let call = reads.withValue {
                     $0 += 1
@@ -110,8 +109,8 @@ struct RootFeatureCampaignLoadingTests {
         // When
         await store.send(.orders(.list(.view(.task)))) {
             $0.orders.list.dateContext = OrderDateContext(
-                now: TestDependencies.fixedNow,
-                calendar: TestDependencies.fixedCalendar
+                now: TestEnvironment.fixedNow,
+                calendar: TestEnvironment.fixedCalendar()
             )
         }
 

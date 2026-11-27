@@ -245,7 +245,7 @@ struct PaymentMethodManagementFeatureCorrectionTests {
             )
             let failingCountOrders: LookupService.CountOrders = { _ throws(PersistenceError) in
                 throw .fetchFailed(
-                    underlying: TestDependencies.makeUnderlyingError(message: "fetch")
+                    underlying: TestErrors.makeUnderlyingError(message: "fetch")
                 )
             }
             let store = TestStore(initialState: initialState) {
@@ -299,7 +299,7 @@ struct PaymentMethodManagementFeatureCorrectionTests {
                 $0 = catalog
             }
             initialState.correction.pendingRequest = request
-            let underlyingError = TestDependencies.makeUnderlyingError(message: "write")
+            let underlyingError = TestErrors.makeUnderlyingError(message: "write")
             let failingApplyEdit: LookupService.ApplyPaymentMethodEdit = { _, _, _ throws(PersistenceError) in
                 throw .saveFailed(underlying: underlyingError)
             }

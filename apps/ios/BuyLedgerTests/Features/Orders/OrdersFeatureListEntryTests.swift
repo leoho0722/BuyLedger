@@ -18,14 +18,14 @@ struct OrdersFeatureListEntryTests {
     /// 驗證點選既有訂單時，開啟編輯表單，草稿帶入該訂單內容，選項只來自清單中的訂單
     ///
     /// - Note: 預期選項只來自訂單，主檔目錄需為空，因此在 `LookupCatalog.withIsolatedStorage` 內執行
-    @Test
+    @Test(.dependencies(TestEnvironment.fixDateEnvironment))
     func list_點選既有訂單_呈現編輯狀態() async {
         await LookupCatalog.withIsolatedStorage {
             // Given
             var state = OrdersFeature.State()
             state.refreshDateContext(
-                now: TestDependencies.fixedNow,
-                calendar: TestDependencies.fixedCalendar
+                now: TestEnvironment.fixedNow,
+                calendar: TestEnvironment.fixedCalendar()
             )
             let original = LedgerOrder.fixture(
                 id: "order-1",
@@ -40,8 +40,6 @@ struct OrdersFeatureListEntryTests {
             let store = TestStore(initialState: state) {
                 OrdersFeature()
             } withDependencies: {
-                $0.date = .constant(TestDependencies.fixedNow)
-                $0.calendar = TestDependencies.fixedCalendar
                 $0.uuid = .incrementing
             }
 
@@ -59,9 +57,9 @@ struct OrdersFeatureListEntryTests {
                             isCashOnDelivery: false
                         ),
                     ],
-                    calendar: TestDependencies.fixedCalendar
+                    calendar: TestEnvironment.fixedCalendar()
                 ),
-                currentDate: TestDependencies.fixedNow
+                currentDate: TestEnvironment.fixedNow
             )
 
             // When
@@ -79,8 +77,8 @@ struct OrdersFeatureListEntryTests {
         }
     }
 
-    /// 驗證點選新增訂單時，開啟空白的編輯表單
-    @Test
+    /// 驗證清單要求新增訂單時，容器開啟沒有原訂單的編輯表單，客戶名稱與商品類別都空白
+    @Test(.dependencies(TestEnvironment.fixDateEnvironment))
     func list_點選新增訂單_呈現空白編輯狀態() async {
         // Given
         let initial = withDependencies {
@@ -91,15 +89,13 @@ struct OrdersFeatureListEntryTests {
         let store = TestStore(initialState: initial) {
             OrdersFeature()
         } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
             $0.uuid = .incrementing
         }
 
         let expectedEditState = OrderEditFeature.State(
             id: UUID(0),
-            options: OrderEditOptions(calendar: TestDependencies.fixedCalendar),
-            currentDate: TestDependencies.fixedNow
+            options: OrderEditOptions(calendar: TestEnvironment.fixedCalendar()),
+            currentDate: TestEnvironment.fixedNow
         )
 
         // When
@@ -115,7 +111,7 @@ struct OrdersFeatureListEntryTests {
 
     /// 驗證編輯既有訂單並儲存後，目前詳情仍維持在 order-2
     @Test
-    func presentation_編輯既有訂單_保留目前詳情path() async {
+    func presentation_編輯既有訂單_保留目前詳情路徑() async {
         // Given
         let original = LedgerOrder.fixture(id: "order-1", categories: ["美妝"])
         let otherOrder = LedgerOrder.fixture(id: "order-2")
@@ -123,14 +119,14 @@ struct OrdersFeatureListEntryTests {
         var draft = OrderEditFeature.State(
             original: original,
             id: UUID(0),
-            currentDate: TestDependencies.fixedNow
+            currentDate: TestEnvironment.fixedNow
         )
         draft.draft.customerName = "改過的客戶"
 
         var state = OrdersFeature.State(orders: [original, otherOrder])
         state.refreshDateContext(
-            now: TestDependencies.fixedNow,
-            calendar: TestDependencies.fixedCalendar
+            now: TestEnvironment.fixedNow,
+            calendar: TestEnvironment.fixedCalendar()
         )
         state.presentation.destination = .edit(draft)
         state.detail.showDetail(orderID: "order-2")
@@ -181,8 +177,8 @@ struct OrdersFeatureListEntryTests {
         let orderID = "BL-2604-018"
         var state = OrdersFeature.State()
         state.refreshDateContext(
-            now: TestDependencies.fixedNow,
-            calendar: TestDependencies.fixedCalendar
+            now: TestEnvironment.fixedNow,
+            calendar: TestEnvironment.fixedCalendar()
         )
 
         let store = TestStore(initialState: state) {

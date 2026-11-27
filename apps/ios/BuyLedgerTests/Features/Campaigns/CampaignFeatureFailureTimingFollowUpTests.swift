@@ -18,7 +18,7 @@ struct CampaignFeatureFailureTimingFollowUpTests {
     /// 驗證改名存檔失敗時，表單先關閉，存檔失敗提示先暫存、不立即呈現，開團維持原名
     ///
     /// - Note: 對應規格範例「rename with a failing save」
-    @Test
+    @Test(.dependencies(TestEnvironment.fixDateEnvironment))
     func presentation_改名存檔失敗_表單先關閉並暫存存檔失敗提示() async {
         // Given
         let campaign = Campaign.fixture(
@@ -31,7 +31,7 @@ struct CampaignFeatureFailureTimingFollowUpTests {
         var editState = CampaignEditFeature.State(
             original: campaign,
             id: UUID(0),
-            currentDate: TestDependencies.fixedNow,
+            currentDate: TestEnvironment.fixedNow,
             isReminderWanted: false,
             reminderTimestamp: timestamp
         )
@@ -45,12 +45,11 @@ struct CampaignFeatureFailureTimingFollowUpTests {
             "campaigns.general.message.campaignSavedTry"
         )
         let failingRename: CampaignService.RenameCampaign = { _, _ throws(PersistenceError) in
-            throw .saveFailed(underlying: TestDependencies.makeUnderlyingError(message: "boom"))
+            throw .saveFailed(underlying: TestErrors.makeUnderlyingError(message: "boom"))
         }
         let store = TestStore(initialState: initial) {
             CampaignFeature()
         } withDependencies: {
-            $0.calendar = TestDependencies.fixedCalendar
             $0.campaignService.renameCampaign = failingRename
         }
 
@@ -128,7 +127,7 @@ struct CampaignFeatureFailureTimingFollowUpTests {
         let detailID = try #require(initial.path.ids.first)
         initial.presentation.destination = .edit(editState)
         let failingSave: CampaignService.SaveCampaign = { _ throws(PersistenceError) in
-            throw .saveFailed(underlying: TestDependencies.makeUnderlyingError(message: "boom"))
+            throw .saveFailed(underlying: TestErrors.makeUnderlyingError(message: "boom"))
         }
         let store = TestStore(initialState: initial) {
             CampaignFeature()

@@ -23,23 +23,21 @@ struct SnapshotMoreTests {
     /// - Note: 尺寸為 iPhone 直向 393 × 852，入口清單完整落在畫面內
     @Test
     func moreView_預設清單_顯示各入口() {
-        TestDependencies.withFixedNow {
-            // Given
-            let state = MoreFeature.State(appVersion: "1.0")
+        // Given
+        let state = MoreFeature.State(appVersion: "1.0")
 
-            // When
-            let view = MoreView(
-                store: Store(initialState: state) {
-                    EmptyReducer()
-                },
-                language: .traditionalChinese
-            )
-                .environment(\.locale, AppLanguage.traditionalChinese.locale)
-                .frame(width: 393, height: 852)
+        // When
+        let view = MoreView(
+            store: Store(initialState: state) {
+                EmptyReducer()
+            },
+            language: .traditionalChinese
+        )
+            .environment(\.locale, AppLanguage.traditionalChinese.locale)
+            .frame(width: 393, height: 852)
 
-            // Then
-            assertSnapshot(of: view, as: .image)
-        }
+        // Then
+        assertSnapshot(of: view, as: .image)
     }
 
     /// 驗證設定頁以預設偏好開啟時，依序顯示語言、AI 摘要、預設幣別、月度目標、App 鎖定與版本等區段，畫面符合基準圖
@@ -50,24 +48,22 @@ struct SnapshotMoreTests {
     /// - Note: 表單共六個區段，高度加到 1800 露出全部列
     @Test
     func settingsView_預設偏好_顯示版本與偏好列() {
-        TestDependencies.withFixedNow {
-            // Given
-            let state = SettingsFeature.State(appVersion: "1.0")
+        // Given
+        let state = SettingsFeature.State(appVersion: "1.0")
 
-            // When
-            let view = NavigationStack {
-                SettingsView(
-                    store: Store(initialState: state) {
-                        EmptyReducer()
-                    }
-                )
-            }
-                .environment(\.locale, AppLanguage.traditionalChinese.locale)
-                .frame(width: 393, height: 1_800)
-
-            // Then
-            assertSnapshot(of: view, as: .image)
+        // When
+        let view = NavigationStack {
+            SettingsView(
+                store: Store(initialState: state) {
+                    EmptyReducer()
+                }
+            )
         }
+            .environment(\.locale, AppLanguage.traditionalChinese.locale)
+            .frame(width: 393, height: 1_800)
+
+        // Then
+        assertSnapshot(of: view, as: .image)
     }
 
     /// 驗證設定頁開啟 AI 摘要與 App 鎖定後，兩個開關皆為開啟，App 鎖定以 Face ID 的文案呈現，畫面符合基準圖
@@ -79,31 +75,29 @@ struct SnapshotMoreTests {
     /// - Note: 尺寸與預設偏好的設定頁相同，為 393 × 1800
     @Test
     func settingsView_開啟AI摘要與生物辨識_顯示對應列() {
-        TestDependencies.withFixedNow {
-            // Given
-            var snapshot = SettingsSnapshot.default
-            snapshot.isAISummaryEnabled = true
-            snapshot.isBiometricUnlockEnabled = true
-            let state = SettingsFeature.State(
-                snapshot: snapshot,
-                appVersion: "1.0",
-                biometryType: .faceID
+        // Given
+        var snapshot = SettingsSnapshot.default
+        snapshot.isAISummaryEnabled = true
+        snapshot.isBiometricUnlockEnabled = true
+        let state = SettingsFeature.State(
+            snapshot: snapshot,
+            appVersion: "1.0",
+            biometryType: .faceID
+        )
+
+        // When
+        let view = NavigationStack {
+            SettingsView(
+                store: Store(initialState: state) {
+                    EmptyReducer()
+                }
             )
-
-            // When
-            let view = NavigationStack {
-                SettingsView(
-                    store: Store(initialState: state) {
-                        EmptyReducer()
-                    }
-                )
-            }
-                .environment(\.locale, AppLanguage.traditionalChinese.locale)
-                .frame(width: 393, height: 1_800)
-
-            // Then
-            assertSnapshot(of: view, as: .image)
         }
+            .environment(\.locale, AppLanguage.traditionalChinese.locale)
+            .frame(width: 393, height: 1_800)
+
+        // Then
+        assertSnapshot(of: view, as: .image)
     }
 
     /// 驗證 App 鎖定畫面在已啟用生物辨識且尚未驗證失敗時，顯示鎖頭、說明文字與 Face ID 解鎖鈕，畫面符合基準圖
@@ -113,26 +107,24 @@ struct SnapshotMoreTests {
     /// - Note: `AppLockView` 不依尺寸分類分流
     @Test
     func appLockView_生物辨識解鎖_顯示解鎖鈕() {
-        TestDependencies.withFixedNow {
-            // Given
-            let state = AppLockFeature.State(
-                isBiometricUnlockEnabled: true,
-                isLocked: true,
-                biometryType: .faceID
-            )
+        // Given
+        let state = AppLockFeature.State(
+            isBiometricUnlockEnabled: true,
+            isLocked: true,
+            biometryType: .faceID
+        )
 
-            // When
-            let view = AppLockView(
-                store: Store(initialState: state) {
-                    EmptyReducer()
-                }
-            )
-                .environment(\.locale, AppLanguage.traditionalChinese.locale)
-                .frame(width: 393, height: 852)
+        // When
+        let view = AppLockView(
+            store: Store(initialState: state) {
+                EmptyReducer()
+            }
+        )
+            .environment(\.locale, AppLanguage.traditionalChinese.locale)
+            .frame(width: 393, height: 852)
 
-            // Then
-            assertSnapshot(of: view, as: .image(drawHierarchyInKeyWindow: true))
-        }
+        // Then
+        assertSnapshot(of: view, as: .image(drawHierarchyInKeyWindow: true))
     }
 
     /// 驗證 App 鎖定畫面在解鎖失敗後，於解鎖鈕上方顯示失敗說明，解鎖鈕維持可用樣式，畫面符合基準圖
@@ -142,26 +134,24 @@ struct SnapshotMoreTests {
     /// - Note: 尺寸為 iPhone 直向 393 × 852
     @Test
     func appLockView_解鎖失敗_顯示失敗訊息與重試鈕() {
-        TestDependencies.withFixedNow {
-            // Given
-            let state = AppLockFeature.State(
-                isBiometricUnlockEnabled: true,
-                isLocked: true,
-                unlockDidFail: true,
-                biometryType: .faceID
-            )
+        // Given
+        let state = AppLockFeature.State(
+            isBiometricUnlockEnabled: true,
+            isLocked: true,
+            unlockDidFail: true,
+            biometryType: .faceID
+        )
 
-            // When
-            let view = AppLockView(
-                store: Store(initialState: state) {
-                    EmptyReducer()
-                }
-            )
-                .environment(\.locale, AppLanguage.traditionalChinese.locale)
-                .frame(width: 393, height: 852)
+        // When
+        let view = AppLockView(
+            store: Store(initialState: state) {
+                EmptyReducer()
+            }
+        )
+            .environment(\.locale, AppLanguage.traditionalChinese.locale)
+            .frame(width: 393, height: 852)
 
-            // Then
-            assertSnapshot(of: view, as: .image(drawHierarchyInKeyWindow: true))
-        }
+        // Then
+        assertSnapshot(of: view, as: .image(drawHierarchyInKeyWindow: true))
     }
 }

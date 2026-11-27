@@ -15,22 +15,19 @@ import Testing
 struct OrderEditOptionsTests {
 
     /// 驗證新訂單表單出現時只設定初始焦點，照片維持已載入，且不呼叫任何服務
-    @Test
+    @Test(.dependencies(TestEnvironment.fixDateEnvironment))
     @MainActor
     func task_新訂單且所有服務維持未實作_只設定初始焦點() async {
         // Given
         var initial = OrderEditFeature.State(
             original: nil,
             id: UUID(0),
-            options: OrderEditOptions(calendar: TestDependencies.fixedCalendar),
-            currentDate: TestDependencies.fixedNow
+            options: OrderEditOptions(calendar: TestEnvironment.fixedCalendar()),
+            currentDate: TestEnvironment.fixedNow
         )
         initial.photos.photoLoadPhase = .loaded
         let store = TestStore(initialState: initial) {
             OrderEditFeature()
-        } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
         }
 
         // When
@@ -44,22 +41,19 @@ struct OrderEditOptionsTests {
     }
 
     /// 驗證照片已載入的既有訂單表單出現時，不呼叫任何服務，也不設定焦點
-    @Test
+    @Test(.dependencies(TestEnvironment.fixDateEnvironment))
     @MainActor
     func task_照片已載入的既有訂單且所有服務維持未實作_不讀取任何資料() async {
         // Given
         var initial = OrderEditFeature.State(
             original: LedgerOrder.fixture(),
             id: UUID(0),
-            options: OrderEditOptions(calendar: TestDependencies.fixedCalendar),
-            currentDate: TestDependencies.fixedNow
+            options: OrderEditOptions(calendar: TestEnvironment.fixedCalendar()),
+            currentDate: TestEnvironment.fixedNow
         )
         initial.photos.photoLoadPhase = .loaded
         let store = TestStore(initialState: initial) {
             OrderEditFeature()
-        } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
         }
 
         // When
@@ -101,7 +95,7 @@ struct OrderEditOptionsTests {
             reconciliationStatuses: ["A", "A"],
             campaigns: ["A", "A"],
             currencyCodes: [.jpy, .jpy],
-            calendar: TestDependencies.fixedCalendar
+            calendar: TestEnvironment.fixedCalendar()
         )
 
         // When
@@ -109,7 +103,7 @@ struct OrderEditOptionsTests {
             original: original,
             id: UUID(0),
             options: options,
-            currentDate: TestDependencies.fixedNow
+            currentDate: TestEnvironment.fixedNow
         )
 
         // Then
@@ -144,7 +138,7 @@ struct OrderEditOptionsTests {
         )
         let options = OrderEditOptions(
             paymentMethods: [method],
-            calendar: TestDependencies.fixedCalendar
+            calendar: TestEnvironment.fixedCalendar()
         )
 
         // When
@@ -152,7 +146,7 @@ struct OrderEditOptionsTests {
             original: LedgerOrder.fixture(paymentMethod: " A "),
             id: UUID(0),
             options: options,
-            currentDate: TestDependencies.fixedNow
+            currentDate: TestEnvironment.fixedNow
         )
 
         // Then
@@ -186,7 +180,7 @@ struct OrderEditOptionsTests {
             reconciliationStatuses: ["A10", "A20"],
             campaigns: ["May-JP"],
             currencyCodes: [.twd],
-            calendar: TestDependencies.fixedCalendar
+            calendar: TestEnvironment.fixedCalendar()
         )
         var options = original
         let request = LookupAdditionRequest(
@@ -237,7 +231,7 @@ struct OrderEditOptionsTests {
             reconciliationStatuses: ["待對帳"],
             campaigns: ["May-JP"],
             currencyCodes: [.jpy],
-            calendar: TestDependencies.fixedCalendar
+            calendar: TestEnvironment.fixedCalendar()
         )
         var options = original
         let request = LookupAdditionRequest(

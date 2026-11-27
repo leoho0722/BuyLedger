@@ -14,6 +14,7 @@ import Testing
 
 /// `OrdersFeature` 的單元測試，以 TestStore 逐步驗證合併寫入失敗後的來源資料與通知
 @MainActor
+@Suite(.dependencies(TestEnvironment.fixDateEnvironment))
 struct OrdersFeatureMergeWritesTests {
 
     /// 驗證編輯表單儲存合併寫入失敗時，訂單列表還原成合併前的 A、B 兩筆，失敗提示暫存在 `pendingNotice`
@@ -22,13 +23,13 @@ struct OrdersFeatureMergeWritesTests {
         // Given
         let original = LedgerOrder.fixture(id: "A", categories: ["美妝"])
         let other = LedgerOrder.fixture(id: "B", status: .shipping, categories: ["食品"])
-        var draft = OrderDraft(original: nil, currentDate: TestDependencies.fixedNow)
+        var draft = OrderDraft(original: nil, currentDate: TestEnvironment.fixedNow)
         draft.customerName = "測試客戶"
         draft.orderSource = "IG"
         draft.categories = ["美妝", "食品"]
         let edit = OrderEditFeature.State(
             id: UUID(2),
-            currentDate: TestDependencies.fixedNow,
+            currentDate: TestEnvironment.fixedNow,
             prefill: OrderEditFeature.State.Prefill(
                 draft: draft,
                 mergeSourceIDs: ["A", "B"],
@@ -38,7 +39,7 @@ struct OrdersFeatureMergeWritesTests {
         let expected = LedgerOrder.fixture(
             id: "BL-DRAFT-00000000-0000-0000-0000-000000000000",
             status: .quoting,
-            date: TestDependencies.fixedNow,
+            date: TestEnvironment.fixedNow,
             orderSource: "IG",
             categories: ["美妝", "食品"],
             paymentMethod: "",
@@ -56,22 +57,18 @@ struct OrdersFeatureMergeWritesTests {
             } catch {
                 throw .storage(.saveFailed(underlying: error))
             }
-            throw .storage(
-                .saveFailed(underlying: TestDependencies.makeUnderlyingError(message: "失敗"))
-            )
+            throw .storage(.saveFailed(underlying: TestErrors.makeUnderlyingError(message: "失敗")))
         }
         var initial = OrdersFeature.State()
         initial.refreshDateContext(
-            now: TestDependencies.fixedNow,
-            calendar: TestDependencies.fixedCalendar
+            now: TestEnvironment.fixedNow,
+            calendar: TestEnvironment.fixedCalendar()
         )
         initial.$orders.withLock { $0 = [original, other] }
         initial.presentation.destination = .edit(edit)
         let store = TestStore(initialState: initial) {
             OrdersFeature()
         } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
             $0.uuid = .constant(UUID(0))
             $0.orderService.mergeOrders = failingMerge
         }
@@ -118,8 +115,8 @@ struct OrdersFeatureMergeWritesTests {
         )
         var initial = OrdersFeature.State()
         initial.refreshDateContext(
-            now: TestDependencies.fixedNow,
-            calendar: TestDependencies.fixedCalendar
+            now: TestEnvironment.fixedNow,
+            calendar: TestEnvironment.fixedCalendar()
         )
         initial.$orders.withLock {
             $0 = [original, other]
@@ -128,9 +125,6 @@ struct OrdersFeatureMergeWritesTests {
         initial.presentation.queue.pendingNotice = notice
         let store = TestStore(initialState: initial) {
             OrdersFeature()
-        } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
         }
 
         // When

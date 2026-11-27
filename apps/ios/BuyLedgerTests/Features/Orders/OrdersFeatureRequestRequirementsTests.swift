@@ -49,7 +49,7 @@ struct OrdersFeatureRequestRequirementsTests {
         var state = OrdersFeatureTestSupport.makeRuleState()
         state.list.dateContext = OrderDateContext(
             now: OrdersFeatureTestSupport.now,
-            calendar: OrdersFeatureTestSupport.calendar
+            calendar: TestEnvironment.fixedCalendar()
         )
 
         // When

@@ -13,11 +13,12 @@ import Testing
 
 /// `LookupCatalogFeature` 的單元測試，以 TestStore 逐步驗證主檔目錄的載入與讀取失敗保留
 @MainActor
+@Suite(.dependencies(TestEnvironment.fixDateEnvironment))
 struct LookupCatalogFeatureTests {
 
     /// 驗證五種主檔都讀取成功時，`hasLoaded` 設為 `true`，五份目錄換成讀到的內容，並回報 `delegate(.loadFinished)`
     @Test
-    func loadRequested_四種主檔都讀取成功_設定已載入並回報完成() async {
+    func loadRequested_五種主檔都讀取成功_設定已載入並回報完成() async {
         await LookupCatalog.withIsolatedStorage {
             // Given
             let reads = LockIsolated(0)
@@ -30,8 +31,6 @@ struct LookupCatalogFeatureTests {
             let store = TestStore(initialState: LookupCatalogFeature.State()) {
                 LookupCatalogFeature()
             } withDependencies: {
-                $0.date = .constant(TestDependencies.fixedNow)
-                $0.calendar = TestDependencies.fixedCalendar
                 $0.lookupService.fetchCatalog = makeFetchCatalog(
                     catalog: catalog,
                     failedKinds: [],
@@ -71,8 +70,6 @@ struct LookupCatalogFeatureTests {
             let store = TestStore(initialState: LookupCatalogFeature.State()) {
                 LookupCatalogFeature()
             } withDependencies: {
-                $0.date = .constant(TestDependencies.fixedNow)
-                $0.calendar = TestDependencies.fixedCalendar
                 $0.lookupService.fetchCatalog = makeFetchCatalog(
                     catalog: LookupCatalog(categories: ["服飾"]),
                     failedKinds: [.paymentMethod],
@@ -111,8 +108,6 @@ struct LookupCatalogFeatureTests {
             let store = TestStore(initialState: initialState) {
                 LookupCatalogFeature()
             } withDependencies: {
-                $0.date = .constant(TestDependencies.fixedNow)
-                $0.calendar = TestDependencies.fixedCalendar
                 $0.lookupService.fetchCatalog = makeFetchCatalog(
                     catalog: LookupCatalog(),
                     failedKinds: [.paymentMethod],
@@ -150,8 +145,6 @@ struct LookupCatalogFeatureTests {
             let store = TestStore(initialState: initialState) {
                 LookupCatalogFeature()
             } withDependencies: {
-                $0.date = .constant(TestDependencies.fixedNow)
-                $0.calendar = TestDependencies.fixedCalendar
                 $0.lookupService.fetchCatalog = makeFetchCatalog(
                     catalog: LookupCatalog(categories: ["服飾"]),
                     failedKinds: [],
@@ -189,9 +182,6 @@ struct LookupCatalogFeatureTests {
             }
             let store = TestStore(initialState: initialState) {
                 LookupCatalogFeature()
-            } withDependencies: {
-                $0.date = .constant(TestDependencies.fixedNow)
-                $0.calendar = TestDependencies.fixedCalendar
             }
 
             // When
@@ -212,9 +202,6 @@ struct LookupCatalogFeatureTests {
             initialState.isLoading = true
             let store = TestStore(initialState: initialState) {
                 LookupCatalogFeature()
-            } withDependencies: {
-                $0.date = .constant(TestDependencies.fixedNow)
-                $0.calendar = TestDependencies.fixedCalendar
             }
 
             // When

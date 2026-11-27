@@ -566,7 +566,7 @@ struct OrderSourceManagementFeatureTests {
             let store = TestStore(initialState: initialState) {
                 OrderSourceManagementFeature()
             }
-            let underlyingError = TestDependencies.makeUnderlyingError(message: "boom")
+            let underlyingError = TestErrors.makeUnderlyingError(message: "boom")
 
             // When
             await store.send(

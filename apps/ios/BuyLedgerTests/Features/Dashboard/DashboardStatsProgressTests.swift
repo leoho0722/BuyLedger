@@ -30,8 +30,8 @@ struct DashboardStatsProgressTests {
         let stats = DashboardStats(
             orders: orders,
             monthlyGoal: 1_000,
-            referenceDate: TestDependencies.fixedNow,
-            calendar: TestDependencies.fixedCalendar
+            referenceDate: TestEnvironment.fixedNow,
+            calendar: TestEnvironment.fixedCalendar()
         )
 
         // Then
@@ -56,8 +56,8 @@ struct DashboardStatsProgressTests {
         let stats = DashboardStats(
             orders: orders,
             monthlyGoal: 0,
-            referenceDate: TestDependencies.fixedNow,
-            calendar: TestDependencies.fixedCalendar
+            referenceDate: TestEnvironment.fixedNow,
+            calendar: TestEnvironment.fixedCalendar()
         )
 
         // Then
@@ -99,8 +99,8 @@ struct DashboardStatsProgressTests {
         let stats = DashboardStats(
             orders: orders,
             monthlyGoal: 0,
-            referenceDate: TestDependencies.fixedNow,
-            calendar: TestDependencies.fixedCalendar
+            referenceDate: TestEnvironment.fixedNow,
+            calendar: TestEnvironment.fixedCalendar()
         )
 
         // Then
@@ -124,8 +124,8 @@ struct DashboardStatsProgressTests {
         let stats = DashboardStats(
             orders: orders,
             monthlyGoal: 0,
-            referenceDate: TestDependencies.fixedNow,
-            calendar: TestDependencies.fixedCalendar
+            referenceDate: TestEnvironment.fixedNow,
+            calendar: TestEnvironment.fixedCalendar()
         )
 
         // Then
@@ -143,8 +143,8 @@ struct DashboardStatsProgressTests {
         let stats = DashboardStats(
             orders: orders,
             monthlyGoal: 0,
-            referenceDate: TestDependencies.fixedNow,
-            calendar: TestDependencies.fixedCalendar
+            referenceDate: TestEnvironment.fixedNow,
+            calendar: TestEnvironment.fixedCalendar()
         )
 
         // Then
@@ -170,8 +170,8 @@ struct DashboardStatsProgressTests {
         let stats = DashboardStats(
             orders: orders,
             monthlyGoal: 0,
-            referenceDate: TestDependencies.fixedNow,
-            calendar: TestDependencies.fixedCalendar
+            referenceDate: TestEnvironment.fixedNow,
+            calendar: TestEnvironment.fixedCalendar()
         )
 
         // Then

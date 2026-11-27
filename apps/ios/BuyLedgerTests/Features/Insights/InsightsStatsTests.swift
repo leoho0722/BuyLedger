@@ -21,7 +21,7 @@ struct InsightsStatsTests {
             InsightsStatsTestSupport.makeOrder(
                 id: "A",
                 status: .delivered,
-                date: TestDependencies.fixedNow,
+                date: TestEnvironment.fixedNow,
                 charged: 1_000,
                 itemCost: 300
             ),
@@ -31,8 +31,8 @@ struct InsightsStatsTests {
         let stats = InsightsStats(
             orders: orders,
             range: .thirtyDays,
-            referenceDate: TestDependencies.fixedNow,
-            calendar: TestDependencies.fixedCalendar
+            referenceDate: TestEnvironment.fixedNow,
+            calendar: TestEnvironment.fixedCalendar()
         )
 
         // Then
@@ -56,7 +56,7 @@ struct InsightsStatsTests {
             InsightsStatsTestSupport.makeOrder(
                 id: "A",
                 status: .delivered,
-                date: TestDependencies.fixedNow,
+                date: TestEnvironment.fixedNow,
                 charged: 1_000
             ),
         ]
@@ -65,8 +65,8 @@ struct InsightsStatsTests {
         let stats = InsightsStats(
             orders: orders,
             range: scenario.range,
-            referenceDate: TestDependencies.fixedNow,
-            calendar: TestDependencies.fixedCalendar
+            referenceDate: TestEnvironment.fixedNow,
+            calendar: TestEnvironment.fixedCalendar()
         )
 
         // Then
@@ -85,7 +85,7 @@ struct InsightsStatsTests {
             InsightsStatsTestSupport.makeOrder(
                 id: "cur",
                 status: .delivered,
-                date: TestDependencies.fixedNow,
+                date: TestEnvironment.fixedNow,
                 charged: 1_000
             ),
             InsightsStatsTestSupport.makeOrder(
@@ -101,8 +101,8 @@ struct InsightsStatsTests {
         let stats = InsightsStats(
             orders: orders,
             range: .twelveMonths,
-            referenceDate: TestDependencies.fixedNow,
-            calendar: TestDependencies.fixedCalendar
+            referenceDate: TestEnvironment.fixedNow,
+            calendar: TestEnvironment.fixedCalendar()
         )
 
         // Then
@@ -118,7 +118,7 @@ struct InsightsStatsTests {
             InsightsStatsTestSupport.makeOrder(
                 id: "cur",
                 status: .delivered,
-                date: TestDependencies.fixedNow,
+                date: TestEnvironment.fixedNow,
                 charged: 1_000
             ),
         ]
@@ -127,8 +127,8 @@ struct InsightsStatsTests {
         let stats = InsightsStats(
             orders: orders,
             range: .twelveMonths,
-            referenceDate: TestDependencies.fixedNow,
-            calendar: TestDependencies.fixedCalendar
+            referenceDate: TestEnvironment.fixedNow,
+            calendar: TestEnvironment.fixedCalendar()
         )
 
         // Then
@@ -146,7 +146,7 @@ struct InsightsStatsTests {
             InsightsStatsTestSupport.makeOrder(
                 id: "cur",
                 status: .delivered,
-                date: TestDependencies.fixedNow,
+                date: TestEnvironment.fixedNow,
                 charged: 1_000
             ),
             InsightsStatsTestSupport.makeOrder(
@@ -161,8 +161,8 @@ struct InsightsStatsTests {
         let stats = InsightsStats(
             orders: orders,
             range: .twelveMonths,
-            referenceDate: TestDependencies.fixedNow,
-            calendar: TestDependencies.fixedCalendar
+            referenceDate: TestEnvironment.fixedNow,
+            calendar: TestEnvironment.fixedCalendar()
         )
 
         // Then
@@ -185,7 +185,7 @@ struct InsightsStatsTests {
             InsightsStatsTestSupport.makeOrder(
                 id: "current",
                 status: .delivered,
-                date: TestDependencies.fixedNow,
+                date: TestEnvironment.fixedNow,
                 charged: scenario.current > 0 ? scenario.current : 0,
                 itemCost: scenario.current < 0 ? -scenario.current : 0
             ),
@@ -203,8 +203,8 @@ struct InsightsStatsTests {
         let stats = InsightsStats(
             orders: orders,
             range: .twelveMonths,
-            referenceDate: TestDependencies.fixedNow,
-            calendar: TestDependencies.fixedCalendar
+            referenceDate: TestEnvironment.fixedNow,
+            calendar: TestEnvironment.fixedCalendar()
         )
 
         // Then
@@ -231,7 +231,7 @@ struct InsightsStatsTests {
             InsightsStatsTestSupport.makeOrder(
                 id: "second",
                 status: .delivered,
-                date: TestDependencies.fixedNow,
+                date: TestEnvironment.fixedNow,
                 charged: secondCharged
             ),
         ]
@@ -240,8 +240,8 @@ struct InsightsStatsTests {
         let stats = InsightsStats(
             orders: orders,
             range: .twelveMonths,
-            referenceDate: TestDependencies.fixedNow,
-            calendar: TestDependencies.fixedCalendar
+            referenceDate: TestEnvironment.fixedNow,
+            calendar: TestEnvironment.fixedCalendar()
         )
 
         // Then

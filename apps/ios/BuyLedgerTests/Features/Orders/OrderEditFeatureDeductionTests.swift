@@ -32,7 +32,7 @@ struct OrderEditFeatureDeductionTests {
                 isCashOnDelivery: false
             ),
         ],
-        calendar: TestDependencies.fixedCalendar
+        calendar: TestEnvironment.fixedCalendar()
     )
 
     /// 驗證必填完整時輸入超過實付的折抵，保留輸入並禁止儲存
@@ -175,7 +175,7 @@ struct OrderEditFeatureDeductionTests {
             categories: ["測試類別"],
             paymentMethod: "無卡"
         )
-        var draft = OrderDraft(original: nil, currentDate: TestDependencies.fixedNow)
+        var draft = OrderDraft(original: nil, currentDate: TestEnvironment.fixedNow)
         draft.customerName = "折抵測試"
         draft.orderSource = "測試來源"
         draft.categories = ["測試類別"]
@@ -191,14 +191,14 @@ struct OrderEditFeatureDeductionTests {
                 original: original,
                 id: UUID(0),
                 options: options,
-                currentDate: TestDependencies.fixedNow
+                currentDate: TestEnvironment.fixedNow
             )
 
         case .mergePrefill:
             state = OrderEditFeature.State(
                 id: UUID(0),
                 options: options,
-                currentDate: TestDependencies.fixedNow,
+                currentDate: TestEnvironment.fixedNow,
                 prefill: .init(
                     draft: draft,
                     mergeSourceIDs: ["PRIMARY", "SECONDARY"],
@@ -503,7 +503,7 @@ private extension OrderEditFeatureDeductionTests {
             customer: LedgerCustomer(name: "折抵測試", initials: "DT", tier: .regular),
             status: .delivered,
             currency: .twd,
-            date: TestDependencies.fixedNow,
+            date: TestEnvironment.fixedNow,
             items: [],
             itemCost: 0,
             domesticShipping: 0,
@@ -530,7 +530,7 @@ private extension OrderEditFeatureDeductionTests {
             original: original,
             id: UUID(0),
             options: options,
-            currentDate: TestDependencies.fixedNow
+            currentDate: TestEnvironment.fixedNow
         )
     }
 }

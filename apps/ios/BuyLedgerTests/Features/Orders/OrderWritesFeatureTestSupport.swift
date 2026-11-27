@@ -35,7 +35,7 @@ extension OrderWritesFeatureTestSupport {
         var edit = OrderEditFeature.State(
             original: Self.original(),
             id: UUID(0),
-            currentDate: TestDependencies.fixedNow
+            currentDate: TestEnvironment.fixedNow
         )
         edit.draft.notes = "已修改"
         return edit

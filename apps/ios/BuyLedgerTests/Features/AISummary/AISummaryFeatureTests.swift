@@ -189,7 +189,7 @@ struct AISummaryFeatureTests {
                     continuation.yield("部分內容")
                     continuation.finish(
                         throwing: APIError.transport(
-                            underlying: TestDependencies.makeUnderlyingError(message: "boom")
+                            underlying: TestErrors.makeUnderlyingError(message: "boom")
                         )
                     )
                 }
@@ -526,7 +526,7 @@ extension AISummaryFeatureTests {
                 .http(statusCode: 529)
 
             case .invalidResponse:
-                .decoding(underlying: TestDependencies.makeUnderlyingError(message: "bad payload"))
+                .decoding(underlying: TestErrors.makeUnderlyingError(message: "bad payload"))
 
             case .invalidRequest:
                 .apiError(code: "invalid_request")

@@ -15,7 +15,7 @@ import Testing
 struct CampaignListFeatureDateContextTests {
 
     /// 驗證列表已載入時再次執行 `task`，日期脈絡更新為注入的現在與行事曆，載入請求仍照常送出
-    @Test
+    @Test(.dependencies(TestEnvironment.fixDateEnvironment))
     @MainActor
     func task_已載入時再次執行外觀任務_更新日期脈絡並送出載入請求() async {
         // Given
@@ -23,36 +23,32 @@ struct CampaignListFeatureDateContextTests {
         initial.$hasLoaded = SharedReader(value: true)
         initial.dateContext = CampaignDateContext(
             now: .distantPast,
-            calendar: TestDependencies.fixedCalendar
+            calendar: TestEnvironment.fixedCalendar()
         )
-        var calendar = TestDependencies.fixedCalendar
+        var calendar = TestEnvironment.fixedCalendar()
         calendar.firstWeekday = 2
         let store = TestStore(initialState: initial) {
             CampaignListFeature()
         } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
             $0.calendar = calendar
         }
 
         // When
         await store.send(.view(.task)) {
-            $0.dateContext = CampaignDateContext(
-                now: Date(timeIntervalSince1970: 1_777_507_200),
-                calendar: calendar
-            )
+            $0.dateContext = CampaignDateContext(now: TestEnvironment.fixedNow, calendar: calendar)
         }
 
         // Then
         await store.receive(\.delegate.loadRequested)
         await store.finish()
-        #expect(store.state.dateContext?.now == Date(timeIntervalSince1970: 1_777_507_200))
+        #expect(store.state.dateContext?.now == TestEnvironment.fixedNow)
         #expect(store.state.dateContext?.calendar.firstWeekday == 2)
     }
 
     /// 驗證注入的時間已跨午夜但列表未重新執行 `task` 時，切換分組後的區段標題仍依上次記錄的日期計算，日期脈絡不變
     ///
     /// - Throws: 日期脈絡不存在時由 `try #require` 丟出
-    @Test
+    @Test(.dependencies(TestEnvironment.fixDateEnvironment))
     @MainActor
     func groupingSelected_列表停留期間注入時間跨午夜_標題維持原日期() async throws {
         // Given
@@ -81,13 +77,12 @@ struct CampaignListFeatureDateContextTests {
         initial.$hasLoaded = SharedReader(value: true)
         initial.dateContext = CampaignDateContext(
             now: Date(timeIntervalSince1970: 1_778_580_000),
-            calendar: TestDependencies.fixedCalendar
+            calendar: TestEnvironment.fixedCalendar()
         )
         let store = TestStore(initialState: initial) {
             CampaignListFeature()
         } withDependencies: {
             $0.date = .constant(Date(timeIntervalSince1970: 1_778_666_400))
-            $0.calendar = TestDependencies.fixedCalendar
         }
 
         // When
@@ -108,7 +103,7 @@ struct CampaignListFeatureDateContextTests {
     /// 驗證跨午夜後再次執行 `task`，日期脈絡更新為注入的現在，原本今天的區段改顯示為昨天
     ///
     /// - Throws: 日期脈絡不存在時由 `try #require` 丟出
-    @Test
+    @Test(.dependencies(TestEnvironment.fixDateEnvironment))
     @MainActor
     func task_跨午夜後重新執行外觀任務_今天區段改為昨天() async throws {
         // Given
@@ -123,20 +118,19 @@ struct CampaignListFeatureDateContextTests {
         initial.$hasLoaded = SharedReader(value: true)
         initial.dateContext = CampaignDateContext(
             now: Date(timeIntervalSince1970: 1_778_580_000),
-            calendar: TestDependencies.fixedCalendar
+            calendar: TestEnvironment.fixedCalendar()
         )
         let store = TestStore(initialState: initial) {
             CampaignListFeature()
         } withDependencies: {
             $0.date = .constant(Date(timeIntervalSince1970: 1_778_666_400))
-            $0.calendar = TestDependencies.fixedCalendar
         }
 
         // When
         await store.send(.view(.task)) {
             $0.dateContext = CampaignDateContext(
                 now: Date(timeIntervalSince1970: 1_778_666_400),
-                calendar: TestDependencies.fixedCalendar
+                calendar: TestEnvironment.fixedCalendar()
             )
         }
 
@@ -214,8 +208,8 @@ struct CampaignListFeatureDateContextTests {
         )
         state.statusFilter = .ongoing
         state.dateContext = CampaignDateContext(
-            now: TestDependencies.fixedNow,
-            calendar: TestDependencies.fixedCalendar
+            now: TestEnvironment.fixedNow,
+            calendar: TestEnvironment.fixedCalendar()
         )
 
         // When

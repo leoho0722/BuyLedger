@@ -93,7 +93,7 @@ struct RootLaunchFeatureTests {
     }
 
     /// 驗證連續請求載入時取代前一次時間監聽，系統廣播一次變更只送出一次委派
-    @Test(.timeLimit(.minutes(1)))
+    @Test(.dependencies(TestEnvironment.fixDateEnvironment), .timeLimit(.minutes(1)))
     func loadRequested_連續送出兩次_只保留最後一次時間監聽() async {
         // Given
         let subscriptions = LockIsolated<[AsyncStream<Void>.Continuation]>([])
@@ -104,7 +104,6 @@ struct RootLaunchFeatureTests {
         let store = TestStore(initialState: initial) {
             RootLaunchFeature()
         } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
             $0.currencyMetadataService.refreshIfStale = { _ in
                 false
             }

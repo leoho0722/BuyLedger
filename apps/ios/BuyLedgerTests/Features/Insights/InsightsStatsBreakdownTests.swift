@@ -23,21 +23,21 @@ struct InsightsStatsBreakdownTests {
             InsightsStatsTestSupport.makeOrder(
                 id: "A",
                 status: .delivered,
-                date: TestDependencies.fixedNow,
+                date: TestEnvironment.fixedNow,
                 charged: 1_000,
                 itemCost: 500
             ),
             InsightsStatsTestSupport.makeOrder(
                 id: "B",
                 status: .pickedUp,
-                date: TestDependencies.fixedNow,
+                date: TestEnvironment.fixedNow,
                 charged: 600,
                 itemCost: 300
             ),
             InsightsStatsTestSupport.makeOrder(
                 id: "C",
                 status: .quoting,
-                date: TestDependencies.fixedNow,
+                date: TestEnvironment.fixedNow,
                 charged: 2_000,
                 itemCost: 900
             ),
@@ -47,8 +47,8 @@ struct InsightsStatsBreakdownTests {
         let stats = InsightsStats(
             orders: orders,
             range: .twelveMonths,
-            referenceDate: TestDependencies.fixedNow,
-            calendar: TestDependencies.fixedCalendar
+            referenceDate: TestEnvironment.fixedNow,
+            calendar: TestEnvironment.fixedCalendar()
         )
 
         // Then
@@ -65,7 +65,7 @@ struct InsightsStatsBreakdownTests {
             InsightsStatsTestSupport.makeOrder(
                 id: "A",
                 status: .delivered,
-                date: TestDependencies.fixedNow,
+                date: TestEnvironment.fixedNow,
                 charged: 1_000,
                 itemCost: 300,
                 domesticShipping: 50,
@@ -78,8 +78,8 @@ struct InsightsStatsBreakdownTests {
         let stats = InsightsStats(
             orders: orders,
             range: .twelveMonths,
-            referenceDate: TestDependencies.fixedNow,
-            calendar: TestDependencies.fixedCalendar
+            referenceDate: TestEnvironment.fixedNow,
+            calendar: TestEnvironment.fixedCalendar()
         )
 
         // Then
@@ -103,14 +103,14 @@ struct InsightsStatsBreakdownTests {
             InsightsStatsTestSupport.makeOrder(
                 id: "A",
                 status: .delivered,
-                date: TestDependencies.fixedNow,
+                date: TestEnvironment.fixedNow,
                 charged: 100,
                 categories: ["beauty"]
             ),
             InsightsStatsTestSupport.makeOrder(
                 id: "B",
                 status: .delivered,
-                date: TestDependencies.fixedNow,
+                date: TestEnvironment.fixedNow,
                 charged: 0,
                 itemCost: 20,
                 categories: ["snacks"]
@@ -121,8 +121,8 @@ struct InsightsStatsBreakdownTests {
         let breakdown = InsightsStats(
             orders: orders,
             range: .twelveMonths,
-            referenceDate: TestDependencies.fixedNow,
-            calendar: TestDependencies.fixedCalendar
+            referenceDate: TestEnvironment.fixedNow,
+            calendar: TestEnvironment.fixedCalendar()
         ).categories
 
         // Then
@@ -143,7 +143,7 @@ struct InsightsStatsBreakdownTests {
             InsightsStatsTestSupport.makeOrder(
                 id: "A",
                 status: .delivered,
-                date: TestDependencies.fixedNow,
+                date: TestEnvironment.fixedNow,
                 charged: 0,
                 itemCost: scenario.firstItemCost,
                 categories: ["beauty"]
@@ -151,7 +151,7 @@ struct InsightsStatsBreakdownTests {
             InsightsStatsTestSupport.makeOrder(
                 id: "B",
                 status: .delivered,
-                date: TestDependencies.fixedNow,
+                date: TestEnvironment.fixedNow,
                 charged: 0,
                 itemCost: scenario.secondItemCost,
                 categories: ["snacks"]
@@ -162,8 +162,8 @@ struct InsightsStatsBreakdownTests {
         let breakdown = InsightsStats(
             orders: orders,
             range: .twelveMonths,
-            referenceDate: TestDependencies.fixedNow,
-            calendar: TestDependencies.fixedCalendar
+            referenceDate: TestEnvironment.fixedNow,
+            calendar: TestEnvironment.fixedCalendar()
         ).categories
 
         // Then

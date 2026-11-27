@@ -13,6 +13,7 @@ import Testing
 
 /// `RootFeature` 的單元測試，以 TestStore 驗證主檔單次讀取完成後才載入訂單，以及首次新增訂單時表單帶入的主檔類別
 @MainActor
+@Suite(.dependencies(TestEnvironment.fixDateEnvironment))
 struct RootFeatureLookupCatalogTests {
 
     // spectra-scenario: lookup-management / The lookup catalog is read before the orders load
@@ -51,8 +52,6 @@ struct RootFeatureLookupCatalogTests {
         let store = TestStore(initialState: initial) {
             RootFeature()
         } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
             RootFeatureTestSupport.stubCatalogAndOrders(
                 &$0,
                 catalog: catalog,
@@ -154,8 +153,6 @@ struct RootFeatureLookupCatalogTests {
         let store = TestStore(initialState: initial) {
             RootFeature()
         } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
             $0.uuid = .constant(UUID(0))
         }
 
@@ -168,9 +165,9 @@ struct RootFeatureLookupCatalogTests {
                     options: OrderEditOptions(
                         categories: ["服飾", "美妝"],
                         currencyCodes: [.twd],
-                        calendar: TestDependencies.fixedCalendar
+                        calendar: TestEnvironment.fixedCalendar()
                     ),
-                    currentDate: TestDependencies.fixedNow
+                    currentDate: TestEnvironment.fixedNow
                 )
             )
         }

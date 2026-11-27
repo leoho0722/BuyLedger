@@ -93,7 +93,7 @@ struct OrderDetailFeatureTests {
             $0 = [
                 LedgerOrder.fixture(
                     id: "A",
-                    date: TestDependencies.fixedNow,
+                    date: TestEnvironment.fixedNow,
                     itemCost: 100,
                     domesticShipping: 11,
                     internationalShipping: 22,
@@ -259,7 +259,7 @@ private extension OrderDetailFeatureTests {
     static func makeState(status: OrderStatus) -> OrderDetailFeature.State {
         let orders = Shared<[LedgerOrder]>(value: [])
         orders.withLock {
-            $0 = [LedgerOrder.fixture(id: "A", status: status, date: TestDependencies.fixedNow)]
+            $0 = [LedgerOrder.fixture(id: "A", status: status, date: TestEnvironment.fixedNow)]
         }
         return OrderDetailFeature.State(orderID: "A", orders: SharedReader(orders))
     }

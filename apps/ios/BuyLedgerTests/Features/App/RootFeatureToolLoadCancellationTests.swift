@@ -14,6 +14,7 @@ import Testing
 ///
 /// - Note: 堆疊變更透過 `MoreFeature` 的請求 action 處理，讓已移除工具的讀取隨之取消
 @MainActor
+@Suite(.dependencies(TestEnvironment.fixDateEnvironment))
 struct RootFeatureToolLoadCancellationTests {
 
     /// 驗證匯率頁讀取中從訂單要求 AI 設定時，切到更多頁並替換工具，已移除匯率頁不再收到回應
@@ -30,8 +31,6 @@ struct RootFeatureToolLoadCancellationTests {
         let store = TestStore(initialState: initial) {
             RootFeature()
         } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
             $0.currencyMetadataService.fetchCodes = {
                 [.twd]
             }

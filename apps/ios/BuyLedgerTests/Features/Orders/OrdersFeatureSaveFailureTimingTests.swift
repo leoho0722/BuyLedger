@@ -14,6 +14,7 @@ import Testing
 
 /// `OrdersFeature` 的單元測試，以 TestStore 逐步驗證訂單儲存失敗與表單關閉回呼的通知時序
 @MainActor
+@Suite(.dependencies(TestEnvironment.fixDateEnvironment))
 struct OrdersFeatureSaveFailureTimingTests {
 
     /// 驗證儲存失敗的通知已在表單關閉回呼前暫存時，關閉回呼後才把通知設為 `notice` 呈現，`pendingNotice` 與關閉中的標記一併清空
@@ -29,9 +30,6 @@ struct OrdersFeatureSaveFailureTimingTests {
         initial.presentation.queue.pendingNotice = notice
         let store = TestStore(initialState: initial) {
             OrdersFeature()
-        } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
         }
 
         // When
@@ -61,15 +59,11 @@ struct OrdersFeatureSaveFailureTimingTests {
             } catch {
                 throw .storage(.saveFailed(underlying: error))
             }
-            throw .storage(
-                .saveFailed(underlying: TestDependencies.makeUnderlyingError(message: "失敗"))
-            )
+            throw .storage(.saveFailed(underlying: TestErrors.makeUnderlyingError(message: "失敗")))
         }
         let store = TestStore(initialState: makeSaveTimingState()) {
             OrdersFeature()
         } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
             $0.uuid = .constant(UUID(1))
             $0.continuousClock = clock
             $0.orderService.createOrder = failingCreate
@@ -125,14 +119,14 @@ private extension OrdersFeatureSaveFailureTimingTests {
     ///
     /// - Returns: 編輯表單開啟中的訂單分頁狀態
     func makeSaveTimingState() -> OrdersFeature.State {
-        var edit = OrderEditFeature.State(id: UUID(0), currentDate: TestDependencies.fixedNow)
+        var edit = OrderEditFeature.State(id: UUID(0), currentDate: TestEnvironment.fixedNow)
         edit.draft.customerName = "測試客戶"
         edit.draft.orderSource = "IG"
         edit.draft.categories = ["美妝"]
         var initial = OrdersFeature.State()
         initial.refreshDateContext(
-            now: TestDependencies.fixedNow,
-            calendar: TestDependencies.fixedCalendar
+            now: TestEnvironment.fixedNow,
+            calendar: TestEnvironment.fixedCalendar()
         )
         initial.presentation.destination = .edit(edit)
         return initial

@@ -48,8 +48,8 @@ struct OrderFilterFeatureQueriesTests {
             lookupCatalog: SharedReader(value: LookupCatalog(categories: ["beauty", "snacks"])),
             committedFilterSelection: OrderFilterSelection(),
             dateContext: OrderDateContext(
-                now: TestDependencies.fixedNow,
-                calendar: TestDependencies.fixedCalendar
+                now: TestEnvironment.fixedNow,
+                calendar: TestEnvironment.fixedCalendar()
             )
         )
         state.filterSheetSearchText = testCase.searchText
@@ -88,8 +88,8 @@ struct OrderFilterFeatureQueriesTests {
             ),
             committedFilterSelection: OrderFilterSelection(),
             dateContext: OrderDateContext(
-                now: TestDependencies.fixedNow,
-                calendar: TestDependencies.fixedCalendar
+                now: TestEnvironment.fixedNow,
+                calendar: TestEnvironment.fixedCalendar()
             )
         )
         state.filterSheetSearchText = searchText
@@ -115,8 +115,8 @@ struct OrderFilterFeatureQueriesTests {
             lookupCatalog: SharedReader(catalog),
             committedFilterSelection: OrderFilterSelection(),
             dateContext: OrderDateContext(
-                now: TestDependencies.fixedNow,
-                calendar: TestDependencies.fixedCalendar
+                now: TestEnvironment.fixedNow,
+                calendar: TestEnvironment.fixedCalendar()
             )
         )
 
@@ -132,15 +132,12 @@ struct OrderFilterFeatureQueriesTests {
     /// 驗證輸入篩選搜尋文字時，畫面送出 `filterSheetSearchText` 自己的 binding action，只更新搜尋文字，暫存條件與未套用變更都不變
     ///
     /// - Note: 畫面綁定 `$store.filterSheetSearchText`
-    @Test
+    @Test(.dependencies(TestEnvironment.fixDateEnvironment))
     @MainActor
     func binding_輸入篩選搜尋文字_更新子層搜尋() async {
         // Given
         let store = TestStore(initialState: OrderFilterFeatureTestSupport.makeState()) {
             OrderFilterFeature()
-        } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
         }
 
         // When
@@ -161,15 +158,12 @@ struct OrderFilterFeatureQueriesTests {
     ///
     /// - Note: 畫面綁定 `$store.pendingFilterSelection.datePeriod`，以
     ///   `.sending(\.view.filterPendingDatePeriodSelected)` 轉成 view action，不是 binding action
-    @Test
+    @Test(.dependencies(TestEnvironment.fixDateEnvironment))
     @MainActor
     func filterPendingDatePeriodSelected_日期選單選取本月_只改暫存日期() async {
         // Given
         let store = TestStore(initialState: OrderFilterFeatureTestSupport.makeState()) {
             OrderFilterFeature()
-        } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
         }
 
         // When
@@ -191,7 +185,7 @@ struct OrderFilterFeatureQueriesTests {
     ///
     /// - Note: 畫面綁定 `$store.pendingFilterSelection.paymentMethod`，以
     ///   `.sending(\.view.filterPendingPaymentMethodSelected)` 轉成 view action，不是 binding action
-    @Test
+    @Test(.dependencies(TestEnvironment.fixDateEnvironment))
     @MainActor
     func filterPendingPaymentMethodSelected_付款選單選取信用卡_只改暫存付款方式() async {
         // Given
@@ -202,9 +196,6 @@ struct OrderFilterFeatureQueriesTests {
             )
         ) {
             OrderFilterFeature()
-        } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
         }
 
         // When
@@ -233,8 +224,8 @@ struct OrderFilterFeatureQueriesTests {
             lookupCatalog: SharedReader(value: LookupCatalog()),
             committedFilterSelection: OrderFilterSelection(),
             dateContext: OrderDateContext(
-                now: TestDependencies.fixedNow,
-                calendar: TestDependencies.fixedCalendar
+                now: TestEnvironment.fixedNow,
+                calendar: TestEnvironment.fixedCalendar()
             )
         )
 

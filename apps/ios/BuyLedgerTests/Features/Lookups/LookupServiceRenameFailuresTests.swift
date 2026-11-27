@@ -124,7 +124,7 @@ struct LookupServiceRenameFailuresTests {
         let mock = MockBuyLedgerDatabase(database: database)
         mock.mode = .writeFailureAfterBody(
             error: PersistenceError.fetchFailed(
-                underlying: TestDependencies.makeUnderlyingError(
+                underlying: TestErrors.makeUnderlyingError(
                     message: "lookup rename fetch failed"
                 )
             )
@@ -182,7 +182,7 @@ struct LookupServiceRenameFailuresTests {
         let mock = MockBuyLedgerDatabase(database: database)
         mock.mode = .writeFailureAfterBody(
             error: PersistenceError.fetchFailed(
-                underlying: TestDependencies.makeUnderlyingError(
+                underlying: TestErrors.makeUnderlyingError(
                     message: "lookup rename fetch failed"
                 )
             )

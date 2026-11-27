@@ -45,8 +45,8 @@ extension CampaignFeatureTestSupport {
                 expectedCampaign: Campaign(
                     id: "00000000-0000-0000-0000-000000000001",
                     name: "新團",
-                    openDate: TestDependencies.fixedNow,
-                    closeDate: TestDependencies.fixedNow,
+                    openDate: TestEnvironment.fixedNow,
+                    closeDate: TestEnvironment.fixedNow,
                     status: .ongoing,
                     settledDate: nil,
                     notes: ""
@@ -167,7 +167,7 @@ extension CampaignFeatureTestSupport {
                     id: "C1",
                     name: "新團名",
                     openDate: Date(timeIntervalSince1970: 1_775_001_600),
-                    closeDate: TestDependencies.fixedNow,
+                    closeDate: TestEnvironment.fixedNow,
                     status: .ongoing,
                     settledDate: nil,
                     notes: ""
@@ -195,8 +195,8 @@ extension CampaignFeatureTestSupport {
     static func makeEditState() -> CampaignEditFeature.State {
         CampaignEditFeature.State(
             id: UUID(0),
-            currentDate: TestDependencies.fixedNow,
-            reminderTimestamp: TestDependencies.fixedNow
+            currentDate: TestEnvironment.fixedNow,
+            reminderTimestamp: TestEnvironment.fixedNow
         )
     }
 
@@ -308,8 +308,6 @@ extension CampaignFeatureTestSupport {
         return TestStore(initialState: initialState) {
             CampaignFeature()
         } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
             $0.campaignService.fetchCampaigns = campaignService.fetchCampaigns
             switch write {
             case .create:

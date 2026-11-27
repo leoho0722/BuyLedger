@@ -24,8 +24,8 @@ struct OrdersFeatureMergeCandidatesTests {
         // Given
         var state = OrdersFeature.State(orders: LedgerOrder.sampleOrders)
         state.refreshDateContext(
-            now: TestDependencies.fixedNow,
-            calendar: TestDependencies.fixedCalendar
+            now: TestEnvironment.fixedNow,
+            calendar: TestEnvironment.fixedCalendar()
         )
         let primaryID = "BL-2604-018"
         let primary = try #require(state.orders.first { $0.id == primaryID })
@@ -43,8 +43,8 @@ struct OrdersFeatureMergeCandidatesTests {
                 primary: primary,
                 orders: state.orders,
                 dateContext: OrderDateContext(
-                    now: TestDependencies.fixedNow,
-                    calendar: TestDependencies.fixedCalendar
+                    now: TestEnvironment.fixedNow,
+                    calendar: TestEnvironment.fixedCalendar()
                 )
             )
         }
@@ -62,7 +62,7 @@ struct OrdersFeatureMergeCandidatesTests {
         )
     }
 
-    /// 驗證主訂單已合併或已取消時，點合併不開啟候選清單
+    /// 驗證主訂單已合併或已取消、不具合併資格時，容器忽略清單的合併請求，候選表單不出現
     ///
     /// - Parameter status: 主訂單目前的狀態
     @Test(arguments: [OrderStatus.merged, .cancelled])
@@ -73,8 +73,8 @@ struct OrdersFeatureMergeCandidatesTests {
         ]
         var initial = OrdersFeature.State(orders: initialOrders)
         initial.refreshDateContext(
-            now: TestDependencies.fixedNow,
-            calendar: TestDependencies.fixedCalendar
+            now: TestEnvironment.fixedNow,
+            calendar: TestEnvironment.fixedCalendar()
         )
         let store = TestStore(initialState: initial) {
             OrdersFeature()
@@ -90,7 +90,7 @@ struct OrdersFeatureMergeCandidatesTests {
     /// 驗證在合併候選清單選好訂單後，先關閉清單，半秒後開啟已預填兩筆訂單內容的合併草稿
     ///
     /// - Throws: 樣本訂單不存在、品項數不符，或合併草稿沒有開啟時由 `#require` 丟出
-    @Test
+    @Test(.dependencies(TestEnvironment.fixDateEnvironment))
     func formSheetDismissed_選取候選訂單_延遲開啟預填合併草稿() async throws {
         // Given
         let initialOrders = LedgerOrder.sampleOrders
@@ -129,8 +129,8 @@ struct OrdersFeatureMergeCandidatesTests {
             OrdersFeature.State(orders: initialOrders)
         }
         initial.refreshDateContext(
-            now: TestDependencies.fixedNow,
-            calendar: TestDependencies.fixedCalendar
+            now: TestEnvironment.fixedNow,
+            calendar: TestEnvironment.fixedCalendar()
         )
         initial.presentation.destination = .merge(
             withDependencies {
@@ -140,8 +140,8 @@ struct OrdersFeatureMergeCandidatesTests {
                     primary: primary,
                     orders: initialOrders,
                     dateContext: OrderDateContext(
-                        now: TestDependencies.fixedNow,
-                        calendar: TestDependencies.fixedCalendar
+                        now: TestEnvironment.fixedNow,
+                        calendar: TestEnvironment.fixedCalendar()
                     )
                 )
             }
@@ -175,9 +175,9 @@ struct OrdersFeatureMergeCandidatesTests {
                     isCashOnDelivery: false
                 ),
             ],
-            calendar: TestDependencies.fixedCalendar
+            calendar: TestEnvironment.fixedCalendar()
         )
-        var expectedDraft = OrderDraft(original: nil, currentDate: TestDependencies.fixedNow)
+        var expectedDraft = OrderDraft(original: nil, currentDate: TestEnvironment.fixedNow)
         expectedDraft.customerName = "林書宇"
         expectedDraft.orderSource = "蝦皮"
         expectedDraft.categories = ["美妝", "服飾"]
@@ -195,7 +195,7 @@ struct OrdersFeatureMergeCandidatesTests {
         expectedDraft.paymentFeeRate = 0
         expectedDraft.items = expectedItems
         expectedDraft.notes = "客戶指定到貨後先拍照確認，再安排出貨。"
-        expectedDraft.date = TestDependencies.fixedNow
+        expectedDraft.date = TestEnvironment.fixedNow
         expectedDraft.paymentMethod = "信用卡"
         expectedDraft.reconciliationStatus = ""
         expectedDraft.campaignNames = []
@@ -203,7 +203,7 @@ struct OrdersFeatureMergeCandidatesTests {
         let expectedEdit = OrderEditFeature.State(
             id: UUID(0),
             options: expectedOptions,
-            currentDate: TestDependencies.fixedNow,
+            currentDate: TestEnvironment.fixedNow,
             prefill: OrderEditFeature.State.Prefill(
                 draft: expectedDraft,
                 mergeSourceIDs: [primaryID, secondaryID],
@@ -214,8 +214,6 @@ struct OrdersFeatureMergeCandidatesTests {
         let store = TestStore(initialState: initial) {
             OrdersFeature()
         } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
             $0.uuid = .constant(UUID(0))
             $0.continuousClock = clock
             $0.orderService.fetchOrderPhotos = { id in

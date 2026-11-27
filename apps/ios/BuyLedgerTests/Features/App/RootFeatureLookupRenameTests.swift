@@ -13,6 +13,7 @@ import Testing
 
 /// `RootFeature` 的單元測試，以 TestStore 驗證訂單來源、商品類別與對帳狀態改名後，引用舊名的訂單如何改寫
 @MainActor
+@Suite(.dependencies(TestEnvironment.fixDateEnvironment))
 struct RootFeatureLookupRenameTests {
 
     // spectra-scenario: lookup-management / Configure a platform fee and an accepted payment method
@@ -44,8 +45,6 @@ struct RootFeatureLookupRenameTests {
         let store = TestStore(initialState: state) {
             RootFeature()
         } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
             $0.lookupService.updateOrderSource = { originalName, edited, _ in
                 updatedNames.withValue {
                     $0.append(originalName)
@@ -107,8 +106,8 @@ struct RootFeatureLookupRenameTests {
         #expect(submittedInfos.value == [.fixture(name: "新來源", fees: [fee])])
         #expect(store.state.more.path[id: 0, case: \.orderSourceManagement]?.items == ["新來源"])
         let options = store.state.orders.makeEditOptions(
-            now: TestDependencies.fixedNow,
-            calendar: TestDependencies.fixedCalendar
+            now: TestEnvironment.fixedNow,
+            calendar: TestEnvironment.fixedCalendar()
         )
         #expect(options.orderSources.contains("新來源"))
         #expect(!options.orderSources.contains("舊來源"))
@@ -143,8 +142,6 @@ struct RootFeatureLookupRenameTests {
         let store = TestStore(initialState: state) {
             RootFeature()
         } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
             $0.lookupService.renameItem = { kind, _ in
                 renameKinds.withValue {
                     $0.append(kind)
@@ -231,8 +228,6 @@ struct RootFeatureLookupRenameTests {
         let store = TestStore(initialState: state) {
             RootFeature()
         } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
             $0.lookupService.renameItem = { kind, _ in
                 renameKinds.withValue {
                     $0.append(kind)
@@ -297,8 +292,8 @@ struct RootFeatureLookupRenameTests {
         #expect(renameKinds.value == [.reconciliationStatus])
         #expect(store.state.more.path[id: 0, case: \.lookupManagement]?.items == ["已對帳"])
         let options = store.state.orders.makeEditOptions(
-            now: TestDependencies.fixedNow,
-            calendar: TestDependencies.fixedCalendar
+            now: TestEnvironment.fixedNow,
+            calendar: TestEnvironment.fixedCalendar()
         )
         #expect(options.reconciliationStatuses.contains("已對帳"))
         #expect(!options.reconciliationStatuses.contains("待對帳"))

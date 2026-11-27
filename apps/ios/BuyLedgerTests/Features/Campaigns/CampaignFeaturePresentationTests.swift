@@ -205,8 +205,8 @@ struct CampaignFeaturePresentationTests {
         // Given
         let editState = CampaignEditFeature.State(
             id: UUID(0),
-            currentDate: TestDependencies.fixedNow,
-            reminderTimestamp: TestDependencies.fixedNow
+            currentDate: TestEnvironment.fixedNow,
+            reminderTimestamp: TestEnvironment.fixedNow
         )
         var initial = CampaignFeature.State()
         initial.presentation.destination = .edit(editState)

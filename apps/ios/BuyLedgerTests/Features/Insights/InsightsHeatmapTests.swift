@@ -21,7 +21,7 @@ struct InsightsHeatmapTests {
             InsightsStatsTestSupport.makeOrder(
                 id: "A",
                 status: .quoting,
-                date: TestDependencies.fixedNow,
+                date: TestEnvironment.fixedNow,
                 charged: 1
             ),
         ]
@@ -29,8 +29,8 @@ struct InsightsHeatmapTests {
         // When
         let heatmap = InsightsHeatmap.make(
             orders: orders,
-            referenceDate: TestDependencies.fixedNow,
-            calendar: TestDependencies.fixedCalendar
+            referenceDate: TestEnvironment.fixedNow,
+            calendar: TestEnvironment.fixedCalendar()
         )
 
         // Then
@@ -47,13 +47,13 @@ struct InsightsHeatmapTests {
             InsightsStatsTestSupport.makeOrder(
                 id: "A",
                 status: .quoting,
-                date: TestDependencies.fixedNow,
+                date: TestEnvironment.fixedNow,
                 charged: 1
             ),
             InsightsStatsTestSupport.makeOrder(
                 id: "B",
                 status: .quoting,
-                date: TestDependencies.fixedNow,
+                date: TestEnvironment.fixedNow,
                 charged: 1
             ),
         ]
@@ -61,8 +61,8 @@ struct InsightsHeatmapTests {
         // When
         let heatmap = InsightsHeatmap.make(
             orders: orders,
-            referenceDate: TestDependencies.fixedNow,
-            calendar: TestDependencies.fixedCalendar
+            referenceDate: TestEnvironment.fixedNow,
+            calendar: TestEnvironment.fixedCalendar()
         )
 
         // Then
@@ -77,10 +77,10 @@ struct InsightsHeatmapTests {
     func make_超出顯示週數的訂單_不計入() throws {
         // Given
         let oldDate = try #require(
-            TestDependencies.fixedCalendar.date(
+            TestEnvironment.fixedCalendar().date(
                 byAdding: .day,
                 value: -100,
-                to: TestDependencies.fixedNow
+                to: TestEnvironment.fixedNow
             )
         )
         let orders = [
@@ -95,8 +95,8 @@ struct InsightsHeatmapTests {
         // When
         let heatmap = InsightsHeatmap.make(
             orders: orders,
-            referenceDate: TestDependencies.fixedNow,
-            calendar: TestDependencies.fixedCalendar
+            referenceDate: TestEnvironment.fixedNow,
+            calendar: TestEnvironment.fixedCalendar()
         )
 
         // Then

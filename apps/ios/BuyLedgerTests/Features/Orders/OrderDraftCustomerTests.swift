@@ -24,11 +24,11 @@ struct OrderDraftCustomerTests {
             initials: "PP",
             tier: .vip
         )
-        var draft = OrderDraft(original: nil, currentDate: TestDependencies.fixedNow)
+        var draft = OrderDraft(original: nil, currentDate: TestEnvironment.fixedNow)
         draft.customerName = "王小明"
         let editState = OrderEditFeature.State(
             id: UUID(0),
-            currentDate: TestDependencies.fixedNow,
+            currentDate: TestEnvironment.fixedNow,
             prefill: OrderEditFeature.State.Prefill(
                 draft: draft,
                 mergeSourceIDs: [primary.id],
@@ -59,7 +59,7 @@ struct OrderDraftCustomerTests {
     @Test
     func resolveWriteResult_一般新單_由名稱取縮寫且分級為新客() {
         // Given
-        var editState = OrderEditFeature.State(id: UUID(0), currentDate: TestDependencies.fixedNow)
+        var editState = OrderEditFeature.State(id: UUID(0), currentDate: TestEnvironment.fixedNow)
         editState.draft.customerName = "陳大文"
 
         // When

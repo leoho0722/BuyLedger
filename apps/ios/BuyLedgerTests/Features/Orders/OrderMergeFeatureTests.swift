@@ -173,10 +173,10 @@ struct OrderMergeFeatureTests {
     ///
     /// - Throws: 無法建立測試時區時由 `#require` 丟出
     /// - Note: 台北與 UTC 會把昨天候選併入今天，台北另會把更早候選歸為昨天
-    @Test
+    @Test(.dependencies(TestEnvironment.fixDateEnvironment))
     func candidateSections_日期脈絡為東十四區午夜_分成今天昨天與更早() throws {
         // Given
-        var calendar = TestDependencies.fixedCalendar
+        var calendar = TestEnvironment.fixedCalendar()
         calendar.timeZone = try #require(TimeZone(identifier: "Pacific/Kiritimati"))
         let reference = Date(timeIntervalSince1970: 1_777_458_600)
         let primary = OrderMergeFeatureTestSupport.makeOrder(id: "PRIMARY", status: .shipping)
@@ -201,7 +201,6 @@ struct OrderMergeFeatureTests {
         let state = withDependencies {
             $0.uuid = .incrementing
             $0.date = .constant(Date(timeIntervalSince1970: 1_777_593_600))
-            $0.calendar = TestDependencies.fixedCalendar
         } operation: {
             OrderMergeFeature.State(
                 primary: primary,

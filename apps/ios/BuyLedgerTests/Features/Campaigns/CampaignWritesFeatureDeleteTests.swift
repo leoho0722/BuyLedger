@@ -69,7 +69,7 @@ struct CampaignWritesFeatureDeleteTests {
             calls.withValue {
                 $0.append(contentsOf: [id, name])
             }
-            throw .saveFailed(underlying: TestDependencies.makeUnderlyingError(message: "刪除失敗"))
+            throw .saveFailed(underlying: TestErrors.makeUnderlyingError(message: "刪除失敗"))
         }
         let store = TestStore(initialState: CampaignWritesFeature.State(campaigns: campaigns)) {
             CampaignWritesFeature()

@@ -39,7 +39,7 @@ struct BLUITestSeedDataTests {
         let seedData = BLUITestSeedData(context: seedContext)
 
         // When
-        seedData.seed(profile, referenceDate: TestDependencies.fixedNow)
+        seedData.seed(profile, referenceDate: TestEnvironment.fixedNow)
         try seedContext.save()
 
         // Then
@@ -99,7 +99,7 @@ struct BLUITestSeedDataTests {
         let seedData = BLUITestSeedData(context: seedContext)
 
         // When
-        seedData.seed(.lookupsOnly, referenceDate: TestDependencies.fixedNow)
+        seedData.seed(.lookupsOnly, referenceDate: TestEnvironment.fixedNow)
         try seedContext.save()
 
         // Then
@@ -134,7 +134,7 @@ struct BLUITestSeedDataTests {
         let seedData = BLUITestSeedData(context: seedContext)
 
         // When
-        seedData.seed(profile, referenceDate: TestDependencies.fixedNow)
+        seedData.seed(profile, referenceDate: TestEnvironment.fixedNow)
         try seedContext.save()
 
         // Then
@@ -168,7 +168,7 @@ struct BLUITestSeedDataTests {
         let seedData = BLUITestSeedData(context: seedContext)
 
         // When
-        seedData.seed(profile, referenceDate: TestDependencies.fixedNow)
+        seedData.seed(profile, referenceDate: TestEnvironment.fixedNow)
         try seedContext.save()
 
         // Then
@@ -274,7 +274,7 @@ struct BLUITestSeedDataTests {
         let seedData = BLUITestSeedData(context: seedContext)
 
         // When
-        seedData.seed(.lookupsOnly, referenceDate: TestDependencies.fixedNow)
+        seedData.seed(.lookupsOnly, referenceDate: TestEnvironment.fixedNow)
         try seedContext.save()
 
         // Then
@@ -326,7 +326,7 @@ struct BLUITestSeedDataTests {
         let seedData = BLUITestSeedData(context: seedContext)
 
         // When
-        seedData.seed(configuration.seedProfile, referenceDate: TestDependencies.fixedNow)
+        seedData.seed(configuration.seedProfile, referenceDate: TestEnvironment.fixedNow)
         try seedContext.save()
 
         // Then

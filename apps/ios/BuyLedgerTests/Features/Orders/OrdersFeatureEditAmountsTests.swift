@@ -24,7 +24,7 @@ struct OrdersFeatureEditAmountsTests {
         var draft = OrderEditFeature.State(
             original: original,
             id: UUID(0),
-            currentDate: TestDependencies.fixedNow
+            currentDate: TestEnvironment.fixedNow
         )
         draft.draft.status = .delivered
         draft.draft.currency = .jpy
@@ -32,8 +32,8 @@ struct OrdersFeatureEditAmountsTests {
 
         var state = OrdersFeature.State(orders: [original])
         state.refreshDateContext(
-            now: TestDependencies.fixedNow,
-            calendar: TestDependencies.fixedCalendar
+            now: TestEnvironment.fixedNow,
+            calendar: TestEnvironment.fixedCalendar()
         )
         state.presentation.destination = .edit(draft)
 
@@ -84,7 +84,7 @@ struct OrdersFeatureEditAmountsTests {
         var draft = OrderEditFeature.State(
             original: original,
             id: UUID(0),
-            currentDate: TestDependencies.fixedNow
+            currentDate: TestEnvironment.fixedNow
         )
         draft.draft.itemCost = 5_000
         draft.draft.domesticShipping = 100
@@ -94,8 +94,8 @@ struct OrdersFeatureEditAmountsTests {
 
         var state = OrdersFeature.State(orders: [original])
         state.refreshDateContext(
-            now: TestDependencies.fixedNow,
-            calendar: TestDependencies.fixedCalendar
+            now: TestEnvironment.fixedNow,
+            calendar: TestEnvironment.fixedCalendar()
         )
         state.presentation.destination = .edit(draft)
 
@@ -153,15 +153,15 @@ struct OrdersFeatureEditAmountsTests {
         var draft = OrderEditFeature.State(
             original: original,
             id: UUID(0),
-            currentDate: TestDependencies.fixedNow
+            currentDate: TestEnvironment.fixedNow
         )
         draft.draft.cardFeeRate = -0.5
         draft.draft.platformFeeRate = 5
 
         var state = OrdersFeature.State(orders: [original])
         state.refreshDateContext(
-            now: TestDependencies.fixedNow,
-            calendar: TestDependencies.fixedCalendar
+            now: TestEnvironment.fixedNow,
+            calendar: TestEnvironment.fixedCalendar()
         )
         state.presentation.destination = .edit(draft)
 
@@ -211,14 +211,14 @@ struct OrdersFeatureEditAmountsTests {
         var draft = OrderEditFeature.State(
             original: original,
             id: UUID(0),
-            currentDate: TestDependencies.fixedNow
+            currentDate: TestEnvironment.fixedNow
         )
         draft.draft.chargedAmount = -500
 
         var state = OrdersFeature.State(orders: [original])
         state.refreshDateContext(
-            now: TestDependencies.fixedNow,
-            calendar: TestDependencies.fixedCalendar
+            now: TestEnvironment.fixedNow,
+            calendar: TestEnvironment.fixedCalendar()
         )
         state.presentation.destination = .edit(draft)
 

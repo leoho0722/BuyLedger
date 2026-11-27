@@ -59,7 +59,7 @@ struct OrderSourceManagementFeatureAlertTimingTests {
             // Given
             let initialState = OrderSourceManagementFeature.State()
             let error = PersistenceError.saveFailed(
-                underlying: TestDependencies.makeUnderlyingError(message: "boom")
+                underlying: TestErrors.makeUnderlyingError(message: "boom")
             )
             let store = TestStore(initialState: initialState) {
                 OrderSourceManagementFeature()
@@ -97,7 +97,7 @@ struct OrderSourceManagementFeatureAlertTimingTests {
                 $0.orderSourceInfos = [.fixture(name: "蝦皮")]
             }
             let error = PersistenceError.saveFailed(
-                underlying: TestDependencies.makeUnderlyingError(message: "boom")
+                underlying: TestErrors.makeUnderlyingError(message: "boom")
             )
             let store = TestStore(initialState: initialState) {
                 OrderSourceManagementFeature()
@@ -157,7 +157,7 @@ struct OrderSourceManagementFeatureAlertTimingTests {
             initialState.destination = OrderSourceManagementFeatureTestSupport
                 .deleteConfirmationAlert(name: "Instagram")
             let error = PersistenceError.saveFailed(
-                underlying: TestDependencies.makeUnderlyingError(message: "boom")
+                underlying: TestErrors.makeUnderlyingError(message: "boom")
             )
             let store = TestStore(initialState: initialState) {
                 OrderSourceManagementFeature()

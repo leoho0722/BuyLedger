@@ -327,7 +327,7 @@ struct CampaignReminderFeatureRebuildTests {
             removedEventIdentifiers.withValue {
                 $0.append(eventIdentifier)
             }
-            throw .system(underlying: TestDependencies.makeUnderlyingError(message: "boom"))
+            throw .system(underlying: TestErrors.makeUnderlyingError(message: "boom"))
         }
         let store = CampaignReminderFeatureTestSupport.makeStore(
             links: Shared(value: [

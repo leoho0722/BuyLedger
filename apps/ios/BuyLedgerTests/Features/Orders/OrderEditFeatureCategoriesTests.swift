@@ -13,19 +13,17 @@ import Testing
 
 /// `OrderEditFeature` 的單元測試，以 TestStore 逐步驗證分類選擇器的選取、切換、新增請求與推入
 @MainActor
+@Suite(.dependencies(TestEnvironment.fixDateEnvironment))
 struct OrderEditFeatureCategoriesTests {
 
     /// 驗證選取分類時，草稿原有的多個分類被所選的新分類取代，只留下新分類
     @Test
     func pickers_選取分類且已選多個分類_改為只選新分類() async {
         // Given
-        var initial = OrderEditFeature.State(id: UUID(0), currentDate: TestDependencies.fixedNow)
+        var initial = OrderEditFeature.State(id: UUID(0), currentDate: TestEnvironment.fixedNow)
         initial.draft.categories = ["美妝", "服飾"]
         let store = TestStore(initialState: initial) {
             OrderEditFeature()
-        } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
         }
 
         // When
@@ -47,13 +45,10 @@ struct OrderEditFeatureCategoriesTests {
     ])
     func pickers_切換分類未選或已選_加入或移除選取(testCase: CategoryToggleCase) async {
         // Given
-        var initial = OrderEditFeature.State(id: UUID(0), currentDate: TestDependencies.fixedNow)
+        var initial = OrderEditFeature.State(id: UUID(0), currentDate: TestEnvironment.fixedNow)
         initial.draft.categories = testCase.initialCategories
         let store = TestStore(initialState: initial) {
             OrderEditFeature()
-        } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
         }
 
         // When
@@ -81,9 +76,6 @@ struct OrderEditFeatureCategoriesTests {
         initial.draft.categories = ["美妝"]
         let store = TestStore(initialState: initial) {
             OrderEditFeature()
-        } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
         }
 
         // When
@@ -106,12 +98,9 @@ struct OrderEditFeatureCategoriesTests {
     @Test
     func pickers_點選分類按鈕時尚未開啟選擇器_推入分類選擇器() async {
         // Given
-        let initial = OrderEditFeature.State(id: UUID(0), currentDate: TestDependencies.fixedNow)
+        let initial = OrderEditFeature.State(id: UUID(0), currentDate: TestEnvironment.fixedNow)
         let store = TestStore(initialState: initial) {
             OrderEditFeature()
-        } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
         }
 
         // When

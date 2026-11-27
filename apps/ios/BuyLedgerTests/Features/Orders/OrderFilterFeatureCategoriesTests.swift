@@ -83,7 +83,7 @@ struct OrderFilterFeatureCategoriesTests {
     /// 驗證多選切換的每一步只更新暫存集合，已套用的類別不動，移除最後一個類別後不算有未套用的變更
     ///
     /// - Parameter testCase: 多選切換的測試案例
-    @Test(arguments: Self.categoryToggleCases)
+    @Test(.dependencies(TestEnvironment.fixDateEnvironment), arguments: Self.categoryToggleCases)
     @MainActor
     func filterPendingCategoryToggled_多選序列各步驟_只更新暫存集合(testCase: CategoryToggleCase) async {
         // Given
@@ -94,9 +94,6 @@ struct OrderFilterFeatureCategoriesTests {
         state.categoryGroupExpansion.expandedKinds = []
         let store = TestStore(initialState: state) {
             OrderFilterFeature()
-        } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
         }
 
         // When
@@ -113,7 +110,7 @@ struct OrderFilterFeatureCategoriesTests {
     }
 
     /// 驗證清空類別時只清除暫存的全部類別，暫存的日期與付款方式、已套用的類別都保留
-    @Test
+    @Test(.dependencies(TestEnvironment.fixDateEnvironment))
     @MainActor
     func filterPendingCategoriesCleared_暫存多類別_清空類別並保留其他條件() async {
         // Given
@@ -129,9 +126,6 @@ struct OrderFilterFeatureCategoriesTests {
         state.categoryGroupExpansion.expandedKinds = []
         let store = TestStore(initialState: state) {
             OrderFilterFeature()
-        } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
         }
 
         // When
@@ -149,7 +143,10 @@ struct OrderFilterFeatureCategoriesTests {
     /// 驗證點選組別標題時，只切換該組的收合與展開，類別選取與未套用狀態都不變
     ///
     /// - Parameter testCase: 組別展開切換的測試案例
-    @Test(arguments: Self.categoryGroupToggleCases)
+    @Test(
+        .dependencies(TestEnvironment.fixDateEnvironment),
+        arguments: Self.categoryGroupToggleCases
+    )
     @MainActor
     func filterCategoryGroupToggled_收合與展開各步驟_僅切換指定組(testCase: GroupToggleCase) async {
         // Given
@@ -159,9 +156,6 @@ struct OrderFilterFeatureCategoriesTests {
         state.categoryGroupExpansion.expandedKinds = testCase.initial
         let store = TestStore(initialState: state) {
             OrderFilterFeature()
-        } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
         }
 
         // When
@@ -196,7 +190,7 @@ struct OrderFilterFeatureCategoriesTests {
     }
 
     /// 驗證套用本月與兩項類別後，清單仍列出命中的 snacks 訂單、更新篩選摘要並關閉面板，不委派任何請求
-    @Test
+    @Test(.dependencies(TestEnvironment.fixDateEnvironment))
     @MainActor
     func destination_本月與兩項類別_列出命中訂單並更新摘要() async {
         // Given
@@ -216,9 +210,6 @@ struct OrderFilterFeatureCategoriesTests {
         }
         let store = TestStore(initialState: state) {
             OrderListFeature()
-        } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
         }
 
         // When

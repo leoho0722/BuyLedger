@@ -38,6 +38,9 @@ paths:
     - 不在另一個 `withDependencies` 的準備 closure 內取 `.liveValue`：`@Dependency` 在 `liveValue` 建立時擷取當下的 `_current`，不是正在準備的 `$0`，會拿到 live 依賴。
 - **驗證「寫入失敗不落盤」用 `MockBuyLedgerDatabase` 的 `.saveFailureAfterBody` 搭磁碟 store，不用直接拋錯的替身**：拋錯替身不碰資料庫，「沒留下半套資料」恆真。
     - `.saveFailureAfterBody` 要求容器 schema 含 `ResidueProbeModels` 的探測 model，磁碟 store 以 `ResidueProbeModels.makeDiskFixture` 建立 (參考 `OrderServiceTestSupport.makeSaveFailingService(orders:)`)。
+- **固定環境的 trait (`apps/ios/CLAUDE.md`「測試的相依」) 依 kit 標在需要的最小範圍，「需要」指受測路徑會讀 `\.date`、`\.calendar` 或 `\.timeZone` 依賴** (含經 helper 建立的 `TestStore`、Service)：swift-dependencies 的 `calendar`、`timeZone` 只有 `liveValue`，未注入時存取三項都會記錄 issue。
+    - `@Suite(...)` 放在 `@MainActor` 之下、型別宣告正上方；`@Test(arguments:)` 的 trait 寫在 `arguments:` 之前。
+    - 只注入自訂時間、不需要行事曆的測試 (如 `OrderEditFeatureDatesTests`) 不標 trait，維持自己的 `withDependencies`。
 - **單元測試 host 不建立根畫面**：`BuyLedgerApp.init` 與 `AppLaunchConfigurator.configure` 在 `RuntimeEnvironment.isUnitTesting` 時直接略過；啟動時才會呼叫的依賴 (如 `SettingsService.load`) 若寫在略過條件之外，`unimplemented` 會把 issue 歸到隨機的測試。
 
 ## TCA TestStore
@@ -107,8 +110,8 @@ paths:
 - **`ViewLayoutMeasurementSupport.measureLayout` 會抵銷裝置左右的系統安全區，左右安全區只來自傳入的 `additionalSafeAreaInsets`**：CI 挑最新系統的 iPhone，目前是 iPhone Duo，它的右側有系統安全區，不抵銷時同樣的容器在 CI 會變窄。
     - CI 紅時，失敗名稱看 `Collect test result bundle for upload` 步驟印出的摘要或上傳的結果檔：測試步驟 JSON 的 `testFailures` 可能是空的。
     - 本機綠時，用 CI log 的 `simulatorId` 那台裝置和同一組 `-only-testing`／`-skip-testing` 重現。
-- **每個 snapshot 測試用 `TestDependencies.withFixedNow { ... }` 包住 view 建構與 `assertSnapshot`**，注入固定 `\.date`；測試內不直接呼叫 `Date()`。
-    - 畫面不讀時間時 (如開團列表、首頁、分析頁)，改在建構 State 時帶入固定的 `dateContext`，不靠 `withFixedNow` 提供「現在」。
+- **snapshot 測試型別用到會讀時間依賴的 reducer 時標 `@Suite(.dependencies(TestEnvironment.fixDateEnvironment))`**，測試內不直接呼叫 `Date()`；`Store` 只用 `EmptyReducer`、畫面不讀時間依賴的型別不標 (實跑兩次都通過才算不需要)。
+    - 畫面不讀時間時 (如開團列表)，改在建構 State 時帶入固定的 `dateContext`，不靠 trait 提供「現在」；型別內有讀時間的 reducer 時仍要標 trait (如首頁、分析頁的 snapshot)。
     - baseline 在 `BuyLedgerTests/SnapshotTests/__Snapshots__/<測試檔名>/`：目錄跟著呼叫 `assertSnapshot` 的測試檔名 (如 `SnapshotOrdersTests.swift` 對應 `SnapshotOrdersTests/`)；拆檔或搬移測試時基準圖要連同目錄一起搬、不重錄，沒跟著搬會被當成缺少基準圖。record 流程見 `apps/ios/README.md`。
     - 新增 `Snapshot<X>Tests` 時在 `.github/workflows/ci.yml` 補一條 `-skip-testing:BuyLedgerTests/Snapshot<X>Tests`：CI 逐一列名略過快照，漏加的類別會在 CI 執行。
     - 尺寸以各測試的 `.frame` 為準：iPhone 直向 393×852 (長頁面用 393×1800)、iPad 全螢幕寬版 1024×768、大尺寸 iPhone 橫向 956×440 (要露出下方卡片時只加高，如分析頁 956×1000)。

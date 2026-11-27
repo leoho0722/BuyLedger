@@ -42,7 +42,7 @@ struct OrdersFeatureSummaryPromptTests {
     @Test(arguments: [false, true])
     func requestOutcome_沒有商品明細_提示保留空明細文字(hasOrder: Bool) throws {
         // Given
-        let orders = hasOrder ? [LedgerOrder.fixture(date: TestDependencies.fixedNow)] : []
+        let orders = hasOrder ? [LedgerOrder.fixture(date: TestEnvironment.fixedNow)] : []
         let state = makeSummaryState(orders: orders)
 
         // When
@@ -63,7 +63,7 @@ struct OrdersFeatureSummaryPromptTests {
             LedgerOrder.fixture(
                 id: "first",
                 currency: .jpy,
-                date: TestDependencies.fixedNow,
+                date: TestEnvironment.fixedNow,
                 items: [
                     LedgerOrderItem(
                         id: UUID(0),
@@ -82,7 +82,7 @@ struct OrdersFeatureSummaryPromptTests {
             ),
             LedgerOrder.fixture(
                 id: "second",
-                date: TestDependencies.fixedNow,
+                date: TestEnvironment.fixedNow,
                 items: [
                     LedgerOrderItem(
                         id: UUID(2),
@@ -140,7 +140,7 @@ struct OrdersFeatureSummaryPromptTests {
         )
         let orders = [
             LedgerOrder.fixture(
-                date: TestDependencies.fixedNow,
+                date: TestEnvironment.fixedNow,
                 items: Array(repeating: item, count: testCase.count)
             ),
         ]
@@ -175,15 +175,15 @@ struct OrdersFeatureSummaryPromptTests {
         let orders = [
             LedgerOrder.fixture(
                 id: "first",
-                date: TestDependencies.fixedNow,
+                date: TestEnvironment.fixedNow,
                 items: Array(repeating: first, count: 199)
             ),
             LedgerOrder.fixture(
                 id: "second",
-                date: TestDependencies.fixedNow,
+                date: TestEnvironment.fixedNow,
                 items: [second, second]
             ),
-            LedgerOrder.fixture(id: "third", date: TestDependencies.fixedNow, items: [first]),
+            LedgerOrder.fixture(id: "third", date: TestEnvironment.fixedNow, items: [first]),
         ]
         let state = makeSummaryState(orders: orders)
         let expected = String(repeating: "- [未分類] A x1 @ 10 TWD\n", count: 199)
@@ -236,7 +236,7 @@ struct OrdersFeatureSummaryPromptTests {
             unitPrice: 10
         )
         let orders = [
-            LedgerOrder.fixture(date: TestDependencies.fixedNow, items: [item], categories: ["書籍"]),
+            LedgerOrder.fixture(date: TestEnvironment.fixedNow, items: [item], categories: ["書籍"]),
         ]
         let state = makeSummaryState(orders: orders, selectedCategories: ["書籍"])
 
@@ -305,8 +305,8 @@ private extension OrdersFeatureSummaryPromptTests {
             model: "test-model"
         )
         state.list.dateContext = OrderDateContext(
-            now: TestDependencies.fixedNow,
-            calendar: TestDependencies.fixedCalendar
+            now: TestEnvironment.fixedNow,
+            calendar: TestEnvironment.fixedCalendar()
         )
         state.list.selectedCategories = selectedCategories
         return state

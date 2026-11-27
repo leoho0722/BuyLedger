@@ -12,6 +12,7 @@ import Testing
 
 /// `OrderCategoryPickerFeature` 的單元測試，以 TestStore 逐步驗證取消與捨棄確認時送出的通知與狀態還原
 @MainActor
+@Suite(.dependencies(TestEnvironment.fixDateEnvironment))
 struct OrderCategoryPickerFeatureDismissalTests {
 
     /// 驗證只變更搜尋文字、焦點與展開等呈現狀態時，按下取消不詢問捨棄，直接送出取消通知
@@ -24,9 +25,6 @@ struct OrderCategoryPickerFeatureDismissalTests {
         state.groupExpansion.expandedKinds = [.closed]
         let store = TestStore(initialState: state) {
             OrderCategoryPickerFeature()
-        } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
         }
 
         // When
@@ -47,9 +45,6 @@ struct OrderCategoryPickerFeatureDismissalTests {
         let confirmation = OrderCategoryPickerFeatureTestSupport.expectedDiscardAlert()
         let store = TestStore(initialState: state) {
             OrderCategoryPickerFeature()
-        } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
         }
 
         // When
@@ -72,9 +67,6 @@ struct OrderCategoryPickerFeatureDismissalTests {
         let confirmation = OrderCategoryPickerFeatureTestSupport.expectedDiscardAlert()
         let store = TestStore(initialState: state) {
             OrderCategoryPickerFeature()
-        } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
         }
 
         // When
@@ -97,9 +89,6 @@ struct OrderCategoryPickerFeatureDismissalTests {
         state.destination = .alert(OrderCategoryPickerFeatureTestSupport.expectedDiscardAlert())
         let store = TestStore(initialState: state) {
             OrderCategoryPickerFeature()
-        } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
         }
 
         // When
@@ -123,9 +112,6 @@ struct OrderCategoryPickerFeatureDismissalTests {
         state.destination = .alert(OrderCategoryPickerFeatureTestSupport.expectedDiscardAlert())
         let store = TestStore(initialState: state) {
             OrderCategoryPickerFeature()
-        } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
         }
 
         // When
@@ -146,9 +132,6 @@ struct OrderCategoryPickerFeatureDismissalTests {
             initialState: OrderCategoryPickerFeatureTestSupport.makeState(committed: ["snacks"])
         ) {
             OrderCategoryPickerFeature()
-        } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
         }
 
         // When

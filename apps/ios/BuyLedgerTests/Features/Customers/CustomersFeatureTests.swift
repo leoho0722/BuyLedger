@@ -28,7 +28,7 @@ struct CustomersFeatureTests {
                 LedgerOrder.fixture(
                     id: "AMY-1",
                     customer: LedgerCustomer(name: "Amy", initials: "AM", tier: .regular),
-                    date: TestDependencies.fixedNow,
+                    date: TestEnvironment.fixedNow,
                     chargedAmount: 300
                 ),
             ],

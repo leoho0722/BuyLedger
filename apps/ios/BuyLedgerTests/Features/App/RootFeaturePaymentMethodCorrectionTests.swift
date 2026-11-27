@@ -13,6 +13,7 @@ import Testing
 
 /// `RootFeature` 的單元測試，以 TestStore 驗證付款方式更正的確認、取消與寫入失敗
 @MainActor
+@Suite(.dependencies(TestEnvironment.fixDateEnvironment))
 struct RootFeaturePaymentMethodCorrectionTests {
 
     // spectra-scenario: lookup-management / Edit a payment method's name and flags
@@ -76,8 +77,6 @@ struct RootFeaturePaymentMethodCorrectionTests {
         let store = TestStore(initialState: state) {
             RootFeature()
         } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
             $0.lookupService.applyPaymentMethodEdit = { oldName, newName, flags in
                 writes.withValue {
                     $0.append(
@@ -191,9 +190,6 @@ struct RootFeaturePaymentMethodCorrectionTests {
             .destination = .retroactiveConfirmation(affectedOrderCount: 1)
         let store = TestStore(initialState: state) {
             RootFeature()
-        } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
         }
 
         // When
@@ -262,10 +258,8 @@ struct RootFeaturePaymentMethodCorrectionTests {
         let store = TestStore(initialState: state) {
             RootFeature()
         } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
             $0.lookupService.applyPaymentMethodEdit = { _, _, _ throws(PersistenceError) in
-                throw .saveFailed(underlying: TestDependencies.makeUnderlyingError(message: "boom"))
+                throw .saveFailed(underlying: TestErrors.makeUnderlyingError(message: "boom"))
             }
         }
 

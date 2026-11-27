@@ -13,6 +13,7 @@ import Testing
 
 /// `OrdersFeature` 的單元測試，以 TestStore 逐步驗證既有訂單與合併確認兩個入口的開團選項
 @MainActor
+@Suite(.dependencies(TestEnvironment.fixDateEnvironment))
 struct OrderEditCampaignOptionsTests {
 
     /// 驗證從訂單列表進入編輯時，開團選項只列進行中開團與本訂單已歸屬的已收單開團，草稿保留既有歸屬，且非合併編輯
@@ -44,8 +45,6 @@ struct OrderEditCampaignOptionsTests {
         let store = TestStore(initialState: initial) {
             OrdersFeature()
         } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
             $0.uuid = .constant(UUID(0))
         }
         let options = OrderEditOptions(
@@ -59,7 +58,7 @@ struct OrderEditCampaignOptionsTests {
                 ),
             ],
             campaigns: testCase.expected,
-            calendar: TestDependencies.fixedCalendar
+            calendar: TestEnvironment.fixedCalendar()
         )
 
         // When
@@ -69,7 +68,7 @@ struct OrderEditCampaignOptionsTests {
                     original: order,
                     id: UUID(0),
                     options: options,
-                    currentDate: TestDependencies.fixedNow
+                    currentDate: TestEnvironment.fixedNow
                 )
             )
         }
@@ -117,7 +116,7 @@ struct OrderEditCampaignOptionsTests {
                 Campaign.fixture(id: "MARCH", name: "March-TW", status: .closed),
             ]
         }
-        let merged = primary.merged(with: secondary, now: TestDependencies.fixedNow) { _ in false }
+        let merged = primary.merged(with: secondary, now: TestEnvironment.fixedNow) { _ in false }
         let options = OrderEditOptions(
             orderSources: ["測試來源"],
             paymentMethods: [
@@ -130,11 +129,11 @@ struct OrderEditCampaignOptionsTests {
             ],
             campaigns: ["April-KR", "May-JP"],
             currencyCodes: [.twd, .jpy, CurrencyCode(rawValue: "EUR"), .krw],
-            calendar: TestDependencies.fixedCalendar
+            calendar: TestEnvironment.fixedCalendar()
         )
         var prefillDraft = OrderDraft(
             original: nil,
-            currentDate: TestDependencies.fixedNow,
+            currentDate: TestEnvironment.fixedNow,
             defaultCurrency: .twd
         )
         prefillDraft.customerName = "測試客戶"
@@ -146,7 +145,7 @@ struct OrderEditCampaignOptionsTests {
         let expected = OrderEditFeature.State(
             id: UUID(0),
             options: options,
-            currentDate: TestDependencies.fixedNow,
+            currentDate: TestEnvironment.fixedNow,
             prefill: OrderEditFeature.State.Prefill(
                 draft: prefillDraft,
                 mergeSourceIDs: ["PRIMARY", "SECONDARY"],
@@ -156,8 +155,6 @@ struct OrderEditCampaignOptionsTests {
         let store = TestStore(initialState: initial) {
             OrdersFeature()
         } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
             $0.uuid = .constant(UUID(0))
         }
 

@@ -13,6 +13,7 @@ import Testing
 
 /// `RootFeature` 的單元測試，以 TestStore 驗證四種主檔選項新增成功與失敗時，寫入、目錄與來源表單如何更新
 @MainActor
+@Suite(.dependencies(TestEnvironment.fixDateEnvironment))
 struct RootFeatureLookupCatalogAdditionsTests {
 
     // spectra-scenario: app-layer-boundaries / Cross-feature work goes through the root feature
@@ -54,8 +55,6 @@ struct RootFeatureLookupCatalogAdditionsTests {
         let store = TestStore(initialState: initial) {
             RootFeature()
         } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
             $0.lookupService.addItem = { kind, addition in
                 observed.withValue {
                     $0.append(catalog.wrappedValue)
@@ -150,7 +149,7 @@ struct RootFeatureLookupCatalogAdditionsTests {
             }
             var iterator = release.stream.makeAsyncIterator()
             _ = await iterator.next()
-            throw .saveFailed(underlying: TestDependencies.makeUnderlyingError(message: "失敗"))
+            throw .saveFailed(underlying: TestErrors.makeUnderlyingError(message: "失敗"))
         }
         let messages: [LookupKind: LocalizedStringResource] = [
             .orderSource: "orders.general.message.orderSourceAdded",
@@ -170,8 +169,6 @@ struct RootFeatureLookupCatalogAdditionsTests {
         let store = TestStore(initialState: initial) {
             RootFeature()
         } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
             $0.lookupService.addItem = failingAdd
         }
         let action = optionAdditionAction(kind: kind, name: "香氛")
@@ -218,9 +215,6 @@ struct RootFeatureLookupCatalogAdditionsTests {
         initial.orders.presentation.queue.pendingNotice = notice
         let store = TestStore(initialState: initial) {
             RootFeature()
-        } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
         }
 
         // When

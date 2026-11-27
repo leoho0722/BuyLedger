@@ -85,7 +85,7 @@ struct OrderEditFeatureMergeTests {
         let state = OrderEditFeature.State(
             original: LedgerOrder.sampleOrders[0],
             id: UUID(0),
-            currentDate: TestDependencies.fixedNow
+            currentDate: TestEnvironment.fixedNow
         )
 
         // When
@@ -102,7 +102,7 @@ struct OrderEditFeatureMergeTests {
         let state = OrderEditFeature.State(
             original: OrderEditFeatureTestSupport.mergedAwayOrder,
             id: UUID(0),
-            currentDate: TestDependencies.fixedNow
+            currentDate: TestEnvironment.fixedNow
         )
 
         // When

@@ -31,7 +31,7 @@ struct OrderEditFeatureItemsTests {
             quantity: 1,
             unitPrice: 0
         )
-        var initial = OrderEditFeature.State(id: UUID(0), currentDate: TestDependencies.fixedNow)
+        var initial = OrderEditFeature.State(id: UUID(0), currentDate: TestEnvironment.fixedNow)
         initial.draft.items = [existingItem]
         let store = TestStore(initialState: initial) {
             OrderEditFeature()
@@ -70,7 +70,7 @@ struct OrderEditFeatureItemsTests {
             quantity: 3,
             unitPrice: 300
         )
-        var initial = OrderEditFeature.State(id: UUID(0), currentDate: TestDependencies.fixedNow)
+        var initial = OrderEditFeature.State(id: UUID(0), currentDate: TestEnvironment.fixedNow)
         initial.draft.items = [itemA, itemB, itemC]
         let store = TestStore(initialState: initial) {
             OrderEditFeature()

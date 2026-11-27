@@ -56,7 +56,7 @@ struct LookupManagementFeatureFailuresTests {
             state.destination = .add(LookupAddFormFeature.State(hasClassification: false))
             let observedKinds = LockIsolated<[LookupKind]>([])
             let writtenNames = LockIsolated<[String]>([])
-            let underlyingError = TestDependencies.makeUnderlyingError(message: "boom")
+            let underlyingError = TestErrors.makeUnderlyingError(message: "boom")
             let store = TestStore(initialState: state) {
                 LookupManagementFeature()
             } withDependencies: {
@@ -171,7 +171,7 @@ struct LookupManagementFeatureFailuresTests {
             )
             let observedKinds = LockIsolated<[LookupKind]>([])
             let removeCalls = LockIsolated<[String]>([])
-            let underlyingError = TestDependencies.makeUnderlyingError(message: "boom")
+            let underlyingError = TestErrors.makeUnderlyingError(message: "boom")
             let expectedAlert = LookupManagementFeatureTestSupport.writeFailureAlert(
                 message: "orders.lookup.message.itemDeletedTry"
             )
@@ -252,7 +252,7 @@ struct LookupManagementFeatureFailuresTests {
             let rename = LookupItemRename(oldName: "服飾", newName: "衣著")
             let observedKinds = LockIsolated<[LookupManagedKind]>([])
             let renameCalls = LockIsolated<[LookupItemRename]>([])
-            let underlyingError = TestDependencies.makeUnderlyingError(message: "boom")
+            let underlyingError = TestErrors.makeUnderlyingError(message: "boom")
             let failingRename: LookupService.RenameItem = { kind, change throws(PersistenceError) in
                 observedKinds.withValue {
                     $0.append(kind)

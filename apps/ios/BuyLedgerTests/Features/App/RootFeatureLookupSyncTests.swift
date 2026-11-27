@@ -13,6 +13,7 @@ import Testing
 
 /// `RootFeature` 的單元測試，以 `TestStore` 驗證商品類別改名、新增、刪除與寫入失敗時，訂單與主檔如何同步
 @MainActor
+@Suite(.dependencies(TestEnvironment.fixDateEnvironment))
 struct RootFeatureLookupSyncTests {
 
     // spectra-scenario: lookup-management / Rename a lookup item
@@ -57,8 +58,6 @@ struct RootFeatureLookupSyncTests {
         let store = TestStore(initialState: state) {
             RootFeature()
         } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
             $0.lookupService.renameItem = { kind, _ in
                 renameKinds.withValue {
                     $0.append(kind)
@@ -133,7 +132,7 @@ struct RootFeatureLookupSyncTests {
         let state = RootFeatureTestSupport.makeIsolatedRootState(lookupKind: .category) {
             var rootState = RootFeature.State()
             rootState.orders.presentation.destination = .edit(
-                OrderEditFeature.State(id: UUID(0), currentDate: TestDependencies.fixedNow)
+                OrderEditFeature.State(id: UUID(0), currentDate: TestEnvironment.fixedNow)
             )
             return rootState
         }
@@ -149,8 +148,6 @@ struct RootFeatureLookupSyncTests {
         let store = TestStore(initialState: state) {
             RootFeature()
         } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
             $0.lookupService.addItem = { _, _ in
                 observedCategories.withValue {
                     $0.append(catalog.wrappedValue.categories)
@@ -225,8 +222,6 @@ struct RootFeatureLookupSyncTests {
         let store = TestStore(initialState: state) {
             RootFeature()
         } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
             $0.lookupService.removeItem = { kind, _ in
                 removeKinds.withValue {
                     $0.append(kind)
@@ -292,13 +287,11 @@ struct RootFeatureLookupSyncTests {
             renameCalls.withValue {
                 $0.append(itemRename)
             }
-            throw .saveFailed(underlying: TestDependencies.makeUnderlyingError(message: "boom"))
+            throw .saveFailed(underlying: TestErrors.makeUnderlyingError(message: "boom"))
         }
         let store = TestStore(initialState: state) {
             RootFeature()
         } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
             $0.lookupService.renameItem = failingRename
         }
 

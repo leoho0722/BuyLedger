@@ -33,8 +33,8 @@ struct CampaignFeatureReminderCancellationTests {
             original: campaign,
             link: oldLink,
             id: UUID(0),
-            now: TestDependencies.fixedNow,
-            calendar: TestDependencies.fixedCalendar
+            now: TestEnvironment.fixedNow,
+            calendar: TestEnvironment.fixedCalendar()
         )
         try #require(editState.draft.wantsReminder)
         try #require(editState.draft.reminderTimestamp == oldLink.reminderTimestamp)

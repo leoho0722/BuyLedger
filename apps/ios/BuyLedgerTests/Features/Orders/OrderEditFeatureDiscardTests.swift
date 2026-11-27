@@ -21,7 +21,7 @@ struct OrderEditFeatureDiscardTests {
     @Test
     func cancelTapped_草稿已有變更_呈現捨棄確認() async {
         // Given
-        var initial = OrderEditFeature.State(id: UUID(0), currentDate: TestDependencies.fixedNow)
+        var initial = OrderEditFeature.State(id: UUID(0), currentDate: TestEnvironment.fixedNow)
         initial.draft.customerName = "小明"
         let store = TestStore(initialState: initial) {
             OrderEditFeature()
@@ -40,7 +40,7 @@ struct OrderEditFeatureDiscardTests {
     @Test
     func destination_選擇捨棄_關閉表單() async {
         // Given
-        var initial = OrderEditFeature.State(id: UUID(0), currentDate: TestDependencies.fixedNow)
+        var initial = OrderEditFeature.State(id: UUID(0), currentDate: TestEnvironment.fixedNow)
         initial.destination = .alert(
             AlertState {
                 TextState("orders.list.label.discardChanges")
@@ -76,7 +76,7 @@ struct OrderEditFeatureDiscardTests {
     func cancelTapped_草稿沒有變更_直接關閉畫面() async {
         // Given
         let dismissCallCount = LockIsolated(0)
-        let initial = OrderEditFeature.State(id: UUID(0), currentDate: TestDependencies.fixedNow)
+        let initial = OrderEditFeature.State(id: UUID(0), currentDate: TestEnvironment.fixedNow)
         let store = TestStore(initialState: initial) {
             OrderEditFeature()
         } withDependencies: {

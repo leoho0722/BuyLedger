@@ -12,6 +12,7 @@ import Testing
 
 /// `RootFeature` 的單元測試，以 TestStore 驗證開團刪除或改名、類別改名如何同步到訂單與各頁投影
 @MainActor
+@Suite(.dependencies(TestEnvironment.fixDateEnvironment))
 struct RootFeatureCascadeTests {
 
     /// 驗證開團刪除或改名後，Root 只送出訂單調整請求，訂單資料要等訂單寫入功能處理時才真正更新
@@ -56,9 +57,6 @@ struct RootFeatureCascadeTests {
                     return .none
                 }
             }
-        } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
         }
 
         // When
@@ -125,9 +123,6 @@ struct RootFeatureCascadeTests {
                     return .none
                 }
             }
-        } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
         }
 
         // When
@@ -186,9 +181,6 @@ struct RootFeatureCascadeTests {
         }
         let store = TestStore(initialState: initial) {
             RootFeature()
-        } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
         }
 
         // When

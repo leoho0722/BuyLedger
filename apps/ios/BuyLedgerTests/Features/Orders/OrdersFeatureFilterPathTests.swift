@@ -12,6 +12,7 @@ import Testing
 
 /// `OrdersFeature` 的單元測試，以 `TestStore` 驗證篩選後的詳情路徑
 @MainActor
+@Suite(.dependencies(TestEnvironment.fixDateEnvironment))
 struct OrdersFeatureFilterPathTests {
 
     /// 驗證篩選更新後仍命中目前詳情的訂單時，保留 BL-2604-017 的詳情路徑與詳情狀態
@@ -21,7 +22,9 @@ struct OrdersFeatureFilterPathTests {
         var initial = makeOrdersState()
         initial.list.selectedStatus = .status(.arrived)
         initial.detail.showDetail(orderID: "BL-2604-017")
-        let store = makeStore(initial: initial)
+        let store = TestStore(initialState: initial) {
+            OrdersFeature()
+        }
 
         // When
         await store.send(.list(.view(.statusFilterSelected(.all)))) {
@@ -37,11 +40,13 @@ struct OrdersFeatureFilterPathTests {
 
     /// 驗證篩選更新後排除目前詳情的訂單時，清空詳情路徑，且不自動選取其他篩選結果
     @Test
-    func list_篩選後排除目的地_清空path() async {
+    func list_篩選後排除目的地_清空路徑() async {
         // Given
         var initial = makeOrdersState()
         initial.detail.showDetail(orderID: "BL-2604-017")
-        let store = makeStore(initial: initial)
+        let store = TestStore(initialState: initial) {
+            OrdersFeature()
+        }
 
         // When
         await store.send(.list(.view(.statusFilterSelected(.status(.shipping))))) {
@@ -57,13 +62,15 @@ struct OrdersFeatureFilterPathTests {
         #expect(store.state.detail.path.isEmpty)
     }
 
-    /// 驗證篩選結果為空時，清空目前的詳情路徑
+    /// 驗證狀態篩選切到沒有任何訂單的報價中時，容器清掉 BL-2604-017 的詳情，不留清單看不到的訂單
     @Test
-    func list_篩選後結果為空_清空path() async {
+    func list_篩選後結果為空_清空路徑() async {
         // Given
         var initial = makeOrdersState()
         initial.detail.showDetail(orderID: "BL-2604-017")
-        let store = makeStore(initial: initial)
+        let store = TestStore(initialState: initial) {
+            OrdersFeature()
+        }
 
         // When
         await store.send(.list(.view(.statusFilterSelected(.status(.quoting))))) {
@@ -79,13 +86,15 @@ struct OrdersFeatureFilterPathTests {
         #expect(store.state.detail.path.isEmpty)
     }
 
-    /// 驗證沒有目的地時，篩選更新後即使有結果也維持未選取
+    /// 驗證沒開詳情時，篩選從沒有結果的報價中切回全部、重新列出兩筆訂單，容器不自動選任何一筆
     @Test
     func list_無目的地篩選後有結果_維持未選取() async {
         // Given
         var initial = makeOrdersState()
         initial.list.selectedStatus = .status(.quoting)
-        let store = makeStore(initial: initial)
+        let store = TestStore(initialState: initial) {
+            OrdersFeature()
+        }
 
         // When
         await store.send(.list(.view(.statusFilterSelected(.all)))) {
@@ -114,7 +123,9 @@ struct OrdersFeatureFilterPathTests {
                 paymentMethod: "轉帳"
             )
         }
-        let store = makeStore(initial: initial)
+        let store = TestStore(initialState: initial) {
+            OrdersFeature()
+        }
 
         // When
         await store.send(.list(.destination(.presented(.filterSheet(.view(.filterApplyTapped))))))
@@ -141,7 +152,7 @@ struct OrdersFeatureFilterPathTests {
 
     /// 驗證三項待確認篩選同時變更且目的地不符最終條件時清空詳情路徑，不自動選取其他訂單
     @Test
-    func list_三項待確認皆變更_目的地不符最終條件清空path() async {
+    func list_三項待確認皆變更_目的地不符最終條件清空路徑() async {
         // Given
         var initial = makeOrdersState()
         initial.detail.showDetail(orderID: "BL-2604-017")
@@ -155,7 +166,9 @@ struct OrdersFeatureFilterPathTests {
                 paymentMethod: "現金"
             )
         }
-        let store = makeStore(initial: initial)
+        let store = TestStore(initialState: initial) {
+            OrdersFeature()
+        }
 
         // When
         await store.send(.list(.destination(.presented(.filterSheet(.view(.filterApplyTapped))))))
@@ -182,7 +195,7 @@ struct OrdersFeatureFilterPathTests {
         #expect(store.state.detail.path.isEmpty)
     }
 
-    /// 驗證三項待確認篩選同時變更且沒有目的地時，套用後目的地維持未選取
+    /// 驗證沒開詳情時套用日期、類別、付款方式後只剩 BL-2604-017，容器也不替使用者開啟它
     @Test
     func list_三項待確認皆變更_無目的地維持未選取() async {
         // Given
@@ -197,7 +210,9 @@ struct OrdersFeatureFilterPathTests {
                 paymentMethod: "轉帳"
             )
         }
-        let store = makeStore(initial: initial)
+        let store = TestStore(initialState: initial) {
+            OrdersFeature()
+        }
 
         // When
         await store.send(.list(.destination(.presented(.filterSheet(.view(.filterApplyTapped))))))
@@ -245,22 +260,9 @@ private extension OrdersFeatureFilterPathTests {
             ),
         ])
         state.refreshDateContext(
-            now: TestDependencies.fixedNow,
-            calendar: TestDependencies.fixedCalendar
+            now: TestEnvironment.fixedNow,
+            calendar: TestEnvironment.fixedCalendar()
         )
         return state
-    }
-
-    /// 建立注入固定時間與行事曆的訂單功能 `TestStore`
-    ///
-    /// - Parameter initial: 測試的初始訂單狀態
-    /// - Returns: 訂單功能測試使用的 store
-    func makeStore(initial: OrdersFeature.State) -> TestStoreOf<OrdersFeature> {
-        TestStore(initialState: initial) {
-            OrdersFeature()
-        } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
-        }
     }
 }

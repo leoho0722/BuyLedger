@@ -12,6 +12,7 @@ import Testing
 
 /// `PaymentMethodCorrectionFeature` 的單元測試，涵蓋不需確認時的直接寫入，以及查詢筆數或確認後寫入失敗時的處理
 @MainActor
+@Suite(.dependencies(TestEnvironment.fixDateEnvironment))
 struct PaymentMethodCorrectionFeatureTests {
 
     /// 驗證旗標未變的更正不查詢受影響筆數，直接寫入並送出 `delegate(.edited)`，計畫的 `hasChangedFlags` 為 `false`
@@ -210,7 +211,7 @@ struct PaymentMethodCorrectionFeatureTests {
                 isBankTransfer: false,
                 isCashOnDelivery: false
             )
-            let underlyingError = TestDependencies.makeUnderlyingError(message: "boom")
+            let underlyingError = TestErrors.makeUnderlyingError(message: "boom")
             let failingCountOrders: LookupService.CountOrders = { _ throws(PersistenceError) in
                 throw .fetchFailed(underlying: underlyingError)
             }
@@ -250,7 +251,7 @@ struct PaymentMethodCorrectionFeatureTests {
             let attemptedWrites = LockIsolated<
                 [PaymentMethodCorrectionFeatureTestSupport.PaymentMethodEditArguments]
             >([])
-            let underlyingError = TestDependencies.makeUnderlyingError(message: "boom")
+            let underlyingError = TestErrors.makeUnderlyingError(message: "boom")
             let failingApplyEdit: LookupService.ApplyPaymentMethodEdit = { oldName, newName, flags throws(PersistenceError) in
                 attemptedWrites.withValue {
                     $0.append(

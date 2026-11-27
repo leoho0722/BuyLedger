@@ -19,7 +19,7 @@ struct OrderSaveGuardTests {
 
     /// 必填欄位齊全的表單狀態：顧客林書宇、來源 IG、類別美妝
     private let editState: OrderEditFeature.State = {
-        var state = OrderEditFeature.State(id: UUID(0), currentDate: TestDependencies.fixedNow)
+        var state = OrderEditFeature.State(id: UUID(0), currentDate: TestEnvironment.fixedNow)
         state.draft.customerName = "林書宇"
         state.draft.orderSource = "IG"
         state.draft.categories = ["美妝"]
@@ -68,7 +68,7 @@ struct OrderSaveGuardTests {
             id: "BL-DRAFT-00000000-0000-0000-0000-000000000000",
             customer: LedgerCustomer(name: "林書宇", initials: "林書", tier: .new),
             status: .quoting,
-            date: TestDependencies.fixedNow,
+            date: TestEnvironment.fixedNow,
             orderSource: "IG",
             categories: ["美妝"],
             paymentMethod: ""

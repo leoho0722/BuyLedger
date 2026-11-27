@@ -13,6 +13,7 @@ import Testing
 
 /// `OrderEditFeature` 的單元測試，以 TestStore 逐步驗證表單與區段出現時不啟動非預期服務
 @MainActor
+@Suite(.dependencies(TestEnvironment.fixDateEnvironment))
 struct SnapshotOrderEditTests {
 
     /// 驗證訂單編輯快照首次或再次出現時，不讀取服務也不改變表單內容
@@ -25,10 +26,8 @@ struct SnapshotOrderEditTests {
         let initialState = try SnapshotTestData.makeOrderEditSnapshotState(
             original: LedgerOrder.sampleOrders[0]
         )
-        let store = TestDependencies.withFixedNow {
-            TestStore(initialState: initialState) {
-                OrderEditFeature()
-            }
+        let store = TestStore(initialState: initialState) {
+            OrderEditFeature()
         }
         if shouldRepeatTask {
             await store.send(.view(.task))
@@ -53,10 +52,8 @@ struct SnapshotOrderEditTests {
         let initialState = try SnapshotTestData.makeOrderEditSnapshotState(
             original: LedgerOrder.sampleOrders[0]
         )
-        let store = TestDependencies.withFixedNow {
-            TestStore(initialState: initialState) {
-                OrderEditFeature()
-            }
+        let store = TestStore(initialState: initialState) {
+            OrderEditFeature()
         }
         if shouldRepeatTask {
             await store.send(.photos(.view(.task)))

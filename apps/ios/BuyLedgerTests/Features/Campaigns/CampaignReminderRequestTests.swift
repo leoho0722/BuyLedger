@@ -20,7 +20,7 @@ struct CampaignReminderRequestTests {
     @Test(arguments: AlarmOffsetCase.allCases)
     func make_固定時間戳_組出當日起始與分鐘提示位移(scenario: AlarmOffsetCase) throws {
         // Given
-        let calendar = try TestDependencies.makeUTCCalendar()
+        let calendar = try TestEnvironment.makeUTCCalendar()
         let campaign = Campaign.fixture(
             id: "C1",
             name: "四月團",

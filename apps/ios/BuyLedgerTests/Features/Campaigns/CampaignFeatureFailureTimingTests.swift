@@ -18,7 +18,7 @@ struct CampaignFeatureFailureTimingTests {
     /// 驗證儲存新開團失敗時，表單先關閉，失敗提示先暫存，清單不加入該開團
     ///
     /// - Note: 規格範例：寫入失敗時，新增表單內容為「失敗開團」，按下儲存
-    @Test
+    @Test(.dependencies(TestEnvironment.fixDateEnvironment))
     func presentation_儲存新開團失敗_表單先關閉並暫存失敗提示() async {
         // Given
         var editState = CampaignFeatureTestSupport.makeEditState()
@@ -33,12 +33,11 @@ struct CampaignFeatureFailureTimingTests {
             savedCampaignNames.withValue {
                 $0.append(campaign.name)
             }
-            throw .saveFailed(underlying: TestDependencies.makeUnderlyingError(message: "boom"))
+            throw .saveFailed(underlying: TestErrors.makeUnderlyingError(message: "boom"))
         }
         let store = TestStore(initialState: initial) {
             CampaignFeature()
         } withDependencies: {
-            $0.calendar = TestDependencies.fixedCalendar
             $0.uuid = .constant(UUID(1))
             $0.campaignService.saveCampaign = failingSave
         }
@@ -91,7 +90,7 @@ struct CampaignFeatureFailureTimingTests {
     /// 驗證表單開啟中載入到結單日已過的開團、自動轉狀態失敗時，失敗提示暫存、表單維持開啟
     ///
     /// - Note: 規格範例：新增表單開啟中自動轉狀態失敗，之後對沒有變更的表單按取消
-    @Test
+    @Test(.dependencies(TestEnvironment.fixDateEnvironment))
     func load_表單開啟中自動轉狀態失敗_暫存通知且表單維持開啟() async {
         // Given
         let overdue = Campaign(
@@ -119,13 +118,12 @@ struct CampaignFeatureFailureTimingTests {
         var initial = CampaignFeature.State()
         initial.presentation.destination = .edit(editState)
         let failingSave: CampaignService.SaveCampaign = { _ throws(PersistenceError) in
-            throw .saveFailed(underlying: TestDependencies.makeUnderlyingError(message: "boom"))
+            throw .saveFailed(underlying: TestErrors.makeUnderlyingError(message: "boom"))
         }
         let store = TestStore(initialState: initial) {
             CampaignFeature()
         } withDependencies: {
             $0.date = .constant(Date(timeIntervalSince1970: 1_777_597_200))
-            $0.calendar = TestDependencies.fixedCalendar
             $0.campaignService.saveCampaign = failingSave
         }
 
@@ -177,7 +175,7 @@ struct CampaignFeatureFailureTimingTests {
         #expect(store.state.presentation.queue.pendingNotice == nil)
     }
 
-    /// 驗證表單關閉中已暫存一則失敗提示時，又到達另一則失敗，暫存改為後一則
+    /// 驗證表單關閉中已暫存儲存失敗通知時又結算失敗，暫存改成較新的結算失敗，一次只保留一則
     @Test
     func writes_表單關閉中再次失敗_暫存通知改為後一則() async {
         // Given
@@ -204,7 +202,7 @@ struct CampaignFeatureFailureTimingTests {
         #expect(store.state.presentation.destination == nil)
     }
 
-    /// 驗證表單關閉中已暫存結算失敗提示時，表單關好後呈現該提示並清除暫存
+    /// 驗證表單關閉動畫結束時，暫存的結算失敗通知移進 `notice` 呈現，並清空暫存避免重複出現
     @Test
     func formSheetDismissed_關閉中已有結算失敗提示_呈現提示並清除暫存() async {
         // Given

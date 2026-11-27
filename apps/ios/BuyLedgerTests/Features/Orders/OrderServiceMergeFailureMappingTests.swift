@@ -24,7 +24,7 @@ struct OrderServiceMergeFailureMappingTests {
         let database = BuyLedgerDatabaseTestSupport.makeInMemoryDatabase()
         try await OrderServiceTestSupport.seed([source], database: database)
         let mock = MockBuyLedgerDatabase(database: database)
-        let underlyingError = TestDependencies.makeUnderlyingError(message: "來源查詢失敗")
+        let underlyingError = TestErrors.makeUnderlyingError(message: "來源查詢失敗")
         mock.mode = .writeFailureAfterBody(
             error: OrderError.storage(.fetchFailed(underlying: underlyingError))
         )

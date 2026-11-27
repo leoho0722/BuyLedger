@@ -13,6 +13,7 @@ import Testing
 
 /// `RootFeature` 的單元測試，以 TestStore 驗證從總覽與訂單分頁新增訂單時，表單帶入的主檔、進行中開團與幣別
 @MainActor
+@Suite(.dependencies(TestEnvironment.fixDateEnvironment))
 struct RootFeatureNewOrderOptionsTests {
 
     /// 驗證從總覽頁開新訂單時，表單的來源、類別、付款方式與對帳狀態選項與訂單分頁相同，且只列出進行中的開團
@@ -42,13 +43,11 @@ struct RootFeatureNewOrderOptionsTests {
             reconciliationStatuses: ["已對帳", "待對帳"],
             campaigns: ["May-JP"],
             currencyCodes: [.twd, .jpy, CurrencyCode(rawValue: "EUR")],
-            calendar: TestDependencies.fixedCalendar
+            calendar: TestEnvironment.fixedCalendar()
         )
         let store = TestStore(initialState: initial) {
             RootFeature()
         } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
             $0.uuid = .constant(UUID(0))
         }
 
@@ -59,7 +58,7 @@ struct RootFeatureNewOrderOptionsTests {
                 OrderEditFeature.State(
                     id: UUID(0),
                     options: expectedOptions,
-                    currentDate: TestDependencies.fixedNow
+                    currentDate: TestEnvironment.fixedNow
                 )
             )
         }
@@ -108,13 +107,11 @@ struct RootFeatureNewOrderOptionsTests {
             reconciliationStatuses: ["已對帳", "待對帳"],
             campaigns: ["May-JP"],
             currencyCodes: [.twd, .jpy, CurrencyCode(rawValue: "EUR")],
-            calendar: TestDependencies.fixedCalendar
+            calendar: TestEnvironment.fixedCalendar()
         )
         let store = TestStore(initialState: initial) {
             RootFeature()
         } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
             $0.uuid = .constant(UUID(0))
         }
 
@@ -124,7 +121,7 @@ struct RootFeatureNewOrderOptionsTests {
                 OrderEditFeature.State(
                     id: UUID(0),
                     options: expectedOptions,
-                    currentDate: TestDependencies.fixedNow
+                    currentDate: TestEnvironment.fixedNow
                 )
             )
         }
@@ -159,13 +156,11 @@ struct RootFeatureNewOrderOptionsTests {
         let store = TestStore(initialState: initial) {
             RootFeature()
         } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
             $0.uuid = .constant(UUID(0))
         }
         let options = OrderEditOptions(
             currencyCodes: scenario.expectedCodes.map { CurrencyCode(rawValue: $0) },
-            calendar: TestDependencies.fixedCalendar
+            calendar: TestEnvironment.fixedCalendar()
         )
 
         // When
@@ -174,7 +169,7 @@ struct RootFeatureNewOrderOptionsTests {
                 OrderEditFeature.State(
                     id: UUID(0),
                     options: options,
-                    currentDate: TestDependencies.fixedNow
+                    currentDate: TestEnvironment.fixedNow
                 )
             )
         }
@@ -193,7 +188,7 @@ struct RootFeatureNewOrderOptionsTests {
     @Test
     func dashboard_總覽新增訂單且結單日已過_排除過期開團() async throws {
         // Given
-        let calendar = TestDependencies.fixedCalendar
+        let calendar = TestEnvironment.fixedCalendar()
         let closingDate = try #require(
             calendar.date(from: DateComponents(year: 2026, month: 5, day: 31))
         )
@@ -208,7 +203,6 @@ struct RootFeatureNewOrderOptionsTests {
             RootFeature()
         } withDependencies: {
             $0.date = .constant(now)
-            $0.calendar = calendar
             $0.uuid = .constant(UUID(0))
         }
 
@@ -236,7 +230,7 @@ struct RootFeatureNewOrderOptionsTests {
     @Test
     func orders_訂單分頁新增訂單且結單日已過_排除過期開團() async throws {
         // Given
-        let calendar = TestDependencies.fixedCalendar
+        let calendar = TestEnvironment.fixedCalendar()
         let closingDate = try #require(
             calendar.date(from: DateComponents(year: 2026, month: 5, day: 31))
         )
@@ -251,7 +245,6 @@ struct RootFeatureNewOrderOptionsTests {
             RootFeature()
         } withDependencies: {
             $0.date = .constant(now)
-            $0.calendar = calendar
             $0.uuid = .constant(UUID(0))
         }
 

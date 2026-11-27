@@ -88,7 +88,7 @@ private extension OrderListFeatureFilteredOrdersTests {
             OrderListFeatureTestSupport.makeOrder(
                 id: "O1",
                 status: .quoting,
-                date: TestDependencies.fixedNow,
+                date: TestEnvironment.fixedNow,
                 category: "美妝",
                 paymentMethod: "信用卡"
             ),
@@ -102,14 +102,14 @@ private extension OrderListFeatureFilteredOrdersTests {
             OrderListFeatureTestSupport.makeOrder(
                 id: "O3",
                 status: .quoting,
-                date: TestDependencies.fixedNow,
+                date: TestEnvironment.fixedNow,
                 category: "美妝",
                 paymentMethod: "現金"
             ),
             OrderListFeatureTestSupport.makeOrder(
                 id: "O4",
                 status: .delivered,
-                date: TestDependencies.fixedNow,
+                date: TestEnvironment.fixedNow,
                 category: "服飾",
                 paymentMethod: "信用卡"
             ),
@@ -126,7 +126,7 @@ private extension OrderListFeatureFilteredOrdersTests {
     /// - Throws: 年月日無法組成日期時丟出測試錯誤
     func date(year: Int, month: Int, day: Int) throws -> Date {
         var components = DateComponents()
-        components.calendar = TestDependencies.fixedCalendar
+        components.calendar = TestEnvironment.fixedCalendar()
         components.timeZone = TimeZone(secondsFromGMT: 0)
         components.year = year
         components.month = month

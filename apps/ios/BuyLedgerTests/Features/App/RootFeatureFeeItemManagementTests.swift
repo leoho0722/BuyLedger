@@ -13,6 +13,7 @@ import Testing
 
 /// `RootFeature` 的端到端測試，驗證費用項目管理改寫訂單後，委派經更多頁轉到根畫面並替換記憶體內的訂單
 @MainActor
+@Suite(.dependencies(TestEnvironment.fixDateEnvironment))
 struct RootFeatureFeeItemManagementTests {
 
     /// 驗證費用項目管理的改寫委派經更多頁轉到根畫面後，根畫面送出替換請求，記憶體內對應的訂單換成交易回傳的版本
@@ -43,9 +44,6 @@ struct RootFeatureFeeItemManagementTests {
         let id = try #require(initial.more.path.ids.first)
         let store = TestStore(initialState: initial) {
             RootFeature()
-        } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
         }
 
         // When

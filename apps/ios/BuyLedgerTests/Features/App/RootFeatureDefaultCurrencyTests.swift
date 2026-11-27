@@ -13,6 +13,7 @@ import Testing
 
 /// `RootFeature` 的單元測試，以 TestStore 驗證預設幣別只影響之後新建的訂單草稿
 @MainActor
+@Suite(.dependencies(TestEnvironment.fixDateEnvironment))
 struct RootFeatureDefaultCurrencyTests {
 
     /// 驗證在訂單分頁開新訂單時，表單以預設的日圓建立，幣別算作初始內容，表單不算已修改
@@ -28,8 +29,6 @@ struct RootFeatureDefaultCurrencyTests {
         let store = TestStore(initialState: initial) {
             RootFeature()
         } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
             $0.uuid = .constant(UUID(0))
         }
 
@@ -38,8 +37,8 @@ struct RootFeatureDefaultCurrencyTests {
             $0.orders.presentation.destination = .edit(
                 OrderEditFeature.State(
                     id: UUID(0),
-                    options: OrderEditOptions(calendar: TestDependencies.fixedCalendar),
-                    currentDate: TestDependencies.fixedNow,
+                    options: OrderEditOptions(calendar: TestEnvironment.fixedCalendar()),
+                    currentDate: TestEnvironment.fixedNow,
                     defaultCurrency: .jpy
                 )
             )
@@ -64,8 +63,6 @@ struct RootFeatureDefaultCurrencyTests {
         let store = TestStore(initialState: initial) {
             RootFeature()
         } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
             $0.uuid = .constant(UUID(0))
         }
 
@@ -75,8 +72,8 @@ struct RootFeatureDefaultCurrencyTests {
             $0.orders.presentation.destination = .edit(
                 OrderEditFeature.State(
                     id: UUID(0),
-                    options: OrderEditOptions(calendar: TestDependencies.fixedCalendar),
-                    currentDate: TestDependencies.fixedNow,
+                    options: OrderEditOptions(calendar: TestEnvironment.fixedCalendar()),
+                    currentDate: TestEnvironment.fixedNow,
                     defaultCurrency: .jpy
                 )
             )
@@ -98,14 +95,14 @@ struct RootFeatureDefaultCurrencyTests {
         let primary = LedgerOrder.fixture(
             id: "PRIMARY",
             currency: .krw,
-            date: TestDependencies.fixedNow,
+            date: TestEnvironment.fixedNow,
             orderSource: "",
             paymentMethod: ""
         )
         let secondary = LedgerOrder.fixture(
             id: "SECONDARY",
             currency: .krw,
-            date: TestDependencies.fixedNow,
+            date: TestEnvironment.fixedNow,
             orderSource: "",
             paymentMethod: ""
         )
@@ -115,12 +112,10 @@ struct RootFeatureDefaultCurrencyTests {
         initial.orders.$orders.withLock {
             $0 = [primary, secondary]
         }
-        let options = OrderEditOptions(calendar: TestDependencies.fixedCalendar)
+        let options = OrderEditOptions(calendar: TestEnvironment.fixedCalendar())
         let store = TestStore(initialState: initial) {
             RootFeature()
         } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
             $0.uuid = .constant(UUID(0))
         }
 
@@ -131,7 +126,7 @@ struct RootFeatureDefaultCurrencyTests {
                     original: primary,
                     id: UUID(0),
                     options: options,
-                    currentDate: TestDependencies.fixedNow,
+                    currentDate: TestEnvironment.fixedNow,
                     defaultCurrency: .jpy
                 )
             )
@@ -152,14 +147,14 @@ struct RootFeatureDefaultCurrencyTests {
         let primary = LedgerOrder.fixture(
             id: "PRIMARY",
             currency: .krw,
-            date: TestDependencies.fixedNow,
+            date: TestEnvironment.fixedNow,
             orderSource: "",
             paymentMethod: ""
         )
         let secondary = LedgerOrder.fixture(
             id: "SECONDARY",
             currency: .krw,
-            date: TestDependencies.fixedNow,
+            date: TestEnvironment.fixedNow,
             orderSource: "",
             paymentMethod: ""
         )
@@ -169,13 +164,11 @@ struct RootFeatureDefaultCurrencyTests {
         initial.orders.$orders.withLock {
             $0 = [primary, secondary]
         }
-        let options = OrderEditOptions(calendar: TestDependencies.fixedCalendar)
-        let merge = primary.merged(with: secondary, now: TestDependencies.fixedNow) { _ in false }
+        let options = OrderEditOptions(calendar: TestEnvironment.fixedCalendar())
+        let merge = primary.merged(with: secondary, now: TestEnvironment.fixedNow) { _ in false }
         let store = TestStore(initialState: initial) {
             RootFeature()
         } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
             $0.uuid = .constant(UUID(0))
         }
 
@@ -187,13 +180,10 @@ struct RootFeatureDefaultCurrencyTests {
                 OrderEditFeature.State(
                     id: UUID(0),
                     options: options,
-                    currentDate: TestDependencies.fixedNow,
+                    currentDate: TestEnvironment.fixedNow,
                     defaultCurrency: .jpy,
                     prefill: OrderEditFeature.State.Prefill(
-                        draft: OrderDraft(
-                            original: primary,
-                            currentDate: TestDependencies.fixedNow
-                        ),
+                        draft: OrderDraft(original: primary, currentDate: TestEnvironment.fixedNow),
                         mergeSourceIDs: ["PRIMARY", "SECONDARY"],
                         keptPhotos: []
                     )
@@ -213,7 +203,7 @@ struct RootFeatureDefaultCurrencyTests {
     func more_改預設幣別時已開草稿_維持原幣別() async {
         // Given
         let existing = LedgerOrder.fixture(currency: .twd, orderSource: "", paymentMethod: "")
-        let options = OrderEditOptions(calendar: TestDependencies.fixedCalendar)
+        let options = OrderEditOptions(calendar: TestEnvironment.fixedCalendar())
         var initial = RootFeatureTestSupport.makeIsolatedRootState()
         initial.orders.$orders.withLock {
             $0 = [existing]
@@ -222,7 +212,7 @@ struct RootFeatureDefaultCurrencyTests {
             OrderEditFeature.State(
                 id: UUID(1),
                 options: options,
-                currentDate: TestDependencies.fixedNow
+                currentDate: TestEnvironment.fixedNow
             )
         )
         var preferences = SettingsSnapshot.default
@@ -230,8 +220,6 @@ struct RootFeatureDefaultCurrencyTests {
         let store = TestStore(initialState: initial) {
             RootFeature()
         } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
             $0.uuid = .constant(UUID(0))
         }
 
@@ -254,7 +242,7 @@ struct RootFeatureDefaultCurrencyTests {
     func orders_預設改為日圓後開新訂單_只影響之後的新草稿() async {
         // Given
         let existing = LedgerOrder.fixture(currency: .twd, orderSource: "", paymentMethod: "")
-        let options = OrderEditOptions(calendar: TestDependencies.fixedCalendar)
+        let options = OrderEditOptions(calendar: TestEnvironment.fixedCalendar())
         var preferences = SettingsSnapshot.default
         preferences.defaultCurrency = .jpy
         var initial = RootFeatureTestSupport.makeIsolatedRootState {
@@ -267,14 +255,12 @@ struct RootFeatureDefaultCurrencyTests {
             OrderEditFeature.State(
                 id: UUID(1),
                 options: options,
-                currentDate: TestDependencies.fixedNow
+                currentDate: TestEnvironment.fixedNow
             )
         )
         let store = TestStore(initialState: initial) {
             RootFeature()
         } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
             $0.uuid = .constant(UUID(0))
         }
 
@@ -284,7 +270,7 @@ struct RootFeatureDefaultCurrencyTests {
                 OrderEditFeature.State(
                     id: UUID(0),
                     options: options,
-                    currentDate: TestDependencies.fixedNow,
+                    currentDate: TestEnvironment.fixedNow,
                     defaultCurrency: .jpy
                 )
             )

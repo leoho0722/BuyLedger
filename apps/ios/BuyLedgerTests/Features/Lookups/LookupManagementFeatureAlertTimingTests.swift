@@ -59,7 +59,7 @@ struct LookupManagementFeatureAlertTimingTests {
             // Given
             let initialState = LookupManagementFeature.State(kind: .category)
             let error = PersistenceError.saveFailed(
-                underlying: TestDependencies.makeUnderlyingError(message: "boom")
+                underlying: TestErrors.makeUnderlyingError(message: "boom")
             )
             let store = TestStore(initialState: initialState) {
                 LookupManagementFeature()
@@ -96,7 +96,7 @@ struct LookupManagementFeatureAlertTimingTests {
             var initialState = LookupManagementFeature.State(kind: .category)
             initialState.notice = deleteNotice
             let error = PersistenceError.saveFailed(
-                underlying: TestDependencies.makeUnderlyingError(message: "boom")
+                underlying: TestErrors.makeUnderlyingError(message: "boom")
             )
             let store = TestStore(initialState: initialState) {
                 LookupManagementFeature()
@@ -123,7 +123,7 @@ struct LookupManagementFeatureAlertTimingTests {
                 $0.categories = ["服飾"]
             }
             let error = PersistenceError.saveFailed(
-                underlying: TestDependencies.makeUnderlyingError(message: "boom")
+                underlying: TestErrors.makeUnderlyingError(message: "boom")
             )
             let store = TestStore(initialState: initialState) {
                 LookupManagementFeature()
@@ -158,7 +158,7 @@ struct LookupManagementFeatureAlertTimingTests {
                 $0.categories = ["服飾"]
             }
             state.destination = .add(LookupAddFormFeature.State(hasClassification: false))
-            let underlyingError = TestDependencies.makeUnderlyingError(message: "boom")
+            let underlyingError = TestErrors.makeUnderlyingError(message: "boom")
             let expectedAlert = LookupManagementFeatureTestSupport.writeFailureAlert(
                 message: "orders.lookup.message.itemAddedTry"
             )
@@ -263,7 +263,7 @@ struct LookupManagementFeatureAlertTimingTests {
                 name: "美妝"
             )
             let error = PersistenceError.saveFailed(
-                underlying: TestDependencies.makeUnderlyingError(message: "boom")
+                underlying: TestErrors.makeUnderlyingError(message: "boom")
             )
             let store = TestStore(initialState: initialState) {
                 LookupManagementFeature()

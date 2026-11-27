@@ -13,6 +13,7 @@ import Testing
 
 /// `OrdersFeature` 的單元測試，以 `TestStore` 搭配磁碟資料庫，逐步驗證刪除與編輯寫入失敗後的資料復原
 @MainActor
+@Suite(.dependencies(TestEnvironment.fixDateEnvironment))
 struct OrdersFeatureDeleteEditFailuresTests {
 
     /// 驗證刪除寫入失敗並顯示提示後重新載入，從磁碟資料庫讀回的仍是原訂單
@@ -33,8 +34,8 @@ struct OrdersFeatureDeleteEditFailuresTests {
         }
         var state = OrdersFeature.State(orders: [original])
         state.refreshDateContext(
-            now: TestDependencies.fixedNow,
-            calendar: TestDependencies.fixedCalendar
+            now: TestEnvironment.fixedNow,
+            calendar: TestEnvironment.fixedCalendar()
         )
         state.presentation.destination = .alert(
             OrdersPresentationFeatureTestSupport.deletionConfirmation(
@@ -49,8 +50,6 @@ struct OrdersFeatureDeleteEditFailuresTests {
         let store = TestStore(initialState: state) {
             OrdersFeature()
         } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
             $0.orderService.fetchOrders = fetchOrders
             $0.orderService.removeOrder = service.removeOrder
         }
@@ -117,22 +116,20 @@ struct OrdersFeatureDeleteEditFailuresTests {
         var draft = OrderEditFeature.State(
             original: original,
             id: UUID(0),
-            currentDate: TestDependencies.fixedNow
+            currentDate: TestEnvironment.fixedNow
         )
         draft.draft.customerName = "改名嘗試"
 
         var state = OrdersFeature.State(orders: LedgerOrder.sampleOrders)
         state.refreshDateContext(
-            now: TestDependencies.fixedNow,
-            calendar: TestDependencies.fixedCalendar
+            now: TestEnvironment.fixedNow,
+            calendar: TestEnvironment.fixedCalendar()
         )
         state.presentation.destination = .edit(draft)
 
         let store = TestStore(initialState: state) {
             OrdersFeature()
         } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
             $0.orderService.fetchOrders = fetchOrders
             $0.orderService.saveOrder = service.saveOrder
         }

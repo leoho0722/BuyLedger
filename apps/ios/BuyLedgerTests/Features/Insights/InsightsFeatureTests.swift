@@ -33,21 +33,18 @@ struct InsightsFeatureTests {
     }
 
     /// 驗證畫面出現送出 `.view(.task)` 時，`dateContext` 記錄注入的現在時間與行事曆，並轉成 `delegate(.refresh)` 交給根功能
-    @Test
-    func task_畫面出現_轉成refresh委派() async {
+    @Test(.dependencies(TestEnvironment.fixDateEnvironment))
+    func task_畫面出現_轉成刷新委派() async {
         // Given
         let store = TestStore(initialState: InsightsFeature.State()) {
             InsightsFeature()
-        } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
         }
 
         // When
         await store.send(.view(.task)) {
             $0.dateContext = InsightsDateContext(
-                now: Date(timeIntervalSince1970: 1_777_507_200),
-                calendar: TestDependencies.fixedCalendar
+                now: TestEnvironment.fixedNow,
+                calendar: TestEnvironment.fixedCalendar()
             )
         }
 
@@ -56,21 +53,18 @@ struct InsightsFeatureTests {
     }
 
     /// 驗證點擊重試時，`dateContext` 記錄注入的現在時間與行事曆，並轉成 `delegate(.refresh)`，與畫面出現相同
-    @Test
-    func retryTapped_點擊重試_轉成refresh委派() async {
+    @Test(.dependencies(TestEnvironment.fixDateEnvironment))
+    func retryTapped_點擊重試_轉成刷新委派() async {
         // Given
         let store = TestStore(initialState: InsightsFeature.State()) {
             InsightsFeature()
-        } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
         }
 
         // When
         await store.send(.view(.retryTapped)) {
             $0.dateContext = InsightsDateContext(
-                now: Date(timeIntervalSince1970: 1_777_507_200),
-                calendar: TestDependencies.fixedCalendar
+                now: TestEnvironment.fixedNow,
+                calendar: TestEnvironment.fixedCalendar()
             )
         }
 

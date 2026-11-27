@@ -13,6 +13,7 @@ import Testing
 
 /// `OrdersFeature` 的單元測試，以 TestStore 逐步驗證合併確認與失敗通知在表單轉場中的呈現順序
 @MainActor
+@Suite(.dependencies(TestEnvironment.fixDateEnvironment))
 struct OrdersFeatureMergeTimingTests {
 
     /// 驗證合併轉場中到達的失敗通知先暫存在 `pendingNotice`，`destination` 維持 `nil`，不論候選表單是否仍在關閉動畫中
@@ -325,14 +326,14 @@ private extension OrdersFeatureMergeTimingTests {
     func makeMergeTimingFixture() -> MergeTimingFixture {
         let primary = LedgerOrder.fixture(
             id: "A",
-            date: TestDependencies.fixedNow,
+            date: TestEnvironment.fixedNow,
             chargedAmount: 1_200,
             orderSource: "",
             paymentMethod: ""
         )
         let secondary = LedgerOrder.fixture(
             id: "B",
-            date: TestDependencies.fixedNow,
+            date: TestEnvironment.fixedNow,
             chargedAmount: 300,
             orderSource: "",
             paymentMethod: ""
@@ -343,16 +344,16 @@ private extension OrdersFeatureMergeTimingTests {
         } operation: {
             var state = OrdersFeature.State()
             state.refreshDateContext(
-                now: TestDependencies.fixedNow,
-                calendar: TestDependencies.fixedCalendar
+                now: TestEnvironment.fixedNow,
+                calendar: TestEnvironment.fixedCalendar()
             )
             state.presentation.destination = .merge(
                 OrderMergeFeature.State(
                     primary: primary,
                     orders: [primary, secondary],
                     dateContext: OrderDateContext(
-                        now: TestDependencies.fixedNow,
-                        calendar: TestDependencies.fixedCalendar
+                        now: TestEnvironment.fixedNow,
+                        calendar: TestEnvironment.fixedCalendar()
                     )
                 )
             )
@@ -361,12 +362,12 @@ private extension OrdersFeatureMergeTimingTests {
         initial.$orders.withLock {
             $0 = [primary, secondary]
         }
-        var draft = OrderDraft(original: primary, currentDate: TestDependencies.fixedNow)
+        var draft = OrderDraft(original: primary, currentDate: TestEnvironment.fixedNow)
         draft.chargedAmount = 1_500
         let confirmation = OrderEditFeature.State(
             id: UUID(1),
-            options: OrderEditOptions(calendar: TestDependencies.fixedCalendar),
-            currentDate: TestDependencies.fixedNow,
+            options: OrderEditOptions(calendar: TestEnvironment.fixedCalendar()),
+            currentDate: TestEnvironment.fixedNow,
             prefill: OrderEditFeature.State.Prefill(
                 draft: draft,
                 mergeSourceIDs: ["A", "B"],
@@ -381,7 +382,7 @@ private extension OrdersFeatureMergeTimingTests {
         )
     }
 
-    /// 建立注入測試時脈與固定識別值、日期的訂單分頁 `TestStore`
+    /// 建立注入測試時脈與固定識別值的訂單分頁 `TestStore`
     ///
     /// - Parameters:
     ///   - initial: 訂單分頁初始狀態
@@ -396,8 +397,6 @@ private extension OrdersFeatureMergeTimingTests {
         } withDependencies: {
             $0.continuousClock = clock
             $0.uuid = .constant(UUID(1))
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
         }
     }
 }

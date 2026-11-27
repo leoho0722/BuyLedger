@@ -160,7 +160,7 @@ apps/ios/
 │   ├── SnapshotTests/            # snapshot 測試；baseline 在 __Snapshots__/<測試檔名>/
 │   ├── Mocks/                    # Database、HTTPClient、Store 的 Mock、MockURLProtocol 與 MockChatURLProtocol (AI 摘要的 x-api-key 請求替身)
 │   ├── Fixtures/                 # 測試用固定資料
-│   └── Support/                  # TestDependencies、TestPaths、以主題命名的共用命名空間 (如 SnapshotTestData) 與共用的 <Base>TestSupport
+│   └── Support/                  # TestEnvironment (固定時間環境)、DependenciesTrait (取代 DependenciesTestSupport 的 `.dependencies(_:)` trait)、TestErrors、TestPaths、以主題命名的共用命名空間 (如 SnapshotTestData) 與共用的 <Base>TestSupport
 ├── BuyLedgerUITests/             # XCUITest
 │   ├── Support/                  # 共用 helper 平放：自有型別一型一檔，系統型別擴充為 <Type>+<Feature>.swift (操作、等待、斷言、版面、開團流程與種子固定值)
 │   ├── Screens/                  # Page Object，依區域分 App、Orders、Campaigns、Dashboard、Insights、Customers、More、Tools，跨區共用的放 Shared
@@ -371,4 +371,4 @@ ASC_ISSUER_ID=xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx \
 
 ### Snapshot baseline 漂移
 
-設計大改時請刪掉對應 baseline (`BuyLedgerTests/SnapshotTests/__Snapshots__/<測試檔名>/*.png`) 讓下一次跑測試自動重建。Baseline 失準若不是來自設計變動，先確認 snapshot 跑在 iPhone 17 iOS 26.5 模擬器且外觀是淺色，以及測試是否走 `TestDependencies.withFixedNow { ... }` 注入固定 `Date`、`TimeZone`、`Calendar`。
+設計大改時請刪掉對應 baseline (`BuyLedgerTests/SnapshotTests/__Snapshots__/<測試檔名>/*.png`) 讓下一次跑測試自動重建。Baseline 失準若不是來自設計變動，先確認 snapshot 跑在 iPhone 17 iOS 26.5 模擬器且外觀是淺色，以及會讀時間依賴的 snapshot 型別是否標了 `@Suite(.dependencies(TestEnvironment.fixDateEnvironment))` 注入固定 `Date`、`TimeZone`、`Calendar`。

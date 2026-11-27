@@ -71,7 +71,7 @@ struct CampaignWritesFeatureSettleTests {
             calls.withValue {
                 $0.append(campaign)
             }
-            throw .saveFailed(underlying: TestDependencies.makeUnderlyingError(message: "寫入失敗"))
+            throw .saveFailed(underlying: TestErrors.makeUnderlyingError(message: "寫入失敗"))
         }
         let store = TestStore(initialState: CampaignWritesFeature.State(campaigns: campaigns)) {
             CampaignWritesFeature()

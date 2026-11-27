@@ -13,6 +13,7 @@ import Testing
 
 /// `OrderWritesFeature` 的單元測試，以 `TestStore` 逐步驗證儲存請求依原訂單是否存在更新或建立，以及新建撞號時的失敗回報
 @MainActor
+@Suite(.dependencies(TestEnvironment.fixDateEnvironment))
 struct OrderWritesFeatureCreateTests {
 
     // MARK: - Properties
@@ -61,8 +62,6 @@ struct OrderWritesFeatureCreateTests {
         let store = TestStore(initialState: initial) {
             OrderWritesFeature()
         } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
             $0.uuid = .constant(UUID(1))
             if isOriginalPresent {
                 $0.orderService.saveOrder = {
@@ -96,7 +95,7 @@ struct OrderWritesFeatureCreateTests {
     func saveRequested_新建含照片成功_建立後插入訂單() async {
         // Given
         let initial = OrderWritesFeatureTestSupport.makeState()
-        var edit = OrderEditFeature.State(id: UUID(0), currentDate: TestDependencies.fixedNow)
+        var edit = OrderEditFeature.State(id: UUID(0), currentDate: TestEnvironment.fixedNow)
         edit.draft.customerName = "新客戶"
         edit.draft.orderSource = "IG"
         edit.draft.categories = ["美妝"]
@@ -105,7 +104,7 @@ struct OrderWritesFeatureCreateTests {
             id: "BL-DRAFT-00000000-0000-0000-0000-000000000001",
             customer: LedgerCustomer(name: "新客戶", initials: "新客", tier: .new),
             status: .quoting,
-            date: TestDependencies.fixedNow,
+            date: TestEnvironment.fixedNow,
             orderSource: "IG",
             categories: ["美妝"],
             paymentMethod: "",
@@ -117,8 +116,6 @@ struct OrderWritesFeatureCreateTests {
         let store = TestStore(initialState: initial) {
             OrderWritesFeature()
         } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
             $0.uuid = .constant(UUID(1))
             $0.orderService.createOrder = { order in
                 observedOrders.withValue {
@@ -162,12 +159,10 @@ struct OrderWritesFeatureCreateTests {
             }
             throw .identifierCollision(id: order.id)
         }
-        let edit = OrderEditFeature.State(id: UUID(0), currentDate: TestDependencies.fixedNow)
+        let edit = OrderEditFeature.State(id: UUID(0), currentDate: TestEnvironment.fixedNow)
         let store = TestStore(initialState: initial) {
             OrderWritesFeature()
         } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
             $0.uuid = .constant(UUID(1))
             $0.orderService.createOrder = failingCreate
         }

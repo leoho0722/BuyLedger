@@ -13,6 +13,7 @@ import Testing
 
 /// `OrdersFeature` 的單元測試，以 `TestStore` 逐步驗證訂單、收款與批次狀態寫入失敗後的資料復原
 @MainActor
+@Suite(.dependencies(TestEnvironment.fixDateEnvironment))
 struct OrdersFeatureStatusFailuresTests {
 
     /// 驗證訂單狀態寫入失敗後重新載入原訂單，且不自動開啟詳情
@@ -40,14 +41,12 @@ struct OrdersFeatureStatusFailuresTests {
         }
         var initial = OrdersFeature.State(orders: [original])
         initial.refreshDateContext(
-            now: TestDependencies.fixedNow,
-            calendar: TestDependencies.fixedCalendar
+            now: TestEnvironment.fixedNow,
+            calendar: TestEnvironment.fixedCalendar()
         )
         let store = TestStore(initialState: initial) {
             OrdersFeature()
         } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
             $0.orderService.fetchOrders = fetchOrders
             $0.orderService.saveOrder = service.saveOrder
         }
@@ -106,14 +105,12 @@ struct OrdersFeatureStatusFailuresTests {
         }
         var initial = OrdersFeature.State(orders: [original])
         initial.refreshDateContext(
-            now: TestDependencies.fixedNow,
-            calendar: TestDependencies.fixedCalendar
+            now: TestEnvironment.fixedNow,
+            calendar: TestEnvironment.fixedCalendar()
         )
         let store = TestStore(initialState: initial) {
             OrdersFeature()
         } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
             $0.orderService.fetchOrders = fetchOrders
             $0.orderService.saveOrder = service.saveOrder
         }
@@ -197,8 +194,8 @@ struct OrdersFeatureStatusFailuresTests {
         )
         var state = OrdersFeature.State(orders: orders)
         state.refreshDateContext(
-            now: TestDependencies.fixedNow,
-            calendar: TestDependencies.fixedCalendar
+            now: TestEnvironment.fixedNow,
+            calendar: TestEnvironment.fixedCalendar()
         )
         state.list.isSelecting = true
         state.list.selectedOrderIDs = Set(orders.map(\.id))
@@ -206,8 +203,6 @@ struct OrdersFeatureStatusFailuresTests {
         let store = TestStore(initialState: state) {
             OrdersFeature()
         } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
             $0.orderService.fetchOrders = fetchOrders
             $0.orderService.saveOrders = service.saveOrders
         }

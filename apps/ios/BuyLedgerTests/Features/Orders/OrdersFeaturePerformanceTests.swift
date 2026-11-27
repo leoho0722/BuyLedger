@@ -93,8 +93,8 @@ final class OrdersFeaturePerformanceTests: XCTestCase {
                 _ = DashboardStats(
                     orders: orders,
                     monthlyGoal: 10_000,
-                    referenceDate: TestDependencies.fixedNow,
-                    calendar: TestDependencies.fixedCalendar
+                    referenceDate: TestEnvironment.fixedNow,
+                    calendar: TestEnvironment.fixedCalendar()
                 )
             }
         }

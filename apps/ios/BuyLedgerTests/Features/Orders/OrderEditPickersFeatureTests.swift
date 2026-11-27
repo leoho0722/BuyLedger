@@ -13,22 +13,20 @@ import Testing
 
 /// `OrderEditPickersFeature` 與 `OrderEditFeature` 的單元測試，涵蓋新增選項請求與完成前的清單、草稿維持原值
 @MainActor
+@Suite(.dependencies(TestEnvironment.fixDateEnvironment))
 struct OrderEditPickersFeatureTests {
 
     /// 驗證分類輸入的首尾空白與換行去除後送出新增請求，清單維持原值
     @Test
     func addCategoryTapped_子層新增選項_保留清單並送出寫入請求() async {
         // Given
-        let draft = OrderDraft(original: nil, currentDate: TestDependencies.fixedNow)
+        let draft = OrderDraft(original: nil, currentDate: TestEnvironment.fixedNow)
         let initial = OrderEditPickersFeature.State(
-            options: OrderEditOptions(categories: ["A"], calendar: TestDependencies.fixedCalendar),
+            options: OrderEditOptions(categories: ["A"], calendar: TestEnvironment.fixedCalendar()),
             draft: draft
         )
         let store = TestStore(initialState: initial) {
             OrderEditPickersFeature()
-        } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
         }
 
         // When
@@ -48,15 +46,12 @@ struct OrderEditPickersFeatureTests {
         // Given
         var initial = OrderEditFeature.State(
             id: UUID(0),
-            options: OrderEditOptions(categories: ["A"], calendar: TestDependencies.fixedCalendar),
-            currentDate: TestDependencies.fixedNow
+            options: OrderEditOptions(categories: ["A"], calendar: TestEnvironment.fixedCalendar()),
+            currentDate: TestEnvironment.fixedNow
         )
         initial.draft.categories = ["A"]
         let store = TestStore(initialState: initial) {
             OrderEditFeature()
-        } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
         }
 
         // When

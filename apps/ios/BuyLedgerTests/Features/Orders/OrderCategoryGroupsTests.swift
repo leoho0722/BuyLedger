@@ -18,8 +18,8 @@ struct OrderCategoryGroupsTests {
     /// 依規格範例表建立的日期脈絡、開團、訂單與可用類別
     private let specFixture = SpecFixture(
         context: OrderDateContext(
-            now: TestDependencies.fixedNow,
-            calendar: TestDependencies.fixedCalendar
+            now: TestEnvironment.fixedNow,
+            calendar: TestEnvironment.fixedCalendar()
         ),
         campaigns: [
             Campaign.fixture(
@@ -110,8 +110,8 @@ struct OrderCategoryGroupsTests {
     func groups_原本已收單開團之結單日在未來_仍維持已收單() {
         // Given
         let context = OrderDateContext(
-            now: TestDependencies.fixedNow,
-            calendar: TestDependencies.fixedCalendar
+            now: TestEnvironment.fixedNow,
+            calendar: TestEnvironment.fixedCalendar()
         )
         let futureClosedCampaign = Campaign.fixture(
             id: "future-closed",
@@ -141,8 +141,8 @@ struct OrderCategoryGroupsTests {
     func groups_訂單關聯未知名稱之開團_歸入已收單() {
         // Given
         let context = OrderDateContext(
-            now: TestDependencies.fixedNow,
-            calendar: TestDependencies.fixedCalendar
+            now: TestEnvironment.fixedNow,
+            calendar: TestEnvironment.fixedCalendar()
         )
         let orders = [
             LedgerOrder.fixture(id: "O1", categories: ["精品"], campaignNames: ["不存在的開團"]),

@@ -19,7 +19,7 @@ struct OrderDetailFeatureCostTests {
     func costComponents_一般訂單_不含運費() {
         // Given
         let order = LedgerOrder.fixture(
-            date: TestDependencies.fixedNow,
+            date: TestEnvironment.fixedNow,
             itemCost: 100,
             domesticShipping: 11,
             internationalShipping: 22,
@@ -57,7 +57,7 @@ struct OrderDetailFeatureCostTests {
     func costComponents_非正值項目_全部篩掉(value: Decimal) {
         // Given
         let order = LedgerOrder.fixture(
-            date: TestDependencies.fixedNow,
+            date: TestEnvironment.fixedNow,
             itemCost: value,
             domesticShipping: value,
             internationalShipping: value,
@@ -85,7 +85,7 @@ struct OrderDetailFeatureCostTests {
     func costComponents_零值與極小正值混合_只保留正值() {
         // Given
         let order = LedgerOrder.fixture(
-            date: TestDependencies.fixedNow,
+            date: TestEnvironment.fixedNow,
             itemCost: Decimal(1) / 100,
             internationalShipping: Decimal(1) / 100,
             paymentFeeRate: Decimal(1) / 100,

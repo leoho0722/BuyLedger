@@ -13,6 +13,7 @@ import Testing
 
 /// `CampaignLoadFeature` 的單元測試，以 TestStore 逐步驗證載入流程中逾期開團的自動結單判定與寫回
 @MainActor
+@Suite(.dependencies(TestEnvironment.fixDateEnvironment))
 struct CampaignLoadFeatureAutoCloseTests {
 
     /// 驗證載入時已過結單日的開團自動改為已結束並寫回，未到期的開團維持進行中
@@ -39,8 +40,6 @@ struct CampaignLoadFeatureAutoCloseTests {
         let store = TestStore(initialState: CampaignLoadFeatureTestSupport.makeState()) {
             CampaignLoadFeature()
         } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
             $0.campaignService.fetchCampaigns = {
                 [pastDue, future]
             }
@@ -113,7 +112,6 @@ struct CampaignLoadFeatureAutoCloseTests {
             CampaignLoadFeature()
         } withDependencies: {
             $0.date = .constant(Date(timeIntervalSince1970: 1_777_597_200))
-            $0.calendar = TestDependencies.fixedCalendar
             $0.campaignService.saveCampaign = { savedCampaign in
                 savedCampaigns.withValue {
                     $0.append(savedCampaign)
@@ -148,7 +146,7 @@ struct CampaignLoadFeatureAutoCloseTests {
         let timeZone = try #require(TimeZone(identifier: timeZoneIdentifier))
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = timeZone
-        let today = calendar.startOfDay(for: TestDependencies.fixedNow)
+        let today = calendar.startOfDay(for: TestEnvironment.fixedNow)
         let closeDate = try #require(calendar.date(byAdding: .hour, value: 9, to: today))
         let nextDay = try #require(calendar.date(byAdding: .day, value: 1, to: today))
         let now = try #require(calendar.date(byAdding: .hour, value: 1, to: nextDay))
@@ -176,6 +174,7 @@ struct CampaignLoadFeatureAutoCloseTests {
         } withDependencies: {
             $0.date = .constant(now)
             $0.calendar = calendar
+            $0.timeZone = calendar.timeZone
             $0.campaignService.saveCampaign = { savedCampaign in
                 savedCampaigns.withValue {
                     $0.append(savedCampaign)
@@ -224,13 +223,11 @@ struct CampaignLoadFeatureAutoCloseTests {
             saves.withValue {
                 $0.append(campaign)
             }
-            throw .saveFailed(underlying: TestDependencies.makeUnderlyingError(message: "boom"))
+            throw .saveFailed(underlying: TestErrors.makeUnderlyingError(message: "boom"))
         }
         let store = TestStore(initialState: CampaignLoadFeatureTestSupport.makeState()) {
             CampaignLoadFeature()
         } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
             $0.campaignService.saveCampaign = failingSave
         }
 

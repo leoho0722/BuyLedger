@@ -30,9 +30,9 @@ struct CampaignFeatureNameConflictTests {
         )
         var editState = CampaignEditFeature.State(
             id: UUID(0),
-            currentDate: TestDependencies.fixedNow,
+            currentDate: TestEnvironment.fixedNow,
             isReminderWanted: true,
-            reminderTimestamp: TestDependencies.fixedNow
+            reminderTimestamp: TestEnvironment.fixedNow
         )
         editState.draft.name = "  母親節團  "
         var initial = CampaignFeature.State()
@@ -68,14 +68,14 @@ struct CampaignFeatureNameConflictTests {
     }
 
     /// 驗證表單開啟中才收到含同名開團的載入回應時，表單維持開啟，送出前不顯示重名原因
-    @Test
+    @Test(.dependencies(TestEnvironment.fixDateEnvironment))
     func load_表單開啟中收到同名開團_維持表單且不提前顯示重名() async {
         // Given
         var editState = CampaignEditFeature.State(
             id: UUID(0),
-            currentDate: TestDependencies.fixedNow,
+            currentDate: TestEnvironment.fixedNow,
             isReminderWanted: true,
-            reminderTimestamp: TestDependencies.fixedNow
+            reminderTimestamp: TestEnvironment.fixedNow
         )
         editState.draft.name = "  母親節團  "
         let loaded = Campaign(
@@ -94,9 +94,6 @@ struct CampaignFeatureNameConflictTests {
         initial.presentation.destination = .edit(editState)
         let store = TestStore(initialState: initial) {
             CampaignFeature()
-        } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
         }
 
         // When
@@ -119,14 +116,14 @@ struct CampaignFeatureNameConflictTests {
     }
 
     /// 驗證表單開啟後才載入同名開團，送出時以最新清單判定重名，表單維持開啟，不寫入也不操作行事曆
-    @Test
+    @Test(.dependencies(TestEnvironment.fixDateEnvironment))
     func presentation_表單開啟後載入同名開團_維持表單並拒絕寫入() async {
         // Given
         var editState = CampaignEditFeature.State(
             id: UUID(0),
-            currentDate: TestDependencies.fixedNow,
+            currentDate: TestEnvironment.fixedNow,
             isReminderWanted: true,
-            reminderTimestamp: TestDependencies.fixedNow
+            reminderTimestamp: TestEnvironment.fixedNow
         )
         editState.draft.name = "  母親節團  "
         let loaded = Campaign(
@@ -148,9 +145,6 @@ struct CampaignFeatureNameConflictTests {
         initial.presentation.destination = .edit(editState)
         let store = TestStore(initialState: initial) {
             CampaignFeature()
-        } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
         }
 
         // When
@@ -166,9 +160,9 @@ struct CampaignFeatureNameConflictTests {
         await store.finish()
         var expectedEdit = CampaignEditFeature.State(
             id: UUID(0),
-            currentDate: Date(timeIntervalSince1970: 1_777_507_200),
+            currentDate: TestEnvironment.fixedNow,
             isReminderWanted: true,
-            reminderTimestamp: Date(timeIntervalSince1970: 1_777_507_200)
+            reminderTimestamp: TestEnvironment.fixedNow
         )
         expectedEdit.draft.name = "  母親節團  "
         expectedEdit.nameConflictMessage = "campaigns.edit.message.anotherCampaignAlready"

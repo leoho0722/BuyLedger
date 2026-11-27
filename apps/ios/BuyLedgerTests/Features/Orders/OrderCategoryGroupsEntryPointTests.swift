@@ -17,8 +17,8 @@ struct OrderCategoryGroupsEntryPointTests {
     func groups_只有主檔類別_歸入已收單() {
         // Given
         let context = OrderDateContext(
-            now: TestDependencies.fixedNow,
-            calendar: TestDependencies.fixedCalendar
+            now: TestEnvironment.fixedNow,
+            calendar: TestEnvironment.fixedCalendar()
         )
         let catalog = LookupCatalog(categories: ["書籍"])
 
@@ -39,8 +39,8 @@ struct OrderCategoryGroupsEntryPointTests {
     func groups_訂單類別含前後空白_去除空白並合併同名類別() {
         // Given
         let context = OrderDateContext(
-            now: TestDependencies.fixedNow,
-            calendar: TestDependencies.fixedCalendar
+            now: TestEnvironment.fixedNow,
+            calendar: TestEnvironment.fixedCalendar()
         )
         let orders = [
             LedgerOrder.fixture(id: "O1", categories: [" \n書籍\t ", "書籍", " \n\t ", ""]),
@@ -63,8 +63,8 @@ struct OrderCategoryGroupsEntryPointTests {
     func groups_進行中開團的類別含前後空白_去除空白後歸入開團中() {
         // Given
         let context = OrderDateContext(
-            now: TestDependencies.fixedNow,
-            calendar: TestDependencies.fixedCalendar
+            now: TestEnvironment.fixedNow,
+            calendar: TestEnvironment.fixedCalendar()
         )
         let campaigns = [Campaign.fixture(id: "spring", name: "春季團", status: .ongoing)]
         let orders = [
@@ -94,8 +94,8 @@ struct OrderCategoryGroupsEntryPointTests {
     func groups_主檔與訂單類別混合_合併後依開團分組() {
         // Given
         let context = OrderDateContext(
-            now: TestDependencies.fixedNow,
-            calendar: TestDependencies.fixedCalendar
+            now: TestEnvironment.fixedNow,
+            calendar: TestEnvironment.fixedCalendar()
         )
         let campaigns = [Campaign.fixture(id: "spring", name: "春季團", status: .ongoing)]
         let orders = [
@@ -126,8 +126,8 @@ struct OrderCategoryGroupsEntryPointTests {
     func groups_未排序類別輸入_各組內依語言排序() {
         // Given
         let context = OrderDateContext(
-            now: TestDependencies.fixedNow,
-            calendar: TestDependencies.fixedCalendar
+            now: TestEnvironment.fixedNow,
+            calendar: TestEnvironment.fixedCalendar()
         )
         let campaigns = [Campaign.fixture(id: "spring", name: "春季團", status: .ongoing)]
         let orders = [

@@ -26,8 +26,8 @@ struct OrdersFeatureStatusWritesTests {
         ]
         var initial = OrdersFeature.State(orders: orders)
         initial.refreshDateContext(
-            now: TestDependencies.fixedNow,
-            calendar: TestDependencies.fixedCalendar
+            now: TestEnvironment.fixedNow,
+            calendar: TestEnvironment.fixedCalendar()
         )
         initial.list.isSelecting = true
         initial.list.selectedOrderIDs = ["O1", "O2", "O3"]
@@ -100,8 +100,8 @@ struct OrdersFeatureStatusWritesTests {
         )
         var state = OrdersFeature.State(orders: [source])
         state.refreshDateContext(
-            now: TestDependencies.fixedNow,
-            calendar: TestDependencies.fixedCalendar
+            now: TestEnvironment.fixedNow,
+            calendar: TestEnvironment.fixedCalendar()
         )
         let savedOrders = LockIsolated<[LedgerOrder]>([])
         let store = TestStore(initialState: state) {
@@ -146,11 +146,11 @@ struct OrdersFeatureStatusWritesTests {
         )
         var initial = OrdersFeature.State(orders: [original])
         initial.refreshDateContext(
-            now: TestDependencies.fixedNow,
-            calendar: TestDependencies.fixedCalendar
+            now: TestEnvironment.fixedNow,
+            calendar: TestEnvironment.fixedCalendar()
         )
         let failingSave: OrderService.SaveOrder = { _ throws(PersistenceError) in
-            throw .saveFailed(underlying: TestDependencies.makeUnderlyingError(message: "boom"))
+            throw .saveFailed(underlying: TestErrors.makeUnderlyingError(message: "boom"))
         }
         let store = TestStore(initialState: initial) {
             OrdersFeature()
@@ -186,8 +186,8 @@ struct OrdersFeatureStatusWritesTests {
         )
         var initial = OrdersFeature.State(orders: [original])
         initial.refreshDateContext(
-            now: TestDependencies.fixedNow,
-            calendar: TestDependencies.fixedCalendar
+            now: TestEnvironment.fixedNow,
+            calendar: TestEnvironment.fixedCalendar()
         )
         let store = TestStore(initialState: initial) {
             OrdersFeature()

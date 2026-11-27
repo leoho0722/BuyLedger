@@ -51,8 +51,8 @@ extension OrderFilterFeatureTestSupport {
             lookupCatalog: SharedReader(value: LookupCatalog(categories: categories)),
             committedFilterSelection: committedFilterSelection,
             dateContext: OrderDateContext(
-                now: TestDependencies.fixedNow,
-                calendar: TestDependencies.fixedCalendar
+                now: TestEnvironment.fixedNow,
+                calendar: TestEnvironment.fixedCalendar()
             )
         )
     }
@@ -69,8 +69,8 @@ extension OrderFilterFeatureTestSupport {
             committedFilterSelection: state.committedFilterSelection,
             dateContext: state.dateContext
                 ?? OrderDateContext(
-                    now: TestDependencies.fixedNow,
-                    calendar: TestDependencies.fixedCalendar
+                    now: TestEnvironment.fixedNow,
+                    calendar: TestEnvironment.fixedCalendar()
                 )
         )
     }
@@ -99,7 +99,7 @@ extension OrderFilterFeatureTestSupport {
                     Campaign.fixture(
                         id: "spring",
                         name: "春季團",
-                        closeDate: TestDependencies.fixedNow
+                        closeDate: TestEnvironment.fixedNow
                     ),
                     Campaign.fixture(id: "winter", name: "冬季團", status: .closed),
                 ]),
@@ -108,8 +108,8 @@ extension OrderFilterFeatureTestSupport {
             ),
             committedFilterSelection: selection,
             dateContext: OrderDateContext(
-                now: TestDependencies.fixedNow,
-                calendar: TestDependencies.fixedCalendar
+                now: TestEnvironment.fixedNow,
+                calendar: TestEnvironment.fixedCalendar()
             )
         )
     }

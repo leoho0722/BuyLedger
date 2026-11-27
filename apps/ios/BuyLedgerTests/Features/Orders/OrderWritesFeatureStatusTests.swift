@@ -75,7 +75,7 @@ struct OrderWritesFeatureStatusTests {
             calls.withValue {
                 $0.append(order)
             }
-            throw .saveFailed(underlying: TestDependencies.makeUnderlyingError(message: "status"))
+            throw .saveFailed(underlying: TestErrors.makeUnderlyingError(message: "status"))
         }
         let store = TestStore(initialState: initial) {
             OrderWritesFeature()

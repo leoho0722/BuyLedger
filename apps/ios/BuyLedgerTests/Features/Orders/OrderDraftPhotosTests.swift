@@ -22,7 +22,7 @@ struct OrderDraftPhotosTests {
         var editState = OrderEditFeature.State(
             original: existing,
             id: UUID(0),
-            currentDate: TestDependencies.fixedNow
+            currentDate: TestEnvironment.fixedNow
         )
         editState.photos.draftPhotos = [Data([1, 2, 3])]
         editState.photos.photoLoadPhase = .loaded
@@ -52,7 +52,7 @@ struct OrderDraftPhotosTests {
         var editState = OrderEditFeature.State(
             original: existing,
             id: UUID(0),
-            currentDate: TestDependencies.fixedNow
+            currentDate: TestEnvironment.fixedNow
         )
         editState.photos.draftPhotos = [Data([1, 2, 3])]
         editState.photos.photoLoadPhase = .loaded
@@ -82,7 +82,7 @@ struct OrderDraftPhotosTests {
         var editState = OrderEditFeature.State(
             original: existing,
             id: UUID(0),
-            currentDate: TestDependencies.fixedNow
+            currentDate: TestEnvironment.fixedNow
         )
         editState.photos.draftPhotos = [Data([4, 5, 6])]
         editState.photos.photoLoadPhase = .notLoaded
@@ -108,7 +108,7 @@ struct OrderDraftPhotosTests {
     @Test
     func resolveWriteResult_新建訂單_一律寫入照片() {
         // Given
-        var editState = OrderEditFeature.State(id: UUID(0), currentDate: TestDependencies.fixedNow)
+        var editState = OrderEditFeature.State(id: UUID(0), currentDate: TestEnvironment.fixedNow)
         editState.photos.draftPhotos = [Data([9, 9, 9])]
         editState.photos.hasEditedPhotos = false
 

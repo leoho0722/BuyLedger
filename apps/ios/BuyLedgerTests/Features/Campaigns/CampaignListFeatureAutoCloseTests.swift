@@ -13,6 +13,7 @@ import Testing
 
 /// `CampaignListFeature` 的單元測試，以 TestStore 逐步驗證共用開團已結單時的載入請求
 @MainActor
+@Suite(.dependencies(TestEnvironment.fixDateEnvironment))
 struct CampaignListFeatureAutoCloseTests {
 
     /// 驗證共用開團已結單時，列表不改動共用資料，只送出載入請求
@@ -32,16 +33,13 @@ struct CampaignListFeatureAutoCloseTests {
         initial.$hasLoaded = SharedReader(value: true)
         let store = TestStore(initialState: initial) {
             CampaignListFeature()
-        } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
         }
 
         // When
         await store.send(.view(.task)) {
             $0.dateContext = CampaignDateContext(
-                now: Date(timeIntervalSince1970: 1_777_507_200),
-                calendar: TestDependencies.fixedCalendar
+                now: TestEnvironment.fixedNow,
+                calendar: TestEnvironment.fixedCalendar()
             )
         }
 

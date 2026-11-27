@@ -21,7 +21,7 @@ struct OrdersFeatureRequestOutcomeTests {
         let state = OrdersFeatureTestSupport.makeState(orders: [LedgerOrder.fixture(id: "A")])
         let context = OrderDateContext(
             now: OrdersFeatureTestSupport.now,
-            calendar: OrdersFeatureTestSupport.calendar
+            calendar: TestEnvironment.fixedCalendar()
         )
 
         // When
@@ -38,7 +38,7 @@ struct OrdersFeatureRequestOutcomeTests {
         let state = OrdersFeatureTestSupport.makeState(orders: [LedgerOrder.fixture(id: "A")])
         let context = OrderDateContext(
             now: OrdersFeatureTestSupport.now,
-            calendar: OrdersFeatureTestSupport.calendar
+            calendar: TestEnvironment.fixedCalendar()
         )
 
         // When
@@ -81,7 +81,7 @@ struct OrdersFeatureRequestOutcomeTests {
         let state = OrdersFeatureTestSupport.makeRuleState()
         let context = OrderDateContext(
             now: OrdersFeatureTestSupport.now,
-            calendar: OrdersFeatureTestSupport.calendar
+            calendar: TestEnvironment.fixedCalendar()
         )
 
         // When
@@ -155,8 +155,8 @@ struct OrdersFeatureRequestOutcomeTests {
             model: "test-model"
         )
         state.list.dateContext = OrderDateContext(
-            now: TestDependencies.fixedNow,
-            calendar: TestDependencies.fixedCalendar
+            now: TestEnvironment.fixedNow,
+            calendar: TestEnvironment.fixedCalendar()
         )
         state.list.selectedCategories = ["書籍", "美妝"]
 

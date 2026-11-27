@@ -33,8 +33,8 @@ extension OrderCategoryPickerFeatureTestSupport {
             lookupCatalog: SharedReader(value: LookupCatalog(categories: categories)),
             committedCategories: committed,
             dateContext: OrderDateContext(
-                now: TestDependencies.fixedNow,
-                calendar: TestDependencies.fixedCalendar
+                now: TestEnvironment.fixedNow,
+                calendar: TestEnvironment.fixedCalendar()
             )
         )
     }
@@ -51,8 +51,8 @@ extension OrderCategoryPickerFeatureTestSupport {
             committedCategories: state.selectedCategories,
             dateContext: state.dateContext
                 ?? OrderDateContext(
-                    now: TestDependencies.fixedNow,
-                    calendar: TestDependencies.fixedCalendar
+                    now: TestEnvironment.fixedNow,
+                    calendar: TestEnvironment.fixedCalendar()
                 )
         )
     }

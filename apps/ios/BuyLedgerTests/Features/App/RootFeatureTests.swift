@@ -103,7 +103,7 @@ struct RootFeatureTests {
     }
 
     /// 驗證 App 啟動時以七天期限刷新幣別快取，過程中不觸發設定或 App 鎖定的動作
-    @Test
+    @Test(.dependencies(TestEnvironment.fixDateEnvironment))
     @MainActor
     func task_啟動根功能_以七天期限刷新幣別快取() async {
         // Given
@@ -120,8 +120,6 @@ struct RootFeatureTests {
         let store = TestStore(initialState: initial) {
             RootFeature()
         } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
             $0.currencyMetadataService.refreshIfStale = { ttl in
                 var iterator = currencyRelease.stream.makeAsyncIterator()
                 _ = await iterator.next()
@@ -152,7 +150,7 @@ struct RootFeatureTests {
     }
 
     /// 驗證 iPhone 切換主要分頁時，更多頁的導覽路徑保留不清空
-    @Test
+    @Test(.dependencies(TestEnvironment.fixDateEnvironment))
     @MainActor
     func tabSelected_更多路徑非空_保留路徑() async {
         // Given
@@ -167,9 +165,6 @@ struct RootFeatureTests {
 
         let store = TestStore(initialState: state) {
             RootFeature()
-        } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
         }
 
         // When

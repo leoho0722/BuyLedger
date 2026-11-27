@@ -13,7 +13,6 @@ import Testing
 @testable import BuyLedger
 
 /// `OrdersFeature` 的單元測試，涵蓋新增與合併確認表單的預填內容，以及合併候選完成後由容器組出的合併草稿
-@MainActor
 struct OrdersFeatureFormPrefillTests {
 
     /// 驗證新增表單帶入傳入的識別值與現在時間，幣別沿用狀態的 `defaultCurrency`，且沒有合併來源
@@ -29,7 +28,7 @@ struct OrdersFeatureFormPrefillTests {
         state.presentNewOrder(
             id: UUID(4),
             now: OrdersFeatureTestSupport.now,
-            calendar: OrdersFeatureTestSupport.calendar
+            calendar: TestEnvironment.fixedCalendar()
         )
 
         // Then
@@ -41,11 +40,12 @@ struct OrdersFeatureFormPrefillTests {
         #expect(edit.draft.status == .quoting)
         #expect(edit.draft.customerName == "")
         #expect(edit.mergeSourceIDs.isEmpty)
-        #expect(edit.calendar == OrdersFeatureTestSupport.calendar)
+        #expect(edit.calendar == TestEnvironment.fixedCalendar())
     }
 
     /// 驗證同客戶的兩筆訂單完成候選選取後，容器組出的合併草稿取主訂單的身分欄位，金額加總，項目依序併入
-    @Test
+    @Test(.dependencies(TestEnvironment.fixDateEnvironment))
+    @MainActor
     func presentation_同客戶訂單_確認草稿取主訂單身分並加總金額() async {
         // Given
         let now = OrdersFeatureTestSupport.now
@@ -118,7 +118,7 @@ struct OrdersFeatureFormPrefillTests {
         expectedDraft.paymentReceiptStatus = .received
         let expectedConfirmation = makeExpectedConfirmation(
             draft: expectedDraft,
-            options: OrderEditOptions(calendar: OrdersFeatureTestSupport.calendar),
+            options: OrderEditOptions(calendar: TestEnvironment.fixedCalendar()),
             mergeSourceIDs: ["P", "S"]
         )
         let clock = TestClock()
@@ -152,7 +152,8 @@ struct OrdersFeatureFormPrefillTests {
 
     // spectra-scenario: order-merge / Cardless payment method wins on conflict
     /// 驗證主訂單為現金、副訂單為無卡付款時，合併草稿採用副訂單的付款方式與對帳狀態
-    @Test
+    @Test(.dependencies(TestEnvironment.fixDateEnvironment))
+    @MainActor
     func presentation_副訂單為無卡付款_確認草稿採用副訂單的付款欄位() async {
         // Given
         let now = OrdersFeatureTestSupport.now
@@ -182,7 +183,7 @@ struct OrdersFeatureFormPrefillTests {
             draft: expectedDraft,
             options: OrderEditOptions(
                 paymentMethods: [cardlessMethod],
-                calendar: OrdersFeatureTestSupport.calendar
+                calendar: TestEnvironment.fixedCalendar()
             ),
             mergeSourceIDs: ["P", "S"]
         )
@@ -249,6 +250,7 @@ private extension OrdersFeatureFormPrefillTests {
     ///   - initial: 訂單分頁初始狀態
     ///   - clock: 控制合併轉場 500ms 延遲的時脈
     /// - Returns: 合併草稿測試使用的 store
+    @MainActor
     func makeStore(
         initial: OrdersFeature.State,
         clock: TestClock<Duration>
@@ -259,7 +261,6 @@ private extension OrdersFeatureFormPrefillTests {
             $0.continuousClock = clock
             $0.uuid = .constant(UUID(0))
             $0.date = .constant(OrdersFeatureTestSupport.now)
-            $0.calendar = OrdersFeatureTestSupport.calendar
         }
     }
 }

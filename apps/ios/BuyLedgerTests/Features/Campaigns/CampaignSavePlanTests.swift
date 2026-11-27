@@ -32,7 +32,7 @@ struct CampaignSavePlanTests {
     @Test
     func make_新增_組出新識別值與空結算日期() throws {
         // Given
-        let calendar = try TestDependencies.makeUTCCalendar()
+        let calendar = try TestEnvironment.makeUTCCalendar()
         let request = makeEditedRequest(original: nil)
         let expected = Campaign(
             id: "NEW-ID",
@@ -63,7 +63,7 @@ struct CampaignSavePlanTests {
     @Test
     func make_編輯_保留原識別值與結算日期() throws {
         // Given
-        let calendar = try TestDependencies.makeUTCCalendar()
+        let calendar = try TestEnvironment.makeUTCCalendar()
         let request = makeEditedRequest(original: originalCampaign)
         let expected = Campaign(
             id: "ORIGINAL",
@@ -95,7 +95,7 @@ struct CampaignSavePlanTests {
     @Test(arguments: RenameCase.allCases)
     func make_原名有無變更_僅原開團改名時產生連動(scenario: RenameCase) throws {
         // Given
-        let calendar = try TestDependencies.makeUTCCalendar()
+        let calendar = try TestEnvironment.makeUTCCalendar()
         let original = scenario.originalName.map { name in
             var campaign = originalCampaign
             campaign.name = name
@@ -126,7 +126,7 @@ struct CampaignSavePlanTests {
     @Test(arguments: ReminderCase.allCases)
     func make_提醒意圖與既有連結_組出完整請求或略過(scenario: ReminderCase) throws {
         // Given
-        let calendar = try TestDependencies.makeUTCCalendar()
+        let calendar = try TestEnvironment.makeUTCCalendar()
         var draft = self.draft(original: originalCampaign)
         draft.wantsReminder = scenario.isReminderWanted
         draft.reminderTimestamp = scenario.timestamp

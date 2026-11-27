@@ -101,7 +101,7 @@ struct PaymentMethodManagementFeatureFailuresTests {
             state.destination = PaymentMethodManagementFeatureTestSupport.deleteConfirmationAlert(
                 name: "信用卡"
             )
-            let underlyingError = TestDependencies.makeUnderlyingError(message: "boom")
+            let underlyingError = TestErrors.makeUnderlyingError(message: "boom")
             let failingRemove: LookupService.RemoveItem = { _, _ throws(PersistenceError) in
                 throw .saveFailed(underlying: underlyingError)
             }

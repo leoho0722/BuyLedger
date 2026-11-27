@@ -56,7 +56,7 @@ struct OrderEditFocusTests {
     @MainActor
     func cancelTapped_表單未修改_清除焦點() async {
         // Given
-        var initial = OrderEditFeature.State(id: UUID(0), currentDate: TestDependencies.fixedNow)
+        var initial = OrderEditFeature.State(id: UUID(0), currentDate: TestEnvironment.fixedNow)
         initial.focusedField = .customerName
         let store = TestStore(initialState: initial) {
             OrderEditFeature()
@@ -77,7 +77,7 @@ struct OrderEditFocusTests {
     @MainActor
     func saveTapped_欄位有焦點_清除焦點() async {
         // Given
-        var initial = OrderEditFeature.State(id: UUID(0), currentDate: TestDependencies.fixedNow)
+        var initial = OrderEditFeature.State(id: UUID(0), currentDate: TestEnvironment.fixedNow)
         initial.draft.customerName = "林書宇"
         initial.draft.orderSource = "IG"
         initial.draft.categories = ["美妝"]
@@ -105,7 +105,7 @@ struct OrderEditFocusTests {
     func init_新建表單初始狀態_沒有焦點() {
         // Given
         let id = UUID(0)
-        let currentDate = TestDependencies.fixedNow
+        let currentDate = TestEnvironment.fixedNow
 
         // When
         let state = OrderEditFeature.State(id: id, currentDate: currentDate)
@@ -128,7 +128,7 @@ private extension OrderEditFocusTests {
         let initialState = OrderEditFeature.State(
             original: original,
             id: UUID(0),
-            currentDate: TestDependencies.fixedNow
+            currentDate: TestEnvironment.fixedNow
         )
 
         return TestStore(initialState: initialState) {

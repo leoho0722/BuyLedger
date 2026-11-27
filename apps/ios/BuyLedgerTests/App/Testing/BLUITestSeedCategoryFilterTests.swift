@@ -82,7 +82,7 @@ struct BLUITestSeedCategoryFilterTests {
         let seedData = BLUITestSeedData(context: seedContext)
 
         // When
-        seedData.seed(.categoryFilter, referenceDate: TestDependencies.fixedNow)
+        seedData.seed(.categoryFilter, referenceDate: TestEnvironment.fixedNow)
         try seedContext.save()
 
         // Then
@@ -149,7 +149,7 @@ struct BLUITestSeedCategoryFilterTests {
         let seedData = BLUITestSeedData(context: seedContext)
 
         // When
-        seedData.seed(.categoryFilterLarge, referenceDate: TestDependencies.fixedNow)
+        seedData.seed(.categoryFilterLarge, referenceDate: TestEnvironment.fixedNow)
         try seedContext.save()
 
         // Then
@@ -230,7 +230,7 @@ private extension BLUITestSeedCategoryFilterTests {
         }
         let seedContext = ModelContext(container)
         let seedData = BLUITestSeedData(context: seedContext)
-        seedData.seed(profile, referenceDate: TestDependencies.fixedNow)
+        seedData.seed(profile, referenceDate: TestEnvironment.fixedNow)
         try seedContext.save()
 
         let context = ModelContext(container)
@@ -254,8 +254,8 @@ private extension BLUITestSeedCategoryFilterTests {
             campaigns: seeded.campaigns,
             catalog: LookupCatalog(categories: seeded.categories),
             context: OrderDateContext(
-                now: TestDependencies.fixedNow,
-                calendar: TestDependencies.fixedCalendar
+                now: TestEnvironment.fixedNow,
+                calendar: TestEnvironment.fixedCalendar()
             )
         )
     }

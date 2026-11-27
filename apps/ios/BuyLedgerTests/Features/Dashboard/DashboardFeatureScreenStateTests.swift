@@ -35,7 +35,7 @@ struct DashboardFeatureScreenStateTests {
         state.loadState = .loading
         state.dateContext = DashboardDateContext(
             now: DashboardStatsTestSupport.utcDate(month: 5, day: 12, hour: 10),
-            calendar: TestDependencies.fixedCalendar
+            calendar: TestEnvironment.fixedCalendar()
         )
 
         // When
@@ -101,7 +101,7 @@ struct DashboardFeatureScreenStateTests {
         state.loadState = .loaded
         state.dateContext = DashboardDateContext(
             now: DashboardStatsTestSupport.utcDate(month: 5, day: 12, hour: 10),
-            calendar: TestDependencies.fixedCalendar
+            calendar: TestEnvironment.fixedCalendar()
         )
 
         // When
@@ -141,7 +141,7 @@ struct DashboardFeatureScreenStateTests {
         ]
         state.dateContext = DashboardDateContext(
             now: DashboardStatsTestSupport.utcDate(month: 5, day: 12, hour: 10),
-            calendar: TestDependencies.fixedCalendar
+            calendar: TestEnvironment.fixedCalendar()
         )
 
         // When
@@ -178,7 +178,7 @@ struct DashboardFeatureScreenStateTests {
         ]
         state.dateContext = DashboardDateContext(
             now: DashboardStatsTestSupport.utcDate(month: 5, day: 12, hour: 10),
-            calendar: TestDependencies.fixedCalendar
+            calendar: TestEnvironment.fixedCalendar()
         )
 
         // When
@@ -198,7 +198,7 @@ struct DashboardFeatureScreenStateTests {
         // Given
         let recorded = DashboardDateContext(
             now: DashboardStatsTestSupport.utcDate(month: 5, day: 12, hour: 10),
-            calendar: TestDependencies.fixedCalendar
+            calendar: TestEnvironment.fixedCalendar()
         )
         var state = DashboardFeature.State()
         state.loadState = .loaded
@@ -244,13 +244,13 @@ struct DashboardFeatureScreenStateTests {
         ]
         state.dateContext = DashboardDateContext(
             now: Date(timeIntervalSince1970: 1_780_271_400),
-            calendar: TestDependencies.fixedCalendar
+            calendar: TestEnvironment.fixedCalendar()
         )
 
         // When
         state.refreshDateContext(
             now: Date(timeIntervalSince1970: 1_780_273_800),
-            calendar: TestDependencies.fixedCalendar
+            calendar: TestEnvironment.fixedCalendar()
         )
 
         // Then
@@ -267,7 +267,7 @@ struct DashboardFeatureScreenStateTests {
         // Given
         let recorded = DashboardDateContext(
             now: DashboardStatsTestSupport.utcDate(month: 5, day: 12, hour: 10),
-            calendar: TestDependencies.fixedCalendar
+            calendar: TestEnvironment.fixedCalendar()
         )
         var state = DashboardFeature.State()
         state.loadState = .loaded

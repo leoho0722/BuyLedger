@@ -21,7 +21,7 @@ struct OrderEditFeatureBindingTests {
     @Test
     func binding_顧客名稱改變_同步更新草稿() async {
         // Given
-        let initial = OrderEditFeature.State(id: UUID(0), currentDate: TestDependencies.fixedNow)
+        let initial = OrderEditFeature.State(id: UUID(0), currentDate: TestEnvironment.fixedNow)
         var editedDraft = initial.draft
         editedDraft.customerName = "新客戶"
         let store = TestStore(initialState: initial) {
@@ -43,7 +43,7 @@ struct OrderEditFeatureBindingTests {
     @Test
     func binding_訂單狀態改變_同步更新草稿() async {
         // Given
-        let initial = OrderEditFeature.State(id: UUID(0), currentDate: TestDependencies.fixedNow)
+        let initial = OrderEditFeature.State(id: UUID(0), currentDate: TestEnvironment.fixedNow)
         var editedDraft = initial.draft
         editedDraft.status = .delivered
         let store = TestStore(initialState: initial) {
@@ -65,7 +65,7 @@ struct OrderEditFeatureBindingTests {
     @Test
     func binding_實收金額改變_同步更新草稿() async {
         // Given
-        let initial = OrderEditFeature.State(id: UUID(0), currentDate: TestDependencies.fixedNow)
+        let initial = OrderEditFeature.State(id: UUID(0), currentDate: TestEnvironment.fixedNow)
         let store = TestStore(initialState: initial) {
             OrderEditFeature()
         }
@@ -87,7 +87,7 @@ struct OrderEditFeatureBindingTests {
     @Test(arguments: CostField.allCases)
     func binding_成本欄位改變_同步更新草稿(field: CostField) async {
         // Given
-        let initial = OrderEditFeature.State(id: UUID(0), currentDate: TestDependencies.fixedNow)
+        let initial = OrderEditFeature.State(id: UUID(0), currentDate: TestEnvironment.fixedNow)
         var editedDraft = initial.draft
         editedDraft[keyPath: field.keyPath] = field.value
         let store = TestStore(initialState: initial) {

@@ -74,7 +74,7 @@ struct CampaignWritesFeatureRenameTests {
             calls.withValue {
                 $0.append("rename")
             }
-            throw .saveFailed(underlying: TestDependencies.makeUnderlyingError(message: "改名失敗"))
+            throw .saveFailed(underlying: TestErrors.makeUnderlyingError(message: "改名失敗"))
         }
         let store = TestStore(initialState: CampaignWritesFeature.State(campaigns: campaigns)) {
             CampaignWritesFeature()

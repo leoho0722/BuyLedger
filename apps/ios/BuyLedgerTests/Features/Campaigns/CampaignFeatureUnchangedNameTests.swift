@@ -13,6 +13,7 @@ import Testing
 
 /// `CampaignFeature` 的單元測試，涵蓋編輯既有開團沒改名時的儲存
 @MainActor
+@Suite(.dependencies(TestEnvironment.fixDateEnvironment))
 struct CampaignFeatureUnchangedNameTests {
 
     /// 驗證編輯既有開團沒改名時，直接儲存成功並關閉表單
@@ -28,8 +29,8 @@ struct CampaignFeatureUnchangedNameTests {
         let editState = CampaignEditFeature.State(
             original: existing,
             id: UUID(0),
-            currentDate: TestDependencies.fixedNow,
-            reminderTimestamp: TestDependencies.fixedNow
+            currentDate: TestEnvironment.fixedNow,
+            reminderTimestamp: TestEnvironment.fixedNow
         )
         var initial = CampaignFeature.State()
         initial.$campaigns.withLock {
@@ -42,7 +43,7 @@ struct CampaignFeatureUnchangedNameTests {
             id: "C1",
             name: "四月團",
             openDate: existing.openDate,
-            closeDate: TestDependencies.fixedNow,
+            closeDate: TestEnvironment.fixedNow,
             status: .ongoing,
             settledDate: nil,
             notes: ""
@@ -51,7 +52,6 @@ struct CampaignFeatureUnchangedNameTests {
         let store = TestStore(initialState: initial) {
             CampaignFeature()
         } withDependencies: {
-            $0.calendar = TestDependencies.fixedCalendar
             $0.campaignService.saveCampaign = { campaign in
                 savedCampaigns.withValue {
                     $0.append(campaign)
@@ -99,8 +99,8 @@ struct CampaignFeatureUnchangedNameTests {
         let editState = CampaignEditFeature.State(
             original: campaignA,
             id: UUID(0),
-            currentDate: TestDependencies.fixedNow,
-            reminderTimestamp: TestDependencies.fixedNow
+            currentDate: TestEnvironment.fixedNow,
+            reminderTimestamp: TestEnvironment.fixedNow
         )
         var initial = CampaignFeature.State()
         initial.$campaigns.withLock {
@@ -113,7 +113,7 @@ struct CampaignFeatureUnchangedNameTests {
             id: "A",
             name: "重複團",
             openDate: campaignA.openDate,
-            closeDate: TestDependencies.fixedNow,
+            closeDate: TestEnvironment.fixedNow,
             status: .ongoing,
             settledDate: nil,
             notes: ""
@@ -122,7 +122,6 @@ struct CampaignFeatureUnchangedNameTests {
         let store = TestStore(initialState: initial) {
             CampaignFeature()
         } withDependencies: {
-            $0.calendar = TestDependencies.fixedCalendar
             $0.campaignService.saveCampaign = { campaign in
                 savedCampaigns.withValue {
                     $0.append(campaign)
@@ -169,8 +168,8 @@ struct CampaignFeatureUnchangedNameTests {
         var editState = CampaignEditFeature.State(
             original: campaignA,
             id: UUID(0),
-            currentDate: TestDependencies.fixedNow,
-            reminderTimestamp: TestDependencies.fixedNow
+            currentDate: TestEnvironment.fixedNow,
+            reminderTimestamp: TestEnvironment.fixedNow
         )
         editState.draft.notes = "新備註"
         var initial = CampaignFeature.State()
@@ -182,7 +181,7 @@ struct CampaignFeatureUnchangedNameTests {
             id: "A",
             name: "重複團",
             openDate: campaignA.openDate,
-            closeDate: TestDependencies.fixedNow,
+            closeDate: TestEnvironment.fixedNow,
             status: .ongoing,
             notes: "新備註"
         )
@@ -190,7 +189,6 @@ struct CampaignFeatureUnchangedNameTests {
         let store = TestStore(initialState: initial) {
             CampaignFeature()
         } withDependencies: {
-            $0.calendar = TestDependencies.fixedCalendar
             $0.campaignService.saveCampaign = { campaign in
                 savedCampaigns.withValue {
                     $0.append(campaign)

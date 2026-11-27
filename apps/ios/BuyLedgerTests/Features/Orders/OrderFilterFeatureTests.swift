@@ -13,6 +13,7 @@ import Testing
 
 /// `OrderFilterFeature` 的單元測試，以 TestStore 逐步驗證暫存選擇、套用、取消與捨棄確認
 @MainActor
+@Suite(.dependencies(TestEnvironment.fixDateEnvironment))
 struct OrderFilterFeatureTests {
 
     /// 驗證選擇本月日期時只改暫存的日期期間，已套用的日期期間維持全部
@@ -21,9 +22,6 @@ struct OrderFilterFeatureTests {
         // Given
         let store = TestStore(initialState: OrderFilterFeatureTestSupport.makeState()) {
             OrderFilterFeature()
-        } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
         }
 
         // When
@@ -42,9 +40,6 @@ struct OrderFilterFeatureTests {
         // Given
         let store = TestStore(initialState: OrderFilterFeatureTestSupport.makeState()) {
             OrderFilterFeature()
-        } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
         }
 
         // When
@@ -63,9 +58,6 @@ struct OrderFilterFeatureTests {
         // Given
         let store = TestStore(initialState: OrderFilterFeatureTestSupport.makeState()) {
             OrderFilterFeature()
-        } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
         }
 
         // When
@@ -90,9 +82,6 @@ struct OrderFilterFeatureTests {
         )
         let store = TestStore(initialState: state) {
             OrderFilterFeature()
-        } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
         }
 
         // When
@@ -114,9 +103,6 @@ struct OrderFilterFeatureTests {
         // Given
         let store = TestStore(initialState: OrderFilterFeatureTestSupport.makeState()) {
             OrderFilterFeature()
-        } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
         }
 
         // When
@@ -136,9 +122,6 @@ struct OrderFilterFeatureTests {
         let confirmation = OrderFilterFeatureTestSupport.discardAlert()
         let store = TestStore(initialState: state) {
             OrderFilterFeature()
-        } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
         }
 
         // When
@@ -165,9 +148,6 @@ struct OrderFilterFeatureTests {
         state.destination = .alert(OrderFilterFeatureTestSupport.discardAlert())
         let store = TestStore(initialState: state) {
             OrderFilterFeature()
-        } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
         }
 
         // When
@@ -194,9 +174,6 @@ struct OrderFilterFeatureTests {
         state.destination = .alert(OrderFilterFeatureTestSupport.discardAlert())
         let store = TestStore(initialState: state) {
             OrderFilterFeature()
-        } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
         }
 
         // When
@@ -223,9 +200,6 @@ struct OrderFilterFeatureTests {
         state.destination = .alert(OrderFilterFeatureTestSupport.discardAlert())
         let store = TestStore(initialState: state) {
             OrderFilterFeature()
-        } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
         }
 
         // When

@@ -41,8 +41,8 @@ extension RootFeatureTestSupport {
             }
         }
         state.orders.refreshDateContext(
-            now: TestDependencies.fixedNow,
-            calendar: TestDependencies.fixedCalendar
+            now: TestEnvironment.fixedNow,
+            calendar: TestEnvironment.fixedCalendar()
         )
         var form = OrderEditFeature.State(
             original: original,
@@ -50,11 +50,11 @@ extension RootFeatureTestSupport {
             options: OrderEditOptions(
                 categories: ["美妝"],
                 currencyCodes: [.twd],
-                calendar: TestDependencies.fixedCalendar
+                calendar: TestEnvironment.fixedCalendar()
             ),
-            currentDate: TestDependencies.fixedNow,
+            currentDate: TestEnvironment.fixedNow,
             prefill: OrderEditFeature.State.Prefill(
-                draft: OrderDraft(original: original, currentDate: TestDependencies.fixedNow),
+                draft: OrderDraft(original: original, currentDate: TestEnvironment.fixedNow),
                 mergeSourceIDs: isMerge ? ["A", "B"] : [],
                 keptPhotos: []
             )
@@ -135,7 +135,7 @@ extension RootFeatureTestSupport {
             customer: LedgerCustomer(name: customerName, initials: "TC", tier: .new),
             status: .purchased,
             currency: .twd,
-            date: TestDependencies.fixedNow,
+            date: TestEnvironment.fixedNow,
             items: [],
             itemCost: 0,
             domesticShipping: 0,
@@ -181,7 +181,7 @@ extension RootFeatureTestSupport {
             customer: LedgerCustomer(name: "同步測試", initials: "SY", tier: .new),
             status: .purchased,
             currency: .twd,
-            date: TestDependencies.fixedNow,
+            date: TestEnvironment.fixedNow,
             items: [],
             itemCost: 0,
             domesticShipping: 0,
@@ -338,7 +338,7 @@ extension RootFeatureTestSupport {
             _ = await iterator.next()
             guard !shouldFailOrders else {
                 throw .fetchFailed(
-                    underlying: TestDependencies.makeUnderlyingError(message: "orders")
+                    underlying: TestErrors.makeUnderlyingError(message: "orders")
                 )
             }
             return []

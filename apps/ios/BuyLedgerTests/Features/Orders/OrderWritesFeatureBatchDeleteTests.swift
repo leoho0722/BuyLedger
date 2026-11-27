@@ -81,7 +81,7 @@ struct OrderWritesFeatureBatchDeleteTests {
             calls.withValue {
                 $0.append(orders)
             }
-            throw .saveFailed(underlying: TestDependencies.makeUnderlyingError(message: "batch"))
+            throw .saveFailed(underlying: TestErrors.makeUnderlyingError(message: "batch"))
         }
         let store = TestStore(initialState: initial) {
             OrderWritesFeature()
@@ -153,7 +153,7 @@ struct OrderWritesFeatureBatchDeleteTests {
             calls.withValue {
                 $0.append(id)
             }
-            throw .saveFailed(underlying: TestDependencies.makeUnderlyingError(message: "delete"))
+            throw .saveFailed(underlying: TestErrors.makeUnderlyingError(message: "delete"))
         }
         let store = TestStore(initialState: initial) {
             OrderWritesFeature()

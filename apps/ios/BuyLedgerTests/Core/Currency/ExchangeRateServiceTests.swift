@@ -12,6 +12,7 @@ import Testing
 @testable import BuyLedger
 
 /// `ExchangeRateService` 的單元測試，涵蓋請求組裝與回應解碼
+@Suite(.dependencies(TestEnvironment.fixDateEnvironment))
 struct ExchangeRateServiceTests {
 
     /// 驗證金鑰含控制字元時，請求在送出前就被拒絕，底層錯誤為 `com.leoho.BuyLedger.networking` 網域的 URL 組合失敗，且不發出請求
@@ -207,7 +208,7 @@ struct ExchangeRateServiceTests {
 
 private extension ExchangeRateServiceTests {
 
-    /// 以指定 HTTP client 與 API key 建立正式 Service，並注入固定時間
+    /// 以指定 HTTP client 與 API key 建立正式 Service
     ///
     /// - Parameters:
     ///   - httpClient: 要注入的 HTTP client
@@ -220,7 +221,6 @@ private extension ExchangeRateServiceTests {
         return withDependencies {
             $0.httpClient = httpClient
             $0.appConfigurationStore = configurationStore
-            $0.date = .constant(TestDependencies.fixedNow)
         } operation: {
             ExchangeRateService.liveValue
         }

@@ -13,11 +13,12 @@ import Testing
 
 /// `CampaignFeature` 的單元測試，涵蓋開團儲存、狀態變更與結算寫入失敗後，重新載入的清單與資料庫一致
 @MainActor
+@Suite(.dependencies(TestEnvironment.fixDateEnvironment))
 struct CampaignFeatureReloadTests {
 
     /// 驗證表單儲存開團失敗後重新載入，清單與唯讀資料庫中的開團一致
     ///
-    /// - Throws: 建立暫存目錄或 `SwiftData` 容器失敗時丟出系統錯誤；寫入初始開團失敗時丟出 `PersistenceError`
+    /// - Throws: 建立暫存目錄或 SwiftData 容器失敗時丟出系統錯誤；寫入初始開團失敗時丟出 `PersistenceError`
     @Test
     func list_開團儲存失敗後重新載入_呈現清單一致() async throws {
         // Given
@@ -32,7 +33,7 @@ struct CampaignFeatureReloadTests {
         )
         var editState = CampaignEditFeature.State(
             id: UUID(0),
-            currentDate: Date(timeIntervalSince1970: 1_777_507_200),
+            currentDate: TestEnvironment.fixedNow,
             reminderTimestamp: Date(timeIntervalSince1970: 1_777_539_600)
         )
         editState.draft.name = "新團"
@@ -72,8 +73,8 @@ struct CampaignFeatureReloadTests {
         // When
         let loading = await store.send(.list(.view(.task))) {
             $0.list.dateContext = CampaignDateContext(
-                now: Date(timeIntervalSince1970: 1_777_507_200),
-                calendar: TestDependencies.fixedCalendar
+                now: TestEnvironment.fixedNow,
+                calendar: TestEnvironment.fixedCalendar()
             )
             $0.load.$isLoading.withLock {
                 $0 = true
@@ -99,7 +100,7 @@ struct CampaignFeatureReloadTests {
 
     /// 驗證從詳情頁變更開團狀態寫入失敗後重新載入，清單與唯讀資料庫中的開團一致
     ///
-    /// - Throws: 建立暫存目錄或 `SwiftData` 容器失敗時丟出系統錯誤；寫入初始開團失敗時丟出 `PersistenceError`
+    /// - Throws: 建立暫存目錄或 SwiftData 容器失敗時丟出系統錯誤；寫入初始開團失敗時丟出 `PersistenceError`
     @Test
     func list_開團狀態寫入失敗後重新載入_呈現清單一致() async throws {
         // Given
@@ -144,8 +145,8 @@ struct CampaignFeatureReloadTests {
         // When
         let loading = await store.send(.list(.view(.task))) {
             $0.list.dateContext = CampaignDateContext(
-                now: Date(timeIntervalSince1970: 1_777_507_200),
-                calendar: TestDependencies.fixedCalendar
+                now: TestEnvironment.fixedNow,
+                calendar: TestEnvironment.fixedCalendar()
             )
             $0.load.$isLoading.withLock {
                 $0 = true
@@ -171,7 +172,7 @@ struct CampaignFeatureReloadTests {
 
     /// 驗證從詳情頁結算開團失敗後重新載入，清單與唯讀資料庫中的開團一致
     ///
-    /// - Throws: 建立暫存目錄或 `SwiftData` 容器失敗時丟出系統錯誤；寫入初始開團失敗時丟出 `PersistenceError`
+    /// - Throws: 建立暫存目錄或 SwiftData 容器失敗時丟出系統錯誤；寫入初始開團失敗時丟出 `PersistenceError`
     @Test
     func list_開團結算失敗後重新載入_呈現清單一致() async throws {
         // Given
@@ -221,8 +222,8 @@ struct CampaignFeatureReloadTests {
         // When
         let loading = await store.send(.list(.view(.task))) {
             $0.list.dateContext = CampaignDateContext(
-                now: Date(timeIntervalSince1970: 1_777_507_200),
-                calendar: TestDependencies.fixedCalendar
+                now: TestEnvironment.fixedNow,
+                calendar: TestEnvironment.fixedCalendar()
             )
             $0.load.$isLoading.withLock {
                 $0 = true

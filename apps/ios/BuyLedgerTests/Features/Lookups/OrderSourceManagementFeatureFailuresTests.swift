@@ -56,7 +56,7 @@ struct OrderSourceManagementFeatureFailuresTests {
             state.destination = .add(LookupAddFormFeature.State(hasClassification: false))
             let observedKinds = LockIsolated<[LookupKind]>([])
             let writtenNames = LockIsolated<[String]>([])
-            let underlyingError = TestDependencies.makeUnderlyingError(message: "boom")
+            let underlyingError = TestErrors.makeUnderlyingError(message: "boom")
             let store = TestStore(initialState: state) {
                 OrderSourceManagementFeature()
             } withDependencies: {
@@ -170,7 +170,7 @@ struct OrderSourceManagementFeatureFailuresTests {
             )
             let observedKinds = LockIsolated<[LookupKind]>([])
             let removeCalls = LockIsolated<[String]>([])
-            let underlyingError = TestDependencies.makeUnderlyingError(message: "boom")
+            let underlyingError = TestErrors.makeUnderlyingError(message: "boom")
             let expectedAlert = OrderSourceManagementFeatureTestSupport.writeFailureAlert(
                 message: "orders.lookup.message.itemDeletedTry"
             )

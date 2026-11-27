@@ -12,6 +12,7 @@ import Testing
 
 /// `OrderListFeature` 的單元測試，以 TestStore 逐步驗證類別選擇器目的地的開啟與互斥行為
 @MainActor
+@Suite(.dependencies(TestEnvironment.fixDateEnvironment))
 struct OrderListFeatureCategoryPickerTests {
 
     /// 驗證日期脈絡尚未記錄時按下類別，先以注入的時間補上日期脈絡再建立選擇器，選擇器的暫存集合複製已套用的 snacks
@@ -24,14 +25,11 @@ struct OrderListFeatureCategoryPickerTests {
         )
         state.selectedCategories = ["snacks"]
         let context = OrderDateContext(
-            now: TestDependencies.fixedNow,
-            calendar: TestDependencies.fixedCalendar
+            now: TestEnvironment.fixedNow,
+            calendar: TestEnvironment.fixedCalendar()
         )
         let store = TestStore(initialState: state) {
             OrderListFeature()
-        } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
         }
         var picker = OrderCategoryPickerFeatureTestSupport.makeState(for: state)
         picker.dateContext = context
@@ -59,15 +57,12 @@ struct OrderListFeatureCategoryPickerTests {
         state.selectedCategories = ["美妝"]
         state.searchText = "殘留文字"
         let context = OrderDateContext(
-            now: TestDependencies.fixedNow,
-            calendar: TestDependencies.fixedCalendar
+            now: TestEnvironment.fixedNow,
+            calendar: TestEnvironment.fixedCalendar()
         )
         let picker = OrderCategoryPickerFeatureTestSupport.makeState(for: state)
         let store = TestStore(initialState: state) {
             OrderListFeature()
-        } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
         }
 
         // When
@@ -95,9 +90,6 @@ struct OrderListFeatureCategoryPickerTests {
         picker.groupExpansion = OrderCategoryGroups.Expansion(expandedKinds: [])
         let store = TestStore(initialState: state) {
             OrderListFeature()
-        } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
         }
 
         // When
@@ -127,9 +119,6 @@ struct OrderListFeatureCategoryPickerTests {
         filter.categoryGroupExpansion = OrderCategoryGroups.Expansion(expandedKinds: [])
         let store = TestStore(initialState: state) {
             OrderListFeature()
-        } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
         }
 
         // When
@@ -162,9 +151,6 @@ struct OrderListFeatureCategoryPickerTests {
         picker.groupExpansion = OrderCategoryGroups.Expansion(expandedKinds: [.closed])
         let store = TestStore(initialState: state) {
             OrderListFeature()
-        } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
         }
 
         // When

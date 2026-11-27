@@ -14,6 +14,7 @@ import Testing
 
 /// `OrdersView`、`OrderFilterSheet` 與 `OrderCategoryPickerSheet` 的快照測試，涵蓋空狀態
 @MainActor
+@Suite(.dependencies(TestEnvironment.fixDateEnvironment))
 struct SnapshotOrderFilterEmptyStatesTests {
 
     /// 驗證寬版清單欄在主檔與訂單都沒有付款方式與類別時，不顯示付款方式 Menu 與類別觸發鈕，畫面符合基準圖
@@ -23,117 +24,111 @@ struct SnapshotOrderFilterEmptyStatesTests {
     @Test
     func ordersRegularListContent_寬版清單欄無付款方式與類別_符合基準圖() async {
         await LookupCatalog.withIsolatedStorage {
-            TestDependencies.withFixedNow {
-                // Given
-                let order = LedgerOrder(
-                    id: "BL-ORDERS-OPTIONLESS-001",
-                    customer: LedgerCustomer(name: "", initials: "", tier: .regular),
-                    status: .purchased,
-                    currency: .twd,
-                    date: TestDependencies.fixedNow,
-                    items: [],
-                    itemCost: 0,
-                    domesticShipping: 0,
-                    internationalShipping: 0,
-                    foreignDomesticShipping: 0,
-                    cardFeeRate: 0,
-                    platformFeeRate: 0,
-                    paymentFeeRate: 0,
-                    chargedAmount: 0,
-                    cardlessDeductionAmount: 0,
-                    cardlessSupplementAmount: 0,
-                    orderSource: "",
-                    categories: [],
-                    paymentMethod: "",
-                    notes: "",
-                    reconciliationStatus: "",
-                    campaignNames: [],
-                    paymentReceiptStatus: .pending,
-                    isCashOnDelivery: false,
-                    photos: [],
-                    mergedSourceIDs: []
-                )
-                var state = OrdersFeature.State(orders: [order])
-                state.refreshDateContext(
-                    now: TestDependencies.fixedNow,
-                    calendar: TestDependencies.fixedCalendar
-                )
-                state.load.$hasLoaded.withLock {
-                    $0 = true
-                }
-
-                // When
-                let view = NavigationStack {
-                    OrdersRegularListContent(
-                        store: Store(initialState: state) {
-                            OrdersFeature()
-                        },
-                        language: .traditionalChinese
-                    )
-                }
-                    .environment(\.locale, AppLanguage.traditionalChinese.locale)
-                    .environment(\.calendar, TestDependencies.fixedCalendar)
-                    .environment(\.timeZone, TestDependencies.fixedCalendar.timeZone)
-                    .environment(\.horizontalSizeClass, .regular)
-                    .environment(\.verticalSizeClass, .regular)
-                    .frame(width: 320, height: 768)
-
-                // Then
-                assertSnapshot(of: view, as: .image)
+            // Given
+            let order = LedgerOrder(
+                id: "BL-ORDERS-OPTIONLESS-001",
+                customer: LedgerCustomer(name: "", initials: "", tier: .regular),
+                status: .purchased,
+                currency: .twd,
+                date: TestEnvironment.fixedNow,
+                items: [],
+                itemCost: 0,
+                domesticShipping: 0,
+                internationalShipping: 0,
+                foreignDomesticShipping: 0,
+                cardFeeRate: 0,
+                platformFeeRate: 0,
+                paymentFeeRate: 0,
+                chargedAmount: 0,
+                cardlessDeductionAmount: 0,
+                cardlessSupplementAmount: 0,
+                orderSource: "",
+                categories: [],
+                paymentMethod: "",
+                notes: "",
+                reconciliationStatus: "",
+                campaignNames: [],
+                paymentReceiptStatus: .pending,
+                isCashOnDelivery: false,
+                photos: [],
+                mergedSourceIDs: []
+            )
+            var state = OrdersFeature.State(orders: [order])
+            state.refreshDateContext(
+                now: TestEnvironment.fixedNow,
+                calendar: TestEnvironment.fixedCalendar()
+            )
+            state.load.$hasLoaded.withLock {
+                $0 = true
             }
+
+            // When
+            let view = NavigationStack {
+                OrdersRegularListContent(
+                    store: Store(initialState: state) {
+                        OrdersFeature()
+                    },
+                    language: .traditionalChinese
+                )
+            }
+                .environment(\.locale, AppLanguage.traditionalChinese.locale)
+                .environment(\.calendar, TestEnvironment.fixedCalendar())
+                .environment(\.timeZone, TestEnvironment.fixedCalendar().timeZone)
+                .environment(\.horizontalSizeClass, .regular)
+                .environment(\.verticalSizeClass, .regular)
+                .frame(width: 320, height: 768)
+
+            // Then
+            assertSnapshot(of: view, as: .image)
         }
     }
 
     /// 驗證 iPhone 篩選 sheet 搜尋不命中任何類別時，只剩「全部」列與沒有符合的類別空狀態列，畫面符合基準圖
     @Test
     func orderFilterSheet_搜尋無符合類別_符合基準圖() {
-        TestDependencies.withFixedNow {
-            // Given
-            var state = makeFilterState(categories: ["beauty", "snacks"])
-            state.filterSheetSearchText = "無此類別"
+        // Given
+        var state = makeFilterState(categories: ["beauty", "snacks"])
+        state.filterSheetSearchText = "無此類別"
 
-            // When
-            let view = OrderFilterSheet(
-                store: Store(initialState: state) {
-                    OrderFilterFeature()
-                }
-            )
-                .environment(\.locale, AppLanguage.traditionalChinese.locale)
-                .environment(\.calendar, TestDependencies.fixedCalendar)
-                .environment(\.timeZone, TestDependencies.fixedCalendar.timeZone)
-                .environment(\.horizontalSizeClass, .compact)
-                .environment(\.verticalSizeClass, .regular)
-                .frame(width: 393, height: 852)
+        // When
+        let view = OrderFilterSheet(
+            store: Store(initialState: state) {
+                OrderFilterFeature()
+            }
+        )
+            .environment(\.locale, AppLanguage.traditionalChinese.locale)
+            .environment(\.calendar, TestEnvironment.fixedCalendar())
+            .environment(\.timeZone, TestEnvironment.fixedCalendar().timeZone)
+            .environment(\.horizontalSizeClass, .compact)
+            .environment(\.verticalSizeClass, .regular)
+            .frame(width: 393, height: 852)
 
-            // Then
-            assertSnapshot(of: view, as: .image(drawHierarchyInKeyWindow: true))
-        }
+        // Then
+        assertSnapshot(of: view, as: .image(drawHierarchyInKeyWindow: true))
     }
 
     /// 驗證 iPad 類別選擇器搜尋不命中任何類別時，只剩「全部」列與沒有符合的類別空狀態列，畫面符合基準圖
     @Test
     func orderCategoryPickerSheet_搜尋無符合類別_符合基準圖() {
-        TestDependencies.withFixedNow {
-            // Given
-            var state = makeCategoryPickerState(categories: ["beauty", "snacks"])
-            state.searchText = "無此類別"
+        // Given
+        var state = makeCategoryPickerState(categories: ["beauty", "snacks"])
+        state.searchText = "無此類別"
 
-            // When
-            let view = OrderCategoryPickerSheet(
-                store: Store(initialState: state) {
-                    OrderCategoryPickerFeature()
-                }
-            )
-                .environment(\.locale, AppLanguage.traditionalChinese.locale)
-                .environment(\.calendar, TestDependencies.fixedCalendar)
-                .environment(\.timeZone, TestDependencies.fixedCalendar.timeZone)
-                .environment(\.horizontalSizeClass, .regular)
-                .environment(\.verticalSizeClass, .regular)
-                .frame(width: 540, height: 620)
+        // When
+        let view = OrderCategoryPickerSheet(
+            store: Store(initialState: state) {
+                OrderCategoryPickerFeature()
+            }
+        )
+            .environment(\.locale, AppLanguage.traditionalChinese.locale)
+            .environment(\.calendar, TestEnvironment.fixedCalendar())
+            .environment(\.timeZone, TestEnvironment.fixedCalendar().timeZone)
+            .environment(\.horizontalSizeClass, .regular)
+            .environment(\.verticalSizeClass, .regular)
+            .frame(width: 540, height: 620)
 
-            // Then
-            assertSnapshot(of: view, as: .image(drawHierarchyInKeyWindow: true))
-        }
+        // Then
+        assertSnapshot(of: view, as: .image(drawHierarchyInKeyWindow: true))
     }
 }
 
@@ -154,8 +149,8 @@ private extension SnapshotOrderFilterEmptyStatesTests {
             ),
             committedFilterSelection: OrderFilterSelection(),
             dateContext: OrderDateContext(
-                now: TestDependencies.fixedNow,
-                calendar: TestDependencies.fixedCalendar
+                now: TestEnvironment.fixedNow,
+                calendar: TestEnvironment.fixedCalendar()
             )
         )
     }
@@ -173,8 +168,8 @@ private extension SnapshotOrderFilterEmptyStatesTests {
             ),
             committedCategories: [],
             dateContext: OrderDateContext(
-                now: TestDependencies.fixedNow,
-                calendar: TestDependencies.fixedCalendar
+                now: TestEnvironment.fixedNow,
+                calendar: TestEnvironment.fixedCalendar()
             )
         )
     }

@@ -13,6 +13,7 @@ import Testing
 
 /// `OrdersFeature` 的單元測試，以 TestStore 逐步驗證表單開關轉場中的失敗通知暫存與呈現
 @MainActor
+@Suite(.dependencies(TestEnvironment.fixDateEnvironment))
 struct OrdersFeatureFailureTimingTests {
 
     /// 驗證三種表單開啟中收到寫入失敗的通知時，表單保持開著，通知暫存在 `pendingNotice` 等待關閉
@@ -25,15 +26,12 @@ struct OrdersFeatureFailureTimingTests {
         let destination = makeTimingDestination(sheet)
         var initial = OrdersFeature.State()
         initial.refreshDateContext(
-            now: TestDependencies.fixedNow,
-            calendar: TestDependencies.fixedCalendar
+            now: TestEnvironment.fixedNow,
+            calendar: TestEnvironment.fixedCalendar()
         )
         initial.presentation.destination = destination
         let store = TestStore(initialState: initial) {
             OrdersFeature()
-        } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
         }
 
         // When
@@ -55,16 +53,13 @@ struct OrdersFeatureFailureTimingTests {
         let notice = OrdersPresentationFeatureTestSupport.failureNotice("第一則失敗")
         var initial = OrdersFeature.State()
         initial.refreshDateContext(
-            now: TestDependencies.fixedNow,
-            calendar: TestDependencies.fixedCalendar
+            now: TestEnvironment.fixedNow,
+            calendar: TestEnvironment.fixedCalendar()
         )
         initial.presentation.destination = makeTimingDestination(sheet)
         initial.presentation.queue.pendingNotice = notice
         let store = TestStore(initialState: initial) {
             OrdersFeature()
-        } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
         }
 
         // When
@@ -85,15 +80,12 @@ struct OrdersFeatureFailureTimingTests {
         let notice = OrdersPresentationFeatureTestSupport.failureNotice("第一則失敗")
         var initial = OrdersFeature.State()
         initial.refreshDateContext(
-            now: TestDependencies.fixedNow,
-            calendar: TestDependencies.fixedCalendar
+            now: TestEnvironment.fixedNow,
+            calendar: TestEnvironment.fixedCalendar()
         )
         initial.presentation.notice = notice
         let store = TestStore(initialState: initial) {
             OrdersFeature()
-        } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
         }
 
         // When
@@ -113,16 +105,13 @@ struct OrdersFeatureFailureTimingTests {
         let notice = OrdersPresentationFeatureTestSupport.failureNotice("第二則失敗")
         var initial = OrdersFeature.State()
         initial.refreshDateContext(
-            now: TestDependencies.fixedNow,
-            calendar: TestDependencies.fixedCalendar
+            now: TestEnvironment.fixedNow,
+            calendar: TestEnvironment.fixedCalendar()
         )
         initial.presentation.queue.isFormClosing = true
         initial.presentation.queue.pendingNotice = previousNotice
         let store = TestStore(initialState: initial) {
             OrdersFeature()
-        } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
         }
 
         // When
@@ -141,16 +130,13 @@ struct OrdersFeatureFailureTimingTests {
         let notice = OrdersPresentationFeatureTestSupport.failureNotice("第二則失敗")
         var initial = OrdersFeature.State()
         initial.refreshDateContext(
-            now: TestDependencies.fixedNow,
-            calendar: TestDependencies.fixedCalendar
+            now: TestEnvironment.fixedNow,
+            calendar: TestEnvironment.fixedCalendar()
         )
         initial.presentation.queue.isFormClosing = true
         initial.presentation.queue.pendingNotice = notice
         let store = TestStore(initialState: initial) {
             OrdersFeature()
-        } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
         }
 
         // When
@@ -198,9 +184,7 @@ private extension OrdersFeatureFailureTimingTests {
     func makeTimingDestination(_ sheet: FormSheet) -> OrdersPresentationFeature.Destination.State {
         switch sheet {
         case .edit:
-            return .edit(
-                OrderEditFeature.State(id: UUID(0), currentDate: TestDependencies.fixedNow)
-            )
+            return .edit(OrderEditFeature.State(id: UUID(0), currentDate: TestEnvironment.fixedNow))
 
         case .merge:
             return withDependencies {
@@ -211,8 +195,8 @@ private extension OrdersFeatureFailureTimingTests {
                         primary: LedgerOrder.fixture(id: "A"),
                         orders: [],
                         dateContext: OrderDateContext(
-                            now: TestDependencies.fixedNow,
-                            calendar: TestDependencies.fixedCalendar
+                            now: TestEnvironment.fixedNow,
+                            calendar: TestEnvironment.fixedCalendar()
                         )
                     )
                 )

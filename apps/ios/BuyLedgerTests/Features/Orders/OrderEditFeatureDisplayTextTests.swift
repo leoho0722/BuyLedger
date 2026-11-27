@@ -25,7 +25,7 @@ struct OrderEditFeatureDisplayTextTests {
     ])
     func itemQuantityDisplayText_語言與數量不同_保留標籤和數字(testCase: QuantityDisplayCase) {
         // Given
-        let state = OrderEditFeature.State(id: UUID(0), currentDate: TestDependencies.fixedNow)
+        let state = OrderEditFeature.State(id: UUID(0), currentDate: TestEnvironment.fixedNow)
         let locale = Locale(identifier: testCase.localeIdentifier)
 
         // When
@@ -63,7 +63,7 @@ struct OrderEditFeatureDisplayTextTests {
     ])
     func itemDetailsTitle_語言與草稿幣別不同_保留標題和幣別(testCase: ItemDetailsTitleCase) {
         // Given
-        var state = OrderEditFeature.State(id: UUID(0), currentDate: TestDependencies.fixedNow)
+        var state = OrderEditFeature.State(id: UUID(0), currentDate: TestEnvironment.fixedNow)
         state.draft.currency = testCase.currency
         let locale = Locale(identifier: testCase.localeIdentifier)
 
@@ -91,7 +91,7 @@ struct OrderEditFeatureDisplayTextTests {
     ])
     func orderDateTimestampText_注入東十四區行事曆_顯示當地訂單時間(testCase: OrderDateTimestampCase) throws {
         // Given
-        var calendar = TestDependencies.fixedCalendar
+        var calendar = TestEnvironment.fixedCalendar()
         calendar.timeZone = try #require(TimeZone(identifier: "Pacific/Kiritimati"))
         let components = DateComponents(
             year: 2026,
@@ -106,7 +106,7 @@ struct OrderEditFeatureDisplayTextTests {
             original: LedgerOrder.fixture(date: date),
             id: UUID(0),
             options: OrderEditOptions(calendar: calendar),
-            currentDate: TestDependencies.fixedNow
+            currentDate: TestEnvironment.fixedNow
         )
         let locale = Locale(identifier: testCase.localeIdentifier)
 
@@ -133,7 +133,7 @@ struct OrderEditFeatureDisplayTextTests {
     ])
     func feeRateInputMessage_各語言_顯示相符說明(testCase: FeeRateMessageCase) {
         // Given
-        let state = OrderEditFeature.State(id: UUID(0), currentDate: TestDependencies.fixedNow)
+        let state = OrderEditFeature.State(id: UUID(0), currentDate: TestEnvironment.fixedNow)
         let locale = testCase.language.locale
 
         // When

@@ -90,7 +90,7 @@ struct OrderWritesFeatureReceiptTests {
             calls.withValue {
                 $0.append(order)
             }
-            throw .saveFailed(underlying: TestDependencies.makeUnderlyingError(message: "receipt"))
+            throw .saveFailed(underlying: TestErrors.makeUnderlyingError(message: "receipt"))
         }
         let store = TestStore(initialState: initial) {
             OrderWritesFeature()

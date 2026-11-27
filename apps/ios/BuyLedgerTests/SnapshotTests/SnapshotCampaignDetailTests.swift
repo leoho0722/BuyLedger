@@ -31,50 +31,46 @@ struct SnapshotCampaignDetailTests {
     /// 驗證一般開團詳情顯示結單日與訂購提醒時間，並列出已全數收款與仍有未收款的客戶分貨，畫面符合基準圖
     @Test
     func campaignDetailView_一般開團含提醒_符合基準圖() {
-        TestDependencies.withFixedNow {
-            // Given
-            let state = makeDetailState()
+        // Given
+        let state = makeDetailState()
 
-            // When
-            let view = NavigationStack {
-                CampaignDetailView(
-                    store: Store(initialState: state) {
-                        EmptyReducer()
-                    }
-                )
-            }
-                .environment(\.locale, AppLanguage.traditionalChinese.locale)
-                .frame(width: 393, height: 1_800)
-
-            // Then
-            assertSnapshot(of: view, as: .image(drawHierarchyInKeyWindow: true))
+        // When
+        let view = NavigationStack {
+            CampaignDetailView(
+                store: Store(initialState: state) {
+                    EmptyReducer()
+                }
+            )
         }
+            .environment(\.locale, AppLanguage.traditionalChinese.locale)
+            .frame(width: 393, height: 1_800)
+
+        // Then
+        assertSnapshot(of: view, as: .image(drawHierarchyInKeyWindow: true))
     }
 
     /// 驗證開啟只看未收款後，分貨區只留下仍有未收款的客戶，已全數收款的客戶不顯示，畫面符合基準圖
     @Test
     func campaignDetailView_只看未收款_符合基準圖() {
-        TestDependencies.withFixedNow {
-            // Given
-            let state = makeDetailState()
-            state.$isShowingUnpaidOnly.withLock {
-                $0 = true
-            }
-
-            // When
-            let view = NavigationStack {
-                CampaignDetailView(
-                    store: Store(initialState: state) {
-                        EmptyReducer()
-                    }
-                )
-            }
-                .environment(\.locale, AppLanguage.traditionalChinese.locale)
-                .frame(width: 393, height: 1_800)
-
-            // Then
-            assertSnapshot(of: view, as: .image(drawHierarchyInKeyWindow: true))
+        // Given
+        let state = makeDetailState()
+        state.$isShowingUnpaidOnly.withLock {
+            $0 = true
         }
+
+        // When
+        let view = NavigationStack {
+            CampaignDetailView(
+                store: Store(initialState: state) {
+                    EmptyReducer()
+                }
+            )
+        }
+            .environment(\.locale, AppLanguage.traditionalChinese.locale)
+            .frame(width: 393, height: 1_800)
+
+        // Then
+        assertSnapshot(of: view, as: .image(drawHierarchyInKeyWindow: true))
     }
 
     /// 驗證編輯既有開團時，備註區段帶入開團備註，畫面符合基準圖
@@ -83,20 +79,18 @@ struct SnapshotCampaignDetailTests {
     /// - Note: 於 key window 渲染，與訂單編輯區段一致
     @Test
     func campaignEditNotesSection_編輯既有開團_符合基準圖() {
-        TestDependencies.withFixedNow {
-            // Given
-            let campaign = detailCampaign
+        // Given
+        let campaign = detailCampaign
 
-            // When
-            let view = SnapshotSectionView {
-                CampaignEditNotesSection(notes: .constant(campaign.notes), focusedField: $0)
-            }
-                .environment(\.locale, AppLanguage.traditionalChinese.locale)
-                .frame(width: 393, height: 200)
-
-            // Then
-            assertSnapshot(of: view, as: .image(drawHierarchyInKeyWindow: true))
+        // When
+        let view = SnapshotSectionView {
+            CampaignEditNotesSection(notes: .constant(campaign.notes), focusedField: $0)
         }
+            .environment(\.locale, AppLanguage.traditionalChinese.locale)
+            .frame(width: 393, height: 200)
+
+        // Then
+        assertSnapshot(of: view, as: .image(drawHierarchyInKeyWindow: true))
     }
 }
 
@@ -153,7 +147,7 @@ private extension SnapshotCampaignDetailTests {
                 campaign.id: CampaignReminderLink(
                     eventIdentifier: "event-campaign-detail",
                     // 提醒時間早於結單日，位於固定現在時間後 2 天又 9 小時
-                    reminderTimestamp: TestDependencies.fixedNow
+                    reminderTimestamp: TestEnvironment.fixedNow
                         .addingTimeInterval((2 * 24 + 9) * 3_600)
                 ),
             ]),

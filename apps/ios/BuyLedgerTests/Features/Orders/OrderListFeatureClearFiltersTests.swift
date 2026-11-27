@@ -12,6 +12,7 @@ import Testing
 
 /// `OrderListFeature` 的單元測試，以 `TestStore` 逐步驗證清除篩選的重設與結果顯示
 @MainActor
+@Suite(.dependencies(TestEnvironment.fixDateEnvironment))
 struct OrderListFeatureClearFiltersTests {
 
     /// 驗證清除三項篩選後，`purchased` 狀態與 Alice 搜尋保留，結果列出符合條件的訂單，且不委派任何請求
@@ -24,9 +25,6 @@ struct OrderListFeatureClearFiltersTests {
         try #require(state.filteredOrders.map(\.id) == ["matched"])
         let store = TestStore(initialState: state) {
             OrderListFeature()
-        } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
         }
 
         // When
@@ -64,9 +62,6 @@ struct OrderListFeatureClearFiltersTests {
         state.selectedPaymentMethod = filterCase.paymentMethod
         let store = TestStore(initialState: state) {
             OrderListFeature()
-        } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
         }
 
         // When
@@ -101,9 +96,6 @@ struct OrderListFeatureClearFiltersTests {
         state.selectedPaymentMethod = nil
         let store = TestStore(initialState: state) {
             OrderListFeature()
-        } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
         }
 
         // When
@@ -120,15 +112,12 @@ struct OrderListFeatureClearFiltersTests {
     func clearFiltersTapped_類別變更後清除_顯示全部訂單且不委派() async {
         // Given
         var state = OrderListFeatureTestSupport.makeState(orders: [
-            LedgerOrder.fixture(id: "A", date: TestDependencies.fixedNow, categories: ["beauty"]),
-            LedgerOrder.fixture(id: "B", date: TestDependencies.fixedNow, categories: ["books"]),
+            LedgerOrder.fixture(id: "A", date: TestEnvironment.fixedNow, categories: ["beauty"]),
+            LedgerOrder.fixture(id: "B", date: TestEnvironment.fixedNow, categories: ["books"]),
         ])
         state.selectedCategories = ["beauty"]
         let store = TestStore(initialState: state) {
             OrderListFeature()
-        } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
         }
 
         // When
@@ -149,7 +138,7 @@ struct OrderListFeatureClearFiltersTests {
                 id: "wrongStatus",
                 customer: LedgerCustomer(name: "Alice", initials: "AL", tier: .regular),
                 status: .quoting,
-                date: TestDependencies.fixedNow,
+                date: TestEnvironment.fixedNow,
                 categories: ["beauty"],
                 paymentMethod: "現金"
             ),
@@ -157,7 +146,7 @@ struct OrderListFeatureClearFiltersTests {
                 id: "wrongCustomer",
                 customer: LedgerCustomer(name: "Bob", initials: "BO", tier: .regular),
                 status: .purchased,
-                date: TestDependencies.fixedNow,
+                date: TestEnvironment.fixedNow,
                 categories: ["beauty"],
                 paymentMethod: "現金"
             ),
@@ -169,9 +158,6 @@ struct OrderListFeatureClearFiltersTests {
         state.selectedPaymentMethod = "現金"
         let store = TestStore(initialState: state) {
             OrderListFeature()
-        } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
         }
 
         // When
@@ -197,19 +183,19 @@ struct OrderListFeatureClearFiltersTests {
         let orders = Shared<[LedgerOrder]>(value: [
             LedgerOrder.fixture(
                 id: "removed",
-                date: TestDependencies.fixedNow,
+                date: TestEnvironment.fixedNow,
                 categories: ["beauty"]
             ),
         ])
         var state = OrderListFeature.State(orders: SharedReader(orders))
         state.$lookupCatalog = SharedReader(value: LookupCatalog())
         state.dateContext = OrderDateContext(
-            now: TestDependencies.fixedNow,
-            calendar: TestDependencies.fixedCalendar
+            now: TestEnvironment.fixedNow,
+            calendar: TestEnvironment.fixedCalendar()
         )
         state.selectedCategories = ["beauty"]
         orders.withLock {
-            $0 = [LedgerOrder.fixture(id: "remaining", date: TestDependencies.fixedNow)]
+            $0 = [LedgerOrder.fixture(id: "remaining", date: TestEnvironment.fixedNow)]
         }
         try #require(state.availableCategories == [])
         try #require(state.selectedCategories == ["beauty"])
@@ -217,9 +203,6 @@ struct OrderListFeatureClearFiltersTests {
         try #require(state.committedFilterSelection.isActive == true)
         let store = TestStore(initialState: state) {
             OrderListFeature()
-        } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
         }
 
         // When

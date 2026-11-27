@@ -132,7 +132,7 @@ struct OrderServiceMergeTests {
         mock.mode = .writeFailureAfterBody(
             error: OrderError.storage(
                 .fetchFailed(
-                    underlying: TestDependencies.makeUnderlyingError(message: "write failure")
+                    underlying: TestErrors.makeUnderlyingError(message: "write failure")
                 )
             )
         )

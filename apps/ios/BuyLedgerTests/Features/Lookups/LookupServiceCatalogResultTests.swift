@@ -159,7 +159,7 @@ struct LookupServiceCatalogResultTests {
         _ = try await service.addItem(.category, LookupItemAddition(name: "Apple", flags: .none))
         mock.mode = .writeFailureAfterBody(
             error: PersistenceError.fetchFailed(
-                underlying: TestDependencies.makeUnderlyingError(
+                underlying: TestErrors.makeUnderlyingError(
                     message: "lookup catalog read failed"
                 )
             )

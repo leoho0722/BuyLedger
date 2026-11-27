@@ -37,7 +37,7 @@ struct InsightsFeatureScreenStateTests {
         state.loadState = .loading
         state.dateContext = InsightsDateContext(
             now: try Self.utcDate("2026-05-12 10:00"),
-            calendar: TestDependencies.fixedCalendar
+            calendar: TestEnvironment.fixedCalendar()
         )
 
         // When
@@ -88,7 +88,7 @@ struct InsightsFeatureScreenStateTests {
         state.loadState = .loaded
         state.dateContext = InsightsDateContext(
             now: try Self.utcDate("2026-05-12 10:00"),
-            calendar: TestDependencies.fixedCalendar
+            calendar: TestEnvironment.fixedCalendar()
         )
 
         // When
@@ -109,7 +109,7 @@ struct InsightsFeatureScreenStateTests {
         state.orders = try Self.sampleOrders()
         state.dateContext = InsightsDateContext(
             now: try Self.utcDate("2026-05-12 10:00"),
-            calendar: TestDependencies.fixedCalendar
+            calendar: TestEnvironment.fixedCalendar()
         )
 
         // When
@@ -133,14 +133,14 @@ struct InsightsFeatureScreenStateTests {
         state.insightsDateRange = .thirtyDays
         state.dateContext = InsightsDateContext(
             now: try Self.utcDate("2026-05-12 23:50"),
-            calendar: TestDependencies.fixedCalendar
+            calendar: TestEnvironment.fixedCalendar()
         )
         let labelBeforeMidnight = state.stats?.trendBuckets.last?.label
 
         // When
         state.refreshDateContext(
             now: try Self.utcDate("2026-05-13 00:00"),
-            calendar: TestDependencies.fixedCalendar
+            calendar: TestEnvironment.fixedCalendar()
         )
 
         // Then
@@ -155,14 +155,14 @@ struct InsightsFeatureScreenStateTests {
     func stats_切換分析期間_走勢與期間總獲利依新期間重算() throws {
         // Given
         let recordedContext = InsightsDateContext(
-            now: TestDependencies.fixedNow,
-            calendar: TestDependencies.fixedCalendar
+            now: TestEnvironment.fixedNow,
+            calendar: TestEnvironment.fixedCalendar()
         )
         let fortyDaysAgo = try #require(
-            TestDependencies.fixedCalendar.date(
+            TestEnvironment.fixedCalendar().date(
                 byAdding: .day,
                 value: -40,
-                to: TestDependencies.fixedNow
+                to: TestEnvironment.fixedNow
             )
         )
         var state = InsightsFeature.State()
@@ -172,7 +172,7 @@ struct InsightsFeatureScreenStateTests {
             InsightsStatsTestSupport.makeOrder(
                 id: "today",
                 status: .delivered,
-                date: TestDependencies.fixedNow,
+                date: TestEnvironment.fixedNow,
                 charged: 1_000
             ),
             InsightsStatsTestSupport.makeOrder(
@@ -198,8 +198,8 @@ struct InsightsFeatureScreenStateTests {
     func stats_訂單改變_總獲利立即重算() {
         // Given
         let recordedContext = InsightsDateContext(
-            now: TestDependencies.fixedNow,
-            calendar: TestDependencies.fixedCalendar
+            now: TestEnvironment.fixedNow,
+            calendar: TestEnvironment.fixedCalendar()
         )
         var state = InsightsFeature.State()
         state.loadState = .loaded
@@ -208,7 +208,7 @@ struct InsightsFeatureScreenStateTests {
             InsightsStatsTestSupport.makeOrder(
                 id: "A",
                 status: .delivered,
-                date: TestDependencies.fixedNow,
+                date: TestEnvironment.fixedNow,
                 charged: 1_000
             ),
         ]
@@ -219,7 +219,7 @@ struct InsightsFeatureScreenStateTests {
             InsightsStatsTestSupport.makeOrder(
                 id: "B",
                 status: .delivered,
-                date: TestDependencies.fixedNow,
+                date: TestEnvironment.fixedNow,
                 charged: 500
             )
         )
@@ -234,8 +234,8 @@ struct InsightsFeatureScreenStateTests {
     func campaignRanks_開團改變_每團毛利排行依最新開團重算() {
         // Given
         let recordedContext = InsightsDateContext(
-            now: TestDependencies.fixedNow,
-            calendar: TestDependencies.fixedCalendar
+            now: TestEnvironment.fixedNow,
+            calendar: TestEnvironment.fixedCalendar()
         )
         var state = InsightsFeature.State()
         state.loadState = .loaded
@@ -253,14 +253,14 @@ struct InsightsFeatureScreenStateTests {
             InsightsStatsTestSupport.makeOrder(
                 id: "O1",
                 status: .delivered,
-                date: TestDependencies.fixedNow,
+                date: TestEnvironment.fixedNow,
                 charged: 500,
                 campaignNames: ["A團"]
             ),
             InsightsStatsTestSupport.makeOrder(
                 id: "O2",
                 status: .delivered,
-                date: TestDependencies.fixedNow,
+                date: TestEnvironment.fixedNow,
                 charged: 2_000,
                 campaignNames: ["B團"]
             ),

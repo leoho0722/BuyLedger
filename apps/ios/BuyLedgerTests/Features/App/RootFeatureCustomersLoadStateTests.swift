@@ -13,6 +13,7 @@ import Testing
 
 /// `RootFeature` 的單元測試，以 TestStore 驗證訂單載入結果同步到更多頁與已推入的客戶頁
 @MainActor
+@Suite(.dependencies(TestEnvironment.fixDateEnvironment))
 struct RootFeatureCustomersLoadStateTests {
 
     /// 驗證訂單讀取失敗時，更多頁投影與已推入的客戶頁在同次回應中讀到相同的失敗原因
@@ -21,14 +22,11 @@ struct RootFeatureCustomersLoadStateTests {
         // Given
         let initial = makeInitialState()
         let error = PersistenceError.fetchFailed(
-            underlying: TestDependencies.makeUnderlyingError(message: "orders")
+            underlying: TestErrors.makeUnderlyingError(message: "orders")
         )
         let outcome = OrdersLoadFeature.Outcome(orders: .failure(error))
         let store = TestStore(initialState: initial) {
             RootFeature()
-        } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
         }
 
         // When
@@ -67,9 +65,6 @@ struct RootFeatureCustomersLoadStateTests {
         let outcome = OrdersLoadFeature.Outcome(orders: .success([]))
         let store = TestStore(initialState: initial) {
             RootFeature()
-        } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
         }
 
         // When

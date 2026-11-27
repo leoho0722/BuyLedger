@@ -23,8 +23,8 @@ struct OrdersFeatureMergeSaveTests {
         // Given
         var state = OrdersFeature.State(orders: LedgerOrder.sampleOrders)
         state.refreshDateContext(
-            now: TestDependencies.fixedNow,
-            calendar: TestDependencies.fixedCalendar
+            now: TestEnvironment.fixedNow,
+            calendar: TestEnvironment.fixedCalendar()
         )
         let primaryID = "BL-2604-018"
         let secondaryID = "BL-2604-012"
@@ -34,14 +34,14 @@ struct OrdersFeatureMergeSaveTests {
             customer: LedgerCustomer(name: "林書宇", initials: "SY", tier: .vip),
             status: .quoting,
             currency: .twd,
-            date: TestDependencies.fixedNow,
+            date: TestEnvironment.fixedNow,
             chargedAmount: 17_480,
             orderSource: "IG",
             categories: ["美妝", "服飾"],
             paymentMethod: "",
             mergedSourceIDs: [primaryID, secondaryID]
         )
-        var draft = OrderEditFeature.State(id: UUID(0), currentDate: TestDependencies.fixedNow)
+        var draft = OrderEditFeature.State(id: UUID(0), currentDate: TestEnvironment.fixedNow)
         draft.draft.customerName = "林書宇"
         draft.draft.orderSource = "IG"
         draft.draft.categories = ["美妝", "服飾"]
@@ -116,8 +116,8 @@ struct OrdersFeatureMergeSaveTests {
         // Given
         var state = OrdersFeature.State(orders: LedgerOrder.sampleOrders)
         state.refreshDateContext(
-            now: TestDependencies.fixedNow,
-            calendar: TestDependencies.fixedCalendar
+            now: TestEnvironment.fixedNow,
+            calendar: TestEnvironment.fixedCalendar()
         )
         let primaryID = "BL-2604-018"
         let secondaryID = "BL-2604-012"
@@ -128,7 +128,7 @@ struct OrdersFeatureMergeSaveTests {
             customer: LedgerCustomer(name: "林書宇", initials: "SY", tier: .vip),
             status: .quoting,
             currency: .twd,
-            date: TestDependencies.fixedNow,
+            date: TestEnvironment.fixedNow,
             chargedAmount: 17_480,
             orderSource: "IG",
             categories: ["美妝", "服飾"],
@@ -136,7 +136,7 @@ struct OrdersFeatureMergeSaveTests {
             photos: keptPhotos,
             mergedSourceIDs: [primaryID, secondaryID]
         )
-        var draft = OrderEditFeature.State(id: UUID(0), currentDate: TestDependencies.fixedNow)
+        var draft = OrderEditFeature.State(id: UUID(0), currentDate: TestEnvironment.fixedNow)
         draft.draft.customerName = "林書宇"
         draft.draft.orderSource = "IG"
         draft.draft.categories = ["美妝", "服飾"]
@@ -204,14 +204,14 @@ struct OrdersFeatureMergeSaveTests {
         // Given
         var state = OrdersFeature.State(orders: LedgerOrder.sampleOrders)
         state.refreshDateContext(
-            now: TestDependencies.fixedNow,
-            calendar: TestDependencies.fixedCalendar
+            now: TestEnvironment.fixedNow,
+            calendar: TestEnvironment.fixedCalendar()
         )
         var draft = OrderEditFeature.State(
             id: UUID(0),
-            currentDate: TestDependencies.fixedNow,
+            currentDate: TestEnvironment.fixedNow,
             prefill: OrderEditFeature.State.Prefill(
-                draft: OrderDraft(original: nil, currentDate: TestDependencies.fixedNow),
+                draft: OrderDraft(original: nil, currentDate: TestEnvironment.fixedNow),
                 mergeSourceIDs: ["BL-2604-018", "BL-2604-012"],
                 keptPhotos: []
             )

@@ -865,7 +865,7 @@ struct QuoteFeatureTests {
         // Given
         let failingFetchLatest: ExchangeRateService.FetchLatest = { _ throws(APIError) in
             throw .transport(
-                underlying: TestDependencies.makeUnderlyingError(message: "network unavailable")
+                underlying: TestErrors.makeUnderlyingError(message: "network unavailable")
             )
         }
         let store = TestStore(initialState: QuoteFeature.State()) {

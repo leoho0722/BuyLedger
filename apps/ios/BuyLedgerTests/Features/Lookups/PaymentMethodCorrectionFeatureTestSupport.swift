@@ -74,8 +74,6 @@ extension PaymentMethodCorrectionFeatureTestSupport {
         return TestStore(initialState: initialState) {
             PaymentMethodCorrectionFeature()
         } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
             if let countOrdersResult {
                 $0.lookupService.countOrders = { _ in
                     countOrdersResult

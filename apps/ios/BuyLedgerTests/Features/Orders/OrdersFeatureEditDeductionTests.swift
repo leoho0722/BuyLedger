@@ -173,9 +173,9 @@ private extension OrdersFeatureEditDeductionTests {
                         isCashOnDelivery: false
                     ),
                 ],
-                calendar: TestDependencies.fixedCalendar
+                calendar: TestEnvironment.fixedCalendar()
             ),
-            currentDate: TestDependencies.fixedNow
+            currentDate: TestEnvironment.fixedNow
         )
     }
 
@@ -191,8 +191,8 @@ private extension OrdersFeatureEditDeductionTests {
     ) -> OrdersFeature.State {
         var state = OrdersFeature.State(orders: [original])
         state.refreshDateContext(
-            now: TestDependencies.fixedNow,
-            calendar: TestDependencies.fixedCalendar
+            now: TestEnvironment.fixedNow,
+            calendar: TestEnvironment.fixedCalendar()
         )
         state.presentation.destination = .edit(edit)
         return state

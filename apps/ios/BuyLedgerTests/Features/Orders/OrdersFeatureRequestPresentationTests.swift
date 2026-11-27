@@ -25,7 +25,7 @@ struct OrdersFeatureRequestPresentationTests {
         ])
         let context = OrderDateContext(
             now: OrdersFeatureTestSupport.now,
-            calendar: OrdersFeatureTestSupport.calendar
+            calendar: TestEnvironment.fixedCalendar()
         )
 
         // When
@@ -40,7 +40,7 @@ struct OrdersFeatureRequestPresentationTests {
         #expect(edit.draft.chargedAmount == 1_500)
         #expect(edit.draft.currency == .twd)
         #expect(!edit.isMergeContext)
-        #expect(edit.calendar == OrdersFeatureTestSupport.calendar)
+        #expect(edit.calendar == TestEnvironment.fixedCalendar())
     }
 
     /// 驗證識別值與日期脈絡齊備時，新增請求呈現空白表單，幣別採用狀態的 `defaultCurrency`
@@ -53,7 +53,7 @@ struct OrdersFeatureRequestPresentationTests {
         state.defaultCurrency = .usd
         let context = OrderDateContext(
             now: OrdersFeatureTestSupport.now,
-            calendar: OrdersFeatureTestSupport.calendar
+            calendar: TestEnvironment.fixedCalendar()
         )
 
         // When
@@ -98,10 +98,10 @@ struct OrdersFeatureRequestPresentationTests {
         var state = makeMergeState()
         state.list.dateContext = OrderDateContext(
             now: OrdersFeatureTestSupport.now,
-            calendar: OrdersFeatureTestSupport.calendar
+            calendar: TestEnvironment.fixedCalendar()
         )
         let passedNow = Date(timeIntervalSince1970: 1_790_000_000)
-        let passed = OrderDateContext(now: passedNow, calendar: OrdersFeatureTestSupport.calendar)
+        let passed = OrderDateContext(now: passedNow, calendar: TestEnvironment.fixedCalendar())
 
         // When
         let outcome = withDependencies {
@@ -127,7 +127,7 @@ struct OrdersFeatureRequestPresentationTests {
         // Given
         let state = makeMergeState()
         let passedNow = Date(timeIntervalSince1970: 1_790_000_000)
-        let passed = OrderDateContext(now: passedNow, calendar: OrdersFeatureTestSupport.calendar)
+        let passed = OrderDateContext(now: passedNow, calendar: TestEnvironment.fixedCalendar())
 
         // When
         let outcome = withDependencies {
@@ -186,7 +186,7 @@ struct OrdersFeatureRequestPresentationTests {
         )
         state.list.dateContext = OrderDateContext(
             now: OrdersFeatureTestSupport.now,
-            calendar: OrdersFeatureTestSupport.calendar
+            calendar: TestEnvironment.fixedCalendar()
         )
 
         // When

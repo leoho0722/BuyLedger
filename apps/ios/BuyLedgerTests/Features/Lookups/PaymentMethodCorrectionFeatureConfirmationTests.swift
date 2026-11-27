@@ -13,6 +13,7 @@ import Testing
 
 /// `PaymentMethodCorrectionFeature` 的單元測試，涵蓋需要使用者確認的情境，以 TestStore 逐步驗證請求、確認、取消與交錯請求
 @MainActor
+@Suite(.dependencies(TestEnvironment.fixDateEnvironment))
 struct PaymentMethodCorrectionFeatureConfirmationTests {
 
     // MARK: - Properties
@@ -20,7 +21,7 @@ struct PaymentMethodCorrectionFeatureConfirmationTests {
     /// 只開一種分類、與目錄中 `.none` 不同的三組旗標與預期受影響筆數
     ///
     /// - Note: `nonisolated` 讓 `@Test(arguments:)` 在隔離測試方法前讀取案例
-    nonisolated static let changedFlagScenarios: [ChangedFlagScenario] = [
+    nonisolated private static let changedFlagScenarios: [ChangedFlagScenario] = [
         ChangedFlagScenario(
             flags: PaymentMethodFlags(
                 isCardless: true,
@@ -221,8 +222,6 @@ struct PaymentMethodCorrectionFeatureConfirmationTests {
             let store = TestStore(initialState: initialState) {
                 PaymentMethodCorrectionFeature()
             } withDependencies: {
-                $0.date = .constant(TestDependencies.fixedNow)
-                $0.calendar = TestDependencies.fixedCalendar
                 $0.lookupService.countOrders = { name in
                     if name == "方式A" {
                         var iterator = responsesA.stream.makeAsyncIterator()

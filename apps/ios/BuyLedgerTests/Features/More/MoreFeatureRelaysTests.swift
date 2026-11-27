@@ -13,6 +13,7 @@ import Testing
 
 /// `MoreFeature` 的單元測試，以 `TestStore` 驗證更多頁如何把子頁面的要求與結果轉給 Root
 @MainActor
+@Suite(.dependencies(TestEnvironment.fixDateEnvironment))
 struct MoreFeatureRelaysTests {
 
     /// 驗證客戶頁出現時的載入要求原樣送給 Root，更多頁本身不載入資料，也不改動訂單投影
@@ -30,9 +31,6 @@ struct MoreFeatureRelaysTests {
         )
         let store = TestStore(initialState: initial) {
             MoreFeature()
-        } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
         }
 
         // When
@@ -80,9 +78,6 @@ struct MoreFeatureRelaysTests {
 
         let store = TestStore(initialState: initial) {
             MoreFeature()
-        } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
         }
 
         // When
@@ -113,9 +108,6 @@ struct MoreFeatureRelaysTests {
         }
         let store = TestStore(initialState: initial) {
             MoreFeature()
-        } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
         }
         let rename = LookupItemRename(oldName: "美妝", newName: "彩妝")
 
@@ -143,9 +135,6 @@ struct MoreFeatureRelaysTests {
         }
         let store = TestStore(initialState: initial) {
             MoreFeature()
-        } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
         }
         let rename = LookupItemRename(oldName: "蝦皮", newName: "蝦皮購物")
 
@@ -173,9 +162,6 @@ struct MoreFeatureRelaysTests {
         }
         let store = TestStore(initialState: initial) {
             MoreFeature()
-        } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
         }
         let plan = PaymentMethodEditPlan(
             originalName: "匯款",
@@ -222,8 +208,6 @@ struct MoreFeatureRelaysTests {
         let store = TestStore(initialState: initial) {
             MoreFeature()
         } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
             $0.settingsService.save = { snapshot in
                 saved.withValue {
                     $0.append(snapshot)
@@ -258,9 +242,6 @@ struct MoreFeatureRelaysTests {
         initial.catalog.hasLoaded = true
         let store = TestStore(initialState: initial) {
             MoreFeature()
-        } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
         }
 
         // When
@@ -284,9 +265,6 @@ struct MoreFeatureRelaysTests {
         }
         let store = TestStore(initialState: initial) {
             MoreFeature()
-        } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
         }
 
         // When
@@ -316,8 +294,6 @@ struct MoreFeatureRelaysTests {
         let store = TestStore(initialState: initial) {
             MoreFeature()
         } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
             $0.lookupService.addItem = { _, _ in
                 var iterator = release.stream.makeAsyncIterator()
                 _ = await iterator.next()
@@ -360,9 +336,6 @@ struct MoreFeatureRelaysTests {
         )
         let store = TestStore(initialState: initial) {
             MoreFeature()
-        } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
         }
 
         // When

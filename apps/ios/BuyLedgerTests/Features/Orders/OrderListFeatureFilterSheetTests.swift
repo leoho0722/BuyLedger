@@ -13,6 +13,7 @@ import Testing
 
 /// `OrderListFeature` 的單元測試，以 `TestStore` 逐步驗證篩選面板的開啟、套用、取消與捨棄確認
 @MainActor
+@Suite(.dependencies(TestEnvironment.fixDateEnvironment))
 struct OrderListFeatureFilterSheetTests {
 
     /// 驗證關閉篩選面板時，清單的目的地清空，篩選面板的狀態一併移除
@@ -23,9 +24,6 @@ struct OrderListFeatureFilterSheetTests {
         state.destination = .filterSheet(OrderFilterFeatureTestSupport.makeState(for: state))
         let store = TestStore(initialState: state) {
             OrderListFeature()
-        } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
         }
 
         // When
@@ -47,9 +45,6 @@ struct OrderListFeatureFilterSheetTests {
         )
         let store = TestStore(initialState: state) {
             OrderListFeature()
-        } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
         }
 
         // When
@@ -87,9 +82,6 @@ struct OrderListFeatureFilterSheetTests {
 
         let store = TestStore(initialState: state) {
             OrderListFeature()
-        } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
         }
 
         // When
@@ -114,8 +106,8 @@ struct OrderListFeatureFilterSheetTests {
         // Given
         var state = OrdersFeature.State()
         state.refreshDateContext(
-            now: TestDependencies.fixedNow,
-            calendar: TestDependencies.fixedCalendar
+            now: TestEnvironment.fixedNow,
+            calendar: TestEnvironment.fixedCalendar()
         )
         // 僅 N2 同時符合最終日期、類別與付款條件
         state.$orders.withLock {
@@ -137,7 +129,7 @@ struct OrderListFeatureFilterSheetTests {
                 ),
                 OrderListFeatureTestSupport.makeOrder(
                     id: "N4",
-                    date: TestDependencies.fixedNow.addingTimeInterval(-3_456_000),
+                    date: TestEnvironment.fixedNow.addingTimeInterval(-3_456_000),
                     category: "beauty",
                     paymentMethod: "轉帳"
                 ),
@@ -158,9 +150,6 @@ struct OrderListFeatureFilterSheetTests {
         }
         let store = TestStore(initialState: state.list) {
             OrderListFeature()
-        } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
         }
 
         // When
@@ -193,8 +182,8 @@ struct OrderListFeatureFilterSheetTests {
         // Given
         var state = OrdersFeature.State()
         state.refreshDateContext(
-            now: TestDependencies.fixedNow,
-            calendar: TestDependencies.fixedCalendar
+            now: TestEnvironment.fixedNow,
+            calendar: TestEnvironment.fixedCalendar()
         )
         state.$orders.withLock {
             $0 = [
@@ -224,9 +213,6 @@ struct OrderListFeatureFilterSheetTests {
         }
         let store = TestStore(initialState: state.list) {
             OrderListFeature()
-        } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
         }
 
         // When
@@ -263,8 +249,8 @@ struct OrderListFeatureFilterSheetTests {
         // Given
         var state = OrdersFeature.State()
         state.refreshDateContext(
-            now: TestDependencies.fixedNow,
-            calendar: TestDependencies.fixedCalendar
+            now: TestEnvironment.fixedNow,
+            calendar: TestEnvironment.fixedCalendar()
         )
         // 兩筆都命中篩選，確認套用相同值時清單結果不變
         state.$orders.withLock {
@@ -286,9 +272,6 @@ struct OrderListFeatureFilterSheetTests {
 
         let store = TestStore(initialState: state.list) {
             OrderListFeature()
-        } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
         }
 
         // When
@@ -325,9 +308,6 @@ struct OrderListFeatureFilterSheetTests {
 
         let store = TestStore(initialState: state) {
             OrderListFeature()
-        } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
         }
 
         // When
@@ -362,9 +342,6 @@ struct OrderListFeatureFilterSheetTests {
 
         let store = TestStore(initialState: state) {
             OrderListFeature()
-        } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
         }
         let discard: OrderFilterFeature.Action = .destination(.presented(.alert(.discard)))
 
@@ -404,9 +381,6 @@ struct OrderListFeatureFilterSheetTests {
 
         let store = TestStore(initialState: state) {
             OrderListFeature()
-        } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
         }
 
         // When

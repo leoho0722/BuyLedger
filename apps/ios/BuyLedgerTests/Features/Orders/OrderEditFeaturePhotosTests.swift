@@ -21,7 +21,7 @@ struct OrderEditFeaturePhotosTests {
     func photos_匯入照片且照片已滿_不再追加() async {
         // Given
         let fullPhotos = (1...5).map { Data([UInt8($0)]) }
-        var initial = OrderEditFeature.State(id: UUID(0), currentDate: TestDependencies.fixedNow)
+        var initial = OrderEditFeature.State(id: UUID(0), currentDate: TestEnvironment.fixedNow)
         initial.photos.draftPhotos = fullPhotos
         let store = TestStore(initialState: initial) {
             OrderEditFeature()
@@ -40,7 +40,7 @@ struct OrderEditFeaturePhotosTests {
     @Test
     func photos_匯入照片超過上限_截取至上限() async {
         // Given
-        var initial = OrderEditFeature.State(id: UUID(0), currentDate: TestDependencies.fixedNow)
+        var initial = OrderEditFeature.State(id: UUID(0), currentDate: TestEnvironment.fixedNow)
         initial.photos.draftPhotos = [Data([0x01]), Data([0x02]), Data([0x03])]
         let store = TestStore(initialState: initial) {
             OrderEditFeature()
@@ -65,7 +65,7 @@ struct OrderEditFeaturePhotosTests {
     func photos_選取照片_匯入並清空選取() async {
         // Given
         let imported = [Data([0xAA]), Data([0xBB]), Data([0xCC])]
-        let initial = OrderEditFeature.State(id: UUID(0), currentDate: TestDependencies.fixedNow)
+        let initial = OrderEditFeature.State(id: UUID(0), currentDate: TestEnvironment.fixedNow)
         let store = TestStore(initialState: initial) {
             OrderEditFeature()
         } withDependencies: {
@@ -97,7 +97,7 @@ struct OrderEditFeaturePhotosTests {
     func photos_選取照片且一張載入失敗_回報失敗數() async {
         // Given
         let imported = [Data([0xAA]), Data([0xBB])]
-        var initial = OrderEditFeature.State(id: UUID(0), currentDate: TestDependencies.fixedNow)
+        var initial = OrderEditFeature.State(id: UUID(0), currentDate: TestEnvironment.fixedNow)
         initial.photos.photoImportFailureCount = 2
         let store = TestStore(initialState: initial) {
             OrderEditFeature()
@@ -131,7 +131,7 @@ struct OrderEditFeaturePhotosTests {
     @Test
     func photos_選取照片且正規化全數失敗_回報失敗數() async {
         // Given
-        let initial = OrderEditFeature.State(id: UUID(0), currentDate: TestDependencies.fixedNow)
+        let initial = OrderEditFeature.State(id: UUID(0), currentDate: TestEnvironment.fixedNow)
         let store = TestStore(initialState: initial) {
             OrderEditFeature()
         } withDependencies: {
@@ -168,7 +168,7 @@ struct OrderEditFeaturePhotosTests {
             PhotosPickerItem(itemIdentifier: "binding-selection-2"),
         ]
         let receivedItems = LockIsolated<[PhotosPickerItem]>([])
-        var initial = OrderEditFeature.State(id: UUID(0), currentDate: TestDependencies.fixedNow)
+        var initial = OrderEditFeature.State(id: UUID(0), currentDate: TestEnvironment.fixedNow)
         initial.photos.draftPhotos = [Data([0x01])]
         initial.photos.photoImportFailureCount = 2
         let store = TestStore(initialState: initial) {
@@ -203,7 +203,7 @@ struct OrderEditFeaturePhotosTests {
     @Test
     func binding_修改顧客名稱_不觸發照片匯入() async {
         // Given
-        var initial = OrderEditFeature.State(id: UUID(0), currentDate: TestDependencies.fixedNow)
+        var initial = OrderEditFeature.State(id: UUID(0), currentDate: TestEnvironment.fixedNow)
         initial.photos.draftPhotos = [Data([0x01])]
         var editedDraft = initial.draft
         editedDraft.customerName = "新客戶"
@@ -229,7 +229,7 @@ struct OrderEditFeaturePhotosTests {
         let photoA = Data([0x0A])
         let photoB = Data([0x0B])
         let photoC = Data([0x0C])
-        var initial = OrderEditFeature.State(id: UUID(0), currentDate: TestDependencies.fixedNow)
+        var initial = OrderEditFeature.State(id: UUID(0), currentDate: TestEnvironment.fixedNow)
         initial.photos.draftPhotos = [photoA, photoB, photoC]
         let store = TestStore(initialState: initial) {
             OrderEditFeature()
@@ -253,7 +253,7 @@ struct OrderEditFeaturePhotosTests {
         let photoA = Data([0x0A])
         let photoB = Data([0x0B])
         let photoC = Data([0x0C])
-        var initial = OrderEditFeature.State(id: UUID(0), currentDate: TestDependencies.fixedNow)
+        var initial = OrderEditFeature.State(id: UUID(0), currentDate: TestEnvironment.fixedNow)
         initial.photos.draftPhotos = [photoA, photoB, photoC]
         let store = TestStore(initialState: initial) {
             OrderEditFeature()
@@ -276,7 +276,7 @@ struct OrderEditFeaturePhotosTests {
         let state = OrderEditFeature.State(
             original: original,
             id: UUID(0),
-            currentDate: TestDependencies.fixedNow
+            currentDate: TestEnvironment.fixedNow
         )
         let fetchedPhotoOrderIDs = LockIsolated<[LedgerOrder.ID]>([])
         let store = TestStore(initialState: state) {
@@ -310,7 +310,7 @@ struct OrderEditFeaturePhotosTests {
     @Test
     func pickers_關閉照片檢視_清除照片檢視路徑() async {
         // Given
-        var initial = OrderEditFeature.State(id: UUID(0), currentDate: TestDependencies.fixedNow)
+        var initial = OrderEditFeature.State(id: UUID(0), currentDate: TestEnvironment.fixedNow)
         initial.photos.draftPhotos = [Data([0x01]), Data([0x02]), Data([0x03])]
         initial.pickers.pickerRoute = .photoViewer(index: 2)
         let store = TestStore(initialState: initial) {
@@ -330,7 +330,7 @@ struct OrderEditFeaturePhotosTests {
     @Test
     func photos_點選第三張照片_推入照片檢視器() async {
         // Given
-        var initial = OrderEditFeature.State(id: UUID(0), currentDate: TestDependencies.fixedNow)
+        var initial = OrderEditFeature.State(id: UUID(0), currentDate: TestEnvironment.fixedNow)
         initial.photos.draftPhotos = [Data([0x01]), Data([0x02]), Data([0x03])]
         let store = TestStore(initialState: initial) {
             OrderEditFeature()

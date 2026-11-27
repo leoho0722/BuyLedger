@@ -190,8 +190,9 @@
 - **測試的相依預設值必須讓漏接設定立即失敗**：Service 的 `testValue` 每個 closure 都用 `unimplemented(...)`，有回傳值時給中性 `placeholder`，回傳 stream 時給立即結束的 stream。
   - Feature 測試只覆寫會呼叫到的 closure；直接測 Service 的 `liveValue` 時，明確注入所需 Client、Store 與 Database。
   - Client、Store、Database 不宣告 `testValue`，測試以 `withDependencies` 注入替身，避免誤連正式網路或資料庫。
-- **測試固定注入的時間與曆法**：`TestStore` 用 `withDependencies: { $0.date = .constant(TestDependencies.fixedNow) }`；Calendar 相關測試固定 `TimeZone(secondsFromGMT: 0)` 與 `Calendar(identifier: .gregorian)`。
+- **測試的固定時間、行事曆與時區經 trait 一次注入** (`@Suite(.dependencies(TestEnvironment.fixDateEnvironment))` 或 `@Test(.dependencies(TestEnvironment.fixDateEnvironment))`，由 `TestEnvironment.fixDateEnvironment` 設定 `date`、`calendar`、`timeZone`，三者同為 UTC)：沒有固定時區時同一時間在不同機器會落在不同日期。
   - 例外：驗證「依注入的時區或曆法格式化」的測試，注入值要與執行環境不同才分得出注入值與裝置值 (如 `DaySectionTitleFormatStyleTests`、`FullTimestampFormatStyleTests` 的 `Pacific/Kiritimati` 與民國曆)，不套用固定值。
+- **本專案屬於 kit「`DependenciesTestSupport` 造成 `Dependencies` 重複」的例外：測試 target 不連結它，`.dependencies(_:)` 由 `Support/DependenciesTrait.swift` 提供** (Xcode App 的 hosted 測試 target，連結後測試 log 出現 `Class _TtC12Dependencies… is implemented in both`、注入全部失效)；重複消失後依 kit 改回函式庫。
 
 ## ios-dev-kit 規範與專案差異
 

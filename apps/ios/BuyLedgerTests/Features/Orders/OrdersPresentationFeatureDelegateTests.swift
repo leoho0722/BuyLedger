@@ -13,6 +13,7 @@ import Testing
 
 /// `OrdersPresentationFeature` 的單元測試，以 TestStore 逐步驗證表單與提示的操作如何送給上層功能
 @MainActor
+@Suite(.dependencies(TestEnvironment.fixDateEnvironment))
 struct OrdersPresentationFeatureDelegateTests {
 
     /// 驗證表單請求存檔時，`delegate.saveRequested` 原樣帶著目前的表單狀態送給上層功能
@@ -23,9 +24,6 @@ struct OrdersPresentationFeatureDelegateTests {
         let initial = OrdersPresentationFeatureTestSupport.makeState(destination: .edit(edit))
         let store = TestStore(initialState: initial) {
             OrdersPresentationFeature()
-        } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
         }
 
         // When
@@ -44,9 +42,6 @@ struct OrdersPresentationFeatureDelegateTests {
         )
         let store = TestStore(initialState: initial) {
             OrdersPresentationFeature()
-        } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
         }
 
         // When
@@ -85,9 +80,6 @@ struct OrdersPresentationFeatureDelegateTests {
         )
         let store = TestStore(initialState: initial) {
             OrdersPresentationFeature()
-        } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
         }
 
         // When
@@ -124,9 +116,6 @@ struct OrdersPresentationFeatureDelegateTests {
         )
         let store = TestStore(initialState: initial) {
             OrdersPresentationFeature()
-        } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
         }
 
         // When
@@ -147,9 +136,6 @@ struct OrdersPresentationFeatureDelegateTests {
         )
         let store = TestStore(initialState: initial) {
             OrdersPresentationFeature()
-        } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
         }
 
         // When

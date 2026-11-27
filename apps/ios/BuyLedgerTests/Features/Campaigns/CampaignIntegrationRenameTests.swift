@@ -13,6 +13,7 @@ import Testing
 
 /// `RootFeature` 的單元測試，涵蓋開團改名後改寫目標訂單歸屬，並同步各頁投影
 @MainActor
+@Suite(.dependencies(TestEnvironment.fixDateEnvironment))
 struct CampaignIntegrationRenameTests {
 
     /// 驗證列表編輯開團並儲存新名稱後，由根功能改寫目標訂單的歸屬，其他訂單的歸屬保持不變，各頁投影同步
@@ -22,7 +23,7 @@ struct CampaignIntegrationRenameTests {
         let campaign = Campaign(
             id: "C1",
             name: "舊團",
-            openDate: Date(timeIntervalSince1970: 1_777_507_200),
+            openDate: TestEnvironment.fixedNow,
             closeDate: nil,
             status: .ongoing,
             settledDate: nil,
@@ -35,7 +36,7 @@ struct CampaignIntegrationRenameTests {
             customer: LedgerCustomer(name: "客戶", initials: "XX", tier: .regular),
             status: .confirmed,
             currency: .twd,
-            date: Date(timeIntervalSince1970: 1_777_507_200),
+            date: TestEnvironment.fixedNow,
             items: [
                 LedgerOrderItem(
                     id: UUID(0),
@@ -70,7 +71,7 @@ struct CampaignIntegrationRenameTests {
             customer: LedgerCustomer(name: "客戶", initials: "XX", tier: .regular),
             status: .confirmed,
             currency: .twd,
-            date: Date(timeIntervalSince1970: 1_777_507_200),
+            date: TestEnvironment.fixedNow,
             items: [
                 LedgerOrderItem(
                     id: UUID(0),
@@ -111,7 +112,7 @@ struct CampaignIntegrationRenameTests {
         ]
         var expectedCampaign = campaign
         expectedCampaign.name = "新團"
-        expectedCampaign.closeDate = Date(timeIntervalSince1970: 1_777_507_200)
+        expectedCampaign.closeDate = TestEnvironment.fixedNow
         let cascade = OrdersCascadeRequest.campaignRenamed(from: "舊團", to: "新團")
         let calls = LockIsolated<[String]>([])
         let saved = LockIsolated<[Campaign]>([])
@@ -122,7 +123,7 @@ struct CampaignIntegrationRenameTests {
         var edit = CampaignEditFeature.State(
             original: campaign,
             id: UUID(0),
-            currentDate: Date(timeIntervalSince1970: 1_777_507_200),
+            currentDate: TestEnvironment.fixedNow,
             reminderTimestamp: Date(timeIntervalSince1970: 1_777_539_600)
         )
         edit.draft.name = "新團"
@@ -130,8 +131,6 @@ struct CampaignIntegrationRenameTests {
         let store = TestStore(initialState: initial) {
             RootFeature()
         } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
             $0.uuid = .incrementing
             $0.campaignService.renameCampaign = { campaign, previousName in
                 saved.withValue {

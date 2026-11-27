@@ -17,9 +17,6 @@ enum OrdersFeatureTestSupport {
 
     /// 測試用的固定現在時間 (表單與訂單日期的基準)
     static let now = Date(timeIntervalSince1970: 1_780_000_000)
-
-    /// 測試用的固定行事曆 (與 `now` 組成日期脈絡)
-    static let calendar = TestDependencies.fixedCalendar
 }
 
 // MARK: - Internal Method
@@ -69,7 +66,7 @@ extension OrdersFeatureTestSupport {
             customer: LedgerCustomer(name: "客戶", initials: "XX", tier: .new),
             status: status,
             currency: .twd,
-            date: TestDependencies.fixedNow,
+            date: TestEnvironment.fixedNow,
             items: [
                 LedgerOrderItem(
                     id: UUID(0),
@@ -147,8 +144,8 @@ extension OrdersFeatureTestSupport {
         } operation: {
             var state = OrdersFeature.State()
             state.refreshDateContext(
-                now: TestDependencies.fixedNow,
-                calendar: TestDependencies.fixedCalendar
+                now: TestEnvironment.fixedNow,
+                calendar: TestEnvironment.fixedCalendar()
             )
             state.$lookupCatalog = SharedReader(value: LookupCatalog(categories: ["美妝"]))
             state.list.$lookupCatalog = state.$lookupCatalog
@@ -157,9 +154,9 @@ extension OrdersFeatureTestSupport {
                     id: UUID(0),
                     options: OrderEditOptions(
                         categories: ["美妝"],
-                        calendar: TestDependencies.fixedCalendar
+                        calendar: TestEnvironment.fixedCalendar()
                     ),
-                    currentDate: TestDependencies.fixedNow
+                    currentDate: TestEnvironment.fixedNow
                 )
             )
             state.presentation.destination?.modify(\.edit) {

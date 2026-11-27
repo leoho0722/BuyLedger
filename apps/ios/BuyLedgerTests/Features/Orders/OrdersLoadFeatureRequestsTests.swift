@@ -13,6 +13,7 @@ import Testing
 
 /// `OrdersLoadFeature` 的單元測試，以 TestStore 逐步驗證載入請求的重複略過、失敗後的重新讀取與錯誤回報
 @MainActor
+@Suite(.dependencies(TestEnvironment.fixDateEnvironment))
 struct OrdersLoadFeatureRequestsTests {
 
     /// 驗證第一次讀取尚未完成時再送出載入請求，會被略過只讀取一次，讀取完成後才回寫訂單與載入旗標
@@ -26,8 +27,6 @@ struct OrdersLoadFeatureRequestsTests {
         let store = TestStore(initialState: OrdersLoadFeatureTestSupport.makeState()) {
             OrdersLoadFeature()
         } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
             $0.orderService.fetchOrders = {
                 reads.withValue {
                     $0 += 1
@@ -74,13 +73,11 @@ struct OrdersLoadFeatureRequestsTests {
     func loadRequested_讀取失敗_回報錯誤並委派父層() async {
         // Given
         let fetch: OrderService.FetchOrders = { () throws(PersistenceError) in
-            throw .fetchFailed(underlying: TestDependencies.makeUnderlyingError(message: "read"))
+            throw .fetchFailed(underlying: TestErrors.makeUnderlyingError(message: "read"))
         }
         let store = TestStore(initialState: OrdersLoadFeatureTestSupport.makeState()) {
             OrdersLoadFeature()
         } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
             $0.orderService.fetchOrders = fetch
         }
 
@@ -123,8 +120,6 @@ struct OrdersLoadFeatureRequestsTests {
         let store = TestStore(initialState: initial) {
             OrdersLoadFeature()
         } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
             $0.orderService.fetchOrders = fetch
         }
 
@@ -165,9 +160,6 @@ struct OrdersLoadFeatureRequestsTests {
         }
         let store = TestStore(initialState: initial) {
             OrdersLoadFeature()
-        } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
         }
 
         // When
