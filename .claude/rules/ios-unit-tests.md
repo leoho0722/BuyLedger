@@ -116,9 +116,9 @@ paths:
     - 新增 `Snapshot<X>Tests` 時在 `.github/workflows/ci.yml` 補一條 `-skip-testing:BuyLedgerTests/Snapshot<X>Tests`：CI 逐一列名略過快照，漏加的類別會在 CI 執行。
     - 尺寸以各測試的 `.frame` 為準：iPhone 直向 393×852 (長頁面用 393×1800)、iPad 全螢幕寬版 1024×768、大尺寸 iPhone 橫向 956×440 (要露出下方卡片時只加高，如分析頁 956×1000)。
     - 輔助字級的元件快照以頁面實際內容寬度渲染 (393 扣左右頁面邊距為 361)：元件以整個 393 寬渲染會比實機寬，抓不到金額斷字 (參考 `SnapshotOrderDetailTests` 的 361 寬案例)；長頁快照的高度要確認待驗的列真的入鏡。
-    - 離屏 snapshot 在 956×440 這類矮尺寸不會套上 `blReadableScrollContent` 的邊距 (同畫面 956×768 會套；等待後再拍也不變)，實機與 rendered 量測測試會套：閱讀寬度以 `BLReadableScrollContentLayoutTests` 與 UI 量測驗，不以矮尺寸 snapshot 判斷。
+    - 離屏 snapshot 中有工具列項目的畫面，導覽列下方比實機多一段空白，部分工具列圖示畫成白色 (實機正常)：工具列配色與內容的垂直位置以實機或 UI 量測為準；待驗的列被推出畫面時只加高 `.frame`，不改畫面。
     - 完整 `OrdersView` 在 393 寬會收合 `NavigationSplitView`，`.image`、`drawHierarchyInKeyWindow` 與 `.wait` 都錄成整張白圖：收合版拍 `OrdersCompactView` 包 `NavigationStack`；錄製後要目視內容，檔案大小看不出是否空白。
-    - 訂單寬版清單欄拍 `OrdersRegularListContent` 320×768，包 `NavigationStack` 後渲染；離屏渲染畫不出工具列項目，工具列與欄位組合由 UI 測試守，snapshot 只守欄內內容。大尺寸 iPhone 橫向 (956×440) 例外，拍完整 `OrdersView`，守分欄與精簡篩選。
+    - 訂單寬版清單欄拍 `OrdersRegularListContent` 320×768，包 `NavigationStack` 後渲染；離屏渲染的工具列與實機不同 (見上方)，工具列與欄位組合由 UI 測試守，snapshot 只守欄內內容。大尺寸 iPhone 橫向 (956×440) 例外，拍完整 `OrdersView`，守分欄與精簡篩選。
         - 詳情欄不拍：內容與 iPhone 推入詳情是同一份程式碼 (`OrderDetailView`)，由 iPhone 詳情截圖守；多拍一張只會讓每次調整詳情內容多重錄一張。
     - 以 sheet 內容 View 為拍攝對象時 (如 `OrderFilterSheet`、`OrderCategoryPickerSheet`) 用 `.image(drawHierarchyInKeyWindow: true)`：離屏渲染的 `.image` 會錄成整張白圖；錄製後逐張目視確認不是空白 (參考 `SnapshotOrderFilterEmptyStatesTests`)。
     - 依尺寸分類分流的畫面 (`OrdersView`) 連窄版 snapshot 也要同時注入 `.environment(\.horizontalSizeClass, …)` 與 `.environment(\.verticalSizeClass, …)`：iPhone 直向是水平 `.compact`、垂直 `.regular`，寬版是兩者都 `.regular`，iPhone 橫向是水平 `.regular`、垂直 `.compact`；只注入水平會落到 snapshot host 預設的垂直尺寸分類。

@@ -74,11 +74,88 @@ struct OrdersFeatureMergePrefillTests {
         #expect(store.state.presentation.destination?.edit?.photos.draftPhotos == [Data([2])])
         #expect(store.state.presentation.destination?.edit?.photos.hasEditedPhotos == false)
     }
+
+    // spectra-scenario: order-merge / Fee entries merge by name
+    /// 驗證合併確認表單帶入合併後的費用清單，主訂單的訂單來源不接受合併後的付款方式時仍保留付款方式，開啟時不判定為已修改
+    ///
+    /// - Throws: 找不到合併確認表單的編輯狀態時由 `#require` 丟出
+    @Test(.dependencies(TestEnvironment.fixDateEnvironment))
+    func presentation_合併確認開啟_帶入合併後的費用清單並保留付款方式() async throws {
+        // Given
+        let fixture = makeMergeFeeFixture()
+        let store = TestStore(initialState: fixture.initial) {
+            OrdersFeature()
+        } withDependencies: {
+            $0.uuid = .constant(UUID(0))
+        }
+
+        // When
+        await store.send(
+            .presentation(.delegate(.mergeConfirmationDue(merged: fixture.merged, keptPhotos: [])))
+        ) {
+            $0.presentation.destination = .edit(fixture.expected)
+        }
+
+        // Then
+        let edit = try #require(store.state.presentation.destination?.edit)
+        #expect(edit.draft.feeEntries == fixture.mergedEntries)
+        #expect(edit.draft.paymentMethod == "信用卡")
+        #expect(edit.isDirty == false)
+    }
+
+    /// 驗證合併確認表單內修改預填的費用數值後，費用清單更新為新數值，並判定為已修改
+    @Test(.dependencies(TestEnvironment.fixDateEnvironment))
+    func presentation_合併確認修改預填的費用數值_更新費用並判定已修改() async {
+        // Given
+        let fixture = makeMergeFeeFixture()
+        var initial = fixture.initial
+        initial.presentation.destination = .edit(fixture.expected)
+        let editedEntry = OrderFeeEntry.fixture(
+            name: "平台手續費",
+            value: Decimal.literal("0.05"),
+            origin: .orderSource
+        )
+        let store = TestStore(initialState: initial) {
+            OrdersFeature()
+        } withDependencies: {
+            $0.uuid = .constant(UUID(0))
+        }
+
+        // When
+        await store.send(
+            .presentation(
+                .destination(.presented(.edit(.view(.feeValueChanged(name: "平台手續費", value: 5)))))
+            )
+        ) {
+            $0.presentation.destination?.modify(\.edit) {
+                $0.draft.feeEntries = [editedEntry, fixture.mergedEntries[1]]
+            }
+        }
+
+        // Then
+        #expect(store.state.presentation.destination?.edit?.isDirty == true)
+    }
 }
 
 // MARK: - Nested Types
 
 private extension OrdersFeatureMergePrefillTests {
+
+    /// 合併確認帶入費用清單測試的起始狀態、合併結果與預期表單
+    struct MergeFeeFixture {
+
+        /// 主檔有訂單來源蝦皮 (沒有接受任何付款方式) 與信用卡的訂單分頁初始狀態
+        let initial: OrdersFeature.State
+
+        /// 合併後訂單帶著的費用清單，平台手續費在前、包材費在後
+        let mergedEntries: [OrderFeeEntry]
+
+        /// 合併結果訂單，付款方式為蝦皮不接受的信用卡
+        let merged: LedgerOrder
+
+        /// 帶著合併費用清單與保留付款方式的預期表單狀態
+        let expected: OrderEditFeature.State
+    }
 
     /// 合併預填測試的起始狀態、初始訂單與預期表單
     struct MergePrefillFixture {
@@ -97,6 +174,72 @@ private extension OrdersFeatureMergePrefillTests {
 // MARK: - Private Method
 
 private extension OrdersFeatureMergePrefillTests {
+
+    /// 建立主檔有蝦皮與信用卡、蝦皮不接受信用卡的訂單分頁，以及帶著兩筆費用的合併結果與字面值預期表單
+    ///
+    /// - Returns: 訂單分頁初始狀態、合併費用清單、合併結果與預期表單狀態
+    func makeMergeFeeFixture() -> MergeFeeFixture {
+        let paymentMethod = PaymentMethodInfo(
+            name: "信用卡",
+            isCardless: false,
+            isBankTransfer: false,
+            isCashOnDelivery: false
+        )
+        let orderSourceInfo = OrderSourceInfo.fixture(name: "蝦皮")
+        let feeItem = FeeItemInfo.fixture(name: "平台手續費")
+        let initial = OrdersFeatureTestSupport.makeState(orders: [])
+        initial.$lookupCatalog = SharedReader(
+            value: LookupCatalog(
+                orderSourceInfos: [orderSourceInfo],
+                paymentMethods: [paymentMethod],
+                feeItems: [feeItem]
+            )
+        )
+        initial.list.$lookupCatalog = initial.$lookupCatalog
+        let mergedEntries = [
+            OrderFeeEntry.fixture(
+                name: "平台手續費",
+                value: Decimal.literal("0.0467"),
+                origin: .orderSource
+            ),
+            OrderFeeEntry.fixture(name: "包材費", calculation: .fixedAmount, value: 60),
+        ]
+        let merged = LedgerOrder.fixture(
+            id: "MERGED",
+            date: TestEnvironment.fixedNow,
+            orderSource: "蝦皮",
+            paymentMethod: "信用卡",
+            mergedSourceIDs: ["PRIMARY", "SECONDARY"],
+            feeEntries: mergedEntries
+        )
+        var expectedDraft = OrderDraft(original: nil, currentDate: TestEnvironment.fixedNow)
+        expectedDraft.customerName = "測試客戶"
+        expectedDraft.orderSource = "蝦皮"
+        expectedDraft.status = .confirmed
+        expectedDraft.paymentMethod = "信用卡"
+        expectedDraft.feeEntries = mergedEntries
+        let expected = OrderEditFeature.State(
+            id: UUID(0),
+            options: OrderEditOptions(
+                paymentMethods: [paymentMethod],
+                feeItems: [feeItem],
+                orderSourceInfos: [orderSourceInfo],
+                calendar: TestEnvironment.fixedCalendar()
+            ),
+            currentDate: TestEnvironment.fixedNow,
+            prefill: OrderEditFeature.State.Prefill(
+                draft: expectedDraft,
+                mergeSourceIDs: ["PRIMARY", "SECONDARY"],
+                keptPhotos: []
+            )
+        )
+        return MergeFeeFixture(
+            initial: initial,
+            mergedEntries: mergedEntries,
+            merged: merged,
+            expected: expected
+        )
+    }
 
     /// 建立兩筆韓圓訂單與金額為字面值的預期表單，預期表單不由合併結果算出
     ///
@@ -142,9 +285,7 @@ private extension OrdersFeatureMergePrefillTests {
         expectedDraft.domesticShipping = 0
         expectedDraft.internationalShipping = 0
         expectedDraft.foreignDomesticShipping = 0
-        expectedDraft.cardFeeRate = 0
-        expectedDraft.platformFeeRate = 0
-        expectedDraft.paymentFeeRate = 0
+        expectedDraft.feeEntries = []
         expectedDraft.items = []
         expectedDraft.notes = ""
         expectedDraft.date = TestEnvironment.fixedNow

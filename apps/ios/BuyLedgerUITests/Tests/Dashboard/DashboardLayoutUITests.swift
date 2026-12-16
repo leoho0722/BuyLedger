@@ -238,8 +238,8 @@ private extension DashboardLayoutUITests {
     /// - Throws: 任一 KPI 值與固定種子預期不符時丟出測試錯誤
     func assertKPIValues(_ values: KPIValues, in app: XCUIApplication) throws {
         try requireCondition(values.revenue.contains("18,000"), in: app, "營業額 KPI 不含 18,000")
-        try requireCondition(values.cost.contains("11,270"), in: app, "成本 KPI 不含 11,270")
-        try requireCondition(values.grossMargin.contains("37.4"), in: app, "毛利率 KPI 不含 37.4%")
+        try requireCondition(values.cost.contains("11,845"), in: app, "成本 KPI 不含 11,845")
+        try requireCondition(values.grossMargin.contains("34.2"), in: app, "毛利率 KPI 不含 34.2%")
         try requireCondition(values.activeOrders == "0", in: app, "進行中訂單 KPI 不為 0")
     }
 

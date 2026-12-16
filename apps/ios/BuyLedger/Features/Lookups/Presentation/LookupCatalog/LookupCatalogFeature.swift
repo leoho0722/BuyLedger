@@ -39,7 +39,7 @@ struct LookupCatalogFeature {
 
         /// 父層要求新增一筆主檔項目
         ///
-        /// - Parameter request: 種類、名稱與付款方式旗標
+        /// - Parameter request: 種類、名稱、付款方式旗標與要加入接受清單的訂單來源
         case additionRequested(LookupAdditionRequest)
 
         /// 新增寫入的唯一結果，成功時整份採用交易結尾讀出的目錄
@@ -139,12 +139,20 @@ private extension LookupCatalogFeature {
     /// 把新增請求寫入主檔，成功與失敗都以 `additionResponse` 連同原請求送回
     ///
     /// - Parameter request: 已去除頭尾空白的新增請求
-    /// - Returns: 寫入主檔的 Effect
+    /// - Returns: 寫入主檔的 Effect；帶訂單來源的付款方式以單一寫入同時加入接受清單
     func persistAddition(_ request: LookupAdditionRequest) -> Effect<Action> {
         let lookupService = lookupService
         return .run { send in
             do throws(PersistenceError) {
-                let catalog = try await lookupService.addItem(request.kind, request.addition)
+                let catalog: LookupCatalog
+                if request.kind == .paymentMethod, let orderSourceName = request.orderSourceName {
+                    catalog = try await lookupService.addAcceptedPaymentMethod(
+                        orderSourceName,
+                        request.addition
+                    )
+                } else {
+                    catalog = try await lookupService.addItem(request.kind, request.addition)
+                }
                 await send(.additionResponse(request: request, result: .success(catalog)))
             } catch {
                 await send(.additionResponse(request: request, result: .failure(error)))

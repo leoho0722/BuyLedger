@@ -66,19 +66,22 @@ private extension OrderEditStatusSection {
         .accessibilityValue(store.draft.currency.rawValue)
     }
 
-    /// 付款方式的選擇器入口，未選取時顯示提示文字
+    /// 付款方式的選擇器入口，沒有訂單來源時停用；已存的付款方式照原樣顯示，空白時依能否點選提示先選訂單來源或請選擇
     var paymentMethodPickerRow: some View {
         OrderEditSelectionRow(
             title: "orders.list.label.paymentMethod",
-            identifier: BLAccessibilityID.OrderEdit.paymentRow
+            identifier: BLAccessibilityID.OrderEdit.paymentRow,
+            isEnabled: store.isPaymentMethodSelectable
         ) {
             pickerStore.send(.view(.paymentMethodPickerTapped))
         } value: {
             Group {
-                if store.draft.paymentMethod.isEmpty {
-                    Text("orders.list.label.selectPaymentMethod")
-                } else {
+                if !store.draft.paymentMethod.isEmpty {
                     Text(verbatim: store.draft.paymentMethod)
+                } else if store.isPaymentMethodSelectable {
+                    Text("orders.edit.label.pleaseSelect")
+                } else {
+                    Text("orders.edit.label.selectOrderSourceFirst")
                 }
             }
         }

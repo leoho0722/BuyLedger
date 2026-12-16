@@ -34,6 +34,9 @@ struct OrderEditFeature {
         /// 目前取得鍵盤焦點的欄位；`nil` 代表無焦點
         var focusedField: Field?
 
+        /// 新訂單是否已套用開啟時的自動聚焦；從選擇器返回會再送一次 `.task`，不能再次搶走焦點
+        var hasAppliedInitialFocus = false
+
         /// 合併來源訂單編號；非空代表這是「合併訂單」的確認草稿
         let mergeSourceIDs: [LedgerOrder.ID]
 
@@ -48,6 +51,9 @@ struct OrderEditFeature {
 
         /// 表單建立時的行事曆，供完整時間格式化使用
         let calendar: Calendar
+
+        /// 訂單來源變更清空付款方式後，是否要重新選擇付款方式才能存檔；從未選過付款方式的新訂單不受影響
+        var shouldReselectPaymentMethod = false
 
         /// 依原始訂單是否存在提供標題的本地化資源
         var navigationTitleKey: LocalizedStringResource {
@@ -74,42 +80,12 @@ struct OrderEditFeature {
             }
         }
 
-        /// 刷卡手續費率的百分比繫結入口，畫面以百分比輸入，寫回時先捨入到兩位小數
-        var cardFeeRatePercentage: Decimal {
-            get {
-                draft.cardFeeRate * 100
-            }
-            set {
-                writeFeeRate(\.cardFeeRate, percentage: newValue)
-            }
-        }
-
-        /// 平台手續費率的百分比繫結入口，畫面以百分比輸入，寫回時先捨入到兩位小數
-        var platformFeeRatePercentage: Decimal {
-            get {
-                draft.platformFeeRate * 100
-            }
-            set {
-                writeFeeRate(\.platformFeeRate, percentage: newValue)
-            }
-        }
-
-        /// 金流手續費率的百分比繫結入口，畫面以百分比輸入，寫回時先捨入到兩位小數
-        var paymentFeeRatePercentage: Decimal {
-            get {
-                draft.paymentFeeRate * 100
-            }
-            set {
-                writeFeeRate(\.paymentFeeRate, percentage: newValue)
-            }
-        }
-
         /// 目前聚焦的欄位是否使用數字鍵盤
         var isNumericFieldFocused: Bool {
             switch focusedField {
             case .chargedAmount, .cardlessDeduction, .cardlessSupplement, .itemCost,
-                    .foreignDomesticShipping, .internationalShipping, .domesticShipping,
-                    .cardFeeRate, .platformFeeRate, .paymentFeeRate, .itemUnitPrice:
+                    .foreignDomesticShipping, .internationalShipping, .domesticShipping, .feeValue,
+                    .itemUnitPrice:
                 return true
 
             case .customerName, .itemName, .notes, nil:
@@ -149,9 +125,9 @@ struct OrderEditFeature {
                 && draft.cardlessDeductionAmount > max(0, draft.chargedAmount)
         }
 
-        /// 是否必填齊全且無卡折抵未超過客戶實付
+        /// 是否必填齊全、無卡折抵未超過客戶實付，且不需要重新選擇付款方式
         var canSave: Bool {
-            hasRequiredFields && !isCardlessDeductionExceeded
+            hasRequiredFields && !isCardlessDeductionExceeded && !shouldReselectPaymentMethod
         }
 
         /// 是否顯示對帳狀態列
@@ -176,6 +152,46 @@ struct OrderEditFeature {
                 : .names(draft.campaignNames.formatted(.ideographicCommaList(omitsBlank: false)))
         }
 
+        /// 手續費區的費用，來源是訂單來源或付款方式，維持清單內的順序
+        var feeSectionEntries: [OrderFeeEntry] {
+            draft.feeEntries.filter { $0.origin == .orderSource || $0.origin == .paymentMethod }
+        }
+
+        /// 其他成本區的費用，來源是其他，維持清單內的順序
+        var otherCostEntries: [OrderFeeEntry] {
+            draft.feeEntries.filter { $0.origin == .other }
+        }
+
+        /// 手續費區是否顯示百分比輸入說明，至少有一筆比例費用才顯示
+        var shouldShowFeeSectionRateNotice: Bool {
+            containsRateEntry(in: feeSectionEntries)
+        }
+
+        /// 其他成本區是否顯示百分比輸入說明，至少有一筆比例費用才顯示
+        var shouldShowOtherCostsRateNotice: Bool {
+            containsRateEntry(in: otherCostEntries)
+        }
+
+        /// 其他成本區可從主檔加入的費用項目名稱，已在清單內的不列，依名稱排序
+        var addableFeeItemNames: [String] {
+            OrderFeeEntryResolver
+                .addableFeeItems(feeItems: pickers.options.feeItems, entries: draft.feeEntries)
+                .map(\.name)
+        }
+
+        /// 付款方式是否可以選擇；要先選訂單來源，選擇器才列得出該來源接受的付款方式
+        var isPaymentMethodSelectable: Bool {
+            !draft.orderSource.isEmpty
+        }
+
+        /// 付款方式選擇器的選項，只列目前訂單來源接受的付款方式並依名稱排序；尚未選訂單來源或來源不在主檔時為空
+        var paymentMethodOptions: [String] {
+            OrderFeeEntryResolver.acceptedPaymentMethodNames(
+                of: draft.orderSource,
+                orderSources: pickers.options.orderSourceInfos
+            )
+        }
+
         /// 依原始訂單與父層帶入的選項建立草稿狀態
         ///
         /// - Parameters:
@@ -197,7 +213,8 @@ struct OrderEditFeature {
             let draft = prefill?.draft ?? OrderDraft(
                 original: original,
                 currentDate: currentDate,
-                defaultCurrency: defaultCurrency
+                defaultCurrency: defaultCurrency,
+                feeItems: options.feeItems
             )
             self.draft = draft
             self.initialDraft = draft
@@ -263,14 +280,10 @@ struct OrderEditFeature {
             /// 國內運費
             case domesticShipping
 
-            /// 刷卡手續費率
-            case cardFeeRate
-
-            /// 平台手續費率
-            case platformFeeRate
-
-            /// 金流手續費率
-            case paymentFeeRate
+            /// 指定費用的數值，手續費區與其他成本區共用
+            ///
+            /// - Parameter name: 費用名稱
+            case feeValue(name: String)
 
             /// 指定商品的名稱
             ///
@@ -338,13 +351,17 @@ struct OrderEditFeature {
 
         /// 將已落盤的主檔項目加入清單並選取
         ///
-        /// - Parameter request: 已成功寫入的主檔新增請求
-        mutating func applyAddedOption(_ request: LookupAdditionRequest) {
+        /// - Parameters:
+        ///   - request: 已成功寫入的主檔新增請求
+        ///   - catalog: 寫入成功後的主檔目錄，付款方式與旗標、訂單來源設定、費用項目整份改用它
+        /// - Note: 新增付款方式時，草稿的訂單來源已不是送出請求時的來源就只更新選項、不選取
+        mutating func applyAddedOption(_ request: LookupAdditionRequest, catalog: LookupCatalog) {
+            pickers.replaceCatalogDerivedOptions(from: catalog, draft: draft)
             pickers.options.applyAddition(request)
             let name = request.addition.name
             switch request.kind {
             case .orderSource:
-                draft.orderSource = name
+                selectOrderSource(name)
 
             case .category:
                 if isMergeContext {
@@ -356,36 +373,111 @@ struct OrderEditFeature {
                 }
 
             case .paymentMethod:
-                draft.paymentMethod = name
+                // 寫入期間訂單來源改過時只更新選項，選取會繞過換來源後要重選付款方式的存檔限制
+                let currentOrderSource = draft.orderSource.trimmingCharacters(
+                    in: .whitespacesAndNewlines
+                )
+                if (request.orderSourceName ?? "") == currentOrderSource {
+                    selectPaymentMethod(name)
+                }
 
             case .reconciliationStatus:
                 draft.reconciliationStatus = name
             }
         }
 
-        /// 將畫面輸入的百分比先四捨五入到兩位小數，再換算為費率寫回草稿；與目前費率相同時不寫回
+        /// 選定訂單來源：換掉來源帶入的費用，原付款方式不被新來源接受時清空並要求重新選擇
+        ///
+        /// - Parameter name: 選定的訂單來源名稱
+        /// - Note: 原付款方式仍被新來源接受時保留，並換成新組合的費用；不接受時一併移除付款方式帶入的費用
+        mutating func selectOrderSource(_ name: String) {
+            let resolution = OrderFeeEntryResolver.selectingOrderSource(
+                name,
+                entries: draft.feeEntries,
+                paymentMethod: draft.paymentMethod,
+                feeItems: pickers.options.feeItems,
+                orderSources: pickers.options.orderSourceInfos
+            )
+            if !draft.paymentMethod.isEmpty, resolution.paymentMethod.isEmpty {
+                shouldReselectPaymentMethod = true
+            }
+            draft.orderSource = name
+            draft.paymentMethod = resolution.paymentMethod
+            draft.feeEntries = resolution.entries
+        }
+
+        /// 選定付款方式：換成目前訂單來源與該付款方式組合的費用，並解除重新選擇的要求
+        ///
+        /// - Parameter name: 選定的付款方式名稱
+        mutating func selectPaymentMethod(_ name: String) {
+            draft.feeEntries = OrderFeeEntryResolver.selectingPaymentMethod(
+                name,
+                entries: draft.feeEntries,
+                orderSource: draft.orderSource,
+                feeItems: pickers.options.feeItems,
+                orderSources: pickers.options.orderSourceInfos
+            )
+            draft.paymentMethod = name
+            shouldReselectPaymentMethod = false
+        }
+
+        /// 費用數值欄顯示的數值，以名稱定位；比例費用是百分比，固定金額是新台幣金額
+        ///
+        /// - Parameter name: 費用名稱
+        /// - Returns: 該筆費用的 `inputValue`，清單內找不到時為零
+        /// - Note: 數值欄寫入後會立即讀回，畫面的繫結必須經這裡讀目前狀態，不能讀畫面建立時的費用副本
+        func feeInputValue(named name: String) -> Decimal {
+            guard let entry = draft.feeEntries.first(where: { $0.name == name }) else {
+                return 0
+            }
+            return entry.inputValue
+        }
+
+        /// 改變某筆費用的數值，以名稱定位，寫入規則交給 `OrderFeeEntry.replacingInputValue(_:)`
         ///
         /// - Parameters:
-        ///   - keyPath: 要寫回的草稿費率欄位
-        ///   - percentage: 畫面輸入的百分比
-        /// - Note: 正負數的中點皆向遠離零的方向捨入
-        private mutating func writeFeeRate(
-            _ keyPath: WritableKeyPath<OrderDraft, Decimal>,
-            percentage: Decimal
-        ) {
-            var value = percentage
-            var rounded = Decimal()
-            NSDecimalRound(
-                &rounded,
-                &value,
-                2,
-                .plain
-            )
-            let rate = rounded / 100
-            guard rate != draft[keyPath: keyPath] else {
+        ///   - name: 費用名稱，清單內找不到時不處理
+        ///   - value: 新數值；比例費用傳百分比 (4.56 代表 4.56%)，固定金額傳新台幣金額
+        /// - Note: 範圍夾限在存檔時處理，與寫入前後數值相同時不改動草稿
+        mutating func changeFeeValue(named name: String, to value: Decimal) {
+            guard let index = draft.feeEntries.firstIndex(where: { $0.name == name }) else {
                 return
             }
-            draft[keyPath: keyPath] = rate
+            let entry = draft.feeEntries[index]
+            let writtenEntry = entry.replacingInputValue(value)
+            guard writtenEntry != entry else {
+                return
+            }
+            draft.feeEntries[index] = writtenEntry
+        }
+
+        /// 加入主檔中尚未在費用清單的費用項目，數值取預設值、來源為其他
+        ///
+        /// - Parameter name: 要加入的費用項目名稱，已在清單或主檔找不到時不處理
+        mutating func addFeeItem(named name: String) {
+            draft.feeEntries = OrderFeeEntryResolver.addingFeeItem(
+                named: name,
+                to: draft.feeEntries,
+                feeItems: pickers.options.feeItems
+            )
+        }
+
+        /// 移除指定名稱的費用，正在編輯該費用的數值欄時一併清除焦點
+        ///
+        /// - Parameter name: 要移除的費用名稱
+        mutating func removeFee(named name: String) {
+            draft.feeEntries.removeAll { $0.name == name }
+            if focusedField == .feeValue(name: name) {
+                focusedField = nil
+            }
+        }
+
+        /// 判斷費用清單是否至少有一筆比例費用
+        ///
+        /// - Parameter entries: 要檢查的費用清單
+        /// - Returns: 清單內有比例費用時為 `true`
+        private func containsRateEntry(in entries: [OrderFeeEntry]) -> Bool {
+            entries.contains { $0.calculation == .rate }
         }
     }
 
@@ -449,6 +541,18 @@ struct OrderEditFeature {
             ///
             /// - Parameter offsets: 要刪除的商品明細位置
             case itemsDeleted(IndexSet)
+
+            /// 使用者改了某筆費用的數值
+            ///
+            /// - Parameters:
+            ///   - name: 費用名稱
+            ///   - value: 新數值；比例費用是百分比，固定金額是新台幣金額
+            case feeValueChanged(name: String, value: Decimal)
+
+            /// 使用者滑動刪除某筆費用
+            ///
+            /// - Parameter name: 要刪除的費用名稱
+            case feeDeleted(String)
         }
 
         /// 交給父層處理的表單請求
@@ -625,8 +729,9 @@ private extension OrderEditFeature {
             return save(state: &state)
 
         case .task:
-            if state.original == nil, state.focusedField == nil {
-                state.focusedField = .customerName
+            if state.original == nil, !state.hasAppliedInitialFocus {
+                state.hasAppliedInitialFocus = true
+                state.focusedField = state.focusedField ?? .customerName
             }
             return .none
 
@@ -636,6 +741,14 @@ private extension OrderEditFeature {
 
         case .itemsDeleted(let offsets):
             state.draft.items.remove(atOffsets: offsets)
+            return .none
+
+        case .feeValueChanged(let name, let value):
+            state.changeFeeValue(named: name, to: value)
+            return .none
+
+        case .feeDeleted(let name):
+            state.removeFee(named: name)
             return .none
         }
     }
@@ -725,7 +838,10 @@ private extension OrderEditFeature {
     ) -> Effect<Action> {
         switch selection {
         case .orderSourceSelected(let name):
-            state.draft.orderSource = name
+            // 選到目前已選的訂單來源不算變更，保留既有的付款方式與費用
+            if name != state.draft.orderSource {
+                state.selectOrderSource(name)
+            }
 
         case .categorySelected(let name):
             state.draft.categories = [name]
@@ -748,13 +864,19 @@ private extension OrderEditFeature {
             }
 
         case .paymentMethodSelected(let name):
-            state.draft.paymentMethod = name
+            // 選到目前已選的付款方式不算變更，保留既有的費用
+            if name != state.draft.paymentMethod {
+                state.selectPaymentMethod(name)
+            }
 
         case .reconciliationStatusSelected(let name):
             state.draft.reconciliationStatus = name
 
         case .currencySelected(let code):
             state.draft.currency = CurrencyCode(rawValue: code)
+
+        case .feeItemSelected(let name):
+            state.addFeeItem(named: name)
 
         case .addOptionRequested(let kind, let name, let flags):
             return .send(.delegate(.addOptionRequested(kind: kind, name: name, flags: flags)))

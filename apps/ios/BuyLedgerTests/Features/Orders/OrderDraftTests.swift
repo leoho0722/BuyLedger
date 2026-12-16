@@ -11,8 +11,52 @@ import Testing
 
 @testable import BuyLedger
 
-/// `OrderDraft.resolveWriteResult` 的單元測試，涵蓋空白欄位的回退與預設、數值夾限與正規化
+/// `OrderDraft` 的單元測試，涵蓋新訂單與既有訂單的費用帶入，以及 `resolveWriteResult` 的空白欄位回退與預設、數值夾限與正規化
 struct OrderDraftTests {
+
+    /// 驗證新訂單的草稿帶入主檔中套用於新訂單的費用項目，數值取預設值、來源為其他，沒有套用的項目不帶入
+    @Test
+    func init_新訂單_帶入自動帶入的費用項目() {
+        // Given
+        let feeItems = [
+            FeeItemInfo.fixture(
+                name: "刷卡手續費",
+                defaultValue: Decimal.literal("0.015"),
+                appliesToNewOrders: true
+            ),
+            FeeItemInfo.fixture(name: "包材費", calculation: .fixedAmount, defaultValue: 30),
+        ]
+        let expectedEntry = OrderFeeEntry.fixture(name: "刷卡手續費", value: Decimal.literal("0.015"))
+
+        // When
+        let draft = OrderDraft(
+            original: nil,
+            currentDate: TestEnvironment.fixedNow,
+            feeItems: feeItems
+        )
+
+        // Then
+        #expect(draft.feeEntries == [expectedEntry])
+    }
+
+    /// 驗證既有訂單的草稿沿用訂單存的費用，不因主檔有套用於新訂單的項目而加入
+    @Test
+    func init_既有訂單_沿用訂單的費用清單() {
+        // Given
+        let platform = OrderFeeEntry.fixture(name: "平台手續費", origin: .orderSource)
+        let original = LedgerOrder.fixture(feeEntries: [platform])
+        let feeItems = [FeeItemInfo.fixture(name: "刷卡手續費", appliesToNewOrders: true)]
+
+        // When
+        let draft = OrderDraft(
+            original: original,
+            currentDate: TestEnvironment.fixedNow,
+            feeItems: feeItems
+        )
+
+        // Then
+        #expect(draft.feeEntries == [platform])
+    }
 
     /// 驗證編輯既有訂單時，草稿中空白的客戶名稱、來源、類別與付款方式都沿用原值，訂單編號也不變
     @Test
@@ -164,14 +208,16 @@ struct OrderDraftTests {
         #expect(result.order.reconciliationStatus == "已對帳")
     }
 
-    /// 驗證費率超過上限時夾限為 1，負值夾限為 0，結果一律落在零到一之間
+    /// 驗證新訂單的費用清單原樣寫入訂單，三個舊費率欄位一律寫 0
     @Test
-    func resolveWriteResult_費率超出範圍_夾限在零到一之間() {
+    func resolveWriteResult_新訂單_寫入費用清單且舊費率為零() {
         // Given
         var editState = OrderEditFeature.State(id: UUID(0), currentDate: TestEnvironment.fixedNow)
-        editState.draft.cardFeeRate = 1.5
-        editState.draft.platformFeeRate = -0.5
-        editState.draft.paymentFeeRate = 2
+        let expectedEntries = [
+            OrderFeeEntry.fixture(name: "刷卡手續費", value: Decimal.literal("0.015")),
+            OrderFeeEntry.fixture(name: "包材費", calculation: .fixedAmount, value: 30),
+        ]
+        editState.draft.feeEntries = expectedEntries
 
         // When
         let result = editState.draft.resolveWriteResult(
@@ -183,9 +229,87 @@ struct OrderDraftTests {
         ) { "GENID" }
 
         // Then
-        #expect(result.order.cardFeeRate == 1)
+        #expect(result.order.feeEntries == expectedEntries)
+        #expect(result.order.cardFeeRate == 0)
         #expect(result.order.platformFeeRate == 0)
-        #expect(result.order.paymentFeeRate == 1)
+        #expect(result.order.paymentFeeRate == 0)
+    }
+
+    /// 驗證新訂單的比例費用超過上限時夾限為 1、負值夾限為 0，固定金額負值夾限為 0、大於 1 的金額不夾限
+    @Test
+    func resolveWriteResult_新訂單費用數值超出範圍_比例夾在零到一且固定金額不小於零() {
+        // Given
+        var editState = OrderEditFeature.State(id: UUID(0), currentDate: TestEnvironment.fixedNow)
+        editState.draft.feeEntries = [
+            OrderFeeEntry.fixture(name: "刷卡手續費", value: Decimal.literal("1.5")),
+            OrderFeeEntry.fixture(name: "平台手續費", value: Decimal.literal("-0.5")),
+            OrderFeeEntry.fixture(name: "包材費", calculation: .fixedAmount, value: 150),
+            OrderFeeEntry.fixture(name: "標籤費", calculation: .fixedAmount, value: -30),
+        ]
+        let expectedEntries = [
+            OrderFeeEntry.fixture(name: "刷卡手續費", value: 1),
+            OrderFeeEntry.fixture(name: "平台手續費", value: 0),
+            OrderFeeEntry.fixture(name: "包材費", calculation: .fixedAmount, value: 150),
+            OrderFeeEntry.fixture(name: "標籤費", calculation: .fixedAmount, value: 0),
+        ]
+
+        // When
+        let result = editState.draft.resolveWriteResult(
+            original: editState.original,
+            photos: editState.photos,
+            mergeSourceIDs: editState.mergeSourceIDs,
+            paymentMethodFlags: editState.selectedPaymentMethodFlags,
+            existingOrders: []
+        ) { "GENID" }
+
+        // Then
+        #expect(result.order.feeEntries == expectedEntries)
+    }
+
+    /// 驗證編輯既有訂單時，比例費用超出範圍一樣夾限、大於 1 的固定金額不夾限，三個舊費率欄位沿用訂單原值
+    @Test
+    func resolveWriteResult_既有訂單比例費用超出範圍_夾限後寫入且舊費率沿用原值() {
+        // Given
+        let existing = LedgerOrder.fixture(
+            id: "BL-001",
+            cardFeeRate: Decimal.literal("0.02"),
+            platformFeeRate: Decimal.literal("0.03"),
+            paymentFeeRate: Decimal.literal("0.01"),
+            categories: ["美妝"],
+            feeEntries: []
+        )
+        var editState = OrderEditFeature.State(
+            original: existing,
+            id: UUID(0),
+            currentDate: TestEnvironment.fixedNow
+        )
+        editState.draft.feeEntries = [
+            OrderFeeEntry.fixture(name: "刷卡手續費", value: Decimal.literal("1.5")),
+            OrderFeeEntry.fixture(name: "平台手續費", value: Decimal.literal("-0.5")),
+            OrderFeeEntry.fixture(name: "包材費", calculation: .fixedAmount, value: 150),
+        ]
+        let expectedEntries = [
+            OrderFeeEntry.fixture(name: "刷卡手續費", value: 1),
+            OrderFeeEntry.fixture(name: "平台手續費", value: 0),
+            OrderFeeEntry.fixture(name: "包材費", calculation: .fixedAmount, value: 150),
+        ]
+
+        // When
+        let result = editState.draft.resolveWriteResult(
+            original: editState.original,
+            photos: editState.photos,
+            mergeSourceIDs: editState.mergeSourceIDs,
+            paymentMethodFlags: editState.selectedPaymentMethodFlags,
+            existingOrders: [existing]
+        ) {
+            "unused"
+        }
+
+        // Then
+        #expect(result.order.feeEntries == expectedEntries)
+        #expect(result.order.cardFeeRate == Decimal.literal("0.02"))
+        #expect(result.order.platformFeeRate == Decimal.literal("0.03"))
+        #expect(result.order.paymentFeeRate == Decimal.literal("0.01"))
     }
 
     /// 驗證金額欄位為負值時夾限為 0，涵蓋收款金額、商品金額與三種運費

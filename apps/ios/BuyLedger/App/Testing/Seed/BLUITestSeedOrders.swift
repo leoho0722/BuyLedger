@@ -98,7 +98,7 @@ extension BLUITestSeedOrders {
         }
     }
 
-    /// 產生 `paymentMethodCorrection` 的訂單：一筆尚未標記貨到付款的信用卡訂單
+    /// 產生 `paymentMethodCorrection` 的訂單：一筆使用無卡付款方式、帶無卡折抵與補款的訂單
     ///
     /// - Parameter referenceDate: 推導日期的基準時間點
     /// - Returns: 供回溯重算驗收的單筆訂單
@@ -118,8 +118,10 @@ extension BLUITestSeedOrders {
                     ),
                 ],
                 itemCost: 1_000,
-                paymentMethod: "信用卡",
+                paymentMethod: "無卡",
                 chargedAmount: 2_000,
+                cardlessDeductionAmount: 100,
+                cardlessSupplementAmount: 30,
                 domesticShipping: 60,
                 internationalShipping: 280,
                 foreignDomesticShipping: 120

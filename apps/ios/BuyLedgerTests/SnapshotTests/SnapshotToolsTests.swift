@@ -27,11 +27,8 @@ struct SnapshotToolsTests {
                 snapshot: FxRateSnapshot.fallback
             ),
             itemPrice: 100_000,
-            domesticShipping: 5_000,
+            foreignDomesticShipping: 5_000,
             internationalShippingTWD: 180,
-            cardFeePercent: 2.5,
-            paymentFeePercent: 1,
-            platformFeePercent: 1,
             targetMarginPercent: 25
         )
 
@@ -62,11 +59,8 @@ struct SnapshotToolsTests {
                 snapshot: FxRateSnapshot.fallback
             ),
             itemPrice: 100_000,
-            domesticShipping: 5_000,
+            foreignDomesticShipping: 5_000,
             internationalShippingTWD: 180,
-            cardFeePercent: 2.5,
-            paymentFeePercent: 1,
-            platformFeePercent: 1,
             targetMarginPercent: 25
         )
 
@@ -118,6 +112,83 @@ struct SnapshotToolsTests {
         assertSnapshot(of: view, as: .image)
     }
 
+    /// 驗證報價試算選了訂單來源與付款方式並帶入兩筆費用時，費用卡列出選擇列與費用列，成本拆解逐項列出國內運費與費用，畫面符合基準圖
+    @Test
+    func quoteView_含訂單來源付款方式與兩筆費用_顯示費用卡與逐項拆解() {
+        // Given
+        let state = makeFeeEntriesState()
+
+        let store = Store(initialState: state) {
+            QuoteFeature()
+        } withDependencies: {
+            $0.currencyMetadataService.fetchCodes = {
+                []
+            }
+        }
+
+        // When
+        let view = QuoteView(store: store)
+            .environment(\.locale, AppLanguage.traditionalChinese.locale)
+            .frame(width: 393, height: 1800)
+
+        // Then
+        assertSnapshot(of: view, as: .image)
+    }
+
+    /// 驗證報價試算在輔助字級 3 時，費用列與選擇列改為上下堆疊排列，畫面符合基準圖
+    @Test
+    func quoteView_輔助字級三含費用_費用列與選擇列堆疊排列() {
+        // Given
+        let state = makeFeeEntriesState()
+
+        let store = Store(initialState: state) {
+            QuoteFeature()
+        } withDependencies: {
+            $0.currencyMetadataService.fetchCodes = {
+                []
+            }
+        }
+
+        // When
+        let view = QuoteView(store: store)
+            .environment(\.locale, AppLanguage.traditionalChinese.locale)
+            .environment(\.dynamicTypeSize, .accessibility3)
+            .frame(width: 393, height: 3600)
+
+        // Then
+        assertSnapshot(of: view, as: .image)
+    }
+
+    /// 驗證報價試算的可用比例用盡時，成本拆解卡改顯示無法拆解的說明，不列任何金額，畫面符合基準圖
+    @Test
+    func quoteView_可用比例用盡_成本拆解卡顯示說明() {
+        // Given
+        let state = QuoteFeature.State(
+            rateSource: QuoteRateFeature.State(fromCurrency: .twd),
+            itemPrice: 1_000,
+            targetMarginPercent: 98,
+            feeEntries: [
+                .fixture(name: "金流手續費", value: Decimal.literal("0.0275"), origin: .paymentMethod),
+            ]
+        )
+
+        let store = Store(initialState: state) {
+            QuoteFeature()
+        } withDependencies: {
+            $0.currencyMetadataService.fetchCodes = {
+                []
+            }
+        }
+
+        // When
+        let view = QuoteView(store: store)
+            .environment(\.locale, AppLanguage.traditionalChinese.locale)
+            .frame(width: 393, height: 1800)
+
+        // Then
+        assertSnapshot(of: view, as: .image)
+    }
+
     /// 驗證匯率工具已有匯率資料時顯示已連線狀態，畫面符合基準圖
     @Test
     func fxView_已載入匯率快照_顯示連線狀態() {
@@ -152,5 +223,29 @@ struct SnapshotToolsTests {
 
         // Then
         assertSnapshot(of: view, as: .image)
+    }
+}
+
+// MARK: - Private Method
+
+private extension SnapshotToolsTests {
+
+    /// 建立選了訂單來源與付款方式、帶入包材費與 2.75% 金流手續費的報價狀態
+    ///
+    /// - Returns: 含國內運費、國際運費、30% 目標毛利與兩筆費用的報價狀態
+    func makeFeeEntriesState() -> QuoteFeature.State {
+        QuoteFeature.State(
+            rateSource: QuoteRateFeature.State(fromCurrency: .twd),
+            itemPrice: 1_000,
+            domesticShippingTWD: 60,
+            internationalShippingTWD: 100,
+            targetMarginPercent: 30,
+            orderSource: "蝦皮",
+            paymentMethod: "信用卡",
+            feeEntries: [
+                .fixture(name: "包材費", calculation: .fixedAmount, value: 30),
+                .fixture(name: "金流手續費", value: Decimal.literal("0.0275"), origin: .paymentMethod),
+            ]
+        )
     }
 }

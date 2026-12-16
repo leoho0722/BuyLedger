@@ -86,6 +86,7 @@ extension BLUITestSeedCampaigns {
     ///   - referenceDate: 推導日期的基準時間點
     ///   - campaigns: 已寫入的開團，依序對應兩筆來源訂單
     /// - Returns: 供總覽、趨勢、類別與開團排行交叉核對的訂單
+    /// - Note: 合併結果的金額與運費是兩筆來源的逐欄加總，與實際合併的結果一致
     func makeRevenueAttributionOrders(
         referenceDate: Date,
         campaigns: [Campaign]
@@ -154,6 +155,8 @@ extension BLUITestSeedCampaigns {
             orderSource: "官方網站",
             categories: [],
             chargedAmount: 18_000,
+            domesticShipping: 120,
+            internationalShipping: 560,
             campaignNames: [],
             paymentReceiptStatus: .received,
             mergedSourceIDs: [firstSourceID, secondSourceID]

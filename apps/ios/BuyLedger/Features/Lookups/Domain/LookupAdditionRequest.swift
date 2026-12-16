@@ -21,6 +21,9 @@ struct LookupAdditionRequest: Equatable, Sendable {
     /// 要新增的項目，名稱已去除頭尾空白
     let addition: LookupItemAddition
 
+    /// 新增付款方式時要一併加入接受清單的訂單來源名稱，已去除頭尾空白；其他種類或沒有訂單來源時為 `nil`
+    let orderSourceName: String?
+
     // MARK: - Init
 
     /// 建立主檔新增請求，名稱去除頭尾空白後與旗標組成新增項目
@@ -30,15 +33,19 @@ struct LookupAdditionRequest: Equatable, Sendable {
     ///   - kind: 要新增的主檔種類
     ///   - name: 尚未去除頭尾空白的名稱
     ///   - flags: 付款方式分類旗標；其他主檔使用 `.none`
+    ///   - orderSourceName: 新增付款方式時要加入接受清單的訂單來源名稱；空白視為沒有
     init(
         id: UUID,
         kind: LookupKind,
         name: String,
-        flags: PaymentMethodFlags
+        flags: PaymentMethodFlags,
+        orderSourceName: String? = nil
     ) {
         let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        let trimmedSource = orderSourceName?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
         self.id = id
         self.kind = kind
         self.addition = LookupItemAddition(name: trimmed, flags: flags)
+        self.orderSourceName = trimmedSource.isEmpty ? nil : trimmedSource
     }
 }

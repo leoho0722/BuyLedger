@@ -37,6 +37,8 @@ final class SettingsInputFocusUITests: BLUITestCase {
         XCTAssertEqual(finalValue, "1", "收鍵盤後應保留新輸入的 1")
     }
 
+    // spectra-scenario: text-input-ergonomics / Fraction digits follow the field's format
+    // spectra-scenario: text-input-ergonomics / Fraction digits follow the field's format / Parsing outcomes stay the same
     /// 驗證每月目標只聚焦不輸入時，聚焦中顯示提示文字，收鍵盤後還原 80000
     ///
     /// - Throws: 必要的 UI 操作或前置條件失敗時丟出 UITestError.stopped

@@ -47,7 +47,7 @@ final class InsightsUITests: BLUITestCase {
         }
     }
 
-    /// 驗證合併訂單後，總覽與趨勢的總獲利皆為 6,730，美妝與服飾類別的獲利分別為 3,850 與 2,880，兩個開團也分別為 3,850 與 2,880，合計都等於 6,730
+    /// 驗證合併訂單後，總覽與趨勢的總獲利皆為 6,155，美妝與服飾類別的獲利分別為 3,570 與 2,585，兩個開團也分別為 3,570 與 2,585，合計都等於 6,155
     ///
     /// - Throws: 必要的 accessibility value 不存在或無法解析時丟出測試錯誤
     /// - Note: 先在總覽與開團頁確認營收歸屬資料已載入，再切到分析頁比對數字
@@ -100,14 +100,14 @@ final class InsightsUITests: BLUITestCase {
         )
 
         // Then
-        XCTAssertEqual(overviewProfit, 6_730, "總覽應只計入合併結果的獲利")
-        XCTAssertEqual(trendProfit, 6_730, "趨勢總獲利應與總覽一致")
-        XCTAssertEqual(categoryAProfit, 3_850, "美妝類別應只計入來源訂單獲利")
-        XCTAssertEqual(categoryBProfit, 2_880, "服飾類別應只計入來源訂單獲利")
-        XCTAssertEqual(categoryAProfit + categoryBProfit, 6_730, "類別獲利合計應與總覽一致")
-        XCTAssertEqual(campaignAProfit, 3_850, "美妝開團應只計入來源訂單獲利")
-        XCTAssertEqual(campaignBProfit, 2_880, "服飾開團應只計入來源訂單獲利")
-        XCTAssertEqual(campaignAProfit + campaignBProfit, 6_730, "開團獲利合計應與總覽一致")
+        XCTAssertEqual(overviewProfit, 6_155, "總覽應只計入合併結果的獲利")
+        XCTAssertEqual(trendProfit, 6_155, "趨勢總獲利應與總覽一致")
+        XCTAssertEqual(categoryAProfit, 3_570, "美妝類別應只計入來源訂單獲利")
+        XCTAssertEqual(categoryBProfit, 2_585, "服飾類別應只計入來源訂單獲利")
+        XCTAssertEqual(categoryAProfit + categoryBProfit, 6_155, "類別獲利合計應與總覽一致")
+        XCTAssertEqual(campaignAProfit, 3_570, "美妝開團應只計入來源訂單獲利")
+        XCTAssertEqual(campaignBProfit, 2_585, "服飾開團應只計入來源訂單獲利")
+        XCTAssertEqual(campaignAProfit + campaignBProfit, 6_155, "開團獲利合計應與總覽一致")
     }
 
     /// 驗證空資料時進入分析頁，顯示尚無足夠資料的空狀態

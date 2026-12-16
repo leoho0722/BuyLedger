@@ -154,7 +154,7 @@ struct OrdersFeature {
         /// - Parameters:
         ///   - now: 評估開團結單日的現在時間
         ///   - calendar: 結單日與完整時間使用的行事曆
-        /// - Returns: 可選主檔、進行中開團、幣別與行事曆
+        /// - Returns: 可選主檔、進行中開團、幣別、費用項目與訂單來源設定、行事曆
         func makeEditOptions(now: Date, calendar: Calendar) -> OrderEditOptions {
             let campaignNames = campaigns
                 .map { $0.evaluatingAutoClose(asOf: now, calendar: calendar) }
@@ -173,6 +173,8 @@ struct OrdersFeature {
                 ),
                 campaigns: campaignNames,
                 currencyCodes: currencyCodes.isEmpty ? CurrencyCode.defaults : currencyCodes,
+                feeItems: lookupCatalog.feeItems,
+                orderSourceInfos: lookupCatalog.orderSourceInfos,
                 calendar: calendar
             )
         }
@@ -595,7 +597,10 @@ private extension OrdersFeature {
             return .send(.writes(.storedOrdersApplyRequested(orders)))
 
         case .rootRequest(.optionAdditionCompleted(let request, let isStored)):
-            return state.presentation.applyOptionAddition(request, isStored: isStored)
+            // 先取出目錄再改呈現狀態，避免同時存取容器狀態
+            let catalog = state.lookupCatalog
+            return state.presentation
+                .applyOptionAddition(request, isStored: isStored, catalog: catalog)
                 .map(Action.presentation)
 
         case .writes(.delegate(let result)):

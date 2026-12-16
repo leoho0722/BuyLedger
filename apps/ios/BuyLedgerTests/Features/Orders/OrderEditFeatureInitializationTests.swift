@@ -69,7 +69,7 @@ struct OrderEditFeatureInitializationTests {
         #expect(title.key == "orders.list.label.newOrder")
     }
 
-    /// 驗證以既有訂單建立表單時，草稿的客戶、分類、狀態、幣別、金額與費率及備註都帶入原訂單的值
+    /// 驗證以既有訂單建立表單時，草稿的客戶、分類、狀態、幣別、金額與費用清單及備註都帶入原訂單的值
     @Test
     func init_編輯既有訂單_草稿帶入原始欄位() {
         // Given
@@ -92,7 +92,8 @@ struct OrderEditFeatureInitializationTests {
         #expect(draft.itemCost == 8_892)
         #expect(draft.domesticShipping == 80)
         #expect(draft.internationalShipping == 320)
-        #expect(draft.cardFeeRate == 0.015)
+        #expect(draft.feeEntries == original.feeEntries)
+        #expect(draft.feeEntries.map(\.name) == ["刷卡手續費"])
         #expect(draft.notes == "客戶指定到貨後先拍照確認，再安排出貨。")
     }
 
@@ -156,7 +157,7 @@ struct OrderEditFeatureInitializationTests {
         #expect(state.photos.canAddMorePhotos == true)
     }
 
-    /// 驗證新訂單草稿的客戶、分類與備註為空，狀態與幣別為 `.quoting` 與 `.twd`，且實收金額、無卡折抵與補款、商品成本、國內與國際運費、刷卡與平台手續費率皆為零
+    /// 驗證新訂單草稿的客戶、分類與備註為空，狀態與幣別為 `.quoting` 與 `.twd`，且實收金額、無卡折抵與補款、商品成本、國內與國際運費皆為零，費用清單為空
     @Test
     func init_新訂單_草稿帶入預設值() {
         // Given
@@ -176,8 +177,7 @@ struct OrderEditFeatureInitializationTests {
         #expect(state.draft.itemCost == 0)
         #expect(state.draft.domesticShipping == 0)
         #expect(state.draft.internationalShipping == 0)
-        #expect(state.draft.cardFeeRate == 0)
-        #expect(state.draft.platformFeeRate == 0)
+        #expect(state.draft.feeEntries.isEmpty)
         #expect(state.draft.notes.isEmpty)
     }
 }

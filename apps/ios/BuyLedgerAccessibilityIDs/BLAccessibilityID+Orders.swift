@@ -268,15 +268,6 @@ extension BLAccessibilityID {
         /// 收款金額欄位
         static let chargedAmountField = "orderEdit.chargedAmountField"
 
-        /// 刷卡手續費率欄位
-        static let cardFeeRateField = "orderEdit.cardFeeRateField"
-
-        /// 平台手續費率欄位
-        static let platformFeeRateField = "orderEdit.platformFeeRateField"
-
-        /// 支付手續費率欄位
-        static let paymentFeeRateField = "orderEdit.paymentFeeRateField"
-
         /// 品項名稱欄位
         static let itemNameField = "orderEdit.itemNameField"
 
@@ -304,12 +295,39 @@ extension BLAccessibilityID {
         /// 取消編輯按鈕
         static let cancelButton = "orderEdit.cancelButton"
 
+        /// 其他成本區的新增費用按鈕
+        static let addOtherCostButton = "orderEdit.addOtherCostButton"
+
         /// 取得照片縮圖的識別碼，以序位 (0 起算) 識別
         ///
         /// - Parameter index: 照片序位
         /// - Returns: 對應照片縮圖的 accessibility identifier
         static func photoThumbnail(index: Int) -> String {
             indexed("orderEdit.photoThumbnail", index: index)
+        }
+
+        /// 取得費用列的識別碼，以費用名稱識別
+        ///
+        /// - Parameter name: 費用名稱
+        /// - Returns: 對應費用列的 accessibility identifier
+        static func feeRow(_ name: String) -> String {
+            row("orderEdit.feeRow", key: name)
+        }
+
+        /// 取得費用數值欄的識別碼，以費用名稱識別
+        ///
+        /// - Parameter name: 費用名稱
+        /// - Returns: 對應費用數值欄的 accessibility identifier
+        static func feeValueField(_ name: String) -> String {
+            row("orderEdit.feeValueField", key: name)
+        }
+
+        /// 取得費用刪除按鈕的識別碼，以費用名稱識別
+        ///
+        /// - Parameter name: 費用名稱
+        /// - Returns: 對應費用刪除按鈕的 accessibility identifier
+        static func feeDeleteButton(_ name: String) -> String {
+            row("orderEdit.feeDeleteButton", key: name)
         }
     }
 

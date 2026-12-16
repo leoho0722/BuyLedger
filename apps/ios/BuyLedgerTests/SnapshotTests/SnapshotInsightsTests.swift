@@ -211,16 +211,23 @@ struct SnapshotInsightsTests {
         // Given
         let segments = [
             InsightsCostSegment(
-                label: "orders.detail.label.itemCost",
+                kind: .itemCost,
+                title: .catalog("orders.detail.label.itemCost"),
                 value: 12_000,
                 tone: .accent
             ),
             InsightsCostSegment(
-                label: "orders.detail.label.localShipping",
+                kind: .domesticShipping,
+                title: .catalog("orders.detail.label.localShipping"),
                 value: 1_500,
                 tone: .teal
             ),
-            InsightsCostSegment(label: "orders.detail.label.fees", value: 900, tone: .orange),
+            InsightsCostSegment(
+                kind: .fee(name: "包材費"),
+                title: .verbatim("包材費"),
+                value: 900,
+                tone: .orange
+            ),
         ]
         let state = InsightsFeature.State()
         let slices = state.costDonutSlices(segments, locale: AppLanguage.traditionalChinese.locale)
@@ -230,6 +237,72 @@ struct SnapshotInsightsTests {
             .environment(\.locale, AppLanguage.traditionalChinese.locale)
             .environment(\.dynamicTypeSize, .accessibility5)
             .frame(width: 393, height: 800, alignment: .top)
+
+        // Then
+        assertSnapshot(of: view, as: .image)
+    }
+
+    // spectra-scenario: color-system-foundation / Data types describe colors with tones / cost segment tones
+    /// 驗證成本結構卡依規格表格的色盤顏色欄，為七種語意色調的圓環區段與圖例色塊著色，基準圖由目視逐列核對
+    ///
+    /// - Note: 固定區塊依序是商品金額 (accent)、國內運費 (teal)、國際運費 (purple)、外國國內運費 (indigo)
+    /// - Note: 其後三個費用區塊依建構順序取 orange、pink、yellow，不經名稱排序
+    /// - Note: 金額各不相同且都大於 0，讓每段圓環與每列圖例都看得到
+    /// - Note: 使用預設動態字級，高度足以容納圓餅圖與七列圖例
+    @Test
+    func insightsCostStructureCard_七種色調_圓環與圖例依色盤顏色著色() {
+        // Given
+        let segments = [
+            InsightsCostSegment(
+                kind: .itemCost,
+                title: .catalog("orders.detail.label.itemCost"),
+                value: 6_000,
+                tone: .accent
+            ),
+            InsightsCostSegment(
+                kind: .domesticShipping,
+                title: .catalog("orders.detail.label.localShipping"),
+                value: 2_400,
+                tone: .teal
+            ),
+            InsightsCostSegment(
+                kind: .internationalShipping,
+                title: .catalog("orders.detail.label.internationalShipping"),
+                value: 3_600,
+                tone: .purple
+            ),
+            InsightsCostSegment(
+                kind: .foreignDomesticShipping,
+                title: .catalog("orders.detail.label.foreignLocalShipping"),
+                value: 1_800,
+                tone: .indigo
+            ),
+            InsightsCostSegment(
+                kind: .fee(name: "包材費"),
+                title: .verbatim("包材費"),
+                value: 2_000,
+                tone: .orange
+            ),
+            InsightsCostSegment(
+                kind: .fee(name: "平台費"),
+                title: .verbatim("平台費"),
+                value: 1_400,
+                tone: .pink
+            ),
+            InsightsCostSegment(
+                kind: .fee(name: "木箱費"),
+                title: .verbatim("木箱費"),
+                value: 1_000,
+                tone: .yellow
+            ),
+        ]
+        let state = InsightsFeature.State()
+        let slices = state.costDonutSlices(segments, locale: AppLanguage.traditionalChinese.locale)
+
+        // When
+        let view = InsightsCostStructureCard(slices: slices, totalCost: 18_200)
+            .environment(\.locale, AppLanguage.traditionalChinese.locale)
+            .frame(width: 393, height: 520, alignment: .top)
 
         // Then
         assertSnapshot(of: view, as: .image)

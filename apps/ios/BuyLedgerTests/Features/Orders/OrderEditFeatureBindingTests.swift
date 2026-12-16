@@ -80,7 +80,7 @@ struct OrderEditFeatureBindingTests {
         #expect(store.state.draft.cardlessDeductionAmount == 0)
     }
 
-    /// 驗證商品成本、運費與手續費率等成本欄位經表單輸入時，畫面送出整份草稿的 binding action，草稿中對應欄位更新為輸入的值，其他欄位維持原值
+    /// 驗證商品成本與運費等成本欄位經表單輸入時，畫面送出整份草稿的 binding action，草稿中對應欄位更新為輸入的值，其他欄位維持原值
     ///
     /// - Parameter field: 要更新的訂單草稿欄位
     /// - Note: 畫面綁定 `$store.draft.<欄位>`，巢狀欄位送出的是整個 `draft`
@@ -108,7 +108,7 @@ struct OrderEditFeatureBindingTests {
 
 extension OrderEditFeatureBindingTests {
 
-    /// `binding_成本欄位改變_同步更新草稿(field:)` 逐一代入的草稿金額與費率欄位
+    /// `binding_成本欄位改變_同步更新草稿(field:)` 逐一代入的草稿金額欄位
     enum CostField: CaseIterable, Sendable {
 
         /// 商品成本
@@ -122,15 +122,6 @@ extension OrderEditFeatureBindingTests {
 
         /// 國際運費
         case internationalShipping
-
-        /// 刷卡手續費率
-        case cardFeeRate
-
-        /// 平台手續費率
-        case platformFeeRate
-
-        /// 金流手續費率
-        case paymentFeeRate
 
         /// 草稿中對應欄位的可寫 key path，供組出輸入後的草稿與讀回結果時使用
         var keyPath: WritableKeyPath<OrderDraft, Decimal> {
@@ -146,15 +137,6 @@ extension OrderEditFeatureBindingTests {
 
             case .internationalShipping:
                 \.internationalShipping
-
-            case .cardFeeRate:
-                \.cardFeeRate
-
-            case .platformFeeRate:
-                \.platformFeeRate
-
-            case .paymentFeeRate:
-                \.paymentFeeRate
             }
         }
 
@@ -172,15 +154,6 @@ extension OrderEditFeatureBindingTests {
 
             case .internationalShipping:
                 320
-
-            case .cardFeeRate:
-                0.015
-
-            case .platformFeeRate:
-                0.03
-
-            case .paymentFeeRate:
-                0.02
             }
         }
     }

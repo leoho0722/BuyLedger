@@ -175,7 +175,8 @@ private extension OrdersFeaturePaymentMethodParityTests {
             paymentReceiptStatus: order.paymentReceiptStatus,
             isCashOnDelivery: isCashOnDelivery,
             photos: order.photos,
-            mergedSourceIDs: order.mergedSourceIDs
+            mergedSourceIDs: order.mergedSourceIDs,
+            feeEntries: order.feeEntries
         )
     }
 }

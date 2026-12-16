@@ -118,6 +118,8 @@ struct OrderEditFeatureDisplayTextTests {
         #expect(AppLanguage.resolve(resource, locale: locale) == testCase.expected)
     }
 
+    // spectra-scenario: app-localization / Fee input hint formats every number in code
+    // spectra-scenario: app-localization / Fee input hint formats every number in code / Fee input hint text per language
     /// 驗證手續費輸入說明使用固定的本地化鍵，兩種語言的完整文字都帶入範例 1.5、1.5%、下限 0% 與上限 100%
     ///
     /// - Parameter testCase: App 語言與字面值預期說明

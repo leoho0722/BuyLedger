@@ -24,7 +24,7 @@ struct InsightsStats: Equatable {
     /// 各分類獲利排行 (由高到低)
     let categories: [InsightsCategory]
 
-    /// 成本結構各區塊，金額為零的區塊不列入
+    /// 成本結構各區塊，固定區塊在前、依名稱排序的費用在後；金額為零的區塊不列入
     let costSegments: [InsightsCostSegment]
 
     /// 全期成本總和
@@ -65,35 +65,14 @@ struct InsightsStats: Equatable {
         } else {
             trendRatio = nil
         }
-        let totalItem = attributedOrders.map(\.itemCost).reduce(Decimal.zero, +)
-        let totalDom = attributedOrders.map(\.domesticShipping).reduce(Decimal.zero, +)
-        let totalIntl = attributedOrders.map(\.internationalShipping).reduce(Decimal.zero, +)
-        let totalFees = attributedOrders.map(\.summary.fees).reduce(Decimal.zero, +)
 
         self.trendBuckets = trendBuckets
         self.totalProfit = totalProfit
         self.trendRatio = trendRatio
         self.categories = Self.categoryBreakdown(orders: orders)
-        self.costSegments = [
-            InsightsCostSegment(
-                label: "orders.detail.label.itemCost",
-                value: totalItem,
-                tone: .accent
-            ),
-            InsightsCostSegment(
-                label: "orders.detail.label.localShipping",
-                value: totalDom,
-                tone: .teal
-            ),
-            InsightsCostSegment(
-                label: "orders.detail.label.internationalShipping",
-                value: totalIntl,
-                tone: .purple
-            ),
-            InsightsCostSegment(label: "orders.detail.label.fees", value: totalFees, tone: .orange),
-        ]
-            .filter { $0.value > 0 }
-        self.totalCost = attributedOrders.map(\.summary.totalCost).reduce(Decimal.zero, +)
+        let summaries = attributedOrders.map(\.summary)
+        self.costSegments = Self.makeCostSegments(summaries: summaries)
+        self.totalCost = summaries.map(\.totalCost).reduce(Decimal.zero, +)
     }
 }
 
@@ -342,5 +321,63 @@ private extension InsightsStats {
         }
         let ratio = NSDecimalNumber(decimal: profit).doubleValue / topProfit
         return min(max(ratio, 0), 1)
+    }
+
+    /// 組出成本結構的區塊：固定區塊依商品成本、國內運費、國際運費、來源國當地運費排列，其後接依名稱排序的費用
+    ///
+    /// - Parameter summaries: 依營收歸屬口徑計入的訂單的財務摘要
+    /// - Returns: 金額為零的區塊不列入，各區塊金額相加等於這些訂單的總成本
+    static func makeCostSegments(summaries: [OrderSummary]) -> [InsightsCostSegment] {
+        let fixedSegments = [
+            InsightsCostSegment(
+                kind: .itemCost,
+                title: .catalog("orders.detail.label.itemCost"),
+                value: summaries.map(\.itemCost).reduce(Decimal.zero, +),
+                tone: .accent
+            ),
+            InsightsCostSegment(
+                kind: .domesticShipping,
+                title: .catalog("orders.detail.label.localShipping"),
+                value: summaries.map(\.domesticShipping).reduce(Decimal.zero, +),
+                tone: .teal
+            ),
+            InsightsCostSegment(
+                kind: .internationalShipping,
+                title: .catalog("orders.detail.label.internationalShipping"),
+                value: summaries.map(\.internationalShipping).reduce(Decimal.zero, +),
+                tone: .purple
+            ),
+            InsightsCostSegment(
+                kind: .foreignDomesticShipping,
+                title: .catalog("orders.detail.label.foreignLocalShipping"),
+                value: summaries.map(\.foreignDomesticShipping).reduce(Decimal.zero, +),
+                tone: .indigo
+            ),
+        ]
+        return fixedSegments.filter { $0.value > 0 }
+            + Self.feeCostSegments(summaries: summaries)
+    }
+
+    /// 依費用名稱跨訂單加總，金額為零的費用不列入，依名稱排序後輪流使用費用色調
+    ///
+    /// - Parameter summaries: 依營收歸屬口徑計入的訂單的財務摘要
+    /// - Returns: 每個費用名稱一個區塊，順序與費用名稱排序一致
+    static func feeCostSegments(summaries: [OrderSummary]) -> [InsightsCostSegment] {
+        var totalByName: [String: Decimal] = [:]
+        for line in summaries.flatMap(\.feeLines) {
+            totalByName[line.name, default: 0] += line.amount
+        }
+        let namedTotals = totalByName
+            .map { (name: $0.key, value: $0.value) }
+            .filter { $0.value > 0 }
+            .sorted { lhs, rhs in LookupNameOrdering.areInIncreasingOrder(lhs.name, rhs.name) }
+        return namedTotals.enumerated().map { index, total in
+            InsightsCostSegment(
+                kind: .fee(name: total.name),
+                title: .verbatim(total.name),
+                value: total.value,
+                tone: InsightsCostSegment.Tone.feeTone(at: index)
+            )
+        }
     }
 }

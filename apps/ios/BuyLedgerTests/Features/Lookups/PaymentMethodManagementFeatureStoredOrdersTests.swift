@@ -17,7 +17,7 @@ struct PaymentMethodManagementFeatureStoredOrdersTests {
 
     // spectra-scenario: lookup-management / A write adopts the catalog read in its transaction
     // spectra-scenario: lookup-management / Recomputation reads the orders stored when the write runs / orders not yet loaded into memory
-    /// 驗證訂單尚未載入記憶體時，為信用卡開啟貨到付款並確認後，確認筆數與重算都取自資料庫，兩筆訂單的貨到付款運費為 825 且主檔更新為貨到付款
+    /// 驗證訂單尚未載入記憶體時，為信用卡開啟貨到付款並確認後，確認筆數與重算都取自資料庫，兩筆訂單記下旗標、總成本維持 3,825 且主檔更新為貨到付款
     ///
     /// - Throws: 預先寫入或讀回資料庫失敗時丟出錯誤；讀不到訂單時由 `#require` 丟出
     /// - Note: 對應規格範例「orders not yet loaded into memory」
@@ -125,7 +125,7 @@ struct PaymentMethodManagementFeatureStoredOrdersTests {
                 )
                 #expect(stored.paymentMethod == "信用卡")
                 #expect(stored.isCashOnDelivery == true)
-                #expect(OrderSummary(order: stored).codShippingCost == 825)
+                #expect(OrderSummary(order: stored).totalCost == 3_825)
             }
         }
     }

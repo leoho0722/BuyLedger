@@ -144,20 +144,26 @@ extension BLAccessibilityID {
         /// 國際運費輸入欄位
         static let internationalShippingField = "quote.internationalShippingField"
 
-        /// 刷卡手續費輸入欄位
-        static let cardFeeField = "quote.cardFeeField"
+        /// 國內運費輸入欄位
+        static let domesticShippingField = "quote.domesticShippingField"
 
-        /// 支付手續費輸入欄位
-        static let paymentFeeField = "quote.paymentFeeField"
+        /// 訂單來源選擇列
+        static let orderSourceRow = "quote.orderSourceRow"
 
-        /// 平台手續費輸入欄位
-        static let platformFeeField = "quote.platformFeeField"
+        /// 付款方式選擇列
+        static let paymentMethodRow = "quote.paymentMethodRow"
+
+        /// 加入費用按鈕
+        static let addFeeButton = "quote.addFeeButton"
 
         /// 目標毛利率輸入欄位
         static let targetMarginField = "quote.targetMarginField"
 
         /// 建議售價
         static let suggestedPriceValue = "quote.suggestedPriceValue"
+
+        /// 可用比例用盡時狀態橫幅中的說明文字
+        static let marginLimitMessage = "quote.marginLimitMessage"
 
         /// 報價試算狀態橫幅
         static let statusBanner = "quote.statusBanner"
@@ -170,6 +176,38 @@ extension BLAccessibilityID {
 
         /// 報價試算重新載入按鈕
         static let retryButton = "quote.retryButton"
+
+        /// 取得費用列的識別碼，以費用名稱識別
+        ///
+        /// - Parameter name: 費用名稱
+        /// - Returns: 對應費用列的 accessibility identifier
+        static func feeRow(_ name: String) -> String {
+            row("quote.feeRow", key: name)
+        }
+
+        /// 取得費用數值欄的識別碼，以費用名稱識別
+        ///
+        /// - Parameter name: 費用名稱
+        /// - Returns: 對應費用數值欄的 accessibility identifier
+        static func feeValueField(_ name: String) -> String {
+            row("quote.feeValueField", key: name)
+        }
+
+        /// 取得費用刪除按鈕的識別碼，以費用名稱識別
+        ///
+        /// - Parameter name: 費用名稱
+        /// - Returns: 對應費用刪除按鈕的 accessibility identifier
+        static func feeDeleteButton(_ name: String) -> String {
+            row("quote.feeDeleteButton", key: name)
+        }
+
+        /// 取得成本拆解列的識別碼，以成本明細種類的識別字串識別
+        ///
+        /// - Parameter identifier: 成本明細種類的識別字串，費用為 `fee:` 加費用名稱
+        /// - Returns: 對應成本拆解列的 accessibility identifier
+        static func breakdownRow(_ identifier: String) -> String {
+            row("quote.breakdownRow", key: identifier)
+        }
     }
 
     /// 設定頁
@@ -246,6 +284,10 @@ extension BLAccessibilityID {
 
         /// 付款方式編輯表單的捲動容器
         static let paymentMethodEditorRoot = "lookupManagement.paymentMethodEditor.root"
+
+        /// 付款方式無卡旗標
+        static let paymentMethodCardlessToggle =
+            "lookupManagement.paymentMethodEditor.cardlessToggle"
 
         /// 付款方式貨到付款旗標
         static let paymentMethodCashOnDeliveryToggle =

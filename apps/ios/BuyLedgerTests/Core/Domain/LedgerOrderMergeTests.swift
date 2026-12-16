@@ -10,7 +10,7 @@ import Testing
 
 @testable import BuyLedger
 
-/// `LedgerOrder.merged(with:now:isCardless:)` 的單元測試，涵蓋合併後訂單的金額、費率、備註、付款方式與品項規則
+/// `LedgerOrder.merged(with:now:isCardless:)` 的單元測試，涵蓋合併後訂單的金額、費率、費用、備註、付款方式與品項規則
 struct LedgerOrderMergeTests {
 
     // MARK: - Properties
@@ -57,7 +57,6 @@ struct LedgerOrderMergeTests {
         #expect(merged.cardlessSupplementAmount == 25)
     }
 
-    // spectra-scenario: order-merge / Fee rates use the charged-amount weighted average
     /// 驗證主訂單實付 1,000、費率 1.5%，副訂單實付 3,000、費率 2% 時，合併的刷卡費率依兩筆實付金額加權平均
     @Test
     func merged_主副刷卡費率_依實付金額加權平均() {
@@ -82,8 +81,6 @@ struct LedgerOrderMergeTests {
         #expect(merged.cardFeeRate == expected)
     }
 
-    // spectra-scenario: order-merge / Fee rates use the charged-amount weighted average
-    // spectra-scenario: order-merge / Fee rates use the charged-amount weighted average / weighted average and degenerate weights
     /// 驗證主訂單實付 1,000、費率 1.5%，副訂單實付 2,000、費率 2% 時，合併的刷卡費率為 (15 + 40) ÷ 3,000，約 1.83%
     @Test
     func merged_加權結果為循環小數_等於加權手續費除以實付合計() {
@@ -107,8 +104,6 @@ struct LedgerOrderMergeTests {
         #expect(merged.cardFeeRate == expected)
     }
 
-    // spectra-scenario: order-merge / Fee rates use the charged-amount weighted average
-    // spectra-scenario: order-merge / Fee rates use the charged-amount weighted average / weighted average and degenerate weights
     /// 驗證副訂單實付為零時，其 3% 刷卡費率不影響合併結果，仍沿用主訂單的 1.5%
     @Test
     func merged_副訂單實付為零_費率沿用主訂單() {
@@ -127,8 +122,6 @@ struct LedgerOrderMergeTests {
         #expect(merged.cardFeeRate == Decimal.literal("0.015"))
     }
 
-    // spectra-scenario: order-merge / Fee rates use the charged-amount weighted average
-    // spectra-scenario: order-merge / Fee rates use the charged-amount weighted average / weighted average and degenerate weights
     /// 驗證主副實付皆為零時，費率沿用主訂單比例且不產生非數值
     @Test
     func merged_主副實付皆為零_費率沿用主訂單() {
@@ -316,6 +309,320 @@ struct LedgerOrderMergeTests {
         #expect(merged.items.map(\.name) == ["主商品", "副商品"])
         #expect(merged.photos == [photoP, photoS1, photoS2])
     }
+
+    // spectra-scenario: order-merge / Fee entries merge by name
+    // spectra-scenario: order-merge / Fee entries merge by name / fee entry merge
+    /// 驗證同名固定金額費用，主副各 30 時合併為 60
+    @Test
+    func merged_同名固定金額費用_數值相加() {
+        // Given
+        let primary = makeOrder(
+            id: "P",
+            feeEntries: [OrderFeeEntry.fixture(name: "包材費", calculation: .fixedAmount, value: 30)]
+        )
+        let secondary = makeOrder(
+            id: "S",
+            feeEntries: [OrderFeeEntry.fixture(name: "包材費", calculation: .fixedAmount, value: 30)]
+        )
+
+        // When
+        let merged = primary.merged(with: secondary, now: mergeDate) { _ in false }
+
+        // Then
+        #expect(merged.feeEntries.map(\.value) == [60])
+    }
+
+    // spectra-scenario: order-merge / Fee entries merge by name
+    // spectra-scenario: order-merge / Fee entries merge by name / fee entry merge
+    /// 驗證同名比例費用依收款金額加權平均，收款 1,000 與 500 的費率 5% 與 4% 合併為 (50 + 20) ÷ 1,500
+    @Test
+    func merged_同名比例費用_依收款金額加權平均() {
+        // Given
+        let primary = makeOrder(
+            id: "P",
+            chargedAmount: 1_000,
+            feeEntries: [OrderFeeEntry.fixture(name: "平台手續費", value: Decimal.literal("0.05"))]
+        )
+        let secondary = makeOrder(
+            id: "S",
+            chargedAmount: 500,
+            feeEntries: [OrderFeeEntry.fixture(name: "平台手續費", value: Decimal.literal("0.04"))]
+        )
+        let expected = Decimal.literal("70") / Decimal.literal("1500")
+
+        // When
+        let merged = primary.merged(with: secondary, now: mergeDate) { _ in false }
+
+        // Then
+        #expect(merged.feeEntries.map(\.value) == [expected])
+    }
+
+    // spectra-scenario: order-merge / Fee entries merge by name
+    // spectra-scenario: order-merge / Fee entries merge by name / fee entry merge
+    /// 驗證只有主訂單有的比例費用，副訂單收款 500 仍計入加權分母，合併為 10 ÷ 1,500
+    @Test
+    func merged_比例費用只有主訂單有_副訂單收款金額仍參與加權() {
+        // Given
+        let primary = makeOrder(
+            id: "P",
+            chargedAmount: 1_000,
+            feeEntries: [OrderFeeEntry.fixture(name: "超商代收", value: Decimal.literal("0.01"))]
+        )
+        let secondary = makeOrder(id: "S", chargedAmount: 500)
+        let expected = Decimal.literal("10") / Decimal.literal("1500")
+
+        // When
+        let merged = primary.merged(with: secondary, now: mergeDate) { _ in false }
+
+        // Then
+        #expect(merged.feeEntries.map(\.value) == [expected])
+    }
+
+    // spectra-scenario: order-merge / Fee entries merge by name
+    /// 驗證只有副訂單有的比例費用，權重取副訂單自己的收款金額：主訂單收款 1,500、副訂單收款 500 且費率 4%，合併為 20 ÷ 2,000，即 0.01
+    @Test
+    func merged_比例費用只有副訂單有_權重取副訂單自己的收款金額() {
+        // Given
+        let primary = makeOrder(id: "P", chargedAmount: 1_500)
+        let secondary = makeOrder(
+            id: "S",
+            chargedAmount: 500,
+            feeEntries: [OrderFeeEntry.fixture(name: "超商代收", value: Decimal.literal("0.04"))]
+        )
+
+        // When
+        let merged = primary.merged(with: secondary, now: mergeDate) { _ in false }
+
+        // Then
+        #expect(merged.feeEntries.map(\.value) == [Decimal.literal("0.01")])
+    }
+
+    // spectra-scenario: order-merge / Fee entries merge by name
+    // spectra-scenario: order-merge / Fee entries merge by name / fee entry merge
+    /// 驗證比例基準為國外刷卡支付金額時，主副依商品成本加來源國運費加權，合併為 0.018
+    @Test
+    func merged_同名刷卡費用_依國外刷卡支付金額加權平均() {
+        // Given
+        let primaryFee = OrderFeeEntry.fixture(
+            name: "刷卡手續費",
+            rateBase: .foreignCardPayment,
+            value: Decimal.literal("0.015")
+        )
+        let secondaryFee = OrderFeeEntry.fixture(
+            name: "刷卡手續費",
+            rateBase: .foreignCardPayment,
+            value: Decimal.literal("0.02")
+        )
+        let primary = makeOrder(
+            id: "P",
+            itemCost: 500,
+            foreignDomesticShipping: 100,
+            feeEntries: [primaryFee]
+        )
+        let secondary = makeOrder(
+            id: "S",
+            itemCost: 800,
+            foreignDomesticShipping: 100,
+            feeEntries: [secondaryFee]
+        )
+
+        // When
+        let merged = primary.merged(with: secondary, now: mergeDate) { _ in false }
+
+        // Then
+        #expect(merged.feeEntries.map(\.value) == [Decimal.literal("0.018")])
+    }
+
+    // spectra-scenario: order-merge / Fee entries merge by name
+    // spectra-scenario: order-merge / Fee entries merge by name / fee entry merge
+    /// 驗證主副收款金額皆為 0 時，同名比例費用沿用主訂單的 2%，不取副訂單的 3%
+    @Test
+    func merged_兩邊基準金額皆為零_沿用主訂單數值() {
+        // Given
+        let primary = makeOrder(
+            id: "P",
+            feeEntries: [OrderFeeEntry.fixture(name: "金流手續費", value: Decimal.literal("0.02"))]
+        )
+        let secondary = makeOrder(
+            id: "S",
+            feeEntries: [OrderFeeEntry.fixture(name: "金流手續費", value: Decimal.literal("0.03"))]
+        )
+
+        // When
+        let merged = primary.merged(with: secondary, now: mergeDate) { _ in false }
+
+        // Then
+        #expect(merged.feeEntries.map(\.value) == [Decimal.literal("0.02")])
+    }
+
+    // spectra-scenario: order-merge / Fee entries merge by name
+    // spectra-scenario: order-merge / Fee entries merge by name / fee entry merge
+    /// 驗證主訂單為固定金額、副訂單為比例時，合併為不處理尾數的固定金額 40，即 30 加上副訂單收款 500 的 2%
+    @Test
+    func merged_主訂單為固定金額副訂單為比例_改為不處理尾數的固定金額() {
+        // Given
+        let primary = makeOrder(
+            id: "P",
+            feeEntries: [OrderFeeEntry.fixture(name: "包材費", calculation: .fixedAmount, value: 30)]
+        )
+        let secondary = makeOrder(
+            id: "S",
+            chargedAmount: 500,
+            feeEntries: [OrderFeeEntry.fixture(name: "包材費", value: Decimal.literal("0.02"))]
+        )
+
+        // When
+        let merged = primary.merged(with: secondary, now: mergeDate) { _ in false }
+
+        // Then
+        #expect(merged.feeEntries.map(\.calculation) == [.fixedAmount])
+        #expect(merged.feeEntries.map(\.rounding) == [.unrounded])
+        #expect(merged.feeEntries.map(\.value) == [40])
+    }
+
+    // spectra-scenario: order-merge / Fee entries merge by name
+    /// 驗證兩邊都是比例費用但比例基準不同時，合併為不處理尾數的固定金額 90，即主訂單收款 1,000 的 5% 加上副訂單國外刷卡支付金額 400 的 10%
+    @Test
+    func merged_同名比例費用基準不同_改為不處理尾數的固定金額() {
+        // Given
+        let primary = makeOrder(
+            id: "P",
+            chargedAmount: 1_000,
+            feeEntries: [
+                OrderFeeEntry.fixture(
+                    name: "平台手續費",
+                    rateBase: .chargedAmount,
+                    value: Decimal.literal("0.05")
+                ),
+            ]
+        )
+        let secondary = makeOrder(
+            id: "S",
+            chargedAmount: 500,
+            itemCost: 300,
+            foreignDomesticShipping: 100,
+            feeEntries: [
+                OrderFeeEntry.fixture(
+                    name: "平台手續費",
+                    rateBase: .foreignCardPayment,
+                    value: Decimal.literal("0.1")
+                ),
+            ]
+        )
+
+        // When
+        let merged = primary.merged(with: secondary, now: mergeDate) { _ in false }
+
+        // Then
+        #expect(merged.feeEntries.map(\.calculation) == [.fixedAmount])
+        #expect(merged.feeEntries.map(\.rounding) == [.unrounded])
+        #expect(merged.feeEntries.map(\.value) == [90])
+    }
+
+    // spectra-scenario: order-merge / Fee entries merge by name
+    /// 驗證兩邊都是比例費用但尾數處理不同時，合併為不處理尾數的固定金額 44，即主訂單 33.3 無條件進位的 34 加上副訂單的 10
+    @Test
+    func merged_同名比例費用尾數處理不同_改為不處理尾數的固定金額() {
+        // Given
+        let primary = makeOrder(
+            id: "P",
+            chargedAmount: 1_000,
+            feeEntries: [
+                OrderFeeEntry.fixture(
+                    name: "平台手續費",
+                    rounding: .roundUp,
+                    value: Decimal.literal("0.0333")
+                ),
+            ]
+        )
+        let secondary = makeOrder(
+            id: "S",
+            chargedAmount: 500,
+            feeEntries: [
+                OrderFeeEntry.fixture(
+                    name: "平台手續費",
+                    rounding: .unrounded,
+                    value: Decimal.literal("0.02")
+                ),
+            ]
+        )
+
+        // When
+        let merged = primary.merged(with: secondary, now: mergeDate) { _ in false }
+
+        // Then
+        #expect(merged.feeEntries.map(\.calculation) == [.fixedAmount])
+        #expect(merged.feeEntries.map(\.rounding) == [.unrounded])
+        #expect(merged.feeEntries.map(\.value) == [44])
+    }
+
+    /// 驗證費用依名稱對齊，主訂單的費用依原順序在前，其後接副訂單獨有的費用，同名費用數值相加
+    @Test
+    func merged_費用依名稱對齊_主訂單順序在前接副訂單獨有項目() {
+        // Given
+        let primary = makeOrder(
+            id: "P",
+            feeEntries: [
+                OrderFeeEntry.fixture(name: "平台手續費", calculation: .fixedAmount, value: 10),
+                OrderFeeEntry.fixture(name: "包材費", calculation: .fixedAmount, value: 20),
+            ]
+        )
+        let secondary = makeOrder(
+            id: "S",
+            feeEntries: [
+                OrderFeeEntry.fixture(name: "超商代收", calculation: .fixedAmount, value: 5),
+                OrderFeeEntry.fixture(name: "包材費", calculation: .fixedAmount, value: 30),
+                OrderFeeEntry.fixture(name: "刷卡手續費", calculation: .fixedAmount, value: 7),
+            ]
+        )
+
+        // When
+        let merged = primary.merged(with: secondary, now: mergeDate) { _ in false }
+
+        // Then
+        #expect(merged.feeEntries.map(\.name) == ["平台手續費", "包材費", "超商代收", "刷卡手續費"])
+        #expect(merged.feeEntries.map(\.value) == [10, 50, 5, 7])
+    }
+
+    /// 驗證同名費用的來源不同時，合併後的費用沿用主訂單的來源
+    @Test
+    func merged_同名費用來源不同_沿用主訂單來源() {
+        // Given
+        let primaryFee = OrderFeeEntry.fixture(
+            name: "包材費",
+            calculation: .fixedAmount,
+            value: 30,
+            origin: .orderSource
+        )
+        let secondaryFee = OrderFeeEntry.fixture(
+            name: "包材費",
+            calculation: .fixedAmount,
+            value: 30,
+            origin: .paymentMethod
+        )
+        let primary = makeOrder(id: "P", feeEntries: [primaryFee])
+        let secondary = makeOrder(id: "S", feeEntries: [secondaryFee])
+
+        // When
+        let merged = primary.merged(with: secondary, now: mergeDate) { _ in false }
+
+        // Then
+        #expect(merged.feeEntries.map(\.origin) == [.orderSource])
+    }
+
+    /// 驗證主副訂單都沒有費用時，合併後的費用清單為空
+    @Test
+    func merged_兩邊皆無費用_費用清單為空() {
+        // Given
+        let primary = makeOrder(id: "P")
+        let secondary = makeOrder(id: "S")
+
+        // When
+        let merged = primary.merged(with: secondary, now: mergeDate) { _ in false }
+
+        // Then
+        #expect(merged.feeEntries.isEmpty)
+    }
 }
 
 // MARK: - Nested Types
@@ -367,6 +674,7 @@ private extension LedgerOrderMergeTests {
     ///   - currency: 幣別
     ///   - items: 訂單品項
     ///   - photos: 訂單照片
+    ///   - feeEntries: 費用清單
     /// - Returns: 建立的測試訂單
     func makeOrder(
         id: String,
@@ -392,7 +700,8 @@ private extension LedgerOrderMergeTests {
         orderSource: String = "蝦皮",
         currency: CurrencyCode = .jpy,
         items: [LedgerOrderItem] = [],
-        photos: [Data] = []
+        photos: [Data] = [],
+        feeEntries: [OrderFeeEntry] = []
     ) -> LedgerOrder {
         LedgerOrder(
             id: id,
@@ -420,7 +729,8 @@ private extension LedgerOrderMergeTests {
             paymentReceiptStatus: paymentReceiptStatus,
             isCashOnDelivery: isCashOnDelivery,
             photos: photos,
-            mergedSourceIDs: []
+            mergedSourceIDs: [],
+            feeEntries: feeEntries
         )
     }
 }

@@ -13,7 +13,7 @@ paths:
 
 - **`BuyLedgerUITests` target 不能 `import Testing` (建置錯誤 `_Testing_Unavailable`)**：UI target 內不啟動 App 的純值自檢 (如 `AdaptiveLayoutCheckCounterexampleTests`) 也用 XCTest。
 - **選擇性執行與變異驗證必須確認實際執行數大於 0**：`0 tests executed` 不是通過，不能用成功退出碼判定測試有效。
-- **執行裝置與前置見 `apps/ios/CLAUDE.md` 的「UI 測試」**：本機 UI 測試預設跑 iPhone 17 (iOS 26.5) 與 iPad Air 11-inch (M4) (iPadOS 27.2) 模擬器，需要實機時改跑 iPhone 12 與 iPad Air 5。
+- **執行裝置與前置見 `apps/ios/CLAUDE.md` 的「UI 測試」**：本機 UI 測試預設跑 iPhone 17 (iOS 27.2) 與 iPad Air 11-inch (M4) (iPadOS 27.2) 模擬器，需要實機時改跑 iPhone 12。
 - **只存在於單一版面的功能，測試以 compact／regular 版面明確宣告適用範圍，不判斷裝置是 iPhone 或 iPad**：測試方法 `throws`，到達判斷版面所需的畫面後立刻宣告 `XCTSkipUnless`，再接其他 Given 步驟；要轉向後才能判斷的，轉向後立刻宣告。skip 條件只能是版面，不得因元素找不到或其他狀態而 skip；skip 訊息寫明版面限制。
     - 根導覽專屬案例：`launch` 後即可用 `try AppNavigator(app: app).rootLayout()` 取得 `RootLayout` (`.regular` 或 `.compact`)；側邊欄或頂部分頁列為 `.regular`，底部分頁列為 `.compact`，判不出來時失敗。
     - 訂單功能專屬案例：先 `try OrdersScreen(app: app).open()` 切到訂單分頁，再以 `try ordersLayout(in: app)` (`XCTestCase+PlatformScope.swift`) 取得 `ListDetailLayout` (`.regular` 為並排、`.compact` 為收合)；在訂單前景之前判斷會因無法辨識 Orders 前景欄位而失敗。
@@ -80,6 +80,7 @@ paths:
 ## 進入畫面與 helper 放置
 
 - **根導覽可抵達的畫面提供 instance `open(file:line:)`**：Page Object 的 init 不做畫面操作，只保存 `app` 與不操作畫面的輔助值 (如 `RootNavigationScreen` 的 `AppNavigator`)，`func open(file: StaticString = #filePath, line: UInt = #line) throws(UITestError) -> Self` 切到目的地並等前景就緒 (內容、空狀態、載入失敗或已推入的詳情) 才回傳，呼叫寫 `try OrdersScreen(app: app).open()`。畫面操作屬 I/O，不寫成 `static` 工廠 (kit「純函式與工廠」)。需要內容的測試再 `try requireCondition(screen.waitUntilReady(), in: app, "...")`；`waitUntilReady` 只等根 identifier，不等內容。
+    - 前景就緒判定選固定在畫面上方的元素 (參考 `QuoteScreen.open()` 以幣別選擇鈕判定)：內容下方的卡片在英文或較大字級下可能被推到分頁列後方，就緒判定會失敗。
     - 需要對象參數的畫面多一個參數，如 `try LookupManagementScreen(app: app).open(.categories)`。
     - 由其他畫面呈現或推入的畫面，由呈現它的 Page Object 動作在新畫面就緒後回傳，如 `OrdersScreen.tapAddOrder(file:line:)` 回傳 `OrderEditScreen`、`CampaignsScreen.openDetail(campaignID:file:line:)`、`OptionPickerScreen.tapAddPaymentMethod(file:line:)` 回傳 `PaymentMethodEditorScreen`、`OrdersScreen.openAISummary(file:line:)` 回傳 `AISummaryScreen`。
     - 動作可能呈現 alert 或畫面時，依結果拆成兩個動作：以 alert 結束的保留原名 (`OptionPickerScreen.tapAdd` 以名稱 alert 新增，`OrdersScreen.tapAISummary` 在 AI 未開啟時呈現提示 alert)，回傳畫面的另取 `open…`／`tapAdd…` 名稱，讓每個函式的結果只有一種。

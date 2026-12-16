@@ -54,7 +54,33 @@ struct SnapshotOrderDetailTests {
             paymentReceiptStatus: .pending,
             isCashOnDelivery: false,
             photos: [],
-            mergedSourceIDs: []
+            mergedSourceIDs: [],
+            feeEntries: [
+                OrderFeeEntry(
+                    name: "刷卡手續費",
+                    calculation: .rate,
+                    rateBase: .foreignCardPayment,
+                    rounding: .unrounded,
+                    value: cardFeeRate,
+                    origin: .other
+                ),
+                OrderFeeEntry(
+                    name: "平台手續費",
+                    calculation: .rate,
+                    rateBase: .chargedAmount,
+                    rounding: .roundUp,
+                    value: platformFeeRate,
+                    origin: .orderSource
+                ),
+                OrderFeeEntry(
+                    name: "金流手續費",
+                    calculation: .rate,
+                    rateBase: .chargedAmount,
+                    rounding: .unrounded,
+                    value: paymentFeeRate,
+                    origin: .paymentMethod
+                ),
+            ]
         )
         let state = OrderDetailFeature.State(
             orderID: order.id,
@@ -210,7 +236,17 @@ struct SnapshotOrderDetailTests {
             paymentReceiptStatus: .pending,
             isCashOnDelivery: false,
             photos: [],
-            mergedSourceIDs: []
+            mergedSourceIDs: [],
+            feeEntries: [
+                OrderFeeEntry(
+                    name: "刷卡手續費",
+                    calculation: .rate,
+                    rateBase: .foreignCardPayment,
+                    rounding: .unrounded,
+                    value: cardFeeRate,
+                    origin: .other
+                ),
+            ]
         )
         let detail = OrderDetailFeature.State(
             orderID: order.id,

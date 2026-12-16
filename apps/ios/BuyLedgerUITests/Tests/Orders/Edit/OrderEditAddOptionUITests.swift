@@ -11,8 +11,6 @@ import XCTest
 @MainActor
 final class OrderEditAddOptionUITests: BLUITestCase {
 
-    // MARK: - Properties
-
     /// 驗證從訂單來源選擇器新增 Pinkoi 後，選擇器關閉且表單選取新增的來源
     ///
     /// - Throws: 必要的 UI 操作或新增來源前置不成立時丟出 UITestError.stopped
@@ -36,7 +34,8 @@ final class OrderEditAddOptionUITests: BLUITestCase {
         XCTAssertTrue(edit.waitForSourceLabel(containing: newOrderSource), "訂單表單的訂單來源未選取新增的項目")
     }
 
-    /// 驗證新增 JKO Pay 後付款方式選擇器列出該項，返回時表單仍保留並選取新增項目
+    // spectra-scenario: order-editor-options / A payment method added from the picker is accepted by the current source
+    /// 驗證選蝦皮後新增 JKO Pay，選擇器列出該項且表單選取它，重開選擇器仍列出，代表已加入蝦皮接受的清單
     ///
     /// - Throws: 必要的 UI 操作或返回選擇器的前置不成立時丟出 UITestError.stopped
     func testAddPaymentMethodTapped_從付款方式選擇器新增_回到選擇器且表單保留() throws {
@@ -46,6 +45,7 @@ final class OrderEditAddOptionUITests: BLUITestCase {
         let app = try launch(LaunchOptions(seed: .lookupsOnly))
         let edit = try OrdersScreen(app: app).open().tapAddOrder()
         try edit.submitCustomerName()
+        try edit.openSourcePicker().selectOption(LookupSeedFixture.shopeeOrderSource)
         let picker = try edit.openPaymentPicker()
         let editor = try picker.tapAddPaymentMethod()
         try editor.typeName(newPaymentMethod)
@@ -61,5 +61,12 @@ final class OrderEditAddOptionUITests: BLUITestCase {
         XCTAssertTrue(hasNewPaymentMethod, "新增的付款方式未出現在選擇器")
         XCTAssertTrue(edit.waitUntilReady(), "從選擇器返回後訂單表單未就緒")
         XCTAssertTrue(edit.waitForPaymentLabel(containing: newPaymentMethod), "訂單表單的付款方式未選取新增的項目")
+
+        // When
+        let reopenedPicker = try edit.openPaymentPicker()
+        let isStillListed = reopenedPicker.hasOption(newPaymentMethod)
+
+        // Then
+        XCTAssertTrue(isStillListed, "重開付款方式選擇器後，新增的付款方式應仍在蝦皮接受的清單內")
     }
 }

@@ -108,8 +108,11 @@ struct InsightsFeature {
         /// 成本圈狀圖的單一區段，金額已轉為 `Double` 並附上本地化金額描述
         struct CostSlice: Equatable, Identifiable, Sendable {
 
-            /// 區段名稱，以 catalog key 攜帶，由畫面依環境 `locale` 呈現
-            let label: LocalizedStringResource
+            /// 區段的種類，固定區塊與費用項目分開，識別值由它導出
+            let kind: OrderSummary.CostKind
+
+            /// 區段標題，固定區塊由畫面依環境 `locale` 解析，費用項目原樣顯示
+            let title: InsightsCostSegment.Title
 
             /// 區段數值，供圈狀圖計算占比
             let value: Double
@@ -120,9 +123,9 @@ struct InsightsFeature {
             /// 畫面依此選擇區段顏色的語意色調
             let tone: InsightsCostSegment.Tone
 
-            /// 以本地化標籤的 key 當識別值
+            /// 以種類導出的識別字串，固定區塊與同名的費用項目不會相同
             var id: String {
-                label.key
+                kind.identifier
             }
         }
 
@@ -151,7 +154,8 @@ struct InsightsFeature {
         func costDonutSlices(_ segments: [InsightsCostSegment], locale: Locale) -> [CostSlice] {
             segments.map {
                 CostSlice(
-                    label: $0.label,
+                    kind: $0.kind,
+                    title: $0.title,
                     value: NSDecimalNumber(decimal: $0.value).doubleValue,
                     valueDescription: $0.value.formatted(.twd(locale: locale)),
                     tone: $0.tone

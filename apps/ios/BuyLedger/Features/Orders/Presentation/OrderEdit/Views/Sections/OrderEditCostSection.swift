@@ -27,8 +27,6 @@ struct OrderEditCostSection: View {
             fields
         } header: {
             sectionHeader
-        } footer: {
-            sectionFooter
         }
     }
 }
@@ -72,16 +70,6 @@ private extension OrderEditCostSection {
     /// 成本的幣別標題
     var sectionHeader: some View {
         Text("orders.edit.label.costNt")
-    }
-
-    /// 貨到付款時的運費扣除說明
-    @ViewBuilder
-    var sectionFooter: some View {
-        if store.selectedPaymentMethodFlags.isCashOnDelivery {
-            Text("orders.edit.message.cashDeliveryReceived")
-                .blTextStyle(.footnote)
-                .foregroundStyle(.blSecondaryLabel)
-        }
     }
 }
 

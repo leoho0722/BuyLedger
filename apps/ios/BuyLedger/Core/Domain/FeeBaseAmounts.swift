@@ -41,3 +41,22 @@ struct FeeBaseAmounts: Equatable, Sendable {
         self.chargedAmount = chargedAmount
     }
 }
+
+// MARK: - Internal Method
+
+extension FeeBaseAmounts {
+
+    /// 取出比例基準對應的基準金額
+    ///
+    /// - Parameter rateBase: 費用的比例基準
+    /// - Returns: 比例基準對應的金額，國外刷卡支付金額或收款金額
+    func amount(for rateBase: FeeRateBase) -> Decimal {
+        switch rateBase {
+        case .foreignCardPayment:
+            foreignCardPayment
+
+        case .chargedAmount:
+            chargedAmount
+        }
+    }
+}

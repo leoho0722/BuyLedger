@@ -87,7 +87,7 @@ private extension InsightsCostStructureCard {
                 .foregroundStyle(color(for: slice.tone))
                 .accessibilityHidden(true)
 
-            Text(slice.label)
+            legendTitle(slice.title)
                 .blTextStyle(.caption)
                 .foregroundStyle(.blSecondaryLabel)
 
@@ -100,6 +100,21 @@ private extension InsightsCostStructureCard {
         }
         .accessibilityElement(children: .combine)
     }
+
+    /// 顯示圖例的標題，固定區塊依 App 語言翻譯，費用項目是使用者資料、原樣顯示
+    ///
+    /// - Parameter title: 區段的標題
+    /// - Returns: 對應的文字
+    @ViewBuilder
+    func legendTitle(_ title: InsightsCostSegment.Title) -> some View {
+        switch title {
+        case .catalog(let resource):
+            Text(resource)
+
+        case .verbatim(let name):
+            Text(verbatim: name)
+        }
+    }
 }
 
 // MARK: - Private Method
@@ -110,11 +125,26 @@ private extension InsightsCostStructureCard {
     var donutSegments: [BLDonutSegment] {
         slices.map {
             BLDonutSegment(
-                label: AppLanguage.resolve($0.label, locale: locale),
+                id: $0.id,
+                label: titleText(for: $0.title),
                 value: $0.value,
                 color: color(for: $0.tone),
                 valueDescription: $0.valueDescription
             )
+        }
+    }
+
+    /// 把區段標題轉成圈狀圖與朗讀使用的文字，固定區塊依 App 語言解析，費用項目原樣使用
+    ///
+    /// - Parameter title: 區段的標題
+    /// - Returns: 標題的顯示文字
+    func titleText(for title: InsightsCostSegment.Title) -> String {
+        switch title {
+        case .catalog(let resource):
+            AppLanguage.resolve(resource, locale: locale)
+
+        case .verbatim(let name):
+            name
         }
     }
 
@@ -133,8 +163,17 @@ private extension InsightsCostStructureCard {
         case .purple:
             .blPurple
 
+        case .indigo:
+            .blIndigo
+
         case .orange:
             .blOrange
+
+        case .pink:
+            .blPink
+
+        case .yellow:
+            .blYellow
         }
     }
 }
@@ -144,16 +183,23 @@ private extension InsightsCostStructureCard {
 #Preview("insights.chart.label.costStructure") {
     let segments = [
         InsightsCostSegment(
-            label: "orders.detail.label.itemCost",
+            kind: .itemCost,
+            title: .catalog("orders.detail.label.itemCost"),
             value: 12_000,
             tone: .accent
         ),
         InsightsCostSegment(
-            label: "orders.detail.label.localShipping",
+            kind: .domesticShipping,
+            title: .catalog("orders.detail.label.localShipping"),
             value: 1_500,
             tone: .teal
         ),
-        InsightsCostSegment(label: "orders.detail.label.fees", value: 900, tone: .orange),
+        InsightsCostSegment(
+            kind: .fee(name: "包材費"),
+            title: .verbatim("包材費"),
+            value: 900,
+            tone: .orange
+        ),
     ]
 
     InsightsCostStructureCard(

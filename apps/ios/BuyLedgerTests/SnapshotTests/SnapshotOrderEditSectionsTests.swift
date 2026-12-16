@@ -85,17 +85,40 @@ struct SnapshotOrderEditSectionsTests {
         assertSnapshot(of: view, as: .image(drawHierarchyInKeyWindow: true))
     }
 
-    /// 驗證一般既有訂單的手續費區段，顯示刷卡、平台與金流手續費率，畫面符合基準圖
+    /// 驗證含訂單來源帶入平台手續費的既有訂單，手續費區段顯示該筆比例與百分比輸入說明，畫面符合基準圖
+    ///
+    /// - Throws: 找不到樣本訂單或 `Asia/Taipei` 時區不存在時由 `#require` 丟出
+    /// - Note: 使用同時有平台手續費 (來源為訂單來源) 與刷卡手續費 (來源為其他) 的 BL-2604-016，區段只列前者
+    @Test
+    func orderEditFeesSection_一般既有訂單_符合基準圖() throws {
+        // Given
+        let order = try #require(
+            LedgerOrder.sampleOrders.first {
+                $0.id == "BL-2604-016"
+            }
+        )
+        let store = try makeSectionStore(original: order)
+
+        // When
+        let view = orderEditSection(height: 260) {
+            OrderEditFeesSection(store: store, focusedField: $0)
+        }
+
+        // Then
+        assertSnapshot(of: view, as: .image(drawHierarchyInKeyWindow: true))
+    }
+
+    /// 驗證含刷卡手續費 (來源為其他) 的既有訂單，其他成本區段顯示該筆比例費用、新增費用按鈕與百分比輸入說明，畫面符合基準圖
     ///
     /// - Throws: `Asia/Taipei` 時區不存在時由 `#require` 丟出
     @Test
-    func orderEditFeesSection_一般既有訂單_符合基準圖() throws {
+    func orderEditOtherCostsSection_一般既有訂單_符合基準圖() throws {
         // Given
         let store = try makeSectionStore(original: LedgerOrder.sampleOrders[0])
 
         // When
-        let view = orderEditSection(height: 340) {
-            OrderEditFeesSection(store: store, focusedField: $0)
+        let view = orderEditSection(height: 260) {
+            OrderEditOtherCostsSection(store: store, focusedField: $0)
         }
 
         // Then

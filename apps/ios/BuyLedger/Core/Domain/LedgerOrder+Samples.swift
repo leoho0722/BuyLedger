@@ -44,7 +44,8 @@ extension LedgerOrder {
             paymentReceiptStatus: .pending,
             isCashOnDelivery: false,
             photos: [],
-            mergedSourceIDs: []
+            mergedSourceIDs: [],
+            feeEntries: legacyFeeEntries(cardFeeRate: decimal(significand: 15, exponent: -3))
         ),
         LedgerOrder(
             id: "BL-2604-017",
@@ -74,7 +75,8 @@ extension LedgerOrder {
             paymentReceiptStatus: .pending,
             isCashOnDelivery: false,
             photos: [],
-            mergedSourceIDs: []
+            mergedSourceIDs: [],
+            feeEntries: legacyFeeEntries(cardFeeRate: decimal(significand: 15, exponent: -3))
         ),
         LedgerOrder(
             id: "BL-2604-016",
@@ -109,7 +111,11 @@ extension LedgerOrder {
             paymentReceiptStatus: .pending,
             isCashOnDelivery: false,
             photos: [],
-            mergedSourceIDs: []
+            mergedSourceIDs: [],
+            feeEntries: legacyFeeEntries(
+                cardFeeRate: decimal(significand: 15, exponent: -3),
+                platformFeeRate: decimal(significand: 3, exponent: -2)
+            )
         ),
         LedgerOrder(
             id: "BL-2604-015",
@@ -139,7 +145,8 @@ extension LedgerOrder {
             paymentReceiptStatus: .pending,
             isCashOnDelivery: false,
             photos: [],
-            mergedSourceIDs: []
+            mergedSourceIDs: [],
+            feeEntries: legacyFeeEntries(cardFeeRate: decimal(significand: 15, exponent: -3))
         ),
         LedgerOrder(
             id: "BL-2604-014",
@@ -170,7 +177,8 @@ extension LedgerOrder {
             paymentReceiptStatus: .pending,
             isCashOnDelivery: false,
             photos: [],
-            mergedSourceIDs: []
+            mergedSourceIDs: [],
+            feeEntries: legacyFeeEntries(cardFeeRate: decimal(significand: 15, exponent: -3))
         ),
         LedgerOrder(
             id: "BL-2604-013",
@@ -200,7 +208,11 @@ extension LedgerOrder {
             paymentReceiptStatus: .pending,
             isCashOnDelivery: false,
             photos: [],
-            mergedSourceIDs: []
+            mergedSourceIDs: [],
+            feeEntries: legacyFeeEntries(
+                cardFeeRate: decimal(significand: 15, exponent: -3),
+                platformFeeRate: decimal(significand: 3, exponent: -2)
+            )
         ),
         LedgerOrder(
             id: "BL-2604-012",
@@ -230,7 +242,8 @@ extension LedgerOrder {
             paymentReceiptStatus: .pending,
             isCashOnDelivery: false,
             photos: [],
-            mergedSourceIDs: []
+            mergedSourceIDs: [],
+            feeEntries: legacyFeeEntries(cardFeeRate: decimal(significand: 15, exponent: -3))
         ),
         LedgerOrder(
             id: "BL-2604-011",
@@ -261,7 +274,8 @@ extension LedgerOrder {
             paymentReceiptStatus: .pending,
             isCashOnDelivery: false,
             photos: [],
-            mergedSourceIDs: ["BL-2603-905", "BL-2603-906"]
+            mergedSourceIDs: ["BL-2603-905", "BL-2603-906"],
+            feeEntries: legacyFeeEntries(cardFeeRate: decimal(significand: 15, exponent: -3))
         ),
     ]
 #else
@@ -314,7 +328,8 @@ extension LedgerOrder {
                     paymentReceiptStatus: assignment.receipt,
                     isCashOnDelivery: order.isCashOnDelivery,
                     photos: order.photos,
-                    mergedSourceIDs: order.mergedSourceIDs
+                    mergedSourceIDs: order.mergedSourceIDs,
+                    feeEntries: order.feeEntries
                 )
             }
 
@@ -355,5 +370,47 @@ private extension LedgerOrder {
     /// - Returns: 可用於金額計算的十進位數值
     nonisolated static func decimal(significand: Decimal, exponent: Int = 0) -> Decimal {
         Decimal(sign: .plus, exponent: exponent, significand: significand)
+    }
+
+    /// 把舊的三個費率依 `FeeBackfillRecords` 的回填規則轉成費用清單，順序為刷卡、平台、金流，費率為 0 的不建立
+    ///
+    /// - Parameters:
+    ///   - cardFeeRate: 刷卡手續費率，轉成以國外刷卡支付金額為基準、不處理尾數的費用
+    ///   - platformFeeRate: 平台手續費率，轉成以收款為基準、無條件進位的費用
+    ///   - paymentFeeRate: 金流手續費率，轉成以收款為基準、不處理尾數的費用
+    /// - Returns: 對應舊費率的費用清單
+    nonisolated static func legacyFeeEntries(
+        cardFeeRate: Decimal = 0,
+        platformFeeRate: Decimal = 0,
+        paymentFeeRate: Decimal = 0
+    ) -> [OrderFeeEntry] {
+        let entries = [
+            OrderFeeEntry(
+                name: "刷卡手續費",
+                calculation: .rate,
+                rateBase: .foreignCardPayment,
+                rounding: .unrounded,
+                value: cardFeeRate,
+                origin: .other
+            ),
+            OrderFeeEntry(
+                name: "平台手續費",
+                calculation: .rate,
+                rateBase: .chargedAmount,
+                rounding: .roundUp,
+                value: platformFeeRate,
+                origin: .orderSource
+            ),
+            OrderFeeEntry(
+                name: "金流手續費",
+                calculation: .rate,
+                rateBase: .chargedAmount,
+                rounding: .unrounded,
+                value: paymentFeeRate,
+                origin: .paymentMethod
+            ),
+        ]
+
+        return entries.filter { $0.value != 0 }
     }
 }

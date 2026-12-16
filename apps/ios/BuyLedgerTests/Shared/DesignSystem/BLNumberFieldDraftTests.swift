@@ -230,6 +230,8 @@ struct BLNumberFieldDraftTests {
         #expect(draft.text == "")
     }
 
+    // spectra-scenario: text-input-ergonomics / Fraction digits follow the field's format
+    // spectra-scenario: text-input-ergonomics / Fraction digits follow the field's format / Parsing outcomes stay the same
     /// 驗證整數、小數與無效輸入的情境，解析出預期金額，輸入中保留使用者的原文且不提早格式化
     ///
     /// - Parameter scenario: 原始金額、文字、格式與字面值預期
@@ -248,6 +250,8 @@ struct BLNumberFieldDraftTests {
         #expect(draft.text == scenario.input)
     }
 
+    // spectra-scenario: text-input-ergonomics / Fraction digits follow the field's format
+    // spectra-scenario: text-input-ergonomics / Fraction digits follow the field's format / Parsing outcomes stay the same
     /// 驗證整數、小數與無效輸入的情境寫回讀回值後失焦，欄位依讀回值顯示格式化文字
     ///
     /// - Parameter scenario: 原始金額、文字、格式與字面值預期
@@ -470,6 +474,7 @@ struct BLNumberFieldDraftTests {
         #expect(draft.text == "12.")
     }
 
+    // spectra-scenario: text-input-ergonomics / An outside value change replaces the field text
     /// 驗證不論是否聚焦，外部不同金額都立即以原格式取代草稿
     ///
     /// - Parameter isFocused: 外部改值時是否正在編輯

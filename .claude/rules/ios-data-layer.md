@@ -40,6 +40,7 @@ paths:
 - **五種主檔 (訂單來源、商品類別、付款方式、對帳狀態、費用項目) 以 `@Shared(.lookupCatalog)` 的 `LookupCatalog` 為單一來源**，管理頁 CRUD 依種類分給管理 Feature：付款方式走 `PaymentMethodManagementFeature`，訂單來源走 `OrderSourceManagementFeature`，費用項目走 `FeeItemManagementFeature`，商品類別與對帳狀態走共用的 `LookupManagementFeature` (只接受窄型別 `LookupManagedKind`，建不出已有自己管理 Feature 的種類)。訂單來源的費用與接受的付款方式隨訂單來源一起讀寫。
     - 目錄以 `LookupService.fetchCatalog` 單次讀取，讀取失敗的種類記在 `LookupCatalogReadResult.failedKinds` 並保留原值；每筆主檔寫入在同一個 `write` 結尾讀出完整目錄並回傳，呼叫端整份採用，`LookupCatalog` 沒有逐項更新函式：記憶體端不重做寫入規則 (撞名合併、旗標合併)，交易內讀不出完整目錄時整筆寫入失敗。
     - 主檔目錄的寫入者只有 `Features/Lookups/` 內的 Feature (四個管理 Feature、`PaymentMethodCorrectionFeature`、`LookupCatalogFeature`)，其他功能 (含訂單端的 `OrdersFeature`、`OrderListFeature`) 以 `@SharedReader(.lookupCatalog)` 唯讀 (`ServiceOwnershipScanTests` 掃描 `Features/` 下 `Lookups` 以外的功能目錄，不得出現可寫入的 `Shared(.lookupCatalog)` 或 `Shared<LookupCatalog>`)。所有訂單載入都排在主檔目錄讀取結束之後 (Root 先送 `.more(.catalogLoadRequested)`)；表單新增選項經 Root 與 `MoreFeature` 交給 `LookupCatalogFeature` 落盤，成功才更新目錄，結果以 `.orders(.rootRequest(.optionAdditionCompleted(_:isStored:)))` 送回容器。
+    - 表單已選訂單來源時，選擇器新增付款方式經 `LookupService.addAcceptedPaymentMethod` 在同一次 `database.write` 內寫入主檔與該訂單來源的接受清單；名稱已存在時只加入接受清單、保留主檔旗標，不以表單上的旗標覆寫。
     - 持久層改名成功後，`LookupManagementFeature` 或 `OrderSourceManagementFeature` 送出 `.delegate(.itemRenamed)` (付款方式與費用項目的編輯不送這個 delegate，見下方「付款方式編輯是一次原子操作」與費用項目條目)，`MoreFeature` 帶上主檔種類轉成 `.delegate(.lookupItemRenamed(kind:rename:))`，Root 送 `.orders(.rootRequest(.cascade(.lookupItemRenamed(kind:rename:))))`；容器轉給 `OrderWritesFeature`，由 reducer 的 `applyCascade` 更新共用訂單 (請求型別是 `OrdersCascadeRequest`)，分派經 `LookupKind.isReferenced(by:name:)`／`LookupKind.renamingReference(in:from:to:)` 處理。
     - 新增主檔種類時，編譯器只標出對種類窮舉的 switch：`LookupCatalogKind` (目錄的逐種類讀取與替換 (`LookupCatalogRecords.readItems`、`LookupCatalog.replaceItems`)、入口與管理畫面文字)，`LookupManagedKind` (`LookupCatalogRecords.renameItem`、`catalogKind`、`lookupKind`)，以及訂單會引用時 `LookupKind` 的窮舉 switch (訂單引用與改名 (`isReferenced`、`renamingReference`)、`LookupCatalogRecords.addItem`／`removeItem`、`LookupCatalog.names(for:)`，以及 Orders 端的新增選項 (`OrderEditOptions.applyAddition`、`OrderEditFeature.State.applyAddedOption`))。
         - `MoreFeature.Entry` 與 `Path` 是手寫列舉，新種類不會被要求補 case；補上 case 之後，推入對照、標題、圖示與 identifier 由窮舉 switch 標出。
@@ -62,7 +63,7 @@ paths:
     - `defaultCurrency`、`aiSummarySettings` 是 Root 寫入 Orders 的投影，Orders 內部與 helper 只讀；Root 透過容器的 State 方法處理新訂單、日期刷新與篩選導覽，不直接改清單子 State。
 - **幣別清單以 `@Shared(.currencyCodes)` 在記憶體內共用**：Root 的 `RootLaunchFeature` 在 `refreshIfStale` 後讀一次 `fetchCodes`，刷新失敗也讀快取，成功且非空才更新；Orders 只以 `@SharedReader(.currencyCodes)` 建立選項。
     - 讀取失敗或空結果保留原值；只有共用清單為空時，表單選項才使用 `CurrencyCode.defaults`。
-- **付款方式旗標正規化只有 `LedgerOrder.applyingPaymentMethodFlags(...)` 一處**：折抵上限、對帳狀態清空、貨到付款運費三條規則都在這裡，手動編輯與回溯更正共用。
+- **付款方式旗標正規化只有 `LedgerOrder.applyingPaymentMethodFlags(...)` 一處**：折抵上限與對帳狀態清空兩條規則都在這裡，手動編輯與回溯更正共用。
 - **主檔改名是一次原子操作**：`LookupService.renameItem` 只接受 `LookupManagedKind` (商品類別與對帳狀態，只含名稱的主檔)，在一次 `database.write` 內改主檔與引用訂單，成功只 `save()` 一次；任一步失敗就丟棄整個 context，不能讓主檔與訂單只改一邊。名稱撞到既有項目時依主檔規則合併。
     - 訂單來源與付款方式不經 `renameItem`，改名由各自的整筆寫入 (`updateOrderSource`、`applyPaymentMethodEdit`) 在同一交易完成，改名入口才不會丟失設定；`LookupService` 沒有只改主檔不改訂單的操作，否則會留下孤兒引用。
 - **付款方式編輯是一次原子操作**：`LookupService.applyPaymentMethodEdit` 在單一 `database.write` 內更新主檔，並以原名稱選取訂單後重算，失敗整批丟棄；`countOrders` 提供確認筆數。

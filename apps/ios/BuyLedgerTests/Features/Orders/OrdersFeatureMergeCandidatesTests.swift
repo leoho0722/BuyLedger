@@ -177,6 +177,11 @@ struct OrdersFeatureMergeCandidatesTests {
             ],
             calendar: TestEnvironment.fixedCalendar()
         )
+        let expectedFeeEntry = OrderFeeEntry.fixture(
+            name: "刷卡手續費",
+            rateBase: .foreignCardPayment,
+            value: Decimal.literal("0.015")
+        )
         var expectedDraft = OrderDraft(original: nil, currentDate: TestEnvironment.fixedNow)
         expectedDraft.customerName = "林書宇"
         expectedDraft.orderSource = "蝦皮"
@@ -190,9 +195,7 @@ struct OrdersFeatureMergeCandidatesTests {
         expectedDraft.domesticShipping = 140
         expectedDraft.internationalShipping = 600
         expectedDraft.foreignDomesticShipping = 0
-        expectedDraft.cardFeeRate = 0.015
-        expectedDraft.platformFeeRate = 0
-        expectedDraft.paymentFeeRate = 0
+        expectedDraft.feeEntries = [expectedFeeEntry]
         expectedDraft.items = expectedItems
         expectedDraft.notes = "客戶指定到貨後先拍照確認，再安排出貨。"
         expectedDraft.date = TestEnvironment.fixedNow

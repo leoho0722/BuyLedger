@@ -207,7 +207,7 @@ private extension XCUIApplication {
     /// 浮動數字面板的最大高度
     ///
     /// - Note: 浮動面板遠低於完整鍵盤
-    /// - Note: 完整鍵盤約 279 高，依 iPad Air 5 失敗附件實測
+    /// - Note: 完整鍵盤約 279 高，依 iPad 實機失敗附件實測
     static var floatingPadMaximumHeight: CGFloat {
         120
     }

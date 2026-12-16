@@ -69,26 +69,73 @@ struct InsightsFeatureDisplayTests {
         #expect(labels.isEmpty)
     }
 
-    /// 驗證 State 將成本區塊轉成圓餅圖區段時保留順序、金額、金額描述與語意色調
+    /// 驗證 State 將成本區塊轉成圓餅圖區段時保留順序、標題、金額、金額描述與語意色調
     @Test
     func costDonutSlices_成本區塊_保留順序並換算金額與色調() {
         // Given
         let state = InsightsFeature.State()
         let segments = [
-            InsightsCostSegment(label: "orders.detail.label.itemCost", value: 300, tone: .accent),
-            InsightsCostSegment(label: "orders.detail.label.fees", value: 1_000, tone: .orange),
+            InsightsCostSegment(
+                kind: .itemCost,
+                title: .catalog("orders.detail.label.itemCost"),
+                value: 300,
+                tone: .accent
+            ),
+            InsightsCostSegment(
+                kind: .fee(name: "刷卡手續費"),
+                title: .verbatim("刷卡手續費"),
+                value: 1_000,
+                tone: .orange
+            ),
         ]
 
         // When
         let slices = state.costDonutSlices(segments, locale: AppLanguage.english.locale)
 
         // Then
+        #expect(slices.map(\.id) == ["itemCost", "fee:刷卡手續費"])
         #expect(
-            slices.map(\.label.key) == ["orders.detail.label.itemCost", "orders.detail.label.fees"]
+            slices.map(\.title) == [
+                .catalog("orders.detail.label.itemCost"),
+                .verbatim("刷卡手續費"),
+            ]
         )
         #expect(slices.map(\.value) == [300, 1_000])
         #expect(slices.map(\.valueDescription) == ["NT$300", "NT$1,000"])
         #expect(slices.map(\.tone) == [.accent, .orange])
+    }
+
+    /// 驗證費用名稱與固定區塊相同時，圓餅圖區段的識別值不同，費用標題原樣保留
+    @Test
+    func costDonutSlices_費用與固定區塊同名_識別值與標題各自區分() {
+        // Given
+        let state = InsightsFeature.State()
+        let segments = [
+            InsightsCostSegment(
+                kind: .internationalShipping,
+                title: .catalog("orders.detail.label.internationalShipping"),
+                value: 320,
+                tone: .purple
+            ),
+            InsightsCostSegment(
+                kind: .fee(name: "國際運費"),
+                title: .verbatim("國際運費"),
+                value: 50,
+                tone: .orange
+            ),
+        ]
+
+        // When
+        let slices = state.costDonutSlices(segments, locale: AppLanguage.english.locale)
+
+        // Then
+        #expect(slices.map(\.id) == ["internationalShipping", "fee:國際運費"])
+        #expect(
+            slices.map(\.title) == [
+                .catalog("orders.detail.label.internationalShipping"),
+                .verbatim("國際運費"),
+            ]
+        )
     }
 }
 

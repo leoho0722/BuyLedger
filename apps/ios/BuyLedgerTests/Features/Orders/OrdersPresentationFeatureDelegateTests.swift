@@ -69,6 +69,131 @@ struct OrdersPresentationFeatureDelegateTests {
         )
     }
 
+    // spectra-scenario: order-editor-options / A payment method added from the picker is accepted by the current source
+    /// 驗證表單請求新增付款方式時，新增請求帶著目前草稿的訂單來源「官網」，讓主檔端一併加入它的接受清單
+    @Test
+    func destination_表單請求新增付款方式_轉送帶目前訂單來源的寫入請求() async {
+        // Given
+        let initial = OrdersPresentationFeatureTestSupport.makeState(
+            destination: .edit(
+                OrdersPresentationFeatureTestSupport.editState(
+                    original: LedgerOrder.fixture(orderSource: "官網")
+                )
+            )
+        )
+        let store = TestStore(initialState: initial) {
+            OrdersPresentationFeature()
+        }
+        let flags = PaymentMethodFlags(
+            isCardless: false,
+            isBankTransfer: true,
+            isCashOnDelivery: false
+        )
+
+        // When
+        await store.send(
+            .destination(
+                .presented(
+                    .edit(
+                        .delegate(
+                            .addOptionRequested(kind: .paymentMethod, name: "街口支付", flags: flags)
+                        )
+                    )
+                )
+            )
+        )
+
+        // Then
+        await store.receive(
+            \.delegate,
+            .optionAddRequested(
+                LookupAdditionRequest(
+                    id: UUID(0),
+                    kind: .paymentMethod,
+                    name: "街口支付",
+                    flags: flags,
+                    orderSourceName: "官網"
+                )
+            )
+        )
+    }
+
+    /// 驗證表單還沒有訂單來源時請求新增付款方式，新增請求不帶訂單來源，主檔端只新增付款方式
+    @Test
+    func destination_尚未選訂單來源時新增付款方式_轉送不帶訂單來源的寫入請求() async {
+        // Given
+        let initial = OrdersPresentationFeatureTestSupport.makeState(
+            destination: .edit(OrdersPresentationFeatureTestSupport.editState())
+        )
+        let store = TestStore(initialState: initial) {
+            OrdersPresentationFeature()
+        }
+
+        // When
+        await store.send(
+            .destination(
+                .presented(
+                    .edit(
+                        .delegate(
+                            .addOptionRequested(kind: .paymentMethod, name: "街口支付", flags: .none)
+                        )
+                    )
+                )
+            )
+        )
+
+        // Then
+        await store.receive(
+            \.delegate,
+            .optionAddRequested(
+                LookupAdditionRequest(
+                    id: UUID(0),
+                    kind: .paymentMethod,
+                    name: "街口支付",
+                    flags: .none
+                )
+            )
+        )
+    }
+
+    /// 驗證表單已有訂單來源時請求新增商品類別，新增請求不帶訂單來源，只有付款方式才需要加入接受清單
+    @Test
+    func destination_有訂單來源時新增商品類別_轉送不帶訂單來源的寫入請求() async {
+        // Given
+        let initial = OrdersPresentationFeatureTestSupport.makeState(
+            destination: .edit(
+                OrdersPresentationFeatureTestSupport.editState(
+                    original: LedgerOrder.fixture(orderSource: "官網")
+                )
+            )
+        )
+        let store = TestStore(initialState: initial) {
+            OrdersPresentationFeature()
+        }
+
+        // When
+        await store.send(
+            .destination(
+                .presented(
+                    .edit(.delegate(.addOptionRequested(kind: .category, name: "香氛", flags: .none)))
+                )
+            )
+        )
+
+        // Then
+        await store.receive(
+            \.delegate,
+            .optionAddRequested(
+                LookupAdditionRequest(
+                    id: UUID(0),
+                    kind: .category,
+                    name: "香氛",
+                    flags: .none
+                )
+            )
+        )
+    }
+
     /// 驗證合併候選完成時，主訂單、副訂單與保留的照片轉成 `mergeCandidatesCompleted` 送給上層功能，由上層計算合併草稿
     @Test
     func destination_合併候選完成_轉送合併候選完成() async {

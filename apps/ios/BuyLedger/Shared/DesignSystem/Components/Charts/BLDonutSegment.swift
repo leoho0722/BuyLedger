@@ -8,11 +8,14 @@
 import SwiftUI
 
 /// 圈狀圖使用的單一區段
-struct BLDonutSegment {
+struct BLDonutSegment: Identifiable {
 
     // MARK: - Properties
 
-    /// 區段名稱
+    /// 區段的識別值，由呼叫端給定且在同一張圖內不重複；區段名稱相同時靠它區分，不與顯示文字混用
+    let id: String
+
+    /// 區段名稱，只用於圖例與朗讀
     let label: String
 
     /// 區段數值
@@ -23,12 +26,4 @@ struct BLDonutSegment {
 
     /// 供輔助技術朗讀的數值描述
     let valueDescription: String
-}
-
-// MARK: - Identifiable
-
-extension BLDonutSegment: Identifiable {
-
-    /// 區段的穩定識別值
-    var id: String { label }
 }

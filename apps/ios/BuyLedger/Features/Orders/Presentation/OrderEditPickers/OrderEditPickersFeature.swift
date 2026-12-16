@@ -54,10 +54,26 @@ struct OrderEditPickersFeature {
             /// 幣別選擇器
             case currency
 
+            /// 費用項目選擇器，其他成本區用來加入尚未在清單內的費用
+            case feeItem
+
             /// 照片檢視器，以推入方式呈現，避免重疊兩層表單
             ///
             /// - Parameter index: 要檢視的照片位置
             case photoViewer(index: Int)
+        }
+
+        /// 以主檔目錄整份替換由主檔衍生的選項 (付款方式與旗標、訂單來源設定、費用項目)，再補入草稿已使用而主檔沒有的值
+        ///
+        /// - Parameters:
+        ///   - catalog: 主檔新增成功後容器讀到的主檔目錄
+        ///   - draft: 目前的表單草稿，只供補入已使用的值
+        mutating func replaceCatalogDerivedOptions(from catalog: LookupCatalog, draft: OrderDraft) {
+            var replaced = options
+            replaced.paymentMethods = catalog.paymentMethods
+            replaced.orderSourceInfos = catalog.orderSourceInfos
+            replaced.feeItems = catalog.feeItems
+            options = Self.normalized(options: replaced, draft: draft)
         }
 
         /// 整理父層注入的清單，並補入草稿已使用的值
@@ -126,15 +142,16 @@ struct OrderEditPickersFeature {
             let normalizedCurrencies = currencies.sorted { lhs, rhs in
                 lhs.rawValue.localizedStandardCompare(rhs.rawValue) == .orderedAscending
             }
-            return OrderEditOptions(
-                orderSources: normalizedOrderSources,
-                categories: normalizedCategories,
-                paymentMethods: normalizedPaymentMethods,
-                reconciliationStatuses: normalizedReconciliationStatuses,
-                campaigns: normalizedCampaigns,
-                currencyCodes: normalizedCurrencies,
-                calendar: options.calendar
-            )
+
+            // 從傳入的選項複製，沒有整理的欄位 (費用項目、訂單來源設定、行事曆) 原樣保留
+            var normalizedOptions = options
+            normalizedOptions.orderSources = normalizedOrderSources
+            normalizedOptions.categories = normalizedCategories
+            normalizedOptions.paymentMethods = normalizedPaymentMethods
+            normalizedOptions.reconciliationStatuses = normalizedReconciliationStatuses
+            normalizedOptions.campaigns = normalizedCampaigns
+            normalizedOptions.currencyCodes = normalizedCurrencies
+            return normalizedOptions
         }
     }
 
@@ -222,6 +239,9 @@ struct OrderEditPickersFeature {
             /// 使用者點擊「對帳狀態」列，開啟對帳狀態選擇頁
             case reconciliationStatusPickerTapped
 
+            /// 使用者點擊其他成本區的「新增費用」，開啟費用項目選擇頁
+            case feeItemPickerTapped
+
             /// 使用者在來源選擇頁選定訂單來源
             ///
             /// - Parameter source: 被選定的訂單來源名稱
@@ -241,6 +261,11 @@ struct OrderEditPickersFeature {
             ///
             /// - Parameter code: 被選定的幣別代碼
             case currencySelected(String)
+
+            /// 使用者在費用項目選擇頁選定要加入的費用項目
+            ///
+            /// - Parameter name: 被選定的費用項目名稱
+            case feeItemSelected(String)
         }
 
         /// 選取結果與需要新增主檔的名稱，父層自行套用草稿
@@ -286,6 +311,11 @@ struct OrderEditPickersFeature {
             ///
             /// - Parameter code: 被選定的 ISO 4217 幣別代碼
             case currencySelected(String)
+
+            /// 選定要加入其他成本區的費用項目
+            ///
+            /// - Parameter name: 被選定的費用項目名稱
+            case feeItemSelected(String)
 
             /// 請父層先寫入主檔，清單與草稿等成功回應再套用
             ///
@@ -375,6 +405,10 @@ private extension OrderEditPickersFeature {
             state.pickerRoute = .reconciliationStatus
             return .none
 
+        case .view(.feeItemPickerTapped):
+            state.pickerRoute = .feeItem
+            return .none
+
         case .view(.orderSourceSelected(let value)):
             return .send(.delegate(.orderSourceSelected(value)))
 
@@ -386,6 +420,9 @@ private extension OrderEditPickersFeature {
 
         case .view(.currencySelected(let value)):
             return .send(.delegate(.currencySelected(value)))
+
+        case .view(.feeItemSelected(let name)):
+            return .send(.delegate(.feeItemSelected(name)))
 
         case .delegate:
             return .none

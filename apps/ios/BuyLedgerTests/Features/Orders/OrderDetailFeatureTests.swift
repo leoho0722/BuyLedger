@@ -84,7 +84,10 @@ struct OrderDetailFeatureTests {
         #expect(canMerge == testCase.canBeMerged)
     }
 
-    /// 驗證貨到付款的訂單，詳情從共用資料取出七項成本，含三種手續費與三種運費，並帶出金額與色調
+    /// 驗證貨到付款的訂單，詳情從共用資料取出商品成本、三種運費與三筆舊費率轉成的費用，並帶出金額與色調
+    ///
+    /// - Note: 刷卡手續費以國外刷卡支付金額 133 (商品成本 100 加來源國當地運費 33) 乘以 1% 為 1.33
+    /// - Note: 平台與金流手續費以收款 1,000 為基準，分別為 20 與 30
     @Test
     func costComponents_貨到付款_提供七項金額與色調() {
         // Given
@@ -112,31 +115,21 @@ struct OrderDetailFeatureTests {
         let components = state.costComponents
 
         // Then
+        let valuesByKind = Dictionary(uniqueKeysWithValues: components.map { ($0.kind, $0.value) })
         #expect(
-            components.map(\.title.key) == [
-                "orders.detail.label.itemCost",
-                "orders.detail.label.cardFee",
-                "orders.detail.label.platformFee",
-                "orders.detail.label.paymentProcessingFee",
-                "orders.detail.label.localShipping",
-                "orders.detail.label.internationalShipping",
-                "orders.detail.label.foreignLocalShipping",
+            valuesByKind == [
+                .itemCost: 100,
+                .domesticShipping: 11,
+                .internationalShipping: 22,
+                .foreignDomesticShipping: 33,
+                .fee(name: "刷卡手續費"): Decimal.literal("1.33"),
+                .fee(name: "平台手續費"): 20,
+                .fee(name: "金流手續費"): 30,
             ]
         )
+        #expect(Set(components.map(\.id)).count == 7)
         #expect(
-            components.map(\.id) == [
-                "orders.detail.label.itemCost",
-                "orders.detail.label.cardFee",
-                "orders.detail.label.platformFee",
-                "orders.detail.label.paymentProcessingFee",
-                "orders.detail.label.localShipping",
-                "orders.detail.label.internationalShipping",
-                "orders.detail.label.foreignLocalShipping",
-            ]
-        )
-        #expect(components.map(\.value) == [100, 10, 20, 30, 11, 22, 33])
-        #expect(
-            components.map(\.tone) == [.accent, .orange, .teal, .purple, .indigo, .pink, .yellow]
+            components.map(\.tone) == [.accent, .indigo, .pink, .yellow, .orange, .teal, .purple]
         )
     }
 

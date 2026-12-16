@@ -107,7 +107,7 @@ private extension OrderEditPickerDestination {
         case .paymentMethod:
             OptionPickerSheet(
                 title: "orders.list.label.selectPaymentMethod",
-                options: pickerStore.options.paymentMethods.map(\.name),
+                options: store.paymentMethodOptions,
                 selection: .single(
                     selected: store.draft.paymentMethod,
                     onSelect: {
@@ -185,6 +185,23 @@ private extension OrderEditPickerDestination {
                 ),
                 labeling: CurrencyDisplayName.optionLabeling(locale: locale),
                 isSearchEnabled: true,
+                isEmbedded: true
+            )
+
+        case .feeItem:
+            OptionPickerSheet(
+                title: "orders.lookup.label.feeItem",
+                options: store.addableFeeItemNames,
+                selection: .single(
+                    selected: "",
+                    onSelect: {
+                        pickerStore.send(.view(.feeItemSelected($0)))
+                    }
+                ),
+                emptyState: .init(
+                    title: "orders.edit.label.feeItems",
+                    description: "orders.edit.message.noAddableFeeItems"
+                ),
                 isEmbedded: true
             )
 

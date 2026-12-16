@@ -21,7 +21,7 @@ struct OrderEditView: View {
 
     // MARK: - Body
 
-    /// 組合十個表單區段、導覽與畫面層級的互動
+    /// 組合十一個表單區段、導覽與畫面層級的互動
     var body: some View {
         NavigationStack(path: pickerPath) {
             Form {
@@ -55,7 +55,7 @@ struct OrderEditView: View {
 
 private extension OrderEditView {
 
-    /// 保留既有視覺順序的十個表單區段
+    /// 依視覺順序排列的十一個表單區段，手續費區沒有費用時不顯示
     @ViewBuilder
     var formSections: some View {
         OrderEditBasicSection(store: store, focusedField: $focusedField)
@@ -69,6 +69,8 @@ private extension OrderEditView {
         OrderEditCostSection(store: store, focusedField: $focusedField)
 
         OrderEditFeesSection(store: store, focusedField: $focusedField)
+
+        OrderEditOtherCostsSection(store: store, focusedField: $focusedField)
 
         OrderEditItemsSection(store: store, focusedField: $focusedField)
 

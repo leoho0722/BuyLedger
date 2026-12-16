@@ -202,7 +202,11 @@ struct OrdersPresentationFeatureTests {
         )
 
         // When
-        _ = state.applyOptionAddition(request, isStored: true)
+        _ = state.applyOptionAddition(
+            request,
+            isStored: true,
+            catalog: LookupCatalog(orderSourceInfos: [OrderSourceInfo.fixture(name: "蝦皮")])
+        )
 
         // Then
         #expect(state.destination?.edit?.draft.orderSource == "蝦皮")
@@ -224,7 +228,11 @@ struct OrdersPresentationFeatureTests {
         )
 
         // When
-        _ = state.applyOptionAddition(request, isStored: true)
+        _ = state.applyOptionAddition(
+            request,
+            isStored: true,
+            catalog: LookupCatalog(orderSourceInfos: [OrderSourceInfo.fixture(name: "蝦皮")])
+        )
 
         // Then
         #expect(state.destination == form)

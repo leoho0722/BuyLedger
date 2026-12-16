@@ -45,54 +45,20 @@ struct OrderDetailFeature {
             return OrderStatusRules.canMerge(status: order.status)
         }
 
-        /// 成本圖表使用的金額與語意色調
+        /// 成本圖表使用的金額與語意色調，依成本明細列出，金額為零的區塊不列出
         var costComponents: [CostComponent] {
             guard let order else {
                 return []
             }
-            let summary = order.summary
-            let codDomesticShipping = order.isCashOnDelivery ? order.domesticShipping : 0
-            let codInternationalShipping = order.isCashOnDelivery ? order.internationalShipping : 0
-            let codForeignDomesticShipping = order.isCashOnDelivery
-                ? order.foreignDomesticShipping : 0
-            return [
-                CostComponent(
-                    title: "orders.detail.label.itemCost",
-                    value: order.itemCost,
-                    tone: .accent
-                ),
-                CostComponent(
-                    title: "orders.detail.label.cardFee",
-                    value: summary.cardFee,
-                    tone: .orange
-                ),
-                CostComponent(
-                    title: "orders.detail.label.platformFee",
-                    value: summary.platformFee,
-                    tone: .teal
-                ),
-                CostComponent(
-                    title: "orders.detail.label.paymentProcessingFee",
-                    value: summary.paymentFee,
-                    tone: .purple
-                ),
-                CostComponent(
-                    title: "orders.detail.label.localShipping",
-                    value: codDomesticShipping,
-                    tone: .indigo
-                ),
-                CostComponent(
-                    title: "orders.detail.label.internationalShipping",
-                    value: codInternationalShipping,
-                    tone: .pink
-                ),
-                CostComponent(
-                    title: "orders.detail.label.foreignLocalShipping",
-                    value: codForeignDomesticShipping,
-                    tone: .yellow
-                ),
-            ]
-                .filter { $0.value > 0 }
+            var components: [CostComponent] = []
+            var feeCount = 0
+            for line in order.summary.costLines where line.amount > 0 {
+                components.append(CostComponent(line: line, feeIndex: feeCount))
+                if case .fee = line.kind {
+                    feeCount += 1
+                }
+            }
+            return components
         }
 
         /// 訂單來源去除前後空白後的文字，空白時顯示空狀態符號
@@ -147,11 +113,14 @@ struct OrderDetailFeature {
             self._orders = orders
         }
 
-        /// 一項成本的標題、金額與語意色調
+        /// 一項成本的種類、標題、金額與語意色調
         struct CostComponent: Equatable, Identifiable, Sendable {
 
-            /// 成本項目的本地化標題
-            let title: LocalizedStringResource
+            /// 成本項目的種類，固定區塊與費用項目分開，識別值由它導出
+            let kind: OrderSummary.CostKind
+
+            /// 成本項目的標題，區分 catalog key 與使用者資料
+            let title: Title
 
             /// 成本項目金額
             let value: Decimal
@@ -159,19 +128,64 @@ struct OrderDetailFeature {
             /// 畫面應使用的色調
             let tone: Tone
 
+            /// 由成本明細的一個區塊建立，標題與色調依區塊的種類決定
+            ///
+            /// - Parameters:
+            ///   - line: 成本明細的一個區塊
+            ///   - feeIndex: 費用項目在名稱順序中的位置，從 0 起算；固定區塊不使用
+            init(line: OrderSummary.CostLine, feeIndex: Int) {
+                kind = line.kind
+                value = line.amount
+                switch line.kind {
+                case .itemCost:
+                    title = .catalog("orders.detail.label.itemCost")
+                    tone = .accent
+
+                case .domesticShipping:
+                    title = .catalog("orders.detail.label.localShipping")
+                    tone = .indigo
+
+                case .internationalShipping:
+                    title = .catalog("orders.detail.label.internationalShipping")
+                    tone = .pink
+
+                case .foreignDomesticShipping:
+                    title = .catalog("orders.detail.label.foreignLocalShipping")
+                    tone = .yellow
+
+                case .fee(let name):
+                    title = .verbatim(name)
+                    tone = .feeTone(at: feeIndex)
+                }
+            }
+
+            /// 成本項目的標題，固定區塊是 catalog key，費用項目是使用者資料
+            enum Title: Equatable, Sendable {
+
+                /// 固定區塊的標題，以 catalog key 攜帶，隨 App 語言翻譯
+                ///
+                /// - Parameter resource: 標題的 catalog key
+                case catalog(LocalizedStringResource)
+
+                /// 費用項目的標題，是使用者輸入的名稱，原樣顯示、不查翻譯
+                ///
+                /// - Parameter name: 費用名稱
+                case verbatim(String)
+            }
+
             /// 成本項目使用的語意色調，由畫面轉成色盤顏色
             enum Tone: Equatable, Sendable {
 
-                /// 商品金額的強調色調
+                /// 商品成本的強調色調
                 case accent
 
-                /// 刷卡手續費的橘色色調
+                /// 費用項目輪流使用的第一個色調
                 case orange
 
-                /// 平台手續費的藍綠色色調
+                /// 費用項目輪流使用的第二個色調
                 case teal
 
-                /// 金流手續費的紫色色調
+                /// 費用項目輪流使用的第三個色調
                 case purple
 
                 /// 國內運費的靛色色調
@@ -180,13 +194,23 @@ struct OrderDetailFeature {
                 /// 國際運費的粉紅色色調
                 case pink
 
-                /// 外國國內運費的黃色色調
+                /// 來源國當地運費的黃色色調
                 case yellow
+
+                /// 依費用項目在名稱順序中的位置取得色調，依序輪流使用橘、藍綠、紫，超過三項時重複
+                ///
+                /// - Parameter index: 費用項目的位置，從 0 起算
+                /// - Returns: 該位置的費用色調
+                static func feeTone(at index: Int) -> Tone {
+                    // 寫出型別前綴：陣列內的前置點色調名稱會被色相掃描當成系統色
+                    let rotation = [Tone.orange, Tone.teal, Tone.purple]
+                    return rotation[index % rotation.count]
+                }
             }
 
-            /// 以本地化標題的 key 識別成本項目
+            /// 以種類導出的識別字串，固定區塊與同名的費用項目不會相同
             var id: String {
-                title.key
+                kind.identifier
             }
         }
 

@@ -358,7 +358,8 @@ extension LedgerOrder {
             campaignNames: mergedCampaignNames,
             isCashOnDelivery: false,
             photos: photos + secondary.photos,
-            mergedSourceIDs: [id, secondary.id]
+            mergedSourceIDs: [id, secondary.id],
+            feeEntries: mergedFeeEntries(with: secondary)
         )
     }
 
@@ -452,5 +453,102 @@ extension LedgerOrder {
             mergedSourceIDs: mergedSourceIDs ?? self.mergedSourceIDs,
             feeEntries: feeEntries ?? self.feeEntries
         )
+    }
+}
+
+// MARK: - Private Method
+
+private extension LedgerOrder {
+
+    /// 依名稱對齊主副訂單的費用，主訂單的費用依原順序在前，其後接副訂單獨有的費用
+    ///
+    /// - Parameter secondary: 副訂單
+    /// - Returns: 合併後的費用清單，兩邊都沒有費用時為空陣列
+    func mergedFeeEntries(with secondary: LedgerOrder) -> [OrderFeeEntry] {
+        var result: [OrderFeeEntry] = []
+        for entry in feeEntries {
+            let counterpart = secondary.feeEntries.first { $0.name == entry.name }
+            let mergedEntry = mergedFeeEntry(
+                entry,
+                counterpart: counterpart,
+                entryBases: feeBaseAmounts,
+                counterpartBases: secondary.feeBaseAmounts
+            )
+            result.append(mergedEntry)
+        }
+
+        let primaryNames = Set(feeEntries.map(\.name))
+        for entry in secondary.feeEntries where !primaryNames.contains(entry.name) {
+            let mergedEntry = mergedFeeEntry(
+                entry,
+                counterpart: nil,
+                entryBases: secondary.feeBaseAmounts,
+                counterpartBases: feeBaseAmounts
+            )
+            result.append(mergedEntry)
+        }
+        return result
+    }
+
+    /// 合併一筆費用與另一張訂單的同名費用，兩者的算法、比例基準或尾數處理不同時改成不處理尾數的固定金額，否則合併數值
+    ///
+    /// - Parameters:
+    ///   - entry: 主訂單的費用，主訂單沒有時為副訂單的費用
+    ///   - counterpart: 另一張訂單的同名費用，沒有時為 `nil`
+    ///   - entryBases: `entry` 所屬訂單的基準金額
+    ///   - counterpartBases: 另一張訂單的基準金額
+    /// - Returns: 合併後的費用，算法、比例基準、尾數處理與來源取自 `entry`
+    func mergedFeeEntry(
+        _ entry: OrderFeeEntry,
+        counterpart: OrderFeeEntry?,
+        entryBases: FeeBaseAmounts,
+        counterpartBases: FeeBaseAmounts
+    ) -> OrderFeeEntry {
+        if let counterpart {
+            let isSameRule = counterpart.calculation == entry.calculation
+                && counterpart.rateBase == entry.rateBase
+                && counterpart.rounding == entry.rounding
+            guard isSameRule else {
+                return entry.combinedAsFixedAmount(
+                    keptAmount: entry.amount(on: entryBases),
+                    mergedAmount: counterpart.amount(on: counterpartBases)
+                )
+            }
+        }
+        let value = mergedValue(
+            entry,
+            counterpart: counterpart,
+            entryBases: entryBases,
+            counterpartBases: counterpartBases
+        )
+        return entry.replacingValue(with: value)
+    }
+
+    /// 合併後的數值；固定金額直接相加，比例依兩張訂單各自的基準金額加權平均並限制在 0 至 1
+    ///
+    /// - Parameters:
+    ///   - entry: 主訂單的費用，主訂單沒有時為副訂單的費用
+    ///   - counterpart: 另一張訂單的同名費用，沒有時數值當 0 計算
+    ///   - entryBases: `entry` 所屬訂單的基準金額
+    ///   - counterpartBases: 另一張訂單的基準金額
+    /// - Returns: 合併後的數值；兩邊基準金額都是 0 時沿用 `entry` 的數值
+    func mergedValue(
+        _ entry: OrderFeeEntry,
+        counterpart: OrderFeeEntry?,
+        entryBases: FeeBaseAmounts,
+        counterpartBases: FeeBaseAmounts
+    ) -> Decimal {
+        let counterpartValue = counterpart?.value ?? 0
+        guard entry.calculation == .rate else {
+            return entry.value + counterpartValue
+        }
+        let entryWeight = entryBases.amount(for: entry.rateBase)
+        let counterpartWeight = counterpartBases.amount(for: entry.rateBase)
+        let totalWeight = entryWeight + counterpartWeight
+        guard totalWeight > 0 else {
+            return entry.value
+        }
+        let weightedTotal = entry.value * entryWeight + counterpartValue * counterpartWeight
+        return entry.replacingValue(with: weightedTotal / totalWeight).clampedToValidRange().value
     }
 }

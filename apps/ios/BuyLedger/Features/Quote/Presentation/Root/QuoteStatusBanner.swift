@@ -12,11 +12,11 @@ struct QuoteStatusBanner: View {
 
     // MARK: - Properties
 
+    /// 是否還有比例留給成本；沒有時顯示可用比例用盡的提示
+    let hasAvailableShare: Bool
+
     /// 是否正在載入匯率
     let isLoading: Bool
-
-    /// 目標毛利是否低於 100%
-    let isTargetMarginBelowOneHundredPercent: Bool
 
     /// 使用者點擊重試時執行的動作
     let onRetry: () -> Void
@@ -24,7 +24,7 @@ struct QuoteStatusBanner: View {
     /// 匯率不可用時顯示的原因
     let rateUnavailableReason: LocalizedStringResource?
 
-    /// 目標毛利達上限時顯示的提示
+    /// 可用比例用盡時顯示的提示：目標毛利加上以售價收取的費用必須低於 100%
     let targetMarginLimitMessage: LocalizedStringResource
 
     // MARK: - Body
@@ -36,7 +36,7 @@ struct QuoteStatusBanner: View {
             loadingContent
         } else if let rateUnavailableReason {
             failureContent(message: rateUnavailableReason)
-        } else if !isTargetMarginBelowOneHundredPercent {
+        } else if !hasAvailableShare {
             marginWarningContent
         }
     }
@@ -106,6 +106,7 @@ private extension QuoteStatusBanner {
             Text(targetMarginLimitMessage)
                 .blTextStyle(.footnote)
                 .foregroundStyle(.blSecondaryLabel)
+                .accessibilityIdentifier(BLAccessibilityID.Quote.marginLimitMessage)
 
             Spacer()
         }
@@ -120,8 +121,8 @@ private extension QuoteStatusBanner {
 
 #Preview("common.action.label.loading") {
     QuoteStatusBanner(
+        hasAvailableShare: true,
         isLoading: true,
-        isTargetMarginBelowOneHundredPercent: true,
         onRetry: {
         },
         rateUnavailableReason: nil,
@@ -134,8 +135,8 @@ private extension QuoteStatusBanner {
 
 #Preview("匯率不可用") {
     QuoteStatusBanner(
+        hasAvailableShare: true,
         isLoading: false,
-        isTargetMarginBelowOneHundredPercent: true,
         onRetry: {
         },
         rateUnavailableReason: "quote.calculator.message.exchangeRateAvailable",
@@ -146,10 +147,10 @@ private extension QuoteStatusBanner {
     .padding()
 }
 
-#Preview("目標毛利達 100%") {
+#Preview("可用比例用盡") {
     QuoteStatusBanner(
+        hasAvailableShare: false,
         isLoading: false,
-        isTargetMarginBelowOneHundredPercent: false,
         onRetry: {
         },
         rateUnavailableReason: nil,

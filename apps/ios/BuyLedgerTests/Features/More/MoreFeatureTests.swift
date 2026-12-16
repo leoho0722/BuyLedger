@@ -141,18 +141,18 @@ struct MoreFeatureTests {
         await store.finish()
     }
 
-    /// 驗證報價頁返回後再進入時，商品價格、運費、各項費率與目標毛利都回到零，匯率來源回到韓圓並重新建立
+    /// 驗證報價頁返回後再進入時，商品價格、運費與目標毛利都回到零，訂單來源與付款方式清空，匯率來源回到韓圓並重新建立
     @Test
     func entrySelected_返回後再進入報價頁_重設試算輸入與匯率來源() async {
         // Given
         var initial = MoreFeature.State(appVersion: "1.7.0")
         var previous = QuoteFeature.State()
         previous.itemPrice = 9_000
-        previous.domesticShipping = 300
+        previous.foreignDomesticShipping = 300
+        previous.domesticShippingTWD = 60
         previous.internationalShippingTWD = 100
-        previous.cardFeePercent = 3
-        previous.paymentFeePercent = 2
-        previous.platformFeePercent = 1
+        previous.orderSource = "蝦皮"
+        previous.paymentMethod = "信用卡"
         previous.targetMarginPercent = 20
         previous.rateSource.fromCurrency = .usd
         initial.path.append(.quote(previous))
@@ -169,11 +169,11 @@ struct MoreFeatureTests {
         // Then
         let quote = store.state.path[id: 1, case: \.quote]
         #expect(quote?.itemPrice == 0)
-        #expect(quote?.domesticShipping == 0)
+        #expect(quote?.foreignDomesticShipping == 0)
+        #expect(quote?.domesticShippingTWD == 0)
         #expect(quote?.internationalShippingTWD == 0)
-        #expect(quote?.cardFeePercent == 0)
-        #expect(quote?.paymentFeePercent == 0)
-        #expect(quote?.platformFeePercent == 0)
+        #expect(quote?.orderSource == "")
+        #expect(quote?.paymentMethod == "")
         #expect(quote?.targetMarginPercent == 0)
         #expect(quote?.rateSource.fromCurrency == .krw)
         #expect(quote?.rateSource.snapshot == nil)

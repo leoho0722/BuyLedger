@@ -59,6 +59,7 @@ final class FxInputFocusUITests: BLUITestCase {
         XCTAssertEqual(finalValue, "150000", "未輸入就失焦應還原預設金額")
     }
 
+    // spectra-scenario: text-input-ergonomics / An outside value change replaces the field text
     /// 驗證未聚焦時點 50000 快捷金額按鈕，金額欄直接顯示 50000，不經過聚焦清空流程
     ///
     /// - Throws: 必要的 UI 操作或前置條件失敗時丟出 UITestError.stopped

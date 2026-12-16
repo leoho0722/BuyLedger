@@ -73,15 +73,17 @@ struct LookupServicePaymentMethodSelectionTests {
         #expect(LedgerOrder.normalizingItemIdentifiers(unchanged) == other)
     }
 
-    // spectra-scenario: lookup-management / Correcting a missed cash-on-delivery flag fixes existing profit
+    // spectra-scenario: lookup-management / Correcting the cash-on-delivery flag no longer changes profit
     // spectra-scenario: lookup-management / Recomputation reads the orders stored when the write runs
-    /// 驗證資料庫內兩筆信用卡訂單未經畫面載入時，`applyPaymentMethodEdit` 仍在交易內重算並回傳兩筆，貨到付款運費計入成本
+    /// 驗證資料庫內兩筆信用卡訂單未經畫面載入時，`applyPaymentMethodEdit` 仍在交易內重算並回傳兩筆，訂單記下貨到付款旗標，總成本與獲利不變
     ///
     /// - Throws: 資料庫讀寫失敗時丟出 `PersistenceError`；
     ///   未取得兩筆訂單時由 `#require` 丟出驗證錯誤
     /// - Note: 對應規格範例「orders not yet loaded into memory」
+    /// - Note: 三種運費 825 本來就計入成本，補勾貨到付款前後的總成本都是 3,825
+    /// - Note: Given 不帶無卡金額，寫入清除無卡金額不影響收款，獲利只反映旗標的影響
     @Test
-    func applyPaymentMethodEdit_資料庫內兩筆信用卡訂單_皆重算貨到付款成本並回傳() async throws {
+    func applyPaymentMethodEdit_資料庫內兩筆信用卡訂單_皆寫入旗標並回傳且獲利不變() async throws {
         // Given
         let database = BuyLedgerDatabaseTestSupport.makeInMemoryDatabase()
         let service = LookupServiceTestSupport.makeService(database: database)
@@ -89,11 +91,15 @@ struct LookupServicePaymentMethodSelectionTests {
             LookupServiceTestSupport.makePaymentOrder(
                 id: "PM-A",
                 paymentMethod: "信用卡",
+                cardlessDeductionAmount: 0,
+                cardlessSupplementAmount: 0,
                 isCashOnDelivery: false
             ),
             LookupServiceTestSupport.makePaymentOrder(
                 id: "PM-B",
                 paymentMethod: "信用卡",
+                cardlessDeductionAmount: 0,
+                cardlessSupplementAmount: 0,
                 isCashOnDelivery: false
             ),
         ]
@@ -130,7 +136,6 @@ struct LookupServicePaymentMethodSelectionTests {
             #expect(stored.reconciliationStatus == "")
             let summary = OrderSummary(order: stored)
             #expect(summary.revenue == 5_000)
-            #expect(summary.codShippingCost == 825)
             #expect(summary.totalCost == 3_825)
             #expect(summary.profit == 1_175)
         }

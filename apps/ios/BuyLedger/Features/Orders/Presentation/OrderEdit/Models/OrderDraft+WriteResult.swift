@@ -105,14 +105,6 @@ private extension OrderDraft {
             .filter { !$0.isEmpty && seen.insert($0).inserted }
     }
 
-    /// 將手續費比例限制在零至一之間，避免輸入超出有效範圍
-    ///
-    /// - Parameter value: 使用者輸入的手續費比例
-    /// - Returns: 零至一之間的手續費比例
-    static func clampRate(_ value: Decimal) -> Decimal {
-        max(0, min(1, value))
-    }
-
     /// 依草稿與編輯情境建立訂單
     ///
     /// - Parameters:
@@ -144,9 +136,8 @@ private extension OrderDraft {
         let normalizedDom = max(0, domesticShipping)
         let normalizedIntl = max(0, internationalShipping)
         let normalizedForeignDom = max(0, foreignDomesticShipping)
-        let normalizedCardFee = Self.clampRate(cardFeeRate)
-        let normalizedPlatformFee = Self.clampRate(platformFeeRate)
-        let normalizedPaymentFee = Self.clampRate(paymentFeeRate)
+        // 比例費用夾在零至一之間，固定金額不小於零
+        let normalizedFeeEntries = feeEntries.map { $0.clampedToValidRange() }
 
         if let existingOrder {
             let updatedCustomer = LedgerCustomer(
@@ -166,9 +157,6 @@ private extension OrderDraft {
                 domesticShipping: normalizedDom,
                 internationalShipping: normalizedIntl,
                 foreignDomesticShipping: normalizedForeignDom,
-                cardFeeRate: normalizedCardFee,
-                platformFeeRate: normalizedPlatformFee,
-                paymentFeeRate: normalizedPaymentFee,
                 chargedAmount: normalizedAmount,
                 cardlessDeductionAmount: cardlessDeductionAmount,
                 cardlessSupplementAmount: cardlessSupplementAmount,
@@ -183,7 +171,8 @@ private extension OrderDraft {
                 campaignNames: normalizedCampaignNames,
                 paymentReceiptStatus: paymentReceiptStatus,
                 isCashOnDelivery: false,
-                photos: shouldWritePhotos ? draftPhotos : []
+                photos: shouldWritePhotos ? draftPhotos : [],
+                feeEntries: normalizedFeeEntries
             )
         } else {
             let resolvedName = trimmedName.isEmpty ? "未命名客戶" : trimmedName
@@ -208,9 +197,9 @@ private extension OrderDraft {
                 domesticShipping: normalizedDom,
                 internationalShipping: normalizedIntl,
                 foreignDomesticShipping: normalizedForeignDom,
-                cardFeeRate: normalizedCardFee,
-                platformFeeRate: normalizedPlatformFee,
-                paymentFeeRate: normalizedPaymentFee,
+                cardFeeRate: 0,
+                platformFeeRate: 0,
+                paymentFeeRate: 0,
                 chargedAmount: normalizedAmount,
                 cardlessDeductionAmount: cardlessDeductionAmount,
                 cardlessSupplementAmount: cardlessSupplementAmount,
@@ -223,7 +212,8 @@ private extension OrderDraft {
                 paymentReceiptStatus: paymentReceiptStatus,
                 isCashOnDelivery: false,
                 photos: draftPhotos,
-                mergedSourceIDs: mergeSourceIDs
+                mergedSourceIDs: mergeSourceIDs,
+                feeEntries: normalizedFeeEntries
             )
         }
     }

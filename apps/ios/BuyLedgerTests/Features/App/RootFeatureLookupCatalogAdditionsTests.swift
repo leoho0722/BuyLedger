@@ -96,6 +96,7 @@ struct RootFeatureLookupCatalogAdditionsTests {
             case .orderSource:
                 $0.orders.presentation.destination?.modify(\.edit) {
                     $0.pickers.options.orderSources = ["香氛"]
+                    $0.pickers.options.orderSourceInfos = [.fixture(name: "香氛")]
                     $0.draft.orderSource = "香氛"
                 }
 

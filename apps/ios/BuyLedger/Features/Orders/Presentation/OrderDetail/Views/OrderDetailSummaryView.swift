@@ -23,7 +23,7 @@ struct OrderDetailSummaryView: View {
 
     // MARK: - Body
 
-    /// 呈現獲利與毛利率、收款、成本與手續費的財務摘要卡片
+    /// 呈現獲利與毛利率、收款、成本與費用合計的財務摘要卡片
     var body: some View {
         profitCard
     }
@@ -103,7 +103,7 @@ private extension OrderDetailSummaryView {
         .accessibilityElement(children: .combine)
     }
 
-    /// 收款、成本與手續費，無障礙字級下改為直排
+    /// 收款、成本與費用合計，無障礙字級下改為直排
     @ViewBuilder
     var financialMetrics: some View {
         if dynamicTypeSize.isAccessibilitySize {
@@ -117,7 +117,7 @@ private extension OrderDetailSummaryView {
         }
     }
 
-    /// 收款、成本與手續費共用的文字內容
+    /// 收款、成本與費用合計共用的文字內容
     @ViewBuilder
     var metricValues: some View {
         let summary = order.summary

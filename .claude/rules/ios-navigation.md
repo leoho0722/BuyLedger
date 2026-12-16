@@ -81,6 +81,7 @@ paths:
     - `OptionPickerSheet` 的本地 `@State` 只限搜尋與推入等互動狀態。
     - 嵌入式付款方式編輯器的草稿也在其元件內，每次推入重建。
 - **`BLTextField`、`BLNumberField` 同屬不綁 store 的元件**：文字或金額由呼叫端 `Binding` 持有，`BLNumberField` 只在內部持有字串草稿 (`@State`)，焦點由呼叫端的 `FocusState` 傳入。
+    - 金額 `Binding` 的 getter 要讀目前狀態 (store 或 `State` 的查詢方法)，不可讀列建立時捕捉的副本：`BLNumberField` 寫入後立即讀回，讀到舊值會被 `BLNumberFieldDraft.synchronizeValue` 當成外部修改，重排輸入中的文字 (參考 `OrderEditFeature.State.feeInputValue(named:)`)。
 - **任一時刻只呈現一層 modal**：同一畫面的多個 sheet 併進單一 `@Presents` destination 列舉 (參考 `PaymentMethodManagementFeature.Destination`)，不靠多個 `.sheet` 各自以布林避讓。
     - 同一個 `destination` 的表單送出、取消或下滑後要接續呈現寫入失敗通知或回溯確認 alert，從開始關閉起暫存，等 `.sheet(item:onDismiss:)` 送出的 `formSheetDismissed` 才呈現：
         - 回呼先清除關閉旗標；`destination` 已有新的目的地 (使用者剛開了另一張表單) 時繼續保留暫存。
@@ -121,7 +122,7 @@ paths:
 - **寫入先落盤、成功才改畫面狀態，不做樂觀更新加回滾**：訂單由 `OrderWritesFeature` 在 `statusResponse`／`batchStatusResponse`／`saveResponse`／`deleteResponse` 的成功回應內更新共用資料。
     - 訂單合併 (`mergeSourceIDs` 非空) 是保留的樂觀更新加快照回滾例外。
     - 一次性操作失敗與持續性載入失敗不共用狀態欄位：`OrdersLoadFeature.State.errorMessage` 只由載入流程更新，容器與清單以 `SharedReader` 讀取；寫入失敗經 `writes` 的 `delegate(.failed)` 交容器，容器送 `presentation(.noticeRequested(...))` 進入呈現佇列，最後放進 `notice` 呈現，隨使用者關閉而結束。共用欄位時唯一的清空點常被「已載入」旗標擋住，錯誤訊息會在後續操作成功後仍殘留。
-    - 表單新增主檔選項經 Root 與 `MoreFeature` 轉給 `LookupCatalogFeature` 先落盤，成功後才更新 `lookupCatalog`；結果以 `.orders(.rootRequest(.optionAdditionCompleted(_:isStored:)))` 送回容器。請求與回應帶表單實例 id，只在目前表單 id 相符時加入並選取，不能改到關閉後重開的另一張表單。
+    - 表單新增主檔選項經 Root 與 `MoreFeature` 轉給 `LookupCatalogFeature` 先落盤，成功後才更新 `lookupCatalog`；結果以 `.orders(.rootRequest(.optionAdditionCompleted(_:isStored:)))` 送回容器。完成時編輯器以新的主檔目錄整份替換由主檔衍生的選項 (付款方式與旗標、訂單來源設定、費用項目，見 `OrderEditFeature.State.applyAddedOption(_:catalog:)`)，這三類不在編輯器端補名稱或旗標：寫入規則只在主檔端執行一次，兩邊各做一次容易不一致；訂單來源、商品類別與對帳狀態的名稱仍由 `OrderEditOptions.applyAddition` 加入。請求與回應帶表單實例 id，只在目前表單 id 相符時加入並選取，不能改到關閉後重開的另一張表單；新增付款方式另比對請求帶的訂單來源，寫入期間草稿的來源改過就只更新選項、不選取，否則會繞過換來源後要重選付款方式的存檔條件。
 - **表單先自行處理能由子層判斷的驗證**：驗證通過才送出 delegate；需要父層資料的驗證 (如 `CampaignEditFeature` 的名稱衝突) 才由父層決定是否關閉表單，拒絕時把原因寫回子層 State 顯示在表單上。
 
 ## 焦點與鍵盤
@@ -137,6 +138,7 @@ paths:
         - `onAppear` 依 Binding 還原焦點。
         - 雙向 `onChange` 以相等判斷避免回寫迴圈。
     - 焦點 enum case 依畫面視覺順序宣告 (參考 `OrderEditFeature.State.Field`)。
+    - `.task` 內的一次性自動聚焦以 State 旗標去重 (參考 `OrderEditFeature.State.hasAppliedInitialFocus`)：表單推入選擇器再返回時 `.task` 會重跑，沒有去重會再次聚焦、升起鍵盤，蓋住表單下方的列。
 - **多個輸入欄不共用同一個 Bool 焦點**：共用時換欄不會產生 `false` 到 `true` 的轉換，輸入欄判斷不出自己取得焦點，`BLNumberField` 不會清空，輸入會插進原值。每欄以列舉的一個值表示 (參考 `QuoteFeature.State.focusedField`)。
 - **跨欄位限制以檢核訊息提示並停用儲存，reducer 不在輸入時改寫另一欄**：數字欄逐字寫回，夾限會在輸入中途把另一欄改成中途值；存檔時的正規化 (`LedgerOrder.applyingPaymentMethodFlags`) 保留為其他寫入路徑的防線。
     - 參考 `OrderEditFeature.State.isCardlessDeductionExceeded` 與收款區段底部的紅字。

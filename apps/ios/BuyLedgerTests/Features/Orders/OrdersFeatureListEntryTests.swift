@@ -109,6 +109,122 @@ struct OrdersFeatureListEntryTests {
         #expect(store.state.presentation.destination?.edit?.draft.categories.isEmpty == true)
     }
 
+    /// 驗證主檔有費用項目與訂單來源設定時，清單要求新增訂單開啟的表單帶入這些選項與套用於新訂單的費用
+    @Test(.dependencies(TestEnvironment.fixDateEnvironment))
+    func list_點選新增訂單且主檔有費用項目_帶入費用選項與新訂單費用() async {
+        // Given
+        let feeItems = [
+            FeeItemInfo.fixture(
+                name: "刷卡手續費",
+                defaultValue: Decimal.literal("0.015"),
+                appliesToNewOrders: true
+            ),
+            FeeItemInfo.fixture(name: "包材費", calculation: .fixedAmount, defaultValue: 30),
+        ]
+        let orderSourceInfos = [
+            OrderSourceInfo.fixture(
+                name: "蝦皮",
+                fees: [FeeItemValue(feeItemName: "平台手續費", value: Decimal.literal("0.05"))]
+            ),
+        ]
+        let initial = OrdersFeatureTestSupport.makeState(orders: [])
+        initial.$lookupCatalog = SharedReader(
+            value: LookupCatalog(orderSourceInfos: orderSourceInfos, feeItems: feeItems)
+        )
+        initial.list.$lookupCatalog = initial.$lookupCatalog
+        let expectedEntry = OrderFeeEntry.fixture(name: "刷卡手續費", value: Decimal.literal("0.015"))
+        let expectedEditState = OrderEditFeature.State(
+            id: UUID(0),
+            options: OrderEditOptions(
+                orderSources: ["蝦皮"],
+                feeItems: feeItems,
+                orderSourceInfos: orderSourceInfos,
+                calendar: TestEnvironment.fixedCalendar()
+            ),
+            currentDate: TestEnvironment.fixedNow
+        )
+        let store = TestStore(initialState: initial) {
+            OrdersFeature()
+        } withDependencies: {
+            $0.uuid = .incrementing
+        }
+
+        // When
+        await store.send(.list(.delegate(.requested(.create)))) {
+            $0.presentation.destination = .edit(expectedEditState)
+        }
+
+        // Then
+        #expect(store.state.presentation.destination?.edit?.draft.feeEntries == [expectedEntry])
+        #expect(store.state.presentation.destination?.edit?.pickers.options.feeItems == feeItems)
+    }
+
+    /// 驗證主檔有費用項目與訂單來源設定時，點選既有訂單開啟的表單帶入這些選項，草稿沿用訂單的費用，不加入套用於新訂單的項目
+    @Test(.dependencies(TestEnvironment.fixDateEnvironment))
+    func list_點選既有訂單且主檔有費用項目_帶入費用選項並沿用訂單費用() async {
+        // Given
+        let feeItems = [
+            FeeItemInfo.fixture(name: "刷卡手續費", appliesToNewOrders: true),
+            FeeItemInfo.fixture(name: "平台手續費"),
+        ]
+        let orderSourceInfos = [OrderSourceInfo.fixture(name: "蝦皮")]
+        let platform = OrderFeeEntry.fixture(
+            name: "平台手續費",
+            value: Decimal.literal("0.05"),
+            origin: .orderSource
+        )
+        let original = LedgerOrder.fixture(
+            id: "order-1",
+            orderSource: "蝦皮",
+            categories: ["美妝"],
+            paymentMethod: "信用卡",
+            feeEntries: [platform]
+        )
+        var initial = OrdersFeatureTestSupport.makeState(orders: [original])
+        initial.$lookupCatalog = SharedReader(
+            value: LookupCatalog(orderSourceInfos: orderSourceInfos, feeItems: feeItems)
+        )
+        initial.list.$lookupCatalog = initial.$lookupCatalog
+        initial.refreshDateContext(
+            now: TestEnvironment.fixedNow,
+            calendar: TestEnvironment.fixedCalendar()
+        )
+        let expectedEditState = OrderEditFeature.State(
+            original: original,
+            id: UUID(0),
+            options: OrderEditOptions(
+                orderSources: ["蝦皮"],
+                categories: ["美妝"],
+                paymentMethods: [
+                    PaymentMethodInfo(
+                        name: "信用卡",
+                        isCardless: false,
+                        isBankTransfer: false,
+                        isCashOnDelivery: false
+                    ),
+                ],
+                feeItems: feeItems,
+                orderSourceInfos: orderSourceInfos,
+                calendar: TestEnvironment.fixedCalendar()
+            ),
+            currentDate: TestEnvironment.fixedNow
+        )
+        let store = TestStore(initialState: initial) {
+            OrdersFeature()
+        } withDependencies: {
+            $0.uuid = .incrementing
+        }
+
+        // When
+        await store.send(.list(.delegate(.requested(.edit("order-1"))))) {
+            $0.presentation.destination = .edit(expectedEditState)
+        }
+
+        // Then
+        #expect(store.state.presentation.destination?.edit?.draft.feeEntries == [platform])
+        #expect(store.state.presentation.destination?.edit?.pickers.options.feeItems == feeItems)
+    }
+
     /// 驗證編輯既有訂單並儲存後，目前詳情仍維持在 order-2
     @Test
     func presentation_編輯既有訂單_保留目前詳情路徑() async {

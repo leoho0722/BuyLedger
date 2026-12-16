@@ -2973,22 +2973,6 @@
         }
       }
     },
-    "orders.detail.label.cardFee" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Card Fee"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "刷卡手續費"
-          }
-        }
-      }
-    },
     "orders.detail.label.cardless" : {
       "localizations" : {
         "en" : {
@@ -3186,13 +3170,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Fees"
+            "value" : "Fee total"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "手續費"
+            "value" : "費用合計"
           }
         }
       }
@@ -3433,38 +3417,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "付款方式管理"
-          }
-        }
-      }
-    },
-    "orders.detail.label.paymentProcessingFee" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Payment Processing Fee"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "金流手續費"
-          }
-        }
-      }
-    },
-    "orders.detail.label.platformFee" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Platform Fee"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "平台手續費"
           }
         }
       }
@@ -3869,22 +3821,6 @@
         }
       }
     },
-    "orders.edit.label.cardFee" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Card Fee %"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "刷卡手續費 %"
-          }
-        }
-      }
-    },
     "orders.edit.label.categories" : {
       "localizations" : {
         "en" : {
@@ -4029,18 +3965,18 @@
         }
       }
     },
-    "orders.edit.label.fees" : {
+    "orders.edit.label.feesSection" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Fees (%)"
+            "value" : "Fees"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "手續費 (%)"
+            "value" : "手續費"
           }
         }
       }
@@ -4189,6 +4125,22 @@
         }
       }
     },
+    "orders.edit.label.otherCostsSection" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Other Costs"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "其他成本"
+          }
+        }
+      }
+    },
     "orders.edit.label.paid" : {
       "localizations" : {
         "en" : {
@@ -4221,22 +4173,6 @@
         }
       }
     },
-    "orders.edit.label.paymentProcessingFee" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Payment Processing Fee %"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "金流手續費 %"
-          }
-        }
-      }
-    },
     "orders.edit.label.paymentStatus" : {
       "localizations" : {
         "en" : {
@@ -4253,18 +4189,18 @@
         }
       }
     },
-    "orders.edit.label.platformFee" : {
+    "orders.edit.label.pleaseSelect" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Platform Fee %"
+            "value" : "Select"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "平台手續費 %"
+            "value" : "請選擇"
           }
         }
       }
@@ -4429,6 +4365,22 @@
         }
       }
     },
+    "orders.edit.label.selectOrderSourceFirst" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Select an order source first"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "請先選擇訂單來源"
+          }
+        }
+      }
+    },
     "orders.edit.label.selectSource" : {
       "localizations" : {
         "en" : {
@@ -4589,22 +4541,6 @@
         }
       }
     },
-    "orders.edit.message.cashDeliveryReceived" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Cash on delivery: the received amount includes estimated shipping, so profit deducts all three shipping costs above (domestic + international + foreign domestic)."
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "貨到付款：收款金額已含預估運費，獲利會自動扣除上方三種運費 (國內 + 國際 + 外國國內)。"
-          }
-        }
-      }
-    },
     "orders.edit.message.createCampaignCampaigns" : {
       "localizations" : {
         "en" : {
@@ -4745,6 +4681,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "商品單價以原始幣別記錄，總成本與獲利仍以上方「成本」欄位的 NT$ 數值為準。"
+          }
+        }
+      }
+    },
+    "orders.edit.message.noAddableFeeItems" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No fee items to add: every fee item is already on this order, or none has been created yet."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "沒有可加入的費用項目：費用項目都已在這張訂單上，或尚未建立任何費用項目。"
           }
         }
       }
@@ -7574,6 +7526,38 @@
         }
       }
     },
+    "quote.calculator.label.breakdownUnavailable" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cost Breakdown Unavailable"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "尚無法拆解成本"
+          }
+        }
+      }
+    },
+    "quote.calculator.label.domesticShipping" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Domestic Shipping"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "國內運費"
+          }
+        }
+      }
+    },
     "quote.calculator.label.estimatedProfit" : {
       "localizations" : {
         "en" : {
@@ -7602,6 +7586,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "尚無可用匯率資料"
+          }
+        }
+      }
+    },
+    "quote.calculator.label.fees" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fees"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "費用"
           }
         }
       }
@@ -7670,6 +7670,38 @@
         }
       }
     },
+    "quote.calculator.label.pleaseSelect" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Select"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "請選擇"
+          }
+        }
+      }
+    },
+    "quote.calculator.label.selectOrderSourceFirst" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Select an order source first"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "請先選擇訂單來源"
+          }
+        }
+      }
+    },
     "quote.calculator.label.suggestedPrice" : {
       "localizations" : {
         "en" : {
@@ -7730,6 +7762,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "匯率 API 回應錯誤 (%@)，目前無法計算建議售價。"
+          }
+        }
+      }
+    },
+    "quote.calculator.message.availableShareLimitNotice" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The target margin plus the fees charged on the selling price must be below %@ to calculate a suggested price."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "目標毛利加上抽成比例必須低於 %@ 才能計算建議售價。"
           }
         }
       }
@@ -7846,18 +7894,50 @@
         }
       }
     },
-    "quote.calculator.message.targetMarginLimitNotice" : {
+    "quote.calculator.message.noAcceptedPaymentMethods" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The target margin must be below %@ to calculate a suggested price."
+            "value" : "This order source has no accepted payment methods yet. Add them in Order Sources."
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "目標毛利需低於 %@ 才能計算建議售價。"
+            "value" : "這個訂單來源尚未設定接受的付款方式，請到訂單來源管理新增。"
+          }
+        }
+      }
+    },
+    "quote.calculator.message.noAddableFeeItems" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No fee items to add: every fee item is already on this quote, or none has been created yet."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "沒有可加入的費用項目：費用項目都已在報價中，或尚未建立任何費用項目。"
+          }
+        }
+      }
+    },
+    "quote.calculator.message.noOrderSources" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No order sources yet. Add one in Order Sources first."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "尚未建立任何訂單來源，請先到訂單來源管理新增。"
           }
         }
       }

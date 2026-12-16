@@ -59,13 +59,13 @@
 
 ### UI 測試
 
-- **單元與 UI 測試的本機執行預設跑模擬器**：iPhone 17 (iOS 26.5，涵蓋最低版本) 與 iPad Air 11-inch (M4) (iPadOS 27.2)，以 `mobilebuildmcp simulator list` 查到的識別碼固定同一台，走 `mobilebuildmcp simulator test`；單元測試 (含守門與 snapshot) 跑 iPhone 17，UI 測試兩台各跑一次。
-  - 跑前執行 `mobilebuildmcp simulator-management set-appearance --simulator-id <模擬器識別碼> --mode light`：snapshot 基準是 iOS 26.5 模擬器淺色模式錄製的。
+- **單元與 UI 測試的本機執行預設跑模擬器**：iPhone 17 (iOS 27.2) 與 iPad Air 11-inch (M4) (iPadOS 27.2)，以 `mobilebuildmcp simulator list` 查到的識別碼固定同一台，走 `mobilebuildmcp simulator test`；單元測試 (含守門與 snapshot) 跑 iPhone 17，UI 測試兩台各跑一次。
+  - 跑前執行 `mobilebuildmcp simulator-management set-appearance --simulator-id <模擬器識別碼> --mode light`：snapshot 基準是 iPhone 17 iOS 27.2 模擬器淺色模式錄製的。
   - 跑 UI 測試前確認模擬器不在硬體鍵盤狀態，兩台都先單獨跑 `OrderEditKeyboardDismissUITests` 通過才算前提成立，重開模擬器後狀態可能回到硬體鍵盤 (處理方式見 `.claude/rules/ios-ui-tests.md`)；失敗時先修環境，不改產品端鍵盤工具列。
   - 守門測試執行時會讀原始碼，執行期間不可改檔。
-- **需要實機時 (硬體相依或使用者指定) 改跑 iPhone 12 (iOS 26.x) 與 iPad Air 5 (iPadOS 27.x)**：以 UDID 固定同一台，走 `mobilebuildmcp device test`。Automatic signing 的 device build 要帶 `-allowProvisioningUpdates -allowProvisioningDeviceRegistration`。
+- **需要實機時 (硬體相依或使用者指定) 改跑 iPhone 12 (iOS 26.x)**：以 UDID 固定同一台，走 `mobilebuildmcp device test`。Automatic signing 的 device build 要帶 `-allowProvisioningUpdates -allowProvisioningDeviceRegistration`。
   - 實機前置：開啟 UI 自動化、未接硬體鍵盤、解鎖。
-  - 讀 repo 原始碼的守門測試 (實機讀不到 Mac 上的檔案，一定失敗) 與 snapshot 測試仍跑 iPhone 17 iOS 26.5 模擬器。
+  - 讀 repo 原始碼的守門測試 (實機讀不到 Mac 上的檔案，一定失敗) 與 snapshot 測試仍跑 iPhone 17 iOS 27.2 模擬器。
 - **完整 UI 主回歸只在 change 的最終驗收跑一次**：中途的 task 與合併各自已驗證過的分支，只跑實際改到區域的受影響類別，加上跨區跳轉進該區的測試與冒煙 `RootNavigationLaunchUITests`、`RootNavigationOrientationUITests`；各自驗證過的內容不必重跑。
   - 要跑完整回歸先說明理由並取得使用者同意；`.claude/hooks/full-ui-regression-guard.sh` 在 `test_sim` 或 `mobilebuildmcp … test` 帶未指定類別的 `-only-testing:BuyLedgerUITests`，或 CLI 以 `BuyLedgerUITests` scheme 執行卻沒有指定類別時要求確認。
 - **`BuyLedgerUITests` 走獨立 scheme**：`-only-testing` 跑 UI 測試要指定 `BuyLedgerUITests` scheme，指定 `--scheme BuyLedger` 會回「isn't a member of the specified test plan or scheme」。

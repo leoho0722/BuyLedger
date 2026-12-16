@@ -39,7 +39,7 @@ struct ActionGroupingScanTests {
             "Features/Orders/Presentation/OrderEdit/Views/Sections/OrderEditBasicSection.swift",
             "Features/Orders/Presentation/OrderEdit/Views/Sections/OrderEditStatusSection.swift",
             "Features/Orders/Presentation/OrderEdit/Views/OrderEditDecimalField.swift",
-            "Features/Orders/Presentation/OrderEdit/Views/OrderEditPercentField.swift",
+            "Features/Orders/Presentation/OrderEdit/Views/OrderEditFeeValueField.swift",
             "Features/Orders/Presentation/OrderEdit/Views/Sections/OrderEditPaymentSection.swift",
             "Features/Orders/Presentation/OrderEdit/Views/Sections/OrderEditCostSection.swift",
             "Features/Orders/Presentation/OrderEdit/Views/Sections/OrderEditFeesSection.swift",

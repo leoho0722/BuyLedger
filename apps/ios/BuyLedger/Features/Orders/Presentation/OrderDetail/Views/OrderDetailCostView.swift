@@ -83,7 +83,7 @@ private extension OrderDetailCostView {
                     .foregroundStyle(costColor(for: component.tone))
                     .accessibilityHidden(true)
 
-                Text(component.title)
+                legendTitle(component.title)
                     .blTextStyle(.footnote)
                     .foregroundStyle(.blSecondaryLabel)
             }
@@ -97,6 +97,21 @@ private extension OrderDetailCostView {
         .fixedSize(horizontal: false, vertical: dynamicTypeSize.isAccessibilitySize)
         .accessibilityElement(children: .combine)
     }
+
+    /// 顯示成本項目的名稱，固定區塊依 App 語言翻譯，費用項目是使用者資料、原樣顯示
+    ///
+    /// - Parameter title: 成本項目的標題
+    /// - Returns: 對應的名稱文字
+    @ViewBuilder
+    func legendTitle(_ title: OrderDetailFeature.State.CostComponent.Title) -> some View {
+        switch title {
+        case .catalog(let resource):
+            Text(resource)
+
+        case .verbatim(let name):
+            Text(verbatim: name)
+        }
+    }
 }
 
 // MARK: - Private Method
@@ -107,7 +122,8 @@ private extension OrderDetailCostView {
     var donutSegments: [BLDonutSegment] {
         components.map {
             BLDonutSegment(
-                label: AppLanguage.resolve($0.title, locale: locale),
+                id: $0.id,
+                label: titleText(for: $0.title),
                 value: NSDecimalNumber(decimal: $0.value).doubleValue,
                 color: costColor(for: $0.tone),
                 valueDescription: $0.value.formatted(.twd(locale: locale))
@@ -120,6 +136,20 @@ private extension OrderDetailCostView {
         dynamicTypeSize.isAccessibilitySize
             ? AnyLayout(VStackLayout(alignment: .leading, spacing: 0))
             : AnyLayout(HStackLayout(spacing: BLSpacing.small))
+    }
+
+    /// 把成本項目的標題轉成朗讀與圈狀圖使用的文字，固定區塊依 App 語言解析，費用項目原樣使用
+    ///
+    /// - Parameter title: 成本項目的標題
+    /// - Returns: 標題的顯示文字
+    func titleText(for title: OrderDetailFeature.State.CostComponent.Title) -> String {
+        switch title {
+        case .catalog(let resource):
+            AppLanguage.resolve(resource, locale: locale)
+
+        case .verbatim(let name):
+            name
+        }
     }
 
     /// 取得成本語意色調對應的色盤顏色

@@ -11,12 +11,31 @@ import Testing
 
 @testable import BuyLedger
 
-/// `RootFeature` 的單元測試，以 TestStore 驗證從總覽與訂單分頁新增訂單時，表單帶入的主檔、進行中開團與幣別
+/// `RootFeature` 的單元測試，以 TestStore 驗證從總覽與訂單分頁新增訂單時，表單帶入的主檔、費用項目、進行中開團與幣別
 @MainActor
 @Suite(.dependencies(TestEnvironment.fixDateEnvironment))
 struct RootFeatureNewOrderOptionsTests {
 
-    /// 驗證從總覽頁開新訂單時，表單的來源、類別、付款方式與對帳狀態選項與訂單分頁相同，且只列出進行中的開團
+    // MARK: - Properties
+
+    /// 主檔的費用項目，刷卡手續費套用於新訂單
+    private let feeItems = [
+        FeeItemInfo.fixture(
+            name: "刷卡手續費",
+            defaultValue: Decimal.literal("0.015"),
+            appliesToNewOrders: true
+        ),
+        FeeItemInfo.fixture(name: "包材費", calculation: .fixedAmount, defaultValue: 30),
+    ]
+
+    /// 主檔的訂單來源設定，IG 帶著包材費
+    private let orderSourceInfos = [
+        OrderSourceInfo.fixture(name: "IG", fees: [FeeItemValue(feeItemName: "包材費", value: 5)]),
+        OrderSourceInfo.fixture(name: "LINE"),
+    ]
+
+    // spectra-scenario: order-editor-options / The overview and the orders tab open the editor with the same options
+    /// 驗證從總覽頁開新訂單時，表單的來源、類別、付款方式、對帳狀態、費用項目與訂單來源設定與訂單分頁相同，且只列出進行中的開團
     ///
     /// - Throws: 新訂單表單未呈現時由 `#require` 丟出測試斷言錯誤
     @Test
@@ -43,6 +62,8 @@ struct RootFeatureNewOrderOptionsTests {
             reconciliationStatuses: ["已對帳", "待對帳"],
             campaigns: ["May-JP"],
             currencyCodes: [.twd, .jpy, CurrencyCode(rawValue: "EUR")],
+            feeItems: feeItems,
+            orderSourceInfos: orderSourceInfos,
             calendar: TestEnvironment.fixedCalendar()
         )
         let store = TestStore(initialState: initial) {
@@ -75,12 +96,16 @@ struct RootFeatureNewOrderOptionsTests {
             store.state.orders.presentation.destination?.edit?.pickers.options.campaigns
                 == ["May-JP"]
         )
+        #expect(edit.pickers.options.feeItems == feeItems)
+        #expect(edit.pickers.options.orderSourceInfos == orderSourceInfos)
+        #expect(edit.draft.feeEntries.map(\.name) == ["刷卡手續費"])
         #expect(store.state.orders.presentation.destination?.edit?.draft.campaignNames == [])
         #expect(store.state.more.catalog.catalog.categories == ["美妝", "服飾"])
         #expect(store.state.launch.currencyCodes == [.twd, .jpy, CurrencyCode(rawValue: "EUR")])
     }
 
-    /// 驗證從訂單分頁開新訂單時，表單的來源、類別、付款方式與對帳狀態選項與總覽頁相同，且只列出進行中的開團
+    // spectra-scenario: order-editor-options / The overview and the orders tab open the editor with the same options
+    /// 驗證從訂單分頁開新訂單時，表單的來源、類別、付款方式、對帳狀態、費用項目與訂單來源設定與總覽頁相同，且只列出進行中的開團
     ///
     /// - Throws: 新訂單表單未呈現時由 `#require` 丟出測試斷言錯誤
     @Test
@@ -107,6 +132,8 @@ struct RootFeatureNewOrderOptionsTests {
             reconciliationStatuses: ["已對帳", "待對帳"],
             campaigns: ["May-JP"],
             currencyCodes: [.twd, .jpy, CurrencyCode(rawValue: "EUR")],
+            feeItems: feeItems,
+            orderSourceInfos: orderSourceInfos,
             calendar: TestEnvironment.fixedCalendar()
         )
         let store = TestStore(initialState: initial) {
@@ -138,11 +165,15 @@ struct RootFeatureNewOrderOptionsTests {
             store.state.orders.presentation.destination?.edit?.pickers.options.campaigns
                 == ["May-JP"]
         )
+        #expect(edit.pickers.options.feeItems == feeItems)
+        #expect(edit.pickers.options.orderSourceInfos == orderSourceInfos)
+        #expect(edit.draft.feeEntries.map(\.name) == ["刷卡手續費"])
         #expect(store.state.orders.presentation.destination?.edit?.draft.campaignNames == [])
         #expect(store.state.more.catalog.catalog.categories == ["美妝", "服飾"])
         #expect(store.state.launch.currencyCodes == [.twd, .jpy, CurrencyCode(rawValue: "EUR")])
     }
 
+    // spectra-scenario: order-editor-options / Currency codes come from the list loaded at launch
     /// 驗證新訂單的幣別選項使用啟動時載入的共用清單，清單為空時退回預設的常用幣別
     ///
     /// - Parameter scenario: 啟動載入後的共用幣別清單與表單中依代碼排序的幣別選項
@@ -301,7 +332,8 @@ private extension RootFeatureNewOrderOptionsTests {
     func makeNewOrderCatalogState(method: PaymentMethodInfo) -> RootFeature.State {
         let initial = RootFeatureTestSupport.makeIsolatedRootState()
         initial.more.catalog.$catalog.withLock {
-            $0.orderSourceInfos = [.fixture(name: "IG"), .fixture(name: "LINE")]
+            $0.orderSourceInfos = orderSourceInfos
+            $0.feeItems = feeItems
             $0.categories = ["美妝", "服飾"]
             $0.paymentMethods = [method]
             $0.reconciliationStatuses = ["已對帳"]

@@ -420,6 +420,229 @@ struct OrderFeeEntryResolverTests {
         #expect(resolution.entries == [entries[0]])
         #expect(resolution.paymentMethod == "")
     }
+
+    // spectra-scenario: order-editor-options / Adding an other cost offers only fee items not yet on the order
+    /// 驗證費用清單已有刷卡手續費時，可加入的費用項目排除它，並依名稱排序列出包材費與運費
+    @Test
+    func addableFeeItems_清單已有刷卡手續費_排除該項目並依名稱排序() {
+        // Given
+        let cardFeeItem = FeeItemInfo.fixture(name: "刷卡手續費")
+        let packagingFeeItem = FeeItemInfo.fixture(name: "包材費", calculation: .fixedAmount)
+        let shippingFeeItem = FeeItemInfo.fixture(name: "運費", calculation: .fixedAmount)
+        let entries = [
+            OrderFeeEntry(
+                name: "刷卡手續費",
+                calculation: .rate,
+                rateBase: .foreignCardPayment,
+                rounding: .unrounded,
+                value: Decimal.literal("0.015"),
+                origin: .other
+            ),
+        ]
+
+        // When
+        let addableItems = OrderFeeEntryResolver.addableFeeItems(
+            feeItems: [cardFeeItem, shippingFeeItem, packagingFeeItem],
+            entries: entries
+        )
+
+        // Then
+        #expect(addableItems == [packagingFeeItem, shippingFeeItem])
+    }
+
+    /// 驗證費用清單為空時，可加入的費用項目是全部主檔項目，依名稱排序
+    @Test
+    func addableFeeItems_清單為空_回傳全部主檔項目並依名稱排序() {
+        // Given
+        let shippingFeeItem = FeeItemInfo.fixture(name: "運費", calculation: .fixedAmount)
+        let paymentFeeItem = FeeItemInfo.fixture(name: "金流手續費")
+        let packagingFeeItem = FeeItemInfo.fixture(name: "包材費", calculation: .fixedAmount)
+
+        // When
+        let addableItems = OrderFeeEntryResolver.addableFeeItems(
+            feeItems: [shippingFeeItem, paymentFeeItem, packagingFeeItem],
+            entries: []
+        )
+
+        // Then
+        #expect(addableItems == [packagingFeeItem, paymentFeeItem, shippingFeeItem])
+    }
+
+    /// 驗證主檔項目都已在費用清單內時，沒有可加入的費用項目
+    @Test
+    func addableFeeItems_主檔項目都已在清單_回傳空陣列() {
+        // Given
+        let packagingFeeItem = FeeItemInfo.fixture(name: "包材費", calculation: .fixedAmount)
+
+        // When
+        let addableItems = OrderFeeEntryResolver.addableFeeItems(
+            feeItems: [packagingFeeItem],
+            entries: [Self.packagingFeeEntry]
+        )
+
+        // Then
+        #expect(addableItems == [])
+    }
+
+    /// 驗證費用清單有主檔已刪除的名稱時，不影響其餘主檔項目的列出
+    @Test
+    func addableFeeItems_清單有主檔沒有的名稱_其餘主檔項目照常列出() {
+        // Given
+        let paymentFeeItem = FeeItemInfo.fixture(name: "金流手續費")
+        let shippingFeeItem = FeeItemInfo.fixture(name: "運費", calculation: .fixedAmount)
+
+        // When
+        let addableItems = OrderFeeEntryResolver.addableFeeItems(
+            feeItems: [shippingFeeItem, paymentFeeItem],
+            entries: [Self.packagingFeeEntry]
+        )
+
+        // Then
+        #expect(addableItems == [paymentFeeItem, shippingFeeItem])
+    }
+
+    /// 驗證訂單來源接受的付款方式依名稱自然排序 (A2 排在 A10 前)，不依主檔設定的順序
+    @Test
+    func acceptedPaymentMethodNames_接受清單未排序_依名稱自然排序() {
+        // Given
+        let unsortedSources = [
+            OrderSourceInfo.fixture(
+                name: "蝦皮",
+                acceptedPaymentMethods: [
+                    AcceptedPaymentMethod(paymentMethodName: "A10", fees: []),
+                    AcceptedPaymentMethod(paymentMethodName: "B1", fees: []),
+                    AcceptedPaymentMethod(paymentMethodName: "A2", fees: []),
+                ]
+            ),
+        ]
+
+        // When
+        let names = OrderFeeEntryResolver.acceptedPaymentMethodNames(
+            of: "蝦皮",
+            orderSources: unsortedSources
+        )
+
+        // Then
+        #expect(names == ["A2", "A10", "B1"])
+    }
+
+    /// 驗證只列出指定訂單來源接受的付款方式，其他來源接受的付款方式不列入
+    @Test
+    func acceptedPaymentMethodNames_主檔有多個訂單來源_只列出指定來源接受的付款方式() {
+        // Given
+        let sources = [
+            OrderSourceInfo.fixture(
+                name: "蝦皮",
+                acceptedPaymentMethods: [AcceptedPaymentMethod(paymentMethodName: "A1", fees: [])]
+            ),
+            OrderSourceInfo.fixture(
+                name: "IG",
+                acceptedPaymentMethods: [AcceptedPaymentMethod(paymentMethodName: "B1", fees: [])]
+            ),
+        ]
+
+        // When
+        let names = OrderFeeEntryResolver.acceptedPaymentMethodNames(
+            of: "IG",
+            orderSources: sources
+        )
+
+        // Then
+        #expect(names == ["B1"])
+    }
+
+    /// 驗證訂單來源為空白，或不在訂單來源主檔時，沒有接受的付款方式
+    ///
+    /// - Parameter orderSource: 訂單來源名稱，空白或不在主檔
+    @Test(arguments: ["", "不存在的來源"])
+    func acceptedPaymentMethodNames_來源為空或不在主檔_回傳空陣列(orderSource: String) {
+        // Given
+
+        // When
+        let names = OrderFeeEntryResolver.acceptedPaymentMethodNames(
+            of: orderSource,
+            orderSources: orderSources
+        )
+
+        // Then
+        #expect(names == [])
+    }
+
+    // spectra-scenario: order-editor-options / Adding an other cost offers only fee items not yet on the order
+    /// 驗證加入主檔中尚未在清單的費用項目時，費用接在清單最後，算法、基準與尾數處理取自費用項目，數值取預設值且來源為其他
+    @Test
+    func addingFeeItem_主檔項目尚未在清單_接在最後並帶入預設值() {
+        // Given
+        let cardFeeItem = FeeItemInfo.fixture(
+            name: "刷卡手續費",
+            rateBase: .foreignCardPayment,
+            rounding: .roundUp,
+            defaultValue: Decimal.literal("0.015")
+        )
+        let shippingFeeItem = FeeItemInfo.fixture(name: "運費", calculation: .fixedAmount)
+
+        // When
+        let result = OrderFeeEntryResolver.addingFeeItem(
+            named: "刷卡手續費",
+            to: [Self.packagingFeeEntry],
+            feeItems: [shippingFeeItem, cardFeeItem]
+        )
+
+        // Then
+        #expect(
+            result == [
+                Self.packagingFeeEntry,
+                OrderFeeEntry(
+                    name: "刷卡手續費",
+                    calculation: .rate,
+                    rateBase: .foreignCardPayment,
+                    rounding: .roundUp,
+                    value: Decimal.literal("0.015"),
+                    origin: .other
+                ),
+            ]
+        )
+    }
+
+    // spectra-scenario: order-editor-options / Adding an other cost offers only fee items not yet on the order
+    /// 驗證名稱已在費用清單內時原樣回傳，不重複加入同名費用，也不以預設值覆蓋使用者改過的數值
+    @Test
+    func addingFeeItem_名稱已在清單_原樣回傳() {
+        // Given
+        let entries = [Self.packagingFeeEntry]
+        let packagingFeeItem = FeeItemInfo.fixture(
+            name: "包材費",
+            calculation: .fixedAmount,
+            defaultValue: Decimal.literal("99")
+        )
+
+        // When
+        let result = OrderFeeEntryResolver.addingFeeItem(
+            named: "包材費",
+            to: entries,
+            feeItems: [packagingFeeItem]
+        )
+
+        // Then
+        #expect(result == entries)
+    }
+
+    /// 驗證名稱在費用項目主檔找不到時原樣回傳
+    @Test
+    func addingFeeItem_主檔找不到名稱_原樣回傳() {
+        // Given
+        let entries = [Self.packagingFeeEntry]
+
+        // When
+        let result = OrderFeeEntryResolver.addingFeeItem(
+            named: "已刪除費用",
+            to: entries,
+            feeItems: [FeeItemInfo.fixture(name: "運費", calculation: .fixedAmount)]
+        )
+
+        // Then
+        #expect(result == entries)
+    }
 }
 
 // MARK: - Nested Types

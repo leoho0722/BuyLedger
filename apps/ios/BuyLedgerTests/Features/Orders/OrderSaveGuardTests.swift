@@ -26,6 +26,7 @@ struct OrderSaveGuardTests {
         return state
     }()
 
+    // spectra-scenario: order-editor-options / A save request with a missing required field writes nothing
     /// 驗證訂單來源空白時從 `OrdersFeature` 送出表單的存檔動作，不寫入訂單，表單保持開啟且焦點維持在顧客名稱欄
     ///
     /// - Note: 未覆寫的 `createOrder` 被呼叫時測試會失敗
@@ -52,6 +53,7 @@ struct OrderSaveGuardTests {
         #expect(store.state.presentation.destination?.edit?.focusedField == .customerName)
     }
 
+    // spectra-scenario: order-editor-options / A complete draft is saved once
     /// 驗證必填完整時存檔，只經 `orderService.createOrder` 寫入一次
     ///
     /// - Note: 編號在存檔請求通知後產生，表單關閉且不自動開啟詳情

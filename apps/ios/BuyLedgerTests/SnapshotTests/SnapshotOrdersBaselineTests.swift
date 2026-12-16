@@ -22,6 +22,9 @@ struct SnapshotOrdersBaselineTests {
     func ordersCompactView_推入含成本明細訂單_符合基準圖() async {
         await LookupCatalog.withIsolatedStorage {
             // Given
+            let cardFeeRate = Decimal(sign: .plus, exponent: -3, significand: 15)
+            let platformFeeRate = Decimal(sign: .plus, exponent: -2, significand: 3)
+            let paymentFeeRate = Decimal(sign: .plus, exponent: -3, significand: 5)
             let order = LedgerOrder(
                 id: "BL-ORDERS-BASELINE-001",
                 customer: LedgerCustomer(name: "林書宇", initials: "SY", tier: .vip),
@@ -40,9 +43,9 @@ struct SnapshotOrdersBaselineTests {
                 domesticShipping: 80,
                 internationalShipping: 320,
                 foreignDomesticShipping: 120,
-                cardFeeRate: Decimal(sign: .plus, exponent: -3, significand: 15),
-                platformFeeRate: Decimal(sign: .plus, exponent: -2, significand: 3),
-                paymentFeeRate: Decimal(sign: .plus, exponent: -3, significand: 5),
+                cardFeeRate: cardFeeRate,
+                platformFeeRate: platformFeeRate,
+                paymentFeeRate: paymentFeeRate,
                 chargedAmount: 10_000,
                 cardlessDeductionAmount: 0,
                 cardlessSupplementAmount: 0,
@@ -55,7 +58,33 @@ struct SnapshotOrdersBaselineTests {
                 paymentReceiptStatus: .pending,
                 isCashOnDelivery: false,
                 photos: [],
-                mergedSourceIDs: []
+                mergedSourceIDs: [],
+                feeEntries: [
+                    OrderFeeEntry(
+                        name: "刷卡手續費",
+                        calculation: .rate,
+                        rateBase: .foreignCardPayment,
+                        rounding: .unrounded,
+                        value: cardFeeRate,
+                        origin: .other
+                    ),
+                    OrderFeeEntry(
+                        name: "平台手續費",
+                        calculation: .rate,
+                        rateBase: .chargedAmount,
+                        rounding: .roundUp,
+                        value: platformFeeRate,
+                        origin: .orderSource
+                    ),
+                    OrderFeeEntry(
+                        name: "金流手續費",
+                        calculation: .rate,
+                        rateBase: .chargedAmount,
+                        rounding: .unrounded,
+                        value: paymentFeeRate,
+                        origin: .paymentMethod
+                    ),
+                ]
             )
             var state = OrdersFeature.State(orders: [order])
             state.refreshDateContext(
@@ -118,6 +147,8 @@ struct SnapshotOrdersBaselineTests {
     }
 
     /// 驗證兩組同時展開時，長類別名稱完整換行且保留多選標記
+    ///
+    /// - Note: 離屏渲染的導覽列下方比實機多一段空白，加高到長名稱列完整入鏡
     @Test
     func orderFilterSheet_已收單展開含長名稱_符合基準圖() {
         // Given
@@ -140,7 +171,7 @@ struct SnapshotOrdersBaselineTests {
             .environment(\.timeZone, TestEnvironment.fixedCalendar().timeZone)
             .environment(\.horizontalSizeClass, .compact)
             .environment(\.verticalSizeClass, .regular)
-            .frame(width: 393, height: 852)
+            .frame(width: 393, height: 1000)
 
         // Then
         assertSnapshot(of: view, as: .image(drawHierarchyInKeyWindow: true))

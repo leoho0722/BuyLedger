@@ -18,6 +18,9 @@ struct OrderEditSelectionRow<Value: View>: View {
     /// UI 測試使用的原有識別碼
     private let identifier: String
 
+    /// 選擇列是否可以點擊
+    private let isEnabled: Bool
+
     /// 列的本地化標題
     private let title: LocalizedStringKey
 
@@ -31,27 +34,31 @@ struct OrderEditSelectionRow<Value: View>: View {
     /// - Parameters:
     ///   - title: 列的本地化標題
     ///   - identifier: 原有的 UI 測試識別碼
+    ///   - isEnabled: 選擇列是否可以點擊
     ///   - action: 點擊列時執行的動作
     ///   - value: 選取值或提示文字
     init(
         title: LocalizedStringKey,
         identifier: String,
+        isEnabled: Bool = true,
         action: @escaping () -> Void,
         @ViewBuilder value: () -> Value
     ) {
         self.title = title
         self.identifier = identifier
+        self.isEnabled = isEnabled
         self.action = action
         self.value = value()
     }
 
     // MARK: - Body
 
-    /// 組合區段或元件的內容
+    /// 組合區段或元件的內容，停用時不可點擊
     var body: some View {
         Button(action: action) {
             rowLabel
         }
+        .disabled(!isEnabled)
         .accessibilityIdentifier(identifier)
     }
 }

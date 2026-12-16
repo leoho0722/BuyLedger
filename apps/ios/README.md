@@ -122,7 +122,7 @@ apps/ios/
 │   │   │   │   ├── OrdersDetailNavigation/ # 無畫面：iPhone 詳情堆疊與 iPad 詳情欄同步
 │   │   │   │   ├── OrderEdit/    # OrderEditFeature (草稿、驗證、焦點與存檔請求)
 │   │   │   │   │   ├── Views/    # 表單畫面與欄位
-│   │   │   │   │   │   └── Sections/ # 九個表單區段
+│   │   │   │   │   │   └── Sections/ # 十個表單區段
 │   │   │   │   │   └── Models/   # OrderDraft、OrderEditOptions
 │   │   │   │   ├── OrderEditPhotos/ # 表單的照片載入、匯入與編輯
 │   │   │   │   ├── OrderEditPickers/ # 表單的選項清單與選擇器路由
@@ -245,7 +245,7 @@ mobilebuildmcp simulator build-and-run \
 
 三份測試計畫的語言／地區都鎖 zh-Hant／TW (不隨模擬器系統設定變動)，覆蓋率只統計 App target。
 
-單元測試 (`BuyLedger` scheme，`BuyLedger.xctestplan`) 本機預設在 iPhone 17 iOS 26.5 模擬器執行 (含守門與 snapshot 測試)：
+單元測試 (`BuyLedger` scheme，`BuyLedger.xctestplan`) 本機預設在 iPhone 17 iOS 27.2 模擬器執行 (含守門與 snapshot 測試)：
 
 ```bash
 # 查詢模擬器識別碼
@@ -254,17 +254,17 @@ mobilebuildmcp simulator list
 mobilebuildmcp simulator test \
   --project-path apps/ios/BuyLedger.xcodeproj \
   --scheme BuyLedger \
-  --simulator-id <iPhone 17 iOS 26.5 模擬器識別碼>
+  --simulator-id <iPhone 17 iOS 27.2 模擬器識別碼>
 
 # 只跑單一類別，例如 snapshot
 mobilebuildmcp simulator test \
   --project-path apps/ios/BuyLedger.xcodeproj \
   --scheme BuyLedger \
-  --simulator-id <iPhone 17 iOS 26.5 模擬器識別碼> \
+  --simulator-id <iPhone 17 iOS 27.2 模擬器識別碼> \
   --extra-args -only-testing:BuyLedgerTests/SnapshotDashboardTests
 ```
 
-需要實機時改用 `mobilebuildmcp device test --device-id <裝置識別碼>` (iPhone 12 或 iPad Air 5，以 `mobilebuildmcp device list` 查詢)；讀 repo 原始碼的守門測試 (`*ScanTests`、`*GuardsTests`、`LayerBoundaryTests` 等) 與 snapshot 測試在實機一定失敗，以 `--extra-args -skip-testing:BuyLedgerTests/<類別>` 排除後仍在模擬器跑。
+需要實機時改用 `mobilebuildmcp device test --device-id <裝置識別碼>` (iPhone 12，以 `mobilebuildmcp device list` 查詢)；讀 repo 原始碼的守門測試 (`*ScanTests`、`*GuardsTests`、`LayerBoundaryTests` 等) 與 snapshot 測試在實機一定失敗，以 `--extra-args -skip-testing:BuyLedgerTests/<類別>` 排除後仍在模擬器跑。
 
 Snapshot baseline 第一次跑會自動 record 並回報 fail (屬正常)，確認視覺正確後 commit baseline；之後變更若與 baseline 不符會 fail。snapshot 跑在模擬器時先把外觀鎖淺色 (`mobilebuildmcp simulator-management set-appearance --simulator-id <模擬器識別碼> --mode light`)，否則自動外觀入夜切深色會讓整批 baseline 失敗。守門測試會讀原始碼，執行期間不可改檔。固定時間注入的規則見 [`.claude/rules/ios-unit-tests.md`](../../.claude/rules/ios-unit-tests.md) 的「Snapshot 測試」。
 
@@ -274,7 +274,7 @@ Snapshot baseline 第一次跑會自動 record 並回報 fail (屬正常)，確�
 mobilebuildmcp simulator get-coverage-report --xcresult-path <測試輸出的 .xcresult 路徑> --target BuyLedger
 ```
 
-UI 自動化測試 (XCUITest，`BuyLedgerUITests` scheme，本機預設在 iPhone 17 iOS 26.5 與 iPad Air 11-inch (M4) iPadOS 27.2 模擬器各跑一次，預設跑 `BuyLedgerUITests.xctestplan` 主回歸；啟動效能量測在 `BuyLedgerUITests-Performance.xctestplan`；執行前置與實機改跑方式見 `apps/ios/CLAUDE.md` 的「UI 測試」)：
+UI 自動化測試 (XCUITest，`BuyLedgerUITests` scheme，本機預設在 iPhone 17 iOS 27.2 與 iPad Air 11-inch (M4) iPadOS 27.2 模擬器各跑一次，預設跑 `BuyLedgerUITests.xctestplan` 主回歸；啟動效能量測在 `BuyLedgerUITests-Performance.xctestplan`；執行前置與實機改跑方式見 `apps/ios/CLAUDE.md` 的「UI 測試」)：
 
 ```bash
 mobilebuildmcp simulator test \
@@ -371,4 +371,4 @@ ASC_ISSUER_ID=xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx \
 
 ### Snapshot baseline 漂移
 
-設計大改時請刪掉對應 baseline (`BuyLedgerTests/SnapshotTests/__Snapshots__/<測試檔名>/*.png`) 讓下一次跑測試自動重建。Baseline 失準若不是來自設計變動，先確認 snapshot 跑在 iPhone 17 iOS 26.5 模擬器且外觀是淺色，以及會讀時間依賴的 snapshot 型別是否標了 `@Suite(.dependencies(TestEnvironment.fixDateEnvironment))` 注入固定 `Date`、`TimeZone`、`Calendar`。
+設計大改時請刪掉對應 baseline (`BuyLedgerTests/SnapshotTests/__Snapshots__/<測試檔名>/*.png`) 讓下一次跑測試自動重建。Baseline 失準若不是來自設計變動，先確認 snapshot 跑在 iPhone 17 iOS 27.2 模擬器且外觀是淺色，以及會讀時間依賴的 snapshot 型別是否標了 `@Suite(.dependencies(TestEnvironment.fixDateEnvironment))` 注入固定 `Date`、`TimeZone`、`Calendar`。

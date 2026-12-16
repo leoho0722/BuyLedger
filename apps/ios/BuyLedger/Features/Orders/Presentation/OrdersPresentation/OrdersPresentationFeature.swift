@@ -69,10 +69,12 @@ struct OrdersPresentationFeature {
         /// - Parameters:
         ///   - request: 保留發起表單識別值的新增請求
         ///   - isStored: 是否寫入成功
+        ///   - catalog: 寫入成功後容器讀到的主檔目錄，來源表單由主檔衍生的選項整份改用它
         /// - Returns: 寫入失敗時送出一次性通知，成功時不送出事件
         mutating func applyOptionAddition(
             _ request: LookupAdditionRequest,
-            isStored: Bool
+            isStored: Bool,
+            catalog: LookupCatalog
         ) -> Effect<Action> {
             if !isStored {
                 let message = OrderWriteOperations.Failure.option(request.kind).message
@@ -83,7 +85,7 @@ struct OrdersPresentationFeature {
                 return .none
             }
             destination?.modify(\.edit) {
-                $0.applyAddedOption(request)
+                $0.applyAddedOption(request, catalog: catalog)
             }
             return .none
         }
@@ -132,7 +134,7 @@ struct OrdersPresentationFeature {
 
             /// 表單請求新增主檔選項，容器經根功能轉交主檔端
             ///
-            /// - Parameter request: 新增選項的請求
+            /// - Parameter request: 新增選項的請求；付款方式帶目前的訂單來源名稱
             case optionAddRequested(LookupAdditionRequest)
 
             /// 使用者確認刪除指定訂單
@@ -227,14 +229,15 @@ private extension OrdersPresentationFeature {
             let name,
             let flags
         ))))):
-            guard let formID = state.destination?.edit?.id else {
+            guard let edit = state.destination?.edit else {
                 return .none
             }
             let request = LookupAdditionRequest(
-                id: formID,
+                id: edit.id,
                 kind: kind,
                 name: name,
-                flags: flags
+                flags: flags,
+                orderSourceName: kind == .paymentMethod ? edit.draft.orderSource : nil
             )
             return .send(.delegate(.optionAddRequested(request)))
 

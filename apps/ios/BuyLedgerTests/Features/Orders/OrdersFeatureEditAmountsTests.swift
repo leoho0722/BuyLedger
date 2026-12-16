@@ -11,7 +11,7 @@ import Testing
 
 @testable import BuyLedger
 
-/// `OrdersFeature` 的單元測試，以 TestStore 逐步驗證訂單編輯的金額、費率與成本欄位寫入
+/// `OrdersFeature` 的單元測試，以 TestStore 逐步驗證訂單編輯的金額、費用清單與成本欄位寫入
 @MainActor
 struct OrdersFeatureEditAmountsTests {
 
@@ -75,11 +75,19 @@ struct OrdersFeatureEditAmountsTests {
         #expect(savedOrders.value == [expectedOrder])
     }
 
-    /// 驗證修改成本明細與費率欄位後儲存，各欄位照輸入值寫回清單
+    /// 驗證修改成本明細與費用清單後儲存，各欄位照輸入值寫回清單，三個舊費率欄位維持原值
     @Test
     func presentation_更新成本明細欄位_儲存後反映訂單() async {
         // Given
         let original = LedgerOrder.fixture(id: "order-1", categories: ["美妝"])
+        let feeEntries = [
+            OrderFeeEntry.fixture(name: "刷卡手續費", value: Decimal.literal("0.025")),
+            OrderFeeEntry.fixture(
+                name: "平台手續費",
+                value: Decimal.literal("0.04"),
+                origin: .orderSource
+            ),
+        ]
 
         var draft = OrderEditFeature.State(
             original: original,
@@ -89,8 +97,7 @@ struct OrdersFeatureEditAmountsTests {
         draft.draft.itemCost = 5_000
         draft.draft.domesticShipping = 100
         draft.draft.internationalShipping = 250
-        draft.draft.cardFeeRate = 0.025
-        draft.draft.platformFeeRate = 0.04
+        draft.draft.feeEntries = feeEntries
 
         var state = OrdersFeature.State(orders: [original])
         state.refreshDateContext(
@@ -114,9 +121,8 @@ struct OrdersFeatureEditAmountsTests {
             itemCost: 5_000,
             domesticShipping: 100,
             internationalShipping: 250,
-            cardFeeRate: 0.025,
-            platformFeeRate: 0.04,
-            categories: ["美妝"]
+            categories: ["美妝"],
+            feeEntries: feeEntries
         )
 
         // When
@@ -139,14 +145,14 @@ struct OrdersFeatureEditAmountsTests {
         #expect(savedOrders.value == [expectedOrder])
     }
 
-    /// 驗證費率輸入小於 0 或大於 1 時，儲存前分別調成 0 與 1
+    /// 驗證比例費用輸入小於 0 或大於 1 時，儲存前分別調成 0 與 1，固定金額不調整，三個舊費率欄位維持原值
     @Test
-    func presentation_費率超出零至一範圍_夾限後儲存() async {
+    func presentation_比例費用超出零至一範圍_夾限後儲存() async {
         // Given
         let original = LedgerOrder.fixture(
             id: "order-1",
-            cardFeeRate: 0.02,
-            platformFeeRate: 0.03,
+            cardFeeRate: Decimal.literal("0.02"),
+            platformFeeRate: Decimal.literal("0.03"),
             categories: ["美妝"]
         )
 
@@ -155,8 +161,20 @@ struct OrdersFeatureEditAmountsTests {
             id: UUID(0),
             currentDate: TestEnvironment.fixedNow
         )
-        draft.draft.cardFeeRate = -0.5
-        draft.draft.platformFeeRate = 5
+        draft.draft.feeEntries = [
+            OrderFeeEntry.fixture(
+                name: "刷卡手續費",
+                rateBase: .foreignCardPayment,
+                value: Decimal.literal("-0.5")
+            ),
+            OrderFeeEntry.fixture(
+                name: "平台手續費",
+                rounding: .roundUp,
+                value: 5,
+                origin: .orderSource
+            ),
+            OrderFeeEntry.fixture(name: "包材費", calculation: .fixedAmount, value: 150),
+        ]
 
         var state = OrdersFeature.State(orders: [original])
         state.refreshDateContext(
@@ -177,9 +195,19 @@ struct OrdersFeatureEditAmountsTests {
         }
         let expectedOrder = LedgerOrder.fixture(
             id: "order-1",
-            cardFeeRate: 0,
-            platformFeeRate: 1,
-            categories: ["美妝"]
+            cardFeeRate: Decimal.literal("0.02"),
+            platformFeeRate: Decimal.literal("0.03"),
+            categories: ["美妝"],
+            feeEntries: [
+                OrderFeeEntry.fixture(name: "刷卡手續費", rateBase: .foreignCardPayment, value: 0),
+                OrderFeeEntry.fixture(
+                    name: "平台手續費",
+                    rounding: .roundUp,
+                    value: 1,
+                    origin: .orderSource
+                ),
+                OrderFeeEntry.fixture(name: "包材費", calculation: .fixedAmount, value: 150),
+            ]
         )
 
         // When

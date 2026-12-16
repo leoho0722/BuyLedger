@@ -94,7 +94,7 @@ extension LaunchOptions {
         /// 主檔加完整訂單集合，涵蓋多種狀態
         case fullOrders
 
-        /// 一筆使用信用卡且尚未標記貨到付款的訂單，供回溯重算驗收
+        /// 一筆使用無卡付款方式並帶無卡折抵與補款的訂單，供清除無卡旗標後的回溯重算驗收
         case paymentMethodCorrection
 
         /// 2 筆來源訂單與 1 筆合併結果，供營收歸屬跨畫面一致性驗收

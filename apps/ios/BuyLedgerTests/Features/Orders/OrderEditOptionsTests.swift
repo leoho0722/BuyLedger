@@ -11,9 +11,30 @@ import Testing
 
 @testable import BuyLedger
 
-/// `OrderEditFeature` 與 `OrderEditOptions` 的單元測試，涵蓋初始化整理選項、畫面載入與新增選項套用
+/// `OrderEditFeature` 與 `OrderEditOptions` 的單元測試，涵蓋初始化整理選項、畫面載入，以及新增選項後的名稱清單、付款方式選取與費用帶入
 struct OrderEditOptionsTests {
 
+    // MARK: - Properties
+
+    /// 蝦皮使用信用卡的既有訂單，費用是包材費與信用卡組合的金流手續費
+    private let shopeeOrder = LedgerOrder.fixture(
+        orderSource: "蝦皮",
+        paymentMethod: "信用卡",
+        feeEntries: [
+            OrderFeeEntry.fixture(
+                name: "包材費",
+                calculation: .fixedAmount,
+                value: Decimal.literal("30")
+            ),
+            OrderFeeEntry.fixture(
+                name: "金流手續費",
+                value: Decimal.literal("0.02"),
+                origin: .paymentMethod
+            ),
+        ]
+    )
+
+    // spectra-scenario: order-editor-options / Showing the editor reads no option data from storage
     /// 驗證新訂單表單出現時只設定初始焦點，照片維持已載入，且不呼叫任何服務
     @Test(.dependencies(TestEnvironment.fixDateEnvironment))
     @MainActor
@@ -33,6 +54,7 @@ struct OrderEditOptionsTests {
         // When
         await store.send(.view(.task)) {
             $0.focusedField = .customerName
+            $0.hasAppliedInitialFocus = true
         }
 
         // Then
@@ -40,6 +62,7 @@ struct OrderEditOptionsTests {
         #expect(store.state.photos.photoLoadPhase == .loaded)
     }
 
+    // spectra-scenario: order-editor-options / Showing the editor reads no option data from storage
     /// 驗證照片已載入的既有訂單表單出現時，不呼叫任何服務，也不設定焦點
     @Test(.dependencies(TestEnvironment.fixDateEnvironment))
     @MainActor
@@ -126,6 +149,39 @@ struct OrderEditOptionsTests {
         #expect(state.isDirty == false)
     }
 
+    /// 驗證表單建立時整理選項後，費用項目與訂單來源設定原樣保留，不因重建選項清單而被丟掉
+    @Test
+    func init_選項帶入費用項目與訂單來源設定_整理後原樣保留() {
+        // Given
+        let feeItems = [
+            FeeItemInfo.fixture(name: "刷卡手續費"),
+            FeeItemInfo.fixture(name: "包材費", calculation: .fixedAmount, defaultValue: 30),
+        ]
+        let orderSourceInfos = [
+            OrderSourceInfo.fixture(
+                name: "蝦皮",
+                fees: [FeeItemValue(feeItemName: "平台手續費", value: Decimal.literal("0.05"))]
+            ),
+        ]
+        let options = OrderEditOptions(
+            orderSources: ["蝦皮"],
+            feeItems: feeItems,
+            orderSourceInfos: orderSourceInfos,
+            calendar: TestEnvironment.fixedCalendar()
+        )
+
+        // When
+        let state = OrderEditFeature.State(
+            id: UUID(0),
+            options: options,
+            currentDate: TestEnvironment.fixedNow
+        )
+
+        // Then
+        #expect(state.pickers.options.feeItems == feeItems)
+        #expect(state.pickers.options.orderSourceInfos == orderSourceInfos)
+    }
+
     /// 驗證草稿的付款方式去除空白後與主檔同名時，無卡、匯款與貨到付款的旗標沿用主檔
     @Test
     func init_草稿付款方式存在主檔_保留主檔旗標() {
@@ -208,26 +264,14 @@ struct OrderEditOptionsTests {
         #expect(options == expected)
     }
 
-    /// 驗證新增付款方式時，不同名的依自然排序插入，同名的原位覆寫為新的三種旗標且不重複加入
-    ///
-    /// - Parameter testCase: 測試輸入與字面值預期結果
-    @Test(arguments: [
-        PaymentMethodAdditionCase(name: "A2", isExisting: false, isBankTransfer: true),
-        PaymentMethodAdditionCase(name: "A10", isExisting: true, isBankTransfer: false),
-    ])
-    func applyAddition_新增或同名付款方式_自然排序去重並完整覆寫旗標(testCase: PaymentMethodAdditionCase) {
+    /// 驗證新增付款方式時，`applyAddition` 不動付款方式清單與其他選項，旗標與接受清單由主檔目錄整份替換
+    @Test
+    func applyAddition_新增付款方式_選項維持不變() {
         // Given
-        let first = PaymentMethodInfo(name: "A2", flags: .none)
-        let existing = PaymentMethodInfo(
-            name: "A10",
-            isCardless: false,
-            isBankTransfer: true,
-            isCashOnDelivery: false
-        )
         let original = OrderEditOptions(
             orderSources: ["LINE"],
             categories: ["美妝"],
-            paymentMethods: testCase.isExisting ? [first, existing] : [existing],
+            paymentMethods: [PaymentMethodInfo(name: "A10", flags: .none)],
             reconciliationStatuses: ["待對帳"],
             campaigns: ["May-JP"],
             currencyCodes: [.jpy],
@@ -237,27 +281,174 @@ struct OrderEditOptionsTests {
         let request = LookupAdditionRequest(
             id: UUID(0),
             kind: .paymentMethod,
-            name: testCase.name,
+            name: "A10",
             flags: PaymentMethodFlags(
                 isCardless: true,
-                isBankTransfer: testCase.isBankTransfer,
+                isBankTransfer: false,
                 isCashOnDelivery: true
             )
         )
-        let updated = PaymentMethodInfo(
-            name: testCase.name,
-            isCardless: true,
-            isBankTransfer: testCase.isBankTransfer,
-            isCashOnDelivery: true
-        )
-        var expected = original
-        expected.paymentMethods = testCase.isExisting ? [first, updated] : [updated, existing]
 
         // When
         options.applyAddition(request)
 
         // Then
-        #expect(options == expected)
+        #expect(options == original)
+    }
+
+    // spectra-scenario: order-editor-options / A payment method added from the picker is accepted by the current source
+    /// 驗證新增的付款方式名稱已在主檔且旗標與表單送出的不同時，表單選項與選取的旗標都維持主檔的旗標
+    @Test
+    func applyAddedOption_新增已存在的付款方式且旗標不同_選項與選取維持主檔旗標() {
+        // Given
+        let catalogInfo = PaymentMethodInfo(name: "信用卡", flags: .none)
+        let catalog = LookupCatalog(
+            orderSourceInfos: [
+                OrderSourceInfo.fixture(
+                    name: "蝦皮",
+                    acceptedPaymentMethods: [
+                        AcceptedPaymentMethod(paymentMethodName: "信用卡", fees: []),
+                    ]
+                ),
+            ],
+            paymentMethods: [catalogInfo]
+        )
+        var state = OrderEditFeature.State(
+            original: LedgerOrder.fixture(orderSource: "蝦皮", paymentMethod: ""),
+            id: UUID(0),
+            options: OrderEditOptions(
+                paymentMethods: [catalogInfo],
+                calendar: TestEnvironment.fixedCalendar()
+            ),
+            currentDate: TestEnvironment.fixedNow
+        )
+        let request = LookupAdditionRequest(
+            id: UUID(0),
+            kind: .paymentMethod,
+            name: "信用卡",
+            flags: PaymentMethodFlags(
+                isCardless: true,
+                isBankTransfer: false,
+                isCashOnDelivery: false
+            ),
+            orderSourceName: "蝦皮"
+        )
+
+        // When
+        state.applyAddedOption(request, catalog: catalog)
+
+        // Then
+        #expect(state.pickers.options.paymentMethods == [catalogInfo])
+        #expect(state.draft.paymentMethod == "信用卡")
+        #expect(state.selectedPaymentMethodFlags.isCardless == false)
+    }
+
+    // spectra-scenario: order-editor-options / A payment method added from the picker is accepted by the current source
+    /// 驗證新增付款方式後，費用換成新組合的設定，費用項目與訂單來源設定取自寫入後的主檔目錄，不是表單開啟時的舊選項
+    @Test
+    func applyAddedOption_新增付款方式_費用換成新組合的設定() {
+        // Given
+        let catalog = LookupCatalog(
+            orderSourceInfos: [
+                OrderSourceInfo.fixture(
+                    name: "蝦皮",
+                    acceptedPaymentMethods: [
+                        AcceptedPaymentMethod(paymentMethodName: "信用卡", fees: []),
+                        AcceptedPaymentMethod(
+                            paymentMethodName: "街口支付",
+                            fees: [
+                                FeeItemValue(feeItemName: "金流手續費", value: Decimal.literal("0.03")),
+                            ]
+                        ),
+                    ]
+                ),
+            ],
+            paymentMethods: [
+                PaymentMethodInfo(name: "信用卡", flags: .none),
+                PaymentMethodInfo(name: "街口支付", flags: .none),
+            ],
+            feeItems: [FeeItemInfo.fixture(name: "金流手續費")]
+        )
+        var state = OrderEditFeature.State(
+            original: shopeeOrder,
+            id: UUID(0),
+            currentDate: TestEnvironment.fixedNow
+        )
+        let request = LookupAdditionRequest(
+            id: UUID(0),
+            kind: .paymentMethod,
+            name: "街口支付",
+            flags: .none,
+            orderSourceName: "蝦皮"
+        )
+
+        // When
+        state.applyAddedOption(request, catalog: catalog)
+
+        // Then
+        #expect(state.draft.paymentMethod == "街口支付")
+        #expect(
+            state.draft.feeEntries == [
+                OrderFeeEntry.fixture(
+                    name: "包材費",
+                    calculation: .fixedAmount,
+                    value: Decimal.literal("30")
+                ),
+                OrderFeeEntry.fixture(
+                    name: "金流手續費",
+                    value: Decimal.literal("0.03"),
+                    origin: .paymentMethod
+                ),
+            ]
+        )
+    }
+
+    // spectra-scenario: order-fee-items / Switching between sources
+    /// 驗證新增訂單來源後，新來源不接受原付款方式，付款方式清空並移除付款方式帶入的費用，包材費保留且要求重新選擇付款方式
+    @Test
+    func applyAddedOption_新增訂單來源_付款方式清空並移除付款方式帶入的費用() {
+        // Given
+        let catalog = LookupCatalog(
+            orderSourceInfos: [
+                OrderSourceInfo.fixture(name: "新來源"),
+                OrderSourceInfo.fixture(
+                    name: "蝦皮",
+                    acceptedPaymentMethods: [
+                        AcceptedPaymentMethod(paymentMethodName: "信用卡", fees: []),
+                    ]
+                ),
+            ],
+            paymentMethods: [PaymentMethodInfo(name: "信用卡", flags: .none)]
+        )
+        var state = OrderEditFeature.State(
+            original: shopeeOrder,
+            id: UUID(0),
+            currentDate: TestEnvironment.fixedNow
+        )
+        let request = LookupAdditionRequest(
+            id: UUID(0),
+            kind: .orderSource,
+            name: "新來源",
+            flags: .none
+        )
+
+        // When
+        state.applyAddedOption(request, catalog: catalog)
+
+        // Then
+        #expect(state.draft.orderSource == "新來源")
+        #expect(state.draft.paymentMethod == "")
+        #expect(
+            state.draft.feeEntries == [
+                OrderFeeEntry.fixture(
+                    name: "包材費",
+                    calculation: .fixedAmount,
+                    value: Decimal.literal("30")
+                ),
+            ]
+        )
+        #expect(state.shouldReselectPaymentMethod)
+        #expect(state.pickers.options.orderSources.contains("新來源"))
     }
 }
 
@@ -265,7 +456,7 @@ struct OrderEditOptionsTests {
 
 extension OrderEditOptionsTests {
 
-    /// 只包含以名稱新增的三種選項，付款方式另有旗標測試
+    /// 只包含以名稱新增的三種選項，付款方式由主檔目錄整份替換
     enum NameOptionKind: Sendable {
 
         /// 訂單來源
@@ -290,19 +481,6 @@ extension OrderEditOptionsTests {
                 .reconciliationStatus
             }
         }
-    }
-
-    /// 付款方式新增或覆寫的輸入旗標
-    struct PaymentMethodAdditionCase: Sendable {
-
-        /// 新增或覆寫的付款方式名稱
-        let name: String
-
-        /// 名稱是否已在原清單中
-        let isExisting: Bool
-
-        /// 新付款方式是否為銀行匯款
-        let isBankTransfer: Bool
     }
 
     /// 名稱選項的新增輸入與預期排序

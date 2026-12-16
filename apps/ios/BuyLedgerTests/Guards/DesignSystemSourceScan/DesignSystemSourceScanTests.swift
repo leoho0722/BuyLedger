@@ -223,6 +223,7 @@ struct DesignSystemSourceScanTests {
         )
     }
 
+    // spectra-scenario: color-system-foundation / Named system colors are not used in place of palette colors
     /// 驗證規則二沒有直接使用系統強調色，應改用色盤的 `.blAccent`
     ///
     /// - Throws: 原始檔掃描失敗時丟出錯誤
@@ -244,6 +245,7 @@ struct DesignSystemSourceScanTests {
         )
     }
 
+    // spectra-scenario: color-system-foundation / Named system colors are not used in place of palette colors
     /// 驗證規則三沒有直接使用具名系統色相字面值，應改用對應的 `bl` 前綴色盤成員
     ///
     /// - Throws: 原始檔掃描失敗時丟出錯誤
@@ -265,6 +267,7 @@ struct DesignSystemSourceScanTests {
         )
     }
 
+    // spectra-scenario: color-system-foundation / System color APIs appear only in the palette
     /// 驗證規則四的系統取色介面只出現在色盤檔 `Color+Semantic.swift`，其他檔案不呼叫
     ///
     /// - Throws: 原始檔掃描失敗時丟出錯誤
@@ -287,6 +290,7 @@ struct DesignSystemSourceScanTests {
         )
     }
 
+    // spectra-scenario: color-system-foundation / Raw color construction does not exist outside its two homes
     /// 驗證規則五只有色盤檔與 `BLAvatar` 從原始分量建構色彩，其他檔案不得這麼做
     ///
     /// - Throws: 原始檔掃描失敗時丟出錯誤
@@ -331,6 +335,7 @@ struct DesignSystemSourceScanTests {
         )
     }
 
+    // spectra-scenario: color-system-foundation / Raw color construction does not exist outside its two homes
     /// 驗證規則七的十六進位顏色建構子已全庫移除，沒有任何引用
     ///
     /// - Throws: 原始檔掃描失敗時丟出錯誤

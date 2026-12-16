@@ -78,13 +78,14 @@ private extension BLDonutChart {
             )
             // 以類別維度驅動配色，讓 Swift Charts 將區段身分帶進無障礙樹
             // 直接指定色值會讓區段名稱完全不進畫面也不進輔助技術
-            .foregroundStyle(by: .value("orders.list.label.category2", $0.label))
+            // 配色的類別值用 `id` 而非名稱，名稱相同的區段才不會被併成同一類別、共用同一個顏色
+            .foregroundStyle(by: .value("orders.list.label.category2", $0.id))
             .accessibilityLabel($0.label)
             .accessibilityValue($0.valueDescription)
         }
         .aspectRatio(1, contentMode: .fit)
         .frame(maxWidth: diameter, maxHeight: diameter)
-        .chartForegroundStyleScale(domain: segments.map(\.label), range: segments.map(\.color))
+        .chartForegroundStyleScale(domain: segments.map(\.id), range: segments.map(\.color))
         .chartLegend(.hidden)
         .accessibilityLabel(ChartAccessibilityDescriptor.summary(for: segments, locale: locale))
         .accessibilityChartDescriptor(
@@ -213,6 +214,7 @@ extension BLDonutChart {
         /// - Returns: 供輔助技術使用的圖表描述
         func makeChartDescriptor() -> AXChartDescriptor {
             let values = segments.map(\.value)
+            // 類別值是 VoiceOver 會念出的文字，所以用名稱而不用 `id`；名稱相同的區段各自一個資料點，不去重
             let xAxis = AXCategoricalDataAxisDescriptor(
                 title: axisXTitle,
                 categoryOrder: segments.map(\.label)
@@ -263,18 +265,21 @@ private extension BLDonutChart {
         centerValue: "$12.4K",
         segments: [
             BLDonutSegment(
+                id: "dining",
                 label: "餐飲",
                 value: 42,
                 color: .blAccent,
                 valueDescription: "NT$42"
             ),
             BLDonutSegment(
+                id: "transport",
                 label: "交通",
                 value: 24,
                 color: .blGreen,
                 valueDescription: "NT$24"
             ),
             BLDonutSegment(
+                id: "shopping",
                 label: "購物",
                 value: 34,
                 color: .blOrange,
