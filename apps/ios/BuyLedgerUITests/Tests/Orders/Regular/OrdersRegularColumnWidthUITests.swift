@@ -17,14 +17,11 @@ final class OrdersRegularColumnWidthUITests: BLUITestCase {
     func testOrderRow_橫向訂單列與詳情摘要_可互動且不重疊() throws {
         // Given
         let app = try launch(LaunchOptions(seed: .mergeCandidates))
-        let orders = try OrdersScreen.open(in: app)
+        let orders = try OrdersScreen(app: app).open()
 
         // When
         try rotateToLandscape(app)
-        try XCTSkipUnless(
-            try ordersLayout(in: app) == .regular,
-            "前景欄不並排時不適用 regular 欄位案例"
-        )
+        try XCTSkipUnless(try ordersLayout(in: app) == .regular, "前景欄不並排時不適用 regular 欄位案例")
         let detail = try orders.tapOrder(orderID: OrdersSeedFixture.mergeOrderID)
         let rowFrame = try requireHittableFrame(
             of: orders.orderRow(orderID: OrdersSeedFixture.mergeOrderID),
@@ -36,11 +33,7 @@ final class OrdersRegularColumnWidthUITests: BLUITestCase {
             in: app,
             context: "詳情營收摘要"
         )
-        let moreFrame = try requireHittableFrame(
-            of: detail.moreButton,
-            in: app,
-            context: "詳情更多操作"
-        )
+        let moreFrame = try requireHittableFrame(of: detail.moreButton, in: app, context: "詳情更多操作")
         let windowFrame = try requireValidFrame(
             of: app.windows.firstMatch,
             in: app,
@@ -61,11 +54,7 @@ final class OrdersRegularColumnWidthUITests: BLUITestCase {
             ),
             in: app
         )
-        try requireCondition(
-            windowFrame.contains(moreFrame),
-            in: app,
-            "詳情更多操作超出視窗"
-        )
+        try requireCondition(windowFrame.contains(moreFrame), in: app, "詳情更多操作超出視窗")
     }
 
     /// 驗證 regular 狀態膠囊選取後仍保留符合條件的 path
@@ -74,11 +63,8 @@ final class OrdersRegularColumnWidthUITests: BLUITestCase {
     func testStatusFilterSelected_狀態膠囊可點_保留符合條件的path() throws {
         // Given
         let app = try launch(LaunchOptions(seed: .fullOrders))
-        let orders = try OrdersScreen.open(in: app)
-        try XCTSkipUnless(
-            try ordersLayout(in: app) == .regular,
-            "狀態膠囊案例限 Orders 前景並排"
-        )
+        let orders = try OrdersScreen(app: app).open()
+        try XCTSkipUnless(try ordersLayout(in: app) == .regular, "狀態膠囊案例限 Orders 前景並排")
         let detail = try orders.tapOrder(orderID: "BL-2604-018")
         let chipFrame = try requireHittableFrame(
             of: orders.statusChip("shipping"),
@@ -90,11 +76,7 @@ final class OrdersRegularColumnWidthUITests: BLUITestCase {
             in: app,
             context: "App 視窗"
         )
-        try requireCondition(
-            windowFrame.contains(chipFrame),
-            in: app,
-            "狀態膠囊超出可見視窗"
-        )
+        try requireCondition(windowFrame.contains(chipFrame), in: app, "狀態膠囊超出可見視窗")
 
         // When
         try orders.selectStatusChip(filterID: "shipping")
@@ -110,15 +92,7 @@ final class OrdersRegularColumnWidthUITests: BLUITestCase {
             in: app,
             "Orders path 選取標記不存在"
         )
-        try requireCondition(
-            selectedOrderID == "BL-2604-018",
-            in: app,
-            "篩選仍命中時應保留 BL-2604-018"
-        )
-        try requireCondition(
-            detail.waitUntilReady(),
-            in: app,
-            "篩選仍命中後詳情工具列未保留"
-        )
+        try requireCondition(selectedOrderID == "BL-2604-018", in: app, "篩選仍命中時應保留 BL-2604-018")
+        try requireCondition(detail.waitUntilReady(), in: app, "篩選仍命中後詳情工具列未保留")
     }
 }

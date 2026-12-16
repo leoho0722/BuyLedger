@@ -8,7 +8,7 @@
 import ComposableArchitecture
 import Foundation
 
-/// 報價試算的匯率來源：載入匯率與幣別主檔，並持有來源幣別選擇流程
+/// 報價試算的匯率來源：載入匯率與幣別主檔，並持有目前選取的來源幣別
 @Reducer
 struct QuoteRateFeature {
 
@@ -32,9 +32,6 @@ struct QuoteRateFeature {
 
         /// 可供選擇的幣別清單；由 ``CurrencyMetadataService`` 提供
         var availableCurrencies: [CurrencyCode] = CurrencyCode.defaults
-
-        /// 目前呈現中的幣別選擇流程；`nil` 表示未呈現
-        @Presents var destination: Destination.State?
 
         /// 來源幣別對 TWD 的匯率；無資料時為 `0`
         var rate: Decimal {
@@ -68,34 +65,26 @@ struct QuoteRateFeature {
     @CasePathable
     enum Action {
 
-        /// 畫面出現時載入幣別清單；尚無匯率快照時一併載入匯率
-        case task
-
-        /// 重新載入匯率
-        case refreshRequested
-
-        /// 開啟幣別選擇 sheet
-        case pickerTapped
+        /// 幣別主檔載入結果
+        ///
+        /// - Parameter result: 成功帶回幣別清單，失敗帶回錯誤
+        case currencyCodesResponse(Result<[CurrencyCode], CurrencyMetadataServiceError>)
 
         /// 選定來源幣別
         ///
         /// - Parameter code: 使用者選定的 ISO code 字串
         case currencySelected(String)
 
-        /// 幣別選擇流程事件
-        ///
-        /// - Parameter action: 目前呈現中的目的地事件
-        case destination(PresentationAction<Destination.Action>)
-
-        /// 幣別主檔載入結果
-        ///
-        /// - Parameter result: 成功帶回幣別清單，失敗帶回錯誤
-        case currencyCodesResponse(Result<[CurrencyCode], CurrencyMetadataServiceError>)
-
         /// 匯率載入結果
         ///
         /// - Parameter result: 成功帶回匯率快照，失敗帶回錯誤
         case ratesResponse(Result<FxRateSnapshot, APIError>)
+
+        /// 重新載入匯率
+        case refreshRequested
+
+        /// 畫面出現時載入幣別清單；尚無匯率快照時一併載入匯率
+        case task
     }
 
     // MARK: - Dependencies
@@ -108,36 +97,10 @@ struct QuoteRateFeature {
 
     // MARK: - Body
 
-    /// 只負責組合 reducer：匯率來源自己的邏輯在 `core(state:action:)`，另接上幣別選擇流程
+    /// 只負責組合 reducer：匯率來源自己的邏輯在 `core(state:action:)`
     var body: some ReducerOf<Self> {
         Reduce(core)
-            .ifLet(\.$destination, action: \.destination)
     }
-}
-
-// MARK: - Nested Types
-
-extension QuoteRateFeature {
-
-    /// 匯率來源的呈現目的地
-    @Reducer
-    enum Destination {
-
-        /// 幣別選擇 sheet
-        case currencyPicker
-    }
-}
-
-// MARK: - Equatable
-
-extension QuoteRateFeature.Destination.State: Equatable {
-
-}
-
-// MARK: - Sendable
-
-extension QuoteRateFeature.Destination.State: Sendable {
-
 }
 
 // MARK: - Private Method
@@ -152,29 +115,6 @@ private extension QuoteRateFeature {
     /// - Returns: 接下來要執行的 Effect，沒有就回 `.none`
     func core(state: inout State, action: Action) -> Effect<Action> {
         switch action {
-        case .task:
-            return loadOnAppear(state: &state)
-
-        case .refreshRequested:
-            guard !state.isLoading else {
-                return .none
-            }
-            state.isLoading = true
-            state.errorMessage = nil
-            return loadRates()
-
-        case .pickerTapped:
-            state.destination = .currencyPicker
-            return .none
-
-        case .currencySelected(let code):
-            state.fromCurrency = CurrencyCode(rawValue: code)
-            state.destination = nil
-            return .none
-
-        case .destination:
-            return .none
-
         case .currencyCodesResponse(.success(let codes)):
             guard !codes.isEmpty else {
                 return .none
@@ -189,6 +129,10 @@ private extension QuoteRateFeature {
         case .currencyCodesResponse(.failure):
             return .none
 
+        case .currencySelected(let code):
+            state.fromCurrency = CurrencyCode(rawValue: code)
+            return .none
+
         case .ratesResponse(.success(let snapshot)):
             state.isLoading = false
             state.snapshot = snapshot
@@ -199,6 +143,17 @@ private extension QuoteRateFeature {
             state.isLoading = false
             state.errorMessage = Self.userMessage(for: error)
             return .none
+
+        case .refreshRequested:
+            guard !state.isLoading else {
+                return .none
+            }
+            state.isLoading = true
+            state.errorMessage = nil
+            return loadRates()
+
+        case .task:
+            return loadOnAppear(state: &state)
         }
     }
 

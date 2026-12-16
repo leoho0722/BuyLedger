@@ -12,6 +12,7 @@ import Testing
 
 /// `OrderCategoryPickerFeature` 的單元測試，以 TestStore 逐步驗證取消與捨棄確認時送出的通知與狀態還原
 @MainActor
+@Suite(.dependencies(TestEnvironment.fixDateEnvironment))
 struct OrderCategoryPickerFeatureDismissalTests {
 
     /// 驗證只變更搜尋文字、焦點與展開等呈現狀態時，按下取消不詢問捨棄，直接送出取消通知
@@ -24,9 +25,6 @@ struct OrderCategoryPickerFeatureDismissalTests {
         state.groupExpansion.expandedKinds = [.closed]
         let store = TestStore(initialState: state) {
             OrderCategoryPickerFeature()
-        } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
         }
 
         // When
@@ -34,7 +32,7 @@ struct OrderCategoryPickerFeatureDismissalTests {
 
         // Then
         await store.receive(\.delegate.cancelled)
-        #expect(store.state.discardConfirmation == nil)
+        #expect(store.state.destination?.alert == nil)
         #expect(store.state.pendingCategories == ["beauty"])
     }
 
@@ -47,20 +45,17 @@ struct OrderCategoryPickerFeatureDismissalTests {
         let confirmation = OrderCategoryPickerFeatureTestSupport.expectedDiscardAlert()
         let store = TestStore(initialState: state) {
             OrderCategoryPickerFeature()
-        } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
         }
 
         // When
         await store.send(.view(.cancelTapped)) {
-            $0.discardConfirmation = confirmation
+            $0.destination = .alert(confirmation)
         }
 
         // Then
         #expect(store.state.pendingCategories == ["beauty", "books"])
         #expect(store.state.committedCategories == ["beauty"])
-        #expect(store.state.discardConfirmation == confirmation)
+        #expect(store.state.destination?.alert == confirmation)
     }
 
     /// 驗證暫存只是換成另一個類別、筆數相同時，按下取消仍先跳出捨棄確認，不會只比數量就靜默捨棄
@@ -72,14 +67,11 @@ struct OrderCategoryPickerFeatureDismissalTests {
         let confirmation = OrderCategoryPickerFeatureTestSupport.expectedDiscardAlert()
         let store = TestStore(initialState: state) {
             OrderCategoryPickerFeature()
-        } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
         }
 
         // When
         await store.send(.view(.cancelTapped)) {
-            $0.discardConfirmation = confirmation
+            $0.destination = .alert(confirmation)
         }
 
         // Then
@@ -90,21 +82,18 @@ struct OrderCategoryPickerFeatureDismissalTests {
 
     /// 驗證在捨棄確認中選擇捨棄時，暫存還原為已套用的類別，並送出取消通知
     @Test
-    func discardConfirmation_確認捨棄變更_還原集合並委派取消() async {
+    func destination_確認捨棄變更_還原集合並委派取消() async {
         // Given
         var state = OrderCategoryPickerFeatureTestSupport.makeState(committed: ["beauty"])
         state.pendingCategories = ["beauty", "books"]
-        state.discardConfirmation = OrderCategoryPickerFeatureTestSupport.expectedDiscardAlert()
+        state.destination = .alert(OrderCategoryPickerFeatureTestSupport.expectedDiscardAlert())
         let store = TestStore(initialState: state) {
             OrderCategoryPickerFeature()
-        } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
         }
 
         // When
-        await store.send(.discardConfirmation(.presented(.discard))) {
-            $0.discardConfirmation = nil
+        await store.send(.destination(.presented(.alert(.discard)))) {
+            $0.destination = nil
             $0.pendingCategories = ["beauty"]
         }
 
@@ -116,21 +105,18 @@ struct OrderCategoryPickerFeatureDismissalTests {
 
     /// 驗證在捨棄確認中選擇繼續編輯時，確認關閉、暫存保留，且不送出取消通知
     @Test
-    func discardConfirmation_繼續編輯_保留暫存且不提交() async {
+    func destination_繼續編輯_保留暫存且不提交() async {
         // Given
         var state = OrderCategoryPickerFeatureTestSupport.makeState(committed: ["beauty"])
         state.pendingCategories = ["beauty", "books"]
-        state.discardConfirmation = OrderCategoryPickerFeatureTestSupport.expectedDiscardAlert()
+        state.destination = .alert(OrderCategoryPickerFeatureTestSupport.expectedDiscardAlert())
         let store = TestStore(initialState: state) {
             OrderCategoryPickerFeature()
-        } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
         }
 
         // When
-        await store.send(.discardConfirmation(.dismiss)) {
-            $0.discardConfirmation = nil
+        await store.send(.destination(.dismiss)) {
+            $0.destination = nil
         }
 
         // Then
@@ -146,9 +132,6 @@ struct OrderCategoryPickerFeatureDismissalTests {
             initialState: OrderCategoryPickerFeatureTestSupport.makeState(committed: ["snacks"])
         ) {
             OrderCategoryPickerFeature()
-        } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
         }
 
         // When
@@ -156,7 +139,7 @@ struct OrderCategoryPickerFeatureDismissalTests {
 
         // Then
         await store.receive(\.delegate.cancelled)
-        #expect(store.state.discardConfirmation == nil)
+        #expect(store.state.destination?.alert == nil)
         #expect(store.state.pendingCategories == ["snacks"])
     }
 }

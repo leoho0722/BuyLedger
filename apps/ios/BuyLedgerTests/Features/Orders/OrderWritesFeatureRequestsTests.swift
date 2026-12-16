@@ -11,21 +11,18 @@ import Testing
 
 @testable import BuyLedger
 
-/// `OrderWritesFeature` 的單元測試，以 `TestStore` 逐步驗證付款方式旗標套用，以及收款切換不需寫入時保留訂單
+/// `OrderWritesFeature` 的單元測試，以 `TestStore` 逐步驗證套用主檔交易回傳的訂單，以及收款切換不需寫入時保留訂單
 @MainActor
 struct OrderWritesFeatureRequestsTests {
 
     // MARK: - Properties
 
-    /// 不需寫入時應維持不變的原訂單
-    private static let original = OrderWritesFeatureTestSupport.original
-
     /// 不參與操作的另一筆訂單
-    private static let other = OrderWritesFeatureTestSupport.other
+    private let other = OrderWritesFeatureTestSupport.other()
 
-    /// 驗證付款方式旗標套用時，已正規化的訂單覆寫共用清單中的現存訂單並原樣採用其中的數值，清單外的訂單不插入，且不呼叫寫入服務
+    /// 驗證套用主檔交易回傳的訂單時，已改寫的訂單覆寫共用清單中的現存訂單並原樣採用其中的數值，清單外的訂單不插入，且不呼叫寫入服務
     @Test
-    func paymentMethodFlagsApplyRequested_已正規化快照_只覆寫現存訂單且不落盤() async {
+    func storedOrdersApplyRequested_主檔交易回傳的訂單_只覆寫現存訂單且不落盤() async {
         // Given
         let original = LedgerOrder.fixture(
             id: "O1",
@@ -35,7 +32,7 @@ struct OrderWritesFeatureRequestsTests {
             reconciliationStatus: "待對帳",
             isCashOnDelivery: true
         )
-        let normalized = LedgerOrder.fixture(
+        let rewritten = LedgerOrder.fixture(
             id: "O1",
             chargedAmount: 100,
             cardlessDeductionAmount: 20,
@@ -44,22 +41,22 @@ struct OrderWritesFeatureRequestsTests {
             isCashOnDelivery: false
         )
         let removed = LedgerOrder.fixture(id: "REMOVED", paymentMethod: "新付款")
-        let initial = OrderWritesFeatureTestSupport.makeCascadeState(orders: [original, Self.other])
+        let initial = OrderWritesFeatureTestSupport.makeCascadeState(orders: [original, other])
         let store = TestStore(initialState: initial) {
             OrderWritesFeature()
         }
 
         // When
-        await store.send(.paymentMethodFlagsApplyRequested([removed, normalized])) {
+        await store.send(.storedOrdersApplyRequested([removed, rewritten])) {
             $0.$orders.withLock {
-                $0 = [normalized, Self.other]
+                $0 = [rewritten, other]
             }
         }
 
         // Then
         await store.finish()
-        #expect(initial.orders == [normalized, Self.other])
-        #expect(store.state.orders == [normalized, Self.other])
+        #expect(initial.orders == [rewritten, other])
+        #expect(store.state.orders == [rewritten, other])
     }
 
     /// 驗證收款切換的目標訂單不存在或收款狀態未變時，共用清單保持原樣，且不呼叫寫入服務
@@ -80,6 +77,6 @@ struct OrderWritesFeatureRequestsTests {
 
         // Then
         await store.finish()
-        #expect(store.state.orders == [Self.original, Self.other])
+        #expect(store.state.orders == [OrderWritesFeatureTestSupport.original(), other])
     }
 }

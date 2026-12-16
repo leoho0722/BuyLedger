@@ -24,18 +24,16 @@ struct OrderFilterCategorySection: View {
     /// 搜尋採固定識別的普通列，避免 header 隨結果更新重建而使輸入框失焦
     var body: some View {
         Section {
-            OrderCategoryFilterRows.SearchRow(
+            OrderCategorySearchRow(
                 isSearchFieldFocused: $store.isSearchFieldFocused,
                 searchText: $store.filterSheetSearchText,
                 clearIdentifier: BLAccessibilityID.Orders.filterSearchClearButton,
-                fieldIdentifier: BLAccessibilityID.Orders.filterSearchField,
-                onClear: {
-                    store.send(.view(.filterSearchClearTapped))
-                },
-                onSubmit: {
-                    store.send(.view(.filterSearchSubmitted))
-                }
-            )
+                fieldIdentifier: BLAccessibilityID.Orders.filterSearchField
+            ) {
+                store.send(.view(.filterSearchClearTapped))
+            } onSubmit: {
+                store.send(.view(.filterSearchSubmitted))
+            }
         } header: {
             categoryHeader
         }
@@ -43,14 +41,13 @@ struct OrderFilterCategorySection: View {
         .textCase(nil)
 
         Section {
-            OrderCategoryFilterRows.AllAndEmptyRows(
+            OrderCategoryAllAndEmptyRows(
                 allIdentifier: BLAccessibilityID.Orders.filterCategoryAllOption,
                 isAllSelected: store.pendingFilterSelection.categories.isEmpty,
-                isEmpty: groups.isEmpty,
-                onAllTapped: {
-                    store.send(.view(.filterPendingCategoriesCleared))
-                }
-            )
+                isEmpty: groups.isEmpty
+            ) {
+                store.send(.view(.filterPendingCategoriesCleared))
+            }
         }
         .listSectionMargins(.top, 0)
 

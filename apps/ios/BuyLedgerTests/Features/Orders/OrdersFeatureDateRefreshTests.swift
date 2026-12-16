@@ -32,7 +32,7 @@ struct OrdersFeatureDateRefreshTests {
         var state = makeState(datePeriod: .thisMonth)
 
         // When
-        state.refreshDateContext(now: Self.mayFirst, calendar: TestDependencies.fixedCalendar)
+        state.refreshDateContext(now: Self.mayFirst, calendar: TestEnvironment.fixedCalendar())
 
         // Then
         #expect(state.detail.path.isEmpty)
@@ -47,7 +47,10 @@ struct OrdersFeatureDateRefreshTests {
         let originalIDs = Array(state.detail.path.ids)
 
         // When
-        state.refreshDateContext(now: Self.aprilThirtieth, calendar: TestDependencies.fixedCalendar)
+        state.refreshDateContext(
+            now: Self.aprilThirtieth,
+            calendar: TestEnvironment.fixedCalendar()
+        )
 
         // Then
         #expect(state.selectedOrderID == "BL-2604-017")
@@ -61,7 +64,7 @@ struct OrdersFeatureDateRefreshTests {
         var state = makeState(datePeriod: .all)
 
         // When
-        state.refreshDateContext(now: Self.mayFirst, calendar: TestDependencies.fixedCalendar)
+        state.refreshDateContext(now: Self.mayFirst, calendar: TestEnvironment.fixedCalendar())
 
         // Then
         #expect(state.selectedOrderID == "BL-2604-017")
@@ -75,7 +78,7 @@ struct OrdersFeatureDateRefreshTests {
         state.list.selectedStatus = .status(.arrived)
 
         // When
-        state.refreshDateContext(now: Self.mayFirst, calendar: TestDependencies.fixedCalendar)
+        state.refreshDateContext(now: Self.mayFirst, calendar: TestEnvironment.fixedCalendar())
 
         // Then
         #expect(state.selectedOrderID == "BL-2604-017")
@@ -87,31 +90,30 @@ struct OrdersFeatureDateRefreshTests {
         // Given
         var state = makeState(datePeriod: .thisMonth)
         state.list.refreshDateContext(
-            OrderDateContext(now: Self.mayFirst, calendar: TestDependencies.fixedCalendar)
+            OrderDateContext(now: Self.mayFirst, calendar: TestEnvironment.fixedCalendar())
         )
 
         // When
-        state.refreshDateContext(now: Self.mayFirst, calendar: TestDependencies.fixedCalendar)
+        state.refreshDateContext(now: Self.mayFirst, calendar: TestEnvironment.fixedCalendar())
 
         // Then
         #expect(state.selectedOrderID == "BL-2604-017")
     }
 
     /// 驗證清單先自行更新日期脈絡且容器刷新保留詳情後，下一次搜尋仍排除該訂單時清空詳情
+    @Test(.dependencies(TestEnvironment.fixDateEnvironment))
     @MainActor
-    @Test
     func list_清單已先更新日期後搜尋仍排除_清空目前詳情() async {
         // Given
         var initial = makeState(datePeriod: .thisMonth)
         initial.list.refreshDateContext(
-            OrderDateContext(now: Self.mayFirst, calendar: TestDependencies.fixedCalendar)
+            OrderDateContext(now: Self.mayFirst, calendar: TestEnvironment.fixedCalendar())
         )
-        initial.refreshDateContext(now: Self.mayFirst, calendar: TestDependencies.fixedCalendar)
+        initial.refreshDateContext(now: Self.mayFirst, calendar: TestEnvironment.fixedCalendar())
         let store = TestStore(initialState: initial) {
             OrdersFeature()
         } withDependencies: {
             $0.date = .constant(Self.mayFirst)
-            $0.calendar = TestDependencies.fixedCalendar
         }
 
         // When
@@ -137,7 +139,7 @@ struct OrdersFeatureDateRefreshTests {
             searchText: "Mika 周",
             category: nil,
             now: Self.mayFirst,
-            calendar: TestDependencies.fixedCalendar
+            calendar: TestEnvironment.fixedCalendar()
         )
 
         // Then
@@ -154,7 +156,7 @@ private extension OrdersFeatureDateRefreshTests {
     /// - Parameter datePeriod: 要套用的日期篩選
     /// - Returns: 含一筆 2026-04-24 訂單與其詳情路徑的 `OrdersFeature` 狀態
     func makeState(datePeriod: OrderDatePeriod) -> OrdersFeature.State {
-        var state = OrdersContainerPlanTestSupport.makeState(orders: [
+        var state = OrdersFeatureTestSupport.makeState(orders: [
             LedgerOrder.fixture(
                 id: "BL-2604-017",
                 customer: LedgerCustomer(name: "Mika 周", initials: "MZ", tier: .regular),
@@ -163,7 +165,7 @@ private extension OrdersFeatureDateRefreshTests {
         ])
         state.refreshDateContext(
             now: Self.aprilTwentyNinth,
-            calendar: TestDependencies.fixedCalendar
+            calendar: TestEnvironment.fixedCalendar()
         )
         state.list.selectedDatePeriod = datePeriod
         state.detail.showDetail(orderID: "BL-2604-017")

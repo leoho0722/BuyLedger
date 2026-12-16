@@ -29,66 +29,60 @@ extension OrderDraft {
 
 extension OrderDraft {
 
-    /// 依草稿與訂單清單計算寫入結果
+    /// 依這份草稿與訂單清單計算寫入結果
     ///
     /// - Parameters:
-    ///   - editState: 編輯表單狀態
+    ///   - original: 正在編輯的既有訂單；`nil` 代表新訂單
+    ///   - photos: 照片步驟的狀態，決定既有訂單是否寫入照片
+    ///   - mergeSourceIDs: 合併來源訂單編號
+    ///   - paymentMethodFlags: 套用於寫入訂單的付款方式旗標
     ///   - existingOrders: 用於比對既有訂單與合併主訂單客戶
     ///   - newOrderID: 新訂單的編號產生器
     /// - Returns: 整理後的訂單、是否要新建訂單與是否要儲存照片
-    static func resolveWriteResult(
-        _ editState: OrderEditFeature.State,
+    func resolveWriteResult(
+        original: LedgerOrder?,
+        photos: OrderEditPhotosFeature.State,
+        mergeSourceIDs: [LedgerOrder.ID],
+        paymentMethodFlags: PaymentMethodFlags,
         existingOrders: [LedgerOrder],
         newOrderID: () -> String
     ) -> WriteResult {
-        if let original = editState.original,
+        if let original,
            let existing = existingOrders.first(where: { $0.id == original.id }) {
             // 照片完成載入且有變更時才寫入，避免覆蓋既有照片
-            let shouldWritePhotos = editState.photos.photoLoadPhase == .loaded
-                && editState.photos.hasEditedPhotos
-            let order = editState.draft.makeOrder(
+            let shouldWritePhotos = photos.photoLoadPhase == .loaded
+                && photos.hasEditedPhotos
+            let order = makeOrder(
                 existingOrder: existing,
                 mergePrimaryCustomer: nil,
-                draftPhotos: editState.photos.draftPhotos,
+                draftPhotos: photos.draftPhotos,
                 shouldWritePhotos: shouldWritePhotos,
-                mergeSourceIDs: editState.mergeSourceIDs,
+                mergeSourceIDs: mergeSourceIDs,
                 newOrderID: newOrderID
             )
             return WriteResult(
-                order: order.applyingPaymentMethodFlags(
-                    PaymentMethodFlags(
-                        isCardless: editState.isSelectedPaymentMethodCardless,
-                        isBankTransfer: editState.isSelectedPaymentMethodBankTransfer,
-                        isCashOnDelivery: editState.isSelectedPaymentMethodCOD
-                    )
-                ),
+                order: order.applyingPaymentMethodFlags(paymentMethodFlags),
                 isNewOrder: false,
                 shouldWritePhotos: shouldWritePhotos
             )
         } else {
-            let mergePrimaryCustomer = editState.mergeSourceIDs.first
+            let mergePrimaryCustomer = mergeSourceIDs.first
                 .flatMap { primaryID in
                     existingOrders.first {
                         $0.id == primaryID
                     }?.customer
                 }
-            let order = editState.draft.makeOrder(
+            let order = makeOrder(
                 existingOrder: nil,
                 mergePrimaryCustomer: mergePrimaryCustomer,
-                draftPhotos: editState.photos.draftPhotos,
+                draftPhotos: photos.draftPhotos,
                 shouldWritePhotos: true,
-                mergeSourceIDs: editState.mergeSourceIDs,
+                mergeSourceIDs: mergeSourceIDs,
                 newOrderID: newOrderID
             )
             // 新建訂單走插入分支，因此一定寫入照片
             return WriteResult(
-                order: order.applyingPaymentMethodFlags(
-                    PaymentMethodFlags(
-                        isCardless: editState.isSelectedPaymentMethodCardless,
-                        isBankTransfer: editState.isSelectedPaymentMethodBankTransfer,
-                        isCashOnDelivery: editState.isSelectedPaymentMethodCOD
-                    )
-                ),
+                order: order.applyingPaymentMethodFlags(paymentMethodFlags),
                 isNewOrder: true,
                 shouldWritePhotos: true
             )
@@ -109,14 +103,6 @@ private extension OrderDraft {
         return names
             .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
             .filter { !$0.isEmpty && seen.insert($0).inserted }
-    }
-
-    /// 將手續費比例限制在零至一之間，避免輸入超出有效範圍
-    ///
-    /// - Parameter value: 使用者輸入的手續費比例
-    /// - Returns: 零至一之間的手續費比例
-    static func clampRate(_ value: Decimal) -> Decimal {
-        max(0, min(1, value))
     }
 
     /// 依草稿與編輯情境建立訂單
@@ -150,9 +136,8 @@ private extension OrderDraft {
         let normalizedDom = max(0, domesticShipping)
         let normalizedIntl = max(0, internationalShipping)
         let normalizedForeignDom = max(0, foreignDomesticShipping)
-        let normalizedCardFee = Self.clampRate(cardFeeRate)
-        let normalizedPlatformFee = Self.clampRate(platformFeeRate)
-        let normalizedPaymentFee = Self.clampRate(paymentFeeRate)
+        // 比例費用夾在零至一之間，固定金額不小於零
+        let normalizedFeeEntries = feeEntries.map { $0.clampedToValidRange() }
 
         if let existingOrder {
             let updatedCustomer = LedgerCustomer(
@@ -162,8 +147,7 @@ private extension OrderDraft {
             )
 
             // 未寫入照片時，記憶體中的訂單維持空陣列
-            return LedgerOrder(
-                id: existingOrder.id,
+            return existingOrder.rebuilt(
                 customer: updatedCustomer,
                 status: status,
                 currency: currency,
@@ -173,9 +157,6 @@ private extension OrderDraft {
                 domesticShipping: normalizedDom,
                 internationalShipping: normalizedIntl,
                 foreignDomesticShipping: normalizedForeignDom,
-                cardFeeRate: normalizedCardFee,
-                platformFeeRate: normalizedPlatformFee,
-                paymentFeeRate: normalizedPaymentFee,
                 chargedAmount: normalizedAmount,
                 cardlessDeductionAmount: cardlessDeductionAmount,
                 cardlessSupplementAmount: cardlessSupplementAmount,
@@ -191,7 +172,7 @@ private extension OrderDraft {
                 paymentReceiptStatus: paymentReceiptStatus,
                 isCashOnDelivery: false,
                 photos: shouldWritePhotos ? draftPhotos : [],
-                mergedSourceIDs: existingOrder.mergedSourceIDs
+                feeEntries: normalizedFeeEntries
             )
         } else {
             let resolvedName = trimmedName.isEmpty ? "未命名客戶" : trimmedName
@@ -216,9 +197,9 @@ private extension OrderDraft {
                 domesticShipping: normalizedDom,
                 internationalShipping: normalizedIntl,
                 foreignDomesticShipping: normalizedForeignDom,
-                cardFeeRate: normalizedCardFee,
-                platformFeeRate: normalizedPlatformFee,
-                paymentFeeRate: normalizedPaymentFee,
+                cardFeeRate: 0,
+                platformFeeRate: 0,
+                paymentFeeRate: 0,
                 chargedAmount: normalizedAmount,
                 cardlessDeductionAmount: cardlessDeductionAmount,
                 cardlessSupplementAmount: cardlessSupplementAmount,
@@ -231,7 +212,8 @@ private extension OrderDraft {
                 paymentReceiptStatus: paymentReceiptStatus,
                 isCashOnDelivery: false,
                 photos: draftPhotos,
-                mergedSourceIDs: mergeSourceIDs
+                mergedSourceIDs: mergeSourceIDs,
+                feeEntries: normalizedFeeEntries
             )
         }
     }

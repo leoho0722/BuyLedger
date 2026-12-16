@@ -14,27 +14,8 @@ struct BLUITestConfiguration: Equatable, Sendable {
 
     // MARK: - Properties
 
-    /// 由啟動參數建立的設定
-    static let current = BLUITestConfiguration(arguments: ProcessInfo.processInfo.arguments)
-
     /// 未指定 `-BLUITestNow` 時的參考時間：2026-04-30T00:00:00Z
-    static let defaultReferenceDate: Date = {
-        var calendar = Calendar(identifier: .gregorian)
-        calendar.timeZone = .gmt
-        let components = DateComponents(
-            year: 2026,
-            month: 4,
-            day: 30,
-            hour: 0,
-            minute: 0,
-            second: 0
-        )
-        guard let date = calendar.date(from: components) else {
-            // 固定日期無法建立表示程式前提已失效
-            preconditionFailure("無法建構預設參考時間 2026-04-30T00:00:00Z")
-        }
-        return date
-    }()
+    static let defaultReferenceDate = Date(timeIntervalSince1970: 1_777_507_200)
 
     /// 啟動參數是否帶 `-BLUITest`；為 `false` 時整套 UI 測試掛鉤都不生效
     let isEnabled: Bool
@@ -60,8 +41,14 @@ struct BLUITestConfiguration: Equatable, Sendable {
     /// 是否讓四種主檔的新增、刪除與改名寫入失敗
     let shouldFailLookupWrites: Bool
 
+    /// 是否依序讓商品類別刪除與新增失敗，供重疊通知的 UI 測試使用
+    let shouldStaggerCategoryWriteFailures: Bool
+
     /// 是否讓開團的儲存與刪除寫入失敗
     let shouldFailCampaignWrites: Bool
+
+    /// 是否讓訂單刪除寫入失敗
+    let shouldFailOrderDeletion: Bool
 
     /// 覆寫預設幣別的三碼代號 (`-BLUITestDefaultCurrency`)；`nil` 代表不覆寫
     let defaultCurrencyCode: String?
@@ -102,7 +89,11 @@ struct BLUITestConfiguration: Equatable, Sendable {
             ?? BLUITestLoadFailure.none
         readDelay = Self.readDelay(for: loadFailure, in: arguments)
         shouldFailLookupWrites = arguments.contains("-BLUITestLookupWriteFailure")
+        shouldStaggerCategoryWriteFailures = arguments.contains(
+            "-BLUITestStaggerCategoryWriteFailures"
+        )
         shouldFailCampaignWrites = arguments.contains("-BLUITestCampaignWriteFailure")
+        shouldFailOrderDeletion = arguments.contains("-BLUITestOrderDeleteFailure")
         defaultCurrencyCode = Self.currencyCode(in: arguments)
         monthlyProfitGoalTWD = Self.monthlyProfitGoal(in: arguments)
         shouldUseAISummary = arguments.contains("-BLUITestAiSummary")
@@ -112,6 +103,16 @@ struct BLUITestConfiguration: Equatable, Sendable {
         persistenceMode = Self.option(for: "-BLUITestPersistence", in: arguments) ?? .inMemory
         shouldResetPersistentStore = arguments.contains("-BLUITestResetPersistentStore")
         shouldKeepViewAnimations = arguments.contains("-BLUITestKeepViewAnimations")
+    }
+}
+
+// MARK: - Computed Properties
+
+extension BLUITestConfiguration {
+
+    /// 由啟動參數建立的設定
+    static var current: Self {
+        Self(arguments: ProcessInfo.processInfo.arguments)
     }
 }
 
@@ -192,18 +193,7 @@ private extension BLUITestConfiguration {
         guard let raw = value(for: "-BLUITestNow", in: arguments) else {
             return defaultReferenceDate
         }
-        guard let date = iso8601Date(from: raw) else {
-            warn("-BLUITestNow 的值「\(raw)」不是可解析的 ISO8601 時間，改用預設參考時間")
-            return defaultReferenceDate
-        }
-        return date
-    }
 
-    /// 解析 ISO8601 時間或日期
-    ///
-    /// - Parameter raw: 待解析的字串
-    /// - Returns: 解析出的 `Date`；三種格式都對不上時回 `nil`
-    static func iso8601Date(from raw: String) -> Date? {
         let plain = ISO8601DateFormatter()
         plain.formatOptions = [.withInternetDateTime]
         if let date = plain.date(from: raw) {
@@ -217,7 +207,11 @@ private extension BLUITestConfiguration {
         let fullDate = ISO8601DateFormatter()
         fullDate.formatOptions = [.withFullDate]
         fullDate.timeZone = .gmt
-        return fullDate.date(from: raw)
+        guard let date = fullDate.date(from: raw) else {
+            warn("-BLUITestNow 的值「\(raw)」不是可解析的 ISO8601 時間，改用預設參考時間")
+            return defaultReferenceDate
+        }
+        return date
     }
 
     /// 解析延遲讀取的正整數秒數，無效或沒有延遲情境時印出警告並忽略

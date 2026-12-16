@@ -18,7 +18,7 @@ final class RootNavigationOrientationUITests: BLUITestCase {
     func testRotateToLandscape_含開團與訂單資料_根導覽與訂單篩選符合裝置版面() throws {
         // Given
         let app = try launch(LaunchOptions(seed: .campaignsWithOrders))
-        let orders = try OrdersScreen.open(in: app)
+        let orders = try OrdersScreen(app: app).open()
         let navigator = AppNavigator(app: app)
         let rootLayout = try navigator.rootLayout()
         let isOrdersRegular = try ordersLayout(in: app) == .regular
@@ -28,7 +28,16 @@ final class RootNavigationOrientationUITests: BLUITestCase {
 
         // Then
         try assertRootNavigation(navigator: navigator, in: app, expected: rootLayout)
-        try assertOrdersFilter(orders, in: app, isRegular: isOrdersRegular)
+        try requireCondition(orders.waitUntilReady(), in: app, "訂單清單未就緒")
+        if isOrdersRegular {
+            try requireCondition(
+                !orders.hasFilterTrigger(timeout: 2),
+                in: app,
+                "regular 版面橫向不應顯示整合篩選鈕"
+            )
+        } else {
+            try requireCondition(orders.hasFilterTrigger(), in: app, "compact 版面橫向的訂單頁沒有整合篩選鈕")
+        }
     }
 }
 
@@ -68,30 +77,6 @@ private extension RootNavigationOrientationUITests {
             )
             let presentationMode = try navigator.rootPresentationMode()
             try requireCondition(presentationMode != .sidebar, in: app, "compact 版面橫向出現側邊欄")
-        }
-    }
-
-    /// 斷言轉為橫向後的訂單篩選呈現：regular 不顯示整合篩選鈕，compact 顯示整合篩選鈕
-    ///
-    /// - Parameters:
-    ///   - orders: 訂單畫面 Page Object
-    ///   - app: 受測 App
-    ///   - isRegular: 訂單前景是否為 regular 欄位呈現
-    /// - Throws: 訂單清單未就緒或篩選鈕狀態不符預期時丟出測試錯誤
-    func assertOrdersFilter(
-        _ orders: OrdersScreen,
-        in app: XCUIApplication,
-        isRegular: Bool
-    ) throws(UITestError) {
-        try requireCondition(orders.waitUntilReady(), in: app, "訂單清單未就緒")
-        if isRegular {
-            try requireCondition(
-                !orders.hasFilterTrigger(timeout: 2),
-                in: app,
-                "regular 版面橫向不應顯示整合篩選鈕"
-            )
-        } else {
-            try requireCondition(orders.hasFilterTrigger(), in: app, "compact 版面橫向的訂單頁沒有整合篩選鈕")
         }
     }
 }

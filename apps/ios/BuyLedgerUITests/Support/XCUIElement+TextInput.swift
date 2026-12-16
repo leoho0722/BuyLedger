@@ -7,8 +7,21 @@
 
 import XCTest
 
-// MARK: - 文字輸入與數字鍵盤收起
+// MARK: - Computed Properties
 
+/// 讀取輸入欄目前是否由鍵盤編輯
+@MainActor
+extension XCUIElement {
+
+    /// 欄位本身是否取得鍵盤焦點
+    var hasKeyboardFocus: Bool {
+        exists && NSPredicate(format: "hasKeyboardFocus == true").evaluate(with: self)
+    }
+}
+
+// MARK: - Internal Method
+
+/// 清空與輸入文字、收起鍵盤，並從多行輸入欄第一行取得焦點
 @MainActor
 extension XCUIElement {
 
@@ -20,12 +33,12 @@ extension XCUIElement {
     ///   - timeout: 等待欄位可互動的秒數
     ///   - file: 失敗時回報的檔案位置
     ///   - line: 失敗時回報的行號
+    /// - Throws: 必要的 UI 操作或前置條件失敗時丟出測試錯誤
     /// - Note: 以欄位本身取得鍵盤焦點為準，畫面上有鍵盤不代表輸入會落在此欄位
     /// - Note: 只有未聚焦時才點擊，App 在聚焦時清空數字草稿或把文字游標放在尾端
     /// - Note: 輸入前等鍵盤就位
     /// - Note: 輸入後等欄位框線穩定
     /// - Note: 涵蓋鍵盤在打字後才升起、表單隨之上移的情況
-    /// - Throws: 必要的 UI 操作或前置條件失敗時丟出測試錯誤
     func clearAndType(
         _ text: String,
         in app: XCUIApplication,
@@ -51,10 +64,10 @@ extension XCUIElement {
     ///   - timeout: 等待欄位可互動的秒數
     ///   - file: 失敗時回報的檔案位置
     ///   - line: 失敗時回報的行號
+    /// - Throws: 必要的 UI 操作或前置條件失敗時丟出測試錯誤
     /// - Note: 文字欄由 App 在聚焦時把游標放在尾端，已聚焦時沿用目前游標而不再點擊
     /// - Note: 數字欄只有已聚焦時才接續輸入，未聚焦時 App 會先清空草稿
     /// - Note: 與 `clearAndType` 共用焦點確認與鍵盤等待，差別只在不主動刪除既有文字
-    /// - Throws: 必要的 UI 操作或前置條件失敗時丟出測試錯誤
     func appendText(
         _ text: String,
         in app: XCUIApplication,
@@ -78,12 +91,12 @@ extension XCUIElement {
     ///   - app: 受測 App
     ///   - file: 失敗時回報的檔案位置
     ///   - line: 失敗時回報的行號
+    /// - Throws: 必要的 UI 操作或前置條件失敗時丟出測試錯誤
     /// - Note: 呈現方式連續取樣都是完整鍵盤時才點完成鍵
     /// - Note: 浮動面板與 Popover 先在本欄位點兩下換成完整鍵盤
     /// - Note: 完整鍵盤點過完成鍵仍收不掉則直接附診斷失敗
     /// - Note: 不送 return
     /// - Note: 依畫面元素分流，不依裝置或系統版本分支
-    /// - Throws: 必要的 UI 操作或前置條件失敗時丟出測試錯誤
     func dismissNumericKeyboard(
         in app: XCUIApplication,
         file: StaticString = #filePath,
@@ -133,13 +146,6 @@ extension XCUIElement {
             try app.stopWithDiagnostics("收起數字鍵盤後欄位仍取得鍵盤焦點", file: file, line: line)
         }
     }
-}
-
-// MARK: - Return 鍵收起文字鍵盤
-
-/// 以 Return 解除輸入欄焦點或鍵盤
-@MainActor
-extension XCUIElement {
 
     /// 送出 Return 後等待欄位失焦或文字鍵盤與 Popover 收起
     ///
@@ -168,13 +174,6 @@ extension XCUIElement {
             try app.stopWithDiagnostics("送出 Return 後輸入欄的鍵盤或焦點仍未解除", file: file, line: line)
         }
     }
-}
-
-// MARK: - 點第一行取得焦點
-
-/// 從多行輸入欄第一行取得鍵盤焦點
-@MainActor
-extension XCUIElement {
 
     /// 點第一行後等待欄位取得焦點且鍵盤框線穩定
     ///
@@ -196,11 +195,7 @@ extension XCUIElement {
             sampleInterval: 0.2,
             requiredSamples: 3
         ) else {
-            try app.stopWithDiagnostics(
-                "點第一行前，輸入欄框線未穩定或仍不可點",
-                file: file,
-                line: line
-            )
+            try app.stopWithDiagnostics("點第一行前，輸入欄框線未穩定或仍不可點", file: file, line: line)
         }
 
         target.coordinate(withNormalizedOffset: CGVector(dx: 0.04, dy: 0.1)).tap()
@@ -219,28 +214,12 @@ extension XCUIElement {
             return matchingFrames >= 3
         }
         guard isKeyboardReady else {
-            try app.stopWithDiagnostics(
-                "點第一行後輸入欄未取得焦點或鍵盤框線未穩定",
-                file: file,
-                line: line
-            )
+            try app.stopWithDiagnostics("點第一行後輸入欄未取得焦點或鍵盤框線未穩定", file: file, line: line)
         }
     }
 }
 
-// MARK: - 鍵盤焦點
-
-/// 讀取輸入欄目前是否由鍵盤編輯
-@MainActor
-extension XCUIElement {
-
-    /// 欄位本身是否取得鍵盤焦點
-    var hasKeyboardFocus: Bool {
-        exists && NSPredicate(format: "hasKeyboardFocus == true").evaluate(with: self)
-    }
-}
-
-// MARK: - 輸入流程與鍵盤狀態
+// MARK: - Private Method
 
 @MainActor
 private extension XCUIElement {
@@ -271,11 +250,7 @@ private extension XCUIElement {
         )
         // 表單 sheet 升起時會整個上移，點擊前等框線穩定
         // 框線逾時仍照常輸入
-        _ = waitUntilStableAndHittable(
-            timeout: 2,
-            sampleInterval: 0.2,
-            requiredSamples: 3
-        )
+        _ = waitUntilStableAndHittable(timeout: 2, sampleInterval: 0.2, requiredSamples: 3)
         if !hasKeyboardFocus {
             tap()
         }

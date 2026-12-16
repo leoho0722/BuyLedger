@@ -9,8 +9,7 @@ import ComposableArchitecture
 import Foundation
 import SwiftData
 
-/// 讀取與更新支援幣別主檔的操作入口；
-/// 正式實作在 `liveValue`、Preview 假資料在 `previewValue`、測試預設值在 `testValue`
+/// 讀取與更新支援幣別主檔的操作入口；正式實作在 `liveValue`、Preview 假資料在 `previewValue`、測試預設值在 `testValue`
 struct CurrencyMetadataService: Sendable {
 
     // MARK: - Properties
@@ -51,8 +50,9 @@ extension CurrencyMetadataService {
 
 extension CurrencyMetadataService: DependencyKey {
 
-    /// 正式 App 使用注入的資料庫、HTTP、設定來源與目前時間；
-    /// 必須是 computed property，測試才能用 `withDependencies` 換掉 Database、Client、Store 與時間
+    /// 正式 App 使用注入的資料庫、HTTP、設定來源與目前時間
+    ///
+    /// - Note: 必須是 computed property，測試才能用 `withDependencies` 換掉 Database、Client、Store 與時間
     static var liveValue: Self {
         @Dependency(\.buyLedgerDatabase) var database
         @Dependency(\.httpClient) var httpClient

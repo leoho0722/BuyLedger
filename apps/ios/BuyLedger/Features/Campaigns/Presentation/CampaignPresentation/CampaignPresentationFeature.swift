@@ -38,14 +38,18 @@ struct CampaignPresentationFeature {
         mutating func finishFormClosing() {
             var currentNotice = notice
             queue.finishFormClosing(into: &currentNotice, while: destination)
-            notice = currentNotice
+            if currentNotice != notice {
+                notice = currentNotice
+            }
         }
 
         /// 目的地 reducer 清空目的地後，呈現可顯示的暫存通知
         mutating func presentPendingNoticeIfPossible() {
             var currentNotice = notice
             queue.presentPendingNotice(into: &currentNotice, while: destination)
-            notice = currentNotice
+            if currentNotice != notice {
+                notice = currentNotice
+            }
         }
 
         /// 容器接受儲存後關閉表單，並標記表單開始關閉
@@ -60,7 +64,9 @@ struct CampaignPresentationFeature {
         mutating func presentNotice(_ notice: AlertState<Destination.Alert>) {
             var currentNotice = self.notice
             queue.present(notice, while: destination, into: &currentNotice)
-            self.notice = currentNotice
+            if currentNotice != self.notice {
+                self.notice = currentNotice
+            }
         }
 
         /// 容器判定名稱重名時，把原因寫回表單並維持開啟

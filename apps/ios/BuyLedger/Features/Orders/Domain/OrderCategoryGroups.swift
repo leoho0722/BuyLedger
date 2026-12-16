@@ -118,60 +118,6 @@ extension OrderCategoryGroups {
         )
     }
 
-    /// 依開團活動狀態將可用類別分為「開團中」與「已收單」兩組
-    ///
-    /// - Parameters:
-    ///   - categories: 可用類別集合，未排序，由本方法依語言排序一次
-    ///   - orders: 訂單清單
-    ///   - campaigns: 開團清單
-    ///   - context: 記錄的日期脈絡
-    /// - Returns: 分組後的類別清單，不含沒有類別的空組
-    /// - Note: 判斷開團中類別時，先移除訂單類別前後空白與換行，並略過空字串
-    static func groups(
-        categories: some Collection<String>,
-        orders: [LedgerOrder],
-        campaigns: [Campaign],
-        context: OrderDateContext
-    ) -> [Group] {
-        guard !categories.isEmpty else {
-            return []
-        }
-        let ongoingCampaignNames = Set(
-            campaigns
-                .map { $0.evaluatingAutoClose(asOf: context.now, calendar: context.calendar) }
-                .filter { $0.status == .ongoing }
-                .map(\.name)
-        )
-        var ongoingCategories: Set<String> = []
-        for order in orders where !ongoingCampaignNames.isDisjoint(with: order.campaignNames) {
-            ongoingCategories.formUnion(
-                order.categories
-                    .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
-                    .filter { !$0.isEmpty }
-            )
-        }
-        let sortedCategories = categories.sorted { lhs, rhs in
-            lhs.localizedStandardCompare(rhs) == .orderedAscending
-        }
-        var ongoingList: [String] = []
-        var closedList: [String] = []
-        for category in sortedCategories {
-            if ongoingCategories.contains(category) {
-                ongoingList.append(category)
-            } else {
-                closedList.append(category)
-            }
-        }
-        var result: [Group] = []
-        if !ongoingList.isEmpty {
-            result.append(Group(kind: .ongoing, categories: ongoingList))
-        }
-        if !closedList.isEmpty {
-            result.append(Group(kind: .closed, categories: closedList))
-        }
-        return result
-    }
-
     /// 計算選擇器開啟時各組別的預設展開狀態
     ///
     /// - Parameters:
@@ -267,5 +213,64 @@ extension OrderCategoryGroups {
             updated.insert(category)
         }
         return updated
+    }
+}
+
+// MARK: - Private Method
+
+private extension OrderCategoryGroups {
+
+    /// 依開團活動狀態將可用類別分為「開團中」與「已收單」兩組
+    ///
+    /// - Parameters:
+    ///   - categories: 可用類別集合，未排序，由本方法依語言排序一次
+    ///   - orders: 訂單清單
+    ///   - campaigns: 開團清單
+    ///   - context: 記錄的日期脈絡
+    /// - Returns: 分組後的類別清單，不含沒有類別的空組
+    /// - Note: 判斷開團中類別時，先移除訂單類別前後空白與換行，並略過空字串
+    static func groups(
+        categories: some Collection<String>,
+        orders: [LedgerOrder],
+        campaigns: [Campaign],
+        context: OrderDateContext
+    ) -> [Group] {
+        guard !categories.isEmpty else {
+            return []
+        }
+        let ongoingCampaignNames = Set(
+            campaigns
+                .map { $0.evaluatingAutoClose(asOf: context.now, calendar: context.calendar) }
+                .filter { $0.status == .ongoing }
+                .map(\.name)
+        )
+        var ongoingCategories: Set<String> = []
+        for order in orders where !ongoingCampaignNames.isDisjoint(with: order.campaignNames) {
+            ongoingCategories.formUnion(
+                order.categories
+                    .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+                    .filter { !$0.isEmpty }
+            )
+        }
+        let sortedCategories = categories.sorted { lhs, rhs in
+            lhs.localizedStandardCompare(rhs) == .orderedAscending
+        }
+        var ongoingList: [String] = []
+        var closedList: [String] = []
+        for category in sortedCategories {
+            if ongoingCategories.contains(category) {
+                ongoingList.append(category)
+            } else {
+                closedList.append(category)
+            }
+        }
+        var result: [Group] = []
+        if !ongoingList.isEmpty {
+            result.append(Group(kind: .ongoing, categories: ongoingList))
+        }
+        if !closedList.isEmpty {
+            result.append(Group(kind: .closed, categories: closedList))
+        }
+        return result
     }
 }

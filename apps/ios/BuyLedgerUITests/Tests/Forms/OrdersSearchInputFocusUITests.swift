@@ -38,7 +38,7 @@ final class OrdersSearchInputFocusUITests: BLUITestCase {
     func testTapLeftToFocus_訂單搜尋既有林輸入書_接續在尾端() throws {
         // Given
         let app = try launch(LaunchOptions(seed: .fullOrders))
-        _ = try OrdersScreen.open(in: app)
+        _ = try OrdersScreen(app: app).open()
         let field = try app.hittableSearchField()
         try field.tapLeftToFocus(in: app, dx: 0.12)
         field.typeText("林")
@@ -61,12 +61,12 @@ final class OrdersSearchInputFocusUITests: BLUITestCase {
     func testTapLeftToFocus_訂單搜尋深連結取代既有文字_接續在新文字尾端() throws {
         // Given
         let app = try launch(LaunchOptions(seed: .customerRanking))
-        _ = try OrdersScreen.open(in: app)
+        _ = try OrdersScreen(app: app).open()
         let field = try app.hittableSearchField()
         try field.tapLeftToFocus(in: app, dx: 0.12)
         field.typeText("陳")
         try app.dismissSearchKeyboard(keeping: "陳", in: field)
-        let customers = try CustomersScreen.open(in: app)
+        let customers = try CustomersScreen(app: app).open()
         try requireCondition(customers.waitUntilReady(), in: app, "客戶名單未就緒")
         try customers.tapCustomer(customerName: "林書宇")
         let orders = OrdersScreen(app: app)
@@ -112,7 +112,7 @@ private extension OrdersSearchInputFocusUITests {
         file: StaticString = #filePath,
         line: UInt = #line
     ) throws(UITestError) -> XCUIElement {
-        let orders = try OrdersScreen.open(in: app, file: file, line: line)
+        let orders = try OrdersScreen(app: app).open(file: file, line: line)
         let layout = try ordersLayout(in: app, file: file, line: line)
         if layout == .compact {
             let sheet = try orders.openFilterSheet(file: file, line: line)
@@ -129,7 +129,12 @@ private extension OrdersSearchInputFocusUITests {
         )
         let picker = try orders.openCategoryPicker(file: file, line: line)
         let field = picker.pickerSearchField
-        try field.tapLeftToFocus(in: app, dx: 0.12, file: file, line: line)
+        try field.tapLeftToFocus(
+            in: app,
+            dx: 0.12,
+            file: file,
+            line: line
+        )
         field.typeText(text)
         return field
     }

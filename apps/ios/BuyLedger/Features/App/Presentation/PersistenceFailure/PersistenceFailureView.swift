@@ -30,7 +30,7 @@ struct PersistenceFailureView: View {
             .background(.blPlainBackground)
             .accessibilityElement(children: .contain)
             .accessibilityIdentifier(BLAccessibilityID.PersistenceFailure.root)
-            .alert($store.scope(state: \.destination, action: \.destination).alert)
+            .alert($store.scope(\.destination?.alert, action: \.destination.alert))
     }
 }
 

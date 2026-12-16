@@ -64,7 +64,7 @@ struct BuyLedgerApp: App {
                 return
             }
 
-            store.scope(state: \.appLock, action: \.appLock)
+            store.scope(\.appLock, action: \.appLock)
                 .send(.view(.scenePhaseChanged(AppScenePhase(newPhase))))
         }
     }

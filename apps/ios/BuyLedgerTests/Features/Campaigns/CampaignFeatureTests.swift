@@ -76,7 +76,7 @@ struct CampaignFeatureTests {
 
         // When
         await store.send(.list(.delegate(.requested(.settle("C1"))))) {
-            $0.presentation.destination = CampaignFeatureTestSupport.settleAlert(
+            $0.presentation.destination = CampaignPresentationFeatureTestSupport.settleAlert(
                 id: "C1",
                 name: "團"
             )
@@ -85,7 +85,7 @@ struct CampaignFeatureTests {
         // Then
         #expect(
             store.state.presentation.destination
-                == CampaignFeatureTestSupport.settleAlert(id: "C1", name: "團")
+                == CampaignPresentationFeatureTestSupport.settleAlert(id: "C1", name: "團")
         )
     }
 
@@ -112,14 +112,14 @@ struct CampaignFeatureTests {
 
         // Then
         await store.receive(\.list.delegate.requested) {
-            $0.presentation.destination = CampaignFeatureTestSupport.deletionAlert(
+            $0.presentation.destination = CampaignPresentationFeatureTestSupport.deletionAlert(
                 id: "C1",
                 name: "團"
             )
         }
         #expect(
             store.state.presentation.destination
-                == CampaignFeatureTestSupport.deletionAlert(id: "C1", name: "團")
+                == CampaignPresentationFeatureTestSupport.deletionAlert(id: "C1", name: "團")
         )
     }
 

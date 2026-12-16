@@ -8,6 +8,7 @@
 import XCTest
 
 /// 匯率工具頁的 Page Object
+@MainActor
 struct FxScreen {
 
     // MARK: - Properties
@@ -18,71 +19,27 @@ struct FxScreen {
 
 // MARK: - Computed Properties
 
-@MainActor
 extension FxScreen {
-
-    /// 換算後 TWD 結果的 accessibility value
-    ///
-    /// - Parameter timeout: 等待結果出現的秒數
-    /// - Returns: 換算結果的 accessibility value；元素不存在時為 `nil`
-    func convertedValue(timeout: TimeInterval = 10) -> String? {
-        // 合併朗讀卡片在 XCUITest 歸為 `staticText`，故以 `.any` 查詢
-        let element = app.descendants(matching: .any)[BLAccessibilityID.Fx.convertedValue]
-        guard element.waitForExistence(timeout: timeout) else {
-            return nil
-        }
-        return element.value as? String
-    }
-
-    /// 換算結果卡片合併朗讀後的完整 accessibility text
-    ///
-    /// - Parameter timeout: 等待結果出現的秒數
-    /// - Returns: 包含來源幣別與匯率資訊的完整文字；元素不存在時為 `nil`
-    func conversionSummary(timeout: TimeInterval = 10) -> String? {
-        let element = app.descendants(matching: .any)[BLAccessibilityID.Fx.convertedValue]
-        guard element.waitForExistence(timeout: timeout) else {
-            return nil
-        }
-        return element.combinedText
-    }
 
     /// 金額輸入欄位
     var amountField: XCUIElement {
         app.textFields[BLAccessibilityID.Fx.amountField].firstMatch
     }
-
-    /// 來源金額欄目前的文字值
-    ///
-    /// - Parameter timeout: 等待欄位出現的秒數
-    /// - Returns: 金額欄的文字值；元素不存在或值不是字串時為 `nil`
-    func amountFieldValue(timeout: TimeInterval = 10) -> String? {
-        let field = app.textFields[BLAccessibilityID.Fx.amountField]
-        guard field.waitForExistence(timeout: timeout) else {
-            return nil
-        }
-        return field.value as? String
-    }
 }
 
 // MARK: - Internal Method
 
-@MainActor
 extension FxScreen {
 
     /// 從更多分頁導到匯率頁，等待結果卡片或載入失敗就緒
     ///
     /// - Parameters:
-    ///   - app: 受測 App
     ///   - file: 失敗時回報的檔案位置
     ///   - line: 失敗時回報的行號
     /// - Returns: 匯率頁的 Page Object
     /// - Throws: 支援的 UI 操作或等待失敗時丟出測試錯誤
     @discardableResult
-    static func open(
-        in app: XCUIApplication,
-        file: StaticString = #filePath,
-        line: UInt = #line
-    ) throws(UITestError) -> FxScreen {
+    func open(file: StaticString = #filePath, line: UInt = #line) throws(UITestError) -> Self {
         let root = RootNavigationScreen(app: app)
         try root.goToMore(file: file, line: line)
 
@@ -98,7 +55,7 @@ extension FxScreen {
             file: file,
             line: line
         )
-        return FxScreen(app: app)
+        return self
     }
 
     /// 開啟來源幣別選擇器並等待選擇器就緒
@@ -115,7 +72,12 @@ extension FxScreen {
     ) throws(UITestError) -> OptionPickerScreen {
         let button = app.descendants(matching: .any)[BLAccessibilityID.Fx.currencyPickerButton]
         if !button.isHittableOnScreen {
-            try app.scrollToHittable(button, within: rootElement, file: file, line: line)
+            try app.scrollToHittable(
+                button,
+                within: rootElement,
+                file: file,
+                line: line
+            )
         }
         try button.tapAfterWaiting(in: app, file: file, line: line)
         let picker = OptionPickerScreen(app: app)
@@ -165,7 +127,12 @@ extension FxScreen {
         line: UInt = #line
     ) throws(UITestError) {
         let field = app.textFields[BLAccessibilityID.Fx.amountField]
-        try app.scrollToHittable(field, within: rootElement, file: file, line: line)
+        try app.scrollToHittable(
+            field,
+            within: rootElement,
+            file: file,
+            line: line
+        )
         try field.clearAndType(
             amount,
             in: app,
@@ -188,7 +155,12 @@ extension FxScreen {
         line: UInt = #line
     ) throws(UITestError) {
         let field = app.textFields[BLAccessibilityID.Fx.amountField]
-        try app.scrollToHittable(field, within: rootElement, file: file, line: line)
+        try app.scrollToHittable(
+            field,
+            within: rootElement,
+            file: file,
+            line: line
+        )
         try field.clearAndType(
             amount,
             in: app,
@@ -223,7 +195,12 @@ extension FxScreen {
     ) throws(UITestError) {
         let field = amountField
         if !field.isHittableOnScreen {
-            try app.scrollToHittable(field, within: rootElement, file: file, line: line)
+            try app.scrollToHittable(
+                field,
+                within: rootElement,
+                file: file,
+                line: line
+            )
         }
         try field.tapLeftToFocus(in: app, file: file, line: line)
     }
@@ -244,7 +221,12 @@ extension FxScreen {
             BLAccessibilityID.Fx.presetAmountButton(amount: amount)
         ]
         if !button.isHittableOnScreen {
-            try app.scrollToHittable(button, within: rootElement, file: file, line: line)
+            try app.scrollToHittable(
+                button,
+                within: rootElement,
+                file: file,
+                line: line
+            )
         }
         try button.tapAfterWaiting(in: app, file: file, line: line)
     }
@@ -263,13 +245,50 @@ extension FxScreen {
         let field = app.textFields[BLAccessibilityID.Fx.amountField]
         field.typeText(text)
     }
+
+    /// 讀取換算後 TWD 結果的 accessibility value
+    ///
+    /// - Parameter timeout: 等待結果出現的秒數
+    /// - Returns: 換算結果的 accessibility value；元素不存在時為 `nil`
+    func convertedValue(timeout: TimeInterval = 10) -> String? {
+        // 合併朗讀卡片在 XCUITest 歸為 `staticText`，故以 `.any` 查詢
+        let element = app.descendants(matching: .any)[BLAccessibilityID.Fx.convertedValue]
+        guard element.waitForExistence(timeout: timeout) else {
+            return nil
+        }
+        return element.value as? String
+    }
+
+    /// 讀取換算結果卡片合併朗讀後的完整 accessibility text
+    ///
+    /// - Parameter timeout: 等待結果出現的秒數
+    /// - Returns: 包含來源幣別與匯率資訊的完整文字；元素不存在時為 `nil`
+    func conversionSummary(timeout: TimeInterval = 10) -> String? {
+        let element = app.descendants(matching: .any)[BLAccessibilityID.Fx.convertedValue]
+        guard element.waitForExistence(timeout: timeout) else {
+            return nil
+        }
+        return element.combinedText
+    }
+
+    /// 讀取來源金額欄目前的文字值
+    ///
+    /// - Parameter timeout: 等待欄位出現的秒數
+    /// - Returns: 金額欄的文字值；元素不存在或值不是字串時為 `nil`
+    func amountFieldValue(timeout: TimeInterval = 10) -> String? {
+        let field = app.textFields[BLAccessibilityID.Fx.amountField]
+        guard field.waitForExistence(timeout: timeout) else {
+            return nil
+        }
+        return field.value as? String
+    }
 }
 
 // MARK: - ScreenProtocol
 
 extension FxScreen: ScreenProtocol {
 
-    /// 判定匯率頁已就緒的根元素 identifier (捲動容器)
+    /// 匯率頁捲動容器的識別碼，取自 `BLAccessibilityID.Fx.root`
     var rootIdentifier: String {
         BLAccessibilityID.Fx.root
     }

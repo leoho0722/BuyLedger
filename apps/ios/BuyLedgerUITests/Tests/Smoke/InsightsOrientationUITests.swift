@@ -20,7 +20,7 @@ final class InsightsOrientationUITests: BLUITestCase {
     func testRotateToLandscape_含開團與訂單資料_分析頁符合裝置版面() throws {
         // Given
         let app = try launch(LaunchOptions(seed: .campaignsWithOrders))
-        let insights = try InsightsScreen.open(in: app)
+        let insights = try InsightsScreen(app: app).open()
         try requireCondition(insights.waitUntilReady(), in: app, "直向啟動後分析頁未就緒")
         let navigator = AppNavigator(app: app)
         let expectedLayout = try navigator.rootLayout()

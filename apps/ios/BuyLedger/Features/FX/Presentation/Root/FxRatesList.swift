@@ -21,8 +21,8 @@ struct FxRatesList: View {
     /// 依幣別取得一單位對應 TWD 匯率的 closure
     let rate: (CurrencyCode) -> Decimal?
 
-    /// 最新匯率快照時間；無快照時為 `nil`
-    let snapshotDate: Date?
+    /// 由 `FxFeature.State` 依 App 語言產生的匯率來源副標
+    let rateSourceSubtitle: LocalizedStringResource
 
     // MARK: - Body
 
@@ -74,20 +74,25 @@ private extension FxRatesList {
     /// - Returns: 匯率列 view
     @ViewBuilder
     func rateRow(currency: CurrencyCode) -> some View {
+        let rateFormat: Decimal.FormatStyle = .number
+            .precision(.fractionLength(4))
+            .locale(locale)
+        let optionalRateFormat = OptionalPlaceholderFormatStyle(rateFormat)
+
         HStack(spacing: BLSpacing.medium) {
             VStack(alignment: .leading) {
-                Text(verbatim: FxFormatters.unitRateLabel(currency))
+                Text(verbatim: "1 \(currency.rawValue)")
                     .font(BLTypographyStyle.subhead.font.weight(.semibold))
                     .foregroundStyle(.blLabel)
 
-                Text(FxFormatters.rateSourceSubtitle(snapshotDate: snapshotDate, locale: locale))
+                Text(rateSourceSubtitle)
                     .blTextStyle(.caption)
                     .foregroundStyle(.blSecondaryLabel)
             }
 
             Spacer()
 
-            Text(FxFormatters.rate(rate(currency), locale: locale))
+            Text(rate(currency), format: optionalRateFormat)
                 .blTextStyle(.title3)
                 .monospacedDigit()
                 .foregroundStyle(.blLabel)
@@ -95,13 +100,16 @@ private extension FxRatesList {
         .padding(.horizontal, BLSpacing.large)
         .padding(.vertical, BLSpacing.medium)
         .accessibilityElement(children: .combine)
-        .accessibilityValue(FxFormatters.rate(rate(currency), locale: locale))
+        .accessibilityValue(optionalRateFormat.format(rate(currency)))
     }
 }
 
 // MARK: - Preview
 
 #Preview("有匯率資料") {
+    let locale = AppLanguage.traditionalChinese.locale
+    let state = FxFeature.State(snapshot: FxRateSnapshot.fallback)
+
     FxRatesList(
         currencies: [.usd, .jpy, .krw],
         rate: { currency in
@@ -116,18 +124,21 @@ private extension FxRatesList {
                 0.024
             }
         },
-        snapshotDate: Date(timeIntervalSince1970: 1_777_000_000)
+        rateSourceSubtitle: state.rateSourceSubtitle(locale: locale)
     )
     .padding()
 }
 
 #Preview("尚無匯率資料") {
+    let locale = AppLanguage.traditionalChinese.locale
+    let state = FxFeature.State()
+
     FxRatesList(
         currencies: [.usd, .jpy],
         rate: { _ in
             nil
         },
-        snapshotDate: nil
+        rateSourceSubtitle: state.rateSourceSubtitle(locale: locale)
     )
     .padding()
 }

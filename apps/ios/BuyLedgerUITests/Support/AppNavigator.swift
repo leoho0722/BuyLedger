@@ -8,6 +8,7 @@
 import XCTest
 
 /// 吸收原生根分頁列與側邊欄兩種導覽呈現的差異
+@MainActor
 struct AppNavigator {
 
     // MARK: - Properties
@@ -82,7 +83,6 @@ extension AppNavigator {
 
 // MARK: - Computed Properties
 
-@MainActor
 extension AppNavigator {
 
     /// 側邊欄品牌標記是否存在，且其有效框線與目前視窗相交
@@ -100,7 +100,6 @@ extension AppNavigator {
 
 // MARK: - Internal Method
 
-@MainActor
 extension AppNavigator {
 
     /// 依已核實的根分頁語意 ID 切換到指定目的地，已選取時保留目前堆疊
@@ -219,7 +218,12 @@ extension AppNavigator {
             return
         }
         if isTopTabBarPresented {
-            try tapRootTabFromSidebar(tab, deadline: deadline, file: file, line: line)
+            try tapRootTabFromSidebar(
+                tab,
+                deadline: deadline,
+                file: file,
+                line: line
+            )
             return
         }
         guard element.waitUntilHittable(timeout: remainingSeconds(until: deadline)) else {
@@ -347,7 +351,6 @@ extension AppNavigator {
 
 // MARK: - Private Method
 
-@MainActor
 private extension AppNavigator {
 
     /// 根側邊欄的品牌標記，用於區別原生根分頁與側邊欄版面
@@ -421,6 +424,8 @@ private extension AppNavigator {
     /// - Parameters:
     ///   - tab: 要點選的根分頁
     ///   - deadline: 整次點擊的截止時間，各步等待只用截止前剩餘的秒數
+    ///   - file: 失敗時回報的檔案位置
+    ///   - line: 失敗時回報的行號
     /// - Throws: 側邊欄或目標分頁無法互動時丟出測試錯誤
     /// - Note: 不用 `revealSidebarIfCollapsed()`，它要求五個根分頁同時可見，分頁列溢出時不成立
     func tapRootTabFromSidebar(
@@ -465,19 +470,11 @@ private extension AppNavigator {
         }
         guard let collapse = rootSidebarToggle(),
               collapse.waitUntilHittable(timeout: remainingSeconds(until: deadline)) else {
-            try app.stopWithDiagnostics(
-                "點選根分頁後無法收起原生根側邊欄",
-                file: file,
-                line: line
-            )
+            try app.stopWithDiagnostics("點選根分頁後無法收起原生根側邊欄", file: file, line: line)
         }
         collapse.tap()
         guard waitForRootSidebarMarkerHidden(timeout: remainingSeconds(until: deadline)) else {
-            try app.stopWithDiagnostics(
-                "點選根分頁後無法收起原生根側邊欄",
-                file: file,
-                line: line
-            )
+            try app.stopWithDiagnostics("點選根分頁後無法收起原生根側邊欄", file: file, line: line)
         }
     }
 

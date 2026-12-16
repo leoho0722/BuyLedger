@@ -15,7 +15,7 @@ import Testing
 struct OrderListFeatureClearFilterPresentationTests {
 
     /// 驗證清除篩選時，面板基準更新，草稿、搜尋、焦點與展開都保留，不委派任何請求
-    @Test
+    @Test(.dependencies(TestEnvironment.fixDateEnvironment))
     @MainActor
     func clearFiltersTapped_整合篩選已開啟_同步基準並保留草稿() async {
         // Given
@@ -32,9 +32,6 @@ struct OrderListFeatureClearFilterPresentationTests {
         state.destination = .filterSheet(sheet)
         let store = TestStore(initialState: state) {
             OrderListFeature()
-        } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
         }
 
         // When
@@ -68,7 +65,7 @@ struct OrderListFeatureClearFilterPresentationTests {
     }
 
     /// 驗證清除篩選時，開啟中的類別選擇器只同步已套用的類別基準，暫存集合、搜尋文字、焦點與展開都保留
-    @Test
+    @Test(.dependencies(TestEnvironment.fixDateEnvironment))
     @MainActor
     func clearFiltersTapped_類別選擇器已開啟_同步基準並保留草稿() async {
         // Given
@@ -81,9 +78,6 @@ struct OrderListFeatureClearFilterPresentationTests {
         state.destination = .categoryPicker(picker)
         let store = TestStore(initialState: state) {
             OrderListFeature()
-        } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
         }
 
         // When

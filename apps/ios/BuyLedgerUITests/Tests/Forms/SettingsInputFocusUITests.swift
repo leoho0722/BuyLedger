@@ -17,7 +17,7 @@ final class SettingsInputFocusUITests: BLUITestCase {
     func testFocusMonthlyGoalFromLeft_輸入1_取代原值() throws {
         // Given
         let app = try launch(LaunchOptions(seed: .empty))
-        let settings = try SettingsScreen.open(in: app)
+        let settings = try SettingsScreen(app: app).open()
         try settings.focusMonthlyGoalFromLeft()
 
         // When
@@ -37,13 +37,15 @@ final class SettingsInputFocusUITests: BLUITestCase {
         XCTAssertEqual(finalValue, "1", "收鍵盤後應保留新輸入的 1")
     }
 
+    // spectra-scenario: text-input-ergonomics / Fraction digits follow the field's format
+    // spectra-scenario: text-input-ergonomics / Fraction digits follow the field's format / Parsing outcomes stay the same
     /// 驗證每月目標只聚焦不輸入時，聚焦中顯示提示文字，收鍵盤後還原 80000
     ///
     /// - Throws: 必要的 UI 操作或前置條件失敗時丟出 UITestError.stopped
     func testFocusMonthlyGoalFromLeft_只聚焦不輸入_收鍵盤後還原80000() throws {
         // Given
         let app = try launch(LaunchOptions(seed: .empty))
-        let settings = try SettingsScreen.open(in: app)
+        let settings = try SettingsScreen(app: app).open()
 
         // When
         try settings.focusMonthlyGoalFromLeft()
@@ -65,7 +67,7 @@ final class SettingsInputFocusUITests: BLUITestCase {
     func testFocusMonthlyGoalFromLeft_輸入後全部刪除_返回再進仍為80000() throws {
         // Given
         let app = try launch(LaunchOptions(seed: .empty))
-        let settings = try SettingsScreen.open(in: app)
+        let settings = try SettingsScreen(app: app).open()
         try settings.focusMonthlyGoalFromLeft()
         settings.monthlyGoalField.typeText("1")
         _ = Polling.wait(timeout: 3) {
@@ -87,7 +89,7 @@ final class SettingsInputFocusUITests: BLUITestCase {
         if try moreLayout(in: app) == .compact {
             try settings.goBack()
         }
-        let reopened = try SettingsScreen.open(in: app)
+        let reopened = try SettingsScreen(app: app).open()
         _ = Polling.wait(timeout: 3) {
             reopened.monthlyGoalFieldValue() == "80000"
         }

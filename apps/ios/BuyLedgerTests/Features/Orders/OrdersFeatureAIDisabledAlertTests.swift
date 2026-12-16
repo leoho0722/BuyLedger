@@ -21,22 +21,11 @@ struct OrdersFeatureAIDisabledAlertTests {
         // Given
         var initial = OrdersFeature.State()
         initial.refreshDateContext(
-            now: TestDependencies.fixedNow,
-            calendar: TestDependencies.fixedCalendar
+            now: TestEnvironment.fixedNow,
+            calendar: TestEnvironment.fixedCalendar()
         )
         initial.presentation.destination = .alert(
-            AlertState {
-                TextState("orders.general.label.aiItemSummary")
-            } actions: {
-                ButtonState(role: .cancel) {
-                    TextState("common.action.label.close")
-                }
-                ButtonState(action: .goToAISettings) {
-                    TextState("orders.general.label.openSettings2")
-                }
-            } message: {
-                TextState("orders.general.message.enableAiItem")
-            }
+            OrdersPresentationFeatureTestSupport.aiDisabledAlert()
         )
         let store = TestStore(initialState: initial) {
             OrdersFeature()

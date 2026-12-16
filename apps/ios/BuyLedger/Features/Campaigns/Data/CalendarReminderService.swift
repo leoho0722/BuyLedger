@@ -9,8 +9,7 @@ import ComposableArchitecture
 import EventKit
 import Foundation
 
-/// 系統行事曆提醒的操作入口；
-/// 正式實作在 `liveValue`、Preview 假資料在 `previewValue`、測試預設值在 `testValue`
+/// 系統行事曆提醒的操作入口；正式實作在 `liveValue`、Preview 假資料在 `previewValue`、測試預設值在 `testValue`
 struct CalendarReminderService: Sendable {
 
     // MARK: - Properties
@@ -69,26 +68,20 @@ extension CalendarReminderService: DependencyKey {
             requestAccess: {
                 let store = EKEventStore()
                 // 受限狀態 (家長監護、企業的裝置管理) 請求前就能判定，短路避免徒勞請求
-                if EKEventStore.authorizationStatus(for: .event) == .restricted {
+                if Self.isAccessRestricted() {
                     return .restricted
                 }
                 let isGranted: Bool
                 do {
                     isGranted = try await store.requestFullAccessToEvents()
                 } catch {
-                    if EKEventStore.authorizationStatus(for: .event) == .restricted {
-                        return .restricted
-                    }
-                    return .denied
+                    return Self.isAccessRestricted() ? .restricted : .denied
                 }
                 if isGranted {
                     return .granted
                 }
                 // 請求回傳 `false` 時以最新授權狀態區分受限與使用者拒絕
-                if EKEventStore.authorizationStatus(for: .event) == .restricted {
-                    return .restricted
-                }
-                return .denied
+                return Self.isAccessRestricted() ? .restricted : .denied
             },
             addReminder: { title, date, alarmOffset throws(CalendarReminderError) in
                 let store = EKEventStore()
@@ -155,6 +148,18 @@ extension CalendarReminderService: DependencyKey {
             addReminder: unimplemented("CalendarReminderService.addReminder", placeholder: ""),
             removeReminder: unimplemented("CalendarReminderService.removeReminder")
         )
+    }
+}
+
+// MARK: - Private Method
+
+private extension CalendarReminderService {
+
+    /// 判斷目前的行事曆授權狀態是否為受限 (家長監護、企業的裝置管理)
+    ///
+    /// - Returns: 授權狀態為受限時為 `true`
+    static func isAccessRestricted() -> Bool {
+        EKEventStore.authorizationStatus(for: .event) == .restricted
     }
 }
 

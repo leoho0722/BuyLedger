@@ -58,7 +58,10 @@ extension BLUITestCurrencyMetadataHTTPClient: HTTPClientProtocol {
 
         let responseObject: [String: Any] = [
             "result": "success",
-            "supported_codes": BLUITestStubs.stubSupportedCodes.map { [$0, $0] },
+            "supported_codes": BLUITestStubs.twdBasedRates.keys
+                .map(\.rawValue)
+                .sorted()
+                .map { [$0, $0] },
         ]
         let body: Data
         do {

@@ -20,10 +20,10 @@ struct CampaignWritesFeatureSettleTests {
     func settleRequested_寫入成功_只更新結算日期() async {
         // Given
         let campaigns = Shared(value: [
-            CampaignWritesFeatureTestSupport.campaign,
-            CampaignWritesFeatureTestSupport.otherCampaign,
+            CampaignWritesFeatureTestSupport.campaign(),
+            CampaignWritesFeatureTestSupport.otherCampaign(),
         ])
-        var expected = CampaignWritesFeatureTestSupport.campaign
+        var expected = CampaignWritesFeatureTestSupport.campaign()
         expected.settledDate = Date(timeIntervalSince1970: 3_000)
         let calls = LockIsolated<[Campaign]>([])
         let store = TestStore(initialState: CampaignWritesFeature.State(campaigns: campaigns)) {
@@ -51,7 +51,7 @@ struct CampaignWritesFeatureSettleTests {
         #expect(
             campaigns.wrappedValue == [
                 expected,
-                CampaignWritesFeatureTestSupport.otherCampaign,
+                CampaignWritesFeatureTestSupport.otherCampaign(),
             ]
         )
     }
@@ -61,17 +61,17 @@ struct CampaignWritesFeatureSettleTests {
     func settleRequested_寫入失敗_保留開團並回報失敗() async {
         // Given
         let campaigns = Shared(value: [
-            CampaignWritesFeatureTestSupport.campaign,
-            CampaignWritesFeatureTestSupport.otherCampaign,
+            CampaignWritesFeatureTestSupport.campaign(),
+            CampaignWritesFeatureTestSupport.otherCampaign(),
         ])
-        var expected = CampaignWritesFeatureTestSupport.campaign
+        var expected = CampaignWritesFeatureTestSupport.campaign()
         expected.settledDate = Date(timeIntervalSince1970: 3_000)
         let calls = LockIsolated<[Campaign]>([])
         let failingSave: CampaignService.SaveCampaign = { campaign throws(PersistenceError) in
             calls.withValue {
                 $0.append(campaign)
             }
-            throw .saveFailed(underlying: TestDependencies.makeUnderlyingError(message: "寫入失敗"))
+            throw .saveFailed(underlying: TestErrors.makeUnderlyingError(message: "寫入失敗"))
         }
         let store = TestStore(initialState: CampaignWritesFeature.State(campaigns: campaigns)) {
             CampaignWritesFeature()
@@ -90,8 +90,8 @@ struct CampaignWritesFeatureSettleTests {
         #expect(calls.value == [expected])
         #expect(
             campaigns.wrappedValue == [
-                CampaignWritesFeatureTestSupport.campaign,
-                CampaignWritesFeatureTestSupport.otherCampaign,
+                CampaignWritesFeatureTestSupport.campaign(),
+                CampaignWritesFeatureTestSupport.otherCampaign(),
             ]
         )
     }
@@ -100,14 +100,14 @@ struct CampaignWritesFeatureSettleTests {
     @Test
     func settleResponse_等待期間開團已變更_只套用結算日期() async {
         // Given
-        var latest = CampaignWritesFeatureTestSupport.campaign
+        var latest = CampaignWritesFeatureTestSupport.campaign()
         latest.name = "最新團"
         latest.notes = "最新備註"
         latest.openDate = Date(timeIntervalSince1970: 8_000)
         latest.closeDate = nil
         latest.status = .closed
-        let campaigns = Shared(value: [latest, CampaignWritesFeatureTestSupport.otherCampaign])
-        var stale = CampaignWritesFeatureTestSupport.campaign
+        let campaigns = Shared(value: [latest, CampaignWritesFeatureTestSupport.otherCampaign()])
+        var stale = CampaignWritesFeatureTestSupport.campaign()
         stale.settledDate = Date(timeIntervalSince1970: 3_000)
         let store = TestStore(initialState: CampaignWritesFeature.State(campaigns: campaigns)) {
             CampaignWritesFeature()
@@ -122,6 +122,6 @@ struct CampaignWritesFeatureSettleTests {
 
         // Then
         latest.settledDate = Date(timeIntervalSince1970: 3_000)
-        #expect(store.state.campaigns == [latest, CampaignWritesFeatureTestSupport.otherCampaign])
+        #expect(store.state.campaigns == [latest, CampaignWritesFeatureTestSupport.otherCampaign()])
     }
 }

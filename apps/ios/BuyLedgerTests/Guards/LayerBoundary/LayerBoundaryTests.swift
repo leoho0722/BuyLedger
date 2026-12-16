@@ -62,17 +62,21 @@ struct LayerBoundaryTests {
         #expect(names.count >= Self.minimumFeatureDeclarationNameCount, "功能層頂層宣告掃描數量不足")
     }
 
-    /// 驗證核心與共用目錄不引用功能層的頂層宣告
+    /// 驗證核心與共用目錄不引用功能層的頂層宣告，也不使用功能層格式樣式的便利存取子
     ///
     /// - Throws: 目錄、原始檔讀取或正規表示式建立失敗時丟出錯誤
     @Test
     func findViolations_核心與共用目錄_不引用功能型別() throws {
         // Given
         let names = try LayerBoundaryScanner.featureTopLevelDeclarationNames()
+            .union(LayerBoundaryScanner.featureFormatStyleAccessorNames())
         let roots = [LayerBoundaryScanner.coreRoot, LayerBoundaryScanner.sharedRoot]
 
         // When
-        let violations = try LayerBoundaryScanner.findViolations(featureNames: names, under: roots)
+        let violations = try LayerBoundaryScanner.findViolations(
+            candidateNames: names,
+            under: roots
+        )
 
         // Then
         #expect(violations.isEmpty, "核心與共用層不得引用功能層：\(LayerBoundaryFileScan.describe(violations))")
@@ -128,12 +132,117 @@ struct LayerBoundaryTests {
 
         // When
         let violations = try LayerBoundaryScanner.findViolations(
-            featureNames: domainNames,
+            candidateNames: domainNames,
             under: [LayerBoundaryScanner.designSystemRoot]
         )
 
         // Then
         #expect(violations.isEmpty, "設計系統不得引用核心領域型別：\(LayerBoundaryFileScan.describe(violations))")
+    }
+
+    /// 驗證格式樣式目錄的頂層宣告收錄每個檔名對應的型別
+    ///
+    /// - Throws: 目錄列舉、正規表示式建立或原始檔讀取失敗時丟出錯誤
+    /// - Note: 預期名稱自行由檔名推導，不沿用掃描端的列檔結果，掃描少收檔案時測試會轉紅
+    @Test
+    func coreFormatterTopLevelDeclarationNames_格式樣式目錄_收錄每個檔名對應的型別() throws {
+        // Given
+        let expectedTypeNames = try formatterTypeNames()
+
+        // When
+        let typeNames = try LayerBoundaryScanner.coreFormatterTopLevelDeclarationNames()
+        let missingTypeNames = expectedTypeNames.subtracting(typeNames)
+
+        // Then
+        #expect(!expectedTypeNames.isEmpty, "格式樣式目錄沒有可推導的檔名")
+        #expect(
+            missingTypeNames.isEmpty,
+            "格式樣式目錄掃描遺漏型別：\(missingTypeNames.sorted().joined(separator: "、"))；樣式檔需與型別同名"
+        )
+    }
+
+    /// 驗證格式樣式目錄與系統樣式擴充檔收錄每個樣式的便利存取子，並包含系統樣式的兩個存取子
+    ///
+    /// - Throws: 目錄列舉、正規表示式建立或原始檔讀取失敗時丟出錯誤
+    /// - Note: 預期名稱自行由檔名推導，不沿用掃描端的列檔結果，掃描少收檔案或區塊時測試會轉紅
+    @Test
+    func formatStyleAccessorNames_格式樣式目錄與擴充檔_收錄各樣式與兩個系統樣式的存取子() throws {
+        // Given
+        let typeNames = try formatterTypeNames()
+        let expectedAccessorNames = Set(
+            typeNames.map { typeName in
+                let stem = typeName.replacing("FormatStyle", with: "")
+                return stem.prefix(1).lowercased() + stem.dropFirst()
+            }
+        ).union(["twd", "percentUpToOneFractionDigit"])
+
+        // When
+        let accessorNames = try LayerBoundaryScanner.formatStyleAccessorNames()
+        let missingAccessorNames = expectedAccessorNames.subtracting(accessorNames)
+
+        // Then
+        #expect(!typeNames.isEmpty, "格式樣式目錄沒有可推導的檔名")
+        #expect(
+            missingAccessorNames.isEmpty,
+            "格式樣式便利存取子掃描遺漏：\(missingAccessorNames.sorted().joined(separator: "、"))；樣式型別需以 FormatStyle 結尾"
+        )
+    }
+
+    /// 驗證各功能 `Presentation/Formatting/` 的自訂格式樣式都收錄便利存取子
+    ///
+    /// - Throws: 目錄列舉、正規表示式建立或原始檔讀取失敗時丟出錯誤
+    /// - Note: 預期名稱自行由檔名推導，不沿用掃描端的列檔結果，掃描少收檔案或區塊時測試會轉紅
+    @Test
+    func featureFormatStyleAccessorNames_功能格式樣式目錄_收錄各樣式的存取子() throws {
+        // Given
+        let featuresRoot = LayerBoundaryScanner.featuresRoot
+        let relativePaths = try #require(FileManager.default.subpaths(atPath: featuresRoot.path))
+        let expectedAccessorNames = Set(
+            relativePaths
+                .filter {
+                    $0.contains("Presentation/Formatting/") && $0.hasSuffix("FormatStyle.swift")
+                }
+                .map { path in
+                    let fileURL = URL(fileURLWithPath: path)
+                    let typeName = fileURL.deletingPathExtension().lastPathComponent
+                    let stem = typeName.replacing("FormatStyle", with: "")
+                    return stem.prefix(1).lowercased() + stem.dropFirst()
+                }
+        )
+
+        // When
+        let accessorNames = try LayerBoundaryScanner.featureFormatStyleAccessorNames()
+        let missingAccessorNames = expectedAccessorNames.subtracting(accessorNames)
+
+        // Then
+        #expect(!expectedAccessorNames.isEmpty, "功能層沒有可推導的格式樣式檔名")
+        #expect(
+            missingAccessorNames.isEmpty,
+            "功能格式樣式便利存取子掃描遺漏：\(missingAccessorNames.sorted().joined(separator: "、"))；存取子需以型別名去掉 FormatStyle 的小駝峰命名"
+        )
+    }
+
+    /// 驗證設計系統不使用 `Core/Formatters` 的樣式型別，也不使用 `FormatStyle` 的便利存取子
+    ///
+    /// - Throws: 目錄、原始檔讀取或正規表示式建立失敗時丟出錯誤
+    /// - Note: 設計系統日後可能抽成獨立 package，不能依賴 Core，格式化一律在元件內寫完整的系統樣式鏈
+    @Test
+    func findViolations_設計系統目錄_不使用核心格式樣式與存取子() throws {
+        // Given
+        let styleNames = try LayerBoundaryScanner.coreFormatterTopLevelDeclarationNames()
+        let accessorNames = try LayerBoundaryScanner.formatStyleAccessorNames()
+
+        // When
+        let violations = try LayerBoundaryScanner.findViolations(
+            candidateNames: styleNames.union(accessorNames),
+            under: [LayerBoundaryScanner.designSystemRoot]
+        )
+
+        // Then
+        #expect(
+            violations.isEmpty,
+            "設計系統不得使用 Core 的格式樣式與存取子：\(LayerBoundaryFileScan.describe(violations))"
+        )
     }
 
     /// 驗證設計系統不匯入狀態管理套件
@@ -186,5 +295,25 @@ extension LayerBoundaryTests {
 
         /// 失敗訊息中的目錄名稱
         let name: String
+    }
+}
+
+// MARK: - Private Method
+
+private extension LayerBoundaryTests {
+
+    /// 由 `Core/Formatters` 的檔名推導樣式型別名稱，檔名即型別名
+    ///
+    /// - Returns: 目錄下每個 Swift 檔的檔名，不含副檔名
+    /// - Throws: 目錄列舉失敗時由 `#require` 丟出測試錯誤
+    func formatterTypeNames() throws -> Set<String> {
+        let formatterRoot = LayerBoundaryScanner.coreFormatterRoot
+        let relativePaths = try #require(FileManager.default.subpaths(atPath: formatterRoot.path))
+        return Set(
+            relativePaths
+                .map { URL(fileURLWithPath: $0) }
+                .filter { $0.pathExtension == "swift" }
+                .map { $0.deletingPathExtension().lastPathComponent }
+        )
     }
 }

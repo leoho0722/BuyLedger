@@ -45,7 +45,7 @@ struct CampaignRow: View {
         // 否則輔助技術要逐一走過每個子元素
         .accessibilityElement(children: .combine)
         // 應收金額放在 `accessibilityValue`，讓 UI 測試讀取
-        .accessibilityValue(CampaignFormatters.twd(summary.receivables, locale: locale))
+        .accessibilityValue(summary.receivables.formatted(.twd(locale: locale)))
     }
 }
 
@@ -93,7 +93,7 @@ private extension CampaignRow {
 
     /// 訂單筆數與應收金額
     var ordersSummary: some View {
-        let receivables = CampaignFormatters.twd(summary.receivables, locale: locale)
+        let receivables = summary.receivables.formatted(.twd(locale: locale))
 
         return Text(
             LocalizedStringResource(
@@ -109,9 +109,8 @@ private extension CampaignRow {
     var deliveryProgress: some View {
         BLProgressView(
             title: "campaigns.list.label.arrived",
-            trailingText: CampaignFormatters.deliveryProgress(
-                arrived: summary.arrivedCount,
-                active: summary.activeCount
+            trailingText: summary.arrivedCount.formatted(
+                .progressCount(total: summary.activeCount)
             ),
             value: summary.deliveryRatio
         )
@@ -122,7 +121,7 @@ private extension CampaignRow {
         BLProgressView(
             tint: .blGreen,
             title: "orders.detail.label.payment",
-            trailingText: CampaignFormatters.twd(summary.receivedAmount, locale: locale),
+            trailingText: summary.receivedAmount.formatted(.twd(locale: locale)),
             value: summary.receivedRatio
         )
     }

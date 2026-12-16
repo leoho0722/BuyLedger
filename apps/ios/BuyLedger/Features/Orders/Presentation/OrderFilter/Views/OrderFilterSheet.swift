@@ -18,9 +18,8 @@ struct OrderFilterSheet: View {
 
     // MARK: - Body
 
-    /// 依序呈現篩選條件、兩列選單與類別區段，分組只讀取一次
+    /// 依序呈現篩選條件、兩列選單與類別區段
     var body: some View {
-        let groups = store.filterSheetCategoryGroups
         NavigationStack {
             List {
                 Section {
@@ -32,7 +31,7 @@ struct OrderFilterSheet: View {
                 }
                 .textCase(nil)
 
-                OrderFilterCategorySection(store: store, groups: groups)
+                OrderFilterCategorySection(store: store, groups: store.filterSheetCategoryGroups)
             }
             .listStyle(.insetGrouped)
             .environment(\.defaultMinListRowHeight, BLHitTarget.minimum)
@@ -48,9 +47,7 @@ struct OrderFilterSheet: View {
         .interactiveDismissDisabled(store.hasUnappliedFilterChanges)
         .presentationDetents([.medium, .large])
         .presentationDragIndicator(.visible)
-        .alert(
-            $store.scope(state: \.filterDiscardConfirmation, action: \.filterDiscardConfirmation)
-        )
+        .alert($store.scope(\.destination?.alert, action: \.destination.alert))
     }
 }
 
@@ -88,6 +85,18 @@ private extension OrderFilterSheet {
         .accessibilityIdentifier(BLAccessibilityID.Orders.filterClearButton)
     }
 
+    /// 篩選表單頂部的取消與套用入口
+    @ToolbarContentBuilder
+    var filterToolbar: some ToolbarContent {
+        ToolbarItem(placement: .cancellationAction) {
+            cancelButton
+        }
+
+        ToolbarItem(placement: .confirmationAction) {
+            applyButton
+        }
+    }
+
     /// 取消並在必要時確認捨棄尚未套用的篩選
     var cancelButton: some View {
         Button {
@@ -106,18 +115,6 @@ private extension OrderFilterSheet {
         }
         .buttonStyle(.borderedProminent)
         .accessibilityIdentifier(BLAccessibilityID.Orders.filterApplyButton)
-    }
-
-    /// 篩選表單頂部的取消與套用入口
-    @ToolbarContentBuilder
-    var filterToolbar: some ToolbarContent {
-        ToolbarItem(placement: .cancellationAction) {
-            cancelButton
-        }
-
-        ToolbarItem(placement: .confirmationAction) {
-            applyButton
-        }
     }
 }
 

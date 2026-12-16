@@ -64,11 +64,8 @@ private extension InsightsCampaignProfitCard {
         } label: {
             BLProgressView(
                 tint: .blAccent,
-                verbatimTitle: InsightsFormatters.rankTitle(
-                    rank: rank.rank,
-                    name: rank.campaignName
-                ),
-                trailingText: BLFormatters.twd(rank.profit, locale: locale),
+                verbatimTitle: "\(rank.rank). \(rank.campaignName)",
+                trailingText: rank.profit.formatted(.twd(locale: locale)),
                 value: rank.ratio
             )
             .contentShape(.rect)
@@ -82,7 +79,7 @@ private extension InsightsCampaignProfitCard {
                 )
             )
         )
-        .accessibilityValue(Text(BLFormatters.twd(rank.profit, locale: locale)))
+        .accessibilityValue(Text(rank.profit.formatted(.twd(locale: locale))))
         .accessibilityIdentifier(BLAccessibilityID.Insights.campaignRankRow(campaignID: rank.id))
     }
 }

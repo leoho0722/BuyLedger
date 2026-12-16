@@ -51,7 +51,7 @@ struct SettingsView: View {
         .toolbar {
             keyboardToolbar
         }
-        .alert($store.scope(state: \.destination?.alert, action: \.destination.alert))
+        .alert($store.scope(\.destination?.alert, action: \.destination.alert))
     }
 }
 
@@ -137,13 +137,9 @@ private extension SettingsView {
             NavigationLink {
                 currencyPicker
             } label: {
-                LabeledContent(
-                    "orders.general.label.newOrderDefault",
-                    value: CurrencyDisplayName.text(
-                        code: store.defaultCurrency.rawValue,
-                        language: AppLanguage(locale: locale)
-                    )
-                )
+                LabeledContent("orders.general.label.newOrderDefault") {
+                    Text(store.defaultCurrency.rawValue, format: .currencyName(locale: locale))
+                }
             }
             .accessibilityIdentifier(BLAccessibilityID.Settings.defaultCurrencyRow)
         }
@@ -194,15 +190,12 @@ private extension SettingsView {
     /// App 鎖定設定區段
     var appLockSection: some View {
         Section {
-            Toggle(
-                AppLockFormatters.unlockTitle(for: store.biometryType),
-                isOn: appLockToggleBinding
-            )
-            .accessibilityIdentifier(BLAccessibilityID.Settings.appLockToggle)
+            Toggle(store.biometryType.unlockTitle, isOn: appLockToggleBinding)
+                .accessibilityIdentifier(BLAccessibilityID.Settings.appLockToggle)
         } header: {
             Text("settings.preference.label.appLock")
         } footer: {
-            Text(AppLockFormatters.protectionDescription(for: store.biometryType))
+            Text(store.protectionDescription)
                 .blTextStyle(.footnote)
                 .foregroundStyle(.blSecondaryLabel)
         }

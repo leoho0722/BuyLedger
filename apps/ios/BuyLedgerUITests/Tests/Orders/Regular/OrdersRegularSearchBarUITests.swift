@@ -15,13 +15,10 @@ final class OrdersRegularSearchBarUITests: BLUITestCase {
     // MARK: - Properties
 
     /// 仍符合選取訂單的搜尋文字 (單號片段)
-    private static let matchingSearchText = "MRG-001"
+    private let matchingSearchText = "MRG-001"
 
     /// regular 清單欄導覽列固定的標題 (測試計畫鎖定正體中文)
-    private static let listTitle = "訂單"
-
-    /// 詳情導覽列的種子客戶名稱，不隨 App 語言變動
-    private static let customerName = "林書宇"
+    private let listTitle = "訂單"
 
     /// 驗證直向搜尋後清單標題保留，搜尋欄與詳情導覽列位置不變
     ///
@@ -29,7 +26,7 @@ final class OrdersRegularSearchBarUITests: BLUITestCase {
     func testSearchAndDismissKeyboard_直向收鍵盤_標題保留且位置不變() throws {
         // Given
         let app = try launch(LaunchOptions(seed: .mergeCandidates))
-        let orders = try OrdersScreen.open(in: app)
+        let orders = try OrdersScreen(app: app).open()
         try XCTSkipUnless(
             try ordersLayout(in: app) == .regular,
             OrdersRegularColumnScopeUITestSupport.layoutScopeReason
@@ -38,13 +35,13 @@ final class OrdersRegularSearchBarUITests: BLUITestCase {
         let before = try searchBarPositions(of: orders, in: app, context: "直向搜尋前")
         let actualTitle = before.listTitle ?? "無"
         try requireCondition(
-            before.listTitle == Self.listTitle,
+            before.listTitle == listTitle,
             in: app,
-            "搜尋前標題應為「\(Self.listTitle)」，實際「\(actualTitle)」"
+            "搜尋前標題應為「\(listTitle)」，實際「\(actualTitle)」"
         )
 
         // When
-        try orders.searchAndDismissKeyboard(Self.matchingSearchText)
+        try orders.searchAndDismissKeyboard(matchingSearchText)
 
         // Then
         let after = try settledSearchBarPositions(
@@ -67,7 +64,7 @@ final class OrdersRegularSearchBarUITests: BLUITestCase {
     func testClearSearchText_直向搜尋後清除文字_標題保留且位置不變() throws {
         // Given
         let app = try launch(LaunchOptions(seed: .mergeCandidates))
-        let orders = try OrdersScreen.open(in: app)
+        let orders = try OrdersScreen(app: app).open()
         try XCTSkipUnless(
             try ordersLayout(in: app) == .regular,
             OrdersRegularColumnScopeUITestSupport.layoutScopeReason
@@ -76,11 +73,11 @@ final class OrdersRegularSearchBarUITests: BLUITestCase {
         let before = try searchBarPositions(of: orders, in: app, context: "直向搜尋前")
         let actualTitle = before.listTitle ?? "無"
         try requireCondition(
-            before.listTitle == Self.listTitle,
+            before.listTitle == listTitle,
             in: app,
-            "搜尋前標題應為「\(Self.listTitle)」，實際「\(actualTitle)」"
+            "搜尋前標題應為「\(listTitle)」，實際「\(actualTitle)」"
         )
-        try orders.searchAndDismissKeyboard(Self.matchingSearchText)
+        try orders.searchAndDismissKeyboard(matchingSearchText)
 
         // When
         try app.clearSearchText()
@@ -106,7 +103,7 @@ final class OrdersRegularSearchBarUITests: BLUITestCase {
     func testSearchAndDismissKeyboard_橫向收鍵盤_標題保留且位置不變() throws {
         // Given
         let app = try launch(LaunchOptions(seed: .mergeCandidates))
-        let orders = try OrdersScreen.open(in: app)
+        let orders = try OrdersScreen(app: app).open()
         try XCTSkipUnless(
             try ordersLayout(in: app) == .regular,
             OrdersRegularColumnScopeUITestSupport.layoutScopeReason
@@ -116,13 +113,13 @@ final class OrdersRegularSearchBarUITests: BLUITestCase {
         let before = try searchBarPositions(of: orders, in: app, context: "橫向搜尋前")
         let actualTitle = before.listTitle ?? "無"
         try requireCondition(
-            before.listTitle == Self.listTitle,
+            before.listTitle == listTitle,
             in: app,
-            "搜尋前標題應為「\(Self.listTitle)」，實際「\(actualTitle)」"
+            "搜尋前標題應為「\(listTitle)」，實際「\(actualTitle)」"
         )
 
         // When
-        try orders.searchAndDismissKeyboard(Self.matchingSearchText)
+        try orders.searchAndDismissKeyboard(matchingSearchText)
 
         // Then
         let after = try settledSearchBarPositions(
@@ -145,7 +142,7 @@ final class OrdersRegularSearchBarUITests: BLUITestCase {
     func testClearSearchText_橫向搜尋後清除文字_標題保留且位置不變() throws {
         // Given
         let app = try launch(LaunchOptions(seed: .mergeCandidates))
-        let orders = try OrdersScreen.open(in: app)
+        let orders = try OrdersScreen(app: app).open()
         try XCTSkipUnless(
             try ordersLayout(in: app) == .regular,
             OrdersRegularColumnScopeUITestSupport.layoutScopeReason
@@ -155,11 +152,11 @@ final class OrdersRegularSearchBarUITests: BLUITestCase {
         let before = try searchBarPositions(of: orders, in: app, context: "橫向搜尋前")
         let actualTitle = before.listTitle ?? "無"
         try requireCondition(
-            before.listTitle == Self.listTitle,
+            before.listTitle == listTitle,
             in: app,
-            "搜尋前標題應為「\(Self.listTitle)」，實際「\(actualTitle)」"
+            "搜尋前標題應為「\(listTitle)」，實際「\(actualTitle)」"
         )
-        try orders.searchAndDismissKeyboard(Self.matchingSearchText)
+        try orders.searchAndDismissKeyboard(matchingSearchText)
 
         // When
         try app.clearSearchText()
@@ -227,15 +224,17 @@ private extension OrdersRegularSearchBarUITests {
         in app: XCUIApplication,
         context: String
     ) throws(UITestError) -> SearchBarPositions {
+        // 詳情導覽列的種子客戶名稱，不隨 App 語言變動
+        let customerName = "林書宇"
         try requireCondition(
-            app.waitForNavigationBarTitle(Self.listTitle),
+            app.waitForNavigationBarTitle(listTitle),
             in: app,
-            "找不到元素：\(context)，清單欄導覽列標題「\(Self.listTitle)」"
+            "找不到元素：\(context)，清單欄導覽列標題「\(listTitle)」"
         )
         try requireCondition(
-            app.waitForNavigationBarTitle(Self.customerName),
+            app.waitForNavigationBarTitle(customerName),
             in: app,
-            "找不到元素：\(context)，詳情欄導覽列標題「\(Self.customerName)」"
+            "找不到元素：\(context)，詳情欄導覽列標題「\(customerName)」"
         )
         let listFrame = try requireValidFrame(
             of: orders.rootElement,
@@ -319,15 +318,15 @@ private extension OrdersRegularSearchBarUITests {
         context: String
     ) throws(UITestError) {
         try requireCondition(
-            app.waitForNavigationBarTitle(Self.listTitle),
+            app.waitForNavigationBarTitle(listTitle),
             in: app,
-            "標題不符：\(context)清單欄標題應為「\(Self.listTitle)」"
+            "標題不符：\(context)清單欄標題應為「\(listTitle)」"
         )
         try requireCondition(
-            layout.listTitle == Self.listTitle,
+            layout.listTitle == listTitle,
             in: app,
             """
-            標題不符：\(context)清單欄標題應為「\(Self.listTitle)」，\
+            標題不符：\(context)清單欄標題應為「\(listTitle)」，\
             框線對應標題為「\(layout.listTitle ?? "無")」
             """
         )

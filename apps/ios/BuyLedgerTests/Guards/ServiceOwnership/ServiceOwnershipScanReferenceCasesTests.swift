@@ -11,6 +11,9 @@ import Testing
 /// 功能專屬服務邊界的單元測試，涵蓋各種 key path 取用形式的片段案例
 struct ServiceOwnershipScanReferenceCasesTests {
 
+    // spectra-scenario: app-layer-boundaries / A feature that obtains another feature's service fails the scan
+    // spectra-scenario: app-layer-boundaries / A feature obtains its own service
+    // spectra-scenario: app-layer-boundaries / Core services stay available to every feature
     /// 驗證各種 key path 寫法的服務引用，跨功能引用回報檔案、行號與鍵值，自己功能、共用服務、App 組合根與註解或字串內的引用都不算違規
     ///
     /// - Parameter testCase: 原始碼片段與字面值違規
@@ -18,7 +21,7 @@ struct ServiceOwnershipScanReferenceCasesTests {
     @Test(arguments: ServiceOwnershipScanReferenceCasesTests.referenceCases)
     func scan_各種服務引用形式_回傳精確檔案行號與鍵值(testCase: ServiceOwnershipModels.ReferenceCase) throws {
         // Given
-        let files = ServiceOwnershipFixtures.referenceServices + [testCase.file]
+        let files = ServiceOwnershipFixtures.referenceServices() + [testCase.file]
 
         // When
         let result = try ServiceOwnershipScanner.scan(files: files)

@@ -5,6 +5,8 @@
 //  Created by Leo Ho on 2026/10/9.
 //
 
+import ComposableArchitecture
+
 /// 寫入結果套用到各子層的計畫，只承載值、不修改任何狀態
 struct OrdersWriteOutcome {
 
@@ -20,5 +22,5 @@ struct OrdersWriteOutcome {
     var closesEditOf: LedgerOrder.ID?
 
     /// 寫入失敗的一次性通知
-    var notice: OrdersPresentationFeature.Destination.State?
+    var notice: AlertState<OrdersPresentationFeature.Destination.Alert>?
 }

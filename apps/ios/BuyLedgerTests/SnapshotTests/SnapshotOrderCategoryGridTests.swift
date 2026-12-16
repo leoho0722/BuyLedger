@@ -18,128 +18,120 @@ struct SnapshotOrderCategoryGridTests {
     /// 驗證同一列含長名稱時，短名稱格與長名稱格等高，畫面符合基準圖
     @Test
     func orderCategoryGrid_長名稱同列等高_符合基準圖() {
-        TestDependencies.withFixedNow {
-            // Given
-            let items = [
-                OrderCategoryGroups.Display(
-                    kind: .ongoing,
-                    visibleCategories: [
-                        "美妝",
-                        "3C",
-                        "零食",
-                        "書籍",
-                        "aespa Lemonade QQ 音樂限定禮包",
-                    ],
-                    displayedCount: 5,
-                    selectedCount: 1,
-                    isExpanded: true
-                ),
-                OrderCategoryGroups.Display(
-                    kind: .closed,
-                    visibleCategories: [],
-                    displayedCount: 2,
-                    selectedCount: 0,
-                    isExpanded: false
-                ),
-            ]
+        // Given
+        let items = [
+            OrderCategoryGroups.Display(
+                kind: .ongoing,
+                visibleCategories: [
+                    "美妝",
+                    "3C",
+                    "零食",
+                    "書籍",
+                    "aespa Lemonade QQ 音樂限定禮包",
+                ],
+                displayedCount: 5,
+                selectedCount: 1,
+                isExpanded: true
+            ),
+            OrderCategoryGroups.Display(
+                kind: .closed,
+                visibleCategories: [],
+                displayedCount: 2,
+                selectedCount: 0,
+                isExpanded: false
+            ),
+        ]
 
-            // When
-            let view = Self.categoryGridList(initialColumnCount: 3, groups: items, selected: ["美妝"])
+        // When
+        let view = Self.categoryGridList(initialColumnCount: 3, groups: items, selected: ["美妝"])
 
-            // Then
-            assertSnapshot(of: view, as: .image(drawHierarchyInKeyWindow: true))
-        }
+        // Then
+        assertSnapshot(of: view, as: .image(drawHierarchyInKeyWindow: true))
     }
 
     /// 驗證組內只有一個類別時，格子仍保留一欄寬度，不撐滿整列，畫面符合基準圖
     @Test
     func orderCategoryGrid_單一類別保留一欄寬_符合基準圖() {
-        TestDependencies.withFixedNow {
-            // Given
-            let groups = [
-                OrderCategoryGroups.Display(
-                    kind: .ongoing,
-                    visibleCategories: ["美妝"],
-                    displayedCount: 1,
-                    selectedCount: 0,
-                    isExpanded: true
-                ),
-            ]
+        // Given
+        let groups = [
+            OrderCategoryGroups.Display(
+                kind: .ongoing,
+                visibleCategories: ["美妝"],
+                displayedCount: 1,
+                selectedCount: 0,
+                isExpanded: true
+            ),
+        ]
 
-            // When
-            let view = Self.categoryGridList(initialColumnCount: 3, groups: groups, selected: [])
+        // When
+        let view = Self.categoryGridList(initialColumnCount: 3, groups: groups, selected: [])
 
-            // Then
-            assertSnapshot(of: view, as: .image(drawHierarchyInKeyWindow: true))
-        }
+        // Then
+        assertSnapshot(of: view, as: .image(drawHierarchyInKeyWindow: true))
     }
 
     /// 驗證寬度 297 時類別格排為二欄 (比預設三欄少一欄)，畫面符合基準圖
     @Test
     func orderCategoryGrid_欄數減一_符合基準圖() {
-        TestDependencies.withFixedNow {
-            // Given
-            let groups = [
-                OrderCategoryGroups.Display(
-                    kind: .ongoing,
-                    visibleCategories: [
-                        "美妝",
-                        "3C",
-                        "零食",
-                        "書籍",
-                        "aespa Lemonade QQ 音樂限定禮包",
-                    ],
-                    displayedCount: 5,
-                    selectedCount: 1,
-                    isExpanded: true
-                ),
-            ]
+        // Given
+        let groups = [
+            OrderCategoryGroups.Display(
+                kind: .ongoing,
+                visibleCategories: [
+                    "美妝",
+                    "3C",
+                    "零食",
+                    "書籍",
+                    "aespa Lemonade QQ 音樂限定禮包",
+                ],
+                displayedCount: 5,
+                selectedCount: 1,
+                isExpanded: true
+            ),
+        ]
 
-            // When
-            let view = Self.categoryGridList(
-                initialColumnCount: 2,
-                groups: groups,
-                selected: ["美妝"],
-                width: 297
-            )
+        // When
+        let view = Self.categoryGridList(
+            initialColumnCount: 2,
+            groups: groups,
+            selected: ["美妝"],
+            width: 297
+        )
 
-            // Then
-            assertSnapshot(of: view, as: .image(drawHierarchyInKeyWindow: true))
-        }
+        // Then
+        assertSnapshot(of: view, as: .image(drawHierarchyInKeyWindow: true))
     }
 
     /// 驗證無障礙字級時每個類別獨占一列，畫面符合基準圖
     @Test
     func orderCategoryGrid_無障礙字級單欄_符合基準圖() {
-        TestDependencies.withFixedNow {
-            // Given
-            let groups = [
-                OrderCategoryGroups.Display(
-                    kind: .ongoing,
-                    visibleCategories: [
-                        "美妝",
-                        "3C",
-                        "零食",
-                        "書籍",
-                        "aespa Lemonade QQ 音樂限定禮包",
-                    ],
-                    displayedCount: 5,
-                    selectedCount: 1,
-                    isExpanded: true
-                ),
-            ]
+        // Given
+        let groups = [
+            OrderCategoryGroups.Display(
+                kind: .ongoing,
+                visibleCategories: [
+                    "美妝",
+                    "3C",
+                    "零食",
+                    "書籍",
+                    "aespa Lemonade QQ 音樂限定禮包",
+                ],
+                displayedCount: 5,
+                selectedCount: 1,
+                isExpanded: true
+            ),
+        ]
 
-            // When
-            let view = Self.categoryGridList(
-                initialColumnCount: 3,
-                groups: groups,
-                selected: ["美妝"],
-                dynamicTypeSize: .accessibility3
-            )
+        // When
+        let view = Self.categoryGridList(
+            initialColumnCount: 3,
+            groups: groups,
+            selected: ["美妝"],
+            dynamicTypeSize: .accessibility3
+        )
 
-            // Then
-            assertSnapshot(of: view, as: .image(drawHierarchyInKeyWindow: true))
-        }
+        // Then
+        assertSnapshot(of: view, as: .image(drawHierarchyInKeyWindow: true))
     }
 }
 

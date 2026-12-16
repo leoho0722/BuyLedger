@@ -7,8 +7,7 @@
 
 import XCTest
 
-/// compact 版面整合篩選 sheet 流程 UI 測試
-/// 涵蓋分類多選、套用、下滑、捨棄確認與搜尋
+/// compact 版面整合篩選 sheet 流程 UI 測試，涵蓋分類多選、套用、下滑、捨棄確認與搜尋
 ///
 /// - Note: 種子為 `categoryFilter`
 /// - Note: 本月、信用卡、類別美妝與書籍的結果為 4 筆，不限條件為 10 筆
@@ -21,7 +20,7 @@ final class OrderFilterSheetUITests: BLUITestCase {
     func testFilterPendingCategoryToggled_同列點兩格_兩格都被選取且其他格不變() throws {
         // Given
         let app = try launch(LaunchOptions(seed: .categoryFilter))
-        let orders = try OrdersScreen.open(in: app)
+        let orders = try OrdersScreen(app: app).open()
         try XCTSkipUnless(try ordersLayout(in: app) == .compact, "regular 版面由類別選擇器測試覆蓋")
         let filterSheet = try orders.openFilterSheet()
         try filterSheet.tapFilterCategory("3C")
@@ -41,7 +40,7 @@ final class OrderFilterSheetUITests: BLUITestCase {
     func testFilterPendingCategoryToggled_再點其中一格取消_只保留另一格() throws {
         // Given
         let app = try launch(LaunchOptions(seed: .categoryFilter))
-        let orders = try OrdersScreen.open(in: app)
+        let orders = try OrdersScreen(app: app).open()
         try XCTSkipUnless(try ordersLayout(in: app) == .compact, "regular 版面由類別選擇器測試覆蓋")
         let filterSheet = try orders.openFilterSheet()
         try filterSheet.tapFilterCategory("3C")
@@ -55,15 +54,14 @@ final class OrderFilterSheetUITests: BLUITestCase {
         assertCategorySelected("美妝", isSelected: true, filterSheet)
     }
 
-    /// 驗證選本月、信用卡與兩類別後套用
-    /// 篩選入口顯示兩項且清單列出四筆
+    /// 驗證選本月、信用卡與兩類別後套用，篩選入口顯示兩項且清單列出四筆
     ///
     /// - Throws: 版面不符時由 `XCTSkip` 宣告適用版面
     ///   開啟篩選 sheet 時已收單組不是已收合狀態時丟出測試錯誤
     func testFilterApplyTapped_本月信用卡與兩類別_觸發鈕顯示兩項且結果為四筆() throws {
         // Given
         let app = try launch(LaunchOptions(seed: .categoryFilter))
-        let orders = try OrdersScreen.open(in: app)
+        let orders = try OrdersScreen(app: app).open()
         try XCTSkipUnless(try ordersLayout(in: app) == .compact, "regular 版面由類別選擇器測試覆蓋")
         let filterSheet = try orders.openFilterSheet()
         try filterSheet.selectFilterDatePeriod("thisMonth")
@@ -89,8 +87,7 @@ final class OrderFilterSheetUITests: BLUITestCase {
         try assertListedOrderIDs(OrdersSeedFixture.filteredOrderIDs, orders)
     }
 
-    /// 驗證選了本月日期後點清除篩選再套用
-    /// 篩選入口回到「全部」且清單列出全部 10 筆
+    /// 驗證選了本月日期後點清除篩選再套用，篩選入口回到「全部」且清單列出全部 10 筆
     ///
     /// - Throws: 版面不符時由 `XCTSkip` 宣告適用版面
     /// - Note: 清除只改同次編輯的暫存條件
@@ -98,7 +95,7 @@ final class OrderFilterSheetUITests: BLUITestCase {
     func testFilterClearTapped_清除後套用_回到全部() throws {
         // Given
         let app = try launch(LaunchOptions(seed: .categoryFilter))
-        let orders = try OrdersScreen.open(in: app)
+        let orders = try OrdersScreen(app: app).open()
         try XCTSkipUnless(try ordersLayout(in: app) == .compact, "regular 版面由類別選擇器測試覆蓋")
         let filterSheet = try orders.openFilterSheet()
         try filterSheet.selectFilterDatePeriod("thisMonth")
@@ -122,7 +119,7 @@ final class OrderFilterSheetUITests: BLUITestCase {
     func testFilterSheetTapped_值皆為預設_清除鈕停用() throws {
         // Given
         let app = try launch(LaunchOptions(seed: .categoryFilter))
-        let orders = try OrdersScreen.open(in: app)
+        let orders = try OrdersScreen(app: app).open()
         try XCTSkipUnless(try ordersLayout(in: app) == .compact, "regular 版面由類別選擇器測試覆蓋")
 
         // When
@@ -133,8 +130,7 @@ final class OrderFilterSheetUITests: BLUITestCase {
         try requireCondition(!isEnabled, in: app, "值皆為預設時清除鈕應停用")
     }
 
-    /// 驗證篩選 sheet 有未套用變更時下滑不會關閉
-    /// 之後套用時暫存的「本月」日期選擇仍保留
+    /// 驗證篩選 sheet 有未套用變更時下滑不會關閉，之後套用時暫存的「本月」日期選擇仍保留
     ///
     /// - Throws: 版面不符時由 `XCTSkip` 宣告適用版面
     /// - Note: 下滑後套用同次暫存條件
@@ -142,7 +138,7 @@ final class OrderFilterSheetUITests: BLUITestCase {
     func testFilterSheetBlocksSwipeDismiss_有未套用變更_不關閉且保留選取() throws {
         // Given
         let app = try launch(LaunchOptions(seed: .categoryFilter))
-        let orders = try OrdersScreen.open(in: app)
+        let orders = try OrdersScreen(app: app).open()
         try XCTSkipUnless(try ordersLayout(in: app) == .compact, "regular 版面由類別選擇器測試覆蓋")
         let filterSheet = try orders.openFilterSheet()
         try filterSheet.selectFilterDatePeriod("thisMonth")
@@ -167,7 +163,7 @@ final class OrderFilterSheetUITests: BLUITestCase {
     func testDismissFilterSheetBySwipe_無變更_可關閉() throws {
         // Given
         let app = try launch(LaunchOptions(seed: .categoryFilter))
-        let orders = try OrdersScreen.open(in: app)
+        let orders = try OrdersScreen(app: app).open()
         try XCTSkipUnless(try ordersLayout(in: app) == .compact, "regular 版面由類別選擇器測試覆蓋")
         let filterSheet = try orders.openFilterSheet()
 
@@ -179,15 +175,14 @@ final class OrderFilterSheetUITests: BLUITestCase {
         XCTAssertTrue(isDismissed, "沒有變更時下滑應關閉 sheet")
     }
 
-    /// 驗證選了「美妝」後再點一次切回未選中
-    /// 視為沒有變更，下滑可關閉篩選 sheet
+    /// 驗證選了「美妝」後再點一次切回未選中，視為沒有變更，下滑可關閉篩選 sheet
     ///
     /// - Throws: 版面不符時由 `XCTSkip` 宣告適用版面
     ///   切回原狀後美妝仍為選中時丟出測試錯誤
     func testDismissFilterSheetBySwipe_選後再切回原狀_可關閉() throws {
         // Given
         let app = try launch(LaunchOptions(seed: .categoryFilter))
-        let orders = try OrdersScreen.open(in: app)
+        let orders = try OrdersScreen(app: app).open()
         try XCTSkipUnless(try ordersLayout(in: app) == .compact, "regular 版面由類別選擇器測試覆蓋")
         let filterSheet = try orders.openFilterSheet()
         try filterSheet.tapFilterCategory("美妝")
@@ -202,8 +197,7 @@ final class OrderFilterSheetUITests: BLUITestCase {
         XCTAssertTrue(isDismissed, "選後再切回原狀，下滑應關閉 sheet")
     }
 
-    /// 驗證篩選 sheet 有變更時按取消，再選「繼續編輯」
-    /// sheet 保持開啟，暫存的「本月」仍可套用
+    /// 驗證篩選 sheet 有變更時按取消，再選「繼續編輯」，sheet 保持開啟，暫存的「本月」仍可套用
     ///
     /// - Throws: 版面不符時由 `XCTSkip` 宣告適用版面
     ///   捨棄確認未呈現時丟出測試錯誤
@@ -212,7 +206,7 @@ final class OrderFilterSheetUITests: BLUITestCase {
     func testTapDiscardKeepEditing_篩選捨棄確認選繼續編輯_留在篩選畫面() throws {
         // Given
         let app = try launch(LaunchOptions(seed: .categoryFilter))
-        let orders = try OrdersScreen.open(in: app)
+        let orders = try OrdersScreen(app: app).open()
         try XCTSkipUnless(try ordersLayout(in: app) == .compact, "regular 版面由類別選擇器測試覆蓋")
         let filterSheet = try orders.openFilterSheet()
         try filterSheet.selectFilterDatePeriod("thisMonth")
@@ -232,14 +226,13 @@ final class OrderFilterSheetUITests: BLUITestCase {
         )
     }
 
-    /// 驗證篩選 sheet 搜尋欄輸入「食」後收到該文字
-    /// 相符的零食列顯示，不符的美妝列隱藏
+    /// 驗證篩選 sheet 搜尋欄輸入「食」後收到該文字，相符的零食列顯示，不符的美妝列隱藏
     ///
     /// - Throws: 版面不符時由 `XCTSkip` 宣告適用版面
     func testTypeFilterSearch_輸入文字_顯示相符並隱藏不符類別() throws {
         // Given
         let app = try launch(LaunchOptions(seed: .categoryFilter))
-        let orders = try OrdersScreen.open(in: app)
+        let orders = try OrdersScreen(app: app).open()
         try XCTSkipUnless(try ordersLayout(in: app) == .compact, "regular 版面由類別選擇器測試覆蓋")
         let filterSheet = try orders.openFilterSheet()
 
@@ -252,14 +245,13 @@ final class OrderFilterSheetUITests: BLUITestCase {
         XCTAssertFalse(orders.filterCategoryCell("美妝").exists, "搜尋後不應顯示美妝")
     }
 
-    /// 驗證篩選 sheet 輸入「食」後清除搜尋
-    /// 被篩掉的「美妝」恢復顯示，且搜尋欄為空
+    /// 驗證篩選 sheet 輸入「食」後清除搜尋，被篩掉的「美妝」恢復顯示，且搜尋欄為空
     ///
     /// - Throws: 版面不符時由 `XCTSkip` 宣告適用版面
     func testFilterSearchClearTapped_清除搜尋_恢復被篩掉的類別並清空搜尋欄() throws {
         // Given
         let app = try launch(LaunchOptions(seed: .categoryFilter))
-        let orders = try OrdersScreen.open(in: app)
+        let orders = try OrdersScreen(app: app).open()
         try XCTSkipUnless(try ordersLayout(in: app) == .compact, "regular 版面由類別選擇器測試覆蓋")
         let filterSheet = try orders.openFilterSheet()
         try filterSheet.typeFilterSearch("食")

@@ -24,7 +24,7 @@ struct OrdersFeature {
         /// 訂單清單的篩選、搜尋與批次勾選
         var list: OrderListFeature.State
 
-        /// 主檔端維護的四種主檔目錄，訂單容器只讀取
+        /// 主檔端維護的五種主檔目錄，訂單容器只讀取
         @SharedReader(.lookupCatalog) var lookupCatalog: LookupCatalog
 
         /// 啟動時載入的共用幣別清單，表單建立時只讀取現有值
@@ -140,13 +140,13 @@ struct OrdersFeature {
         ///   - now: 新訂單日期與評估開團結單日的現在時間
         ///   - calendar: 建立表單時的注入行事曆
         mutating func presentNewOrder(id: UUID, now: Date, calendar: Calendar) {
-            let destination = OrdersContainerPlan.newOrder(
+            let edit = OrderEditFeature.State(
                 id: id,
-                state: self,
-                now: now,
-                calendar: calendar
+                options: makeEditOptions(now: now, calendar: calendar),
+                currentDate: now,
+                defaultCurrency: defaultCurrency
             )
-            presentation.present(destination)
+            presentation.present(.edit(edit))
         }
 
         /// 以唯讀快照建立所有表單入口共用的選項
@@ -154,9 +154,242 @@ struct OrdersFeature {
         /// - Parameters:
         ///   - now: 評估開團結單日的現在時間
         ///   - calendar: 結單日與完整時間使用的行事曆
-        /// - Returns: 可選主檔、進行中開團、幣別與行事曆
+        /// - Returns: 可選主檔、進行中開團、幣別、費用項目與訂單來源設定、行事曆
         func makeEditOptions(now: Date, calendar: Calendar) -> OrderEditOptions {
-            OrdersEditorOptions.make(state: self, now: now, calendar: calendar)
+            let campaignNames = campaigns
+                .map { $0.evaluatingAutoClose(asOf: now, calendar: calendar) }
+                .filter { $0.status == .ongoing }
+                .map(\.name)
+            return OrderEditOptions(
+                orderSources: names(
+                    master: lookupCatalog.orderSources,
+                    used: orders.map(\.orderSource)
+                ),
+                categories: list.availableCategories,
+                paymentMethods: list.availablePaymentMethods,
+                reconciliationStatuses: names(
+                    master: lookupCatalog.reconciliationStatuses,
+                    used: orders.map(\.reconciliationStatus)
+                ),
+                campaigns: campaignNames,
+                currencyCodes: currencyCodes.isEmpty ? CurrencyCode.defaults : currencyCodes,
+                feeItems: lookupCatalog.feeItems,
+                orderSourceInfos: lookupCatalog.orderSourceInfos,
+                calendar: calendar
+            )
+        }
+
+        /// 建立表單或合併候選時才需要解析目前時間與行事曆，純轉送的請求不需要
+        ///
+        /// - Parameter request: 清單或詳情的操作請求
+        /// - Returns: 是否應由 reducer 解析目前時間與行事曆
+        func requiresDateContext(_ request: OrderRequest) -> Bool {
+            if requiresFormID(request) {
+                return true
+            }
+            if case .merge(let id) = request, list.dateContext == nil {
+                return orders.contains {
+                    $0.id == id && OrderStatusRules.canMerge(status: $0.status)
+                }
+            }
+            return false
+        }
+
+        /// 新增與有效編輯需要消耗表單識別值，合併與其餘請求不需要
+        ///
+        /// - Parameter request: 清單或詳情的操作請求
+        /// - Returns: 是否應由 reducer 解析新的表單識別值
+        func requiresFormID(_ request: OrderRequest) -> Bool {
+            switch request {
+            case .create:
+                return true
+
+            case .edit(let id):
+                return orders.contains { $0.id == id }
+
+            case .merge, .delete, .batchStatusChange, .changeStatus, .aiSummary:
+                return false
+            }
+        }
+
+        /// 依共用請求與資料快照決定要呈現的表單或要轉送的寫入
+        ///
+        /// - Parameters:
+        ///   - request: 清單或詳情的操作請求
+        ///   - context: reducer 解析後的目前時間與行事曆
+        ///   - formID: 編輯或新增表單的識別值；其餘請求為 `nil`
+        /// - Returns: 容器應套用的結果
+        func requestOutcome(
+            for request: OrderRequest,
+            context: OrderDateContext?,
+            formID: UUID?
+        ) -> OrdersRequestOutcome {
+            switch OrderRequestPlan.fulfill(request, orders: orders) {
+            case .none:
+                return .none
+
+            case .edit(let original):
+                guard let formID, let context else {
+                    return .none
+                }
+                let options = makeEditOptions(now: context.now, calendar: context.calendar)
+                return .present(
+                    .edit(
+                        OrderEditFeature.State(
+                            original: original,
+                            id: formID,
+                            options: options,
+                            currentDate: context.now,
+                            defaultCurrency: defaultCurrency
+                        )
+                    )
+                )
+
+            case .merge(let primary):
+                guard let dateContext = list.dateContext ?? context else {
+                    return .none
+                }
+                return .present(
+                    .merge(
+                        OrderMergeFeature.State(
+                            primary: primary,
+                            orders: orders,
+                            dateContext: dateContext
+                        )
+                    )
+                )
+
+            case .present(let destination):
+                return .present(destination)
+
+            case .write(let action):
+                return .write(action)
+
+            case .aiSummary:
+                guard aiSummarySettings.isEnabled else {
+                    return .present(.aiDisabled())
+                }
+                return .present(
+                    .aiSummary(
+                        AISummaryFeature.State(
+                            prompt: summaryPrompt(),
+                            provider: aiSummarySettings.provider,
+                            model: aiSummarySettings.model
+                        )
+                    )
+                )
+            }
+        }
+
+        /// 依寫入委派計算詳情移除、表單收尾與失敗通知
+        ///
+        /// - Parameter result: 寫入子層已完成的結果
+        /// - Returns: 容器應套用的各子層變更
+        /// - Note: 存檔與合併不自動開啟詳情；此方法只回傳結果，不修改狀態
+        func writeOutcome(for result: OrderWritesFeature.Action.Delegate) -> OrdersWriteOutcome {
+            var outcome = OrdersWriteOutcome()
+            switch result {
+            case .saved:
+                break
+
+            case .merged(let id):
+                outcome.detailPopIDs = orders.first { $0.id == id }?.mergedSourceIDs ?? []
+
+            case .deleted(let id):
+                outcome.detailPopIDs = [id]
+                outcome.closesEditOf = id
+
+            case .failed(let failure):
+                outcome.shouldPopUnavailableDetails = failure == .merge
+                outcome.notice = OrdersPresentationFeature.writeFailureNotice(
+                    TextState(failure.message)
+                )
+            }
+            return outcome
+        }
+
+        /// 合併主檔名稱與訂單中非空的使用值
+        ///
+        /// - Parameters:
+        ///   - master: 主檔名稱
+        ///   - used: 訂單已使用的名稱
+        /// - Returns: 去重後依語言排序的名稱
+        private func names(master: [String], used: [String]) -> [String] {
+            let normalized = used
+                .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+                .filter { !$0.isEmpty }
+            var merged = Set(master)
+            merged.formUnion(normalized)
+            return merged.sorted { lhs, rhs in
+                lhs.localizedStandardCompare(rhs) == .orderedAscending
+            }
+        }
+
+        /// 組出指示模型以正體中文總結目前列表商品明細的完整提示
+        ///
+        /// - Returns: 保留原有文字與空行的提示
+        private func summaryPrompt() -> String {
+            let categoryNames = list.selectedCategories.sorted { lhs, rhs in
+                lhs.localizedStandardCompare(rhs) == .orderedAscending
+            }
+            let categoryScope: String
+            if categoryNames.isEmpty {
+                categoryScope = "(涵蓋目前列表所有類別)"
+            } else {
+                categoryScope = "(已篩選類別：\(categoryNames.joined(separator: "、")))"
+            }
+            return """
+                你是個人代購 App 的分析助理。以下是目前訂單列表的商品明細\(categoryScope)，每行格式為「- [類別] 商品名稱 x數量 @ 單價 幣別」：
+
+                \(itemsDigest(orders: list.filteredOrders))
+
+                請用正體中文、以 Markdown 格式總結這些商品明細，內容包含：
+                - 一個 `##` 層級的標題
+                - 各品項的品名以及購買的總數量 (如果品名有編號的話，請照編號排序；如果沒有編號的話，請照字母順序排序)
+
+                請以條列與粗體強調重點，全文控制在約 200–300 字。只根據上面提供的資料作答，不要杜撰未出現的商品、數字或結論。
+                """
+        }
+
+        /// 整理前二百個品項，保留原有格式與空明細提示
+        ///
+        /// - Parameter orders: 已套用篩選的訂單
+        /// - Returns: 給模型的商品明細文字
+        private func itemsDigest(orders: [LedgerOrder]) -> String {
+            let maxItems = 200
+            var lines: [String] = []
+
+            outer: for order in orders {
+                let categoryNames = order.categories
+                    .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+                    .filter { !$0.isEmpty }
+                let categoryTag = categoryNames.isEmpty
+                    ? "未分類" : categoryNames.joined(separator: "、")
+                let currency = order.currency.rawValue
+                for item in order.items {
+                    let trimmedName = item.name.trimmingCharacters(in: .whitespacesAndNewlines)
+                    let name = trimmedName.isEmpty ? "未命名商品" : trimmedName
+                    lines.append(
+                        "- [\(categoryTag)] \(name) x\(item.quantity) @ \(item.unitPrice) \(currency)"
+                    )
+                    if lines.count >= maxItems {
+                        break outer
+                    }
+                }
+            }
+
+            guard !lines.isEmpty else {
+                return "(目前列表沒有任何商品明細)"
+            }
+
+            var digest = lines.joined(separator: "\n")
+            let totalItems = orders.reduce(0) { count, order in
+                count + order.items.count
+            }
+            if totalItems > lines.count {
+                digest += "\n…(其餘 \(totalItems - lines.count) 個品項未列出)"
+            }
+            return digest
         }
     }
 
@@ -360,15 +593,27 @@ private extension OrdersFeature {
         case .rootRequest(.receiptStatusChange(let id, let status)):
             return .send(.writes(.receiptToggleRequested(id: id, status: status)))
 
-        case .rootRequest(.paymentMethodFlagsApply(let orders)):
-            return .send(.writes(.paymentMethodFlagsApplyRequested(orders)))
+        case .rootRequest(.storedOrdersApply(let orders)):
+            return .send(.writes(.storedOrdersApplyRequested(orders)))
 
         case .rootRequest(.optionAdditionCompleted(let request, let isStored)):
-            return state.presentation.applyOptionAddition(request, isStored: isStored)
+            // 先取出目錄再改呈現狀態，避免同時存取容器狀態
+            let catalog = state.lookupCatalog
+            return state.presentation
+                .applyOptionAddition(request, isStored: isStored, catalog: catalog)
                 .map(Action.presentation)
 
-        case .writes(let action):
-            return applyWriteResult(action, state: &state)
+        case .writes(.delegate(let result)):
+            let outcome = state.writeOutcome(for: result)
+            state.detail.apply(outcome)
+            state.presentation.apply(outcome)
+            if let notice = outcome.notice {
+                return .send(.presentation(.noticeRequested(notice)))
+            }
+            return .none
+
+        case .writes:
+            return .none
         }
     }
 
@@ -391,15 +636,10 @@ private extension OrdersFeature {
     ///   - state: 容器目前的狀態，直接就地修改
     /// - Returns: 轉給寫入子層的請求，其餘套用在狀態內時回傳 `.none`
     func fulfill(_ request: OrderRequest, state: inout State) -> Effect<Action> {
-        let formID = OrdersContainerPlan.requiresFormID(request, state: state) ? uuid() : nil
-        let context = OrdersContainerPlan.requiresDateContext(request, state: state)
+        let formID = state.requiresFormID(request) ? uuid() : nil
+        let context = state.requiresDateContext(request)
             ? OrderDateContext(now: date.now, calendar: calendar) : nil
-        let outcome = OrdersContainerPlan.fulfill(
-            request,
-            state: state,
-            context: context,
-            formID: formID
-        )
+        let outcome = state.requestOutcome(for: request, context: context, formID: formID)
         switch outcome {
         case .none:
             return .none
@@ -437,49 +677,34 @@ private extension OrdersFeature {
             return .send(.delegate(.aiSettingsRequested))
 
         case .delegate(.mergeCandidatesCompleted(let primary, let secondary, let photos)):
-            let draft = OrdersContainerPlan.mergeCandidateDraft(
-                primary: primary,
-                secondary: secondary,
-                state: state,
-                now: date.now
+            let paymentMethods = state.list.availablePaymentMethods
+            let cardlessNames = Set(paymentMethods.filter(\.isCardless).map(\.name))
+            let merged = primary.merged(with: secondary, now: date.now) {
+                cardlessNames.contains($0)
+            }
+            return .send(
+                .presentation(.mergeCandidateCompleted(merged: merged, keptPhotos: photos))
             )
-            return .send(.presentation(.mergeCandidateCompleted(draft: draft, keptPhotos: photos)))
 
-        case .delegate(.mergeConfirmationDue(let draft, let keptPhotos)):
-            let confirmation = OrdersContainerPlan.mergeConfirmation(
-                draft: draft,
-                keptPhotos: keptPhotos,
-                state: state,
-                formID: uuid(),
-                context: OrderDateContext(now: date.now, calendar: calendar)
+        case .delegate(.mergeConfirmationDue(let merged, let keptPhotos)):
+            let context = OrderDateContext(now: date.now, calendar: calendar)
+            let edit = OrderEditFeature.State(
+                id: uuid(),
+                options: state.makeEditOptions(now: context.now, calendar: context.calendar),
+                currentDate: context.now,
+                defaultCurrency: state.defaultCurrency,
+                prefill: OrderEditFeature.State.Prefill(
+                    draft: OrderDraft(original: merged, currentDate: context.now),
+                    mergeSourceIDs: merged.mergedSourceIDs,
+                    keptPhotos: keptPhotos
+                )
             )
+            let confirmation = OrdersPresentationFeature.Destination.State.edit(edit)
             state.presentation.presentMergeConfirmation(confirmation)
             return .none
 
-        case .destination, .mergeCandidateCompleted, .noticeRequested:
+        case .destination, .mergeCandidateCompleted, .notice, .noticeRequested:
             return .none
         }
-    }
-
-    /// 寫入子層完成後套用結果到各子層，並回傳一次性通知的 Effect
-    ///
-    /// - Parameters:
-    ///   - action: 寫入子層的事件，只有委派會被套用
-    ///   - state: 容器目前的狀態，直接就地修改
-    /// - Returns: 通知的 Effect，沒有就回傳 `.none`
-    func applyWriteResult(
-        _ action: OrderWritesFeature.Action,
-        state: inout State
-    ) -> Effect<Action> {
-        guard case .delegate(let result) = action else {
-            return .none
-        }
-        let outcome = OrdersContainerPlan.writeResult(result, state: state)
-        state.detail.apply(outcome)
-        state.presentation.apply(outcome)
-        if let notice = outcome.notice {
-            return .send(.presentation(.noticeRequested(notice)))
-        }
-        return .none
     }
 }

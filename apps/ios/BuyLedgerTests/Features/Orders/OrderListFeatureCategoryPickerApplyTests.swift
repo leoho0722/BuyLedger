@@ -12,6 +12,7 @@ import Testing
 
 /// `OrderListFeature` 的單元測試，以 `TestStore` 逐步驗證類別選擇器的套用與取消結果
 @MainActor
+@Suite(.dependencies(TestEnvironment.fixDateEnvironment))
 struct OrderListFeatureCategoryPickerApplyTests {
 
     /// 驗證類別選擇器加選 beauty 時只改暫存集合，背後清單仍依已套用的 snacks 篩選
@@ -28,9 +29,6 @@ struct OrderListFeatureCategoryPickerApplyTests {
         )
         let store = TestStore(initialState: state) {
             OrderListFeature()
-        } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
         }
 
         // When
@@ -66,9 +64,6 @@ struct OrderListFeatureCategoryPickerApplyTests {
         state.destination = .categoryPicker(picker)
         let store = TestStore(initialState: state) {
             OrderListFeature()
-        } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
         }
 
         // When
@@ -104,9 +99,6 @@ struct OrderListFeatureCategoryPickerApplyTests {
         state.destination = .categoryPicker(picker)
         let store = TestStore(initialState: state) {
             OrderListFeature()
-        } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
         }
 
         // When
@@ -139,9 +131,6 @@ struct OrderListFeatureCategoryPickerApplyTests {
         )
         let store = TestStore(initialState: state) {
             OrderListFeature()
-        } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
         }
 
         // When
@@ -165,21 +154,17 @@ struct OrderListFeatureCategoryPickerApplyTests {
         state.selectedCategories = ["beauty"]
         var picker = OrderCategoryPickerFeatureTestSupport.makeState(for: state)
         picker.pendingCategories = ["beauty", "books"]
-        picker.discardConfirmation = OrderCategoryPickerFeatureTestSupport.expectedDiscardAlert()
+        picker.destination = .alert(OrderCategoryPickerFeatureTestSupport.expectedDiscardAlert())
         state.destination = .categoryPicker(picker)
         let store = TestStore(initialState: state) {
             OrderListFeature()
-        } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
         }
+        let discard: OrderCategoryPickerFeature.Action = .destination(.presented(.alert(.discard)))
 
         // When
-        await store.send(
-            .destination(.presented(.categoryPicker(.discardConfirmation(.presented(.discard)))))
-        ) {
+        await store.send(.destination(.presented(.categoryPicker(discard)))) {
             $0.destination?.modify(\.categoryPicker) {
-                $0.discardConfirmation = nil
+                $0.destination = nil
                 $0.pendingCategories = ["beauty"]
             }
         }
@@ -202,9 +187,6 @@ struct OrderListFeatureCategoryPickerApplyTests {
         )
         let store = TestStore(initialState: state) {
             OrderListFeature()
-        } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
         }
 
         // When

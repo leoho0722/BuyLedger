@@ -13,18 +13,59 @@ import Testing
 /// `OrderCategoryGroups` 的單元測試，涵蓋開團活動分組與組內排序
 struct OrderCategoryGroupsTests {
 
+    // MARK: - Properties
+
+    /// 依規格範例表建立的日期脈絡、開團、訂單與可用類別
+    private let specFixture = SpecFixture(
+        context: OrderDateContext(
+            now: TestEnvironment.fixedNow,
+            calendar: TestEnvironment.fixedCalendar()
+        ),
+        campaigns: [
+            Campaign.fixture(
+                id: "spring",
+                name: "春季團",
+                openDate: Date(timeIntervalSince1970: 1_775_001_600),
+                closeDate: Date(timeIntervalSince1970: 1_778_803_200),
+                status: .ongoing
+            ),
+            Campaign.fixture(
+                id: "winter",
+                name: "冬季團",
+                openDate: Date(timeIntervalSince1970: 1_767_225_600),
+                closeDate: Date(timeIntervalSince1970: 1_769_817_600),
+                status: .closed
+            ),
+            Campaign.fixture(
+                id: "old",
+                name: "舊團",
+                openDate: Date(timeIntervalSince1970: 1_772_323_200),
+                closeDate: Date(timeIntervalSince1970: 1_776_211_200),
+                status: .ongoing
+            ),
+        ],
+        orders: [
+            LedgerOrder.fixture(id: "O1", categories: ["美妝"], campaignNames: ["春季團"]),
+            LedgerOrder.fixture(id: "O2", categories: ["3C", "零食"], campaignNames: ["冬季團", "春季團"]),
+            LedgerOrder.fixture(id: "O3", categories: ["精品"], campaignNames: ["冬季團"]),
+            LedgerOrder.fixture(id: "O4", categories: ["食品"], campaignNames: ["舊團"]),
+            LedgerOrder.fixture(id: "O5", categories: ["書籍"], campaignNames: []),
+            LedgerOrder.fixture(id: "O6", categories: ["精品"], campaignNames: ["已刪除團"]),
+        ],
+        categories: ["3C", "保健", "美妝", "食品", "書籍", "零食", "精品"]
+    )
+
     /// 驗證依規格範例表計算時，分組結果與組內筆畫排序都符合預期
     @Test
     func groups_開團活動範例表_產生預期分組與排序() {
         // Given
-        let fixture = Self.makeSpecFixture()
 
         // When
         let groups = OrderCategoryGroups.groups(
-            categories: fixture.categories,
-            orders: fixture.orders,
-            campaigns: fixture.campaigns,
-            context: fixture.context
+            orders: specFixture.orders,
+            campaigns: specFixture.campaigns,
+            catalog: LookupCatalog(categories: specFixture.categories),
+            context: specFixture.context
         )
 
         // Then
@@ -50,14 +91,13 @@ struct OrderCategoryGroupsTests {
     ])
     func groups_開團活動範例表每列類別_歸入預期組別(testCase: CategoryKindCase) {
         // Given
-        let fixture = Self.makeSpecFixture()
 
         // When
         let groups = OrderCategoryGroups.groups(
-            categories: fixture.categories,
-            orders: fixture.orders,
-            campaigns: fixture.campaigns,
-            context: fixture.context
+            orders: specFixture.orders,
+            campaigns: specFixture.campaigns,
+            catalog: LookupCatalog(categories: specFixture.categories),
+            context: specFixture.context
         )
         let group = groups.first { $0.categories.contains(testCase.category) }
 
@@ -70,8 +110,8 @@ struct OrderCategoryGroupsTests {
     func groups_原本已收單開團之結單日在未來_仍維持已收單() {
         // Given
         let context = OrderDateContext(
-            now: TestDependencies.fixedNow,
-            calendar: TestDependencies.fixedCalendar
+            now: TestEnvironment.fixedNow,
+            calendar: TestEnvironment.fixedCalendar()
         )
         let futureClosedCampaign = Campaign.fixture(
             id: "future-closed",
@@ -86,9 +126,9 @@ struct OrderCategoryGroupsTests {
 
         // When
         let groups = OrderCategoryGroups.groups(
-            categories: ["美妝"],
             orders: orders,
             campaigns: [futureClosedCampaign],
+            catalog: LookupCatalog(categories: ["美妝"]),
             context: context
         )
 
@@ -101,8 +141,8 @@ struct OrderCategoryGroupsTests {
     func groups_訂單關聯未知名稱之開團_歸入已收單() {
         // Given
         let context = OrderDateContext(
-            now: TestDependencies.fixedNow,
-            calendar: TestDependencies.fixedCalendar
+            now: TestEnvironment.fixedNow,
+            calendar: TestEnvironment.fixedCalendar()
         )
         let orders = [
             LedgerOrder.fixture(id: "O1", categories: ["精品"], campaignNames: ["不存在的開團"]),
@@ -110,9 +150,9 @@ struct OrderCategoryGroupsTests {
 
         // When
         let groups = OrderCategoryGroups.groups(
-            categories: ["精品"],
             orders: orders,
             campaigns: [],
+            catalog: LookupCatalog(categories: ["精品"]),
             context: context
         )
 
@@ -120,18 +160,21 @@ struct OrderCategoryGroupsTests {
         #expect(groups == [OrderCategoryGroups.Group(kind: .closed, categories: ["精品"])])
     }
 
-    /// 驗證可用類別為空時，即使訂單與開團都有資料，仍回傳空陣列
+    /// 驗證主檔與訂單都沒有可用類別時，即使訂單與開團都有資料，仍回傳空陣列
     @Test
     func groups_可用類別為空_回傳空陣列() {
         // Given
-        let fixture = Self.makeSpecFixture()
+        // `groups` 會併入訂單上的類別，所以訂單只帶開團關聯、不帶類別
+        let orders = [
+            LedgerOrder.fixture(id: "O1", categories: [], campaignNames: ["春季團"]),
+        ]
 
         // When
         let groups = OrderCategoryGroups.groups(
-            categories: [],
-            orders: fixture.orders,
-            campaigns: fixture.campaigns,
-            context: fixture.context
+            orders: orders,
+            campaigns: specFixture.campaigns,
+            catalog: LookupCatalog(),
+            context: specFixture.context
         )
 
         // Then
@@ -142,14 +185,15 @@ struct OrderCategoryGroupsTests {
     @Test
     func groups_僅單一進行中類別_僅回傳開團中組() {
         // Given
-        let fixture = Self.makeSpecFixture()
+        // `groups` 會併入訂單上的類別，所以只取類別在可用類別內的訂單 O1
+        let orders = specFixture.orders.filter { $0.id == "O1" }
 
         // When
         let groups = OrderCategoryGroups.groups(
-            categories: ["美妝"],
-            orders: fixture.orders,
-            campaigns: fixture.campaigns,
-            context: fixture.context
+            orders: orders,
+            campaigns: specFixture.campaigns,
+            catalog: LookupCatalog(categories: ["美妝"]),
+            context: specFixture.context
         )
 
         // Then
@@ -160,14 +204,15 @@ struct OrderCategoryGroupsTests {
     @Test
     func groups_所有類別皆為開團中_不回傳已收單組() {
         // Given
-        let fixture = Self.makeSpecFixture()
+        // `groups` 會併入訂單上的類別，所以只取類別在可用類別內的訂單 O1 與 O2
+        let orders = specFixture.orders.filter { ["O1", "O2"].contains($0.id) }
 
         // When
         let groups = OrderCategoryGroups.groups(
-            categories: ["3C", "美妝", "零食"],
-            orders: fixture.orders,
-            campaigns: fixture.campaigns,
-            context: fixture.context
+            orders: orders,
+            campaigns: specFixture.campaigns,
+            catalog: LookupCatalog(categories: ["3C", "美妝", "零食"]),
+            context: specFixture.context
         )
 
         // Then
@@ -182,14 +227,15 @@ struct OrderCategoryGroupsTests {
     @Test
     func groups_所有類別皆為已收單_不回傳開團中組() {
         // Given
-        let fixture = Self.makeSpecFixture()
+        // `groups` 會併入訂單上的類別，所以只取類別在可用類別內的訂單 O5
+        let orders = specFixture.orders.filter { $0.id == "O5" }
 
         // When
         let groups = OrderCategoryGroups.groups(
-            categories: ["保健", "書籍"],
-            orders: fixture.orders,
-            campaigns: fixture.campaigns,
-            context: fixture.context
+            orders: orders,
+            campaigns: specFixture.campaigns,
+            catalog: LookupCatalog(categories: ["保健", "書籍"]),
+            context: specFixture.context
         )
 
         // Then
@@ -211,7 +257,7 @@ extension OrderCategoryGroupsTests {
         let expectedKind: OrderCategoryGroups.Kind
     }
 
-    /// `makeSpecFixture` 回傳的測試夾具，含日期脈絡、開團、訂單與可用類別
+    /// 範例表分組測試共用的測試夾具，含日期脈絡、開團、訂單與可用類別
     private struct SpecFixture {
 
         /// 注入的日期脈絡
@@ -225,61 +271,5 @@ extension OrderCategoryGroupsTests {
 
         /// 可用類別清單
         let categories: [String]
-    }
-}
-
-// MARK: - Private Method
-
-private extension OrderCategoryGroupsTests {
-
-    /// 依規格範例表建立測試用的日期脈絡、開團、訂單與可用類別
-    ///
-    /// - Returns: 組裝好的測試夾具資料
-    private static func makeSpecFixture() -> SpecFixture {
-        let calendar = TestDependencies.fixedCalendar
-        let now = TestDependencies.fixedNow
-        let context = OrderDateContext(now: now, calendar: calendar)
-
-        let spring = Campaign.fixture(
-            id: "spring",
-            name: "春季團",
-            openDate: Date(timeIntervalSince1970: 1_775_001_600),
-            closeDate: Date(timeIntervalSince1970: 1_778_803_200),
-            status: .ongoing
-        )
-
-        let winter = Campaign.fixture(
-            id: "winter",
-            name: "冬季團",
-            openDate: Date(timeIntervalSince1970: 1_767_225_600),
-            closeDate: Date(timeIntervalSince1970: 1_769_817_600),
-            status: .closed
-        )
-
-        let old = Campaign.fixture(
-            id: "old",
-            name: "舊團",
-            openDate: Date(timeIntervalSince1970: 1_772_323_200),
-            closeDate: Date(timeIntervalSince1970: 1_776_211_200),
-            status: .ongoing
-        )
-
-        let orders = [
-            LedgerOrder.fixture(id: "O1", categories: ["美妝"], campaignNames: ["春季團"]),
-            LedgerOrder.fixture(id: "O2", categories: ["3C", "零食"], campaignNames: ["冬季團", "春季團"]),
-            LedgerOrder.fixture(id: "O3", categories: ["精品"], campaignNames: ["冬季團"]),
-            LedgerOrder.fixture(id: "O4", categories: ["食品"], campaignNames: ["舊團"]),
-            LedgerOrder.fixture(id: "O5", categories: ["書籍"], campaignNames: []),
-            LedgerOrder.fixture(id: "O6", categories: ["精品"], campaignNames: ["已刪除團"]),
-        ]
-
-        let categories = ["3C", "保健", "美妝", "食品", "書籍", "零食", "精品"]
-
-        return SpecFixture(
-            context: context,
-            campaigns: [spring, winter, old],
-            orders: orders,
-            categories: categories
-        )
     }
 }

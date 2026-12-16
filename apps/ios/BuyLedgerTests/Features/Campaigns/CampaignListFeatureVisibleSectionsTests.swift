@@ -37,8 +37,8 @@ struct CampaignListFeatureVisibleSectionsTests {
         // Given
         var state = CampaignListFeatureTestSupport.makeState(campaigns: [])
         state.dateContext = CampaignDateContext(
-            now: TestDependencies.fixedNow,
-            calendar: TestDependencies.fixedCalendar
+            now: TestEnvironment.fixedNow,
+            calendar: TestEnvironment.fixedCalendar()
         )
 
         // When
@@ -61,8 +61,8 @@ struct CampaignListFeatureVisibleSectionsTests {
         var state = CampaignListFeatureTestSupport.makeState(campaigns: [ongoing])
         state.statusFilter = .closed
         state.dateContext = CampaignDateContext(
-            now: TestDependencies.fixedNow,
-            calendar: TestDependencies.fixedCalendar
+            now: TestEnvironment.fixedNow,
+            calendar: TestEnvironment.fixedCalendar()
         )
 
         // When
@@ -85,8 +85,8 @@ struct CampaignListFeatureVisibleSectionsTests {
         var state = CampaignListFeatureTestSupport.makeState(campaigns: [ongoing])
         state.statusFilter = .ongoing
         let context = CampaignDateContext(
-            now: TestDependencies.fixedNow,
-            calendar: TestDependencies.fixedCalendar
+            now: TestEnvironment.fixedNow,
+            calendar: TestEnvironment.fixedCalendar()
         )
         state.dateContext = context
 

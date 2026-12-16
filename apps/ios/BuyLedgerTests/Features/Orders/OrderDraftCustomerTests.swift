@@ -24,12 +24,26 @@ struct OrderDraftCustomerTests {
             initials: "PP",
             tier: .vip
         )
-        var editState = OrderEditFeature.State(id: UUID(0), currentDate: TestDependencies.fixedNow)
-        editState.draft.customerName = "王小明"
-        editState.mergeSourceIDs = [primary.id]
+        var draft = OrderDraft(original: nil, currentDate: TestEnvironment.fixedNow)
+        draft.customerName = "王小明"
+        let editState = OrderEditFeature.State(
+            id: UUID(0),
+            currentDate: TestEnvironment.fixedNow,
+            prefill: OrderEditFeature.State.Prefill(
+                draft: draft,
+                mergeSourceIDs: [primary.id],
+                keptPhotos: []
+            )
+        )
 
         // When
-        let result = OrderDraft.resolveWriteResult(editState, existingOrders: [primary]) {
+        let result = editState.draft.resolveWriteResult(
+            original: editState.original,
+            photos: editState.photos,
+            mergeSourceIDs: editState.mergeSourceIDs,
+            paymentMethodFlags: editState.selectedPaymentMethodFlags,
+            existingOrders: [primary]
+        ) {
             "MERGEID"
         }
 
@@ -45,11 +59,17 @@ struct OrderDraftCustomerTests {
     @Test
     func resolveWriteResult_一般新單_由名稱取縮寫且分級為新客() {
         // Given
-        var editState = OrderEditFeature.State(id: UUID(0), currentDate: TestDependencies.fixedNow)
+        var editState = OrderEditFeature.State(id: UUID(0), currentDate: TestEnvironment.fixedNow)
         editState.draft.customerName = "陳大文"
 
         // When
-        let result = OrderDraft.resolveWriteResult(editState, existingOrders: []) { "GENID" }
+        let result = editState.draft.resolveWriteResult(
+            original: editState.original,
+            photos: editState.photos,
+            mergeSourceIDs: editState.mergeSourceIDs,
+            paymentMethodFlags: editState.selectedPaymentMethodFlags,
+            existingOrders: []
+        ) { "GENID" }
 
         // Then
         #expect(result.order.customer.initials == "陳大")

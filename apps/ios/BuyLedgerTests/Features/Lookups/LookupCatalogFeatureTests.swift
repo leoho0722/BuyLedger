@@ -13,30 +13,27 @@ import Testing
 
 /// `LookupCatalogFeature` 的單元測試，以 TestStore 逐步驗證主檔目錄的載入與讀取失敗保留
 @MainActor
+@Suite(.dependencies(TestEnvironment.fixDateEnvironment))
 struct LookupCatalogFeatureTests {
 
-    /// 驗證四種主檔都讀取成功時，`hasLoaded` 設為 `true`，四份目錄換成讀到的內容，並回報 `delegate(.loadFinished)`
+    /// 驗證五種主檔都讀取成功時，`hasLoaded` 設為 `true`，五份目錄換成讀到的內容，並回報 `delegate(.loadFinished)`
     @Test
-    func loadRequested_四種主檔都讀取成功_設定已載入並回報完成() async {
+    func loadRequested_五種主檔都讀取成功_設定已載入並回報完成() async {
         await LookupCatalog.withIsolatedStorage {
             // Given
-            let reads = LockIsolated<[LookupKind]>([])
-            let failingKinds = LockIsolated<Set<LookupKind>>([])
-            let paymentMethods = [PaymentMethodInfo(name: "信用卡", flags: .none)]
-            let catalogs: [LookupKind: LookupCatalog] = [
-                .orderSource: LookupCatalog(orderSources: ["蝦皮"]),
-                .category: LookupCatalog(categories: ["服飾", "美妝"]),
-                .paymentMethod: LookupCatalog(paymentMethods: paymentMethods),
-                .reconciliationStatus: LookupCatalog(reconciliationStatuses: ["已對帳"]),
-            ]
+            let reads = LockIsolated(0)
+            let catalog = LookupCatalog(
+                orderSourceInfos: [.fixture(name: "蝦皮")],
+                categories: ["服飾", "美妝"],
+                paymentMethods: [PaymentMethodInfo(name: "信用卡", flags: .none)],
+                reconciliationStatuses: ["已對帳"]
+            )
             let store = TestStore(initialState: LookupCatalogFeature.State()) {
                 LookupCatalogFeature()
             } withDependencies: {
-                $0.date = .constant(TestDependencies.fixedNow)
-                $0.calendar = TestDependencies.fixedCalendar
-                $0.lookupService.fetchItems = Self.makeFetchItems(
-                    catalogs: catalogs,
-                    failingKinds: failingKinds,
+                $0.lookupService.fetchCatalog = makeFetchCatalog(
+                    catalog: catalog,
+                    failedKinds: [],
                     reads: reads
                 )
             }
@@ -51,36 +48,31 @@ struct LookupCatalogFeatureTests {
                 $0.isLoading = false
                 $0.hasLoaded = true
                 $0.$catalog.withLock {
-                    $0.orderSources = ["蝦皮"]
+                    $0.orderSourceInfos = [.fixture(name: "蝦皮")]
                     $0.categories = ["服飾", "美妝"]
                     $0.paymentMethods = [PaymentMethodInfo(name: "信用卡", flags: .none)]
                     $0.reconciliationStatuses = ["已對帳"]
                 }
             }
             await store.receive(\.delegate, .loadFinished)
-            #expect(reads.value.count == 4)
+            #expect(reads.value == 1)
             await store.finish()
         }
     }
 
+    // spectra-scenario: lookup-management / The lookup catalog is read before the orders load / one kind fails to read
     /// 驗證付款方式讀取失敗時，其他種類照常替換，`hasLoaded` 維持 `false`
     @Test
     func loadRequested_付款方式讀取失敗_其他種類照常替換且不設為已載入() async {
         await LookupCatalog.withIsolatedStorage {
             // Given
-            let reads = LockIsolated<[LookupKind]>([])
-            let failingKinds = LockIsolated<Set<LookupKind>>([.paymentMethod])
-            let catalogs: [LookupKind: LookupCatalog] = [
-                .category: LookupCatalog(categories: ["服飾"]),
-            ]
+            let reads = LockIsolated(0)
             let store = TestStore(initialState: LookupCatalogFeature.State()) {
                 LookupCatalogFeature()
             } withDependencies: {
-                $0.date = .constant(TestDependencies.fixedNow)
-                $0.calendar = TestDependencies.fixedCalendar
-                $0.lookupService.fetchItems = Self.makeFetchItems(
-                    catalogs: catalogs,
-                    failingKinds: failingKinds,
+                $0.lookupService.fetchCatalog = makeFetchCatalog(
+                    catalog: LookupCatalog(categories: ["服飾"]),
+                    failedKinds: [.paymentMethod],
                     reads: reads
                 )
             }
@@ -112,16 +104,13 @@ struct LookupCatalogFeatureTests {
             initialState.$catalog.withLock {
                 $0.paymentMethods = [PaymentMethodInfo(name: "信用卡", flags: .none)]
             }
-            let reads = LockIsolated<[LookupKind]>([])
-            let failingKinds = LockIsolated<Set<LookupKind>>([.paymentMethod])
+            let reads = LockIsolated(0)
             let store = TestStore(initialState: initialState) {
                 LookupCatalogFeature()
             } withDependencies: {
-                $0.date = .constant(TestDependencies.fixedNow)
-                $0.calendar = TestDependencies.fixedCalendar
-                $0.lookupService.fetchItems = Self.makeFetchItems(
-                    catalogs: [:],
-                    failingKinds: failingKinds,
+                $0.lookupService.fetchCatalog = makeFetchCatalog(
+                    catalog: LookupCatalog(),
+                    failedKinds: [.paymentMethod],
                     reads: reads
                 )
             }
@@ -142,28 +131,23 @@ struct LookupCatalogFeatureTests {
         }
     }
 
-    /// 驗證尚未全部讀取成功 (`hasLoaded` 為 `false`) 時，載入請求會重新讀取四種主檔
+    // spectra-scenario: lookup-management / The lookup catalog is read before the orders load / one kind fails to read
+    /// 驗證尚未全部讀取成功 (`hasLoaded` 為 `false`) 時，載入請求會重新單次讀取主檔目錄
     @Test
-    func loadRequested_尚未全部讀取成功_重讀四種() async {
+    func loadRequested_尚未全部讀取成功_重新單次讀取() async {
         await LookupCatalog.withIsolatedStorage {
             // Given
             let initialState = LookupCatalogFeature.State()
             initialState.$catalog.withLock {
                 $0.categories = ["服飾"]
             }
-            let reads = LockIsolated<[LookupKind]>([])
-            let failingKinds = LockIsolated<Set<LookupKind>>([])
-            let catalogs: [LookupKind: LookupCatalog] = [
-                .category: LookupCatalog(categories: ["服飾"]),
-            ]
+            let reads = LockIsolated(0)
             let store = TestStore(initialState: initialState) {
                 LookupCatalogFeature()
             } withDependencies: {
-                $0.date = .constant(TestDependencies.fixedNow)
-                $0.calendar = TestDependencies.fixedCalendar
-                $0.lookupService.fetchItems = Self.makeFetchItems(
-                    catalogs: catalogs,
-                    failingKinds: failingKinds,
+                $0.lookupService.fetchCatalog = makeFetchCatalog(
+                    catalog: LookupCatalog(categories: ["服飾"]),
+                    failedKinds: [],
                     reads: reads
                 )
             }
@@ -179,11 +163,12 @@ struct LookupCatalogFeatureTests {
                 $0.hasLoaded = true
             }
             await store.receive(\.delegate, .loadFinished)
-            #expect(reads.value.count == 4)
+            #expect(reads.value == 1)
             await store.finish()
         }
     }
 
+    // spectra-scenario: lookup-management / The lookup catalog is read before the orders load / one kind fails to read
     /// 驗證 `hasLoaded` 為 `true` 時，載入請求不重讀，立即回報完成且目錄不變
     @Test
     func loadRequested_已全部讀取過_不讀取並立即回報完成() async {
@@ -197,9 +182,6 @@ struct LookupCatalogFeatureTests {
             }
             let store = TestStore(initialState: initialState) {
                 LookupCatalogFeature()
-            } withDependencies: {
-                $0.date = .constant(TestDependencies.fixedNow)
-                $0.calendar = TestDependencies.fixedCalendar
             }
 
             // When
@@ -220,9 +202,6 @@ struct LookupCatalogFeatureTests {
             initialState.isLoading = true
             let store = TestStore(initialState: initialState) {
                 LookupCatalogFeature()
-            } withDependencies: {
-                $0.date = .constant(TestDependencies.fixedNow)
-                $0.calendar = TestDependencies.fixedCalendar
             }
 
             // When
@@ -239,27 +218,23 @@ struct LookupCatalogFeatureTests {
 
 private extension LookupCatalogFeatureTests {
 
-    /// 建立讀取主檔的替身，記錄每次讀取的種類；`failingKinds` 內的種類讀取失敗，其餘回傳 `catalogs`
+    /// 建立單次讀取主檔的替身，記錄讀取次數；回傳指定的目錄與讀取失敗的種類
     ///
     /// - Parameters:
-    ///   - catalogs: 各種類讀取成功時回傳的目錄，未列出者為空目錄
-    ///   - failingKinds: 要讀取失敗的種類，測試可在兩次請求之間改寫
-    ///   - reads: 依讀取順序記錄的種類
-    /// - Returns: 可注入 `lookupService.fetchItems` 的替身
-    static func makeFetchItems(
-        catalogs: [LookupKind: LookupCatalog],
-        failingKinds: LockIsolated<Set<LookupKind>>,
-        reads: LockIsolated<[LookupKind]>
-    ) -> LookupService.FetchItems {
-        let underlying = TestDependencies.makeUnderlyingError(message: "讀取失敗")
-        return { kind throws(PersistenceError) in
+    ///   - catalog: 讀取時回傳的目錄，讀取失敗種類的清單應為空
+    ///   - failedKinds: 回報為讀取失敗的種類
+    ///   - reads: 累計的讀取次數
+    /// - Returns: 可注入 `lookupService.fetchCatalog` 的替身
+    func makeFetchCatalog(
+        catalog: LookupCatalog,
+        failedKinds: Set<LookupCatalogKind>,
+        reads: LockIsolated<Int>
+    ) -> LookupService.FetchCatalog {
+        return {
             reads.withValue {
-                $0.append(kind)
+                $0 += 1
             }
-            guard !failingKinds.value.contains(kind) else {
-                throw .fetchFailed(underlying: underlying)
-            }
-            return catalogs[kind] ?? LookupCatalog()
+            return LookupCatalogReadResult(catalog: catalog, failedKinds: failedKinds)
         }
     }
 }

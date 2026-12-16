@@ -45,17 +45,14 @@ extension BLUITestHarness {
 
         let container: ModelContainer
         let storeLocation: BuyLedgerDatabase.StoreLocation
+        let shouldSeed: Bool
 
         switch configuration.persistenceMode {
         case .inMemory:
             resetPersistedState()
             container = PersistenceContainer.makeInMemory(for: .testing)
             storeLocation = .inMemory
-            BLUITestSeedData.seed(
-                configuration.seedProfile,
-                into: container,
-                referenceDate: configuration.referenceDate
-            )
+            shouldSeed = true
 
         case .persistent:
             let storeURL = preparePersistentStoreURL(for: configuration)
@@ -76,12 +73,19 @@ extension BLUITestHarness {
                 )
             }
 
-            if configuration.shouldResetPersistentStore || !hasExistingStore {
-                BLUITestSeedData.seed(
-                    configuration.seedProfile,
-                    into: container,
-                    referenceDate: configuration.referenceDate
-                )
+            shouldSeed = configuration.shouldResetPersistentStore || !hasExistingStore
+        }
+
+        if shouldSeed {
+            let context = ModelContext(container)
+            let seedData = BLUITestSeedData(context: context)
+            seedData.seed(configuration.seedProfile, referenceDate: configuration.referenceDate)
+
+            do {
+                try context.save()
+            } catch {
+                // 種子寫入失敗時 UI 測試的前提不成立，直接中止讓錯誤立即浮現
+                fatalError("[BuyLedger][UITest] 種子資料寫入失敗：\(error)")
             }
         }
 

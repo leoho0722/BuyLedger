@@ -143,7 +143,7 @@ extension ServiceOwnershipRules {
         }
     }
 
-    /// 找出訂單功能以可寫入形式取得的主檔目錄，`SharedReader` 不算違規
+    /// 找出主檔功能以外的功能以可寫入形式取得的主檔目錄，`SharedReader` 不算違規
     ///
     /// - Parameter files: 已清空非程式碼文字的原始碼
     /// - Returns: 含檔案、宣告起始行與共享鍵 `lookupCatalog` 的違規
@@ -151,7 +151,10 @@ extension ServiceOwnershipRules {
         in files: [ServiceOwnershipModels.SourceFile]
     ) -> [ServiceOwnershipModels.ReferenceViolation] {
         var violations: [ServiceOwnershipModels.ReferenceViolation] = []
-        for file in files where featureOwner(of: file.path) == "Orders" {
+        for file in files {
+            guard let owner = featureOwner(of: file.path), owner != "Lookups" else {
+                continue
+            }
             let matches = DependencyConventionMatching.matches(
                 #"\bShared\s*(?:\(\s*\.lookupCatalog\b|<\s*LookupCatalog\s*>)"#,
                 in: file.contents

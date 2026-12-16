@@ -13,8 +13,13 @@ import Testing
 
 /// `RootFeature` 的單元測試，以 `TestStore` 驗證商品類別改名、新增、刪除與寫入失敗時，訂單與主檔如何同步
 @MainActor
+@Suite(.dependencies(TestEnvironment.fixDateEnvironment))
 struct RootFeatureLookupSyncTests {
 
+    // spectra-scenario: lookup-management / Rename a lookup item
+    // spectra-scenario: lookup-management / Renaming reaches every consumer once the write succeeds
+    // spectra-scenario: lookup-management / Renaming reaches every consumer once the write succeeds / renaming a category
+    // spectra-scenario: lookup-management / A rename never leaves the old name reachable
     /// 驗證商品類別改名時，含目標類別的訂單只替換該名稱，其餘類別保留，不含目標類別的訂單維持不變
     @Test
     func more_分類改名_同步更新多分類訂單() async {
@@ -48,23 +53,21 @@ struct RootFeatureLookupSyncTests {
         state.more.path[id: 0, case: \.lookupManagement]?.destination = .rename(
             LookupRenameFormFeature.State(originalName: "美妝")
         )
-        let renameKinds = LockIsolated<[LookupKind]>([])
+        let renameKinds = LockIsolated<[LookupManagedKind]>([])
+        let returnedCatalog = LookupCatalog(categories: ["服飾", "彩妝保養"])
         let store = TestStore(initialState: state) {
             RootFeature()
         } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
             $0.lookupService.renameItem = { kind, _ in
                 renameKinds.withValue {
                     $0.append(kind)
                 }
+                return returnedCatalog
             }
         }
         let rename = LookupItemRename(oldName: "美妝", newName: "彩妝保養")
-        let cascade = OrdersCascadeOperations.Request.lookupItemRenamed(
-            kind: .category,
-            rename: rename
-        )
+        let expectedOutcome = LookupRenameOutcome(rename: rename, catalog: returnedCatalog)
+        let cascade = OrdersCascadeRequest.lookupItemRenamed(kind: .category, rename: rename)
 
         // When
         await store.send(
@@ -87,7 +90,7 @@ struct RootFeatureLookupSyncTests {
             \.more.path[id: 0].lookupManagement.destination.presented.rename.delegate.saved
         ) {
             $0.more.path[id: 0, case: \.lookupManagement]?.destination = nil
-            $0.more.path[id: 0, case: \.lookupManagement]?.isFormSheetDismissing = true
+            $0.more.path[id: 0, case: \.lookupManagement]?.queue.isFormSheetDismissing = true
             $0.more.catalog.$catalog.withLock {
                 $0.categories = ["服飾", "彩妝保養"]
             }
@@ -101,7 +104,10 @@ struct RootFeatureLookupSyncTests {
                 $0 = [renamedMulti, renamedSingle, renamedCosmeticsOnly]
             }
         }
-        await store.receive(\.more.path[id: 0].lookupManagement.renameResponse.success, rename)
+        await store.receive(
+            \.more.path[id: 0].lookupManagement.renameResponse.success,
+            expectedOutcome
+        )
         await store.receive(\.more.path[id: 0].lookupManagement.delegate.itemRenamed, rename)
         await store.receive(\.more.delegate, .lookupItemRenamed(kind: .category, rename: rename))
         await store.receive(\.orders.rootRequest.cascade, cascade)
@@ -117,6 +123,8 @@ struct RootFeatureLookupSyncTests {
         await store.finish()
     }
 
+    // spectra-scenario: lookup-management / Adding inside the order editor is visible in management
+    // spectra-scenario: app-layer-boundaries / Cross-feature work goes through the root feature
     /// 驗證訂單編輯中新增類別時，寫入執行前目錄尚無該項目，寫入成功後才同步到表單與主檔管理頁
     @Test
     func orders_訂單編輯中新增分類_成功寫入儲存後同步至查詢管理() async {
@@ -124,7 +132,7 @@ struct RootFeatureLookupSyncTests {
         let state = RootFeatureTestSupport.makeIsolatedRootState(lookupKind: .category) {
             var rootState = RootFeature.State()
             rootState.orders.presentation.destination = .edit(
-                OrderEditFeature.State(id: UUID(0), currentDate: TestDependencies.fixedNow)
+                OrderEditFeature.State(id: UUID(0), currentDate: TestEnvironment.fixedNow)
             )
             return rootState
         }
@@ -140,12 +148,11 @@ struct RootFeatureLookupSyncTests {
         let store = TestStore(initialState: state) {
             RootFeature()
         } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
             $0.lookupService.addItem = { _, _ in
                 observedCategories.withValue {
                     $0.append(catalog.wrappedValue.categories)
                 }
+                return LookupCatalog(categories: ["手工藝品"])
             }
         }
 
@@ -198,6 +205,8 @@ struct RootFeatureLookupSyncTests {
         await store.finish()
     }
 
+    // spectra-scenario: lookup-management / Delete a lookup item
+    // spectra-scenario: lookup-management / Deleting removes the value from every consumer
     /// 驗證刪除商品類別成功後，訂單編輯的選項與主檔管理頁的清單都不再含該類別
     ///
     /// - Throws: 刪除前找不到待刪類別時由 `try #require` 丟出
@@ -213,12 +222,11 @@ struct RootFeatureLookupSyncTests {
         let store = TestStore(initialState: state) {
             RootFeature()
         } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
             $0.lookupService.removeItem = { kind, _ in
                 removeKinds.withValue {
                     $0.append(kind)
                 }
+                return LookupCatalog()
             }
         }
         try #require(store.state.orders.list.availableCategories.contains("待刪類別"))
@@ -240,7 +248,10 @@ struct RootFeatureLookupSyncTests {
         }
 
         // Then
-        await store.receive(\.more.path[id: 0].lookupManagement.deleteResponse.success, "待刪類別") {
+        await store.receive(
+            \.more.path[id: 0].lookupManagement.deleteResponse.success,
+            LookupCatalog()
+        ) {
             $0.more.catalog.$catalog.withLock {
                 $0.categories = []
             }
@@ -251,6 +262,9 @@ struct RootFeatureLookupSyncTests {
         await store.finish()
     }
 
+    // spectra-scenario: lookup-management / A failed operation leaves the list unchanged and shows a one-time notice
+    // spectra-scenario: lookup-management / A failed operation leaves the list unchanged and shows a one-time notice / failure notices per operation
+    // spectra-scenario: lookup-management / A failed rename rewrites no orders
     /// 驗證商品類別改名寫入失敗時，類別清單與訂單維持原樣，不送出改名的調整請求，並暫存寫入失敗的提示
     @Test
     func more_分類改名寫入失敗_保留訂單() async {
@@ -264,7 +278,7 @@ struct RootFeatureLookupSyncTests {
         state.more.path[id: 0, case: \.lookupManagement]?.destination = .rename(
             LookupRenameFormFeature.State(originalName: "服飾")
         )
-        let renameKinds = LockIsolated<[LookupKind]>([])
+        let renameKinds = LockIsolated<[LookupManagedKind]>([])
         let renameCalls = LockIsolated<[LookupItemRename]>([])
         let failingRename: LookupService.RenameItem = { kind, itemRename throws(PersistenceError) in
             renameKinds.withValue {
@@ -273,13 +287,11 @@ struct RootFeatureLookupSyncTests {
             renameCalls.withValue {
                 $0.append(itemRename)
             }
-            throw .saveFailed(underlying: TestDependencies.makeUnderlyingError(message: "boom"))
+            throw .saveFailed(underlying: TestErrors.makeUnderlyingError(message: "boom"))
         }
         let store = TestStore(initialState: state) {
             RootFeature()
         } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
             $0.lookupService.renameItem = failingRename
         }
 
@@ -302,10 +314,10 @@ struct RootFeatureLookupSyncTests {
             \.more.path[id: 0].lookupManagement.destination.presented.rename.delegate.saved
         ) {
             $0.more.path[id: 0, case: \.lookupManagement]?.destination = nil
-            $0.more.path[id: 0, case: \.lookupManagement]?.isFormSheetDismissing = true
+            $0.more.path[id: 0, case: \.lookupManagement]?.queue.isFormSheetDismissing = true
         }
         await store.receive(\.more.path[id: 0].lookupManagement.renameResponse.failure) {
-            $0.more.path[id: 0, case: \.lookupManagement]?.pendingNotice = .rename
+            $0.more.path[id: 0, case: \.lookupManagement]?.queue.pendingNotice = .rename
         }
         #expect(renameKinds.value == [.category])
         #expect(store.state.more.path[id: 0, case: \.lookupManagement]?.items == ["服飾"])

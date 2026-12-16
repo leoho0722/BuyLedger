@@ -8,6 +8,7 @@
 import XCTest
 
 /// 訂單清單頁的 Page Object
+@MainActor
 struct OrdersScreen {
 
     // MARK: - Properties
@@ -18,7 +19,6 @@ struct OrdersScreen {
 
 // MARK: - Computed Properties
 
-@MainActor
 extension OrdersScreen {
 
     /// regular 版面的付款方式入口
@@ -89,7 +89,6 @@ extension OrdersScreen {
 
 // MARK: - Internal Method
 
-@MainActor
 extension OrdersScreen {
 
     /// 等待訂單清單的載入失敗狀態出現
@@ -217,36 +216,32 @@ extension OrdersScreen {
     /// - Returns: 是否至少有一筆可互動的訂單列
     func hasHittableOrderRow(timeout: TimeInterval = 10) -> Bool {
         Polling.wait(timeout: timeout) {
-            orderRows.allElementsBoundByIndex.contains { $0.isHittableOnScreen }
+            orderRows.allElementsBoundByIndex.contains {
+                $0.isHittableOnScreen
+            }
         }
     }
 
     /// 切到訂單分頁，等待目前的前景內容、空狀態、失敗或已推入詳情就緒
     ///
     /// - Parameters:
-    ///   - app: 受測 App
     ///   - file: 失敗時回報的檔案位置
     ///   - line: 失敗時回報的行號
     /// - Returns: 已進入前景的訂單畫面
     /// - Throws: 分頁無法切換或目的地未就緒時丟出測試錯誤
     @discardableResult
-    static func open(
-        in app: XCUIApplication,
-        file: StaticString = #filePath,
-        line: UInt = #line
-    ) throws(UITestError) -> OrdersScreen {
-        let screen = OrdersScreen(app: app)
-        if !screen.isForegroundReady {
+    func open(file: StaticString = #filePath, line: UInt = #line) throws(UITestError) -> Self {
+        if !isForegroundReady {
             try AppNavigator(app: app).tapRootTab(.orders, file: file, line: line)
         }
-        let isReady = Polling.wait(timeout: 10) { screen.isForegroundReady }
+        let isReady = Polling.wait(timeout: 10) { isForegroundReady }
         guard isReady else {
             try app.stopWithDiagnostics("訂單分頁的前景內容未就緒", file: file, line: line)
         }
-        return screen
+        return self
     }
 
-    /// 目前路徑投影到畫面的訂單識別碼，連續三次取樣相同才回傳
+    /// 讀取目前路徑投影到畫面的訂單識別碼，連續三次取樣相同才回傳
     ///
     /// - Returns: 穩定的訂單識別碼；逾時時回傳最後一次取樣
     /// - Note: 詳情根的值是顯示中的訂單識別碼；只見清單或詳情空狀態時為空字串；三者都不存在時為 `nil`
@@ -258,7 +253,15 @@ extension OrdersScreen {
         var projection: String?
         var stableSamples = 0
         _ = Polling.wait(timeout: 5, interval: 0.25) { // 逾時仍保留最後取樣，由呼叫端的預期值斷言判定
-            let current = currentPathProjection
+            // 詳情根的值；只見清單或詳情空狀態時為空字串，都不存在時為缺值
+            let current: String?
+            let detailRoot = detailRootElements.firstMatch
+            if detailRoot.exists {
+                current = detailRoot.value as? String
+            } else {
+                let listRoot = listRootElements.firstMatch
+                current = listRoot.exists || detailEmptyStateElement.exists ? "" : nil
+            }
             stableSamples = previous == .some(current) ? stableSamples + 1 : 1
             previous = current
             projection = current
@@ -274,14 +277,14 @@ extension OrdersScreen {
         filterTrigger.label
     }
 
-    /// regular 版面類別觸發鈕目前的標題，例如「類別：2 項」
+    /// 讀取 regular 版面類別觸發鈕目前的標題，例如「類別：2 項」
     ///
     /// - Returns: 入口元素目前的可及性標籤
     func categoryTriggerLabel() -> String {
         categoryTrigger.label
     }
 
-    /// regular 版面付款方式 Menu 目前的標題，例如「付款方式：信用卡」
+    /// 讀取 regular 版面付款方式 Menu 目前的標題，例如「付款方式：信用卡」
     ///
     /// - Returns: 入口元素目前的可及性標籤
     func paymentMethodTriggerLabel() -> String {
@@ -529,6 +532,34 @@ extension OrdersScreen {
         app.descendants(matching: .any)[BLAccessibilityID.Orders.row(orderID: orderID)]
     }
 
+    /// 取窄版清單由新到舊的第 `index` 個日期區段標題
+    ///
+    /// - Parameter index: 日期區段序位，0 起算
+    /// - Returns: 對應的日期區段標題元素，標題文字在元素的 `label`
+    func dateHeader(index: Int) -> XCUIElement {
+        app.descendants(matching: .any)[BLAccessibilityID.Orders.dateHeader(index: index)]
+            .firstMatch
+    }
+
+    /// 取訂單列所屬的日期區段標題序位
+    ///
+    /// - Parameter orderID: 訂單編號
+    /// - Returns: 位於該訂單列上方、離它最近的日期區段標題序位；找不到列、框線無效或列上方沒有標題時為 `nil`
+    /// - Note: 標題與訂單列在清單內是同層的列，歸屬依畫面由上而下的位置判定，只適用窄版清單
+    func dateHeaderIndex(containingOrderID orderID: String) -> Int? {
+        guard let rowFrame = orderRow(orderID: orderID).snapshotFrame else {
+            return nil
+        }
+        var owningIndex: Int?
+        var index = 0
+        while let headerFrame = dateHeader(index: index).snapshotFrame,
+              headerFrame.minY <= rowFrame.minY {
+            owningIndex = index
+            index += 1
+        }
+        return owningIndex
+    }
+
     /// 開啟整合篩選 sheet (compact 版面工具列入口)
     ///
     /// - Parameters:
@@ -757,7 +788,7 @@ extension OrdersScreen {
 
 extension OrdersScreen: ScreenProtocol {
 
-    /// 判定訂單清單已就緒的根 identifier (清單捲動容器)
+    /// 訂單清單捲動容器的識別碼，取自 `BLAccessibilityID.Orders.listRoot`
     var rootIdentifier: String {
         BLAccessibilityID.Orders.listRoot
     }
@@ -765,7 +796,6 @@ extension OrdersScreen: ScreenProtocol {
 
 // MARK: - Private Method
 
-@MainActor
 private extension OrdersScreen {
 
     /// 訂單清單根元素的完整查詢，保留重複根的計數
@@ -825,18 +855,10 @@ private extension OrdersScreen {
         }
         return hasHittableOrderRow(timeout: 0)
             || queries.contains {
-                $0.allElementsBoundByIndex.contains { $0.isHittableOnScreen }
+                $0.allElementsBoundByIndex.contains {
+                    $0.isHittableOnScreen
+                }
             }
-    }
-
-    /// 單次讀取路徑投影：詳情根的值、清單或空狀態可見時的空字串，或都不存在時的缺值
-    var currentPathProjection: String? {
-        let detailRoot = detailRootElements.firstMatch
-        if detailRoot.exists {
-            return detailRoot.value as? String
-        }
-        let listRoot = listRootElements.firstMatch
-        return listRoot.exists || detailEmptyStateElement.exists ? "" : nil
     }
 
     /// 依元素類型取得新增訂單按鈕的完整查詢

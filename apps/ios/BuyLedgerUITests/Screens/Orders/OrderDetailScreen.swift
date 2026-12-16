@@ -8,6 +8,7 @@
 import XCTest
 
 /// 訂單詳情頁的 Page Object
+@MainActor
 struct OrderDetailScreen {
 
     // MARK: - Properties
@@ -18,7 +19,6 @@ struct OrderDetailScreen {
 
 // MARK: - Computed Properties
 
-@MainActor
 extension OrderDetailScreen {
 
     /// 詳情導覽列的更多操作按鈕
@@ -34,7 +34,6 @@ extension OrderDetailScreen {
 
 // MARK: - Internal Method
 
-@MainActor
 extension OrderDetailScreen {
 
     /// 取得指定種類的詳情財務摘要卡
@@ -45,7 +44,7 @@ extension OrderDetailScreen {
         app.descendants(matching: .any)[BLAccessibilityID.Orders.detailSummaryTile(tile)]
     }
 
-    /// 詳情根元素目前顯示的訂單識別碼
+    /// 讀取詳情根元素目前顯示的訂單識別碼
     ///
     /// - Returns: 詳情根的可及性值；根元素不存在或沒有值時為缺值
     func displayedOrderID() -> String? {
@@ -177,6 +176,16 @@ extension OrderDetailScreen {
         app.alertDismissed(timeout: timeout)
     }
 
+    /// 確認刪除目前的訂單
+    ///
+    /// - Parameters:
+    ///   - file: 失敗時回報的檔案位置
+    ///   - line: 失敗時回報的行號
+    /// - Throws: 刪除確認的按鈕無法操作時丟出測試錯誤
+    func confirmDelete(file: StaticString = #filePath, line: UInt = #line) throws(UITestError) {
+        try app.tapAlertButton(label: "刪除", file: file, line: line)
+    }
+
     /// 點刪除確認 alert 的取消按鈕
     ///
     /// - Parameters:
@@ -192,7 +201,7 @@ extension OrderDetailScreen {
 
 extension OrderDetailScreen: ScreenProtocol {
 
-    /// 判定詳情頁已就緒的根 identifier (詳情捲動容器)
+    /// 詳情頁捲動容器的識別碼，取自 `BLAccessibilityID.Orders.detailRoot`
     var rootIdentifier: String {
         BLAccessibilityID.Orders.detailRoot
     }

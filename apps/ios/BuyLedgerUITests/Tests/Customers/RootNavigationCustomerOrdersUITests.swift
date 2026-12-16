@@ -14,7 +14,7 @@ final class RootNavigationCustomerOrdersUITests: BLUITestCase {
     // MARK: - Properties
 
     /// customerRanking 種子中累計消費最高的客戶名稱
-    private static let topCustomerName = "林書宇"
+    private let topCustomerName = "林書宇"
 
     /// 驗證有客戶排行資料時點選最高消費客戶列，切到訂單頁且清單就緒
     ///
@@ -22,17 +22,14 @@ final class RootNavigationCustomerOrdersUITests: BLUITestCase {
     func testCustomerTapped_有客戶排行資料_切到訂單清單() throws {
         // Given
         let app = try launch(LaunchOptions(seed: .customerRanking))
-        let customers = try CustomersScreen.open(in: app)
+        let customers = try CustomersScreen(app: app).open()
 
         // When
-        try customers.tapCustomer(customerName: Self.topCustomerName)
+        try customers.tapCustomer(customerName: topCustomerName)
 
         // Then
         let orders = OrdersScreen(app: app)
-        XCTAssertTrue(
-            orders.waitUntilReady(),
-            "點客戶「\(Self.topCustomerName)」後訂單清單未就緒"
-        )
+        XCTAssertTrue(orders.waitUntilReady(), "點客戶「\(topCustomerName)」後訂單清單未就緒")
     }
 
     /// 驗證 AX5 最大字級下仍可捲動並點選客戶列，切到該客戶的訂單
@@ -45,17 +42,13 @@ final class RootNavigationCustomerOrdersUITests: BLUITestCase {
             contentSizeCategory: .accessibilityExtraExtraExtraLarge
         )
         let app = try launch(options)
-        let customers = try CustomersScreen.open(in: app)
+        let customers = try CustomersScreen(app: app).open()
 
         // When
-        try customers.tapCustomer(customerName: Self.topCustomerName)
+        try customers.tapCustomer(customerName: topCustomerName)
 
         // Then
         let orders = OrdersScreen(app: app)
-        XCTAssertTrue(
-            orders.waitUntilReady(),
-            "AX5 字級下點客戶「\(Self.topCustomerName)」後訂單清單未就緒"
-        )
+        XCTAssertTrue(orders.waitUntilReady(), "AX5 字級下點客戶「\(topCustomerName)」後訂單清單未就緒")
     }
 }
-

@@ -17,7 +17,7 @@ final class FxInputFocusUITests: BLUITestCase {
     func testFocusAmountFromLeft_輸入5_取代預設金額() throws {
         // Given
         let app = try launch(LaunchOptions(seed: .empty))
-        let fx = try FxScreen.open(in: app)
+        let fx = try FxScreen(app: app).open()
         try fx.focusAmountFromLeft()
 
         // When
@@ -43,7 +43,7 @@ final class FxInputFocusUITests: BLUITestCase {
     func testFocusAmountFromLeft_只聚焦不輸入_收鍵盤後還原預設金額() throws {
         // Given
         let app = try launch(LaunchOptions(seed: .empty))
-        let fx = try FxScreen.open(in: app)
+        let fx = try FxScreen(app: app).open()
 
         // When
         try fx.focusAmountFromLeft()
@@ -59,13 +59,14 @@ final class FxInputFocusUITests: BLUITestCase {
         XCTAssertEqual(finalValue, "150000", "未輸入就失焦應還原預設金額")
     }
 
+    // spectra-scenario: text-input-ergonomics / An outside value change replaces the field text
     /// 驗證未聚焦時點 50000 快捷金額按鈕，金額欄直接顯示 50000，不經過聚焦清空流程
     ///
     /// - Throws: 必要的 UI 操作或前置條件失敗時丟出 UITestError.stopped
     func testQuickAmountTapped_未聚焦時點按鈕_金額欄顯示該金額() throws {
         // Given
         let app = try launch(LaunchOptions(seed: .empty))
-        let fx = try FxScreen.open(in: app)
+        let fx = try FxScreen(app: app).open()
 
         // When
         try fx.tapPresetAmount("50000")

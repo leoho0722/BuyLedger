@@ -50,14 +50,8 @@ struct OrderDraft: Equatable, Sendable {
     /// 外國國內運費草稿 (TWD)
     var foreignDomesticShipping: Decimal
 
-    /// 刷卡手續費比例草稿 (0–1，例如 0.015 = 1.5%)
-    var cardFeeRate: Decimal
-
-    /// 平台手續費比例草稿 (0–1，例如 0.03 = 3%)
-    var platformFeeRate: Decimal
-
-    /// 金流手續費比例草稿 (0–1)
-    var paymentFeeRate: Decimal
+    /// 費用清單草稿；訂單來源或付款方式帶入的費用與其他成本都在這裡，同名費用只有一筆
+    var feeEntries: [OrderFeeEntry]
 
     /// 商品明細草稿；可在編輯表單內新增、刪除、修改
     var items: [LedgerOrderItem]
@@ -88,7 +82,13 @@ struct OrderDraft: Equatable, Sendable {
     ///   - original: 要編輯的訂單；`nil` 表示新訂單
     ///   - currentDate: 新訂單的預設日期
     ///   - defaultCurrency: 新訂單的預設幣別；既有訂單沿用原幣別
-    init(original: LedgerOrder?, currentDate: Date, defaultCurrency: CurrencyCode = .twd) {
+    ///   - feeItems: 費用項目主檔；新訂單依它帶入自動帶入的項目，既有訂單沿用訂單的費用
+    init(
+        original: LedgerOrder?,
+        currentDate: Date,
+        defaultCurrency: CurrencyCode = .twd,
+        feeItems: [FeeItemInfo] = []
+    ) {
         self.customerName = original?.customer.name ?? ""
         self.orderSource = original?.orderSource ?? ""
         self.categories = original?.categories ?? []
@@ -101,9 +101,8 @@ struct OrderDraft: Equatable, Sendable {
         self.domesticShipping = original?.domesticShipping ?? 0
         self.internationalShipping = original?.internationalShipping ?? 0
         self.foreignDomesticShipping = original?.foreignDomesticShipping ?? 0
-        self.cardFeeRate = original?.cardFeeRate ?? 0
-        self.platformFeeRate = original?.platformFeeRate ?? 0
-        self.paymentFeeRate = original?.paymentFeeRate ?? 0
+        self.feeEntries = original?.feeEntries
+            ?? OrderFeeEntryResolver.newOrderEntries(feeItems: feeItems)
         self.items = original?.items ?? []
         self.notes = original?.notes ?? ""
         self.date = original?.date ?? currentDate

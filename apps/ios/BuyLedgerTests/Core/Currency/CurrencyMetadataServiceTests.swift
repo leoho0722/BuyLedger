@@ -25,7 +25,7 @@ struct CurrencyMetadataServiceTests {
             database: database,
             httpClient: httpClient,
             apiKey: "network-test-fake-key\u{0000}",
-            now: TestDependencies.fixedNow
+            now: TestEnvironment.fixedNow
         )
         var actualError: CurrencyMetadataServiceError?
 
@@ -73,7 +73,7 @@ struct CurrencyMetadataServiceTests {
             database: database,
             httpClient: httpClient,
             apiKey: key,
-            now: TestDependencies.fixedNow
+            now: TestEnvironment.fixedNow
         )
 
         // When
@@ -106,7 +106,7 @@ struct CurrencyMetadataServiceTests {
             database: BuyLedgerDatabaseTestSupport.makeInMemoryDatabase(),
             httpClient: httpClient,
             apiKey: "network-test-key",
-            now: TestDependencies.fixedNow
+            now: TestEnvironment.fixedNow
         )
         var actualError: CurrencyMetadataServiceError?
 
@@ -148,7 +148,7 @@ struct CurrencyMetadataServiceTests {
             database: BuyLedgerDatabaseTestSupport.makeInMemoryDatabase(),
             httpClient: httpClient,
             apiKey: "network-test-key",
-            now: TestDependencies.fixedNow
+            now: TestEnvironment.fixedNow
         )
         var actualError: CurrencyMetadataServiceError?
 

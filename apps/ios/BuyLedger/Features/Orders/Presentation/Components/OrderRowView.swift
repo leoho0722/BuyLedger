@@ -88,9 +88,11 @@ private extension OrderRowView {
 
     /// 列表使用的短日期文字
     var dateText: some View {
-        Text(OrderFormatters.shortDate(order.date, locale: locale))
-            .blTextStyle(.caption)
-            .foregroundStyle(.blSecondaryLabel)
+        Text(
+            order.date.formatted(.dateTime.month(.defaultDigits).day(.defaultDigits).locale(locale))
+        )
+        .blTextStyle(.caption)
+        .foregroundStyle(.blSecondaryLabel)
     }
 
     /// 訂單的商品摘要，每項商品一行
@@ -117,22 +119,26 @@ private extension OrderRowView {
                 BLStatusPill(order.status.title, tone: order.status.tone)
 
                 // 金額已放入 `accessibilityValue`，避免重複朗讀
-                Text(OrderFormatters.twd(summary.revenue, locale: locale))
+                Text(summary.revenue.formatted(.twd(locale: locale)))
                     .font(BLTypographyStyle.subhead.font.weight(.semibold))
                     .monospacedDigit()
                     .accessibilityHidden(true)
 
-                Text(OrderFormatters.signedTWD(summary.profit, locale: locale))
-                    .font(BLTypographyStyle.caption.font.weight(.semibold))
-                    .foregroundStyle(summary.profit >= 0 ? .blGreen : .blRed)
-                    .monospacedDigit()
-                    .accessibilityHidden(true)
+                Text(
+                    summary.profit.formatted(
+                        .twd(locale: locale).sign(strategy: .always(showZero: true))
+                    )
+                )
+                .font(BLTypographyStyle.caption.font.weight(.semibold))
+                .foregroundStyle(summary.profit >= 0 ? .blGreen : .blRed)
+                .monospacedDigit()
+                .accessibilityHidden(true)
             }
 
         case .chargedAmount:
             VStack(alignment: .trailing, spacing: BLSpacing.extraSmall) {
                 // 金額已放入 `accessibilityValue`，避免重複朗讀
-                Text(OrderFormatters.twd(order.chargedAmount, locale: locale))
+                Text(order.chargedAmount.formatted(.twd(locale: locale)))
                     .font(BLTypographyStyle.subhead.font.weight(.semibold))
                     .monospacedDigit()
                     .accessibilityHidden(true)
@@ -166,22 +172,17 @@ private extension OrderRowView {
 
     /// 類別 tag 顯示文字；沒有有效類別時為空字串
     var categoriesTagText: String {
-        OrderFormatters.categoriesTagText(for: order.categories)
+        order.categories.formatted(.ideographicCommaList(omitsBlank: true))
     }
 
     /// 合併列朗讀的關鍵數值
     var accessibilityValueText: String {
         switch trailing {
         case .statusAndProfit:
-            let summary = order.summary
-            return OrderFormatters.revenueAndProfitText(
-                revenue: summary.revenue,
-                profit: summary.profit,
-                locale: locale
-            )
+            return RevenueAndProfitFormatStyle(locale: locale).format(order.summary)
 
         case .chargedAmount:
-            return OrderFormatters.twd(order.chargedAmount, locale: locale)
+            return order.chargedAmount.formatted(.twd(locale: locale))
         }
     }
 }

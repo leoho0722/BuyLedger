@@ -13,11 +13,19 @@ import Testing
 /// `BLNumberFieldDraft` 的單元測試
 struct BLNumberFieldDraftTests {
 
+    // MARK: - Properties
+
+    /// 固定美式小數點且不加千分位的測試格式
+    private let numberFormat: Decimal.FormatStyle = .number
+        .locale(Locale(identifier: "en_US_POSIX"))
+        .grouping(.never)
+        .precision(.fractionLength(0...2))
+
     /// 驗證初始化當下已有格式化文字，首幀不必等候畫面出現
     @Test
     func init_固定兩位小數_首幀顯示格式化金額() {
         // Given
-        let format = Self.numberFormat.precision(.fractionLength(2))
+        let format = numberFormat.precision(.fractionLength(2))
 
         // When
         let draft = BLNumberFieldDraft(value: 2500, format: format)
@@ -32,7 +40,7 @@ struct BLNumberFieldDraftTests {
     @Test(arguments: [Decimal(0), Decimal(2500), Decimal(80000)])
     func setFocused_不同既有金額_清空草稿(value: Decimal) {
         // Given
-        let format = Self.numberFormat
+        let format = numberFormat
         var draft = BLNumberFieldDraft(value: value, format: format)
 
         // When
@@ -48,7 +56,7 @@ struct BLNumberFieldDraftTests {
     @Test(arguments: [Decimal(0), Decimal(2500), Decimal(80000)])
     func updateText_聚焦後刪空_未寫回過不要求還原(value: Decimal) {
         // Given
-        let format = Self.numberFormat
+        let format = numberFormat
         var draft = BLNumberFieldDraft(value: value, format: format)
         draft.setFocused(true, value: value, format: format)
 
@@ -66,7 +74,7 @@ struct BLNumberFieldDraftTests {
     @Test(arguments: BlurScenario.scenarios)
     func setFocused_未輸入即失焦_還原格式(scenario: BlurScenario) {
         // Given
-        let format = Self.numberFormat.precision(.fractionLength(2))
+        let format = numberFormat.precision(.fractionLength(2))
         var draft = BLNumberFieldDraft(value: scenario.value, format: format)
         draft.setFocused(true, value: scenario.value, format: format)
 
@@ -83,7 +91,7 @@ struct BLNumberFieldDraftTests {
     @Test(arguments: BlurScenario.scenarios)
     func updateText_未輸入即失焦後重複顯示文字_不要求寫回(scenario: BlurScenario) {
         // Given
-        let format = Self.numberFormat.precision(.fractionLength(2))
+        let format = numberFormat.precision(.fractionLength(2))
         var draft = BLNumberFieldDraft(value: scenario.value, format: format)
         draft.setFocused(true, value: scenario.value, format: format)
         draft.setFocused(false, value: scenario.value, format: format)
@@ -100,7 +108,7 @@ struct BLNumberFieldDraftTests {
     @Test
     func setFocused_聚焦中再次通知_保留輸入草稿() {
         // Given
-        let format = Self.numberFormat
+        let format = numberFormat
         var draft = BLNumberFieldDraft(value: 2500, format: format)
         draft.setFocused(true, value: 2500, format: format)
         _ = draft.updateText("12.", format: format)
@@ -117,7 +125,7 @@ struct BLNumberFieldDraftTests {
     @Test
     func setFocused_再次聚焦_清空草稿() {
         // Given
-        let format = Self.numberFormat
+        let format = numberFormat
         var draft = BLNumberFieldDraft(value: 2500, format: format)
         draft.setFocused(true, value: 2500, format: format)
         _ = draft.updateText("1", format: format)
@@ -135,7 +143,7 @@ struct BLNumberFieldDraftTests {
     @Test
     func setFocused_再次聚焦_更新刪空時的還原金額() {
         // Given
-        let format = Self.numberFormat
+        let format = numberFormat
         var draft = BLNumberFieldDraft(value: 2500, format: format)
         draft.setFocused(true, value: 2500, format: format)
         _ = draft.updateText("1", format: format)
@@ -156,7 +164,7 @@ struct BLNumberFieldDraftTests {
     @Test
     func setFocused_上一輪曾寫回_新一輪未輸入不要求還原() {
         // Given
-        let format = Self.numberFormat
+        let format = numberFormat
         var draft = BLNumberFieldDraft(value: 2500, format: format)
         draft.setFocused(true, value: 2500, format: format)
         _ = draft.updateText("1", format: format)
@@ -176,7 +184,7 @@ struct BLNumberFieldDraftTests {
     @Test
     func setFocused_未收到聚焦通知就失焦_依格式顯示() {
         // Given
-        let format = Self.numberFormat.precision(.fractionLength(2))
+        let format = numberFormat.precision(.fractionLength(2))
         var draft = BLNumberFieldDraft(value: 0, format: format)
         _ = draft.updateText("12.3", format: format)
         draft.recordWrittenValue(Decimal(sign: .plus, exponent: -1, significand: 123))
@@ -196,7 +204,7 @@ struct BLNumberFieldDraftTests {
     @Test
     func setFocused_焦點先於外部改值_聚焦後為空() {
         // Given
-        let format = Self.numberFormat
+        let format = numberFormat
         var draft = BLNumberFieldDraft(value: 150000, format: format)
         draft.setFocused(true, value: 50000, format: format)
 
@@ -211,7 +219,7 @@ struct BLNumberFieldDraftTests {
     @Test
     func setFocused_外部改值先於焦點_聚焦後為空() {
         // Given
-        let format = Self.numberFormat
+        let format = numberFormat
         var draft = BLNumberFieldDraft(value: 150000, format: format)
         draft.synchronizeValue(50000, format: format)
 
@@ -222,13 +230,15 @@ struct BLNumberFieldDraftTests {
         #expect(draft.text == "")
     }
 
+    // spectra-scenario: text-input-ergonomics / Fraction digits follow the field's format
+    // spectra-scenario: text-input-ergonomics / Fraction digits follow the field's format / Parsing outcomes stay the same
     /// 驗證整數、小數與無效輸入的情境，解析出預期金額，輸入中保留使用者的原文且不提早格式化
     ///
     /// - Parameter scenario: 原始金額、文字、格式與字面值預期
     @Test(arguments: InputScenario.scenarios)
     func updateText_整數小數與無效輸入_解析出預期金額且保留原文(scenario: InputScenario) {
         // Given
-        let format = Self.numberFormat.precision(.fractionLength(scenario.fractionLength))
+        let format = numberFormat.precision(.fractionLength(scenario.fractionLength))
         var draft = BLNumberFieldDraft(value: scenario.initialValue, format: format)
         draft.setFocused(true, value: scenario.initialValue, format: format)
 
@@ -240,13 +250,15 @@ struct BLNumberFieldDraftTests {
         #expect(draft.text == scenario.input)
     }
 
+    // spectra-scenario: text-input-ergonomics / Fraction digits follow the field's format
+    // spectra-scenario: text-input-ergonomics / Fraction digits follow the field's format / Parsing outcomes stay the same
     /// 驗證整數、小數與無效輸入的情境寫回讀回值後失焦，欄位依讀回值顯示格式化文字
     ///
     /// - Parameter scenario: 原始金額、文字、格式與字面值預期
     @Test(arguments: InputScenario.scenarios)
     func setFocused_整數小數與無效輸入_寫回讀回值後失焦依讀回值顯示(scenario: InputScenario) {
         // Given
-        let format = Self.numberFormat.precision(.fractionLength(scenario.fractionLength))
+        let format = numberFormat.precision(.fractionLength(scenario.fractionLength))
         var draft = BLNumberFieldDraft(value: scenario.initialValue, format: format)
         draft.setFocused(true, value: scenario.initialValue, format: format)
         _ = draft.updateText(scenario.input, format: format)
@@ -267,7 +279,7 @@ struct BLNumberFieldDraftTests {
     @Test(arguments: InputScenario.scenarios)
     func synchronizeValue_整數小數與無效輸入_讀回值一致不重設(scenario: InputScenario) {
         // Given
-        let format = Self.numberFormat.precision(.fractionLength(scenario.fractionLength))
+        let format = numberFormat.precision(.fractionLength(scenario.fractionLength))
         var draft = BLNumberFieldDraft(value: scenario.initialValue, format: format)
         draft.setFocused(true, value: scenario.initialValue, format: format)
         _ = draft.updateText(scenario.input, format: format)
@@ -286,7 +298,7 @@ struct BLNumberFieldDraftTests {
     @Test
     func updateText_輸入中途小數點_保留原文並解析整數() {
         // Given
-        let format = Self.numberFormat
+        let format = numberFormat
         var draft = BLNumberFieldDraft(value: 0, format: format)
         draft.setFocused(true, value: 0, format: format)
 
@@ -302,7 +314,7 @@ struct BLNumberFieldDraftTests {
     @Test
     func updateText_同一草稿重複寫入_不再次要求寫回() {
         // Given
-        let format = Self.numberFormat
+        let format = numberFormat
         var draft = BLNumberFieldDraft(value: 0, format: format)
         draft.setFocused(true, value: 0, format: format)
         _ = draft.updateText("1000", format: format)
@@ -320,7 +332,7 @@ struct BLNumberFieldDraftTests {
     @Test
     func updateText_輸入後全部刪除_要求還原聚焦金額() {
         // Given
-        let format = Self.numberFormat
+        let format = numberFormat
         var draft = BLNumberFieldDraft(value: 2500, format: format)
         draft.setFocused(true, value: 2500, format: format)
         _ = draft.updateText("1", format: format)
@@ -338,7 +350,7 @@ struct BLNumberFieldDraftTests {
     @Test
     func updateText_無效輸入後全部刪除_不要求還原() {
         // Given
-        let format = Self.numberFormat
+        let format = numberFormat
         var draft = BLNumberFieldDraft(value: 80000, format: format)
         draft.setFocused(true, value: 80000, format: format)
         let invalidValue = draft.updateText("abc", format: format)
@@ -356,7 +368,7 @@ struct BLNumberFieldDraftTests {
     @Test
     func updateText_刪空還原後重複通知_不重複寫回() {
         // Given
-        let format = Self.numberFormat
+        let format = numberFormat
         var draft = BLNumberFieldDraft(value: 2500, format: format)
         draft.setFocused(true, value: 2500, format: format)
         _ = draft.updateText("1", format: format)
@@ -376,7 +388,7 @@ struct BLNumberFieldDraftTests {
     @Test
     func synchronizeValue_刪空還原後同值通知_不重設() {
         // Given
-        let format = Self.numberFormat
+        let format = numberFormat
         var draft = BLNumberFieldDraft(value: 2500, format: format)
         draft.setFocused(true, value: 2500, format: format)
         _ = draft.updateText("1", format: format)
@@ -396,7 +408,7 @@ struct BLNumberFieldDraftTests {
     @Test
     func recordWrittenValue_上限使讀回值不同_輸入中保留原文() {
         // Given
-        let format = Self.numberFormat.precision(.fractionLength(0))
+        let format = numberFormat.precision(.fractionLength(0))
         var draft = BLNumberFieldDraft(value: 500, format: format)
         draft.setFocused(true, value: 500, format: format)
         let requestedValue = draft.updateText("5000", format: format)
@@ -413,7 +425,7 @@ struct BLNumberFieldDraftTests {
     @Test
     func synchronizeValue_上限讀回值與最後讀回值相同_不重設草稿() {
         // Given
-        let format = Self.numberFormat.precision(.fractionLength(0))
+        let format = numberFormat.precision(.fractionLength(0))
         var draft = BLNumberFieldDraft(value: 500, format: format)
         draft.setFocused(true, value: 500, format: format)
         _ = draft.updateText("5000", format: format)
@@ -431,7 +443,7 @@ struct BLNumberFieldDraftTests {
     @Test
     func setFocused_上限讀回值_失焦後顯示上限() {
         // Given
-        let format = Self.numberFormat.precision(.fractionLength(0))
+        let format = numberFormat.precision(.fractionLength(0))
         var draft = BLNumberFieldDraft(value: 500, format: format)
         draft.setFocused(true, value: 500, format: format)
         _ = draft.updateText("5000", format: format)
@@ -448,7 +460,7 @@ struct BLNumberFieldDraftTests {
     @Test
     func synchronizeValue_與讀回值相同_不重設草稿() {
         // Given
-        let format = Self.numberFormat
+        let format = numberFormat
         var draft = BLNumberFieldDraft(value: 0, format: format)
         draft.setFocused(true, value: 0, format: format)
         _ = draft.updateText("12.", format: format)
@@ -462,13 +474,14 @@ struct BLNumberFieldDraftTests {
         #expect(draft.text == "12.")
     }
 
+    // spectra-scenario: text-input-ergonomics / An outside value change replaces the field text
     /// 驗證不論是否聚焦，外部不同金額都立即以原格式取代草稿
     ///
     /// - Parameter isFocused: 外部改值時是否正在編輯
     @Test(arguments: [true, false])
     func synchronizeValue_外部改為不同金額_依格式重設草稿(isFocused: Bool) {
         // Given
-        let format = Self.numberFormat.precision(.fractionLength(2))
+        let format = numberFormat.precision(.fractionLength(2))
         var draft = BLNumberFieldDraft(value: 150000, format: format)
         draft.setFocused(isFocused, value: 150000, format: format)
 
@@ -486,7 +499,7 @@ struct BLNumberFieldDraftTests {
     @Test(arguments: [true, false])
     func synchronizeValue_同一外部金額重複通知_不重設草稿(isFocused: Bool) {
         // Given
-        let format = Self.numberFormat.precision(.fractionLength(2))
+        let format = numberFormat.precision(.fractionLength(2))
         var draft = BLNumberFieldDraft(value: 150000, format: format)
         draft.setFocused(isFocused, value: 150000, format: format)
         draft.synchronizeValue(50000, format: format)
@@ -502,7 +515,7 @@ struct BLNumberFieldDraftTests {
     @Test
     func updateText_外部改值前未寫回_刪空不要求還原() {
         // Given
-        let format = Self.numberFormat
+        let format = numberFormat
         var draft = BLNumberFieldDraft(value: 150000, format: format)
         draft.setFocused(true, value: 150000, format: format)
         draft.synchronizeValue(50000, format: format)
@@ -519,7 +532,7 @@ struct BLNumberFieldDraftTests {
     @Test
     func updateText_寫回後外部改值_刪空還原聚焦快照() {
         // Given
-        let format = Self.numberFormat
+        let format = numberFormat
         var draft = BLNumberFieldDraft(value: 150000, format: format)
         draft.setFocused(true, value: 150000, format: format)
         _ = draft.updateText("1", format: format)
@@ -537,7 +550,7 @@ struct BLNumberFieldDraftTests {
     @Test
     func updateText_德國地區逗號小數_解析為相同數值() {
         // Given
-        let format = Self.numberFormat.locale(Locale(identifier: "de_DE"))
+        let format = numberFormat.locale(Locale(identifier: "de_DE"))
         var draft = BLNumberFieldDraft(value: 0, format: format)
         draft.setFocused(true, value: 0, format: format)
 
@@ -552,7 +565,7 @@ struct BLNumberFieldDraftTests {
     @Test
     func setFocused_德國地區逗號小數_失焦後顯示逗號() {
         // Given
-        let format = Self.numberFormat.locale(Locale(identifier: "de_DE"))
+        let format = numberFormat.locale(Locale(identifier: "de_DE"))
         let readBackValue = Decimal(sign: .plus, exponent: -1, significand: 228)
         var draft = BLNumberFieldDraft(value: 0, format: format)
         draft.setFocused(true, value: 0, format: format)
@@ -675,18 +688,5 @@ extension BLNumberFieldDraftTests {
 
         /// 失焦後應顯示的格式化文字
         let expectedDisplay: String
-    }
-}
-
-// MARK: - Private Method
-
-private extension BLNumberFieldDraftTests {
-
-    /// 固定美式小數點且不加千分位的測試格式
-    static var numberFormat: Decimal.FormatStyle {
-        .number
-            .locale(Locale(identifier: "en_US_POSIX"))
-            .grouping(.never)
-            .precision(.fractionLength(0...2))
     }
 }

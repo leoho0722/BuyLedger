@@ -101,6 +101,7 @@ extension BuyLedgerDatabase: BuyLedgerDatabaseProtocol {
         _ body: @Sendable (ModelContext) throws(Failure) -> Value
     ) async throws(Failure) -> Value {
         let context = ModelContext(modelContainer)
+        context.autosaveEnabled = false
         return try body(context)
     }
 
@@ -109,11 +110,13 @@ extension BuyLedgerDatabase: BuyLedgerDatabaseProtocol {
     /// - Parameter body: 要在新建的 `ModelContext` 執行的寫入主體
     /// - Returns: `body` 的回傳值，`save()` 成功後才交回
     /// - Throws: `body` 丟出其 `Failure`；`save()` 失敗丟出 `Failure.storage(.saveFailed(underlying:))`
-    /// - Note: 主體或保存失敗後都直接丟棄 `context`，不執行 `rollback`
+    /// - Note: 主體或保存失敗後都直接丟棄 `context`，不執行 `rollback`；`context` 關閉自動存檔，
+    ///   丟棄後不會被 SwiftData 在主執行緒重存
     func write<Value: Sendable, Failure: StorageFailureWrapping>(
         _ body: @Sendable (ModelContext) throws(Failure) -> Value
     ) async throws(Failure) -> Value {
         let context = ModelContext(modelContainer)
+        context.autosaveEnabled = false
         let value = try body(context)
         do {
             try context.save()
@@ -126,8 +129,8 @@ extension BuyLedgerDatabase: BuyLedgerDatabaseProtocol {
     /// 依 store 位置隔離資料庫，Application Support 目錄由 `StoreLocation` 的 closure 解析
     ///
     /// - Returns: 建立的備份目錄；`.inMemory` 或資料夾內沒有資料庫檔時為 `nil`
-    /// - Throws: `resolveDirectory` 失敗時包成 `.directoryResolutionFailed`；其餘沿用
-    ///   `PersistenceStoreQuarantine.quarantine` 丟出的 `.directoryCreationFailed` 或 `.fileMoveFailed`
+    /// - Throws: 目錄解析失敗時丟出 `.directoryResolutionFailed`。建立備份目錄失敗時丟出
+    ///   `.directoryCreationFailed`，搬移檔案失敗時丟出 `.fileMoveFailed`
     func quarantineStore() async throws(PersistenceRecoveryError) -> URL? {
         switch storeLocation {
         case .applicationSupport(let resolveDirectory):
@@ -137,16 +140,10 @@ extension BuyLedgerDatabase: BuyLedgerDatabaseProtocol {
             } catch {
                 throw .directoryResolutionFailed(underlying: error as NSError)
             }
-            return try PersistenceStoreQuarantine.quarantine(
-                storeDirectory: applicationSupportDirectory,
-                backupDirectory: applicationSupportDirectory
-            )
+            return try quarantine(in: applicationSupportDirectory)
 
         case .directory(let directory):
-            return try PersistenceStoreQuarantine.quarantine(
-                storeDirectory: directory,
-                backupDirectory: directory
-            )
+            return try quarantine(in: directory)
 
         case .inMemory:
             return nil
@@ -154,10 +151,73 @@ extension BuyLedgerDatabase: BuyLedgerDatabaseProtocol {
     }
 }
 
+// MARK: - Private Method
+
+private extension BuyLedgerDatabase {
+
+    /// 將指定資料夾中的資料庫與附屬檔案搬到下一個可用的隔離備份目錄
+    ///
+    /// - Parameter directory: 資料庫和復原子目錄所在的資料夾
+    /// - Returns: 建立的隔離備份目錄。沒有可搬移的檔案時為 `nil`
+    /// - Throws: 建立復原目錄失敗時丟出 `.directoryCreationFailed`，搬移檔案失敗時丟出 `.fileMoveFailed`
+    /// - Note: 搬移中途失敗時，之前搬移的檔案會留在隔離備份目錄
+    func quarantine(in directory: URL) throws(PersistenceRecoveryError) -> URL? {
+        let fileManager = FileManager.default
+        let storeFiles = [
+            "BuyLedger.store",
+            "BuyLedger.store-wal",
+            "BuyLedger.store-shm",
+            "default.store",
+            "default.store-wal",
+            "default.store-shm",
+        ]
+            .map { directory.appendingPathComponent($0) }
+            .filter { fileManager.fileExists(atPath: $0.path) }
+
+        guard !storeFiles.isEmpty else {
+            return nil
+        }
+
+        var index = 0
+        var recoveredDirectory: URL
+        repeat {
+            index += 1
+            recoveredDirectory = directory.appendingPathComponent(
+                "Recovered-\(index)",
+                isDirectory: true
+            )
+        } while fileManager.fileExists(atPath: recoveredDirectory.path)
+
+        do {
+            try fileManager.createDirectory(
+                at: recoveredDirectory,
+                withIntermediateDirectories: false
+            )
+        } catch {
+            throw .directoryCreationFailed(underlying: error as NSError)
+        }
+
+        for storeFile in storeFiles {
+            let fileName = storeFile.lastPathComponent
+            do {
+                try fileManager.moveItem(
+                    at: storeFile,
+                    to: recoveredDirectory.appendingPathComponent(fileName)
+                )
+            } catch {
+                throw .fileMoveFailed(fileName: fileName, underlying: error as NSError)
+            }
+        }
+
+        return recoveredDirectory
+    }
+}
+
 // MARK: - DependencyKey
 
-/// 把 `BuyLedgerDatabaseProtocol` 註冊進 TCA 依賴系統：正式 App 用正式實作，Preview 用 seed 過的記憶體資料庫；
-/// 不宣告測試值，測 Service 時漏了以 `withDependencies` 注入 mock 就會直接失敗
+/// 把 `BuyLedgerDatabaseProtocol` 註冊進 TCA 依賴系統：正式 App 用正式實作，Preview 用 seed 過的記憶體資料庫
+///
+/// - Note: 不宣告測試值，測 Service 時漏了以 `withDependencies` 注入 mock 就會直接失敗
 enum BuyLedgerDatabaseKey: DependencyKey {
 
     /// 正式環境使用啟動時建立的 `ModelContainer`，並在依賴註冊處注入 Application Support 目錄解析

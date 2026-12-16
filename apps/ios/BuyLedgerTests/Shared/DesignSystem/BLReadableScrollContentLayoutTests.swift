@@ -11,9 +11,7 @@ import UIKit
 
 @testable import BuyLedger
 
-/// `BLReadableScrollContentLayout` 的計算與渲染測試
-///
-/// 涵蓋不同捲動容器的寬度限制、窄區預設邊距與列寬位置
+/// `BLReadableScrollContentLayout` 的計算與渲染測試，涵蓋不同捲動容器的寬度限制、窄區預設邊距與列寬位置
 ///
 /// - Note: 測試以獨立字面值 (文字 640 pt、表單 680 pt) 對照 iPad 實測確認的閱讀上限
 struct BLReadableScrollContentLayoutTests {
@@ -109,7 +107,7 @@ struct BLReadableScrollContentLayoutTests {
         let snapshot = try await ViewLayoutMeasurementSupport.measureLayout(
             containerSize: containerSize
         ) {
-            Self.scrollSample(isReadable: true)
+            scrollSample(isReadable: true)
         }
         let verified = try #require(snapshot, "未能取得寬容器 ScrollView 的量測快照")
 
@@ -151,7 +149,7 @@ struct BLReadableScrollContentLayoutTests {
         let snapshot = try await ViewLayoutMeasurementSupport.measureLayout(
             containerSize: containerSize
         ) {
-            Self.scrollSample(isReadable: true)
+            scrollSample(isReadable: true)
         }
         let verified = try #require(snapshot, "未能取得矮容器 ScrollView 的量測快照")
 
@@ -193,7 +191,15 @@ struct BLReadableScrollContentLayoutTests {
         let snapshot = try await ViewLayoutMeasurementSupport.measureLayout(
             containerSize: containerSize
         ) {
-            Self.tallScrollSample()
+            ScrollView {
+                VStack(spacing: 0) {
+                    Color.clear
+                        .frame(height: 600)
+
+                    sampleRow
+                }
+            }
+            .blReadableScrollContent(.text)
         }
         let verified = try #require(snapshot, "未能取得可捲動矮容器 ScrollView 的量測快照")
 
@@ -231,7 +237,7 @@ struct BLReadableScrollContentLayoutTests {
         let snapshot = try await ViewLayoutMeasurementSupport.measureLayout(
             containerSize: containerSize
         ) {
-            Self.scrollSample(isReadable: true)
+            scrollSample(isReadable: true)
                 .environment(\.horizontalSizeClass, .regular)
                 .environment(\.verticalSizeClass, .compact)
         }
@@ -271,7 +277,7 @@ struct BLReadableScrollContentLayoutTests {
         let snapshot = try await ViewLayoutMeasurementSupport.measureLayout(
             containerSize: containerSize
         ) {
-            Self.scrollSample(isReadable: true)
+            scrollSample(isReadable: true)
         }
         let verified = try #require(snapshot, "未能取得一般高度 ScrollView 的量測快照")
 
@@ -308,12 +314,12 @@ struct BLReadableScrollContentLayoutTests {
         let baselineSnapshot = try await ViewLayoutMeasurementSupport.measureLayout(
             containerSize: containerSize
         ) {
-            Self.scrollSample(isReadable: false)
+            scrollSample(isReadable: false)
         }
         let snapshot = try await ViewLayoutMeasurementSupport.measureLayout(
             containerSize: containerSize
         ) {
-            Self.scrollSample(isReadable: true)
+            scrollSample(isReadable: true)
         }
         let baseline = try #require(baselineSnapshot, "未能取得未修飾窄容器 ScrollView 的量測快照")
         let verified = try #require(snapshot, "未能取得套用修飾窄容器 ScrollView 的量測快照")
@@ -361,7 +367,7 @@ struct BLReadableScrollContentLayoutTests {
                 right: 0
             )
         ) {
-            Self.scrollSample(isReadable: true)
+            scrollSample(isReadable: true)
         }
         let verified = try #require(snapshot, "未能取得非對稱安全區的寬容器量測快照")
 
@@ -414,24 +420,12 @@ struct BLReadableScrollContentLayoutTests {
         let textSnapshot = try await ViewLayoutMeasurementSupport.measureLayout(
             containerSize: containerSize
         ) {
-            List {
-                Section {
-                    Self.sampleRow
-                }
-            }
-            .blReadableScrollContent(.text)
-            .listStyle(.insetGrouped)
+            listSample(type: .text)
         }
         let formSnapshot = try await ViewLayoutMeasurementSupport.measureLayout(
             containerSize: containerSize
         ) {
-            List {
-                Section {
-                    Self.sampleRow
-                }
-            }
-            .blReadableScrollContent(.form)
-            .listStyle(.insetGrouped)
+            listSample(type: .form)
         }
         let textVerified = try #require(textSnapshot, "未能取得套用 .text 的分組清單量測快照")
         let formVerified = try #require(formSnapshot, "未能取得套用 .form 的分組清單量測快照")
@@ -507,22 +501,12 @@ struct BLReadableScrollContentLayoutTests {
         let textSnapshot = try await ViewLayoutMeasurementSupport.measureLayout(
             containerSize: containerSize
         ) {
-            Form {
-                Section {
-                    Self.sampleRow
-                }
-            }
-            .blReadableScrollContent(.text)
+            formSample(type: .text)
         }
         let formSnapshot = try await ViewLayoutMeasurementSupport.measureLayout(
             containerSize: containerSize
         ) {
-            Form {
-                Section {
-                    Self.sampleRow
-                }
-            }
-            .blReadableScrollContent(.form)
+            formSample(type: .form)
         }
         let textVerified = try #require(textSnapshot, "未能取得套用 .text 的表單量測快照")
         let formVerified = try #require(formSnapshot, "未能取得套用 .form 的表單量測快照")
@@ -591,7 +575,7 @@ private extension BLReadableScrollContentLayoutTests {
 
     /// 撐滿可用寬度的單一量測列，並掛上量測用的錨點
     @MainActor
-    static var sampleRow: some View {
+    var sampleRow: some View {
         Color.blue
             .frame(maxWidth: .infinity)
             .frame(height: 44)
@@ -604,32 +588,45 @@ private extension BLReadableScrollContentLayoutTests {
     /// - Returns: 內含量測列的 `ScrollView` 視圖
     @MainActor
     @ViewBuilder
-    static func scrollSample(isReadable: Bool) -> some View {
+    func scrollSample(isReadable: Bool) -> some View {
+        let scrollView = ScrollView {
+            sampleRow
+        }
+
         if isReadable {
-            ScrollView {
-                sampleRow
-            }
-            .blReadableScrollContent(.text)
+            scrollView
+                .blReadableScrollContent(.text)
         } else {
-            ScrollView {
-                sampleRow
-            }
+            scrollView
         }
     }
 
-    /// 建立內容高度超過 440 pt 的量測用 `ScrollView`，量測列位於底部，套用文字閱讀寬度修飾
+    /// 建立套用指定閱讀寬度的分組清單
     ///
-    /// - Returns: 內容可捲動的 `ScrollView` 視圖
+    /// - Parameter type: 閱讀內容類型
+    /// - Returns: 內含量測列且套用指定閱讀寬度的分組清單
     @MainActor
-    static func tallScrollSample() -> some View {
-        ScrollView {
-            VStack(spacing: 0) {
-                Color.clear
-                    .frame(height: 600)
-
+    func listSample(type: BLReadableContentType) -> some View {
+        List {
+            Section {
                 sampleRow
             }
         }
-        .blReadableScrollContent(.text)
+        .blReadableScrollContent(type)
+        .listStyle(.insetGrouped)
+    }
+
+    /// 建立套用指定閱讀寬度的表單
+    ///
+    /// - Parameter type: 閱讀內容類型
+    /// - Returns: 內含量測列且套用指定閱讀寬度的表單
+    @MainActor
+    func formSample(type: BLReadableContentType) -> some View {
+        Form {
+            Section {
+                sampleRow
+            }
+        }
+        .blReadableScrollContent(type)
     }
 }

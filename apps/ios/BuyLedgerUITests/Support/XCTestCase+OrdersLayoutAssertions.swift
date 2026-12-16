@@ -7,7 +7,7 @@
 
 import XCTest
 
-// MARK: - 訂單版面斷言
+// MARK: - Internal Method
 
 @MainActor
 extension XCTestCase {

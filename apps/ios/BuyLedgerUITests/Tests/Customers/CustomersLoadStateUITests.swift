@@ -20,18 +20,11 @@ final class CustomersLoadStateUITests: BLUITestCase {
         let app = try launch(LaunchOptions(loadFailure: .orders))
 
         // When
-        let customers = try CustomersScreen.open(in: app)
-        try requireCondition(
-            !customers.hasEmptyState(timeout: 0),
-            in: app,
-            "訂單讀取失敗時顯示了尚無客戶的空狀態"
-        )
+        let customers = try CustomersScreen(app: app).open()
+        try requireCondition(!customers.hasEmptyState(timeout: 0), in: app, "訂單讀取失敗時顯示了尚無客戶的空狀態")
 
         // Then
-        try assertLoadFailureStaysStable(
-            in: app,
-            context: "訂單讀取失敗時的客戶頁"
-        )
+        try assertLoadFailureStaysStable(in: app, context: "訂單讀取失敗時的客戶頁")
     }
 
     /// 驗證延遲讀取失敗後開啟客戶頁，讀取中無空狀態且完成後顯示失敗
@@ -41,7 +34,7 @@ final class CustomersLoadStateUITests: BLUITestCase {
         // Given
         let options = LaunchOptions(loadFailure: .ordersDelayed)
         let app = try launch(options)
-        let orders = try OrdersScreen.open(in: app)
+        let orders = try OrdersScreen(app: app).open()
         try requireCondition(
             orders.waitForLoadFailure(timeout: options.delayedReadFailureTimeout),
             in: app,
@@ -49,17 +42,9 @@ final class CustomersLoadStateUITests: BLUITestCase {
         )
 
         // When
-        let customers = try CustomersScreen.open(in: app)
-        try requireCondition(
-            customers.waitForLoading(timeout: 5),
-            in: app,
-            "開啟客戶頁後未顯示載入中"
-        )
-        try requireCondition(
-            !customers.hasEmptyState(timeout: 0),
-            in: app,
-            "訂單讀取期間顯示了尚無客戶的空狀態"
-        )
+        let customers = try CustomersScreen(app: app).open()
+        try requireCondition(customers.waitForLoading(timeout: 5), in: app, "開啟客戶頁後未顯示載入中")
+        try requireCondition(!customers.hasEmptyState(timeout: 0), in: app, "訂單讀取期間顯示了尚無客戶的空狀態")
 
         // Then
         try assertLoadFailureStaysStable(
@@ -77,18 +62,14 @@ final class CustomersLoadStateUITests: BLUITestCase {
         // Given
         let options = LaunchOptions(loadFailure: .ordersDelayed)
         let app = try launch(options)
-        let orders = try OrdersScreen.open(in: app)
+        let orders = try OrdersScreen(app: app).open()
         try requireCondition(
             orders.waitForLoadFailure(timeout: options.delayedReadFailureTimeout),
             in: app,
             "啟動後訂單清單未顯示第一次延遲讀取失敗"
         )
-        let customers = try CustomersScreen.open(in: app)
-        try requireCondition(
-            customers.waitForLoading(timeout: 5),
-            in: app,
-            "開啟客戶頁後未顯示載入中"
-        )
+        let customers = try CustomersScreen(app: app).open()
+        try requireCondition(customers.waitForLoading(timeout: 5), in: app, "開啟客戶頁後未顯示載入中")
         try assertLoadFailureStaysStable(
             in: app,
             context: "客戶頁重試前的穩定失敗畫面",
@@ -148,4 +129,3 @@ private extension CustomersLoadStateUITests {
         )
     }
 }
-

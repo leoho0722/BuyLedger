@@ -12,6 +12,7 @@ import Testing
 
 /// `OrderCategoryPickerFeature` 的單元測試，涵蓋類別切換、「全部」清空與完成
 @MainActor
+@Suite(.dependencies(TestEnvironment.fixDateEnvironment))
 struct OrderCategoryPickerFeatureSelectionTests {
 
     /// 驗證依序切換多個類別時，每一步只更新暫存集合，移除到與已套用相同時不再有未套用變更
@@ -26,9 +27,6 @@ struct OrderCategoryPickerFeatureSelectionTests {
         state.pendingCategories = testCase.initial
         let store = TestStore(initialState: state) {
             OrderCategoryPickerFeature()
-        } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
         }
 
         // When
@@ -52,9 +50,6 @@ struct OrderCategoryPickerFeatureSelectionTests {
         )
         let store = TestStore(initialState: state) {
             OrderCategoryPickerFeature()
-        } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
         }
 
         // When
@@ -78,9 +73,6 @@ struct OrderCategoryPickerFeatureSelectionTests {
         state.groupExpansion.expandedKinds = [.closed]
         let store = TestStore(initialState: state) {
             OrderCategoryPickerFeature()
-        } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
         }
 
         // When
@@ -105,9 +97,6 @@ struct OrderCategoryPickerFeatureSelectionTests {
         state.pendingCategories = []
         let store = TestStore(initialState: state) {
             OrderCategoryPickerFeature()
-        } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
         }
 
         // When
@@ -118,7 +107,7 @@ struct OrderCategoryPickerFeatureSelectionTests {
         // Then
         #expect(store.state.committedCategories == ["snacks"])
         #expect(store.state.hasUnappliedChanges == false)
-        #expect(store.state.discardConfirmation == nil)
+        #expect(store.state.destination?.alert == nil)
     }
 
     /// 驗證按下完成時，送出套用通知並帶上完整的暫存集合，已套用集合與暫存都不改
@@ -129,9 +118,6 @@ struct OrderCategoryPickerFeatureSelectionTests {
         state.pendingCategories = ["beauty", "books"]
         let store = TestStore(initialState: state) {
             OrderCategoryPickerFeature()
-        } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
         }
 
         // When
@@ -151,9 +137,6 @@ struct OrderCategoryPickerFeatureSelectionTests {
             initialState: OrderCategoryPickerFeatureTestSupport.makeState(committed: ["snacks"])
         ) {
             OrderCategoryPickerFeature()
-        } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
         }
 
         // When

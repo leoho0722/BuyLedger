@@ -34,7 +34,7 @@ extension CampaignIntegrationTestSupport {
             customer: LedgerCustomer(name: "客戶", initials: "XX", tier: .regular),
             status: .confirmed,
             currency: .twd,
-            date: TestDependencies.fixedNow,
+            date: TestEnvironment.fixedNow,
             items: [
                 LedgerOrderItem(
                     id: UUID(0),
@@ -104,7 +104,8 @@ extension CampaignIntegrationTestSupport {
             paymentReceiptStatus: receiptStatus ?? order.paymentReceiptStatus,
             isCashOnDelivery: order.isCashOnDelivery,
             photos: order.photos,
-            mergedSourceIDs: order.mergedSourceIDs
+            mergedSourceIDs: order.mergedSourceIDs,
+            feeEntries: order.feeEntries
         )
     }
 

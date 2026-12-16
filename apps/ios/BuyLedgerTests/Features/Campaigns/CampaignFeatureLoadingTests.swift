@@ -13,6 +13,7 @@ import Testing
 
 /// `CampaignFeature` 的單元測試，涵蓋首次讀取失敗後的重新讀取
 @MainActor
+@Suite(.dependencies(TestEnvironment.fixDateEnvironment))
 struct CampaignFeatureLoadingTests {
 
     /// 驗證首次讀取失敗後，列表再次出現或點重試時重新讀取一次，並顯示讀到的開團
@@ -39,7 +40,7 @@ struct CampaignFeatureLoadingTests {
             var iterator = responses.stream.makeAsyncIterator()
             guard let result = await iterator.next() else {
                 throw .fetchFailed(
-                    underlying: TestDependencies.makeUnderlyingError(message: "stream ended")
+                    underlying: TestErrors.makeUnderlyingError(message: "stream ended")
                 )
             }
             return try result.get()
@@ -51,16 +52,14 @@ struct CampaignFeatureLoadingTests {
         let store = TestStore(initialState: initial) {
             CampaignFeature()
         } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
             $0.campaignService.fetchCampaigns = fetch
         }
 
         // When
         await store.send(.list(.view(interaction))) {
             $0.list.dateContext = CampaignDateContext(
-                now: Date(timeIntervalSince1970: 1_777_507_200),
-                calendar: TestDependencies.fixedCalendar
+                now: TestEnvironment.fixedNow,
+                calendar: TestEnvironment.fixedCalendar()
             )
             $0.load.$isLoading.withLock {
                 $0 = true

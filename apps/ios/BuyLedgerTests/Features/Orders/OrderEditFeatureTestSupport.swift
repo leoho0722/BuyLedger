@@ -80,28 +80,31 @@ extension OrderEditFeatureTestSupport {
     /// 依照訂單情境建立編輯表單狀態
     ///
     /// - Parameter scenario: 要建立的訂單起始情境
-    /// - Returns: 尚未編輯的表單狀態，識別碼固定為 `UUID(0)`、目前日期固定為 `TestDependencies.fixedNow`
+    /// - Returns: 尚未編輯的表單狀態，識別碼固定為 `UUID(0)`、目前日期固定為 `TestEnvironment.fixedNow`
     /// - Throws: 找不到合併產生的樣本訂單時由 `#require` 丟出
     static func makeState(for scenario: EditScenario) throws -> OrderEditFeature.State {
         let state: OrderEditFeature.State
         switch scenario {
         case .newOrder:
-            state = OrderEditFeature.State(id: UUID(0), currentDate: TestDependencies.fixedNow)
+            state = OrderEditFeature.State(id: UUID(0), currentDate: TestEnvironment.fixedNow)
 
         case .existingOrder:
             state = OrderEditFeature.State(
                 original: LedgerOrder.sampleOrders[0],
                 id: UUID(0),
-                currentDate: TestDependencies.fixedNow
+                currentDate: TestEnvironment.fixedNow
             )
 
         case .mergeDraft:
-            var initial = OrderEditFeature.State(
+            state = OrderEditFeature.State(
                 id: UUID(0),
-                currentDate: TestDependencies.fixedNow
+                currentDate: TestEnvironment.fixedNow,
+                prefill: OrderEditFeature.State.Prefill(
+                    draft: OrderDraft(original: nil, currentDate: TestEnvironment.fixedNow),
+                    mergeSourceIDs: ["BL-A", "BL-B"],
+                    keptPhotos: []
+                )
             )
-            initial.mergeSourceIDs = ["BL-A", "BL-B"]
-            state = initial
 
         case .mergedResult:
             let mergedOrder = LedgerOrder.sampleOrders.first {
@@ -111,16 +114,34 @@ extension OrderEditFeatureTestSupport {
             state = OrderEditFeature.State(
                 original: original,
                 id: UUID(0),
-                currentDate: TestDependencies.fixedNow
+                currentDate: TestEnvironment.fixedNow
             )
 
         case .mergedAway:
             state = OrderEditFeature.State(
                 original: Self.mergedAwayOrder,
                 id: UUID(0),
-                currentDate: TestDependencies.fixedNow
+                currentDate: TestEnvironment.fixedNow
             )
         }
         return state
+    }
+
+    /// 建立訂單有未儲存變更時，按下取消會呈現的捨棄確認
+    ///
+    /// - Returns: 捨棄或繼續編輯的確認 alert
+    static func discardAlert() -> AlertState<OrderEditFeature.Destination.Alert> {
+        AlertState {
+            TextState("orders.list.label.discardChanges")
+        } actions: {
+            ButtonState(role: .destructive, action: .discard) {
+                TextState("orders.list.label.discardChanges")
+            }
+            ButtonState(role: .cancel) {
+                TextState("orders.list.label.keepEditing")
+            }
+        } message: {
+            TextState("orders.edit.message.orderHasUnsaved")
+        }
     }
 }

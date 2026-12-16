@@ -81,7 +81,6 @@ fastlane/test_output/
 *.mobileprovision
 *.provisionprofile
 .spectra/
-openspec/.vector-search.db*
 
 # Local API keys / build configurations (範本見 Config.example.xcconfig)
 apps/ios/BuyLedger/Resources/Config.xcconfig

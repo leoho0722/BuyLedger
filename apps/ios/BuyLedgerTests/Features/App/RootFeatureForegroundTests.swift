@@ -13,12 +13,10 @@ import Testing
 
 /// `RootFeature` 的單元測試，以 TestStore 驗證回到前景、跨午夜與系統時間變更時，各頁的辨識類型與日期脈絡同步更新
 @MainActor
+@Suite(.dependencies(TestEnvironment.fixDateEnvironment))
 struct RootFeatureForegroundTests {
 
     // MARK: - Properties
-
-    /// 詳情開啟時記錄的日期脈絡時間 (2026-04-29 00:00 UTC)
-    private static let aprilTwentyNinth = Date(timeIntervalSince1970: 1_777_420_800)
 
     /// 跨入下月的時間 (2026-05-01 00:00 UTC)
     private static let mayFirst = Date(timeIntervalSince1970: 1_777_593_600)
@@ -27,21 +25,22 @@ struct RootFeatureForegroundTests {
     @Test
     func appLock_回到前景_更多頁辨識類型同步() async {
         // Given
+        // 只差週起點的舊行事曆，刷新後應換回注入的行事曆
+        var staleCalendar = TestEnvironment.fixedCalendar()
+        staleCalendar.firstWeekday = 2
         var initial = RootFeature.State(appVersion: "1.7.0 (312)")
         initial.more.showSettings()
         initial.dashboard.dateContext = DashboardDateContext(
             now: Date(timeIntervalSince1970: 1_777_420_800), // 2026-04-29 00:00 UTC
-            calendar: Self.makeStaleCalendar()
+            calendar: staleCalendar
         )
         initial.insights.dateContext = InsightsDateContext(
             now: Date(timeIntervalSince1970: 1_777_420_800), // 2026-04-29 00:00 UTC
-            calendar: Self.makeStaleCalendar()
+            calendar: staleCalendar
         )
         let store = TestStore(initialState: initial) {
             RootFeature()
         } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
             $0.biometricAuthService.biometryType = {
                 .faceID
             }
@@ -56,20 +55,20 @@ struct RootFeatureForegroundTests {
         // Then
         await store.receive(\.appLock.delegate.didBecomeActive) {
             $0.campaigns.list.dateContext = CampaignDateContext(
-                now: TestDependencies.fixedNow,
-                calendar: TestDependencies.fixedCalendar
+                now: TestEnvironment.fixedNow,
+                calendar: TestEnvironment.fixedCalendar()
             )
             $0.orders.list.dateContext = OrderDateContext(
-                now: TestDependencies.fixedNow,
-                calendar: TestDependencies.fixedCalendar
+                now: TestEnvironment.fixedNow,
+                calendar: TestEnvironment.fixedCalendar()
             )
             $0.dashboard.dateContext = DashboardDateContext(
-                now: TestDependencies.fixedNow,
-                calendar: TestDependencies.fixedCalendar
+                now: TestEnvironment.fixedNow,
+                calendar: TestEnvironment.fixedCalendar()
             )
             $0.insights.dateContext = InsightsDateContext(
-                now: TestDependencies.fixedNow,
-                calendar: TestDependencies.fixedCalendar
+                now: TestEnvironment.fixedNow,
+                calendar: TestEnvironment.fixedCalendar()
             )
         }
         await store.finish()
@@ -84,7 +83,7 @@ struct RootFeatureForegroundTests {
     @Test
     func appLock_跨午夜後回到前景_開團日期脈絡改為新的一天() async throws {
         // Given
-        var calendar = TestDependencies.fixedCalendar
+        var calendar = TestEnvironment.fixedCalendar()
         calendar.firstWeekday = 2
         let locale = Locale(identifier: "zh-Hant_TW")
         let nextDay = Date(timeIntervalSince1970: 1_778_632_200) // 2026-05-13 00:30 UTC
@@ -96,10 +95,10 @@ struct RootFeatureForegroundTests {
             ),
             Campaign.fixture(id: "Y", openDate: Date(timeIntervalSince1970: 1_778_457_600)),
         ]
-        let initial = Self.makeCampaignDateState(
+        let initial = makeCampaignDateState(
             campaigns: campaigns,
             recordedDate: Date(timeIntervalSince1970: 1_778_580_000), // 2026-05-12 10:00 UTC
-            calendar: TestDependencies.fixedCalendar
+            calendar: TestEnvironment.fixedCalendar()
         )
         let store = TestStore(initialState: initial) {
             RootFeature()
@@ -123,9 +122,12 @@ struct RootFeatureForegroundTests {
         }
         await store.finish()
         let context = try #require(store.state.campaigns.list.dateContext)
-        let titles = store.state.campaigns.list.dateSections.map {
-            CampaignFormatters.sectionTitle($0.title, context: context, locale: locale)
-        }
+        let style = CampaignSectionTitleFormatStyle(
+            now: context.now,
+            calendar: context.calendar,
+            locale: locale
+        )
+        let titles = store.state.campaigns.list.dateSections.map { style.format($0.title) }
         #expect(titles == ["昨天", "5月11日週一"])
         #expect(store.state.campaigns.campaigns == campaigns)
     }
@@ -137,11 +139,11 @@ struct RootFeatureForegroundTests {
     func task_停在前景跨日_開團日期脈絡改為新的一天() async throws {
         // Given
         let timeChanges = AsyncStream<Void>.makeStream()
-        let calendar = TestDependencies.fixedCalendar
+        let calendar = TestEnvironment.fixedCalendar()
         let locale = Locale(identifier: "zh-Hant_TW")
         let midnight = Date(timeIntervalSince1970: 1_778_630_400) // 2026-05-13 00:00 UTC
         let campaign = Campaign.fixture(openDate: Date(timeIntervalSince1970: 1_778_544_000))
-        var initial = Self.makeCampaignDateState(
+        var initial = makeCampaignDateState(
             campaigns: [campaign],
             recordedDate: Date(timeIntervalSince1970: 1_778_629_800), // 2026-05-12 23:50 UTC
             calendar: calendar
@@ -156,7 +158,6 @@ struct RootFeatureForegroundTests {
             RootFeature()
         } withDependencies: {
             $0.date = .constant(midnight)
-            $0.calendar = calendar
             $0.currencyMetadataService.refreshIfStale = { _ in
                 var iterator = currencyRelease.stream.makeAsyncIterator()
                 _ = await iterator.next()
@@ -187,9 +188,12 @@ struct RootFeatureForegroundTests {
         }
         await store.finish()
         let context = try #require(store.state.campaigns.list.dateContext)
-        let titles = store.state.campaigns.list.dateSections.map {
-            CampaignFormatters.sectionTitle($0.title, context: context, locale: locale)
-        }
+        let style = CampaignSectionTitleFormatStyle(
+            now: context.now,
+            calendar: context.calendar,
+            locale: locale
+        )
+        let titles = store.state.campaigns.list.dateSections.map { style.format($0.title) }
         #expect(titles == ["昨天"])
         #expect(store.state.campaigns.campaigns == [campaign])
     }
@@ -198,13 +202,12 @@ struct RootFeatureForegroundTests {
     @Test
     func appLock_跨月後回到前景_清空被本月篩選排除的訂單詳情() async {
         // Given
-        let calendar = TestDependencies.fixedCalendar
-        let initial = Self.makeDateFilteredDetailState()
+        let calendar = TestEnvironment.fixedCalendar()
+        let initial = makeDateFilteredDetailState()
         let store = TestStore(initialState: initial) {
             RootFeature()
         } withDependencies: {
             $0.date = .constant(Self.mayFirst)
-            $0.calendar = calendar
             $0.biometricAuthService.biometryType = {
                 .unavailable
             }
@@ -232,13 +235,12 @@ struct RootFeatureForegroundTests {
     @Test
     func launch_系統時間變更跨月_清空被本月篩選排除的訂單詳情() async {
         // Given
-        let calendar = TestDependencies.fixedCalendar
-        let initial = Self.makeDateFilteredDetailState()
+        let calendar = TestEnvironment.fixedCalendar()
+        let initial = makeDateFilteredDetailState()
         let store = TestStore(initialState: initial) {
             RootFeature()
         } withDependencies: {
             $0.date = .constant(Self.mayFirst)
-            $0.calendar = calendar
         }
 
         // When
@@ -263,15 +265,6 @@ struct RootFeatureForegroundTests {
 
 private extension RootFeatureForegroundTests {
 
-    /// 建立與 `TestDependencies.fixedCalendar` 只差週起點的舊行事曆，供刷新後換回注入行事曆的情境使用
-    ///
-    /// - Returns: 週起點為星期一的公曆行事曆
-    static func makeStaleCalendar() -> Calendar {
-        var calendar = TestDependencies.fixedCalendar
-        calendar.firstWeekday = 2
-        return calendar
-    }
-
     /// 建立已載入開團的根狀態，並記下指定的日期與行事曆，總覽與分析也記下同一組日期，供日期刷新測試使用
     ///
     /// - Parameters:
@@ -279,7 +272,7 @@ private extension RootFeatureForegroundTests {
     ///   - recordedDate: 各頁先前記錄的現在時間
     ///   - calendar: 各頁先前記錄的行事曆
     /// - Returns: 帶有開團與日期資訊的根狀態
-    static func makeCampaignDateState(
+    func makeCampaignDateState(
         campaigns: [Campaign],
         recordedDate: Date,
         calendar: Calendar
@@ -301,14 +294,15 @@ private extension RootFeatureForegroundTests {
     /// 建立開著 `BL-2604-017` 詳情、套用本月篩選且日期脈絡停在 2026-04-29 的根狀態
     ///
     /// - Returns: 跨到下月後詳情會被本月篩選排除的根狀態
-    static func makeDateFilteredDetailState() -> RootFeature.State {
-        let calendar = TestDependencies.fixedCalendar
+    func makeDateFilteredDetailState() -> RootFeature.State {
+        let calendar = TestEnvironment.fixedCalendar()
+        let aprilTwentyNinth = Date(timeIntervalSince1970: 1_777_420_800) // 2026-04-29 00:00 UTC
         var state = makeCampaignDateState(
             campaigns: [],
             recordedDate: aprilTwentyNinth,
             calendar: calendar
         )
-        state.orders = OrdersContainerPlanTestSupport.makeState(orders: [
+        state.orders = OrdersFeatureTestSupport.makeState(orders: [
             LedgerOrder.fixture(
                 id: "BL-2604-017",
                 date: Date(timeIntervalSince1970: 1_776_988_800)

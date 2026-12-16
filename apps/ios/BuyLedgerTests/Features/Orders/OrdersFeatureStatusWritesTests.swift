@@ -26,8 +26,8 @@ struct OrdersFeatureStatusWritesTests {
         ]
         var initial = OrdersFeature.State(orders: orders)
         initial.refreshDateContext(
-            now: TestDependencies.fixedNow,
-            calendar: TestDependencies.fixedCalendar
+            now: TestEnvironment.fixedNow,
+            calendar: TestEnvironment.fixedCalendar()
         )
         initial.list.isSelecting = true
         initial.list.selectedOrderIDs = ["O1", "O2", "O3"]
@@ -69,7 +69,7 @@ struct OrdersFeatureStatusWritesTests {
     func list_目標為已合併_拒絕寫入並呈現失敗() async {
         // Given
         let original = LedgerOrder.fixture(id: "O1", status: .confirmed)
-        let writeFailureAlert = OrdersFeatureTestSupport.expectedWriteFailureAlert(
+        let writeFailureAlert = OrdersPresentationFeatureTestSupport.failureNotice(
             "orders.general.message.orderStatusUpdated"
         )
         let store = TestStore(initialState: OrdersFeature.State(orders: [original])) {
@@ -82,8 +82,8 @@ struct OrdersFeatureStatusWritesTests {
         // Then
         await store.receive(\.writes.statusChangeRequested)
         await store.receive(\.writes.delegate, .failed(.mergedStatusRejected))
-        await store.receive(\.presentation.noticeRequested, .alert(writeFailureAlert)) {
-            $0.presentation.destination = .alert(writeFailureAlert)
+        await store.receive(\.presentation.noticeRequested, writeFailureAlert) {
+            $0.presentation.notice = writeFailureAlert
         }
         await store.finish()
         #expect(store.state.orders == [original])
@@ -100,8 +100,8 @@ struct OrdersFeatureStatusWritesTests {
         )
         var state = OrdersFeature.State(orders: [source])
         state.refreshDateContext(
-            now: TestDependencies.fixedNow,
-            calendar: TestDependencies.fixedCalendar
+            now: TestEnvironment.fixedNow,
+            calendar: TestEnvironment.fixedCalendar()
         )
         let savedOrders = LockIsolated<[LedgerOrder]>([])
         let store = TestStore(initialState: state) {
@@ -141,16 +141,16 @@ struct OrdersFeatureStatusWritesTests {
             categories: ["beauty"],
             status: .shipping
         )
-        let writeFailureAlert = OrdersFeatureTestSupport.expectedWriteFailureAlert(
+        let writeFailureAlert = OrdersPresentationFeatureTestSupport.failureNotice(
             "orders.general.message.orderStatusUpdated"
         )
         var initial = OrdersFeature.State(orders: [original])
         initial.refreshDateContext(
-            now: TestDependencies.fixedNow,
-            calendar: TestDependencies.fixedCalendar
+            now: TestEnvironment.fixedNow,
+            calendar: TestEnvironment.fixedCalendar()
         )
         let failingSave: OrderService.SaveOrder = { _ throws(PersistenceError) in
-            throw .saveFailed(underlying: TestDependencies.makeUnderlyingError(message: "boom"))
+            throw .saveFailed(underlying: TestErrors.makeUnderlyingError(message: "boom"))
         }
         let store = TestStore(initialState: initial) {
             OrdersFeature()
@@ -165,8 +165,8 @@ struct OrdersFeatureStatusWritesTests {
         await store.receive(\.writes.statusChangeRequested)
         await store.receive(\.writes.statusResponse)
         await store.receive(\.writes.delegate, .failed(.status))
-        await store.receive(\.presentation.noticeRequested, .alert(writeFailureAlert)) {
-            $0.presentation.destination = .alert(writeFailureAlert)
+        await store.receive(\.presentation.noticeRequested, writeFailureAlert) {
+            $0.presentation.notice = writeFailureAlert
         }
         await store.finish()
         #expect(store.state.orders == [original])
@@ -186,8 +186,8 @@ struct OrdersFeatureStatusWritesTests {
         )
         var initial = OrdersFeature.State(orders: [original])
         initial.refreshDateContext(
-            now: TestDependencies.fixedNow,
-            calendar: TestDependencies.fixedCalendar
+            now: TestEnvironment.fixedNow,
+            calendar: TestEnvironment.fixedCalendar()
         )
         let store = TestStore(initialState: initial) {
             OrdersFeature()

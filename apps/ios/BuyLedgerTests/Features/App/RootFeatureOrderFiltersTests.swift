@@ -12,6 +12,7 @@ import Testing
 
 /// `RootFeature` 的單元測試，以 `TestStore` 驗證客戶頁與分析頁開啟訂單時來源狀態與篩選的更新
 @MainActor
+@Suite(.dependencies(TestEnvironment.fixDateEnvironment))
 struct RootFeatureOrderFiltersTests {
 
     /// 驗證客戶頁點選不同客戶時保留來源頁，沿用搜尋並清空不符的詳情路徑
@@ -56,9 +57,6 @@ struct RootFeatureOrderFiltersTests {
 
         let store = TestStore(initialState: state) {
             RootFeature()
-        } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
         }
 
         // When
@@ -78,8 +76,8 @@ struct RootFeatureOrderFiltersTests {
         await store.receive(\.more.delegate.customerSelected, "Alice") {
             $0.selectedTab = .orders
             $0.orders.list.dateContext = OrderDateContext(
-                now: TestDependencies.fixedNow,
-                calendar: TestDependencies.fixedCalendar
+                now: TestEnvironment.fixedNow,
+                calendar: TestEnvironment.fixedCalendar()
             )
             $0.orders.list.searchText = "Alice"
             $0.orders.list.selectedCategories = []
@@ -133,9 +131,6 @@ struct RootFeatureOrderFiltersTests {
 
         let store = TestStore(initialState: state) {
             RootFeature()
-        } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
         }
 
         // When
@@ -155,8 +150,8 @@ struct RootFeatureOrderFiltersTests {
         await store.receive(\.more.delegate.customerSelected, "Alice") {
             $0.selectedTab = .orders
             $0.orders.list.dateContext = OrderDateContext(
-                now: TestDependencies.fixedNow,
-                calendar: TestDependencies.fixedCalendar
+                now: TestEnvironment.fixedNow,
+                calendar: TestEnvironment.fixedCalendar()
             )
             $0.orders.list.searchText = "Alice"
         }
@@ -170,7 +165,7 @@ struct RootFeatureOrderFiltersTests {
     ///
     /// - Throws: 找不到來源或訂單路徑識別碼時由 `#require` 丟出
     @Test
-    func more_客戶導覽命中目前詳情_保留path識別值() async throws {
+    func more_客戶導覽命中目前詳情_保留路徑識別值() async throws {
         // Given
         let sourceOrders = [
             RootFeatureTestSupport.makeTestOrder(
@@ -212,9 +207,6 @@ struct RootFeatureOrderFiltersTests {
 
         let store = TestStore(initialState: state) {
             RootFeature()
-        } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
         }
 
         // When
@@ -234,8 +226,8 @@ struct RootFeatureOrderFiltersTests {
         await store.receive(\.more.delegate.customerSelected, "Alice") {
             $0.selectedTab = .orders
             $0.orders.list.dateContext = OrderDateContext(
-                now: TestDependencies.fixedNow,
-                calendar: TestDependencies.fixedCalendar
+                now: TestEnvironment.fixedNow,
+                calendar: TestEnvironment.fixedCalendar()
             )
             $0.orders.list.searchText = "Alice"
             $0.orders.list.selectedCategories = []
@@ -252,7 +244,7 @@ struct RootFeatureOrderFiltersTests {
     ///
     /// - Throws: 找不到來源或訂單路徑識別碼時由 `#require` 丟出
     @Test
-    func more_客戶導覽排除仍存在詳情_清空path() async throws {
+    func more_客戶導覽排除仍存在詳情_清空路徑() async throws {
         // Given
         let sourceOrders = [
             RootFeatureTestSupport.makeTestOrder(
@@ -294,9 +286,6 @@ struct RootFeatureOrderFiltersTests {
 
         let store = TestStore(initialState: state) {
             RootFeature()
-        } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
         }
 
         // When
@@ -316,8 +305,8 @@ struct RootFeatureOrderFiltersTests {
         await store.receive(\.more.delegate.customerSelected, "Alice") {
             $0.selectedTab = .orders
             $0.orders.list.dateContext = OrderDateContext(
-                now: TestDependencies.fixedNow,
-                calendar: TestDependencies.fixedCalendar
+                now: TestEnvironment.fixedNow,
+                calendar: TestEnvironment.fixedCalendar()
             )
             $0.orders.list.searchText = "Alice"
             $0.orders.list.selectedCategories = []
@@ -346,9 +335,6 @@ struct RootFeatureOrderFiltersTests {
 
         let store = TestStore(initialState: state) {
             RootFeature()
-        } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
         }
 
         // When
@@ -357,8 +343,8 @@ struct RootFeatureOrderFiltersTests {
             $0.orders.list.selectedStatus = .all
             $0.orders.list.selectedDatePeriod = .all
             $0.orders.list.dateContext = OrderDateContext(
-                now: TestDependencies.fixedNow,
-                calendar: TestDependencies.fixedCalendar
+                now: TestEnvironment.fixedNow,
+                calendar: TestEnvironment.fixedCalendar()
             )
             $0.orders.list.searchText = ""
             $0.orders.list.selectedCategories = ["美妝"]
@@ -399,17 +385,14 @@ struct RootFeatureOrderFiltersTests {
 
         let store = TestStore(initialState: state) {
             RootFeature()
-        } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
         }
 
         // When
         await store.send(.insights(.delegate(.categoryTapped("beauty")))) {
             $0.selectedTab = .orders
             $0.orders.list.dateContext = OrderDateContext(
-                now: TestDependencies.fixedNow,
-                calendar: TestDependencies.fixedCalendar
+                now: TestEnvironment.fixedNow,
+                calendar: TestEnvironment.fixedCalendar()
             )
             $0.orders.list.selectedCategories = ["beauty"]
         }
@@ -442,9 +425,6 @@ struct RootFeatureOrderFiltersTests {
 
         let store = TestStore(initialState: state) {
             RootFeature()
-        } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
         }
 
         // When
@@ -500,9 +480,6 @@ struct RootFeatureOrderFiltersTests {
 
         let store = TestStore(initialState: state) {
             RootFeature()
-        } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
         }
 
         // When
@@ -522,8 +499,8 @@ struct RootFeatureOrderFiltersTests {
         await store.receive(\.more.delegate.customerSelected, "Alice") {
             $0.selectedTab = .orders
             $0.orders.list.dateContext = OrderDateContext(
-                now: TestDependencies.fixedNow,
-                calendar: TestDependencies.fixedCalendar
+                now: TestEnvironment.fixedNow,
+                calendar: TestEnvironment.fixedCalendar()
             )
             $0.orders.list.searchText = "Alice"
             $0.orders.list.selectedStatus = .all

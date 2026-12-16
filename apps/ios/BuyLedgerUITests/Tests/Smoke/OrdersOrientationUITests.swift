@@ -20,7 +20,7 @@ final class OrdersOrientationUITests: BLUITestCase {
     func testRotateToLandscape_含開團與訂單資料_訂單頁符合裝置版面() throws {
         // Given
         let app = try launch(LaunchOptions(seed: .campaignsWithOrders))
-        let orders = try OrdersScreen.open(in: app)
+        let orders = try OrdersScreen(app: app).open()
         let expectedLayout = try ordersLayout(in: app)
 
         // When

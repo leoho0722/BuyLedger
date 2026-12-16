@@ -100,14 +100,12 @@ struct MoreFeatureEntrySelectionTests {
         // Given
         var initial = MoreFeature.State(appVersion: "1.7.0")
         await LookupCatalog.withIsolatedStorage {
-            initial.path.append(
-                .lookupManagement(LookupManagementFeature.State(kind: .paymentMethod))
-            )
+            initial.path.append(.paymentMethodManagement(PaymentMethodManagementFeature.State()))
         }
         let store = Self.makeStore(initial: initial)
 
         // When
-        await store.send(.view(.entrySelected(.lookup(.category)))) {
+        await store.send(.view(.entrySelected(.categories))) {
             $0.path.removeAll()
             $0.path.append(.lookupManagement(LookupManagementFeature.State(kind: .category)))
         }
@@ -144,16 +142,30 @@ struct MoreFeatureEntrySelectionTests {
         // Given
         var state = MoreFeature.State(appVersion: "1.7.0")
         await LookupCatalog.withIsolatedStorage {
-            state.path.append(
-                .lookupManagement(LookupManagementFeature.State(kind: .paymentMethod))
-            )
+            state.path.append(.paymentMethodManagement(PaymentMethodManagementFeature.State()))
         }
 
         // When
         let entry = state.currentEntry
 
         // Then
-        #expect(entry == .lookup(.paymentMethod))
+        #expect(entry == .paymentMethods)
+    }
+
+    /// 驗證路徑推入訂單來源主檔時，目前入口推導為訂單來源入口
+    @Test
+    func currentEntry_路徑推入訂單來源頁_回傳訂單來源入口() async {
+        // Given
+        var state = MoreFeature.State(appVersion: "1.7.0")
+        await LookupCatalog.withIsolatedStorage {
+            state.path.append(.orderSourceManagement(OrderSourceManagementFeature.State()))
+        }
+
+        // When
+        let entry = state.currentEntry
+
+        // Then
+        #expect(entry == .orderSources)
     }
 
     /// 驗證初始更多頁沒有目前工具，入口清單不會自動開啟任何工具

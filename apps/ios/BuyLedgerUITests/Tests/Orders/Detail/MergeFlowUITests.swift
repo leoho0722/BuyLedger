@@ -17,7 +17,7 @@ final class MergeFlowUITests: BLUITestCase {
     func testDismissSheetBySwipe_合併確認未修改_關閉表單並回到詳情() throws {
         // Given
         let app = try launch(LaunchOptions(seed: .mergeCandidates))
-        let merge = try OrdersScreen.open(in: app)
+        let merge = try OrdersScreen(app: app).open()
             .tapOrder(orderID: OrdersSeedFixture.mergeOrderID).openMerge()
         let edit = try merge.tapCandidate(orderID: OrdersSeedFixture.mergeCandidateOrderID)
         try edit.submitCustomerName()

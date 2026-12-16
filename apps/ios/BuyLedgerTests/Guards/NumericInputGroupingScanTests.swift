@@ -11,26 +11,21 @@ import Testing
 /// 數值輸入欄守門規則的單元測試，涵蓋正式原始碼停用千分位分隔符的掃描
 struct NumericInputGroupingScanTests {
 
-    // MARK: - Properties
-
-    /// 掃描比對的錨點，本專案的 `format: .number` 用法皆以此字面值開頭
-    private static let anchor = "format: .number"
-
     /// 驗證掃描能找到正式原始碼中的 `format: .number` 用法，找不到時表示掃描樣式已失效
     ///
     /// - Throws: 原始檔掃描失敗時丟出錯誤
     @Test
     func numberFormatOccurrences_正式原始碼_找到數值輸入欄位() throws {
         // Given
-        let root = Self.productionRoot
+        let root = productionRoot
 
         // When
-        let occurrences = try Self.numberFormatOccurrences(under: root)
+        let occurrences = try numberFormatOccurrences(under: root)
 
         // Then
         #expect(
             !occurrences.isEmpty,
-            "掃描到 0 處 `format: .number`，掃描樣式疑似失效：\(Self.productionRoot.path)"
+            "掃描到 0 處 `format: .number`，掃描樣式疑似失效：\(productionRoot.path)"
         )
     }
 
@@ -40,10 +35,10 @@ struct NumericInputGroupingScanTests {
     @Test
     func numberFormatOccurrences_數值輸入欄位_皆停用千分位分隔符() throws {
         // Given
-        let root = Self.productionRoot
+        let root = productionRoot
 
         // When
-        let occurrences = try Self.numberFormatOccurrences(under: root)
+        let occurrences = try numberFormatOccurrences(under: root)
 
         // Then
         let violations = occurrences.filter { !$0.tailExpression.contains(".grouping(.never)") }
@@ -51,7 +46,7 @@ struct NumericInputGroupingScanTests {
             violations.isEmpty,
             """
             以下數值輸入欄使用 format: .number 卻未加 .grouping(.never)，
-            數字鍵盤無逗號鍵卻會被套上千分位分隔符：\(Self.describe(violations))
+            數字鍵盤無逗號鍵卻會被套上千分位分隔符：\(describe(violations))
             """
         )
     }
@@ -80,12 +75,12 @@ private extension NumericInputGroupingScanTests {
 private extension NumericInputGroupingScanTests {
 
     /// 測試 target 所在的 iOS 平台目錄
-    static var iosRoot: URL {
+    var iosRoot: URL {
         TestPaths.iosRoot
     }
 
     /// 受掃描的產品程式碼目錄；只含 App target 本身
-    static var productionRoot: URL {
+    var productionRoot: URL {
         iosRoot.appending(path: "BuyLedger")
     }
 
@@ -94,7 +89,9 @@ private extension NumericInputGroupingScanTests {
     /// - Parameter root: 掃描根目錄
     /// - Returns: 命中清單
     /// - Throws: 原始檔讀取失敗時丟出錯誤
-    static func numberFormatOccurrences(under root: URL) throws -> [Occurrence] {
+    func numberFormatOccurrences(under root: URL) throws -> [Occurrence] {
+        // 掃描比對的錨點，本專案的 `format: .number` 用法皆以此字面值開頭
+        let anchor = "format: .number"
         var occurrences: [Occurrence] = []
 
         for file in try SwiftSourceFiles.swiftFiles(under: root) {
@@ -130,7 +127,7 @@ private extension NumericInputGroupingScanTests {
     ///   - content: 含數值格式呼叫的原始碼
     ///   - start: 呼叫引數的起始位置
     /// - Returns: 尾端表達式
-    static func tailExpression(in content: String, startingAt start: String.Index) -> String {
+    func tailExpression(in content: String, startingAt start: String.Index) -> String {
         var depth = 0
         var index = start
 
@@ -154,7 +151,7 @@ private extension NumericInputGroupingScanTests {
     ///
     /// - Parameter violations: 掃描命中的違規位置
     /// - Returns: 人可讀的命中說明
-    static func describe(_ violations: [Occurrence]) -> String {
+    func describe(_ violations: [Occurrence]) -> String {
         violations.map { "\($0.file):\($0.line)" }.joined(separator: "、")
     }
 }

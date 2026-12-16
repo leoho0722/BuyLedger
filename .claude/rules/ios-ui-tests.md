@@ -13,10 +13,10 @@ paths:
 
 - **`BuyLedgerUITests` target 不能 `import Testing` (建置錯誤 `_Testing_Unavailable`)**：UI target 內不啟動 App 的純值自檢 (如 `AdaptiveLayoutCheckCounterexampleTests`) 也用 XCTest。
 - **選擇性執行與變異驗證必須確認實際執行數大於 0**：`0 tests executed` 不是通過，不能用成功退出碼判定測試有效。
-- **執行裝置與前置見 `apps/ios/CLAUDE.md` 的「UI 測試」**：本機 UI 測試預設跑 iPhone 17 (iOS 26.5) 與 iPad Air 11-inch (M4) (iPadOS 27.0) 模擬器，需要實機時改跑 iPhone 12 與 iPad Air 5。
+- **執行裝置與前置見 `apps/ios/CLAUDE.md` 的「UI 測試」**：本機 UI 測試預設跑 iPhone 17 (iOS 27.2) 與 iPad Air 11-inch (M4) (iPadOS 27.2) 模擬器，需要實機時改跑 iPhone 12。
 - **只存在於單一版面的功能，測試以 compact／regular 版面明確宣告適用範圍，不判斷裝置是 iPhone 或 iPad**：測試方法 `throws`，到達判斷版面所需的畫面後立刻宣告 `XCTSkipUnless`，再接其他 Given 步驟；要轉向後才能判斷的，轉向後立刻宣告。skip 條件只能是版面，不得因元素找不到或其他狀態而 skip；skip 訊息寫明版面限制。
     - 根導覽專屬案例：`launch` 後即可用 `try AppNavigator(app: app).rootLayout()` 取得 `RootLayout` (`.regular` 或 `.compact`)；側邊欄或頂部分頁列為 `.regular`，底部分頁列為 `.compact`，判不出來時失敗。
-    - 訂單功能專屬案例：先 `try OrdersScreen.open(in: app)` 切到訂單分頁，再以 `try ordersLayout(in: app)` (`XCTestCase+PlatformScope.swift`) 取得 `ListDetailLayout` (`.regular` 為並排、`.compact` 為收合)；在訂單前景之前判斷會因無法辨識 Orders 前景欄位而失敗。
+    - 訂單功能專屬案例：先 `try OrdersScreen(app: app).open()` 切到訂單分頁，再以 `try ordersLayout(in: app)` (`XCTestCase+PlatformScope.swift`) 取得 `ListDetailLayout` (`.regular` 為並排、`.compact` 為收合)；在訂單前景之前判斷會因無法辨識 Orders 前景欄位而失敗。
     - 更多功能專屬案例：先 `try RootNavigationScreen(app: app).goToMore()` 切到更多分頁並等入口清單就緒，再以 `try moreLayout(in: app)` 判斷 (依入口清單與目前工具是否並排)，不以 `rootLayout()` 代替：根導覽與功能內的分欄各自決定。
 
 ## 定位與 identifier
@@ -39,6 +39,7 @@ paths:
         - 系統鍵盤的注音鍵與候選字：`XCUIApplication.tapKeyboardKey(_:file:line:)` 與 `tapKeyboardCandidate(_:file:line:)`，以顯示文字定位 (計畫已鎖語言)，參考 `OrderEditInputFocusUITests` 的注音組字測試。
         - alert 按鈕：`XCUIApplication.tapAlertButton(_:)` 依 identifier 點擊，用於能自掛 identifier 的自訂 `.alert`；TCA `AlertState` 與無法掛 identifier 的系統 alert 用 `tapAlertButton(label:)` 依按鈕文字點擊 (計畫已鎖語言)。
         - `Menu` 項目：`XCUIApplication.tapMenuItem(_:label:)` 先展開再點 identifier；iPadOS 27 的 `Menu` 內 `Picker(.inline)` 選項帶不出 identifier，呼叫端一律傳可見標籤作回退 (計畫已鎖語言)。
+        - 選單式 `Picker` 的選項：`XCUIApplication.selectPickerOption(of:label:)` 先點掛有 identifier 的 `Picker`，再以可見標籤在展開的 `menus`、`popovers` 與無 identifier 的 `CollectionView` 內找選項 (iOS 26 的選單展開後在視窗層級，不在 `Picker` 之下)；選取值併在 `Picker` 的 label (「標題、選取值」)，`value` 為空。
         - 系統表單把手：`OrderFilterSheetScreen.sheetGrabber` (Page Object 內的元素查詢)。
         - 分段控制項：identifier 掛在 `Picker`，選項以 `segmentedControls.buttons.element(boundBy:)` 依宣告順序取，目前只在 `InsightsScreen` 內。
     - **只讀量測或比對的例外**：共用 helper 內讀取，不操作。
@@ -47,7 +48,7 @@ paths:
         - 可互動搜尋欄：`XCUIApplication.firstHittableSearchField` 取第一個可互動的搜尋欄，沒有時為 `nil`；`XCUIApplication.hasHittableSearchField` 判斷是否有可互動的搜尋欄，兩者都取代依位置取搜尋欄。
         - 鍵盤按鍵是否存在：`XCUIApplication.waitForKeyboardKey(_:timeout:)`。
         - TCA `AlertState` 的訊息：`XCUIApplication.assertAlertMessage(contains:timeout:file:line:)` 在逾時內輪詢目前 alert 中含該文字的 staticText，逾時才停止；確認框收回期間不會比對到舊 alert。
-        - 量框線的錨點：`XCTestCase+PlatformScope.swift` 的 `foregroundOrdersDetailFrame(in:)` 與清單、詳情欄的錨點取樣。
+        - 量框線的錨點：`XCTestCase+PlatformScope.swift` 依序取第一個可互動的錨點並裁切到視窗框線 (清單、詳情欄共用錨點查找)。
     - **以執行期 ID 為鍵的列**：列的 identifier 由前綴加使用者輸入的名稱組成 (`BLAccessibilityID` 的 `row` 系列)，以 identifier 前綴加名稱定位 (`BEGINSWITH` 查詢)，不以顯示文字比對。
 - **查系統容器是否存在與量框線不算受控例外，允許留在測試檔**：alert 是否呈現、鍵盤、視窗、分頁列、狀態列與導覽列的框線。量測容器與保留區時以 `app.windows.firstMatch`、`app.tabBars.firstMatch`、`app.statusBars.firstMatch` 取框線，不用它們切換分頁；狀態列可能被系統隱藏 (如 iPhone 橫向)，不存在時不納入保留區，存在卻取不到框線就失敗。
 - **sheet 層數以 Page Object 計數自己的根 identifier**：SwiftUI sheet 不在 `app.sheets` 內。`LookupManagementScreen.presentedSheetCount` 計名稱表單根，`OrderEditScreen.presentedRootCount` 計訂單編輯根；sheet 內的元素仍以 identifier 定位。
@@ -78,11 +79,12 @@ paths:
 
 ## 進入畫面與 helper 放置
 
-- **根導覽可抵達的畫面提供 `static func open(in:file:line:)`**：`static func open(in app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) throws(UITestError) -> Self`，切到目的地並等前景就緒 (內容、空狀態、載入失敗或已推入的詳情) 才回傳，例：`OrdersScreen.open(in:)`、`CampaignsScreen.open(in:)`、`SettingsScreen.open(in:)`。需要內容的測試再 `try requireCondition(screen.waitUntilReady(), in: app, "...")`；`waitUntilReady` 只等根 identifier，不等內容。
-    - 需要對象參數的畫面在 `in:` 前多一個參數，如 `LookupManagementScreen.open(_:in:file:line:)`。
+- **根導覽可抵達的畫面提供 instance `open(file:line:)`**：Page Object 的 init 不做畫面操作，只保存 `app` 與不操作畫面的輔助值 (如 `RootNavigationScreen` 的 `AppNavigator`)，`func open(file: StaticString = #filePath, line: UInt = #line) throws(UITestError) -> Self` 切到目的地並等前景就緒 (內容、空狀態、載入失敗或已推入的詳情) 才回傳，呼叫寫 `try OrdersScreen(app: app).open()`。畫面操作屬 I/O，不寫成 `static` 工廠 (kit「純函式與工廠」)。需要內容的測試再 `try requireCondition(screen.waitUntilReady(), in: app, "...")`；`waitUntilReady` 只等根 identifier，不等內容。
+    - 前景就緒判定選固定在畫面上方的元素 (參考 `QuoteScreen.open()` 以幣別選擇鈕判定)：內容下方的卡片在英文或較大字級下可能被推到分頁列後方，就緒判定會失敗。
+    - 需要對象參數的畫面多一個參數，如 `try LookupManagementScreen(app: app).open(.categories)`。
     - 由其他畫面呈現或推入的畫面，由呈現它的 Page Object 動作在新畫面就緒後回傳，如 `OrdersScreen.tapAddOrder(file:line:)` 回傳 `OrderEditScreen`、`CampaignsScreen.openDetail(campaignID:file:line:)`、`OptionPickerScreen.tapAddPaymentMethod(file:line:)` 回傳 `PaymentMethodEditorScreen`、`OrdersScreen.openAISummary(file:line:)` 回傳 `AISummaryScreen`。
     - 動作可能呈現 alert 或畫面時，依結果拆成兩個動作：以 alert 結束的保留原名 (`OptionPickerScreen.tapAdd` 以名稱 alert 新增，`OrdersScreen.tapAISummary` 在 AI 未開啟時呈現提示 alert)，回傳畫面的另取 `open…`／`tapAdd…` 名稱，讓每個函式的結果只有一種。
-    - `RootNavigationScreen.goTo*` 只給 `open(in:)` 內部，以及受測對象就是根導覽的測試使用 (切換根分頁本身、「更多」入口清單)；其他測試進畫面一律用 `<Screen>.open(in:)`。
+    - `RootNavigationScreen.goTo*` 只給各 Page Object 的 `open()` 內部，以及受測對象就是根導覽的測試使用 (切換根分頁本身、「更多」入口清單)；其他測試進畫面一律用 `try <Screen>(app: app).open()`。
     - 測試只有在畫面沒有 Page Object 時才直接以 identifier 查詢 App 元素；有 Page Object 的畫面一律經它。測試裡重寫導覽的本地 helper 改呼叫進入點後刪除；只串接 Page Object 呼叫的多步前置可留作該測試型別的 private 成員。
 - **導覽只放 Page Object**；`XCTestCase` extension 放需要 `XCTestCase` 的 `require*`、共用斷言、版面判定與轉向，`<TypeUnderTest>TestSupport.swift` 只放該資料夾專用的斷言與固定值。
 - **共用 helper 依呼叫範圍放置** (依 kit `file-templates.md` tests 一節)：
@@ -132,7 +134,7 @@ paths:
     - 依按鈕順序退回的條件：五個根分頁都查無 identifier，且分頁列恰有五個按鈕時，依 `Tab` 的宣告順序對應分頁列按鈕；只要有任一分頁帶 identifier 就不退回，找不到就失敗。真的點下退回元素時輸出 `[BLUITest] root tab fallback used`，回歸後在測試紀錄中搜尋此標記計次。
     - 根分頁列在直向且英文語系可能溢出，More 被收進系統「下一頁」箭頭 (該按鈕無 identifier、標籤隨語言變)。切根分頁只走 `AppNavigator` 或 `RootNavigationScreen`，不直接點分頁列或「下一頁」。
 - **欄位歸屬以 `Support/XCTestCase+HorizontalBounds.swift` 取得的 frame 比對**：iPadOS 26 的內容會延伸到浮動側邊欄底下，捲動容器 (如 `Orders.listRoot`) 的左緣是 0，不能當欄位的左界；改用側邊欄右緣或畫面內可見的列當左界。
-    - iPadOS 27 的詳情欄 (根容器、空狀態容器與導覽列) 會延伸到清單欄底下，框線從清單欄左緣起：詳情欄位置改用內容錨點 (`XCTestCase+PlatformScope.swift` 的 `foregroundOrdersDetailFrame(in:)`)，導覽列以右緣超出清單欄判定為詳情欄。
+    - iPadOS 27 的詳情欄 (根容器、空狀態容器與導覽列) 會延伸到清單欄底下，框線從清單欄左緣起：詳情欄位置改用內容錨點 (`XCTestCase+PlatformScope.swift` 的詳情框量測)，導覽列以右緣超出清單欄判定為詳情欄。
     - 量欄寬時以左右內距相同的列推算 (`2 × (捲動容器右緣 − 列中心)`，參考 `OrdersRegularColumnWidthUITests`)；欄寬隨量到的視窗座標更新，斷言前在逾時內重量。
 
 ## 輸入、捲動與鍵盤
@@ -159,8 +161,9 @@ paths:
     - 浮動面板以鍵盤高度低於完整鍵盤 (`floatingPadMaximumHeight`) 判定；Popover 以 `Popover` 與 `PopoverDismissRegion` (`SystemAccessibilityID.popoverDismissRegion`) 判定，沒有 `Keyboard` 元素。
     - 模擬器處於硬體鍵盤狀態時軟體鍵盤不出現：數字欄的 `Keyboard` 只剩全寬、高約 64 的工具列，同樣會判成浮動面板；文字欄與搜尋欄的 `Keyboard` 高度為 0。失敗訊息為「數字鍵盤未呈現，無法收起」、「數字鍵盤或 Popover 未能收起 (呈現方式：浮動數字面板)」或「點欄位左側後，未取得鍵盤焦點或鍵盤與數字 Popover 框線未穩定」。
         - 先在該台 Safari 聚焦網址列：同樣沒有軟體鍵盤就屬環境狀態，不改 helper 也不改 App。
-        - 到 Device Hub 的 Device 選單處理：Simulate Hardware Keyboard 有勾就取消，沒勾也先勾上再取消 (顯示未勾不代表已生效)，仍沒有鍵盤再切換軟體鍵盤。
-        - 重開模擬器不會清除；`toggle-connect-hardware-keyboard`、`toggle-software-keyboard` 需要輔助使用權限，回報成功也不一定生效。以 Safari 出現軟體鍵盤且重跑 `OrderEditKeyboardDismissUITests` 通過判定。
+        - 先跑 `mobilebuildmcp simulator-management toggle-connect-hardware-keyboard --simulator-id <識別碼>` 切換 (需要輔助使用權限，回報成功也不一定生效)，不必請使用者操作。
+        - 沒有生效再到 Device Hub 的 Device 選單處理：Simulate Hardware Keyboard 有勾就取消，沒勾也先勾上再取消 (顯示未勾不代表已生效)，仍沒有鍵盤再切換軟體鍵盤 (`toggle-software-keyboard`)。
+        - 重開模擬器不會清除；以 Safari 出現軟體鍵盤且重跑 `OrderEditKeyboardDismissUITests` 通過判定。
     - 只在呈現方式連續取樣都是完整鍵盤時點完成鍵：呈現方式會在輸入前後轉換，浮動面板上 XCUI 仍回報完成鍵可點，但點擊到不了按鈕，只會把鍵盤換成完整鍵盤。完成鍵存在但不可點時點其 frame 中心。
     - 浮動面板或 Popover 先在本欄位點兩下換成完整鍵盤再點完成鍵；完整鍵盤點過完成鍵仍收不掉才失敗。收起的判斷涵蓋鍵盤與 Popover 消失，並確認欄位已失去鍵盤焦點。
 - **輸入 helper 依賴 App 的聚焦行為**：App 保證數字欄焦點由無到有時清空草稿、文字欄聚焦時游標在尾端。`clearAndType`／`appendText` 只在欄位未取得鍵盤焦點時點擊，已聚焦時沿用目前游標。

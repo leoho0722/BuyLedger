@@ -26,7 +26,7 @@ struct OrdersFeaturePaymentMethodParityTests {
             customer: LedgerCustomer(name: "對照測試", initials: "PT", tier: .regular),
             status: .delivered,
             currency: .twd,
-            date: TestDependencies.fixedNow,
+            date: TestEnvironment.fixedNow,
             items: [
                 LedgerOrderItem(
                     id: UUID(0),
@@ -67,9 +67,9 @@ struct OrdersFeaturePaymentMethodParityTests {
             id: UUID(0),
             options: OrderEditOptions(
                 paymentMethods: [newPaymentMethod],
-                calendar: TestDependencies.fixedCalendar
+                calendar: TestEnvironment.fixedCalendar()
             ),
-            currentDate: TestDependencies.fixedNow
+            currentDate: TestEnvironment.fixedNow
         )
         draft.draft.paymentMethod = newPaymentMethod.name
         draft.draft.reconciliationStatus = original.reconciliationStatus
@@ -84,8 +84,8 @@ struct OrdersFeaturePaymentMethodParityTests {
 
         var state = OrdersFeature.State(orders: [original])
         state.refreshDateContext(
-            now: TestDependencies.fixedNow,
-            calendar: TestDependencies.fixedCalendar
+            now: TestEnvironment.fixedNow,
+            calendar: TestEnvironment.fixedCalendar()
         )
         state.presentation.destination = .edit(draft)
         let savedOrders = LockIsolated<[LedgerOrder]>([])
@@ -175,7 +175,8 @@ private extension OrdersFeaturePaymentMethodParityTests {
             paymentReceiptStatus: order.paymentReceiptStatus,
             isCashOnDelivery: isCashOnDelivery,
             photos: order.photos,
-            mergedSourceIDs: order.mergedSourceIDs
+            mergedSourceIDs: order.mergedSourceIDs,
+            feeEntries: order.feeEntries
         )
     }
 }

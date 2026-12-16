@@ -12,18 +12,6 @@ struct DashboardStats: Equatable {
 
     // MARK: - Properties
 
-    /// 視為「進行中」的訂單狀態集合
-    private static let activeStatuses: Set<OrderStatus> = [
-        .confirmed,
-        .purchased,
-        .shipping,
-        .partiallyArrived,
-        .arrived,
-    ]
-
-    /// 近期訂單顯示筆數
-    private static let recentOrdersCount = 4
-
     /// 本月依營收歸屬口徑計入的營業額
     let revenue: Decimal
 
@@ -103,7 +91,7 @@ struct DashboardStats: Equatable {
         }()
 
         let activeCount = orders.count {
-            DashboardStats.activeStatuses.contains($0.status)
+            OrderStatus.activeStatuses.contains($0.status)
         }
 
         let pct: CGFloat
@@ -116,7 +104,7 @@ struct DashboardStats: Equatable {
 
         let recent = orders
             .sorted { lhs, rhs in lhs.date > rhs.date }
-            .prefix(DashboardStats.recentOrdersCount)
+            .prefix(4)
 
         self.revenue = current.revenue
         self.cost = current.cost
@@ -144,10 +132,10 @@ struct DashboardStats: Equatable {
 
 // MARK: - Nested Types
 
-extension DashboardStats {
+private extension DashboardStats {
 
     /// 任意月份的彙總值，用來複用「本月」與「上月」的計算
-    fileprivate struct MonthlyTotals {
+    struct MonthlyTotals {
 
         /// 整月無資料時使用的零值彙總，避免呼叫端各自處理 `nil`
         static let empty = MonthlyTotals(

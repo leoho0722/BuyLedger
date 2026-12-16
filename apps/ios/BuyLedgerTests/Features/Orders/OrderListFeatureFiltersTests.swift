@@ -12,6 +12,7 @@ import Testing
 
 /// `OrderListFeature` 的單元測試，以 `TestStore` 逐步驗證搜尋與篩選條件變更後的列出結果
 @MainActor
+@Suite(.dependencies(TestEnvironment.fixDateEnvironment))
 struct OrderListFeatureFiltersTests {
 
     /// 驗證搜尋文字命中客戶名稱或商品名稱時，只列出符合的訂單，不委派任何請求
@@ -25,14 +26,11 @@ struct OrderListFeatureFiltersTests {
         // Given
         var state = OrdersFeature.State(orders: LedgerOrder.sampleOrders)
         state.refreshDateContext(
-            now: TestDependencies.fixedNow,
-            calendar: TestDependencies.fixedCalendar
+            now: TestEnvironment.fixedNow,
+            calendar: TestEnvironment.fixedCalendar()
         )
         let store = TestStore(initialState: state.list) {
             OrderListFeature()
-        } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
         }
 
         // When
@@ -51,14 +49,11 @@ struct OrderListFeatureFiltersTests {
         // Given
         var state = OrdersFeature.State(orders: LedgerOrder.sampleOrders)
         state.refreshDateContext(
-            now: TestDependencies.fixedNow,
-            calendar: TestDependencies.fixedCalendar
+            now: TestEnvironment.fixedNow,
+            calendar: TestEnvironment.fixedCalendar()
         )
         let store = TestStore(initialState: state.list) {
             OrderListFeature()
-        } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
         }
 
         // When
@@ -78,8 +73,8 @@ struct OrderListFeatureFiltersTests {
         // Given
         var initial = OrdersFeature.State(orders: LedgerOrder.sampleOrders)
         initial.refreshDateContext(
-            now: TestDependencies.fixedNow,
-            calendar: TestDependencies.fixedCalendar
+            now: TestEnvironment.fixedNow,
+            calendar: TestEnvironment.fixedCalendar()
         )
         initial.list.selectedCategories = ["服飾", "書籍"]
         initial.list.destination = .categoryPicker(
@@ -87,9 +82,6 @@ struct OrderListFeatureFiltersTests {
         )
         let store = TestStore(initialState: initial.list) {
             OrderListFeature()
-        } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
         }
 
         // When
@@ -124,8 +116,8 @@ struct OrderListFeatureFiltersTests {
             OrdersFeatureTestSupport.makeOrder(id: "O3", category: "snacks", status: .shipping),
         ])
         initial.refreshDateContext(
-            now: TestDependencies.fixedNow,
-            calendar: TestDependencies.fixedCalendar
+            now: TestEnvironment.fixedNow,
+            calendar: TestEnvironment.fixedCalendar()
         )
         initial.list.selectedStatus = .shipping
         initial.list.destination = .categoryPicker(
@@ -133,9 +125,6 @@ struct OrderListFeatureFiltersTests {
         )
         let store = TestStore(initialState: initial.list) {
             OrderListFeature()
-        } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
         }
 
         // When
@@ -157,15 +146,12 @@ struct OrderListFeatureFiltersTests {
         // Given
         var initial = OrdersFeature.State(orders: LedgerOrder.sampleOrders)
         initial.refreshDateContext(
-            now: TestDependencies.fixedNow,
-            calendar: TestDependencies.fixedCalendar
+            now: TestEnvironment.fixedNow,
+            calendar: TestEnvironment.fixedCalendar()
         )
         initial.list.selectedPaymentMethod = "銀行轉帳"
         let store = TestStore(initialState: initial.list) {
             OrderListFeature()
-        } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
         }
 
         // When
@@ -199,15 +185,12 @@ struct OrderListFeatureFiltersTests {
             OrdersFeatureTestSupport.makeOrder(id: "P3", category: "snacks", paymentMethod: "信用卡"),
         ])
         initial.refreshDateContext(
-            now: TestDependencies.fixedNow,
-            calendar: TestDependencies.fixedCalendar
+            now: TestEnvironment.fixedNow,
+            calendar: TestEnvironment.fixedCalendar()
         )
         initial.list.selectedCategories = ["beauty"]
         let store = TestStore(initialState: initial.list) {
             OrderListFeature()
-        } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
         }
 
         // When
@@ -247,17 +230,14 @@ struct OrderListFeatureFiltersTests {
             ),
         ])
         initial.refreshDateContext(
-            now: TestDependencies.fixedNow,
-            calendar: TestDependencies.fixedCalendar
+            now: TestEnvironment.fixedNow,
+            calendar: TestEnvironment.fixedCalendar()
         )
         initial.list.destination = .categoryPicker(
             OrderCategoryPickerFeatureTestSupport.makeState(for: initial.list)
         )
         let store = TestStore(initialState: initial.list) {
             OrderListFeature()
-        } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
         }
 
         // When

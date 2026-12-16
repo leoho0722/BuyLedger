@@ -13,7 +13,9 @@ import Testing
 @testable import BuyLedger
 
 /// 提供寫入失敗測試共用的磁碟查詢與錯誤驗證操作
-enum OrderServiceResidueTestSupport {}
+enum OrderServiceResidueTestSupport {
+
+}
 
 // MARK: - Internal Method
 
@@ -71,7 +73,10 @@ extension OrderServiceResidueTestSupport {
             cloudKitDatabase: .none
         )
         let container = try TestContainerCreationLock.withLock {
-            try ModelContainer(for: ResidueProbeModels.schema, configurations: [configuration])
+            try ModelContainer(
+                for: ResidueProbeModels.makeSchema(),
+                configurations: [configuration]
+            )
         }
         return BuyLedgerDatabase(modelContainer: container, storeLocation: .directory(directoryURL))
     }

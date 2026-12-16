@@ -29,11 +29,31 @@ struct OrderEditFocusTests {
         // When
         await store.send(.view(.task)) {
             $0.focusedField = .customerName
+            $0.hasAppliedInitialFocus = true
         }
 
         // Then
         await store.finish()
         #expect(store.state.focusedField == .customerName)
+    }
+
+    /// 驗證空白訂單已自動聚焦過、焦點已收起，從選擇器返回後 `.task` 重跑不再聚焦顧客名稱
+    @Test
+    @MainActor
+    func task_空白訂單收起鍵盤後從選擇器返回_不重新聚焦() async {
+        // Given
+        var initial = OrderEditFeature.State(id: UUID(0), currentDate: TestEnvironment.fixedNow)
+        initial.hasAppliedInitialFocus = true
+        let store = TestStore(initialState: initial) {
+            OrderEditFeature()
+        }
+
+        // When
+        await store.send(.view(.task))
+
+        // Then
+        await store.finish()
+        #expect(store.state.focusedField == nil)
     }
 
     /// 驗證開啟既有訂單時，`.task` 不設定焦點，由使用者自行決定要改哪一欄
@@ -56,7 +76,7 @@ struct OrderEditFocusTests {
     @MainActor
     func cancelTapped_表單未修改_清除焦點() async {
         // Given
-        var initial = OrderEditFeature.State(id: UUID(0), currentDate: TestDependencies.fixedNow)
+        var initial = OrderEditFeature.State(id: UUID(0), currentDate: TestEnvironment.fixedNow)
         initial.focusedField = .customerName
         let store = TestStore(initialState: initial) {
             OrderEditFeature()
@@ -77,7 +97,7 @@ struct OrderEditFocusTests {
     @MainActor
     func saveTapped_欄位有焦點_清除焦點() async {
         // Given
-        var initial = OrderEditFeature.State(id: UUID(0), currentDate: TestDependencies.fixedNow)
+        var initial = OrderEditFeature.State(id: UUID(0), currentDate: TestEnvironment.fixedNow)
         initial.draft.customerName = "林書宇"
         initial.draft.orderSource = "IG"
         initial.draft.categories = ["美妝"]
@@ -105,7 +125,7 @@ struct OrderEditFocusTests {
     func init_新建表單初始狀態_沒有焦點() {
         // Given
         let id = UUID(0)
-        let currentDate = TestDependencies.fixedNow
+        let currentDate = TestEnvironment.fixedNow
 
         // When
         let state = OrderEditFeature.State(id: id, currentDate: currentDate)
@@ -128,7 +148,7 @@ private extension OrderEditFocusTests {
         let initialState = OrderEditFeature.State(
             original: original,
             id: UUID(0),
-            currentDate: TestDependencies.fixedNow
+            currentDate: TestEnvironment.fixedNow
         )
 
         return TestStore(initialState: initialState) {

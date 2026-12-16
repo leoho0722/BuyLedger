@@ -58,12 +58,7 @@ struct CampaignListFeature {
             guard let dateContext else {
                 return []
             }
-            return CampaignDateSectionBuilder.sections(
-                for: campaigns,
-                statusFilter: statusFilter,
-                grouping: grouping,
-                calendar: dateContext.calendar
-            )
+            return sections(calendar: dateContext.calendar)
         }
 
         /// 單次掃描訂單，批次建立可見開團的列彙總；日期脈絡尚未記錄時為空
@@ -121,6 +116,114 @@ struct CampaignListFeature {
 
             /// 正在載入或尚未開始載入
             case loading
+        }
+
+        /// 依分組粒度建立開團區段與次級群組
+        ///
+        /// - Parameter calendar: 分桶使用的行事曆 (含時區)
+        /// - Returns: 依日期由新到舊排序的區段與子群組
+        private func sections(calendar: Calendar) -> [CampaignDateSection] {
+            let filtered = statusFilter.map { status in
+                campaigns.filter {
+                    $0.status == status
+                }
+            } ?? campaigns
+            let topGrouped = Dictionary(grouping: filtered) {
+                switch grouping {
+                case .day:
+                    calendar.startOfDay(for: $0.openDate)
+
+                case .month:
+                    calendar.dateInterval(of: .month, for: $0.openDate)?.start
+                        ?? calendar.startOfDay(for: $0.openDate)
+
+                case .year:
+                    calendar.dateInterval(of: .year, for: $0.openDate)?.start
+                        ?? calendar.startOfDay(for: $0.openDate)
+                }
+            }
+            return topGrouped.keys
+                .sorted(by: >)
+                .map { bucket in
+                    let title: CampaignSectionTitle
+                    switch grouping {
+                    case .day:
+                        title = .day(bucket)
+
+                    case .month:
+                        title = .yearMonth(bucket)
+
+                    case .year:
+                        title = .year(bucket)
+                    }
+                    return CampaignDateSection(
+                        id: bucket,
+                        title: title,
+                        subgroups: subgroups(of: topGrouped[bucket] ?? [], calendar: calendar)
+                    )
+                }
+        }
+
+        /// 將頂層區段切成次級群組；按日分組時只回傳一組
+        ///
+        /// - Parameters:
+        ///   - topCampaigns: 頂層區段內的開團
+        ///   - calendar: 分桶使用的行事曆
+        /// - Returns: 依日期由新到舊排序的次級群組
+        private func subgroups(
+            of topCampaigns: [Campaign],
+            calendar: Calendar
+        ) -> [CampaignSubgroup] {
+            guard grouping != .day else {
+                return [
+                    CampaignSubgroup(
+                        id: topCampaigns.first.map { calendar.startOfDay(for: $0.openDate) }
+                            ?? .distantPast,
+                        title: nil,
+                        campaigns: sortedByDate(topCampaigns)
+                    ),
+                ]
+            }
+            let subGrouped = Dictionary(grouping: topCampaigns) {
+                switch grouping {
+                case .day, .month:
+                    calendar.startOfDay(for: $0.openDate)
+
+                case .year:
+                    calendar.dateInterval(of: .month, for: $0.openDate)?.start
+                        ?? calendar.startOfDay(for: $0.openDate)
+                }
+            }
+            return subGrouped.keys
+                .sorted(by: >)
+                .map { bucket in
+                    let title: CampaignSectionTitle
+                    switch grouping {
+                    case .day, .month:
+                        title = .day(bucket)
+
+                    case .year:
+                        title = .month(bucket)
+                    }
+                    return CampaignSubgroup(
+                        id: bucket,
+                        title: title,
+                        campaigns: sortedByDate(subGrouped[bucket] ?? [])
+                    )
+                }
+        }
+
+        /// 將開團依開團日期由新到舊排序 (同一時刻再依名稱)
+        ///
+        /// - Parameter campaigns: 要排序的開團
+        /// - Returns: 排序後的開團
+        private func sortedByDate(_ campaigns: [Campaign]) -> [Campaign] {
+            campaigns.sorted { lhs, rhs in
+                if lhs.openDate != rhs.openDate {
+                    return lhs.openDate > rhs.openDate
+                }
+                return lhs.name.localizedStandardCompare(rhs.name) == .orderedAscending
+            }
         }
     }
 

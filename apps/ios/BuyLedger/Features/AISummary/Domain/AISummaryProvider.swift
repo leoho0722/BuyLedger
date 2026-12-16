@@ -5,10 +5,11 @@
 //  Created by Leo Ho on 2026/11/24.
 //
 
-/// AI 摘要可用的供應商清單；
-/// 新增供應商時加 case，並在 `AISummaryService` 建立該供應商的 chat client、
-/// 在 xcconfig 與 Info.plist 補金鑰設定；
-/// raw value 是 `settings.aiSummaryProvider` 的儲存格式，改 case 名稱等於改儲存格式
+/// AI 摘要可用的供應商清單
+///
+/// - Note: 新增供應商要補三件事：加 case、在 `AISummaryService` 建立該供應商的 chat client、
+///   在 xcconfig 與 Info.plist 補金鑰設定
+/// - Note: raw value 是 `settings.aiSummaryProvider` 的儲存格式，改 case 名稱等於改儲存格式
 enum AISummaryProvider: String, CaseIterable, Sendable {
 
     /// Anthropic (Claude 系列模型)

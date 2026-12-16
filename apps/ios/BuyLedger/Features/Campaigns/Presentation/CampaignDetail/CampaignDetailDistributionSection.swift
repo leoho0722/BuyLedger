@@ -88,7 +88,7 @@ private extension CampaignDetailDistributionSection {
     /// - Parameter row: 分貨列
     /// - Returns: 客戶分貨列的標題
     func distributionLabel(_ row: CampaignDistributionRow) -> some View {
-        let totalAmount = CampaignFormatters.twd(row.totalAmount, locale: locale)
+        let totalAmount = row.totalAmount.formatted(.twd(locale: locale))
 
         return HStack(spacing: BLSpacing.small) {
             Image(systemName: row.isFullyReceived ? "checkmark.circle.fill" : "circle")
@@ -131,7 +131,7 @@ private extension CampaignDetailDistributionSection {
                 .blTextStyle(.footnote)
 
             HStack {
-                Text(CampaignFormatters.twd(order.chargedAmount, locale: locale))
+                Text(order.chargedAmount.formatted(.twd(locale: locale)))
                     .font(BLTypographyStyle.footnote.font.weight(.medium))
                     .monospacedDigit()
 

@@ -14,6 +14,8 @@ import Testing
 /// `LookupService` 的單元測試，涵蓋付款方式編輯，以記憶體內資料庫讀回主檔與訂單，檢查更新結果、照片保留與空白名稱的處理
 struct LookupServicePaymentMethodEditsTests {
 
+    // spectra-scenario: lookup-management / Edit a payment method's name and flags
+    // spectra-scenario: lookup-management / Clearing the cardless flag clears dependent amounts
     /// 驗證付款方式改為含前後空白的新名稱且旗標改為 `none` 時，讀回的主檔為修剪後的名稱，訂單依新旗標正規化
     ///
     /// - Throws: 資料庫讀取失敗時丟出 `PersistenceError.fetchFailed(underlying:)`；
@@ -41,7 +43,7 @@ struct LookupServicePaymentMethodEditsTests {
             isBankTransfer: true,
             isCashOnDelivery: true
         )
-        try await service.addItem(
+        _ = try await service.addItem(
             .paymentMethod,
             LookupItemAddition(name: "匯款", flags: originalFlags)
         )
@@ -53,7 +55,7 @@ struct LookupServicePaymentMethodEditsTests {
         _ = try await service.applyPaymentMethodEdit("匯款", " 銀行匯款 ", .none)
 
         // Then
-        let paymentMethods = try await service.fetchItems(.paymentMethod).paymentMethods
+        let paymentMethods = await service.fetchCatalog().catalog.paymentMethods
         let fetchedOrder = try await LookupServiceTestSupport.fetchOrder(
             id: original.id,
             from: database
@@ -82,19 +84,20 @@ struct LookupServicePaymentMethodEditsTests {
             paymentMethod: "匯款",
             photos: [photo]
         )
-        try await service.addItem(.paymentMethod, LookupItemAddition(name: "匯款", flags: .none))
+        _ = try await service.addItem(.paymentMethod, LookupItemAddition(name: "匯款", flags: .none))
         try await database.write { context throws(PersistenceError) in
             context.insert(OrderRecord(order: original))
         }
 
         // When
-        let updated = try await service.applyPaymentMethodEdit(
+        let result = try await service.applyPaymentMethodEdit(
             "匯款",
             "orders.edit.label.bankTransfer",
             .none
         )
 
         // Then
+        let updated = try #require(result).affectedOrders
         let fetchedOrder = try await LookupServiceTestSupport.fetchOrder(
             id: original.id,
             from: database
@@ -126,7 +129,7 @@ struct LookupServicePaymentMethodEditsTests {
             isBankTransfer: true,
             isCashOnDelivery: true
         )
-        try await service.addItem(
+        _ = try await service.addItem(
             .paymentMethod,
             LookupItemAddition(name: "匯款", flags: originalFlags)
         )
@@ -138,7 +141,7 @@ struct LookupServicePaymentMethodEditsTests {
         _ = try await service.applyPaymentMethodEdit("匯款", " \n\t ", .none)
 
         // Then
-        let paymentMethods = try await service.fetchItems(.paymentMethod).paymentMethods
+        let paymentMethods = await service.fetchCatalog().catalog.paymentMethods
         let fetchedOrder = try await LookupServiceTestSupport.fetchOrder(
             id: original.id,
             from: database

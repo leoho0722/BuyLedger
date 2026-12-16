@@ -22,10 +22,10 @@ struct OrdersFeatureDeletionTests {
             OrdersFeatureTestSupport.makeOrder(id: "O1", category: "beauty"),
         ])
         state.refreshDateContext(
-            now: TestDependencies.fixedNow,
-            calendar: TestDependencies.fixedCalendar
+            now: TestEnvironment.fixedNow,
+            calendar: TestEnvironment.fixedCalendar()
         )
-        let expectedConfirmation = OrdersFeatureTestSupport.expectedDeletionConfirmation(
+        let expectedConfirmation = OrdersPresentationFeatureTestSupport.deletionConfirmation(
             orderID: "O1",
             customerName: "客戶"
         )
@@ -52,12 +52,12 @@ struct OrdersFeatureDeletionTests {
         let original = try #require(LedgerOrder.sampleOrders.first { $0.id == originalID })
         var state = OrdersFeature.State(orders: LedgerOrder.sampleOrders)
         state.refreshDateContext(
-            now: TestDependencies.fixedNow,
-            calendar: TestDependencies.fixedCalendar
+            now: TestEnvironment.fixedNow,
+            calendar: TestEnvironment.fixedCalendar()
         )
         state.detail.showDetail(orderID: originalID)
         state.presentation.destination = .alert(
-            OrdersFeatureTestSupport.expectedDeletionConfirmation(
+            OrdersPresentationFeatureTestSupport.deletionConfirmation(
                 orderID: originalID,
                 customerName: original.customer.name
             )

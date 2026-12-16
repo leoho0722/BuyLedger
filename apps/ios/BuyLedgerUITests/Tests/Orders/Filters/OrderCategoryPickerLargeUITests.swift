@@ -14,18 +14,15 @@ import XCTest
 @MainActor
 final class OrderCategoryPickerLargeUITests: BLUITestCase {
 
-    /// 驗證 regular 版面選取末格與開團中類別後完成
-    /// 觸發鈕顯示兩項且清單列出兩筆
+    /// 驗證 regular 版面選取末格與開團中類別後完成，觸發鈕顯示兩項且清單列出兩筆
     ///
     /// - Throws: 版面不符時由 `XCTSkip` 宣告適用版面
     ///   開啟選擇器時已收單組不是已收合狀態時丟出測試錯誤
     func testDoneTapped_捲到末格並選開團中類別_觸發鈕顯示兩項() throws {
         // Given
         let app = try launch(LaunchOptions(seed: .categoryFilterLarge))
-        let orders = try OrdersScreen.open(in: app)
-        try XCTSkipUnless(try ordersLayout(
-            in: app
-        ) == .regular, "compact 版面由篩選 sheet 測試覆蓋")
+        let orders = try OrdersScreen(app: app).open()
+        try XCTSkipUnless(try ordersLayout(in: app) == .regular, "compact 版面由篩選 sheet 測試覆蓋")
         let picker = OrderCategoryPickerScreen(app: app)
         try orders.openCategoryPicker()
         try requireCondition(

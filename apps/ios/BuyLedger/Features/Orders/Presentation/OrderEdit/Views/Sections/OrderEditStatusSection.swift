@@ -56,36 +56,32 @@ private extension OrderEditStatusSection {
     var currencyPickerRow: some View {
         OrderEditSelectionRow(
             title: "orders.edit.label.currency",
-            identifier: BLAccessibilityID.OrderEdit.currencyRow,
-            action: {
-                pickerStore.send(.view(.currencyPickerTapped))
-            }
+            identifier: BLAccessibilityID.OrderEdit.currencyRow
         ) {
-            Text(
-                CurrencyDisplayName.text(
-                    code: store.draft.currency.rawValue,
-                    language: AppLanguage(locale: locale)
-                )
-            )
+            pickerStore.send(.view(.currencyPickerTapped))
+        } value: {
+            Text(store.draft.currency.rawValue, format: .currencyName(locale: locale))
         }
         // 幣別代碼放在 `accessibilityValue`，UI 測試從 `element.value` 讀取
         .accessibilityValue(store.draft.currency.rawValue)
     }
 
-    /// 付款方式的選擇器入口，未選取時顯示提示文字
+    /// 付款方式的選擇器入口，沒有訂單來源時停用；已存的付款方式照原樣顯示，空白時依能否點選提示先選訂單來源或請選擇
     var paymentMethodPickerRow: some View {
         OrderEditSelectionRow(
             title: "orders.list.label.paymentMethod",
             identifier: BLAccessibilityID.OrderEdit.paymentRow,
-            action: {
-                pickerStore.send(.view(.paymentMethodPickerTapped))
-            }
+            isEnabled: store.isPaymentMethodSelectable
         ) {
+            pickerStore.send(.view(.paymentMethodPickerTapped))
+        } value: {
             Group {
-                if store.draft.paymentMethod.isEmpty {
-                    Text("orders.list.label.selectPaymentMethod")
-                } else {
+                if !store.draft.paymentMethod.isEmpty {
                     Text(verbatim: store.draft.paymentMethod)
+                } else if store.isPaymentMethodSelectable {
+                    Text("orders.edit.label.pleaseSelect")
+                } else {
+                    Text("orders.edit.label.selectOrderSourceFirst")
                 }
             }
         }
@@ -95,11 +91,10 @@ private extension OrderEditStatusSection {
     var reconciliationStatusPickerRow: some View {
         OrderEditSelectionRow(
             title: "orders.edit.label.reconciliationStatus",
-            identifier: BLAccessibilityID.OrderEdit.reconciliationRow,
-            action: {
-                pickerStore.send(.view(.reconciliationStatusPickerTapped))
-            }
+            identifier: BLAccessibilityID.OrderEdit.reconciliationRow
         ) {
+            pickerStore.send(.view(.reconciliationStatusPickerTapped))
+        } value: {
             Group {
                 if store.draft.reconciliationStatus.isEmpty {
                     Text("orders.edit.label.reconciliationStatus2")
@@ -117,7 +112,7 @@ private extension OrderEditStatusSection {
 
     /// 只負責選項清單、選擇器路由與選取請求的子 store
     var pickerStore: StoreOf<OrderEditPickersFeature> {
-        store.scope(state: \.pickers, action: \.pickers)
+        store.scope(\.pickers, action: \.pickers)
     }
 }
 

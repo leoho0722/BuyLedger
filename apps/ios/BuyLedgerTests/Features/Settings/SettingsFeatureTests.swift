@@ -224,7 +224,7 @@ struct SettingsFeatureTests {
             throw .persistence(
                 .storage(
                     .fetchFailed(
-                        underlying: TestDependencies.makeUnderlyingError(message: "suppressed")
+                        underlying: TestErrors.makeUnderlyingError(message: "suppressed")
                     )
                 )
             )

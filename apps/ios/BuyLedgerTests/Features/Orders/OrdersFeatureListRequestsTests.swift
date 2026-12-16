@@ -11,8 +11,9 @@ import Testing
 
 @testable import BuyLedger
 
-/// `OrdersFeature` 的單元測試，以 `TestStore` 逐步驗證清單請求的載入、詳情推入與合併日期脈絡
+/// `OrdersFeature` 的單元測試，以 `TestStore` 逐步驗證清單請求的載入與合併日期脈絡
 @MainActor
+@Suite(.dependencies(TestEnvironment.fixDateEnvironment))
 struct OrdersFeatureListRequestsTests {
 
     /// 驗證已載入的分頁再次出現時，先記錄日期，再送出載入請求給根功能，清單的已載入與載入中旗標不變
@@ -25,16 +26,13 @@ struct OrdersFeatureListRequestsTests {
         }
         let store = TestStore(initialState: initial) {
             OrdersFeature()
-        } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
         }
 
         // When
         await store.send(.list(.view(.task))) {
             $0.list.dateContext = OrderDateContext(
-                now: TestDependencies.fixedNow,
-                calendar: TestDependencies.fixedCalendar
+                now: TestEnvironment.fixedNow,
+                calendar: TestEnvironment.fixedCalendar()
             )
         }
 
@@ -52,7 +50,7 @@ struct OrdersFeatureListRequestsTests {
         // Given
         let primary = LedgerOrder.fixture(id: "A")
         let secondary = LedgerOrder.fixture(id: "B")
-        var calendar = TestDependencies.fixedCalendar
+        var calendar = TestEnvironment.fixedCalendar()
         calendar.timeZone = try #require(TimeZone(secondsFromGMT: 28_800))
         let dateContext = OrderDateContext(
             now: Date(timeIntervalSince1970: 1_777_480_200),
@@ -64,8 +62,6 @@ struct OrdersFeatureListRequestsTests {
             OrdersFeature()
         } withDependencies: {
             $0.uuid = .constant(UUID(0))
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
         }
 
         // When
@@ -101,15 +97,15 @@ struct OrdersFeatureListRequestsTests {
         // Given
         let primary = LedgerOrder.fixture(id: "A")
         let secondary = LedgerOrder.fixture(id: "B")
-        var calendar = TestDependencies.fixedCalendar
+        var calendar = TestEnvironment.fixedCalendar()
         calendar.timeZone = try #require(TimeZone(secondsFromGMT: -25_200))
         let initial = OrdersFeature.State(orders: [primary, secondary])
         let store = TestStore(initialState: initial) {
             OrdersFeature()
         } withDependencies: {
             $0.uuid = .constant(UUID(0))
-            $0.date = .constant(TestDependencies.fixedNow)
             $0.calendar = calendar
+            $0.timeZone = calendar.timeZone
         }
 
         // When
@@ -118,10 +114,7 @@ struct OrdersFeatureListRequestsTests {
                 OrderMergeFeature.State(
                     primary: primary,
                     orders: [primary, secondary],
-                    dateContext: OrderDateContext(
-                        now: TestDependencies.fixedNow,
-                        calendar: calendar
-                    )
+                    dateContext: OrderDateContext(now: TestEnvironment.fixedNow, calendar: calendar)
                 )
             )
         }
@@ -129,7 +122,7 @@ struct OrdersFeatureListRequestsTests {
         // Then
         #expect(
             store.state.presentation.destination?.merge?.dateContext.now
-                == TestDependencies.fixedNow
+                == TestEnvironment.fixedNow
         )
         #expect(
             store.state.presentation.destination?.merge?.dateContext.calendar.timeZone

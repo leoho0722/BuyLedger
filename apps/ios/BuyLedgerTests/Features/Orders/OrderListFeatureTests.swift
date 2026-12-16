@@ -18,7 +18,7 @@ struct OrderListFeatureTests {
     /// 驗證任務開始時，不論是否已載入，都先記錄日期脈絡，再送出載入請求，由 `OrdersFeature` 決定是否真正載入
     ///
     /// - Parameter hasLoaded: 是否已載入
-    @Test(arguments: [false, true])
+    @Test(.dependencies(TestEnvironment.fixDateEnvironment), arguments: [false, true])
     func task_各種已載入旗標_記錄日期並委派載入(hasLoaded: Bool) async {
         // Given
         var initial = OrderListFeatureTestSupport.makeState()
@@ -26,16 +26,13 @@ struct OrderListFeatureTests {
         initial.$hasLoaded = SharedReader(value: hasLoaded)
         let store = TestStore(initialState: initial) {
             OrderListFeature()
-        } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
         }
 
         // When
         await store.send(.view(.task)) {
             $0.dateContext = OrderDateContext(
-                now: TestDependencies.fixedNow,
-                calendar: TestDependencies.fixedCalendar
+                now: TestEnvironment.fixedNow,
+                calendar: TestEnvironment.fixedCalendar()
             )
         }
 
@@ -45,32 +42,29 @@ struct OrderListFeatureTests {
     }
 
     /// 驗證按下重試時，舊的日期記錄先換成目前時間，再送出載入請求
-    @Test
+    @Test(.dependencies(TestEnvironment.fixDateEnvironment))
     func retryTapped_已有日期記錄_更新日期並委派載入() async {
         // Given
         var initial = OrderListFeatureTestSupport.makeState()
         initial.dateContext = OrderDateContext(
             now: Date(timeIntervalSince1970: 0),
-            calendar: TestDependencies.fixedCalendar
+            calendar: TestEnvironment.fixedCalendar()
         )
         let store = TestStore(initialState: initial) {
             OrderListFeature()
-        } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
         }
 
         // When
         await store.send(.view(.retryTapped)) {
             $0.dateContext = OrderDateContext(
-                now: TestDependencies.fixedNow,
-                calendar: TestDependencies.fixedCalendar
+                now: TestEnvironment.fixedNow,
+                calendar: TestEnvironment.fixedCalendar()
             )
         }
 
         // Then
         await store.receive(\.delegate.loadRequested)
-        #expect(store.state.dateContext?.now == TestDependencies.fixedNow)
+        #expect(store.state.dateContext?.now == TestEnvironment.fixedNow)
     }
 
     /// 驗證點擊新增時只送出新增請求，不自行開啟表單

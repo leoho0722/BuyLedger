@@ -28,7 +28,7 @@ struct CustomersFeatureTests {
                 LedgerOrder.fixture(
                     id: "AMY-1",
                     customer: LedgerCustomer(name: "Amy", initials: "AM", tier: .regular),
-                    date: TestDependencies.fixedNow,
+                    date: TestEnvironment.fixedNow,
                     chargedAmount: 300
                 ),
             ],
@@ -189,6 +189,25 @@ struct CustomersFeatureTests {
         // Then
         #expect(topCustomers.map(\.rank) == [1, 2])
         #expect(topCustomers.map(\.customer.name) == ["Bob", "Amy"])
+    }
+
+    /// 驗證 State 在英文與正體中文環境都以「Top 3」顯示強調區塊標題
+    ///
+    /// - Parameter language: 解析標題的 App 語言
+    @Test(arguments: [AppLanguage.english, .traditionalChinese])
+    func topCountLabel_英文或正體中文_顯示前三名(language: AppLanguage) {
+        // Given
+        let state = CustomersFeature.State(
+            orders: SharedReader(value: []),
+            loadState: SharedReader(value: .loaded)
+        )
+
+        // When
+        let label = state.topCountLabel
+
+        // Then
+        #expect(label.key == "customers.list.label.topCount")
+        #expect(language.resolve(label) == "Top 3")
     }
 
     /// 驗證客戶頁出現時，向更多頁送出訂單載入請求

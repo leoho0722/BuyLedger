@@ -10,94 +10,27 @@ import SwiftData
 
 #if DEBUG
 
-/// 依 ``BLUITestSeedProfile`` 寫入確定性的 UI 測試資料，由 ``BLUITestHarness`` 建立測試 container 時呼叫
-enum BLUITestSeedData {
+/// 將指定組合的 UI 測試資料插入呼叫端提供的 context
+struct BLUITestSeedData {
 
     // MARK: - Properties
 
-    /// 訂單來源主檔名稱 (4 筆)
-    static let orderSourceNames = ["蝦皮", "Instagram", "官方網站", "代購社團"]
-
     /// 商品類別主檔名稱 (4 筆)
-    static let categoryNames = ["美妝", "服飾", "精品", "生活雜貨"]
+    private static let categoryNames = ["美妝", "服飾", "精品", "生活雜貨"]
 
-    /// 對帳狀態主檔名稱 (3 筆)
-    private static let reconciliationStatusNames = ["待對帳", "對帳成功", "對帳失敗"]
+    /// 訂單來源主檔名稱 (4 筆)
+    private let orderSourceNames = ["蝦皮", "Instagram", "官方網站", "代購社團"]
 
-    /// 1×1 灰階 JPEG 的 base64 (141 bytes)，作為 `photos` profile 的照片基底
-    static let minimalJPEGBase64 = """
-            /9j/2wBDAFA3PEY8MlBGQUZaVVBfeMiCeG5uePWvuZHI////////////////////\
-            ////////////////////////////////wAALCAABAAEBAREA/8QAFAABAAAAAAAA\
-            AAAAAAAAAAAAA//EABQQAQAAAAAAAAAAAAAAAAAAAAD/2gAIAQEAAD8Ad//Z
-            """
+    /// 本次種子寫入使用的 context
+    private let context: ModelContext
 
-    /// 基本付款方式主檔 (6 筆)
-    private static let defaultPaymentMethods: [PaymentMethodSeed] = [
-        PaymentMethodSeed(
-            name: "信用卡",
-            isCardless: false,
-            isBankTransfer: false,
-            isCashOnDelivery: false
-        ),
-        PaymentMethodSeed(
-            name: "銀行轉帳",
-            isCardless: false,
-            isBankTransfer: true,
-            isCashOnDelivery: false
-        ),
-        PaymentMethodSeed(
-            name: "無卡",
-            isCardless: true,
-            isBankTransfer: false,
-            isCashOnDelivery: false
-        ),
-        PaymentMethodSeed(
-            name: "貨到付款",
-            isCardless: false,
-            isBankTransfer: false,
-            isCashOnDelivery: true
-        ),
-        PaymentMethodSeed(
-            name: "LINE Pay",
-            isCardless: false,
-            isBankTransfer: false,
-            isCashOnDelivery: false
-        ),
-        PaymentMethodSeed(
-            name: "Apple Pay",
-            isCardless: false,
-            isBankTransfer: false,
-            isCashOnDelivery: false
-        ),
-    ]
+    // MARK: - Init
 
-    /// 種子資料使用的 Gregorian／UTC 行事曆
-    static let calendar: Calendar = {
-        var calendar = Calendar(identifier: .gregorian)
-        calendar.timeZone = .gmt
-
-        return calendar
-    }()
-}
-
-// MARK: - Nested Types
-
-extension BLUITestSeedData {
-
-    /// UI 測試付款方式的名稱與付款分類
-    struct PaymentMethodSeed: Sendable {
-
-        /// 顯示於付款方式選項的名稱
-        let name: String
-
-        /// 是否屬於無卡付款
-        let isCardless: Bool
-
-        /// 是否屬於銀行轉帳
-        let isBankTransfer: Bool
-
-        /// 是否屬於貨到付款
-        let isCashOnDelivery: Bool
+    /// 建立使用指定 context 的種子寫入器
+    ///
+    /// - Parameter context: 由呼叫端建立並負責儲存的 context
+    init(context: ModelContext) {
+        self.context = context
     }
 }
 
@@ -105,87 +38,91 @@ extension BLUITestSeedData {
 
 extension BLUITestSeedData {
 
-    /// 把指定 `profile` 的種子資料同步寫入 `container`
+    /// 把指定 `profile` 的種子資料插入 context，由呼叫端儲存
     ///
     /// - Parameters:
     ///   - profile: 要寫入的資料組合
-    ///   - container: UI 測試用的 container (記憶體或磁碟)
     ///   - referenceDate: 推導所有日期的基準時間點
-    static func seed(
-        _ profile: BLUITestSeedProfile,
-        into container: ModelContainer,
-        referenceDate: Date
-    ) {
-        let context = ModelContext(container)
-        populate(profile, in: context, referenceDate: referenceDate)
+    func seed(_ profile: BLUITestSeedProfile, referenceDate: Date) {
+        switch profile {
+        case .empty:
+            break
 
-        do {
-            try context.save()
-        } catch {
-            // 種子寫不進測試 container 時每條 UI 測試的前提都不成立，直接中止讓失敗立即浮現
-            fatalError("[BuyLedger][UITest] 種子資料寫入失敗：\(error)")
-        }
-    }
+        case .lookupsOnly:
+            insertLookups()
 
-    /// 使用基本六種付款方式寫入主檔
-    ///
-    /// - Parameters:
-    ///   - context: 寫入用的 context
-    ///   - categoryNames: 要寫入的商品類別，預設為基本四類
-    static func insertLookups(
-        into context: ModelContext,
-        categoryNames: [String] = BLUITestSeedData.categoryNames
-    ) {
-        insertLookups(
-            into: context,
-            categoryNames: categoryNames,
-            paymentMethods: defaultPaymentMethods
-        )
-    }
+        case .minimalOrders:
+            insertLookups()
+            insertOrders(BLUITestSeedOrders().makeMinimalOrders(referenceDate: referenceDate))
 
-    /// 寫入主檔：訂單來源、商品類別、付款方式與對帳狀態
-    ///
-    /// - Parameters:
-    ///   - context: 寫入用的 context
-    ///   - categoryNames: 要寫入的商品類別，預設為基本四類
-    ///   - paymentMethods: 要寫入的付款方式
-    static func insertLookups(
-        into context: ModelContext,
-        categoryNames: [String] = BLUITestSeedData.categoryNames,
-        paymentMethods: [PaymentMethodSeed]
-    ) {
-        for name in orderSourceNames {
-            context.insert(OrderSourceRecord(name: name))
-        }
+        case .fullOrders:
+            insertLookups()
+            insertOrders(BLUITestSeedOrders().makeFullOrders(referenceDate: referenceDate))
 
-        for name in categoryNames {
-            context.insert(CategoryRecord(name: name))
-        }
+        case .paymentMethodCorrection:
+            insertLookups()
+            insertOrders(
+                BLUITestSeedOrders().makePaymentMethodCorrectionOrders(referenceDate: referenceDate)
+            )
 
-        for method in paymentMethods {
-            context.insert(
-                PaymentMethodRecord(
-                    name: method.name,
-                    isCardless: method.isCardless,
-                    isBankTransfer: method.isBankTransfer,
-                    isCashOnDelivery: method.isCashOnDelivery
+        case .revenueAttribution:
+            insertLookups()
+            let data = BLUITestSeedCampaigns()
+            let campaigns = data.makeRevenueAttributionCampaigns(referenceDate: referenceDate)
+            insertCampaigns(campaigns)
+            insertOrders(
+                data.makeRevenueAttributionOrders(
+                    referenceDate: referenceDate,
+                    campaigns: campaigns
                 )
             )
-        }
 
-        for name in reconciliationStatusNames {
-            context.insert(ReconciliationStatusRecord(name: name))
-        }
-    }
+        case .campaignsWithOrders:
+            insertLookups()
+            let data = BLUITestSeedCampaigns()
+            let campaigns = data.makeCampaigns(referenceDate: referenceDate)
+            insertCampaigns(campaigns)
+            insertOrders(
+                data.makeCampaignOrders(referenceDate: referenceDate, campaigns: campaigns)
+            )
 
-    /// 把領域訂單逐筆轉成持久化記錄寫入
-    ///
-    /// - Parameters:
-    ///   - orders: 要寫入的訂單
-    ///   - context: 寫入用的 context
-    static func insertOrders(_ orders: [LedgerOrder], into context: ModelContext) {
-        for order in orders {
-            context.insert(OrderRecord(order: order))
+        case .mergeCandidates:
+            insertLookups()
+            insertOrders(
+                BLUITestSeedOrders().makeMergeCandidateOrders(referenceDate: referenceDate)
+            )
+
+        case .photos:
+            insertLookups()
+            insertOrders(BLUITestSeedOrders().makePhotoOrders(referenceDate: referenceDate))
+
+        case .customerRanking:
+            insertLookups()
+            insertOrders(
+                BLUITestSeedAnalytics().makeCustomerRankingOrders(referenceDate: referenceDate)
+            )
+
+        case .insightsRange:
+            insertLookups()
+            insertOrders(
+                BLUITestSeedAnalytics().makeInsightsRangeOrders(
+                    referenceDate: referenceDate,
+                    orderSourceNames: orderSourceNames,
+                    categoryNames: Self.categoryNames
+                )
+            )
+
+        case .categoryFilter:
+            let data = BLUITestSeedCategoryFilter()
+            insertLookups(categoryNames: Self.categoryNames + data.additionalCategoryNames)
+            insertCampaigns(data.makeCampaigns(referenceDate: referenceDate))
+            insertOrders(data.makeOrders(referenceDate: referenceDate))
+
+        case .categoryFilterLarge:
+            let data = BLUITestSeedLargeCategoryFilter()
+            insertLookups(categoryNames: data.categoryNames, paymentMethods: data.paymentMethods)
+            insertCampaigns(data.makeCampaigns(referenceDate: referenceDate))
+            insertOrders(data.makeOrders(referenceDate: referenceDate))
         }
     }
 }
@@ -194,82 +131,178 @@ extension BLUITestSeedData {
 
 private extension BLUITestSeedData {
 
-    /// 依 `profile` 分派到各自的建構函式並逐筆寫入 `context`
+    /// 使用基本六種付款方式寫入主檔
+    ///
+    /// - Parameter categoryNames: 要寫入的商品類別，預設為基本四類
+    func insertLookups(categoryNames: [String] = BLUITestSeedData.categoryNames) {
+        let defaultPaymentMethods: [PaymentMethodInfo] = [
+            PaymentMethodInfo(name: "信用卡", flags: .none),
+            PaymentMethodInfo(
+                name: "銀行轉帳",
+                flags: PaymentMethodFlags(
+                    isCardless: false,
+                    isBankTransfer: true,
+                    isCashOnDelivery: false
+                )
+            ),
+            PaymentMethodInfo(
+                name: "無卡",
+                flags: PaymentMethodFlags(
+                    isCardless: true,
+                    isBankTransfer: false,
+                    isCashOnDelivery: false
+                )
+            ),
+            PaymentMethodInfo(
+                name: "貨到付款",
+                flags: PaymentMethodFlags(
+                    isCardless: false,
+                    isBankTransfer: false,
+                    isCashOnDelivery: true
+                )
+            ),
+            PaymentMethodInfo(name: "LINE Pay", flags: .none),
+            PaymentMethodInfo(name: "Apple Pay", flags: .none),
+        ]
+
+        insertLookups(categoryNames: categoryNames, paymentMethods: defaultPaymentMethods)
+    }
+
+    /// 寫入主檔：訂單來源 (含費用設定)、商品類別、付款方式、對帳狀態與費用項目
     ///
     /// - Parameters:
-    ///   - profile: 要寫入的資料組合
-    ///   - context: 寫入用的 context
-    ///   - referenceDate: 推導所有日期的基準時間點
-    static func populate(
-        _ profile: BLUITestSeedProfile,
-        in context: ModelContext,
-        referenceDate: Date
-    ) {
-        switch profile {
-        case .empty:
+    ///   - categoryNames: 要寫入的商品類別
+    ///   - paymentMethods: 要寫入的付款方式
+    func insertLookups(categoryNames: [String], paymentMethods: [PaymentMethodInfo]) {
+        let paymentMethodNames = paymentMethods.map(\.name)
+        for name in orderSourceNames {
+            let record = OrderSourceRecord(name: name)
+            applyFeeConfiguration(to: record, paymentMethodNames: paymentMethodNames)
+            context.insert(record)
+        }
+
+        for name in categoryNames {
+            context.insert(CategoryRecord(name: name))
+        }
+
+        for method in paymentMethods {
+            let record = PaymentMethodRecord(name: method.name)
+            record.flags = method.currentFlags
+            context.insert(record)
+        }
+
+        let reconciliationStatusNames = ["待對帳", "對帳成功", "對帳失敗"]
+        for name in reconciliationStatusNames {
+            context.insert(ReconciliationStatusRecord(name: name))
+        }
+
+        insertFeeItems()
+    }
+
+    /// 把種子的費用設定寫進訂單來源記錄，沒有設定的訂單來源維持空設定
+    ///
+    /// - Parameters:
+    ///   - record: 要設定的訂單來源記錄
+    ///   - paymentMethodNames: 這次寫入主檔的付款方式名稱
+    /// - Note: 蝦皮接受信用卡，主檔沒有信用卡時改接受付款方式清單的第一個，費用不變
+    /// - Note: 官方網站與 Instagram 接受的付款方式不在主檔時略過該項，避免寫出編輯表單無法選取的接受清單
+    func applyFeeConfiguration(to record: OrderSourceRecord, paymentMethodNames: [String]) {
+        switch record.name {
+        case "蝦皮":
+            let acceptedName = paymentMethodNames.contains("信用卡") ? "信用卡" : paymentMethodNames.first
+            record.fees = [PersistedFeeItemValue(feeItemName: "平台手續費", value: 0.05)]
+            record.acceptedPaymentMethods = acceptedName.map {
+                [
+                    PersistedAcceptedPaymentMethod(
+                        paymentMethodName: $0,
+                        fees: [PersistedFeeItemValue(feeItemName: "金流手續費", value: 0.02)]
+                    ),
+                ]
+            } ?? []
+
+        case "官方網站":
+            record.acceptedPaymentMethods = [
+                PersistedAcceptedPaymentMethod(
+                    paymentMethodName: "信用卡",
+                    fees: [PersistedFeeItemValue(feeItemName: "金流手續費", value: 0.0275)]
+                ),
+            ].filter { paymentMethodNames.contains($0.paymentMethodName) }
+
+        case "Instagram":
+            record.acceptedPaymentMethods = [
+                PersistedAcceptedPaymentMethod(paymentMethodName: "銀行轉帳", fees: []),
+            ].filter { paymentMethodNames.contains($0.paymentMethodName) }
+
+        default:
             break
+        }
+    }
 
-        case .lookupsOnly:
-            insertLookups(into: context)
-
-        case .minimalOrders:
-            insertLookups(into: context)
-            insertOrders(makeMinimalOrders(referenceDate: referenceDate), into: context)
-
-        case .fullOrders:
-            insertLookups(into: context)
-            insertOrders(makeFullOrders(referenceDate: referenceDate), into: context)
-
-        case .paymentMethodCorrection:
-            insertLookups(into: context)
-            insertOrders(
-                makePaymentMethodCorrectionOrders(referenceDate: referenceDate),
-                into: context
+    /// 寫入費用項目主檔
+    func insertFeeItems() {
+        let feeItems: [FeeItemInfo] = [
+            FeeItemInfo(
+                name: "刷卡手續費",
+                calculation: .rate,
+                rateBase: .foreignCardPayment,
+                rounding: .unrounded,
+                defaultValue: 0.015,
+                appliesToNewOrders: true
+            ),
+            FeeItemInfo(
+                name: "平台手續費",
+                calculation: .rate,
+                rateBase: .chargedAmount,
+                rounding: .roundUp,
+                defaultValue: 0,
+                appliesToNewOrders: false
+            ),
+            FeeItemInfo(
+                name: "金流手續費",
+                calculation: .rate,
+                rateBase: .chargedAmount,
+                rounding: .unrounded,
+                defaultValue: 0,
+                appliesToNewOrders: false
+            ),
+            FeeItemInfo(
+                name: "包材費",
+                calculation: .fixedAmount,
+                rateBase: .chargedAmount,
+                rounding: .unrounded,
+                defaultValue: 30,
+                appliesToNewOrders: false
+            ),
+        ]
+        for item in feeItems {
+            context.insert(
+                FeeItemRecord(
+                    name: item.name,
+                    calculation: item.calculation.rawValue,
+                    rateBase: item.rateBase.rawValue,
+                    rounding: item.rounding.rawValue,
+                    defaultValue: item.defaultValue,
+                    appliesToNewOrders: item.appliesToNewOrders
+                )
             )
+        }
+    }
 
-        case .revenueAttribution:
-            insertLookups(into: context)
-            let campaigns = makeRevenueAttributionCampaigns(referenceDate: referenceDate)
-            for campaign in campaigns {
-                context.insert(CampaignRecord(campaign: campaign))
-            }
-            insertOrders(
-                makeRevenueAttributionOrders(referenceDate: referenceDate, campaigns: campaigns),
-                into: context
-            )
+    /// 把領域訂單逐筆轉成持久化記錄寫入
+    ///
+    /// - Parameter orders: 要寫入的訂單
+    func insertOrders(_ orders: [LedgerOrder]) {
+        for order in orders {
+            context.insert(OrderRecord(order: order))
+        }
+    }
 
-        case .campaignsWithOrders:
-            insertLookups(into: context)
-            let campaigns = makeCampaigns(referenceDate: referenceDate)
-            for campaign in campaigns {
-                context.insert(CampaignRecord(campaign: campaign))
-            }
-            insertOrders(
-                makeCampaignOrders(referenceDate: referenceDate, campaigns: campaigns),
-                into: context
-            )
-
-        case .mergeCandidates:
-            insertLookups(into: context)
-            insertOrders(makeMergeCandidateOrders(referenceDate: referenceDate), into: context)
-
-        case .photos:
-            insertLookups(into: context)
-            insertOrders(makePhotoOrders(referenceDate: referenceDate), into: context)
-
-        case .customerRanking:
-            insertLookups(into: context)
-            insertOrders(makeCustomerRankingOrders(referenceDate: referenceDate), into: context)
-
-        case .insightsRange:
-            insertLookups(into: context)
-            insertOrders(makeInsightsRangeOrders(referenceDate: referenceDate), into: context)
-
-        case .categoryFilter:
-            seedCategoryFilter(into: context, referenceDate: referenceDate)
-
-        case .categoryFilterLarge:
-            seedCategoryFilterLarge(into: context, referenceDate: referenceDate)
+    /// 把指定開團逐筆轉成持久化記錄寫入
+    ///
+    /// - Parameter campaigns: 要寫入的開團
+    func insertCampaigns(_ campaigns: [Campaign]) {
+        for campaign in campaigns {
+            context.insert(CampaignRecord(campaign: campaign))
         }
     }
 }

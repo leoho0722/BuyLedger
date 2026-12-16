@@ -22,7 +22,7 @@ struct CampaignEditFeatureTests {
     func isDirty_名稱修改後還原_恢復初始草稿(hasOriginal: Bool) throws {
         // Given
         var state = CampaignEditFeatureTestSupport.makeState(
-            original: hasOriginal ? CampaignEditFeatureTestSupport.original : nil
+            original: hasOriginal ? CampaignEditFeatureTestSupport.original() : nil
         )
         try #require(state.isDirty == false)
         state.draft.name = "四月團"
@@ -84,21 +84,21 @@ struct CampaignEditFeatureTests {
 
         // When
         await store.send(.view(.cancelButtonTapped)) {
-            $0.discardConfirmation = Self.discardAlert
+            $0.destination = .alert(CampaignEditFeatureTestSupport.discardAlert())
         }
 
         // Then
-        #expect(store.state.discardConfirmation == Self.discardAlert)
+        #expect(store.state.destination?.alert == CampaignEditFeatureTestSupport.discardAlert())
     }
 
     /// 驗證確認捨棄後關閉表單，捨棄確認的呈現狀態由 `ifLet` 自動清空
     @Test
     @MainActor
-    func discardConfirmation_確認捨棄_關閉表單並清除確認() async {
+    func destination_確認捨棄_關閉表單並清除確認() async {
         // Given
         var initial = CampaignEditFeatureTestSupport.makeState()
         initial.draft.name = "四月團"
-        initial.discardConfirmation = Self.discardAlert
+        initial.destination = .alert(CampaignEditFeatureTestSupport.discardAlert())
         let dismissCalls = LockIsolated(0)
         let store = TestStore(initialState: initial) {
             CampaignEditFeature()
@@ -111,14 +111,14 @@ struct CampaignEditFeatureTests {
         }
 
         // When
-        await store.send(.discardConfirmation(.presented(.discard))) {
-            $0.discardConfirmation = nil
+        await store.send(.destination(.presented(.alert(.discard)))) {
+            $0.destination = nil
         }
 
         // Then
         await store.finish()
         #expect(dismissCalls.value == 1)
-        #expect(store.state.discardConfirmation == nil)
+        #expect(store.state.destination?.alert == nil)
     }
 
     /// 驗證草稿未變更時按下取消，直接關閉表單，不呈現捨棄確認
@@ -142,7 +142,7 @@ struct CampaignEditFeatureTests {
 
         // Then
         await store.finish()
-        #expect(store.state.discardConfirmation == nil)
+        #expect(store.state.destination?.alert == nil)
         #expect(dismissCalls.value == 1)
     }
 
@@ -244,7 +244,7 @@ struct CampaignEditFeatureTests {
     @MainActor
     func saveButtonTapped_名稱有效_送出完整請求且不關閉(hasOriginal: Bool) async {
         // Given
-        let original = hasOriginal ? CampaignEditFeatureTestSupport.original : nil
+        let original = hasOriginal ? CampaignEditFeatureTestSupport.original() : nil
         var initial = CampaignEditFeatureTestSupport.makeState(original: original)
         initial.draft.name = " \n四月團\t "
         initial.draft.openDate = Date(timeIntervalSince1970: 3_600)
@@ -328,26 +328,5 @@ extension CampaignEditFeatureTests {
 
         /// 草稿的提醒時間被修改
         case reminderTimestamp
-    }
-}
-
-// MARK: - Private Method
-
-private extension CampaignEditFeatureTests {
-
-    /// 捨棄確認的獨立預期文案與按鈕
-    static var discardAlert: AlertState<CampaignEditFeature.Action.DiscardAlert> {
-        AlertState {
-            TextState("orders.list.label.discardChanges")
-        } actions: {
-            ButtonState(role: .destructive, action: .discard) {
-                TextState("orders.list.label.discardChanges")
-            }
-            ButtonState(role: .cancel) {
-                TextState("orders.list.label.keepEditing")
-            }
-        } message: {
-            TextState("campaigns.edit.message.campaignHasUnsaved")
-        }
     }
 }

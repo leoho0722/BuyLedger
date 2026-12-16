@@ -8,6 +8,7 @@
 import XCTest
 
 /// 客戶名單頁的 Page Object
+@MainActor
 struct CustomersScreen {
 
     // MARK: - Properties
@@ -18,23 +19,17 @@ struct CustomersScreen {
 
 // MARK: - Internal Method
 
-@MainActor
 extension CustomersScreen {
 
     /// 從更多分頁導到客戶頁，等待清單、空狀態、載入中或載入失敗就緒
     ///
     /// - Parameters:
-    ///   - app: 受測 App
     ///   - file: 失敗時回報的檔案位置
     ///   - line: 失敗時回報的行號
     /// - Returns: 客戶頁的 Page Object
     /// - Throws: 支援的 UI 操作或等待失敗時丟出測試錯誤
     @discardableResult
-    static func open(
-        in app: XCUIApplication,
-        file: StaticString = #filePath,
-        line: UInt = #line
-    ) throws(UITestError) -> CustomersScreen {
+    func open(file: StaticString = #filePath, line: UInt = #line) throws(UITestError) -> Self {
         let root = RootNavigationScreen(app: app)
         try root.goToMore(file: file, line: line)
 
@@ -55,7 +50,7 @@ extension CustomersScreen {
             file: file,
             line: line
         )
-        return CustomersScreen(app: app)
+        return self
     }
 
     /// 捲動露出指定客戶名的客戶列後點擊，切到該客戶的訂單
@@ -71,7 +66,12 @@ extension CustomersScreen {
         line: UInt = #line
     ) throws(UITestError) {
         let row = customerRow(customerName: customerName)
-        try app.scrollToHittable(row, within: rootElement, file: file, line: line)
+        try app.scrollToHittable(
+            row,
+            within: rootElement,
+            file: file,
+            line: line
+        )
         try row.tapAfterWaiting(in: app, file: file, line: line)
     }
 
@@ -123,7 +123,7 @@ extension CustomersScreen {
 
 extension CustomersScreen: ScreenProtocol {
 
-    /// 判定客戶名單已就緒的根元素 identifier (捲動容器)
+    /// 客戶名單捲動容器的識別碼，取自 `BLAccessibilityID.Customers.listRoot`
     var rootIdentifier: String {
         BLAccessibilityID.Customers.listRoot
     }
@@ -131,7 +131,6 @@ extension CustomersScreen: ScreenProtocol {
 
 // MARK: - Private Method
 
-@MainActor
 private extension CustomersScreen {
 
     /// 取指定客戶名的客戶列

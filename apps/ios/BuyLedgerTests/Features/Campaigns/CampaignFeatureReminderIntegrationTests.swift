@@ -13,6 +13,7 @@ import Testing
 
 /// `CampaignFeature` 的單元測試，涵蓋載入提醒連結，以及儲存開團後交給提醒流程的請求內容
 @MainActor
+@Suite(.dependencies(TestEnvironment.fixDateEnvironment))
 struct CampaignFeatureReminderIntegrationTests {
 
     /// 驗證開團功能出現時，提醒流程載入連結，共用連結與已載入旗標同步更新
@@ -26,8 +27,6 @@ struct CampaignFeatureReminderIntegrationTests {
         let store = TestStore(initialState: CampaignFeature.State()) {
             CampaignFeature()
         } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
             $0.campaignService.fetchReminderLinks = {
                 ["C1": link]
             }
@@ -60,7 +59,7 @@ struct CampaignFeatureReminderIntegrationTests {
         var editState = CampaignEditFeature.State(
             original: scenario.original,
             id: UUID(0),
-            currentDate: TestDependencies.fixedNow,
+            currentDate: TestEnvironment.fixedNow,
             isReminderWanted: true,
             reminderTimestamp: scenario.reminderTimestamp
         )
@@ -73,10 +72,10 @@ struct CampaignFeatureReminderIntegrationTests {
             $0 = scenario.links
         }
         initial.presentation.destination = .edit(editState)
+        let accessDeniedAlert = CampaignPresentationFeatureTestSupport.accessDeniedAlert()
         let store = TestStore(initialState: initial) {
             CampaignFeature()
         } withDependencies: {
-            $0.calendar = TestDependencies.fixedCalendar
             $0.uuid = .constant(UUID(1))
             $0.campaignService.saveCampaign = { _ in
             }
@@ -105,7 +104,7 @@ struct CampaignFeatureReminderIntegrationTests {
         await store.receive(\.reminder.createResponse)
         await store.receive(\.reminder.delegate.failed, .accessDenied)
         await store.receive(\.presentation.noticeRequested, .reminderFailure(.accessDenied)) {
-            $0.presentation.queue.pendingNotice = CampaignFeatureTestSupport.accessDeniedAlert
+            $0.presentation.queue.pendingNotice = accessDeniedAlert
         }
         #expect(store.state.reminderLinks == scenario.links)
     }
@@ -124,7 +123,7 @@ struct CampaignFeatureReminderIntegrationTests {
         let editState = CampaignEditFeature.State(
             original: campaign,
             id: UUID(0),
-            currentDate: TestDependencies.fixedNow,
+            currentDate: TestEnvironment.fixedNow,
             isReminderWanted: false,
             reminderTimestamp: timestamp
         )
@@ -142,7 +141,7 @@ struct CampaignFeatureReminderIntegrationTests {
             id: "C1",
             name: "四月團",
             openDate: campaign.openDate,
-            closeDate: TestDependencies.fixedNow,
+            closeDate: TestEnvironment.fixedNow,
             status: .ongoing,
             settledDate: nil,
             notes: ""
@@ -160,7 +159,6 @@ struct CampaignFeatureReminderIntegrationTests {
         let store = TestStore(initialState: initial) {
             CampaignFeature()
         } withDependencies: {
-            $0.calendar = TestDependencies.fixedCalendar
             $0.campaignService.saveCampaign = { _ in
             }
             $0.calendarReminderService.removeReminder = { eventID in

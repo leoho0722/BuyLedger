@@ -12,6 +12,7 @@ import Testing
 
 /// `OrderCategoryPickerFeature` 的單元測試，涵蓋搜尋送出、搜尋清除與輸入綁定，綁定以 `TestStore` 送出畫面實際送出的 action
 @MainActor
+@Suite(.dependencies(TestEnvironment.fixDateEnvironment))
 struct OrderCategoryPickerFeatureSearchTests {
 
     /// 驗證搜尋欄有焦點時送出搜尋，焦點收起，搜尋文字與暫存類別都保留不變
@@ -23,9 +24,6 @@ struct OrderCategoryPickerFeatureSearchTests {
         state.isSearchFieldFocused = true
         let store = TestStore(initialState: state) {
             OrderCategoryPickerFeature()
-        } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
         }
 
         // When
@@ -48,9 +46,6 @@ struct OrderCategoryPickerFeatureSearchTests {
         state.isSearchFieldFocused = true
         let store = TestStore(initialState: state) {
             OrderCategoryPickerFeature()
-        } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
         }
 
         // When
@@ -66,8 +61,7 @@ struct OrderCategoryPickerFeatureSearchTests {
         #expect(store.state.categoryGroups.first { $0.kind == .closed }?.isExpanded == false)
     }
 
-    /// 驗證輸入搜尋文字時，畫面送出 `searchText` 自己的 binding action，只寫入搜尋欄位，
-    /// 暫存集合與是否有未套用變更都不變
+    /// 驗證輸入搜尋文字時，畫面送出 `searchText` 自己的 binding action，只寫入搜尋欄位，暫存集合與是否有未套用變更都不變
     ///
     /// - Note: 畫面綁定 `$store.searchText`
     @Test
@@ -77,9 +71,6 @@ struct OrderCategoryPickerFeatureSearchTests {
             initialState: OrderCategoryPickerFeatureTestSupport.makeState(committed: ["snacks"])
         ) {
             OrderCategoryPickerFeature()
-        } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
         }
 
         // When
@@ -94,8 +85,7 @@ struct OrderCategoryPickerFeatureSearchTests {
         #expect(store.state.hasUnappliedChanges == false)
     }
 
-    /// 驗證同步原生焦點狀態時，畫面送出 `isSearchFieldFocused` 自己的 binding action，
-    /// 只更新搜尋欄焦點，暫存集合與是否有未套用變更都不變
+    /// 驗證同步原生焦點狀態時，畫面送出 `isSearchFieldFocused` 自己的 binding action，只更新搜尋欄焦點，暫存集合與是否有未套用變更都不變
     ///
     /// - Note: 畫面綁定 `$store.isSearchFieldFocused`
     @Test
@@ -105,9 +95,6 @@ struct OrderCategoryPickerFeatureSearchTests {
             initialState: OrderCategoryPickerFeatureTestSupport.makeState(committed: ["snacks"])
         ) {
             OrderCategoryPickerFeature()
-        } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
         }
 
         // When

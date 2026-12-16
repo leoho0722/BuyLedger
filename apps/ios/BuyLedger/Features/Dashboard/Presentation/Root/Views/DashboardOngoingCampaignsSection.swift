@@ -85,7 +85,9 @@ private extension DashboardOngoingCampaignsSection {
     ///   - summary: 由 `DashboardFeature.State.ongoingCampaignRows` 算好的該團彙總
     /// - Returns: 單列 view
     func campaignRow(campaign: Campaign, summary: CampaignSummary) -> some View {
-        VStack(alignment: .leading, spacing: BLSpacing.small) {
+        let receivables = summary.receivables.formatted(.twd(locale: locale))
+
+        return VStack(alignment: .leading, spacing: BLSpacing.small) {
             HStack(spacing: BLSpacing.small) {
                 Text(campaign.name)
                     .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 1)
@@ -97,7 +99,7 @@ private extension DashboardOngoingCampaignsSection {
                 Text(
                     LocalizedStringResource(
                         "dashboard.overview.label.campaignOrderSummary",
-                        defaultValue: "\(summary.orderCount)\(BLFormatters.twd(summary.receivables, locale: locale))"
+                        defaultValue: "\(summary.orderCount)\(receivables)"
                     )
                 )
                 .blTextStyle(.caption)
@@ -107,9 +109,8 @@ private extension DashboardOngoingCampaignsSection {
 
             BLProgressView(
                 title: "campaigns.list.label.arrived",
-                trailingText: DashboardFormatters.deliveryProgress(
-                    arrived: summary.arrivedCount,
-                    active: summary.activeCount
+                trailingText: summary.arrivedCount.formatted(
+                    .progressCount(total: summary.activeCount)
                 ),
                 value: summary.deliveryRatio
             )
@@ -117,7 +118,7 @@ private extension DashboardOngoingCampaignsSection {
             BLProgressView(
                 tint: .blGreen,
                 title: "orders.detail.label.payment",
-                trailingText: BLFormatters.twd(summary.receivedAmount, locale: locale),
+                trailingText: summary.receivedAmount.formatted(.twd(locale: locale)),
                 value: summary.receivedRatio
             )
         }

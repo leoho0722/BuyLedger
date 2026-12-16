@@ -11,12 +11,12 @@ import Testing
 
 @testable import BuyLedger
 
-/// `OrderMergeCandidates` 與 `OrderMergeFeature` 的單元測試，涵蓋合併候選的資格、搜尋、分組與日期脈絡
+/// `OrderMergeFeature` 的單元測試，涵蓋合併候選的資格、搜尋、分組與日期脈絡
 struct OrderMergeFeatureTests {
 
     /// 驗證只有同客戶、同幣別、狀態非已合併或已取消，且不是主訂單本身的訂單會列為候選
     @Test
-    func eligible_各種資格組合_只回傳符合資格訂單() {
+    func candidates_各種資格組合_只回傳符合資格訂單() {
         // Given
         let primary = OrderMergeFeatureTestSupport.makeOrder(id: "O1", status: .shipping)
         let orders = [
@@ -28,12 +28,21 @@ struct OrderMergeFeatureTests {
             OrderMergeFeatureTestSupport.makeOrder(id: "O6", status: .purchased, customer: "Bob"),
             OrderMergeFeatureTestSupport.makeOrder(id: "O7", status: .delivered),
         ]
+        let state = withDependencies {
+            $0.uuid = .incrementing
+        } operation: {
+            OrderMergeFeature.State(
+                primary: primary,
+                orders: orders,
+                dateContext: OrderMergeFeatureTestSupport.fixedDateContext()
+            )
+        }
 
         // When
-        let eligible = OrderMergeCandidates.eligible(for: primary, in: orders)
+        let candidates = state.candidates
 
         // Then
-        #expect(eligible.map(\.id) == ["O2", "O7"])
+        #expect(candidates.map(\.id) == ["O2", "O7"])
     }
 
     /// 驗證輸入搜尋文字後，候選區段即時篩選，只保留商品名稱符合的訂單
@@ -52,7 +61,7 @@ struct OrderMergeFeatureTests {
             initialState: OrderMergeFeature.State(
                 primary: primary,
                 orders: orders,
-                dateContext: OrderMergeFeatureTestSupport.fixedDateContext
+                dateContext: OrderMergeFeatureTestSupport.fixedDateContext()
             )
         ) {
             OrderMergeFeature()
@@ -164,10 +173,10 @@ struct OrderMergeFeatureTests {
     ///
     /// - Throws: 無法建立測試時區時由 `#require` 丟出
     /// - Note: 台北與 UTC 會把昨天候選併入今天，台北另會把更早候選歸為昨天
-    @Test
+    @Test(.dependencies(TestEnvironment.fixDateEnvironment))
     func candidateSections_日期脈絡為東十四區午夜_分成今天昨天與更早() throws {
         // Given
-        var calendar = TestDependencies.fixedCalendar
+        var calendar = TestEnvironment.fixedCalendar()
         calendar.timeZone = try #require(TimeZone(identifier: "Pacific/Kiritimati"))
         let reference = Date(timeIntervalSince1970: 1_777_458_600)
         let primary = OrderMergeFeatureTestSupport.makeOrder(id: "PRIMARY", status: .shipping)
@@ -192,7 +201,6 @@ struct OrderMergeFeatureTests {
         let state = withDependencies {
             $0.uuid = .incrementing
             $0.date = .constant(Date(timeIntervalSince1970: 1_777_593_600))
-            $0.calendar = TestDependencies.fixedCalendar
         } operation: {
             OrderMergeFeature.State(
                 primary: primary,

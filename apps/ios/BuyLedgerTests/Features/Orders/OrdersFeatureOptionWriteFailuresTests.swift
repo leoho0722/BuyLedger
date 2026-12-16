@@ -13,6 +13,7 @@ import Testing
 
 /// `OrdersFeature` 的單元測試，以 TestStore 逐步驗證主檔選項寫入失敗時的資料與通知處理
 @MainActor
+@Suite(.dependencies(TestEnvironment.fixDateEnvironment))
 struct OrdersFeatureOptionWriteFailuresTests {
 
     /// 驗證根功能送來的 `optionAdditionCompleted` 回報類別未儲存時，類別清單與編輯表單都維持原樣，失敗通知暫存在 `pendingNotice`
@@ -23,9 +24,6 @@ struct OrdersFeatureOptionWriteFailuresTests {
         let initialEdit = initialState.presentation.destination?.edit
         let store = TestStore(initialState: initialState) {
             OrdersFeature()
-        } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
         }
         let request = LookupAdditionRequest(
             id: UUID(0),
@@ -33,7 +31,7 @@ struct OrdersFeatureOptionWriteFailuresTests {
             name: "香氛",
             flags: .none
         )
-        let notice = OrdersFeatureTestSupport.failureNotice(
+        let notice = OrdersPresentationFeatureTestSupport.failureNotice(
             "orders.general.message.categoryAddedTry"
         )
 
@@ -49,11 +47,11 @@ struct OrdersFeatureOptionWriteFailuresTests {
         await store.finish()
     }
 
-    /// 驗證新增類別寫入失敗後，表單關好時失敗通知改為目前呈現的 `destination`，`pendingNotice` 清空
+    /// 驗證新增類別寫入失敗後，表單關好時失敗通知設進獨立的 `notice`，`pendingNotice` 清空
     @Test
     func formSheetDismissed_新增類別寫入失敗後表單關好_才呈現失敗通知() async {
         // Given
-        let notice = OrdersFeatureTestSupport.failureNotice(
+        let notice = OrdersPresentationFeatureTestSupport.failureNotice(
             "orders.general.message.categoryAddedTry"
         )
         var initial = OrdersFeatureTestSupport.makeOptionState()
@@ -62,20 +60,17 @@ struct OrdersFeatureOptionWriteFailuresTests {
         initial.presentation.queue.pendingNotice = notice
         let store = TestStore(initialState: initial) {
             OrdersFeature()
-        } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
         }
 
         // When
         await store.send(.view(.formSheetDismissed)) {
             $0.presentation.queue.isFormClosing = false
             $0.presentation.queue.pendingNotice = nil
-            $0.presentation.destination = notice
+            $0.presentation.notice = notice
         }
 
         // Then
-        #expect(store.state.presentation.destination == notice)
+        #expect(store.state.presentation.notice == notice)
         #expect(store.state.presentation.queue.pendingNotice == nil)
     }
 }

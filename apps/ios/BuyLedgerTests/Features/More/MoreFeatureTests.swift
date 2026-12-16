@@ -25,7 +25,7 @@ struct MoreFeatureTests {
         previous.amount = 12_000
         previous.isLoading = true
         initial.path.append(.fx(previous))
-        let store = Self.makeStore(initial: initial)
+        let store = makeStore(initial: initial)
         await store.send(.path(.popFrom(id: 0))) {
             $0.path.removeAll()
         }
@@ -53,7 +53,7 @@ struct MoreFeatureTests {
         initial.$orders.withLock {
             $0 = orders
         }
-        let store = Self.makeStore(initial: initial)
+        let store = makeStore(initial: initial)
 
         // When
         await store.send(.view(.entrySelected(.customers))) {
@@ -89,13 +89,13 @@ struct MoreFeatureTests {
     @Test
     func entrySelected_推入訂單來源頁_建立對應種類() async {
         // Given
-        let store = Self.makeStore()
+        let store = makeStore()
 
         // When
-        await Self.selectLookup(kind: .orderSource, store: store)
+        await selectLookup(kind: .orderSource, store: store)
 
         // Then
-        #expect(store.state.path[id: 0, case: \.lookupManagement]?.kind == .orderSource)
+        #expect(store.state.path[id: 0, case: \.orderSourceManagement] != nil)
         await store.finish()
     }
 
@@ -103,10 +103,10 @@ struct MoreFeatureTests {
     @Test
     func entrySelected_推入商品類別頁_建立對應種類() async {
         // Given
-        let store = Self.makeStore()
+        let store = makeStore()
 
         // When
-        await Self.selectLookup(kind: .category, store: store)
+        await selectLookup(kind: .category, store: store)
 
         // Then
         #expect(store.state.path[id: 0, case: \.lookupManagement]?.kind == .category)
@@ -117,13 +117,13 @@ struct MoreFeatureTests {
     @Test
     func entrySelected_推入付款方式頁_建立對應種類() async {
         // Given
-        let store = Self.makeStore()
+        let store = makeStore()
 
         // When
-        await Self.selectLookup(kind: .paymentMethod, store: store)
+        await selectLookup(kind: .paymentMethod, store: store)
 
         // Then
-        #expect(store.state.path[id: 0, case: \.lookupManagement]?.kind == .paymentMethod)
+        #expect(store.state.path[id: 0, case: \.paymentMethodManagement] != nil)
         await store.finish()
     }
 
@@ -131,32 +131,32 @@ struct MoreFeatureTests {
     @Test
     func entrySelected_推入對帳狀態頁_建立對應種類() async {
         // Given
-        let store = Self.makeStore()
+        let store = makeStore()
 
         // When
-        await Self.selectLookup(kind: .reconciliationStatus, store: store)
+        await selectLookup(kind: .reconciliationStatus, store: store)
 
         // Then
         #expect(store.state.path[id: 0, case: \.lookupManagement]?.kind == .reconciliationStatus)
         await store.finish()
     }
 
-    /// 驗證報價頁返回後再進入時，商品價格、運費、各項費率與目標毛利都回到零，匯率來源回到韓圓並重新建立
+    /// 驗證報價頁返回後再進入時，商品價格、運費與目標毛利都回到零，訂單來源與付款方式清空，匯率來源回到韓圓並重新建立
     @Test
     func entrySelected_返回後再進入報價頁_重設試算輸入與匯率來源() async {
         // Given
         var initial = MoreFeature.State(appVersion: "1.7.0")
         var previous = QuoteFeature.State()
         previous.itemPrice = 9_000
-        previous.domesticShipping = 300
+        previous.foreignDomesticShipping = 300
+        previous.domesticShippingTWD = 60
         previous.internationalShippingTWD = 100
-        previous.cardFeePercent = 3
-        previous.paymentFeePercent = 2
-        previous.platformFeePercent = 1
+        previous.orderSource = "蝦皮"
+        previous.paymentMethod = "信用卡"
         previous.targetMarginPercent = 20
         previous.rateSource.fromCurrency = .usd
         initial.path.append(.quote(previous))
-        let store = Self.makeStore(initial: initial)
+        let store = makeStore(initial: initial)
         await store.send(.path(.popFrom(id: 0))) {
             $0.path.removeAll()
         }
@@ -169,11 +169,11 @@ struct MoreFeatureTests {
         // Then
         let quote = store.state.path[id: 1, case: \.quote]
         #expect(quote?.itemPrice == 0)
-        #expect(quote?.domesticShipping == 0)
+        #expect(quote?.foreignDomesticShipping == 0)
+        #expect(quote?.domesticShippingTWD == 0)
         #expect(quote?.internationalShippingTWD == 0)
-        #expect(quote?.cardFeePercent == 0)
-        #expect(quote?.paymentFeePercent == 0)
-        #expect(quote?.platformFeePercent == 0)
+        #expect(quote?.orderSource == "")
+        #expect(quote?.paymentMethod == "")
         #expect(quote?.targetMarginPercent == 0)
         #expect(quote?.rateSource.fromCurrency == .krw)
         #expect(quote?.rateSource.snapshot == nil)
@@ -197,7 +197,7 @@ struct MoreFeatureTests {
         initial.preferences = preferences
         initial.biometryType = .faceID
         initial.path.append(.fx(FxFeature.State()))
-        let store = Self.makeStore(initial: initial)
+        let store = makeStore(initial: initial)
 
         // When
         await store.send(.view(.entrySelected(.settings))) {
@@ -233,7 +233,7 @@ private extension MoreFeatureTests {
     ///
     /// - Parameter initial: 要驗證的初始狀態
     /// - Returns: 不會污染其他測試主檔的 store
-    static func makeStore(
+    func makeStore(
         initial: MoreFeature.State = MoreFeature.State(appVersion: "1.7.0")
     ) -> TestStoreOf<MoreFeature> {
         TestStore(initialState: initial) {
@@ -248,9 +248,23 @@ private extension MoreFeatureTests {
     /// - Parameters:
     ///   - kind: 預期建立的主檔種類
     ///   - store: 此條獨立測試的 store
-    static func selectLookup(kind: LookupKind, store: TestStoreOf<MoreFeature>) async {
-        await store.send(.view(.entrySelected(.lookup(kind)))) {
-            $0.path.append(.lookupManagement(LookupManagementFeature.State(kind: kind)))
+    func selectLookup(kind: LookupKind, store: TestStoreOf<MoreFeature>) async {
+        let entry: MoreFeature.Entry
+        switch kind {
+        case .orderSource:
+            entry = .orderSources
+
+        case .category:
+            entry = .categories
+
+        case .paymentMethod:
+            entry = .paymentMethods
+
+        case .reconciliationStatus:
+            entry = .reconciliationStatuses
+        }
+        await store.send(.view(.entrySelected(entry))) {
+            $0.path.append(RootFeatureTestSupport.makeLookupElement(for: kind))
         }
     }
 }

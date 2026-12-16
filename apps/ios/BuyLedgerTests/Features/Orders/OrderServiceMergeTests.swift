@@ -29,40 +29,12 @@ struct OrderServiceMergeTests {
         let secondaryID = "BL-2604-012"
         let primary = try #require(samples.first { $0.id == primaryID })
         let secondary = try #require(samples.first { $0.id == secondaryID })
-        let draft = OrderMerge.makeDraft(
-            primary: primary,
-            secondary: secondary,
+        let merged = primary.merged(
+            with: secondary,
             now: Date(timeIntervalSince1970: 1_777_000_000),
             isCardless: { _ in false }
         )
-        let merged = LedgerOrder(
-            id: "BL-MERGED-001",
-            customer: draft.customer,
-            status: draft.status,
-            currency: draft.currency,
-            date: draft.date,
-            items: draft.items,
-            itemCost: draft.itemCost,
-            domesticShipping: draft.domesticShipping,
-            internationalShipping: draft.internationalShipping,
-            foreignDomesticShipping: draft.foreignDomesticShipping,
-            cardFeeRate: draft.cardFeeRate,
-            platformFeeRate: draft.platformFeeRate,
-            paymentFeeRate: draft.paymentFeeRate,
-            chargedAmount: draft.chargedAmount,
-            cardlessDeductionAmount: draft.cardlessDeductionAmount,
-            cardlessSupplementAmount: draft.cardlessSupplementAmount,
-            orderSource: draft.orderSource,
-            categories: draft.categories,
-            paymentMethod: draft.paymentMethod,
-            notes: draft.notes,
-            reconciliationStatus: draft.reconciliationStatus,
-            campaignNames: draft.campaignNames,
-            paymentReceiptStatus: draft.paymentReceiptStatus,
-            isCashOnDelivery: draft.isCashOnDelivery,
-            photos: draft.photos,
-            mergedSourceIDs: draft.mergeSourceIDs
-        )
+        .rebuilt(id: "BL-MERGED-001", isCashOnDelivery: primary.isCashOnDelivery)
         let service = OrderServiceTestSupport.makeService(database: database)
 
         // When
@@ -160,7 +132,7 @@ struct OrderServiceMergeTests {
         mock.mode = .writeFailureAfterBody(
             error: OrderError.storage(
                 .fetchFailed(
-                    underlying: TestDependencies.makeUnderlyingError(message: "write failure")
+                    underlying: TestErrors.makeUnderlyingError(message: "write failure")
                 )
             )
         )

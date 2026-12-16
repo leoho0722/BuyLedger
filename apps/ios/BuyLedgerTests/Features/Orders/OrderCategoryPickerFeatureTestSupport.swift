@@ -33,8 +33,8 @@ extension OrderCategoryPickerFeatureTestSupport {
             lookupCatalog: SharedReader(value: LookupCatalog(categories: categories)),
             committedCategories: committed,
             dateContext: OrderDateContext(
-                now: TestDependencies.fixedNow,
-                calendar: TestDependencies.fixedCalendar
+                now: TestEnvironment.fixedNow,
+                calendar: TestEnvironment.fixedCalendar()
             )
         )
     }
@@ -51,8 +51,8 @@ extension OrderCategoryPickerFeatureTestSupport {
             committedCategories: state.selectedCategories,
             dateContext: state.dateContext
                 ?? OrderDateContext(
-                    now: TestDependencies.fixedNow,
-                    calendar: TestDependencies.fixedCalendar
+                    now: TestEnvironment.fixedNow,
+                    calendar: TestEnvironment.fixedCalendar()
                 )
         )
     }
@@ -60,7 +60,7 @@ extension OrderCategoryPickerFeatureTestSupport {
     /// 建立捨棄確認對話方塊之字面值預期
     ///
     /// - Returns: 字面值的確認資料
-    static func expectedDiscardAlert() -> AlertState<OrderCategoryPickerFeature.Action.DiscardAlert> {
+    static func expectedDiscardAlert() -> AlertState<OrderCategoryPickerFeature.Destination.Alert> {
         AlertState {
             TextState("orders.list.label.discardChanges")
         } actions: {

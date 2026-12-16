@@ -19,7 +19,7 @@ struct CampaignFeaturePresentationTests {
     @Test
     func presentation_取消無變更的表單_進入關閉中且暫存通知不提前呈現() async {
         // Given
-        let pendingNotice = CampaignFeatureTestSupport.failureAlert(
+        let pendingNotice = CampaignPresentationFeatureTestSupport.failureAlert(
             "campaigns.general.message.automaticallyUpdatingCampaign"
         )
         var initial = CampaignFeature.State()
@@ -47,8 +47,8 @@ struct CampaignFeaturePresentationTests {
         // Given
         var editState = CampaignFeatureTestSupport.makeEditState()
         editState.draft.name = "團"
-        editState.discardConfirmation = CampaignFeatureTestSupport.discardAlert
-        let pendingNotice = CampaignFeatureTestSupport.failureAlert(
+        editState.destination = .alert(CampaignEditFeatureTestSupport.discardAlert())
+        let pendingNotice = CampaignPresentationFeatureTestSupport.failureAlert(
             "campaigns.general.message.campaignSettledTry"
         )
         var initial = CampaignFeature.State()
@@ -57,15 +57,12 @@ struct CampaignFeaturePresentationTests {
         let store = TestStore(initialState: initial) {
             CampaignFeature()
         }
+        let discard: CampaignEditFeature.Action = .destination(.presented(.alert(.discard)))
 
         // When
-        await store.send(
-            .presentation(
-                .destination(.presented(.edit(.discardConfirmation(.presented(.discard)))))
-            )
-        ) {
+        await store.send(.presentation(.destination(.presented(.edit(discard))))) {
             $0.presentation.destination?.modify(\.edit) {
-                $0.discardConfirmation = nil
+                $0.destination = nil
             }
         }
 
@@ -84,8 +81,8 @@ struct CampaignFeaturePresentationTests {
         // Given
         var editState = CampaignFeatureTestSupport.makeEditState()
         editState.draft.name = "團"
-        editState.discardConfirmation = CampaignFeatureTestSupport.discardAlert
-        let pendingNotice = CampaignFeatureTestSupport.failureAlert(
+        editState.destination = .alert(CampaignEditFeatureTestSupport.discardAlert())
+        let pendingNotice = CampaignPresentationFeatureTestSupport.failureAlert(
             "campaigns.general.message.campaignSettledTry"
         )
         var initial = CampaignFeature.State()
@@ -96,11 +93,9 @@ struct CampaignFeaturePresentationTests {
         }
 
         // When
-        await store.send(
-            .presentation(.destination(.presented(.edit(.discardConfirmation(.dismiss)))))
-        ) {
+        await store.send(.presentation(.destination(.presented(.edit(.destination(.dismiss)))))) {
             $0.presentation.destination?.modify(\.edit) {
-                $0.discardConfirmation = nil
+                $0.destination = nil
             }
         }
 
@@ -115,7 +110,7 @@ struct CampaignFeaturePresentationTests {
     func presentation_提示關閉後_通知狀態為空() async {
         // Given
         var initial = CampaignFeature.State()
-        initial.presentation.notice = CampaignFeatureTestSupport.failureAlert(
+        initial.presentation.notice = CampaignPresentationFeatureTestSupport.failureAlert(
             "campaigns.general.message.campaignDeletedTry"
         )
         let store = TestStore(initialState: initial) {
@@ -148,7 +143,7 @@ struct CampaignFeaturePresentationTests {
         initial.$campaigns.withLock {
             $0 = [campaign]
         }
-        initial.presentation.notice = CampaignFeatureTestSupport.failureAlert(
+        initial.presentation.notice = CampaignPresentationFeatureTestSupport.failureAlert(
             "campaigns.general.message.campaignDeletedTry"
         )
         let store = TestStore(initialState: initial) {
@@ -163,14 +158,14 @@ struct CampaignFeaturePresentationTests {
 
         // Then
         await store.receive(\.list.delegate.requested) {
-            $0.presentation.destination = CampaignFeatureTestSupport.deletionAlert(
+            $0.presentation.destination = CampaignPresentationFeatureTestSupport.deletionAlert(
                 id: "C1",
                 name: "團"
             )
         }
         #expect(
             store.state.presentation.destination
-                == CampaignFeatureTestSupport.deletionAlert(id: "C1", name: "團")
+                == CampaignPresentationFeatureTestSupport.deletionAlert(id: "C1", name: "團")
         )
     }
 
@@ -196,14 +191,11 @@ struct CampaignFeaturePresentationTests {
         await store.send(.reminder(.delegate(.failed(failure))))
 
         // Then
-        await store.receive(
-            \.presentation.noticeRequested,
-            Self.reminderFailureAlert(for: failure)
-        ) {
-            $0.presentation.notice = Self.reminderFailureAlert(for: failure)
+        await store.receive(\.presentation.noticeRequested, reminderFailureAlert(for: failure)) {
+            $0.presentation.notice = reminderFailureAlert(for: failure)
         }
         #expect(store.state.presentation.destination == nil)
-        #expect(store.state.presentation.notice == Self.reminderFailureAlert(for: failure))
+        #expect(store.state.presentation.notice == reminderFailureAlert(for: failure))
         #expect(store.state.presentation.queue.pendingNotice == nil)
     }
 
@@ -213,8 +205,8 @@ struct CampaignFeaturePresentationTests {
         // Given
         let editState = CampaignEditFeature.State(
             id: UUID(0),
-            currentDate: TestDependencies.fixedNow,
-            reminderTimestamp: TestDependencies.fixedNow
+            currentDate: TestEnvironment.fixedNow,
+            reminderTimestamp: TestEnvironment.fixedNow
         )
         var initial = CampaignFeature.State()
         initial.presentation.destination = .edit(editState)
@@ -226,7 +218,7 @@ struct CampaignFeaturePresentationTests {
         await store.send(.reminder(.delegate(.failed(.creationFailed))))
 
         // Then
-        let expectedNotice = Self.reminderFailureAlert(for: .creationFailed)
+        let expectedNotice = reminderFailureAlert(for: .creationFailed)
         await store.receive(\.presentation.noticeRequested, expectedNotice) {
             $0.presentation.queue.pendingNotice = expectedNotice
         }
@@ -242,7 +234,7 @@ struct CampaignFeaturePresentationTests {
         // Given
         let hasOpenedSettings = LockIsolated(false)
         var initial = CampaignFeature.State()
-        initial.presentation.notice = CampaignFeatureTestSupport.accessDeniedAlert
+        initial.presentation.notice = CampaignPresentationFeatureTestSupport.accessDeniedAlert()
         let store = TestStore(initialState: initial) {
             CampaignFeature()
         } withDependencies: {
@@ -271,43 +263,43 @@ private extension CampaignFeaturePresentationTests {
     ///
     /// - Parameter failure: 提醒流程的失敗種類
     /// - Returns: 對應文案的通知狀態
-    static func reminderFailureAlert(
+    func reminderFailureAlert(
         for failure: CampaignReminderFeature.Failure
     ) -> AlertState<CampaignPresentationFeature.Destination.Alert> {
         switch failure {
         case .accessDenied:
-            return CampaignFeatureTestSupport.accessDeniedAlert
+            return CampaignPresentationFeatureTestSupport.accessDeniedAlert()
 
         case .accessRestricted:
-            return CampaignFeatureTestSupport.titledAlert(
+            return CampaignPresentationFeatureTestSupport.titledAlert(
                 "campaigns.general.label.calendarUnavailable",
                 message: "campaigns.general.message.calendarAccessRestricted"
             )
 
         case .creationFailed:
-            return CampaignFeatureTestSupport.titledAlert(
+            return CampaignPresentationFeatureTestSupport.titledAlert(
                 "campaigns.general.label.unableCreateReminder",
                 message: "campaigns.general.message.reminderCreatedPlease"
             )
 
         case .calendarUnavailable:
-            return CampaignFeatureTestSupport.titledAlert(
+            return CampaignPresentationFeatureTestSupport.titledAlert(
                 "campaigns.reminder.label.writableCalendarFound",
                 message: "campaigns.general.message.writableCalendarFound"
             )
 
         case .linkRemovalFailed:
-            return CampaignFeatureTestSupport.failureAlert(
+            return CampaignPresentationFeatureTestSupport.failureAlert(
                 "campaigns.general.message.removingReminderLink"
             )
 
         case .oldEventRemovalFailed:
-            return CampaignFeatureTestSupport.failureAlert(
+            return CampaignPresentationFeatureTestSupport.failureAlert(
                 "campaigns.general.message.reminderUpdatedBut"
             )
 
         case .eventRemovalAfterDeleteFailed:
-            return CampaignFeatureTestSupport.failureAlert(
+            return CampaignPresentationFeatureTestSupport.failureAlert(
                 "campaigns.general.message.campaignDeletedBut"
             )
         }

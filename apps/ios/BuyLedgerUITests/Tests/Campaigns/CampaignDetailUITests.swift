@@ -14,7 +14,7 @@ final class CampaignDetailUITests: BLUITestCase {
     // MARK: - Properties
 
     /// 未收款客戶在四月韓國團的訂單唯一識別碼
-    private static let unpaidOrderID = "BL-2604-017"
+    private let unpaidOrderID = "BL-2604-017"
 
     /// 驗證刪除確認後選取消，確認框收回且仍停留在開團詳情
     ///
@@ -22,7 +22,7 @@ final class CampaignDetailUITests: BLUITestCase {
     func testCancelDelete_刪除確認選取消_停留在開團詳情() throws {
         // Given
         let app = try launch(LaunchOptions(seed: .campaignsWithOrders))
-        let campaigns = try CampaignsScreen.open(in: app)
+        let campaigns = try CampaignsScreen(app: app).open()
         let detail = try campaigns.openDetail(campaignID: CampaignSeedFixture.koreaCampaignID)
         try detail.openMoreMenu()
         try detail.tapDelete()
@@ -43,7 +43,7 @@ final class CampaignDetailUITests: BLUITestCase {
     func testCancelSettle_結團確認選取消_停留詳情且未結團() throws {
         // Given
         let app = try launch(LaunchOptions(seed: .campaignsWithOrders))
-        let campaigns = try CampaignsScreen.open(in: app)
+        let campaigns = try CampaignsScreen(app: app).open()
         let detail = try campaigns.openDetail(campaignID: CampaignSeedFixture.koreaCampaignID)
         try detail.openMoreMenu()
         try detail.tapSettle()
@@ -71,7 +71,7 @@ final class CampaignDetailUITests: BLUITestCase {
                 shouldKeepViewAnimations: true
             )
         )
-        let campaigns = try CampaignsScreen.open(in: app)
+        let campaigns = try CampaignsScreen(app: app).open()
         let detail = try campaigns.openDetail(campaignID: CampaignSeedFixture.koreaCampaignID)
         try detail.openMoreMenu()
         try detail.tapDelete()
@@ -95,7 +95,7 @@ final class CampaignDetailUITests: BLUITestCase {
     func testConfirmDelete_詳情確認刪除_返回列表並移除該列() throws {
         // Given
         let app = try launch(LaunchOptions(seed: .campaignsWithOrders))
-        let campaigns = try CampaignsScreen.open(in: app)
+        let campaigns = try CampaignsScreen(app: app).open()
         let detail = try campaigns.openDetail(campaignID: CampaignSeedFixture.koreaCampaignID)
         try detail.openMoreMenu()
         try detail.tapDelete()
@@ -120,14 +120,14 @@ final class CampaignDetailUITests: BLUITestCase {
     func testReceiptToggleTapped_未收款訂單標記收款_已收更新且應收不變() throws {
         // Given
         let app = try launch(LaunchOptions(seed: .campaignsWithOrders))
-        let campaigns = try CampaignsScreen.open(in: app)
+        let campaigns = try CampaignsScreen(app: app).open()
         let detail = try campaigns.openDetail(campaignID: CampaignSeedFixture.koreaCampaignID)
         try requireCondition(detail.summaryValue(.receivables) == "$16,780", in: app, "應收基準金額不符")
         try requireCondition(detail.receivedAmount() == "$11,800", in: app, "已收基準金額不符")
         try expandUnpaidOrderRow(detail)
 
         // When
-        try detail.tapReceiptToggle(orderID: Self.unpaidOrderID)
+        try detail.tapReceiptToggle(orderID: unpaidOrderID)
         try detail.revealReceivedAmount()
 
         // Then
@@ -142,16 +142,16 @@ final class CampaignDetailUITests: BLUITestCase {
     func testReceiptToggleTapped_已收款再切換_已收還原() throws {
         // Given
         let app = try launch(LaunchOptions(seed: .campaignsWithOrders))
-        let campaigns = try CampaignsScreen.open(in: app)
+        let campaigns = try CampaignsScreen(app: app).open()
         let detail = try campaigns.openDetail(campaignID: CampaignSeedFixture.koreaCampaignID)
         try requireCondition(detail.receivedAmount() == "$11,800", in: app, "已收基準金額不符")
         try expandUnpaidOrderRow(detail)
-        try detail.tapReceiptToggle(orderID: Self.unpaidOrderID)
+        try detail.tapReceiptToggle(orderID: unpaidOrderID)
         try detail.revealReceivedAmount()
         try requireCondition(detail.waitForReceivedAmount("$16,780"), in: app, "標記收款後已收未更新")
 
         // When
-        try detail.tapReceiptToggle(orderID: Self.unpaidOrderID)
+        try detail.tapReceiptToggle(orderID: unpaidOrderID)
         try detail.revealReceivedAmount()
 
         // Then
@@ -166,7 +166,7 @@ final class CampaignDetailUITests: BLUITestCase {
     func testUnpaidOnlyToggled_開啟_隱藏已收款客戶列() throws {
         // Given
         let app = try launch(LaunchOptions(seed: .campaignsWithOrders))
-        let campaigns = try CampaignsScreen.open(in: app)
+        let campaigns = try CampaignsScreen(app: app).open()
         let detail = try campaigns.openDetail(campaignID: CampaignSeedFixture.koreaCampaignID)
         try detail.revealDistributionRowsBeforeFilter()
         try detail.revealUnpaidOnlyToggle()
@@ -195,7 +195,7 @@ final class CampaignDetailUITests: BLUITestCase {
     func testDetailSelectionChanged_返回後再進入_保留未收款篩選() throws {
         // Given
         let app = try launch(LaunchOptions(seed: .campaignsWithOrders))
-        let campaigns = try CampaignsScreen.open(in: app)
+        let campaigns = try CampaignsScreen(app: app).open()
         let detail = try campaigns.openDetail(campaignID: CampaignSeedFixture.koreaCampaignID)
         try XCTSkipUnless(try campaignLayout(in: app) == .compact, "返回後再進入的案例只適用收合版面")
         try detail.revealDistributionRowsBeforeFilter()
@@ -239,7 +239,7 @@ private extension CampaignDetailUITests {
         try detail.revealDistributionRow(customerName: CampaignSeedFixture.unpaidCustomerName)
         try detail.expandDistributionRow(
             customerName: CampaignSeedFixture.unpaidCustomerName,
-            orderID: Self.unpaidOrderID
+            orderID: unpaidOrderID
         )
     }
 }

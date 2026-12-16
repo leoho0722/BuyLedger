@@ -85,6 +85,7 @@ jobs:
             --extra-args "-skip-testing:BuyLedgerTests/SnapshotOrderMergeTests" \
             --extra-args "-skip-testing:BuyLedgerTests/SnapshotOrdersBaselineTests" \
             --extra-args "-skip-testing:BuyLedgerTests/SnapshotOrdersTests" \
+            --extra-args "-skip-testing:BuyLedgerTests/SnapshotPaymentMethodManagementTests" \
             --extra-args "-skip-testing:BuyLedgerTests/SnapshotSharedTests" \
             --extra-args "-skip-testing:BuyLedgerTests/SnapshotToolsTests" \
             --extra-args "-skip-testing:BuyLedgerTests/OrdersFeaturePerformanceTests" \

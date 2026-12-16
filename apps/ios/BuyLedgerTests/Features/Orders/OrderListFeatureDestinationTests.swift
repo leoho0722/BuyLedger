@@ -15,20 +15,17 @@ import Testing
 struct OrderListFeatureDestinationTests {
 
     /// 驗證清單尚未記錄日期脈絡時按下篩選，以注入的時間補上日期脈絡，並把同一份脈絡交給篩選面板
-    @Test
+    @Test(.dependencies(TestEnvironment.fixDateEnvironment))
     @MainActor
     func filterSheetTapped_日期脈絡為空_補上注入時間並傳給面板() async {
         // Given
         let initial = OrderListFeature.State(orders: SharedReader(value: []))
         let context = OrderDateContext(
-            now: TestDependencies.fixedNow,
-            calendar: TestDependencies.fixedCalendar
+            now: TestEnvironment.fixedNow,
+            calendar: TestEnvironment.fixedCalendar()
         )
         let store = TestStore(initialState: initial) {
             OrderListFeature()
-        } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
         }
         var filter = OrderFilterFeatureTestSupport.makeState(for: initial)
         filter.dateContext = context
@@ -53,12 +50,12 @@ struct OrderListFeatureDestinationTests {
     /// 驗證根功能因重大時間變更刷新日期時，已開啟的篩選面板改用新的日期脈絡，暫存的類別與搜尋文字保留
     ///
     /// - Throws: 舊日期脈絡的固定時區無法建立時由 `#require` 丟出
-    @Test
+    @Test(.dependencies(TestEnvironment.fixDateEnvironment))
     @MainActor
     func launch_根功能刷新日期_同步面板且保留暫存() async throws {
         // Given
         var initial = RootFeatureTestSupport.makeIsolatedRootState()
-        var previousCalendar = TestDependencies.fixedCalendar
+        var previousCalendar = TestEnvironment.fixedCalendar()
         previousCalendar.timeZone = try #require(TimeZone(secondsFromGMT: 32_400))
         initial.orders.refreshDateContext(
             now: Date(timeIntervalSince1970: 0),
@@ -72,33 +69,30 @@ struct OrderListFeatureDestinationTests {
             $0.filterSheetSearchText = "草稿"
         }
         let context = OrderDateContext(
-            now: TestDependencies.fixedNow,
-            calendar: TestDependencies.fixedCalendar
+            now: TestEnvironment.fixedNow,
+            calendar: TestEnvironment.fixedCalendar()
         )
         let store = TestStore(initialState: initial) {
             RootFeature()
-        } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
         }
 
         // When
         await store.send(.launch(.delegate(.significantTimeChanged))) {
             $0.campaigns.list.dateContext = CampaignDateContext(
-                now: TestDependencies.fixedNow,
-                calendar: TestDependencies.fixedCalendar
+                now: TestEnvironment.fixedNow,
+                calendar: TestEnvironment.fixedCalendar()
             )
             $0.orders.list.dateContext = context
             $0.orders.list.destination?.modify(\.filterSheet) {
                 $0.dateContext = context
             }
             $0.dashboard.dateContext = DashboardDateContext(
-                now: TestDependencies.fixedNow,
-                calendar: TestDependencies.fixedCalendar
+                now: TestEnvironment.fixedNow,
+                calendar: TestEnvironment.fixedCalendar()
             )
             $0.insights.dateContext = InsightsDateContext(
-                now: TestDependencies.fixedNow,
-                calendar: TestDependencies.fixedCalendar
+                now: TestEnvironment.fixedNow,
+                calendar: TestEnvironment.fixedCalendar()
             )
         }
 
@@ -142,7 +136,7 @@ struct OrderListFeatureDestinationTests {
     /// 驗證根功能更新開團後，已開啟的篩選面板沿用的開團引用讀到新值，清單與面板的開團都是更新後的內容
     ///
     /// - Throws: 面板沒有提供開團引用時由 `#require` 丟出
-    @Test
+    @Test(.dependencies(TestEnvironment.fixDateEnvironment))
     @MainActor
     func campaigns_根功能更新開團_已開啟面板引用讀到新值() async throws {
         // Given
@@ -156,17 +150,14 @@ struct OrderListFeatureDestinationTests {
             $0 = [previous]
         }
         initial.orders.refreshDateContext(
-            now: TestDependencies.fixedNow,
-            calendar: TestDependencies.fixedCalendar
+            now: TestEnvironment.fixedNow,
+            calendar: TestEnvironment.fixedCalendar()
         )
         var filter = OrderFilterFeatureTestSupport.makeState(for: initial.orders.list)
         filter.categoryGroupExpansion = OrderCategoryGroups.Expansion(expandedKinds: [.ongoing])
         initial.orders.list.destination = .filterSheet(filter)
         let store = TestStore(initialState: initial) {
             RootFeature()
-        } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
         }
         let sheetCampaigns = try #require(
             store.state.orders.list.destination?.filterSheet?.$campaigns

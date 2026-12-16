@@ -169,8 +169,9 @@ private extension UserDefaultsStore {
 
 // MARK: - DependencyKey
 
-/// 把 `UserDefaultsStoreProtocol` 註冊進 TCA 依賴系統：正式 App 用正式實作，Preview 用 stub；
-/// 不宣告測試值，測 Service 時漏了以 `withDependencies` 注入 mock 就會直接失敗
+/// 把 `UserDefaultsStoreProtocol` 註冊進 TCA 依賴系統：正式 App 用正式實作，Preview 用 stub
+///
+/// - Note: 不宣告測試值，測 Service 時漏了以 `withDependencies` 注入 mock 就會直接失敗
 enum UserDefaultsStoreKey: DependencyKey {
 
     /// App 執行時使用標準 `UserDefaults`

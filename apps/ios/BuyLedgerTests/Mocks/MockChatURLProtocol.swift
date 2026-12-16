@@ -188,8 +188,7 @@ extension MockChatURLProtocol {
         }
     }
 
-    /// 略過停止載入的處理，回應已於 `startLoading()` 中同步送出；
-    /// 不結束載入的回應在請求被取消時由這裡收尾，不需另外處理
+    /// 略過停止載入的處理，回應已於 `startLoading()` 中同步送出；不結束載入的回應在請求被取消時由這裡收尾，不需另外處理
     override func stopLoading() {
     }
 }

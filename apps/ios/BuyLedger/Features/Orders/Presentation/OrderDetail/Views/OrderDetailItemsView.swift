@@ -91,9 +91,15 @@ private extension OrderDetailItemsView {
 
             Spacer()
 
-            Text(OrderFormatters.currency(item.subtotal, currency: order.currency, locale: locale))
-                .font(BLTypographyStyle.subhead.font.weight(.semibold))
-                .monospacedDigit()
+            Text(
+                item.subtotal.formatted(
+                    .currency(code: order.currency.code)
+                        .precision(.fractionLength(0))
+                        .locale(locale)
+                )
+            )
+            .font(BLTypographyStyle.subhead.font.weight(.semibold))
+            .monospacedDigit()
         }
         .fixedSize(horizontal: false, vertical: dynamicTypeSize.isAccessibilitySize)
         .padding()

@@ -24,27 +24,25 @@ struct SnapshotCustomersTests {
     /// - Note: 版面不依尺寸分類分流
     @Test
     func customersView_一般客戶資料_顯示名次徽章與排行卡() {
-        TestDependencies.withFixedNow {
-            // Given
-            let state = CustomersFeature.State(
-                orders: SharedReader(value: LedgerOrder.sampleOrders),
-                loadState: SharedReader(value: .loaded)
+        // Given
+        let state = CustomersFeature.State(
+            orders: SharedReader(value: LedgerOrder.sampleOrders),
+            loadState: SharedReader(value: .loaded)
+        )
+
+        // When
+        let view = NavigationStack {
+            CustomersView(
+                store: Store(initialState: state) {
+                    EmptyReducer()
+                }
             )
-
-            // When
-            let view = NavigationStack {
-                CustomersView(
-                    store: Store(initialState: state) {
-                        EmptyReducer()
-                    }
-                )
-            }
-                .environment(\.locale, AppLanguage.traditionalChinese.locale)
-                .frame(width: 393, height: 1_800)
-
-            // Then
-            assertSnapshot(of: view, as: .image)
         }
+            .environment(\.locale, AppLanguage.traditionalChinese.locale)
+            .frame(width: 393, height: 1_800)
+
+        // Then
+        assertSnapshot(of: view, as: .image)
     }
 
     /// 驗證客戶頁沒有任何訂單時顯示空狀態，不顯示名次徽章與排行卡，畫面符合基準圖
@@ -54,26 +52,24 @@ struct SnapshotCustomersTests {
     /// - Note: 尺寸與 iPhone 直向相同，維持 393 × 852
     @Test
     func customersView_無客戶資料_顯示空狀態() {
-        TestDependencies.withFixedNow {
-            // Given
-            let state = CustomersFeature.State(
-                orders: SharedReader(value: []),
-                loadState: SharedReader(value: .loaded)
+        // Given
+        let state = CustomersFeature.State(
+            orders: SharedReader(value: []),
+            loadState: SharedReader(value: .loaded)
+        )
+
+        // When
+        let view = NavigationStack {
+            CustomersView(
+                store: Store(initialState: state) {
+                    EmptyReducer()
+                }
             )
-
-            // When
-            let view = NavigationStack {
-                CustomersView(
-                    store: Store(initialState: state) {
-                        EmptyReducer()
-                    }
-                )
-            }
-                .environment(\.locale, AppLanguage.traditionalChinese.locale)
-                .frame(width: 393, height: 852)
-
-            // Then
-            assertSnapshot(of: view, as: .image)
         }
+            .environment(\.locale, AppLanguage.traditionalChinese.locale)
+            .frame(width: 393, height: 852)
+
+        // Then
+        assertSnapshot(of: view, as: .image)
     }
 }

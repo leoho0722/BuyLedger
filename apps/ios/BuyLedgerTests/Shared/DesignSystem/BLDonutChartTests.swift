@@ -5,12 +5,13 @@
 //  Created by Leo Ho on 2026/11/8.
 //
 
+import Accessibility
 import SwiftUI
 import Testing
 
 @testable import BuyLedger
 
-/// `BLDonutChart` 的無障礙文字，涵蓋未提供時依環境 `locale` 解析預設 key 的行為
+/// `BLDonutChart` 的無障礙文字與區段識別，涵蓋未提供時依環境 `locale` 解析預設 key 的行為，以及名稱相同的區段
 struct BLDonutChartTests {
 
     /// 驗證英文 locale 下，未提供的無障礙文字依 `locale` 解析為英文預設文字
@@ -75,22 +76,25 @@ struct BLDonutChartTests {
 
     /// 驗證英文 locale 下，多筆區段的無障礙摘要以英文敘述帶入類別數，以及占比最高的名稱與金額描述
     @Test
-    func summary_多筆區段_英文環境_回傳完整英文描述() {
+    func summary_多筆區段在英文環境_回傳完整英文描述() {
         // Given
         let segments = [
             BLDonutSegment(
+                id: "dining",
                 label: "Dining",
                 value: 420,
                 color: .blAccent,
                 valueDescription: "NT$420"
             ),
             BLDonutSegment(
+                id: "transport",
                 label: "Transport",
                 value: 180,
                 color: .blGreen,
                 valueDescription: "NT$180"
             ),
             BLDonutSegment(
+                id: "shopping",
                 label: "Shopping",
                 value: 300,
                 color: .blOrange,
@@ -110,22 +114,25 @@ struct BLDonutChartTests {
 
     /// 驗證正體中文 locale 下，多筆區段的無障礙摘要以中文敘述帶入類別數，以及占比最高的名稱與金額描述
     @Test
-    func summary_多筆區段_正體中文環境_回傳完整中文描述() {
+    func summary_多筆區段在正體中文環境_回傳完整中文描述() {
         // Given
         let segments = [
             BLDonutSegment(
+                id: "dining",
                 label: "餐飲",
                 value: 420,
                 color: .blAccent,
                 valueDescription: "NT$420"
             ),
             BLDonutSegment(
+                id: "transport",
                 label: "交通",
                 value: 180,
                 color: .blGreen,
                 valueDescription: "NT$180"
             ),
             BLDonutSegment(
+                id: "shopping",
                 label: "購物",
                 value: 300,
                 color: .blOrange,
@@ -145,7 +152,7 @@ struct BLDonutChartTests {
 
     /// 驗證沒有區段時，英文 locale 下的無障礙摘要回傳英文無資料文字
     @Test
-    func summary_沒有區段_英文環境_回傳無資料文字() {
+    func summary_沒有區段在英文環境_回傳無資料文字() {
         // Given
         let segments: [BLDonutSegment] = []
 
@@ -161,7 +168,7 @@ struct BLDonutChartTests {
 
     /// 驗證沒有區段時，正體中文 locale 下的無障礙摘要回傳中文無資料文字
     @Test
-    func summary_沒有區段_正體中文環境_回傳無資料文字() {
+    func summary_沒有區段在正體中文環境_回傳無資料文字() {
         // Given
         let segments: [BLDonutSegment] = []
 
@@ -173,5 +180,78 @@ struct BLDonutChartTests {
 
         // Then
         #expect(summary == "圈狀圖，目前沒有資料")
+    }
+
+    // spectra-scenario: order-fee-items / A fee item named like a fixed segment stays separate
+    /// 驗證兩個區段名稱相同但識別不同時，無障礙描述保留兩個資料點，類別軸列出的是顯示名稱而不是識別值
+    ///
+    /// - Throws: 取不到類別軸或資料序列時由 `#require` 丟出
+    /// - Note: 描述的類別值是 VoiceOver 會念出的文字，所以用名稱；配色才以識別值區分，同名的兩個資料點不去重
+    /// - Note: `AXDataPointValue.category` 在 Swift 不公開，資料點以朗讀標籤確認兩筆都在
+    @Test
+    func makeChartDescriptor_名稱相同但識別不同的區段_類別軸列出兩個顯示名稱() throws {
+        // Given
+        let segments = [
+            BLDonutSegment(
+                id: "internationalShipping",
+                label: "國際運費",
+                value: 320,
+                color: .blPink,
+                valueDescription: "NT$320"
+            ),
+            BLDonutSegment(
+                id: "fee:國際運費",
+                label: "國際運費",
+                value: 50,
+                color: .blOrange,
+                valueDescription: "NT$50"
+            ),
+        ]
+        let descriptor = BLDonutChart.ChartAccessibilityDescriptor(
+            segments: segments,
+            axisXTitle: "類別",
+            axisYTitle: "占比",
+            seriesName: "成本結構"
+        )
+
+        // When
+        let chartDescriptor = descriptor.makeChartDescriptor()
+
+        // Then
+        let categoryAxis = try #require(chartDescriptor.xAxis as? AXCategoricalDataAxisDescriptor)
+        let series = try #require(chartDescriptor.series.first)
+        #expect(categoryAxis.categoryOrder == ["國際運費", "國際運費"])
+        #expect(series.dataPoints.map(\.label) == ["NT$320", "NT$50"])
+    }
+
+    /// 驗證兩個區段名稱相同時，無障礙摘要仍以名稱朗讀占比最高的區段，且類別數為 2
+    @Test
+    func summary_名稱相同的區段_以名稱朗讀且計為兩個類別() {
+        // Given
+        let segments = [
+            BLDonutSegment(
+                id: "internationalShipping",
+                label: "國際運費",
+                value: 320,
+                color: .blPink,
+                valueDescription: "NT$320"
+            ),
+            BLDonutSegment(
+                id: "fee:國際運費",
+                label: "國際運費",
+                value: 50,
+                color: .blOrange,
+                valueDescription: "NT$50"
+            ),
+        ]
+
+        // When
+        let summary = BLDonutChart.ChartAccessibilityDescriptor.summary(
+            for: segments,
+            locale: AppLanguage.traditionalChinese.locale
+        )
+
+        // Then
+        #expect(summary == "圈狀圖，共 2 個類別，占比最高為 國際運費 NT$320")
     }
 }

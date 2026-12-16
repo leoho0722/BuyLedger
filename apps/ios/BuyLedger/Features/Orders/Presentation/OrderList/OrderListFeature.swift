@@ -45,7 +45,7 @@ struct OrderListFeature {
         /// 多選模式下已勾選的訂單編號集合
         var selectedOrderIDs: Set<LedgerOrder.ID> = []
 
-        /// 主檔端維護、供篩選使用的四種唯讀主檔目錄
+        /// 主檔端維護、供篩選使用的五種唯讀主檔目錄
         @SharedReader(.lookupCatalog) var lookupCatalog: LookupCatalog
 
         /// 是否已完成載入，由載入子層維護
@@ -62,7 +62,22 @@ struct OrderListFeature {
 
         /// 依多選筆數顯示清單標題
         var navigationTitleKey: LocalizedStringResource {
-            OrdersListQuery.navigationTitle(isSelecting: isSelecting, count: selectedOrderIDs.count)
+            let count = selectedOrderIDs.count
+            guard isSelecting else {
+                return LocalizedStringResource("orders.list.title")
+            }
+            guard count > 0 else {
+                return LocalizedStringResource("orders.edit.label.selectOrders")
+            }
+            return LocalizedStringResource(
+                "orders.batch.message.selectedCount",
+                defaultValue: "\(count)"
+            )
+        }
+
+        /// 批次更新可選的狀態，依既有順序排列，已合併僅由合併流程寫入而排除
+        var batchTargetStatuses: [OrderStatus] {
+            OrderStatus.allCases.filter { $0 != .merged }
         }
 
         /// 已套用的日期、類別與付款方式
@@ -95,17 +110,30 @@ struct OrderListFeature {
 
         /// 依記錄的日期與篩選條件取出的訂單
         var filteredOrders: [LedgerOrder] {
-            OrdersListQuery.filteredOrders(state: self)
+            guard let context = dateContext else {
+                return []
+            }
+            return filteredOrders(context: context)
         }
 
         /// 主檔與訂單已使用的類別
         var availableCategories: [String] {
-            OrdersListQuery.availableCategories(orders: orders, catalog: lookupCatalog)
+            OrdersListQuery.mergedCategories(orders: orders, catalog: lookupCatalog)
+                .sorted { lhs, rhs in
+                    lhs.localizedStandardCompare(rhs) == .orderedAscending
+                }
         }
 
         /// 主檔或訂單是否含有可用類別
         var hasAvailableCategories: Bool {
-            OrdersListQuery.hasAvailableCategories(orders: orders, catalog: lookupCatalog)
+            if !lookupCatalog.categories.isEmpty {
+                return true
+            }
+            return orders.contains {
+                $0.categories.contains {
+                    !$0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+                }
+            }
         }
 
         /// 主檔與訂單已使用的付款方式
@@ -120,7 +148,13 @@ struct OrderListFeature {
 
         /// 依載入結果解析清單顯示狀態
         var loadState: OrdersLoadState {
-            OrdersListQuery.loadState(hasLoaded: hasLoaded, errorMessage: errorMessage)
+            if hasLoaded {
+                return .loaded
+            }
+            if let errorMessage {
+                return .failed(errorMessage)
+            }
+            return .loading
         }
 
         /// 建立清單的唯讀訂單與載入狀態
@@ -160,21 +194,85 @@ struct OrderListFeature {
         /// - Parameter language: 畫面使用的語言
         /// - Returns: 本地化日期與全部提示，主檔名稱保留原文
         func filterSummary(language: AppLanguage) -> String {
-            OrdersListQuery.filterSummary(selection: committedFilterSelection, language: language)
+            let selection = committedFilterSelection
+            var parts: [String] = []
+            if selection.datePeriod != .all {
+                parts.append(language.resolve(selection.datePeriod.title))
+            }
+            let categories = selection.categories.sorted { lhs, rhs in
+                lhs.localizedStandardCompare(rhs) == .orderedAscending
+            }
+            if categories.count >= 2 {
+                parts.append(
+                    language.resolve(
+                        LocalizedStringResource(
+                            "orders.filter.label.categoryCount",
+                            defaultValue: "\(categories.count)"
+                        )
+                    )
+                )
+            } else if let category = categories.first {
+                parts.append(category)
+            }
+            if let paymentMethod = selection.paymentMethod {
+                parts.append(paymentMethod)
+            }
+            return parts.isEmpty
+                ? language.resolve(LocalizedStringResource("common.action.label.all"))
+                : parts.joined(separator: " · ")
         }
 
         /// 取得清單與工具列共用的單次篩選結果
         ///
         /// - Returns: 相同篩選結果的訂單、識別值與全選狀態
         func listSnapshot() -> OrderListSnapshot {
-            OrdersListQuery.listSnapshot(state: self)
+            let orders = filteredOrders
+            let ids = orders.map(\.id)
+            return OrderListSnapshot(
+                orders: orders,
+                ids: ids,
+                // 非空篩選結果全部已勾選才為真，不排除篩選外的勾選
+                isAllSelected: !ids.isEmpty && ids.allSatisfy { selectedOrderIDs.contains($0) }
+            )
+        }
+
+        /// 以清單記錄的日期產生分組標題與訂單區段
+        ///
+        /// - Parameters:
+        ///   - orders: 已篩選的訂單
+        ///   - locale: 日期標題使用的語系
+        /// - Returns: 由新到舊排列的日期區段；尚未記錄日期脈絡時為空
+        func dateSections(of orders: [LedgerOrder], locale: Locale) -> [OrderDateSection] {
+            guard let dateContext else {
+                return []
+            }
+            return OrderDateSection.group(
+                orders,
+                referenceDate: dateContext.now,
+                calendar: dateContext.calendar,
+                locale: locale
+            )
         }
 
         /// 更新清單與已開啟面板的日期脈絡，保留草稿
         ///
         /// - Parameter context: Root 或清單 reducer 提供的日期與行事曆
         mutating func refreshDateContext(_ context: OrderDateContext) {
-            OrderListDestinationOperations.refreshDateContext(context, state: &self)
+            dateContext = context
+            switch destination {
+            case .filterSheet:
+                destination?.modify(\.filterSheet) {
+                    $0.dateContext = context
+                }
+
+            case .categoryPicker:
+                destination?.modify(\.categoryPicker) {
+                    $0.dateContext = context
+                }
+
+            case nil:
+                break
+            }
         }
 
         /// 套用跨功能篩選並保留付款方式篩選
@@ -183,7 +281,104 @@ struct OrderListFeature {
         ///   - searchText: 客戶名稱搜尋；類別導覽時為空
         ///   - category: 精準類別；客戶導覽時為 `nil`
         mutating func applyFilterNavigation(searchText: String, category: String?) {
-            OrdersFilterOperations.applyNavigation(searchText, category: category, state: &self)
+            self.searchText = searchText
+            selectedStatus = .all
+            selectedDatePeriod = .all
+            selectedCategories = category.map { [$0] } ?? []
+            syncCommittedSelection()
+        }
+
+        /// 將目前已套用篩選同步給面板，保留尚未套用的草稿
+        mutating func syncCommittedSelection() {
+            let selection = committedFilterSelection
+            switch destination {
+            case .filterSheet:
+                destination?.modify(\.filterSheet) {
+                    $0.committedFilterSelection = selection
+                }
+
+            case .categoryPicker:
+                destination?.modify(\.categoryPicker) {
+                    $0.committedCategories = selection.categories
+                }
+
+            case nil:
+                break
+            }
+        }
+
+        /// 商品類別篩選觸發鈕的標題，顯示單一類別名稱或項數，沒有選取時顯示「全部」
+        ///
+        /// - Parameter locale: 顯示標題使用的語系
+        /// - Returns: 選取兩項以上時為項數，否則為排序後的第一項，沒有選取時為解析後的「全部」
+        func categoryFilterTitle(locale: Locale) -> LocalizedStringResource {
+            let language = AppLanguage(locale: locale)
+            if selectedCategories.count >= 2 {
+                return LocalizedStringResource(
+                    "orders.filter.label.categoryCountFormat",
+                    defaultValue: "\(selectedCategories.count)"
+                )
+            }
+            let sortedCategories = selectedCategories.sorted { lhs, rhs in
+                lhs.localizedStandardCompare(rhs) == .orderedAscending
+            }
+            let current = sortedCategories.first
+                ?? language.resolve(LocalizedStringResource("common.action.label.all"))
+            return LocalizedStringResource(
+                "orders.filter.label.categoryFormat",
+                defaultValue: "\(current)"
+            )
+        }
+
+        /// 付款方式篩選觸發鈕的標題，顯示付款方式名稱原文，沒有選取時顯示「全部」
+        ///
+        /// - Parameter locale: 顯示標題使用的語系
+        /// - Returns: 付款方式名稱保留原文，沒有選取時為解析後的「全部」
+        func paymentMethodFilterTitle(locale: Locale) -> LocalizedStringResource {
+            let language = AppLanguage(locale: locale)
+            let current = selectedPaymentMethod
+                ?? language.resolve(LocalizedStringResource("common.action.label.all"))
+            return LocalizedStringResource(
+                "orders.filter.label.paymentMethodFormat",
+                defaultValue: "\(current)"
+            )
+        }
+
+        /// 依記錄的時間與篩選條件篩選訂單，保留輸入順序
+        ///
+        /// - Parameter context: 篩選相對日期區間使用的現在時間與行事曆
+        /// - Returns: 符合所有已套用條件的訂單
+        private func filteredOrders(context: OrderDateContext) -> [LedgerOrder] {
+            let normalizedQuery = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
+                .lowercased()
+
+            return orders.filter { order in
+                let isStatusMatch = selectedStatus.orderStatus.map {
+                    $0 == order.status
+                } ?? true
+                guard isStatusMatch else {
+                    return false
+                }
+                guard selectedDatePeriod.includes(
+                    order.date,
+                    referenceDate: context.now,
+                    calendar: context.calendar
+                ) else {
+                    return false
+                }
+                let isCategoryMatch = selectedCategories.isEmpty
+                    || !selectedCategories.isDisjoint(with: order.categories)
+                guard isCategoryMatch else {
+                    return false
+                }
+                let isPaymentMethodMatch = selectedPaymentMethod.map {
+                    $0 == order.paymentMethod
+                } ?? true
+                guard isPaymentMethodMatch else {
+                    return false
+                }
+                return normalizedQuery.isEmpty || order.searchableText.contains(normalizedQuery)
+            }
         }
     }
 
@@ -336,7 +531,7 @@ private extension OrderListFeature {
     /// - Returns: 容器需要處理的請求
     func core(state: inout State, action: Action) -> Effect<Action> {
         defer {
-            OrderListDestinationOperations.syncCommittedSelection(state: &state)
+            state.syncCommittedSelection()
         }
         switch action {
         case .binding:
@@ -346,20 +541,99 @@ private extension OrderListFeature {
             state.refreshDateContext(OrderDateContext(now: date.now, calendar: calendar))
             return .send(.delegate(.loadRequested))
 
+        case .view(.statusFilterSelected(let filter)):
+            state.selectedStatus = filter
+            return .none
+
+        case .view(.datePeriodSelected(let period)):
+            state.selectedDatePeriod = period
+            return .none
+
+        case .view(.paymentMethodFilterSelected(let paymentMethod)):
+            state.selectedPaymentMethod = paymentMethod
+            return .none
+
         case .view(.categoryPickerTapped), .view(.filterSheetTapped):
             return presentFilterDestination(action: action, state: &state)
 
-        case .view(let view):
-            guard let delegate = OrderListInteraction.apply(view, state: &state) else {
+        case .view(.clearFiltersTapped):
+            guard state.committedFilterSelection.isActive else {
                 return .none
             }
-            return .send(.delegate(delegate))
+            state.selectedDatePeriod = .all
+            state.selectedCategories = []
+            state.selectedPaymentMethod = nil
+            return .none
+
+        case .view(.searchTextChanged(let searchText)):
+            state.searchText = searchText
+            return .none
+
+        case .view(.editOrderTapped(let id)):
+            return .send(.delegate(.requested(.edit(id))))
+
+        case .view(.newOrderTapped):
+            return .send(.delegate(.requested(.create)))
+
+        case .view(.mergeOrderTapped(let id)):
+            return .send(.delegate(.requested(.merge(id))))
+
+        case .view(.selectionModeToggled):
+            state.isSelecting.toggle()
+            if !state.isSelecting {
+                state.selectedOrderIDs = []
+            }
+            return .none
+
+        case .view(.orderSelectionToggled(let id)):
+            if state.selectedOrderIDs.contains(id) {
+                state.selectedOrderIDs.remove(id)
+            } else {
+                state.selectedOrderIDs.insert(id)
+            }
+            return .none
+
+        case .view(.selectAllTapped):
+            state.selectedOrderIDs = Set(state.filteredOrders.map(\.id))
+            return .none
+
+        case .view(.clearSelectionTapped):
+            state.selectedOrderIDs = []
+            return .none
+
+        case .view(.batchStatusChanged(let status)):
+            return requestBatchStatusChange(status, state: &state)
+
+        case .view(.deleteOrderTapped(let id)):
+            return .send(.delegate(.requested(.delete(id))))
+
+        case .view(.aiSummaryTapped):
+            return .send(.delegate(.requested(.aiSummary)))
 
         case .delegate:
             return .none
 
-        case .destination(let action):
-            return OrderListDestinationOperations.apply(action, state: &state)
+        case .destination(.presented(.filterSheet(.delegate(.applied(let selection))))):
+            return applyFilterSelection(selection, state: &state)
+
+        case .destination(.presented(.filterSheet(.delegate(.cancelled)))):
+            state.destination = nil
+            return .none
+
+        case .destination(.presented(.categoryPicker(.delegate(.applied(let categories))))):
+            if categories != state.selectedCategories {
+                state.selectedCategories = categories
+            }
+            state.destination = nil
+            return .none
+
+        case .destination(.presented(.categoryPicker(.delegate(.cancelled)))):
+            state.destination = nil
+            return .none
+
+        case .destination(.presented(.filterSheet)), .destination(.presented(.categoryPicker)),
+                .destination(.dismiss):
+            return .none
         }
     }
 
@@ -373,18 +647,77 @@ private extension OrderListFeature {
         let context = state.dateContext ?? OrderDateContext(now: date.now, calendar: calendar)
         state.refreshDateContext(context)
         if case .view(.categoryPickerTapped) = action {
-            OrdersFilterOperations.categoryPickerTapped(
-                campaigns: state.$campaigns,
-                context: context,
-                state: &state
+            state.destination = .categoryPicker(
+                OrderCategoryPickerFeature.State(
+                    orders: state.$orders,
+                    campaigns: state.$campaigns,
+                    lookupCatalog: state.$lookupCatalog,
+                    committedCategories: state.selectedCategories,
+                    dateContext: context
+                )
             )
         } else {
-            OrdersFilterOperations.filterSheetTapped(
-                campaigns: state.$campaigns,
-                context: context,
-                state: &state
+            state.destination = .filterSheet(
+                OrderFilterFeature.State(
+                    orders: state.$orders,
+                    campaigns: state.$campaigns,
+                    lookupCatalog: state.$lookupCatalog,
+                    committedFilterSelection: state.committedFilterSelection,
+                    dateContext: context
+                )
             )
         }
+        return .none
+    }
+
+    /// 對已選訂單批次套用同一目標狀態並結束多選，有實際變更時請容器寫入
+    ///
+    /// - Parameters:
+    ///   - newStatus: 批次套用的目標狀態
+    ///   - state: 清單狀態
+    /// - Returns: 有訂單變更時請容器寫入；目標為已合併或沒有變更時回傳 `.none`
+    func requestBatchStatusChange(_ newStatus: OrderStatus, state: inout State) -> Effect<Action> {
+        // `merged` 僅由合併流程寫入；批次目標清單已由 `batchTargetStatuses` 排除，此處為防衛
+        guard newStatus != .merged else {
+            return .none
+        }
+
+        // 先計算完整結果，避免寫入失敗時只更新部分畫面
+        let selectedIDs = state.selectedOrderIDs
+        let changed = state.orders
+            .filter { selectedIDs.contains($0.id) && $0.status != newStatus }
+            .map { $0.withStatus(newStatus) }
+
+        // 批次送出後結束多選，讓下一次多選從空白開始
+        state.isSelecting = false
+        state.selectedOrderIDs = []
+
+        guard !changed.isEmpty else {
+            return .none
+        }
+        return .send(.delegate(.requested(.batchStatusChange(changed))))
+    }
+
+    /// 套用篩選面板提交的三欄選擇並關閉面板，與已套用值相同的欄位不重寫
+    ///
+    /// - Parameters:
+    ///   - selection: 篩選面板委派的日期、類別與付款方式
+    ///   - state: 清單狀態
+    /// - Returns: 沒有後續效果，回傳 `.none`
+    func applyFilterSelection(
+        _ selection: OrderFilterSelection,
+        state: inout State
+    ) -> Effect<Action> {
+        if selection.datePeriod != state.selectedDatePeriod {
+            state.selectedDatePeriod = selection.datePeriod
+        }
+        if selection.categories != state.selectedCategories {
+            state.selectedCategories = selection.categories
+        }
+        if selection.paymentMethod != state.selectedPaymentMethod {
+            state.selectedPaymentMethod = selection.paymentMethod
+        }
+        state.destination = nil
         return .none
     }
 }

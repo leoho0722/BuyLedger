@@ -18,10 +18,10 @@ struct OrderWritesFeatureTests {
     // MARK: - Properties
 
     /// 拒絕或無變更時應維持不變的原訂單
-    private static let original = OrderWritesFeatureTestSupport.original
+    private let original = OrderWritesFeatureTestSupport.original()
 
     /// 不參與操作的另一筆訂單
-    private static let other = OrderWritesFeatureTestSupport.other
+    private let other = OrderWritesFeatureTestSupport.other()
 
     /// 驗證狀態變更直接要求為已合併時，拒絕並保留訂單，不呼叫寫入服務，並回報不能改為已合併
     ///
@@ -40,7 +40,7 @@ struct OrderWritesFeatureTests {
         // Then
         await store.receive(\.delegate, .failed(.mergedStatusRejected))
         await store.finish()
-        #expect(store.state.orders == [Self.original, Self.other])
+        #expect(store.state.orders == [original, other])
     }
 
     /// 驗證狀態變更的目標訂單不存在或狀態未變時，共用清單保持原樣，且不呼叫寫入服務
@@ -61,7 +61,7 @@ struct OrderWritesFeatureTests {
 
         // Then
         await store.finish()
-        #expect(store.state.orders == [Self.original, Self.other])
+        #expect(store.state.orders == [original, other])
     }
 
     /// 驗證批次狀態變更含已合併的目標時整批拒絕，共用清單保持原樣，並回報不能改為已合併，批次路徑不會繞過已合併的寫入守門
@@ -80,7 +80,7 @@ struct OrderWritesFeatureTests {
         // Then
         await store.receive(\.delegate, .failed(.mergedStatusRejected))
         await store.finish()
-        #expect(store.state.orders == [Self.original, Self.other])
+        #expect(store.state.orders == [original, other])
     }
 
     /// 驗證刪除成功的回應抵達時，目標訂單已不在共用清單中，清單保持原樣，且不送出刪除完成通知
@@ -97,6 +97,6 @@ struct OrderWritesFeatureTests {
 
         // Then
         await store.finish()
-        #expect(store.state.orders == [Self.original, Self.other])
+        #expect(store.state.orders == [original, other])
     }
 }

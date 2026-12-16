@@ -14,6 +14,8 @@ import Testing
 /// `LookupService` 的單元測試，涵蓋改名失敗路徑，以磁碟 store 搭配 Mock 資料庫模擬寫入與查詢失敗，確認主檔與訂單維持原值
 struct LookupServiceRenameFailuresTests {
 
+    // spectra-scenario: lookup-management / A rename writes the stored lookup and the stored orders in one transaction
+    // spectra-scenario: lookup-management / A rename writes the stored lookup and the stored orders in one transaction / renames with a failing save
     /// 驗證改名交易內容寫入後 save 失敗時，`renameItem` 丟出 `saveFailed`，主檔與訂單維持原值，無論改名前是否已有目標類別
     ///
     /// - Parameter hasExistingTarget: 改名前是否已有目標類別
@@ -40,7 +42,7 @@ struct LookupServiceRenameFailuresTests {
 
         // When
         do {
-            try await lookupService.renameItem(
+            _ = try await lookupService.renameItem(
                 .category,
                 LookupItemRename(oldName: "服飾", newName: "衣著")
             )
@@ -90,7 +92,7 @@ struct LookupServiceRenameFailuresTests {
         mock.mode = .saveFailureAfterBody
         let orderService = OrderServiceTestSupport.makeService(database: mock)
         let lookupService = LookupServiceTestSupport.makeService(database: mock)
-        let renameResult: Void? = try? await lookupService.renameItem(  // 失敗可忽略，因為稍後會確認改名失敗
+        let renameResult = try? await lookupService.renameItem(  // 失敗可忽略，因為稍後會確認改名失敗
             .category,
             LookupItemRename(oldName: "服飾", newName: "衣著")
         )
@@ -122,7 +124,7 @@ struct LookupServiceRenameFailuresTests {
         let mock = MockBuyLedgerDatabase(database: database)
         mock.mode = .writeFailureAfterBody(
             error: PersistenceError.fetchFailed(
-                underlying: TestDependencies.makeUnderlyingError(
+                underlying: TestErrors.makeUnderlyingError(
                     message: "lookup rename fetch failed"
                 )
             )
@@ -133,7 +135,7 @@ struct LookupServiceRenameFailuresTests {
 
         // When
         do {
-            try await lookupService.renameItem(
+            _ = try await lookupService.renameItem(
                 .category,
                 LookupItemRename(oldName: "服飾", newName: "衣著")
             )
@@ -180,14 +182,14 @@ struct LookupServiceRenameFailuresTests {
         let mock = MockBuyLedgerDatabase(database: database)
         mock.mode = .writeFailureAfterBody(
             error: PersistenceError.fetchFailed(
-                underlying: TestDependencies.makeUnderlyingError(
+                underlying: TestErrors.makeUnderlyingError(
                     message: "lookup rename fetch failed"
                 )
             )
         )
         let orderService = OrderServiceTestSupport.makeService(database: mock)
         let lookupService = LookupServiceTestSupport.makeService(database: mock)
-        let renameResult: Void? = try? await lookupService.renameItem(  // 失敗可忽略，因為稍後會確認改名失敗
+        let renameResult = try? await lookupService.renameItem(  // 失敗可忽略，因為稍後會確認改名失敗
             .category,
             LookupItemRename(oldName: "服飾", newName: "衣著")
         )

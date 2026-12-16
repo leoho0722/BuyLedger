@@ -18,9 +18,9 @@ struct CampaignWritesFeatureRenameTests {
     @Test
     func saveRequested_改名成功_先改名再送儲存完成() async {
         // Given
-        var saved = CampaignWritesFeatureTestSupport.campaign
+        var saved = CampaignWritesFeatureTestSupport.campaign()
         saved.name = "新團"
-        let campaigns = Shared(value: [CampaignWritesFeatureTestSupport.campaign])
+        let campaigns = Shared(value: [CampaignWritesFeatureTestSupport.campaign()])
         let plan = CampaignSavePlan(
             campaign: saved,
             rename: .init(from: "原團", to: "新團"),
@@ -61,9 +61,9 @@ struct CampaignWritesFeatureRenameTests {
     @Test
     func saveRequested_改名失敗_回報儲存失敗且不送儲存完成() async {
         // Given
-        var saved = CampaignWritesFeatureTestSupport.campaign
+        var saved = CampaignWritesFeatureTestSupport.campaign()
         saved.name = "新團"
-        let campaigns = Shared(value: [CampaignWritesFeatureTestSupport.campaign])
+        let campaigns = Shared(value: [CampaignWritesFeatureTestSupport.campaign()])
         let plan = CampaignSavePlan(
             campaign: saved,
             rename: .init(from: "原團", to: "新團"),
@@ -74,7 +74,7 @@ struct CampaignWritesFeatureRenameTests {
             calls.withValue {
                 $0.append("rename")
             }
-            throw .saveFailed(underlying: TestDependencies.makeUnderlyingError(message: "改名失敗"))
+            throw .saveFailed(underlying: TestErrors.makeUnderlyingError(message: "改名失敗"))
         }
         let store = TestStore(initialState: CampaignWritesFeature.State(campaigns: campaigns)) {
             CampaignWritesFeature()
@@ -90,6 +90,6 @@ struct CampaignWritesFeatureRenameTests {
         await store.receive(\.delegate, .failed(.save))
         await store.finish()
         #expect(calls.value == ["rename"])
-        #expect(campaigns.wrappedValue == [CampaignWritesFeatureTestSupport.campaign])
+        #expect(campaigns.wrappedValue == [CampaignWritesFeatureTestSupport.campaign()])
     }
 }

@@ -51,6 +51,7 @@ extension PaymentMethodCorrectionFeatureTestSupport {
     ///   - failingCountOrders: 查詢筆數失敗時使用的替身
     ///   - writes: 傳入時記錄寫入參數並回傳指定訂單
     ///   - returnedOrders: 寫入成功時回傳的受影響訂單
+    ///   - returnedCatalog: 寫入成功時回傳的完整目錄，`nil` 時回傳初始目錄
     ///   - failingApplyEdit: 寫入失敗時使用的替身
     /// - Returns: 已設定初始目錄與依賴的 `TestStore`
     @MainActor
@@ -61,6 +62,7 @@ extension PaymentMethodCorrectionFeatureTestSupport {
         failingCountOrders: LookupService.CountOrders? = nil,
         writes: LockIsolated<[PaymentMethodEditArguments]>? = nil,
         returnedOrders: [LedgerOrder] = [],
+        returnedCatalog: LookupCatalog? = nil,
         failingApplyEdit: LookupService.ApplyPaymentMethodEdit? = nil
     ) -> TestStoreOf<PaymentMethodCorrectionFeature> {
         var initialState = PaymentMethodCorrectionFeature.State()
@@ -72,8 +74,6 @@ extension PaymentMethodCorrectionFeatureTestSupport {
         return TestStore(initialState: initialState) {
             PaymentMethodCorrectionFeature()
         } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
             if let countOrdersResult {
                 $0.lookupService.countOrders = { _ in
                     countOrdersResult
@@ -93,7 +93,10 @@ extension PaymentMethodCorrectionFeatureTestSupport {
                             )
                         )
                     }
-                    return returnedOrders
+                    return PaymentMethodEditResult(
+                        catalog: returnedCatalog ?? catalog,
+                        affectedOrders: returnedOrders
+                    )
                 }
             }
             if let failingApplyEdit {

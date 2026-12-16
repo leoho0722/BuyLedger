@@ -31,7 +31,7 @@ struct CampaignFeatureDeletionReminderTests {
         initial.$campaigns.withLock {
             $0 = [campaign]
         }
-        initial.presentation.destination = CampaignFeatureTestSupport.deletionAlert(
+        initial.presentation.destination = CampaignPresentationFeatureTestSupport.deletionAlert(
             id: "C1",
             name: "團"
         )
@@ -39,7 +39,7 @@ struct CampaignFeatureDeletionReminderTests {
             $0 = [
                 "C1": CampaignReminderLink(
                     eventIdentifier: "EVT-link",
-                    reminderTimestamp: TestDependencies.fixedNow
+                    reminderTimestamp: TestEnvironment.fixedNow
                 ),
             ]
         }
@@ -108,7 +108,7 @@ struct CampaignFeatureDeletionReminderTests {
         initial.$campaigns.withLock {
             $0 = [campaign]
         }
-        initial.presentation.destination = CampaignFeatureTestSupport.deletionAlert(
+        initial.presentation.destination = CampaignPresentationFeatureTestSupport.deletionAlert(
             id: "C1",
             name: "團"
         )
@@ -162,7 +162,7 @@ struct CampaignFeatureDeletionReminderTests {
         initial.$campaigns.withLock {
             $0 = [campaign]
         }
-        initial.presentation.destination = CampaignFeatureTestSupport.deletionAlert(
+        initial.presentation.destination = CampaignPresentationFeatureTestSupport.deletionAlert(
             id: "C1",
             name: "團"
         )
@@ -170,7 +170,7 @@ struct CampaignFeatureDeletionReminderTests {
             $0 = [
                 "C1": CampaignReminderLink(
                     eventIdentifier: "EVT-1",
-                    reminderTimestamp: TestDependencies.fixedNow
+                    reminderTimestamp: TestEnvironment.fixedNow
                 ),
             ]
         }
@@ -182,7 +182,7 @@ struct CampaignFeatureDeletionReminderTests {
             removedEventIdentifiers.withValue {
                 $0.append(identifier)
             }
-            throw .system(underlying: TestDependencies.makeUnderlyingError(message: "boom"))
+            throw .system(underlying: TestErrors.makeUnderlyingError(message: "boom"))
         }
         let store = TestStore(initialState: initial) {
             CampaignFeature()
@@ -222,9 +222,11 @@ struct CampaignFeatureDeletionReminderTests {
         await store.receive(\.reminder.delegate.failed, .eventRemovalAfterDeleteFailed)
         await store.receive(
             \.presentation.noticeRequested,
-            CampaignFeatureTestSupport.failureAlert("campaigns.general.message.campaignDeletedBut")
+            CampaignPresentationFeatureTestSupport.failureAlert(
+                "campaigns.general.message.campaignDeletedBut"
+            )
         ) {
-            $0.presentation.notice = CampaignFeatureTestSupport.failureAlert(
+            $0.presentation.notice = CampaignPresentationFeatureTestSupport.failureAlert(
                 "campaigns.general.message.campaignDeletedBut"
             )
         }

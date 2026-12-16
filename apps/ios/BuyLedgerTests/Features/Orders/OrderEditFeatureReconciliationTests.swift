@@ -47,18 +47,15 @@ struct OrderEditFeatureReconciliationTests {
     )
 
     /// 驗證新增對帳狀態時，請求只往上送出，落盤前選項與草稿都保持原值
-    @Test
+    @Test(.dependencies(TestEnvironment.fixDateEnvironment))
     @MainActor
     func pickers_新增對帳狀態尚未落盤_保留草稿與選項() async {
         // Given
-        var initial = OrderEditFeature.State(id: UUID(0), currentDate: TestDependencies.fixedNow)
+        var initial = OrderEditFeature.State(id: UUID(0), currentDate: TestEnvironment.fixedNow)
         initial.pickers.options.reconciliationStatuses = ["待對帳"]
         initial.draft.reconciliationStatus = "待對帳"
         let store = TestStore(initialState: initial) {
             OrderEditFeature()
-        } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
         }
 
         // When
@@ -89,7 +86,7 @@ struct OrderEditFeatureReconciliationTests {
         let state = OrderEditFeature.State(
             original: original,
             id: UUID(0),
-            currentDate: TestDependencies.fixedNow
+            currentDate: TestEnvironment.fixedNow
         )
 
         // Then
@@ -98,16 +95,13 @@ struct OrderEditFeatureReconciliationTests {
     }
 
     /// 驗證尚未開啟選擇器時，點選對帳狀態按鈕會推入對帳狀態選擇器，並把 `pickerRoute` 設為 `.reconciliationStatus`
-    @Test
+    @Test(.dependencies(TestEnvironment.fixDateEnvironment))
     @MainActor
     func pickers_點選對帳狀態按鈕時尚未開啟選擇器_推入對帳狀態選擇器() async {
         // Given
-        let initial = OrderEditFeature.State(id: UUID(0), currentDate: TestDependencies.fixedNow)
+        let initial = OrderEditFeature.State(id: UUID(0), currentDate: TestEnvironment.fixedNow)
         let store = TestStore(initialState: initial) {
             OrderEditFeature()
-        } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
         }
 
         // When
@@ -120,16 +114,13 @@ struct OrderEditFeatureReconciliationTests {
     }
 
     /// 驗證草稿尚無對帳狀態時，選取後草稿的 `reconciliationStatus` 寫入所選名稱
-    @Test
+    @Test(.dependencies(TestEnvironment.fixDateEnvironment))
     @MainActor
     func pickers_選取對帳狀態且草稿尚無對帳狀態_更新草稿() async {
         // Given
-        let initial = OrderEditFeature.State(id: UUID(0), currentDate: TestDependencies.fixedNow)
+        let initial = OrderEditFeature.State(id: UUID(0), currentDate: TestEnvironment.fixedNow)
         let store = TestStore(initialState: initial) {
             OrderEditFeature()
-        } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
         }
 
         // When

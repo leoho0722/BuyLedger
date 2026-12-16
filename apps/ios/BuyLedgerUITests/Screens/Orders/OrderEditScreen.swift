@@ -8,6 +8,7 @@
 import XCTest
 
 /// 訂單編輯表單的 Page Object
+@MainActor
 struct OrderEditScreen {
 
     // MARK: - Properties
@@ -18,7 +19,6 @@ struct OrderEditScreen {
 
 // MARK: - Computed Properties
 
-@MainActor
 extension OrderEditScreen {
 
     /// 可及性樹中符合訂單編輯表單根識別值的元素數量
@@ -48,14 +48,9 @@ extension OrderEditScreen {
         chargedAmountField.value as? String
     }
 
-    /// 刷卡手續費率輸入欄位
-    var cardFeeRateField: XCUIElement {
-        app.textFields[BLAccessibilityID.OrderEdit.cardFeeRateField].firstMatch
-    }
-
-    /// 刷卡手續費率欄位目前的可及性值，尚未取得值時為缺值
-    var cardFeeRateValue: String? {
-        cardFeeRateField.value as? String
+    /// 其他成本區的新增費用按鈕，開啟費用項目選擇器
+    var addOtherCostButton: XCUIElement {
+        app.descendants(matching: .any)[BLAccessibilityID.OrderEdit.addOtherCostButton].firstMatch
     }
 
     /// 品項名稱輸入欄位
@@ -123,7 +118,6 @@ extension OrderEditScreen {
 
 // MARK: - Internal Method
 
-@MainActor
 extension OrderEditScreen {
 
     /// 等待儲存按鈕可用
@@ -230,34 +224,6 @@ extension OrderEditScreen {
             file: file,
             line: line
         )
-    }
-
-    /// 客戶欄持有焦點時送出 return，等待文字鍵盤與焦點都解除
-    ///
-    /// - Parameters:
-    ///   - file: 失敗時回報的檔案位置
-    ///   - line: 失敗時回報的行號
-    /// - Throws: 欄位、鍵盤或必要框線未就緒時丟出測試錯誤
-    func dismissCustomerKeyboard(
-        file: StaticString = #filePath,
-        line: UInt = #line
-    ) throws(UITestError) {
-        let field = customerField
-        guard field.waitForExistence(timeout: 5) else {
-            try app.stopWithDiagnostics("找不到客戶名稱欄位，無法準備聚焦測試", file: file, line: line)
-        }
-        guard field.hasKeyboardFocus else {
-            return
-        }
-        try field.dismissKeyboardByReturn(in: app, file: file, line: line)
-        let hasDismissed = Polling.wait(timeout: 5) {
-            !app.keyboards.firstMatch.exists
-                && !app.isNumericPopoverPresented
-                && !field.hasKeyboardFocus
-        }
-        guard hasDismissed else {
-            try app.stopWithDiagnostics("送出客戶名稱後文字鍵盤或焦點仍未解除", file: file, line: line)
-        }
     }
 
     /// 捲動露出欄位後點欄位左側取得焦點，等鍵盤就位；欄位已取得焦點時再次點左側，不先收鍵盤
@@ -381,6 +347,44 @@ extension OrderEditScreen {
         return try tapPickerRow(paymentRow(), file: file, line: line)
     }
 
+    /// 露出付款方式列供讀取狀態，不點擊
+    ///
+    /// - Parameters:
+    ///   - file: 失敗時回報的檔案位置
+    ///   - line: 失敗時回報的行號
+    /// - Throws: 付款方式列捲動後仍不在表單內時丟出測試錯誤
+    /// - Note: 停用的列不保證回報可點，改以框線落在表單內判斷已露出
+    func revealPaymentRow(file: StaticString = #filePath, line: UInt = #line) throws(UITestError) {
+        let row = paymentRow(matching: .button)
+        guard revealInForm(row, isSearchingAboveFirst: true, isRequiringHittable: false) else {
+            try app.stopWithDiagnostics("捲動後仍找不到付款方式列", file: file, line: line)
+        }
+    }
+
+    /// 判定付款方式列目前是否可點
+    ///
+    /// - Parameters:
+    ///   - file: 失敗時回報的檔案位置
+    ///   - line: 失敗時回報的行號
+    /// - Returns: 付款方式列是否可點；沒有選訂單來源時為停用
+    /// - Throws: 付款方式列逾時仍不存在時丟出測試錯誤
+    func isPaymentRowEnabled(
+        file: StaticString = #filePath,
+        line: UInt = #line
+    ) throws(UITestError) -> Bool {
+        let row = paymentRow(matching: .button)
+        if !row.waitForExistence(timeout: 10) {
+            let paymentRowID = BLAccessibilityID.OrderEdit.paymentRow
+            try app.stopWithDiagnostics(
+                "找不到 identifier 為 \(paymentRowID) 的付款方式列",
+                file: file,
+                line: line
+            )
+        }
+
+        return row.isEnabled
+    }
+
     /// 開啟幣別選擇器
     ///
     /// - Parameters:
@@ -432,6 +436,34 @@ extension OrderEditScreen {
             file: file,
             line: line
         )
+    }
+
+    /// 客戶欄持有焦點時送出 return，等待文字鍵盤與焦點都解除
+    ///
+    /// - Parameters:
+    ///   - file: 失敗時回報的檔案位置
+    ///   - line: 失敗時回報的行號
+    /// - Throws: 欄位、鍵盤或必要框線未就緒時丟出測試錯誤
+    func dismissCustomerKeyboard(
+        file: StaticString = #filePath,
+        line: UInt = #line
+    ) throws(UITestError) {
+        let field = customerField
+        guard field.waitForExistence(timeout: 5) else {
+            try app.stopWithDiagnostics("找不到客戶名稱欄位，無法準備聚焦測試", file: file, line: line)
+        }
+        guard field.hasKeyboardFocus else {
+            return
+        }
+        try field.dismissKeyboardByReturn(in: app, file: file, line: line)
+        let hasDismissed = Polling.wait(timeout: 5) {
+            !app.keyboards.firstMatch.exists
+                && !app.isNumericPopoverPresented
+                && !field.hasKeyboardFocus
+        }
+        guard hasDismissed else {
+            try app.stopWithDiagnostics("送出客戶名稱後文字鍵盤或焦點仍未解除", file: file, line: line)
+        }
     }
 
     /// 填入客戶實付金額
@@ -490,6 +522,144 @@ extension OrderEditScreen {
         try field.dismissNumericKeyboard(in: app, file: file, line: line)
     }
 
+    /// 讀取以費用名稱定位的數值欄目前的文字值，元素不存在或值不是字串時為缺值
+    ///
+    /// - Parameters:
+    ///   - name: 費用名稱
+    ///   - timeout: 等待欄位出現的秒數
+    /// - Returns: 費用數值欄的文字值；元素不存在或值不是字串時為 `nil`
+    func feeValue(named name: String, timeout: TimeInterval = 10) -> String? {
+        let field = feeValueField(named: name)
+        guard field.waitForExistence(timeout: timeout) else {
+            return nil
+        }
+        return field.value as? String
+    }
+
+    /// 從其他成本區的新增費用選擇器選定指定名稱的費用項目
+    ///
+    /// - Parameters:
+    ///   - name: 要加入的費用項目名稱
+    ///   - file: 失敗時回報的檔案位置
+    ///   - line: 失敗時回報的行號
+    /// - Throws: 新增費用按鈕無法露出、選擇器未就緒或選項不存在時丟出測試錯誤
+    func addOtherCost(
+        named name: String,
+        file: StaticString = #filePath,
+        line: UInt = #line
+    ) throws(UITestError) {
+        let picker = try openFeeItemPicker(file: file, line: line)
+        try picker.selectOption(name, file: file, line: line)
+    }
+
+    /// 點其他成本區的新增費用，開啟只列尚未在訂單上的費用項目選擇器
+    ///
+    /// - Parameters:
+    ///   - file: 失敗時回報的檔案位置
+    ///   - line: 失敗時回報的行號
+    /// - Returns: 已就緒的費用項目選擇器
+    /// - Throws: 新增費用按鈕無法露出或選擇器未就緒時丟出測試錯誤
+    func openFeeItemPicker(
+        file: StaticString = #filePath,
+        line: UInt = #line
+    ) throws(UITestError) -> OptionPickerScreen {
+        let button = addOtherCostButton
+        guard revealInForm(button) else {
+            try app.stopWithDiagnostics("捲動後仍找不到可點的新增費用按鈕", file: file, line: line)
+        }
+        return try tapPickerRow(button, file: file, line: line)
+    }
+
+    /// 向左滑動指定費用列並點刪除，長滑動直接觸發刪除時不再點刪除鈕
+    ///
+    /// - Parameters:
+    ///   - name: 要刪除的費用名稱
+    ///   - file: 失敗時回報的檔案位置
+    ///   - line: 失敗時回報的行號
+    /// - Throws: 費用列無法露出或刪除鈕無法點擊時丟出測試錯誤
+    /// - Note: 不等待列消失，由呼叫端確認
+    func deleteFee(
+        named name: String,
+        file: StaticString = #filePath,
+        line: UInt = #line
+    ) throws(UITestError) {
+        try revealFee(named: name, file: file, line: line)
+        feeRow(named: name).swipeLeft()
+        let deleteButton = element(
+            withIdentifierPrefix: BLAccessibilityID.OrderEdit.feeDeleteButton(name)
+        )
+        guard deleteButton.waitForExistence(timeout: 2) else {
+            return
+        }
+        try deleteButton.tapAfterWaiting(in: app, file: file, line: line)
+    }
+
+    /// 露出費用列的數值欄後拖到表單下半部，讓緊接在上方的列也落在畫面內，供確認上方的費用列已移除
+    ///
+    /// - Parameters:
+    ///   - name: 作為基準、仍在表單內的費用名稱
+    ///   - file: 失敗時回報的檔案位置
+    ///   - line: 失敗時回報的行號
+    /// - Throws: 數值欄無法露出，或拖曳後上方的列仍未落在畫面內時丟出測試錯誤
+    /// - Note: 惰性表單畫面外的列不在可及性樹上，上方的列沒有露出就確認它不存在會誤判通過
+    func revealFeeWithRowsAbove(
+        named name: String,
+        file: StaticString = #filePath,
+        line: UInt = #line
+    ) throws(UITestError) {
+        try revealFee(named: name, file: file, line: line)
+        let field = feeValueField(named: name)
+        let container = rootElement
+        var dragCount = 0
+        while !hasRowsAboveInView(field), dragCount < 5 {
+            // 從左緣起拖，避開右側輸入欄；內容往下移讓上方的列進入畫面
+            let start = container.coordinate(withNormalizedOffset: CGVector(dx: 0.05, dy: 0.25))
+            let end = container.coordinate(withNormalizedOffset: CGVector(dx: 0.05, dy: 0.45))
+            start.press(forDuration: 0.1, thenDragTo: end)
+            dragCount += 1
+        }
+        guard hasRowsAboveInView(field), field.waitUntilStableAndHittable(timeout: 2) else {
+            try app.stopWithDiagnostics("費用「\(name)」的數值欄上方的列沒有確實落在畫面內", file: file, line: line)
+        }
+    }
+
+    /// 露出費用列的數值欄並等框線穩定，供讀值或後續聚焦，不點擊
+    ///
+    /// - Parameters:
+    ///   - name: 費用名稱
+    ///   - file: 失敗時回報的檔案位置
+    ///   - line: 失敗時回報的行號
+    /// - Throws: 數值欄捲動後仍不在表單內或框線未穩定時丟出測試錯誤
+    func revealFee(
+        named name: String,
+        file: StaticString = #filePath,
+        line: UInt = #line
+    ) throws(UITestError) {
+        let field = feeValueField(named: name)
+        guard revealInForm(field), field.waitUntilStableAndHittable(timeout: 2) else {
+            try app.stopWithDiagnostics("費用「\(name)」的數值欄未能完整露出並保持穩定", file: file, line: line)
+        }
+    }
+
+    /// 以費用名稱定位費用列的數值欄，以 identifier 前綴加名稱查詢
+    ///
+    /// - Parameter name: 費用名稱
+    /// - Returns: 對應費用的數值欄元素，不存在時元素的 `exists` 為 `false`
+    func feeValueField(named name: String) -> XCUIElement {
+        element(
+            withIdentifierPrefix: BLAccessibilityID.OrderEdit.feeValueField(name),
+            type: .textField
+        )
+    }
+
+    /// 以費用名稱定位費用列，以 identifier 前綴加名稱查詢
+    ///
+    /// - Parameter name: 費用名稱
+    /// - Returns: 對應費用的列元素，不存在時元素的 `exists` 為 `false`
+    func feeRow(named name: String) -> XCUIElement {
+        element(withIdentifierPrefix: BLAccessibilityID.OrderEdit.feeRow(name))
+    }
+
     /// 捲到照片區並點指定序位的照片縮圖，開啟照片檢視器
     ///
     /// - Parameters:
@@ -541,17 +711,6 @@ extension OrderEditScreen {
         return button.isEnabled
     }
 
-    /// 點工具列的儲存
-    ///
-    /// - Parameters:
-    ///   - file: 失敗時回報的檔案位置
-    ///   - line: 失敗時回報的行號
-    /// - Throws: 支援的 UI 操作或等待失敗時丟出測試錯誤
-    func tapSave(file: StaticString = #filePath, line: UInt = #line) throws(UITestError) {
-        let button = saveButton
-        try button.tapAfterWaiting(in: app, file: file, line: line)
-    }
-
     /// 露出付款區段的欄位或檢核訊息供讀值或後續聚焦，捲動本身不點欄位
     ///
     /// - Parameters:
@@ -582,6 +741,17 @@ extension OrderEditScreen {
         }
     }
 
+    /// 點工具列的儲存
+    ///
+    /// - Parameters:
+    ///   - file: 失敗時回報的檔案位置
+    ///   - line: 失敗時回報的行號
+    /// - Throws: 支援的 UI 操作或等待失敗時丟出測試錯誤
+    func tapSave(file: StaticString = #filePath, line: UInt = #line) throws(UITestError) {
+        let button = saveButton
+        try button.tapAfterWaiting(in: app, file: file, line: line)
+    }
+
     /// 點工具列的取消
     ///
     /// - Parameters:
@@ -598,7 +768,7 @@ extension OrderEditScreen {
 
 extension OrderEditScreen: ScreenProtocol {
 
-    /// 判定編輯表單已就緒的根 identifier (表單捲動容器)
+    /// 編輯表單捲動容器的識別碼，取自 `BLAccessibilityID.OrderEdit.root`
     var rootIdentifier: String {
         BLAccessibilityID.OrderEdit.root
     }
@@ -606,7 +776,6 @@ extension OrderEditScreen: ScreenProtocol {
 
 // MARK: - Private Method
 
-@MainActor
 private extension OrderEditScreen {
 
     /// 表單工具列的儲存按鈕
@@ -660,23 +829,36 @@ private extension OrderEditScreen {
         return element.waitUntilStableAndHittable(timeout: 1)
     }
 
-    /// 以短距離拖曳由下方捲入表單元素，避免帶慣性的滑動讓元素衝到導覽列底下
+    /// 以短距離拖曳把表單元素捲到完整落在表單內，避免帶慣性的滑動讓元素衝到導覽列底下
     ///
-    /// - Parameter element: 要捲入表單可見範圍的元素
-    /// - Returns: 目標是否可點且完整落在表單範圍內
-    func waitForFormElementGently(_ element: XCUIElement) -> Bool {
+    /// - Parameters:
+    ///   - element: 要捲入表單可見範圍的元素
+    ///   - isRevealingAbove: 目標在目前畫面上方時為真，內容往下拖；預設內容往上拖，找下方的目標
+    ///   - isRequiringHittable: 是否要求目標可點；停用的列不保證回報可點時設為假
+    /// - Returns: 目標是否完整落在表單範圍內，且符合可點要求
+    /// - Note: 往上找到客戶欄露出就停止，頂端再往下拖會拉動表單 sheet
+    func waitForFormElementGently(
+        _ element: XCUIElement,
+        isRevealingAbove: Bool = false,
+        isRequiringHittable: Bool = true
+    ) -> Bool {
         let container = rootElement
         guard container.waitForExistence(timeout: 5) else {
             return false
         }
+        let startY: CGFloat = isRevealingAbove ? 0.25 : 0.45
+        let endY: CGFloat = isRevealingAbove ? 0.45 : 0.25
         var previous = app.scrollPositionSignature(in: container)
         for _ in 0..<20 {
-            if isFullyVisibleInForm(element) {
+            if isFullyVisibleInForm(element, isRequiringHittable: isRequiringHittable) {
                 return true
             }
+            if isRevealingAbove, customerField.isHittableOnScreen {
+                break
+            }
             // 從左緣起拖，避開右側輸入欄
-            let start = container.coordinate(withNormalizedOffset: CGVector(dx: 0.05, dy: 0.45))
-            let end = container.coordinate(withNormalizedOffset: CGVector(dx: 0.05, dy: 0.25))
+            let start = container.coordinate(withNormalizedOffset: CGVector(dx: 0.05, dy: startY))
+            let end = container.coordinate(withNormalizedOffset: CGVector(dx: 0.05, dy: endY))
             start.press(forDuration: 0.1, thenDragTo: end)
             let current = app.scrollPositionSignature(in: container)
             if let current, current == previous {
@@ -684,15 +866,17 @@ private extension OrderEditScreen {
             }
             previous = current
         }
-        return isFullyVisibleInForm(element)
+        return isFullyVisibleInForm(element, isRequiringHittable: isRequiringHittable)
     }
 
-    /// 判斷表單元素是否可點且垂直範圍完整落在表單內
+    /// 判斷表單元素的垂直範圍是否完整落在表單內，可選擇是否同時要求可點
     ///
-    /// - Parameter element: 要判斷的元素
-    /// - Returns: 元素可點且完整落在表單範圍內時為真
-    func isFullyVisibleInForm(_ element: XCUIElement) -> Bool {
-        guard element.isHittableOnScreen,
+    /// - Parameters:
+    ///   - element: 要判斷的元素
+    ///   - isRequiringHittable: 是否要求元素可點
+    /// - Returns: 元素完整落在表單範圍內，且符合可點要求時為真
+    func isFullyVisibleInForm(_ element: XCUIElement, isRequiringHittable: Bool = true) -> Bool {
+        guard !isRequiringHittable || element.isHittableOnScreen,
               let frame = element.snapshotFrame,
               let formFrame = rootElement.snapshotFrame else {
             return false
@@ -708,12 +892,15 @@ private extension OrderEditScreen {
     ///   - line: 失敗時回報的行號
     /// - Returns: 已就緒的選項選擇器
     /// - Throws: 支援的 UI 操作或等待失敗時丟出測試錯誤
+    /// - Note: 表單已捲離頂端時，選擇列可能在畫面上方，先以慢速拖曳雙向尋找，再退回原本的捲動
     func tapPickerRow(
         _ row: XCUIElement,
         file: StaticString = #filePath,
         line: UInt = #line
     ) throws(UITestError) -> OptionPickerScreen {
-        if !row.isHittableOnScreen {
+        let isRevealed = row.isHittableOnScreen
+            || (!customerField.isHittableOnScreen && revealInForm(row, isSearchingAboveFirst: true))
+        if !isRevealed {
             try app.scrollToHittable(
                 row,
                 within: rootElement,
@@ -725,5 +912,59 @@ private extension OrderEditScreen {
         let screen = OptionPickerScreen(app: app)
         try screen.requireReady(file: file, line: line)
         return screen
+    }
+
+    /// 以慢速拖曳雙向尋找表單元素，先找的方向由呼叫端決定，找不到再找另一個方向
+    ///
+    /// - Parameters:
+    ///   - element: 要捲入表單可見範圍的元素
+    ///   - isSearchingAboveFirst: 是否先往畫面上方找；上半部的選擇列為真，其餘預設先找下方
+    ///   - isRequiringHittable: 是否要求目標可點；停用的列不保證回報可點時設為假
+    /// - Returns: 目標是否完整落在表單範圍內，且符合可點要求
+    func revealInForm(
+        _ element: XCUIElement,
+        isSearchingAboveFirst: Bool = false,
+        isRequiringHittable: Bool = true
+    ) -> Bool {
+        waitForFormElementGently(
+            element,
+            isRevealingAbove: isSearchingAboveFirst,
+            isRequiringHittable: isRequiringHittable
+        )
+            || waitForFormElementGently(
+                element,
+                isRevealingAbove: !isSearchingAboveFirst,
+                isRequiringHittable: isRequiringHittable
+            )
+    }
+
+    /// 以 identifier 前綴查詢第一個符合的元素，供以執行期名稱為鍵的列使用
+    ///
+    /// - Parameters:
+    ///   - identifierPrefix: 列的 identifier 前綴，含費用名稱
+    ///   - type: 要查詢的元素類型，預設為任意類型
+    /// - Returns: identifier 以前綴開頭的第一個元素，不存在時元素的 `exists` 為 `false`
+    func element(
+        withIdentifierPrefix identifierPrefix: String,
+        type: XCUIElement.ElementType = .any
+    ) -> XCUIElement {
+        app.descendants(matching: type)
+            .matching(NSPredicate(format: "identifier BEGINSWITH %@", identifierPrefix))
+            .firstMatch
+    }
+
+    /// 判斷表單元素上方的列是否已落在畫面內，元素在表單下半部或表單已捲到頂端時成立
+    ///
+    /// - Parameter element: 要判斷的元素
+    /// - Returns: 元素中心位於表單中線以下，或客戶欄可點 (已在頂端) 時為真；框線不可用時為假
+    func hasRowsAboveInView(_ element: XCUIElement) -> Bool {
+        if customerField.isHittableOnScreen {
+            return true
+        }
+        guard let frame = element.snapshotFrame,
+              let formFrame = rootElement.snapshotFrame else {
+            return false
+        }
+        return frame.midY >= formFrame.midY
     }
 }

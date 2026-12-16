@@ -10,8 +10,14 @@ import Foundation
 
 @testable import BuyLedger
 
-/// 提供訂單分頁測試共用的訂單、表單狀態與通知
-enum OrdersFeatureTestSupport {}
+/// 提供訂單分頁測試共用的固定時間、訂單、容器狀態與表單狀態
+enum OrdersFeatureTestSupport {
+
+    // MARK: - Properties
+
+    /// 測試用的固定現在時間 (表單與訂單日期的基準)
+    static let now = Date(timeIntervalSince1970: 1_780_000_000)
+}
 
 // MARK: - Internal Method
 
@@ -60,7 +66,7 @@ extension OrdersFeatureTestSupport {
             customer: LedgerCustomer(name: "客戶", initials: "XX", tier: .new),
             status: status,
             currency: .twd,
-            date: TestDependencies.fixedNow,
+            date: TestEnvironment.fixedNow,
             items: [
                 LedgerOrderItem(
                     id: UUID(0),
@@ -89,44 +95,6 @@ extension OrdersFeatureTestSupport {
             isCashOnDelivery: false,
             photos: [],
             mergedSourceIDs: []
-        )
-    }
-
-    /// 建立捨棄篩選變更的確認 alert
-    ///
-    /// - Returns: 捨棄前顯示的確認 alert
-    static func expectedDiscardAlert() -> AlertState<OrderFilterFeature.Action.FilterDiscardAlert> {
-        AlertState {
-            TextState("orders.list.label.discardChanges")
-        } actions: {
-            ButtonState(role: .destructive, action: .discard) {
-                TextState("orders.list.label.discardChanges")
-            }
-            ButtonState(role: .cancel) {
-                TextState("orders.list.label.keepEditing")
-            }
-        } message: {
-            TextState("orders.list.message.filtersHaveApplied")
-        }
-    }
-
-    /// 建立只有「知道了」按鈕的失敗通知，供比對預期值
-    ///
-    /// - Parameter message: 預期通知訊息
-    /// - Returns: `.alert` case 的目的地狀態，可直接指派給訂單分頁的目的地或暫存通知
-    static func failureNotice(
-        _ message: LocalizedStringResource
-    ) -> OrdersPresentationFeature.Destination.State {
-        .alert(
-            AlertState<OrdersPresentationFeature.Destination.Alert> {
-                TextState("orders.list.label.operationFailed")
-            } actions: {
-                ButtonState(role: .cancel) {
-                    TextState("orders.merge.label.ok")
-                }
-            } message: {
-                TextState(message)
-            }
         )
     }
 
@@ -163,55 +131,9 @@ extension OrdersFeatureTestSupport {
             paymentReceiptStatus: order.paymentReceiptStatus,
             isCashOnDelivery: order.isCashOnDelivery,
             photos: order.photos,
-            mergedSourceIDs: order.mergedSourceIDs
+            mergedSourceIDs: order.mergedSourceIDs,
+            feeEntries: order.feeEntries
         )
-    }
-
-    /// 建立寫入失敗 alert，供測試比對
-    ///
-    /// - Parameter message: alert 顯示的錯誤訊息
-    /// - Returns: 寫入失敗時顯示的 alert
-    static func expectedWriteFailureAlert(
-        _ message: LocalizedStringResource
-    ) -> AlertState<OrdersPresentationFeature.Destination.Alert> {
-        AlertState {
-            TextState("orders.list.label.operationFailed")
-        } actions: {
-            ButtonState(role: .cancel) {
-                TextState("orders.merge.label.ok")
-            }
-        } message: {
-            TextState(message)
-        }
-    }
-
-    /// 建立刪除訂單的確認 alert
-    ///
-    /// - Parameters:
-    ///   - orderID: 要刪除的訂單編號
-    ///   - customerName: 訂單所屬客戶名稱
-    /// - Returns: 刪除前顯示的確認 alert
-    static func expectedDeletionConfirmation(
-        orderID: LedgerOrder.ID,
-        customerName: String
-    ) -> AlertState<OrdersPresentationFeature.Destination.Alert> {
-        AlertState {
-            TextState("orders.detail.label.deleteOrder")
-        } actions: {
-            ButtonState(role: .destructive, action: .confirmDelete(orderID)) {
-                TextState("common.action.button.delete")
-            }
-            ButtonState(role: .cancel) {
-                TextState("common.action.cancel")
-            }
-        } message: {
-            TextState(
-                LocalizedStringResource(
-                    "orders.detail.message.deleteUndoneNotice",
-                    defaultValue: "\(customerName)"
-                )
-            )
-        }
     }
 
     /// 以唯讀常數目錄建立已有「美妝」類別且開著編輯表單的訂單分頁狀態
@@ -223,8 +145,8 @@ extension OrdersFeatureTestSupport {
         } operation: {
             var state = OrdersFeature.State()
             state.refreshDateContext(
-                now: TestDependencies.fixedNow,
-                calendar: TestDependencies.fixedCalendar
+                now: TestEnvironment.fixedNow,
+                calendar: TestEnvironment.fixedCalendar()
             )
             state.$lookupCatalog = SharedReader(value: LookupCatalog(categories: ["美妝"]))
             state.list.$lookupCatalog = state.$lookupCatalog
@@ -233,15 +155,38 @@ extension OrdersFeatureTestSupport {
                     id: UUID(0),
                     options: OrderEditOptions(
                         categories: ["美妝"],
-                        calendar: TestDependencies.fixedCalendar
+                        calendar: TestEnvironment.fixedCalendar()
                     ),
-                    currentDate: TestDependencies.fixedNow
+                    currentDate: TestEnvironment.fixedNow
                 )
             )
             state.presentation.destination?.modify(\.edit) {
                 $0.draft.categories = ["美妝"]
             }
             return state
+        }
+    }
+
+    /// 建立含可合併、已合併與已取消訂單各一筆的 `OrdersFeature` 狀態，供資格判斷的參數化測試共用
+    ///
+    /// - Returns: 訂單 A 可合併、M 已合併、X 已取消的 `OrdersFeature` 狀態
+    static func makeRuleState() -> OrdersFeature.State {
+        OrdersFeatureTestSupport.makeState(orders: [
+            LedgerOrder.fixture(id: "A"),
+            LedgerOrder.fixture(id: "M", status: .merged),
+            LedgerOrder.fixture(id: "X", status: .cancelled),
+        ])
+    }
+
+    /// 以獨立的記憶體儲存建立 `OrdersFeature` 狀態，主檔與幣別不會外溢到其他測試
+    ///
+    /// - Parameter orders: 初始狀態要放入的訂單
+    /// - Returns: `OrdersFeature` 的初始狀態
+    static func makeState(orders: [LedgerOrder]) -> OrdersFeature.State {
+        withDependencies {
+            $0.defaultInMemoryStorage = InMemoryStorage()
+        } operation: {
+            OrdersFeature.State(orders: orders)
         }
     }
 }

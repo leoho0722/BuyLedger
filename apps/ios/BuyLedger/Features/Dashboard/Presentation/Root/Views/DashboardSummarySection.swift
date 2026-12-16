@@ -12,6 +12,9 @@ struct DashboardSummarySection: View {
 
     // MARK: - Properties
 
+    /// 走勢圖的無障礙摘要，由 `DashboardFeature.State.sparklineSummary(_:locale:)` 提供
+    let sparklineSummary: LocalizedStringResource
+
     /// 已計算的本月統計
     let stats: DashboardStats
 
@@ -20,7 +23,7 @@ struct DashboardSummarySection: View {
     /// 先顯示本月摘要，再依動態字級排列四項 KPI
     var body: some View {
         VStack(spacing: BLSpacing.medium) {
-            DashboardHeroCard(stats: stats)
+            DashboardHeroCard(sparklineSummary: sparklineSummary, stats: stats)
 
             DashboardKPITiles(stats: stats)
         }
@@ -30,13 +33,18 @@ struct DashboardSummarySection: View {
 // MARK: - Preview
 
 #Preview("本月摘要") {
-    DashboardSummarySection(
-        stats: DashboardStats(
-            orders: LedgerOrder.sampleOrders,
-            monthlyGoal: 80_000,
-            referenceDate: LedgerOrder.sampleOrders[0].date,
-            calendar: Calendar(identifier: .gregorian)
-        )
+    let stats = DashboardStats(
+        orders: LedgerOrder.sampleOrders,
+        monthlyGoal: 80_000,
+        referenceDate: LedgerOrder.sampleOrders[0].date,
+        calendar: Calendar(identifier: .gregorian)
+    )
+    return DashboardSummarySection(
+        sparklineSummary: DashboardFeature.State().sparklineSummary(
+            stats.sparkline,
+            locale: AppLanguage.traditionalChinese.locale
+        ),
+        stats: stats
     )
     .padding()
 }

@@ -20,9 +20,16 @@ final class OrderSourceRecord {
     /// 訂單來源名稱；同時作為 upsert 識別值
     var name: String
 
+    /// 此訂單來源的費用項目值；帶 default 空陣列走 SwiftData lightweight 補欄位
+    var fees: [PersistedFeeItemValue] = []
+
+    /// 此訂單來源接受的付款方式與各自的費用；帶 default 空陣列走 SwiftData lightweight 補欄位
+    var acceptedPaymentMethods: [PersistedAcceptedPaymentMethod] = []
+
     // MARK: - Init
 
     /// 建立指定名稱的訂單來源記錄
+    ///
     /// - Parameter name: 訂單來源名稱
     init(name: String) {
         self.name = name
@@ -34,6 +41,7 @@ final class OrderSourceRecord {
 extension OrderSourceRecord: NameLookupRecordProtocol {
 
     /// 以訂單來源名稱比對的查詢條件
+    ///
     /// - Parameter name: 要比對的訂單來源名稱
     /// - Returns: 供 `FetchDescriptor` 使用的查詢條件
     static func matchingName(_ name: String) -> Predicate<OrderSourceRecord> {

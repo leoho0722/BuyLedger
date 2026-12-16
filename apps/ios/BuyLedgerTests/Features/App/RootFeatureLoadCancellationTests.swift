@@ -15,11 +15,12 @@ import Testing
 ///
 /// - Note: 測試固定 TCA 1.26.2 的行為，TCA 改變取消語意時會轉紅，屆時重審 `.claude/rules/ios-navigation.md` 的 `.task` 規則
 @MainActor
+@Suite(.dependencies(TestEnvironment.fixDateEnvironment))
 struct RootFeatureLoadCancellationTests {
 
     /// 驗證分析頁發起的共用訂單讀取被取消後，載入旗標仍為載入中，之後再次重新整理也不會再發起讀取
     @Test
-    func insights_發起讀取的task被取消_載入旗標卡住且之後請求不再讀取() async {
+    func insights_發起讀取的工作被取消_載入旗標卡住且之後請求不再讀取() async {
         // Given
         var initial = RootFeatureTestSupport.makeIsolatedRootState()
         initial.more.catalog.hasLoaded = true
@@ -37,8 +38,6 @@ struct RootFeatureLoadCancellationTests {
         let store = TestStore(initialState: initial) {
             RootFeature()
         } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
             $0.orderService.fetchOrders = {
                 reads.withValue {
                     $0 += 1
@@ -50,8 +49,8 @@ struct RootFeatureLoadCancellationTests {
         }
         let task = await store.send(.insights(.view(.task))) {
             $0.insights.dateContext = InsightsDateContext(
-                now: TestDependencies.fixedNow,
-                calendar: TestDependencies.fixedCalendar
+                now: TestEnvironment.fixedNow,
+                calendar: TestEnvironment.fixedCalendar()
             )
             $0.orders.load.$isLoading.withLock {
                 $0 = true

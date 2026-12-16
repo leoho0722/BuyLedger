@@ -13,20 +13,18 @@ import Testing
 
 /// `RootFeature` 的單元測試，以 TestStore 驗證開團更新、改名、載入與收款切換時，訂單與各頁投影如何同步
 @MainActor
+@Suite(.dependencies(TestEnvironment.fixDateEnvironment))
 struct RootFeatureCampaignsTests {
 
     /// 驗證 Root 更新開團後，清單先前取得的共享引用仍讀到新的開團，不必重新取得
     @Test
     func campaigns_根功能更新開團_既有清單引用讀到新值() async {
         // Given
-        let campaign = Campaign.fixture(id: "C1", name: "更新團", openDate: TestDependencies.fixedNow)
+        let campaign = Campaign.fixture(id: "C1", name: "更新團", openDate: TestEnvironment.fixedNow)
         let initial = RootFeatureTestSupport.makeIsolatedRootState()
         let listCampaigns = initial.orders.list.$campaigns
         let store = TestStore(initialState: initial) {
             RootFeature()
-        } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
         }
 
         // When
@@ -58,7 +56,7 @@ struct RootFeatureCampaignsTests {
         let campaign = Campaign.fixture(
             id: "C1",
             name: " \n三月日本團 \t",
-            openDate: TestDependencies.fixedNow
+            openDate: TestEnvironment.fixedNow
         )
         let multi = RootFeatureTestSupport.makeTestOrder(
             id: "T-CAMP",
@@ -79,11 +77,8 @@ struct RootFeatureCampaignsTests {
         let expectedOrders = [renamedMulti, other]
         var renamedCampaign = campaign
         renamedCampaign.name = "三月日本團 (補)"
-        renamedCampaign.closeDate = TestDependencies.fixedNow
-        let cascade = OrdersCascadeOperations.Request.campaignRenamed(
-            from: " \n三月日本團 \t",
-            to: "三月日本團 (補)"
-        )
+        renamedCampaign.closeDate = TestEnvironment.fixedNow
+        let cascade = OrdersCascadeRequest.campaignRenamed(from: " \n三月日本團 \t", to: "三月日本團 (補)")
         var initial = CampaignIntegrationTestSupport.makeRootState(
             campaigns: [campaign],
             orders: [multi, other]
@@ -93,8 +88,8 @@ struct RootFeatureCampaignsTests {
                 original: campaign,
                 link: nil,
                 id: UUID(0),
-                now: TestDependencies.fixedNow,
-                calendar: TestDependencies.fixedCalendar
+                now: TestEnvironment.fixedNow,
+                calendar: TestEnvironment.fixedCalendar()
             )
         )
         initial.campaigns.presentation.destination?.modify(\.edit) {
@@ -105,8 +100,6 @@ struct RootFeatureCampaignsTests {
         let store = TestStore(initialState: initial) {
             RootFeature()
         } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
             $0.uuid = .incrementing
             $0.campaignService.renameCampaign = { campaign, previousName in
                 saved.withValue {
@@ -177,14 +170,12 @@ struct RootFeatureCampaignsTests {
     func campaigns_載入開團清單_同步訂單總覽與分析投影() async {
         // Given
         let loaded = [
-            Campaign.fixture(id: "C1", name: "四月韓國團", openDate: TestDependencies.fixedNow),
+            Campaign.fixture(id: "C1", name: "四月韓國團", openDate: TestEnvironment.fixedNow),
         ]
         let fetches = LockIsolated(0)
         let store = TestStore(initialState: RootFeature.State()) {
             RootFeature()
         } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
             $0.campaignService.fetchCampaigns = {
                 fetches.withValue {
                     $0 += 1
@@ -196,8 +187,8 @@ struct RootFeatureCampaignsTests {
         // When
         let loading = await store.send(.campaigns(.list(.view(.task)))) {
             $0.campaigns.list.dateContext = CampaignDateContext(
-                now: TestDependencies.fixedNow,
-                calendar: TestDependencies.fixedCalendar
+                now: TestEnvironment.fixedNow,
+                calendar: TestEnvironment.fixedCalendar()
             )
             $0.campaigns.load.$isLoading.withLock {
                 $0 = true
@@ -238,11 +229,7 @@ struct RootFeatureCampaignsTests {
     @Test
     func campaigns_切換開團收款狀態_更新所有頁面的訂單() async throws {
         // Given
-        let campaign = Campaign.fixture(
-            id: "C1",
-            name: "四月韓國團",
-            openDate: TestDependencies.fixedNow
-        )
+        let campaign = Campaign.fixture(id: "C1", name: "四月韓國團", openDate: TestEnvironment.fixedNow)
         let order = RootFeatureTestSupport.makeTestOrder(
             id: "BL-RS-TOGGLE",
             categories: ["美妝"],
@@ -269,8 +256,6 @@ struct RootFeatureCampaignsTests {
         let store = TestStore(initialState: initial) {
             RootFeature()
         } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
             $0.orderService.saveOrder = { order in
                 saved.withValue {
                     $0.append(order)

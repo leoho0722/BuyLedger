@@ -8,6 +8,7 @@
 import XCTest
 
 /// 總覽頁的 Page Object
+@MainActor
 struct DashboardScreen {
 
     // MARK: - Properties
@@ -18,7 +19,6 @@ struct DashboardScreen {
 
 // MARK: - Computed Properties
 
-@MainActor
 extension DashboardScreen {
 
     /// 是否正顯示尚無資料的引導空狀態
@@ -29,25 +29,19 @@ extension DashboardScreen {
 
 // MARK: - Internal Method
 
-@MainActor
 extension DashboardScreen {
 
     /// 切到總覽分頁，等待目前的前景內容、空狀態或載入失敗就緒
     ///
     /// - Parameters:
-    ///   - app: 受測 App
     ///   - file: 失敗時回報的檔案位置
     ///   - line: 失敗時回報的行號
     /// - Returns: 已進入前景的總覽畫面
     /// - Throws: 分頁無法切換或目的地未就緒時丟出測試錯誤
     @discardableResult
-    static func open(
-        in app: XCUIApplication,
-        file: StaticString = #filePath,
-        line: UInt = #line
-    ) throws(UITestError) -> DashboardScreen {
+    func open(file: StaticString = #filePath, line: UInt = #line) throws(UITestError) -> Self {
         try RootNavigationScreen(app: app).goToDashboard(file: file, line: line)
-        return DashboardScreen(app: app)
+        return self
     }
 
     /// 載入總覽版面所需元素並回傳同一快照要讀取的 identifier
@@ -254,7 +248,7 @@ extension DashboardScreen {
 
 extension DashboardScreen: ScreenProtocol {
 
-    /// 判定總覽頁已就緒的根元素 identifier
+    /// 總覽頁根元素的識別碼，取自 `BLAccessibilityID.Dashboard.root`
     var rootIdentifier: String {
         BLAccessibilityID.Dashboard.root
     }
@@ -262,7 +256,6 @@ extension DashboardScreen: ScreenProtocol {
 
 // MARK: - Private Method
 
-@MainActor
 private extension DashboardScreen {
 
     /// 空狀態的主要行動按鈕
@@ -292,4 +285,3 @@ private extension DashboardScreen {
         }
     }
 }
-

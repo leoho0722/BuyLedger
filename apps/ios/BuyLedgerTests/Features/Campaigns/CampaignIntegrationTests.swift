@@ -16,14 +16,14 @@ import Testing
 struct CampaignIntegrationTests {
 
     /// 驗證列表出現時由服務載入一次開團，載入結果同步到開團、訂單、總覽與分析的開團副本
-    @Test
+    @Test(.dependencies(TestEnvironment.fixDateEnvironment))
     func campaigns_列表出現並載入開團_同步各頁開團副本() async {
         // Given
         let loaded = [
             Campaign(
                 id: "C1",
                 name: "團",
-                openDate: Date(timeIntervalSince1970: 1_777_507_200),
+                openDate: TestEnvironment.fixedNow,
                 closeDate: nil,
                 status: .ongoing,
                 settledDate: nil,
@@ -34,8 +34,6 @@ struct CampaignIntegrationTests {
         let store = TestStore(initialState: RootFeature.State()) {
             RootFeature()
         } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
             $0.campaignService.fetchCampaigns = {
                 fetches.withValue {
                     $0 += 1
@@ -47,8 +45,8 @@ struct CampaignIntegrationTests {
         // When
         let loading = await store.send(.campaigns(.list(.view(.task)))) {
             $0.campaigns.list.dateContext = CampaignDateContext(
-                now: Date(timeIntervalSince1970: 1_777_507_200),
-                calendar: TestDependencies.fixedCalendar
+                now: TestEnvironment.fixedNow,
+                calendar: TestEnvironment.fixedCalendar()
             )
             $0.campaigns.load.$isLoading.withLock {
                 $0 = true
@@ -218,7 +216,7 @@ struct CampaignIntegrationTests {
         #expect(summaryAfterSync.receivables == 800)
     }
 
-    /// 驗證由訂單分頁切回開團分頁時，目前開團詳情與未收款篩選維持原樣
+    /// 驗證根功能切分頁只改目前分頁，開團已推入的詳情與只看未收款開關不重設，切回時畫面照舊
     @Test
     func tabSelected_由訂單切回開團_詳情與未收款篩選維持原樣() async {
         // Given
@@ -248,7 +246,7 @@ struct CampaignIntegrationTests {
     }
 
     /// 驗證列表載入完成時，已選取的開團不在載入結果中，該開團的詳情隨載入完成被清除
-    @Test
+    @Test(.dependencies(TestEnvironment.fixDateEnvironment))
     func campaigns_已選取開團不在載入結果_載入完成後清除詳情() async {
         // Given
         let campaign = Campaign.fixture(id: "C1", name: "四月團")
@@ -262,8 +260,6 @@ struct CampaignIntegrationTests {
         let store = TestStore(initialState: initial) {
             RootFeature()
         } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
             $0.campaignService.fetchCampaigns = {
                 fetches.withValue {
                     $0 += 1
@@ -275,8 +271,8 @@ struct CampaignIntegrationTests {
         // When
         let loading = await store.send(.campaigns(.list(.view(.task)))) {
             $0.campaigns.list.dateContext = CampaignDateContext(
-                now: Date(timeIntervalSince1970: 1_777_507_200),
-                calendar: TestDependencies.fixedCalendar
+                now: TestEnvironment.fixedNow,
+                calendar: TestEnvironment.fixedCalendar()
             )
             $0.campaigns.load.$isLoading.withLock {
                 $0 = true
@@ -311,7 +307,7 @@ struct CampaignIntegrationTests {
     }
 
     /// 驗證列表載入完成時，已選取的開團仍在載入結果中 (清單同時新增其他開團)，該開團的詳情於載入完成後保留
-    @Test
+    @Test(.dependencies(TestEnvironment.fixDateEnvironment))
     func campaigns_已選取開團仍在載入結果_載入完成後保留詳情() async {
         // Given
         let campaign = Campaign.fixture(id: "C1", name: "四月團")
@@ -324,8 +320,6 @@ struct CampaignIntegrationTests {
         let store = TestStore(initialState: initial) {
             RootFeature()
         } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
             $0.campaignService.fetchCampaigns = {
                 fetches.withValue {
                     $0 += 1
@@ -343,8 +337,8 @@ struct CampaignIntegrationTests {
         // When
         let loading = await store.send(.campaigns(.list(.view(.task)))) {
             $0.campaigns.list.dateContext = CampaignDateContext(
-                now: Date(timeIntervalSince1970: 1_777_507_200),
-                calendar: TestDependencies.fixedCalendar
+                now: TestEnvironment.fixedNow,
+                calendar: TestEnvironment.fixedCalendar()
             )
             $0.campaigns.load.$isLoading.withLock {
                 $0 = true

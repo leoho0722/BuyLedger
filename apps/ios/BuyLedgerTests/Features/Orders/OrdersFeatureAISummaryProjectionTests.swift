@@ -6,6 +6,7 @@
 //
 
 import ComposableArchitecture
+import Foundation
 import Testing
 
 @testable import BuyLedger
@@ -69,7 +70,9 @@ struct OrdersFeatureAISummaryProjectionTests {
 
         // When
         await store.send(.list(.delegate(.requested(.aiSummary)))) {
-            $0.presentation.destination = .aiDisabled
+            $0.presentation.destination = .alert(
+                OrdersPresentationFeatureTestSupport.aiDisabledAlert()
+            )
         }
 
         // Then

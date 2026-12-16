@@ -8,8 +8,7 @@
 import ComposableArchitecture
 import UIKit
 
-/// 系統重大時間變更的監聽入口，供殼層在跨日或校時後刷新日期標題；
-/// 正式實作在 `liveValue`、Preview 假資料在 `previewValue`、測試預設值在 `testValue`
+/// 系統重大時間變更的監聽入口，供殼層在跨日或校時後刷新日期標題；正式實作在 `liveValue`、Preview 假資料在 `previewValue`、測試預設值在 `testValue`
 struct SignificantTimeChangeService: Sendable {
 
     // MARK: - Properties

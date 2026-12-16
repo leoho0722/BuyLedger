@@ -13,6 +13,7 @@ import Testing
 
 /// `PaymentMethodCorrectionFeature` 的單元測試，涵蓋需要使用者確認的情境，以 TestStore 逐步驗證請求、確認、取消與交錯請求
 @MainActor
+@Suite(.dependencies(TestEnvironment.fixDateEnvironment))
 struct PaymentMethodCorrectionFeatureConfirmationTests {
 
     // MARK: - Properties
@@ -20,7 +21,7 @@ struct PaymentMethodCorrectionFeatureConfirmationTests {
     /// 只開一種分類、與目錄中 `.none` 不同的三組旗標與預期受影響筆數
     ///
     /// - Note: `nonisolated` 讓 `@Test(arguments:)` 在隔離測試方法前讀取案例
-    nonisolated static let changedFlagScenarios: [ChangedFlagScenario] = [
+    nonisolated private static let changedFlagScenarios: [ChangedFlagScenario] = [
         ChangedFlagScenario(
             flags: PaymentMethodFlags(
                 isCardless: true,
@@ -47,6 +48,7 @@ struct PaymentMethodCorrectionFeatureConfirmationTests {
         ),
     ]
 
+    // spectra-scenario: lookup-management / Confirmation states the blast radius
     /// 驗證三種旗標各自變更時，更正請求暫存為 `pendingRequest`，並回報需要確認及案例預期的受影響訂單筆數
     ///
     /// - Parameter scenario: 送入更正流程的付款方式旗標與預期查詢到的受影響訂單筆數
@@ -105,8 +107,9 @@ struct PaymentMethodCorrectionFeatureConfirmationTests {
             let writes = LockIsolated<
                 [PaymentMethodCorrectionFeatureTestSupport.PaymentMethodEditArguments]
             >([])
+            let catalog = PaymentMethodCorrectionFeatureTestSupport.makeCatalog(name: "原付款方式")
             let store = PaymentMethodCorrectionFeatureTestSupport.makeStore(
-                catalog: PaymentMethodCorrectionFeatureTestSupport.makeCatalog(name: "原付款方式"),
+                catalog: catalog,
                 pendingRequest: request,
                 writes: writes,
                 returnedOrders: [expectedOrder]
@@ -125,7 +128,10 @@ struct PaymentMethodCorrectionFeatureConfirmationTests {
                 hasChangedFlags: true,
                 affectedOrders: [expectedOrder]
             )
-            await store.receive(\.editResponse.success, expectedPlan)
+            await store.receive(
+                \.editResponse.success,
+                PaymentMethodCorrectionFeature.EditOutcome(plan: expectedPlan, catalog: catalog)
+            )
             await store.receive(\.delegate.edited, expectedPlan)
             #expect(
                 writes.value == [
@@ -140,6 +146,7 @@ struct PaymentMethodCorrectionFeatureConfirmationTests {
         }
     }
 
+    // spectra-scenario: lookup-management / Declining leaves everything unchanged
     /// 驗證取消待確認的更正時，清除 `pendingRequest`，主檔維持原樣且不寫入
     @Test
     func cancelled_取消待處理更正_清除請求且不寫入() async {
@@ -215,8 +222,6 @@ struct PaymentMethodCorrectionFeatureConfirmationTests {
             let store = TestStore(initialState: initialState) {
                 PaymentMethodCorrectionFeature()
             } withDependencies: {
-                $0.date = .constant(TestDependencies.fixedNow)
-                $0.calendar = TestDependencies.fixedCalendar
                 $0.lookupService.countOrders = { name in
                     if name == "方式A" {
                         var iterator = responsesA.stream.makeAsyncIterator()
@@ -239,9 +244,9 @@ struct PaymentMethodCorrectionFeatureConfirmationTests {
                         )
                     }
                     if oldName == "方式A" {
-                        return [orderA]
+                        return PaymentMethodEditResult(catalog: catalog, affectedOrders: [orderA])
                     }
-                    return []
+                    return PaymentMethodEditResult(catalog: catalog, affectedOrders: [])
                 }
             }
             await store.send(.requested(originalName: "方式A", newName: "新方式A", flags: flagsA))
@@ -266,7 +271,10 @@ struct PaymentMethodCorrectionFeatureConfirmationTests {
                 hasChangedFlags: true,
                 affectedOrders: [orderA]
             )
-            await store.receive(\.editResponse.success, planA)
+            await store.receive(
+                \.editResponse.success,
+                PaymentMethodCorrectionFeature.EditOutcome(plan: planA, catalog: catalog)
+            )
             await store.receive(\.delegate.edited, planA)
             #expect(store.state.pendingRequest == requestB)
             #expect(

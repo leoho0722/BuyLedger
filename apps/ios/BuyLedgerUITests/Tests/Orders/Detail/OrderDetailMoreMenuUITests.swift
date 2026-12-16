@@ -17,7 +17,7 @@ final class OrderDetailMoreMenuUITests: BLUITestCase {
     func testCancelTapped_由更多選單開啟編輯後取消_返回原訂單詳情() throws {
         // Given
         let app = try launch(LaunchOptions(seed: .mergeCandidates))
-        let detail = try OrdersScreen.open(in: app)
+        let detail = try OrdersScreen(app: app).open()
             .tapOrder(orderID: OrdersSeedFixture.mergeOrderID)
         try assertOriginalDetailIsDisplayed(detail, in: app)
         let edit = try detail.openEdit()
@@ -36,7 +36,7 @@ final class OrderDetailMoreMenuUITests: BLUITestCase {
     func testCancelTapped_由更多選單開啟合併後取消_返回原訂單詳情() throws {
         // Given
         let app = try launch(LaunchOptions(seed: .mergeCandidates))
-        let detail = try OrdersScreen.open(in: app)
+        let detail = try OrdersScreen(app: app).open()
             .tapOrder(orderID: OrdersSeedFixture.mergeOrderID)
         try assertOriginalDetailIsDisplayed(detail, in: app)
         let merge = try detail.openMerge()
@@ -60,7 +60,7 @@ final class OrderDetailMoreMenuUITests: BLUITestCase {
     func testCancelDelete_刪除確認選取消_保留原訂單詳情() throws {
         // Given
         let app = try launch(LaunchOptions(seed: .mergeCandidates))
-        let detail = try OrdersScreen.open(in: app)
+        let detail = try OrdersScreen(app: app).open()
             .tapOrder(orderID: OrdersSeedFixture.mergeOrderID)
         try assertOriginalDetailIsDisplayed(detail, in: app)
         try detail.openMoreMenu()
@@ -74,6 +74,46 @@ final class OrderDetailMoreMenuUITests: BLUITestCase {
         // Then
         XCTAssertTrue(detail.waitForDeleteConfirmationDismissal(), "取消刪除後確認 alert 未收回")
         try assertOriginalDetailIsDisplayed(detail, in: app)
+    }
+
+    /// 驗證刪除寫入失敗後可收回通知，原訂單仍留在詳情，並能重新開啟刪除確認
+    ///
+    /// - Throws: 訂單詳情、失敗提示或刪除確認未就緒時丟出測試錯誤
+    func testDeleteTapped_刪除失敗提示關閉後再刪除_確認框仍可開啟() throws {
+        // Given
+        let app = try launch(
+            LaunchOptions(
+                seed: .mergeCandidates,
+                language: .traditionalChinese,
+                shouldFailOrderDeletion: true,
+                shouldKeepViewAnimations: true
+            )
+        )
+        let detail = try OrdersScreen(app: app).open()
+            .tapOrder(orderID: OrdersSeedFixture.mergeOrderID)
+        try detail.openMoreMenu()
+        try detail.tapDelete()
+        try app.assertAlertMessage(contains: "刪除「林書宇」的這筆訂單後無法復原。")
+
+        // When
+        try detail.confirmDelete()
+
+        // Then
+        try XCTContext.runActivity(named: "確認刪除後等待失敗通知") { _ in
+            try app.assertAlertMessage(contains: "訂單刪除失敗，請稍後再試。", timeout: 10)
+        }
+
+        // When
+        try app.tapAlertButton(label: "知道了")
+        try requireCondition(app.alertDismissed(), in: app, "訂單刪除失敗通知未關閉")
+        try assertOriginalDetailIsDisplayed(detail, in: app)
+        try XCTContext.runActivity(named: "失敗通知關閉後再次要求刪除同一筆訂單") { _ in
+            try detail.openMoreMenu()
+            try detail.tapDelete()
+        }
+
+        // Then
+        try app.assertAlertMessage(contains: "刪除「林書宇」的這筆訂單後無法復原。")
     }
 }
 

@@ -6,10 +6,10 @@
 //
 
 import ComposableArchitecture
+import Foundation
 import LocalAuthentication
 
-/// 提供裝置本機驗證與生物辨識類型；
-/// 正式實作在 `liveValue`、Preview 假資料在 `previewValue`、測試預設值在 `testValue`
+/// 提供裝置本機驗證與生物辨識類型；正式實作在 `liveValue`、Preview 假資料在 `previewValue`、測試預設值在 `testValue`
 struct BiometricAuthService: Sendable {
 
     // MARK: - Properties
@@ -68,6 +68,20 @@ extension BiometricAuthService {
 
         /// 無可用生物辨識 (裝置無此硬體，或僅能以裝置密碼驗證)
         case unavailable
+
+        /// 解鎖按鈕的本地化標題，依辨識種類顯示 Face ID、Touch ID 或一般解鎖文字
+        var unlockTitle: LocalizedStringResource {
+            switch self {
+            case .faceID:
+                return LocalizedStringResource("settings.preference.label.unlockFaceId")
+
+            case .touchID:
+                return LocalizedStringResource("settings.preference.label.unlockTouchId")
+
+            case .unavailable:
+                return LocalizedStringResource("settings.preference.label.unlock")
+            }
+        }
     }
 }
 

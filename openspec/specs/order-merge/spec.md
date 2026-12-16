@@ -123,32 +123,35 @@ After candidate selection (and the photo step when required), the system SHALL o
 - Campaigns: the ordered union of P's then S's campaign lists, without duplicates.
 - Order date: the current date and time at the moment of merging, obtained from the injected clock dependency.
 - Customer name, order source, status, currency, payment receipt status: P's values.
-- Payment method: when P and S share the same payment method, that value; otherwise, when exactly one of the two payment methods is a cardless method, the cardless one; otherwise P's value. The verification status and the cash-on-delivery flag SHALL follow the order that supplied the payment method.
+- Payment method: when P and S share the same payment method, that value; otherwise, when exactly one of the two payment methods is a cardless method, the cardless one; otherwise P's value. The verification status SHALL follow the order that supplied the payment method. The merged draft SHALL keep this payment method even when P's order source does not accept it.
 - Charged amount, cardless deduction amount, cardless supplement amount, item cost, foreign domestic shipping, international shipping, domestic shipping: the per-field sum of P and S.
-- Card, platform, and payment fee rates: per-field weighted average using the two charged amounts as weights — `(rateP × chargedP + rateS × chargedS) ÷ (chargedP + chargedS)` — clamped to [0, 1]; when both charged amounts are 0, P's rate. The result MUST NOT be NaN.
+- Fee entries: aligned by name, P's entries first in P's order followed by the entries only S has. Each merged entry SHALL take its calculation, rate base, rounding mode and origin from P's entry, or from S's when P has none. When both orders have the entry but with a different calculation, rate base or rounding mode, the merged entry SHALL be an unrounded fixed amount equal to the sum of the two computed amounts. A fixed entry's value SHALL be the sum of both values, counting a missing side as 0. A rate entry's value SHALL be the weighted average using each order's own base amount for that entry's rate base as weights, `(valueP × baseP + valueS × baseS) ÷ (baseP + baseS)`, counting a missing side's value as 0, clamped to [0, 1]; when both base amounts are 0, P's value, or S's when P has none. The result MUST NOT be NaN.
 - Items: P's items followed by S's items, contents unchanged.
 - Notes: when both are non-empty after trimming, P's notes, a separator line consisting of dashes (`----------`) on its own line, then S's notes; when only one side is non-empty, that side alone without a separator; when both are empty, empty.
 - Photos: the photos carried over from the photo step (kept selection when the step ran, otherwise the primary-then-secondary concatenation).
 
-The form SHALL behave as a normal new-order draft afterwards: every prefilled value — including the received amounts, costs, fee rates, and item details — remains editable before saving. The merge computation supplies initial values only.
+The form SHALL behave as a normal new-order draft afterwards: every prefilled value — including the received amounts, costs, fee entries, and item details — remains editable before saving. The merge computation supplies initial values only.
 
 #### Scenario: Amount fields are summed
 
 - **WHEN** the user merges P (charged 1000, item cost 600, domestic shipping 60) with S (charged 2000, item cost 900, domestic shipping 80)
 - **THEN** the prefilled form shows charged 3000, item cost 1500, and domestic shipping 140
 
-#### Scenario: Fee rates use the charged-amount weighted average
+#### Scenario: Fee entries merge by name
 
-- **WHEN** the user merges two orders with differing fee rates
-- **THEN** each fee rate is prefilled as the charged-amount weighted average of the two source rates
+- **WHEN** the user merges two orders with fee entries
+- **THEN** each fee entry is prefilled by the fixed-amount sum or the base-weighted average described above
 
-##### Example: weighted average and degenerate weights
+##### Example: fee entry merge
 
-| chargedP | rateP | chargedS | rateS | Prefilled rate          |
-| -------- | ----- | -------- | ----- | ----------------------- |
-| 1000     | 1.5%  | 2000     | 2%    | (15 + 40) ÷ 3000 ≈ 1.83% |
-| 1000     | 1.5%  | 0        | 3%    | 1.5%                    |
-| 0        | 1.5%  | 0        | 3%    | 1.5% (P's rate)         |
+| Entry | P (base) | S (base) | Prefilled value |
+| --- | --- | --- | --- |
+| 包材費, fixed | 30 | 30 | 60 |
+| 平台手續費, rate on the charged amount | 0.05 (1000) | 0.04 (500) | (50 + 20) ÷ 1500 ≈ 0.0467 |
+| 超商代收, rate on the charged amount | 0.01 (1000) | none (500) | 10 ÷ 1500 ≈ 0.0067 |
+| 刷卡手續費, rate on the foreign card payment | 0.015 (600) | 0.02 (900) | (9 + 18) ÷ 1500 = 0.018 |
+| 金流手續費, rate on the charged amount | 0.02 (0) | 0.03 (0) | 0.02 (P's value) |
+| 包材費, fixed for P, rate on the charged amount for S | 30 | 0.02 (500) | fixed 40, unrounded |
 
 #### Scenario: Categories and campaigns take the ordered union
 
@@ -171,21 +174,163 @@ The form SHALL behave as a normal new-order draft afterwards: every prefilled va
 #### Scenario: Cardless payment method wins on conflict
 
 - **WHEN** P's payment method is not cardless and S's payment method is cardless
-- **THEN** the prefilled payment method is S's, and the verification status and cash-on-delivery flag are prefilled from S
+- **THEN** the prefilled payment method is S's, and the verification status is prefilled from S
 
 
 <!-- @trace
-source: add-order-merge
-updated: 2026-06-07
+source: 03-order-quote-fee-entries
+updated: 2026-12-17
 code:
-  - apps/apple/BuyLedger/Features/Orders/OrdersView.swift
-  - apps/apple/BuyLedger/Features/Orders/OrdersCompactView.swift
-  - apps/apple/BuyLedger/Features/Orders/OrdersMacView.swift
-  - apps/apple/BuyLedgerTests/OrderMergeFeatureTests.swift
-  - apps/apple/BuyLedger/Features/Orders/OrdersFeature.swift
-  - apps/apple/BuyLedger/Features/Orders/Components/OrderRowView.swift
-  - apps/apple/BuyLedger/Features/Orders/Components/OrderMergeCandidateSheet.swift
-  - apps/apple/BuyLedger/Features/Orders/OrderMergeFeature.swift
+  - apps/ios/BuyLedger/App/Testing/Seed/BLUITestSeedCampaigns.swift
+  - apps/ios/BuyLedger/App/Testing/Seed/BLUITestSeedOrderValues.swift
+  - apps/ios/BuyLedger/App/Testing/Seed/BLUITestSeedOrders.swift
+  - apps/ios/BuyLedger/App/Testing/Seed/BLUITestSeedProfile.swift
+  - apps/ios/BuyLedger/Core/Domain/FeeBaseAmounts.swift
+  - apps/ios/BuyLedger/Core/Domain/LedgerOrder+Samples.swift
+  - apps/ios/BuyLedger/Core/Domain/LedgerOrder.swift
+  - apps/ios/BuyLedger/Core/Domain/OrderFeeEntry.swift
+  - apps/ios/BuyLedger/Core/Domain/OrderFeeEntryResolver.swift
+  - apps/ios/BuyLedger/Core/Domain/OrderSummary.swift
+  - apps/ios/BuyLedger/Features/Insights/Domain/InsightsCostSegment.swift
+  - apps/ios/BuyLedger/Features/Insights/Domain/InsightsStats.swift
+  - apps/ios/BuyLedger/Features/Insights/Presentation/Root/InsightsFeature.swift
+  - apps/ios/BuyLedger/Features/Insights/Presentation/Root/Views/InsightsCostStructureCard.swift
+  - apps/ios/BuyLedger/Features/Lookups/Domain/LookupAdditionRequest.swift
+  - apps/ios/BuyLedger/Features/Lookups/Presentation/LookupCatalog/LookupCatalogFeature.swift
+  - apps/ios/BuyLedger/Features/Orders/Presentation/OrderDetail/OrderDetailFeature.swift
+  - apps/ios/BuyLedger/Features/Orders/Presentation/OrderDetail/Views/OrderDetailCostView.swift
+  - apps/ios/BuyLedger/Features/Orders/Presentation/OrderDetail/Views/OrderDetailSummaryView.swift
+  - apps/ios/BuyLedger/Features/Orders/Presentation/OrderEdit/Models/OrderDraft+WriteResult.swift
+  - apps/ios/BuyLedger/Features/Orders/Presentation/OrderEdit/Models/OrderDraft.swift
+  - apps/ios/BuyLedger/Features/Orders/Presentation/OrderEdit/Models/OrderEditOptions.swift
+  - apps/ios/BuyLedger/Features/Orders/Presentation/OrderEdit/OrderEditFeature.swift
+  - apps/ios/BuyLedger/Features/Orders/Presentation/OrderEdit/Views/OrderEditFeeAmountField.swift
+  - apps/ios/BuyLedger/Features/Orders/Presentation/OrderEdit/Views/OrderEditFeeRow.swift
+  - apps/ios/BuyLedger/Features/Orders/Presentation/OrderEdit/Views/OrderEditPercentField.swift
+  - apps/ios/BuyLedger/Features/Orders/Presentation/OrderEdit/Views/OrderEditPickerDestination.swift
+  - apps/ios/BuyLedger/Features/Orders/Presentation/OrderEdit/Views/OrderEditSelectionRow.swift
+  - apps/ios/BuyLedger/Features/Orders/Presentation/OrderEdit/Views/OrderEditView.swift
+  - apps/ios/BuyLedger/Features/Orders/Presentation/OrderEdit/Views/Sections/OrderEditCostSection.swift
+  - apps/ios/BuyLedger/Features/Orders/Presentation/OrderEdit/Views/Sections/OrderEditFeesSection.swift
+  - apps/ios/BuyLedger/Features/Orders/Presentation/OrderEdit/Views/Sections/OrderEditOtherCostsSection.swift
+  - apps/ios/BuyLedger/Features/Orders/Presentation/OrderEdit/Views/Sections/OrderEditStatusSection.swift
+  - apps/ios/BuyLedger/Features/Orders/Presentation/OrderEditPickers/OrderEditPickersFeature.swift
+  - apps/ios/BuyLedger/Features/Orders/Presentation/OrdersPresentation/OrdersPresentationFeature.swift
+  - apps/ios/BuyLedger/Features/Orders/Presentation/Root/OrdersFeature.swift
+  - apps/ios/BuyLedger/Features/Quote/Presentation/Root/QuoteBreakdownCard.swift
+  - apps/ios/BuyLedger/Features/Quote/Presentation/Root/QuoteFeature.swift
+  - apps/ios/BuyLedger/Features/Quote/Presentation/Root/QuoteFeeRow.swift
+  - apps/ios/BuyLedger/Features/Quote/Presentation/Root/QuoteFeesCard.swift
+  - apps/ios/BuyLedger/Features/Quote/Presentation/Root/QuoteInputsCard.swift
+  - apps/ios/BuyLedger/Features/Quote/Presentation/Root/QuoteNumberFieldRow.swift
+  - apps/ios/BuyLedger/Features/Quote/Presentation/Root/QuoteSelectionRow.swift
+  - apps/ios/BuyLedger/Features/Quote/Presentation/Root/QuoteStatusBanner.swift
+  - apps/ios/BuyLedger/Features/Quote/Presentation/Root/QuoteView.swift
+  - apps/ios/BuyLedger/Resources/Localizable.xcstrings
+  - apps/ios/BuyLedger/Shared/DesignSystem/Components/Charts/BLDonutChart.swift
+  - apps/ios/BuyLedger/Shared/DesignSystem/Components/Charts/BLDonutSegment.swift
+  - apps/ios/BuyLedger/Shared/DesignSystem/Components/Forms/PaymentMethodEditorSheet.swift
+  - apps/ios/BuyLedgerAccessibilityIDs/BLAccessibilityID+More.swift
+  - apps/ios/BuyLedgerAccessibilityIDs/BLAccessibilityID+Orders.swift
+  - apps/ios/BuyLedgerTests/Core/Domain/FeeBaseAmountsTests.swift
+  - apps/ios/BuyLedgerTests/Core/Domain/LedgerOrderMergeTests.swift
+  - apps/ios/BuyLedgerTests/Core/Domain/OrderCalculationTests.swift
+  - apps/ios/BuyLedgerTests/Core/Domain/OrderFeeEntryCreationTests.swift
+  - apps/ios/BuyLedgerTests/Core/Domain/OrderFeeEntryEditingTests.swift
+  - apps/ios/BuyLedgerTests/Core/Domain/OrderFeeEntryResolverTests.swift
+  - apps/ios/BuyLedgerTests/Features/App/RootFeatureLookupCatalogAdditionsTests.swift
+  - apps/ios/BuyLedgerTests/Features/App/RootFeatureNewOrderOptionsTests.swift
+  - apps/ios/BuyLedgerTests/Features/Dashboard/DashboardStatsTests.swift
+  - apps/ios/BuyLedgerTests/Features/Insights/InsightsFeatureDisplayTests.swift
+  - apps/ios/BuyLedgerTests/Features/Insights/InsightsStatsBreakdownTests.swift
+  - apps/ios/BuyLedgerTests/Features/Lookups/LookupCatalogFeatureAdditionsTests.swift
+  - apps/ios/BuyLedgerTests/Features/Lookups/LookupServicePaymentMethodSelectionTests.swift
+  - apps/ios/BuyLedgerTests/Features/Lookups/PaymentMethodManagementFeatureStoredOrdersTests.swift
+  - apps/ios/BuyLedgerTests/Features/More/MoreFeatureTests.swift
+  - apps/ios/BuyLedgerTests/Features/Orders/OrderDetailFeatureCostTests.swift
+  - apps/ios/BuyLedgerTests/Features/Orders/OrderDetailFeatureTests.swift
+  - apps/ios/BuyLedgerTests/Features/Orders/OrderDraftTests.swift
+  - apps/ios/BuyLedgerTests/Features/Orders/OrderEditFeatureBindingTests.swift
+  - apps/ios/BuyLedgerTests/Features/Orders/OrderEditFeatureFeeEntriesTests.swift
+  - apps/ios/BuyLedgerTests/Features/Orders/OrderEditFeatureFeeRatePercentTests.swift
+  - apps/ios/BuyLedgerTests/Features/Orders/OrderEditFeatureInitializationTests.swift
+  - apps/ios/BuyLedgerTests/Features/Orders/OrderEditFeatureMergeTests.swift
+  - apps/ios/BuyLedgerTests/Features/Orders/OrderEditFeaturePaymentMethodTests.swift
+  - apps/ios/BuyLedgerTests/Features/Orders/OrderEditFocusTests.swift
+  - apps/ios/BuyLedgerTests/Features/Orders/OrderEditOptionsTests.swift
+  - apps/ios/BuyLedgerTests/Features/Orders/OrderEditPickersFeatureTests.swift
+  - apps/ios/BuyLedgerTests/Features/Orders/OrderSaveGuardTests.swift
+  - apps/ios/BuyLedgerTests/Features/Orders/OrdersFeatureEditAmountsTests.swift
+  - apps/ios/BuyLedgerTests/Features/Orders/OrdersFeatureEditDeductionTests.swift
+  - apps/ios/BuyLedgerTests/Features/Orders/OrdersFeatureListEntryTests.swift
+  - apps/ios/BuyLedgerTests/Features/Orders/OrdersFeatureMergeCandidatesTests.swift
+  - apps/ios/BuyLedgerTests/Features/Orders/OrdersFeatureMergePrefillTests.swift
+  - apps/ios/BuyLedgerTests/Features/Orders/OrdersFeatureOptionWritesTests.swift
+  - apps/ios/BuyLedgerTests/Features/Orders/OrdersFeaturePaymentMethodParityTests.swift
+  - apps/ios/BuyLedgerTests/Features/Orders/OrdersPresentationFeatureDelegateTests.swift
+  - apps/ios/BuyLedgerTests/Features/Orders/OrdersPresentationFeatureTests.swift
+  - apps/ios/BuyLedgerTests/Features/Quote/QuoteFeatureBreakdownTests.swift
+  - apps/ios/BuyLedgerTests/Features/Quote/QuoteFeatureDisplayTests.swift
+  - apps/ios/BuyLedgerTests/Features/Quote/QuoteFeatureFeeEntriesTests.swift
+  - apps/ios/BuyLedgerTests/Features/Quote/QuoteFeaturePickersTests.swift
+  - apps/ios/BuyLedgerTests/Features/Quote/QuoteFeaturePricingTests.swift
+  - apps/ios/BuyLedgerTests/Features/Quote/QuoteFeatureTests.swift
+  - apps/ios/BuyLedgerTests/Fixtures/LedgerOrder+Fixture.swift
+  - apps/ios/BuyLedgerTests/Fixtures/OrderFeeEntry+Fixture.swift
+  - apps/ios/BuyLedgerTests/Shared/DesignSystem/BLDonutChartTests.swift
+  - apps/ios/BuyLedgerTests/SnapshotTests/SnapshotInsightsTests.swift
+  - apps/ios/BuyLedgerTests/SnapshotTests/SnapshotOrderDetailTests.swift
+  - apps/ios/BuyLedgerTests/SnapshotTests/SnapshotOrderEditSectionsTests.swift
+  - apps/ios/BuyLedgerTests/SnapshotTests/SnapshotOrdersBaselineTests.swift
+  - apps/ios/BuyLedgerTests/SnapshotTests/SnapshotToolsTests.swift
+  - apps/ios/BuyLedgerTests/SnapshotTests/__Snapshots__/SnapshotDashboardTests/dashboardView_一般儀表板資料_符合基準圖.1.png
+  - apps/ios/BuyLedgerTests/SnapshotTests/__Snapshots__/SnapshotDashboardTests/dashboardView_含進行中開團_顯示進行中的開團區段.1.png
+  - apps/ios/BuyLedgerTests/SnapshotTests/__Snapshots__/SnapshotDashboardTests/dashboardView_大尺寸iPhone橫向_KPI維持在hero下方.1.png
+  - apps/ios/BuyLedgerTests/SnapshotTests/__Snapshots__/SnapshotDashboardTests/dashboardView_寬版_摘要在上四項KPI兩欄.1.png
+  - apps/ios/BuyLedgerTests/SnapshotTests/__Snapshots__/SnapshotDashboardTests/dashboardView_最大輔助字級_目標進度堆疊排列.1.png
+  - apps/ios/BuyLedgerTests/SnapshotTests/__Snapshots__/SnapshotInsightsTests/insightsCostStructureCard_393點寬最大輔助字級_圓餅圖與中心文字留在卡片內.1.png
+  - apps/ios/BuyLedgerTests/SnapshotTests/__Snapshots__/SnapshotInsightsTests/insightsView_一般洞察資料_符合基準圖.1.png
+  - apps/ios/BuyLedgerTests/SnapshotTests/__Snapshots__/SnapshotInsightsTests/insightsView_大尺寸iPhone橫向_類別排行與成本結構上下堆疊.1.png
+  - apps/ios/BuyLedgerTests/SnapshotTests/__Snapshots__/SnapshotInsightsTests/insightsView_寬版_卡片依固定順序垂直排列.1.png
+  - apps/ios/BuyLedgerTests/SnapshotTests/__Snapshots__/SnapshotInsightsTests/insightsView_帶開團資料_顯示每團毛利排行卡.1.png
+  - apps/ios/BuyLedgerTests/SnapshotTests/__Snapshots__/SnapshotOrderDetailTests/orderDetailCostView_393點寬最大輔助字級_成本卡圓餅圖與中心文字在卡片內.1.png
+  - apps/ios/BuyLedgerTests/SnapshotTests/__Snapshots__/SnapshotOrderDetailTests/orderDetailSections_頁面內容寬361最大輔助字級_大額金額完整不裁切.1.png
+  - apps/ios/BuyLedgerTests/SnapshotTests/__Snapshots__/SnapshotOrderDetailTests/orderDetailSections_頁面內容寬361最大輔助字級_成本圖例與商品金額不斷字.1.png
+  - apps/ios/BuyLedgerTests/SnapshotTests/__Snapshots__/SnapshotOrderDetailTests/orderDetailView_393點寬最大輔助字級_標頭與卡片留在畫面內.1.png
+  - apps/ios/BuyLedgerTests/SnapshotTests/__Snapshots__/SnapshotOrderDetailTests/orderDetailView_成本明細內容_符合基準圖.1.png
+  - apps/ios/BuyLedgerTests/SnapshotTests/__Snapshots__/SnapshotOrderEditSectionsTests/orderEditFeesSection_一般既有訂單_符合基準圖.1.png
+  - apps/ios/BuyLedgerTests/SnapshotTests/__Snapshots__/SnapshotOrderEditSectionsTests/orderEditOtherCostsSection_一般既有訂單_符合基準圖.1.png
+  - apps/ios/BuyLedgerTests/SnapshotTests/__Snapshots__/SnapshotOrdersBaselineTests/ordersCompactView_推入含成本明細訂單_符合基準圖.1.png
+  - apps/ios/BuyLedgerTests/SnapshotTests/__Snapshots__/SnapshotOrdersTests/ordersCompactView_一般訂單清單_符合基準圖.1.png
+  - apps/ios/BuyLedgerTests/SnapshotTests/__Snapshots__/SnapshotOrdersTests/ordersCompactView_多選模式_顯示勾選與工具列.1.png
+  - apps/ios/BuyLedgerTests/SnapshotTests/__Snapshots__/SnapshotOrdersTests/ordersView_大尺寸iPhone橫向_分欄顯示清單與整合篩選鈕.1.png
+  - apps/ios/BuyLedgerTests/SnapshotTests/__Snapshots__/SnapshotOrdersTests/ordersView_寬版清單欄多選模式_顯示選取列.1.png
+  - apps/ios/BuyLedgerTests/SnapshotTests/__Snapshots__/SnapshotToolsTests/quoteView_可用比例用盡_成本拆解卡顯示說明.1.png
+  - apps/ios/BuyLedgerTests/SnapshotTests/__Snapshots__/SnapshotToolsTests/quoteView_含訂單來源付款方式與兩筆費用_顯示費用卡與逐項拆解.1.png
+  - apps/ios/BuyLedgerTests/SnapshotTests/__Snapshots__/SnapshotToolsTests/quoteView_最大輔助字級_輸入列堆疊排列.1.png
+  - apps/ios/BuyLedgerTests/SnapshotTests/__Snapshots__/SnapshotToolsTests/quoteView_沒有可用匯率_顯示錯誤狀態.1.png
+  - apps/ios/BuyLedgerTests/SnapshotTests/__Snapshots__/SnapshotToolsTests/quoteView_輔助字級三含費用_費用列與選擇列堆疊排列.1.png
+  - apps/ios/BuyLedgerTests/SnapshotTests/__Snapshots__/SnapshotToolsTests/quoteView_非零試算輸入_顯示成本與建議售價.1.png
+  - apps/ios/BuyLedgerTests/Support/CampaignIntegrationTestSupport.swift
+  - apps/ios/BuyLedgerTests/Support/LedgerOrder+TestSupport.swift
+  - apps/ios/BuyLedgerTests/Support/OrdersFeatureTestSupport.swift
+  - apps/ios/BuyLedgerTests/Support/RootFeatureTestSupport.swift
+  - apps/ios/BuyLedgerUITests/Screens/Orders/OrderEditScreen.swift
+  - apps/ios/BuyLedgerUITests/Screens/Shared/PaymentMethodEditorScreen.swift
+  - apps/ios/BuyLedgerUITests/Screens/Tools/QuoteScreen.swift
+  - apps/ios/BuyLedgerUITests/Support/LaunchOptions.swift
+  - apps/ios/BuyLedgerUITests/Support/LookupSeedFixture.swift
+  - apps/ios/BuyLedgerUITests/Support/OrdersSeedFixture.swift
+  - apps/ios/BuyLedgerUITests/Tests/Dashboard/DashboardLayoutUITests.swift
+  - apps/ios/BuyLedgerUITests/Tests/Forms/OrderEditInputFocusUITests.swift
+  - apps/ios/BuyLedgerUITests/Tests/Forms/QuoteInputFocusUITests.swift
+  - apps/ios/BuyLedgerUITests/Tests/Insights/InsightsUITests.swift
+  - apps/ios/BuyLedgerUITests/Tests/Orders/Detail/OrderDetailUITests.swift
+  - apps/ios/BuyLedgerUITests/Tests/Orders/Edit/OrderEditAddOptionUITests.swift
+  - apps/ios/BuyLedgerUITests/Tests/Orders/Edit/OrderEditFeesUITests.swift
+  - apps/ios/BuyLedgerUITests/Tests/Orders/Edit/OrderEditPaymentMethodUITests.swift
+  - apps/ios/BuyLedgerUITests/Tests/Tools/QuoteFeesUITests.swift
+  - apps/ios/README.md
 -->
 
 ---

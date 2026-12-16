@@ -11,26 +11,21 @@ import Testing
 /// 無障礙慣例的單元測試，以掃描正式原始碼守門選取特徵與減少動態效果兩條規則
 struct AccessibilityConventionScanTests {
 
-    // MARK: - Properties
-
-    /// View 建構單元起點的比對規則
-    private static let viewUnitBoundaryPattern = #"^\s*(?:private\s+|internal\s+|fileprivate\s+|static\s+)*func\s+\w+\s*\(|^\s*(?:private\s+|internal\s+|fileprivate\s+|static\s+)*var\s+\w+\s*:\s*some\s+View\b"#
-
     /// 驗證正式原始碼中以條件式勾號表示選取的列都加上 `isSelected` 標準特徵，讓 VoiceOver 與 rotor 能辨識選取狀態
     ///
     /// - Throws: 讀取原始檔或建立比對規則失敗時丟出錯誤
     @Test
     func findSelectionTraitViolations_正式原始碼_選取勾號使用標準特徵() throws {
         // Given
-        let root = Self.productionRoot
+        let root = productionRoot
 
         // When
-        let violations = try Self.findSelectionTraitViolations(under: root)
+        let violations = try findSelectionTraitViolations(under: root)
 
         // Then
         #expect(
             violations.isEmpty,
-            "以下位置渲染條件式選取勾號卻未加 .isSelected 標準特徵：\(Self.describe(violations))"
+            "以下位置渲染條件式選取勾號卻未加 .isSelected 標準特徵：\(describe(violations))"
         )
     }
 
@@ -40,13 +35,13 @@ struct AccessibilityConventionScanTests {
     @Test
     func findUnguardedAnimationDeclarations_正式原始碼_動畫遵循減少動態效果偏好() throws {
         // Given
-        let root = Self.productionRoot
+        let root = productionRoot
 
         // When
-        let violations = try Self.findUnguardedAnimationDeclarations(under: root)
+        let violations = try findUnguardedAnimationDeclarations(under: root)
 
         // Then
-        #expect(violations.isEmpty, "以下位置宣告動畫卻未判斷減少動態效果偏好：\(Self.describe(violations))")
+        #expect(violations.isEmpty, "以下位置宣告動畫卻未判斷減少動態效果偏好：\(describe(violations))")
     }
 
     /// 驗證正式原始碼目錄能掃到 Swift 檔案，避免目錄解析錯誤時因掃描結果為空而通過
@@ -55,7 +50,7 @@ struct AccessibilityConventionScanTests {
     @Test
     func swiftFiles_正式原始碼目錄_至少有一個可掃描檔案() throws {
         // Given
-        let root = Self.productionRoot
+        let root = productionRoot
 
         // When
         let files = try SwiftSourceFiles.swiftFiles(under: root)
@@ -63,7 +58,7 @@ struct AccessibilityConventionScanTests {
         // Then
         #expect(
             !files.isEmpty,
-            "掃描到 0 個 Swift 檔案，productionRoot 疑似解析錯誤：\(Self.productionRoot.path)"
+            "掃描到 0 個 Swift 檔案，productionRoot 疑似解析錯誤：\(productionRoot.path)"
         )
     }
 }
@@ -98,12 +93,12 @@ private extension AccessibilityConventionScanTests {
 private extension AccessibilityConventionScanTests {
 
     /// 測試 target 所在的 iOS 平台目錄
-    static var iosRoot: URL {
+    var iosRoot: URL {
         TestPaths.iosRoot
     }
 
     /// App target 的掃描目錄
-    static var productionRoot: URL {
+    var productionRoot: URL {
         iosRoot.appending(path: "BuyLedger")
     }
 
@@ -112,7 +107,9 @@ private extension AccessibilityConventionScanTests {
     /// - Parameter root: 掃描根目錄
     /// - Returns: 選取特徵違規清單
     /// - Throws: 讀取原始檔或建立比對規則失敗時丟出錯誤
-    static func findSelectionTraitViolations(under root: URL) throws -> [Violation] {
+    func findSelectionTraitViolations(under root: URL) throws -> [Violation] {
+        // View 建構單元起點的比對規則
+        let viewUnitBoundaryPattern = #"^\s*(?:private\s+|internal\s+|fileprivate\s+|static\s+)*func\s+\w+\s*\(|^\s*(?:private\s+|internal\s+|fileprivate\s+|static\s+)*var\s+\w+\s*:\s*some\s+View\b"#
         let boundary = try NSRegularExpression(pattern: viewUnitBoundaryPattern)
         var violations: [Violation] = []
 
@@ -159,7 +156,7 @@ private extension AccessibilityConventionScanTests {
     ///   - lines: 原始碼各行
     ///   - boundary: 建構單元的宣告比對規則
     /// - Returns: View 建構單元清單
-    static func viewUnits(in lines: [String], boundary: NSRegularExpression) -> [ViewUnit] {
+    func viewUnits(in lines: [String], boundary: NSRegularExpression) -> [ViewUnit] {
         var markers: [Int] = []
         for (index, line) in lines.enumerated() {
             let range = NSRange(line.startIndex..<line.endIndex, in: line)
@@ -181,7 +178,7 @@ private extension AccessibilityConventionScanTests {
     ///
     /// - Parameter lines: 原始碼各行
     /// - Returns: 條件式勾號出現位置
-    static func conditionalCheckmarkOffsets(in lines: [String]) -> [Int] {
+    func conditionalCheckmarkOffsets(in lines: [String]) -> [Int] {
         var offsets = Set<Int>()
 
         for (index, line) in lines.enumerated() where isInlineTernaryCheckmark(line) {
@@ -209,7 +206,7 @@ private extension AccessibilityConventionScanTests {
     ///
     /// - Parameter line: 待檢查的原始碼行
     /// - Returns: 該行是否為內嵌三元勾號
-    static func isInlineTernaryCheckmark(_ line: String) -> Bool {
+    func isInlineTernaryCheckmark(_ line: String) -> Bool {
         isCheckmarkImageLine(line) && line.contains("?") && line.contains(":")
     }
 
@@ -217,7 +214,7 @@ private extension AccessibilityConventionScanTests {
     ///
     /// - Parameter line: 待檢查的原始碼行
     /// - Returns: 該行是否為勾號圖片
-    static func isCheckmarkImageLine(_ line: String) -> Bool {
+    func isCheckmarkImageLine(_ line: String) -> Bool {
         !isCommentLine(line) && line.contains("Image(systemName:") && line.contains("\"checkmark")
     }
 
@@ -225,7 +222,7 @@ private extension AccessibilityConventionScanTests {
     ///
     /// - Parameter line: 待檢查的原始碼行
     /// - Returns: 該行是否為註解
-    static func isCommentLine(_ line: String) -> Bool {
+    func isCommentLine(_ line: String) -> Bool {
         line.trimmingCharacters(in: .whitespaces).hasPrefix("//")
     }
 
@@ -233,7 +230,7 @@ private extension AccessibilityConventionScanTests {
     ///
     /// - Parameter line: 待檢查的原始碼行
     /// - Returns: 該行是否開啟 if 區塊
-    static func isIfBlockOpening(_ line: String) -> Bool {
+    func isIfBlockOpening(_ line: String) -> Bool {
         let trimmed = line.trimmingCharacters(in: .whitespaces)
         return trimmed.range(of: #"^if\b.*\{\s*$"#, options: .regularExpression) != nil
     }
@@ -242,7 +239,7 @@ private extension AccessibilityConventionScanTests {
     ///
     /// - Parameter violations: 掃描命中的違規位置
     /// - Returns: 人可讀的說明
-    static func describe(_ violations: [Violation]) -> String {
+    func describe(_ violations: [Violation]) -> String {
         violations.map { "\($0.file):\($0.line)" }.joined(separator: "、")
     }
 
@@ -251,7 +248,7 @@ private extension AccessibilityConventionScanTests {
     /// - Parameter root: 掃描根目錄
     /// - Returns: 未判斷減少動態效果的動畫違規位置清單
     /// - Throws: 讀取原始檔失敗時丟出錯誤
-    static func findUnguardedAnimationDeclarations(under root: URL) throws -> [Violation] {
+    func findUnguardedAnimationDeclarations(under root: URL) throws -> [Violation] {
         var violations: [Violation] = []
 
         for file in try SwiftSourceFiles.swiftFiles(under: root) {
@@ -286,7 +283,7 @@ private extension AccessibilityConventionScanTests {
     ///
     /// - Parameter line: 含動畫宣告的原始碼行
     /// - Returns: 動畫值的識別名稱
-    static func animationValueSymbol(in line: String) -> String? {
+    func animationValueSymbol(in line: String) -> String? {
         let pattern = #"\.animation\(\s*(?:Self\.|self\.)?([A-Za-z_][A-Za-z0-9_]*)\s*[,)]"#
         let expression: NSRegularExpression
         do {
@@ -310,7 +307,7 @@ private extension AccessibilityConventionScanTests {
     ///   - symbol: 動畫值的識別名稱
     ///   - lines: 原始碼各行
     /// - Returns: 宣告是否處理減少動態效果
-    static func declarationConsultsReduceMotion(_ symbol: String, in lines: [String]) -> Bool {
+    func declarationConsultsReduceMotion(_ symbol: String, in lines: [String]) -> Bool {
         let pattern = #"\b(?:var|func)\s+"#
             + NSRegularExpression.escapedPattern(for: symbol)
             + #"\b"#

@@ -20,11 +20,8 @@ final class RootNavigationScenarioUITests: BLUITestCase {
         let app = try launch()
         let root = RootNavigationScreen(app: app)
         try root.goToMore()
-        try XCTSkipUnless(
-            try moreLayout(in: app) == .compact,
-            "左緣返回只在更多的收合導覽中適用，並排時設定頁位於詳情欄"
-        )
-        let settings = try SettingsScreen.open(in: app)
+        try XCTSkipUnless(try moreLayout(in: app) == .compact, "左緣返回只在更多的收合導覽中適用，並排時設定頁位於詳情欄")
+        let settings = try SettingsScreen(app: app).open()
 
         // When
         let leadingEdge = app.coordinate(withNormalizedOffset: CGVector(dx: 0.01, dy: 0.5))
@@ -33,11 +30,7 @@ final class RootNavigationScenarioUITests: BLUITestCase {
 
         // Then
         let moreRoot = app.descendants(matching: .any)[BLAccessibilityID.More.root]
-        try requireCondition(
-            moreRoot.waitForExistence(timeout: 10),
-            in: app,
-            "左緣拖曳後未回到更多入口清單"
-        )
+        try requireCondition(moreRoot.waitForExistence(timeout: 10), in: app, "左緣拖曳後未回到更多入口清單")
         try requireCondition(
             settings.rootElement.waitForDisappearance(timeout: 10),
             in: app,

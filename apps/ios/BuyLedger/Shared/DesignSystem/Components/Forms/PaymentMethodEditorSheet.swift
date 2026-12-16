@@ -240,6 +240,9 @@ private extension PaymentMethodEditorSheet {
                 Toggle(isOn: $isDraftCardless) {
                     Text("common.ui.label.markAsCardless")
                 }
+                .accessibilityIdentifier(
+                    BLAccessibilityID.LookupManagement.paymentMethodCardlessToggle
+                )
             } footer: {
                 Text("common.ui.message.whenEnabledOrders")
                     .blTextStyle(.footnote)

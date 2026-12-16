@@ -13,6 +13,7 @@ import Testing
 
 /// `OrderListFeature` 的單元測試，以 TestStore 逐步驗證類別選擇器與根功能的同步行為
 @MainActor
+@Suite(.dependencies(TestEnvironment.fixDateEnvironment))
 struct OrderListFeatureCategoryPickerRootTests {
 
     /// 驗證根功能收到重大時間變更時，已開啟的類別選擇器改用新的日期脈絡，草稿、搜尋文字、搜尋焦點與展開狀態都保留
@@ -22,7 +23,7 @@ struct OrderListFeatureCategoryPickerRootTests {
     func launch_根功能刷新日期_同步類別選擇器並保留草稿() async throws {
         // Given
         var initial = RootFeatureTestSupport.makeIsolatedRootState()
-        var previousCalendar = TestDependencies.fixedCalendar
+        var previousCalendar = TestEnvironment.fixedCalendar()
         previousCalendar.timeZone = try #require(TimeZone(secondsFromGMT: 32_400))
         initial.orders.refreshDateContext(
             now: Date(timeIntervalSince1970: 0),
@@ -35,33 +36,30 @@ struct OrderListFeatureCategoryPickerRootTests {
         picker.groupExpansion.expandedKinds = [.closed]
         initial.orders.list.destination = .categoryPicker(picker)
         let context = OrderDateContext(
-            now: TestDependencies.fixedNow,
-            calendar: TestDependencies.fixedCalendar
+            now: TestEnvironment.fixedNow,
+            calendar: TestEnvironment.fixedCalendar()
         )
         let store = TestStore(initialState: initial) {
             RootFeature()
-        } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
         }
 
         // When
         await store.send(.launch(.delegate(.significantTimeChanged))) {
             $0.campaigns.list.dateContext = CampaignDateContext(
-                now: TestDependencies.fixedNow,
-                calendar: TestDependencies.fixedCalendar
+                now: TestEnvironment.fixedNow,
+                calendar: TestEnvironment.fixedCalendar()
             )
             $0.orders.list.dateContext = context
             $0.orders.list.destination?.modify(\.categoryPicker) {
                 $0.dateContext = context
             }
             $0.dashboard.dateContext = DashboardDateContext(
-                now: TestDependencies.fixedNow,
-                calendar: TestDependencies.fixedCalendar
+                now: TestEnvironment.fixedNow,
+                calendar: TestEnvironment.fixedCalendar()
             )
             $0.insights.dateContext = InsightsDateContext(
-                now: TestDependencies.fixedNow,
-                calendar: TestDependencies.fixedCalendar
+                now: TestEnvironment.fixedNow,
+                calendar: TestEnvironment.fixedCalendar()
             )
         }
 
@@ -98,14 +96,11 @@ struct OrderListFeatureCategoryPickerRootTests {
         }
         initial.orders.list.$lookupCatalog = SharedReader(value: LookupCatalog())
         initial.orders.refreshDateContext(
-            now: TestDependencies.fixedNow,
-            calendar: TestDependencies.fixedCalendar
+            now: TestEnvironment.fixedNow,
+            calendar: TestEnvironment.fixedCalendar()
         )
         let store = TestStore(initialState: initial) {
             RootFeature()
-        } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
         }
         // 經實際的開啟路徑建立選擇器，避免自行接線漏掉建構時取得的快照
         var expectedPicker = OrderCategoryPickerFeatureTestSupport.makeState(

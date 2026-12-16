@@ -14,12 +14,33 @@ import Testing
 /// `OrderEditFeature` 的單元測試，涵蓋折抵原值保留、超額檢核與儲存條件
 struct OrderEditFeatureDeductionTests {
 
+    // MARK: - Properties
+
+    /// 同時提供無卡與信用卡分類的表單選項
+    private let options = OrderEditOptions(
+        paymentMethods: [
+            PaymentMethodInfo(
+                name: "無卡",
+                isCardless: true,
+                isBankTransfer: false,
+                isCashOnDelivery: false
+            ),
+            PaymentMethodInfo(
+                name: "信用卡",
+                isCardless: false,
+                isBankTransfer: false,
+                isCashOnDelivery: false
+            ),
+        ],
+        calendar: TestEnvironment.fixedCalendar()
+    )
+
     /// 驗證必填完整時輸入超過實付的折抵，保留輸入並禁止儲存
     @Test
     @MainActor
     func binding_折抵超過實付_保留輸入且禁止儲存() async {
         // Given
-        let store = TestStore(initialState: Self.makeState(chargedAmount: 1_000, deduction: 0)) {
+        let store = TestStore(initialState: makeState(chargedAmount: 1_000, deduction: 0)) {
             OrderEditFeature()
         }
 
@@ -40,7 +61,7 @@ struct OrderEditFeatureDeductionTests {
     @MainActor
     func binding_超額折抵調低至合法值_解除超額且可儲存() async {
         // Given
-        let initial = Self.makeState(chargedAmount: 1_000, deduction: 5_000)
+        let initial = makeState(chargedAmount: 1_000, deduction: 5_000)
         let store = TestStore(initialState: initial) {
             OrderEditFeature()
         }
@@ -100,7 +121,7 @@ struct OrderEditFeatureDeductionTests {
     @MainActor
     func binding_實付逐字降低或提高_保留折抵並更新檢核(testCase: ChargedAmountValidationCase) async {
         // Given
-        var initial = Self.makeState(chargedAmount: 2_500, deduction: 1_000)
+        var initial = makeState(chargedAmount: 2_500, deduction: 1_000)
         initial.draft.chargedAmount = testCase.previousAmount
         let store = TestStore(initialState: initial) {
             OrderEditFeature()
@@ -122,7 +143,7 @@ struct OrderEditFeatureDeductionTests {
     @MainActor
     func binding_實付輸入後還原原值_折抵不變且表單未修改() async {
         // Given
-        var initial = Self.makeState(chargedAmount: 2_500, deduction: 1_000)
+        var initial = makeState(chargedAmount: 2_500, deduction: 1_000)
         initial.draft.chargedAmount = 1
         let store = TestStore(initialState: initial) {
             OrderEditFeature()
@@ -154,7 +175,7 @@ struct OrderEditFeatureDeductionTests {
             categories: ["測試類別"],
             paymentMethod: "無卡"
         )
-        var draft = OrderDraft(original: nil, currentDate: TestDependencies.fixedNow)
+        var draft = OrderDraft(original: nil, currentDate: TestEnvironment.fixedNow)
         draft.customerName = "折抵測試"
         draft.orderSource = "測試來源"
         draft.categories = ["測試類別"]
@@ -169,15 +190,15 @@ struct OrderEditFeatureDeductionTests {
             state = OrderEditFeature.State(
                 original: original,
                 id: UUID(0),
-                options: Self.options,
-                currentDate: TestDependencies.fixedNow
+                options: options,
+                currentDate: TestEnvironment.fixedNow
             )
 
         case .mergePrefill:
             state = OrderEditFeature.State(
                 id: UUID(0),
-                options: Self.options,
-                currentDate: TestDependencies.fixedNow,
+                options: options,
+                currentDate: TestEnvironment.fixedNow,
                 prefill: .init(
                     draft: draft,
                     mergeSourceIDs: ["PRIMARY", "SECONDARY"],
@@ -215,7 +236,7 @@ struct OrderEditFeatureDeductionTests {
     @MainActor
     func pickers_超額折抵切換付款方式_保留折抵並依付款類型檢核(testCase: PaymentMethodValidationCase) async {
         // Given
-        var initial = Self.makeState(chargedAmount: 1_000, deduction: 1_500)
+        var initial = makeState(chargedAmount: 1_000, deduction: 1_500)
         initial.draft.paymentMethod = testCase.currentMethod
         let store = TestStore(initialState: initial) {
             OrderEditFeature()
@@ -240,7 +261,7 @@ struct OrderEditFeatureDeductionTests {
     @MainActor
     func binding_超額時修改備註或品項_保留折抵與超額判斷(change: DraftChange) async {
         // Given
-        let initial = Self.makeState(chargedAmount: 1_000, deduction: 1_500)
+        let initial = makeState(chargedAmount: 1_000, deduction: 1_500)
         var editedDraft = initial.draft
         switch change {
         case .notes:
@@ -311,7 +332,7 @@ struct OrderEditFeatureDeductionTests {
     @MainActor
     func binding_合法折抵搭配不同補款_可儲存且折抵與營收相符(testCase: DeductionSaveCase) async throws {
         // Given
-        var initial = Self.makeState(chargedAmount: 1_000, deduction: 0)
+        var initial = makeState(chargedAmount: 1_000, deduction: 0)
         initial.draft.cardlessSupplementAmount = testCase.supplement
         let original = try #require(initial.original)
         let store = TestStore(initialState: initial) {
@@ -322,7 +343,13 @@ struct OrderEditFeatureDeductionTests {
         await store.send(\.binding.cardlessDeductionAmount, testCase.enteredDeduction) {
             $0.draft.cardlessDeductionAmount = testCase.enteredDeduction
         }
-        let result = OrderDraft.resolveWriteResult(store.state, existingOrders: [original]) {
+        let result = store.state.draft.resolveWriteResult(
+            original: store.state.original,
+            photos: store.state.photos,
+            mergeSourceIDs: store.state.mergeSourceIDs,
+            paymentMethodFlags: store.state.selectedPaymentMethodFlags,
+            existingOrders: [original]
+        ) {
             "UNUSED"
         }
         let summary = OrderSummary(order: result.order)
@@ -345,7 +372,7 @@ struct OrderEditFeatureDeductionTests {
     @MainActor
     func binding_超額折抵搭配不同補款_保留輸入且禁止儲存(testCase: ExceededDeductionCase) async {
         // Given
-        var initial = Self.makeState(chargedAmount: 1_000, deduction: 0)
+        var initial = makeState(chargedAmount: 1_000, deduction: 0)
         initial.draft.cardlessSupplementAmount = testCase.supplement
         let store = TestStore(initialState: initial) {
             OrderEditFeature()
@@ -366,7 +393,7 @@ struct OrderEditFeatureDeductionTests {
     @Test
     func isCardlessDeductionExceeded_實付為負且折抵為零_不視為超額() {
         // Given
-        let state = Self.makeState(chargedAmount: -20, deduction: 0)
+        let state = makeState(chargedAmount: -20, deduction: 0)
 
         // When
         let isExceeded = state.isCardlessDeductionExceeded
@@ -464,40 +491,19 @@ extension OrderEditFeatureDeductionTests {
 
 private extension OrderEditFeatureDeductionTests {
 
-    /// 同時提供無卡與信用卡分類的表單選項
-    static var options: OrderEditOptions {
-        OrderEditOptions(
-            paymentMethods: [
-                PaymentMethodInfo(
-                    name: "無卡",
-                    isCardless: true,
-                    isBankTransfer: false,
-                    isCashOnDelivery: false
-                ),
-                PaymentMethodInfo(
-                    name: "信用卡",
-                    isCardless: false,
-                    isBankTransfer: false,
-                    isCashOnDelivery: false
-                ),
-            ],
-            calendar: TestDependencies.fixedCalendar
-        )
-    }
-
     /// 以指定實付與折抵建立必填完整的無卡訂單表單
     ///
     /// - Parameters:
     ///   - chargedAmount: 原始實付金額
     ///   - deduction: 原始折抵金額，包含超過實付的值
     /// - Returns: 保留原始金額且必填完整的表單狀態
-    static func makeState(chargedAmount: Decimal, deduction: Decimal) -> OrderEditFeature.State {
+    func makeState(chargedAmount: Decimal, deduction: Decimal) -> OrderEditFeature.State {
         let original = LedgerOrder(
             id: "DEDUCTION-001",
             customer: LedgerCustomer(name: "折抵測試", initials: "DT", tier: .regular),
             status: .delivered,
             currency: .twd,
-            date: TestDependencies.fixedNow,
+            date: TestEnvironment.fixedNow,
             items: [],
             itemCost: 0,
             domesticShipping: 0,
@@ -523,8 +529,8 @@ private extension OrderEditFeatureDeductionTests {
         return OrderEditFeature.State(
             original: original,
             id: UUID(0),
-            options: Self.options,
-            currentDate: TestDependencies.fixedNow
+            options: options,
+            currentDate: TestEnvironment.fixedNow
         )
     }
 }

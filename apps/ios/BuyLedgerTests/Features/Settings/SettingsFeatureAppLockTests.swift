@@ -11,7 +11,7 @@ import Testing
 
 @testable import BuyLedger
 
-/// `SettingsFeature` 的單元測試，涵蓋 App 鎖定開關的身分驗證、偏好保存與失敗說明
+/// `SettingsFeature` 的單元測試，涵蓋 App 鎖定開關的身分驗證、偏好保存、失敗說明與保護說明
 @MainActor
 struct SettingsFeatureAppLockTests {
 
@@ -24,9 +24,9 @@ struct SettingsFeatureAppLockTests {
         let reasons = LockIsolated<[String]>([])
         let saved = LockIsolated<[SettingsSnapshot]>([])
         let initial = SettingsFeature.State(
-            snapshot: Self.appLockSnapshot(isEnabled: false, language: .traditionalChinese)
+            snapshot: appLockSnapshot(isEnabled: false, language: .traditionalChinese)
         )
-        let expected = Self.appLockSnapshot(isEnabled: true, language: .traditionalChinese)
+        let expected = appLockSnapshot(isEnabled: true, language: .traditionalChinese)
         let store = TestStore(initialState: initial) {
             SettingsFeature()
         } withDependencies: {
@@ -66,6 +66,17 @@ struct SettingsFeatureAppLockTests {
     @Test(arguments: [BiometricAuthService.AuthenticationResult.failure, .cancelled])
     func appLockToggled_驗證失敗或取消_維持關閉並顯示提示(result: BiometricAuthService.AuthenticationResult) async {
         // Given
+        let authenticationFailure: SettingsFeature.Destination.State = .alert(
+            AlertState<SettingsFeature.Destination.Alert> {
+                TextState("settings.preference.label.unableEnableApp")
+            } actions: {
+                ButtonState(role: .cancel) {
+                    TextState("common.action.label.close")
+                }
+            } message: {
+                TextState("settings.preference.message.authenticationFailedCancelled")
+            }
+        )
         let store = TestStore(initialState: SettingsFeature.State()) {
             SettingsFeature()
         } withDependencies: {
@@ -83,7 +94,7 @@ struct SettingsFeatureAppLockTests {
 
         // Then
         await store.receive(\.appLockAuthenticationResponse) {
-            $0.destination = Self.expectedAuthenticationFailure
+            $0.destination = authenticationFailure
         }
         await store.finish()
         #expect(!store.state.isBiometricUnlockEnabled)
@@ -93,6 +104,17 @@ struct SettingsFeatureAppLockTests {
     @Test
     func appLockToggled_裝置不支援_維持關閉並顯示提示() async {
         // Given
+        let unsupportedDevice: SettingsFeature.Destination.State = .alert(
+            AlertState<SettingsFeature.Destination.Alert> {
+                TextState("settings.preference.label.unableEnableApp")
+            } actions: {
+                ButtonState(role: .cancel) {
+                    TextState("common.action.label.close")
+                }
+            } message: {
+                TextState("settings.preference.message.deviceCannotCurrently")
+            }
+        )
         let store = TestStore(initialState: SettingsFeature.State()) {
             SettingsFeature()
         } withDependencies: {
@@ -103,7 +125,7 @@ struct SettingsFeatureAppLockTests {
 
         // When
         await store.send(.view(.appLockToggled(true))) {
-            $0.destination = Self.expectedUnsupportedDevice
+            $0.destination = unsupportedDevice
         }
 
         // Then
@@ -116,8 +138,8 @@ struct SettingsFeatureAppLockTests {
     func appLockToggled_關閉_立即儲存並回報偏好() async {
         // Given
         let saved = LockIsolated<[SettingsSnapshot]>([])
-        let initial = SettingsFeature.State(snapshot: Self.appLockSnapshot(isEnabled: true))
-        let expected = Self.appLockSnapshot(isEnabled: false)
+        let initial = SettingsFeature.State(snapshot: appLockSnapshot(isEnabled: true))
+        let expected = appLockSnapshot(isEnabled: false)
         let store = TestStore(initialState: initial) {
             SettingsFeature()
         } withDependencies: {
@@ -137,6 +159,28 @@ struct SettingsFeatureAppLockTests {
         await store.receive(\.delegate.preferencesChanged, expected)
         await store.finish()
         #expect(saved.value == [expected])
+    }
+
+    /// 驗證設定頁的 App 鎖定說明依建構時帶入的辨識類型，Face ID、Touch ID 與不可用使用不同的本地化鍵
+    ///
+    /// - Parameter scenario: 辨識類型與預期的說明本地化鍵
+    @Test(arguments: [
+        DescriptionCase(kind: .faceID, key: "settings.preference.message.whenEnabled"),
+        DescriptionCase(kind: .touchID, key: "settings.preference.message.whenEnabledLeaving"),
+        DescriptionCase(
+            kind: .unavailable,
+            key: "settings.preference.message.whenEnabledLeavingThe"
+        ),
+    ])
+    func protectionDescription_各辨識類型_回傳對應的本地化鍵(scenario: DescriptionCase) {
+        // Given
+        let state = SettingsFeature.State(biometryType: scenario.kind)
+
+        // When
+        let description = state.protectionDescription
+
+        // Then
+        #expect(description.key == scenario.key)
     }
 }
 
@@ -162,41 +206,21 @@ extension SettingsFeatureAppLockTests {
         /// catalog 中該語言的理由文字
         let expectedReason: String
     }
+
+    /// App 鎖定說明的測試案例：辨識類型與預期的說明本地化鍵
+    struct DescriptionCase: Sendable {
+
+        /// 建構設定頁時帶入的裝置辨識類型
+        let kind: BiometricAuthService.BiometryKind
+
+        /// 預期的說明本地化鍵
+        let key: String
+    }
 }
 
 // MARK: - Private Method
 
 private extension SettingsFeatureAppLockTests {
-
-    /// 身分驗證失敗或取消時預期的完整 alert
-    static var expectedAuthenticationFailure: SettingsFeature.Destination.State {
-        .alert(
-            AlertState<SettingsFeature.Destination.Alert> {
-                TextState("settings.preference.label.unableEnableApp")
-            } actions: {
-                ButtonState(role: .cancel) {
-                    TextState("common.action.label.close")
-                }
-            } message: {
-                TextState("settings.preference.message.authenticationFailedCancelled")
-            }
-        )
-    }
-
-    /// 裝置不支援時預期的完整 alert
-    static var expectedUnsupportedDevice: SettingsFeature.Destination.State {
-        .alert(
-            AlertState<SettingsFeature.Destination.Alert> {
-                TextState("settings.preference.label.unableEnableApp")
-            } actions: {
-                ButtonState(role: .cancel) {
-                    TextState("common.action.label.close")
-                }
-            } message: {
-                TextState("settings.preference.message.deviceCannotCurrently")
-            }
-        )
-    }
 
     /// 建立帶非預設值的完整偏好快照，供確認 App 鎖定的寫入不遺失其他設定
     ///
@@ -204,10 +228,7 @@ private extension SettingsFeatureAppLockTests {
     ///   - isEnabled: 此快照的 App 鎖定啟用值
     ///   - language: 此快照的 App 語言
     /// - Returns: 語言、幣別、目標與模型皆固定的偏好快照
-    static func appLockSnapshot(
-        isEnabled: Bool,
-        language: AppLanguage = .english
-    ) -> SettingsSnapshot {
+    func appLockSnapshot(isEnabled: Bool, language: AppLanguage = .english) -> SettingsSnapshot {
         SettingsSnapshot(
             language: language,
             defaultCurrency: .usd,

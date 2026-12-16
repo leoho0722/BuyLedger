@@ -33,8 +33,15 @@ private extension OrdersRegularListContent {
 
     /// 寬版清單欄與其搜尋及工具列；清單快照只取一次，清單與工具列共用
     var listContent: some View {
-        @Bindable var listStore = store.scope(state: \.list, action: \.list)
+        @Bindable var listStore = store.scope(\.list, action: \.list)
         let snapshot = listStore.state.listSnapshot()
+        let selection: Binding<LedgerOrder.ID?>? = listStore.isSelecting
+            ? nil
+            : Binding {
+                store.selectedOrderID
+            } set: {
+                store.send(.view(.detailSelectionChanged($0)))
+            }
 
         return OrdersRegularListColumn(
             store: listStore,
@@ -54,29 +61,13 @@ private extension OrdersRegularListContent {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 OrdersToolbarContent(
-                    isAllFilteredSelected: snapshot.isAllSelected,
                     filteredIDs: snapshot.ids,
+                    isAllFilteredSelected: snapshot.isAllSelected,
                     store: listStore
                 )
             }
             .alert(OrdersView.alertBinding(store: store, isDetail: false))
-    }
-}
-
-// MARK: - Private Method
-
-private extension OrdersRegularListContent {
-
-    /// 讓原生清單選取直接投影到訂單詳情 `path`
-    var selection: Binding<LedgerOrder.ID?>? {
-        guard !store.list.isSelecting else {
-            return nil
-        }
-        return Binding {
-            store.selectedOrderID
-        } set: {
-            store.send(.view(.detailSelectionChanged($0)))
-        }
+            .alert(OrdersView.noticeAlertBinding(store: store, isDetail: false))
     }
 }
 

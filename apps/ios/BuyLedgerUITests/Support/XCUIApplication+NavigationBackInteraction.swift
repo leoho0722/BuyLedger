@@ -7,7 +7,7 @@
 
 import XCTest
 
-// MARK: - 導覽返回互動
+// MARK: - Internal Method
 
 /// 導覽列原生 Back 按鈕的互動 helper
 @MainActor

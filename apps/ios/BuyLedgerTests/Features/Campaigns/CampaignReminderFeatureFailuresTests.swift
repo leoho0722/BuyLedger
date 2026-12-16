@@ -95,7 +95,7 @@ struct CampaignReminderFeatureFailuresTests {
     func reconcileRequested_儲存行事曆事件失敗_回報建立失敗() async {
         // Given
         let failingAddReminder: CalendarReminderService.AddReminder = { _, _, _ throws(CalendarReminderError) in
-            throw .system(underlying: TestDependencies.makeUnderlyingError(message: "boom"))
+            throw .system(underlying: TestErrors.makeUnderlyingError(message: "boom"))
         }
         let store = CampaignReminderFeatureTestSupport.makeStore(links: Shared(value: [:])) {
             $0.calendarReminderService.requestAccess = {
@@ -153,7 +153,7 @@ struct CampaignReminderFeatureFailuresTests {
                     CampaignReminderFeatureTestSupport.SavedLink(campaignID: campaignID, link: link)
                 )
             }
-            throw .saveFailed(underlying: TestDependencies.makeUnderlyingError(message: "boom"))
+            throw .saveFailed(underlying: TestErrors.makeUnderlyingError(message: "boom"))
         }
         let store = CampaignReminderFeatureTestSupport.makeStore(links: Shared(value: [:])) {
             $0.calendarReminderService.requestAccess = {
@@ -191,7 +191,7 @@ struct CampaignReminderFeatureFailuresTests {
     func reconcileRequested_重建新事件失敗_保留舊連結且不移除舊事件() async {
         // Given
         let failingAddReminder: CalendarReminderService.AddReminder = { _, _, _ throws(CalendarReminderError) in
-            throw .system(underlying: TestDependencies.makeUnderlyingError(message: "boom"))
+            throw .system(underlying: TestErrors.makeUnderlyingError(message: "boom"))
         }
         let store = CampaignReminderFeatureTestSupport.makeStore(
             links: Shared(value: [
@@ -253,7 +253,7 @@ struct CampaignReminderFeatureFailuresTests {
             campaign: campaign,
             reconcile: .rebuild(oldEventIdentifier: "E-OLD"),
             timestamp: Date(timeIntervalSince1970: 1_776_708_000),
-            calendar: TestDependencies.fixedCalendar
+            calendar: TestEnvironment.fixedCalendar()
         )
 
         // When

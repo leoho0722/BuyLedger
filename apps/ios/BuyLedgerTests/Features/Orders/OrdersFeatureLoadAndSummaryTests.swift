@@ -13,6 +13,7 @@ import Testing
 
 /// `OrdersFeature` 的單元測試，以 `TestStore` 逐步驗證訂單載入、開團投影與 AI 摘要的目的地
 @MainActor
+@Suite(.dependencies(TestEnvironment.fixDateEnvironment))
 struct OrdersFeatureLoadAndSummaryTests {
 
     /// 驗證根功能要求載入時清除舊錯誤訊息，讀回訂單後不自動開啟詳情
@@ -22,8 +23,8 @@ struct OrdersFeatureLoadAndSummaryTests {
         let orders = LedgerOrder.sampleOrders
         var state = OrdersFeature.State()
         state.refreshDateContext(
-            now: TestDependencies.fixedNow,
-            calendar: TestDependencies.fixedCalendar
+            now: TestEnvironment.fixedNow,
+            calendar: TestEnvironment.fixedCalendar()
         )
         state.load.$errorMessage.withLock {
             $0 = "舊錯誤"
@@ -31,8 +32,6 @@ struct OrdersFeatureLoadAndSummaryTests {
         let store = TestStore(initialState: state) {
             OrdersFeature()
         } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
             $0.orderService.fetchOrders = {
                 LedgerOrder.sampleOrders
             }
@@ -76,8 +75,8 @@ struct OrdersFeatureLoadAndSummaryTests {
         )
         var initial = OrdersFeature.State()
         initial.refreshDateContext(
-            now: TestDependencies.fixedNow,
-            calendar: TestDependencies.fixedCalendar
+            now: TestEnvironment.fixedNow,
+            calendar: TestEnvironment.fixedCalendar()
         )
         initial.$campaigns.withLock {
             $0 = [campaign]
@@ -85,8 +84,6 @@ struct OrdersFeatureLoadAndSummaryTests {
         let store = TestStore(initialState: initial) {
             OrdersFeature()
         } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
             $0.orderService.fetchOrders = {
                 []
             }
@@ -119,8 +116,8 @@ struct OrdersFeatureLoadAndSummaryTests {
         // Given
         var state = OrdersFeature.State(orders: LedgerOrder.sampleOrders)
         state.refreshDateContext(
-            now: TestDependencies.fixedNow,
-            calendar: TestDependencies.fixedCalendar
+            now: TestEnvironment.fixedNow,
+            calendar: TestEnvironment.fixedCalendar()
         )
 
         state.aiSummarySettings = OrderAISummarySettings(
@@ -130,9 +127,6 @@ struct OrdersFeatureLoadAndSummaryTests {
         )
         let store = TestStore(initialState: state) {
             OrdersFeature()
-        } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
         }
 
         // When
@@ -187,26 +181,12 @@ struct OrdersFeatureLoadAndSummaryTests {
         )
         let store = TestStore(initialState: initial) {
             OrdersFeature()
-        } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
         }
 
         // When
         await store.send(.list(.delegate(.requested(.aiSummary)))) {
             $0.presentation.destination = .alert(
-                AlertState {
-                    TextState("orders.general.label.aiItemSummary")
-                } actions: {
-                    ButtonState(role: .cancel) {
-                        TextState("common.action.label.close")
-                    }
-                    ButtonState(action: .goToAISettings) {
-                        TextState("orders.general.label.openSettings2")
-                    }
-                } message: {
-                    TextState("orders.general.message.enableAiItem")
-                }
+                OrdersPresentationFeatureTestSupport.aiDisabledAlert()
             )
         }
 

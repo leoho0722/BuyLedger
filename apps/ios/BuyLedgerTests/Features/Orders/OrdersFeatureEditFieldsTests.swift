@@ -27,15 +27,15 @@ struct OrdersFeatureEditFieldsTests {
         var draft = OrderEditFeature.State(
             original: original,
             id: UUID(0),
-            currentDate: TestDependencies.fixedNow
+            currentDate: TestEnvironment.fixedNow
         )
         // 直接預塞草稿，避開 Swift 6 對 `BindingAction` 的 `Sendable` 限制
         draft.draft.customerName = newName
 
         var state = OrdersFeature.State(orders: [original])
         state.refreshDateContext(
-            now: TestDependencies.fixedNow,
-            calendar: TestDependencies.fixedCalendar
+            now: TestEnvironment.fixedNow,
+            calendar: TestEnvironment.fixedCalendar()
         )
         state.presentation.destination = .edit(draft)
 
@@ -85,14 +85,14 @@ struct OrdersFeatureEditFieldsTests {
         var draft = OrderEditFeature.State(
             original: original,
             id: UUID(0),
-            currentDate: TestDependencies.fixedNow
+            currentDate: TestEnvironment.fixedNow
         )
         draft.draft.notes = "  到貨後請先聯絡客戶確認尺寸  "
 
         var state = OrdersFeature.State(orders: [original])
         state.refreshDateContext(
-            now: TestDependencies.fixedNow,
-            calendar: TestDependencies.fixedCalendar
+            now: TestEnvironment.fixedNow,
+            calendar: TestEnvironment.fixedCalendar()
         )
         state.presentation.destination = .edit(draft)
 
@@ -141,14 +141,14 @@ struct OrdersFeatureEditFieldsTests {
         var draft = OrderEditFeature.State(
             original: original,
             id: UUID(0),
-            currentDate: TestDependencies.fixedNow
+            currentDate: TestEnvironment.fixedNow
         )
         draft.draft.customerName = "  測試客戶  "
 
         var state = OrdersFeature.State(orders: [original])
         state.refreshDateContext(
-            now: TestDependencies.fixedNow,
-            calendar: TestDependencies.fixedCalendar
+            now: TestEnvironment.fixedNow,
+            calendar: TestEnvironment.fixedCalendar()
         )
         state.presentation.destination = .edit(draft)
 
@@ -188,41 +188,27 @@ struct OrdersFeatureEditFieldsTests {
         var draft = OrderEditFeature.State(
             original: original,
             id: UUID(0),
-            currentDate: TestDependencies.fixedNow
+            currentDate: TestEnvironment.fixedNow
         )
         draft.draft.customerName = "暫定名字"
-        draft.discardConfirmation = AlertState {
-            TextState("orders.list.label.discardChanges")
-        } actions: {
-            ButtonState(role: .destructive, action: .discard) {
-                TextState("orders.list.label.discardChanges")
-            }
-            ButtonState(role: .cancel) {
-                TextState("orders.list.label.keepEditing")
-            }
-        } message: {
-            TextState("orders.edit.message.orderHasUnsaved")
-        }
+        draft.destination = .alert(OrderEditFeatureTestSupport.discardAlert())
 
         var state = OrdersFeature.State(orders: [original])
         state.refreshDateContext(
-            now: TestDependencies.fixedNow,
-            calendar: TestDependencies.fixedCalendar
+            now: TestEnvironment.fixedNow,
+            calendar: TestEnvironment.fixedCalendar()
         )
         state.presentation.destination = .edit(draft)
 
         let store = TestStore(initialState: state) {
             OrdersFeature()
         }
+        let discard: OrderEditFeature.Action = .destination(.presented(.alert(.discard)))
 
         // When
-        await store.send(
-            .presentation(
-                .destination(.presented(.edit(.discardConfirmation(.presented(.discard)))))
-            )
-        ) {
+        await store.send(.presentation(.destination(.presented(.edit(discard))))) {
             $0.presentation.destination?.modify(\.edit) {
-                $0.discardConfirmation = nil
+                $0.destination = nil
             }
         }
 
@@ -238,15 +224,15 @@ struct OrdersFeatureEditFieldsTests {
     @Test
     func presentation_儲存分類與開團選取_正規化陣列內容() async {
         // Given
-        var draft = OrderEditFeature.State(id: UUID(0), currentDate: TestDependencies.fixedNow)
+        var draft = OrderEditFeature.State(id: UUID(0), currentDate: TestEnvironment.fixedNow)
         draft.draft.customerName = "新客戶"
         draft.draft.orderSource = "IG"
         draft.draft.categories = [" 美妝 ", "美妝", "", "服飾", "   "]
         draft.draft.campaignNames = ["四月韓國團", " 四月韓國團 ", ""]
         var initial = OrdersFeature.State()
         initial.refreshDateContext(
-            now: TestDependencies.fixedNow,
-            calendar: TestDependencies.fixedCalendar
+            now: TestEnvironment.fixedNow,
+            calendar: TestEnvironment.fixedCalendar()
         )
         initial.presentation.destination = .edit(draft)
         let createdOrders = LockIsolated<[LedgerOrder]>([])
@@ -254,7 +240,7 @@ struct OrdersFeatureEditFieldsTests {
             id: "BL-DRAFT-00000000-0000-0000-0000-000000000000",
             customer: LedgerCustomer(name: "新客戶", initials: "新客", tier: .new),
             status: .quoting,
-            date: TestDependencies.fixedNow,
+            date: TestEnvironment.fixedNow,
             orderSource: "IG",
             categories: ["美妝", "服飾"],
             paymentMethod: "",

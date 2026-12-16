@@ -31,9 +31,9 @@ extension OrdersPresentationFeature {
         /// - Parameter feature: 摘要串流與結果呈現的 Feature
         case aiSummary(AISummaryFeature)
 
-        /// 確認刪除、寫入失敗或 AI 摘要未啟用的 alert
+        /// 確認刪除或 AI 摘要未啟用的 alert
         ///
-        /// - Parameter alert: 要呈現的確認或通知內容
+        /// - Parameter alert: 要呈現的確認內容
         @ReducerCaseIgnored case alert(AlertState<Alert>)
 
         /// 子 Feature 與共用 alert 的事件
@@ -61,7 +61,7 @@ extension OrdersPresentationFeature {
             case alert(Alert)
         }
 
-        /// 確認刪除、寫入失敗與 AI 未啟用三種 alert 的按鈕動作
+        /// 確認刪除或 AI 未啟用 alert 可送出的按鈕動作
         @CasePathable
         enum Alert: Equatable {
 
@@ -76,12 +76,14 @@ extension OrdersPresentationFeature {
     }
 }
 
-// MARK: - Computed Properties
+// MARK: - Internal Method
 
 extension OrdersPresentationFeature.Destination.State {
 
-    /// AI 商品明細摘要尚未啟用時的說明與設定入口
-    static var aiDisabled: Self {
+    /// 建立 AI 商品明細摘要未啟用的說明與設定入口
+    ///
+    /// - Returns: 包含 AI 設定入口的目的地
+    static func aiDisabled() -> Self {
         .alert(
             AlertState<OrdersPresentationFeature.Destination.Alert> {
                 TextState("orders.general.label.aiItemSummary")
@@ -97,11 +99,6 @@ extension OrdersPresentationFeature.Destination.State {
             }
         )
     }
-}
-
-// MARK: - Internal Method
-
-extension OrdersPresentationFeature.Destination.State {
 
     /// 建立刪除訂單前的確認 alert，清單與詳情共用
     ///
@@ -128,28 +125,8 @@ extension OrdersPresentationFeature.Destination.State {
             }
         )
     }
-
-    /// 建立一次性寫入失敗通知
-    ///
-    /// - Parameter message: 已本地化的失敗原因
-    /// - Returns: 只有「知道了」按鈕的失敗目的地
-    static func writeFailure(_ message: TextState) -> Self {
-        .alert(
-            AlertState<OrdersPresentationFeature.Destination.Alert> {
-                TextState("orders.list.label.operationFailed")
-            } actions: {
-                ButtonState(role: .cancel) {
-                    TextState("orders.merge.label.ok")
-                }
-            } message: {
-                message
-            }
-        )
-    }
 }
 
 // MARK: - Equatable
 
-extension OrdersPresentationFeature.Destination.State: Equatable {
-
-}
+extension OrdersPresentationFeature.Destination.State: Equatable {}

@@ -6,6 +6,7 @@
 //
 
 import ComposableArchitecture
+import Foundation
 
 /// 管理訂單編輯的選項清單與選擇器路由，草稿選取交由父層套用
 @Reducer
@@ -29,7 +30,7 @@ struct OrderEditPickersFeature {
         ///   - options: 父層注入的選項清單
         ///   - draft: 只供初始化整理使用的草稿快照
         init(options: OrderEditOptions = .empty, draft: OrderDraft) {
-            self.options = OrderEditOptionNormalizer.normalized(options: options, draft: draft)
+            self.options = Self.normalized(options: options, draft: draft)
         }
 
         /// 訂單編輯表單內可推入的選擇器與照片檢視器
@@ -53,10 +54,104 @@ struct OrderEditPickersFeature {
             /// 幣別選擇器
             case currency
 
+            /// 費用項目選擇器，其他成本區用來加入尚未在清單內的費用
+            case feeItem
+
             /// 照片檢視器，以推入方式呈現，避免重疊兩層表單
             ///
             /// - Parameter index: 要檢視的照片位置
             case photoViewer(index: Int)
+        }
+
+        /// 以主檔目錄整份替換由主檔衍生的選項 (付款方式與旗標、訂單來源設定、費用項目)，再補入草稿已使用而主檔沒有的值
+        ///
+        /// - Parameters:
+        ///   - catalog: 主檔新增成功後容器讀到的主檔目錄
+        ///   - draft: 目前的表單草稿，只供補入已使用的值
+        mutating func replaceCatalogDerivedOptions(from catalog: LookupCatalog, draft: OrderDraft) {
+            var replaced = options
+            replaced.paymentMethods = catalog.paymentMethods
+            replaced.orderSourceInfos = catalog.orderSourceInfos
+            replaced.feeItems = catalog.feeItems
+            options = Self.normalized(options: replaced, draft: draft)
+        }
+
+        /// 整理父層注入的清單，並補入草稿已使用的值
+        ///
+        /// - Parameters:
+        ///   - options: 父層提供的選項與行事曆
+        ///   - draft: 開啟表單時的草稿快照，不由此型別持有
+        /// - Returns: 去重、補齊並排序後的選項
+        private static func normalized(
+            options: OrderEditOptions,
+            draft: OrderDraft
+        ) -> OrderEditOptions {
+            var orderSources = Set(options.orderSources)
+            let orderSource = draft.orderSource.trimmingCharacters(in: .whitespacesAndNewlines)
+            if !orderSource.isEmpty {
+                orderSources.insert(orderSource)
+            }
+            let normalizedOrderSources = orderSources.sorted { lhs, rhs in
+                lhs.localizedStandardCompare(rhs) == .orderedAscending
+            }
+
+            var categories = Set(options.categories)
+            let draftCategories = draft.categories.map {
+                $0.trimmingCharacters(in: .whitespacesAndNewlines)
+            }
+            categories.formUnion(draftCategories.filter { !$0.isEmpty })
+            let normalizedCategories = categories.sorted { lhs, rhs in
+                lhs.localizedStandardCompare(rhs) == .orderedAscending
+            }
+
+            var paymentMethods: [String: PaymentMethodInfo] = [:]
+            for info in options.paymentMethods {
+                paymentMethods[info.name] = info
+            }
+            let paymentMethod = draft.paymentMethod.trimmingCharacters(in: .whitespacesAndNewlines)
+            if !paymentMethod.isEmpty, paymentMethods[paymentMethod] == nil {
+                paymentMethods[paymentMethod] = PaymentMethodInfo.withoutFlags(name: paymentMethod)
+            }
+            let normalizedPaymentMethods = paymentMethods.values.sorted { lhs, rhs in
+                lhs.name.localizedStandardCompare(rhs.name) == .orderedAscending
+            }
+
+            var reconciliationStatuses = Set(options.reconciliationStatuses)
+            let reconciliationStatus = draft.reconciliationStatus
+                .trimmingCharacters(in: .whitespacesAndNewlines)
+            if !reconciliationStatus.isEmpty {
+                reconciliationStatuses.insert(reconciliationStatus)
+            }
+            let normalizedReconciliationStatuses = reconciliationStatuses.sorted { lhs, rhs in
+                lhs.localizedStandardCompare(rhs) == .orderedAscending
+            }
+
+            var campaigns = Set(options.campaigns)
+            let draftCampaigns = draft.campaignNames.map {
+                $0.trimmingCharacters(in: .whitespacesAndNewlines)
+            }
+            campaigns.formUnion(draftCampaigns.filter { !$0.isEmpty })
+            let normalizedCampaigns = campaigns.sorted { lhs, rhs in
+                lhs.localizedStandardCompare(rhs) == .orderedAscending
+            }
+
+            let currencyCodes = options.currencyCodes.isEmpty
+                ? CurrencyCode.defaults : options.currencyCodes
+            var currencies = Set(currencyCodes)
+            currencies.insert(draft.currency)
+            let normalizedCurrencies = currencies.sorted { lhs, rhs in
+                lhs.rawValue.localizedStandardCompare(rhs.rawValue) == .orderedAscending
+            }
+
+            // 從傳入的選項複製，沒有整理的欄位 (費用項目、訂單來源設定、行事曆) 原樣保留
+            var normalizedOptions = options
+            normalizedOptions.orderSources = normalizedOrderSources
+            normalizedOptions.categories = normalizedCategories
+            normalizedOptions.paymentMethods = normalizedPaymentMethods
+            normalizedOptions.reconciliationStatuses = normalizedReconciliationStatuses
+            normalizedOptions.campaigns = normalizedCampaigns
+            normalizedOptions.currencyCodes = normalizedCurrencies
+            return normalizedOptions
         }
     }
 
@@ -144,6 +239,9 @@ struct OrderEditPickersFeature {
             /// 使用者點擊「對帳狀態」列，開啟對帳狀態選擇頁
             case reconciliationStatusPickerTapped
 
+            /// 使用者點擊其他成本區的「新增費用」，開啟費用項目選擇頁
+            case feeItemPickerTapped
+
             /// 使用者在來源選擇頁選定訂單來源
             ///
             /// - Parameter source: 被選定的訂單來源名稱
@@ -163,6 +261,11 @@ struct OrderEditPickersFeature {
             ///
             /// - Parameter code: 被選定的幣別代碼
             case currencySelected(String)
+
+            /// 使用者在費用項目選擇頁選定要加入的費用項目
+            ///
+            /// - Parameter name: 被選定的費用項目名稱
+            case feeItemSelected(String)
         }
 
         /// 選取結果與需要新增主檔的名稱，父層自行套用草稿
@@ -209,6 +312,11 @@ struct OrderEditPickersFeature {
             /// - Parameter code: 被選定的 ISO 4217 幣別代碼
             case currencySelected(String)
 
+            /// 選定要加入其他成本區的費用項目
+            ///
+            /// - Parameter name: 被選定的費用項目名稱
+            case feeItemSelected(String)
+
             /// 請父層先寫入主檔，清單與草稿等成功回應再套用
             ///
             /// - Parameters:
@@ -244,11 +352,95 @@ private extension OrderEditPickersFeature {
         case .binding:
             return .none
 
-        case .view(let view):
-            return OrderEditPickerOperations.apply(view, state: &state)
+        case .view(.addOrderSourceTapped(let name)):
+            return add(name: name, kind: .orderSource, flags: .none)
+
+        case .view(.addCategoryTapped(let name)):
+            return add(name: name, kind: .category, flags: .none)
+
+        case .view(.categorySelected(let name)):
+            let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !trimmed.isEmpty else {
+                return .none
+            }
+            return .send(.delegate(.categorySelected(trimmed)))
+
+        case .view(.categoryToggled(let value)):
+            return .send(.delegate(.categoryToggled(value)))
+
+        case .view(.campaignSelected(let name)):
+            let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
+            return .send(.delegate(.campaignSelected(trimmed)))
+
+        case .view(.campaignToggled(let value)):
+            return .send(.delegate(.campaignToggled(value)))
+
+        case .view(.addPaymentMethodTapped(let name, let flags)):
+            return add(name: name, kind: .paymentMethod, flags: flags)
+
+        case .view(.addReconciliationStatusTapped(let name)):
+            return add(name: name, kind: .reconciliationStatus, flags: .none)
+
+        case .view(.orderSourcePickerTapped):
+            state.pickerRoute = .orderSource
+            return .none
+
+        case .view(.categoryPickerTapped):
+            state.pickerRoute = .category
+            return .none
+
+        case .view(.campaignPickerTapped):
+            state.pickerRoute = .campaign
+            return .none
+
+        case .view(.currencyPickerTapped):
+            state.pickerRoute = .currency
+            return .none
+
+        case .view(.paymentMethodPickerTapped):
+            state.pickerRoute = .paymentMethod
+            return .none
+
+        case .view(.reconciliationStatusPickerTapped):
+            state.pickerRoute = .reconciliationStatus
+            return .none
+
+        case .view(.feeItemPickerTapped):
+            state.pickerRoute = .feeItem
+            return .none
+
+        case .view(.orderSourceSelected(let value)):
+            return .send(.delegate(.orderSourceSelected(value)))
+
+        case .view(.paymentMethodSelected(let value)):
+            return .send(.delegate(.paymentMethodSelected(value)))
+
+        case .view(.reconciliationStatusSelected(let value)):
+            return .send(.delegate(.reconciliationStatusSelected(value)))
+
+        case .view(.currencySelected(let value)):
+            return .send(.delegate(.currencySelected(value)))
+
+        case .view(.feeItemSelected(let name)):
+            return .send(.delegate(.feeItemSelected(name)))
 
         case .delegate:
             return .none
         }
+    }
+
+    /// 將非空名稱整理後請父層寫入主檔，清單與草稿保持原值
+    ///
+    /// - Parameters:
+    ///   - name: 尚未去除前後空白的名稱
+    ///   - kind: 要加入的主檔種類
+    ///   - flags: 付款方式分類旗標
+    /// - Returns: 帶整理後名稱的新增請求；空名稱不產生效果
+    func add(name: String, kind: LookupKind, flags: PaymentMethodFlags) -> Effect<Action> {
+        let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else {
+            return .none
+        }
+        return .send(.delegate(.addOptionRequested(kind: kind, name: trimmed, flags: flags)))
     }
 }

@@ -13,19 +13,17 @@ import Testing
 
 /// `RootFeature` 的單元測試，以 `TestStore` 驗證訂單載入、儲存與收款更新時，開團、更多、總覽與分析的訂單投影如何同步
 @MainActor
+@Suite(.dependencies(TestEnvironment.fixDateEnvironment))
 struct RootFeatureSharedOrdersTests {
 
     /// 驗證收到載入回應時，共用的訂單資料與開團、更多頁、總覽與分析頁的訂單在同一次回應中更新
     @Test
     func orders_收到載入回應_同次更新開團與更多訂單投影() async {
         // Given
-        let loaded = [LedgerOrder.fixture(id: "O1", date: TestDependencies.fixedNow)]
+        let loaded = [LedgerOrder.fixture(id: "O1", date: TestEnvironment.fixedNow)]
         let initial = RootFeatureTestSupport.makeIsolatedRootState()
         let store = TestStore(initialState: initial) {
             RootFeature()
-        } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
         }
 
         let outcome = OrdersLoadFeature.Outcome(orders: .success(loaded))
@@ -68,14 +66,11 @@ struct RootFeatureSharedOrdersTests {
             $0 = true
         }
         let error = PersistenceError.fetchFailed(
-            underlying: TestDependencies.makeUnderlyingError(message: "read")
+            underlying: TestErrors.makeUnderlyingError(message: "read")
         )
         let outcome = OrdersLoadFeature.Outcome(orders: .failure(error))
         let store = TestStore(initialState: initial) {
             RootFeature()
-        } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
         }
 
         // When
@@ -107,8 +102,8 @@ struct RootFeatureSharedOrdersTests {
     @Test
     func orders_收到儲存成功回應_同次更新開團與更多訂單投影() async {
         // Given
-        let original = LedgerOrder.fixture(id: "O1", date: TestDependencies.fixedNow)
-        let saved = LedgerOrder.fixture(id: "O1", date: TestDependencies.fixedNow, notes: "已儲存")
+        let original = LedgerOrder.fixture(id: "O1", date: TestEnvironment.fixedNow)
+        let saved = LedgerOrder.fixture(id: "O1", date: TestEnvironment.fixedNow, notes: "已儲存")
         var initial = RootFeatureTestSupport.makeIsolatedRootState()
         initial.orders.$orders.withLock {
             $0 = [original]
@@ -123,9 +118,6 @@ struct RootFeatureSharedOrdersTests {
         initial.insights.orders = [original]
         let store = TestStore(initialState: initial) {
             RootFeature()
-        } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
         }
 
         let result = OrderDraft.WriteResult(
@@ -176,8 +168,6 @@ struct RootFeatureSharedOrdersTests {
         let store = TestStore(initialState: initial) {
             RootFeature()
         } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
             $0.orderService.saveOrder = { order in
                 saved.withValue {
                     $0.append(order)

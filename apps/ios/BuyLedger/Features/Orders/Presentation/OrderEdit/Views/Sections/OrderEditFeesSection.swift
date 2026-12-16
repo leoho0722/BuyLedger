@@ -8,7 +8,7 @@
 import ComposableArchitecture
 import SwiftUI
 
-/// 訂單三種費率的手續費區段
+/// 訂單來源與付款方式帶入的費用區段，沒有這類費用時整個區段不顯示
 struct OrderEditFeesSection: View {
 
     // MARK: - Properties
@@ -26,12 +26,14 @@ struct OrderEditFeesSection: View {
 
     /// 組合區段或元件的內容
     var body: some View {
-        Section {
-            fields
-        } header: {
-            sectionHeader
-        } footer: {
-            sectionFooter
+        if !store.feeSectionEntries.isEmpty {
+            Section {
+                feeRows
+            } header: {
+                sectionHeader
+            } footer: {
+                sectionFooter
+            }
         }
     }
 }
@@ -40,45 +42,26 @@ struct OrderEditFeesSection: View {
 
 private extension OrderEditFeesSection {
 
-    /// 刷卡、平台與金流費率的百分比欄位
-    @ViewBuilder
-    var fields: some View {
-        OrderEditPercentField(
-            field: .cardFeeRate,
-            focusedField: focusedField,
-            identifier: BLAccessibilityID.OrderEdit.cardFeeRateField,
-            title: "orders.edit.label.cardFee",
-            value: $store.draft.cardFeeRate
-        )
-
-        OrderEditPercentField(
-            field: .platformFeeRate,
-            focusedField: focusedField,
-            identifier: BLAccessibilityID.OrderEdit.platformFeeRateField,
-            title: "orders.edit.label.platformFee",
-            value: $store.draft.platformFeeRate
-        )
-
-        OrderEditPercentField(
-            field: .paymentFeeRate,
-            focusedField: focusedField,
-            identifier: BLAccessibilityID.OrderEdit.paymentFeeRateField,
-            title: "orders.edit.label.paymentProcessingFee",
-            value: $store.draft.paymentFeeRate
-        )
+    /// 訂單來源與付款方式帶入的費用，每筆可改數值、向左滑動刪除
+    var feeRows: some View {
+        ForEach(store.feeSectionEntries, id: \.name) {
+            OrderEditFeeRow(store: store, entry: $0, focusedField: focusedField)
+        }
     }
 
-    /// 手續費的百分比標題
+    /// 手續費區段標題
     var sectionHeader: some View {
-        Text("orders.edit.label.fees")
+        Text("orders.edit.label.feesSection")
     }
 
-    /// 百分比輸入方式與有效範圍說明
+    /// 百分比輸入方式與有效範圍說明，區段內沒有比例費用時不顯示
     @ViewBuilder
     var sectionFooter: some View {
-        Text(OrderFormatters.feeRateInputMessage(locale: locale))
-            .blTextStyle(.footnote)
-            .foregroundStyle(.blSecondaryLabel)
+        if store.shouldShowFeeSectionRateNotice {
+            Text(store.state.feeRateInputMessage(locale: locale))
+                .blTextStyle(.footnote)
+                .foregroundStyle(.blSecondaryLabel)
+        }
     }
 }
 
@@ -92,6 +75,7 @@ private extension OrderEditFeesSection {
             OrderEditFeesSection(
                 store: Store(
                     initialState: OrderEditFeature.State(
+                        original: LedgerOrder.sampleOrders[2],
                         id: id,
                         currentDate: Date(timeIntervalSince1970: 0)
                     )

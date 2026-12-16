@@ -45,7 +45,7 @@ struct OrderFilterFeature {
         var isSearchFieldFocused = false
 
         /// 有未套用變更時顯示的捨棄確認
-        @Presents var filterDiscardConfirmation: AlertState<Action.FilterDiscardAlert>?
+        @Presents var destination: Destination.State?
 
         /// 面板是否有尚未套用的變更
         var hasUnappliedFilterChanges: Bool {
@@ -128,10 +128,10 @@ struct OrderFilterFeature {
         /// - Parameter action: 套用選擇或取消
         case delegate(Delegate)
 
-        /// 捨棄確認的呈現事件
+        /// 捨棄確認的呈現與按鈕事件
         ///
-        /// - Parameter action: 捨棄或繼續編輯
-        case filterDiscardConfirmation(PresentationAction<FilterDiscardAlert>)
+        /// - Parameter action: Destination 的呈現或操作事件
+        case destination(PresentationAction<Destination.Action>)
 
         /// 日期、類別、付款方式與面板按鈕的操作
         @CasePathable
@@ -188,14 +188,6 @@ struct OrderFilterFeature {
             /// 沒有變更或已確認捨棄，請清單關閉面板
             case cancelled
         }
-
-        /// 捨棄未套用篩選的確認選項
-        @CasePathable
-        enum FilterDiscardAlert: Equatable {
-
-            /// 確認捨棄變更
-            case discard
-        }
     }
 
     // MARK: - Body
@@ -204,9 +196,58 @@ struct OrderFilterFeature {
     var body: some ReducerOf<Self> {
         BindingReducer()
         Reduce(core)
-            .ifLet(\.$filterDiscardConfirmation, action: \.filterDiscardConfirmation)
+            .ifLet(\.$destination, action: \.destination)
     }
 }
+
+// MARK: - Nested Types
+
+extension OrderFilterFeature {
+
+    /// 訂單篩選面板可呈現的確認或提示
+    @Reducer
+    enum Destination {
+
+        /// 顯示確認或提示的 alert
+        ///
+        /// - Parameter alert: 要呈現的標題、訊息與按鈕
+        @ReducerCaseIgnored case alert(AlertState<Alert>)
+
+        /// Destination 可接收的 alert 事件
+        @CasePathable
+        enum Action {
+
+            /// alert 的按鈕事件
+            ///
+            /// - Parameter action: 使用者選取的選項
+            case alert(Alert)
+        }
+
+        /// 捨棄未套用篩選的確認選項
+        @CasePathable
+        enum Alert: Equatable {
+
+            /// 確認捨棄變更
+            case discard
+        }
+    }
+}
+
+// MARK: - Internal Method
+
+extension OrderFilterFeature.Destination.State {
+
+    /// 建立訂單篩選面板未套用變更的捨棄確認
+    ///
+    /// - Returns: 包含確認內容的 Destination state
+    static func discardConfirmation() -> Self {
+        .alert(OrderFilterConfirmations.discardChanges(discard: .discard))
+    }
+}
+
+// MARK: - Equatable
+
+extension OrderFilterFeature.Destination.State: Equatable {}
 
 // MARK: - Private Method
 
@@ -224,7 +265,7 @@ private extension OrderFilterFeature {
             return .none
 
         case .view(.filterPendingDatePeriodSelected(let period)):
-            OrdersFilterOperations.filterPendingDatePeriodSelected(period, state: &state)
+            state.pendingFilterSelection.datePeriod = period
             return .none
 
         case .view(.filterPendingCategoryToggled(let category)):
@@ -246,7 +287,7 @@ private extension OrderFilterFeature {
             return .none
 
         case .view(.filterPendingPaymentMethodSelected(let paymentMethod)):
-            OrdersFilterOperations.filterPendingPaymentMethodSelected(paymentMethod, state: &state)
+            state.pendingFilterSelection.paymentMethod = paymentMethod
             return .none
 
         case .view(.filterClearTapped):
@@ -265,19 +306,21 @@ private extension OrderFilterFeature {
             return .send(.delegate(.applied(state.pendingFilterSelection)))
 
         case .view(.filterCancelTapped):
-            guard let delegate = OrdersFilterOperations.filterCancelTapped(state: &state) else {
+            if state.hasUnappliedFilterChanges {
+                state.destination = .discardConfirmation()
                 return .none
+            } else {
+                return .send(.delegate(.cancelled))
             }
-            return .send(.delegate(delegate))
 
         case .delegate:
             return .none
 
-        case .filterDiscardConfirmation(.presented(.discard)):
-            OrdersFilterOperations.filterDiscardConfirmed(state: &state)
+        case .destination(.presented(.alert(.discard))):
+            state.pendingFilterSelection = state.committedFilterSelection
             return .send(.delegate(.cancelled))
 
-        case .filterDiscardConfirmation:
+        case .destination:
             return .none
         }
     }

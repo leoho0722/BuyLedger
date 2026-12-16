@@ -15,13 +15,25 @@ import Testing
 @MainActor
 struct OrderSaveGuardTests {
 
+    // MARK: - Properties
+
+    /// 必填欄位齊全的表單狀態：顧客林書宇、來源 IG、類別美妝
+    private let editState: OrderEditFeature.State = {
+        var state = OrderEditFeature.State(id: UUID(0), currentDate: TestEnvironment.fixedNow)
+        state.draft.customerName = "林書宇"
+        state.draft.orderSource = "IG"
+        state.draft.categories = ["美妝"]
+        return state
+    }()
+
+    // spectra-scenario: order-editor-options / A save request with a missing required field writes nothing
     /// 驗證訂單來源空白時從 `OrdersFeature` 送出表單的存檔動作，不寫入訂單，表單保持開啟且焦點維持在顧客名稱欄
     ///
     /// - Note: 未覆寫的 `createOrder` 被呼叫時測試會失敗
     @Test
     func presentation_訂單來源空白時存檔_不寫入且表單保持開啟() async {
         // Given
-        var edit = Self.makeEditState()
+        var edit = editState
         edit.draft.orderSource = ""
         edit.focusedField = .customerName
         var initial = OrdersFeature.State()
@@ -41,6 +53,7 @@ struct OrderSaveGuardTests {
         #expect(store.state.presentation.destination?.edit?.focusedField == .customerName)
     }
 
+    // spectra-scenario: order-editor-options / A complete draft is saved once
     /// 驗證必填完整時存檔，只經 `orderService.createOrder` 寫入一次
     ///
     /// - Note: 編號在存檔請求通知後產生，表單關閉且不自動開啟詳情
@@ -48,7 +61,7 @@ struct OrderSaveGuardTests {
     func presentation_必填完整時存檔_寫入一次並關閉表單() async {
         // Given
         var initial = OrdersFeature.State()
-        initial.presentation.destination = .edit(Self.makeEditState())
+        initial.presentation.destination = .edit(editState)
         let writeCount = LockIsolated(0)
         let writtenOrders = LockIsolated<[LedgerOrder]>([])
         let hasSaveRequest = LockIsolated(false)
@@ -57,7 +70,7 @@ struct OrderSaveGuardTests {
             id: "BL-DRAFT-00000000-0000-0000-0000-000000000000",
             customer: LedgerCustomer(name: "林書宇", initials: "林書", tier: .new),
             status: .quoting,
-            date: TestDependencies.fixedNow,
+            date: TestEnvironment.fixedNow,
             orderSource: "IG",
             categories: ["美妝"],
             paymentMethod: ""
@@ -134,7 +147,7 @@ struct OrderSaveGuardTests {
     ])
     func saveTapped_必填缺漏_保留狀態且不送存檔請求(testCase: MissingRequiredFieldsCase) async {
         // Given
-        var initial = Self.makeEditState()
+        var initial = editState
         initial.draft.customerName = testCase.customerName
         initial.draft.orderSource = testCase.orderSource
         initial.draft.categories = testCase.categories
@@ -164,7 +177,7 @@ struct OrderSaveGuardTests {
     @Test
     func saveTapped_必填齊全但無卡折抵超額_保留表單且不送存檔請求() async {
         // Given
-        var initial = Self.makeEditState()
+        var initial = editState
         initial.pickers.options.paymentMethods = [
             PaymentMethodInfo(
                 name: "無卡",
@@ -204,7 +217,7 @@ struct OrderSaveGuardTests {
     @Test
     func saveTapped_必填含前後空白_送出存檔請求並關閉() async {
         // Given
-        var initial = Self.makeEditState()
+        var initial = editState
         initial.draft.customerName = " \n林書宇\t "
         initial.draft.orderSource = " IG "
         initial.draft.categories = ["", " \n ", " 美妝 "]
@@ -250,21 +263,5 @@ extension OrderSaveGuardTests {
 
         /// 空陣列或所有項目皆空白時視為缺漏的商品類別
         let categories: [String]
-    }
-}
-
-// MARK: - Private Method
-
-private extension OrderSaveGuardTests {
-
-    /// 建立必填欄位齊全的表單狀態
-    ///
-    /// - Returns: 顧客林書宇、來源 IG、類別美妝的表單狀態
-    static func makeEditState() -> OrderEditFeature.State {
-        var state = OrderEditFeature.State(id: UUID(0), currentDate: TestDependencies.fixedNow)
-        state.draft.customerName = "林書宇"
-        state.draft.orderSource = "IG"
-        state.draft.categories = ["美妝"]
-        return state
     }
 }

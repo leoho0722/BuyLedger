@@ -26,36 +26,24 @@ struct OrdersView: View {
 
     /// 以唯一詳情路徑承載 Orders split 與共用表單的分欄宿主
     var body: some View {
-        @Bindable var presentation = store.scope(state: \.presentation, action: \.presentation)
-        @Bindable var list = store.scope(state: \.list, action: \.list)
-
         NavigationSplitView {
             listContent
         } detail: {
             detailContent
         }
-        .sheet(
-            item: $presentation.scope(state: \.$destination, action: \.destination).edit,
-            onDismiss: sendFormSheetDismissed
-        ) {
+        .sheet(item: editFormStore, onDismiss: sendFormSheetDismissed) {
             OrderEditView(store: $0)
         }
-        .sheet(
-            item: $presentation.scope(state: \.$destination, action: \.destination).aiSummary,
-            onDismiss: sendFormSheetDismissed
-        ) {
+        .sheet(item: aiSummaryStore, onDismiss: sendFormSheetDismissed) {
             AISummaryView(store: $0)
         }
-        .sheet(
-            item: $presentation.scope(state: \.$destination, action: \.destination).merge,
-            onDismiss: sendFormSheetDismissed
-        ) {
+        .sheet(item: mergeStore, onDismiss: sendFormSheetDismissed) {
             OrderMergeCandidateSheet(store: $0)
         }
-        .sheet(item: $list.scope(state: \.$destination, action: \.destination).filterSheet) {
+        .sheet(item: filterSheetStore) {
             OrderFilterSheet(store: $0)
         }
-        .sheet(item: $list.scope(state: \.$destination, action: \.destination).categoryPicker) {
+        .sheet(item: categoryPickerStore) {
             OrderCategoryPickerSheet(store: $0)
         }
     }
@@ -68,7 +56,7 @@ private extension OrdersView {
     /// 清單欄內容，依 Orders 自身的水平尺寸分類決定並排或單欄
     @ViewBuilder
     var listContent: some View {
-        if Self.usesRegularList(horizontalSizeClass: horizontalSizeClass) {
+        if horizontalSizeClass == .regular {
             OrdersRegularListContent(store: store, language: language)
         } else {
             OrdersCompactView(store: store, language: language)
@@ -79,6 +67,7 @@ private extension OrdersView {
     var detailContent: some View {
         OrdersRegularDetailColumn(store: store)
             .alert(OrdersView.alertBinding(store: store, isDetail: true))
+            .alert(OrdersView.noticeAlertBinding(store: store, isDetail: true))
     }
 }
 
@@ -99,14 +88,6 @@ extension OrdersView {
 
 extension OrdersView {
 
-    /// 判斷清單是否採並排排列；缺少尺寸分類時退回單欄，清單與詳情仍可由原生返回到達
-    ///
-    /// - Parameter horizontalSizeClass: Orders 自身的水平尺寸分類
-    /// - Returns: 只有 `.regular` 時為 `true`
-    static func usesRegularList(horizontalSizeClass: UserInterfaceSizeClass?) -> Bool {
-        horizontalSizeClass == .regular
-    }
-
     /// 提供目前可見層的 alert 綁定，另一層使用常數 `nil`
     ///
     /// - Parameters:
@@ -117,14 +98,56 @@ extension OrdersView {
         guard isDetail == !store.detail.path.isEmpty else {
             return .constant(nil)
         }
-        @Bindable var presentation = store.scope(state: \.presentation, action: \.presentation)
-        return $presentation.scope(state: \.$destination, action: \.destination).alert
+        @Bindable var presentation = store.scope(\.presentation, action: \.presentation)
+        return $presentation.scope(\.destination?.alert, action: \.destination.alert)
+    }
+
+    /// 提供目前可見層的獨立通知綁定
+    ///
+    /// - Parameters:
+    ///   - store: Orders 容器的狀態與事件來源
+    ///   - isDetail: 是否為目前詳情層
+    /// - Returns: 目前可見層的通知綁定，另一層為常數 `nil`
+    static func noticeAlertBinding(store: StoreOf<OrdersFeature>, isDetail: Bool) -> AlertBinding {
+        guard isDetail == !store.detail.path.isEmpty else {
+            return .constant(nil)
+        }
+        @Bindable var presentation = store.scope(\.presentation, action: \.presentation)
+        return $presentation.scope(\.notice, action: \.notice)
     }
 }
 
 // MARK: - Private Method
 
 private extension OrdersView {
+
+    /// 訂單編輯表單 sheet 的子 store 綁定
+    var editFormStore: Binding<StoreOf<OrderEditFeature>?> {
+        $store.scope(\.presentation.destination?.edit, action: \.presentation.destination.edit)
+    }
+
+    /// AI 摘要 sheet 的子 store 綁定
+    var aiSummaryStore: Binding<StoreOf<AISummaryFeature>?> {
+        $store.scope(
+            \.presentation.destination?.aiSummary,
+            action: \.presentation.destination.aiSummary
+        )
+    }
+
+    /// 合併候選 sheet 的子 store 綁定
+    var mergeStore: Binding<StoreOf<OrderMergeFeature>?> {
+        $store.scope(\.presentation.destination?.merge, action: \.presentation.destination.merge)
+    }
+
+    /// 清單篩選 sheet 的子 store 綁定
+    var filterSheetStore: Binding<StoreOf<OrderFilterFeature>?> {
+        $store.scope(\.list.destination?.filterSheet, action: \.list.destination.filterSheet)
+    }
+
+    /// 類別選擇器 sheet 的子 store 綁定
+    var categoryPickerStore: Binding<StoreOf<OrderCategoryPickerFeature>?> {
+        $store.scope(\.list.destination?.categoryPicker, action: \.list.destination.categoryPicker)
+    }
 
     /// 表單的關閉動畫完成後通知容器取出暫存通知
     func sendFormSheetDismissed() {

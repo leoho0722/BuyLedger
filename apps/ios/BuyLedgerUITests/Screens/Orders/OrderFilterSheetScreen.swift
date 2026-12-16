@@ -8,6 +8,7 @@
 import XCTest
 
 /// compact 版面整合篩選 sheet 的 Page Object
+@MainActor
 struct OrderFilterSheetScreen {
 
     // MARK: - Properties
@@ -18,7 +19,6 @@ struct OrderFilterSheetScreen {
 
 // MARK: - Computed Properties
 
-@MainActor
 extension OrderFilterSheetScreen {
 
     /// 篩選 sheet 的類別搜尋欄
@@ -45,7 +45,6 @@ extension OrderFilterSheetScreen {
 
 // MARK: - Internal Method
 
-@MainActor
 extension OrderFilterSheetScreen {
 
     /// 等待清除篩選按鈕存在後讀取其可用狀態
@@ -320,7 +319,7 @@ extension OrderFilterSheetScreen {
 
 extension OrderFilterSheetScreen: ScreenProtocol {
 
-    /// 判定篩選 sheet 已呈現的根 identifier
+    /// 篩選 sheet 根元素的識別碼，取自 `BLAccessibilityID.Orders.filterSheet`
     var rootIdentifier: String {
         BLAccessibilityID.Orders.filterSheet
     }
@@ -328,7 +327,6 @@ extension OrderFilterSheetScreen: ScreenProtocol {
 
 // MARK: - Private Method
 
-@MainActor
 private extension OrderFilterSheetScreen {
 
     /// 篩選 sheet 的清除篩選按鈕，供點擊與可用狀態查詢共用

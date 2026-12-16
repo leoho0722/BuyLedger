@@ -111,7 +111,7 @@ private extension ProjectionWriteBoundaryOrdersTests {
                 expectedCount: 1
             ),
             ProjectionWriteBoundaryScenario(
-                relativePath: "Features/Orders/Presentation/Root/Plans/OrdersContainerPlan.swift",
+                relativePath: "Features/Orders/Presentation/Root/Plans/OrdersWriteOutcome.swift",
                 source: """
                     func update(child: OrdersFeature.State) {
                         var child = child

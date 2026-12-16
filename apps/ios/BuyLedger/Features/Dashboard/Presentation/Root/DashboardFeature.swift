@@ -116,6 +116,43 @@ struct DashboardFeature {
         mutating func refreshDateContext(now: Date, calendar: Calendar) {
             dateContext = DashboardDateContext(now: now, calendar: calendar)
         }
+
+        /// 產生走勢圖的無障礙摘要，依首尾比較選擇上升、下降或持平的敘述
+        ///
+        /// - Parameters:
+        ///   - points: 近 12 個月的淨獲利走勢值
+        ///   - locale: App 選定、用於金額與敘述的 `locale`
+        /// - Returns: 少於兩點時為無資料的標題 key，否則為帶點數與最低、最高獲利的敘述
+        func sparklineSummary(_ points: [Double], locale: Locale) -> LocalizedStringResource {
+            guard points.count > 1,
+                  let first = points.first,
+                  let last = points.last,
+                  let lowest = points.min(),
+                  let highest = points.max() else {
+                return LocalizedStringResource("dashboard.overview.label.monthlyProfitTrend")
+            }
+
+            // 三個方向各自成句、不拼接片語：拼接的句子無法在其他語言正確重組
+            let low = Decimal(lowest).formatted(.twd(locale: locale))
+            let high = Decimal(highest).formatted(.twd(locale: locale))
+            let count = points.count
+            if last > first {
+                return LocalizedStringResource(
+                    "dashboard.overview.accessibility.trendUp",
+                    defaultValue: "\(count)\(low)\(high)"
+                )
+            }
+            if last < first {
+                return LocalizedStringResource(
+                    "dashboard.overview.accessibility.trendDown",
+                    defaultValue: "\(count)\(low)\(high)"
+                )
+            }
+            return LocalizedStringResource(
+                "dashboard.overview.accessibility.trendFlat",
+                defaultValue: "\(count)\(low)\(high)"
+            )
+        }
     }
 
     // MARK: - Action

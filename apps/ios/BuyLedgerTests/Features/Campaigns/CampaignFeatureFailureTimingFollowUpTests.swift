@@ -6,7 +6,7 @@
 //
 
 import ComposableArchitecture
-import Foundation
+import SwiftUI
 import Testing
 
 @testable import BuyLedger
@@ -18,7 +18,7 @@ struct CampaignFeatureFailureTimingFollowUpTests {
     /// 驗證改名存檔失敗時，表單先關閉，存檔失敗提示先暫存、不立即呈現，開團維持原名
     ///
     /// - Note: 對應規格範例「rename with a failing save」
-    @Test
+    @Test(.dependencies(TestEnvironment.fixDateEnvironment))
     func presentation_改名存檔失敗_表單先關閉並暫存存檔失敗提示() async {
         // Given
         let campaign = Campaign.fixture(
@@ -31,7 +31,7 @@ struct CampaignFeatureFailureTimingFollowUpTests {
         var editState = CampaignEditFeature.State(
             original: campaign,
             id: UUID(0),
-            currentDate: TestDependencies.fixedNow,
+            currentDate: TestEnvironment.fixedNow,
             isReminderWanted: false,
             reminderTimestamp: timestamp
         )
@@ -41,22 +41,15 @@ struct CampaignFeatureFailureTimingFollowUpTests {
             $0 = [campaign]
         }
         initial.presentation.destination = .edit(editState)
-        let saveFailureNotice = AlertState<CampaignPresentationFeature.Destination.Alert> {
-            TextState("orders.list.label.operationFailed")
-        } actions: {
-            ButtonState(role: .cancel) {
-                TextState("orders.merge.label.ok")
-            }
-        } message: {
-            TextState("campaigns.general.message.campaignSavedTry")
-        }
+        let saveFailureNotice = CampaignPresentationFeatureTestSupport.failureAlert(
+            "campaigns.general.message.campaignSavedTry"
+        )
         let failingRename: CampaignService.RenameCampaign = { _, _ throws(PersistenceError) in
-            throw .saveFailed(underlying: TestDependencies.makeUnderlyingError(message: "boom"))
+            throw .saveFailed(underlying: TestErrors.makeUnderlyingError(message: "boom"))
         }
         let store = TestStore(initialState: initial) {
             CampaignFeature()
         } withDependencies: {
-            $0.calendar = TestDependencies.fixedCalendar
             $0.campaignService.renameCampaign = failingRename
         }
 
@@ -86,15 +79,9 @@ struct CampaignFeatureFailureTimingFollowUpTests {
     @Test
     func formSheetDismissed_存檔失敗在表單關閉中到達_關好後呈現存檔失敗提示() async {
         // Given
-        let saveFailureNotice = AlertState<CampaignPresentationFeature.Destination.Alert> {
-            TextState("orders.list.label.operationFailed")
-        } actions: {
-            ButtonState(role: .cancel) {
-                TextState("orders.merge.label.ok")
-            }
-        } message: {
-            TextState("campaigns.general.message.campaignSavedTry")
-        }
+        let saveFailureNotice = CampaignPresentationFeatureTestSupport.failureAlert(
+            "campaigns.general.message.campaignSavedTry"
+        )
         var initial = CampaignFeature.State()
         initial.presentation.queue.isFormClosing = true
         initial.presentation.queue.pendingNotice = saveFailureNotice
@@ -128,15 +115,9 @@ struct CampaignFeatureFailureTimingFollowUpTests {
             settledDate: nil,
             notes: ""
         )
-        let expectedNotice = AlertState<CampaignPresentationFeature.Destination.Alert> {
-            TextState("orders.list.label.operationFailed")
-        } actions: {
-            ButtonState(role: .cancel) {
-                TextState("orders.merge.label.ok")
-            }
-        } message: {
-            TextState("campaigns.general.message.campaignStatusUpdated")
-        }
+        let expectedNotice = CampaignPresentationFeatureTestSupport.failureAlert(
+            "campaigns.general.message.campaignStatusUpdated"
+        )
         let editState = CampaignFeatureTestSupport.makeEditState()
         var initial = CampaignFeature.State()
         initial.$campaigns.withLock {
@@ -146,7 +127,7 @@ struct CampaignFeatureFailureTimingFollowUpTests {
         let detailID = try #require(initial.path.ids.first)
         initial.presentation.destination = .edit(editState)
         let failingSave: CampaignService.SaveCampaign = { _ throws(PersistenceError) in
-            throw .saveFailed(underlying: TestDependencies.makeUnderlyingError(message: "boom"))
+            throw .saveFailed(underlying: TestErrors.makeUnderlyingError(message: "boom"))
         }
         let store = TestStore(initialState: initial) {
             CampaignFeature()
@@ -175,15 +156,9 @@ struct CampaignFeatureFailureTimingFollowUpTests {
     @Test
     func formSheetDismissed_關閉中已暫存詳情狀態失敗提示_表單關好後呈現() async {
         // Given
-        let expectedNotice = AlertState<CampaignPresentationFeature.Destination.Alert> {
-            TextState("orders.list.label.operationFailed")
-        } actions: {
-            ButtonState(role: .cancel) {
-                TextState("orders.merge.label.ok")
-            }
-        } message: {
-            TextState("campaigns.general.message.campaignStatusUpdated")
-        }
+        let expectedNotice = CampaignPresentationFeatureTestSupport.failureAlert(
+            "campaigns.general.message.campaignStatusUpdated"
+        )
         var initial = CampaignFeature.State()
         initial.presentation.queue.isFormClosing = true
         initial.presentation.queue.pendingNotice = expectedNotice

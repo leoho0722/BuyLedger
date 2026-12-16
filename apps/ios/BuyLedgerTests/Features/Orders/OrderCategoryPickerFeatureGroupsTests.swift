@@ -82,7 +82,7 @@ struct OrderCategoryPickerFeatureGroupsTests {
     /// 驗證點選組別標題時，只切換該組的展開狀態，待套用的類別與未變更狀態都不受影響
     ///
     /// - Parameter testCase: 切換前後與組別的測試案例
-    @Test(arguments: Self.groupToggleCases)
+    @Test(.dependencies(TestEnvironment.fixDateEnvironment), arguments: Self.groupToggleCases)
     @MainActor
     func groupToggled_收合與展開各步驟_只更新指定組(testCase: GroupToggleCase) async {
         // Given
@@ -90,9 +90,6 @@ struct OrderCategoryPickerFeatureGroupsTests {
         state.groupExpansion.expandedKinds = testCase.initial
         let store = TestStore(initialState: state) {
             OrderCategoryPickerFeature()
-        } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
         }
 
         // When
@@ -106,7 +103,7 @@ struct OrderCategoryPickerFeatureGroupsTests {
     }
 
     /// 驗證搜尋中點擊已收單標題時，儲存的展開狀態與暫存選取都不變，該組仍因搜尋而呈現為展開
-    @Test
+    @Test(.dependencies(TestEnvironment.fixDateEnvironment))
     @MainActor
     func groupToggled_搜尋中點標題_保留儲存展開與選取() async {
         // Given
@@ -115,9 +112,6 @@ struct OrderCategoryPickerFeatureGroupsTests {
         state.searchText = "食"
         let store = TestStore(initialState: state) {
             OrderCategoryPickerFeature()
-        } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
         }
 
         // When
@@ -137,8 +131,8 @@ struct OrderCategoryPickerFeatureGroupsTests {
         var state = OrderCategoryPickerFeatureTestSupport.makeGroupedState()
         state.groupExpansion.expandedKinds = [.closed]
         state.dateContext = OrderDateContext(
-            now: TestDependencies.fixedNow.addingTimeInterval(86_400),
-            calendar: TestDependencies.fixedCalendar
+            now: TestEnvironment.fixedNow.addingTimeInterval(86_400),
+            calendar: TestEnvironment.fixedCalendar()
         )
 
         // When

@@ -9,8 +9,7 @@ import ComposableArchitecture
 import PhotosUI
 import SwiftUI
 
-/// 從 `PhotosPicker` 選取項目匯入照片的操作入口；
-/// 正式實作在 `liveValue`、Preview 假資料在 `previewValue`、測試預設值在 `testValue`
+/// 從 `PhotosPicker` 選取項目匯入照片的操作入口；正式實作在 `liveValue`、Preview 假資料在 `previewValue`、測試預設值在 `testValue`
 struct PhotoService: Sendable {
 
     // MARK: - Properties
@@ -43,7 +42,10 @@ extension PhotoService: DependencyKey {
                 for item in items {
                     do {
                         if let raw = try await item.loadTransferable(type: Data.self),
-                           let normalized = PhotoDataProcessor.downscaledJPEGData(from: raw) {
+                           let normalized = raw.downscaledJPEGData(
+                               maxPixelSize: 1_600,
+                               compressionQuality: 0.75
+                           ) {
                             photos.append(normalized)
                         } else {
                             failedCount += 1

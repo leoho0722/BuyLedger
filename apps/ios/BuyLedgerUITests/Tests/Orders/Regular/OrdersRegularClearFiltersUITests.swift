@@ -14,33 +14,28 @@ import XCTest
 @MainActor
 final class OrdersRegularClearFiltersUITests: BLUITestCase {
 
-    /// 已確認狀態篩選的 `filterID`
-    private static let confirmedFilterID = "confirmed"
-
     /// 驗證清除篩選後付款方式、類別與日期回到預設，狀態仍維持已確認
     ///
     /// - Throws: 版面不符或篩選結果不符時丟出測試錯誤
     func testClearFiltersTapped_有篩選條件_三項回到預設且狀態維持() throws {
         // Given
+        // 已確認狀態篩選的 `filterID`
+        let confirmedFilterID = "confirmed"
         let app = try launch(LaunchOptions(seed: .categoryFilter))
-        let orders = try OrdersScreen.open(in: app)
+        let orders = try OrdersScreen(app: app).open()
         try XCTSkipUnless(
             try ordersLayout(in: app) == .regular,
             "清除篩選按鈕只存在於 regular 版面，"
                 + "compact 版面由篩選 sheet 測試覆蓋"
         )
-        try orders.selectStatusChip(filterID: Self.confirmedFilterID)
+        try orders.selectStatusChip(filterID: confirmedFilterID)
         try orders.selectPaymentMethodInRegularLayout("信用卡")
         try orders.selectRegularDateChip("thisMonth")
         let picker = try orders.openCategoryPicker()
         try picker.tapPickerCategory("3C")
         try picker.tapPickerCategory("美妝")
         try picker.tapPickerDone()
-        try requireCondition(
-            orders.isRegularClearFiltersEnabled,
-            in: app,
-            "前提不成立：有篩選條件時清除篩選應可點"
-        )
+        try requireCondition(orders.isRegularClearFiltersEnabled, in: app, "前提不成立：有篩選條件時清除篩選應可點")
         try requireCondition(
             orders.isRegularDateChipSelected("thisMonth")
                 && !orders.isRegularDateChipSelected("all"),
@@ -60,7 +55,7 @@ final class OrdersRegularClearFiltersUITests: BLUITestCase {
             "前提不成立：類別應為兩項，實際為「\(categoryLabel)」"
         )
         try requireCondition(
-            orders.isRegularStatusChipSelected(Self.confirmedFilterID),
+            orders.isRegularStatusChipSelected(confirmedFilterID),
             in: app,
             "前提不成立：狀態篩選應為已確認"
         )
@@ -88,15 +83,11 @@ final class OrdersRegularClearFiltersUITests: BLUITestCase {
             "清除後日期應回到全部時間"
         )
         try requireCondition(
-            orders.isRegularStatusChipSelected(Self.confirmedFilterID),
+            orders.isRegularStatusChipSelected(confirmedFilterID),
             in: app,
             "清除後狀態篩選應維持已確認"
         )
-        try requireCondition(
-            !orders.isRegularClearFiltersEnabled,
-            in: app,
-            "清除後無篩選條件，清除篩選按鈕應停用"
-        )
+        try requireCondition(!orders.isRegularClearFiltersEnabled, in: app, "清除後無篩選條件，清除篩選按鈕應停用")
         try assertListedOrderIDs(OrdersSeedFixture.allOrderIDs, orders)
     }
 
@@ -106,7 +97,7 @@ final class OrdersRegularClearFiltersUITests: BLUITestCase {
     func testIsRegularClearFiltersEnabled_無篩選條件_按鈕停用() throws {
         // Given
         let app = try launch(LaunchOptions(seed: .categoryFilter))
-        let orders = try OrdersScreen.open(in: app)
+        let orders = try OrdersScreen(app: app).open()
         try XCTSkipUnless(
             try ordersLayout(in: app) == .regular,
             "清除篩選按鈕只存在於 regular 版面，"
@@ -117,15 +108,7 @@ final class OrdersRegularClearFiltersUITests: BLUITestCase {
         let isClearButtonEnabled = orders.isRegularClearFiltersEnabled
 
         // Then
-        try requireCondition(
-            !isClearButtonEnabled,
-            in: app,
-            "無篩選條件時清除篩選按鈕應停用"
-        )
-        try requireCondition(
-            orders.isRegularStatusChipSelected("all"),
-            in: app,
-            "預設狀態篩選應為全部並選中"
-        )
+        try requireCondition(!isClearButtonEnabled, in: app, "無篩選條件時清除篩選按鈕應停用")
+        try requireCondition(orders.isRegularStatusChipSelected("all"), in: app, "預設狀態篩選應為全部並選中")
     }
 }

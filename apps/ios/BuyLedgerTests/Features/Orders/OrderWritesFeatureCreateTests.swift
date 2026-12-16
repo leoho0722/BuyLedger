@@ -13,15 +13,16 @@ import Testing
 
 /// `OrderWritesFeature` 的單元測試，以 `TestStore` 逐步驗證儲存請求依原訂單是否存在更新或建立，以及新建撞號時的失敗回報
 @MainActor
+@Suite(.dependencies(TestEnvironment.fixDateEnvironment))
 struct OrderWritesFeatureCreateTests {
 
     // MARK: - Properties
 
     /// 失敗情境下應維持不變的原訂單
-    private static let original = OrderWritesFeatureTestSupport.original
+    private let original = OrderWritesFeatureTestSupport.original()
 
     /// 不參與操作的另一筆訂單
-    private static let other = OrderWritesFeatureTestSupport.other
+    private let other = OrderWritesFeatureTestSupport.other()
 
     /// 驗證儲存請求時，原訂單仍在共用清單內就呼叫 `saveOrder` 更新，已被並行移除就呼叫 `createOrder` 建立新訂單，兩種情境都依解析出的寫入意圖決定
     ///
@@ -32,7 +33,7 @@ struct OrderWritesFeatureCreateTests {
         let initial = OrderWritesFeatureTestSupport.makeState()
         if !isOriginalPresent {
             initial.$orders.withLock {
-                $0 = [Self.other]
+                $0 = [other]
             }
         }
         let edit = OrderWritesFeatureTestSupport.makeEdit()
@@ -61,8 +62,6 @@ struct OrderWritesFeatureCreateTests {
         let store = TestStore(initialState: initial) {
             OrderWritesFeature()
         } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
             $0.uuid = .constant(UUID(1))
             if isOriginalPresent {
                 $0.orderService.saveOrder = {
@@ -81,12 +80,12 @@ struct OrderWritesFeatureCreateTests {
         // Then
         await store.receive(\.saveResponse) {
             $0.$orders.withLock {
-                $0 = [expected, Self.other]
+                $0 = [expected, other]
             }
         }
         await store.receive(\.delegate, .saved(id: expected.id, isNewOrder: !isOriginalPresent))
         await store.finish()
-        let expectedBeforeWrite = isOriginalPresent ? [Self.original, Self.other] : [Self.other]
+        let expectedBeforeWrite = isOriginalPresent ? [original, other] : [other]
         #expect(observedOrders.value == [expectedBeforeWrite])
         #expect(calls.value == [expected])
     }
@@ -96,7 +95,7 @@ struct OrderWritesFeatureCreateTests {
     func saveRequested_新建含照片成功_建立後插入訂單() async {
         // Given
         let initial = OrderWritesFeatureTestSupport.makeState()
-        var edit = OrderEditFeature.State(id: UUID(0), currentDate: TestDependencies.fixedNow)
+        var edit = OrderEditFeature.State(id: UUID(0), currentDate: TestEnvironment.fixedNow)
         edit.draft.customerName = "新客戶"
         edit.draft.orderSource = "IG"
         edit.draft.categories = ["美妝"]
@@ -105,7 +104,7 @@ struct OrderWritesFeatureCreateTests {
             id: "BL-DRAFT-00000000-0000-0000-0000-000000000001",
             customer: LedgerCustomer(name: "新客戶", initials: "新客", tier: .new),
             status: .quoting,
-            date: TestDependencies.fixedNow,
+            date: TestEnvironment.fixedNow,
             orderSource: "IG",
             categories: ["美妝"],
             paymentMethod: "",
@@ -117,8 +116,6 @@ struct OrderWritesFeatureCreateTests {
         let store = TestStore(initialState: initial) {
             OrderWritesFeature()
         } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
             $0.uuid = .constant(UUID(1))
             $0.orderService.createOrder = { order in
                 observedOrders.withValue {
@@ -141,7 +138,7 @@ struct OrderWritesFeatureCreateTests {
         }
         await store.receive(\.delegate, .saved(id: expected.id, isNewOrder: true))
         await store.finish()
-        #expect(observedOrders.value == [[Self.original, Self.other]])
+        #expect(observedOrders.value == [[original, other]])
         #expect(calls.value == [expected])
     }
 
@@ -162,12 +159,10 @@ struct OrderWritesFeatureCreateTests {
             }
             throw .identifierCollision(id: order.id)
         }
-        let edit = OrderEditFeature.State(id: UUID(0), currentDate: TestDependencies.fixedNow)
+        let edit = OrderEditFeature.State(id: UUID(0), currentDate: TestEnvironment.fixedNow)
         let store = TestStore(initialState: initial) {
             OrderWritesFeature()
         } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
             $0.uuid = .constant(UUID(1))
             $0.orderService.createOrder = failingCreate
         }
@@ -179,9 +174,9 @@ struct OrderWritesFeatureCreateTests {
         await store.receive(\.saveResponse)
         await store.receive(\.delegate, .failed(.save))
         await store.finish()
-        #expect(observedOrders.value == [[Self.original, Self.other]])
+        #expect(observedOrders.value == [[original, other]])
         #expect(calls.value.count == 1)
         #expect(calls.value.first?.id == "BL-DRAFT-00000000-0000-0000-0000-000000000001")
-        #expect(initial.orders == [Self.original, Self.other])
+        #expect(initial.orders == [original, other])
     }
 }

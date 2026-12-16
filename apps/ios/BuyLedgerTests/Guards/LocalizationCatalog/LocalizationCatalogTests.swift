@@ -297,6 +297,7 @@ struct LocalizationCatalogTests {
         #expect(keys.isEmpty, "字串目錄仍有 stale 條目，需改為 manual 或刪除：\(keys)")
     }
 
+    // spectra-scenario: app-localization / Catalog values contain no literal percentage
     /// 驗證字串目錄的翻譯值沒有寫死百分比數字，百分比改由 FormatStyle 依語言格式化
     ///
     /// - Throws: 讀取字串目錄或建立正規表示式失敗時丟出錯誤
@@ -312,6 +313,7 @@ struct LocalizationCatalogTests {
         #expect(keys.isEmpty, "翻譯值寫死了百分比數字，應改由 FormatStyle 格式化：\(keys)")
     }
 
+    // spectra-scenario: app-localization / Catalog values contain no literal percentage / Literal percentage detection
     /// 驗證字面百分比判定規則，數字後接 `%` 的字面值命中，格式指定符與沒有數字的百分比不命中
     ///
     /// - Parameter example: 合成條目 `zh-Hant` 的字串值與預期命中的 key
@@ -339,6 +341,7 @@ struct LocalizationCatalogTests {
         #expect(keys == example.expectedKeys)
     }
 
+    // spectra-scenario: app-localization / Catalog values contain no literal percentage
     /// 驗證變體的 `other` 分支含字面百分比時，仍會回報該 key
     ///
     /// - Throws: 建立正規表示式失敗時丟出錯誤
@@ -371,6 +374,7 @@ struct LocalizationCatalogTests {
         #expect(keys == ["synthetic.plural"])
     }
 
+    // spectra-scenario: app-localization / Catalog values contain no literal percentage
     /// 驗證替代變數的 `one` 分支含字面百分比時，仍會回報該 key
     ///
     /// - Throws: 建立正規表示式失敗時丟出錯誤
@@ -601,7 +605,7 @@ extension LocalizationCatalogTests {
             Self(value: "8 %", expectedKeys: ["synthetic.key"]),
             Self(value: "50%%", expectedKeys: ["synthetic.key"]),
             Self(value: "100% to", expectedKeys: ["synthetic.key"]),
-            Self(value: "目標毛利需低於 100% 才能計算建議售價。", expectedKeys: ["synthetic.key"]),
+            Self(value: "目標毛利加上抽成比例必須低於 100% 才能計算建議售價。", expectedKeys: ["synthetic.key"]),
             Self(value: "Enter 1.5 for 1.5%.", expectedKeys: ["synthetic.key"]),
             Self(
                 value: "The target margin must be below 100% to calculate a suggested price.",

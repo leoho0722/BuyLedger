@@ -42,9 +42,15 @@ struct MoreView: View {
 
 private extension MoreView {
 
-    /// 工具、管理項目與設定的入口清單，選取值由目前工具推導
+    /// 工具、管理項目與設定的入口清單，選取值由目前工具推導；使用者選取時只送出入口意圖
     var entryList: some View {
-        List(selection: selectionBinding) {
+        List(
+            selection: Binding {
+                store.currentEntry
+            } set: {
+                store.send(.view(.entrySelected($0)))
+            }
+        ) {
             Section("orders.list.label.tools") {
                 entryRow(.fx)
             }
@@ -52,13 +58,15 @@ private extension MoreView {
             Section("orders.detail.label.manage") {
                 entryRow(.customers)
 
-                entryRow(.lookup(.orderSource))
+                entryRow(.orderSources)
 
-                entryRow(.lookup(.category))
+                entryRow(.categories)
 
-                entryRow(.lookup(.paymentMethod))
+                entryRow(.paymentMethods)
 
-                entryRow(.lookup(.reconciliationStatus))
+                entryRow(.feeItems)
+
+                entryRow(.reconciliationStatuses)
 
                 entryRow(.quote)
             }
@@ -101,7 +109,7 @@ private extension MoreView {
                     .accessibilityHidden(true)
             }
         }
-        .accessibilityIdentifier(accessibilityRow(for: entry))
+        .accessibilityIdentifier(BLAccessibilityID.More.row(rowKey(for: entry)))
         .accessibilityAddTraits(store.currentEntry == entry ? .isSelected : [])
     }
 
@@ -109,9 +117,9 @@ private extension MoreView {
     @ViewBuilder
     var detailContent: some View {
         if let pathID = store.path.ids.last,
-           let toolStore = store.scope(state: \.path[id: pathID], action: \.path[id: pathID]) {
+           let toolStore = store.scope(\.path[id: pathID], action: \.path[id: pathID]) {
             NavigationStack {
-                toolView(for: toolStore)
+                toolContent(for: toolStore)
             }
             // 切換工具時重建堆疊，清掉前一個工具推入的子頁；同一工具重選 ID 不變
             .id(pathID)
@@ -133,7 +141,7 @@ private extension MoreView {
     /// - Parameter destinationStore: 目前工具的導覽元素 store
     /// - Returns: 對應工具的畫面
     @ViewBuilder
-    func toolView(for destinationStore: StoreOf<MoreFeature.Path>) -> some View {
+    func toolContent(for destinationStore: StoreOf<MoreFeature.Path>) -> some View {
         switch destinationStore.case {
         case .customers(let customersStore):
             CustomersView(store: customersStore)
@@ -143,6 +151,15 @@ private extension MoreView {
 
         case .lookupManagement(let managementStore):
             LookupManagementView(store: managementStore)
+
+        case .orderSourceManagement(let orderSourceStore):
+            OrderSourceManagementView(store: orderSourceStore)
+
+        case .paymentMethodManagement(let paymentMethodStore):
+            PaymentMethodManagementView(store: paymentMethodStore)
+
+        case .feeItemManagement(let feeItemStore):
+            FeeItemManagementView(store: feeItemStore)
 
         case .quote(let quoteStore):
             QuoteView(store: quoteStore)
@@ -155,8 +172,24 @@ private extension MoreView {
     /// 目前工具為主檔管理時的表單與提示宿主，其他工具或沒有選取時不呈現
     @ViewBuilder
     var lookupPresentations: some View {
-        if let lookupStore = currentLookupStore {
-            LookupManagementPresentations(store: lookupStore)
+        if let pathID = store.path.ids.last,
+           let toolStore = store.scope(\.path[id: pathID], action: \.path[id: pathID]) {
+            switch toolStore.case {
+            case .lookupManagement(let lookupStore):
+                LookupManagementPresentations(store: lookupStore)
+
+            case .orderSourceManagement(let orderSourceStore):
+                OrderSourceManagementPresentations(store: orderSourceStore)
+
+            case .paymentMethodManagement(let paymentMethodStore):
+                PaymentMethodManagementPresentations(store: paymentMethodStore)
+
+            case .feeItemManagement(let feeItemStore):
+                FeeItemManagementPresentations(store: feeItemStore)
+
+            case .customers, .fx, .quote, .settings:
+                EmptyView()
+            }
         }
     }
 }
@@ -164,25 +197,6 @@ private extension MoreView {
 // MARK: - Private Method
 
 private extension MoreView {
-
-    /// 清單選取值由目前工具推導；使用者選取時只送出入口意圖
-    var selectionBinding: Binding<MoreFeature.Entry?> {
-        Binding {
-            store.currentEntry
-        } set: {
-            store.send(.view(.entrySelected($0)))
-        }
-    }
-
-    /// 目前工具為主檔管理時的子 store，其他工具或沒有選取時為 `nil`
-    var currentLookupStore: StoreOf<LookupManagementFeature>? {
-        guard let pathID = store.path.ids.last,
-              let toolStore = store.scope(state: \.path[id: pathID], action: \.path[id: pathID]),
-              case .lookupManagement(let lookupStore) = toolStore.case else {
-            return nil
-        }
-        return lookupStore
-    }
 
     /// 目前工具對應的目的地 key，未開啟工具時為空字串
     var selectedRowKey: String {
@@ -207,8 +221,20 @@ private extension MoreView {
         case .quote:
             return "settings.more.label.quoteCalculator"
 
-        case .lookup(let kind):
-            return kind.entryTitle
+        case .orderSources:
+            return LookupCatalogKind.orderSource.entryTitle
+
+        case .categories:
+            return LookupCatalogKind.category.entryTitle
+
+        case .paymentMethods:
+            return LookupCatalogKind.paymentMethod.entryTitle
+
+        case .feeItems:
+            return LookupCatalogKind.feeItem.entryTitle
+
+        case .reconciliationStatuses:
+            return LookupCatalogKind.reconciliationStatus.entryTitle
 
         case .settings:
             return "orders.edit.title.settings"
@@ -230,8 +256,20 @@ private extension MoreView {
         case .quote:
             return "function"
 
-        case .lookup(let kind):
-            return kind.systemImage
+        case .orderSources:
+            return LookupCatalogKind.orderSource.systemImage
+
+        case .categories:
+            return LookupCatalogKind.category.systemImage
+
+        case .paymentMethods:
+            return LookupCatalogKind.paymentMethod.systemImage
+
+        case .feeItems:
+            return LookupCatalogKind.feeItem.systemImage
+
+        case .reconciliationStatuses:
+            return LookupCatalogKind.reconciliationStatus.systemImage
 
         case .settings:
             return "gear"
@@ -253,32 +291,24 @@ private extension MoreView {
         case .quote:
             return .blGreen
 
-        case .lookup(let kind):
-            switch kind {
-            case .orderSource:
-                return .blTeal
+        case .orderSources:
+            return .blTeal
 
-            case .category:
-                return .blOrange
+        case .categories:
+            return .blOrange
 
-            case .paymentMethod:
-                return .blRed
+        case .paymentMethods:
+            return .blRed
 
-            case .reconciliationStatus:
-                return .blIndigo
-            }
+        case .feeItems:
+            return .blPink
+
+        case .reconciliationStatuses:
+            return .blIndigo
 
         case .settings:
             return .blSecondaryLabel
         }
-    }
-
-    /// 回傳更多頁目的地列的 accessibility identifier
-    ///
-    /// - Parameter entry: 更多頁目的地
-    /// - Returns: 對應目的地列的 accessibility identifier
-    func accessibilityRow(for entry: MoreFeature.Entry) -> String {
-        BLAccessibilityID.More.row(rowKey(for: entry))
     }
 
     /// 回傳入口對應的列識別 key
@@ -296,20 +326,20 @@ private extension MoreView {
         case .quote:
             return .quote
 
-        case .lookup(let kind):
-            switch kind {
-            case .orderSource:
-                return .orderSources
+        case .orderSources:
+            return .orderSources
 
-            case .category:
-                return .categories
+        case .categories:
+            return .categories
 
-            case .paymentMethod:
-                return .paymentMethods
+        case .paymentMethods:
+            return .paymentMethods
 
-            case .reconciliationStatus:
-                return .reconciliationStatuses
-            }
+        case .feeItems:
+            return .feeItems
+
+        case .reconciliationStatuses:
+            return .reconciliationStatuses
 
         case .settings:
             return .settings

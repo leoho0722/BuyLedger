@@ -97,7 +97,7 @@ private extension OrdersCompactListView {
             emptyState
         } else {
             ForEach(Array(sections.enumerated()), id: \.element.id) { sectionIndex, section in
-                dateHeader(section, isFirst: sectionIndex == 0)
+                dateHeader(section, index: sectionIndex)
 
                 ForEach(Array(section.orders.enumerated()), id: \.element.id) { index, order in
                     let position = BLCardRowPosition(index: index, count: section.orders.count)
@@ -130,17 +130,18 @@ private extension OrdersCompactListView {
     ///
     /// - Parameters:
     ///   - section: 要呈現的日期區段
-    ///   - isFirst: 是否為清單的第一個日期區段
+    ///   - index: 日期區段由新到舊的序位，0 為清單的第一個區段
     /// - Returns: 日期標題列
-    func dateHeader(_ section: OrderDateSection, isFirst: Bool) -> some View {
+    func dateHeader(_ section: OrderDateSection, index: Int) -> some View {
         Text(verbatim: section.title)
             .padding(.horizontal, BLSpacing.large)
             .font(BLTypographyStyle.footnote.font.weight(.semibold))
             .foregroundStyle(.blSecondaryLabel)
             .accessibilityAddTraits(.isHeader)
+            .accessibilityIdentifier(BLAccessibilityID.Orders.dateHeader(index: index))
             .listRowInsets(
                 EdgeInsets(
-                    top: isFirst ? 0 : BLSpacing.medium - BLCardRowMetrics.edgeRoom,
+                    top: index == 0 ? 0 : BLSpacing.medium - BLCardRowMetrics.edgeRoom,
                     leading: 0,
                     bottom: BLSpacing.small - BLCardRowMetrics.edgeRoom,
                     trailing: 0

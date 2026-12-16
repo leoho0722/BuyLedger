@@ -7,25 +7,7 @@
 
 import XCTest
 
-// MARK: - 載入狀態取樣參數
-
-extension XCTestCase {
-
-    /// 載入狀態穩定取樣的時間參數
-    private enum LoadStateSampling {
-
-        /// 等待目標元素第一次出現的秒數
-        static let firstAppearanceTimeout: TimeInterval = 10
-
-        /// 第一次出現後的取樣次數，與 `interval` 合計約 3 秒
-        static let sampleCount = 15
-
-        /// 相鄰兩次取樣之間等待的秒數
-        static let interval: TimeInterval = 0.2
-    }
-}
-
-// MARK: - 載入狀態穩定判定
+// MARK: - Internal Method
 
 @MainActor
 extension XCTestCase {
@@ -51,7 +33,7 @@ extension XCTestCase {
         absent absentIdentifiers: [String],
         absentElements: [XCUIElement] = [],
         context: String,
-        firstAppearanceTimeout: TimeInterval = LoadStateSampling.firstAppearanceTimeout,
+        firstAppearanceTimeout: TimeInterval = 10,
         file: StaticString = #filePath,
         line: UInt = #line
     ) throws(UITestError) {
@@ -65,9 +47,8 @@ extension XCTestCase {
         }
 
         let requiredIdentifiers = [firstIdentifier] + presentIdentifiers
-        for sampleIndex in 1...LoadStateSampling.sampleCount {
-            // 確保每次狀態取樣彼此分隔，避免只驗到瞬間畫面
-            Polling.pause(for: LoadStateSampling.interval)
+        for sampleIndex in 1...15 { // 15 次取樣的等待時間合計約 3 秒
+            Polling.pause(for: 0.2) // 相鄰取樣隔 0.2 秒，避免只驗到瞬間畫面
 
             if let missing = requiredIdentifiers.first(where: {
                 !app.descendants(matching: .any)[$0].exists

@@ -7,7 +7,7 @@
 
 import XCTest
 
-// MARK: - 點擊取得焦點
+// MARK: - Internal Method
 
 @MainActor
 extension XCUIElement {

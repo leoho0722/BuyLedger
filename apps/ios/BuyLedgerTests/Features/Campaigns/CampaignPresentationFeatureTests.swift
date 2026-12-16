@@ -6,13 +6,22 @@
 //
 
 import ComposableArchitecture
-import Foundation
+import SwiftUI
 import Testing
 
 @testable import BuyLedger
 
 /// `CampaignPresentationFeature` 的單元測試，直接呼叫 `State` 方法，並以 TestStore 驗證目的地事件、一次性通知與系統設定的 `Action` 處理
 struct CampaignPresentationFeatureTests {
+
+    // MARK: - Properties
+
+    /// 新增表單的狀態，識別值與時間皆為固定值
+    private let formState = CampaignEditFeature.State(
+        id: UUID(0),
+        currentDate: Date(timeIntervalSince1970: 0),
+        reminderTimestamp: Date(timeIntervalSince1970: 0)
+    )
 
     /// 驗證沒有呈現中的目的地時，表單直接設進目的地，不經暫存佇列
     @Test
@@ -21,10 +30,10 @@ struct CampaignPresentationFeatureTests {
         var state = CampaignPresentationFeature.State()
 
         // When
-        state.present(Self.form)
+        state.present(form)
 
         // Then
-        #expect(state.destination == Self.form)
+        #expect(state.destination == form)
         #expect(state.queue.pendingNotice == nil)
         #expect(state.queue.isFormClosing == false)
     }
@@ -33,15 +42,18 @@ struct CampaignPresentationFeatureTests {
     @Test
     func finishFormClosing_關閉中有暫存通知_通知移進通知狀態() {
         // Given
+        let notice = CampaignPresentationFeatureTestSupport.failureAlert(
+            "campaigns.general.message.campaignSavedTry"
+        )
         var state = CampaignPresentationFeature.State()
         state.queue.isFormClosing = true
-        state.queue.pendingNotice = Self.notice
+        state.queue.pendingNotice = notice
 
         // When
         state.finishFormClosing()
 
         // Then
-        #expect(state.notice == Self.notice)
+        #expect(state.notice == notice)
         #expect(state.queue.pendingNotice == nil)
         #expect(state.queue.isFormClosing == false)
     }
@@ -51,7 +63,7 @@ struct CampaignPresentationFeatureTests {
     func closeFormForSave_表單開啟中_清空目的地並標記關閉中() {
         // Given
         var state = CampaignPresentationFeature.State()
-        state.destination = Self.form
+        state.destination = form
 
         // When
         state.closeFormForSave()
@@ -67,8 +79,8 @@ struct CampaignPresentationFeatureTests {
     func showNameConflict_表單開啟中_寫入重名原因且表單維持開啟() {
         // Given
         var state = CampaignPresentationFeature.State()
-        state.destination = Self.form
-        var expectedForm = Self.formState
+        state.destination = form
+        var expectedForm = formState
         expectedForm.nameConflictMessage = "campaigns.edit.message.anotherCampaignAlready"
 
         // When
@@ -86,7 +98,7 @@ struct CampaignPresentationFeatureTests {
     func destination_關閉表單_清空目的地並標記關閉中() async {
         // Given
         var initial = CampaignPresentationFeature.State()
-        initial.destination = Self.form
+        initial.destination = form
         let store = TestStore(initialState: initial) {
             CampaignPresentationFeature()
         }
@@ -107,8 +119,11 @@ struct CampaignPresentationFeatureTests {
     @MainActor
     func notice_關閉提示_只清空通知狀態() async {
         // Given
+        let notice = CampaignPresentationFeatureTestSupport.failureAlert(
+            "campaigns.general.message.campaignSavedTry"
+        )
         var initial = CampaignPresentationFeature.State()
-        initial.notice = Self.notice
+        initial.notice = notice
         let store = TestStore(initialState: initial) {
             CampaignPresentationFeature()
         }
@@ -129,7 +144,7 @@ struct CampaignPresentationFeatureTests {
     @MainActor
     func destination_表單送出名稱_轉交儲存意圖() async {
         // Given
-        var editState = Self.formState
+        var editState = formState
         editState.draft.name = "春季團"
         let request = CampaignEditFeature.SaveRequest(
             original: nil,
@@ -156,7 +171,10 @@ struct CampaignPresentationFeatureTests {
     func destination_確認刪除_轉交刪除意圖() async {
         // Given
         var initial = CampaignPresentationFeature.State()
-        initial.destination = CampaignFeatureTestSupport.deletionAlert(id: "C1", name: "團")
+        initial.destination = CampaignPresentationFeatureTestSupport.deletionAlert(
+            id: "C1",
+            name: "團"
+        )
         let store = TestStore(initialState: initial) {
             CampaignPresentationFeature()
         }
@@ -177,7 +195,10 @@ struct CampaignPresentationFeatureTests {
     func destination_確認結團_轉交結團意圖() async {
         // Given
         var initial = CampaignPresentationFeature.State()
-        initial.destination = CampaignFeatureTestSupport.settleAlert(id: "C1", name: "團")
+        initial.destination = CampaignPresentationFeatureTestSupport.settleAlert(
+            id: "C1",
+            name: "團"
+        )
         let store = TestStore(initialState: initial) {
             CampaignPresentationFeature()
         }
@@ -199,7 +220,7 @@ struct CampaignPresentationFeatureTests {
         // Given
         let openCount = LockIsolated(0)
         var initial = CampaignPresentationFeature.State()
-        initial.notice = CampaignFeatureTestSupport.accessDeniedAlert
+        initial.notice = CampaignPresentationFeatureTestSupport.accessDeniedAlert()
         let store = TestStore(initialState: initial) {
             CampaignPresentationFeature()
         } withDependencies: {
@@ -225,19 +246,22 @@ struct CampaignPresentationFeatureTests {
     @MainActor
     func noticeRequested_表單開啟中_暫存通知且保留表單() async {
         // Given
+        let notice = CampaignPresentationFeatureTestSupport.failureAlert(
+            "campaigns.general.message.campaignSavedTry"
+        )
         var initial = CampaignPresentationFeature.State()
-        initial.destination = Self.form
+        initial.destination = form
         let store = TestStore(initialState: initial) {
             CampaignPresentationFeature()
         }
 
         // When
-        await store.send(.noticeRequested(Self.notice)) {
-            $0.queue.pendingNotice = Self.notice
+        await store.send(.noticeRequested(notice)) {
+            $0.queue.pendingNotice = notice
         }
 
         // Then
-        #expect(store.state.destination == Self.form)
+        #expect(store.state.destination == form)
         #expect(store.state.queue.isFormClosing == false)
     }
 
@@ -246,7 +270,13 @@ struct CampaignPresentationFeatureTests {
     @MainActor
     func noticeRequested_確認框開啟中_暫存通知且保留確認框() async {
         // Given
-        let confirmation = CampaignFeatureTestSupport.deletionAlert(id: "C1", name: "開團")
+        let notice = CampaignPresentationFeatureTestSupport.failureAlert(
+            "campaigns.general.message.campaignSavedTry"
+        )
+        let confirmation = CampaignPresentationFeatureTestSupport.deletionAlert(
+            id: "C1",
+            name: "開團"
+        )
         var initial = CampaignPresentationFeature.State()
         initial.destination = confirmation
         let store = TestStore(initialState: initial) {
@@ -254,8 +284,8 @@ struct CampaignPresentationFeatureTests {
         }
 
         // When
-        await store.send(.noticeRequested(Self.notice)) {
-            $0.queue.pendingNotice = Self.notice
+        await store.send(.noticeRequested(notice)) {
+            $0.queue.pendingNotice = notice
         }
 
         // Then
@@ -268,10 +298,16 @@ struct CampaignPresentationFeatureTests {
     @MainActor
     func destination_確認框關閉_呈現暫存通知() async {
         // Given
-        let confirmation = CampaignFeatureTestSupport.deletionAlert(id: "C1", name: "開團")
+        let notice = CampaignPresentationFeatureTestSupport.failureAlert(
+            "campaigns.general.message.campaignSavedTry"
+        )
+        let confirmation = CampaignPresentationFeatureTestSupport.deletionAlert(
+            id: "C1",
+            name: "開團"
+        )
         var initial = CampaignPresentationFeature.State()
         initial.destination = confirmation
-        initial.queue.pendingNotice = Self.notice
+        initial.queue.pendingNotice = notice
         let store = TestStore(initialState: initial) {
             CampaignPresentationFeature()
         }
@@ -280,12 +316,12 @@ struct CampaignPresentationFeatureTests {
         await store.send(.destination(.dismiss)) {
             $0.destination = nil
             $0.queue.pendingNotice = nil
-            $0.notice = Self.notice
+            $0.notice = notice
         }
 
         // Then
         #expect(store.state.destination == nil)
-        #expect(store.state.notice == Self.notice)
+        #expect(store.state.notice == notice)
         #expect(store.state.queue.pendingNotice == nil)
         #expect(store.state.queue.isFormClosing == false)
     }
@@ -295,6 +331,9 @@ struct CampaignPresentationFeatureTests {
     @MainActor
     func noticeRequested_表單關閉中_暫存通知且通知狀態維持空白() async {
         // Given
+        let notice = CampaignPresentationFeatureTestSupport.failureAlert(
+            "campaigns.general.message.campaignSavedTry"
+        )
         var initial = CampaignPresentationFeature.State()
         initial.queue.isFormClosing = true
         let store = TestStore(initialState: initial) {
@@ -302,8 +341,8 @@ struct CampaignPresentationFeatureTests {
         }
 
         // When
-        await store.send(.noticeRequested(Self.notice)) {
-            $0.queue.pendingNotice = Self.notice
+        await store.send(.noticeRequested(notice)) {
+            $0.queue.pendingNotice = notice
         }
 
         // Then
@@ -317,18 +356,21 @@ struct CampaignPresentationFeatureTests {
     @MainActor
     func noticeRequested_沒有表單_直接呈現通知狀態() async {
         // Given
+        let notice = CampaignPresentationFeatureTestSupport.failureAlert(
+            "campaigns.general.message.campaignSavedTry"
+        )
         let store = TestStore(initialState: CampaignPresentationFeature.State()) {
             CampaignPresentationFeature()
         }
 
         // When
-        await store.send(.noticeRequested(Self.notice)) {
-            $0.notice = Self.notice
+        await store.send(.noticeRequested(notice)) {
+            $0.notice = notice
         }
 
         // Then
         #expect(store.state.destination == nil)
-        #expect(store.state.notice == Self.notice)
+        #expect(store.state.notice == notice)
         #expect(store.state.queue.pendingNotice == nil)
         #expect(store.state.queue.isFormClosing == false)
     }
@@ -338,30 +380,8 @@ struct CampaignPresentationFeatureTests {
 
 private extension CampaignPresentationFeatureTests {
 
-    /// 新增表單的狀態，識別值與時間皆為固定值
-    static var formState: CampaignEditFeature.State {
-        CampaignEditFeature.State(
-            id: UUID(0),
-            currentDate: Date(timeIntervalSince1970: 0),
-            reminderTimestamp: Date(timeIntervalSince1970: 0)
-        )
-    }
-
     /// 開啟中的新增表單目的地
-    static var form: CampaignPresentationFeature.Destination.State {
+    var form: CampaignPresentationFeature.Destination.State {
         .edit(formState)
-    }
-
-    /// 一般提示 alert，作為目前呈現中的 alert 與一次性通知使用
-    static var notice: AlertState<CampaignPresentationFeature.Destination.Alert> {
-        AlertState {
-            TextState("orders.list.label.operationFailed")
-        } actions: {
-            ButtonState(role: .cancel) {
-                TextState("orders.merge.label.ok")
-            }
-        } message: {
-            TextState("campaigns.general.message.campaignSavedTry")
-        }
     }
 }

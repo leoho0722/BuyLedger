@@ -13,21 +13,20 @@ final class FxUITests: BLUITestCase {
 
     // MARK: - Properties
 
-    /// 換算使用的非預設來源幣別代碼
-    private static let selectedCurrency = "USD"
-
     /// 匯率測試輸入的來源幣別金額
-    private static let inputAmount = "1000"
+    private let inputAmount = "1000"
 
     /// 驗證匯率頁選 USD 後回到匯率頁，輸入 1000 時，換算結果卡片顯示 1 USD，換算結果依固定匯率為 $32,468
     ///
     /// - Throws: 換算結果元素不存在或沒有值時丟出 UITestError.stopped
     func testTypeAmount_選美元後輸入金額_依固定匯率換算() throws {
         // Given
+        // 換算使用的非預設來源幣別代碼
+        let selectedCurrency = "USD"
         let app = try launch(LaunchOptions(seed: .empty))
-        let fx = try FxScreen.open(in: app)
+        let fx = try FxScreen(app: app).open()
         let picker = try fx.openCurrencyPicker()
-        try picker.selectOption(Self.selectedCurrency)
+        try picker.selectOption(selectedCurrency)
         // 單選點列即套用並自動關閉選擇器，回到匯率頁
         try requireCondition(
             fx.waitUntilReady(),
@@ -36,7 +35,7 @@ final class FxUITests: BLUITestCase {
         )
 
         // When
-        try fx.typeAmount(Self.inputAmount)
+        try fx.typeAmount(inputAmount)
 
         // Then
         let summary = try requireValue(fx.conversionSummary(), in: app, "換算結果卡片沒有來源幣別資訊")
@@ -51,11 +50,11 @@ final class FxUITests: BLUITestCase {
     func testTypeAmount_重複輸入相同金額_換算結果只計一次() throws {
         // Given
         let app = try launch(LaunchOptions(seed: .empty))
-        let fx = try FxScreen.open(in: app)
-        try fx.typeAmount(Self.inputAmount)
+        let fx = try FxScreen(app: app).open()
+        try fx.typeAmount(inputAmount)
 
         // When
-        try fx.typeAmount(Self.inputAmount)
+        try fx.typeAmount(inputAmount)
 
         // Then
         let value = try requireValue(fx.convertedValue(), in: app, "重複輸入後換算結果元素不存在")
@@ -68,7 +67,7 @@ final class FxUITests: BLUITestCase {
     func testAmount_轉向後續輸入_金額寫回同一欄() throws {
         // Given
         let app = try launch(LaunchOptions(seed: .empty))
-        let fx = try FxScreen.open(in: app)
+        let fx = try FxScreen(app: app).open()
         try fx.replaceAmountKeepingKeyboard("1")
 
         // When
@@ -91,7 +90,7 @@ final class FxUITests: BLUITestCase {
     func testRotateToLandscape_收鍵盤後轉向_鍵盤保持收起() throws {
         // Given
         let app = try launch(LaunchOptions(seed: .empty))
-        let fx = try FxScreen.open(in: app)
+        let fx = try FxScreen(app: app).open()
         try fx.replaceAmountKeepingKeyboard("1")
         try fx.dismissAmountKeyboard()
 

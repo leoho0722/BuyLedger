@@ -17,7 +17,7 @@ final class LookupManagementInputFocusUITests: BLUITestCase {
     func testTapLeftToFocus_既有主檔名稱接續輸入_新增文字接在尾端() throws {
         // Given
         let app = try launch(LaunchOptions(seed: .lookupsOnly))
-        let management = try LookupManagementScreen.open(.categories, in: app)
+        let management = try LookupManagementScreen(app: app).open(.categories)
         try management.beginRename(from: "服飾")
         try requireCondition(
             management.nameFieldValue() == "服飾",
@@ -43,13 +43,14 @@ final class LookupManagementInputFocusUITests: BLUITestCase {
         XCTAssertEqual(management.nameField.value as? String, "服飾類", "新增文字應接在主檔名稱尾端")
     }
 
+    // spectra-scenario: lookup-management / iOS swipe-to-delete is retained
     /// 驗證付款方式「信用卡」失焦後從左側重新聚焦輸入「新」，欄位值為「信用卡新」，游標在名稱尾端
     ///
     /// - Throws: 必要的 UI 操作或前置條件失敗時丟出 UITestError.stopped
     func testTapLeftToFocus_既有付款方式接續輸入_新增文字接在尾端() throws {
         // Given
         let app = try launch(LaunchOptions(seed: .lookupsOnly))
-        let management = try LookupManagementScreen.open(.paymentMethods, in: app)
+        let management = try LookupManagementScreen(app: app).open(.paymentMethods)
         try management.beginEditPaymentMethod(named: "信用卡")
         let field = management.paymentMethodNameField
         try requireCondition(

@@ -7,9 +7,10 @@ paths:
 
 - **單元測試放 `apps/ios/BuyLedgerTests/`，依 kit 鏡像正式程式碼到 Feature 層，檔名對應被測型別或功能** (如 `Features/Orders/OrderListFeatureTests.swift`)。
     - `Core/<能力>/`、`Shared/<模組>/`、`App/Testing/` 同樣鏡像；原始碼掃描與守門測試放 `Guards/`，snapshot 測試放 `SnapshotTests/`；共用 helper 與 fixture 的位置依 kit `file-templates.md` tests 一節。
-- **Guards 子資料夾之間共用的掃描型別放 `Guards/Scanning/`**：Guards 自己的掃描 helper 依職責命名成型別 (如 `LayerBoundaryScanner`)，不併進 TestSupport。
+- **Guards 子資料夾之間共用的掃描型別放 `Guards/Scanning/`**：Guards 的掃描 helper 被多個型別使用時才依職責獨立成型別 (如 `LayerBoundaryScanner`)，只給一個測試型別用的寫成該測試型別的 `private` 成員 (kit `static` 的判斷順序)；都不併進 TestSupport。
 - **讀原始碼或設定檔的測試以 `TestPaths.iosRoot` 取得 `apps/ios`**，不以 `#filePath` 往上退固定層數：測試檔搬到其他層級時，固定層數會指錯目錄。
     - 多個測試共用一次掃描結果 (`static let` 快取) 時，前提不成立 (如目錄讀到 0 個檔) 要丟自有錯誤並以 `mapError` 包住快取的錯誤，不用 `#require`：`ExpectationFailedError` 只在第一個觸發初始化的測試記錄問題，其他測試重丟同一個錯誤時不記錄、算通過 (參考 `AccessibilityIdentifierScanTests` 的 `ProductionScanError`)。
+- **掃描守門的 Swift Regex 不用 `\b` 當識別字邊界，改寫 `(?![A-Za-z0-9_])`**：Swift Regex 預設依 Unicode 斷詞，`.dateTime.month()` 中間的 `.` 不算詞界，`\.dateTime\b` 比不到；目前的 Xcode 工具鏈編譯含 lookbehind 的 regex literal 會報「lookbehind is not currently supported」，前方邊界寫 `(?:^|[^A-Za-z0-9_])`。以 Python 等其他語言事先驗證規則時，`\b` 是 ASCII 規則，結果會不同。
 - **helper、fixture、nested type 所在的 extension 照 kit 的區名設 MARK**。
 - **`Bool` 命名規則 (以 `is`／`has`／`can`／`should` 開頭) 同樣適用測試**。
     - 屬性、區域變數、測試參數與 `@Test(arguments:)` 的欄位都用描述事實的名稱。
@@ -18,7 +19,7 @@ paths:
     - 變動的部分寫成字面值：`TestStore` 用 `$0.欄位 = 字面值`；`#expect` 以測試在 Given 自己建的輸入為底，只改要驗證的欄位。不把整筆資料展開成全欄位字面值：`TestStore` 已比對整個 State，全展開只增加 schema 新增欄位時的修改量。
     - 狀態不變時比對 Given 輸入，或 `send` 不帶 closure 讓 `TestStore` 保證沒有變更。
     - 要和預期值比對的資料不帶預設隨機值：`LedgerOrderItem` 等型別的 `id` 在 Given 固定 (如 `UUID(0)`)。
-    - 驗證完整結構本身時 (如確認框的文案與按鈕) 才寫完整字面值。
+    - alert 與 confirmationDialog 的預期值一律寫完整字面值 (標題、按鈕的 role 與 action、訊息)，不呼叫正式程式碼 `Destination.State` 的建構方法；宣告位置依 kit (單一測試用區域 `let`、同型別共用 instance `private let`、跨型別共用寫 `static func`，放宣告其按鈕 action 型別的 Feature 的 TestSupport；獨立的 notice 另外宣告 action 型別時，放持有該 notice 的 Feature)；呼叫 TestSupport 成員只有一兩行時寫在各測試的使用處，不另存成 instance `private let`。
 - **Swift Testing 的方法層 `-only-testing` 必須帶完整的參數列**。
     - 無參數寫 `()`，例如 `BuyLedgerTests/OrderServiceReadsTests/fetchOrders_讀取清單_不載入照片位元組()`；省略括號會安靜地選不到方法。
     - 參數化測試 (`@Test(arguments:)`) 要寫出參數標籤，例如 `refreshIfStale_快取年齡在七天門檻前後_依門檻決定是否刷新(scenario:)`；只寫 `()` 同樣會選到 0 條。
@@ -37,6 +38,9 @@ paths:
     - 不在另一個 `withDependencies` 的準備 closure 內取 `.liveValue`：`@Dependency` 在 `liveValue` 建立時擷取當下的 `_current`，不是正在準備的 `$0`，會拿到 live 依賴。
 - **驗證「寫入失敗不落盤」用 `MockBuyLedgerDatabase` 的 `.saveFailureAfterBody` 搭磁碟 store，不用直接拋錯的替身**：拋錯替身不碰資料庫，「沒留下半套資料」恆真。
     - `.saveFailureAfterBody` 要求容器 schema 含 `ResidueProbeModels` 的探測 model，磁碟 store 以 `ResidueProbeModels.makeDiskFixture` 建立 (參考 `OrderServiceTestSupport.makeSaveFailingService(orders:)`)。
+- **固定環境的 trait (`apps/ios/CLAUDE.md`「測試的相依」) 依 kit 標在需要的最小範圍，「需要」指受測路徑會讀 `\.date`、`\.calendar` 或 `\.timeZone` 依賴** (含經 helper 建立的 `TestStore`、Service)：swift-dependencies 的 `calendar`、`timeZone` 只有 `liveValue`，未注入時存取三項都會記錄 issue。
+    - `@Suite(...)` 放在 `@MainActor` 之下、型別宣告正上方；`@Test(arguments:)` 的 trait 寫在 `arguments:` 之前。
+    - 只注入自訂時間、不需要行事曆的測試 (如 `OrderEditFeatureDatesTests`) 不標 trait，維持自己的 `withDependencies`。
 - **單元測試 host 不建立根畫面**：`BuyLedgerApp.init` 與 `AppLaunchConfigurator.configure` 在 `RuntimeEnvironment.isUnitTesting` 時直接略過；啟動時才會呼叫的依賴 (如 `SettingsService.load`) 若寫在略過條件之外，`unimplemented` 會把 issue 歸到隨機的測試。
 
 ## TCA TestStore
@@ -91,7 +95,7 @@ paths:
 ## 完整回歸
 
 - **`BuyLedger.xctestplan` 的 `BuyLedgerTests` 關閉平行執行 (`"parallelizable" : false`)，不得改回平行**：同一 process 內並行使用多個版本化 schema 的容器 (`SchemaMigrationTests` 的舊版 schema 與其他 SwiftData 測試) 時，SwiftData `save` 會從 `KeyedEncodingContainer.encodeNil` 丟出 Objective-C 例外，整個測試 process 崩潰。
-    - 再出現 `Crash: BuyLedger` 時，先查 test plan 是否被改回平行，以及崩潰報告 `~/Library/Logs/DiagnosticReports/BuyLedger-*.ips` 的崩潰執行緒。
+    - 再出現 `Crash: BuyLedger` 時，先查 test plan 是否被改回平行、`BuyLedgerDatabase` 的 context 是否仍關閉自動存檔 (見 `ios-data-layer.md`「訂單寫入」)，以及崩潰報告 `~/Library/Logs/DiagnosticReports/BuyLedger-*.ips` 的崩潰執行緒。
 
 ## 效能測試 (`OrdersFeaturePerformanceTests`、`OrdersFeatureFilterSheetPerformanceTests`)
 
@@ -106,22 +110,22 @@ paths:
 - **`ViewLayoutMeasurementSupport.measureLayout` 會抵銷裝置左右的系統安全區，左右安全區只來自傳入的 `additionalSafeAreaInsets`**：CI 挑最新系統的 iPhone，目前是 iPhone Duo，它的右側有系統安全區，不抵銷時同樣的容器在 CI 會變窄。
     - CI 紅時，失敗名稱看 `Collect test result bundle for upload` 步驟印出的摘要或上傳的結果檔：測試步驟 JSON 的 `testFailures` 可能是空的。
     - 本機綠時，用 CI log 的 `simulatorId` 那台裝置和同一組 `-only-testing`／`-skip-testing` 重現。
-- **每個 snapshot 測試用 `TestDependencies.withFixedNow { ... }` 包住 view 建構與 `assertSnapshot`**，注入固定 `\.date`；測試內不直接呼叫 `Date()`。
-    - 畫面不讀時間時 (如開團列表、首頁、分析頁)，改在建構 State 時帶入固定的 `dateContext`，不靠 `withFixedNow` 提供「現在」。
+- **snapshot 測試型別用到會讀時間依賴的 reducer 時標 `@Suite(.dependencies(TestEnvironment.fixDateEnvironment))`**，測試內不直接呼叫 `Date()`；`Store` 只用 `EmptyReducer`、畫面不讀時間依賴的型別不標 (實跑兩次都通過才算不需要)。
+    - 畫面不讀時間時 (如開團列表)，改在建構 State 時帶入固定的 `dateContext`，不靠 trait 提供「現在」；型別內有讀時間的 reducer 時仍要標 trait (如首頁、分析頁的 snapshot)。
     - baseline 在 `BuyLedgerTests/SnapshotTests/__Snapshots__/<測試檔名>/`：目錄跟著呼叫 `assertSnapshot` 的測試檔名 (如 `SnapshotOrdersTests.swift` 對應 `SnapshotOrdersTests/`)；拆檔或搬移測試時基準圖要連同目錄一起搬、不重錄，沒跟著搬會被當成缺少基準圖。record 流程見 `apps/ios/README.md`。
     - 新增 `Snapshot<X>Tests` 時在 `.github/workflows/ci.yml` 補一條 `-skip-testing:BuyLedgerTests/Snapshot<X>Tests`：CI 逐一列名略過快照，漏加的類別會在 CI 執行。
     - 尺寸以各測試的 `.frame` 為準：iPhone 直向 393×852 (長頁面用 393×1800)、iPad 全螢幕寬版 1024×768、大尺寸 iPhone 橫向 956×440 (要露出下方卡片時只加高，如分析頁 956×1000)。
     - 輔助字級的元件快照以頁面實際內容寬度渲染 (393 扣左右頁面邊距為 361)：元件以整個 393 寬渲染會比實機寬，抓不到金額斷字 (參考 `SnapshotOrderDetailTests` 的 361 寬案例)；長頁快照的高度要確認待驗的列真的入鏡。
-    - 離屏 snapshot 在 956×440 這類矮尺寸不會套上 `blReadableScrollContent` 的邊距 (同畫面 956×768 會套；等待後再拍也不變)，實機與 rendered 量測測試會套：閱讀寬度以 `BLReadableScrollContentLayoutTests` 與 UI 量測驗，不以矮尺寸 snapshot 判斷。
+    - 離屏 snapshot 中有工具列項目的畫面，導覽列下方比實機多一段空白，部分工具列圖示畫成白色 (實機正常)：工具列配色與內容的垂直位置以實機或 UI 量測為準；待驗的列被推出畫面時只加高 `.frame`，不改畫面。
     - 完整 `OrdersView` 在 393 寬會收合 `NavigationSplitView`，`.image`、`drawHierarchyInKeyWindow` 與 `.wait` 都錄成整張白圖：收合版拍 `OrdersCompactView` 包 `NavigationStack`；錄製後要目視內容，檔案大小看不出是否空白。
-    - 訂單寬版清單欄拍 `OrdersRegularListContent` 320×768，包 `NavigationStack` 後渲染；離屏渲染畫不出工具列項目，工具列與欄位組合由 UI 測試守，snapshot 只守欄內內容。大尺寸 iPhone 橫向 (956×440) 例外，拍完整 `OrdersView`，守分欄與精簡篩選。
+    - 訂單寬版清單欄拍 `OrdersRegularListContent` 320×768，包 `NavigationStack` 後渲染；離屏渲染的工具列與實機不同 (見上方)，工具列與欄位組合由 UI 測試守，snapshot 只守欄內內容。大尺寸 iPhone 橫向 (956×440) 例外，拍完整 `OrdersView`，守分欄與精簡篩選。
         - 詳情欄不拍：內容與 iPhone 推入詳情是同一份程式碼 (`OrderDetailView`)，由 iPhone 詳情截圖守；多拍一張只會讓每次調整詳情內容多重錄一張。
     - 以 sheet 內容 View 為拍攝對象時 (如 `OrderFilterSheet`、`OrderCategoryPickerSheet`) 用 `.image(drawHierarchyInKeyWindow: true)`：離屏渲染的 `.image` 會錄成整張白圖；錄製後逐張目視確認不是空白 (參考 `SnapshotOrderFilterEmptyStatesTests`)。
     - 依尺寸分類分流的畫面 (`OrdersView`) 連窄版 snapshot 也要同時注入 `.environment(\.horizontalSizeClass, …)` 與 `.environment(\.verticalSizeClass, …)`：iPhone 直向是水平 `.compact`、垂直 `.regular`，寬版是兩者都 `.regular`，iPhone 橫向是水平 `.regular`、垂直 `.compact`；只注入水平會落到 snapshot host 預設的垂直尺寸分類。
 - **執行前的模擬器外觀設定見 `apps/ios/CLAUDE.md`；含 `.borderedProminent` 工具列按鈕的畫面的渲染方式見 `ios-design-system.md`**。
 - **編輯表單 (訂單、開團) 逐區段拍攝，含系統 `DatePicker` 的區段不拍**：compact `DatePicker` 的日期膠囊會隨真實時間在數字、年月日與折成兩行之間切換，注入時間控制不到，整張表單的基準圖只在部分時段成立。
     - 區段以 `SnapshotSectionView` 放進分組 `Form` 單獨渲染 (它持有 `@FocusState`，供需要焦點綁定的區段建立)，以 `.image(drawHierarchyInKeyWindow: true)` 拍攝：離屏渲染畫不出系統分段控制的選取狀態。
-    - 含 `DatePicker` 的區段改由單元測試守它顯示的值 (如 `OrderEditDraftOperationsTests`)、UI 測試守日期列與 App 自己格式化的時間戳 (`OrderEditDateRowUITests`、`CampaignEditDateRowUITests`)。
+    - 含 `DatePicker` 的區段改由單元測試守它顯示的值 (如 `OrderEditFeatureDatesTests`)、UI 測試守日期列與 App 自己格式化的時間戳 (`OrderEditDateRowUITests`、`CampaignEditDateRowUITests`)。
     - 每條 snapshot 只比對一張參考圖，不以替代圖接受不符。
 - **完整回歸偶發的 snapshot mismatch 先按已知雜訊處理**：目前已知測試為 `ordersCompactView_多選模式_顯示勾選與工具列`。
     - **像素型**徵狀是肉眼完全相同、差異只在導覽列區域且最大單通道差值個位數；判斷方式是用 PIL 比對 `ImageChops.difference` 的 bbox 與最大差值。

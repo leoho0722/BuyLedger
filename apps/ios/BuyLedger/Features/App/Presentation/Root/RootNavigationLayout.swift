@@ -46,7 +46,7 @@ struct RootNavigationLayout: View {
             ) {
                 destination(for: .orders)
             }
-            .badge(SidebarBadgeCounts.activeOrderCount(orders: store.orders.orders))
+            .badge(store.activeOrderCount)
             .accessibilityIdentifier(BLAccessibilityID.Root.tab(.orders))
 
             Tab(
@@ -92,28 +92,19 @@ private extension RootNavigationLayout {
     func destination(for tab: RootTab) -> some View {
         switch tab {
         case .dashboard:
-            DashboardView(
-                store: store.scope(state: \.dashboard, action: \.dashboard),
-                language: language
-            )
+            DashboardView(store: store.scope(\.dashboard, action: \.dashboard), language: language)
 
         case .orders:
-            OrdersView(store: store.scope(state: \.orders, action: \.orders), language: language)
+            OrdersView(store: store.scope(\.orders, action: \.orders), language: language)
 
         case .campaigns:
-            CampaignView(
-                store: store.scope(state: \.campaigns, action: \.campaigns),
-                language: language
-            )
+            CampaignView(store: store.scope(\.campaigns, action: \.campaigns), language: language)
 
         case .insights:
-            InsightsView(
-                store: store.scope(state: \.insights, action: \.insights),
-                language: language
-            )
+            InsightsView(store: store.scope(\.insights, action: \.insights), language: language)
 
         case .more:
-            MoreView(store: store.scope(state: \.more, action: \.more), language: language)
+            MoreView(store: store.scope(\.more, action: \.more), language: language)
         }
     }
 

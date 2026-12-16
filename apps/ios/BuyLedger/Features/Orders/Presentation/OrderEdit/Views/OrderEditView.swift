@@ -21,7 +21,7 @@ struct OrderEditView: View {
 
     // MARK: - Body
 
-    /// 組合十個表單區段、導覽與畫面層級的互動
+    /// 組合十一個表單區段、導覽與畫面層級的互動
     var body: some View {
         NavigationStack(path: pickerPath) {
             Form {
@@ -47,7 +47,7 @@ struct OrderEditView: View {
         }
         // 有未儲存變更時阻擋下滑關閉，取消鍵交由 reducer 呈現捨棄確認
         .interactiveDismissDisabled(store.isDirty)
-        .alert($store.scope(state: \.discardConfirmation, action: \.discardConfirmation))
+        .alert($store.scope(\.destination?.alert, action: \.destination.alert))
     }
 }
 
@@ -55,7 +55,7 @@ struct OrderEditView: View {
 
 private extension OrderEditView {
 
-    /// 保留既有視覺順序的十個表單區段
+    /// 依視覺順序排列的十一個表單區段，手續費區沒有費用時不顯示
     @ViewBuilder
     var formSections: some View {
         OrderEditBasicSection(store: store, focusedField: $focusedField)
@@ -70,11 +70,13 @@ private extension OrderEditView {
 
         OrderEditFeesSection(store: store, focusedField: $focusedField)
 
+        OrderEditOtherCostsSection(store: store, focusedField: $focusedField)
+
         OrderEditItemsSection(store: store, focusedField: $focusedField)
 
         OrderEditNotesSection(notes: $store.draft.notes, focusedField: $focusedField)
 
-        OrderEditPhotosSection(store: store.scope(state: \.photos, action: \.photos))
+        OrderEditPhotosSection(store: store.scope(\.photos, action: \.photos))
 
         OrderEditOriginalSection(original: store.original)
     }
@@ -126,14 +128,9 @@ private extension OrderEditView {
 
 private extension OrderEditView {
 
-    /// 只負責選項清單、選擇器路由與選取請求的子 store
-    var pickerStore: StoreOf<OrderEditPickersFeature> {
-        store.scope(state: \.pickers, action: \.pickers)
-    }
-
     /// 訂單編輯表單的選擇器導覽路徑
     var pickerPath: Binding<[OrderEditPickersFeature.State.PickerRoute]> {
-        @Bindable var bindablePickers = pickerStore
+        @Bindable var bindablePickers = store.scope(\.pickers, action: \.pickers)
         return Binding {
             bindablePickers.pickerRoute.map {
                 [$0]

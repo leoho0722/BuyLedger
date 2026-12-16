@@ -77,6 +77,18 @@ struct OrderStatusTests {
         )
     }
 
+    /// 驗證 `activeStatuses` 只明列已確認、已採購、運送中、部分到貨與已到貨五種狀態
+    @Test
+    func activeStatuses_進行中狀態集合_明列五種狀態() {
+        // Given
+
+        // When
+        let activeStatuses = OrderStatus.activeStatuses
+
+        // Then
+        #expect(activeStatuses == [.confirmed, .purchased, .shipping, .partiallyArrived, .arrived])
+    }
+
     /// 驗證已取貨狀態使用固定的 `pickedUp` 儲存值，避免既有資料無法讀回
     @Test
     func rawValue_已取貨狀態_儲存值為已取貨() {

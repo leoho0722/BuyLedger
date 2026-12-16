@@ -13,6 +13,7 @@ import Testing
 
 /// `OrdersPresentationFeature` 的單元測試，以 TestStore 逐步驗證表單與提示的操作如何送給上層功能
 @MainActor
+@Suite(.dependencies(TestEnvironment.fixDateEnvironment))
 struct OrdersPresentationFeatureDelegateTests {
 
     /// 驗證表單請求存檔時，`delegate.saveRequested` 原樣帶著目前的表單狀態送給上層功能
@@ -23,9 +24,6 @@ struct OrdersPresentationFeatureDelegateTests {
         let initial = OrdersPresentationFeatureTestSupport.makeState(destination: .edit(edit))
         let store = TestStore(initialState: initial) {
             OrdersPresentationFeature()
-        } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
         }
 
         // When
@@ -44,9 +42,6 @@ struct OrdersPresentationFeatureDelegateTests {
         )
         let store = TestStore(initialState: initial) {
             OrdersPresentationFeature()
-        } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
         }
 
         // When
@@ -74,6 +69,131 @@ struct OrdersPresentationFeatureDelegateTests {
         )
     }
 
+    // spectra-scenario: order-editor-options / A payment method added from the picker is accepted by the current source
+    /// 驗證表單請求新增付款方式時，新增請求帶著目前草稿的訂單來源「官網」，讓主檔端一併加入它的接受清單
+    @Test
+    func destination_表單請求新增付款方式_轉送帶目前訂單來源的寫入請求() async {
+        // Given
+        let initial = OrdersPresentationFeatureTestSupport.makeState(
+            destination: .edit(
+                OrdersPresentationFeatureTestSupport.editState(
+                    original: LedgerOrder.fixture(orderSource: "官網")
+                )
+            )
+        )
+        let store = TestStore(initialState: initial) {
+            OrdersPresentationFeature()
+        }
+        let flags = PaymentMethodFlags(
+            isCardless: false,
+            isBankTransfer: true,
+            isCashOnDelivery: false
+        )
+
+        // When
+        await store.send(
+            .destination(
+                .presented(
+                    .edit(
+                        .delegate(
+                            .addOptionRequested(kind: .paymentMethod, name: "街口支付", flags: flags)
+                        )
+                    )
+                )
+            )
+        )
+
+        // Then
+        await store.receive(
+            \.delegate,
+            .optionAddRequested(
+                LookupAdditionRequest(
+                    id: UUID(0),
+                    kind: .paymentMethod,
+                    name: "街口支付",
+                    flags: flags,
+                    orderSourceName: "官網"
+                )
+            )
+        )
+    }
+
+    /// 驗證表單還沒有訂單來源時請求新增付款方式，新增請求不帶訂單來源，主檔端只新增付款方式
+    @Test
+    func destination_尚未選訂單來源時新增付款方式_轉送不帶訂單來源的寫入請求() async {
+        // Given
+        let initial = OrdersPresentationFeatureTestSupport.makeState(
+            destination: .edit(OrdersPresentationFeatureTestSupport.editState())
+        )
+        let store = TestStore(initialState: initial) {
+            OrdersPresentationFeature()
+        }
+
+        // When
+        await store.send(
+            .destination(
+                .presented(
+                    .edit(
+                        .delegate(
+                            .addOptionRequested(kind: .paymentMethod, name: "街口支付", flags: .none)
+                        )
+                    )
+                )
+            )
+        )
+
+        // Then
+        await store.receive(
+            \.delegate,
+            .optionAddRequested(
+                LookupAdditionRequest(
+                    id: UUID(0),
+                    kind: .paymentMethod,
+                    name: "街口支付",
+                    flags: .none
+                )
+            )
+        )
+    }
+
+    /// 驗證表單已有訂單來源時請求新增商品類別，新增請求不帶訂單來源，只有付款方式才需要加入接受清單
+    @Test
+    func destination_有訂單來源時新增商品類別_轉送不帶訂單來源的寫入請求() async {
+        // Given
+        let initial = OrdersPresentationFeatureTestSupport.makeState(
+            destination: .edit(
+                OrdersPresentationFeatureTestSupport.editState(
+                    original: LedgerOrder.fixture(orderSource: "官網")
+                )
+            )
+        )
+        let store = TestStore(initialState: initial) {
+            OrdersPresentationFeature()
+        }
+
+        // When
+        await store.send(
+            .destination(
+                .presented(
+                    .edit(.delegate(.addOptionRequested(kind: .category, name: "香氛", flags: .none)))
+                )
+            )
+        )
+
+        // Then
+        await store.receive(
+            \.delegate,
+            .optionAddRequested(
+                LookupAdditionRequest(
+                    id: UUID(0),
+                    kind: .category,
+                    name: "香氛",
+                    flags: .none
+                )
+            )
+        )
+    }
+
     /// 驗證合併候選完成時，主訂單、副訂單與保留的照片轉成 `mergeCandidatesCompleted` 送給上層功能，由上層計算合併草稿
     @Test
     func destination_合併候選完成_轉送合併候選完成() async {
@@ -85,9 +205,6 @@ struct OrdersPresentationFeatureDelegateTests {
         )
         let store = TestStore(initialState: initial) {
             OrdersPresentationFeature()
-        } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
         }
 
         // When
@@ -115,13 +232,15 @@ struct OrdersPresentationFeatureDelegateTests {
     func destination_確認刪除_清空提示並轉送刪除訂單() async {
         // Given
         let initial = OrdersPresentationFeatureTestSupport.makeState(
-            destination: Self.deleteAlert()
+            destination: .alert(
+                OrdersPresentationFeatureTestSupport.deletionConfirmation(
+                    orderID: "A",
+                    customerName: "A"
+                )
+            )
         )
         let store = TestStore(initialState: initial) {
             OrdersPresentationFeature()
-        } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
         }
 
         // When
@@ -138,13 +257,10 @@ struct OrdersPresentationFeatureDelegateTests {
     func destination_前往開啟設定_清空提示並轉送設定請求() async {
         // Given
         let initial = OrdersPresentationFeatureTestSupport.makeState(
-            destination: Self.aiSettingsAlert()
+            destination: .alert(OrdersPresentationFeatureTestSupport.aiDisabledAlert())
         )
         let store = TestStore(initialState: initial) {
             OrdersPresentationFeature()
-        } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
         }
 
         // When
@@ -154,55 +270,5 @@ struct OrdersPresentationFeatureDelegateTests {
 
         // Then
         await store.receive(\.delegate, .aiSettingsRequested)
-    }
-}
-
-// MARK: - Private Method
-
-private extension OrdersPresentationFeatureDelegateTests {
-
-    /// 建立刪除訂單的確認提示，刪除按鈕帶入訂單識別值 A
-    ///
-    /// - Returns: 帶有確認刪除動作的提示目的地
-    static func deleteAlert() -> OrdersPresentationFeature.Destination.State {
-        .alert(
-            AlertState<OrdersPresentationFeature.Destination.Alert> {
-                TextState("orders.detail.label.deleteOrder")
-            } actions: {
-                ButtonState(role: .destructive, action: .confirmDelete("A")) {
-                    TextState("common.action.button.delete")
-                }
-                ButtonState(role: .cancel) {
-                    TextState("common.action.cancel")
-                }
-            } message: {
-                TextState(
-                    LocalizedStringResource(
-                        "orders.detail.message.deleteUndoneNotice",
-                        defaultValue: "\("A")"
-                    )
-                )
-            }
-        )
-    }
-
-    /// 建立 AI 商品明細摘要未啟用的提示，前往開啟按鈕帶入設定動作
-    ///
-    /// - Returns: 帶有前往設定動作的提示目的地
-    static func aiSettingsAlert() -> OrdersPresentationFeature.Destination.State {
-        .alert(
-            AlertState<OrdersPresentationFeature.Destination.Alert> {
-                TextState("orders.general.label.aiItemSummary")
-            } actions: {
-                ButtonState(role: .cancel) {
-                    TextState("common.action.label.close")
-                }
-                ButtonState(action: .goToAISettings) {
-                    TextState("orders.general.label.openSettings2")
-                }
-            } message: {
-                TextState("orders.general.message.enableAiItem")
-            }
-        )
     }
 }

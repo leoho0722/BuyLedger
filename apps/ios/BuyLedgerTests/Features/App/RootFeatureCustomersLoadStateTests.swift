@@ -13,22 +13,20 @@ import Testing
 
 /// `RootFeature` 的單元測試，以 TestStore 驗證訂單載入結果同步到更多頁與已推入的客戶頁
 @MainActor
+@Suite(.dependencies(TestEnvironment.fixDateEnvironment))
 struct RootFeatureCustomersLoadStateTests {
 
     /// 驗證訂單讀取失敗時，更多頁投影與已推入的客戶頁在同次回應中讀到相同的失敗原因
     @Test
     func orders_訂單讀取失敗_已推入客戶頁同步失敗狀態() async {
         // Given
-        let initial = Self.makeInitialState()
+        let initial = makeInitialState()
         let error = PersistenceError.fetchFailed(
-            underlying: TestDependencies.makeUnderlyingError(message: "orders")
+            underlying: TestErrors.makeUnderlyingError(message: "orders")
         )
         let outcome = OrdersLoadFeature.Outcome(orders: .failure(error))
         let store = TestStore(initialState: initial) {
             RootFeature()
-        } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
         }
 
         // When
@@ -63,13 +61,10 @@ struct RootFeatureCustomersLoadStateTests {
     @Test
     func orders_訂單讀取成功_已推入客戶頁同步已載入狀態() async {
         // Given
-        let initial = Self.makeInitialState()
+        let initial = makeInitialState()
         let outcome = OrdersLoadFeature.Outcome(orders: .success([]))
         let store = TestStore(initialState: initial) {
             RootFeature()
-        } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
         }
 
         // When
@@ -103,7 +98,7 @@ private extension RootFeatureCustomersLoadStateTests {
     /// 以既有隔離 helper 建立訂單載入中且客戶頁已推入的根狀態，兩份唯讀投影均指向更多頁來源
     ///
     /// - Returns: 訂單載入中、客戶頁元素識別值為 0 的獨立根狀態
-    static func makeInitialState() -> RootFeature.State {
+    func makeInitialState() -> RootFeature.State {
         RootFeatureTestSupport.makeIsolatedRootState {
             var state = RootFeature.State()
             state.orders.load.$isLoading.withLock {

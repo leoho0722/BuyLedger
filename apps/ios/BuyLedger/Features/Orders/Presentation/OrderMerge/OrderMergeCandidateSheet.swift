@@ -36,7 +36,7 @@ struct OrderMergeCandidateSheet: View {
                     photoSelectionStep
                 }
         }
-        .alert($store.scope(state: \.photoLoadFailureAlert, action: \.photoLoadFailureAlert))
+        .alert($store.scope(\.destination?.alert, action: \.destination.alert))
     }
 }
 

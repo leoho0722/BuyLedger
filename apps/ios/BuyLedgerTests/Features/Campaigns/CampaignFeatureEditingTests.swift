@@ -16,14 +16,12 @@ import Testing
 struct CampaignFeatureEditingTests {
 
     /// 驗證按下新增開團時開啟新表單，提醒時間預設為當天上午 9 點 (以注入的曆法計算)
-    @Test
+    @Test(.dependencies(TestEnvironment.fixDateEnvironment))
     func list_點選新增開團_呈現空白表單() async {
         // Given
         let store = TestStore(initialState: CampaignFeature.State()) {
             CampaignFeature()
         } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
             $0.uuid = .incrementing
         }
 
@@ -35,7 +33,7 @@ struct CampaignFeatureEditingTests {
             $0.presentation.destination = .edit(
                 CampaignEditFeature.State(
                     id: UUID(0),
-                    currentDate: TestDependencies.fixedNow,
+                    currentDate: TestEnvironment.fixedNow,
                     reminderTimestamp: Date(timeIntervalSince1970: 1_777_539_600)
                 )
             )
@@ -49,7 +47,7 @@ struct CampaignFeatureEditingTests {
     /// 驗證點選編輯時，表單帶入開團的名稱、結單日與狀態；有提醒連結時開啟提醒並沿用連結時間，沒有時關閉提醒並取結單日上午 9 點
     ///
     /// - Parameter hasReminder: 開團是否已有提醒連結
-    @Test(arguments: [false, true])
+    @Test(.dependencies(TestEnvironment.fixDateEnvironment), arguments: [false, true])
     func list_點選編輯開團_表單帶入原資料與提醒設定(hasReminder: Bool) async {
         // Given
         let campaign = Campaign.fixture(
@@ -77,15 +75,13 @@ struct CampaignFeatureEditingTests {
         let expected = CampaignEditFeature.State(
             original: campaign,
             id: UUID(0),
-            currentDate: TestDependencies.fixedNow,
+            currentDate: TestEnvironment.fixedNow,
             isReminderWanted: hasReminder,
             reminderTimestamp: hasReminder ? timestamp : defaultTimestamp
         )
         let store = TestStore(initialState: initial) {
             CampaignFeature()
         } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
             $0.uuid = .incrementing
         }
 

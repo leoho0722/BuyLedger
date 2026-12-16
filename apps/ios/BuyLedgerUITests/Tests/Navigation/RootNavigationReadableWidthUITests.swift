@@ -14,17 +14,8 @@ final class RootNavigationReadableWidthUITests: BLUITestCase {
 
     // MARK: - Properties
 
-    /// 商品類別列的最大閱讀寬度字面值 (單位：pt)
-    private static let categoryReadableWidth: CGFloat = 640
-
-    /// 設定列的最大閱讀寬度字面值 (單位：pt)
-    private static let settingsReadableWidth: CGFloat = 680
-
     /// 閱讀欄兩側各自預留的最低空間字面值 (單位：pt)
-    private static let minimumReadableSideMargin: CGFloat = 40
-
-    /// 幾何量測容許誤差 (單位：pt)
-    private static let frameTolerance: CGFloat = 1
+    private let minimumReadableSideMargin: CGFloat = 40
 
     /// 驗證更多頁開啟商品類別後，詳情欄寬於 640 pt 閱讀寬度與兩側邊距，列寬為 640 pt 且置中
     ///
@@ -32,26 +23,28 @@ final class RootNavigationReadableWidthUITests: BLUITestCase {
     /// - Note: 只在 regular 根導覽執行，收合版會略過
     func testEntrySelected_寬版開啟商品類別_內容限寬並置中() throws {
         // Given
+        // 商品類別列的最大閱讀寬度字面值 (單位：pt)
+        let categoryReadableWidth: CGFloat = 640
         let app = try launchRegularLandscapeApp()
         try showMoreWithCollapsedSidebar(in: app)
         let moreRoot = moreEntryList(in: app)
 
         // When
-        let lookup = try LookupManagementScreen.open(.categories, in: app)
+        let lookup = try LookupManagementScreen(app: app).open(.categories)
 
         // Then
         try requireDetailColumnRoom(
             leadingColumn: moreRoot,
             window: app.windows.firstMatch,
-            readableWidth: Self.categoryReadableWidth,
-            minimumSideMargin: Self.minimumReadableSideMargin,
+            readableWidth: categoryReadableWidth,
+            minimumSideMargin: minimumReadableSideMargin,
             context: "商品類別詳情欄",
             app: app
         )
         try assertCenteredRow(
             lookup.itemRow(named: "美妝"),
             leadingColumn: moreRoot,
-            expectedWidth: Self.categoryReadableWidth,
+            expectedWidth: categoryReadableWidth,
             context: "商品類別列",
             app: app
         )
@@ -63,26 +56,28 @@ final class RootNavigationReadableWidthUITests: BLUITestCase {
     /// - Note: 只在 regular 根導覽執行，收合版會略過
     func testEntrySelected_寬版開啟設定_內容限寬並置中() throws {
         // Given
+        // 設定列的最大閱讀寬度字面值 (單位：pt)
+        let settingsReadableWidth: CGFloat = 680
         let app = try launchRegularLandscapeApp()
         try showMoreWithCollapsedSidebar(in: app)
         let moreRoot = moreEntryList(in: app)
 
         // When
-        let settings = try SettingsScreen.open(in: app)
+        let settings = try SettingsScreen(app: app).open()
 
         // Then
         try requireDetailColumnRoom(
             leadingColumn: moreRoot,
             window: app.windows.firstMatch,
-            readableWidth: Self.settingsReadableWidth,
-            minimumSideMargin: Self.minimumReadableSideMargin,
+            readableWidth: settingsReadableWidth,
+            minimumSideMargin: minimumReadableSideMargin,
             context: "設定詳情欄",
             app: app
         )
         try assertCenteredRow(
             settings.defaultCurrencyRow,
             leadingColumn: moreRoot,
-            expectedWidth: Self.settingsReadableWidth,
+            expectedWidth: settingsReadableWidth,
             context: "設定預設幣別列",
             app: app
         )
@@ -199,6 +194,8 @@ private extension RootNavigationReadableWidthUITests {
         context: String,
         app: XCUIApplication
     ) throws(UITestError) {
+        // 幾何量測容許誤差 (單位：pt)
+        let frameTolerance: CGFloat = 1
         let rowFrame = try requireHittableFrame(of: row, in: app, context: context)
         let leadingFrame = try requireValidFrame(of: leadingColumn, in: app, context: "更多入口清單欄")
         let windowFrame = try requireValidFrame(
@@ -214,17 +211,17 @@ private extension RootNavigationReadableWidthUITests {
             """
 
         try requireCondition(
-            abs(rowFrame.width - expectedWidth) <= Self.frameTolerance,
+            abs(rowFrame.width - expectedWidth) <= frameTolerance,
             in: app,
             "\(context) 寬度應為 \(expectedWidth) pt，實際 \(rowFrame.width) pt\n\(diagnostics)"
         )
         try requireCondition(
-            leadingGap >= -Self.frameTolerance && trailingGap >= -Self.frameTolerance,
+            leadingGap >= -frameTolerance && trailingGap >= -frameTolerance,
             in: app,
             "\(context) 應完整位於入口欄與視窗右緣之間\n\(diagnostics)"
         )
         try requireCondition(
-            abs(leadingGap - trailingGap) <= Self.frameTolerance,
+            abs(leadingGap - trailingGap) <= frameTolerance,
             in: app,
             "\(context) 左右間距應相等\n\(diagnostics)"
         )

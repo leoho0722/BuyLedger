@@ -21,7 +21,7 @@ struct OrderMergeFeaturePhotoSelectionTests {
         // Given
         let primary = OrderMergeFeatureTestSupport.makeOrder(id: "O1", status: .shipping)
         let secondary = OrderMergeFeatureTestSupport.makeOrder(id: "O2", status: .purchased)
-        let initialState = Self.makePhotoStepState(
+        let initialState = makePhotoStepState(
             primary: primary,
             secondary: secondary,
             selectedPhotoIndices: [0, 1, 2, 3, 4]
@@ -51,7 +51,7 @@ struct OrderMergeFeaturePhotoSelectionTests {
         // Given
         let primary = OrderMergeFeatureTestSupport.makeOrder(id: "O1", status: .shipping)
         let secondary = OrderMergeFeatureTestSupport.makeOrder(id: "O2", status: .purchased)
-        let initialState = Self.makePhotoStepState(
+        let initialState = makePhotoStepState(
             primary: primary,
             secondary: secondary,
             selectedPhotoIndices: [1, 2, 3, 4, 6]
@@ -73,7 +73,7 @@ struct OrderMergeFeaturePhotoSelectionTests {
         // Given
         let primary = OrderMergeFeatureTestSupport.makeOrder(id: "O1", status: .shipping)
         let secondary = OrderMergeFeatureTestSupport.makeOrder(id: "O2", status: .purchased)
-        let initialState = Self.makePhotoStepState(
+        let initialState = makePhotoStepState(
             primary: primary,
             secondary: secondary,
             selectedPhotoIndices: [0, 1, 2, 3, 4]
@@ -97,7 +97,7 @@ struct OrderMergeFeaturePhotoSelectionTests {
         // Given
         let primary = OrderMergeFeatureTestSupport.makeOrder(id: "O1", status: .shipping)
         let secondary = OrderMergeFeatureTestSupport.makeOrder(id: "O2", status: .purchased)
-        let initialState = Self.makePhotoStepState(
+        let initialState = makePhotoStepState(
             primary: primary,
             secondary: secondary,
             selectedPhotoIndices: [1, 2, 3, 4]
@@ -122,7 +122,7 @@ struct OrderMergeFeaturePhotoSelectionTests {
         let primary = OrderMergeFeatureTestSupport.makeOrder(id: "O1", status: .shipping)
         let secondary = OrderMergeFeatureTestSupport.makeOrder(id: "O2", status: .purchased)
         let expectedKept = [Data([1]), Data([3]), Data([4]), Data([6]), Data([7])]
-        let initialState = Self.makePhotoStepState(
+        let initialState = makePhotoStepState(
             primary: primary,
             secondary: secondary,
             selectedPhotoIndices: [0, 2, 3, 5, 6]
@@ -157,7 +157,7 @@ private extension OrderMergeFeaturePhotoSelectionTests {
     ///   - secondary: 已選定的副訂單
     ///   - selectedPhotoIndices: 目前勾選的照片位置
     /// - Returns: 照片挑選步驟的狀態
-    static func makePhotoStepState(
+    func makePhotoStepState(
         primary: LedgerOrder,
         secondary: LedgerOrder,
         selectedPhotoIndices: Set<Int>
@@ -168,7 +168,7 @@ private extension OrderMergeFeaturePhotoSelectionTests {
             OrderMergeFeature.State(
                 primary: primary,
                 orders: [primary, secondary],
-                dateContext: OrderMergeFeatureTestSupport.fixedDateContext
+                dateContext: OrderMergeFeatureTestSupport.fixedDateContext()
             )
         }
         state.step = .selectPhotos

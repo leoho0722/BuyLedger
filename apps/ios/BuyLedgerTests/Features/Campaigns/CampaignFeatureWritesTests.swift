@@ -15,7 +15,7 @@ import Testing
 struct CampaignFeatureWritesTests {
 
     /// 驗證確認結團後，結算日期寫入成功才套用到清單，開團狀態維持不變
-    @Test
+    @Test(.dependencies(TestEnvironment.fixDateEnvironment))
     func presentation_確認結算開團_記錄結算日期且不改狀態() async {
         // Given
         let campaign = Campaign.fixture(
@@ -28,7 +28,7 @@ struct CampaignFeatureWritesTests {
         initial.$campaigns.withLock {
             $0 = [campaign]
         }
-        initial.presentation.destination = CampaignFeatureTestSupport.settleAlert(
+        initial.presentation.destination = CampaignPresentationFeatureTestSupport.settleAlert(
             id: "C1",
             name: "團"
         )
@@ -37,7 +37,6 @@ struct CampaignFeatureWritesTests {
         let store = TestStore(initialState: initial) {
             CampaignFeature()
         } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
             $0.campaignService.saveCampaign = { savedCampaign in
                 savedCampaigns.withValue {
                     $0.append(savedCampaign)
@@ -53,7 +52,7 @@ struct CampaignFeatureWritesTests {
         // Then
         await store.receive(\.presentation.delegate.settleConfirmed, "C1") {
             $0.$campaigns.withLock {
-                $0[0].settledDate = TestDependencies.fixedNow
+                $0[0].settledDate = TestEnvironment.fixedNow
             }
         }
         await store.receive(\.writes.settleRequested)
@@ -61,7 +60,7 @@ struct CampaignFeatureWritesTests {
         #expect(store.state.campaigns[0].status == .closed, "結團不應改變狀態")
         await store.finish()
         var expectedCampaign = campaign
-        expectedCampaign.settledDate = TestDependencies.fixedNow
+        expectedCampaign.settledDate = TestEnvironment.fixedNow
         #expect(savedCampaigns.value == [expectedCampaign])
     }
 
@@ -79,7 +78,7 @@ struct CampaignFeatureWritesTests {
         initial.$campaigns.withLock {
             $0 = [campaign]
         }
-        initial.presentation.destination = CampaignFeatureTestSupport.deletionAlert(
+        initial.presentation.destination = CampaignPresentationFeatureTestSupport.deletionAlert(
             id: "C1",
             name: "團"
         )

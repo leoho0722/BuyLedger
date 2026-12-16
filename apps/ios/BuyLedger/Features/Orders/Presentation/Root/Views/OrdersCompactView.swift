@@ -36,16 +36,16 @@ private extension OrdersCompactView {
 
     /// 訂單清單與搜尋、工具列
     var navigationContent: some View {
-        @Bindable var listStore = store.scope(state: \.list, action: \.list)
+        @Bindable var listStore = store.scope(\.list, action: \.list)
         let snapshot = listStore.state.listSnapshot()
-        let sections = OrdersListQuery.dateSections(
-            orders: snapshot.orders,
-            context: listStore.dateContext,
-            locale: locale
-        )
+        let sections = listStore.state.dateSections(of: snapshot.orders, locale: locale)
         let selection: Binding<LedgerOrder.ID?>? = listStore.isSelecting
             ? nil
-            : detailSelectionBinding
+            : Binding {
+                store.selectedOrderID
+            } set: {
+                store.send(.view(.detailSelectionChanged($0)))
+            }
 
         return OrdersCompactListView(store: listStore, sections: sections, selection: selection)
             .task {
@@ -59,26 +59,13 @@ private extension OrdersCompactView {
             .navigationBarTitleDisplayMode(.large)
             .toolbar {
                 OrdersToolbarContent(
-                    isAllFilteredSelected: snapshot.isAllSelected,
                     filteredIDs: snapshot.ids,
+                    isAllFilteredSelected: snapshot.isAllSelected,
                     store: listStore
                 )
             }
             .alert(OrdersView.alertBinding(store: store, isDetail: false))
-    }
-}
-
-// MARK: - Private Method
-
-private extension OrdersCompactView {
-
-    /// 將原生清單選取讀寫轉送到唯一詳情 `path`
-    var detailSelectionBinding: Binding<LedgerOrder.ID?> {
-        Binding {
-            store.selectedOrderID
-        } set: {
-            store.send(.view(.detailSelectionChanged($0)))
-        }
+            .alert(OrdersView.noticeAlertBinding(store: store, isDetail: false))
     }
 }
 

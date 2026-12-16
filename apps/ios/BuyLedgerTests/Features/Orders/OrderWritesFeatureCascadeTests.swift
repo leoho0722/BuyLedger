@@ -17,7 +17,7 @@ struct OrderWritesFeatureCascadeTests {
     // MARK: - Properties
 
     /// 不參與操作的另一筆訂單
-    private static let other = OrderWritesFeatureTestSupport.other
+    private let other = OrderWritesFeatureTestSupport.other()
 
     /// 驗證刪除開團時，訂單上該開團的歸屬被移除且名稱前後空白先去除，其他開團與其他訂單保留不變，共用清單於送出請求時同步更新
     @Test
@@ -25,7 +25,7 @@ struct OrderWritesFeatureCascadeTests {
         // Given
         let original = LedgerOrder.fixture(id: "O1", campaignNames: ["舊團", "其他團"])
         let expected = LedgerOrder.fixture(id: "O1", campaignNames: ["其他團"])
-        let initial = OrderWritesFeatureTestSupport.makeCascadeState(orders: [original, Self.other])
+        let initial = OrderWritesFeatureTestSupport.makeCascadeState(orders: [original, other])
         let store = TestStore(initialState: initial) {
             OrderWritesFeature()
         }
@@ -33,14 +33,14 @@ struct OrderWritesFeatureCascadeTests {
         // When
         await store.send(.cascadeRequested(.campaignDeleted(" \n舊團 \t"))) {
             $0.$orders.withLock {
-                $0 = [expected, Self.other]
+                $0 = [expected, other]
             }
         }
 
         // Then
         await store.finish()
-        #expect(initial.orders == [expected, Self.other])
-        #expect(store.state.orders == [expected, Self.other])
+        #expect(initial.orders == [expected, other])
+        #expect(store.state.orders == [expected, other])
     }
 
     /// 驗證開團改名時，訂單上的舊名替換為新名 (名稱前後空白先去除)，其他開團與其他訂單保留不變
@@ -49,7 +49,7 @@ struct OrderWritesFeatureCascadeTests {
         // Given
         let original = LedgerOrder.fixture(id: "O1", campaignNames: ["舊團", "其他團"])
         let expected = LedgerOrder.fixture(id: "O1", campaignNames: ["新團", "其他團"])
-        let initial = OrderWritesFeatureTestSupport.makeCascadeState(orders: [original, Self.other])
+        let initial = OrderWritesFeatureTestSupport.makeCascadeState(orders: [original, other])
         let store = TestStore(initialState: initial) {
             OrderWritesFeature()
         }
@@ -57,14 +57,14 @@ struct OrderWritesFeatureCascadeTests {
         // When
         await store.send(.cascadeRequested(.campaignRenamed(from: " 舊團 ", to: " 新團 "))) {
             $0.$orders.withLock {
-                $0 = [expected, Self.other]
+                $0 = [expected, other]
             }
         }
 
         // Then
         await store.finish()
-        #expect(initial.orders == [expected, Self.other])
-        #expect(store.state.orders == [expected, Self.other])
+        #expect(initial.orders == [expected, other])
+        #expect(store.state.orders == [expected, other])
     }
 
     /// 驗證主檔改名時，只替換指定種類的欄位，其他種類中同名的值保持不變
@@ -118,7 +118,7 @@ struct OrderWritesFeatureCascadeTests {
                 reconciliationStatus: "新名"
             )
         }
-        let initial = OrderWritesFeatureTestSupport.makeCascadeState(orders: [original, Self.other])
+        let initial = OrderWritesFeatureTestSupport.makeCascadeState(orders: [original, other])
         let store = TestStore(initialState: initial) {
             OrderWritesFeature()
         }
@@ -127,14 +127,14 @@ struct OrderWritesFeatureCascadeTests {
         // When
         await store.send(.cascadeRequested(.lookupItemRenamed(kind: kind, rename: rename))) {
             $0.$orders.withLock {
-                $0 = [expected, Self.other]
+                $0 = [expected, other]
             }
         }
 
         // Then
         await store.finish()
-        #expect(initial.orders == [expected, Self.other])
-        #expect(store.state.orders == [expected, Self.other])
+        #expect(initial.orders == [expected, other])
+        #expect(store.state.orders == [expected, other])
     }
 
     /// 驗證開團改名的舊名或新名去除空白後為空，或兩者相同時，訂單保持原樣不被改寫
@@ -148,7 +148,7 @@ struct OrderWritesFeatureCascadeTests {
     func cascadeRequested_開團改名無效或未變_保留訂單(testCase: CampaignRenameCase) async {
         // Given
         let original = LedgerOrder.fixture(id: "O1", campaignNames: ["舊團", "其他團"])
-        let initial = OrderWritesFeatureTestSupport.makeCascadeState(orders: [original, Self.other])
+        let initial = OrderWritesFeatureTestSupport.makeCascadeState(orders: [original, other])
         let store = TestStore(initialState: initial) {
             OrderWritesFeature()
         }
@@ -158,7 +158,7 @@ struct OrderWritesFeatureCascadeTests {
 
         // Then
         await store.finish()
-        #expect(initial.orders == [original, Self.other])
+        #expect(initial.orders == [original, other])
     }
 }
 

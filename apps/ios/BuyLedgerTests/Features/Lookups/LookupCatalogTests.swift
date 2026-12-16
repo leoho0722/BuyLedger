@@ -5,11 +5,12 @@
 //  Created by Leo Ho on 2026/8/1.
 //
 
+import Foundation
 import Testing
 
 @testable import BuyLedger
 
-/// `LookupCatalog` 的單元測試，涵蓋新增、移除、改名與旗標查詢規則
+/// `LookupCatalog` 的單元測試，涵蓋付款方式旗標查詢與逐種類替換規則
 struct LookupCatalogTests {
 
     // MARK: - Properties
@@ -21,19 +22,19 @@ struct LookupCatalogTests {
         isCashOnDelivery: false
     )
 
-    /// 只含無卡旗標的付款方式旗標
-    private static let cardlessFlags = PaymentMethodFlags(
-        isCardless: true,
-        isBankTransfer: false,
-        isCashOnDelivery: false
-    )
-
     /// 規格範例表列出的三種付款方式旗標查詢情境
     private static let paymentMethodFlagLookupExamples: [PaymentMethodFlagLookupExample] = [
         PaymentMethodFlagLookupExample(
             entries: [
                 PaymentMethodInfo(name: "匯款", flags: Self.bankTransferFlags),
-                PaymentMethodInfo(name: "匯款", flags: Self.cardlessFlags),
+                PaymentMethodInfo(
+                    name: "匯款",
+                    flags: PaymentMethodFlags(
+                        isCardless: true,
+                        isBankTransfer: false,
+                        isCashOnDelivery: false
+                    )
+                ),
             ],
             name: "匯款",
             expectedFlags: Self.bankTransferFlags
@@ -50,7 +51,7 @@ struct LookupCatalogTests {
         ),
     ]
 
-    /// 四種主檔各自替換時的預期結果，只有指定種類更新，其餘清單保留舊值
+    /// 各類主檔替換時的預期結果，只有指定種類更新，其餘清單保留舊值
     private static let replaceItemsScenarios: [ReplaceItemsScenario] = [
         ReplaceItemsScenario(
             kind: .orderSource,
@@ -82,183 +83,6 @@ struct LookupCatalogTests {
         ),
     ]
 
-    /// 驗證只有名稱的主檔已有一個項目時，再新增另一個名稱，兩者依繁體中文排序呈現
-    ///
-    /// - Parameter kind: 要測試的主檔種類
-    @Test(arguments: [LookupKind.orderSource, .category, .reconciliationStatus])
-    func add_只有名稱的種類_依本地排序插入(kind: LookupKind) {
-        // Given
-        var catalog = LookupCatalog()
-        catalog.add(name: "蘋果", kind: kind)
-
-        // When
-        catalog.add(name: "香蕉", kind: kind)
-
-        // Then
-        #expect(catalog.names(for: kind) == ["香蕉", "蘋果"])
-    }
-
-    /// 驗證只有名稱的主檔沒有項目時，新增只有空白的名稱，該種類仍是空清單
-    ///
-    /// - Parameter kind: 要測試的主檔種類
-    @Test(arguments: [LookupKind.orderSource, .category, .reconciliationStatus])
-    func add_空白名稱_不新增項目(kind: LookupKind) {
-        // Given
-        var catalog = LookupCatalog()
-
-        // When
-        catalog.add(name: "   ", kind: kind)
-
-        // Then
-        #expect(catalog.names(for: kind).isEmpty)
-    }
-
-    /// 驗證只有名稱的主檔已有一個項目時，移除後該種類不再包含該項目
-    ///
-    /// - Parameter kind: 要測試的主檔種類
-    @Test(arguments: [LookupKind.orderSource, .category, .reconciliationStatus])
-    func remove_只有名稱的種類_刪除該項目(kind: LookupKind) {
-        // Given
-        var catalog = LookupCatalog()
-        catalog.add(name: "既有", kind: kind)
-
-        // When
-        catalog.remove(name: "既有", kind: kind)
-
-        // Then
-        #expect(catalog.names(for: kind).isEmpty)
-    }
-
-    /// 驗證只有名稱的主檔改名後，目錄只保留新名稱
-    ///
-    /// - Parameter kind: 要測試的主檔種類
-    @Test(arguments: [LookupKind.orderSource, .category, .reconciliationStatus])
-    func rename_只有名稱的種類_以新名稱取代舊名稱(kind: LookupKind) {
-        // Given
-        var catalog = LookupCatalog()
-        catalog.add(name: "舊名", kind: kind)
-
-        // When
-        catalog.rename(from: "舊名", to: "新名", kind: kind)
-
-        // Then
-        #expect(catalog.names(for: kind) == ["新名"])
-    }
-
-    /// 驗證目錄尚無付款方式時，新增帶無卡旗標的付款方式，目錄保存該付款方式與旗標
-    @Test
-    func add_付款方式_保存分類旗標() {
-        // Given
-        var catalog = LookupCatalog()
-
-        // When
-        catalog.add(
-            name: "無卡存款",
-            kind: .paymentMethod,
-            flags: PaymentMethodFlags(
-                isCardless: true,
-                isBankTransfer: false,
-                isCashOnDelivery: false
-            )
-        )
-
-        // Then
-        #expect(
-            catalog.paymentMethods == [
-                PaymentMethodInfo(
-                    name: "無卡存款",
-                    isCardless: true,
-                    isBankTransfer: false,
-                    isCashOnDelivery: false
-                ),
-            ]
-        )
-    }
-
-    /// 驗證目錄已有同名的無旗標付款方式時，以銀行匯款旗標再次新增，目錄只留一筆且採用新旗標
-    @Test
-    func add_付款方式同名_以新旗標覆寫() {
-        // Given
-        var catalog = LookupCatalog()
-        catalog.add(name: "綠界", kind: .paymentMethod, flags: .none)
-
-        // When
-        catalog.add(
-            name: "綠界",
-            kind: .paymentMethod,
-            flags: PaymentMethodFlags(
-                isCardless: false,
-                isBankTransfer: true,
-                isCashOnDelivery: false
-            )
-        )
-
-        // Then
-        #expect(catalog.paymentMethods.count == 1)
-        #expect(catalog.paymentMethods.first?.isBankTransfer == true)
-    }
-
-    /// 驗證目錄已有貨到付款方式時，移除後 `paymentMethods` 為空
-    @Test
-    func remove_付款方式_刪除對應項目() {
-        // Given
-        var catalog = LookupCatalog()
-        catalog.add(
-            name: "orders.list.label.cashDelivery",
-            kind: .paymentMethod,
-            flags: PaymentMethodFlags(
-                isCardless: false,
-                isBankTransfer: false,
-                isCashOnDelivery: true
-            )
-        )
-
-        // When
-        catalog.remove(name: "orders.list.label.cashDelivery", kind: .paymentMethod)
-
-        // Then
-        #expect(catalog.paymentMethods.isEmpty)
-    }
-
-    /// 驗證付款方式改名到已存在的名稱時，合併結果保留新舊兩側任一為真的旗標
-    ///
-    /// - Throws: 合併後付款方式不存在時丟出測試錯誤
-    @Test
-    func rename_付款方式合併_保留任一方為真的旗標() throws {
-        // Given
-        var catalog = LookupCatalog()
-        catalog.add(
-            name: "匯款",
-            kind: .paymentMethod,
-            flags: PaymentMethodFlags(
-                isCardless: false,
-                isBankTransfer: true,
-                isCashOnDelivery: false
-            )
-        )
-        catalog.add(
-            name: "orders.edit.label.bankTransfer",
-            kind: .paymentMethod,
-            flags: PaymentMethodFlags(
-                isCardless: true,
-                isBankTransfer: false,
-                isCashOnDelivery: true
-            )
-        )
-
-        // When
-        catalog.rename(from: "匯款", to: "orders.edit.label.bankTransfer", kind: .paymentMethod)
-
-        // Then
-        #expect(catalog.names(for: .paymentMethod) == ["orders.edit.label.bankTransfer"])
-        let renamed = try #require(
-            catalog.paymentMethods.first { $0.name == "orders.edit.label.bankTransfer" }
-        )
-        #expect(renamed.isCardless)
-        #expect(renamed.isBankTransfer)
-        #expect(renamed.isCashOnDelivery)
-    }
-
     /// 驗證目錄包含重複名稱時，`paymentMethodFlags(named:)` 回傳第一筆同名項目的旗標
     ///
     /// - Parameter example: 目錄內容、查詢名稱與預期旗標
@@ -274,20 +98,20 @@ struct LookupCatalogTests {
         #expect(flags == example.expectedFlags)
     }
 
-    /// 驗證原目錄與新目錄都有四種主檔項目時，`replaceItems(of:from:)` 只替換指定種類，其餘清單保留舊值
+    /// 驗證原目錄與新目錄都有資料時，`replaceItems(of:from:)` 只替換指定種類，其餘清單保留舊值
     ///
-    /// - Parameter scenario: 要替換的主檔種類與替換後四種清單的預期值
+    /// - Parameter scenario: 要替換的目錄種類與替換後各類清單的預期值
     @Test(arguments: LookupCatalogTests.replaceItemsScenarios)
     func replaceItems_指定種類_只更新該種類(scenario: ReplaceItemsScenario) {
         // Given
         var catalog = LookupCatalog(
-            orderSources: ["舊來源"],
+            orderSourceInfos: [.fixture(name: "舊來源")],
             categories: ["舊分類"],
             paymentMethods: [PaymentMethodInfo(name: "舊付款", flags: .none)],
             reconciliationStatuses: ["舊狀態"]
         )
         let fetchedCatalog = LookupCatalog(
-            orderSources: ["新來源"],
+            orderSourceInfos: [.fixture(name: "新來源")],
             categories: ["新分類"],
             paymentMethods: [PaymentMethodInfo(name: "新付款", flags: .none)],
             reconciliationStatuses: ["新狀態"]
@@ -303,32 +127,70 @@ struct LookupCatalogTests {
         #expect(catalog.reconciliationStatuses == scenario.expectedReconciliationStatuses)
     }
 
-    /// 驗證目錄已有舊名稱時，以空白名稱更名，原名稱仍保留
+    /// 驗證替換費用項目時，只更新費用項目清單，訂單來源與商品類別等其餘清單保留舊值
     @Test
-    func rename_新名稱為空白_不更動原項目() {
+    func replaceItems_費用項目_只更新費用項目清單() {
         // Given
-        var catalog = LookupCatalog()
-        catalog.add(name: "舊名", kind: .category)
+        var catalog = LookupCatalog(
+            orderSourceInfos: [.fixture(name: "舊來源")],
+            categories: ["舊分類"],
+            feeItems: [.fixture(name: "舊費用")]
+        )
+        let fetchedCatalog = LookupCatalog(
+            orderSourceInfos: [.fixture(name: "新來源")],
+            categories: ["新分類"],
+            feeItems: [.fixture(name: "新費用")]
+        )
 
         // When
-        catalog.rename(from: "舊名", to: "   ", kind: .category)
+        catalog.replaceItems(of: .feeItem, from: fetchedCatalog)
 
         // Then
-        #expect(catalog.names(for: .category) == ["舊名"])
+        #expect(catalog.feeItems == [.fixture(name: "新費用")])
+        #expect(catalog.orderSources == ["舊來源"])
+        #expect(catalog.categories == ["舊分類"])
     }
 
-    /// 驗證目錄已有一個名稱時，以相同名稱更名，項目保持不變
+    /// 驗證替換訂單來源時，連同各來源的費用與接受的付款方式一起替換，不只替換名稱
     @Test
-    func rename_新名稱與原名稱相同_不更動項目() {
+    func replaceItems_訂單來源_連同費用與接受的付款方式一起替換() {
         // Given
-        var catalog = LookupCatalog()
-        catalog.add(name: "同名", kind: .category)
+        var catalog = LookupCatalog(orderSourceInfos: [.fixture(name: "舊來源")])
+        let configured = OrderSourceInfo.fixture(
+            name: "蝦皮",
+            fees: [FeeItemValue(feeItemName: "平台手續費", value: 5)],
+            acceptedPaymentMethods: [
+                AcceptedPaymentMethod(
+                    paymentMethodName: "信用卡",
+                    fees: [FeeItemValue(feeItemName: "金流手續費", value: 2)]
+                ),
+            ]
+        )
+        let fetchedCatalog = LookupCatalog(orderSourceInfos: [configured])
 
         // When
-        catalog.rename(from: "同名", to: "同名", kind: .category)
+        catalog.replaceItems(of: .orderSource, from: fetchedCatalog)
 
         // Then
-        #expect(catalog.names(for: .category) == ["同名"])
+        #expect(catalog.orderSourceInfos == [configured])
+    }
+
+    /// 驗證訂單來源名稱清單由訂單來源設定衍生，名稱順序與設定清單相同
+    @Test
+    func orderSources_目錄含訂單來源設定_由設定衍生名稱清單並保留順序() {
+        // Given
+        let catalog = LookupCatalog(
+            orderSourceInfos: [
+                .fixture(name: "蝦皮", fees: [FeeItemValue(feeItemName: "平台手續費", value: 5)]),
+                .fixture(name: "IG"),
+            ]
+        )
+
+        // When
+        let orderSources = catalog.orderSources
+
+        // Then
+        #expect(orderSources == ["蝦皮", "IG"])
     }
 }
 
@@ -349,11 +211,11 @@ extension LookupCatalogTests {
         let expectedFlags: PaymentMethodFlags
     }
 
-    /// 一組要替換的主檔種類與替換後四種清單的預期值
+    /// 一組要替換的目錄種類與替換後各類清單的預期值
     struct ReplaceItemsScenario: Sendable {
 
-        /// 要替換的主檔種類
-        let kind: LookupKind
+        /// 要替換的目錄種類
+        let kind: LookupCatalogKind
 
         /// 替換後的訂單來源清單
         let expectedOrderSources: [String]

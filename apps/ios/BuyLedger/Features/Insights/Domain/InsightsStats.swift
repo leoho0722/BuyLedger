@@ -24,7 +24,7 @@ struct InsightsStats: Equatable {
     /// 各分類獲利排行 (由高到低)
     let categories: [InsightsCategory]
 
-    /// 成本結構各區塊，金額為零的區塊不列入
+    /// 成本結構各區塊，固定區塊在前、依名稱排序的費用在後；金額為零的區塊不列入
     let costSegments: [InsightsCostSegment]
 
     /// 全期成本總和
@@ -46,86 +46,39 @@ struct InsightsStats: Equatable {
         calendar: Calendar
     ) {
         let attributedOrders = LedgerOrder.revenueAttributionOrders(from: orders)
-        let trendBuckets = InsightsTrend.makeTrendBuckets(
+        let trendBuckets = Self.makeTrendBuckets(
             attributedOrders: attributedOrders,
             range: range,
             calendar: calendar,
             now: referenceDate
         )
         let totalProfit = trendBuckets.map(\.profit).reduce(Decimal.zero, +)
-        let priorPeriodProfit = InsightsTrend.previousPeriodProfit(
+        let priorPeriodProfit = Self.previousPeriodProfit(
             attributedOrders: attributedOrders,
             range: range,
             calendar: calendar,
             now: referenceDate
         )
-        let totalItem = attributedOrders.map(\.itemCost).reduce(Decimal.zero, +)
-        let totalDom = attributedOrders.map(\.domesticShipping).reduce(Decimal.zero, +)
-        let totalIntl = attributedOrders.map(\.internationalShipping).reduce(Decimal.zero, +)
-        let totalFees = attributedOrders.map(\.summary.fees).reduce(Decimal.zero, +)
+        let trendRatio: Decimal?
+        if let priorPeriodProfit, priorPeriodProfit != 0 {
+            trendRatio = (totalProfit - priorPeriodProfit) / abs(priorPeriodProfit)
+        } else {
+            trendRatio = nil
+        }
 
         self.trendBuckets = trendBuckets
         self.totalProfit = totalProfit
-        self.trendRatio = InsightsTrend.comparisonRatio(
-            current: totalProfit,
-            previous: priorPeriodProfit
-        )
-        self.categories = InsightsStats.categoryBreakdown(orders: orders)
-        self.costSegments = [
-            InsightsCostSegment(
-                label: "orders.detail.label.itemCost",
-                value: totalItem,
-                tone: .accent
-            ),
-            InsightsCostSegment(
-                label: "orders.detail.label.localShipping",
-                value: totalDom,
-                tone: .teal
-            ),
-            InsightsCostSegment(
-                label: "orders.detail.label.internationalShipping",
-                value: totalIntl,
-                tone: .purple
-            ),
-            InsightsCostSegment(label: "orders.detail.label.fees", value: totalFees, tone: .orange),
-        ]
-            .filter { $0.value > 0 }
-        self.totalCost = attributedOrders.map(\.summary.totalCost).reduce(Decimal.zero, +)
+        self.trendRatio = trendRatio
+        self.categories = Self.categoryBreakdown(orders: orders)
+        let summaries = attributedOrders.map(\.summary)
+        self.costSegments = Self.makeCostSegments(summaries: summaries)
+        self.totalCost = summaries.map(\.totalCost).reduce(Decimal.zero, +)
     }
 }
 
 // MARK: - Internal Method
 
 extension InsightsStats {
-
-    /// 依合併前收益 (不計合併後產生的新訂單) 計算各類別獲利與相對第一名的比例
-    ///
-    /// - Parameter orders: 全部訂單
-    /// - Returns: 各類別獲利排行，比例以第一名獲利為分母並夾在 0 到 1 之間
-    static func categoryBreakdown(orders: [LedgerOrder]) -> [InsightsCategory] {
-        var profitByName: [String: Decimal] = [:]
-        for order in orders.filter(\.isCountedInCategoryBreakdown) {
-            let profit = order.summary.profit
-            for category in order.categories {
-                let name = category.trimmingCharacters(in: .whitespacesAndNewlines)
-                if !name.isEmpty {
-                    profitByName[name, default: 0] += profit
-                }
-            }
-        }
-
-        let ranked = profitByName
-            .map { (name: $0.key, profit: $0.value) }
-            .sorted { lhs, rhs in lhs.profit > rhs.profit }
-        let topProfit = NSDecimalNumber(decimal: ranked.first?.profit ?? 0).doubleValue
-        return ranked.map {
-            InsightsCategory(
-                name: $0.name,
-                profit: $0.profit,
-                ratio: InsightsStats.categoryRatio(profit: $0.profit, topProfit: topProfit)
-            )
-        }
-    }
 
     /// 計算各開團毛利排行與相對比例
     ///
@@ -167,6 +120,195 @@ extension InsightsStats {
 
 private extension InsightsStats {
 
+    /// 依 `range` 產生走勢圖資料：30 天逐日、6 與 12 個月逐月，由舊到新排列
+    ///
+    /// - Parameters:
+    ///   - attributedOrders: 依營收歸屬口徑計入的訂單
+    ///   - range: 趨勢期間
+    ///   - calendar: 用來分組與格式化標籤的曆法，包含時區
+    ///   - now: 基準日
+    /// - Returns: 各段期間的標籤與淨獲利
+    static func makeTrendBuckets(
+        attributedOrders: [LedgerOrder],
+        range: InsightsDateRange,
+        calendar: Calendar,
+        now: Date
+    ) -> [InsightsTrendBucket] {
+        switch range {
+        case .thirtyDays:
+            return Self.dailyTrendBuckets(
+                attributedOrders: attributedOrders,
+                calendar: calendar,
+                now: now
+            )
+
+        case .sixMonths:
+            return Self.monthlyTrendBuckets(
+                attributedOrders: attributedOrders,
+                monthCount: 6,
+                labelFormat: "\(year: .padded(4))/\(month: .twoDigits)",
+                calendar: calendar,
+                now: now
+            )
+
+        case .twelveMonths:
+            return Self.monthlyTrendBuckets(
+                attributedOrders: attributedOrders,
+                monthCount: 12,
+                labelFormat: "\(year: .twoDigits)/\(month: .twoDigits)",
+                calendar: calendar,
+                now: now
+            )
+        }
+    }
+
+    /// 產生過去 30 天逐日的走勢段，標籤格式為 `MM/dd`
+    ///
+    /// - Parameters:
+    ///   - attributedOrders: 依營收歸屬口徑計入的訂單
+    ///   - calendar: 用來分組與格式化標籤的曆法，包含時區
+    ///   - now: 基準日
+    /// - Returns: 30 段逐日的標籤與淨獲利，由舊到新排列
+    static func dailyTrendBuckets(
+        attributedOrders: [LedgerOrder],
+        calendar: Calendar,
+        now: Date
+    ) -> [InsightsTrendBucket] {
+        var buckets: [InsightsTrendBucket] = []
+        for offset in (0..<30).reversed() {
+            if let dayStart = calendar.date(byAdding: .day, value: -offset, to: now),
+               let interval = calendar.dateInterval(of: .day, for: dayStart) {
+                let dayProfit = attributedOrders
+                    .filter { (interval.start..<interval.end).contains($0.date) }
+                    .map(\.summary.profit)
+                    .reduce(Decimal.zero, +)
+
+                // 30 天逐日標籤格式：MM/dd (verbatim，不受 locale 影響)
+                let label = dayStart.formatted(
+                    .verbatim(
+                        "\(month: .twoDigits)/\(day: .twoDigits)",
+                        timeZone: calendar.timeZone,
+                        calendar: calendar
+                    )
+                )
+                buckets.append(InsightsTrendBucket(label: label, profit: dayProfit))
+            }
+        }
+        return buckets
+    }
+
+    /// 產生過去若干個月逐月的走勢段，由舊到新排列
+    ///
+    /// - Parameters:
+    ///   - attributedOrders: 依營收歸屬口徑計入的訂單
+    ///   - monthCount: 要產生的月數
+    ///   - labelFormat: 每段的標籤格式，為 verbatim 格式字串
+    ///   - calendar: 用來分組與格式化標籤的曆法，包含時區
+    ///   - now: 基準日
+    /// - Returns: 每個月的標籤與淨獲利，由舊到新排列
+    static func monthlyTrendBuckets(
+        attributedOrders: [LedgerOrder],
+        monthCount: Int,
+        labelFormat: Date.FormatString,
+        calendar: Calendar,
+        now: Date
+    ) -> [InsightsTrendBucket] {
+        var buckets: [InsightsTrendBucket] = []
+        for offset in (0..<monthCount).reversed() {
+            if let monthStart = calendar.date(byAdding: .month, value: -offset, to: now),
+               let interval = calendar.dateInterval(of: .month, for: monthStart) {
+                let monthProfit = attributedOrders
+                    .filter { (interval.start..<interval.end).contains($0.date) }
+                    .map(\.summary.profit)
+                    .reduce(Decimal.zero, +)
+
+                let label = monthStart.formatted(
+                    .verbatim(labelFormat, timeZone: calendar.timeZone, calendar: calendar)
+                )
+                buckets.append(InsightsTrendBucket(label: label, profit: monthProfit))
+            }
+        }
+        return buckets
+    }
+
+    /// 計算上一個等長期間的淨獲利
+    ///
+    /// - Parameters:
+    ///   - attributedOrders: 依營收歸屬口徑計入的訂單
+    ///   - range: 趨勢期間
+    ///   - calendar: 用來算日期的曆法
+    ///   - now: 目前期間的結束基準
+    /// - Returns: 對等期間的累計獲利；無對等資料或合計為零時為 `nil`
+    static func previousPeriodProfit(
+        attributedOrders: [LedgerOrder],
+        range: InsightsDateRange,
+        calendar: Calendar,
+        now: Date
+    ) -> Decimal? {
+        let unit: Calendar.Component
+        let length: Int
+
+        switch range {
+        case .thirtyDays:
+            unit = .day
+            length = 30
+
+        case .sixMonths:
+            unit = .month
+            length = 6
+
+        case .twelveMonths:
+            unit = .month
+            length = 12
+        }
+
+        let offset = -length
+        guard let priorEnd = calendar.date(byAdding: unit, value: offset, to: now),
+              let priorStart = calendar.date(byAdding: unit, value: offset, to: priorEnd) else {
+            return nil
+        }
+
+        let total = attributedOrders
+            .filter { (priorStart..<priorEnd).contains($0.date) }
+            .map(\.summary.profit)
+            .reduce(Decimal.zero, +)
+
+        // 前一同期沒有訂單或獲利合計為零時，都視為無從比較
+        guard total != 0 else {
+            return nil
+        }
+        return total
+    }
+
+    /// 依合併前收益 (不計合併後產生的新訂單) 計算各類別獲利與相對第一名的比例
+    ///
+    /// - Parameter orders: 全部訂單
+    /// - Returns: 各類別獲利排行，比例以第一名獲利為分母並夾在 0 到 1 之間
+    static func categoryBreakdown(orders: [LedgerOrder]) -> [InsightsCategory] {
+        var profitByName: [String: Decimal] = [:]
+        for order in orders.filter(\.isCountedInCategoryBreakdown) {
+            let profit = order.summary.profit
+            for category in order.categories {
+                let name = category.trimmingCharacters(in: .whitespacesAndNewlines)
+                if !name.isEmpty {
+                    profitByName[name, default: 0] += profit
+                }
+            }
+        }
+
+        let ranked = profitByName
+            .map { (name: $0.key, profit: $0.value) }
+            .sorted { lhs, rhs in lhs.profit > rhs.profit }
+        let topProfit = NSDecimalNumber(decimal: ranked.first?.profit ?? 0).doubleValue
+        return ranked.map {
+            InsightsCategory(
+                name: $0.name,
+                profit: $0.profit,
+                ratio: Self.categoryRatio(profit: $0.profit, topProfit: topProfit)
+            )
+        }
+    }
+
     /// 把類別獲利換算為相對第一名類別獲利的比例
     ///
     /// - Parameters:
@@ -179,5 +321,63 @@ private extension InsightsStats {
         }
         let ratio = NSDecimalNumber(decimal: profit).doubleValue / topProfit
         return min(max(ratio, 0), 1)
+    }
+
+    /// 組出成本結構的區塊：固定區塊依商品成本、國內運費、國際運費、來源國當地運費排列，其後接依名稱排序的費用
+    ///
+    /// - Parameter summaries: 依營收歸屬口徑計入的訂單的財務摘要
+    /// - Returns: 金額為零的區塊不列入，各區塊金額相加等於這些訂單的總成本
+    static func makeCostSegments(summaries: [OrderSummary]) -> [InsightsCostSegment] {
+        let fixedSegments = [
+            InsightsCostSegment(
+                kind: .itemCost,
+                title: .catalog("orders.detail.label.itemCost"),
+                value: summaries.map(\.itemCost).reduce(Decimal.zero, +),
+                tone: .accent
+            ),
+            InsightsCostSegment(
+                kind: .domesticShipping,
+                title: .catalog("orders.detail.label.localShipping"),
+                value: summaries.map(\.domesticShipping).reduce(Decimal.zero, +),
+                tone: .teal
+            ),
+            InsightsCostSegment(
+                kind: .internationalShipping,
+                title: .catalog("orders.detail.label.internationalShipping"),
+                value: summaries.map(\.internationalShipping).reduce(Decimal.zero, +),
+                tone: .purple
+            ),
+            InsightsCostSegment(
+                kind: .foreignDomesticShipping,
+                title: .catalog("orders.detail.label.foreignLocalShipping"),
+                value: summaries.map(\.foreignDomesticShipping).reduce(Decimal.zero, +),
+                tone: .indigo
+            ),
+        ]
+        return fixedSegments.filter { $0.value > 0 }
+            + Self.feeCostSegments(summaries: summaries)
+    }
+
+    /// 依費用名稱跨訂單加總，金額為零的費用不列入，依名稱排序後輪流使用費用色調
+    ///
+    /// - Parameter summaries: 依營收歸屬口徑計入的訂單的財務摘要
+    /// - Returns: 每個費用名稱一個區塊，順序與費用名稱排序一致
+    static func feeCostSegments(summaries: [OrderSummary]) -> [InsightsCostSegment] {
+        var totalByName: [String: Decimal] = [:]
+        for line in summaries.flatMap(\.feeLines) {
+            totalByName[line.name, default: 0] += line.amount
+        }
+        let namedTotals = totalByName
+            .map { (name: $0.key, value: $0.value) }
+            .filter { $0.value > 0 }
+            .sorted { lhs, rhs in LookupNameOrdering.areInIncreasingOrder(lhs.name, rhs.name) }
+        return namedTotals.enumerated().map { index, total in
+            InsightsCostSegment(
+                kind: .fee(name: total.name),
+                title: .verbatim(total.name),
+                value: total.value,
+                tone: InsightsCostSegment.Tone.feeTone(at: index)
+            )
+        }
     }
 }

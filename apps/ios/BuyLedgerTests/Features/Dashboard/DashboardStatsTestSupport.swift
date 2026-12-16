@@ -64,7 +64,7 @@ extension DashboardStatsTestSupport {
         )
     }
 
-    /// 取得 2026 年 4 月 (`TestDependencies.fixedNow` 所在月份) 的指定日期，UTC 零時
+    /// 取得 2026 年 4 月 (`TestEnvironment.fixedNow` 所在月份) 的指定日期，UTC 零時
     ///
     /// - Parameter day: 日期
     /// - Returns: 指定日期 UTC 零時的時間值

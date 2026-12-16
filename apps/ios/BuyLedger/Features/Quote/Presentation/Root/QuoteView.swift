@@ -52,13 +52,17 @@ struct QuoteView: View {
         .toolbar {
             keyboardToolbar
         }
-        .sheet(
-            isPresented: Binding(
-                $store.scope(state: \.rateSource.$destination, action: \.rateSource.destination)
-                    .currencyPicker
-            )
-        ) {
+        .sheet(isPresented: isCurrencyPickerPresented) {
             currencyPickerSheet
+        }
+        .sheet(isPresented: isOrderSourcePickerPresented) {
+            orderSourcePickerSheet
+        }
+        .sheet(isPresented: isPaymentMethodPickerPresented) {
+            paymentMethodPickerSheet
+        }
+        .sheet(isPresented: isFeeItemPickerPresented) {
+            feeItemPickerSheet
         }
     }
 }
@@ -71,23 +75,22 @@ private extension QuoteView {
     var content: some View {
         VStack(alignment: .leading, spacing: BLSpacing.large) {
             QuoteStatusBanner(
+                hasAvailableShare: store.hasAvailableShare,
                 isLoading: store.rateSource.isLoading,
-                isTargetMarginBelowOneHundredPercent: store.isTargetMarginBelowOneHundredPercent,
                 onRetry: {
                     store.send(.view(.retryTapped))
                 },
-                rateUnavailableReason: store.rateSource.rateUnavailableReason
+                rateUnavailableReason: store.rateSource.rateUnavailableReason,
+                targetMarginLimitMessage: store.state.targetMarginLimitMessage(locale: locale)
             )
             .accessibilityElement(children: .contain)
             .accessibilityIdentifier(BLAccessibilityID.Quote.statusBanner)
 
             QuoteInputsCard(
-                cardFeePercent: $store.cardFeePercent,
-                domesticShipping: $store.domesticShipping,
+                domesticShippingTWD: $store.domesticShippingTWD,
+                foreignDomesticShipping: $store.foreignDomesticShipping,
                 internationalShippingTWD: $store.internationalShippingTWD,
                 itemPrice: $store.itemPrice,
-                paymentFeePercent: $store.paymentFeePercent,
-                platformFeePercent: $store.platformFeePercent,
                 targetMarginPercent: $store.targetMarginPercent,
                 currencyCode: store.rateSource.fromCurrency.rawValue,
                 focus: $focusedField
@@ -95,19 +98,50 @@ private extension QuoteView {
                 store.send(.view(.currencyPickerTapped))
             }
 
+            feesCard
+
             suggestedHero
 
             QuoteBreakdownCard(
-                cardFeeTWD: store.cardFeeTWD,
-                costTWD: store.costTWD,
-                domesticTWD: store.domesticTWD,
+                costShare: {
+                    store.state.costShare(of: $0)
+                },
+                costTWD: store.displayedTotalCostTWD,
                 hasUsableRate: store.rateSource.hasUsableRate,
-                internationalShippingTWD: store.internationalShippingTWD,
-                itemTWD: store.itemTWD,
-                paymentFeeTWD: store.paymentFeeTWD,
-                platformFeeTWD: store.platformFeeTWD
+                items: store.breakdownItems,
+                shareUnavailableMessage: store.state.targetMarginLimitMessage(locale: locale)
             )
         }
+    }
+
+    /// 訂單來源與付款方式選擇列，以及由它們帶入的費用清單
+    var feesCard: some View {
+        QuoteFeesCard(
+            feeEntries: store.feeEntries,
+            feeValue: { name in
+                Binding {
+                    store.state.feeInputValue(named: name)
+                } set: {
+                    store.send(.view(.feeValueChanged(name: name, value: $0)))
+                }
+            },
+            focus: $focusedField,
+            isPaymentMethodSelectable: store.isPaymentMethodSelectable,
+            onFeeAddTapped: {
+                store.send(.view(.feeItemPickerTapped))
+            },
+            onFeeDeleted: {
+                store.send(.view(.feeDeleteTapped($0)))
+            },
+            onOrderSourceTapped: {
+                store.send(.view(.orderSourcePickerTapped))
+            },
+            onPaymentMethodTapped: {
+                store.send(.view(.paymentMethodPickerTapped))
+            },
+            orderSource: store.orderSource,
+            paymentMethod: store.paymentMethod
+        )
     }
 
     /// 建議售價 hero 卡
@@ -118,7 +152,7 @@ private extension QuoteView {
                 .font(BLTypographyStyle.caption.font.weight(.semibold))
                 .textCase(.uppercase)
 
-            Text(BLFormatters.twd(store.displayedSuggestedTWD, locale: locale))
+            Text(store.displayedSuggestedTWD, format: .optionalPlaceholder(.twd(locale: locale)))
                 .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 1)
                 .minimumScaleFactor(dynamicTypeSize.isAccessibilitySize ? 1 : 0.7)
                 .font(.system(size: heroPriceSize, weight: .bold))
@@ -131,16 +165,20 @@ private extension QuoteView {
 
             case .estimate(let profitTWD, let marginPercent):
                 Text(
-                    LocalizedStringResource(
-                        "quote.calculator.label.estimatedProfit",
-                        defaultValue: "\(BLFormatters.twd(profitTWD, locale: locale))\(BLFormatters.percent(scaled: marginPercent, locale: locale))"
+                    store.state.estimatedProfitMessage(
+                        profitTWD: profitTWD,
+                        marginPercent: marginPercent,
+                        locale: locale
                     )
                 )
                 .blTextStyle(.footnote)
 
             case .marginTooHigh:
-                Text(QuoteFormatters.targetMarginLimitMessage(locale: locale))
+                Text(store.state.targetMarginLimitMessage(locale: locale))
                     .blTextStyle(.footnote)
+
+            case .noEstimate:
+                EmptyView()
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -149,7 +187,9 @@ private extension QuoteView {
         .blHeroCardBackground()
         .blCardShadow()
         .accessibilityElement(children: .combine)
-        .accessibilityValue(BLFormatters.twd(store.displayedSuggestedTWD, locale: locale))
+        .accessibilityValue(
+            OptionalPlaceholderFormatStyle(.twd(locale: locale)).format(store.displayedSuggestedTWD)
+        )
         .accessibilityIdentifier(BLAccessibilityID.Quote.suggestedPriceValue)
     }
 
@@ -186,6 +226,92 @@ private extension QuoteView {
             labeling: CurrencyDisplayName.optionLabeling(locale: locale),
             isSearchEnabled: true
         )
+    }
+
+    /// 訂單來源選擇 sheet 內容，不提供新增
+    var orderSourcePickerSheet: some View {
+        OptionPickerSheet(
+            title: "orders.edit.label.selectOrderSource",
+            options: store.orderSourceOptions,
+            selection: .single(
+                selected: store.orderSource,
+                onSelect: {
+                    store.send(.view(.orderSourceSelected($0)))
+                }
+            ),
+            emptyState: .init(
+                title: "orders.edit.label.sources",
+                description: "quote.calculator.message.noOrderSources"
+            )
+        )
+    }
+
+    /// 付款方式選擇 sheet 內容，只列目前訂單來源接受的付款方式，不提供新增
+    var paymentMethodPickerSheet: some View {
+        OptionPickerSheet(
+            title: "orders.list.label.selectPaymentMethod",
+            options: store.paymentMethodOptions,
+            selection: .single(
+                selected: store.paymentMethod,
+                onSelect: {
+                    store.send(.view(.paymentMethodSelected($0)))
+                }
+            ),
+            emptyState: .init(
+                title: "orders.edit.label.paymentMethods",
+                description: "quote.calculator.message.noAcceptedPaymentMethods"
+            )
+        )
+    }
+
+    /// 費用項目選擇 sheet 內容，只列尚未加入費用清單的項目，不提供新增
+    var feeItemPickerSheet: some View {
+        OptionPickerSheet(
+            title: "orders.lookup.label.feeItem",
+            options: store.addableFeeItemNames,
+            selection: .single(
+                selected: "",
+                onSelect: {
+                    store.send(.view(.feeItemSelected($0)))
+                }
+            ),
+            emptyState: .init(
+                title: "orders.edit.label.feeItems",
+                description: "quote.calculator.message.noAddableFeeItems"
+            )
+        )
+    }
+}
+
+// MARK: - Private Method
+
+private extension QuoteView {
+
+    /// 幣別選擇 sheet 的呈現綁定
+    var isCurrencyPickerPresented: Binding<Bool> {
+        Binding($store.scope(\.destination?.currencyPicker, action: \.destination.currencyPicker))
+    }
+
+    /// 訂單來源選擇 sheet 的呈現綁定
+    var isOrderSourcePickerPresented: Binding<Bool> {
+        Binding(
+            $store.scope(\.destination?.orderSourcePicker, action: \.destination.orderSourcePicker)
+        )
+    }
+
+    /// 付款方式選擇 sheet 的呈現綁定
+    var isPaymentMethodPickerPresented: Binding<Bool> {
+        Binding(
+            $store.scope(
+                \.destination?.paymentMethodPicker,
+                action: \.destination.paymentMethodPicker
+            )
+        )
+    }
+
+    /// 費用項目選擇 sheet 的呈現綁定
+    var isFeeItemPickerPresented: Binding<Bool> {
+        Binding($store.scope(\.destination?.feeItemPicker, action: \.destination.feeItemPicker))
     }
 }
 
@@ -241,6 +367,37 @@ private extension QuoteView {
             ),
             itemPrice: 1_000,
             targetMarginPercent: 100
+        )
+    )
+}
+
+#Preview("報價試算含訂單來源與費用") {
+    quotePreview(
+        state: QuoteFeature.State(
+            rateSource: QuoteRateFeature.State(fromCurrency: .twd),
+            itemPrice: 1_000,
+            domesticShippingTWD: 60,
+            targetMarginPercent: 30,
+            orderSource: "蝦皮",
+            paymentMethod: "信用卡",
+            feeEntries: [
+                OrderFeeEntry(
+                    name: "金流手續費",
+                    calculation: .rate,
+                    rateBase: .chargedAmount,
+                    rounding: .unrounded,
+                    value: 0.0275,
+                    origin: .paymentMethod
+                ),
+                OrderFeeEntry(
+                    name: "包材費",
+                    calculation: .fixedAmount,
+                    rateBase: .chargedAmount,
+                    rounding: .unrounded,
+                    value: 30,
+                    origin: .other
+                ),
+            ]
         )
     )
 }

@@ -7,7 +7,7 @@
 
 import XCTest
 
-// MARK: - 工作表互動
+// MARK: - Internal Method
 
 /// 關閉 sheet 的下滑互動 helper
 extension XCUIApplication {
@@ -53,7 +53,7 @@ extension XCUIApplication {
     }
 }
 
-// MARK: - 工作表狀態判定
+// MARK: - Private Method
 
 private extension XCUIApplication {
 

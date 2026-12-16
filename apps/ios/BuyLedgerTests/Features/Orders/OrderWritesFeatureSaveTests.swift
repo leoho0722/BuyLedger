@@ -18,10 +18,10 @@ struct OrderWritesFeatureSaveTests {
     // MARK: - Properties
 
     /// 失敗情境下應維持不變的原訂單
-    private static let original = OrderWritesFeatureTestSupport.original
+    private let original = OrderWritesFeatureTestSupport.original()
 
     /// 不參與操作的另一筆訂單
-    private static let other = OrderWritesFeatureTestSupport.other
+    private let other = OrderWritesFeatureTestSupport.other()
 
     /// 驗證編輯儲存成功時，照片已載入且有修改才呼叫 `saveOrderPersistingPhotos`，否則呼叫 `saveOrder`，成功回應後目標訂單被替換為編輯結果
     ///
@@ -68,14 +68,14 @@ struct OrderWritesFeatureSaveTests {
         // Then
         await store.receive(\.saveResponse) {
             $0.$orders.withLock {
-                $0 = [expected, Self.other]
+                $0 = [expected, other]
             }
         }
         await store.receive(\.delegate, .saved(id: "O1", isNewOrder: false))
         await store.finish()
-        #expect(observedOrders.value == [[Self.original, Self.other]])
+        #expect(observedOrders.value == [[original, other]])
         #expect(calls.value == [expected])
-        #expect(initial.orders == [expected, Self.other])
+        #expect(initial.orders == [expected, other])
     }
 
     /// 驗證一般寫入與照片寫入失敗時，共用清單保留原訂單，並回報儲存失敗
@@ -99,7 +99,7 @@ struct OrderWritesFeatureSaveTests {
             calls.withValue {
                 $0.append(order)
             }
-            throw .saveFailed(underlying: TestDependencies.makeUnderlyingError(message: "save"))
+            throw .saveFailed(underlying: TestErrors.makeUnderlyingError(message: "save"))
         }
         let store = TestStore(initialState: initial) {
             OrderWritesFeature()
@@ -118,11 +118,11 @@ struct OrderWritesFeatureSaveTests {
         await store.receive(\.saveResponse)
         await store.receive(\.delegate, .failed(.save))
         await store.finish()
-        #expect(observedOrders.value == [[Self.original, Self.other]])
+        #expect(observedOrders.value == [[original, other]])
         #expect(calls.value.count == 1)
         #expect(calls.value.first?.id == "O1")
         #expect(calls.value.first?.notes == "已修改")
-        #expect(initial.orders == [Self.original, Self.other])
+        #expect(initial.orders == [original, other])
     }
 
     /// 驗證編輯寫入成功的回應抵達時，目標訂單已不在共用清單中，回應不會把它重新插入，但仍送出儲存完成通知
@@ -134,7 +134,7 @@ struct OrderWritesFeatureSaveTests {
             OrderWritesFeature()
         }
         let result = OrderDraft.WriteResult(
-            order: Self.original,
+            order: original,
             isNewOrder: false,
             shouldWritePhotos: false
         )

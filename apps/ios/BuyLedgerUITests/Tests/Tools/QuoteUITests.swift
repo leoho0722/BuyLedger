@@ -13,16 +13,13 @@ final class QuoteUITests: BLUITestCase {
 
     // MARK: - Properties
 
-    /// 試算使用的非預設來源幣別 raw value
-    private static let selectedCurrency = "USD"
-
     /// 驗證從更多分頁進入報價頁後，輸入商品本金 1000，建議售價顯示 $30
     ///
     /// - Throws: 建議售價元素不存在或沒有值時丟出 UITestError.stopped
     func testTypePrincipal_輸入商品本金_顯示建議售價() throws {
         // Given
         let app = try launch(LaunchOptions(seed: .empty))
-        let quote = try QuoteScreen.open(in: app)
+        let quote = try QuoteScreen(app: app).open()
 
         // When
         try quote.typePrincipal("1000")
@@ -38,12 +35,14 @@ final class QuoteUITests: BLUITestCase {
     /// - Throws: 幣別選擇器未就緒、來源幣別元素不存在或未套用選取值時丟出 UITestError.stopped
     func testCurrencySelected_選取非預設幣別_報價頁套用來源幣別() throws {
         // Given
+        // 試算使用的非預設來源幣別 raw value
+        let selectedCurrency = "USD"
         let app = try launch(LaunchOptions(seed: .empty))
-        let quote = try QuoteScreen.open(in: app)
+        let quote = try QuoteScreen(app: app).open()
         let picker = try quote.openCurrencyPicker()
 
         // When
-        try picker.selectOption(Self.selectedCurrency)
+        try picker.selectOption(selectedCurrency)
 
         // Then
         if !quote.waitUntilReady() {
@@ -63,7 +62,7 @@ final class QuoteUITests: BLUITestCase {
     func testItemPrice_轉向後續輸入_本金寫回同一欄() throws {
         // Given
         let app = try launch(LaunchOptions(seed: .empty))
-        let quote = try QuoteScreen.open(in: app)
+        let quote = try QuoteScreen(app: app).open()
         try quote.replacePrincipalKeepingKeyboard("1")
 
         // When
@@ -86,7 +85,7 @@ final class QuoteUITests: BLUITestCase {
     func testRotateToLandscape_收鍵盤後轉向_鍵盤保持收起() throws {
         // Given
         let app = try launch(LaunchOptions(seed: .empty))
-        let quote = try QuoteScreen.open(in: app)
+        let quote = try QuoteScreen(app: app).open()
         try quote.replacePrincipalKeepingKeyboard("1")
         try quote.dismissPrincipalKeyboard()
 

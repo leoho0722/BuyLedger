@@ -13,6 +13,7 @@ import Testing
 
 /// `RootFeature` 的單元測試，以 TestStore 驗證新增主檔選項尚未完成時，表單關閉、另開表單或合併表單後，目錄與表單的更新
 @MainActor
+@Suite(.dependencies(TestEnvironment.fixDateEnvironment))
 struct RootFeatureLookupCatalogAdditionFormsTests {
 
     /// 驗證新增類別的寫入在來源表單已關閉後才完成時，只更新主檔目錄，不重新開啟表單
@@ -30,11 +31,10 @@ struct RootFeatureLookupCatalogAdditionFormsTests {
         let store = TestStore(initialState: initial) {
             RootFeature()
         } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
             $0.lookupService.addItem = { _, _ in
                 var iterator = release.stream.makeAsyncIterator()
                 _ = await iterator.next()
+                return LookupCatalog(categories: ["美妝", "香氛"])
             }
         }
         await store.send(
@@ -88,19 +88,18 @@ struct RootFeatureLookupCatalogAdditionFormsTests {
             options: OrderEditOptions(
                 categories: ["美妝"],
                 currencyCodes: [.twd],
-                calendar: TestDependencies.fixedCalendar
+                calendar: TestEnvironment.fixedCalendar()
             ),
-            currentDate: TestDependencies.fixedNow
+            currentDate: TestEnvironment.fixedNow
         )
         let store = TestStore(initialState: initial) {
             RootFeature()
         } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
             $0.uuid = .constant(UUID(1))
             $0.lookupService.addItem = { _, _ in
                 var iterator = release.stream.makeAsyncIterator()
                 _ = await iterator.next()
+                return LookupCatalog(categories: ["美妝", "香氛"])
             }
         }
         await store.send(
@@ -155,11 +154,10 @@ struct RootFeatureLookupCatalogAdditionFormsTests {
         let store = TestStore(initialState: initial) {
             RootFeature()
         } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
             $0.lookupService.addItem = { _, _ in
                 var iterator = release.stream.makeAsyncIterator()
                 _ = await iterator.next()
+                return LookupCatalog(categories: ["美妝", "香氛"])
             }
         }
 

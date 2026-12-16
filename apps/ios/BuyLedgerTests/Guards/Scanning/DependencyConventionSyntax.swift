@@ -14,8 +14,7 @@ enum DependencyConventionSyntax {}
 
 extension DependencyConventionSyntax {
 
-    /// 判斷原始碼是否以 `enum`、`struct` 或 `extension` 宣告 `DependencyKey` 遵循，
-    /// 供型別下標、測試值與服務擁有權規則辨識依賴註冊檔
+    /// 判斷原始碼是否以 `enum`、`struct` 或 `extension` 宣告 `DependencyKey` 遵循，供型別下標、測試值與服務擁有權規則辨識依賴註冊檔
     ///
     /// - Parameter source: 已移除註解與字串的原始碼
     /// - Returns: 含 `DependencyKey` 遵循宣告時為 `true`

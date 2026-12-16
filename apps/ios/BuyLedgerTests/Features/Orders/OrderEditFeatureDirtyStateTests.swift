@@ -19,7 +19,7 @@ struct OrderEditFeatureDirtyStateTests {
     @Test
     func isDirty_新建訂單尚未編輯_回傳未修改() {
         // Given
-        let state = OrderEditFeature.State(id: UUID(0), currentDate: TestDependencies.fixedNow)
+        let state = OrderEditFeature.State(id: UUID(0), currentDate: TestEnvironment.fixedNow)
 
         // When
         let isDirty = state.isDirty
@@ -35,7 +35,7 @@ struct OrderEditFeatureDirtyStateTests {
         let state = OrderEditFeature.State(
             original: LedgerOrder.sampleOrders[0],
             id: UUID(0),
-            currentDate: TestDependencies.fixedNow
+            currentDate: TestEnvironment.fixedNow
         )
 
         // When
@@ -54,7 +54,7 @@ struct OrderEditFeatureDirtyStateTests {
         var state = OrderEditFeature.State(
             original: LedgerOrder.sampleOrders[0],
             id: UUID(0),
-            currentDate: TestDependencies.fixedNow
+            currentDate: TestEnvironment.fixedNow
         )
         state.draft.chargedAmount = 11_801
         try #require(state.isDirty)
@@ -73,7 +73,7 @@ struct OrderEditFeatureDirtyStateTests {
     @Test
     func isDirty_只改選擇器路徑_不標記修改() {
         // Given
-        var state = OrderEditFeature.State(id: UUID(0), currentDate: TestDependencies.fixedNow)
+        var state = OrderEditFeature.State(id: UUID(0), currentDate: TestEnvironment.fixedNow)
         state.pickers.pickerRoute = .category
 
         // When
@@ -87,7 +87,7 @@ struct OrderEditFeatureDirtyStateTests {
     @Test
     func isDirty_新建訂單改顧客名稱_回傳已修改() {
         // Given
-        var state = OrderEditFeature.State(id: UUID(0), currentDate: TestDependencies.fixedNow)
+        var state = OrderEditFeature.State(id: UUID(0), currentDate: TestEnvironment.fixedNow)
         state.draft.customerName = "小明"
 
         // When
@@ -101,7 +101,7 @@ struct OrderEditFeatureDirtyStateTests {
     @Test
     func isDirty_新建訂單改備註_回傳已修改() {
         // Given
-        var state = OrderEditFeature.State(id: UUID(0), currentDate: TestDependencies.fixedNow)
+        var state = OrderEditFeature.State(id: UUID(0), currentDate: TestEnvironment.fixedNow)
         state.draft.notes = "新備註"
 
         // When
@@ -115,7 +115,7 @@ struct OrderEditFeatureDirtyStateTests {
     @Test
     func isDirty_新建訂單增刪過照片_回傳已修改() {
         // Given
-        var state = OrderEditFeature.State(id: UUID(0), currentDate: TestDependencies.fixedNow)
+        var state = OrderEditFeature.State(id: UUID(0), currentDate: TestEnvironment.fixedNow)
         state.photos.hasEditedPhotos = true
 
         // When
@@ -129,7 +129,7 @@ struct OrderEditFeatureDirtyStateTests {
     @Test
     func isDirty_只改焦點與照片選取_不標記修改() {
         // Given
-        var state = OrderEditFeature.State(id: UUID(0), currentDate: TestDependencies.fixedNow)
+        var state = OrderEditFeature.State(id: UUID(0), currentDate: TestEnvironment.fixedNow)
         state.focusedField = .customerName
         state.photos.photoPickerSelection = [PhotosPickerItem(itemIdentifier: "test-item")]
 
@@ -148,7 +148,7 @@ struct OrderEditFeatureDirtyStateTests {
         var initial = OrderEditFeature.State(
             original: LedgerOrder.sampleOrders[0],
             id: UUID(0),
-            currentDate: TestDependencies.fixedNow
+            currentDate: TestEnvironment.fixedNow
         )
         initial.photos.photoLoadPhase = .loading
         let store = TestStore(initialState: initial) {

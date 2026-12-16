@@ -19,7 +19,7 @@ final class OrderEditDraftRotationUITests: BLUITestCase {
     func testDraft_新增訂單草稿轉向後續打_同欄且單一sheet() throws {
         // Given
         let app = try launch(LaunchOptions(seed: .fullOrders))
-        let edit = try OrdersScreen.open(in: app).tapAddOrder()
+        let edit = try OrdersScreen(app: app).open().tapAddOrder()
         try edit.typeCustomerName("DuoDraft")
         let keyboard = app.keyboards.firstMatch
         try requireCondition(keyboard.waitForExistence(timeout: 10), in: app, "客戶欄位鍵盤未出現")
@@ -41,11 +41,7 @@ final class OrderEditDraftRotationUITests: BLUITestCase {
         try edit.customerField.appendText("X", in: app)
 
         // Then
-        try requireCondition(
-            edit.customerValue == "DuoDraftX",
-            in: app,
-            "轉向後客戶欄位未保留焦點並接續輸入"
-        )
+        try requireCondition(edit.customerValue == "DuoDraftX", in: app, "轉向後客戶欄位未保留焦點並接續輸入")
 
         // When
         try rotateToPortrait(app)
@@ -62,10 +58,6 @@ final class OrderEditDraftRotationUITests: BLUITestCase {
         try edit.tapCancel()
 
         // Then
-        try requireCondition(
-            app.alertPresented(timeout: 10),
-            in: app,
-            "取消新增草稿後未顯示既有捨棄確認"
-        )
+        try requireCondition(app.alertPresented(timeout: 10), in: app, "取消新增草稿後未顯示既有捨棄確認")
     }
 }

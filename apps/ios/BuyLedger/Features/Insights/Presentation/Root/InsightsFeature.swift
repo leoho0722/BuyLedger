@@ -105,6 +105,79 @@ struct InsightsFeature {
             case analytics(InsightsStats, InsightsHeatmap)
         }
 
+        /// 成本圈狀圖的單一區段，金額已轉為 `Double` 並附上本地化金額描述
+        struct CostSlice: Equatable, Identifiable, Sendable {
+
+            /// 區段的種類，固定區塊與費用項目分開，識別值由它導出
+            let kind: OrderSummary.CostKind
+
+            /// 區段標題，固定區塊由畫面依環境 `locale` 解析，費用項目原樣顯示
+            let title: InsightsCostSegment.Title
+
+            /// 區段數值，供圈狀圖計算占比
+            let value: Double
+
+            /// 供輔助技術朗讀的本地化金額描述
+            let valueDescription: String
+
+            /// 畫面依此選擇區段顏色的語意色調
+            let tone: InsightsCostSegment.Tone
+
+            /// 以種類導出的識別字串，固定區塊與同名的費用項目不會相同
+            var id: String {
+                kind.identifier
+            }
+        }
+
+        /// 把走勢段轉成長條圖資料，獲利由 `Decimal` 轉為 `Double` 供圖表使用
+        ///
+        /// - Parameters:
+        ///   - buckets: 走勢段，保留原有順序
+        ///   - locale: App 選定、用於金額描述的 `locale`
+        /// - Returns: 與走勢段同順序的長條圖資料
+        func trendBars(_ buckets: [InsightsTrendBucket], locale: Locale) -> [BLBarChartValue] {
+            buckets.map {
+                BLBarChartValue(
+                    label: $0.label,
+                    value: NSDecimalNumber(decimal: $0.profit).doubleValue,
+                    valueDescription: $0.profit.formatted(.twd(locale: locale))
+                )
+            }
+        }
+
+        /// 把成本區塊轉成圈狀圖區段，金額轉為 `Double` 並附上本地化金額描述
+        ///
+        /// - Parameters:
+        ///   - segments: 成本結構區塊，保留原有順序
+        ///   - locale: App 選定、用於金額描述的 `locale`
+        /// - Returns: 與成本區塊同順序的圈狀圖區段，顏色由畫面依語意色調決定
+        func costDonutSlices(_ segments: [InsightsCostSegment], locale: Locale) -> [CostSlice] {
+            segments.map {
+                CostSlice(
+                    kind: $0.kind,
+                    title: $0.title,
+                    value: NSDecimalNumber(decimal: $0.value).doubleValue,
+                    valueDescription: $0.value.formatted(.twd(locale: locale)),
+                    tone: $0.tone
+                )
+            }
+        }
+
+        /// 依記錄的行事曆與 App 語言取得由週一起排的 7 個星期縮寫
+        ///
+        /// - Parameter locale: App 選定的 `locale`
+        /// - Returns: 由週一排到週日的星期縮寫；尚未記錄日期脈絡時為空陣列
+        func weekdayLabels(locale: Locale) -> [String] {
+            guard var localizedCalendar = dateContext?.calendar else {
+                return []
+            }
+            localizedCalendar.locale = locale
+            let symbols = localizedCalendar.veryShortStandaloneWeekdaySymbols
+            return (0..<7).map {
+                symbols[($0 + 1) % symbols.count]
+            }
+        }
+
         /// 以 Root 注入的現在時間與行事曆覆寫分析的日期脈絡，不論原本是否已記錄
         ///
         /// - Parameters:

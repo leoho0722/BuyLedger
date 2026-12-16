@@ -13,6 +13,7 @@ import Testing
 
 /// Service 測試替身守門規則的單元測試，涵蓋未覆寫主檔與訂單 closure 時，TestStore 仍回報未實作問題
 @MainActor
+@Suite(.dependencies(TestEnvironment.fixDateEnvironment))
 struct ServiceTestValueStrictnessTests {
 
     /// 驗證訂單載入未覆寫 `fetchOrders` 時，`TestStore` 回報 `OrderService.fetchOrders` 的未實作問題，載入仍會結束並標記為已載入
@@ -22,9 +23,6 @@ struct ServiceTestValueStrictnessTests {
             // Given
             let store = TestStore(initialState: OrdersFeature.State()) {
                 OrdersFeature()
-            } withDependencies: {
-                $0.date = .constant(TestDependencies.fixedNow)
-                $0.calendar = TestDependencies.fixedCalendar
             }
 
             // When
@@ -50,7 +48,7 @@ struct ServiceTestValueStrictnessTests {
         }
     }
 
-    /// 驗證主檔讀取未覆寫時，TestStore 回報 `LookupService.fetchItems` 的未實作問題，載入仍會結束並通知主檔載入完成
+    /// 驗證主檔讀取未覆寫時，TestStore 回報 `LookupService.fetchCatalog` 的未實作問題，載入仍會結束並通知主檔載入完成
     @Test
     func loadRequested_未覆寫主檔讀取_回報未實作問題() async {
         await withKnownIssue {
@@ -62,9 +60,6 @@ struct ServiceTestValueStrictnessTests {
             }
             let store = TestStore(initialState: initial) {
                 LookupCatalogFeature()
-            } withDependencies: {
-                $0.date = .constant(TestDependencies.fixedNow)
-                $0.calendar = TestDependencies.fixedCalendar
             }
 
             // When
@@ -80,7 +75,7 @@ struct ServiceTestValueStrictnessTests {
             await store.receive(\.delegate, .loadFinished)
             await store.finish()
         } matching: {
-            $0.description.contains("LookupService.fetchItems")
+            $0.description.contains("LookupService.fetchCatalog")
         }
     }
 
@@ -122,9 +117,6 @@ struct ServiceTestValueStrictnessTests {
             )
             let store = TestStore(initialState: initialState) {
                 OrdersFeature()
-            } withDependencies: {
-                $0.date = .constant(TestDependencies.fixedNow)
-                $0.calendar = TestDependencies.fixedCalendar
             }
 
             // When

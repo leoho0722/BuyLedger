@@ -13,38 +13,29 @@ struct TestSuiteIntegrityTests {
 
     // MARK: - Properties
 
-    /// 測試目錄中關閉 `TestStore` 窮舉檢查的處數上限，涵蓋 `exhaustivity = .off` 與
-    /// `withExhaustivity(.off)`；目前為 0，不得新增任何一處
-    private static let exhaustivityOffUpperBound = 0
-
-    /// `default:` 與 `return .none` 之間以空白或行尾註解分隔的比對樣式
-    private static let defaultNoneBranchPattern = #"default:(?:\s|//[^\n]*\n)*return\s+\.none"#
-
-    /// 字串內插運算式中名稱含 `url`／`request` (不分大小寫) 的識別字或成員名稱的比對樣式
-    private static let credentialPattern = #"(?i)\\\([^\n)]*\b\w*(?:url|request)\w*\b[^\n)]*\)"#
-
-    /// 建立 `Store` 的呼叫樣式：`Store(`、`Store<…>(`、`StoreOf<…>(`，前面不可緊接識別字字元或 `.`
-    /// 泛型參數內可再含一層 `<…>`
-    private static let storeConstructionPattern =
+    /// 建立 `Store` 的呼叫樣式：`Store(`、`Store<…>(`、`StoreOf<…>(`，前面不可緊接識別字字元或 `.`，泛型參數內可再含一層 `<…>`
+    private let storeConstructionPattern =
         #"(?<![A-Za-z0-9_.])(?:StoreOf|Store)(?:<(?:[^<>\n]|<[^<>\n]*>)*>)?\("#
 
     /// 驗證移除整行註解後的測試目錄全文中，關閉 `TestStore` 窮舉檢查的處數不超過 `exhaustivityOffUpperBound`
     ///
     /// - Throws: 建立正規表示式失敗、目錄無法列舉 (`#require` 失敗) 或原始碼讀取失敗時丟出錯誤
+    /// - Note: 上限目前為 0，不得新增任何一處；`exhaustivity = .off` 與 `withExhaustivity(.off)` 都算
     @Test
     func exhaustivityOffUpperBound_窮舉檢查關閉處_不超過記錄上限() throws {
         // Given
+        let exhaustivityOffUpperBound = 0
         let pattern = #"exhaustivity\s*=\s*\.off|withExhaustivity\s*\(\s*\.off"#
-        let root = Self.testRoot
+        let root = testRoot
 
         // When
-        let scan = try Self.countMatches(pattern: pattern, under: root)
+        let scan = try countMatches(pattern: pattern, under: root)
 
         // Then
         #expect(scan.fileCount > 0, "\(root.lastPathComponent) 沒有 .swift 檔可掃描")
         #expect(
-            scan.matchCount <= Self.exhaustivityOffUpperBound,
-            "\(root.lastPathComponent): \(scan.matchCount) 次，限 \(Self.exhaustivityOffUpperBound)"
+            scan.matchCount <= exhaustivityOffUpperBound,
+            "\(root.lastPathComponent): \(scan.matchCount) 次，限 \(exhaustivityOffUpperBound)"
         )
     }
 
@@ -54,11 +45,11 @@ struct TestSuiteIntegrityTests {
     @Test
     func defaultNoneBranches_生產碼預設分支回傳無效果_不存在() throws {
         // Given
-        let pattern = Self.defaultNoneBranchPattern
-        let root = Self.productionRoot
+        let pattern = #"default:(?:\s|//[^\n]*\n)*return\s+\.none"#
+        let root = productionRoot
 
         // When
-        let scan = try Self.countMatches(pattern: pattern, under: root)
+        let scan = try countMatches(pattern: pattern, under: root)
 
         // Then
         #expect(scan.fileCount > 0, "\(root.lastPathComponent) 沒有 .swift 檔可掃描")
@@ -74,33 +65,30 @@ struct TestSuiteIntegrityTests {
     @Test
     func credentialBearingURLInterpolations_生產碼憑證網址內插_不存在() throws {
         // Given
-        let pattern = Self.credentialPattern
-        let root = Self.productionRoot
+        let pattern = #"(?i)\\\([^\n)]*\b\w*(?:url|request)\w*\b[^\n)]*\)"#
+        let root = productionRoot
 
         // When
-        let scan = try Self.countMatches(pattern: pattern, under: root)
+        let scan = try countMatches(pattern: pattern, under: root)
 
         // Then
         #expect(scan.fileCount > 0, "\(root.lastPathComponent) 沒有 .swift 檔可掃描")
         #expect(scan.matchCount == 0, "\(root.lastPathComponent) 的憑證識別字內插命中 \(scan.matchCount) 處")
     }
 
-    /// 驗證 `SnapshotTests/` 以外的測試檔不建立 `Store`，只比對移除整行註解後的 `Store(`、
-    /// `Store<…>(`、`StoreOf<…>(` 呼叫，命中時列出每處的相對路徑與行號
+    /// 驗證 `SnapshotTests/` 以外的測試檔不建立 `Store`，只比對移除整行註解後的 `Store(`、`Store<…>(`、`StoreOf<…>(` 呼叫
     ///
     /// - Throws: 目錄無法列舉 (`#require` 失敗) 或原始碼讀取失敗時丟出錯誤
+    /// - Note: 命中時列出每處的相對路徑與行號
     @Test
     func storeConstructions_快照測試以外建立Store_不存在() throws {
         // Given
-        let root = Self.testRoot
+        let root = testRoot
 
         // When
-        let scan = try Self.storeConstructionFindings(
-            under: root,
-            excludingPrefix: "SnapshotTests/"
-        )
+        let scan = try storeConstructionFindings(under: root, excludingPrefix: "SnapshotTests/")
 
-        let failures = Self.storeScanFailures(fileCount: scan.fileCount, findings: scan.findings)
+        let failures = storeScanFailures(fileCount: scan.fileCount, findings: scan.findings)
 
         // Then
         #expect(failures.isEmpty, "Store 建立守門失敗：\(failures.joined(separator: "、"))")
@@ -116,7 +104,7 @@ struct TestSuiteIntegrityTests {
         let relativePath = sample.relativePath
 
         // When
-        let findings = Self.storeConstructionFindings(
+        let findings = storeConstructionFindings(
             in: source,
             relativePath: relativePath,
             excludingPrefix: "SnapshotTests/"
@@ -134,7 +122,7 @@ struct TestSuiteIntegrityTests {
         let findings: [String] = []
 
         // When
-        let failures = Self.storeScanFailures(fileCount: fileCount, findings: findings)
+        let failures = storeScanFailures(fileCount: fileCount, findings: findings)
 
         // Then
         #expect(!failures.isEmpty)
@@ -146,19 +134,14 @@ struct TestSuiteIntegrityTests {
 
 private extension TestSuiteIntegrityTests {
 
-    /// 測試 target 所在的 iOS 平台目錄
-    static var iosRoot: URL {
-        TestPaths.iosRoot
-    }
-
     /// 測試 target 的原始碼目錄，窮舉檢查與 `Store` 建立守門共用
-    static var testRoot: URL {
-        iosRoot.appending(path: "BuyLedgerTests")
+    var testRoot: URL {
+        TestPaths.iosRoot.appending(path: "BuyLedgerTests")
     }
 
     /// App target 的掃描目錄
-    static var productionRoot: URL {
-        iosRoot.appending(path: "BuyLedger")
+    var productionRoot: URL {
+        TestPaths.iosRoot.appending(path: "BuyLedger")
     }
 
     /// 遞迴讀取目錄下的 .swift 檔，移除整行註解後以完整檔案內容計算命中次數
@@ -168,7 +151,7 @@ private extension TestSuiteIntegrityTests {
     ///   - root: 遞迴掃描的資料夾
     /// - Returns: 掃描的 .swift 檔數與命中總數
     /// - Throws: 正規表示式建立失敗、掃描目錄無法列舉 (`#require` 失敗) 或原始檔讀取失敗時丟出錯誤
-    static func countMatches(
+    func countMatches(
         pattern: String,
         under root: URL
     ) throws -> (fileCount: Int, matchCount: Int) {
@@ -199,7 +182,7 @@ private extension TestSuiteIntegrityTests {
     ///
     /// - Parameter line: 要檢查的原始碼行
     /// - Returns: 以 `//` 開頭時為 `true`
-    static func isCommentLine(_ line: String) -> Bool {
+    func isCommentLine(_ line: String) -> Bool {
         line.trimmingCharacters(in: .whitespaces).hasPrefix("//")
     }
 
@@ -210,7 +193,7 @@ private extension TestSuiteIntegrityTests {
     ///   - excludedPrefix: 相對於 `root` 的排除前綴，符合的檔案不掃描
     /// - Returns: 掃描的 .swift 檔數 (不含排除的檔案) 與每個命中的「相對路徑:行號」
     /// - Throws: 目錄無法列舉 (`#require` 失敗) 或原始檔讀取失敗時丟出錯誤
-    static func storeConstructionFindings(
+    func storeConstructionFindings(
         under root: URL,
         excludingPrefix excludedPrefix: String
     ) throws -> (fileCount: Int, findings: [String]) {
@@ -243,7 +226,7 @@ private extension TestSuiteIntegrityTests {
     ///   - relativePath: 原始碼的相對路徑，用於排除判定與命中位置
     ///   - excludedPrefix: 不納入掃描的相對路徑前綴
     /// - Returns: 每個命中的「相對路徑:行號」，符合排除前綴時為空陣列
-    static func storeConstructionFindings(
+    func storeConstructionFindings(
         in source: String,
         relativePath: String,
         excludingPrefix excludedPrefix: String
@@ -267,7 +250,7 @@ private extension TestSuiteIntegrityTests {
     ///   - fileCount: 可掃描的 Swift 檔數
     ///   - findings: 每個 Store 建立的命中位置
     /// - Returns: 零檔案的失敗訊息與原有命中位置，依此順序排列
-    static func storeScanFailures(fileCount: Int, findings: [String]) -> [String] {
+    func storeScanFailures(fileCount: Int, findings: [String]) -> [String] {
         var failures: [String] = []
         if fileCount == 0 {
             failures.append("沒有 .swift 檔可掃描")

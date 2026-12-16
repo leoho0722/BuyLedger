@@ -31,7 +31,7 @@ struct CampaignEditFeature {
         var nameConflictMessage: LocalizedStringResource?
 
         /// 捨棄未儲存變更的確認彈窗
-        @Presents var discardConfirmation: AlertState<Action.DiscardAlert>? = nil
+        @Presents var destination: Destination.State?
 
         /// 表單的穩定識別值，供 `SwiftUI` sheet item 使用
         let id: UUID
@@ -137,7 +137,7 @@ struct CampaignEditFeature {
     // MARK: - Action
 
     /// 表單可處理的事件
-    enum Action: BindableAction, Equatable {
+    enum Action: BindableAction {
 
         /// `SwiftUI` 雙向繫結事件
         ///
@@ -154,10 +154,10 @@ struct CampaignEditFeature {
         /// - Parameter action: 要交給父層的請求
         case delegate(Delegate)
 
-        /// 有未儲存變更時的捨棄確認事件
+        /// 捨棄確認的呈現與按鈕事件
         ///
-        /// - Parameter action: 捨棄確認的呈現或選項事件
-        case discardConfirmation(PresentationAction<DiscardAlert>)
+        /// - Parameter action: Destination 的呈現或操作事件
+        case destination(PresentationAction<Destination.Action>)
 
         /// 使用者在表單上的操作
         @CasePathable
@@ -179,14 +179,6 @@ struct CampaignEditFeature {
             /// - Parameter request: 原開團、去空白名稱與完整草稿
             case saveRequested(SaveRequest)
         }
-
-        /// 捨棄確認彈窗的選項
-        @CasePathable
-        enum DiscardAlert: Equatable {
-
-            /// 確認捨棄未儲存變更並關閉表單
-            case discard
-        }
     }
 
     // MARK: - Dependencies
@@ -200,13 +192,41 @@ struct CampaignEditFeature {
     var body: some ReducerOf<Self> {
         BindingReducer()
         Reduce(core)
-            .ifLet(\.$discardConfirmation, action: \.discardConfirmation)
+            .ifLet(\.$destination, action: \.destination)
     }
 }
 
 // MARK: - Nested Types
 
 extension CampaignEditFeature {
+
+    /// 開團編輯表單可呈現的確認或提示
+    @Reducer
+    enum Destination {
+
+        /// 顯示確認或提示的 alert
+        ///
+        /// - Parameter alert: 要呈現的標題、訊息與按鈕
+        @ReducerCaseIgnored case alert(AlertState<Alert>)
+
+        /// Destination 可接收的 alert 事件
+        @CasePathable
+        enum Action {
+
+            /// alert 的按鈕事件
+            ///
+            /// - Parameter action: 使用者選取的選項
+            case alert(Alert)
+        }
+
+        /// 捨棄確認彈窗的選項
+        @CasePathable
+        enum Alert: Equatable {
+
+            /// 確認捨棄未儲存變更並關閉表單
+            case discard
+        }
+    }
 
     /// 子層名稱驗證通過後交給父層的完整儲存意圖
     struct SaveRequest: Equatable, Sendable {
@@ -221,6 +241,35 @@ extension CampaignEditFeature {
         let draft: CampaignDraft
     }
 }
+
+// MARK: - Internal Method
+
+extension CampaignEditFeature.Destination.State {
+
+    /// 建立開團編輯表單的捨棄確認
+    ///
+    /// - Returns: 包含確認內容的 Destination state
+    static func discardConfirmation() -> Self {
+        .alert(
+            AlertState {
+                TextState("orders.list.label.discardChanges")
+            } actions: {
+                ButtonState(role: .destructive, action: .discard) {
+                    TextState("orders.list.label.discardChanges")
+                }
+                ButtonState(role: .cancel) {
+                    TextState("orders.list.label.keepEditing")
+                }
+            } message: {
+                TextState("campaigns.edit.message.campaignHasUnsaved")
+            }
+        )
+    }
+}
+
+// MARK: - Equatable
+
+extension CampaignEditFeature.Destination.State: Equatable {}
 
 // MARK: - Private Method
 
@@ -250,43 +299,20 @@ private extension CampaignEditFeature {
             return .send(.delegate(.saveRequested(request)))
 
         case .view(.cancelButtonTapped):
-            return closeForm(state: &state)
+            guard state.isDirty else {
+                return .run { _ in await dismiss() }
+            }
+            state.destination = .discardConfirmation()
+            return .none
 
         case .delegate:
             return .none
 
-        case .discardConfirmation(.presented(.discard)):
-            return .run { _ in
-                await dismiss()
-            }
+        case .destination(.presented(.alert(.discard))):
+            return .run { _ in await dismiss() }
 
-        case .discardConfirmation:
+        case .destination:
             return .none
         }
-    }
-
-    /// 關閉表單；有未儲存變更時先要求使用者確認捨棄
-    ///
-    /// - Parameter state: 要更新的表單狀態
-    /// - Returns: 沒有變更時為關閉表單的效果，有變更時不執行任何效果
-    func closeForm(state: inout State) -> Effect<Action> {
-        guard state.isDirty else {
-            return .run { _ in
-                await dismiss()
-            }
-        }
-        state.discardConfirmation = AlertState {
-            TextState("orders.list.label.discardChanges")
-        } actions: {
-            ButtonState(role: .destructive, action: .discard) {
-                TextState("orders.list.label.discardChanges")
-            }
-            ButtonState(role: .cancel) {
-                TextState("orders.list.label.keepEditing")
-            }
-        } message: {
-            TextState("campaigns.edit.message.campaignHasUnsaved")
-        }
-        return .none
     }
 }

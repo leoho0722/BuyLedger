@@ -1,0 +1,381 @@
+<!--
+平行組與分工 (2026-11-25 依 `hc ls` 暫定，主對話代定；apply 時重查 `hc ls` 再指派)：
+- 組 A (1.1、1.2 可同時進行，改的檔不重疊)：
+  - 1.1：t16 (claude-sonnet-xhigh-impl)。
+  - 1.2：t1n (codex-sol-xhigh-impl)。
+- 組 B (2.1 至 2.6) 與組 C (3.1 至 3.3)：
+  - 全部在 1.1、1.2 之後，而且要等 1.2 的「逐字驗證」通過才派工。
+  - 組內與組間改的檔不重疊，可同時進行；例外是 3.2 另在 2.1 之後，兩者都改 `DateSectionFormattingTests.swift`。
+  - t8 (claude-haiku-max-impl)、t9 (codex-luna-max-impl)、t16、t1n 分批承接，同一位實作者依序做。
+  - `BLFormatters.swift`、`OrderFormatters.swift` 與它們的測試 `BLFormattersTests.swift`、`OrderFormattersTests.swift` 由 4.1 一次刪除；組 A、B、C 只讀這兩個測試檔的案例，不改它們。唯一例外：2.1 刪除 `BLFormattersTests` 中呼叫 `CampaignFormatters.twd` 的一條 (`twd_開團畫面格式化器_呈現新台幣金額`)，否則 2.1 刪掉 `CampaignFormatters` 後測試 target 編不過。
+- 組 D：
+  - 4.1 收尾：t16 或 t1n。
+  - 4.2 文件：主對話。
+  - 4.3 審查：t17 審正式程式碼、t1p 審測試，兩位都沒有參與實作，逐檔逐條做 style 閘門；主對話同時審查。
+  - 4.4 驗證：主對話。
+- 各組改的檔 (正式程式碼在 `apps/ios/BuyLedger/`，測試在 `apps/ios/BuyLedgerTests/`)：
+  - 1.1：
+    - `Core/Formatters/` 新增 `DaySectionTitleFormatStyle`、`MonthDayWeekdayFormatStyle`、`IdeographicCommaListFormatStyle`、`OptionalPlaceholderFormatStyle`、`ProgressCountFormatStyle` 與 `BuyLedgerTests/Core/Formatters/` 的對應測試。
+    - 測試：`Features/Orders/DateSectionFormattingTests.swift`、`Features/Insights/InsightsAttributionTests.swift`、`Guards/LocalizationCatalog/LocalizationCatalogAppLanguageTests.swift`。
+  - 1.2：
+    - `Core/Formatters/` 新增 `TrendArrowPercentFormatStyle`、`LeadingMinusFormatStyle`、`MonthOverMonthFormatStyle`、`CurrencyNameFormatStyle` 與對應測試。
+    - `Core/Extensions/FormatStyle+Extensions.swift` 與 `BuyLedgerTests/Core/Extensions/FormatStyle+ExtensionsTests.swift` (新增)。
+    - `Core/Formatters/PercentUpToOneFractionDigitFormatStyle.swift` 與 `BuyLedgerTests/Core/Formatters/PercentUpToOneFractionDigitFormatStyleTests.swift` (刪除)。
+    - `Shared/Localization/CurrencyDisplayName.swift`、`Shared/Localization/CurrencyDisplayNameTests.swift`。
+  - 2.1：
+    - `Features/Campaigns/Presentation/` 的 `CampaignDetail/` 三個 Section、`CampaignList/Views/CampaignRow.swift`、`CampaignList/Views/CampaignSectionList.swift`、`CampaignList/CampaignListFeature.swift`。
+    - `Formatting/CampaignFormatters.swift` (刪除) 與 `CampaignSectionTitleFormatStyle.swift` (新增)；`CampaignList/Queries/CampaignDateSectionBuilder.swift` (刪除)。
+    - 測試 (`Features/Campaigns/`)：
+      - 刪除 `CampaignFormattersTests.swift`、三個 `CampaignDateSectionBuilder*Tests.swift`、`CampaignDateSectionBuilderTestSupport.swift`。
+      - 新增 `CampaignSectionTitleFormatStyleTests.swift`、`CampaignListFeatureDateSectionsTests.swift`、`CampaignListFeatureDateSectionOrderingTests.swift`。
+      - 修改 `CampaignListFeatureTestSupport.swift`、`CampaignListFeatureDateContextTests.swift`。
+    - 其他測試：`Features/App/RootFeatureForegroundTests.swift`、`Features/Orders/DateSectionFormattingTests.swift`、`Shared/DesignSystem/BLFormattersTests.swift` (只刪一條)。
+  - 2.2：
+    - `Features/Dashboard/Presentation/Root/Views/` 的 `DashboardHeroCard.swift`、`DashboardKPITiles.swift`、`DashboardOngoingCampaignsSection.swift`、`DashboardSummarySection.swift` (2026-11-25 實作時追加，主對話同意)、`DashboardView.swift`，以及 `DashboardFeature.swift`。
+    - `Formatting/DashboardFormatters.swift` (刪除) 與 `GoalProgressFormatStyle.swift` (新增)。
+    - 測試：`Features/Dashboard/` 的兩個 `DashboardFormatters*Tests.swift` (刪除)、DashboardFeature 的測試、`GoalProgressFormatStyleTests.swift` (新增)。
+  - 2.3：
+    - `Features/Insights/Presentation/Root/Views/` 的六個 View 與 `InsightsFeature.swift`。
+    - `Formatting/InsightsFormatters.swift` (刪除)。
+    - 測試：`Features/Insights/InsightsFormattersTests.swift` (刪除)、InsightsFeature 的測試、`SnapshotTests/SnapshotInsightsTests.swift`。
+  - 2.4：
+    - FX：`Features/FX/Presentation/Root/` 的 `FxRatesList.swift`、`FxStatusBanner.swift`、`FxView.swift` 與 `FxFeature.swift`，`Formatting/FxFormatters.swift` (刪除)。
+    - Customers：`Features/Customers/Presentation/Root/` 的 `CustomerListRow.swift`、`CustomersView.swift`、`CustomerTopCard.swift` 與 `CustomersFeature.swift`，`Formatting/CustomerFormatters.swift` (刪除) 與 `CustomerTierTitleFormatStyle.swift` (新增)。
+    - 測試：`FxFormattersTests.swift`、`CustomerFormattersTests.swift` (刪除)、兩個 Feature 的測試、`CustomerTierTitleFormatStyleTests.swift` (新增)。
+  - 2.5：
+    - `Features/Quote/Presentation/Root/` 的 `QuoteBreakdownCard.swift`、`QuoteInputsCard.swift`、`QuoteStatusBanner.swift`、`QuoteView.swift` 與 `QuoteFeature.swift`，`Formatting/QuoteFormatters.swift` (刪除)。
+    - 測試：`QuoteFormattersTests.swift` (刪除)、QuoteFeature 的測試。
+  - 2.6：
+    - `Core/Authentication/BiometricAuthService.swift`、`Features/App/Presentation/AppLock/AppLockView.swift`、`AppLockFormatters.swift` (刪除)。
+    - `Features/Settings/Presentation/Root/SettingsView.swift`、`SettingsFeature.swift`。
+    - 測試：`Features/App/AppLockFeatureFormattersTests.swift` (刪除)、`BiometryKind` 與 SettingsFeature 的測試。
+  - 3.1：
+    - `Features/Orders/Presentation/Components/OrderRowView.swift`、`OrderDetail/OrderCostBreakdown.swift`。
+    - `OrderDetail/Views/` 的 `OrderDetailCardlessView.swift`、`OrderDetailContentView.swift`、`OrderDetailCostView.swift`、`OrderDetailItemsView.swift`、`OrderDetailSummaryView.swift`。
+    - `Formatting/` 新增 `OrderMarginFormatStyle.swift`、`RevenueAndProfitFormatStyle.swift`。
+    - 測試：`Core/Domain/OrderCalculationTests.swift` 與兩個新樣式的測試。
+  - 3.2：
+    - `Features/Orders/Presentation/OrderEdit/OrderEditFeature.swift`。
+    - `OrderEdit/Views/Sections/` 的 `OrderEditFeesSection.swift`、`OrderEditStatusSection.swift`。
+    - 測試：`Features/Orders/OrderEditOptionsTests.swift`、`DateSectionFormattingTests.swift` (刪除)、OrderEditFeature 的測試。
+  - 3.3：
+    - `Features/Orders/Presentation/OrderList/OrderListFeature.swift`、`OrderList/Queries/OrderDateSection.swift`、`Root/Views/OrdersRegularListColumn.swift`。
+    - 測試：`Features/Orders/OrderListFeatureFilterLabelsTests.swift`。
+  - 4.1：
+    - `Shared/DesignSystem/Foundations/BLFormatters.swift`、`Features/Orders/Presentation/Formatting/OrderFormatters.swift` (刪除)。
+    - `Features/Lookups/Presentation/FeeItemManagement/FeeItemManagementFeature.swift`、`Shared/DesignSystem/Components/Progress/BLProgressView.swift`、`Shared/Localization/CurrencyDisplayName.swift`。
+    - 測試：
+      - 刪除 `Shared/DesignSystem/BLFormattersTests.swift`、`Features/Orders/OrderFormattersTests.swift`。
+      - 修改 `Shared/Localization/CurrencyDisplayNameTests.swift`、`Guards/Scanning/String+SourceLiteralScan.swift`、`Guards/LayerBoundary/LayerBoundaryTests.swift` (與它的掃描輔助檔)。
+      - 新增 `Guards/DisplayFormatLocaleScanTests.swift`。
+  - 4.2：`apps/ios/CLAUDE.md`、`apps/ios/README.md`、`.claude/rules/ios-design-system.md`、`.claude/rules/ios-accessibility-localization.md`。
+- 所有實作任務：
+  - agent 只改檔；Codex 另跑 `swiftc -parse`。
+  - 建置、測試與勾選由主對話依序執行，同一時間只跑一組測試，測試執行期間不改檔。
+  - 新檔從 kit `assets/templates/core/FormatStyle.swift` 樣板建立，便利存取子必備。
+    - `locale`、`calendar`、`now` 由 init 傳入、不給預設值；便利存取子寫成 `static func 名稱(locale:…)`，泛型樣式寫成 `static func 名稱<Base>(_ base: Base) -> Self where Self == 型別<Base>` (放在不帶條件的 `extension FormatStyle {` 內)，不照樣板的無參數 `static var`；存取子名稱是型別名去掉 `FormatStyle` 後的小駝峰。見 design「樣式的環境值一律由呼叫端傳入，不給預設值」。
+    - 就地寫的系統樣式一律寫成含 `.locale(locale)` 的單一鏈，或用 `Date.FormatStyle(date:time:locale:calendar:timeZone:)`；另設 `calendar`、時區時先以含 `locale` 的鏈建立，不另寫一行 `style.locale = locale`。見 design「顯示格式必須明確帶 locale，以守門測試檢查」的寫法約定。
+  - 刪掉 Feature 的 Formatters 檔後，`Presentation/Formatting/` 變成空資料夾的一併刪除 (FX、Insights、Quote)。
+  - 改到的檔依 kit 整檔對齊，行寬以字元數計 (中文字算 1)；proposal Non-Goals 與 `apps/ios/CLAUDE.md`「過渡例外」列名的項目不在本 change 修。
+  - 改到的檔裡指向被刪型別的 doc comment 一併改寫。
+  - 實作者在回報列出順手修正的既有違規。
+- tdd：
+  - 新的自訂樣式先寫測試，確認在樣式加入前編譯失敗，再實作。
+  - 搬到 State 或 `BiometryKind` 的成員先把測試改成經擁有者呼叫，確認編譯失敗，再搬。
+  - 4.1 的兩條守門先寫，確認在變異下轉紅。
+  - 系統樣式就地寫的改動不另寫先失敗的測試 (使用者 2026-11-22 原則：系統樣式不另寫測試)，由 snapshot、locale 守門與 design「逐字驗證」涵蓋。
+- 2026-11-25 依 t17、t1p 第 1 輪規劃審查修訂 (必修 6 項、建議 14 項，各項採納理由見 design)。
+- 2026-11-25 依第 2 輪規劃審查修訂 (必修 2 項，t17 與 t1p 各自指出同兩件；建議 10 項)；總覽日期副標由使用者決定照 kit 就地寫。
+- 2026-11-25 實作後的更動 (下列 task 的描述保留當時的寫法，以實作紀錄為準)：
+  - 2.5 寫的 `QuoteFeatureFormattingTests` 在 4.3 改名為 `QuoteFeatureDisplayTests`。
+  - 3.2 寫的完整時間 (`Date.VerbatimFormatStyle` 寫在 State 的 private 方法) 在 4.3 改寫成 `FullTimestampFormatStyle` (使用者決定)。
+  - 4.1 寫的「`searchKeywords` 改成 private」在 4.3 改成刪除 (t17 必修 9)。
+  - verify 後的修正見 4.4 下方的紀錄。
+- 2026-11-25 第 4 輪規劃審查兩位都無必修，建議 5 項 (makeState 的 `grouping` 預設值、月比較的 case 名稱、插值相黏的限制、掃描方向用語) 已補進 design。
+- 2026-11-25 依第 3 輪規劃審查修訂 (必修 1 項，兩位指出同一件：locale 守門的範圍與例外規則；建議 8 項)；兩位寫法不同處採 t1p 以腳本驗證過的版本，主對話代定。
+-->
+
+## 1. 共用樣式
+
+- [x] 1.1 依 design「自訂樣式的清單與位置」與「樣式的環境值一律由呼叫端傳入，不給預設值」，在 `Core/Formatters/` 新增日期區段標題、月日加星期、頓號串接、`nil` 佔位與進度 `a/b` 五個樣式，呼叫端暫不改：
+  - 各樣式附 `zh_TW`、`en_US`、邊界值三種情境的測試；不存 `locale` 的進度與頓號串接只寫一般值與邊界值。
+  - 預期值併入被取代成員的既有測試，只讀來源，不改其中仍屬其他 task 的檔：
+    - 今天、昨天與跨年：`BLFormattersTests`。
+    - 月日加星期：`CampaignFormattersTests` 的開團日期兩條。
+    - 頓號串接 `omitsBlank` 兩種與空陣列：`InsightsAttributionTests` 與 `OrderFormattersTests` 的 `categoriesTagText` (`campaignsDisplayText` 沒有既有測試，不略過空白的模式補一般值與邊界值)。
+    - 進度：`CampaignFormattersTests` 與 `DashboardFormattersTests`。
+    - `nil` 為 `—`：`BLFormattersTests` 與 `FxFormattersTests`。
+  - 日期區段標題的今天、昨天寫成 `LocalizedStringResource` 字面值再經 `AppLanguage` 解析；月日加星期改收 `calendar` 並套用它的時區。
+  - `DateSectionFormattingTests` 的 `daySectionTitle_注入時區午夜後半小時_顯示當天月日星期` 改測 `DaySectionTitleFormatStyle`，仍注入 `Pacific/Kiritimati`，並以變異 (移除樣式的時區設定) 確認轉紅。
+  - `InsightsAttributionTests` 的 `categoriesTagText` 測試移入頓號串接樣式的測試；`LocalizationCatalogAppLanguageTests` 改用日期區段標題樣式。
+  - 驗證：主對話建置，跑 `BuyLedgerTests/Core/Formatters`、上述改到的測試類別與 `LocalizationCatalogTests`，全數通過；變異結果記在本 task 下方。
+  - 實作紀錄 (2026-11-25)：
+    - 實作者 t16 (claude-sonnet-xhigh-impl，主對話指派)，分兩階段：先寫測試，主對話建置確認 RED (測試 target 編譯失敗：`cannot find type 'OptionalPlaceholderFormatStyle' in scope`)，再寫樣式。
+    - 介面：`daySectionTitle(now:calendar:locale:)`、`monthDayWeekday(calendar:locale:)`、`ideographicCommaList(omitsBlank:)`、`optionalPlaceholder(_:)`、`progressCount(total:)`。`Decimal?` 沒有 `formatted(_:)`，`nil` 佔位樣式的呼叫端用 `Text(value, format:)` 或 `style.format(value)`。
+    - 實作者推導、既有測試沒有的預期值 (zh_TW 的月日加星期、時區邊界、跨年前一日等) 由實作者對照 `29473efc` 的實作確認，並經本次 GREEN 實際通過。
+    - GREEN：iPhone 17 (iOS 26.5) 跑組 A 受影響的 17 個類別 (含 `LocalizationCatalogTests`、`LocalizationCatalogAppLanguageTests`、`LocalizationCatalogSourceGuardsTests`、`DateSectionFormattingTests`、`InsightsAttributionTests`)，86 個測試全數通過。
+    - 變異：註解掉 `DaySectionTitleFormatStyle` 的 `style.timeZone = calendar.timeZone`，`DaySectionTitleFormatStyleTests` 6 條中 2 條轉紅 (`4月26日週日`、`4月27日週一` 兩個時區注入情境)，還原後通過。
+
+- [x] 1.2 依 design「自訂樣式的清單與位置」、「系統樣式就地寫，只加兩個便利存取子」與「幣別名稱改成格式樣式，查表留在 CurrencyDisplayName」，新增共用樣式、便利存取子與幣別名稱樣式：
+  - `Core/Formatters/` 新增箭頭百分比、一律前置減號、月比較 (三種模式) 與幣別名稱四個樣式，附 `zh_TW`、`en_US`、邊界值三種情境的測試。預期值的來源 (只讀)：
+    - 箭頭百分比：`InsightsFormattersTests` 的趨勢差異。
+    - 月比較：`palette-analytics-style-compliance` 的輸出規則表與 `DashboardFormattersTests`。
+    - 一律前置減號：`OrderFormattersTests`。
+    - 幣別名稱：`CurrencyDisplayNameTests` 的 `text` 案例。查表用 `AppLanguage(locale: locale).locale`。
+  - `Core/Extensions/FormatStyle+Extensions.swift` 新增 `twd(locale:)` 與 `percentUpToOneFractionDigit(locale:)`：
+    - 刪除 `PercentUpToOneFractionDigitFormatStyle.swift`，它的測試情境改測新的存取子。
+    - `twd(locale:)` 的正數、零、負數與千分位情境取自 `BLFormattersTests` (只讀)。
+    - `OrderFormatters`、`QuoteFormatters` 的呼叫寫法不變。
+  - `CurrencyDisplayName`：
+    - `localizedName` 改成 internal。
+    - `optionLabeling` 的標題改用 `CurrencyNameFormatStyle`。
+    - `text` 暫留，給尚未改寫的 5 個 View 使用，由 4.1 刪除。
+    - `CurrencyDisplayNameTests` 的 `text` 案例移到 `CurrencyNameFormatStyleTests`。
+  - 驗證：主對話建置，跑 `BuyLedgerTests/Core/Formatters`、`BuyLedgerTests/Core/Extensions`、`CurrencyDisplayNameTests`、`DesignSystemSourceScanTests`，全數通過。
+  - 逐字驗證：主對話在 iPhone 17 (`CBE3AABB-FFBF-4F91-AFF9-5DD283DDB410`) 以量完即刪的暫時測試做 design Implementation Contract「逐字驗證」，結果記在本 task 下方。不一致時停下回報，不派組 B、組 C。
+  - 實作紀錄 (2026-11-25)：
+    - 實作者 t1n (codex-sol-xhigh-impl，主對話指派)，分兩階段：先寫測試，主對話建置確認 RED (新型別不存在而編譯失敗)，再寫本體。
+    - 介面：`trendArrowPercent(locale:)`、`leadingMinus(_:)`、`monthOverMonth(_:locale:)` (`Mode` 為 `arrowPercent`、`signedPercent`、`signedPoints`)、`currencyName(locale:)`、`twd(locale:)`、`percentUpToOneFractionDigit(locale:)`。
+    - `CurrencyDisplayName.text` 暫留到 4.1，內部改委託 `CurrencyNameFormatStyle`。
+    - GREEN：與 1.1 同一次執行，86 個測試全數通過 (含 `CurrencyDisplayNameTests`、`DesignSystemSourceScanTests`)。
+    - 逐字驗證 (iPhone 17，iOS 26.5，暫時測試 `TempFormatEquivalenceProbeTests` 5 條全數通過後刪除)：
+      - 台幣金額 1234、0、-1234，中英文：`.sign(strategy: .always(showZero: true))` 與 `signedTWD` 相同，`showZero: false` 與 `signedProfit` 相同，非負金額與 `plusTWD` 相同。
+      - 負零：系統樣式 (自動與 `showZero: true`) 都不前置 `-`；`LeadingMinusFormatStyle` 的 0 與 `minusTWD(0)` 相同。
+      - `Date.VerbatimFormatStyle` 與 `BLFormatters.fullTimestamp`：3 個時區 × 西曆與民國曆 × 中英文 × 3 個時間點全部相同。
+      - `.percent.precision(.fractionLength(1)).sign(strategy: .always(includingZero: true))` 加 ` MoM` 與 `percentDelta` 相同 (0.123、0、-0.05)。
+      - 百分比尺度：先除以 100 的一位小數百分比與 `percent(scaled:)` 相同 (65.4、0、-12.5、1234.5)。
+      - 結論：與 macOS 實測一致，組 B、組 C 可以派工。
+
+## 2. 各 Feature
+
+- [x] 2.1 [after: 1.1, 1.2] (用到日期區段標題、月日加星期、進度與 `twd` 存取子) 開團改用樣式，日期區段的建立搬進 `CampaignListFeature.State`：
+  - 新增 `CampaignSectionTitleFormatStyle` (Campaigns 的 `Presentation/Formatting/`)，測試 `CampaignSectionTitleFormatStyleTests` 的來源：
+    - `CampaignDateSectionBuilderSectionTitleTests` 的 4 條 `sectionTitle_…` (日、年月、年、月標題)，預期值不變。
+    - `DateSectionFormattingTests` 的年月、月兩個時區注入測試，仍以變異確認轉紅。
+  - 開團的三個詳情 Section、`CampaignRow`、`CampaignSectionList` 依 design Implementation Contract 的對照表改寫：
+    - `openDateText` 的「是否顯示」改由 View 判斷。
+    - 月日加星期傳 `dateContext.calendar`。
+    - 收款比例保留先轉 `Decimal(...)`。
+  - `CampaignDateSectionBuilder` 依 design「非格式化成員與 CampaignDateSectionBuilder 依成員規則搬家」搬進 `CampaignListFeature.State`，`CampaignSectionList` 的兩個 Preview 改成建立 State 後讀 `dateSections`。
+  - 測試依 design「測試依擁有者改寫」的開團一段：
+    - `CampaignDateSectionBuilderTests` → `CampaignListFeatureDateSectionsTests`，連同 SectionTitleTests 的第 5 條。
+    - `CampaignDateSectionBuilderOrderingTests` → `CampaignListFeatureDateSectionOrderingTests`。
+    - `CampaignDateSectionBuilderTestSupport` 依 design「測試依擁有者改寫」拆開：`makeDate` 寫回使用處、`makeCalendar` 併入 `CampaignListFeatureTestSupport`、`makeContext` 刪除，State 測試改用擴充 `grouping` (預設 `.day`)、`statusFilter`、`calendar` 參數後的既有 `makeState`，既有呼叫不改。
+    - `CampaignFormattersTests` 的進度與開團日期情境已由 1.1 涵蓋，收款比例只驗證系統樣式，整檔刪除。
+    - `RootFeatureForegroundTests`、`CampaignListFeatureDateContextTests` 以被刪函式算的預期值改成字面值。
+    - `BLFormattersTests` 的 `twd_開團畫面格式化器_呈現新台幣金額` 刪除 (只驗證委派)，其餘不動。
+  - 刪除 `CampaignFormatters.swift`、`CampaignDateSectionBuilder.swift`。
+  - 驗證：主對話建置，跑 Campaigns 的單元測試類別、`RootFeatureForegroundTests`、`DateSectionFormattingTests`、`SnapshotCampaignsTests`、`SnapshotCampaignDetailTests`，全數通過且 snapshot 不重錄。
+  - 實作紀錄 (2026-11-25)：
+    - 實作者 t16 (claude-sonnet-xhigh-impl，主對話指派)，分兩階段。RED：`CampaignSectionTitleFormatStyle` 不存在而編譯失敗。`CampaignListFeature.State.dateSections` 原本就存在，兩個改寫後的區段測試屬既有行為的 regression。
+    - t16 認為 `CampaignSectionTitle` 要補 `Codable`、`Hashable` 才能當樣式輸入；主對話以 swift 實測 `FormatStyle` 對輸入沒有這個要求，未加。
+    - 搬進 State 的 4 個單次使用 helper (`topBucketStart`、`topTitle`、`subBucketStart`、`subTitle`) 依 design 保留為 private 方法，是否依 kit「函式拆分」寫回呼叫處留給 4.3 裁決。
+    - GREEN：完整 `BuyLedgerTests` 在 iPhone 17 (iOS 26.5，淺色) 2415 通過、0 失敗、1 略過，snapshot 未重錄 (主對話 2026-11-25 執行，2.1 至 2.6、3.1、3.3 同一次)。
+    - 變異：註解掉 `CampaignSectionTitleFormatStyle` 的 `style.timeZone = calendar.timeZone`，年月、月兩條時區注入測試轉紅 (`2026年5月`、`5月`)；把 `sortedByDate` 的名稱比序改成遞減，`CampaignListFeatureDateSection*Tests` 1 條轉紅。兩者還原後通過。
+
+- [x] 2.2 [after: 1.1, 1.2] (用到月比較、進度與 `twd` 存取子) 總覽改用樣式，走勢摘要搬進 `DashboardFeature.State`：
+  - 新增 `GoalProgressFormatStyle` (Dashboard 的 `Presentation/Formatting/`) 與測試，`Int(progress * 100)` 截斷照舊。
+  - `sparklineSummary` 依 design「挑選或組合文案的成員依 K1 搬到擁有者」搬進 State，`DashboardView` 傳給 `DashboardHeroCard`。
+  - 日期副標依 design「系統樣式就地寫，只加兩個便利存取子」的總覽日期副標一點，照 kit 在 `DashboardView` 就地寫成 `Text(dateContext.now.formatted(style))`，樣式帶入 `dateContext` 的 `calendar`、時區與 `locale`；`DashboardFormattersSummaryTests` 的 3 條日期副標注入測試刪除 (使用者 2026-11-25 決定)。
+  - `signedProfit` 改用系統正負號；`DashboardKPITile` 的 `delta` 參數仍收 verbatim `String`。
+  - 兩個 `DashboardFormatters*Tests` 的走勢摘要 4 條改經 State，目標進度情境移入新樣式的測試，月比較與進度已由組 A 涵蓋，其餘只驗證系統樣式，刪除。
+  - 刪除 `DashboardFormatters.swift`。
+  - 驗證：主對話建置，跑 Dashboard 的單元測試類別與 `SnapshotDashboardTests`，全數通過且 snapshot 不重錄。
+  - 實作紀錄 (2026-11-25)：
+    - 實作者 t8 (claude-haiku-max-impl，主對話指派)，分兩階段。RED：`GoalProgressFormatStyle` 與 `DashboardFeature.State.sparklineSummary` 不存在而編譯失敗。
+    - `sparklineSummary(_ points:locale:)` 保留 `points` 參數：既有測試要 1 點、2 點的情境，State 的走勢固定 12 個月做不出來 (實作者判斷，主對話同意)。
+    - 範圍追加 `Dashboard/Presentation/Root/Views/DashboardSummarySection.swift`：英雄卡由它建立，走勢摘要要從這裡接線；沒有其他 task 改它 (主對話同意)。
+    - GREEN：完整 `BuyLedgerTests` 在 iPhone 17 (iOS 26.5，淺色) 2415 通過、0 失敗、1 略過，snapshot 未重錄 (主對話 2026-11-25 執行，2.1 至 2.6、3.1、3.3 同一次)。
+
+- [x] 2.3 [after: 1.1, 1.2] (用到箭頭百分比與 `twd` 存取子) 分析頁改用樣式，圖表資料搬進 `InsightsFeature.State`：
+  - 走勢長條、成本圓餅 (連同 `CostSlice`) 與星期標籤依 design「非格式化成員與 CampaignDateSectionBuilder 依成員規則搬家」搬進 State。
+  - `InsightsCostStructureCard` 只收圓餅區段與 `totalCost`，圖例金額改用區段的 `valueDescription` (現行兩者文字相同)；圖例的 `ForEach` 原本靠 `InsightsCostSegment` 的 `Identifiable`，`CostSlice` 要補識別。`InsightsView` 傳入區段，`SnapshotInsightsTests` 改用同樣的建構方式。
+  - 趨勢差異改用箭頭百分比樣式，`nil` 時照舊顯示比較說明；排行標題與週次依 design「不依語系的小型組字在使用處插值」寫在使用處。
+  - `InsightsFormattersTests` 的情境改經 State，預期值不變；趨勢差異已由 1.2 涵蓋。
+  - 刪除 `InsightsFormatters.swift`。
+  - 驗證：主對話建置，跑 Insights 的單元測試類別與 `SnapshotInsightsTests`，全數通過且 snapshot 不重錄。
+  - 實作紀錄 (2026-11-25)：
+    - 實作者 t9 (codex-luna-max-impl，主對話指派)，分兩階段。RED：`InsightsFeature.State` 的 `trendBars`、`costDonutSlices`、`weekdayLabels` 不存在而編譯失敗。
+    - 主對話修正：`InsightsCostStructureCard` 的標籤解析被寫成 `String(localized:locale:)` (編譯失敗，也違反 `String(localized:` 只出現在 `AppLanguage.swift` 的守門)，改回 `AppLanguage.resolve(_:locale:)`。
+    - GREEN：完整 `BuyLedgerTests` 在 iPhone 17 (iOS 26.5，淺色) 2415 通過、0 失敗、1 略過，snapshot 未重錄 (主對話 2026-11-25 執行，2.1 至 2.6、3.1、3.3 同一次)。
+
+- [x] 2.4 [after: 1.1, 1.2] (用到 `nil` 佔位、幣別名稱與 `twd` 存取子) 匯率與客戶改用樣式，文案搬進各自的 State：
+  - 匯率：
+    - 換算標籤與匯率來源副標搬進 `FxFeature.State`，`FxView` 傳給 `FxRatesList`。
+    - 匯率與快照時間改用 `nil` 佔位樣式，預設金額就地寫，`1 USD` 在使用處插值。
+    - `FxView` 的幣別名稱改用 `CurrencyNameFormatStyle`。
+  - 客戶：
+    - 新增 `CustomerTierTitleFormatStyle` (Customers 的 `Presentation/Formatting/`) 與測試，取代兩個 View 的 private wrapper。
+    - 前幾名標籤搬進 `CustomersFeature.State`，`#1` 在使用處插值。
+  - `FxFormattersTests`、`CustomerFormattersTests` 的情境改經 State 或新樣式，其餘刪除。
+  - 刪除 `FxFormatters.swift`、`CustomerFormatters.swift`。
+  - 驗證：主對話建置，跑 FX 與 Customers 的單元測試類別、`SnapshotCustomersTests`、`SnapshotToolsTests` (匯率頁的快照在這裡)，全數通過且 snapshot 不重錄。
+  - 實作紀錄 (2026-11-25)：
+    - 實作者 t9 (codex-luna-max-impl，主對話指派)，分兩階段。RED：`FxFeature.State` 的 `conversionLabel`、`rateSourceSubtitle`，`CustomersFeature.State.topCountLabel` 與 `CustomerTierTitleFormatStyle` 不存在而編譯失敗。
+    - 主對話修正：`CustomerTier` 沒有 `formatted(_:)`，`CustomerListRow`、`CustomerTopCard` 改成 `CustomerTierTitleFormatStyle(locale:).format(customer.tier)` (kit：輸入沒有 `formatted(_:)` 時寫 `style.format(value)`)。
+    - 主對話補正 (勾選後盤點 4.1 呼叫端時發現)：`CustomerListRow`、`CustomerTopCard` 的最近訂單日期仍呼叫 `BLFormatters.shortDate`，依對照表改成 `.dateTime.month(.defaultDigits).day(.defaultDigits).locale(locale)`；4.1 的建置與完整單元測試涵蓋。
+    - GREEN：完整 `BuyLedgerTests` 在 iPhone 17 (iOS 26.5，淺色) 2415 通過、0 失敗、1 略過，snapshot 未重錄 (主對話 2026-11-25 執行，2.1 至 2.6、3.1、3.3 同一次)。
+
+- [x] 2.5 [after: 1.1, 1.2] (用到 `nil` 佔位、幣別名稱與兩個存取子) 報價改用樣式，提示文案與成本占比搬進 `QuoteFeature.State`：
+  - 目標毛利上限提示與成本占比依 design 搬進 State，`QuoteView` 分別傳給 `QuoteStatusBanner`、`QuoteBreakdownCard`。
+  - `QuoteView` 的可選金額改用 `nil` 佔位樣式，百分比尺度的值先除以 100；`QuoteInputsCard` 的幣別名稱改用新樣式。
+  - `QuoteFormattersTests` 的情境改經 State，key、參數與兩種語言的完整文字預期值不變。
+  - 刪除 `QuoteFormatters.swift`。
+  - 驗證：主對話建置，跑 Quote 的單元測試類別與 `SnapshotToolsTests` (報價頁的快照在這裡)，全數通過且 snapshot 不重錄。
+  - 實作紀錄 (2026-11-25)：
+    - 實作者 t1n (codex-sol-xhigh-impl，主對話指派)，分兩階段。第 1 階段的建置錯誤是 `LocalizedMessageCase` 不存在 (參數化資料型別沒有隨測試搬出被刪的 `QuoteFormattersTests`)，屬設定錯誤，第 2 階段補上；新方法的 RED 由同一批測試對 `QuoteFeature.State` 新方法的引用構成，第 2 階段後編譯通過。
+    - 主對話修正：
+      - `QuoteInputsCard` 被改成多收已格式化的 `currencyName` 字串 (Preview 因此編不過)，改回在卡片內 `Text(currencyCode, format: .currencyName(locale: locale))`。
+      - `QuoteView` 重複傳 `targetMarginLimitMessage`、以 `store.method(...)` 呼叫 State 方法，改成 `store.state.method(...)`。
+      - 新測試檔 `QuoteFeatureFormattingTests.swift` 的檔頭沿用舊檔名與日期，改正。
+    - GREEN：完整 `BuyLedgerTests` 在 iPhone 17 (iOS 26.5，淺色) 2415 通過、0 失敗、1 略過，snapshot 未重錄 (主對話 2026-11-25 執行，2.1 至 2.6、3.1、3.3 同一次)。
+
+- [x] 2.6 [after: 1.1, 1.2] (設定頁用到幣別名稱樣式；與組 B 一起等 1.2 的逐字驗證) App 鎖定與設定的文案改由 `BiometryKind` 與 `SettingsFeature.State` 提供：
+  - `BiometricAuthService.BiometryKind` 新增解鎖標題屬性 (`LocalizedStringResource`)，`AppLockView`、`SettingsView` 改用它，設定頁不再引用 App Feature 的 Presentation helper。
+  - 保護說明搬進 `SettingsFeature.State`。
+  - `SettingsView` 的幣別名稱改用新樣式，`optionLabeling` 呼叫不變。
+  - `AppLockFeatureFormattersTests` 的情境改經 `BiometryKind` 與 State，key 預期值不變。
+  - 刪除 `AppLockFormatters.swift`。
+  - 驗證：主對話建置，跑 AppLock、Settings 的單元測試類別與 `SnapshotMoreTests`，全數通過且 snapshot 不重錄。
+  - 實作紀錄 (2026-11-25)：
+    - 實作者 t16 (claude-sonnet-xhigh-impl，主對話指派)，分兩階段。RED：`BiometricAuthService.BiometryKind.unlockTitle` 不存在而編譯失敗 (`SettingsFeature.State.protectionDescription` 同批)。
+    - 測試放 `BuyLedgerTests/Core/Authentication/BiometricAuthServiceTests.swift` 與 `Features/Settings/SettingsFeatureAppLockTests.swift`。
+    - GREEN：完整 `BuyLedgerTests` 在 iPhone 17 (iOS 26.5，淺色) 2415 通過、0 失敗、1 略過，snapshot 未重錄 (主對話 2026-11-25 執行，2.1 至 2.6、3.1、3.3 同一次)。
+
+## 3. Orders
+
+- [x] 3.1 [after: 1.1, 1.2] (用到頓號串接、一律前置減號與 `twd` 存取子) 訂單列與詳情改用樣式：
+  - 新增 `OrderMarginFormatStyle`、`RevenueAndProfitFormatStyle` (Orders 的 `Presentation/Formatting/`) 與測試；`OrderCalculationTests` 的三個 `marginPercent` 測試移入毛利率樣式的測試，`OrderFormattersTests` 的 `revenueAndProfitText` 案例 (只讀) 作為收款利潤樣式的預期值，都不變。
+  - `OrderRowView`、`OrderCostBreakdown` 與五個詳情 View 依 design Implementation Contract 的對照表改寫：
+    - 正負號用系統樣式，無卡折抵用一律前置減號。
+    - 類別標籤用頓號串接 (`omitsBlank`)。
+    - 幣別金額就地寫。
+  - `OrderDetailContentView` 的幣別名稱改用新樣式。
+  - 不改 `OrderFormatters.swift` 與 `OrderFormattersTests.swift` (由 4.1 刪除)。
+  - 驗證：主對話建置，跑 `OrderCalculationTests`、兩個新樣式的測試、`SnapshotOrderDetailTests`、`SnapshotOrdersTests`、`SnapshotOrdersBaselineTests`，全數通過且 snapshot 不重錄。
+  - 實作紀錄 (2026-11-25)：
+    - 第 1 階段 t1n (codex-sol-xhigh-impl)、第 2 階段 t16 (claude-sonnet-xhigh-impl)，主對話指派 (Codex 每週額度不足，改派)。RED：`RevenueAndProfitFormatStyle` 不存在而編譯失敗 (第一次建置的錯誤清單沒有列出，2.1 至 2.3 正式程式碼可編譯後再建一次取得)。
+    - 介面：`orderMargin(locale:)`、`revenueAndProfit(locale:)`，輸入 `OrderSummary`。
+    - GREEN：完整 `BuyLedgerTests` 在 iPhone 17 (iOS 26.5，淺色) 2415 通過、0 失敗、1 略過，snapshot 未重錄 (主對話 2026-11-25 執行，2.1 至 2.6、3.1、3.3 同一次)。
+
+- [x] 3.2 [after: 1.1, 1.2, 2.1] (用到頓號串接與存取子；2.1 先把開團的時區測試移出 `DateSectionFormattingTests`) 訂單編輯的文案搬進 `OrderEditFeature.State`：
+  - 手續費輸入說明依 design 搬進 State，key、四個數字與兩種語言的完整文字不變；`OrderEditFeesSection` 改用 State 的方法。
+  - `orderDateTimestampText` 改用 `Date.VerbatimFormatStyle` (固定西曆、注入時區)，`campaignsDisplayText` 改用頓號串接，資料形狀不變 (design「範圍只含被刪函式牽動的呼叫端」)。
+  - `OrderEditStatusSection` 的幣別名稱改用新樣式。
+  - 測試：
+    - `OrderEditOptionsTests` 與 `DateSectionFormattingTests` 剩下的兩個完整時間測試改經 State，仍注入東十四區與民國曆，並以變異確認轉紅。
+    - 刪除 `DateSectionFormattingTests.swift`。
+    - 手續費說明的既有情境 (來自 `OrderFormattersTests`，只讀) 改寫成 State 測試。
+  - 驗證：主對話建置，跑 OrderEdit 的單元測試類別、`SnapshotOrderEditTests`、`SnapshotOrderEditSectionsTests`，全數通過且 snapshot 不重錄。
+  - 實作紀錄 (2026-11-25)：
+    - 實作者 t16 (claude-sonnet-xhigh-impl，主對話指派；Codex 每週額度不足)，分兩階段。RED：`OrderEditFeature.State.feeRateInputMessage` 不存在而編譯失敗；完整時間的 3 條測試經既有的 `orderDateTimestampText`，屬 regression。
+    - 測試放 `Features/Orders/OrderEditFeatureDisplayTextTests.swift`；完整時間的格式字串放在 State 的 private 方法 (回傳 `String`)，避開字串目錄把它當成 key。
+    - GREEN：iPhone 17 (iOS 26.5) 跑 OrderEdit 的 23 個測試類別與 `SnapshotOrderEditTests`、`SnapshotOrderEditSectionsTests`、`LocalizationCatalogTests`、`LocalizationCatalogSourceGuardsTests`、`DesignSystemSourceScanTests`，159 個測試全數通過，snapshot 未重錄。
+    - 變異：把 `Date.VerbatimFormatStyle` 的時區改成固定 UTC 並拿掉西曆的時區設定，3 條完整時間測試 (東十四區、民國曆) 轉紅，還原後通過。
+    - 補驗：勾選時只跑了受影響類別，漏了「每個 task 勾選前跑完整單元測試」的規則 (主對話疏漏)；4.1 勾選前補跑完整 `BuyLedgerTests`，2389 通過、0 失敗、1 略過，涵蓋本 task。
+
+- [x] 3.3 [after: 1.1, 1.2] (用到日期區段標題樣式；與組 B 一起等 1.2 的逐字驗證) 訂單清單的篩選標題搬進 `OrderListFeature.State`，日期區段標題改用樣式：
+  - 付款方式與類別篩選標題依 design 搬進 State，`OrdersRegularListColumn` 改用它們。
+  - `OrderDateSection.group` 的 `title` 改用日期區段標題樣式，資料形狀不變 (design「範圍只含被刪函式牽動的呼叫端」)。
+  - `OrderListFeatureFilterLabelsTests` 改經 State，付款方式篩選的既有情境 (來自 `OrderFormattersTests`，只讀) 一併改寫，預期值不變。
+  - 驗證：主對話建置，跑 OrderList 的單元測試類別、`OrderMergeFeature` 相關測試、`SnapshotOrderMergeTests`、`SnapshotOrderFilterEmptyStatesTests`，全數通過且 snapshot 不重錄。
+  - 實作紀錄 (2026-11-25)：
+    - 實作者 t8 (claude-haiku-max-impl，主對話指派；原派 t1n 未收到派工訊息)，分兩階段。RED：`OrderListFeature.State` 沒有 `paymentMethodFilterTitle`、`categoryFilterTitle` 而編譯失敗。
+    - GREEN：完整 `BuyLedgerTests` 在 iPhone 17 (iOS 26.5，淺色) 2415 通過、0 失敗、1 略過，snapshot 未重錄 (主對話 2026-11-25 執行，2.1 至 2.6、3.1、3.3 同一次)。
+
+## 4. 收尾、文件、審查與驗證
+
+- [x] 4.1 [after: 2.1, 2.2, 2.3, 2.4, 2.5, 2.6, 3.1, 3.2, 3.3] (最後的呼叫端改完才能刪共用檔與加守門) 刪除剩下的格式化命名空間，加上兩條守門：
+  - `FeeItemManagementFeature.State.rowSubtitle` 的金額改用 `twd(locale:)`；`BLProgressView` 寫完整的系統樣式鏈並保留先轉 `Decimal(...)` (DesignSystem 不能依賴 Core)。
+  - 刪除 `BLFormatters.swift`、`OrderFormatters.swift`、`BLFormattersTests.swift`、`OrderFormattersTests.swift`。刪除前逐條清點兩個測試檔的情境：
+    - 已由組 A 至組 C 涵蓋的，寫明去處 (含 2.1 刪除的委派測試)。
+    - 只驗證系統樣式包裝的，依 design 刪除。
+    - 沒有涵蓋的，補上後列在本 task 下方。
+  - `CurrencyDisplayName.text` 刪除、`searchKeywords` 改成 private；`CurrencyDisplayNameTests` 的關鍵字案例改經 `optionLabeling`。
+  - `String+SourceLiteralScan.swift` 的 `displayProperties` 只移除 `daySectionTitle`、`yearMonthSectionTitle`、`yearSectionTitle`、`monthSectionTitle`，不新增 `format` (design Implementation Contract「字串目錄」)。
+  - 依 design「顯示格式必須明確帶 locale，以守門測試檢查」新增 `DisplayFormatLocaleScanTests`，含前提測試、合成樣本的參數化測試與例外清單。
+  - 依 design「Core 引用 Shared 的方向與 DesignSystem 的界線」擴充 `LayerBoundaryTests` 的 DesignSystem 規則，樣式型別名與存取子名稱都以推導取得。
+  - 兩條守門各以變異確認轉紅 (拿掉一處 `.locale(locale)`；在 DesignSystem 暫時寫 `.twd(locale:)`)。`LayerBoundaryTests` 的變異在刪除 `BLFormatters.swift` 之後做：刪除前它自己宣告的 `twd`、`daySectionTitle` 會讓新規則轉紅，屬預期。
+  - 驗證：
+    - design Implementation Contract「刪除完成的判定」的 grep 沒有結果 (合成樣本標籤除外)。
+    - 主對話建置，跑 `CurrencyDisplayNameTests`、`DesignSystemSourceScanTests`、`LayerBoundaryTests`、`DisplayFormatLocaleScanTests`、`NumericInputGroupingScanTests`、`LocalizationCatalogTests`、`SnapshotSharedTests`、`SnapshotLookupsTests`，全數通過。
+    - 變異結果記在本 task 下方。
+  - 實作紀錄 (2026-11-25)：
+    - 實作者 t16 (claude-sonnet-xhigh-impl，主對話指派)。`OrderFormattersTests`、`BLFormattersTests` 刪除前逐條清點：每條都已由組 A 至組 C 的新測試涵蓋，或只驗證系統樣式包裝與委派 (含 2.1 刪除的委派測試)，沒有需要補上的情境。
+    - 主對話修正 `DisplayFormatLocaleScanTests` 的正規表示式：Swift Regex 的 `\b` 預設依 Unicode 斷詞，`.dateTime.month()`、`.percent.precision(...)` 中的 `.` 不算詞界，原寫法比不到大部分鏈 (合成樣本「型別標註的鏈漏帶 locale」因此失敗)；改成名稱後接 `(?![A-Za-z0-9_])`，`locale:` 前改用 `(?:^|[^A-Za-z0-9_])` (Swift Regex 不支援 lookbehind)。實作者事先以 Python 驗證，Python 的 `\b` 是 ASCII 規則，所以沒有發現。
+    - GREEN：上列 8 個類別 60 個測試全數通過 (含 26 個合成樣本與正式程式碼掃描)；完整 `BuyLedgerTests` 2389 通過、0 失敗、1 略過，snapshot 未重錄 (iPhone 17，iOS 26.5)。
+    - 變異：拿掉 `DaySectionTitleFormatStyle` 一處 `.locale(locale)`，`scanSources_正式原始碼_顯示格式皆帶locale` 轉紅並指出 `Core/Formatters/DaySectionTitleFormatStyle.swift:62`；刪除 `BLFormatters.swift` 後在 `BLProgressView.swift` 暫時寫 `.twd(locale:)`，`findViolations_設計系統目錄_不使用核心格式樣式與存取子` 轉紅並指出該行。兩者還原後通過。
+    - 主對話另刪除 `Features/Quote/Presentation/Formatting/` 空資料夾 (2.5 刪檔後留下)。
+
+- [x] 4.2 [after: 4.1] (文件描述最終的名稱與位置) 主對話同步文件，讓文件不再引用已刪除的型別與過時規則：
+  - `apps/ios/CLAUDE.md`：
+    - 「依賴方向」補上 Core 可以引用 `Shared/` (K3)。
+    - 「商業邏輯與資料計算」的格式化改指 `FormatStyle`。
+    - Feature 目錄的 `<Feature>Formatters` 改成 kit Formatters 的三種放置。
+    - 「測試的相依」以 `DateSectionFormattingTests` 為例的一句改指新的時區注入測試 (日期區段標題樣式與 `OrderEditFeature` 的完整時間測試)。
+    - 刪除「要用 `<Feature>Formatters` 先個案討論」與「過渡例外」中的格式化一條。
+  - `.claude/rules/ios-design-system.md`：
+    - 格式化一節改成系統樣式就地寫並明確帶 `locale`、`Core/Extensions` 的兩個存取子、自訂樣式依三種放置且不給環境值預設值；刪除「委派 `BLFormatters`」。
+    - 補上 DesignSystem 不使用 `Core/Formatters` 的樣式與 `Core/Extensions` 的格式存取子。
+    - 兩個短日期不合併的提示改成系統樣式的說法。
+    - 幣別名稱改成「顯示用 `CurrencyNameFormatStyle`，查表只在 `CurrencyDisplayName`」。
+  - `.claude/rules/ios-accessibility-localization.md`：
+    - `CurrencyDisplayName.text`／`searchKeywords` 的引用改成新樣式與 `optionLabeling`。
+    - verbatim 文字回傳 `String` 一條的例子改成 `MonthOverMonthFormatStyle` 與 `DashboardKPITile`。
+  - `apps/ios/README.md`：
+    - 引用 `*Formatters` 的段落改成新樣式與位置，「最多一位小數的百分比」的例子改指 `Core/Extensions` 的存取子。
+    - 目錄樹中 FX、Insights、Quote 的 `Presentation/Formatting/` 只剩被刪的檔，資料夾刪除後這幾行整行刪除，不改名。
+  - 驗證：`grep -rnE '\b(BL|Order|Campaign|Customer|Dashboard|Fx|Insights|Quote|AppLock)Formatters\b|PercentUpToOneFractionDigitFormatStyle|DateSectionFormattingTests|CurrencyDisplayName\.(text|searchKeywords)' apps/ios/CLAUDE.md apps/ios/README.md .claude/rules` 沒有結果。
+  - 實作紀錄 (2026-11-25，主對話)：四份文件依上列各點改寫；`apps/ios/CLAUDE.md` 同時刪除「依 kit、例外先個案討論」中的格式化一條與「過渡例外」的格式化一條。驗證的 grep 沒有結果。
+    - 追加：4.1 踩到的 Swift Regex `\b` 與 lookbehind 限制寫進 `.claude/rules/ios-unit-tests.md` (文件同步鐵則：新的 gotcha)。
+
+- [x] 4.3 [after: 4.2] (審查涵蓋全部改動與文件) 審查：
+  - t17 審正式程式碼、t1p 審測試，兩位都沒有參與實作，逐檔逐條做 style 閘門並回報清單；主對話同時審查架構、正確性、測試與風格，合併取捨。
+  - 驗證：審查回報的必修項目全數修正或經使用者裁決，紀錄寫在本 task 下方 (寫明決策來源)。
+  - 審查紀錄 (2026-11-25)：
+    - 審查者 t17 (正式程式碼與文件，逐檔 style 閘門 79 檔) 與 t1p (測試，逐檔 style 閘門 41 檔)，兩位都沒有參與實作；主對話同時審查核心樣式並合併取捨。
+    - 第 1 輪：
+      - t17 必修 12 項 (modifier 縮排、巢狀 closure 單行、State 成員順序、單次使用 helper 寫回、Preview 缺參數、switch 空行、規則檔條目錯置)、建議 6 項。
+      - t1p 必修 9 項 (locale 守門比不到跨行的 `.number` 鏈、`+` 串接字串、受測物件建在 When、不必要斷行、MARK 與 doc 順序、測試名稱與一組 When／Then、一行 helper、整檔對齊)、建議 11 項。
+      - 正確性：兩位逐成員對照 `29473efc`，沒有發現輸出改變；被刪測試的情境都有去處。
+      - 不採用 (主對話代定)：t17 建議 6 (改單行 `Text(_:format:)`)、t1p S3 (參數化)、S11(b) (先記下)。
+      - 主對話代定：State 方法改讀自己的值 (`weekdayLabels(locale:)`、`costShare(of:)`、FxFeature 兩個文案只收 `locale`)；`DisplayFormatLocaleScanTests` 維持單檔，拆成工具型別歸 05 (見 proposal Non-Goals)。
+      - 使用者 2026-11-25 採納主對話建議：完整時間改寫成 `FullTimestampFormatStyle` (design「完整時間寫成自訂樣式」)，不保留單次使用的 private helper。實作者 t16，兩階段：RED 為 7 個測試因 `fullTimestamp` 存取子不存在而編譯失敗；GREEN 58 個測試通過；變異 (時區改 UTC) 7 條轉紅。
+      - 修正：正式程式碼 t16、測試 t8 (claude-haiku-max-impl)、文件主對話。M1 變異：拿掉 `FxRatesList.swift` 跨行鏈的 `.locale(locale)`，守門指出該行。
+    - 第 2 輪：
+      - t17 必修 1 項 (`apps/ios/CLAUDE.md` 的時區測試例子)、建議 2 項 (開團寫回後的 4 行複述註解、4.4 加看 App 鎖定畫面)；t1p 必修 3 項 (斷行、補 `- Throws:`、測試 helper 拿掉 `static`)、建議 5 項。全部採納：測試 t8，其餘主對話。
+      - 主對話另修：`OptionalPlaceholderFormatStyleTests` 改經存取子後一行 103 字元，拿掉型別標註改寫，編譯與測試通過。
+    - 最終：完整 `BuyLedgerTests` 2397 通過、0 失敗、1 略過，snapshot 未重錄 (iPhone 17，iOS 26.5)。第 2 輪的修正都是排版與測試寫法，不再送第 3 輪 (主對話判斷)。
+
+- [x] 4.4 [after: 4.3] (完整單元測試通過後才跑 UI 測試，同一時間只跑一組) 主對話執行最終驗證：
+  - iPhone 17 (iOS 26.5，`CBE3AABB-FFBF-4F91-AFF9-5DD283DDB410`)，外觀鎖淺色，跑完整 `BuyLedgerTests` (含守門與 snapshot)，全數通過。
+  - UI 測試在 iPhone 17 與 iPad Air 11-inch (M4) (`87D1F7D3-6EF8-4872-A56B-55EBC3D39160`) 各跑一次 (iPad 範圍見下方)，iPhone 只跑比對格式化字面值 (金額、百分比、日期、`MoM`) 的 12 個類別與冒煙類別，不跑完整 UI 主回歸 (使用者 2026-11-25 同意主對話建議：本 change 不改流程與互動，輸出的逐字相同已由單元測試與 snapshot 涵蓋，UI 測試補的是畫面接線與 `accessibilityValue` 的實際輸出)：
+    - `CampaignDetailUITests`、`CampaignsProgressAccessibilityUITests`、`DashboardLayoutUITests`、`QuoteInputFocusUITests`、`FeeItemEditUITests`、`RootNavigationContinuityUITests`、`OrderDetailMoreMenuUITests`、`OrderDetailUITests`、`OrdersNavigationUITests`、`BLUITestConfigurationUITests`、`FxUITests`、`QuoteUITests`。
+    - 冒煙：`RootNavigationLaunchUITests`、`RootNavigationOrientationUITests`。
+    - iPad Air 縮小範圍 (使用者 2026-11-25 同意主對話建議：格式化程式碼兩平台共用，iPhone 已涵蓋輸出；iPad 專屬的只有並排版面的訂單清單欄篩選標題)：只跑冒煙兩類與 `OrdersNavigationUITests`、`OrderDetailUITests`，英文 `ui-automation` 抽查時在 iPad 另看訂單清單欄的付款方式與類別篩選標題。
+    - 跑前依 `apps/ios/CLAUDE.md` 確認模擬器不在硬體鍵盤狀態 (先單獨跑 `OrderEditKeyboardDismissUITests`)。
+  - 以 `ui-automation` 在英文 App 語言下，對每個改到的 Feature 各確認一個畫面的金額、百分比、日期與幣別名稱與改動前相同：總覽、訂單清單、訂單詳情、訂單編輯、開團清單、開團詳情、分析、客戶、匯率、報價、設定，另看 App 鎖定畫面的解鎖按鈕標題 (由 `LocalizedStringKey` 改成 `LocalizedStringResource`，t17 審查建議)。
+  - 驗證：測試結果數字與 `ui-automation` 觀察寫在本 task 下方。
+  - 驗證紀錄 (2026-11-25，主對話)：
+    - 完整 `BuyLedgerTests` (iPhone 17，iOS 26.5，淺色)：2397 通過、0 失敗、1 略過，snapshot 未重錄 (4.3 最後一次修正後執行，之後只改 tasks.md)。
+    - iPhone 17：鍵盤前提 `OrderEditKeyboardDismissUITests` 2 通過；14 個 UI 類別共 67 個測試，58 通過、0 失敗、9 略過 (略過的都是依版面宣告只適用並排版面的測試，例如側邊欄與分欄詳情)。第一次執行因 zsh 沒有拆開類別清單而執行 0 個測試，改以 bash 組參數重跑。
+    - iPad Air 11-inch (M4) (iPadOS 27.2)：鍵盤前提 2 通過；冒煙兩類與 `OrdersNavigationUITests`、`OrderDetailUITests` 共 14 個測試，13 通過、0 失敗、1 略過 (只適用收合版的測試)。
+    - 英文 App 語言 `ui-automation` 抽查 (`-BLUITest`，`fullOrders`／`campaignsWithOrders` 測試資料)，輸出都符合被取代成員的規則：
+      - 總覽：`Thursday, April 30`、`+NT$11,412`、`— MoM`、`14% / NT$80,000`、`21.2%`。
+      - 訂單清單：`Sun, April 26` 區段標題、列朗讀值 `NT$11,800 +NT$2,731`。
+      - 訂單詳情：`4/26 · KRW`、`+NT$2,731`、`23.1%`、商品 `₩95,000`。
+      - 訂單編輯：`Order Date: 2026/04/26 00:00:00`、幣別 `KRW`、`Enter 1.5 for 1.5%. Values outside 0% ~ 100% are automatically limited.`。完整時間取注入行事曆的時區 (UTC)，日期選擇器跟裝置時區，兩者差 8 小時是既有行為。
+      - 開團清單與詳情：`Fri, April 10`、`0/3`、`Apr 10`、`May 7`、收款進度 `70%`。
+      - 分析：`— No comparison`、`1. 美妝`、成本圖例 `NT$41,011`、熱度圖 `W1`～`W8` 與 `M T W T F S S`。
+      - 客戶：`TOP 3`、`#1`、`★ VIP`、`Returning`、最近訂單 `4/26`。
+      - 匯率：`4/30, 08:00`、`KRW`、`1 KRW = 0.0228 TWD`、`10,000`、`1 KRW`、`0.0228`。
+      - 報價：`KRW`、`The target margin must be below 100% to calculate a suggested price.`。
+      - 設定：預設幣別 `TWD`、`Unlock with Face ID` 與保護說明。
+      - App 鎖定畫面：`Unlock with Face ID`。
+      - iPad 訂單清單欄：`Payment Method: All`、`Category: All`、`-NT$13,728`。
+    - 抽查時另見既有問題 (不在本 change 範圍)：客戶頁英文的 `1 orders` 單複數。
+  - verify 與 review 後的修正 (2026-11-25，使用者同意全部處理，主對話實作)：
+    - proposal、design 的 `searchKeywords` 改成「刪除」，proposal 影響範圍補 `.claude/rules/ios-unit-tests.md`，tasks 開頭補實作後更動的註記。
+    - 刪除 `InsightsCostSegment` 沒有使用者的 `Identifiable` 擴充 (圖例改由 `CostSlice` 識別)。
+    - `LayerBoundaryScanner.featureFormatStyleAccessorNames()` 收集 Feature `Presentation/Formatting/` 的便利存取子，併入「Core 與 Shared 不引用 Feature」的比對，另加前提測試。變異：在 `Shared/Localization/CurrencyDisplayName.swift` 暫時寫 `.goalProgress(...)`，`findViolations_核心與共用目錄_不引用功能型別` 轉紅並指出該行，還原後通過。
+    - 修正後完整 `BuyLedgerTests` (iPhone 17，iOS 26.5，淺色)：2398 通過、0 失敗、1 略過，snapshot 未重錄。

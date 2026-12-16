@@ -107,7 +107,7 @@ private extension OrderEditPickerDestination {
         case .paymentMethod:
             OptionPickerSheet(
                 title: "orders.list.label.selectPaymentMethod",
-                options: pickerStore.options.paymentMethods.map(\.name),
+                options: store.paymentMethodOptions,
                 selection: .single(
                     selected: store.draft.paymentMethod,
                     onSelect: {
@@ -188,6 +188,23 @@ private extension OrderEditPickerDestination {
                 isEmbedded: true
             )
 
+        case .feeItem:
+            OptionPickerSheet(
+                title: "orders.lookup.label.feeItem",
+                options: store.addableFeeItemNames,
+                selection: .single(
+                    selected: "",
+                    onSelect: {
+                        pickerStore.send(.view(.feeItemSelected($0)))
+                    }
+                ),
+                emptyState: .init(
+                    title: "orders.edit.label.feeItems",
+                    description: "orders.edit.message.noAddableFeeItems"
+                ),
+                isEmbedded: true
+            )
+
         case .photoViewer(let index):
             // 照片與選項共用導覽堆疊，返回時由宿主的 `pickerPath` 綁定清空路徑
             BLPhotoViewer(photos: store.photos.draftPhotos, initialIndex: index)
@@ -201,7 +218,7 @@ private extension OrderEditPickerDestination {
 
     /// 只負責選項清單、選擇器路由與選取請求的子 store
     var pickerStore: StoreOf<OrderEditPickersFeature> {
-        store.scope(state: \.pickers, action: \.pickers)
+        store.scope(\.pickers, action: \.pickers)
     }
 
     /// 合併時使用多選模式，其餘情境使用單選

@@ -7,7 +7,7 @@
 
 import XCTest
 
-// MARK: - 語意斷言
+// MARK: - Internal Method
 
 /// 跨畫面共用的語意斷言
 @MainActor
@@ -102,11 +102,7 @@ extension XCTestCase {
     ) throws(UITestError) {
         let container = app.descendants(matching: .any)[identifier]
         if !container.waitForExistence(timeout: timeout) {
-            try app.stopWithDiagnostics(
-                "空狀態容器「\(identifier)」逾時仍未出現",
-                file: file,
-                line: line
-            )
+            try app.stopWithDiagnostics("空狀態容器「\(identifier)」逾時仍未出現", file: file, line: line)
         }
     }
 }

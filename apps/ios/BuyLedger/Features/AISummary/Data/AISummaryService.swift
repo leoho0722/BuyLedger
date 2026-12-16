@@ -10,8 +10,7 @@ import Foundation
 import LKAIKit
 import OSLog
 
-/// AI 摘要串流與 API 金鑰讀取入口；
-/// 正式實作在 `liveValue`、Preview 假資料在 `previewValue`、測試預設值在 `testValue`
+/// AI 摘要串流與 API 金鑰讀取入口；正式實作在 `liveValue`、Preview 假資料在 `previewValue`、測試預設值在 `testValue`
 struct AISummaryService: Sendable {
 
     // MARK: - Properties
@@ -58,8 +57,9 @@ extension AISummaryService {
 
 extension AISummaryService: DependencyKey {
 
-    /// 正式 App 經注入的 `URLSession` 呼叫 LKAIKit 串流摘要，並從設定來源讀取金鑰；
-    /// 必須是 computed property，測試以 `withDependencies` 換掉 `urlSession` 與設定來源
+    /// 正式 App 經注入的 `URLSession` 呼叫 LKAIKit 串流摘要，並從設定來源讀取金鑰
+    ///
+    /// - Note: 必須是 computed property，測試以 `withDependencies` 換掉 `urlSession` 與設定來源
     static var liveValue: Self {
         @Dependency(\.urlSession) var urlSession
         @Dependency(\.appConfigurationStore) var configurationStore

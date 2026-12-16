@@ -6,18 +6,19 @@
 //
 
 import ComposableArchitecture
-import Foundation
+import SwiftUI
 import Testing
 
 @testable import BuyLedger
 
 /// `CampaignFeature` 的單元測試，涵蓋從列表或詳情刪除開團失敗後，重新載入的清單與資料庫一致
 @MainActor
+@Suite(.dependencies(TestEnvironment.fixDateEnvironment))
 struct CampaignFeatureReloadDeleteTests {
 
     /// 驗證從列表刪除開團失敗後重新載入，清單與唯讀資料庫中的開團一致
     ///
-    /// - Throws: 建立暫存目錄或 `SwiftData` 容器失敗時丟出系統錯誤；寫入初始開團失敗時丟出 `PersistenceError`
+    /// - Throws: 建立暫存目錄或 SwiftData 容器失敗時丟出系統錯誤；寫入初始開團失敗時丟出 `PersistenceError`
     @Test
     func list_開團列表刪除失敗後重新載入_呈現清單一致() async throws {
         // Given
@@ -34,7 +35,7 @@ struct CampaignFeatureReloadDeleteTests {
         initial.$campaigns.withLock {
             $0 = [campaign]
         }
-        initial.presentation.destination = CampaignFeatureTestSupport.deletionAlert(
+        initial.presentation.destination = CampaignPresentationFeatureTestSupport.deletionAlert(
             id: "C1",
             name: "團"
         )
@@ -58,22 +59,16 @@ struct CampaignFeatureReloadDeleteTests {
         await store.receive(\.writes.deleteResponse.failure)
         await store.receive(\.writes.delegate.failed)
         await store.receive(\.presentation.noticeRequested, .writeFailure(.delete)) {
-            $0.presentation.notice = AlertState<CampaignPresentationFeature.Destination.Alert> {
-                TextState("orders.list.label.operationFailed")
-            } actions: {
-                ButtonState(role: .cancel) {
-                    TextState("orders.merge.label.ok")
-                }
-            } message: {
-                TextState("campaigns.general.message.campaignDeletedTry")
-            }
+            $0.presentation.notice = CampaignPresentationFeatureTestSupport.failureAlert(
+                "campaigns.general.message.campaignDeletedTry"
+            )
         }
 
         // When
         let loading = await store.send(.list(.view(.task))) {
             $0.list.dateContext = CampaignDateContext(
-                now: Date(timeIntervalSince1970: 1_777_507_200),
-                calendar: TestDependencies.fixedCalendar
+                now: TestEnvironment.fixedNow,
+                calendar: TestEnvironment.fixedCalendar()
             )
             $0.load.$isLoading.withLock {
                 $0 = true
@@ -99,7 +94,7 @@ struct CampaignFeatureReloadDeleteTests {
 
     /// 驗證從詳情頁刪除開團失敗後重新載入，清單與唯讀資料庫中的開團一致
     ///
-    /// - Throws: 建立暫存目錄或 `SwiftData` 容器失敗時丟出系統錯誤；寫入初始開團失敗時丟出 `PersistenceError`
+    /// - Throws: 建立暫存目錄或 SwiftData 容器失敗時丟出系統錯誤；寫入初始開團失敗時丟出 `PersistenceError`
     @Test
     func list_明細刪除失敗後重新載入_呈現清單一致() async throws {
         // Given
@@ -117,7 +112,7 @@ struct CampaignFeatureReloadDeleteTests {
             $0 = [campaign]
         }
         initial.showDetail(campaignID: "C1")
-        initial.presentation.destination = CampaignFeatureTestSupport.deletionAlert(
+        initial.presentation.destination = CampaignPresentationFeatureTestSupport.deletionAlert(
             id: "C1",
             name: "團"
         )
@@ -141,22 +136,16 @@ struct CampaignFeatureReloadDeleteTests {
         await store.receive(\.writes.deleteResponse.failure)
         await store.receive(\.writes.delegate.failed)
         await store.receive(\.presentation.noticeRequested, .writeFailure(.delete)) {
-            $0.presentation.notice = AlertState<CampaignPresentationFeature.Destination.Alert> {
-                TextState("orders.list.label.operationFailed")
-            } actions: {
-                ButtonState(role: .cancel) {
-                    TextState("orders.merge.label.ok")
-                }
-            } message: {
-                TextState("campaigns.general.message.campaignDeletedTry")
-            }
+            $0.presentation.notice = CampaignPresentationFeatureTestSupport.failureAlert(
+                "campaigns.general.message.campaignDeletedTry"
+            )
         }
 
         // When
         let loading = await store.send(.list(.view(.task))) {
             $0.list.dateContext = CampaignDateContext(
-                now: Date(timeIntervalSince1970: 1_777_507_200),
-                calendar: TestDependencies.fixedCalendar
+                now: TestEnvironment.fixedNow,
+                calendar: TestEnvironment.fixedCalendar()
             )
             $0.load.$isLoading.withLock {
                 $0 = true

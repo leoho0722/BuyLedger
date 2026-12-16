@@ -1,4 +1,4 @@
-<!-- SPECTRA:START v1.3.0 -->
+<!-- SPECTRA:START v1.5.0 -->
 
 # Spectra Instructions
 
@@ -11,12 +11,12 @@ This project uses Spectra for Spec-Driven Development(SDD). Specs live in `opens
 - Continue tasks for an identified change → `$spectra-apply`
 - Update requirements or plans for an identified change → `$spectra-ingest`
 - Check implementation matches artifacts → `$spectra-verify`
-- Review implementation quality and logic issues → `$spectra-review`
+- An identified change has implementation ready for code-quality review → `$spectra-review`
 - Analyze artifact consistency before coding → `$spectra-analyze`
-- Audit security sharp edges → `$spectra-audit`
+- A security audit of changed code is explicitly requested → `$spectra-audit`
 - Check stale changes before resuming → `$spectra-drift`
-- Debug a concrete bug systematically → `$spectra-debug`
-- Implementation is done → `$spectra-archive`
+- Systematic debugging is explicitly requested, or a failure persists after two focused attempts → `$spectra-debug`
+- An identified change has every task done and verified → `$spectra-archive`
 - Commit only files related to a specific change → `$spectra-commit`
 
 Explicit skill invocation takes precedence. Apply existing authorization within its unchanged scope.
@@ -26,7 +26,7 @@ Explicit skill invocation takes precedence. Apply existing authorization within 
 discuss? → propose → apply ⇄ ingest → verify / review → archive
 
 - `discuss` is optional — skip if requirements are clear
-- Requirements change mid-work? Plan mode (`/plan`) → `ingest` → resume `apply`
+- Requirements change mid-work? `ingest` → resume `apply`. When the user drafted the change in plan mode (`/plan`), that plan is the `ingest` source.
 
 ## Parked Changes
 

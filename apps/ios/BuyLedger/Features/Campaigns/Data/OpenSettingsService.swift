@@ -8,8 +8,7 @@
 import ComposableArchitecture
 import UIKit
 
-/// 開啟本 App 系統設定頁的操作入口；
-/// 正式實作在 `liveValue`、Preview 假資料在 `previewValue`、測試預設值在 `testValue`
+/// 開啟本 App 系統設定頁的操作入口；正式實作在 `liveValue`、Preview 假資料在 `previewValue`、測試預設值在 `testValue`
 struct OpenSettingsService: Sendable {
 
     // MARK: - Properties

@@ -47,6 +47,11 @@ struct RootFeature {
         /// 更多頁的堆疊導覽與子畫面投影
         var more: MoreFeature.State
 
+        /// 進行中的訂單數量，顯示在側邊欄「訂單」分頁的紅色徽章
+        var activeOrderCount: Int {
+            orders.orders.count { OrderStatus.activeStatuses.contains($0.status) }
+        }
+
         /// 依持久層結果與設定狀態初始化畫面
         ///
         /// - Parameters:
@@ -91,11 +96,6 @@ struct RootFeature {
         /// - Parameter action: 啟動或切換導覽的操作
         case view(View)
 
-        /// 持久層失敗時的復原流程
-        ///
-        /// - Parameter action: 阻斷畫面的呈現或復原事件
-        case persistenceFailure(PresentationAction<PersistenceFailureFeature.Action>)
-
         /// 殼層鎖定與場景生命週期事件
         ///
         /// - Parameter action: 鎖定功能送出的事件
@@ -130,6 +130,11 @@ struct RootFeature {
         ///
         /// - Parameter action: 訂單功能送出的事件
         case orders(OrdersFeature.Action)
+
+        /// 持久層失敗時的復原流程
+        ///
+        /// - Parameter action: 阻斷畫面的呈現或復原事件
+        case persistenceFailure(PresentationAction<PersistenceFailureFeature.Action>)
 
         /// 根導覽宿主的使用者操作
         @CasePathable
@@ -269,9 +274,6 @@ private extension RootFeature {
             state.selectedTab = tab
             return .none
 
-        case .persistenceFailure:
-            return .none
-
         case .appLock(.delegate(.didBecomeActive)):
             navigation.refreshDateContexts(state: &state)
             return .none
@@ -346,7 +348,11 @@ private extension RootFeature {
 
         case .more(.delegate(.paymentMethodEdited(let plan))):
             // 轉送已正規化的訂單，不重算付款方式旗標，也不重複落盤
-            return .send(.orders(.rootRequest(.paymentMethodFlagsApply(plan.affectedOrders))))
+            return .send(.orders(.rootRequest(.storedOrdersApply(plan.affectedOrders))))
+
+        case .more(.delegate(.feeItemOrdersRewritten(let orders))):
+            // 轉送交易回傳已合成同名費用的訂單，不重做費用合成規則，也不重複落盤
+            return .send(.orders(.rootRequest(.storedOrdersApply(orders))))
 
         case .more(.delegate(.preferencesChanged(let snapshot))):
             state.preferences = snapshot
@@ -363,6 +369,9 @@ private extension RootFeature {
             return .send(.more(.settingsRequested))
 
         case .orders:
+            return .none
+
+        case .persistenceFailure:
             return .none
         }
     }

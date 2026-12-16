@@ -7,7 +7,7 @@
 
 import XCTest
 
-// MARK: - 單一快照框線結果
+// MARK: - Nested Types
 
 @MainActor
 extension XCUIApplication {
@@ -26,7 +26,7 @@ extension XCUIApplication {
     }
 }
 
-// MARK: - 穩定可見框線
+// MARK: - Internal Method
 
 /// 捲動元素並等待穩定框線的 UI 測試輔助方法
 @MainActor

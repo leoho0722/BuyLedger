@@ -85,11 +85,7 @@ final class RootNavigationLoadFailureUITests: BLUITestCase {
         try navigator.selectTab(.orders)
 
         // Then
-        try requireCondition(
-            orders.waitForLoading(timeout: 1),
-            in: app,
-            "離開時訂單清單不在載入中，時間窗不存在"
-        )
+        try requireCondition(orders.waitForLoading(timeout: 1), in: app, "離開時訂單清單不在載入中，時間窗不存在")
         try assertLoadStateStaysStable(
             in: app,
             waitingFor: BLAccessibilityID.Orders.listLoadFailure,
@@ -118,7 +114,7 @@ final class RootNavigationLoadFailureUITests: BLUITestCase {
         )
 
         // When
-        let customers = try CustomersScreen.open(in: app)
+        let customers = try CustomersScreen(app: app).open()
         // 剛進入時可能先顯示上一次的失敗，等 Root 讀完主檔目錄、請求訂單後才轉為載入中，5 秒為估計值
         try requireCondition(
             customers.waitForLoading(timeout: 5),
@@ -128,11 +124,7 @@ final class RootNavigationLoadFailureUITests: BLUITestCase {
         try navigator.selectTab(.orders)
 
         // Then
-        try requireCondition(
-            orders.waitForLoading(timeout: 1),
-            in: app,
-            "離開時訂單清單不在載入中，時間窗不存在"
-        )
+        try requireCondition(orders.waitForLoading(timeout: 1), in: app, "離開時訂單清單不在載入中，時間窗不存在")
         try assertLoadStateStaysStable(
             in: app,
             waitingFor: BLAccessibilityID.Orders.listLoadFailure,

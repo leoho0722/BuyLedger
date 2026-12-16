@@ -144,11 +144,12 @@ struct LocalizationCatalogAppLanguageTests {
         let chinesePattern = try NSRegularExpression(pattern: #"[\x{3400}-\x{9FFF}]"#)
 
         // When
-        let title = OrderFormatters.daySectionTitle(
-            for: reportedDate,
-            referenceDate: referenceDate,
-            calendar: calendar,
-            locale: Locale(identifier: "en")
+        let title = reportedDate.formatted(
+            .daySectionTitle(
+                now: referenceDate,
+                calendar: calendar,
+                locale: Locale(identifier: "en")
+            )
         )
 
         // Then

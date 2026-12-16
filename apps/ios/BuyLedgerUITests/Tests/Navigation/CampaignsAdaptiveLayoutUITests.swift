@@ -18,7 +18,7 @@ final class CampaignsAdaptiveLayoutUITests: BLUITestCase {
     func testDetailSelectionChanged_並排選取開團_目前開團列帶選取特徵() throws {
         // Given
         let app = try launch(LaunchOptions(seed: .campaignsWithOrders))
-        let campaigns = try CampaignsScreen.open(in: app)
+        let campaigns = try CampaignsScreen(app: app).open()
         try XCTSkipUnless(try campaignLayout(in: app) == .regular, "選取列只在開團並排時與詳情同時可見")
 
         // When

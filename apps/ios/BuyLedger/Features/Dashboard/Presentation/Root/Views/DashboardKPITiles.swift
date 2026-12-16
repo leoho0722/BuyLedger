@@ -49,36 +49,39 @@ private extension DashboardKPITiles {
     /// 營業額與相對上月的變化率
     var revenueTile: some View {
         DashboardKPITile(
-            delta: DashboardFormatters.percentDelta(stats.revenueDelta, locale: locale),
+            delta: MonthOverMonthFormatStyle(.signedPercent, locale: locale)
+                .format(stats.revenueDelta),
             kpi: .revenue,
             label: "dashboard.overview.label.revenue",
             tint: .blAccent,
             trend: BLTrend(delta: stats.revenueDelta),
-            value: BLFormatters.twd(stats.revenue, locale: locale)
+            value: stats.revenue.formatted(.twd(locale: locale))
         )
     }
 
     /// 成本與相對上月的變化率
     var costTile: some View {
         DashboardKPITile(
-            delta: DashboardFormatters.percentDelta(stats.costDelta, locale: locale),
+            delta: MonthOverMonthFormatStyle(.signedPercent, locale: locale)
+                .format(stats.costDelta),
             kpi: .cost,
             label: "orders.detail.label.cost",
             tint: .blOrange,
             trend: BLTrend(delta: stats.costDelta),
-            value: BLFormatters.twd(stats.cost, locale: locale)
+            value: stats.cost.formatted(.twd(locale: locale))
         )
     }
 
     /// 毛利率與相對上月的百分點差
     var grossMarginTile: some View {
         DashboardKPITile(
-            delta: DashboardFormatters.marginDelta(stats.marginDelta, locale: locale),
+            delta: MonthOverMonthFormatStyle(.signedPoints, locale: locale)
+                .format(stats.marginDelta),
             kpi: .grossMargin,
             label: "orders.detail.label.grossMargin",
             tint: .blGreen,
             trend: BLTrend(delta: stats.marginDelta),
-            value: BLFormatters.percent(stats.margin, locale: locale)
+            value: stats.margin.formatted(.percent.precision(.fractionLength(1)).locale(locale))
         )
     }
 

@@ -16,7 +16,7 @@ import Testing
 struct CampaignLoadFeatureTests {
 
     /// 驗證讀取成功時，共用的開團清單更新，載入中旗標清為 `false`、已載入旗標設為 `true`
-    @Test
+    @Test(.dependencies(TestEnvironment.fixDateEnvironment))
     func loadRequested_讀取成功_共用清單與載入狀態更新() async {
         // Given
         let campaign = Campaign(
@@ -31,8 +31,6 @@ struct CampaignLoadFeatureTests {
         let store = TestStore(initialState: CampaignLoadFeatureTestSupport.makeState()) {
             CampaignLoadFeature()
         } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
             $0.campaignService.fetchCampaigns = {
                 [campaign]
             }
@@ -75,7 +73,7 @@ struct CampaignLoadFeatureTests {
             notes: ""
         )
         let failingFetch: CampaignService.FetchCampaigns = { () throws(PersistenceError) in
-            throw .fetchFailed(underlying: TestDependencies.makeUnderlyingError(message: "boom"))
+            throw .fetchFailed(underlying: TestErrors.makeUnderlyingError(message: "boom"))
         }
         let store = TestStore(
             initialState: CampaignLoadFeatureTestSupport.makeState(campaigns: [campaign])

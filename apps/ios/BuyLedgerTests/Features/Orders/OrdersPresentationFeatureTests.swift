@@ -30,7 +30,7 @@ struct OrdersPresentationFeatureTests {
         #expect(state.queue.isFormClosing == false)
     }
 
-    /// 驗證表單關閉動畫結束時，暫存的通知移進 `destination` 呈現，`pendingNotice` 清空，`isFormClosing` 回到 `false`
+    /// 驗證表單關閉動畫結束時，暫存的通知移進 `notice` 呈現，`pendingNotice` 清空，`isFormClosing` 回到 `false`
     @Test
     func finishFormClosing_有暫存通知_呈現通知並清空暫存() {
         // Given
@@ -43,7 +43,7 @@ struct OrdersPresentationFeatureTests {
         state.finishFormClosing()
 
         // Then
-        #expect(state.destination == notice)
+        #expect(state.notice == notice)
         #expect(state.queue.pendingNotice == nil)
         #expect(state.queue.isFormClosing == false)
     }
@@ -202,7 +202,11 @@ struct OrdersPresentationFeatureTests {
         )
 
         // When
-        _ = state.applyOptionAddition(request, isStored: true)
+        _ = state.applyOptionAddition(
+            request,
+            isStored: true,
+            catalog: LookupCatalog(orderSourceInfos: [OrderSourceInfo.fixture(name: "蝦皮")])
+        )
 
         // Then
         #expect(state.destination?.edit?.draft.orderSource == "蝦皮")
@@ -224,7 +228,11 @@ struct OrdersPresentationFeatureTests {
         )
 
         // When
-        _ = state.applyOptionAddition(request, isStored: true)
+        _ = state.applyOptionAddition(
+            request,
+            isStored: true,
+            catalog: LookupCatalog(orderSourceInfos: [OrderSourceInfo.fixture(name: "蝦皮")])
+        )
 
         // Then
         #expect(state.destination == form)

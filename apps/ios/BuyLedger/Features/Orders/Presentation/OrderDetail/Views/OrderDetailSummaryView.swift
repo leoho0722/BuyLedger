@@ -23,7 +23,7 @@ struct OrderDetailSummaryView: View {
 
     // MARK: - Body
 
-    /// 呈現獲利與毛利率、收款、成本與手續費的財務摘要卡片
+    /// 呈現獲利與毛利率、收款、成本與費用合計的財務摘要卡片
     var body: some View {
         profitCard
     }
@@ -65,7 +65,9 @@ private extension OrderDetailSummaryView {
     @ViewBuilder
     var profitValues: some View {
         let summary = order.summary
-        let profitValue = OrderFormatters.signedTWD(summary.profit, locale: locale)
+        let profitValue = summary.profit.formatted(
+            .twd(locale: locale).sign(strategy: .always(showZero: true))
+        )
 
         VStack(alignment: .leading, spacing: BLSpacing.extraSmall) {
             Text("orders.detail.label.profit")
@@ -94,14 +96,14 @@ private extension OrderDetailSummaryView {
                 .font(BLTypographyStyle.footnote.font.weight(.semibold))
                 .foregroundStyle(.blSecondaryLabel)
 
-            Text(OrderFormatters.marginPercent(summary, locale: locale))
+            Text(summary, format: .orderMargin(locale: locale))
                 .blTextStyle(.title3Bold)
                 .monospacedDigit()
         }
         .accessibilityElement(children: .combine)
     }
 
-    /// 收款、成本與手續費，無障礙字級下改為直排
+    /// 收款、成本與費用合計，無障礙字級下改為直排
     @ViewBuilder
     var financialMetrics: some View {
         if dynamicTypeSize.isAccessibilitySize {
@@ -115,12 +117,12 @@ private extension OrderDetailSummaryView {
         }
     }
 
-    /// 收款、成本與手續費共用的文字內容
+    /// 收款、成本與費用合計共用的文字內容
     @ViewBuilder
     var metricValues: some View {
         let summary = order.summary
-        let revenueValue = OrderFormatters.twd(summary.revenue, locale: locale)
-        let costValue = OrderFormatters.twd(summary.totalCost, locale: locale)
+        let revenueValue = summary.revenue.formatted(.twd(locale: locale))
+        let costValue = summary.totalCost.formatted(.twd(locale: locale))
 
         metric("orders.detail.label.totalPayment", value: revenueValue)
             .accessibilityElement(children: .combine)
@@ -140,7 +142,7 @@ private extension OrderDetailSummaryView {
             Spacer()
         }
 
-        metric("orders.detail.label.fees", value: OrderFormatters.twd(summary.fees, locale: locale))
+        metric("orders.detail.label.fees", value: summary.fees.formatted(.twd(locale: locale)))
             .accessibilityElement(children: .combine)
     }
 

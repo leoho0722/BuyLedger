@@ -13,11 +13,12 @@ import Testing
 
 /// `RootFeature` 的單元測試，以 TestStore 驗證主檔已載入時略過讀取、主檔完成後才讀取訂單，以及新增選項的請求如何處理
 @MainActor
+@Suite(.dependencies(TestEnvironment.fixDateEnvironment))
 struct RootFeatureLookupCatalogRequestsTests {
 
-    /// 驗證主檔四種都已載入時，重新整理略過主檔讀取，原目錄保持不變，並直接繼續載入訂單
+    /// 驗證主檔都已載入時，重新整理略過主檔讀取，原目錄保持不變，並直接繼續載入訂單
     @Test
-    func dashboard_重新整理時四種主檔已載入_略過主檔讀取並保留原目錄() async {
+    func dashboard_重新整理時主檔已載入_略過主檔讀取並保留原目錄() async {
         // Given
         var initial = RootFeatureTestSupport.makeIsolatedRootState()
         initial.more.catalog.hasLoaded = true
@@ -30,8 +31,6 @@ struct RootFeatureLookupCatalogRequestsTests {
         let store = TestStore(initialState: initial) {
             RootFeature()
         } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
             $0.orderService.fetchOrders = {
                 reads.withValue {
                     $0 += 1
@@ -64,24 +63,22 @@ struct RootFeatureLookupCatalogRequestsTests {
         #expect(reads.value == 1)
     }
 
-    /// 驗證訂單分頁出現或按下重試時，Root 先完成四種主檔讀取，之後才開始讀取訂單
+    /// 驗證訂單分頁出現或按下重試時，Root 先完成主檔的單次讀取，之後才開始讀取訂單
     ///
     /// - Parameter shouldRetry: 是否送出重試事件
     @Test(arguments: [false, true])
     func orders_分頁要求載入_完成主檔後才讀取訂單(shouldRetry: Bool) async {
         // Given
-        let reads = LockIsolated<[LookupKind]>([])
+        let reads = LockIsolated(0)
         let orderReads = LockIsolated(0)
         let catalogRelease = AsyncStream<Void>.makeStream()
         let orderRelease = AsyncStream<Void>.makeStream()
+        let action: OrderListFeature.Action.View = shouldRetry ? .retryTapped : .task
         let store = TestStore(initialState: RootFeatureTestSupport.makeIsolatedRootState()) {
             RootFeature()
         } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
             RootFeatureTestSupport.stubCatalogAndOrders(
                 &$0,
-                catalogs: [:],
                 catalogRelease: catalogRelease.stream,
                 orderRelease: orderRelease.stream,
                 reads: reads,
@@ -90,11 +87,10 @@ struct RootFeatureLookupCatalogRequestsTests {
         }
 
         // When
-        let action: OrderListFeature.Action.View = shouldRetry ? .retryTapped : .task
         await store.send(.orders(.list(.view(action)))) {
             $0.orders.list.dateContext = OrderDateContext(
-                now: TestDependencies.fixedNow,
-                calendar: TestDependencies.fixedCalendar
+                now: TestEnvironment.fixedNow,
+                calendar: TestEnvironment.fixedCalendar()
             )
         }
 
@@ -107,34 +103,17 @@ struct RootFeatureLookupCatalogRequestsTests {
         catalogRelease.continuation.finish()
         await RootFeatureTestSupport.receiveCatalogResponse(
             in: store,
-            catalogs: [
-                .orderSource: LookupCatalog(
-                    orderSources: [],
+            result: LookupCatalogReadResult(
+                catalog: LookupCatalog(
+                    orderSourceInfos: [],
                     categories: [],
                     paymentMethods: [],
                     reconciliationStatuses: []
                 ),
-                .category: LookupCatalog(
-                    orderSources: [],
-                    categories: [],
-                    paymentMethods: [],
-                    reconciliationStatuses: []
-                ),
-                .paymentMethod: LookupCatalog(
-                    orderSources: [],
-                    categories: [],
-                    paymentMethods: [],
-                    reconciliationStatuses: []
-                ),
-                .reconciliationStatus: LookupCatalog(
-                    orderSources: [],
-                    categories: [],
-                    paymentMethods: [],
-                    reconciliationStatuses: []
-                ),
-            ],
+                failedKinds: []
+            ),
             expectedCatalog: LookupCatalog(
-                orderSources: [],
+                orderSourceInfos: [],
                 categories: [],
                 paymentMethods: [],
                 reconciliationStatuses: []
@@ -146,7 +125,7 @@ struct RootFeatureLookupCatalogRequestsTests {
             release: orderRelease.continuation
         )
         await store.finish()
-        #expect(reads.value.count == 4)
+        #expect(reads.value == 1)
         #expect(orderReads.value == 1)
     }
 
@@ -173,8 +152,6 @@ struct RootFeatureLookupCatalogRequestsTests {
         let store = TestStore(initialState: initial) {
             RootFeature()
         } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
             $0.lookupService.addItem = { kind, addition in
                 kinds.withValue {
                     $0.append(kind)
@@ -184,6 +161,7 @@ struct RootFeatureLookupCatalogRequestsTests {
                 }
                 var iterator = release.stream.makeAsyncIterator()
                 _ = await iterator.next()
+                return LookupCatalog(categories: ["美妝"], paymentMethods: [info])
             }
         }
 
@@ -227,7 +205,7 @@ struct RootFeatureLookupCatalogRequestsTests {
         #expect(store.state.more.catalog.catalog.paymentMethods == [info])
         let form = store.state.orders.presentation.destination?.edit
         #expect(form?.pickers.options.paymentMethods == [info])
-        #expect(form?.isSelectedPaymentMethodCardless == true)
+        #expect(form?.selectedPaymentMethodFlags.isCardless == true)
         await store.finish()
     }
 
@@ -245,9 +223,6 @@ struct RootFeatureLookupCatalogRequestsTests {
         )
         let store = TestStore(initialState: initial) {
             RootFeature()
-        } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
         }
 
         // When

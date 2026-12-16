@@ -26,7 +26,7 @@ struct OrderDetailCostView: View {
     @ScaledMetric(relativeTo: .footnote) private var indicatorSize: CGFloat = 8
 
     /// 詳情 State 計算的成本項目
-    let components: [OrderCostBreakdown.Component]
+    let components: [OrderDetailFeature.State.CostComponent]
 
     /// 目前詳情顯示的訂單
     let order: LedgerOrder
@@ -53,7 +53,7 @@ private extension OrderDetailCostView {
                 VStack(alignment: .leading, spacing: BLSpacing.large) {
                     BLDonutChart(
                         centerTitle: "orders.detail.label.totalCost",
-                        centerValue: OrderFormatters.twd(order.summary.totalCost, locale: locale),
+                        centerValue: order.summary.totalCost.formatted(.twd(locale: locale)),
                         segments: donutSegments
                     )
                     .frame(maxWidth: .infinity)
@@ -75,7 +75,7 @@ private extension OrderDetailCostView {
     ///
     /// - Parameter component: 詳情狀態提供的成本項目
     /// - Returns: 合併為單一朗讀單位的圖例列
-    func legendRow(_ component: OrderCostBreakdown.Component) -> some View {
+    func legendRow(_ component: OrderDetailFeature.State.CostComponent) -> some View {
         legendLayout {
             HStack(spacing: BLSpacing.small) {
                 RoundedRectangle(cornerRadius: indicatorRadius, style: .continuous)
@@ -83,19 +83,34 @@ private extension OrderDetailCostView {
                     .foregroundStyle(costColor(for: component.tone))
                     .accessibilityHidden(true)
 
-                Text(component.title)
+                legendTitle(component.title)
                     .blTextStyle(.footnote)
                     .foregroundStyle(.blSecondaryLabel)
             }
 
             Spacer()
 
-            Text(OrderFormatters.twd(component.value, locale: locale))
+            Text(component.value.formatted(.twd(locale: locale)))
                 .font(BLTypographyStyle.footnote.font.weight(.semibold))
                 .monospacedDigit()
         }
         .fixedSize(horizontal: false, vertical: dynamicTypeSize.isAccessibilitySize)
         .accessibilityElement(children: .combine)
+    }
+
+    /// 顯示成本項目的名稱，固定區塊依 App 語言翻譯，費用項目是使用者資料、原樣顯示
+    ///
+    /// - Parameter title: 成本項目的標題
+    /// - Returns: 對應的名稱文字
+    @ViewBuilder
+    func legendTitle(_ title: OrderDetailFeature.State.CostComponent.Title) -> some View {
+        switch title {
+        case .catalog(let resource):
+            Text(resource)
+
+        case .verbatim(let name):
+            Text(verbatim: name)
+        }
     }
 }
 
@@ -103,14 +118,15 @@ private extension OrderDetailCostView {
 
 private extension OrderDetailCostView {
 
-    /// 圈狀圖的區段，由成本切片依語意色調換算為畫面色盤顏色
+    /// 圈狀圖的區段，由成本項目依語意色調換算為畫面色盤顏色，朗讀金額以系統樣式格式化
     var donutSegments: [BLDonutSegment] {
-        OrderCostBreakdown.donutSlices(for: components, locale: locale).map {
+        components.map {
             BLDonutSegment(
-                label: AppLanguage.resolve($0.label, locale: locale),
-                value: $0.value,
+                id: $0.id,
+                label: titleText(for: $0.title),
+                value: NSDecimalNumber(decimal: $0.value).doubleValue,
                 color: costColor(for: $0.tone),
-                valueDescription: $0.valueDescription
+                valueDescription: $0.value.formatted(.twd(locale: locale))
             )
         }
     }
@@ -122,11 +138,25 @@ private extension OrderDetailCostView {
             : AnyLayout(HStackLayout(spacing: BLSpacing.small))
     }
 
+    /// 把成本項目的標題轉成朗讀與圈狀圖使用的文字，固定區塊依 App 語言解析，費用項目原樣使用
+    ///
+    /// - Parameter title: 成本項目的標題
+    /// - Returns: 標題的顯示文字
+    func titleText(for title: OrderDetailFeature.State.CostComponent.Title) -> String {
+        switch title {
+        case .catalog(let resource):
+            AppLanguage.resolve(resource, locale: locale)
+
+        case .verbatim(let name):
+            name
+        }
+    }
+
     /// 取得成本語意色調對應的色盤顏色
     ///
     /// - Parameter tone: 成本項目的語意色調
     /// - Returns: 該色調在色盤中的顏色
-    func costColor(for tone: OrderCostBreakdown.Tone) -> Color {
+    func costColor(for tone: OrderDetailFeature.State.CostComponent.Tone) -> Color {
         switch tone {
         case .accent:
             return .blAccent

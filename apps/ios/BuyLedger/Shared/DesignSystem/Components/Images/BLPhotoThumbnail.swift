@@ -20,8 +20,7 @@ struct BLPhotoThumbnail: View {
     /// 縮圖要顯示的影像 data
     let imageData: Data
 
-    /// 點擊縮圖內容區時的 callback (例如開啟照片檢視)；`nil` 代表
-    /// 縮圖不可點擊
+    /// 點擊縮圖內容區時的 callback (例如開啟照片檢視)；`nil` 代表縮圖不可點擊
     var onTap: (() -> Void)? = nil
 
     /// 縮圖寬高
@@ -131,6 +130,12 @@ extension BLPhotoThumbnail {
 
 #Preview("照片縮圖") {
     /// Preview 使用的純色 JPEG sample
+    ///
+    /// - Parameters:
+    ///   - red: 填色的紅色分量
+    ///   - green: 填色的綠色分量
+    ///   - blue: 填色的藍色分量
+    /// - Returns: 240 x 240 純色圖片的 JPEG 資料；建立失敗時為空資料
     func sampleJPEGData(red: CGFloat, green: CGFloat, blue: CGFloat) -> Data {
         let colorSpace = CGColorSpaceCreateDeviceRGB()
         let output = NSMutableData()

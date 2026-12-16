@@ -13,6 +13,7 @@ import Testing
 
 /// `CampaignFeature` 的單元測試，涵蓋開團改名儲存後的提醒重建請求
 @MainActor
+@Suite(.dependencies(TestEnvironment.fixDateEnvironment))
 struct CampaignFeatureReminderRenameTests {
 
     /// 驗證原開團改名並儲存成功時，交給提醒流程的重建請求內容正確，標題使用新名稱
@@ -21,11 +22,11 @@ struct CampaignFeatureReminderRenameTests {
     @Test
     func presentation_改名儲存成功_轉送內容正確的重建提醒請求() async {
         // Given
-        let scenario = CampaignFeatureTestSupport.ReminderRequestScenario.renamedScenario
+        let scenario = CampaignFeatureTestSupport.ReminderRequestScenario.renamedScenario()
         var editState = CampaignEditFeature.State(
             original: scenario.original,
             id: UUID(0),
-            currentDate: TestDependencies.fixedNow,
+            currentDate: TestEnvironment.fixedNow,
             isReminderWanted: true,
             reminderTimestamp: scenario.reminderTimestamp
         )
@@ -38,10 +39,10 @@ struct CampaignFeatureReminderRenameTests {
             $0 = scenario.links
         }
         initial.presentation.destination = .edit(editState)
+        let accessDeniedAlert = CampaignPresentationFeatureTestSupport.accessDeniedAlert()
         let store = TestStore(initialState: initial) {
             CampaignFeature()
         } withDependencies: {
-            $0.calendar = TestDependencies.fixedCalendar
             $0.uuid = .constant(UUID(1))
             $0.campaignService.renameCampaign = { _, _ in
             }
@@ -72,7 +73,7 @@ struct CampaignFeatureReminderRenameTests {
         await store.receive(\.reminder.createResponse)
         await store.receive(\.reminder.delegate.failed, .accessDenied)
         await store.receive(\.presentation.noticeRequested, .reminderFailure(.accessDenied)) {
-            $0.presentation.queue.pendingNotice = CampaignFeatureTestSupport.accessDeniedAlert
+            $0.presentation.queue.pendingNotice = accessDeniedAlert
         }
         #expect(store.state.reminderLinks == scenario.links)
     }

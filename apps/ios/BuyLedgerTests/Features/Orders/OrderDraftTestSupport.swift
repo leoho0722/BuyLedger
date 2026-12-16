@@ -43,7 +43,7 @@ extension OrderDraftTestSupport {
             customer: LedgerCustomer(name: customerName, initials: initials, tier: tier),
             status: .quoting,
             currency: .twd,
-            date: TestDependencies.fixedNow,
+            date: TestEnvironment.fixedNow,
             items: [],
             itemCost: 0,
             domesticShipping: 0,

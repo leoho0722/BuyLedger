@@ -13,6 +13,7 @@ import Testing
 
 /// `RootFeature` 的單元測試，以 TestStore 驗證啟動與訂單分頁同時載入時，過期開團只自動結單一次
 @MainActor
+@Suite(.dependencies(TestEnvironment.fixDateEnvironment))
 struct RootFeatureCampaignLoadingTests {
 
     /// 驗證啟動載入與訂單分頁載入同時進行時，開團只讀取一次，過期的開團自動結單並寫回一次
@@ -34,11 +35,13 @@ struct RootFeatureCampaignLoadingTests {
         let currencyRelease = AsyncStream<Void>.makeStream()
         let catalogRelease = AsyncStream<Void>.makeStream()
         let lookupReads = LockIsolated(0)
+        let failedLookups = LookupCatalogReadResult(
+            catalog: LookupCatalog(),
+            failedKinds: Set(LookupCatalogKind.allCases)
+        )
         let store = TestStore(initialState: RootFeatureTestSupport.makeIsolatedRootState()) {
             RootFeature()
         } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
             $0.campaignService.fetchCampaigns = {
                 let call = reads.withValue {
                     $0 += 1
@@ -73,11 +76,18 @@ struct RootFeatureCampaignLoadingTests {
                     $0.finish()
                 }
             }
-            Self.suppressCampaignLoadingLookups(
-                &$0,
-                release: catalogRelease.stream,
-                reads: lookupReads
-            )
+            let fetchCatalog: LookupService.FetchCatalog = {
+                lookupReads.withValue {
+                    $0 += 1
+                }
+                var iterator = catalogRelease.stream.makeAsyncIterator()
+                _ = await iterator.next()
+                return LookupCatalogReadResult(
+                    catalog: LookupCatalog(),
+                    failedKinds: Set(LookupCatalogKind.allCases)
+                )
+            }
+            $0.lookupService.fetchCatalog = fetchCatalog
         }
 
         // 執行中的開團讀取無法由狀態旗標建立，需先啟動 effect 才能驗證同時請求不會重讀
@@ -88,7 +98,7 @@ struct RootFeatureCampaignLoadingTests {
         }
         await RootFeatureTestSupport.receiveLaunchCatalogRequests(in: store)
         catalogRelease.continuation.finish()
-        await store.receive(\.more.catalog.catalogResponse, [:]) {
+        await store.receive(\.more.catalog.catalogResponse, failedLookups) {
             $0.more.catalog.isLoading = false
             $0.orders.load.$isLoading.withLock {
                 $0 = true
@@ -99,8 +109,8 @@ struct RootFeatureCampaignLoadingTests {
         // When
         await store.send(.orders(.list(.view(.task)))) {
             $0.orders.list.dateContext = OrderDateContext(
-                now: TestDependencies.fixedNow,
-                calendar: TestDependencies.fixedCalendar
+                now: TestEnvironment.fixedNow,
+                calendar: TestEnvironment.fixedCalendar()
             )
         }
 
@@ -111,7 +121,7 @@ struct RootFeatureCampaignLoadingTests {
         await store.receive(\.more.catalog.loadRequested) {
             $0.more.catalog.isLoading = true
         }
-        await store.receive(\.more.catalog.catalogResponse, [:]) {
+        await store.receive(\.more.catalog.catalogResponse, failedLookups) {
             $0.more.catalog.isLoading = false
         }
         await RootFeatureTestSupport.receiveCatalogFinished(in: store)
@@ -151,38 +161,11 @@ struct RootFeatureCampaignLoadingTests {
         await store.receive(\.launch.currencyCodesResponse.success, [])
         await store.finish()
         #expect(reads.value == 1)
-        #expect(lookupReads.value == 8)
+        #expect(lookupReads.value == 2)
         #expect(saved.value.count == 1)
         #expect(saved.value == [closed])
         #expect(store.state.orders.campaigns == [closed])
         #expect(store.state.dashboard.campaigns == [closed])
         #expect(store.state.insights.campaigns == [closed])
-    }
-}
-
-// MARK: - Private Method
-
-private extension RootFeatureCampaignLoadingTests {
-
-    /// 讓四種主檔讀取一律失敗，並記錄讀取次數供測試核對
-    ///
-    /// - Parameters:
-    ///   - dependencies: 本測試的依賴集合
-    ///   - release: 控制主檔讀取何時完成的串流
-    ///   - reads: 主檔讀取次數
-    static func suppressCampaignLoadingLookups(
-        _ dependencies: inout DependencyValues,
-        release: AsyncStream<Void>,
-        reads: LockIsolated<Int>
-    ) {
-        let fetchItems: LookupService.FetchItems = { _ throws(PersistenceError) in
-            reads.withValue {
-                $0 += 1
-            }
-            var iterator = release.makeAsyncIterator()
-            _ = await iterator.next()
-            throw .fetchFailed(underlying: TestDependencies.makeUnderlyingError(message: "lookup"))
-        }
-        dependencies.lookupService.fetchItems = fetchItems
     }
 }

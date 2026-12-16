@@ -7,7 +7,7 @@
 
 import XCTest
 
-// MARK: - 元素框線狀態
+// MARK: - Computed Properties
 
 extension XCUIElement {
 
@@ -43,7 +43,7 @@ extension XCUIElement {
     }
 }
 
-// MARK: - 元素等待
+// MARK: - Internal Method
 
 extension XCUIElement {
 
@@ -75,8 +75,8 @@ extension XCUIElement {
     ///     未提供時使用元素的 `accessibilityIdentifier`
     ///   - file: 失敗時回報的檔案位置
     ///   - line: 失敗時回報的行號
-    /// - Note: 可點後再等框線連續三次取樣相同 (至少 0.4 秒)，逾時仍不穩時照樣點擊
     /// - Throws: 必要的 UI 操作或前置條件失敗時丟出測試錯誤
+    /// - Note: 可點後再等框線連續三次取樣相同 (至少 0.4 秒)，逾時仍不穩時照樣點擊
     func tapAfterWaiting(
         in app: XCUIApplication,
         timeout: TimeInterval = 10,
@@ -93,11 +93,7 @@ extension XCUIElement {
         )
         // 表單 sheet 升起時會整個上移，可點後等框線連續穩定
         // 框線逾時仍照常點擊
-        _ = waitUntilStableAndHittable(
-            timeout: 2,
-            sampleInterval: 0.2,
-            requiredSamples: 3
-        )
+        _ = waitUntilStableAndHittable(timeout: 2, sampleInterval: 0.2, requiredSamples: 3)
         tap()
     }
 

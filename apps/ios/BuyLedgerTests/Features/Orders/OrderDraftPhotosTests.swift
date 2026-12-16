@@ -22,14 +22,20 @@ struct OrderDraftPhotosTests {
         var editState = OrderEditFeature.State(
             original: existing,
             id: UUID(0),
-            currentDate: TestDependencies.fixedNow
+            currentDate: TestEnvironment.fixedNow
         )
         editState.photos.draftPhotos = [Data([1, 2, 3])]
         editState.photos.photoLoadPhase = .loaded
         editState.photos.hasEditedPhotos = true
 
         // When
-        let editedResult = OrderDraft.resolveWriteResult(editState, existingOrders: [existing]) {
+        let editedResult = editState.draft.resolveWriteResult(
+            original: editState.original,
+            photos: editState.photos,
+            mergeSourceIDs: editState.mergeSourceIDs,
+            paymentMethodFlags: editState.selectedPaymentMethodFlags,
+            existingOrders: [existing]
+        ) {
             "unused"
         }
 
@@ -46,14 +52,20 @@ struct OrderDraftPhotosTests {
         var editState = OrderEditFeature.State(
             original: existing,
             id: UUID(0),
-            currentDate: TestDependencies.fixedNow
+            currentDate: TestEnvironment.fixedNow
         )
         editState.photos.draftPhotos = [Data([1, 2, 3])]
         editState.photos.photoLoadPhase = .loaded
         editState.photos.hasEditedPhotos = false
 
         // When
-        let untouchedResult = OrderDraft.resolveWriteResult(editState, existingOrders: [existing]) {
+        let untouchedResult = editState.draft.resolveWriteResult(
+            original: editState.original,
+            photos: editState.photos,
+            mergeSourceIDs: editState.mergeSourceIDs,
+            paymentMethodFlags: editState.selectedPaymentMethodFlags,
+            existingOrders: [existing]
+        ) {
             "unused"
         }
 
@@ -70,14 +82,20 @@ struct OrderDraftPhotosTests {
         var editState = OrderEditFeature.State(
             original: existing,
             id: UUID(0),
-            currentDate: TestDependencies.fixedNow
+            currentDate: TestEnvironment.fixedNow
         )
         editState.photos.draftPhotos = [Data([4, 5, 6])]
         editState.photos.photoLoadPhase = .notLoaded
         editState.photos.hasEditedPhotos = true
 
         // When
-        let result = OrderDraft.resolveWriteResult(editState, existingOrders: [existing]) {
+        let result = editState.draft.resolveWriteResult(
+            original: editState.original,
+            photos: editState.photos,
+            mergeSourceIDs: editState.mergeSourceIDs,
+            paymentMethodFlags: editState.selectedPaymentMethodFlags,
+            existingOrders: [existing]
+        ) {
             "unused"
         }
 
@@ -90,12 +108,18 @@ struct OrderDraftPhotosTests {
     @Test
     func resolveWriteResult_新建訂單_一律寫入照片() {
         // Given
-        var editState = OrderEditFeature.State(id: UUID(0), currentDate: TestDependencies.fixedNow)
+        var editState = OrderEditFeature.State(id: UUID(0), currentDate: TestEnvironment.fixedNow)
         editState.photos.draftPhotos = [Data([9, 9, 9])]
         editState.photos.hasEditedPhotos = false
 
         // When
-        let result = OrderDraft.resolveWriteResult(editState, existingOrders: []) { "GENID" }
+        let result = editState.draft.resolveWriteResult(
+            original: editState.original,
+            photos: editState.photos,
+            mergeSourceIDs: editState.mergeSourceIDs,
+            paymentMethodFlags: editState.selectedPaymentMethodFlags,
+            existingOrders: []
+        ) { "GENID" }
 
         // Then
         #expect(result.order.photos == [Data([9, 9, 9])])

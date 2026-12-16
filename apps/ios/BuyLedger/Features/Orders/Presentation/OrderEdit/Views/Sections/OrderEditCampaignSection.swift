@@ -89,7 +89,7 @@ private extension OrderEditCampaignSection {
 
     /// 只負責選項清單、選擇器路由與選取請求的子 store
     var pickerStore: StoreOf<OrderEditPickersFeature> {
-        store.scope(state: \.pickers, action: \.pickers)
+        store.scope(\.pickers, action: \.pickers)
     }
 
     /// 單選開團的綁定，空字串代表未歸團

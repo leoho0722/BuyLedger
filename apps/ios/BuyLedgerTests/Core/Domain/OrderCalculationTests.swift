@@ -10,170 +10,127 @@ import Testing
 
 @testable import BuyLedger
 
-/// `OrderSummary` 的單元測試，涵蓋手續費、運費、無卡金額與毛利率的計算
+/// `OrderSummary` 的單元測試，涵蓋費用、運費、無卡金額、毛利率與成本明細的計算
 struct OrderCalculationTests {
 
-    /// 驗證含刷卡手續費與運費的訂單，運費不計入總成本，手續費 177、總成本 9,069、毛利 2,731
+    // MARK: - Properties
+
+    /// 規格範例的三筆比例費用：刷卡手續費以國外刷卡支付金額為基準，平台與金流手續費以收款金額為基準
+    private let exampleFeeEntries = [
+        OrderFeeEntry(
+            name: "刷卡手續費",
+            calculation: .rate,
+            rateBase: .foreignCardPayment,
+            rounding: .unrounded,
+            value: Decimal.literal("0.015"),
+            origin: .other
+        ),
+        OrderFeeEntry(
+            name: "平台手續費",
+            calculation: .rate,
+            rateBase: .chargedAmount,
+            rounding: .roundUp,
+            value: Decimal.literal("0.05"),
+            origin: .orderSource
+        ),
+        OrderFeeEntry(
+            name: "金流手續費",
+            calculation: .rate,
+            rateBase: .chargedAmount,
+            rounding: .unrounded,
+            value: Decimal.literal("0.02"),
+            origin: .paymentMethod
+        ),
+    ]
+
+    // spectra-scenario: order-financial-formula / Existing orders are recomputed with this formula
+    /// 驗證含刷卡手續費與運費的訂單，運費計入總成本，刷卡手續費以國外刷卡支付金額 8,892 為基準算出 133.38，總成本 9,425.38、獲利 2,374.62
     ///
-    /// - Throws: 預期毛利率字串無法轉為數值時丟出測試錯誤
+    /// - Note: 即規格「adaptive-layout」範例的訂單 BL-2604-018，詳情摘要顯示總收款 11,800、成本 9,425、獲利 +2,375
+    /// - Note: 毛利率約 0.201239，以上下界驗證，避免十進位除法最後一位的進位差異
     @Test
-    func init_含刷卡手續費與運費_彙總手續費成本毛利與毛利率() throws {
+    func init_含刷卡手續費與運費_運費計入成本並以國外刷卡支付金額計費() {
         // Given
-        let expectedMargin = try #require(
-            Decimal(string: "0.23144067796610169491525423728813559322")
-        )
-        let order = LedgerOrder(
+        let order = LedgerOrder.fixture(
             id: "BL-2604-018",
-            customer: LedgerCustomer(name: "林書宇", initials: "SY", tier: .vip),
-            status: .shipping,
-            currency: .krw,
-            date: Date(timeIntervalSince1970: 1_777_145_600),
-            items: [
-                LedgerOrderItem(name: "Tamburins 香水 Chamo 50ml", quantity: 1, unitPrice: 95_000),
-                LedgerOrderItem(name: "Gentle Monster Her 02", quantity: 1, unitPrice: 295_000),
-            ],
-            itemCost: Decimal(8_892),
+            itemCost: 8_892,
             domesticShipping: 80,
             internationalShipping: 320,
-            foreignDomesticShipping: 0,
-            cardFeeRate: Decimal(string: "0.015") ?? 0,
-            platformFeeRate: 0,
-            paymentFeeRate: 0,
-            chargedAmount: Decimal(11_800),
-            cardlessDeductionAmount: 0,
-            cardlessSupplementAmount: 0,
-            orderSource: "",
-            categories: ["美妝"],
-            paymentMethod: "",
-            notes: "",
-            reconciliationStatus: "",
-            campaignNames: [],
-            paymentReceiptStatus: .pending,
-            isCashOnDelivery: false,
-            photos: [],
-            mergedSourceIDs: []
+            cardFeeRate: Decimal.literal("0.015"),
+            chargedAmount: 11_800
         )
-
-        // 客人支付運費，totalCost 只含商品成本與手續費
 
         // When
         let summary = OrderSummary(order: order)
 
         // Then
         #expect(summary.revenue == 11_800)
-        #expect(summary.cardFee == 177)
-        #expect(summary.platformFee == 0)
-        #expect(summary.paymentFee == 0)
-        #expect(summary.fees == 177)
-        #expect(summary.totalCost == 9_069)
-        #expect(summary.profit == 2_731)
-        #expect(summary.margin == expectedMargin)
+        #expect(summary.shippingCost == 400)
+        #expect(summary.fees == Decimal.literal("133.38"))
+        #expect(summary.totalCost == Decimal.literal("9425.38"))
+        #expect(summary.profit == Decimal.literal("2374.62"))
+        #expect(summary.margin > Decimal.literal("0.20123898"))
+        #expect(summary.margin < Decimal.literal("0.20123899"))
     }
 
     /// 驗證平台手續費的小數部分無條件進位，手續費 30.03 進為 31，總成本與毛利隨之計算
     @Test
     func init_平台手續費有小數_無條件進位為整數() {
         // Given
-        let order = LedgerOrder(
+        let order = LedgerOrder.fixture(
             id: "BL-2605-001",
-            customer: LedgerCustomer(name: "測試客戶", initials: "TT", tier: .regular),
-            status: .delivered,
-            currency: .twd,
-            date: Date(timeIntervalSince1970: 1_777_145_600),
-            items: [LedgerOrderItem(name: "測試商品", quantity: 1, unitPrice: 1_000)],
-            itemCost: Decimal(800),
-            domesticShipping: 0,
-            internationalShipping: 0,
-            foreignDomesticShipping: 0,
-            cardFeeRate: 0,
-            platformFeeRate: Decimal(string: "0.03") ?? 0,
-            paymentFeeRate: 0,
-            chargedAmount: Decimal(1_001),
-            cardlessDeductionAmount: 0,
-            cardlessSupplementAmount: 0,
-            orderSource: "",
-            categories: ["測試"],
-            paymentMethod: "",
-            notes: "",
-            reconciliationStatus: "",
-            campaignNames: [],
-            paymentReceiptStatus: .pending,
-            isCashOnDelivery: false,
-            photos: [],
-            mergedSourceIDs: []
+            itemCost: 800,
+            platformFeeRate: Decimal.literal("0.03"),
+            chargedAmount: 1_001
         )
 
-        // 1_001 * 0.03 = 30.03，無條件進位 → 31
+        // 1,001 乘以 0.03 為 30.03，無條件進位為 31
 
         // When
         let summary = OrderSummary(order: order)
 
         // Then
-        #expect(summary.platformFee == 31)
-        #expect(summary.cardFee == 0)
-        #expect(summary.paymentFee == 0)
+        #expect(summary.feeLines == [OrderSummary.FeeLine(name: "平台手續費", amount: 31)])
         #expect(summary.fees == 31)
         #expect(summary.totalCost == 831)
         #expect(summary.profit == 170)
     }
 
-    /// 驗證刷卡、平台與付款三種手續費分項暴露，且三者加總等於 `fees`
+    /// 驗證刷卡、平台與金流三種費用各依自己的基準算出明細，刷卡以國外刷卡支付金額 6,000、其餘以收款 10,000 為基準，合計 340
     @Test
-    func init_三種手續費同時存在_分項暴露且加總等於手續費() {
+    func init_三種費用同時存在_明細依各自基準算出且加總等於費用合計() {
         // Given
-        let order = LedgerOrder(
+        let order = LedgerOrder.fixture(
             id: "BL-FEE-001",
-            customer: LedgerCustomer(name: "手續費測試", initials: "FE", tier: .regular),
-            status: .delivered,
-            currency: .twd,
-            date: Date(timeIntervalSince1970: 1_777_145_600),
-            items: [LedgerOrderItem(name: "測試商品", quantity: 1, unitPrice: 10_000)],
-            itemCost: Decimal(6_000),
-            domesticShipping: 0,
-            internationalShipping: 0,
-            foreignDomesticShipping: 0,
-            cardFeeRate: Decimal(string: "0.015") ?? 0,
-            platformFeeRate: Decimal(string: "0.02") ?? 0,
-            paymentFeeRate: Decimal(string: "0.005") ?? 0,
-            chargedAmount: Decimal(10_000),
-            cardlessDeductionAmount: 0,
-            cardlessSupplementAmount: 0,
-            orderSource: "",
-            categories: ["測試"],
-            paymentMethod: "",
-            notes: "",
-            reconciliationStatus: "",
-            campaignNames: [],
-            paymentReceiptStatus: .pending,
-            isCashOnDelivery: false,
-            photos: [],
-            mergedSourceIDs: []
+            itemCost: 6_000,
+            cardFeeRate: Decimal.literal("0.015"),
+            platformFeeRate: Decimal.literal("0.02"),
+            paymentFeeRate: Decimal.literal("0.005"),
+            chargedAmount: 10_000
         )
 
-        // cardFee = 10_000 * 0.015 = 150；platformFee = 10_000 * 0.02 = 200
-        // paymentFee = 10_000 * 0.005 = 50；fees = 400
+        // 刷卡 6,000 × 0.015 為 90，平台 10,000 × 0.02 為 200，金流 10,000 × 0.005 為 50
 
         // When
         let summary = OrderSummary(order: order)
 
         // Then
-        #expect(summary.cardFee == 150)
-        #expect(summary.platformFee == 200)
-        #expect(summary.paymentFee == 50)
-        #expect(summary.fees == 400)
-        #expect(summary.cardFee + summary.platformFee + summary.paymentFee == summary.fees)
+        #expect(
+            summary.feeLines == [
+                OrderSummary.FeeLine(name: "刷卡手續費", amount: 90),
+                OrderSummary.FeeLine(name: "平台手續費", amount: 200),
+                OrderSummary.FeeLine(name: "金流手續費", amount: 50),
+            ]
+        )
+        #expect(summary.fees == 340)
     }
 
     /// 驗證無卡補款與折抵會調整營收與毛利，營收為 10,300、毛利為 4,300
-    ///
-    /// - Throws: 預期毛利率字串無法轉為數值時丟出測試錯誤
     @Test
-    func init_含無卡補款與折抵_營收與毛利反映調整金額() throws {
+    func init_含無卡補款與折抵_營收與毛利反映調整金額() {
         // Given
-        let expectedMargin = try #require(
-            Decimal(string: "0.41747572815533980582524271844660194174")
-        )
-        // 補款 500、折抵 200 後 revenue 應為 10,300，手續費仍按 chargedAmount 計算
+        let expectedMargin = Decimal.literal("0.41747572815533980582524271844660194174")
+        // 補款 500、折抵 200 後 `revenue` 應為 10,300，手續費仍按 `chargedAmount` 計算
         let order = LedgerOrder(
             id: "BL-CARDLESS-001",
             customer: LedgerCustomer(name: "無卡測試", initials: "CL", tier: .regular),
@@ -214,90 +171,45 @@ struct OrderCalculationTests {
         #expect(summary.margin == expectedMargin)
     }
 
-    /// 驗證無卡折抵不影響手續費基準，手續費仍以實付金額 10,000 計算為 150
+    /// 驗證無卡折抵不影響收款基準的費用，費用仍以實付金額 10,000 計算為 150
     @Test
-    func init_含無卡折抵與補款_手續費仍以實付金額為基準() {
+    func init_含無卡折抵_收款基準的費用仍以實付金額計算() {
         // Given
-        // 折抵與補款不應影響手續費的基準 (仍以 chargedAmount 計算)
-        let order = LedgerOrder(
+        // 折抵不應影響費用的基準，收款基準的費用仍以 `chargedAmount` 計算
+        let order = LedgerOrder.fixture(
             id: "BL-CARDLESS-002",
-            customer: LedgerCustomer(name: "刷卡＋無卡", initials: "MX", tier: .regular),
-            status: .delivered,
-            currency: .twd,
-            date: Date(timeIntervalSince1970: 1_777_145_600),
-            items: [LedgerOrderItem(name: "測試商品", quantity: 1, unitPrice: 1_000)],
-            itemCost: 0,
-            domesticShipping: 0,
-            internationalShipping: 0,
-            foreignDomesticShipping: 0,
-            cardFeeRate: Decimal(string: "0.015") ?? 0,
-            platformFeeRate: 0,
-            paymentFeeRate: 0,
-            chargedAmount: Decimal(10_000),
-            cardlessDeductionAmount: Decimal(2_000),
-            cardlessSupplementAmount: Decimal(0),
-            orderSource: "",
-            categories: ["測試"],
-            paymentMethod: "orders.detail.label.cardless",
-            notes: "",
-            reconciliationStatus: "",
-            campaignNames: [],
-            paymentReceiptStatus: .pending,
-            isCashOnDelivery: false,
-            photos: [],
-            mergedSourceIDs: []
+            paymentFeeRate: Decimal.literal("0.015"),
+            chargedAmount: 10_000,
+            cardlessDeductionAmount: 2_000,
+            paymentMethod: "orders.detail.label.cardless"
         )
 
-        // fees = 10_000 * 0.015 = 150 (基於 chargedAmount，不是 revenue)
+        // 費用 10,000 乘以 0.015 等於 150，以 `chargedAmount` 為基準，不是 `revenue`
 
         // When
         let summary = OrderSummary(order: order)
 
         // Then
         #expect(summary.fees == 150)
-        // revenue 8,000、totalCost 150、profit 7,850
+        // `revenue` 8,000、`totalCost` 150、`profit` 7,850
         #expect(summary.revenue == 8_000)
         #expect(summary.totalCost == 150)
         #expect(summary.profit == 7_850)
     }
 
-    /// 驗證報價單未收款時，營收與毛利率為零，商品成本仍計入總成本
+    /// 驗證報價單未收款時，營收與毛利率為零，商品成本與國際運費 850 都計入總成本 14,578
     @Test
     func init_報價單未收款_營收為零且毛利率為零() {
         // Given
-        let order = LedgerOrder(
+        let order = LedgerOrder.fixture(
             id: "BL-2604-015",
-            customer: LedgerCustomer(name: "Joyce 黃", initials: "JH", tier: .vip),
             status: .quoting,
-            currency: CurrencyCode(rawValue: "EUR"),
-            date: Date(timeIntervalSince1970: 1_776_713_600),
-            items: [
-                LedgerOrderItem(name: "Polène Numéro Un Nano 米色", quantity: 1, unitPrice: 390),
-            ],
-            itemCost: Decimal(13_728),
-            domesticShipping: 0,
+            itemCost: 13_728,
             internationalShipping: 850,
-            foreignDomesticShipping: 0,
-            cardFeeRate: Decimal(string: "0.015") ?? 0,
-            platformFeeRate: 0,
-            paymentFeeRate: 0,
-            chargedAmount: 0,
-            cardlessDeductionAmount: 0,
-            cardlessSupplementAmount: 0,
-            orderSource: "",
-            categories: ["精品"],
-            paymentMethod: "",
-            notes: "",
-            reconciliationStatus: "",
-            campaignNames: [],
-            paymentReceiptStatus: .pending,
-            isCashOnDelivery: false,
-            photos: [],
-            mergedSourceIDs: []
+            chargedAmount: 0
         )
 
-        // 國際運費 850 由客人支付，不計入 totalCost；chargedAmount = 0 故 fees = 0
-        // totalCost = itemCost 13_728；profit = 0 - 13_728 = -13_728
+        // 國際運費 850 一律計入成本，總成本為商品成本 13,728 加 850
 
         // When
         let summary = OrderSummary(order: order)
@@ -305,110 +217,97 @@ struct OrderCalculationTests {
         // Then
         #expect(summary.revenue == 0)
         #expect(summary.fees == 0)
-        #expect(summary.totalCost == 13_728)
-        #expect(summary.profit == -13_728)
+        #expect(summary.totalCost == 14_578)
+        #expect(summary.profit == -14_578)
         #expect(summary.margin == 0)
     }
 
-    /// 驗證含三種運費的訂單，運費由客人支付，總成本與毛利不受運費影響
+    /// 驗證訂單有舊費率欄位值但費用清單為空時，舊費率不參與計算，費用為零
     @Test
-    func init_含三種運費_運費不計入總成本() {
+    func init_舊費率欄位有值但費用清單為空_舊費率不計入費用() {
         // Given
-        // 國內、國際與來源國當地國內運費皆由客人支付，不計入我方成本
-        // totalCost 僅含 itemCost + fees
-        let order = LedgerOrder(
+        let order = LedgerOrder.fixture(
+            itemCost: 1_000,
+            cardFeeRate: Decimal.literal("0.015"),
+            platformFeeRate: Decimal.literal("0.03"),
+            paymentFeeRate: Decimal.literal("0.02"),
+            chargedAmount: 1_500,
+            feeEntries: []
+        )
+
+        // When
+        let summary = OrderSummary(order: order)
+
+        // Then
+        #expect(summary.feeLines.isEmpty)
+        #expect(summary.fees == 0)
+        #expect(summary.totalCost == 1_000)
+        #expect(summary.profit == 500)
+    }
+
+    /// 驗證非貨到付款的訂單含三種運費時，運費 800 計入總成本，總成本 3,800、獲利 1,200
+    @Test
+    func init_含三種運費_運費計入總成本() {
+        // Given
+        // 國內、國際與來源國當地國內運費一律計入成本，不論付款方式
+        let order = LedgerOrder.fixture(
             id: "BL-SHIP-001",
-            customer: LedgerCustomer(name: "運費測試", initials: "SP", tier: .regular),
-            status: .delivered,
-            currency: .twd,
-            date: Date(timeIntervalSince1970: 1_777_145_600),
-            items: [LedgerOrderItem(name: "測試商品", quantity: 1, unitPrice: 5_000)],
-            itemCost: Decimal(3_000),
+            itemCost: 3_000,
             domesticShipping: 100,
             internationalShipping: 500,
             foreignDomesticShipping: 200,
-            cardFeeRate: 0,
-            platformFeeRate: 0,
-            paymentFeeRate: 0,
-            chargedAmount: Decimal(5_000),
-            cardlessDeductionAmount: 0,
-            cardlessSupplementAmount: 0,
-            orderSource: "",
-            categories: ["測試"],
-            paymentMethod: "",
-            notes: "",
-            reconciliationStatus: "",
-            campaignNames: [],
-            paymentReceiptStatus: .pending,
-            isCashOnDelivery: false,
-            photos: [],
-            mergedSourceIDs: []
+            chargedAmount: 5_000,
+            paymentMethod: "信用卡",
+            isCashOnDelivery: false
         )
 
-        // 運費不計成本，totalCost 3,000、profit 2,000
+        // 運費 800 計成本，`totalCost` 3,800、`profit` 1,200
 
         // When
         let summary = OrderSummary(order: order)
 
         // Then
         #expect(summary.fees == 0)
-        #expect(summary.totalCost == 3_000)
-        #expect(summary.profit == 2_000)
+        #expect(summary.shippingCost == 800)
+        #expect(summary.totalCost == 3_800)
+        #expect(summary.profit == 1_200)
     }
 
-    /// 驗證貨到付款時，三種運費合計 800 計入總成本
+    /// 驗證貨到付款時，三種運費合計 800 同樣計入總成本，與非貨到付款的結果相同
     @Test
     func init_貨到付款_三種運費計入總成本() {
         // Given
-        // 貨到付款會把三種運費計入 totalCost
-        let order = LedgerOrder(
+        // 貨到付款旗標不影響計算，三種運費一律計入 `totalCost`
+        let order = LedgerOrder.fixture(
             id: "BL-COD-001",
-            customer: LedgerCustomer(name: "貨到付款測試", initials: "CD", tier: .regular),
-            status: .delivered,
-            currency: .twd,
-            date: Date(timeIntervalSince1970: 1_777_145_600),
-            items: [LedgerOrderItem(name: "測試商品", quantity: 1, unitPrice: 5_000)],
-            itemCost: Decimal(3_000),
+            itemCost: 3_000,
             domesticShipping: 100,
             internationalShipping: 500,
             foreignDomesticShipping: 200,
-            cardFeeRate: 0,
-            platformFeeRate: 0,
-            paymentFeeRate: 0,
-            chargedAmount: Decimal(5_000),
-            cardlessDeductionAmount: 0,
-            cardlessSupplementAmount: 0,
-            orderSource: "",
-            categories: ["測試"],
+            chargedAmount: 5_000,
             paymentMethod: "orders.list.label.cashDelivery",
-            notes: "",
-            reconciliationStatus: "",
-            campaignNames: [],
-            paymentReceiptStatus: .pending,
-            isCashOnDelivery: true,
-            photos: [],
-            mergedSourceIDs: []
+            isCashOnDelivery: true
         )
 
-        // 貨到付款的運費 800 計入成本，profit 為 1,200
+        // 貨到付款的運費 800 計入成本，`profit` 為 1,200
 
         // When
         let summary = OrderSummary(order: order)
 
         // Then
         #expect(summary.fees == 0)
-        #expect(summary.codShippingCost == 800)
+        #expect(summary.shippingCost == 800)
         #expect(summary.totalCost == 3_800)
         #expect(summary.profit == 1_200)
-        #expect(summary.margin == Decimal(string: "0.24"))
+        #expect(summary.margin == Decimal.literal("0.24"))
     }
 
-    /// 驗證付款方式改為貨到付款後，三種運費合計計入成本，毛利減少相同金額
+    // spectra-scenario: lookup-management / Correcting the cash-on-delivery flag no longer changes profit
+    /// 驗證付款方式改為貨到付款後，訂單記下旗標，但三種運費 825 本來就計入，總成本 3,825 與獲利 1,175 不變
     @Test
-    func applyingPaymentMethodFlags_改為貨到付款_三種運費計入成本() {
+    func applyingPaymentMethodFlags_改為貨到付款_記下旗標且總成本與獲利不變() {
         // Given
-        let shippingTotal = Decimal(825)
-        // 三種運費都使用非零值，確認成本完整計入
+        // 三種運費都使用非零值，確認補勾旗標前後的成本相同
         let order = makePaymentFlagOrder(
             domesticShipping: 125,
             internationalShipping: 275,
@@ -420,13 +319,13 @@ struct OrderCalculationTests {
         let corrected = order.applyingPaymentMethodFlags(
             PaymentMethodFlags(isCardless: false, isBankTransfer: false, isCashOnDelivery: true)
         )
-        let before = order.summary
-        let after = corrected.summary
 
         // Then
-        #expect(after.codShippingCost == shippingTotal)
-        #expect(after.totalCost - before.totalCost == shippingTotal)
-        #expect(before.profit - after.profit == shippingTotal)
+        #expect(corrected.isCashOnDelivery == true)
+        #expect(order.summary.totalCost == 3_825)
+        #expect(corrected.summary.totalCost == 3_825)
+        #expect(order.summary.profit == 1_175)
+        #expect(corrected.summary.profit == 1_175)
     }
 
     /// 驗證三種付款旗標全部關閉時，無卡折抵與補款歸零，對帳狀態清空
@@ -484,94 +383,359 @@ struct OrderCalculationTests {
         #expect(corrected.summary.revenue == 0)
     }
 
-    /// 驗證非貨到付款時，貨到付款運費為零，運費不計入總成本
+    // spectra-scenario: order-financial-formula / A non-cash-on-delivery order counts its shipping
+    /// 驗證以原始值建立且沒有費用時，三種運費都計入總成本，總成本 1,160、獲利 340
     @Test
-    func init_非貨到付款_貨到付款運費為零() {
+    func init_原始值含運費且無費用_運費計入總成本() {
         // Given
-        // 非貨到付款時運費不計入總成本
-        let order = LedgerOrder(
-            id: "BL-COD-002",
-            customer: LedgerCustomer(name: "非貨到付款", initials: "NC", tier: .regular),
-            status: .delivered,
-            currency: .twd,
-            date: Date(timeIntervalSince1970: 1_777_145_600),
-            items: [LedgerOrderItem(name: "測試商品", quantity: 1, unitPrice: 5_000)],
-            itemCost: Decimal(3_000),
-            domesticShipping: 100,
-            internationalShipping: 500,
-            foreignDomesticShipping: 200,
-            cardFeeRate: 0,
-            platformFeeRate: 0,
-            paymentFeeRate: 0,
-            chargedAmount: Decimal(5_000),
-            cardlessDeductionAmount: 0,
+
+        // When
+        let summary = OrderSummary(
+            itemCost: 1_000,
+            domesticShipping: 60,
+            internationalShipping: 100,
+            foreignDomesticShipping: 0,
+            chargedAmount: 1_500,
             cardlessSupplementAmount: 0,
-            orderSource: "",
-            categories: ["測試"],
-            paymentMethod: "信用卡",
-            notes: "",
-            reconciliationStatus: "",
-            campaignNames: [],
-            paymentReceiptStatus: .pending,
+            cardlessDeductionAmount: 0,
+            feeEntries: []
+        )
+
+        // Then
+        #expect(summary.totalCost == 1_160)
+        #expect(summary.profit == 340)
+    }
+
+    // spectra-scenario: order-financial-formula / Fee entries add to the total cost
+    /// 驗證三筆比例費用依各自的基準與尾數處理算出 15、89、35.4，總成本 1,299.4、獲利 470.6，並列出明細
+    @Test
+    func init_原始值含三筆比例費用_費用金額計入總成本並列出明細() {
+        // Given
+
+        // When
+        let summary = OrderSummary(
+            itemCost: 1_000,
+            domesticShipping: 60,
+            internationalShipping: 100,
+            foreignDomesticShipping: 0,
+            chargedAmount: 1_770,
+            cardlessSupplementAmount: 0,
+            cardlessDeductionAmount: 0,
+            feeEntries: exampleFeeEntries
+        )
+
+        // Then
+        #expect(summary.itemCost == 1_000)
+        #expect(summary.domesticShipping == 60)
+        #expect(summary.internationalShipping == 100)
+        #expect(summary.foreignDomesticShipping == 0)
+        #expect(summary.shippingCost == 160)
+        #expect(
+            summary.feeLines == [
+                OrderSummary.FeeLine(name: "刷卡手續費", amount: 15),
+                OrderSummary.FeeLine(name: "平台手續費", amount: 89),
+                OrderSummary.FeeLine(name: "金流手續費", amount: Decimal.literal("35.4")),
+            ]
+        )
+        #expect(summary.fees == Decimal.literal("139.4"))
+        #expect(summary.totalCost == Decimal.literal("1299.4"))
+        #expect(summary.profit == Decimal.literal("470.6"))
+    }
+
+    /// 驗證費用清單不依名稱排序時，明細保留清單原本的順序
+    @Test
+    func init_原始值的費用清單非名稱順序_明細保留清單順序() {
+        // Given
+        let feeEntries = [
+            OrderFeeEntry(
+                name: "運費",
+                calculation: .fixedAmount,
+                rateBase: .chargedAmount,
+                rounding: .unrounded,
+                value: 30,
+                origin: .other
+            ),
+            OrderFeeEntry(
+                name: "包材費",
+                calculation: .fixedAmount,
+                rateBase: .chargedAmount,
+                rounding: .unrounded,
+                value: 10,
+                origin: .other
+            ),
+        ]
+
+        // When
+        let summary = OrderSummary(
+            itemCost: 0,
+            domesticShipping: 0,
+            internationalShipping: 0,
+            foreignDomesticShipping: 0,
+            chargedAmount: 0,
+            cardlessSupplementAmount: 0,
+            cardlessDeductionAmount: 0,
+            feeEntries: feeEntries
+        )
+
+        // Then
+        #expect(
+            summary.feeLines == [
+                OrderSummary.FeeLine(name: "運費", amount: 30),
+                OrderSummary.FeeLine(name: "包材費", amount: 10),
+            ]
+        )
+    }
+
+    /// 驗證以原始值建立時，實收為收款加無卡補款再扣除無卡折抵，收款 10,000、補款 500、折抵 200 得 10,300
+    @Test
+    func init_原始值含無卡補款與折抵_實收為收款加補款減折抵() {
+        // Given
+
+        // When
+        let summary = OrderSummary(
+            itemCost: 6_000,
+            domesticShipping: 0,
+            internationalShipping: 0,
+            foreignDomesticShipping: 0,
+            chargedAmount: 10_000,
+            cardlessSupplementAmount: 500,
+            cardlessDeductionAmount: 200,
+            feeEntries: []
+        )
+
+        // Then
+        #expect(summary.revenue == 10_300)
+        #expect(summary.totalCost == 6_000)
+        #expect(summary.profit == 4_300)
+    }
+
+    /// 驗證以原始值建立時，收款基準的比例費用仍以收款 10,000 計算為 150，不受無卡折抵 2,000 影響
+    @Test
+    func init_原始值含無卡折抵與比例費用_費用仍以收款為基準() {
+        // Given
+        let feeEntries = [
+            OrderFeeEntry(
+                name: "金流手續費",
+                calculation: .rate,
+                rateBase: .chargedAmount,
+                rounding: .unrounded,
+                value: Decimal.literal("0.015"),
+                origin: .paymentMethod
+            ),
+        ]
+
+        // When
+        let summary = OrderSummary(
+            itemCost: 0,
+            domesticShipping: 0,
+            internationalShipping: 0,
+            foreignDomesticShipping: 0,
+            chargedAmount: 10_000,
+            cardlessSupplementAmount: 0,
+            cardlessDeductionAmount: 2_000,
+            feeEntries: feeEntries
+        )
+
+        // Then
+        #expect(summary.fees == 150)
+        #expect(summary.revenue == 8_000)
+        #expect(summary.totalCost == 150)
+        #expect(summary.profit == 7_850)
+    }
+
+    /// 驗證以原始值建立且收款為零時，毛利率為零，商品成本與國際運費仍計入總成本
+    @Test
+    func init_原始值收款為零_毛利率為零() {
+        // Given
+
+        // When
+        let summary = OrderSummary(
+            itemCost: 13_728,
+            domesticShipping: 0,
+            internationalShipping: 850,
+            foreignDomesticShipping: 0,
+            chargedAmount: 0,
+            cardlessSupplementAmount: 0,
+            cardlessDeductionAmount: 0,
+            feeEntries: []
+        )
+
+        // Then
+        #expect(summary.revenue == 0)
+        #expect(summary.totalCost == 14_578)
+        #expect(summary.profit == -14_578)
+        #expect(summary.margin == 0)
+    }
+
+    /// 驗證以原始值建立且有收款時，毛利率為獲利除以實收，實收 1,000、獲利 400 得 0.4
+    @Test
+    func init_原始值有收款_毛利率為獲利除以實收() {
+        // Given
+
+        // When
+        let summary = OrderSummary(
+            itemCost: 600,
+            domesticShipping: 0,
+            internationalShipping: 0,
+            foreignDomesticShipping: 0,
+            chargedAmount: 1_000,
+            cardlessSupplementAmount: 0,
+            cardlessDeductionAmount: 0,
+            feeEntries: []
+        )
+
+        // Then
+        #expect(summary.profit == 400)
+        #expect(summary.margin == Decimal.literal("0.4"))
+    }
+
+    /// 驗證由訂單建立時，商品成本、三種運費與逐筆費用的明細依訂單欄位與費用清單算出，與付款方式無關
+    @Test
+    func init_訂單含費用清單_明細由訂單欄位與費用清單算出() {
+        // Given
+        let order = LedgerOrder.fixture(
+            itemCost: 1_000,
+            domesticShipping: 60,
+            internationalShipping: 100,
+            foreignDomesticShipping: 0,
+            chargedAmount: 1_770,
             isCashOnDelivery: false,
-            photos: [],
-            mergedSourceIDs: []
+            feeEntries: exampleFeeEntries
         )
 
         // When
         let summary = OrderSummary(order: order)
 
         // Then
-        #expect(summary.codShippingCost == 0)
-        #expect(summary.totalCost == 3_000)
-        #expect(summary.profit == 2_000)
+        #expect(summary.itemCost == 1_000)
+        #expect(summary.domesticShipping == 60)
+        #expect(summary.internationalShipping == 100)
+        #expect(summary.foreignDomesticShipping == 0)
+        #expect(summary.shippingCost == 160)
+        #expect(
+            summary.feeLines == [
+                OrderSummary.FeeLine(name: "刷卡手續費", amount: 15),
+                OrderSummary.FeeLine(name: "平台手續費", amount: 89),
+                OrderSummary.FeeLine(name: "金流手續費", amount: Decimal.literal("35.4")),
+            ]
+        )
     }
 
-    /// 驗證營收為零時，毛利率不計算，改顯示占位符號
+    /// 驗證成本明細先列四個固定區塊再列費用，費用依名稱的數字順序排列，與費用清單的原順序無關
     @Test
-    func marginPercent_營收為零_顯示空值() {
+    func costLines_費用清單非名稱順序_固定區塊在前且費用依名稱排序() {
         // Given
-        let order = makeCardlessOrder(chargedAmount: 1_000, deduction: 1_000)
-        let locale = Locale(identifier: "en")
+        let summary = OrderSummary(
+            itemCost: 100,
+            domesticShipping: 11,
+            internationalShipping: 22,
+            foreignDomesticShipping: 33,
+            chargedAmount: 0,
+            cardlessSupplementAmount: 0,
+            cardlessDeductionAmount: 0,
+            feeEntries: [
+                OrderFeeEntry.fixture(name: "手續費10", calculation: .fixedAmount, value: 10),
+                OrderFeeEntry.fixture(name: "手續費2", calculation: .fixedAmount, value: 2),
+                OrderFeeEntry.fixture(name: "手續費1", calculation: .fixedAmount, value: 1),
+            ]
+        )
+
+        // When
+        let lines = summary.costLines
+
+        // Then
+        #expect(
+            lines == [
+                OrderSummary.CostLine(kind: .itemCost, amount: 100),
+                OrderSummary.CostLine(kind: .domesticShipping, amount: 11),
+                OrderSummary.CostLine(kind: .internationalShipping, amount: 22),
+                OrderSummary.CostLine(kind: .foreignDomesticShipping, amount: 33),
+                OrderSummary.CostLine(kind: .fee(name: "手續費1"), amount: 1),
+                OrderSummary.CostLine(kind: .fee(name: "手續費2"), amount: 2),
+                OrderSummary.CostLine(kind: .fee(name: "手續費10"), amount: 10),
+            ]
+        )
+    }
+
+    /// 驗證費用名稱與固定區塊同名時，成本明細各列一筆，兩筆的種類與識別字串不同，金額各自保留
+    @Test
+    func costLines_費用名稱與固定區塊同名_種類不同且金額各自保留() {
+        // Given
+        let summary = OrderSummary(
+            itemCost: 0,
+            domesticShipping: 0,
+            internationalShipping: 320,
+            foreignDomesticShipping: 0,
+            chargedAmount: 0,
+            cardlessSupplementAmount: 0,
+            cardlessDeductionAmount: 0,
+            feeEntries: [OrderFeeEntry.fixture(name: "國際運費", calculation: .fixedAmount, value: 50)]
+        )
+
+        // When
+        let lines = summary.costLines
+
+        // Then
+        #expect(lines.map(\.amount) == [0, 0, 320, 0, 50])
+        #expect(
+            lines.map(\.kind.identifier) == [
+                "itemCost",
+                "domesticShipping",
+                "internationalShipping",
+                "foreignDomesticShipping",
+                "fee:國際運費",
+            ]
+        )
+    }
+
+    /// 驗證以規格範例建立時，成本明細各區塊的金額相加等於總成本 1,299.4
+    @Test
+    func costLines_規格範例_各區塊金額相加等於總成本() {
+        // Given
+        let summary = OrderSummary(
+            itemCost: 1_000,
+            domesticShipping: 60,
+            internationalShipping: 100,
+            foreignDomesticShipping: 0,
+            chargedAmount: 1_770,
+            cardlessSupplementAmount: 0,
+            cardlessDeductionAmount: 0,
+            feeEntries: exampleFeeEntries
+        )
+
+        // When
+        let amountSum = summary.costLines.map(\.amount).reduce(0, +)
+
+        // Then
+        #expect(amountSum == Decimal.literal("1299.4"))
+    }
+
+    /// 驗證商品成本含國內與國際運費、並有刷卡與金流兩種費率時，總成本為逐項加總的 1456.5045
+    ///
+    /// - Note: 算式為商品成本 1390.11 (1234.56 加 66.67 加 88.88)，加刷卡手續費 41.7033
+    ///   (國外刷卡支付金額 1390.11 乘以 3%)，加金流手續費 24.6912 (收款 1234.56 乘以 2%)
+    @Test
+    func init_含國內與國際運費及兩種費率_總成本為逐項相加() {
+        // Given
+        let itemPrice = Decimal.literal("1234.56")
+        let domesticShipping = Decimal.literal("66.67")
+        let internationalShippingTWD = Decimal.literal("88.88")
+        let expectedTotalCost = Decimal.literal("1456.5045")
+        let cardFeePercent: Decimal = 3
+        let paymentFeePercent: Decimal = 2
+        let order = LedgerOrder.fixture(
+            itemCost: itemPrice + domesticShipping + internationalShippingTWD,
+            cardFeeRate: cardFeePercent / 100,
+            paymentFeeRate: paymentFeePercent / 100,
+            chargedAmount: itemPrice
+        )
 
         // When
         let summary = OrderSummary(order: order)
+        let orderTotalCost = summary.totalCost
 
         // Then
-        #expect(summary.revenue == 0)
-        #expect(OrderFormatters.marginPercent(summary, locale: locale) == "—")
-    }
-
-    /// 驗證營收為正時毛利率以百分比格式顯示，實付 10,000 與商品成本 6,000 顯示為 40.0%
-    @Test
-    func marginPercent_營收為正_顯示百分比() {
-        // Given
-        let order = makeCardlessOrder(chargedAmount: 10_000, deduction: 0, itemCost: 6_000)
-        let locale = Locale(identifier: "en")
-
-        // When
-        let summary = OrderSummary(order: order)
-
-        // Then
-        #expect(summary.revenue > 0)
-        #expect(OrderFormatters.marginPercent(summary, locale: locale) == "40.0%")
-    }
-
-    /// 驗證舊資料營收為負時，毛利率顯示占位符號，不把兩負相除的結果當作百分比
-    @Test
-    func marginPercent_舊資料營收為負_顯示空值() {
-        // Given
-        // 舊資料的 revenue 可能為負，這時毛利率應保持空值
-        let order = makeCardlessOrder(chargedAmount: 1_000, deduction: 1_500)
-
-        // When
-        let summary = OrderSummary(order: order)
-
-        // Then
-        #expect(summary.revenue == -500)
-        #expect(summary.profit == -500)
-        #expect(summary.margin == 1)  // 兩負相除得正：未經處理的呈現會顯示「100%」這個假數字
-        #expect(OrderFormatters.marginPercent(summary, locale: Locale(identifier: "en")) == "—")
+        #expect(orderTotalCost == expectedTotalCost)
     }
 }
 
@@ -630,48 +794,6 @@ private extension OrderCalculationTests {
             campaignNames: [],
             paymentReceiptStatus: .pending,
             isCashOnDelivery: isCashOnDelivery,
-            photos: [],
-            mergedSourceIDs: []
-        )
-    }
-
-    /// 建立無卡付款方式的測試訂單
-    ///
-    /// - Parameters:
-    ///   - chargedAmount: 客戶實付金額
-    ///   - deduction: 無卡折抵金額
-    ///   - itemCost: 商品成本
-    /// - Returns: 建立的測試訂單
-    func makeCardlessOrder(
-        chargedAmount: Decimal,
-        deduction: Decimal,
-        itemCost: Decimal = 0
-    ) -> LedgerOrder {
-        LedgerOrder(
-            id: "BL-CAP-TEST",
-            customer: LedgerCustomer(name: "折抵測試", initials: "CT", tier: .regular),
-            status: .delivered,
-            currency: .twd,
-            date: Date(timeIntervalSince1970: 1_777_145_600),
-            items: [],
-            itemCost: itemCost,
-            domesticShipping: 0,
-            internationalShipping: 0,
-            foreignDomesticShipping: 0,
-            cardFeeRate: 0,
-            platformFeeRate: 0,
-            paymentFeeRate: 0,
-            chargedAmount: chargedAmount,
-            cardlessDeductionAmount: deduction,
-            cardlessSupplementAmount: 0,
-            orderSource: "測試來源",
-            categories: ["測試"],
-            paymentMethod: "無卡存款",
-            notes: "",
-            reconciliationStatus: "",
-            campaignNames: [],
-            paymentReceiptStatus: .pending,
-            isCashOnDelivery: false,
             photos: [],
             mergedSourceIDs: []
         )

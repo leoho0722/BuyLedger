@@ -6,12 +6,12 @@
 //
 
 import ComposableArchitecture
+import Foundation
 import SwiftData
-import SwiftUI
 
 @testable import BuyLedger
 
-/// 提供開團與根功能測試共用的表單狀態、提示、詳情堆疊元素與重新載入用的資料庫
+/// 提供開團與根功能測試共用的表單狀態、詳情堆疊元素、儲存後的提醒請求案例與重新載入用的資料庫
 enum CampaignFeatureTestSupport {}
 
 // MARK: - Nested Types
@@ -45,8 +45,8 @@ extension CampaignFeatureTestSupport {
                 expectedCampaign: Campaign(
                     id: "00000000-0000-0000-0000-000000000001",
                     name: "新團",
-                    openDate: TestDependencies.fixedNow,
-                    closeDate: TestDependencies.fixedNow,
+                    openDate: TestEnvironment.fixedNow,
+                    closeDate: TestEnvironment.fixedNow,
                     status: .ongoing,
                     settledDate: nil,
                     notes: ""
@@ -109,55 +109,6 @@ extension CampaignFeatureTestSupport {
             ),
         ]
 
-        /// 原開團改名時的輸入與預期請求，不併入 `scenarios`
-        static let renamedScenario = Self(
-            original: Campaign.fixture(
-                id: "C1",
-                name: "舊團名",
-                openDate: Date(timeIntervalSince1970: 1_775_001_600),
-                closeDate: nil,
-                status: .ongoing,
-                settledDate: nil,
-                notes: ""
-            ),
-            existingCampaigns: [
-                Campaign.fixture(
-                    id: "C1",
-                    name: "舊團名",
-                    openDate: Date(timeIntervalSince1970: 1_775_001_600),
-                    closeDate: nil,
-                    status: .ongoing,
-                    settledDate: nil,
-                    notes: ""
-                ),
-            ],
-            links: [
-                "C1": CampaignReminderLink(
-                    eventIdentifier: "EVT-old",
-                    reminderTimestamp: Date(timeIntervalSince1970: 1_776_675_600)
-                ),
-            ],
-            draftName: "新團名",
-            reminderTimestamp: Date(timeIntervalSince1970: 1_776_675_600),
-            expectedCampaign: Campaign(
-                id: "C1",
-                name: "新團名",
-                openDate: Date(timeIntervalSince1970: 1_775_001_600),
-                closeDate: TestDependencies.fixedNow,
-                status: .ongoing,
-                settledDate: nil,
-                notes: ""
-            ),
-            expectedRequest: CampaignReminderRequest(
-                campaignID: "C1",
-                reconcile: .rebuild(oldEventIdentifier: "EVT-old"),
-                title: "「新團名」訂購提醒",
-                eventDate: Date(timeIntervalSince1970: 1_776_643_200),
-                alarmOffset: 32_400,
-                timestamp: Date(timeIntervalSince1970: 1_776_675_600)
-            )
-        )
-
         /// 開啟表單時編輯的原開團；新開團為 `nil`
         let original: Campaign?
 
@@ -178,42 +129,58 @@ extension CampaignFeatureTestSupport {
 
         /// 提醒子 Feature 預期收到的請求
         let expectedRequest: CampaignReminderRequest
-    }
-}
 
-// MARK: - Computed Properties
-
-extension CampaignFeatureTestSupport {
-
-    /// 使用者拒絕行事曆權限時可前往系統設定的提示
-    static var accessDeniedAlert: AlertState<CampaignPresentationFeature.Destination.Alert> {
-        AlertState {
-            TextState("campaigns.general.label.calendarAccessRequired")
-        } actions: {
-            ButtonState(action: .openSettings) {
-                TextState("orders.general.label.openSettings")
-            }
-            ButtonState(role: .cancel) {
-                TextState("orders.merge.label.ok")
-            }
-        } message: {
-            TextState("campaigns.general.message.allowCalendarAccess")
-        }
-    }
-
-    /// 表單有未儲存變更時，按下取消會呈現的捨棄確認
-    static var discardAlert: AlertState<CampaignEditFeature.Action.DiscardAlert> {
-        AlertState {
-            TextState("orders.list.label.discardChanges")
-        } actions: {
-            ButtonState(role: .destructive, action: .discard) {
-                TextState("orders.list.label.discardChanges")
-            }
-            ButtonState(role: .cancel) {
-                TextState("orders.list.label.keepEditing")
-            }
-        } message: {
-            TextState("campaigns.edit.message.campaignHasUnsaved")
+        /// 建立原開團改名時的輸入與預期請求，不併入 `scenarios`
+        ///
+        /// - Returns: 舊團名改成新團名的請求案例
+        static func renamedScenario() -> Self {
+            Self(
+                original: Campaign.fixture(
+                    id: "C1",
+                    name: "舊團名",
+                    openDate: Date(timeIntervalSince1970: 1_775_001_600),
+                    closeDate: nil,
+                    status: .ongoing,
+                    settledDate: nil,
+                    notes: ""
+                ),
+                existingCampaigns: [
+                    Campaign.fixture(
+                        id: "C1",
+                        name: "舊團名",
+                        openDate: Date(timeIntervalSince1970: 1_775_001_600),
+                        closeDate: nil,
+                        status: .ongoing,
+                        settledDate: nil,
+                        notes: ""
+                    ),
+                ],
+                links: [
+                    "C1": CampaignReminderLink(
+                        eventIdentifier: "EVT-old",
+                        reminderTimestamp: Date(timeIntervalSince1970: 1_776_675_600)
+                    ),
+                ],
+                draftName: "新團名",
+                reminderTimestamp: Date(timeIntervalSince1970: 1_776_675_600),
+                expectedCampaign: Campaign(
+                    id: "C1",
+                    name: "新團名",
+                    openDate: Date(timeIntervalSince1970: 1_775_001_600),
+                    closeDate: TestEnvironment.fixedNow,
+                    status: .ongoing,
+                    settledDate: nil,
+                    notes: ""
+                ),
+                expectedRequest: CampaignReminderRequest(
+                    campaignID: "C1",
+                    reconcile: .rebuild(oldEventIdentifier: "EVT-old"),
+                    title: "「新團名」訂購提醒",
+                    eventDate: Date(timeIntervalSince1970: 1_776_643_200),
+                    alarmOffset: 32_400,
+                    timestamp: Date(timeIntervalSince1970: 1_776_675_600)
+                )
+            )
         }
     }
 }
@@ -228,8 +195,8 @@ extension CampaignFeatureTestSupport {
     static func makeEditState() -> CampaignEditFeature.State {
         CampaignEditFeature.State(
             id: UUID(0),
-            currentDate: TestDependencies.fixedNow,
-            reminderTimestamp: TestDependencies.fixedNow
+            currentDate: TestEnvironment.fixedNow,
+            reminderTimestamp: TestEnvironment.fixedNow
         )
     }
 
@@ -254,99 +221,6 @@ extension CampaignFeatureTestSupport {
                 isShowingUnpaidOnly: state.$isShowingUnpaidOnly
             )
         )
-    }
-
-    /// 建立結團確認對話框
-    ///
-    /// - Parameters:
-    ///   - id: 要結團的開團識別碼
-    ///   - name: 要結團的開團名稱
-    /// - Returns: 結團提示狀態
-    static func settleAlert(
-        id: Campaign.ID,
-        name: String
-    ) -> CampaignPresentationFeature.Destination.State {
-        .alert(
-            AlertState<CampaignPresentationFeature.Destination.Alert> {
-                TextState("campaigns.detail.label.campaignSettlement")
-            } actions: {
-                ButtonState(action: .confirmSettle(id)) {
-                    TextState("campaigns.list.label.settle")
-                }
-                ButtonState(role: .cancel) {
-                    TextState("common.action.cancel")
-                }
-            } message: {
-                TextState(
-                    LocalizedStringResource(
-                        "campaigns.detail.message.settleUndoneNotice",
-                        defaultValue: "\(name)"
-                    )
-                )
-            }
-        )
-    }
-
-    /// 建立刪除確認對話框
-    ///
-    /// - Parameters:
-    ///   - id: 要刪除的開團識別碼
-    ///   - name: 要刪除的開團名稱
-    /// - Returns: 刪除提示狀態
-    static func deletionAlert(
-        id: Campaign.ID,
-        name: String
-    ) -> CampaignPresentationFeature.Destination.State {
-        .alert(
-            AlertState<CampaignPresentationFeature.Destination.Alert> {
-                TextState("orders.general.label.deleteCampaign")
-            } actions: {
-                ButtonState(role: .destructive, action: .confirmDelete(id)) {
-                    TextState("common.action.button.delete")
-                }
-                ButtonState(role: .cancel) {
-                    TextState("common.action.cancel")
-                }
-            } message: {
-                TextState(
-                    LocalizedStringResource(
-                        "campaigns.detail.message.deleteUndoneNotice",
-                        defaultValue: "\(name)"
-                    )
-                )
-            }
-        )
-    }
-
-    /// 建立標題為「操作失敗」的寫入失敗通知
-    ///
-    /// - Parameter message: 要顯示的錯誤訊息
-    /// - Returns: 錯誤提示 alert
-    static func failureAlert(
-        _ message: LocalizedStringKey
-    ) -> AlertState<CampaignPresentationFeature.Destination.Alert> {
-        titledAlert("orders.list.label.operationFailed", message: message)
-    }
-
-    /// 建立只有「知道了」按鈕、標題自訂的提示 alert
-    ///
-    /// - Parameters:
-    ///   - title: 提示標題
-    ///   - message: 提示訊息
-    /// - Returns: 提示 alert 狀態
-    static func titledAlert(
-        _ title: LocalizedStringKey,
-        message: LocalizedStringKey
-    ) -> AlertState<CampaignPresentationFeature.Destination.Alert> {
-        AlertState {
-            TextState(title)
-        } actions: {
-            ButtonState(role: .cancel) {
-                TextState("orders.merge.label.ok")
-            }
-        } message: {
-            TextState(message)
-        }
     }
 
     /// 建立含初始開團的 V17 唯讀資料庫
@@ -434,8 +308,6 @@ extension CampaignFeatureTestSupport {
         return TestStore(initialState: initialState) {
             CampaignFeature()
         } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
             $0.campaignService.fetchCampaigns = campaignService.fetchCampaigns
             switch write {
             case .create:

@@ -7,7 +7,7 @@
 
 import XCTest
 
-// MARK: - 數字鍵盤呈現方式
+// MARK: - Nested Types
 
 @MainActor
 extension XCUIApplication {
@@ -46,7 +46,7 @@ extension XCUIApplication {
     }
 }
 
-// MARK: - 鍵盤狀態讀取
+// MARK: - Computed Properties
 
 @MainActor
 extension XCUIApplication {
@@ -99,7 +99,7 @@ extension XCUIApplication {
     }
 }
 
-// MARK: - 等待鍵盤狀態
+// MARK: - Internal Method
 
 @MainActor
 extension XCUIApplication {
@@ -146,13 +146,6 @@ extension XCUIApplication {
             return streak >= 3
         }
     }
-}
-
-// MARK: - 注音鍵盤輸入
-
-/// 查詢或點擊無法由 App 設定 identifier 的系統鍵盤項目
-@MainActor
-extension XCUIApplication {
 
     /// 等待系統鍵盤出現指定標籤的按鍵
     ///
@@ -206,7 +199,7 @@ extension XCUIApplication {
     }
 }
 
-// MARK: - 浮動面板與 Popover 判定
+// MARK: - Private Method
 
 @MainActor
 private extension XCUIApplication {
@@ -214,7 +207,7 @@ private extension XCUIApplication {
     /// 浮動數字面板的最大高度
     ///
     /// - Note: 浮動面板遠低於完整鍵盤
-    /// - Note: 完整鍵盤約 279 高，依 iPad Air 5 失敗附件實測
+    /// - Note: 完整鍵盤約 279 高，依 iPad 實機失敗附件實測
     static var floatingPadMaximumHeight: CGFloat {
         120
     }

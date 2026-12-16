@@ -8,9 +8,8 @@
 import CoreGraphics
 import XCTest
 
-// MARK: - 依位置簽章捲動露出元素
+// MARK: - Nested Types
 
-/// 依內容位置是否改變，捲動容器直到指定元素符合可見條件
 @MainActor
 extension XCUIApplication {
 
@@ -26,6 +25,13 @@ extension XCUIApplication {
         /// 以系統滑動手勢捲動，會帶有慣性
         case swipe
     }
+}
+
+// MARK: - Internal Method
+
+/// 依內容位置是否改變，捲動容器直到指定元素符合可見條件
+@MainActor
+extension XCUIApplication {
 
     /// 捲動容器尋找元素，內容位置停止改變或達手勢上限時停止
     ///
@@ -152,7 +158,7 @@ extension XCUIApplication {
     }
 }
 
-// MARK: - 私有捲動判定
+// MARK: - Private Method
 
 /// 集中處理露出元素時的位置簽章、手勢與可見條件
 @MainActor
@@ -200,50 +206,6 @@ private extension XCUIApplication {
             )
     }
 
-    /// 依方向與手勢設定捲動容器一次
-    ///
-    /// - Parameters:
-    ///   - container: 要捲動的容器
-    ///   - isSwipingUp: 是否向上捲動
-    ///   - startX: 拖曳起點的正規化 X 座標
-    ///   - startY: 拖曳起點的正規化 Y 座標；未指定時依方向選擇
-    ///   - dragDistance: 拖曳距離的正規化高度
-    ///   - gestureStyle: 要使用的手勢
-    ///   - holdDuration: 慢速拖曳後停留的秒數
-    func performRevealGesture(
-        in container: XCUIElement,
-        isSwipingUp: Bool,
-        startX: CGFloat,
-        startY: CGFloat?,
-        dragDistance: CGFloat,
-        gestureStyle: RevealGestureStyle,
-        holdDuration: TimeInterval
-    ) {
-        if gestureStyle == .swipe {
-            if isSwipingUp {
-                container.swipeUp()
-            } else {
-                container.swipeDown()
-            }
-            return
-        }
-
-        let originY = startY ?? (isSwipingUp ? 0.7 : 0.3)
-        let destinationY = isSwipingUp ? originY - dragDistance : originY + dragDistance
-        let start = container.coordinate(withNormalizedOffset: CGVector(dx: startX, dy: originY))
-        let end = container.coordinate(withNormalizedOffset: CGVector(dx: startX, dy: destinationY))
-        if gestureStyle == .slowDrag {
-            start.press(
-                forDuration: 0.1,
-                thenDragTo: end,
-                withVelocity: .slow,
-                thenHoldForDuration: max(holdDuration, 0)
-            )
-        } else {
-            start.press(forDuration: 0.1, thenDragTo: end)
-        }
-    }
-
     /// 確認慢速拖曳起點與終點位於容器的正規化範圍內
     ///
     /// - Parameters:
@@ -276,7 +238,7 @@ private extension XCUIApplication {
     ///
     /// - Parameters:
     ///   - container: 要觀察的捲動容器
-    ///   - sampling: 要相對容器取樣的元素
+    ///   - elements: 要相對容器取樣的元素
     ///   - timeout: 等待位置穩定的秒數
     /// - Returns: 穩定的位置簽章；逾時或沒有可取樣內容時為 `nil`
     func waitForStableRevealSignature(
@@ -335,5 +297,49 @@ private extension XCUIApplication {
             signatures.insert(visibleContent, at: 0)
         }
         return signatures.joined(separator: "\n")
+    }
+
+    /// 依方向與手勢設定捲動容器一次
+    ///
+    /// - Parameters:
+    ///   - container: 要捲動的容器
+    ///   - isSwipingUp: 是否向上捲動
+    ///   - startX: 拖曳起點的正規化 X 座標
+    ///   - startY: 拖曳起點的正規化 Y 座標；未指定時依方向選擇
+    ///   - dragDistance: 拖曳距離的正規化高度
+    ///   - gestureStyle: 要使用的手勢
+    ///   - holdDuration: 慢速拖曳後停留的秒數
+    func performRevealGesture(
+        in container: XCUIElement,
+        isSwipingUp: Bool,
+        startX: CGFloat,
+        startY: CGFloat?,
+        dragDistance: CGFloat,
+        gestureStyle: RevealGestureStyle,
+        holdDuration: TimeInterval
+    ) {
+        if gestureStyle == .swipe {
+            if isSwipingUp {
+                container.swipeUp()
+            } else {
+                container.swipeDown()
+            }
+            return
+        }
+
+        let originY = startY ?? (isSwipingUp ? 0.7 : 0.3)
+        let destinationY = isSwipingUp ? originY - dragDistance : originY + dragDistance
+        let start = container.coordinate(withNormalizedOffset: CGVector(dx: startX, dy: originY))
+        let end = container.coordinate(withNormalizedOffset: CGVector(dx: startX, dy: destinationY))
+        if gestureStyle == .slowDrag {
+            start.press(
+                forDuration: 0.1,
+                thenDragTo: end,
+                withVelocity: .slow,
+                thenHoldForDuration: max(holdDuration, 0)
+            )
+        } else {
+            start.press(forDuration: 0.1, thenDragTo: end)
+        }
     }
 }

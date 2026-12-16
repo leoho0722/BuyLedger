@@ -8,8 +8,9 @@
 import ComposableArchitecture
 import Foundation
 
-/// 讀取與儲存使用者設定快照，供 App 啟動、設定畫面與 AI 摘要共用；
-/// 正式實作在 `liveValue`、Preview 假資料在 `previewValue`、測試預設值在 `testValue`
+/// 讀取與儲存使用者設定快照，供 App 啟動、設定畫面與 AI 摘要共用
+///
+/// - Note: 正式實作在 `liveValue`、Preview 假資料在 `previewValue`、測試預設值在 `testValue`
 struct SettingsService: Sendable {
 
     // MARK: - Properties

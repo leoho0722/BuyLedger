@@ -10,6 +10,9 @@ enum OrdersSeedFixture {
 
     // MARK: - Properties
 
+    /// `minimalOrders` 種子中當天的訂單編號，訂單來源蝦皮、付款方式信用卡
+    static let minimalOrderID = "UITEST-MIN-001"
+
     /// 發起合併的種子訂單編號
     static let mergeOrderID = "UITEST-MRG-001"
 

@@ -13,6 +13,7 @@ import Testing
 
 /// `RootFeature` 的單元測試，涵蓋從開團詳情切換收款狀態後，同步各頁投影且只寫入目標訂單
 @MainActor
+@Suite(.dependencies(TestEnvironment.fixDateEnvironment))
 struct CampaignIntegrationReceiptTests {
 
     /// 驗證未收款訂單從詳情改為已收款時，全部投影同步，且只寫入該訂單一次，其他訂單保持不變
@@ -92,7 +93,7 @@ private extension CampaignIntegrationReceiptTests {
         let campaign = Campaign.fixture(
             id: "C1",
             name: "四月團",
-            openDate: TestDependencies.fixedNow,
+            openDate: TestEnvironment.fixedNow,
             status: .ongoing
         )
         let original = CampaignIntegrationTestSupport.rebuilt(
@@ -105,7 +106,7 @@ private extension CampaignIntegrationReceiptTests {
             customer: LedgerCustomer(name: "客戶", initials: "XX", tier: .regular),
             status: .confirmed,
             currency: .twd,
-            date: Date(timeIntervalSince1970: 1_777_507_200),
+            date: TestEnvironment.fixedNow,
             items: [
                 LedgerOrderItem(
                     id: UUID(0),
@@ -140,7 +141,7 @@ private extension CampaignIntegrationReceiptTests {
             customer: LedgerCustomer(name: "客戶", initials: "XX", tier: .regular),
             status: .confirmed,
             currency: .twd,
-            date: Date(timeIntervalSince1970: 1_777_507_200),
+            date: TestEnvironment.fixedNow,
             items: [
                 LedgerOrderItem(
                     id: UUID(0),
@@ -181,8 +182,6 @@ private extension CampaignIntegrationReceiptTests {
         let store = TestStore(initialState: initial) {
             RootFeature()
         } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
             $0.orderService.saveOrder = { order in
                 saved.withValue {
                     $0.append(order)

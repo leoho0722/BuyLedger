@@ -30,7 +30,7 @@ struct OrderMergeFeatureCandidateSelectionTests {
             initialState: OrderMergeFeature.State(
                 primary: primary,
                 orders: [primary, secondary],
-                dateContext: OrderMergeFeatureTestSupport.fixedDateContext
+                dateContext: OrderMergeFeatureTestSupport.fixedDateContext()
             )
         ) {
             OrderMergeFeature()
@@ -78,7 +78,7 @@ struct OrderMergeFeatureCandidateSelectionTests {
             initialState: OrderMergeFeature.State(
                 primary: primary,
                 orders: [primary, secondary],
-                dateContext: OrderMergeFeatureTestSupport.fixedDateContext
+                dateContext: OrderMergeFeatureTestSupport.fixedDateContext()
             )
         ) {
             OrderMergeFeature()
@@ -133,7 +133,7 @@ struct OrderMergeFeatureCandidateSelectionTests {
             initialState: OrderMergeFeature.State(
                 primary: primary,
                 orders: [primary, secondary],
-                dateContext: OrderMergeFeatureTestSupport.fixedDateContext
+                dateContext: OrderMergeFeatureTestSupport.fixedDateContext()
             )
         ) {
             OrderMergeFeature()
@@ -169,7 +169,7 @@ struct OrderMergeFeatureCandidateSelectionTests {
         let failingFetchPhotos: OrderService.FetchOrderPhotos = { id throws(PersistenceError) in
             guard id != "O2" else {
                 throw .fetchFailed(
-                    underlying: TestDependencies.makeUnderlyingError(message: "photo load failed")
+                    underlying: TestErrors.makeUnderlyingError(message: "photo load failed")
                 )
             }
             return []
@@ -178,7 +178,7 @@ struct OrderMergeFeatureCandidateSelectionTests {
             initialState: OrderMergeFeature.State(
                 primary: primary,
                 orders: [primary, secondary],
-                dateContext: OrderMergeFeatureTestSupport.fixedDateContext
+                dateContext: OrderMergeFeatureTestSupport.fixedDateContext()
             )
         ) {
             OrderMergeFeature()
@@ -192,15 +192,17 @@ struct OrderMergeFeatureCandidateSelectionTests {
 
         // Then
         await store.receive(\.candidatePhotosResponse.failure) {
-            $0.photoLoadFailureAlert = AlertState {
-                TextState("orders.list.label.operationFailed")
-            } actions: {
-                ButtonState(role: .cancel) {
-                    TextState("orders.merge.label.ok")
+            $0.destination = .alert(
+                AlertState {
+                    TextState("orders.list.label.operationFailed")
+                } actions: {
+                    ButtonState(role: .cancel) {
+                        TextState("orders.merge.label.ok")
+                    }
+                } message: {
+                    TextState("orders.merge.message.orderPhotosLoaded")
                 }
-            } message: {
-                TextState("orders.merge.message.orderPhotosLoaded")
-            }
+            )
         }
         #expect(store.state.step == .selectCandidate, "載入失敗後仍可重新選取候選訂單重試")
     }

@@ -14,16 +14,13 @@ final class OrderEditCreateUITests: BLUITestCase {
     // MARK: - Properties
 
     /// 建單填入的客戶名稱 (使用者資料，中英兩語言皆可輸入)
-    private static let customerName = "測試客戶"
+    private let customerName = "測試客戶"
 
     /// 選取的訂單來源 (`lookupsOnly` 主檔既有項目)
-    private static let orderSource = "蝦皮"
+    private let orderSource = "蝦皮"
 
     /// 選取的商品類別 (`lookupsOnly` 主檔既有項目)
-    private static let category = "美妝"
-
-    /// 填入的客戶實付金額
-    private static let chargedAmount = "4200"
+    private let category = "美妝"
 
     /// 驗證預設幣別為日圓時，從訂單分頁新增的表單以 ISO 代碼 JPY 表示幣別
     ///
@@ -31,7 +28,7 @@ final class OrderEditCreateUITests: BLUITestCase {
     func testNewOrderTapped_預設幣別日圓_幣別顯示日圓() throws {
         // Given
         let app = try launchWithJapaneseYenDefault()
-        let orders = try OrdersScreen.open(in: app)
+        let orders = try OrdersScreen(app: app).open()
 
         // When
         let edit = try orders.tapAddOrder()
@@ -47,7 +44,7 @@ final class OrderEditCreateUITests: BLUITestCase {
     func testCategoryPickerTapped_預設幣別日圓_新訂單類別選擇器保留主檔選項() throws {
         // Given
         let app = try launchWithJapaneseYenDefault()
-        let edit = try OrdersScreen.open(in: app).tapAddOrder()
+        let edit = try OrdersScreen(app: app).open().tapAddOrder()
         try edit.submitCustomerName()
 
         // When
@@ -63,7 +60,7 @@ final class OrderEditCreateUITests: BLUITestCase {
     func testNewOrderTapped_首頁建立第一筆訂單且預設幣別日圓_幣別顯示日圓() throws {
         // Given
         let app = try launchWithJapaneseYenDefault()
-        let dashboard = try DashboardScreen.open(in: app)
+        let dashboard = try DashboardScreen(app: app).open()
         try requireCondition(dashboard.waitUntilReady(), in: app, "首頁未就緒")
 
         // When
@@ -80,7 +77,7 @@ final class OrderEditCreateUITests: BLUITestCase {
     func testCategoryPickerTapped_預設幣別日圓_首頁建單後類別選擇器保留主檔選項() throws {
         // Given
         let app = try launchWithJapaneseYenDefault()
-        let dashboard = try DashboardScreen.open(in: app)
+        let dashboard = try DashboardScreen(app: app).open()
         try requireCondition(dashboard.waitUntilReady(), in: app, "首頁未就緒")
         let edit = try dashboard.tapCreateFirstOrder()
         try edit.submitCustomerName()
@@ -98,15 +95,15 @@ final class OrderEditCreateUITests: BLUITestCase {
     func testCategorySelected_客戶與來源已填後選商品類別_儲存按鈕轉為可用() throws {
         // Given
         let app = try launch(LaunchOptions(seed: .lookupsOnly))
-        let edit = try OrdersScreen.open(in: app).tapAddOrder()
+        let edit = try OrdersScreen(app: app).open().tapAddOrder()
         let isSaveEnabled = try edit.isSaveEnabled()
         try requireCondition(!isSaveEnabled, in: app, "新表單必填未齊時儲存不應可用")
-        try edit.typeCustomerName(Self.customerName)
-        try edit.openSourcePicker().selectOption(Self.orderSource)
+        try edit.typeCustomerName(customerName)
+        try edit.openSourcePicker().selectOption(orderSource)
         let picker = try edit.openCategoryPicker()
 
         // When
-        try picker.selectOption(Self.category)
+        try picker.selectOption(category)
 
         // Then
         XCTAssertTrue(edit.waitForSaveEnabled(), "填完客戶名、來源與類別後儲存仍不可用")
@@ -117,13 +114,15 @@ final class OrderEditCreateUITests: BLUITestCase {
     /// - Throws: 必要的 UI 操作或欄位輸入失敗時丟出 UITestError.stopped
     func testSaveTapped_填寫必填與實付金額_清單出現新訂單() throws {
         // Given
+        // 填入的客戶實付金額
+        let chargedAmount = "4200"
         let app = try launch(LaunchOptions(seed: .lookupsOnly))
-        let edit = try OrdersScreen.open(in: app).tapAddOrder()
+        let edit = try OrdersScreen(app: app).open().tapAddOrder()
         // 先填數字欄，避免鍵盤影響後續欄位
-        try edit.typeChargedAmount(Self.chargedAmount)
-        try edit.typeCustomerName(Self.customerName)
-        try edit.openSourcePicker().selectOption(Self.orderSource)
-        try edit.openCategoryPicker().selectOption(Self.category)
+        try edit.typeChargedAmount(chargedAmount)
+        try edit.typeCustomerName(customerName)
+        try edit.openSourcePicker().selectOption(orderSource)
+        try edit.openCategoryPicker().selectOption(category)
 
         // When
         try edit.tapSave()
@@ -133,7 +132,7 @@ final class OrderEditCreateUITests: BLUITestCase {
         let orders = OrdersScreen(app: app)
         XCTAssertTrue(orders.waitUntilReady(), "儲存後訂單清單未就緒")
         XCTAssertTrue(
-            orders.orderRow(customerName: Self.customerName).waitForExistence(timeout: 10),
+            orders.orderRow(customerName: customerName).waitForExistence(timeout: 10),
             "建立訂單後清單沒有客戶為測試客戶的訂單列"
         )
     }
@@ -203,7 +202,7 @@ private extension OrderEditCreateUITests {
         line: UInt = #line
     ) throws(UITestError) {
         try requireCondition(
-            picker.hasOption(Self.category),
+            picker.hasOption(category),
             in: app,
             "預設日圓的新訂單缺少商品類別選項",
             file: file,

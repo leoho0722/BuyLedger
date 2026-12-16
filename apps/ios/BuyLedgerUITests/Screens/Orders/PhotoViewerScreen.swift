@@ -8,6 +8,7 @@
 import XCTest
 
 /// 照片檢視器 (`BLPhotoViewer`) 的 Page Object
+@MainActor
 struct PhotoViewerScreen {
 
     // MARK: - Properties
@@ -18,7 +19,6 @@ struct PhotoViewerScreen {
 
 // MARK: - Internal Method
 
-@MainActor
 extension PhotoViewerScreen {
 
     /// 等待導覽列出現指定的換頁計數
@@ -63,7 +63,7 @@ extension PhotoViewerScreen {
 
 extension PhotoViewerScreen: ScreenProtocol {
 
-    /// 判定檢視器已推進呈現的根 identifier (檢視器容器)
+    /// 檢視器容器的識別碼，取自 `BLAccessibilityID.PhotoViewer.root`
     var rootIdentifier: String {
         BLAccessibilityID.PhotoViewer.root
     }

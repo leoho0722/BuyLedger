@@ -12,6 +12,7 @@ import Testing
 
 /// `PaymentMethodCorrectionFeature` 的單元測試，涵蓋不需確認時的直接寫入，以及查詢筆數或確認後寫入失敗時的處理
 @MainActor
+@Suite(.dependencies(TestEnvironment.fixDateEnvironment))
 struct PaymentMethodCorrectionFeatureTests {
 
     /// 驗證旗標未變的更正不查詢受影響筆數，直接寫入並送出 `delegate(.edited)`，計畫的 `hasChangedFlags` 為 `false`
@@ -41,7 +42,10 @@ struct PaymentMethodCorrectionFeatureTests {
                 hasChangedFlags: false,
                 affectedOrders: [returnedOrder]
             )
-            await store.receive(\.editResponse.success, expectedPlan)
+            await store.receive(
+                \.editResponse.success,
+                PaymentMethodCorrectionFeature.EditOutcome(plan: expectedPlan, catalog: catalog)
+            )
             await store.receive(\.delegate.edited, expectedPlan)
             #expect(
                 writes.value == [
@@ -89,7 +93,10 @@ struct PaymentMethodCorrectionFeatureTests {
                 hasChangedFlags: true,
                 affectedOrders: []
             )
-            await store.receive(\.editResponse.success, expectedPlan)
+            await store.receive(
+                \.editResponse.success,
+                PaymentMethodCorrectionFeature.EditOutcome(plan: expectedPlan, catalog: catalog)
+            )
             await store.receive(\.delegate.edited, expectedPlan)
             #expect(
                 writes.value == [
@@ -131,7 +138,10 @@ struct PaymentMethodCorrectionFeatureTests {
                 hasChangedFlags: false,
                 affectedOrders: [returnedOrder]
             )
-            await store.receive(\.editResponse.success, expectedPlan)
+            await store.receive(
+                \.editResponse.success,
+                PaymentMethodCorrectionFeature.EditOutcome(plan: expectedPlan, catalog: catalog)
+            )
             await store.receive(\.delegate.edited, expectedPlan)
             #expect(
                 writes.value == [
@@ -142,6 +152,50 @@ struct PaymentMethodCorrectionFeatureTests {
                     ),
                 ]
             )
+            await store.finish()
+        }
+    }
+
+    // spectra-scenario: lookup-management / A write adopts the catalog read in its transaction
+    /// 驗證寫入成功時，共享目錄整份換成交易結尾回傳的完整目錄，並送出 `delegate(.edited)`
+    @Test
+    func requested_寫入成功_整份採用回傳的目錄() async {
+        await LookupCatalog.withIsolatedStorage {
+            // Given
+            let catalog = PaymentMethodCorrectionFeatureTestSupport.makeCatalog(name: "現金")
+            let returnedCatalog = LookupCatalog(
+                categories: ["服飾"],
+                paymentMethods: [PaymentMethodInfo(name: "新名稱", flags: .none)]
+            )
+            let store = PaymentMethodCorrectionFeatureTestSupport.makeStore(
+                catalog: catalog,
+                writes: LockIsolated([]),
+                returnedCatalog: returnedCatalog
+            )
+
+            // When
+            await store.send(.requested(originalName: "現金", newName: "新名稱", flags: .none))
+
+            // Then
+            let expectedPlan = PaymentMethodEditPlan(
+                originalName: "現金",
+                newName: "新名稱",
+                flags: .none,
+                hasChangedFlags: false,
+                affectedOrders: []
+            )
+            await store.receive(
+                \.editResponse.success,
+                PaymentMethodCorrectionFeature.EditOutcome(
+                    plan: expectedPlan,
+                    catalog: returnedCatalog
+                )
+            ) {
+                $0.$catalog.withLock {
+                    $0 = returnedCatalog
+                }
+            }
+            await store.receive(\.delegate.edited, expectedPlan)
             await store.finish()
         }
     }
@@ -157,7 +211,7 @@ struct PaymentMethodCorrectionFeatureTests {
                 isBankTransfer: false,
                 isCashOnDelivery: false
             )
-            let underlyingError = TestDependencies.makeUnderlyingError(message: "boom")
+            let underlyingError = TestErrors.makeUnderlyingError(message: "boom")
             let failingCountOrders: LookupService.CountOrders = { _ throws(PersistenceError) in
                 throw .fetchFailed(underlying: underlyingError)
             }
@@ -197,7 +251,7 @@ struct PaymentMethodCorrectionFeatureTests {
             let attemptedWrites = LockIsolated<
                 [PaymentMethodCorrectionFeatureTestSupport.PaymentMethodEditArguments]
             >([])
-            let underlyingError = TestDependencies.makeUnderlyingError(message: "boom")
+            let underlyingError = TestErrors.makeUnderlyingError(message: "boom")
             let failingApplyEdit: LookupService.ApplyPaymentMethodEdit = { oldName, newName, flags throws(PersistenceError) in
                 attemptedWrites.withValue {
                     $0.append(

@@ -190,24 +190,24 @@ private extension AISummaryFeature {
             return .none
 
         case .streamFinished:
-            guard state.hasSummaryContent else {
+            if state.hasSummaryContent {
+                state.phase = .finished
+            } else {
                 AppLogger.inference.warning("AI 摘要串流結束但沒有任何內容")
                 state.phase = .failed
                 state.errorMessage = "ai.summary.message.summaryFailedTry"
-                return .none
             }
-            state.phase = .finished
             return .none
 
         case .streamTimedOut:
-            guard state.hasSummaryContent else {
+            if state.hasSummaryContent {
+                state.phase = .finished
+                state.truncationMessage = "ai.summary.message.aiSummaryReached"
+            } else {
                 AppLogger.inference.warning("AI 摘要串流逾時且沒有任何內容")
                 state.phase = .failed
                 state.errorMessage = "ai.summary.message.summaryFailedTry"
-                return .none
             }
-            state.phase = .finished
-            state.truncationMessage = "ai.summary.message.aiSummaryReached"
             return .none
         }
     }

@@ -8,6 +8,7 @@
 import XCTest
 
 /// 開團列表頁的 Page Object
+@MainActor
 struct CampaignsScreen {
 
     // MARK: - Properties
@@ -18,7 +19,6 @@ struct CampaignsScreen {
 
 // MARK: - Computed Properties
 
-@MainActor
 extension CampaignsScreen {
 
     /// 是否正顯示詳情欄未選取提示
@@ -35,25 +35,19 @@ extension CampaignsScreen {
 
 // MARK: - Internal Method
 
-@MainActor
 extension CampaignsScreen {
 
     /// 切到開團分頁，等待目前的前景內容、空狀態或載入失敗就緒
     ///
     /// - Parameters:
-    ///   - app: 受測 App
     ///   - file: 失敗時回報的檔案位置
     ///   - line: 失敗時回報的行號
     /// - Returns: 已進入前景的開團畫面
     /// - Throws: 分頁無法切換或目的地未就緒時丟出測試錯誤
     @discardableResult
-    static func open(
-        in app: XCUIApplication,
-        file: StaticString = #filePath,
-        line: UInt = #line
-    ) throws(UITestError) -> CampaignsScreen {
+    func open(file: StaticString = #filePath, line: UInt = #line) throws(UITestError) -> Self {
         try RootNavigationScreen(app: app).goToCampaigns(file: file, line: line)
-        return CampaignsScreen(app: app)
+        return self
     }
 
     /// 開啟指定識別值的開團詳情，等待詳情畫面就緒
@@ -186,7 +180,7 @@ extension CampaignsScreen {
 
 extension CampaignsScreen: ScreenProtocol {
 
-    /// 判定開團列表已就緒的根 identifier (列表捲動容器)
+    /// 開團列表捲動容器的識別碼，取自 `BLAccessibilityID.Campaigns.listRoot`
     var rootIdentifier: String {
         BLAccessibilityID.Campaigns.listRoot
     }

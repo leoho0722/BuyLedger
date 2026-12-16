@@ -17,10 +17,10 @@ struct OrderWritesFeatureReceiptTests {
     // MARK: - Properties
 
     /// 失敗情境下應維持不變的原訂單
-    private static let original = OrderWritesFeatureTestSupport.original
+    private let original = OrderWritesFeatureTestSupport.original()
 
     /// 不參與操作的另一筆訂單
-    private static let other = OrderWritesFeatureTestSupport.other
+    private let other = OrderWritesFeatureTestSupport.other()
 
     /// 驗證收款切換的寫入服務尚未完成前共用清單維持原值，寫入成功的回應到達後只更新目標訂單，其他訂單保留
     @Test
@@ -56,17 +56,17 @@ struct OrderWritesFeatureReceiptTests {
         await store.send(.receiptToggleRequested(id: "O1", status: .received))
 
         // Then
-        #expect(initial.orders == [Self.original, Self.other])
+        #expect(initial.orders == [original, other])
         release.continuation.finish()
         await store.receive(\.receiptResponse.success, expected) {
             $0.$orders.withLock {
-                $0 = [expected, Self.other]
+                $0 = [expected, other]
             }
         }
         await store.finish()
-        #expect(observedOrders.value == [[Self.original, Self.other]])
+        #expect(observedOrders.value == [[original, other]])
         #expect(calls.value == [expected])
-        #expect(initial.orders == [expected, Self.other])
+        #expect(initial.orders == [expected, other])
     }
 
     /// 驗證收款切換寫入失敗時，共用清單不套用目標值，且只回報一次收款狀態寫入失敗
@@ -90,7 +90,7 @@ struct OrderWritesFeatureReceiptTests {
             calls.withValue {
                 $0.append(order)
             }
-            throw .saveFailed(underlying: TestDependencies.makeUnderlyingError(message: "receipt"))
+            throw .saveFailed(underlying: TestErrors.makeUnderlyingError(message: "receipt"))
         }
         let store = TestStore(initialState: initial) {
             OrderWritesFeature()
@@ -105,8 +105,8 @@ struct OrderWritesFeatureReceiptTests {
         await store.receive(\.receiptResponse.failure)
         await store.receive(\.delegate, .failed(.receipt))
         await store.finish()
-        #expect(observedOrders.value == [[Self.original, Self.other]])
+        #expect(observedOrders.value == [[original, other]])
         #expect(calls.value == [expected])
-        #expect(initial.orders == [Self.original, Self.other])
+        #expect(initial.orders == [original, other])
     }
 }

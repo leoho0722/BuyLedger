@@ -8,6 +8,7 @@
 import XCTest
 
 /// App 鎖定畫面的 Page Object，供 UI 測試等待驗證結果並重新驗證
+@MainActor
 struct AppLockScreen {
 
     // MARK: - Properties
@@ -18,7 +19,6 @@ struct AppLockScreen {
 
 // MARK: - Internal Method
 
-@MainActor
 extension AppLockScreen {
 
     /// 等待冷啟動後第一次驗證失敗的訊息出現
@@ -76,7 +76,7 @@ extension AppLockScreen {
 
 extension AppLockScreen: ScreenProtocol {
 
-    /// 判定畫面已就緒的根元素 identifier
+    /// 鎖定畫面根元素的識別碼，取自 `BLAccessibilityID.AppLock.root`
     var rootIdentifier: String {
         BLAccessibilityID.AppLock.root
     }
@@ -84,7 +84,6 @@ extension AppLockScreen: ScreenProtocol {
 
 // MARK: - Private Method
 
-@MainActor
 private extension AppLockScreen {
 
     /// 鎖定畫面的重新驗證按鈕

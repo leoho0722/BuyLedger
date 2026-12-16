@@ -17,7 +17,7 @@ final class OptionPickerInputFocusUITests: BLUITestCase {
     func testTapLeftToFocus_選項搜尋既有新台輸入幣_接續在尾端() throws {
         // Given
         let app = try launch(LaunchOptions(seed: .lookupsOnly, language: .traditionalChinese))
-        let settings = try SettingsScreen.open(in: app)
+        let settings = try SettingsScreen(app: app).open()
         try settings.openDefaultCurrency()
         let field = try app.hittableSearchField()
         try field.tapLeftToFocus(in: app, dx: 0.12)
@@ -41,7 +41,7 @@ final class OptionPickerInputFocusUITests: BLUITestCase {
     func testOrderSourcePickerTapped_訂單來源選擇器_不呈現搜尋欄() throws {
         // Given
         let app = try launch(LaunchOptions(seed: .lookupsOnly))
-        let edit = try OrdersScreen.open(in: app).tapAddOrder()
+        let edit = try OrdersScreen(app: app).open().tapAddOrder()
         try edit.dismissCustomerKeyboard()
 
         // When

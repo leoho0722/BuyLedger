@@ -5,6 +5,7 @@
 //  Created by Leo Ho on 2026/10/2.
 //
 
+import ComposableArchitecture
 import SwiftUI
 
 /// 開團列表的日期區段清單：區段標題、子群組標題與卡片內可點擊的開團列
@@ -120,7 +121,14 @@ private extension CampaignSectionList {
     /// - Parameter title: 尚未格式化的標題內容
     /// - Returns: 已依 `locale` 解析的今天、昨天或格式化日期文字
     func titleText(_ title: CampaignSectionTitle) -> Text {
-        Text(verbatim: CampaignFormatters.sectionTitle(title, context: dateContext, locale: locale))
+        Text(
+            title,
+            format: .campaignSectionTitle(
+                now: dateContext.now,
+                calendar: dateContext.calendar,
+                locale: locale
+            )
+        )
     }
 
     /// 建立子群組標題列，與其下卡片之間的間距由列內距維持
@@ -184,13 +192,15 @@ private extension CampaignSectionList {
     ///   - isSelected: 是否為目前詳情對應的開團
     /// - Returns: 開團列內容 view
     func rowContent(_ campaign: Campaign, isSelected: Bool) -> some View {
-        CampaignRow(
+        let dateText: String? = isShowingOpenDate
+            ? campaign.openDate.formatted(
+                .monthDayWeekday(calendar: dateContext.calendar, locale: locale)
+            )
+            : nil
+
+        return CampaignRow(
             campaign: campaign,
-            dateText: CampaignFormatters.openDateText(
-                campaign.openDate,
-                isShowing: isShowingOpenDate,
-                locale: locale
-            ),
+            dateText: dateText,
             summary: summaries.summary(forCampaignNamed: campaign.name)
         )
         .padding(.horizontal, BLSpacing.large)
@@ -246,25 +256,26 @@ private extension CampaignSectionList {
 // MARK: - Preview
 
 #Preview("依日分組") {
-    let calendar = Calendar(identifier: .gregorian)
+    let dateContext = CampaignDateContext(
+        now: Campaign.sampleCampaigns[0].openDate,
+        calendar: Calendar(identifier: .gregorian)
+    )
+    var state = CampaignListFeature.State(
+        campaigns: SharedReader(value: Campaign.sampleCampaigns),
+        orders: SharedReader(value: LedgerOrder.sampleCampaignOrders)
+    )
+    state.grouping = .day
+    state.dateContext = dateContext
 
-    NavigationStack {
+    return NavigationStack {
         CampaignSectionList(
-            dateContext: CampaignDateContext(
-                now: Campaign.sampleCampaigns[0].openDate,
-                calendar: calendar
-            ),
+            dateContext: dateContext,
             isShowingOpenDate: false,
             onDelete: { _ in
             },
             onEdit: { _ in
             },
-            sections: CampaignDateSectionBuilder.sections(
-                for: Campaign.sampleCampaigns,
-                statusFilter: nil,
-                grouping: .day,
-                calendar: calendar
-            ),
+            sections: state.dateSections,
             selection: .constant(nil),
             summaries: CampaignListFeature.RowSummaries(
                 byName: CampaignSummary.batch(
@@ -277,25 +288,26 @@ private extension CampaignSectionList {
 }
 
 #Preview("依年分組顯示開團日期") {
-    let calendar = Calendar(identifier: .gregorian)
+    let dateContext = CampaignDateContext(
+        now: Campaign.sampleCampaigns[0].openDate,
+        calendar: Calendar(identifier: .gregorian)
+    )
+    var state = CampaignListFeature.State(
+        campaigns: SharedReader(value: Campaign.sampleCampaigns),
+        orders: SharedReader(value: LedgerOrder.sampleCampaignOrders)
+    )
+    state.grouping = .year
+    state.dateContext = dateContext
 
-    NavigationStack {
+    return NavigationStack {
         CampaignSectionList(
-            dateContext: CampaignDateContext(
-                now: Campaign.sampleCampaigns[0].openDate,
-                calendar: calendar
-            ),
+            dateContext: dateContext,
             isShowingOpenDate: true,
             onDelete: { _ in
             },
             onEdit: { _ in
             },
-            sections: CampaignDateSectionBuilder.sections(
-                for: Campaign.sampleCampaigns,
-                statusFilter: nil,
-                grouping: .year,
-                calendar: calendar
-            ),
+            sections: state.dateSections,
             selection: .constant(nil),
             summaries: CampaignListFeature.RowSummaries(
                 byName: CampaignSummary.batch(

@@ -8,6 +8,7 @@
 import XCTest
 
 /// regular 版面類別選擇器 sheet 的 Page Object
+@MainActor
 struct OrderCategoryPickerScreen {
 
     // MARK: - Properties
@@ -18,7 +19,6 @@ struct OrderCategoryPickerScreen {
 
 // MARK: - Computed Properties
 
-@MainActor
 extension OrderCategoryPickerScreen {
 
     /// 類別選擇器的搜尋欄
@@ -45,7 +45,6 @@ extension OrderCategoryPickerScreen {
 
 // MARK: - Internal Method
 
-@MainActor
 extension OrderCategoryPickerScreen {
 
     /// 點選類別選擇器內的類別格，必要時先露出格子再捲到可點位置
@@ -215,7 +214,7 @@ extension OrderCategoryPickerScreen {
 
 extension OrderCategoryPickerScreen: ScreenProtocol {
 
-    /// 判定類別選擇器已呈現的根 identifier
+    /// 類別選擇器根元素的識別碼，取自 `BLAccessibilityID.Orders.categoryPickerSheet`
     var rootIdentifier: String {
         BLAccessibilityID.Orders.categoryPickerSheet
     }
@@ -223,7 +222,6 @@ extension OrderCategoryPickerScreen: ScreenProtocol {
 
 // MARK: - Private Method
 
-@MainActor
 private extension OrderCategoryPickerScreen {
 
     /// 此畫面的類別格查詢與捲動互動

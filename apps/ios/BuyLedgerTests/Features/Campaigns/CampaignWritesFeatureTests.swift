@@ -22,7 +22,7 @@ struct CampaignWritesFeatureTests {
     @Test(arguments: [true, false])
     func statusChangeRequested_找不到或狀態未變_不寫入且不發出回應(isMissing: Bool) async {
         // Given
-        let campaigns = Shared(value: [CampaignWritesFeatureTestSupport.campaign])
+        let campaigns = Shared(value: [CampaignWritesFeatureTestSupport.campaign()])
         let store = TestStore(initialState: CampaignWritesFeature.State(campaigns: campaigns)) {
             CampaignWritesFeature()
         }
@@ -32,7 +32,7 @@ struct CampaignWritesFeatureTests {
 
         // Then
         await store.finish()
-        #expect(store.state.campaigns == [CampaignWritesFeatureTestSupport.campaign])
+        #expect(store.state.campaigns == [CampaignWritesFeatureTestSupport.campaign()])
     }
 
     /// 驗證要求結團時，開團不存在或已有結算日期，都不寫入，也不送出後續事件
@@ -42,7 +42,7 @@ struct CampaignWritesFeatureTests {
     @Test(arguments: [true, false])
     func settleRequested_找不到或已結團_不寫入且不發出回應(isMissing: Bool) async {
         // Given
-        var settled = CampaignWritesFeatureTestSupport.campaign
+        var settled = CampaignWritesFeatureTestSupport.campaign()
         settled.settledDate = Date(timeIntervalSince1970: 3_000)
         let campaigns = Shared(value: [settled])
         let store = TestStore(initialState: CampaignWritesFeature.State(campaigns: campaigns)) {
@@ -67,7 +67,7 @@ struct CampaignWritesFeatureTests {
         }
 
         // When
-        await store.send(.statusResponse(.success(CampaignWritesFeatureTestSupport.campaign)))
+        await store.send(.statusResponse(.success(CampaignWritesFeatureTestSupport.campaign())))
 
         // Then
         await store.finish()
@@ -84,7 +84,7 @@ struct CampaignWritesFeatureTests {
         }
 
         // When
-        await store.send(.settleResponse(.success(CampaignWritesFeatureTestSupport.campaign)))
+        await store.send(.settleResponse(.success(CampaignWritesFeatureTestSupport.campaign())))
 
         // Then
         await store.finish()

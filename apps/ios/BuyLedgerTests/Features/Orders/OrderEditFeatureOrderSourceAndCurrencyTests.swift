@@ -19,7 +19,7 @@ struct OrderEditFeatureOrderSourceAndCurrencyTests {
     @Test
     func pickers_點選訂單來源按鈕時尚未開啟選擇器_推入訂單來源選擇器() async {
         // Given
-        let initial = OrderEditFeature.State(id: UUID(0), currentDate: TestDependencies.fixedNow)
+        let initial = OrderEditFeature.State(id: UUID(0), currentDate: TestEnvironment.fixedNow)
         let store = TestStore(initialState: initial) {
             OrderEditFeature()
         }
@@ -37,7 +37,7 @@ struct OrderEditFeatureOrderSourceAndCurrencyTests {
     @Test
     func pickers_點選幣別按鈕時尚未開啟選擇器_推入幣別選擇器() async {
         // Given
-        let initial = OrderEditFeature.State(id: UUID(0), currentDate: TestDependencies.fixedNow)
+        let initial = OrderEditFeature.State(id: UUID(0), currentDate: TestEnvironment.fixedNow)
         let store = TestStore(initialState: initial) {
             OrderEditFeature()
         }
@@ -55,7 +55,7 @@ struct OrderEditFeatureOrderSourceAndCurrencyTests {
     @Test
     func pickers_選取訂單來源且草稿尚無來源_更新草稿() async {
         // Given
-        let initial = OrderEditFeature.State(id: UUID(0), currentDate: TestDependencies.fixedNow)
+        let initial = OrderEditFeature.State(id: UUID(0), currentDate: TestEnvironment.fixedNow)
         let store = TestStore(initialState: initial) {
             OrderEditFeature()
         }
@@ -74,7 +74,7 @@ struct OrderEditFeatureOrderSourceAndCurrencyTests {
     @Test
     func pickers_選取幣別且草稿為預設台幣_更新草稿() async {
         // Given
-        let initial = OrderEditFeature.State(id: UUID(0), currentDate: TestDependencies.fixedNow)
+        let initial = OrderEditFeature.State(id: UUID(0), currentDate: TestEnvironment.fixedNow)
         let store = TestStore(initialState: initial) {
             OrderEditFeature()
         }

@@ -7,7 +7,7 @@
 
 import XCTest
 
-// MARK: - 應用程式診斷
+// MARK: - Internal Method
 
 /// 記錄 UI 互動失敗並附上受測 App 的診斷資料
 extension XCUIApplication {

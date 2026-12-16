@@ -38,8 +38,14 @@ struct LaunchOptions {
     /// 是否讓四種主檔的新增、刪除與改名寫入失敗
     var shouldFailLookupWrites = false
 
+    /// 是否在新增送出後才依序讓商品類別刪除與新增失敗
+    var shouldStaggerCategoryWriteFailures = false
+
     /// 是否讓開團的儲存與刪除寫入失敗
     var shouldFailCampaignWrites = false
+
+    /// 是否讓訂單刪除寫入失敗
+    var shouldFailOrderDeletion = false
 
     /// 覆寫的預設幣別三碼代號，`nil` 代表沿用預設
     var defaultCurrencyCode: String?
@@ -88,7 +94,7 @@ extension LaunchOptions {
         /// 主檔加完整訂單集合，涵蓋多種狀態
         case fullOrders
 
-        /// 一筆使用信用卡且尚未標記貨到付款的訂單，供回溯重算驗收
+        /// 一筆使用無卡付款方式並帶無卡折抵與補款的訂單，供清除無卡旗標後的回溯重算驗收
         case paymentMethodCorrection
 
         /// 2 筆來源訂單與 1 筆合併結果，供營收歸屬跨畫面一致性驗收
@@ -201,7 +207,9 @@ extension LaunchOptions {
         var arguments = ["-BLUITest", "-BLUITestSeed", seed.rawValue]
 
         if let referenceDate {
-            arguments += ["-BLUITestNow", Self.iso8601String(from: referenceDate)]
+            let formatter = ISO8601DateFormatter()
+            formatter.formatOptions = [.withInternetDateTime]
+            arguments += ["-BLUITestNow", formatter.string(from: referenceDate)]
         }
         if let language {
             arguments += ["-BLUITestLanguage", language.rawValue]
@@ -217,8 +225,14 @@ extension LaunchOptions {
         if shouldFailLookupWrites {
             arguments.append("-BLUITestLookupWriteFailure")
         }
+        if shouldStaggerCategoryWriteFailures {
+            arguments.append("-BLUITestStaggerCategoryWriteFailures")
+        }
         if shouldFailCampaignWrites {
             arguments.append("-BLUITestCampaignWriteFailure")
+        }
+        if shouldFailOrderDeletion {
+            arguments.append("-BLUITestOrderDeleteFailure")
         }
         if let defaultCurrencyCode {
             arguments += ["-BLUITestDefaultCurrency", defaultCurrencyCode]
@@ -251,21 +265,5 @@ extension LaunchOptions {
     /// - Note: 固定加 7 秒，涵蓋 App 啟動與根層主檔目錄讀取時間
     var delayedReadFailureTimeout: TimeInterval {
         TimeInterval(readDelaySeconds) + 7
-    }
-}
-
-// MARK: - Private Method
-
-private extension LaunchOptions {
-
-    /// 把參考時間序列化成 App 端解析採用的 ISO8601 字串
-    ///
-    /// - Parameter date: 要序列化的日期
-    /// - Returns: ISO8601 格式的 UTC 字串
-    static func iso8601String(from date: Date) -> String {
-        let formatter = ISO8601DateFormatter()
-        formatter.formatOptions = [.withInternetDateTime]
-        formatter.timeZone = .gmt
-        return formatter.string(from: date)
     }
 }

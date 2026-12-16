@@ -54,7 +54,9 @@ private extension CustomerListRow {
 
     /// 姓名與分級、筆數
     var identity: some View {
-        VStack(alignment: .leading, spacing: 2) {
+        let tierTitle = CustomerTierTitleFormatStyle(locale: locale).format(customer.tier)
+
+        return VStack(alignment: .leading, spacing: 2) {
             Text(customer.name)
                 .font(BLTypographyStyle.subhead.font.weight(.semibold))
                 .foregroundStyle(.blLabel)
@@ -79,8 +81,8 @@ private extension CustomerListRow {
                         defaultValue: "\(customer.orderCount)"
                     )
                 )
-                    .blTextStyle(.caption)
-                    .foregroundStyle(.blSecondaryLabel)
+                .blTextStyle(.caption)
+                .foregroundStyle(.blSecondaryLabel)
             }
         }
     }
@@ -89,15 +91,19 @@ private extension CustomerListRow {
     var amounts: some View {
         VStack(alignment: .trailing, spacing: 2) {
             // 金額已放入呼叫端的 `accessibilityValue`，避免重複朗讀
-            Text(BLFormatters.twd(customer.totalSpent, locale: locale))
+            Text(customer.totalSpent.formatted(.twd(locale: locale)))
                 .font(BLTypographyStyle.subhead.font.weight(.semibold))
                 .monospacedDigit()
                 .foregroundStyle(.blLabel)
                 .accessibilityHidden(true)
 
-            Text(BLFormatters.shortDate(customer.lastOrderDate, locale: locale))
-                .blTextStyle(.caption)
-                .foregroundStyle(.blSecondaryLabel)
+            Text(
+                customer.lastOrderDate.formatted(
+                    .dateTime.month(.defaultDigits).day(.defaultDigits).locale(locale)
+                )
+            )
+            .blTextStyle(.caption)
+            .foregroundStyle(.blSecondaryLabel)
         }
     }
 }
@@ -112,16 +118,6 @@ extension CustomerListRow {
     /// - Returns: 分隔線的左側縮排
     static func dividerInset(avatarSize: CGFloat) -> CGFloat {
         BLSpacing.large + avatarSize + BLSpacing.small
-    }
-}
-
-// MARK: - Private Method
-
-private extension CustomerListRow {
-
-    /// 依 App 語言解析的客戶分級名稱
-    var tierTitle: String {
-        CustomerFormatters.tierTitle(customer.tier, locale: locale)
     }
 }
 

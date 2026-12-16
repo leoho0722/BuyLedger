@@ -13,6 +13,7 @@ import Testing
 
 /// `OrdersFeature` 的單元測試，以 `TestStore` 逐步驗證訂單、收款與批次狀態寫入失敗後的資料復原
 @MainActor
+@Suite(.dependencies(TestEnvironment.fixDateEnvironment))
 struct OrdersFeatureStatusFailuresTests {
 
     /// 驗證訂單狀態寫入失敗後重新載入原訂單，且不自動開啟詳情
@@ -32,7 +33,7 @@ struct OrdersFeatureStatusFailuresTests {
         defer {
             BuyLedgerDatabaseTestSupport.removeTemporaryDirectory(at: directoryURL)
         }
-        let writeFailureAlert = OrdersFeatureTestSupport.expectedWriteFailureAlert(
+        let writeFailureAlert = OrdersPresentationFeatureTestSupport.failureNotice(
             "orders.general.message.orderStatusUpdated"
         )
         let fetchOrders: OrderService.FetchOrders = { () throws(PersistenceError) in
@@ -40,14 +41,12 @@ struct OrdersFeatureStatusFailuresTests {
         }
         var initial = OrdersFeature.State(orders: [original])
         initial.refreshDateContext(
-            now: TestDependencies.fixedNow,
-            calendar: TestDependencies.fixedCalendar
+            now: TestEnvironment.fixedNow,
+            calendar: TestEnvironment.fixedCalendar()
         )
         let store = TestStore(initialState: initial) {
             OrdersFeature()
         } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
             $0.orderService.fetchOrders = fetchOrders
             $0.orderService.saveOrder = service.saveOrder
         }
@@ -56,8 +55,8 @@ struct OrdersFeatureStatusFailuresTests {
         await store.receive(\.writes.statusChangeRequested)
         await store.receive(\.writes.statusResponse)
         await store.receive(\.writes.delegate, .failed(.status))
-        await store.receive(\.presentation.noticeRequested, .alert(writeFailureAlert)) {
-            $0.presentation.destination = .alert(writeFailureAlert)
+        await store.receive(\.presentation.noticeRequested, writeFailureAlert) {
+            $0.presentation.notice = writeFailureAlert
         }
 
         // When
@@ -98,7 +97,7 @@ struct OrdersFeatureStatusFailuresTests {
         defer {
             BuyLedgerDatabaseTestSupport.removeTemporaryDirectory(at: directoryURL)
         }
-        let writeFailureAlert = OrdersFeatureTestSupport.expectedWriteFailureAlert(
+        let writeFailureAlert = OrdersPresentationFeatureTestSupport.failureNotice(
             "orders.general.message.receiptStatusUpdated"
         )
         let fetchOrders: OrderService.FetchOrders = { () throws(PersistenceError) in
@@ -106,14 +105,12 @@ struct OrdersFeatureStatusFailuresTests {
         }
         var initial = OrdersFeature.State(orders: [original])
         initial.refreshDateContext(
-            now: TestDependencies.fixedNow,
-            calendar: TestDependencies.fixedCalendar
+            now: TestEnvironment.fixedNow,
+            calendar: TestEnvironment.fixedCalendar()
         )
         let store = TestStore(initialState: initial) {
             OrdersFeature()
         } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
             $0.orderService.fetchOrders = fetchOrders
             $0.orderService.saveOrder = service.saveOrder
         }
@@ -122,8 +119,8 @@ struct OrdersFeatureStatusFailuresTests {
         await store.receive(\.writes.receiptToggleRequested)
         await store.receive(\.writes.receiptResponse)
         await store.receive(\.writes.delegate, .failed(.receipt))
-        await store.receive(\.presentation.noticeRequested, .alert(writeFailureAlert)) {
-            $0.presentation.destination = .alert(writeFailureAlert)
+        await store.receive(\.presentation.noticeRequested, writeFailureAlert) {
+            $0.presentation.notice = writeFailureAlert
         }
 
         // When
@@ -192,13 +189,13 @@ struct OrdersFeatureStatusFailuresTests {
         let fetchOrders: OrderService.FetchOrders = { () throws(PersistenceError) in
             try await service.fetchOrders().map(LedgerOrder.normalizingItemIdentifiers)
         }
-        let writeFailureAlert = OrdersFeatureTestSupport.expectedWriteFailureAlert(
+        let writeFailureAlert = OrdersPresentationFeatureTestSupport.failureNotice(
             "orders.general.message.batchStatusUpdate"
         )
         var state = OrdersFeature.State(orders: orders)
         state.refreshDateContext(
-            now: TestDependencies.fixedNow,
-            calendar: TestDependencies.fixedCalendar
+            now: TestEnvironment.fixedNow,
+            calendar: TestEnvironment.fixedCalendar()
         )
         state.list.isSelecting = true
         state.list.selectedOrderIDs = Set(orders.map(\.id))
@@ -206,8 +203,6 @@ struct OrdersFeatureStatusFailuresTests {
         let store = TestStore(initialState: state) {
             OrdersFeature()
         } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
             $0.orderService.fetchOrders = fetchOrders
             $0.orderService.saveOrders = service.saveOrders
         }
@@ -220,8 +215,8 @@ struct OrdersFeatureStatusFailuresTests {
         await store.receive(\.writes.batchStatusChangeRequested)
         await store.receive(\.writes.batchStatusResponse)
         await store.receive(\.writes.delegate, .failed(.batchStatus))
-        await store.receive(\.presentation.noticeRequested, .alert(writeFailureAlert)) {
-            $0.presentation.destination = .alert(writeFailureAlert)
+        await store.receive(\.presentation.noticeRequested, writeFailureAlert) {
+            $0.presentation.notice = writeFailureAlert
         }
 
         // When

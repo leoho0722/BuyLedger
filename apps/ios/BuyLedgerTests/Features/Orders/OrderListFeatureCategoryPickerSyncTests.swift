@@ -49,8 +49,8 @@ struct OrderListFeatureCategoryPickerSyncTests {
         var state = OrderListFeature.State(orders: SharedReader(orders))
         state.$lookupCatalog = SharedReader(value: LookupCatalog())
         state.dateContext = OrderDateContext(
-            now: TestDependencies.fixedNow,
-            calendar: TestDependencies.fixedCalendar
+            now: TestEnvironment.fixedNow,
+            calendar: TestEnvironment.fixedCalendar()
         )
         state.selectedCategories = ["beauty"]
         state.destination = .categoryPicker(

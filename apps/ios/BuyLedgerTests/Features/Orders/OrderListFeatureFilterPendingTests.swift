@@ -12,6 +12,7 @@ import Testing
 
 /// `OrderListFeature` 的單元測試，以 TestStore 逐步驗證篩選面板內的暫存操作
 @MainActor
+@Suite(.dependencies(TestEnvironment.fixDateEnvironment))
 struct OrderListFeatureFilterPendingTests {
 
     /// 驗證篩選面板內選擇本月日期時只改暫存的日期，清單已套用的日期、類別與付款方式都不變，並視為有未套用變更
@@ -20,8 +21,8 @@ struct OrderListFeatureFilterPendingTests {
         // Given
         var state = OrdersFeature.State()
         state.refreshDateContext(
-            now: TestDependencies.fixedNow,
-            calendar: TestDependencies.fixedCalendar
+            now: TestEnvironment.fixedNow,
+            calendar: TestEnvironment.fixedCalendar()
         )
         state.list.selectedDatePeriod = .all
         state.list.selectedCategories = []
@@ -39,9 +40,6 @@ struct OrderListFeatureFilterPendingTests {
 
         let store = TestStore(initialState: state.list) {
             OrderListFeature()
-        } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
         }
 
         // When
@@ -71,8 +69,8 @@ struct OrderListFeatureFilterPendingTests {
         // Given
         var state = OrdersFeature.State()
         state.refreshDateContext(
-            now: TestDependencies.fixedNow,
-            calendar: TestDependencies.fixedCalendar
+            now: TestEnvironment.fixedNow,
+            calendar: TestEnvironment.fixedCalendar()
         )
         state.list.selectedDatePeriod = .all
         state.list.selectedCategories = []
@@ -90,9 +88,6 @@ struct OrderListFeatureFilterPendingTests {
 
         let store = TestStore(initialState: state.list) {
             OrderListFeature()
-        } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
         }
 
         // When
@@ -120,8 +115,8 @@ struct OrderListFeatureFilterPendingTests {
         // Given
         var state = OrdersFeature.State()
         state.refreshDateContext(
-            now: TestDependencies.fixedNow,
-            calendar: TestDependencies.fixedCalendar
+            now: TestEnvironment.fixedNow,
+            calendar: TestEnvironment.fixedCalendar()
         )
         state.list.selectedDatePeriod = .all
         state.list.selectedCategories = []
@@ -139,9 +134,6 @@ struct OrderListFeatureFilterPendingTests {
 
         let store = TestStore(initialState: state.list) {
             OrderListFeature()
-        } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
         }
 
         // When
@@ -173,8 +165,8 @@ struct OrderListFeatureFilterPendingTests {
             // Given
             var state = OrdersFeature.State()
             state.refreshDateContext(
-                now: TestDependencies.fixedNow,
-                calendar: TestDependencies.fixedCalendar
+                now: TestEnvironment.fixedNow,
+                calendar: TestEnvironment.fixedCalendar()
             )
             state.$lookupCatalog = SharedReader(
                 value: LookupCatalog(
@@ -202,9 +194,6 @@ struct OrderListFeatureFilterPendingTests {
             )
             let store = TestStore(initialState: state.list) {
                 OrderListFeature()
-            } withDependencies: {
-                $0.date = .constant(TestDependencies.fixedNow)
-                $0.calendar = TestDependencies.fixedCalendar
             }
 
             // When

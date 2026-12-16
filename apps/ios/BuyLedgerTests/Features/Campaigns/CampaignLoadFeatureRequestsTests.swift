@@ -13,6 +13,7 @@ import Testing
 
 /// `CampaignLoadFeature` 的單元測試，以 TestStore 逐步驗證重複請求的去重與失敗後的重新讀取
 @MainActor
+@Suite(.dependencies(TestEnvironment.fixDateEnvironment))
 struct CampaignLoadFeatureRequestsTests {
 
     /// 驗證第一次讀取尚未完成時再次請求不重新讀取，讀取完成後只自動結單一次
@@ -41,8 +42,6 @@ struct CampaignLoadFeatureRequestsTests {
         let store = TestStore(initialState: CampaignLoadFeatureTestSupport.makeState()) {
             CampaignLoadFeature()
         } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
             $0.campaignService.fetchCampaigns = {
                 reads.withValue {
                     $0 += 1
@@ -125,8 +124,6 @@ struct CampaignLoadFeatureRequestsTests {
         let store = TestStore(initialState: initial) {
             CampaignLoadFeature()
         } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
             $0.campaignService.fetchCampaigns = fetch
         }
 

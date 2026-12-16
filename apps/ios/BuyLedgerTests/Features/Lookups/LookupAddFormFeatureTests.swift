@@ -34,13 +34,11 @@ struct LookupAddFormFeatureTests {
 
     /// 驗證名稱型表單輸入名稱時，畫面送出 `draftName` 自己的 binding action，`State` 的草稿更新為新值
     ///
-    /// - Note: 畫面綁定 `$addStore.draftName`
+    /// - Note: 畫面綁定 `$store.draftName`
     @Test
     func binding_草稿名稱改為新值_寫入草稿() async {
         // Given
-        let store = TestStore(
-            initialState: LookupAddFormFeature.State(hasClassification: false)
-        ) {
+        let store = TestStore(initialState: LookupAddFormFeature.State(hasClassification: false)) {
             LookupAddFormFeature()
         }
 
@@ -55,13 +53,11 @@ struct LookupAddFormFeatureTests {
 
     /// 驗證付款方式型表單切換銀行匯款旗標時，畫面送出旗標自己的 binding action，`State` 記錄為開啟
     ///
-    /// - Note: 畫面綁定 `$addStore.isDraftBankTransfer`
+    /// - Note: 畫面綁定 `$store.isDraftBankTransfer`
     @Test
     func binding_切換銀行匯款旗標_寫入旗標() async {
         // Given
-        let store = TestStore(
-            initialState: LookupAddFormFeature.State(hasClassification: true)
-        ) {
+        let store = TestStore(initialState: LookupAddFormFeature.State(hasClassification: true)) {
             LookupAddFormFeature()
         }
 
@@ -76,13 +72,11 @@ struct LookupAddFormFeatureTests {
 
     /// 驗證付款方式型表單輸入名稱時，畫面送出 `draftName` 自己的 binding action，`State` 的草稿更新為新值
     ///
-    /// - Note: 畫面綁定 `$addStore.draftName`
+    /// - Note: 畫面綁定 `$store.draftName`
     @Test
     func binding_付款方式型草稿名稱改為新值_寫入草稿() async {
         // Given
-        let store = TestStore(
-            initialState: LookupAddFormFeature.State(hasClassification: true)
-        ) {
+        let store = TestStore(initialState: LookupAddFormFeature.State(hasClassification: true)) {
             LookupAddFormFeature()
         }
 
@@ -167,11 +161,9 @@ struct LookupAddFormFeatureTests {
 
     /// 驗證名稱型表單送出時忽略動作攜帶的旗標，結果不含分類旗標
     @Test
-    func saveButtonTapped_名稱型_忽略送出的旗標_送出無旗標() async {
+    func saveButtonTapped_名稱型帶旗標_送出無旗標() async {
         // Given
-        let store = TestStore(
-            initialState: LookupAddFormFeature.State(hasClassification: false)
-        ) {
+        let store = TestStore(initialState: LookupAddFormFeature.State(hasClassification: false)) {
             LookupAddFormFeature()
         }
         let cardlessFlags = PaymentMethodFlags(
@@ -191,9 +183,7 @@ struct LookupAddFormFeatureTests {
     @Test
     func saveButtonTapped_付款方式型_送出修剪名稱與旗標() async {
         // Given
-        let store = TestStore(
-            initialState: LookupAddFormFeature.State(hasClassification: true)
-        ) {
+        let store = TestStore(initialState: LookupAddFormFeature.State(hasClassification: true)) {
             LookupAddFormFeature()
         }
         let bankFlags = PaymentMethodFlags(
@@ -268,9 +258,7 @@ struct LookupAddFormFeatureTests {
     func cancelButtonTapped_無未儲存變更_關閉表單() async {
         // Given
         let dismissCallCount = LockIsolated(0)
-        let store = TestStore(
-            initialState: LookupAddFormFeature.State(hasClassification: false)
-        ) {
+        let store = TestStore(initialState: LookupAddFormFeature.State(hasClassification: false)) {
             LookupAddFormFeature()
         } withDependencies: {
             $0.dismiss = DismissEffect {

@@ -21,7 +21,7 @@ final class OrdersSelectionUITests: BLUITestCase {
     func testBatchStatusMenuButton_寬版多選已選取訂單_批次鈕與筆數位於視窗上半部() throws {
         // Given
         let app = try launch(LaunchOptions(seed: .fullOrders, language: .traditionalChinese))
-        let orders = try OrdersScreen.open(in: app)
+        let orders = try OrdersScreen(app: app).open()
         try XCTSkipUnless(try ordersLayout(in: app) == .regular, "批次鈕與清單欄筆數的上半部位置只在寬版並排的訂單版面適用")
         try orders.enterSelectionMode()
         // 多選列的 identifier 同時落在按鈕與內層摘要，取第一個點擊
@@ -62,7 +62,7 @@ final class OrdersSelectionUITests: BLUITestCase {
     func testOrderSelectionToggled_收合版多選選取兩筆_筆數只在導覽列標題出現一次() throws {
         // Given
         let app = try launch(LaunchOptions(seed: .fullOrders, language: .traditionalChinese))
-        let orders = try OrdersScreen.open(in: app)
+        let orders = try OrdersScreen(app: app).open()
         try XCTSkipUnless(try ordersLayout(in: app) == .compact, "已選筆數只出現在收合導覽的標題，並排版面的筆數位於清單欄頂部")
         try orders.enterSelectionMode()
 

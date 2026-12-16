@@ -26,7 +26,7 @@ struct OrderEditFeatureDatesTests {
         let store = TestStore(initialState: initial) {
             OrderEditFeature()
         } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow.addingTimeInterval(37))
+            $0.date = .constant(Date(timeIntervalSince1970: 1_777_507_237))
         }
 
         // When
@@ -52,7 +52,7 @@ struct OrderEditFeatureDatesTests {
         let store = TestStore(initialState: initial) {
             OrderEditFeature()
         } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow.addingTimeInterval(37))
+            $0.date = .constant(Date(timeIntervalSince1970: 1_777_507_237))
         }
 
         // When
@@ -76,7 +76,7 @@ struct OrderEditFeatureDatesTests {
         let store = TestStore(initialState: initial) {
             OrderEditFeature()
         } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow.addingTimeInterval(37))
+            $0.date = .constant(Date(timeIntervalSince1970: 1_777_507_237))
         }
 
         // When
@@ -97,8 +97,11 @@ struct OrderEditFeatureDatesTests {
         // Given
         let picked = Date(timeIntervalSince1970: 1_781_515_800) // 2026-06-15 09:30:00 UTC
         let expected = Date(timeIntervalSince1970: 1_781_515_842) // 同一分鐘，秒數取自注入時間的 42
-        let injectedNow = TestDependencies.fixedNow.addingTimeInterval(42)
-        let initial = OrderEditFeature.State(id: UUID(0), currentDate: TestDependencies.fixedNow)
+        let injectedNow = Date(timeIntervalSince1970: 1_777_507_242)
+        let initial = OrderEditFeature.State(
+            id: UUID(0),
+            currentDate: Date(timeIntervalSince1970: 1_777_507_200)
+        )
         let store = TestStore(initialState: initial) {
             OrderEditFeature()
         } withDependencies: {

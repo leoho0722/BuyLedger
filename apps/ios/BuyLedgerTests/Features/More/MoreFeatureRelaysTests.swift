@@ -13,6 +13,7 @@ import Testing
 
 /// `MoreFeature` 的單元測試，以 `TestStore` 驗證更多頁如何把子頁面的要求與結果轉給 Root
 @MainActor
+@Suite(.dependencies(TestEnvironment.fixDateEnvironment))
 struct MoreFeatureRelaysTests {
 
     /// 驗證客戶頁出現時的載入要求原樣送給 Root，更多頁本身不載入資料，也不改動訂單投影
@@ -30,9 +31,6 @@ struct MoreFeatureRelaysTests {
         )
         let store = TestStore(initialState: initial) {
             MoreFeature()
-        } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
         }
 
         // When
@@ -80,9 +78,6 @@ struct MoreFeatureRelaysTests {
 
         let store = TestStore(initialState: initial) {
             MoreFeature()
-        } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
         }
 
         // When
@@ -113,9 +108,6 @@ struct MoreFeatureRelaysTests {
         }
         let store = TestStore(initialState: initial) {
             MoreFeature()
-        } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
         }
         let rename = LookupItemRename(oldName: "美妝", newName: "彩妝")
 
@@ -130,6 +122,33 @@ struct MoreFeatureRelaysTests {
         #expect(store.state.path[id: 0, case: \.lookupManagement]?.kind == .category)
     }
 
+    /// 驗證訂單來源改名時，送給 Root 的事件附上訂單來源種類，讓 Root 只改訂單的來源欄位
+    @Test
+    func path_訂單來源改名_帶種類轉送委派() async {
+        // Given
+        let initial = withDependencies {
+            $0.defaultInMemoryStorage = InMemoryStorage()
+        } operation: {
+            var state = MoreFeature.State(appVersion: "1.7.0")
+            state.path.append(.orderSourceManagement(OrderSourceManagementFeature.State()))
+            return state
+        }
+        let store = TestStore(initialState: initial) {
+            MoreFeature()
+        }
+        let rename = LookupItemRename(oldName: "蝦皮", newName: "蝦皮購物")
+
+        // When
+        await store.send(
+            .path(.element(id: 0, action: .orderSourceManagement(.delegate(.itemRenamed(rename)))))
+        )
+
+        // Then
+        await store.receive(\.delegate, .lookupItemRenamed(kind: .orderSource, rename: rename))
+        await store.finish()
+        #expect(store.state.path[id: 0, case: \.orderSourceManagement] != nil)
+    }
+
     /// 驗證付款方式更正完成後，原樣送出同一份 `plan`，不重算，也不呼叫訂單寫入
     @Test
     func path_付款方式更正完成_轉送委派() async {
@@ -138,16 +157,11 @@ struct MoreFeatureRelaysTests {
             $0.defaultInMemoryStorage = InMemoryStorage()
         } operation: {
             var state = MoreFeature.State(appVersion: "1.7.0")
-            state.path.append(
-                .lookupManagement(LookupManagementFeature.State(kind: .paymentMethod))
-            )
+            state.path.append(.paymentMethodManagement(PaymentMethodManagementFeature.State()))
             return state
         }
         let store = TestStore(initialState: initial) {
             MoreFeature()
-        } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
         }
         let plan = PaymentMethodEditPlan(
             originalName: "匯款",
@@ -161,7 +175,12 @@ struct MoreFeatureRelaysTests {
 
         // When
         await store.send(
-            .path(.element(id: 0, action: .lookupManagement(.delegate(.paymentMethodEdited(plan)))))
+            .path(
+                .element(
+                    id: 0,
+                    action: .paymentMethodManagement(.delegate(.paymentMethodEdited(plan)))
+                )
+            )
         )
 
         // Then
@@ -189,8 +208,6 @@ struct MoreFeatureRelaysTests {
         let store = TestStore(initialState: initial) {
             MoreFeature()
         } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
             $0.settingsService.save = { snapshot in
                 saved.withValue {
                     $0.append(snapshot)
@@ -225,9 +242,6 @@ struct MoreFeatureRelaysTests {
         initial.catalog.hasLoaded = true
         let store = TestStore(initialState: initial) {
             MoreFeature()
-        } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
         }
 
         // When
@@ -251,9 +265,6 @@ struct MoreFeatureRelaysTests {
         }
         let store = TestStore(initialState: initial) {
             MoreFeature()
-        } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
         }
 
         // When
@@ -283,11 +294,10 @@ struct MoreFeatureRelaysTests {
         let store = TestStore(initialState: initial) {
             MoreFeature()
         } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
             $0.lookupService.addItem = { _, _ in
                 var iterator = release.stream.makeAsyncIterator()
                 _ = await iterator.next()
+                return LookupCatalog(categories: ["香氛"])
             }
         }
 
@@ -326,9 +336,6 @@ struct MoreFeatureRelaysTests {
         )
         let store = TestStore(initialState: initial) {
             MoreFeature()
-        } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
         }
 
         // When

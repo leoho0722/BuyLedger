@@ -62,6 +62,45 @@ struct FxFeature {
             availableCurrencies.map(\.rawValue)
         }
 
+        /// 組出換算說明，依 App 語言呈現一單位目前來源幣別等於多少 TWD
+        ///
+        /// - Parameter locale: App 選定、用於呈現的 `locale`
+        /// - Returns: 換算說明的本地化文字，無匯率時匯率位置為破折號
+        func conversionLabel(locale: Locale) -> LocalizedStringResource {
+            let rateFormat: Decimal.FormatStyle = .number
+                .precision(.fractionLength(4))
+                .locale(locale)
+            let rateText = OptionalPlaceholderFormatStyle(rateFormat).format(rate)
+
+            return LocalizedStringResource(
+                "fx.rates.label.conversionRate",
+                defaultValue: "\(fromCurrency.rawValue)\(rateText)"
+            )
+        }
+
+        /// 組出即時匯率列的副標，未連線時顯示尚未連線，有快照時顯示來源與快照時間
+        ///
+        /// - Parameter locale: App 選定、用於呈現的 `locale`
+        /// - Returns: 尚未連線或來源與快照時間的本地化文字
+        func rateSourceSubtitle(locale: Locale) -> LocalizedStringResource {
+            guard let snapshotDate = snapshot?.date else {
+                return "fx.rates.label.connected"
+            }
+
+            let timestampFormat: Date.FormatStyle = .dateTime
+                .month(.defaultDigits)
+                .day(.defaultDigits)
+                .hour(.defaultDigits(amPM: .omitted))
+                .minute(.twoDigits)
+                .locale(locale)
+            let timestamp = snapshotDate.formatted(timestampFormat)
+
+            return LocalizedStringResource(
+                "fx.rates.label.sourceTimestamp",
+                defaultValue: "\(timestamp)"
+            )
+        }
+
         /// 取得任意幣別目前對 TWD 的匯率 (1 單位 = X TWD)
         ///
         /// - Parameter currency: 要查詢的幣別

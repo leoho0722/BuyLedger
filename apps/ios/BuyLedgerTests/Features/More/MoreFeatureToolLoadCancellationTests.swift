@@ -10,11 +10,12 @@ import Testing
 
 @testable import BuyLedger
 
-/// `MoreFeature` 工具讀取取消語意的特性測試：返回入口或切換工具時，取消已移除元素的匯率讀取
+/// `MoreFeature` 的單元測試，固定返回入口或切換工具時取消已移除元素匯率讀取的語意
 ///
-/// - Note: 測試固定 TCA 1.26.2 的行為，TCA 改變取消語意時會轉紅
+/// - Note: 測試固定 TCA 1.26.2 的行為，TCA 改變取消語意時會轉紅，
 ///   屆時重審 `.claude/rules/ios-navigation.md` 的 `.task` 規則
 @MainActor
+@Suite(.dependencies(TestEnvironment.fixDateEnvironment))
 struct MoreFeatureToolLoadCancellationTests {
 
     /// 驗證匯率頁讀取中返回入口清單時，移除元素會取消讀取，放行替身後也沒有匯率回應
@@ -29,8 +30,6 @@ struct MoreFeatureToolLoadCancellationTests {
         let store = TestStore(initialState: initial) {
             MoreFeature()
         } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
             $0.currencyMetadataService.fetchCodes = {
                 [.twd]
             }
@@ -81,8 +80,6 @@ struct MoreFeatureToolLoadCancellationTests {
         let store = TestStore(initialState: initial) {
             MoreFeature()
         } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
             $0.currencyMetadataService.fetchCodes = {
                 [.twd]
             }
@@ -134,8 +131,6 @@ struct MoreFeatureToolLoadCancellationTests {
         let store = TestStore(initialState: initial) {
             MoreFeature()
         } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
             $0.currencyMetadataService.fetchCodes = {
                 [.twd]
             }

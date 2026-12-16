@@ -11,18 +11,17 @@ import XCTest
 @MainActor
 final class OrderEditInputFocusUITests: BLUITestCase {
 
-    // MARK: - Properties
-
-    /// 以注音組成候選字「小」需要的軟體鍵盤按鍵
-    private static let zhuyinKeys = ["ㄒ", "ㄧ", "ㄠ", "三聲、"]
-
+    // spectra-scenario: text-input-ergonomics / Typing replaces a displayed zero
+    // spectra-scenario: text-input-ergonomics / Typing replaces a displayed zero / Zero fields
+    // spectra-scenario: text-input-ergonomics / Fraction digits follow the field's format
+    // spectra-scenario: text-input-ergonomics / Fraction digits follow the field's format / Parsing outcomes stay the same
     /// 驗證新訂單實付金額 0 從左側聚焦後輸入 1000，輸入中只顯示 1000 而不是 01000 或 10000，按完成鍵後仍是 1000
     ///
     /// - Throws: 必要的 UI 操作或前置條件失敗時丟出 UITestError.stopped
     func testFocusChargedAmountFromLeft_零值輸入_即時取代且失焦保留() throws {
         // Given
         let app = try launch(LaunchOptions(seed: .lookupsOnly))
-        let edit = try OrdersScreen.open(in: app).tapAddOrder()
+        let edit = try OrdersScreen(app: app).open().tapAddOrder()
         try edit.dismissCustomerKeyboard()
         try edit.revealPaymentField(edit.chargedAmountField, isScrollingDown: true)
         try requireCondition(edit.chargedAmountValue == "0", in: app, "聚焦前實付應顯示 0")
@@ -51,7 +50,7 @@ final class OrderEditInputFocusUITests: BLUITestCase {
     func testFocusCustomerFromLeft_既有名稱接續輸入_新增文字接在尾端() throws {
         // Given
         let app = try launch(LaunchOptions(seed: .minimalOrders))
-        let edit = try OrdersScreen.open(in: app).tapOrder(orderID: "UITEST-MIN-001").openEdit()
+        let edit = try OrdersScreen(app: app).open().tapOrder(orderID: "UITEST-MIN-001").openEdit()
 
         // When
         try edit.focusCustomerFromLeft()
@@ -69,17 +68,19 @@ final class OrderEditInputFocusUITests: BLUITestCase {
     /// - Throws: UI 操作失敗時丟出 UITestError.stopped，系統未提供注音按鍵時丟出 XCTSkip
     func testFocusCustomerFromLeft_逐鍵注音組字_保留原文並追加候選字() throws {
         // Given
+        // 以注音組成候選字「小」需要的軟體鍵盤按鍵
+        let zhuyinKeys = ["ㄒ", "ㄧ", "ㄠ", "三聲、"]
         let app = try launch(LaunchOptions(seed: .minimalOrders))
-        let edit = try OrdersScreen.open(in: app).tapOrder(orderID: "UITEST-MIN-001").openEdit()
+        let edit = try OrdersScreen(app: app).open().tapOrder(orderID: "UITEST-MIN-001").openEdit()
         try edit.focusCustomerFromLeft()
-        for symbol in Self.zhuyinKeys {
+        for symbol in zhuyinKeys {
             guard app.waitForKeyboardKey(symbol, timeout: 2) else {
                 throw XCTSkip("系統鍵盤未提供注音按鍵「\(symbol)」，無法驗證逐鍵組字的外部環境差異")
             }
         }
 
         // When
-        for symbol in Self.zhuyinKeys {
+        for symbol in zhuyinKeys {
             try app.tapKeyboardKey(symbol)
         }
         try app.tapKeyboardCandidate("小")
@@ -91,13 +92,14 @@ final class OrderEditInputFocusUITests: BLUITestCase {
         XCTAssertEqual(edit.customerValue, "林書宇小", "注音組字完成後應保留姓名並追加候選字")
     }
 
+    // spectra-scenario: text-input-ergonomics / Focusing without typing keeps the form unmodified
     /// 驗證只聚焦金額不輸入時草稿為空，失焦還原且取消直接關閉未修改表單
     ///
     /// - Throws: 必要的 UI 操作或前置條件失敗時丟出 UITestError.stopped
     func testFocusChargedAmountFromLeft_未輸入即失焦_還原原值且直接取消() throws {
         // Given
         let app = try launch(LaunchOptions(seed: .minimalOrders))
-        let edit = try OrdersScreen.open(in: app).tapOrder(orderID: "UITEST-MIN-001").openEdit()
+        let edit = try OrdersScreen(app: app).open().tapOrder(orderID: "UITEST-MIN-001").openEdit()
 
         // When
         try edit.focusChargedAmountFromLeft()
@@ -118,13 +120,14 @@ final class OrderEditInputFocusUITests: BLUITestCase {
         XCTAssertFalse(isAlertPresented, "只聚焦不輸入不應出現捨棄確認")
     }
 
+    // spectra-scenario: text-input-ergonomics / Emptying typed text restores the value from focus
     /// 驗證輸入金額再全部刪除後還原聚焦當下的值，取消時直接關閉表單
     ///
     /// - Throws: 必要的 UI 操作或前置條件失敗時丟出 UITestError.stopped
     func testFocusChargedAmountFromLeft_輸入後全部刪除_還原原值且直接取消() throws {
         // Given
         let app = try launch(LaunchOptions(seed: .minimalOrders))
-        let edit = try OrdersScreen.open(in: app).tapOrder(orderID: "UITEST-MIN-001").openEdit()
+        let edit = try OrdersScreen(app: app).open().tapOrder(orderID: "UITEST-MIN-001").openEdit()
 
         // When
         try edit.focusChargedAmountFromLeft()
@@ -161,7 +164,7 @@ final class OrderEditInputFocusUITests: BLUITestCase {
     func testFocusCustomerFromLeft_再次點左側_原文保留且新字不在尾端() throws {
         // Given
         let app = try launch(LaunchOptions(seed: .minimalOrders))
-        let edit = try OrdersScreen.open(in: app).tapOrder(orderID: "UITEST-MIN-001").openEdit()
+        let edit = try OrdersScreen(app: app).open().tapOrder(orderID: "UITEST-MIN-001").openEdit()
         try edit.focusCustomerFromLeft()
 
         // When
@@ -178,42 +181,46 @@ final class OrderEditInputFocusUITests: BLUITestCase {
         XCTAssertFalse(value.hasSuffix("小"), "再次點左側後新字不應落在尾端，實際值：\(value)")
     }
 
-    /// 驗證刷卡費率已輸入的文字在再次點左側後保留，新字接續輸入
+    // spectra-scenario: text-input-ergonomics / A later tap does not clear typed text
+    /// 驗證新訂單自動帶入的刷卡手續費已輸入的文字在再次點左側後保留，新字接續輸入
     ///
     /// - Throws: UI 操作失敗時丟出 UITestError.stopped，數字 Popover 攔截點擊時丟出 XCTSkip
-    func testTapLeftToFocus_刷卡費率再次點左側_保留已輸入文字() throws {
+    func testTapLeftToFocus_費用比例再次點左側_保留已輸入文字() throws {
         // Given
         let app = try launch(LaunchOptions(seed: .lookupsOnly))
-        let edit = try OrdersScreen.open(in: app).tapAddOrder()
+        let edit = try OrdersScreen(app: app).open().tapAddOrder()
         try edit.dismissCustomerKeyboard()
-        try edit.moveFieldToUpperForm(edit.cardFeeRateField)
-        try edit.cardFeeRateField.tapLeftToFocus(in: app)
-        edit.cardFeeRateField.typeText("12")
+        let feeName = LookupSeedFixture.cardFeeItem
+        let feeField = edit.feeValueField(named: feeName)
+        try edit.moveFieldToUpperForm(feeField)
+        try feeField.tapLeftToFocus(in: app)
+        feeField.typeText("12")
         let isPopoverPresented = Polling.wait(timeout: 2) {
             app.isNumericPopoverPresented
         }
         try XCTSkipIf(isPopoverPresented, "數字 Popover 的關閉區域會吃掉對欄位的點擊，使用者無法在 Popover 開著時再次點同一欄")
 
         // When
-        try edit.cardFeeRateField.tapLeftToFocus(in: app)
-        edit.cardFeeRateField.typeText("3")
+        try feeField.tapLeftToFocus(in: app)
+        feeField.typeText("3")
+        _ = Polling.wait(timeout: 3) {
+            edit.feeValue(named: feeName, timeout: 0)?.contains("3") == true
+        }
+        let value = edit.feeValue(named: feeName, timeout: 0) ?? ""
 
         // Then
-        _ = Polling.wait(timeout: 3) {
-            edit.cardFeeRateValue?.contains("3") == true
-        }
-        let value = edit.cardFeeRateValue ?? ""
         XCTAssertTrue(value.contains("12"), "再次點左側不應清掉已輸入的 12")
         XCTAssertTrue(value.contains("3"), "應輸入 3")
     }
 
+    // spectra-scenario: text-input-ergonomics / Moving focus from another field also clears
     /// 驗證從品項名稱直接點單價，單價輸入取代原值而非接在後面
     ///
     /// - Throws: 必要的 UI 操作或前置條件失敗時丟出 UITestError.stopped
     func testFocusFromLeft_從品項名稱直接點單價_輸入取代原值() throws {
         // Given
         let app = try launch(LaunchOptions(seed: .minimalOrders))
-        let edit = try OrdersScreen.open(in: app).tapOrder(orderID: "UITEST-MIN-001").openEdit()
+        let edit = try OrdersScreen(app: app).open().tapOrder(orderID: "UITEST-MIN-001").openEdit()
         try edit.focusFromLeft(edit.itemNameField, isSwipingUp: true)
 
         // When
@@ -233,7 +240,7 @@ final class OrderEditInputFocusUITests: BLUITestCase {
     func testFocusNotesFromFirstLine_多行備註_新增文字接在尾端() throws {
         // Given
         let app = try launch(LaunchOptions(seed: .lookupsOnly))
-        let edit = try OrdersScreen.open(in: app).tapAddOrder()
+        let edit = try OrdersScreen(app: app).open().tapAddOrder()
         try edit.dismissCustomerKeyboard()
         try edit.focusFromLeft(edit.notesField, isSwipingUp: true)
         edit.notesField.typeText("第一行")
@@ -253,25 +260,31 @@ final class OrderEditInputFocusUITests: BLUITestCase {
         XCTAssertEqual(edit.notesValue, "第一行\n第二行X", "點第一行後新增文字應接在第二行尾端")
     }
 
-    /// 驗證刷卡費率輸入 12.345 收鍵盤後依兩位小數顯示 12.35
+    // spectra-scenario: text-input-ergonomics / Fraction digits follow the field's format
+    // spectra-scenario: text-input-ergonomics / Fraction digits follow the field's format / Parsing outcomes stay the same
+    /// 驗證從其他成本區加入的平台手續費由 0.00 輸入 12.345 收鍵盤後，依兩位小數顯示 12.35
     ///
     /// - Throws: 必要的 UI 操作或前置條件失敗時丟出 UITestError.stopped
-    func testDismissNumericKeyboard_刷卡費率輸入小數_依格式捨入() throws {
+    func testDismissNumericKeyboard_零值費用比例輸入小數_依格式捨入() throws {
         // Given
         let app = try launch(LaunchOptions(seed: .lookupsOnly))
-        let edit = try OrdersScreen.open(in: app).tapAddOrder()
+        let edit = try OrdersScreen(app: app).open().tapAddOrder()
         try edit.dismissCustomerKeyboard()
-        try edit.focusFromLeft(edit.cardFeeRateField, isSwipingUp: true)
+        let feeName = LookupSeedFixture.platformFeeItem
+        try edit.addOtherCost(named: feeName)
+        let feeField = edit.feeValueField(named: feeName)
+        try edit.focusFromLeft(feeField, isSwipingUp: true)
 
         // When
-        edit.cardFeeRateField.typeText("12.345")
-        try edit.cardFeeRateField.dismissNumericKeyboard(in: app)
+        feeField.typeText("12.345")
+        try feeField.dismissNumericKeyboard(in: app)
+        _ = Polling.wait(timeout: 3) {
+            edit.feeValue(named: feeName, timeout: 0) == "12.35"
+        }
+        let finalValue = edit.feeValue(named: feeName, timeout: 0)
 
         // Then
-        _ = Polling.wait(timeout: 3) {
-            edit.cardFeeRateValue == "12.35"
-        }
-        XCTAssertEqual(edit.cardFeeRateValue, "12.35", "收鍵盤後應依兩位小數捨入顯示")
+        XCTAssertEqual(finalValue, "12.35", "收鍵盤後應依兩位小數捨入顯示")
     }
 
     /// 驗證無卡折抵超過實付時保留輸入，說明下方顯示紅字且儲存停用
@@ -280,11 +293,9 @@ final class OrderEditInputFocusUITests: BLUITestCase {
     func testFocusFromLeft_無卡折抵超過實付金額_保留輸入並提示調整() throws {
         // Given
         let app = try launch(LaunchOptions(seed: .minimalOrders))
-        let edit = try OrdersScreen.open(in: app).tapOrder(orderID: "UITEST-MIN-001").openEdit()
+        let edit = try OrdersScreen(app: app).open().tapOrder(orderID: "UITEST-MIN-001").openEdit()
         try edit.typeChargedAmount("1000")
-        let picker = try edit.openPaymentPicker()
-        try picker.selectOption("無卡")
-        try requireCondition(edit.waitUntilReady(), in: app, "返回訂單編輯表單後尚未就緒")
+        try selectCardlessPaymentMethod(on: edit, in: app)
         let isKeyboardDismissed = Polling.wait(timeout: 5) {
             !app.keyboards.firstMatch.exists
         }
@@ -329,11 +340,9 @@ final class OrderEditInputFocusUITests: BLUITestCase {
     func testFocusFromLeft_無卡折抵改回實付以內_提示消失且可儲存() throws {
         // Given
         let app = try launch(LaunchOptions(seed: .minimalOrders))
-        let edit = try OrdersScreen.open(in: app).tapOrder(orderID: "UITEST-MIN-001").openEdit()
+        let edit = try OrdersScreen(app: app).open().tapOrder(orderID: "UITEST-MIN-001").openEdit()
         try edit.typeChargedAmount("1000")
-        let picker = try edit.openPaymentPicker()
-        try picker.selectOption("無卡")
-        try requireCondition(edit.waitUntilReady(), in: app, "返回訂單編輯表單後尚未就緒")
+        try selectCardlessPaymentMethod(on: edit, in: app)
         let isKeyboardDismissed = Polling.wait(timeout: 5) {
             !app.keyboards.firstMatch.exists
         }
@@ -370,10 +379,9 @@ final class OrderEditInputFocusUITests: BLUITestCase {
 
     /// 驗證已有折抵的無卡訂單提高實付並存檔後，重新開啟仍保留原折抵
     ///
+    /// - Throws: 必要的 UI 操作或前置條件失敗時丟出 UITestError.stopped
     /// - Note: 種子訂單 `UITEST-MIN-001` 的實付是 4200，所以改成高於它的 5000
     /// - Note: 中途值的連動由 `OrderEditFeatureDeductionTests` 驗證
-    ///
-    /// - Throws: 必要的 UI 操作或前置條件失敗時丟出 UITestError.stopped
     func testFocusChargedAmountFromLeft_已有折抵時提高實付_存檔重開保留折抵() throws {
         // Given
         let app = try launch(LaunchOptions(seed: .minimalOrders))
@@ -406,9 +414,8 @@ final class OrderEditInputFocusUITests: BLUITestCase {
 
     /// 驗證已有折抵的無卡訂單實付輸入後全部刪除，折抵還原且取消直接關閉表單
     ///
-    /// - Note: 種子訂單 `UITEST-MIN-001` 的實付是 4200，刪空後還原的是這個值
-    ///
     /// - Throws: 必要的 UI 操作或前置條件失敗時丟出 UITestError.stopped
+    /// - Note: 種子訂單 `UITEST-MIN-001` 的實付是 4200，刪空後還原的是這個值
     func testFocusChargedAmountFromLeft_已有折抵時輸入再刪空_還原折抵且直接取消() throws {
         // Given
         let app = try launch(LaunchOptions(seed: .minimalOrders))
@@ -449,53 +456,65 @@ final class OrderEditInputFocusUITests: BLUITestCase {
         XCTAssertFalse(isAlertPresented, "還原後不應出現捨棄確認")
     }
 
-    /// 驗證刷卡費率 0.00 輸入 5 時取代原值，輸入中為 5，收鍵盤後依兩位小數顯示 5.00
+    // spectra-scenario: text-input-ergonomics / Typing replaces a displayed zero
+    // spectra-scenario: text-input-ergonomics / Typing replaces a displayed zero / Zero fields
+    /// 驗證平台手續費 0.00 輸入 5 時取代原值，輸入中為 5，收鍵盤後依兩位小數顯示 5.00
     ///
     /// - Throws: 必要的 UI 操作或前置條件失敗時丟出 UITestError.stopped
-    func testFocusFromLeft_刷卡費率零值輸入_即時取代() throws {
+    func testFocusFromLeft_零值費用比例輸入_即時取代() throws {
         // Given
         let app = try launch(LaunchOptions(seed: .lookupsOnly))
-        let edit = try OrdersScreen.open(in: app).tapAddOrder()
+        let edit = try OrdersScreen(app: app).open().tapAddOrder()
         try edit.dismissCustomerKeyboard()
+        let feeName = LookupSeedFixture.platformFeeItem
+        try edit.addOtherCost(named: feeName)
+        let feeField = edit.feeValueField(named: feeName)
+        try requireCondition(edit.feeValue(named: feeName) == "0.00", in: app, "新加入的平台手續費應先顯示 0.00")
 
         // When
-        try edit.focusFromLeft(edit.cardFeeRateField, isSwipingUp: true)
-        edit.cardFeeRateField.typeText("5")
+        try edit.focusFromLeft(feeField, isSwipingUp: true)
+        feeField.typeText("5")
         _ = Polling.wait(timeout: 3) {
-            edit.cardFeeRateValue == "5"
+            edit.feeValue(named: feeName, timeout: 0) == "5"
         }
-        let editingValue = edit.cardFeeRateValue
-        try edit.cardFeeRateField.dismissNumericKeyboard(in: app)
+        let editingValue = edit.feeValue(named: feeName, timeout: 0)
+        try feeField.dismissNumericKeyboard(in: app)
         _ = Polling.wait(timeout: 3) {
-            edit.cardFeeRateValue == "5.00"
+            edit.feeValue(named: feeName, timeout: 0) == "5.00"
         }
-        let finalValue = edit.cardFeeRateValue
+        let finalValue = edit.feeValue(named: feeName, timeout: 0)
 
         // Then
         XCTAssertEqual(editingValue, "5", "輸入中應只顯示新輸入的 5")
         XCTAssertEqual(finalValue, "5.00", "收鍵盤後應依兩位小數顯示")
     }
 
-    /// 驗證刷卡費率只聚焦不輸入時，聚焦中為空草稿，失焦後還原為 0.00
+    // spectra-scenario: text-input-ergonomics / An untouched field returns to its display
+    // spectra-scenario: text-input-ergonomics / An untouched field returns to its display / Untouched fields
+    /// 驗證平台手續費只聚焦不輸入時，聚焦中為空草稿，失焦後還原為 0.00
     ///
     /// - Throws: 必要的 UI 操作或前置條件失敗時丟出 UITestError.stopped
-    func testFocusFromLeft_刷卡費率未輸入即失焦_還原原值() throws {
+    func testFocusFromLeft_零值費用比例未輸入即失焦_還原原值() throws {
         // Given
         let app = try launch(LaunchOptions(seed: .lookupsOnly))
-        let edit = try OrdersScreen.open(in: app).tapAddOrder()
+        let edit = try OrdersScreen(app: app).open().tapAddOrder()
         try edit.dismissCustomerKeyboard()
+        let feeName = LookupSeedFixture.platformFeeItem
+        try edit.addOtherCost(named: feeName)
+        let feeField = edit.feeValueField(named: feeName)
+        try requireCondition(edit.feeValue(named: feeName) == "0.00", in: app, "新加入的平台手續費應先顯示 0.00")
 
         // When
-        try edit.focusFromLeft(edit.cardFeeRateField, isSwipingUp: true)
-        let focusedValue = edit.cardFeeRateValue
-        try edit.cardFeeRateField.dismissNumericKeyboard(in: app)
+        try edit.focusFromLeft(feeField, isSwipingUp: true)
+        let focusedValue = edit.feeValue(named: feeName, timeout: 0)
+        try feeField.dismissNumericKeyboard(in: app)
         _ = Polling.wait(timeout: 3) {
-            edit.cardFeeRateValue == "0.00"
+            edit.feeValue(named: feeName, timeout: 0) == "0.00"
         }
-        let finalValue = edit.cardFeeRateValue
+        let finalValue = edit.feeValue(named: feeName, timeout: 0)
 
         // Then
-        XCTAssertEqual(focusedValue, "", "聚焦中的刷卡費率應顯示空草稿")
+        XCTAssertEqual(focusedValue, "", "聚焦中的平台手續費應顯示空草稿")
         XCTAssertEqual(finalValue, "0.00", "未輸入就失焦應恢復原有的 0.00")
     }
 }
@@ -503,6 +522,49 @@ final class OrderEditInputFocusUITests: BLUITestCase {
 // MARK: - Private Method
 
 private extension OrderEditInputFocusUITests {
+
+    /// 把無卡加進目前訂單來源接受的付款方式並選取，返回訂單表單
+    ///
+    /// - Parameters:
+    ///   - edit: 已開啟、訂單來源已選的訂單編輯表單
+    ///   - app: 受測 App
+    ///   - file: 失敗時回報的檔案位置
+    ///   - line: 失敗時回報的行號
+    /// - Throws: UI 操作失敗或未返回訂單表單時丟出 UITestError.stopped
+    /// - Note: 種子沒有任何訂單來源接受無卡，選擇器不列它，只能經選擇器的新增流程加入
+    func selectCardlessPaymentMethod(
+        on edit: OrderEditScreen,
+        in app: XCUIApplication,
+        file: StaticString = #filePath,
+        line: UInt = #line
+    ) throws(UITestError) {
+        let picker = try edit.openPaymentPicker(file: file, line: line)
+        let editor = try picker.tapAddPaymentMethod(file: file, line: line)
+        try editor.typeName(LookupSeedFixture.cardlessPaymentMethod, file: file, line: line)
+        try editor.tapSave(file: file, line: line)
+        try requireCondition(
+            editor.rootElement.waitForDisappearance(),
+            in: app,
+            "送出後付款方式編輯器未收起",
+            file: file,
+            line: line
+        )
+        try requireCondition(
+            picker.waitUntilReady(),
+            in: app,
+            "送出後沒有回到付款方式選擇器",
+            file: file,
+            line: line
+        )
+        try picker.tapBack(file: file, line: line)
+        try requireCondition(
+            edit.waitUntilReady(),
+            in: app,
+            "返回訂單編輯表單後尚未就緒",
+            file: file,
+            line: line
+        )
+    }
 
     /// 經 UI 準備非零折抵的無卡訂單，存檔重開後回傳未修改的表單
     ///
@@ -517,7 +579,7 @@ private extension OrderEditInputFocusUITests {
         file: StaticString = #filePath,
         line: UInt = #line
     ) throws(UITestError) -> OrderEditScreen {
-        let edit = try OrdersScreen.open(in: app, file: file, line: line)
+        let edit = try OrdersScreen(app: app).open(file: file, line: line)
             .tapOrder(orderID: "UITEST-MIN-001", file: file, line: line)
             .openEdit(file: file, line: line)
         try edit.dismissCustomerKeyboard(file: file, line: line)
@@ -534,15 +596,7 @@ private extension OrderEditInputFocusUITests {
             file: file,
             line: line
         )
-        let picker = try edit.openPaymentPicker(file: file, line: line)
-        try picker.selectOption("無卡", file: file, line: line)
-        try requireCondition(
-            picker.rootElement.waitForDisappearance(timeout: 5) && edit.waitUntilReady(),
-            in: app,
-            "選取無卡付款方式後未返回訂單表單",
-            file: file,
-            line: line
-        )
+        try selectCardlessPaymentMethod(on: edit, in: app, file: file, line: line)
         try edit.focusFromLeft(
             edit.cardlessDeductionField,
             isSwipingUp: true,

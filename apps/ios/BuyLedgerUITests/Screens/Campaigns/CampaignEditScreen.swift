@@ -8,6 +8,7 @@
 import XCTest
 
 /// 開團新增與編輯表單的 Page Object
+@MainActor
 struct CampaignEditScreen {
 
     // MARK: - Properties
@@ -18,7 +19,6 @@ struct CampaignEditScreen {
 
 // MARK: - Computed Properties
 
-@MainActor
 extension CampaignEditScreen {
 
     /// 開團名稱輸入欄位
@@ -54,7 +54,6 @@ extension CampaignEditScreen {
 
 // MARK: - Internal Method
 
-@MainActor
 extension CampaignEditScreen {
 
     /// 以 return 收起名稱欄鍵盤並確認焦點解除
@@ -85,11 +84,7 @@ extension CampaignEditScreen {
         line: UInt = #line
     ) throws(UITestError) {
         guard revealField(field, isSwipingUp: isSwipingUp) else {
-            try app.stopWithDiagnostics(
-                "開團文字欄位未能捲到可點位置",
-                file: file,
-                line: line
-            )
+            try app.stopWithDiagnostics("開團文字欄位未能捲到可點位置", file: file, line: line)
         }
         try field.tapLeftToFocus(in: app, file: file, line: line)
     }
@@ -109,7 +104,12 @@ extension CampaignEditScreen {
         guard revealField(notesField, isSwipingUp: true) else {
             try app.stopWithDiagnostics("開團備註未能捲到可點位置", file: file, line: line)
         }
-        try notesField.focusFromFirstLine(in: app, timeout: timeout, file: file, line: line)
+        try notesField.focusFromFirstLine(
+            in: app,
+            timeout: timeout,
+            file: file,
+            line: line
+        )
     }
 
     /// 判定儲存按鈕目前是否可用
@@ -177,8 +177,8 @@ extension CampaignEditScreen {
     ///   - text: 要續打的文字
     ///   - file: 失敗時回報的檔案位置
     ///   - line: 失敗時回報的行號
-    /// - Note: 欄位已聚焦時不再點擊；未聚焦時由共用輸入 helper 取得焦點
     /// - Throws: 支援的 UI 操作或等待失敗時丟出測試錯誤
+    /// - Note: 欄位已聚焦時不再點擊；未聚焦時由共用輸入 helper 取得焦點
     func appendName(
         _ text: String,
         file: StaticString = #filePath,
@@ -198,8 +198,8 @@ extension CampaignEditScreen {
     /// - Parameters:
     ///   - file: 失敗時回報的檔案位置
     ///   - line: 失敗時回報的行號
-    /// - Note: 外層開關涵蓋整列，點它的中心會落在標題文字上而不切換
     /// - Throws: 支援的 UI 操作或等待失敗時丟出測試錯誤
+    /// - Note: 外層開關涵蓋整列，點它的中心會落在標題文字上而不切換
     func toggleReminder(file: StaticString = #filePath, line: UInt = #line) throws(UITestError) {
         let toggle = app.switches[BLAccessibilityID.CampaignEdit.reminderToggle]
         guard toggle.waitForExistence(timeout: 10) else {
@@ -209,11 +209,7 @@ extension CampaignEditScreen {
         try toggle.switches.firstMatch.tapAfterWaiting(in: app, file: file, line: line)
         let changed = NSPredicate(format: "value != %@", previousValue)
         guard toggle.wait(for: changed, timeout: 5) else {
-            try app.stopWithDiagnostics(
-                "點擊後訂購提醒開關的值沒有改變",
-                file: file,
-                line: line
-            )
+            try app.stopWithDiagnostics("點擊後訂購提醒開關的值沒有改變", file: file, line: line)
         }
     }
 
@@ -233,7 +229,7 @@ extension CampaignEditScreen {
 
 extension CampaignEditScreen: ScreenProtocol {
 
-    /// 判定編輯表單已就緒的根 identifier (表單捲動容器)
+    /// 編輯表單捲動容器的識別碼，取自 `BLAccessibilityID.CampaignEdit.root`
     var rootIdentifier: String {
         BLAccessibilityID.CampaignEdit.root
     }
@@ -241,7 +237,6 @@ extension CampaignEditScreen: ScreenProtocol {
 
 // MARK: - Private Method
 
-@MainActor
 private extension CampaignEditScreen {
 
     /// 以左緣的慢速拖曳露出文字欄位，位置不再變化時停止

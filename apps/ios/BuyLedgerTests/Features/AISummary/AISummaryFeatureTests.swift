@@ -189,7 +189,7 @@ struct AISummaryFeatureTests {
                     continuation.yield("部分內容")
                     continuation.finish(
                         throwing: APIError.transport(
-                            underlying: TestDependencies.makeUnderlyingError(message: "boom")
+                            underlying: TestErrors.makeUnderlyingError(message: "boom")
                         )
                     )
                 }
@@ -347,8 +347,7 @@ struct AISummaryFeatureTests {
         }
     }
 
-    /// 驗證串流在總時限內沒有送出任何片段而逾時，`phase` 轉為 `.failed` 並顯示重試用的失敗訊息，
-    /// `truncationMessage` 維持 `nil`，不當成截斷
+    /// 驗證串流在總時限內沒有送出任何片段而逾時，`phase` 轉為 `.failed` 並顯示重試用的失敗訊息，`truncationMessage` 維持 `nil`，不當成截斷
     @Test
     @MainActor
     func task_串流逾時且沒有任何片段_顯示失敗而非截斷() async {
@@ -527,7 +526,7 @@ extension AISummaryFeatureTests {
                 .http(statusCode: 529)
 
             case .invalidResponse:
-                .decoding(underlying: TestDependencies.makeUnderlyingError(message: "bad payload"))
+                .decoding(underlying: TestErrors.makeUnderlyingError(message: "bad payload"))
 
             case .invalidRequest:
                 .apiError(code: "invalid_request")

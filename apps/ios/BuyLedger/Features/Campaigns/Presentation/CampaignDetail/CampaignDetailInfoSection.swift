@@ -77,20 +77,20 @@ private extension CampaignDetailInfoSection {
     var dateRows: some View {
         LabeledContent(
             "campaigns.detail.label.openingDate",
-            value: CampaignFormatters.shortDate(campaign.openDate, locale: locale)
+            value: campaign.openDate.formatted(.dateTime.month(.abbreviated).day().locale(locale))
         )
 
         if let closeDate = campaign.closeDate {
             LabeledContent(
                 "campaigns.detail.label.closeDate",
-                value: CampaignFormatters.shortDate(closeDate, locale: locale)
+                value: closeDate.formatted(.dateTime.month(.abbreviated).day().locale(locale))
             )
         }
 
         if let settledDate = campaign.settledDate {
             LabeledContent(
                 "campaigns.detail.label.closingDate",
-                value: CampaignFormatters.shortDate(settledDate, locale: locale)
+                value: settledDate.formatted(.dateTime.month(.abbreviated).day().locale(locale))
             )
         }
     }
@@ -101,9 +101,8 @@ private extension CampaignDetailInfoSection {
         if let reminderLink {
             LabeledContent(
                 "campaigns.detail.label.orderReminder",
-                value: CampaignFormatters.reminderTimestamp(
-                    reminderLink.reminderTimestamp,
-                    locale: locale
+                value: reminderLink.reminderTimestamp.formatted(
+                    .dateTime.month(.abbreviated).day().hour().minute().locale(locale)
                 )
             )
         }

@@ -17,10 +17,10 @@ struct OrderWritesFeatureStatusTests {
     // MARK: - Properties
 
     /// 失敗情境下應維持不變的原訂單
-    private static let original = OrderWritesFeatureTestSupport.original
+    private let original = OrderWritesFeatureTestSupport.original()
 
     /// 不參與操作的另一筆訂單
-    private static let other = OrderWritesFeatureTestSupport.other
+    private let other = OrderWritesFeatureTestSupport.other()
 
     /// 驗證狀態變更寫入成功後，回應只更新目標訂單的狀態，其他訂單保留
     @Test
@@ -50,13 +50,13 @@ struct OrderWritesFeatureStatusTests {
         // Then
         await store.receive(\.statusResponse.success, expected) {
             $0.$orders.withLock {
-                $0 = [expected, Self.other]
+                $0 = [expected, other]
             }
         }
         await store.finish()
-        #expect(observedOrders.value == [[Self.original, Self.other]])
+        #expect(observedOrders.value == [[original, other]])
         #expect(calls.value == [expected])
-        #expect(initial.orders == [expected, Self.other])
+        #expect(initial.orders == [expected, other])
     }
 
     /// 驗證狀態變更寫入失敗時，共用清單不套用目標狀態，且只回報一次狀態寫入失敗
@@ -75,7 +75,7 @@ struct OrderWritesFeatureStatusTests {
             calls.withValue {
                 $0.append(order)
             }
-            throw .saveFailed(underlying: TestDependencies.makeUnderlyingError(message: "status"))
+            throw .saveFailed(underlying: TestErrors.makeUnderlyingError(message: "status"))
         }
         let store = TestStore(initialState: initial) {
             OrderWritesFeature()
@@ -90,8 +90,8 @@ struct OrderWritesFeatureStatusTests {
         await store.receive(\.statusResponse.failure)
         await store.receive(\.delegate, .failed(.status))
         await store.finish()
-        #expect(observedOrders.value == [[Self.original, Self.other]])
+        #expect(observedOrders.value == [[original, other]])
         #expect(calls.value == [expected])
-        #expect(initial.orders == [Self.original, Self.other])
+        #expect(initial.orders == [original, other])
     }
 }

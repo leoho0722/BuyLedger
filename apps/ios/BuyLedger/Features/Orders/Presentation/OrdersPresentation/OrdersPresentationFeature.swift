@@ -21,6 +21,9 @@ struct OrdersPresentationFeature {
         /// 目前呈現的表單或 alert，同一時間只有一個目的地
         @Presents var destination: Destination.State?
 
+        /// 由獨立 alert 呈現的一次性失敗通知
+        @Presents var notice: AlertState<Destination.Alert>?
+
         /// sheet 關閉與合併轉場期間的一次性通知佇列
         var queue = OrdersPresentationQueue()
 
@@ -33,9 +36,11 @@ struct OrdersPresentationFeature {
 
         /// 表單關閉動畫完成後，依佇列先呈現就緒的合併確認，其次取出暫存通知
         mutating func finishFormClosing() {
-            var current = destination
-            queue.finishFormClosing(into: &current)
-            destination = current
+            var currentDestination = destination
+            var currentNotice = notice
+            queue.finishFormClosing(into: &currentDestination, presenting: &currentNotice)
+            destination = currentDestination
+            notice = currentNotice
         }
 
         /// 呈現合併候選完成後的確認表單，等候選關閉後才呈現
@@ -64,20 +69,23 @@ struct OrdersPresentationFeature {
         /// - Parameters:
         ///   - request: 保留發起表單識別值的新增請求
         ///   - isStored: 是否寫入成功
+        ///   - catalog: 寫入成功後容器讀到的主檔目錄，來源表單由主檔衍生的選項整份改用它
         /// - Returns: 寫入失敗時送出一次性通知，成功時不送出事件
         mutating func applyOptionAddition(
             _ request: LookupAdditionRequest,
-            isStored: Bool
+            isStored: Bool,
+            catalog: LookupCatalog
         ) -> Effect<Action> {
             if !isStored {
                 let message = OrderWriteOperations.Failure.option(request.kind).message
-                return .send(.noticeRequested(.writeFailure(TextState(message))))
+                let notice = OrdersPresentationFeature.writeFailureNotice(TextState(message))
+                return .send(.noticeRequested(notice))
             }
             guard destination?.edit?.id == request.id else {
                 return .none
             }
             destination?.modify(\.edit) {
-                $0.applyAddedOption(request)
+                $0.applyAddedOption(request, catalog: catalog)
             }
             return .none
         }
@@ -98,17 +106,22 @@ struct OrdersPresentationFeature {
         /// - Parameter action: 目的地內部事件或關閉事件
         case destination(PresentationAction<Destination.Action>)
 
-        /// 容器算好合併草稿後啟動轉場，500ms 後送出合併確認
+        /// 獨立通知的呈現與關閉事件
+        ///
+        /// - Parameter action: 通知的呈現或關閉事件
+        case notice(PresentationAction<Destination.Alert>)
+
+        /// 容器算好合併後的訂單後啟動轉場，500ms 後送出合併確認
         ///
         /// - Parameters:
-        ///   - draft: 合併後的訂單草稿
+        ///   - merged: 合併後的訂單
         ///   - keptPhotos: 保留的照片資料
-        case mergeCandidateCompleted(draft: OrderMerge.Draft, keptPhotos: [Data])
+        case mergeCandidateCompleted(merged: LedgerOrder, keptPhotos: [Data])
 
-        /// 寫入失敗等一次性通知，等關閉動畫結束後才呈現
+        /// 寫入失敗等一次性通知，等目前目的地關閉後才呈現
         ///
-        /// - Parameter notice: 要呈現的通知目的地
-        case noticeRequested(Destination.State)
+        /// - Parameter notice: 要呈現的通知
+        case noticeRequested(AlertState<Destination.Alert>)
 
         /// 呈現子層交給容器的意圖
         @CasePathable
@@ -121,7 +134,7 @@ struct OrdersPresentationFeature {
 
             /// 表單請求新增主檔選項，容器經根功能轉交主檔端
             ///
-            /// - Parameter request: 新增選項的請求
+            /// - Parameter request: 新增選項的請求；付款方式帶目前的訂單來源名稱
             case optionAddRequested(LookupAdditionRequest)
 
             /// 使用者確認刪除指定訂單
@@ -143,9 +156,9 @@ struct OrdersPresentationFeature {
             /// 合併轉場結束，容器需建立合併確認表單
             ///
             /// - Parameters:
-            ///   - draft: 合併後的訂單草稿
+            ///   - merged: 合併後的訂單
             ///   - keptPhotos: 保留的照片資料
-            case mergeConfirmationDue(draft: OrderMerge.Draft, keptPhotos: [Data])
+            case mergeConfirmationDue(merged: LedgerOrder, keptPhotos: [Data])
         }
     }
 
@@ -160,6 +173,29 @@ struct OrdersPresentationFeature {
     var body: some ReducerOf<Self> {
         Reduce(core)
             .ifLet(\.$destination, action: \.destination)
+            .ifLet(\.$notice, action: \.notice)
+        Reduce(releasePendingNotice)
+    }
+}
+
+// MARK: - Internal Method
+
+extension OrdersPresentationFeature {
+
+    /// 建立一次性寫入失敗通知，供訂單與表單主檔寫入失敗共用
+    ///
+    /// - Parameter message: 已本地化的失敗原因
+    /// - Returns: 只有「知道了」按鈕的通知
+    static func writeFailureNotice(_ message: TextState) -> AlertState<Destination.Alert> {
+        AlertState {
+            TextState("orders.list.label.operationFailed")
+        } actions: {
+            ButtonState(role: .cancel) {
+                TextState("orders.merge.label.ok")
+            }
+        } message: {
+            message
+        }
     }
 }
 
@@ -193,14 +229,15 @@ private extension OrdersPresentationFeature {
             let name,
             let flags
         ))))):
-            guard let formID = state.destination?.edit?.id else {
+            guard let edit = state.destination?.edit else {
                 return .none
             }
             let request = LookupAdditionRequest(
-                id: formID,
+                id: edit.id,
                 kind: kind,
                 name: name,
-                flags: flags
+                flags: flags,
+                orderSourceName: kind == .paymentMethod ? edit.draft.orderSource : nil
             )
             return .send(.delegate(.optionAddRequested(request)))
 
@@ -228,7 +265,10 @@ private extension OrdersPresentationFeature {
         case .destination:
             return .none
 
-        case .mergeCandidateCompleted(let draft, let keptPhotos):
+        case .notice:
+            return .none
+
+        case .mergeCandidateCompleted(let merged, let keptPhotos):
             state.destination = nil
             state.queue.beginMergeTransition()
             return .run { [clock] send in
@@ -237,14 +277,29 @@ private extension OrdersPresentationFeature {
                 } catch {
                     return
                 }
-                await send(.delegate(.mergeConfirmationDue(draft: draft, keptPhotos: keptPhotos)))
+                await send(.delegate(.mergeConfirmationDue(merged: merged, keptPhotos: keptPhotos)))
             }
 
         case .noticeRequested(let notice):
-            var current = state.destination
-            state.queue.present(notice, in: &current)
-            state.destination = current
+            var currentNotice = state.notice
+            state.queue.present(notice, while: state.destination, into: &currentNotice)
+            state.notice = currentNotice
             return .none
         }
+    }
+
+    /// 在確認框被清空後，釋出可呈現的暫存通知
+    ///
+    /// - Parameters:
+    ///   - state: 目的地與通知已處理後的呈現狀態
+    ///   - action: 觸發此更新的事件
+    /// - Returns: 只更新呈現狀態，回傳 `.none`
+    func releasePendingNotice(state: inout State, action: Action) -> Effect<Action> {
+        var currentNotice = state.notice
+        state.queue.presentPendingNotice(while: state.destination, into: &currentNotice)
+        if currentNotice != state.notice {
+            state.notice = currentNotice
+        }
+        return .none
     }
 }

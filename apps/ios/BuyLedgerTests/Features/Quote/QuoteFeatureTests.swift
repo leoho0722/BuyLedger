@@ -11,7 +11,7 @@ import Testing
 
 @testable import BuyLedger
 
-/// `QuoteFeature` 的單元測試，涵蓋報價試算的成本與建議售價計算、幣別切換、匯率重試與畫面狀態
+/// `QuoteFeature` 的單元測試，涵蓋輸入欄綁定、沒有費用時的建議售價、幣別切換、匯率重試與畫面狀態
 struct QuoteFeatureTests {
 
     // MARK: - Properties
@@ -27,38 +27,48 @@ struct QuoteFeatureTests {
         ]
     )
 
-    /// 依畫面順序逐一驗證的七個欄位焦點
+    /// 依畫面順序逐一驗證的六個欄位焦點，最後一個是費用清單內的費用數值欄
     private static let focusFields: [QuoteFeature.State.Field] = [
         .itemPrice,
-        .domesticShipping,
+        .foreignDomesticShipping,
+        .domesticShippingTWD,
         .internationalShippingTWD,
-        .cardFeePercent,
-        .paymentFeePercent,
-        .platformFeePercent,
         .targetMarginPercent,
+        .feeValue(name: "平台手續費"),
     ]
 
-    /// 驗證未帶參數建立 State 時，來源幣別預設為韓元，所有金額與費率輸入都是零
+    /// 以國外刷卡支付金額計算的 2% 刷卡手續費，供小計測試共用
+    private let foreignCardFeeEntry = OrderFeeEntry(
+        feeItem: .fixture(name: "刷卡手續費", rateBase: .foreignCardPayment),
+        value: Decimal.literal("0.02"),
+        origin: .other
+    )
+
+    /// 驗證未帶參數建立 State 時，來源幣別預設為韓元，所有金額與目標輸入都是零，沒有選訂單來源與付款方式，主檔沒有項目時費用清單為空
     @Test
-    func init_未帶參數_來源幣別為韓元且輸入皆為零() {
-        // Given
+    @MainActor
+    func init_未帶參數_來源幣別為韓元且輸入皆為零() async {
+        await LookupCatalog.withIsolatedStorage {
+            // Given
 
-        // When
-        let state = QuoteFeature.State()
+            // When
+            let state = QuoteFeature.State()
 
-        // Then
-        #expect(state.rateSource.fromCurrency == .krw)
-        #expect(state.itemPrice == 0)
-        #expect(state.domesticShipping == 0)
-        #expect(state.internationalShippingTWD == 0)
-        #expect(state.cardFeePercent == 0)
-        #expect(state.paymentFeePercent == 0)
-        #expect(state.platformFeePercent == 0)
-        #expect(state.targetMarginPercent == 0)
-        #expect(state.focusedField == nil)
+            // Then
+            #expect(state.rateSource.fromCurrency == .krw)
+            #expect(state.itemPrice == 0)
+            #expect(state.foreignDomesticShipping == 0)
+            #expect(state.domesticShippingTWD == 0)
+            #expect(state.internationalShippingTWD == 0)
+            #expect(state.targetMarginPercent == 0)
+            #expect(state.orderSource == "")
+            #expect(state.paymentMethod == "")
+            #expect(state.feeEntries == [])
+            #expect(state.focusedField == nil)
+        }
     }
 
-    /// 驗證每個欄位以綁定動作取得焦點時，只更新焦點而不改金額或費率
+    /// 驗證每個欄位以綁定動作取得焦點時，只更新焦點而不改金額或目標毛利
     ///
     /// - Parameter field: 這次取得焦點的欄位
     @Test(arguments: Self.focusFields)
@@ -68,11 +78,9 @@ struct QuoteFeatureTests {
         let store = TestStore(
             initialState: QuoteFeature.State(
                 itemPrice: 2500,
-                domesticShipping: 30,
+                foreignDomesticShipping: 30,
+                domesticShippingTWD: 40,
                 internationalShippingTWD: 100,
-                cardFeePercent: 2,
-                paymentFeePercent: 3,
-                platformFeePercent: 4,
                 targetMarginPercent: 25
             )
         ) {
@@ -87,15 +95,13 @@ struct QuoteFeatureTests {
         // Then
         #expect(store.state.focusedField == field)
         #expect(store.state.itemPrice == 2500)
-        #expect(store.state.domesticShipping == 30)
+        #expect(store.state.foreignDomesticShipping == 30)
+        #expect(store.state.domesticShippingTWD == 40)
         #expect(store.state.internationalShippingTWD == 100)
-        #expect(store.state.cardFeePercent == 2)
-        #expect(store.state.paymentFeePercent == 3)
-        #expect(store.state.platformFeePercent == 4)
         #expect(store.state.targetMarginPercent == 25)
     }
 
-    /// 驗證本金已有焦點時，綁定動作可直接改為當地運費，兩欄金額都不改變
+    /// 驗證本金已有焦點時，綁定動作可直接改為來源國當地運費，兩欄金額都不改變
     @Test
     @MainActor
     func binding_本金直接切到當地運費_更新焦點且保留兩欄金額() async {
@@ -103,7 +109,7 @@ struct QuoteFeatureTests {
         let store = TestStore(
             initialState: QuoteFeature.State(
                 itemPrice: 2500,
-                domesticShipping: 30,
+                foreignDomesticShipping: 30,
                 focusedField: .itemPrice
             )
         ) {
@@ -111,14 +117,14 @@ struct QuoteFeatureTests {
         }
 
         // When
-        await store.send(\.binding.focusedField, .domesticShipping) {
-            $0.focusedField = .domesticShipping
+        await store.send(\.binding.focusedField, .foreignDomesticShipping) {
+            $0.focusedField = .foreignDomesticShipping
         }
 
         // Then
-        #expect(store.state.focusedField == .domesticShipping)
+        #expect(store.state.focusedField == .foreignDomesticShipping)
         #expect(store.state.itemPrice == 2500)
-        #expect(store.state.domesticShipping == 30)
+        #expect(store.state.foreignDomesticShipping == 30)
     }
 
     /// 驗證每個欄位聚焦時，完成鍵送出的綁定動作寫入缺值會清除焦點且保留金額
@@ -131,7 +137,7 @@ struct QuoteFeatureTests {
         let store = TestStore(
             initialState: QuoteFeature.State(
                 itemPrice: 2500,
-                domesticShipping: 30,
+                foreignDomesticShipping: 30,
                 focusedField: field
             )
         ) {
@@ -146,10 +152,10 @@ struct QuoteFeatureTests {
         // Then
         #expect(store.state.focusedField == nil)
         #expect(store.state.itemPrice == 2500)
-        #expect(store.state.domesticShipping == 30)
+        #expect(store.state.foreignDomesticShipping == 30)
     }
 
-    /// 驗證輸入本金時不會清除或移動目前的當地運費焦點
+    /// 驗證輸入本金時不會清除或移動目前的來源國當地運費焦點
     @Test
     @MainActor
     func binding_修改其他數值欄位_保留原有焦點() async {
@@ -157,8 +163,8 @@ struct QuoteFeatureTests {
         let store = TestStore(
             initialState: QuoteFeature.State(
                 itemPrice: 2500,
-                domesticShipping: 30,
-                focusedField: .domesticShipping
+                foreignDomesticShipping: 30,
+                focusedField: .foreignDomesticShipping
             )
         ) {
             QuoteFeature()
@@ -170,26 +176,56 @@ struct QuoteFeatureTests {
         }
 
         // Then
-        #expect(store.state.focusedField == .domesticShipping)
+        #expect(store.state.focusedField == .foreignDomesticShipping)
         #expect(store.state.itemPrice == 1000)
-        #expect(store.state.domesticShipping == 30)
+        #expect(store.state.foreignDomesticShipping == 30)
     }
 
-    /// 驗證來源為韓元且帶有匯率與刷卡費時，商品折算金額與刷卡費加總為總成本
+    /// 驗證刪除正持有鍵盤焦點的費用時，焦點一併清除，避免焦點停在已不存在的費用數值欄
     @Test
-    func costTWD_含來源幣別匯率與刷卡費_加總總成本() {
+    @MainActor
+    func feeDeleteTapped_刪除持有焦點的費用_清除焦點() async {
         // Given
-        let state = QuoteFeature.State(
-            rateSource: QuoteRateFeature.State(fromCurrency: .krw, snapshot: Self.fixedSnapshot),
-            itemPrice: 100_000,
-            cardFeePercent: 2
-        )
+        let store = TestStore(
+            initialState: QuoteFeature.State(
+                feeEntries: [.fixture(name: "平台手續費"), .fixture(name: "包材費")],
+                focusedField: .feeValue(name: "平台手續費")
+            )
+        ) {
+            QuoteFeature()
+        }
 
         // When
-        let costTWD = state.costTWD
+        await store.send(.view(.feeDeleteTapped("平台手續費"))) {
+            $0.feeEntries = [.fixture(name: "包材費")]
+            $0.focusedField = nil
+        }
 
         // Then
-        #expect(costTWD == 816_000)
+        #expect(store.state.focusedField == nil)
+    }
+
+    /// 驗證刪除的費用不是目前持有焦點的欄位時，焦點維持原樣
+    @Test
+    @MainActor
+    func feeDeleteTapped_刪除其他費用_保留原有焦點() async {
+        // Given
+        let store = TestStore(
+            initialState: QuoteFeature.State(
+                feeEntries: [.fixture(name: "平台手續費"), .fixture(name: "包材費")],
+                focusedField: .feeValue(name: "包材費")
+            )
+        ) {
+            QuoteFeature()
+        }
+
+        // When
+        await store.send(.view(.feeDeleteTapped("平台手續費"))) {
+            $0.feeEntries = [.fixture(name: "包材費")]
+        }
+
+        // Then
+        #expect(store.state.focusedField == .feeValue(name: "包材費"))
     }
 
     /// 驗證商品價格為 100,000 韓元且匯率為每韓元 8 元時，折算商品金額為 800,000 元
@@ -198,8 +234,7 @@ struct QuoteFeatureTests {
         // Given
         let state = QuoteFeature.State(
             rateSource: QuoteRateFeature.State(fromCurrency: .krw, snapshot: Self.fixedSnapshot),
-            itemPrice: 100_000,
-            cardFeePercent: 2
+            itemPrice: 100_000
         )
 
         // When
@@ -209,40 +244,74 @@ struct QuoteFeatureTests {
         #expect(itemTWD == 800_000)
     }
 
-    /// 驗證商品折算為 800,000 元且刷卡費為 2% 時，刷卡費為 16,000 元
+    /// 驗證來源國當地運費為 5,000 韓元且匯率為每韓元 8 元時，折算為 40,000 元
     @Test
-    func cardFeeTWD_含匯率與刷卡費_計入刷卡費() {
+    func foreignDomesticTWD_含韓圓匯率_折算來源國當地運費() {
+        // Given
+        let state = QuoteFeature.State(
+            rateSource: QuoteRateFeature.State(fromCurrency: .krw, snapshot: Self.fixedSnapshot),
+            foreignDomesticShipping: 5_000
+        )
+
+        // When
+        let foreignDomesticTWD = state.foreignDomesticTWD
+
+        // Then
+        #expect(foreignDomesticTWD == 40_000)
+    }
+
+    /// 驗證來源為韓元且匯率為每韓元 8 元時，商品折算 800,000 元加上 2% 的國外刷卡基準費用 16,000 元，小計為 816,000 元
+    @Test
+    func subtotalTWD_含來源幣別匯率與國外刷卡基準費用_加總小計() {
         // Given
         let state = QuoteFeature.State(
             rateSource: QuoteRateFeature.State(fromCurrency: .krw, snapshot: Self.fixedSnapshot),
             itemPrice: 100_000,
-            cardFeePercent: 2
+            feeEntries: [foreignCardFeeEntry]
         )
 
         // When
-        let cardFeeTWD = state.cardFeeTWD
+        let subtotalTWD = state.subtotalTWD
 
         // Then
-        #expect(cardFeeTWD == 16_000)
+        #expect(subtotalTWD == 816_000)
     }
 
-    /// 驗證沒有匯率快照時，總成本只保留以新台幣輸入的國際運費 180 元
+    /// 驗證來源國當地運費併入國外刷卡支付金額：商品 800,000 元與當地運費 40,000 元合計 840,000 元，2% 為 16,800 元，小計 856,800 元
     @Test
-    func costTWD_沒有匯率快照_只保留國際運費() {
+    func subtotalTWD_含來源國當地運費_併入國外刷卡支付金額() {
+        // Given
+        let state = QuoteFeature.State(
+            rateSource: QuoteRateFeature.State(fromCurrency: .krw, snapshot: Self.fixedSnapshot),
+            itemPrice: 100_000,
+            foreignDomesticShipping: 5_000,
+            feeEntries: [foreignCardFeeEntry]
+        )
+
+        // When
+        let subtotalTWD = state.subtotalTWD
+
+        // Then
+        #expect(subtotalTWD == 856_800)
+    }
+
+    /// 驗證沒有匯率快照時，小計只保留以新台幣輸入的國際運費 180 元，國外刷卡基準費用因基準為零而為零
+    @Test
+    func subtotalTWD_沒有匯率快照_只保留新台幣輸入的運費() {
         // Given
         let state = QuoteFeature.State(
             rateSource: QuoteRateFeature.State(fromCurrency: .krw),
             itemPrice: 100_000,
-            domesticShipping: 5_000,
+            foreignDomesticShipping: 5_000,
             internationalShippingTWD: 180,
-            cardFeePercent: 2.5
+            feeEntries: [foreignCardFeeEntry]
         )
 
         // When
-        let costTWD = state.costTWD
+        let subtotalTWD = state.subtotalTWD
 
         // Then
-        #expect(costTWD == 180)
+        #expect(subtotalTWD == 180)
     }
 
     /// 驗證來源為韓元但沒有匯率快照時，商品金額無法折算而回傳零
@@ -252,9 +321,8 @@ struct QuoteFeatureTests {
         let state = QuoteFeature.State(
             rateSource: QuoteRateFeature.State(fromCurrency: .krw),
             itemPrice: 100_000,
-            domesticShipping: 5_000,
-            internationalShippingTWD: 180,
-            cardFeePercent: 2.5
+            foreignDomesticShipping: 5_000,
+            internationalShippingTWD: 180
         )
 
         // When
@@ -264,45 +332,25 @@ struct QuoteFeatureTests {
         #expect(value == 0)
     }
 
-    /// 驗證來源為韓元但沒有匯率快照時，國內運費無法折算而回傳零
+    /// 驗證來源為韓元但沒有匯率快照時，來源國當地運費無法折算而回傳零
     @Test
-    func domesticTWD_沒有匯率快照_折算為零() {
+    func foreignDomesticTWD_沒有匯率快照_折算為零() {
         // Given
         let state = QuoteFeature.State(
             rateSource: QuoteRateFeature.State(fromCurrency: .krw),
             itemPrice: 100_000,
-            domesticShipping: 5_000,
-            internationalShippingTWD: 180,
-            cardFeePercent: 2.5
+            foreignDomesticShipping: 5_000,
+            internationalShippingTWD: 180
         )
 
         // When
-        let value = state.domesticTWD
+        let value = state.foreignDomesticTWD
 
         // Then
         #expect(value == 0)
     }
 
-    /// 驗證來源為韓元但沒有匯率快照時，刷卡費無法折算而回傳零
-    @Test
-    func cardFeeTWD_沒有匯率快照_折算為零() {
-        // Given
-        let state = QuoteFeature.State(
-            rateSource: QuoteRateFeature.State(fromCurrency: .krw),
-            itemPrice: 100_000,
-            domesticShipping: 5_000,
-            internationalShippingTWD: 180,
-            cardFeePercent: 2.5
-        )
-
-        // When
-        let value = state.cardFeeTWD
-
-        // Then
-        #expect(value == 0)
-    }
-
-    /// 驗證成本為 100 元且目標毛利為 25% 時，建議售價無條件進位到十元
+    /// 驗證沒有費用、小計為 100 元且目標毛利為 25% 時，建議售價無條件進位到十元
     @Test
     func suggestedTWD_成本除以目標毛利_無條件進位到十元() {
         // Given
@@ -316,11 +364,11 @@ struct QuoteFeatureTests {
         let suggestedTWD = state.suggestedTWD
 
         // Then
-        // 成本 100 / (1 - 0.25) = 133.33，無條件進位到 140
+        // 小計 100 ÷ (1 − 0.25) = 133.33，無條件進位到 140
         #expect(suggestedTWD == 140)
     }
 
-    /// 驗證目標毛利為 25% 時，以建議售價 140 元扣除成本 100 元，預估獲利為 40 元
+    /// 驗證沒有費用且目標毛利為 25% 時，以建議售價 140 元扣除成本 100 元，預估獲利為 40 元
     @Test
     func estimatedProfitTWD_目標毛利為四分之一_回傳建議售價減成本() {
         // Given
@@ -409,97 +457,77 @@ struct QuoteFeatureTests {
         #expect(store.state.itemPrice == 0)
     }
 
-    /// 驗證點選幣別按鈕時，若幣別選擇畫面未開啟，`rateSource.destination` 改為 `.currencyPicker`
+    /// 驗證國內運費輸入負數時，金額夾限為零，其他金額不變
     @Test
     @MainActor
-    func currencyPickerTapped_選擇畫面未開啟_開啟幣別選擇畫面() async {
-        // Given
-        let store = TestStore(initialState: QuoteFeature.State()) {
-            QuoteFeature()
-        }
-
-        // When
-        await store.send(.view(.currencyPickerTapped))
-
-        // Then
-        await store.receive(\.rateSource.pickerTapped) {
-            $0.rateSource.destination = .currencyPicker
-        }
-    }
-
-    /// 驗證幣別選擇畫面開啟中選取 TWD 時，來源幣別改為 TWD，並清除 `rateSource.destination` 以關閉畫面
-    @Test
-    @MainActor
-    func currencySelected_選擇畫面開啟中_更新幣別並關閉選擇畫面() async {
+    func binding_國內運費輸入負數_夾限為零() async {
         // Given
         let store = TestStore(
             initialState: QuoteFeature.State(
-                rateSource: QuoteRateFeature.State(destination: .currencyPicker)
+                rateSource: QuoteRateFeature.State(fromCurrency: .twd),
+                itemPrice: 500,
+                domesticShippingTWD: 60,
+                targetMarginPercent: 30
             )
         ) {
             QuoteFeature()
         }
 
         // When
-        await store.send(.view(.currencySelected("TWD")))
+        await store.send(\.binding.domesticShippingTWD, -20) {
+            $0.domesticShippingTWD = 0
+        }
+
+        // Then
+        #expect(store.state.domesticShippingTWD == 0)
+        #expect(store.state.itemPrice == 500)
+    }
+
+    /// 驗證沒有選擇器呈現時點選來源幣別按鈕，`destination` 改為 `.currencyPicker`，並收起數字鍵盤避免鍵盤蓋住選擇器
+    @Test
+    @MainActor
+    func currencyPickerTapped_沒有選擇器呈現_開啟幣別選擇器並收起鍵盤() async {
+        // Given
+        let store = TestStore(
+            initialState: QuoteFeature.State(feeEntries: [], focusedField: .itemPrice)
+        ) {
+            QuoteFeature()
+        }
+
+        // When
+        await store.send(.view(.currencyPickerTapped)) {
+            $0.focusedField = nil
+            $0.destination = .currencyPicker
+        }
+
+        // Then
+        #expect(store.state.destination == .currencyPicker)
+    }
+
+    /// 驗證幣別選擇器開啟中選取 TWD 時，先清除 `destination` 以關閉選擇器，再把來源幣別改為 TWD
+    @Test
+    @MainActor
+    func currencySelected_選擇器開啟中_關閉選擇器並更新幣別() async {
+        // Given
+        var initialState = QuoteFeature.State(feeEntries: [])
+        initialState.destination = .currencyPicker
+        let store = TestStore(initialState: initialState) {
+            QuoteFeature()
+        }
+
+        // When
+        await store.send(.view(.currencySelected("TWD"))) {
+            $0.destination = nil
+        }
 
         // Then
         await store.receive(\.rateSource.currencySelected) {
             $0.rateSource.fromCurrency = .twd
-            $0.rateSource.destination = nil
         }
+        #expect(store.state.destination == nil)
     }
 
-    /// 驗證商品成本為 1,000 元，目標毛利為 0%、30% 或 50% 時，建議售價符合各案例的指定值
-    ///
-    /// - Parameter scenario: 目標毛利 (%) 與預期的建議售價 (TWD)
-    @Test(arguments: [
-        MarginFormulaScenario(targetMarginPercent: 0, expectedSuggestedTWD: 1_000),
-        MarginFormulaScenario(targetMarginPercent: 30, expectedSuggestedTWD: 1_430),
-        MarginFormulaScenario(targetMarginPercent: 50, expectedSuggestedTWD: 2_000),
-    ])
-    func suggestedTWD_毛利公式範例_售價符合公式(scenario: MarginFormulaScenario) {
-        // Given
-        let state = QuoteFeature.State(
-            rateSource: QuoteRateFeature.State(fromCurrency: .twd),
-            itemPrice: 1_000,
-            targetMarginPercent: Decimal(scenario.targetMarginPercent)
-        )
-
-        // When
-        let suggestedTWD = state.suggestedTWD
-
-        // Then
-        #expect(suggestedTWD == Decimal(scenario.expectedSuggestedTWD))
-    }
-
-    /// 驗證建議售價進位後，預估毛利率介於目標毛利與目標加 1 個百分點之間
-    ///
-    /// - Parameter scenario: 毛利公式案例的目標毛利 (%)
-    /// - Throws: 算不出預估毛利率時由 `#require` 丟出
-    @Test(arguments: [
-        MarginFormulaScenario(targetMarginPercent: 0, expectedSuggestedTWD: 1_000),
-        MarginFormulaScenario(targetMarginPercent: 30, expectedSuggestedTWD: 1_430),
-        MarginFormulaScenario(targetMarginPercent: 50, expectedSuggestedTWD: 2_000),
-    ])
-    func estimatedMarginPercent_毛利公式範例_符合目標毛利範圍(scenario: MarginFormulaScenario) throws {
-        // Given
-        let state = QuoteFeature.State(
-            rateSource: QuoteRateFeature.State(fromCurrency: .twd),
-            itemPrice: 1_000,
-            targetMarginPercent: Decimal(scenario.targetMarginPercent)
-        )
-
-        // When
-        let estimatedMarginPercent = state.estimatedMarginPercent
-
-        // Then
-        let marginPercent = try #require(estimatedMarginPercent)
-        #expect(marginPercent >= Decimal(scenario.targetMarginPercent))
-        #expect(marginPercent < Decimal(scenario.targetMarginPercent + 1))
-    }
-
-    /// 驗證目標毛利低於 100% 時提供建議售價，達到或超過 100% 時不提供
+    /// 驗證沒有以收款計算的費用時，目標毛利低於 100% 提供建議售價，達到或超過 100% 不提供
     ///
     /// - Parameter scenario: 要設定的目標毛利 (%) 與預期是否提供建議售價
     @Test(arguments: [
@@ -527,83 +555,6 @@ struct QuoteFeatureTests {
 
         // Then
         #expect((store.state.suggestedTWD != nil) == scenario.hasSuggestedPrice)
-    }
-
-    /// 驗證商品金額 0.1 加國內運費 0.2 的總成本精確等於 0.3，不因二進位浮點產生誤差
-    ///
-    /// - Throws: 字面值無法轉成 `Decimal` 時由 `#require` 丟出
-    @Test
-    func costTWD_十進位金額相加_沒有二進位浮點誤差() throws {
-        // Given
-        let itemPrice = try #require(Decimal(string: "0.1"))
-        let domesticShipping = try #require(Decimal(string: "0.2"))
-        let expectedCostTWD = try #require(Decimal(string: "0.3"))
-        let state = QuoteFeature.State(
-            rateSource: QuoteRateFeature.State(fromCurrency: .twd),
-            itemPrice: itemPrice,
-            domesticShipping: domesticShipping
-        )
-
-        // When
-        let costTWD = state.costTWD
-
-        // Then
-        #expect(costTWD == expectedCostTWD)
-    }
-
-    /// 驗證報價包含商品、國內運費、國際運費及兩種費率時，總成本為 1451.838
-    ///
-    /// - Throws: 金額字面值無法轉成 `Decimal` 時由 `#require` 丟出
-    @Test
-    func costTWD_與訂單相同輸入_回傳指定總成本() throws {
-        // Given
-        let itemPrice = try #require(Decimal(string: "1234.56"))
-        let domesticShipping = try #require(Decimal(string: "66.67"))
-        let internationalShippingTWD = try #require(Decimal(string: "88.88"))
-        let expectedTotalCost = try #require(Decimal(string: "1451.838"))
-        let cardFeePercent: Decimal = 3
-        let paymentFeePercent: Decimal = 2
-        let quote = QuoteFeature.State(
-            rateSource: QuoteRateFeature.State(fromCurrency: .twd),
-            itemPrice: itemPrice,
-            domesticShipping: domesticShipping,
-            internationalShippingTWD: internationalShippingTWD,
-            cardFeePercent: cardFeePercent,
-            paymentFeePercent: paymentFeePercent
-        )
-
-        // When
-        let quoteTotalCost = quote.costTWD
-
-        // Then
-        #expect(quoteTotalCost == expectedTotalCost)
-    }
-
-    /// 驗證訂單包含與報價相同的成本及兩種費率時，總成本為 1451.838
-    ///
-    /// - Throws: 金額字面值無法轉成 `Decimal` 時由 `#require` 丟出
-    @Test
-    func totalCost_與報價相同輸入_回傳指定總成本() throws {
-        // Given
-        let itemPrice = try #require(Decimal(string: "1234.56"))
-        let domesticShipping = try #require(Decimal(string: "66.67"))
-        let internationalShippingTWD = try #require(Decimal(string: "88.88"))
-        let expectedTotalCost = try #require(Decimal(string: "1451.838"))
-        let cardFeePercent: Decimal = 3
-        let paymentFeePercent: Decimal = 2
-        let order = LedgerOrder.fixture(
-            itemCost: itemPrice + domesticShipping + internationalShippingTWD,
-            cardFeeRate: cardFeePercent / 100,
-            paymentFeeRate: paymentFeePercent / 100,
-            chargedAmount: itemPrice
-        )
-        let summary = OrderSummary(order: order)
-
-        // When
-        let orderTotalCost = summary.totalCost
-
-        // Then
-        #expect(orderTotalCost == expectedTotalCost)
     }
 
     /// 驗證匯率載入失敗後按重試，以新台幣為基準重新抓取匯率，成功後恢復可用並清除錯誤訊息
@@ -819,17 +770,22 @@ struct QuoteFeatureTests {
         #expect(displayedSuggestedTWD == 0)
     }
 
-    /// 驗證商品價格為零時算不出毛利率，hero 卡改為毛利過高的提示
+    /// 驗證商品價格為零時沒有收款可以估算毛利率，hero 卡不顯示估算，也不誤報成目標毛利過高
+    ///
+    /// 這時可用比例仍是 100%，建議售價為 0 元，算不出毛利率只因為售價為零
     @Test
-    func heroMessage_商品價格為零_顯示毛利過高訊息() {
+    func heroMessage_商品價格為零_不顯示估算() {
         // Given
-        let state = QuoteFeature.State(rateSource: QuoteRateFeature.State(fromCurrency: .twd))
+        let state = QuoteFeature.State(
+            rateSource: QuoteRateFeature.State(fromCurrency: .twd),
+            feeEntries: []
+        )
 
         // When
         let message = state.heroMessage
 
         // Then
-        #expect(message == .marginTooHigh)
+        #expect(message == .noEstimate)
     }
 
     /// 驗證已有匯率快照時，`task` 只載入幣別清單，不重新抓取匯率，快照維持原樣
@@ -865,7 +821,7 @@ struct QuoteFeatureTests {
         // Given
         let failingFetchLatest: ExchangeRateService.FetchLatest = { _ throws(APIError) in
             throw .transport(
-                underlying: TestDependencies.makeUnderlyingError(message: "network unavailable")
+                underlying: TestErrors.makeUnderlyingError(message: "network unavailable")
             )
         }
         let store = TestStore(initialState: QuoteFeature.State()) {
@@ -891,16 +847,6 @@ struct QuoteFeatureTests {
 // MARK: - Nested Types
 
 extension QuoteFeatureTests {
-
-    /// 毛利公式測試的參數案例，帶入目標毛利與預期的建議售價
-    struct MarginFormulaScenario: Sendable {
-
-        /// 目標毛利 (%)
-        let targetMarginPercent: Int
-
-        /// 預期的建議售價 (TWD)
-        let expectedSuggestedTWD: Int
-    }
 
     /// 百分之百門檻測試的參數案例，帶入目標毛利與預期是否提供建議售價
     struct MarginThresholdScenario: Sendable {

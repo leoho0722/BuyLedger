@@ -21,6 +21,9 @@ struct DashboardHeroCard: View {
     /// hero 淨獲利金額字級，隨 Dynamic Type 縮放 (以 `.largeTitle` 為基準)
     @ScaledMetric(relativeTo: .largeTitle) private var heroProfitSize: CGFloat = 36
 
+    /// 走勢圖的無障礙摘要，由 `DashboardFeature.State.sparklineSummary(_:locale:)` 提供
+    let sparklineSummary: LocalizedStringResource
+
     /// 已計算的本月統計
     let stats: DashboardStats
 
@@ -45,7 +48,12 @@ struct DashboardHeroCard: View {
         // 保留走勢圖與目標進度的個別朗讀內容
         // 淨獲利放入卡片值
         .accessibilityElement(children: .contain)
-        .accessibilityValue(Text(DashboardFormatters.signedProfit(stats.profit, locale: locale)))
+        .accessibilityValue(
+            Text(
+                stats.profit,
+                format: .twd(locale: locale).sign(strategy: .always(showZero: false))
+            )
+        )
         .accessibilityIdentifier(BLAccessibilityID.Dashboard.kpiTile(.netProfit))
     }
 }
@@ -61,15 +69,18 @@ private extension DashboardHeroCard {
             Text("dashboard.overview.label.monthNet")
                 .font(BLTypographyStyle.footnote.font.weight(.medium))
 
-            Text(DashboardFormatters.signedProfit(stats.profit, locale: locale))
-                // 無障礙字級允許換行，保留使用者設定的字級
-                .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 1)
-                .minimumScaleFactor(dynamicTypeSize.isAccessibilitySize ? 1 : 0.7)
-                .font(.system(size: heroProfitSize, weight: .bold))
-                .monospacedDigit()
+            Text(
+                stats.profit,
+                format: .twd(locale: locale).sign(strategy: .always(showZero: false))
+            )
+            // 無障礙字級允許換行，保留使用者設定的字級
+            .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 1)
+            .minimumScaleFactor(dynamicTypeSize.isAccessibilitySize ? 1 : 0.7)
+            .font(.system(size: heroProfitSize, weight: .bold))
+            .monospacedDigit()
 
             HStack(spacing: BLSpacing.small) {
-                Text(DashboardFormatters.profitDelta(stats.profitDelta, locale: locale))
+                Text(stats.profitDelta, format: .monthOverMonth(.arrowPercent, locale: locale))
                     .blTextStyle(.footnote)
 
                 Text(verbatim: "·")
@@ -90,7 +101,7 @@ private extension DashboardHeroCard {
         BLSparkline(
             height: 36,
             data: stats.sparkline,
-            summary: DashboardFormatters.sparklineSummary(stats.sparkline, locale: locale),
+            summary: sparklineSummary,
             tint: .white
         )
     }
@@ -100,11 +111,7 @@ private extension DashboardHeroCard {
     var goalProgressBar: some View {
         if stats.goal > 0 {
             let progress = stats.goalProgress
-            let goalText = DashboardFormatters.goalProgress(
-                progress,
-                goal: stats.goal,
-                locale: locale
-            )
+            let goalText = progress.formatted(.goalProgress(goal: stats.goal, locale: locale))
             let layout = dynamicTypeSize.isAccessibilitySize
                 ? AnyLayout(VStackLayout(alignment: .leading, spacing: BLSpacing.extraSmall))
                 : AnyLayout(HStackLayout(spacing: BLSpacing.small))
@@ -127,13 +134,18 @@ private extension DashboardHeroCard {
 // MARK: - Preview
 
 #Preview("hero 卡") {
-    DashboardHeroCard(
-        stats: DashboardStats(
-            orders: LedgerOrder.sampleOrders,
-            monthlyGoal: 80_000,
-            referenceDate: LedgerOrder.sampleOrders[0].date,
-            calendar: Calendar(identifier: .gregorian)
-        )
+    let stats = DashboardStats(
+        orders: LedgerOrder.sampleOrders,
+        monthlyGoal: 80_000,
+        referenceDate: LedgerOrder.sampleOrders[0].date,
+        calendar: Calendar(identifier: .gregorian)
+    )
+    return DashboardHeroCard(
+        sparklineSummary: DashboardFeature.State().sparklineSummary(
+            stats.sparkline,
+            locale: AppLanguage.traditionalChinese.locale
+        ),
+        stats: stats
     )
     .padding()
 }

@@ -8,6 +8,7 @@
 import XCTest
 
 /// 開團詳情頁的 Page Object
+@MainActor
 struct CampaignDetailScreen {
 
     // MARK: - Properties
@@ -18,7 +19,6 @@ struct CampaignDetailScreen {
 
 // MARK: - Computed Properties
 
-@MainActor
 extension CampaignDetailScreen {
 
     /// 只看未收款開關目前是否為開啟狀態；開關不存在時為 `false`
@@ -30,7 +30,6 @@ extension CampaignDetailScreen {
 
 // MARK: - Internal Method
 
-@MainActor
 extension CampaignDetailScreen {
 
     /// 等待已結團狀態膠囊出現
@@ -382,7 +381,7 @@ extension CampaignDetailScreen {
 
 extension CampaignDetailScreen: ScreenProtocol {
 
-    /// 判定詳情頁已就緒的根 identifier (詳情捲動容器)
+    /// 詳情頁捲動容器的識別碼，取自 `BLAccessibilityID.Campaigns.detailRoot`
     var rootIdentifier: String {
         BLAccessibilityID.Campaigns.detailRoot
     }
@@ -390,7 +389,6 @@ extension CampaignDetailScreen: ScreenProtocol {
 
 // MARK: - Private Method
 
-@MainActor
 private extension CampaignDetailScreen {
 
     /// 取指定結團結算數值列的元素
@@ -425,7 +423,8 @@ private extension CampaignDetailScreen {
                         maxDrags: 1,
                         startY: startY,
                         endY: endY
-                    ), element.waitUntilStableAndHittable(timeout: 1) {
+                    ),
+                       element.waitUntilStableAndHittable(timeout: 1) {
                         return true
                     }
                 } else {

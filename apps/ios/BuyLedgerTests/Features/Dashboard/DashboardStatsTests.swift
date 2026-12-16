@@ -38,8 +38,8 @@ struct DashboardStatsTests {
         let stats = DashboardStats(
             orders: orders,
             monthlyGoal: 0,
-            referenceDate: TestDependencies.fixedNow,
-            calendar: TestDependencies.fixedCalendar
+            referenceDate: TestEnvironment.fixedNow,
+            calendar: TestEnvironment.fixedCalendar()
         )
 
         // Then
@@ -83,8 +83,8 @@ struct DashboardStatsTests {
                 revertedIDs.contains($0.id) ? Self.replacingStatus(of: $0, with: .confirmed) : $0
             },
             monthlyGoal: 0,
-            referenceDate: TestDependencies.fixedNow,
-            calendar: TestDependencies.fixedCalendar
+            referenceDate: TestEnvironment.fixedNow,
+            calendar: TestEnvironment.fixedCalendar()
         )
 
         // Then
@@ -134,8 +134,8 @@ struct DashboardStatsTests {
         let stats = DashboardStats(
             orders: orders,
             monthlyGoal: 0,
-            referenceDate: TestDependencies.fixedNow,
-            calendar: TestDependencies.fixedCalendar
+            referenceDate: TestEnvironment.fixedNow,
+            calendar: TestEnvironment.fixedCalendar()
         )
 
         // Then
@@ -172,8 +172,8 @@ struct DashboardStatsTests {
         let stats = DashboardStats(
             orders: orders,
             monthlyGoal: 0,
-            referenceDate: TestDependencies.fixedNow,
-            calendar: TestDependencies.fixedCalendar
+            referenceDate: TestEnvironment.fixedNow,
+            calendar: TestEnvironment.fixedCalendar()
         )
 
         // Then
@@ -211,8 +211,8 @@ struct DashboardStatsTests {
         let stats = DashboardStats(
             orders: sources + [result],
             monthlyGoal: 0,
-            referenceDate: TestDependencies.fixedNow,
-            calendar: TestDependencies.fixedCalendar
+            referenceDate: TestEnvironment.fixedNow,
+            calendar: TestEnvironment.fixedCalendar()
         )
 
         // Then
@@ -242,8 +242,8 @@ struct DashboardStatsTests {
         let afterDeletion = DashboardStats(
             orders: sources,
             monthlyGoal: 0,
-            referenceDate: TestDependencies.fixedNow,
-            calendar: TestDependencies.fixedCalendar
+            referenceDate: TestEnvironment.fixedNow,
+            calendar: TestEnvironment.fixedCalendar()
         )
 
         // Then
@@ -281,8 +281,8 @@ struct DashboardStatsTests {
         let stats = DashboardStats(
             orders: orders,
             monthlyGoal: 0,
-            referenceDate: TestDependencies.fixedNow,
-            calendar: TestDependencies.fixedCalendar
+            referenceDate: TestEnvironment.fixedNow,
+            calendar: TestEnvironment.fixedCalendar()
         )
 
         // Then
@@ -328,7 +328,8 @@ private extension DashboardStatsTests {
             paymentReceiptStatus: order.paymentReceiptStatus,
             isCashOnDelivery: order.isCashOnDelivery,
             photos: order.photos,
-            mergedSourceIDs: order.mergedSourceIDs
+            mergedSourceIDs: order.mergedSourceIDs,
+            feeEntries: order.feeEntries
         )
     }
 }

@@ -65,7 +65,7 @@ struct CampaignReminderFeatureTests {
     func linksRequested_載入失敗_連結維持空且不回報() async {
         // Given
         let failingFetchLinks: CampaignService.FetchReminderLinks = { () throws(PersistenceError) in
-            throw .fetchFailed(underlying: TestDependencies.makeUnderlyingError(message: "boom"))
+            throw .fetchFailed(underlying: TestErrors.makeUnderlyingError(message: "boom"))
         }
         let store = CampaignReminderFeatureTestSupport.makeStore(links: Shared(value: [:])) {
             $0.campaignService.fetchReminderLinks = failingFetchLinks

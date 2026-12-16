@@ -9,8 +9,7 @@ import ComposableArchitecture
 import Foundation
 import SwiftData
 
-/// 開團主檔讀寫與刪除清理的操作入口；
-/// 正式實作在 `liveValue`、Preview 在 `previewValue`、測試預設值在 `testValue`
+/// 開團主檔讀寫與刪除清理的操作入口；正式實作在 `liveValue`、Preview 在 `previewValue`、測試預設值在 `testValue`
 struct CampaignService: Sendable {
 
     // MARK: - Properties

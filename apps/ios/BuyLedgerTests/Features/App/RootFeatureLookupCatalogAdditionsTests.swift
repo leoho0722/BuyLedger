@@ -13,8 +13,10 @@ import Testing
 
 /// `RootFeature` 的單元測試，以 TestStore 驗證四種主檔選項新增成功與失敗時，寫入、目錄與來源表單如何更新
 @MainActor
+@Suite(.dependencies(TestEnvironment.fixDateEnvironment))
 struct RootFeatureLookupCatalogAdditionsTests {
 
+    // spectra-scenario: app-layer-boundaries / Cross-feature work goes through the root feature
     /// 驗證四種主檔選項新增成功時，名稱去除前後空白後先寫入儲存，之後才更新目錄，並在來源表單加入該選項且選取
     ///
     /// - Parameter kind: 要新增的主檔種類
@@ -34,11 +36,25 @@ struct RootFeatureLookupCatalogAdditionsTests {
             name: "香氛",
             flags: .none
         )
+        let catalogs: [LookupKind: LookupCatalog] = [
+            .orderSource: LookupCatalog(
+                orderSourceInfos: [.fixture(name: "香氛")],
+                categories: ["美妝"]
+            ),
+            .category: LookupCatalog(categories: ["美妝", "香氛"]),
+            .paymentMethod: LookupCatalog(
+                categories: ["美妝"],
+                paymentMethods: [PaymentMethodInfo(name: "香氛", flags: .none)]
+            ),
+            .reconciliationStatus: LookupCatalog(
+                categories: ["美妝"],
+                reconciliationStatuses: ["香氛"]
+            ),
+        ]
+        let returnedCatalog = try #require(catalogs[kind])
         let store = TestStore(initialState: initial) {
             RootFeature()
         } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
             $0.lookupService.addItem = { kind, addition in
                 observed.withValue {
                     $0.append(catalog.wrappedValue)
@@ -51,9 +67,10 @@ struct RootFeatureLookupCatalogAdditionsTests {
                 }
                 var iterator = release.stream.makeAsyncIterator()
                 _ = await iterator.next()
+                return returnedCatalog
             }
         }
-        let action = Self.optionAdditionAction(kind: kind, name: " 香氛 ")
+        let action = optionAdditionAction(kind: kind, name: " 香氛 ")
 
         // When
         await store.send(
@@ -65,23 +82,11 @@ struct RootFeatureLookupCatalogAdditionsTests {
         #expect(store.state.more.catalog.catalog == LookupCatalog(categories: ["美妝"]))
         #expect(store.state.orders.presentation.destination?.edit?.draft.categories == ["美妝"])
         release.continuation.finish()
-        let catalogs: [LookupKind: LookupCatalog] = [
-            .orderSource: LookupCatalog(orderSources: ["香氛"], categories: ["美妝"]),
-            .category: LookupCatalog(categories: ["美妝", "香氛"]),
-            .paymentMethod: LookupCatalog(
-                categories: ["美妝"],
-                paymentMethods: [PaymentMethodInfo(name: "香氛", flags: .none)]
-            ),
-            .reconciliationStatus: LookupCatalog(
-                categories: ["美妝"],
-                reconciliationStatuses: ["香氛"]
-            ),
-        ]
         await RootFeatureTestSupport.receiveOptionAdditionResult(
             in: store,
             request: request,
             isStored: true,
-            expectedCatalog: try #require(catalogs[kind])
+            expectedCatalog: returnedCatalog
         )
         await store.receive(
             \.orders.rootRequest,
@@ -91,6 +96,7 @@ struct RootFeatureLookupCatalogAdditionsTests {
             case .orderSource:
                 $0.orders.presentation.destination?.modify(\.edit) {
                     $0.pickers.options.orderSources = ["香氛"]
+                    $0.pickers.options.orderSourceInfos = [.fixture(name: "香氛")]
                     $0.draft.orderSource = "香氛"
                 }
 
@@ -144,7 +150,7 @@ struct RootFeatureLookupCatalogAdditionsTests {
             }
             var iterator = release.stream.makeAsyncIterator()
             _ = await iterator.next()
-            throw .saveFailed(underlying: TestDependencies.makeUnderlyingError(message: "失敗"))
+            throw .saveFailed(underlying: TestErrors.makeUnderlyingError(message: "失敗"))
         }
         let messages: [LookupKind: LocalizedStringResource] = [
             .orderSource: "orders.general.message.orderSourceAdded",
@@ -152,7 +158,9 @@ struct RootFeatureLookupCatalogAdditionsTests {
             .paymentMethod: "orders.general.message.paymentMethodAdded",
             .reconciliationStatus: "orders.general.message.reconciliationStatusAdded",
         ]
-        let notice = OrdersFeatureTestSupport.failureNotice(try #require(messages[kind]))
+        let notice = OrdersPresentationFeatureTestSupport.failureNotice(
+            try #require(messages[kind])
+        )
         let request = LookupAdditionRequest(
             id: UUID(0),
             kind: kind,
@@ -162,11 +170,9 @@ struct RootFeatureLookupCatalogAdditionsTests {
         let store = TestStore(initialState: initial) {
             RootFeature()
         } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
             $0.lookupService.addItem = failingAdd
         }
-        let action = Self.optionAdditionAction(kind: kind, name: "香氛")
+        let action = optionAdditionAction(kind: kind, name: "香氛")
 
         // When
         await store.send(
@@ -201,7 +207,7 @@ struct RootFeatureLookupCatalogAdditionsTests {
     @Test
     func orders_失敗提示排隊中關閉表單_關閉動畫結束後呈現提示() async {
         // Given
-        let notice = OrdersFeatureTestSupport.failureNotice(
+        let notice = OrdersPresentationFeatureTestSupport.failureNotice(
             "orders.general.message.categoryAddedTry"
         )
         var initial = RootFeatureTestSupport.makeOptionAdditionRootState()
@@ -210,20 +216,17 @@ struct RootFeatureLookupCatalogAdditionsTests {
         initial.orders.presentation.queue.pendingNotice = notice
         let store = TestStore(initialState: initial) {
             RootFeature()
-        } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
         }
 
         // When
         await store.send(.orders(.view(.formSheetDismissed))) {
             $0.orders.presentation.queue.isFormClosing = false
             $0.orders.presentation.queue.pendingNotice = nil
-            $0.orders.presentation.destination = notice
+            $0.orders.presentation.notice = notice
         }
 
         // Then
-        #expect(store.state.orders.presentation.destination == notice)
+        #expect(store.state.orders.presentation.notice == notice)
         #expect(store.state.orders.presentation.queue.pendingNotice == nil)
         await store.finish()
     }
@@ -240,7 +243,7 @@ private extension RootFeatureLookupCatalogAdditionsTests {
     ///   - name: 使用者輸入的名稱
     ///   - flags: 付款方式旗標
     /// - Returns: 選擇器的新增事件
-    static func optionAdditionAction(
+    func optionAdditionAction(
         kind: LookupKind,
         name: String,
         flags: PaymentMethodFlags = .none

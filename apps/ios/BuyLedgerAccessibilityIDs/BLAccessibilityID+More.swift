@@ -36,6 +36,9 @@ extension BLAccessibilityID {
             /// 付款方式主檔
             case paymentMethods
 
+            /// 費用項目主檔
+            case feeItems
+
             /// 對帳狀態主檔
             case reconciliationStatuses
 
@@ -141,20 +144,26 @@ extension BLAccessibilityID {
         /// 國際運費輸入欄位
         static let internationalShippingField = "quote.internationalShippingField"
 
-        /// 刷卡手續費輸入欄位
-        static let cardFeeField = "quote.cardFeeField"
+        /// 國內運費輸入欄位
+        static let domesticShippingField = "quote.domesticShippingField"
 
-        /// 支付手續費輸入欄位
-        static let paymentFeeField = "quote.paymentFeeField"
+        /// 訂單來源選擇列
+        static let orderSourceRow = "quote.orderSourceRow"
 
-        /// 平台手續費輸入欄位
-        static let platformFeeField = "quote.platformFeeField"
+        /// 付款方式選擇列
+        static let paymentMethodRow = "quote.paymentMethodRow"
+
+        /// 加入費用按鈕
+        static let addFeeButton = "quote.addFeeButton"
 
         /// 目標毛利率輸入欄位
         static let targetMarginField = "quote.targetMarginField"
 
         /// 建議售價
         static let suggestedPriceValue = "quote.suggestedPriceValue"
+
+        /// 可用比例用盡時狀態橫幅中的說明文字
+        static let marginLimitMessage = "quote.marginLimitMessage"
 
         /// 報價試算狀態橫幅
         static let statusBanner = "quote.statusBanner"
@@ -167,6 +176,38 @@ extension BLAccessibilityID {
 
         /// 報價試算重新載入按鈕
         static let retryButton = "quote.retryButton"
+
+        /// 取得費用列的識別碼，以費用名稱識別
+        ///
+        /// - Parameter name: 費用名稱
+        /// - Returns: 對應費用列的 accessibility identifier
+        static func feeRow(_ name: String) -> String {
+            row("quote.feeRow", key: name)
+        }
+
+        /// 取得費用數值欄的識別碼，以費用名稱識別
+        ///
+        /// - Parameter name: 費用名稱
+        /// - Returns: 對應費用數值欄的 accessibility identifier
+        static func feeValueField(_ name: String) -> String {
+            row("quote.feeValueField", key: name)
+        }
+
+        /// 取得費用刪除按鈕的識別碼，以費用名稱識別
+        ///
+        /// - Parameter name: 費用名稱
+        /// - Returns: 對應費用刪除按鈕的 accessibility identifier
+        static func feeDeleteButton(_ name: String) -> String {
+            row("quote.feeDeleteButton", key: name)
+        }
+
+        /// 取得成本拆解列的識別碼，以成本明細種類的識別字串識別
+        ///
+        /// - Parameter identifier: 成本明細種類的識別字串，費用為 `fee:` 加費用名稱
+        /// - Returns: 對應成本拆解列的 accessibility identifier
+        static func breakdownRow(_ identifier: String) -> String {
+            row("quote.breakdownRow", key: identifier)
+        }
     }
 
     /// 設定頁
@@ -244,6 +285,10 @@ extension BLAccessibilityID {
         /// 付款方式編輯表單的捲動容器
         static let paymentMethodEditorRoot = "lookupManagement.paymentMethodEditor.root"
 
+        /// 付款方式無卡旗標
+        static let paymentMethodCardlessToggle =
+            "lookupManagement.paymentMethodEditor.cardlessToggle"
+
         /// 付款方式貨到付款旗標
         static let paymentMethodCashOnDeliveryToggle =
             "lookupManagement.paymentMethodEditor.cashOnDeliveryToggle"
@@ -281,6 +326,113 @@ extension BLAccessibilityID {
         /// - Returns: 重新命名操作按鈕的 accessibility identifier
         static func renameButton(_ name: String) -> String {
             BLAccessibilityID.row("lookupManagement.renameButton", key: name)
+        }
+    }
+
+    /// 費用項目編輯表單
+    enum FeeItemEdit {
+
+        /// 表單根
+        static let root = "feeItemEdit.root"
+
+        /// 名稱欄位
+        static let nameField = "feeItemEdit.nameField"
+
+        /// 算法選單
+        static let calculationPicker = "feeItemEdit.calculationPicker"
+
+        /// 比例基準選單
+        static let rateBasePicker = "feeItemEdit.rateBasePicker"
+
+        /// 尾數處理選單
+        static let roundingPicker = "feeItemEdit.roundingPicker"
+
+        /// 預設值欄位
+        static let valueField = "feeItemEdit.valueField"
+
+        /// 新訂單自動帶入開關
+        static let appliesToNewOrdersToggle = "feeItemEdit.appliesToNewOrdersToggle"
+
+        /// 送出被擋下的原因文字
+        static let problemMessage = "feeItemEdit.problemMessage"
+
+        /// 取消按鈕
+        static let cancelButton = "feeItemEdit.cancelButton"
+
+        /// 儲存按鈕
+        static let saveButton = "feeItemEdit.saveButton"
+    }
+
+    /// 訂單來源編輯表單
+    enum OrderSourceEdit {
+
+        /// 表單根
+        static let root = "orderSourceEdit.root"
+
+        /// 名稱欄位
+        static let nameField = "orderSourceEdit.nameField"
+
+        /// 新增訂單來源費用的按鈕
+        static let addFeeButton = "orderSourceEdit.addFeeButton"
+
+        /// 新增接受付款方式的按鈕
+        static let addAcceptedPaymentMethodButton = "orderSourceEdit.addAcceptedPaymentMethodButton"
+
+        /// 送出被擋下的原因文字
+        static let problemMessage = "orderSourceEdit.problemMessage"
+
+        /// 取消按鈕
+        static let cancelButton = "orderSourceEdit.cancelButton"
+
+        /// 儲存按鈕
+        static let saveButton = "orderSourceEdit.saveButton"
+
+        /// 取得自身費用第 N 列的費用項目選單識別碼
+        ///
+        /// - Parameter index: 自身費用的列序位，從 0 起算
+        /// - Returns: 該列費用項目選單的 accessibility identifier
+        static func feeItemPicker(index: Int) -> String {
+            BLAccessibilityID.indexed("orderSourceEdit.feeItemPicker", index: index)
+        }
+
+        /// 取得自身費用第 N 列的數值欄識別碼
+        ///
+        /// - Parameter index: 自身費用的列序位，從 0 起算
+        /// - Returns: 該列數值欄的 accessibility identifier
+        static func feeValueField(index: Int) -> String {
+            BLAccessibilityID.indexed("orderSourceEdit.feeValueField", index: index)
+        }
+
+        /// 取得第 N 個接受的付款方式區段的付款方式選單識別碼
+        ///
+        /// - Parameter index: 接受的付款方式序位，從 0 起算
+        /// - Returns: 該區段付款方式選單的 accessibility identifier
+        static func paymentMethodPicker(index: Int) -> String {
+            BLAccessibilityID.indexed("orderSourceEdit.paymentMethodPicker", index: index)
+        }
+
+        /// 取得第 N 個接受的付款方式區段的新增費用按鈕識別碼
+        ///
+        /// - Parameter index: 接受的付款方式序位，從 0 起算
+        /// - Returns: 該區段新增費用按鈕的 accessibility identifier
+        static func addPaymentFeeButton(index: Int) -> String {
+            BLAccessibilityID.indexed("orderSourceEdit.addPaymentFeeButton", index: index)
+        }
+
+        /// 取得付款方式費用第 N 列的費用項目選單識別碼
+        ///
+        /// - Parameter index: 依畫面順序把所有付款方式的費用列攤平後的序位，從 0 起算
+        /// - Returns: 該列費用項目選單的 accessibility identifier
+        static func paymentFeeItemPicker(index: Int) -> String {
+            BLAccessibilityID.indexed("orderSourceEdit.paymentFeeItemPicker", index: index)
+        }
+
+        /// 取得付款方式費用第 N 列的數值欄識別碼
+        ///
+        /// - Parameter index: 依畫面順序把所有付款方式的費用列攤平後的序位，從 0 起算
+        /// - Returns: 該列數值欄的 accessibility identifier
+        static func paymentFeeValueField(index: Int) -> String {
+            BLAccessibilityID.indexed("orderSourceEdit.paymentFeeValueField", index: index)
         }
     }
 }

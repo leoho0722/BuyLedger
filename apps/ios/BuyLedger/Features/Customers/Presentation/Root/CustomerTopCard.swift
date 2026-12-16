@@ -47,7 +47,9 @@ private extension CustomerTopCard {
 
     /// 頭像、名稱、分級與名次
     var header: some View {
-        HStack(spacing: BLSpacing.small) {
+        let tierTitle = CustomerTierTitleFormatStyle(locale: locale).format(customer.tier)
+
+        return HStack(spacing: BLSpacing.small) {
             // 姓名就在同一卡片內，頭像屬重複資訊；標為裝飾避免被朗讀兩次
             BLAvatar(
                 name: customer.name,
@@ -81,8 +83,8 @@ private extension CustomerTopCard {
                             defaultValue: "\(customer.orderCount)"
                         )
                     )
-                        .blTextStyle(.caption)
-                        .foregroundStyle(.blSecondaryLabel)
+                    .blTextStyle(.caption)
+                    .foregroundStyle(.blSecondaryLabel)
                 }
             }
 
@@ -96,7 +98,7 @@ private extension CustomerTopCard {
     var rankBadge: some View {
         let style = CustomerRankBadgeStyle.style(forRank: rank)
 
-        return Text(verbatim: CustomerFormatters.rankLabel(rank))
+        return Text(verbatim: "#\(rank)")
             .padding(.horizontal, BLSpacing.small)
             .padding(.vertical, 2)
             .font(BLTypographyStyle.caption.font.weight(.bold))
@@ -115,7 +117,7 @@ private extension CustomerTopCard {
                     .textCase(.uppercase)
 
                 // 金額由卡片的 `accessibilityValue` 朗讀，這裡隱藏避免重複
-                Text(BLFormatters.twd(customer.totalSpent, locale: locale))
+                Text(customer.totalSpent.formatted(.twd(locale: locale)))
                     .blTextStyle(.title3Bold)
                     .monospacedDigit()
                     .foregroundStyle(.blLabel)
@@ -130,21 +132,15 @@ private extension CustomerTopCard {
                     .foregroundStyle(.blSecondaryLabel)
                     .textCase(.uppercase)
 
-                Text(BLFormatters.shortDate(customer.lastOrderDate, locale: locale))
-                    .font(BLTypographyStyle.subhead.font.weight(.semibold))
-                    .foregroundStyle(.blLabel)
+                Text(
+                    customer.lastOrderDate.formatted(
+                        .dateTime.month(.defaultDigits).day(.defaultDigits).locale(locale)
+                    )
+                )
+                .font(BLTypographyStyle.subhead.font.weight(.semibold))
+                .foregroundStyle(.blLabel)
             }
         }
-    }
-}
-
-// MARK: - Private Method
-
-private extension CustomerTopCard {
-
-    /// 依 App 語言解析的客戶分級名稱
-    var tierTitle: String {
-        CustomerFormatters.tierTitle(customer.tier, locale: locale)
     }
 }
 

@@ -79,7 +79,7 @@ struct OrdersLoadStateTests {
     }
 
     /// 驗證載入失敗時停止載入、顯示失敗原因並回報失敗通知，`loadState` 解析為 `failed`
-    @Test
+    @Test(.dependencies(TestEnvironment.fixDateEnvironment))
     @MainActor
     func load_訂單載入失敗_顯示失敗原因() async {
         // Given
@@ -88,13 +88,10 @@ struct OrdersLoadStateTests {
             $0 = true
         }
         let error = PersistenceError.fetchFailed(
-            underlying: TestDependencies.makeUnderlyingError(message: "read")
+            underlying: TestErrors.makeUnderlyingError(message: "read")
         )
         let store = TestStore(initialState: initial) {
             OrdersFeature()
-        } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
         }
 
         // When
@@ -113,17 +110,15 @@ struct OrdersLoadStateTests {
     }
 
     /// 驗證根功能要求重新載入且讀取成功時，錯誤清除、訂單更新但不自動開啟詳情，`loadState` 為 `loaded`
-    @Test
+    @Test(.dependencies(TestEnvironment.fixDateEnvironment))
     @MainActor
     func rootRequest_重新載入成功_恢復訂單內容() async {
         // Given
         let order = LedgerOrder.fixture(id: "RETRY-1")
-        let initial = Self.makeRetryState()
+        let initial = makeRetryState()
         let store = TestStore(initialState: initial) {
             OrdersFeature()
         } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
             $0.orderService.fetchOrders = {
                 [order]
             }
@@ -161,7 +156,7 @@ struct OrdersLoadStateTests {
     /// 驗證已在失敗狀態時再收到相同的載入失敗，`errorMessage` 保留、`hasLoaded` 維持 `false`，且不自動重試
     ///
     /// - Note: `TestStore` 會要求測試接收每一個產生的 action，漏接的自動重試會使測試失敗
-    @Test
+    @Test(.dependencies(TestEnvironment.fixDateEnvironment))
     @MainActor
     func load_重複載入失敗_維持失敗狀態() async {
         // Given
@@ -170,13 +165,10 @@ struct OrdersLoadStateTests {
             $0 = "orders.general.message.ordersLoadedTry"
         }
         let error = PersistenceError.fetchFailed(
-            underlying: TestDependencies.makeUnderlyingError(message: "read")
+            underlying: TestErrors.makeUnderlyingError(message: "read")
         )
         let store = TestStore(initialState: initial) {
             OrdersFeature()
-        } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
         }
 
         // When
@@ -190,7 +182,7 @@ struct OrdersLoadStateTests {
     }
 
     /// 驗證失敗後根功能要求重新載入時只讀取一次，更新訂單但不自動開啟詳情，`loadState` 為 `loaded`
-    @Test
+    @Test(.dependencies(TestEnvironment.fixDateEnvironment))
     @MainActor
     func rootRequest_失敗後切回訂單分頁_重讀並顯示訂單() async {
         // Given
@@ -204,17 +196,15 @@ struct OrdersLoadStateTests {
             var iterator = responses.stream.makeAsyncIterator()
             guard let result = await iterator.next() else {
                 throw .fetchFailed(
-                    underlying: TestDependencies.makeUnderlyingError(message: "stream ended")
+                    underlying: TestErrors.makeUnderlyingError(message: "stream ended")
                 )
             }
             return try result.get()
         }
-        let initial = Self.makeRetryState()
+        let initial = makeRetryState()
         let store = TestStore(initialState: initial) {
             OrdersFeature()
         } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
             $0.orderService.fetchOrders = fetch
         }
 
@@ -258,7 +248,7 @@ private extension OrdersLoadStateTests {
     /// 建立已有載入錯誤的重試初值，供 `TestStore` 的重新載入測試使用
     ///
     /// - Returns: 尚未載入且含錯誤訊息的訂單分頁狀態
-    static func makeRetryState() -> OrdersFeature.State {
+    func makeRetryState() -> OrdersFeature.State {
         let state = OrdersFeature.State()
         state.load.$errorMessage.withLock {
             $0 = "orders.general.message.ordersLoadedTry"

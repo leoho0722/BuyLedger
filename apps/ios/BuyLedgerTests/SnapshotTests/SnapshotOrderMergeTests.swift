@@ -27,38 +27,36 @@ struct SnapshotOrderMergeTests {
     /// - Note: 在 key window 繪製，否則導覽列標題與搜尋欄會畫成近乎白色
     @Test
     func orderMergeCandidateSheet_有可合併訂單_顯示候選清單() {
-        TestDependencies.withFixedNow {
-            // Given
-            let primary = Self.makeMergeOrder(id: "merge-0001", date: TestDependencies.fixedNow)
-            let state = Self.makeMergeState(
-                primary: primary,
-                orders: [
-                    primary,
-                    Self.makeMergeOrder(id: "merge-0002", date: TestDependencies.fixedNow),
-                    Self.makeMergeOrder(
-                        id: "merge-0003",
-                        date: TestDependencies.fixedNow.addingTimeInterval(-86_400)
-                    ),
-                    Self.makeMergeOrder(
-                        id: "merge-0004",
-                        customerName: "其他客戶",
-                        date: TestDependencies.fixedNow
-                    ),
-                ]
-            )
+        // Given
+        let primary = Self.makeMergeOrder(id: "merge-0001", date: TestEnvironment.fixedNow)
+        let state = Self.makeMergeState(
+            primary: primary,
+            orders: [
+                primary,
+                Self.makeMergeOrder(id: "merge-0002", date: TestEnvironment.fixedNow),
+                Self.makeMergeOrder(
+                    id: "merge-0003",
+                    date: TestEnvironment.fixedNow.addingTimeInterval(-86_400)
+                ),
+                Self.makeMergeOrder(
+                    id: "merge-0004",
+                    customerName: "其他客戶",
+                    date: TestEnvironment.fixedNow
+                ),
+            ]
+        )
 
-            // When
-            let view = OrderMergeCandidateSheet(
-                store: Store(initialState: state) {
-                    EmptyReducer()
-                }
-            )
-                .environment(\.locale, AppLanguage.traditionalChinese.locale)
-                .frame(width: 393, height: 852)
+        // When
+        let view = OrderMergeCandidateSheet(
+            store: Store(initialState: state) {
+                EmptyReducer()
+            }
+        )
+            .environment(\.locale, AppLanguage.traditionalChinese.locale)
+            .frame(width: 393, height: 852)
 
-            // Then
-            assertSnapshot(of: view, as: .image(drawHierarchyInKeyWindow: true))
-        }
+        // Then
+        assertSnapshot(of: view, as: .image(drawHierarchyInKeyWindow: true))
     }
 
     /// 驗證合併候選 sheet 沒有任何可合併的候選時，顯示空狀態與說明文字，不顯示清單，畫面符合基準圖
@@ -70,23 +68,21 @@ struct SnapshotOrderMergeTests {
     /// - Note: 與有候選的情境一樣在 key window 繪製
     @Test
     func orderMergeCandidateSheet_無可合併訂單_顯示空狀態() {
-        TestDependencies.withFixedNow {
-            // Given
-            let primary = Self.makeMergeOrder(id: "merge-0001", date: TestDependencies.fixedNow)
-            let state = Self.makeMergeState(primary: primary, orders: [primary])
+        // Given
+        let primary = Self.makeMergeOrder(id: "merge-0001", date: TestEnvironment.fixedNow)
+        let state = Self.makeMergeState(primary: primary, orders: [primary])
 
-            // When
-            let view = OrderMergeCandidateSheet(
-                store: Store(initialState: state) {
-                    EmptyReducer()
-                }
-            )
-                .environment(\.locale, AppLanguage.traditionalChinese.locale)
-                .frame(width: 393, height: 852)
+        // When
+        let view = OrderMergeCandidateSheet(
+            store: Store(initialState: state) {
+                EmptyReducer()
+            }
+        )
+            .environment(\.locale, AppLanguage.traditionalChinese.locale)
+            .frame(width: 393, height: 852)
 
-            // Then
-            assertSnapshot(of: view, as: .image(drawHierarchyInKeyWindow: true))
-        }
+        // Then
+        assertSnapshot(of: view, as: .image(drawHierarchyInKeyWindow: true))
     }
 
     /// 驗證合併照片挑選步驟收到七張照片且已選滿五張上限時，說明列出總數與上限，已選格顯示彩色勾號，畫面符合基準圖
@@ -100,29 +96,27 @@ struct SnapshotOrderMergeTests {
     /// - Note: 尺寸為 iPhone 直向 393 × 852
     @Test
     func mergePhotoPickerSheet_七張照片選滿上限_顯示已選與未選照片() throws {
-        try TestDependencies.withFixedNow {
-            // Given
-            let primary = Self.makeMergeOrder(id: "merge-0001", date: TestDependencies.fixedNow)
-            var state = Self.makeMergeState(primary: primary, orders: [primary])
-            state.combinedPhotos = try Self.makeMergePhotos(count: 7)
-            state.selectedPhotoIndices = [0, 1, 2, 3, 4]
+        // Given
+        let primary = Self.makeMergeOrder(id: "merge-0001", date: TestEnvironment.fixedNow)
+        var state = Self.makeMergeState(primary: primary, orders: [primary])
+        state.combinedPhotos = try Self.makeMergePhotos(count: 7)
+        state.selectedPhotoIndices = [0, 1, 2, 3, 4]
 
-            // When
-            let view = NavigationStack {
-                MergePhotoPickerSheet(
-                    store: Store(initialState: state) {
-                        EmptyReducer()
-                    }
-                )
-                .navigationTitle(Text("orders.merge.label.keepPhotos"))
-                .navigationBarTitleDisplayMode(.inline)
-            }
-                .environment(\.locale, AppLanguage.traditionalChinese.locale)
-                .frame(width: 393, height: 852)
-
-            // Then
-            assertSnapshot(of: view, as: .image)
+        // When
+        let view = NavigationStack {
+            MergePhotoPickerSheet(
+                store: Store(initialState: state) {
+                    EmptyReducer()
+                }
+            )
+            .navigationTitle(Text("orders.merge.label.keepPhotos"))
+            .navigationBarTitleDisplayMode(.inline)
         }
+            .environment(\.locale, AppLanguage.traditionalChinese.locale)
+            .frame(width: 393, height: 852)
+
+        // Then
+        assertSnapshot(of: view, as: .image)
     }
 
     /// 驗證合併照片挑選步驟只保留部分照片時，未選取的格子降低透明度並以空心圓標示，畫面符合基準圖
@@ -136,29 +130,27 @@ struct SnapshotOrderMergeTests {
     /// - Note: 照片與滿額測試相同
     @Test
     func mergePhotoPickerSheet_七張照片只選部分_顯示未選取照片() throws {
-        try TestDependencies.withFixedNow {
-            // Given
-            let primary = Self.makeMergeOrder(id: "merge-0001", date: TestDependencies.fixedNow)
-            var state = Self.makeMergeState(primary: primary, orders: [primary])
-            state.combinedPhotos = try Self.makeMergePhotos(count: 7)
-            state.selectedPhotoIndices = [0, 2, 4]
+        // Given
+        let primary = Self.makeMergeOrder(id: "merge-0001", date: TestEnvironment.fixedNow)
+        var state = Self.makeMergeState(primary: primary, orders: [primary])
+        state.combinedPhotos = try Self.makeMergePhotos(count: 7)
+        state.selectedPhotoIndices = [0, 2, 4]
 
-            // When
-            let view = NavigationStack {
-                MergePhotoPickerSheet(
-                    store: Store(initialState: state) {
-                        EmptyReducer()
-                    }
-                )
-                .navigationTitle(Text("orders.merge.label.keepPhotos"))
-                .navigationBarTitleDisplayMode(.inline)
-            }
-                .environment(\.locale, AppLanguage.traditionalChinese.locale)
-                .frame(width: 393, height: 852)
-
-            // Then
-            assertSnapshot(of: view, as: .image)
+        // When
+        let view = NavigationStack {
+            MergePhotoPickerSheet(
+                store: Store(initialState: state) {
+                    EmptyReducer()
+                }
+            )
+            .navigationTitle(Text("orders.merge.label.keepPhotos"))
+            .navigationBarTitleDisplayMode(.inline)
         }
+            .environment(\.locale, AppLanguage.traditionalChinese.locale)
+            .frame(width: 393, height: 852)
+
+        // Then
+        assertSnapshot(of: view, as: .image)
     }
 }
 
@@ -204,8 +196,8 @@ private extension SnapshotOrderMergeTests {
                 primary: primary,
                 orders: orders,
                 dateContext: OrderDateContext(
-                    now: TestDependencies.fixedNow,
-                    calendar: TestDependencies.fixedCalendar
+                    now: TestEnvironment.fixedNow,
+                    calendar: TestEnvironment.fixedCalendar()
                 )
             )
         }

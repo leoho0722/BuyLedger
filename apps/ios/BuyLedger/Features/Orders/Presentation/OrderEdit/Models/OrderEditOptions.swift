@@ -30,6 +30,12 @@ struct OrderEditOptions: Equatable, Sendable {
     /// 啟動時載入的幣別代碼清單
     var currencyCodes: [CurrencyCode]
 
+    /// 費用項目主檔，供新訂單帶入自動帶入的項目，以及其他成本區加入尚未在清單內的項目
+    var feeItems: [FeeItemInfo]
+
+    /// 訂單來源主檔設定，含各來源的費用與接受的付款方式
+    var orderSourceInfos: [OrderSourceInfo]
+
     /// 表單完整時間使用的注入行事曆
     var calendar: Calendar
 
@@ -44,6 +50,8 @@ struct OrderEditOptions: Equatable, Sendable {
     ///   - reconciliationStatuses: 可選對帳狀態
     ///   - campaigns: 可選開團名稱
     ///   - currencyCodes: 可選幣別代碼；空清單保留表單的常用幣別退回行為
+    ///   - feeItems: 費用項目主檔
+    ///   - orderSourceInfos: 訂單來源主檔設定
     ///   - calendar: 完整時間使用的行事曆
     init(
         orderSources: [String] = [],
@@ -52,6 +60,8 @@ struct OrderEditOptions: Equatable, Sendable {
         reconciliationStatuses: [String] = [],
         campaigns: [String] = [],
         currencyCodes: [CurrencyCode] = [],
+        feeItems: [FeeItemInfo] = [],
+        orderSourceInfos: [OrderSourceInfo] = [],
         calendar: Calendar
     ) {
         self.orderSources = orderSources
@@ -60,6 +70,8 @@ struct OrderEditOptions: Equatable, Sendable {
         self.reconciliationStatuses = reconciliationStatuses
         self.campaigns = campaigns
         self.currencyCodes = currencyCodes
+        self.feeItems = feeItems
+        self.orderSourceInfos = orderSourceInfos
         self.calendar = calendar
     }
 }
@@ -80,12 +92,12 @@ extension OrderEditOptions {
 
 extension OrderEditOptions {
 
-    /// 將已落盤的主檔選項加入清單，同名付款方式覆寫旗標，其餘名稱去重並自然排序
+    /// 將已落盤的主檔名稱加入訂單來源、商品類別或對帳狀態清單，去重並自然排序
     ///
     /// - Parameter request: 已成功落盤且名稱已整理的主檔新增請求
+    /// - Note: 付款方式與旗標、訂單來源接受的付款方式由主檔目錄整份替換，這裡不處理
     mutating func applyAddition(_ request: LookupAdditionRequest) {
         let trimmed = request.addition.name
-        let flags = request.addition.flags
         switch request.kind {
         case .orderSource:
             Self.append(trimmed, to: &orderSources)
@@ -94,15 +106,7 @@ extension OrderEditOptions {
             Self.append(trimmed, to: &categories)
 
         case .paymentMethod:
-            if let index = paymentMethods.firstIndex(where: { $0.name == trimmed }) {
-                paymentMethods[index] = PaymentMethodInfo(name: trimmed, flags: flags)
-            } else {
-                var updated = paymentMethods
-                updated.append(PaymentMethodInfo(name: trimmed, flags: flags))
-                paymentMethods = updated.sorted { lhs, rhs in
-                    lhs.name.localizedStandardCompare(rhs.name) == .orderedAscending
-                }
-            }
+            break
 
         case .reconciliationStatus:
             Self.append(trimmed, to: &reconciliationStatuses)

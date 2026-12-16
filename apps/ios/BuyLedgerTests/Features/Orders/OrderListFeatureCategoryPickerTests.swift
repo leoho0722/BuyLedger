@@ -12,6 +12,7 @@ import Testing
 
 /// `OrderListFeature` 的單元測試，以 TestStore 逐步驗證類別選擇器目的地的開啟與互斥行為
 @MainActor
+@Suite(.dependencies(TestEnvironment.fixDateEnvironment))
 struct OrderListFeatureCategoryPickerTests {
 
     /// 驗證日期脈絡尚未記錄時按下類別，先以注入的時間補上日期脈絡再建立選擇器，選擇器的暫存集合複製已套用的 snacks
@@ -24,14 +25,11 @@ struct OrderListFeatureCategoryPickerTests {
         )
         state.selectedCategories = ["snacks"]
         let context = OrderDateContext(
-            now: TestDependencies.fixedNow,
-            calendar: TestDependencies.fixedCalendar
+            now: TestEnvironment.fixedNow,
+            calendar: TestEnvironment.fixedCalendar()
         )
         let store = TestStore(initialState: state) {
             OrderListFeature()
-        } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
         }
         var picker = OrderCategoryPickerFeatureTestSupport.makeState(for: state)
         picker.dateContext = context
@@ -51,6 +49,35 @@ struct OrderListFeatureCategoryPickerTests {
         #expect(store.state.destination?.categoryPicker?.groupExpansion.expandedKinds == [.closed])
     }
 
+    /// 驗證清單殘留搜尋文字時按下類別，選擇器的暫存與已提交類別都是已套用的美妝，搜尋文字為空，日期脈絡沿用清單，且不開啟篩選面板
+    @Test
+    func categoryPickerTapped_清單殘留搜尋文字_選擇器搜尋文字為空() async {
+        // Given
+        var state = OrderListFeatureTestSupport.makeState()
+        state.selectedCategories = ["美妝"]
+        state.searchText = "殘留文字"
+        let context = OrderDateContext(
+            now: TestEnvironment.fixedNow,
+            calendar: TestEnvironment.fixedCalendar()
+        )
+        let picker = OrderCategoryPickerFeatureTestSupport.makeState(for: state)
+        let store = TestStore(initialState: state) {
+            OrderListFeature()
+        }
+
+        // When
+        await store.send(.view(.categoryPickerTapped)) {
+            $0.destination = .categoryPicker(picker)
+        }
+
+        // Then
+        #expect(store.state.destination?.categoryPicker?.pendingCategories == ["美妝"])
+        #expect(store.state.destination?.categoryPicker?.committedCategories == ["美妝"])
+        #expect(store.state.destination?.categoryPicker?.searchText == "")
+        #expect(store.state.destination?.categoryPicker?.dateContext == context)
+        #expect(store.state.destination?.filterSheet == nil)
+    }
+
     /// 驗證篩選面板已開啟時按下類別，選擇器取代篩選面板成為唯一的目的地，暫存集合沿用已套用的 beauty
     @Test
     func categoryPickerTapped_篩選面板已開啟_切換為互斥類別目的地() async {
@@ -63,9 +90,6 @@ struct OrderListFeatureCategoryPickerTests {
         picker.groupExpansion = OrderCategoryGroups.Expansion(expandedKinds: [])
         let store = TestStore(initialState: state) {
             OrderListFeature()
-        } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
         }
 
         // When
@@ -95,9 +119,6 @@ struct OrderListFeatureCategoryPickerTests {
         filter.categoryGroupExpansion = OrderCategoryGroups.Expansion(expandedKinds: [])
         let store = TestStore(initialState: state) {
             OrderListFeature()
-        } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
         }
 
         // When
@@ -130,9 +151,6 @@ struct OrderListFeatureCategoryPickerTests {
         picker.groupExpansion = OrderCategoryGroups.Expansion(expandedKinds: [.closed])
         let store = TestStore(initialState: state) {
             OrderListFeature()
-        } withDependencies: {
-            $0.date = .constant(TestDependencies.fixedNow)
-            $0.calendar = TestDependencies.fixedCalendar
         }
 
         // When

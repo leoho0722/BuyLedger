@@ -6,6 +6,7 @@
 //
 
 import ComposableArchitecture
+import Foundation
 
 @testable import BuyLedger
 
@@ -15,6 +16,24 @@ enum OrderFilterFeatureTestSupport {}
 // MARK: - Internal Method
 
 extension OrderFilterFeatureTestSupport {
+
+    /// 建立捨棄篩選變更的確認 alert
+    ///
+    /// - Returns: 捨棄前顯示的確認 alert
+    static func discardAlert() -> AlertState<OrderFilterFeature.Destination.Alert> {
+        AlertState {
+            TextState("orders.list.label.discardChanges")
+        } actions: {
+            ButtonState(role: .destructive, action: .discard) {
+                TextState("orders.list.label.discardChanges")
+            }
+            ButtonState(role: .cancel) {
+                TextState("orders.list.label.keepEditing")
+            }
+        } message: {
+            TextState("orders.list.message.filtersHaveApplied")
+        }
+    }
 
     /// 建立沒有訂單的篩選面板初始狀態，可指定可用類別與已套用的篩選
     ///
@@ -32,8 +51,8 @@ extension OrderFilterFeatureTestSupport {
             lookupCatalog: SharedReader(value: LookupCatalog(categories: categories)),
             committedFilterSelection: committedFilterSelection,
             dateContext: OrderDateContext(
-                now: TestDependencies.fixedNow,
-                calendar: TestDependencies.fixedCalendar
+                now: TestEnvironment.fixedNow,
+                calendar: TestEnvironment.fixedCalendar()
             )
         )
     }
@@ -50,8 +69,8 @@ extension OrderFilterFeatureTestSupport {
             committedFilterSelection: state.committedFilterSelection,
             dateContext: state.dateContext
                 ?? OrderDateContext(
-                    now: TestDependencies.fixedNow,
-                    calendar: TestDependencies.fixedCalendar
+                    now: TestEnvironment.fixedNow,
+                    calendar: TestEnvironment.fixedCalendar()
                 )
         )
     }
@@ -80,7 +99,7 @@ extension OrderFilterFeatureTestSupport {
                     Campaign.fixture(
                         id: "spring",
                         name: "春季團",
-                        closeDate: TestDependencies.fixedNow
+                        closeDate: TestEnvironment.fixedNow
                     ),
                     Campaign.fixture(id: "winter", name: "冬季團", status: .closed),
                 ]),
@@ -89,8 +108,8 @@ extension OrderFilterFeatureTestSupport {
             ),
             committedFilterSelection: selection,
             dateContext: OrderDateContext(
-                now: TestDependencies.fixedNow,
-                calendar: TestDependencies.fixedCalendar
+                now: TestEnvironment.fixedNow,
+                calendar: TestEnvironment.fixedCalendar()
             )
         )
     }
