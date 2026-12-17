@@ -89,7 +89,7 @@ paths:
 - **App target 內 `default: return .none` 恆為 0**：`default:` 與 `return .none` 之間隔空白、換行或行尾註解也會命中；不得用其他迂迴寫法規避 (如 `return Effect.none`)。
 - **App target 的字串內插中，名稱或成員名稱含 `url`／`request` (不分大小寫) 的運算式恆為 0**：涵蓋 `\(endpoint.url)` 這類成員存取，這是憑證外洩契約的守門。
     - 屬子字串比對，先存成不含 `url`／`request` 名稱的區域變數再內插等迂迴寫法抓不到，仍要人工複核。
-- **`BuyLedgerTests/` 中 `SnapshotTests/` 以外的檔案不建立 `Store`**：比對 `Store(`、`Store<…>(`、`StoreOf<…>(` 的呼叫，前面不可緊接字母、數字、底線或 `.`，因此不會命中 `TestStore(` 與 `seedV15Store(`；泛型參數內可再含一層 `<…>`。
+- **`BuyLedgerTests/` 中 `SnapshotTests/` 以外的檔案不建立 `Store`**：比對 `Store(`、`Store<…>(`、`StoreOf<…>(` 的呼叫，前面不可緊接字母、數字、底線或 `.`，因此不會命中 `TestStore(` 與 `seedV16Store(`；泛型參數內可再含一層 `<…>`。
     - 以 `.init` 搭型別標註、經 typealias 或透過變數傳入的建立方式比對不到，改動這類程式時要人工複核。Feature 測試一律用 `TestStore`，見上方「TCA TestStore」。
 
 ## 完整回歸

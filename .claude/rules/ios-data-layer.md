@@ -93,16 +93,24 @@ paths:
 - **top-level `@Model` 要改形狀時，每個引用它的保留版本 (含 floor) 先各自凍結一份內嵌 shadow，不只上一版**：target 的 `models` 引用 top-level `@Model`，沒改過形狀的型別可由多個版本共用 top-level (各版本引用的是 shadow 還是 top-level 看 `BuyLedgerSchema.swift` 各版本的 `models`；`SchemaShapeGuardTests` 的字面值在兩者形狀相同時一樣，分不出來)；直接改 top-level 會破壞仍引用它的舊版指紋、導致遷移失敗。
     - 凍結後檢查在該版本 context 內執行的遷移程式 (`BuyLedgerMigrationPlan.stages` 的 closure 與 `Core/Persistence/Database/` 的遷移專用 Records)，對該型別的引用改成該版本的 shadow：只用到型別名稱的引用 (`FetchDescriptor<X>`、`X(name:)`) 改形狀後照樣編得過，形狀守門也不檢查這裡。
     - shadow 的 doc 寫明凍結原因，並註明 runtime 不讀寫 (或勿新增讀寫)，不保留已移除機制的描述。
-    - shadow 不以 domain 型別建立 (V15、V16 的 `OrderRecord` 以原始值初始化，不接 `LedgerOrder`)：domain 型別之後增刪欄位時，凍結的 shadow 不必跟著改。
+    - shadow 不以 domain 型別建立 (V16 至 V18 的 `OrderRecord` shadow 都以原始值初始化，不接 `LedgerOrder`)：domain 型別之後增刪欄位時，凍結的 shadow 不必跟著改。
 - **保留版本的形狀由 `SchemaShapeGuardTests` 以字面值鎖住** (屬性名稱、型別、optional、屬性選項、屬性預設值、`indices`、`uniquenessConstraints` 與 `entityVersionHashesByName`)：轉紅代表某個保留版本的指紋變了，改回原形狀或先凍結 shadow，不改字面值；只有新增版本時才為該版本補一組字面值。
 - **遷移方式依改動類型選擇**：
-    - 加欄位、加表、丟棄零列 entity、加索引 (`#Index`) → `.lightweight`；改既有欄位型別 → `.custom` dump-and-restore。
-    - 改欄位名 → `@Attribute(originalName:)` (lightweight，底層欄位名不變)。
-    - 改 `@Model` 類別名 → `.custom`：SwiftData 沒有 entity 級 originalName；凍結舊 shadow 後在 `willMigrate` 讀舊 entity 暫存 (`nonisolated(unsafe) static`)、`didMigrate` 寫新 entity。
+    - 加欄位、加表、丟棄零列 entity、加索引 (`#Index`) → `.lightweight`。
+    - 改欄位名 → `@Attribute(originalName:)` (lightweight，底層欄位名不變)。計畫內已沒有執行欄位改名的階段，下次使用先以落地 store 測試確認；V16 至 V18 的 `OrderRecord` shadow 與 top-level `OrderRecord` 的 `originalName: "verificationStatus"` 屬於凍結形狀 (`SchemaShapeGuardTests` 的字面值鎖住)，不是殘留，不可刪。
+    - 改既有欄位型別 → 新型別放新名稱的新欄位，與舊欄位並存一個版本，再依下面兩條搬值並在下一版移除舊欄位：新欄位的值由既有資料列算出走「回填衍生資料」，離開並存版本時還要讀舊欄位走「移除欄位且要讀舊欄位」。費率遷移是實例 (V18 並存、V19 移除)。同名欄位不能一步改型別：同一個版本放不下新舊兩種型別，單一 `.custom` 階段只能經記憶體搬值；要保留原名時先以新名稱並存搬值、移除舊欄位，之後再以 `@Attribute(originalName:)` 改回原名。
+    - 改 `@Model` 類別名 → SwiftData 沒有 entity 級 originalName，新舊 entity 要並存：新增並存版本，`models` 同時列新舊 entity (加表)；離開並存版本的階段在 `willMigrate` 以遷移專用 Records 補上新 entity 缺的列、`save()`，確認新 entity 已持有舊列的值後才刪舊列，同一階段的目標版本不再列舊 entity (丟棄已清空的舊 entity)。專案內沒有這類遷移的實例：進入並存版本的階段能否用 `.lightweight` 以落地 store 測試判定 (並存版本的發版條件見下方「搬移既有值」)，驗收項目見 `/swiftdata-schema-migration` 的「需要搬移值時」。
     - 新欄位的值要由既有資料列算出 (回填衍生資料) → `.custom`，只用 `didMigrate`：lightweight 補不了。回填計算寫成遷移專用 Records 的 private 純函式 (如 `FeeBackfillRecords`，放 `Core/Persistence/`)，輸入輸出只用原始值與持久層自有 struct、名稱與列舉原始值寫字面值，不引用會演進的 domain 型別；寫回抽成只補空的函式 (如 `FeeBackfillRecords.fillMissing(in:)`)，重跑不覆寫既有資料，補救重跑共用同一個函式。
     - 移除欄位、且遷移時要讀被移除的欄位 (如補救未完成的回填) → `.custom`，這類工作放 `willMigrate`：此時 context 仍是上一版形狀，`didMigrate` 時欄位已移除。讀寫被移除欄位的遷移專用 Records 改引用上一版凍結的 shadow (如 `FeeBackfillRecords` 引用 `BuyLedgerSchemaV18.OrderRecord`)：引用 top-level 會在 target 移除欄位後編不過，而引用的型別仍是 top-level 時，之後改它的形狀編譯器不會提醒。證據是 `SchemaMigrationTests` 的 V18 → V19 落地 store 測試。不需要讀舊欄位的單純移除沒有實測，先以落地 store 測試判定 `.lightweight` 是否足夠。
     - stage 種類拿不準時，用 `SchemaMigrationTests` 的落地 store 遷移測試判定，不憑文件推測。
-    - 落地 store 測試要把舊 store 遷移到中間版本時，用只到該版本的測試專用計畫 (`BuyLedgerMigrationPlan` 的 `schemas`／`stages` 前綴，見 `SchemaMigrationTests` 的 `MigrationPlanThroughV16`)：已觀察到計畫在該版本之後還有 `.custom` 階段時，以完整計畫遷移到中間版本會丟 `loadIssueModelContainer`。store 已在該版本時，完整計畫開得起來 (`SchemaMigrationTests.schemas_V16資料庫以V16開啟_讀回陣列欄位對帳狀態與照片()`)。
+    - 落地 store 測試要把舊 store 遷移到中間版本時，用只到該版本的測試專用計畫 (`BuyLedgerMigrationPlan` 的 `schemas`／`stages` 前綴，見 `SchemaMigrationTests` 的 `MigrationPlanThroughV17`)：已觀察到計畫在該版本之後還有 `.custom` 階段時，以完整計畫遷移到中間版本會丟 `loadIssueModelContainer`。store 已在要開啟的版本時，完整計畫開得起來 (`SchemaMigrationTests.schemas_V16資料庫以V16開啟_讀回陣列欄位對帳狀態與照片()`)。
+- **搬移既有值 (改 `@Model` 類別名、改欄位的表示方式) 時，值全程留在資料庫，不放在記憶體**：新舊形式先在一個並存版本共存，搬值的寫入只補新形式還沒有的部分，舊形式由離開並存版本的階段移除。
+    - 不把值放進可變 `static` 或其他行程級儲存，再跨 closure 或跨階段取用，也不採「讀進記憶體並刪舊列、之後再寫回」的作法：中途失敗時舊列已丟棄、記憶體隨行程消失，值無從找回；留在資料庫，重跑才能從還在的值接續。
+    - 只補缺是重跑安全的前提：中斷後重跑既不丟值也不重複 (寫回函式的寫法見上方「回填衍生資料」)。「搬移未完成」怎麼判定、以什麼鍵比對新形式已有的值 (資料表沒有唯一性約束，同名重複列要先決定處置)，寫進引入該遷移的需求。
+    - 並存版本的編號：在鏈尾新增時取下一個整數 (V18 即是)；只有要補插在已發布的整數版本之間時才用次版號，型別名不用底線。
+    - 並存版本與移除舊形式的版本同一次發版，沒有 App 停在並存版本 (V18 與 V19 即是，沒有發行版以 V18 為 target)：補值至少在離開階段的 `willMigrate` 做一次；進入階段也回填時 (V18 在開發期間是 target，所以 V17 → V18 也回填)，離開階段的「未完成」判定只在並存版本不單獨發版時成立 (V18 → V19 以「沒有任何費用項目」判定)。
+    - 並存版本要單獨發版、讓 App 停在並存版本執行的作法沒有實例：只補缺會把使用者在並存版本刪掉的值補回來，動手前先決定怎麼分辨「還沒搬」與「使用者改掉或刪掉」，以及停留期間的寫入以新舊哪一邊為準。
+    - 費率遷移是現存實例：V18 同時持有舊費率欄位與費用項目，回填只補沒有費用項目的訂單與訂單來源，V18 → V19 在移除舊費率欄位前先以仍在資料庫的費率補完中斷的回填。
 - **加索引不需凍結 shadow，但證據只涵蓋「單一 `String` 欄位的單欄 `#Index`、不拉新版本」** (`SchemaMigrationTests.init_同版本schema加單欄索引_直接開啟並保留資料()`)：複合索引、非 `String` 欄位、伴隨拉新版本的索引調整要另補落地 store 測試。
     - 「store 開得起來」不能證明指紋沒變：SwiftData 會為未登記的改動自動推導輕量遷移。
     - `OrderRecord` 現有的 `Date` 欄位索引超出上述證據，由 `SchemaMigrationTests` 的兩條落地 store 遷移測試守住。
@@ -115,7 +123,7 @@ paths:
 - **落盤 enum (`OrderStatus`、`CustomerTier`、`CampaignStatus`、`PaymentReceiptStatus`，以及以原始字串存進費用 struct 與 `FeeItemRecord` 的 `FeeCalculation`、`FeeRateBase`、`FeeRounding`、`FeeEntryOrigin`) 新增 case 只更新 `PersistedValueShapeTests` 的字面值**：`OrderStatus`、`CustomerTier` 內嵌於 `OrderRecord`，改名或移除 raw value 比照內嵌 struct 的刻意變更處理；費用列舉改名或移除 raw value 會讓既有資料列轉不回 enum，需要遷移。
 - **新的內嵌值型別要在同一個 change 加進 `PersistedValueShapeTests`**：該測試鎖住內嵌 struct 的編碼鍵與 stored property 列表、落盤 enum 的 raw value 與內建幣別代碼；形狀改變時失敗訊息指回本檔。
 - **移除舊版本會抬高 floor，單向不可逆**：停在低於新 floor 的 store 會失去遷移路徑 (啟動時保留原始檔案並顯示阻斷式復原畫面)。
-    - 只在確定沒有 store 停在被移除版本時才可移除；上架後這個前提幾乎不成立，要保留完整版本鏈。
+    - 只在確定沒有 store 停在被移除版本時才可移除，這個前提由使用者確認：提議前列出被移除版本最後作為 target 的發行版與日期、保留它的維護成本；agent 不自行認定前提成立，也不預設不可行。
     - 「已在 target 就安全」是單一裝置的結論，建立在 CloudKit `.disabled` 上；啟用同步前要重新評估。
 - **store 開不起來時保留檔案、退到 in-memory 並阻斷正常介面**：恢復資料要補正確的 migration stage，或經使用者確認後搬移 store 改用空白資料庫 (`PersistenceFailureFeature`)。
     - 搬移走 `PersistenceRecoveryService.quarantineStore`，由 `BuyLedgerDatabase.quarantineStore()` 依建立時給定的 `StoreLocation` 處理 (production 為 `.applicationSupport`)，不從 container 推斷：降級後 container 是 in-memory，仍要能隔離磁碟上的 store。

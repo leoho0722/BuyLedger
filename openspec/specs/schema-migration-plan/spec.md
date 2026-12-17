@@ -42,16 +42,11 @@ The stage kind bridging a version pair SHALL be chosen on the evidence of an on-
 - **WHEN** a store written at the floor version contains order records and their related master data
 - **THEN** after opening with the plan, all order records and their fields remain intact at the target version
 
-##### Example: an order and its master data survive V15 to V19 migration
+##### Example: an order and its master data survive V16 to V19 migration
 
-- **GIVEN** an on-disk store at the floor version (V15) containing 1 order record with a customer, two categories, two campaign names, two merged source IDs, the reconciliation status "對帳成功" and one photo, plus the order sources "蝦皮" and "IG" and the payment methods "無卡" (cardless), "匯款" (bank transfer), "信用卡" (no flags) and "貨到付款" (cash on delivery)
+- **GIVEN** an on-disk store at the floor version (V16) containing 1 order record with a customer, two categories, two campaign names, two merged source IDs, the reconciliation status "對帳成功" and one photo, plus the order sources "蝦皮" and "IG" and the payment methods "無卡" (cardless), "匯款" (bank transfer), "信用卡" (no flags) and "貨到付款" (cash on delivery)
 - **WHEN** the store is reopened with the migration plan targeting V19
 - **THEN** the order is present with the same customer, categories, campaign names, merged source IDs, reconciliation status and photo bytes, both order sources remain, "無卡", "匯款" and "信用卡" keep their flags, and "貨到付款" remains with both the cardless and bank transfer flags off
-
-#### Scenario: Reconciliation-status rename migration preserves values
-
-- **WHEN** a store persisted before the reconciliation-status rename (the order field and master table previously named with the "verification" identifier) is opened with the migration plan
-- **THEN** every order's reconciliation-status value and every reconciliation-status master entry is preserved under the renamed field and table, with no rows dropped
 
 #### Scenario: Relocating binary payloads preserves them byte for byte
 
@@ -65,134 +60,14 @@ The stage kind bridging a version pair SHALL be chosen on the evidence of an on-
 
 
 <!-- @trace
-source: 04-remove-legacy-fee-fields
-updated: 2026-12-17
+source: raise-schema-floor-to-v16
+updated: 2026-12-18
 code:
-  - apps/ios/BuyLedger/App/Testing/Seed/BLUITestSeedData.swift
-  - apps/ios/BuyLedger/App/Testing/Seed/BLUITestSeedLargeCategoryFilter.swift
-  - apps/ios/BuyLedger/App/Testing/Seed/BLUITestSeedOrderValues.swift
-  - apps/ios/BuyLedger/Core/Domain/LedgerOrder+Samples.swift
-  - apps/ios/BuyLedger/Core/Domain/LedgerOrder.swift
-  - apps/ios/BuyLedger/Core/Domain/OrderSummary.swift
-  - apps/ios/BuyLedger/Core/Domain/PaymentMethodFlags.swift
-  - apps/ios/BuyLedger/Core/Domain/PaymentMethodInfo.swift
   - apps/ios/BuyLedger/Core/Persistence/Database/BuyLedgerSchema.swift
-  - apps/ios/BuyLedger/Core/Persistence/Database/FeeBackfillRecords.swift
-  - apps/ios/BuyLedger/Core/Persistence/Database/PersistenceContainer.swift
-  - apps/ios/BuyLedger/Core/Persistence/Records/OrderRecord.swift
-  - apps/ios/BuyLedger/Core/Persistence/Records/PaymentMethodRecord.swift
-  - apps/ios/BuyLedger/Features/Lookups/Presentation/Components/LookupAddFormSheet.swift
-  - apps/ios/BuyLedger/Features/Lookups/Presentation/Components/LookupItemList.swift
-  - apps/ios/BuyLedger/Features/Lookups/Presentation/Components/LookupItemRow.swift
-  - apps/ios/BuyLedger/Features/Lookups/Presentation/LookupAddForm/LookupAddFormFeature.swift
-  - apps/ios/BuyLedger/Features/Lookups/Presentation/PaymentMethodEditForm/PaymentMethodEditFormFeature.swift
-  - apps/ios/BuyLedger/Features/Lookups/Presentation/PaymentMethodManagement/PaymentMethodEditFormSheet.swift
-  - apps/ios/BuyLedger/Features/Lookups/Presentation/PaymentMethodManagement/PaymentMethodManagementView.swift
-  - apps/ios/BuyLedger/Features/Orders/Presentation/OrderEdit/Models/OrderDraft+WriteResult.swift
-  - apps/ios/BuyLedger/Features/Orders/Presentation/OrderEdit/OrderEditFeature.swift
-  - apps/ios/BuyLedger/Features/Orders/Presentation/OrderEdit/Views/OrderEditPickerDestination.swift
-  - apps/ios/BuyLedger/Features/Orders/Presentation/OrderFilter/Views/OrderFilterPreviewFixtures.swift
-  - apps/ios/BuyLedger/Resources/Localizable.xcstrings
-  - apps/ios/BuyLedger/Shared/DesignSystem/Components/Forms/PaymentMethodEditorSheet.swift
-  - apps/ios/BuyLedger/Shared/DesignSystem/Components/Pickers/OptionPickerSheet.swift
-  - apps/ios/BuyLedgerAccessibilityIDs/BLAccessibilityID+More.swift
-  - apps/ios/BuyLedgerTests/App/Testing/BLUITestSeedDataTests.swift
-  - apps/ios/BuyLedgerTests/Core/Domain/LedgerOrderMergeTests.swift
-  - apps/ios/BuyLedgerTests/Core/Domain/LedgerOrderRebuildTests.swift
-  - apps/ios/BuyLedgerTests/Core/Domain/OrderCalculationTests.swift
-  - apps/ios/BuyLedgerTests/Core/Domain/PaymentMethodFlagsTests.swift
-  - apps/ios/BuyLedgerTests/Core/Domain/PaymentMethodInfoTests.swift
-  - apps/ios/BuyLedgerTests/Core/Persistence/FeeBackfillRecordsDerivationTests.swift
-  - apps/ios/BuyLedgerTests/Core/Persistence/FeeBackfillRecordsTestSupport.swift
-  - apps/ios/BuyLedgerTests/Core/Persistence/FeeBackfillRecordsTests.swift
+  - apps/ios/BuyLedgerTests/Core/Persistence/PersistenceRecoveryTests.swift
   - apps/ios/BuyLedgerTests/Core/Persistence/SchemaMigrationTests.swift
   - apps/ios/BuyLedgerTests/Core/Persistence/SchemaShapeGuardTests.swift
-  - apps/ios/BuyLedgerTests/Features/App/RootFeatureLookupCatalogRequestsTests.swift
-  - apps/ios/BuyLedgerTests/Features/App/RootFeatureLookupCatalogTests.swift
-  - apps/ios/BuyLedgerTests/Features/App/RootFeatureNewOrderOptionsTests.swift
-  - apps/ios/BuyLedgerTests/Features/App/RootFeaturePaymentMethodCorrectionTests.swift
-  - apps/ios/BuyLedgerTests/Features/Campaigns/CampaignIntegrationDeleteTests.swift
-  - apps/ios/BuyLedgerTests/Features/Campaigns/CampaignIntegrationNavigationTests.swift
-  - apps/ios/BuyLedgerTests/Features/Campaigns/CampaignIntegrationReceiptTests.swift
-  - apps/ios/BuyLedgerTests/Features/Campaigns/CampaignIntegrationRenameTests.swift
-  - apps/ios/BuyLedgerTests/Features/Campaigns/CampaignIntegrationTests.swift
-  - apps/ios/BuyLedgerTests/Features/Dashboard/DashboardStatsTestSupport.swift
-  - apps/ios/BuyLedgerTests/Features/Dashboard/DashboardStatsTests.swift
-  - apps/ios/BuyLedgerTests/Features/Insights/InsightsAttributionTests.swift
-  - apps/ios/BuyLedgerTests/Features/Insights/InsightsStatsTestSupport.swift
-  - apps/ios/BuyLedgerTests/Features/Lookups/LookupAddFormFeatureTests.swift
-  - apps/ios/BuyLedgerTests/Features/Lookups/LookupCatalogFeatureAdditionsTests.swift
-  - apps/ios/BuyLedgerTests/Features/Lookups/LookupCatalogTests.swift
-  - apps/ios/BuyLedgerTests/Features/Lookups/LookupManagementFeatureTests.swift
-  - apps/ios/BuyLedgerTests/Features/Lookups/LookupServiceCatalogResultTests.swift
-  - apps/ios/BuyLedgerTests/Features/Lookups/LookupServiceOrderSourceConfigurationTests.swift
-  - apps/ios/BuyLedgerTests/Features/Lookups/LookupServicePaymentMethodAtomicityTests.swift
-  - apps/ios/BuyLedgerTests/Features/Lookups/LookupServicePaymentMethodEditsTests.swift
-  - apps/ios/BuyLedgerTests/Features/Lookups/LookupServicePaymentMethodSelectionTests.swift
-  - apps/ios/BuyLedgerTests/Features/Lookups/LookupServicePaymentMethodsTests.swift
-  - apps/ios/BuyLedgerTests/Features/Lookups/LookupServiceTestSupport.swift
-  - apps/ios/BuyLedgerTests/Features/Lookups/OrderSourceManagementFeatureTests.swift
-  - apps/ios/BuyLedgerTests/Features/Lookups/PaymentMethodCorrectionFeatureConfirmationTests.swift
-  - apps/ios/BuyLedgerTests/Features/Lookups/PaymentMethodCorrectionFeatureTests.swift
-  - apps/ios/BuyLedgerTests/Features/Lookups/PaymentMethodEditFormFeatureTests.swift
-  - apps/ios/BuyLedgerTests/Features/Lookups/PaymentMethodManagementFeatureAlertTimingTests.swift
-  - apps/ios/BuyLedgerTests/Features/Lookups/PaymentMethodManagementFeatureCorrectionTests.swift
-  - apps/ios/BuyLedgerTests/Features/Lookups/PaymentMethodManagementFeatureFormsTests.swift
-  - apps/ios/BuyLedgerTests/Features/Lookups/PaymentMethodManagementFeatureStoredOrdersTests.swift
-  - apps/ios/BuyLedgerTests/Features/Lookups/PaymentMethodManagementFeatureTests.swift
-  - apps/ios/BuyLedgerTests/Features/Orders/OrderDetailFeatureCostTests.swift
-  - apps/ios/BuyLedgerTests/Features/Orders/OrderDetailFeatureTests.swift
-  - apps/ios/BuyLedgerTests/Features/Orders/OrderDraftTestSupport.swift
-  - apps/ios/BuyLedgerTests/Features/Orders/OrderDraftTests.swift
-  - apps/ios/BuyLedgerTests/Features/Orders/OrderEditCampaignOptionsTests.swift
-  - apps/ios/BuyLedgerTests/Features/Orders/OrderEditFeatureDeductionTests.swift
-  - apps/ios/BuyLedgerTests/Features/Orders/OrderEditFeatureInitializationTests.swift
-  - apps/ios/BuyLedgerTests/Features/Orders/OrderEditFeaturePaymentMethodTests.swift
-  - apps/ios/BuyLedgerTests/Features/Orders/OrderEditFeatureReconciliationTests.swift
-  - apps/ios/BuyLedgerTests/Features/Orders/OrderEditFeatureTestSupport.swift
-  - apps/ios/BuyLedgerTests/Features/Orders/OrderEditOptionsTests.swift
-  - apps/ios/BuyLedgerTests/Features/Orders/OrderFilterFeatureQueriesTests.swift
-  - apps/ios/BuyLedgerTests/Features/Orders/OrderListFeatureFilterPendingTests.swift
-  - apps/ios/BuyLedgerTests/Features/Orders/OrderMergeFeatureTestSupport.swift
-  - apps/ios/BuyLedgerTests/Features/Orders/OrderSaveGuardTests.swift
-  - apps/ios/BuyLedgerTests/Features/Orders/OrderServiceBatchWritesTests.swift
-  - apps/ios/BuyLedgerTests/Features/Orders/OrderServiceCreateTests.swift
-  - apps/ios/BuyLedgerTests/Features/Orders/OrderServiceMergeTests.swift
-  - apps/ios/BuyLedgerTests/Features/Orders/OrderWritesFeatureRequestsTests.swift
-  - apps/ios/BuyLedgerTests/Features/Orders/OrdersFeatureEditAmountsTests.swift
-  - apps/ios/BuyLedgerTests/Features/Orders/OrdersFeatureEditDeductionTests.swift
-  - apps/ios/BuyLedgerTests/Features/Orders/OrdersFeatureEditPaymentTests.swift
-  - apps/ios/BuyLedgerTests/Features/Orders/OrdersFeatureFormPrefillTests.swift
-  - apps/ios/BuyLedgerTests/Features/Orders/OrdersFeatureListEntryTests.swift
-  - apps/ios/BuyLedgerTests/Features/Orders/OrdersFeatureMergeCandidatesTests.swift
-  - apps/ios/BuyLedgerTests/Features/Orders/OrdersFeatureMergePrefillTests.swift
-  - apps/ios/BuyLedgerTests/Features/Orders/OrdersFeatureOptionWritesTests.swift
-  - apps/ios/BuyLedgerTests/Features/Orders/OrdersFeaturePaymentMethodParityTests.swift
-  - apps/ios/BuyLedgerTests/Features/Orders/OrdersFeaturePerformanceTests.swift
-  - apps/ios/BuyLedgerTests/Features/Orders/OrdersPresentationFeatureDelegateTests.swift
-  - apps/ios/BuyLedgerTests/Features/Orders/OrdersPresentationFeatureTransitionTests.swift
-  - apps/ios/BuyLedgerTests/Features/Orders/OrdersSearchCancellationTests.swift
-  - apps/ios/BuyLedgerTests/Fixtures/LedgerOrder+Fixture.swift
-  - apps/ios/BuyLedgerTests/SnapshotTests/SnapshotOrderDetailTests.swift
-  - apps/ios/BuyLedgerTests/SnapshotTests/SnapshotOrderEditSectionsTests.swift
-  - apps/ios/BuyLedgerTests/SnapshotTests/SnapshotOrderFilterEmptyStatesTests.swift
-  - apps/ios/BuyLedgerTests/SnapshotTests/SnapshotOrdersBaselineTests.swift
-  - apps/ios/BuyLedgerTests/SnapshotTests/SnapshotOrdersTests.swift
-  - apps/ios/BuyLedgerTests/SnapshotTests/SnapshotPaymentMethodManagementTests.swift
-  - apps/ios/BuyLedgerTests/SnapshotTests/SnapshotSharedTests.swift
-  - apps/ios/BuyLedgerTests/SnapshotTests/__Snapshots__/SnapshotPaymentMethodManagementTests/lookupManagementPaymentMethodBaseline.1.png
-  - apps/ios/BuyLedgerTests/SnapshotTests/__Snapshots__/SnapshotSharedTests/paymentMethodEditorSheet_新增付款方式_顯示空白表單.1.png
-  - apps/ios/BuyLedgerTests/SnapshotTests/__Snapshots__/SnapshotSharedTests/paymentMethodEditorSheet_編輯既有付款方式_顯示三種旗標.1.png
-  - apps/ios/BuyLedgerTests/SnapshotTests/__Snapshots__/SnapshotSharedTests/paymentMethodEditorSheet_編輯既有付款方式_顯示兩個旗標.1.png
-  - apps/ios/BuyLedgerTests/Support/CampaignFeatureTestSupport.swift
-  - apps/ios/BuyLedgerTests/Support/CampaignIntegrationTestSupport.swift
-  - apps/ios/BuyLedgerTests/Support/LedgerOrder+TestSupport.swift
-  - apps/ios/BuyLedgerTests/Support/OrderListFeatureTestSupport.swift
-  - apps/ios/BuyLedgerTests/Support/OrderServiceTestSupport.swift
-  - apps/ios/BuyLedgerTests/Support/OrdersFeatureTestSupport.swift
-  - apps/ios/BuyLedgerTests/Support/RootFeatureTestSupport.swift
-  - apps/ios/BuyLedgerUITests/Screens/Shared/PaymentMethodEditorScreen.swift
-  - apps/ios/BuyLedgerUITests/Tests/More/LookupManagementUITests.swift
+  - apps/ios/BuyLedgerTests/Guards/StoreConstructionSamples.swift
   - apps/ios/README.md
 -->
 
@@ -667,7 +542,7 @@ code:
 ---
 ### Requirement: Type-changing migrations preserve values through a custom stage
 
-When a schema version changes the type of an existing attribute, the bridging stage SHALL be a custom (dump-and-restore) stage that maps every persisted value into the new shape without data loss. The V10 → V11 stage SHALL convert each order's single category string into a category list (a non-empty string becomes a one-element list; an empty string becomes an empty list), convert each order's campaign name into a campaign list (a non-empty name becomes a one-element list; the empty unassigned string becomes an empty list), and initialize the new merged-source list to empty for every migrated order. The V10 schema SHALL be frozen as an embedded shadow definition so its attribute fingerprint stays intact.
+When a schema version changes the type of an existing attribute, the bridging migration SHALL map every persisted value into the new shape without data loss through a custom stage, carrying the values through the store as required by "Carried values stay in the store between migration closures and stages" rather than through process memory. The V10 → V11 stage SHALL convert each order's single category string into a category list (a non-empty string becomes a one-element list; an empty string becomes an empty list), convert each order's campaign name into a campaign list (a non-empty name becomes a one-element list; the empty unassigned string becomes an empty list), and initialize the new merged-source list to empty for every migrated order. The V10 schema SHALL be frozen as an embedded shadow definition so its attribute fingerprint stays intact.
 
 #### Scenario: Single-select values migrate into lists
 
@@ -687,18 +562,17 @@ When a schema version changes the type of an existing attribute, the bridging st
 - **WHEN** the on-disk migration regression suite runs
 - **THEN** it includes a store persisted at V10 that is reopened with the plan, asserting the list conversions above and the survival of every other field
 
+
 <!-- @trace
-source: add-order-merge
-updated: 2026-06-07
+source: raise-schema-floor-to-v16
+updated: 2026-12-18
 code:
-  - apps/apple/BuyLedger/Features/Orders/OrdersView.swift
-  - apps/apple/BuyLedger/Features/Orders/OrdersCompactView.swift
-  - apps/apple/BuyLedger/Features/Orders/OrdersMacView.swift
-  - apps/apple/BuyLedgerTests/OrderMergeFeatureTests.swift
-  - apps/apple/BuyLedger/Features/Orders/OrdersFeature.swift
-  - apps/apple/BuyLedger/Features/Orders/Components/OrderRowView.swift
-  - apps/apple/BuyLedger/Features/Orders/Components/OrderMergeCandidateSheet.swift
-  - apps/apple/BuyLedger/Features/Orders/OrderMergeFeature.swift
+  - apps/ios/BuyLedger/Core/Persistence/Database/BuyLedgerSchema.swift
+  - apps/ios/BuyLedgerTests/Core/Persistence/PersistenceRecoveryTests.swift
+  - apps/ios/BuyLedgerTests/Core/Persistence/SchemaMigrationTests.swift
+  - apps/ios/BuyLedgerTests/Core/Persistence/SchemaShapeGuardTests.swift
+  - apps/ios/BuyLedgerTests/Guards/StoreConstructionSamples.swift
+  - apps/ios/README.md
 -->
 
 ---
@@ -1278,142 +1152,21 @@ A test SHALL lock the shape of every retained version. For each entity of a vers
 
 | Version | Role | Order entity | Order source and payment method entities |
 | --- | --- | --- | --- |
-| V15 | floor | frozen shadow built from raw values | frozen shadows |
-| V16 | retained | frozen shadow built from raw values | frozen shadows |
+| V16 | floor | frozen shadow built from raw values | frozen shadows |
 | V17 | retained | frozen shadow built from raw values | frozen shadows |
 | V18 | retained | frozen shadow built from raw values | frozen payment method shadow; the order source entity references the top-level type, whose shape is unchanged in V19 |
 | V19 | target | top-level type | top-level types |
 
 
 <!-- @trace
-source: 04-remove-legacy-fee-fields
-updated: 2026-12-17
+source: raise-schema-floor-to-v16
+updated: 2026-12-18
 code:
-  - apps/ios/BuyLedger/App/Testing/Seed/BLUITestSeedData.swift
-  - apps/ios/BuyLedger/App/Testing/Seed/BLUITestSeedLargeCategoryFilter.swift
-  - apps/ios/BuyLedger/App/Testing/Seed/BLUITestSeedOrderValues.swift
-  - apps/ios/BuyLedger/Core/Domain/LedgerOrder+Samples.swift
-  - apps/ios/BuyLedger/Core/Domain/LedgerOrder.swift
-  - apps/ios/BuyLedger/Core/Domain/OrderSummary.swift
-  - apps/ios/BuyLedger/Core/Domain/PaymentMethodFlags.swift
-  - apps/ios/BuyLedger/Core/Domain/PaymentMethodInfo.swift
   - apps/ios/BuyLedger/Core/Persistence/Database/BuyLedgerSchema.swift
-  - apps/ios/BuyLedger/Core/Persistence/Database/FeeBackfillRecords.swift
-  - apps/ios/BuyLedger/Core/Persistence/Database/PersistenceContainer.swift
-  - apps/ios/BuyLedger/Core/Persistence/Records/OrderRecord.swift
-  - apps/ios/BuyLedger/Core/Persistence/Records/PaymentMethodRecord.swift
-  - apps/ios/BuyLedger/Features/Lookups/Presentation/Components/LookupAddFormSheet.swift
-  - apps/ios/BuyLedger/Features/Lookups/Presentation/Components/LookupItemList.swift
-  - apps/ios/BuyLedger/Features/Lookups/Presentation/Components/LookupItemRow.swift
-  - apps/ios/BuyLedger/Features/Lookups/Presentation/LookupAddForm/LookupAddFormFeature.swift
-  - apps/ios/BuyLedger/Features/Lookups/Presentation/PaymentMethodEditForm/PaymentMethodEditFormFeature.swift
-  - apps/ios/BuyLedger/Features/Lookups/Presentation/PaymentMethodManagement/PaymentMethodEditFormSheet.swift
-  - apps/ios/BuyLedger/Features/Lookups/Presentation/PaymentMethodManagement/PaymentMethodManagementView.swift
-  - apps/ios/BuyLedger/Features/Orders/Presentation/OrderEdit/Models/OrderDraft+WriteResult.swift
-  - apps/ios/BuyLedger/Features/Orders/Presentation/OrderEdit/OrderEditFeature.swift
-  - apps/ios/BuyLedger/Features/Orders/Presentation/OrderEdit/Views/OrderEditPickerDestination.swift
-  - apps/ios/BuyLedger/Features/Orders/Presentation/OrderFilter/Views/OrderFilterPreviewFixtures.swift
-  - apps/ios/BuyLedger/Resources/Localizable.xcstrings
-  - apps/ios/BuyLedger/Shared/DesignSystem/Components/Forms/PaymentMethodEditorSheet.swift
-  - apps/ios/BuyLedger/Shared/DesignSystem/Components/Pickers/OptionPickerSheet.swift
-  - apps/ios/BuyLedgerAccessibilityIDs/BLAccessibilityID+More.swift
-  - apps/ios/BuyLedgerTests/App/Testing/BLUITestSeedDataTests.swift
-  - apps/ios/BuyLedgerTests/Core/Domain/LedgerOrderMergeTests.swift
-  - apps/ios/BuyLedgerTests/Core/Domain/LedgerOrderRebuildTests.swift
-  - apps/ios/BuyLedgerTests/Core/Domain/OrderCalculationTests.swift
-  - apps/ios/BuyLedgerTests/Core/Domain/PaymentMethodFlagsTests.swift
-  - apps/ios/BuyLedgerTests/Core/Domain/PaymentMethodInfoTests.swift
-  - apps/ios/BuyLedgerTests/Core/Persistence/FeeBackfillRecordsDerivationTests.swift
-  - apps/ios/BuyLedgerTests/Core/Persistence/FeeBackfillRecordsTestSupport.swift
-  - apps/ios/BuyLedgerTests/Core/Persistence/FeeBackfillRecordsTests.swift
+  - apps/ios/BuyLedgerTests/Core/Persistence/PersistenceRecoveryTests.swift
   - apps/ios/BuyLedgerTests/Core/Persistence/SchemaMigrationTests.swift
   - apps/ios/BuyLedgerTests/Core/Persistence/SchemaShapeGuardTests.swift
-  - apps/ios/BuyLedgerTests/Features/App/RootFeatureLookupCatalogRequestsTests.swift
-  - apps/ios/BuyLedgerTests/Features/App/RootFeatureLookupCatalogTests.swift
-  - apps/ios/BuyLedgerTests/Features/App/RootFeatureNewOrderOptionsTests.swift
-  - apps/ios/BuyLedgerTests/Features/App/RootFeaturePaymentMethodCorrectionTests.swift
-  - apps/ios/BuyLedgerTests/Features/Campaigns/CampaignIntegrationDeleteTests.swift
-  - apps/ios/BuyLedgerTests/Features/Campaigns/CampaignIntegrationNavigationTests.swift
-  - apps/ios/BuyLedgerTests/Features/Campaigns/CampaignIntegrationReceiptTests.swift
-  - apps/ios/BuyLedgerTests/Features/Campaigns/CampaignIntegrationRenameTests.swift
-  - apps/ios/BuyLedgerTests/Features/Campaigns/CampaignIntegrationTests.swift
-  - apps/ios/BuyLedgerTests/Features/Dashboard/DashboardStatsTestSupport.swift
-  - apps/ios/BuyLedgerTests/Features/Dashboard/DashboardStatsTests.swift
-  - apps/ios/BuyLedgerTests/Features/Insights/InsightsAttributionTests.swift
-  - apps/ios/BuyLedgerTests/Features/Insights/InsightsStatsTestSupport.swift
-  - apps/ios/BuyLedgerTests/Features/Lookups/LookupAddFormFeatureTests.swift
-  - apps/ios/BuyLedgerTests/Features/Lookups/LookupCatalogFeatureAdditionsTests.swift
-  - apps/ios/BuyLedgerTests/Features/Lookups/LookupCatalogTests.swift
-  - apps/ios/BuyLedgerTests/Features/Lookups/LookupManagementFeatureTests.swift
-  - apps/ios/BuyLedgerTests/Features/Lookups/LookupServiceCatalogResultTests.swift
-  - apps/ios/BuyLedgerTests/Features/Lookups/LookupServiceOrderSourceConfigurationTests.swift
-  - apps/ios/BuyLedgerTests/Features/Lookups/LookupServicePaymentMethodAtomicityTests.swift
-  - apps/ios/BuyLedgerTests/Features/Lookups/LookupServicePaymentMethodEditsTests.swift
-  - apps/ios/BuyLedgerTests/Features/Lookups/LookupServicePaymentMethodSelectionTests.swift
-  - apps/ios/BuyLedgerTests/Features/Lookups/LookupServicePaymentMethodsTests.swift
-  - apps/ios/BuyLedgerTests/Features/Lookups/LookupServiceTestSupport.swift
-  - apps/ios/BuyLedgerTests/Features/Lookups/OrderSourceManagementFeatureTests.swift
-  - apps/ios/BuyLedgerTests/Features/Lookups/PaymentMethodCorrectionFeatureConfirmationTests.swift
-  - apps/ios/BuyLedgerTests/Features/Lookups/PaymentMethodCorrectionFeatureTests.swift
-  - apps/ios/BuyLedgerTests/Features/Lookups/PaymentMethodEditFormFeatureTests.swift
-  - apps/ios/BuyLedgerTests/Features/Lookups/PaymentMethodManagementFeatureAlertTimingTests.swift
-  - apps/ios/BuyLedgerTests/Features/Lookups/PaymentMethodManagementFeatureCorrectionTests.swift
-  - apps/ios/BuyLedgerTests/Features/Lookups/PaymentMethodManagementFeatureFormsTests.swift
-  - apps/ios/BuyLedgerTests/Features/Lookups/PaymentMethodManagementFeatureStoredOrdersTests.swift
-  - apps/ios/BuyLedgerTests/Features/Lookups/PaymentMethodManagementFeatureTests.swift
-  - apps/ios/BuyLedgerTests/Features/Orders/OrderDetailFeatureCostTests.swift
-  - apps/ios/BuyLedgerTests/Features/Orders/OrderDetailFeatureTests.swift
-  - apps/ios/BuyLedgerTests/Features/Orders/OrderDraftTestSupport.swift
-  - apps/ios/BuyLedgerTests/Features/Orders/OrderDraftTests.swift
-  - apps/ios/BuyLedgerTests/Features/Orders/OrderEditCampaignOptionsTests.swift
-  - apps/ios/BuyLedgerTests/Features/Orders/OrderEditFeatureDeductionTests.swift
-  - apps/ios/BuyLedgerTests/Features/Orders/OrderEditFeatureInitializationTests.swift
-  - apps/ios/BuyLedgerTests/Features/Orders/OrderEditFeaturePaymentMethodTests.swift
-  - apps/ios/BuyLedgerTests/Features/Orders/OrderEditFeatureReconciliationTests.swift
-  - apps/ios/BuyLedgerTests/Features/Orders/OrderEditFeatureTestSupport.swift
-  - apps/ios/BuyLedgerTests/Features/Orders/OrderEditOptionsTests.swift
-  - apps/ios/BuyLedgerTests/Features/Orders/OrderFilterFeatureQueriesTests.swift
-  - apps/ios/BuyLedgerTests/Features/Orders/OrderListFeatureFilterPendingTests.swift
-  - apps/ios/BuyLedgerTests/Features/Orders/OrderMergeFeatureTestSupport.swift
-  - apps/ios/BuyLedgerTests/Features/Orders/OrderSaveGuardTests.swift
-  - apps/ios/BuyLedgerTests/Features/Orders/OrderServiceBatchWritesTests.swift
-  - apps/ios/BuyLedgerTests/Features/Orders/OrderServiceCreateTests.swift
-  - apps/ios/BuyLedgerTests/Features/Orders/OrderServiceMergeTests.swift
-  - apps/ios/BuyLedgerTests/Features/Orders/OrderWritesFeatureRequestsTests.swift
-  - apps/ios/BuyLedgerTests/Features/Orders/OrdersFeatureEditAmountsTests.swift
-  - apps/ios/BuyLedgerTests/Features/Orders/OrdersFeatureEditDeductionTests.swift
-  - apps/ios/BuyLedgerTests/Features/Orders/OrdersFeatureEditPaymentTests.swift
-  - apps/ios/BuyLedgerTests/Features/Orders/OrdersFeatureFormPrefillTests.swift
-  - apps/ios/BuyLedgerTests/Features/Orders/OrdersFeatureListEntryTests.swift
-  - apps/ios/BuyLedgerTests/Features/Orders/OrdersFeatureMergeCandidatesTests.swift
-  - apps/ios/BuyLedgerTests/Features/Orders/OrdersFeatureMergePrefillTests.swift
-  - apps/ios/BuyLedgerTests/Features/Orders/OrdersFeatureOptionWritesTests.swift
-  - apps/ios/BuyLedgerTests/Features/Orders/OrdersFeaturePaymentMethodParityTests.swift
-  - apps/ios/BuyLedgerTests/Features/Orders/OrdersFeaturePerformanceTests.swift
-  - apps/ios/BuyLedgerTests/Features/Orders/OrdersPresentationFeatureDelegateTests.swift
-  - apps/ios/BuyLedgerTests/Features/Orders/OrdersPresentationFeatureTransitionTests.swift
-  - apps/ios/BuyLedgerTests/Features/Orders/OrdersSearchCancellationTests.swift
-  - apps/ios/BuyLedgerTests/Fixtures/LedgerOrder+Fixture.swift
-  - apps/ios/BuyLedgerTests/SnapshotTests/SnapshotOrderDetailTests.swift
-  - apps/ios/BuyLedgerTests/SnapshotTests/SnapshotOrderEditSectionsTests.swift
-  - apps/ios/BuyLedgerTests/SnapshotTests/SnapshotOrderFilterEmptyStatesTests.swift
-  - apps/ios/BuyLedgerTests/SnapshotTests/SnapshotOrdersBaselineTests.swift
-  - apps/ios/BuyLedgerTests/SnapshotTests/SnapshotOrdersTests.swift
-  - apps/ios/BuyLedgerTests/SnapshotTests/SnapshotPaymentMethodManagementTests.swift
-  - apps/ios/BuyLedgerTests/SnapshotTests/SnapshotSharedTests.swift
-  - apps/ios/BuyLedgerTests/SnapshotTests/__Snapshots__/SnapshotPaymentMethodManagementTests/lookupManagementPaymentMethodBaseline.1.png
-  - apps/ios/BuyLedgerTests/SnapshotTests/__Snapshots__/SnapshotSharedTests/paymentMethodEditorSheet_新增付款方式_顯示空白表單.1.png
-  - apps/ios/BuyLedgerTests/SnapshotTests/__Snapshots__/SnapshotSharedTests/paymentMethodEditorSheet_編輯既有付款方式_顯示三種旗標.1.png
-  - apps/ios/BuyLedgerTests/SnapshotTests/__Snapshots__/SnapshotSharedTests/paymentMethodEditorSheet_編輯既有付款方式_顯示兩個旗標.1.png
-  - apps/ios/BuyLedgerTests/Support/CampaignFeatureTestSupport.swift
-  - apps/ios/BuyLedgerTests/Support/CampaignIntegrationTestSupport.swift
-  - apps/ios/BuyLedgerTests/Support/LedgerOrder+TestSupport.swift
-  - apps/ios/BuyLedgerTests/Support/OrderListFeatureTestSupport.swift
-  - apps/ios/BuyLedgerTests/Support/OrderServiceTestSupport.swift
-  - apps/ios/BuyLedgerTests/Support/OrdersFeatureTestSupport.swift
-  - apps/ios/BuyLedgerTests/Support/RootFeatureTestSupport.swift
-  - apps/ios/BuyLedgerUITests/Screens/Shared/PaymentMethodEditorScreen.swift
-  - apps/ios/BuyLedgerUITests/Tests/More/LookupManagementUITests.swift
+  - apps/ios/BuyLedgerTests/Guards/StoreConstructionSamples.swift
   - apps/ios/README.md
 -->
 
@@ -2027,5 +1780,33 @@ code:
   - apps/ios/BuyLedgerTests/Support/RootFeatureTestSupport.swift
   - apps/ios/BuyLedgerUITests/Screens/Shared/PaymentMethodEditorScreen.swift
   - apps/ios/BuyLedgerUITests/Tests/More/LookupManagementUITests.swift
+  - apps/ios/README.md
+-->
+
+---
+### Requirement: Carried values stay in the store between migration closures and stages
+
+When a migration carries persisted values from one entity or attribute into another, the values SHALL stay in the store at every point of the migration and SHALL NOT be held in process memory, including static or other process-wide storage, between migration closures or between stages. The old and new forms SHALL coexist in at least one version of the plan, and the old form SHALL be removed only by a stage that leaves such a version. The step that writes the carried values SHALL write only what the new form does not yet hold, so that rerunning it after an interruption neither drops nor duplicates values. The requirement that introduces such a migration SHALL state how an incomplete carry is recognised and how a value already held by the new form is identified. A rename that the store performs in place, such as an attribute renamed through its original name, carries no values and is outside this requirement. The fee-rate migration is an instance: V18 holds the fee rates together with the fee entries, the backfill fills only orders and order sources that have none, and the V18 to V19 stage, recognising an incomplete backfill by the absence of any fee item record, completes it from the rates still in the store before it removes them.
+
+#### Scenario: An interrupted carry resumes from the values still in the store
+
+- **WHEN** a store left at the coexisting version with its carry incomplete is opened with the migration plan
+- **THEN** the stage leaving that version completes the carry from the values still in the store, with the same result as an uninterrupted migration
+
+##### Example: the fee backfill interrupted at V18
+
+- **GIVEN** an on-disk store at V18 whose orders still hold their fee rates but no fee entries, and which holds no fee item record
+- **WHEN** the store is opened with the migration plan targeting V19
+- **THEN** every order holds the same fee entries as the same orders migrated from V17 without interruption
+
+<!-- @trace
+source: raise-schema-floor-to-v16
+updated: 2026-12-18
+code:
+  - apps/ios/BuyLedger/Core/Persistence/Database/BuyLedgerSchema.swift
+  - apps/ios/BuyLedgerTests/Core/Persistence/PersistenceRecoveryTests.swift
+  - apps/ios/BuyLedgerTests/Core/Persistence/SchemaMigrationTests.swift
+  - apps/ios/BuyLedgerTests/Core/Persistence/SchemaShapeGuardTests.swift
+  - apps/ios/BuyLedgerTests/Guards/StoreConstructionSamples.swift
   - apps/ios/README.md
 -->

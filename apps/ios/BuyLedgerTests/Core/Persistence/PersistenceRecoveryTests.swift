@@ -193,7 +193,7 @@ extension PersistenceRecoveryTests {
             }
         }
 
-        /// 版本號固定為 14，低於 `BuyLedgerMigrationPlan.schemas` 最舊的 V15，讓啟動時找不到遷移路徑
+        /// 版本號固定為 14，低於 floor (`BuyLedgerMigrationPlan.schemas` 最舊的 V16)，讓啟動時找不到遷移路徑
         static var versionIdentifier: Schema.Version {
             Schema.Version(14, 0, 0)
         }
