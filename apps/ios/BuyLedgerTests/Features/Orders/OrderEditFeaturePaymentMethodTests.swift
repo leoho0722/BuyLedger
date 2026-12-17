@@ -18,23 +18,12 @@ struct OrderEditFeaturePaymentMethodTests {
 
     /// 三種常用付款方式與對應旗標
     private let paymentMethodCatalog: [PaymentMethodInfo] = [
-        PaymentMethodInfo(
-            name: "信用卡",
-            isCardless: false,
-            isBankTransfer: false,
-            isCashOnDelivery: false
-        ),
-        PaymentMethodInfo(
-            name: "無卡存款",
-            isCardless: true,
-            isBankTransfer: false,
-            isCashOnDelivery: false
-        ),
+        PaymentMethodInfo(name: "信用卡", isCardless: false, isBankTransfer: false),
+        PaymentMethodInfo(name: "無卡存款", isCardless: true, isBankTransfer: false),
         PaymentMethodInfo(
             name: "orders.edit.label.bankTransfer",
             isCardless: false,
-            isBankTransfer: true,
-            isCashOnDelivery: false
+            isBankTransfer: true
         ),
     ]
 

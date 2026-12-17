@@ -11,7 +11,9 @@ import Foundation
 @testable import BuyLedger
 
 /// 提供根功能與訂單測試共用的獨立記憶體狀態、測試訂單、讀取替身與 `TestStore` 接收步驟
-enum RootFeatureTestSupport {}
+enum RootFeatureTestSupport {
+
+}
 
 // MARK: - Internal Method
 
@@ -130,7 +132,7 @@ extension RootFeatureTestSupport {
         customerName: String,
         campaignNames: [String] = []
     ) -> LedgerOrder {
-        LedgerOrder(
+        LedgerOrder.fixture(
             id: id,
             customer: LedgerCustomer(name: customerName, initials: "TC", tier: .new),
             status: .purchased,
@@ -141,9 +143,6 @@ extension RootFeatureTestSupport {
             domesticShipping: 0,
             internationalShipping: 0,
             foreignDomesticShipping: 0,
-            cardFeeRate: 0,
-            platformFeeRate: 0,
-            paymentFeeRate: 0,
             chargedAmount: 0,
             cardlessDeductionAmount: 0,
             cardlessSupplementAmount: 0,
@@ -154,7 +153,6 @@ extension RootFeatureTestSupport {
             reconciliationStatus: "",
             campaignNames: campaignNames,
             paymentReceiptStatus: .pending,
-            isCashOnDelivery: false,
             photos: [],
             mergedSourceIDs: []
         )
@@ -176,7 +174,7 @@ extension RootFeatureTestSupport {
         paymentMethod: String = "",
         reconciliationStatus: String = ""
     ) -> LedgerOrder {
-        LedgerOrder(
+        LedgerOrder.fixture(
             id: id,
             customer: LedgerCustomer(name: "同步測試", initials: "SY", tier: .new),
             status: .purchased,
@@ -187,9 +185,6 @@ extension RootFeatureTestSupport {
             domesticShipping: 0,
             internationalShipping: 0,
             foreignDomesticShipping: 0,
-            cardFeeRate: 0,
-            platformFeeRate: 0,
-            paymentFeeRate: 0,
             chargedAmount: 0,
             cardlessDeductionAmount: 0,
             cardlessSupplementAmount: 0,
@@ -200,7 +195,6 @@ extension RootFeatureTestSupport {
             reconciliationStatus: reconciliationStatus,
             campaignNames: [],
             paymentReceiptStatus: .pending,
-            isCashOnDelivery: false,
             photos: [],
             mergedSourceIDs: []
         )
@@ -216,7 +210,6 @@ extension RootFeatureTestSupport {
     ///   - reconciliationStatus: 新的對帳狀態，未提供時保留原值
     ///   - cardlessDeductionAmount: 新的無卡折抵金額，未提供時保留原值
     ///   - cardlessSupplementAmount: 新的無卡補收金額，未提供時保留原值
-    ///   - isCashOnDelivery: 新的貨到付款旗標，未提供時保留原值
     ///   - campaignNames: 新的開團名稱，未提供時保留原值
     ///   - paymentReceiptStatus: 新的收款狀態，未提供時保留原值
     /// - Returns: 套用指定欄位後的訂單
@@ -228,7 +221,6 @@ extension RootFeatureTestSupport {
         reconciliationStatus: String? = nil,
         cardlessDeductionAmount: Decimal? = nil,
         cardlessSupplementAmount: Decimal? = nil,
-        isCashOnDelivery: Bool? = nil,
         campaignNames: [String]? = nil,
         paymentReceiptStatus: PaymentReceiptStatus? = nil
     ) -> LedgerOrder {
@@ -243,9 +235,6 @@ extension RootFeatureTestSupport {
             domesticShipping: order.domesticShipping,
             internationalShipping: order.internationalShipping,
             foreignDomesticShipping: order.foreignDomesticShipping,
-            cardFeeRate: order.cardFeeRate,
-            platformFeeRate: order.platformFeeRate,
-            paymentFeeRate: order.paymentFeeRate,
             chargedAmount: order.chargedAmount,
             cardlessDeductionAmount: cardlessDeductionAmount ?? order.cardlessDeductionAmount,
             cardlessSupplementAmount: cardlessSupplementAmount ?? order.cardlessSupplementAmount,
@@ -256,7 +245,6 @@ extension RootFeatureTestSupport {
             reconciliationStatus: reconciliationStatus ?? order.reconciliationStatus,
             campaignNames: campaignNames ?? order.campaignNames,
             paymentReceiptStatus: paymentReceiptStatus ?? order.paymentReceiptStatus,
-            isCashOnDelivery: isCashOnDelivery ?? order.isCashOnDelivery,
             photos: order.photos,
             mergedSourceIDs: order.mergedSourceIDs,
             feeEntries: order.feeEntries

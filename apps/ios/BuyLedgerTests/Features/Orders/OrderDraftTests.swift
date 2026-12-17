@@ -137,12 +137,7 @@ struct OrderDraftTests {
             id: UUID(0),
             options: OrderEditOptions(
                 paymentMethods: [
-                    PaymentMethodInfo(
-                        name: "信用卡",
-                        isCardless: false,
-                        isBankTransfer: false,
-                        isCashOnDelivery: false
-                    ),
+                    PaymentMethodInfo(name: "信用卡", isCardless: false, isBankTransfer: false),
                 ],
                 calendar: TestEnvironment.fixedCalendar()
             ),
@@ -176,12 +171,7 @@ struct OrderDraftTests {
             id: UUID(0),
             options: OrderEditOptions(
                 paymentMethods: [
-                    PaymentMethodInfo(
-                        name: "無卡存款",
-                        isCardless: true,
-                        isBankTransfer: false,
-                        isCashOnDelivery: false
-                    ),
+                    PaymentMethodInfo(name: "無卡存款", isCardless: true, isBankTransfer: false),
                 ],
                 calendar: TestEnvironment.fixedCalendar()
             ),
@@ -208,9 +198,9 @@ struct OrderDraftTests {
         #expect(result.order.reconciliationStatus == "已對帳")
     }
 
-    /// 驗證新訂單的費用清單原樣寫入訂單，三個舊費率欄位一律寫 0
+    /// 驗證新訂單的費用清單原樣寫入訂單
     @Test
-    func resolveWriteResult_新訂單_寫入費用清單且舊費率為零() {
+    func resolveWriteResult_新訂單_寫入費用清單() {
         // Given
         var editState = OrderEditFeature.State(id: UUID(0), currentDate: TestEnvironment.fixedNow)
         let expectedEntries = [
@@ -230,9 +220,6 @@ struct OrderDraftTests {
 
         // Then
         #expect(result.order.feeEntries == expectedEntries)
-        #expect(result.order.cardFeeRate == 0)
-        #expect(result.order.platformFeeRate == 0)
-        #expect(result.order.paymentFeeRate == 0)
     }
 
     /// 驗證新訂單的比例費用超過上限時夾限為 1、負值夾限為 0，固定金額負值夾限為 0、大於 1 的金額不夾限
@@ -266,18 +253,11 @@ struct OrderDraftTests {
         #expect(result.order.feeEntries == expectedEntries)
     }
 
-    /// 驗證編輯既有訂單時，比例費用超出範圍一樣夾限、大於 1 的固定金額不夾限，三個舊費率欄位沿用訂單原值
+    /// 驗證編輯既有訂單時，比例費用超出範圍一樣夾限、大於 1 的固定金額不夾限
     @Test
-    func resolveWriteResult_既有訂單比例費用超出範圍_夾限後寫入且舊費率沿用原值() {
+    func resolveWriteResult_既有訂單比例費用超出範圍_夾限後寫入() {
         // Given
-        let existing = LedgerOrder.fixture(
-            id: "BL-001",
-            cardFeeRate: Decimal.literal("0.02"),
-            platformFeeRate: Decimal.literal("0.03"),
-            paymentFeeRate: Decimal.literal("0.01"),
-            categories: ["美妝"],
-            feeEntries: []
-        )
+        let existing = LedgerOrder.fixture(id: "BL-001", categories: ["美妝"], feeEntries: [])
         var editState = OrderEditFeature.State(
             original: existing,
             id: UUID(0),
@@ -307,9 +287,6 @@ struct OrderDraftTests {
 
         // Then
         #expect(result.order.feeEntries == expectedEntries)
-        #expect(result.order.cardFeeRate == Decimal.literal("0.02"))
-        #expect(result.order.platformFeeRate == Decimal.literal("0.03"))
-        #expect(result.order.paymentFeeRate == Decimal.literal("0.01"))
     }
 
     /// 驗證金額欄位為負值時夾限為 0，涵蓋收款金額、商品金額與三種運費
@@ -398,22 +375,13 @@ struct OrderDraftTests {
     func resolveWriteResult_編輯既有訂單並改備註_保留原訂單的費用快照() {
         // Given
         let feeEntries = [
-            OrderFeeEntry(
+            OrderFeeEntry.fixture(
                 name: "平台手續費",
-                calculation: .rate,
-                rateBase: .chargedAmount,
                 rounding: .roundUp,
                 value: Decimal.literal("0.05"),
                 origin: .orderSource
             ),
-            OrderFeeEntry(
-                name: "包材費",
-                calculation: .fixedAmount,
-                rateBase: .chargedAmount,
-                rounding: .unrounded,
-                value: 30,
-                origin: .other
-            ),
+            OrderFeeEntry.fixture(name: "包材費", calculation: .fixedAmount, value: 30),
         ]
         let existing = OrderDraftTestSupport.makeOrder(id: "BL-001", customerName: "客戶")
             .rebuilt(feeEntries: feeEntries)

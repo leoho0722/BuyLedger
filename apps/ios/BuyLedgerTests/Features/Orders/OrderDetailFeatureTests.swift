@@ -84,12 +84,12 @@ struct OrderDetailFeatureTests {
         #expect(canMerge == testCase.canBeMerged)
     }
 
-    /// 驗證貨到付款的訂單，詳情從共用資料取出商品成本、三種運費與三筆舊費率轉成的費用，並帶出金額與色調
+    /// 驗證詳情從共用資料取出訂單的商品成本、三種運費與三筆費用，並帶出金額與色調
     ///
     /// - Note: 刷卡手續費以國外刷卡支付金額 133 (商品成本 100 加來源國當地運費 33) 乘以 1% 為 1.33
     /// - Note: 平台與金流手續費以收款 1,000 為基準，分別為 20 與 30
     @Test
-    func costComponents_貨到付款_提供七項金額與色調() {
+    func costComponents_含三筆費用_提供七項金額與色調() {
         // Given
         let orders = Shared<[LedgerOrder]>(value: [])
         orders.withLock {
@@ -101,11 +101,25 @@ struct OrderDetailFeatureTests {
                     domesticShipping: 11,
                     internationalShipping: 22,
                     foreignDomesticShipping: 33,
-                    cardFeeRate: Decimal(1) / 100,
-                    platformFeeRate: Decimal(2) / 100,
-                    paymentFeeRate: Decimal(3) / 100,
                     chargedAmount: 1_000,
-                    isCashOnDelivery: true
+                    feeEntries: [
+                        OrderFeeEntry.fixture(
+                            name: "刷卡手續費",
+                            rateBase: .foreignCardPayment,
+                            value: Decimal(1) / 100
+                        ),
+                        OrderFeeEntry.fixture(
+                            name: "平台手續費",
+                            rounding: .roundUp,
+                            value: Decimal(2) / 100,
+                            origin: .orderSource
+                        ),
+                        OrderFeeEntry.fixture(
+                            name: "金流手續費",
+                            value: Decimal(3) / 100,
+                            origin: .paymentMethod
+                        ),
+                    ]
                 ),
             ]
         }

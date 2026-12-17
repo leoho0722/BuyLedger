@@ -166,12 +166,7 @@ private extension OrdersFeatureEditDeductionTests {
             id: UUID(0),
             options: OrderEditOptions(
                 paymentMethods: [
-                    PaymentMethodInfo(
-                        name: "無卡存款",
-                        isCardless: true,
-                        isBankTransfer: false,
-                        isCashOnDelivery: false
-                    ),
+                    PaymentMethodInfo(name: "無卡存款", isCardless: true, isBankTransfer: false),
                 ],
                 calendar: TestEnvironment.fixedCalendar()
             ),
@@ -223,9 +218,6 @@ private extension OrdersFeatureEditDeductionTests {
             domesticShipping: order.domesticShipping,
             internationalShipping: order.internationalShipping,
             foreignDomesticShipping: order.foreignDomesticShipping,
-            cardFeeRate: order.cardFeeRate,
-            platformFeeRate: order.platformFeeRate,
-            paymentFeeRate: order.paymentFeeRate,
             chargedAmount: chargedAmount,
             cardlessDeductionAmount: cardlessDeductionAmount,
             cardlessSupplementAmount: order.cardlessSupplementAmount,
@@ -236,7 +228,6 @@ private extension OrdersFeatureEditDeductionTests {
             reconciliationStatus: order.reconciliationStatus,
             campaignNames: order.campaignNames,
             paymentReceiptStatus: order.paymentReceiptStatus,
-            isCashOnDelivery: order.isCashOnDelivery,
             photos: order.photos,
             mergedSourceIDs: order.mergedSourceIDs,
             feeEntries: order.feeEntries

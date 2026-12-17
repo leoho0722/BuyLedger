@@ -86,7 +86,8 @@ struct SnapshotSharedTests {
         assertSnapshot(of: view, as: .image(drawHierarchyInKeyWindow: true))
     }
 
-    /// 驗證新增付款方式的表單以空白名稱開啟，名稱為空時新增鈕停用，畫面符合基準圖
+    // spectra-scenario: lookup-management / The editor has no cash-on-delivery flag
+    /// 驗證新增付款方式的表單以空白名稱開啟，名稱為空時新增鈕停用，且沒有貨到付款開關，畫面符合基準圖
     ///
     /// - Note: 表單以獨立 sheet 呈現並自帶 `NavigationStack`
     /// - Note: 新增鈕為 `.borderedProminent`，於 key window 渲染
@@ -102,7 +103,7 @@ struct SnapshotSharedTests {
             namePlaceholder: "orders.detail.label.paymentMethodName",
             submitTitle: "orders.list.button.add",
             isEmbedded: false
-        ) { _, _, _, _ in
+        ) { _, _, _ in
         }
             .environment(\.locale, AppLanguage.traditionalChinese.locale)
             .frame(width: 393, height: 852)
@@ -111,13 +112,14 @@ struct SnapshotSharedTests {
         assertSnapshot(of: view, as: .image(drawHierarchyInKeyWindow: true))
     }
 
-    /// 驗證編輯既有付款方式時帶入名稱與三種旗標，三個開關皆為開啟且儲存鈕可用，畫面符合基準圖
+    // spectra-scenario: lookup-management / The editor has no cash-on-delivery flag
+    /// 驗證編輯既有付款方式時帶入名稱與兩個旗標，兩個開關皆為開啟且儲存鈕可用，沒有貨到付款開關，畫面符合基準圖
     ///
     /// - Note: 名稱非空，儲存鈕為可用狀態
     /// - Note: 表單以獨立 sheet 呈現，於 key window 渲染
     /// - Note: 尺寸為 iPhone 直向 393 × 852
     @Test
-    func paymentMethodEditorSheet_編輯既有付款方式_顯示三種旗標() {
+    func paymentMethodEditorSheet_編輯既有付款方式_顯示兩個旗標() {
         // Given
 
         // When
@@ -129,9 +131,8 @@ struct SnapshotSharedTests {
             initialName: "信用卡",
             isInitialCardless: true,
             isInitialBankTransfer: true,
-            isInitialCashOnDelivery: true,
             isEmbedded: false
-        ) { _, _, _, _ in
+        ) { _, _, _ in
         }
             .environment(\.locale, AppLanguage.traditionalChinese.locale)
             .frame(width: 393, height: 852)

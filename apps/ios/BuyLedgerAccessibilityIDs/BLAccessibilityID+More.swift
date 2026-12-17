@@ -289,9 +289,9 @@ extension BLAccessibilityID {
         static let paymentMethodCardlessToggle =
             "lookupManagement.paymentMethodEditor.cardlessToggle"
 
-        /// 付款方式貨到付款旗標
-        static let paymentMethodCashOnDeliveryToggle =
-            "lookupManagement.paymentMethodEditor.cashOnDeliveryToggle"
+        /// 付款方式銀行匯款旗標
+        static let paymentMethodBankTransferToggle =
+            "lookupManagement.paymentMethodEditor.bankTransferToggle"
 
         /// 付款方式編輯表單儲存按鈕
         static let paymentMethodSaveButton = "lookupManagement.paymentMethodEditor.saveButton"

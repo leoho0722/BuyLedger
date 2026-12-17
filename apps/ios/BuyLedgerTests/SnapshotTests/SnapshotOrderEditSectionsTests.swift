@@ -280,7 +280,7 @@ struct SnapshotOrderEditSectionsTests {
     @Test
     func orderEditOriginalSection_長訂單識別碼_顯示短識別碼() throws {
         // Given
-        let longIdentifierOrder = LedgerOrder(
+        let longIdentifierOrder = LedgerOrder.fixture(
             id: "BL-DRAFT-00000000-0000-0000-0000-000000000000",
             customer: LedgerCustomer(name: "長編號測試", initials: "LI", tier: .regular),
             status: .quoting,
@@ -291,9 +291,6 @@ struct SnapshotOrderEditSectionsTests {
             domesticShipping: 0,
             internationalShipping: 0,
             foreignDomesticShipping: 0,
-            cardFeeRate: 0,
-            platformFeeRate: 0,
-            paymentFeeRate: 0,
             chargedAmount: 1_000,
             cardlessDeductionAmount: 0,
             cardlessSupplementAmount: 0,
@@ -304,7 +301,6 @@ struct SnapshotOrderEditSectionsTests {
             reconciliationStatus: "",
             campaignNames: [],
             paymentReceiptStatus: .pending,
-            isCashOnDelivery: false,
             photos: [],
             mergedSourceIDs: []
         )

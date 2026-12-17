@@ -57,10 +57,6 @@ private extension LookupItemRow {
             if classification.isBankTransfer {
                 classificationBadge("orders.edit.label.bankTransfer")
             }
-
-            if classification.isCashOnDelivery {
-                classificationBadge("orders.list.label.cashDelivery")
-            }
         }
         .accessibilityElement(children: .combine)
         // 分類名稱放在 `accessibilityValue`，UI 測試從 `element.value` 讀取
@@ -103,9 +99,6 @@ private extension LookupItemRow {
         if classification.isBankTransfer {
             titles.append("orders.edit.label.bankTransfer")
         }
-        if classification.isCashOnDelivery {
-            titles.append("orders.list.label.cashDelivery")
-        }
         guard !titles.isEmpty else {
             return ""
         }
@@ -120,13 +113,9 @@ private extension LookupItemRow {
     LookupItemRow(classification: nil, name: "服飾")
 }
 
-#Preview("含三種分類的付款方式") {
+#Preview("含兩種分類的付款方式") {
     LookupItemRow(
-        classification: PaymentMethodFlags(
-            isCardless: true,
-            isBankTransfer: true,
-            isCashOnDelivery: true
-        ),
+        classification: PaymentMethodFlags(isCardless: true, isBankTransfer: true),
         name: "綜合付款方式"
     )
 }

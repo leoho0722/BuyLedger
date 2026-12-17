@@ -84,7 +84,7 @@ private extension OrdersSearchCancellationTests {
     ///   - category: 商品類別
     /// - Returns: 建立的測試訂單
     static func makeOrder(id: String, customer: String, category: String) -> LedgerOrder {
-        LedgerOrder(
+        LedgerOrder.fixture(
             id: id,
             customer: LedgerCustomer(name: customer, initials: "XX", tier: .regular),
             status: .delivered,
@@ -102,9 +102,6 @@ private extension OrdersSearchCancellationTests {
             domesticShipping: 0,
             internationalShipping: 0,
             foreignDomesticShipping: 0,
-            cardFeeRate: 0,
-            platformFeeRate: 0,
-            paymentFeeRate: 0,
             chargedAmount: 1_000,
             cardlessDeductionAmount: 0,
             cardlessSupplementAmount: 0,
@@ -115,7 +112,6 @@ private extension OrdersSearchCancellationTests {
             reconciliationStatus: "",
             campaignNames: [],
             paymentReceiptStatus: .pending,
-            isCashOnDelivery: false,
             photos: [],
             mergedSourceIDs: []
         )

@@ -32,9 +32,6 @@ struct PaymentMethodEditorSheet: View {
     /// 是否標記為無卡類付款方式
     @Binding private var isDraftCardless: Bool
 
-    /// 是否標記為貨到付款類付款方式
-    @Binding private var isDraftCashOnDelivery: Bool
-
     /// 名稱欄位是否持有焦點，重新呈現時依此還原焦點
     @Binding private var isNameFieldFocused: Bool
 
@@ -88,7 +85,6 @@ struct PaymentMethodEditorSheet: View {
     ///   - draftName: 名稱輸入草稿
     ///   - isDraftCardless: 是否標記為無卡類付款方式
     ///   - isDraftBankTransfer: 是否標記為銀行匯款類付款方式
-    ///   - isDraftCashOnDelivery: 是否標記為貨到付款類付款方式
     ///   - isNameFieldFocused: 名稱欄位是否持有焦點
     ///   - isDiscardConfirmationPresented: 是否顯示捨棄確認彈窗
     ///   - isDirty: 草稿是否有未儲存的變更
@@ -105,7 +101,6 @@ struct PaymentMethodEditorSheet: View {
         draftName: Binding<String>,
         isDraftCardless: Binding<Bool>,
         isDraftBankTransfer: Binding<Bool>,
-        isDraftCashOnDelivery: Binding<Bool>,
         isNameFieldFocused: Binding<Bool>,
         isDiscardConfirmationPresented: Binding<Bool>,
         isDirty: Bool,
@@ -122,7 +117,6 @@ struct PaymentMethodEditorSheet: View {
         self._draftName = draftName
         self._isDraftCardless = isDraftCardless
         self._isDraftBankTransfer = isDraftBankTransfer
-        self._isDraftCashOnDelivery = isDraftCashOnDelivery
         self._isNameFieldFocused = isNameFieldFocused
         self._isDiscardConfirmationPresented = isDiscardConfirmationPresented
         self.isDirty = isDirty
@@ -143,7 +137,6 @@ struct PaymentMethodEditorSheet: View {
     ///   - initialName: 固定的名稱草稿，空字串時提交按鈕停用
     ///   - isInitialCardless: 固定的無卡旗標
     ///   - isInitialBankTransfer: 固定的銀行匯款旗標
-    ///   - isInitialCashOnDelivery: 固定的貨到付款旗標
     ///   - isEmbedded: 是否嵌入既有導覽堆疊，預設為 `false`
     ///   - onSubmit: 提交時收到固定草稿與旗標的回呼
     init(
@@ -154,7 +147,6 @@ struct PaymentMethodEditorSheet: View {
         initialName: String = "",
         isInitialCardless: Bool = false,
         isInitialBankTransfer: Bool = false,
-        isInitialCashOnDelivery: Bool = false,
         isEmbedded: Bool = false,
         onSubmit: @escaping SubmitAction
     ) {
@@ -166,19 +158,13 @@ struct PaymentMethodEditorSheet: View {
             draftName: .constant(initialName),
             isDraftCardless: .constant(isInitialCardless),
             isDraftBankTransfer: .constant(isInitialBankTransfer),
-            isDraftCashOnDelivery: .constant(isInitialCashOnDelivery),
             isNameFieldFocused: .constant(false),
             isDiscardConfirmationPresented: .constant(false),
             isDirty: false,
             canSubmit: !initialName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
             isEmbedded: isEmbedded
         ) {
-            onSubmit(
-                initialName,
-                isInitialCardless,
-                isInitialBankTransfer,
-                isInitialCashOnDelivery
-            )
+            onSubmit(initialName, isInitialCardless, isInitialBankTransfer)
         }
     }
 
@@ -253,19 +239,11 @@ private extension PaymentMethodEditorSheet {
                 Toggle(isOn: $isDraftBankTransfer) {
                     Text("common.ui.label.markAsBank")
                 }
+                .accessibilityIdentifier(
+                    BLAccessibilityID.LookupManagement.paymentMethodBankTransferToggle
+                )
             } footer: {
                 Text("common.ui.message.whenEnabledOrdersUsing")
-                    .blTextStyle(.footnote)
-                    .foregroundStyle(.blSecondaryLabel)
-            }
-
-            Section {
-                Toggle("common.ui.label.markAsCash", isOn: $isDraftCashOnDelivery)
-                    .accessibilityIdentifier(
-                        BLAccessibilityID.LookupManagement.paymentMethodCashOnDeliveryToggle
-                    )
-            } footer: {
-                Text("common.ui.message.whenEnabled")
                     .blTextStyle(.footnote)
                     .foregroundStyle(.blSecondaryLabel)
             }
@@ -320,19 +298,13 @@ private extension PaymentMethodEditorSheet {
 
 extension PaymentMethodEditorSheet {
 
-    /// 提交付款方式時使用的 closure，接收名稱與三個分類旗標
+    /// 提交付款方式時使用的 closure，接收名稱與兩個分類旗標
     ///
     /// - Parameters:
     ///   - name: 付款方式名稱
     ///   - isCardless: 是否為無卡付款方式
     ///   - isBankTransfer: 是否為銀行匯款付款方式
-    ///   - isCashOnDelivery: 是否為貨到付款付款方式
-    typealias SubmitAction = (
-        _ name: String,
-        _ isCardless: Bool,
-        _ isBankTransfer: Bool,
-        _ isCashOnDelivery: Bool
-    ) -> Void
+    typealias SubmitAction = (_ name: String, _ isCardless: Bool, _ isBankTransfer: Bool) -> Void
 }
 
 // MARK: - Private Method
@@ -377,7 +349,7 @@ private extension PaymentMethodEditorSheet {
         message: "orders.edit.message.enterNewPayment",
         namePlaceholder: "orders.detail.label.paymentMethodName",
         submitTitle: "orders.list.button.add"
-    ) { _, _, _, _ in
+    ) { _, _, _ in
     }
 }
 
@@ -389,6 +361,6 @@ private extension PaymentMethodEditorSheet {
         submitTitle: "orders.edit.button.save",
         initialName: "銀行匯款",
         isInitialBankTransfer: true
-    ) { _, _, _, _ in
+    ) { _, _, _ in
     }
 }

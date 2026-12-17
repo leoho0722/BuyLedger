@@ -27,7 +27,6 @@ struct LookupAddFormFeatureTests {
         #expect(draftName == "")
         #expect(state.isDraftCardless == false)
         #expect(state.isDraftBankTransfer == false)
-        #expect(state.isDraftCashOnDelivery == false)
         #expect(state.isNameFieldFocused == false)
         #expect(state.isDiscardConfirmationPresented == false)
     }
@@ -117,12 +116,26 @@ struct LookupAddFormFeatureTests {
         #expect(isDirty == true)
     }
 
-    /// 驗證付款方式型表單只切換分類旗標時，判定為已變更
+    /// 驗證付款方式型表單只切換無卡旗標時，判定為已變更
     @Test
-    func isDirty_付款方式型只切換旗標_算變更() {
+    func isDirty_付款方式型只切換無卡旗標_算變更() {
         // Given
         var state = LookupAddFormFeature.State(hasClassification: true)
-        state.isDraftCashOnDelivery = true
+        state.isDraftCardless = true
+
+        // When
+        let isDirty = state.isDirty
+
+        // Then
+        #expect(isDirty == true)
+    }
+
+    /// 驗證付款方式型表單只切換銀行匯款旗標時，判定為已變更
+    @Test
+    func isDirty_付款方式型只切換銀行匯款旗標_算變更() {
+        // Given
+        var state = LookupAddFormFeature.State(hasClassification: true)
+        state.isDraftBankTransfer = true
 
         // When
         let isDirty = state.isDirty
@@ -166,11 +179,7 @@ struct LookupAddFormFeatureTests {
         let store = TestStore(initialState: LookupAddFormFeature.State(hasClassification: false)) {
             LookupAddFormFeature()
         }
-        let cardlessFlags = PaymentMethodFlags(
-            isCardless: true,
-            isBankTransfer: false,
-            isCashOnDelivery: false
-        )
+        let cardlessFlags = PaymentMethodFlags(isCardless: true, isBankTransfer: false)
 
         // When
         await store.send(.view(.saveButtonTapped(name: "手工藝品", flags: cardlessFlags)))
@@ -186,11 +195,7 @@ struct LookupAddFormFeatureTests {
         let store = TestStore(initialState: LookupAddFormFeature.State(hasClassification: true)) {
             LookupAddFormFeature()
         }
-        let bankFlags = PaymentMethodFlags(
-            isCardless: false,
-            isBankTransfer: true,
-            isCashOnDelivery: false
-        )
+        let bankFlags = PaymentMethodFlags(isCardless: false, isBankTransfer: true)
 
         // When
         await store.send(.view(.saveButtonTapped(name: " 匯款 ", flags: bankFlags)))
@@ -231,7 +236,7 @@ struct LookupAddFormFeatureTests {
     func cancelButtonTapped_付款方式型只切換旗標_顯示捨棄確認且不關閉() async {
         // Given
         var initial = LookupAddFormFeature.State(hasClassification: true)
-        initial.isDraftCashOnDelivery = true
+        initial.isDraftCardless = true
         let dismissCallCount = LockIsolated(0)
         let store = TestStore(initialState: initial) {
             LookupAddFormFeature()

@@ -56,8 +56,14 @@ struct OrderCalculationTests {
             itemCost: 8_892,
             domesticShipping: 80,
             internationalShipping: 320,
-            cardFeeRate: Decimal.literal("0.015"),
-            chargedAmount: 11_800
+            chargedAmount: 11_800,
+            feeEntries: [
+                OrderFeeEntry.fixture(
+                    name: "刷卡手續費",
+                    rateBase: .foreignCardPayment,
+                    value: Decimal.literal("0.015")
+                ),
+            ]
         )
 
         // When
@@ -80,8 +86,15 @@ struct OrderCalculationTests {
         let order = LedgerOrder.fixture(
             id: "BL-2605-001",
             itemCost: 800,
-            platformFeeRate: Decimal.literal("0.03"),
-            chargedAmount: 1_001
+            chargedAmount: 1_001,
+            feeEntries: [
+                OrderFeeEntry.fixture(
+                    name: "平台手續費",
+                    rounding: .roundUp,
+                    value: Decimal.literal("0.03"),
+                    origin: .orderSource
+                ),
+            ]
         )
 
         // 1,001 乘以 0.03 為 30.03，無條件進位為 31
@@ -103,10 +116,25 @@ struct OrderCalculationTests {
         let order = LedgerOrder.fixture(
             id: "BL-FEE-001",
             itemCost: 6_000,
-            cardFeeRate: Decimal.literal("0.015"),
-            platformFeeRate: Decimal.literal("0.02"),
-            paymentFeeRate: Decimal.literal("0.005"),
-            chargedAmount: 10_000
+            chargedAmount: 10_000,
+            feeEntries: [
+                OrderFeeEntry.fixture(
+                    name: "刷卡手續費",
+                    rateBase: .foreignCardPayment,
+                    value: Decimal.literal("0.015")
+                ),
+                OrderFeeEntry.fixture(
+                    name: "平台手續費",
+                    rounding: .roundUp,
+                    value: Decimal.literal("0.02"),
+                    origin: .orderSource
+                ),
+                OrderFeeEntry.fixture(
+                    name: "金流手續費",
+                    value: Decimal.literal("0.005"),
+                    origin: .paymentMethod
+                ),
+            ]
         )
 
         // 刷卡 6,000 × 0.015 為 90，平台 10,000 × 0.02 為 200，金流 10,000 × 0.005 為 50
@@ -131,7 +159,7 @@ struct OrderCalculationTests {
         // Given
         let expectedMargin = Decimal.literal("0.41747572815533980582524271844660194174")
         // 補款 500、折抵 200 後 `revenue` 應為 10,300，手續費仍按 `chargedAmount` 計算
-        let order = LedgerOrder(
+        let order = LedgerOrder.fixture(
             id: "BL-CARDLESS-001",
             customer: LedgerCustomer(name: "無卡測試", initials: "CL", tier: .regular),
             status: .delivered,
@@ -142,9 +170,6 @@ struct OrderCalculationTests {
             domesticShipping: 0,
             internationalShipping: 0,
             foreignDomesticShipping: 0,
-            cardFeeRate: 0,
-            platformFeeRate: 0,
-            paymentFeeRate: 0,
             chargedAmount: Decimal(10_000),
             cardlessDeductionAmount: Decimal(200),
             cardlessSupplementAmount: Decimal(500),
@@ -155,7 +180,6 @@ struct OrderCalculationTests {
             reconciliationStatus: "",
             campaignNames: [],
             paymentReceiptStatus: .pending,
-            isCashOnDelivery: false,
             photos: [],
             mergedSourceIDs: []
         )
@@ -178,10 +202,16 @@ struct OrderCalculationTests {
         // 折抵不應影響費用的基準，收款基準的費用仍以 `chargedAmount` 計算
         let order = LedgerOrder.fixture(
             id: "BL-CARDLESS-002",
-            paymentFeeRate: Decimal.literal("0.015"),
             chargedAmount: 10_000,
             cardlessDeductionAmount: 2_000,
-            paymentMethod: "orders.detail.label.cardless"
+            paymentMethod: "orders.detail.label.cardless",
+            feeEntries: [
+                OrderFeeEntry.fixture(
+                    name: "金流手續費",
+                    value: Decimal.literal("0.015"),
+                    origin: .paymentMethod
+                ),
+            ]
         )
 
         // 費用 10,000 乘以 0.015 等於 150，以 `chargedAmount` 為基準，不是 `revenue`
@@ -222,30 +252,7 @@ struct OrderCalculationTests {
         #expect(summary.margin == 0)
     }
 
-    /// 驗證訂單有舊費率欄位值但費用清單為空時，舊費率不參與計算，費用為零
-    @Test
-    func init_舊費率欄位有值但費用清單為空_舊費率不計入費用() {
-        // Given
-        let order = LedgerOrder.fixture(
-            itemCost: 1_000,
-            cardFeeRate: Decimal.literal("0.015"),
-            platformFeeRate: Decimal.literal("0.03"),
-            paymentFeeRate: Decimal.literal("0.02"),
-            chargedAmount: 1_500,
-            feeEntries: []
-        )
-
-        // When
-        let summary = OrderSummary(order: order)
-
-        // Then
-        #expect(summary.feeLines.isEmpty)
-        #expect(summary.fees == 0)
-        #expect(summary.totalCost == 1_000)
-        #expect(summary.profit == 500)
-    }
-
-    /// 驗證非貨到付款的訂單含三種運費時，運費 800 計入總成本，總成本 3,800、獲利 1,200
+    /// 驗證訂單含三種運費時，運費 800 計入總成本，總成本 3,800、獲利 1,200
     @Test
     func init_含三種運費_運費計入總成本() {
         // Given
@@ -257,8 +264,7 @@ struct OrderCalculationTests {
             internationalShipping: 500,
             foreignDomesticShipping: 200,
             chargedAmount: 5_000,
-            paymentMethod: "信用卡",
-            isCashOnDelivery: false
+            paymentMethod: "信用卡"
         )
 
         // 運費 800 計成本，`totalCost` 3,800、`profit` 1,200
@@ -273,62 +279,7 @@ struct OrderCalculationTests {
         #expect(summary.profit == 1_200)
     }
 
-    /// 驗證貨到付款時，三種運費合計 800 同樣計入總成本，與非貨到付款的結果相同
-    @Test
-    func init_貨到付款_三種運費計入總成本() {
-        // Given
-        // 貨到付款旗標不影響計算，三種運費一律計入 `totalCost`
-        let order = LedgerOrder.fixture(
-            id: "BL-COD-001",
-            itemCost: 3_000,
-            domesticShipping: 100,
-            internationalShipping: 500,
-            foreignDomesticShipping: 200,
-            chargedAmount: 5_000,
-            paymentMethod: "orders.list.label.cashDelivery",
-            isCashOnDelivery: true
-        )
-
-        // 貨到付款的運費 800 計入成本，`profit` 為 1,200
-
-        // When
-        let summary = OrderSummary(order: order)
-
-        // Then
-        #expect(summary.fees == 0)
-        #expect(summary.shippingCost == 800)
-        #expect(summary.totalCost == 3_800)
-        #expect(summary.profit == 1_200)
-        #expect(summary.margin == Decimal.literal("0.24"))
-    }
-
-    // spectra-scenario: lookup-management / Correcting the cash-on-delivery flag no longer changes profit
-    /// 驗證付款方式改為貨到付款後，訂單記下旗標，但三種運費 825 本來就計入，總成本 3,825 與獲利 1,175 不變
-    @Test
-    func applyingPaymentMethodFlags_改為貨到付款_記下旗標且總成本與獲利不變() {
-        // Given
-        // 三種運費都使用非零值，確認補勾旗標前後的成本相同
-        let order = makePaymentFlagOrder(
-            domesticShipping: 125,
-            internationalShipping: 275,
-            foreignDomesticShipping: 425,
-            isCashOnDelivery: false
-        )
-
-        // When
-        let corrected = order.applyingPaymentMethodFlags(
-            PaymentMethodFlags(isCardless: false, isBankTransfer: false, isCashOnDelivery: true)
-        )
-
-        // Then
-        #expect(corrected.isCashOnDelivery == true)
-        #expect(order.summary.totalCost == 3_825)
-        #expect(corrected.summary.totalCost == 3_825)
-        #expect(order.summary.profit == 1_175)
-        #expect(corrected.summary.profit == 1_175)
-    }
-
-    /// 驗證三種付款旗標全部關閉時，無卡折抵與補款歸零，對帳狀態清空
+    /// 驗證兩個付款旗標全部關閉時，無卡折抵與補款歸零，對帳狀態清空
     @Test
     func applyingPaymentMethodFlags_全部旗標關閉_清空無卡金額與對帳狀態() {
         // Given
@@ -356,7 +307,7 @@ struct OrderCalculationTests {
 
         // When
         let corrected = order.applyingPaymentMethodFlags(
-            PaymentMethodFlags(isCardless: false, isBankTransfer: true, isCashOnDelivery: false)
+            PaymentMethodFlags(isCardless: false, isBankTransfer: true)
         )
 
         // Then
@@ -375,7 +326,7 @@ struct OrderCalculationTests {
 
         // When
         let corrected = order.applyingPaymentMethodFlags(
-            PaymentMethodFlags(isCardless: true, isBankTransfer: false, isCashOnDelivery: false)
+            PaymentMethodFlags(isCardless: true, isBankTransfer: false)
         )
 
         // Then
@@ -599,7 +550,6 @@ struct OrderCalculationTests {
             internationalShipping: 100,
             foreignDomesticShipping: 0,
             chargedAmount: 1_770,
-            isCashOnDelivery: false,
             feeEntries: exampleFeeEntries
         )
 
@@ -725,9 +675,19 @@ struct OrderCalculationTests {
         let paymentFeePercent: Decimal = 2
         let order = LedgerOrder.fixture(
             itemCost: itemPrice + domesticShipping + internationalShippingTWD,
-            cardFeeRate: cardFeePercent / 100,
-            paymentFeeRate: paymentFeePercent / 100,
-            chargedAmount: itemPrice
+            chargedAmount: itemPrice,
+            feeEntries: [
+                OrderFeeEntry.fixture(
+                    name: "刷卡手續費",
+                    rateBase: .foreignCardPayment,
+                    value: cardFeePercent / 100
+                ),
+                OrderFeeEntry.fixture(
+                    name: "金流手續費",
+                    value: paymentFeePercent / 100,
+                    origin: .paymentMethod
+                ),
+            ]
         )
 
         // When
@@ -755,7 +715,6 @@ private extension OrderCalculationTests {
     ///   - cardlessSupplementAmount: 無卡補收金額
     ///   - reconciliationStatus: 對帳狀態
     ///   - isCardless: 是否為無卡付款
-    ///   - isCashOnDelivery: 是否為貨到付款
     /// - Returns: 建立的測試訂單
     func makePaymentFlagOrder(
         chargedAmount: Decimal = 5_000,
@@ -766,10 +725,9 @@ private extension OrderCalculationTests {
         cardlessDeductionAmount: Decimal = 0,
         cardlessSupplementAmount: Decimal = 0,
         reconciliationStatus: String = "",
-        isCardless: Bool = false,
-        isCashOnDelivery: Bool = false
+        isCardless: Bool = false
     ) -> LedgerOrder {
-        LedgerOrder(
+        LedgerOrder.fixture(
             id: "BL-FLAG-001",
             customer: LedgerCustomer(name: "旗標測試", initials: "FT", tier: .regular),
             status: .delivered,
@@ -780,9 +738,6 @@ private extension OrderCalculationTests {
             domesticShipping: domesticShipping,
             internationalShipping: internationalShipping,
             foreignDomesticShipping: foreignDomesticShipping,
-            cardFeeRate: 0,
-            platformFeeRate: 0,
-            paymentFeeRate: 0,
             chargedAmount: chargedAmount,
             cardlessDeductionAmount: cardlessDeductionAmount,
             cardlessSupplementAmount: cardlessSupplementAmount,
@@ -793,7 +748,6 @@ private extension OrderCalculationTests {
             reconciliationStatus: reconciliationStatus,
             campaignNames: [],
             paymentReceiptStatus: .pending,
-            isCashOnDelivery: isCashOnDelivery,
             photos: [],
             mergedSourceIDs: []
         )

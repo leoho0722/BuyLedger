@@ -78,12 +78,7 @@ struct OrderFilterFeatureQueriesTests {
             campaigns: SharedReader(value: []),
             lookupCatalog: SharedReader(
                 value: LookupCatalog(paymentMethods: [
-                    PaymentMethodInfo(
-                        name: "Card",
-                        isCardless: false,
-                        isBankTransfer: false,
-                        isCashOnDelivery: false
-                    ),
+                    PaymentMethodInfo(name: "Card", isCardless: false, isBankTransfer: false),
                 ])
             ),
             committedFilterSelection: OrderFilterSelection(),

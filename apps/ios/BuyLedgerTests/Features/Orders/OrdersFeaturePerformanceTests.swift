@@ -213,7 +213,7 @@ private extension OrdersFeaturePerformanceTests {
             let category = categories[index % categories.count]
             let isEven = index.isMultiple(of: 2)
 
-            return LedgerOrder(
+            return LedgerOrder.fixture(
                 id: "BL-PERF-\(index)",
                 customer: LedgerCustomer(
                     name: isEven ? "even customer \(index)" : "odd customer \(index)",
@@ -234,9 +234,6 @@ private extension OrdersFeaturePerformanceTests {
                 domesticShipping: 0,
                 internationalShipping: 50,
                 foreignDomesticShipping: 0,
-                cardFeeRate: Decimal(string: "0.015") ?? 0,
-                platformFeeRate: 0,
-                paymentFeeRate: 0,
                 chargedAmount: Decimal(200 + index),
                 cardlessDeductionAmount: 0,
                 cardlessSupplementAmount: 0,
@@ -247,9 +244,15 @@ private extension OrdersFeaturePerformanceTests {
                 reconciliationStatus: "",
                 campaignNames: [],
                 paymentReceiptStatus: .pending,
-                isCashOnDelivery: false,
                 photos: [],
-                mergedSourceIDs: []
+                mergedSourceIDs: [],
+                feeEntries: [
+                    OrderFeeEntry.fixture(
+                        name: "刷卡手續費",
+                        rateBase: .foreignCardPayment,
+                        value: Decimal(string: "0.015") ?? 0
+                    ),
+                ]
             )
         }
     }

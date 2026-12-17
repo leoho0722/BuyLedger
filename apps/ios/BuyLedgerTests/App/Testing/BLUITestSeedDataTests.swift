@@ -54,7 +54,7 @@ struct BLUITestSeedDataTests {
     }
 
     // spectra-scenario: ui-test-launch-harness / Seeded master data names are user data / payment method names seeded with master data
-    /// 驗證 `lookupsOnly` 種子的付款方式名稱與三個旗標，與規格範例表完全相同
+    /// 驗證 `lookupsOnly` 種子的付款方式名稱與兩個旗標，與規格範例表完全相同
     ///
     /// - Throws: 寫入或讀回 store 失敗時重新丟出 SwiftData 的錯誤
     @Test
@@ -64,36 +64,12 @@ struct BLUITestSeedDataTests {
             PersistenceContainer.makeInMemory(for: .testing)
         }
         let expected: [String: PaymentMethodFlags] = [
-            "信用卡": PaymentMethodFlags(
-                isCardless: false,
-                isBankTransfer: false,
-                isCashOnDelivery: false
-            ),
-            "銀行轉帳": PaymentMethodFlags(
-                isCardless: false,
-                isBankTransfer: true,
-                isCashOnDelivery: false
-            ),
-            "無卡": PaymentMethodFlags(
-                isCardless: true,
-                isBankTransfer: false,
-                isCashOnDelivery: false
-            ),
-            "貨到付款": PaymentMethodFlags(
-                isCardless: false,
-                isBankTransfer: false,
-                isCashOnDelivery: true
-            ),
-            "LINE Pay": PaymentMethodFlags(
-                isCardless: false,
-                isBankTransfer: false,
-                isCashOnDelivery: false
-            ),
-            "Apple Pay": PaymentMethodFlags(
-                isCardless: false,
-                isBankTransfer: false,
-                isCashOnDelivery: false
-            ),
+            "信用卡": PaymentMethodFlags(isCardless: false, isBankTransfer: false),
+            "銀行轉帳": PaymentMethodFlags(isCardless: false, isBankTransfer: true),
+            "無卡": PaymentMethodFlags(isCardless: true, isBankTransfer: false),
+            "貨到付款": PaymentMethodFlags(isCardless: false, isBankTransfer: false),
+            "LINE Pay": PaymentMethodFlags(isCardless: false, isBankTransfer: false),
+            "Apple Pay": PaymentMethodFlags(isCardless: false, isBankTransfer: false),
         ]
         let seedContext = ModelContext(container)
         let seedData = BLUITestSeedData(context: seedContext)
@@ -108,11 +84,7 @@ struct BLUITestSeedDataTests {
             uniqueKeysWithValues: records.map {
                 (
                     $0.name,
-                    PaymentMethodFlags(
-                        isCardless: $0.isCardless,
-                        isBankTransfer: $0.isBankTransfer,
-                        isCashOnDelivery: $0.isCashOnDelivery
-                    )
+                    PaymentMethodFlags(isCardless: $0.isCardless, isBankTransfer: $0.isBankTransfer)
                 )
             }
         )

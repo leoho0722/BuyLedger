@@ -1681,22 +1681,6 @@
         }
       }
     },
-    "common.ui.label.markAsCash" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mark as Cash on Delivery"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "標記為「貨到付款」付款方式"
-          }
-        }
-      }
-    },
     "common.ui.label.photoUnavailable" : {
       "localizations" : {
         "en" : {
@@ -1741,22 +1725,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "這個付款方式有尚未儲存的變更，離開後將不會保留。"
-          }
-        }
-      }
-    },
-    "common.ui.message.whenEnabled" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "When enabled, orders using this payment method treat the received amount as including estimated shipping, so domestic, international, and foreign domestic shipping are deducted from profit."
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "啟用後，使用此付款方式的訂單因收款金額已含預估運費，獲利會自動扣除國內、國際與外國國內三種運費。"
           }
         }
       }
@@ -5590,22 +5558,6 @@
         }
       }
     },
-    "orders.list.label.cashDelivery" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Cash on Delivery"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "貨到付款"
-          }
-        }
-      }
-    },
     "orders.list.label.category1" : {
       "localizations" : {
         "en" : {
@@ -7307,13 +7259,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The “No Card” tag shows cardless discount and top-up fields in order edit; the “Bank Transfer” tag shows reconciliation status; the “Cash on Delivery” tag includes estimated shipping in collection, deducting all three shipping costs from profit. To edit names or categories, select “Edit” on the row."
+            "value" : "The “No Card” tag shows cardless discount and top-up fields in order edit; the “Bank Transfer” tag shows reconciliation status. To edit names or categories, select “Edit” on the row."
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "「無卡」標籤代表此付款方式會在訂單編輯顯示「無卡折抵金額」與「無卡補款金額」欄位；「銀行匯款」標籤代表會顯示「對帳狀態」欄位；「貨到付款」標籤代表收款金額已含預估運費，獲利會自動扣除三種運費。需要修改名稱或分類時，對該列選「編輯」即可。"
+            "value" : "「無卡」標籤代表此付款方式會在訂單編輯顯示「無卡折抵金額」與「無卡補款金額」欄位；「銀行匯款」標籤代表會顯示「對帳狀態」欄位。需要修改名稱或分類時，對該列選「編輯」即可。"
           }
         }
       }

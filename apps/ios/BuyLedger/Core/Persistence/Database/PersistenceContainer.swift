@@ -184,7 +184,7 @@ private extension PersistenceContainer {
         isInMemoryOnly: Bool,
         storeURL: URL?
     ) throws(PersistenceError) -> ModelContainer {
-        let schema = Schema(versionedSchema: BuyLedgerSchemaV18.self)
+        let schema = Schema(versionedSchema: BuyLedgerSchemaV19.self)
 
         let configuration: ModelConfiguration
         if let persistentStoreURL = try resolvePersistentStoreURL(

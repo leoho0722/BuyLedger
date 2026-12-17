@@ -101,17 +101,13 @@ struct LedgerOrderRebuildTests {
         #expect(result == expected)
     }
 
-    /// 驗證無卡付款且折抵未超過收款時，正規化只去除對帳狀態的前後空白並更新貨到付款旗標，其餘欄位與來源訂單相同
+    /// 驗證無卡付款且折抵未超過收款時，正規化只去除對帳狀態的前後空白，其餘欄位與來源訂單相同
     @Test
-    func applyingPaymentMethodFlags_無卡付款_只正規化對帳狀態與貨到付款旗標() {
+    func applyingPaymentMethodFlags_無卡付款_只正規化對帳狀態() {
         // Given
         let order = makeOrder(reconciliationStatus: "  對帳A  ")
-        let flags = PaymentMethodFlags(
-            isCardless: true,
-            isBankTransfer: false,
-            isCashOnDelivery: false
-        )
-        let expected = makeOrder(reconciliationStatus: "對帳A", isCashOnDelivery: false)
+        let flags = PaymentMethodFlags(isCardless: true, isBankTransfer: false)
+        let expected = makeOrder(reconciliationStatus: "對帳A")
 
         // When
         let result = order.applyingPaymentMethodFlags(flags)
@@ -166,9 +162,6 @@ private extension LedgerOrderRebuildTests {
     ///   - domesticShipping: 國內運費成本
     ///   - internationalShipping: 國際運費成本
     ///   - foreignDomesticShipping: 商品來源國的國內運費成本
-    ///   - cardFeeRate: 刷卡手續費比例
-    ///   - platformFeeRate: 平台手續費比例
-    ///   - paymentFeeRate: 金流手續費比例
     ///   - chargedAmount: 向客戶收取的金額
     ///   - cardlessDeductionAmount: 無卡付款的折抵金額
     ///   - cardlessSupplementAmount: 無卡付款的補款金額
@@ -179,7 +172,6 @@ private extension LedgerOrderRebuildTests {
     ///   - reconciliationStatus: 對帳狀態
     ///   - campaignNames: 所屬開團名稱
     ///   - paymentReceiptStatus: 收款狀態
-    ///   - isCashOnDelivery: 是否為貨到付款
     ///   - photos: 訂單照片
     ///   - mergedSourceIDs: 合併前的訂單編號
     ///   - feeEntries: 費用快照
@@ -202,9 +194,6 @@ private extension LedgerOrderRebuildTests {
         domesticShipping: Decimal = 120,
         internationalShipping: Decimal = 230,
         foreignDomesticShipping: Decimal = 45,
-        cardFeeRate: Decimal = 0.015,
-        platformFeeRate: Decimal = 0.02,
-        paymentFeeRate: Decimal = 0.03,
         chargedAmount: Decimal = 1_000,
         cardlessDeductionAmount: Decimal = 300,
         cardlessSupplementAmount: Decimal = 200,
@@ -215,7 +204,6 @@ private extension LedgerOrderRebuildTests {
         reconciliationStatus: String = "對帳A",
         campaignNames: [String] = ["開團A", "開團B"],
         paymentReceiptStatus: PaymentReceiptStatus = .received,
-        isCashOnDelivery: Bool = true,
         photos: [Data] = [Data([1])],
         mergedSourceIDs: [String] = ["m1"],
         feeEntries: [OrderFeeEntry] = [
@@ -237,7 +225,7 @@ private extension LedgerOrderRebuildTests {
             ),
         ]
     ) -> LedgerOrder {
-        LedgerOrder.fixture(
+        LedgerOrder(
             id: id,
             customer: customer,
             status: status,
@@ -248,9 +236,6 @@ private extension LedgerOrderRebuildTests {
             domesticShipping: domesticShipping,
             internationalShipping: internationalShipping,
             foreignDomesticShipping: foreignDomesticShipping,
-            cardFeeRate: cardFeeRate,
-            platformFeeRate: platformFeeRate,
-            paymentFeeRate: paymentFeeRate,
             chargedAmount: chargedAmount,
             cardlessDeductionAmount: cardlessDeductionAmount,
             cardlessSupplementAmount: cardlessSupplementAmount,
@@ -261,7 +246,6 @@ private extension LedgerOrderRebuildTests {
             reconciliationStatus: reconciliationStatus,
             campaignNames: campaignNames,
             paymentReceiptStatus: paymentReceiptStatus,
-            isCashOnDelivery: isCashOnDelivery,
             photos: photos,
             mergedSourceIDs: mergedSourceIDs,
             feeEntries: feeEntries

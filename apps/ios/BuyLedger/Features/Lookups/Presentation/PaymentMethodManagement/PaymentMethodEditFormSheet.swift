@@ -31,7 +31,6 @@ struct PaymentMethodEditFormSheet: View {
             draftName: $store.draftName,
             isDraftCardless: $store.isDraftCardless,
             isDraftBankTransfer: $store.isDraftBankTransfer,
-            isDraftCashOnDelivery: $store.isDraftCashOnDelivery,
             isNameFieldFocused: $store.isNameFieldFocused,
             isDiscardConfirmationPresented: $store.isDiscardConfirmationPresented,
             isDirty: store.isDirty,

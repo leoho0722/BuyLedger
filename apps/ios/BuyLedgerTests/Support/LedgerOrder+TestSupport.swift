@@ -38,9 +38,6 @@ extension LedgerOrder {
             domesticShipping: order.domesticShipping,
             internationalShipping: order.internationalShipping,
             foreignDomesticShipping: order.foreignDomesticShipping,
-            cardFeeRate: order.cardFeeRate,
-            platformFeeRate: order.platformFeeRate,
-            paymentFeeRate: order.paymentFeeRate,
             chargedAmount: order.chargedAmount,
             cardlessDeductionAmount: order.cardlessDeductionAmount,
             cardlessSupplementAmount: order.cardlessSupplementAmount,
@@ -51,7 +48,6 @@ extension LedgerOrder {
             reconciliationStatus: order.reconciliationStatus,
             campaignNames: order.campaignNames,
             paymentReceiptStatus: order.paymentReceiptStatus,
-            isCashOnDelivery: order.isCashOnDelivery,
             photos: order.photos,
             mergedSourceIDs: order.mergedSourceIDs,
             feeEntries: order.feeEntries

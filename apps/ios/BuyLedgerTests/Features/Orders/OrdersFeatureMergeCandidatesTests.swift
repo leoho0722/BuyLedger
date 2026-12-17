@@ -150,30 +150,10 @@ struct OrdersFeatureMergeCandidatesTests {
             orderSources: ["蝦皮", "官方網站", "Instagram", "代購社團"],
             categories: ["美妝", "服飾", "精品"],
             paymentMethods: [
-                PaymentMethodInfo(
-                    name: "信用卡",
-                    isCardless: false,
-                    isBankTransfer: false,
-                    isCashOnDelivery: false
-                ),
-                PaymentMethodInfo(
-                    name: "銀行轉帳",
-                    isCardless: false,
-                    isBankTransfer: false,
-                    isCashOnDelivery: false
-                ),
-                PaymentMethodInfo(
-                    name: "LINE Pay",
-                    isCardless: false,
-                    isBankTransfer: false,
-                    isCashOnDelivery: false
-                ),
-                PaymentMethodInfo(
-                    name: "Apple Pay",
-                    isCardless: false,
-                    isBankTransfer: false,
-                    isCashOnDelivery: false
-                ),
+                PaymentMethodInfo(name: "信用卡", isCardless: false, isBankTransfer: false),
+                PaymentMethodInfo(name: "銀行轉帳", isCardless: false, isBankTransfer: false),
+                PaymentMethodInfo(name: "LINE Pay", isCardless: false, isBankTransfer: false),
+                PaymentMethodInfo(name: "Apple Pay", isCardless: false, isBankTransfer: false),
             ],
             calendar: TestEnvironment.fixedCalendar()
         )

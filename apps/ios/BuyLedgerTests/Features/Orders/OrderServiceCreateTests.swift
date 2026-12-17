@@ -24,7 +24,7 @@ struct OrderServiceCreateTests {
         // Given
         let database = BuyLedgerDatabaseTestSupport.makeInMemoryDatabase()
         let service = OrderServiceTestSupport.makeService(database: database)
-        let order = LedgerOrder(
+        let order = LedgerOrder.fixture(
             id: "BL-TEST-001",
             customer: LedgerCustomer(name: "測試客戶", initials: "TC", tier: .new),
             status: .quoting,
@@ -35,9 +35,6 @@ struct OrderServiceCreateTests {
             domesticShipping: 0,
             internationalShipping: 0,
             foreignDomesticShipping: 0,
-            cardFeeRate: 0,
-            platformFeeRate: 0,
-            paymentFeeRate: 0,
             chargedAmount: 0,
             cardlessDeductionAmount: 0,
             cardlessSupplementAmount: 0,
@@ -48,7 +45,6 @@ struct OrderServiceCreateTests {
             reconciliationStatus: "",
             campaignNames: [],
             paymentReceiptStatus: .pending,
-            isCashOnDelivery: false,
             photos: [],
             mergedSourceIDs: []
         )

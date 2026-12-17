@@ -34,7 +34,7 @@ struct OrderServiceMergeTests {
             now: Date(timeIntervalSince1970: 1_777_000_000),
             isCardless: { _ in false }
         )
-        .rebuilt(id: "BL-MERGED-001", isCashOnDelivery: primary.isCashOnDelivery)
+        .rebuilt(id: "BL-MERGED-001")
         let service = OrderServiceTestSupport.makeService(database: database)
 
         // When

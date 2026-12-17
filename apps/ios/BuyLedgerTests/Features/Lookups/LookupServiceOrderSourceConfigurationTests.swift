@@ -449,11 +449,7 @@ struct LookupServiceOrderSourceConfigurationTests {
     func addAcceptedPaymentMethod_付款方式主檔沒有_新建主檔旗標照傳入並加入接受清單() async throws {
         // Given
         let service = try await makeSeededService()
-        let flags = PaymentMethodFlags(
-            isCardless: true,
-            isBankTransfer: false,
-            isCashOnDelivery: false
-        )
+        let flags = PaymentMethodFlags(isCardless: true, isBankTransfer: false)
 
         // When
         let catalog = try await service.addAcceptedPaymentMethod(
@@ -488,11 +484,7 @@ struct LookupServiceOrderSourceConfigurationTests {
     func addAcceptedPaymentMethod_付款方式主檔已有同名_旗標不變且加入接受清單() async throws {
         // Given
         let service = try await makeSeededService()
-        let existingFlags = PaymentMethodFlags(
-            isCardless: false,
-            isBankTransfer: true,
-            isCashOnDelivery: false
-        )
+        let existingFlags = PaymentMethodFlags(isCardless: false, isBankTransfer: true)
         _ = try await service.addItem(
             .paymentMethod,
             LookupItemAddition(name: "匯款", flags: existingFlags)

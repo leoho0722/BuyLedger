@@ -51,7 +51,7 @@ extension BLUITestSeedOrderValues {
     ///   - photos: 訂單照片，預設無照片
     ///   - mergedSourceIDs: 合併前的來源訂單編號，預設無來源
     /// - Returns: 組出的單筆訂單
-    /// - Note: 費用清單固定只有「刷卡手續費」一筆，設定與種子費用項目相同，費率 1.5%；舊的刷卡費率欄位同為 1.5%
+    /// - Note: 費用清單固定只有「刷卡手續費」一筆，設定與種子費用項目相同，費率 1.5%
     func makeOrder(
         id: String,
         customer: LedgerCustomer,
@@ -74,9 +74,7 @@ extension BLUITestSeedOrderValues {
         photos: [Data] = [],
         mergedSourceIDs: [LedgerOrder.ID] = []
     ) -> LedgerOrder {
-        let cardFeeRate = Decimal(sign: .plus, exponent: -3, significand: 15)
-
-        return LedgerOrder(
+        LedgerOrder(
             id: id,
             customer: customer,
             status: status,
@@ -87,9 +85,6 @@ extension BLUITestSeedOrderValues {
             domesticShipping: domesticShipping,
             internationalShipping: internationalShipping,
             foreignDomesticShipping: foreignDomesticShipping,
-            cardFeeRate: cardFeeRate,
-            platformFeeRate: 0,
-            paymentFeeRate: 0,
             chargedAmount: chargedAmount,
             cardlessDeductionAmount: cardlessDeductionAmount,
             cardlessSupplementAmount: cardlessSupplementAmount,
@@ -100,7 +95,6 @@ extension BLUITestSeedOrderValues {
             reconciliationStatus: "",
             campaignNames: campaignNames,
             paymentReceiptStatus: paymentReceiptStatus,
-            isCashOnDelivery: false,
             photos: photos,
             mergedSourceIDs: mergedSourceIDs,
             feeEntries: [
@@ -109,7 +103,7 @@ extension BLUITestSeedOrderValues {
                     calculation: .rate,
                     rateBase: .foreignCardPayment,
                     rounding: .unrounded,
-                    value: cardFeeRate,
+                    value: Decimal(sign: .plus, exponent: -3, significand: 15),
                     origin: .other
                 ),
             ]
@@ -141,9 +135,6 @@ extension BLUITestSeedOrderValues {
             domesticShipping: order.domesticShipping,
             internationalShipping: order.internationalShipping,
             foreignDomesticShipping: order.foreignDomesticShipping,
-            cardFeeRate: order.cardFeeRate,
-            platformFeeRate: order.platformFeeRate,
-            paymentFeeRate: order.paymentFeeRate,
             chargedAmount: order.chargedAmount,
             cardlessDeductionAmount: order.cardlessDeductionAmount,
             cardlessSupplementAmount: order.cardlessSupplementAmount,
@@ -154,7 +145,6 @@ extension BLUITestSeedOrderValues {
             reconciliationStatus: order.reconciliationStatus,
             campaignNames: campaignNames ?? order.campaignNames,
             paymentReceiptStatus: paymentReceiptStatus ?? order.paymentReceiptStatus,
-            isCashOnDelivery: order.isCashOnDelivery,
             photos: order.photos,
             mergedSourceIDs: order.mergedSourceIDs,
             feeEntries: order.feeEntries

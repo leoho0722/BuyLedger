@@ -61,7 +61,7 @@ extension OrdersFeatureTestSupport {
         paymentMethod: String = "付款",
         campaignNames: [String] = []
     ) -> LedgerOrder {
-        LedgerOrder(
+        LedgerOrder.fixture(
             id: id,
             customer: LedgerCustomer(name: "客戶", initials: "XX", tier: .new),
             status: status,
@@ -79,9 +79,6 @@ extension OrdersFeatureTestSupport {
             domesticShipping: 0,
             internationalShipping: 0,
             foreignDomesticShipping: 0,
-            cardFeeRate: 0,
-            platformFeeRate: 0,
-            paymentFeeRate: 0,
             chargedAmount: 0,
             cardlessDeductionAmount: 0,
             cardlessSupplementAmount: 0,
@@ -92,7 +89,6 @@ extension OrdersFeatureTestSupport {
             reconciliationStatus: "",
             campaignNames: campaignNames,
             paymentReceiptStatus: .pending,
-            isCashOnDelivery: false,
             photos: [],
             mergedSourceIDs: []
         )
@@ -116,9 +112,6 @@ extension OrdersFeatureTestSupport {
             domesticShipping: order.domesticShipping,
             internationalShipping: order.internationalShipping,
             foreignDomesticShipping: order.foreignDomesticShipping,
-            cardFeeRate: order.cardFeeRate,
-            platformFeeRate: order.platformFeeRate,
-            paymentFeeRate: order.paymentFeeRate,
             chargedAmount: order.chargedAmount,
             cardlessDeductionAmount: order.cardlessDeductionAmount,
             cardlessSupplementAmount: order.cardlessSupplementAmount,
@@ -129,7 +122,6 @@ extension OrdersFeatureTestSupport {
             reconciliationStatus: order.reconciliationStatus,
             campaignNames: order.campaignNames,
             paymentReceiptStatus: order.paymentReceiptStatus,
-            isCashOnDelivery: order.isCashOnDelivery,
             photos: order.photos,
             mergedSourceIDs: order.mergedSourceIDs,
             feeEntries: order.feeEntries

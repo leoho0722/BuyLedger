@@ -486,4 +486,30 @@ final class LookupManagementUITests: BLUITestCase {
         }
         XCTAssertFalse(lookupManagement.itemRow(named: "手作小物").exists, "捨棄後清單不應新增「手作小物」")
     }
+
+    // spectra-scenario: ui-test-element-identity / A payment method category is read from the row's value
+    /// 驗證付款方式「信用卡」開啟銀行匯款旗標並儲存後，該列的 accessibility value 整個等於「銀行匯款」
+    ///
+    /// - Throws: 付款方式管理頁或編輯表單未就緒，或旗標切換、儲存未完成時丟出測試錯誤
+    func testSaveButtonTapped_信用卡開啟銀行匯款旗標_列的分類值為銀行匯款() throws {
+        // Given
+        let app = try launch(LaunchOptions(seed: .lookupsOnly))
+        let lookupManagement = try LookupManagementScreen(app: app).open(.paymentMethods)
+        let paymentMethodName = LookupSeedFixture.creditCardPaymentMethod
+        let editor = try lookupManagement.beginEditPaymentMethod(named: paymentMethodName)
+
+        // When
+        try editor.toggleBankTransfer()
+        try editor.tapSave()
+
+        // Then
+        _ = Polling.wait(timeout: 10) {
+            lookupManagement.paymentMethodClassification(named: paymentMethodName) == "銀行匯款"
+        }
+        XCTAssertEqual(
+            lookupManagement.paymentMethodClassification(named: paymentMethodName),
+            "銀行匯款",
+            "儲存後「信用卡」列的分類值應整個等於「銀行匯款」"
+        )
+    }
 }

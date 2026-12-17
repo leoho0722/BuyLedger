@@ -35,14 +35,9 @@ struct LookupServicePaymentMethodEditsTests {
             paymentMethod: "銀行匯款",
             cardlessDeductionAmount: 0,
             cardlessSupplementAmount: 0,
-            reconciliationStatus: "",
-            isCashOnDelivery: false
+            reconciliationStatus: ""
         )
-        let originalFlags = PaymentMethodFlags(
-            isCardless: true,
-            isBankTransfer: true,
-            isCashOnDelivery: true
-        )
+        let originalFlags = PaymentMethodFlags(isCardless: true, isBankTransfer: true)
         _ = try await service.addItem(
             .paymentMethod,
             LookupItemAddition(name: "匯款", flags: originalFlags)
@@ -124,11 +119,7 @@ struct LookupServicePaymentMethodEditsTests {
             id: "PM-EMPTY",
             paymentMethod: "匯款"
         )
-        let originalFlags = PaymentMethodFlags(
-            isCardless: true,
-            isBankTransfer: true,
-            isCashOnDelivery: true
-        )
+        let originalFlags = PaymentMethodFlags(isCardless: true, isBankTransfer: true)
         _ = try await service.addItem(
             .paymentMethod,
             LookupItemAddition(name: "匯款", flags: originalFlags)

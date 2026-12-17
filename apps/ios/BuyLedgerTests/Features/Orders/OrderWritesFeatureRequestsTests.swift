@@ -29,16 +29,14 @@ struct OrderWritesFeatureRequestsTests {
             chargedAmount: 100,
             cardlessDeductionAmount: 50,
             paymentMethod: "舊付款",
-            reconciliationStatus: "待對帳",
-            isCashOnDelivery: true
+            reconciliationStatus: "待對帳"
         )
         let rewritten = LedgerOrder.fixture(
             id: "O1",
             chargedAmount: 100,
             cardlessDeductionAmount: 20,
             paymentMethod: "新付款",
-            reconciliationStatus: "權威值",
-            isCashOnDelivery: false
+            reconciliationStatus: "權威值"
         )
         let removed = LedgerOrder.fixture(id: "REMOVED", paymentMethod: "新付款")
         let initial = OrderWritesFeatureTestSupport.makeCascadeState(orders: [original, other])

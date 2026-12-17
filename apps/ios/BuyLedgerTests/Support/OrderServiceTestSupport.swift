@@ -12,7 +12,9 @@ import SwiftData
 @testable import BuyLedger
 
 /// 提供訂單測試共用的資料、Service 與持久化查詢操作
-enum OrderServiceTestSupport {}
+enum OrderServiceTestSupport {
+
+}
 
 // MARK: - Nested Types
 
@@ -59,8 +61,7 @@ extension OrderServiceTestSupport {
                     PaymentMethodRecord(
                         name: paymentMethod.name,
                         isCardless: paymentMethod.isCardless,
-                        isBankTransfer: paymentMethod.isBankTransfer,
-                        isCashOnDelivery: paymentMethod.isCashOnDelivery
+                        isBankTransfer: paymentMethod.isBankTransfer
                     )
                 )
             }
@@ -120,9 +121,6 @@ extension OrderServiceTestSupport {
                 domesticShipping: 60,
                 internationalShipping: 300,
                 foreignDomesticShipping: 80,
-                cardFeeRate: 0.02,
-                platformFeeRate: 0.05,
-                paymentFeeRate: 0.01,
                 chargedAmount: 5_000,
                 cardlessDeductionAmount: 100,
                 cardlessSupplementAmount: 50,
@@ -133,9 +131,22 @@ extension OrderServiceTestSupport {
                 reconciliationStatus: "待對帳",
                 campaignNames: ["春季團"],
                 paymentReceiptStatus: .received,
-                isCashOnDelivery: true,
                 photos: photos ?? [Data([0x01, 0x02])],
-                mergedSourceIDs: ["BL-SRC-OLD"]
+                mergedSourceIDs: ["BL-SRC-OLD"],
+                feeEntries: [
+                    OrderFeeEntry.fixture(
+                        name: "刷卡手續費",
+                        rateBase: .foreignCardPayment,
+                        value: 0.02
+                    ),
+                    OrderFeeEntry.fixture(
+                        name: "平台手續費",
+                        rounding: .roundUp,
+                        value: 0.05,
+                        origin: .orderSource
+                    ),
+                    OrderFeeEntry.fixture(name: "金流手續費", value: 0.01, origin: .paymentMethod),
+                ]
             )
 
         case .updated:
@@ -150,9 +161,6 @@ extension OrderServiceTestSupport {
                 domesticShipping: 120,
                 internationalShipping: 450,
                 foreignDomesticShipping: 160,
-                cardFeeRate: 0.03,
-                platformFeeRate: 0.08,
-                paymentFeeRate: 0.02,
                 chargedAmount: 8_000,
                 cardlessDeductionAmount: 200,
                 cardlessSupplementAmount: 75,
@@ -163,9 +171,22 @@ extension OrderServiceTestSupport {
                 reconciliationStatus: "對帳完成",
                 campaignNames: ["夏季團"],
                 paymentReceiptStatus: .pending,
-                isCashOnDelivery: false,
                 photos: photos ?? [Data([0x03, 0x04, 0x05])],
-                mergedSourceIDs: ["BL-SRC-NEW-1", "BL-SRC-NEW-2"]
+                mergedSourceIDs: ["BL-SRC-NEW-1", "BL-SRC-NEW-2"],
+                feeEntries: [
+                    OrderFeeEntry.fixture(
+                        name: "刷卡手續費",
+                        rateBase: .foreignCardPayment,
+                        value: 0.03
+                    ),
+                    OrderFeeEntry.fixture(
+                        name: "平台手續費",
+                        rounding: .roundUp,
+                        value: 0.08,
+                        origin: .orderSource
+                    ),
+                    OrderFeeEntry.fixture(name: "金流手續費", value: 0.02, origin: .paymentMethod),
+                ]
             )
         }
     }

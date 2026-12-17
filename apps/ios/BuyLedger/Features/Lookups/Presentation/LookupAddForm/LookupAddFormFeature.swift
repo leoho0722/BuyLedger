@@ -30,9 +30,6 @@ struct LookupAddFormFeature {
         /// 是否標記為銀行匯款類付款方式，只在付款方式表單送出
         var isDraftBankTransfer = false
 
-        /// 是否標記為貨到付款類付款方式，只在付款方式表單送出
-        var isDraftCashOnDelivery = false
-
         /// 名稱欄位是否持有鍵盤焦點
         var isNameFieldFocused = false
 
@@ -46,11 +43,7 @@ struct LookupAddFormFeature {
 
         /// 付款方式分類旗標草稿
         var draftFlags: PaymentMethodFlags {
-            PaymentMethodFlags(
-                isCardless: isDraftCardless,
-                isBankTransfer: isDraftBankTransfer,
-                isCashOnDelivery: isDraftCashOnDelivery
-            )
+            PaymentMethodFlags(isCardless: isDraftCardless, isBankTransfer: isDraftBankTransfer)
         }
 
         /// 是否有未儲存的變更；付款方式表單比對未修剪的名稱與旗標，名稱表單比對去除空白後的名稱

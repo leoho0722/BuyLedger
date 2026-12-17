@@ -47,8 +47,7 @@ struct LookupManagementFeatureTests {
                                     name: "新付款",
                                     flags: PaymentMethodFlags(
                                         isCardless: true,
-                                        isBankTransfer: false,
-                                        isCashOnDelivery: false
+                                        isBankTransfer: false
                                     )
                                 ),
                             ],
@@ -124,11 +123,7 @@ struct LookupManagementFeatureTests {
             @Shared(.lookupCatalog) var sharedCatalog: LookupCatalog
             let observedKinds = LockIsolated<[LookupKind]>([])
             let writes = LockIsolated<[LookupItemAddition]>([])
-            let submittedFlags = PaymentMethodFlags(
-                isCardless: false,
-                isBankTransfer: true,
-                isCashOnDelivery: false
-            )
+            let submittedFlags = PaymentMethodFlags(isCardless: false, isBankTransfer: true)
             let expectedAddition = LookupItemAddition(name: "手作小物", flags: example.expectedFlags)
             let returnedCatalog: LookupCatalog
             switch example.kind {

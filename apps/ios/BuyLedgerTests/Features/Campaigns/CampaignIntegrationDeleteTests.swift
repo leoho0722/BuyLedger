@@ -40,7 +40,7 @@ struct CampaignIntegrationDeleteTests {
         )
         let first = CampaignIntegrationTestSupport.makeOrder(id: "O1", campaign: "四月團")
         let second = CampaignIntegrationTestSupport.makeOrder(id: "O2", campaign: "四月團")
-        let other = LedgerOrder(
+        let other = LedgerOrder.fixture(
             id: "O3",
             customer: LedgerCustomer(name: "客戶", initials: "XX", tier: .regular),
             status: .confirmed,
@@ -58,9 +58,6 @@ struct CampaignIntegrationDeleteTests {
             domesticShipping: 0,
             internationalShipping: 0,
             foreignDomesticShipping: 0,
-            cardFeeRate: 0,
-            platformFeeRate: 0,
-            paymentFeeRate: 0,
             chargedAmount: 100,
             cardlessDeductionAmount: 0,
             cardlessSupplementAmount: 0,
@@ -71,7 +68,6 @@ struct CampaignIntegrationDeleteTests {
             reconciliationStatus: "",
             campaignNames: ["其他團"],
             paymentReceiptStatus: .pending,
-            isCashOnDelivery: false,
             photos: [],
             mergedSourceIDs: []
         )

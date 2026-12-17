@@ -201,9 +201,6 @@ private extension OptionPickerSheet {
         /// 是否標記為無卡類付款方式
         @State private var isDraftCardless = false
 
-        /// 是否標記為貨到付款類付款方式
-        @State private var isDraftCashOnDelivery = false
-
         /// 名稱欄位是否持有焦點
         @State private var isNameFieldFocused = false
 
@@ -235,7 +232,6 @@ private extension OptionPickerSheet {
                 draftName: $draftName,
                 isDraftCardless: $isDraftCardless,
                 isDraftBankTransfer: $isDraftBankTransfer,
-                isDraftCashOnDelivery: $isDraftCashOnDelivery,
                 isNameFieldFocused: $isNameFieldFocused,
                 isDiscardConfirmationPresented: $isDiscardConfirmationPresented,
                 // 嵌入時不顯示取消鍵也不阻擋下滑，未儲存變更不影響畫面
@@ -243,12 +239,7 @@ private extension OptionPickerSheet {
                 canSubmit: !trimmedName.isEmpty,
                 isEmbedded: true,
                 onSubmit: {
-                    onSubmit(
-                        trimmedName,
-                        isDraftCardless,
-                        isDraftBankTransfer,
-                        isDraftCashOnDelivery
-                    )
+                    onSubmit(trimmedName, isDraftCardless, isDraftBankTransfer)
                 }
             )
         }
@@ -419,7 +410,7 @@ private extension OptionPickerSheet {
                 message: "orders.edit.message.enterNewPayment",
                 placeholder: "orders.detail.label.paymentMethodName"
             )
-        ) { _, _, _, _ in
+        ) { _, _, _ in
         },
         emptyState: .init(
             title: "orders.edit.label.paymentMethods",

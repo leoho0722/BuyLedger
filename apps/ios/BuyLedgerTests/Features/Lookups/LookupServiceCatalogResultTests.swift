@@ -126,11 +126,7 @@ struct LookupServiceCatalogResultTests {
         let order = LookupServiceTestSupport.makePaymentOrder(id: "PM-CATALOG", paymentMethod: "匯款")
         _ = try await service.addItem(.paymentMethod, LookupItemAddition(name: "匯款", flags: .none))
         try await OrderServiceTestSupport.seed([order], database: database)
-        let editedFlags = PaymentMethodFlags(
-            isCardless: false,
-            isBankTransfer: true,
-            isCashOnDelivery: false
-        )
+        let editedFlags = PaymentMethodFlags(isCardless: false, isBankTransfer: true)
         let expected = LookupCatalog(paymentMethods: [
             PaymentMethodInfo(name: "銀行匯款", flags: editedFlags),
         ])

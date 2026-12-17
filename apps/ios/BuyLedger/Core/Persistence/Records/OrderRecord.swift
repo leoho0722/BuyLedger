@@ -47,15 +47,6 @@ final class OrderRecord {
     /// 商品來源國當地國內運費成本 (TWD)
     var foreignDomesticShipping: Decimal = 0
 
-    /// 刷卡手續費比例
-    var cardFeeRate: Decimal
-
-    /// 平台手續費比例
-    var platformFeeRate: Decimal
-
-    /// 金流手續費比例；帶 default 0 走 SwiftData lightweight migration
-    var paymentFeeRate: Decimal = 0
-
     /// 實際向客戶收款的新台幣金額
     var chargedAmount: Decimal
 
@@ -87,9 +78,6 @@ final class OrderRecord {
     /// 收款狀態的 rawValue (待收款／已收款)
     var paymentReceiptStatus: String = PaymentReceiptStatus.pending.rawValue
 
-    /// 此訂單是否以「貨到付款」類付款方式成立
-    var isCashOnDelivery: Bool = false
-
     /// 訂單照片 (已正規化的 JPEG data，嵌入式 Codable 陣列儲存)
     var photos: [Data] = []
 
@@ -115,9 +103,6 @@ final class OrderRecord {
         self.domesticShipping = order.domesticShipping
         self.internationalShipping = order.internationalShipping
         self.foreignDomesticShipping = order.foreignDomesticShipping
-        self.cardFeeRate = order.cardFeeRate
-        self.platformFeeRate = order.platformFeeRate
-        self.paymentFeeRate = order.paymentFeeRate
         self.chargedAmount = order.chargedAmount
         self.cardlessDeductionAmount = order.cardlessDeductionAmount
         self.cardlessSupplementAmount = order.cardlessSupplementAmount
@@ -128,7 +113,6 @@ final class OrderRecord {
         self.reconciliationStatus = order.reconciliationStatus
         self.campaignNames = order.campaignNames
         self.paymentReceiptStatus = order.paymentReceiptStatus.rawValue
-        self.isCashOnDelivery = order.isCashOnDelivery
         self.photos = order.photos
         self.mergedSourceIDs = order.mergedSourceIDs
         self.feeEntries = order.feeEntries.map(Self.persistedFeeEntry)
@@ -154,9 +138,6 @@ extension OrderRecord {
             \.domesticShipping,
             \.internationalShipping,
             \.foreignDomesticShipping,
-            \.cardFeeRate,
-            \.platformFeeRate,
-            \.paymentFeeRate,
             \.chargedAmount,
             \.cardlessDeductionAmount,
             \.cardlessSupplementAmount,
@@ -167,7 +148,6 @@ extension OrderRecord {
             \.reconciliationStatus,
             \.campaignNames,
             \.paymentReceiptStatus,
-            \.isCashOnDelivery,
             \.mergedSourceIDs,
             \.feeEntries,
         ]
@@ -217,9 +197,6 @@ extension OrderRecord {
             domesticShipping: domesticShipping,
             internationalShipping: internationalShipping,
             foreignDomesticShipping: foreignDomesticShipping,
-            cardFeeRate: cardFeeRate,
-            platformFeeRate: platformFeeRate,
-            paymentFeeRate: paymentFeeRate,
             chargedAmount: chargedAmount,
             cardlessDeductionAmount: cardlessDeductionAmount,
             cardlessSupplementAmount: cardlessSupplementAmount,
@@ -230,7 +207,6 @@ extension OrderRecord {
             reconciliationStatus: reconciliationStatus,
             campaignNames: campaignNames,
             paymentReceiptStatus: receiptStatus,
-            isCashOnDelivery: isCashOnDelivery,
             photos: includingPhotos ? photos : [],
             mergedSourceIDs: mergedSourceIDs,
             feeEntries: resolvedFeeEntries
@@ -250,9 +226,6 @@ extension OrderRecord {
         self.domesticShipping = order.domesticShipping
         self.internationalShipping = order.internationalShipping
         self.foreignDomesticShipping = order.foreignDomesticShipping
-        self.cardFeeRate = order.cardFeeRate
-        self.platformFeeRate = order.platformFeeRate
-        self.paymentFeeRate = order.paymentFeeRate
         self.chargedAmount = order.chargedAmount
         self.cardlessDeductionAmount = order.cardlessDeductionAmount
         self.cardlessSupplementAmount = order.cardlessSupplementAmount
@@ -263,7 +236,6 @@ extension OrderRecord {
         self.reconciliationStatus = order.reconciliationStatus
         self.campaignNames = order.campaignNames
         self.paymentReceiptStatus = order.paymentReceiptStatus.rawValue
-        self.isCashOnDelivery = order.isCashOnDelivery
         self.mergedSourceIDs = order.mergedSourceIDs
         self.feeEntries = order.feeEntries.map(Self.persistedFeeEntry)
     }

@@ -22,10 +22,10 @@ struct SnapshotOrdersBaselineTests {
     func ordersCompactView_推入含成本明細訂單_符合基準圖() async {
         await LookupCatalog.withIsolatedStorage {
             // Given
-            let cardFeeRate = Decimal(sign: .plus, exponent: -3, significand: 15)
-            let platformFeeRate = Decimal(sign: .plus, exponent: -2, significand: 3)
-            let paymentFeeRate = Decimal(sign: .plus, exponent: -3, significand: 5)
-            let order = LedgerOrder(
+            let cardRate = Decimal(sign: .plus, exponent: -3, significand: 15)
+            let platformRate = Decimal(sign: .plus, exponent: -2, significand: 3)
+            let paymentRate = Decimal(sign: .plus, exponent: -3, significand: 5)
+            let order = LedgerOrder.fixture(
                 id: "BL-ORDERS-BASELINE-001",
                 customer: LedgerCustomer(name: "林書宇", initials: "SY", tier: .vip),
                 status: .shipping,
@@ -43,9 +43,6 @@ struct SnapshotOrdersBaselineTests {
                 domesticShipping: 80,
                 internationalShipping: 320,
                 foreignDomesticShipping: 120,
-                cardFeeRate: cardFeeRate,
-                platformFeeRate: platformFeeRate,
-                paymentFeeRate: paymentFeeRate,
                 chargedAmount: 10_000,
                 cardlessDeductionAmount: 0,
                 cardlessSupplementAmount: 0,
@@ -56,7 +53,6 @@ struct SnapshotOrdersBaselineTests {
                 reconciliationStatus: "",
                 campaignNames: [],
                 paymentReceiptStatus: .pending,
-                isCashOnDelivery: false,
                 photos: [],
                 mergedSourceIDs: [],
                 feeEntries: [
@@ -65,7 +61,7 @@ struct SnapshotOrdersBaselineTests {
                         calculation: .rate,
                         rateBase: .foreignCardPayment,
                         rounding: .unrounded,
-                        value: cardFeeRate,
+                        value: cardRate,
                         origin: .other
                     ),
                     OrderFeeEntry(
@@ -73,7 +69,7 @@ struct SnapshotOrdersBaselineTests {
                         calculation: .rate,
                         rateBase: .chargedAmount,
                         rounding: .roundUp,
-                        value: platformFeeRate,
+                        value: platformRate,
                         origin: .orderSource
                     ),
                     OrderFeeEntry(
@@ -81,7 +77,7 @@ struct SnapshotOrdersBaselineTests {
                         calculation: .rate,
                         rateBase: .chargedAmount,
                         rounding: .unrounded,
-                        value: paymentFeeRate,
+                        value: paymentRate,
                         origin: .paymentMethod
                     ),
                 ]

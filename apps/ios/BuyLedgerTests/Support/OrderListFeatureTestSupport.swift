@@ -125,7 +125,7 @@ extension OrderListFeatureTestSupport {
         category: String = "類別",
         paymentMethod: String = "付款"
     ) -> LedgerOrder {
-        LedgerOrder(
+        LedgerOrder.fixture(
             id: id,
             customer: LedgerCustomer(name: "客戶\(id)", initials: "XX", tier: .new),
             status: status,
@@ -143,9 +143,6 @@ extension OrderListFeatureTestSupport {
             domesticShipping: 0,
             internationalShipping: 0,
             foreignDomesticShipping: 0,
-            cardFeeRate: 0,
-            platformFeeRate: 0,
-            paymentFeeRate: 0,
             chargedAmount: 0,
             cardlessDeductionAmount: 0,
             cardlessSupplementAmount: 0,
@@ -156,7 +153,6 @@ extension OrderListFeatureTestSupport {
             reconciliationStatus: "",
             campaignNames: [],
             paymentReceiptStatus: .pending,
-            isCashOnDelivery: false,
             photos: [],
             mergedSourceIDs: []
         )

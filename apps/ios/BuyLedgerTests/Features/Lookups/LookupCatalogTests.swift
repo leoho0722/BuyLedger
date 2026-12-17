@@ -18,8 +18,7 @@ struct LookupCatalogTests {
     /// 只含銀行匯款旗標的付款方式旗標
     private static let bankTransferFlags = PaymentMethodFlags(
         isCardless: false,
-        isBankTransfer: true,
-        isCashOnDelivery: false
+        isBankTransfer: true
     )
 
     /// 規格範例表列出的三種付款方式旗標查詢情境
@@ -29,11 +28,7 @@ struct LookupCatalogTests {
                 PaymentMethodInfo(name: "匯款", flags: Self.bankTransferFlags),
                 PaymentMethodInfo(
                     name: "匯款",
-                    flags: PaymentMethodFlags(
-                        isCardless: true,
-                        isBankTransfer: false,
-                        isCashOnDelivery: false
-                    )
+                    flags: PaymentMethodFlags(isCardless: true, isBankTransfer: false)
                 ),
             ],
             name: "匯款",

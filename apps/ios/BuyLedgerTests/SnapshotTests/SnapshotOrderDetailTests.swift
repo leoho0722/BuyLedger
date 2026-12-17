@@ -23,10 +23,10 @@ struct SnapshotOrderDetailTests {
     @Test
     func orderDetailView_成本明細內容_符合基準圖() throws {
         // Given
-        let cardFeeRate = try #require(Decimal(string: "0.015"))
-        let platformFeeRate = try #require(Decimal(string: "0.03"))
-        let paymentFeeRate = try #require(Decimal(string: "0.005"))
-        let order = LedgerOrder(
+        let cardRate = try #require(Decimal(string: "0.015"))
+        let platformRate = try #require(Decimal(string: "0.03"))
+        let paymentRate = try #require(Decimal(string: "0.005"))
+        let order = LedgerOrder.fixture(
             id: "BL-FEE-SNAP-001",
             customer: LedgerCustomer(name: "手續費拆解", initials: "FB", tier: .vip),
             status: .delivered,
@@ -39,9 +39,6 @@ struct SnapshotOrderDetailTests {
             domesticShipping: 0,
             internationalShipping: 0,
             foreignDomesticShipping: 0,
-            cardFeeRate: cardFeeRate,
-            platformFeeRate: platformFeeRate,
-            paymentFeeRate: paymentFeeRate,
             chargedAmount: Decimal(10_000),
             cardlessDeductionAmount: 0,
             cardlessSupplementAmount: 0,
@@ -52,7 +49,6 @@ struct SnapshotOrderDetailTests {
             reconciliationStatus: "",
             campaignNames: [],
             paymentReceiptStatus: .pending,
-            isCashOnDelivery: false,
             photos: [],
             mergedSourceIDs: [],
             feeEntries: [
@@ -61,7 +57,7 @@ struct SnapshotOrderDetailTests {
                     calculation: .rate,
                     rateBase: .foreignCardPayment,
                     rounding: .unrounded,
-                    value: cardFeeRate,
+                    value: cardRate,
                     origin: .other
                 ),
                 OrderFeeEntry(
@@ -69,7 +65,7 @@ struct SnapshotOrderDetailTests {
                     calculation: .rate,
                     rateBase: .chargedAmount,
                     rounding: .roundUp,
-                    value: platformFeeRate,
+                    value: platformRate,
                     origin: .orderSource
                 ),
                 OrderFeeEntry(
@@ -77,7 +73,7 @@ struct SnapshotOrderDetailTests {
                     calculation: .rate,
                     rateBase: .chargedAmount,
                     rounding: .unrounded,
-                    value: paymentFeeRate,
+                    value: paymentRate,
                     origin: .paymentMethod
                 ),
             ]
@@ -202,8 +198,8 @@ struct SnapshotOrderDetailTests {
     @Test
     func orderDetailSections_頁面內容寬361最大輔助字級_大額金額完整不裁切() throws {
         // Given
-        let cardFeeRate = try #require(Decimal(string: "0.015"))
-        let order = LedgerOrder(
+        let cardRate = try #require(Decimal(string: "0.015"))
+        let order = LedgerOrder.fixture(
             id: "BL-2604-017",
             customer: LedgerCustomer(name: "Mika 周", initials: "MZ", tier: .regular),
             status: .purchased,
@@ -221,9 +217,6 @@ struct SnapshotOrderDetailTests {
             domesticShipping: 0,
             internationalShipping: 380,
             foreignDomesticShipping: 0,
-            cardFeeRate: cardFeeRate,
-            platformFeeRate: 0,
-            paymentFeeRate: 0,
             chargedAmount: 4_980,
             cardlessDeductionAmount: 0,
             cardlessSupplementAmount: 0,
@@ -234,7 +227,6 @@ struct SnapshotOrderDetailTests {
             reconciliationStatus: "",
             campaignNames: [],
             paymentReceiptStatus: .pending,
-            isCashOnDelivery: false,
             photos: [],
             mergedSourceIDs: [],
             feeEntries: [
@@ -243,7 +235,7 @@ struct SnapshotOrderDetailTests {
                     calculation: .rate,
                     rateBase: .foreignCardPayment,
                     rounding: .unrounded,
-                    value: cardFeeRate,
+                    value: cardRate,
                     origin: .other
                 ),
             ]

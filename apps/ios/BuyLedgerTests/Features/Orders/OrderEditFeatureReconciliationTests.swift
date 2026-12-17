@@ -28,9 +28,6 @@ struct OrderEditFeatureReconciliationTests {
         domesticShipping: 0,
         internationalShipping: 0,
         foreignDomesticShipping: 0,
-        cardFeeRate: 0,
-        platformFeeRate: 0,
-        paymentFeeRate: 0,
         chargedAmount: 0,
         cardlessDeductionAmount: 0,
         cardlessSupplementAmount: 0,
@@ -41,9 +38,9 @@ struct OrderEditFeatureReconciliationTests {
         reconciliationStatus: "待對帳",
         campaignNames: [],
         paymentReceiptStatus: .pending,
-        isCashOnDelivery: false,
         photos: [],
-        mergedSourceIDs: []
+        mergedSourceIDs: [],
+        feeEntries: []
     )
 
     /// 驗證新增對帳狀態時，請求只往上送出，落盤前選項與草稿都保持原值

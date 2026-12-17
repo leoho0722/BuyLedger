@@ -109,7 +109,7 @@ struct OrderEditFeature {
             draft != initialDraft || photos.hasEditedPhotos
         }
 
-        /// 目前付款方式在主檔的分類旗標；空名稱或不在主檔時三個旗標皆關閉
+        /// 目前付款方式在主檔的分類旗標；空名稱或不在主檔時兩個旗標皆關閉
         var selectedPaymentMethodFlags: PaymentMethodFlags {
             let trimmed = draft.paymentMethod.trimmingCharacters(in: .whitespacesAndNewlines)
             guard !trimmed.isEmpty else {
