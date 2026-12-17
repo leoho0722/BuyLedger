@@ -45,7 +45,7 @@ enum StoreConstructionSamples {
         Sample(
             name: "種子 helper 名稱不算 Store 建立",
             relativePath: "Features/Settings/SettingsFeatureTests.swift",
-            source: "let store = seedV15Store(container)",
+            source: "let store = seedV16Store(container)",
             expectedFindings: []
         ),
         Sample(

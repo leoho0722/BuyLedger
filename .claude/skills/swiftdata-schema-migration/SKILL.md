@@ -9,9 +9,9 @@ BuyLedger SwiftData schema 升級的逐步操作指引。決策規則 (何時用
 
 執行前先確認：
 
-- **加欄位／加表** → `.lightweight` migration (新增帶 default 的欄位或全新 model)。現存 V15 → V16 的 `OrderRecord` 欄位改名以 `@Attribute(originalName:)` 保持 lightweight 映射。
-- **改既有欄位型別** → `.custom` migration 的 dump-and-restore：`willMigrate` 把舊 row 序列化進記憶體後刪除，`didMigrate` 用新版影子型別重建；中介 snapshot 用 `nonisolated(unsafe) static` (one-shot、單執行緒，無 race)。現存 V15 → V16 因對帳狀態 entity 改名採用此作法。
-- **丟棄整個 entity (新版 `models` 清單完全不再列出該型別)** → 同樣 `.lightweight`：Core Data 原生支援丟棄零列 entity；若該型別在丟棄前並非零列，須另補落地 store 遷移測試證明資料保存或可接受的處置。凍結時機與改欄位型別不同：**每個仍引用該型別的保留版本都要各自凍結一份 shadow**，不是只凍前一版；新版的 `models` 清單直接省略該型別。shadow 的 doc comment 寫明只供遷移使用、runtime 不讀寫，不得保留描述已移除機制的舊敘述。現存 V16 → V17 移除兩張恆空同步表 (`SyncMeta`／`SyncQueueItem`) 採用此作法：V15 與 V16 各自凍結一份 shadow，V17 的 `models` 不含這兩型。
+- **加欄位／加表** → `.lightweight` migration (新增帶 default 的欄位或全新 model)。欄位改名以 `@Attribute(originalName:)` 保持 lightweight 映射，前提與限制見規則檔「改欄位名」。
+- **改既有欄位型別、改 `@Model` 類別名 (要搬移既有值)** → 新舊形式先在一個並存版本共存，值留在資料庫內搬移：決策見規則檔「改既有欄位型別」「改 `@Model` 類別名」與「搬移既有值」，操作與驗收見下方「需要搬移值時」。
+- **丟棄整個 entity (新版 `models` 清單完全不再列出該型別)** → 同樣 `.lightweight`：Core Data 原生支援丟棄零列 entity；若該型別在丟棄前並非零列，須另補落地 store 遷移測試證明資料保存或可接受的處置。**每個仍引用該型別的保留版本都要各自凍結一份 shadow**，不是只凍前一版；新版的 `models` 清單直接省略該型別。shadow 的 doc comment 寫明只供遷移使用、runtime 不讀寫，不得保留描述已移除機制的舊敘述。現存 V16 → V17 移除兩張恆空同步表 (`SyncMeta`／`SyncQueueItem`) 採用此作法：只有 floor V16 引用這兩型，所以只有 V16 保留這兩個同步實體的 shadow，V17 的 `models` 不含這兩型。
 - **移除欄位，且遷移時要讀被移除的欄位** (如補救未完成的回填) → `.custom` migration：`willMigrate` 時 context 仍是上一版形狀，這類工作放這裡，`didMigrate` 時欄位已移除；讀寫被移除欄位的遷移專用 Records 改引用上一版凍結的 shadow (`BuyLedgerSchemaV18.OrderRecord` 等)。現存 V18 → V19 移除 `OrderRecord` 與 `PaymentMethodRecord` 的欄位採用此作法。不需要讀舊欄位的單純移除沒有實測，先以落地 store 遷移測試判定 `.lightweight` 是否足夠。
 
 schema 定義全部在 `Core/Persistence/Database/BuyLedgerSchema.swift`。動手前先讀此檔確認當前 floor 與 target 版本號，並以檔內既有宣告為準。
@@ -103,6 +103,18 @@ nonisolated static func make(...) throws -> ModelContainer {
 - 為 VN 新增一組字面值 (取自完成後的 VN)，並把 VN 加進參數化測試的版本清單。
 - 既有版本的字面值不改：守門轉紅代表該版本指紋變了，改回原形狀或補凍結 shadow。
 
+## 需要搬移值時 (改 entity 名、改欄位表示方式)
+
+值全程留在資料庫，新舊形式先在一個並存版本共存。決策規則 (並存版本的編號與發版條件、各類改動的寫法) 見規則檔「Schema 與遷移」，此處只列對上方步驟的差異與驗收：
+
+- 並存版本 VN 照步驟 1 至 5 新增，`models` 同時列新舊形式 (新 entity，或新名稱的新欄位與舊欄位)，凍結的 shadow 與形狀字面值照常補。
+- 離開並存版本的階段 (VN → 下一版) 用 `.custom`：`willMigrate` 只補新形式缺的部分、`save()`；entity 改名再確認新 entity 已持有舊列的值後刪舊列。下一版的 `models` 不再列舊形式。
+- 進入 VN 的階段 (VM → VN) 是否也回填，以及離開階段怎麼判定「搬移未完成」，依規則檔「搬移既有值」的發版條件決定。
+- 驗收 (沒有實例的寫法尤其要補齊)：
+  - VM 到 target 的落地 store 遷移測試，舊形式要有資料，並斷言新形式的值，不只驗「開得起來」。
+  - 中斷狀態至少三種：還沒搬、搬完沒刪舊、搬一半；以只到 VN、拿掉補值的測試專用計畫造出 (比照 `SchemaMigrationTests` 的 `MigrationPlanV18WithoutBackfill`)，再以完整計畫開啟。
+  - 補缺的比對鍵與同名重複列的處置 (資料表沒有唯一性約束) 先寫進該 change 的規格。
+
 ## 完成後核對
 
 - `BuyLedgerSchemaVN.models` 是否正確列出所有 top-level `@Model`
@@ -110,6 +122,8 @@ nonisolated static func make(...) throws -> ModelContainer {
 - 舊版 shadow 的屬性清單是否與升版前的 top-level 定義一致
 - 若該版本改動多個型別，每個受影響型別是否都各自凍結了 shadow
 - 若本次升版丟棄了某個 entity，是否每個仍引用該型別的保留版本都已各自凍結 shadow (不只前一版)，且新版 `models` 已不再列出該型別
+- 若本次搬移了既有值：並存版本是否同時持有新舊形式、搬值的寫入是否只補缺，離開並存版本的階段是否在移除舊形式前先補缺，且沒有任何值經由記憶體暫存
 - `PersistenceContainer.make` 的 schema 是否已指向新版
 - Preview / 單元測試 / snapshot 用的 in-memory container 是否需要同步更新：`grep -rn 'BuyLedgerSchemaV' apps/ios/BuyLedgerTests` 逐一確認寫死版本的容器是刻意綁定某版本還是過時，過時的改用 `BuyLedgerMigrationPlan.schemas.last` 這類不寫版本號的寫法
 - 既有遷移測試是否跟著升版：只能在 VM 驗的測試 (如 VM 的回填與補救) 以只到 VM 的測試專用計畫 (`MigrationPlanThrough<VM>`) 留在 VM 並改讀 VM shadow；floor 到 target、全新 store、bootstrap 重開的測試改到 VN 並改名
+- 新增的測試專用計畫是否已加進 `SchemaMigrationTests` 的 `schemas_測試專用遷移計畫_最後版本為名稱指的版本且階段數比版本數少一(scenario:)` 參數清單：沒加的計畫前綴取錯也不會轉紅
