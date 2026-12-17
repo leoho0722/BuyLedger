@@ -18,42 +18,27 @@ struct PaymentMethodCorrectionFeatureConfirmationTests {
 
     // MARK: - Properties
 
-    /// 只開一種分類、與目錄中 `.none` 不同的三組旗標與預期受影響筆數
+    /// 只開一種分類、與目錄中 `.none` 不同的兩組旗標與預期受影響筆數
     ///
     /// - Note: `nonisolated` 讓 `@Test(arguments:)` 在隔離測試方法前讀取案例
     nonisolated private static let changedFlagScenarios: [ChangedFlagScenario] = [
         ChangedFlagScenario(
-            flags: PaymentMethodFlags(
-                isCardless: true,
-                isBankTransfer: false,
-                isCashOnDelivery: false
-            ),
+            flags: PaymentMethodFlags(isCardless: true, isBankTransfer: false),
             expectedCount: 1
         ),
         ChangedFlagScenario(
-            flags: PaymentMethodFlags(
-                isCardless: false,
-                isBankTransfer: true,
-                isCashOnDelivery: false
-            ),
+            flags: PaymentMethodFlags(isCardless: false, isBankTransfer: true),
             expectedCount: 2
-        ),
-        ChangedFlagScenario(
-            flags: PaymentMethodFlags(
-                isCardless: false,
-                isBankTransfer: false,
-                isCashOnDelivery: true
-            ),
-            expectedCount: 3
         ),
     ]
 
     // spectra-scenario: lookup-management / Confirmation states the blast radius
-    /// 驗證三種旗標各自變更時，更正請求暫存為 `pendingRequest`，並回報需要確認及案例預期的受影響訂單筆數
+    // spectra-scenario: condition-readability / Payment flags are compared as one value
+    /// 驗證兩種旗標各自變更時，更正請求暫存為 `pendingRequest`，並回報需要確認及案例預期的受影響訂單筆數
     ///
     /// - Parameter scenario: 送入更正流程的付款方式旗標與預期查詢到的受影響訂單筆數
     @Test(arguments: changedFlagScenarios)
-    func requested_三種旗標各自變更_要求使用者確認(scenario: ChangedFlagScenario) async {
+    func requested_兩種旗標各自變更_要求使用者確認(scenario: ChangedFlagScenario) async {
         await LookupCatalog.withIsolatedStorage {
             // Given
             let flags = scenario.flags
@@ -88,22 +73,14 @@ struct PaymentMethodCorrectionFeatureConfirmationTests {
     func confirmed_有待確認請求_寫入並通知父層() async {
         await LookupCatalog.withIsolatedStorage {
             // Given
-            let flags = PaymentMethodFlags(
-                isCardless: false,
-                isBankTransfer: false,
-                isCashOnDelivery: true
-            )
+            let flags = PaymentMethodFlags(isCardless: false, isBankTransfer: true)
             let request = PaymentMethodCorrectionFeature.Request(
                 originalName: "原付款方式",
                 newName: "新付款方式",
                 flags: flags,
                 hasChangedFlags: true
             )
-            let expectedOrder = LedgerOrder.fixture(
-                id: "PM-CONFIRM",
-                paymentMethod: "新付款方式",
-                isCashOnDelivery: true
-            )
+            let expectedOrder = LedgerOrder.fixture(id: "PM-CONFIRM", paymentMethod: "新付款方式")
             let writes = LockIsolated<
                 [PaymentMethodCorrectionFeatureTestSupport.PaymentMethodEditArguments]
             >([])
@@ -153,11 +130,7 @@ struct PaymentMethodCorrectionFeatureConfirmationTests {
         await LookupCatalog.withIsolatedStorage {
             // Given
             let catalog = PaymentMethodCorrectionFeatureTestSupport.makeCatalog(name: "原付款方式")
-            let flags = PaymentMethodFlags(
-                isCardless: false,
-                isBankTransfer: false,
-                isCashOnDelivery: true
-            )
+            let flags = PaymentMethodFlags(isCardless: false, isBankTransfer: true)
             let request = PaymentMethodCorrectionFeature.Request(
                 originalName: "原付款方式",
                 newName: "新付款方式",
@@ -189,16 +162,8 @@ struct PaymentMethodCorrectionFeatureConfirmationTests {
                 PaymentMethodInfo(name: "方式A", flags: .none),
                 PaymentMethodInfo(name: "方式B", flags: .none),
             ])
-            let flagsA = PaymentMethodFlags(
-                isCardless: true,
-                isBankTransfer: false,
-                isCashOnDelivery: false
-            )
-            let flagsB = PaymentMethodFlags(
-                isCardless: false,
-                isBankTransfer: false,
-                isCashOnDelivery: true
-            )
+            let flagsA = PaymentMethodFlags(isCardless: true, isBankTransfer: false)
+            let flagsB = PaymentMethodFlags(isCardless: false, isBankTransfer: true)
             let requestB = PaymentMethodCorrectionFeature.Request(
                 originalName: "方式B",
                 newName: "新方式B",

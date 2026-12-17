@@ -59,8 +59,6 @@ Each operation SHALL update the shared lookup store, and therefore every list de
 
 A failed add, rename, or delete SHALL be reported as a one-time notice that the user dismisses and that disappears once dismissed. A failed payment method correction, whether sampling the affected orders or the atomic write fails, SHALL be reported the same way, and SHALL leave both the payment method and the orders unchanged. It SHALL NOT be written to the load-failure message shown above the list, which is reserved for the screen's initial load failing.
 
-When a lookup management screen cannot be resolved for a requested kind, the screen SHALL present the existing load-failure view rather than rendering blank, so that a resolution failure is visible rather than silent.
-
 #### Scenario: Add a lookup item
 
 - **WHEN** the user activates the toolbar add control and confirms a non-empty, trimmed name, and the write succeeds
@@ -134,8 +132,3 @@ When a lookup management screen cannot be resolved for a requested kind, the scr
 
 - **WHEN** the user swipes an item row on iOS or iPadOS
 - **THEN** the swipe actions for delete and rename are available for categories and reconciliation statuses, and the swipe actions for delete and edit are available for payment methods, order sources and fee items
-
-#### Scenario: An unresolvable management screen is visibly failed, not blank
-
-- **WHEN** the management screen for a requested lookup kind cannot be resolved
-- **THEN** the load-failure view is shown instead of an empty screen

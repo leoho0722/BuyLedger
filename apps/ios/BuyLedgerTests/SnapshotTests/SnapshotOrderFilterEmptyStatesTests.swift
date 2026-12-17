@@ -25,7 +25,7 @@ struct SnapshotOrderFilterEmptyStatesTests {
     func ordersRegularListContent_寬版清單欄無付款方式與類別_符合基準圖() async {
         await LookupCatalog.withIsolatedStorage {
             // Given
-            let order = LedgerOrder(
+            let order = LedgerOrder.fixture(
                 id: "BL-ORDERS-OPTIONLESS-001",
                 customer: LedgerCustomer(name: "", initials: "", tier: .regular),
                 status: .purchased,
@@ -36,9 +36,6 @@ struct SnapshotOrderFilterEmptyStatesTests {
                 domesticShipping: 0,
                 internationalShipping: 0,
                 foreignDomesticShipping: 0,
-                cardFeeRate: 0,
-                platformFeeRate: 0,
-                paymentFeeRate: 0,
                 chargedAmount: 0,
                 cardlessDeductionAmount: 0,
                 cardlessSupplementAmount: 0,
@@ -49,7 +46,6 @@ struct SnapshotOrderFilterEmptyStatesTests {
                 reconciliationStatus: "",
                 campaignNames: [],
                 paymentReceiptStatus: .pending,
-                isCashOnDelivery: false,
                 photos: [],
                 mergedSourceIDs: []
             )

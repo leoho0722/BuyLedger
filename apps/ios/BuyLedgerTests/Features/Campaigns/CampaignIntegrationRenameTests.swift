@@ -31,7 +31,7 @@ struct CampaignIntegrationRenameTests {
         )
         let order1 = CampaignIntegrationTestSupport.makeOrder(id: "O1", campaign: "舊團")
         let order2 = CampaignIntegrationTestSupport.makeOrder(id: "O2", campaign: "舊團")
-        let other = LedgerOrder(
+        let other = LedgerOrder.fixture(
             id: "O3",
             customer: LedgerCustomer(name: "客戶", initials: "XX", tier: .regular),
             status: .confirmed,
@@ -49,9 +49,6 @@ struct CampaignIntegrationRenameTests {
             domesticShipping: 0,
             internationalShipping: 0,
             foreignDomesticShipping: 0,
-            cardFeeRate: 0,
-            platformFeeRate: 0,
-            paymentFeeRate: 0,
             chargedAmount: 100,
             cardlessDeductionAmount: 0,
             cardlessSupplementAmount: 0,
@@ -62,11 +59,10 @@ struct CampaignIntegrationRenameTests {
             reconciliationStatus: "",
             campaignNames: ["其他團"],
             paymentReceiptStatus: .pending,
-            isCashOnDelivery: false,
             photos: [],
             mergedSourceIDs: []
         )
-        let unassigned = LedgerOrder(
+        let unassigned = LedgerOrder.fixture(
             id: "O4",
             customer: LedgerCustomer(name: "客戶", initials: "XX", tier: .regular),
             status: .confirmed,
@@ -84,9 +80,6 @@ struct CampaignIntegrationRenameTests {
             domesticShipping: 0,
             internationalShipping: 0,
             foreignDomesticShipping: 0,
-            cardFeeRate: 0,
-            platformFeeRate: 0,
-            paymentFeeRate: 0,
             chargedAmount: 100,
             cardlessDeductionAmount: 0,
             cardlessSupplementAmount: 0,
@@ -97,7 +90,6 @@ struct CampaignIntegrationRenameTests {
             reconciliationStatus: "",
             campaignNames: [],
             paymentReceiptStatus: .pending,
-            isCashOnDelivery: false,
             photos: [],
             mergedSourceIDs: []
         )

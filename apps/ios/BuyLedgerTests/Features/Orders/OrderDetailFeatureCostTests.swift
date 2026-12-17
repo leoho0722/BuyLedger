@@ -25,13 +25,10 @@ struct OrderDetailFeatureCostTests {
             foreignDomesticShipping: 33,
             chargedAmount: 1_010,
             feeEntries: [
-                OrderFeeEntry(
+                OrderFeeEntry.fixture(
                     name: "刷卡手續費",
-                    calculation: .rate,
                     rateBase: .foreignCardPayment,
-                    rounding: .unrounded,
-                    value: Decimal.literal("0.01"),
-                    origin: .other
+                    value: Decimal.literal("0.01")
                 ),
                 OrderFeeEntry.fixture(name: "包材費", calculation: .fixedAmount, value: 30),
             ]
@@ -113,7 +110,14 @@ struct OrderDetailFeatureCostTests {
         )
         #expect(
             components.map(\.tone) == [
-                .accent, .indigo, .pink, .yellow, .orange, .teal, .purple, .orange,
+                .accent,
+                .indigo,
+                .pink,
+                .yellow,
+                .orange,
+                .teal,
+                .purple,
+                .orange,
             ]
         )
     }
@@ -180,19 +184,16 @@ struct OrderDetailFeatureCostTests {
         #expect(Set(components.map(\.id)).count == 2)
     }
 
-    /// 驗證任何付款方式的訂單，三種運費都列出，貨到付款旗標不影響成本圖表
-    ///
-    /// - Parameter isCashOnDelivery: 訂單是否為貨到付款
-    @Test(arguments: [true, false])
-    func costComponents_任何付款方式的訂單_三種運費都列出(isCashOnDelivery: Bool) {
+    /// 驗證三種運費皆非零時，商品成本與三種運費都列出
+    @Test
+    func costComponents_三種運費皆非零_列出商品成本與三種運費() {
         // Given
         let order = LedgerOrder.fixture(
             itemCost: 100,
             domesticShipping: 11,
             internationalShipping: 22,
             foreignDomesticShipping: 33,
-            chargedAmount: 1_000,
-            isCashOnDelivery: isCashOnDelivery
+            chargedAmount: 1_000
         )
         let state = OrderDetailFeature.State(
             orderID: order.id,
@@ -226,7 +227,6 @@ struct OrderDetailFeatureCostTests {
             internationalShipping: value,
             foreignDomesticShipping: value,
             chargedAmount: 1,
-            isCashOnDelivery: true,
             feeEntries: [
                 OrderFeeEntry.fixture(name: "包材費", calculation: .fixedAmount, value: value),
             ]
@@ -251,7 +251,6 @@ struct OrderDetailFeatureCostTests {
             itemCost: Decimal.literal("0.01"),
             internationalShipping: Decimal.literal("0.01"),
             chargedAmount: 1,
-            isCashOnDelivery: true,
             feeEntries: [
                 OrderFeeEntry.fixture(name: "包材費", calculation: .fixedAmount, value: 0),
                 OrderFeeEntry.fixture(

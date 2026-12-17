@@ -50,12 +50,7 @@ struct OrdersFeatureListEntryTests {
                     orderSources: ["蝦皮"],
                     categories: ["美妝"],
                     paymentMethods: [
-                        PaymentMethodInfo(
-                            name: "信用卡",
-                            isCardless: false,
-                            isBankTransfer: false,
-                            isCashOnDelivery: false
-                        ),
+                        PaymentMethodInfo(name: "信用卡", isCardless: false, isBankTransfer: false),
                     ],
                     calendar: TestEnvironment.fixedCalendar()
                 ),
@@ -196,12 +191,7 @@ struct OrdersFeatureListEntryTests {
                 orderSources: ["蝦皮"],
                 categories: ["美妝"],
                 paymentMethods: [
-                    PaymentMethodInfo(
-                        name: "信用卡",
-                        isCardless: false,
-                        isBankTransfer: false,
-                        isCashOnDelivery: false
-                    ),
+                    PaymentMethodInfo(name: "信用卡", isCardless: false, isBankTransfer: false),
                 ],
                 feeItems: feeItems,
                 orderSourceInfos: orderSourceInfos,

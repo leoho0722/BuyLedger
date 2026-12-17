@@ -40,8 +40,7 @@ struct RootFeatureLookupCatalogTests {
                 PaymentMethodInfo(
                     name: "orders.edit.label.bankTransfer",
                     isCardless: false,
-                    isBankTransfer: true,
-                    isCashOnDelivery: false
+                    isBankTransfer: true
                 ),
             ],
             reconciliationStatuses: ["待對帳"]
@@ -94,8 +93,7 @@ struct RootFeatureLookupCatalogTests {
                     PaymentMethodInfo(
                         name: "orders.edit.label.bankTransfer",
                         isCardless: false,
-                        isBankTransfer: true,
-                        isCashOnDelivery: false
+                        isBankTransfer: true
                     ),
                 ],
                 reconciliationStatuses: ["待對帳"]
@@ -118,8 +116,7 @@ struct RootFeatureLookupCatalogTests {
                 PaymentMethodInfo(
                     name: "orders.edit.label.bankTransfer",
                     isCardless: false,
-                    isBankTransfer: true,
-                    isCashOnDelivery: false
+                    isBankTransfer: true
                 ),
             ]
         )

@@ -38,7 +38,7 @@ struct CampaignIntegrationNavigationTests {
             settledDate: nil,
             notes: ""
         )
-        let order = LedgerOrder(
+        let order = LedgerOrder.fixture(
             id: "O1",
             customer: LedgerCustomer(name: "客戶", initials: "XX", tier: .regular),
             status: .confirmed,
@@ -56,9 +56,6 @@ struct CampaignIntegrationNavigationTests {
             domesticShipping: 0,
             internationalShipping: 0,
             foreignDomesticShipping: 0,
-            cardFeeRate: 0,
-            platformFeeRate: 0,
-            paymentFeeRate: 0,
             chargedAmount: 100,
             cardlessDeductionAmount: 0,
             cardlessSupplementAmount: 0,
@@ -69,7 +66,6 @@ struct CampaignIntegrationNavigationTests {
             reconciliationStatus: "",
             campaignNames: ["四月韓國團"],
             paymentReceiptStatus: .pending,
-            isCashOnDelivery: false,
             photos: [],
             mergedSourceIDs: []
         )
@@ -220,7 +216,7 @@ private extension CampaignIntegrationNavigationTests {
     ///   - store: 根功能測試 `TestStore`
     ///   - detailID: 乙團詳情在堆疊中的識別值
     func receiveReceiptToggle(_ store: TestStoreOf<RootFeature>, detailID: StackElementID) async {
-        let receivedOrder = LedgerOrder(
+        let receivedOrder = LedgerOrder.fixture(
             id: "O1",
             customer: LedgerCustomer(name: "測試客戶", initials: "TC", tier: .regular),
             status: .confirmed,
@@ -231,9 +227,6 @@ private extension CampaignIntegrationNavigationTests {
             domesticShipping: 0,
             internationalShipping: 0,
             foreignDomesticShipping: 0,
-            cardFeeRate: 0,
-            platformFeeRate: 0,
-            paymentFeeRate: 0,
             chargedAmount: 0,
             cardlessDeductionAmount: 0,
             cardlessSupplementAmount: 0,
@@ -244,7 +237,6 @@ private extension CampaignIntegrationNavigationTests {
             reconciliationStatus: "",
             campaignNames: ["乙團"],
             paymentReceiptStatus: .received,
-            isCashOnDelivery: false,
             photos: [],
             mergedSourceIDs: []
         )

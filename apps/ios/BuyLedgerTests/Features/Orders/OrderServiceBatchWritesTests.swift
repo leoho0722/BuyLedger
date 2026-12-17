@@ -27,6 +27,24 @@ struct OrderServiceBatchWritesTests {
         )
         try await OrderServiceTestSupport.seed([original], database: database)
         let service = OrderServiceTestSupport.makeService(database: database)
+        let feeEntries = [
+            OrderFeeEntry.fixture(
+                name: "刷卡手續費",
+                rateBase: .foreignCardPayment,
+                value: Decimal.literal("0.03")
+            ),
+            OrderFeeEntry.fixture(
+                name: "平台手續費",
+                rounding: .roundUp,
+                value: Decimal.literal("0.08"),
+                origin: .orderSource
+            ),
+            OrderFeeEntry.fixture(
+                name: "金流手續費",
+                value: Decimal.literal("0.02"),
+                origin: .paymentMethod
+            ),
+        ]
         let updated = LedgerOrder.fixture(
             id: original.id,
             customer: LedgerCustomer(name: "更新客戶", initials: "UP", tier: .vip),
@@ -38,9 +56,6 @@ struct OrderServiceBatchWritesTests {
             domesticShipping: 120,
             internationalShipping: 450,
             foreignDomesticShipping: 160,
-            cardFeeRate: 0.03,
-            platformFeeRate: 0.08,
-            paymentFeeRate: 0.02,
             chargedAmount: 8_000,
             cardlessDeductionAmount: 200,
             cardlessSupplementAmount: 75,
@@ -51,8 +66,8 @@ struct OrderServiceBatchWritesTests {
             reconciliationStatus: "對帳完成",
             campaignNames: ["夏季團"],
             paymentReceiptStatus: .received,
-            isCashOnDelivery: true,
-            mergedSourceIDs: ["ORDER-SOURCE-A", "ORDER-SOURCE-B"]
+            mergedSourceIDs: ["ORDER-SOURCE-A", "ORDER-SOURCE-B"],
+            feeEntries: feeEntries
         )
         let expected = LedgerOrder.fixture(
             id: original.id,
@@ -65,9 +80,6 @@ struct OrderServiceBatchWritesTests {
             domesticShipping: 120,
             internationalShipping: 450,
             foreignDomesticShipping: 160,
-            cardFeeRate: 0.03,
-            platformFeeRate: 0.08,
-            paymentFeeRate: 0.02,
             chargedAmount: 8_000,
             cardlessDeductionAmount: 200,
             cardlessSupplementAmount: 75,
@@ -78,9 +90,9 @@ struct OrderServiceBatchWritesTests {
             reconciliationStatus: "對帳完成",
             campaignNames: ["夏季團"],
             paymentReceiptStatus: .received,
-            isCashOnDelivery: true,
             photos: original.photos,
-            mergedSourceIDs: ["ORDER-SOURCE-A", "ORDER-SOURCE-B"]
+            mergedSourceIDs: ["ORDER-SOURCE-A", "ORDER-SOURCE-B"],
+            feeEntries: feeEntries
         )
 
         // When

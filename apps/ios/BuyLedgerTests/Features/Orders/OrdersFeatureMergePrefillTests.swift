@@ -179,12 +179,7 @@ private extension OrdersFeatureMergePrefillTests {
     ///
     /// - Returns: 訂單分頁初始狀態、合併費用清單、合併結果與預期表單狀態
     func makeMergeFeeFixture() -> MergeFeeFixture {
-        let paymentMethod = PaymentMethodInfo(
-            name: "信用卡",
-            isCardless: false,
-            isBankTransfer: false,
-            isCashOnDelivery: false
-        )
+        let paymentMethod = PaymentMethodInfo(name: "信用卡", isCardless: false, isBankTransfer: false)
         let orderSourceInfo = OrderSourceInfo.fixture(name: "蝦皮")
         let feeItem = FeeItemInfo.fixture(name: "平台手續費")
         let initial = OrdersFeatureTestSupport.makeState(orders: [])

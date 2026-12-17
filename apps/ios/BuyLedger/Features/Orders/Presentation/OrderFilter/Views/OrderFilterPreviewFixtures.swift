@@ -85,30 +85,10 @@ extension OrderFilterPreviewFixtures {
                         "aespa Lemonade QQ 音樂限定禮包",
                     ],
                     paymentMethods: [
-                        PaymentMethodInfo(
-                            name: "信用卡",
-                            isCardless: false,
-                            isBankTransfer: false,
-                            isCashOnDelivery: false
-                        ),
-                        PaymentMethodInfo(
-                            name: "現金",
-                            isCardless: true,
-                            isBankTransfer: false,
-                            isCashOnDelivery: false
-                        ),
-                        PaymentMethodInfo(
-                            name: "銀行轉帳",
-                            isCardless: false,
-                            isBankTransfer: true,
-                            isCashOnDelivery: false
-                        ),
-                        PaymentMethodInfo(
-                            name: "貨到付款",
-                            isCardless: false,
-                            isBankTransfer: false,
-                            isCashOnDelivery: true
-                        ),
+                        PaymentMethodInfo(name: "信用卡", isCardless: false, isBankTransfer: false),
+                        PaymentMethodInfo(name: "現金", isCardless: true, isBankTransfer: false),
+                        PaymentMethodInfo(name: "銀行轉帳", isCardless: false, isBankTransfer: true),
+                        PaymentMethodInfo(name: "貨到付款", isCardless: false, isBankTransfer: false),
                     ]
                 )
             ),
@@ -143,9 +123,6 @@ private extension OrderFilterPreviewFixtures {
             domesticShipping: 0,
             internationalShipping: 0,
             foreignDomesticShipping: 0,
-            cardFeeRate: 0,
-            platformFeeRate: 0,
-            paymentFeeRate: 0,
             chargedAmount: 0,
             cardlessDeductionAmount: 0,
             cardlessSupplementAmount: 0,
@@ -156,9 +133,9 @@ private extension OrderFilterPreviewFixtures {
             reconciliationStatus: "",
             campaignNames: [campaign],
             paymentReceiptStatus: .pending,
-            isCashOnDelivery: false,
             photos: [],
-            mergedSourceIDs: []
+            mergedSourceIDs: [],
+            feeEntries: []
         )
     }
 }

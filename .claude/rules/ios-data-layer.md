@@ -4,7 +4,7 @@ paths:
   - "apps/ios/BuyLedger/Features/{Orders,Campaigns,Lookups,Customers,Dashboard,Insights,More}/**"
   - "apps/ios/BuyLedger/Features/App/Presentation/Root/Root{Feature,NavigationOperations}.swift"
   - "apps/ios/BuyLedger/Features/App/Presentation/RootLaunch/RootLaunch{Feature,Operations}.swift"
-  - "apps/ios/BuyLedgerTests/**/*{Persistence,Migration,Database,Residue,Shape}*.swift"
+  - "apps/ios/BuyLedgerTests/**/*{Persistence,Migration,Database,Residue,Shape,Backfill}*.swift"
   - "apps/ios/BuyLedgerTests/**/{Order,Campaign,Lookup}Service*.swift"
 ---
 
@@ -29,7 +29,7 @@ paths:
 - **`LedgerOrder.id` 存完整長度的隨機識別碼，不截短**；需要短碼顯示時用 `LedgerOrder.displayID`。
 - **`LedgerOrder` 是 immutable struct**：改欄位用 `rebuilt(...)` 只帶要改的欄位重建整筆 (參考 `renaming*`／`removingCampaign` 系列擴充方法)。
     - 新增 stored property 時同步補 `rebuilt` 的參數，並在 `LedgerOrderRebuildTests.makeOrder` 給非預設值：漏補時新欄位每次重建都靜默回到預設值，`makeOrder` 只用預設值時測試抓不到。
-    - 新欄位帶預設值時，另外檢查不經 `rebuilt` 的逐欄對映：`OrderDraft.makeOrder` 的新訂單與既有訂單兩個分支 (直接呼叫 `LedgerOrder(...)`)，以及 `OrderRecord` 的 `init(order:)`、`apply(_:)` 與 `toDomain`。這些地方漏傳照樣編得過：既有訂單分支漏傳等於每次編輯存檔都把該欄位清回預設值，`apply(_:)` 漏寫則更新時新欄位不會落盤。
+    - 新欄位帶預設值時，另外檢查其他逐欄對映：`OrderDraft.makeOrder` 的新訂單分支 (直接呼叫 `LedgerOrder(...)`) 與既有訂單分支 (呼叫 `rebuilt(...)`)，以及 `OrderRecord` 的 `init(order:)`、`apply(_:)` 與 `toDomain`。這些地方漏傳照樣編得過：新訂單分支漏傳等於新訂單一律存成預設值，既有訂單分支漏傳則該欄位的編輯不會寫入，`apply(_:)` 漏寫則更新時新欄位不會落盤。
 - **照片位元組不隨訂單列常駐**：`OrderService.fetchOrders` 以 `propertiesToFetch` 排除 `photos` (回傳空陣列不代表沒有照片)，需要時用 `fetchOrderPhotos`；高頻的整表或多筆讀取路徑不得碰 `photos`。
     - `OrderRecord` 新增欄位要同步加進共用清單 `OrderRecord.propertiesToFetchExcludingPhotos` (`OrderService.fetchOrders` 與費用項目改名改寫訂單共用)：漏加時讀回的值仍正確，但該欄位改在讀取後逐筆延遲載入，讀取效能無聲退化；`OrderServicePropertiesToFetchTests` 守門 (比對清單與 target 的 `OrderRecord` 屬性，並確認兩個呼叫端都引用共用清單)。
     - `@Attribute(.externalStorage)` 對 `[Data]` 陣列不生效，不要依賴它。
@@ -90,7 +90,8 @@ paths:
 ## Schema 與遷移
 
 - **改 schema 前先 invoke `/swiftdata-schema-migration`**：schema 全定義在 `Core/Persistence/Database/BuyLedgerSchema.swift` (`VersionedSchema` + `BuyLedgerMigrationPlan`)，目前的 floor 與 target 以 `BuyLedgerMigrationPlan.schemas` 為準。
-- **target 以外每個保留版本 (含 floor) 把當時的 `@Model` 凍結為內嵌 shadow**：target 的 `models` 引用 top-level `@Model`，改 top-level 型別會破壞舊版指紋、導致遷移失敗。
+- **top-level `@Model` 要改形狀時，每個引用它的保留版本 (含 floor) 先各自凍結一份內嵌 shadow，不只上一版**：target 的 `models` 引用 top-level `@Model`，沒改過形狀的型別可由多個版本共用 top-level (各版本引用的是 shadow 還是 top-level 看 `BuyLedgerSchema.swift` 各版本的 `models`；`SchemaShapeGuardTests` 的字面值在兩者形狀相同時一樣，分不出來)；直接改 top-level 會破壞仍引用它的舊版指紋、導致遷移失敗。
+    - 凍結後檢查在該版本 context 內執行的遷移程式 (`BuyLedgerMigrationPlan.stages` 的 closure 與 `Core/Persistence/Database/` 的遷移專用 Records)，對該型別的引用改成該版本的 shadow：只用到型別名稱的引用 (`FetchDescriptor<X>`、`X(name:)`) 改形狀後照樣編得過，形狀守門也不檢查這裡。
     - shadow 的 doc 寫明凍結原因，並註明 runtime 不讀寫 (或勿新增讀寫)，不保留已移除機制的描述。
     - shadow 不以 domain 型別建立 (V15、V16 的 `OrderRecord` 以原始值初始化，不接 `LedgerOrder`)：domain 型別之後增刪欄位時，凍結的 shadow 不必跟著改。
 - **保留版本的形狀由 `SchemaShapeGuardTests` 以字面值鎖住** (屬性名稱、型別、optional、屬性選項、屬性預設值、`indices`、`uniquenessConstraints` 與 `entityVersionHashesByName`)：轉紅代表某個保留版本的指紋變了，改回原形狀或先凍結 shadow，不改字面值；只有新增版本時才為該版本補一組字面值。
@@ -99,12 +100,13 @@ paths:
     - 改欄位名 → `@Attribute(originalName:)` (lightweight，底層欄位名不變)。
     - 改 `@Model` 類別名 → `.custom`：SwiftData 沒有 entity 級 originalName；凍結舊 shadow 後在 `willMigrate` 讀舊 entity 暫存 (`nonisolated(unsafe) static`)、`didMigrate` 寫新 entity。
     - 新欄位的值要由既有資料列算出 (回填衍生資料) → `.custom`，只用 `didMigrate`：lightweight 補不了。回填計算寫成遷移專用 Records 的 private 純函式 (如 `FeeBackfillRecords`，放 `Core/Persistence/`)，輸入輸出只用原始值與持久層自有 struct、名稱與列舉原始值寫字面值，不引用會演進的 domain 型別；寫回抽成只補空的函式 (如 `FeeBackfillRecords.fillMissing(in:)`)，重跑不覆寫既有資料，補救重跑共用同一個函式。
+    - 移除欄位、且遷移時要讀被移除的欄位 (如補救未完成的回填) → `.custom`，這類工作放 `willMigrate`：此時 context 仍是上一版形狀，`didMigrate` 時欄位已移除。讀寫被移除欄位的遷移專用 Records 改引用上一版凍結的 shadow (如 `FeeBackfillRecords` 引用 `BuyLedgerSchemaV18.OrderRecord`)：引用 top-level 會在 target 移除欄位後編不過，而引用的型別仍是 top-level 時，之後改它的形狀編譯器不會提醒。證據是 `SchemaMigrationTests` 的 V18 → V19 落地 store 測試。不需要讀舊欄位的單純移除沒有實測，先以落地 store 測試判定 `.lightweight` 是否足夠。
     - stage 種類拿不準時，用 `SchemaMigrationTests` 的落地 store 遷移測試判定，不憑文件推測。
-    - 落地 store 測試開在中間版本時，用只到該版本的測試專用計畫 (`BuyLedgerMigrationPlan` 的 `schemas`／`stages` 前綴，見 `SchemaMigrationTests` 的 `MigrationPlanThroughV16`)：計畫在該版本之後還有 `.custom` 階段時，以完整計畫開在中間版本會丟 `loadIssueModelContainer`。
+    - 落地 store 測試要把舊 store 遷移到中間版本時，用只到該版本的測試專用計畫 (`BuyLedgerMigrationPlan` 的 `schemas`／`stages` 前綴，見 `SchemaMigrationTests` 的 `MigrationPlanThroughV16`)：已觀察到計畫在該版本之後還有 `.custom` 階段時，以完整計畫遷移到中間版本會丟 `loadIssueModelContainer`。store 已在該版本時，完整計畫開得起來 (`SchemaMigrationTests.schemas_V16資料庫以V16開啟_讀回陣列欄位對帳狀態與照片()`)。
 - **加索引不需凍結 shadow，但證據只涵蓋「單一 `String` 欄位的單欄 `#Index`、不拉新版本」** (`SchemaMigrationTests.init_同版本schema加單欄索引_直接開啟並保留資料()`)：複合索引、非 `String` 欄位、伴隨拉新版本的索引調整要另補落地 store 測試。
     - 「store 開得起來」不能證明指紋沒變：SwiftData 會為未登記的改動自動推導輕量遷移。
     - `OrderRecord` 現有的 `Date` 欄位索引超出上述證據，由 `SchemaMigrationTests` 的兩條落地 store 遷移測試守住。
-- **`LedgerCustomer` (含 `CustomerTier`)、`OrderStatus`、`LedgerOrderItem` 內嵌於 `OrderRecord` 與各版 shadow，費用的持久層 struct (`PersistedFeeEntry` 於 `OrderRecord`，`PersistedFeeItemValue`、`PersistedAcceptedPaymentMethod` 於 `OrderSourceRecord`) 目前只在 target，shadow 沒有替它們凍結**：改內嵌 struct 的鍵或 stored property，會同時改變所有保留版本讀取既有資料列的方式。
+- **`LedgerCustomer` (含 `CustomerTier`)、`OrderStatus`、`LedgerOrderItem` 內嵌於 `OrderRecord` 與各版 shadow，費用的持久層 struct (`PersistedFeeEntry` 於 `OrderRecord`，`PersistedFeeItemValue`、`PersistedAcceptedPaymentMethod` 於 `OrderSourceRecord`) 只出現在 V18 起的版本，這些版本都直接引用 top-level 定義，沒有另外凍結**：改內嵌 struct 的鍵或 stored property，會同時改變所有引用它的版本讀取既有資料列的方式。
     - 費用的持久層 struct 以原始字串存列舉，在 `OrderRecord` 的對映處與 domain 的 `OrderFeeEntry` 互轉，domain 型別演進不影響 schema 指紋；原始字串對不到列舉時 `toDomain()` 丟出 `fetchFailed`，不靜默略過。
     - 要刻意變更時，先在每個保留版本的 shadow 內凍結一份舊形狀並改引用它，再以落地 store 遷移測試判定：凍結副本能否保住指紋未實測，不憑推測；並 invoke `/swiftdata-schema-migration`。
     - `LedgerOrderItem` 的自訂 `Codable` 刻意不寫出 `id`，不改回合成 `Codable`：合成版會多寫 `id` 鍵，改變既有資料列的編碼形狀。

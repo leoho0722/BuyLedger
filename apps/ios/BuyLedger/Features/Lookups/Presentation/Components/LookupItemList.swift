@@ -204,13 +204,10 @@ private extension LookupItemList {
     let classificationForName: (String) -> PaymentMethodFlags? = {
         switch $0 {
         case "無卡分期":
-            PaymentMethodFlags(isCardless: true, isBankTransfer: false, isCashOnDelivery: false)
+            PaymentMethodFlags(isCardless: true, isBankTransfer: false)
 
         case "銀行匯款":
-            PaymentMethodFlags(isCardless: false, isBankTransfer: true, isCashOnDelivery: false)
-
-        case "貨到付款":
-            PaymentMethodFlags(isCardless: false, isBankTransfer: false, isCashOnDelivery: true)
+            PaymentMethodFlags(isCardless: false, isBankTransfer: true)
 
         default:
             PaymentMethodFlags.none
@@ -224,7 +221,6 @@ private extension LookupItemList {
                 "信用卡",
                 "無卡分期",
                 "銀行匯款",
-                "貨到付款",
             ],
             kind: .paymentMethod,
             rowAction: .edit

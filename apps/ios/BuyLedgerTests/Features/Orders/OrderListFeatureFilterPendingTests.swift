@@ -172,17 +172,11 @@ struct OrderListFeatureFilterPendingTests {
                 value: LookupCatalog(
                     categories: ["beauty", "snacks", "books"],
                     paymentMethods: [
-                        PaymentMethodInfo(
-                            name: "轉帳",
-                            isCardless: false,
-                            isBankTransfer: true,
-                            isCashOnDelivery: false
-                        ),
+                        PaymentMethodInfo(name: "轉帳", isCardless: false, isBankTransfer: true),
                         PaymentMethodInfo(
                             name: "orders.list.label.cashDelivery",
                             isCardless: false,
-                            isBankTransfer: false,
-                            isCashOnDelivery: true
+                            isBankTransfer: false
                         ),
                     ]
                 )

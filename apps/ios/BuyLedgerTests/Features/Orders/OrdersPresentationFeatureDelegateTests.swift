@@ -84,11 +84,7 @@ struct OrdersPresentationFeatureDelegateTests {
         let store = TestStore(initialState: initial) {
             OrdersPresentationFeature()
         }
-        let flags = PaymentMethodFlags(
-            isCardless: false,
-            isBankTransfer: true,
-            isCashOnDelivery: false
-        )
+        let flags = PaymentMethodFlags(isCardless: false, isBankTransfer: true)
 
         // When
         await store.send(

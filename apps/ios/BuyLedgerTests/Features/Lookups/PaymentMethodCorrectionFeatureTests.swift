@@ -15,6 +15,7 @@ import Testing
 @Suite(.dependencies(TestEnvironment.fixDateEnvironment))
 struct PaymentMethodCorrectionFeatureTests {
 
+    // spectra-scenario: condition-readability / Payment flags are compared as one value
     /// 驗證旗標未變的更正不查詢受影響筆數，直接寫入並送出 `delegate(.edited)`，計畫的 `hasChangedFlags` 為 `false`
     @Test
     func requested_旗標未變更_不查詢筆數直接寫入() async {
@@ -60,17 +61,16 @@ struct PaymentMethodCorrectionFeatureTests {
         }
     }
 
+    // spectra-scenario: condition-readability / Payment flags are compared as one value
+    // spectra-scenario: condition-readability / Targeted rules agree with the truth table
+    // spectra-scenario: condition-readability / Targeted rules agree with the truth table / Targeted rule truth table
     /// 驗證旗標有變但受影響筆數為零時，不需確認即直接寫入，並送出受影響訂單為空的 `delegate(.edited)`
     @Test
     func requested_筆數為零_不需確認直接寫入() async {
         await LookupCatalog.withIsolatedStorage {
             // Given
             let catalog = PaymentMethodCorrectionFeatureTestSupport.makeCatalog(name: "現金")
-            let changedFlags = PaymentMethodFlags(
-                isCardless: false,
-                isBankTransfer: false,
-                isCashOnDelivery: true
-            )
+            let changedFlags = PaymentMethodFlags(isCardless: false, isBankTransfer: true)
             let writes = LockIsolated<
                 [PaymentMethodCorrectionFeatureTestSupport.PaymentMethodEditArguments]
             >([])
@@ -111,6 +111,7 @@ struct PaymentMethodCorrectionFeatureTests {
         }
     }
 
+    // spectra-scenario: condition-readability / Payment flags are compared as one value
     /// 驗證目錄中沒有原付款方式且旗標未變時，不查詢筆數，直接寫入更正並送出 `delegate(.edited)`
     @Test
     func requested_目錄缺項且旗標未變_不查詢筆數直接寫入() async {
@@ -206,11 +207,7 @@ struct PaymentMethodCorrectionFeatureTests {
         await LookupCatalog.withIsolatedStorage {
             // Given
             let catalog = PaymentMethodCorrectionFeatureTestSupport.makeCatalog(name: "原付款方式")
-            let flags = PaymentMethodFlags(
-                isCardless: true,
-                isBankTransfer: false,
-                isCashOnDelivery: false
-            )
+            let flags = PaymentMethodFlags(isCardless: true, isBankTransfer: false)
             let underlyingError = TestErrors.makeUnderlyingError(message: "boom")
             let failingCountOrders: LookupService.CountOrders = { _ throws(PersistenceError) in
                 throw .fetchFailed(underlying: underlyingError)
@@ -237,11 +234,7 @@ struct PaymentMethodCorrectionFeatureTests {
         await LookupCatalog.withIsolatedStorage {
             // Given
             let catalog = PaymentMethodCorrectionFeatureTestSupport.makeCatalog(name: "原付款方式")
-            let flags = PaymentMethodFlags(
-                isCardless: false,
-                isBankTransfer: false,
-                isCashOnDelivery: true
-            )
+            let flags = PaymentMethodFlags(isCardless: false, isBankTransfer: true)
             let request = PaymentMethodCorrectionFeature.Request(
                 originalName: "原付款方式",
                 newName: "新付款方式",

@@ -88,7 +88,7 @@ struct CampaignIntegrationTests {
     @Test
     func orders_訂單投影更新_同步開團摘要() async throws {
         // Given
-        let firstOrder = LedgerOrder(
+        let firstOrder = LedgerOrder.fixture(
             id: "O1",
             customer: LedgerCustomer(name: "客戶", initials: "XX", tier: .regular),
             status: .confirmed,
@@ -106,9 +106,6 @@ struct CampaignIntegrationTests {
             domesticShipping: 0,
             internationalShipping: 0,
             foreignDomesticShipping: 0,
-            cardFeeRate: 0,
-            platformFeeRate: 0,
-            paymentFeeRate: 0,
             chargedAmount: 500,
             cardlessDeductionAmount: 0,
             cardlessSupplementAmount: 0,
@@ -119,11 +116,10 @@ struct CampaignIntegrationTests {
             reconciliationStatus: "",
             campaignNames: ["四月團"],
             paymentReceiptStatus: .pending,
-            isCashOnDelivery: false,
             photos: [],
             mergedSourceIDs: []
         )
-        let secondOrder = LedgerOrder(
+        let secondOrder = LedgerOrder.fixture(
             id: "O2",
             customer: LedgerCustomer(name: "客戶", initials: "XX", tier: .regular),
             status: .confirmed,
@@ -141,9 +137,6 @@ struct CampaignIntegrationTests {
             domesticShipping: 0,
             internationalShipping: 0,
             foreignDomesticShipping: 0,
-            cardFeeRate: 0,
-            platformFeeRate: 0,
-            paymentFeeRate: 0,
             chargedAmount: 300,
             cardlessDeductionAmount: 0,
             cardlessSupplementAmount: 0,
@@ -154,7 +147,6 @@ struct CampaignIntegrationTests {
             reconciliationStatus: "",
             campaignNames: ["四月團"],
             paymentReceiptStatus: .pending,
-            isCashOnDelivery: false,
             photos: [],
             mergedSourceIDs: []
         )

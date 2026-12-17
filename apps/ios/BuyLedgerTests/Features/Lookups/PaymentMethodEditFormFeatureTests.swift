@@ -14,15 +14,11 @@ import Testing
 @MainActor
 struct PaymentMethodEditFormFeatureTests {
 
-    /// 驗證付款方式表單開啟時，草稿名稱與三個旗標等於開啟時的原值
+    /// 驗證付款方式表單開啟時，草稿名稱與兩個旗標等於開啟時的原值
     @Test
     func init_沿用原名稱與旗標_草稿等於開啟時的值() {
         // Given
-        let flags = PaymentMethodFlags(
-            isCardless: true,
-            isBankTransfer: false,
-            isCashOnDelivery: true
-        )
+        let flags = PaymentMethodFlags(isCardless: true, isBankTransfer: false)
         let state = PaymentMethodEditFormFeature.State(originalName: "信用卡", flags: flags)
 
         // When
@@ -32,7 +28,6 @@ struct PaymentMethodEditFormFeatureTests {
         #expect(draftName == "信用卡")
         #expect(state.isDraftCardless == true)
         #expect(state.isDraftBankTransfer == false)
-        #expect(state.isDraftCashOnDelivery == true)
     }
 
     /// 驗證付款方式表單輸入名稱時，畫面送出 `draftName` 自己的 binding action，`State` 的草稿更新為新值
@@ -56,11 +51,11 @@ struct PaymentMethodEditFormFeatureTests {
         #expect(store.state.draftName == "新卡")
     }
 
-    /// 驗證付款方式表單切換貨到付款旗標時，畫面送出旗標自己的 binding action，`State` 的旗標更新為開啟
+    /// 驗證付款方式表單切換無卡旗標時，畫面送出旗標自己的 binding action，`State` 的旗標更新為開啟
     ///
-    /// - Note: 畫面綁定 `$store.isDraftCashOnDelivery`
+    /// - Note: 畫面綁定 `$store.isDraftCardless`
     @Test
-    func binding_切換貨到付款旗標_寫入旗標() async {
+    func binding_切換無卡旗標_寫入旗標() async {
         // Given
         let store = TestStore(
             initialState: PaymentMethodEditFormFeature.State(originalName: "信用卡", flags: .none)
@@ -69,23 +64,20 @@ struct PaymentMethodEditFormFeatureTests {
         }
 
         // When
-        await store.send(\.binding.isDraftCashOnDelivery, true) {
-            $0.isDraftCashOnDelivery = true
+        await store.send(\.binding.isDraftCardless, true) {
+            $0.isDraftCardless = true
         }
 
         // Then
-        #expect(store.state.isDraftCashOnDelivery == true)
+        #expect(store.state.isDraftCardless == true)
     }
 
+    // spectra-scenario: condition-readability / Editor dirty state is evaluated from snapshots
     /// 驗證草稿與旗標皆未修改時，不算已變更
     @Test
     func isDirty_未修改_不算變更() {
         // Given
-        let flags = PaymentMethodFlags(
-            isCardless: true,
-            isBankTransfer: false,
-            isCashOnDelivery: false
-        )
+        let flags = PaymentMethodFlags(isCardless: true, isBankTransfer: false)
         let state = PaymentMethodEditFormFeature.State(originalName: "信用卡", flags: flags)
 
         // When
@@ -95,9 +87,25 @@ struct PaymentMethodEditFormFeatureTests {
         #expect(isDirty == false)
     }
 
-    /// 驗證只切換分類旗標時，判定為已變更
+    // spectra-scenario: condition-readability / Editor dirty state is evaluated from snapshots
+    /// 驗證只切換無卡旗標時，判定為已變更
     @Test
-    func isDirty_只切換分類旗標_算變更() {
+    func isDirty_只切換無卡旗標_算變更() {
+        // Given
+        var state = PaymentMethodEditFormFeature.State(originalName: "信用卡", flags: .none)
+        state.isDraftCardless = true
+
+        // When
+        let isDirty = state.isDirty
+
+        // Then
+        #expect(isDirty == true)
+    }
+
+    // spectra-scenario: condition-readability / Editor dirty state is evaluated from snapshots
+    /// 驗證只切換銀行匯款旗標時，判定為已變更
+    @Test
+    func isDirty_只切換銀行匯款旗標_算變更() {
         // Given
         var state = PaymentMethodEditFormFeature.State(originalName: "信用卡", flags: .none)
         state.isDraftBankTransfer = true
@@ -109,6 +117,7 @@ struct PaymentMethodEditFormFeatureTests {
         #expect(isDirty == true)
     }
 
+    // spectra-scenario: condition-readability / Editor dirty state is evaluated from snapshots
     /// 驗證名稱前後多出空白時仍算已變更，與付款方式表單比對未修剪名稱的規則一致
     @Test
     func isDirty_名稱首尾多空白_仍算變更() {
@@ -146,17 +155,16 @@ struct PaymentMethodEditFormFeatureTests {
         ) {
             PaymentMethodEditFormFeature()
         }
-        let codFlags = PaymentMethodFlags(
-            isCardless: false,
-            isBankTransfer: false,
-            isCashOnDelivery: true
-        )
+        let bankFlags = PaymentMethodFlags(isCardless: false, isBankTransfer: true)
 
         // When
-        await store.send(.view(.saveButtonTapped(name: " 新卡 ", flags: codFlags)))
+        await store.send(.view(.saveButtonTapped(name: " 新卡 ", flags: bankFlags)))
 
         // Then
-        await store.receive(\.delegate, .saved(originalName: "信用卡", newName: "新卡", flags: codFlags))
+        await store.receive(
+            \.delegate,
+            .saved(originalName: "信用卡", newName: "新卡", flags: bankFlags)
+        )
     }
 
     /// 驗證有未儲存變更時按下取消，只呈現捨棄確認，表單不關閉
@@ -243,7 +251,7 @@ struct PaymentMethodEditFormFeatureTests {
         // Given
         var initial = PaymentMethodEditFormFeature.State(originalName: "信用卡", flags: .none)
         initial.draftName = "新卡"
-        initial.isDraftCashOnDelivery = true
+        initial.isDraftBankTransfer = true
         initial.isDiscardConfirmationPresented = true
         let dismissCallCount = LockIsolated(0)
         let store = TestStore(initialState: initial) {
@@ -265,7 +273,7 @@ struct PaymentMethodEditFormFeatureTests {
         await store.finish()
         #expect(store.state.isDiscardConfirmationPresented == false)
         #expect(store.state.draftName == "新卡")
-        #expect(store.state.isDraftCashOnDelivery == true)
+        #expect(store.state.isDraftBankTransfer == true)
         #expect(dismissCallCount.value == 0)
     }
 }

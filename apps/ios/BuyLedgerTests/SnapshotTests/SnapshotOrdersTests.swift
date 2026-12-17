@@ -52,7 +52,7 @@ struct SnapshotOrdersTests {
     @Test
     func ordersCompactView_長內容訂單清單_避免撐寬版面() {
         // Given
-        let longOrder = LedgerOrder(
+        let longOrder = LedgerOrder.fixture(
             id: "BL-LONG-0001",
             customer: LedgerCustomer(
                 name: "line19991030_verylongusername",
@@ -67,9 +67,6 @@ struct SnapshotOrdersTests {
             domesticShipping: 0,
             internationalShipping: 0,
             foreignDomesticShipping: 0,
-            cardFeeRate: 0,
-            platformFeeRate: 0,
-            paymentFeeRate: 0,
             chargedAmount: 1_000,
             cardlessDeductionAmount: 0,
             cardlessSupplementAmount: 0,
@@ -80,7 +77,6 @@ struct SnapshotOrdersTests {
             reconciliationStatus: "",
             campaignNames: [],
             paymentReceiptStatus: .pending,
-            isCashOnDelivery: false,
             photos: [],
             mergedSourceIDs: []
         )
@@ -305,7 +301,7 @@ private extension SnapshotOrdersTests {
     ///   - date: 訂購日期
     /// - Returns: 窄版清單快照使用的訂單
     static func makeGroupedOrder(id: String, customer: String, date: Date) -> LedgerOrder {
-        LedgerOrder(
+        LedgerOrder.fixture(
             id: id,
             customer: LedgerCustomer(name: customer, initials: "AB", tier: .vip),
             status: .shipping,
@@ -316,9 +312,6 @@ private extension SnapshotOrdersTests {
             domesticShipping: 0,
             internationalShipping: 0,
             foreignDomesticShipping: 0,
-            cardFeeRate: 0,
-            platformFeeRate: 0,
-            paymentFeeRate: 0,
             chargedAmount: 1_000,
             cardlessDeductionAmount: 0,
             cardlessSupplementAmount: 0,
@@ -329,7 +322,6 @@ private extension SnapshotOrdersTests {
             reconciliationStatus: "",
             campaignNames: [],
             paymentReceiptStatus: .pending,
-            isCashOnDelivery: false,
             photos: [],
             mergedSourceIDs: []
         )

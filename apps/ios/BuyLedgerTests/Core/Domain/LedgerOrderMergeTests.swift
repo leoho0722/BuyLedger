@@ -10,7 +10,7 @@ import Testing
 
 @testable import BuyLedger
 
-/// `LedgerOrder.merged(with:now:isCardless:)` 的單元測試，涵蓋合併後訂單的金額、費率、費用、備註、付款方式與品項規則
+/// `LedgerOrder.merged(with:now:isCardless:)` 的單元測試，涵蓋合併後訂單的金額、費用、備註、付款方式與品項規則
 struct LedgerOrderMergeTests {
 
     // MARK: - Properties
@@ -55,94 +55,6 @@ struct LedgerOrderMergeTests {
         #expect(merged.foreignDomesticShipping == 70)
         #expect(merged.cardlessDeductionAmount == 60)
         #expect(merged.cardlessSupplementAmount == 25)
-    }
-
-    /// 驗證主訂單實付 1,000、費率 1.5%，副訂單實付 3,000、費率 2% 時，合併的刷卡費率依兩筆實付金額加權平均
-    @Test
-    func merged_主副刷卡費率_依實付金額加權平均() {
-        // Given
-        // 使用可精確表示的加權結果，避免循環小數造成精度差異
-        let primary = makeOrder(
-            id: "P",
-            chargedAmount: 1_000,
-            cardFeeRate: Decimal.literal("0.015")
-        )
-        let secondary = makeOrder(
-            id: "S",
-            chargedAmount: 3_000,
-            cardFeeRate: Decimal.literal("0.02")
-        )
-        let expected = Decimal.literal("0.01875")
-
-        // When
-        let merged = primary.merged(with: secondary, now: mergeDate) { _ in false }
-
-        // Then
-        #expect(merged.cardFeeRate == expected)
-    }
-
-    /// 驗證主訂單實付 1,000、費率 1.5%，副訂單實付 2,000、費率 2% 時，合併的刷卡費率為 (15 + 40) ÷ 3,000，約 1.83%
-    @Test
-    func merged_加權結果為循環小數_等於加權手續費除以實付合計() {
-        // Given
-        let primary = makeOrder(
-            id: "P",
-            chargedAmount: 1_000,
-            cardFeeRate: Decimal.literal("0.015")
-        )
-        let secondary = makeOrder(
-            id: "S",
-            chargedAmount: 2_000,
-            cardFeeRate: Decimal.literal("0.02")
-        )
-        let expected = Decimal.literal("55") / Decimal.literal("3000")
-
-        // When
-        let merged = primary.merged(with: secondary, now: mergeDate) { _ in false }
-
-        // Then
-        #expect(merged.cardFeeRate == expected)
-    }
-
-    /// 驗證副訂單實付為零時，其 3% 刷卡費率不影響合併結果，仍沿用主訂單的 1.5%
-    @Test
-    func merged_副訂單實付為零_費率沿用主訂單() {
-        // Given
-        let primary = makeOrder(
-            id: "P",
-            chargedAmount: 1_000,
-            cardFeeRate: Decimal.literal("0.015")
-        )
-        let secondary = makeOrder(id: "S", chargedAmount: 0, cardFeeRate: Decimal.literal("0.03"))
-
-        // When
-        let merged = primary.merged(with: secondary, now: mergeDate) { _ in false }
-
-        // Then
-        #expect(merged.cardFeeRate == Decimal.literal("0.015"))
-    }
-
-    /// 驗證主副實付皆為零時，費率沿用主訂單比例且不產生非數值
-    @Test
-    func merged_主副實付皆為零_費率沿用主訂單() {
-        // Given
-        // 兩筆實付皆為 0 時分母為 0，沿用主訂單比例、不得產生 NaN
-        let primary = makeOrder(
-            id: "P",
-            chargedAmount: 0,
-            cardFeeRate: Decimal.literal("0.015"),
-            platformFeeRate: Decimal.literal("0.03"),
-            paymentFeeRate: Decimal.literal("0.005")
-        )
-        let secondary = makeOrder(id: "S", chargedAmount: 0, cardFeeRate: Decimal.literal("0.03"))
-
-        // When
-        let merged = primary.merged(with: secondary, now: mergeDate) { _ in false }
-
-        // Then
-        #expect(merged.cardFeeRate == Decimal.literal("0.015"))
-        #expect(merged.platformFeeRate == Decimal.literal("0.03"))
-        #expect(merged.paymentFeeRate == Decimal.literal("0.005"))
     }
 
     // spectra-scenario: order-merge / Categories and campaigns take the ordered union
@@ -193,18 +105,8 @@ struct LedgerOrderMergeTests {
     @Test
     func merged_僅副訂單為無卡_付款資訊取副訂單() {
         // Given
-        let primary = makeOrder(
-            id: "P",
-            paymentMethod: "信用卡",
-            reconciliationStatus: "",
-            isCashOnDelivery: false
-        )
-        let secondary = makeOrder(
-            id: "S",
-            paymentMethod: "全家好開店",
-            reconciliationStatus: "待對帳",
-            isCashOnDelivery: true
-        )
+        let primary = makeOrder(id: "P", paymentMethod: "信用卡", reconciliationStatus: "")
+        let secondary = makeOrder(id: "S", paymentMethod: "全家好開店", reconciliationStatus: "待對帳")
 
         // When
         let merged = primary.merged(with: secondary, now: mergeDate) { $0 == "全家好開店" }
@@ -657,9 +559,6 @@ private extension LedgerOrderMergeTests {
     ///   - domesticShipping: 國內運費
     ///   - internationalShipping: 國際運費
     ///   - foreignDomesticShipping: 國外境內運費
-    ///   - cardFeeRate: 刷卡費率
-    ///   - platformFeeRate: 平台費率
-    ///   - paymentFeeRate: 付款費率
     ///   - cardlessDeductionAmount: 無卡折抵金額
     ///   - cardlessSupplementAmount: 無卡補收金額
     ///   - categories: 商品類別
@@ -668,7 +567,6 @@ private extension LedgerOrderMergeTests {
     ///   - reconciliationStatus: 對帳狀態
     ///   - notes: 備註
     ///   - paymentReceiptStatus: 付款收據狀態
-    ///   - isCashOnDelivery: 是否為貨到付款
     ///   - customerName: 客戶名稱
     ///   - orderSource: 訂單來源
     ///   - currency: 幣別
@@ -684,9 +582,6 @@ private extension LedgerOrderMergeTests {
         domesticShipping: Decimal = 0,
         internationalShipping: Decimal = 0,
         foreignDomesticShipping: Decimal = 0,
-        cardFeeRate: Decimal = 0,
-        platformFeeRate: Decimal = 0,
-        paymentFeeRate: Decimal = 0,
         cardlessDeductionAmount: Decimal = 0,
         cardlessSupplementAmount: Decimal = 0,
         categories: [String] = ["美妝"],
@@ -695,7 +590,6 @@ private extension LedgerOrderMergeTests {
         reconciliationStatus: String = "",
         notes: String = "",
         paymentReceiptStatus: PaymentReceiptStatus = .pending,
-        isCashOnDelivery: Bool = false,
         customerName: String = "同一位客戶",
         orderSource: String = "蝦皮",
         currency: CurrencyCode = .jpy,
@@ -714,9 +608,6 @@ private extension LedgerOrderMergeTests {
             domesticShipping: domesticShipping,
             internationalShipping: internationalShipping,
             foreignDomesticShipping: foreignDomesticShipping,
-            cardFeeRate: cardFeeRate,
-            platformFeeRate: platformFeeRate,
-            paymentFeeRate: paymentFeeRate,
             chargedAmount: chargedAmount,
             cardlessDeductionAmount: cardlessDeductionAmount,
             cardlessSupplementAmount: cardlessSupplementAmount,
@@ -727,7 +618,6 @@ private extension LedgerOrderMergeTests {
             reconciliationStatus: reconciliationStatus,
             campaignNames: campaignNames,
             paymentReceiptStatus: paymentReceiptStatus,
-            isCashOnDelivery: isCashOnDelivery,
             photos: photos,
             mergedSourceIDs: [],
             feeEntries: feeEntries

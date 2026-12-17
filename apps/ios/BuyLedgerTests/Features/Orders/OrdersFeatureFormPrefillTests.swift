@@ -161,8 +161,7 @@ struct OrdersFeatureFormPrefillTests {
         let cardlessMethod = PaymentMethodInfo(
             name: "無卡付款",
             isCardless: true,
-            isBankTransfer: false,
-            isCashOnDelivery: false
+            isBankTransfer: false
         )
         state.$lookupCatalog = SharedReader(value: LookupCatalog(paymentMethods: [cardlessMethod]))
         state.list.$lookupCatalog = state.$lookupCatalog
@@ -170,8 +169,7 @@ struct OrdersFeatureFormPrefillTests {
         let secondary = LedgerOrder.fixture(
             id: "S",
             paymentMethod: "無卡付款",
-            reconciliationStatus: "已對帳",
-            isCashOnDelivery: true
+            reconciliationStatus: "已對帳"
         )
         var expectedDraft = OrderDraft(original: nil, currentDate: now)
         expectedDraft.customerName = "測試客戶"

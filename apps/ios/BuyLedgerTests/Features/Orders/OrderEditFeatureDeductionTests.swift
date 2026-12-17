@@ -19,18 +19,8 @@ struct OrderEditFeatureDeductionTests {
     /// 同時提供無卡與信用卡分類的表單選項
     private let options = OrderEditOptions(
         paymentMethods: [
-            PaymentMethodInfo(
-                name: "無卡",
-                isCardless: true,
-                isBankTransfer: false,
-                isCashOnDelivery: false
-            ),
-            PaymentMethodInfo(
-                name: "信用卡",
-                isCardless: false,
-                isBankTransfer: false,
-                isCashOnDelivery: false
-            ),
+            PaymentMethodInfo(name: "無卡", isCardless: true, isBankTransfer: false),
+            PaymentMethodInfo(name: "信用卡", isCardless: false, isBankTransfer: false),
         ],
         calendar: TestEnvironment.fixedCalendar()
     )
@@ -498,7 +488,7 @@ private extension OrderEditFeatureDeductionTests {
     ///   - deduction: 原始折抵金額，包含超過實付的值
     /// - Returns: 保留原始金額且必填完整的表單狀態
     func makeState(chargedAmount: Decimal, deduction: Decimal) -> OrderEditFeature.State {
-        let original = LedgerOrder(
+        let original = LedgerOrder.fixture(
             id: "DEDUCTION-001",
             customer: LedgerCustomer(name: "折抵測試", initials: "DT", tier: .regular),
             status: .delivered,
@@ -509,9 +499,6 @@ private extension OrderEditFeatureDeductionTests {
             domesticShipping: 0,
             internationalShipping: 0,
             foreignDomesticShipping: 0,
-            cardFeeRate: 0,
-            platformFeeRate: 0,
-            paymentFeeRate: 0,
             chargedAmount: chargedAmount,
             cardlessDeductionAmount: deduction,
             cardlessSupplementAmount: 0,
@@ -522,7 +509,6 @@ private extension OrderEditFeatureDeductionTests {
             reconciliationStatus: "",
             campaignNames: [],
             paymentReceiptStatus: .pending,
-            isCashOnDelivery: false,
             photos: [],
             mergedSourceIDs: []
         )

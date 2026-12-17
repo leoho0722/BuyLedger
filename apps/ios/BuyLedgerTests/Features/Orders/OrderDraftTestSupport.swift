@@ -38,7 +38,7 @@ extension OrderDraftTestSupport {
         paymentMethod: String = "付款",
         notes: String = ""
     ) -> LedgerOrder {
-        LedgerOrder(
+        LedgerOrder.fixture(
             id: id,
             customer: LedgerCustomer(name: customerName, initials: initials, tier: tier),
             status: .quoting,
@@ -49,9 +49,6 @@ extension OrderDraftTestSupport {
             domesticShipping: 0,
             internationalShipping: 0,
             foreignDomesticShipping: 0,
-            cardFeeRate: 0,
-            platformFeeRate: 0,
-            paymentFeeRate: 0,
             chargedAmount: 0,
             cardlessDeductionAmount: 0,
             cardlessSupplementAmount: 0,
@@ -62,7 +59,6 @@ extension OrderDraftTestSupport {
             reconciliationStatus: "",
             campaignNames: [],
             paymentReceiptStatus: .pending,
-            isCashOnDelivery: false,
             photos: [],
             mergedSourceIDs: []
         )

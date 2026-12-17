@@ -10,10 +10,11 @@ import SwiftData
 
 /// 把 V17 訂單的三個費率回填成費用項目、訂單來源設定與每張訂單的費用清單，只補空地寫回資料庫
 ///
-/// - Note: 供 V17 → V18 遷移與之後的補救重跑共用
+/// - Note: 供 V17 → V18 遷移與 V18 → V19 的補救重跑共用，兩個階段的 `context` 都是 V18 的形狀
 /// - Note: 計算只依原始值，名稱與列舉原始值用字面值，不引用會演進的 domain 型別
-/// - Note: 04 凍結 V18 時，`OrderRecord` 與 `PaymentMethodRecord` 要改引用 V18 的 shadow；
-///   `PaymentMethodRecord` 的引用編譯器不會提醒
+/// - Note: 訂單與付款方式引用 V18 凍結的 shadow，讓 V19 移除欄位後仍能編譯；`OrderSourceRecord`、
+///   `FeeItemRecord` 目前仍引用 top-level，之後的版本改動這兩個型別時要改引用凍結的 shadow，
+///   編譯器不會提醒；V18 → V19 `willMigrate` 的 `FetchDescriptor<FeeItemRecord>` 同理
 enum FeeBackfillRecords {
 
     // MARK: - Properties
@@ -115,12 +116,12 @@ extension FeeBackfillRecords {
 
     /// 讀出訂單與主檔名稱，算出要回填的內容後只補空地寫回，重複執行結果不變
     ///
-    /// - Parameter context: 遷移 `didMigrate` 或補救流程使用的資料庫 `context`
+    /// - Parameter context: V18 形狀的資料庫 `context`，由遷移的 `didMigrate` 或 `willMigrate` 傳入
     /// - Throws: 讀取資料失敗時丟出 SwiftData 的錯誤
     /// - Note: 只寫入沒有費用清單的訂單與沒有設定的訂單來源，主檔記錄只補缺的，已有的資料不覆寫
     /// - Note: 訂單只讀回計算需要的欄位，不載入照片；呼叫端負責在之後 `save()`
     static func fillMissing(in context: ModelContext) throws {
-        var descriptor = FetchDescriptor<OrderRecord>()
+        var descriptor = FetchDescriptor<BuyLedgerSchemaV18.OrderRecord>()
         descriptor.propertiesToFetch = [
             \.id,
             \.date,
@@ -133,7 +134,9 @@ extension FeeBackfillRecords {
         ]
         let orderRecords = try context.fetch(descriptor)
         let orderSourceRecords = try context.fetch(FetchDescriptor<OrderSourceRecord>())
-        let paymentMethodRecords = try context.fetch(FetchDescriptor<PaymentMethodRecord>())
+        let paymentMethodRecords = try context.fetch(
+            FetchDescriptor<BuyLedgerSchemaV18.PaymentMethodRecord>()
+        )
         let feeItemRecords = try context.fetch(FetchDescriptor<FeeItemRecord>())
 
         let output = backfill(
@@ -174,7 +177,7 @@ extension FeeBackfillRecords {
         }
 
         for name in output.missingPaymentMethodNames {
-            context.insert(PaymentMethodRecord(name: name))
+            context.insert(BuyLedgerSchemaV18.PaymentMethodRecord(name: name))
         }
 
         let orderSourceRecordsByName = Dictionary(

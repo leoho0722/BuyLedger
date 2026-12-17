@@ -21,11 +21,7 @@ struct PaymentMethodManagementFeatureAlertTimingTests {
     func formSheetDismissed_同時有回溯確認與暫存通知_優先呈現確認() async {
         await LookupCatalog.withIsolatedStorage {
             // Given
-            let newFlags = PaymentMethodFlags(
-                isCardless: true,
-                isBankTransfer: false,
-                isCashOnDelivery: false
-            )
+            let newFlags = PaymentMethodFlags(isCardless: true, isBankTransfer: false)
             var initialState = PaymentMethodManagementFeature.State()
             initialState.queue.isFormSheetDismissing = true
             initialState.queue.pendingNotice = .add

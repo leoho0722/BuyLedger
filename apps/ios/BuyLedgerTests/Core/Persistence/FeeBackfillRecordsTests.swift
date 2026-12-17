@@ -16,7 +16,7 @@ struct FeeBackfillRecordsTests {
 
     /// 驗證已有費用清單的訂單、已有設定的訂單來源與已存在的主檔記錄維持原樣，只有空的部分被補上
     ///
-    /// - Throws: 讀取或寫入資料失敗時丟出錯誤
+    /// - Throws: 容器建立、讀取或寫入資料失敗時丟出錯誤
     @Test
     func fillMissing_資料庫已有部分資料_只補空的部分不覆寫既有內容() throws {
         // Given
@@ -34,11 +34,7 @@ struct FeeBackfillRecordsTests {
             defaultValue: 30,
             appliesToNewOrders: false
         )
-        let existingCardlessFlags = PaymentMethodFlags(
-            isCardless: true,
-            isBankTransfer: false,
-            isCashOnDelivery: false
-        )
+        let existingCardlessFlags = PaymentMethodFlags(isCardless: true, isBankTransfer: false)
         let container = try makePartlyFilledContainer()
         let context = ModelContext(container)
 
@@ -92,7 +88,7 @@ struct FeeBackfillRecordsTests {
 
     /// 驗證補空後再執行一次，各表筆數與每筆內容都和第一次執行後相同
     ///
-    /// - Throws: 讀取或寫入資料失敗時丟出錯誤
+    /// - Throws: 容器建立、讀取或寫入資料失敗時丟出錯誤
     @Test
     func fillMissing_連續執行兩次_第二次的筆數與內容不變() throws {
         // Given
@@ -120,14 +116,14 @@ struct FeeBackfillRecordsTests {
 
 private extension FeeBackfillRecordsTests {
 
-    /// 建立已經部分填好的記憶體資料庫
+    /// 建立已經部分填好的 V18 記憶體資料庫
     ///
     /// - Returns: 含兩張訂單、訂單來源、費用項目與付款方式主檔的容器
-    /// - Throws: 資料寫入失敗時丟出錯誤
+    /// - Throws: 容器建立或資料寫入失敗時丟出錯誤
     /// - Note: 訂單 WITH-FEES 已有費用清單，蝦皮已有設定，刷卡手續費與信用卡已在主檔；
     ///   訂單 WITHOUT-FEES 沒有費用清單，IG 的設定是空的，平台與金流手續費、銀行轉帳都還不在主檔
     func makePartlyFilledContainer() throws -> ModelContainer {
-        let container = FeeBackfillRecordsTestSupport.makeInMemoryContainer()
+        let container = try FeeBackfillRecordsTestSupport.makeInMemoryContainer()
         let context = ModelContext(container)
 
         FeeBackfillRecordsTestSupport.insertOrder(
@@ -139,13 +135,13 @@ private extension FeeBackfillRecordsTests {
             platformFeeRate: Decimal.literal("0.05"),
             paymentFeeRate: Decimal.literal("0.02"),
             feeEntries: [
-                OrderFeeEntry(
+                PersistedFeeEntry(
                     name: "運費補貼",
-                    calculation: .fixedAmount,
-                    rateBase: .chargedAmount,
-                    rounding: .unrounded,
+                    calculation: "fixedAmount",
+                    rateBase: "chargedAmount",
+                    rounding: "unrounded",
                     value: 20,
-                    origin: .other
+                    origin: "other"
                 ),
             ],
             into: context
@@ -182,7 +178,7 @@ private extension FeeBackfillRecordsTests {
                 appliesToNewOrders: false
             )
         )
-        context.insert(PaymentMethodRecord(name: "信用卡", isCardless: true))
+        context.insert(BuyLedgerSchemaV18.PaymentMethodRecord(name: "信用卡", isCardless: true))
         try context.save()
         return container
     }

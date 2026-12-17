@@ -34,7 +34,7 @@ extension DashboardStatsTestSupport {
         itemCost: Decimal = 0,
         mergedSourceIDs: [String] = []
     ) -> LedgerOrder {
-        LedgerOrder(
+        LedgerOrder.fixture(
             id: id,
             customer: LedgerCustomer(name: "客戶", initials: "XX", tier: .regular),
             status: status,
@@ -45,9 +45,6 @@ extension DashboardStatsTestSupport {
             domesticShipping: 0,
             internationalShipping: 0,
             foreignDomesticShipping: 0,
-            cardFeeRate: 0,
-            platformFeeRate: 0,
-            paymentFeeRate: 0,
             chargedAmount: charged,
             cardlessDeductionAmount: 0,
             cardlessSupplementAmount: 0,
@@ -58,7 +55,6 @@ extension DashboardStatsTestSupport {
             reconciliationStatus: "",
             campaignNames: [],
             paymentReceiptStatus: .pending,
-            isCashOnDelivery: false,
             photos: [],
             mergedSourceIDs: mergedSourceIDs
         )

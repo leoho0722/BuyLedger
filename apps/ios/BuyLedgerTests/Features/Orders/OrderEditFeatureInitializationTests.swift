@@ -114,9 +114,6 @@ struct OrderEditFeatureInitializationTests {
             domesticShipping: sample.domesticShipping,
             internationalShipping: sample.internationalShipping,
             foreignDomesticShipping: sample.foreignDomesticShipping,
-            cardFeeRate: sample.cardFeeRate,
-            platformFeeRate: sample.platformFeeRate,
-            paymentFeeRate: sample.paymentFeeRate,
             chargedAmount: sample.chargedAmount,
             cardlessDeductionAmount: sample.cardlessDeductionAmount,
             cardlessSupplementAmount: sample.cardlessSupplementAmount,
@@ -127,9 +124,9 @@ struct OrderEditFeatureInitializationTests {
             reconciliationStatus: sample.reconciliationStatus,
             campaignNames: sample.campaignNames,
             paymentReceiptStatus: sample.paymentReceiptStatus,
-            isCashOnDelivery: sample.isCashOnDelivery,
             photos: photos,
-            mergedSourceIDs: []
+            mergedSourceIDs: [],
+            feeEntries: sample.feeEntries
         )
 
         // When

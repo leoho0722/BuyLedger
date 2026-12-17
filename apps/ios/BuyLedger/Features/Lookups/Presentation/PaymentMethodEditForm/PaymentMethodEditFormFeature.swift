@@ -33,9 +33,6 @@ struct PaymentMethodEditFormFeature {
         /// 是否標記為銀行匯款類付款方式，開啟時等於原旗標
         var isDraftBankTransfer: Bool
 
-        /// 是否標記為貨到付款類付款方式，開啟時等於原旗標
-        var isDraftCashOnDelivery: Bool
-
         /// 名稱欄位是否持有鍵盤焦點
         var isNameFieldFocused = false
 
@@ -49,11 +46,7 @@ struct PaymentMethodEditFormFeature {
 
         /// 付款方式分類旗標草稿
         var draftFlags: PaymentMethodFlags {
-            PaymentMethodFlags(
-                isCardless: isDraftCardless,
-                isBankTransfer: isDraftBankTransfer,
-                isCashOnDelivery: isDraftCashOnDelivery
-            )
+            PaymentMethodFlags(isCardless: isDraftCardless, isBankTransfer: isDraftBankTransfer)
         }
 
         /// 名稱未修剪比對，或分類旗標與開啟時不同時為已變更
@@ -77,7 +70,6 @@ struct PaymentMethodEditFormFeature {
             self.draftName = originalName
             self.isDraftCardless = flags.isCardless
             self.isDraftBankTransfer = flags.isBankTransfer
-            self.isDraftCashOnDelivery = flags.isCashOnDelivery
         }
     }
 

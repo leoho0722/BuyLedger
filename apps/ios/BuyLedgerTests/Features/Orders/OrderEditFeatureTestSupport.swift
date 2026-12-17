@@ -28,9 +28,6 @@ enum OrderEditFeatureTestSupport {
         domesticShipping: 0,
         internationalShipping: 0,
         foreignDomesticShipping: 0,
-        cardFeeRate: 0,
-        platformFeeRate: 0,
-        paymentFeeRate: 0,
         chargedAmount: 500,
         cardlessDeductionAmount: 0,
         cardlessSupplementAmount: 0,
@@ -41,9 +38,9 @@ enum OrderEditFeatureTestSupport {
         reconciliationStatus: "",
         campaignNames: [],
         paymentReceiptStatus: .pending,
-        isCashOnDelivery: false,
         photos: [],
-        mergedSourceIDs: []
+        mergedSourceIDs: [],
+        feeEntries: []
     )
 }
 

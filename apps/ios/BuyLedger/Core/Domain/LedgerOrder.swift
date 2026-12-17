@@ -45,15 +45,6 @@ struct LedgerOrder: Codable, Equatable, Identifiable, Sendable {
     /// 商品來源國的國內運費成本 (TWD)
     let foreignDomesticShipping: Decimal
 
-    /// 刷卡手續費比例
-    let cardFeeRate: Decimal
-
-    /// 平台手續費比例
-    let platformFeeRate: Decimal
-
-    /// 金流手續費比例
-    let paymentFeeRate: Decimal
-
     /// 向客戶收取的金額 (TWD)
     let chargedAmount: Decimal
 
@@ -84,9 +75,6 @@ struct LedgerOrder: Codable, Equatable, Identifiable, Sendable {
     /// 收款狀態
     let paymentReceiptStatus: PaymentReceiptStatus
 
-    /// 是否為貨到付款
-    let isCashOnDelivery: Bool
-
     /// 訂單照片；沒有照片時為空陣列
     let photos: [Data]
 
@@ -94,7 +82,7 @@ struct LedgerOrder: Codable, Equatable, Identifiable, Sendable {
     let mergedSourceIDs: [String]
 
     /// 費用快照，每筆為帶入當下的完整設定；沒有費用時為空陣列
-    var feeEntries: [OrderFeeEntry] = []
+    let feeEntries: [OrderFeeEntry]
 }
 
 // MARK: - Computed Properties
@@ -168,9 +156,7 @@ extension LedgerOrder {
         let normalizedDeduction = flags.isCardless
             ? min(normalizedChargedAmount, max(0, cardlessDeductionAmount))
             : 0
-        let normalizedSupplement = flags.isCardless
-            ? max(0, cardlessSupplementAmount)
-            : 0
+        let normalizedSupplement = flags.isCardless ? max(0, cardlessSupplementAmount) : 0
         let normalizedReconciliationStatus = (flags.isCardless || flags.isBankTransfer)
             ? reconciliationStatus.trimmingCharacters(in: .whitespacesAndNewlines)
             : ""
@@ -178,8 +164,7 @@ extension LedgerOrder {
         return rebuilt(
             cardlessDeductionAmount: normalizedDeduction,
             cardlessSupplementAmount: normalizedSupplement,
-            reconciliationStatus: normalizedReconciliationStatus,
-            isCashOnDelivery: flags.isCashOnDelivery
+            reconciliationStatus: normalizedReconciliationStatus
         )
     }
 
@@ -281,24 +266,6 @@ extension LedgerOrder {
         now: Date,
         isCardless: (String) -> Bool
     ) -> LedgerOrder {
-        /// 依客戶實付計算加權平均比例；分母為 0 時沿用主訂單
-        ///
-        /// - Parameters:
-        ///   - primaryRate: 主訂單比例
-        ///   - secondaryRate: 副訂單比例
-        /// - Returns: 合併後比例
-        func weightedRate(_ primaryRate: Decimal, _ secondaryRate: Decimal) -> Decimal {
-            let totalCharged = chargedAmount + secondary.chargedAmount
-            guard totalCharged > 0 else {
-                return primaryRate
-            }
-
-            let weightedTotal = primaryRate * chargedAmount
-                + secondaryRate * secondary.chargedAmount
-            let weighted = weightedTotal / totalCharged
-            return max(0, min(1, weighted))
-        }
-
         let paymentSource: LedgerOrder
         if paymentMethod == secondary.paymentMethod {
             paymentSource = self
@@ -345,9 +312,6 @@ extension LedgerOrder {
             domesticShipping: domesticShipping + secondary.domesticShipping,
             internationalShipping: internationalShipping + secondary.internationalShipping,
             foreignDomesticShipping: foreignDomesticShipping + secondary.foreignDomesticShipping,
-            cardFeeRate: weightedRate(cardFeeRate, secondary.cardFeeRate),
-            platformFeeRate: weightedRate(platformFeeRate, secondary.platformFeeRate),
-            paymentFeeRate: weightedRate(paymentFeeRate, secondary.paymentFeeRate),
             chargedAmount: chargedAmount + secondary.chargedAmount,
             cardlessDeductionAmount: cardlessDeductionAmount + secondary.cardlessDeductionAmount,
             cardlessSupplementAmount: cardlessSupplementAmount + secondary.cardlessSupplementAmount,
@@ -356,7 +320,6 @@ extension LedgerOrder {
             notes: mergedNotes,
             reconciliationStatus: paymentSource.reconciliationStatus,
             campaignNames: mergedCampaignNames,
-            isCashOnDelivery: false,
             photos: photos + secondary.photos,
             mergedSourceIDs: [id, secondary.id],
             feeEntries: mergedFeeEntries(with: secondary)
@@ -376,9 +339,6 @@ extension LedgerOrder {
     ///   - domesticShipping: 國內運費成本 (TWD)
     ///   - internationalShipping: 國際運費成本 (TWD)
     ///   - foreignDomesticShipping: 商品來源國的國內運費成本 (TWD)
-    ///   - cardFeeRate: 刷卡手續費比例
-    ///   - platformFeeRate: 平台手續費比例
-    ///   - paymentFeeRate: 金流手續費比例
     ///   - chargedAmount: 向客戶收取的金額 (TWD)
     ///   - cardlessDeductionAmount: 無卡付款的折抵金額 (TWD)
     ///   - cardlessSupplementAmount: 無卡付款的補款金額 (TWD)
@@ -389,7 +349,6 @@ extension LedgerOrder {
     ///   - reconciliationStatus: 對帳狀態
     ///   - campaignNames: 所屬開團名稱
     ///   - paymentReceiptStatus: 收款狀態
-    ///   - isCashOnDelivery: 是否為貨到付款
     ///   - photos: 訂單照片
     ///   - mergedSourceIDs: 合併前的訂單編號
     ///   - feeEntries: 費用快照
@@ -406,9 +365,6 @@ extension LedgerOrder {
         domesticShipping: Decimal? = nil,
         internationalShipping: Decimal? = nil,
         foreignDomesticShipping: Decimal? = nil,
-        cardFeeRate: Decimal? = nil,
-        platformFeeRate: Decimal? = nil,
-        paymentFeeRate: Decimal? = nil,
         chargedAmount: Decimal? = nil,
         cardlessDeductionAmount: Decimal? = nil,
         cardlessSupplementAmount: Decimal? = nil,
@@ -419,7 +375,6 @@ extension LedgerOrder {
         reconciliationStatus: String? = nil,
         campaignNames: [String]? = nil,
         paymentReceiptStatus: PaymentReceiptStatus? = nil,
-        isCashOnDelivery: Bool? = nil,
         photos: [Data]? = nil,
         mergedSourceIDs: [String]? = nil,
         feeEntries: [OrderFeeEntry]? = nil
@@ -435,9 +390,6 @@ extension LedgerOrder {
             domesticShipping: domesticShipping ?? self.domesticShipping,
             internationalShipping: internationalShipping ?? self.internationalShipping,
             foreignDomesticShipping: foreignDomesticShipping ?? self.foreignDomesticShipping,
-            cardFeeRate: cardFeeRate ?? self.cardFeeRate,
-            platformFeeRate: platformFeeRate ?? self.platformFeeRate,
-            paymentFeeRate: paymentFeeRate ?? self.paymentFeeRate,
             chargedAmount: chargedAmount ?? self.chargedAmount,
             cardlessDeductionAmount: cardlessDeductionAmount ?? self.cardlessDeductionAmount,
             cardlessSupplementAmount: cardlessSupplementAmount ?? self.cardlessSupplementAmount,
@@ -448,7 +400,6 @@ extension LedgerOrder {
             reconciliationStatus: reconciliationStatus ?? self.reconciliationStatus,
             campaignNames: campaignNames ?? self.campaignNames,
             paymentReceiptStatus: paymentReceiptStatus ?? self.paymentReceiptStatus,
-            isCashOnDelivery: isCashOnDelivery ?? self.isCashOnDelivery,
             photos: photos ?? self.photos,
             mergedSourceIDs: mergedSourceIDs ?? self.mergedSourceIDs,
             feeEntries: feeEntries ?? self.feeEntries
@@ -524,7 +475,7 @@ private extension LedgerOrder {
         return entry.replacingValue(with: value)
     }
 
-    /// 合併後的數值；固定金額直接相加，比例依兩張訂單各自的基準金額加權平均並限制在 0 至 1
+    /// 算出合併後的數值；固定金額直接相加，比例依兩張訂單各自的基準金額加權平均並限制在 0 至 1
     ///
     /// - Parameters:
     ///   - entry: 主訂單的費用，主訂單沒有時為副訂單的費用

@@ -68,35 +68,23 @@ struct LookupServicePaymentMethodsTests {
         #expect(paymentMethods.map(\.name) == scenario.expectedNames)
     }
 
-    /// 驗證加入貨到付款、銀行匯款與無卡存款三種旗標的付款方式後，讀回的名稱與旗標都與寫入時相同
+    /// 驗證加入銀行匯款、無卡存款與同時開啟兩個旗標的付款方式後，讀回的名稱與旗標都與寫入時相同
     ///
     /// - Parameter scenario: 付款方式名稱與要儲存的付款方式旗標
     /// - Throws: 查詢失敗時丟出 `PersistenceError.fetchFailed(underlying:)`；
     ///   儲存失敗時丟出 `PersistenceError.saveFailed(underlying:)`
     @Test(arguments: [
         PaymentMethodFlagsScenario(
-            name: "orders.list.label.cashDelivery",
-            flags: PaymentMethodFlags(
-                isCardless: false,
-                isBankTransfer: false,
-                isCashOnDelivery: true
-            )
-        ),
-        PaymentMethodFlagsScenario(
             name: "orders.edit.label.bankTransfer",
-            flags: PaymentMethodFlags(
-                isCardless: false,
-                isBankTransfer: true,
-                isCashOnDelivery: false
-            )
+            flags: PaymentMethodFlags(isCardless: false, isBankTransfer: true)
         ),
         PaymentMethodFlagsScenario(
             name: "無卡存款",
-            flags: PaymentMethodFlags(
-                isCardless: true,
-                isBankTransfer: false,
-                isCashOnDelivery: false
-            )
+            flags: PaymentMethodFlags(isCardless: true, isBankTransfer: false)
+        ),
+        PaymentMethodFlagsScenario(
+            name: "無卡匯款",
+            flags: PaymentMethodFlags(isCardless: true, isBankTransfer: true)
         ),
     ])
     func addItem_付款方式各類旗標_讀回相同旗標(scenario: PaymentMethodFlagsScenario) async throws {
@@ -127,11 +115,7 @@ struct LookupServicePaymentMethodsTests {
         let service = LookupServiceTestSupport.makeService(
             database: BuyLedgerDatabaseTestSupport.makeInMemoryDatabase()
         )
-        let originalFlags = PaymentMethodFlags(
-            isCardless: true,
-            isBankTransfer: true,
-            isCashOnDelivery: true
-        )
+        let originalFlags = PaymentMethodFlags(isCardless: true, isBankTransfer: true)
         _ = try await service.addItem(
             .paymentMethod,
             LookupItemAddition(name: "綠界", flags: originalFlags)
@@ -155,16 +139,8 @@ struct LookupServicePaymentMethodsTests {
         let service = LookupServiceTestSupport.makeService(
             database: BuyLedgerDatabaseTestSupport.makeInMemoryDatabase()
         )
-        let originalFlags = PaymentMethodFlags(
-            isCardless: true,
-            isBankTransfer: true,
-            isCashOnDelivery: true
-        )
-        let updatedFlags = PaymentMethodFlags(
-            isCardless: false,
-            isBankTransfer: true,
-            isCashOnDelivery: false
-        )
+        let originalFlags = PaymentMethodFlags(isCardless: true, isBankTransfer: true)
+        let updatedFlags = PaymentMethodFlags(isCardless: false, isBankTransfer: true)
         _ = try await service.addItem(
             .paymentMethod,
             LookupItemAddition(name: "匯款", flags: originalFlags)

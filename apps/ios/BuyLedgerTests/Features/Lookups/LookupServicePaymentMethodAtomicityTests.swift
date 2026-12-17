@@ -24,11 +24,7 @@ struct LookupServicePaymentMethodAtomicityTests {
             id: "PM-SAVE-FAIL",
             paymentMethod: "匯款"
         )
-        let originalFlags = PaymentMethodFlags(
-            isCardless: true,
-            isBankTransfer: true,
-            isCashOnDelivery: true
-        )
+        let originalFlags = PaymentMethodFlags(isCardless: true, isBankTransfer: true)
         let fixture = try ResidueProbeModels.makeDiskFixture(orders: [original])
         defer {
             BuyLedgerDatabaseTestSupport.removeTemporaryDirectory(at: fixture.directoryURL)

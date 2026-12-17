@@ -15,13 +15,13 @@ import Testing
 @MainActor
 struct OrdersFeaturePaymentMethodParityTests {
 
-    /// 驗證手動編輯改付款方式後儲存，寫入的訂單付款方式換新、無卡折抵與補款歸零、貨到付款旗標開啟、對帳狀態去除頭尾空白，其餘欄位維持原值
+    /// 驗證手動編輯改付款方式後儲存，寫入的訂單付款方式換新、無卡折抵與補款歸零、對帳狀態去除頭尾空白，其餘欄位維持原值
     ///
     /// - Throws: 沒有寫入任何訂單時由 `#require` 丟出
     @Test
     func presentation_手動編輯改付款方式後儲存_依新旗標正規化付款欄位() async throws {
         // Given
-        let original = LedgerOrder(
+        let original = LedgerOrder.fixture(
             id: "O-PARITY",
             customer: LedgerCustomer(name: "對照測試", initials: "PT", tier: .regular),
             status: .delivered,
@@ -39,9 +39,6 @@ struct OrdersFeaturePaymentMethodParityTests {
             domesticShipping: 125,
             internationalShipping: 275,
             foreignDomesticShipping: 425,
-            cardFeeRate: 0,
-            platformFeeRate: 0,
-            paymentFeeRate: 0,
             chargedAmount: 5_000,
             cardlessDeductionAmount: 750,
             cardlessSupplementAmount: 250,
@@ -52,15 +49,13 @@ struct OrdersFeaturePaymentMethodParityTests {
             reconciliationStatus: " 待對帳 ",
             campaignNames: [],
             paymentReceiptStatus: .pending,
-            isCashOnDelivery: false,
             photos: [],
             mergedSourceIDs: []
         )
         let newPaymentMethod = PaymentMethodInfo(
             name: "新付款",
             isCardless: false,
-            isBankTransfer: true,
-            isCashOnDelivery: true
+            isBankTransfer: true
         )
         var draft = OrderEditFeature.State(
             original: original,
@@ -78,8 +73,7 @@ struct OrdersFeaturePaymentMethodParityTests {
             paymentMethod: "新付款",
             cardlessDeductionAmount: 0,
             cardlessSupplementAmount: 0,
-            reconciliationStatus: "待對帳",
-            isCashOnDelivery: true
+            reconciliationStatus: "待對帳"
         )
 
         var state = OrdersFeature.State(orders: [original])
@@ -122,7 +116,6 @@ struct OrdersFeaturePaymentMethodParityTests {
         #expect(manual.cardlessDeductionAmount == 0)
         #expect(manual.cardlessSupplementAmount == 0)
         #expect(manual.reconciliationStatus == "待對帳")
-        #expect(manual.isCashOnDelivery)
         #expect(savedOrders.value.count == 1)
     }
 }
@@ -139,15 +132,13 @@ private extension OrdersFeaturePaymentMethodParityTests {
     ///   - cardlessDeductionAmount: 無卡折抵金額
     ///   - cardlessSupplementAmount: 無卡補款金額
     ///   - reconciliationStatus: 對帳狀態
-    ///   - isCashOnDelivery: 是否為貨到付款
     /// - Returns: 替換付款相關欄位後的訂單
     static func withPaymentFields(
         _ order: LedgerOrder,
         paymentMethod: String,
         cardlessDeductionAmount: Decimal,
         cardlessSupplementAmount: Decimal,
-        reconciliationStatus: String,
-        isCashOnDelivery: Bool
+        reconciliationStatus: String
     ) -> LedgerOrder {
         LedgerOrder(
             id: order.id,
@@ -160,9 +151,6 @@ private extension OrdersFeaturePaymentMethodParityTests {
             domesticShipping: order.domesticShipping,
             internationalShipping: order.internationalShipping,
             foreignDomesticShipping: order.foreignDomesticShipping,
-            cardFeeRate: order.cardFeeRate,
-            platformFeeRate: order.platformFeeRate,
-            paymentFeeRate: order.paymentFeeRate,
             chargedAmount: order.chargedAmount,
             cardlessDeductionAmount: cardlessDeductionAmount,
             cardlessSupplementAmount: cardlessSupplementAmount,
@@ -173,7 +161,6 @@ private extension OrdersFeaturePaymentMethodParityTests {
             reconciliationStatus: reconciliationStatus,
             campaignNames: order.campaignNames,
             paymentReceiptStatus: order.paymentReceiptStatus,
-            isCashOnDelivery: isCashOnDelivery,
             photos: order.photos,
             mergedSourceIDs: order.mergedSourceIDs,
             feeEntries: order.feeEntries

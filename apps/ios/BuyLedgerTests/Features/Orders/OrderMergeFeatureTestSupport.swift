@@ -43,7 +43,7 @@ extension OrderMergeFeatureTestSupport {
         date: Date = Date(timeIntervalSince1970: 1_770_000_000),
         photos: [Data] = []
     ) -> LedgerOrder {
-        LedgerOrder(
+        LedgerOrder.fixture(
             id: id,
             customer: LedgerCustomer(name: customer, initials: "XX", tier: .regular),
             status: status,
@@ -54,9 +54,6 @@ extension OrderMergeFeatureTestSupport {
             domesticShipping: 0,
             internationalShipping: 0,
             foreignDomesticShipping: 0,
-            cardFeeRate: 0,
-            platformFeeRate: 0,
-            paymentFeeRate: 0,
             chargedAmount: 1_000,
             cardlessDeductionAmount: 0,
             cardlessSupplementAmount: 0,
@@ -67,7 +64,6 @@ extension OrderMergeFeatureTestSupport {
             reconciliationStatus: "",
             campaignNames: [],
             paymentReceiptStatus: .pending,
-            isCashOnDelivery: false,
             photos: photos,
             mergedSourceIDs: []
         )

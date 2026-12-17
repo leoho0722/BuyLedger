@@ -8,6 +8,7 @@
 import ComposableArchitecture
 import Foundation
 import SwiftData
+import Testing
 
 @testable import BuyLedger
 
@@ -223,11 +224,12 @@ extension CampaignFeatureTestSupport {
         )
     }
 
-    /// 建立含初始開團的 V17 唯讀資料庫
+    /// 建立含初始開團、目前 schema 版本的唯讀資料庫
     ///
     /// - Parameter initialCampaigns: 要寫入資料庫的開團清單
     /// - Returns: 只能讀取的資料庫與專屬暫存目錄
-    /// - Throws: 建立暫存目錄或 SwiftData 容器失敗時丟出系統錯誤；寫入初始開團失敗時丟出 `PersistenceError`
+    /// - Throws: 遷移計畫沒有任何版本時由 `#require` 丟出錯誤；建立暫存目錄或 SwiftData 容器失敗時丟出系統錯誤；
+    ///   寫入初始開團失敗時丟出 `PersistenceError`
     static func makeReloadConsistencyDatabase(
         seeding initialCampaigns: [Campaign]
     ) async throws -> (database: BuyLedgerDatabase, directoryURL: URL) {
@@ -247,7 +249,8 @@ extension CampaignFeatureTestSupport {
             path: "CampaignReload.store",
             directoryHint: .notDirectory
         )
-        let schema = Schema(versionedSchema: BuyLedgerSchemaV17.self)
+        let targetSchema = try #require(BuyLedgerMigrationPlan.schemas.last, "遷移計畫沒有任何版本")
+        let schema = Schema(versionedSchema: targetSchema)
         let writableConfiguration = ModelConfiguration(
             schema: schema,
             url: storeURL,

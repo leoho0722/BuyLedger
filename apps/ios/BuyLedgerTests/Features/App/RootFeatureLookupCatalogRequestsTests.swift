@@ -133,11 +133,7 @@ struct RootFeatureLookupCatalogRequestsTests {
     @Test
     func orders_新增街口支付成功_寫入與表單保留無卡旗標() async {
         // Given
-        let flags = PaymentMethodFlags(
-            isCardless: true,
-            isBankTransfer: false,
-            isCashOnDelivery: false
-        )
+        let flags = PaymentMethodFlags(isCardless: true, isBankTransfer: false)
         let info = PaymentMethodInfo(name: "街口支付", flags: flags)
         let kinds = LockIsolated<[LookupKind]>([])
         let additions = LockIsolated<[LookupItemAddition]>([])

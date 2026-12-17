@@ -26,30 +26,10 @@ struct SnapshotPaymentMethodManagementTests {
             var state = PaymentMethodManagementFeature.State()
             state.$catalog.withLock {
                 $0.paymentMethods = [
-                    PaymentMethodInfo(
-                        name: "信用卡",
-                        isCardless: false,
-                        isBankTransfer: false,
-                        isCashOnDelivery: false
-                    ),
-                    PaymentMethodInfo(
-                        name: "無卡分期",
-                        isCardless: true,
-                        isBankTransfer: false,
-                        isCashOnDelivery: false
-                    ),
-                    PaymentMethodInfo(
-                        name: "銀行匯款",
-                        isCardless: false,
-                        isBankTransfer: true,
-                        isCashOnDelivery: false
-                    ),
-                    PaymentMethodInfo(
-                        name: "貨到付款",
-                        isCardless: false,
-                        isBankTransfer: false,
-                        isCashOnDelivery: true
-                    ),
+                    PaymentMethodInfo(name: "信用卡", isCardless: false, isBankTransfer: false),
+                    PaymentMethodInfo(name: "無卡分期", isCardless: true, isBankTransfer: false),
+                    PaymentMethodInfo(name: "銀行匯款", isCardless: false, isBankTransfer: true),
+                    PaymentMethodInfo(name: "貨到付款", isCardless: false, isBankTransfer: false),
                 ]
             }
             state.hasLoaded = true

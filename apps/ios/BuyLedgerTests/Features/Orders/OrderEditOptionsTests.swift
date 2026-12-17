@@ -91,18 +91,8 @@ struct OrderEditOptionsTests {
     @Test
     func init_選項重複且缺少草稿值_整理清單並保留付款旗標() {
         // Given
-        let cardless = PaymentMethodInfo(
-            name: "A",
-            isCardless: true,
-            isBankTransfer: false,
-            isCashOnDelivery: false
-        )
-        let ordinary = PaymentMethodInfo(
-            name: "A",
-            isCardless: false,
-            isBankTransfer: false,
-            isCashOnDelivery: false
-        )
+        let cardless = PaymentMethodInfo(name: "A", isCardless: true, isBankTransfer: false)
+        let ordinary = PaymentMethodInfo(name: "A", isCardless: false, isBankTransfer: false)
         let original = LedgerOrder.fixture(
             currency: .krw,
             orderSource: " B ",
@@ -138,12 +128,7 @@ struct OrderEditOptionsTests {
         #expect(
             state.pickers.options.paymentMethods == [
                 cardless,
-                PaymentMethodInfo(
-                    name: "B",
-                    isCardless: false,
-                    isBankTransfer: false,
-                    isCashOnDelivery: false
-                ),
+                PaymentMethodInfo(name: "B", isCardless: false, isBankTransfer: false),
             ]
         )
         #expect(state.isDirty == false)
@@ -182,16 +167,11 @@ struct OrderEditOptionsTests {
         #expect(state.pickers.options.orderSourceInfos == orderSourceInfos)
     }
 
-    /// 驗證草稿的付款方式去除空白後與主檔同名時，無卡、匯款與貨到付款的旗標沿用主檔
+    /// 驗證草稿的付款方式去除空白後與主檔同名時，無卡與匯款的旗標沿用主檔
     @Test
     func init_草稿付款方式存在主檔_保留主檔旗標() {
         // Given
-        let method = PaymentMethodInfo(
-            name: "A",
-            isCardless: true,
-            isBankTransfer: true,
-            isCashOnDelivery: true
-        )
+        let method = PaymentMethodInfo(name: "A", isCardless: true, isBankTransfer: true)
         let options = OrderEditOptions(
             paymentMethods: [method],
             calendar: TestEnvironment.fixedCalendar()
@@ -209,7 +189,6 @@ struct OrderEditOptionsTests {
         #expect(state.pickers.options.paymentMethods == [method])
         #expect(state.selectedPaymentMethodFlags.isCardless)
         #expect(state.selectedPaymentMethodFlags.isBankTransfer)
-        #expect(state.selectedPaymentMethodFlags.isCashOnDelivery)
     }
 
     /// 驗證新增訂單來源、商品類別或對帳狀態時，名稱依自然排序插入 (如 A2 排在 A10 前)，重複名稱不改動清單，其餘選項與行事曆不變
@@ -282,11 +261,7 @@ struct OrderEditOptionsTests {
             id: UUID(0),
             kind: .paymentMethod,
             name: "A10",
-            flags: PaymentMethodFlags(
-                isCardless: true,
-                isBankTransfer: false,
-                isCashOnDelivery: true
-            )
+            flags: PaymentMethodFlags(isCardless: true, isBankTransfer: true)
         )
 
         // When
@@ -326,11 +301,7 @@ struct OrderEditOptionsTests {
             id: UUID(0),
             kind: .paymentMethod,
             name: "信用卡",
-            flags: PaymentMethodFlags(
-                isCardless: true,
-                isBankTransfer: false,
-                isCashOnDelivery: false
-            ),
+            flags: PaymentMethodFlags(isCardless: true, isBankTransfer: false),
             orderSourceName: "蝦皮"
         )
 

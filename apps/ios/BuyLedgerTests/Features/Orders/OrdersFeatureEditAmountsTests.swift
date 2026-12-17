@@ -75,7 +75,7 @@ struct OrdersFeatureEditAmountsTests {
         #expect(savedOrders.value == [expectedOrder])
     }
 
-    /// 驗證修改成本明細與費用清單後儲存，各欄位照輸入值寫回清單，三個舊費率欄位維持原值
+    /// 驗證修改成本明細與費用清單後儲存，各欄位照輸入值寫回清單
     @Test
     func presentation_更新成本明細欄位_儲存後反映訂單() async {
         // Given
@@ -145,16 +145,11 @@ struct OrdersFeatureEditAmountsTests {
         #expect(savedOrders.value == [expectedOrder])
     }
 
-    /// 驗證比例費用輸入小於 0 或大於 1 時，儲存前分別調成 0 與 1，固定金額不調整，三個舊費率欄位維持原值
+    /// 驗證比例費用輸入小於 0 或大於 1 時，儲存前分別調成 0 與 1，固定金額不調整
     @Test
     func presentation_比例費用超出零至一範圍_夾限後儲存() async {
         // Given
-        let original = LedgerOrder.fixture(
-            id: "order-1",
-            cardFeeRate: Decimal.literal("0.02"),
-            platformFeeRate: Decimal.literal("0.03"),
-            categories: ["美妝"]
-        )
+        let original = LedgerOrder.fixture(id: "order-1", categories: ["美妝"])
 
         var draft = OrderEditFeature.State(
             original: original,
@@ -195,8 +190,6 @@ struct OrdersFeatureEditAmountsTests {
         }
         let expectedOrder = LedgerOrder.fixture(
             id: "order-1",
-            cardFeeRate: Decimal.literal("0.02"),
-            platformFeeRate: Decimal.literal("0.03"),
             categories: ["美妝"],
             feeEntries: [
                 OrderFeeEntry.fixture(name: "刷卡手續費", rateBase: .foreignCardPayment, value: 0),

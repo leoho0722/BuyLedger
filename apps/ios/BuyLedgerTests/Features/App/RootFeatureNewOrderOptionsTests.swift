@@ -41,18 +41,8 @@ struct RootFeatureNewOrderOptionsTests {
     @Test
     func dashboard_總覽新增訂單_帶入相同主檔與進行中開團() async throws {
         // Given
-        let method = PaymentMethodInfo(
-            name: "信用卡",
-            isCardless: false,
-            isBankTransfer: false,
-            isCashOnDelivery: false
-        )
-        let usedMethod = PaymentMethodInfo(
-            name: "現金",
-            isCardless: false,
-            isBankTransfer: false,
-            isCashOnDelivery: false
-        )
+        let method = PaymentMethodInfo(name: "信用卡", isCardless: false, isBankTransfer: false)
+        let usedMethod = PaymentMethodInfo(name: "現金", isCardless: false, isBankTransfer: false)
         var initial = makeNewOrderCatalogState(method: method)
         initial.selectedTab = .dashboard
         let expectedOptions = OrderEditOptions(
@@ -111,18 +101,8 @@ struct RootFeatureNewOrderOptionsTests {
     @Test
     func orders_訂單分頁新增訂單_帶入相同主檔與進行中開團() async throws {
         // Given
-        let method = PaymentMethodInfo(
-            name: "信用卡",
-            isCardless: false,
-            isBankTransfer: false,
-            isCashOnDelivery: false
-        )
-        let usedMethod = PaymentMethodInfo(
-            name: "現金",
-            isCardless: false,
-            isBankTransfer: false,
-            isCashOnDelivery: false
-        )
+        let method = PaymentMethodInfo(name: "信用卡", isCardless: false, isBankTransfer: false)
+        let usedMethod = PaymentMethodInfo(name: "現金", isCardless: false, isBankTransfer: false)
         var initial = makeNewOrderCatalogState(method: method)
         initial.selectedTab = .orders
         let expectedOptions = OrderEditOptions(

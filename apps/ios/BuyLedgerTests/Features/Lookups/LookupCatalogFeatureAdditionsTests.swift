@@ -128,11 +128,7 @@ struct LookupCatalogFeatureAdditionsTests {
                 id: UUID(0),
                 kind: .paymentMethod,
                 name: "信用卡",
-                flags: PaymentMethodFlags(
-                    isCardless: true,
-                    isBankTransfer: false,
-                    isCashOnDelivery: true
-                )
+                flags: PaymentMethodFlags(isCardless: true, isBankTransfer: true)
             )
             let store = TestStore(initialState: LookupCatalogFeature.State()) {
                 LookupCatalogFeature()
@@ -141,11 +137,7 @@ struct LookupCatalogFeatureAdditionsTests {
                     LookupCatalog(paymentMethods: [
                         PaymentMethodInfo(
                             name: "信用卡",
-                            flags: PaymentMethodFlags(
-                                isCardless: true,
-                                isBankTransfer: false,
-                                isCashOnDelivery: true
-                            )
+                            flags: PaymentMethodFlags(isCardless: true, isBankTransfer: true)
                         ),
                     ])
                 }
@@ -160,11 +152,7 @@ struct LookupCatalogFeatureAdditionsTests {
                     $0.paymentMethods = [
                         PaymentMethodInfo(
                             name: "信用卡",
-                            flags: PaymentMethodFlags(
-                                isCardless: true,
-                                isBankTransfer: false,
-                                isCashOnDelivery: true
-                            )
+                            flags: PaymentMethodFlags(isCardless: true, isBankTransfer: true)
                         ),
                     ]
                 }
@@ -180,11 +168,7 @@ struct LookupCatalogFeatureAdditionsTests {
     func additionRequested_帶訂單來源的付款方式_只呼叫一次接受清單寫入() async {
         await LookupCatalog.withIsolatedStorage {
             // Given
-            let flags = PaymentMethodFlags(
-                isCardless: true,
-                isBankTransfer: false,
-                isCashOnDelivery: false
-            )
+            let flags = PaymentMethodFlags(isCardless: true, isBankTransfer: false)
             let request = LookupAdditionRequest(
                 id: UUID(0),
                 kind: .paymentMethod,
@@ -254,11 +238,7 @@ struct LookupCatalogFeatureAdditionsTests {
                 id: UUID(0),
                 kind: .paymentMethod,
                 name: "信用卡",
-                flags: PaymentMethodFlags(
-                    isCardless: true,
-                    isBankTransfer: false,
-                    isCashOnDelivery: false
-                ),
+                flags: PaymentMethodFlags(isCardless: true, isBankTransfer: false),
                 orderSourceName: "蝦皮"
             )
             let store = TestStore(initialState: initialState) {

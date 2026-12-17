@@ -21,16 +21,8 @@ struct PaymentMethodManagementFeatureCorrectionTests {
     func correction_付款方式更正成功_保留初始載入失敗狀態() async {
         await LookupCatalog.withIsolatedStorage {
             // Given
-            let originalFlags = PaymentMethodFlags(
-                isCardless: false,
-                isBankTransfer: true,
-                isCashOnDelivery: false
-            )
-            let newFlags = PaymentMethodFlags(
-                isCardless: true,
-                isBankTransfer: false,
-                isCashOnDelivery: false
-            )
+            let originalFlags = PaymentMethodFlags(isCardless: false, isBankTransfer: true)
+            let newFlags = PaymentMethodFlags(isCardless: true, isBankTransfer: false)
             var initialState = PaymentMethodManagementFeature.State()
             initialState.hasLoadFailed = true
             initialState.$catalog.withLock {
@@ -63,16 +55,8 @@ struct PaymentMethodManagementFeatureCorrectionTests {
     func destination_編輯付款方式且影響訂單_暫存更正確認() async {
         await LookupCatalog.withIsolatedStorage {
             // Given
-            let originalFlags = PaymentMethodFlags(
-                isCardless: false,
-                isBankTransfer: true,
-                isCashOnDelivery: false
-            )
-            let newFlags = PaymentMethodFlags(
-                isCardless: true,
-                isBankTransfer: false,
-                isCashOnDelivery: false
-            )
+            let originalFlags = PaymentMethodFlags(isCardless: false, isBankTransfer: true)
+            let newFlags = PaymentMethodFlags(isCardless: true, isBankTransfer: false)
             var initialState = PaymentMethodManagementFeature.State()
             initialState.$catalog.withLock {
                 $0.paymentMethods = [PaymentMethodInfo(name: "現金", flags: originalFlags)]
@@ -132,16 +116,8 @@ struct PaymentMethodManagementFeatureCorrectionTests {
     func destination_確認更正付款方式_一起寫入並更新主檔() async {
         await LookupCatalog.withIsolatedStorage {
             // Given
-            let originalFlags = PaymentMethodFlags(
-                isCardless: false,
-                isBankTransfer: true,
-                isCashOnDelivery: false
-            )
-            let newFlags = PaymentMethodFlags(
-                isCardless: true,
-                isBankTransfer: false,
-                isCashOnDelivery: false
-            )
+            let originalFlags = PaymentMethodFlags(isCardless: false, isBankTransfer: true)
+            let newFlags = PaymentMethodFlags(isCardless: true, isBankTransfer: false)
             let expectedOrder = LedgerOrder.fixture(
                 id: "PM-PARENT",
                 chargedAmount: 40,
@@ -238,11 +214,7 @@ struct PaymentMethodManagementFeatureCorrectionTests {
                 $0 = catalog
             }
             initialState.queue.isFormSheetDismissing = true
-            let changedFlags = PaymentMethodFlags(
-                isCardless: true,
-                isBankTransfer: false,
-                isCashOnDelivery: false
-            )
+            let changedFlags = PaymentMethodFlags(isCardless: true, isBankTransfer: false)
             let failingCountOrders: LookupService.CountOrders = { _ throws(PersistenceError) in
                 throw .fetchFailed(
                     underlying: TestErrors.makeUnderlyingError(message: "fetch")
@@ -283,11 +255,7 @@ struct PaymentMethodManagementFeatureCorrectionTests {
             // Given
             let paymentMethod = PaymentMethodInfo(name: "信用卡", flags: .none)
             let catalog = LookupCatalog(paymentMethods: [paymentMethod])
-            let flags = PaymentMethodFlags(
-                isCardless: false,
-                isBankTransfer: false,
-                isCashOnDelivery: true
-            )
+            let flags = PaymentMethodFlags(isCardless: false, isBankTransfer: true)
             let request = PaymentMethodCorrectionFeature.Request(
                 originalName: "信用卡",
                 newName: "信用卡",

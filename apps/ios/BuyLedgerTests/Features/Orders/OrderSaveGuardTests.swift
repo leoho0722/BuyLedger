@@ -179,12 +179,7 @@ struct OrderSaveGuardTests {
         // Given
         var initial = editState
         initial.pickers.options.paymentMethods = [
-            PaymentMethodInfo(
-                name: "無卡",
-                isCardless: true,
-                isBankTransfer: false,
-                isCashOnDelivery: false
-            ),
+            PaymentMethodInfo(name: "無卡", isCardless: true, isBankTransfer: false),
         ]
         initial.draft.paymentMethod = "無卡"
         initial.draft.chargedAmount = 1_000

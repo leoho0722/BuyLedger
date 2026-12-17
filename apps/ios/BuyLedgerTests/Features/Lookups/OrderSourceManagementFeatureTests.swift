@@ -54,8 +54,7 @@ struct OrderSourceManagementFeatureTests {
                                     name: "新付款",
                                     flags: PaymentMethodFlags(
                                         isCardless: true,
-                                        isBankTransfer: false,
-                                        isCashOnDelivery: false
+                                        isBankTransfer: false
                                     )
                                 ),
                             ],
@@ -115,11 +114,7 @@ struct OrderSourceManagementFeatureTests {
             @Shared(.lookupCatalog) var sharedCatalog: LookupCatalog
             let observedKinds = LockIsolated<[LookupKind]>([])
             let writes = LockIsolated<[LookupItemAddition]>([])
-            let submittedFlags = PaymentMethodFlags(
-                isCardless: false,
-                isBankTransfer: true,
-                isCashOnDelivery: false
-            )
+            let submittedFlags = PaymentMethodFlags(isCardless: false, isBankTransfer: true)
             let expectedAddition = LookupItemAddition(name: "手作小物", flags: .none)
             let returnedCatalog = LookupCatalog(orderSourceInfos: [.fixture(name: "手作小物")])
             var initialState = OrderSourceManagementFeature.State()

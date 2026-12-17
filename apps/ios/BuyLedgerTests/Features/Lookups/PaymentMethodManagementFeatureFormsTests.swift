@@ -56,16 +56,8 @@ struct PaymentMethodManagementFeatureFormsTests {
     func editButtonTapped_多筆付款方式同名_使用第一筆旗標() async {
         await LookupCatalog.withIsolatedStorage {
             // Given
-            let firstFlags = PaymentMethodFlags(
-                isCardless: true,
-                isBankTransfer: false,
-                isCashOnDelivery: false
-            )
-            let secondFlags = PaymentMethodFlags(
-                isCardless: false,
-                isBankTransfer: true,
-                isCashOnDelivery: false
-            )
+            let firstFlags = PaymentMethodFlags(isCardless: true, isBankTransfer: false)
+            let secondFlags = PaymentMethodFlags(isCardless: false, isBankTransfer: true)
             let state = PaymentMethodManagementFeature.State()
             state.$catalog.withLock {
                 $0.paymentMethods = [
@@ -127,28 +119,16 @@ extension PaymentMethodManagementFeatureFormsTests {
         /// 同名付款方式取第一筆、查無名稱沒有旗標的兩組測試案例
         static let examples = [
             Self(
-                expectedFlags: PaymentMethodFlags(
-                    isCardless: true,
-                    isBankTransfer: false,
-                    isCashOnDelivery: false
-                ),
+                expectedFlags: PaymentMethodFlags(isCardless: true, isBankTransfer: false),
                 name: "匯款",
                 paymentMethods: [
                     PaymentMethodInfo(
                         name: "匯款",
-                        flags: PaymentMethodFlags(
-                            isCardless: true,
-                            isBankTransfer: false,
-                            isCashOnDelivery: false
-                        )
+                        flags: PaymentMethodFlags(isCardless: true, isBankTransfer: false)
                     ),
                     PaymentMethodInfo(
                         name: "匯款",
-                        flags: PaymentMethodFlags(
-                            isCardless: false,
-                            isBankTransfer: true,
-                            isCashOnDelivery: false
-                        )
+                        flags: PaymentMethodFlags(isCardless: false, isBankTransfer: true)
                     ),
                 ]
             ),

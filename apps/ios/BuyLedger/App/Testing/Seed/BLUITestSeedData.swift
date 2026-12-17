@@ -139,28 +139,13 @@ private extension BLUITestSeedData {
             PaymentMethodInfo(name: "信用卡", flags: .none),
             PaymentMethodInfo(
                 name: "銀行轉帳",
-                flags: PaymentMethodFlags(
-                    isCardless: false,
-                    isBankTransfer: true,
-                    isCashOnDelivery: false
-                )
+                flags: PaymentMethodFlags(isCardless: false, isBankTransfer: true)
             ),
             PaymentMethodInfo(
                 name: "無卡",
-                flags: PaymentMethodFlags(
-                    isCardless: true,
-                    isBankTransfer: false,
-                    isCashOnDelivery: false
-                )
+                flags: PaymentMethodFlags(isCardless: true, isBankTransfer: false)
             ),
-            PaymentMethodInfo(
-                name: "貨到付款",
-                flags: PaymentMethodFlags(
-                    isCardless: false,
-                    isBankTransfer: false,
-                    isCashOnDelivery: true
-                )
-            ),
+            PaymentMethodInfo(name: "貨到付款", flags: .none),
             PaymentMethodInfo(name: "LINE Pay", flags: .none),
             PaymentMethodInfo(name: "Apple Pay", flags: .none),
         ]

@@ -27,8 +27,7 @@ struct RootFeaturePaymentMethodCorrectionTests {
             cardlessDeductionAmount: 750,
             cardlessSupplementAmount: 250,
             paymentMethod: "匯款",
-            reconciliationStatus: "待對帳",
-            isCashOnDelivery: true
+            reconciliationStatus: "待對帳"
         )
         let normalized = LedgerOrder.fixture(
             id: "BL-PM-EDIT",
@@ -36,8 +35,7 @@ struct RootFeaturePaymentMethodCorrectionTests {
             cardlessDeductionAmount: 0,
             cardlessSupplementAmount: 0,
             paymentMethod: "orders.edit.label.bankTransfer",
-            reconciliationStatus: "",
-            isCashOnDelivery: false
+            reconciliationStatus: ""
         )
         let plan = PaymentMethodEditPlan(
             originalName: "匯款",
@@ -58,11 +56,7 @@ struct RootFeaturePaymentMethodCorrectionTests {
             plan: plan,
             catalog: returnedCatalog
         )
-        let originalFlags = PaymentMethodFlags(
-            isCardless: false,
-            isBankTransfer: true,
-            isCashOnDelivery: false
-        )
+        let originalFlags = PaymentMethodFlags(isCardless: false, isBankTransfer: true)
         var state = RootFeatureTestSupport.makeIsolatedRootState(lookupKind: .paymentMethod)
         state.orders.$orders.withLock {
             $0 = [original]
@@ -172,11 +166,7 @@ struct RootFeaturePaymentMethodCorrectionTests {
             flags: .none,
             hasChangedFlags: true
         )
-        let originalFlags = PaymentMethodFlags(
-            isCardless: false,
-            isBankTransfer: true,
-            isCashOnDelivery: false
-        )
+        let originalFlags = PaymentMethodFlags(isCardless: false, isBankTransfer: true)
         let originalMaster = PaymentMethodInfo(name: "匯款", flags: originalFlags)
         var state = RootFeatureTestSupport.makeIsolatedRootState(lookupKind: .paymentMethod)
         state.orders.$orders.withLock {
@@ -230,11 +220,7 @@ struct RootFeaturePaymentMethodCorrectionTests {
             flags: .none,
             hasChangedFlags: true
         )
-        let originalFlags = PaymentMethodFlags(
-            isCardless: false,
-            isBankTransfer: true,
-            isCashOnDelivery: false
-        )
+        let originalFlags = PaymentMethodFlags(isCardless: false, isBankTransfer: true)
         let originalMaster = PaymentMethodInfo(name: "匯款", flags: originalFlags)
         var state = RootFeatureTestSupport.makeIsolatedRootState(lookupKind: .paymentMethod)
         state.orders.$orders.withLock {

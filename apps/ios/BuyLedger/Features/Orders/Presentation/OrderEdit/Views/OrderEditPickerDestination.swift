@@ -121,15 +121,14 @@ private extension OrderEditPickerDestination {
                         message: "orders.edit.message.enterNewPayment",
                         placeholder: "orders.detail.label.paymentMethodName"
                     )
-                ) { name, isCardless, isBankTransfer, isCashOnDelivery in
+                ) { name, isCardless, isBankTransfer in
                     pickerStore.send(
                         .view(
                             .addPaymentMethodTapped(
                                 name: name,
                                 flags: PaymentMethodFlags(
                                     isCardless: isCardless,
-                                    isBankTransfer: isBankTransfer,
-                                    isCashOnDelivery: isCashOnDelivery
+                                    isBankTransfer: isBankTransfer
                                 )
                             )
                         )

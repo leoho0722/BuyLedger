@@ -128,17 +128,8 @@ struct OrdersFeatureOptionWritesTests {
     @Test
     func rootRequest_新增無卡付款方式成功_表單選項與選取保留旗標() async {
         // Given
-        let flags = PaymentMethodFlags(
-            isCardless: true,
-            isBankTransfer: false,
-            isCashOnDelivery: false
-        )
-        let info = PaymentMethodInfo(
-            name: "街口支付",
-            isCardless: true,
-            isBankTransfer: false,
-            isCashOnDelivery: false
-        )
+        let flags = PaymentMethodFlags(isCardless: true, isBankTransfer: false)
+        let info = PaymentMethodInfo(name: "街口支付", isCardless: true, isBankTransfer: false)
         let initial = OrdersFeatureTestSupport.makeOptionState()
         initial.$lookupCatalog = SharedReader(
             value: LookupCatalog(categories: ["美妝"], paymentMethods: [info])
@@ -211,11 +202,7 @@ struct OrdersFeatureOptionWritesTests {
             id: UUID(0),
             kind: .paymentMethod,
             name: "信用卡",
-            flags: PaymentMethodFlags(
-                isCardless: true,
-                isBankTransfer: false,
-                isCashOnDelivery: false
-            ),
+            flags: PaymentMethodFlags(isCardless: true, isBankTransfer: false),
             orderSourceName: "蝦皮"
         )
 
@@ -526,11 +513,7 @@ struct OrdersFeatureOptionWritesTests {
         state.presentation.destination = .edit(
             OrderEditFeature.State(id: UUID(5), currentDate: TestEnvironment.fixedNow)
         )
-        let flags = PaymentMethodFlags(
-            isCardless: true,
-            isBankTransfer: false,
-            isCashOnDelivery: false
-        )
+        let flags = PaymentMethodFlags(isCardless: true, isBankTransfer: false)
         let request = LookupAdditionRequest(
             id: UUID(5),
             kind: .category,

@@ -170,7 +170,6 @@ private extension OrderDraft {
                 reconciliationStatus: reconciliationStatus,
                 campaignNames: normalizedCampaignNames,
                 paymentReceiptStatus: paymentReceiptStatus,
-                isCashOnDelivery: false,
                 photos: shouldWritePhotos ? draftPhotos : [],
                 feeEntries: normalizedFeeEntries
             )
@@ -197,9 +196,6 @@ private extension OrderDraft {
                 domesticShipping: normalizedDom,
                 internationalShipping: normalizedIntl,
                 foreignDomesticShipping: normalizedForeignDom,
-                cardFeeRate: 0,
-                platformFeeRate: 0,
-                paymentFeeRate: 0,
                 chargedAmount: normalizedAmount,
                 cardlessDeductionAmount: cardlessDeductionAmount,
                 cardlessSupplementAmount: cardlessSupplementAmount,
@@ -210,7 +206,6 @@ private extension OrderDraft {
                 reconciliationStatus: reconciliationStatus,
                 campaignNames: normalizedCampaignNames,
                 paymentReceiptStatus: paymentReceiptStatus,
-                isCashOnDelivery: false,
                 photos: draftPhotos,
                 mergedSourceIDs: mergeSourceIDs,
                 feeEntries: normalizedFeeEntries

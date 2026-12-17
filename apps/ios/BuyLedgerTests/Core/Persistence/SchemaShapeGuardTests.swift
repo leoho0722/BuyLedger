@@ -818,6 +818,192 @@ struct SchemaShapeGuardTests {
         ),
     ]
 
+    /// V19 成為 target 時擷取的實體形狀字面值，凍結模型時不得修改
+    private static let expectedV19: [EntityShape] = [
+        EntityShape(
+            name: "CampaignRecord",
+            versionHash: "b437087e2ff25e29845088e8b7d47cfd03a04ee9d24fc295706ad287f4760754",
+            indices: #"[["binary", "id"]]"#,
+            uniquenessConstraints: #"[]"#,
+            attributes: """
+                closeDate|type=Swift.Optional<Foundation.Date>|optional=true|unique=false|\
+                originalName=|options=[]
+                id|type=Swift.String|optional=false|unique=false|originalName=|options=[]
+                name|type=Swift.String|optional=false|unique=false|originalName=|options=[]
+                notes|type=Swift.String|optional=false|unique=false|originalName=|options=[]
+                openDate|type=Foundation.Date|optional=false|unique=false|originalName=|options=[]
+                settledDate|type=Swift.Optional<Foundation.Date>|optional=true|unique=false|\
+                originalName=|options=[]
+                statusRaw|type=Swift.String|optional=false|unique=false|originalName=|options=[]
+                """,
+            defaults: """
+                notes|default=""
+                statusRaw|default="ongoing"
+                """
+        ),
+        EntityShape(
+            name: "CampaignReminderRecord",
+            versionHash: "a237be976861c19f672c15f0d983193cb3474c651f5e2a94a974bf8eadce7a41",
+            indices: #"[]"#,
+            uniquenessConstraints: #"[]"#,
+            attributes: """
+                campaignID|type=Swift.String|optional=false|unique=false|originalName=|options=[]
+                eventIdentifier|type=Swift.String|optional=false|unique=false|originalName=|\
+                options=[]
+                reminderTimestamp|type=Foundation.Date|optional=false|unique=false|originalName=|\
+                options=[]
+                """,
+            defaults: """
+                reminderTimestamp|default=1970-01-01 00:00:00 +0000
+                """
+        ),
+        EntityShape(
+            name: "CategoryRecord",
+            versionHash: "af552522dd8346608f793d13b6a3df9d1679afc003725fc72db94e43267edb4b",
+            indices: #"[["binary", "name"]]"#,
+            uniquenessConstraints: #"[]"#,
+            attributes: """
+                name|type=Swift.String|optional=false|unique=false|originalName=|options=[]
+                """,
+            defaults: ""
+        ),
+        EntityShape(
+            name: "CurrencyMetadataRecord",
+            versionHash: "667ed901a96a6a0820e03a4a4500b44001df37c6c7bc351f173021a4664b25b5",
+            indices: #"[["binary", "code"]]"#,
+            uniquenessConstraints: #"[]"#,
+            attributes: """
+                code|type=Swift.String|optional=false|unique=false|originalName=|options=[]
+                lastUpdated|type=Foundation.Date|optional=false|unique=false|originalName=|\
+                options=[]
+                """,
+            defaults: ""
+        ),
+        EntityShape(
+            name: "FeeItemRecord",
+            versionHash: "53dad37f258204a5c2ac423d31a87a5de72c0bd82544e33b6019f27df65db8fe",
+            indices: #"[["binary", "name"]]"#,
+            uniquenessConstraints: #"[]"#,
+            attributes: """
+                appliesToNewOrders|type=Swift.Bool|optional=false|unique=false|originalName=|\
+                options=[]
+                calculation|type=Swift.String|optional=false|unique=false|originalName=|options=[]
+                defaultValue|type=__C.NSDecimal|optional=false|unique=false|originalName=|\
+                options=[]
+                name|type=Swift.String|optional=false|unique=false|originalName=|options=[]
+                rateBase|type=Swift.String|optional=false|unique=false|originalName=|options=[]
+                rounding|type=Swift.String|optional=false|unique=false|originalName=|options=[]
+                """,
+            defaults: ""
+        ),
+        EntityShape(
+            name: "OrderRecord",
+            versionHash: "50ab94295fdf5dd7299bd2921333ec26749fc8b4d9ac3834b6e09195ea8162e1",
+            indices: #"[["binary", "id"], ["binary", "date"]]"#,
+            uniquenessConstraints: #"[]"#,
+            attributes: """
+                campaignNames|type=Swift.Array<Swift.String>|optional=false|unique=false|\
+                originalName=|options=[transformable with Optional("NSSecureUnarchiveFromData")]
+                cardlessDeductionAmount|type=__C.NSDecimal|optional=false|unique=false|\
+                originalName=|options=[]
+                cardlessSupplementAmount|type=__C.NSDecimal|optional=false|unique=false|\
+                originalName=|options=[]
+                categories|type=Swift.Array<Swift.String>|optional=false|unique=false|\
+                originalName=|options=[transformable with Optional("NSSecureUnarchiveFromData")]
+                chargedAmount|type=__C.NSDecimal|optional=false|unique=false|originalName=|\
+                options=[]
+                currency|type=Swift.String|optional=false|unique=false|originalName=|options=[]
+                customer|type=BuyLedger.LedgerCustomer|optional=false|unique=false|originalName=|\
+                options=[]
+                date|type=Foundation.Date|optional=false|unique=false|originalName=|options=[]
+                domesticShipping|type=__C.NSDecimal|optional=false|unique=false|originalName=|\
+                options=[]
+                feeEntries|type=Swift.Array<BuyLedger.PersistedFeeEntry>|optional=false|\
+                unique=false|originalName=|options=[]
+                foreignDomesticShipping|type=__C.NSDecimal|optional=false|unique=false|\
+                originalName=|options=[]
+                id|type=Swift.String|optional=false|unique=false|originalName=|options=[]
+                internationalShipping|type=__C.NSDecimal|optional=false|unique=false|originalName=|\
+                options=[]
+                itemCost|type=__C.NSDecimal|optional=false|unique=false|originalName=|options=[]
+                items|type=Swift.Array<BuyLedger.LedgerOrderItem>|optional=false|unique=false|\
+                originalName=|options=[]
+                mergedSourceIDs|type=Swift.Array<Swift.String>|optional=false|unique=false|\
+                originalName=|options=[transformable with Optional("NSSecureUnarchiveFromData")]
+                notes|type=Swift.String|optional=false|unique=false|originalName=|options=[]
+                orderSource|type=Swift.String|optional=false|unique=false|originalName=|options=[]
+                paymentMethod|type=Swift.String|optional=false|unique=false|originalName=|\
+                options=[]
+                paymentReceiptStatus|type=Swift.String|optional=false|unique=false|originalName=|\
+                options=[]
+                photos|type=Swift.Array<Foundation.Data>|optional=false|unique=false|originalName=|\
+                options=[transformable with Optional("NSSecureUnarchiveFromData")]
+                reconciliationStatus|type=Swift.String|optional=false|unique=false|\
+                originalName=verificationStatus|options=[]
+                status|type=BuyLedger.OrderStatus|optional=false|unique=false|originalName=|\
+                options=[]
+                """,
+            defaults: """
+                campaignNames|default=[]
+                cardlessDeductionAmount|default=0
+                cardlessSupplementAmount|default=0
+                categories|default=[]
+                feeEntries|default=[]
+                foreignDomesticShipping|default=0
+                mergedSourceIDs|default=[]
+                notes|default=""
+                orderSource|default=""
+                paymentMethod|default=""
+                paymentReceiptStatus|default="pending"
+                photos|default=[]
+                reconciliationStatus|default=""
+                """
+        ),
+        EntityShape(
+            name: "OrderSourceRecord",
+            versionHash: "468f6ff0d7d014790339f4725d9fd9b2da5815f9e18b1a3da6f6d673eb13d80d",
+            indices: #"[["binary", "name"]]"#,
+            uniquenessConstraints: #"[]"#,
+            attributes: """
+                acceptedPaymentMethods|type=Swift.Array<BuyLedger.PersistedAcceptedPaymentMethod>|\
+                optional=false|unique=false|originalName=|options=[]
+                fees|type=Swift.Array<BuyLedger.PersistedFeeItemValue>|optional=false|unique=false|\
+                originalName=|options=[]
+                name|type=Swift.String|optional=false|unique=false|originalName=|options=[]
+                """,
+            defaults: """
+                acceptedPaymentMethods|default=[]
+                fees|default=[]
+                """
+        ),
+        EntityShape(
+            name: "PaymentMethodRecord",
+            versionHash: "b12ee51768f33c55b2c374bf129aa86b1cc9c33070a310157000131f185c320d",
+            indices: #"[["binary", "name"]]"#,
+            uniquenessConstraints: #"[]"#,
+            attributes: """
+                isBankTransfer|type=Swift.Bool|optional=false|unique=false|originalName=|\
+                options=[]
+                isCardless|type=Swift.Bool|optional=false|unique=false|originalName=|options=[]
+                name|type=Swift.String|optional=false|unique=false|originalName=|options=[]
+                """,
+            defaults: """
+                isBankTransfer|default=false
+                isCardless|default=false
+                """
+        ),
+        EntityShape(
+            name: "ReconciliationStatusRecord",
+            versionHash: "f001aad7434b76948ad6117ca975b494d4f4d3146c30411fa10604681f9d9b72",
+            indices: #"[["binary", "name"]]"#,
+            uniquenessConstraints: #"[]"#,
+            attributes: """
+                name|type=Swift.String|optional=false|unique=false|originalName=|options=[]
+                """,
+            defaults: ""
+        ),
+    ]
+
     // spectra-scenario: schema-migration-plan / A frozen shadow that omits an index fails the test
     // spectra-scenario: schema-migration-plan / Changing an attribute of a retained version fails the test
     /// 驗證每個保留版本與凍結前的字面值相同，差異包含版本與實體名稱
@@ -829,6 +1015,7 @@ struct SchemaShapeGuardTests {
         SchemaCase(name: "V16", versionedSchema: BuyLedgerSchemaV16.self, expected: expectedV16),
         SchemaCase(name: "V17", versionedSchema: BuyLedgerSchemaV17.self, expected: expectedV17),
         SchemaCase(name: "V18", versionedSchema: BuyLedgerSchemaV18.self, expected: expectedV18),
+        SchemaCase(name: "V19", versionedSchema: BuyLedgerSchemaV19.self, expected: expectedV19),
     ])
     func schema_保留版本_形狀與凍結前字面值相同(scenario: SchemaCase) throws {
         // Given

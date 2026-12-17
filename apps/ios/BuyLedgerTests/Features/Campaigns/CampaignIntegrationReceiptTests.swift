@@ -101,7 +101,7 @@ private extension CampaignIntegrationReceiptTests {
             campaignNames: ["四月團"],
             receiptStatus: isReceivedBeforeToggle ? .received : .pending
         )
-        let other = LedgerOrder(
+        let other = LedgerOrder.fixture(
             id: "O2",
             customer: LedgerCustomer(name: "客戶", initials: "XX", tier: .regular),
             status: .confirmed,
@@ -119,9 +119,6 @@ private extension CampaignIntegrationReceiptTests {
             domesticShipping: 0,
             internationalShipping: 0,
             foreignDomesticShipping: 0,
-            cardFeeRate: 0,
-            platformFeeRate: 0,
-            paymentFeeRate: 0,
             chargedAmount: 100,
             cardlessDeductionAmount: 0,
             cardlessSupplementAmount: 0,
@@ -132,11 +129,10 @@ private extension CampaignIntegrationReceiptTests {
             reconciliationStatus: "",
             campaignNames: ["其他團"],
             paymentReceiptStatus: .pending,
-            isCashOnDelivery: false,
             photos: [],
             mergedSourceIDs: []
         )
-        let expected = LedgerOrder(
+        let expected = LedgerOrder.fixture(
             id: "O1",
             customer: LedgerCustomer(name: "客戶", initials: "XX", tier: .regular),
             status: .confirmed,
@@ -154,9 +150,6 @@ private extension CampaignIntegrationReceiptTests {
             domesticShipping: 0,
             internationalShipping: 0,
             foreignDomesticShipping: 0,
-            cardFeeRate: 0,
-            platformFeeRate: 0,
-            paymentFeeRate: 0,
             chargedAmount: 100,
             cardlessDeductionAmount: 0,
             cardlessSupplementAmount: 0,
@@ -167,7 +160,6 @@ private extension CampaignIntegrationReceiptTests {
             reconciliationStatus: "",
             campaignNames: ["四月團"],
             paymentReceiptStatus: isReceivedBeforeToggle ? .pending : .received,
-            isCashOnDelivery: false,
             photos: [],
             mergedSourceIDs: []
         )

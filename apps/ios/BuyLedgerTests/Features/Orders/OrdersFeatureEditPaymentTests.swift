@@ -29,8 +29,7 @@ struct OrdersFeatureEditPaymentTests {
                     PaymentMethodInfo(
                         name: "orders.edit.label.bankTransfer",
                         isCardless: false,
-                        isBankTransfer: true,
-                        isCashOnDelivery: false
+                        isBankTransfer: true
                     ),
                 ],
                 calendar: TestEnvironment.fixedCalendar()
@@ -103,15 +102,9 @@ struct OrdersFeatureEditPaymentTests {
                     PaymentMethodInfo(
                         name: "orders.edit.label.bankTransfer",
                         isCardless: false,
-                        isBankTransfer: true,
-                        isCashOnDelivery: false
+                        isBankTransfer: true
                     ),
-                    PaymentMethodInfo(
-                        name: "信用卡",
-                        isCardless: false,
-                        isBankTransfer: false,
-                        isCashOnDelivery: false
-                    ),
+                    PaymentMethodInfo(name: "信用卡", isCardless: false, isBankTransfer: false),
                 ],
                 calendar: TestEnvironment.fixedCalendar()
             ),

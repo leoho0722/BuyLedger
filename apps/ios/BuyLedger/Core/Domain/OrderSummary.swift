@@ -100,8 +100,8 @@ struct OrderSummary: Equatable {
     /// 依訂單資料建立財務摘要
     ///
     /// - Parameter order: 要計算的訂單
-    /// - Note: 三種運費一律計入總成本，不論付款方式或貨到付款旗標
-    /// - Note: 費用只依訂單的費用清單計算，舊的三個費率欄位不參與
+    /// - Note: 三種運費一律計入總成本，不論付款方式
+    /// - Note: 費用只依訂單的費用清單計算
     /// - Note: 寫入層限制折抵不超過收款，但舊資料仍可能為負
     /// - Note: 呈現層對 `revenue <= 0` 的毛利率顯示空值
     init(order: LedgerOrder) {

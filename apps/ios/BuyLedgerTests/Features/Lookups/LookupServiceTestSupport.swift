@@ -51,7 +51,6 @@ extension LookupServiceTestSupport {
     ///   - cardlessDeductionAmount: 無卡折讓金額
     ///   - cardlessSupplementAmount: 無卡補貼金額
     ///   - reconciliationStatus: 對帳狀態
-    ///   - isCashOnDelivery: 是否為貨到付款
     /// - Returns: 建立的訂單
     static func makePaymentOrder(
         id: String,
@@ -59,10 +58,9 @@ extension LookupServiceTestSupport {
         photos: [Data] = [],
         cardlessDeductionAmount: Decimal = 750,
         cardlessSupplementAmount: Decimal = 250,
-        reconciliationStatus: String = "待對帳",
-        isCashOnDelivery: Bool = true
+        reconciliationStatus: String = "待對帳"
     ) -> LedgerOrder {
-        LedgerOrder(
+        LedgerOrder.fixture(
             id: id,
             customer: LedgerCustomer(name: "付款測試", initials: "PM", tier: .regular),
             status: .delivered,
@@ -80,9 +78,6 @@ extension LookupServiceTestSupport {
             domesticShipping: 125,
             internationalShipping: 275,
             foreignDomesticShipping: 425,
-            cardFeeRate: 0,
-            platformFeeRate: 0,
-            paymentFeeRate: 0,
             chargedAmount: 5_000,
             cardlessDeductionAmount: cardlessDeductionAmount,
             cardlessSupplementAmount: cardlessSupplementAmount,
@@ -93,7 +88,6 @@ extension LookupServiceTestSupport {
             reconciliationStatus: reconciliationStatus,
             campaignNames: [],
             paymentReceiptStatus: .pending,
-            isCashOnDelivery: isCashOnDelivery,
             photos: photos,
             mergedSourceIDs: []
         )

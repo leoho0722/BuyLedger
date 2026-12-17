@@ -29,7 +29,7 @@ extension CampaignIntegrationTestSupport {
         campaign: String,
         chargedAmount: Decimal = 100
     ) -> LedgerOrder {
-        LedgerOrder(
+        LedgerOrder.fixture(
             id: id,
             customer: LedgerCustomer(name: "客戶", initials: "XX", tier: .regular),
             status: .confirmed,
@@ -47,9 +47,6 @@ extension CampaignIntegrationTestSupport {
             domesticShipping: 0,
             internationalShipping: 0,
             foreignDomesticShipping: 0,
-            cardFeeRate: 0,
-            platformFeeRate: 0,
-            paymentFeeRate: 0,
             chargedAmount: chargedAmount,
             cardlessDeductionAmount: 0,
             cardlessSupplementAmount: 0,
@@ -60,7 +57,6 @@ extension CampaignIntegrationTestSupport {
             reconciliationStatus: "",
             campaignNames: campaign.isEmpty ? [] : [campaign],
             paymentReceiptStatus: .pending,
-            isCashOnDelivery: false,
             photos: [],
             mergedSourceIDs: []
         )
@@ -89,9 +85,6 @@ extension CampaignIntegrationTestSupport {
             domesticShipping: order.domesticShipping,
             internationalShipping: order.internationalShipping,
             foreignDomesticShipping: order.foreignDomesticShipping,
-            cardFeeRate: order.cardFeeRate,
-            platformFeeRate: order.platformFeeRate,
-            paymentFeeRate: order.paymentFeeRate,
             chargedAmount: order.chargedAmount,
             cardlessDeductionAmount: order.cardlessDeductionAmount,
             cardlessSupplementAmount: order.cardlessSupplementAmount,
@@ -102,7 +95,6 @@ extension CampaignIntegrationTestSupport {
             reconciliationStatus: order.reconciliationStatus,
             campaignNames: campaignNames,
             paymentReceiptStatus: receiptStatus ?? order.paymentReceiptStatus,
-            isCashOnDelivery: order.isCashOnDelivery,
             photos: order.photos,
             mergedSourceIDs: order.mergedSourceIDs,
             feeEntries: order.feeEntries

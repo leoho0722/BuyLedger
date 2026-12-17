@@ -12,8 +12,8 @@ The implementation SHALL express the six targeted multi-clause rules through nam
 
 #### Scenario: Payment flags are compared as one value
 
-- **GIVEN** an existing payment method has three stored flags, with a missing dictionary entry treated as false
-- **WHEN** the edit flow compares the stored flags with the three requested flags
+- **GIVEN** an existing payment method has two stored flags (cardless and bank transfer), with a missing dictionary entry treated as false
+- **WHEN** the edit flow compares the stored flags with the two requested flags
 - **THEN** it obtains flagsChanged from an Equatable flag value and returns true if and only if at least one flag differs
 
 #### Scenario: Merge eligibility is evaluated by a named predicate
@@ -25,7 +25,7 @@ The implementation SHALL express the six targeted multi-clause rules through nam
 #### Scenario: Editor dirty state is evaluated from snapshots
 
 - **GIVEN** an initial payment-method editor snapshot and a draft snapshot
-- **WHEN** the name or any one of the three flags differs
+- **WHEN** the name or either of the two flags differs
 - **THEN** isDirty is true; when all snapshot fields are equal, isDirty is false
 
 #### Scenario: Delivery status membership is centralized
@@ -50,11 +50,16 @@ The implementation SHALL express the six targeted multi-clause rules through nam
 - **WHEN** source text contains none of the patterns
 - **THEN** the check reports no violation
 
+#### Scenario: Targeted rules agree with the truth table
+
+- **WHEN** a targeted rule is evaluated with an input listed in the truth table below
+- **THEN** it produces the expected result listed for that input
+
 ##### Example: Targeted rule truth table
 
 | Rule | Input | Expected result |
 | ----- | ----- | --------------- |
-| Payment flags | stored=(false,false,false), requested=(false,true,false) | flagsChanged=true |
+| Payment flags | stored=(false,false), requested=(false,true) | flagsChanged=true |
 | Merge eligibility | candidate.status=cancelled | candidate excluded |
 | Editor dirty state | draft name differs from initial name | isDirty=true |
 | Delivery membership | status=partiallyArrived | does not increment arrivedCount |
@@ -63,147 +68,135 @@ The implementation SHALL express the six targeted multi-clause rules through nam
 
 
 <!-- @trace
-source: order-filter-sheet-redesign
-updated: 2026-10-19
+source: 04-remove-legacy-fee-fields
+updated: 2026-12-17
 code:
-  - apps/ios/BuyLedgerTests/OrdersContainerPlanTests+Categories.swift
-  - apps/ios/BuyLedgerTests/OrderListFeatureTests+ClearFilterPresentation.swift
-  - apps/ios/BuyLedgerTests/OrdersFeaturePerformanceTests+FilterSheet.swift
-  - apps/ios/BuyLedgerTests/OrderListFeatureTests+CategoryPickerRoot.swift
-  - apps/ios/BuyLedgerTests/OrderCategoryPickerFeatureTests+Dismissal.swift
-  - apps/ios/BuyLedgerTests/OrderCategoryPickerFeatureTests+Groups.swift
-  - apps/ios/BuyLedgerTests/RootFeatureTests+DetailNavigation.swift
-  - apps/ios/BuyLedgerUITests/Support/LaunchOptions.swift
-  - apps/ios/CLAUDE.md
-  - apps/ios/BuyLedgerTests/OrderCategoryGroupsTests+Expansion.swift
-  - apps/ios/BuyLedger/Features/Orders/Components/OrderFilterPreviewFixtures.swift
-  - apps/ios/BuyLedgerTests/__Snapshots__/SnapshotTests+OrderFilterEmptyStates/orderCategoryPickerSheet_搜尋無符合類別_符合基準圖.1.png
-  - apps/ios/BuyLedgerUITests/Tests/Orders/OrderFilterSheetTests+Assertions.swift
-  - apps/ios/BuyLedgerTests/CampaignIntegrationTests.swift
-  - apps/ios/BuyLedgerTests/OrderCategoryGridTests.swift
-  - apps/ios/BuyLedgerTests/OrderEditFeatureTests+Campaigns.swift
-  - apps/ios/BuyLedgerTests/OrderListFeatureTests+FilterLabels.swift
-  - apps/ios/BuyLedgerTests/OrderListFeatureTests+FilterSummary.swift
-  - apps/ios/BuyLedgerTests/BLUITestSeedDataTests+CategoryFilter.swift
-  - apps/ios/BuyLedger/Features/Orders/OrderFilterSelection.swift
-  - apps/ios/BuyLedgerTests/OrderFilterFeatureTests+Categories.swift
-  - apps/ios/BuyLedgerTests/OrderFilterFeatureTests+Clear.swift
-  - apps/ios/BuyLedgerUITests/Screens/OrdersScreen+CategoryPicker.swift
-  - apps/ios/BuyLedgerTests/CampaignIntegrationTests+Fixtures.swift
-  - apps/ios/BuyLedger/Features/Orders/Components/OrderFilterSheet.swift
-  - apps/ios/BuyLedgerTests/OrderListFeatureTests+CategoryPicker.swift
-  - apps/ios/BuyLedgerTests/ProjectionWriteBoundaryTests+Orders.swift
-  - apps/ios/BuyLedgerTests/OrderCategoryPickerFeatureTests+Selection.swift
-  - apps/ios/BuyLedgerUITests/Support/AppNavigator.swift
-  - apps/ios/BuyLedger/Features/Orders/OrdersView.swift
-  - apps/ios/BuyLedgerTests/OrdersFilterOperationsTests.swift
-  - apps/ios/BuyLedgerUITests/Tests/Orders/OrderFilterSheetLargeTests.swift
-  - apps/ios/BuyLedgerTests/SnapshotTests+OrderFilterEmptyStates.swift
-  - apps/ios/BuyLedger/Features/Orders/Components/OrderFilterDateSection.swift
-  - apps/ios/BuyLedger/Features/Orders/Components/OrderFilterPaymentMethodSection.swift
-  - apps/ios/BuyLedger/Features/Orders/OrderCategoryGroups.swift
-  - apps/ios/BuyLedgerTests/__Snapshots__/SnapshotTests+OrderFilterEmptyStates/ordersView_寬版無付款方式與類別_符合基準圖.1.png
-  - apps/ios/BuyLedger/Features/Orders/Components/OrderCategoryGrid.swift
-  - apps/ios/BuyLedgerUITests/Tests/Orders/OrderRegularClearFiltersTests.swift
-  - apps/ios/BuyLedgerTests/RootFeatureTests+DeepLinks.swift
-  - apps/ios/BuyLedgerUITests/Screens/OrdersScreen+FilterSheet.swift
-  - apps/ios/BuyLedger/Features/Orders/OrdersFeature.swift
-  - apps/ios/BuyLedger/App/Testing/BLUITestSeedProfile.swift
-  - apps/ios/BuyLedger/Features/Orders/OrdersListQuery.swift
-  - apps/ios/BuyLedgerTests/OrderListFeatureTests+Selection.swift
-  - apps/ios/BuyLedgerTests/__Snapshots__/SnapshotTests+Orders/ordersView_大尺寸iPhone橫向_顯示單欄清單與整合篩選鈕.1.png
-  - apps/ios/BuyLedgerUITests/Screens/OrdersScreen+RegularFilters.swift
-  - apps/ios/BuyLedgerTests/RootFeatureTests+OrderFilters.swift
-  - apps/ios/BuyLedger/Features/Orders/OrderFilterFeature.swift
-  - apps/ios/BuyLedger/Features/Orders/OrderFilterConfirmations.swift
-  - apps/ios/BuyLedgerUITests/Screens/OrdersScreen+CategoryReveal.swift
-  - apps/ios/BuyLedgerTests/__Snapshots__/SnapshotTests+OrderCategoryGrid/orderCategoryGrid_長名稱同列等高_符合基準圖.1.png
-  - apps/ios/BuyLedger/Shared/DesignSystem/Components/Chips/BLFilterChip.swift
-  - apps/ios/BuyLedgerTests/OrderCategoryGroupsTests+Display.swift
-  - apps/ios/BuyLedgerTests/OrderFilterFeatureTests+Queries.swift
-  - apps/ios/BuyLedgerTests/OrderListFeatureTests+FilterPending.swift
-  - apps/ios/BuyLedgerTests/__Snapshots__/SnapshotTests+Orders/ordersView_寬版多選模式_顯示選取列.1.png
-  - apps/ios/BuyLedger/Features/App/RootFeature.swift
-  - apps/ios/BuyLedgerTests/OrdersFeaturePerformanceTests.swift
-  - apps/ios/BuyLedgerTests/OrderListFeatureTests+CategoryPickerSync.swift
-  - apps/ios/BuyLedgerTests/ProjectionWriteBoundaryTests+Patterns.swift
-  - apps/ios/BuyLedger/App/Testing/BLUITestSeedData+CategoryFilter.swift
-  - apps/ios/BuyLedgerTests/__Snapshots__/SnapshotTests+OrderCategoryGrid/orderCategoryGrid_無障礙字級單欄_符合基準圖.1.png
+  - apps/ios/BuyLedger/App/Testing/Seed/BLUITestSeedData.swift
+  - apps/ios/BuyLedger/App/Testing/Seed/BLUITestSeedLargeCategoryFilter.swift
+  - apps/ios/BuyLedger/App/Testing/Seed/BLUITestSeedOrderValues.swift
+  - apps/ios/BuyLedger/Core/Domain/LedgerOrder+Samples.swift
+  - apps/ios/BuyLedger/Core/Domain/LedgerOrder.swift
+  - apps/ios/BuyLedger/Core/Domain/OrderSummary.swift
+  - apps/ios/BuyLedger/Core/Domain/PaymentMethodFlags.swift
+  - apps/ios/BuyLedger/Core/Domain/PaymentMethodInfo.swift
+  - apps/ios/BuyLedger/Core/Persistence/Database/BuyLedgerSchema.swift
+  - apps/ios/BuyLedger/Core/Persistence/Database/FeeBackfillRecords.swift
+  - apps/ios/BuyLedger/Core/Persistence/Database/PersistenceContainer.swift
+  - apps/ios/BuyLedger/Core/Persistence/Records/OrderRecord.swift
+  - apps/ios/BuyLedger/Core/Persistence/Records/PaymentMethodRecord.swift
+  - apps/ios/BuyLedger/Features/Lookups/Presentation/Components/LookupAddFormSheet.swift
+  - apps/ios/BuyLedger/Features/Lookups/Presentation/Components/LookupItemList.swift
+  - apps/ios/BuyLedger/Features/Lookups/Presentation/Components/LookupItemRow.swift
+  - apps/ios/BuyLedger/Features/Lookups/Presentation/LookupAddForm/LookupAddFormFeature.swift
+  - apps/ios/BuyLedger/Features/Lookups/Presentation/PaymentMethodEditForm/PaymentMethodEditFormFeature.swift
+  - apps/ios/BuyLedger/Features/Lookups/Presentation/PaymentMethodManagement/PaymentMethodEditFormSheet.swift
+  - apps/ios/BuyLedger/Features/Lookups/Presentation/PaymentMethodManagement/PaymentMethodManagementView.swift
+  - apps/ios/BuyLedger/Features/Orders/Presentation/OrderEdit/Models/OrderDraft+WriteResult.swift
+  - apps/ios/BuyLedger/Features/Orders/Presentation/OrderEdit/OrderEditFeature.swift
+  - apps/ios/BuyLedger/Features/Orders/Presentation/OrderEdit/Views/OrderEditPickerDestination.swift
+  - apps/ios/BuyLedger/Features/Orders/Presentation/OrderFilter/Views/OrderFilterPreviewFixtures.swift
   - apps/ios/BuyLedger/Resources/Localizable.xcstrings
-  - apps/ios/BuyLedger/App/Testing/BLUITestSeedData+CategoryFilterLarge.swift
-  - apps/ios/BuyLedger/Features/Orders/Components/OrderFormatters.swift
-  - apps/ios/BuyLedger/Features/Orders/OrdersRegularListColumn.swift
-  - apps/ios/BuyLedgerTests/OrderEditCampaignOptionsTests.swift
-  - apps/ios/BuyLedgerTests/RootFeatureTests+Campaigns.swift
-  - apps/ios/BuyLedger/App/Testing/BLUITestSeedData.swift
-  - apps/ios/BuyLedgerTests/OrderFilterFeatureTests+Search.swift
-  - apps/ios/BuyLedger/Features/Orders/OrdersCompactView.swift
-  - apps/ios/BuyLedger/Features/Orders/OrderListFeature.swift
-  - apps/ios/BuyLedgerTests/__Snapshots__/SnapshotTests+OrdersBaseline/ordersView_寬版選取含成本明細訂單_符合基準圖.1.png
-  - apps/ios/BuyLedgerTests/OrderListFeatureTests+Destination.swift
-  - apps/ios/BuyLedgerUITests/Tests/Orders/OrderCategoryPickerTests.swift
-  - apps/ios/BuyLedger/Features/Orders/OrderListFeature+Destination.swift
-  - apps/ios/BuyLedger.xcodeproj/project.pbxproj
-  - apps/ios/BuyLedgerTests/OrderCategoryPickerFeatureTests.swift
-  - apps/ios/BuyLedgerTests/__Snapshots__/SnapshotTests+Orders/ordersCompactView_一般訂單清單_符合基準圖.1.png
-  - apps/ios/BuyLedgerUITests/Tests/Orders/OrderFilterSheetTests.swift
-  - apps/ios/BuyLedgerTests/OrdersQueryTests.swift
-  - apps/ios/BuyLedgerTests/OrderSummaryPromptTests.swift
-  - apps/ios/BuyLedgerTests/OrdersFeatureTests.swift
-  - apps/ios/BuyLedgerTests/OrderListFeatureTests+FilterSheet.swift
-  - apps/ios/BuyLedgerTests/OrderListSnapshotSourceScanTests.swift
-  - apps/ios/BuyLedgerTests/OrderListFeatureTests+Snapshot.swift
-  - apps/ios/BuyLedgerTests/ProjectionWriteBoundaryTests+SharedCampaignScenarios.swift
-  - apps/ios/BuyLedgerTests/OrderFilterFeatureTests.swift
-  - apps/ios/BuyLedger/Features/Orders/Components/OrderCategoryPickerSheet.swift
-  - apps/ios/BuyLedgerTests/__Snapshots__/SnapshotTests+OrdersBaseline/orderFilterSheet_已選日期類別付款方式_符合基準圖.1.png
-  - apps/ios/BuyLedgerTests/OrderCategoryPickerFeatureTests+Search.swift
-  - apps/ios/BuyLedgerTests/OrderListFeatureTests+FilterDelegates.swift
-  - apps/ios/BuyLedger/Features/Orders/OrderListInteraction.swift
-  - apps/ios/BuyLedgerTests/OrderCategoryGroupsTests.swift
-  - apps/ios/BuyLedgerTests/OrderListFeatureTests+CategoryPickerApply.swift
-  - apps/ios/BuyLedger/Features/Orders/Components/OrderCategoryFilterRows.swift
-  - apps/ios/BuyLedgerTests/OrderListFeatureTests+ClearFilterFixtures.swift
-  - apps/ios/BuyLedgerTests/RootFeatureTests+NewOrderOptions.swift
-  - apps/ios/BuyLedgerTests/SnapshotTests+OrderCategoryGrid.swift
-  - apps/ios/BuyLedgerUITests/Tests/Orders/OrderPaymentMethodMenuTests.swift
-  - apps/ios/BuyLedger/Features/Orders/OrderSummaryPrompt.swift
-  - apps/ios/BuyLedgerTests/OrderListFeatureTests+Filters.swift
-  - apps/ios/BuyLedgerTests/ProjectionWriteBoundaryTests+Scanner.swift
-  - apps/ios/BuyLedgerTests/RootFeatureTests+CampaignLoading.swift
-  - apps/ios/BuyLedgerTests/SnapshotTests+OrdersBaseline.swift
-  - apps/ios/BuyLedgerTests/OrdersFilterOperationsTests+FilterSheet.swift
-  - apps/ios/BuyLedger/Features/Orders/OrderCategoryPickerFeature.swift
-  - apps/ios/BuyLedgerTests/OrderListFeatureTests+Presentation.swift
-  - apps/ios/BuyLedgerTests/OrdersSearchCancellationTests.swift
+  - apps/ios/BuyLedger/Shared/DesignSystem/Components/Forms/PaymentMethodEditorSheet.swift
+  - apps/ios/BuyLedger/Shared/DesignSystem/Components/Pickers/OptionPickerSheet.swift
+  - apps/ios/BuyLedgerAccessibilityIDs/BLAccessibilityID+More.swift
+  - apps/ios/BuyLedgerTests/App/Testing/BLUITestSeedDataTests.swift
+  - apps/ios/BuyLedgerTests/Core/Domain/LedgerOrderMergeTests.swift
+  - apps/ios/BuyLedgerTests/Core/Domain/LedgerOrderRebuildTests.swift
+  - apps/ios/BuyLedgerTests/Core/Domain/OrderCalculationTests.swift
+  - apps/ios/BuyLedgerTests/Core/Domain/PaymentMethodFlagsTests.swift
+  - apps/ios/BuyLedgerTests/Core/Domain/PaymentMethodInfoTests.swift
+  - apps/ios/BuyLedgerTests/Core/Persistence/FeeBackfillRecordsDerivationTests.swift
+  - apps/ios/BuyLedgerTests/Core/Persistence/FeeBackfillRecordsTestSupport.swift
+  - apps/ios/BuyLedgerTests/Core/Persistence/FeeBackfillRecordsTests.swift
+  - apps/ios/BuyLedgerTests/Core/Persistence/SchemaMigrationTests.swift
+  - apps/ios/BuyLedgerTests/Core/Persistence/SchemaShapeGuardTests.swift
+  - apps/ios/BuyLedgerTests/Features/App/RootFeatureLookupCatalogRequestsTests.swift
+  - apps/ios/BuyLedgerTests/Features/App/RootFeatureLookupCatalogTests.swift
+  - apps/ios/BuyLedgerTests/Features/App/RootFeatureNewOrderOptionsTests.swift
+  - apps/ios/BuyLedgerTests/Features/App/RootFeaturePaymentMethodCorrectionTests.swift
+  - apps/ios/BuyLedgerTests/Features/Campaigns/CampaignIntegrationDeleteTests.swift
+  - apps/ios/BuyLedgerTests/Features/Campaigns/CampaignIntegrationNavigationTests.swift
+  - apps/ios/BuyLedgerTests/Features/Campaigns/CampaignIntegrationReceiptTests.swift
+  - apps/ios/BuyLedgerTests/Features/Campaigns/CampaignIntegrationRenameTests.swift
+  - apps/ios/BuyLedgerTests/Features/Campaigns/CampaignIntegrationTests.swift
+  - apps/ios/BuyLedgerTests/Features/Dashboard/DashboardStatsTestSupport.swift
+  - apps/ios/BuyLedgerTests/Features/Dashboard/DashboardStatsTests.swift
+  - apps/ios/BuyLedgerTests/Features/Insights/InsightsAttributionTests.swift
+  - apps/ios/BuyLedgerTests/Features/Insights/InsightsStatsTestSupport.swift
+  - apps/ios/BuyLedgerTests/Features/Lookups/LookupAddFormFeatureTests.swift
+  - apps/ios/BuyLedgerTests/Features/Lookups/LookupCatalogFeatureAdditionsTests.swift
+  - apps/ios/BuyLedgerTests/Features/Lookups/LookupCatalogTests.swift
+  - apps/ios/BuyLedgerTests/Features/Lookups/LookupManagementFeatureTests.swift
+  - apps/ios/BuyLedgerTests/Features/Lookups/LookupServiceCatalogResultTests.swift
+  - apps/ios/BuyLedgerTests/Features/Lookups/LookupServiceOrderSourceConfigurationTests.swift
+  - apps/ios/BuyLedgerTests/Features/Lookups/LookupServicePaymentMethodAtomicityTests.swift
+  - apps/ios/BuyLedgerTests/Features/Lookups/LookupServicePaymentMethodEditsTests.swift
+  - apps/ios/BuyLedgerTests/Features/Lookups/LookupServicePaymentMethodSelectionTests.swift
+  - apps/ios/BuyLedgerTests/Features/Lookups/LookupServicePaymentMethodsTests.swift
+  - apps/ios/BuyLedgerTests/Features/Lookups/LookupServiceTestSupport.swift
+  - apps/ios/BuyLedgerTests/Features/Lookups/OrderSourceManagementFeatureTests.swift
+  - apps/ios/BuyLedgerTests/Features/Lookups/PaymentMethodCorrectionFeatureConfirmationTests.swift
+  - apps/ios/BuyLedgerTests/Features/Lookups/PaymentMethodCorrectionFeatureTests.swift
+  - apps/ios/BuyLedgerTests/Features/Lookups/PaymentMethodEditFormFeatureTests.swift
+  - apps/ios/BuyLedgerTests/Features/Lookups/PaymentMethodManagementFeatureAlertTimingTests.swift
+  - apps/ios/BuyLedgerTests/Features/Lookups/PaymentMethodManagementFeatureCorrectionTests.swift
+  - apps/ios/BuyLedgerTests/Features/Lookups/PaymentMethodManagementFeatureFormsTests.swift
+  - apps/ios/BuyLedgerTests/Features/Lookups/PaymentMethodManagementFeatureStoredOrdersTests.swift
+  - apps/ios/BuyLedgerTests/Features/Lookups/PaymentMethodManagementFeatureTests.swift
+  - apps/ios/BuyLedgerTests/Features/Orders/OrderDetailFeatureCostTests.swift
+  - apps/ios/BuyLedgerTests/Features/Orders/OrderDetailFeatureTests.swift
+  - apps/ios/BuyLedgerTests/Features/Orders/OrderDraftTestSupport.swift
+  - apps/ios/BuyLedgerTests/Features/Orders/OrderDraftTests.swift
+  - apps/ios/BuyLedgerTests/Features/Orders/OrderEditCampaignOptionsTests.swift
+  - apps/ios/BuyLedgerTests/Features/Orders/OrderEditFeatureDeductionTests.swift
+  - apps/ios/BuyLedgerTests/Features/Orders/OrderEditFeatureInitializationTests.swift
+  - apps/ios/BuyLedgerTests/Features/Orders/OrderEditFeaturePaymentMethodTests.swift
+  - apps/ios/BuyLedgerTests/Features/Orders/OrderEditFeatureReconciliationTests.swift
+  - apps/ios/BuyLedgerTests/Features/Orders/OrderEditFeatureTestSupport.swift
+  - apps/ios/BuyLedgerTests/Features/Orders/OrderEditOptionsTests.swift
+  - apps/ios/BuyLedgerTests/Features/Orders/OrderFilterFeatureQueriesTests.swift
+  - apps/ios/BuyLedgerTests/Features/Orders/OrderListFeatureFilterPendingTests.swift
+  - apps/ios/BuyLedgerTests/Features/Orders/OrderMergeFeatureTestSupport.swift
+  - apps/ios/BuyLedgerTests/Features/Orders/OrderSaveGuardTests.swift
+  - apps/ios/BuyLedgerTests/Features/Orders/OrderServiceBatchWritesTests.swift
+  - apps/ios/BuyLedgerTests/Features/Orders/OrderServiceCreateTests.swift
+  - apps/ios/BuyLedgerTests/Features/Orders/OrderServiceMergeTests.swift
+  - apps/ios/BuyLedgerTests/Features/Orders/OrderWritesFeatureRequestsTests.swift
+  - apps/ios/BuyLedgerTests/Features/Orders/OrdersFeatureEditAmountsTests.swift
+  - apps/ios/BuyLedgerTests/Features/Orders/OrdersFeatureEditDeductionTests.swift
+  - apps/ios/BuyLedgerTests/Features/Orders/OrdersFeatureEditPaymentTests.swift
+  - apps/ios/BuyLedgerTests/Features/Orders/OrdersFeatureFormPrefillTests.swift
+  - apps/ios/BuyLedgerTests/Features/Orders/OrdersFeatureListEntryTests.swift
+  - apps/ios/BuyLedgerTests/Features/Orders/OrdersFeatureMergeCandidatesTests.swift
+  - apps/ios/BuyLedgerTests/Features/Orders/OrdersFeatureMergePrefillTests.swift
+  - apps/ios/BuyLedgerTests/Features/Orders/OrdersFeatureOptionWritesTests.swift
+  - apps/ios/BuyLedgerTests/Features/Orders/OrdersFeaturePaymentMethodParityTests.swift
+  - apps/ios/BuyLedgerTests/Features/Orders/OrdersFeaturePerformanceTests.swift
+  - apps/ios/BuyLedgerTests/Features/Orders/OrdersPresentationFeatureDelegateTests.swift
+  - apps/ios/BuyLedgerTests/Features/Orders/OrdersPresentationFeatureTransitionTests.swift
+  - apps/ios/BuyLedgerTests/Features/Orders/OrdersSearchCancellationTests.swift
+  - apps/ios/BuyLedgerTests/Fixtures/LedgerOrder+Fixture.swift
+  - apps/ios/BuyLedgerTests/SnapshotTests/SnapshotOrderDetailTests.swift
+  - apps/ios/BuyLedgerTests/SnapshotTests/SnapshotOrderEditSectionsTests.swift
+  - apps/ios/BuyLedgerTests/SnapshotTests/SnapshotOrderFilterEmptyStatesTests.swift
+  - apps/ios/BuyLedgerTests/SnapshotTests/SnapshotOrdersBaselineTests.swift
+  - apps/ios/BuyLedgerTests/SnapshotTests/SnapshotOrdersTests.swift
+  - apps/ios/BuyLedgerTests/SnapshotTests/SnapshotPaymentMethodManagementTests.swift
+  - apps/ios/BuyLedgerTests/SnapshotTests/SnapshotSharedTests.swift
+  - apps/ios/BuyLedgerTests/SnapshotTests/__Snapshots__/SnapshotPaymentMethodManagementTests/lookupManagementPaymentMethodBaseline.1.png
+  - apps/ios/BuyLedgerTests/SnapshotTests/__Snapshots__/SnapshotSharedTests/paymentMethodEditorSheet_新增付款方式_顯示空白表單.1.png
+  - apps/ios/BuyLedgerTests/SnapshotTests/__Snapshots__/SnapshotSharedTests/paymentMethodEditorSheet_編輯既有付款方式_顯示三種旗標.1.png
+  - apps/ios/BuyLedgerTests/SnapshotTests/__Snapshots__/SnapshotSharedTests/paymentMethodEditorSheet_編輯既有付款方式_顯示兩個旗標.1.png
+  - apps/ios/BuyLedgerTests/Support/CampaignFeatureTestSupport.swift
+  - apps/ios/BuyLedgerTests/Support/CampaignIntegrationTestSupport.swift
+  - apps/ios/BuyLedgerTests/Support/LedgerOrder+TestSupport.swift
+  - apps/ios/BuyLedgerTests/Support/OrderListFeatureTestSupport.swift
+  - apps/ios/BuyLedgerTests/Support/OrderServiceTestSupport.swift
+  - apps/ios/BuyLedgerTests/Support/OrdersFeatureTestSupport.swift
+  - apps/ios/BuyLedgerTests/Support/RootFeatureTestSupport.swift
+  - apps/ios/BuyLedgerUITests/Screens/Shared/PaymentMethodEditorScreen.swift
+  - apps/ios/BuyLedgerUITests/Tests/More/LookupManagementUITests.swift
   - apps/ios/README.md
-  - apps/ios/BuyLedgerTests/__Snapshots__/SnapshotTests+Orders/ordersCompactView_多選模式_顯示勾選與工具列.1.png
-  - apps/ios/BuyLedger/Shared/DesignSystem/Components/Chips/BLFilterChipLabel.swift
-  - apps/ios/BuyLedgerTests/OrderListFeatureTests+Dates.swift
-  - apps/ios/BuyLedgerTests/OrdersFilterOperationsTests+ClearFilters.swift
-  - apps/ios/BuyLedger/Features/Orders/OrderListDestinationOperations.swift
-  - apps/ios/BuyLedger/Features/Orders/Components/OrderFilterCategorySection.swift
-  - apps/ios/BuyLedgerTests/ProjectionWriteBoundaryTests+SharedCampaigns.swift
-  - apps/ios/BuyLedgerTests/OrdersQueryTests+Categories.swift
-  - apps/ios/BuyLedger/Features/Orders/OrderEditFeature.swift
-  - apps/ios/BuyLedgerTests/__Snapshots__/SnapshotTests+OrdersBaseline/orderFilterSheet_已收單展開含長名稱_符合基準圖.1.png
-  - apps/ios/BuyLedgerTests/CampaignIntegrationTests+Delete.swift
-  - apps/ios/BuyLedgerTests/OrderListFeatureTests+ClearFilters.swift
-  - apps/ios/BuyLedgerTests/OrdersFilterOperationsTests+FilteredOrders.swift
-  - apps/ios/BuyLedger/Features/Orders/OrdersFilterOperations.swift
-  - apps/ios/BuyLedgerTests/__Snapshots__/SnapshotTests+Orders/ordersCompactView_長內容訂單清單_避免撐寬版面.1.png
-  - apps/ios/BuyLedgerTests/OrdersFeatureTests+LoadAndSummary.swift
-  - apps/ios/BuyLedgerUITests/Tests/Orders/OrderCategoryPickerLargeTests.swift
-  - apps/ios/BuyLedgerAccessibilityIDs/BLAccessibilityID+Orders.swift
-  - apps/ios/BuyLedgerTests/__Snapshots__/SnapshotTests+OrderCategoryGrid/orderCategoryGrid_單一類別保留一欄寬_符合基準圖.1.png
-  - apps/ios/BuyLedger/Features/Orders/OrdersQuery.swift
-  - apps/ios/BuyLedger/Features/Orders/OrderListSnapshot.swift
-  - apps/ios/BuyLedgerTests/__Snapshots__/SnapshotTests+OrderFilterEmptyStates/orderFilterSheet_搜尋無符合類別_符合基準圖.1.png
-  - apps/ios/BuyLedgerTests/__Snapshots__/SnapshotTests+OrderCategoryGrid/orderCategoryGrid_欄數減一_符合基準圖.1.png
-  - apps/ios/BuyLedgerUITests/Support/PlatformScope.swift
-  - apps/ios/BuyLedger/Features/Orders/OrdersContainerPlan+Requests.swift
-  - apps/ios/BuyLedgerTests/OrderCategoryGroupsTests+EntryPoint.swift
-  - apps/ios/BuyLedgerTests/CampaignIntegrationTests+Rename.swift
 -->
 
 ---

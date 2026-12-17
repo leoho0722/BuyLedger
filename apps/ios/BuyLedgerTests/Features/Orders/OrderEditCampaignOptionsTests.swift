@@ -50,12 +50,7 @@ struct OrderEditCampaignOptionsTests {
         let options = OrderEditOptions(
             orderSources: ["測試來源"],
             paymentMethods: [
-                PaymentMethodInfo(
-                    name: "測試付款方式",
-                    isCardless: false,
-                    isBankTransfer: false,
-                    isCashOnDelivery: false
-                ),
+                PaymentMethodInfo(name: "測試付款方式", isCardless: false, isBankTransfer: false),
             ],
             campaigns: testCase.expected,
             calendar: TestEnvironment.fixedCalendar()
@@ -120,12 +115,7 @@ struct OrderEditCampaignOptionsTests {
         let options = OrderEditOptions(
             orderSources: ["測試來源"],
             paymentMethods: [
-                PaymentMethodInfo(
-                    name: "測試付款方式",
-                    isCardless: false,
-                    isBankTransfer: false,
-                    isCashOnDelivery: false
-                ),
+                PaymentMethodInfo(name: "測試付款方式", isCardless: false, isBankTransfer: false),
             ],
             campaigns: ["April-KR", "May-JP"],
             currencyCodes: [.twd, .jpy, CurrencyCode(rawValue: "EUR"), .krw],
