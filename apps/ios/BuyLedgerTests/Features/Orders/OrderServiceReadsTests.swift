@@ -63,6 +63,7 @@ struct OrderServiceReadsTests {
         #expect(orders.map(\.id) == ["ORDER-Z", "ORDER-NEWER", "ORDER-OLDER"])
     }
 
+    // spectra-scenario: order-photo-attachments / Collection read carries no photo bytes
     /// 驗證讀取訂單清單時不載入照片位元組，`photos` 為空陣列，照片需另以 `fetchOrderPhotos` 取得
     ///
     /// - Throws: 測試資料寫入失敗時丟出 `.saveFailed(underlying:)`；資料庫讀取失敗時丟出
@@ -88,6 +89,7 @@ struct OrderServiceReadsTests {
         #expect(try await service.fetchOrderPhotos("ORDER-PHOTO") == photos)
     }
 
+    // spectra-scenario: order-photo-attachments / Photos are retrievable by order identifier
     /// 驗證多張照片經 `fetchOrderPhotos` 讀回時，順序與儲存時相同
     ///
     /// - Throws: 測試資料寫入失敗時丟出 `.saveFailed(underlying:)`；資料庫讀取失敗時丟出 `.fetchFailed(underlying:)`
@@ -109,6 +111,7 @@ struct OrderServiceReadsTests {
         #expect(fetchedPhotos == photos)
     }
 
+    // spectra-scenario: order-photo-attachments / Requesting photos for an unknown order is not an error
     /// 驗證指定編號查無訂單時，`fetchOrderPhotos` 回傳空陣列，不丟出錯誤
     ///
     /// - Throws: 資料庫讀取失敗時丟出 `.fetchFailed(underlying:)`

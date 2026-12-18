@@ -14,6 +14,7 @@ import Testing
 /// 訂單預取屬性清單的守門測試，確認新增欄位有同步加入共用清單
 struct OrderServicePropertiesToFetchTests {
 
+    // spectra-scenario: order-photo-attachments / Rewriting orders for a renamed fee item reads no photo bytes
     /// 驗證共用清單涵蓋除照片外的全部記錄屬性，並由讀取與改名服務共用
     ///
     /// - Throws: 原始碼、遷移計畫或 schema 缺少必要資料時丟出錯誤
