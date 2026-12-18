@@ -224,7 +224,7 @@ App 使用兩把 API key，皆透過 `Config.xcconfig` 注入 (機密)：
 
 ### 3. Build & Run
 
-日常 build / run / test 用 `mobilebuildmcp` CLI；UI 自動化、結構化測試結果與需要中斷長時間操作的情境改用它的 MCP server (`mobilebuildmcp mcp`)。下列指令一律從 repo 根目錄執行：
+日常 build / run / test 用 `mobilebuildmcp` CLI；結構化測試結果與需要中斷長時間操作的情境改用它的 MCP server (`mobilebuildmcp mcp`)。UI 自動化走 CLI 的 `ui-automation` 子指令 (MCP server 預設未啟用這個 workflow)。下列指令一律從 repo 根目錄執行：
 
 ```bash
 # 查詢模擬器識別碼 (名稱會隨 Xcode 版本變動，以識別碼指定)

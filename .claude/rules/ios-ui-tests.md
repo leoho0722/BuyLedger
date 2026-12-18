@@ -184,7 +184,7 @@ paths:
 - **轉向類測試的預期值取自直向的版面判定，斷言的是「轉向前後版面不變」**：這只適用直向與橫向同一版面的測試裝置 (iPhone 17、iPad Air)；換到直向收合、橫向並排的裝置時，要改成依版面寫字面值並宣告 skip。
 - **轉向測試 (`XCUIDevice.shared.orientation`) 一律經轉向 helper**：setter 只設定裝置方向，不等介面轉完就斷言，會在直向取得 compact 版面而誤判通過；改用 `Support/XCTestCase+Orientation.swift` 的 `rotateToLandscape`，轉回直向用 `rotateToPortrait`，兩者都會等視窗方向確定才返回。
     - Device Hub 的旋轉鈕只轉外框，Orientation 選單也不一定讓介面轉向 (iPad 會轉、iPhone 17 Pro Max 不會)，兩者都不能用來驗證橫向版面。
-- **需要實測橫向畫面時，以 Xcode 27.1 MCP 的 `orientation` 指令轉向**：介面會跟著轉，回傳完整的橫向截圖；Device Hub 的旋轉鈕與 Orientation 選單不能驗證橫向版面 (見上一條)。
+- **需要實測橫向畫面時，以 Xcode 27 MCP 的 `orientation` 指令轉向**：介面會跟著轉，回傳完整的橫向截圖；Device Hub 的旋轉鈕與 Orientation 選單不能驗證橫向版面 (見上一條)。
     - 只支援 iOS 27 以上的模擬器，與實機 XCUITest 無關。
     - 互動交給載入 `device-interaction` skill 的子代理：以 `DeviceInteractionStartSession` (不綁 workspace) 開連線，`DeviceInteractionSynthesize` 帶 `activationBundleId` 操作；以結構檔的 `Application UI orientation` 與 Window frame 確認方向。
     - 建置走 `mobilebuildmcp` (`build-and-run` 裝好再連線)，不讓 Xcode 建置。

@@ -12,7 +12,7 @@ import Testing
 /// - Note: 禁止的是跨功能投影的讀法：功能目錄的 View 讀取根功能偏好投影 (`preferences.language`)，
 ///   或以 `@Shared` 讀取語言相關的共享鍵
 /// - Note: 允許功能 View 以 `@Environment(\.locale)` 換算 `AppLanguage(locale:)`，
-///   依 `.claude/rules/ios-accessibility-localization.md` 第 35 行
+///   依 `.claude/rules/ios-accessibility-localization.md` 的圖表元件條目
 /// - Note: 功能自有的 `store.language` 也不在禁止範圍
 struct LanguageProjectionBoundaryTests {
 

@@ -14,7 +14,7 @@ paths:
     - `GoogleService-Info.plist` 放在 `BuyLedger/Resources/` (gitignored)。
     - 四個產品目前沒有自訂埋點，只有 SDK 預設收集；保留連結面是刻意決策，日後據此重新評估是否縮減。
 - **改動 Firebase 產品組合時同步更新 `PrivacyInfo.xcprivacy`**：`NSPrivacyCollectedDataTypes` 與 `NSPrivacyTrackingDomains` 要與實際連結的產品逐項相符，不多不漏 (`PrivacyManifestTests` 守門)。
-- **`PrivacyInfo.xcprivacy` 不可加進 `PBXFileSystemSynchronizedBuildFileExceptionSet.membershipExceptions`**：它靠不在排除清單內才被收進 bundle；同目錄其他檔案都在清單內，「為了一致」加進去不會報錯，直到送審才被 Apple 擋下。
+- **`PrivacyInfo.xcprivacy` 不可加進 `project.xcproj` 中 `BuyLedger` 資料夾 `membership-exceptions` 的 `exclusions`**：它靠不在排除清單內才被收進 bundle；同目錄的 `Info.plist`、`Config*.xcconfig` 與範本檔都在清單內，「為了一致」加進去不會報錯，直到送審才被 Apple 擋下。
 - **遙測強制開啟，設定頁不提供任何遙測 UI**：產物不對外散布，揭露只放在 `PrivacyInfo.xcprivacy`。
     - 分析收集初始值在 App `Info.plist` 的 `FIREBASE_ANALYTICS_COLLECTION_ENABLED`。
     - `GoogleService-Info.plist` 的 `IS_ANALYTICS_ENABLED` 在 iOS 無效，重新下載設定檔帶回時要移除，避免暗示它能關閉 Analytics。

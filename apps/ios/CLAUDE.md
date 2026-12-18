@@ -20,7 +20,7 @@
 - **`SWIFT_DEFAULT_ACTOR_ISOLATION = nonisolated`，不改成 `MainActor`**：`MainActor` 會讓 SwiftData `@Model` 與 `@ModelActor` 編不過；需要主執行緒的型別個別標 `@MainActor`。
 - **`$store.draft.name` 這類巢狀欄位綁定，SwiftUI 會寫回整個 `draft`，送出 `.set(\.draft, …)`**：TCA 的 `BindingAction ~=` 要求 key path 完全相等，reducer 的 `.binding(\.draft.name)` 永遠不成立。
   - 要對單一欄位的變更反應時，在 State 加可寫的 computed property 並讓畫面綁定它 (開團表單的 `CampaignEditFeature.State.draftName`，reducer 比對 `.binding(\.draftName)`)；其他欄位的變更走 `case .binding:`。
-- **`Feature.State` 上顯式標註的 `Sendable` 是編譯期契約，不可當冗餘刪除** (`SettingsFeature`／`FxFeature`／`QuoteFeature`／`OrderEditFeature`／`CampaignEditFeature`)：刪掉後 State 混入非 Sendable 成員也不會報錯，且沒有測試會轉紅。
+- **`Feature.State` 上顯式標註的 `Sendable` 是編譯期契約，不可當冗餘刪除** (`struct State: … Sendable` 與 `extension ….State: Sendable` 的宣告)：刪掉後 State 混入非 Sendable 成員也不會報錯，且沒有測試會轉紅。
   - 其餘 State 尚未統一標註是刻意保留的範圍，不要以此為由移除既有標註。
 - **`MemberImportVisibility` 已開啟：只 `import ComposableArchitecture` 的檔 (如 reducer，不 `import SwiftUI`) 若寫 `TextState("…")` 字面值或插值，要另外 `import Foundation`**：字面值走 `LocalizedStringResource` 初始化器，缺 import 會編譯失敗。
   - `TextState` 一律直接寫字面值 (含插值)，不先組成 `String` 再傳入：`StringProtocol` 初始化器走 verbatim，不經本地化。
@@ -42,9 +42,8 @@
 
 ### 專案檔與版號
 
-- **每次 build 或 build-and-run 前把 `CURRENT_PROJECT_VERSION` +1，跑 test 不遞增**：test binary 不會安裝或散佈，遞增只製造雜訊。
+- **只在發佈到 TestFlight 前把 `CURRENT_PROJECT_VERSION` +1，其餘建置 (build、build-and-run、裝到實機、test) 都不遞增**：同一版號上傳的 build 號不可重複，其他建置不散佈，遞增只製造雜訊。
   - 版號 (含 `MARKETING_VERSION`) 一律直接編輯 `project.xcproj`，App 與兩個測試 target 同步；不用 `agvtool` (寫死讀 `project.pbxproj`，不支援 JSON 格式)。
-  - 同一輪以 `&&` 串接的多平台 build 只遞增一次；遞增的變更隨當次工作 commit，不丟棄。
 - **加 SPM 產品直接編輯 `project.xcproj`**，改完以 `mobilebuildmcp` 建置確認套件解析與連結。
   - 原始碼直接具名使用 TCA 傳遞相依的 API (如 `@Shared`／`SharedKey`) 時，該套件產品要加入 `BuyLedger` 與 `BuyLedgerTests` 的連結清單：只靠 `@_exported import` 會編譯通過、連結失敗 (`Undefined symbols ... nominal type descriptor`)。
 
@@ -149,7 +148,7 @@
 
 ### 寫法
 
-- **Reducer body 內呼叫 State 上的 instance method 走 `store.state.method(...)`**，不透過 `@dynamicMemberLookup` 的 `store.method(...)`。
+- **View 內呼叫 State 上的 instance method 走 `store.state.method(...)`**，不透過 `@dynamicMemberLookup` 的 `store.method(...)`。
 - **不用 `switch`／`if` 運算式賦值** (`let x = switch …`)：先宣告 `let x: T` 再於各分支賦值；在 `@ViewBuilder` 內與 result builder 衝突時抽成 helper。
 - **不為補註解新增顯式 `init`**：能用合成的 memberwise init 就用；只有需要 `@ViewBuilder` trailing closure、無標籤的語意化參數、驗證、轉換或相依注入時才寫。
 
@@ -183,7 +182,7 @@
 - **需要現在時間的衍生資料由 reducer 把注入值寫進 State 的 `dateContext`**，State 的 computed property 與畫面據此推導，不呼叫 `Date()`。
   - `OrderListFeature`、`CampaignListFeature` 在 `view(.task)` 與 `view(.retryTapped)` 寫入後再請容器載入，不能被載入去重略過；`OrderMergeFeature` 建立時帶入清單的 `dateContext`，缺少時由容器以注入值建立。
   - `DashboardFeature`、`InsightsFeature` 同樣在 `view(.task)` 與 `view(.retryTapped)` 覆寫後送 `delegate(.refresh)`；統計與 `screenState` 以記錄的日期推導，尚未記錄時顯示載入骨架。
-  - App 回到前景 (`AppLockFeature` 的 `delegate(.didBecomeActive)`) 與系統重大時間變更 (`RootLaunchFeature` 於 `view(.task)` 起監聽 `SignificantTimeChangeService`，以 `delegate(.significantTimeChanged)` 交 Root) 時，Root 以注入的 `date.now`、`calendar` 呼叫開團、訂單容器、首頁與分析頁的 `refreshDateContext` 重寫。
+  - App 回到前景 (`AppLockFeature` 的 `delegate(.didBecomeActive)`) 與系統重大時間變更 (Root 於 `view(.task)` 送 `.launch(.loadRequested)` 後，`RootLaunchFeature` 起監聽 `SignificantTimeChangeService`，以 `delegate(.significantTimeChanged)` 交 Root) 時，Root 以注入的 `date.now`、`calendar` 呼叫開團、訂單容器、首頁與分析頁的 `refreshDateContext` 重寫。
 
 ### 測試的相依
 
@@ -223,7 +222,7 @@
 
 ### 既有架構 (新程式碼沿用現行寫法)
 
-- **`MoreFeature` 是 App 殼層的分頁宿主**，沒有自己的領域資料；它的 `Path` 引用其他 Feature 模組的 Feature 型別，視為 kit「跨 Feature 模組導航只在 App 層」的殼層例外，目錄暫留 `Features/More/`，依第 10 步調整。
+- **`MoreFeature` 是 App 殼層的分頁宿主**，沒有自己的領域資料；它的 `Path` 引用其他 Feature 模組的 Feature 型別，視為 kit「跨 Feature 模組導航只在 App 層」的殼層例外，目錄暫留 `Features/More/`，待 App 殼層重整 (`RootFeature` 改名 `AppFeature`) 時一併調整。
 - **設定寫入維持 reducer 內同步呼叫**：讓連續輸入依序保存，避免非同步效果重排快照。
 - **供其他畫面使用的結果、State 比畫面活得久且以載入中旗標去重的讀取，或生命週期由 App 管理的 `Effect`，不依賴 `.task` 取消管理**：`.task` 只送出不等待，讀取由載入器去重，長效監聽以 `CancelID` 加 `cancelInFlight: true` 取代前一次；`ios-navigation.md` 的 `.task` 條目優先於 kit `tca-architecture.md` 的 Effect 條目 (監聽靠離開畫面取消、`CancelID` 只給使用者動作)。
   - 只該在畫面存在時執行的工作仍可等待 `finish()`，呼叫點要寫 `task-finish-exempt` 理由。
@@ -240,14 +239,14 @@
 
 局部改動沿用各項的現行位置與寫法，不順手遷移，避免混用架構。
 
-- **依第 10 步處理**：
+- **待另開 change 縮減本節時處理 (與 `RootFeature` 改名 `AppFeature` 同一批)**：
   - 錯誤型別：Orders 的 Service 用 `OrderError`，Campaigns 與 Lookups 沿用共用的 `PersistenceError`，不另立 `<Feature>Error`。
   - Service 直接呼叫系統 framework (例如 EventKit、PhotosUI、LocalAuthentication、UIApplication)。
   - `AppLaunchConfigurator` 以參數預設值注入 `CrashDiagnosticsClient`，預設正式實作並可由呼叫端替換。
+- **暫不遷移**：跨檔 extension 自己型別的既有檔 (`OrderStatus+Presentation`、`OrderDraft+WriteResult`、`LedgerOrder+OrderMutation`、`LedgerOrder+Samples`) 維持現狀；新程式不再新增這類檔。
 - **已決定改依 kit、尚未遷移**：
-  - 跨檔 extension 自己型別的既有檔 (`OrderStatus+Presentation`、`OrderDraft+WriteResult`、`LedgerOrder+OrderMutation`、`LedgerOrder+Samples`) 待另開 change 併回各自型別的主檔；新程式不再新增這類檔。
   - `BLUITestHarness` 的可變 `static var modelContainer` 與 static I/O 函式，待連同 `AppLaunchConfigurator` 的啟動持有關係一起整理。
-  - `PersistenceContainer.bootstrap` 以 `static let` 保存 production 容器，違反 kit「正式程式碼不以 `static` 保存 Database 與儲存容器」，待另開 change 改由 App 進入點建立一次、以 `prepareDependencies` 注入 Database，開啟結果直接傳給啟動流程；進入點先以 `RuntimeEnvironment` 判斷，只有正式啟動建立磁碟容器，Preview 沿用 `previewValue`、單元測試不注入、UI 測試依 `-uiTesting` 注入測試資料庫 (`prepareDependencies` 撤不回已開啟的磁碟資料庫)。遷移要驗證 `BuyLedgerApp.init` 與 `AppDelegate` 設定的執行順序、degraded 時的復原與畫面切換，以及 UI 測試 harness 不重複準備同一個依賴。
+  - `PersistenceContainer.bootstrap` 以 `static let` 保存 production 容器，違反 kit「正式程式碼不以 `static` 保存 Database 與儲存容器」，待另開 change 改由 App 進入點建立一次、以 `prepareDependencies` 注入 Database，開啟結果直接傳給啟動流程；進入點先以 `RuntimeEnvironment` 判斷，只有正式啟動建立磁碟容器，Preview 沿用 `previewValue`、單元測試不注入、UI 測試依 `-BLUITest` 注入測試資料庫 (`prepareDependencies` 撤不回已開啟的磁碟資料庫)。遷移要驗證 `BuyLedgerApp.init` 與 `AppDelegate` 設定的執行順序、degraded 時的復原與畫面切換，以及 UI 測試 harness 不重複準備同一個依賴。
 
 ## 已裁定的產品決策
 

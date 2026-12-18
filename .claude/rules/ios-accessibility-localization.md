@@ -42,7 +42,7 @@ paths:
 ## 本地化
 
 - **String Catalog 英文結構化 Key 規範**：
-  Key 統一規範為 `<domain>.<component>.<elementType>.<descriptor>` 四段點記號格式 (如 `orders.list.title`、`common.action.cancel`)。各段全小寫開頭，複合單詞一律採用 `lowerCamelCase`；`descriptor` 優先使用精簡單詞 (如 `save`、`cancel`、`delete`、`pending`)，同元件內需要消除歧義時才使用複合駝峰詞 (如 `saveAndContinue`、`pendingPayment`)。
+  Key 統一規範為 `<domain>.<component>.<elementType>.<descriptor>` 四段點記號格式 (如 `orders.edit.button.save`、`common.action.button.delete`)；`LocalizationCatalogTests` 的 regex 也放行三段，既有少數 key 是三段 (如 `common.action.cancel`)。各段全小寫開頭，複合單詞一律採用 `lowerCamelCase`；`descriptor` 優先使用精簡單詞 (如 `save`、`cancel`、`delete`、`pending`)，同元件內需要消除歧義時才使用複合駝峰詞 (如 `saveAndContinue`、`pendingPayment`)。
 - **嚴禁字串拼接 (Prohibition of String Concatenation)**：
   使用者可見文案與複合訊息嚴禁在 View 內以 `+` 拼接 `Text` (例如 `Text("篩選") + Text(": ") + summary` 即屬違規)；複合訊息必須在 String Catalog 定義單一帶參數的格式化字串。
 - **多參數位置標記 (Positional Parameter Specifiers)**：
