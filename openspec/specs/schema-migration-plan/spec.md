@@ -33,9 +33,7 @@ code:
 ---
 ### Requirement: Data preservation across retained migrations
 
-Opening a store at any retained version SHALL preserve every persisted record and its field values through migration to the target. No retained migration stage SHALL drop or corrupt existing rows. When a persisted field or master-data entity is renamed, the bridging migration SHALL preserve existing values under the new name rather than dropping them. When a field is replaced by a new representation, the bridging migration SHALL carry its values into that representation, and a later stage SHALL remove the replaced field only after every reader uses the new one; a field SHALL be discarded without being carried only when the requirement introducing that change states why its values no longer have any effect. When an attribute's storage location changes — for example when binary payloads move out of the record row into adjacent external storage — the bridging migration SHALL preserve the stored values byte for byte, and SHALL NOT require existing rows to be rewritten in order to remain readable.
-
-The stage kind bridging a version pair SHALL be chosen on the evidence of an on-disk migration test rather than assumed from the shape of the change.
+Opening a store at any retained version SHALL preserve every persisted record and its field values through migration to the target. No retained migration stage SHALL drop or corrupt existing rows. When a field is replaced by a new representation, the bridging migration SHALL carry its values into that representation, and a later stage SHALL remove the replaced field only after every reader uses the new one; a field SHALL be discarded without being carried only when the requirement introducing that change states why its values no longer have any effect.
 
 #### Scenario: Orders survive floor-to-target migration
 
@@ -47,29 +45,6 @@ The stage kind bridging a version pair SHALL be chosen on the evidence of an on-
 - **GIVEN** an on-disk store at the floor version (V16) containing 1 order record with a customer, two categories, two campaign names, two merged source IDs, the reconciliation status "對帳成功" and one photo, plus the order sources "蝦皮" and "IG" and the payment methods "無卡" (cardless), "匯款" (bank transfer), "信用卡" (no flags) and "貨到付款" (cash on delivery)
 - **WHEN** the store is reopened with the migration plan targeting V19
 - **THEN** the order is present with the same customer, categories, campaign names, merged source IDs, reconciliation status and photo bytes, both order sources remain, "無卡", "匯款" and "信用卡" keep their flags, and "貨到付款" remains with both the cardless and bank transfer flags off
-
-#### Scenario: Relocating binary payloads preserves them byte for byte
-
-- **WHEN** a store persisted before an attribute's binary payloads moved to external storage is opened with the plan targeting the version that relocates them
-- **THEN** every record retains its payloads with identical bytes, and records written before the change remain readable without being rewritten
-
-#### Scenario: Stage kind is settled by test evidence
-
-- **WHEN** a new version pair is bridged and it is unclear whether a lightweight stage suffices
-- **THEN** an on-disk migration test decides it, and a custom stage is adopted only after a lightweight stage is observed to fail, or when the stage must backfill data derived from existing rows
-
-
-<!-- @trace
-source: raise-schema-floor-to-v16
-updated: 2026-12-18
-code:
-  - apps/ios/BuyLedger/Core/Persistence/Database/BuyLedgerSchema.swift
-  - apps/ios/BuyLedgerTests/Core/Persistence/PersistenceRecoveryTests.swift
-  - apps/ios/BuyLedgerTests/Core/Persistence/SchemaMigrationTests.swift
-  - apps/ios/BuyLedgerTests/Core/Persistence/SchemaShapeGuardTests.swift
-  - apps/ios/BuyLedgerTests/Guards/StoreConstructionSamples.swift
-  - apps/ios/README.md
--->
 
 ---
 ### Requirement: Removing pre-floor schema versions is a one-way operation
@@ -537,42 +512,6 @@ code:
   - apps/apple/BuyLedger/Core/Persistence/BuyLedgerSchema.swift
   - apps/apple/BuyLedgerTests/SchemaMigrationTests.swift
   - CLAUDE.md
--->
-
----
-### Requirement: Type-changing migrations preserve values through a custom stage
-
-When a schema version changes the type of an existing attribute, the bridging migration SHALL map every persisted value into the new shape without data loss through a custom stage, carrying the values through the store as required by "Carried values stay in the store between migration closures and stages" rather than through process memory. The V10 → V11 stage SHALL convert each order's single category string into a category list (a non-empty string becomes a one-element list; an empty string becomes an empty list), convert each order's campaign name into a campaign list (a non-empty name becomes a one-element list; the empty unassigned string becomes an empty list), and initialize the new merged-source list to empty for every migrated order. The V10 schema SHALL be frozen as an embedded shadow definition so its attribute fingerprint stays intact.
-
-#### Scenario: Single-select values migrate into lists
-
-- **WHEN** a V10 store is opened with the plan targeting V11
-- **THEN** every order's category and campaign values are mapped into lists per the conversion rules and no record is lost
-
-##### Example: V10 to V11 value mapping
-
-| V10 category | V10 campaignName | V11 categories | V11 campaignNames | V11 mergedSourceIDs |
-| ------------ | ---------------- | -------------- | ----------------- | ------------------- |
-| "beauty"     | "May-JP"         | ["beauty"]     | ["May-JP"]        | []                  |
-| "beauty"     | ""               | ["beauty"]     | []                | []                  |
-| ""           | ""               | []             | []                | []                  |
-
-#### Scenario: On-disk regression covers the custom stage
-
-- **WHEN** the on-disk migration regression suite runs
-- **THEN** it includes a store persisted at V10 that is reopened with the plan, asserting the list conversions above and the survival of every other field
-
-
-<!-- @trace
-source: raise-schema-floor-to-v16
-updated: 2026-12-18
-code:
-  - apps/ios/BuyLedger/Core/Persistence/Database/BuyLedgerSchema.swift
-  - apps/ios/BuyLedgerTests/Core/Persistence/PersistenceRecoveryTests.swift
-  - apps/ios/BuyLedgerTests/Core/Persistence/SchemaMigrationTests.swift
-  - apps/ios/BuyLedgerTests/Core/Persistence/SchemaShapeGuardTests.swift
-  - apps/ios/BuyLedgerTests/Guards/StoreConstructionSamples.swift
-  - apps/ios/README.md
 -->
 
 ---
