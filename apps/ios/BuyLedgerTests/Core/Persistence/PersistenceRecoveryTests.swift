@@ -41,6 +41,8 @@ struct PersistenceRecoveryTests {
         #expect(actualDescription == "Recovery directory is unavailable.")
     }
 
+    // spectra-scenario: schema-migration-plan / Store below the floor has no migration path
+    // spectra-scenario: schema-migration-plan / Persistence fallback preserves an unmigratable store
     /// 驗證舊版 schema 無法遷移時，以 `degraded` 狀態啟動，且來源 store 原地完整保留
     ///
     /// - Throws: 測試目錄建立、舊版資料庫建立或檔案讀取失敗時丟出錯誤；建立後檔案組合不符時由 `#require` 丟出
