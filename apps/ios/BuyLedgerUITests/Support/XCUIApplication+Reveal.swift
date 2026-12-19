@@ -241,6 +241,7 @@ private extension XCUIApplication {
     ///   - elements: 要相對容器取樣的元素
     ///   - timeout: 等待位置穩定的秒數
     /// - Returns: 穩定的位置簽章；逾時或沒有可取樣內容時為 `nil`
+    /// - Note: 每次手勢後要連續兩次相同才算停住，減速中讀值會誤判已到底
     func waitForStableRevealSignature(
         in container: XCUIElement,
         sampling elements: [XCUIElement],
@@ -272,6 +273,7 @@ private extension XCUIApplication {
     ///   - container: 要觀察的捲動容器
     ///   - elements: 要相對容器取樣的元素
     /// - Returns: 可比較的位置簽章；內容尚未建立時為 `nil`
+    /// - Note: 以相對容器的位置組成簽章，拖動 sheet 本身會改變格子的螢幕座標
     func revealPositionSignature(
         in container: XCUIElement,
         sampling elements: [XCUIElement]

@@ -83,10 +83,13 @@ extension DesignSystemSourceScanner {
         )
     }
 
-    /// 以規則十一分類原始碼，與正式掃描共用不接受豁免的設定
+    /// 以規則十一分類原始碼，供詞法案例測試使用，不接受行級豁免
     ///
     /// - Parameter source: 待分類的完整原始碼片段
     /// - Returns: 尺寸分類引用的違規行號，從第一行的 1 起算
+    /// - Note: 規則十一不掃正式原始碼，只有詞法案例測試 `sizeClassViolations_規格範例表各列_分類結果符合預期` 使用
+    /// - Note: 詞法保證只涵蓋 `DesignSystemSourceLexer` 建模的形式：`//` 行註解、非巢狀的 `/* … */` 區塊註解、單行與多行一般字串
+    /// - Note: 字串內插、原始字串與擴充分隔符號 (`#"…"#`)、正規表示式字面值、巢狀區塊註解不在保證範圍內，遇到這些形式時人工複核
     static func sizeClassViolations(in source: String) -> [Int] {
         violatingLineNumbers(
             in: source,
@@ -214,7 +217,7 @@ extension DesignSystemSourceScanner {
 
 private extension DesignSystemSourceScanner {
 
-    /// 規則十一是否略過行級豁免，固定不略過，正式掃描與記憶體分類共用此值
+    /// 規則十一是否略過行級豁免，固定不略過
     static var shouldHonorSizeClassExemptions: Bool {
         false
     }

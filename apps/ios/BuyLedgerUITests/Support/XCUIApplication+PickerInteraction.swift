@@ -24,6 +24,7 @@ extension XCUIApplication {
     /// - Note: 選項帶不出 identifier，只在展開的選單內以標籤比對，避免點到表單裡同名的文字
     /// - Note: iOS 26 的選單式 Picker 展開後是視窗層級、沒有 identifier 的 `CollectionView`，
     ///   選項是其中 `Cell` 內的 `Button`，不在 `menus` 或 `popovers` 之下
+    /// - Note: 選取後 Picker 的 `value` 為空，選取值併在 `label` (「標題、選取值」)
     func selectPickerOption(
         of picker: XCUIElement,
         label: String,

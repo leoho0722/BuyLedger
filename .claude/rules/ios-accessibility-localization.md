@@ -43,14 +43,12 @@ paths:
 
 ## 本地化
 
-- **String Catalog 英文結構化 Key 規範**：
-  Key 統一規範為 `<domain>.<component>.<elementType>.<descriptor>` 四段點記號格式 (如 `orders.edit.button.save`、`common.action.button.delete`)；`LocalizationCatalogTests` 的 regex 也放行三段，既有少數 key 是三段 (如 `common.action.cancel`)。各段全小寫開頭，複合單詞一律採用 `lowerCamelCase`；`descriptor` 優先使用精簡單詞 (如 `save`、`cancel`、`delete`、`pending`)，同元件內需要消除歧義時才使用複合駝峰詞 (如 `saveAndContinue`、`pendingPayment`)。
-- **嚴禁字串拼接 (Prohibition of String Concatenation)**：
-  使用者可見文案與複合訊息嚴禁在 View 內以 `+` 拼接 `Text` (例如 `Text("篩選") + Text(": ") + summary` 即屬違規)；複合訊息必須在 String Catalog 定義單一帶參數的格式化字串。
-- **多參數位置標記 (Positional Parameter Specifiers)**：
-  含兩個 (含) 以上參數之格式字串，強制使用 `%1$lld`、`%2$@` 位置標記，避免不同語言詞序調換造成型別混淆。
-- **單複數宣告走 String Catalog Substitutions**：
-  英文單複數差異交由 `.xcstrings` 的 `plural` 屬性定義，禁止在業務邏輯中以 `if count == 1` 條件分支切換文案。
+- **String Catalog 英文結構化 key 統一為 `<domain>.<component>.<elementType>.<descriptor>` 四段點記號** (如 `orders.edit.button.save`、`common.action.button.delete`)：`LocalizationCatalogTests` 的 regex 也放行三段，既有少數 key 是三段 (如 `common.action.cancel`)。
+  - 各段全小寫開頭，複合單詞一律採用 `lowerCamelCase`。
+  - `descriptor` 優先使用精簡單詞 (如 `save`、`cancel`、`delete`、`pending`)，同元件內需要消除歧義時才使用複合駝峰詞 (如 `saveAndContinue`、`pendingPayment`)。
+- **不以 `+` 拼接 `Text`，複合訊息在 String Catalog 定義單一帶參數的格式字串**：拼接的片段各自翻譯，其他語言無法調整詞序 (如 `Text("篩選") + Text(": ") + summary`)；`LocalizationCatalogSourceGuardsTests` 的 `textConcatenation_…` 守門。
+- **兩個以上參數的格式字串用位置標記 (`%1$lld`、`%2$@`)**：語言調換詞序時，沒有位置標記會讓參數型別錯位。
+- **英文單複數交給 `.xcstrings` 的 `plural` 定義 (Substitutions)**，不在程式碼以 `if count == 1` 切換文案：其他語言的複數規則不只單、複兩種。
 - **catalog key 一律以 `LocalizedStringResource` 攜帶**：State、共享值、列舉屬性、回傳值與元件參數都不以 `String` 攜帶 key；字面值呼叫端才會被編譯器抽取、讓 Xcode 追蹤 key 的使用。
   - `LocalizedStringKey` 只以字串字面值建構 (`Text("orders.list.title")`)，`LocalizedStringKey(變數)` 等同以 `String` 攜帶，`LocalizationCatalogSourceGuardsTests` 守門。
   - 帶參數用明確 key＋defaultValue：`LocalizedStringResource("<key>", defaultValue: "\(count)\(amount)")`，插值順序就是參數序號，必須對齊 catalog 值的位置標記；數量以 `Int` 插值 (維持單複數)，金額、百分比、日期先格式化成 `String` 再插值。
@@ -62,7 +60,7 @@ paths:
 - **元件參數接收 catalog key 時型別用 `LocalizedStringResource`**：`String` 參數收到的字面值抽不到，Xcode IDE 建置後會被標 stale。
   - 這類元件的 `#Preview` 不傳中文示範文字 (會被抽成新條目)，改用 App 程式碼也在用的 key；沒有時用 `verbatim:` 輸入或 `Text(verbatim:)`。
   - 不為預覽新增 catalog key：只在 `#Preview` 引用的 key，即使編譯器抽得到，Xcode 仍會標 stale。
-- **manual 只留給編譯器抽不到的 key**：目前只有只在 `#if DEBUG` 編譯的 key (Release 抽不到)，在 catalog 標 `"extractionState" : "manual"`；沒標時 Xcode 會標 stale，它提供的「Remove from catalog」會刪掉仍在使用的翻譯。
+- **manual 只留給編譯器抽不到的 key** (如只在 `#if DEBUG` 編譯的 key，Release 抽不到)：在 catalog 標 `"extractionState" : "manual"`；沒標時 Xcode 會標 stale，它提供的「Remove from catalog」會刪掉仍在使用的翻譯。
   - 以 `LocalizedStringResource` 字面值建構後存進 State 或由函式回傳的 key 會被抽取，不標 manual；是否抽得到以 `.stringsdata` 為準，不以引用位置判斷。
   - 判斷是否被抽取看 DerivedData 的 `.stringsdata`，排除 `GeneratedStringSymbols_*` 來源：manual 條目會產生符號再被抽一次。
   - 只有 Xcode IDE 建置會依抽取結果改寫 catalog，命令列 (`mobilebuildmcp`) 建置不會；IDE 建置後 catalog 出現變動代表抽取狀態不一致，修正程式碼或條目，不整檔還原。

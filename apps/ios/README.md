@@ -372,3 +372,27 @@ ASC_ISSUER_ID=xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx \
 ### Snapshot baseline 漂移
 
 設計大改時請刪掉對應 baseline (`BuyLedgerTests/SnapshotTests/__Snapshots__/<測試檔名>/*.png`) 讓下一次跑測試自動重建。Baseline 失準若不是來自設計變動，先確認 snapshot 跑在 iPhone 17 iOS 27.2 模擬器且外觀是淺色，以及會讀時間依賴的 snapshot 型別是否標了 `@Suite(.dependencies(TestEnvironment.fixDateEnvironment))` 注入固定 `Date`、`TimeZone`、`Calendar`。
+
+### 重開模擬器
+
+模擬器長時間連續跑後可能進入異常狀態 (例如轉向測試失敗且 App 視窗維持直向)，先重開模擬器再重跑，重開後仍失敗才是真問題。`mobilebuildmcp` 沒有關機指令，做法是先開啟 Device Hub 再結束它 (結束時會把模擬器全部關機)，再開機 (Device Hub 的 App 名稱是 `DeviceHub`)：
+
+```bash
+# 開啟 Device Hub
+mobilebuildmcp simulator-management open
+
+# 結束 Device Hub，模擬器會全部關機
+osascript -e 'tell application "DeviceHub" to quit'
+
+# 開機
+mobilebuildmcp simulator-management boot
+```
+
+### 模擬器硬體鍵盤狀態
+
+模擬器處於硬體鍵盤狀態時軟體鍵盤不出現：數字欄的 `Keyboard` 只剩全寬、高約 64 的工具列，同樣會被判成浮動面板；文字欄與搜尋欄的 `Keyboard` 高度為 0。UI 測試的失敗訊息為「數字鍵盤未呈現，無法收起」、「數字鍵盤或 Popover 未能收起 (呈現方式：浮動數字面板)」或「點欄位左側後，未取得鍵盤焦點或鍵盤與數字 Popover 框線未穩定」。這屬於環境狀態，不用改測試 helper 或 App，依下列順序處理：
+
+1. 先在該台模擬器的 Safari 聚焦網址列：同樣沒有軟體鍵盤就確定是環境狀態。
+2. 先以 CLI 切換，不必先手動操作 Device Hub：`mobilebuildmcp simulator-management toggle-connect-hardware-keyboard --simulator-id <模擬器識別碼>`。這個指令需要輔助使用權限，回報成功也不一定生效。
+3. 沒有生效再到 Device Hub 的 Device 選單處理：Simulate Hardware Keyboard 有勾就取消，沒勾也先勾上再取消 (顯示未勾不代表已生效)；仍沒有鍵盤再切換軟體鍵盤 (`toggle-software-keyboard`)。
+4. 重開模擬器不會清除這個狀態；以 Safari 出現軟體鍵盤，且重跑 `OrderEditKeyboardDismissUITests` 通過判定已恢復。

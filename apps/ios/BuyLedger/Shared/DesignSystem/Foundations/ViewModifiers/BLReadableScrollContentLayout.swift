@@ -8,6 +8,10 @@
 import SwiftUI
 
 /// 依內容類型偏好限制捲動內容寬度的 `ViewModifier`，窄區沿用系統預設邊距
+///
+/// - Note: `ScrollView` 量到的 `size.width` 已扣水平安全區，計算置中邊距時不再扣 `safeAreaInsets`
+/// - Note: `.scrollContent` 邊距與列本身的 `listRowInsets` 控制不同層級，設定閱讀上限時保留列內距，並把列限制在安全區內
+/// - Note: 邊距計算以純函式測試，實際列位置以 live UI 幾何量測確認
 struct BLReadableScrollContentLayout {
 
     // MARK: - Properties

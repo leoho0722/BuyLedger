@@ -36,7 +36,7 @@ enum DesignSystemSourcePatterns {
     /// 規則十：以 `languageCode` 推導語言的寫法
     static let languageDerivationPattern = makePattern(#"\blanguageCode\s*\?\s*\.\s*identifier"#)
 
-    /// 規則十一：尺寸分類的引用，掃描範圍與限制見規則十一測試
+    /// 規則十一：尺寸分類的引用，掃描範圍與限制見 `DesignSystemSourceScanner.sizeClassViolations(in:)`
     static let sizeClassReferencePattern = makePattern(#"\b(?:horizontal|vertical)SizeClass\b"#)
 
     /// 規則五：從原始分量建構色彩的寫法

@@ -15,25 +15,18 @@ paths:
 ## 結構
 
 - **Design System 放 `Shared/DesignSystem/`**：`Foundations/` 放 token、modifier 與語意模型，`Components/` 放可視元件並依類別分子資料夾。
-- **一個主要元件一個檔，檔名對應型別名** (`BLBarChart.swift`)，不建立涵括多個元件的大檔 (`BLCharts.swift`)。
-    - 只服務單一元件的小型 enum 或 extension 可同檔；開始跨元件重用或變大時拆出。
-- **每個可視元件都有自己的 `#Preview`**：binding 用 `.constant(...)`，資料用小型 sample data。
-- **調整結構或元件後 iPhone 與 iPad 各 build 一次**，確認 file system synchronized groups 拾取了新增、搬移、刪除的檔案。
 - **可重用的 `ViewModifier` 各自一檔，放 `Shared/DesignSystem/Foundations/ViewModifiers/`**。
 - **零呼叫點的元件直接刪除**：留在 Design System 目錄等同背書為標準作法。
 - **元件上移到 `Shared/DesignSystem/` 須同時滿足三條件**：不綁 store、以 closure 與呼叫端溝通、不依賴任何 Feature 型別；任一不滿足就留在 feature 底下，即使被多個 feature 呼叫。
     - 帶領域詞彙不構成上移理由 (`PaymentMethodEditorSheet` 以布林旗標參數化才得以上移)；每個新元件都逐條核對三條件。
-- **與特定元件耦合的 extension 留在元件檔**：`blCardShadow()`／`blTextStyle()` 與其 `ViewModifier` 同檔，`ButtonStyle where Self == BLButtonStyle` 的工廠留在 `BLButtonStyle.swift`。
-    - 可獨立重用的通用 extension 才抽出，依 kit 放 `Core/Extensions/`，一型一檔 `<型別>+Extensions.swift`。
+- **與特定元件耦合的 extension 留在元件檔** (kit「放 `Core/Extensions/`」的例外)：`blCardShadow()`／`blTextStyle()` 與其 `ViewModifier` 同檔，`ButtonStyle where Self == BLButtonStyle` 的工廠留在 `BLButtonStyle.swift`；可獨立重用的通用 extension 才依 kit 抽出。
 
 ## 單一來源
 
 - **必須對齊的尺寸由單一來源推導，不各自寫死** (`BLListMetrics.dividerInset` 由 `avatarSize` 推導)：各自寫死會在一方改動時默默錯開。
-- **給畫面顯示的格式化依 kit 寫成 `FormatStyle`，畫面以 `Text(_:format:)`／`formatted(_:)` 套用，不寫格式化 helper**：
+- **給畫面顯示的格式化依 kit 寫成 `FormatStyle`** (放置依 kit `project-structure.md`「Formatters」；DesignSystem 不用 Core 的樣式與存取子，`LayerBoundaryTests` 守門)，以下是專案差異：
     - 系統樣式在使用處寫完整的鏈並明確帶 `.locale(locale)`，或用 `Date.FormatStyle(date:time:locale:calendar:timeZone:)`；另設 `calendar`、時區時先以含 `locale` 的鏈建立再設屬性，不另寫一行 `style.locale = locale`。`DisplayFormatLocaleScanTests` 守門，例外只有輸入欄的數字格式與三個圖表座標軸。
-    - 共用的系統樣式設定由 `Core/Extensions/FormatStyle+Extensions.swift` 的 `twd(locale:)`、`percentUpToOneFractionDigit(locale:)` 提供；新增存取子的條件依 kit (至少兩個能依賴 Core 的型別使用同一組設定)。
-    - 自訂樣式依 kit「Formatters」放置：只用 Core 看得到的型別、名稱不帶業務名詞放 `Core/Formatters/`，用到 Feature 型別或離不開業務名詞放該 Feature 的 `Presentation/Formatting/`。`locale`、`calendar`、`now` 由 init 傳入、不給預設值 (專案禁止讀 `Locale.current` 等，優先於 kit 樣板)；存取子名稱是型別名去掉 `FormatStyle` 的小駝峰。
-    - Design System 元件不使用 `Core/Formatters` 的樣式與 `Core/Extensions` 的格式存取子，寫完整的系統鏈 (參考 `BLProgressView`)：DesignSystem 日後抽成 package 時不依賴 Core。`LayerBoundaryTests` 以推導的樣式型別名與存取子名稱守門。
+    - 自訂樣式的 `locale`、`calendar`、`now` 由 init 傳入、不給預設值 (專案禁止讀 `Locale.current` 等，優先於 kit `file-templates.md`「core/FormatStyle.swift」的「給預設值」)；存取子名稱是型別名去掉 `FormatStyle` 的小駝峰。
     - 兩種短日期格式不同、不可合併：月日數字 `.month(.defaultDigits).day(.defaultDigits)` (客戶、訂單) 與縮寫月份 `.month(.abbreviated).day()` (開團詳情)。
 - **字級一律走 `BLTypographyStyle` token**：View 用 `.blTextStyle(_:)`，需要 `Font` 值才用 `BLTypographyStyle.<case>.font`，不手寫 `.font(.footnote)` 等字面值。
     - token 沒內建的字重用 `BLTypographyStyle.<case>.font.weight(_:)` 組合。
@@ -41,17 +34,10 @@ paths:
     - `.bold()` 與 `.weight(.bold)` 的 snapshot 光柵化結果不同，收斂時沿用原寫法，兩者不可互換。
     - 隨元件尺寸等比縮放的字級 (`BLAvatar` 縮寫、`@ScaledMetric` 驅動的數字) 維持 `.font(.system(size:))`。
 - **版面不以全 App 尺寸分類政策判定**：各功能依自身可用區域與環境調整 (閱讀寬度見下方)，不建立全域的 compact／regular 分類；根導覽的分頁列與側邊欄由原生 `TabView` 決定。
-    - `DesignSystemSourceScanner` 的尺寸分類器 (規則十一) 不掃 production，只由詞法案例測試 (`sizeClassViolations_規格範例表各列_分類結果符合預期`) 使用；詞法保證只涵蓋剝除器建模的形式：`//` 行註解、非巢狀的 `/* … */` 區塊註解、單行與多行一般字串。字串內插、原始字串與擴充分隔符號 (`#"…"#`)、正規表示式字面值、巢狀區塊註解在保證範圍外，遇到這些形式時人工複核。
     - split view 的欄位可能回報與視窗不同的尺寸分類 (例如 content 欄的水平分類為 compact)，不以欄位的尺寸分類推導版面。
 - **閱讀寬度依容器選修飾**：`ScrollView`／`List`／`Form` 這類捲動容器用 `blReadableScrollContent(_:)` (以 `contentMargins` 限寬)，非捲動的內容區塊用 `blReadableContent(_:)`；不包整個 `NavigationSplitView` 或導覽列。
     - 閱讀寬度修飾跨越上限時只能更新可選邊距，不得切換 view 結構；避免重建容器與其內部焦點、`@State` 或捲動位置。
-    - `ScrollView` 的置中邊距計算：
-        - `size.width` 已扣水平安全區。
-        - `.scrollContent` 邊距再加在安全區之後；計算置中邊距時不再扣 `safeAreaInsets`。
-    - `List`／`Form` 的安全區處理：
-        - 必須直接對 `List`／`Form` 值呼叫專用 overload；若先接上其他修飾並把值轉成一般 `View`，會改選一般 overload。
-        - `.scrollContent` 的左右閱讀邊距分別設定 `.leading` 與 `.trailing`，各自納入對應的幾何安全區；純函式測試邊距計算，實際列位置以 live UI 幾何量測確認。
-    - `.scrollContent` 邊距與列本身的 `listRowInsets` 各自控制不同層級；設定閱讀上限時保留列內距，並把列限制在安全區內。
+    - `List`／`Form` 必須直接對其值呼叫專用 overload；若先接上其他修飾並把值轉成一般 `View`，會改選一般 overload。
     - 例外：內容本身已用 `GeometryReader` 給明確寬度的捲動畫面 (訂單詳情 `OrderDetailContentView`) 只把上限換成 `BLReadableContentType` 的對應值，不再疊加 `blReadableScrollContent`：兩套限寬各自量測容易分歧，拿掉明確寬度又會改變內部圖表收到的尺寸。
 - **清單列要呈現共用卡片外觀時用 `BLCardRowBackground`／`BLCardRowPosition` 逐列給背景** (`listRowBackground`＋`cardRowInsets`)，不把多列包進一張 `BLCard`。分組標題列另設 `.environment(\.defaultMinListRowHeight, 0)` 的清單才不會被最小列高撐高。
 
@@ -72,13 +58,13 @@ paths:
     - 具名色彩資源缺失時 SwiftUI 會靜默回退系統預設色：新增 Color Set 與引用它的程式碼同批合入，並逐一目視確認顏色。
     - 旁有文字標籤的圖形 (如膠囊色點) 屬裝飾，豁免 3:1 並標 `.accessibilityHidden(true)`；3:1 只約束單獨承載意義的圖形。
 - **訂單狀態色由 `OrderStatus.tone` 統一映射到 `BLTone`**：依狀態的語意選色，畫面再依背景取對應色彩軌道。
-    - 呼叫端不內嵌狀態到顏色的映射；新增訂單狀態時窮舉 switch 會逼出色調指派。
+    - 呼叫端不內嵌狀態到顏色的映射。
 - **資料型別帶語意色調與方向，不持有 `Color`，由畫面換算色彩**：如 `InsightsCostSegment.tone`、走勢方向 `BLTrend` (`init(delta:)` 依差值正負判定)；綠、紅、三級文字色等換算留在畫面的 Private Method。
 - **`Shared/DesignSystem/` 不得引用 `Core/Domain/` 的領域型別，也不得 import `ComposableArchitecture`**：領域值由呼叫端轉成 primitive 或 Design System 自有型別，架構框架的依賴容器只留在 Feature 層。
-    - `LayerBoundaryTests` 掃描 `Shared/DesignSystem/` 與 `Core/Domain/` 全部檔案的宣告清單，並以 mutation test 驗證兩條分層規則會轉紅；TCA import 比對必須涵蓋前置 attribute、限定 import 與子符號。
-- **幣別顯示名稱一律用 `CurrencyNameFormatStyle`，Foundation 查表只在 `CurrencyDisplayName`**：`DesignSystemSourceScanTests` 掃描完整 production root，allowlist 僅為 `Shared/Localization/CurrencyDisplayName.swift`，避免任何 Feature 或其他 Shared 模組重新建立查表；選擇器的標題與搜尋補充文字由 `CurrencyDisplayName.optionLabeling(locale:)` 提供。
-- **語言判斷只能由 `AppLanguage(locale:)` 提供**：`DesignSystemSourceScanTests` 同樣掃描完整 production root，allowlist 僅為 `Shared/Localization/AppLanguage.swift`；畫面不得自行以 `languageCode?.identifier` 比對 locale，否則兩個畫面的語言判斷不一致時沒有任何測試會偵測到。
-- **彩底 hero 卡一律用 `.blHeroCardBackground()`**，不以系統色自組漸層，也不在其他地方讀取 `BLHeroGradientStart`／`End` 資源 (由 `BLHeroCardBackground.gradientColors` 直接讀這兩個 asset)。
+    - `LayerBoundaryTests` 守門 (TCA import 的比對範圍見 `LayerBoundaryPatterns.composableArchitectureImportPattern` 的 doc comment)。
+- **幣別顯示名稱一律用 `CurrencyNameFormatStyle`，Foundation 查表只在 `CurrencyDisplayName`**：避免其他模組重新建立查表；選擇器的標題與搜尋補充文字由 `CurrencyDisplayName.optionLabeling(locale:)` 提供。
+- **語言判斷只能由 `AppLanguage(locale:)` 提供**：畫面不得自行以 `languageCode?.identifier` 比對 locale，否則兩個畫面的語言判斷不一致時沒有任何測試會偵測到。
+- **彩底 hero 卡一律用 `.blHeroCardBackground()`，不以系統色自組漸層，也不在其他地方讀取 `BLHeroGradientStart`／`End` 資源**：漸層端點 (`BLHeroCardBackground.gradientColors`) 由 `ContrastComplianceTests` 以白字對比把關，自組或另讀都會繞過這組受測色。
     - hero 卡文字固定 `.foregroundStyle(.white)` 是刻意例外 (疊在受測漸層上取得最高對比)。
     - `BLHeroGradientStart`／`End` 沒有 High Contrast 變體，新增依賴此漸層的畫面時留意。
 - **層級用字重與字級表達，呼叫端不得用不透明度自訂降階**：色盤內為達到本專案 4.5:1 文字對比地板而定義的單一次要文字色是例外；實測顯示系統 `secondaryLabel` 在淺色外觀下未達該門檻，因此 `.blSecondaryLabel` 保留 `.opacity(0.6)`。
@@ -93,11 +79,10 @@ paths:
     - 自訂外觀走樣式擴充點：`ProgressViewStyle` (`BLProgressViewStyle`)、`ButtonStyle` (`BLButtonStyle`)。
     - 進度一律 `ProgressView` + `BLProgressViewStyle`，不用 `GeometryReader` 疊形狀模擬；彩底上以 `track` 參數指定軌道色。
     - 帶標題的進度列由 `BLProgressView` 自行排版標題與目前值，系統 `ProgressView(value:)` 只套 `BLProgressViewStyle` 畫進度條：進度語意留在系統元件；不在 `ProgressViewStyle` 內以 `configuration.label`／`currentValueLabel` 畫文字，整批 snapshot 的離屏渲染會偶發漏畫那段文字。
-    - 系統搜尋欄一律透過 `.blSearchable(text:prompt:)` 套用，它內含 `.searchable(placement: .navigationBarDrawer(displayMode: .always))` 並處理聚焦游標；設定頁值選擇列用 `NavigationLink` + `LabeledContent` + `OptionPickerSheet(isEmbedded: true)`。
-- **文字與數字輸入欄一律用 `BLTextField`／`BLNumberField`，不直接宣告 `TextField(`**：聚焦時的游標與清空由元件集中處理，數字欄聚焦即清空草稿，文字欄游標放在既有文字尾端，各畫面自行實作會漏掉其中一項。
+    - 系統搜尋欄一律透過 `.blSearchable(text:prompt:)` 套用 (行為見 `BLSearchableModifier` 的 doc comment)；設定頁值選擇列用 `NavigationLink` + `LabeledContent` + `OptionPickerSheet(isEmbedded: true)`。
+- **文字與數字輸入欄一律用 `BLTextField`／`BLNumberField`，不直接宣告 `TextField(`** (`InputFieldConventionScanTests` 守門)：聚焦時的游標與清空由元件集中處理，數字欄聚焦即清空草稿，文字欄游標放在既有文字尾端，各畫面自行實作會漏掉其中一項。
     - 允許直接宣告的只有兩個元件本身、`OptionPickerAddSection` (alert 內的輸入欄，alert 只接受原生控制項) 與 Preview 示範；`.searchable` 不經這兩個元件，由 `.blSearchable` 處理，列表內一般輸入欄形式的搜尋 (類別搜尋) 仍用 `BLTextField`。
     - `searchable`、`searchFocused`、`searchSelection` 只出現在 `BLSearchableModifier`：呼叫端另掛焦點或選取會繞過它的游標追蹤，由 `InputFieldConventionScanTests` 守門。
-    - `InputFieldConventionScanTests` 掃描正式原始碼守門，違規會列出檔案與行號。
 - **含工具列 `.borderedProminent` 按鈕的畫面，snapshot 測試改用 `.image(drawHierarchyInKeyWindow: true)`**：離屏渲染會整張變黑，實際執行正常 (參考 `paymentMethodEditorSheet_新增付款方式_顯示空白表單`)。
 - **破壞性用 `Button(role: .destructive)` 表達**，`BLButtonStyle` 不提供破壞性變體。
     - 例外：`swipeActions` 內只開啟確認對話框的刪除鈕用一般 `Button` 加 `.tint(.blRed)` (參考 `LookupItemList`)：iPadOS 27 點下 destructive 角色的滑動鈕會先移除列，確認刪除後資料再刪一次，清單列數不符而閃退；破壞性語意由確認對話框承擔。

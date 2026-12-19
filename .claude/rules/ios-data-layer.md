@@ -19,41 +19,41 @@ paths:
 ## 訂單寫入
 
 - **建立與更新分兩個入口**：`OrderService.createOrder` 遇到同編號資料列拋 `OrderError.identifierCollision` 且不寫入；`saveOrder` 才是 upsert。
-    - 表單驗證通過後送 `delegate(.saveRequested)`，容器轉給 `OrderWritesFeature`，採用 `OrderDraft.resolveWriteResult` 算出的意圖呼叫 `createOrder`／`saveOrder`，不自行以 `editState.original == nil` 重算：兩者在並行刪除或詳情堆疊過期時會分歧，撞號會退回靜默覆寫。
+    - 容器轉給 `OrderWritesFeature` 後，採用 `OrderDraft.resolveWriteResult` 算出的意圖呼叫 `createOrder`／`saveOrder`，不自行以 `editState.original == nil` 重算：兩者在並行刪除或詳情堆疊過期時會分歧，撞號會退回靜默覆寫。
 - **每次讀寫都經 `BuyLedgerDatabase.read`／`write` 取得一次性 `ModelContext`；`write` 成功只呼叫一次 `save()`，closure 拋錯或 `save()` 失敗就丟棄該 context，不呼叫 `rollback()`**：長命 context 在 save 失敗後，即使 `rollback()` 讓 `hasChanges` 變回 `false`，model 實例仍留著改過的值或刪除標記，之後對同一筆資料的寫入會把殘留帶進 store。
     - Service 不持有跨呼叫的 `ModelContext`／`ModelContainer`，closure 內只回傳 `Sendable` 的 domain 值，不回傳 `@Model`。
     - 一次性 context 建立後設 `autosaveEnabled = false`，不可移除：`TestStore` 的 main serial executor 讓 `write` 跑在主執行緒，存檔失敗而被丟棄的 context 會被 SwiftData 反覆重存 (`Code=1560`)，撞上同一 process 內遷移測試的容器而整個測試 process 崩潰。
     - closure 是同步的，網路、行事曆、使用者確認等 `await` 步驟留在 Service 或 Feature，分成多次 `read`／`write`：`refreshIfStale`、付款方式更正 (確認前讀筆數、確認後寫入)、行事曆都不是單一交易。
-    - 改動 `BuyLedgerDatabase` 的 context 生命週期或錯誤處理後跑 `OrderServiceResidueTests` (刪除首次儲存失敗後重試、同 id 建立、同 id 更新三個情境) 與 `CampaignServiceTests` 的 `renameCampaign_訂單更新儲存失敗後_改名不帶入失敗欄位`。
+    - 改動 `BuyLedgerDatabase` 的 context 生命週期或錯誤處理後跑 `OrderServiceResidueTests` 與 `CampaignServiceTests` 的 `renameCampaign_訂單更新儲存失敗後_改名不帶入失敗欄位`。
 - **資料表無唯一性約束 (CloudKit 限制)，「查撞號再插入」必須在同一個 `write` closure 內完成**：`BuyLedgerDatabase` 是 actor 且 closure 同步執行，其他寫入插不進查詢與插入之間；拆成兩次呼叫會讓同編號並發寫入各自查無、各自插入。
-    - live 只有一個 `BuyLedgerDatabase` 實例 (依賴快取只求值一次 `BuyLedgerDatabaseKey.liveValue`)，Service 內不另建；`OrderServiceTests.liveValue_連續解析兩次_取得同一資料庫實例()` 與 `OrderServiceConcurrencyTests.createOrder_並行建立相同識別值_只成功一筆其餘明確撞號()` 守門。
+    - live 只有一個 `BuyLedgerDatabase` 實例 (依賴快取只求值一次 `BuyLedgerDatabaseKey.liveValue`)，Service 內不另建；`OrderServiceTests` 與 `OrderServiceConcurrencyTests` 守門。
 - **`LedgerOrder.id` 存完整長度的隨機識別碼，不截短**；需要短碼顯示時用 `LedgerOrder.displayID`。
 - **`LedgerOrder` 是 immutable struct**：改欄位用 `rebuilt(...)` 只帶要改的欄位重建整筆 (參考 `renaming*`／`removingCampaign` 系列擴充方法)。
     - 新增 stored property 時同步補 `rebuilt` 的參數，並在 `LedgerOrderRebuildTests.makeOrder` 給非預設值：漏補時新欄位每次重建都靜默回到預設值，`makeOrder` 只用預設值時測試抓不到。
-    - 新欄位帶預設值時，另外檢查其他逐欄對映：`OrderDraft.makeOrder` 的新訂單分支 (直接呼叫 `LedgerOrder(...)`) 與既有訂單分支 (呼叫 `rebuilt(...)`)，以及 `OrderRecord` 的 `init(order:)`、`apply(_:)` 與 `toDomain`。這些地方漏傳照樣編得過：新訂單分支漏傳等於新訂單一律存成預設值，既有訂單分支漏傳則該欄位的編輯不會寫入，`apply(_:)` 漏寫則更新時新欄位不會落盤。
+    - 新欄位帶預設值時，以下逐欄對映漏傳照樣編得過，要逐一補上：`OrderDraft.makeOrder` 的新訂單分支 (`LedgerOrder(...)`) 與既有訂單分支 (`rebuilt(...)`)，以及 `OrderRecord` 的 `init(order:)`、`apply(_:)` 與 `toDomain`。
 - **照片位元組不隨訂單列常駐**：`OrderService.fetchOrders` 以 `propertiesToFetch` 排除 `photos` (回傳空陣列不代表沒有照片)，需要時用 `fetchOrderPhotos`；高頻的整表或多筆讀取路徑不得碰 `photos`。
-    - `OrderRecord` 新增欄位要同步加進共用清單 `OrderRecord.propertiesToFetchExcludingPhotos` (`OrderService.fetchOrders` 與費用項目改名改寫訂單共用)：漏加時讀回的值仍正確，但該欄位改在讀取後逐筆延遲載入，讀取效能無聲退化；`OrderServicePropertiesToFetchTests` 守門 (比對清單與 target 的 `OrderRecord` 屬性，並確認兩個呼叫端都引用共用清單)。
+    - `OrderRecord` 新增欄位要同步加進 `OrderRecord.propertiesToFetchExcludingPhotos`：漏加時讀回的值仍正確，讀取效能卻無聲退化 (`OrderServicePropertiesToFetchTests` 守門)。
     - `@Attribute(.externalStorage)` 對 `[Data]` 陣列不生效，不要依賴它。
 - **`OrderRecord.apply(_:)` 永不寫照片**：照片只在插入 (`OrderRecord.init(order:)`) 與 `saveOrderPersistingPhotos` 的顯式覆寫時落地；不要把 `photos` 併進 `apply(_:)`，否則漏改的路徑會讓照片消失。
 
 ## 跨檔不變式
 
-- **五種主檔 (訂單來源、商品類別、付款方式、對帳狀態、費用項目) 以 `@Shared(.lookupCatalog)` 的 `LookupCatalog` 為單一來源**，管理頁 CRUD 依種類分給管理 Feature：付款方式走 `PaymentMethodManagementFeature`，訂單來源走 `OrderSourceManagementFeature`，費用項目走 `FeeItemManagementFeature`，商品類別與對帳狀態走共用的 `LookupManagementFeature` (只接受窄型別 `LookupManagedKind`，建不出已有自己管理 Feature 的種類)。訂單來源的費用與接受的付款方式隨訂單來源一起讀寫。
+- **五種主檔 (訂單來源、商品類別、付款方式、對帳狀態、費用項目) 以 `@Shared(.lookupCatalog)` 的 `LookupCatalog` 為單一來源**，管理頁 CRUD 依種類分給 `Features/Lookups/` 的管理 Feature；商品類別與對帳狀態共用 `LookupManagementFeature` (只接受窄型別 `LookupManagedKind`，建不出已有自己管理 Feature 的種類)。訂單來源的費用與接受的付款方式隨訂單來源一起讀寫。
     - 目錄以 `LookupService.fetchCatalog` 單次讀取，讀取失敗的種類記在 `LookupCatalogReadResult.failedKinds` 並保留原值；每筆主檔寫入在同一個 `write` 結尾讀出完整目錄並回傳，呼叫端整份採用，`LookupCatalog` 沒有逐項更新函式：記憶體端不重做寫入規則 (撞名合併、旗標合併)，交易內讀不出完整目錄時整筆寫入失敗。
-    - 主檔目錄的寫入者只有 `Features/Lookups/` 內的 Feature (四個管理 Feature、`PaymentMethodCorrectionFeature`、`LookupCatalogFeature`)，其他功能 (含訂單端的 `OrdersFeature`、`OrderListFeature`) 以 `@SharedReader(.lookupCatalog)` 唯讀 (`ServiceOwnershipScanTests` 掃描 `Features/` 下 `Lookups` 以外的功能目錄，不得出現可寫入的 `Shared(.lookupCatalog)` 或 `Shared<LookupCatalog>`)。主檔目錄先讀再載入訂單、表單新增選項的流程與時點見 `ios-navigation.md`。
+    - 主檔目錄的寫入者只有 `Features/Lookups/` 內的 Feature，其他功能 (含訂單端) 以 `@SharedReader(.lookupCatalog)` 唯讀 (`ServiceOwnershipScanTests` 守門)。主檔目錄先讀再載入訂單、表單新增選項的流程與時點見 `ios-navigation.md`。
     - 表單已選訂單來源時，選擇器新增付款方式經 `LookupService.addAcceptedPaymentMethod` 在同一次 `database.write` 內寫入主檔與該訂單來源的接受清單；名稱已存在時只加入接受清單、保留主檔旗標，不以表單上的旗標覆寫。
-    - 持久層改名成功後，`LookupManagementFeature` 或 `OrderSourceManagementFeature` 送出 `.delegate(.itemRenamed)` (付款方式與費用項目的編輯不送這個 delegate，見下方「付款方式編輯是一次原子操作」與費用項目條目)，`MoreFeature` 帶上主檔種類轉成 `.delegate(.lookupItemRenamed(kind:rename:))`，Root 送 `.orders(.rootRequest(.cascade(.lookupItemRenamed(kind:rename:))))`；容器轉給 `OrderWritesFeature`，由 reducer 的 `applyCascade` 更新共用訂單 (請求型別是 `OrdersCascadeRequest`)，分派經 `LookupKind.isReferenced(by:name:)`／`LookupKind.renamingReference(in:from:to:)` 處理。
-    - 新增主檔種類時，編譯器只標出對種類窮舉的 switch：`LookupCatalogKind` (目錄的逐種類讀取與替換 (`LookupCatalogRecords.readItems`、`LookupCatalog.replaceItems`)、入口與管理畫面文字)，`LookupManagedKind` (`LookupCatalogRecords.renameItem`、`catalogKind`、`lookupKind`)，以及訂單會引用時 `LookupKind` 的窮舉 switch (訂單引用與改名 (`isReferenced`、`renamingReference`)、`LookupCatalogRecords.addItem`／`removeItem`、`LookupCatalog.names(for:)`，以及 Orders 端的新增選項 (`OrderEditOptions.applyAddition`、`OrderEditFeature.State.applyAddedOption`))。
-        - `MoreFeature.Entry` 與 `Path` 是手寫列舉，新種類不會被要求補 case；補上 case 之後，推入對照、標題、圖示與 identifier 由窮舉 switch 標出。
-        - 仍會靜默漏補的是 `MoreView.entryList` 手寫的入口列，以及 `MoreFeature.core` 的 `case .path: return .none` (新管理 Feature 的 delegate 沒有轉送時被吞掉)。
-        - 新種類要決定加進 `LookupManagedKind` 走共用管理，或另立管理 Feature (補 `MoreFeature.Path` case、分欄層宿主與 `MoreView` 的分派)。
+    - 持久層改名成功後由 Root 送 cascade，`OrderWritesFeature` 在 reducer 內以 `LookupKind.isReferenced(by:name:)`／`renamingReference(in:from:to:)` 更新共用訂單；付款方式與費用項目的編輯不走這條 (見下方「付款方式編輯是一次原子操作」與費用項目條目)。
+    - 新增主檔種類時，對 `LookupCatalogKind`、`LookupManagedKind` 與 (訂單會引用時) `LookupKind` 窮舉的 switch 由編譯器標出；以下是編譯器不會提醒的部分：
+        - `MoreFeature.Entry` 與 `Path` 是手寫列舉，新種類不會被要求補 case。
+        - `MoreView.entryList` 手寫的入口列，以及 `MoreFeature.core` 的 `case .path: return .none` (新管理 Feature 的 delegate 沒有轉送時被吞掉)。
+    - 新種類要決定加進 `LookupManagedKind` 走共用管理，或另立管理 Feature (補 `MoreFeature.Path` case、分欄層宿主與 `MoreView` 的分派)。
     - 入口與管理畫面的文字由 `LookupCatalogKind` 提供，`LookupKind` 只留訂單引用與改名的對映。
     - 共享範圍為主檔目錄 (`.lookupCatalog`)、幣別清單 (`.currencyCodes`)、訂單與開團容器的無鍵資料及載入狀態、`MoreFeature.State.orders` 與 `MoreFeature.State.ordersLoadState` 投影；其他跨 feature 狀態 (總覽與分析的訂單、開團與載入狀態，偏好等) 由 Root 以 `onChange` 投影成副本，跨 feature 意圖以 delegate 交給 Root，擴用前先確認需要共用引用。
     - 開團與訂單資料的投影寫入規則 (誰能寫、不外傳可寫引用、不重綁 projected reference、`$orders` 只能作為 `SharedReader(` 的引數) 由 `Guards/ProjectionWriteBoundary/` 的 `ProjectionWriteBoundary*Tests` 守門。
     - 投影判準：Root 的投影目的地是推入或呈現時才建立的元素、且顯示期間要跟著更新時，才用宿主持有的無鍵 `@Shared` 加元素的 `SharedReader`；常駐的子 State (總覽、分析) 用副本。新增這類投影時在 `ProjectionWriteBoundaryScanner.sharedProjections` 加一列，並把屬性名列進宿主在 `projectionOwners` 的 `properties`，否則守門不涵蓋。
     - 宿主已因推入的元素持有共用引用時，同一宿主下的常駐子層讀同一份 `SharedReader`，不另存副本 (例如 `CampaignListFeature.State.orders`)。
     - `NameLookupRecordProtocol` 協定遵循放各記錄檔尾端的 extension，不碰型別主體：主體變動會改變 SwiftData 指紋、破壞 migration。
-- **開團資料以 `CampaignFeature.State` 的無鍵 `@Shared` 為來源**：`campaigns`、`orders` (訂單投影)、`reminderLinks`、`isShowingUnpaidOnly` 四份，建立容器時同時指派給自己與各子 Feature 的 State，父子共用同一份引用。
+- **開團資料以 `CampaignFeature.State` 的無鍵 `@Shared` 為來源**：建立容器時同時指派給自己與各子 Feature 的 State，父子共用同一份引用。
     - 子 Feature 的 `init` 對唯讀資料只接 `SharedReader`，由父層以 `SharedReader(_:)` 轉換後傳入：`SharedReader` 沒有 setter 與 `withLock`，列表與詳情在編譯期就無法寫入投影與連結。
     - 開團與「更多」的訂單投影僅由 Root 以 `state.campaigns.$orders.withLock` 與 `state.more.$orders.withLock` 寫入，不能當成訂單資料來源；`Features/Campaigns/` 與 `Features/More/` 內投影的 `$orders` 只能作為 `SharedReader(` 的引數。
     - `MoreFeature.State.orders` 是同型的投影，推入客戶頁時以 `SharedReader(state.$orders)` 傳入。`MoreFeature.State.ordersLoadState` 同樣只由 Root 寫入，推入客戶頁時以 `SharedReader(state.$ordersLoadState)` 傳入；它不是載入狀態的來源，「更多」內不得寫入。
@@ -72,11 +72,11 @@ paths:
     - 只更新既有訂單、不插入；交易內選取到零筆訂單時只更新主檔。
     - `PaymentMethodCorrectionFeature` 旗標有變時先以 `countOrders` 讀筆數，確認後才呼叫 `applyPaymentMethodEdit`；兩者之間若另有訂單寫入，確認筆數可能與實際重算的筆數不同，寫入一律以資料庫當下的訂單為準。
     - 取消確認時主檔旗標也不套用；零筆受影響或旗標未變的純改名不出現確認。
-    - 資料流：`PaymentMethodCorrectionFeature` 讀筆數並要求必要確認 → `LookupService.applyPaymentMethodEdit` 原子寫入並回傳訂單與完整目錄 → `PaymentMethodCorrectionFeature` 整份採用目錄並送 `.delegate(.edited(plan))` → `PaymentMethodManagementFeature` 原樣轉送 `paymentMethodEdited` delegate → `MoreFeature` 原樣轉送 → Root 送 `.orders(.rootRequest(.storedOrdersApply(plan.affectedOrders)))` → 容器轉給 `OrderWritesFeature` 在 reducer 內處理 `storedOrdersApplyRequested`，原樣替換現存訂單 (編號重複時以後者為準)，不重算旗標、不重複落盤、不加回等待期間被刪除的訂單；改動時一併檢查這些型別。
-    - 付款方式編輯成功不走 `.delegate(.itemRenamed)`：旗標是權威覆寫，語意與更名 cascade 不同。
-    - 費用項目改名與合併走同一條替換請求：`LookupService.updateFeeItem` 在同一筆交易內改寫訂單來源設定與訂單的費用清單 (同一張訂單出現同名費用時合成)，回傳 `FeeItemWriteResult` (完整目錄與 `affectedOrders`) → `FeeItemManagementFeature` 整份採用目錄並送 `.delegate(.feeItemOrdersRewritten(orders))` → `MoreFeature` 原樣轉送 → Root 送同一個 `.orders(.rootRequest(.storedOrdersApply(orders)))`；Root 與 `OrderWritesFeature` 不重做合成規則。刪除 (費用項目、付款方式、訂單來源) 不改寫記憶體內的訂單。
+    - 寫入結果經管理 Feature、`MoreFeature` 與 Root 原樣轉送成 `storedOrdersApply` 請求，由 `OrderWritesFeature` 在 reducer 內原樣替換現存訂單 (編號重複時以後者為準)，不重算旗標、不重複落盤、不加回等待期間被刪除的訂單。
+    - 付款方式編輯成功不走更名 cascade：旗標是權威覆寫，語意不同。
+    - 費用項目改名與合併走同一條替換請求：`LookupService.updateFeeItem` 在同一筆交易內改寫訂單來源設定與訂單的費用清單 (同一張訂單出現同名費用時合成)，結果同樣送進 `storedOrdersApply`；Root 與 `OrderWritesFeature` 不重做合成規則。刪除 (費用項目、付款方式、訂單來源) 不改寫記憶體內的訂單。
 - **開團刪除在單一 `database.write` 交易內完成**：`CampaignService.removeCampaign` 移除 `CampaignRecord`、剝除所有訂單 `campaignNames` 中的該名稱、移除 `CampaignReminderRecord`，最後單次 `save()`，並回傳被移除提醒連結的行事曆事件 id。
-    - 資料流：`CampaignWritesFeature` 收到刪除結果才更新共用開團並送 `delegate(.deleted)` → `CampaignFeature` 移除該開團的詳情，再送 `delegate(.campaignDeleted)` 與 `.reminder(.campaignRemoved)` → Root 送 `.orders(.rootRequest(.cascade(.campaignDeleted(name))))` → 容器轉給 `OrderWritesFeature` 在 reducer 內調整共用訂單；改動時一併檢查這些型別。開團改名由 `CampaignService.renameCampaign` 在同一筆交易內更新開團與訂單的 `campaignNames`，`CampaignFeature` 送 `delegate(.campaignRenamed)` 後 Root 只送 cascade 同步記憶體內的訂單。
+    - `CampaignWritesFeature` 收到刪除結果才更新共用開團，訂單端由 Root 送 cascade，`OrderWritesFeature` 在 reducer 內調整共用訂單。開團改名由 `CampaignService.renameCampaign` 在同一筆交易內更新開團與訂單的 `campaignNames`，Root 只送 cascade 同步記憶體內的訂單。
 - **開團是否已收單一律呼叫 `Campaign.evaluatingAutoClose(asOf:calendar:)`** (`CampaignLoadFeature` 載入與 `OrdersFeature.State.makeEditOptions` 建構表單選項共用)，不各寫日期比對。
     - 結單日當天仍進行中，隔天 00:00 才轉已收單。
     - `asOf`／`calendar` 吃 reducer 注入的 `date.now`／`calendar`。
@@ -95,7 +95,7 @@ paths:
     - 凍結後檢查在該版本 context 內執行的遷移程式 (`BuyLedgerMigrationPlan.stages` 的 closure 與 `Core/Persistence/Database/` 的遷移專用 Records)，對該型別的引用改成該版本的 shadow：只用到型別名稱的引用 (`FetchDescriptor<X>`、`X(name:)`) 改形狀後照樣編得過，形狀守門也不檢查這裡。
     - shadow 的 doc 寫明凍結原因，並註明 runtime 不讀寫 (或勿新增讀寫)，不保留已移除機制的描述。
     - shadow 不以 domain 型別建立 (V16 至 V18 的 `OrderRecord` shadow 都以原始值初始化，不接 `LedgerOrder`)：domain 型別之後增刪欄位時，凍結的 shadow 不必跟著改。
-- **保留版本的形狀由 `SchemaShapeGuardTests` 以字面值鎖住** (屬性名稱、型別、optional、屬性選項、屬性預設值、`indices`、`uniquenessConstraints` 與 `entityVersionHashesByName`)：轉紅代表某個保留版本的指紋變了，改回原形狀或先凍結 shadow，不改字面值；只有新增版本時才為該版本補一組字面值。
+- **保留版本的形狀由 `SchemaShapeGuardTests` 以字面值鎖住**：轉紅代表某個保留版本的指紋變了，改回原形狀或先凍結 shadow，不改字面值；只有新增版本時才為該版本補一組字面值。
 - **遷移方式依改動類型選擇**：
     - 加欄位、加表、丟棄零列 entity、加索引 (`#Index`) → `.lightweight`。
     - 改欄位名 → `@Attribute(originalName:)` (lightweight，底層欄位名不變)。計畫內已沒有執行欄位改名的階段，下次使用先以落地 store 測試確認；V16 至 V18 的 `OrderRecord` shadow 與 top-level `OrderRecord` 的 `originalName: "verificationStatus"` 屬於凍結形狀 (`SchemaShapeGuardTests` 的字面值鎖住)，不是殘留，不可刪。
@@ -111,7 +111,7 @@ paths:
     - 並存版本的編號：在鏈尾新增時取下一個整數 (V18 即是)；只有要補插在已發布的整數版本之間時才用次版號，型別名不用底線。
     - 並存版本與移除舊形式的版本同一次發版，沒有 App 停在並存版本：補值至少在離開階段的 `willMigrate` 做一次；進入階段也回填時，離開階段的「未完成」判定只在並存版本不單獨發版時成立。
     - 並存版本要單獨發版、讓 App 停在並存版本執行的作法沒有實例：只補缺會把使用者在並存版本刪掉的值補回來，動手前先決定怎麼分辨「還沒搬」與「使用者改掉或刪掉」，以及停留期間的寫入以新舊哪一邊為準。
-    - 費率遷移是現存實例 (V18 並存、V19 移除)：V18 同時持有舊費率欄位與費用項目，V18 與 V19 同一次發版，沒有發行版以 V18 為 target。V18 在開發期間是 target，所以 V17 → V18 也回填，回填只補沒有費用項目的訂單與訂單來源；V18 → V19 在移除舊費率欄位前先以仍在資料庫的費率補完中斷的回填，「未完成」以「沒有任何費用項目」判定。
+    - 費率遷移是現存實例 (V18 並存、V19 移除，同一次發版)：V18 → V19 在移除舊費率欄位前，先以仍在資料庫的費率補完中斷的回填，「未完成」以「沒有任何費用項目」判定。
 - **加索引不需凍結 shadow，但證據只涵蓋「單一 `String` 欄位的單欄 `#Index`、不拉新版本」** (`SchemaMigrationTests.init_同版本schema加單欄索引_直接開啟並保留資料()`)：複合索引、非 `String` 欄位、伴隨拉新版本的索引調整要另補落地 store 測試。
     - 「store 開得起來」不能證明指紋沒變：SwiftData 會為未登記的改動自動推導輕量遷移。
     - `OrderRecord` 現有的 `Date` 欄位索引超出上述證據，由 `SchemaMigrationTests` 的兩條落地 store 遷移測試守住。

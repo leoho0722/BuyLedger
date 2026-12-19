@@ -107,6 +107,9 @@ extension BLUITestHarness {
     ///   - setAnimationsEnabled: 設定動畫開關的函式，正式路徑傳入 `UIView.setAnimationsEnabled`
     /// - Note: 介面變化後 XCTest 的閒置等待可能一直逾時，關閉動畫可避免
     /// - Note: 保留參數供驗證呈現競態的測試使用，這類競態只發生在動畫期間
+    /// - Note: 升級 Xcode 或 iPad 模擬器執行環境時重新確認是否仍需關閉：暫時拿掉本方法的呼叫，
+    ///   跑一次 iPad 完整 UI 回歸，`App animations complete notification not received`
+    ///   為 0 次且全部通過才可移除
     static func applyViewAnimationPolicy(
         for configuration: BLUITestConfiguration,
         setAnimationsEnabled: (Bool) -> Void

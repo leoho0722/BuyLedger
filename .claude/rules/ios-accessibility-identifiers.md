@@ -27,5 +27,5 @@ App 端加 identifier 與 UI 測試定位兩端共用的規則；XCUITest 的查
     - `LabeledContent` 的內建 value 讀不到，要顯式加 `.accessibilityElement(children: .combine)` + `.accessibilityValue(...)`。
 - **`Menu` 的 identifier 掛在 `Menu` 本身，不是 label 內的 `Label`**：選單項目掛在各 `Button`。
 - **分段控制項的 identifier 掛在 `Picker`**：選項不另掛，UI 測試依宣告順序取。
-- **數字鍵盤完成鍵一律掛 `Common.keyboardDoneButton`**。
+- **數字鍵盤完成鍵掛 `Common.keyboardDoneButton`**：UI 測試的 `dismissNumericKeyboard` 以它找完成鍵，換成其他 identifier 會讓收鍵盤失敗。
 - **原生根分頁由 `RootNavigationLayout` 在每個 `Tab` 上掛 `BLAccessibilityID.Root.tab(_:)`**：分頁列與側邊欄共用同一組 identifier。
