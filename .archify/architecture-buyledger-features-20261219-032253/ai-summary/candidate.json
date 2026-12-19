@@ -1,0 +1,367 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "BuyLedger · AISummary 串流摘要架構",
+    "locale": "zh-TW",
+    "output": ".archify/architecture-buyledger-features-20261219-032253/ai-summary/ai-summary.html",
+    "quality_profile": "showcase",
+    "repository": {
+      "url": "https://github.com/leoho0722/BuyLedger.git",
+      "revision": "8896461ef849c83f0113510f949e1e00642ee020",
+      "link_mode": "web"
+    }
+  },
+  "layout": {
+    "mode": "grid",
+    "origin": [
+      40,
+      40
+    ],
+    "cols": 3,
+    "gapX": 160,
+    "gapY": 70,
+    "cellW": 230,
+    "cellH": 64
+  },
+  "components": [
+    {
+      "id": "root",
+      "type": "backend",
+      "label": "RootFeature",
+      "sublabel": "同步 AI 開關、供應商與模型",
+      "sources": [
+        {
+          "path": "apps/ios/BuyLedger/Features/App/Presentation/Root/RootFeature.swift",
+          "line": 230,
+          "end_line": 241,
+          "label": "偏好同步 AI 設定"
+        },
+        {
+          "path": "apps/ios/BuyLedger/Features/App/Presentation/Root/RootFeature.swift",
+          "line": 367,
+          "end_line": 369,
+          "label": "前往 AI 設定"
+        }
+      ],
+      "row": 0,
+      "col": 0,
+      "size": [
+        230,
+        64
+      ]
+    },
+    {
+      "id": "orders",
+      "type": "backend",
+      "label": "OrdersFeature",
+      "sublabel": "已啟用才開 sheet，組出提示",
+      "sources": [
+        {
+          "path": "apps/ios/BuyLedger/Features/Orders/Presentation/Root/OrdersFeature.swift",
+          "line": 268,
+          "end_line": 280,
+          "label": "啟用判斷與 sheet 狀態"
+        },
+        {
+          "path": "apps/ios/BuyLedger/Features/Orders/Presentation/Root/OrdersFeature.swift",
+          "line": 328,
+          "end_line": 393,
+          "label": "提示與前 200 項明細"
+        },
+        {
+          "path": "apps/ios/BuyLedger/Features/Orders/Presentation/OrdersPresentation/OrdersPresentationFeature+Destination.swift",
+          "line": 86,
+          "end_line": 101,
+          "label": "未啟用的說明 alert"
+        }
+      ],
+      "row": 0,
+      "col": 1,
+      "size": [
+        230,
+        64
+      ]
+    },
+    {
+      "id": "view",
+      "type": "frontend",
+      "label": "AISummaryView",
+      "sublabel": "資料傳送揭露、Markdown 呈現",
+      "sources": [
+        {
+          "path": "apps/ios/BuyLedger/Features/AISummary/Presentation/Root/AISummaryView.swift",
+          "line": 23,
+          "end_line": 44,
+          "label": "sheet 骨架與 task"
+        },
+        {
+          "path": "apps/ios/BuyLedger/Features/AISummary/Presentation/Root/AISummaryView.swift",
+          "line": 51,
+          "end_line": 63,
+          "label": "第三方雲端傳送揭露"
+        },
+        {
+          "path": "apps/ios/BuyLedger/Features/AISummary/Presentation/Root/AISummaryView.swift",
+          "line": 65,
+          "end_line": 97,
+          "label": "依串流階段呈現"
+        }
+      ],
+      "row": 1,
+      "col": 2,
+      "size": [
+        230,
+        64
+      ]
+    },
+    {
+      "id": "feature",
+      "type": "backend",
+      "label": "AISummaryFeature",
+      "sublabel": "串流階段、取消與錯誤訊息",
+      "sources": [
+        {
+          "path": "apps/ios/BuyLedger/Features/AISummary/Presentation/Root/AISummaryFeature.swift",
+          "line": 174,
+          "end_line": 213,
+          "label": "事件與階段轉換"
+        },
+        {
+          "path": "apps/ios/BuyLedger/Features/AISummary/Presentation/Root/AISummaryFeature.swift",
+          "line": 215,
+          "end_line": 242,
+          "label": "錯誤轉成使用者訊息"
+        },
+        {
+          "path": "apps/ios/BuyLedger/Features/AISummary/Presentation/Root/AISummaryFeature.swift",
+          "line": 248,
+          "end_line": 328,
+          "label": "金鑰檢查與串流 effect"
+        }
+      ],
+      "row": 1,
+      "col": 1,
+      "size": [
+        230,
+        64
+      ]
+    },
+    {
+      "id": "clock",
+      "type": "backend",
+      "label": "ContinuousClock / TaskGroup",
+      "sublabel": "30 秒逾時與串流競速後取消",
+      "sources": [
+        {
+          "path": "apps/ios/BuyLedger/Features/AISummary/Presentation/Root/AISummaryFeature.swift",
+          "line": 96,
+          "end_line": 102,
+          "label": "注入的時鐘"
+        },
+        {
+          "path": "apps/ios/BuyLedger/Features/AISummary/Presentation/Root/AISummaryFeature.swift",
+          "line": 258,
+          "end_line": 301,
+          "label": "串流與計時競速"
+        }
+      ],
+      "row": 1,
+      "col": 0,
+      "size": [
+        230,
+        64
+      ]
+    },
+    {
+      "id": "service",
+      "type": "backend",
+      "label": "AISummaryService",
+      "sublabel": "建立 chat client、轉成文字片段",
+      "sources": [
+        {
+          "path": "apps/ios/BuyLedger/Features/AISummary/Data/AISummaryService.swift",
+          "line": 63,
+          "end_line": 99,
+          "label": "liveValue 與請求"
+        },
+        {
+          "path": "apps/ios/BuyLedger/Features/AISummary/Data/AISummaryService.swift",
+          "line": 159,
+          "end_line": 193,
+          "label": "串流事件轉文字片段"
+        },
+        {
+          "path": "apps/ios/BuyLedger/Features/AISummary/Data/AISummaryService.swift",
+          "line": 247,
+          "end_line": 279,
+          "label": "LKAIError 轉 APIError"
+        }
+      ],
+      "row": 2,
+      "col": 1,
+      "size": [
+        230,
+        64
+      ]
+    },
+    {
+      "id": "config",
+      "type": "security",
+      "label": "AppConfigurationStore",
+      "sublabel": "Info.plist 的 ANTHROPIC_API_KEY",
+      "sources": [
+        {
+          "path": "apps/ios/BuyLedger/Core/Storage/AppConfigurationStore.swift",
+          "line": 45,
+          "end_line": 62,
+          "label": "讀取並正規化設定值"
+        },
+        {
+          "path": "apps/ios/BuyLedger/Features/AISummary/Domain/AISummaryProvider.swift",
+          "line": 28,
+          "end_line": 34,
+          "label": "供應商的金鑰名稱"
+        },
+        {
+          "path": "apps/ios/BuyLedger/Resources/Info.plist",
+          "line": 9,
+          "end_line": 10,
+          "label": "xcconfig 變數注入"
+        }
+      ],
+      "row": 2,
+      "col": 0,
+      "size": [
+        230,
+        64
+      ]
+    },
+    {
+      "id": "lkaikit",
+      "type": "backend",
+      "label": "LKAIKit",
+      "sublabel": "LKAnthropicClient 串流事件",
+      "tag": "SPM 0.1.0",
+      "sources": [
+        {
+          "path": "apps/ios/BuyLedger/Features/AISummary/Data/AISummaryService.swift",
+          "line": 68,
+          "end_line": 93,
+          "label": "建立 client 與串流請求"
+        },
+        {
+          "path": "apps/ios/BuyLedger.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved",
+          "line": 112,
+          "end_line": 120,
+          "label": "LKAIKit 0.1.0 套件釘選"
+        }
+      ],
+      "row": 2,
+      "col": 2,
+      "size": [
+        230,
+        64
+      ]
+    },
+    {
+      "id": "anthropic",
+      "type": "external",
+      "label": "Anthropic API",
+      "sublabel": "Claude 系列模型",
+      "sources": [
+        {
+          "path": "apps/ios/BuyLedger/Features/AISummary/Domain/AISummaryProvider.swift",
+          "line": 13,
+          "end_line": 50,
+          "label": "供應商、預設與候選模型"
+        },
+        {
+          "path": "apps/ios/BuyLedger/Features/AISummary/Data/AISummaryService.swift",
+          "line": 71,
+          "end_line": 76,
+          "label": "依供應商選 client"
+        }
+      ],
+      "row": 3,
+      "col": 2,
+      "size": [
+        230,
+        64
+      ]
+    }
+  ],
+  "connections": [
+    {
+      "id": "root-to-orders",
+      "from": "root",
+      "to": "orders",
+      "label": "同步 AI 設定"
+    },
+    {
+      "id": "orders-to-feature",
+      "from": "orders",
+      "to": "feature",
+      "label": "啟用時帶 prompt 開 sheet"
+    },
+    {
+      "id": "view-to-feature",
+      "from": "view",
+      "to": "feature",
+      "label": "task / 重試 / 關閉"
+    },
+    {
+      "id": "feature-to-clock",
+      "from": "feature",
+      "to": "clock",
+      "label": "並行逾時競速"
+    },
+    {
+      "id": "feature-to-service",
+      "from": "feature",
+      "to": "service",
+      "label": "金鑰存在時開串流"
+    },
+    {
+      "id": "service-to-config",
+      "from": "service",
+      "to": "config",
+      "label": "讀 API 金鑰"
+    },
+    {
+      "id": "service-to-lkaikit",
+      "from": "service",
+      "to": "lkaikit",
+      "label": "建立 client 並串流"
+    },
+    {
+      "id": "lkaikit-to-anthropic",
+      "from": "lkaikit",
+      "to": "anthropic",
+      "label": "URLSession 串流請求"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "啟用才組提示，只取必要項目",
+      "items": [
+        "Root 把偏好的開關、供應商與模型同步給 OrdersFeature；未啟用時只顯示說明 alert 並可前往設定。啟用時依目前列表篩選後的訂單與類別建立提示，列出最多前 200 個商品項目的類別、品名、數量、單價與幣別，不含客戶姓名。"
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "串流狀態由 Feature 控制",
+      "items": [
+        "AISummaryFeature 先向 Service 讀取 API 金鑰，沒有金鑰就記錄並直接失敗；有金鑰時逐段累加摘要並維護串流階段，重試會取消先前工作，關閉 sheet 也會取消。"
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "服務與傳輸分工",
+      "items": [
+        "AISummaryService 依供應商建立 LKAIKit 的 chat client (目前只有 Anthropic)，把串流事件轉成文字片段並將 LKAIError 轉成 APIError；TaskGroup 讓串流與 30 秒計時競速，先結束者勝出後取消另一個，逾時但已有內容時保留並標示截斷。"
+      ]
+    }
+  ]
+}

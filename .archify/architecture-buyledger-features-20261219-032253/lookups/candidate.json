@@ -1,0 +1,370 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "BuyLedger · Lookups 主檔架構",
+    "locale": "zh-TW",
+    "output": ".archify/architecture-buyledger-features-20261219-032253/lookups/lookups.html",
+    "quality_profile": "showcase",
+    "repository": {
+      "url": "https://github.com/leoho0722/BuyLedger.git",
+      "revision": "8896461ef849c83f0113510f949e1e00642ee020",
+      "link_mode": "web"
+    }
+  },
+  "components": [
+    {
+      "id": "catalog",
+      "type": "backend",
+      "label": "LookupCatalogFeature",
+      "sublabel": "@Shared 目錄：載入與新增",
+      "pos": [
+        40,
+        214
+      ],
+      "size": [
+        200,
+        64
+      ],
+      "sources": [
+        {
+          "path": "apps/ios/BuyLedger/Features/Lookups/Presentation/LookupCatalog/LookupCatalogFeature.swift",
+          "line": 99,
+          "end_line": 172
+        },
+        {
+          "path": "apps/ios/BuyLedger/Features/More/Presentation/Root/MoreFeature.swift",
+          "line": 417,
+          "end_line": 430
+        },
+        {
+          "path": "apps/ios/BuyLedger/Features/Orders/Presentation/Root/OrdersFeature.swift",
+          "line": 28
+        }
+      ]
+    },
+    {
+      "id": "names",
+      "type": "frontend",
+      "label": "LookupManagement",
+      "sublabel": "商品類別與對帳狀態的名稱管理",
+      "pos": [
+        260,
+        214
+      ],
+      "size": [
+        200,
+        64
+      ],
+      "sources": [
+        {
+          "path": "apps/ios/BuyLedger/Features/Lookups/Presentation/Root/LookupManagementFeature.swift",
+          "line": 158,
+          "end_line": 273
+        }
+      ]
+    },
+    {
+      "id": "source",
+      "type": "frontend",
+      "label": "OrderSourceManagement",
+      "sublabel": "訂單來源整份設定與撞名合併",
+      "pos": [
+        480,
+        214
+      ],
+      "size": [
+        200,
+        64
+      ],
+      "sources": [
+        {
+          "path": "apps/ios/BuyLedger/Features/Lookups/Presentation/OrderSourceManagement/OrderSourceManagementFeature.swift",
+          "line": 152,
+          "end_line": 304
+        },
+        {
+          "path": "apps/ios/BuyLedger/Features/Lookups/Presentation/OrderSourceEditForm/OrderSourceEditFormFeature.swift",
+          "line": 606,
+          "end_line": 626
+        }
+      ]
+    },
+    {
+      "id": "payment",
+      "type": "frontend",
+      "label": "PaymentMethodManagement",
+      "sublabel": "付款方式新增、刪除與編輯旗標",
+      "pos": [
+        920,
+        214
+      ],
+      "size": [
+        200,
+        64
+      ],
+      "sources": [
+        {
+          "path": "apps/ios/BuyLedger/Features/Lookups/Presentation/PaymentMethodManagement/PaymentMethodManagementFeature.swift",
+          "line": 167,
+          "end_line": 295
+        }
+      ]
+    },
+    {
+      "id": "correction",
+      "type": "backend",
+      "label": "PaymentMethodCorrection",
+      "sublabel": "旗標有變時先查影響筆數再確認",
+      "pos": [
+        1250,
+        214
+      ],
+      "size": [
+        200,
+        64
+      ],
+      "sources": [
+        {
+          "path": "apps/ios/BuyLedger/Features/Lookups/Presentation/PaymentMethodCorrection/PaymentMethodCorrectionFeature.swift",
+          "line": 136,
+          "end_line": 230
+        }
+      ]
+    },
+    {
+      "id": "fee",
+      "type": "frontend",
+      "label": "FeeItemManagement",
+      "sublabel": "費用項目新增、修改與刪除",
+      "pos": [
+        700,
+        214
+      ],
+      "size": [
+        200,
+        64
+      ],
+      "sources": [
+        {
+          "path": "apps/ios/BuyLedger/Features/Lookups/Presentation/FeeItemManagement/FeeItemManagementFeature.swift",
+          "line": 189,
+          "end_line": 344
+        },
+        {
+          "path": "apps/ios/BuyLedger/Features/Lookups/Presentation/FeeItemEditForm/FeeItemEditFormFeature.swift",
+          "line": 331,
+          "end_line": 400
+        }
+      ]
+    },
+    {
+      "id": "service",
+      "type": "backend",
+      "label": "LookupService",
+      "sublabel": "十一項主檔操作；費用與來源設定先驗證",
+      "pos": [
+        40,
+        388
+      ],
+      "size": [
+        1080,
+        64
+      ],
+      "sources": [
+        {
+          "path": "apps/ios/BuyLedger/Features/Lookups/Data/LookupService.swift",
+          "line": 189,
+          "end_line": 305
+        },
+        {
+          "path": "apps/ios/BuyLedger/Features/Lookups/Data/LookupService.swift",
+          "line": 370,
+          "end_line": 386
+        },
+        {
+          "path": "apps/ios/BuyLedger/Features/Lookups/Data/OrderSourceRecords.swift",
+          "line": 231,
+          "end_line": 251
+        }
+      ]
+    },
+    {
+      "id": "db",
+      "type": "database",
+      "label": "BuyLedgerDatabase",
+      "sublabel": "主檔與受影響訂單同一筆 write",
+      "pos": [
+        480,
+        542
+      ],
+      "size": [
+        200,
+        64
+      ],
+      "sources": [
+        {
+          "path": "apps/ios/BuyLedger/Core/Persistence/Database/BuyLedgerDatabase.swift",
+          "line": 108,
+          "end_line": 127
+        },
+        {
+          "path": "apps/ios/BuyLedger/Features/Lookups/Data/PaymentMethodRecords.swift",
+          "line": 136,
+          "end_line": 170
+        },
+        {
+          "path": "apps/ios/BuyLedger/Features/Lookups/Data/FeeItemRecords.swift",
+          "line": 98,
+          "end_line": 170
+        }
+      ]
+    },
+    {
+      "id": "root",
+      "type": "backend",
+      "label": "More → Root → Orders",
+      "sublabel": "套用已持久化的結果，不重複落盤",
+      "pos": [
+        40,
+        40
+      ],
+      "size": [
+        1080,
+        64
+      ],
+      "sources": [
+        {
+          "path": "apps/ios/BuyLedger/Features/More/Presentation/Root/MoreFeature.swift",
+          "line": 377,
+          "end_line": 407
+        },
+        {
+          "path": "apps/ios/BuyLedger/Features/App/Presentation/Root/RootFeature.swift",
+          "line": 332,
+          "end_line": 355
+        },
+        {
+          "path": "apps/ios/BuyLedger/Features/Orders/Presentation/OrderWrites/OrderWritesFeature.swift",
+          "line": 261,
+          "end_line": 331
+        }
+      ]
+    }
+  ],
+  "connections": [
+    {
+      "id": "root-to-catalog",
+      "from": "root",
+      "to": "catalog",
+      "label": "載入、新增請求"
+    },
+    {
+      "id": "catalog-to-root",
+      "from": "catalog",
+      "to": "root",
+      "label": "完成通知"
+    },
+    {
+      "id": "catalog-to-service",
+      "from": "catalog",
+      "to": "service",
+      "label": "讀取、新增"
+    },
+    {
+      "id": "names-to-service",
+      "from": "names",
+      "to": "service",
+      "label": "讀取、新增、刪除、改名"
+    },
+    {
+      "id": "source-to-service",
+      "from": "source",
+      "to": "service",
+      "label": "新增、刪除、整份設定"
+    },
+    {
+      "id": "payment-to-service",
+      "from": "payment",
+      "to": "service",
+      "label": "讀取、新增、刪除"
+    },
+    {
+      "id": "payment-to-correction",
+      "from": "payment",
+      "to": "correction",
+      "label": "更正請求、確認"
+    },
+    {
+      "id": "correction-to-payment",
+      "from": "correction",
+      "to": "payment",
+      "label": "需確認 (筆數)"
+    },
+    {
+      "id": "correction-to-service",
+      "from": "correction",
+      "to": "service",
+      "label": "查筆數、更正寫入"
+    },
+    {
+      "id": "fee-to-service",
+      "from": "fee",
+      "to": "service",
+      "label": "讀取、新增、修改、刪除"
+    },
+    {
+      "id": "service-to-db",
+      "from": "service",
+      "to": "db",
+      "label": "單一 write 交易"
+    },
+    {
+      "id": "names-to-root",
+      "from": "names",
+      "to": "root",
+      "label": "改名結果"
+    },
+    {
+      "id": "source-to-root",
+      "from": "source",
+      "to": "root",
+      "label": "改名結果"
+    },
+    {
+      "id": "payment-to-root",
+      "from": "payment",
+      "to": "root",
+      "label": "付款更正結果"
+    },
+    {
+      "id": "fee-to-root",
+      "from": "fee",
+      "to": "root",
+      "label": "訂單費用改寫"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "五種主檔共用目錄與 Service",
+      "items": [
+        "訂單來源、商品類別、付款方式、對帳狀態與費用項目共用同一個 LookupService；LookupCatalogFeature 單次讀取五種主檔，以 @Shared 目錄提供給管理畫面，Orders 以 @SharedReader 讀取。"
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "寫入前有預檢與確認",
+      "items": [
+        "付款旗標有變更才查受影響訂單筆數，有影響時等待確認，取消不寫入；費用項目與訂單來源的表單預檢和 LookupService 寫入前使用同一組規則，撞名可合併時先確認，被引用的計算方式不可改。"
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "同一交易寫入，結果不重複落盤",
+      "items": [
+        "LookupService 在同一次 write 內改寫主檔與引用它的訂單 (含付款更正與費用項目改名合併) 並回傳完整目錄；More 與 Root 轉送結果，Orders 只替換記憶體訂單，不重算也不重複寫入。"
+      ]
+    }
+  ]
+}

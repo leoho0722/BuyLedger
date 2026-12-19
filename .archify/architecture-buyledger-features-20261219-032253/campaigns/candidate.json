@@ -1,0 +1,309 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "BuyLedger · Campaigns 開團架構",
+    "locale": "zh-TW",
+    "output": ".archify/architecture-buyledger-features-20261219-032253/campaigns/campaigns.html",
+    "quality_profile": "showcase",
+    "repository": {
+      "url": "https://github.com/leoho0722/BuyLedger.git",
+      "revision": "8896461ef849c83f0113510f949e1e00642ee020",
+      "link_mode": "web"
+    }
+  },
+  "layout": { "mode": "auto" },
+  "components": [
+    {
+      "id": "list",
+      "type": "frontend",
+      "label": "CampaignList / Detail",
+      "sublabel": "列表與詳情，操作轉成請求",
+      "sources": [
+        {
+          "path": "apps/ios/BuyLedger/Features/Campaigns/Presentation/CampaignList/CampaignListFeature.swift",
+          "line": 349,
+          "end_line": 375
+        },
+        {
+          "path": "apps/ios/BuyLedger/Features/Campaigns/Presentation/CampaignDetail/CampaignDetailFeature.swift",
+          "line": 148,
+          "end_line": 180
+        }
+      ]
+    },
+    {
+      "id": "campaign",
+      "type": "backend",
+      "label": "CampaignFeature",
+      "sublabel": "容器：分派請求、驗證重名",
+      "sources": [
+        {
+          "path": "apps/ios/BuyLedger/Features/Campaigns/Presentation/Root/CampaignFeature.swift",
+          "line": 217,
+          "end_line": 346
+        },
+        {
+          "path": "apps/ios/BuyLedger/Features/Campaigns/Presentation/Root/CampaignFeature.swift",
+          "line": 354,
+          "end_line": 408
+        },
+        {
+          "path": "apps/ios/BuyLedger/Features/Campaigns/Presentation/CampaignWrites/CampaignSavePlan.swift",
+          "line": 52,
+          "end_line": 86
+        }
+      ]
+    },
+    {
+      "id": "presentation",
+      "type": "frontend",
+      "label": "CampaignPresentation",
+      "sublabel": "編輯表單、確認與通知佇列",
+      "sources": [
+        {
+          "path": "apps/ios/BuyLedger/Features/Campaigns/Presentation/CampaignPresentation/CampaignPresentationFeature.swift",
+          "line": 152,
+          "end_line": 185
+        },
+        {
+          "path": "apps/ios/BuyLedger/Features/Campaigns/Presentation/CampaignPresentation/CampaignPresentationFeature+Destination.swift",
+          "line": 155,
+          "end_line": 206
+        }
+      ]
+    },
+    {
+      "id": "load",
+      "type": "backend",
+      "label": "CampaignLoad",
+      "sublabel": "讀取開團並評估自動結團",
+      "sources": [
+        {
+          "path": "apps/ios/BuyLedger/Features/Campaigns/Presentation/CampaignLoad/CampaignLoadFeature.swift",
+          "line": 142,
+          "end_line": 200
+        }
+      ]
+    },
+    {
+      "id": "writes",
+      "type": "backend",
+      "label": "CampaignWrites",
+      "sublabel": "寫入成功才更新共用清單",
+      "sources": [
+        {
+          "path": "apps/ios/BuyLedger/Features/Campaigns/Presentation/CampaignWrites/CampaignWritesFeature.swift",
+          "line": 174,
+          "end_line": 294
+        }
+      ]
+    },
+    {
+      "id": "reminder",
+      "type": "backend",
+      "label": "CampaignReminder",
+      "sublabel": "建立、重建或移除提醒",
+      "sources": [
+        {
+          "path": "apps/ios/BuyLedger/Features/Campaigns/Presentation/CampaignReminder/CampaignReminderFeature.swift",
+          "line": 156,
+          "end_line": 221
+        },
+        {
+          "path": "apps/ios/BuyLedger/Features/Campaigns/Presentation/CampaignReminder/CampaignReminderFeature.swift",
+          "line": 230,
+          "end_line": 273
+        }
+      ]
+    },
+    {
+      "id": "calendar",
+      "type": "backend",
+      "label": "CalendarReminderService",
+      "sublabel": "授權檢查、事件新增與移除",
+      "sources": [
+        {
+          "path": "apps/ios/BuyLedger/Features/Campaigns/Data/CalendarReminderService.swift",
+          "line": 66,
+          "end_line": 122
+        }
+      ]
+    },
+    {
+      "id": "eventkit",
+      "type": "external",
+      "label": "EventKit 行事曆",
+      "sublabel": "完整授權後寫入 EKEvent",
+      "sources": [
+        {
+          "path": "apps/ios/BuyLedger/Features/Campaigns/Data/CalendarReminderService.swift",
+          "line": 68,
+          "end_line": 85
+        },
+        {
+          "path": "apps/ios/BuyLedger/Features/Campaigns/Data/CalendarReminderService.swift",
+          "line": 87,
+          "end_line": 109
+        }
+      ]
+    },
+    {
+      "id": "service",
+      "type": "backend",
+      "label": "CampaignService",
+      "sublabel": "開團與提醒連結的資料操作",
+      "sources": [
+        {
+          "path": "apps/ios/BuyLedger/Features/Campaigns/Data/CampaignService.swift",
+          "line": 117,
+          "end_line": 156
+        },
+        {
+          "path": "apps/ios/BuyLedger/Features/Campaigns/Data/CampaignService.swift",
+          "line": 236,
+          "end_line": 308
+        }
+      ]
+    },
+    {
+      "id": "database",
+      "type": "database",
+      "label": "BuyLedgerDatabase",
+      "sublabel": "actor 序列化的讀寫交易",
+      "sources": [
+        {
+          "path": "apps/ios/BuyLedger/Core/Persistence/Database/BuyLedgerDatabase.swift",
+          "line": 93,
+          "end_line": 127
+        }
+      ]
+    },
+    {
+      "id": "root",
+      "type": "backend",
+      "label": "Root / Orders",
+      "sublabel": "套用改名、刪除與收款結果",
+      "sources": [
+        {
+          "path": "apps/ios/BuyLedger/Features/App/Presentation/Root/RootFeature.swift",
+          "line": 202,
+          "end_line": 221
+        },
+        {
+          "path": "apps/ios/BuyLedger/Features/App/Presentation/Root/RootFeature.swift",
+          "line": 284,
+          "end_line": 291
+        },
+        {
+          "path": "apps/ios/BuyLedger/Features/Orders/Presentation/OrderWrites/OrderWritesFeature.swift",
+          "line": 291,
+          "end_line": 314
+        }
+      ]
+    }
+  ],
+  "connections": [
+    {
+      "id": "list-to-campaign",
+      "from": "list",
+      "to": "campaign",
+      "label": "操作請求"
+    },
+    {
+      "id": "campaign-to-presentation",
+      "from": "campaign",
+      "to": "presentation",
+      "label": "呈現與通知"
+    },
+    {
+      "id": "presentation-to-campaign",
+      "from": "presentation",
+      "to": "campaign",
+      "label": "使用者意圖"
+    },
+    {
+      "id": "campaign-to-load",
+      "from": "campaign",
+      "to": "load",
+      "label": "載入請求"
+    },
+    {
+      "id": "campaign-to-writes",
+      "from": "campaign",
+      "to": "writes",
+      "label": "寫入請求"
+    },
+    {
+      "id": "load-to-service",
+      "from": "load",
+      "to": "service",
+      "label": "讀取、自動結團"
+    },
+    {
+      "id": "writes-to-service",
+      "from": "writes",
+      "to": "service",
+      "label": "儲存、刪除、改名"
+    },
+    {
+      "id": "service-to-database",
+      "from": "service",
+      "to": "database",
+      "label": "actor 交易"
+    },
+    {
+      "id": "campaign-to-reminder",
+      "from": "campaign",
+      "to": "reminder",
+      "label": "寫入成功後調解"
+    },
+    {
+      "id": "reminder-to-calendar",
+      "from": "reminder",
+      "to": "calendar",
+      "label": "要求授權與事件"
+    },
+    {
+      "id": "calendar-to-eventkit",
+      "from": "calendar",
+      "to": "eventkit",
+      "label": "授權且可寫時"
+    },
+    {
+      "id": "reminder-to-service",
+      "from": "reminder",
+      "to": "service",
+      "label": "事件成功存連結"
+    },
+    {
+      "id": "campaign-to-root",
+      "from": "campaign",
+      "to": "root",
+      "label": "改名、刪除、收款"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "載入與寫入各有責任",
+      "items": [
+        "CampaignLoad 讀取並評估自動結團，只在狀態改變時依序寫回；CampaignWrites 寫入成功後才更新共用清單。刪除開團時 CampaignService 在同一次寫入內清除訂單歸屬與提醒連結。"
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "Root 同步訂單投影",
+      "items": [
+        "開團改名與刪除經 delegate 交回 Root，讓 Orders 套用已持久化的連動結果；收款狀態切換同樣由 Root 轉給 Orders，Root 再把訂單投影單向寫回開團畫面。"
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "提醒須通過行事曆授權",
+      "items": [
+        "儲存後依提醒意圖建立、重建或移除事件；建立時先要求完整行事曆授權，被拒時通知附前往設定。事件新增成功後才保存連結，重建在新連結生效後才移除舊事件。"
+      ]
+    }
+  ]
+}

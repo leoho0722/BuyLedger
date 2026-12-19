@@ -1,0 +1,270 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "BuyLedger · More 導覽樞紐架構",
+    "locale": "zh-TW",
+    "output": ".archify/architecture-buyledger-features-20261219-032253/more/more.html",
+    "quality_profile": "showcase",
+    "repository": {
+      "url": "https://github.com/leoho0722/BuyLedger.git",
+      "revision": "8896461ef849c83f0113510f949e1e00642ee020",
+      "link_mode": "web"
+    }
+  },
+  "layout": {
+    "mode": "auto"
+  },
+  "components": [
+    {
+      "id": "root",
+      "type": "backend",
+      "label": "RootFeature",
+      "sublabel": "同步投影、請求載入與開啟設定",
+      "sources": [
+        {
+          "path": "apps/ios/BuyLedger/Features/App/Presentation/Root/RootFeature.swift",
+          "line": 202,
+          "end_line": 245
+        },
+        {
+          "path": "apps/ios/BuyLedger/Features/App/Presentation/Root/RootFeature.swift",
+          "line": 266,
+          "end_line": 271
+        },
+        {
+          "path": "apps/ios/BuyLedger/Features/App/Presentation/Root/RootFeature.swift",
+          "line": 332,
+          "end_line": 369
+        }
+      ]
+    },
+    {
+      "id": "more",
+      "type": "backend",
+      "label": "MoreFeature",
+      "sublabel": "入口分派、共享投影與 delegate",
+      "sources": [
+        {
+          "path": "apps/ios/BuyLedger/Features/More/Presentation/Root/MoreFeature.swift",
+          "line": 82,
+          "end_line": 104
+        },
+        {
+          "path": "apps/ios/BuyLedger/Features/More/Presentation/Root/MoreFeature.swift",
+          "line": 253,
+          "end_line": 260
+        },
+        {
+          "path": "apps/ios/BuyLedger/Features/More/Presentation/Root/MoreFeature.swift",
+          "line": 358,
+          "end_line": 436
+        }
+      ]
+    },
+    {
+      "id": "path",
+      "type": "backend",
+      "label": "StackState<Path.State>",
+      "sublabel": "只留一個元素：切換先清空再推入",
+      "sources": [
+        {
+          "path": "apps/ios/BuyLedger/Features/More/Presentation/Root/MoreFeature.swift",
+          "line": 95,
+          "end_line": 109
+        },
+        {
+          "path": "apps/ios/BuyLedger/Features/More/Presentation/Root/MoreFeature.swift",
+          "line": 115,
+          "end_line": 155
+        },
+        {
+          "path": "apps/ios/BuyLedger/Features/More/Presentation/Root/MoreView.swift",
+          "line": 117,
+          "end_line": 126
+        }
+      ]
+    },
+    {
+      "id": "destinations",
+      "type": "frontend",
+      "label": "八種導覽目的地",
+      "sublabel": "客戶、匯率、報價、主檔管理、設定",
+      "sources": [
+        {
+          "path": "apps/ios/BuyLedger/Features/More/Presentation/Root/MoreFeature.swift",
+          "line": 269,
+          "end_line": 310
+        },
+        {
+          "path": "apps/ios/BuyLedger/Features/Lookups/Presentation/Root/LookupManagementFeature.swift",
+          "line": 236,
+          "end_line": 246
+        },
+        {
+          "path": "apps/ios/BuyLedger/Features/Quote/Presentation/Root/QuoteFeature.swift",
+          "line": 54,
+          "end_line": 55
+        }
+      ]
+    },
+    {
+      "id": "catalog",
+      "type": "backend",
+      "label": "LookupCatalogFeature",
+      "sublabel": "常駐：五種主檔載入與新增",
+      "sources": [
+        {
+          "path": "apps/ios/BuyLedger/Features/Lookups/Presentation/LookupCatalog/LookupCatalogFeature.swift",
+          "line": 99,
+          "end_line": 137
+        },
+        {
+          "path": "apps/ios/BuyLedger/Features/Lookups/Presentation/LookupCatalog/LookupCatalogFeature.swift",
+          "line": 143,
+          "end_line": 172
+        }
+      ]
+    },
+    {
+      "id": "shared",
+      "type": "database",
+      "label": "共用主檔目錄",
+      "sublabel": "@Shared(.lookupCatalog)，只存在記憶體",
+      "tag": "記憶體",
+      "sources": [
+        {
+          "path": "apps/ios/BuyLedger/Features/Lookups/Domain/SharedKey+LookupCatalog.swift",
+          "line": 12,
+          "end_line": 18
+        },
+        {
+          "path": "apps/ios/BuyLedger/Features/Lookups/Presentation/LookupCatalog/LookupCatalogFeature.swift",
+          "line": 20,
+          "end_line": 21
+        }
+      ]
+    },
+    {
+      "id": "service",
+      "type": "backend",
+      "label": "LookupService",
+      "sublabel": "fetchCatalog / addItem / addAcceptedPaymentMethod",
+      "sources": [
+        {
+          "path": "apps/ios/BuyLedger/Features/Lookups/Data/LookupService.swift",
+          "line": 193,
+          "end_line": 203
+        },
+        {
+          "path": "apps/ios/BuyLedger/Features/Lookups/Data/LookupService.swift",
+          "line": 289,
+          "end_line": 303
+        }
+      ]
+    },
+    {
+      "id": "db",
+      "type": "database",
+      "label": "BuyLedgerDatabase",
+      "sublabel": "actor 序列化主檔讀寫交易",
+      "sources": [
+        {
+          "path": "apps/ios/BuyLedger/Core/Persistence/Database/BuyLedgerDatabase.swift",
+          "line": 45,
+          "end_line": 46
+        },
+        {
+          "path": "apps/ios/BuyLedger/Core/Persistence/Database/BuyLedgerDatabase.swift",
+          "line": 100,
+          "end_line": 127
+        }
+      ]
+    }
+  ],
+  "connections": [
+    {
+      "id": "root-to-more",
+      "from": "root",
+      "to": "more",
+      "label": "投影與請求"
+    },
+    {
+      "id": "more-to-root",
+      "from": "more",
+      "to": "root",
+      "label": "delegate 意圖"
+    },
+    {
+      "id": "more-to-path",
+      "from": "more",
+      "to": "path",
+      "label": "選擇入口"
+    },
+    {
+      "id": "path-to-destinations",
+      "from": "path",
+      "to": "destinations",
+      "label": "推入、返回釋放"
+    },
+    {
+      "id": "destinations-to-more",
+      "from": "destinations",
+      "to": "more",
+      "label": "子畫面 delegate"
+    },
+    {
+      "id": "more-to-catalog",
+      "from": "more",
+      "to": "catalog",
+      "label": "載入、新增請求"
+    },
+    {
+      "id": "catalog-to-service",
+      "from": "catalog",
+      "to": "service",
+      "label": "主檔操作"
+    },
+    {
+      "id": "service-to-db",
+      "from": "service",
+      "to": "db",
+      "label": "讀寫交易"
+    },
+    {
+      "id": "catalog-to-shared",
+      "from": "catalog",
+      "to": "shared",
+      "label": "替換目錄"
+    },
+    {
+      "id": "destinations-to-shared",
+      "from": "destinations",
+      "to": "shared",
+      "label": "管理頁寫入、報價唯讀"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "入口與實作功能分離",
+      "items": [
+        "More 只留一個目的地：切換入口先清空堆疊再推入，返回即釋放；八種目的地的邏輯留在各自子功能。"
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "主檔目錄有獨立生命週期",
+      "items": [
+        "LookupCatalog 常駐；Root 等它讀完五種主檔才載入訂單，結果寫入記憶體內的共用目錄。"
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "跨功能結果向上轉送",
+      "items": [
+        "客戶選取、主檔改名、付款方式與費用項目寫入、偏好變更皆由 More 轉送 Root；Root 也可請 More 開啟設定。"
+      ]
+    }
+  ]
+}

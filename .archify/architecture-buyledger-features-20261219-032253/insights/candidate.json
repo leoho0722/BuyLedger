@@ -1,0 +1,129 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "BuyLedger · Insights 分析架構",
+    "locale": "zh-TW",
+    "output": ".archify/architecture-buyledger-features-20261219-032253/insights/insights.html",
+    "quality_profile": "showcase",
+    "repository": {
+      "url": "https://github.com/leoho0722/BuyLedger.git",
+      "revision": "8896461ef849c83f0113510f949e1e00642ee020",
+      "link_mode": "web"
+    }
+  },
+  "layout": { "mode": "auto" },
+  "components": [
+    {
+      "id": "root",
+      "type": "backend",
+      "label": "RootFeature",
+      "sublabel": "投影同步、日期覆寫與導覽",
+      "sources": [
+        { "path": "apps/ios/BuyLedger/Features/App/Presentation/Root/RootFeature.swift", "line": 202, "end_line": 229, "label": "訂單、開團、載入狀態同步" },
+        { "path": "apps/ios/BuyLedger/Features/App/Presentation/Root/RootFeature.swift", "line": 277, "end_line": 333, "label": "日期刷新與 delegate 處理" },
+        { "path": "apps/ios/BuyLedger/Features/App/Presentation/Root/RootNavigationOperations.swift", "line": 24, "end_line": 64, "label": "日期覆寫與開團、類別導覽" }
+      ]
+    },
+    {
+      "id": "feature",
+      "type": "backend",
+      "label": "InsightsFeature",
+      "sublabel": "期間選擇與 screenState",
+      "sources": [
+        { "path": "apps/ios/BuyLedger/Features/Insights/Presentation/Root/InsightsFeature.swift", "line": 19, "end_line": 84, "label": "投影欄位、衍生資料與 screenState" },
+        { "path": "apps/ios/BuyLedger/Features/Insights/Presentation/Root/InsightsFeature.swift", "line": 262, "end_line": 298, "label": "畫面操作轉成 delegate" }
+      ]
+    },
+    {
+      "id": "date",
+      "type": "backend",
+      "label": "日期脈絡",
+      "sublabel": "@Dependency date / calendar",
+      "sources": [
+        { "path": "apps/ios/BuyLedger/Features/Insights/Presentation/Root/InsightsFeature.swift", "line": 181, "end_line": 188, "label": "覆寫日期脈絡" },
+        { "path": "apps/ios/BuyLedger/Features/Insights/Presentation/Root/InsightsFeature.swift", "line": 252, "end_line": 258, "label": "注入的時間與行事曆" },
+        { "path": "apps/ios/BuyLedger/Features/Insights/Domain/InsightsDateContext.swift", "line": 10, "end_line": 20, "label": "InsightsDateContext" }
+      ]
+    },
+    {
+      "id": "stats",
+      "type": "backend",
+      "label": "InsightsStats",
+      "sublabel": "趨勢、類別排行與成本結構",
+      "sources": [
+        { "path": "apps/ios/BuyLedger/Features/Insights/Domain/InsightsStats.swift", "line": 42, "end_line": 76, "label": "統計初始化" },
+        { "path": "apps/ios/BuyLedger/Features/Insights/Domain/InsightsStats.swift", "line": 131, "end_line": 163, "label": "依期間產生走勢" },
+        { "path": "apps/ios/BuyLedger/Features/Insights/Domain/InsightsStats.swift", "line": 287, "end_line": 359, "label": "類別排行與成本結構" }
+      ]
+    },
+    {
+      "id": "ranks",
+      "type": "backend",
+      "label": "每團毛利排行",
+      "sublabel": "與期間、日期脈絡無關",
+      "sources": [
+        { "path": "apps/ios/BuyLedger/Features/Insights/Presentation/Root/InsightsFeature.swift", "line": 49, "end_line": 52, "label": "campaignRanks" },
+        { "path": "apps/ios/BuyLedger/Features/Insights/Domain/InsightsStats.swift", "line": 89, "end_line": 116, "label": "開團毛利排行" },
+        { "path": "apps/ios/BuyLedger/Core/Domain/CampaignSummary.swift", "line": 132, "end_line": 157, "label": "批次建立開團彙總" }
+      ]
+    },
+    {
+      "id": "heatmap",
+      "type": "backend",
+      "label": "InsightsHeatmap",
+      "sublabel": "過去 8 週每天下單數",
+      "sources": [
+        { "path": "apps/ios/BuyLedger/Features/Insights/Presentation/Root/InsightsFeature.swift", "line": 54, "end_line": 64, "label": "依日期脈絡建立熱力圖" },
+        { "path": "apps/ios/BuyLedger/Features/Insights/Domain/InsightsHeatmap.swift", "line": 10, "end_line": 23, "label": "8 週格子資料" },
+        { "path": "apps/ios/BuyLedger/Features/Insights/Domain/InsightsHeatmap.swift", "line": 42, "end_line": 71, "label": "週一起算的逐日筆數" }
+      ]
+    },
+    {
+      "id": "view",
+      "type": "frontend",
+      "label": "InsightsView",
+      "sublabel": "骨架、失敗、空狀態、分析",
+      "sources": [
+        { "path": "apps/ios/BuyLedger/Features/Insights/Presentation/Root/Views/InsightsView.swift", "line": 56, "end_line": 79, "label": "依 screenState 切換" },
+        { "path": "apps/ios/BuyLedger/Features/Insights/Presentation/Root/Views/InsightsView.swift", "line": 141, "end_line": 176, "label": "分析內容與期間選擇器" },
+        { "path": "apps/ios/BuyLedger/Features/Insights/Presentation/Root/Views/InsightsView.swift", "line": 204, "end_line": 239, "label": "類別與開團點選" }
+      ]
+    }
+  ],
+  "connections": [
+    { "id": "root-to-feature", "from": "root", "to": "feature", "label": "同步投影、覆寫日期脈絡" },
+    { "id": "feature-to-root", "from": "feature", "to": "root", "label": "refresh / 導覽 delegate" },
+    { "id": "feature-to-date", "from": "feature", "to": "date", "label": "出現與重試時記錄" },
+    { "id": "feature-to-stats", "from": "feature", "to": "stats", "label": "依期間衍生分析" },
+    { "id": "feature-to-ranks", "from": "feature", "to": "ranks", "label": "彙總開團毛利" },
+    { "id": "feature-to-heatmap", "from": "feature", "to": "heatmap", "label": "計算熱力圖" },
+    { "id": "stats-to-view", "from": "stats", "to": "view", "label": "趨勢、類別、成本" },
+    { "id": "ranks-to-view", "from": "ranks", "to": "view", "label": "每團排行" },
+    { "id": "heatmap-to-view", "from": "heatmap", "to": "view", "label": "每日格數" },
+    { "id": "view-to-feature", "from": "view", "to": "feature", "label": "期間繫結 / view action" }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "區間是功能內狀態",
+      "items": [
+        "InsightsFeature 以可繫結的 insightsDateRange 管理趨勢期間 (30 天、6 個月、12 個月) 並記錄日期脈絡；訂單、開團與載入狀態由 Root 同步，沒有獨立持久化流程。"
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "各指標保留自己的口徑",
+      "items": [
+        "獲利趨勢依選取期間與營收歸屬訂單計算；類別排行取合併前收益，成本結構取全期營收歸屬訂單，兩者不隨期間切換；熱力圖固定過去 8 週並以週一起算，開團毛利排行與日期無關，不將所有圖表視為同一區間。"
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "點選結果轉為訂單篩選",
+      "items": [
+        "點選類別經 delegate 交回 Root，切到訂單頁並套用該類別篩選；點選開團則切到開團頁並推入詳情；載入中、失敗與沒有訂單各有畫面分支，尚未記錄日期前只顯示骨架。"
+      ]
+    }
+  ]
+}

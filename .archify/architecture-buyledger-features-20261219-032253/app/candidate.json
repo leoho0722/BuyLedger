@@ -1,0 +1,350 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "BuyLedger · App 殼層與根協調",
+    "locale": "zh-TW",
+    "output": ".archify/architecture-buyledger-features-20261219-032253/app/app.html",
+    "quality_profile": "showcase",
+    "repository": {
+      "url": "https://github.com/leoho0722/BuyLedger.git",
+      "revision": "8896461ef849c83f0113510f949e1e00642ee020",
+      "link_mode": "web"
+    }
+  },
+  "layout": {
+    "mode": "auto"
+  },
+  "components": [
+    {
+      "id": "entry",
+      "type": "frontend",
+      "label": "BuyLedgerApp / RootView",
+      "sublabel": "讀偏好、建立 Store，依狀態切換畫面",
+      "sources": [
+        {
+          "path": "apps/ios/BuyLedger/App/BuyLedgerApp.swift",
+          "line": 29,
+          "end_line": 69
+        },
+        {
+          "path": "apps/ios/BuyLedger/Features/App/Presentation/Root/RootView.swift",
+          "line": 22,
+          "end_line": 60
+        }
+      ]
+    },
+    {
+      "id": "configurator",
+      "type": "backend",
+      "label": "AppLaunchConfigurator",
+      "sublabel": "持久層狀態、UI 測試前置、Firebase",
+      "sources": [
+        {
+          "path": "apps/ios/BuyLedger/App/AppLaunchConfigurator.swift",
+          "line": 20,
+          "end_line": 28
+        },
+        {
+          "path": "apps/ios/BuyLedger/App/AppLaunchConfigurator.swift",
+          "line": 47,
+          "end_line": 67
+        },
+        {
+          "path": "apps/ios/BuyLedger/App/AppDelegate.swift",
+          "line": 16,
+          "end_line": 22
+        }
+      ]
+    },
+    {
+      "id": "root",
+      "type": "backend",
+      "label": "RootFeature",
+      "sublabel": "組合 Scope、onChange 投影與 delegate",
+      "sources": [
+        {
+          "path": "apps/ios/BuyLedger/Features/App/Presentation/Root/RootFeature.swift",
+          "line": 62,
+          "end_line": 86
+        },
+        {
+          "path": "apps/ios/BuyLedger/Features/App/Presentation/Root/RootFeature.swift",
+          "line": 167,
+          "end_line": 246
+        },
+        {
+          "path": "apps/ios/BuyLedger/Features/App/Presentation/Root/RootFeature.swift",
+          "line": 264,
+          "end_line": 377
+        }
+      ]
+    },
+    {
+      "id": "tabs",
+      "type": "frontend",
+      "label": "五個分頁 Feature",
+      "sublabel": "總覽、訂單、開團、分析、更多",
+      "sources": [
+        {
+          "path": "apps/ios/BuyLedger/Features/App/Presentation/Root/RootFeature.swift",
+          "line": 169,
+          "end_line": 195
+        },
+        {
+          "path": "apps/ios/BuyLedger/Features/App/Presentation/Root/RootFeature.swift",
+          "line": 284,
+          "end_line": 372
+        },
+        {
+          "path": "apps/ios/BuyLedger/Features/App/Presentation/Root/RootNavigationLayout.swift",
+          "line": 31,
+          "end_line": 109
+        }
+      ]
+    },
+    {
+      "id": "launch",
+      "type": "backend",
+      "label": "RootLaunchFeature",
+      "sublabel": "幣別快取刷新與時間變動監聽",
+      "sources": [
+        {
+          "path": "apps/ios/BuyLedger/Features/App/Presentation/RootLaunch/RootLaunchFeature.swift",
+          "line": 105,
+          "end_line": 110
+        },
+        {
+          "path": "apps/ios/BuyLedger/Features/App/Presentation/RootLaunch/RootLaunchOperations.swift",
+          "line": 29,
+          "end_line": 64
+        }
+      ]
+    },
+    {
+      "id": "currency",
+      "type": "backend",
+      "label": "CurrencyMetadataService",
+      "sublabel": "快取逾 7 天才向 API 更新",
+      "sources": [
+        {
+          "path": "apps/ios/BuyLedger/Core/Currency/CurrencyMetadataService.swift",
+          "line": 56,
+          "end_line": 78
+        },
+        {
+          "path": "apps/ios/BuyLedger/Core/Currency/CurrencyMetadataService.swift",
+          "line": 150,
+          "end_line": 208
+        }
+      ]
+    },
+    {
+      "id": "timechange",
+      "type": "backend",
+      "label": "SignificantTimeChangeService",
+      "sublabel": "UIApplication 重大時間變更通知",
+      "sources": [
+        {
+          "path": "apps/ios/BuyLedger/Features/App/Data/SignificantTimeChangeService.swift",
+          "line": 35,
+          "end_line": 58
+        }
+      ]
+    },
+    {
+      "id": "lock",
+      "type": "security",
+      "label": "AppLockFeature",
+      "sublabel": "啟用時背景上鎖、驗證後解鎖",
+      "sources": [
+        {
+          "path": "apps/ios/BuyLedger/Features/App/Presentation/AppLock/AppLockFeature.swift",
+          "line": 105,
+          "end_line": 147
+        },
+        {
+          "path": "apps/ios/BuyLedger/Features/App/Presentation/AppLock/AppLockFeature.swift",
+          "line": 152,
+          "end_line": 163
+        }
+      ]
+    },
+    {
+      "id": "auth",
+      "type": "security",
+      "label": "BiometricAuthService",
+      "sublabel": "LAContext：生物辨識或裝置密碼",
+      "sources": [
+        {
+          "path": "apps/ios/BuyLedger/Core/Authentication/BiometricAuthService.swift",
+          "line": 147,
+          "end_line": 171
+        }
+      ]
+    },
+    {
+      "id": "failure",
+      "type": "frontend",
+      "label": "PersistenceFailureFeature",
+      "sublabel": "阻斷主內容，成功復原後須重啟",
+      "sources": [
+        {
+          "path": "apps/ios/BuyLedger/Features/App/Presentation/PersistenceFailure/PersistenceFailureFeature.swift",
+          "line": 147,
+          "end_line": 182
+        },
+        {
+          "path": "apps/ios/BuyLedger/Features/App/Presentation/Root/RootView.swift",
+          "line": 22,
+          "end_line": 34
+        }
+      ]
+    },
+    {
+      "id": "recovery",
+      "type": "backend",
+      "label": "PersistenceRecoveryService",
+      "sublabel": "使用者二次確認後要求復原",
+      "sources": [
+        {
+          "path": "apps/ios/BuyLedger/Features/App/Data/PersistenceRecoveryService.swift",
+          "line": 37,
+          "end_line": 44
+        },
+        {
+          "path": "apps/ios/BuyLedger/Features/App/Presentation/PersistenceFailure/PersistenceFailureFeature.swift",
+          "line": 172,
+          "end_line": 182
+        }
+      ]
+    },
+    {
+      "id": "quarantine",
+      "type": "database",
+      "label": "BuyLedgerDatabase",
+      "sublabel": "搬移 store 檔到 Recovered-N",
+      "sources": [
+        {
+          "path": "apps/ios/BuyLedger/Core/Persistence/Database/BuyLedgerDatabase.swift",
+          "line": 134,
+          "end_line": 151
+        },
+        {
+          "path": "apps/ios/BuyLedger/Core/Persistence/Database/BuyLedgerDatabase.swift",
+          "line": 164,
+          "end_line": 213
+        }
+      ]
+    }
+  ],
+  "connections": [
+    {
+      "id": "entry-to-configurator",
+      "from": "entry",
+      "to": "configurator",
+      "label": "取得持久層狀態"
+    },
+    {
+      "id": "entry-to-root",
+      "from": "entry",
+      "to": "root",
+      "label": "建立 Store"
+    },
+    {
+      "id": "entry-to-tabs",
+      "from": "entry",
+      "to": "tabs",
+      "label": "未鎖定時呈現"
+    },
+    {
+      "id": "entry-to-lock",
+      "from": "entry",
+      "to": "lock",
+      "label": "場景階段轉送"
+    },
+    {
+      "id": "root-to-tabs",
+      "from": "root",
+      "to": "tabs",
+      "label": "Scope 組合、投影"
+    },
+    {
+      "id": "tabs-to-root",
+      "from": "tabs",
+      "to": "root",
+      "label": "delegate 意圖"
+    },
+    {
+      "id": "root-to-launch",
+      "from": "root",
+      "to": "launch",
+      "label": "view(.task) 啟動"
+    },
+    {
+      "id": "launch-to-currency",
+      "from": "launch",
+      "to": "currency",
+      "label": "refreshIfStale"
+    },
+    {
+      "id": "launch-to-timechange",
+      "from": "launch",
+      "to": "timechange",
+      "label": "監聽 changes()"
+    },
+    {
+      "id": "root-to-lock",
+      "from": "root",
+      "to": "lock",
+      "label": "Scope 組合"
+    },
+    {
+      "id": "lock-to-auth",
+      "from": "lock",
+      "to": "auth",
+      "label": "要求驗證"
+    },
+    {
+      "id": "root-to-failure",
+      "from": "root",
+      "to": "failure",
+      "label": "degraded 時呈現"
+    },
+    {
+      "id": "failure-to-recovery",
+      "from": "failure",
+      "to": "recovery",
+      "label": "確認後復原"
+    },
+    {
+      "id": "recovery-to-quarantine",
+      "from": "recovery",
+      "to": "quarantine",
+      "label": "隔離搬移"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "Root 是跨功能協調者",
+      "items": [
+        "Root 以 Scope 組合分頁、鎖定與啟動功能，投影訂單、偏好與載入狀態；跨頁操作經 delegate 回到 Root。"
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "啟動工作與鎖定分開管理",
+      "items": [
+        "RootLaunch 刷新幣別並監聽時間變更；AppLock 處理背景上鎖與裝置驗證；兩者以 delegate 讓 Root 重寫日期脈絡。"
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "復原保留原始資料",
+      "items": [
+        "持久層失敗先阻斷主內容；二次確認後才把原 store 搬進隔離備份，完成後要求重新啟動。"
+      ]
+    }
+  ]
+}

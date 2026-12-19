@@ -1,0 +1,108 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "BuyLedger · FX 匯率架構",
+    "locale": "zh-TW",
+    "output": ".archify/architecture-buyledger-features-20261219-032253/fx/fx.html",
+    "quality_profile": "showcase",
+    "repository": {
+      "url": "https://github.com/leoho0722/BuyLedger.git",
+      "revision": "8896461ef849c83f0113510f949e1e00642ee020",
+      "link_mode": "web"
+    }
+  },
+  "layout": { "mode": "auto" },
+  "components": [
+    {
+      "id": "fx",
+      "type": "frontend",
+      "label": "FxFeature",
+      "sublabel": "幣別選擇、載入狀態與快照",
+      "sources": [
+        { "path": "apps/ios/BuyLedger/Features/FX/Presentation/Root/FxFeature.swift", "line": 230, "end_line": 236 },
+        { "path": "apps/ios/BuyLedger/Features/FX/Presentation/Root/FxFeature.swift", "line": 268, "end_line": 277 },
+        { "path": "apps/ios/BuyLedger/Features/FX/Presentation/Root/FxFeature.swift", "line": 310, "end_line": 331 }
+      ]
+    },
+    {
+      "id": "rates",
+      "type": "backend",
+      "label": "ExchangeRateService",
+      "sublabel": "檢查 API key，取得 TWD 基準匯率",
+      "sources": [
+        { "path": "apps/ios/BuyLedger/Core/Currency/ExchangeRateService.swift", "line": 44, "end_line": 69 }
+      ]
+    },
+    {
+      "id": "http",
+      "type": "backend",
+      "label": "HTTPClient",
+      "sublabel": "URLSession 執行 HTTP 請求",
+      "sources": [
+        { "path": "apps/ios/BuyLedger/Core/Networking/Client/HTTPClient.swift", "line": 48, "end_line": 67 },
+        { "path": "apps/ios/BuyLedger/Core/Networking/Client/HTTPClient.swift", "line": 185, "end_line": 198 }
+      ]
+    },
+    {
+      "id": "api",
+      "type": "external",
+      "label": "ExchangeRate-API",
+      "sublabel": "HTTPS v6 latest endpoint",
+      "sources": [
+        { "path": "apps/ios/BuyLedger/Core/Networking/ExchangeRate/ExchangeRateEndpoint.swift", "line": 33, "end_line": 54 }
+      ]
+    },
+    {
+      "id": "metadata",
+      "type": "backend",
+      "label": "CurrencyMetadataService",
+      "sublabel": "fetchCodes 讀取幣別主檔",
+      "sources": [
+        { "path": "apps/ios/BuyLedger/Core/Currency/CurrencyMetadataService.swift", "line": 115, "end_line": 134 },
+        { "path": "apps/ios/BuyLedger/Core/Currency/CurrencyMetadataService.swift", "line": 150, "end_line": 208 },
+        { "path": "apps/ios/BuyLedger/Features/App/Presentation/RootLaunch/RootLaunchOperations.swift", "line": 41, "end_line": 52 }
+      ]
+    },
+    {
+      "id": "db",
+      "type": "database",
+      "label": "BuyLedgerDatabase",
+      "sublabel": "讀取 CurrencyMetadataRecord 快取",
+      "sources": [
+        { "path": "apps/ios/BuyLedger/Core/Persistence/Database/BuyLedgerDatabase.swift", "line": 100, "end_line": 106 },
+        { "path": "apps/ios/BuyLedger/Core/Currency/CurrencyMetadataService.swift", "line": 120, "end_line": 129 }
+      ]
+    }
+  ],
+  "connections": [
+    { "id": "fx-to-rates", "from": "fx", "to": "rates", "label": "fetchLatest" },
+    { "id": "rates-to-http", "from": "rates", "to": "http", "label": "送出請求" },
+    { "id": "http-to-api", "from": "http", "to": "api", "label": "HTTPS" },
+    { "id": "fx-to-metadata", "from": "fx", "to": "metadata", "label": "fetchCodes" },
+    { "id": "metadata-to-db", "from": "metadata", "to": "db", "label": "讀取快取" }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "匯率與幣別來源分開",
+      "items": [
+        "FxFeature 在同一個 effect 內先以 fetchCodes 讀取本機幣別主檔，再向 ExchangeRateService 取得以 TWD 為基準的最新匯率；主檔讀取失敗不阻擋匯率載入。"
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "HTTP 由注入的客戶端執行",
+      "items": [
+        "服務缺少 API key 時直接丟出 invalidKey；有 key 時經 endpoint 以 Authorization 標頭交給 HTTPClient 發出請求，錯誤轉成訊息寫回 FxFeature 狀態供畫面顯示。"
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "主檔刷新屬於啟動工作",
+      "items": [
+        "幣別快取的 7 天 TTL 刷新由 RootLaunch 在啟動時呼叫 refreshIfStale；FX 只透過 fetchCodes 讀取已存在的快取。"
+      ]
+    }
+  ]
+}

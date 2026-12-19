@@ -1,0 +1,115 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "BuyLedger · Dashboard 總覽架構",
+    "locale": "zh-TW",
+    "output": ".archify/architecture-buyledger-features-20261219-032253/dashboard/dashboard.html",
+    "quality_profile": "showcase",
+    "repository": {
+      "url": "https://github.com/leoho0722/BuyLedger.git",
+      "revision": "8896461ef849c83f0113510f949e1e00642ee020",
+      "link_mode": "web"
+    }
+  },
+  "layout": { "mode": "auto" },
+  "components": [
+    {
+      "id": "root",
+      "type": "backend",
+      "label": "RootFeature",
+      "sublabel": "投影同步、日期覆寫與導覽",
+      "sources": [
+        { "path": "apps/ios/BuyLedger/Features/App/Presentation/Root/RootFeature.swift", "line": 202, "end_line": 241, "label": "onChange 投影同步" },
+        { "path": "apps/ios/BuyLedger/Features/App/Presentation/Root/RootFeature.swift", "line": 277, "end_line": 333, "label": "日期刷新與 delegate 處理" },
+        { "path": "apps/ios/BuyLedger/Features/App/Presentation/Root/RootNavigationOperations.swift", "line": 24, "end_line": 35, "label": "覆寫四個頁面的日期脈絡" }
+      ]
+    },
+    {
+      "id": "feature",
+      "type": "backend",
+      "label": "DashboardFeature",
+      "sublabel": "唯讀投影與 screenState",
+      "sources": [
+        { "path": "apps/ios/BuyLedger/Features/Dashboard/Presentation/Root/DashboardFeature.swift", "line": 19, "end_line": 79, "label": "投影欄位與 screenState" },
+        { "path": "apps/ios/BuyLedger/Features/Dashboard/Presentation/Root/DashboardFeature.swift", "line": 242, "end_line": 260, "label": "畫面操作轉成 delegate" }
+      ]
+    },
+    {
+      "id": "date",
+      "type": "backend",
+      "label": "日期脈絡",
+      "sublabel": "@Dependency date / calendar",
+      "sources": [
+        { "path": "apps/ios/BuyLedger/Features/Dashboard/Presentation/Root/DashboardFeature.swift", "line": 111, "end_line": 118, "label": "覆寫日期脈絡" },
+        { "path": "apps/ios/BuyLedger/Features/Dashboard/Presentation/Root/DashboardFeature.swift", "line": 216, "end_line": 222, "label": "注入的時間與行事曆" },
+        { "path": "apps/ios/BuyLedger/Features/Dashboard/Domain/DashboardDateContext.swift", "line": 10, "end_line": 20, "label": "DashboardDateContext" }
+      ]
+    },
+    {
+      "id": "stats",
+      "type": "backend",
+      "label": "DashboardStats",
+      "sublabel": "本月 KPI、上月比較、12 月走勢",
+      "sources": [
+        { "path": "apps/ios/BuyLedger/Features/Dashboard/Domain/DashboardStats.swift", "line": 66, "end_line": 130, "label": "統計初始化" },
+        { "path": "apps/ios/BuyLedger/Features/Dashboard/Domain/DashboardStats.swift", "line": 177, "end_line": 206, "label": "月度彙總" },
+        { "path": "apps/ios/BuyLedger/Features/Dashboard/Domain/DashboardStats.swift", "line": 215, "end_line": 237, "label": "12 個月走勢" }
+      ]
+    },
+    {
+      "id": "campaigns",
+      "type": "backend",
+      "label": "進行中開團彙總",
+      "sublabel": "CampaignSummary.batch 單次掃描",
+      "sources": [
+        { "path": "apps/ios/BuyLedger/Features/Dashboard/Presentation/Root/DashboardFeature.swift", "line": 36, "end_line": 52, "label": "ongoingCampaignRows" },
+        { "path": "apps/ios/BuyLedger/Core/Domain/CampaignSummary.swift", "line": 132, "end_line": 157, "label": "批次建立開團彙總" }
+      ]
+    },
+    {
+      "id": "view",
+      "type": "frontend",
+      "label": "DashboardView",
+      "sublabel": "失敗、載入、首次使用、總覽",
+      "sources": [
+        { "path": "apps/ios/BuyLedger/Features/Dashboard/Presentation/Root/Views/DashboardView.swift", "line": 46, "end_line": 58, "label": "出現時送出 task" },
+        { "path": "apps/ios/BuyLedger/Features/Dashboard/Presentation/Root/Views/DashboardView.swift", "line": 70, "end_line": 100, "label": "依 screenState 切換" },
+        { "path": "apps/ios/BuyLedger/Features/Dashboard/Presentation/Root/Views/DashboardView.swift", "line": 205, "end_line": 224, "label": "總覽區段組合" }
+      ]
+    }
+  ],
+  "connections": [
+    { "id": "root-to-feature", "from": "root", "to": "feature", "label": "同步投影、覆寫日期脈絡" },
+    { "id": "feature-to-root", "from": "feature", "to": "root", "label": "refresh / 導覽 delegate" },
+    { "id": "feature-to-date", "from": "feature", "to": "date", "label": "出現與重試時記錄" },
+    { "id": "feature-to-stats", "from": "feature", "to": "stats", "label": "計算統計" },
+    { "id": "feature-to-campaigns", "from": "feature", "to": "campaigns", "label": "彙總進行中開團" },
+    { "id": "stats-to-view", "from": "stats", "to": "view", "label": "overview(stats)" },
+    { "id": "campaigns-to-view", "from": "campaigns", "to": "view", "label": "進行中開團列" },
+    { "id": "view-to-feature", "from": "view", "to": "feature", "label": "view action" }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "資料由根功能投影",
+      "items": [
+        "Dashboard 沒有自己的資料服務；Root 以 onChange 把訂單、開團、載入狀態與月獲利目標同步進 State，畫面只讀這份投影。"
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "統計使用明確日期脈絡",
+      "items": [
+        "出現與重試時以 @Dependency 的 date、calendar 記錄日期脈絡，App 回前景或系統時間重大變更時由 Root 覆寫；本月營收、成本、淨利、目標進度、上月比較與近 12 個月走勢依營收歸屬訂單計算，尚未記錄日期前只顯示骨架。"
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "跨頁操作回到 Root",
+      "items": [
+        "重試先記錄日期再送出 refresh，Root 轉為主檔目錄載入，完成後接續載入訂單；建立第一筆訂單、查看全部與點選進行中開團皆送出 delegate，由 Root 切換分頁；畫面依 screenState 呈現失敗、骨架、首次使用或總覽。"
+      ]
+    }
+  ]
+}

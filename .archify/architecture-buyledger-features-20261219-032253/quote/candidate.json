@@ -1,0 +1,433 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "BuyLedger · Quote 報價試算架構",
+    "locale": "zh-TW",
+    "output": ".archify/architecture-buyledger-features-20261219-032253/quote/quote.html",
+    "quality_profile": "showcase",
+    "repository": {
+      "url": "https://github.com/leoho0722/BuyLedger.git",
+      "revision": "8896461ef849c83f0113510f949e1e00642ee020",
+      "link_mode": "web"
+    }
+  },
+  "components": [
+    {
+      "id": "quote",
+      "type": "frontend",
+      "label": "QuoteFeature",
+      "sublabel": "金額、目標毛利、來源與付款方式",
+      "sources": [
+        {
+          "path": "apps/ios/BuyLedger/Features/Quote/Presentation/Root/QuoteFeature.swift",
+          "line": 54,
+          "end_line": 55
+        },
+        {
+          "path": "apps/ios/BuyLedger/Features/Quote/Presentation/Root/QuoteFeature.swift",
+          "line": 235,
+          "end_line": 262
+        },
+        {
+          "path": "apps/ios/BuyLedger/Features/Quote/Presentation/Root/QuoteFeature.swift",
+          "line": 582,
+          "end_line": 591
+        }
+      ],
+      "pos": [
+        340,
+        190
+      ],
+      "size": [
+        200,
+        68
+      ]
+    },
+    {
+      "id": "rate",
+      "type": "backend",
+      "label": "QuoteRateFeature",
+      "sublabel": "來源幣別、匯率快照與幣別清單",
+      "sources": [
+        {
+          "path": "apps/ios/BuyLedger/Features/Quote/Presentation/QuoteRate/QuoteRateFeature.swift",
+          "line": 196,
+          "end_line": 208
+        },
+        {
+          "path": "apps/ios/BuyLedger/Features/Quote/Presentation/QuoteRate/QuoteRateFeature.swift",
+          "line": 213,
+          "end_line": 223
+        },
+        {
+          "path": "apps/ios/BuyLedger/Features/Quote/Presentation/QuoteRate/QuoteRateFeature.swift",
+          "line": 228,
+          "end_line": 238
+        }
+      ],
+      "pos": [
+        340,
+        340
+      ],
+      "size": [
+        200,
+        68
+      ]
+    },
+    {
+      "id": "rates",
+      "type": "backend",
+      "label": "ExchangeRateService",
+      "sublabel": "以 TWD 為基準的匯率快照",
+      "sources": [
+        {
+          "path": "apps/ios/BuyLedger/Core/Currency/ExchangeRateService.swift",
+          "line": 44,
+          "end_line": 69
+        }
+      ],
+      "pos": [
+        680,
+        340
+      ],
+      "size": [
+        200,
+        68
+      ]
+    },
+    {
+      "id": "http",
+      "type": "backend",
+      "label": "HTTPClient",
+      "sublabel": "URLSession 執行匯率請求",
+      "sources": [
+        {
+          "path": "apps/ios/BuyLedger/Core/Networking/Client/HTTPClient.swift",
+          "line": 48,
+          "end_line": 67
+        },
+        {
+          "path": "apps/ios/BuyLedger/Core/Networking/Client/HTTPClient.swift",
+          "line": 185,
+          "end_line": 198
+        }
+      ],
+      "pos": [
+        980,
+        340
+      ],
+      "size": [
+        200,
+        68
+      ]
+    },
+    {
+      "id": "api",
+      "type": "external",
+      "label": "ExchangeRate-API",
+      "sublabel": "HTTPS v6 latest endpoint",
+      "sources": [
+        {
+          "path": "apps/ios/BuyLedger/Core/Networking/ExchangeRate/ExchangeRateEndpoint.swift",
+          "line": 33,
+          "end_line": 54
+        }
+      ],
+      "pos": [
+        980,
+        490
+      ],
+      "size": [
+        200,
+        68
+      ]
+    },
+    {
+      "id": "metadata",
+      "type": "backend",
+      "label": "CurrencyMetadataService",
+      "sublabel": "讀取本機可選幣別",
+      "sources": [
+        {
+          "path": "apps/ios/BuyLedger/Core/Currency/CurrencyMetadataService.swift",
+          "line": 115,
+          "end_line": 134
+        }
+      ],
+      "pos": [
+        340,
+        490
+      ],
+      "size": [
+        220,
+        68
+      ]
+    },
+    {
+      "id": "catalog",
+      "type": "database",
+      "label": "LookupCatalog",
+      "sublabel": "記憶體共用主檔，報價只讀",
+      "sources": [
+        {
+          "path": "apps/ios/BuyLedger/Features/Lookups/Domain/SharedKey+LookupCatalog.swift",
+          "line": 12,
+          "end_line": 17
+        },
+        {
+          "path": "apps/ios/BuyLedger/Features/Lookups/Domain/LookupCatalog.swift",
+          "line": 10,
+          "end_line": 29
+        },
+        {
+          "path": "apps/ios/BuyLedger/Features/Lookups/Presentation/LookupCatalog/LookupCatalogFeature.swift",
+          "line": 117,
+          "end_line": 125
+        }
+      ],
+      "pos": [
+        40,
+        190
+      ],
+      "size": [
+        200,
+        68
+      ]
+    },
+    {
+      "id": "resolver",
+      "type": "backend",
+      "label": "OrderFeeEntryResolver",
+      "sublabel": "依來源與付款方式帶入費用",
+      "sources": [
+        {
+          "path": "apps/ios/BuyLedger/Features/Quote/Presentation/Root/QuoteFeature.swift",
+          "line": 427,
+          "end_line": 494
+        },
+        {
+          "path": "apps/ios/BuyLedger/Core/Domain/OrderFeeEntryResolver.swift",
+          "line": 8,
+          "end_line": 28
+        },
+        {
+          "path": "apps/ios/BuyLedger/Core/Domain/OrderFeeEntryResolver.swift",
+          "line": 39,
+          "end_line": 95
+        }
+      ],
+      "pos": [
+        340,
+        40
+      ],
+      "size": [
+        220,
+        68
+      ]
+    },
+    {
+      "id": "calc",
+      "type": "backend",
+      "label": "成本與建議售價計算",
+      "sublabel": "小計除以可用比例，進位到 10 元",
+      "sources": [
+        {
+          "path": "apps/ios/BuyLedger/Features/Quote/Presentation/Root/QuoteFeature.swift",
+          "line": 57,
+          "end_line": 118
+        }
+      ],
+      "pos": [
+        680,
+        190
+      ],
+      "size": [
+        200,
+        68
+      ]
+    },
+    {
+      "id": "summary",
+      "type": "backend",
+      "label": "OrderSummary",
+      "sublabel": "以建議售價當收款，算獲利與明細",
+      "sources": [
+        {
+          "path": "apps/ios/BuyLedger/Features/Quote/Presentation/Root/QuoteFeature.swift",
+          "line": 120,
+          "end_line": 135
+        },
+        {
+          "path": "apps/ios/BuyLedger/Core/Domain/OrderSummary.swift",
+          "line": 65,
+          "end_line": 98
+        },
+        {
+          "path": "apps/ios/BuyLedger/Core/Domain/OrderSummary.swift",
+          "line": 195,
+          "end_line": 207
+        }
+      ],
+      "pos": [
+        680,
+        40
+      ],
+      "size": [
+        220,
+        68
+      ]
+    },
+    {
+      "id": "result",
+      "type": "frontend",
+      "label": "建議售價與空狀態",
+      "sublabel": "匯率可用且可用比例大於 0 才顯示",
+      "sources": [
+        {
+          "path": "apps/ios/BuyLedger/Features/Quote/Presentation/Root/QuoteFeature.swift",
+          "line": 156,
+          "end_line": 195
+        },
+        {
+          "path": "apps/ios/BuyLedger/Features/Quote/Presentation/Root/QuoteBreakdownCard.swift",
+          "line": 38,
+          "end_line": 48
+        },
+        {
+          "path": "apps/ios/BuyLedger/Features/Quote/Presentation/Root/QuoteView.swift",
+          "line": 147,
+          "end_line": 194
+        }
+      ],
+      "pos": [
+        980,
+        190
+      ],
+      "size": [
+        200,
+        68
+      ]
+    }
+  ],
+  "connections": [
+    {
+      "id": "quote-to-rate",
+      "from": "quote",
+      "to": "rate",
+      "label": "轉送事件",
+      "fromSide": "bottom",
+      "toSide": "top"
+    },
+    {
+      "id": "rate-to-rates",
+      "from": "rate",
+      "to": "rates",
+      "label": "fetchLatest",
+      "fromSide": "right",
+      "toSide": "left"
+    },
+    {
+      "id": "rates-to-http",
+      "from": "rates",
+      "to": "http",
+      "label": "送出請求",
+      "fromSide": "right",
+      "toSide": "left"
+    },
+    {
+      "id": "http-to-api",
+      "from": "http",
+      "to": "api",
+      "label": "HTTPS",
+      "fromSide": "bottom",
+      "toSide": "top"
+    },
+    {
+      "id": "rate-to-metadata",
+      "from": "rate",
+      "to": "metadata",
+      "label": "fetchCodes",
+      "fromSide": "bottom",
+      "toSide": "top"
+    },
+    {
+      "id": "quote-to-catalog",
+      "from": "quote",
+      "to": "catalog",
+      "label": "唯讀主檔",
+      "fromSide": "left",
+      "toSide": "right"
+    },
+    {
+      "id": "quote-to-resolver",
+      "from": "quote",
+      "to": "resolver",
+      "label": "帶入費用",
+      "fromSide": "top",
+      "toSide": "bottom"
+    },
+    {
+      "id": "quote-to-calc",
+      "from": "quote",
+      "to": "calc",
+      "label": "輸入、匯率與費用",
+      "fromSide": "right",
+      "toSide": "left"
+    },
+    {
+      "id": "calc-to-summary",
+      "from": "calc",
+      "to": "summary",
+      "label": "以售價當收款",
+      "fromSide": "top",
+      "toSide": "bottom"
+    },
+    {
+      "id": "calc-to-result",
+      "from": "calc",
+      "to": "result",
+      "label": "建議售價",
+      "fromSide": "right",
+      "toSide": "left"
+    },
+    {
+      "id": "summary-to-result",
+      "from": "summary",
+      "to": "result",
+      "label": "獲利與明細",
+      "fromSide": "right",
+      "toSide": "top"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "匯率由子功能維護",
+      "items": [
+        "QuoteRateFeature 持有來源幣別與匯率快照：畫面出現時載入幣別清單，尚無快照才一併載入匯率；幣別選擇器由 QuoteFeature 的 Destination 呈現。"
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "費用清單取自主檔目錄",
+      "items": [
+        "QuoteFeature 以唯讀 @SharedReader 讀取主檔目錄，開啟時帶入新訂單適用的費用；選訂單來源或付款方式時，沿用訂單編輯的 OrderFeeEntryResolver 換成該組合的費用，使用者可改數值、刪除或加入其他費用。"
+      ]
+    },
+    {
+      "dot": "violet",
+      "title": "試算留在本機",
+      "items": [
+        "固定金額費用與以國外刷卡支付金額計算的費用併入小計；以收款計算的比例費用從可用比例扣除，建議售價 = 小計 ÷ (1 − 目標毛利 − 收款比例費用)，向上取到 10 元。"
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "無效條件不產生報價",
+      "items": [
+        "沒有可用匯率，或目標毛利加收款比例費用達 100% 時不顯示建議售價與成本拆解金額；報價流程不寫入訂單資料庫，主檔目錄也只讀。"
+      ]
+    }
+  ]
+}

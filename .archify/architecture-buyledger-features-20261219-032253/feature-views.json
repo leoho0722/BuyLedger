@@ -1,0 +1,635 @@
+[
+  {
+    "id": "app",
+    "label": "App 殼層",
+    "title": "App 殼層與根協調",
+    "description": "聚焦啟動、跨功能狀態投影、App 鎖定與持久層失敗時的復原入口。",
+    "diagram": "projects/buyledger/diagrams/app.html",
+    "points": [
+      [
+        "Root 是跨功能協調者",
+        "Root 以 Scope 組合分頁、鎖定與啟動功能，投影訂單、偏好與載入狀態；跨頁操作經 delegate 回到 Root。"
+      ],
+      [
+        "啟動工作與鎖定分開管理",
+        "RootLaunch 刷新幣別並監聽時間變更；AppLock 處理背景上鎖與裝置驗證；兩者以 delegate 讓 Root 重寫日期脈絡。"
+      ],
+      [
+        "復原保留原始資料",
+        "持久層失敗先阻斷主內容；二次確認後才把原 store 搬進隔離備份，完成後要求重新啟動。"
+      ]
+    ],
+    "sources": [
+      {
+        "label": "根功能組合與投影",
+        "path": "apps/ios/BuyLedger/Features/App/Presentation/Root/RootFeature.swift",
+        "line": 167,
+        "endLine": 246,
+        "href": "https://github.com/leoho0722/BuyLedger/blob/8896461ef849c83f0113510f949e1e00642ee020/apps/ios/BuyLedger/Features/App/Presentation/Root/RootFeature.swift#L167-L246"
+      },
+      {
+        "label": "根畫面與失敗分支",
+        "path": "apps/ios/BuyLedger/Features/App/Presentation/Root/RootView.swift",
+        "line": 22,
+        "endLine": 60,
+        "href": "https://github.com/leoho0722/BuyLedger/blob/8896461ef849c83f0113510f949e1e00642ee020/apps/ios/BuyLedger/Features/App/Presentation/Root/RootView.swift#L22-L60"
+      },
+      {
+        "label": "啟動工作",
+        "path": "apps/ios/BuyLedger/Features/App/Presentation/RootLaunch/RootLaunchOperations.swift",
+        "line": 29,
+        "endLine": 64,
+        "href": "https://github.com/leoho0722/BuyLedger/blob/8896461ef849c83f0113510f949e1e00642ee020/apps/ios/BuyLedger/Features/App/Presentation/RootLaunch/RootLaunchOperations.swift#L29-L64"
+      },
+      {
+        "label": "二次確認與復原",
+        "path": "apps/ios/BuyLedger/Features/App/Presentation/PersistenceFailure/PersistenceFailureFeature.swift",
+        "line": 147,
+        "endLine": 182,
+        "href": "https://github.com/leoho0722/BuyLedger/blob/8896461ef849c83f0113510f949e1e00642ee020/apps/ios/BuyLedger/Features/App/Presentation/PersistenceFailure/PersistenceFailureFeature.swift#L147-L182"
+      }
+    ]
+  },
+  {
+    "id": "orders",
+    "label": "訂單 Orders",
+    "title": "Orders 訂單架構",
+    "description": "追蹤訂單容器如何組合清單、詳情與編輯呈現，費用如何以清單快照計算，以及共用訂單的載入與寫入。",
+    "diagram": "projects/buyledger/diagrams/orders.html",
+    "points": [
+      [
+        "容器集中分派意圖",
+        "List 與 Detail 只送 OrderRequest；OrdersFeature 決定開表單、合併、刪除確認、AI 摘要或轉成寫入，不直接持久化。"
+      ],
+      [
+        "共享訂單與資料服務",
+        "載入與寫入子層以 withLock 更新同一份 @Shared orders，清單與詳情只拿 SharedReader；OrderService 經 BuyLedgerDatabase actor 讀寫 OrderRecord。"
+      ],
+      [
+        "費用以清單快照計算",
+        "表單草稿的 feeEntries 由 OrderFeeEntryResolver 依主檔帶入，儲存時夾限後成為訂單的費用快照；OrderSummary 只依這份快照算費用與獲利，計算時不回頭讀主檔。"
+      ]
+    ],
+    "sources": [
+      {
+        "label": "訂單共享狀態與子層",
+        "path": "apps/ios/BuyLedger/Features/Orders/Presentation/Root/OrdersFeature.swift",
+        "line": 17,
+        "endLine": 92,
+        "href": "https://github.com/leoho0722/BuyLedger/blob/8896461ef849c83f0113510f949e1e00642ee020/apps/ios/BuyLedger/Features/Orders/Presentation/Root/OrdersFeature.swift#L17-L92"
+      },
+      {
+        "label": "費用帶入規則",
+        "path": "apps/ios/BuyLedger/Core/Domain/OrderFeeEntryResolver.swift",
+        "line": 17,
+        "endLine": 131,
+        "href": "https://github.com/leoho0722/BuyLedger/blob/8896461ef849c83f0113510f949e1e00642ee020/apps/ios/BuyLedger/Core/Domain/OrderFeeEntryResolver.swift#L17-L131"
+      },
+      {
+        "label": "費用快照計算",
+        "path": "apps/ios/BuyLedger/Core/Domain/OrderSummary.swift",
+        "line": 65,
+        "endLine": 98,
+        "href": "https://github.com/leoho0722/BuyLedger/blob/8896461ef849c83f0113510f949e1e00642ee020/apps/ios/BuyLedger/Core/Domain/OrderSummary.swift#L65-L98"
+      },
+      {
+        "label": "訂單資料服務",
+        "path": "apps/ios/BuyLedger/Features/Orders/Data/OrderService.swift",
+        "line": 119,
+        "endLine": 182,
+        "href": "https://github.com/leoho0722/BuyLedger/blob/8896461ef849c83f0113510f949e1e00642ee020/apps/ios/BuyLedger/Features/Orders/Data/OrderService.swift#L119-L182"
+      }
+    ]
+  },
+  {
+    "id": "campaigns",
+    "label": "開團 Campaigns",
+    "title": "Campaigns 開團架構",
+    "description": "聚焦開團請求分派、讀寫與自動結團、跨訂單通知，以及有授權條件的行事曆提醒。",
+    "diagram": "projects/buyledger/diagrams/campaigns.html",
+    "points": [
+      [
+        "載入與寫入各有責任",
+        "CampaignLoad 讀取並評估自動結團，只在狀態改變時依序寫回；CampaignWrites 寫入成功後才更新共用清單。刪除開團時 CampaignService 在同一次寫入內清除訂單歸屬與提醒連結。"
+      ],
+      [
+        "Root 同步訂單投影",
+        "開團改名與刪除經 delegate 交回 Root，讓 Orders 套用已持久化的連動結果；收款狀態切換同樣由 Root 轉給 Orders，Root 再把訂單投影單向寫回開團畫面。"
+      ],
+      [
+        "提醒須通過行事曆授權",
+        "儲存後依提醒意圖建立、重建或移除事件；建立時先要求完整行事曆授權，被拒時通知附前往設定。事件新增成功後才保存連結，重建在新連結生效後才移除舊事件。"
+      ]
+    ],
+    "sources": [
+      {
+        "label": "開團容器分派",
+        "path": "apps/ios/BuyLedger/Features/Campaigns/Presentation/Root/CampaignFeature.swift",
+        "line": 260,
+        "endLine": 346,
+        "href": "https://github.com/leoho0722/BuyLedger/blob/8896461ef849c83f0113510f949e1e00642ee020/apps/ios/BuyLedger/Features/Campaigns/Presentation/Root/CampaignFeature.swift#L260-L346"
+      },
+      {
+        "label": "載入與自動結團",
+        "path": "apps/ios/BuyLedger/Features/Campaigns/Presentation/CampaignLoad/CampaignLoadFeature.swift",
+        "line": 142,
+        "endLine": 200,
+        "href": "https://github.com/leoho0722/BuyLedger/blob/8896461ef849c83f0113510f949e1e00642ee020/apps/ios/BuyLedger/Features/Campaigns/Presentation/CampaignLoad/CampaignLoadFeature.swift#L142-L200"
+      },
+      {
+        "label": "提醒授權與連結",
+        "path": "apps/ios/BuyLedger/Features/Campaigns/Presentation/CampaignReminder/CampaignReminderFeature.swift",
+        "line": 230,
+        "endLine": 273,
+        "href": "https://github.com/leoho0722/BuyLedger/blob/8896461ef849c83f0113510f949e1e00642ee020/apps/ios/BuyLedger/Features/Campaigns/Presentation/CampaignReminder/CampaignReminderFeature.swift#L230-L273"
+      },
+      {
+        "label": "EventKit 實際操作",
+        "path": "apps/ios/BuyLedger/Features/Campaigns/Data/CalendarReminderService.swift",
+        "line": 66,
+        "endLine": 122,
+        "href": "https://github.com/leoho0722/BuyLedger/blob/8896461ef849c83f0113510f949e1e00642ee020/apps/ios/BuyLedger/Features/Campaigns/Data/CalendarReminderService.swift#L66-L122"
+      }
+    ]
+  },
+  {
+    "id": "dashboard",
+    "label": "總覽 Dashboard",
+    "title": "Dashboard 總覽架構",
+    "description": "呈現由 Root 注入的唯讀投影，如何轉成本月指標、近期訂單與開團摘要。",
+    "diagram": "projects/buyledger/diagrams/dashboard.html",
+    "points": [
+      [
+        "資料由根功能投影",
+        "Dashboard 沒有自己的資料服務；Root 以 onChange 把訂單、開團、載入狀態與月獲利目標同步進 State，畫面只讀這份投影。"
+      ],
+      [
+        "統計使用明確日期脈絡",
+        "出現與重試時以 @Dependency 的 date、calendar 記錄日期脈絡，App 回前景或系統時間重大變更時由 Root 覆寫；本月營收、成本、淨利、目標進度、上月比較與近 12 個月走勢依營收歸屬訂單計算，尚未記錄日期前只顯示骨架。"
+      ],
+      [
+        "跨頁操作回到 Root",
+        "重試先記錄日期再送出 refresh，Root 轉為主檔目錄載入，完成後接續載入訂單；建立第一筆訂單、查看全部與點選進行中開團皆送出 delegate，由 Root 切換分頁；畫面依 screenState 呈現失敗、骨架、首次使用或總覽。"
+      ]
+    ],
+    "sources": [
+      {
+        "label": "Root 資料投影",
+        "path": "apps/ios/BuyLedger/Features/App/Presentation/Root/RootFeature.swift",
+        "line": 202,
+        "endLine": 241,
+        "href": "https://github.com/leoho0722/BuyLedger/blob/8896461ef849c83f0113510f949e1e00642ee020/apps/ios/BuyLedger/Features/App/Presentation/Root/RootFeature.swift#L202-L241"
+      },
+      {
+        "label": "總覽狀態與衍生統計",
+        "path": "apps/ios/BuyLedger/Features/Dashboard/Presentation/Root/DashboardFeature.swift",
+        "line": 19,
+        "endLine": 79,
+        "href": "https://github.com/leoho0722/BuyLedger/blob/8896461ef849c83f0113510f949e1e00642ee020/apps/ios/BuyLedger/Features/Dashboard/Presentation/Root/DashboardFeature.swift#L19-L79"
+      },
+      {
+        "label": "總覽統計計算",
+        "path": "apps/ios/BuyLedger/Features/Dashboard/Domain/DashboardStats.swift",
+        "line": 66,
+        "endLine": 130,
+        "href": "https://github.com/leoho0722/BuyLedger/blob/8896461ef849c83f0113510f949e1e00642ee020/apps/ios/BuyLedger/Features/Dashboard/Domain/DashboardStats.swift#L66-L130"
+      },
+      {
+        "label": "畫面動作與委派",
+        "path": "apps/ios/BuyLedger/Features/Dashboard/Presentation/Root/DashboardFeature.swift",
+        "line": 242,
+        "endLine": 260,
+        "href": "https://github.com/leoho0722/BuyLedger/blob/8896461ef849c83f0113510f949e1e00642ee020/apps/ios/BuyLedger/Features/Dashboard/Presentation/Root/DashboardFeature.swift#L242-L260"
+      }
+    ]
+  },
+  {
+    "id": "insights",
+    "label": "分析 Insights",
+    "title": "Insights 分析架構",
+    "description": "拆解區間選擇、獲利趨勢、類別與開團排行，以及下單熱力圖的計算來源。",
+    "diagram": "projects/buyledger/diagrams/insights.html",
+    "points": [
+      [
+        "區間是功能內狀態",
+        "InsightsFeature 以可繫結的 insightsDateRange 管理趨勢期間 (30 天、6 個月、12 個月) 並記錄日期脈絡；訂單、開團與載入狀態由 Root 同步，沒有獨立持久化流程。"
+      ],
+      [
+        "各指標保留自己的口徑",
+        "獲利趨勢依選取期間與營收歸屬訂單計算；類別排行取合併前收益，成本結構取全期營收歸屬訂單，兩者不隨期間切換；熱力圖固定過去 8 週並以週一起算，開團毛利排行與日期無關，不將所有圖表視為同一區間。"
+      ],
+      [
+        "點選結果轉為訂單篩選",
+        "點選類別經 delegate 交回 Root，切到訂單頁並套用該類別篩選；點選開團則切到開團頁並推入詳情；載入中、失敗與沒有訂單各有畫面分支，尚未記錄日期前只顯示骨架。"
+      ]
+    ],
+    "sources": [
+      {
+        "label": "分析狀態與衍生資料",
+        "path": "apps/ios/BuyLedger/Features/Insights/Presentation/Root/InsightsFeature.swift",
+        "line": 19,
+        "endLine": 84,
+        "href": "https://github.com/leoho0722/BuyLedger/blob/8896461ef849c83f0113510f949e1e00642ee020/apps/ios/BuyLedger/Features/Insights/Presentation/Root/InsightsFeature.swift#L19-L84"
+      },
+      {
+        "label": "趨勢、類別與成本統計",
+        "path": "apps/ios/BuyLedger/Features/Insights/Domain/InsightsStats.swift",
+        "line": 42,
+        "endLine": 76,
+        "href": "https://github.com/leoho0722/BuyLedger/blob/8896461ef849c83f0113510f949e1e00642ee020/apps/ios/BuyLedger/Features/Insights/Domain/InsightsStats.swift#L42-L76"
+      },
+      {
+        "label": "每團毛利排行",
+        "path": "apps/ios/BuyLedger/Features/Insights/Domain/InsightsStats.swift",
+        "line": 89,
+        "endLine": 116,
+        "href": "https://github.com/leoho0722/BuyLedger/blob/8896461ef849c83f0113510f949e1e00642ee020/apps/ios/BuyLedger/Features/Insights/Domain/InsightsStats.swift#L89-L116"
+      },
+      {
+        "label": "下單熱力圖",
+        "path": "apps/ios/BuyLedger/Features/Insights/Domain/InsightsHeatmap.swift",
+        "line": 42,
+        "endLine": 71,
+        "href": "https://github.com/leoho0722/BuyLedger/blob/8896461ef849c83f0113510f949e1e00642ee020/apps/ios/BuyLedger/Features/Insights/Domain/InsightsHeatmap.swift#L42-L71"
+      }
+    ]
+  },
+  {
+    "id": "customers",
+    "label": "客戶 Customers",
+    "title": "Customers 客戶架構",
+    "description": "客戶頁從唯讀訂單計算彙總；載入與選取客戶經 More 交給 Root，再導覽回訂單。",
+    "diagram": "projects/buyledger/diagrams/customers.html",
+    "points": [
+      [
+        "客戶資料來自訂單",
+        "Root 把訂單與載入狀態同步到 More 持有的 @Shared，More 推入客戶頁時交出 SharedReader；客戶頁沒有自己的 Service、資料庫或網路請求。"
+      ],
+      [
+        "同名客戶合併統計",
+        "CustomerRow 以姓名分組，累計消費與訂單數只計營收歸屬訂單 (已實現、排除合併來源)，金額取 summary.revenue (收款加無卡補款減折抵)，與費用清單無關；客戶按累計消費排序，前 3 名作為強調卡。"
+      ],
+      [
+        "載入與導覽由根功能完成",
+        "載入請求先經 More 轉給 Root，Root 要求 More 讀完主檔目錄才對 Orders 送 rootRequest(.load)，由載入子層去重；點選客戶時 Root 切到訂單分頁並以客戶名稱搜尋，不改動更多頁堆疊。"
+      ]
+    ],
+    "sources": [
+      {
+        "label": "客戶共享投影與 Top 3",
+        "path": "apps/ios/BuyLedger/Features/Customers/Presentation/Root/CustomersFeature.swift",
+        "line": 26,
+        "endLine": 68,
+        "href": "https://github.com/leoho0722/BuyLedger/blob/8896461ef849c83f0113510f949e1e00642ee020/apps/ios/BuyLedger/Features/Customers/Presentation/Root/CustomersFeature.swift#L26-L68"
+      },
+      {
+        "label": "同名聚合與營收口徑",
+        "path": "apps/ios/BuyLedger/Features/Customers/Presentation/Root/CustomerRow.swift",
+        "line": 42,
+        "endLine": 69,
+        "href": "https://github.com/leoho0722/BuyLedger/blob/8896461ef849c83f0113510f949e1e00642ee020/apps/ios/BuyLedger/Features/Customers/Presentation/Root/CustomerRow.swift#L42-L69"
+      },
+      {
+        "label": "More 轉送客戶操作",
+        "path": "apps/ios/BuyLedger/Features/More/Presentation/Root/MoreFeature.swift",
+        "line": 371,
+        "endLine": 375,
+        "href": "https://github.com/leoho0722/BuyLedger/blob/8896461ef849c83f0113510f949e1e00642ee020/apps/ios/BuyLedger/Features/More/Presentation/Root/MoreFeature.swift#L371-L375"
+      },
+      {
+        "label": "Root 投影",
+        "path": "apps/ios/BuyLedger/Features/App/Presentation/Root/RootFeature.swift",
+        "line": 202,
+        "endLine": 229,
+        "href": "https://github.com/leoho0722/BuyLedger/blob/8896461ef849c83f0113510f949e1e00642ee020/apps/ios/BuyLedger/Features/App/Presentation/Root/RootFeature.swift#L202-L229"
+      },
+      {
+        "label": "Root 載入與導覽",
+        "path": "apps/ios/BuyLedger/Features/App/Presentation/Root/RootFeature.swift",
+        "line": 332,
+        "endLine": 342,
+        "href": "https://github.com/leoho0722/BuyLedger/blob/8896461ef849c83f0113510f949e1e00642ee020/apps/ios/BuyLedger/Features/App/Presentation/Root/RootFeature.swift#L332-L342"
+      }
+    ]
+  },
+  {
+    "id": "more",
+    "label": "更多 More",
+    "title": "More 導覽樞紐架構",
+    "description": "區分持續存在的主檔目錄，與由 StackState 推入後隨返回釋放的工具頁。",
+    "diagram": "projects/buyledger/diagrams/more.html",
+    "points": [
+      [
+        "入口與實作功能分離",
+        "More 只留一個目的地：切換入口先清空堆疊再推入，返回即釋放；八種目的地的邏輯留在各自子功能。"
+      ],
+      [
+        "主檔目錄有獨立生命週期",
+        "LookupCatalog 常駐；Root 等它讀完五種主檔才載入訂單，結果寫入記憶體內的共用目錄。"
+      ],
+      [
+        "跨功能結果向上轉送",
+        "客戶選取、主檔改名、付款方式與費用項目寫入、偏好變更皆由 More 轉送 Root；Root 也可請 More 開啟設定。"
+      ]
+    ],
+    "sources": [
+      {
+        "label": "More 入口與目的地建立",
+        "path": "apps/ios/BuyLedger/Features/More/Presentation/Root/MoreFeature.swift",
+        "line": 95,
+        "endLine": 155,
+        "href": "https://github.com/leoho0722/BuyLedger/blob/8896461ef849c83f0113510f949e1e00642ee020/apps/ios/BuyLedger/Features/More/Presentation/Root/MoreFeature.swift#L95-L155"
+      },
+      {
+        "label": "八種 Path 功能",
+        "path": "apps/ios/BuyLedger/Features/More/Presentation/Root/MoreFeature.swift",
+        "line": 269,
+        "endLine": 310,
+        "href": "https://github.com/leoho0722/BuyLedger/blob/8896461ef849c83f0113510f949e1e00642ee020/apps/ios/BuyLedger/Features/More/Presentation/Root/MoreFeature.swift#L269-L310"
+      },
+      {
+        "label": "跨功能委派與目錄請求",
+        "path": "apps/ios/BuyLedger/Features/More/Presentation/Root/MoreFeature.swift",
+        "line": 358,
+        "endLine": 436,
+        "href": "https://github.com/leoho0722/BuyLedger/blob/8896461ef849c83f0113510f949e1e00642ee020/apps/ios/BuyLedger/Features/More/Presentation/Root/MoreFeature.swift#L358-L436"
+      },
+      {
+        "label": "目錄資料操作",
+        "path": "apps/ios/BuyLedger/Features/Lookups/Presentation/LookupCatalog/LookupCatalogFeature.swift",
+        "line": 99,
+        "endLine": 172,
+        "href": "https://github.com/leoho0722/BuyLedger/blob/8896461ef849c83f0113510f949e1e00642ee020/apps/ios/BuyLedger/Features/Lookups/Presentation/LookupCatalog/LookupCatalogFeature.swift#L99-L172"
+      }
+    ]
+  },
+  {
+    "id": "fx",
+    "label": "匯率 FX",
+    "title": "FX 匯率架構",
+    "description": "匯率快照與幣別清單分開取得，網路呼叫經注入的 HTTPClient 執行。",
+    "diagram": "projects/buyledger/diagrams/fx.html",
+    "points": [
+      [
+        "匯率與幣別來源分開",
+        "FxFeature 在同一個 effect 內先以 fetchCodes 讀取本機幣別主檔，再向 ExchangeRateService 取得以 TWD 為基準的最新匯率；主檔讀取失敗不阻擋匯率載入。"
+      ],
+      [
+        "HTTP 由注入的客戶端執行",
+        "服務缺少 API key 時直接丟出 invalidKey；有 key 時經 endpoint 以 Authorization 標頭交給 HTTPClient 發出請求，錯誤轉成訊息寫回 FxFeature 狀態供畫面顯示。"
+      ],
+      [
+        "主檔刷新屬於啟動工作",
+        "幣別快取的 7 天 TTL 刷新由 RootLaunch 在啟動時呼叫 refreshIfStale；FX 只透過 fetchCodes 讀取已存在的快取。"
+      ]
+    ],
+    "sources": [
+      {
+        "label": "匯率功能的兩種讀取",
+        "path": "apps/ios/BuyLedger/Features/FX/Presentation/Root/FxFeature.swift",
+        "line": 310,
+        "endLine": 331,
+        "href": "https://github.com/leoho0722/BuyLedger/blob/8896461ef849c83f0113510f949e1e00642ee020/apps/ios/BuyLedger/Features/FX/Presentation/Root/FxFeature.swift#L310-L331"
+      },
+      {
+        "label": "匯率服務",
+        "path": "apps/ios/BuyLedger/Core/Currency/ExchangeRateService.swift",
+        "line": 44,
+        "endLine": 69,
+        "href": "https://github.com/leoho0722/BuyLedger/blob/8896461ef849c83f0113510f949e1e00642ee020/apps/ios/BuyLedger/Core/Currency/ExchangeRateService.swift#L44-L69"
+      },
+      {
+        "label": "本機幣別清單",
+        "path": "apps/ios/BuyLedger/Core/Currency/CurrencyMetadataService.swift",
+        "line": 115,
+        "endLine": 134,
+        "href": "https://github.com/leoho0722/BuyLedger/blob/8896461ef849c83f0113510f949e1e00642ee020/apps/ios/BuyLedger/Core/Currency/CurrencyMetadataService.swift#L115-L134"
+      },
+      {
+        "label": "啟動時刷新幣別快取",
+        "path": "apps/ios/BuyLedger/Features/App/Presentation/RootLaunch/RootLaunchOperations.swift",
+        "line": 41,
+        "endLine": 52,
+        "href": "https://github.com/leoho0722/BuyLedger/blob/8896461ef849c83f0113510f949e1e00642ee020/apps/ios/BuyLedger/Features/App/Presentation/RootLaunch/RootLaunchOperations.swift#L41-L52"
+      },
+      {
+        "label": "外部 endpoint",
+        "path": "apps/ios/BuyLedger/Core/Networking/ExchangeRate/ExchangeRateEndpoint.swift",
+        "line": 33,
+        "endLine": 54,
+        "href": "https://github.com/leoho0722/BuyLedger/blob/8896461ef849c83f0113510f949e1e00642ee020/apps/ios/BuyLedger/Core/Networking/ExchangeRate/ExchangeRateEndpoint.swift#L33-L54"
+      }
+    ]
+  },
+  {
+    "id": "quote",
+    "label": "報價 Quote",
+    "title": "Quote 報價試算架構",
+    "description": "匯率來源與費用清單各自維護，本機以 Decimal 依費用清單算出建議售價，並標示有效條件。",
+    "diagram": "projects/buyledger/diagrams/quote.html",
+    "points": [
+      [
+        "匯率由子功能維護",
+        "QuoteRate 管理來源幣別與快照，畫面出現時載入幣別清單，尚無快照才一併載入匯率；幣別選擇器由 QuoteFeature 呈現。"
+      ],
+      [
+        "費用清單決定試算",
+        "費用取自唯讀的主檔目錄並沿用訂單的帶入規則；固定金額與國外刷卡基準的費用併入小計，收款基準的比例費用從可用比例扣除，建議售價向上取到 10 元。"
+      ],
+      [
+        "無效條件不產生報價",
+        "沒有可用匯率，或目標毛利加收款比例費用達 100% 時不顯示建議售價；報價流程不寫入訂單資料庫，主檔目錄也只讀。"
+      ]
+    ],
+    "sources": [
+      {
+        "label": "報價容器與事件轉送",
+        "path": "apps/ios/BuyLedger/Features/Quote/Presentation/Root/QuoteFeature.swift",
+        "line": 582,
+        "endLine": 591,
+        "href": "https://github.com/leoho0722/BuyLedger/blob/8896461ef849c83f0113510f949e1e00642ee020/apps/ios/BuyLedger/Features/Quote/Presentation/Root/QuoteFeature.swift#L582-L591"
+      },
+      {
+        "label": "匯率子功能載入",
+        "path": "apps/ios/BuyLedger/Features/Quote/Presentation/QuoteRate/QuoteRateFeature.swift",
+        "line": 196,
+        "endLine": 238,
+        "href": "https://github.com/leoho0722/BuyLedger/blob/8896461ef849c83f0113510f949e1e00642ee020/apps/ios/BuyLedger/Features/Quote/Presentation/QuoteRate/QuoteRateFeature.swift#L196-L238"
+      },
+      {
+        "label": "費用帶入與編輯",
+        "path": "apps/ios/BuyLedger/Features/Quote/Presentation/Root/QuoteFeature.swift",
+        "line": 427,
+        "endLine": 494,
+        "href": "https://github.com/leoho0722/BuyLedger/blob/8896461ef849c83f0113510f949e1e00642ee020/apps/ios/BuyLedger/Features/Quote/Presentation/Root/QuoteFeature.swift#L427-L494"
+      },
+      {
+        "label": "成本與建議售價計算",
+        "path": "apps/ios/BuyLedger/Features/Quote/Presentation/Root/QuoteFeature.swift",
+        "line": 57,
+        "endLine": 135,
+        "href": "https://github.com/leoho0722/BuyLedger/blob/8896461ef849c83f0113510f949e1e00642ee020/apps/ios/BuyLedger/Features/Quote/Presentation/Root/QuoteFeature.swift#L57-L135"
+      },
+      {
+        "label": "有效性與呈現條件",
+        "path": "apps/ios/BuyLedger/Features/Quote/Presentation/Root/QuoteFeature.swift",
+        "line": 156,
+        "endLine": 195,
+        "href": "https://github.com/leoho0722/BuyLedger/blob/8896461ef849c83f0113510f949e1e00642ee020/apps/ios/BuyLedger/Features/Quote/Presentation/Root/QuoteFeature.swift#L156-L195"
+      }
+    ]
+  },
+  {
+    "id": "lookups",
+    "label": "主檔 Lookups",
+    "title": "Lookups 主檔架構",
+    "description": "涵蓋五種主檔的共用目錄、四個管理畫面，以及付款方式更正前的影響確認與同一交易寫入。",
+    "diagram": "projects/buyledger/diagrams/lookups.html",
+    "points": [
+      [
+        "五種主檔共用目錄與 Service",
+        "訂單來源、商品類別、付款方式、對帳狀態與費用項目共用同一個 LookupService；LookupCatalogFeature 單次讀取五種主檔，以 @Shared 目錄提供給管理畫面，Orders 以 @SharedReader 讀取。"
+      ],
+      [
+        "寫入前有預檢與確認",
+        "付款旗標有變更才查受影響訂單筆數，有影響時等待確認，取消不寫入；費用項目與訂單來源的表單預檢和 LookupService 寫入前使用同一組規則，撞名可合併時先確認，被引用的計算方式不可改。"
+      ],
+      [
+        "同一交易寫入，結果不重複落盤",
+        "LookupService 在同一次 write 內改寫主檔與引用它的訂單 (含付款更正與費用項目改名合併) 並回傳完整目錄；More 與 Root 轉送結果，Orders 只替換記憶體訂單，不重算也不重複寫入。"
+      ]
+    ],
+    "sources": [
+      {
+        "label": "目錄載入與新增",
+        "path": "apps/ios/BuyLedger/Features/Lookups/Presentation/LookupCatalog/LookupCatalogFeature.swift",
+        "line": 99,
+        "endLine": 172,
+        "href": "https://github.com/leoho0722/BuyLedger/blob/8896461ef849c83f0113510f949e1e00642ee020/apps/ios/BuyLedger/Features/Lookups/Presentation/LookupCatalog/LookupCatalogFeature.swift#L99-L172"
+      },
+      {
+        "label": "付款方式確認與寫入",
+        "path": "apps/ios/BuyLedger/Features/Lookups/Presentation/PaymentMethodCorrection/PaymentMethodCorrectionFeature.swift",
+        "line": 136,
+        "endLine": 230,
+        "href": "https://github.com/leoho0722/BuyLedger/blob/8896461ef849c83f0113510f949e1e00642ee020/apps/ios/BuyLedger/Features/Lookups/Presentation/PaymentMethodCorrection/PaymentMethodCorrectionFeature.swift#L136-L230"
+      },
+      {
+        "label": "費用項目預檢與撞名",
+        "path": "apps/ios/BuyLedger/Features/Lookups/Presentation/FeeItemEditForm/FeeItemEditFormFeature.swift",
+        "line": 331,
+        "endLine": 400,
+        "href": "https://github.com/leoho0722/BuyLedger/blob/8896461ef849c83f0113510f949e1e00642ee020/apps/ios/BuyLedger/Features/Lookups/Presentation/FeeItemEditForm/FeeItemEditFormFeature.swift#L331-L400"
+      },
+      {
+        "label": "主檔資料庫交易",
+        "path": "apps/ios/BuyLedger/Features/Lookups/Data/LookupService.swift",
+        "line": 189,
+        "endLine": 305,
+        "href": "https://github.com/leoho0722/BuyLedger/blob/8896461ef849c83f0113510f949e1e00642ee020/apps/ios/BuyLedger/Features/Lookups/Data/LookupService.swift#L189-L305"
+      }
+    ]
+  },
+  {
+    "id": "settings",
+    "label": "設定 Settings",
+    "title": "Settings 偏好架構",
+    "description": "偏好存檔、Root 同步與啟用 App 鎖定前的裝置驗證各有清楚責任。",
+    "diagram": "projects/buyledger/diagrams/settings.html",
+    "points": [
+      [
+        "先存檔再同步其他功能",
+        "偏好變更先交 SettingsService 保存，再以 preferencesChanged 經 More 回到 Root 分發。"
+      ],
+      [
+        "偏好使用 UserDefaults",
+        "SettingsService 經 UserDefaultsStore 保存語言、幣別、月目標、AI 摘要與鎖定開關；啟動時讀出交給 Root。"
+      ],
+      [
+        "啟用鎖定先驗證",
+        "裝置支援且驗證成功才存啟用；不支援、失敗或取消時保留原設定並顯示 alert。"
+      ]
+    ],
+    "sources": [
+      {
+        "label": "設定操作與存檔委派",
+        "path": "apps/ios/BuyLedger/Features/Settings/Presentation/Root/SettingsFeature.swift",
+        "line": 211,
+        "endLine": 273,
+        "href": "https://github.com/leoho0722/BuyLedger/blob/8896461ef849c83f0113510f949e1e00642ee020/apps/ios/BuyLedger/Features/Settings/Presentation/Root/SettingsFeature.swift#L211-L273"
+      },
+      {
+        "label": "偏好持久化",
+        "path": "apps/ios/BuyLedger/Features/Settings/Data/SettingsService.swift",
+        "line": 70,
+        "endLine": 141,
+        "href": "https://github.com/leoho0722/BuyLedger/blob/8896461ef849c83f0113510f949e1e00642ee020/apps/ios/BuyLedger/Features/Settings/Data/SettingsService.swift#L70-L141"
+      },
+      {
+        "label": "鎖定啟用驗證",
+        "path": "apps/ios/BuyLedger/Features/Settings/Presentation/Root/SettingsFeature.swift",
+        "line": 290,
+        "endLine": 309,
+        "href": "https://github.com/leoho0722/BuyLedger/blob/8896461ef849c83f0113510f949e1e00642ee020/apps/ios/BuyLedger/Features/Settings/Presentation/Root/SettingsFeature.swift#L290-L309"
+      },
+      {
+        "label": "跨功能偏好同步",
+        "path": "apps/ios/BuyLedger/Features/App/Presentation/Root/RootFeature.swift",
+        "line": 230,
+        "endLine": 245,
+        "href": "https://github.com/leoho0722/BuyLedger/blob/8896461ef849c83f0113510f949e1e00642ee020/apps/ios/BuyLedger/Features/App/Presentation/Root/RootFeature.swift#L230-L245"
+      }
+    ]
+  },
+  {
+    "id": "ai-summary",
+    "label": "AI 摘要",
+    "title": "AISummary 串流摘要架構",
+    "description": "由 Orders 已篩選訂單建立提示，經有時限且可取消的串流，透過 LKAIKit 取得 Anthropic 摘要。",
+    "diagram": "projects/buyledger/diagrams/ai-summary.html",
+    "points": [
+      [
+        "啟用才組提示，只取必要項目",
+        "Root 把偏好的開關、供應商與模型同步給 OrdersFeature；未啟用時只顯示說明 alert 並可前往設定。啟用時依目前列表篩選後的訂單與類別建立提示，列出最多前 200 個商品項目的類別、品名、數量、單價與幣別，不含客戶姓名。"
+      ],
+      [
+        "串流狀態由 Feature 控制",
+        "AISummaryFeature 先向 Service 讀取 API 金鑰，沒有金鑰就記錄並直接失敗；有金鑰時逐段累加摘要並維護串流階段，重試會取消先前工作，關閉 sheet 也會取消。"
+      ],
+      [
+        "服務與傳輸分工",
+        "AISummaryService 依供應商建立 LKAIKit 的 chat client (目前只有 Anthropic)，把串流事件轉成文字片段並將 LKAIError 轉成 APIError；TaskGroup 讓串流與 30 秒計時競速，先結束者勝出後取消另一個，逾時但已有內容時保留並標示截斷。"
+      ]
+    ],
+    "sources": [
+      {
+        "label": "功能啟用與提示入口",
+        "path": "apps/ios/BuyLedger/Features/Orders/Presentation/Root/OrdersFeature.swift",
+        "line": 268,
+        "endLine": 280,
+        "href": "https://github.com/leoho0722/BuyLedger/blob/8896461ef849c83f0113510f949e1e00642ee020/apps/ios/BuyLedger/Features/Orders/Presentation/Root/OrdersFeature.swift#L268-L280"
+      },
+      {
+        "label": "提示內容與 200 項上限",
+        "path": "apps/ios/BuyLedger/Features/Orders/Presentation/Root/OrdersFeature.swift",
+        "line": 328,
+        "endLine": 393,
+        "href": "https://github.com/leoho0722/BuyLedger/blob/8896461ef849c83f0113510f949e1e00642ee020/apps/ios/BuyLedger/Features/Orders/Presentation/Root/OrdersFeature.swift#L328-L393"
+      },
+      {
+        "label": "串流與逾時控制",
+        "path": "apps/ios/BuyLedger/Features/AISummary/Presentation/Root/AISummaryFeature.swift",
+        "line": 248,
+        "endLine": 328,
+        "href": "https://github.com/leoho0722/BuyLedger/blob/8896461ef849c83f0113510f949e1e00642ee020/apps/ios/BuyLedger/Features/AISummary/Presentation/Root/AISummaryFeature.swift#L248-L328"
+      },
+      {
+        "label": "服務、LKAIKit 串流與取消",
+        "path": "apps/ios/BuyLedger/Features/AISummary/Data/AISummaryService.swift",
+        "line": 63,
+        "endLine": 99,
+        "href": "https://github.com/leoho0722/BuyLedger/blob/8896461ef849c83f0113510f949e1e00642ee020/apps/ios/BuyLedger/Features/AISummary/Data/AISummaryService.swift#L63-L99"
+      }
+    ]
+  }
+]

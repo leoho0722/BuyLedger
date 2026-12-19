@@ -1,0 +1,301 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "BuyLedger · Settings 偏好架構",
+    "locale": "zh-TW",
+    "output": ".archify/architecture-buyledger-features-20261219-032253/settings/settings.html",
+    "quality_profile": "showcase",
+    "repository": {
+      "url": "https://github.com/leoho0722/BuyLedger.git",
+      "revision": "8896461ef849c83f0113510f949e1e00642ee020",
+      "link_mode": "web"
+    }
+  },
+  "layout": {
+    "mode": "auto"
+  },
+  "components": [
+    {
+      "id": "app",
+      "type": "frontend",
+      "label": "BuyLedgerApp",
+      "sublabel": "啟動時讀出偏好並建立 Store",
+      "sources": [
+        {
+          "path": "apps/ios/BuyLedger/App/BuyLedgerApp.swift",
+          "line": 39,
+          "end_line": 50
+        }
+      ]
+    },
+    {
+      "id": "root",
+      "type": "backend",
+      "label": "RootFeature",
+      "sublabel": "preferences 單一來源，onChange 同步",
+      "sources": [
+        {
+          "path": "apps/ios/BuyLedger/Features/App/Presentation/Root/RootFeature.swift",
+          "line": 71,
+          "end_line": 85
+        },
+        {
+          "path": "apps/ios/BuyLedger/Features/App/Presentation/Root/RootFeature.swift",
+          "line": 230,
+          "end_line": 245
+        },
+        {
+          "path": "apps/ios/BuyLedger/Features/App/Presentation/Root/RootFeature.swift",
+          "line": 357,
+          "end_line": 359
+        }
+      ]
+    },
+    {
+      "id": "consumers",
+      "type": "backend",
+      "label": "各功能的偏好投影",
+      "sublabel": "語系、鎖定、月目標、預設幣別、AI 設定",
+      "sources": [
+        {
+          "path": "apps/ios/BuyLedger/Features/App/Presentation/Root/RootFeature.swift",
+          "line": 230,
+          "end_line": 241
+        },
+        {
+          "path": "apps/ios/BuyLedger/Features/App/Presentation/Root/RootView.swift",
+          "line": 33
+        }
+      ]
+    },
+    {
+      "id": "more",
+      "type": "backend",
+      "label": "MoreFeature",
+      "sublabel": "建立設定頁 State 並轉送 delegate",
+      "sources": [
+        {
+          "path": "apps/ios/BuyLedger/Features/More/Presentation/Root/MoreFeature.swift",
+          "line": 32,
+          "end_line": 39
+        },
+        {
+          "path": "apps/ios/BuyLedger/Features/More/Presentation/Root/MoreFeature.swift",
+          "line": 146,
+          "end_line": 153
+        },
+        {
+          "path": "apps/ios/BuyLedger/Features/More/Presentation/Root/MoreFeature.swift",
+          "line": 409,
+          "end_line": 412
+        }
+      ]
+    },
+    {
+      "id": "settings",
+      "type": "frontend",
+      "label": "SettingsFeature",
+      "sublabel": "語言、AI 摘要、預設幣別、月目標與 App 鎖定",
+      "sources": [
+        {
+          "path": "apps/ios/BuyLedger/Features/Settings/Presentation/Root/SettingsFeature.swift",
+          "line": 211,
+          "end_line": 247
+        },
+        {
+          "path": "apps/ios/BuyLedger/Features/Settings/Presentation/Root/SettingsFeature.swift",
+          "line": 265,
+          "end_line": 273
+        },
+        {
+          "path": "apps/ios/BuyLedger/Features/Settings/Presentation/Root/SettingsFeature.swift",
+          "line": 275,
+          "end_line": 288
+        }
+      ]
+    },
+    {
+      "id": "service",
+      "type": "backend",
+      "label": "SettingsService",
+      "sublabel": "載入與保存 SettingsSnapshot",
+      "sources": [
+        {
+          "path": "apps/ios/BuyLedger/Features/Settings/Data/SettingsService.swift",
+          "line": 70,
+          "end_line": 141
+        }
+      ]
+    },
+    {
+      "id": "defaults",
+      "type": "database",
+      "label": "UserDefaultsStore",
+      "sublabel": "UserDefaults 持久化偏好",
+      "sources": [
+        {
+          "path": "apps/ios/BuyLedger/Core/Storage/UserDefaultsStore.swift",
+          "line": 84,
+          "end_line": 143
+        },
+        {
+          "path": "apps/ios/BuyLedger/Core/Storage/UserDefaultsStore.swift",
+          "line": 178,
+          "end_line": 180
+        }
+      ]
+    },
+    {
+      "id": "gate",
+      "type": "security",
+      "label": "啟用鎖定驗證",
+      "sublabel": "裝置支援且驗證成功才存啟用",
+      "sources": [
+        {
+          "path": "apps/ios/BuyLedger/Features/Settings/Presentation/Root/SettingsFeature.swift",
+          "line": 231,
+          "end_line": 247
+        },
+        {
+          "path": "apps/ios/BuyLedger/Features/Settings/Presentation/Root/SettingsFeature.swift",
+          "line": 290,
+          "end_line": 309
+        }
+      ]
+    },
+    {
+      "id": "biometric",
+      "type": "security",
+      "label": "BiometricAuthService",
+      "sublabel": "LAContext 驗證裝置擁有者",
+      "sources": [
+        {
+          "path": "apps/ios/BuyLedger/Core/Authentication/BiometricAuthService.swift",
+          "line": 147,
+          "end_line": 171
+        }
+      ]
+    },
+    {
+      "id": "currency",
+      "type": "backend",
+      "label": "CurrencyMetadataService",
+      "sublabel": "fetchCodes 取得可選預設幣別",
+      "sources": [
+        {
+          "path": "apps/ios/BuyLedger/Features/Settings/Presentation/Root/SettingsFeature.swift",
+          "line": 275,
+          "end_line": 288
+        },
+        {
+          "path": "apps/ios/BuyLedger/Core/Currency/CurrencyMetadataService.swift",
+          "line": 56,
+          "end_line": 78
+        },
+        {
+          "path": "apps/ios/BuyLedger/Core/Currency/CurrencyMetadataService.swift",
+          "line": 109,
+          "end_line": 134
+        }
+      ]
+    }
+  ],
+  "connections": [
+    {
+      "id": "app-to-service",
+      "from": "app",
+      "to": "service",
+      "label": "load() 讀取偏好"
+    },
+    {
+      "id": "app-to-root",
+      "from": "app",
+      "to": "root",
+      "label": "帶入 preferences"
+    },
+    {
+      "id": "root-to-more",
+      "from": "root",
+      "to": "more",
+      "label": "同步偏好與辨識類型"
+    },
+    {
+      "id": "more-to-settings",
+      "from": "more",
+      "to": "settings",
+      "label": "建立設定頁 State"
+    },
+    {
+      "id": "settings-to-service",
+      "from": "settings",
+      "to": "service",
+      "label": "同步保存偏好"
+    },
+    {
+      "id": "service-to-defaults",
+      "from": "service",
+      "to": "defaults",
+      "label": "讀取 / 寫入"
+    },
+    {
+      "id": "settings-to-more",
+      "from": "settings",
+      "to": "more",
+      "label": "存檔後 delegate"
+    },
+    {
+      "id": "more-to-root",
+      "from": "more",
+      "to": "root",
+      "label": "轉送 delegate"
+    },
+    {
+      "id": "root-to-consumers",
+      "from": "root",
+      "to": "consumers",
+      "label": "onChange 分發"
+    },
+    {
+      "id": "settings-to-gate",
+      "from": "settings",
+      "to": "gate",
+      "label": "啟用鎖定時"
+    },
+    {
+      "id": "gate-to-biometric",
+      "from": "gate",
+      "to": "biometric",
+      "label": "isAvailable、authenticate"
+    },
+    {
+      "id": "settings-to-currency",
+      "from": "settings",
+      "to": "currency",
+      "label": "fetchCodes"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "先存檔再同步其他功能",
+      "items": [
+        "偏好變更先交 SettingsService 保存，再以 preferencesChanged 經 More 回到 Root 分發。"
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "偏好使用 UserDefaults",
+      "items": [
+        "SettingsService 經 UserDefaultsStore 保存語言、幣別、月目標、AI 摘要與鎖定開關；啟動時讀出交給 Root。"
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "啟用鎖定先驗證",
+      "items": [
+        "裝置支援且驗證成功才存啟用；不支援、失敗或取消時保留原設定並顯示 alert。"
+      ]
+    }
+  ]
+}

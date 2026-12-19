@@ -1,0 +1,344 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "BuyLedger · Orders 訂單架構",
+    "locale": "zh-TW",
+    "output": ".archify/architecture-buyledger-features-20261219-032253/orders/orders.html",
+    "quality_profile": "showcase",
+    "repository": {
+      "url": "https://github.com/leoho0722/BuyLedger.git",
+      "revision": "8896461ef849c83f0113510f949e1e00642ee020",
+      "link_mode": "web"
+    }
+  },
+  "layout": {
+    "mode": "auto"
+  },
+  "components": [
+    {
+      "id": "root",
+      "type": "backend",
+      "label": "RootFeature",
+      "sublabel": "送出 rootRequest，同步開團與偏好投影",
+      "sources": [
+        {
+          "path": "apps/ios/BuyLedger/Features/App/Presentation/Root/RootFeature.swift",
+          "line": 214,
+          "end_line": 241
+        },
+        {
+          "path": "apps/ios/BuyLedger/Features/App/Presentation/Root/RootFeature.swift",
+          "line": 284,
+          "end_line": 291
+        },
+        {
+          "path": "apps/ios/BuyLedger/Features/App/Presentation/Root/RootFeature.swift",
+          "line": 332,
+          "end_line": 372
+        }
+      ]
+    },
+    {
+      "id": "catalog",
+      "type": "backend",
+      "label": "LookupCatalog",
+      "sublabel": "Lookups 擁有的主檔，含費用項目與來源設定",
+      "sources": [
+        {
+          "path": "apps/ios/BuyLedger/Features/Lookups/Domain/LookupCatalog.swift",
+          "line": 10,
+          "end_line": 29
+        },
+        {
+          "path": "apps/ios/BuyLedger/Features/Lookups/Domain/SharedKey+LookupCatalog.swift",
+          "line": 12,
+          "end_line": 18
+        },
+        {
+          "path": "apps/ios/BuyLedger/Features/Orders/Presentation/Root/OrdersFeature.swift",
+          "line": 158,
+          "end_line": 180
+        }
+      ]
+    },
+    {
+      "id": "orders",
+      "type": "backend",
+      "label": "OrdersFeature",
+      "sublabel": "@Shared orders、子層組合與請求分派",
+      "sources": [
+        {
+          "path": "apps/ios/BuyLedger/Features/Orders/Presentation/Root/OrdersFeature.swift",
+          "line": 17,
+          "end_line": 92
+        },
+        {
+          "path": "apps/ios/BuyLedger/Features/Orders/Presentation/Root/OrdersFeature.swift",
+          "line": 158,
+          "end_line": 309
+        },
+        {
+          "path": "apps/ios/BuyLedger/Features/Orders/Presentation/Root/OrdersFeature.swift",
+          "line": 542,
+          "end_line": 618
+        }
+      ]
+    },
+    {
+      "id": "read",
+      "type": "frontend",
+      "label": "清單與詳情",
+      "sublabel": "OrderList / OrderDetail，SharedReader 唯讀",
+      "sources": [
+        {
+          "path": "apps/ios/BuyLedger/Features/Orders/Presentation/OrderList/OrderListFeature.swift",
+          "line": 17,
+          "end_line": 22
+        },
+        {
+          "path": "apps/ios/BuyLedger/Features/Orders/Presentation/OrderDetail/OrderDetailFeature.swift",
+          "line": 17,
+          "end_line": 30
+        },
+        {
+          "path": "apps/ios/BuyLedger/Features/Orders/Presentation/OrderDetail/OrderDetailFeature.swift",
+          "line": 262,
+          "end_line": 270
+        }
+      ]
+    },
+    {
+      "id": "presentation",
+      "type": "frontend",
+      "label": "呈現子層",
+      "sublabel": "表單、合併、AI 摘要與 alert 目的地",
+      "sources": [
+        {
+          "path": "apps/ios/BuyLedger/Features/Orders/Presentation/OrdersPresentation/OrdersPresentationFeature.swift",
+          "line": 19,
+          "end_line": 28
+        },
+        {
+          "path": "apps/ios/BuyLedger/Features/Orders/Presentation/OrdersPresentation/OrdersPresentationFeature+Destination.swift",
+          "line": 16,
+          "end_line": 37
+        },
+        {
+          "path": "apps/ios/BuyLedger/Features/Orders/Presentation/OrdersPresentation/OrdersPresentationFeature.swift",
+          "line": 212,
+          "end_line": 266
+        }
+      ]
+    },
+    {
+      "id": "edit",
+      "type": "frontend",
+      "label": "訂單編輯表單",
+      "sublabel": "OrderEditFeature 草稿與費用帶入",
+      "sources": [
+        {
+          "path": "apps/ios/BuyLedger/Features/Orders/Presentation/OrderEdit/OrderEditFeature.swift",
+          "line": 393,
+          "end_line": 463
+        },
+        {
+          "path": "apps/ios/BuyLedger/Core/Domain/OrderFeeEntryResolver.swift",
+          "line": 17,
+          "end_line": 131
+        },
+        {
+          "path": "apps/ios/BuyLedger/Features/Orders/Presentation/OrderEdit/Models/OrderDraft+WriteResult.swift",
+          "line": 139,
+          "end_line": 140
+        }
+      ]
+    },
+    {
+      "id": "summary",
+      "type": "backend",
+      "label": "OrderSummary",
+      "sublabel": "依費用快照算費用、總成本與獲利",
+      "sources": [
+        {
+          "path": "apps/ios/BuyLedger/Core/Domain/OrderSummary.swift",
+          "line": 65,
+          "end_line": 98
+        },
+        {
+          "path": "apps/ios/BuyLedger/Core/Domain/OrderSummary.swift",
+          "line": 107,
+          "end_line": 118
+        },
+        {
+          "path": "apps/ios/BuyLedger/Core/Domain/OrderFeeEntry.swift",
+          "line": 107,
+          "end_line": 117
+        }
+      ]
+    },
+    {
+      "id": "io",
+      "type": "backend",
+      "label": "載入與寫入子層",
+      "sublabel": "OrdersLoad / OrderWrites",
+      "sources": [
+        {
+          "path": "apps/ios/BuyLedger/Features/Orders/Presentation/OrdersLoad/OrdersLoadFeature.swift",
+          "line": 111,
+          "end_line": 142
+        },
+        {
+          "path": "apps/ios/BuyLedger/Features/Orders/Presentation/OrderWrites/OrderWritesFeature.swift",
+          "line": 167,
+          "end_line": 271
+        },
+        {
+          "path": "apps/ios/BuyLedger/Features/Orders/Presentation/OrderWrites/OrderWriteOperations.swift",
+          "line": 132,
+          "end_line": 154
+        }
+      ]
+    },
+    {
+      "id": "service",
+      "type": "backend",
+      "label": "OrderService",
+      "sublabel": "訂單、照片與合併的資料操作",
+      "sources": [
+        {
+          "path": "apps/ios/BuyLedger/Features/Orders/Data/OrderService.swift",
+          "line": 119,
+          "end_line": 182
+        },
+        {
+          "path": "apps/ios/BuyLedger/Features/Orders/Data/OrderService.swift",
+          "line": 333,
+          "end_line": 363
+        }
+      ]
+    },
+    {
+      "id": "database",
+      "type": "database",
+      "label": "BuyLedgerDatabase",
+      "sublabel": "獨立 ModelContext，交易後 save",
+      "sources": [
+        {
+          "path": "apps/ios/BuyLedger/Core/Persistence/Database/BuyLedgerDatabase.swift",
+          "line": 93,
+          "end_line": 127
+        },
+        {
+          "path": "apps/ios/BuyLedger/Core/Persistence/Records/OrderRecord.swift",
+          "line": 87,
+          "end_line": 88
+        }
+      ]
+    }
+  ],
+  "connections": [
+    {
+      "id": "root-to-orders",
+      "from": "root",
+      "to": "orders",
+      "label": "請求與投影"
+    },
+    {
+      "id": "orders-to-root",
+      "from": "orders",
+      "to": "root",
+      "label": "delegate 意圖"
+    },
+    {
+      "id": "catalog-to-orders",
+      "from": "catalog",
+      "to": "orders",
+      "label": "唯讀主檔目錄"
+    },
+    {
+      "id": "orders-to-read",
+      "from": "orders",
+      "to": "read",
+      "label": "共享唯讀"
+    },
+    {
+      "id": "read-to-orders",
+      "from": "read",
+      "to": "orders",
+      "label": "OrderRequest"
+    },
+    {
+      "id": "orders-to-presentation",
+      "from": "orders",
+      "to": "presentation",
+      "label": "呈現請求"
+    },
+    {
+      "id": "presentation-to-orders",
+      "from": "presentation",
+      "to": "orders",
+      "label": "存檔、刪除與合併委派"
+    },
+    {
+      "id": "presentation-to-edit",
+      "from": "presentation",
+      "to": "edit",
+      "label": "開啟表單"
+    },
+    {
+      "id": "read-to-summary",
+      "from": "read",
+      "to": "summary",
+      "label": "order.summary"
+    },
+    {
+      "id": "orders-to-io",
+      "from": "orders",
+      "to": "io",
+      "label": "分派操作"
+    },
+    {
+      "id": "io-to-service",
+      "from": "io",
+      "to": "service",
+      "label": "讀取 / 寫入"
+    },
+    {
+      "id": "service-to-database",
+      "from": "service",
+      "to": "database",
+      "label": "actor 交易"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "容器集中分派意圖",
+      "items": [
+        "List 與 Detail 只送 OrderRequest；OrdersFeature 決定開表單、合併、刪除確認、AI 摘要或轉成寫入，不直接持久化。"
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "一份共享訂單來源",
+      "items": [
+        "載入與寫入子層以 withLock 更新同一份 @Shared orders；清單與詳情只拿 SharedReader。主檔交易改寫的訂單也經寫入子層原樣替換，不落盤。"
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "費用以清單快照計算",
+      "items": [
+        "表單草稿的 feeEntries 由 OrderFeeEntryResolver 依主檔帶入，儲存時夾限後成為訂單的費用快照；OrderSummary 只依這份快照算費用與獲利，計算時不回頭讀主檔。"
+      ]
+    },
+    {
+      "dot": "slate",
+      "title": "持久化由資料服務執行",
+      "items": [
+        "OrderService 經 BuyLedgerDatabase actor 讀寫 OrderRecord；每次交易建立獨立 ModelContext，主體成功後才 save，費用快照存在記錄的 feeEntries。"
+      ]
+    }
+  ]
+}

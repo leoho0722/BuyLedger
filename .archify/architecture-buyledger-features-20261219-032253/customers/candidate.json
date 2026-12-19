@@ -1,0 +1,221 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "BuyLedger · Customers 客戶架構",
+    "locale": "zh-TW",
+    "output": ".archify/architecture-buyledger-features-20261219-032253/customers/customers.html",
+    "quality_profile": "showcase",
+    "repository": {
+      "url": "https://github.com/leoho0722/BuyLedger.git",
+      "revision": "8896461ef849c83f0113510f949e1e00642ee020",
+      "link_mode": "web"
+    }
+  },
+  "layout": {
+    "mode": "auto"
+  },
+  "components": [
+    {
+      "id": "orders",
+      "type": "backend",
+      "label": "OrdersFeature",
+      "sublabel": "訂單與載入狀態的來源，套用客戶篩選",
+      "sources": [
+        {
+          "path": "apps/ios/BuyLedger/Features/Orders/Presentation/Root/OrdersFeature.swift",
+          "line": 21,
+          "end_line": 22
+        },
+        {
+          "path": "apps/ios/BuyLedger/Features/Orders/Presentation/Root/OrdersFeature.swift",
+          "line": 71,
+          "end_line": 74
+        },
+        {
+          "path": "apps/ios/BuyLedger/Features/Orders/Presentation/Root/OrdersFeature.swift",
+          "line": 94,
+          "end_line": 111
+        }
+      ]
+    },
+    {
+      "id": "projection",
+      "type": "backend",
+      "label": "RootFeature 投影",
+      "sublabel": "onChange 把 orders 與載入狀態寫入 More",
+      "sources": [
+        {
+          "path": "apps/ios/BuyLedger/Features/App/Presentation/Root/RootFeature.swift",
+          "line": 202,
+          "end_line": 213
+        },
+        {
+          "path": "apps/ios/BuyLedger/Features/App/Presentation/Root/RootFeature.swift",
+          "line": 222,
+          "end_line": 229
+        }
+      ]
+    },
+    {
+      "id": "more",
+      "type": "backend",
+      "label": "MoreFeature",
+      "sublabel": "持有投影、建立客戶頁並轉送 delegate",
+      "sources": [
+        {
+          "path": "apps/ios/BuyLedger/Features/More/Presentation/Root/MoreFeature.swift",
+          "line": 26,
+          "end_line": 30
+        },
+        {
+          "path": "apps/ios/BuyLedger/Features/More/Presentation/Root/MoreFeature.swift",
+          "line": 120,
+          "end_line": 126
+        },
+        {
+          "path": "apps/ios/BuyLedger/Features/More/Presentation/Root/MoreFeature.swift",
+          "line": 371,
+          "end_line": 375
+        }
+      ]
+    },
+    {
+      "id": "customers",
+      "type": "frontend",
+      "label": "CustomersFeature",
+      "sublabel": "SharedReader orders 與前三名",
+      "sources": [
+        {
+          "path": "apps/ios/BuyLedger/Features/Customers/Presentation/Root/CustomersFeature.swift",
+          "line": 26,
+          "end_line": 68
+        },
+        {
+          "path": "apps/ios/BuyLedger/Features/Customers/Presentation/Root/CustomersFeature.swift",
+          "line": 162,
+          "end_line": 173
+        }
+      ]
+    },
+    {
+      "id": "rows",
+      "type": "backend",
+      "label": "CustomerRow.aggregate",
+      "sublabel": "同名聚合、營收歸屬、依累計消費排序",
+      "sources": [
+        {
+          "path": "apps/ios/BuyLedger/Features/Customers/Presentation/Root/CustomerRow.swift",
+          "line": 42,
+          "end_line": 69
+        },
+        {
+          "path": "apps/ios/BuyLedger/Core/Domain/LedgerOrder.swift",
+          "line": 139,
+          "end_line": 148
+        },
+        {
+          "path": "apps/ios/BuyLedger/Core/Domain/OrderSummary.swift",
+          "line": 83,
+          "end_line": 83
+        }
+      ]
+    },
+    {
+      "id": "routing",
+      "type": "backend",
+      "label": "RootFeature 載入與導覽",
+      "sublabel": "先讀主檔再載入訂單，切到訂單並搜尋客戶",
+      "sources": [
+        {
+          "path": "apps/ios/BuyLedger/Features/App/Presentation/Root/RootFeature.swift",
+          "line": 296,
+          "end_line": 298
+        },
+        {
+          "path": "apps/ios/BuyLedger/Features/App/Presentation/Root/RootFeature.swift",
+          "line": 332,
+          "end_line": 342
+        },
+        {
+          "path": "apps/ios/BuyLedger/Features/App/Presentation/Root/RootNavigationOperations.swift",
+          "line": 66,
+          "end_line": 79
+        }
+      ]
+    }
+  ],
+  "connections": [
+    {
+      "id": "orders-to-projection",
+      "from": "orders",
+      "to": "projection",
+      "label": "onChange 觀察"
+    },
+    {
+      "id": "projection-to-more",
+      "from": "projection",
+      "to": "more",
+      "label": "寫入 @Shared 投影"
+    },
+    {
+      "id": "more-to-customers",
+      "from": "more",
+      "to": "customers",
+      "label": "注入 SharedReader"
+    },
+    {
+      "id": "customers-to-rows",
+      "from": "customers",
+      "to": "rows",
+      "label": "彙總訂單"
+    },
+    {
+      "id": "customers-to-more",
+      "from": "customers",
+      "to": "more",
+      "label": "delegate 載入 / 點選"
+    },
+    {
+      "id": "more-to-routing",
+      "from": "more",
+      "to": "routing",
+      "label": "轉送 delegate"
+    },
+    {
+      "id": "routing-to-more",
+      "from": "routing",
+      "to": "more",
+      "label": "要求讀主檔目錄"
+    },
+    {
+      "id": "routing-to-orders",
+      "from": "routing",
+      "to": "orders",
+      "label": "載入與客戶搜尋"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "客戶資料來自訂單",
+      "items": [
+        "Root 把訂單與載入狀態同步到 More 持有的 @Shared，More 推入客戶頁時交出 SharedReader；客戶頁沒有自己的 Service、資料庫或網路請求。"
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "同名客戶合併統計",
+      "items": [
+        "CustomerRow 以姓名分組，累計消費與訂單數只計營收歸屬訂單 (已實現、排除合併來源)，金額取 summary.revenue (收款加無卡補款減折抵)，與費用清單無關；客戶按累計消費排序，前 3 名作為強調卡。"
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "載入與導覽由根功能完成",
+      "items": [
+        "載入請求先經 More 轉給 Root，Root 要求 More 讀完主檔目錄才對 Orders 送 rootRequest(.load)，由載入子層去重；點選客戶時 Root 切到訂單分頁並以客戶名稱搜尋，不改動更多頁堆疊。"
+      ]
+    }
+  ]
+}
