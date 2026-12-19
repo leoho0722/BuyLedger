@@ -23,7 +23,7 @@ paths:
 - **Swift Testing 的方法層 `-only-testing` 必須帶完整的參數列**。
     - 無參數寫 `()`，例如 `BuyLedgerTests/OrderServiceReadsTests/fetchOrders_讀取清單_不載入照片位元組()`；省略括號會安靜地選不到方法。
     - 參數化測試 (`@Test(arguments:)`) 要寫出參數標籤，例如 `refreshIfStale_快取年齡在七天門檻前後_依門檻決定是否刷新(scenario:)`；只寫 `()` 同樣會選到 0 條。
-- **選擇性測試與變異驗證必須確認實際執行數大於 0**：`0 tests executed` 不是通過，不能用成功退出碼判定測試有效。
+- **選擇性測試與變異驗證必須確認實際執行數大於 0 (從 xcresult 確認 `totalTestCount` ≥ 1)**：`0 tests executed` 不是通過，不能用成功退出碼判定測試有效。
     - 參數化測試有多筆案例失敗時，xcresult 摘要的 `testFailures` 只列一筆；要確認 RED 涵蓋哪些案例，在同目錄放量完即刪的探針測試，逐筆比對後以一個 `Issue.record` 列出全部不符的案例。
 - **測試替身的共享可變狀態使用 `LockIsolated`**：同步記錄呼叫與取消訊號，避免自訂 actor 或 class box 帶來不必要的隔離與排程問題。
 - **非同步結果不得以 `Task.yield` 輪詢**：用 `TestStore.receive`、`finish` 或注入的 clock 等待明確事件，避免排程快慢造成偶發假失敗。
@@ -38,9 +38,12 @@ paths:
     - 不在另一個 `withDependencies` 的準備 closure 內取 `.liveValue`：`@Dependency` 在 `liveValue` 建立時擷取當下的 `_current`，不是正在準備的 `$0`，會拿到 live 依賴。
 - **驗證「寫入失敗不落盤」用 `MockBuyLedgerDatabase` 的 `.saveFailureAfterBody` 搭磁碟 store，不用直接拋錯的替身**：拋錯替身不碰資料庫，「沒留下半套資料」恆真。
     - `.saveFailureAfterBody` 要求容器 schema 含 `ResidueProbeModels` 的探測 model，磁碟 store 以 `ResidueProbeModels.makeDiskFixture` 建立 (參考 `OrderServiceTestSupport.makeSaveFailingService(orders:)`)。
-- **固定環境的 trait (`apps/ios/CLAUDE.md`「測試的相依」) 依 kit 標在需要的最小範圍，「需要」指受測路徑會讀 `\.date`、`\.calendar` 或 `\.timeZone` 依賴** (含經 helper 建立的 `TestStore`、Service)：swift-dependencies 的 `calendar`、`timeZone` 只有 `liveValue`，未注入時存取三項都會記錄 issue。
+- **測試的固定時間、行事曆與時區經 trait 一次注入** (`@Suite(.dependencies(TestEnvironment.fixDateEnvironment))` 或 `@Test(.dependencies(TestEnvironment.fixDateEnvironment))`，由 `TestEnvironment.fixDateEnvironment` 設定 `date`、`calendar`、`timeZone`，三者同為 UTC)：沒有固定時區時同一時間在不同機器會落在不同日期。
+    - trait 依 kit 標在需要的最小範圍，「需要」指受測路徑會讀 `\.date`、`\.calendar` 或 `\.timeZone` 依賴 (含經 helper 建立的 `TestStore`、Service)：swift-dependencies 的 `calendar`、`timeZone` 只有 `liveValue`，未注入時存取三項都會記錄 issue。
     - `@Suite(...)` 放在 `@MainActor` 之下、型別宣告正上方；`@Test(arguments:)` 的 trait 寫在 `arguments:` 之前。
     - 只注入自訂時間、不需要行事曆的測試 (如 `OrderEditFeatureDatesTests`) 不標 trait，維持自己的 `withDependencies`。
+    - 例外：驗證「依注入的時區或曆法格式化」的測試不套用固定值：注入值要與執行環境不同才分得出注入值與裝置值 (如 `DaySectionTitleFormatStyleTests`、`FullTimestampFormatStyleTests` 的 `Pacific/Kiritimati` 與民國曆)。
+- **本專案屬於 kit「`DependenciesTestSupport` 造成 `Dependencies` 重複」的例外：測試 target 不連結它，`.dependencies(_:)` 由 `Support/DependenciesTrait.swift` 提供** (Xcode App 的 hosted 測試 target，連結後測試 log 出現 `Class _TtC12Dependencies… is implemented in both`、注入全部失效)；重複消失後依 kit 改回函式庫。
 - **單元測試 host 不建立根畫面**：`BuyLedgerApp.init` 與 `AppLaunchConfigurator.configure` 在 `RuntimeEnvironment.isUnitTesting` 時直接略過；啟動時才會呼叫的依賴 (如 `SettingsService.load`) 若寫在略過條件之外，`unimplemented` 會把 issue 歸到隨機的測試。
 
 ## TCA TestStore
@@ -87,8 +90,8 @@ paths:
     - 前三條以移除註解後的整檔內容計數；第四條逐行比對，回報每個命中的「相對路徑:行號」。
 - **測試目錄內關閉窮舉檢查恆為 0 處，`exhaustivity = .off` 與 `withExhaustivity(.off)` 都算**：`exhaustivityOffUpperBound` 與實際處數都是 0，只檢查總數、不檢查位置；斷言不全時補 `receive` 或明確覆寫依賴，不以關閉窮舉規避。
 - **App target 內 `default: return .none` 恆為 0**：`default:` 與 `return .none` 之間隔空白、換行或行尾註解也會命中；不得用其他迂迴寫法規避 (如 `return Effect.none`)。
-- **App target 的字串內插中，名稱或成員名稱含 `url`／`request` (不分大小寫) 的運算式恆為 0**：涵蓋 `\(endpoint.url)` 這類成員存取，這是憑證外洩契約的守門。
-    - 屬子字串比對，先存成不含 `url`／`request` 名稱的區域變數再內插等迂迴寫法抓不到，仍要人工複核。
+- **App target 的字串內插中，名稱或成員名稱含 `url`／`request` (不分大小寫) 的運算式恆為 0**：涵蓋 `\(endpoint.url)` 這類成員存取，規則本身見 `ios-integrations.md`。
+    - 屬子字串比對，先存成不含 `url`／`request` 名稱的區域變數再內插等迂迴寫法抓不到。
 - **`BuyLedgerTests/` 中 `SnapshotTests/` 以外的檔案不建立 `Store`**：比對 `Store(`、`Store<…>(`、`StoreOf<…>(` 的呼叫，前面不可緊接字母、數字、底線或 `.`，因此不會命中 `TestStore(` 與 `seedV16Store(`；泛型參數內可再含一層 `<…>`。
     - 以 `.init` 搭型別標註、經 typealias 或透過變數傳入的建立方式比對不到，改動這類程式時要人工複核。Feature 測試一律用 `TestStore`，見上方「TCA TestStore」。
 
@@ -130,5 +133,5 @@ paths:
 - **完整回歸偶發的 snapshot mismatch 先按已知雜訊處理**：目前已知測試為 `ordersCompactView_多選模式_顯示勾選與工具列`。
     - **像素型**徵狀是肉眼完全相同、差異只在導覽列區域且最大單通道差值個位數；判斷方式是用 PIL 比對 `ImageChops.difference` 的 bbox 與最大差值。
     - 「整個文字標籤沒畫出來」的失敗不按雜訊處理：先查是否有 `ProgressViewStyle` 或其他 style 以 `configuration` 轉交的標籤畫文字 (見 `ios-design-system.md` 的進度規則)。
-    - 逐條重跑時 Swift Testing 的方法層 `-only-testing` 必須帶 `()`，並從 xcresult 確認 `totalTestCount` ≥ 1；單獨重跑轉綠才可判定為渲染雜訊。
+    - 逐條重跑 (方法層 `-only-testing` 的寫法與執行數確認見上方兩條)，單獨重跑轉綠才可判定為渲染雜訊。
     - 已知清單外的失敗，或單獨重跑仍失敗，視為真回歸；不得重錄 baseline、放寬斷言或刪除測試。

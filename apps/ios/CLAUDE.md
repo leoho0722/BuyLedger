@@ -10,10 +10,11 @@
 | `ios-navigation.md` | 根導覽與啟動、App 鎖定、呈現、焦點與鍵盤 |
 | `ios-design-system.md` | Design System 結構、格式化與字級、色彩、系統元件 |
 | `ios-accessibility-localization.md` | Dynamic Type、無障礙、本地化 |
+| `ios-accessibility-identifiers.md` | `accessibilityIdentifier` 定位、常數命名、掛載位置 |
 | `ios-integrations.md` | 外部 API、EventKit |
 | `ios-firebase-privacy.md` | Firebase、隱私清單、簽署設定 |
 | `ios-unit-tests.md` | TestStore、守門測試、效能與 snapshot 測試 |
-| `ios-ui-tests.md` | XCUITest |
+| `ios-ui-tests.md` | XCUITest 測試碼：Page Object、失敗與停止、輸入與鍵盤、轉向 |
 
 ## 技術棧 gotcha
 
@@ -30,14 +31,18 @@
 
 ### 工具選擇
 
-- **不退回原生 `xcodebuild`／`xcrun`／`simctl`**：`mobilebuildmcp` 做不到或無法使用時改用 Xcode 27 MCP (`mcp__xcode__*`)。原生指令的明文例外有三項：
+- **`mobilebuildmcp` 做不到或無法使用時改用 Xcode 27 MCP (`mcp__xcode__*`)**，原生指令的明文例外只有三項：
   - 發版一律跑 `scripts/upload-testflight.sh` (以 `xcodebuild archive`／`-exportArchive` 打包上傳，MobileBuildMCP 沒有對應工具)，不另寫 xcodebuild 指令。
     - 腳本不遞增 build 號，執行前先提交版號；代為上傳前先取得使用者確認。
   - CI (`.github/workflows/ci.yml`) 以 `npm install -g mobilebuildmcp@<釘選版本>` 安裝 CLI，build 與 test 仍經它執行；升級 CLI 時同步更新釘選版本。
   - 唯讀讀取 result bundle 摘要用 `xcrun xcresulttool get test-results summary --path <bundle>` (MobileBuildMCP 與 Xcode MCP 都沒有等價工具)。
-- **實測橫向畫面用 Xcode 27 MCP 的 `orientation` 指令**：`mobilebuildmcp` 沒有轉向指令，Device Hub 轉向不能驗證版面。
-  - Xcode MCP 的裝置互動 (`DeviceInteraction*`) 只接受 iOS 27 以上的模擬器。
-  - 前提與流程見 `.claude/rules/ios-ui-tests.md`「轉向測試」段；該檔只在碰到 UI 測試檔時自動載入，不寫 UI 測試的實測要主動讀。
+- **實測橫向畫面用 Xcode 27 MCP 的 `orientation` 指令**：`mobilebuildmcp` 沒有轉向指令；Device Hub 的旋轉鈕只轉外框，Orientation 選單也不一定讓介面轉向 (iPad 會轉、iPhone 17 Pro Max 不會)，兩者都不能驗證橫向版面；`orientation` 讓介面跟著轉，並回傳完整的橫向截圖。
+  - Xcode MCP 的裝置互動 (`DeviceInteraction*`) 只接受 iOS 27 以上的模擬器，與實機 XCUITest 無關。
+  - 互動交給載入 `device-interaction` skill 的子代理：以 `DeviceInteractionStartSession` (不綁 workspace) 開連線，`DeviceInteractionSynthesize` 帶 `activationBundleId` 操作；以結構檔的 `Application UI orientation` 與 Window frame 確認方向。
+  - 建置走 `mobilebuildmcp` (`build-and-run` 裝好再連線)，不讓 Xcode 建置。
+  - 首次使用要在 Xcode 授權 MCP：授權時開另一個空白專案，不開 BuyLedger 專案 (原因見下方 `Package.resolved` 條目)。
+  - 連線回報 cannot be connected 時關掉 session，以新名稱重開：同名 session 短時間內不能重用；用完一定要 `DeviceInteractionEndSession`。
+  - Device Hub 開著不影響 Xcode MCP 轉向。
 - **會讓 Xcode 開啟 BuyLedger 的 Xcode MCP 工具 (如 `BuildProject`、`RunSomeTests`、`RenderPreview`) 用完要看 `git status --short`**：Xcode 開啟 BuyLedger 時可能刪除 `Package.resolved`。
 
 ### 專案檔與版號
@@ -49,17 +54,15 @@
 
 ### 模擬器建置
 
-- **跑 App 用 `build-and-run`**，不先 `build` 再 `build-and-run`。
 - **iOS 與 iPadOS simulator build 共用 `build.db`，要序列化 (`cmd1 && cmd2`)**：並行會 `database is locked`。
 - **看詳細 build error 加 `mobilebuildmcp --log-level error <subcommand>`**，否則只回 `BUILD FAILED`。
 - **模擬器以識別碼指定，先 `mobilebuildmcp simulator list` 查**，不寫死名稱；CI 找不到符合版本的執行環境時 job 要明確失敗，不退回舊版。
 - **erase 模擬器是安全的復原手段**，不影響 `DatePicker` 的日期格式。
-- **跑 snapshot 測試前把外觀鎖淺色** (`mobilebuildmcp simulator-management set-appearance --mode light`)：自動外觀入夜切深色會讓整批 baseline 誤判失敗。
 
 ### UI 測試
 
 - **單元與 UI 測試的本機執行預設跑模擬器**：iPhone 17 (iOS 27.2) 與 iPad Air 11-inch (M4) (iPadOS 27.2)，以 `mobilebuildmcp simulator list` 查到的識別碼固定同一台，走 `mobilebuildmcp simulator test`；單元測試 (含守門與 snapshot) 跑 iPhone 17，UI 測試兩台各跑一次。
-  - 跑前執行 `mobilebuildmcp simulator-management set-appearance --simulator-id <模擬器識別碼> --mode light`：snapshot 基準是 iPhone 17 iOS 27.2 模擬器淺色模式錄製的。
+  - 跑前執行 `mobilebuildmcp simulator-management set-appearance --simulator-id <模擬器識別碼> --mode light` 把外觀鎖淺色：snapshot 基準是 iPhone 17 iOS 27.2 模擬器淺色模式錄製的，自動外觀入夜切深色會讓整批 baseline 誤判失敗。
   - 跑 UI 測試前確認模擬器不在硬體鍵盤狀態，兩台都先單獨跑 `OrderEditKeyboardDismissUITests` 通過才算前提成立，重開模擬器後狀態可能回到硬體鍵盤 (處理方式見 `.claude/rules/ios-ui-tests.md`)；失敗時先修環境，不改產品端鍵盤工具列。
   - 守門測試執行時會讀原始碼，執行期間不可改檔。
 - **需要實機時 (硬體相依或使用者指定) 改跑 iPhone 12 (iOS 26.x)**：以 UDID 固定同一台，走 `mobilebuildmcp device test`。Automatic signing 的 device build 要帶 `-allowProvisioningUpdates -allowProvisioningDeviceRegistration`。
@@ -73,6 +76,9 @@
 - **MCP `test_sim` 超過 30 分鐘沒有回應會被 Claude Code 中止，但 xcodebuild 仍在背景跑完**：一次送出的 UI 測試範圍控制在約 25 分鐘內 (iPad 比 iPhone 慢)；已被中止時不要重送，等 xcodebuild 行程結束後從回傳的 log 讀 `Executed … tests` 與 `** TEST EXECUTE SUCCEEDED **`。
 - **session defaults 帶 `projectPath` 時，`mobilebuildmcp device test --test-products-path` 會回 `Mutually exclusive parameters provided: testProductsPath, projectPath`**：重用 test products 要拿掉 project 參數，或直接重新 build。
 - **訂單編輯表單 TextField 偶發的「Activation point invalid」屬環境雜訊**：失敗的測試與元素在連續重跑間不一致即為雜訊，單獨重跑轉綠即可，不改測試碼或放寬斷言；同一條穩定重現才是真缺陷。
+- **模擬器上轉向測試失敗且 App 視窗維持直向時，先重開模擬器再重跑，重開後仍失敗才是真問題**：模擬器長時間連續跑後，`XCUIDevice.shared.orientation` 可能只改變裝置方向、介面不轉，屬環境狀態，不是產品或測試缺陷。
+  - 判別：轉向類別 (`RootNavigationOrientationUITests`、`DashboardOrientationUITests`、`OrdersOrientationUITests`、`InsightsOrientationUITests`) 在「轉向後 App 視窗寬仍未大於高」失敗，且單獨重跑同樣失敗；沒有特定測試類別會穩定觸發，不必逐類排查，也不改測試碼或放寬等待。
+  - 重開機：`mobilebuildmcp` 沒有關機指令，先開啟 Device Hub 再結束它 (結束時會把模擬器全部關機)，再以 `mobilebuildmcp simulator-management boot` 開機。開啟用 `mobilebuildmcp simulator-management open`，結束用 `osascript -e 'tell application "DeviceHub" to quit'` (App 名稱是 `DeviceHub`)。
 
 ### `ui-automation` 實測
 
@@ -107,8 +113,6 @@
   - 只有程式碼依賴算違規，文件註解以反引號引用 Feature 符號不算。
   - `LayerBoundaryTests` 動態掃描 `Core/` 與 `Shared/` 守門，`App/` 刻意不掃。
 - **`Shared/` 依 kit 屬 Core 層級，`Core/` 可以引用它**：例如 `Core/Formatters` 的樣式使用 `Shared/Localization` 的 `AppLanguage` 與 `CurrencyDisplayName`；`Shared/DesignSystem/` 反過來不使用 Core 的格式樣式 (見 `ios-design-system.md`)。
-- **`Shared/DesignSystem/` 不引用 `Core/Domain/` 的領域型別，也不 import `ComposableArchitecture`**：可重用元件以 primitive 或 Design System 自有型別接收資料，架構相依留在 Feature 端。
-  - `LayerBoundaryTests` 掃描 `Core/Domain/` 全部檔案的宣告名稱，並以變異驗證確認兩條守門真的會轉紅。
 - **商業邏輯與資料計算 (彙總、分組、排序) 放 reducer 或可測試的 helper，給畫面顯示的格式化寫成 `FormatStyle` (見 `ios-design-system.md`)**，View (含 Swift Charts) 只負責呈現。
 
 ### Feature 之間
@@ -144,7 +148,6 @@
   - App 自己定義的錯誤原樣承載、不橋接 (目前只有 `RecordDecodingError`)：橋接會把結構化欄位壓成字串，呼叫端與測試就無法 pattern-match。
   - App 自己判斷出的狀況不偽造 `NSURLErrorDomain` 等框架 domain，需要可辨識的診斷碼時用自有 domain (如 `com.leoho.BuyLedger.networking`)。
   - 只有真的顯示給使用者的錯誤型別才遵循 `LocalizedError` (目前只有 `PersistenceRecoveryError`，經 `PersistenceFailureFeature` 以無型別 catch 取 `localizedDescription`)。
-- **使用者可見訊息與診斷輸出不內插完整 URL 或 `URLRequest`** (含 `absoluteString`／`description` 等攤平存取)：避免憑證外洩；`TestSuiteIntegrityTests` 以子字串比對守門，改名後再內插等迂迴寫法仍要人工複核。
 
 ### 寫法
 
@@ -164,7 +167,7 @@
 - **Feature 專屬 Service 只被所屬 Feature 引用**：Feature 之間的資料經父層投影或 delegate 交給，不直接取用他人的 Service。
 - **每個 Feature 至多一個以資料庫為下層的 Service** (`Features/<Feature>/Data/` 內取用 `buyLedgerDatabase` 者)：同一交易要同時改主檔與訂單時，寫入必須在擁有者 Service 的同一次 `database.write` 內 (如 `LookupService.renameItem`、`CampaignService.renameCampaign`)。
   - 系統 framework 的 Service (`CalendarReminderService`、`OpenSettingsService`、`PhotoService`) 不以資料庫為下層，不計入。
-  - 以上兩條與只有 `Features/Lookups/` 可寫入主檔目錄 (見 `ios-data-layer.md`) 由 `BuyLedgerTests/Guards/ServiceOwnership/ServiceOwnershipScanTests.swift` 掃描 production 程式碼守門；`Core/` 的共用 Service 與 `App/` 組合根 (含 `App/Testing/`) 不受限。
+  - 以上兩條由 `BuyLedgerTests/Guards/ServiceOwnership/ServiceOwnershipScanTests.swift` 掃描 production 程式碼守門；`Core/` 的共用 Service 與 `App/` 組合根 (含 `App/Testing/`) 不受限。
 
 ### SwiftData 容器與範例資料
 
@@ -187,11 +190,7 @@
 ### 測試的相依
 
 - **測試的相依預設值必須讓漏接設定立即失敗**：Service 的 `testValue` 每個 closure 都用 `unimplemented(...)`，有回傳值時給中性 `placeholder`，回傳 stream 時給立即結束的 stream。
-  - Feature 測試只覆寫會呼叫到的 closure；直接測 Service 的 `liveValue` 時，明確注入所需 Client、Store 與 Database。
   - Client、Store、Database 不宣告 `testValue`，測試以 `withDependencies` 注入替身，避免誤連正式網路或資料庫。
-- **測試的固定時間、行事曆與時區經 trait 一次注入** (`@Suite(.dependencies(TestEnvironment.fixDateEnvironment))` 或 `@Test(.dependencies(TestEnvironment.fixDateEnvironment))`，由 `TestEnvironment.fixDateEnvironment` 設定 `date`、`calendar`、`timeZone`，三者同為 UTC)：沒有固定時區時同一時間在不同機器會落在不同日期。
-  - 例外：驗證「依注入的時區或曆法格式化」的測試，注入值要與執行環境不同才分得出注入值與裝置值 (如 `DaySectionTitleFormatStyleTests`、`FullTimestampFormatStyleTests` 的 `Pacific/Kiritimati` 與民國曆)，不套用固定值。
-- **本專案屬於 kit「`DependenciesTestSupport` 造成 `Dependencies` 重複」的例外：測試 target 不連結它，`.dependencies(_:)` 由 `Support/DependenciesTrait.swift` 提供** (Xcode App 的 hosted 測試 target，連結後測試 log 出現 `Class _TtC12Dependencies… is implemented in both`、注入全部失效)；重複消失後依 kit 改回函式庫。
 
 ## ios-dev-kit 規範與專案差異
 
@@ -212,28 +211,15 @@
     - 不宣告 `DependencyKey`、不以 `@Dependency` 取用資料庫；不以跨檔 extension 拆 Service (ios-dev-kit 明列避免)。
     - Service 的錯誤型別與交給 Presentation 的值型別放 `Domain/` (如 `OrderError`、`CampaignReminderLink`)。
 
-### 測試
-
-- **UI 測試以 `-BLUITest` 加一組 `-BLUITest<名稱>` 啟動參數指定資料與情境**，不用 kit 的 `-uiTesting` 加 `launchEnvironment["UITEST_SCENARIO"]`：參數由 `LaunchOptions` 組出、App 端 `BLUITestConfiguration` 解析，沒有 `-BLUITest` 時整套測試掛鉤都不生效。
-  - 新增情境時在 `LaunchOptions` 與 `BLUITestConfiguration` 各加對應欄位，不改走環境變數；UIKit 本身認得的系統參數 (如 `-UIPreferredContentSizeCategoryName`) 只加在 `LaunchOptions`。
-- **UI 測試型別繼承 `BLUITestCase`，啟動一律經 `launch(_:)`**，取代 kit 的 `launchApp()`：`BLUITestCase` 設定 `continueAfterFailure = false`，讓失敗在第一個失敗點停止。`LaunchPerformanceTests` 不經此路徑，見 `.claude/rules/ios-ui-tests.md`。
-- **`wait*` 回傳 `Bool`，不加 `@discardableResult`**：kit `coding-style.md` 的「對齊系統 API」例外只限鏡像系統 API 的方法，套用到自訂的 `wait*` 是本專案的解讀，比照 `waitForExistence(timeout:)`；丟棄結果時編譯器會警告，呼叫端要處理結果。
-- **UI 旅程測試允許多組 When／Then**：kit 原文「一個測試只允許一組 When／Then」，本專案只對跨步驟連續的旅程例外 (後一組 When 承接前一組留下的狀態，拆開會失去連續性)；每組 When 配自己的 Then，預期值仍寫字面值。前提型多組改寫成 Given，可拆型拆成各自的測試。
-
 ### 既有架構 (新程式碼沿用現行寫法)
 
 - **`MoreFeature` 是 App 殼層的分頁宿主**，沒有自己的領域資料；它的 `Path` 引用其他 Feature 模組的 Feature 型別，視為 kit「跨 Feature 模組導航只在 App 層」的殼層例外，目錄暫留 `Features/More/`，待 App 殼層重整 (`RootFeature` 改名 `AppFeature`) 時一併調整。
 - **設定寫入維持 reducer 內同步呼叫**：讓連續輸入依序保存，避免非同步效果重排快照。
-- **供其他畫面使用的結果、State 比畫面活得久且以載入中旗標去重的讀取，或生命週期由 App 管理的 `Effect`，不依賴 `.task` 取消管理**：`.task` 只送出不等待，讀取由載入器去重，長效監聽以 `CancelID` 加 `cancelInFlight: true` 取代前一次；`ios-navigation.md` 的 `.task` 條目優先於 kit `tca-architecture.md` 的 Effect 條目 (監聽靠離開畫面取消、`CancelID` 只給使用者動作)。
-  - 只該在畫面存在時執行的工作仍可等待 `finish()`，呼叫點要寫 `task-finish-exempt` 理由。
+- **`.task` 與長效 `Effect` 的取消管理依 `ios-navigation.md` 的 `.task` 條目，優先於 kit `tca-architecture.md` 的 Effect 條目** (kit 寫監聽靠離開畫面取消、`CancelID` 只給使用者動作)。
 
 ### 依 kit、例外先個案討論
 
 - **`@Shared` 依 kit 規範，要用 `.inMemory` key 時先與使用者個案討論**：現行的 `.inMemory` key 有主檔目錄 `.lookupCatalog` 與幣別清單 `.currencyCodes`；另有容器內的無鍵共享資料，寫入責任見 `ios-data-layer.md`。
-  - `OrdersFeature` 持有無鍵共享訂單，建立時把同一引用交給子層；只有 `OrdersLoadFeature` 與 `OrderWritesFeature` 在 reducer 內以 `withLock` 更新，容器不寫，清單與詳情只拿 `SharedReader`；載入狀態也由 `OrdersLoadFeature` 共享給容器與清單。
-  - `CampaignFeature` 以無鍵 `@Shared` 持有開團、訂單投影、提醒連結與只看未收款；`MoreFeature.State.orders` 與 `MoreFeature.State.ordersLoadState` 是客戶頁讀取的訂單投影與訂單載入狀態投影。開團與「更多」的訂單投影及載入狀態投影僅由 Root 更新，不能與 Orders 的資料來源混用。
-  - `OrdersFeature.State.campaigns` 是無鍵 `@Shared` 開團投影，清單以同一份 `SharedReader` 讀取；容器可寫，但只有 Root 在 reducer 內以 `orders.$campaigns.withLock` 同步，`Guards/ProjectionWriteBoundary/` 的守門測試 (`ProjectionWriteBoundary*Tests`) 守住訂單範圍的寫入、可寫引用外傳與重綁。
-  - Root 的 `RootLaunchFeature` 載入幣別快取，非空才寫入 `.currencyCodes`；Orders 以 `@SharedReader(.currencyCodes)` 建立表單選項，讀取失敗或空結果保留原值。
 
 ### 過渡例外
 

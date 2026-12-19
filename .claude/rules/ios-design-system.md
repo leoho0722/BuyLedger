@@ -51,10 +51,9 @@ paths:
     - `List`／`Form` 的安全區處理：
         - 必須直接對 `List`／`Form` 值呼叫專用 overload；若先接上其他修飾並把值轉成一般 `View`，會改選一般 overload。
         - `.scrollContent` 的左右閱讀邊距分別設定 `.leading` 與 `.trailing`，各自納入對應的幾何安全區；純函式測試邊距計算，實際列位置以 live UI 幾何量測確認。
-        - 渲染測試 host 以 `additionalSafeAreaInsets` 注入安全區時，`List`／`Form` 會自行避開；真實裝置與分欄內容不會，因此不以渲染測試驗證 `List`／`Form` 的安全區置中。
     - `.scrollContent` 邊距與列本身的 `listRowInsets` 各自控制不同層級；設定閱讀上限時保留列內距，並把列限制在安全區內。
     - 例外：內容本身已用 `GeometryReader` 給明確寬度的捲動畫面 (訂單詳情 `OrderDetailContentView`) 只把上限換成 `BLReadableContentType` 的對應值，不再疊加 `blReadableScrollContent`：兩套限寬各自量測容易分歧，拿掉明確寬度又會改變內部圖表收到的尺寸。
-- **清單列要呈現共用卡片外觀時用 `BLCardRowBackground`／`BLCardRowPosition` 逐列給背景** (`listRowBackground`＋`cardRowInsets`)，不把多列包進一張 `BLCard`：分欄清單的每個選取項目必須是直接列。分組標題列另設 `.environment(\.defaultMinListRowHeight, 0)` 的清單才不會被最小列高撐高。
+- **清單列要呈現共用卡片外觀時用 `BLCardRowBackground`／`BLCardRowPosition` 逐列給背景** (`listRowBackground`＋`cardRowInsets`)，不把多列包進一張 `BLCard`。分組標題列另設 `.environment(\.defaultMinListRowHeight, 0)` 的清單才不會被最小列高撐高。
 
 ## 色彩
 
@@ -84,7 +83,7 @@ paths:
     - `BLHeroGradientStart`／`End` 沒有 High Contrast 變體，新增依賴此漸層的畫面時留意。
 - **層級用字重與字級表達，呼叫端不得用不透明度自訂降階**：色盤內為達到本專案 4.5:1 文字對比地板而定義的單一次要文字色是例外；實測顯示系統 `secondaryLabel` 在淺色外觀下未達該門檻，因此 `.blSecondaryLabel` 保留 `.opacity(0.6)`。
 - **不以實色模仿系統 bar、不以半透明色模仿玻璃材質**：需要 bar 底用 `.background(.bar)` 並讓捲動內容延伸到下方。
-- **`DesignSystemSourceScanTests` 以掃描守門色彩、幣別名稱、語言判斷，以及元件縮放參數的傳值 (規則十二，見 `ios-accessibility-localization.md`)**：色彩、幣別與語言規則需要例外時，在違規那一行加 `// design-system-scan-exempt: <理由>` (理由不可空)；規則十二不接受豁免標記，帶理由的標記也一樣失敗。
+- **`DesignSystemSourceScanTests` 以掃描守門色彩、幣別名稱與語言判斷**：這三條規則需要例外時，在違規那一行加 `// design-system-scan-exempt: <理由>` (理由不可空)。
     - 色相名稱清單 `namedHueTokenPattern` 是封閉集合，SwiftUI 新增具名系統色時要同步補進它的兩個交替。
 - **對比門檻由 `ContrastComplianceTests` 把關** (helper 為 `ColorContrast`)。
 
@@ -94,7 +93,6 @@ paths:
     - 自訂外觀走樣式擴充點：`ProgressViewStyle` (`BLProgressViewStyle`)、`ButtonStyle` (`BLButtonStyle`)。
     - 進度一律 `ProgressView` + `BLProgressViewStyle`，不用 `GeometryReader` 疊形狀模擬；彩底上以 `track` 參數指定軌道色。
     - 帶標題的進度列由 `BLProgressView` 自行排版標題與目前值，系統 `ProgressView(value:)` 只套 `BLProgressViewStyle` 畫進度條：進度語意留在系統元件；不在 `ProgressViewStyle` 內以 `configuration.label`／`currentValueLabel` 畫文字，整批 snapshot 的離屏渲染會偶發漏畫那段文字。
-    - 整個 `BLProgressView` 以 `.accessibilityElement(children: .combine)` 合併，可見文字不隱藏：父層合併朗讀讀的是實際畫出的文字；隱藏文字再給 `ProgressView` 加 `.accessibilityLabel`／`.accessibilityValue`，合併朗讀會缺目前值 (由 `CampaignsProgressAccessibilityUITests` 守住)。
     - 系統搜尋欄一律透過 `.blSearchable(text:prompt:)` 套用，它內含 `.searchable(placement: .navigationBarDrawer(displayMode: .always))` 並處理聚焦游標；設定頁值選擇列用 `NavigationLink` + `LabeledContent` + `OptionPickerSheet(isEmbedded: true)`。
 - **文字與數字輸入欄一律用 `BLTextField`／`BLNumberField`，不直接宣告 `TextField(`**：聚焦時的游標與清空由元件集中處理，數字欄聚焦即清空草稿，文字欄游標放在既有文字尾端，各畫面自行實作會漏掉其中一項。
     - 允許直接宣告的只有兩個元件本身、`OptionPickerAddSection` (alert 內的輸入欄，alert 只接受原生控制項) 與 Preview 示範；`.searchable` 不經這兩個元件，由 `.blSearchable` 處理，列表內一般輸入欄形式的搜尋 (類別搜尋) 仍用 `BLTextField`。

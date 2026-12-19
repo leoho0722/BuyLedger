@@ -1,19 +1,15 @@
 ---
 paths:
   - "apps/ios/BuyLedgerUITests/**"
-  - "apps/ios/BuyLedgerAccessibilityIDs/**"
   - "apps/ios/BuyLedger/App/Testing/**"
-  - "apps/ios/BuyLedger/Features/**/*{View,Sheet,Layout,Row,Content,Column,Card,Section,Tile,Tiles,List,Banner,Menu,Field,Destination}.swift"
-  - "apps/ios/BuyLedger/Shared/DesignSystem/Components/**"
+  - "apps/ios/BuyLedgerTests/Guards/UITestConvention/**"
 ---
 
 # iOS UI 自動化測試 (XCUITest)
 
-`BuyLedgerUITests` 共用 `Support/`、Page Object (`Screens/`) 與 `App/Testing/` 的啟動掛鉤；執行方式、測試計畫與雜訊判讀見 `apps/ios/CLAUDE.md` 的「建置與開發指令」。App 端加 identifier 時同樣適用下方「定位與 identifier」。
+`BuyLedgerUITests` 共用 `Support/`、Page Object (`Screens/`) 與 `App/Testing/` 的啟動掛鉤；執行方式、測試計畫與雜訊判讀見 `apps/ios/CLAUDE.md` 的「建置與開發指令」。
 
 - **`BuyLedgerUITests` target 不能 `import Testing` (建置錯誤 `_Testing_Unavailable`)**：UI target 內不啟動 App 的純值自檢 (如 `AdaptiveLayoutCheckCounterexampleTests`) 也用 XCTest。
-- **選擇性執行與變異驗證必須確認實際執行數大於 0**：`0 tests executed` 不是通過，不能用成功退出碼判定測試有效。
-- **執行裝置與前置見 `apps/ios/CLAUDE.md` 的「UI 測試」**：本機 UI 測試預設跑 iPhone 17 (iOS 27.2) 與 iPad Air 11-inch (M4) (iPadOS 27.2) 模擬器，需要實機時改跑 iPhone 12。
 - **只存在於單一版面的功能，測試以 compact／regular 版面明確宣告適用範圍，不判斷裝置是 iPhone 或 iPad**：測試方法 `throws`，到達判斷版面所需的畫面後立刻宣告 `XCTSkipUnless`，再接其他 Given 步驟；要轉向後才能判斷的，轉向後立刻宣告。skip 條件只能是版面，不得因元素找不到或其他狀態而 skip；skip 訊息寫明版面限制。
     - 根導覽專屬案例：`launch` 後即可用 `try AppNavigator(app: app).rootLayout()` 取得 `RootLayout` (`.regular` 或 `.compact`)；側邊欄或頂部分頁列為 `.regular`，底部分頁列為 `.compact`，判不出來時失敗。
     - 訂單功能專屬案例：先 `try OrdersScreen(app: app).open()` 切到訂單分頁，再以 `try ordersLayout(in: app)` (`XCTestCase+PlatformScope.swift`) 取得 `ListDetailLayout` (`.regular` 為並排、`.compact` 為收合)；在訂單前景之前判斷會因無法辨識 Orders 前景欄位而失敗。
@@ -21,15 +17,9 @@ paths:
 
 ## 定位與 identifier
 
-- **一律以 `accessibilityIdentifier` 定位，不用顯示文字或 `accessibilityLabel`**：App 支援中英切換，文字定位在英文模式整批失效。
-    - 常數集中在 `BuyLedgerAccessibilityIDs/` (同時編入 App 與 UITests)，`BLAccessibilityID` 依區域分檔為 `BLAccessibilityID+<區域>.swift`，兩端引用常數、不寫字面值。
-    - 在 `BuyLedgerAccessibilityIDs/` 定義常數時，固定 identifier 寫完整字串字面值；需要組出的只能由 `option`、`row`、`indexed` 在字面值前綴之後接最後一段變動值，不在中段插入參數，也不在變動值之後再接固定片段，UI 測試失敗訊息印出的值才能以前綴搜到定義；UI 測試也以空字串呼叫這些函式取得 `BEGINSWITH` 前綴。
-    - 固定值與前綴用 2 至 4 段 lowerCamelCase，第一段是所屬巢狀型別名稱 (如 `AISummary` → `aiSummary`)；定義形式、宣告位置、形狀、只含 ASCII、值不重複、不落在其他前綴之下都由 `AccessibilityIdentifierScanTests` 掃描守門，掃描不認得的新寫法先修改 spec `ui-test-element-identity` 的接受清單，並擴充掃描規則與案例再用。系統指定、App 無法改名的 identifier 不進 `BuyLedgerAccessibilityIDs/`，集中在 UI 測試 `Support/SystemAccessibilityID.swift`，其他檔不寫這些值的字面值 (同一組掃描守門)。
-- **identifier 只掛在本身就是無障礙元素的東西上**：按鈕、輸入欄、捲動容器、`accessibilityElement(children: .combine/.contain)` 後的容器。
-    - 掛在純 `VStack` 等版面容器會把子元素併吞成單一字串；容器需要 identifier 時先加 `.accessibilityElement(children: .contain)`。
-- **合併朗讀的列以 `accessibilityValue` 承載主要數值**，不為了測試把 `.combine` 拆開。
-    - 這類元素在 XCUITest 歸為 `staticText`，查詢用 `app.descendants(matching: .any)[id]`，不用 `otherElements`。
-    - `LabeledContent` 的內建 value 讀不到，要顯式加 `.accessibilityElement(children: .combine)` + `.accessibilityValue(...)`。
+identifier 的定位原則、常數的定義形式與命名、App 端掛載位置 (兩端共用) 見 `ios-accessibility-identifiers.md`；本節只收 XCUITest 端的查詢規則。
+
+- **合併朗讀的列在 XCUITest 歸為 `staticText`**，查詢用 `app.descendants(matching: .any)[id]`，不用 `otherElements`。
 - **系統控制項掛不上 identifier 時，以位置或文字定位的例外收在 `Support/` 的共用 helper 或單一 Page Object 內，測試檔不直接查詢；其餘仍以 identifier 定位**，分類如下：
     - **會操作的例外** (點擊、輸入、捲動、收鍵盤)：定位與操作收在共用 helper 或單一 Page Object 內；依位置時的順序來自 App 端列舉、或以系統控制項消失與否確認結果，也屬此類。
         - 原生根分頁：`RootNavigationLayout` 在每個 `Tab` 上掛 `BLAccessibilityID.Root.tab(_:)`，`AppNavigator` 以此查找；分頁列與側邊欄共用同一組 identifier。依按鈕順序退回的條件見「資料與相依」的版面差異。
@@ -52,7 +42,6 @@ paths:
     - **以執行期 ID 為鍵的列**：列的 identifier 由前綴加使用者輸入的名稱組成 (`BLAccessibilityID` 的 `row` 系列)，以 identifier 前綴加名稱定位 (`BEGINSWITH` 查詢)，不以顯示文字比對。
 - **查系統容器是否存在與量框線不算受控例外，允許留在測試檔**：alert 是否呈現、鍵盤、視窗、分頁列、狀態列與導覽列的框線。量測容器與保留區時以 `app.windows.firstMatch`、`app.tabBars.firstMatch`、`app.statusBars.firstMatch` 取框線，不用它們切換分頁；狀態列可能被系統隱藏 (如 iPhone 橫向)，不存在時不納入保留區，存在卻取不到框線就失敗。
 - **sheet 層數以 Page Object 計數自己的根 identifier**：SwiftUI sheet 不在 `app.sheets` 內。`LookupManagementScreen.presentedSheetCount` 計名稱表單根，`OrderEditScreen.presentedRootCount` 計訂單編輯根；sheet 內的元素仍以 identifier 定位。
-- **`Menu` 的 identifier 掛在 `Menu` 本身，不是 label 內的 `Label`**：選單項目掛在各 `Button`，測試以 `tapMenuItem` 先展開再點。
 - **push 目的地的返回鍵在 iPad 要 scope 到目的地那條導覽列**：`app.navigationBars.buttons.firstMatch` 可能點到側邊欄的鈕而關掉整個 sheet，改用 `tapBackButton(inNavigationBarContaining:)`。
 - **sheet 疊在有搜尋欄的畫面上時，`app.searchFields.firstMatch` 會取到底層那一個**：iPad 的側邊欄版面讓底層 Orders 搜尋欄排在前面，iPhone 恰好順序相反所以不會中；改用 `app.hittableSearchField()` 取第一個可互動的，取不到就 `stopWithDiagnostics`。同型陷阱也適用於其他在 sheet 內重複出現的系統元件。
 
@@ -65,13 +54,14 @@ paths:
     - 版面判定回傳列舉，判不出來時失敗，不回傳 `nil` (`rootLayout()`、`ordersLayout(in:)`、`moreLayout(in:)`)；測試自己比對值後宣告 skip。
     - 函式依形狀分五種，規則依形狀：
         - **會失敗的動作**：`throws(UITestError)`，帶 `file`、`line`。點擊、輸入、捲動、`reveal…` 露出動作，以及回傳列舉的版面判定 (如 `rootLayout()`) 都屬此類。
-        - **`wait*`**：回傳 `Bool`，不加 `@discardableResult`，逾時回傳 `false` 且不失敗，呼叫端必須處理結果。
+        - **`wait*`**：回傳 `Bool`，不加 `@discardableResult`，逾時回傳 `false` 且不失敗，呼叫端必須處理結果；kit `coding-style.md`「對齊系統 API」的例外只限鏡像系統 API 的方法，套用到自訂的 `wait*` 是本專案的解讀 (比照 `waitForExistence(timeout:)`)，丟棄結果時編譯器會警告。
         - **純查詢**：`is`／`has`／`contains` 開頭的述詞與屬性，不等待、不失敗、不做動作。
         - **等待型述詞**：`has…(timeout:)`，逾時內成立回傳 `true`，立即判斷傳 `timeout: 0`，語意同 `waitForExistence`。省略 `timeout` 時會以預設逾時等待，寫立即判斷時必須明確傳 `0`。
         - **狀態讀取**：`is…(file:line:) throws(UITestError)`，必要元素不存在即失敗，存在時回傳狀態。
     - 述詞 (純查詢、等待型述詞、狀態讀取) 都不做捲動或點擊；需要先露出的，由呼叫端在 Given 或 When 呼叫 `reveal…`。
     - 讀值與框線查詢回傳 Optional，區分「不存在」與「空值」。
-- **單次記錄依賴 `BLUITestCase` 的 `continueAfterFailure = false`**：會失敗的 helper 只在 `BLUITestCase` 子類別使用；`LaunchPerformanceTests` 與 `AdaptiveLayoutCheckCounterexampleTests` 不繼承它，也不呼叫這些 helper。
+- **UI 測試型別繼承 `BLUITestCase`，啟動一律經 `launch(_:)`**，取代 kit 的 `launchApp()`：`BLUITestCase` 設定 `continueAfterFailure = false`，讓失敗在第一個失敗點停止，單次記錄依賴它；會失敗的 helper 只在 `BLUITestCase` 子類別使用。
+    - `LaunchPerformanceTests` 與 `AdaptiveLayoutCheckCounterexampleTests` 不繼承它，也不呼叫這些 helper。
     - `LaunchPerformanceTests` 不經 `BLUITestCase.launch(_:)` 啟動：它量測正式冷啟動路徑，帶 `-BLUITest` 會改量 harness 路徑，這是唯一的啟動例外。
 - **預期失敗的區塊**：區塊前設 `continueAfterFailure = true`，在 `XCTExpectFailure(strict: true)` 內以 `do`／`catch` 接住停止訊號，`issueMatcher` 比對診斷訊息，區塊後設回 `false`。`catch` 只接住這個區塊的停止訊號，接住後接著執行 Then。
 - **測試的 Given 與 When 以 `try requireCondition`／`try requireValue` 建立前置，不用 `XCTAssert*`**：Then 只放斷言，`XCTAssert*` 與需要截圖及可及性樹時的 `failWithDiagnostics(in:_:)` 都放在 Then。Then 內不夾帶動作，動作移到 When 或 Given 的收尾。
@@ -113,11 +103,13 @@ paths:
 
 ## 資料與相依
 
-- **測試前以 `LaunchOptions` 指定 seed profile 與語言**：模擬器首次啟動是空狀態。
-    - 驗證輔助字級用 `LaunchOptions.contentSizeCategory`：序列化為 UIKit 系統參數 `-UIPreferredContentSizeCategoryName`，不經 `BLUITestConfiguration` (參考 `OrdersRegularAccessibilitySizeUITests`)。
+- **UI 測試以 `-BLUITest` 加一組 `-BLUITest<名稱>` 啟動參數指定資料與情境**，不用 kit 的 `-uiTesting` 加 `launchEnvironment["UITEST_SCENARIO"]`：參數由 `LaunchOptions` 組出、App 端 `BLUITestConfiguration` 解析，沒有 `-BLUITest` 時整套測試掛鉤都不生效。
+    - 新增情境時在 `LaunchOptions` 與 `BLUITestConfiguration` 各加對應欄位，不改走環境變數。
+    - UIKit 本身認得的系統參數只加在 `LaunchOptions`，不經 `BLUITestConfiguration`：驗證輔助字級用 `LaunchOptions.contentSizeCategory`，序列化為 `-UIPreferredContentSizeCategoryName` (參考 `OrdersRegularAccessibilitySizeUITests`)。
     - `BLUITestHarness` 依 `BLUITestConfiguration` 建立測試 container (in-memory 或 persistent)，`DependencyValues+BLUITestOverrides.swift` 注入固定時間、`buyLedgerDatabase` 與外部相依替身；整套 harness 以 `#if DEBUG` 圈住，啟動掛鉤集中在 `AppLaunchConfigurator`。
+- **測試前以 `LaunchOptions` 指定 seed profile 與語言**：模擬器首次啟動是空狀態。
 - **外部相依一律走 test double**：`PhotoService`／`CalendarReminderService`／`ExchangeRateService` 在 UI 測試模式換成不開系統彈窗、不打網路的替身。
-- **`DependencyValues+BLUITestOverrides.swift` 以注入的 `BuyLedgerDatabase` 組出 Service，不得在 `prepareDependencies` 的 closure 內讀 `$0.xxxService` 當底座**：`@Dependency` 在 `liveValue` 建立時擷取當下的 `_current`，不是正在準備的 `$0`，會拿到正式 store。
+- **`DependencyValues+BLUITestOverrides.swift` 以注入的 `BuyLedgerDatabase` 組出 Service，不得在 `prepareDependencies` 的 closure 內讀 `$0.xxxService` 當底座**：會拿到正式 store，機制見 `ios-unit-tests.md` 的「依賴與替身」。
     - 需要包上失敗 closure 的 Service，以 `withDependencies { $0.buyLedgerDatabase = database } operation: { XxxService.liveValue }` 建立，改寫 closure 後再指派給 `$0.xxxService`。
     - `BuyLedgerDatabase` 的 `storeLocation` 如實傳入：in-memory 用 `.inMemory`，persistent 用 `.directory(<store 所在目錄>)`，不一律標成 in-memory。
 - **延遲讀取秒數由 `LaunchOptions.readDelaySeconds` 傳給 App**：預設 8 秒，只在 `ordersDelayed`、`exchangeRatesDelayed` 載入失敗時以 `-BLUITestReadDelaySeconds` 帶入；失敗等待的逾時由 `LaunchOptions` 的計算屬性推導，不在各測試自行加餘裕。
@@ -140,7 +132,7 @@ paths:
 ## 輸入、捲動與鍵盤
 
 - **表單下半的數字欄在其他文字欄輸入前先填**：別欄鍵盤升起後會蓋住它而聚焦失敗；被捲走時 `swipeDown` 回頂端再輸入。
-    - 數字鍵盤完成鍵一律掛 `Common.keyboardDoneButton`；收數字鍵盤一律走共用 helper `XCUIElement.dismissNumericKeyboard`，`OrderEditScreen.tapNumericKeyboardDone` 亦經它，測試碼不自行點完成鍵。
+    - 收數字鍵盤一律走共用 helper `XCUIElement.dismissNumericKeyboard`，`OrderEditScreen.tapNumericKeyboardDone` 亦經它，測試碼不自行點完成鍵。
     - 共用 helper 不得改按系統收鍵盤鍵、送 return、依裝置或系統版本分支，或以 `XCTSkip` 掩蓋；只有專門測試外部限制時才可明確 skip。
 - **只差幾點露出底緣的欄位用 `XCUIApplication.waitUntilHittableByGentleDrag(_:within:)`，不用整頁 `swipeUp`**：整頁 swipe 帶慣性，會把目標衝出螢幕；這個 helper 以小幅、無慣性的拖曳捲進可點位置，回傳目標是否可點。
     - 此 helper 要求目標已在可及性樹上；離屏未渲染的惰性列走下一條。
@@ -183,18 +175,6 @@ paths:
 
 - **轉向類測試的預期值取自直向的版面判定，斷言的是「轉向前後版面不變」**：這只適用直向與橫向同一版面的測試裝置 (iPhone 17、iPad Air)；換到直向收合、橫向並排的裝置時，要改成依版面寫字面值並宣告 skip。
 - **轉向測試 (`XCUIDevice.shared.orientation`) 一律經轉向 helper**：setter 只設定裝置方向，不等介面轉完就斷言，會在直向取得 compact 版面而誤判通過；改用 `Support/XCTestCase+Orientation.swift` 的 `rotateToLandscape`，轉回直向用 `rotateToPortrait`，兩者都會等視窗方向確定才返回。
-    - Device Hub 的旋轉鈕只轉外框，Orientation 選單也不一定讓介面轉向 (iPad 會轉、iPhone 17 Pro Max 不會)，兩者都不能用來驗證橫向版面。
-- **需要實測橫向畫面時，以 Xcode 27 MCP 的 `orientation` 指令轉向**：介面會跟著轉，回傳完整的橫向截圖；Device Hub 的旋轉鈕與 Orientation 選單不能驗證橫向版面 (見上一條)。
-    - 只支援 iOS 27 以上的模擬器，與實機 XCUITest 無關。
-    - 互動交給載入 `device-interaction` skill 的子代理：以 `DeviceInteractionStartSession` (不綁 workspace) 開連線，`DeviceInteractionSynthesize` 帶 `activationBundleId` 操作；以結構檔的 `Application UI orientation` 與 Window frame 確認方向。
-    - 建置走 `mobilebuildmcp` (`build-and-run` 裝好再連線)，不讓 Xcode 建置。
-    - 首次使用要在 Xcode 授權 MCP：授權時開另一個空白專案，不開 BuyLedger 專案，因為 Xcode 開啟 BuyLedger 時可能刪除 `Package.resolved`。
-    - 連線回報 cannot be connected 時關掉 session，以新名稱重開：同名 session 短時間內不能重用。
-    - 用完一定要 `DeviceInteractionEndSession`。
-    - Device Hub 開著不影響 Xcode MCP 轉向。
-- **模擬器上轉向測試失敗且 App 視窗維持直向時，先重開模擬器再重跑，重開後仍失敗才是真問題**：模擬器長時間連續跑後，`XCUIDevice.shared.orientation` 可能只改變裝置方向、介面不轉，屬環境狀態，不是產品或測試缺陷。
-    - 判別：轉向類別 (`RootNavigationOrientationUITests`、`DashboardOrientationUITests`、`OrdersOrientationUITests`、`InsightsOrientationUITests`) 在「轉向後 App 視窗寬仍未大於高」失敗，且單獨重跑同樣失敗；沒有特定測試類別會穩定觸發，不必逐類排查，也不改測試碼或放寬等待。
-    - 重開機：`mobilebuildmcp` 沒有關機指令，先開啟 Device Hub 再結束它 (結束時會把模擬器全部關機)，再以 `mobilebuildmcp simulator-management boot` 開機。開啟用 `mobilebuildmcp simulator-management open`，結束用 `osascript -e 'tell application "DeviceHub" to quit'` (App 名稱是 `DeviceHub`)。
 - **橫向時 `XCTAttachment(screenshot:)` 的截圖只擷取到部分畫面**：判讀版面以可見部分為準，不因看不到右側元素就判定版面錯誤；需要完整畫面時另以 `mobilebuildmcp ui-automation screenshot` 取得。
 
 ## 常駐掃描守門

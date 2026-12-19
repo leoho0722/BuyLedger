@@ -86,7 +86,7 @@ Changes can be parked（暫存）— temporarily moved out of `openspec/changes/
 
 ## 環境相依性與依賴注入
 
-- 任何讀取「現在」時間、locale、時區、UUID、隨機數的 production code 一律走依賴注入，不直接呼叫系統 API (dependency 註冊處除外)；測試注入固定值確保跨機器一致。注入機制與具體規則見各平台 `CLAUDE.md`。
+- 任何讀取「現在」時間、locale、時區、UUID、隨機數的 production code 一律走依賴注入，不直接呼叫系統 API (dependency 註冊處除外)；測試注入固定值確保跨機器一致。注入機制與具體規則見各平台 `CLAUDE.md` 與 `.claude/rules/`。
 
 ## 程式風格通用規範
 

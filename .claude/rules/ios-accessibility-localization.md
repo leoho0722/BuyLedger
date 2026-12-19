@@ -7,6 +7,7 @@ paths:
   - "apps/ios/BuyLedgerTests/Guards/LocalizationCatalog/*.swift"
   - "apps/ios/BuyLedgerTests/Guards/Scanning/*+SourceLiteralScan.swift"
   - "apps/ios/BuyLedgerTests/Guards/AccessibilityConventionScanTests.swift"
+  - "apps/ios/BuyLedgerTests/Guards/DesignSystemSourceScan/**"
 ---
 
 # iOS 無障礙與本地化
@@ -22,11 +23,12 @@ paths:
     - 只在輔助字級才需要的對齊 (如 `.multilineTextAlignment(.center)`) 以字級條件設定，標準字級維持預設 `.leading`：即使是單行文字，置中也會改變逗號字距，讓標準字級基準不符。
 - **固定點數的尺寸一律 `@ScaledMetric`** (圖示、格高、欄寬、圖表直徑)：它需要 view 實例，`static let` 尺寸常數要改成實例屬性。
     - 元件參數本身已是 `@ScaledMetric` 時 (`BLSparkline.height`、`BLBarChart.height`)，呼叫端傳基準點數，不再包一層 `@ScaledMetric`：合成 `init` 會把傳入值當成基準再縮放一次，尺寸被乘上兩次縮放倍率。
-    - 由 `DesignSystemSourceScanTests` 的規則十二守門，只辨識以單一識別字傳入的引數；傳入運算式或成員存取時人工確認。
+    - 由 `DesignSystemSourceScanTests` 的規則十二守門，只辨識以單一識別字傳入的引數；傳入運算式或成員存取時人工確認。規則十二不接受 `// design-system-scan-exempt` 豁免標記，帶理由的標記也一樣失敗。
 - **驗證特定字級用啟動參數，不改系統設定**：`--launch-args '-UIPreferredContentSizeCategoryName' --launch-args 'UICTContentSizeCategoryAccessibilityXXXL'`。
     - 常數名拼錯會靜默無效，套用後先截圖確認字級真的變了。
 - **複合列 (訂單列、開團列、KPI 格) 加 `.accessibilityElement(children: .combine)` 合併為單一朗讀單位**，合併前把純裝飾元素標 `.accessibilityHidden(true)`。
     - 可重用元件以參數表達是否裝飾 (`BLAvatar.isDecorative`)，不在呼叫端外層硬蓋。
+    - 整個 `BLProgressView` 以 `.accessibilityElement(children: .combine)` 合併，可見文字不隱藏：父層合併朗讀讀的是實際畫出的文字；隱藏文字再給 `ProgressView` 加 `.accessibilityLabel`／`.accessibilityValue`，合併朗讀會缺目前值 (由 `CampaignsProgressAccessibilityUITests` 守住)。
 - **格狀資料每格的 label 帶列與欄座標**；空值格排除於無障礙樹，整張圖另給一句摘要。
 - **可選取的列於選取時加 `.accessibilityAddTraits(.isSelected)`**，條件式勾號本身標 `.accessibilityHidden(true)`。
     - `AccessibilityConventionScanTests` 以「`.buttonStyle(.plain)` 加條件式勾號」的程式碼形狀守門；改用其他 button style 或非 `Button` 呈現選取時掃描涵蓋不到，要人工複核。
@@ -36,7 +38,7 @@ paths:
     - 掃描守門只涵蓋 `.animation(`；新增 `withAnimation`／`.transition`／`.symbolEffect` 時要人工確認。
 - **圖表元件呼叫 `.accessibilityChartDescriptor(_:)` 提供原生圖表導覽**，新增圖表元件比照。
     - `AXChartDescriptor` 的標題與序列名是 `String`，不隨 App 內語言切換翻譯；`BLBarChart`／`BLDonutChart`／`BLSparkline` 因此開放為建構參數，由呼叫端以 `AppLanguage.resolve(_:)` 傳入已解析的字串，未傳入 (`nil`) 時元件依環境 `locale` 解析預設文字。
-    - Design System 元件不持有 `AppLanguage` 是既有慣例 (不是分層限制)；不持有語言狀態的 view (如 `OrderDetailContentView`) 以 `@Environment(\.locale)` 取得 App 語言，幣別名稱用 `CurrencyNameFormatStyle`；picker 的搜尋補充文字由 `CurrencyDisplayName.optionLabeling(locale:)` 提供。
+    - Design System 元件不持有 `AppLanguage` 是既有慣例 (不是分層限制)；不持有語言狀態的 view (如 `OrderDetailContentView`) 以 `@Environment(\.locale)` 取得 App 語言。
     - 這些字面值同樣要進 `Localizable.xcstrings`。
 
 ## 本地化
