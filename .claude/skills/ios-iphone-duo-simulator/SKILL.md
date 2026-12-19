@@ -5,6 +5,11 @@ description: BuyLedger 在 iPhone Duo 模擬器上實測的注意事項。在 iP
 
 iPhone Duo 模擬器有內外兩個顯示器，姿勢分 Open 與 Closed，截圖、擷取與捲動的做法與其他模擬器不同。其他 `ui-automation` 實測的通則見 `apps/ios/CLAUDE.md` 的「`ui-automation` 實測」。
 
+## 裝置
+
+- **裝置類型 `iPhone Duo.simdevicetype` (`iPhone19,4`)，支援 `resizableScene`**：UDID 隨重建而變，用前一律 `mobilebuildmcp simulator list`；缺 runtime 時請使用者在 Xcode Settings › Components 下載。
+- **尺寸**：Closed 為 `466×678 pt`，尺寸分類 compact／regular；Open 與 Partial 為 `951×669 pt`，regular／regular。
+
 ## 截圖與擷取
 
 - **`ui-automation screenshot` 無法指定顯示器而失敗**，Xcode DeviceInteraction 擷取只拍外螢幕 (Open 時全黑)。

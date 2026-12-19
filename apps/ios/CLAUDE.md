@@ -25,7 +25,7 @@
   - 其餘 State 尚未統一標註是刻意保留的範圍，不要以此為由移除既有標註。
 - **`MemberImportVisibility` 已開啟：只 `import ComposableArchitecture` 的檔 (如 reducer，不 `import SwiftUI`) 若寫 `TextState("…")` 字面值或插值，要另外 `import Foundation`**：字面值走 `LocalizedStringResource` 初始化器，缺 import 會編譯失敗。
   - `TextState` 一律直接寫字面值 (含插值)，不先組成 `String` 再傳入：`StringProtocol` 初始化器走 verbatim，不經本地化。
-- **Apple 原生框架 (SwiftUI、SwiftData、CloudKit、Swift Charts、Xcode 工具鏈) 除了 Context7 也以 Xcode 27 MCP 內建的 Apple Documentation Search (`DocumentationSearch`) 對照**；兩邊文件矛盾時列出差異與建議選項問使用者。
+- **Apple 原生框架 (SwiftUI、SwiftData、Swift Charts、Xcode 工具鏈) 另查 Xcode 27 MCP 的 `DocumentationSearch`**：與其他文件矛盾時以建置或實測判定，判不出來才列出差異問使用者。
 
 ## 建置與開發指令
 
@@ -38,7 +38,7 @@
   - 唯讀讀取 result bundle 摘要用 `xcrun xcresulttool get test-results summary --path <bundle>` (MobileBuildMCP 與 Xcode MCP 都沒有等價工具)。
 - **實測橫向畫面用 Xcode 27 MCP 的 `orientation` 指令**：`mobilebuildmcp` 沒有轉向指令；Device Hub 的旋轉鈕只轉外框，Orientation 選單也不一定讓介面轉向 (iPad 會轉、iPhone 17 Pro Max 不會)，兩者都不能驗證橫向版面；`orientation` 讓介面跟著轉，並回傳完整的橫向截圖。
   - Xcode MCP 的裝置互動 (`DeviceInteraction*`) 只接受 iOS 27 以上的模擬器，與實機 XCUITest 無關。
-  - 互動交給載入 `device-interaction` skill 的子代理：以 `DeviceInteractionStartSession` (不綁 workspace) 開連線，`DeviceInteractionSynthesize` 帶 `activationBundleId` 操作；以結構檔的 `Application UI orientation` 與 Window frame 確認方向。
+  - 互動交給載入 `xcode-integration:device-interaction` skill 的子代理：以 `DeviceInteractionStartSession` (不綁 workspace) 開連線，`DeviceInteractionSynthesize` 帶 `activationBundleId` 操作；以結構檔的 `Application UI orientation` 與 Window frame 確認方向。
   - 建置走 `mobilebuildmcp` (`build-and-run` 裝好再連線)，不讓 Xcode 建置。
   - 首次使用要在 Xcode 授權 MCP：授權時開另一個空白專案，不開 BuyLedger 專案 (原因見下方 `Package.resolved` 條目)。
   - 連線回報 cannot be connected 時關掉 session，以新名稱重開：同名 session 短時間內不能重用；用完一定要 `DeviceInteractionEndSession`。

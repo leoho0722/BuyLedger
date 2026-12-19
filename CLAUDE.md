@@ -48,9 +48,6 @@ Changes can be parked（暫存）— temporarily moved out of `openspec/changes/
 
 ## 協作方式
 
-- **交付使用者要求的範圍**：例行判斷自行決定，不同解讀會導致實質不同的工作時才先確認；認為要求有誤或有更好做法時說一句，並照原要求繼續，不暗自縮小、擴大或改寫任務。
-  - 完成全部工作才回報完成；做不到的部分照做其餘，並明說缺什麼、為什麼。
-- **Claude 撰寫的 Markdown (`CLAUDE.md`、`.claude/rules/`、`openspec/` 文件、README) 長度配合內容所需**，不加填充段落、重複摘要或樣板章節。
 - **`CLAUDE.md` 與 `.claude/rules/` 只寫現行規則與理由**：事件經過、日期、實測數字、「曾經／先前／已推翻」的沿革不寫進來，沿革留在 commit 與 openspec。
   - 新增條目前先確認刪掉它會讓 Claude 出錯；讀程式碼就能知道的事不寫。
 
@@ -74,6 +71,7 @@ Changes can be parked（暫存）— temporarily moved out of `openspec/changes/
   - 每個 `[after:]` 都寫明理由 (真依賴或改同一檔)；會被多數任務改到的熱點檔集中在少數任務先改完。
   - `tasks.md` 開頭寫明平行組、各組改的檔案與實作分工 (誰實作、誰審查)，實作者依當下查詢結果指派。
 - **紀錄寫明決策來源**：agent 選定寫該 agent，主對話代選寫主對話，使用者明確回覆才寫使用者；agent 回報裡的「使用者選擇」不照抄。
+  - 使用者授權主對話自選時，每項仍記錄遇到的問題、採用的方案 (含未採用的替代與理由) 與驗證證據，並在回覆中主動告知：授權不等於免報告。
 
 ## 產品政策 (跨平台)
 
@@ -116,6 +114,8 @@ Changes can be parked（暫存）— temporarily moved out of `openspec/changes/
 ## Commit 風格
 
 - 標題為正體中文 Conventional Commits `<type>(<scope>): <描述>`，type 用 `feat`／`fix`／`refactor`／`docs`／`chore`／`ci`／`test`／`style`；body 用列點。
+- **body 的中文標點用全形** (，；：)，分隔用的斜線也用全形 `／` (如 `apps／ios`、`README／CLAUDE.md`)；括號依「標點與空格」用半形，箭頭 `→` 前後各空一格 (`V13 → V15`)。
+  - 標題的 `()` 與 `:` 是 Conventional Commits 語法，維持半形；body 內的程式碼 token (如 `@Attribute(originalName:)`) 保持原樣。
 - 由 Claude 建立或 amend 的 commit 結尾加 Co-Authored-By trailer：display name 是當次實際使用的模型名 (直接接在 `Claude` 之後、不加角括號)，email 固定 `noreply@anthropic.com`；不回溯修改既有提交。
 
 ```text
