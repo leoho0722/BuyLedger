@@ -1346,3 +1346,127 @@ code:
   - apps/ios/BuyLedgerTests/Guards/StoreConstructionSamples.swift
   - apps/ios/README.md
 -->
+
+---
+### Requirement: The SwiftData schema stays frozen at V19 during the shared-database migration
+
+From the start of the Kotlin Multiplatform migration until SwiftData is removed after 3.0.0, the migration plan SHALL keep V19 as its target, SHALL NOT add a new `VersionedSchema`, and SHALL NOT change the shape of any retained version. The legacy importer, the shadow-phase mirror writes and the primary-store write-back all depend on the V19 shape. A data-shape need that arises during the migration SHALL be implemented only in the shared database after SQLite becomes the primary store, and SHALL NOT be implemented in SwiftData.
+
+#### Scenario: A new field is requested before the primary-store switch
+
+- **WHEN** a feature needs a new order field while SwiftData is still the primary store
+- **THEN** no SwiftData schema version is added, and the need is recorded for the shared database instead
+
+#### Scenario: Checking the migration plan during the migration
+
+- **WHEN** `BuyLedgerMigrationPlan.schemas` is read at any commit of the migration feature branch
+- **THEN** its last element is `BuyLedgerSchemaV19` and `SchemaShapeGuardTests` passes without any literal change
+
+<!-- @trace
+source: 01-kmp-migration-baseline
+updated: 2026-12-23
+code:
+  - CLAUDE.md
+  - README.md
+  - apps/ios/BuyLedger/Core/Domain/CampaignSummary.swift
+  - apps/ios/BuyLedger/Core/Domain/CustomerTier.swift
+  - apps/ios/BuyLedger/Core/Domain/FeeRounding.swift
+  - apps/ios/BuyLedger/Core/Domain/FxRateSnapshot.swift
+  - apps/ios/BuyLedger/Core/Domain/LedgerOrder.swift
+  - apps/ios/BuyLedger/Core/Domain/LedgerReadOrder.swift
+  - apps/ios/BuyLedger/Core/Domain/LookupNameOrdering.swift
+  - apps/ios/BuyLedger/Core/Domain/OrderFeeEntry.swift
+  - apps/ios/BuyLedger/Core/Domain/OrderSummary.swift
+  - apps/ios/BuyLedger/Core/Extensions/Decimal+Extensions.swift
+  - apps/ios/BuyLedger/Core/Networking/ExchangeRate/ExchangeRateLatestResponse.swift
+  - apps/ios/BuyLedger/Features/Campaigns/Data/CampaignService.swift
+  - apps/ios/BuyLedger/Features/Campaigns/Presentation/CampaignWrites/CampaignWritesFeature.swift
+  - apps/ios/BuyLedger/Features/Customers/Presentation/Root/CustomerRow.swift
+  - apps/ios/BuyLedger/Features/Dashboard/Domain/DashboardStats.swift
+  - apps/ios/BuyLedger/Features/Dashboard/Presentation/Formatting/GoalProgressFormatStyle.swift
+  - apps/ios/BuyLedger/Features/Dashboard/Presentation/Root/Views/DashboardHeroCard.swift
+  - apps/ios/BuyLedger/Features/FX/Presentation/Root/FxFeature.swift
+  - apps/ios/BuyLedger/Features/Insights/Domain/CampaignProfitRank.swift
+  - apps/ios/BuyLedger/Features/Insights/Domain/InsightsStats.swift
+  - apps/ios/BuyLedger/Features/Lookups/Presentation/FeeItemEditForm/FeeItemEditFormFeature.swift
+  - apps/ios/BuyLedger/Features/Lookups/Presentation/OrderSourceEditForm/AcceptedPaymentMethodDraft.swift
+  - apps/ios/BuyLedger/Features/Lookups/Presentation/OrderSourceEditForm/OrderSourceEditFormFeature.swift
+  - apps/ios/BuyLedger/Features/Orders/Data/OrderService.swift
+  - apps/ios/BuyLedger/Features/Orders/Presentation/OrderList/Queries/OrderDateSection.swift
+  - apps/ios/BuyLedger/Features/Quote/Presentation/QuoteRate/QuoteRateFeature.swift
+  - apps/ios/BuyLedger/Features/Quote/Presentation/Root/QuoteFeature.swift
+  - apps/ios/BuyLedgerTests/Core/Currency/ExchangeRateServiceTests.swift
+  - apps/ios/BuyLedgerTests/Core/Domain/CampaignSummaryTests.swift
+  - apps/ios/BuyLedgerTests/Core/Domain/FxRateSnapshotTests.swift
+  - apps/ios/BuyLedgerTests/Core/Domain/LedgerOrderMergeTests.swift
+  - apps/ios/BuyLedgerTests/Core/Domain/OrderCalculationTests.swift
+  - apps/ios/BuyLedgerTests/Core/Domain/OrderFeeEntryAmountTests.swift
+  - apps/ios/BuyLedgerTests/Core/Persistence/SchemaMigrationTests.swift
+  - apps/ios/BuyLedgerTests/Features/Campaigns/CampaignServiceTests.swift
+  - apps/ios/BuyLedgerTests/Features/Campaigns/CampaignWritesFeatureSaveTests.swift
+  - apps/ios/BuyLedgerTests/Features/Customers/CustomerRowTests.swift
+  - apps/ios/BuyLedgerTests/Features/Customers/CustomersFeatureTests.swift
+  - apps/ios/BuyLedgerTests/Features/Dashboard/DashboardStatsComparisonTests.swift
+  - apps/ios/BuyLedgerTests/Features/Dashboard/DashboardStatsProgressTests.swift
+  - apps/ios/BuyLedgerTests/Features/Dashboard/GoalProgressFormatStyleTests.swift
+  - apps/ios/BuyLedgerTests/Features/FX/FxFeatureTests.swift
+  - apps/ios/BuyLedgerTests/Features/Insights/InsightsStatsBreakdownTests.swift
+  - apps/ios/BuyLedgerTests/Features/Insights/InsightsStatsTests.swift
+  - apps/ios/BuyLedgerTests/Features/Lookups/FeeItemEditFormFeatureTests.swift
+  - apps/ios/BuyLedgerTests/Features/Lookups/OrderSourceEditFormFeatureTests.swift
+  - apps/ios/BuyLedgerTests/Features/Lookups/OrderSourceManagementFeatureTests.swift
+  - apps/ios/BuyLedgerTests/Features/Orders/OrderDateSectionTests.swift
+  - apps/ios/BuyLedgerTests/Features/Orders/OrderServiceReadsTests.swift
+  - apps/ios/BuyLedgerTests/Features/Quote/QuoteFeaturePricingTests.swift
+  - apps/ios/BuyLedgerTests/Guards/LegacyStoreAuditScriptTests.swift
+  - apps/ios/BuyLedgerTests/Parity/CanonicalDecimal.swift
+  - apps/ios/BuyLedgerTests/Parity/CanonicalDecimalError.swift
+  - apps/ios/BuyLedgerTests/Parity/CanonicalDecimalTests.swift
+  - apps/ios/BuyLedgerTests/Parity/EpochMilliseconds.swift
+  - apps/ios/BuyLedgerTests/Parity/EpochMillisecondsTests.swift
+  - apps/ios/BuyLedgerTests/Parity/ExplicitNull.swift
+  - apps/ios/BuyLedgerTests/Parity/ParityCampaign.swift
+  - apps/ios/BuyLedgerTests/Parity/ParityCase.swift
+  - apps/ios/BuyLedgerTests/Parity/ParityDatedInput.swift
+  - apps/ios/BuyLedgerTests/Parity/ParityDatedInputProtocol.swift
+  - apps/ios/BuyLedgerTests/Parity/ParityFeeEntry.swift
+  - apps/ios/BuyLedgerTests/Parity/ParityFixture.swift
+  - apps/ios/BuyLedgerTests/Parity/ParityFixtureError.swift
+  - apps/ios/BuyLedgerTests/Parity/ParityFixtureLibrary.swift
+  - apps/ios/BuyLedgerTests/Parity/ParityFixtureLibraryTests.swift
+  - apps/ios/BuyLedgerTests/Parity/ParityFixtureTests.swift
+  - apps/ios/BuyLedgerTests/Parity/ParityInputRules.swift
+  - apps/ios/BuyLedgerTests/Parity/ParityInputRulesTests.swift
+  - apps/ios/BuyLedgerTests/Parity/ParityJSON.swift
+  - apps/ios/BuyLedgerTests/Parity/ParityJSONTests.swift
+  - apps/ios/BuyLedgerTests/Parity/ParityOrder.swift
+  - apps/ios/BuyLedgerTests/Parity/ParityOrderTests.swift
+  - apps/ios/BuyLedgerTests/Parity/ParitySubject.swift
+  - apps/ios/BuyLedgerTests/Parity/ParitySubjectProtocol.swift
+  - apps/ios/BuyLedgerTests/Parity/Subjects/CampaignAutoCloseParity.swift
+  - apps/ios/BuyLedgerTests/Parity/Subjects/CampaignSummaryParity.swift
+  - apps/ios/BuyLedgerTests/Parity/Subjects/CustomerRowsParity.swift
+  - apps/ios/BuyLedgerTests/Parity/Subjects/DashboardStatsParity.swift
+  - apps/ios/BuyLedgerTests/Parity/Subjects/DecimalArithmeticParity.swift
+  - apps/ios/BuyLedgerTests/Parity/Subjects/FeeEntryResolutionParity.swift
+  - apps/ios/BuyLedgerTests/Parity/Subjects/InsightsStatsParity.swift
+  - apps/ios/BuyLedgerTests/Parity/Subjects/OrderSummaryParity.swift
+  - apps/ios/BuyLedgerTests/Parity/Subjects/QuotePricingParity.swift
+  - apps/ios/BuyLedgerTests/Parity/Subjects/RevenueAttributionParity.swift
+  - apps/ios/BuyLedgerUITests/Tests/More/FeeItemEditUITests.swift
+  - apps/ios/CLAUDE.md
+  - apps/ios/README.md
+  - apps/ios/scripts/legacy-store-audit.sh
+  - apps/ios/scripts/upload-testflight.sh
+  - shared/fixtures/parity/README.md
+  - shared/fixtures/parity/campaign-auto-close.json
+  - shared/fixtures/parity/campaign-summary.json
+  - shared/fixtures/parity/customer-rows.json
+  - shared/fixtures/parity/dashboard-stats.json
+  - shared/fixtures/parity/decimal-arithmetic.json
+  - shared/fixtures/parity/fee-entry-resolution.json
+  - shared/fixtures/parity/insights-stats.json
+  - shared/fixtures/parity/order-summary.json
+  - shared/fixtures/parity/quote-pricing.json
+  - shared/fixtures/parity/revenue-attribution.json
+-->

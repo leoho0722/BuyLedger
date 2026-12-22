@@ -735,3 +735,266 @@ code:
   - apps/ios/BuyLedger/Shared/DesignSystem/Components/Chips/BLFilterChip.swift
   - apps/ios/BuyLedgerTests/ColorContrastTests.swift
 -->
+
+---
+### Requirement: Period-over-period ratios are rounded to ten decimal places
+
+The Dashboard KPI deltas that divide the change by the previous period value, and the Insights trend ratio, SHALL be rounded to ten decimal places with halves rounded away from zero after that division, and before they are presented or compared. The margin delta, which subtracts two margins that are already rounded, SHALL NOT be rounded again. A comparison that is not presented because the previous period is zero SHALL remain absent.
+
+#### Scenario: A negative ratio rounds away from zero
+
+- **GIVEN** a previous period profit of 300 and a current period profit of 100
+- **WHEN** the profit delta is computed
+- **THEN** the delta is `-0.6666666667`
+
+#### Scenario: A ratio that terminates within ten places
+
+- **GIVEN** a previous period revenue of 200 and a current period revenue of 300
+- **WHEN** the revenue delta is computed
+- **THEN** the delta is `0.5`
+
+
+<!-- @trace
+source: 01-kmp-migration-baseline
+updated: 2026-12-23
+code:
+  - CLAUDE.md
+  - README.md
+  - apps/ios/BuyLedger/Core/Domain/CampaignSummary.swift
+  - apps/ios/BuyLedger/Core/Domain/CustomerTier.swift
+  - apps/ios/BuyLedger/Core/Domain/FeeRounding.swift
+  - apps/ios/BuyLedger/Core/Domain/FxRateSnapshot.swift
+  - apps/ios/BuyLedger/Core/Domain/LedgerOrder.swift
+  - apps/ios/BuyLedger/Core/Domain/LedgerReadOrder.swift
+  - apps/ios/BuyLedger/Core/Domain/LookupNameOrdering.swift
+  - apps/ios/BuyLedger/Core/Domain/OrderFeeEntry.swift
+  - apps/ios/BuyLedger/Core/Domain/OrderSummary.swift
+  - apps/ios/BuyLedger/Core/Extensions/Decimal+Extensions.swift
+  - apps/ios/BuyLedger/Core/Networking/ExchangeRate/ExchangeRateLatestResponse.swift
+  - apps/ios/BuyLedger/Features/Campaigns/Data/CampaignService.swift
+  - apps/ios/BuyLedger/Features/Campaigns/Presentation/CampaignWrites/CampaignWritesFeature.swift
+  - apps/ios/BuyLedger/Features/Customers/Presentation/Root/CustomerRow.swift
+  - apps/ios/BuyLedger/Features/Dashboard/Domain/DashboardStats.swift
+  - apps/ios/BuyLedger/Features/Dashboard/Presentation/Formatting/GoalProgressFormatStyle.swift
+  - apps/ios/BuyLedger/Features/Dashboard/Presentation/Root/Views/DashboardHeroCard.swift
+  - apps/ios/BuyLedger/Features/FX/Presentation/Root/FxFeature.swift
+  - apps/ios/BuyLedger/Features/Insights/Domain/CampaignProfitRank.swift
+  - apps/ios/BuyLedger/Features/Insights/Domain/InsightsStats.swift
+  - apps/ios/BuyLedger/Features/Lookups/Presentation/FeeItemEditForm/FeeItemEditFormFeature.swift
+  - apps/ios/BuyLedger/Features/Lookups/Presentation/OrderSourceEditForm/AcceptedPaymentMethodDraft.swift
+  - apps/ios/BuyLedger/Features/Lookups/Presentation/OrderSourceEditForm/OrderSourceEditFormFeature.swift
+  - apps/ios/BuyLedger/Features/Orders/Data/OrderService.swift
+  - apps/ios/BuyLedger/Features/Orders/Presentation/OrderList/Queries/OrderDateSection.swift
+  - apps/ios/BuyLedger/Features/Quote/Presentation/QuoteRate/QuoteRateFeature.swift
+  - apps/ios/BuyLedger/Features/Quote/Presentation/Root/QuoteFeature.swift
+  - apps/ios/BuyLedgerTests/Core/Currency/ExchangeRateServiceTests.swift
+  - apps/ios/BuyLedgerTests/Core/Domain/CampaignSummaryTests.swift
+  - apps/ios/BuyLedgerTests/Core/Domain/FxRateSnapshotTests.swift
+  - apps/ios/BuyLedgerTests/Core/Domain/LedgerOrderMergeTests.swift
+  - apps/ios/BuyLedgerTests/Core/Domain/OrderCalculationTests.swift
+  - apps/ios/BuyLedgerTests/Core/Domain/OrderFeeEntryAmountTests.swift
+  - apps/ios/BuyLedgerTests/Core/Persistence/SchemaMigrationTests.swift
+  - apps/ios/BuyLedgerTests/Features/Campaigns/CampaignServiceTests.swift
+  - apps/ios/BuyLedgerTests/Features/Campaigns/CampaignWritesFeatureSaveTests.swift
+  - apps/ios/BuyLedgerTests/Features/Customers/CustomerRowTests.swift
+  - apps/ios/BuyLedgerTests/Features/Customers/CustomersFeatureTests.swift
+  - apps/ios/BuyLedgerTests/Features/Dashboard/DashboardStatsComparisonTests.swift
+  - apps/ios/BuyLedgerTests/Features/Dashboard/DashboardStatsProgressTests.swift
+  - apps/ios/BuyLedgerTests/Features/Dashboard/GoalProgressFormatStyleTests.swift
+  - apps/ios/BuyLedgerTests/Features/FX/FxFeatureTests.swift
+  - apps/ios/BuyLedgerTests/Features/Insights/InsightsStatsBreakdownTests.swift
+  - apps/ios/BuyLedgerTests/Features/Insights/InsightsStatsTests.swift
+  - apps/ios/BuyLedgerTests/Features/Lookups/FeeItemEditFormFeatureTests.swift
+  - apps/ios/BuyLedgerTests/Features/Lookups/OrderSourceEditFormFeatureTests.swift
+  - apps/ios/BuyLedgerTests/Features/Lookups/OrderSourceManagementFeatureTests.swift
+  - apps/ios/BuyLedgerTests/Features/Orders/OrderDateSectionTests.swift
+  - apps/ios/BuyLedgerTests/Features/Orders/OrderServiceReadsTests.swift
+  - apps/ios/BuyLedgerTests/Features/Quote/QuoteFeaturePricingTests.swift
+  - apps/ios/BuyLedgerTests/Guards/LegacyStoreAuditScriptTests.swift
+  - apps/ios/BuyLedgerTests/Parity/CanonicalDecimal.swift
+  - apps/ios/BuyLedgerTests/Parity/CanonicalDecimalError.swift
+  - apps/ios/BuyLedgerTests/Parity/CanonicalDecimalTests.swift
+  - apps/ios/BuyLedgerTests/Parity/EpochMilliseconds.swift
+  - apps/ios/BuyLedgerTests/Parity/EpochMillisecondsTests.swift
+  - apps/ios/BuyLedgerTests/Parity/ExplicitNull.swift
+  - apps/ios/BuyLedgerTests/Parity/ParityCampaign.swift
+  - apps/ios/BuyLedgerTests/Parity/ParityCase.swift
+  - apps/ios/BuyLedgerTests/Parity/ParityDatedInput.swift
+  - apps/ios/BuyLedgerTests/Parity/ParityDatedInputProtocol.swift
+  - apps/ios/BuyLedgerTests/Parity/ParityFeeEntry.swift
+  - apps/ios/BuyLedgerTests/Parity/ParityFixture.swift
+  - apps/ios/BuyLedgerTests/Parity/ParityFixtureError.swift
+  - apps/ios/BuyLedgerTests/Parity/ParityFixtureLibrary.swift
+  - apps/ios/BuyLedgerTests/Parity/ParityFixtureLibraryTests.swift
+  - apps/ios/BuyLedgerTests/Parity/ParityFixtureTests.swift
+  - apps/ios/BuyLedgerTests/Parity/ParityInputRules.swift
+  - apps/ios/BuyLedgerTests/Parity/ParityInputRulesTests.swift
+  - apps/ios/BuyLedgerTests/Parity/ParityJSON.swift
+  - apps/ios/BuyLedgerTests/Parity/ParityJSONTests.swift
+  - apps/ios/BuyLedgerTests/Parity/ParityOrder.swift
+  - apps/ios/BuyLedgerTests/Parity/ParityOrderTests.swift
+  - apps/ios/BuyLedgerTests/Parity/ParitySubject.swift
+  - apps/ios/BuyLedgerTests/Parity/ParitySubjectProtocol.swift
+  - apps/ios/BuyLedgerTests/Parity/Subjects/CampaignAutoCloseParity.swift
+  - apps/ios/BuyLedgerTests/Parity/Subjects/CampaignSummaryParity.swift
+  - apps/ios/BuyLedgerTests/Parity/Subjects/CustomerRowsParity.swift
+  - apps/ios/BuyLedgerTests/Parity/Subjects/DashboardStatsParity.swift
+  - apps/ios/BuyLedgerTests/Parity/Subjects/DecimalArithmeticParity.swift
+  - apps/ios/BuyLedgerTests/Parity/Subjects/FeeEntryResolutionParity.swift
+  - apps/ios/BuyLedgerTests/Parity/Subjects/InsightsStatsParity.swift
+  - apps/ios/BuyLedgerTests/Parity/Subjects/OrderSummaryParity.swift
+  - apps/ios/BuyLedgerTests/Parity/Subjects/QuotePricingParity.swift
+  - apps/ios/BuyLedgerTests/Parity/Subjects/RevenueAttributionParity.swift
+  - apps/ios/BuyLedgerUITests/Tests/More/FeeItemEditUITests.swift
+  - apps/ios/CLAUDE.md
+  - apps/ios/README.md
+  - apps/ios/scripts/legacy-store-audit.sh
+  - apps/ios/scripts/upload-testflight.sh
+  - shared/fixtures/parity/README.md
+  - shared/fixtures/parity/campaign-auto-close.json
+  - shared/fixtures/parity/campaign-summary.json
+  - shared/fixtures/parity/customer-rows.json
+  - shared/fixtures/parity/dashboard-stats.json
+  - shared/fixtures/parity/decimal-arithmetic.json
+  - shared/fixtures/parity/fee-entry-resolution.json
+  - shared/fixtures/parity/insights-stats.json
+  - shared/fixtures/parity/order-summary.json
+  - shared/fixtures/parity/quote-pricing.json
+  - shared/fixtures/parity/revenue-attribution.json
+-->
+
+---
+### Requirement: The monthly goal percentage is computed exactly and truncated
+
+The overview SHALL show the progress toward the monthly profit goal as a whole percentage computed with decimal arithmetic: the month's profit multiplied by 100 and divided by the goal, with the fraction discarded, limited to the range from 0 to 100. The percentage SHALL NOT be derived from a floating-point ratio; a floating-point ratio MAY be used only for the length of the progress bar. When no goal is set, the percentage SHALL be 0.
+
+#### Scenario: A whole percentage is not reported one lower
+
+- **GIVEN** a monthly goal of 10,000 and a profit of 2,900 this month
+- **WHEN** the overview computes the goal percentage
+- **THEN** the percentage is 29
+
+#### Scenario: Goal percentages at the boundaries
+
+- **WHEN** the overview computes the goal percentage for each row of the example
+- **THEN** it shows the listed percentage
+
+##### Example: goal percentages
+
+| Profit | Goal | Percentage | Notes |
+| ------ | ---- | ---------- | ----- |
+| 5,700 | 10,000 | 57 | the exact value is a whole percentage |
+| 999 | 1,000 | 99 | 99.9% is truncated, not rounded up |
+| 1 | 3 | 33 | the quotient does not terminate |
+| 2,000 | 1,000 | 100 | limited to 100 |
+| -500 | 1,000 | 0 | a loss shows no progress |
+| 2,000 | 0 | 0 | no goal is set |
+
+<!-- @trace
+source: 01-kmp-migration-baseline
+updated: 2026-12-23
+code:
+  - CLAUDE.md
+  - README.md
+  - apps/ios/BuyLedger/Core/Domain/CampaignSummary.swift
+  - apps/ios/BuyLedger/Core/Domain/CustomerTier.swift
+  - apps/ios/BuyLedger/Core/Domain/FeeRounding.swift
+  - apps/ios/BuyLedger/Core/Domain/FxRateSnapshot.swift
+  - apps/ios/BuyLedger/Core/Domain/LedgerOrder.swift
+  - apps/ios/BuyLedger/Core/Domain/LedgerReadOrder.swift
+  - apps/ios/BuyLedger/Core/Domain/LookupNameOrdering.swift
+  - apps/ios/BuyLedger/Core/Domain/OrderFeeEntry.swift
+  - apps/ios/BuyLedger/Core/Domain/OrderSummary.swift
+  - apps/ios/BuyLedger/Core/Extensions/Decimal+Extensions.swift
+  - apps/ios/BuyLedger/Core/Networking/ExchangeRate/ExchangeRateLatestResponse.swift
+  - apps/ios/BuyLedger/Features/Campaigns/Data/CampaignService.swift
+  - apps/ios/BuyLedger/Features/Campaigns/Presentation/CampaignWrites/CampaignWritesFeature.swift
+  - apps/ios/BuyLedger/Features/Customers/Presentation/Root/CustomerRow.swift
+  - apps/ios/BuyLedger/Features/Dashboard/Domain/DashboardStats.swift
+  - apps/ios/BuyLedger/Features/Dashboard/Presentation/Formatting/GoalProgressFormatStyle.swift
+  - apps/ios/BuyLedger/Features/Dashboard/Presentation/Root/Views/DashboardHeroCard.swift
+  - apps/ios/BuyLedger/Features/FX/Presentation/Root/FxFeature.swift
+  - apps/ios/BuyLedger/Features/Insights/Domain/CampaignProfitRank.swift
+  - apps/ios/BuyLedger/Features/Insights/Domain/InsightsStats.swift
+  - apps/ios/BuyLedger/Features/Lookups/Presentation/FeeItemEditForm/FeeItemEditFormFeature.swift
+  - apps/ios/BuyLedger/Features/Lookups/Presentation/OrderSourceEditForm/AcceptedPaymentMethodDraft.swift
+  - apps/ios/BuyLedger/Features/Lookups/Presentation/OrderSourceEditForm/OrderSourceEditFormFeature.swift
+  - apps/ios/BuyLedger/Features/Orders/Data/OrderService.swift
+  - apps/ios/BuyLedger/Features/Orders/Presentation/OrderList/Queries/OrderDateSection.swift
+  - apps/ios/BuyLedger/Features/Quote/Presentation/QuoteRate/QuoteRateFeature.swift
+  - apps/ios/BuyLedger/Features/Quote/Presentation/Root/QuoteFeature.swift
+  - apps/ios/BuyLedgerTests/Core/Currency/ExchangeRateServiceTests.swift
+  - apps/ios/BuyLedgerTests/Core/Domain/CampaignSummaryTests.swift
+  - apps/ios/BuyLedgerTests/Core/Domain/FxRateSnapshotTests.swift
+  - apps/ios/BuyLedgerTests/Core/Domain/LedgerOrderMergeTests.swift
+  - apps/ios/BuyLedgerTests/Core/Domain/OrderCalculationTests.swift
+  - apps/ios/BuyLedgerTests/Core/Domain/OrderFeeEntryAmountTests.swift
+  - apps/ios/BuyLedgerTests/Core/Persistence/SchemaMigrationTests.swift
+  - apps/ios/BuyLedgerTests/Features/Campaigns/CampaignServiceTests.swift
+  - apps/ios/BuyLedgerTests/Features/Campaigns/CampaignWritesFeatureSaveTests.swift
+  - apps/ios/BuyLedgerTests/Features/Customers/CustomerRowTests.swift
+  - apps/ios/BuyLedgerTests/Features/Customers/CustomersFeatureTests.swift
+  - apps/ios/BuyLedgerTests/Features/Dashboard/DashboardStatsComparisonTests.swift
+  - apps/ios/BuyLedgerTests/Features/Dashboard/DashboardStatsProgressTests.swift
+  - apps/ios/BuyLedgerTests/Features/Dashboard/GoalProgressFormatStyleTests.swift
+  - apps/ios/BuyLedgerTests/Features/FX/FxFeatureTests.swift
+  - apps/ios/BuyLedgerTests/Features/Insights/InsightsStatsBreakdownTests.swift
+  - apps/ios/BuyLedgerTests/Features/Insights/InsightsStatsTests.swift
+  - apps/ios/BuyLedgerTests/Features/Lookups/FeeItemEditFormFeatureTests.swift
+  - apps/ios/BuyLedgerTests/Features/Lookups/OrderSourceEditFormFeatureTests.swift
+  - apps/ios/BuyLedgerTests/Features/Lookups/OrderSourceManagementFeatureTests.swift
+  - apps/ios/BuyLedgerTests/Features/Orders/OrderDateSectionTests.swift
+  - apps/ios/BuyLedgerTests/Features/Orders/OrderServiceReadsTests.swift
+  - apps/ios/BuyLedgerTests/Features/Quote/QuoteFeaturePricingTests.swift
+  - apps/ios/BuyLedgerTests/Guards/LegacyStoreAuditScriptTests.swift
+  - apps/ios/BuyLedgerTests/Parity/CanonicalDecimal.swift
+  - apps/ios/BuyLedgerTests/Parity/CanonicalDecimalError.swift
+  - apps/ios/BuyLedgerTests/Parity/CanonicalDecimalTests.swift
+  - apps/ios/BuyLedgerTests/Parity/EpochMilliseconds.swift
+  - apps/ios/BuyLedgerTests/Parity/EpochMillisecondsTests.swift
+  - apps/ios/BuyLedgerTests/Parity/ExplicitNull.swift
+  - apps/ios/BuyLedgerTests/Parity/ParityCampaign.swift
+  - apps/ios/BuyLedgerTests/Parity/ParityCase.swift
+  - apps/ios/BuyLedgerTests/Parity/ParityDatedInput.swift
+  - apps/ios/BuyLedgerTests/Parity/ParityDatedInputProtocol.swift
+  - apps/ios/BuyLedgerTests/Parity/ParityFeeEntry.swift
+  - apps/ios/BuyLedgerTests/Parity/ParityFixture.swift
+  - apps/ios/BuyLedgerTests/Parity/ParityFixtureError.swift
+  - apps/ios/BuyLedgerTests/Parity/ParityFixtureLibrary.swift
+  - apps/ios/BuyLedgerTests/Parity/ParityFixtureLibraryTests.swift
+  - apps/ios/BuyLedgerTests/Parity/ParityFixtureTests.swift
+  - apps/ios/BuyLedgerTests/Parity/ParityInputRules.swift
+  - apps/ios/BuyLedgerTests/Parity/ParityInputRulesTests.swift
+  - apps/ios/BuyLedgerTests/Parity/ParityJSON.swift
+  - apps/ios/BuyLedgerTests/Parity/ParityJSONTests.swift
+  - apps/ios/BuyLedgerTests/Parity/ParityOrder.swift
+  - apps/ios/BuyLedgerTests/Parity/ParityOrderTests.swift
+  - apps/ios/BuyLedgerTests/Parity/ParitySubject.swift
+  - apps/ios/BuyLedgerTests/Parity/ParitySubjectProtocol.swift
+  - apps/ios/BuyLedgerTests/Parity/Subjects/CampaignAutoCloseParity.swift
+  - apps/ios/BuyLedgerTests/Parity/Subjects/CampaignSummaryParity.swift
+  - apps/ios/BuyLedgerTests/Parity/Subjects/CustomerRowsParity.swift
+  - apps/ios/BuyLedgerTests/Parity/Subjects/DashboardStatsParity.swift
+  - apps/ios/BuyLedgerTests/Parity/Subjects/DecimalArithmeticParity.swift
+  - apps/ios/BuyLedgerTests/Parity/Subjects/FeeEntryResolutionParity.swift
+  - apps/ios/BuyLedgerTests/Parity/Subjects/InsightsStatsParity.swift
+  - apps/ios/BuyLedgerTests/Parity/Subjects/OrderSummaryParity.swift
+  - apps/ios/BuyLedgerTests/Parity/Subjects/QuotePricingParity.swift
+  - apps/ios/BuyLedgerTests/Parity/Subjects/RevenueAttributionParity.swift
+  - apps/ios/BuyLedgerUITests/Tests/More/FeeItemEditUITests.swift
+  - apps/ios/CLAUDE.md
+  - apps/ios/README.md
+  - apps/ios/scripts/legacy-store-audit.sh
+  - apps/ios/scripts/upload-testflight.sh
+  - shared/fixtures/parity/README.md
+  - shared/fixtures/parity/campaign-auto-close.json
+  - shared/fixtures/parity/campaign-summary.json
+  - shared/fixtures/parity/customer-rows.json
+  - shared/fixtures/parity/dashboard-stats.json
+  - shared/fixtures/parity/decimal-arithmetic.json
+  - shared/fixtures/parity/fee-entry-resolution.json
+  - shared/fixtures/parity/insights-stats.json
+  - shared/fixtures/parity/order-summary.json
+  - shared/fixtures/parity/quote-pricing.json
+  - shared/fixtures/parity/revenue-attribution.json
+-->
