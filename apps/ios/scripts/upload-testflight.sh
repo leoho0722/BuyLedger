@@ -10,10 +10,13 @@ set -euo pipefail
 
 usage() {
     cat <<'EOF'
-用法：apps/ios/scripts/upload-testflight.sh [--export-only] [--yes]
+用法：apps/ios/scripts/upload-testflight.sh [--export-only] [--renew=<tag>] [--yes]
   --export-only  只打包並匯出 .ipa 到本機，不上傳
+  --renew=<tag>  重新上傳快過期的回退用 build；不限分支，但 HEAD 與 <tag> 只能差 build 號
   --yes          上傳前不再詢問確認
   -h, --help     顯示此說明
+
+KMP 遷移期間只能在 features/kmp-3.0.0 打包，其他分支會被拒絕
 
 驗證方式 (擇一)：
   - 預設沿用 Xcode Settings › Accounts 已登入、可發佈 team 23JEQ2524P 的帳號
@@ -42,6 +45,54 @@ uncommitted_build_inputs() {
         || fail "無法讀取 git 狀態"
 }
 
+# 確認目前分支是發版分支，而且和遠端相同：只有經 PR 合併的提交跑過 CI
+require_release_branch() {
+    local branch head remote
+    branch="$(git -C "$REPO_ROOT" branch --show-current)" || fail "無法讀取目前分支"
+    [[ "$branch" == "$RELEASE_BRANCH" ]] \
+        || fail "只能在 ${RELEASE_BRANCH} 打包，目前在 ${branch:-未指向分支的提交}"
+
+    git -C "$REPO_ROOT" fetch --quiet origin "$RELEASE_BRANCH" \
+        || fail "無法取得遠端的 ${RELEASE_BRANCH}"
+    head="$(git -C "$REPO_ROOT" rev-parse HEAD)"
+    remote="$(git -C "$REPO_ROOT" rev-parse FETCH_HEAD)"
+    [[ "$head" == "$remote" ]] \
+        || fail "本機的 ${RELEASE_BRANCH} 和遠端不同，先更新或經 PR 合併後再打包"
+}
+
+# 印出指定提交的專案檔，build 號以固定文字取代
+project_without_build_number() {
+    git -C "$REPO_ROOT" cat-file blob "$1:$PROJECT_FILE" \
+        | sed -E 's/("CURRENT_PROJECT_VERSION": ")[0-9]+"/\1-"/'
+}
+
+# 確認 HEAD 與指定的 build tag 只差 build 號
+require_renewal_of() {
+    local tag="$1" files original renewed
+    [[ "$tag" =~ ^ios-v[0-9.]+-b[0-9]+$ ]] || fail "--renew 要指定 ios-v<版號>-b<build 號> 格式的 tag"
+    git -C "$REPO_ROOT" rev-parse -q --verify "refs/tags/$tag^{commit}" >/dev/null \
+        || fail "找不到 tag：${tag}"
+
+    files="$(git -C "$REPO_ROOT" diff --name-only "refs/tags/$tag" HEAD)" || fail "無法比對 ${tag}"
+    [[ "$files" == "$PROJECT_FILE" ]] \
+        || fail "續期只能改 ${PROJECT_FILE} 的 build 號，與 ${tag} 不同的檔案：${files:-無}"
+
+    original="$(project_without_build_number "refs/tags/$tag")" || fail "讀不到 ${tag} 的專案檔"
+    renewed="$(project_without_build_number HEAD)" || fail "讀不到 HEAD 的專案檔"
+    [[ "$original" == "$renewed" ]] || fail "續期只能改 build 號，${PROJECT_FILE} 和 ${tag} 另有不同"
+}
+
+# 確認 build 號大於遠端與本機所有的 build tag；續期用掉的 build 號只留在 tag，專案檔看不到
+require_unused_build_number() {
+    local build="$1" highest
+    git -C "$REPO_ROOT" fetch --quiet --tags origin || fail "無法取得遠端的 tag"
+    highest="$(git -C "$REPO_ROOT" tag --list 'ios-v*-b*' \
+        | sed -nE 's/^ios-v[0-9.]+-b([0-9]+)$/\1/p' | sort -n | tail -n 1)" \
+        || fail "無法列出 build tag"
+    [[ -z "$highest" || "$build" -gt "$highest" ]] \
+        || fail "build 號 ${build} 沒有大於已用過的 ${highest}，請改為 $((highest + 1))"
+}
+
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 IOS_DIR="$(dirname "$SCRIPT_DIR")"
 REPO_ROOT="$(git -C "$IOS_DIR" rev-parse --show-toplevel)"
@@ -49,19 +100,24 @@ readonly SCRIPT_DIR IOS_DIR REPO_ROOT
 readonly PROJECT="$IOS_DIR/BuyLedger.xcodeproj"
 readonly SCHEME="BuyLedger"
 readonly TEAM_ID="23JEQ2524P"
+readonly RELEASE_BRANCH="features/kmp-3.0.0"
+readonly PROJECT_FILE="apps/ios/BuyLedger.xcodeproj/project.xcproj"
 
 # 會進入 App 產物的路徑，打包前必須與 HEAD 一致；打包後的變更只提示
 readonly BUILD_INPUTS=(
     "apps/ios/BuyLedger"
     "apps/ios/BuyLedger.xcodeproj"
     "apps/ios/BuyLedgerAccessibilityIDs"
+    "shared"
 )
 
 destination="upload"
 assume_yes=false
+renewed_tag=""
 for arg in "$@"; do
     case "$arg" in
         --export-only) destination="export" ;;
+        --renew=?*) renewed_tag="${arg#*=}" ;;
         --yes) assume_yes=true ;;
         -h | --help)
             usage
@@ -76,7 +132,13 @@ done
 dirty="$(uncommitted_build_inputs)"
 if [[ -n "$dirty" ]]; then
     printf '%s\n' "$dirty" >&2
-    fail "App 原始碼或專案檔有未提交的變更，請先 commit 或 stash"
+    fail "App 原始碼、專案檔或 shared/ 有未提交的變更，請先 commit 或 stash"
+fi
+
+if [[ -n "$renewed_tag" ]]; then
+    require_renewal_of "$renewed_tag"
+else
+    require_release_branch
 fi
 
 for file in Config.xcconfig GoogleService-Info.plist; do
@@ -105,12 +167,11 @@ settings="$(
 version="$(awk -F' = ' '/^ *MARKETING_VERSION = / { print $2; exit }' <<<"$settings")"
 build="$(awk -F' = ' '/^ *CURRENT_PROJECT_VERSION = / { print $2; exit }' <<<"$settings")"
 [[ -n "$version" && -n "$build" ]] || fail "讀不到 MARKETING_VERSION 或 CURRENT_PROJECT_VERSION"
+if [[ "$destination" == "upload" ]]; then
+    require_unused_build_number "$build"
+fi
 
 head_commit="$(git -C "$REPO_ROOT" rev-parse --short HEAD)"
-tag_commit="$(git -C "$REPO_ROOT" rev-parse --short -q --verify "refs/tags/ios-v$version^{commit}" || true)"
-if [[ "$tag_commit" != "$head_commit" ]]; then
-    echo "⚠️  HEAD ($head_commit) 沒有標 ios-v${version}，打包內容不會對應到版本 tag" >&2
-fi
 
 echo "版本：$version ($build)，commit $head_commit"
 echo "驗證：${auth_label}"
@@ -176,15 +237,16 @@ run_logged "$WORK_DIR/export.log" -exportArchive \
 
 if [[ "$destination" == "upload" ]]; then
     echo "✅ 已上傳 $version ($build)，App Store Connect 處理完成後會出現在 TestFlight"
+    echo "▶ 接著在 $head_commit 標 tag：ios-v$version-b$build"
 else
     echo "✅ 已匯出：${WORK_DIR}/export"
 fi
 
 # 4. 打包後檢查
 
-# 打包後 App 原始碼不應變動；.xcstrings 被改寫代表 catalog 抽取狀態與程式碼不一致
+# 打包後這些路徑不應變動；.xcstrings 被改寫代表 catalog 抽取狀態與程式碼不一致
 dirty="$(uncommitted_build_inputs)"
 if [[ -n "$dirty" ]]; then
-    echo "⚠️  打包後 App 原始碼出現變更；若是 .xcstrings，依 .claude/rules/ios-accessibility-localization.md 修正抽取狀態，不整檔還原：" >&2
+    echo "⚠️  打包後 App 原始碼或 shared/ 出現變更；若是 .xcstrings，依 .claude/rules/ios-accessibility-localization.md 修正抽取狀態，不整檔還原：" >&2
     printf '%s\n' "$dirty" >&2
 fi
