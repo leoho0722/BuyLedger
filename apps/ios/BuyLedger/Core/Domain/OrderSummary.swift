@@ -24,7 +24,7 @@ struct OrderSummary: Equatable {
     /// 扣除總成本後的獲利
     let profit: Decimal
 
-    /// 獲利相對收款的比例
+    /// 獲利相對收款的比例，捨入到小數十位
     let margin: Decimal
 
     /// 商品成本
@@ -47,7 +47,52 @@ struct OrderSummary: Equatable {
 
     // MARK: - Init
 
-    /// 以原始值建立財務摘要，三種運費一律計入成本，費用金額依各筆費用的算法與基準計算
+    /// 以原始值與已算出的費用基準建立財務摘要，三種運費一律計入成本，費用金額依各筆費用的算法與基準計算
+    ///
+    /// - Parameters:
+    ///   - itemCost: 商品成本
+    ///   - domesticShipping: 國內運費
+    ///   - internationalShipping: 國際運費
+    ///   - foreignDomesticShipping: 來源國當地運費
+    ///   - feeBases: 費用的計算基準，其中的收款金額同時是摘要的收款金額
+    ///   - cardlessSupplementAmount: 無卡補款金額
+    ///   - cardlessDeductionAmount: 無卡折抵金額
+    ///   - feeEntries: 費用清單，逐筆費用沿用這個順序
+    /// - Note: `revenue` 等於收款金額加上無卡補款再扣除無卡折抵
+    /// - Note: `totalCost` 等於 `itemCost`、`shippingCost` 與 `fees` 的總和
+    /// - Note: `profit` 等於 `revenue` 減去 `totalCost`
+    /// - Note: `margin` 等於 `profit / revenue` 捨入到小數十位；`revenue == 0` 時為 `0`
+    init(
+        itemCost: Decimal,
+        domesticShipping: Decimal,
+        internationalShipping: Decimal,
+        foreignDomesticShipping: Decimal,
+        feeBases: FeeBaseAmounts,
+        cardlessSupplementAmount: Decimal,
+        cardlessDeductionAmount: Decimal,
+        feeEntries: [OrderFeeEntry]
+    ) {
+        let feeLines = feeEntries.map { FeeLine(name: $0.name, amount: $0.amount(on: feeBases)) }
+        let shippingCost = domesticShipping + internationalShipping + foreignDomesticShipping
+        let fees = feeLines.map(\.amount).reduce(0, +)
+        let revenue = feeBases.chargedAmount + cardlessSupplementAmount - cardlessDeductionAmount
+        let totalCost = itemCost + shippingCost + fees
+        let profit = revenue - totalCost
+
+        self.revenue = revenue
+        self.fees = fees
+        self.totalCost = totalCost
+        self.profit = profit
+        self.margin = revenue == 0 ? 0 : (profit / revenue).roundedToTenDecimalPlaces()
+        self.itemCost = itemCost
+        self.domesticShipping = domesticShipping
+        self.internationalShipping = internationalShipping
+        self.foreignDomesticShipping = foreignDomesticShipping
+        self.shippingCost = shippingCost
+        self.feeLines = feeLines
+    }
+
+    /// 以原始值建立財務摘要，國外刷卡支付金額為商品成本加上來源國當地運費
     ///
     /// - Parameters:
     ///   - itemCost: 商品成本
@@ -58,10 +103,6 @@ struct OrderSummary: Equatable {
     ///   - cardlessSupplementAmount: 無卡補款金額
     ///   - cardlessDeductionAmount: 無卡折抵金額
     ///   - feeEntries: 費用清單，逐筆費用沿用這個順序
-    /// - Note: `revenue` 等於 `chargedAmount` 加上無卡補款再扣除無卡折抵
-    /// - Note: `totalCost` 等於 `itemCost`、`shippingCost` 與 `fees` 的總和
-    /// - Note: `profit` 等於 `revenue` 減去 `totalCost`
-    /// - Note: `margin` 等於 `profit / revenue`；`revenue == 0` 時為 `0`
     init(
         itemCost: Decimal,
         domesticShipping: Decimal,
@@ -72,29 +113,20 @@ struct OrderSummary: Equatable {
         cardlessDeductionAmount: Decimal,
         feeEntries: [OrderFeeEntry]
     ) {
-        let feeBases = FeeBaseAmounts(
+        self.init(
             itemCost: itemCost,
+            domesticShipping: domesticShipping,
+            internationalShipping: internationalShipping,
             foreignDomesticShipping: foreignDomesticShipping,
-            chargedAmount: chargedAmount
+            feeBases: FeeBaseAmounts(
+                itemCost: itemCost,
+                foreignDomesticShipping: foreignDomesticShipping,
+                chargedAmount: chargedAmount
+            ),
+            cardlessSupplementAmount: cardlessSupplementAmount,
+            cardlessDeductionAmount: cardlessDeductionAmount,
+            feeEntries: feeEntries
         )
-        let feeLines = feeEntries.map { FeeLine(name: $0.name, amount: $0.amount(on: feeBases)) }
-        let shippingCost = domesticShipping + internationalShipping + foreignDomesticShipping
-        let fees = feeLines.map(\.amount).reduce(0, +)
-        let revenue = chargedAmount + cardlessSupplementAmount - cardlessDeductionAmount
-        let totalCost = itemCost + shippingCost + fees
-        let profit = revenue - totalCost
-
-        self.revenue = revenue
-        self.fees = fees
-        self.totalCost = totalCost
-        self.profit = profit
-        self.margin = revenue == 0 ? 0 : profit / revenue
-        self.itemCost = itemCost
-        self.domesticShipping = domesticShipping
-        self.internationalShipping = internationalShipping
-        self.foreignDomesticShipping = foreignDomesticShipping
-        self.shippingCost = shippingCost
-        self.feeLines = feeLines
     }
 
     /// 依訂單資料建立財務摘要

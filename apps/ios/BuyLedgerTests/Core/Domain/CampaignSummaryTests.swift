@@ -145,6 +145,54 @@ struct CampaignSummaryTests {
         #expect(summary.profit == 1200)
     }
 
+    // spectra-scenario: order-financial-formula / A margin that terminates within ten places
+    /// 驗證開團的利潤率為毛利除以總實際收款並捨入到小數十位，除得盡的比例維持原值
+    ///
+    /// - Parameter scenario: 總實際收款、商品成本與預期的利潤率
+    @Test(arguments: [
+        MarginCase(charged: 1_200, itemCost: 900, expectedText: "0.25"),
+        MarginCase(charged: 1_290, itemCost: 1_153, expectedText: "0.1062015504"),
+    ])
+    func init_有收款的開團_利潤率捨入到小數十位(scenario: MarginCase) {
+        // Given
+        let orders = [
+            CampaignSummaryTestSupport.makeOrder(
+                id: "O1",
+                customer: "A",
+                campaign: "團",
+                charged: scenario.charged,
+                itemCost: scenario.itemCost
+            ),
+        ]
+
+        // When
+        let summary = CampaignSummary(campaignName: "團", orders: orders)
+
+        // Then
+        #expect(summary.margin == Decimal.literal(scenario.expectedText))
+    }
+
+    // spectra-scenario: ledger-read-order / Orders with the same date
+    /// 驗證分貨列內的訂單日期相同時依編號排列，不沿用輸入的順序
+    @Test
+    func init_同客戶同日期的訂單_分貨列內依編號排列() {
+        // Given
+        let orders = ["b", "A", "a10", "a2"].map {
+            CampaignSummaryTestSupport.makeOrder(
+                id: $0,
+                customer: "A",
+                campaign: "團",
+                charged: 100
+            )
+        }
+
+        // When
+        let summary = CampaignSummary(campaignName: "團", orders: orders)
+
+        // Then
+        #expect(summary.distribution.map { $0.orders.map(\.id) } == [["A", "a10", "a2", "b"]])
+    }
+
     /// 驗證沒有任何訂單歸屬的開團時，筆數、金額與進度皆為零，分貨清單為空
     @Test
     func init_沒有任何訂單_彙總全為零且無分貨() {
@@ -206,6 +254,24 @@ struct CampaignSummaryTests {
         // Then
         #expect(label.key == "orders.filter.status.pendingPayment")
         #expect(text == "Pending Payment")
+    }
+}
+
+// MARK: - Nested Types
+
+extension CampaignSummaryTests {
+
+    /// 一組開團收款、成本與預期的利潤率
+    struct MarginCase: Sendable {
+
+        /// 總實際收款
+        let charged: Decimal
+
+        /// 商品成本
+        let itemCost: Decimal
+
+        /// 預期利潤率的十進位字串
+        let expectedText: String
     }
 }
 

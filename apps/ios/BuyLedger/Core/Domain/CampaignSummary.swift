@@ -42,7 +42,7 @@ struct CampaignSummary: Equatable, Sendable {
     /// 毛利：所有歸屬訂單的 ``OrderSummary/profit`` 加總
     let profit: Decimal
 
-    /// 利潤率 (毛利 / 總實際收款)；總實際收款為 0 時為 0，不除以零
+    /// 利潤率 (毛利 / 總實際收款)，捨入到小數十位；總實際收款為 0 時為 0，不除以零
     let margin: Decimal
 
     /// 已到貨訂單筆數 (含已交付：已交付必然已到貨；不含部分到貨)
@@ -105,7 +105,9 @@ struct CampaignSummary: Equatable, Sendable {
         self.profit = summaries.reduce(0) { total, summary in
             total + summary.profit
         }
-        self.margin = totalRevenue == 0 ? 0 : profit / totalRevenue
+        self.margin = totalRevenue == 0
+            ? 0
+            : (profit / totalRevenue).roundedToTenDecimalPlaces()
 
         // 已到貨、已交付與已取貨都算入到貨進度
         self.arrivedCount = members.count { OrderStatus.deliveryStatuses.contains($0.status) }
@@ -202,9 +204,7 @@ private extension CampaignSummary {
                     totalQuantity: quantity,
                     totalAmount: amount,
                     isFullyReceived: fullyReceived,
-                    orders: orders.sorted { lhs, rhs in
-                        lhs.date > rhs.date
-                    }
+                    orders: orders.sorted(by: LedgerReadOrder.areInIncreasingOrder)
                 )
             }
             .sorted { lhs, rhs in

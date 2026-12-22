@@ -224,6 +224,82 @@ struct QuoteFeaturePricingTests {
         #expect(estimatedProfitTWD == Decimal.literal("563.6"))
         #expect(estimatedProfitTWD == summary.profit)
         #expect(estimatedMarginPercent == summary.margin * 100)
+        #expect(estimatedMarginPercent == Decimal.literal("30.13903743"))
+    }
+
+    // spectra-scenario: quote-pricing-formula / A foreign amount that converts to a whole number
+    // spectra-scenario: quote-pricing-formula / Item price and shipping that add up to a whole number
+    /// 驗證國外刷卡支付金額換算後剛好是 100 元時，捨去尾數的 1% 刷卡費是 1 元，商品與當地運費各自除不盡時也一樣
+    ///
+    /// - Parameters:
+    ///   - itemPrice: 商品本金，日圓
+    ///   - foreignDomesticShipping: 來源國當地運費，日圓
+    @Test(arguments: [(Decimal(475), Decimal(0)), (Decimal(474), Decimal(1))])
+    func estimatedSummary_國外刷卡金額換算後為整數_捨去的費用不少一元(
+        itemPrice: Decimal,
+        foreignDomesticShipping: Decimal
+    ) {
+        // Given
+        let state = QuoteFeature.State(
+            rateSource: QuoteRateFeature.State(
+                fromCurrency: .jpy,
+                snapshot: FxRateSnapshot(
+                    date: Date(timeIntervalSince1970: 0),
+                    base: .twd,
+                    rates: [.jpy: Decimal.literal("4.75")]
+                )
+            ),
+            itemPrice: itemPrice,
+            foreignDomesticShipping: foreignDomesticShipping,
+            feeEntries: [
+                Self.makeEntry(
+                    name: "刷卡手續費",
+                    rateBase: .foreignCardPayment,
+                    rounding: .roundDown,
+                    value: "0.01"
+                ),
+            ]
+        )
+
+        // When
+        let subtotalTWD = state.subtotalTWD
+        let fees = state.estimatedSummary?.fees
+
+        // Then
+        #expect(subtotalTWD == 101)
+        #expect(fees == 1)
+    }
+
+    // spectra-scenario: quote-pricing-formula / A conversion that does not terminate with a whole fee
+    /// 驗證 15,708 日圓以 4.7124 換算除不盡時，捨去尾數的 1.5% 刷卡費是 50 元，不是 49 元
+    @Test
+    func estimatedSummary_換算除不盡而費用剛好是整數_捨去的費用不少一元() {
+        // Given
+        let state = QuoteFeature.State(
+            rateSource: QuoteRateFeature.State(
+                fromCurrency: .jpy,
+                snapshot: FxRateSnapshot(
+                    date: Date(timeIntervalSince1970: 0),
+                    base: .twd,
+                    rates: [.jpy: Decimal.literal("4.7124")]
+                )
+            ),
+            itemPrice: 15_708,
+            feeEntries: [
+                Self.makeEntry(
+                    name: "刷卡手續費",
+                    rateBase: .foreignCardPayment,
+                    rounding: .roundDown,
+                    value: "0.015"
+                ),
+            ]
+        )
+
+        // When
+        let fees = state.estimatedSummary?.fees
+
+        // Then
+        #expect(fees == 50)
     }
 
     /// 驗證商品金額 0.1 加來源國當地運費 0.2 的小計精確等於 0.3，不因二進位浮點產生誤差

@@ -10,7 +10,7 @@ import Testing
 
 @testable import BuyLedger
 
-/// `GoalProgressFormatStyle` 的單元測試，涵蓋進度百分比的截斷與目標金額的地區呈現
+/// `GoalProgressFormatStyle` 的單元測試，涵蓋整數百分比與目標金額的地區呈現
 struct GoalProgressFormatStyleTests {
 
     /// 驗證進度一半、目標 80,000 時，在正體中文環境顯示「50% / $80,000」
@@ -23,7 +23,7 @@ struct GoalProgressFormatStyleTests {
         )
 
         // When
-        let text = style.format(0.5)
+        let text = style.format(50)
 
         // Then
         #expect(text == "50% / $80,000")
@@ -45,7 +45,7 @@ struct GoalProgressFormatStyleTests {
         #expect(text == "0% / NT$0")
     }
 
-    /// 驗證達成目標 (進度為 1.0) 時，顯示 100%，後接目標金額
+    /// 驗證達成目標 (百分比為 100) 時，顯示 100%，後接目標金額
     @Test
     func goalProgress_達成目標_顯示一百() {
         // Given
@@ -55,7 +55,7 @@ struct GoalProgressFormatStyleTests {
         )
 
         // When
-        let text = style.format(1.0)
+        let text = style.format(100)
 
         // Then
         #expect(text == "100% / $1,000")
@@ -71,25 +71,9 @@ struct GoalProgressFormatStyleTests {
         )
 
         // When
-        let text = style.format(0.5)
+        let text = style.format(50)
 
         // Then
         #expect(text == "50% / NT$80,000")
-    }
-
-    /// 驗證進度為 0.999 時，百分比截斷為 99%，不進位成 100%
-    @Test
-    func goalProgress_進度接近一_截斷不進位() {
-        // Given
-        let style = GoalProgressFormatStyle.goalProgress(
-            goal: 1_000,
-            locale: AppLanguage.traditionalChinese.locale
-        )
-
-        // When
-        let text = style.format(0.999)
-
-        // Then
-        #expect(text == "99% / $1,000")
     }
 }

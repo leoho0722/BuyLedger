@@ -33,14 +33,9 @@ struct QuoteRateFeature {
         /// 可供選擇的幣別清單；由 ``CurrencyMetadataService`` 提供
         var availableCurrencies: [CurrencyCode] = CurrencyCode.defaults
 
-        /// 來源幣別對 TWD 的匯率；無資料時為 `0`
-        var rate: Decimal {
-            fromCurrency == .twd ? 1 : snapshot?.twdRate(for: fromCurrency) ?? 0
-        }
-
-        /// 匯率大於 `0` 才算可用，決定能不能算出建議售價
+        /// 匯率大於 `0` 才算可用，決定能不能算出建議售價；新台幣不需要匯率
         var hasUsableRate: Bool {
-            rate > 0
+            fromCurrency == .twd || (snapshot?.twdRate(for: fromCurrency) ?? 0) > 0
         }
 
         /// 匯率不可用時顯示的原因
@@ -54,6 +49,14 @@ struct QuoteRateFeature {
         /// 幣別選擇清單使用的 ISO code 字串，順序與 ``availableCurrencies`` 相同
         var availableCurrencyCodes: [String] {
             availableCurrencies.map(\.rawValue)
+        }
+
+        /// 將來源幣別的金額換算成 TWD
+        ///
+        /// - Parameter amount: 來源幣別的金額
+        /// - Returns: TWD 金額；沒有可用匯率時為 `0`
+        func twdAmount(for amount: Decimal) -> Decimal {
+            fromCurrency == .twd ? amount : snapshot?.twdAmount(for: amount, in: fromCurrency) ?? 0
         }
     }
 

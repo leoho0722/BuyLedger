@@ -98,6 +98,34 @@ struct CampaignServiceTests {
         #expect(campaigns.map(\.id) == ["new", "old"])
     }
 
+    // spectra-scenario: ledger-read-order / Campaigns opened on the same date
+    /// 驗證開團日期相同的開團依編號的位元組順序排列，數字不依數值比較，與儲存先後無關
+    ///
+    /// - Throws: 查詢失敗時丟出 `PersistenceError.fetchFailed(underlying:)`；
+    ///   儲存失敗時丟出 `PersistenceError.saveFailed(underlying:)`
+    @Test
+    func fetchCampaigns_開團日期相同_依編號排列() async throws {
+        // Given
+        let service = CampaignServiceTestSupport.makeService(
+            database: BuyLedgerDatabaseTestSupport.makeInMemoryDatabase()
+        )
+        for id in ["campaign-2", "b", "campaign-10", "A"] {
+            try await service.saveCampaign(
+                Campaign.fixture(
+                    id: id,
+                    name: "團 \(id)",
+                    openDate: Date(timeIntervalSince1970: 1_775_779_200)
+                )
+            )
+        }
+
+        // When
+        let campaigns = try await service.fetchCampaigns()
+
+        // Then
+        #expect(campaigns.map(\.id) == ["A", "b", "campaign-10", "campaign-2"])
+    }
+
     /// 驗證依識別值刪除開團時，只移除相符的那一筆，其他開團保留
     ///
     /// - Throws: 查詢失敗時丟出 `PersistenceError.fetchFailed(underlying:)`；

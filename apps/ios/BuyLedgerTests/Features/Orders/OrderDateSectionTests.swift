@@ -74,4 +74,25 @@ struct OrderDateSectionTests {
             ]
         )
     }
+
+    // spectra-scenario: ledger-read-order / Saving an order does not leave it in a temporary position
+    /// 驗證同一時刻的訂單在區段內依編號排列，新訂單插在清單最前面也不影響結果
+    @Test
+    func group_同一時刻的訂單_依編號排列() {
+        // Given
+        let orders = ["b", "A", "a10", "a2"].map {
+            LedgerOrder.fixture(id: $0, date: TestEnvironment.fixedNow)
+        }
+
+        // When
+        let sections = OrderDateSection.group(
+            orders,
+            referenceDate: TestEnvironment.fixedNow,
+            calendar: TestEnvironment.fixedCalendar(),
+            locale: Locale(identifier: "zh-Hant")
+        )
+
+        // Then
+        #expect(sections.map { $0.orders.map(\.id) } == [["A", "a10", "a2", "b"]])
+    }
 }

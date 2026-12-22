@@ -61,14 +61,14 @@ struct FeeItemEditFormFeature {
             draftCalculation == .rate
         }
 
-        /// 草稿組成的費用項目，名稱去除前後空白，比例的百分比轉成小數
+        /// 草稿組成的費用項目，名稱去除前後空白，比例的百分比捨入到兩位小數後轉成小數
         var candidate: FeeItemInfo {
             FeeItemInfo(
                 name: trimmedName,
                 calculation: draftCalculation,
                 rateBase: draftRateBase,
                 rounding: draftRounding,
-                defaultValue: draftCalculation == .rate ? draftValue / 100 : draftValue,
+                defaultValue: savedDefaultValue,
                 appliesToNewOrders: draftAppliesToNewOrders
             )
         }
@@ -114,6 +114,21 @@ struct FeeItemEditFormFeature {
                 $0.calculation == .rate ? $0.defaultValue * 100 : $0.defaultValue
             } ?? 0
             draftAppliesToNewOrders = original?.appliesToNewOrders ?? false
+        }
+
+        /// 草稿預設值要保存的數值：固定金額原樣，比例由百分比換成小數
+        ///
+        /// - Note: 沒有改動的比例沿用原值，既有資料超過兩位小數時不因開啟或儲存表單而改變
+        private var savedDefaultValue: Decimal {
+            guard draftCalculation == .rate else {
+                return draftValue
+            }
+            if let original,
+               original.calculation == .rate,
+               original.defaultValue * 100 == draftValue {
+                return original.defaultValue
+            }
+            return draftValue.rateFromPercentage()
         }
     }
 

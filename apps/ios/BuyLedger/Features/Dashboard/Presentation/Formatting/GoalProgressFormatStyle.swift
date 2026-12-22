@@ -35,12 +35,12 @@ struct GoalProgressFormatStyle {
 
 extension GoalProgressFormatStyle: FormatStyle {
 
-    /// 進度取整數百分比 (小數直接截斷)，後接 ` / ` 與目標金額
+    /// 整數百分比後接 ` / ` 與目標金額
     ///
-    /// - Parameter value: 目標進度 (0 ~ 1)
+    /// - Parameter value: 已達月目標的整數百分比 (0 ~ 100)
     /// - Returns: 例如「50% / $80,000」
-    func format(_ value: CGFloat) -> String {
-        "\(Int(value * 100))% / \(goal.formatted(.twd(locale: locale)))"
+    func format(_ value: Int) -> String {
+        "\(value)% / \(goal.formatted(.twd(locale: locale)))"
     }
 }
 

@@ -211,6 +211,42 @@ struct InsightsStatsTests {
         #expect(stats.trendRatio == expectedRatio)
     }
 
+    // spectra-scenario: analytics-trend-comparison / A negative ratio rounds away from zero
+    /// 驗證比值除不盡時捨入到小數十位，獲利由 300 降為 100 得 -0.6666666667
+    ///
+    /// - Throws: 測試用日期或數值無法組成時丟出
+    @Test
+    func trendRatio_比值除不盡_捨入到小數十位() throws {
+        // Given
+        let previousDate = try date(year: 2025, month: 2, day: 15)
+        let orders = [
+            InsightsStatsTestSupport.makeOrder(
+                id: "cur",
+                status: .delivered,
+                date: TestEnvironment.fixedNow,
+                charged: 100
+            ),
+            InsightsStatsTestSupport.makeOrder(
+                id: "prev",
+                status: .delivered,
+                date: previousDate,
+                charged: 300
+            ),
+        ]
+        let expectedRatio = try decimal("-0.6666666667")
+
+        // When
+        let stats = InsightsStats(
+            orders: orders,
+            range: .twelveMonths,
+            referenceDate: TestEnvironment.fixedNow,
+            calendar: TestEnvironment.fixedCalendar()
+        )
+
+        // Then
+        #expect(stats.trendRatio == expectedRatio)
+    }
+
     /// 驗證十二個月區間的 `totalProfit` 以 `Decimal` 精確加總，不經過 `Double` 近似
     ///
     /// - Throws: 測試用日期或數值無法組成時丟出

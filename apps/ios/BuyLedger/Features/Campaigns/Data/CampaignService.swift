@@ -189,7 +189,7 @@ extension CampaignService: DependencyKey {
 
 private extension CampaignService {
 
-    /// 讀出開團並依日期由新到舊排序
+    /// 讀出開團並依日期由新到舊排序，日期相同時依編號
     ///
     /// - Parameter context: 本次讀取使用的資料庫 `context`
     /// - Returns: 讀出的開團；沒有資料時為空陣列
@@ -198,6 +198,8 @@ private extension CampaignService {
     static func fetchCampaigns(in context: ModelContext) throws(PersistenceError) -> [Campaign] {
         let descriptor = FetchDescriptor<CampaignRecord>(sortBy: [
             SortDescriptor(\.openDate, order: .reverse),
+            // 預設的字串比較隨語系改變且數字依數值比較，指定位元組順序才與 `LedgerReadOrder` 相同
+            SortDescriptor(\.id, comparator: .lexical),
         ])
         let records = try PersistenceError.mapFetch {
             try context.fetch(descriptor)

@@ -73,6 +73,33 @@ final class FeeItemEditUITests: BLUITestCase {
         XCTAssertEqual(try reopened.isAppliesToNewOrdersOn(), true, "重新開啟後自動帶入新訂單應保留")
     }
 
+    /// 驗證比例輸入 3.666 儲存後，重新開啟表單顯示 3.67，沒有改動時取消直接關閉，不出現捨棄確認
+    ///
+    /// - Note: 欄位本來就只顯示兩位小數，保存的數值由 `FeeItemEditFormFeatureTests` 驗證
+    /// - Throws: 費用項目管理頁或表單未就緒、輸入或儲存未完成時丟出測試錯誤
+    func testCancelButtonTapped_比例輸入三位小數後重新開啟_顯示兩位且直接關閉() throws {
+        // Given
+        let app = try launch(LaunchOptions(seed: .lookupsOnly))
+        let management = try LookupManagementScreen(app: app).open(.feeItems)
+        let form = try management.tapAddFeeItem()
+        try form.selectCalculation(.rate)
+        // 下半的數字欄先處理，名稱欄的鍵盤升起後會蓋住它
+        try form.typeDefaultValue("3.666")
+        try form.typeName("海外手續費")
+        try form.tapSave()
+        try requireCondition(form.waitUntilClosed(), in: app, "儲存後費用項目表單未關閉")
+        let reopened = try management.openFeeItemEditor(named: "海外手續費")
+        let reopenedValueText = reopened.valueText
+
+        // When
+        try reopened.tapCancel()
+
+        // Then
+        XCTAssertEqual(reopenedValueText, "3.67", "重新開啟後比例應為捨入後的 3.67")
+        XCTAssertTrue(reopened.waitUntilClosed(), "沒有改動時取消應直接關閉表單")
+        XCTAssertEqual(app.alerts.count, 0, "沒有改動時不應出現捨棄確認")
+    }
+
     // spectra-scenario: lookup-management / Invalid values keep the editor open
     /// 驗證比例輸入 120 後儲存，表單保持開啟並說明比例須介於 0% 至 100%，清單沒有新增
     ///

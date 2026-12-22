@@ -180,15 +180,7 @@ extension OrderFeeEntry {
     /// - Parameter percentage: 使用者輸入的百分比，例如 4.56 代表 4.56%
     /// - Returns: 數值為捨入後百分比除以 100 的新費用，其餘設定與來源不變
     func replacingValue(withPercentage percentage: Decimal) -> OrderFeeEntry {
-        var unrounded = percentage
-        var rounded = Decimal()
-        NSDecimalRound(
-            &rounded,
-            &unrounded,
-            2,
-            .plain
-        )
-        return replacingValue(with: rounded / 100)
+        replacingValue(with: percentage.rateFromPercentage())
     }
 
     /// 限制費用的數值在有效範圍內，避免輸入超出範圍：比例費用夾在 0 至 1，固定金額不小於 0

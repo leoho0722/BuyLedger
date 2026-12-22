@@ -47,18 +47,13 @@ struct OrderSourceEditFormFeature {
             draftName.trimmingCharacters(in: .whitespacesAndNewlines)
         }
 
-        /// 草稿組成的訂單來源，名稱去除前後空白，比例的百分比轉成小數
+        /// 草稿組成的訂單來源，名稱去除前後空白，比例的百分比捨入到兩位小數後轉成小數
         var candidate: OrderSourceInfo {
             OrderSourceInfo(
                 name: trimmedName,
-                fees: draftFees.map { feeValue($0) },
+                fees: draftFees.map { feeValue($0, savedIn: original.fees) },
                 acceptedPaymentMethods: draftAcceptedPaymentMethods.map {
-                    AcceptedPaymentMethod(
-                        paymentMethodName: $0.paymentMethodName,
-                        fees: $0.fees.map {
-                            feeValue($0)
-                        }
-                    )
+                    acceptedPaymentMethod($0)
                 }
             )
         }
@@ -121,7 +116,8 @@ struct OrderSourceEditFormFeature {
                     paymentMethodName: $0.paymentMethodName,
                     fees: $0.fees.map {
                         OrderSourceFeeDraft($0, in: catalog)
-                    }
+                    },
+                    savedFees: $0.fees
                 )
             }
         }
@@ -202,21 +198,46 @@ struct OrderSourceEditFormFeature {
                 update(&fees)
                 return AcceptedPaymentMethodDraft(
                     paymentMethodName: method.paymentMethodName,
-                    fees: fees
+                    fees: fees,
+                    savedFees: method.savedFees
                 )
             }
         }
 
-        /// 將草稿的數值換算為保存的小數，比例的百分比除以 100，固定金額原樣
+        /// 將接受的付款方式草稿換算為保存的設定，底下的費用逐筆換算
         ///
-        /// - Parameter draft: 草稿的一列
-        /// - Returns: 保存的費用
-        private func feeValue(_ draft: OrderSourceFeeDraft) -> FeeItemValue {
+        /// - Parameter draft: 接受的付款方式草稿
+        /// - Returns: 保存的付款方式與費用
+        private func acceptedPaymentMethod(
+            _ draft: AcceptedPaymentMethodDraft
+        ) -> AcceptedPaymentMethod {
+            AcceptedPaymentMethod(
+                paymentMethodName: draft.paymentMethodName,
+                fees: draft.fees.map { feeValue($0, savedIn: draft.savedFees) }
+            )
+        }
+
+        /// 將草稿的數值換算為保存的數值，比例的百分比捨入到兩位小數後除以 100，固定金額原樣
+        ///
+        /// - Parameters:
+        ///   - draft: 草稿的一列
+        ///   - savedFees: 同一份清單開啟表單時保存的費用
+        /// - Returns: 保存的費用；比例沒有改動時沿用 `savedFees` 的原值，既有資料超過兩位小數時不因儲存而改變
+        private func feeValue(
+            _ draft: OrderSourceFeeDraft,
+            savedIn savedFees: [FeeItemValue]
+        ) -> FeeItemValue {
             let calculation = catalog.feeItems.first { $0.name == draft.feeItemName }?.calculation
-            let isRate = calculation == .rate
+            guard calculation == .rate else {
+                return FeeItemValue(feeItemName: draft.feeItemName, value: draft.value)
+            }
+            let savedFee = savedFees.first { $0.feeItemName == draft.feeItemName }
+            if let savedFee, savedFee.value * 100 == draft.value {
+                return savedFee
+            }
             return FeeItemValue(
                 feeItemName: draft.feeItemName,
-                value: isRate ? draft.value / 100 : draft.value
+                value: draft.value.rateFromPercentage()
             )
         }
 
@@ -529,7 +550,7 @@ private extension OrderSourceEditFormFeature {
                 return .none
             }
             state.draftAcceptedPaymentMethods.append(
-                AcceptedPaymentMethodDraft(paymentMethodName: option.name, fees: [])
+                AcceptedPaymentMethodDraft(paymentMethodName: option.name, fees: [], savedFees: [])
             )
             return .none
 
@@ -546,7 +567,11 @@ private extension OrderSourceEditFormFeature {
                 guard method.paymentMethodName == previous else {
                     return method
                 }
-                return AcceptedPaymentMethodDraft(paymentMethodName: selected, fees: method.fees)
+                return AcceptedPaymentMethodDraft(
+                    paymentMethodName: selected,
+                    fees: method.fees,
+                    savedFees: method.savedFees
+                )
             }
             return .none
 

@@ -24,7 +24,7 @@ struct QuoteFeature {
         /// 來源幣別下的商品本金
         var itemPrice: Decimal = 0
 
-        /// 來源幣別下的來源國當地運費，折合 TWD 時乘上匯率
+        /// 來源幣別下的來源國當地運費，折合 TWD 時除以匯率
         var foreignDomesticShipping: Decimal = 0
 
         /// 國內運費 (TWD)，直接以新台幣輸入，不乘匯率
@@ -56,28 +56,33 @@ struct QuoteFeature {
 
         /// 商品本金折合 TWD
         var itemTWD: Decimal {
-            itemPrice * rateSource.rate
+            rateSource.twdAmount(for: itemPrice)
         }
 
         /// 來源國當地運費折合 TWD
         var foreignDomesticTWD: Decimal {
-            foreignDomesticShipping * rateSource.rate
+            rateSource.twdAmount(for: foreignDomesticShipping)
+        }
+
+        /// 國外刷卡支付金額折合 TWD，商品本金與來源國當地運費先以來源幣別相加再換算
+        ///
+        /// - Note: 分開換算再相加會累積兩次截斷，合計剛好是整數時會略小，捨去尾數的費用因此少 1 元
+        var foreignCardPaymentTWD: Decimal {
+            rateSource.twdAmount(for: itemPrice + foreignDomesticShipping)
         }
 
         /// 小計 TWD：商品本金、三種運費、固定金額費用與以國外刷卡支付金額計算的費用，不含以收款計算的比例費用
         var subtotalTWD: Decimal {
             // 篩選出的費用都不用收款基準，所以收款基準金額傳 0
             let feeBases = FeeBaseAmounts(
-                itemCost: itemTWD,
-                foreignDomesticShipping: foreignDomesticTWD,
+                foreignCardPayment: foreignCardPaymentTWD,
                 chargedAmount: 0
             )
             let feeAmounts = feeEntries
                 .filter { $0.calculation == .fixedAmount || $0.rateBase == .foreignCardPayment }
                 .map { $0.amount(on: feeBases) }
                 .reduce(0, +)
-            return itemTWD
-                + foreignDomesticTWD
+            return foreignCardPaymentTWD
                 + domesticShippingTWD
                 + internationalShippingTWD
                 + feeAmounts
@@ -127,7 +132,10 @@ struct QuoteFeature {
                 domesticShipping: domesticShippingTWD,
                 internationalShipping: internationalShippingTWD,
                 foreignDomesticShipping: foreignDomesticTWD,
-                chargedAmount: suggestedTWD,
+                feeBases: FeeBaseAmounts(
+                    foreignCardPayment: foreignCardPaymentTWD,
+                    chargedAmount: suggestedTWD
+                ),
                 cardlessSupplementAmount: 0,
                 cardlessDeductionAmount: 0,
                 feeEntries: feeEntries

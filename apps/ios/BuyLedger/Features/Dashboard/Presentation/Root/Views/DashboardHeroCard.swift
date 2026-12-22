@@ -110,15 +110,16 @@ private extension DashboardHeroCard {
     @ViewBuilder
     var goalProgressBar: some View {
         if stats.goal > 0 {
-            let progress = stats.goalProgress
-            let goalText = progress.formatted(.goalProgress(goal: stats.goal, locale: locale))
+            let goalText = stats.goalPercent.formatted(
+                .goalProgress(goal: stats.goal, locale: locale)
+            )
             let layout = dynamicTypeSize.isAccessibilitySize
                 ? AnyLayout(VStackLayout(alignment: .leading, spacing: BLSpacing.extraSmall))
                 : AnyLayout(HStackLayout(spacing: BLSpacing.small))
 
             layout {
                 // 軌道與文字固定使用白色
-                ProgressView(value: progress)
+                ProgressView(value: stats.goalProgress)
                     .progressViewStyle(
                         BLProgressViewStyle(tint: .white, track: .white.opacity(0.25))
                     )

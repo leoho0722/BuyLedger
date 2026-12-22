@@ -63,6 +63,32 @@ struct OrderServiceReadsTests {
         #expect(orders.map(\.id) == ["ORDER-Z", "ORDER-NEWER", "ORDER-OLDER"])
     }
 
+    // spectra-scenario: ledger-read-order / Orders with the same date
+    /// 驗證日期相同的訂單依編號的位元組順序排列，大寫在小寫之前、數字不依數值比較，日期較新的訂單仍排在最前
+    ///
+    /// - Throws: 測試資料寫入失敗時丟出 `.saveFailed(underlying:)`；資料庫讀取失敗時丟出
+    ///   `.fetchFailed(underlying:)`
+    @Test
+    func fetchOrders_日期相同_依編號排列() async throws {
+        // Given
+        let database = BuyLedgerDatabaseTestSupport.makeInMemoryDatabase()
+        let sameDateOrders = ["b", "A", "a10", "a2"].map {
+            OrderServiceTestSupport.makeOrder(id: $0, date: Date(timeIntervalSince1970: 1))
+        }
+        let laterOrder = OrderServiceTestSupport.makeOrder(
+            id: "z",
+            date: Date(timeIntervalSince1970: 2)
+        )
+        try await OrderServiceTestSupport.seed(sameDateOrders + [laterOrder], database: database)
+        let service = OrderServiceTestSupport.makeService(database: database)
+
+        // When
+        let orders = try await service.fetchOrders()
+
+        // Then
+        #expect(orders.map(\.id) == ["z", "A", "a10", "a2", "b"])
+    }
+
     // spectra-scenario: order-photo-attachments / Collection read carries no photo bytes
     /// 驗證讀取訂單清單時不載入照片位元組，`photos` 為空陣列，照片需另以 `fetchOrderPhotos` 取得
     ///

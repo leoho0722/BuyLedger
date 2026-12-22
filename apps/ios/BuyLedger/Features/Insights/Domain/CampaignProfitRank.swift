@@ -15,7 +15,7 @@ struct CampaignProfitRank: Identifiable, Equatable {
     /// 對應開團的識別值
     let id: Campaign.ID
 
-    /// 名次 (由 1 起算，依毛利由高到低)
+    /// 名次 (由 1 起算，依毛利由高到低，毛利相同時依名稱、再依編號)
     let rank: Int
 
     /// 開團名稱

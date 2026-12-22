@@ -18,7 +18,7 @@ struct OrderDateSection: Equatable, Identifiable, Sendable {
     /// 區段標題 (例如「今天」「昨天」「5月26日 週一」)
     let title: String
 
-    /// 該日的訂單，依時間由新到舊排序
+    /// 該日的訂單，依時間由新到舊排序，時間相同時依編號
     let orders: [LedgerOrder]
 }
 
@@ -51,9 +51,7 @@ extension OrderDateSection {
                     title: $0.formatted(
                         .daySectionTitle(now: referenceDate, calendar: calendar, locale: locale)
                     ),
-                    orders: (grouped[$0] ?? []).sorted { first, second in
-                        first.date > second.date
-                    }
+                    orders: (grouped[$0] ?? []).sorted(by: LedgerReadOrder.areInIncreasingOrder)
                 )
             }
     }

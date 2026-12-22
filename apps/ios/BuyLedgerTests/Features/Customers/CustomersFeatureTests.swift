@@ -42,6 +42,8 @@ struct CustomersFeatureTests {
         ),
     ]
 
+    // spectra-scenario: customer-summary / Aggregate orders by customer
+    // spectra-scenario: customer-summary / Aggregate orders by customer / three customers ranked by spend
     /// 驗證客戶名單依訂單彙總，並依累計消費由高到低排序，筆數與最近訂單日期各自計算
     ///
     /// - Note: 日期皆為 2026 年 3 月指定日期的 UTC 零時
@@ -250,6 +252,8 @@ struct CustomersFeatureTests {
         #expect(store.state.screenState == .failed("orders.general.message.ordersLoadedTry"))
     }
 
+    // spectra-scenario: customer-summary / Empty state when there are no orders
+    // spectra-scenario: customer-summary / Empty state when there are no orders / screen state by order load state
     /// 驗證載入中與失敗時不顯示空名單，只有訂單載入完成後才依資料決定空名單或唯一的 Amy 客戶列
     ///
     /// - Parameter scenario: 規格四列中的訂單載入狀態、訂單資料與預期畫面內容

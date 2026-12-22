@@ -266,7 +266,7 @@ private extension CampaignWritesFeature {
         }
     }
 
-    /// 把已儲存的開團依開團日期由新到舊寫入共用清單，有改名時先送出改名通知再送出儲存完成
+    /// 把已儲存的開團依讀取順序 (開團日期由新到舊，相同時依編號) 寫入共用清單，有改名時先送出改名通知再送出儲存完成
     ///
     /// - Parameters:
     ///   - plan: 已儲存的計畫
@@ -280,9 +280,7 @@ private extension CampaignWritesFeature {
             } else {
                 $0.append(plan.campaign)
             }
-            $0.sort { lhs, rhs in
-                lhs.openDate > rhs.openDate
-            }
+            $0.sort(by: LedgerReadOrder.areInIncreasingOrder)
         }
         guard let rename = plan.rename else {
             return .send(.delegate(.saved(plan.reminder)))
