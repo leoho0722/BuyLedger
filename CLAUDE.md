@@ -47,6 +47,15 @@ Changes can be parked（暫存）— temporarily moved out of `openspec/changes/
 - **`<!-- @trace -->` 區塊不可信、不可手改**：它是歸檔工具自動產生並重寫的歷史紀錄，所列路徑未經驗證；判斷程式碼現況一律搜尋程式碼本身。
 - **跨領域政策型規格**的 Purpose 說明涵蓋範圍，並指名至少一份不涵蓋的相鄰規格。目錄名已界定範圍的功能型規格可保留工具樣板，這是已記錄的留白，不是待補缺陷。
 
+## KMP 遷移期間
+
+完整規則見 `openspec/` 的 `kmp-migration-governance` 規格，摘要見 root `README.md` 的「KMP 遷移 (3.0.0)」。
+
+- **功能開發只進 `features/kmp-3.0.0`，TestFlight build 也只從它出**：phase branch (`kmp/phase-<n>-<名稱>`) 的每個 change 各開一個 PR 合回；`main` 只收必要修正，不出 build，合併後以 PR 併進 feature branch。
+- **phase branch 開 PR 前，由未參與實作的獨立子代理以 `/code-review` 審完整 diff**：動到模組或依賴方向、跨模組或跨平台的介面、資料或畫面狀態的歸屬、兩個平台都讀的檔案格式時，另由 `fable-arch-reviewer` 審查；不需要架構審查時寫明理由。
+  - 審查者、每項發現與取捨寫進該 change 的紀錄；必修項目修正並重跑受影響的測試後才開 PR。
+  - 代替使用者做的決定，當下寫進該 change 的 `decisions.md`：項目、決定、理由、替代或更佳做法、證據。財務公式、會改變或刪除既有資料的處理、新的外部服務與合併 PR 仍由使用者決定；審查與測試通過後，提交、推送與開 PR 直接進行，不再詢問。
+
 ## 協作方式
 
 - **`CLAUDE.md` 與 `.claude/rules/` 只寫現行規則與理由**：事件經過、日期、實測數字、「曾經／先前／已推翻」的沿革不寫進來，沿革留在 commit 與 openspec。

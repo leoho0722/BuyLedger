@@ -29,14 +29,15 @@ BuyLedger (repo)/
 │   │   ├── BuyLedgerAccessibilityIDs/    # UI 測試 identifier 常數 (App 與 UITests 共用)
 │   │   ├── BuyLedgerTests/               # 單元測試 + swift-snapshot-testing baseline
 │   │   ├── BuyLedgerUITests/             # UI 與啟動畫面測試
-│   │   └── scripts/                      # TestFlight 打包上傳腳本
+│   │   └── scripts/                      # 打包上傳 TestFlight、盤點舊資料庫的腳本
 │   └── android/                          # (未來，尚未建立) Android App
-├── shared/                               # (未來，尚未建立) 跨平台共享內容
+├── shared/                               # 跨平台共享內容
+│   └── fixtures/parity/                  # 金額計算的對照資料，說明見該目錄的 README.md
 ├── openspec/                             # Spectra 規格與變更提案
 └── assets/                               # README 圖片等共用素材
 ```
 
-**佈局契約**：可部署單元放 `apps/<platform>/`，跨平台共享內容放 `shared/`，管轄所有平台的 `openspec/`、`assets/`、`.github/` 留在根目錄。尚未動工的平台與共享目錄 (如 `apps/android`、`shared/`) 只在文件中保留位置，動工時才建立目錄，repo 不放 stub。
+**佈局契約**：可部署單元放 `apps/<platform>/`，跨平台共享內容放 `shared/`，管轄所有平台的 `openspec/`、`assets/`、`.github/` 留在根目錄。尚未動工的平台 (如 `apps/android`) 只在文件中保留位置，動工時才建立目錄，repo 不放 stub。
 
 ## 平台導覽
 
@@ -46,6 +47,27 @@ BuyLedger (repo)/
 | Android | `apps/android/` | (未來，尚未建立) |
 
 各平台與 shared 模組的 AI 協作硬規則見該目錄的 `CLAUDE.md` (如 `apps/ios/CLAUDE.md`)，只涉特定子目錄的規則在 `.claude/rules/`；跨平台通用規範見根目錄 [`CLAUDE.md`](CLAUDE.md)。
+
+## KMP 遷移 (3.0.0)
+
+把 iOS App 的計算、資料庫與畫面狀態移到 Kotlin Multiplatform，iOS 維持 SwiftUI、Android 使用 Jetpack Compose。完整規則見 `openspec/` 的 `kmp-migration-governance` 規格，以下是摘要。
+
+| 階段 | 內容 | change | 分支 | iOS 版本 |
+| --- | --- | --- | --- | --- |
+| 0 | 準備：對照資料、舊資料庫盤點、備份與發版規則 | `01-kmp-migration-baseline` | `kmp/phase-0-baseline` | 不出 build |
+| 1 | 共用骨架與計算公式 | `02-kmp-shared-skeleton`、`03-swift-export-interop-spike`、`04-kmp-domain-parity` | `kmp/phase-1-shared-foundation` | 2.6.0 |
+| 2 | 影子期：匯入並同時寫入共用資料庫 | `05-shared-ledger-database`、`06-legacy-store-import`、`07-shadow-dual-write` | `kmp/phase-2-shadow` | 2.7.0 |
+| 3 | 改以共用資料庫為主 | `08-primary-store-switch` | `kmp/phase-3-primary-switch` | 2.8.0 |
+| 4 | 畫面狀態移到共用程式碼 | `09-shared-store-core-and-pilot`、`10-migrate-leaf-features`、`11-migrate-lookups-campaigns`、`12-migrate-orders-and-app-coordinator` | `kmp/phase-4-shared-presentation` | 3.0.0 |
+| 6 | 收尾與 App Store 上架 | `13-finalize-ios-3-0-0` | `kmp/phase-6-finalize` | 3.0.0 |
+| 5 | Android，在階段 6 完成後開始 | `14-android-app-foundation`、`15-android-feature-screens` | `kmp/phase-5-android` | 無 |
+
+- **分支**：所有工作經 PR 進 `features/kmp-3.0.0`。每個階段一條分支，每個 change 完成後開一個 PR 合回；3.0.0 上架時才合回 `main`。`main` 在這段期間只收必要的修正，合併後以 PR 併進 `features/kmp-3.0.0`。
+- **build**：TestFlight build 只從 `features/kmp-3.0.0` 出，上傳後在該提交標 `ios-v<版號>-b<build>`。`06` 合併後、`07` 合併前匯入功能只完成一半，這段期間不出 build。
+- **收尾順序**：PR 同時帶實作與版號 → 合併 → 打包、上傳並標 tag → 在有正式資料的手機上確認 → 封存 (archive) change。
+- **進場條件**：每個階段的第一個 change 先核對規格列出的條件 (例如影子期至少使用兩週且比對沒有不符)，不成立就不開工。
+- **回退**：TestFlight build 上傳 90 天後過期，仍要用來回退的 build 在到期前續期。改以共用資料庫為主之後，切換前的版本只能裝回 2.7.0：更早的版本不知道資料庫已經切換，用它們新增的資料之後會被刪除。
+- **裝置備份**：安裝會改變資料流程的 build 之前先備份，步驟見 [apps/ios/README.md](apps/ios/README.md#kmp-遷移期間的裝置備份)。
 
 ## 產品政策
 

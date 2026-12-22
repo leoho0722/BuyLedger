@@ -34,6 +34,7 @@
 - **`mobilebuildmcp` 做不到或無法使用時改用 Xcode 27 MCP (`mcp__xcode__*`)**，原生指令的明文例外只有三項：
   - 發版一律跑 `scripts/upload-testflight.sh` (以 `xcodebuild archive`／`-exportArchive` 打包上傳，MobileBuildMCP 沒有對應工具)，不另寫 xcodebuild 指令。
     - 腳本不遞增 build 號，執行前先提交版號；代為上傳前先取得使用者確認。
+    - KMP 遷移期間只在 `features/kmp-3.0.0` 執行，其他分支會被拒絕；唯一例外是以 `--renew=<tag>` 續期回退用的 build。
   - CI (`.github/workflows/ci.yml`) 以 `npm install -g mobilebuildmcp@<釘選版本>` 安裝 CLI，build 與 test 仍經它執行；升級 CLI 時同步更新釘選版本。
   - 唯讀讀取 result bundle 摘要用 `xcrun xcresulttool get test-results summary --path <bundle>` (MobileBuildMCP 與 Xcode MCP 都沒有等價工具)。
 - **實測橫向畫面用 Xcode 27 MCP 的 `orientation` 指令**：`mobilebuildmcp` 沒有轉向指令；Device Hub 的旋轉鈕只轉外框，Orientation 選單也不一定讓介面轉向 (iPad 會轉、iPhone 17 Pro Max 不會)，兩者都不能驗證橫向版面；`orientation` 讓介面跟著轉，並回傳完整的橫向截圖。
