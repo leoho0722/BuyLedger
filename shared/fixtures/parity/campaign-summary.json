@@ -1,0 +1,1456 @@
+{
+  "cases" : [
+    {
+      "expected" : {
+        "activeCount" : 0,
+        "arrivedCount" : 0,
+        "deliveryRatio" : 0,
+        "distribution" : [
+
+        ],
+        "margin" : "0",
+        "memberOrderIDs" : [
+
+        ],
+        "outstandingAmount" : "0",
+        "profit" : "0",
+        "receivables" : "0",
+        "receivedAmount" : "0",
+        "receivedRatio" : 0,
+        "totalCost" : "0",
+        "totalItemQuantity" : 0,
+        "totalRevenue" : "0"
+      },
+      "input" : {
+        "campaignName" : "Spring",
+        "orders" : [
+          {
+            "campaignNames" : [
+              "Summer"
+            ],
+            "cardlessDeductionAmount" : "0",
+            "cardlessSupplementAmount" : "0",
+            "categories" : [
+
+            ],
+            "chargedAmount" : "0",
+            "currency" : "TWD",
+            "customer" : {
+              "initials" : "AM",
+              "name" : "Amy",
+              "tier" : "regular"
+            },
+            "dateEpochMillis" : 1776225600000,
+            "domesticShipping" : "0",
+            "feeEntries" : [
+
+            ],
+            "foreignDomesticShipping" : "0",
+            "id" : "a",
+            "internationalShipping" : "0",
+            "itemCost" : "0",
+            "items" : [
+
+            ],
+            "mergedSourceIDs" : [
+
+            ],
+            "notes" : "",
+            "orderSource" : "Shop",
+            "paymentMethod" : "Cash",
+            "paymentReceiptStatus" : "pending",
+            "photos" : [
+
+            ],
+            "reconciliationStatus" : "",
+            "status" : "confirmed"
+          }
+        ]
+      },
+      "name" : "no member orders"
+    },
+    {
+      "expected" : {
+        "activeCount" : 2,
+        "arrivedCount" : 0,
+        "deliveryRatio" : 0,
+        "distribution" : [
+          {
+            "customerName" : "Item 2",
+            "isFullyReceived" : true,
+            "orderIDs" : [
+              "b"
+            ],
+            "totalAmount" : "300",
+            "totalQuantity" : 1
+          },
+          {
+            "customerName" : "Item 10",
+            "isFullyReceived" : false,
+            "orderIDs" : [
+              "a"
+            ],
+            "totalAmount" : "1290",
+            "totalQuantity" : 2
+          }
+        ],
+        "margin" : "0.1993710692",
+        "memberOrderIDs" : [
+          "a",
+          "b"
+        ],
+        "outstandingAmount" : "1290",
+        "profit" : "317",
+        "receivables" : "1590",
+        "receivedAmount" : "300",
+        "receivedRatio" : 0.18867924528301888,
+        "totalCost" : "1273",
+        "totalItemQuantity" : 3,
+        "totalRevenue" : "1590"
+      },
+      "input" : {
+        "campaignName" : "Spring",
+        "orders" : [
+          {
+            "campaignNames" : [
+              "Spring"
+            ],
+            "cardlessDeductionAmount" : "0",
+            "cardlessSupplementAmount" : "0",
+            "categories" : [
+
+            ],
+            "chargedAmount" : "1290",
+            "currency" : "TWD",
+            "customer" : {
+              "initials" : "AM",
+              "name" : "Item 10",
+              "tier" : "regular"
+            },
+            "dateEpochMillis" : 1776225600000,
+            "domesticShipping" : "0",
+            "feeEntries" : [
+
+            ],
+            "foreignDomesticShipping" : "0",
+            "id" : "a",
+            "internationalShipping" : "0",
+            "itemCost" : "1153",
+            "items" : [
+              {
+                "name" : "Item",
+                "quantity" : 2,
+                "unitPrice" : "0"
+              }
+            ],
+            "mergedSourceIDs" : [
+
+            ],
+            "notes" : "",
+            "orderSource" : "Shop",
+            "paymentMethod" : "Cash",
+            "paymentReceiptStatus" : "pending",
+            "photos" : [
+
+            ],
+            "reconciliationStatus" : "",
+            "status" : "confirmed"
+          },
+          {
+            "campaignNames" : [
+              "Spring"
+            ],
+            "cardlessDeductionAmount" : "0",
+            "cardlessSupplementAmount" : "0",
+            "categories" : [
+
+            ],
+            "chargedAmount" : "300",
+            "currency" : "TWD",
+            "customer" : {
+              "initials" : "AM",
+              "name" : "Item 2",
+              "tier" : "regular"
+            },
+            "dateEpochMillis" : 1776225600000,
+            "domesticShipping" : "0",
+            "feeEntries" : [
+
+            ],
+            "foreignDomesticShipping" : "0",
+            "id" : "b",
+            "internationalShipping" : "0",
+            "itemCost" : "120",
+            "items" : [
+              {
+                "name" : "Item",
+                "quantity" : 1,
+                "unitPrice" : "0"
+              }
+            ],
+            "mergedSourceIDs" : [
+
+            ],
+            "notes" : "",
+            "orderSource" : "Shop",
+            "paymentMethod" : "Cash",
+            "paymentReceiptStatus" : "received",
+            "photos" : [
+
+            ],
+            "reconciliationStatus" : "",
+            "status" : "confirmed"
+          }
+        ]
+      },
+      "name" : "customers listed by name with natural numbers"
+    },
+    {
+      "expected" : {
+        "activeCount" : 3,
+        "arrivedCount" : 0,
+        "deliveryRatio" : 0,
+        "distribution" : [
+          {
+            "customerName" : "",
+            "isFullyReceived" : true,
+            "orderIDs" : [
+              "c"
+            ],
+            "totalAmount" : "100",
+            "totalQuantity" : 1
+          },
+          {
+            "customerName" : "Amy",
+            "isFullyReceived" : false,
+            "orderIDs" : [
+              "a",
+              "b"
+            ],
+            "totalAmount" : "900",
+            "totalQuantity" : 4
+          }
+        ],
+        "margin" : "1",
+        "memberOrderIDs" : [
+          "a",
+          "b",
+          "c"
+        ],
+        "outstandingAmount" : "300",
+        "profit" : "1000",
+        "receivables" : "1000",
+        "receivedAmount" : "700",
+        "receivedRatio" : 0.7,
+        "totalCost" : "0",
+        "totalItemQuantity" : 5,
+        "totalRevenue" : "1000"
+      },
+      "input" : {
+        "campaignName" : "Spring",
+        "orders" : [
+          {
+            "campaignNames" : [
+              "Spring"
+            ],
+            "cardlessDeductionAmount" : "0",
+            "cardlessSupplementAmount" : "0",
+            "categories" : [
+
+            ],
+            "chargedAmount" : "600",
+            "currency" : "TWD",
+            "customer" : {
+              "initials" : "AM",
+              "name" : " Amy ",
+              "tier" : "regular"
+            },
+            "dateEpochMillis" : 1776225600000,
+            "domesticShipping" : "0",
+            "feeEntries" : [
+
+            ],
+            "foreignDomesticShipping" : "0",
+            "id" : "a",
+            "internationalShipping" : "0",
+            "itemCost" : "0",
+            "items" : [
+              {
+                "name" : "Item",
+                "quantity" : 1,
+                "unitPrice" : "0"
+              }
+            ],
+            "mergedSourceIDs" : [
+
+            ],
+            "notes" : "",
+            "orderSource" : "Shop",
+            "paymentMethod" : "Cash",
+            "paymentReceiptStatus" : "received",
+            "photos" : [
+
+            ],
+            "reconciliationStatus" : "",
+            "status" : "confirmed"
+          },
+          {
+            "campaignNames" : [
+              "Spring"
+            ],
+            "cardlessDeductionAmount" : "0",
+            "cardlessSupplementAmount" : "0",
+            "categories" : [
+
+            ],
+            "chargedAmount" : "300",
+            "currency" : "TWD",
+            "customer" : {
+              "initials" : "AM",
+              "name" : "Amy",
+              "tier" : "regular"
+            },
+            "dateEpochMillis" : 1776225600000,
+            "domesticShipping" : "0",
+            "feeEntries" : [
+
+            ],
+            "foreignDomesticShipping" : "0",
+            "id" : "b",
+            "internationalShipping" : "0",
+            "itemCost" : "0",
+            "items" : [
+              {
+                "name" : "Item",
+                "quantity" : 3,
+                "unitPrice" : "0"
+              }
+            ],
+            "mergedSourceIDs" : [
+
+            ],
+            "notes" : "",
+            "orderSource" : "Shop",
+            "paymentMethod" : "Cash",
+            "paymentReceiptStatus" : "pending",
+            "photos" : [
+
+            ],
+            "reconciliationStatus" : "",
+            "status" : "confirmed"
+          },
+          {
+            "campaignNames" : [
+              "Spring"
+            ],
+            "cardlessDeductionAmount" : "0",
+            "cardlessSupplementAmount" : "0",
+            "categories" : [
+
+            ],
+            "chargedAmount" : "100",
+            "currency" : "TWD",
+            "customer" : {
+              "initials" : "AM",
+              "name" : "   ",
+              "tier" : "regular"
+            },
+            "dateEpochMillis" : 1776225600000,
+            "domesticShipping" : "0",
+            "feeEntries" : [
+
+            ],
+            "foreignDomesticShipping" : "0",
+            "id" : "c",
+            "internationalShipping" : "0",
+            "itemCost" : "0",
+            "items" : [
+              {
+                "name" : "Item",
+                "quantity" : 1,
+                "unitPrice" : "0"
+              }
+            ],
+            "mergedSourceIDs" : [
+
+            ],
+            "notes" : "",
+            "orderSource" : "Shop",
+            "paymentMethod" : "Cash",
+            "paymentReceiptStatus" : "received",
+            "photos" : [
+
+            ],
+            "reconciliationStatus" : "",
+            "status" : "confirmed"
+          }
+        ]
+      },
+      "name" : "customer names are trimmed before grouping"
+    },
+    {
+      "expected" : {
+        "activeCount" : 4,
+        "arrivedCount" : 0,
+        "deliveryRatio" : 0,
+        "distribution" : [
+          {
+            "customerName" : "Amy",
+            "isFullyReceived" : false,
+            "orderIDs" : [
+              "A",
+              "a10",
+              "a2",
+              "b"
+            ],
+            "totalAmount" : "10",
+            "totalQuantity" : 4
+          }
+        ],
+        "margin" : "1",
+        "memberOrderIDs" : [
+          "b",
+          "A",
+          "a10",
+          "a2"
+        ],
+        "outstandingAmount" : "10",
+        "profit" : "10",
+        "receivables" : "10",
+        "receivedAmount" : "0",
+        "receivedRatio" : 0,
+        "totalCost" : "0",
+        "totalItemQuantity" : 4,
+        "totalRevenue" : "10"
+      },
+      "input" : {
+        "campaignName" : "Spring",
+        "orders" : [
+          {
+            "campaignNames" : [
+              "Spring"
+            ],
+            "cardlessDeductionAmount" : "0",
+            "cardlessSupplementAmount" : "0",
+            "categories" : [
+
+            ],
+            "chargedAmount" : "1",
+            "currency" : "TWD",
+            "customer" : {
+              "initials" : "AM",
+              "name" : "Amy",
+              "tier" : "regular"
+            },
+            "dateEpochMillis" : 1776225600000,
+            "domesticShipping" : "0",
+            "feeEntries" : [
+
+            ],
+            "foreignDomesticShipping" : "0",
+            "id" : "b",
+            "internationalShipping" : "0",
+            "itemCost" : "0",
+            "items" : [
+              {
+                "name" : "Item",
+                "quantity" : 1,
+                "unitPrice" : "0"
+              }
+            ],
+            "mergedSourceIDs" : [
+
+            ],
+            "notes" : "",
+            "orderSource" : "Shop",
+            "paymentMethod" : "Cash",
+            "paymentReceiptStatus" : "pending",
+            "photos" : [
+
+            ],
+            "reconciliationStatus" : "",
+            "status" : "confirmed"
+          },
+          {
+            "campaignNames" : [
+              "Spring"
+            ],
+            "cardlessDeductionAmount" : "0",
+            "cardlessSupplementAmount" : "0",
+            "categories" : [
+
+            ],
+            "chargedAmount" : "2",
+            "currency" : "TWD",
+            "customer" : {
+              "initials" : "AM",
+              "name" : "Amy",
+              "tier" : "regular"
+            },
+            "dateEpochMillis" : 1776225600000,
+            "domesticShipping" : "0",
+            "feeEntries" : [
+
+            ],
+            "foreignDomesticShipping" : "0",
+            "id" : "A",
+            "internationalShipping" : "0",
+            "itemCost" : "0",
+            "items" : [
+              {
+                "name" : "Item",
+                "quantity" : 1,
+                "unitPrice" : "0"
+              }
+            ],
+            "mergedSourceIDs" : [
+
+            ],
+            "notes" : "",
+            "orderSource" : "Shop",
+            "paymentMethod" : "Cash",
+            "paymentReceiptStatus" : "pending",
+            "photos" : [
+
+            ],
+            "reconciliationStatus" : "",
+            "status" : "confirmed"
+          },
+          {
+            "campaignNames" : [
+              "Spring"
+            ],
+            "cardlessDeductionAmount" : "0",
+            "cardlessSupplementAmount" : "0",
+            "categories" : [
+
+            ],
+            "chargedAmount" : "3",
+            "currency" : "TWD",
+            "customer" : {
+              "initials" : "AM",
+              "name" : "Amy",
+              "tier" : "regular"
+            },
+            "dateEpochMillis" : 1776225600000,
+            "domesticShipping" : "0",
+            "feeEntries" : [
+
+            ],
+            "foreignDomesticShipping" : "0",
+            "id" : "a10",
+            "internationalShipping" : "0",
+            "itemCost" : "0",
+            "items" : [
+              {
+                "name" : "Item",
+                "quantity" : 1,
+                "unitPrice" : "0"
+              }
+            ],
+            "mergedSourceIDs" : [
+
+            ],
+            "notes" : "",
+            "orderSource" : "Shop",
+            "paymentMethod" : "Cash",
+            "paymentReceiptStatus" : "pending",
+            "photos" : [
+
+            ],
+            "reconciliationStatus" : "",
+            "status" : "confirmed"
+          },
+          {
+            "campaignNames" : [
+              "Spring"
+            ],
+            "cardlessDeductionAmount" : "0",
+            "cardlessSupplementAmount" : "0",
+            "categories" : [
+
+            ],
+            "chargedAmount" : "4",
+            "currency" : "TWD",
+            "customer" : {
+              "initials" : "AM",
+              "name" : "Amy",
+              "tier" : "regular"
+            },
+            "dateEpochMillis" : 1776225600000,
+            "domesticShipping" : "0",
+            "feeEntries" : [
+
+            ],
+            "foreignDomesticShipping" : "0",
+            "id" : "a2",
+            "internationalShipping" : "0",
+            "itemCost" : "0",
+            "items" : [
+              {
+                "name" : "Item",
+                "quantity" : 1,
+                "unitPrice" : "0"
+              }
+            ],
+            "mergedSourceIDs" : [
+
+            ],
+            "notes" : "",
+            "orderSource" : "Shop",
+            "paymentMethod" : "Cash",
+            "paymentReceiptStatus" : "pending",
+            "photos" : [
+
+            ],
+            "reconciliationStatus" : "",
+            "status" : "confirmed"
+          }
+        ]
+      },
+      "name" : "orders of a customer on the same date follow the id"
+    },
+    {
+      "expected" : {
+        "activeCount" : 8,
+        "arrivedCount" : 3,
+        "deliveryRatio" : 0.375,
+        "distribution" : [
+          {
+            "customerName" : "Amy",
+            "isFullyReceived" : false,
+            "orderIDs" : [
+              "arrived",
+              "cancelled",
+              "confirmed",
+              "delivered",
+              "merged",
+              "partiallyArrived",
+              "pickedUp",
+              "purchased",
+              "quoting",
+              "shipping"
+            ],
+            "totalAmount" : "1000",
+            "totalQuantity" : 10
+          }
+        ],
+        "margin" : "0.6",
+        "memberOrderIDs" : [
+          "quoting",
+          "confirmed",
+          "purchased",
+          "shipping",
+          "partiallyArrived",
+          "arrived",
+          "delivered",
+          "pickedUp",
+          "cancelled",
+          "merged"
+        ],
+        "outstandingAmount" : "1000",
+        "profit" : "600",
+        "receivables" : "1000",
+        "receivedAmount" : "0",
+        "receivedRatio" : 0,
+        "totalCost" : "400",
+        "totalItemQuantity" : 10,
+        "totalRevenue" : "1000"
+      },
+      "input" : {
+        "campaignName" : "Spring",
+        "orders" : [
+          {
+            "campaignNames" : [
+              "Spring"
+            ],
+            "cardlessDeductionAmount" : "0",
+            "cardlessSupplementAmount" : "0",
+            "categories" : [
+
+            ],
+            "chargedAmount" : "100",
+            "currency" : "TWD",
+            "customer" : {
+              "initials" : "AM",
+              "name" : "Amy",
+              "tier" : "regular"
+            },
+            "dateEpochMillis" : 1776225600000,
+            "domesticShipping" : "0",
+            "feeEntries" : [
+
+            ],
+            "foreignDomesticShipping" : "0",
+            "id" : "quoting",
+            "internationalShipping" : "0",
+            "itemCost" : "40",
+            "items" : [
+              {
+                "name" : "Item",
+                "quantity" : 1,
+                "unitPrice" : "0"
+              }
+            ],
+            "mergedSourceIDs" : [
+
+            ],
+            "notes" : "",
+            "orderSource" : "Shop",
+            "paymentMethod" : "Cash",
+            "paymentReceiptStatus" : "pending",
+            "photos" : [
+
+            ],
+            "reconciliationStatus" : "",
+            "status" : "quoting"
+          },
+          {
+            "campaignNames" : [
+              "Spring"
+            ],
+            "cardlessDeductionAmount" : "0",
+            "cardlessSupplementAmount" : "0",
+            "categories" : [
+
+            ],
+            "chargedAmount" : "100",
+            "currency" : "TWD",
+            "customer" : {
+              "initials" : "AM",
+              "name" : "Amy",
+              "tier" : "regular"
+            },
+            "dateEpochMillis" : 1776225600000,
+            "domesticShipping" : "0",
+            "feeEntries" : [
+
+            ],
+            "foreignDomesticShipping" : "0",
+            "id" : "confirmed",
+            "internationalShipping" : "0",
+            "itemCost" : "40",
+            "items" : [
+              {
+                "name" : "Item",
+                "quantity" : 1,
+                "unitPrice" : "0"
+              }
+            ],
+            "mergedSourceIDs" : [
+
+            ],
+            "notes" : "",
+            "orderSource" : "Shop",
+            "paymentMethod" : "Cash",
+            "paymentReceiptStatus" : "pending",
+            "photos" : [
+
+            ],
+            "reconciliationStatus" : "",
+            "status" : "confirmed"
+          },
+          {
+            "campaignNames" : [
+              "Spring"
+            ],
+            "cardlessDeductionAmount" : "0",
+            "cardlessSupplementAmount" : "0",
+            "categories" : [
+
+            ],
+            "chargedAmount" : "100",
+            "currency" : "TWD",
+            "customer" : {
+              "initials" : "AM",
+              "name" : "Amy",
+              "tier" : "regular"
+            },
+            "dateEpochMillis" : 1776225600000,
+            "domesticShipping" : "0",
+            "feeEntries" : [
+
+            ],
+            "foreignDomesticShipping" : "0",
+            "id" : "purchased",
+            "internationalShipping" : "0",
+            "itemCost" : "40",
+            "items" : [
+              {
+                "name" : "Item",
+                "quantity" : 1,
+                "unitPrice" : "0"
+              }
+            ],
+            "mergedSourceIDs" : [
+
+            ],
+            "notes" : "",
+            "orderSource" : "Shop",
+            "paymentMethod" : "Cash",
+            "paymentReceiptStatus" : "pending",
+            "photos" : [
+
+            ],
+            "reconciliationStatus" : "",
+            "status" : "purchased"
+          },
+          {
+            "campaignNames" : [
+              "Spring"
+            ],
+            "cardlessDeductionAmount" : "0",
+            "cardlessSupplementAmount" : "0",
+            "categories" : [
+
+            ],
+            "chargedAmount" : "100",
+            "currency" : "TWD",
+            "customer" : {
+              "initials" : "AM",
+              "name" : "Amy",
+              "tier" : "regular"
+            },
+            "dateEpochMillis" : 1776225600000,
+            "domesticShipping" : "0",
+            "feeEntries" : [
+
+            ],
+            "foreignDomesticShipping" : "0",
+            "id" : "shipping",
+            "internationalShipping" : "0",
+            "itemCost" : "40",
+            "items" : [
+              {
+                "name" : "Item",
+                "quantity" : 1,
+                "unitPrice" : "0"
+              }
+            ],
+            "mergedSourceIDs" : [
+
+            ],
+            "notes" : "",
+            "orderSource" : "Shop",
+            "paymentMethod" : "Cash",
+            "paymentReceiptStatus" : "pending",
+            "photos" : [
+
+            ],
+            "reconciliationStatus" : "",
+            "status" : "shipping"
+          },
+          {
+            "campaignNames" : [
+              "Spring"
+            ],
+            "cardlessDeductionAmount" : "0",
+            "cardlessSupplementAmount" : "0",
+            "categories" : [
+
+            ],
+            "chargedAmount" : "100",
+            "currency" : "TWD",
+            "customer" : {
+              "initials" : "AM",
+              "name" : "Amy",
+              "tier" : "regular"
+            },
+            "dateEpochMillis" : 1776225600000,
+            "domesticShipping" : "0",
+            "feeEntries" : [
+
+            ],
+            "foreignDomesticShipping" : "0",
+            "id" : "partiallyArrived",
+            "internationalShipping" : "0",
+            "itemCost" : "40",
+            "items" : [
+              {
+                "name" : "Item",
+                "quantity" : 1,
+                "unitPrice" : "0"
+              }
+            ],
+            "mergedSourceIDs" : [
+
+            ],
+            "notes" : "",
+            "orderSource" : "Shop",
+            "paymentMethod" : "Cash",
+            "paymentReceiptStatus" : "pending",
+            "photos" : [
+
+            ],
+            "reconciliationStatus" : "",
+            "status" : "partiallyArrived"
+          },
+          {
+            "campaignNames" : [
+              "Spring"
+            ],
+            "cardlessDeductionAmount" : "0",
+            "cardlessSupplementAmount" : "0",
+            "categories" : [
+
+            ],
+            "chargedAmount" : "100",
+            "currency" : "TWD",
+            "customer" : {
+              "initials" : "AM",
+              "name" : "Amy",
+              "tier" : "regular"
+            },
+            "dateEpochMillis" : 1776225600000,
+            "domesticShipping" : "0",
+            "feeEntries" : [
+
+            ],
+            "foreignDomesticShipping" : "0",
+            "id" : "arrived",
+            "internationalShipping" : "0",
+            "itemCost" : "40",
+            "items" : [
+              {
+                "name" : "Item",
+                "quantity" : 1,
+                "unitPrice" : "0"
+              }
+            ],
+            "mergedSourceIDs" : [
+
+            ],
+            "notes" : "",
+            "orderSource" : "Shop",
+            "paymentMethod" : "Cash",
+            "paymentReceiptStatus" : "pending",
+            "photos" : [
+
+            ],
+            "reconciliationStatus" : "",
+            "status" : "arrived"
+          },
+          {
+            "campaignNames" : [
+              "Spring"
+            ],
+            "cardlessDeductionAmount" : "0",
+            "cardlessSupplementAmount" : "0",
+            "categories" : [
+
+            ],
+            "chargedAmount" : "100",
+            "currency" : "TWD",
+            "customer" : {
+              "initials" : "AM",
+              "name" : "Amy",
+              "tier" : "regular"
+            },
+            "dateEpochMillis" : 1776225600000,
+            "domesticShipping" : "0",
+            "feeEntries" : [
+
+            ],
+            "foreignDomesticShipping" : "0",
+            "id" : "delivered",
+            "internationalShipping" : "0",
+            "itemCost" : "40",
+            "items" : [
+              {
+                "name" : "Item",
+                "quantity" : 1,
+                "unitPrice" : "0"
+              }
+            ],
+            "mergedSourceIDs" : [
+
+            ],
+            "notes" : "",
+            "orderSource" : "Shop",
+            "paymentMethod" : "Cash",
+            "paymentReceiptStatus" : "pending",
+            "photos" : [
+
+            ],
+            "reconciliationStatus" : "",
+            "status" : "delivered"
+          },
+          {
+            "campaignNames" : [
+              "Spring"
+            ],
+            "cardlessDeductionAmount" : "0",
+            "cardlessSupplementAmount" : "0",
+            "categories" : [
+
+            ],
+            "chargedAmount" : "100",
+            "currency" : "TWD",
+            "customer" : {
+              "initials" : "AM",
+              "name" : "Amy",
+              "tier" : "regular"
+            },
+            "dateEpochMillis" : 1776225600000,
+            "domesticShipping" : "0",
+            "feeEntries" : [
+
+            ],
+            "foreignDomesticShipping" : "0",
+            "id" : "pickedUp",
+            "internationalShipping" : "0",
+            "itemCost" : "40",
+            "items" : [
+              {
+                "name" : "Item",
+                "quantity" : 1,
+                "unitPrice" : "0"
+              }
+            ],
+            "mergedSourceIDs" : [
+
+            ],
+            "notes" : "",
+            "orderSource" : "Shop",
+            "paymentMethod" : "Cash",
+            "paymentReceiptStatus" : "pending",
+            "photos" : [
+
+            ],
+            "reconciliationStatus" : "",
+            "status" : "pickedUp"
+          },
+          {
+            "campaignNames" : [
+              "Spring"
+            ],
+            "cardlessDeductionAmount" : "0",
+            "cardlessSupplementAmount" : "0",
+            "categories" : [
+
+            ],
+            "chargedAmount" : "100",
+            "currency" : "TWD",
+            "customer" : {
+              "initials" : "AM",
+              "name" : "Amy",
+              "tier" : "regular"
+            },
+            "dateEpochMillis" : 1776225600000,
+            "domesticShipping" : "0",
+            "feeEntries" : [
+
+            ],
+            "foreignDomesticShipping" : "0",
+            "id" : "cancelled",
+            "internationalShipping" : "0",
+            "itemCost" : "40",
+            "items" : [
+              {
+                "name" : "Item",
+                "quantity" : 1,
+                "unitPrice" : "0"
+              }
+            ],
+            "mergedSourceIDs" : [
+
+            ],
+            "notes" : "",
+            "orderSource" : "Shop",
+            "paymentMethod" : "Cash",
+            "paymentReceiptStatus" : "pending",
+            "photos" : [
+
+            ],
+            "reconciliationStatus" : "",
+            "status" : "cancelled"
+          },
+          {
+            "campaignNames" : [
+              "Spring"
+            ],
+            "cardlessDeductionAmount" : "0",
+            "cardlessSupplementAmount" : "0",
+            "categories" : [
+
+            ],
+            "chargedAmount" : "100",
+            "currency" : "TWD",
+            "customer" : {
+              "initials" : "AM",
+              "name" : "Amy",
+              "tier" : "regular"
+            },
+            "dateEpochMillis" : 1776225600000,
+            "domesticShipping" : "0",
+            "feeEntries" : [
+
+            ],
+            "foreignDomesticShipping" : "0",
+            "id" : "merged",
+            "internationalShipping" : "0",
+            "itemCost" : "40",
+            "items" : [
+              {
+                "name" : "Item",
+                "quantity" : 1,
+                "unitPrice" : "0"
+              }
+            ],
+            "mergedSourceIDs" : [
+
+            ],
+            "notes" : "",
+            "orderSource" : "Shop",
+            "paymentMethod" : "Cash",
+            "paymentReceiptStatus" : "pending",
+            "photos" : [
+
+            ],
+            "reconciliationStatus" : "",
+            "status" : "merged"
+          }
+        ]
+      },
+      "name" : "delivery progress ignores cancelled and merged orders"
+    },
+    {
+      "expected" : {
+        "activeCount" : 0,
+        "arrivedCount" : 0,
+        "deliveryRatio" : 0,
+        "distribution" : [
+          {
+            "customerName" : "Amy",
+            "isFullyReceived" : false,
+            "orderIDs" : [
+              "a",
+              "b"
+            ],
+            "totalAmount" : "3000",
+            "totalQuantity" : 2
+          }
+        ],
+        "margin" : "1",
+        "memberOrderIDs" : [
+          "a",
+          "b"
+        ],
+        "outstandingAmount" : "3000",
+        "profit" : "3000",
+        "receivables" : "3000",
+        "receivedAmount" : "0",
+        "receivedRatio" : 0,
+        "totalCost" : "0",
+        "totalItemQuantity" : 2,
+        "totalRevenue" : "3000"
+      },
+      "input" : {
+        "campaignName" : "Spring",
+        "orders" : [
+          {
+            "campaignNames" : [
+              "Spring"
+            ],
+            "cardlessDeductionAmount" : "0",
+            "cardlessSupplementAmount" : "0",
+            "categories" : [
+
+            ],
+            "chargedAmount" : "1000",
+            "currency" : "TWD",
+            "customer" : {
+              "initials" : "AM",
+              "name" : "Amy",
+              "tier" : "regular"
+            },
+            "dateEpochMillis" : 1776225600000,
+            "domesticShipping" : "0",
+            "feeEntries" : [
+
+            ],
+            "foreignDomesticShipping" : "0",
+            "id" : "a",
+            "internationalShipping" : "0",
+            "itemCost" : "0",
+            "items" : [
+              {
+                "name" : "Item",
+                "quantity" : 1,
+                "unitPrice" : "0"
+              }
+            ],
+            "mergedSourceIDs" : [
+
+            ],
+            "notes" : "",
+            "orderSource" : "Shop",
+            "paymentMethod" : "Cash",
+            "paymentReceiptStatus" : "pending",
+            "photos" : [
+
+            ],
+            "reconciliationStatus" : "",
+            "status" : "merged"
+          },
+          {
+            "campaignNames" : [
+              "Spring"
+            ],
+            "cardlessDeductionAmount" : "0",
+            "cardlessSupplementAmount" : "0",
+            "categories" : [
+
+            ],
+            "chargedAmount" : "2000",
+            "currency" : "TWD",
+            "customer" : {
+              "initials" : "AM",
+              "name" : "Amy",
+              "tier" : "regular"
+            },
+            "dateEpochMillis" : 1776225600000,
+            "domesticShipping" : "0",
+            "feeEntries" : [
+
+            ],
+            "foreignDomesticShipping" : "0",
+            "id" : "b",
+            "internationalShipping" : "0",
+            "itemCost" : "0",
+            "items" : [
+              {
+                "name" : "Item",
+                "quantity" : 1,
+                "unitPrice" : "0"
+              }
+            ],
+            "mergedSourceIDs" : [
+
+            ],
+            "notes" : "",
+            "orderSource" : "Shop",
+            "paymentMethod" : "Cash",
+            "paymentReceiptStatus" : "pending",
+            "photos" : [
+
+            ],
+            "reconciliationStatus" : "",
+            "status" : "merged"
+          },
+          {
+            "campaignNames" : [
+              "Spring"
+            ],
+            "cardlessDeductionAmount" : "0",
+            "cardlessSupplementAmount" : "0",
+            "categories" : [
+
+            ],
+            "chargedAmount" : "3000",
+            "currency" : "TWD",
+            "customer" : {
+              "initials" : "AM",
+              "name" : "Amy",
+              "tier" : "regular"
+            },
+            "dateEpochMillis" : 1776225600000,
+            "domesticShipping" : "0",
+            "feeEntries" : [
+
+            ],
+            "foreignDomesticShipping" : "0",
+            "id" : "m",
+            "internationalShipping" : "0",
+            "itemCost" : "0",
+            "items" : [
+
+            ],
+            "mergedSourceIDs" : [
+              "a",
+              "b"
+            ],
+            "notes" : "",
+            "orderSource" : "Shop",
+            "paymentMethod" : "Cash",
+            "paymentReceiptStatus" : "pending",
+            "photos" : [
+
+            ],
+            "reconciliationStatus" : "",
+            "status" : "confirmed"
+          }
+        ]
+      },
+      "name" : "merged result is not a member"
+    },
+    {
+      "expected" : {
+        "activeCount" : 1,
+        "arrivedCount" : 0,
+        "deliveryRatio" : 0,
+        "distribution" : [
+          {
+            "customerName" : "Amy",
+            "isFullyReceived" : true,
+            "orderIDs" : [
+              "a"
+            ],
+            "totalAmount" : "0",
+            "totalQuantity" : 1
+          }
+        ],
+        "margin" : "0",
+        "memberOrderIDs" : [
+          "a"
+        ],
+        "outstandingAmount" : "0",
+        "profit" : "-50",
+        "receivables" : "0",
+        "receivedAmount" : "0",
+        "receivedRatio" : 0,
+        "totalCost" : "50",
+        "totalItemQuantity" : 1,
+        "totalRevenue" : "0"
+      },
+      "input" : {
+        "campaignName" : "Spring",
+        "orders" : [
+          {
+            "campaignNames" : [
+              "Spring"
+            ],
+            "cardlessDeductionAmount" : "0",
+            "cardlessSupplementAmount" : "0",
+            "categories" : [
+
+            ],
+            "chargedAmount" : "0",
+            "currency" : "TWD",
+            "customer" : {
+              "initials" : "AM",
+              "name" : "Amy",
+              "tier" : "regular"
+            },
+            "dateEpochMillis" : 1776225600000,
+            "domesticShipping" : "0",
+            "feeEntries" : [
+
+            ],
+            "foreignDomesticShipping" : "0",
+            "id" : "a",
+            "internationalShipping" : "0",
+            "itemCost" : "50",
+            "items" : [
+              {
+                "name" : "Item",
+                "quantity" : 1,
+                "unitPrice" : "0"
+              }
+            ],
+            "mergedSourceIDs" : [
+
+            ],
+            "notes" : "",
+            "orderSource" : "Shop",
+            "paymentMethod" : "Cash",
+            "paymentReceiptStatus" : "received",
+            "photos" : [
+
+            ],
+            "reconciliationStatus" : "",
+            "status" : "confirmed"
+          }
+        ]
+      },
+      "name" : "nothing receivable"
+    },
+    {
+      "expected" : {
+        "activeCount" : 1,
+        "arrivedCount" : 0,
+        "deliveryRatio" : 0,
+        "distribution" : [
+          {
+            "customerName" : "Amy",
+            "isFullyReceived" : false,
+            "orderIDs" : [
+              "a"
+            ],
+            "totalAmount" : "900",
+            "totalQuantity" : 0
+          }
+        ],
+        "margin" : "0.4782771084",
+        "memberOrderIDs" : [
+          "a"
+        ],
+        "outstandingAmount" : "900",
+        "profit" : "396.97",
+        "receivables" : "900",
+        "receivedAmount" : "0",
+        "receivedRatio" : 0,
+        "totalCost" : "433.03",
+        "totalItemQuantity" : 0,
+        "totalRevenue" : "830"
+      },
+      "input" : {
+        "campaignName" : "Spring",
+        "orders" : [
+          {
+            "campaignNames" : [
+              "Spring",
+              "Summer"
+            ],
+            "cardlessDeductionAmount" : "100",
+            "cardlessSupplementAmount" : "30",
+            "categories" : [
+
+            ],
+            "chargedAmount" : "900",
+            "currency" : "TWD",
+            "customer" : {
+              "initials" : "AM",
+              "name" : "Amy",
+              "tier" : "regular"
+            },
+            "dateEpochMillis" : 1776225600000,
+            "domesticShipping" : "0",
+            "feeEntries" : [
+              {
+                "calculation" : "rate",
+                "name" : "Fee",
+                "origin" : "other",
+                "rateBase" : "chargedAmount",
+                "rounding" : "unrounded",
+                "value" : "0.0367"
+              }
+            ],
+            "foreignDomesticShipping" : "0",
+            "id" : "a",
+            "internationalShipping" : "0",
+            "itemCost" : "400",
+            "items" : [
+
+            ],
+            "mergedSourceIDs" : [
+
+            ],
+            "notes" : "",
+            "orderSource" : "Shop",
+            "paymentMethod" : "Cash",
+            "paymentReceiptStatus" : "pending",
+            "photos" : [
+
+            ],
+            "reconciliationStatus" : "",
+            "status" : "confirmed"
+          }
+        ]
+      },
+      "name" : "revenue differs from receivables after a cardless deduction"
+    }
+  ],
+  "formatVersion" : 1,
+  "subject" : "campaign-summary"
+}

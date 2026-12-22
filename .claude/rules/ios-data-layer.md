@@ -38,6 +38,8 @@ paths:
 
 ## 跨檔不變式
 
+- **`ParityFixtureTests` 失敗代表財務公式的結果改變，不可直接重錄讓它通過**：`shared/fixtures/parity/` 是兩個平台共用的期望值。
+    - 不是刻意改公式時修正程式；刻意改公式時先取得使用者同意，再於同一個 PR 重錄並列出改變的期望值 (做法見該目錄的 `README.md`)。
 - **五種主檔 (訂單來源、商品類別、付款方式、對帳狀態、費用項目) 以 `@Shared(.lookupCatalog)` 的 `LookupCatalog` 為單一來源**，管理頁 CRUD 依種類分給 `Features/Lookups/` 的管理 Feature；商品類別與對帳狀態共用 `LookupManagementFeature` (只接受窄型別 `LookupManagedKind`，建不出已有自己管理 Feature 的種類)。訂單來源的費用與接受的付款方式隨訂單來源一起讀寫。
     - 目錄以 `LookupService.fetchCatalog` 單次讀取，讀取失敗的種類記在 `LookupCatalogReadResult.failedKinds` 並保留原值；每筆主檔寫入在同一個 `write` 結尾讀出完整目錄並回傳，呼叫端整份採用，`LookupCatalog` 沒有逐項更新函式：記憶體端不重做寫入規則 (撞名合併、旗標合併)，交易內讀不出完整目錄時整筆寫入失敗。
     - 主檔目錄的寫入者只有 `Features/Lookups/` 內的 Feature，其他功能 (含訂單端) 以 `@SharedReader(.lookupCatalog)` 唯讀 (`ServiceOwnershipScanTests` 守門)。主檔目錄先讀再載入訂單、表單新增選項的流程與時點見 `ios-navigation.md`。
@@ -86,10 +88,11 @@ paths:
     - 被現存合併結果列為來源的訂單不計入營收；合併結果刪除後來源恢復計入。不在來源訂單上寫永久標記。
     - 合併結果被取消時，來源維持排除且該筆營收不計；這與刪除後恢復計入是刻意不同的規則。
 - **客戶列的資格取自全部訂單** (成員、initials、tier、最近訂單日期)，金額與筆數取自營收歸屬子集，讓訂單全部取消的客人仍在名單且顯示零元。
-- **成長率的百分比與方向同源**：`DashboardStats.ratio` 與 `InsightsStats.trendRatio` 都以本期減上期的差額除以 `abs(previous)` 計算 (上期為 0 時為 `nil`)，百分比文字與 `BLTrend(delta:)` 的方向都由這個比值的正負決定。
+- **成長率的百分比與方向同源**：`DashboardStats.ratio` 與 `InsightsStats.trendRatio` 都以本期減上期的差額除以 `abs(previous)` 計算，並捨入到小數 10 位 (上期為 0 時為 `nil`)，百分比文字與 `BLTrend(delta:)` 的方向都由這個比值的正負決定。
 
 ## Schema 與遷移
 
+- **KMP 遷移期間不新增 SwiftData 版本，也不改任何保留版本的形狀，target 停在 V19**：匯入、雙寫與寫回都對應 V19 的形狀，改一次就三處都要跟著改。這段期間的新欄位只加在共用資料庫，而且要等它成為主要來源之後。
 - **改 schema 前先 invoke `/swiftdata-schema-migration`**：schema 全定義在 `Core/Persistence/Database/BuyLedgerSchema.swift` (`VersionedSchema` + `BuyLedgerMigrationPlan`)，目前的 floor 與 target 以 `BuyLedgerMigrationPlan.schemas` 為準。
 - **top-level `@Model` 要改形狀時，每個引用它的保留版本 (含 floor) 先各自凍結一份內嵌 shadow，不只上一版**：target 的 `models` 引用 top-level `@Model`，沒改過形狀的型別可由多個版本共用 top-level (各版本引用的是 shadow 還是 top-level 看 `BuyLedgerSchema.swift` 各版本的 `models`；`SchemaShapeGuardTests` 的字面值在兩者形狀相同時一樣，分不出來)；直接改 top-level 會破壞仍引用它的舊版指紋、導致遷移失敗。
     - 凍結後檢查在該版本 context 內執行的遷移程式 (`BuyLedgerMigrationPlan.stages` 的 closure 與 `Core/Persistence/Database/` 的遷移專用 Records)，對該型別的引用改成該版本的 shadow：只用到型別名稱的引用 (`FetchDescriptor<X>`、`X(name:)`) 改形狀後照樣編得過，形狀守門也不檢查這裡。

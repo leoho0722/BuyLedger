@@ -1,0 +1,714 @@
+{
+  "cases" : [
+    {
+      "expected" : {
+        "result" : "0.6666666667"
+      },
+      "input" : {
+        "lhs" : "2",
+        "operation" : "divideToTenPlaces",
+        "rhs" : "3",
+        "rounding" : null
+      },
+      "name" : "divideToTenPlaces 2 and 3"
+    },
+    {
+      "expected" : {
+        "result" : "-0.6666666667"
+      },
+      "input" : {
+        "lhs" : "-2",
+        "operation" : "divideToTenPlaces",
+        "rhs" : "3",
+        "rounding" : null
+      },
+      "name" : "divideToTenPlaces -2 and 3"
+    },
+    {
+      "expected" : {
+        "result" : "0.1666666667"
+      },
+      "input" : {
+        "lhs" : "1",
+        "operation" : "divideToTenPlaces",
+        "rhs" : "6",
+        "rounding" : null
+      },
+      "name" : "divideToTenPlaces 1 and 6"
+    },
+    {
+      "expected" : {
+        "result" : "-0.1666666667"
+      },
+      "input" : {
+        "lhs" : "-1",
+        "operation" : "divideToTenPlaces",
+        "rhs" : "6",
+        "rounding" : null
+      },
+      "name" : "divideToTenPlaces -1 and 6"
+    },
+    {
+      "expected" : {
+        "result" : "0.1062015504"
+      },
+      "input" : {
+        "lhs" : "137",
+        "operation" : "divideToTenPlaces",
+        "rhs" : "1290",
+        "rounding" : null
+      },
+      "name" : "divideToTenPlaces 137 and 1290"
+    },
+    {
+      "expected" : {
+        "result" : "-0.1062015504"
+      },
+      "input" : {
+        "lhs" : "-137",
+        "operation" : "divideToTenPlaces",
+        "rhs" : "1290",
+        "rounding" : null
+      },
+      "name" : "divideToTenPlaces -137 and 1290"
+    },
+    {
+      "expected" : {
+        "result" : "2.3333333333"
+      },
+      "input" : {
+        "lhs" : "7",
+        "operation" : "divideToTenPlaces",
+        "rhs" : "3",
+        "rounding" : null
+      },
+      "name" : "divideToTenPlaces 7 and 3"
+    },
+    {
+      "expected" : {
+        "result" : "0.0333333333"
+      },
+      "input" : {
+        "lhs" : "1",
+        "operation" : "divideToTenPlaces",
+        "rhs" : "30",
+        "rounding" : null
+      },
+      "name" : "divideToTenPlaces 1 and 30"
+    },
+    {
+      "expected" : {
+        "result" : "0.0000000001"
+      },
+      "input" : {
+        "lhs" : "1",
+        "operation" : "divideToTenPlaces",
+        "rhs" : "20000000000",
+        "rounding" : null
+      },
+      "name" : "divideToTenPlaces 1 and 20000000000"
+    },
+    {
+      "expected" : {
+        "result" : "-0.0000000001"
+      },
+      "input" : {
+        "lhs" : "-1",
+        "operation" : "divideToTenPlaces",
+        "rhs" : "20000000000",
+        "rounding" : null
+      },
+      "name" : "divideToTenPlaces -1 and 20000000000"
+    },
+    {
+      "expected" : {
+        "result" : "0.1234567891"
+      },
+      "input" : {
+        "lhs" : "12345678905",
+        "operation" : "divideToTenPlaces",
+        "rhs" : "100000000000",
+        "rounding" : null
+      },
+      "name" : "divideToTenPlaces 12345678905 and 100000000000"
+    },
+    {
+      "expected" : {
+        "result" : "0"
+      },
+      "input" : {
+        "lhs" : "0",
+        "operation" : "divideToTenPlaces",
+        "rhs" : "1290",
+        "rounding" : null
+      },
+      "name" : "divideToTenPlaces 0 and 1290"
+    },
+    {
+      "expected" : {
+        "result" : "1"
+      },
+      "input" : {
+        "lhs" : "1290",
+        "operation" : "divideToTenPlaces",
+        "rhs" : "1290",
+        "rounding" : null
+      },
+      "name" : "divideToTenPlaces 1290 and 1290"
+    },
+    {
+      "expected" : {
+        "result" : "999999999999.0001"
+      },
+      "input" : {
+        "lhs" : "999999999999",
+        "operation" : "add",
+        "rhs" : "0.0001",
+        "rounding" : null
+      },
+      "name" : "add 999999999999 and 0.0001"
+    },
+    {
+      "expected" : {
+        "result" : "0"
+      },
+      "input" : {
+        "lhs" : "-0.1",
+        "operation" : "add",
+        "rhs" : "0.1",
+        "rounding" : null
+      },
+      "name" : "add -0.1 and 0.1"
+    },
+    {
+      "expected" : {
+        "result" : "999999999998.9999"
+      },
+      "input" : {
+        "lhs" : "999999999999",
+        "operation" : "subtract",
+        "rhs" : "0.0001",
+        "rounding" : null
+      },
+      "name" : "subtract 999999999999 and 0.0001"
+    },
+    {
+      "expected" : {
+        "result" : "0.2"
+      },
+      "input" : {
+        "lhs" : "0.3",
+        "operation" : "subtract",
+        "rhs" : "0.1",
+        "rounding" : null
+      },
+      "name" : "subtract 0.3 and 0.1"
+    },
+    {
+      "expected" : {
+        "result" : "36699999999.99999633"
+      },
+      "input" : {
+        "lhs" : "999999999999.9999",
+        "operation" : "multiply",
+        "rhs" : "0.0367",
+        "rounding" : null
+      },
+      "name" : "multiply 999999999999.9999 and 0.0367"
+    },
+    {
+      "expected" : {
+        "result" : "0.00000001"
+      },
+      "input" : {
+        "lhs" : "0.0001",
+        "operation" : "multiply",
+        "rhs" : "0.0001",
+        "rounding" : null
+      },
+      "name" : "multiply 0.0001 and 0.0001"
+    },
+    {
+      "expected" : {
+        "result" : "-1.21"
+      },
+      "input" : {
+        "lhs" : "-1.1",
+        "operation" : "multiply",
+        "rhs" : "1.1",
+        "rounding" : null
+      },
+      "name" : "multiply -1.1 and 1.1"
+    },
+    {
+      "expected" : {
+        "result" : "3.67"
+      },
+      "input" : {
+        "lhs" : "3.665",
+        "operation" : "roundPercentage",
+        "rhs" : null,
+        "rounding" : null
+      },
+      "name" : "roundPercentage 3.665"
+    },
+    {
+      "expected" : {
+        "result" : "3.66"
+      },
+      "input" : {
+        "lhs" : "3.6649",
+        "operation" : "roundPercentage",
+        "rhs" : null,
+        "rounding" : null
+      },
+      "name" : "roundPercentage 3.6649"
+    },
+    {
+      "expected" : {
+        "result" : "3.68"
+      },
+      "input" : {
+        "lhs" : "3.675",
+        "operation" : "roundPercentage",
+        "rhs" : null,
+        "rounding" : null
+      },
+      "name" : "roundPercentage 3.675"
+    },
+    {
+      "expected" : {
+        "result" : "5"
+      },
+      "input" : {
+        "lhs" : "4.995",
+        "operation" : "roundPercentage",
+        "rhs" : null,
+        "rounding" : null
+      },
+      "name" : "roundPercentage 4.995"
+    },
+    {
+      "expected" : {
+        "result" : "0.01"
+      },
+      "input" : {
+        "lhs" : "0.005",
+        "operation" : "roundPercentage",
+        "rhs" : null,
+        "rounding" : null
+      },
+      "name" : "roundPercentage 0.005"
+    },
+    {
+      "expected" : {
+        "result" : "0"
+      },
+      "input" : {
+        "lhs" : "0.0049",
+        "operation" : "roundPercentage",
+        "rhs" : null,
+        "rounding" : null
+      },
+      "name" : "roundPercentage 0.0049"
+    },
+    {
+      "expected" : {
+        "result" : "100"
+      },
+      "input" : {
+        "lhs" : "100",
+        "operation" : "roundPercentage",
+        "rhs" : null,
+        "rounding" : null
+      },
+      "name" : "roundPercentage 100"
+    },
+    {
+      "expected" : {
+        "result" : "125.5"
+      },
+      "input" : {
+        "lhs" : "125.5",
+        "operation" : "roundAmount",
+        "rhs" : null,
+        "rounding" : "unrounded"
+      },
+      "name" : "roundAmount 125.5 unrounded"
+    },
+    {
+      "expected" : {
+        "result" : "126"
+      },
+      "input" : {
+        "lhs" : "125.5",
+        "operation" : "roundAmount",
+        "rhs" : null,
+        "rounding" : "roundUp"
+      },
+      "name" : "roundAmount 125.5 roundUp"
+    },
+    {
+      "expected" : {
+        "result" : "126"
+      },
+      "input" : {
+        "lhs" : "125.5",
+        "operation" : "roundAmount",
+        "rhs" : null,
+        "rounding" : "roundHalfUp"
+      },
+      "name" : "roundAmount 125.5 roundHalfUp"
+    },
+    {
+      "expected" : {
+        "result" : "125"
+      },
+      "input" : {
+        "lhs" : "125.5",
+        "operation" : "roundAmount",
+        "rhs" : null,
+        "rounding" : "roundDown"
+      },
+      "name" : "roundAmount 125.5 roundDown"
+    },
+    {
+      "expected" : {
+        "result" : "-125.5"
+      },
+      "input" : {
+        "lhs" : "-125.5",
+        "operation" : "roundAmount",
+        "rhs" : null,
+        "rounding" : "unrounded"
+      },
+      "name" : "roundAmount -125.5 unrounded"
+    },
+    {
+      "expected" : {
+        "result" : "-125"
+      },
+      "input" : {
+        "lhs" : "-125.5",
+        "operation" : "roundAmount",
+        "rhs" : null,
+        "rounding" : "roundUp"
+      },
+      "name" : "roundAmount -125.5 roundUp"
+    },
+    {
+      "expected" : {
+        "result" : "-126"
+      },
+      "input" : {
+        "lhs" : "-125.5",
+        "operation" : "roundAmount",
+        "rhs" : null,
+        "rounding" : "roundHalfUp"
+      },
+      "name" : "roundAmount -125.5 roundHalfUp"
+    },
+    {
+      "expected" : {
+        "result" : "-126"
+      },
+      "input" : {
+        "lhs" : "-125.5",
+        "operation" : "roundAmount",
+        "rhs" : null,
+        "rounding" : "roundDown"
+      },
+      "name" : "roundAmount -125.5 roundDown"
+    },
+    {
+      "expected" : {
+        "result" : "126.5"
+      },
+      "input" : {
+        "lhs" : "126.5",
+        "operation" : "roundAmount",
+        "rhs" : null,
+        "rounding" : "unrounded"
+      },
+      "name" : "roundAmount 126.5 unrounded"
+    },
+    {
+      "expected" : {
+        "result" : "127"
+      },
+      "input" : {
+        "lhs" : "126.5",
+        "operation" : "roundAmount",
+        "rhs" : null,
+        "rounding" : "roundUp"
+      },
+      "name" : "roundAmount 126.5 roundUp"
+    },
+    {
+      "expected" : {
+        "result" : "127"
+      },
+      "input" : {
+        "lhs" : "126.5",
+        "operation" : "roundAmount",
+        "rhs" : null,
+        "rounding" : "roundHalfUp"
+      },
+      "name" : "roundAmount 126.5 roundHalfUp"
+    },
+    {
+      "expected" : {
+        "result" : "126"
+      },
+      "input" : {
+        "lhs" : "126.5",
+        "operation" : "roundAmount",
+        "rhs" : null,
+        "rounding" : "roundDown"
+      },
+      "name" : "roundAmount 126.5 roundDown"
+    },
+    {
+      "expected" : {
+        "result" : "125.0001"
+      },
+      "input" : {
+        "lhs" : "125.0001",
+        "operation" : "roundAmount",
+        "rhs" : null,
+        "rounding" : "unrounded"
+      },
+      "name" : "roundAmount 125.0001 unrounded"
+    },
+    {
+      "expected" : {
+        "result" : "126"
+      },
+      "input" : {
+        "lhs" : "125.0001",
+        "operation" : "roundAmount",
+        "rhs" : null,
+        "rounding" : "roundUp"
+      },
+      "name" : "roundAmount 125.0001 roundUp"
+    },
+    {
+      "expected" : {
+        "result" : "125"
+      },
+      "input" : {
+        "lhs" : "125.0001",
+        "operation" : "roundAmount",
+        "rhs" : null,
+        "rounding" : "roundHalfUp"
+      },
+      "name" : "roundAmount 125.0001 roundHalfUp"
+    },
+    {
+      "expected" : {
+        "result" : "125"
+      },
+      "input" : {
+        "lhs" : "125.0001",
+        "operation" : "roundAmount",
+        "rhs" : null,
+        "rounding" : "roundDown"
+      },
+      "name" : "roundAmount 125.0001 roundDown"
+    },
+    {
+      "expected" : {
+        "result" : "-125.0001"
+      },
+      "input" : {
+        "lhs" : "-125.0001",
+        "operation" : "roundAmount",
+        "rhs" : null,
+        "rounding" : "unrounded"
+      },
+      "name" : "roundAmount -125.0001 unrounded"
+    },
+    {
+      "expected" : {
+        "result" : "-125"
+      },
+      "input" : {
+        "lhs" : "-125.0001",
+        "operation" : "roundAmount",
+        "rhs" : null,
+        "rounding" : "roundUp"
+      },
+      "name" : "roundAmount -125.0001 roundUp"
+    },
+    {
+      "expected" : {
+        "result" : "-125"
+      },
+      "input" : {
+        "lhs" : "-125.0001",
+        "operation" : "roundAmount",
+        "rhs" : null,
+        "rounding" : "roundHalfUp"
+      },
+      "name" : "roundAmount -125.0001 roundHalfUp"
+    },
+    {
+      "expected" : {
+        "result" : "-126"
+      },
+      "input" : {
+        "lhs" : "-125.0001",
+        "operation" : "roundAmount",
+        "rhs" : null,
+        "rounding" : "roundDown"
+      },
+      "name" : "roundAmount -125.0001 roundDown"
+    },
+    {
+      "expected" : {
+        "result" : "0.4999"
+      },
+      "input" : {
+        "lhs" : "0.4999",
+        "operation" : "roundAmount",
+        "rhs" : null,
+        "rounding" : "unrounded"
+      },
+      "name" : "roundAmount 0.4999 unrounded"
+    },
+    {
+      "expected" : {
+        "result" : "1"
+      },
+      "input" : {
+        "lhs" : "0.4999",
+        "operation" : "roundAmount",
+        "rhs" : null,
+        "rounding" : "roundUp"
+      },
+      "name" : "roundAmount 0.4999 roundUp"
+    },
+    {
+      "expected" : {
+        "result" : "0"
+      },
+      "input" : {
+        "lhs" : "0.4999",
+        "operation" : "roundAmount",
+        "rhs" : null,
+        "rounding" : "roundHalfUp"
+      },
+      "name" : "roundAmount 0.4999 roundHalfUp"
+    },
+    {
+      "expected" : {
+        "result" : "0"
+      },
+      "input" : {
+        "lhs" : "0.4999",
+        "operation" : "roundAmount",
+        "rhs" : null,
+        "rounding" : "roundDown"
+      },
+      "name" : "roundAmount 0.4999 roundDown"
+    },
+    {
+      "expected" : {
+        "result" : "999999999999.5"
+      },
+      "input" : {
+        "lhs" : "999999999999.5",
+        "operation" : "roundAmount",
+        "rhs" : null,
+        "rounding" : "unrounded"
+      },
+      "name" : "roundAmount 999999999999.5 unrounded"
+    },
+    {
+      "expected" : {
+        "result" : "1000000000000"
+      },
+      "input" : {
+        "lhs" : "999999999999.5",
+        "operation" : "roundAmount",
+        "rhs" : null,
+        "rounding" : "roundUp"
+      },
+      "name" : "roundAmount 999999999999.5 roundUp"
+    },
+    {
+      "expected" : {
+        "result" : "1000000000000"
+      },
+      "input" : {
+        "lhs" : "999999999999.5",
+        "operation" : "roundAmount",
+        "rhs" : null,
+        "rounding" : "roundHalfUp"
+      },
+      "name" : "roundAmount 999999999999.5 roundHalfUp"
+    },
+    {
+      "expected" : {
+        "result" : "999999999999"
+      },
+      "input" : {
+        "lhs" : "999999999999.5",
+        "operation" : "roundAmount",
+        "rhs" : null,
+        "rounding" : "roundDown"
+      },
+      "name" : "roundAmount 999999999999.5 roundDown"
+    },
+    {
+      "expected" : {
+        "result" : "125"
+      },
+      "input" : {
+        "lhs" : "125",
+        "operation" : "roundAmount",
+        "rhs" : null,
+        "rounding" : "unrounded"
+      },
+      "name" : "roundAmount 125 unrounded"
+    },
+    {
+      "expected" : {
+        "result" : "125"
+      },
+      "input" : {
+        "lhs" : "125",
+        "operation" : "roundAmount",
+        "rhs" : null,
+        "rounding" : "roundUp"
+      },
+      "name" : "roundAmount 125 roundUp"
+    },
+    {
+      "expected" : {
+        "result" : "125"
+      },
+      "input" : {
+        "lhs" : "125",
+        "operation" : "roundAmount",
+        "rhs" : null,
+        "rounding" : "roundHalfUp"
+      },
+      "name" : "roundAmount 125 roundHalfUp"
+    },
+    {
+      "expected" : {
+        "result" : "125"
+      },
+      "input" : {
+        "lhs" : "125",
+        "operation" : "roundAmount",
+        "rhs" : null,
+        "rounding" : "roundDown"
+      },
+      "name" : "roundAmount 125 roundDown"
+    }
+  ],
+  "formatVersion" : 1,
+  "subject" : "decimal-arithmetic"
+}
