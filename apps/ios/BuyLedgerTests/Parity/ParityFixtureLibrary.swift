@@ -74,6 +74,7 @@ private extension ParityFixtureLibrary {
     ///
     /// - Parameter subject: 要錄製的主題
     /// - Throws: 無法計算或寫入時拋出錯誤
+    /// - Note: ASCII 以外的字元寫成小寫十六進位的跳脫 (`\u3000`)，肉眼才看得出全形空白這類不可見的字元
     func record<Subject: ParitySubjectProtocol>(_ subject: Subject) throws(ParityFixtureError) {
         typealias Fixture = ParityFixture<Subject.Input, Subject.Expected>
         var cases: [Fixture.Case] = []
@@ -91,7 +92,17 @@ private extension ParityFixtureLibrary {
             subject: subject.name,
             cases: cases
         )
-        let data = try encode(fixture, subject: subject) + Data("\n".utf8)
+        let encoded = try String(decoding: encode(fixture, subject: subject), as: UTF8.self)
+        // 結構字元都是 ASCII，逐個 UTF-16 單元改寫不會動到結構；補充平面的字元自然成為代理對
+        var text = ""
+        for unit in encoded.utf16 {
+            if let scalar = Unicode.Scalar(unit), scalar.isASCII {
+                text.unicodeScalars.append(scalar)
+            } else {
+                text += String(format: "\\u%04x", UInt32(unit))
+            }
+        }
+        let data = Data((text + "\n").utf8)
         do {
             try FileManager.default.createDirectory(
                 at: directory,

@@ -145,6 +145,17 @@ extension CustomerRowsParity: ParitySubjectProtocol {
                 ])
             ),
             ParityCase(
+                name: "costs do not reduce the total spent",
+                input: Input(orders: [
+                    ParityOrder(
+                        id: "a",
+                        itemCost: 400,
+                        domesticShipping: 60,
+                        chargedAmount: 900
+                    ),
+                ])
+            ),
+            ParityCase(
                 name: "customer names are not trimmed",
                 input: Input(orders: [
                     order("a", "Amy", charged: 300),

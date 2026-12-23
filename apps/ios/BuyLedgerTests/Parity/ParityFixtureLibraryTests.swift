@@ -201,6 +201,53 @@ struct ParityFixtureLibraryTests {
         #expect(actualError == expectedError)
         #expect(!FileManager.default.fileExists(atPath: library.fileURL(of: subject).path()))
     }
+
+    /// 驗證錄製時把 ASCII 以外的字元寫成小寫十六進位的跳脫，補充平面的字元寫成代理對，檔案全是 ASCII
+    ///
+    /// - Throws: 錄製、比對或讀取檔案失敗時拋出錯誤
+    @Test
+    func check_備註與結果含非ASCII字元_檔案寫成跳脫且比對通過() throws {
+        // Given
+        let subject = NotesSubject()
+        let url = library(isRecording: false).fileURL(of: subject)
+
+        // When
+        try library(isRecording: true).check(subject)
+        try library(isRecording: false).check(subject)
+
+        // Then
+        let text = try String(contentsOf: url, encoding: .utf8)
+        let isASCII = text.allSatisfy(\.isASCII)
+        #expect(isASCII)
+        #expect(text.contains(#""echoed" : "a\u3000b""#))
+        #expect(text.contains(#""symbol" : "\ud83d\ude00""#))
+    }
+
+    /// 驗證對照檔內是原字元而不是跳脫時，仍以解析後的內容比對通過
+    ///
+    /// - Throws: 錄製、讀取或改寫對照檔失敗時拋出錯誤
+    @Test
+    func check_對照檔內是原字元_以解析後的內容比對通過() throws {
+        // Given
+        let subject = NotesSubject()
+        try library(isRecording: true).check(subject)
+        let url = library(isRecording: false).fileURL(of: subject)
+        let edited = try String(contentsOf: url, encoding: .utf8)
+            .replacing(#"\u3000"#, with: "\u{3000}")
+        try Data(edited.utf8).write(to: url)
+        var actualError: ParityFixtureError?
+
+        // When
+        do throws(ParityFixtureError) {
+            try library(isRecording: false).check(subject)
+        } catch {
+            actualError = error
+        }
+
+        // Then
+        #expect(edited.contains("\u{3000}"))
+        #expect(actualError == nil)
+    }
 }
 
 // MARK: - Nested Types
@@ -255,6 +302,43 @@ private extension ParityFixtureLibraryTests {
         /// - Returns: 乘上倍數的數值
         func evaluate(_ input: Input) -> Expected {
             Expected(doubled: CanonicalDecimal(input.amount.value * multiplier), missing: nil)
+        }
+    }
+
+    /// 備註含全形空白、結果含補充平面字元的樣本主題
+    struct NotesSubject: ParitySubjectProtocol {
+
+        /// 主題名稱
+        let name = "notes"
+
+        /// 樣本輸入
+        struct Input: Codable {
+
+            /// 含全形空白的備註
+            var notes: String
+        }
+
+        /// 樣本結果
+        struct Expected: Codable {
+
+            /// 原樣回傳的備註
+            var echoed: String
+
+            /// 補充平面的字元，寫成兩個跳脫的代理對
+            var symbol: String
+        }
+
+        /// 只有一個案例，備註的中間有全形空白
+        var cases: [ParityCase<Input>] {
+            [ParityCase(name: "ideographic space", input: Input(notes: "a\u{3000}b"))]
+        }
+
+        /// 原樣回傳備註，並附上一個補充平面的字元
+        ///
+        /// - Parameter input: 樣本輸入
+        /// - Returns: 備註與補充平面的字元
+        func evaluate(_ input: Input) -> Expected {
+            Expected(echoed: input.notes, symbol: "\u{1F600}")
         }
     }
 }

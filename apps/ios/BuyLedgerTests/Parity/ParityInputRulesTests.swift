@@ -69,9 +69,64 @@ struct ParityInputRulesTests {
         // Then
         #expect(violations == [
             "customerName「小明」含英數與空白以外的字元",
-            "notes「備註」含 ASCII 以外的字元",
+            "notes「備註」含 ASCII 與全形空白以外的字元",
             "orderSource「Shop-1」含英數與空白以外的字元",
             "只差大小寫的名稱：Tea、tea",
+        ])
+    }
+
+    /// 驗證備註含半形空格、Tab、換行與全形空白，對帳狀態頭尾只有半形空格時沒有違反
+    @Test
+    func violations_備註含各種空白_沒有違反() {
+        // Given
+        let input = ParityJSON.object([
+            "notes": .string("\u{3000} first\t\n\u{3000}"),
+            "reconciliationStatus": .string(" Checked "),
+        ])
+
+        // When
+        let violations = ParityInputRules.violations(in: input)
+
+        // Then
+        #expect(violations.isEmpty)
+    }
+
+    /// 驗證備註含全形空白以外的非 ASCII 字元時列為違反，訊息說明全形空白可以使用
+    @Test
+    func violations_備註含全形空白以外的非ASCII字元_逐項列出() {
+        // Given
+        let input = ParityJSON.object([
+            "notes": .array([.string("備註\u{3000}"), .string("\u{FF21}")]),
+        ])
+
+        // When
+        let violations = ParityInputRules.violations(in: input)
+
+        // Then
+        #expect(violations == [
+            "notes「備註\u{3000}」含 ASCII 與全形空白以外的字元",
+            "notes「\u{FF21}」含 ASCII 與全形空白以外的字元",
+        ])
+    }
+
+    /// 驗證全形空白出現在備註以外的識別欄位或名稱欄位時列為違反
+    @Test
+    func violations_全形空白出現在備註以外的欄位_逐項列出() {
+        // Given
+        let input = ParityJSON.object([
+            "id": .string("a\u{3000}"),
+            "reconciliationStatus": .string("Done\u{3000}"),
+            "customerName": .string("Amy\t"),
+        ])
+
+        // When
+        let violations = ParityInputRules.violations(in: input)
+
+        // Then
+        #expect(violations == [
+            "customerName「Amy\t」含英數與空白以外的字元",
+            "id「a\u{3000}」含 ASCII 以外的字元",
+            "reconciliationStatus「Done\u{3000}」含英數與空白以外的字元",
         ])
     }
 }
