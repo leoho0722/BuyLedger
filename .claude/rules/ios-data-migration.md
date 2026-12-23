@@ -1,0 +1,21 @@
+---
+paths:
+  - "apps/ios/BuyLedger/Core/Migration/**"
+  - "apps/ios/BuyLedger/Core/SharedBridge/**"
+  - "apps/ios/BuyLedger/App/Migration/**"
+  - "apps/ios/BuyLedger/App/AppLaunchConfigurator.swift"
+  - "apps/ios/BuyLedger/Features/Settings/Presentation/MigrationStatus/**"
+  - "apps/ios/BuyLedgerTests/Core/Migration/**"
+---
+
+# iOS 資料遷移 (SwiftData → 共用資料庫)
+
+- **匯入、比對與重試只讀 SwiftData，不得寫入它的檔案**：SwiftData 仍是主要來源，匯入中途失敗或結果有誤時，帳本必須和匯入前相同；讀取一律經 `buyLedgerDatabase.read`。
+- **`MigrationEngine`、`MigrationStateStore` 與 `MigrationAssembly` 每個行程只建立一個** (`MigrationOwnershipScanTests` 守門)：引擎有兩個就會同時改同一批檔案，狀態檔有兩份記憶體副本就會互相蓋掉。
+- **遷移狀態檔與序號檔只經 `MigrationStateStore` 的方法更新欄位，不整份覆寫**：檔案內不認得的欄位要保留，回退到舊版 App 時才不會刪掉新版寫入的內容。
+  - 2.7.0 仍是回退目標時 `schemaVersion` 維持 1，只能新增欄位，不改既有欄位的名稱與意義：版本較新的狀態檔，2.7.0 會拒絕使用。
+  - 檔案存在但讀不出內容時不推斷也不改寫：裡面可能記著共用資料庫是主要來源。
+- **會影響「要不要再試一次」的次數，在開始之前就寫進狀態檔**：匯入讓 App 終止時，之後才寫的次數不會留下，每次啟動都會重做。
+- **測試專用的分支不寫在正式路徑**：略過冷備份只能用 `LegacyStoreSource.inMemory`，它只存在於 Debug build。
+- **遷移的遠端紀錄只送 `MigrationImportSummary` 的欄位**，不加入名稱、備註、金額、訂單編號與檔案路徑：遙測會離開裝置。
+- **新增問題代碼時同步加進 `MigrationIssueKind`** (`MigrationIssueKindTests` 對照 Kotlin 的代碼)：漏加時狀態頁只會顯示「其他問題」。

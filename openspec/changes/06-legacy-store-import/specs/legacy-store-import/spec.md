@@ -82,7 +82,7 @@ Before the first import on a device, the app SHALL copy the SwiftData store with
 
 ### Requirement: Anomalies are recorded and handled by fixed rules
 
-Before writing, the import SHALL scan the exported snapshot and record each anomaly as a migration issue with a code, the entity and an identifier or position, and without names, notes or amounts. The import SHALL abort on duplicate order identifiers, duplicate campaign identifiers, campaigns that share a name, reference data records with exactly the same name, enumeration raw values without a current case, amounts that cannot be converted to canonical decimal strings, and any constraint violation while writing. The import SHALL NOT merge records. Reference data names that differ only in letter case, orders that refer to a reference data name that does not exist, campaigns with more than one reminder link, and names that are canonically equivalent in Unicode but differ in bytes SHALL be imported unchanged and recorded. The scan SHALL compare names byte by byte, and SHALL report a reference that differs from an existing name only in its Unicode form as a mixed form and not as a missing reference.
+Before writing, the import SHALL scan the exported snapshot and record each anomaly as a migration issue with a code, the entity and an identifier or position, and without names, notes or amounts. The import SHALL abort on duplicate order identifiers, duplicate campaign identifiers, campaigns that share a name, reference data records with exactly the same name, enumeration raw values without a current case, amounts that cannot be converted to canonical decimal strings, and any constraint violation while writing. The import SHALL NOT merge records. Reference data names that differ only in letter case, orders that refer to a reference data name that does not exist, campaigns with more than one reminder link, and names that are canonically equivalent in Unicode but differ in bytes SHALL be imported unchanged and recorded. The scan SHALL compare names byte by byte, and SHALL report a reference that differs from an existing name only in its Unicode form as a mixed form and not as a missing reference. The order status and the customer tier are decoded by SwiftData while the snapshot is read, so the scan does not cover unknown raw values in these two fields.
 
 ##### Example: anomaly codes and handling
 
@@ -145,6 +145,8 @@ The import SHALL export one snapshot of the SwiftData store in a single read, an
 
 When the shared database has no import completion marker, the app SHALL clear the ledger tables through the single clearing entry point before importing again, SHALL keep the existing photo files, the migration metadata and the migration issues, and SHALL reuse photo files whose hash is already present. A checksum mismatch, an aborting anomaly or an import error SHALL count as a failure in the migration metadata, and an attempt interrupted by process termination SHALL NOT count. After three consecutive failures, the app SHALL stop retrying automatically until the user starts a new check from the migration status screen, which resets the count.
 
+The app SHALL record the start of every attempt in the migration state before the attempt begins and SHALL clear that record when the attempt ends with any result. When the start cannot be recorded, the attempt SHALL NOT begin. After five consecutive attempts that started and did not end, the app SHALL stop retrying automatically until the user starts a new check from the migration status screen, which resets this count as well. This count SHALL be separate from the failure count.
+
 #### Scenario: The app is terminated during the import
 
 - **GIVEN** the app was terminated after the photo files were written and before the completion marker
@@ -157,6 +159,12 @@ When the shared database has no import completion marker, the app SHALL clear th
 - **WHEN** the app launches
 - **THEN** no import starts until the user taps the re-check action
 
+#### Scenario: Repeated interruptions stop automatic retries
+
+- **GIVEN** five consecutive attempts started and were terminated before they ended
+- **WHEN** the app launches
+- **THEN** no import starts, the state is needs attention, and a re-check runs one import and resets the count when it ends
+
 #### Scenario: The failure count survives clearing the ledger
 
 - **GIVEN** two consecutive failures were recorded
@@ -165,7 +173,7 @@ When the shared database has no import completion marker, the app SHALL clear th
 
 ### Requirement: The primary-store marker is kept outside the shared database
 
-The app SHALL keep the migration state, including which store is primary, whether the shared database holds data that has not been landed in SwiftData, the build that last wrote the state and an unfinished move of the shared database, in `Application Support/BuyLedger-migration-state.json`, outside the shared database directory. The write sequences SHALL be kept in a separate file, `Application Support/BuyLedger-migration-sequence.json`. One synchronous owner SHALL read and write both files and SHALL offer only updates of single fields. Every write of these files SHALL be atomic, and both files SHALL be included in device backup. Fields that the build does not know SHALL be kept unchanged when a file is written. When the state file has a schema version higher than the build knows, the app SHALL NOT rewrite it and SHALL NOT import. While 2.7.0 is a rollback target, the schema version SHALL stay 1. When the state file is absent or cannot be parsed, the app SHALL treat the shared database as primary if its migration metadata records a primary switch without a later landing, or if its file exists but cannot be opened, and SHALL otherwise treat the device as never switched. When the state file is absent or cannot be parsed while the shared database opens, the app SHALL record a `migrationStateMissing` issue. A build that uses SwiftData as its primary store SHALL write SwiftData as the primary store at launch only when the state records SwiftData as primary or records nothing, and SHALL NOT overwrite a state that records the shared database as primary.
+The app SHALL keep the migration state, including which store is primary, whether the shared database holds data that has not been landed in SwiftData, the build that last wrote the state, an unfinished move of the shared database and the number of consecutive import attempts that did not end, in `Application Support/BuyLedger-migration-state.json`, outside the shared database directory. The write sequences SHALL be kept in a separate file, `Application Support/BuyLedger-migration-sequence.json`. One synchronous owner SHALL read and write both files and SHALL offer only updates of single fields. Every write of these files SHALL be atomic, a write of the state file that cannot be synchronized to storage SHALL restore the previous content and SHALL be reported as failed, and both files SHALL be included in device backup. Fields that the build does not know SHALL be kept unchanged when a file is written. When the state file has a schema version higher than the build knows, the app SHALL NOT rewrite it and SHALL NOT import. While 2.7.0 is a rollback target, the schema version SHALL stay 1. When the state file is absent or cannot be parsed, the app SHALL treat the shared database as primary if its migration metadata records a primary switch without a later landing, or if its file exists but cannot be opened, and SHALL otherwise treat the device as never switched. When the state file is absent or cannot be parsed while the shared database opens, the app SHALL record a `migrationStateMissing` issue before it writes the inferred state. When the state file exists but cannot be read, the app SHALL NOT infer a state, SHALL NOT rewrite the file and SHALL NOT import, and SHALL read the file again when the user starts a new check. A build that uses SwiftData as its primary store SHALL write SwiftData as the primary store at launch only when the state records SwiftData as primary or records nothing, and SHALL NOT overwrite a state that records the shared database as primary.
 
 #### Scenario: The state file is missing after a switch
 
@@ -209,9 +217,15 @@ The app SHALL keep the migration state, including which store is primary, whethe
 - **WHEN** a write of a new state fails before it completes
 - **THEN** the file still holds the previous state
 
+#### Scenario: The state file exists but cannot be read
+
+- **GIVEN** a migration state file that exists and cannot be read
+- **WHEN** the app launches
+- **THEN** no import starts, the file is not rewritten, and the state is needs attention until a re-check can read the file
+
 ### Requirement: The shared database is cleared or moved aside only through one entry point
 
-The shared module SHALL provide one reset entry point with two modes. Clearing SHALL empty the ledger tables and remove the import completion marker in one transaction, and SHALL keep the other migration metadata, the migration issues and the photo files. Moving aside SHALL first record the name of the target directory and SwiftData as the primary store in the migration state in one atomic write, then close the database, rename the whole shared database directory, including the database, its write-ahead log and the photo directory, to that name, create a new empty database, copy the migration issues and the migration metadata other than the import completion marker, any other marker that records the shared database as filled, and the switch and landing records, and finally remove the unfinished move from the migration state. When the app launches with an unfinished move, it SHALL finish the move before the root screen appears, and repeating any step SHALL give the same result. When the move cannot be finished, the app SHALL show the normal interface with SwiftData as the primary store and the needs attention state, and SHALL try again at the next launch. Moving aside SHALL be used only before the root screen appears or before the shared database has been opened: after the user confirms it on a blocking screen, or when SwiftData is the primary store and the shared database file cannot be opened. When three moved-aside directories already exist, the app SHALL NOT move another one aside automatically and SHALL show the needs attention state. Clearing SHALL be refused when the migration metadata records a primary switch without a later landing, and the migration engine SHALL NOT clear a shared database whose data has not been landed. No other component SHALL delete or rename shared database files, and a moved-aside directory SHALL NOT be deleted automatically before the legacy store is retired.
+The shared module SHALL provide one reset entry point with two modes. Clearing SHALL empty the ledger tables and remove the import completion marker in one transaction, and SHALL keep the other migration metadata, the migration issues and the photo files. Moving aside SHALL first record the name of the target directory and SwiftData as the primary store in the migration state in one atomic write, then close the database, rename the whole shared database directory, including the database, its write-ahead log and the photo directory, to that name, create a new empty database, copy the migration issues and the migration metadata other than the import completion marker, any other marker that records the shared database as filled, and the switch and landing records, and finally remove the unfinished move from the migration state. When the app launches with an unfinished move, it SHALL finish the move before the root screen appears, and repeating any step SHALL give the same result. When the move cannot be finished, the app SHALL show the normal interface with SwiftData as the primary store and the needs attention state, and SHALL try again at the next launch. Moving aside SHALL be used only before the root screen appears or before the shared database has been opened: after the user confirms it on a blocking screen, or when SwiftData is the primary store and the shared database file cannot be opened. When three moved-aside directories already exist, the app SHALL NOT move another one aside automatically and SHALL show the needs attention state. When the user starts a new check while the shared database is open but its migration records cannot be read, the app SHALL only record the move in the migration state, and the next launch SHALL finish it regardless of the number of moved-aside directories. Clearing SHALL be refused when the migration metadata records a primary switch without a later landing, and the migration engine SHALL NOT clear a shared database whose data has not been landed. No other component SHALL delete or rename shared database files, and a moved-aside directory SHALL NOT be deleted automatically before the legacy store is retired.
 
 #### Scenario: Moving the shared database aside
 
@@ -243,9 +257,15 @@ The shared module SHALL provide one reset entry point with two modes. Clearing S
 - **WHEN** the app launches
 - **THEN** the shared database directory is moved aside before the root screen appears, a new database is created, and the import runs afterwards
 
+#### Scenario: Re-check with an open but unreadable shared database
+
+- **GIVEN** three moved-aside directories and a shared database that opens but whose migration records cannot be read
+- **WHEN** the user taps the re-check action and then launches the app again
+- **THEN** the re-check moves nothing, the next launch moves the shared database aside before the root screen appears, and the import runs afterwards
+
 ### Requirement: Migration operations run one at a time through a migration engine
 
-The app SHALL route every migration operation, including the import and the re-check, through one migration engine that owns the migration mode. The engine SHALL run one operation at a time, SHALL queue later requests in the order they were sent, and SHALL keep at most one queued request of each kind. The status screen and the app launch SHALL only send requests to the engine.
+The app SHALL route every migration operation, including the import and the re-check, through one migration engine that owns the migration mode. The engine SHALL run one operation at a time, SHALL queue later requests in the order they were sent, and SHALL keep at most one queued request of each kind. The engine SHALL accept the automatic import request once per launch, and SHALL NOT limit re-checks. The status screen and the app launch SHALL only send requests to the engine.
 
 #### Scenario: Re-check during an import
 
@@ -258,3 +278,9 @@ The app SHALL route every migration operation, including the import and the re-c
 - **GIVEN** an import in progress
 - **WHEN** two requests of different kinds are sent
 - **THEN** they run one after the other in the order they were sent
+
+#### Scenario: A second window requests the import
+
+- **GIVEN** an automatic import that ended in this launch
+- **WHEN** a second window requests the import again
+- **THEN** no second import runs, and a re-check still runs

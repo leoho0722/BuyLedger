@@ -56,27 +56,30 @@
 - 兩個檔案都放在 `Application Support/`，在共用資料庫目錄 `BuyLedger-shared/` 之外，納入裝置備份，寫入一律以原子寫入 (`Data.write(options: .atomic)`) 完成：
   - `BuyLedger-migration-state.json`：決定哪一邊是主要來源，只在切換、落地、移開、退役時改寫。
   - `BuyLedger-migration-sequence.json`：`07` 起每次寫入要改兩次的 `writeIntentSequence` 與 `secondaryAppliedSequence`。分開存放讓高頻的改寫不會碰到主要來源標記。
-- `MigrationStateStore` (`Core/Migration/State/`) 是兩個檔案的單一擁有者：同步的 `final class`，內部狀態以 `Synchronization.Mutex` 保護 (不需要 `@unchecked Sendable`)，啟動時讀一次，之後以記憶體的副本為準。只提供欄位級的更新函式 (例如「記錄切換」、「記錄落地」、「開始移開」、「完成移開」、「寫入意圖序號」)，呼叫端拿不到可以整份覆寫的介面；寫檔失敗時記憶體的副本也不變並回傳失敗。
+- `MigrationStateStore` (`Core/Migration/State/`) 是兩個檔案的單一擁有者：同步的 `final class`，內部狀態以 `Synchronization.Mutex` 保護 (不需要 `@unchecked Sendable`)，啟動時讀一次，之後以記憶體的副本為準。只提供欄位級的更新函式 (例如「記錄切換」、「記錄落地」、「開始移開」、「完成移開」、「寫入意圖序號」)，呼叫端拿不到可以整份覆寫的介面；寫檔失敗，或寫入後無法確實存進儲存裝置時，記憶體的副本不變，檔案也寫回原本的內容並回傳失敗。
+- **每個行程只有一個 `MigrationStateStore` 與一個 `MigrationEngine`**，都由 `MigrationAssembly` 建立，由守門測試確認：各自持有一份副本時，後寫的會蓋掉先寫的。
 - 狀態檔的欄位 (`schemaVersion` 為 1)：
   - `primaryStore`：`swiftData` 或 `shared`。
   - `writerBuild`：最後寫入這個檔的 App 版本與 build 號。
   - `everSharedPrimary`：共用資料庫目前是主要來源，或它的資料還沒有落地回 SwiftData (移開還沒完成)。為真時任何流程都不得清空它。落地完成或移開完成後改為假。`primaryStore = swiftData`、`everSharedPrimary = true` 而沒有 `pendingMoveAside` 的組合不會由任何流程寫出；讀到時當作 `primaryStore = shared` 處理。
   - `pendingMoveAside`：正在進行的移開的目標目錄名，沒有進行中的移開時不存在 (見「單一清空入口」)。
+  - `unfinishedImportCount`：開始匯入前加 1，匯入結束 (不論成敗) 後移除，沒有時當作 0。用來數被中斷的匯入，見「匯入時機、前提與重跑」。
   - 之後的 change 使用的欄位先列出：`07` 的 `landedAt`；`08` 的 `switchedAt`、`lastSwitchAttemptSourceChecksum`；`13` 的 `writeBackStoppedAt`、`legacyStoreRetiredAt`、`legacyDataThrough`。
 - **前向相容**：讀到不認得的欄位時原樣保留，改寫檔案時一起寫回。`schemaVersion` 高於 1 時不改寫檔案、不匯入，引擎進入 `needsAttention` (`07` 改成阻擋畫面)。2.7.0 仍是回退目標的期間，`schemaVersion` 維持 1，只能新增欄位，不改既有欄位的意思。
+- **狀態檔存在但讀不出內容** (讀取錯誤，不是檔案不在，也不是內容無法解析) 時，不推斷也不改寫，引擎進入 `needsAttention` 且不匯入；「重新檢查」會再讀一次。檔案裡可能記著共用資料庫是主要來源，以推斷的結果覆寫會丟掉這項紀錄。
 - **狀態檔不在或無法解析時的推斷** (第二份紀錄在 `MigrationMeta`：`08` 切換時寫 `primarySwitchedAt`，`07` 落地時寫 `landedAt`)：
   - 共用資料庫可開啟、`primarySwitchedAt` 有值，且沒有 `landedAt` 或 `landedAt` 較早：視為 `primaryStore = shared`、`everSharedPrimary = true`。
   - 共用資料庫的檔案存在但打不開：無法判斷，同樣視為共用資料庫為主要來源，由使用者決定怎麼繼續，不自動匯入。
   - 其他情況視為從未切換。
   - 推斷的結果立刻寫成新的狀態檔 (`switchedAt`、`landedAt` 取自 `MigrationMeta`)，之後以它為準。
-  - 共用資料庫已存在時記一筆 `migrationStateMissing` (全新裝置不記)；序號檔不在而共用資料庫有完成標記時，視為兩個序號不相等。
+  - 共用資料庫已存在時，先記一筆 `migrationStateMissing` 再寫新的狀態檔 (全新裝置不記)：先寫檔的話，寫完就中斷時下次啟動看到正常的狀態檔，不會再記；序號檔不在而共用資料庫有完成標記時，視為兩個序號不相等。
 - 本 change 的 build (SwiftData 為主要來源) 啟動時：狀態顯示 SwiftData 為主要來源或沒有紀錄時，寫入 `primaryStore = swiftData` 與自己的 `writerBuild`；狀態顯示共用資料庫為主要來源時不改寫，引擎進入 `needsAttention` 且不匯入。`07` 把後一種情況改成回退落地程序。
 - 決策來源：標記放在資料庫外由主對話代選。同步的單一擁有者、欄位級更新、前向相容、序號拆檔與改看 `landedAt` 依第二輪審查建議 (序號由寫入與寫回兩個工作各自更新，各自「讀檔、改、寫檔」會互相蓋掉，被蓋掉的可能是 `primaryStore`；2.7.0 上架後要讀之後每個 build 寫的檔；`primarySwitchedAt` 在落地後不會清掉，單看它會把已落地的裝置誤判成已切換)，`pendingMoveAside` 由主對話代選。未採用「標記只放 `MigrationMeta`」：資料庫打不開、被隔離或重建時標記會一起不見。未採用 `UserDefaults`：與設定共用同一個檔，遷移狀態的原子性與備份還原時的一致性較難說明。未採用 actor：`09` 的 Kotlin 寫入要以同步成員讀寫序號。
 
 ### 遷移引擎
 
 - `MigrationEngine` (`Core/Migration/`) 是遷移模式的唯一擁有者。本 change 的模式：`notImported`、`importing`、`imported`、`needsAttention`；`07` 加入 `shadow`、`paused`、`landing`，`08` 加入 `sharedPrimary`、`switching`、`aligning`。模式由狀態檔與 `MigrationMeta` 推得，狀態頁與之後的 Service 組合都向引擎查詢，不各自讀檔。
-- 匯入、重新檢查 (本 change) 以及之後的比對、重建、落地、切換、對齊，都以請求的方式交給引擎；引擎一次只執行一個操作，其餘依 FIFO 排隊，同一種請求在佇列中只保留一個。狀態頁的按鈕只送請求。
+- 匯入、重新檢查 (本 change) 以及之後的比對、重建、落地、切換、對齊，都以請求的方式交給引擎；引擎一次只執行一個操作，其餘依 FIFO 排隊，同一種請求在佇列中只保留一個。狀態頁的按鈕只送請求。啟動後的匯入請求每次啟動只接受一次：每個視窗的根畫面出現時都會送，全部接受會在同一次啟動用完自動重試的次數。
 - 引擎以單一背景工作依序消費佇列 (不是在 actor 方法內 `await` 長時間操作，避免 actor 重入讓兩個操作交錯)。
 - 決策來源：依架構審查建議 I3 (原本的匯入、比對、重建、切換、對齊分散在五個元件與兩個按鈕，沒有互斥規則)，寫法由主對話代選。
 
@@ -94,7 +97,7 @@
 - **什麼時候用哪一種**：
   - 重跑匯入與影子期的重建一律 `clearLedger`：SwiftData 是完整的主要來源，共用資料庫只是副本。
   - `moveAside` 只用在兩種情況，都在根畫面之前、還沒有 repository 使用連線時執行：使用者在阻擋畫面確認後 (`07`、`08`)；共用資料庫的檔案打不開而 SwiftData 是主要來源時，由引擎自動執行，之後重新匯入。
-  - 自動移開之前先數既有的 `BuyLedger-shared-retired-*`，已有三份以上時不再自動移開，進入 `needsAttention`，使用者在狀態頁按「重新檢查」才再移開一次，避免反覆毀損時用光空間。
+  - 自動移開之前先數既有的 `BuyLedger-shared-retired-*`，已有三份以上時不再自動移開，進入 `needsAttention`，使用者在狀態頁按「重新檢查」才再移開一次，避免反覆毀損時用光空間。資料庫打得開但讀不出遷移狀態時，連線正在使用，「重新檢查」只記下要移開，下次啟動時才搬檔案，狀態頁說明要重新開啟 App。
   - 執行中才發現共用資料庫打不開時，停用共用資料庫、進入 `needsAttention`，留到下次啟動處理。
 - **拒絕清空的兩道檢查**：引擎在 `everSharedPrimary` 為真時不呼叫 `clearLedger`；`LedgerReset` 本身在 `MigrationMeta` 有 `primarySwitchedAt` 而沒有較晚的 `landedAt` 時也拒絕。`:data` 沒有刪除資料庫檔案的操作。
 - **繞過檢查的路徑由建置擋下**：`build-logic` 比照 `LibraryOwners` 加一張可以使用 `@LedgerLifecycleApi` 的模組表 (`:migration` 與各模組的測試；`14` 再加 Android 的建立入口)，掃描正式原始碼的 `@OptIn`，其他模組使用時 `checkModuleLayers` 失敗。只靠標註時，任何依賴 `:data` 的模組寫一行 `@OptIn` 就能清空帳本。
@@ -111,8 +114,9 @@
   - 冷備份已寫入並驗證 (見「冷備份納入裝置備份並保留原始一份」)。
   - 共用資料庫沒有完成標記 (`MigrationMeta.importCompletedAt`)。資料在匯入後是否變動，只由 `07` 的比對判斷，匯入不以 checksum 決定要不要重跑。
 - 前提成立後才以 `05` 的 `create` 建立共用資料庫 (檔案不在時)；啟動時的開啟一律用 `openExisting`，不會自動建檔。
-- 重跑：沒有完成標記時，以 `LedgerReset.clearLedger` 清空帳本表後從頭匯入；照片檔沿用，其餘 `MigrationMeta` 與 `MigrationIssue` 保留。被系統終止而中斷的匯入不計入失敗次數。
-- 失敗計數存在 `MigrationMeta.importConsecutiveFailures`：checksum 不符、異常中止或匯入錯誤各算一次，連續三次後停止自動重試，狀態頁顯示「需要處理」，由使用者按「重新檢查」才再試 (計數歸零)。
+- 重跑：沒有完成標記時，以 `LedgerReset.clearLedger` 清空帳本表後從頭匯入；照片檔沿用，其餘 `MigrationMeta` 與 `MigrationIssue` 保留。被系統終止而中斷的匯入不計入失敗次數，另以狀態檔的 `unfinishedImportCount` 計算。
+- **連續中斷五次後也停止自動重試**，顯示「需要處理」：匯入固定讓 App 終止時，失敗次數寫不進去，不設上限會每次啟動都重做。上限比失敗的三次多，因為使用者正常關閉 App 也會中斷匯入。次數存在狀態檔而不是 `MigrationMeta`：要在開啟共用資料庫之前就能讀寫。
+- 失敗計數存在 `MigrationMeta.importConsecutiveFailures`：checksum 不符、異常中止或匯入錯誤各算一次，連續三次後停止自動重試，狀態頁顯示「需要處理」，由使用者按「重新檢查」才再試 (兩種計數都歸零)。
 - 已完成後，每次啟動不再匯入。
 - 決策來源：依架構審查建議，寫法由主對話代選。未採用「SwiftData 的 checksum 與上次來源不同就重匯」：資料一有變動就成立，等於每次啟動都重匯。未採用「重跑前刪除整個資料庫與照片目錄」：連續失敗計數會歸零，照片也要全部重寫。
 
@@ -148,6 +152,7 @@
 | 同一開團有多筆提醒連結 | `multipleReminderLinks` | 照樣匯入並記錄 (兩邊都不設唯一鍵) |
 | 名稱在 Unicode 正規等價下相同但位元組不同 | `mixedUnicodeForm` | 照樣匯入並記錄 |
 
+- 訂單狀態與客戶等級的未知列舉值不在掃描範圍：SwiftData 讀取 record 時就會解碼這兩個欄位，無法取得原始值；App 對它們的處理和 2.x 相同。
 - `mixedUnicodeForm` 掃描主檔、開團、費用與客戶名稱，以及訂單內引用它們的名稱：Swift 的 `==`、`Set` 與 `Dictionary` 把 NFC 與 NFD 的同一個字視為相等，`04` 的 `nameKey` 讓 Kotlin 的公式與 repository 規則跟著相同，但 SQLite 的 `UNIQUE` 與 checksum 的排序逐位元組比較。先知道實際資料有沒有這類名稱，影子期出現不符時才能判斷原因。表中的「完全相同」以位元組判斷，不用 Swift 的 `==`；訂單引用的名稱與主檔只差正規形式時記 `mixedUnicodeForm`，不記 `missingReference`。
 - 不實作合併。1.2 依正式資料的盤點結果確認中止類異常與 `mixedUnicodeForm` 在實際資料的數量；中止類不為 0 時停止實作並請使用者決定處置 (例如先在 2.x 版以 App 修正資料，或另定以哪一筆為準的正規化規則並同步序列化規格)，不自行改規則；`mixedUnicodeForm` 不為 0 時列出筆數，請使用者決定是否先把名稱改成同一種形式。
 - 決策來源：依架構審查建議；代碼名稱由主對話代選；實際出現中止類異常時由使用者決定。未採用「同名主檔合併成一筆」：Swift 端的序列化仍是兩行，兩端 checksum 永遠不同，付款方式旗標與訂單來源費用不同時也沒有以誰為準的規則。
@@ -162,6 +167,8 @@
 ### 設定頁的資料遷移狀態頁
 
 - 設定頁最下方新增「資料遷移」列，進入狀態頁顯示：狀態 (尚未開始、進行中、已完成、需要處理)、各實體筆數 (SwiftData 與共用資料庫並列)、完成時間、異常清單 (代碼的在地化說明、實體、編號)、「重新檢查」按鈕。
+- 筆數與異常兩個區段各有三種狀態：讀不到時顯示「—」，沒有內容時顯示說明，有內容時列出。共用資料庫讀不到時顯示「沒有問題」會誤導。
+- 匯入沒有完成時，共用資料庫的筆數顯示「—」：失敗後帳本已清空，0 不是匯入的結果。
 - 介面使用系統 `List` 與既有設計系統元件，字串加入 `Localizable.xcstrings` 的 `zh-Hant` 與 `en`；沒有資料時顯示空狀態文字，不顯示假數字。
 - 狀態頁是過渡程式碼：只讀引擎的狀態並送請求，不放任何遷移規則；`07`、`08` 擴充區段，`13` 決定 3.0.0 之後的去留。Phase 4 不把它搬成 Kotlin Store (依架構審查建議 M2，交給 `10` 確認)。
 - 決策來源：計畫要求「設定頁診斷」；頁面結構由主對話代定。
@@ -186,13 +193,14 @@
 ### Swift 端的放置
 
 - `Core/Migration/` 只放不引用 Feature 型別的通用機制：遷移狀態檔、引擎、冷備份、checksum 與正規化轉換、直接讀 record 的匯出器、`:migration` 的 Swift 呼叫端。
+- Swift 與 Kotlin 交換值的寫法 (`CanonicalDecimal`、`EpochMilliseconds`) 放在 `Core/SharedBridge/`，`07` 與 `09` 直接沿用。
 - 引擎與匯入的接線 (誰在啟動後送出匯入請求、狀態頁取得引擎) 放在 `App/` 的組裝根，經 TCA 依賴提供給 Feature。
 - 決策來源：依架構審查建議 I14 與 `fix-decisions` 的 Swift 端放置規則。
 
 ### UI 測試與單元測試的隔離
 
 - UI 測試模式：`BLUITestHarness` 把共用資料庫、照片、遷移狀態檔、序號檔、冷備份與移開的目錄放在 UI 測試專用的遷移目錄，經 `SharedConfiguration` 與 `MigrationStateStore` 的建構參數傳入，不碰正式路徑。記憶體 store 每次啟動建立新的遷移目錄；檔案 store 的遷移目錄放在 store 旁，重設 store 時一起清掉。
-- 預設不匯入 (引擎停在 `notImported`)，UI 測試與 2.6.0 的行為相同；啟動參數 `-BLUITestMigration completed` 讓 harness 在根畫面前同步完成匯入，給遷移相關的 UI 測試使用。記憶體 store 沒有檔案可備份，冷備份步驟在 UI 測試模式記為略過 (只存在於 UI 測試模式，正式 build 不含 harness)。
+- 預設不匯入 (引擎停在 `notImported`)，UI 測試與 2.6.0 的行為相同；啟動參數 `-BLUITestMigration completed` 讓 harness 在根畫面前同步完成匯入，給遷移相關的 UI 測試使用。記憶體 store 沒有檔案可備份，冷備份與空間檢查在這個情況略過。資料來源以 `LegacyStoreSource` 表示，記憶體的 case 只存在於 Debug build，正式 build 編譯不出略過備份的路徑。
 - 單元測試：需要共用資料庫的測試以 `makeSharedEnvironment` 建立自己的環境與暫存目錄，可平行執行；引擎、狀態檔、冷備份的測試以注入的目錄與時鐘建立。
 - 決策來源：依架構審查建議 I13 (原本 UI 測試會在每次啟動把種子資料匯入同一個真實路徑的共用資料庫，`initKoin` 又是全域一次)，寫法由主對話代選。
 
@@ -202,14 +210,14 @@
 - **完整匯入**：以 `SchemaMigrationTests` 的 V19 測試 store 加上含照片、多幣別、合併訂單的資料執行匯入，結果為完成，兩端 checksum 相同，共用資料庫各實體筆數等於 SwiftData，照片檔的雜湊以驗證模式確認。
 - **匯入期間的寫入**：匯入取得快照後寫入一筆 SwiftData 訂單，匯入仍完成，完成標記的來源 checksum 等於快照的 checksum。
 - **異常**：重複訂單編號、重複開團編號、同名開團、同名類別、未知列舉值、無法轉換的金額六種 store 匯入時都中止，各有一筆對應代碼的 `MigrationIssue` 且不含客戶姓名與主檔名稱；只差大小寫的類別照樣匯入並記錄；「が」以 NFC 與 NFD 各存一筆的類別照樣匯入成兩筆並記錄 `mixedUnicodeForm`。
-- **中斷與重跑**：在 `finish` 之前終止匯入後重新啟動，帳本表被清空重做並完成，已就位的照片檔被沿用 (檔案的修改時間不變)，失敗計數不增加。
+- **中斷與重跑**：在 `finish` 之前終止匯入後重新啟動，帳本表被清空重做並完成，已就位的照片檔被沿用 (檔案的修改時間不變)，失敗計數不增加；連續中斷五次後停止自動匯入，「重新檢查」後再試。
 - **SwiftData 不受影響**：以包一層、計算呼叫次數的 `BuyLedgerDatabaseProtocol` 執行匯入，`write` 的呼叫次數為 0，匯入前後 SwiftData 的資料集 checksum 相同。
-- **主要來源標記**：狀態檔不在、共用資料庫 `primarySwitchedAt` 有值時，`MigrationStateStore` 回報共用資料庫為主要來源；`landedAt` 較晚時回報 SwiftData；檔案存在但打不開時回報共用資料庫；兩份紀錄都沒有切換時回報從未切換並記錄 `migrationStateMissing`；寫入中途終止 (以注入的失敗模擬) 後檔案仍是寫入前的內容；含未知欄位的檔案在記錄切換後未知欄位仍在；`schemaVersion` 為 2 的檔案不被改寫；兩個執行緒同時更新序號與記錄切換各 100 次後，`primaryStore` 是切換後的值、序號是最後一次寫入的值。
+- **主要來源標記**：狀態檔不在、共用資料庫 `primarySwitchedAt` 有值時，`MigrationStateStore` 回報共用資料庫為主要來源；`landedAt` 較晚時回報 SwiftData；檔案存在但打不開時回報共用資料庫；兩份紀錄都沒有切換時回報從未切換並記錄 `migrationStateMissing`；寫入中途終止 (以注入的失敗模擬) 後檔案仍是寫入前的內容；含未知欄位的檔案在記錄切換後未知欄位仍在；`schemaVersion` 為 2 的檔案、以及存在但讀不出內容的檔案都不被改寫；寫入後無法存進儲存裝置時檔案回到原本的內容；兩個執行緒同時更新序號與記錄切換各 100 次後，`primaryStore` 是切換後的值、序號是最後一次寫入的值。
 - **單一清空入口**：`everSharedPrimary` 為真時引擎不呼叫 `clearLedger`；移開的目錄含資料庫與 `OrderPhotos/`，新資料庫保留統計與 `MigrationIssue`，但沒有匯入完成標記與切換、落地的鍵；`primarySwitchedAt` 有值而沒有較晚的 `landedAt` 時 `clearLedger` 回傳拒絕，`landedAt` 較晚時可以清空；`moveAside` 之後經既有的 repository 實例寫入的訂單在新資料庫，被移開的那一份沒有變動。
 - **兩步之間中斷後重啟**：移開的四個步驟之後各終止一次再啟動，最後都得到同一個結果 (狀態為 `swiftData`、`pendingMoveAside` 不存在、恰好一份移開的目錄、統計仍在、匯入完成)；冷備份寫到一半終止後重啟會重寫，沒有殘留的 `.partial-*`；清空之後、匯入提交之前終止，重啟時沒有完成標記並重新匯入。
-- **引擎**：匯入進行中按「重新檢查」不會開始第二個匯入；兩個請求依送出順序執行。
+- **引擎**：匯入進行中按「重新檢查」不會開始第二個匯入；同一次啟動第二次送出的匯入請求不執行；兩個請求依送出順序執行。
 - **冷備份**：原始冷備份的 `PRAGMA integrity_check` 為 `ok`，`isExcludedFromBackup` 為假；再寫三次之後的冷備份，原始一份仍在，其餘只剩最新兩份；以冷備份建立的 `ModelContainer` 讀出的筆數與原 store 相同。
-- **UI**：狀態頁四種狀態的 snapshot 測試 (淺色與深色)；`DataMigrationStatusUITests` 以 `-BLUITestMigration completed` 啟動，從設定頁進入狀態頁看到「已完成」與筆數；預設啟動的 UI 測試全集結果與改動前相同。
+- **UI**：狀態頁四種狀態與讀不到共用資料庫的 snapshot 測試 (淺色與深色)；`DataMigrationStatusUITests` 以 `-BLUITestMigration completed` 啟動，從設定頁進入狀態頁看到「已完成」與筆數；預設啟動的 UI 測試全集結果與改動前相同。
 - **遠端摘要**：以注入的假 `TelemetryService` 斷言事件內容只有規定的鍵，值不含測試資料裡的客戶姓名。
 - **範圍外**：雙寫、從共用資料庫讀資料給畫面、匯入幣別快取。
 

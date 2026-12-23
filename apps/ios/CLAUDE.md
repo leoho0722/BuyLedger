@@ -7,6 +7,7 @@
 | 規則檔 | 涵蓋 |
 | --- | --- |
 | `ios-data-layer.md` | 容器與注入、訂單寫入、跨檔不變式、SwiftData 遷移 |
+| `ios-data-migration.md` | SwiftData 匯入共用資料庫：引擎、狀態檔、遠端紀錄 |
 | `ios-navigation.md` | 根導覽與啟動、App 鎖定、呈現、焦點與鍵盤 |
 | `ios-design-system.md` | Design System 結構、格式化與字級、色彩、系統元件 |
 | `ios-accessibility-localization.md` | Dynamic Type、無障礙、本地化 |
@@ -169,12 +170,7 @@
 
 ### 資料遷移 (SwiftData → 共用資料庫)
 
-- **匯入、比對與重試只讀 SwiftData，不得寫入它的檔案**：SwiftData 仍是主要來源，匯入中途失敗或結果有誤時，帳本必須和匯入前相同；讀取一律經 `buyLedgerDatabase.read`。
-- **對遷移的操作一律以 `MigrationService.send` 交給 `MigrationEngine`**，不直接呼叫匯入、移開共用資料庫或搬移檔案的程式：引擎一次只執行一項請求，同時執行兩項會互相改掉對方正在使用的檔案。
-- **遷移狀態檔與序號檔只經 `MigrationStateStore` 的方法更新欄位，不整份覆寫**：檔案內不認得的欄位要保留，回退到舊版 App 時才不會刪掉新版寫入的內容。
-  - 2.7.0 仍是回退目標時 `schemaVersion` 維持 1，只能新增欄位，不改既有欄位的名稱與意義：版本較新的狀態檔，2.7.0 會拒絕使用。
-- **`Core/Migration/` 不引用 Feature 的型別**：畫面需要的狀態與文字由 `Core/Migration/` 的型別提供。
-- **遷移的遠端紀錄只送 `MigrationImportSummary` 的欄位**，不加入名稱、備註、金額、訂單編號與檔案路徑：遙測會離開裝置。
+- **對遷移的操作一律以 `MigrationService.send` 交給 `MigrationEngine`**，不直接呼叫匯入、移開共用資料庫或搬移檔案的程式：引擎一次只執行一項請求，同時執行兩項會互相改掉對方正在使用的檔案。其他規則見 `ios-data-migration.md`。
 
 ### 時間、地區與識別碼
 

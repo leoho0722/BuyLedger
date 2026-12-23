@@ -46,6 +46,8 @@ Swift 與 Kotlin 的公式並存期間，兩邊的結果要逐位相同。
 - **照片只以檔案路徑進出** (`PhotoInput`、`PhotoFile`)；放置檔案、寫入資料列與刪除檔案都經 `DatabaseHandle.writePhotos`，分開做會刪到別的訂單正要使用的檔案。
   - `PhotoInput.Staged` 只接受直接位於 `.staging/` 的檔案，讀出的 `PhotoFile` 路徑不可當成暫存檔交回。
 - **`MigrationMeta` 只用 `MigrationMetaKey` 列出的鍵**，新增鍵時決定清空帳本與移開資料庫之後是否保留；`MigrationIssue` 不可寫入名稱、備註與金額，主檔以 `#<位置>` 指出。
+  - 描述帳本內容或哪一邊是主要來源的鍵，讀取時要以 `importCompletedAt` 或 `landedAt` 判斷是否已過時：回退用的 2.7.0 不認得新的鍵，清空與移開時會原樣保留，內容卻已經換掉。
+  - 移開時會帶到新資料庫的鍵，讀不懂時不可回報失敗：新資料庫也會一直讀不出狀態。
 - **改了寫入規則就在同一個 PR 重錄 `repository-scenarios`，改了 checksum 的序列化就重錄 `fixtures/dataset/`**：iOS 與共用模組並存期間，兩邊的結果要相同。
 
 ## 對 Swift 公開的介面

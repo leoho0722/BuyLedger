@@ -46,7 +46,7 @@ apps/ios/
 │   │   ├── Environment/          # RuntimeEnvironment (判斷 Preview／UI 測試／單元測試)
 │   │   ├── Diagnostics/          # CrashDiagnosticsClient (啟動診斷的可替換介面)
 │   │   ├── Telemetry/            # TelemetryService (開啟 Firebase 遙測收集、送出資料匯入的摘要)
-│   │   ├── SharedBridge/         # 從 Swift 使用共用 Kotlin 模組：KotlinReference 與各模組的命名空間別名
+│   │   ├── SharedBridge/         # 從 Swift 使用共用 Kotlin 模組：KotlinReference、命名空間別名，以及金額與時間的交換格式
 │   │   ├── Migration/            # 把 SwiftData 的資料匯入共用資料庫 (見「架構速覽 › 資料遷移」)
 │   │   │   ├── Engine/           # MigrationEngine：唯一執行遷移操作的地方，與遷移模式
 │   │   │   ├── State/            # MigrationStateStore：遷移狀態檔與序號檔
@@ -55,7 +55,7 @@ apps/ios/
 │   │   │   ├── Checksum/         # 帳本的序列化與 checksum
 │   │   │   ├── Backup/           # 匯入前的冷備份
 │   │   │   ├── Ledger/           # 共用資料庫的遷移狀態
-│   │   │   └── Service/          # MigrationService (狀態頁使用)
+│   │   │   └── Service/          # MigrationService (啟動流程與狀態頁使用)
 │   │   ├── Formatters/           # 跨 Feature 共用的自訂 FormatStyle (如日期區段標題、頓號串接、幣別名稱)
 │   │   └── Extensions/           # 系統型別的通用 extension (一型一檔，含台幣金額與最多一位小數百分比的 FormatStyle 存取子)
 │   ├── Features/                 # 依功能切分的 TCA feature，依 ios-dev-kit 分 Presentation／Domain／Data
@@ -410,30 +410,58 @@ apps/ios/scripts/legacy-store-audit.sh "$OUTPUT/BuyLedger.store"
 - **整機還原**：在 Finder 選「回復備份」。所有 App 的資料都會回到備份當天。
 - **只還原 BuyLedger**：以開發簽章安裝同 bundle id 的 build 接管原本的 container，再以下面的指令換掉資料。手機上的 App 本體會換成開發版，之後要再從 TestFlight 裝回。
 
-以下步驟適用於以 SwiftData 為主要資料庫的版本 (2.8.0 之前)。放回時會清空 `Library/Application Support/`，只留下要還原的資料庫：共用資料庫、狀態檔與舊的 `-wal` 都是由換掉之前的資料產生，留著會和還原的資料不一致。App 下次啟動時會重新匯入共用資料庫。
+以下步驟適用於以 SwiftData 為主要資料庫的版本 (2.8.0 之前)。
+
+> [!WARNING]
+> `devicectl` 的 `--remove-existing-content` 會清空**整個 App 的資料**，不只指定的目錄。`devicectl` 不能刪除單一檔案，而留下舊的 `-wal`、共用資料庫或狀態檔會和還原的資料不一致，所以這裡仍要用它。
+
+清空之後：
+
+- **會重新產生**：共用資料庫、照片檔與遷移狀態檔。App 下次啟動時重新匯入。
+- **不會重新產生**：App 的設定、`MigrationBackups/` 內的冷備份、`Recovered-*` 與 `BuyLedger-shared-retired-*`。之後只剩第 1 步取出的那一份，保留期限和 Finder 備份相同。
+
+在同一個終端機視窗依序執行，前一步成功才做下一步。
+
+**第 1 步：取出手機上目前的資料。** 先從多工畫面關閉 App：
 
 ```bash
 DEVICE="<iPhone 的識別碼，以 mobilebuildmcp device list 查詢>"
+SOURCE="<取出的目錄，內含要還原的 BuyLedger.store>"
 CONTAINER=(--device "$DEVICE" --domain-type appDataContainer --domain-identifier com.leoho.BuyLedger)
 
-# 先把手機上目前的資料整份取出，放回後有問題時才能復原
 SAVED="$HOME/Documents/BuyLedger-device-backup/$(date +%Y-%m-%d-%H%M%S)-before-restore"
 mkdir -p "$SAVED"
-xcrun devicectl device copy from "${CONTAINER[@]}" \
-  --source "Library/Application Support" --destination "$SAVED"
+xcrun devicectl device copy from "${CONTAINER[@]}" --source "Library" --destination "$SAVED"
 
-# 只放要還原的資料庫；有同名的 -wal 時一起放進來，不放 -shm
-RESTORE="$(mktemp -d)"
-cp "<取出的目錄>/BuyLedger.store" "$RESTORE/"
-
-# 先從多工畫面關閉 App，再清空並放回
-xcrun devicectl device copy to "${CONTAINER[@]}" \
-  --source "$RESTORE" --destination "Library/Application Support" \
-  --remove-existing-content true
-rm -rf "$RESTORE"
+# 應該列出一個大小不是 0 的 BuyLedger.store；沒有列出時停在這裡
+CURRENT="$(find "${SAVED:?}" -path '*/Application Support/BuyLedger.store' -size +0)"
+echo "${CURRENT:?沒有取出目前的資料庫}"
+apps/ios/scripts/legacy-store-audit.sh "$CURRENT"
 ```
 
-放回後開啟 App，訂單清單有資料，而且「設定 › 資料遷移」顯示「已完成」、兩邊筆數相同，才算還原成功。
+盤點失敗時先確認原因：目前的資料庫本來就打不開才可以繼續。
+
+**第 2 步：準備要放回的檔案。** 只放資料庫與同名的 `-wal`，不放 `-shm`；記下盤點結果的訂單與開團筆數：
+
+```bash
+RESTORE="$(mktemp -d)"
+cp "${SOURCE:?}/BuyLedger.store" "$RESTORE/"
+[ ! -f "$SOURCE/BuyLedger.store-wal" ] || cp "$SOURCE/BuyLedger.store-wal" "$RESTORE/"
+apps/ios/scripts/legacy-store-audit.sh "$RESTORE/BuyLedger.store"
+```
+
+**第 3 步：清空並放回。** 兩份資料庫都在才會執行：
+
+```bash
+[ -s "${CURRENT:?}" ] && [ -s "${RESTORE:?}/BuyLedger.store" ] \
+  && xcrun devicectl device copy to "${CONTAINER[@]}" \
+    --source "$RESTORE" --destination "Library/Application Support" \
+    --remove-existing-content true
+```
+
+**第 4 步：確認結果。** 開啟 App，訂單與開團筆數和第 2 步的盤點相同，而且「設定 › 資料遷移」顯示「已完成」、兩邊筆數相同，才算還原成功。設定要重新調整。結果不對時把 `SOURCE` 改成 `$CURRENT` 所在的目錄，從第 2 步重做。確認成功後再執行 `rm -rf "${RESTORE:?}"`。
+
+這個流程還沒有在實機完整做過一次。第一次用在正式資料之前，先在開發用的 iPhone 12 做完四個步驟。
 
 ### 5. App 自己留下的冷備份
 
@@ -452,17 +480,18 @@ App 第一次把資料匯入共用資料庫之前，會先把整個 SwiftData �
 還原演練，以及匯入與切換的試跑，都用取出資料的複本在模擬器上進行，原本取出的檔案不動。先安裝並啟動 App 一次，讓它建立自己的資料庫；還原演練要用備份當時的版本 (從該版本的 tag 以 `git worktree add` 取出並建置，`Config.xcconfig` 與 `GoogleService-Info.plist` 要自行複製過去)。資料目錄的位置隨安裝改變，每次重新查詢：
 
 ```bash
-# 找出 App 剛建立的資料庫，應該只列出一個
+# 找出 App 剛建立的資料庫，應該只列出一個；冷備份內的同名檔案不算
 SIMULATOR="$HOME/Library/Developer/CoreSimulator/Devices/<模擬器識別碼>"
-STORE="$(find "$SIMULATOR/data/Containers/Data/Application" -name BuyLedger.store)"
+STORE="$(find "$SIMULATOR/data/Containers/Data/Application" \
+  -path '*/Library/Application Support/BuyLedger.store')"
 echo "$STORE"
 
-# 先結束 App，清空資料目錄再換上複本；上面查不到資料庫時不執行
+# 先結束 App，清空資料目錄再換上複本；上面沒有列出、或列出不只一個時不執行
 mobilebuildmcp simulator stop --simulator-id <模擬器識別碼> --bundle-id com.leoho.BuyLedger
-SUPPORT="$(dirname "${STORE:?找不到資料庫}")"
-rm -rf "$SUPPORT"
-mkdir "$SUPPORT"
-cp "$OUTPUT/BuyLedger.store"* "$SUPPORT/"
+[ -f "$STORE" ] && [ -s "${OUTPUT:?}/BuyLedger.store" ] \
+  && rm -rf "$(dirname "$STORE")" \
+  && mkdir "$(dirname "$STORE")" \
+  && cp "$OUTPUT/BuyLedger.store"* "$(dirname "$STORE")/"
 mobilebuildmcp simulator launch-app --simulator-id <模擬器識別碼> --bundle-id com.leoho.BuyLedger
 ```
 
@@ -541,14 +570,14 @@ App 沒有出現資料庫無法開啟的畫面，而且訂單清單有資料，�
 
 - **`MigrationEngine`** 依序執行匯入、重新檢查與移開，同一時間只做一件；畫面與啟動流程只送請求給它。
 - **匯入前先檢查**：SwiftData 正常、可用空間足夠、冷備份已驗證、還沒匯入過。不成立時不會建立共用資料庫。
-- **匯入以一次讀出的快照為準**：兩邊的 checksum 相同才算完成。發現編號重複、未知狀態等資料時中止並記錄，不自行修改；連續失敗三次後停止自動重試，由使用者在狀態頁按「重新檢查」。
+- **匯入以一次讀出的快照為準**：兩邊的 checksum 相同才算完成。發現編號重複、未知狀態等資料時中止並記錄，不自行修改；連續失敗三次，或連續五次在匯入中被中斷，就停止自動重試，由使用者在狀態頁按「重新檢查」。
 - **遠端只收到摘要**：結果、各種紀錄的筆數、耗時與問題代碼的數量，不含名稱、編號與金額。
 
 完整規則見 `openspec/` 的 `legacy-store-import` 與 `migration-diagnostics` 規格。
 
 ### 隱私與遙測
 
-遙測強制開啟，設定頁不提供任何相關開關或說明：產物不對外散布、僅安裝於開發者自己的裝置，不涉及第三方使用者的同意權。相關揭露只放在產物內的 `PrivacyInfo.xcprivacy` 隱私資訊清單 (宣告使用者預設值的具名理由與所連結遙測 SDK 的資料類型)；細節見 [`.claude/rules/ios-firebase-privacy.md`](../../.claude/rules/ios-firebase-privacy.md)。
+遙測強制開啟，設定頁不提供任何相關開關或說明：產物不對外散布、僅安裝於開發者自己的裝置，不涉及第三方使用者的同意權。相關揭露只放在產物內的 `PrivacyInfo.xcprivacy` 隱私資訊清單 (宣告使用者預設值、磁碟空間與檔案時間的具名理由，以及所連結遙測 SDK 的資料類型)；細節見 [`.claude/rules/ios-firebase-privacy.md`](../../.claude/rules/ios-firebase-privacy.md)。
 
 ### 帳本保護
 

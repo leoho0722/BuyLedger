@@ -6,7 +6,7 @@
 
 ### Requirement: The settings screen offers a migration status screen
 
-The settings screen SHALL provide a data migration entry as its last row, leading to a status screen that shows the migration state as one of not started, in progress, completed or needs attention, the record count of each entity in the SwiftData store and in the shared database side by side, the completion time when completed, and the list of recorded issues. Every string on the screen SHALL be localized in Traditional Chinese and English.
+The settings screen SHALL provide a data migration entry as its last row, leading to a status screen that shows the migration state as one of not started, in progress, completed or needs attention, the record count of each entity in the SwiftData store and in the shared database side by side, the completion time when completed, and the list of recorded issues. The screen SHALL show the shared database counts only after a completed import, and SHALL show a placeholder instead of 0 for a count that is not available. When the migration records should exist but cannot be read, the screen SHALL show a placeholder instead of stating that no issue was recorded. Every string on the screen SHALL be localized in Traditional Chinese and English.
 
 #### Scenario: After a completed import
 
@@ -18,6 +18,12 @@ The settings screen SHALL provide a data migration entry as its last row, leadin
 
 - **WHEN** the status screen is opened on a device where no import has started
 - **THEN** the state reads not started and the count and time fields show an empty-state text instead of numbers
+
+#### Scenario: The shared database cannot be read
+
+- **GIVEN** a shared database that cannot be opened
+- **WHEN** the status screen is opened
+- **THEN** the state reads needs attention, the SwiftData counts are shown with a placeholder for the shared database, and the issue list shows a placeholder
 
 ### Requirement: Migration issues are shown without personal content
 
