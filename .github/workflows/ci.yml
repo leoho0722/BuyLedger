@@ -1,10 +1,12 @@
 name: CI
 
-# 版本庫層級守門：iOS 單元測試在每次推送、拉取請求與手動觸發時強制執行；
+# 版本庫層級守門：iOS 單元測試與共用模組的 Android host 測試在每次推送、拉取請求與手動觸發時強制執行；
+# 共用模組的 iOS 模擬器測試只在 shared/ 或 .github/ 有變動時執行；
 # UI 回歸僅在手動觸發時執行 (需 macOS runner 與模擬器、單輪約數十分鐘，故不掛 push/PR)
 on:
   push:
-    branches: [main]
+    # features/kmp-3.0.0 是 KMP 遷移期間 PR 的目標與出 build 的分支；在它上面存的快取，之後的 PR 才讀得到
+    branches: [main, features/kmp-3.0.0]
   pull_request:
   workflow_dispatch:
 
@@ -17,6 +19,61 @@ env:
   MOBILEBUILDMCP_VERSION: "2.7.1"
 
 jobs:
+  changes:
+    name: Detect Shared Changes
+    runs-on: ubuntu-latest
+    outputs:
+      shared: ${{ steps.compare.outputs.shared }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          # 下一步要和基準提交比對
+          fetch-depth: 0
+
+      - name: Compare with base commit
+        id: compare
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          # 手動觸發或找不到基準提交時一律視為有變動
+          if git cat-file -e "${BASE_SHA}^{commit}" 2>/dev/null \
+            && git diff --quiet "${BASE_SHA}...HEAD" -- shared .github; then
+            echo "shared=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "shared=true" >> "$GITHUB_OUTPUT"
+          fi
+
+  shared-tests:
+    name: Shared Tests (Android host)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Set up shared Kotlin build
+        uses: ./.github/actions/setup-shared-build
+
+      - name: Run Android host tests and module layer check
+        working-directory: shared
+        run: ./gradlew testAndroidHostTest checkModuleLayers :build-logic:check
+
+  shared-ios-tests:
+    name: Shared Tests (iOS simulator)
+    needs: changes
+    if: needs.changes.outputs.shared == 'true'
+    runs-on: xcode-27
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Set up shared Kotlin build
+        uses: ./.github/actions/setup-shared-build
+
+      - name: Run iOS simulator tests and Swift interface check
+        working-directory: shared
+        run: ./gradlew iosSimulatorArm64Test :bridge:checkSwiftInterface
+
   ios-unit-tests:
     name: iOS Unit Tests
     # 專案檔是 Xcode 27 的 JSON 格式，macos-26 只有 Xcode 26 讀不到；GitHub 目前只有預覽版 xcode-27 映像
@@ -35,6 +92,10 @@ jobs:
       - name: Restore API key configuration from committed template
         # Config.xcconfig 同樣被 .gitignore 排除；是 app target 兩個 configuration 的 baseConfigurationReference，缺檔會讓建置產生警告
         run: cp apps/ios/BuyLedger/Resources/Config.example.xcconfig apps/ios/BuyLedger/Resources/Config.xcconfig
+
+      - name: Set up shared Kotlin build
+        # App 的建置會執行 shared/ 的 Gradle build
+        uses: ./.github/actions/setup-shared-build
 
       - name: Install pinned mobilebuildmcp CLI
         run: npm install -g "mobilebuildmcp@${MOBILEBUILDMCP_VERSION}"
@@ -137,6 +198,10 @@ jobs:
 
       - name: Restore API key configuration from committed template
         run: cp apps/ios/BuyLedger/Resources/Config.example.xcconfig apps/ios/BuyLedger/Resources/Config.xcconfig
+
+      - name: Set up shared Kotlin build
+        # App 的建置會執行 shared/ 的 Gradle build
+        uses: ./.github/actions/setup-shared-build
 
       - name: Install pinned mobilebuildmcp CLI
         run: npm install -g "mobilebuildmcp@${MOBILEBUILDMCP_VERSION}"
