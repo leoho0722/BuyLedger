@@ -9,6 +9,15 @@ internal object SwiftDeclarations {
     /** 不帶存取層級、但屬於公開介面的宣告：`public enum` 的 case，以及 `public protocol` 的成員 */
     private val memberKeywords = setOf("case", "var", "func", "init", "static", "subscript", "associatedtype")
 
+    /** 包住其他宣告的那一行：縮排、關鍵字與名稱 */
+    private val containerHeader =
+        Regex("""^( *)(?:\w+ )*?(${containerKeywords.joinToString("|")}) ([\w.]+).* \{$""")
+
+    /** 在擴充裡為型別取的名稱：縮排與名稱；Kotlin 介面的巢狀型別以這種形式匯出 */
+    private val nestedAlias = Regex("""^( +)public typealias (\w+) = """)
+
+    private const val INDENT = "    "
+
     /** 每個產生的類別都有的接合程式碼，不是我們宣告的內容 */
     private const val GENERATED_REFERENCE = "__externalRCRef"
 
@@ -18,6 +27,31 @@ internal object SwiftDeclarations {
      * @return 每個宣告一行，巢狀的宣告以四個空格縮排
      */
     fun extract(source: String): List<String> = Scanner(source).declarations(isPublicScope = false, depth = 0)
+
+    /**
+     * 從 [declarations] 取出公開型別的完整名稱，略過產生器自己以底線開頭的型別
+     *
+     * @param declarations [extract] 的結果
+     */
+    fun typeNames(declarations: List<String>): List<String> {
+        val scope = mutableListOf<String>()
+
+        /** 進入 [indent] 這一層的 [name]，回傳包含外層的完整名稱 */
+        fun enter(indent: String, name: String): String {
+            while (scope.size > indent.length / INDENT.length) scope.removeLast()
+            scope += name.removePrefix("ExportedKotlinPackages.")
+            return scope.joinToString(".")
+        }
+
+        val names = declarations.mapNotNull { line ->
+            nestedAlias.find(line)?.destructured?.let { (indent, name) ->
+                return@mapNotNull enter(indent, name).takeUnless { name.startsWith("_") }
+            }
+            val (indent, keyword, name) = containerHeader.find(line)?.destructured ?: return@mapNotNull null
+            enter(indent, name).takeUnless { keyword == "extension" || name.startsWith("_") }
+        }
+        return names.distinct().sorted()
+    }
 
     /** 逐字元讀取原始碼；巢狀的宣告以遞迴處理 */
     private class Scanner(private val source: String) {
@@ -34,7 +68,7 @@ internal object SwiftDeclarations {
             while (true) {
                 val header = nextHeader() ?: return lines
                 val isIncluded = isPublic(header.text, isPublicScope)
-                val indent = "    ".repeat(depth)
+                val indent = INDENT.repeat(depth)
 
                 if (!header.hasBody) {
                     if (isIncluded) lines += indent + header.text

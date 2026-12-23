@@ -35,6 +35,51 @@ class SwiftInterfaceTest {
         )
     }
 
+    /** 驗證套件的模組只列出型別名稱，不列成員與產生器自己的型別 */
+    @Test
+    fun summary_套件的模組_只列出型別名稱() {
+        // Given
+        val source = """
+            public final class _ExportedKotlinPackages_kotlin_time_Clock_System: KotlinRuntime.KotlinBase {
+            }
+            extension ExportedKotlinPackages.kotlin.time {
+                public protocol Clock: KotlinRuntime.KotlinBase {
+                    func now() -> ExportedKotlinPackages.kotlin.time.Instant
+                }
+                public protocol _Clock {
+                }
+                public final class Duration: KotlinRuntime.KotlinBase {
+                    public final class Companion: KotlinRuntime.KotlinBase {
+                        public func parse(value: Swift.String) -> ExportedKotlinPackages.kotlin.time.Duration {
+                        }
+                    }
+                }
+            }
+            extension ExportedKotlinPackages.kotlin.time.Clock {
+                public typealias System = KotlinStdlib._ExportedKotlinPackages_kotlin_time_Clock_System
+                public typealias _Clock_SealedType = KotlinStdlib._ExportedKotlinPackages_kotlin_time_Clock_SealedType
+                public func now() -> ExportedKotlinPackages.kotlin.time.Instant {
+                }
+            }
+        """.trimIndent()
+        writeModule("BuyLedgerShared", "public func start() {\n}")
+        writeModule("KotlinStdlib", source)
+
+        // When
+        val summary = SwiftInterface.read(sourcesDirectory).summary
+
+        // Then
+        assertEquals(
+            listOf(
+                "kotlin.time.Clock",
+                "kotlin.time.Clock.System",
+                "kotlin.time.Duration",
+                "kotlin.time.Duration.Companion",
+            ),
+            summary.substringAfter("## KotlinStdlib").lines().filter(String::isNotEmpty),
+        )
+    }
+
     // spectra-scenario: kmp-shared-module / A bridge declaration exposes a decimal type
     /** 驗證任何共用模組提到 `BigDecimal` 時指出模組與宣告 */
     @Test
@@ -60,12 +105,15 @@ class SwiftInterfaceTest {
         )
     }
 
-    /** 驗證 `StateFlow` 與失去型別的泛型列為違規；`Flow` 與列舉的遵循宣告不算 */
+    // spectra-scenario: kmp-shared-module / A declaration exposes a Kotlin array or a shared flow
+    /** 驗證 `StateFlow`、`SharedFlow` 與失去型別的泛型列為違規；`Flow` 與列舉的遵循宣告不算 */
     @Test
     fun violations_狀態流與泛型_列為違規() {
         // Given
         val source = """
             public func state() -> any KotlinCoroutineSupport.KotlinTypedStateFlow<Swift.String> {
+            }
+            public func events() -> any KotlinCoroutineSupport.KotlinTypedSharedFlow<Swift.String> {
             }
             public func updates() -> any KotlinCoroutineSupport.KotlinTypedFlow<Swift.String> {
             }
@@ -85,8 +133,37 @@ class SwiftInterfaceTest {
         // Then
         assertEquals(
             listOf(
-                "BuyLedgerShared：不可使用 StateFlow：public func state() -> any KotlinCoroutineSupport.KotlinTypedStateFlow<Swift.String>",
+                "BuyLedgerShared：不可使用 StateFlow 或 SharedFlow：" +
+                    "public func state() -> any KotlinCoroutineSupport.KotlinTypedStateFlow<Swift.String>",
+                "BuyLedgerShared：不可使用 StateFlow 或 SharedFlow：" +
+                    "public func events() -> any KotlinCoroutineSupport.KotlinTypedSharedFlow<Swift.String>",
                 "BuyLedgerShared：泛型或 Any 到 Swift 會失去型別：public func echo(value: (any KotlinRuntimeSupport._KotlinBridgeable)?)",
+            ),
+            violations,
+        )
+    }
+
+    // spectra-scenario: kmp-shared-module / A declaration exposes a Kotlin array or a shared flow
+    /** 驗證 Kotlin 陣列列為違規；Swift 的陣列不算 */
+    @Test
+    fun violations_Kotlin陣列_列為違規() {
+        // Given
+        val source = """
+            public func photo() -> ExportedKotlinPackages.kotlin.ByteArray {
+            }
+            public func names() -> [Swift.String] {
+            }
+        """.trimIndent()
+        writeModule("BuyLedgerShared", source)
+
+        // When
+        val violations = SwiftInterface.read(sourcesDirectory).violations()
+
+        // Then
+        assertEquals(
+            listOf(
+                "BuyLedgerShared：不可使用 Kotlin 陣列，清單用 List，檔案改傳路徑：" +
+                    "public func photo() -> ExportedKotlinPackages.kotlin.ByteArray",
             ),
             violations,
         )

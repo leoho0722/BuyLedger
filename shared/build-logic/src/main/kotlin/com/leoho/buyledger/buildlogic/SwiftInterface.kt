@@ -9,7 +9,7 @@ import java.io.File
  */
 internal class SwiftInterface(private val modules: Map<String, List<String>>) {
 
-    /** 介面摘要；每個 Swift 模組一段 */
+    /** 介面摘要；每個 Swift 模組一段，套件的模組只列出型別名稱。iOS 的 `SharedBridgeInterfaceTests` 也讀這個格式 */
     val summary: String
         get() = buildString {
             appendLine("# Swift 看得到的介面，由 ./gradlew :bridge:updateSwiftInterface 產生，不要手動修改")
@@ -17,7 +17,8 @@ internal class SwiftInterface(private val modules: Map<String, List<String>>) {
                 appendLine()
                 appendLine("## $module")
                 appendLine()
-                declarations.forEach(::appendLine)
+                val lines = if (module in librariesUsedByPublicApi) SwiftDeclarations.typeNames(declarations) else declarations
+                lines.forEach(::appendLine)
             }
         }
 
@@ -53,8 +54,10 @@ internal class SwiftInterface(private val modules: Map<String, List<String>>) {
         /** 不可出現在共用模組公開介面的型別，以及違反時的說明 */
         private val forbiddenTypes = listOf(
             Regex("""\bBigDecimal\b""") to "金額要以字串交給 Swift，不可使用 BigDecimal",
-            Regex("""\bKotlin(Typed)?(Mutable)?StateFlow\b|\.(Mutable)?StateFlow\b""") to "不可使用 StateFlow",
+            Regex("""\bKotlin(Typed)?(Mutable)?(State|Shared)Flow\b|\.(Mutable)?(State|Shared)Flow\b""") to
+                "不可使用 StateFlow 或 SharedFlow",
             Regex("""\bany KotlinRuntimeSupport\._KotlinBridgeable\b""") to "泛型或 Any 到 Swift 會失去型別",
+            Regex("""\bkotlin\.\w*Array\b""") to "不可使用 Kotlin 陣列，清單用 List，檔案改傳路徑",
         )
 
         /**

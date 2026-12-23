@@ -4,6 +4,7 @@ agp = "9.4.1"
 androidCompileSdk = "37"
 androidMinSdk = "31"
 bignum = "0.3.10"
+coroutines = "1.11.0"
 jvmTarget = "17"
 koin = "4.2.2"
 kotlin = "2.5.0"
@@ -14,6 +15,7 @@ bignum = { module = "com.ionspin.kotlin:bignum", version.ref = "bignum" }
 koin-core = { module = "io.insert-koin:koin-core", version.ref = "koin" }
 koin-test = { module = "io.insert-koin:koin-test", version.ref = "koin" }
 kotlin-gradlePlugin = { module = "org.jetbrains.kotlin:kotlin-gradle-plugin", version.ref = "kotlin" }
+kotlinx-coroutines-core = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-core", version.ref = "coroutines" }
 
 [plugins]
 shared-module = { id = "buyledger.shared-module" }

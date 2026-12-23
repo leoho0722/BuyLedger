@@ -2,6 +2,7 @@ package com.leoho.buyledger.buildlogic
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 
 /** 模組分層表的單元測試 */
 class ModuleLayersTest {
@@ -75,5 +76,31 @@ class ModuleLayersTest {
             listOf(":bridge 不可依賴 :unknown", ":unknown 不在模組分層表"),
             ModuleLayers.violations(mapOf(":bridge" to setOf(":unknown"), ":unknown" to emptySet())),
         )
+    }
+
+    // spectra-scenario: kmp-shared-module / A module depends on a higher layer / shared module table
+    /** 驗證單一平台的模組只有列出的三個，其餘都編譯兩種平台 */
+    @Test
+    fun platforms_每個模組_和列出的平台相同() {
+        // Given
+        val singlePlatformModules = mapOf(
+            ":interop-probe" to setOf(ModulePlatform.IOS),
+            ":migration" to setOf(ModulePlatform.IOS),
+            ":network" to setOf(ModulePlatform.ANDROID),
+        )
+        val sharedModules = listOf(":core-model", ":domain", ":capabilities", ":data", ":presentation", ":bridge")
+        val everyPlatform = setOf(ModulePlatform.IOS, ModulePlatform.ANDROID)
+
+        // When
+        val actual = (singlePlatformModules.keys + sharedModules).associateWith(ModuleLayers::platforms)
+
+        // Then
+        assertEquals(singlePlatformModules + sharedModules.associateWith { everyPlatform }, actual)
+    }
+
+    /** 驗證沒有寫進分層表的模組不能套用外掛，不會自行猜測平台 */
+    @Test
+    fun platforms_不在表內的模組_直接失敗() {
+        assertFailsWith<IllegalArgumentException> { ModuleLayers.platforms(":unknown") }
     }
 }
