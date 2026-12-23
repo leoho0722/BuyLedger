@@ -39,7 +39,7 @@ paths:
 ## 跨檔不變式
 
 - **`ParityFixtureTests` 失敗代表財務公式的結果改變，不可直接重錄讓它通過**：`shared/fixtures/parity/` 是兩個平台共用的期望值。
-    - 不是刻意改公式時修正程式；刻意改公式時先取得使用者同意，再於同一個 PR 重錄並列出改變的期望值 (做法見該目錄的 `README.md`)。
+    - 不是刻意改公式時修正程式；刻意改公式時先取得使用者同意，再於同一個 PR 重錄並列出改變的期望值 (做法見該目錄的 `README.md`)，並修改 `shared/domain/` 的 Kotlin 公式，直到 `cd shared && ./gradlew :core-model:allTests :domain:allTests` 通過。
 - **五種主檔 (訂單來源、商品類別、付款方式、對帳狀態、費用項目) 以 `@Shared(.lookupCatalog)` 的 `LookupCatalog` 為單一來源**，管理頁 CRUD 依種類分給 `Features/Lookups/` 的管理 Feature；商品類別與對帳狀態共用 `LookupManagementFeature` (只接受窄型別 `LookupManagedKind`，建不出已有自己管理 Feature 的種類)。訂單來源的費用與接受的付款方式隨訂單來源一起讀寫。
     - 目錄以 `LookupService.fetchCatalog` 單次讀取，讀取失敗的種類記在 `LookupCatalogReadResult.failedKinds` 並保留原值；每筆主檔寫入在同一個 `write` 結尾讀出完整目錄並回傳，呼叫端整份採用，`LookupCatalog` 沒有逐項更新函式：記憶體端不重做寫入規則 (撞名合併、旗標合併)，交易內讀不出完整目錄時整筆寫入失敗。
     - 主檔目錄的寫入者只有 `Features/Lookups/` 內的 Feature，其他功能 (含訂單端) 以 `@SharedReader(.lookupCatalog)` 唯讀 (`ServiceOwnershipScanTests` 守門)。主檔目錄先讀再載入訂單、表單新增選項的流程與時點見 `ios-navigation.md`。

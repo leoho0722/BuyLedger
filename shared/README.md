@@ -24,6 +24,7 @@ cd shared
 ./gradlew testAndroidHostTest          # 只跑 JVM 上的測試，最快
 ./gradlew iosSimulatorArm64Test        # 在 iOS 模擬器上跑
 ./gradlew checkModuleLayers            # 只檢查模組依賴方向
+./gradlew checkParityFixtures          # 只檢查每個對照檔都有模組負責
 ./gradlew :bridge:checkSwiftInterface  # 只檢查 Swift 介面
 ```
 
@@ -42,9 +43,11 @@ shared/
 ├── settings.gradle.kts             # 模組清單
 ├── gradle/libs.versions.toml       # 所有版本
 ├── build-logic/                    # 各模組共用的設定與檢查任務
-├── core-model/                     # 領域值型別、正規化十進位字串、識別碼介面
+├── core-model/                     # 領域值型別、十進位運算、日曆與名稱排序
+├── domain/                         # 財務公式與統計
 ├── interop-probe/                  # 驗證 Swift Export 行為的型別，只在 Debug 建置使用
 ├── bridge/                         # 依賴組裝與 Swift 入口；api/ 是 Swift 介面摘要，src/iosDebugMain/ 只給 Debug 使用
+├── parity-support/                 # 讀取與比對對照資料的測試程式，直接編進各模組的測試
 └── fixtures/parity/                # 金額計算的對照資料
 ```
 
@@ -53,10 +56,21 @@ shared/
 | 層 | 模組 | 平台 | 內容 |
 | --- | --- | --- | --- |
 | 0 | `:core-model` | iOS、Android | 領域值型別與基礎介面 |
+| 1 | `:domain` | iOS、Android | 財務公式與統計，只有純計算 |
 | 1 | `:interop-probe` | iOS | 驗證 Swift Export 行為的型別，只有 Debug 建置的 `:bridge` 會依賴它 |
 | 4 | `:bridge` | iOS、Android | 組裝所有模組，提供 Swift 的入口；Android App 建立時加入它的入口 |
 
-第 1 到 3 層的模組隨功能搬移陸續加入，完整的表見 `openspec/` 的 `kmp-shared-module` 規格。
+其他模組隨功能搬移陸續加入，完整的表見 `openspec/` 的 `kmp-shared-module` 規格。
+
+## 公式的對照測試
+
+`:core-model` 與 `:domain` 的計算要和 Swift 逐位相同，以 [`fixtures/parity/`](fixtures/parity/README.md) 的對照檔驗證：Swift 錄下結果，Kotlin 在 Android host 與 iOS 模擬器各算一次並比對。
+
+```bash
+./gradlew :core-model:allTests :domain:allTests
+```
+
+外掛 `buyledger.parity-fixtures` 在建置時把對照檔寫成測試原始碼，並替每個主題產生測試類別，兩個平台因此讀到同一份內容。哪個模組負責哪些主題寫在 `build-logic` 的 `ParityFixtures`。
 
 ## Swift 端怎麼使用
 
@@ -146,7 +160,7 @@ Kotlin 2.5.0 交給 Swift 的物件都不會釋放 ([KT-90382](https://youtrack.
 
 ## 持續整合
 
-`.github/workflows/ci.yml` 的 `shared-tests` job 每次都在 Linux 執行 Android host 測試與模組分層檢查；`shared-ios-tests` job 在 macOS 執行 iOS 模擬器測試與 Swift 介面檢查，只在改到 `shared/` 或 `.github/` 時執行 (由 `changes` job 判斷)。都不使用 repository secret。
+`.github/workflows/ci.yml` 的 `shared-tests` job 每次都在 Linux 執行 Android host 測試、模組分層與對照檔檢查；`shared-ios-tests` job 在 macOS 執行 iOS 模擬器測試與 Swift 介面檢查，只在改到 `shared/` 或 `.github/` 時執行 (由 `changes` job 判斷)。都不使用 repository secret。
 
 JDK 的版本只寫在 `gradle/gradle-daemon-jvm.properties`，CI 與 Xcode 的建置步驟都讀這個檔。
 
