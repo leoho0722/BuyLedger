@@ -36,7 +36,9 @@ extension ParityOrderSource {
             acceptedPaymentMethods: info.acceptedPaymentMethods.map {
                 ParityAcceptedPaymentMethod(
                     paymentMethodName: $0.paymentMethodName,
-                    fees: $0.fees.map { ParityFeeValue($0) }
+                    fees: $0.fees.map {
+                        ParityFeeValue($0)
+                    }
                 )
             }
         )

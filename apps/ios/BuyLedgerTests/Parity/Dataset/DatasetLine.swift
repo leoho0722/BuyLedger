@@ -36,13 +36,7 @@ extension DatasetLine {
     ///
     /// - Parameter record: 商品類別
     init(_ record: CategoryRecord) {
-        self.init(
-            entity: .category,
-            key: record.name,
-            fields: [
-                "name": .string(record.name),
-            ]
-        )
+        self.init(entity: .category, key: record.name, fields: ["name": .string(record.name)])
     }
 
     /// 付款方式的一行

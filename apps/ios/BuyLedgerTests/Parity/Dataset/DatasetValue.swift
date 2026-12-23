@@ -73,10 +73,7 @@ enum DatasetValue {
     ///
     /// - Parameter fee: 費用
     init(_ fee: PersistedFeeItemValue) {
-        self = .fields([
-            "feeItemName": .string(fee.feeItemName),
-            "value": .decimal(fee.value),
-        ])
+        self = .fields(["feeItemName": .string(fee.feeItemName), "value": .decimal(fee.value)])
     }
 
     /// 訂單來源接受的一個付款方式
