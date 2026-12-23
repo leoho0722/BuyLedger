@@ -24,7 +24,7 @@ struct SettingsView: View {
 
     // MARK: - Body
 
-    /// 只組合設定頁的六個區段與整頁修飾器
+    /// 只組合設定頁的七個區段與整頁修飾器
     var body: some View {
         Form {
             languageSection
@@ -38,6 +38,8 @@ struct SettingsView: View {
             appLockSection
 
             aboutSection
+
+            dataMigrationSection
         }
         .blReadableScrollContent(.form)
         .accessibilityIdentifier(BLAccessibilityID.Settings.root)
@@ -208,6 +210,18 @@ private extension SettingsView {
                 .accessibilityIdentifier(BLAccessibilityID.Settings.versionRow)
 
             LabeledContent("settings.preference.label.author", value: "Leo Ho")
+        }
+    }
+
+    /// 資料遷移狀態頁的入口區段
+    var dataMigrationSection: some View {
+        Section {
+            NavigationLink("settings.migration.label.dataMigration") {
+                MigrationStatusView(
+                    store: store.scope(\.migrationStatus, action: \.migrationStatus)
+                )
+            }
+            .accessibilityIdentifier(BLAccessibilityID.Settings.dataMigrationRow)
         }
     }
 

@@ -1,0 +1,114 @@
+//
+//  BLUITestHarnessMigrationTests.swift
+//  BuyLedgerTests
+//
+//  Created by Leo Ho on 2026/12/24.
+//
+
+import BuyLedgerShared
+import ComposableArchitecture
+import Testing
+
+@testable import BuyLedger
+
+#if DEBUG
+
+/// `BLUITestHarness` 決定資料遷移要不要匯入的單元測試
+@MainActor
+struct BLUITestHarnessMigrationTests {
+
+    // MARK: - Tests
+
+    // spectra-scenario: ui-test-launch-harness / A default UI test launch does not import
+    /// 驗證預設的 UI 測試啟動擋下匯入，其他工作照常交給引擎
+    @Test
+    func applyMigrationPolicy_預設啟動_只擋下匯入() {
+        // Given
+        let requests = LockIsolated<[MigrationRequest]>([])
+        let configuration = BLUITestConfiguration(arguments: ["-BLUITest"])
+
+        // When
+        let service = BLUITestHarness.applyMigrationPolicy(
+            to: makeService(recording: requests),
+            configuration: configuration
+        )
+        for request in [MigrationRequest.importLegacyStore, .recheck, .prepareLedger] {
+            service.send(request)
+        }
+
+        // Then
+        #expect(requests.value == [.recheck, .prepareLedger])
+    }
+
+    /// 驗證不是 UI 測試啟動時，匯入照常交給引擎
+    @Test
+    func applyMigrationPolicy_不是UI測試_匯入照常執行() {
+        // Given
+        let requests = LockIsolated<[MigrationRequest]>([])
+        let configuration = BLUITestConfiguration(arguments: ["-BLUITestMigration", "disabled"])
+
+        // When
+        let service = BLUITestHarness.applyMigrationPolicy(
+            to: makeService(recording: requests),
+            configuration: configuration
+        )
+        service.send(.importLegacyStore)
+
+        // Then
+        #expect(requests.value == [.importLegacyStore])
+    }
+
+    // spectra-scenario: ui-test-launch-harness / A migration UI test launch
+    /// 驗證要求完成匯入的啟動在準備結束時已經匯入完成
+    ///
+    /// - Throws: 建立裝置、關閉共用資料庫或刪除目錄失敗時丟出錯誤
+    @Test(.timeLimit(.minutes(1)))
+    func applyMigrationPolicy_要求完成匯入_準備結束時已匯入() async throws {
+        // Given
+        let device = try MigrationTestDevice(
+            inserting: [MigrationTestDevice.makeOrderRecord()],
+            isStoredInMemoryOnly: true
+        )
+        let assembly = device.makeAssembly()
+        let configuration = BLUITestConfiguration(
+            arguments: ["-BLUITest", "-BLUITestMigration", "completed"]
+        )
+        let service = BLUITestHarness.applyMigrationPolicy(
+            to: assembly.makeService(),
+            configuration: configuration
+        )
+
+        // When
+        await service.prepare()
+
+        // Then
+        let report = await service.report()
+        var modes = service.modes().makeAsyncIterator()
+        #expect(await modes.next() == .imported)
+        #expect(report.ledger?.recordCounts[.order] == 1)
+        #expect(report.legacyRecordCounts?[.order] == 1)
+        try await assembly.environment.close()
+        try device.remove()
+    }
+}
+
+// MARK: - Private Method
+
+private extension BLUITestHarnessMigrationTests {
+
+    /// 建立只記錄送出工作的服務
+    ///
+    /// - Parameter requests: 記下送出的工作
+    /// - Returns: 遷移服務
+    func makeService(recording requests: LockIsolated<[MigrationRequest]>) -> MigrationService {
+        var service = MigrationService.previewValue
+        service.send = { request in
+            requests.withValue {
+                $0.append(request)
+            }
+        }
+        return service
+    }
+}
+
+#endif

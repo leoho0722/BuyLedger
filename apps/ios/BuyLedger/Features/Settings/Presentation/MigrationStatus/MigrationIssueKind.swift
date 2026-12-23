@@ -1,0 +1,130 @@
+//
+//  MigrationIssueKind.swift
+//  BuyLedger
+//
+//  Created by Leo Ho on 2026/12/24.
+//
+
+import Foundation
+
+/// 狀態頁說明得出來的遷移問題，原始字串是共用資料庫記錄的代碼
+enum MigrationIssueKind: String, CaseIterable, Sendable {
+
+    /// 訂單編號重複
+    case duplicateOrderID
+
+    /// 開團編號重複
+    case duplicateCampaignID
+
+    /// 開團名稱重複
+    case duplicateCampaignName
+
+    /// 主檔名稱重複
+    case duplicateReferenceName
+
+    /// 列舉的原始字串沒有對應的列舉值
+    case unknownEnumValue
+
+    /// 金額無法轉換
+    case invalidAmount
+
+    /// 商品數量超出範圍
+    case quantityOutOfRange
+
+    /// 主檔名稱只有大小寫不同
+    case caseOnlyNameDifference
+
+    /// 訂單使用的名稱不存在
+    case missingReference
+
+    /// 同一個開團有多筆行事曆提醒
+    case multipleReminderLinks
+
+    /// 名稱看起來相同，但使用不同的 Unicode 寫法
+    case mixedUnicodeForm
+
+    /// 匯入之後兩邊的內容不同
+    case checksumMismatch
+
+    /// 違反資料表的限制
+    case constraintViolation
+
+    /// 欄位的值讀不懂，或超出能保存的範圍
+    case invalidValue
+
+    /// 寫不進共用資料庫
+    case writeFailed
+
+    /// 照片沒有放進照片目錄
+    case photoFailed
+
+    /// 移開的資料庫讀不出先前的遷移紀錄
+    case migrationMetaLost
+
+    /// 狀態檔不見了，由共用資料庫的紀錄重建
+    case migrationStateMissing
+}
+
+// MARK: - Computed Properties
+
+extension MigrationIssueKind {
+
+    /// 狀態頁顯示的問題說明
+    var title: LocalizedStringResource {
+        switch self {
+        case .duplicateOrderID:
+            "settings.migration.label.duplicateOrderID"
+
+        case .duplicateCampaignID:
+            "settings.migration.label.duplicateCampaignID"
+
+        case .duplicateCampaignName:
+            "settings.migration.label.duplicateCampaignName"
+
+        case .duplicateReferenceName:
+            "settings.migration.label.duplicateReferenceName"
+
+        case .unknownEnumValue:
+            "settings.migration.label.unknownEnumValue"
+
+        case .invalidAmount:
+            "settings.migration.label.invalidAmount"
+
+        case .quantityOutOfRange:
+            "settings.migration.label.quantityOutOfRange"
+
+        case .caseOnlyNameDifference:
+            "settings.migration.label.caseOnlyNameDifference"
+
+        case .missingReference:
+            "settings.migration.label.missingReference"
+
+        case .multipleReminderLinks:
+            "settings.migration.label.multipleReminderLinks"
+
+        case .mixedUnicodeForm:
+            "settings.migration.label.mixedUnicodeForm"
+
+        case .checksumMismatch:
+            "settings.migration.label.checksumMismatch"
+
+        case .constraintViolation:
+            "settings.migration.label.constraintViolation"
+
+        case .invalidValue:
+            "settings.migration.label.invalidValue"
+
+        case .writeFailed:
+            "settings.migration.label.writeFailed"
+
+        case .photoFailed:
+            "settings.migration.label.photoFailed"
+
+        case .migrationMetaLost:
+            "settings.migration.label.migrationMetaLost"
+
+        case .migrationStateMissing:
+            "settings.migration.label.migrationStateMissing"
+        }
+    }
+}

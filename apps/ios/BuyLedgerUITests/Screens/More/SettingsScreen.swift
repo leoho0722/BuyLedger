@@ -107,6 +107,27 @@ extension SettingsScreen {
         return picker
     }
 
+    /// 捲動露出資料遷移列後點入，並等待狀態頁就緒
+    ///
+    /// - Parameters:
+    ///   - file: 失敗時回報的檔案位置
+    ///   - line: 失敗時回報的行號
+    /// - Returns: 已就緒的資料遷移狀態頁
+    /// - Throws: 支援的 UI 操作或等待失敗時丟出測試錯誤
+    func openDataMigration(
+        file: StaticString = #filePath,
+        line: UInt = #line
+    ) throws(UITestError) -> DataMigrationStatusScreen {
+        let row = element(BLAccessibilityID.Settings.dataMigrationRow)
+        if !row.isHittableOnScreen {
+            try app.scrollToHittable(row, within: rootElement, file: file, line: line)
+        }
+        try row.tapAfterWaiting(in: app, file: file, line: line)
+        let status = DataMigrationStatusScreen(app: app)
+        try status.requireReady(file: file, line: line)
+        return status
+    }
+
     /// 清空每月目標金額欄後輸入新文字，之後鍵盤焦點保留在目標金額欄
     ///
     /// - Parameters:

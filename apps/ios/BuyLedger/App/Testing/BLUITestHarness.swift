@@ -50,6 +50,7 @@ extension BLUITestHarness {
         switch configuration.persistenceMode {
         case .inMemory:
             resetPersistedState()
+            removeMigrationFiles(at: configuration.migrationFileLocations)
             container = PersistenceContainer.makeInMemory(for: .testing)
             storeLocation = .inMemory
             shouldSeed = true
@@ -62,6 +63,7 @@ extension BLUITestHarness {
             if configuration.shouldResetPersistentStore {
                 resetPersistedState()
                 removePersistentStore(at: storeURL)
+                removeMigrationFiles(at: configuration.migrationFileLocations)
             }
 
             do {
@@ -119,6 +121,39 @@ extension BLUITestHarness {
         }
         setAnimationsEnabled(false)
     }
+
+    /// 依啟動參數決定資料遷移要不要匯入，非 UI 測試模式原樣返回
+    ///
+    /// - Parameters:
+    ///   - service: 正式的遷移服務
+    ///   - configuration: UI 測試啟動設定
+    /// - Returns: UI 測試使用的遷移服務
+    static func applyMigrationPolicy(
+        to service: MigrationService,
+        configuration: BLUITestConfiguration = .current
+    ) -> MigrationService {
+        guard configuration.isEnabled else {
+            return service
+        }
+
+        var policyService = service
+        switch configuration.migration {
+        case .disabled:
+            policyService.send = { request in
+                if request != .importLegacyStore {
+                    service.send(request)
+                }
+            }
+
+        case .completed:
+            policyService.prepare = {
+                await service.prepare()
+                service.send(.importLegacyStore)
+                await service.prepare() // 工作依序執行，再準備一次會等到匯入結束
+            }
+        }
+        return policyService
+    }
 }
 
 // MARK: - Private Method
@@ -162,6 +197,22 @@ private extension BLUITestHarness {
         }
 
         return directory.appendingPathComponent("\(configuration.seedProfile.rawValue).store")
+    }
+
+    /// 清除上一次啟動留下的遷移檔案
+    ///
+    /// - Parameter locations: UI 測試的遷移檔案位置
+    static func removeMigrationFiles(at locations: MigrationFileLocations) {
+        guard FileManager.default.fileExists(atPath: locations.rootDirectory.path) else {
+            return
+        }
+
+        do {
+            try FileManager.default.removeItem(at: locations.rootDirectory)
+        } catch {
+            // UI 測試環境建不起來就無法進行測試，直接中止讓失敗立即浮現
+            fatalError("Unable to reset the UI test migration files: \(error.localizedDescription)")
+        }
     }
 
     /// 清除指定 persistent store 及 SQLite sidecar 檔案

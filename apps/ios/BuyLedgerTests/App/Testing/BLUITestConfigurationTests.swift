@@ -41,6 +41,23 @@ struct BLUITestConfigurationTests {
         #expect(configuration.shouldFailCampaignWrites == false)
     }
 
+    // spectra-scenario: ui-test-launch-harness / A default UI test launch does not import
+    /// 驗證兩種資料庫的遷移檔案都不在正式位置，而且彼此不同
+    @Test
+    func migrationFileLocations_各資料庫模式_不使用正式位置() {
+        // Given
+        let modes = BLUITestPersistenceMode.allCases.map(\.rawValue)
+
+        // When
+        let locations = modes.map { mode in
+            BLUITestConfiguration(arguments: ["-BLUITest", "-BLUITestPersistence", mode])
+                .migrationFileLocations.rootDirectory
+        }
+
+        // Then
+        #expect(Set(locations + [MigrationFileLocations.production.rootDirectory]).count == 3)
+    }
+
     /// 驗證帶入保留動畫旗標時，設定要求保留 UIView 動畫
     @Test
     func init_帶保留動畫旗標_保留動畫() {
@@ -94,6 +111,7 @@ struct BLUITestConfigurationTests {
         #expect(configuration.biometricScenario == .success)
         #expect(configuration.persistenceMode == .inMemory)
         #expect(configuration.shouldResetPersistentStore == false)
+        #expect(configuration.migration == .disabled)
         #expect(configuration.shouldKeepViewAnimations == false)
     }
 
@@ -144,6 +162,8 @@ struct BLUITestConfigurationTests {
             "JPY",
             "-BLUITestMonthlyGoal",
             "80000",
+            "-BLUITestMigration",
+            "completed",
             "-BLUITestKeepViewAnimations",
         ]
         let expectedReferenceDate = Date(timeIntervalSince1970: 1_768_465_800)
@@ -161,6 +181,7 @@ struct BLUITestConfigurationTests {
         #expect(configuration.shouldFailLookupWrites)
         #expect(configuration.defaultCurrencyCode == "JPY")
         #expect(configuration.monthlyProfitGoalTWD == 80_000)
+        #expect(configuration.migration == .completed)
         #expect(configuration.shouldKeepViewAnimations)
     }
 

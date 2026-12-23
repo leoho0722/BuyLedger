@@ -71,6 +71,9 @@ struct BLUITestConfiguration: Equatable, Sendable {
     /// 是否清除本機測試資料庫 (`-BLUITestResetPersistentStore`)；僅在 `.persistent` 模式有效
     let shouldResetPersistentStore: Bool
 
+    /// 資料遷移要做到哪裡 (`-BLUITestMigration`)，預設不匯入
+    let migration: BLUITestMigration
+
     /// 是否保留 UIView 動畫 (`-BLUITestKeepViewAnimations`)；未帶時 UI 測試模式會關閉動畫
     let shouldKeepViewAnimations: Bool
 
@@ -102,6 +105,7 @@ struct BLUITestConfiguration: Equatable, Sendable {
             ?? .success
         persistenceMode = Self.option(for: "-BLUITestPersistence", in: arguments) ?? .inMemory
         shouldResetPersistentStore = arguments.contains("-BLUITestResetPersistentStore")
+        migration = Self.option(for: "-BLUITestMigration", in: arguments) ?? .disabled
         shouldKeepViewAnimations = arguments.contains("-BLUITestKeepViewAnimations")
     }
 }
@@ -113,6 +117,20 @@ extension BLUITestConfiguration {
     /// 由啟動參數建立的設定
     static var current: Self {
         Self(arguments: ProcessInfo.processInfo.arguments)
+    }
+
+    /// 資料遷移的檔案位置；記憶體資料庫使用暫存目錄，檔案資料庫放在它的旁邊
+    var migrationFileLocations: MigrationFileLocations {
+        let rootDirectory: URL
+        switch persistenceMode {
+        case .inMemory:
+            rootDirectory = .temporaryDirectory.appending(path: "BuyLedgerUITestMigration")
+
+        case .persistent:
+            rootDirectory = .applicationSupportDirectory
+                .appending(path: "BuyLedgerUITest/\(seedProfile.rawValue)-migration")
+        }
+        return MigrationFileLocations(rootDirectory: rootDirectory)
     }
 }
 

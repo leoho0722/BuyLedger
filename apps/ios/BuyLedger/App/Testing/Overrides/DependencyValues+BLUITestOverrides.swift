@@ -99,6 +99,8 @@ extension DependencyValues {
             }
         }
         self.exchangeRateService = exchangeRateService
+        // UI 測試模式沒有初始化 Firebase，不可呼叫正式的遙測
+        self.telemetryService = .previewValue
         self.aiSummaryService = makeAISummaryService()
         // 兜底：上面兩個 Service 已不經過 HTTP，真的走到這裡代表有漏網的網路路徑
         self.httpClient = PreviewHTTPClient()

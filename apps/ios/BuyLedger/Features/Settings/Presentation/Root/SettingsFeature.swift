@@ -48,6 +48,9 @@ struct SettingsFeature {
         /// AI 總結使用的模型名稱，屬於 `aiSummaryProvider`
         var aiSummaryModel: String = AISummaryProvider.default.defaultModel
 
+        /// 資料遷移狀態頁的內容
+        var migrationStatus = MigrationStatusFeature.State()
+
         /// App 版本與建置號顯示文字
         let appVersion: String
 
@@ -129,6 +132,11 @@ struct SettingsFeature {
         /// - Parameter action: 呈現的 alert 事件
         case destination(PresentationAction<Destination.Action>)
 
+        /// 資料遷移狀態頁的事件
+        ///
+        /// - Parameter action: 狀態頁的畫面事件或引擎回報的內容
+        case migrationStatus(MigrationStatusFeature.Action)
+
         /// 啟用 App 鎖定前的驗證結果
         ///
         /// - Parameter result: 成功、失敗或取消的驗證結果
@@ -193,6 +201,10 @@ struct SettingsFeature {
     var body: some ReducerOf<Self> {
         BindingReducer()
 
+        Scope(state: \.migrationStatus, action: \.migrationStatus) {
+            MigrationStatusFeature()
+        }
+
         Reduce(core)
             .ifLet(\.$destination, action: \.destination)
     }
@@ -235,7 +247,7 @@ private extension SettingsFeature {
         case .view(.appLockToggled(true)):
             return enableAppLock(state: &state)
 
-        case .delegate, .destination:
+        case .delegate, .destination, .migrationStatus:
             return .none
 
         case .appLockAuthenticationResponse(.success):

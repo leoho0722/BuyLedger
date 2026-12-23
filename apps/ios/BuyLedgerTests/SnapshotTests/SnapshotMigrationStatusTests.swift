@@ -1,0 +1,191 @@
+//
+//  SnapshotMigrationStatusTests.swift
+//  BuyLedgerTests
+//
+//  Created by Leo Ho on 2026/12/24.
+//
+
+import ComposableArchitecture
+import SnapshotTesting
+import SwiftUI
+import Testing
+
+@testable import BuyLedger
+
+/// `MigrationStatusView` 的快照測試，涵蓋四種狀態的淺色與深色外觀
+@MainActor
+struct SnapshotMigrationStatusTests {
+
+    /// 驗證狀態頁在每一種狀態與外觀下的內容，畫面符合基準圖
+    ///
+    /// - Note: 使用 `EmptyReducer`，畫面不會送出任何 Service 呼叫
+    /// - Note: 時區固定為 UTC，完成時間不受執行環境影響
+    /// - Note: 高度加到 1500 露出全部列
+    /// - Parameters:
+    ///   - example: 要拍攝的狀態
+    ///   - style: 淺色或深色外觀
+    @Test(arguments: Example.allCases, [UIUserInterfaceStyle.light, .dark])
+    func migrationStatusView_四種狀態_顯示對應內容(
+        example: Example,
+        style: UIUserInterfaceStyle
+    ) {
+        // Given
+        let state = example.state
+
+        // When
+        let view = NavigationStack {
+            MigrationStatusView(
+                store: Store(initialState: state) {
+                    EmptyReducer()
+                }
+            )
+        }
+            .environment(\.locale, AppLanguage.traditionalChinese.locale)
+            .environment(\.timeZone, .gmt)
+            .frame(width: 393, height: 1_500)
+
+        // Then
+        assertSnapshot(
+            of: view,
+            as: .image(traits: UITraitCollection(userInterfaceStyle: style)),
+            named: "\(example.rawValue)-\(style == .dark ? "dark" : "light")"
+        )
+    }
+
+    /// 驗證英文在最大輔助字級時，兩個筆數上下排列並完整換行
+    ///
+    /// - Note: 連續放三列：同一個清單裡，只有部分的列會被截斷
+    @Test func migrationCountRow_英文最大字級_筆數完整換行() {
+        // Given
+        let entities: [DatasetEntity] = [.category, .paymentMethod, .reconciliationStatus]
+
+        // When
+        let view = List {
+            ForEach(entities, id: \.self) {
+                MigrationCountRow(entity: $0, legacyCount: 6, sharedCount: 6)
+            }
+        }
+            .environment(\.locale, AppLanguage.english.locale)
+            .dynamicTypeSize(.accessibility5)
+            .frame(width: 393, height: 1_000)
+
+        // Then
+        assertSnapshot(
+            of: view,
+            as: .image(traits: UITraitCollection(userInterfaceStyle: .light))
+        )
+    }
+}
+
+// MARK: - Nested Types
+
+extension SnapshotMigrationStatusTests {
+
+    /// 要拍攝的狀態
+    enum Example: String, CaseIterable, Sendable {
+
+        /// 還沒匯入
+        case notImported
+
+        /// 正在匯入
+        case importing
+
+        /// 匯入完成，沒有問題
+        case imported
+
+        /// 連續失敗後需要處理，並列出問題
+        case needsAttention
+
+        // MARK: - Computed Properties
+
+        /// 狀態頁的內容
+        var state: MigrationStatusFeature.State {
+            switch self {
+            case .notImported:
+                makeState(mode: .notImported, ledger: nil)
+
+            case .importing:
+                MigrationStatusFeature.State(mode: .importing, report: nil)
+
+            case .imported:
+                makeState(
+                    mode: .imported,
+                    ledger: SharedLedgerStatus(
+                        importCompletedAt: EpochMilliseconds(MigrationTestDevice.launchTime),
+                        lastImportOutcome: .completed,
+                        consecutiveImportFailures: 0,
+                        switchedAt: nil,
+                        landedAt: nil,
+                        recordCounts: recordCounts,
+                        issues: []
+                    )
+                )
+
+            case .needsAttention:
+                makeState(
+                    mode: .needsAttention(.repeatedFailures),
+                    ledger: SharedLedgerStatus(
+                        importCompletedAt: nil,
+                        lastImportOutcome: .anomaliesFound,
+                        consecutiveImportFailures: 3,
+                        switchedAt: nil,
+                        landedAt: nil,
+                        recordCounts: recordCounts.mapValues { _ in 0 },
+                        issues: [
+                            MigrationIssue(
+                                code: "duplicateOrderID",
+                                entity: "order",
+                                reference: "A0001",
+                                detail: ""
+                            ),
+                            MigrationIssue(
+                                code: "migrationStateMissing",
+                                entity: "",
+                                reference: "",
+                                detail: ""
+                            ),
+                            MigrationIssue(
+                                code: "addedByNewerVersion",
+                                entity: "category",
+                                reference: "#3",
+                                detail: ""
+                            ),
+                        ]
+                    )
+                )
+            }
+        }
+
+        /// 每一種紀錄的筆數
+        private var recordCounts: [DatasetEntity: Int] {
+            [
+                .category: 30,
+                .paymentMethod: 6,
+                .orderSource: 2,
+                .reconciliationStatus: 3,
+                .feeItem: 4,
+                .campaign: 12,
+                .campaignReminderLink: 5,
+                .order: 1_239,
+            ]
+        }
+
+        // MARK: - Private Method
+
+        /// 建立讀出內容之後的狀態
+        ///
+        /// - Parameters:
+        ///   - mode: 引擎的模式
+        ///   - ledger: 共用資料庫記錄的遷移狀態
+        /// - Returns: 狀態頁的內容
+        private func makeState(
+            mode: MigrationMode,
+            ledger: SharedLedgerStatus?
+        ) -> MigrationStatusFeature.State {
+            MigrationStatusFeature.State(
+                mode: mode,
+                report: MigrationReport(legacyRecordCounts: recordCounts, ledger: ledger)
+            )
+        }
+    }
+}
