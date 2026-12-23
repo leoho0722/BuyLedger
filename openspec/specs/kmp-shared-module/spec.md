@@ -453,7 +453,7 @@ tests:
 
 The iOS app SHALL consume the shared code through the Swift Export output of the `:bridge` module, whose Swift module name is `BuyLedgerShared`. The declarations visible to Swift SHALL be the public API of `:bridge` and the declarations of other shared modules that this API mentions, directly or through another visible declaration. A visible declaration of another module SHALL stay in that module, and Swift code that uses it SHALL import the Swift module generated for it, whose name SHALL be `BuyLedgerShared` followed by the name of the shared module. The `:bridge` module SHALL depend on the other shared modules as implementation dependencies, so that a declaration that its public API does not mention is not exported. `:domain` and every third-party library that `:bridge` declares as a dependency, other than the coroutines library, SHALL be configured as hidden, and no visible declaration SHALL mention a type of a hidden module or of a library that reaches `:bridge` transitively. The boundary rules of `swift-export-interop` SHALL apply to every visible declaration, whichever module declares it. Declarations that exist only for Debug builds, such as the interop probe, SHALL become visible only through Debug-only sources of `:bridge`.
 
-A check in the shared build, which runs without Xcode, SHALL fail when any Swift module generated from a shared module declares `BigDecimal`, `StateFlow` or a type that has lost its generic argument, and SHALL fail when the public API causes a Swift module to be generated for a library other than the Kotlin standard library and the coroutines library. A summary that covers every generated Swift module SHALL be committed and SHALL be generated from the Release configuration without Debug-only declarations, so that a change of the generated interface, including one caused by a Kotlin upgrade, appears as a diff in review.
+A check in the shared build, which runs without Xcode, SHALL fail when any Swift module generated from a shared module declares `BigDecimal`, `StateFlow`, `SharedFlow`, a Kotlin array or a type that has lost its generic argument, and SHALL fail when the public API causes a Swift module to be generated for a library other than the Kotlin standard library and the coroutines library. A summary that covers every generated Swift module SHALL be committed and SHALL be generated without Debug-only declarations, so that a change of the generated interface, including one caused by a Kotlin upgrade, appears as a diff in review. For the Kotlin standard library and the coroutines library the summary SHALL list only the names of the types, because their members do not depend on this project.
 
 #### Scenario: A domain type is used by a hidden module only
 
@@ -483,6 +483,11 @@ A check in the shared build, which runs without Xcode, SHALL fail when any Swift
 - **WHEN** a public function of `:bridge` returns a type of a dependency injection library
 - **THEN** the interface check fails and names the Swift module generated for that library
 
+#### Scenario: A declaration exposes a Kotlin array or a shared flow
+
+- **WHEN** a Swift-visible declaration has a parameter or return value of a Kotlin array type, or returns a `SharedFlow`
+- **THEN** the interface check fails and names the module and the declaration
+
 #### Scenario: Running the interface check outside Xcode
 
 - **WHEN** `./gradlew check` runs inside `shared/` from a terminal or a continuous integration job without the Xcode build environment
@@ -490,56 +495,45 @@ A check in the shared build, which runs without Xcode, SHALL fail when any Swift
 
 #### Scenario: Upgrading Kotlin changes the generated interface
 
-- **WHEN** a pull request raises the pinned Kotlin version and the generated Swift interface changes
+- **WHEN** a pull request raises the pinned Kotlin version, and the declarations generated for a shared module or the types generated for the Kotlin standard library change
 - **THEN** the committed interface summary differs from the regenerated one and the check fails until the pull request commits the new summary
 
 <!-- @trace
-source: 02-kmp-shared-skeleton
+source: 03-swift-export-interop-spike
 updated: 2026-12-23
 code:
   - .github/workflows/ci.yml
-  - README.md
-  - apps/ios/BuyLedger.xcodeproj/project.xcproj
-  - apps/ios/BuyLedger/App/AppLaunchConfigurator.swift
-  - apps/ios/BuyLedger/App/BuyLedgerApp.swift
-  - apps/ios/BuyLedgerTests/SharedBridge/SharedBridgeTests.swift
-  - apps/ios/README.md
+  - apps/ios/BuyLedgerTests/Guards/SharedBridgeInterfaceTests.swift
+  - apps/ios/BuyLedgerTests/SharedBridge/KotlinReference.swift
+  - apps/ios/BuyLedgerTests/SharedBridge/SharedInteropProbe.swift
+  - apps/ios/BuyLedgerTests/SharedBridge/Signal.swift
+  - apps/ios/BuyLedgerTests/SharedBridge/SwiftExportCoroutineTests.swift
+  - apps/ios/BuyLedgerTests/SharedBridge/SwiftExportLifetimeTests.swift
+  - apps/ios/BuyLedgerTests/SharedBridge/SwiftExportPlatformTests.swift
+  - apps/ios/BuyLedgerTests/SharedBridge/SwiftExportValueTests.swift
+  - apps/ios/CLAUDE.md
   - apps/ios/scripts/embed-kotlin-shared.sh
   - shared/CLAUDE.md
   - shared/README.md
   - shared/bridge/api/BuyLedgerShared.swift-api.txt
   - shared/bridge/build.gradle.kts
-  - shared/bridge/src/commonMain/kotlin/com/leoho/buyledger/shared/bridge/CoreModule.kt
-  - shared/bridge/src/commonMain/kotlin/com/leoho/buyledger/shared/bridge/SharedKoin.kt
-  - shared/bridge/src/commonMain/kotlin/com/leoho/buyledger/shared/bridge/SharedStartResult.kt
-  - shared/bridge/src/iosMain/kotlin/com/leoho/buyledger/shared/bridge/SharedEntryPoints.kt
-  - shared/bridge/src/iosMain/kotlin/com/leoho/buyledger/shared/bridge/SharedEnvironment.kt
-  - shared/build-logic/build.gradle.kts
-  - shared/build-logic/settings.gradle.kts
+  - shared/bridge/src/iosDebugMain/kotlin/com/leoho/buyledger/shared/bridge/InteropProbeEntryPoints.kt
   - shared/build-logic/src/main/kotlin/buyledger.shared-module.gradle.kts
-  - shared/build-logic/src/main/kotlin/com/leoho/buyledger/buildlogic/CheckModuleLayers.kt
   - shared/build-logic/src/main/kotlin/com/leoho/buyledger/buildlogic/ModuleLayers.kt
   - shared/build-logic/src/main/kotlin/com/leoho/buyledger/buildlogic/SwiftDeclarations.kt
   - shared/build-logic/src/main/kotlin/com/leoho/buyledger/buildlogic/SwiftInterface.kt
-  - shared/build-logic/src/main/kotlin/com/leoho/buyledger/buildlogic/SwiftInterfaceTasks.kt
-  - shared/build.gradle.kts
-  - shared/core-model/build.gradle.kts
-  - shared/core-model/src/commonMain/kotlin/com/leoho/buyledger/shared/coremodel/CanonicalDecimal.kt
-  - shared/core-model/src/commonMain/kotlin/com/leoho/buyledger/shared/coremodel/IdGenerator.kt
-  - shared/gradle.properties
-  - shared/gradle/gradle-daemon-jvm.properties
+  - shared/build-logic/src/main/kotlin/com/leoho/buyledger/buildlogic/SwiftRuntimeHeader.kt
   - shared/gradle/libs.versions.toml
-  - shared/gradle/wrapper/gradle-wrapper.jar
-  - shared/gradle/wrapper/gradle-wrapper.properties
-  - shared/gradlew
-  - shared/gradlew.bat
+  - shared/interop-probe/build.gradle.kts
+  - shared/interop-probe/src/iosMain/kotlin/com/leoho/buyledger/shared/interopprobe/CoroutineProbe.kt
+  - shared/interop-probe/src/iosMain/kotlin/com/leoho/buyledger/shared/interopprobe/LifetimeProbe.kt
+  - shared/interop-probe/src/iosMain/kotlin/com/leoho/buyledger/shared/interopprobe/PlatformProbe.kt
+  - shared/interop-probe/src/iosMain/kotlin/com/leoho/buyledger/shared/interopprobe/ProbePlatforms.kt
+  - shared/interop-probe/src/iosMain/kotlin/com/leoho/buyledger/shared/interopprobe/ProbeValues.kt
+  - shared/interop-probe/src/iosMain/kotlin/com/leoho/buyledger/shared/interopprobe/ValueProbe.kt
   - shared/settings.gradle.kts
 tests:
-  - shared/bridge/src/androidHostTest/kotlin/com/leoho/buyledger/shared/bridge/CoreModuleVerifyTest.kt
-  - shared/bridge/src/commonTest/kotlin/com/leoho/buyledger/shared/bridge/CoreModuleTest.kt
-  - shared/bridge/src/iosTest/kotlin/com/leoho/buyledger/shared/bridge/SharedEntryPointsTest.kt
   - shared/build-logic/src/test/kotlin/com/leoho/buyledger/buildlogic/ModuleLayersTest.kt
-  - shared/build-logic/src/test/kotlin/com/leoho/buyledger/buildlogic/SwiftDeclarationsTest.kt
   - shared/build-logic/src/test/kotlin/com/leoho/buyledger/buildlogic/SwiftInterfaceTest.kt
-  - shared/core-model/src/commonTest/kotlin/com/leoho/buyledger/shared/coremodel/CanonicalDecimalTest.kt
+  - shared/build-logic/src/test/kotlin/com/leoho/buyledger/buildlogic/SwiftRuntimeHeaderTest.kt
 -->
