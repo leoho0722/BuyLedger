@@ -6,7 +6,6 @@
 //
 
 import BuyLedgerShared
-import Foundation
 import KotlinStdlib
 import Testing
 
@@ -47,32 +46,5 @@ struct SharedBridgeTests {
 
         // Then
         #expect(times == [1_000, 2_000])
-    }
-
-    // spectra-scenario: kmp-shared-module / Normalising the canonical examples in Kotlin and Swift
-    // spectra-scenario: kmp-shared-module / Normalising the canonical examples in Kotlin and Swift / shared normalisation results
-    /// 驗證 Kotlin 與 Swift 的正規化結果相同，不完整的字串兩邊都沒有結果
-    ///
-    /// - Parameters:
-    ///   - text: 十進位字串的原始寫法
-    ///   - expected: 預期的正規化字串；無法讀取時為 `nil`
-    @Test(arguments: [
-        ("100.00", "100"),
-        ("-0.50", "-0.5"),
-        ("0.000", "0"),
-        ("-0", "0"),
-        ("1234567.891", "1234567.891"),
-        ("0.0001", "0.0001"),
-        ("999999999999.0001", "999999999999.0001"),
-        ("1,5", nil),
-    ] as [(String, String?)])
-    func normalizeDecimalString_正規化範例_和Swift的結果相同(text: String, expected: String?) {
-        // When
-        let kotlinResult = normalizeDecimalString(value: text)
-        let swiftResult = (try? CanonicalDecimal(parsing: text))?.text
-
-        // Then
-        #expect(kotlinResult == expected)
-        #expect(swiftResult == expected)
     }
 }

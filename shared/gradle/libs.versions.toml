@@ -3,11 +3,13 @@
 agp = "9.4.1"
 androidCompileSdk = "37"
 androidMinSdk = "31"
-bignum = "0.3.10"
+bignum = "0.4.0"
 coroutines = "1.11.0"
+datetime = "0.9.1"
 jvmTarget = "17"
 koin = "4.2.2"
 kotlin = "2.5.0"
+serialization = "1.13.0"
 
 [libraries]
 android-gradlePlugin = { module = "com.android.tools.build:gradle", version.ref = "agp" }
@@ -15,7 +17,11 @@ bignum = { module = "com.ionspin.kotlin:bignum", version.ref = "bignum" }
 koin-core = { module = "io.insert-koin:koin-core", version.ref = "koin" }
 koin-test = { module = "io.insert-koin:koin-test", version.ref = "koin" }
 kotlin-gradlePlugin = { module = "org.jetbrains.kotlin:kotlin-gradle-plugin", version.ref = "kotlin" }
+kotlin-serializationPlugin = { module = "org.jetbrains.kotlin:kotlin-serialization", version.ref = "kotlin" }
 kotlinx-coroutines-core = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-core", version.ref = "coroutines" }
+kotlinx-datetime = { module = "org.jetbrains.kotlinx:kotlinx-datetime", version.ref = "datetime" }
+kotlinx-serialization-json = { module = "org.jetbrains.kotlinx:kotlinx-serialization-json", version.ref = "serialization" }
 
 [plugins]
+parity-fixtures = { id = "buyledger.parity-fixtures" }
 shared-module = { id = "buyledger.shared-module" }

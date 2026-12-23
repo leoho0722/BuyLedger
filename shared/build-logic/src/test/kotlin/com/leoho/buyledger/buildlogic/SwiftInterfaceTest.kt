@@ -189,6 +189,21 @@ class SwiftInterfaceTest {
         )
     }
 
+    // spectra-scenario: kmp-shared-module / The Swift interface after adding the domain module
+    /** 驗證公式模組出現在 Swift 介面時列為違規，即使名稱符合共用模組的開頭 */
+    @Test
+    fun violations_產生了公式模組_列為違規() {
+        // Given
+        writeModule("BuyLedgerShared", "public func start() {\n}")
+        writeModule("BuyLedgerSharedDomain", "public final class OrderSummary {\n}")
+
+        // When
+        val violations = SwiftInterface.read(sourcesDirectory).violations()
+
+        // Then
+        assertEquals(listOf("BuyLedgerSharedDomain：公式不對 Swift 公開，改由 :bridge 提供入口"), violations)
+    }
+
     /** 驗證目錄裡沒有 `BuyLedgerShared` 時直接失敗，不會把空的介面當成通過 */
     @Test
     fun read_沒有主要模組_失敗() {

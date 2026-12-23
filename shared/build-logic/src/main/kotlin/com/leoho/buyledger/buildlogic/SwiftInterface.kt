@@ -26,6 +26,7 @@ internal class SwiftInterface(private val modules: Map<String, List<String>>) {
     fun violations(): List<String> = modules.flatMap { (module, declarations) ->
         when {
             module in librariesUsedByPublicApi -> emptyList()
+            module == FORMULA_MODULE -> listOf("$module：公式不對 Swift 公開，改由 :bridge 提供入口")
             !module.startsWith(MODULE_PREFIX) ->
                 listOf("$module：公開介面提到了這個套件的型別，或共用模組沒有以 $MODULE_PREFIX 開頭命名")
             else -> declarations.flatMap { declaration ->
@@ -40,6 +41,9 @@ internal class SwiftInterface(private val modules: Map<String, List<String>>) {
 
         /** 共用模組產生的 Swift 模組名稱開頭 */
         const val MODULE_PREFIX = "BuyLedgerShared"
+
+        /** `:domain` 的 Swift 模組；公開介面提到它的型別時才會產生 */
+        private const val FORMULA_MODULE = "BuyLedgerSharedDomain"
 
         /** Swift Export 自己的支援模組，不隨我們的公開介面改變 */
         private val runtimeModules = setOf(

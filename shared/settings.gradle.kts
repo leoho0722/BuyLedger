@@ -20,5 +20,6 @@ dependencyResolutionManagement {
 rootProject.name = "buyledger-shared"
 
 include(":core-model")
+include(":domain")
 include(":bridge")
 include(":interop-probe")

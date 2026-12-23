@@ -1,0 +1,50 @@
+package com.leoho.buyledger.shared.coremodel
+
+/** 訂單目前狀態 */
+public enum class OrderStatus(override val rawValue: String) : RawValueEnum {
+
+    /** 正在報價 */
+    QUOTING("quoting"),
+
+    /** 客戶已確認 */
+    CONFIRMED("confirmed"),
+
+    /** 已完成下單 */
+    PURCHASED("purchased"),
+
+    /** 運送中 */
+    SHIPPING("shipping"),
+
+    /** 部分到貨 */
+    PARTIALLY_ARRIVED("partiallyArrived"),
+
+    /** 已到貨但未交付客戶 */
+    ARRIVED("arrived"),
+
+    /** 已交付客戶 */
+    DELIVERED("delivered"),
+
+    /** 客戶已取貨 */
+    PICKED_UP("pickedUp"),
+
+    /** 已取消 */
+    CANCELLED("cancelled"),
+
+    /** 已合併到其他訂單 */
+    MERGED("merged"),
+    ;
+
+    public companion object {
+
+        /** 已實現的狀態，計入營收與損益 */
+        public val realizedStatuses: Set<OrderStatus> =
+            setOf(CONFIRMED, PURCHASED, SHIPPING, PARTIALLY_ARRIVED, ARRIVED, DELIVERED, PICKED_UP)
+
+        /** 進行中的狀態，計入總覽的進行中筆數 */
+        public val activeStatuses: Set<OrderStatus> =
+            setOf(CONFIRMED, PURCHASED, SHIPPING, PARTIALLY_ARRIVED, ARRIVED)
+
+        /** 已到貨的狀態，計入開團的到貨進度 */
+        public val deliveryStatuses: Set<OrderStatus> = setOf(ARRIVED, DELIVERED, PICKED_UP)
+    }
+}
