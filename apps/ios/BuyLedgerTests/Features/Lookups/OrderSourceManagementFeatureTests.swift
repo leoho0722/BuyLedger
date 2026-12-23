@@ -287,6 +287,9 @@ struct OrderSourceManagementFeatureTests {
                         paymentMethodName: "信用卡",
                         fees: [
                             OrderSourceFeeDraft(feeItemName: "平台手續費", value: Decimal.literal("2")),
+                        ],
+                        savedFees: [
+                            FeeItemValue(feeItemName: "平台手續費", value: Decimal.literal("0.02")),
                         ]
                     ),
                 ]

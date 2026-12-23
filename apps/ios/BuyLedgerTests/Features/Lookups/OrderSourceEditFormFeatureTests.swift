@@ -83,7 +83,8 @@ struct OrderSourceEditFormFeatureTests {
             state.draftAcceptedPaymentMethods == [
                 AcceptedPaymentMethodDraft(
                     paymentMethodName: "Card",
-                    fees: [OrderSourceFeeDraft(feeItemName: "Beta", value: Decimal.literal("2"))]
+                    fees: [OrderSourceFeeDraft(feeItemName: "Beta", value: Decimal.literal("2"))],
+                    savedFees: [FeeItemValue(feeItemName: "Beta", value: Decimal.literal("0.02"))]
                 ),
             ]
         )
@@ -255,7 +256,7 @@ struct OrderSourceEditFormFeatureTests {
         // When
         await store.send(.view(.addAcceptedPaymentMethodButtonTapped)) {
             $0.draftAcceptedPaymentMethods.append(
-                AcceptedPaymentMethodDraft(paymentMethodName: "Cash", fees: [])
+                AcceptedPaymentMethodDraft(paymentMethodName: "Cash", fees: [], savedFees: [])
             )
         }
 
@@ -301,7 +302,8 @@ struct OrderSourceEditFormFeatureTests {
             $0.draftAcceptedPaymentMethods = [
                 AcceptedPaymentMethodDraft(
                     paymentMethodName: "Wallet",
-                    fees: [OrderSourceFeeDraft(feeItemName: "Beta", value: Decimal.literal("2"))]
+                    fees: [OrderSourceFeeDraft(feeItemName: "Beta", value: Decimal.literal("2"))],
+                    savedFees: [FeeItemValue(feeItemName: "Beta", value: Decimal.literal("0.02"))]
                 ),
             ]
         }
@@ -328,7 +330,8 @@ struct OrderSourceEditFormFeatureTests {
                     fees: [
                         OrderSourceFeeDraft(feeItemName: "Beta", value: Decimal.literal("2")),
                         OrderSourceFeeDraft(feeItemName: "Delta", value: Decimal.literal("15")),
-                    ]
+                    ],
+                    savedFees: [FeeItemValue(feeItemName: "Beta", value: Decimal.literal("0.02"))]
                 ),
             ]
         }
@@ -352,7 +355,11 @@ struct OrderSourceEditFormFeatureTests {
             .view(.removePaymentFeeButtonTapped(paymentMethodName: "Card", feeItemName: "Beta"))
         ) {
             $0.draftAcceptedPaymentMethods = [
-                AcceptedPaymentMethodDraft(paymentMethodName: "Card", fees: []),
+                AcceptedPaymentMethodDraft(
+                    paymentMethodName: "Card",
+                    fees: [],
+                    savedFees: [FeeItemValue(feeItemName: "Beta", value: Decimal.literal("0.02"))]
+                ),
             ]
         }
 
@@ -383,7 +390,8 @@ struct OrderSourceEditFormFeatureTests {
             $0.draftAcceptedPaymentMethods = [
                 AcceptedPaymentMethodDraft(
                     paymentMethodName: "Card",
-                    fees: [OrderSourceFeeDraft(feeItemName: "Gamma", value: Decimal.literal("30"))]
+                    fees: [OrderSourceFeeDraft(feeItemName: "Gamma", value: Decimal.literal("30"))],
+                    savedFees: [FeeItemValue(feeItemName: "Beta", value: Decimal.literal("0.02"))]
                 ),
             ]
         }
@@ -415,7 +423,8 @@ struct OrderSourceEditFormFeatureTests {
             $0.draftAcceptedPaymentMethods = [
                 AcceptedPaymentMethodDraft(
                     paymentMethodName: "Card",
-                    fees: [OrderSourceFeeDraft(feeItemName: "Beta", value: Decimal.literal("3"))]
+                    fees: [OrderSourceFeeDraft(feeItemName: "Beta", value: Decimal.literal("3"))],
+                    savedFees: [FeeItemValue(feeItemName: "Beta", value: Decimal.literal("0.02"))]
                 ),
             ]
         }
@@ -456,7 +465,8 @@ struct OrderSourceEditFormFeatureTests {
         initial.draftAcceptedPaymentMethods = [
             AcceptedPaymentMethodDraft(
                 paymentMethodName: "Card",
-                fees: [OrderSourceFeeDraft(feeItemName: "Beta", value: Decimal.literal("2"))]
+                fees: [OrderSourceFeeDraft(feeItemName: "Beta", value: Decimal.literal("2"))],
+                savedFees: []
             ),
         ]
         let store = TestStore(initialState: initial) {
@@ -567,7 +577,8 @@ struct OrderSourceEditFormFeatureTests {
         initial.draftAcceptedPaymentMethods = [
             AcceptedPaymentMethodDraft(
                 paymentMethodName: "Card",
-                fees: [OrderSourceFeeDraft(feeItemName: "Beta", value: Decimal.literal("2"))]
+                fees: [OrderSourceFeeDraft(feeItemName: "Beta", value: Decimal.literal("2"))],
+                savedFees: []
             ),
         ]
         let store = TestStore(initialState: initial) {
@@ -615,11 +626,13 @@ struct OrderSourceEditFormFeatureTests {
         initial.draftAcceptedPaymentMethods = [
             AcceptedPaymentMethodDraft(
                 paymentMethodName: "Card",
-                fees: [OrderSourceFeeDraft(feeItemName: "Beta", value: Decimal.literal("2"))]
+                fees: [OrderSourceFeeDraft(feeItemName: "Beta", value: Decimal.literal("2"))],
+                savedFees: []
             ),
             AcceptedPaymentMethodDraft(
                 paymentMethodName: "Wallet",
-                fees: [OrderSourceFeeDraft(feeItemName: "Beta", value: Decimal.literal("1"))]
+                fees: [OrderSourceFeeDraft(feeItemName: "Beta", value: Decimal.literal("1"))],
+                savedFees: []
             ),
         ]
         let store = TestStore(initialState: initial) {
@@ -706,6 +719,129 @@ struct OrderSourceEditFormFeatureTests {
                     collision: .refuse
                 )
             )
+        )
+    }
+
+    // spectra-scenario: lookup-management / A rate with three percentage decimals
+    // spectra-scenario: lookup-management / A fixed amount keeps its decimals
+    /// 驗證自身費用與付款方式底下的比例都捨入到百分比兩位，3.666 存為 0.0367，固定金額原樣存下
+    @Test
+    func candidate_比例超過兩位小數_捨入到百分比兩位() {
+        // Given
+        var state = OrderSourceEditFormFeature.State(original: insta, catalog: catalog)
+
+        // When
+        state.draftFees = [
+            OrderSourceFeeDraft(feeItemName: "Alpha", value: Decimal.literal("3.666")),
+            OrderSourceFeeDraft(feeItemName: "Gamma", value: Decimal.literal("30.555")),
+        ]
+        state.draftAcceptedPaymentMethods = [
+            AcceptedPaymentMethodDraft(
+                paymentMethodName: "Card",
+                fees: [OrderSourceFeeDraft(feeItemName: "Beta", value: Decimal.literal("3.666"))],
+                savedFees: []
+            ),
+        ]
+
+        // Then
+        #expect(
+            state.candidate.fees == [
+                FeeItemValue(feeItemName: "Alpha", value: Decimal.literal("0.0367")),
+                FeeItemValue(feeItemName: "Gamma", value: Decimal.literal("30.555")),
+            ]
+        )
+        #expect(
+            state.candidate.acceptedPaymentMethods.flatMap(\.fees) == [
+                FeeItemValue(feeItemName: "Beta", value: Decimal.literal("0.0367")),
+            ]
+        )
+    }
+
+    // spectra-scenario: lookup-management / A rate stored earlier is not rewritten
+    /// 驗證既有的長小數費率沒有改動時維持原值，開啟表單不算有未儲存的變更，只有改動的那一筆才捨入
+    @Test
+    func candidate_既有費率超過兩位小數_沒有改動時維持原值() {
+        // Given
+        let original = OrderSourceInfo.fixture(
+            name: "Shop",
+            fees: [
+                FeeItemValue(feeItemName: "Alpha", value: Decimal.literal("0.03666")),
+            ],
+            acceptedPaymentMethods: [
+                AcceptedPaymentMethod(
+                    paymentMethodName: "Card",
+                    fees: [
+                        FeeItemValue(feeItemName: "Beta", value: Decimal.literal("0.01234")),
+                    ]
+                ),
+            ]
+        )
+        var state = OrderSourceEditFormFeature.State(original: original, catalog: catalog)
+        let wasDirtyBeforeEditing = state.isDirty
+
+        // When
+        state.draftFees = [
+            OrderSourceFeeDraft(feeItemName: "Alpha", value: Decimal.literal("3.777")),
+        ]
+
+        // Then
+        #expect(wasDirtyBeforeEditing == false)
+        #expect(state.candidate.fees.map(\.value) == [Decimal.literal("0.0378")])
+        #expect(
+            state.candidate.acceptedPaymentMethods.flatMap(\.fees).map(\.value)
+                == [Decimal.literal("0.01234")]
+        )
+    }
+
+    // spectra-scenario: lookup-management / Changing the payment method keeps the rates under it
+    /// 驗證只改選付款方式時，底下沒有改動的長小數費率維持原值，不因付款方式的名稱不同而捨入
+    @Test
+    func acceptedPaymentMethodSelected_底下的費率超過兩位小數_維持原值() async {
+        // Given
+        let original = OrderSourceInfo.fixture(
+            name: "Shop",
+            acceptedPaymentMethods: [
+                AcceptedPaymentMethod(
+                    paymentMethodName: "Card",
+                    fees: [
+                        FeeItemValue(feeItemName: "Beta", value: Decimal.literal("0.03666")),
+                    ]
+                ),
+            ]
+        )
+        let store = TestStore(
+            initialState: OrderSourceEditFormFeature.State(original: original, catalog: catalog)
+        ) {
+            OrderSourceEditFormFeature()
+        }
+
+        // When
+        await store.send(
+            .view(.acceptedPaymentMethodSelected(previous: "Card", selected: "Wallet"))
+        ) {
+            $0.draftAcceptedPaymentMethods = [
+                AcceptedPaymentMethodDraft(
+                    paymentMethodName: "Wallet",
+                    fees: [
+                        OrderSourceFeeDraft(feeItemName: "Beta", value: Decimal.literal("3.666")),
+                    ],
+                    savedFees: [
+                        FeeItemValue(feeItemName: "Beta", value: Decimal.literal("0.03666")),
+                    ]
+                ),
+            ]
+        }
+
+        // Then
+        #expect(
+            store.state.candidate.acceptedPaymentMethods == [
+                AcceptedPaymentMethod(
+                    paymentMethodName: "Wallet",
+                    fees: [
+                        FeeItemValue(feeItemName: "Beta", value: Decimal.literal("0.03666")),
+                    ]
+                ),
+            ]
         )
     }
 

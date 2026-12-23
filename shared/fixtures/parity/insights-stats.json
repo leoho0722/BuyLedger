@@ -1,0 +1,6302 @@
+{
+  "cases" : [
+    {
+      "expected" : {
+        "campaignRanking" : [
+
+        ],
+        "categories" : [
+
+        ],
+        "costSegments" : [
+
+        ],
+        "heatmap" : {
+          "cells" : [
+
+          ],
+          "maxCount" : 1
+        },
+        "totalCost" : "0",
+        "totalProfit" : "0",
+        "trendBuckets" : [
+          {
+            "label" : "03/17",
+            "profit" : "0"
+          },
+          {
+            "label" : "03/18",
+            "profit" : "0"
+          },
+          {
+            "label" : "03/19",
+            "profit" : "0"
+          },
+          {
+            "label" : "03/20",
+            "profit" : "0"
+          },
+          {
+            "label" : "03/21",
+            "profit" : "0"
+          },
+          {
+            "label" : "03/22",
+            "profit" : "0"
+          },
+          {
+            "label" : "03/23",
+            "profit" : "0"
+          },
+          {
+            "label" : "03/24",
+            "profit" : "0"
+          },
+          {
+            "label" : "03/25",
+            "profit" : "0"
+          },
+          {
+            "label" : "03/26",
+            "profit" : "0"
+          },
+          {
+            "label" : "03/27",
+            "profit" : "0"
+          },
+          {
+            "label" : "03/28",
+            "profit" : "0"
+          },
+          {
+            "label" : "03/29",
+            "profit" : "0"
+          },
+          {
+            "label" : "03/30",
+            "profit" : "0"
+          },
+          {
+            "label" : "03/31",
+            "profit" : "0"
+          },
+          {
+            "label" : "04/01",
+            "profit" : "0"
+          },
+          {
+            "label" : "04/02",
+            "profit" : "0"
+          },
+          {
+            "label" : "04/03",
+            "profit" : "0"
+          },
+          {
+            "label" : "04/04",
+            "profit" : "0"
+          },
+          {
+            "label" : "04/05",
+            "profit" : "0"
+          },
+          {
+            "label" : "04/06",
+            "profit" : "0"
+          },
+          {
+            "label" : "04/07",
+            "profit" : "0"
+          },
+          {
+            "label" : "04/08",
+            "profit" : "0"
+          },
+          {
+            "label" : "04/09",
+            "profit" : "0"
+          },
+          {
+            "label" : "04/10",
+            "profit" : "0"
+          },
+          {
+            "label" : "04/11",
+            "profit" : "0"
+          },
+          {
+            "label" : "04/12",
+            "profit" : "0"
+          },
+          {
+            "label" : "04/13",
+            "profit" : "0"
+          },
+          {
+            "label" : "04/14",
+            "profit" : "0"
+          },
+          {
+            "label" : "04/15",
+            "profit" : "0"
+          }
+        ],
+        "trendRatio" : null
+      },
+      "input" : {
+        "campaigns" : [
+
+        ],
+        "firstWeekday" : 1,
+        "nowEpochMillis" : 1776225600000,
+        "orders" : [
+
+        ],
+        "range" : "thirtyDays",
+        "timeZone" : "Asia/Taipei"
+      },
+      "name" : "no orders"
+    },
+    {
+      "expected" : {
+        "campaignRanking" : [
+
+        ],
+        "categories" : [
+
+        ],
+        "costSegments" : [
+
+        ],
+        "heatmap" : {
+          "cells" : [
+            {
+              "count" : 2,
+              "week" : 3,
+              "weekday" : 2
+            },
+            {
+              "count" : 1,
+              "week" : 3,
+              "weekday" : 3
+            },
+            {
+              "count" : 2,
+              "week" : 5,
+              "weekday" : 6
+            },
+            {
+              "count" : 1,
+              "week" : 6,
+              "weekday" : 0
+            },
+            {
+              "count" : 1,
+              "week" : 7,
+              "weekday" : 4
+            },
+            {
+              "count" : 1,
+              "week" : 7,
+              "weekday" : 5
+            }
+          ],
+          "maxCount" : 2
+        },
+        "totalCost" : "0",
+        "totalProfit" : "496",
+        "trendBuckets" : [
+          {
+            "label" : "02/19",
+            "profit" : "16"
+          },
+          {
+            "label" : "02/20",
+            "profit" : "0"
+          },
+          {
+            "label" : "02/21",
+            "profit" : "0"
+          },
+          {
+            "label" : "02/22",
+            "profit" : "0"
+          },
+          {
+            "label" : "02/23",
+            "profit" : "0"
+          },
+          {
+            "label" : "02/24",
+            "profit" : "0"
+          },
+          {
+            "label" : "02/25",
+            "profit" : "0"
+          },
+          {
+            "label" : "02/26",
+            "profit" : "0"
+          },
+          {
+            "label" : "02/27",
+            "profit" : "0"
+          },
+          {
+            "label" : "02/28",
+            "profit" : "0"
+          },
+          {
+            "label" : "03/01",
+            "profit" : "0"
+          },
+          {
+            "label" : "03/02",
+            "profit" : "0"
+          },
+          {
+            "label" : "03/03",
+            "profit" : "0"
+          },
+          {
+            "label" : "03/04",
+            "profit" : "0"
+          },
+          {
+            "label" : "03/05",
+            "profit" : "0"
+          },
+          {
+            "label" : "03/06",
+            "profit" : "0"
+          },
+          {
+            "label" : "03/07",
+            "profit" : "0"
+          },
+          {
+            "label" : "03/08",
+            "profit" : "96"
+          },
+          {
+            "label" : "03/09",
+            "profit" : "128"
+          },
+          {
+            "label" : "03/10",
+            "profit" : "0"
+          },
+          {
+            "label" : "03/11",
+            "profit" : "0"
+          },
+          {
+            "label" : "03/12",
+            "profit" : "0"
+          },
+          {
+            "label" : "03/13",
+            "profit" : "0"
+          },
+          {
+            "label" : "03/14",
+            "profit" : "0"
+          },
+          {
+            "label" : "03/15",
+            "profit" : "0"
+          },
+          {
+            "label" : "03/16",
+            "profit" : "0"
+          },
+          {
+            "label" : "03/17",
+            "profit" : "0"
+          },
+          {
+            "label" : "03/18",
+            "profit" : "0"
+          },
+          {
+            "label" : "03/19",
+            "profit" : "0"
+          },
+          {
+            "label" : "03/20",
+            "profit" : "256"
+          }
+        ],
+        "trendRatio" : "98.2"
+      },
+      "input" : {
+        "campaigns" : [
+
+        ],
+        "firstWeekday" : 1,
+        "nowEpochMillis" : 1774033200000,
+        "orders" : [
+          {
+            "campaignNames" : [
+
+            ],
+            "cardlessDeductionAmount" : "0",
+            "cardlessSupplementAmount" : "0",
+            "categories" : [
+
+            ],
+            "chargedAmount" : "1",
+            "currency" : "TWD",
+            "customer" : {
+              "initials" : "AM",
+              "name" : "Amy",
+              "tier" : "regular"
+            },
+            "dateEpochMillis" : 1768852800000,
+            "domesticShipping" : "0",
+            "feeEntries" : [
+
+            ],
+            "foreignDomesticShipping" : "0",
+            "id" : "prior start",
+            "internationalShipping" : "0",
+            "itemCost" : "0",
+            "items" : [
+
+            ],
+            "mergedSourceIDs" : [
+
+            ],
+            "notes" : "",
+            "orderSource" : "Shop",
+            "paymentMethod" : "Cash",
+            "paymentReceiptStatus" : "pending",
+            "photos" : [
+
+            ],
+            "reconciliationStatus" : "",
+            "status" : "confirmed"
+          },
+          {
+            "campaignNames" : [
+
+            ],
+            "cardlessDeductionAmount" : "0",
+            "cardlessSupplementAmount" : "0",
+            "categories" : [
+
+            ],
+            "chargedAmount" : "2",
+            "currency" : "TWD",
+            "customer" : {
+              "initials" : "AM",
+              "name" : "Amy",
+              "tier" : "regular"
+            },
+            "dateEpochMillis" : 1768852799999,
+            "domesticShipping" : "0",
+            "feeEntries" : [
+
+            ],
+            "foreignDomesticShipping" : "0",
+            "id" : "before prior",
+            "internationalShipping" : "0",
+            "itemCost" : "0",
+            "items" : [
+
+            ],
+            "mergedSourceIDs" : [
+
+            ],
+            "notes" : "",
+            "orderSource" : "Shop",
+            "paymentMethod" : "Cash",
+            "paymentReceiptStatus" : "pending",
+            "photos" : [
+
+            ],
+            "reconciliationStatus" : "",
+            "status" : "confirmed"
+          },
+          {
+            "campaignNames" : [
+
+            ],
+            "cardlessDeductionAmount" : "0",
+            "cardlessSupplementAmount" : "0",
+            "categories" : [
+
+            ],
+            "chargedAmount" : "4",
+            "currency" : "TWD",
+            "customer" : {
+              "initials" : "AM",
+              "name" : "Amy",
+              "tier" : "regular"
+            },
+            "dateEpochMillis" : 1771444799999,
+            "domesticShipping" : "0",
+            "feeEntries" : [
+
+            ],
+            "foreignDomesticShipping" : "0",
+            "id" : "prior end",
+            "internationalShipping" : "0",
+            "itemCost" : "0",
+            "items" : [
+
+            ],
+            "mergedSourceIDs" : [
+
+            ],
+            "notes" : "",
+            "orderSource" : "Shop",
+            "paymentMethod" : "Cash",
+            "paymentReceiptStatus" : "pending",
+            "photos" : [
+
+            ],
+            "reconciliationStatus" : "",
+            "status" : "confirmed"
+          },
+          {
+            "campaignNames" : [
+
+            ],
+            "cardlessDeductionAmount" : "0",
+            "cardlessSupplementAmount" : "0",
+            "categories" : [
+
+            ],
+            "chargedAmount" : "8",
+            "currency" : "TWD",
+            "customer" : {
+              "initials" : "AM",
+              "name" : "Amy",
+              "tier" : "regular"
+            },
+            "dateEpochMillis" : 1771444800000,
+            "domesticShipping" : "0",
+            "feeEntries" : [
+
+            ],
+            "foreignDomesticShipping" : "0",
+            "id" : "between periods",
+            "internationalShipping" : "0",
+            "itemCost" : "0",
+            "items" : [
+
+            ],
+            "mergedSourceIDs" : [
+
+            ],
+            "notes" : "",
+            "orderSource" : "Shop",
+            "paymentMethod" : "Cash",
+            "paymentReceiptStatus" : "pending",
+            "photos" : [
+
+            ],
+            "reconciliationStatus" : "",
+            "status" : "confirmed"
+          },
+          {
+            "campaignNames" : [
+
+            ],
+            "cardlessDeductionAmount" : "0",
+            "cardlessSupplementAmount" : "0",
+            "categories" : [
+
+            ],
+            "chargedAmount" : "16",
+            "currency" : "TWD",
+            "customer" : {
+              "initials" : "AM",
+              "name" : "Amy",
+              "tier" : "regular"
+            },
+            "dateEpochMillis" : 1771488000000,
+            "domesticShipping" : "0",
+            "feeEntries" : [
+
+            ],
+            "foreignDomesticShipping" : "0",
+            "id" : "first day",
+            "internationalShipping" : "0",
+            "itemCost" : "0",
+            "items" : [
+
+            ],
+            "mergedSourceIDs" : [
+
+            ],
+            "notes" : "",
+            "orderSource" : "Shop",
+            "paymentMethod" : "Cash",
+            "paymentReceiptStatus" : "pending",
+            "photos" : [
+
+            ],
+            "reconciliationStatus" : "",
+            "status" : "confirmed"
+          },
+          {
+            "campaignNames" : [
+
+            ],
+            "cardlessDeductionAmount" : "0",
+            "cardlessSupplementAmount" : "0",
+            "categories" : [
+
+            ],
+            "chargedAmount" : "32",
+            "currency" : "TWD",
+            "customer" : {
+              "initials" : "AM",
+              "name" : "Amy",
+              "tier" : "regular"
+            },
+            "dateEpochMillis" : 1772956800000,
+            "domesticShipping" : "0",
+            "feeEntries" : [
+
+            ],
+            "foreignDomesticShipping" : "0",
+            "id" : "day of change",
+            "internationalShipping" : "0",
+            "itemCost" : "0",
+            "items" : [
+
+            ],
+            "mergedSourceIDs" : [
+
+            ],
+            "notes" : "",
+            "orderSource" : "Shop",
+            "paymentMethod" : "Cash",
+            "paymentReceiptStatus" : "pending",
+            "photos" : [
+
+            ],
+            "reconciliationStatus" : "",
+            "status" : "confirmed"
+          },
+          {
+            "campaignNames" : [
+
+            ],
+            "cardlessDeductionAmount" : "0",
+            "cardlessSupplementAmount" : "0",
+            "categories" : [
+
+            ],
+            "chargedAmount" : "64",
+            "currency" : "TWD",
+            "customer" : {
+              "initials" : "AM",
+              "name" : "Amy",
+              "tier" : "regular"
+            },
+            "dateEpochMillis" : 1773039599999,
+            "domesticShipping" : "0",
+            "feeEntries" : [
+
+            ],
+            "foreignDomesticShipping" : "0",
+            "id" : "after change",
+            "internationalShipping" : "0",
+            "itemCost" : "0",
+            "items" : [
+
+            ],
+            "mergedSourceIDs" : [
+
+            ],
+            "notes" : "",
+            "orderSource" : "Shop",
+            "paymentMethod" : "Cash",
+            "paymentReceiptStatus" : "pending",
+            "photos" : [
+
+            ],
+            "reconciliationStatus" : "",
+            "status" : "confirmed"
+          },
+          {
+            "campaignNames" : [
+
+            ],
+            "cardlessDeductionAmount" : "0",
+            "cardlessSupplementAmount" : "0",
+            "categories" : [
+
+            ],
+            "chargedAmount" : "128",
+            "currency" : "TWD",
+            "customer" : {
+              "initials" : "AM",
+              "name" : "Amy",
+              "tier" : "regular"
+            },
+            "dateEpochMillis" : 1773039600000,
+            "domesticShipping" : "0",
+            "feeEntries" : [
+
+            ],
+            "foreignDomesticShipping" : "0",
+            "id" : "next day",
+            "internationalShipping" : "0",
+            "itemCost" : "0",
+            "items" : [
+
+            ],
+            "mergedSourceIDs" : [
+
+            ],
+            "notes" : "",
+            "orderSource" : "Shop",
+            "paymentMethod" : "Cash",
+            "paymentReceiptStatus" : "pending",
+            "photos" : [
+
+            ],
+            "reconciliationStatus" : "",
+            "status" : "confirmed"
+          },
+          {
+            "campaignNames" : [
+
+            ],
+            "cardlessDeductionAmount" : "0",
+            "cardlessSupplementAmount" : "0",
+            "categories" : [
+
+            ],
+            "chargedAmount" : "256",
+            "currency" : "TWD",
+            "customer" : {
+              "initials" : "AM",
+              "name" : "Amy",
+              "tier" : "regular"
+            },
+            "dateEpochMillis" : 1774076399999,
+            "domesticShipping" : "0",
+            "feeEntries" : [
+
+            ],
+            "foreignDomesticShipping" : "0",
+            "id" : "today",
+            "internationalShipping" : "0",
+            "itemCost" : "0",
+            "items" : [
+
+            ],
+            "mergedSourceIDs" : [
+
+            ],
+            "notes" : "",
+            "orderSource" : "Shop",
+            "paymentMethod" : "Cash",
+            "paymentReceiptStatus" : "pending",
+            "photos" : [
+
+            ],
+            "reconciliationStatus" : "",
+            "status" : "confirmed"
+          },
+          {
+            "campaignNames" : [
+
+            ],
+            "cardlessDeductionAmount" : "0",
+            "cardlessSupplementAmount" : "0",
+            "categories" : [
+
+            ],
+            "chargedAmount" : "512",
+            "currency" : "TWD",
+            "customer" : {
+              "initials" : "AM",
+              "name" : "Amy",
+              "tier" : "regular"
+            },
+            "dateEpochMillis" : 1774076400000,
+            "domesticShipping" : "0",
+            "feeEntries" : [
+
+            ],
+            "foreignDomesticShipping" : "0",
+            "id" : "tomorrow",
+            "internationalShipping" : "0",
+            "itemCost" : "0",
+            "items" : [
+
+            ],
+            "mergedSourceIDs" : [
+
+            ],
+            "notes" : "",
+            "orderSource" : "Shop",
+            "paymentMethod" : "Cash",
+            "paymentReceiptStatus" : "pending",
+            "photos" : [
+
+            ],
+            "reconciliationStatus" : "",
+            "status" : "confirmed"
+          }
+        ],
+        "range" : "thirtyDays",
+        "timeZone" : "America/Los_Angeles"
+      },
+      "name" : "thirty days across the start of daylight saving time"
+    },
+    {
+      "expected" : {
+        "campaignRanking" : [
+
+        ],
+        "categories" : [
+
+        ],
+        "costSegments" : [
+
+        ],
+        "heatmap" : {
+          "cells" : [
+            {
+              "count" : 1,
+              "week" : 2,
+              "weekday" : 6
+            },
+            {
+              "count" : 1,
+              "week" : 3,
+              "weekday" : 0
+            },
+            {
+              "count" : 3,
+              "week" : 5,
+              "weekday" : 6
+            },
+            {
+              "count" : 1,
+              "week" : 6,
+              "weekday" : 0
+            }
+          ],
+          "maxCount" : 3
+        },
+        "totalCost" : "0",
+        "totalProfit" : "31",
+        "trendBuckets" : [
+          {
+            "label" : "10/12",
+            "profit" : "1"
+          },
+          {
+            "label" : "10/13",
+            "profit" : "0"
+          },
+          {
+            "label" : "10/14",
+            "profit" : "0"
+          },
+          {
+            "label" : "10/15",
+            "profit" : "0"
+          },
+          {
+            "label" : "10/16",
+            "profit" : "0"
+          },
+          {
+            "label" : "10/17",
+            "profit" : "0"
+          },
+          {
+            "label" : "10/18",
+            "profit" : "0"
+          },
+          {
+            "label" : "10/19",
+            "profit" : "0"
+          },
+          {
+            "label" : "10/20",
+            "profit" : "0"
+          },
+          {
+            "label" : "10/21",
+            "profit" : "0"
+          },
+          {
+            "label" : "10/22",
+            "profit" : "0"
+          },
+          {
+            "label" : "10/23",
+            "profit" : "0"
+          },
+          {
+            "label" : "10/24",
+            "profit" : "0"
+          },
+          {
+            "label" : "10/25",
+            "profit" : "0"
+          },
+          {
+            "label" : "10/26",
+            "profit" : "0"
+          },
+          {
+            "label" : "10/27",
+            "profit" : "0"
+          },
+          {
+            "label" : "10/28",
+            "profit" : "0"
+          },
+          {
+            "label" : "10/29",
+            "profit" : "0"
+          },
+          {
+            "label" : "10/30",
+            "profit" : "0"
+          },
+          {
+            "label" : "10/31",
+            "profit" : "0"
+          },
+          {
+            "label" : "11/01",
+            "profit" : "14"
+          },
+          {
+            "label" : "11/02",
+            "profit" : "16"
+          },
+          {
+            "label" : "11/03",
+            "profit" : "0"
+          },
+          {
+            "label" : "11/04",
+            "profit" : "0"
+          },
+          {
+            "label" : "11/05",
+            "profit" : "0"
+          },
+          {
+            "label" : "11/06",
+            "profit" : "0"
+          },
+          {
+            "label" : "11/07",
+            "profit" : "0"
+          },
+          {
+            "label" : "11/08",
+            "profit" : "0"
+          },
+          {
+            "label" : "11/09",
+            "profit" : "0"
+          },
+          {
+            "label" : "11/10",
+            "profit" : "0"
+          }
+        ],
+        "trendRatio" : "9.3333333333"
+      },
+      "input" : {
+        "campaigns" : [
+
+        ],
+        "firstWeekday" : 1,
+        "nowEpochMillis" : 1794340800000,
+        "orders" : [
+          {
+            "campaignNames" : [
+
+            ],
+            "cardlessDeductionAmount" : "0",
+            "cardlessSupplementAmount" : "0",
+            "categories" : [
+
+            ],
+            "chargedAmount" : "3",
+            "currency" : "TWD",
+            "customer" : {
+              "initials" : "AM",
+              "name" : "Amy",
+              "tier" : "regular"
+            },
+            "dateEpochMillis" : 1791745199999,
+            "domesticShipping" : "0",
+            "feeEntries" : [
+
+            ],
+            "foreignDomesticShipping" : "0",
+            "id" : "prior",
+            "internationalShipping" : "0",
+            "itemCost" : "0",
+            "items" : [
+
+            ],
+            "mergedSourceIDs" : [
+
+            ],
+            "notes" : "",
+            "orderSource" : "Shop",
+            "paymentMethod" : "Cash",
+            "paymentReceiptStatus" : "pending",
+            "photos" : [
+
+            ],
+            "reconciliationStatus" : "",
+            "status" : "confirmed"
+          },
+          {
+            "campaignNames" : [
+
+            ],
+            "cardlessDeductionAmount" : "0",
+            "cardlessSupplementAmount" : "0",
+            "categories" : [
+
+            ],
+            "chargedAmount" : "1",
+            "currency" : "TWD",
+            "customer" : {
+              "initials" : "AM",
+              "name" : "Amy",
+              "tier" : "regular"
+            },
+            "dateEpochMillis" : 1791788400000,
+            "domesticShipping" : "0",
+            "feeEntries" : [
+
+            ],
+            "foreignDomesticShipping" : "0",
+            "id" : "first day",
+            "internationalShipping" : "0",
+            "itemCost" : "0",
+            "items" : [
+
+            ],
+            "mergedSourceIDs" : [
+
+            ],
+            "notes" : "",
+            "orderSource" : "Shop",
+            "paymentMethod" : "Cash",
+            "paymentReceiptStatus" : "pending",
+            "photos" : [
+
+            ],
+            "reconciliationStatus" : "",
+            "status" : "confirmed"
+          },
+          {
+            "campaignNames" : [
+
+            ],
+            "cardlessDeductionAmount" : "0",
+            "cardlessSupplementAmount" : "0",
+            "categories" : [
+
+            ],
+            "chargedAmount" : "2",
+            "currency" : "TWD",
+            "customer" : {
+              "initials" : "AM",
+              "name" : "Amy",
+              "tier" : "regular"
+            },
+            "dateEpochMillis" : 1793521800000,
+            "domesticShipping" : "0",
+            "feeEntries" : [
+
+            ],
+            "foreignDomesticShipping" : "0",
+            "id" : "repeated hour a",
+            "internationalShipping" : "0",
+            "itemCost" : "0",
+            "items" : [
+
+            ],
+            "mergedSourceIDs" : [
+
+            ],
+            "notes" : "",
+            "orderSource" : "Shop",
+            "paymentMethod" : "Cash",
+            "paymentReceiptStatus" : "pending",
+            "photos" : [
+
+            ],
+            "reconciliationStatus" : "",
+            "status" : "confirmed"
+          },
+          {
+            "campaignNames" : [
+
+            ],
+            "cardlessDeductionAmount" : "0",
+            "cardlessSupplementAmount" : "0",
+            "categories" : [
+
+            ],
+            "chargedAmount" : "4",
+            "currency" : "TWD",
+            "customer" : {
+              "initials" : "AM",
+              "name" : "Amy",
+              "tier" : "regular"
+            },
+            "dateEpochMillis" : 1793525400000,
+            "domesticShipping" : "0",
+            "feeEntries" : [
+
+            ],
+            "foreignDomesticShipping" : "0",
+            "id" : "repeated hour b",
+            "internationalShipping" : "0",
+            "itemCost" : "0",
+            "items" : [
+
+            ],
+            "mergedSourceIDs" : [
+
+            ],
+            "notes" : "",
+            "orderSource" : "Shop",
+            "paymentMethod" : "Cash",
+            "paymentReceiptStatus" : "pending",
+            "photos" : [
+
+            ],
+            "reconciliationStatus" : "",
+            "status" : "confirmed"
+          },
+          {
+            "campaignNames" : [
+
+            ],
+            "cardlessDeductionAmount" : "0",
+            "cardlessSupplementAmount" : "0",
+            "categories" : [
+
+            ],
+            "chargedAmount" : "8",
+            "currency" : "TWD",
+            "customer" : {
+              "initials" : "AM",
+              "name" : "Amy",
+              "tier" : "regular"
+            },
+            "dateEpochMillis" : 1793606399999,
+            "domesticShipping" : "0",
+            "feeEntries" : [
+
+            ],
+            "foreignDomesticShipping" : "0",
+            "id" : "end of day",
+            "internationalShipping" : "0",
+            "itemCost" : "0",
+            "items" : [
+
+            ],
+            "mergedSourceIDs" : [
+
+            ],
+            "notes" : "",
+            "orderSource" : "Shop",
+            "paymentMethod" : "Cash",
+            "paymentReceiptStatus" : "pending",
+            "photos" : [
+
+            ],
+            "reconciliationStatus" : "",
+            "status" : "confirmed"
+          },
+          {
+            "campaignNames" : [
+
+            ],
+            "cardlessDeductionAmount" : "0",
+            "cardlessSupplementAmount" : "0",
+            "categories" : [
+
+            ],
+            "chargedAmount" : "16",
+            "currency" : "TWD",
+            "customer" : {
+              "initials" : "AM",
+              "name" : "Amy",
+              "tier" : "regular"
+            },
+            "dateEpochMillis" : 1793606400000,
+            "domesticShipping" : "0",
+            "feeEntries" : [
+
+            ],
+            "foreignDomesticShipping" : "0",
+            "id" : "next day",
+            "internationalShipping" : "0",
+            "itemCost" : "0",
+            "items" : [
+
+            ],
+            "mergedSourceIDs" : [
+
+            ],
+            "notes" : "",
+            "orderSource" : "Shop",
+            "paymentMethod" : "Cash",
+            "paymentReceiptStatus" : "pending",
+            "photos" : [
+
+            ],
+            "reconciliationStatus" : "",
+            "status" : "confirmed"
+          }
+        ],
+        "range" : "thirtyDays",
+        "timeZone" : "America/Los_Angeles"
+      },
+      "name" : "thirty days across the end of daylight saving time"
+    },
+    {
+      "expected" : {
+        "campaignRanking" : [
+
+        ],
+        "categories" : [
+
+        ],
+        "costSegments" : [
+
+        ],
+        "heatmap" : {
+          "cells" : [
+            {
+              "count" : 1,
+              "week" : 2,
+              "weekday" : 5
+            },
+            {
+              "count" : 1,
+              "week" : 2,
+              "weekday" : 6
+            }
+          ],
+          "maxCount" : 1
+        },
+        "totalCost" : "0",
+        "totalProfit" : "240",
+        "trendBuckets" : [
+          {
+            "label" : "2025/10",
+            "profit" : "16"
+          },
+          {
+            "label" : "2025/11",
+            "profit" : "32"
+          },
+          {
+            "label" : "2025/12",
+            "profit" : "0"
+          },
+          {
+            "label" : "2026/01",
+            "profit" : "0"
+          },
+          {
+            "label" : "2026/02",
+            "profit" : "64"
+          },
+          {
+            "label" : "2026/03",
+            "profit" : "128"
+          }
+        ],
+        "trendRatio" : "39"
+      },
+      "input" : {
+        "campaigns" : [
+
+        ],
+        "firstWeekday" : 1,
+        "nowEpochMillis" : 1774929600000,
+        "orders" : [
+          {
+            "campaignNames" : [
+
+            ],
+            "cardlessDeductionAmount" : "0",
+            "cardlessSupplementAmount" : "0",
+            "categories" : [
+
+            ],
+            "chargedAmount" : "1",
+            "currency" : "TWD",
+            "customer" : {
+              "initials" : "AM",
+              "name" : "Amy",
+              "tier" : "regular"
+            },
+            "dateEpochMillis" : 1743307199999,
+            "domesticShipping" : "0",
+            "feeEntries" : [
+
+            ],
+            "foreignDomesticShipping" : "0",
+            "id" : "before prior",
+            "internationalShipping" : "0",
+            "itemCost" : "0",
+            "items" : [
+
+            ],
+            "mergedSourceIDs" : [
+
+            ],
+            "notes" : "",
+            "orderSource" : "Shop",
+            "paymentMethod" : "Cash",
+            "paymentReceiptStatus" : "pending",
+            "photos" : [
+
+            ],
+            "reconciliationStatus" : "",
+            "status" : "confirmed"
+          },
+          {
+            "campaignNames" : [
+
+            ],
+            "cardlessDeductionAmount" : "0",
+            "cardlessSupplementAmount" : "0",
+            "categories" : [
+
+            ],
+            "chargedAmount" : "2",
+            "currency" : "TWD",
+            "customer" : {
+              "initials" : "AM",
+              "name" : "Amy",
+              "tier" : "regular"
+            },
+            "dateEpochMillis" : 1743307200000,
+            "domesticShipping" : "0",
+            "feeEntries" : [
+
+            ],
+            "foreignDomesticShipping" : "0",
+            "id" : "prior start",
+            "internationalShipping" : "0",
+            "itemCost" : "0",
+            "items" : [
+
+            ],
+            "mergedSourceIDs" : [
+
+            ],
+            "notes" : "",
+            "orderSource" : "Shop",
+            "paymentMethod" : "Cash",
+            "paymentReceiptStatus" : "pending",
+            "photos" : [
+
+            ],
+            "reconciliationStatus" : "",
+            "status" : "confirmed"
+          },
+          {
+            "campaignNames" : [
+
+            ],
+            "cardlessDeductionAmount" : "0",
+            "cardlessSupplementAmount" : "0",
+            "categories" : [
+
+            ],
+            "chargedAmount" : "4",
+            "currency" : "TWD",
+            "customer" : {
+              "initials" : "AM",
+              "name" : "Amy",
+              "tier" : "regular"
+            },
+            "dateEpochMillis" : 1759204799999,
+            "domesticShipping" : "0",
+            "feeEntries" : [
+
+            ],
+            "foreignDomesticShipping" : "0",
+            "id" : "prior end",
+            "internationalShipping" : "0",
+            "itemCost" : "0",
+            "items" : [
+
+            ],
+            "mergedSourceIDs" : [
+
+            ],
+            "notes" : "",
+            "orderSource" : "Shop",
+            "paymentMethod" : "Cash",
+            "paymentReceiptStatus" : "pending",
+            "photos" : [
+
+            ],
+            "reconciliationStatus" : "",
+            "status" : "confirmed"
+          },
+          {
+            "campaignNames" : [
+
+            ],
+            "cardlessDeductionAmount" : "0",
+            "cardlessSupplementAmount" : "0",
+            "categories" : [
+
+            ],
+            "chargedAmount" : "8",
+            "currency" : "TWD",
+            "customer" : {
+              "initials" : "AM",
+              "name" : "Amy",
+              "tier" : "regular"
+            },
+            "dateEpochMillis" : 1759204800000,
+            "domesticShipping" : "0",
+            "feeEntries" : [
+
+            ],
+            "foreignDomesticShipping" : "0",
+            "id" : "between periods",
+            "internationalShipping" : "0",
+            "itemCost" : "0",
+            "items" : [
+
+            ],
+            "mergedSourceIDs" : [
+
+            ],
+            "notes" : "",
+            "orderSource" : "Shop",
+            "paymentMethod" : "Cash",
+            "paymentReceiptStatus" : "pending",
+            "photos" : [
+
+            ],
+            "reconciliationStatus" : "",
+            "status" : "confirmed"
+          },
+          {
+            "campaignNames" : [
+
+            ],
+            "cardlessDeductionAmount" : "0",
+            "cardlessSupplementAmount" : "0",
+            "categories" : [
+
+            ],
+            "chargedAmount" : "16",
+            "currency" : "TWD",
+            "customer" : {
+              "initials" : "AM",
+              "name" : "Amy",
+              "tier" : "regular"
+            },
+            "dateEpochMillis" : 1759248000000,
+            "domesticShipping" : "0",
+            "feeEntries" : [
+
+            ],
+            "foreignDomesticShipping" : "0",
+            "id" : "october",
+            "internationalShipping" : "0",
+            "itemCost" : "0",
+            "items" : [
+
+            ],
+            "mergedSourceIDs" : [
+
+            ],
+            "notes" : "",
+            "orderSource" : "Shop",
+            "paymentMethod" : "Cash",
+            "paymentReceiptStatus" : "pending",
+            "photos" : [
+
+            ],
+            "reconciliationStatus" : "",
+            "status" : "confirmed"
+          },
+          {
+            "campaignNames" : [
+
+            ],
+            "cardlessDeductionAmount" : "0",
+            "cardlessSupplementAmount" : "0",
+            "categories" : [
+
+            ],
+            "chargedAmount" : "32",
+            "currency" : "TWD",
+            "customer" : {
+              "initials" : "AM",
+              "name" : "Amy",
+              "tier" : "regular"
+            },
+            "dateEpochMillis" : 1764518399999,
+            "domesticShipping" : "0",
+            "feeEntries" : [
+
+            ],
+            "foreignDomesticShipping" : "0",
+            "id" : "november",
+            "internationalShipping" : "0",
+            "itemCost" : "0",
+            "items" : [
+
+            ],
+            "mergedSourceIDs" : [
+
+            ],
+            "notes" : "",
+            "orderSource" : "Shop",
+            "paymentMethod" : "Cash",
+            "paymentReceiptStatus" : "pending",
+            "photos" : [
+
+            ],
+            "reconciliationStatus" : "",
+            "status" : "confirmed"
+          },
+          {
+            "campaignNames" : [
+
+            ],
+            "cardlessDeductionAmount" : "0",
+            "cardlessSupplementAmount" : "0",
+            "categories" : [
+
+            ],
+            "chargedAmount" : "64",
+            "currency" : "TWD",
+            "customer" : {
+              "initials" : "AM",
+              "name" : "Amy",
+              "tier" : "regular"
+            },
+            "dateEpochMillis" : 1772294399999,
+            "domesticShipping" : "0",
+            "feeEntries" : [
+
+            ],
+            "foreignDomesticShipping" : "0",
+            "id" : "february",
+            "internationalShipping" : "0",
+            "itemCost" : "0",
+            "items" : [
+
+            ],
+            "mergedSourceIDs" : [
+
+            ],
+            "notes" : "",
+            "orderSource" : "Shop",
+            "paymentMethod" : "Cash",
+            "paymentReceiptStatus" : "pending",
+            "photos" : [
+
+            ],
+            "reconciliationStatus" : "",
+            "status" : "confirmed"
+          },
+          {
+            "campaignNames" : [
+
+            ],
+            "cardlessDeductionAmount" : "0",
+            "cardlessSupplementAmount" : "0",
+            "categories" : [
+
+            ],
+            "chargedAmount" : "128",
+            "currency" : "TWD",
+            "customer" : {
+              "initials" : "AM",
+              "name" : "Amy",
+              "tier" : "regular"
+            },
+            "dateEpochMillis" : 1772294400000,
+            "domesticShipping" : "0",
+            "feeEntries" : [
+
+            ],
+            "foreignDomesticShipping" : "0",
+            "id" : "march",
+            "internationalShipping" : "0",
+            "itemCost" : "0",
+            "items" : [
+
+            ],
+            "mergedSourceIDs" : [
+
+            ],
+            "notes" : "",
+            "orderSource" : "Shop",
+            "paymentMethod" : "Cash",
+            "paymentReceiptStatus" : "pending",
+            "photos" : [
+
+            ],
+            "reconciliationStatus" : "",
+            "status" : "confirmed"
+          }
+        ],
+        "range" : "sixMonths",
+        "timeZone" : "Asia/Taipei"
+      },
+      "name" : "six months stepping back from the last day of March"
+    },
+    {
+      "expected" : {
+        "campaignRanking" : [
+
+        ],
+        "categories" : [
+
+        ],
+        "costSegments" : [
+
+        ],
+        "heatmap" : {
+          "cells" : [
+            {
+              "count" : 1,
+              "week" : 2,
+              "weekday" : 5
+            },
+            {
+              "count" : 1,
+              "week" : 2,
+              "weekday" : 6
+            }
+          ],
+          "maxCount" : 1
+        },
+        "totalCost" : "0",
+        "totalProfit" : "30",
+        "trendBuckets" : [
+          {
+            "label" : "25/04",
+            "profit" : "2"
+          },
+          {
+            "label" : "25/05",
+            "profit" : "0"
+          },
+          {
+            "label" : "25/06",
+            "profit" : "0"
+          },
+          {
+            "label" : "25/07",
+            "profit" : "0"
+          },
+          {
+            "label" : "25/08",
+            "profit" : "0"
+          },
+          {
+            "label" : "25/09",
+            "profit" : "0"
+          },
+          {
+            "label" : "25/10",
+            "profit" : "0"
+          },
+          {
+            "label" : "25/11",
+            "profit" : "4"
+          },
+          {
+            "label" : "25/12",
+            "profit" : "0"
+          },
+          {
+            "label" : "26/01",
+            "profit" : "0"
+          },
+          {
+            "label" : "26/02",
+            "profit" : "8"
+          },
+          {
+            "label" : "26/03",
+            "profit" : "16"
+          }
+        ],
+        "trendRatio" : "3.2857142857"
+      },
+      "input" : {
+        "campaigns" : [
+
+        ],
+        "firstWeekday" : 1,
+        "nowEpochMillis" : 1774983600000,
+        "orders" : [
+          {
+            "campaignNames" : [
+
+            ],
+            "cardlessDeductionAmount" : "0",
+            "cardlessSupplementAmount" : "0",
+            "categories" : [
+
+            ],
+            "chargedAmount" : "7",
+            "currency" : "TWD",
+            "customer" : {
+              "initials" : "AM",
+              "name" : "Amy",
+              "tier" : "regular"
+            },
+            "dateEpochMillis" : 1743447599999,
+            "domesticShipping" : "0",
+            "feeEntries" : [
+
+            ],
+            "foreignDomesticShipping" : "0",
+            "id" : "prior",
+            "internationalShipping" : "0",
+            "itemCost" : "0",
+            "items" : [
+
+            ],
+            "mergedSourceIDs" : [
+
+            ],
+            "notes" : "",
+            "orderSource" : "Shop",
+            "paymentMethod" : "Cash",
+            "paymentReceiptStatus" : "pending",
+            "photos" : [
+
+            ],
+            "reconciliationStatus" : "",
+            "status" : "confirmed"
+          },
+          {
+            "campaignNames" : [
+
+            ],
+            "cardlessDeductionAmount" : "0",
+            "cardlessSupplementAmount" : "0",
+            "categories" : [
+
+            ],
+            "chargedAmount" : "1",
+            "currency" : "TWD",
+            "customer" : {
+              "initials" : "AM",
+              "name" : "Amy",
+              "tier" : "regular"
+            },
+            "dateEpochMillis" : 1743447600000,
+            "domesticShipping" : "0",
+            "feeEntries" : [
+
+            ],
+            "foreignDomesticShipping" : "0",
+            "id" : "between periods",
+            "internationalShipping" : "0",
+            "itemCost" : "0",
+            "items" : [
+
+            ],
+            "mergedSourceIDs" : [
+
+            ],
+            "notes" : "",
+            "orderSource" : "Shop",
+            "paymentMethod" : "Cash",
+            "paymentReceiptStatus" : "pending",
+            "photos" : [
+
+            ],
+            "reconciliationStatus" : "",
+            "status" : "confirmed"
+          },
+          {
+            "campaignNames" : [
+
+            ],
+            "cardlessDeductionAmount" : "0",
+            "cardlessSupplementAmount" : "0",
+            "categories" : [
+
+            ],
+            "chargedAmount" : "2",
+            "currency" : "TWD",
+            "customer" : {
+              "initials" : "AM",
+              "name" : "Amy",
+              "tier" : "regular"
+            },
+            "dateEpochMillis" : 1743490800000,
+            "domesticShipping" : "0",
+            "feeEntries" : [
+
+            ],
+            "foreignDomesticShipping" : "0",
+            "id" : "april",
+            "internationalShipping" : "0",
+            "itemCost" : "0",
+            "items" : [
+
+            ],
+            "mergedSourceIDs" : [
+
+            ],
+            "notes" : "",
+            "orderSource" : "Shop",
+            "paymentMethod" : "Cash",
+            "paymentReceiptStatus" : "pending",
+            "photos" : [
+
+            ],
+            "reconciliationStatus" : "",
+            "status" : "confirmed"
+          },
+          {
+            "campaignNames" : [
+
+            ],
+            "cardlessDeductionAmount" : "0",
+            "cardlessSupplementAmount" : "0",
+            "categories" : [
+
+            ],
+            "chargedAmount" : "4",
+            "currency" : "TWD",
+            "customer" : {
+              "initials" : "AM",
+              "name" : "Amy",
+              "tier" : "regular"
+            },
+            "dateEpochMillis" : 1764575999999,
+            "domesticShipping" : "0",
+            "feeEntries" : [
+
+            ],
+            "foreignDomesticShipping" : "0",
+            "id" : "november",
+            "internationalShipping" : "0",
+            "itemCost" : "0",
+            "items" : [
+
+            ],
+            "mergedSourceIDs" : [
+
+            ],
+            "notes" : "",
+            "orderSource" : "Shop",
+            "paymentMethod" : "Cash",
+            "paymentReceiptStatus" : "pending",
+            "photos" : [
+
+            ],
+            "reconciliationStatus" : "",
+            "status" : "confirmed"
+          },
+          {
+            "campaignNames" : [
+
+            ],
+            "cardlessDeductionAmount" : "0",
+            "cardlessSupplementAmount" : "0",
+            "categories" : [
+
+            ],
+            "chargedAmount" : "8",
+            "currency" : "TWD",
+            "customer" : {
+              "initials" : "AM",
+              "name" : "Amy",
+              "tier" : "regular"
+            },
+            "dateEpochMillis" : 1772351999999,
+            "domesticShipping" : "0",
+            "feeEntries" : [
+
+            ],
+            "foreignDomesticShipping" : "0",
+            "id" : "february",
+            "internationalShipping" : "0",
+            "itemCost" : "0",
+            "items" : [
+
+            ],
+            "mergedSourceIDs" : [
+
+            ],
+            "notes" : "",
+            "orderSource" : "Shop",
+            "paymentMethod" : "Cash",
+            "paymentReceiptStatus" : "pending",
+            "photos" : [
+
+            ],
+            "reconciliationStatus" : "",
+            "status" : "confirmed"
+          },
+          {
+            "campaignNames" : [
+
+            ],
+            "cardlessDeductionAmount" : "0",
+            "cardlessSupplementAmount" : "0",
+            "categories" : [
+
+            ],
+            "chargedAmount" : "16",
+            "currency" : "TWD",
+            "customer" : {
+              "initials" : "AM",
+              "name" : "Amy",
+              "tier" : "regular"
+            },
+            "dateEpochMillis" : 1772352000000,
+            "domesticShipping" : "0",
+            "feeEntries" : [
+
+            ],
+            "foreignDomesticShipping" : "0",
+            "id" : "march",
+            "internationalShipping" : "0",
+            "itemCost" : "0",
+            "items" : [
+
+            ],
+            "mergedSourceIDs" : [
+
+            ],
+            "notes" : "",
+            "orderSource" : "Shop",
+            "paymentMethod" : "Cash",
+            "paymentReceiptStatus" : "pending",
+            "photos" : [
+
+            ],
+            "reconciliationStatus" : "",
+            "status" : "confirmed"
+          }
+        ],
+        "range" : "twelveMonths",
+        "timeZone" : "America/Los_Angeles"
+      },
+      "name" : "twelve months stepping back from the last day of March"
+    },
+    {
+      "expected" : {
+        "campaignRanking" : [
+
+        ],
+        "categories" : [
+
+        ],
+        "costSegments" : [
+
+        ],
+        "heatmap" : {
+          "cells" : [
+            {
+              "count" : 1,
+              "week" : 0,
+              "weekday" : 6
+            },
+            {
+              "count" : 1,
+              "week" : 6,
+              "weekday" : 4
+            }
+          ],
+          "maxCount" : 1
+        },
+        "totalCost" : "0",
+        "totalProfit" : "1000",
+        "trendBuckets" : [
+          {
+            "label" : "03/17",
+            "profit" : "0"
+          },
+          {
+            "label" : "03/18",
+            "profit" : "0"
+          },
+          {
+            "label" : "03/19",
+            "profit" : "0"
+          },
+          {
+            "label" : "03/20",
+            "profit" : "0"
+          },
+          {
+            "label" : "03/21",
+            "profit" : "0"
+          },
+          {
+            "label" : "03/22",
+            "profit" : "0"
+          },
+          {
+            "label" : "03/23",
+            "profit" : "0"
+          },
+          {
+            "label" : "03/24",
+            "profit" : "0"
+          },
+          {
+            "label" : "03/25",
+            "profit" : "0"
+          },
+          {
+            "label" : "03/26",
+            "profit" : "0"
+          },
+          {
+            "label" : "03/27",
+            "profit" : "0"
+          },
+          {
+            "label" : "03/28",
+            "profit" : "0"
+          },
+          {
+            "label" : "03/29",
+            "profit" : "0"
+          },
+          {
+            "label" : "03/30",
+            "profit" : "0"
+          },
+          {
+            "label" : "03/31",
+            "profit" : "0"
+          },
+          {
+            "label" : "04/01",
+            "profit" : "0"
+          },
+          {
+            "label" : "04/02",
+            "profit" : "0"
+          },
+          {
+            "label" : "04/03",
+            "profit" : "0"
+          },
+          {
+            "label" : "04/04",
+            "profit" : "0"
+          },
+          {
+            "label" : "04/05",
+            "profit" : "0"
+          },
+          {
+            "label" : "04/06",
+            "profit" : "0"
+          },
+          {
+            "label" : "04/07",
+            "profit" : "0"
+          },
+          {
+            "label" : "04/08",
+            "profit" : "0"
+          },
+          {
+            "label" : "04/09",
+            "profit" : "0"
+          },
+          {
+            "label" : "04/10",
+            "profit" : "1000"
+          },
+          {
+            "label" : "04/11",
+            "profit" : "0"
+          },
+          {
+            "label" : "04/12",
+            "profit" : "0"
+          },
+          {
+            "label" : "04/13",
+            "profit" : "0"
+          },
+          {
+            "label" : "04/14",
+            "profit" : "0"
+          },
+          {
+            "label" : "04/15",
+            "profit" : "0"
+          }
+        ],
+        "trendRatio" : "2.3333333333"
+      },
+      "input" : {
+        "campaigns" : [
+
+        ],
+        "firstWeekday" : 1,
+        "nowEpochMillis" : 1776225600000,
+        "orders" : [
+          {
+            "campaignNames" : [
+
+            ],
+            "cardlessDeductionAmount" : "0",
+            "cardlessSupplementAmount" : "0",
+            "categories" : [
+
+            ],
+            "chargedAmount" : "300",
+            "currency" : "TWD",
+            "customer" : {
+              "initials" : "AM",
+              "name" : "Amy",
+              "tier" : "regular"
+            },
+            "dateEpochMillis" : 1772337600000,
+            "domesticShipping" : "0",
+            "feeEntries" : [
+
+            ],
+            "foreignDomesticShipping" : "0",
+            "id" : "prior",
+            "internationalShipping" : "0",
+            "itemCost" : "0",
+            "items" : [
+
+            ],
+            "mergedSourceIDs" : [
+
+            ],
+            "notes" : "",
+            "orderSource" : "Shop",
+            "paymentMethod" : "Cash",
+            "paymentReceiptStatus" : "pending",
+            "photos" : [
+
+            ],
+            "reconciliationStatus" : "",
+            "status" : "confirmed"
+          },
+          {
+            "campaignNames" : [
+
+            ],
+            "cardlessDeductionAmount" : "0",
+            "cardlessSupplementAmount" : "0",
+            "categories" : [
+
+            ],
+            "chargedAmount" : "1000",
+            "currency" : "TWD",
+            "customer" : {
+              "initials" : "AM",
+              "name" : "Amy",
+              "tier" : "regular"
+            },
+            "dateEpochMillis" : 1775793600000,
+            "domesticShipping" : "0",
+            "feeEntries" : [
+
+            ],
+            "foreignDomesticShipping" : "0",
+            "id" : "current",
+            "internationalShipping" : "0",
+            "itemCost" : "0",
+            "items" : [
+
+            ],
+            "mergedSourceIDs" : [
+
+            ],
+            "notes" : "",
+            "orderSource" : "Shop",
+            "paymentMethod" : "Cash",
+            "paymentReceiptStatus" : "pending",
+            "photos" : [
+
+            ],
+            "reconciliationStatus" : "",
+            "status" : "confirmed"
+          }
+        ],
+        "range" : "thirtyDays",
+        "timeZone" : "Asia/Taipei"
+      },
+      "name" : "trend ratio that does not terminate"
+    },
+    {
+      "expected" : {
+        "campaignRanking" : [
+
+        ],
+        "categories" : [
+
+        ],
+        "costSegments" : [
+          {
+            "amount" : "400",
+            "id" : "itemCost"
+          }
+        ],
+        "heatmap" : {
+          "cells" : [
+            {
+              "count" : 1,
+              "week" : 0,
+              "weekday" : 6
+            },
+            {
+              "count" : 1,
+              "week" : 6,
+              "weekday" : 4
+            }
+          ],
+          "maxCount" : 1
+        },
+        "totalCost" : "400",
+        "totalProfit" : "100",
+        "trendBuckets" : [
+          {
+            "label" : "03/17",
+            "profit" : "0"
+          },
+          {
+            "label" : "03/18",
+            "profit" : "0"
+          },
+          {
+            "label" : "03/19",
+            "profit" : "0"
+          },
+          {
+            "label" : "03/20",
+            "profit" : "0"
+          },
+          {
+            "label" : "03/21",
+            "profit" : "0"
+          },
+          {
+            "label" : "03/22",
+            "profit" : "0"
+          },
+          {
+            "label" : "03/23",
+            "profit" : "0"
+          },
+          {
+            "label" : "03/24",
+            "profit" : "0"
+          },
+          {
+            "label" : "03/25",
+            "profit" : "0"
+          },
+          {
+            "label" : "03/26",
+            "profit" : "0"
+          },
+          {
+            "label" : "03/27",
+            "profit" : "0"
+          },
+          {
+            "label" : "03/28",
+            "profit" : "0"
+          },
+          {
+            "label" : "03/29",
+            "profit" : "0"
+          },
+          {
+            "label" : "03/30",
+            "profit" : "0"
+          },
+          {
+            "label" : "03/31",
+            "profit" : "0"
+          },
+          {
+            "label" : "04/01",
+            "profit" : "0"
+          },
+          {
+            "label" : "04/02",
+            "profit" : "0"
+          },
+          {
+            "label" : "04/03",
+            "profit" : "0"
+          },
+          {
+            "label" : "04/04",
+            "profit" : "0"
+          },
+          {
+            "label" : "04/05",
+            "profit" : "0"
+          },
+          {
+            "label" : "04/06",
+            "profit" : "0"
+          },
+          {
+            "label" : "04/07",
+            "profit" : "0"
+          },
+          {
+            "label" : "04/08",
+            "profit" : "0"
+          },
+          {
+            "label" : "04/09",
+            "profit" : "0"
+          },
+          {
+            "label" : "04/10",
+            "profit" : "100"
+          },
+          {
+            "label" : "04/11",
+            "profit" : "0"
+          },
+          {
+            "label" : "04/12",
+            "profit" : "0"
+          },
+          {
+            "label" : "04/13",
+            "profit" : "0"
+          },
+          {
+            "label" : "04/14",
+            "profit" : "0"
+          },
+          {
+            "label" : "04/15",
+            "profit" : "0"
+          }
+        ],
+        "trendRatio" : "1.3333333333"
+      },
+      "input" : {
+        "campaigns" : [
+
+        ],
+        "firstWeekday" : 1,
+        "nowEpochMillis" : 1776225600000,
+        "orders" : [
+          {
+            "campaignNames" : [
+
+            ],
+            "cardlessDeductionAmount" : "0",
+            "cardlessSupplementAmount" : "0",
+            "categories" : [
+
+            ],
+            "chargedAmount" : "100",
+            "currency" : "TWD",
+            "customer" : {
+              "initials" : "AM",
+              "name" : "Amy",
+              "tier" : "regular"
+            },
+            "dateEpochMillis" : 1772337600000,
+            "domesticShipping" : "0",
+            "feeEntries" : [
+
+            ],
+            "foreignDomesticShipping" : "0",
+            "id" : "prior",
+            "internationalShipping" : "0",
+            "itemCost" : "400",
+            "items" : [
+
+            ],
+            "mergedSourceIDs" : [
+
+            ],
+            "notes" : "",
+            "orderSource" : "Shop",
+            "paymentMethod" : "Cash",
+            "paymentReceiptStatus" : "pending",
+            "photos" : [
+
+            ],
+            "reconciliationStatus" : "",
+            "status" : "confirmed"
+          },
+          {
+            "campaignNames" : [
+
+            ],
+            "cardlessDeductionAmount" : "0",
+            "cardlessSupplementAmount" : "0",
+            "categories" : [
+
+            ],
+            "chargedAmount" : "100",
+            "currency" : "TWD",
+            "customer" : {
+              "initials" : "AM",
+              "name" : "Amy",
+              "tier" : "regular"
+            },
+            "dateEpochMillis" : 1775793600000,
+            "domesticShipping" : "0",
+            "feeEntries" : [
+
+            ],
+            "foreignDomesticShipping" : "0",
+            "id" : "current",
+            "internationalShipping" : "0",
+            "itemCost" : "0",
+            "items" : [
+
+            ],
+            "mergedSourceIDs" : [
+
+            ],
+            "notes" : "",
+            "orderSource" : "Shop",
+            "paymentMethod" : "Cash",
+            "paymentReceiptStatus" : "pending",
+            "photos" : [
+
+            ],
+            "reconciliationStatus" : "",
+            "status" : "confirmed"
+          }
+        ],
+        "range" : "thirtyDays",
+        "timeZone" : "Asia/Taipei"
+      },
+      "name" : "previous period at a loss"
+    },
+    {
+      "expected" : {
+        "campaignRanking" : [
+
+        ],
+        "categories" : [
+
+        ],
+        "costSegments" : [
+          {
+            "amount" : "500",
+            "id" : "itemCost"
+          }
+        ],
+        "heatmap" : {
+          "cells" : [
+            {
+              "count" : 1,
+              "week" : 0,
+              "weekday" : 6
+            },
+            {
+              "count" : 1,
+              "week" : 1,
+              "weekday" : 0
+            },
+            {
+              "count" : 1,
+              "week" : 6,
+              "weekday" : 4
+            }
+          ],
+          "maxCount" : 1
+        },
+        "totalCost" : "500",
+        "totalProfit" : "100",
+        "trendBuckets" : [
+          {
+            "label" : "03/17",
+            "profit" : "0"
+          },
+          {
+            "label" : "03/18",
+            "profit" : "0"
+          },
+          {
+            "label" : "03/19",
+            "profit" : "0"
+          },
+          {
+            "label" : "03/20",
+            "profit" : "0"
+          },
+          {
+            "label" : "03/21",
+            "profit" : "0"
+          },
+          {
+            "label" : "03/22",
+            "profit" : "0"
+          },
+          {
+            "label" : "03/23",
+            "profit" : "0"
+          },
+          {
+            "label" : "03/24",
+            "profit" : "0"
+          },
+          {
+            "label" : "03/25",
+            "profit" : "0"
+          },
+          {
+            "label" : "03/26",
+            "profit" : "0"
+          },
+          {
+            "label" : "03/27",
+            "profit" : "0"
+          },
+          {
+            "label" : "03/28",
+            "profit" : "0"
+          },
+          {
+            "label" : "03/29",
+            "profit" : "0"
+          },
+          {
+            "label" : "03/30",
+            "profit" : "0"
+          },
+          {
+            "label" : "03/31",
+            "profit" : "0"
+          },
+          {
+            "label" : "04/01",
+            "profit" : "0"
+          },
+          {
+            "label" : "04/02",
+            "profit" : "0"
+          },
+          {
+            "label" : "04/03",
+            "profit" : "0"
+          },
+          {
+            "label" : "04/04",
+            "profit" : "0"
+          },
+          {
+            "label" : "04/05",
+            "profit" : "0"
+          },
+          {
+            "label" : "04/06",
+            "profit" : "0"
+          },
+          {
+            "label" : "04/07",
+            "profit" : "0"
+          },
+          {
+            "label" : "04/08",
+            "profit" : "0"
+          },
+          {
+            "label" : "04/09",
+            "profit" : "0"
+          },
+          {
+            "label" : "04/10",
+            "profit" : "100"
+          },
+          {
+            "label" : "04/11",
+            "profit" : "0"
+          },
+          {
+            "label" : "04/12",
+            "profit" : "0"
+          },
+          {
+            "label" : "04/13",
+            "profit" : "0"
+          },
+          {
+            "label" : "04/14",
+            "profit" : "0"
+          },
+          {
+            "label" : "04/15",
+            "profit" : "0"
+          }
+        ],
+        "trendRatio" : null
+      },
+      "input" : {
+        "campaigns" : [
+
+        ],
+        "firstWeekday" : 1,
+        "nowEpochMillis" : 1776225600000,
+        "orders" : [
+          {
+            "campaignNames" : [
+
+            ],
+            "cardlessDeductionAmount" : "0",
+            "cardlessSupplementAmount" : "0",
+            "categories" : [
+
+            ],
+            "chargedAmount" : "400",
+            "currency" : "TWD",
+            "customer" : {
+              "initials" : "AM",
+              "name" : "Amy",
+              "tier" : "regular"
+            },
+            "dateEpochMillis" : 1772337600000,
+            "domesticShipping" : "0",
+            "feeEntries" : [
+
+            ],
+            "foreignDomesticShipping" : "0",
+            "id" : "gain",
+            "internationalShipping" : "0",
+            "itemCost" : "100",
+            "items" : [
+
+            ],
+            "mergedSourceIDs" : [
+
+            ],
+            "notes" : "",
+            "orderSource" : "Shop",
+            "paymentMethod" : "Cash",
+            "paymentReceiptStatus" : "pending",
+            "photos" : [
+
+            ],
+            "reconciliationStatus" : "",
+            "status" : "confirmed"
+          },
+          {
+            "campaignNames" : [
+
+            ],
+            "cardlessDeductionAmount" : "0",
+            "cardlessSupplementAmount" : "0",
+            "categories" : [
+
+            ],
+            "chargedAmount" : "100",
+            "currency" : "TWD",
+            "customer" : {
+              "initials" : "AM",
+              "name" : "Amy",
+              "tier" : "regular"
+            },
+            "dateEpochMillis" : 1772424000000,
+            "domesticShipping" : "0",
+            "feeEntries" : [
+
+            ],
+            "foreignDomesticShipping" : "0",
+            "id" : "loss",
+            "internationalShipping" : "0",
+            "itemCost" : "400",
+            "items" : [
+
+            ],
+            "mergedSourceIDs" : [
+
+            ],
+            "notes" : "",
+            "orderSource" : "Shop",
+            "paymentMethod" : "Cash",
+            "paymentReceiptStatus" : "pending",
+            "photos" : [
+
+            ],
+            "reconciliationStatus" : "",
+            "status" : "confirmed"
+          },
+          {
+            "campaignNames" : [
+
+            ],
+            "cardlessDeductionAmount" : "0",
+            "cardlessSupplementAmount" : "0",
+            "categories" : [
+
+            ],
+            "chargedAmount" : "100",
+            "currency" : "TWD",
+            "customer" : {
+              "initials" : "AM",
+              "name" : "Amy",
+              "tier" : "regular"
+            },
+            "dateEpochMillis" : 1775793600000,
+            "domesticShipping" : "0",
+            "feeEntries" : [
+
+            ],
+            "foreignDomesticShipping" : "0",
+            "id" : "current",
+            "internationalShipping" : "0",
+            "itemCost" : "0",
+            "items" : [
+
+            ],
+            "mergedSourceIDs" : [
+
+            ],
+            "notes" : "",
+            "orderSource" : "Shop",
+            "paymentMethod" : "Cash",
+            "paymentReceiptStatus" : "pending",
+            "photos" : [
+
+            ],
+            "reconciliationStatus" : "",
+            "status" : "confirmed"
+          }
+        ],
+        "range" : "thirtyDays",
+        "timeZone" : "Asia/Taipei"
+      },
+      "name" : "previous period whose profits cancel out"
+    },
+    {
+      "expected" : {
+        "campaignRanking" : [
+
+        ],
+        "categories" : [
+          {
+            "name" : "Tea",
+            "profit" : "900",
+            "ratio" : 1
+          },
+          {
+            "name" : "Item 2",
+            "profit" : "500",
+            "ratio" : 0.5555555555555556
+          },
+          {
+            "name" : "Item 10",
+            "profit" : "500",
+            "ratio" : 0.5555555555555556
+          }
+        ],
+        "costSegments" : [
+
+        ],
+        "heatmap" : {
+          "cells" : [
+            {
+              "count" : 3,
+              "week" : 7,
+              "weekday" : 2
+            }
+          ],
+          "maxCount" : 3
+        },
+        "totalCost" : "0",
+        "totalProfit" : "1900",
+        "trendBuckets" : [
+          {
+            "label" : "03/17",
+            "profit" : "0"
+          },
+          {
+            "label" : "03/18",
+            "profit" : "0"
+          },
+          {
+            "label" : "03/19",
+            "profit" : "0"
+          },
+          {
+            "label" : "03/20",
+            "profit" : "0"
+          },
+          {
+            "label" : "03/21",
+            "profit" : "0"
+          },
+          {
+            "label" : "03/22",
+            "profit" : "0"
+          },
+          {
+            "label" : "03/23",
+            "profit" : "0"
+          },
+          {
+            "label" : "03/24",
+            "profit" : "0"
+          },
+          {
+            "label" : "03/25",
+            "profit" : "0"
+          },
+          {
+            "label" : "03/26",
+            "profit" : "0"
+          },
+          {
+            "label" : "03/27",
+            "profit" : "0"
+          },
+          {
+            "label" : "03/28",
+            "profit" : "0"
+          },
+          {
+            "label" : "03/29",
+            "profit" : "0"
+          },
+          {
+            "label" : "03/30",
+            "profit" : "0"
+          },
+          {
+            "label" : "03/31",
+            "profit" : "0"
+          },
+          {
+            "label" : "04/01",
+            "profit" : "0"
+          },
+          {
+            "label" : "04/02",
+            "profit" : "0"
+          },
+          {
+            "label" : "04/03",
+            "profit" : "0"
+          },
+          {
+            "label" : "04/04",
+            "profit" : "0"
+          },
+          {
+            "label" : "04/05",
+            "profit" : "0"
+          },
+          {
+            "label" : "04/06",
+            "profit" : "0"
+          },
+          {
+            "label" : "04/07",
+            "profit" : "0"
+          },
+          {
+            "label" : "04/08",
+            "profit" : "0"
+          },
+          {
+            "label" : "04/09",
+            "profit" : "0"
+          },
+          {
+            "label" : "04/10",
+            "profit" : "0"
+          },
+          {
+            "label" : "04/11",
+            "profit" : "0"
+          },
+          {
+            "label" : "04/12",
+            "profit" : "0"
+          },
+          {
+            "label" : "04/13",
+            "profit" : "0"
+          },
+          {
+            "label" : "04/14",
+            "profit" : "0"
+          },
+          {
+            "label" : "04/15",
+            "profit" : "1900"
+          }
+        ],
+        "trendRatio" : null
+      },
+      "input" : {
+        "campaigns" : [
+
+        ],
+        "firstWeekday" : 1,
+        "nowEpochMillis" : 1776225600000,
+        "orders" : [
+          {
+            "campaignNames" : [
+
+            ],
+            "cardlessDeductionAmount" : "0",
+            "cardlessSupplementAmount" : "0",
+            "categories" : [
+              "Item 10"
+            ],
+            "chargedAmount" : "500",
+            "currency" : "TWD",
+            "customer" : {
+              "initials" : "AM",
+              "name" : "Amy",
+              "tier" : "regular"
+            },
+            "dateEpochMillis" : 1776225600000,
+            "domesticShipping" : "0",
+            "feeEntries" : [
+
+            ],
+            "foreignDomesticShipping" : "0",
+            "id" : "a",
+            "internationalShipping" : "0",
+            "itemCost" : "0",
+            "items" : [
+
+            ],
+            "mergedSourceIDs" : [
+
+            ],
+            "notes" : "",
+            "orderSource" : "Shop",
+            "paymentMethod" : "Cash",
+            "paymentReceiptStatus" : "pending",
+            "photos" : [
+
+            ],
+            "reconciliationStatus" : "",
+            "status" : "confirmed"
+          },
+          {
+            "campaignNames" : [
+
+            ],
+            "cardlessDeductionAmount" : "0",
+            "cardlessSupplementAmount" : "0",
+            "categories" : [
+              "Item 2"
+            ],
+            "chargedAmount" : "500",
+            "currency" : "TWD",
+            "customer" : {
+              "initials" : "AM",
+              "name" : "Amy",
+              "tier" : "regular"
+            },
+            "dateEpochMillis" : 1776225600000,
+            "domesticShipping" : "0",
+            "feeEntries" : [
+
+            ],
+            "foreignDomesticShipping" : "0",
+            "id" : "b",
+            "internationalShipping" : "0",
+            "itemCost" : "0",
+            "items" : [
+
+            ],
+            "mergedSourceIDs" : [
+
+            ],
+            "notes" : "",
+            "orderSource" : "Shop",
+            "paymentMethod" : "Cash",
+            "paymentReceiptStatus" : "pending",
+            "photos" : [
+
+            ],
+            "reconciliationStatus" : "",
+            "status" : "confirmed"
+          },
+          {
+            "campaignNames" : [
+
+            ],
+            "cardlessDeductionAmount" : "0",
+            "cardlessSupplementAmount" : "0",
+            "categories" : [
+              "Tea"
+            ],
+            "chargedAmount" : "900",
+            "currency" : "TWD",
+            "customer" : {
+              "initials" : "AM",
+              "name" : "Amy",
+              "tier" : "regular"
+            },
+            "dateEpochMillis" : 1776225600000,
+            "domesticShipping" : "0",
+            "feeEntries" : [
+
+            ],
+            "foreignDomesticShipping" : "0",
+            "id" : "c",
+            "internationalShipping" : "0",
+            "itemCost" : "0",
+            "items" : [
+
+            ],
+            "mergedSourceIDs" : [
+
+            ],
+            "notes" : "",
+            "orderSource" : "Shop",
+            "paymentMethod" : "Cash",
+            "paymentReceiptStatus" : "pending",
+            "photos" : [
+
+            ],
+            "reconciliationStatus" : "",
+            "status" : "confirmed"
+          }
+        ],
+        "range" : "thirtyDays",
+        "timeZone" : "Asia/Taipei"
+      },
+      "name" : "categories with equal profits follow the name"
+    },
+    {
+      "expected" : {
+        "campaignRanking" : [
+
+        ],
+        "categories" : [
+          {
+            "name" : "Tea",
+            "profit" : "800",
+            "ratio" : 1
+          },
+          {
+            "name" : "Cup",
+            "profit" : "300",
+            "ratio" : 0.375
+          }
+        ],
+        "costSegments" : [
+
+        ],
+        "heatmap" : {
+          "cells" : [
+            {
+              "count" : 3,
+              "week" : 7,
+              "weekday" : 2
+            }
+          ],
+          "maxCount" : 3
+        },
+        "totalCost" : "0",
+        "totalProfit" : "1000",
+        "trendBuckets" : [
+          {
+            "label" : "03/17",
+            "profit" : "0"
+          },
+          {
+            "label" : "03/18",
+            "profit" : "0"
+          },
+          {
+            "label" : "03/19",
+            "profit" : "0"
+          },
+          {
+            "label" : "03/20",
+            "profit" : "0"
+          },
+          {
+            "label" : "03/21",
+            "profit" : "0"
+          },
+          {
+            "label" : "03/22",
+            "profit" : "0"
+          },
+          {
+            "label" : "03/23",
+            "profit" : "0"
+          },
+          {
+            "label" : "03/24",
+            "profit" : "0"
+          },
+          {
+            "label" : "03/25",
+            "profit" : "0"
+          },
+          {
+            "label" : "03/26",
+            "profit" : "0"
+          },
+          {
+            "label" : "03/27",
+            "profit" : "0"
+          },
+          {
+            "label" : "03/28",
+            "profit" : "0"
+          },
+          {
+            "label" : "03/29",
+            "profit" : "0"
+          },
+          {
+            "label" : "03/30",
+            "profit" : "0"
+          },
+          {
+            "label" : "03/31",
+            "profit" : "0"
+          },
+          {
+            "label" : "04/01",
+            "profit" : "0"
+          },
+          {
+            "label" : "04/02",
+            "profit" : "0"
+          },
+          {
+            "label" : "04/03",
+            "profit" : "0"
+          },
+          {
+            "label" : "04/04",
+            "profit" : "0"
+          },
+          {
+            "label" : "04/05",
+            "profit" : "0"
+          },
+          {
+            "label" : "04/06",
+            "profit" : "0"
+          },
+          {
+            "label" : "04/07",
+            "profit" : "0"
+          },
+          {
+            "label" : "04/08",
+            "profit" : "0"
+          },
+          {
+            "label" : "04/09",
+            "profit" : "0"
+          },
+          {
+            "label" : "04/10",
+            "profit" : "0"
+          },
+          {
+            "label" : "04/11",
+            "profit" : "0"
+          },
+          {
+            "label" : "04/12",
+            "profit" : "0"
+          },
+          {
+            "label" : "04/13",
+            "profit" : "0"
+          },
+          {
+            "label" : "04/14",
+            "profit" : "0"
+          },
+          {
+            "label" : "04/15",
+            "profit" : "1000"
+          }
+        ],
+        "trendRatio" : null
+      },
+      "input" : {
+        "campaigns" : [
+
+        ],
+        "firstWeekday" : 1,
+        "nowEpochMillis" : 1776225600000,
+        "orders" : [
+          {
+            "campaignNames" : [
+
+            ],
+            "cardlessDeductionAmount" : "0",
+            "cardlessSupplementAmount" : "0",
+            "categories" : [
+              " Tea ",
+              "   "
+            ],
+            "chargedAmount" : "500",
+            "currency" : "TWD",
+            "customer" : {
+              "initials" : "AM",
+              "name" : "Amy",
+              "tier" : "regular"
+            },
+            "dateEpochMillis" : 1776225600000,
+            "domesticShipping" : "0",
+            "feeEntries" : [
+
+            ],
+            "foreignDomesticShipping" : "0",
+            "id" : "a",
+            "internationalShipping" : "0",
+            "itemCost" : "0",
+            "items" : [
+
+            ],
+            "mergedSourceIDs" : [
+
+            ],
+            "notes" : "",
+            "orderSource" : "Shop",
+            "paymentMethod" : "Cash",
+            "paymentReceiptStatus" : "pending",
+            "photos" : [
+
+            ],
+            "reconciliationStatus" : "",
+            "status" : "confirmed"
+          },
+          {
+            "campaignNames" : [
+
+            ],
+            "cardlessDeductionAmount" : "0",
+            "cardlessSupplementAmount" : "0",
+            "categories" : [
+              "Tea",
+              "Cup"
+            ],
+            "chargedAmount" : "300",
+            "currency" : "TWD",
+            "customer" : {
+              "initials" : "AM",
+              "name" : "Amy",
+              "tier" : "regular"
+            },
+            "dateEpochMillis" : 1776225600000,
+            "domesticShipping" : "0",
+            "feeEntries" : [
+
+            ],
+            "foreignDomesticShipping" : "0",
+            "id" : "b",
+            "internationalShipping" : "0",
+            "itemCost" : "0",
+            "items" : [
+
+            ],
+            "mergedSourceIDs" : [
+
+            ],
+            "notes" : "",
+            "orderSource" : "Shop",
+            "paymentMethod" : "Cash",
+            "paymentReceiptStatus" : "pending",
+            "photos" : [
+
+            ],
+            "reconciliationStatus" : "",
+            "status" : "confirmed"
+          },
+          {
+            "campaignNames" : [
+
+            ],
+            "cardlessDeductionAmount" : "0",
+            "cardlessSupplementAmount" : "0",
+            "categories" : [
+
+            ],
+            "chargedAmount" : "200",
+            "currency" : "TWD",
+            "customer" : {
+              "initials" : "AM",
+              "name" : "Amy",
+              "tier" : "regular"
+            },
+            "dateEpochMillis" : 1776225600000,
+            "domesticShipping" : "0",
+            "feeEntries" : [
+
+            ],
+            "foreignDomesticShipping" : "0",
+            "id" : "c",
+            "internationalShipping" : "0",
+            "itemCost" : "0",
+            "items" : [
+
+            ],
+            "mergedSourceIDs" : [
+
+            ],
+            "notes" : "",
+            "orderSource" : "Shop",
+            "paymentMethod" : "Cash",
+            "paymentReceiptStatus" : "pending",
+            "photos" : [
+
+            ],
+            "reconciliationStatus" : "",
+            "status" : "confirmed"
+          }
+        ],
+        "range" : "thirtyDays",
+        "timeZone" : "Asia/Taipei"
+      },
+      "name" : "category names are trimmed and blank names are skipped"
+    },
+    {
+      "expected" : {
+        "campaignRanking" : [
+
+        ],
+        "categories" : [
+          {
+            "name" : "Cup",
+            "profit" : "2000",
+            "ratio" : 1
+          },
+          {
+            "name" : "Tea",
+            "profit" : "1000",
+            "ratio" : 0.5
+          }
+        ],
+        "costSegments" : [
+
+        ],
+        "heatmap" : {
+          "cells" : [
+            {
+              "count" : 3,
+              "week" : 7,
+              "weekday" : 2
+            }
+          ],
+          "maxCount" : 3
+        },
+        "totalCost" : "0",
+        "totalProfit" : "3000",
+        "trendBuckets" : [
+          {
+            "label" : "03/17",
+            "profit" : "0"
+          },
+          {
+            "label" : "03/18",
+            "profit" : "0"
+          },
+          {
+            "label" : "03/19",
+            "profit" : "0"
+          },
+          {
+            "label" : "03/20",
+            "profit" : "0"
+          },
+          {
+            "label" : "03/21",
+            "profit" : "0"
+          },
+          {
+            "label" : "03/22",
+            "profit" : "0"
+          },
+          {
+            "label" : "03/23",
+            "profit" : "0"
+          },
+          {
+            "label" : "03/24",
+            "profit" : "0"
+          },
+          {
+            "label" : "03/25",
+            "profit" : "0"
+          },
+          {
+            "label" : "03/26",
+            "profit" : "0"
+          },
+          {
+            "label" : "03/27",
+            "profit" : "0"
+          },
+          {
+            "label" : "03/28",
+            "profit" : "0"
+          },
+          {
+            "label" : "03/29",
+            "profit" : "0"
+          },
+          {
+            "label" : "03/30",
+            "profit" : "0"
+          },
+          {
+            "label" : "03/31",
+            "profit" : "0"
+          },
+          {
+            "label" : "04/01",
+            "profit" : "0"
+          },
+          {
+            "label" : "04/02",
+            "profit" : "0"
+          },
+          {
+            "label" : "04/03",
+            "profit" : "0"
+          },
+          {
+            "label" : "04/04",
+            "profit" : "0"
+          },
+          {
+            "label" : "04/05",
+            "profit" : "0"
+          },
+          {
+            "label" : "04/06",
+            "profit" : "0"
+          },
+          {
+            "label" : "04/07",
+            "profit" : "0"
+          },
+          {
+            "label" : "04/08",
+            "profit" : "0"
+          },
+          {
+            "label" : "04/09",
+            "profit" : "0"
+          },
+          {
+            "label" : "04/10",
+            "profit" : "0"
+          },
+          {
+            "label" : "04/11",
+            "profit" : "0"
+          },
+          {
+            "label" : "04/12",
+            "profit" : "0"
+          },
+          {
+            "label" : "04/13",
+            "profit" : "0"
+          },
+          {
+            "label" : "04/14",
+            "profit" : "0"
+          },
+          {
+            "label" : "04/15",
+            "profit" : "3000"
+          }
+        ],
+        "trendRatio" : null
+      },
+      "input" : {
+        "campaigns" : [
+
+        ],
+        "firstWeekday" : 1,
+        "nowEpochMillis" : 1776225600000,
+        "orders" : [
+          {
+            "campaignNames" : [
+
+            ],
+            "cardlessDeductionAmount" : "0",
+            "cardlessSupplementAmount" : "0",
+            "categories" : [
+              "Tea"
+            ],
+            "chargedAmount" : "1000",
+            "currency" : "TWD",
+            "customer" : {
+              "initials" : "AM",
+              "name" : "Amy",
+              "tier" : "regular"
+            },
+            "dateEpochMillis" : 1776225600000,
+            "domesticShipping" : "0",
+            "feeEntries" : [
+
+            ],
+            "foreignDomesticShipping" : "0",
+            "id" : "a",
+            "internationalShipping" : "0",
+            "itemCost" : "0",
+            "items" : [
+
+            ],
+            "mergedSourceIDs" : [
+
+            ],
+            "notes" : "",
+            "orderSource" : "Shop",
+            "paymentMethod" : "Cash",
+            "paymentReceiptStatus" : "pending",
+            "photos" : [
+
+            ],
+            "reconciliationStatus" : "",
+            "status" : "merged"
+          },
+          {
+            "campaignNames" : [
+
+            ],
+            "cardlessDeductionAmount" : "0",
+            "cardlessSupplementAmount" : "0",
+            "categories" : [
+              "Cup"
+            ],
+            "chargedAmount" : "2000",
+            "currency" : "TWD",
+            "customer" : {
+              "initials" : "AM",
+              "name" : "Amy",
+              "tier" : "regular"
+            },
+            "dateEpochMillis" : 1776225600000,
+            "domesticShipping" : "0",
+            "feeEntries" : [
+
+            ],
+            "foreignDomesticShipping" : "0",
+            "id" : "b",
+            "internationalShipping" : "0",
+            "itemCost" : "0",
+            "items" : [
+
+            ],
+            "mergedSourceIDs" : [
+
+            ],
+            "notes" : "",
+            "orderSource" : "Shop",
+            "paymentMethod" : "Cash",
+            "paymentReceiptStatus" : "pending",
+            "photos" : [
+
+            ],
+            "reconciliationStatus" : "",
+            "status" : "merged"
+          },
+          {
+            "campaignNames" : [
+
+            ],
+            "cardlessDeductionAmount" : "0",
+            "cardlessSupplementAmount" : "0",
+            "categories" : [
+              "Tea",
+              "Cup"
+            ],
+            "chargedAmount" : "3000",
+            "currency" : "TWD",
+            "customer" : {
+              "initials" : "AM",
+              "name" : "Amy",
+              "tier" : "regular"
+            },
+            "dateEpochMillis" : 1776225600000,
+            "domesticShipping" : "0",
+            "feeEntries" : [
+
+            ],
+            "foreignDomesticShipping" : "0",
+            "id" : "m",
+            "internationalShipping" : "0",
+            "itemCost" : "0",
+            "items" : [
+
+            ],
+            "mergedSourceIDs" : [
+              "a",
+              "b"
+            ],
+            "notes" : "",
+            "orderSource" : "Shop",
+            "paymentMethod" : "Cash",
+            "paymentReceiptStatus" : "pending",
+            "photos" : [
+
+            ],
+            "reconciliationStatus" : "",
+            "status" : "confirmed"
+          }
+        ],
+        "range" : "thirtyDays",
+        "timeZone" : "Asia/Taipei"
+      },
+      "name" : "merged sources keep their categories"
+    },
+    {
+      "expected" : {
+        "campaignRanking" : [
+
+        ],
+        "categories" : [
+          {
+            "name" : "Tea",
+            "profit" : "300",
+            "ratio" : 1
+          },
+          {
+            "name" : "Cup",
+            "profit" : "-300",
+            "ratio" : 0
+          }
+        ],
+        "costSegments" : [
+          {
+            "amount" : "400",
+            "id" : "itemCost"
+          }
+        ],
+        "heatmap" : {
+          "cells" : [
+            {
+              "count" : 2,
+              "week" : 7,
+              "weekday" : 2
+            }
+          ],
+          "maxCount" : 2
+        },
+        "totalCost" : "400",
+        "totalProfit" : "0",
+        "trendBuckets" : [
+          {
+            "label" : "03/17",
+            "profit" : "0"
+          },
+          {
+            "label" : "03/18",
+            "profit" : "0"
+          },
+          {
+            "label" : "03/19",
+            "profit" : "0"
+          },
+          {
+            "label" : "03/20",
+            "profit" : "0"
+          },
+          {
+            "label" : "03/21",
+            "profit" : "0"
+          },
+          {
+            "label" : "03/22",
+            "profit" : "0"
+          },
+          {
+            "label" : "03/23",
+            "profit" : "0"
+          },
+          {
+            "label" : "03/24",
+            "profit" : "0"
+          },
+          {
+            "label" : "03/25",
+            "profit" : "0"
+          },
+          {
+            "label" : "03/26",
+            "profit" : "0"
+          },
+          {
+            "label" : "03/27",
+            "profit" : "0"
+          },
+          {
+            "label" : "03/28",
+            "profit" : "0"
+          },
+          {
+            "label" : "03/29",
+            "profit" : "0"
+          },
+          {
+            "label" : "03/30",
+            "profit" : "0"
+          },
+          {
+            "label" : "03/31",
+            "profit" : "0"
+          },
+          {
+            "label" : "04/01",
+            "profit" : "0"
+          },
+          {
+            "label" : "04/02",
+            "profit" : "0"
+          },
+          {
+            "label" : "04/03",
+            "profit" : "0"
+          },
+          {
+            "label" : "04/04",
+            "profit" : "0"
+          },
+          {
+            "label" : "04/05",
+            "profit" : "0"
+          },
+          {
+            "label" : "04/06",
+            "profit" : "0"
+          },
+          {
+            "label" : "04/07",
+            "profit" : "0"
+          },
+          {
+            "label" : "04/08",
+            "profit" : "0"
+          },
+          {
+            "label" : "04/09",
+            "profit" : "0"
+          },
+          {
+            "label" : "04/10",
+            "profit" : "0"
+          },
+          {
+            "label" : "04/11",
+            "profit" : "0"
+          },
+          {
+            "label" : "04/12",
+            "profit" : "0"
+          },
+          {
+            "label" : "04/13",
+            "profit" : "0"
+          },
+          {
+            "label" : "04/14",
+            "profit" : "0"
+          },
+          {
+            "label" : "04/15",
+            "profit" : "0"
+          }
+        ],
+        "trendRatio" : null
+      },
+      "input" : {
+        "campaigns" : [
+
+        ],
+        "firstWeekday" : 1,
+        "nowEpochMillis" : 1776225600000,
+        "orders" : [
+          {
+            "campaignNames" : [
+
+            ],
+            "cardlessDeductionAmount" : "0",
+            "cardlessSupplementAmount" : "0",
+            "categories" : [
+              "Tea"
+            ],
+            "chargedAmount" : "300",
+            "currency" : "TWD",
+            "customer" : {
+              "initials" : "AM",
+              "name" : "Amy",
+              "tier" : "regular"
+            },
+            "dateEpochMillis" : 1776225600000,
+            "domesticShipping" : "0",
+            "feeEntries" : [
+
+            ],
+            "foreignDomesticShipping" : "0",
+            "id" : "a",
+            "internationalShipping" : "0",
+            "itemCost" : "0",
+            "items" : [
+
+            ],
+            "mergedSourceIDs" : [
+
+            ],
+            "notes" : "",
+            "orderSource" : "Shop",
+            "paymentMethod" : "Cash",
+            "paymentReceiptStatus" : "pending",
+            "photos" : [
+
+            ],
+            "reconciliationStatus" : "",
+            "status" : "confirmed"
+          },
+          {
+            "campaignNames" : [
+
+            ],
+            "cardlessDeductionAmount" : "0",
+            "cardlessSupplementAmount" : "0",
+            "categories" : [
+              "Cup"
+            ],
+            "chargedAmount" : "100",
+            "currency" : "TWD",
+            "customer" : {
+              "initials" : "AM",
+              "name" : "Amy",
+              "tier" : "regular"
+            },
+            "dateEpochMillis" : 1776225600000,
+            "domesticShipping" : "0",
+            "feeEntries" : [
+
+            ],
+            "foreignDomesticShipping" : "0",
+            "id" : "b",
+            "internationalShipping" : "0",
+            "itemCost" : "400",
+            "items" : [
+
+            ],
+            "mergedSourceIDs" : [
+
+            ],
+            "notes" : "",
+            "orderSource" : "Shop",
+            "paymentMethod" : "Cash",
+            "paymentReceiptStatus" : "pending",
+            "photos" : [
+
+            ],
+            "reconciliationStatus" : "",
+            "status" : "confirmed"
+          }
+        ],
+        "range" : "thirtyDays",
+        "timeZone" : "Asia/Taipei"
+      },
+      "name" : "category at a loss has no ratio"
+    },
+    {
+      "expected" : {
+        "campaignRanking" : [
+
+        ],
+        "categories" : [
+          {
+            "name" : "Tea",
+            "profit" : "-100",
+            "ratio" : 0
+          },
+          {
+            "name" : "Cup",
+            "profit" : "-300",
+            "ratio" : 0
+          }
+        ],
+        "costSegments" : [
+          {
+            "amount" : "600",
+            "id" : "itemCost"
+          }
+        ],
+        "heatmap" : {
+          "cells" : [
+            {
+              "count" : 2,
+              "week" : 7,
+              "weekday" : 2
+            }
+          ],
+          "maxCount" : 2
+        },
+        "totalCost" : "600",
+        "totalProfit" : "-400",
+        "trendBuckets" : [
+          {
+            "label" : "03/17",
+            "profit" : "0"
+          },
+          {
+            "label" : "03/18",
+            "profit" : "0"
+          },
+          {
+            "label" : "03/19",
+            "profit" : "0"
+          },
+          {
+            "label" : "03/20",
+            "profit" : "0"
+          },
+          {
+            "label" : "03/21",
+            "profit" : "0"
+          },
+          {
+            "label" : "03/22",
+            "profit" : "0"
+          },
+          {
+            "label" : "03/23",
+            "profit" : "0"
+          },
+          {
+            "label" : "03/24",
+            "profit" : "0"
+          },
+          {
+            "label" : "03/25",
+            "profit" : "0"
+          },
+          {
+            "label" : "03/26",
+            "profit" : "0"
+          },
+          {
+            "label" : "03/27",
+            "profit" : "0"
+          },
+          {
+            "label" : "03/28",
+            "profit" : "0"
+          },
+          {
+            "label" : "03/29",
+            "profit" : "0"
+          },
+          {
+            "label" : "03/30",
+            "profit" : "0"
+          },
+          {
+            "label" : "03/31",
+            "profit" : "0"
+          },
+          {
+            "label" : "04/01",
+            "profit" : "0"
+          },
+          {
+            "label" : "04/02",
+            "profit" : "0"
+          },
+          {
+            "label" : "04/03",
+            "profit" : "0"
+          },
+          {
+            "label" : "04/04",
+            "profit" : "0"
+          },
+          {
+            "label" : "04/05",
+            "profit" : "0"
+          },
+          {
+            "label" : "04/06",
+            "profit" : "0"
+          },
+          {
+            "label" : "04/07",
+            "profit" : "0"
+          },
+          {
+            "label" : "04/08",
+            "profit" : "0"
+          },
+          {
+            "label" : "04/09",
+            "profit" : "0"
+          },
+          {
+            "label" : "04/10",
+            "profit" : "0"
+          },
+          {
+            "label" : "04/11",
+            "profit" : "0"
+          },
+          {
+            "label" : "04/12",
+            "profit" : "0"
+          },
+          {
+            "label" : "04/13",
+            "profit" : "0"
+          },
+          {
+            "label" : "04/14",
+            "profit" : "0"
+          },
+          {
+            "label" : "04/15",
+            "profit" : "-400"
+          }
+        ],
+        "trendRatio" : null
+      },
+      "input" : {
+        "campaigns" : [
+
+        ],
+        "firstWeekday" : 1,
+        "nowEpochMillis" : 1776225600000,
+        "orders" : [
+          {
+            "campaignNames" : [
+
+            ],
+            "cardlessDeductionAmount" : "0",
+            "cardlessSupplementAmount" : "0",
+            "categories" : [
+              "Tea"
+            ],
+            "chargedAmount" : "100",
+            "currency" : "TWD",
+            "customer" : {
+              "initials" : "AM",
+              "name" : "Amy",
+              "tier" : "regular"
+            },
+            "dateEpochMillis" : 1776225600000,
+            "domesticShipping" : "0",
+            "feeEntries" : [
+
+            ],
+            "foreignDomesticShipping" : "0",
+            "id" : "a",
+            "internationalShipping" : "0",
+            "itemCost" : "200",
+            "items" : [
+
+            ],
+            "mergedSourceIDs" : [
+
+            ],
+            "notes" : "",
+            "orderSource" : "Shop",
+            "paymentMethod" : "Cash",
+            "paymentReceiptStatus" : "pending",
+            "photos" : [
+
+            ],
+            "reconciliationStatus" : "",
+            "status" : "confirmed"
+          },
+          {
+            "campaignNames" : [
+
+            ],
+            "cardlessDeductionAmount" : "0",
+            "cardlessSupplementAmount" : "0",
+            "categories" : [
+              "Cup"
+            ],
+            "chargedAmount" : "100",
+            "currency" : "TWD",
+            "customer" : {
+              "initials" : "AM",
+              "name" : "Amy",
+              "tier" : "regular"
+            },
+            "dateEpochMillis" : 1776225600000,
+            "domesticShipping" : "0",
+            "feeEntries" : [
+
+            ],
+            "foreignDomesticShipping" : "0",
+            "id" : "b",
+            "internationalShipping" : "0",
+            "itemCost" : "400",
+            "items" : [
+
+            ],
+            "mergedSourceIDs" : [
+
+            ],
+            "notes" : "",
+            "orderSource" : "Shop",
+            "paymentMethod" : "Cash",
+            "paymentReceiptStatus" : "pending",
+            "photos" : [
+
+            ],
+            "reconciliationStatus" : "",
+            "status" : "confirmed"
+          }
+        ],
+        "range" : "thirtyDays",
+        "timeZone" : "Asia/Taipei"
+      },
+      "name" : "every category at a loss"
+    },
+    {
+      "expected" : {
+        "campaignRanking" : [
+
+        ],
+        "categories" : [
+
+        ],
+        "costSegments" : [
+          {
+            "amount" : "1112.5",
+            "id" : "itemCost"
+          },
+          {
+            "amount" : "150",
+            "id" : "internationalShipping"
+          },
+          {
+            "amount" : "45.25",
+            "id" : "foreignDomesticShipping"
+          },
+          {
+            "amount" : "15",
+            "id" : "fee:Fee 2"
+          },
+          {
+            "amount" : "57.343",
+            "id" : "fee:Fee 10"
+          }
+        ],
+        "heatmap" : {
+          "cells" : [
+            {
+              "count" : 3,
+              "week" : 7,
+              "weekday" : 2
+            }
+          ],
+          "maxCount" : 3
+        },
+        "totalCost" : "1380.093",
+        "totalProfit" : "409.907",
+        "trendBuckets" : [
+          {
+            "label" : "03/17",
+            "profit" : "0"
+          },
+          {
+            "label" : "03/18",
+            "profit" : "0"
+          },
+          {
+            "label" : "03/19",
+            "profit" : "0"
+          },
+          {
+            "label" : "03/20",
+            "profit" : "0"
+          },
+          {
+            "label" : "03/21",
+            "profit" : "0"
+          },
+          {
+            "label" : "03/22",
+            "profit" : "0"
+          },
+          {
+            "label" : "03/23",
+            "profit" : "0"
+          },
+          {
+            "label" : "03/24",
+            "profit" : "0"
+          },
+          {
+            "label" : "03/25",
+            "profit" : "0"
+          },
+          {
+            "label" : "03/26",
+            "profit" : "0"
+          },
+          {
+            "label" : "03/27",
+            "profit" : "0"
+          },
+          {
+            "label" : "03/28",
+            "profit" : "0"
+          },
+          {
+            "label" : "03/29",
+            "profit" : "0"
+          },
+          {
+            "label" : "03/30",
+            "profit" : "0"
+          },
+          {
+            "label" : "03/31",
+            "profit" : "0"
+          },
+          {
+            "label" : "04/01",
+            "profit" : "0"
+          },
+          {
+            "label" : "04/02",
+            "profit" : "0"
+          },
+          {
+            "label" : "04/03",
+            "profit" : "0"
+          },
+          {
+            "label" : "04/04",
+            "profit" : "0"
+          },
+          {
+            "label" : "04/05",
+            "profit" : "0"
+          },
+          {
+            "label" : "04/06",
+            "profit" : "0"
+          },
+          {
+            "label" : "04/07",
+            "profit" : "0"
+          },
+          {
+            "label" : "04/08",
+            "profit" : "0"
+          },
+          {
+            "label" : "04/09",
+            "profit" : "0"
+          },
+          {
+            "label" : "04/10",
+            "profit" : "0"
+          },
+          {
+            "label" : "04/11",
+            "profit" : "0"
+          },
+          {
+            "label" : "04/12",
+            "profit" : "0"
+          },
+          {
+            "label" : "04/13",
+            "profit" : "0"
+          },
+          {
+            "label" : "04/14",
+            "profit" : "0"
+          },
+          {
+            "label" : "04/15",
+            "profit" : "409.907"
+          }
+        ],
+        "trendRatio" : null
+      },
+      "input" : {
+        "campaigns" : [
+
+        ],
+        "firstWeekday" : 1,
+        "nowEpochMillis" : 1776225600000,
+        "orders" : [
+          {
+            "campaignNames" : [
+
+            ],
+            "cardlessDeductionAmount" : "0",
+            "cardlessSupplementAmount" : "0",
+            "categories" : [
+
+            ],
+            "chargedAmount" : "1290",
+            "currency" : "TWD",
+            "customer" : {
+              "initials" : "AM",
+              "name" : "Amy",
+              "tier" : "regular"
+            },
+            "dateEpochMillis" : 1776225600000,
+            "domesticShipping" : "0",
+            "feeEntries" : [
+              {
+                "calculation" : "rate",
+                "name" : "Fee 10",
+                "origin" : "other",
+                "rateBase" : "chargedAmount",
+                "rounding" : "unrounded",
+                "value" : "0.0367"
+              },
+              {
+                "calculation" : "fixedAmount",
+                "name" : "Fee 2",
+                "origin" : "other",
+                "rateBase" : "chargedAmount",
+                "rounding" : "unrounded",
+                "value" : "15"
+              },
+              {
+                "calculation" : "rate",
+                "name" : "Free",
+                "origin" : "other",
+                "rateBase" : "chargedAmount",
+                "rounding" : "unrounded",
+                "value" : "0"
+              }
+            ],
+            "foreignDomesticShipping" : "0",
+            "id" : "a",
+            "internationalShipping" : "150",
+            "itemCost" : "812.5",
+            "items" : [
+
+            ],
+            "mergedSourceIDs" : [
+
+            ],
+            "notes" : "",
+            "orderSource" : "Shop",
+            "paymentMethod" : "Cash",
+            "paymentReceiptStatus" : "pending",
+            "photos" : [
+
+            ],
+            "reconciliationStatus" : "",
+            "status" : "confirmed"
+          },
+          {
+            "campaignNames" : [
+
+            ],
+            "cardlessDeductionAmount" : "0",
+            "cardlessSupplementAmount" : "0",
+            "categories" : [
+
+            ],
+            "chargedAmount" : "500",
+            "currency" : "TWD",
+            "customer" : {
+              "initials" : "AM",
+              "name" : "Amy",
+              "tier" : "regular"
+            },
+            "dateEpochMillis" : 1776225600000,
+            "domesticShipping" : "0",
+            "feeEntries" : [
+              {
+                "calculation" : "rate",
+                "name" : "Fee 10",
+                "origin" : "other",
+                "rateBase" : "chargedAmount",
+                "rounding" : "unrounded",
+                "value" : "0.02"
+              }
+            ],
+            "foreignDomesticShipping" : "45.25",
+            "id" : "b",
+            "internationalShipping" : "0",
+            "itemCost" : "300",
+            "items" : [
+
+            ],
+            "mergedSourceIDs" : [
+
+            ],
+            "notes" : "",
+            "orderSource" : "Shop",
+            "paymentMethod" : "Cash",
+            "paymentReceiptStatus" : "pending",
+            "photos" : [
+
+            ],
+            "reconciliationStatus" : "",
+            "status" : "confirmed"
+          },
+          {
+            "campaignNames" : [
+
+            ],
+            "cardlessDeductionAmount" : "0",
+            "cardlessSupplementAmount" : "0",
+            "categories" : [
+
+            ],
+            "chargedAmount" : "999",
+            "currency" : "TWD",
+            "customer" : {
+              "initials" : "AM",
+              "name" : "Amy",
+              "tier" : "regular"
+            },
+            "dateEpochMillis" : 1776225600000,
+            "domesticShipping" : "60",
+            "feeEntries" : [
+
+            ],
+            "foreignDomesticShipping" : "0",
+            "id" : "c",
+            "internationalShipping" : "0",
+            "itemCost" : "999",
+            "items" : [
+
+            ],
+            "mergedSourceIDs" : [
+
+            ],
+            "notes" : "",
+            "orderSource" : "Shop",
+            "paymentMethod" : "Cash",
+            "paymentReceiptStatus" : "pending",
+            "photos" : [
+
+            ],
+            "reconciliationStatus" : "",
+            "status" : "cancelled"
+          }
+        ],
+        "range" : "thirtyDays",
+        "timeZone" : "Asia/Taipei"
+      },
+      "name" : "cost segments skip zero amounts and list fees by name"
+    },
+    {
+      "expected" : {
+        "campaignRanking" : [
+
+        ],
+        "categories" : [
+
+        ],
+        "costSegments" : [
+
+        ],
+        "heatmap" : {
+          "cells" : [
+            {
+              "count" : 1,
+              "week" : 0,
+              "weekday" : 0
+            },
+            {
+              "count" : 1,
+              "week" : 6,
+              "weekday" : 6
+            },
+            {
+              "count" : 2,
+              "week" : 7,
+              "weekday" : 0
+            },
+            {
+              "count" : 1,
+              "week" : 7,
+              "weekday" : 6
+            }
+          ],
+          "maxCount" : 2
+        },
+        "totalCost" : "0",
+        "totalProfit" : "0",
+        "trendBuckets" : [
+          {
+            "label" : "03/21",
+            "profit" : "0"
+          },
+          {
+            "label" : "03/22",
+            "profit" : "0"
+          },
+          {
+            "label" : "03/23",
+            "profit" : "0"
+          },
+          {
+            "label" : "03/24",
+            "profit" : "0"
+          },
+          {
+            "label" : "03/25",
+            "profit" : "0"
+          },
+          {
+            "label" : "03/26",
+            "profit" : "0"
+          },
+          {
+            "label" : "03/27",
+            "profit" : "0"
+          },
+          {
+            "label" : "03/28",
+            "profit" : "0"
+          },
+          {
+            "label" : "03/29",
+            "profit" : "0"
+          },
+          {
+            "label" : "03/30",
+            "profit" : "0"
+          },
+          {
+            "label" : "03/31",
+            "profit" : "0"
+          },
+          {
+            "label" : "04/01",
+            "profit" : "0"
+          },
+          {
+            "label" : "04/02",
+            "profit" : "0"
+          },
+          {
+            "label" : "04/03",
+            "profit" : "0"
+          },
+          {
+            "label" : "04/04",
+            "profit" : "0"
+          },
+          {
+            "label" : "04/05",
+            "profit" : "0"
+          },
+          {
+            "label" : "04/06",
+            "profit" : "0"
+          },
+          {
+            "label" : "04/07",
+            "profit" : "0"
+          },
+          {
+            "label" : "04/08",
+            "profit" : "0"
+          },
+          {
+            "label" : "04/09",
+            "profit" : "0"
+          },
+          {
+            "label" : "04/10",
+            "profit" : "0"
+          },
+          {
+            "label" : "04/11",
+            "profit" : "0"
+          },
+          {
+            "label" : "04/12",
+            "profit" : "0"
+          },
+          {
+            "label" : "04/13",
+            "profit" : "0"
+          },
+          {
+            "label" : "04/14",
+            "profit" : "0"
+          },
+          {
+            "label" : "04/15",
+            "profit" : "0"
+          },
+          {
+            "label" : "04/16",
+            "profit" : "0"
+          },
+          {
+            "label" : "04/17",
+            "profit" : "0"
+          },
+          {
+            "label" : "04/18",
+            "profit" : "0"
+          },
+          {
+            "label" : "04/19",
+            "profit" : "0"
+          }
+        ],
+        "trendRatio" : null
+      },
+      "input" : {
+        "campaigns" : [
+
+        ],
+        "firstWeekday" : 1,
+        "nowEpochMillis" : 1776571200000,
+        "orders" : [
+          {
+            "campaignNames" : [
+
+            ],
+            "cardlessDeductionAmount" : "0",
+            "cardlessSupplementAmount" : "0",
+            "categories" : [
+
+            ],
+            "chargedAmount" : "0",
+            "currency" : "TWD",
+            "customer" : {
+              "initials" : "AM",
+              "name" : "Amy",
+              "tier" : "regular"
+            },
+            "dateEpochMillis" : 1771775999999,
+            "domesticShipping" : "0",
+            "feeEntries" : [
+
+            ],
+            "foreignDomesticShipping" : "0",
+            "id" : "nine weeks",
+            "internationalShipping" : "0",
+            "itemCost" : "0",
+            "items" : [
+
+            ],
+            "mergedSourceIDs" : [
+
+            ],
+            "notes" : "",
+            "orderSource" : "Shop",
+            "paymentMethod" : "Cash",
+            "paymentReceiptStatus" : "pending",
+            "photos" : [
+
+            ],
+            "reconciliationStatus" : "",
+            "status" : "confirmed"
+          },
+          {
+            "campaignNames" : [
+
+            ],
+            "cardlessDeductionAmount" : "0",
+            "cardlessSupplementAmount" : "0",
+            "categories" : [
+
+            ],
+            "chargedAmount" : "0",
+            "currency" : "TWD",
+            "customer" : {
+              "initials" : "AM",
+              "name" : "Amy",
+              "tier" : "regular"
+            },
+            "dateEpochMillis" : 1771776000000,
+            "domesticShipping" : "0",
+            "feeEntries" : [
+
+            ],
+            "foreignDomesticShipping" : "0",
+            "id" : "eight weeks",
+            "internationalShipping" : "0",
+            "itemCost" : "0",
+            "items" : [
+
+            ],
+            "mergedSourceIDs" : [
+
+            ],
+            "notes" : "",
+            "orderSource" : "Shop",
+            "paymentMethod" : "Cash",
+            "paymentReceiptStatus" : "pending",
+            "photos" : [
+
+            ],
+            "reconciliationStatus" : "",
+            "status" : "confirmed"
+          },
+          {
+            "campaignNames" : [
+
+            ],
+            "cardlessDeductionAmount" : "0",
+            "cardlessSupplementAmount" : "0",
+            "categories" : [
+
+            ],
+            "chargedAmount" : "0",
+            "currency" : "TWD",
+            "customer" : {
+              "initials" : "AM",
+              "name" : "Amy",
+              "tier" : "regular"
+            },
+            "dateEpochMillis" : 1776009599999,
+            "domesticShipping" : "0",
+            "feeEntries" : [
+
+            ],
+            "foreignDomesticShipping" : "0",
+            "id" : "last sunday",
+            "internationalShipping" : "0",
+            "itemCost" : "0",
+            "items" : [
+
+            ],
+            "mergedSourceIDs" : [
+
+            ],
+            "notes" : "",
+            "orderSource" : "Shop",
+            "paymentMethod" : "Cash",
+            "paymentReceiptStatus" : "pending",
+            "photos" : [
+
+            ],
+            "reconciliationStatus" : "",
+            "status" : "confirmed"
+          },
+          {
+            "campaignNames" : [
+
+            ],
+            "cardlessDeductionAmount" : "0",
+            "cardlessSupplementAmount" : "0",
+            "categories" : [
+
+            ],
+            "chargedAmount" : "0",
+            "currency" : "TWD",
+            "customer" : {
+              "initials" : "AM",
+              "name" : "Amy",
+              "tier" : "regular"
+            },
+            "dateEpochMillis" : 1776009600000,
+            "domesticShipping" : "0",
+            "feeEntries" : [
+
+            ],
+            "foreignDomesticShipping" : "0",
+            "id" : "monday",
+            "internationalShipping" : "0",
+            "itemCost" : "0",
+            "items" : [
+
+            ],
+            "mergedSourceIDs" : [
+
+            ],
+            "notes" : "",
+            "orderSource" : "Shop",
+            "paymentMethod" : "Cash",
+            "paymentReceiptStatus" : "pending",
+            "photos" : [
+
+            ],
+            "reconciliationStatus" : "",
+            "status" : "confirmed"
+          },
+          {
+            "campaignNames" : [
+
+            ],
+            "cardlessDeductionAmount" : "0",
+            "cardlessSupplementAmount" : "0",
+            "categories" : [
+
+            ],
+            "chargedAmount" : "0",
+            "currency" : "TWD",
+            "customer" : {
+              "initials" : "AM",
+              "name" : "Amy",
+              "tier" : "regular"
+            },
+            "dateEpochMillis" : 1776052800000,
+            "domesticShipping" : "0",
+            "feeEntries" : [
+
+            ],
+            "foreignDomesticShipping" : "0",
+            "id" : "monday again",
+            "internationalShipping" : "0",
+            "itemCost" : "0",
+            "items" : [
+
+            ],
+            "mergedSourceIDs" : [
+
+            ],
+            "notes" : "",
+            "orderSource" : "Shop",
+            "paymentMethod" : "Cash",
+            "paymentReceiptStatus" : "pending",
+            "photos" : [
+
+            ],
+            "reconciliationStatus" : "",
+            "status" : "confirmed"
+          },
+          {
+            "campaignNames" : [
+
+            ],
+            "cardlessDeductionAmount" : "0",
+            "cardlessSupplementAmount" : "0",
+            "categories" : [
+
+            ],
+            "chargedAmount" : "0",
+            "currency" : "TWD",
+            "customer" : {
+              "initials" : "AM",
+              "name" : "Amy",
+              "tier" : "regular"
+            },
+            "dateEpochMillis" : 1776571200000,
+            "domesticShipping" : "0",
+            "feeEntries" : [
+
+            ],
+            "foreignDomesticShipping" : "0",
+            "id" : "sunday",
+            "internationalShipping" : "0",
+            "itemCost" : "0",
+            "items" : [
+
+            ],
+            "mergedSourceIDs" : [
+
+            ],
+            "notes" : "",
+            "orderSource" : "Shop",
+            "paymentMethod" : "Cash",
+            "paymentReceiptStatus" : "pending",
+            "photos" : [
+
+            ],
+            "reconciliationStatus" : "",
+            "status" : "confirmed"
+          },
+          {
+            "campaignNames" : [
+
+            ],
+            "cardlessDeductionAmount" : "0",
+            "cardlessSupplementAmount" : "0",
+            "categories" : [
+
+            ],
+            "chargedAmount" : "0",
+            "currency" : "TWD",
+            "customer" : {
+              "initials" : "AM",
+              "name" : "Amy",
+              "tier" : "regular"
+            },
+            "dateEpochMillis" : 1776614400000,
+            "domesticShipping" : "0",
+            "feeEntries" : [
+
+            ],
+            "foreignDomesticShipping" : "0",
+            "id" : "next monday",
+            "internationalShipping" : "0",
+            "itemCost" : "0",
+            "items" : [
+
+            ],
+            "mergedSourceIDs" : [
+
+            ],
+            "notes" : "",
+            "orderSource" : "Shop",
+            "paymentMethod" : "Cash",
+            "paymentReceiptStatus" : "pending",
+            "photos" : [
+
+            ],
+            "reconciliationStatus" : "",
+            "status" : "confirmed"
+          }
+        ],
+        "range" : "thirtyDays",
+        "timeZone" : "Asia/Taipei"
+      },
+      "name" : "heatmap when the calendar week starts on Sunday"
+    },
+    {
+      "expected" : {
+        "campaignRanking" : [
+
+        ],
+        "categories" : [
+
+        ],
+        "costSegments" : [
+
+        ],
+        "heatmap" : {
+          "cells" : [
+            {
+              "count" : 1,
+              "week" : 0,
+              "weekday" : 0
+            },
+            {
+              "count" : 1,
+              "week" : 6,
+              "weekday" : 6
+            },
+            {
+              "count" : 2,
+              "week" : 7,
+              "weekday" : 0
+            },
+            {
+              "count" : 1,
+              "week" : 7,
+              "weekday" : 6
+            }
+          ],
+          "maxCount" : 2
+        },
+        "totalCost" : "0",
+        "totalProfit" : "0",
+        "trendBuckets" : [
+          {
+            "label" : "03/21",
+            "profit" : "0"
+          },
+          {
+            "label" : "03/22",
+            "profit" : "0"
+          },
+          {
+            "label" : "03/23",
+            "profit" : "0"
+          },
+          {
+            "label" : "03/24",
+            "profit" : "0"
+          },
+          {
+            "label" : "03/25",
+            "profit" : "0"
+          },
+          {
+            "label" : "03/26",
+            "profit" : "0"
+          },
+          {
+            "label" : "03/27",
+            "profit" : "0"
+          },
+          {
+            "label" : "03/28",
+            "profit" : "0"
+          },
+          {
+            "label" : "03/29",
+            "profit" : "0"
+          },
+          {
+            "label" : "03/30",
+            "profit" : "0"
+          },
+          {
+            "label" : "03/31",
+            "profit" : "0"
+          },
+          {
+            "label" : "04/01",
+            "profit" : "0"
+          },
+          {
+            "label" : "04/02",
+            "profit" : "0"
+          },
+          {
+            "label" : "04/03",
+            "profit" : "0"
+          },
+          {
+            "label" : "04/04",
+            "profit" : "0"
+          },
+          {
+            "label" : "04/05",
+            "profit" : "0"
+          },
+          {
+            "label" : "04/06",
+            "profit" : "0"
+          },
+          {
+            "label" : "04/07",
+            "profit" : "0"
+          },
+          {
+            "label" : "04/08",
+            "profit" : "0"
+          },
+          {
+            "label" : "04/09",
+            "profit" : "0"
+          },
+          {
+            "label" : "04/10",
+            "profit" : "0"
+          },
+          {
+            "label" : "04/11",
+            "profit" : "0"
+          },
+          {
+            "label" : "04/12",
+            "profit" : "0"
+          },
+          {
+            "label" : "04/13",
+            "profit" : "0"
+          },
+          {
+            "label" : "04/14",
+            "profit" : "0"
+          },
+          {
+            "label" : "04/15",
+            "profit" : "0"
+          },
+          {
+            "label" : "04/16",
+            "profit" : "0"
+          },
+          {
+            "label" : "04/17",
+            "profit" : "0"
+          },
+          {
+            "label" : "04/18",
+            "profit" : "0"
+          },
+          {
+            "label" : "04/19",
+            "profit" : "0"
+          }
+        ],
+        "trendRatio" : null
+      },
+      "input" : {
+        "campaigns" : [
+
+        ],
+        "firstWeekday" : 2,
+        "nowEpochMillis" : 1776571200000,
+        "orders" : [
+          {
+            "campaignNames" : [
+
+            ],
+            "cardlessDeductionAmount" : "0",
+            "cardlessSupplementAmount" : "0",
+            "categories" : [
+
+            ],
+            "chargedAmount" : "0",
+            "currency" : "TWD",
+            "customer" : {
+              "initials" : "AM",
+              "name" : "Amy",
+              "tier" : "regular"
+            },
+            "dateEpochMillis" : 1771775999999,
+            "domesticShipping" : "0",
+            "feeEntries" : [
+
+            ],
+            "foreignDomesticShipping" : "0",
+            "id" : "nine weeks",
+            "internationalShipping" : "0",
+            "itemCost" : "0",
+            "items" : [
+
+            ],
+            "mergedSourceIDs" : [
+
+            ],
+            "notes" : "",
+            "orderSource" : "Shop",
+            "paymentMethod" : "Cash",
+            "paymentReceiptStatus" : "pending",
+            "photos" : [
+
+            ],
+            "reconciliationStatus" : "",
+            "status" : "confirmed"
+          },
+          {
+            "campaignNames" : [
+
+            ],
+            "cardlessDeductionAmount" : "0",
+            "cardlessSupplementAmount" : "0",
+            "categories" : [
+
+            ],
+            "chargedAmount" : "0",
+            "currency" : "TWD",
+            "customer" : {
+              "initials" : "AM",
+              "name" : "Amy",
+              "tier" : "regular"
+            },
+            "dateEpochMillis" : 1771776000000,
+            "domesticShipping" : "0",
+            "feeEntries" : [
+
+            ],
+            "foreignDomesticShipping" : "0",
+            "id" : "eight weeks",
+            "internationalShipping" : "0",
+            "itemCost" : "0",
+            "items" : [
+
+            ],
+            "mergedSourceIDs" : [
+
+            ],
+            "notes" : "",
+            "orderSource" : "Shop",
+            "paymentMethod" : "Cash",
+            "paymentReceiptStatus" : "pending",
+            "photos" : [
+
+            ],
+            "reconciliationStatus" : "",
+            "status" : "confirmed"
+          },
+          {
+            "campaignNames" : [
+
+            ],
+            "cardlessDeductionAmount" : "0",
+            "cardlessSupplementAmount" : "0",
+            "categories" : [
+
+            ],
+            "chargedAmount" : "0",
+            "currency" : "TWD",
+            "customer" : {
+              "initials" : "AM",
+              "name" : "Amy",
+              "tier" : "regular"
+            },
+            "dateEpochMillis" : 1776009599999,
+            "domesticShipping" : "0",
+            "feeEntries" : [
+
+            ],
+            "foreignDomesticShipping" : "0",
+            "id" : "last sunday",
+            "internationalShipping" : "0",
+            "itemCost" : "0",
+            "items" : [
+
+            ],
+            "mergedSourceIDs" : [
+
+            ],
+            "notes" : "",
+            "orderSource" : "Shop",
+            "paymentMethod" : "Cash",
+            "paymentReceiptStatus" : "pending",
+            "photos" : [
+
+            ],
+            "reconciliationStatus" : "",
+            "status" : "confirmed"
+          },
+          {
+            "campaignNames" : [
+
+            ],
+            "cardlessDeductionAmount" : "0",
+            "cardlessSupplementAmount" : "0",
+            "categories" : [
+
+            ],
+            "chargedAmount" : "0",
+            "currency" : "TWD",
+            "customer" : {
+              "initials" : "AM",
+              "name" : "Amy",
+              "tier" : "regular"
+            },
+            "dateEpochMillis" : 1776009600000,
+            "domesticShipping" : "0",
+            "feeEntries" : [
+
+            ],
+            "foreignDomesticShipping" : "0",
+            "id" : "monday",
+            "internationalShipping" : "0",
+            "itemCost" : "0",
+            "items" : [
+
+            ],
+            "mergedSourceIDs" : [
+
+            ],
+            "notes" : "",
+            "orderSource" : "Shop",
+            "paymentMethod" : "Cash",
+            "paymentReceiptStatus" : "pending",
+            "photos" : [
+
+            ],
+            "reconciliationStatus" : "",
+            "status" : "confirmed"
+          },
+          {
+            "campaignNames" : [
+
+            ],
+            "cardlessDeductionAmount" : "0",
+            "cardlessSupplementAmount" : "0",
+            "categories" : [
+
+            ],
+            "chargedAmount" : "0",
+            "currency" : "TWD",
+            "customer" : {
+              "initials" : "AM",
+              "name" : "Amy",
+              "tier" : "regular"
+            },
+            "dateEpochMillis" : 1776052800000,
+            "domesticShipping" : "0",
+            "feeEntries" : [
+
+            ],
+            "foreignDomesticShipping" : "0",
+            "id" : "monday again",
+            "internationalShipping" : "0",
+            "itemCost" : "0",
+            "items" : [
+
+            ],
+            "mergedSourceIDs" : [
+
+            ],
+            "notes" : "",
+            "orderSource" : "Shop",
+            "paymentMethod" : "Cash",
+            "paymentReceiptStatus" : "pending",
+            "photos" : [
+
+            ],
+            "reconciliationStatus" : "",
+            "status" : "confirmed"
+          },
+          {
+            "campaignNames" : [
+
+            ],
+            "cardlessDeductionAmount" : "0",
+            "cardlessSupplementAmount" : "0",
+            "categories" : [
+
+            ],
+            "chargedAmount" : "0",
+            "currency" : "TWD",
+            "customer" : {
+              "initials" : "AM",
+              "name" : "Amy",
+              "tier" : "regular"
+            },
+            "dateEpochMillis" : 1776571200000,
+            "domesticShipping" : "0",
+            "feeEntries" : [
+
+            ],
+            "foreignDomesticShipping" : "0",
+            "id" : "sunday",
+            "internationalShipping" : "0",
+            "itemCost" : "0",
+            "items" : [
+
+            ],
+            "mergedSourceIDs" : [
+
+            ],
+            "notes" : "",
+            "orderSource" : "Shop",
+            "paymentMethod" : "Cash",
+            "paymentReceiptStatus" : "pending",
+            "photos" : [
+
+            ],
+            "reconciliationStatus" : "",
+            "status" : "confirmed"
+          },
+          {
+            "campaignNames" : [
+
+            ],
+            "cardlessDeductionAmount" : "0",
+            "cardlessSupplementAmount" : "0",
+            "categories" : [
+
+            ],
+            "chargedAmount" : "0",
+            "currency" : "TWD",
+            "customer" : {
+              "initials" : "AM",
+              "name" : "Amy",
+              "tier" : "regular"
+            },
+            "dateEpochMillis" : 1776614400000,
+            "domesticShipping" : "0",
+            "feeEntries" : [
+
+            ],
+            "foreignDomesticShipping" : "0",
+            "id" : "next monday",
+            "internationalShipping" : "0",
+            "itemCost" : "0",
+            "items" : [
+
+            ],
+            "mergedSourceIDs" : [
+
+            ],
+            "notes" : "",
+            "orderSource" : "Shop",
+            "paymentMethod" : "Cash",
+            "paymentReceiptStatus" : "pending",
+            "photos" : [
+
+            ],
+            "reconciliationStatus" : "",
+            "status" : "confirmed"
+          }
+        ],
+        "range" : "thirtyDays",
+        "timeZone" : "Asia/Taipei"
+      },
+      "name" : "heatmap when the calendar week starts on Monday"
+    },
+    {
+      "expected" : {
+        "campaignRanking" : [
+          {
+            "campaignName" : "Summer",
+            "id" : "2",
+            "profit" : "1200",
+            "rank" : 1,
+            "ratio" : 1
+          },
+          {
+            "campaignName" : "Spring",
+            "id" : "1",
+            "profit" : "500",
+            "rank" : 2,
+            "ratio" : 0.4166666666666667
+          },
+          {
+            "campaignName" : "Autumn",
+            "id" : "3",
+            "profit" : "-300",
+            "rank" : 3,
+            "ratio" : 0
+          }
+        ],
+        "categories" : [
+
+        ],
+        "costSegments" : [
+          {
+            "amount" : "490",
+            "id" : "itemCost"
+          }
+        ],
+        "heatmap" : {
+          "cells" : [
+            {
+              "count" : 3,
+              "week" : 7,
+              "weekday" : 2
+            }
+          ],
+          "maxCount" : 3
+        },
+        "totalCost" : "490",
+        "totalProfit" : "1400",
+        "trendBuckets" : [
+          {
+            "label" : "03/17",
+            "profit" : "0"
+          },
+          {
+            "label" : "03/18",
+            "profit" : "0"
+          },
+          {
+            "label" : "03/19",
+            "profit" : "0"
+          },
+          {
+            "label" : "03/20",
+            "profit" : "0"
+          },
+          {
+            "label" : "03/21",
+            "profit" : "0"
+          },
+          {
+            "label" : "03/22",
+            "profit" : "0"
+          },
+          {
+            "label" : "03/23",
+            "profit" : "0"
+          },
+          {
+            "label" : "03/24",
+            "profit" : "0"
+          },
+          {
+            "label" : "03/25",
+            "profit" : "0"
+          },
+          {
+            "label" : "03/26",
+            "profit" : "0"
+          },
+          {
+            "label" : "03/27",
+            "profit" : "0"
+          },
+          {
+            "label" : "03/28",
+            "profit" : "0"
+          },
+          {
+            "label" : "03/29",
+            "profit" : "0"
+          },
+          {
+            "label" : "03/30",
+            "profit" : "0"
+          },
+          {
+            "label" : "03/31",
+            "profit" : "0"
+          },
+          {
+            "label" : "04/01",
+            "profit" : "0"
+          },
+          {
+            "label" : "04/02",
+            "profit" : "0"
+          },
+          {
+            "label" : "04/03",
+            "profit" : "0"
+          },
+          {
+            "label" : "04/04",
+            "profit" : "0"
+          },
+          {
+            "label" : "04/05",
+            "profit" : "0"
+          },
+          {
+            "label" : "04/06",
+            "profit" : "0"
+          },
+          {
+            "label" : "04/07",
+            "profit" : "0"
+          },
+          {
+            "label" : "04/08",
+            "profit" : "0"
+          },
+          {
+            "label" : "04/09",
+            "profit" : "0"
+          },
+          {
+            "label" : "04/10",
+            "profit" : "0"
+          },
+          {
+            "label" : "04/11",
+            "profit" : "0"
+          },
+          {
+            "label" : "04/12",
+            "profit" : "0"
+          },
+          {
+            "label" : "04/13",
+            "profit" : "0"
+          },
+          {
+            "label" : "04/14",
+            "profit" : "0"
+          },
+          {
+            "label" : "04/15",
+            "profit" : "1400"
+          }
+        ],
+        "trendRatio" : null
+      },
+      "input" : {
+        "campaigns" : [
+          {
+            "closeDateEpochMillis" : null,
+            "id" : "1",
+            "name" : "Spring",
+            "notes" : "",
+            "openDateEpochMillis" : 1774972800000,
+            "settledDateEpochMillis" : null,
+            "status" : "ongoing"
+          },
+          {
+            "closeDateEpochMillis" : null,
+            "id" : "2",
+            "name" : "Summer",
+            "notes" : "",
+            "openDateEpochMillis" : 1774972800000,
+            "settledDateEpochMillis" : null,
+            "status" : "ongoing"
+          },
+          {
+            "closeDateEpochMillis" : null,
+            "id" : "3",
+            "name" : "Autumn",
+            "notes" : "",
+            "openDateEpochMillis" : 1774972800000,
+            "settledDateEpochMillis" : null,
+            "status" : "ongoing"
+          },
+          {
+            "closeDateEpochMillis" : null,
+            "id" : "4",
+            "name" : "Winter",
+            "notes" : "",
+            "openDateEpochMillis" : 1774972800000,
+            "settledDateEpochMillis" : null,
+            "status" : "ongoing"
+          }
+        ],
+        "firstWeekday" : 1,
+        "nowEpochMillis" : 1776225600000,
+        "orders" : [
+          {
+            "campaignNames" : [
+              "Spring"
+            ],
+            "cardlessDeductionAmount" : "0",
+            "cardlessSupplementAmount" : "0",
+            "categories" : [
+
+            ],
+            "chargedAmount" : "500",
+            "currency" : "TWD",
+            "customer" : {
+              "initials" : "AM",
+              "name" : "Amy",
+              "tier" : "regular"
+            },
+            "dateEpochMillis" : 1776225600000,
+            "domesticShipping" : "0",
+            "feeEntries" : [
+
+            ],
+            "foreignDomesticShipping" : "0",
+            "id" : "a",
+            "internationalShipping" : "0",
+            "itemCost" : "0",
+            "items" : [
+
+            ],
+            "mergedSourceIDs" : [
+
+            ],
+            "notes" : "",
+            "orderSource" : "Shop",
+            "paymentMethod" : "Cash",
+            "paymentReceiptStatus" : "pending",
+            "photos" : [
+
+            ],
+            "reconciliationStatus" : "",
+            "status" : "confirmed"
+          },
+          {
+            "campaignNames" : [
+              "Summer"
+            ],
+            "cardlessDeductionAmount" : "0",
+            "cardlessSupplementAmount" : "0",
+            "categories" : [
+
+            ],
+            "chargedAmount" : "1290",
+            "currency" : "TWD",
+            "customer" : {
+              "initials" : "AM",
+              "name" : "Amy",
+              "tier" : "regular"
+            },
+            "dateEpochMillis" : 1776225600000,
+            "domesticShipping" : "0",
+            "feeEntries" : [
+
+            ],
+            "foreignDomesticShipping" : "0",
+            "id" : "b",
+            "internationalShipping" : "0",
+            "itemCost" : "90",
+            "items" : [
+
+            ],
+            "mergedSourceIDs" : [
+
+            ],
+            "notes" : "",
+            "orderSource" : "Shop",
+            "paymentMethod" : "Cash",
+            "paymentReceiptStatus" : "pending",
+            "photos" : [
+
+            ],
+            "reconciliationStatus" : "",
+            "status" : "confirmed"
+          },
+          {
+            "campaignNames" : [
+              "Autumn"
+            ],
+            "cardlessDeductionAmount" : "0",
+            "cardlessSupplementAmount" : "0",
+            "categories" : [
+
+            ],
+            "chargedAmount" : "100",
+            "currency" : "TWD",
+            "customer" : {
+              "initials" : "AM",
+              "name" : "Amy",
+              "tier" : "regular"
+            },
+            "dateEpochMillis" : 1776225600000,
+            "domesticShipping" : "0",
+            "feeEntries" : [
+
+            ],
+            "foreignDomesticShipping" : "0",
+            "id" : "c",
+            "internationalShipping" : "0",
+            "itemCost" : "400",
+            "items" : [
+
+            ],
+            "mergedSourceIDs" : [
+
+            ],
+            "notes" : "",
+            "orderSource" : "Shop",
+            "paymentMethod" : "Cash",
+            "paymentReceiptStatus" : "pending",
+            "photos" : [
+
+            ],
+            "reconciliationStatus" : "",
+            "status" : "confirmed"
+          }
+        ],
+        "range" : "thirtyDays",
+        "timeZone" : "Asia/Taipei"
+      },
+      "name" : "campaigns ranked by profit"
+    },
+    {
+      "expected" : {
+        "campaignRanking" : [
+          {
+            "campaignName" : "Tea",
+            "id" : "3",
+            "profit" : "900",
+            "rank" : 1,
+            "ratio" : 1
+          },
+          {
+            "campaignName" : "Item 2",
+            "id" : "2",
+            "profit" : "500",
+            "rank" : 2,
+            "ratio" : 0.5555555555555556
+          },
+          {
+            "campaignName" : "Item 10",
+            "id" : "1",
+            "profit" : "500",
+            "rank" : 3,
+            "ratio" : 0.5555555555555556
+          }
+        ],
+        "categories" : [
+
+        ],
+        "costSegments" : [
+
+        ],
+        "heatmap" : {
+          "cells" : [
+            {
+              "count" : 3,
+              "week" : 7,
+              "weekday" : 2
+            }
+          ],
+          "maxCount" : 3
+        },
+        "totalCost" : "0",
+        "totalProfit" : "1900",
+        "trendBuckets" : [
+          {
+            "label" : "03/17",
+            "profit" : "0"
+          },
+          {
+            "label" : "03/18",
+            "profit" : "0"
+          },
+          {
+            "label" : "03/19",
+            "profit" : "0"
+          },
+          {
+            "label" : "03/20",
+            "profit" : "0"
+          },
+          {
+            "label" : "03/21",
+            "profit" : "0"
+          },
+          {
+            "label" : "03/22",
+            "profit" : "0"
+          },
+          {
+            "label" : "03/23",
+            "profit" : "0"
+          },
+          {
+            "label" : "03/24",
+            "profit" : "0"
+          },
+          {
+            "label" : "03/25",
+            "profit" : "0"
+          },
+          {
+            "label" : "03/26",
+            "profit" : "0"
+          },
+          {
+            "label" : "03/27",
+            "profit" : "0"
+          },
+          {
+            "label" : "03/28",
+            "profit" : "0"
+          },
+          {
+            "label" : "03/29",
+            "profit" : "0"
+          },
+          {
+            "label" : "03/30",
+            "profit" : "0"
+          },
+          {
+            "label" : "03/31",
+            "profit" : "0"
+          },
+          {
+            "label" : "04/01",
+            "profit" : "0"
+          },
+          {
+            "label" : "04/02",
+            "profit" : "0"
+          },
+          {
+            "label" : "04/03",
+            "profit" : "0"
+          },
+          {
+            "label" : "04/04",
+            "profit" : "0"
+          },
+          {
+            "label" : "04/05",
+            "profit" : "0"
+          },
+          {
+            "label" : "04/06",
+            "profit" : "0"
+          },
+          {
+            "label" : "04/07",
+            "profit" : "0"
+          },
+          {
+            "label" : "04/08",
+            "profit" : "0"
+          },
+          {
+            "label" : "04/09",
+            "profit" : "0"
+          },
+          {
+            "label" : "04/10",
+            "profit" : "0"
+          },
+          {
+            "label" : "04/11",
+            "profit" : "0"
+          },
+          {
+            "label" : "04/12",
+            "profit" : "0"
+          },
+          {
+            "label" : "04/13",
+            "profit" : "0"
+          },
+          {
+            "label" : "04/14",
+            "profit" : "0"
+          },
+          {
+            "label" : "04/15",
+            "profit" : "1900"
+          }
+        ],
+        "trendRatio" : null
+      },
+      "input" : {
+        "campaigns" : [
+          {
+            "closeDateEpochMillis" : null,
+            "id" : "1",
+            "name" : "Item 10",
+            "notes" : "",
+            "openDateEpochMillis" : 1774972800000,
+            "settledDateEpochMillis" : null,
+            "status" : "ongoing"
+          },
+          {
+            "closeDateEpochMillis" : null,
+            "id" : "2",
+            "name" : "Item 2",
+            "notes" : "",
+            "openDateEpochMillis" : 1774972800000,
+            "settledDateEpochMillis" : null,
+            "status" : "ongoing"
+          },
+          {
+            "closeDateEpochMillis" : null,
+            "id" : "3",
+            "name" : "Tea",
+            "notes" : "",
+            "openDateEpochMillis" : 1774972800000,
+            "settledDateEpochMillis" : null,
+            "status" : "ongoing"
+          }
+        ],
+        "firstWeekday" : 1,
+        "nowEpochMillis" : 1776225600000,
+        "orders" : [
+          {
+            "campaignNames" : [
+              "Item 10"
+            ],
+            "cardlessDeductionAmount" : "0",
+            "cardlessSupplementAmount" : "0",
+            "categories" : [
+
+            ],
+            "chargedAmount" : "500",
+            "currency" : "TWD",
+            "customer" : {
+              "initials" : "AM",
+              "name" : "Amy",
+              "tier" : "regular"
+            },
+            "dateEpochMillis" : 1776225600000,
+            "domesticShipping" : "0",
+            "feeEntries" : [
+
+            ],
+            "foreignDomesticShipping" : "0",
+            "id" : "a",
+            "internationalShipping" : "0",
+            "itemCost" : "0",
+            "items" : [
+
+            ],
+            "mergedSourceIDs" : [
+
+            ],
+            "notes" : "",
+            "orderSource" : "Shop",
+            "paymentMethod" : "Cash",
+            "paymentReceiptStatus" : "pending",
+            "photos" : [
+
+            ],
+            "reconciliationStatus" : "",
+            "status" : "confirmed"
+          },
+          {
+            "campaignNames" : [
+              "Item 2"
+            ],
+            "cardlessDeductionAmount" : "0",
+            "cardlessSupplementAmount" : "0",
+            "categories" : [
+
+            ],
+            "chargedAmount" : "500",
+            "currency" : "TWD",
+            "customer" : {
+              "initials" : "AM",
+              "name" : "Amy",
+              "tier" : "regular"
+            },
+            "dateEpochMillis" : 1776225600000,
+            "domesticShipping" : "0",
+            "feeEntries" : [
+
+            ],
+            "foreignDomesticShipping" : "0",
+            "id" : "b",
+            "internationalShipping" : "0",
+            "itemCost" : "0",
+            "items" : [
+
+            ],
+            "mergedSourceIDs" : [
+
+            ],
+            "notes" : "",
+            "orderSource" : "Shop",
+            "paymentMethod" : "Cash",
+            "paymentReceiptStatus" : "pending",
+            "photos" : [
+
+            ],
+            "reconciliationStatus" : "",
+            "status" : "confirmed"
+          },
+          {
+            "campaignNames" : [
+              "Tea"
+            ],
+            "cardlessDeductionAmount" : "0",
+            "cardlessSupplementAmount" : "0",
+            "categories" : [
+
+            ],
+            "chargedAmount" : "900",
+            "currency" : "TWD",
+            "customer" : {
+              "initials" : "AM",
+              "name" : "Amy",
+              "tier" : "regular"
+            },
+            "dateEpochMillis" : 1776225600000,
+            "domesticShipping" : "0",
+            "feeEntries" : [
+
+            ],
+            "foreignDomesticShipping" : "0",
+            "id" : "c",
+            "internationalShipping" : "0",
+            "itemCost" : "0",
+            "items" : [
+
+            ],
+            "mergedSourceIDs" : [
+
+            ],
+            "notes" : "",
+            "orderSource" : "Shop",
+            "paymentMethod" : "Cash",
+            "paymentReceiptStatus" : "pending",
+            "photos" : [
+
+            ],
+            "reconciliationStatus" : "",
+            "status" : "confirmed"
+          }
+        ],
+        "range" : "thirtyDays",
+        "timeZone" : "Asia/Taipei"
+      },
+      "name" : "campaigns with equal profits follow the name"
+    },
+    {
+      "expected" : {
+        "campaignRanking" : [
+          {
+            "campaignName" : "Spring",
+            "id" : "2",
+            "profit" : "-50",
+            "rank" : 1,
+            "ratio" : 0
+          },
+          {
+            "campaignName" : "Summer",
+            "id" : "1",
+            "profit" : "-300",
+            "rank" : 2,
+            "ratio" : 0
+          }
+        ],
+        "categories" : [
+
+        ],
+        "costSegments" : [
+          {
+            "amount" : "550",
+            "id" : "itemCost"
+          }
+        ],
+        "heatmap" : {
+          "cells" : [
+            {
+              "count" : 2,
+              "week" : 7,
+              "weekday" : 2
+            }
+          ],
+          "maxCount" : 2
+        },
+        "totalCost" : "550",
+        "totalProfit" : "-350",
+        "trendBuckets" : [
+          {
+            "label" : "03/17",
+            "profit" : "0"
+          },
+          {
+            "label" : "03/18",
+            "profit" : "0"
+          },
+          {
+            "label" : "03/19",
+            "profit" : "0"
+          },
+          {
+            "label" : "03/20",
+            "profit" : "0"
+          },
+          {
+            "label" : "03/21",
+            "profit" : "0"
+          },
+          {
+            "label" : "03/22",
+            "profit" : "0"
+          },
+          {
+            "label" : "03/23",
+            "profit" : "0"
+          },
+          {
+            "label" : "03/24",
+            "profit" : "0"
+          },
+          {
+            "label" : "03/25",
+            "profit" : "0"
+          },
+          {
+            "label" : "03/26",
+            "profit" : "0"
+          },
+          {
+            "label" : "03/27",
+            "profit" : "0"
+          },
+          {
+            "label" : "03/28",
+            "profit" : "0"
+          },
+          {
+            "label" : "03/29",
+            "profit" : "0"
+          },
+          {
+            "label" : "03/30",
+            "profit" : "0"
+          },
+          {
+            "label" : "03/31",
+            "profit" : "0"
+          },
+          {
+            "label" : "04/01",
+            "profit" : "0"
+          },
+          {
+            "label" : "04/02",
+            "profit" : "0"
+          },
+          {
+            "label" : "04/03",
+            "profit" : "0"
+          },
+          {
+            "label" : "04/04",
+            "profit" : "0"
+          },
+          {
+            "label" : "04/05",
+            "profit" : "0"
+          },
+          {
+            "label" : "04/06",
+            "profit" : "0"
+          },
+          {
+            "label" : "04/07",
+            "profit" : "0"
+          },
+          {
+            "label" : "04/08",
+            "profit" : "0"
+          },
+          {
+            "label" : "04/09",
+            "profit" : "0"
+          },
+          {
+            "label" : "04/10",
+            "profit" : "0"
+          },
+          {
+            "label" : "04/11",
+            "profit" : "0"
+          },
+          {
+            "label" : "04/12",
+            "profit" : "0"
+          },
+          {
+            "label" : "04/13",
+            "profit" : "0"
+          },
+          {
+            "label" : "04/14",
+            "profit" : "0"
+          },
+          {
+            "label" : "04/15",
+            "profit" : "-350"
+          }
+        ],
+        "trendRatio" : null
+      },
+      "input" : {
+        "campaigns" : [
+          {
+            "closeDateEpochMillis" : null,
+            "id" : "1",
+            "name" : "Summer",
+            "notes" : "",
+            "openDateEpochMillis" : 1774972800000,
+            "settledDateEpochMillis" : null,
+            "status" : "ongoing"
+          },
+          {
+            "closeDateEpochMillis" : null,
+            "id" : "2",
+            "name" : "Spring",
+            "notes" : "",
+            "openDateEpochMillis" : 1774972800000,
+            "settledDateEpochMillis" : null,
+            "status" : "ongoing"
+          }
+        ],
+        "firstWeekday" : 1,
+        "nowEpochMillis" : 1776225600000,
+        "orders" : [
+          {
+            "campaignNames" : [
+              "Spring"
+            ],
+            "cardlessDeductionAmount" : "0",
+            "cardlessSupplementAmount" : "0",
+            "categories" : [
+
+            ],
+            "chargedAmount" : "100",
+            "currency" : "TWD",
+            "customer" : {
+              "initials" : "AM",
+              "name" : "Amy",
+              "tier" : "regular"
+            },
+            "dateEpochMillis" : 1776225600000,
+            "domesticShipping" : "0",
+            "feeEntries" : [
+
+            ],
+            "foreignDomesticShipping" : "0",
+            "id" : "a",
+            "internationalShipping" : "0",
+            "itemCost" : "150",
+            "items" : [
+
+            ],
+            "mergedSourceIDs" : [
+
+            ],
+            "notes" : "",
+            "orderSource" : "Shop",
+            "paymentMethod" : "Cash",
+            "paymentReceiptStatus" : "pending",
+            "photos" : [
+
+            ],
+            "reconciliationStatus" : "",
+            "status" : "confirmed"
+          },
+          {
+            "campaignNames" : [
+              "Summer"
+            ],
+            "cardlessDeductionAmount" : "0",
+            "cardlessSupplementAmount" : "0",
+            "categories" : [
+
+            ],
+            "chargedAmount" : "100",
+            "currency" : "TWD",
+            "customer" : {
+              "initials" : "AM",
+              "name" : "Amy",
+              "tier" : "regular"
+            },
+            "dateEpochMillis" : 1776225600000,
+            "domesticShipping" : "0",
+            "feeEntries" : [
+
+            ],
+            "foreignDomesticShipping" : "0",
+            "id" : "b",
+            "internationalShipping" : "0",
+            "itemCost" : "400",
+            "items" : [
+
+            ],
+            "mergedSourceIDs" : [
+
+            ],
+            "notes" : "",
+            "orderSource" : "Shop",
+            "paymentMethod" : "Cash",
+            "paymentReceiptStatus" : "pending",
+            "photos" : [
+
+            ],
+            "reconciliationStatus" : "",
+            "status" : "confirmed"
+          }
+        ],
+        "range" : "thirtyDays",
+        "timeZone" : "Asia/Taipei"
+      },
+      "name" : "every campaign at a loss"
+    }
+  ],
+  "formatVersion" : 1,
+  "subject" : "insights-stats"
+}

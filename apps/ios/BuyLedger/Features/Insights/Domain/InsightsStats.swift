@@ -18,10 +18,10 @@ struct InsightsStats: Equatable {
     /// 期間內淨獲利總和
     let totalProfit: Decimal
 
-    /// 本期相對上期的比值，即本期減上期後除以上期絕對值；`nil` 表示沒有比較值
+    /// 本期相對上期的比值，即本期減上期後除以上期絕對值，捨入到小數十位；`nil` 表示沒有比較值
     let trendRatio: Decimal?
 
-    /// 各分類獲利排行 (由高到低)
+    /// 各分類獲利排行 (由高到低，獲利相同時依名稱)
     let categories: [InsightsCategory]
 
     /// 成本結構各區塊，固定區塊在前、依名稱排序的費用在後；金額為零的區塊不列入
@@ -61,7 +61,8 @@ struct InsightsStats: Equatable {
         )
         let trendRatio: Decimal?
         if let priorPeriodProfit, priorPeriodProfit != 0 {
-            trendRatio = (totalProfit - priorPeriodProfit) / abs(priorPeriodProfit)
+            trendRatio = ((totalProfit - priorPeriodProfit) / abs(priorPeriodProfit))
+                .roundedToTenDecimalPlaces()
         } else {
             trendRatio = nil
         }
@@ -85,7 +86,7 @@ extension InsightsStats {
     /// - Parameters:
     ///   - campaigns: 目前所有開團
     ///   - orders: 目前所有訂單；用於以 ``CampaignSummary`` 彙總各團毛利
-    /// - Returns: 已排序並附上名次與比例的排行資料；無可排行開團時為空陣列
+    /// - Returns: 已排序並附上名次與比例的排行資料，毛利相同時依名稱、再依編號；無可排行開團時為空陣列
     static func campaignProfitRanking(
         campaigns: [Campaign],
         orders: [LedgerOrder]
@@ -99,18 +100,29 @@ extension InsightsStats {
                 return (campaign: campaign, summary: summary)
             }
             .filter { $0.summary.orderCount > 0 }
-            .sorted { lhs, rhs in lhs.summary.profit > rhs.summary.profit }
-        let topProfit = max(
-            NSDecimalNumber(decimal: ranked.first?.summary.profit ?? 1).doubleValue,
-            1
-        )
+            .sorted { lhs, rhs in
+                guard lhs.summary.profit == rhs.summary.profit else {
+                    return lhs.summary.profit > rhs.summary.profit
+                }
+                // `String` 的 `==` 把不同的 Unicode 形式視為同名，所以用排序規則判斷是否真的同名
+                let lhsName = lhs.campaign.name
+                let rhsName = rhs.campaign.name
+                if LookupNameOrdering.areInIncreasingOrder(lhsName, rhsName) {
+                    return true
+                }
+                if LookupNameOrdering.areInIncreasingOrder(rhsName, lhsName) {
+                    return false
+                }
+                return LedgerReadOrder.isIdentifier(lhs.campaign.id, orderedBefore: rhs.campaign.id)
+            }
+        let topProfit = NSDecimalNumber(decimal: ranked.first?.summary.profit ?? 0).doubleValue
         return ranked.enumerated().map { index, item in
             CampaignProfitRank(
                 id: item.campaign.id,
                 rank: index + 1,
                 campaignName: item.campaign.name,
                 profit: item.summary.profit,
-                ratio: NSDecimalNumber(decimal: item.summary.profit).doubleValue / topProfit
+                ratio: Self.profitRatio(profit: item.summary.profit, topProfit: topProfit)
             )
         }
     }
@@ -283,7 +295,7 @@ private extension InsightsStats {
     /// 依合併前收益 (不計合併後產生的新訂單) 計算各類別獲利與相對第一名的比例
     ///
     /// - Parameter orders: 全部訂單
-    /// - Returns: 各類別獲利排行，比例以第一名獲利為分母並夾在 0 到 1 之間
+    /// - Returns: 各類別獲利排行，獲利相同時依名稱排列；比例以第一名獲利為分母並夾在 0 到 1 之間
     static func categoryBreakdown(orders: [LedgerOrder]) -> [InsightsCategory] {
         var profitByName: [String: Decimal] = [:]
         for order in orders.filter(\.isCountedInCategoryBreakdown) {
@@ -298,24 +310,29 @@ private extension InsightsStats {
 
         let ranked = profitByName
             .map { (name: $0.key, profit: $0.value) }
-            .sorted { lhs, rhs in lhs.profit > rhs.profit }
+            .sorted { lhs, rhs in
+                guard lhs.profit == rhs.profit else {
+                    return lhs.profit > rhs.profit
+                }
+                return LookupNameOrdering.areInIncreasingOrder(lhs.name, rhs.name)
+            }
         let topProfit = NSDecimalNumber(decimal: ranked.first?.profit ?? 0).doubleValue
         return ranked.map {
             InsightsCategory(
                 name: $0.name,
                 profit: $0.profit,
-                ratio: Self.categoryRatio(profit: $0.profit, topProfit: topProfit)
+                ratio: Self.profitRatio(profit: $0.profit, topProfit: topProfit)
             )
         }
     }
 
-    /// 把類別獲利換算為相對第一名類別獲利的比例
+    /// 把類別或開團的獲利換算為相對第一名獲利的比例
     ///
     /// - Parameters:
-    ///   - profit: 該類別的累計獲利
-    ///   - topProfit: 第一名類別的累計獲利；非正數時無法作為分母
+    ///   - profit: 該項目的獲利
+    ///   - topProfit: 第一名的獲利；非正數時無法作為分母
     /// - Returns: 0 到 1 之間的比例，分母不為正時為 0
-    static func categoryRatio(profit: Decimal, topProfit: Double) -> Double {
+    static func profitRatio(profit: Decimal, topProfit: Double) -> Double {
         guard topProfit > 0 else {
             return 0
         }

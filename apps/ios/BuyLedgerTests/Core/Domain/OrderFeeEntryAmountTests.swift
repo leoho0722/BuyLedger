@@ -266,6 +266,47 @@ struct OrderFeeEntryAmountTests {
         #expect(roundDownAmount == Decimal.literal("88"))
     }
 
+    // spectra-scenario: order-fee-items / A base amount that does not terminate
+    /// 驗證基準金額除不盡、費用的精確值剛好是 1 元時，三種取整方式都得到 1 元，不因截斷而少 1 元
+    ///
+    /// - Parameter rounding: 會取整的尾數處理方式
+    @Test(arguments: [FeeRounding.roundUp, .roundHalfUp, .roundDown])
+    func amount_基準金額除不盡而費用剛好是整數_取整不少一元(rounding: FeeRounding) {
+        // Given
+        let bases = FeeBaseAmounts(foreignCardPayment: Decimal(200) / 3, chargedAmount: 0)
+        let entry = makeEntry(
+            calculation: .rate,
+            rateBase: .foreignCardPayment,
+            value: "0.015",
+            rounding: rounding
+        )
+
+        // When
+        let amount = entry.amount(on: bases)
+
+        // Then
+        #expect(amount == 1)
+    }
+
+    /// 驗證取整前只捨入到小數十位，第十位仍有數字的金額照樣進位
+    @Test
+    func amount_小數第十位有數字_無條件進位仍進一元() {
+        // Given
+        let bases = FeeBaseAmounts(foreignCardPayment: 0, chargedAmount: 0)
+        let entry = makeEntry(
+            calculation: .fixedAmount,
+            rateBase: .chargedAmount,
+            value: "1.0000000001",
+            rounding: .roundUp
+        )
+
+        // When
+        let amount = entry.amount(on: bases)
+
+        // Then
+        #expect(amount == 2)
+    }
+
     /// 驗證比例乘積已是整數時，各種尾數處理的結果都不改變金額
     @Test
     func amount_比例乘積已是整數_四種尾數處理結果相同() {

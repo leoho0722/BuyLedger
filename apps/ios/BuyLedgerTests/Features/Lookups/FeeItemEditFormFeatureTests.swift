@@ -448,6 +448,162 @@ struct FeeItemEditFormFeatureTests {
         )
     }
 
+    // spectra-scenario: lookup-management / A rate with three percentage decimals
+    /// 驗證比例輸入超過兩位小數時捨入到百分比兩位，3.666 存為 0.0367
+    @Test
+    func saveButtonTapped_比例超過兩位小數_捨入到百分比兩位() async {
+        // Given
+        var initial = FeeItemEditFormFeature.State(original: nil, catalog: catalog)
+        initial.draftName = "海外手續費"
+        initial.draftCalculation = .rate
+        initial.draftValue = Decimal.literal("3.666")
+        let store = TestStore(initialState: initial) {
+            FeeItemEditFormFeature()
+        }
+
+        // When
+        await store.send(.view(.saveButtonTapped))
+
+        // Then
+        await store.receive(
+            \.delegate,
+            .saved(
+                FeeItemEditSubmission(
+                    originalName: nil,
+                    item: overseasFee(rate: "0.0367"),
+                    collision: .refuse
+                )
+            )
+        )
+    }
+
+    // spectra-scenario: lookup-management / Changing the calculation of an entered value to a rate
+    /// 驗證先以固定金額輸入 3.666 再把算法改成比例時，同樣捨入為 0.0367
+    @Test
+    func binding_輸入後才改為比例_捨入到百分比兩位() async {
+        // Given
+        var initial = FeeItemEditFormFeature.State(original: nil, catalog: catalog)
+        initial.draftName = "海外手續費"
+        initial.draftValue = Decimal.literal("3.666")
+        let store = TestStore(initialState: initial) {
+            FeeItemEditFormFeature()
+        }
+
+        // When
+        await store.send(\.binding.draftCalculation, .rate) {
+            $0.draftCalculation = .rate
+        }
+
+        // Then
+        #expect(store.state.candidate == overseasFee(rate: "0.0367"))
+    }
+
+    // spectra-scenario: lookup-management / A rate stored earlier is not rewritten
+    /// 驗證既有的 3.666% 只改名稱時維持原值，開啟表單也不算有未儲存的變更
+    @Test
+    func binding_既有費率超過兩位小數_只改名稱時維持原值() async {
+        // Given
+        let original = overseasFee(rate: "0.03666")
+        let store = TestStore(
+            initialState: FeeItemEditFormFeature.State(original: original, catalog: catalog)
+        ) {
+            FeeItemEditFormFeature()
+        }
+        let wasDirtyBeforeEditing = store.state.isDirty
+
+        // When
+        await store.send(\.binding.draftName, "國外手續費") {
+            $0.draftName = "國外手續費"
+        }
+
+        // Then
+        #expect(wasDirtyBeforeEditing == false)
+        #expect(store.state.candidate.name == "國外手續費")
+        #expect(store.state.candidate.defaultValue == Decimal.literal("0.03666"))
+    }
+
+    // spectra-scenario: lookup-management / A rate stored earlier is not rewritten
+    /// 驗證既有的 3.666% 改成別的數值後再改回 3.666，或算法切到固定金額再切回比例，都維持原值且不算有未儲存的變更
+    @Test
+    func candidate_既有費率改動後改回相同數值_維持原值() {
+        // Given
+        let original = overseasFee(rate: "0.03666")
+        var retyped = FeeItemEditFormFeature.State(original: original, catalog: catalog)
+        var recalculated = FeeItemEditFormFeature.State(original: original, catalog: catalog)
+
+        // When
+        retyped.draftValue = 5
+        retyped.draftValue = Decimal.literal("3.666")
+        recalculated.draftCalculation = .fixedAmount
+        recalculated.draftCalculation = .rate
+
+        // Then
+        #expect(retyped.candidate.defaultValue == Decimal.literal("0.03666"))
+        #expect(retyped.isDirty == false)
+        #expect(recalculated.candidate.defaultValue == Decimal.literal("0.03666"))
+        #expect(recalculated.isDirty == false)
+    }
+
+    /// 驗證把既有的 3.666% 改輸入成畫面顯示的 3.67 時算未儲存的變更，存為 0.0367
+    @Test
+    func candidate_既有費率改成畫面顯示的兩位小數_算未儲存的變更() {
+        // Given
+        var state = FeeItemEditFormFeature.State(
+            original: overseasFee(rate: "0.03666"),
+            catalog: catalog
+        )
+
+        // When
+        state.draftValue = Decimal.literal("3.67")
+
+        // Then
+        #expect(state.candidate.defaultValue == Decimal.literal("0.0367"))
+        #expect(state.isDirty)
+    }
+
+    // spectra-scenario: lookup-management / A rate that rounds into the allowed range
+    /// 驗證範圍以捨入後的比例判斷，輸入 100.004 時送出 100%
+    @Test
+    func saveButtonTapped_比例捨入後剛好百分之百_送出費用項目() async {
+        // Given
+        var initial = FeeItemEditFormFeature.State(original: nil, catalog: catalog)
+        initial.draftName = "海外手續費"
+        initial.draftCalculation = .rate
+        initial.draftValue = Decimal.literal("100.004")
+        let store = TestStore(initialState: initial) {
+            FeeItemEditFormFeature()
+        }
+
+        // When
+        await store.send(.view(.saveButtonTapped))
+
+        // Then
+        await store.receive(
+            \.delegate,
+            .saved(
+                FeeItemEditSubmission(
+                    originalName: nil,
+                    item: overseasFee(rate: "1"),
+                    collision: .refuse
+                )
+            )
+        )
+    }
+
+    // spectra-scenario: lookup-management / A fixed amount keeps its decimals
+    /// 驗證固定金額不捨入，30.555 原樣存下
+    @Test
+    func candidate_固定金額超過兩位小數_維持原值() {
+        // Given
+        var state = FeeItemEditFormFeature.State(original: packagingFee, catalog: catalog)
+
+        // When
+        state.draftValue = Decimal.literal("30.555")
+
+        // Then
+        #expect(state.candidate.defaultValue == Decimal.literal("30.555"))
+    }
+
     /// 驗證編輯既有費用項目且名稱不變時，送出的內容保留原名稱，且沒有撞名處理
     @Test
     func saveButtonTapped_編輯名稱不變_送出原名稱且不撞名() async {
@@ -652,6 +808,21 @@ private extension FeeItemEditFormFeatureTests {
         LookupCatalog(
             orderSourceInfos: [shopee],
             feeItems: [packagingFee, platformFee, shippingFee]
+        )
+    }
+
+    /// 建立海外手續費，比例，收款金額為基準，不處理尾數，不自動帶入
+    ///
+    /// - Parameter rate: 比例的小數字串
+    /// - Returns: 費用項目
+    func overseasFee(rate: String) -> FeeItemInfo {
+        FeeItemInfo(
+            name: "海外手續費",
+            calculation: .rate,
+            rateBase: .chargedAmount,
+            rounding: .unrounded,
+            defaultValue: Decimal.literal(rate),
+            appliesToNewOrders: false
         )
     }
 }

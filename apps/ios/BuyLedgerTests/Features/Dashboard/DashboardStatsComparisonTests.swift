@@ -106,6 +106,76 @@ struct DashboardStatsComparisonTests {
         // Then
         #expect(stats.profitDelta == 0.5)
     }
+
+    // spectra-scenario: analytics-trend-comparison / A negative ratio rounds away from zero
+    // spectra-scenario: analytics-trend-comparison / A ratio that terminates within ten places
+    /// 驗證成長率捨入到小數十位：獲利由 300 降為 100 得 -0.6666666667，除得盡的營業額成長率維持 0.5
+    @Test
+    func profitDelta_成長率除不盡_捨入到小數十位() {
+        // Given
+        let orders = [
+            DashboardStatsTestSupport.makeOrder(
+                id: "current",
+                status: .delivered,
+                date: DashboardStatsTestSupport.aprilDate(15),
+                charged: 600,
+                itemCost: 500
+            ),
+            DashboardStatsTestSupport.makeOrder(
+                id: "previous",
+                status: .delivered,
+                date: Self.marchDate(15),
+                charged: 400,
+                itemCost: 100
+            ),
+        ]
+
+        // When
+        let stats = DashboardStats(
+            orders: orders,
+            monthlyGoal: 0,
+            referenceDate: TestEnvironment.fixedNow,
+            calendar: TestEnvironment.fixedCalendar()
+        )
+
+        // Then
+        #expect(stats.profitDelta == Decimal.literal("-0.6666666667"))
+        #expect(stats.revenueDelta == Decimal.literal("0.5"))
+    }
+
+    /// 驗證本月毛利率捨入到小數十位，毛利率差由兩個已捨入的毛利率相減：0.3333333333 減 0.6666666667
+    @Test
+    func marginDelta_毛利率除不盡_為已捨入毛利率的差() {
+        // Given
+        let orders = [
+            DashboardStatsTestSupport.makeOrder(
+                id: "current",
+                status: .delivered,
+                date: DashboardStatsTestSupport.aprilDate(15),
+                charged: 300,
+                itemCost: 200
+            ),
+            DashboardStatsTestSupport.makeOrder(
+                id: "previous",
+                status: .delivered,
+                date: Self.marchDate(15),
+                charged: 300,
+                itemCost: 100
+            ),
+        ]
+
+        // When
+        let stats = DashboardStats(
+            orders: orders,
+            monthlyGoal: 0,
+            referenceDate: TestEnvironment.fixedNow,
+            calendar: TestEnvironment.fixedCalendar()
+        )
+
+        // Then
+        #expect(stats.margin == Decimal.literal("0.3333333333"))
+        #expect(stats.marginDelta == Decimal.literal("-0.3333333334"))
+    }
 }
 
 // MARK: - Private Method

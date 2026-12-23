@@ -475,7 +475,7 @@ private extension LedgerOrder {
         return entry.replacingValue(with: value)
     }
 
-    /// 算出合併後的數值；固定金額直接相加，比例依兩張訂單各自的基準金額加權平均並限制在 0 至 1
+    /// 算出合併後的數值；固定金額直接相加，比例依兩張訂單各自的基準金額加權平均
     ///
     /// - Parameters:
     ///   - entry: 主訂單的費用，主訂單沒有時為副訂單的費用
@@ -483,6 +483,8 @@ private extension LedgerOrder {
     ///   - entryBases: `entry` 所屬訂單的基準金額
     ///   - counterpartBases: 另一張訂單的基準金額
     /// - Returns: 合併後的數值；兩邊基準金額都是 0 時沿用 `entry` 的數值
+    /// - Note: 兩邊比例相同，或只有一邊有基準金額時，沿用該比例，不加權也不捨入
+    /// - Note: 加權後的比例與手動輸入相同，捨入到百分比兩位小數；結果一律限制在 0 至 1
     func mergedValue(
         _ entry: OrderFeeEntry,
         counterpart: OrderFeeEntry?,
@@ -499,7 +501,16 @@ private extension LedgerOrder {
         guard totalWeight > 0 else {
             return entry.value
         }
-        let weightedTotal = entry.value * entryWeight + counterpartValue * counterpartWeight
-        return entry.replacingValue(with: weightedTotal / totalWeight).clampedToValidRange().value
+        let mergedEntry: OrderFeeEntry
+        if entry.value == counterpartValue || counterpartWeight == 0 {
+            mergedEntry = entry
+        } else if entryWeight == 0 {
+            mergedEntry = entry.replacingValue(with: counterpartValue)
+        } else {
+            let weightedTotal = entry.value * entryWeight + counterpartValue * counterpartWeight
+            // 只在換成百分比時捨入一次，先捨入到其他位數會進位兩次
+            mergedEntry = entry.replacingValue(withPercentage: weightedTotal / totalWeight * 100)
+        }
+        return mergedEntry.clampedToValidRange().value
     }
 }

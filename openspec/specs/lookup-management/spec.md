@@ -3307,3 +3307,150 @@ code:
   - apps/ios/CLAUDE.md
   - apps/ios/README.md
 -->
+
+---
+### Requirement: Rates saved from the lookup editors keep two percentage decimals
+
+When the fee item editor or the order source editor saves a rate, the entered percentage SHALL be rounded to two decimal places with halves rounded away from zero before it is divided by 100. This is the same rounding that a rate entered on an order receives, so that the rate shown in the editor is the rate used in the calculation. Whether a rate is within the allowed range SHALL be judged on the rounded rate. A rate that was stored earlier with more decimal places SHALL stay unchanged when the user saves the editor without changing that rate, and SHALL NOT count as an unsaved change. Selecting another payment method for an accepted payment method SHALL NOT count as changing the rates under it. A fixed amount SHALL be saved as entered.
+
+#### Scenario: A rate with three percentage decimals
+
+- **WHEN** the user enters the rate 3.666 percent for a fee item, for an order source's own fee, or for a fee under an accepted payment method, and saves
+- **THEN** the stored rate is 0.0367
+
+#### Scenario: Changing the calculation of an entered value to a rate
+
+- **GIVEN** the user adds a fee item and enters 3.666 while the calculation is a fixed amount
+- **WHEN** the user changes the calculation to a rate and saves
+- **THEN** the stored rate is 0.0367
+
+#### Scenario: A rate stored earlier is not rewritten
+
+- **GIVEN** a stored rate of 0.03666
+- **WHEN** the user opens the editor, changes only the name and saves
+- **THEN** the stored rate is still 0.03666, and the editor had no unsaved change before the name was changed
+
+#### Scenario: Changing the payment method keeps the rates under it
+
+- **GIVEN** an order source accepts a payment method whose fee has a stored rate of 0.03666
+- **WHEN** the user selects another payment method for that entry, leaves the rate as it is and saves
+- **THEN** the fee under the newly selected payment method is stored with the rate 0.03666
+
+#### Scenario: A rate that rounds into the allowed range
+
+- **WHEN** the user enters the rate 100.004 percent and saves
+- **THEN** the rate is accepted and stored as 1
+
+#### Scenario: A fixed amount keeps its decimals
+
+- **WHEN** the user enters the fixed amount 30.555 and saves
+- **THEN** the stored amount is 30.555
+
+<!-- @trace
+source: 01-kmp-migration-baseline
+updated: 2026-12-23
+code:
+  - CLAUDE.md
+  - README.md
+  - apps/ios/BuyLedger/Core/Domain/CampaignSummary.swift
+  - apps/ios/BuyLedger/Core/Domain/CustomerTier.swift
+  - apps/ios/BuyLedger/Core/Domain/FeeRounding.swift
+  - apps/ios/BuyLedger/Core/Domain/FxRateSnapshot.swift
+  - apps/ios/BuyLedger/Core/Domain/LedgerOrder.swift
+  - apps/ios/BuyLedger/Core/Domain/LedgerReadOrder.swift
+  - apps/ios/BuyLedger/Core/Domain/LookupNameOrdering.swift
+  - apps/ios/BuyLedger/Core/Domain/OrderFeeEntry.swift
+  - apps/ios/BuyLedger/Core/Domain/OrderSummary.swift
+  - apps/ios/BuyLedger/Core/Extensions/Decimal+Extensions.swift
+  - apps/ios/BuyLedger/Core/Networking/ExchangeRate/ExchangeRateLatestResponse.swift
+  - apps/ios/BuyLedger/Features/Campaigns/Data/CampaignService.swift
+  - apps/ios/BuyLedger/Features/Campaigns/Presentation/CampaignWrites/CampaignWritesFeature.swift
+  - apps/ios/BuyLedger/Features/Customers/Presentation/Root/CustomerRow.swift
+  - apps/ios/BuyLedger/Features/Dashboard/Domain/DashboardStats.swift
+  - apps/ios/BuyLedger/Features/Dashboard/Presentation/Formatting/GoalProgressFormatStyle.swift
+  - apps/ios/BuyLedger/Features/Dashboard/Presentation/Root/Views/DashboardHeroCard.swift
+  - apps/ios/BuyLedger/Features/FX/Presentation/Root/FxFeature.swift
+  - apps/ios/BuyLedger/Features/Insights/Domain/CampaignProfitRank.swift
+  - apps/ios/BuyLedger/Features/Insights/Domain/InsightsStats.swift
+  - apps/ios/BuyLedger/Features/Lookups/Presentation/FeeItemEditForm/FeeItemEditFormFeature.swift
+  - apps/ios/BuyLedger/Features/Lookups/Presentation/OrderSourceEditForm/AcceptedPaymentMethodDraft.swift
+  - apps/ios/BuyLedger/Features/Lookups/Presentation/OrderSourceEditForm/OrderSourceEditFormFeature.swift
+  - apps/ios/BuyLedger/Features/Orders/Data/OrderService.swift
+  - apps/ios/BuyLedger/Features/Orders/Presentation/OrderList/Queries/OrderDateSection.swift
+  - apps/ios/BuyLedger/Features/Quote/Presentation/QuoteRate/QuoteRateFeature.swift
+  - apps/ios/BuyLedger/Features/Quote/Presentation/Root/QuoteFeature.swift
+  - apps/ios/BuyLedgerTests/Core/Currency/ExchangeRateServiceTests.swift
+  - apps/ios/BuyLedgerTests/Core/Domain/CampaignSummaryTests.swift
+  - apps/ios/BuyLedgerTests/Core/Domain/FxRateSnapshotTests.swift
+  - apps/ios/BuyLedgerTests/Core/Domain/LedgerOrderMergeTests.swift
+  - apps/ios/BuyLedgerTests/Core/Domain/OrderCalculationTests.swift
+  - apps/ios/BuyLedgerTests/Core/Domain/OrderFeeEntryAmountTests.swift
+  - apps/ios/BuyLedgerTests/Core/Persistence/SchemaMigrationTests.swift
+  - apps/ios/BuyLedgerTests/Features/Campaigns/CampaignServiceTests.swift
+  - apps/ios/BuyLedgerTests/Features/Campaigns/CampaignWritesFeatureSaveTests.swift
+  - apps/ios/BuyLedgerTests/Features/Customers/CustomerRowTests.swift
+  - apps/ios/BuyLedgerTests/Features/Customers/CustomersFeatureTests.swift
+  - apps/ios/BuyLedgerTests/Features/Dashboard/DashboardStatsComparisonTests.swift
+  - apps/ios/BuyLedgerTests/Features/Dashboard/DashboardStatsProgressTests.swift
+  - apps/ios/BuyLedgerTests/Features/Dashboard/GoalProgressFormatStyleTests.swift
+  - apps/ios/BuyLedgerTests/Features/FX/FxFeatureTests.swift
+  - apps/ios/BuyLedgerTests/Features/Insights/InsightsStatsBreakdownTests.swift
+  - apps/ios/BuyLedgerTests/Features/Insights/InsightsStatsTests.swift
+  - apps/ios/BuyLedgerTests/Features/Lookups/FeeItemEditFormFeatureTests.swift
+  - apps/ios/BuyLedgerTests/Features/Lookups/OrderSourceEditFormFeatureTests.swift
+  - apps/ios/BuyLedgerTests/Features/Lookups/OrderSourceManagementFeatureTests.swift
+  - apps/ios/BuyLedgerTests/Features/Orders/OrderDateSectionTests.swift
+  - apps/ios/BuyLedgerTests/Features/Orders/OrderServiceReadsTests.swift
+  - apps/ios/BuyLedgerTests/Features/Quote/QuoteFeaturePricingTests.swift
+  - apps/ios/BuyLedgerTests/Guards/LegacyStoreAuditScriptTests.swift
+  - apps/ios/BuyLedgerTests/Parity/CanonicalDecimal.swift
+  - apps/ios/BuyLedgerTests/Parity/CanonicalDecimalError.swift
+  - apps/ios/BuyLedgerTests/Parity/CanonicalDecimalTests.swift
+  - apps/ios/BuyLedgerTests/Parity/EpochMilliseconds.swift
+  - apps/ios/BuyLedgerTests/Parity/EpochMillisecondsTests.swift
+  - apps/ios/BuyLedgerTests/Parity/ExplicitNull.swift
+  - apps/ios/BuyLedgerTests/Parity/ParityCampaign.swift
+  - apps/ios/BuyLedgerTests/Parity/ParityCase.swift
+  - apps/ios/BuyLedgerTests/Parity/ParityDatedInput.swift
+  - apps/ios/BuyLedgerTests/Parity/ParityDatedInputProtocol.swift
+  - apps/ios/BuyLedgerTests/Parity/ParityFeeEntry.swift
+  - apps/ios/BuyLedgerTests/Parity/ParityFixture.swift
+  - apps/ios/BuyLedgerTests/Parity/ParityFixtureError.swift
+  - apps/ios/BuyLedgerTests/Parity/ParityFixtureLibrary.swift
+  - apps/ios/BuyLedgerTests/Parity/ParityFixtureLibraryTests.swift
+  - apps/ios/BuyLedgerTests/Parity/ParityFixtureTests.swift
+  - apps/ios/BuyLedgerTests/Parity/ParityInputRules.swift
+  - apps/ios/BuyLedgerTests/Parity/ParityInputRulesTests.swift
+  - apps/ios/BuyLedgerTests/Parity/ParityJSON.swift
+  - apps/ios/BuyLedgerTests/Parity/ParityJSONTests.swift
+  - apps/ios/BuyLedgerTests/Parity/ParityOrder.swift
+  - apps/ios/BuyLedgerTests/Parity/ParityOrderTests.swift
+  - apps/ios/BuyLedgerTests/Parity/ParitySubject.swift
+  - apps/ios/BuyLedgerTests/Parity/ParitySubjectProtocol.swift
+  - apps/ios/BuyLedgerTests/Parity/Subjects/CampaignAutoCloseParity.swift
+  - apps/ios/BuyLedgerTests/Parity/Subjects/CampaignSummaryParity.swift
+  - apps/ios/BuyLedgerTests/Parity/Subjects/CustomerRowsParity.swift
+  - apps/ios/BuyLedgerTests/Parity/Subjects/DashboardStatsParity.swift
+  - apps/ios/BuyLedgerTests/Parity/Subjects/DecimalArithmeticParity.swift
+  - apps/ios/BuyLedgerTests/Parity/Subjects/FeeEntryResolutionParity.swift
+  - apps/ios/BuyLedgerTests/Parity/Subjects/InsightsStatsParity.swift
+  - apps/ios/BuyLedgerTests/Parity/Subjects/OrderSummaryParity.swift
+  - apps/ios/BuyLedgerTests/Parity/Subjects/QuotePricingParity.swift
+  - apps/ios/BuyLedgerTests/Parity/Subjects/RevenueAttributionParity.swift
+  - apps/ios/BuyLedgerUITests/Tests/More/FeeItemEditUITests.swift
+  - apps/ios/CLAUDE.md
+  - apps/ios/README.md
+  - apps/ios/scripts/legacy-store-audit.sh
+  - apps/ios/scripts/upload-testflight.sh
+  - shared/fixtures/parity/README.md
+  - shared/fixtures/parity/campaign-auto-close.json
+  - shared/fixtures/parity/campaign-summary.json
+  - shared/fixtures/parity/customer-rows.json
+  - shared/fixtures/parity/dashboard-stats.json
+  - shared/fixtures/parity/decimal-arithmetic.json
+  - shared/fixtures/parity/fee-entry-resolution.json
+  - shared/fixtures/parity/insights-stats.json
+  - shared/fixtures/parity/order-summary.json
+  - shared/fixtures/parity/quote-pricing.json
+  - shared/fixtures/parity/revenue-attribution.json
+-->

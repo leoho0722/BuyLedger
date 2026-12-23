@@ -47,9 +47,12 @@ struct FxFeature {
             displayRate(for: fromCurrency)
         }
 
-        /// 換算後的 TWD 金額；無 `snapshot` 時為 `nil`
+        /// 換算後的 TWD 金額，與報價使用同一個換算；來源是外幣而無 `snapshot` 時為 `nil`
         var convertedTWD: Decimal? {
-            rate.map { amount * $0 }
+            if fromCurrency == .twd {
+                return amount
+            }
+            return snapshot?.twdAmount(for: amount, in: fromCurrency)
         }
 
         /// 即時匯率列表要顯示的幣別，不包含新台幣

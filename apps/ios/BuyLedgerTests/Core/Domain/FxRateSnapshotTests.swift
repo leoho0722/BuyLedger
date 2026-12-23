@@ -99,4 +99,76 @@ struct FxRateSnapshotTests {
         // Then
         #expect(rate == nil)
     }
+
+    // spectra-scenario: quote-pricing-formula / A foreign amount that converts to a whole number
+    /// 驗證新台幣為基準時以金額除以匯率，475 日圓以 4.75 換算剛好是 100，不是略小的截斷值
+    @Test
+    func twdAmount_新台幣為基準且除得盡_剛好是整數() {
+        // Given
+        let snapshot = FxRateSnapshot(
+            date: Date(timeIntervalSince1970: 0),
+            base: .twd,
+            rates: [.jpy: Decimal.literal("4.75")]
+        )
+
+        // When
+        let amount = snapshot.twdAmount(for: 475, in: .jpy)
+
+        // Then
+        #expect(amount == 100)
+    }
+
+    // spectra-scenario: quote-pricing-formula / A snapshot based on the source currency
+    /// 驗證快照以來源幣別為基準時，以金額乘上快照中的新台幣匯率
+    @Test
+    func twdAmount_指定幣別為基準_乘上新台幣匯率() {
+        // Given
+        let snapshot = FxRateSnapshot(
+            date: Date(timeIntervalSince1970: 0),
+            base: .usd,
+            rates: [.twd: Decimal.literal("32.45")]
+        )
+
+        // When
+        let amount = snapshot.twdAmount(for: Decimal.literal("19.99"), in: .usd)
+
+        // Then
+        #expect(amount == Decimal.literal("648.6755"))
+    }
+
+    /// 驗證新台幣金額原樣回傳，不受快照中的匯率影響
+    @Test
+    func twdAmount_新台幣金額_原樣回傳() {
+        // Given
+        let snapshot = FxRateSnapshot(
+            date: Date(timeIntervalSince1970: 0),
+            base: .usd,
+            rates: [.twd: 32]
+        )
+
+        // When
+        let amount = snapshot.twdAmount(for: 1_000, in: .twd)
+
+        // Then
+        #expect(amount == 1_000)
+    }
+
+    /// 驗證沒有可用匯率時回傳 `nil`，涵蓋缺少該幣別與匯率為 0
+    ///
+    /// - Parameter rates: 快照中的匯率
+    @Test(arguments: [[:], [CurrencyCode.jpy: Decimal(0)]])
+    func twdAmount_沒有可用匯率_回傳空值(rates: [CurrencyCode: Decimal]) {
+        // Given
+        let snapshot = FxRateSnapshot(
+            date: Date(timeIntervalSince1970: 0),
+            base: .twd,
+            rates: rates
+        )
+
+        // When
+        let amount = snapshot.twdAmount(for: 475, in: .jpy)
+
+        // Then
+        #expect(amount == nil)
+    }
 }

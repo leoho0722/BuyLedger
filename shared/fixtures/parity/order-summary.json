@@ -1,0 +1,3224 @@
+{
+  "cases" : [
+    {
+      "expected" : {
+        "cardlessDeductionAmount" : "0",
+        "cardlessSupplementAmount" : "0",
+        "costLines" : [
+          {
+            "amount" : "812.5",
+            "id" : "itemCost"
+          },
+          {
+            "amount" : "60",
+            "id" : "domesticShipping"
+          },
+          {
+            "amount" : "150",
+            "id" : "internationalShipping"
+          },
+          {
+            "amount" : "45.25",
+            "id" : "foreignDomesticShipping"
+          }
+        ],
+        "fees" : "0",
+        "margin" : "0.1722868217",
+        "profit" : "222.25",
+        "revenue" : "1290",
+        "shippingCost" : "255.25",
+        "totalCost" : "1067.75"
+      },
+      "input" : {
+        "mergingOrder" : null,
+        "order" : {
+          "campaignNames" : [
+
+          ],
+          "cardlessDeductionAmount" : "0",
+          "cardlessSupplementAmount" : "0",
+          "categories" : [
+
+          ],
+          "chargedAmount" : "1290",
+          "currency" : "TWD",
+          "customer" : {
+            "initials" : "AM",
+            "name" : "Amy",
+            "tier" : "regular"
+          },
+          "dateEpochMillis" : 1776225600000,
+          "domesticShipping" : "60",
+          "feeEntries" : [
+
+          ],
+          "foreignDomesticShipping" : "45.25",
+          "id" : "a",
+          "internationalShipping" : "150",
+          "itemCost" : "812.5",
+          "items" : [
+
+          ],
+          "mergedSourceIDs" : [
+
+          ],
+          "notes" : "",
+          "orderSource" : "Shop",
+          "paymentMethod" : "Cash",
+          "paymentReceiptStatus" : "pending",
+          "photos" : [
+
+          ],
+          "reconciliationStatus" : "",
+          "status" : "confirmed"
+        },
+        "paymentMethodFlags" : null
+      },
+      "name" : "three shipping costs"
+    },
+    {
+      "expected" : {
+        "cardlessDeductionAmount" : "0",
+        "cardlessSupplementAmount" : "0",
+        "costLines" : [
+          {
+            "amount" : "684",
+            "id" : "itemCost"
+          },
+          {
+            "amount" : "0",
+            "id" : "domesticShipping"
+          },
+          {
+            "amount" : "0",
+            "id" : "internationalShipping"
+          },
+          {
+            "amount" : "0",
+            "id" : "foreignDomesticShipping"
+          }
+        ],
+        "fees" : "0",
+        "margin" : "0.316",
+        "profit" : "316",
+        "revenue" : "1000",
+        "shippingCost" : "0",
+        "totalCost" : "684"
+      },
+      "input" : {
+        "mergingOrder" : null,
+        "order" : {
+          "campaignNames" : [
+
+          ],
+          "cardlessDeductionAmount" : "0",
+          "cardlessSupplementAmount" : "0",
+          "categories" : [
+
+          ],
+          "chargedAmount" : "1000",
+          "currency" : "KRW",
+          "customer" : {
+            "initials" : "AM",
+            "name" : "Amy",
+            "tier" : "regular"
+          },
+          "dateEpochMillis" : 1776225600000,
+          "domesticShipping" : "0",
+          "feeEntries" : [
+
+          ],
+          "foreignDomesticShipping" : "0",
+          "id" : "a",
+          "internationalShipping" : "0",
+          "itemCost" : "684",
+          "items" : [
+
+          ],
+          "mergedSourceIDs" : [
+
+          ],
+          "notes" : "",
+          "orderSource" : "Shop",
+          "paymentMethod" : "Cash",
+          "paymentReceiptStatus" : "pending",
+          "photos" : [
+
+          ],
+          "reconciliationStatus" : "",
+          "status" : "confirmed"
+        },
+        "paymentMethodFlags" : null
+      },
+      "name" : "order in KRW"
+    },
+    {
+      "expected" : {
+        "cardlessDeductionAmount" : "0",
+        "cardlessSupplementAmount" : "0",
+        "costLines" : [
+          {
+            "amount" : "252.6316",
+            "id" : "itemCost"
+          },
+          {
+            "amount" : "0",
+            "id" : "domesticShipping"
+          },
+          {
+            "amount" : "0",
+            "id" : "internationalShipping"
+          },
+          {
+            "amount" : "0",
+            "id" : "foreignDomesticShipping"
+          }
+        ],
+        "fees" : "0",
+        "margin" : "0.4736841667",
+        "profit" : "227.3684",
+        "revenue" : "480",
+        "shippingCost" : "0",
+        "totalCost" : "252.6316"
+      },
+      "input" : {
+        "mergingOrder" : null,
+        "order" : {
+          "campaignNames" : [
+
+          ],
+          "cardlessDeductionAmount" : "0",
+          "cardlessSupplementAmount" : "0",
+          "categories" : [
+
+          ],
+          "chargedAmount" : "480",
+          "currency" : "JPY",
+          "customer" : {
+            "initials" : "AM",
+            "name" : "Amy",
+            "tier" : "regular"
+          },
+          "dateEpochMillis" : 1776225600000,
+          "domesticShipping" : "0",
+          "feeEntries" : [
+
+          ],
+          "foreignDomesticShipping" : "0",
+          "id" : "a",
+          "internationalShipping" : "0",
+          "itemCost" : "252.6316",
+          "items" : [
+
+          ],
+          "mergedSourceIDs" : [
+
+          ],
+          "notes" : "",
+          "orderSource" : "Shop",
+          "paymentMethod" : "Cash",
+          "paymentReceiptStatus" : "pending",
+          "photos" : [
+
+          ],
+          "reconciliationStatus" : "",
+          "status" : "confirmed"
+        },
+        "paymentMethodFlags" : null
+      },
+      "name" : "order in JPY"
+    },
+    {
+      "expected" : {
+        "cardlessDeductionAmount" : "0",
+        "cardlessSupplementAmount" : "0",
+        "costLines" : [
+          {
+            "amount" : "100",
+            "id" : "itemCost"
+          },
+          {
+            "amount" : "0",
+            "id" : "domesticShipping"
+          },
+          {
+            "amount" : "0",
+            "id" : "internationalShipping"
+          },
+          {
+            "amount" : "0",
+            "id" : "foreignDomesticShipping"
+          }
+        ],
+        "fees" : "0",
+        "margin" : "0",
+        "profit" : "-100",
+        "revenue" : "0",
+        "shippingCost" : "0",
+        "totalCost" : "100"
+      },
+      "input" : {
+        "mergingOrder" : null,
+        "order" : {
+          "campaignNames" : [
+
+          ],
+          "cardlessDeductionAmount" : "0",
+          "cardlessSupplementAmount" : "0",
+          "categories" : [
+
+          ],
+          "chargedAmount" : "0",
+          "currency" : "TWD",
+          "customer" : {
+            "initials" : "AM",
+            "name" : "Amy",
+            "tier" : "regular"
+          },
+          "dateEpochMillis" : 1776225600000,
+          "domesticShipping" : "0",
+          "feeEntries" : [
+
+          ],
+          "foreignDomesticShipping" : "0",
+          "id" : "a",
+          "internationalShipping" : "0",
+          "itemCost" : "100",
+          "items" : [
+
+          ],
+          "mergedSourceIDs" : [
+
+          ],
+          "notes" : "",
+          "orderSource" : "Shop",
+          "paymentMethod" : "Cash",
+          "paymentReceiptStatus" : "pending",
+          "photos" : [
+
+          ],
+          "reconciliationStatus" : "",
+          "status" : "confirmed"
+        },
+        "paymentMethodFlags" : null
+      },
+      "name" : "zero revenue"
+    },
+    {
+      "expected" : {
+        "cardlessDeductionAmount" : "500",
+        "cardlessSupplementAmount" : "0",
+        "costLines" : [
+          {
+            "amount" : "100",
+            "id" : "itemCost"
+          },
+          {
+            "amount" : "0",
+            "id" : "domesticShipping"
+          },
+          {
+            "amount" : "0",
+            "id" : "internationalShipping"
+          },
+          {
+            "amount" : "0",
+            "id" : "foreignDomesticShipping"
+          }
+        ],
+        "fees" : "0",
+        "margin" : "0",
+        "profit" : "-100",
+        "revenue" : "0",
+        "shippingCost" : "0",
+        "totalCost" : "100"
+      },
+      "input" : {
+        "mergingOrder" : null,
+        "order" : {
+          "campaignNames" : [
+
+          ],
+          "cardlessDeductionAmount" : "500",
+          "cardlessSupplementAmount" : "0",
+          "categories" : [
+
+          ],
+          "chargedAmount" : "500",
+          "currency" : "TWD",
+          "customer" : {
+            "initials" : "AM",
+            "name" : "Amy",
+            "tier" : "regular"
+          },
+          "dateEpochMillis" : 1776225600000,
+          "domesticShipping" : "0",
+          "feeEntries" : [
+
+          ],
+          "foreignDomesticShipping" : "0",
+          "id" : "a",
+          "internationalShipping" : "0",
+          "itemCost" : "100",
+          "items" : [
+
+          ],
+          "mergedSourceIDs" : [
+
+          ],
+          "notes" : "",
+          "orderSource" : "Shop",
+          "paymentMethod" : "Cash",
+          "paymentReceiptStatus" : "pending",
+          "photos" : [
+
+          ],
+          "reconciliationStatus" : "",
+          "status" : "confirmed"
+        },
+        "paymentMethodFlags" : null
+      },
+      "name" : "zero revenue after deduction"
+    },
+    {
+      "expected" : {
+        "cardlessDeductionAmount" : "0",
+        "cardlessSupplementAmount" : "0",
+        "costLines" : [
+          {
+            "amount" : "1153",
+            "id" : "itemCost"
+          },
+          {
+            "amount" : "0",
+            "id" : "domesticShipping"
+          },
+          {
+            "amount" : "0",
+            "id" : "internationalShipping"
+          },
+          {
+            "amount" : "0",
+            "id" : "foreignDomesticShipping"
+          }
+        ],
+        "fees" : "0",
+        "margin" : "0.1062015504",
+        "profit" : "137",
+        "revenue" : "1290",
+        "shippingCost" : "0",
+        "totalCost" : "1153"
+      },
+      "input" : {
+        "mergingOrder" : null,
+        "order" : {
+          "campaignNames" : [
+
+          ],
+          "cardlessDeductionAmount" : "0",
+          "cardlessSupplementAmount" : "0",
+          "categories" : [
+
+          ],
+          "chargedAmount" : "1290",
+          "currency" : "TWD",
+          "customer" : {
+            "initials" : "AM",
+            "name" : "Amy",
+            "tier" : "regular"
+          },
+          "dateEpochMillis" : 1776225600000,
+          "domesticShipping" : "0",
+          "feeEntries" : [
+
+          ],
+          "foreignDomesticShipping" : "0",
+          "id" : "a",
+          "internationalShipping" : "0",
+          "itemCost" : "1153",
+          "items" : [
+
+          ],
+          "mergedSourceIDs" : [
+
+          ],
+          "notes" : "",
+          "orderSource" : "Shop",
+          "paymentMethod" : "Cash",
+          "paymentReceiptStatus" : "pending",
+          "photos" : [
+
+          ],
+          "reconciliationStatus" : "",
+          "status" : "confirmed"
+        },
+        "paymentMethodFlags" : null
+      },
+      "name" : "margin that does not terminate"
+    },
+    {
+      "expected" : {
+        "cardlessDeductionAmount" : "0",
+        "cardlessSupplementAmount" : "0",
+        "costLines" : [
+          {
+            "amount" : "1000",
+            "id" : "itemCost"
+          },
+          {
+            "amount" : "0",
+            "id" : "domesticShipping"
+          },
+          {
+            "amount" : "0",
+            "id" : "internationalShipping"
+          },
+          {
+            "amount" : "0",
+            "id" : "foreignDomesticShipping"
+          }
+        ],
+        "fees" : "0",
+        "margin" : "-2.3333333333",
+        "profit" : "-700",
+        "revenue" : "300",
+        "shippingCost" : "0",
+        "totalCost" : "1000"
+      },
+      "input" : {
+        "mergingOrder" : null,
+        "order" : {
+          "campaignNames" : [
+
+          ],
+          "cardlessDeductionAmount" : "0",
+          "cardlessSupplementAmount" : "0",
+          "categories" : [
+
+          ],
+          "chargedAmount" : "300",
+          "currency" : "TWD",
+          "customer" : {
+            "initials" : "AM",
+            "name" : "Amy",
+            "tier" : "regular"
+          },
+          "dateEpochMillis" : 1776225600000,
+          "domesticShipping" : "0",
+          "feeEntries" : [
+
+          ],
+          "foreignDomesticShipping" : "0",
+          "id" : "a",
+          "internationalShipping" : "0",
+          "itemCost" : "1000",
+          "items" : [
+
+          ],
+          "mergedSourceIDs" : [
+
+          ],
+          "notes" : "",
+          "orderSource" : "Shop",
+          "paymentMethod" : "Cash",
+          "paymentReceiptStatus" : "pending",
+          "photos" : [
+
+          ],
+          "reconciliationStatus" : "",
+          "status" : "confirmed"
+        },
+        "paymentMethodFlags" : null
+      },
+      "name" : "loss larger than revenue"
+    },
+    {
+      "expected" : {
+        "cardlessDeductionAmount" : "500",
+        "cardlessSupplementAmount" : "30",
+        "costLines" : [
+          {
+            "amount" : "200",
+            "id" : "itemCost"
+          },
+          {
+            "amount" : "0",
+            "id" : "domesticShipping"
+          },
+          {
+            "amount" : "0",
+            "id" : "internationalShipping"
+          },
+          {
+            "amount" : "0",
+            "id" : "foreignDomesticShipping"
+          }
+        ],
+        "fees" : "0",
+        "margin" : "-5.6666666667",
+        "profit" : "-170",
+        "revenue" : "30",
+        "shippingCost" : "0",
+        "totalCost" : "200"
+      },
+      "input" : {
+        "mergingOrder" : null,
+        "order" : {
+          "campaignNames" : [
+
+          ],
+          "cardlessDeductionAmount" : "800",
+          "cardlessSupplementAmount" : "30",
+          "categories" : [
+
+          ],
+          "chargedAmount" : "500",
+          "currency" : "TWD",
+          "customer" : {
+            "initials" : "AM",
+            "name" : "Amy",
+            "tier" : "regular"
+          },
+          "dateEpochMillis" : 1776225600000,
+          "domesticShipping" : "0",
+          "feeEntries" : [
+
+          ],
+          "foreignDomesticShipping" : "0",
+          "id" : "a",
+          "internationalShipping" : "0",
+          "itemCost" : "200",
+          "items" : [
+
+          ],
+          "mergedSourceIDs" : [
+
+          ],
+          "notes" : "",
+          "orderSource" : "Shop",
+          "paymentMethod" : "Cash",
+          "paymentReceiptStatus" : "pending",
+          "photos" : [
+
+          ],
+          "reconciliationStatus" : "",
+          "status" : "confirmed"
+        },
+        "paymentMethodFlags" : {
+          "isBankTransfer" : false,
+          "isCardless" : true
+        }
+      },
+      "name" : "cardless deduction above the charged amount"
+    },
+    {
+      "expected" : {
+        "cardlessDeductionAmount" : "0",
+        "cardlessSupplementAmount" : "0",
+        "costLines" : [
+          {
+            "amount" : "200",
+            "id" : "itemCost"
+          },
+          {
+            "amount" : "0",
+            "id" : "domesticShipping"
+          },
+          {
+            "amount" : "0",
+            "id" : "internationalShipping"
+          },
+          {
+            "amount" : "0",
+            "id" : "foreignDomesticShipping"
+          }
+        ],
+        "fees" : "0",
+        "margin" : "0.6",
+        "profit" : "300",
+        "revenue" : "500",
+        "shippingCost" : "0",
+        "totalCost" : "200"
+      },
+      "input" : {
+        "mergingOrder" : null,
+        "order" : {
+          "campaignNames" : [
+
+          ],
+          "cardlessDeductionAmount" : "80",
+          "cardlessSupplementAmount" : "30",
+          "categories" : [
+
+          ],
+          "chargedAmount" : "500",
+          "currency" : "TWD",
+          "customer" : {
+            "initials" : "AM",
+            "name" : "Amy",
+            "tier" : "regular"
+          },
+          "dateEpochMillis" : 1776225600000,
+          "domesticShipping" : "0",
+          "feeEntries" : [
+
+          ],
+          "foreignDomesticShipping" : "0",
+          "id" : "a",
+          "internationalShipping" : "0",
+          "itemCost" : "200",
+          "items" : [
+
+          ],
+          "mergedSourceIDs" : [
+
+          ],
+          "notes" : "",
+          "orderSource" : "Shop",
+          "paymentMethod" : "Cash",
+          "paymentReceiptStatus" : "pending",
+          "photos" : [
+
+          ],
+          "reconciliationStatus" : "",
+          "status" : "confirmed"
+        },
+        "paymentMethodFlags" : {
+          "isBankTransfer" : true,
+          "isCardless" : false
+        }
+      },
+      "name" : "cardless amounts ignored for other methods"
+    },
+    {
+      "expected" : {
+        "cardlessDeductionAmount" : "0",
+        "cardlessSupplementAmount" : "0",
+        "costLines" : [
+          {
+            "amount" : "0.0001",
+            "id" : "itemCost"
+          },
+          {
+            "amount" : "0",
+            "id" : "domesticShipping"
+          },
+          {
+            "amount" : "0",
+            "id" : "internationalShipping"
+          },
+          {
+            "amount" : "0",
+            "id" : "foreignDomesticShipping"
+          },
+          {
+            "amount" : "36699999999.99999633",
+            "id" : "fee:Fee"
+          }
+        ],
+        "fees" : "36699999999.99999633",
+        "margin" : "0.9633",
+        "profit" : "963299999999.99980367",
+        "revenue" : "999999999999.9999",
+        "shippingCost" : "0",
+        "totalCost" : "36700000000.00009633"
+      },
+      "input" : {
+        "mergingOrder" : null,
+        "order" : {
+          "campaignNames" : [
+
+          ],
+          "cardlessDeductionAmount" : "0",
+          "cardlessSupplementAmount" : "0",
+          "categories" : [
+
+          ],
+          "chargedAmount" : "999999999999.9999",
+          "currency" : "TWD",
+          "customer" : {
+            "initials" : "AM",
+            "name" : "Amy",
+            "tier" : "regular"
+          },
+          "dateEpochMillis" : 1776225600000,
+          "domesticShipping" : "0",
+          "feeEntries" : [
+            {
+              "calculation" : "rate",
+              "name" : "Fee",
+              "origin" : "other",
+              "rateBase" : "chargedAmount",
+              "rounding" : "unrounded",
+              "value" : "0.0367"
+            }
+          ],
+          "foreignDomesticShipping" : "0",
+          "id" : "a",
+          "internationalShipping" : "0",
+          "itemCost" : "0.0001",
+          "items" : [
+
+          ],
+          "mergedSourceIDs" : [
+
+          ],
+          "notes" : "",
+          "orderSource" : "Shop",
+          "paymentMethod" : "Cash",
+          "paymentReceiptStatus" : "pending",
+          "photos" : [
+
+          ],
+          "reconciliationStatus" : "",
+          "status" : "confirmed"
+        },
+        "paymentMethodFlags" : null
+      },
+      "name" : "four decimal places with twelve integer digits"
+    },
+    {
+      "expected" : {
+        "cardlessDeductionAmount" : "0",
+        "cardlessSupplementAmount" : "0",
+        "costLines" : [
+          {
+            "amount" : "1230.5",
+            "id" : "itemCost"
+          },
+          {
+            "amount" : "0",
+            "id" : "domesticShipping"
+          },
+          {
+            "amount" : "0",
+            "id" : "internationalShipping"
+          },
+          {
+            "amount" : "99.5",
+            "id" : "foreignDomesticShipping"
+          },
+          {
+            "amount" : "45.5",
+            "id" : "fee:Fee"
+          }
+        ],
+        "fees" : "45.5",
+        "margin" : "0.4519920319",
+        "profit" : "1134.5",
+        "revenue" : "2510",
+        "shippingCost" : "99.5",
+        "totalCost" : "1375.5"
+      },
+      "input" : {
+        "mergingOrder" : null,
+        "order" : {
+          "campaignNames" : [
+
+          ],
+          "cardlessDeductionAmount" : "0",
+          "cardlessSupplementAmount" : "0",
+          "categories" : [
+
+          ],
+          "chargedAmount" : "2510",
+          "currency" : "TWD",
+          "customer" : {
+            "initials" : "AM",
+            "name" : "Amy",
+            "tier" : "regular"
+          },
+          "dateEpochMillis" : 1776225600000,
+          "domesticShipping" : "0",
+          "feeEntries" : [
+            {
+              "calculation" : "fixedAmount",
+              "name" : "Fee",
+              "origin" : "other",
+              "rateBase" : "foreignCardPayment",
+              "rounding" : "unrounded",
+              "value" : "45.5"
+            }
+          ],
+          "foreignDomesticShipping" : "99.5",
+          "id" : "a",
+          "internationalShipping" : "0",
+          "itemCost" : "1230.5",
+          "items" : [
+
+          ],
+          "mergedSourceIDs" : [
+
+          ],
+          "notes" : "",
+          "orderSource" : "Shop",
+          "paymentMethod" : "Cash",
+          "paymentReceiptStatus" : "pending",
+          "photos" : [
+
+          ],
+          "reconciliationStatus" : "",
+          "status" : "confirmed"
+        },
+        "paymentMethodFlags" : null
+      },
+      "name" : "fee fixedAmount foreignCardPayment unrounded"
+    },
+    {
+      "expected" : {
+        "cardlessDeductionAmount" : "0",
+        "cardlessSupplementAmount" : "0",
+        "costLines" : [
+          {
+            "amount" : "1230.5",
+            "id" : "itemCost"
+          },
+          {
+            "amount" : "0",
+            "id" : "domesticShipping"
+          },
+          {
+            "amount" : "0",
+            "id" : "internationalShipping"
+          },
+          {
+            "amount" : "99.5",
+            "id" : "foreignDomesticShipping"
+          },
+          {
+            "amount" : "46",
+            "id" : "fee:Fee"
+          }
+        ],
+        "fees" : "46",
+        "margin" : "0.4517928287",
+        "profit" : "1134",
+        "revenue" : "2510",
+        "shippingCost" : "99.5",
+        "totalCost" : "1376"
+      },
+      "input" : {
+        "mergingOrder" : null,
+        "order" : {
+          "campaignNames" : [
+
+          ],
+          "cardlessDeductionAmount" : "0",
+          "cardlessSupplementAmount" : "0",
+          "categories" : [
+
+          ],
+          "chargedAmount" : "2510",
+          "currency" : "TWD",
+          "customer" : {
+            "initials" : "AM",
+            "name" : "Amy",
+            "tier" : "regular"
+          },
+          "dateEpochMillis" : 1776225600000,
+          "domesticShipping" : "0",
+          "feeEntries" : [
+            {
+              "calculation" : "fixedAmount",
+              "name" : "Fee",
+              "origin" : "other",
+              "rateBase" : "foreignCardPayment",
+              "rounding" : "roundUp",
+              "value" : "45.5"
+            }
+          ],
+          "foreignDomesticShipping" : "99.5",
+          "id" : "a",
+          "internationalShipping" : "0",
+          "itemCost" : "1230.5",
+          "items" : [
+
+          ],
+          "mergedSourceIDs" : [
+
+          ],
+          "notes" : "",
+          "orderSource" : "Shop",
+          "paymentMethod" : "Cash",
+          "paymentReceiptStatus" : "pending",
+          "photos" : [
+
+          ],
+          "reconciliationStatus" : "",
+          "status" : "confirmed"
+        },
+        "paymentMethodFlags" : null
+      },
+      "name" : "fee fixedAmount foreignCardPayment roundUp"
+    },
+    {
+      "expected" : {
+        "cardlessDeductionAmount" : "0",
+        "cardlessSupplementAmount" : "0",
+        "costLines" : [
+          {
+            "amount" : "1230.5",
+            "id" : "itemCost"
+          },
+          {
+            "amount" : "0",
+            "id" : "domesticShipping"
+          },
+          {
+            "amount" : "0",
+            "id" : "internationalShipping"
+          },
+          {
+            "amount" : "99.5",
+            "id" : "foreignDomesticShipping"
+          },
+          {
+            "amount" : "46",
+            "id" : "fee:Fee"
+          }
+        ],
+        "fees" : "46",
+        "margin" : "0.4517928287",
+        "profit" : "1134",
+        "revenue" : "2510",
+        "shippingCost" : "99.5",
+        "totalCost" : "1376"
+      },
+      "input" : {
+        "mergingOrder" : null,
+        "order" : {
+          "campaignNames" : [
+
+          ],
+          "cardlessDeductionAmount" : "0",
+          "cardlessSupplementAmount" : "0",
+          "categories" : [
+
+          ],
+          "chargedAmount" : "2510",
+          "currency" : "TWD",
+          "customer" : {
+            "initials" : "AM",
+            "name" : "Amy",
+            "tier" : "regular"
+          },
+          "dateEpochMillis" : 1776225600000,
+          "domesticShipping" : "0",
+          "feeEntries" : [
+            {
+              "calculation" : "fixedAmount",
+              "name" : "Fee",
+              "origin" : "other",
+              "rateBase" : "foreignCardPayment",
+              "rounding" : "roundHalfUp",
+              "value" : "45.5"
+            }
+          ],
+          "foreignDomesticShipping" : "99.5",
+          "id" : "a",
+          "internationalShipping" : "0",
+          "itemCost" : "1230.5",
+          "items" : [
+
+          ],
+          "mergedSourceIDs" : [
+
+          ],
+          "notes" : "",
+          "orderSource" : "Shop",
+          "paymentMethod" : "Cash",
+          "paymentReceiptStatus" : "pending",
+          "photos" : [
+
+          ],
+          "reconciliationStatus" : "",
+          "status" : "confirmed"
+        },
+        "paymentMethodFlags" : null
+      },
+      "name" : "fee fixedAmount foreignCardPayment roundHalfUp"
+    },
+    {
+      "expected" : {
+        "cardlessDeductionAmount" : "0",
+        "cardlessSupplementAmount" : "0",
+        "costLines" : [
+          {
+            "amount" : "1230.5",
+            "id" : "itemCost"
+          },
+          {
+            "amount" : "0",
+            "id" : "domesticShipping"
+          },
+          {
+            "amount" : "0",
+            "id" : "internationalShipping"
+          },
+          {
+            "amount" : "99.5",
+            "id" : "foreignDomesticShipping"
+          },
+          {
+            "amount" : "45",
+            "id" : "fee:Fee"
+          }
+        ],
+        "fees" : "45",
+        "margin" : "0.4521912351",
+        "profit" : "1135",
+        "revenue" : "2510",
+        "shippingCost" : "99.5",
+        "totalCost" : "1375"
+      },
+      "input" : {
+        "mergingOrder" : null,
+        "order" : {
+          "campaignNames" : [
+
+          ],
+          "cardlessDeductionAmount" : "0",
+          "cardlessSupplementAmount" : "0",
+          "categories" : [
+
+          ],
+          "chargedAmount" : "2510",
+          "currency" : "TWD",
+          "customer" : {
+            "initials" : "AM",
+            "name" : "Amy",
+            "tier" : "regular"
+          },
+          "dateEpochMillis" : 1776225600000,
+          "domesticShipping" : "0",
+          "feeEntries" : [
+            {
+              "calculation" : "fixedAmount",
+              "name" : "Fee",
+              "origin" : "other",
+              "rateBase" : "foreignCardPayment",
+              "rounding" : "roundDown",
+              "value" : "45.5"
+            }
+          ],
+          "foreignDomesticShipping" : "99.5",
+          "id" : "a",
+          "internationalShipping" : "0",
+          "itemCost" : "1230.5",
+          "items" : [
+
+          ],
+          "mergedSourceIDs" : [
+
+          ],
+          "notes" : "",
+          "orderSource" : "Shop",
+          "paymentMethod" : "Cash",
+          "paymentReceiptStatus" : "pending",
+          "photos" : [
+
+          ],
+          "reconciliationStatus" : "",
+          "status" : "confirmed"
+        },
+        "paymentMethodFlags" : null
+      },
+      "name" : "fee fixedAmount foreignCardPayment roundDown"
+    },
+    {
+      "expected" : {
+        "cardlessDeductionAmount" : "0",
+        "cardlessSupplementAmount" : "0",
+        "costLines" : [
+          {
+            "amount" : "1230.5",
+            "id" : "itemCost"
+          },
+          {
+            "amount" : "0",
+            "id" : "domesticShipping"
+          },
+          {
+            "amount" : "0",
+            "id" : "internationalShipping"
+          },
+          {
+            "amount" : "99.5",
+            "id" : "foreignDomesticShipping"
+          },
+          {
+            "amount" : "45.5",
+            "id" : "fee:Fee"
+          }
+        ],
+        "fees" : "45.5",
+        "margin" : "0.4519920319",
+        "profit" : "1134.5",
+        "revenue" : "2510",
+        "shippingCost" : "99.5",
+        "totalCost" : "1375.5"
+      },
+      "input" : {
+        "mergingOrder" : null,
+        "order" : {
+          "campaignNames" : [
+
+          ],
+          "cardlessDeductionAmount" : "0",
+          "cardlessSupplementAmount" : "0",
+          "categories" : [
+
+          ],
+          "chargedAmount" : "2510",
+          "currency" : "TWD",
+          "customer" : {
+            "initials" : "AM",
+            "name" : "Amy",
+            "tier" : "regular"
+          },
+          "dateEpochMillis" : 1776225600000,
+          "domesticShipping" : "0",
+          "feeEntries" : [
+            {
+              "calculation" : "fixedAmount",
+              "name" : "Fee",
+              "origin" : "other",
+              "rateBase" : "chargedAmount",
+              "rounding" : "unrounded",
+              "value" : "45.5"
+            }
+          ],
+          "foreignDomesticShipping" : "99.5",
+          "id" : "a",
+          "internationalShipping" : "0",
+          "itemCost" : "1230.5",
+          "items" : [
+
+          ],
+          "mergedSourceIDs" : [
+
+          ],
+          "notes" : "",
+          "orderSource" : "Shop",
+          "paymentMethod" : "Cash",
+          "paymentReceiptStatus" : "pending",
+          "photos" : [
+
+          ],
+          "reconciliationStatus" : "",
+          "status" : "confirmed"
+        },
+        "paymentMethodFlags" : null
+      },
+      "name" : "fee fixedAmount chargedAmount unrounded"
+    },
+    {
+      "expected" : {
+        "cardlessDeductionAmount" : "0",
+        "cardlessSupplementAmount" : "0",
+        "costLines" : [
+          {
+            "amount" : "1230.5",
+            "id" : "itemCost"
+          },
+          {
+            "amount" : "0",
+            "id" : "domesticShipping"
+          },
+          {
+            "amount" : "0",
+            "id" : "internationalShipping"
+          },
+          {
+            "amount" : "99.5",
+            "id" : "foreignDomesticShipping"
+          },
+          {
+            "amount" : "46",
+            "id" : "fee:Fee"
+          }
+        ],
+        "fees" : "46",
+        "margin" : "0.4517928287",
+        "profit" : "1134",
+        "revenue" : "2510",
+        "shippingCost" : "99.5",
+        "totalCost" : "1376"
+      },
+      "input" : {
+        "mergingOrder" : null,
+        "order" : {
+          "campaignNames" : [
+
+          ],
+          "cardlessDeductionAmount" : "0",
+          "cardlessSupplementAmount" : "0",
+          "categories" : [
+
+          ],
+          "chargedAmount" : "2510",
+          "currency" : "TWD",
+          "customer" : {
+            "initials" : "AM",
+            "name" : "Amy",
+            "tier" : "regular"
+          },
+          "dateEpochMillis" : 1776225600000,
+          "domesticShipping" : "0",
+          "feeEntries" : [
+            {
+              "calculation" : "fixedAmount",
+              "name" : "Fee",
+              "origin" : "other",
+              "rateBase" : "chargedAmount",
+              "rounding" : "roundUp",
+              "value" : "45.5"
+            }
+          ],
+          "foreignDomesticShipping" : "99.5",
+          "id" : "a",
+          "internationalShipping" : "0",
+          "itemCost" : "1230.5",
+          "items" : [
+
+          ],
+          "mergedSourceIDs" : [
+
+          ],
+          "notes" : "",
+          "orderSource" : "Shop",
+          "paymentMethod" : "Cash",
+          "paymentReceiptStatus" : "pending",
+          "photos" : [
+
+          ],
+          "reconciliationStatus" : "",
+          "status" : "confirmed"
+        },
+        "paymentMethodFlags" : null
+      },
+      "name" : "fee fixedAmount chargedAmount roundUp"
+    },
+    {
+      "expected" : {
+        "cardlessDeductionAmount" : "0",
+        "cardlessSupplementAmount" : "0",
+        "costLines" : [
+          {
+            "amount" : "1230.5",
+            "id" : "itemCost"
+          },
+          {
+            "amount" : "0",
+            "id" : "domesticShipping"
+          },
+          {
+            "amount" : "0",
+            "id" : "internationalShipping"
+          },
+          {
+            "amount" : "99.5",
+            "id" : "foreignDomesticShipping"
+          },
+          {
+            "amount" : "46",
+            "id" : "fee:Fee"
+          }
+        ],
+        "fees" : "46",
+        "margin" : "0.4517928287",
+        "profit" : "1134",
+        "revenue" : "2510",
+        "shippingCost" : "99.5",
+        "totalCost" : "1376"
+      },
+      "input" : {
+        "mergingOrder" : null,
+        "order" : {
+          "campaignNames" : [
+
+          ],
+          "cardlessDeductionAmount" : "0",
+          "cardlessSupplementAmount" : "0",
+          "categories" : [
+
+          ],
+          "chargedAmount" : "2510",
+          "currency" : "TWD",
+          "customer" : {
+            "initials" : "AM",
+            "name" : "Amy",
+            "tier" : "regular"
+          },
+          "dateEpochMillis" : 1776225600000,
+          "domesticShipping" : "0",
+          "feeEntries" : [
+            {
+              "calculation" : "fixedAmount",
+              "name" : "Fee",
+              "origin" : "other",
+              "rateBase" : "chargedAmount",
+              "rounding" : "roundHalfUp",
+              "value" : "45.5"
+            }
+          ],
+          "foreignDomesticShipping" : "99.5",
+          "id" : "a",
+          "internationalShipping" : "0",
+          "itemCost" : "1230.5",
+          "items" : [
+
+          ],
+          "mergedSourceIDs" : [
+
+          ],
+          "notes" : "",
+          "orderSource" : "Shop",
+          "paymentMethod" : "Cash",
+          "paymentReceiptStatus" : "pending",
+          "photos" : [
+
+          ],
+          "reconciliationStatus" : "",
+          "status" : "confirmed"
+        },
+        "paymentMethodFlags" : null
+      },
+      "name" : "fee fixedAmount chargedAmount roundHalfUp"
+    },
+    {
+      "expected" : {
+        "cardlessDeductionAmount" : "0",
+        "cardlessSupplementAmount" : "0",
+        "costLines" : [
+          {
+            "amount" : "1230.5",
+            "id" : "itemCost"
+          },
+          {
+            "amount" : "0",
+            "id" : "domesticShipping"
+          },
+          {
+            "amount" : "0",
+            "id" : "internationalShipping"
+          },
+          {
+            "amount" : "99.5",
+            "id" : "foreignDomesticShipping"
+          },
+          {
+            "amount" : "45",
+            "id" : "fee:Fee"
+          }
+        ],
+        "fees" : "45",
+        "margin" : "0.4521912351",
+        "profit" : "1135",
+        "revenue" : "2510",
+        "shippingCost" : "99.5",
+        "totalCost" : "1375"
+      },
+      "input" : {
+        "mergingOrder" : null,
+        "order" : {
+          "campaignNames" : [
+
+          ],
+          "cardlessDeductionAmount" : "0",
+          "cardlessSupplementAmount" : "0",
+          "categories" : [
+
+          ],
+          "chargedAmount" : "2510",
+          "currency" : "TWD",
+          "customer" : {
+            "initials" : "AM",
+            "name" : "Amy",
+            "tier" : "regular"
+          },
+          "dateEpochMillis" : 1776225600000,
+          "domesticShipping" : "0",
+          "feeEntries" : [
+            {
+              "calculation" : "fixedAmount",
+              "name" : "Fee",
+              "origin" : "other",
+              "rateBase" : "chargedAmount",
+              "rounding" : "roundDown",
+              "value" : "45.5"
+            }
+          ],
+          "foreignDomesticShipping" : "99.5",
+          "id" : "a",
+          "internationalShipping" : "0",
+          "itemCost" : "1230.5",
+          "items" : [
+
+          ],
+          "mergedSourceIDs" : [
+
+          ],
+          "notes" : "",
+          "orderSource" : "Shop",
+          "paymentMethod" : "Cash",
+          "paymentReceiptStatus" : "pending",
+          "photos" : [
+
+          ],
+          "reconciliationStatus" : "",
+          "status" : "confirmed"
+        },
+        "paymentMethodFlags" : null
+      },
+      "name" : "fee fixedAmount chargedAmount roundDown"
+    },
+    {
+      "expected" : {
+        "cardlessDeductionAmount" : "0",
+        "cardlessSupplementAmount" : "0",
+        "costLines" : [
+          {
+            "amount" : "1230.5",
+            "id" : "itemCost"
+          },
+          {
+            "amount" : "0",
+            "id" : "domesticShipping"
+          },
+          {
+            "amount" : "0",
+            "id" : "internationalShipping"
+          },
+          {
+            "amount" : "99.5",
+            "id" : "foreignDomesticShipping"
+          },
+          {
+            "amount" : "66.5",
+            "id" : "fee:Fee"
+          }
+        ],
+        "fees" : "66.5",
+        "margin" : "0.443625498",
+        "profit" : "1113.5",
+        "revenue" : "2510",
+        "shippingCost" : "99.5",
+        "totalCost" : "1396.5"
+      },
+      "input" : {
+        "mergingOrder" : null,
+        "order" : {
+          "campaignNames" : [
+
+          ],
+          "cardlessDeductionAmount" : "0",
+          "cardlessSupplementAmount" : "0",
+          "categories" : [
+
+          ],
+          "chargedAmount" : "2510",
+          "currency" : "TWD",
+          "customer" : {
+            "initials" : "AM",
+            "name" : "Amy",
+            "tier" : "regular"
+          },
+          "dateEpochMillis" : 1776225600000,
+          "domesticShipping" : "0",
+          "feeEntries" : [
+            {
+              "calculation" : "rate",
+              "name" : "Fee",
+              "origin" : "other",
+              "rateBase" : "foreignCardPayment",
+              "rounding" : "unrounded",
+              "value" : "0.05"
+            }
+          ],
+          "foreignDomesticShipping" : "99.5",
+          "id" : "a",
+          "internationalShipping" : "0",
+          "itemCost" : "1230.5",
+          "items" : [
+
+          ],
+          "mergedSourceIDs" : [
+
+          ],
+          "notes" : "",
+          "orderSource" : "Shop",
+          "paymentMethod" : "Cash",
+          "paymentReceiptStatus" : "pending",
+          "photos" : [
+
+          ],
+          "reconciliationStatus" : "",
+          "status" : "confirmed"
+        },
+        "paymentMethodFlags" : null
+      },
+      "name" : "fee rate foreignCardPayment unrounded"
+    },
+    {
+      "expected" : {
+        "cardlessDeductionAmount" : "0",
+        "cardlessSupplementAmount" : "0",
+        "costLines" : [
+          {
+            "amount" : "1230.5",
+            "id" : "itemCost"
+          },
+          {
+            "amount" : "0",
+            "id" : "domesticShipping"
+          },
+          {
+            "amount" : "0",
+            "id" : "internationalShipping"
+          },
+          {
+            "amount" : "99.5",
+            "id" : "foreignDomesticShipping"
+          },
+          {
+            "amount" : "67",
+            "id" : "fee:Fee"
+          }
+        ],
+        "fees" : "67",
+        "margin" : "0.4434262948",
+        "profit" : "1113",
+        "revenue" : "2510",
+        "shippingCost" : "99.5",
+        "totalCost" : "1397"
+      },
+      "input" : {
+        "mergingOrder" : null,
+        "order" : {
+          "campaignNames" : [
+
+          ],
+          "cardlessDeductionAmount" : "0",
+          "cardlessSupplementAmount" : "0",
+          "categories" : [
+
+          ],
+          "chargedAmount" : "2510",
+          "currency" : "TWD",
+          "customer" : {
+            "initials" : "AM",
+            "name" : "Amy",
+            "tier" : "regular"
+          },
+          "dateEpochMillis" : 1776225600000,
+          "domesticShipping" : "0",
+          "feeEntries" : [
+            {
+              "calculation" : "rate",
+              "name" : "Fee",
+              "origin" : "other",
+              "rateBase" : "foreignCardPayment",
+              "rounding" : "roundUp",
+              "value" : "0.05"
+            }
+          ],
+          "foreignDomesticShipping" : "99.5",
+          "id" : "a",
+          "internationalShipping" : "0",
+          "itemCost" : "1230.5",
+          "items" : [
+
+          ],
+          "mergedSourceIDs" : [
+
+          ],
+          "notes" : "",
+          "orderSource" : "Shop",
+          "paymentMethod" : "Cash",
+          "paymentReceiptStatus" : "pending",
+          "photos" : [
+
+          ],
+          "reconciliationStatus" : "",
+          "status" : "confirmed"
+        },
+        "paymentMethodFlags" : null
+      },
+      "name" : "fee rate foreignCardPayment roundUp"
+    },
+    {
+      "expected" : {
+        "cardlessDeductionAmount" : "0",
+        "cardlessSupplementAmount" : "0",
+        "costLines" : [
+          {
+            "amount" : "1230.5",
+            "id" : "itemCost"
+          },
+          {
+            "amount" : "0",
+            "id" : "domesticShipping"
+          },
+          {
+            "amount" : "0",
+            "id" : "internationalShipping"
+          },
+          {
+            "amount" : "99.5",
+            "id" : "foreignDomesticShipping"
+          },
+          {
+            "amount" : "67",
+            "id" : "fee:Fee"
+          }
+        ],
+        "fees" : "67",
+        "margin" : "0.4434262948",
+        "profit" : "1113",
+        "revenue" : "2510",
+        "shippingCost" : "99.5",
+        "totalCost" : "1397"
+      },
+      "input" : {
+        "mergingOrder" : null,
+        "order" : {
+          "campaignNames" : [
+
+          ],
+          "cardlessDeductionAmount" : "0",
+          "cardlessSupplementAmount" : "0",
+          "categories" : [
+
+          ],
+          "chargedAmount" : "2510",
+          "currency" : "TWD",
+          "customer" : {
+            "initials" : "AM",
+            "name" : "Amy",
+            "tier" : "regular"
+          },
+          "dateEpochMillis" : 1776225600000,
+          "domesticShipping" : "0",
+          "feeEntries" : [
+            {
+              "calculation" : "rate",
+              "name" : "Fee",
+              "origin" : "other",
+              "rateBase" : "foreignCardPayment",
+              "rounding" : "roundHalfUp",
+              "value" : "0.05"
+            }
+          ],
+          "foreignDomesticShipping" : "99.5",
+          "id" : "a",
+          "internationalShipping" : "0",
+          "itemCost" : "1230.5",
+          "items" : [
+
+          ],
+          "mergedSourceIDs" : [
+
+          ],
+          "notes" : "",
+          "orderSource" : "Shop",
+          "paymentMethod" : "Cash",
+          "paymentReceiptStatus" : "pending",
+          "photos" : [
+
+          ],
+          "reconciliationStatus" : "",
+          "status" : "confirmed"
+        },
+        "paymentMethodFlags" : null
+      },
+      "name" : "fee rate foreignCardPayment roundHalfUp"
+    },
+    {
+      "expected" : {
+        "cardlessDeductionAmount" : "0",
+        "cardlessSupplementAmount" : "0",
+        "costLines" : [
+          {
+            "amount" : "1230.5",
+            "id" : "itemCost"
+          },
+          {
+            "amount" : "0",
+            "id" : "domesticShipping"
+          },
+          {
+            "amount" : "0",
+            "id" : "internationalShipping"
+          },
+          {
+            "amount" : "99.5",
+            "id" : "foreignDomesticShipping"
+          },
+          {
+            "amount" : "66",
+            "id" : "fee:Fee"
+          }
+        ],
+        "fees" : "66",
+        "margin" : "0.4438247012",
+        "profit" : "1114",
+        "revenue" : "2510",
+        "shippingCost" : "99.5",
+        "totalCost" : "1396"
+      },
+      "input" : {
+        "mergingOrder" : null,
+        "order" : {
+          "campaignNames" : [
+
+          ],
+          "cardlessDeductionAmount" : "0",
+          "cardlessSupplementAmount" : "0",
+          "categories" : [
+
+          ],
+          "chargedAmount" : "2510",
+          "currency" : "TWD",
+          "customer" : {
+            "initials" : "AM",
+            "name" : "Amy",
+            "tier" : "regular"
+          },
+          "dateEpochMillis" : 1776225600000,
+          "domesticShipping" : "0",
+          "feeEntries" : [
+            {
+              "calculation" : "rate",
+              "name" : "Fee",
+              "origin" : "other",
+              "rateBase" : "foreignCardPayment",
+              "rounding" : "roundDown",
+              "value" : "0.05"
+            }
+          ],
+          "foreignDomesticShipping" : "99.5",
+          "id" : "a",
+          "internationalShipping" : "0",
+          "itemCost" : "1230.5",
+          "items" : [
+
+          ],
+          "mergedSourceIDs" : [
+
+          ],
+          "notes" : "",
+          "orderSource" : "Shop",
+          "paymentMethod" : "Cash",
+          "paymentReceiptStatus" : "pending",
+          "photos" : [
+
+          ],
+          "reconciliationStatus" : "",
+          "status" : "confirmed"
+        },
+        "paymentMethodFlags" : null
+      },
+      "name" : "fee rate foreignCardPayment roundDown"
+    },
+    {
+      "expected" : {
+        "cardlessDeductionAmount" : "0",
+        "cardlessSupplementAmount" : "0",
+        "costLines" : [
+          {
+            "amount" : "1230.5",
+            "id" : "itemCost"
+          },
+          {
+            "amount" : "0",
+            "id" : "domesticShipping"
+          },
+          {
+            "amount" : "0",
+            "id" : "internationalShipping"
+          },
+          {
+            "amount" : "99.5",
+            "id" : "foreignDomesticShipping"
+          },
+          {
+            "amount" : "125.5",
+            "id" : "fee:Fee"
+          }
+        ],
+        "fees" : "125.5",
+        "margin" : "0.4201195219",
+        "profit" : "1054.5",
+        "revenue" : "2510",
+        "shippingCost" : "99.5",
+        "totalCost" : "1455.5"
+      },
+      "input" : {
+        "mergingOrder" : null,
+        "order" : {
+          "campaignNames" : [
+
+          ],
+          "cardlessDeductionAmount" : "0",
+          "cardlessSupplementAmount" : "0",
+          "categories" : [
+
+          ],
+          "chargedAmount" : "2510",
+          "currency" : "TWD",
+          "customer" : {
+            "initials" : "AM",
+            "name" : "Amy",
+            "tier" : "regular"
+          },
+          "dateEpochMillis" : 1776225600000,
+          "domesticShipping" : "0",
+          "feeEntries" : [
+            {
+              "calculation" : "rate",
+              "name" : "Fee",
+              "origin" : "other",
+              "rateBase" : "chargedAmount",
+              "rounding" : "unrounded",
+              "value" : "0.05"
+            }
+          ],
+          "foreignDomesticShipping" : "99.5",
+          "id" : "a",
+          "internationalShipping" : "0",
+          "itemCost" : "1230.5",
+          "items" : [
+
+          ],
+          "mergedSourceIDs" : [
+
+          ],
+          "notes" : "",
+          "orderSource" : "Shop",
+          "paymentMethod" : "Cash",
+          "paymentReceiptStatus" : "pending",
+          "photos" : [
+
+          ],
+          "reconciliationStatus" : "",
+          "status" : "confirmed"
+        },
+        "paymentMethodFlags" : null
+      },
+      "name" : "fee rate chargedAmount unrounded"
+    },
+    {
+      "expected" : {
+        "cardlessDeductionAmount" : "0",
+        "cardlessSupplementAmount" : "0",
+        "costLines" : [
+          {
+            "amount" : "1230.5",
+            "id" : "itemCost"
+          },
+          {
+            "amount" : "0",
+            "id" : "domesticShipping"
+          },
+          {
+            "amount" : "0",
+            "id" : "internationalShipping"
+          },
+          {
+            "amount" : "99.5",
+            "id" : "foreignDomesticShipping"
+          },
+          {
+            "amount" : "126",
+            "id" : "fee:Fee"
+          }
+        ],
+        "fees" : "126",
+        "margin" : "0.4199203187",
+        "profit" : "1054",
+        "revenue" : "2510",
+        "shippingCost" : "99.5",
+        "totalCost" : "1456"
+      },
+      "input" : {
+        "mergingOrder" : null,
+        "order" : {
+          "campaignNames" : [
+
+          ],
+          "cardlessDeductionAmount" : "0",
+          "cardlessSupplementAmount" : "0",
+          "categories" : [
+
+          ],
+          "chargedAmount" : "2510",
+          "currency" : "TWD",
+          "customer" : {
+            "initials" : "AM",
+            "name" : "Amy",
+            "tier" : "regular"
+          },
+          "dateEpochMillis" : 1776225600000,
+          "domesticShipping" : "0",
+          "feeEntries" : [
+            {
+              "calculation" : "rate",
+              "name" : "Fee",
+              "origin" : "other",
+              "rateBase" : "chargedAmount",
+              "rounding" : "roundUp",
+              "value" : "0.05"
+            }
+          ],
+          "foreignDomesticShipping" : "99.5",
+          "id" : "a",
+          "internationalShipping" : "0",
+          "itemCost" : "1230.5",
+          "items" : [
+
+          ],
+          "mergedSourceIDs" : [
+
+          ],
+          "notes" : "",
+          "orderSource" : "Shop",
+          "paymentMethod" : "Cash",
+          "paymentReceiptStatus" : "pending",
+          "photos" : [
+
+          ],
+          "reconciliationStatus" : "",
+          "status" : "confirmed"
+        },
+        "paymentMethodFlags" : null
+      },
+      "name" : "fee rate chargedAmount roundUp"
+    },
+    {
+      "expected" : {
+        "cardlessDeductionAmount" : "0",
+        "cardlessSupplementAmount" : "0",
+        "costLines" : [
+          {
+            "amount" : "1230.5",
+            "id" : "itemCost"
+          },
+          {
+            "amount" : "0",
+            "id" : "domesticShipping"
+          },
+          {
+            "amount" : "0",
+            "id" : "internationalShipping"
+          },
+          {
+            "amount" : "99.5",
+            "id" : "foreignDomesticShipping"
+          },
+          {
+            "amount" : "126",
+            "id" : "fee:Fee"
+          }
+        ],
+        "fees" : "126",
+        "margin" : "0.4199203187",
+        "profit" : "1054",
+        "revenue" : "2510",
+        "shippingCost" : "99.5",
+        "totalCost" : "1456"
+      },
+      "input" : {
+        "mergingOrder" : null,
+        "order" : {
+          "campaignNames" : [
+
+          ],
+          "cardlessDeductionAmount" : "0",
+          "cardlessSupplementAmount" : "0",
+          "categories" : [
+
+          ],
+          "chargedAmount" : "2510",
+          "currency" : "TWD",
+          "customer" : {
+            "initials" : "AM",
+            "name" : "Amy",
+            "tier" : "regular"
+          },
+          "dateEpochMillis" : 1776225600000,
+          "domesticShipping" : "0",
+          "feeEntries" : [
+            {
+              "calculation" : "rate",
+              "name" : "Fee",
+              "origin" : "other",
+              "rateBase" : "chargedAmount",
+              "rounding" : "roundHalfUp",
+              "value" : "0.05"
+            }
+          ],
+          "foreignDomesticShipping" : "99.5",
+          "id" : "a",
+          "internationalShipping" : "0",
+          "itemCost" : "1230.5",
+          "items" : [
+
+          ],
+          "mergedSourceIDs" : [
+
+          ],
+          "notes" : "",
+          "orderSource" : "Shop",
+          "paymentMethod" : "Cash",
+          "paymentReceiptStatus" : "pending",
+          "photos" : [
+
+          ],
+          "reconciliationStatus" : "",
+          "status" : "confirmed"
+        },
+        "paymentMethodFlags" : null
+      },
+      "name" : "fee rate chargedAmount roundHalfUp"
+    },
+    {
+      "expected" : {
+        "cardlessDeductionAmount" : "0",
+        "cardlessSupplementAmount" : "0",
+        "costLines" : [
+          {
+            "amount" : "1230.5",
+            "id" : "itemCost"
+          },
+          {
+            "amount" : "0",
+            "id" : "domesticShipping"
+          },
+          {
+            "amount" : "0",
+            "id" : "internationalShipping"
+          },
+          {
+            "amount" : "99.5",
+            "id" : "foreignDomesticShipping"
+          },
+          {
+            "amount" : "125",
+            "id" : "fee:Fee"
+          }
+        ],
+        "fees" : "125",
+        "margin" : "0.4203187251",
+        "profit" : "1055",
+        "revenue" : "2510",
+        "shippingCost" : "99.5",
+        "totalCost" : "1455"
+      },
+      "input" : {
+        "mergingOrder" : null,
+        "order" : {
+          "campaignNames" : [
+
+          ],
+          "cardlessDeductionAmount" : "0",
+          "cardlessSupplementAmount" : "0",
+          "categories" : [
+
+          ],
+          "chargedAmount" : "2510",
+          "currency" : "TWD",
+          "customer" : {
+            "initials" : "AM",
+            "name" : "Amy",
+            "tier" : "regular"
+          },
+          "dateEpochMillis" : 1776225600000,
+          "domesticShipping" : "0",
+          "feeEntries" : [
+            {
+              "calculation" : "rate",
+              "name" : "Fee",
+              "origin" : "other",
+              "rateBase" : "chargedAmount",
+              "rounding" : "roundDown",
+              "value" : "0.05"
+            }
+          ],
+          "foreignDomesticShipping" : "99.5",
+          "id" : "a",
+          "internationalShipping" : "0",
+          "itemCost" : "1230.5",
+          "items" : [
+
+          ],
+          "mergedSourceIDs" : [
+
+          ],
+          "notes" : "",
+          "orderSource" : "Shop",
+          "paymentMethod" : "Cash",
+          "paymentReceiptStatus" : "pending",
+          "photos" : [
+
+          ],
+          "reconciliationStatus" : "",
+          "status" : "confirmed"
+        },
+        "paymentMethodFlags" : null
+      },
+      "name" : "fee rate chargedAmount roundDown"
+    },
+    {
+      "expected" : {
+        "cardlessDeductionAmount" : "0",
+        "cardlessSupplementAmount" : "0",
+        "costLines" : [
+          {
+            "amount" : "100",
+            "id" : "itemCost"
+          },
+          {
+            "amount" : "0",
+            "id" : "domesticShipping"
+          },
+          {
+            "amount" : "0",
+            "id" : "internationalShipping"
+          },
+          {
+            "amount" : "0",
+            "id" : "foreignDomesticShipping"
+          },
+          {
+            "amount" : "2",
+            "id" : "fee:Fee 2"
+          },
+          {
+            "amount" : "10",
+            "id" : "fee:Fee 10"
+          }
+        ],
+        "fees" : "12",
+        "margin" : "0.888",
+        "profit" : "888",
+        "revenue" : "1000",
+        "shippingCost" : "0",
+        "totalCost" : "112"
+      },
+      "input" : {
+        "mergingOrder" : null,
+        "order" : {
+          "campaignNames" : [
+
+          ],
+          "cardlessDeductionAmount" : "0",
+          "cardlessSupplementAmount" : "0",
+          "categories" : [
+
+          ],
+          "chargedAmount" : "1000",
+          "currency" : "TWD",
+          "customer" : {
+            "initials" : "AM",
+            "name" : "Amy",
+            "tier" : "regular"
+          },
+          "dateEpochMillis" : 1776225600000,
+          "domesticShipping" : "0",
+          "feeEntries" : [
+            {
+              "calculation" : "fixedAmount",
+              "name" : "Fee 10",
+              "origin" : "other",
+              "rateBase" : "chargedAmount",
+              "rounding" : "unrounded",
+              "value" : "10"
+            },
+            {
+              "calculation" : "fixedAmount",
+              "name" : "Fee 2",
+              "origin" : "other",
+              "rateBase" : "chargedAmount",
+              "rounding" : "unrounded",
+              "value" : "2"
+            }
+          ],
+          "foreignDomesticShipping" : "0",
+          "id" : "a",
+          "internationalShipping" : "0",
+          "itemCost" : "100",
+          "items" : [
+
+          ],
+          "mergedSourceIDs" : [
+
+          ],
+          "notes" : "",
+          "orderSource" : "Shop",
+          "paymentMethod" : "Cash",
+          "paymentReceiptStatus" : "pending",
+          "photos" : [
+
+          ],
+          "reconciliationStatus" : "",
+          "status" : "confirmed"
+        },
+        "paymentMethodFlags" : null
+      },
+      "name" : "fees listed by name with natural numbers"
+    },
+    {
+      "expected" : {
+        "cardlessDeductionAmount" : "0",
+        "cardlessSupplementAmount" : "0",
+        "costLines" : [
+          {
+            "amount" : "1700",
+            "id" : "itemCost"
+          },
+          {
+            "amount" : "0",
+            "id" : "domesticShipping"
+          },
+          {
+            "amount" : "0",
+            "id" : "internationalShipping"
+          },
+          {
+            "amount" : "0",
+            "id" : "foreignDomesticShipping"
+          },
+          {
+            "amount" : "110.1",
+            "id" : "fee:Fee"
+          }
+        ],
+        "fees" : "110.1",
+        "margin" : "0.3966333333",
+        "profit" : "1189.9",
+        "revenue" : "3000",
+        "shippingCost" : "0",
+        "totalCost" : "1810.1"
+      },
+      "input" : {
+        "mergingOrder" : {
+          "campaignNames" : [
+
+          ],
+          "cardlessDeductionAmount" : "0",
+          "cardlessSupplementAmount" : "0",
+          "categories" : [
+
+          ],
+          "chargedAmount" : "2000",
+          "currency" : "TWD",
+          "customer" : {
+            "initials" : "AM",
+            "name" : "Amy",
+            "tier" : "regular"
+          },
+          "dateEpochMillis" : 1776225600000,
+          "domesticShipping" : "0",
+          "feeEntries" : [
+            {
+              "calculation" : "rate",
+              "name" : "Fee",
+              "origin" : "other",
+              "rateBase" : "chargedAmount",
+              "rounding" : "unrounded",
+              "value" : "0.03"
+            }
+          ],
+          "foreignDomesticShipping" : "0",
+          "id" : "b",
+          "internationalShipping" : "0",
+          "itemCost" : "1100",
+          "items" : [
+
+          ],
+          "mergedSourceIDs" : [
+
+          ],
+          "notes" : "",
+          "orderSource" : "Shop",
+          "paymentMethod" : "Cash",
+          "paymentReceiptStatus" : "pending",
+          "photos" : [
+
+          ],
+          "reconciliationStatus" : "",
+          "status" : "confirmed"
+        },
+        "order" : {
+          "campaignNames" : [
+
+          ],
+          "cardlessDeductionAmount" : "0",
+          "cardlessSupplementAmount" : "0",
+          "categories" : [
+
+          ],
+          "chargedAmount" : "1000",
+          "currency" : "TWD",
+          "customer" : {
+            "initials" : "AM",
+            "name" : "Amy",
+            "tier" : "regular"
+          },
+          "dateEpochMillis" : 1776225600000,
+          "domesticShipping" : "0",
+          "feeEntries" : [
+            {
+              "calculation" : "rate",
+              "name" : "Fee",
+              "origin" : "other",
+              "rateBase" : "chargedAmount",
+              "rounding" : "unrounded",
+              "value" : "0.05"
+            }
+          ],
+          "foreignDomesticShipping" : "0",
+          "id" : "a",
+          "internationalShipping" : "0",
+          "itemCost" : "600",
+          "items" : [
+
+          ],
+          "mergedSourceIDs" : [
+
+          ],
+          "notes" : "",
+          "orderSource" : "Shop",
+          "paymentMethod" : "Cash",
+          "paymentReceiptStatus" : "pending",
+          "photos" : [
+
+          ],
+          "reconciliationStatus" : "",
+          "status" : "confirmed"
+        },
+        "paymentMethodFlags" : null
+      },
+      "name" : "merged rate unrounded"
+    },
+    {
+      "expected" : {
+        "cardlessDeductionAmount" : "0",
+        "cardlessSupplementAmount" : "0",
+        "costLines" : [
+          {
+            "amount" : "1700",
+            "id" : "itemCost"
+          },
+          {
+            "amount" : "0",
+            "id" : "domesticShipping"
+          },
+          {
+            "amount" : "0",
+            "id" : "internationalShipping"
+          },
+          {
+            "amount" : "0",
+            "id" : "foreignDomesticShipping"
+          },
+          {
+            "amount" : "111",
+            "id" : "fee:Fee"
+          }
+        ],
+        "fees" : "111",
+        "margin" : "0.3963333333",
+        "profit" : "1189",
+        "revenue" : "3000",
+        "shippingCost" : "0",
+        "totalCost" : "1811"
+      },
+      "input" : {
+        "mergingOrder" : {
+          "campaignNames" : [
+
+          ],
+          "cardlessDeductionAmount" : "0",
+          "cardlessSupplementAmount" : "0",
+          "categories" : [
+
+          ],
+          "chargedAmount" : "2000",
+          "currency" : "TWD",
+          "customer" : {
+            "initials" : "AM",
+            "name" : "Amy",
+            "tier" : "regular"
+          },
+          "dateEpochMillis" : 1776225600000,
+          "domesticShipping" : "0",
+          "feeEntries" : [
+            {
+              "calculation" : "rate",
+              "name" : "Fee",
+              "origin" : "other",
+              "rateBase" : "chargedAmount",
+              "rounding" : "roundUp",
+              "value" : "0.03"
+            }
+          ],
+          "foreignDomesticShipping" : "0",
+          "id" : "b",
+          "internationalShipping" : "0",
+          "itemCost" : "1100",
+          "items" : [
+
+          ],
+          "mergedSourceIDs" : [
+
+          ],
+          "notes" : "",
+          "orderSource" : "Shop",
+          "paymentMethod" : "Cash",
+          "paymentReceiptStatus" : "pending",
+          "photos" : [
+
+          ],
+          "reconciliationStatus" : "",
+          "status" : "confirmed"
+        },
+        "order" : {
+          "campaignNames" : [
+
+          ],
+          "cardlessDeductionAmount" : "0",
+          "cardlessSupplementAmount" : "0",
+          "categories" : [
+
+          ],
+          "chargedAmount" : "1000",
+          "currency" : "TWD",
+          "customer" : {
+            "initials" : "AM",
+            "name" : "Amy",
+            "tier" : "regular"
+          },
+          "dateEpochMillis" : 1776225600000,
+          "domesticShipping" : "0",
+          "feeEntries" : [
+            {
+              "calculation" : "rate",
+              "name" : "Fee",
+              "origin" : "other",
+              "rateBase" : "chargedAmount",
+              "rounding" : "roundUp",
+              "value" : "0.05"
+            }
+          ],
+          "foreignDomesticShipping" : "0",
+          "id" : "a",
+          "internationalShipping" : "0",
+          "itemCost" : "600",
+          "items" : [
+
+          ],
+          "mergedSourceIDs" : [
+
+          ],
+          "notes" : "",
+          "orderSource" : "Shop",
+          "paymentMethod" : "Cash",
+          "paymentReceiptStatus" : "pending",
+          "photos" : [
+
+          ],
+          "reconciliationStatus" : "",
+          "status" : "confirmed"
+        },
+        "paymentMethodFlags" : null
+      },
+      "name" : "merged rate roundUp"
+    },
+    {
+      "expected" : {
+        "cardlessDeductionAmount" : "0",
+        "cardlessSupplementAmount" : "0",
+        "costLines" : [
+          {
+            "amount" : "1700",
+            "id" : "itemCost"
+          },
+          {
+            "amount" : "0",
+            "id" : "domesticShipping"
+          },
+          {
+            "amount" : "0",
+            "id" : "internationalShipping"
+          },
+          {
+            "amount" : "0",
+            "id" : "foreignDomesticShipping"
+          },
+          {
+            "amount" : "110",
+            "id" : "fee:Fee"
+          }
+        ],
+        "fees" : "110",
+        "margin" : "0.3966666667",
+        "profit" : "1190",
+        "revenue" : "3000",
+        "shippingCost" : "0",
+        "totalCost" : "1810"
+      },
+      "input" : {
+        "mergingOrder" : {
+          "campaignNames" : [
+
+          ],
+          "cardlessDeductionAmount" : "0",
+          "cardlessSupplementAmount" : "0",
+          "categories" : [
+
+          ],
+          "chargedAmount" : "2000",
+          "currency" : "TWD",
+          "customer" : {
+            "initials" : "AM",
+            "name" : "Amy",
+            "tier" : "regular"
+          },
+          "dateEpochMillis" : 1776225600000,
+          "domesticShipping" : "0",
+          "feeEntries" : [
+            {
+              "calculation" : "rate",
+              "name" : "Fee",
+              "origin" : "other",
+              "rateBase" : "chargedAmount",
+              "rounding" : "roundHalfUp",
+              "value" : "0.03"
+            }
+          ],
+          "foreignDomesticShipping" : "0",
+          "id" : "b",
+          "internationalShipping" : "0",
+          "itemCost" : "1100",
+          "items" : [
+
+          ],
+          "mergedSourceIDs" : [
+
+          ],
+          "notes" : "",
+          "orderSource" : "Shop",
+          "paymentMethod" : "Cash",
+          "paymentReceiptStatus" : "pending",
+          "photos" : [
+
+          ],
+          "reconciliationStatus" : "",
+          "status" : "confirmed"
+        },
+        "order" : {
+          "campaignNames" : [
+
+          ],
+          "cardlessDeductionAmount" : "0",
+          "cardlessSupplementAmount" : "0",
+          "categories" : [
+
+          ],
+          "chargedAmount" : "1000",
+          "currency" : "TWD",
+          "customer" : {
+            "initials" : "AM",
+            "name" : "Amy",
+            "tier" : "regular"
+          },
+          "dateEpochMillis" : 1776225600000,
+          "domesticShipping" : "0",
+          "feeEntries" : [
+            {
+              "calculation" : "rate",
+              "name" : "Fee",
+              "origin" : "other",
+              "rateBase" : "chargedAmount",
+              "rounding" : "roundHalfUp",
+              "value" : "0.05"
+            }
+          ],
+          "foreignDomesticShipping" : "0",
+          "id" : "a",
+          "internationalShipping" : "0",
+          "itemCost" : "600",
+          "items" : [
+
+          ],
+          "mergedSourceIDs" : [
+
+          ],
+          "notes" : "",
+          "orderSource" : "Shop",
+          "paymentMethod" : "Cash",
+          "paymentReceiptStatus" : "pending",
+          "photos" : [
+
+          ],
+          "reconciliationStatus" : "",
+          "status" : "confirmed"
+        },
+        "paymentMethodFlags" : null
+      },
+      "name" : "merged rate roundHalfUp"
+    },
+    {
+      "expected" : {
+        "cardlessDeductionAmount" : "0",
+        "cardlessSupplementAmount" : "0",
+        "costLines" : [
+          {
+            "amount" : "1700",
+            "id" : "itemCost"
+          },
+          {
+            "amount" : "0",
+            "id" : "domesticShipping"
+          },
+          {
+            "amount" : "0",
+            "id" : "internationalShipping"
+          },
+          {
+            "amount" : "0",
+            "id" : "foreignDomesticShipping"
+          },
+          {
+            "amount" : "110",
+            "id" : "fee:Fee"
+          }
+        ],
+        "fees" : "110",
+        "margin" : "0.3966666667",
+        "profit" : "1190",
+        "revenue" : "3000",
+        "shippingCost" : "0",
+        "totalCost" : "1810"
+      },
+      "input" : {
+        "mergingOrder" : {
+          "campaignNames" : [
+
+          ],
+          "cardlessDeductionAmount" : "0",
+          "cardlessSupplementAmount" : "0",
+          "categories" : [
+
+          ],
+          "chargedAmount" : "2000",
+          "currency" : "TWD",
+          "customer" : {
+            "initials" : "AM",
+            "name" : "Amy",
+            "tier" : "regular"
+          },
+          "dateEpochMillis" : 1776225600000,
+          "domesticShipping" : "0",
+          "feeEntries" : [
+            {
+              "calculation" : "rate",
+              "name" : "Fee",
+              "origin" : "other",
+              "rateBase" : "chargedAmount",
+              "rounding" : "roundDown",
+              "value" : "0.03"
+            }
+          ],
+          "foreignDomesticShipping" : "0",
+          "id" : "b",
+          "internationalShipping" : "0",
+          "itemCost" : "1100",
+          "items" : [
+
+          ],
+          "mergedSourceIDs" : [
+
+          ],
+          "notes" : "",
+          "orderSource" : "Shop",
+          "paymentMethod" : "Cash",
+          "paymentReceiptStatus" : "pending",
+          "photos" : [
+
+          ],
+          "reconciliationStatus" : "",
+          "status" : "confirmed"
+        },
+        "order" : {
+          "campaignNames" : [
+
+          ],
+          "cardlessDeductionAmount" : "0",
+          "cardlessSupplementAmount" : "0",
+          "categories" : [
+
+          ],
+          "chargedAmount" : "1000",
+          "currency" : "TWD",
+          "customer" : {
+            "initials" : "AM",
+            "name" : "Amy",
+            "tier" : "regular"
+          },
+          "dateEpochMillis" : 1776225600000,
+          "domesticShipping" : "0",
+          "feeEntries" : [
+            {
+              "calculation" : "rate",
+              "name" : "Fee",
+              "origin" : "other",
+              "rateBase" : "chargedAmount",
+              "rounding" : "roundDown",
+              "value" : "0.05"
+            }
+          ],
+          "foreignDomesticShipping" : "0",
+          "id" : "a",
+          "internationalShipping" : "0",
+          "itemCost" : "600",
+          "items" : [
+
+          ],
+          "mergedSourceIDs" : [
+
+          ],
+          "notes" : "",
+          "orderSource" : "Shop",
+          "paymentMethod" : "Cash",
+          "paymentReceiptStatus" : "pending",
+          "photos" : [
+
+          ],
+          "reconciliationStatus" : "",
+          "status" : "confirmed"
+        },
+        "paymentMethodFlags" : null
+      },
+      "name" : "merged rate roundDown"
+    },
+    {
+      "expected" : {
+        "cardlessDeductionAmount" : "0",
+        "cardlessSupplementAmount" : "0",
+        "costLines" : [
+          {
+            "amount" : "1700",
+            "id" : "itemCost"
+          },
+          {
+            "amount" : "0",
+            "id" : "domesticShipping"
+          },
+          {
+            "amount" : "0",
+            "id" : "internationalShipping"
+          },
+          {
+            "amount" : "0",
+            "id" : "foreignDomesticShipping"
+          },
+          {
+            "amount" : "75.5",
+            "id" : "fee:Shared fee"
+          },
+          {
+            "amount" : "39.9",
+            "id" : "fee:Side fee"
+          }
+        ],
+        "fees" : "115.4",
+        "margin" : "0.3948666667",
+        "profit" : "1184.6",
+        "revenue" : "3000",
+        "shippingCost" : "0",
+        "totalCost" : "1815.4"
+      },
+      "input" : {
+        "mergingOrder" : {
+          "campaignNames" : [
+
+          ],
+          "cardlessDeductionAmount" : "0",
+          "cardlessSupplementAmount" : "0",
+          "categories" : [
+
+          ],
+          "chargedAmount" : "2000",
+          "currency" : "TWD",
+          "customer" : {
+            "initials" : "AM",
+            "name" : "Amy",
+            "tier" : "regular"
+          },
+          "dateEpochMillis" : 1776225600000,
+          "domesticShipping" : "0",
+          "feeEntries" : [
+            {
+              "calculation" : "fixedAmount",
+              "name" : "Shared fee",
+              "origin" : "other",
+              "rateBase" : "chargedAmount",
+              "rounding" : "unrounded",
+              "value" : "45"
+            },
+            {
+              "calculation" : "rate",
+              "name" : "Side fee",
+              "origin" : "other",
+              "rateBase" : "chargedAmount",
+              "rounding" : "unrounded",
+              "value" : "0.02"
+            }
+          ],
+          "foreignDomesticShipping" : "0",
+          "id" : "b",
+          "internationalShipping" : "0",
+          "itemCost" : "1100",
+          "items" : [
+
+          ],
+          "mergedSourceIDs" : [
+
+          ],
+          "notes" : "",
+          "orderSource" : "Shop",
+          "paymentMethod" : "Cash",
+          "paymentReceiptStatus" : "pending",
+          "photos" : [
+
+          ],
+          "reconciliationStatus" : "",
+          "status" : "confirmed"
+        },
+        "order" : {
+          "campaignNames" : [
+
+          ],
+          "cardlessDeductionAmount" : "0",
+          "cardlessSupplementAmount" : "0",
+          "categories" : [
+
+          ],
+          "chargedAmount" : "1000",
+          "currency" : "TWD",
+          "customer" : {
+            "initials" : "AM",
+            "name" : "Amy",
+            "tier" : "regular"
+          },
+          "dateEpochMillis" : 1776225600000,
+          "domesticShipping" : "0",
+          "feeEntries" : [
+            {
+              "calculation" : "fixedAmount",
+              "name" : "Shared fee",
+              "origin" : "other",
+              "rateBase" : "chargedAmount",
+              "rounding" : "unrounded",
+              "value" : "30.5"
+            }
+          ],
+          "foreignDomesticShipping" : "0",
+          "id" : "a",
+          "internationalShipping" : "0",
+          "itemCost" : "600",
+          "items" : [
+
+          ],
+          "mergedSourceIDs" : [
+
+          ],
+          "notes" : "",
+          "orderSource" : "Shop",
+          "paymentMethod" : "Cash",
+          "paymentReceiptStatus" : "pending",
+          "photos" : [
+
+          ],
+          "reconciliationStatus" : "",
+          "status" : "confirmed"
+        },
+        "paymentMethodFlags" : null
+      },
+      "name" : "merged fixed fee and a fee on one side"
+    },
+    {
+      "expected" : {
+        "cardlessDeductionAmount" : "0",
+        "cardlessSupplementAmount" : "0",
+        "costLines" : [
+          {
+            "amount" : "1700",
+            "id" : "itemCost"
+          },
+          {
+            "amount" : "0",
+            "id" : "domesticShipping"
+          },
+          {
+            "amount" : "0",
+            "id" : "internationalShipping"
+          },
+          {
+            "amount" : "0",
+            "id" : "foreignDomesticShipping"
+          },
+          {
+            "amount" : "109.98",
+            "id" : "fee:Fee"
+          }
+        ],
+        "fees" : "109.98",
+        "margin" : "0.3966733333",
+        "profit" : "1190.02",
+        "revenue" : "3000",
+        "shippingCost" : "0",
+        "totalCost" : "1809.98"
+      },
+      "input" : {
+        "mergingOrder" : {
+          "campaignNames" : [
+
+          ],
+          "cardlessDeductionAmount" : "0",
+          "cardlessSupplementAmount" : "0",
+          "categories" : [
+
+          ],
+          "chargedAmount" : "2000",
+          "currency" : "TWD",
+          "customer" : {
+            "initials" : "AM",
+            "name" : "Amy",
+            "tier" : "regular"
+          },
+          "dateEpochMillis" : 1776225600000,
+          "domesticShipping" : "0",
+          "feeEntries" : [
+            {
+              "calculation" : "rate",
+              "name" : "Fee",
+              "origin" : "other",
+              "rateBase" : "chargedAmount",
+              "rounding" : "unrounded",
+              "value" : "0.03666"
+            }
+          ],
+          "foreignDomesticShipping" : "0",
+          "id" : "b",
+          "internationalShipping" : "0",
+          "itemCost" : "1100",
+          "items" : [
+
+          ],
+          "mergedSourceIDs" : [
+
+          ],
+          "notes" : "",
+          "orderSource" : "Shop",
+          "paymentMethod" : "Cash",
+          "paymentReceiptStatus" : "pending",
+          "photos" : [
+
+          ],
+          "reconciliationStatus" : "",
+          "status" : "confirmed"
+        },
+        "order" : {
+          "campaignNames" : [
+
+          ],
+          "cardlessDeductionAmount" : "0",
+          "cardlessSupplementAmount" : "0",
+          "categories" : [
+
+          ],
+          "chargedAmount" : "1000",
+          "currency" : "TWD",
+          "customer" : {
+            "initials" : "AM",
+            "name" : "Amy",
+            "tier" : "regular"
+          },
+          "dateEpochMillis" : 1776225600000,
+          "domesticShipping" : "0",
+          "feeEntries" : [
+            {
+              "calculation" : "rate",
+              "name" : "Fee",
+              "origin" : "other",
+              "rateBase" : "chargedAmount",
+              "rounding" : "unrounded",
+              "value" : "0.03666"
+            }
+          ],
+          "foreignDomesticShipping" : "0",
+          "id" : "a",
+          "internationalShipping" : "0",
+          "itemCost" : "600",
+          "items" : [
+
+          ],
+          "mergedSourceIDs" : [
+
+          ],
+          "notes" : "",
+          "orderSource" : "Shop",
+          "paymentMethod" : "Cash",
+          "paymentReceiptStatus" : "pending",
+          "photos" : [
+
+          ],
+          "reconciliationStatus" : "",
+          "status" : "confirmed"
+        },
+        "paymentMethodFlags" : null
+      },
+      "name" : "merged equal rates are kept without rounding"
+    },
+    {
+      "expected" : {
+        "cardlessDeductionAmount" : "0",
+        "cardlessSupplementAmount" : "0",
+        "costLines" : [
+          {
+            "amount" : "0",
+            "id" : "itemCost"
+          },
+          {
+            "amount" : "0",
+            "id" : "domesticShipping"
+          },
+          {
+            "amount" : "0",
+            "id" : "internationalShipping"
+          },
+          {
+            "amount" : "0",
+            "id" : "foreignDomesticShipping"
+          },
+          {
+            "amount" : "36.66",
+            "id" : "fee:Fee"
+          }
+        ],
+        "fees" : "36.66",
+        "margin" : "0.96334",
+        "profit" : "963.34",
+        "revenue" : "1000",
+        "shippingCost" : "0",
+        "totalCost" : "36.66"
+      },
+      "input" : {
+        "mergingOrder" : {
+          "campaignNames" : [
+
+          ],
+          "cardlessDeductionAmount" : "0",
+          "cardlessSupplementAmount" : "0",
+          "categories" : [
+
+          ],
+          "chargedAmount" : "1000",
+          "currency" : "TWD",
+          "customer" : {
+            "initials" : "AM",
+            "name" : "Amy",
+            "tier" : "regular"
+          },
+          "dateEpochMillis" : 1776225600000,
+          "domesticShipping" : "0",
+          "feeEntries" : [
+            {
+              "calculation" : "rate",
+              "name" : "Fee",
+              "origin" : "other",
+              "rateBase" : "chargedAmount",
+              "rounding" : "unrounded",
+              "value" : "0.03666"
+            }
+          ],
+          "foreignDomesticShipping" : "0",
+          "id" : "b",
+          "internationalShipping" : "0",
+          "itemCost" : "0",
+          "items" : [
+
+          ],
+          "mergedSourceIDs" : [
+
+          ],
+          "notes" : "",
+          "orderSource" : "Shop",
+          "paymentMethod" : "Cash",
+          "paymentReceiptStatus" : "pending",
+          "photos" : [
+
+          ],
+          "reconciliationStatus" : "",
+          "status" : "confirmed"
+        },
+        "order" : {
+          "campaignNames" : [
+
+          ],
+          "cardlessDeductionAmount" : "0",
+          "cardlessSupplementAmount" : "0",
+          "categories" : [
+
+          ],
+          "chargedAmount" : "0",
+          "currency" : "TWD",
+          "customer" : {
+            "initials" : "AM",
+            "name" : "Amy",
+            "tier" : "regular"
+          },
+          "dateEpochMillis" : 1776225600000,
+          "domesticShipping" : "0",
+          "feeEntries" : [
+            {
+              "calculation" : "rate",
+              "name" : "Fee",
+              "origin" : "other",
+              "rateBase" : "chargedAmount",
+              "rounding" : "unrounded",
+              "value" : "0.02"
+            }
+          ],
+          "foreignDomesticShipping" : "0",
+          "id" : "a",
+          "internationalShipping" : "0",
+          "itemCost" : "0",
+          "items" : [
+
+          ],
+          "mergedSourceIDs" : [
+
+          ],
+          "notes" : "",
+          "orderSource" : "Shop",
+          "paymentMethod" : "Cash",
+          "paymentReceiptStatus" : "pending",
+          "photos" : [
+
+          ],
+          "reconciliationStatus" : "",
+          "status" : "confirmed"
+        },
+        "paymentMethodFlags" : null
+      },
+      "name" : "merged rate of the only order with a charged amount"
+    }
+  ],
+  "formatVersion" : 1,
+  "subject" : "order-summary"
+}

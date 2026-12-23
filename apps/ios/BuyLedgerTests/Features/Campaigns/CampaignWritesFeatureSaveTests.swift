@@ -75,6 +75,37 @@ struct CampaignWritesFeatureSaveTests {
         #expect(campaigns.wrappedValue == [newer, saved, older])
     }
 
+    // spectra-scenario: ledger-read-order / Campaigns opened on the same date
+    /// 驗證儲存後開團日期相同的開團依編號排列，新開團不停在清單最後
+    @Test
+    func saveRequested_開團日期相同_共用清單依編號排列() async {
+        // Given
+        let openDate = Date(timeIntervalSince1970: 5_000)
+        let second = Campaign.fixture(id: "a2", name: "二團", openDate: openDate)
+        let third = Campaign.fixture(id: "b", name: "三團", openDate: openDate)
+        let saved = Campaign.fixture(id: "a10", name: "新團", openDate: openDate)
+        let campaigns = Shared(value: [second, third])
+        let plan = CampaignSavePlan(campaign: saved, rename: nil, reminder: nil)
+        let store = TestStore(initialState: CampaignWritesFeature.State(campaigns: campaigns)) {
+            CampaignWritesFeature()
+        } withDependencies: {
+            $0.campaignService.saveCampaign = { _ in }
+        }
+
+        // When
+        await store.send(.saveRequested(plan))
+
+        // Then
+        await store.receive(\.saveResponse.success, plan) {
+            $0.$campaigns.withLock {
+                $0 = [saved, second, third]
+            }
+        }
+        await store.receive(\.delegate, .saved(nil))
+        await store.finish()
+        #expect(campaigns.wrappedValue == [saved, second, third])
+    }
+
     /// 驗證帶改名的儲存失敗時，共用開團保持不變，回報儲存失敗，且不送出儲存完成通知
     @Test
     func saveRequested_儲存失敗_清單不變且不送儲存完成() async {

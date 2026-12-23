@@ -213,7 +213,7 @@ extension OrderService: DependencyKey {
 
 private extension OrderService {
 
-    /// 讀出全部訂單並依日期由新到舊排序
+    /// 讀出全部訂單並依日期由新到舊排序，日期相同時依編號
     ///
     /// - Parameter context: 本次讀取使用的資料庫 `context`
     /// - Returns: 不含照片內容的訂單，照片另以 `fetchOrderPhotos` 讀取
@@ -222,6 +222,8 @@ private extension OrderService {
     static func fetchOrders(in context: ModelContext) throws(PersistenceError) -> [LedgerOrder] {
         var descriptor = FetchDescriptor<OrderRecord>(sortBy: [
             SortDescriptor(\.date, order: .reverse),
+            // 預設的字串比較隨語系改變且數字依數值比較，指定位元組順序才與 `LedgerReadOrder` 相同
+            SortDescriptor(\.id, comparator: .lexical),
         ])
         descriptor.propertiesToFetch = OrderRecord.propertiesToFetchExcludingPhotos
         let records = try PersistenceError.mapFetch {

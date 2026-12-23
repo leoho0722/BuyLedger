@@ -110,6 +110,37 @@ struct FxFeatureTests {
         #expect(store.state.convertedTWD == 800_000)
     }
 
+    // spectra-scenario: quote-pricing-formula / The exchange rate screen converts like the quote
+    /// 驗證匯率的倒數除不盡時，33 日圓以 4.4 換算剛好是 7.5，不是乘上倒數得到的 7.49999…
+    @Test
+    func convertedTWD_匯率倒數除不盡_等於金額除以匯率() {
+        // Given
+        let snapshot = FxRateSnapshot(
+            date: TestEnvironment.fixedNow,
+            base: .twd,
+            rates: [.twd: 1, .jpy: Decimal.literal("4.4")]
+        )
+
+        // When
+        let state = FxFeature.State(fromCurrency: .jpy, amount: 33, snapshot: snapshot)
+
+        // Then
+        #expect(state.convertedTWD == Decimal.literal("7.5"))
+    }
+
+    /// 驗證來源是新台幣而沒有快照時，換算金額等於輸入的金額
+    @Test
+    func convertedTWD_來源是新台幣且沒有快照_等於輸入金額() {
+        // Given
+        let state = FxFeature.State(fromCurrency: .twd, amount: 1_200)
+
+        // When
+        let converted = state.convertedTWD
+
+        // Then
+        #expect(converted == 1_200)
+    }
+
     /// 驗證沒有快照時，`displayRate(for:)` 查詢新台幣仍回傳 1
     @Test
     func displayRate_查詢新台幣且沒有快照_回傳一() {

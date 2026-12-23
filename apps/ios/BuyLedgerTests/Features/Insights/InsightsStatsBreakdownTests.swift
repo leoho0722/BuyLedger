@@ -405,57 +405,165 @@ struct InsightsStatsBreakdownTests {
         #expect(breakdown.map(\.ratio) == [0.0, 0.0])
     }
 
+    // spectra-scenario: order-category-assignment / Two categories with equal profit
+    /// 驗證獲利相同的類別依名稱排列且名稱中的數字依數值比較，獲利較高的類別仍排在最前
+    @Test
+    func categories_獲利相同_依名稱排列() {
+        // Given
+        let orders = [
+            makeCategoryOrder(id: "1", category: "Item 10", profit: 500),
+            makeCategoryOrder(id: "2", category: "Item 2", profit: 500),
+            makeCategoryOrder(id: "3", category: "snacks", profit: 800),
+        ]
+
+        // When
+        let categories = InsightsStats(
+            orders: orders,
+            range: .twelveMonths,
+            referenceDate: TestEnvironment.fixedNow,
+            calendar: TestEnvironment.fixedCalendar()
+        ).categories
+
+        // Then
+        #expect(categories.map(\.name) == ["snacks", "Item 2", "Item 10"])
+    }
+
+    // spectra-scenario: order-category-assignment / Recomputing keeps the order of tied categories
+    /// 驗證十二個獲利相同的類別依名稱中的數字由小到大排列，重算二十次的順序都相同
+    @Test
+    func categories_多個類別獲利相同_重算後順序不變() {
+        // Given
+        let orders = [7, 12, 3, 10, 1, 9, 5, 11, 2, 8, 6, 4].map {
+            makeCategoryOrder(id: "O\($0)", category: "Item \($0)", profit: 500)
+        }
+        let expectedNames = [
+            "Item 1",
+            "Item 2",
+            "Item 3",
+            "Item 4",
+            "Item 5",
+            "Item 6",
+            "Item 7",
+            "Item 8",
+            "Item 9",
+            "Item 10",
+            "Item 11",
+            "Item 12",
+        ]
+
+        // When
+        let results = (0..<20).map { _ in
+            InsightsStats(
+                orders: orders,
+                range: .twelveMonths,
+                referenceDate: TestEnvironment.fixedNow,
+                calendar: TestEnvironment.fixedCalendar()
+            ).categories.map(\.name)
+        }
+
+        // Then
+        #expect(results == Array(repeating: expectedNames, count: 20))
+    }
+
+    // spectra-scenario: campaign-analytics-surfaces / Profit ranking is shown
+    // spectra-scenario: campaign-analytics-surfaces / Profit ranking is shown / profit ranking order
     /// 驗證 `campaignProfitRanking` 依毛利由高到低排序並排除沒有訂單的開團，名次由 1 起算，第一名比例為 1
     @Test
     func campaignProfitRanking_依毛利遞減且排除無訂單開團_名次由一起算() {
         // Given
-        let campaigns = [
-            Campaign(
-                id: "1",
-                name: "A團",
-                openDate: Date(timeIntervalSince1970: 0),
-                status: .ongoing,
-                notes: ""
-            ),
-            Campaign(
-                id: "2",
-                name: "B團",
-                openDate: Date(timeIntervalSince1970: 0),
-                status: .ongoing,
-                notes: ""
-            ),
-            Campaign(
-                id: "3",
-                name: "C團",
-                openDate: Date(timeIntervalSince1970: 0),
-                status: .ongoing,
-                notes: ""
-            ),
-        ]
+        let campaigns = ["Camp-A", "Camp-B", "Camp-C", "Camp-D"].map {
+            makeCampaign(id: $0, name: $0)
+        }
         let orders = [
-            InsightsStatsTestSupport.makeOrder(
-                id: "O1",
-                status: .delivered,
-                date: Date(timeIntervalSince1970: 0),
-                charged: 500,
-                campaignNames: ["A團"]
-            ),
-            InsightsStatsTestSupport.makeOrder(
-                id: "O2",
-                status: .delivered,
-                date: Date(timeIntervalSince1970: 0),
-                charged: 2_000,
-                campaignNames: ["B團"]
-            ),
+            makeCampaignOrder(id: "O1", campaign: "Camp-A", profit: 3_000),
+            makeCampaignOrder(id: "O2", campaign: "Camp-B", profit: 1_200),
+            makeCampaignOrder(id: "O3", campaign: "Camp-C", profit: 4_500),
         ]
 
         // When
         let ranks = InsightsStats.campaignProfitRanking(campaigns: campaigns, orders: orders)
 
         // Then
-        #expect(ranks.map(\.campaignName) == ["B團", "A團"])
-        #expect(ranks.map(\.rank) == [1, 2])
+        #expect(ranks.map(\.campaignName) == ["Camp-C", "Camp-A", "Camp-B"])
+        #expect(ranks.map(\.rank) == [1, 2, 3])
         #expect(ranks.first?.ratio == 1.0)
+    }
+
+    // spectra-scenario: campaign-analytics-surfaces / Campaigns with equal profit
+    /// 驗證毛利相同的開團依名稱排列且名稱中的數字依數值比較，毛利較高的開團仍排在最前，名次依序編號
+    @Test
+    func campaignProfitRanking_毛利相同_依名稱排列() {
+        // Given
+        let campaigns = ["Item 10", "Item 2", "Tea"].enumerated().map { index, name in
+            makeCampaign(id: "\(index)", name: name)
+        }
+        let orders = [
+            makeCampaignOrder(id: "1", campaign: "Item 10", profit: 500),
+            makeCampaignOrder(id: "2", campaign: "Item 2", profit: 500),
+            makeCampaignOrder(id: "3", campaign: "Tea", profit: 800),
+        ]
+
+        // When
+        let ranks = InsightsStats.campaignProfitRanking(campaigns: campaigns, orders: orders)
+
+        // Then
+        #expect(ranks.map(\.campaignName) == ["Tea", "Item 2", "Item 10"])
+        #expect(ranks.map(\.rank) == [1, 2, 3])
+    }
+
+    // spectra-scenario: campaign-analytics-surfaces / Campaigns with equal profit and the same name
+    /// 驗證毛利與名稱都相同的開團依編號的位元組順序排列，不沿用輸入的順序
+    @Test
+    func campaignProfitRanking_毛利與名稱都相同_依編號排列() {
+        // Given
+        let campaigns = ["b", "a2", "A", "a10"].map { makeCampaign(id: $0, name: "Tea") }
+        let orders = [makeCampaignOrder(id: "1", campaign: "Tea", profit: 500)]
+
+        // When
+        let ranks = InsightsStats.campaignProfitRanking(campaigns: campaigns, orders: orders)
+
+        // Then
+        #expect(ranks.map(\.id) == ["A", "a10", "a2", "b"])
+    }
+
+    // spectra-scenario: campaign-analytics-surfaces / Campaigns with equal profit whose names differ in Unicode form
+    /// 驗證名稱只差 Unicode 形式且毛利相同的開團依名稱的 Unicode 純量值排列，不直接改比編號
+    ///
+    /// - Note: 分解形式以 U+304B 開頭，排在 U+304C 之前；`String` 的相等判斷視兩者為同名
+    @Test
+    func campaignProfitRanking_名稱只差Unicode形式_依純量值排列() {
+        // Given
+        let composed = "\u{304C}"
+        let decomposed = "\u{304B}\u{3099}"
+        let campaigns = [
+            makeCampaign(id: "1", name: composed),
+            makeCampaign(id: "2", name: decomposed),
+        ]
+        let orders = [makeCampaignOrder(id: "1", campaign: composed, profit: 500)]
+
+        // When
+        let ranks = InsightsStats.campaignProfitRanking(campaigns: campaigns, orders: orders)
+
+        // Then
+        #expect(ranks.map(\.id) == ["2", "1"])
+    }
+
+    /// 驗證全部開團都虧損時比例為 0，不以虧損金額算出範圍外的比例
+    @Test
+    func campaignProfitRanking_全部開團都虧損_比例為零() {
+        // Given
+        let campaigns = ["A團", "B團"].map { makeCampaign(id: $0, name: $0) }
+        let orders = [
+            makeCampaignOrder(id: "O1", campaign: "A團", profit: -50),
+            makeCampaignOrder(id: "O2", campaign: "B團", profit: -300),
+        ]
+
+        // When
+        let ranks = InsightsStats.campaignProfitRanking(campaigns: campaigns, orders: orders)
+
+        // Then
+        #expect(ranks.map(\.campaignName) == ["A團", "B團"])
+        #expect(ranks.map(\.ratio) == [0, 0])
     }
 }
 
@@ -471,5 +579,60 @@ extension InsightsStatsBreakdownTests {
 
         /// 第二名類別的商品成本
         let secondItemCost: Decimal
+    }
+}
+
+// MARK: - Private Method
+
+private extension InsightsStatsBreakdownTests {
+
+    /// 建立只屬於一個類別、沒有成本的已交付訂單，獲利等於收款金額
+    ///
+    /// - Parameters:
+    ///   - id: 訂單識別值
+    ///   - category: 商品類別
+    ///   - profit: 訂單獲利
+    /// - Returns: 建立的測試訂單
+    func makeCategoryOrder(id: String, category: String, profit: Decimal) -> LedgerOrder {
+        InsightsStatsTestSupport.makeOrder(
+            id: id,
+            status: .delivered,
+            date: TestEnvironment.fixedNow,
+            charged: profit,
+            categories: [category]
+        )
+    }
+
+    /// 建立進行中的開團
+    ///
+    /// - Parameters:
+    ///   - id: 開團識別值
+    ///   - name: 開團名稱
+    /// - Returns: 建立的測試開團
+    func makeCampaign(id: String, name: String) -> Campaign {
+        Campaign(
+            id: id,
+            name: name,
+            openDate: Date(timeIntervalSince1970: 0),
+            status: .ongoing,
+            notes: ""
+        )
+    }
+
+    /// 建立只屬於一個開團、沒有成本的已交付訂單，毛利等於收款金額
+    ///
+    /// - Parameters:
+    ///   - id: 訂單識別值
+    ///   - campaign: 開團名稱
+    ///   - profit: 訂單毛利
+    /// - Returns: 建立的測試訂單
+    func makeCampaignOrder(id: String, campaign: String, profit: Decimal) -> LedgerOrder {
+        InsightsStatsTestSupport.makeOrder(
+            id: id,
+            status: .delivered,
+            date: TestEnvironment.fixedNow,
+            charged: profit,
+            campaignNames: [campaign]
+        )
     }
 }

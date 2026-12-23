@@ -38,7 +38,7 @@ extension CustomerRow {
     /// 依營收歸屬規則彙總訂單；取消與報價中客戶仍保留
     ///
     /// - Parameter orders: 目前訂單清單
-    /// - Returns: 依累計消費由高到低排序的客戶列
+    /// - Returns: 依累計消費由高到低排序的客戶列，消費相同時依名稱排列
     static func aggregate(orders: [LedgerOrder]) -> [CustomerRow] {
         let grouped = Dictionary(grouping: orders) { $0.customer.name }
         let contributingIDs = Set(LedgerOrder.revenueAttributionOrders(from: orders).map(\.id))
@@ -64,7 +64,10 @@ extension CustomerRow {
                 )
             }
             .sorted { lhs, rhs in
-                lhs.totalSpent > rhs.totalSpent
+                guard lhs.totalSpent == rhs.totalSpent else {
+                    return lhs.totalSpent > rhs.totalSpent
+                }
+                return LookupNameOrdering.areInIncreasingOrder(lhs.name, rhs.name)
             }
     }
 }

@@ -21,7 +21,7 @@ struct DashboardStats: Equatable {
     /// 本月淨獲利
     let profit: Decimal
 
-    /// 毛利率 (`profit` / `revenue`)
+    /// 毛利率 (`profit` / `revenue`)，捨入到小數十位
     let margin: Decimal
 
     /// 進行中 (`confirmed` / `purchased` / `shipping` / `partiallyArrived` / `arrived`) 的訂單數
@@ -33,13 +33,16 @@ struct DashboardStats: Equatable {
     /// 月目標金額；0 表示未設定
     let goal: Decimal
 
-    /// 已達月目標的比例 (0 ~ 1)
+    /// 已達月目標的比例 (0 ~ 1)，只用於進度條長度
     let goalProgress: CGFloat
+
+    /// 已達月目標的整數百分比 (0 ~ 100)，小數直接捨去；未設定目標時為 0
+    let goalPercent: Int
 
     /// 近 12 個月的淨獲利走勢值
     let sparkline: [Double]
 
-    /// 近期訂單 (依日期由新到舊取前 4 筆)
+    /// 近期訂單 (依日期由新到舊取前 4 筆，日期相同時依編號)
     let recentOrders: [LedgerOrder]
 
     /// 相對上月的營業額成長率；無法比較時為 `nil`
@@ -103,7 +106,7 @@ struct DashboardStats: Equatable {
         }
 
         let recent = orders
-            .sorted { lhs, rhs in lhs.date > rhs.date }
+            .sorted(by: LedgerReadOrder.areInIncreasingOrder)
             .prefix(4)
 
         self.revenue = current.revenue
@@ -114,6 +117,7 @@ struct DashboardStats: Equatable {
         self.orderCount = current.orderCount
         self.goal = monthlyGoal
         self.goalProgress = pct
+        self.goalPercent = DashboardStats.goalPercent(profit: current.profit, goal: monthlyGoal)
         self.sparkline = DashboardStats.monthlyProfitSparkline(
             orders: attributedOrders,
             calendar: calendar,
@@ -194,7 +198,7 @@ private extension DashboardStats {
             cost += summary.totalCost
             profit += summary.profit
         }
-        let margin: Decimal = revenue == 0 ? 0 : profit / revenue
+        let margin: Decimal = revenue == 0 ? 0 : (profit / revenue).roundedToTenDecimalPlaces()
 
         return MonthlyTotals(
             revenue: revenue,
@@ -236,7 +240,22 @@ private extension DashboardStats {
         }
     }
 
-    /// 計算成長率；上期為負數時以絕對值為分母
+    /// 計算月目標的整數百分比，以十進位計算，避免浮點誤差讓剛好是整數的百分比少 1
+    ///
+    /// - Parameters:
+    ///   - profit: 本月獲利
+    ///   - goal: 月目標金額；0 表示未設定
+    /// - Returns: 捨去小數後夾在 0 至 100 的百分比；未設定目標時為 0
+    static func goalPercent(profit: Decimal, goal: Decimal) -> Int {
+        guard goal != 0 else {
+            return 0
+        }
+        // 先乘再除：比例剛好是整數百分比時除得盡，不會被截斷
+        let percent = (profit * 100 / goal).roundedDownToInteger()
+        return NSDecimalNumber(decimal: min(100, max(0, percent))).intValue
+    }
+
+    /// 計算成長率並捨入到小數十位；上期為負數時以絕對值為分母
     ///
     /// - Parameters:
     ///   - current: 本期值
@@ -246,6 +265,6 @@ private extension DashboardStats {
         guard previous != 0 else {
             return nil
         }
-        return (current - previous) / abs(previous)
+        return ((current - previous) / abs(previous)).roundedToTenDecimalPlaces()
     }
 }

@@ -197,6 +197,7 @@ struct SchemaMigrationTests {
     }
 
     // spectra-scenario: schema-migration-plan / Retained shadows do not read a domain type / versions locked after this change
+    // spectra-scenario: schema-migration-plan / Checking the migration plan during the migration
     /// 驗證遷移計畫依序為 V16 (下限)、V17 與 V18 (保留)、V19 (目標)，每個版本的訂單、訂單來源與付款方式實體各自對應頂層型別或凍結型別
     ///
     /// - Parameter scenario: 受測版本、它在遷移計畫中的位置，以及使用頂層型別的實體

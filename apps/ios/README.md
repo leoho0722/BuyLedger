@@ -158,6 +158,7 @@ apps/ios/
 │   ├── AccessibilityIDs/         # BLAccessibilityID 測試
 │   ├── Guards/                   # 原始碼掃描與守門測試；多檔的守門分 AccessibilityIdentifier、ActionGrouping、DependencyConvention、DesignSystemSourceScan、LayerBoundary、LocalizationCatalog、ProjectionWriteBoundary、ServiceOwnership、UITestConvention，共用掃描器在 Scanning/
 │   ├── SnapshotTests/            # snapshot 測試；baseline 在 __Snapshots__/<測試檔名>/
+│   ├── Parity/                   # 金額計算對照資料的錄製與比對 (資料在 shared/fixtures/parity/)，各主題的輸入與計算在 Subjects/
 │   ├── Mocks/                    # Database、HTTPClient、Store 的 Mock、MockURLProtocol 與 MockChatURLProtocol (AI 摘要的 x-api-key 請求替身)
 │   ├── Fixtures/                 # 測試用固定資料
 │   └── Support/                  # TestEnvironment (固定時間環境)、DependenciesTrait (取代 DependenciesTestSupport 的 `.dependencies(_:)` trait)、TestErrors、TestPaths、以主題命名的共用命名空間 (如 SnapshotTestData) 與共用的 <Base>TestSupport
@@ -165,7 +166,7 @@ apps/ios/
 │   ├── Support/                  # 共用 helper 平放：自有型別一型一檔，系統型別擴充為 <Type>+<Feature>.swift (操作、等待、斷言、版面、開團流程與種子固定值)
 │   ├── Screens/                  # Page Object，依區域分 App、Orders、Campaigns、Dashboard、Insights、Customers、More、Tools，跨區共用的放 Shared
 │   └── Tests/                    # 流程、冒煙 (Smoke) 與效能 (Performance) 測試，依功能分組 (Orders 再分 Filters、Regular、Edit、Detail；跨功能的導覽連續性與版面檢查放 Navigation，跨功能的輸入欄焦點放 Forms)
-├── scripts/                      # upload-testflight.sh (Release 打包並上傳 TestFlight)
+├── scripts/                      # upload-testflight.sh (Release 打包並上傳 TestFlight)、legacy-store-audit.sh (盤點從備份取出的資料庫)
 ├── BuyLedger.xctestplan          # 單元測試計畫
 ├── BuyLedgerUITests.xctestplan   # UI 主回歸測試計畫
 └── BuyLedgerUITests-Performance.xctestplan  # UI 效能測試計畫 (啟動量測)
@@ -264,7 +265,7 @@ mobilebuildmcp simulator test \
   --extra-args -only-testing:BuyLedgerTests/SnapshotDashboardTests
 ```
 
-需要實機時改用 `mobilebuildmcp device test --device-id <裝置識別碼>` (iPhone 12，以 `mobilebuildmcp device list` 查詢)；讀 repo 原始碼的守門測試 (`*ScanTests`、`*GuardsTests`、`LayerBoundaryTests` 等) 與 snapshot 測試在實機一定失敗，以 `--extra-args -skip-testing:BuyLedgerTests/<類別>` 排除後仍在模擬器跑。
+需要實機時改用 `mobilebuildmcp device test --device-id <裝置識別碼>` (iPhone 12，以 `mobilebuildmcp device list` 查詢)；讀 repo 檔案的測試 (`*ScanTests`、`*GuardsTests`、`LayerBoundaryTests`、`LegacyStoreAuditScriptTests`、`ParityFixtureTests` 等) 與 snapshot 測試在實機一定失敗，以 `--extra-args -skip-testing:BuyLedgerTests/<類別>` 排除後仍在模擬器跑。
 
 Snapshot baseline 第一次跑會自動 record 並回報 fail (屬正常)，確認視覺正確後 commit baseline；之後變更若與 baseline 不符會 fail。snapshot 跑在模擬器時先把外觀鎖淺色 (`mobilebuildmcp simulator-management set-appearance --simulator-id <模擬器識別碼> --mode light`)，否則自動外觀入夜切深色會讓整批 baseline 失敗。守門測試會讀原始碼，執行期間不可改檔。固定時間注入的規則見 [`.claude/rules/ios-unit-tests.md`](../../.claude/rules/ios-unit-tests.md) 的「Snapshot 測試」。
 
@@ -297,7 +298,7 @@ CI 不使用任何 repository secret：建置前把 `Config.example.xcconfig` �
 
 ### 6. 發佈 TestFlight
 
-先在 `project.xcproj` 改好 `BuyLedger` target 的 `MARKETING_VERSION` 與 `CURRENT_PROJECT_VERSION` (兩個測試 target 同步為相同值) 並提交、標 `ios-v<版號>` tag，再從 repo 根目錄執行：
+先在 `project.xcproj` 改好 `BuyLedger` target 的 `MARKETING_VERSION` 與 `CURRENT_PROJECT_VERSION` (兩個測試 target 同步為相同值) 並提交，再從 repo 根目錄執行 (KMP 遷移期間只能在 `features/kmp-3.0.0`)：
 
 ```bash
 # Release 打包並上傳 TestFlight (上傳前會詢問確認，加 --yes 略過)
@@ -315,9 +316,128 @@ ASC_ISSUER_ID=xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx \
 
 - 未設定 API key 時沿用 Xcode Settings › Accounts 已登入的帳號，該帳號要能發佈 team `23JEQ2524P`。
 - 腳本不遞增 build 號，上傳時也關閉 Xcode 的自動改號，上傳的版號與 build 號就是提交的值；同一版號的 build 號不可重複上傳。
-- `BuyLedger/`、`BuyLedger.xcodeproj/`、`BuyLedgerAccessibilityIDs/` 有未提交變更時拒絕打包；HEAD 沒有對應的 `ios-v<版號>` tag 時只警告。
+- `BuyLedger/`、`BuyLedger.xcodeproj/`、`BuyLedgerAccessibilityIDs/` 或 repo 根目錄的 `shared/` 有未提交變更，目前不在 `features/kmp-3.0.0`，或本機的 `features/kmp-3.0.0` 和遠端不同時，腳本拒絕打包。
+- 上傳成功後腳本印出 tag 名稱 `ios-v<版號>-b<build>`，在同一個提交標上並推送。
+- 回退用的 build 快過期時續期：從它的 tag 切短命分支，只改三個 target 的 `CURRENT_PROJECT_VERSION` 並提交，再執行 `upload-testflight.sh --renew=<原本的 tag>`；除了 build 號還有其他差異時腳本會拒絕。2.5.0 的 tag 早於這個功能，從 `ios-v2.5.0` 切分支後直接執行該分支內的舊腳本，不加 `--renew`，上傳後補標 `ios-v2.5.0-b<build>`。
+- build 號一律取所有 `ios-v*-b*` tag 中最大的加 1：續期的 build 號只留在 tag，`features/kmp-3.0.0` 的專案檔看不到。上傳時腳本先取得遠端的 tag，build 號沒有大於它們就拒絕；改版號前自己先執行 `git fetch --tags`。
+- 遷移期間在 iPhone 的 TestFlight 關閉 BuyLedger 的自動更新：續期的舊程式碼會有較新的 build 號，開著可能自動換成它。
 - archive 放在 `~/Library/Developer/Xcode/Archives/` (Xcode Organizer 看得到)；每次執行的 `ExportOptions.plist`、log 與匯出的 .ipa 放在 `apps/ios/build/testflight/<版號>-<build>-<時間>/` (已 gitignore)。
-- 打包後 App 原始碼出現變更時腳本會列出；`.xcstrings` 被改寫代表 catalog 抽取狀態與程式碼不一致，依 `.claude/rules/ios-accessibility-localization.md` 修正，不整檔還原。
+- 打包後 App 原始碼或 `shared/` 出現變更時腳本會列出；`.xcstrings` 被改寫代表 catalog 抽取狀態與程式碼不一致，依 `.claude/rules/ios-accessibility-localization.md` 修正，不整檔還原。
+
+## KMP 遷移期間的裝置備份
+
+3.0.0 遷移期間 (規則見 `openspec/` 的 `kmp-migration-governance` 規格)，安裝會改變資料流程的 build 之前，先留一份可以取出資料庫的裝置備份。
+
+### 何時要做
+
+- **要做**：Phase 2、Phase 3、Phase 6 的第一個 build，以及之後任何改動匯入、雙寫、寫入方式或寫回的 build。備份要是安裝當天做的。
+- **不用做**：只改畫面，或只改新資料的計算精度的 build，例如 2.6.0。
+
+TestFlight 安裝的 App 沒有開發簽章 (`get-task-allow`)，Xcode 的 Devices and Simulators 與 `devicectl` 都下載不到它的 container，所以改從 Finder 備份取出。
+
+### 1. 做一份未加密的備份
+
+iPhone 接上 Mac，在 Finder 側邊欄選取裝置，於「一般」選「將 iPhone 上的所有資料備份至此 Mac」，**不勾選**「加密本機備份」，再按「立即備份」。加密的備份無法直接取檔。
+
+備份預設放在 `~/Library/Application Support/MobileSync/Backup/<裝置識別碼>/`。這個目錄若是指向外接硬碟的符號連結，先確認連結的目標存在。終端機讀不到目錄時，在「系統設定 › 隱私權與安全性 › 完整磁碟取用權限」加入終端機。
+
+### 2. 取出資料庫
+
+備份內的檔名是雜湊值，對照表在 `Manifest.db`。它採用 WAL 模式，少了 `-wal` 與 `-shm` 時無法唯讀開啟，所以先複製到暫存目錄再查詢，備份本身不會被改動。把 `BuyLedger.store` 與同名的 `-wal`、`-shm` 複製到 repo 以外的目錄 (備份中可能只有 `BuyLedger.store`，代表內容已經合併，屬於正常情況)：
+
+```bash
+BACKUP="$HOME/Library/Application Support/MobileSync/Backup/<裝置識別碼>"
+OUTPUT="$HOME/Documents/BuyLedger-device-backup/$(date +%Y-%m-%d-%H%M%S)"
+INDEX="$(mktemp -d)"
+mkdir -p "$OUTPUT"
+cp "$BACKUP/Manifest.db"* "$INDEX/"
+
+sqlite3 -separator ' ' "$INDEX/Manifest.db" "
+  SELECT fileID, replace(relativePath, 'Library/Application Support/', '')
+  FROM Files
+  WHERE domain = 'AppDomain-com.leoho.BuyLedger'
+    AND flags = 1
+    AND relativePath LIKE 'Library/Application Support/BuyLedger.store%';
+" | while read -r file_id name; do
+  cp "$BACKUP/${file_id:0:2}/$file_id" "$OUTPUT/$name"
+done
+rm -rf "$INDEX"
+```
+
+主要資料庫切換為共用資料庫 (2.8.0) 之後，`BuyLedger.store` 可能已經落後，要另外取出 `BuyLedger-shared/` (含照片) 與 `BuyLedger-migration-state.json`：把查詢的最後一個條件換成下列條件，並在 `cp` 前先執行 `mkdir -p "$(dirname "$OUTPUT/$name")"`。
+
+```sql
+AND (relativePath LIKE 'Library/Application Support/BuyLedger.store%'
+  OR relativePath LIKE 'Library/Application Support/BuyLedger-shared/%'
+  OR relativePath = 'Library/Application Support/BuyLedger-migration-state.json')
+```
+
+### 3. 確認備份可用
+
+```bash
+# 以唯讀盤點，只輸出筆數與分布，不輸出訂單內容；取出的檔案不會被改動
+apps/ios/scripts/legacy-store-audit.sh "$OUTPUT/BuyLedger.store"
+```
+
+腳本以 0 結束，而且「各實體的筆數」中 `OrderRecord` 與 `CampaignRecord` 不是 0，才算成功。
+
+裝置上的 App 早於 2.5.0 時，腳本會說明 store 是舊格式並拒絕盤點。不要為了盤點先更新裝置上的 App；照第 5 步在模擬器以 2.5.0 開啟一份複本，讓 App 升級它，結束 App 後再從模擬器複製出來盤點。
+
+切換之後另外確認：共用資料庫能以 `sqlite3 -readonly` 開啟、訂單筆數不是 0，且狀態檔的 `primaryStore` 是共用資料庫。
+
+備份與取出的檔案含客戶姓名與照片，只放在自己的 Mac：**不進 repo、不上傳、不貼進 issue 或 PR**。3.0.0 正式版上架並觀察兩週之後再刪除。
+
+### 4. 還原
+
+取出的檔案無法直接放回 TestFlight 安裝的 App，只有兩條路：
+
+- **整機還原**：在 Finder 選「回復備份」。所有 App 的資料都會回到備份當天。
+- **只還原 BuyLedger**：以開發簽章安裝同 bundle id 的 build 接管原本的 container，用 Xcode 的 Devices and Simulators 下載 container、換掉 `Library/Application Support/` 內的資料庫檔案，再以「Replace Container」放回。手機上的 App 本體會換成開發版，之後要再從 TestFlight 裝回。
+
+### 5. 在模擬器上以副本試跑
+
+還原演練，以及匯入與切換的試跑，都用取出資料的複本在模擬器上進行，原本取出的檔案不動。先安裝並啟動 App 一次，讓它建立自己的資料庫；還原演練要用備份當時的版本 (從該版本的 tag 以 `git worktree add` 取出並建置，`Config.xcconfig` 與 `GoogleService-Info.plist` 要自行複製過去)。資料目錄的位置隨安裝改變，每次重新查詢：
+
+```bash
+# 找出 App 剛建立的資料庫，應該只列出一個
+SIMULATOR="$HOME/Library/Developer/CoreSimulator/Devices/<模擬器識別碼>"
+STORE="$(find "$SIMULATOR/data/Containers/Data/Application" -name BuyLedger.store)"
+echo "$STORE"
+
+# 先結束 App，再換上複本
+mobilebuildmcp simulator stop --simulator-id <模擬器識別碼> --bundle-id com.leoho.BuyLedger
+rm -f "$STORE" "$STORE-wal" "$STORE-shm"
+cp "$OUTPUT/BuyLedger.store"* "$(dirname "$STORE")/"
+mobilebuildmcp simulator launch-app --simulator-id <模擬器識別碼> --bundle-id com.leoho.BuyLedger
+```
+
+App 沒有出現資料庫無法開啟的畫面，而且訂單清單有資料，才算演練成功。畫面出現「改用空白資料庫繼續」代表資料庫打不開，不要按下。
+
+結束後在模擬器主畫面長按 App 圖示，選「移除 App」再選「刪除 App」，資料庫會一併刪除；重跑上面的 `find`，沒有輸出才算清乾淨。
+
+### 6. 目前的盤點結論
+
+2026-12-23 取自開發用 iPhone 12 的 Finder 備份，內容是測試資料，只用來確認備份、取出、盤點與還原的步驟走得通。**正式資料在 iPhone 15 Plus，還沒有盤點**：`06` 開工前要對它做一次備份並盤點，以那份結果取代下表。這台只做備份，不裝開發中的 build。
+
+裝置上是 build 421，資料庫是舊格式，先在模擬器以 2.5.0 (422) 升級一份複本再盤點。
+
+| 項目 | 結果 |
+| --- | --- |
+| 筆數 | 訂單 2、開團 2、訂單來源 2、類別 2、付款方式 5、費用項目 4、對帳狀態 0、提醒連結 0、幣別 166 |
+| 重複或空白的編號與名稱 | 0，含只差大小寫與只差 Unicode 形式的名稱 |
+| 日期相同的訂單或開團 | 0 組 |
+| 對不到現行選項的狀態與費用設定 | 0 |
+| 金額欄位的儲存型別 | 全部是 SQLite 整數，沒有小數；有效數字超過 15 位的 0 筆 |
+| 內嵌陣列的儲存型別 | 商品、費用與訂單來源的設定是 JSON；類別、開團名稱、合併來源與照片是 binary plist |
+| 費率的小數位數 | 最多 3 位；5 到 14 位 0 筆，15 位以上 0 筆 |
+| 照片 | 0 張 |
+
+對後續 change 的影響：
+
+- `06` (匯入)：要不要先修正既有資料，等正式資料盤點後才能判斷。金額欄位以數值存放，不是文字：整數存成 SQLite 整數，有小數時存成浮點數，超過 15 位有效數字的金額讀出時會有誤差，匯入以 App 讀到的值為準。
+- `07` (雙寫)：15 位以上的費率與超過 15 位的金額會讓公式對照不符，有沒有這種資料同樣等正式資料盤點。這份資料沒有照片，複製照片的時間先以合成資料量測。
+- `08` (切換)：效能驗收以正式資料筆數的兩倍量測，而且不少於 1,000 筆合成資料。
+- `06` 至 `08` 的異常處理一律另以合成資料驗證，不能用這份盤點當作已經涵蓋。
 
 ## 架構速覽
 

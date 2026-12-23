@@ -24,8 +24,8 @@ struct ExchangeRateLatestResponse: Decodable, Sendable {
     /// 基準幣別
     let baseCode: String?
 
-    /// 各目標幣別的匯率
-    let conversionRates: [String: Double]?
+    /// 各目標幣別的匯率，直接解成 `Decimal`；經過 `Double` 會多出尾數，除得盡的金額會因此差一點點
+    let conversionRates: [String: Decimal]?
 }
 
 // MARK: - Nested Types
@@ -65,7 +65,7 @@ extension ExchangeRateLatestResponse {
         let rawRates = conversionRates ?? [:]
         var converted: [CurrencyCode: Decimal] = [:]
         for (key, value) in rawRates {
-            converted[CurrencyCode(rawValue: key)] = Decimal(value)
+            converted[CurrencyCode(rawValue: key)] = value
         }
 
         let date = timeLastUpdateUnix.map { timestamp in

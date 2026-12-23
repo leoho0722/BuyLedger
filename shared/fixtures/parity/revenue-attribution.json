@@ -1,0 +1,1787 @@
+{
+  "cases" : [
+    {
+      "expected" : {
+        "attributedOrderIDs" : [
+          "confirmed",
+          "purchased",
+          "shipping",
+          "partiallyArrived",
+          "arrived",
+          "delivered",
+          "pickedUp"
+        ],
+        "categoryCountedOrderIDs" : [
+          "confirmed",
+          "purchased",
+          "shipping",
+          "partiallyArrived",
+          "arrived",
+          "delivered",
+          "pickedUp",
+          "merged"
+        ],
+        "mergedOrder" : null
+      },
+      "input" : {
+        "merge" : null,
+        "orders" : [
+          {
+            "campaignNames" : [
+
+            ],
+            "cardlessDeductionAmount" : "0",
+            "cardlessSupplementAmount" : "0",
+            "categories" : [
+
+            ],
+            "chargedAmount" : "0",
+            "currency" : "TWD",
+            "customer" : {
+              "initials" : "AM",
+              "name" : "Amy",
+              "tier" : "regular"
+            },
+            "dateEpochMillis" : 1776225600000,
+            "domesticShipping" : "0",
+            "feeEntries" : [
+
+            ],
+            "foreignDomesticShipping" : "0",
+            "id" : "quoting",
+            "internationalShipping" : "0",
+            "itemCost" : "0",
+            "items" : [
+
+            ],
+            "mergedSourceIDs" : [
+
+            ],
+            "notes" : "",
+            "orderSource" : "Shop",
+            "paymentMethod" : "Cash",
+            "paymentReceiptStatus" : "pending",
+            "photos" : [
+
+            ],
+            "reconciliationStatus" : "",
+            "status" : "quoting"
+          },
+          {
+            "campaignNames" : [
+
+            ],
+            "cardlessDeductionAmount" : "0",
+            "cardlessSupplementAmount" : "0",
+            "categories" : [
+
+            ],
+            "chargedAmount" : "0",
+            "currency" : "TWD",
+            "customer" : {
+              "initials" : "AM",
+              "name" : "Amy",
+              "tier" : "regular"
+            },
+            "dateEpochMillis" : 1776225600000,
+            "domesticShipping" : "0",
+            "feeEntries" : [
+
+            ],
+            "foreignDomesticShipping" : "0",
+            "id" : "confirmed",
+            "internationalShipping" : "0",
+            "itemCost" : "0",
+            "items" : [
+
+            ],
+            "mergedSourceIDs" : [
+
+            ],
+            "notes" : "",
+            "orderSource" : "Shop",
+            "paymentMethod" : "Cash",
+            "paymentReceiptStatus" : "pending",
+            "photos" : [
+
+            ],
+            "reconciliationStatus" : "",
+            "status" : "confirmed"
+          },
+          {
+            "campaignNames" : [
+
+            ],
+            "cardlessDeductionAmount" : "0",
+            "cardlessSupplementAmount" : "0",
+            "categories" : [
+
+            ],
+            "chargedAmount" : "0",
+            "currency" : "TWD",
+            "customer" : {
+              "initials" : "AM",
+              "name" : "Amy",
+              "tier" : "regular"
+            },
+            "dateEpochMillis" : 1776225600000,
+            "domesticShipping" : "0",
+            "feeEntries" : [
+
+            ],
+            "foreignDomesticShipping" : "0",
+            "id" : "purchased",
+            "internationalShipping" : "0",
+            "itemCost" : "0",
+            "items" : [
+
+            ],
+            "mergedSourceIDs" : [
+
+            ],
+            "notes" : "",
+            "orderSource" : "Shop",
+            "paymentMethod" : "Cash",
+            "paymentReceiptStatus" : "pending",
+            "photos" : [
+
+            ],
+            "reconciliationStatus" : "",
+            "status" : "purchased"
+          },
+          {
+            "campaignNames" : [
+
+            ],
+            "cardlessDeductionAmount" : "0",
+            "cardlessSupplementAmount" : "0",
+            "categories" : [
+
+            ],
+            "chargedAmount" : "0",
+            "currency" : "TWD",
+            "customer" : {
+              "initials" : "AM",
+              "name" : "Amy",
+              "tier" : "regular"
+            },
+            "dateEpochMillis" : 1776225600000,
+            "domesticShipping" : "0",
+            "feeEntries" : [
+
+            ],
+            "foreignDomesticShipping" : "0",
+            "id" : "shipping",
+            "internationalShipping" : "0",
+            "itemCost" : "0",
+            "items" : [
+
+            ],
+            "mergedSourceIDs" : [
+
+            ],
+            "notes" : "",
+            "orderSource" : "Shop",
+            "paymentMethod" : "Cash",
+            "paymentReceiptStatus" : "pending",
+            "photos" : [
+
+            ],
+            "reconciliationStatus" : "",
+            "status" : "shipping"
+          },
+          {
+            "campaignNames" : [
+
+            ],
+            "cardlessDeductionAmount" : "0",
+            "cardlessSupplementAmount" : "0",
+            "categories" : [
+
+            ],
+            "chargedAmount" : "0",
+            "currency" : "TWD",
+            "customer" : {
+              "initials" : "AM",
+              "name" : "Amy",
+              "tier" : "regular"
+            },
+            "dateEpochMillis" : 1776225600000,
+            "domesticShipping" : "0",
+            "feeEntries" : [
+
+            ],
+            "foreignDomesticShipping" : "0",
+            "id" : "partiallyArrived",
+            "internationalShipping" : "0",
+            "itemCost" : "0",
+            "items" : [
+
+            ],
+            "mergedSourceIDs" : [
+
+            ],
+            "notes" : "",
+            "orderSource" : "Shop",
+            "paymentMethod" : "Cash",
+            "paymentReceiptStatus" : "pending",
+            "photos" : [
+
+            ],
+            "reconciliationStatus" : "",
+            "status" : "partiallyArrived"
+          },
+          {
+            "campaignNames" : [
+
+            ],
+            "cardlessDeductionAmount" : "0",
+            "cardlessSupplementAmount" : "0",
+            "categories" : [
+
+            ],
+            "chargedAmount" : "0",
+            "currency" : "TWD",
+            "customer" : {
+              "initials" : "AM",
+              "name" : "Amy",
+              "tier" : "regular"
+            },
+            "dateEpochMillis" : 1776225600000,
+            "domesticShipping" : "0",
+            "feeEntries" : [
+
+            ],
+            "foreignDomesticShipping" : "0",
+            "id" : "arrived",
+            "internationalShipping" : "0",
+            "itemCost" : "0",
+            "items" : [
+
+            ],
+            "mergedSourceIDs" : [
+
+            ],
+            "notes" : "",
+            "orderSource" : "Shop",
+            "paymentMethod" : "Cash",
+            "paymentReceiptStatus" : "pending",
+            "photos" : [
+
+            ],
+            "reconciliationStatus" : "",
+            "status" : "arrived"
+          },
+          {
+            "campaignNames" : [
+
+            ],
+            "cardlessDeductionAmount" : "0",
+            "cardlessSupplementAmount" : "0",
+            "categories" : [
+
+            ],
+            "chargedAmount" : "0",
+            "currency" : "TWD",
+            "customer" : {
+              "initials" : "AM",
+              "name" : "Amy",
+              "tier" : "regular"
+            },
+            "dateEpochMillis" : 1776225600000,
+            "domesticShipping" : "0",
+            "feeEntries" : [
+
+            ],
+            "foreignDomesticShipping" : "0",
+            "id" : "delivered",
+            "internationalShipping" : "0",
+            "itemCost" : "0",
+            "items" : [
+
+            ],
+            "mergedSourceIDs" : [
+
+            ],
+            "notes" : "",
+            "orderSource" : "Shop",
+            "paymentMethod" : "Cash",
+            "paymentReceiptStatus" : "pending",
+            "photos" : [
+
+            ],
+            "reconciliationStatus" : "",
+            "status" : "delivered"
+          },
+          {
+            "campaignNames" : [
+
+            ],
+            "cardlessDeductionAmount" : "0",
+            "cardlessSupplementAmount" : "0",
+            "categories" : [
+
+            ],
+            "chargedAmount" : "0",
+            "currency" : "TWD",
+            "customer" : {
+              "initials" : "AM",
+              "name" : "Amy",
+              "tier" : "regular"
+            },
+            "dateEpochMillis" : 1776225600000,
+            "domesticShipping" : "0",
+            "feeEntries" : [
+
+            ],
+            "foreignDomesticShipping" : "0",
+            "id" : "pickedUp",
+            "internationalShipping" : "0",
+            "itemCost" : "0",
+            "items" : [
+
+            ],
+            "mergedSourceIDs" : [
+
+            ],
+            "notes" : "",
+            "orderSource" : "Shop",
+            "paymentMethod" : "Cash",
+            "paymentReceiptStatus" : "pending",
+            "photos" : [
+
+            ],
+            "reconciliationStatus" : "",
+            "status" : "pickedUp"
+          },
+          {
+            "campaignNames" : [
+
+            ],
+            "cardlessDeductionAmount" : "0",
+            "cardlessSupplementAmount" : "0",
+            "categories" : [
+
+            ],
+            "chargedAmount" : "0",
+            "currency" : "TWD",
+            "customer" : {
+              "initials" : "AM",
+              "name" : "Amy",
+              "tier" : "regular"
+            },
+            "dateEpochMillis" : 1776225600000,
+            "domesticShipping" : "0",
+            "feeEntries" : [
+
+            ],
+            "foreignDomesticShipping" : "0",
+            "id" : "cancelled",
+            "internationalShipping" : "0",
+            "itemCost" : "0",
+            "items" : [
+
+            ],
+            "mergedSourceIDs" : [
+
+            ],
+            "notes" : "",
+            "orderSource" : "Shop",
+            "paymentMethod" : "Cash",
+            "paymentReceiptStatus" : "pending",
+            "photos" : [
+
+            ],
+            "reconciliationStatus" : "",
+            "status" : "cancelled"
+          },
+          {
+            "campaignNames" : [
+
+            ],
+            "cardlessDeductionAmount" : "0",
+            "cardlessSupplementAmount" : "0",
+            "categories" : [
+
+            ],
+            "chargedAmount" : "0",
+            "currency" : "TWD",
+            "customer" : {
+              "initials" : "AM",
+              "name" : "Amy",
+              "tier" : "regular"
+            },
+            "dateEpochMillis" : 1776225600000,
+            "domesticShipping" : "0",
+            "feeEntries" : [
+
+            ],
+            "foreignDomesticShipping" : "0",
+            "id" : "merged",
+            "internationalShipping" : "0",
+            "itemCost" : "0",
+            "items" : [
+
+            ],
+            "mergedSourceIDs" : [
+
+            ],
+            "notes" : "",
+            "orderSource" : "Shop",
+            "paymentMethod" : "Cash",
+            "paymentReceiptStatus" : "pending",
+            "photos" : [
+
+            ],
+            "reconciliationStatus" : "",
+            "status" : "merged"
+          }
+        ]
+      },
+      "name" : "every order status"
+    },
+    {
+      "expected" : {
+        "attributedOrderIDs" : [
+          "m",
+          "c"
+        ],
+        "categoryCountedOrderIDs" : [
+          "a",
+          "b",
+          "c"
+        ],
+        "mergedOrder" : null
+      },
+      "input" : {
+        "merge" : null,
+        "orders" : [
+          {
+            "campaignNames" : [
+
+            ],
+            "cardlessDeductionAmount" : "0",
+            "cardlessSupplementAmount" : "0",
+            "categories" : [
+
+            ],
+            "chargedAmount" : "1000",
+            "currency" : "TWD",
+            "customer" : {
+              "initials" : "AM",
+              "name" : "Amy",
+              "tier" : "regular"
+            },
+            "dateEpochMillis" : 1776225600000,
+            "domesticShipping" : "0",
+            "feeEntries" : [
+
+            ],
+            "foreignDomesticShipping" : "0",
+            "id" : "a",
+            "internationalShipping" : "0",
+            "itemCost" : "0",
+            "items" : [
+
+            ],
+            "mergedSourceIDs" : [
+
+            ],
+            "notes" : "",
+            "orderSource" : "Shop",
+            "paymentMethod" : "Cash",
+            "paymentReceiptStatus" : "pending",
+            "photos" : [
+
+            ],
+            "reconciliationStatus" : "",
+            "status" : "merged"
+          },
+          {
+            "campaignNames" : [
+
+            ],
+            "cardlessDeductionAmount" : "0",
+            "cardlessSupplementAmount" : "0",
+            "categories" : [
+
+            ],
+            "chargedAmount" : "2000",
+            "currency" : "TWD",
+            "customer" : {
+              "initials" : "AM",
+              "name" : "Amy",
+              "tier" : "regular"
+            },
+            "dateEpochMillis" : 1776225600000,
+            "domesticShipping" : "0",
+            "feeEntries" : [
+
+            ],
+            "foreignDomesticShipping" : "0",
+            "id" : "b",
+            "internationalShipping" : "0",
+            "itemCost" : "0",
+            "items" : [
+
+            ],
+            "mergedSourceIDs" : [
+
+            ],
+            "notes" : "",
+            "orderSource" : "Shop",
+            "paymentMethod" : "Cash",
+            "paymentReceiptStatus" : "pending",
+            "photos" : [
+
+            ],
+            "reconciliationStatus" : "",
+            "status" : "merged"
+          },
+          {
+            "campaignNames" : [
+
+            ],
+            "cardlessDeductionAmount" : "0",
+            "cardlessSupplementAmount" : "0",
+            "categories" : [
+
+            ],
+            "chargedAmount" : "3000",
+            "currency" : "TWD",
+            "customer" : {
+              "initials" : "AM",
+              "name" : "Amy",
+              "tier" : "regular"
+            },
+            "dateEpochMillis" : 1776225600000,
+            "domesticShipping" : "0",
+            "feeEntries" : [
+
+            ],
+            "foreignDomesticShipping" : "0",
+            "id" : "m",
+            "internationalShipping" : "0",
+            "itemCost" : "0",
+            "items" : [
+
+            ],
+            "mergedSourceIDs" : [
+              "a",
+              "b"
+            ],
+            "notes" : "",
+            "orderSource" : "Shop",
+            "paymentMethod" : "Cash",
+            "paymentReceiptStatus" : "pending",
+            "photos" : [
+
+            ],
+            "reconciliationStatus" : "",
+            "status" : "confirmed"
+          },
+          {
+            "campaignNames" : [
+
+            ],
+            "cardlessDeductionAmount" : "0",
+            "cardlessSupplementAmount" : "0",
+            "categories" : [
+
+            ],
+            "chargedAmount" : "500",
+            "currency" : "TWD",
+            "customer" : {
+              "initials" : "AM",
+              "name" : "Amy",
+              "tier" : "regular"
+            },
+            "dateEpochMillis" : 1776225600000,
+            "domesticShipping" : "0",
+            "feeEntries" : [
+
+            ],
+            "foreignDomesticShipping" : "0",
+            "id" : "c",
+            "internationalShipping" : "0",
+            "itemCost" : "0",
+            "items" : [
+
+            ],
+            "mergedSourceIDs" : [
+
+            ],
+            "notes" : "",
+            "orderSource" : "Shop",
+            "paymentMethod" : "Cash",
+            "paymentReceiptStatus" : "pending",
+            "photos" : [
+
+            ],
+            "reconciliationStatus" : "",
+            "status" : "confirmed"
+          }
+        ]
+      },
+      "name" : "merged result with its sources"
+    },
+    {
+      "expected" : {
+        "attributedOrderIDs" : [
+          "m"
+        ],
+        "categoryCountedOrderIDs" : [
+          "a"
+        ],
+        "mergedOrder" : null
+      },
+      "input" : {
+        "merge" : null,
+        "orders" : [
+          {
+            "campaignNames" : [
+
+            ],
+            "cardlessDeductionAmount" : "0",
+            "cardlessSupplementAmount" : "0",
+            "categories" : [
+
+            ],
+            "chargedAmount" : "1000",
+            "currency" : "TWD",
+            "customer" : {
+              "initials" : "AM",
+              "name" : "Amy",
+              "tier" : "regular"
+            },
+            "dateEpochMillis" : 1776225600000,
+            "domesticShipping" : "0",
+            "feeEntries" : [
+
+            ],
+            "foreignDomesticShipping" : "0",
+            "id" : "a",
+            "internationalShipping" : "0",
+            "itemCost" : "0",
+            "items" : [
+
+            ],
+            "mergedSourceIDs" : [
+
+            ],
+            "notes" : "",
+            "orderSource" : "Shop",
+            "paymentMethod" : "Cash",
+            "paymentReceiptStatus" : "pending",
+            "photos" : [
+
+            ],
+            "reconciliationStatus" : "",
+            "status" : "confirmed"
+          },
+          {
+            "campaignNames" : [
+
+            ],
+            "cardlessDeductionAmount" : "0",
+            "cardlessSupplementAmount" : "0",
+            "categories" : [
+
+            ],
+            "chargedAmount" : "1000",
+            "currency" : "TWD",
+            "customer" : {
+              "initials" : "AM",
+              "name" : "Amy",
+              "tier" : "regular"
+            },
+            "dateEpochMillis" : 1776225600000,
+            "domesticShipping" : "0",
+            "feeEntries" : [
+
+            ],
+            "foreignDomesticShipping" : "0",
+            "id" : "m",
+            "internationalShipping" : "0",
+            "itemCost" : "0",
+            "items" : [
+
+            ],
+            "mergedSourceIDs" : [
+              "a"
+            ],
+            "notes" : "",
+            "orderSource" : "Shop",
+            "paymentMethod" : "Cash",
+            "paymentReceiptStatus" : "pending",
+            "photos" : [
+
+            ],
+            "reconciliationStatus" : "",
+            "status" : "confirmed"
+          }
+        ]
+      },
+      "name" : "source still confirmed is not counted twice"
+    },
+    {
+      "expected" : {
+        "attributedOrderIDs" : [
+
+        ],
+        "categoryCountedOrderIDs" : [
+          "a",
+          "b"
+        ],
+        "mergedOrder" : null
+      },
+      "input" : {
+        "merge" : null,
+        "orders" : [
+          {
+            "campaignNames" : [
+
+            ],
+            "cardlessDeductionAmount" : "0",
+            "cardlessSupplementAmount" : "0",
+            "categories" : [
+
+            ],
+            "chargedAmount" : "1000",
+            "currency" : "TWD",
+            "customer" : {
+              "initials" : "AM",
+              "name" : "Amy",
+              "tier" : "regular"
+            },
+            "dateEpochMillis" : 1776225600000,
+            "domesticShipping" : "0",
+            "feeEntries" : [
+
+            ],
+            "foreignDomesticShipping" : "0",
+            "id" : "a",
+            "internationalShipping" : "0",
+            "itemCost" : "0",
+            "items" : [
+
+            ],
+            "mergedSourceIDs" : [
+
+            ],
+            "notes" : "",
+            "orderSource" : "Shop",
+            "paymentMethod" : "Cash",
+            "paymentReceiptStatus" : "pending",
+            "photos" : [
+
+            ],
+            "reconciliationStatus" : "",
+            "status" : "merged"
+          },
+          {
+            "campaignNames" : [
+
+            ],
+            "cardlessDeductionAmount" : "0",
+            "cardlessSupplementAmount" : "0",
+            "categories" : [
+
+            ],
+            "chargedAmount" : "2000",
+            "currency" : "TWD",
+            "customer" : {
+              "initials" : "AM",
+              "name" : "Amy",
+              "tier" : "regular"
+            },
+            "dateEpochMillis" : 1776225600000,
+            "domesticShipping" : "0",
+            "feeEntries" : [
+
+            ],
+            "foreignDomesticShipping" : "0",
+            "id" : "b",
+            "internationalShipping" : "0",
+            "itemCost" : "0",
+            "items" : [
+
+            ],
+            "mergedSourceIDs" : [
+
+            ],
+            "notes" : "",
+            "orderSource" : "Shop",
+            "paymentMethod" : "Cash",
+            "paymentReceiptStatus" : "pending",
+            "photos" : [
+
+            ],
+            "reconciliationStatus" : "",
+            "status" : "merged"
+          },
+          {
+            "campaignNames" : [
+
+            ],
+            "cardlessDeductionAmount" : "0",
+            "cardlessSupplementAmount" : "0",
+            "categories" : [
+
+            ],
+            "chargedAmount" : "3000",
+            "currency" : "TWD",
+            "customer" : {
+              "initials" : "AM",
+              "name" : "Amy",
+              "tier" : "regular"
+            },
+            "dateEpochMillis" : 1776225600000,
+            "domesticShipping" : "0",
+            "feeEntries" : [
+
+            ],
+            "foreignDomesticShipping" : "0",
+            "id" : "m",
+            "internationalShipping" : "0",
+            "itemCost" : "0",
+            "items" : [
+
+            ],
+            "mergedSourceIDs" : [
+              "a",
+              "b"
+            ],
+            "notes" : "",
+            "orderSource" : "Shop",
+            "paymentMethod" : "Cash",
+            "paymentReceiptStatus" : "pending",
+            "photos" : [
+
+            ],
+            "reconciliationStatus" : "",
+            "status" : "cancelled"
+          }
+        ]
+      },
+      "name" : "cancelled merged result"
+    },
+    {
+      "expected" : {
+        "attributedOrderIDs" : [
+          "m"
+        ],
+        "categoryCountedOrderIDs" : [
+          "a",
+          "b"
+        ],
+        "mergedOrder" : {
+          "campaignNames" : [
+
+          ],
+          "cardlessDeductionAmount" : "0",
+          "cardlessSupplementAmount" : "0",
+          "categories" : [
+
+          ],
+          "chargedAmount" : "3000",
+          "currency" : "TWD",
+          "customer" : {
+            "initials" : "AM",
+            "name" : "Amy",
+            "tier" : "regular"
+          },
+          "dateEpochMillis" : 1776648600000,
+          "domesticShipping" : "60",
+          "feeEntries" : [
+            {
+              "calculation" : "rate",
+              "name" : "Fee",
+              "origin" : "other",
+              "rateBase" : "chargedAmount",
+              "rounding" : "unrounded",
+              "value" : "0.0367"
+            }
+          ],
+          "foreignDomesticShipping" : "0",
+          "id" : "m",
+          "internationalShipping" : "80.5",
+          "itemCost" : "1700",
+          "items" : [
+            {
+              "name" : "Tea",
+              "quantity" : 2,
+              "unitPrice" : "300"
+            },
+            {
+              "name" : "Cup",
+              "quantity" : 1,
+              "unitPrice" : "1100"
+            }
+          ],
+          "mergedSourceIDs" : [
+            "a",
+            "b"
+          ],
+          "notes" : "first\n----------\nsecond",
+          "orderSource" : "Shop",
+          "paymentMethod" : "Cash",
+          "paymentReceiptStatus" : "pending",
+          "photos" : [
+            "AQ==",
+            "Ag==",
+            "Aw=="
+          ],
+          "reconciliationStatus" : "",
+          "status" : "confirmed"
+        }
+      },
+      "input" : {
+        "merge" : {
+          "cardlessPaymentMethods" : [
+
+          ],
+          "nowEpochMillis" : 1776648600000,
+          "primaryID" : "a",
+          "resultID" : "m",
+          "secondaryID" : "b"
+        },
+        "orders" : [
+          {
+            "campaignNames" : [
+
+            ],
+            "cardlessDeductionAmount" : "0",
+            "cardlessSupplementAmount" : "0",
+            "categories" : [
+
+            ],
+            "chargedAmount" : "1000",
+            "currency" : "TWD",
+            "customer" : {
+              "initials" : "AM",
+              "name" : "Amy",
+              "tier" : "regular"
+            },
+            "dateEpochMillis" : 1776225600000,
+            "domesticShipping" : "60",
+            "feeEntries" : [
+              {
+                "calculation" : "rate",
+                "name" : "Fee",
+                "origin" : "other",
+                "rateBase" : "chargedAmount",
+                "rounding" : "unrounded",
+                "value" : "0.05"
+              }
+            ],
+            "foreignDomesticShipping" : "0",
+            "id" : "a",
+            "internationalShipping" : "0",
+            "itemCost" : "600",
+            "items" : [
+              {
+                "name" : "Tea",
+                "quantity" : 2,
+                "unitPrice" : "300"
+              }
+            ],
+            "mergedSourceIDs" : [
+
+            ],
+            "notes" : " first ",
+            "orderSource" : "Shop",
+            "paymentMethod" : "Cash",
+            "paymentReceiptStatus" : "pending",
+            "photos" : [
+              "AQ==",
+              "Ag=="
+            ],
+            "reconciliationStatus" : "",
+            "status" : "confirmed"
+          },
+          {
+            "campaignNames" : [
+
+            ],
+            "cardlessDeductionAmount" : "0",
+            "cardlessSupplementAmount" : "0",
+            "categories" : [
+
+            ],
+            "chargedAmount" : "2000",
+            "currency" : "TWD",
+            "customer" : {
+              "initials" : "AM",
+              "name" : "Amy",
+              "tier" : "regular"
+            },
+            "dateEpochMillis" : 1776225600000,
+            "domesticShipping" : "0",
+            "feeEntries" : [
+              {
+                "calculation" : "rate",
+                "name" : "Fee",
+                "origin" : "other",
+                "rateBase" : "chargedAmount",
+                "rounding" : "unrounded",
+                "value" : "0.03"
+              }
+            ],
+            "foreignDomesticShipping" : "0",
+            "id" : "b",
+            "internationalShipping" : "80.5",
+            "itemCost" : "1100",
+            "items" : [
+              {
+                "name" : "Cup",
+                "quantity" : 1,
+                "unitPrice" : "1100"
+              }
+            ],
+            "mergedSourceIDs" : [
+
+            ],
+            "notes" : "second\n",
+            "orderSource" : "Shop",
+            "paymentMethod" : "Cash",
+            "paymentReceiptStatus" : "pending",
+            "photos" : [
+              "Aw=="
+            ],
+            "reconciliationStatus" : "",
+            "status" : "confirmed"
+          }
+        ]
+      },
+      "name" : "both notes and photos in order"
+    },
+    {
+      "expected" : {
+        "attributedOrderIDs" : [
+          "m"
+        ],
+        "categoryCountedOrderIDs" : [
+          "a",
+          "b"
+        ],
+        "mergedOrder" : {
+          "campaignNames" : [
+
+          ],
+          "cardlessDeductionAmount" : "0",
+          "cardlessSupplementAmount" : "0",
+          "categories" : [
+
+          ],
+          "chargedAmount" : "3000",
+          "currency" : "TWD",
+          "customer" : {
+            "initials" : "AM",
+            "name" : "Amy",
+            "tier" : "regular"
+          },
+          "dateEpochMillis" : 1776648600000,
+          "domesticShipping" : "60",
+          "feeEntries" : [
+            {
+              "calculation" : "rate",
+              "name" : "Fee",
+              "origin" : "other",
+              "rateBase" : "chargedAmount",
+              "rounding" : "unrounded",
+              "value" : "0.0367"
+            }
+          ],
+          "foreignDomesticShipping" : "0",
+          "id" : "m",
+          "internationalShipping" : "80.5",
+          "itemCost" : "1700",
+          "items" : [
+            {
+              "name" : "Tea",
+              "quantity" : 2,
+              "unitPrice" : "300"
+            },
+            {
+              "name" : "Cup",
+              "quantity" : 1,
+              "unitPrice" : "1100"
+            }
+          ],
+          "mergedSourceIDs" : [
+            "a",
+            "b"
+          ],
+          "notes" : "first",
+          "orderSource" : "Shop",
+          "paymentMethod" : "Cash",
+          "paymentReceiptStatus" : "pending",
+          "photos" : [
+            "AQ==",
+            "Ag==",
+            "Aw=="
+          ],
+          "reconciliationStatus" : "",
+          "status" : "confirmed"
+        }
+      },
+      "input" : {
+        "merge" : {
+          "cardlessPaymentMethods" : [
+
+          ],
+          "nowEpochMillis" : 1776648600000,
+          "primaryID" : "a",
+          "resultID" : "m",
+          "secondaryID" : "b"
+        },
+        "orders" : [
+          {
+            "campaignNames" : [
+
+            ],
+            "cardlessDeductionAmount" : "0",
+            "cardlessSupplementAmount" : "0",
+            "categories" : [
+
+            ],
+            "chargedAmount" : "1000",
+            "currency" : "TWD",
+            "customer" : {
+              "initials" : "AM",
+              "name" : "Amy",
+              "tier" : "regular"
+            },
+            "dateEpochMillis" : 1776225600000,
+            "domesticShipping" : "60",
+            "feeEntries" : [
+              {
+                "calculation" : "rate",
+                "name" : "Fee",
+                "origin" : "other",
+                "rateBase" : "chargedAmount",
+                "rounding" : "unrounded",
+                "value" : "0.05"
+              }
+            ],
+            "foreignDomesticShipping" : "0",
+            "id" : "a",
+            "internationalShipping" : "0",
+            "itemCost" : "600",
+            "items" : [
+              {
+                "name" : "Tea",
+                "quantity" : 2,
+                "unitPrice" : "300"
+              }
+            ],
+            "mergedSourceIDs" : [
+
+            ],
+            "notes" : "first",
+            "orderSource" : "Shop",
+            "paymentMethod" : "Cash",
+            "paymentReceiptStatus" : "pending",
+            "photos" : [
+              "AQ==",
+              "Ag=="
+            ],
+            "reconciliationStatus" : "",
+            "status" : "confirmed"
+          },
+          {
+            "campaignNames" : [
+
+            ],
+            "cardlessDeductionAmount" : "0",
+            "cardlessSupplementAmount" : "0",
+            "categories" : [
+
+            ],
+            "chargedAmount" : "2000",
+            "currency" : "TWD",
+            "customer" : {
+              "initials" : "AM",
+              "name" : "Amy",
+              "tier" : "regular"
+            },
+            "dateEpochMillis" : 1776225600000,
+            "domesticShipping" : "0",
+            "feeEntries" : [
+              {
+                "calculation" : "rate",
+                "name" : "Fee",
+                "origin" : "other",
+                "rateBase" : "chargedAmount",
+                "rounding" : "unrounded",
+                "value" : "0.03"
+              }
+            ],
+            "foreignDomesticShipping" : "0",
+            "id" : "b",
+            "internationalShipping" : "80.5",
+            "itemCost" : "1100",
+            "items" : [
+              {
+                "name" : "Cup",
+                "quantity" : 1,
+                "unitPrice" : "1100"
+              }
+            ],
+            "mergedSourceIDs" : [
+
+            ],
+            "notes" : "  ",
+            "orderSource" : "Shop",
+            "paymentMethod" : "Cash",
+            "paymentReceiptStatus" : "pending",
+            "photos" : [
+              "Aw=="
+            ],
+            "reconciliationStatus" : "",
+            "status" : "confirmed"
+          }
+        ]
+      },
+      "name" : "only the primary has notes"
+    },
+    {
+      "expected" : {
+        "attributedOrderIDs" : [
+          "m"
+        ],
+        "categoryCountedOrderIDs" : [
+          "a",
+          "b"
+        ],
+        "mergedOrder" : {
+          "campaignNames" : [
+
+          ],
+          "cardlessDeductionAmount" : "0",
+          "cardlessSupplementAmount" : "0",
+          "categories" : [
+
+          ],
+          "chargedAmount" : "3000",
+          "currency" : "TWD",
+          "customer" : {
+            "initials" : "AM",
+            "name" : "Amy",
+            "tier" : "regular"
+          },
+          "dateEpochMillis" : 1776648600000,
+          "domesticShipping" : "60",
+          "feeEntries" : [
+            {
+              "calculation" : "rate",
+              "name" : "Fee",
+              "origin" : "other",
+              "rateBase" : "chargedAmount",
+              "rounding" : "unrounded",
+              "value" : "0.0367"
+            }
+          ],
+          "foreignDomesticShipping" : "0",
+          "id" : "m",
+          "internationalShipping" : "80.5",
+          "itemCost" : "1700",
+          "items" : [
+            {
+              "name" : "Tea",
+              "quantity" : 2,
+              "unitPrice" : "300"
+            },
+            {
+              "name" : "Cup",
+              "quantity" : 1,
+              "unitPrice" : "1100"
+            }
+          ],
+          "mergedSourceIDs" : [
+            "a",
+            "b"
+          ],
+          "notes" : "second",
+          "orderSource" : "Shop",
+          "paymentMethod" : "Cash",
+          "paymentReceiptStatus" : "pending",
+          "photos" : [
+            "AQ==",
+            "Ag==",
+            "Aw=="
+          ],
+          "reconciliationStatus" : "",
+          "status" : "confirmed"
+        }
+      },
+      "input" : {
+        "merge" : {
+          "cardlessPaymentMethods" : [
+
+          ],
+          "nowEpochMillis" : 1776648600000,
+          "primaryID" : "a",
+          "resultID" : "m",
+          "secondaryID" : "b"
+        },
+        "orders" : [
+          {
+            "campaignNames" : [
+
+            ],
+            "cardlessDeductionAmount" : "0",
+            "cardlessSupplementAmount" : "0",
+            "categories" : [
+
+            ],
+            "chargedAmount" : "1000",
+            "currency" : "TWD",
+            "customer" : {
+              "initials" : "AM",
+              "name" : "Amy",
+              "tier" : "regular"
+            },
+            "dateEpochMillis" : 1776225600000,
+            "domesticShipping" : "60",
+            "feeEntries" : [
+              {
+                "calculation" : "rate",
+                "name" : "Fee",
+                "origin" : "other",
+                "rateBase" : "chargedAmount",
+                "rounding" : "unrounded",
+                "value" : "0.05"
+              }
+            ],
+            "foreignDomesticShipping" : "0",
+            "id" : "a",
+            "internationalShipping" : "0",
+            "itemCost" : "600",
+            "items" : [
+              {
+                "name" : "Tea",
+                "quantity" : 2,
+                "unitPrice" : "300"
+              }
+            ],
+            "mergedSourceIDs" : [
+
+            ],
+            "notes" : "",
+            "orderSource" : "Shop",
+            "paymentMethod" : "Cash",
+            "paymentReceiptStatus" : "pending",
+            "photos" : [
+              "AQ==",
+              "Ag=="
+            ],
+            "reconciliationStatus" : "",
+            "status" : "confirmed"
+          },
+          {
+            "campaignNames" : [
+
+            ],
+            "cardlessDeductionAmount" : "0",
+            "cardlessSupplementAmount" : "0",
+            "categories" : [
+
+            ],
+            "chargedAmount" : "2000",
+            "currency" : "TWD",
+            "customer" : {
+              "initials" : "AM",
+              "name" : "Amy",
+              "tier" : "regular"
+            },
+            "dateEpochMillis" : 1776225600000,
+            "domesticShipping" : "0",
+            "feeEntries" : [
+              {
+                "calculation" : "rate",
+                "name" : "Fee",
+                "origin" : "other",
+                "rateBase" : "chargedAmount",
+                "rounding" : "unrounded",
+                "value" : "0.03"
+              }
+            ],
+            "foreignDomesticShipping" : "0",
+            "id" : "b",
+            "internationalShipping" : "80.5",
+            "itemCost" : "1100",
+            "items" : [
+              {
+                "name" : "Cup",
+                "quantity" : 1,
+                "unitPrice" : "1100"
+              }
+            ],
+            "mergedSourceIDs" : [
+
+            ],
+            "notes" : "second",
+            "orderSource" : "Shop",
+            "paymentMethod" : "Cash",
+            "paymentReceiptStatus" : "pending",
+            "photos" : [
+              "Aw=="
+            ],
+            "reconciliationStatus" : "",
+            "status" : "confirmed"
+          }
+        ]
+      },
+      "name" : "only the secondary has notes"
+    },
+    {
+      "expected" : {
+        "attributedOrderIDs" : [
+          "m"
+        ],
+        "categoryCountedOrderIDs" : [
+          "a",
+          "b"
+        ],
+        "mergedOrder" : {
+          "campaignNames" : [
+
+          ],
+          "cardlessDeductionAmount" : "0",
+          "cardlessSupplementAmount" : "0",
+          "categories" : [
+
+          ],
+          "chargedAmount" : "3000",
+          "currency" : "TWD",
+          "customer" : {
+            "initials" : "AM",
+            "name" : "Amy",
+            "tier" : "regular"
+          },
+          "dateEpochMillis" : 1776648600000,
+          "domesticShipping" : "60",
+          "feeEntries" : [
+            {
+              "calculation" : "rate",
+              "name" : "Fee",
+              "origin" : "other",
+              "rateBase" : "chargedAmount",
+              "rounding" : "unrounded",
+              "value" : "0.0367"
+            }
+          ],
+          "foreignDomesticShipping" : "0",
+          "id" : "m",
+          "internationalShipping" : "80.5",
+          "itemCost" : "1700",
+          "items" : [
+            {
+              "name" : "Tea",
+              "quantity" : 2,
+              "unitPrice" : "300"
+            },
+            {
+              "name" : "Cup",
+              "quantity" : 1,
+              "unitPrice" : "1100"
+            }
+          ],
+          "mergedSourceIDs" : [
+            "a",
+            "b"
+          ],
+          "notes" : "",
+          "orderSource" : "Shop",
+          "paymentMethod" : "Cash",
+          "paymentReceiptStatus" : "pending",
+          "photos" : [
+            "AQ==",
+            "Ag==",
+            "Aw=="
+          ],
+          "reconciliationStatus" : "",
+          "status" : "confirmed"
+        }
+      },
+      "input" : {
+        "merge" : {
+          "cardlessPaymentMethods" : [
+
+          ],
+          "nowEpochMillis" : 1776648600000,
+          "primaryID" : "a",
+          "resultID" : "m",
+          "secondaryID" : "b"
+        },
+        "orders" : [
+          {
+            "campaignNames" : [
+
+            ],
+            "cardlessDeductionAmount" : "0",
+            "cardlessSupplementAmount" : "0",
+            "categories" : [
+
+            ],
+            "chargedAmount" : "1000",
+            "currency" : "TWD",
+            "customer" : {
+              "initials" : "AM",
+              "name" : "Amy",
+              "tier" : "regular"
+            },
+            "dateEpochMillis" : 1776225600000,
+            "domesticShipping" : "60",
+            "feeEntries" : [
+              {
+                "calculation" : "rate",
+                "name" : "Fee",
+                "origin" : "other",
+                "rateBase" : "chargedAmount",
+                "rounding" : "unrounded",
+                "value" : "0.05"
+              }
+            ],
+            "foreignDomesticShipping" : "0",
+            "id" : "a",
+            "internationalShipping" : "0",
+            "itemCost" : "600",
+            "items" : [
+              {
+                "name" : "Tea",
+                "quantity" : 2,
+                "unitPrice" : "300"
+              }
+            ],
+            "mergedSourceIDs" : [
+
+            ],
+            "notes" : "",
+            "orderSource" : "Shop",
+            "paymentMethod" : "Cash",
+            "paymentReceiptStatus" : "pending",
+            "photos" : [
+              "AQ==",
+              "Ag=="
+            ],
+            "reconciliationStatus" : "",
+            "status" : "confirmed"
+          },
+          {
+            "campaignNames" : [
+
+            ],
+            "cardlessDeductionAmount" : "0",
+            "cardlessSupplementAmount" : "0",
+            "categories" : [
+
+            ],
+            "chargedAmount" : "2000",
+            "currency" : "TWD",
+            "customer" : {
+              "initials" : "AM",
+              "name" : "Amy",
+              "tier" : "regular"
+            },
+            "dateEpochMillis" : 1776225600000,
+            "domesticShipping" : "0",
+            "feeEntries" : [
+              {
+                "calculation" : "rate",
+                "name" : "Fee",
+                "origin" : "other",
+                "rateBase" : "chargedAmount",
+                "rounding" : "unrounded",
+                "value" : "0.03"
+              }
+            ],
+            "foreignDomesticShipping" : "0",
+            "id" : "b",
+            "internationalShipping" : "80.5",
+            "itemCost" : "1100",
+            "items" : [
+              {
+                "name" : "Cup",
+                "quantity" : 1,
+                "unitPrice" : "1100"
+              }
+            ],
+            "mergedSourceIDs" : [
+
+            ],
+            "notes" : "",
+            "orderSource" : "Shop",
+            "paymentMethod" : "Cash",
+            "paymentReceiptStatus" : "pending",
+            "photos" : [
+              "Aw=="
+            ],
+            "reconciliationStatus" : "",
+            "status" : "confirmed"
+          }
+        ]
+      },
+      "name" : "no notes"
+    },
+    {
+      "expected" : {
+        "attributedOrderIDs" : [
+          "m"
+        ],
+        "categoryCountedOrderIDs" : [
+          "a",
+          "b"
+        ],
+        "mergedOrder" : {
+          "campaignNames" : [
+            "Spring",
+            "Summer"
+          ],
+          "cardlessDeductionAmount" : "50",
+          "cardlessSupplementAmount" : "20",
+          "categories" : [
+            "Tea",
+            "Snacks",
+            "Cups"
+          ],
+          "chargedAmount" : "800",
+          "currency" : "TWD",
+          "customer" : {
+            "initials" : "AM",
+            "name" : "Amy",
+            "tier" : "regular"
+          },
+          "dateEpochMillis" : 1776648600000,
+          "domesticShipping" : "0",
+          "feeEntries" : [
+
+          ],
+          "foreignDomesticShipping" : "0",
+          "id" : "m",
+          "internationalShipping" : "0",
+          "itemCost" : "0",
+          "items" : [
+
+          ],
+          "mergedSourceIDs" : [
+            "a",
+            "b"
+          ],
+          "notes" : "",
+          "orderSource" : "Shop",
+          "paymentMethod" : "Installment",
+          "paymentReceiptStatus" : "pending",
+          "photos" : [
+
+          ],
+          "reconciliationStatus" : "Checked",
+          "status" : "confirmed"
+        }
+      },
+      "input" : {
+        "merge" : {
+          "cardlessPaymentMethods" : [
+            "Installment"
+          ],
+          "nowEpochMillis" : 1776648600000,
+          "primaryID" : "a",
+          "resultID" : "m",
+          "secondaryID" : "b"
+        },
+        "orders" : [
+          {
+            "campaignNames" : [
+              "Spring"
+            ],
+            "cardlessDeductionAmount" : "0",
+            "cardlessSupplementAmount" : "0",
+            "categories" : [
+              "Tea",
+              "Snacks"
+            ],
+            "chargedAmount" : "0",
+            "currency" : "TWD",
+            "customer" : {
+              "initials" : "AM",
+              "name" : "Amy",
+              "tier" : "regular"
+            },
+            "dateEpochMillis" : 1776225600000,
+            "domesticShipping" : "0",
+            "feeEntries" : [
+
+            ],
+            "foreignDomesticShipping" : "0",
+            "id" : "a",
+            "internationalShipping" : "0",
+            "itemCost" : "0",
+            "items" : [
+
+            ],
+            "mergedSourceIDs" : [
+
+            ],
+            "notes" : "",
+            "orderSource" : "Shop",
+            "paymentMethod" : "Card",
+            "paymentReceiptStatus" : "pending",
+            "photos" : [
+
+            ],
+            "reconciliationStatus" : "",
+            "status" : "confirmed"
+          },
+          {
+            "campaignNames" : [
+              "Spring",
+              "Summer"
+            ],
+            "cardlessDeductionAmount" : "50",
+            "cardlessSupplementAmount" : "20",
+            "categories" : [
+              "Snacks",
+              "Cups"
+            ],
+            "chargedAmount" : "800",
+            "currency" : "TWD",
+            "customer" : {
+              "initials" : "BO",
+              "name" : "Bob",
+              "tier" : "vip"
+            },
+            "dateEpochMillis" : 1776225600000,
+            "domesticShipping" : "0",
+            "feeEntries" : [
+
+            ],
+            "foreignDomesticShipping" : "0",
+            "id" : "b",
+            "internationalShipping" : "0",
+            "itemCost" : "0",
+            "items" : [
+
+            ],
+            "mergedSourceIDs" : [
+
+            ],
+            "notes" : "",
+            "orderSource" : "Shop",
+            "paymentMethod" : "Installment",
+            "paymentReceiptStatus" : "received",
+            "photos" : [
+
+            ],
+            "reconciliationStatus" : "Checked",
+            "status" : "arrived"
+          }
+        ]
+      },
+      "name" : "cardless secondary decides the payment method"
+    }
+  ],
+  "formatVersion" : 1,
+  "subject" : "revenue-attribution"
+}

@@ -131,6 +131,34 @@ struct ExchangeRateServiceTests {
         #expect(snapshot.rates == [.twd: Decimal(32.5), .jpy: Decimal(150)])
     }
 
+    // spectra-scenario: quote-pricing-formula / A rate received from the exchange rate service
+    /// 驗證匯率等於回應文字中的數值，不經過浮點數而多出尾數；以它換算 47,123 日圓剛好是 10,000 元
+    ///
+    /// - Throws: 連線、回應或服務端驗證失敗時丟出 API 錯誤；無法建立回應資料時丟出測試斷言錯誤
+    @Test
+    func fetchLatest_匯率有四位小數_等於回應文字的數值() async throws {
+        // Given
+        let responseJSON = #"{"result":"success","time_last_update_unix":1700000000,"base_code":"TWD","conversion_rates":{"TWD":1,"JPY":4.7123,"KRW":42.1537}}"#
+        let httpClient = MockHTTPClient()
+        httpClient.dataResult = .success(
+            try CurrencyMetadataServiceTestSupport.makeHTTPResponse(body: Data(responseJSON.utf8))
+        )
+        let service = Self.makeService(httpClient: httpClient, apiKey: "network-test-key")
+
+        // When
+        let snapshot = try await service.fetchLatest(.twd)
+
+        // Then
+        #expect(
+            snapshot.rates == [
+                .twd: 1,
+                .jpy: Decimal.literal("4.7123"),
+                .krw: Decimal.literal("42.1537"),
+            ]
+        )
+        #expect(snapshot.twdAmount(for: 47_123, in: .jpy) == 10_000)
+    }
+
     /// 驗證缺少必要回應欄位時分類為解碼錯誤，底層錯誤網域為 `NSCocoaErrorDomain`，且只送出一次請求
     ///
     /// - Throws: 未取得預期的解碼錯誤或無法建立回應資料時丟出測試斷言錯誤

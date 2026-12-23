@@ -47,7 +47,6 @@ struct OrderCalculationTests {
     /// 驗證含刷卡手續費與運費的訂單，運費計入總成本，刷卡手續費以國外刷卡支付金額 8,892 為基準算出 133.38，總成本 9,425.38、獲利 2,374.62
     ///
     /// - Note: 即規格「adaptive-layout」範例的訂單 BL-2604-018，詳情摘要顯示總收款 11,800、成本 9,425、獲利 +2,375
-    /// - Note: 毛利率約 0.201239，以上下界驗證，避免十進位除法最後一位的進位差異
     @Test
     func init_含刷卡手續費與運費_運費計入成本並以國外刷卡支付金額計費() {
         // Given
@@ -75,8 +74,7 @@ struct OrderCalculationTests {
         #expect(summary.fees == Decimal.literal("133.38"))
         #expect(summary.totalCost == Decimal.literal("9425.38"))
         #expect(summary.profit == Decimal.literal("2374.62"))
-        #expect(summary.margin > Decimal.literal("0.20123898"))
-        #expect(summary.margin < Decimal.literal("0.20123899"))
+        #expect(summary.margin == Decimal.literal("0.2012389831"))
     }
 
     /// 驗證平台手續費的小數部分無條件進位，手續費 30.03 進為 31，總成本與毛利隨之計算
@@ -157,7 +155,6 @@ struct OrderCalculationTests {
     @Test
     func init_含無卡補款與折抵_營收與毛利反映調整金額() {
         // Given
-        let expectedMargin = Decimal.literal("0.41747572815533980582524271844660194174")
         // 補款 500、折抵 200 後 `revenue` 應為 10,300，手續費仍按 `chargedAmount` 計算
         let order = LedgerOrder.fixture(
             id: "BL-CARDLESS-001",
@@ -192,7 +189,7 @@ struct OrderCalculationTests {
         #expect(summary.fees == 0)
         #expect(summary.totalCost == 6_000)
         #expect(summary.profit == 4_300)
-        #expect(summary.margin == expectedMargin)
+        #expect(summary.margin == Decimal.literal("0.4174757282"))
     }
 
     /// 驗證無卡折抵不影響收款基準的費用，費用仍以實付金額 10,000 計算為 150
@@ -538,6 +535,21 @@ struct OrderCalculationTests {
         // Then
         #expect(summary.profit == 400)
         #expect(summary.margin == Decimal.literal("0.4"))
+    }
+
+    // spectra-scenario: order-financial-formula / A margin with a non-terminating quotient
+    /// 驗證毛利率除不盡時捨入到小數十位，獲利 137、實收 1,290 得 0.1062015504
+    @Test
+    func init_毛利率除不盡_捨入到小數十位() {
+        // Given
+        let order = LedgerOrder.fixture(id: "BL-MARGIN-001", itemCost: 1_153, chargedAmount: 1_290)
+
+        // When
+        let summary = OrderSummary(order: order)
+
+        // Then
+        #expect(summary.profit == 137)
+        #expect(summary.margin == Decimal.literal("0.1062015504"))
     }
 
     /// 驗證由訂單建立時，商品成本、三種運費與逐筆費用的明細依訂單欄位與費用清單算出，與付款方式無關
