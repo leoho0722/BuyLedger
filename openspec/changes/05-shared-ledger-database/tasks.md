@@ -15,6 +15,9 @@ KMP 遷移第 5 個 change (Phase 2 第一段)。本 change 不接進 App、不�
 ## 2. 模組與 schema
 
 - [x] 2.1 [after: 1.1] (閘門通過後才切出工作分支) 依 design「schema 版本與遷移」建立 `:data` 模組 (依賴 `:core-model`、`:domain`，符合 `02` 的模組分層表與 `checkModuleLayers`)，version catalog 加 SQLDelight 2.x、各平台驅動與 `kotlinx-io` (版本以 Context7 查最新穩定版)，外掛放進 `build-logic` 的 classpath、`:data` 以 id 套用，設定 `verifyMigrations`、`schemaOutputDirectory` 與明確的 `sqlite-3-30-dialect` (先以 Context7 確認當時的清單仍以它為不高於 3.32 的最新一個)，不設 `deriveSchemaFromMigrations`；`build-logic` 加 `checkSchemaSnapshots` (快照恰好涵蓋每個版本，附單元測試) 並納入 `check`；`:bridge` 以 `implementation` 依賴 `:data`，不設 `HIDDEN` (`09` 起 Swift 要實作 `:data` 的寫回介面；公開 API 沒有提到的宣告本來就不匯出)，直接依賴的第三方套件仍設 `HIDDEN`；`build-logic` 的 `checkModuleLayers` 加一張第三方函式庫的歸屬表 (Koin 只在 `:bridge`，SQLDelight 與驅動只在 `:data`)，並加單元測試；CI 的 `shared-ios-tests` 加入 `linkDebugTestIosArm64`，讓 SQLite 驅動在實機架構的連結問題在 PR 就出現；`:data` 套用 `buyledger.parity-fixtures` (`repository-scenarios` 與 `dataset/` 的對應在產生檔案的 5.1、4.1 才加入，否則檢查會因為沒有檔案而失敗)，並依 design「寫入語意以 repository-scenarios fixture 鎖定」擴充外掛 (驗證與讀取分開、內嵌與主題清單分開、可指定 `shared/fixtures/dataset/`) 與 `:parity-support` 的可暫停版本；`:bridge` 註冊的 `Clock` 依 design「資料表與欄位」捨去到整毫秒。讓 spec「The shared database schema evolves only through verified migrations」的建置設定成立。驗證：`./gradlew :data:tasks --all` 列出遷移驗證任務；以只有一張暫時資料表的 `.sq` 逐一試四種錯誤：暫時的 `1.sqm` 引用不存在的欄位、`.sq` 用一個 `RETURNING` 子句 (這兩種在測試前失敗)、`.sq` 加欄位而不寫遷移、有 `1.sqm` 而沒有 `2.db`，`./gradlew :data:check` 每次都失敗，還原後成功；`checkModuleLayers` 與 `checkSwiftInterface` 通過 (介面摘要不變)；`ParityFixturesTest` 涵蓋「讀取的模組不影響剛好一個驗證模組的檢查」與「`dataset/` 有未登記的檔案時失敗」；註冊的 `Clock` 有測試確認 `now()` 沒有毫秒以下的部分。
+  - spectra-exclude: shared-ledger-database / A broken migration | 由建置工具擋下，已手動試驗，見紀錄 2.1
+  - spectra-exclude: shared-ledger-database / A schema change without a migration | 由建置工具擋下，已手動試驗，見紀錄 2.1
+  - spectra-exclude: shared-ledger-database / A query uses newer syntax | 由建置工具擋下，已手動試驗，見紀錄 2.1
 - [x] 2.2 [after: 2.1] (需要 2.1 建立的模組與 SQLDelight 設定) 依 design「資料表與欄位」與「遷移狀態表是鍵值表，清空只清帳本」在 `.sq` 寫資料表與查詢 (訂單與開團的清單查詢帶第二排序鍵)、資料列與值型別的對映、`MigrationMeta` 鍵值存取與 `clearLedgerTables()` (只開放給 `:migration` 的 opt-in)，提交第一版快照 `1.db`；依 design「資料庫由可關閉重開的 handle 擁有」寫 `DriverFactory` (各平台的子類別，外鍵與 WAL 開啟，另提供讀 `user_version` 的探測連線) 與 `DatabaseHandle` (`openExisting`、`create`、`close`、`quickCheck`)，資料存取一律經 handle 取得連線。讓 spec「The shared database represents every ledger record without loss」、「Orders reference reference data by name」、「Migration state is kept in key-value tables that survive clearing the ledger」與「One handle owns the database connection and can be closed and reopened」成立。驗證：Kotlin 測試把 `04` 的 `order-mutation` fixture 中每筆訂單寫入後讀回逐欄相等；引用不存在類別的訂單可寫入；刪除訂單後子資料表沒有殘留；金額為 `abc` 時回傳帶訂單編號的資料毀損錯誤；design 的 Implementation Contract「數值邊界」兩項成立；訂單與開團的查詢順序等於 `LedgerReadOrder` 與開團同一規則的排序結果；寫入失敗計數、完成標記與一筆 issue 後清空，帳本表為空、完成標記不在、失敗計數與 issue 仍在；design 的 Implementation Contract「資料庫 handle」列出的每個情境以真實檔案在 iOS 模擬器 target 執行 (關閉、改名、重建後的寫入落在新檔這一項用同一個資料存取實例)；`:data` 沒有刪除資料庫檔案的公開函式 (以介面摘要確認)；兩種 target 0 失敗。
 
 ## 3. 照片
@@ -24,6 +27,7 @@ KMP 遷移第 5 個 change (Phase 2 第一段)。本 change 不接進 App、不�
 ## 4. checksum
 
 - [x] 4.1 [after: 2.2] (需要資料表才能從資料庫讀出資料集) 依 design「資料集 checksum 的正規化序列化」實作 Kotlin 序列化 (實體鍵表、跳脫規則、捨去到整毫秒)、整體與分項 checksum、逐筆雜湊、控制總額、照片的日常與驗證模式，以及對照 SQLDelight 資料表欄位的鍵集合守門；建立 `shared/fixtures/dataset/` 的黃金向量 (空資料集、只有主檔、含照片雜湊的訂單、含正體中文名稱、含 tab 與 `/` 的備註、同一組資料以不同插入順序、兩種幣別的控制總額)，以依規格另外寫的腳本產生 (不進 repo)，主對話逐行檢查序列化內容符合規格後提交；`ParityFixtures` 加入 `dataset/` 的對應。讓 spec「The dataset checksum is the SHA-256 of a canonical serialization」、「The checksum computation reports per-record hashes and control totals」、「Photo hashes are checked against files in a daily mode and recomputed in a verification mode」與「Every implementation reproduces the golden vectors」的 Kotlin 部分成立。驗證：向量測試在兩種 target 0 失敗；改一筆訂單的金額只改變整體、訂單分項 checksum 與該列的逐筆雜湊；改照片檔的內容 (大小不變) 時驗證模式回報資料毀損、日常模式不回報；兩筆訂單的照片檔不在時一次回報兩筆，且其餘紀錄的逐筆雜湊仍有值。
+  - spectra-exclude: ledger-dataset-checksum / A note with a tab and a slash / entity key table | 欄位對照表，由兩端的鍵集合守門測試與黃金向量逐欄驗證
 - [x] 4.2 [after: 4.1] (需要 4.1 審定後的向量) Swift 測試目標：在 `apps/ios/BuyLedgerTests/Parity/` 以 Swift 實作同一套序列化 (直接讀 SwiftData record，時間經 `01` 的捨去轉換)，新增 `LedgerDatasetChecksumTests` 對每個黃金向量比對序列化、checksum、逐筆雜湊與控制總額；新增 `apps/ios/BuyLedgerTests/Guards/DatasetSerializationKeysTests.swift`，比對序列化的鍵集合等於 9 個 record 與內嵌值的儲存屬性 (`CurrencyMetadataRecord` 與商品項目的 `id` 以排除清單標明理由)。讓 spec「Serialized keys match the stored attributes」與「Every implementation reproduces the golden vectors」的 Swift 部分成立。驗證：兩個測試 0 失敗；變異驗證：暫時在 `OrderRecord` 加一個屬性，`DatasetSerializationKeysTests` 失敗並指出屬性名，還原後 `shasum` 一致。
 
 ## 5. repository 與寫入語意
@@ -36,6 +40,15 @@ KMP 遷移第 5 個 change (Phase 2 第一段)。本 change 不接進 App、不�
 ## 6. 文件、驗收與合併
 
 - [x] 6.1 [after: 4.2, 5.4] (文件描述完成後的結構與規則) 更新 `shared/README.md` (`:data` 結構、資料表一覽、`MigrationMeta` 的鍵清單、照片與 checksum 規則的摘要並指向規格) 與 `shared/CLAUDE.md` (硬規則：schema 變更同時改 `.sq`、新增 `.sqm` 並提交新版本的快照，已散佈的版本不改寫快照；複製或搬移資料庫檔時 `-wal`、`-shm` 一起處理；`.sq`、`.sqm` 只用 SQLite 3.32 以前的語法，dialect 不高於 `sqlite-3-30-dialect`，原生 `PRAGMA` 只寫在 `DatabaseHandle`；資料庫連線只由 `DatabaseHandle` 擁有，repository 不保存驅動，`create` 只給 `:migration`；金額欄位一律 TEXT 正規化字串；repository 不暴露 SQLDelight 型別；照片只以檔案路徑跨邊界；`MigrationMeta` 只用已列出的鍵；`:data` 不提供刪除資料庫檔案的操作；寫入語意或序列化改動須同 PR 重錄 `repository-scenarios` 或黃金向量)；`shared/fixtures/parity/README.md` 加入新主題；root `CLAUDE.md`「KMP 遷移期間」的合併條件依 `kmp-migration-governance`「Decisions made on the user's behalf are recorded for later review」(MODIFIED) 補上複查何時結束、可併入要先合併的 PR 的分支，並在檢查檔案樹的指令前加 `git fetch origin`。驗證：主對話內容審查。
+  - spectra-exclude: kmp-migration-governance / Reviewing the decisions of a change | 開發流程規則，沒有可執行的程式；四個欄位由審查逐項核對
+  - spectra-exclude: kmp-migration-governance / A decision that changes a financial formula | 開發流程規則，沒有可執行的程式
+  - spectra-exclude: kmp-migration-governance / A stacked pull request is ready to merge | 開發流程規則，沒有可執行的程式
+  - spectra-exclude: kmp-migration-governance / The feature branch gained content that a pull request does not contain | 開發流程規則，沒有可執行的程式
+  - spectra-exclude: kmp-migration-governance / No check has been reported yet | 開發流程規則，沒有可執行的程式
+  - spectra-exclude: kmp-migration-governance / A change that leaves a behavior incomplete | 開發流程規則，沒有可執行的程式
+  - spectra-exclude: kmp-migration-governance / A required fix rewrites a rule | 開發流程規則，沒有可執行的程式
+  - spectra-exclude: kmp-migration-governance / A pull request into main is ready to merge | 開發流程規則，沒有可執行的程式
+  - spectra-exclude: kmp-migration-governance / A second recheck still finds required fixes | 開發流程規則，沒有可執行的程式
 - [ ] 6.2 [after: 6.1] (驗收在文件完成後的最終狀態上跑) 主對話跑 `cd shared && ./gradlew check` 與 iOS 的 `ParityFixtureTests`、`LedgerDatasetChecksumTests`、`DatasetSerializationKeysTests`、`TestSuiteIntegrityTests`。驗證：全部 0 失敗且執行數大於 0。
 - [ ] 6.3 [after: 6.2] (審查完成且測試通過的 diff) 審查 (分工見 `01` tasks 開頭)，範圍為本 change 全部 diff，重點是每個 repository 操作與 Swift Service 的分支與回傳內容是否一一對應、照片臨界區的中斷與並行安全、handle 關閉後沒有人仍持有舊連線、序列化鍵表與規格一致。驗證：審查結果與取捨寫進紀錄。
 - [ ] 6.4 [after: 6.3] (審查修正後的最終 diff) 依 root `CLAUDE.md`「文件同步」逐列檢查 `git status --short`。驗證：紀錄逐列寫明結論。
@@ -84,3 +97,14 @@ KMP 遷移第 5 個 change (Phase 2 第一段)。本 change 不接進 App、不�
   - 執行時間 (資料庫在磁碟上，測試版的程式，量一次)：1,000 筆訂單的類別改名，Android host 0.30 秒、iOS 模擬器 0.74 秒；付款方式編輯 0.23 秒、0.88 秒；沒有訂單使用的名稱 0.01 秒以內。新增含 4 張 500 KB 照片的訂單 0.02 秒、0.03 秒，讀回照片路徑 2 毫秒以內。
 - **6.1 (2026-12-23)**：更新 `shared/README.md`、`shared/CLAUDE.md`、`shared/fixtures/parity/README.md`、root 與 iOS 的 `README.md`、root `CLAUDE.md` 的合併條件，以及 `.claude/rules/` 的 `ios-data-layer.md`、`ios-unit-tests.md`。
   - `shared/README.md`「修改資料表」的步驟以暫時的資料表與遷移檔走過一次：沒有快照時失敗，產生快照後通過，第 1 版的快照沒有改變；試驗的檔案已移除。
+- **6.3 審查 (2026-12-23)**：審查 `38b5bbe2..fb41e96e`，共 29 項發現，沒有被推翻的；必修 4 項，建議 25 項。
+  - 審查者：4 個 `opus-xhigh-reviewer` 分別看資料庫與照片、repository、iOS 測試與對照檔、建置與文件；`fable-arch-reviewer` 看架構；另外 4 個 `opus-xhigh-reviewer` 逐項驗證。都沒有參與實作。審查者環境裡的 `/code-review` 沒有回傳報告，由審查者自己逐檔審查。
+  - 必修，都已修正：
+    - 提交還沒寫進儲存裝置就刪照片，斷電後訂單會指向不存在的照片 (`decisions.md` 的 F5)。
+    - 11 個跨檔的 extension 違反 iOS 規範：情境與比對用的型別改成一個型別一個檔案。
+    - 巢狀型別的成員另開 extension 分區，改成寫在型別本體。
+    - `decisions.md` 有四項缺少證據或替代做法，已補上。
+  - 建議中改了程式的：開啟失敗時關閉探測用的連線；交出的暫存檔必須在暫存目錄 (F6)；提交後的清理不影響結果 (F7)；清理改成獨立的操作 (F2)；讀不懂的費用項目可以刪除 (E2)；改寫的引用用已存的寫法 (E7)；CI 加上遷移驗證與快照檢查 (B3)；對照檔的檢查涵蓋所有層級 (B4)；補上缺少的測試與一個對照案例。
+  - 建議中只改文件的：編號與名稱唯一是比 SwiftData 嚴格的規則 (S4)、同一批重複的新編號 (E10)、函式庫歸屬檢查的範圍 (B2)，以及 `README.md` 與 proposal 過時的描述。
+  - 留給後續 change 的 6 項已寫進暫存的 `06`、`07`、`09`，Android 的提交設定由 `14` 在模擬器驗證；升級失敗和檔案毀損分成兩種結果寫進 `shared/README.md`「修改資料表」。
+  - Swift 測試的檔案重整由 `sonnet-xhigh-implementer` 子代理進行，主對話逐行檢查；其餘修正由主對話撰寫。

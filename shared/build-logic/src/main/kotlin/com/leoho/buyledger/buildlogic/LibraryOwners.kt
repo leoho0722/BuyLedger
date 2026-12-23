@@ -3,7 +3,8 @@ package com.leoho.buyledger.buildlogic
 /**
  * 只有一個模組可以依賴的第三方函式庫
  *
- * 換掉這些函式庫時，影響才會限制在負責的模組
+ * 換掉這些函式庫時，影響才會限制在負責的模組。只檢查模組自己宣告的依賴，
+ * 隨負責的模組傳遞過來的函式庫不在檢查範圍
  */
 internal object LibraryOwners {
 

@@ -17,7 +17,7 @@ import kotlinx.io.files.SystemFileSystem
  * 一個照片目錄的檔案，以內容的雜湊命名，相同的照片只存一份
  *
  * 檔案和資料庫的列不在同一個交易，所以一律先放檔案再寫列、先提交列再刪檔案：
- * 中途停止只會留下沒有人引用的檔案，由 [cleanUp] 清掉，不會有列指向不存在的檔案。
+ * 中途停止或斷電只會留下沒有人引用的檔案，由 [cleanUp] 清掉，不會有列指向不存在的檔案。
  * 只在 [com.leoho.buyledger.shared.data.DatabaseHandle] 的一次操作內使用，放檔案到刪檔案之間才不會插入其他寫入
  */
 internal class PhotoFiles(
@@ -36,18 +36,29 @@ internal class PhotoFiles(
      *
      * @param verifiesExisting 已有相同雜湊的檔案時重算它的雜湊，內容毀損就以暫存檔取代；`false` 時只比對大小
      */
-    fun adopt(stagingPath: Path, verifiesExisting: Boolean): PhotoRef {
-        val placement = place(stagingPath, verifiesExisting)
-        if (!placement.isMoved) deleteQuietly(stagingPath)
+    fun adopt(staged: PhotoInput.Staged, verifiesExisting: Boolean): PhotoRef {
+        val placement = place(stagingPath(staged), verifiesExisting)
+        if (!placement.isMoved) {
+            deleteQuietly(placement.stagingPath)
+            return placement.photo
+        }
+        try {
+            synchronizeToStorage(directory)
+        } catch (error: Exception) {
+            undo(placement)
+            throw error
+        }
         return placement.photo
     }
 
     /** 以暫存檔補回遺失或毀損的照片；暫存檔的內容不是 [sha256] 時失敗，不動既有的檔案 */
-    fun restore(sha256: String, stagingPath: Path) {
+    fun restore(sha256: String, staged: PhotoInput.Staged) {
+        val stagingPath = stagingPath(staged)
         if (readPhoto(stagingPath).sha256 != sha256) {
             throw PersistenceFailureException(PersistenceFailure.PhotoContentMismatch(sha256))
         }
         move(stagingPath, path(sha256))
+        synchronizeToStorage(directory)
     }
 
     /** 一筆訂單的照片檔；有任何一張不在或大小不符時失敗，不回傳其餘的照片 */
@@ -60,12 +71,15 @@ internal class PhotoFiles(
      * 寫入會改變照片的列，並讓照片檔保持一致
      *
      * @param photosByOrder 每筆要改變照片的訂單，以及它之後的照片；刪除訂單時是空清單
+     * @param unusedPhotos 這次交出但不會用到的照片，寫入成功後刪除其中的暫存檔
      * @param writeRows 在一個交易內寫入列，參數是各訂單照片的雜湊與大小
      */
     fun <T> write(
         photosByOrder: Map<String, List<PhotoInput>>,
+        unusedPhotos: List<PhotoInput> = emptyList(),
         writeRows: (Map<String, List<PhotoRef>>) -> T,
     ): T {
+        val unusedStagingPaths = unusedPhotos.filterIsInstance<PhotoInput.Staged>().map(::stagingPath)
         val previousHashes = photosByOrder.keys
             .flatMap { orderId -> queries.selectPhotosOf(orderId).executeAsList() }
             .map { it.sha256 }
@@ -79,23 +93,20 @@ internal class PhotoFiles(
                 inputs.map { input ->
                     when (input) {
                         is PhotoInput.Stored -> storedPhotos.getValue(input.sha256)
-                        is PhotoInput.Staged -> place(Path(input.path)).also(placements::add).photo
+                        is PhotoInput.Staged -> place(stagingPath(input)).also(placements::add).photo
                     }
                 }
             }
+            if (placements.any { it.isMoved }) synchronizeToStorage(directory)
             database.transactionWithResult { writeRows(photos) }
         } catch (error: Throwable) {
             placements.asReversed().forEach(::undo)
             throw error
         }
-        placements.filterNot { it.isMoved }.forEach { deleteQuietly(it.stagingPath) }
-        deleteUnreferenced(previousHashes)
+        // 列已經提交，之後的清理不可以讓這次寫入失敗
+        (placements.filterNot { it.isMoved }.map { it.stagingPath } + unusedStagingPaths).forEach(::deleteQuietly)
+        previousHashes.distinct().filter(::isUnreferenced).forEach { deleteQuietly(path(it)) }
         return result
-    }
-
-    /** 刪除 [photos] 中還留在原處的暫存檔；寫入成功後呼叫，沒有用到的照片才不會留下檔案 */
-    fun discardStaged(photos: List<PhotoInput>) {
-        photos.filterIsInstance<PhotoInput.Staged>().forEach { deleteQuietly(Path(it.path)) }
     }
 
     /**
@@ -124,11 +135,18 @@ internal class PhotoFiles(
             .forEach(::deleteQuietly)
     }
 
-    /** 刪除 [hashes] 中已經沒有列引用的照片；引用在交易提交之後才查，其他訂單仍在用的不會刪掉 */
-    private fun deleteUnreferenced(hashes: List<String>) {
-        hashes.distinct()
-            .filter { hashPattern.matches(it) && queries.countPhotoReferences(it).executeAsOne() == 0L }
-            .forEach { deleteQuietly(path(it)) }
+    /** 確定沒有列引用 [sha256]；查不到時當作仍有引用，檔案留給 [cleanUp] */
+    private fun isUnreferenced(sha256: String): Boolean = try {
+        hashPattern.matches(sha256) && queries.countPhotoReferences(sha256).executeAsOne() == 0L
+    } catch (_: Exception) {
+        false
+    }
+
+    /** 暫存檔的路徑；不是直接放在暫存目錄的檔案時失敗，交出已保存的照片時才不會刪掉正本 */
+    private fun stagingPath(staged: PhotoInput.Staged): Path {
+        val path = Path(staged.path)
+        require(path.parent == stagingDirectory) { "照片的暫存檔不在暫存目錄" }
+        return path
     }
 
     /** 沿用的照片；檔案不在或大小和紀錄不符時失敗 */

@@ -87,6 +87,9 @@ INSERT INTO ReconciliationStatus(name) VALUES (?);
 deleteReconciliationStatus:
 DELETE FROM ReconciliationStatus WHERE name = ?;
 
+selectFeeItemNames:
+SELECT name FROM FeeItem ORDER BY name;
+
 selectFeeItems:
 SELECT * FROM FeeItem ORDER BY name;
 

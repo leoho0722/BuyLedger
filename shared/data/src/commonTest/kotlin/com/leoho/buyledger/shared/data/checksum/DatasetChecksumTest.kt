@@ -156,7 +156,7 @@ class DatasetChecksumTest {
     }
 
     @Test
-    fun compute_照片檔的大小不符_只比對大小也回報毀損() = runTest {
+    fun compute_照片檔的大小不符_兩種檢查都回報毀損() = runTest {
         // Given
         handle.create(ledger.location)
         val photo = savePhoto("photo A")
@@ -164,10 +164,11 @@ class DatasetChecksumTest {
         writeFile(path(photo), "photo".encodeToByteArray())
 
         // When
-        val report = report(PhotoCheck.SIZE)
+        val corruptedPhotos = PhotoCheck.entries.map { report(it).corruptedPhotos }
 
         // Then
-        assertEquals(listOf(PersistenceFailure.PhotoCorruption("A0001", photo.sha256)), report.corruptedPhotos)
+        val expected = listOf(PersistenceFailure.PhotoCorruption("A0001", photo.sha256))
+        assertEquals(PhotoCheck.entries.map { expected }, corruptedPhotos)
     }
 
     // spectra-scenario: ledger-dataset-checksum / Two missing photo files
@@ -208,13 +209,11 @@ class DatasetChecksumTest {
         SystemFileSystem.delete(Path(path(photo)))
 
         // When
-        val report = report(PhotoCheck.SIZE)
+        val corruptedPhotos = PhotoCheck.entries.map { report(it).corruptedPhotos }
 
         // Then
-        assertEquals(
-            listOf("A1", "A2").map { PersistenceFailure.PhotoCorruption(it, photo.sha256) },
-            report.corruptedPhotos,
-        )
+        val expected = listOf("A1", "A2").map { PersistenceFailure.PhotoCorruption(it, photo.sha256) }
+        assertEquals(PhotoCheck.entries.map { expected }, corruptedPhotos)
     }
 
     // endregion

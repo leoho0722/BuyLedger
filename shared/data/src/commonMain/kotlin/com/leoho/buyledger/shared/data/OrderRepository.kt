@@ -31,7 +31,8 @@ public class OrderRepository(private val handle: DatabaseHandle) {
         handle.writePhotos { database, photoFiles ->
             val records = OrderRecords(database)
             val newPhotos = inputs.filterNot { records.exists(it.order.id) }.associate { it.order.id to it.photos }
-            photoFiles.write(newPhotos) { photos ->
+            val unusedPhotos = inputs.flatMap { it.photos } - newPhotos.values.flatten().toSet()
+            photoFiles.write(newPhotos, unusedPhotos) { photos ->
                 inputs.map { it.order }.forEach { order ->
                     if (records.exists(order.id)) {
                         records.update(order)
@@ -40,7 +41,6 @@ public class OrderRepository(private val handle: DatabaseHandle) {
                     }
                 }
             }
-            photoFiles.discardStaged(inputs.flatMap { it.photos })
         }
 
     /** 新增或更新一筆訂單，並以傳入的照片取代原本的照片 */

@@ -32,7 +32,8 @@ import com.leoho.buyledger.shared.domain.violation
 /**
  * 主檔的寫入，以及訂單與訂單來源的連帶更新；只在 [com.leoho.buyledger.shared.data.DatabaseHandle] 的一個交易內使用
  *
- * 名稱以 [nameKey] 比對，不看 Unicode 寫法。被業務規則拒絕時回傳原因，回傳前沒有寫入任何資料
+ * 名稱以 [nameKey] 比對，不看 Unicode 寫法；主檔已有同一個名稱時保留它的寫法，改寫的引用也用這個寫法。
+ * 被業務規則拒絕時回傳原因，回傳前沒有寫入任何資料
  */
 internal class LookupEditor(database: LedgerDatabase, private val collator: NameCollator) {
 
@@ -63,9 +64,10 @@ internal class LookupEditor(database: LedgerDatabase, private val collator: Name
 
     /** 改名並更新訂單；已有 [newName] 時併入它 */
     fun renameItem(kind: LookupKind, oldName: String, newName: String) {
+        val writtenName = storedNames(kind, newName).firstOrNull() ?: newName
         deleteNames(kind, oldName)
-        insertIfAbsent(kind, newName)
-        renameInOrders(kind, oldName, newName)
+        insertIfAbsent(kind, writtenName)
+        renameInOrders(kind, oldName, writtenName)
     }
 
     /**
@@ -74,19 +76,20 @@ internal class LookupEditor(database: LedgerDatabase, private val collator: Name
      * @return 更新後的訂單，不含照片
      */
     fun editPaymentMethod(oldName: String, newName: String, flags: PaymentMethodFlags): List<LedgerOrder> {
+        val writtenName = storedNames(LookupKind.PAYMENT_METHOD, newName).firstOrNull() ?: newName
         if (!isSameName(oldName, newName)) {
             deleteNames(LookupKind.PAYMENT_METHOD, oldName)
-            rewriteOrderSources { it.renamingPaymentMethod(oldName, newName) }
+            rewriteOrderSources { it.renamingPaymentMethod(oldName, writtenName) }
         }
-        savePaymentMethod(newName, flags)
+        savePaymentMethod(writtenName, flags)
         return orders.rewrite(orders.idsReferencing(LookupKind.PAYMENT_METHOD, oldName)) {
-            it.copy(paymentMethod = newName).applyingPaymentMethodFlags(flags)
+            it.copy(paymentMethod = writtenName).applyingPaymentMethodFlags(flags)
         }
     }
 
     /** 新增費用項目，已有相同名稱時拒絕；[feeItem] 已去掉名稱的頭尾空白並通過檢查 */
     fun addFeeItem(feeItem: FeeItemInfo): FeeItemWriteOutcome {
-        if (lookups.fetchFeeItems().any { isSameName(it.name, feeItem.name) }) {
+        if (storedFeeItemNames(feeItem.name).isNotEmpty()) {
             return FeeItemWriteOutcome.Rejected(FeeItemRejection.NameAlreadyUsed)
         }
         lookups.insert(feeItem)
@@ -134,9 +137,10 @@ internal class LookupEditor(database: LedgerDatabase, private val collator: Name
             if (onCollision == FeeItemCollisionPolicy.MERGE_USING_EDITED) overwriteFeeItem(edited)
         }
 
-        rewriteOrderSources { it.renamingFeeItem(originalName, edited.name) }
+        val writtenName = existing?.name ?: edited.name
+        rewriteOrderSources { it.renamingFeeItem(originalName, writtenName) }
         val affectedOrders = orders.rewrite(orders.idsWithFee(originalName)) {
-            it.renamingFeeItem(originalName, edited.name)
+            it.renamingFeeItem(originalName, writtenName)
         }
         return FeeItemWriteOutcome.Written(catalog(), affectedOrders)
     }
@@ -149,17 +153,18 @@ internal class LookupEditor(database: LedgerDatabase, private val collator: Name
     ): OrderSourceWriteOutcome {
         rejection(edited)?.let { return it }
 
+        val existing = findOrderSource(edited.name)
+        val writtenName = existing?.name ?: edited.name
         val isRenamed = !isSameName(edited.name, originalName)
-        val existing = if (isRenamed) findOrderSource(edited.name) else null
         val written = when {
-            existing == null -> edited
+            existing == null || !isRenamed -> edited
             onCollision == OrderSourceCollisionPolicy.REFUSE ->
                 return OrderSourceWriteOutcome.Rejected(OrderSourceRejection.NameAlreadyUsed)
             else -> existing.merging(edited).also { merged -> rejection(merged)?.let { return it } }
         }
         deleteNames(LookupKind.ORDER_SOURCE, originalName)
-        saveOrderSource(written)
-        if (isRenamed) renameInOrders(LookupKind.ORDER_SOURCE, originalName, edited.name)
+        saveOrderSource(written.copy(name = writtenName))
+        if (isRenamed) renameInOrders(LookupKind.ORDER_SOURCE, originalName, writtenName)
         return OrderSourceWriteOutcome.Written(catalog())
     }
 
@@ -172,6 +177,7 @@ internal class LookupEditor(database: LedgerDatabase, private val collator: Name
         val paymentMethodName = addition.name.trimmedWhitespace()
         if (paymentMethodName.isEmpty()) return
         insertIfAbsent(LookupKind.PAYMENT_METHOD, paymentMethodName, addition.flags)
+        val writtenName = storedNames(LookupKind.PAYMENT_METHOD, paymentMethodName).first()
 
         val sourceName = orderSourceName.trimmedWhitespace()
         if (sourceName.isEmpty()) return
@@ -180,7 +186,7 @@ internal class LookupEditor(database: LedgerDatabase, private val collator: Name
         saveOrderSource(
             source.copy(
                 acceptedPaymentMethods = source.acceptedPaymentMethods +
-                    AcceptedPaymentMethod(paymentMethodName, fees = emptyList()),
+                    AcceptedPaymentMethod(writtenName, fees = emptyList()),
             ),
         )
     }
@@ -209,7 +215,7 @@ internal class LookupEditor(database: LedgerDatabase, private val collator: Name
 
     /** 新增費用項目，已存在時更新名稱以外的設定 */
     private fun overwriteFeeItem(feeItem: FeeItemInfo) {
-        val storedName = lookups.fetchFeeItems().map { it.name }.firstOrNull { isSameName(it, feeItem.name) }
+        val storedName = storedFeeItemNames(feeItem.name).firstOrNull()
         storedName?.let(lookups::deleteFeeItem)
         lookups.insert(feeItem.copy(name = storedName ?: feeItem.name))
     }
@@ -228,8 +234,11 @@ internal class LookupEditor(database: LedgerDatabase, private val collator: Name
     }
 
     private fun deleteFeeItems(name: String) {
-        lookups.fetchFeeItems().map { it.name }.filter { isSameName(it, name) }.forEach(lookups::deleteFeeItem)
+        storedFeeItemNames(name).forEach(lookups::deleteFeeItem)
     }
+
+    private fun storedFeeItemNames(name: String): List<String> =
+        lookups.fetchFeeItemNames().filter { isSameName(it, name) }
 
     /** 和 [name] 是同一個名稱的主檔，回傳保存的寫法 */
     private fun storedNames(kind: LookupKind, name: String): List<String> =

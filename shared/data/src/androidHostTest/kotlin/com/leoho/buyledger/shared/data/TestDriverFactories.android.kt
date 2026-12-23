@@ -16,6 +16,7 @@ private class JdbcDriverFactory(private val url: (LedgerStorageLocation) -> Stri
     private val properties = Properties().apply {
         put("foreign_keys", "true")
         put("journal_mode", "WAL")
+        put("synchronous", "FULL")
     }
 
     override fun readSchemaVersion(location: LedgerStorageLocation): Long {

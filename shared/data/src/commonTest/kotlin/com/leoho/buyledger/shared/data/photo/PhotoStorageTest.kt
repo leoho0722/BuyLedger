@@ -4,7 +4,10 @@ package com.leoho.buyledger.shared.data.photo
 
 import com.leoho.buyledger.shared.coremodel.PhotoRef
 import com.leoho.buyledger.shared.data.DatabaseHandle
+import com.leoho.buyledger.shared.data.DriverFactory
+import com.leoho.buyledger.shared.data.FailingQueryDriver
 import com.leoho.buyledger.shared.data.LedgerLifecycleApi
+import com.leoho.buyledger.shared.data.LedgerStorageLocation
 import com.leoho.buyledger.shared.data.OpenDatabaseResult
 import com.leoho.buyledger.shared.data.PersistenceFailure
 import com.leoho.buyledger.shared.data.PersistenceFailureException
@@ -159,6 +162,56 @@ class PhotoStorageTest {
         assertEquals(emptyList(), photoFiles())
         assertEquals(listOf("1"), stagingFiles())
         assertEquals(emptyList(), orderIds())
+    }
+
+    // spectra-scenario: shared-ledger-database / A stored photo is handed over as a staging file
+    @Test
+    fun write_交出的暫存檔其實是已保存的照片_失敗且照片仍在() = runTest {
+        // Given
+        handle.create(ledger.location)
+        save("A1", stage("1", photoA)).valueOrFail()
+        val stored = PhotoInput.Staged(photoPath(photoA))
+
+        // When
+        val failures = listOf(
+            save("A2", stage("2", photoB), stored),
+            store.adopt(stored.path, verifiesExisting = false),
+            store.restore(sha256(photoA), stored.path),
+        ).map { it.failureOrFail() }
+
+        // Then
+        assertTrue(failures.all { it is PersistenceFailure.SaveFailed }, "$failures")
+        assertEquals(listOf("A1"), orderIds())
+        assertEquals(listOf(sha256(photoA)), photoFiles())
+        assertEquals(listOf("2"), stagingFiles())
+    }
+
+    // spectra-scenario: shared-ledger-database / Checking references fails after the commit
+    @Test
+    fun write_提交後查不到照片的引用_仍然成功並留下檔案() = runTest {
+        // Given
+        lateinit var driver: FailingQueryDriver
+        val factory = object : DriverFactory() {
+            private val base = fileDriverFactory()
+
+            override fun readSchemaVersion(location: LedgerStorageLocation) = base.readSchemaVersion(location)
+
+            override fun open(location: LedgerStorageLocation) = FailingQueryDriver(base.open(location)).also { driver = it }
+        }
+        val handle = DatabaseHandle(factory, clock, Dispatchers.Default)
+        handle.create(ledger.location)
+        save("A1", stage("1", photoA), on = handle).valueOrFail()
+
+        // When
+        driver.failingSql = "SELECT count(*) FROM OrderPhoto"
+        val result = save("A1", stage("2", photoB), on = handle)
+
+        // Then
+        assertEquals(PersistenceResult.Success(Unit), result)
+        assertEquals(1, driver.failureCount)
+        assertEquals(listOf(sha256(photoB)), readPhotos("A1", on = handle).valueOrFail().map { it.sha256 })
+        assertEquals(listOf(photoA, photoB).map(::sha256).sorted(), photoFiles())
+        handle.close()
     }
 
     // endregion
@@ -361,40 +414,38 @@ class PhotoStorageTest {
 
     // spectra-scenario: shared-ledger-database / Interruption between the file and the rows
     @Test
-    fun openExisting_沒有訂單使用的檔案放了8天_清掉且保留使用中的照片() = runTest {
+    fun cleanUpPhotos_沒有訂單使用的檔案放了8天_清掉且保留使用中的照片() = runTest {
         // Given
         handle.create(ledger.location)
         save("A1", stage("1", photoA)).valueOrFail()
         store.adopt(stage("2", photoB).path, verifiesExisting = false).valueOrFail()
         stage("3", photoB)
         writeFile("${ledger.location.photosDirectory}/other.txt", photoB)
-        handle.close()
         now += 8.days
 
         // When
-        handle.openExisting(ledger.location)
+        val result = handle.cleanUpPhotos()
 
         // Then
+        assertEquals(PersistenceResult.Success(Unit), result)
         assertEquals(listOf(sha256(photoA), "other.txt").sorted(), photoFiles())
         assertEquals(emptyList(), stagingFiles())
         assertEquals(1, readPhotos("A1").valueOrFail().size)
     }
 
     @Test
-    fun openExisting_還沒超過保留的時間_不清理() = runTest {
+    fun cleanUpPhotos_還沒超過保留的時間_不清理() = runTest {
         // Given
         handle.create(ledger.location)
         store.adopt(stage("1", photoA).path, verifiesExisting = false).valueOrFail()
         stage("2", photoB)
-        handle.close()
 
         // When
         now += 23.hours
-        handle.openExisting(ledger.location)
+        handle.cleanUpPhotos().valueOrFail()
         val stagingFilesBeforeOneDay = stagingFiles()
-        handle.close()
         now += 6.days
-        handle.openExisting(ledger.location)
+        handle.cleanUpPhotos().valueOrFail()
 
         // Then
         assertEquals(listOf("2"), stagingFilesBeforeOneDay)
@@ -402,8 +453,9 @@ class PhotoStorageTest {
         assertEquals(listOf(sha256(photoA)), photoFiles())
     }
 
+    /** 匯入中斷後重新開啟時，已放好的照片要留給下一次匯入沿用 */
     @Test
-    fun openExisting_匯入還沒完成_不清理() = runTest {
+    fun openExisting_沒有訂單使用的檔案放了8天_不清理() = runTest {
         // Given
         handle.create(ledger.location)
         store.adopt(stage("1", photoA).path, verifiesExisting = false).valueOrFail()
@@ -412,16 +464,33 @@ class PhotoStorageTest {
         now += 8.days
 
         // When
-        handle.openExisting(ledger.location, isImportInProgress = true)
+        handle.openExisting(ledger.location)
 
         // Then
         assertEquals(listOf(sha256(photoA)), photoFiles())
         assertEquals(listOf("2"), stagingFiles())
     }
 
+    /** 備份可能不含照片目錄，還原後平台要有地方放暫存檔 */
+    @Test
+    fun openExisting_照片目錄不在_重新建立暫存目錄() = runTest {
+        // Given
+        handle.create(ledger.location)
+        handle.close()
+        SystemFileSystem.delete(Path(ledger.location.photoStagingDirectory))
+        SystemFileSystem.delete(Path(ledger.location.photosDirectory))
+
+        // When
+        val result = handle.openExisting(ledger.location)
+
+        // Then
+        assertEquals(OpenDatabaseResult.Opened, result)
+        assertTrue(fileExists(ledger.location.photoStagingDirectory))
+    }
+
     // spectra-scenario: shared-ledger-database / Cleanup does not race a write
     @Test
-    fun openExisting_寫入放好照片但還沒提交_等寫入完成才清理() = runTest {
+    fun cleanUpPhotos_寫入放好照片但還沒提交_等寫入完成才清理() = runTest {
         // Given
         val handle = DatabaseHandle(fileDriverFactory(), clock, StandardTestDispatcher(testScheduler))
         handle.create(ledger.location)
@@ -429,7 +498,7 @@ class PhotoStorageTest {
         val canContinue = CompletableDeferred<Unit>()
         val saving = async {
             handle.writePhotos { database, photos ->
-                val photo = photos.adopt(Path(staged.path), verifiesExisting = false)
+                val photo = photos.adopt(staged, verifiesExisting = false)
                 canContinue.await()
                 database.transaction { OrderRecords(database).insert(makeOrder("A1").copy(photos = listOf(photo))) }
             }
@@ -438,18 +507,15 @@ class PhotoStorageTest {
         now += 8.days
 
         // When
-        val reopening = async {
-            handle.close()
-            handle.openExisting(ledger.location)
-        }
+        val cleaning = async { handle.cleanUpPhotos() }
         runCurrent()
-        val isReopenedEarly = reopening.isCompleted
+        val isCleanedEarly = cleaning.isCompleted
         canContinue.complete(Unit)
 
         // Then
         saving.await().valueOrFail()
-        assertFalse(isReopenedEarly)
-        assertEquals(OpenDatabaseResult.Opened, reopening.await())
+        assertFalse(isCleanedEarly)
+        assertEquals(PersistenceResult.Success(Unit), cleaning.await())
         assertEquals(listOf(sha256(photoA)), readPhotos("A1", on = handle).valueOrFail().map { it.sha256 })
         handle.close()
     }

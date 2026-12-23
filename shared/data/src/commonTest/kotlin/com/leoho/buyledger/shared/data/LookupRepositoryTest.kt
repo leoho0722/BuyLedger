@@ -83,6 +83,21 @@ class LookupRepositoryTest {
         assertEquals(listOf("A"), ledger.lookups.fetchCatalog().catalog.categories)
     }
 
+    @Test
+    fun removeFeeItem_項目的內容讀不懂_仍然刪得掉() = runTest {
+        // Given
+        val ledger = makeMemoryLedger()
+        ledger.insert(makeCatalog("A"))
+        ledger.execute("UPDATE FeeItem SET calculation = 'unknown'")
+
+        // When
+        val catalog = ledger.lookups.removeFeeItem("A").valueOrFail()
+
+        // Then
+        assertEquals(emptyList(), catalog.feeItems)
+        assertEquals(emptyList(), catalog.orderSourceInfos.single().fees)
+    }
+
     // endregion
 
     // region 名稱只差 Unicode 寫法
@@ -266,6 +281,77 @@ class LookupRepositoryTest {
             renamed,
         )
         assertEquals(listOf(makeReferencingOrder(DECOMPOSED_NAME).copy(orderSource = "new")), ledger.fetchOrders())
+    }
+
+    @Test
+    fun 編輯同一個項目_送出的名稱是另一種寫法_主檔與引用都保留已存的寫法() = runTest {
+        // Given
+        val ledger = makeMemoryLedger()
+        val order = makeReferencingOrder(DECOMPOSED_NAME)
+        ledger.insert(makeCatalog(DECOMPOSED_NAME), order)
+
+        // When
+        val outcome = ledger.update(COMPOSED_NAME, makeOrderSource(COMPOSED_NAME), OrderSourceCollisionPolicy.REFUSE)
+        val edit = ledger.lookups.applyPaymentMethodEdit(COMPOSED_NAME, COMPOSED_NAME, cardless).valueOrFail()
+
+        // Then：訂單來源的設定是使用者送出的內容，只有它自己的名稱沿用已存的寫法
+        val catalog = makeCatalog(DECOMPOSED_NAME)
+            .copy(orderSourceInfos = listOf(makeOrderSource(COMPOSED_NAME).copy(name = DECOMPOSED_NAME)))
+        val editedCatalog = catalog.copy(paymentMethods = listOf(PaymentMethodInfo(DECOMPOSED_NAME, cardless)))
+        assertEquals(OrderSourceWriteOutcome.Written(catalog), outcome)
+        assertEquals(PaymentMethodEditResult(editedCatalog, listOf(order)), edit)
+        assertEquals(listOf(order), ledger.fetchOrders())
+    }
+
+    // spectra-scenario: shared-ledger-database / Merging into a name stored in another Unicode form
+    @Test
+    fun 改名後併入_送出的名稱是另一種寫法_引用改用已存的寫法() = runTest {
+        // Given
+        val ledger = makeMemoryLedger()
+        val stored = makeCatalog(DECOMPOSED_NAME)
+        ledger.insert(stored, makeReferencingOrder("old"))
+        ledger.handle.write { database ->
+            val records = LookupRecords(database)
+            records.insertCategory("old")
+            records.insertReconciliationStatus("old")
+            records.insert(PaymentMethodInfo("old", noFlags))
+            records.insert(makeFeeItem("old"))
+            records.insert(makeOrderSource("old"))
+        }.valueOrFail()
+
+        // When
+        LookupManagedKind.entries.forEach {
+            ledger.lookups.renameItem(it, LookupItemRename("old", COMPOSED_NAME)).valueOrFail()
+        }
+        ledger.lookups.applyPaymentMethodEdit("old", COMPOSED_NAME, cardless).valueOrFail()
+        ledger.update("old", makeFeeItem(COMPOSED_NAME), FeeItemCollisionPolicy.MERGE_USING_EDITED)
+        val sources = ledger.lookups.fetchCatalog().catalog.orderSourceInfos
+        ledger.update("old", makeOrderSource(COMPOSED_NAME), OrderSourceCollisionPolicy.MERGE)
+
+        // Then
+        val storedSource = makeOrderSource(DECOMPOSED_NAME)
+        assertEquals(setOf(storedSource, storedSource.copy(name = "old")), sources.toSet())
+        assertEquals(
+            stored.copy(paymentMethods = listOf(PaymentMethodInfo(DECOMPOSED_NAME, cardless))),
+            ledger.lookups.fetchCatalog().catalog,
+        )
+        assertEquals(listOf(makeReferencingOrder(DECOMPOSED_NAME)), ledger.fetchOrders())
+    }
+
+    @Test
+    fun addAcceptedPaymentMethod_付款方式已有另一種寫法_訂單來源使用已存的寫法() = runTest {
+        // Given
+        val ledger = makeMemoryLedger()
+        ledger.insert(LookupCatalog(paymentMethods = listOf(PaymentMethodInfo(DECOMPOSED_NAME, noFlags))))
+
+        // When
+        val catalog = ledger.lookups
+            .addAcceptedPaymentMethod("A", LookupItemAddition(COMPOSED_NAME, cardless))
+            .valueOrFail()
+
+        // Then
+        val accepted = AcceptedPaymentMethod(DECOMPOSED_NAME, fees = emptyList())
+        assertEquals(listOf(OrderSourceInfo("A", fees = emptyList(), listOf(accepted))), catalog.orderSourceInfos)
     }
 
     @Test

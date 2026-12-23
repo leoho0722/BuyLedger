@@ -40,7 +40,7 @@ fun Project.declaredLibraries(): Set<String> = declaredDependencies()
 val checkParityFixtures = tasks.register<CheckParityFixtures>("checkParityFixtures") {
     group = LifecycleBasePlugin.VERIFICATION_GROUP
     description = "檢查每個對照檔都剛好由一個模組驗證"
-    fixtures.from(fileTree("fixtures") { include("*/*.json") })
+    fixturesDirectory = layout.projectDirectory.dir("fixtures")
 }
 
 tasks.check {

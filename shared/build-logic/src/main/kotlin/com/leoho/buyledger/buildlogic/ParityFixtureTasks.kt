@@ -6,6 +6,7 @@ import org.gradle.api.GradleException
 import org.gradle.api.file.ConfigurableFileCollection
 import org.gradle.api.file.DirectoryProperty
 import org.gradle.api.tasks.CacheableTask
+import org.gradle.api.tasks.InputDirectory
 import org.gradle.api.tasks.InputFiles
 import org.gradle.api.tasks.OutputDirectory
 import org.gradle.api.tasks.PathSensitive
@@ -57,14 +58,19 @@ abstract class GenerateParityFixtures : DefaultTask() {
 @DisableCachingByDefault(because = "只比對路徑")
 abstract class CheckParityFixtures : DefaultTask() {
 
-    /** `fixtures/` 每個目錄裡的對照檔 */
-    @get:InputFiles
+    /** `shared/fixtures/`；裡面每個 `.json` 都是對照檔，不論在哪一層 */
+    @get:InputDirectory
     @get:PathSensitive(PathSensitivity.RELATIVE)
-    abstract val fixtures: ConfigurableFileCollection
+    abstract val fixturesDirectory: DirectoryProperty
 
     @TaskAction
     fun check() {
-        val violations = ParityFixtures.violations(fixtures.files.map { "${it.parentFile.name}/${it.name}" }.toSet())
+        val root = fixturesDirectory.get().asFile
+        val paths = root.walk()
+            .filter { it.isFile && it.extension == "json" }
+            .map { it.relativeTo(root).invariantSeparatorsPath }
+            .toSet()
+        val violations = ParityFixtures.violations(paths)
         if (violations.isNotEmpty()) {
             throw GradleException(
                 violations.joinToString("\n", prefix = "對照檔和 build-logic 的 ParityFixtures 不符：\n") { "- $it" },

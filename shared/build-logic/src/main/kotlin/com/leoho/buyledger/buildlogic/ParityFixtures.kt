@@ -79,6 +79,11 @@ internal object ParityFixtures {
         val repeated = verifiersByPath
             .filterValues { it.size > 1 }
             .map { (path, modules) -> "$path 由多個模組驗證：${modules.joinToString("、")}" }
-        return (unverified + missing + repeated).sorted()
+        // 產生的程式只以主題命名，同名時後寫的會蓋掉先寫的
+        val ambiguous = (paths + usedPaths)
+            .groupBy { it.substringAfterLast("/") }
+            .filterValues { it.size > 1 }
+            .map { (name, files) -> "$name 在多個目錄同名：${files.sorted().joinToString("、")}" }
+        return (unverified + missing + repeated + ambiguous).sorted()
     }
 }

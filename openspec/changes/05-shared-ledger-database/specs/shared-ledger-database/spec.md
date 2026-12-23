@@ -6,7 +6,7 @@
 
 ### Requirement: The shared database represents every ledger record without loss
 
-The shared database SHALL store every order, category, payment method, order source with its fee values and accepted payment methods, reconciliation status, campaign, campaign reminder link and fee item that the SwiftData V19 schema can hold, so that every value written can be read back equal field by field, including the order of items, fee entries, categories, campaigns, merged source identifiers and photos within an order. The identifier of an order item, which SwiftData does not store, SHALL be kept as it was written. Text containing U+0000 SHALL be refused with a save failure instead of being truncated. Monetary values, rates and ratios SHALL be stored as canonical decimal strings, instants as integer milliseconds since the Unix epoch, and enumerations as the raw value strings of the Swift implementation. Tables and columns SHALL use CamelCase names. Campaign reminder links SHALL have no uniqueness constraint, as in SwiftData.
+The shared database SHALL store every order, category, payment method, order source with its fee values and accepted payment methods, reconciliation status, campaign, campaign reminder link and fee item that the SwiftData V19 schema can hold, provided that order identifiers, campaign identifiers and the names of the other reference data are unique, so that every value written can be read back equal field by field, including the order of items, fee entries, categories, campaigns, merged source identifiers and photos within an order. The identifier of an order item, which SwiftData does not store, SHALL be kept as it was written. Text containing U+0000 SHALL be refused with a save failure instead of being truncated. Monetary values, rates and ratios SHALL be stored as canonical decimal strings, instants as integer milliseconds since the Unix epoch, and enumerations as the raw value strings of the Swift implementation. Tables and columns SHALL use CamelCase names. Campaign reminder links SHALL have no uniqueness constraint, as in SwiftData.
 
 #### Scenario: Writing and reading back an order
 
@@ -22,7 +22,7 @@ The shared database SHALL store every order, category, payment method, order sou
 
 ### Requirement: Orders reference reference data by name
 
-Orders SHALL reference categories, payment methods, order sources, reconciliation statuses, campaigns and fee items by name, without foreign keys to those tables, so that an order referring to a name that no longer exists is stored as it is. The child rows of an order SHALL reference the order through a foreign key with cascading deletion. Names of categories, payment methods, order sources, reconciliation statuses and fee items SHALL be unique by exact comparison; campaigns SHALL be identified by their identifier and MAY share a name, as in SwiftData.
+Orders SHALL reference categories, payment methods, order sources, reconciliation statuses, campaigns and fee items by name, without foreign keys to those tables, so that an order referring to a name that no longer exists is stored as it is. The child rows of an order SHALL reference the order through a foreign key with cascading deletion. Order identifiers, campaign identifiers, and the names of categories, payment methods, order sources, reconciliation statuses and fee items SHALL be unique by exact comparison, which is stricter than SwiftData V19, where no uniqueness is declared; campaigns SHALL be identified by their identifier and MAY share a name.
 
 #### Scenario: An order refers to a missing category
 
@@ -37,7 +37,7 @@ Orders SHALL reference categories, payment methods, order sources, reconciliatio
 
 ### Requirement: Order photos are stored once per content hash
 
-Each order photo SHALL be stored as one file in the photo directory named by the lowercase hexadecimal SHA-256 of its bytes, and the database SHALL store only the order, the position, the hash and the byte count. Photos SHALL enter and leave the shared module as file paths: a caller SHALL hand over a new photo as the path of a staging file in the photo directory, which the photo store SHALL hash as a stream and atomically move to the hash name, and photo reads SHALL return file paths with their hashes and byte counts. Placing files, the transaction that references them, deleting files that lost their last reference, and cleanup SHALL run in one critical section per database, so that they never interleave. A photo file SHALL be deleted only after the transaction that removed its last reference has committed and a fresh check inside the critical section finds no reference. Cleanup SHALL run when the database is opened, before any write is accepted, and SHALL delete only unreferenced hash files older than seven days and staging files older than one day, and SHALL NOT run while the caller marks an import as in progress. When a file with the same hash name already exists, the photo store SHALL keep it if its size matches and SHALL replace it atomically with the staging file otherwise; when the caller requires verification, it SHALL also recompute the hash of the existing file and replace it on a difference. The photo store SHALL offer a restore operation that places a staging file under an expected hash only when the hash of the staging file equals the expected hash.
+Each order photo SHALL be stored as one file in the photo directory named by the lowercase hexadecimal SHA-256 of its bytes, and the database SHALL store only the order, the position, the hash and the byte count. Photos SHALL enter and leave the shared module as file paths: a caller SHALL hand over a new photo as the path of a staging file in the photo directory, which the photo store SHALL hash as a stream and atomically move to the hash name, and photo reads SHALL return file paths with their hashes and byte counts. A path that does not lie directly in the staging directory SHALL be refused with a failure before any file or row changes. Placing files, the transaction that references them, deleting files that lost their last reference, and cleanup SHALL run in one critical section per database, so that they never interleave. A photo file SHALL be deleted only after the transaction that removed its last reference has committed and a fresh check inside the critical section finds no reference. The contents and the directory entry of a placed photo SHALL be flushed to the storage device before the transaction that references it commits, and every database connection SHALL be configured so that a commit returns only after its contents are flushed to the storage device, so that a power loss never restores a reference to a deleted file. A failure while checking references or deleting files after the commit SHALL NOT change the result of the write, and SHALL leave the file for cleanup. Cleanup SHALL run only when the caller requests it, SHALL NOT run as part of opening a database, so that the photos of an interrupted import remain available to the next one, and SHALL delete only unreferenced hash files older than seven days and staging files older than one day. When a file with the same hash name already exists, the photo store SHALL keep it if its size matches and SHALL replace it atomically with the staging file otherwise; when the caller requires verification, it SHALL also recompute the hash of the existing file and replace it on a difference. The photo store SHALL offer a restore operation that places a staging file under an expected hash only when the hash of the staging file equals the expected hash.
 
 #### Scenario: Two orders share a photo
 
@@ -48,8 +48,26 @@ Each order photo SHALL be stored as one file in the photo directory named by the
 #### Scenario: Interruption between the file and the rows
 
 - **GIVEN** a photo file was moved into place eight days ago but the transaction that references it failed
-- **WHEN** the database is opened again
-- **THEN** the unreferenced file and any staging file older than one day are deleted, and no photo row refers to a missing file
+- **WHEN** the database is opened again and cleanup is requested
+- **THEN** opening deletes nothing, and cleanup deletes the unreferenced file and any staging file older than one day, and no photo row refers to a missing file
+
+#### Scenario: A commit waits for the storage device
+
+- **GIVEN** a database opened with the iOS driver
+- **WHEN** the settings of the connection used by transactions and of the connection used by other reads are inspected
+- **THEN** both use write-ahead logging, full synchronization and full flushing to the storage device
+
+#### Scenario: A stored photo is handed over as a staging file
+
+- **GIVEN** an order with a stored photo
+- **WHEN** the path of that stored photo is handed over as the staging file of another order
+- **THEN** the write fails, no row changes, and the photo of the first order can still be read
+
+#### Scenario: Checking references fails after the commit
+
+- **GIVEN** an order whose photo is replaced and a reference check that fails after the commit
+- **WHEN** the write returns
+- **THEN** it reports success, the order refers to the new photo, and the replaced file is still in the directory
 
 #### Scenario: Cleanup does not race a write
 
@@ -143,7 +161,7 @@ The data module SHALL own the database connection in one handle, and every repos
 
 ### Requirement: Repository writes match the Swift services
 
-The shared repositories SHALL provide one operation for each operation of the Swift `OrderService`, `CampaignService` and `LookupService`, with the same name, the same failure cases, the same returned content and the same resulting data, with photo parameters and photo results expressed as file paths. Orders SHALL be read by date in descending order and campaigns by open date in descending order, and records with equal dates SHALL be ordered by identifier in ascending byte order. The catalog SHALL be ordered by the injected name collator, and callers SHALL NOT need to sort any read again. Names SHALL be matched, checked for conflicts and counted by Unicode canonical equivalence in every operation, including the operations in which the Swift services compare the stored bytes in a database query, and SHALL be stored and returned unchanged. The recorded scenarios SHALL NOT contain two names that differ only in their Unicode form, because the Swift services treat them as equal in some operations and as different in others. Each write operation SHALL run in one database transaction and SHALL return failures as values. Renaming or removing reference data SHALL update the affected orders through the shared order transformations. The currency metadata repository SHALL provide only data primitives, namely reading the last update time, replacing all records and reading all records, and SHALL NOT decide staleness or access the network. The fixture subject `repository-scenarios` SHALL record, from the Swift services running on an in-memory SwiftData store, sequences of operations with their results, including the returned content, and the final dataset snapshot, and the Kotlin repositories SHALL reproduce every recorded result and snapshot on every target.
+The shared repositories SHALL provide one operation for each operation of the Swift `OrderService`, `CampaignService` and `LookupService`, with the same name, the same failure cases, the same returned content and the same resulting data, with photo parameters and photo results expressed as file paths. Orders SHALL be read by date in descending order and campaigns by open date in descending order, and records with equal dates SHALL be ordered by identifier in ascending byte order. The catalog SHALL be ordered by the injected name collator, and callers SHALL NOT need to sort any read again. Names SHALL be matched, checked for conflicts and counted by Unicode canonical equivalence in every operation, including the operations in which the Swift services compare the stored bytes in a database query, and SHALL be stored and returned unchanged. When a name matches an existing reference data record, the record SHALL keep its stored form, and the references that the operation rewrites SHALL use that stored form. The recorded scenarios SHALL NOT contain two names that differ only in their Unicode form, because the Swift services treat them as equal in some operations and as different in others. Each write operation SHALL run in one database transaction and SHALL return failures as values. The shared repositories SHALL differ from the Swift services in two cases that the app does not reach: a batch that contains the same new order identifier more than once SHALL store one order with the content and the photos of the last entry, and an operation that rewrites an order whose stored values cannot be parsed SHALL fail as a whole and name that order. Renaming or removing reference data SHALL update the affected orders through the shared order transformations. The currency metadata repository SHALL provide only data primitives, namely reading the last update time, replacing all records and reading all records, and SHALL NOT decide staleness or access the network. The fixture subject `repository-scenarios` SHALL record, from the Swift services running on an in-memory SwiftData store, sequences of operations with their results, including the returned content, and the final dataset snapshot, and the Kotlin repositories SHALL reproduce every recorded result and snapshot on every target.
 
 #### Scenario: Creating an order with an existing identifier
 
@@ -168,6 +186,18 @@ The shared repositories SHALL provide one operation for each operation of the Sw
 - **GIVEN** a payment method whose name is stored in NFC and an order that stores the same name in NFD
 - **WHEN** the orders of the payment method are counted and the payment method is renamed
 - **THEN** the count includes the order and the order carries the new name
+
+#### Scenario: Merging into a name stored in another Unicode form
+
+- **GIVEN** a payment method stored in NFD and an order that refers to a payment method `old`
+- **WHEN** `old` is renamed to the NFC form of the stored name
+- **THEN** one payment method remains with its NFD form, and the order refers to the NFD form
+
+#### Scenario: A batch repeats a new identifier
+
+- **GIVEN** no order with identifier `A0001` exists
+- **WHEN** two orders with identifier `A0001` are saved in one batch
+- **THEN** one order `A0001` exists with the content and the photos of the second entry
 
 #### Scenario: A read returns a different order
 

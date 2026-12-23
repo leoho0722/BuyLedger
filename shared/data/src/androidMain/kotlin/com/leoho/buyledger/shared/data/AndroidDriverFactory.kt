@@ -30,6 +30,8 @@ public class AndroidDriverFactory(private val context: Context) : DriverFactory(
         override fun onConfigure(db: SupportSQLiteDatabase) {
             db.setForeignKeyConstraintsEnabled(true)
             db.enableWriteAheadLogging()
+            // 系統在 WAL 模式預設是 NORMAL；開啟 WAL 時會重設，所以要在它之後設定
+            db.execPerConnectionSQL("PRAGMA synchronous = FULL", null)
         }
 
         /** 不呼叫上層的實作：它會刪除資料庫檔案 */

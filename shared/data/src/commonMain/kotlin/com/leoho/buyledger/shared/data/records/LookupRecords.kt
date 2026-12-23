@@ -75,6 +75,9 @@ internal class LookupRecords(database: LedgerDatabase) {
         )
     }
 
+    /** 保存的費用項目名稱；其他欄位讀不懂時也讀得到 */
+    fun fetchFeeItemNames(): List<String> = queries.selectFeeItemNames().executeAsList()
+
     fun insert(feeItem: FeeItemInfo) {
         queries.insertFeeItem(
             FeeItem(

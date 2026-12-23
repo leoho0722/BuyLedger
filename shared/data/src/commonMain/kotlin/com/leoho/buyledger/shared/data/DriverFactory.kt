@@ -15,6 +15,9 @@ public abstract class DriverFactory internal constructor() {
     /**
      * 開啟資料庫，沒有 schema 時建立、版本較舊時升級；外鍵檢查與 WAL 一律開啟
      *
+     * 交易提交後內容已經寫進儲存裝置，斷電也不會復原：照片檔在提交之後立刻刪除，
+     * 提交若被復原，訂單會指向已刪除的照片
+     *
      * 可能到第一次查詢才真的開啟檔案，所以回傳不代表檔案可讀
      */
     internal abstract fun open(location: LedgerStorageLocation): SqlDriver

@@ -89,4 +89,33 @@ class ParityFixturesTest {
         // Then
         assertEquals(listOf("dataset/dataset-checksum.json 沒有驗證的模組"), violations)
     }
+
+    /** 驗證不在第二層的對照檔也會列出，不會因為位置不同就略過 */
+    @Test
+    fun violations_檔案在最上層與更深的目錄_列出路徑() {
+        // Given
+        val misplaced = files + "stray.json" + "parity/nested/deep.json"
+
+        // When
+        val violations = ParityFixtures.violations(misplaced, assignment)
+
+        // Then
+        assertEquals(listOf("parity/nested/deep.json 沒有驗證的模組", "stray.json 沒有驗證的模組"), violations)
+    }
+
+    /** 驗證兩個目錄有相同的主題時失敗，產生的程式才不會互相覆蓋 */
+    @Test
+    fun violations_兩個目錄有相同的主題_列出兩個路徑() {
+        // Given
+        val duplicated = files + "dataset/order-summary.json"
+        val withDataset = assignment +
+            (":data" to ModuleFixtures(verified = listOf(FixtureFile("dataset", "order-summary"))))
+
+        // When
+        val violations = ParityFixtures.violations(duplicated, withDataset)
+
+        // Then
+        val expected = listOf("order-summary.json 在多個目錄同名：dataset/order-summary.json、parity/order-summary.json")
+        assertEquals(expected, violations)
+    }
 }

@@ -11,7 +11,8 @@ public sealed interface PhotoInput {
     public data class Stored(val sha256: String) : PhotoInput
 
     /**
-     * 新的照片，已經由平台寫成照片目錄 `.staging/` 底下的暫存檔
+     * 新的照片，已經由平台寫成暫存檔，直接放在
+     * [com.leoho.buyledger.shared.data.LedgerStorageLocation.photoStagingDirectory]；在其他位置的檔案一律失敗
      *
      * 寫入成功後暫存檔會被移走；失敗時留在原處，可以用同一個路徑再試一次
      *

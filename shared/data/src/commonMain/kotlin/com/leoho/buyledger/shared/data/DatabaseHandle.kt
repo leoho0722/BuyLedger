@@ -33,19 +33,12 @@ public class DatabaseHandle(
     /** 目前的連線，關閉時為 `null`；只在持有 [mutex] 時讀寫 */
     private var connection: Connection? = null
 
-    /**
-     * 開啟既有的資料庫，並清理沒有訂單使用的舊照片；檔案不存在時不建立任何檔案
-     *
-     * @param isImportInProgress 匯入還沒完成；這時照片可能比訂單先放好，不清理
-     */
-    public suspend fun openExisting(
-        location: LedgerStorageLocation,
-        isImportInProgress: Boolean = false,
-    ): OpenDatabaseResult = exclusively {
+    /** 開啟既有的資料庫；檔案不存在時不建立任何檔案 */
+    public suspend fun openExisting(location: LedgerStorageLocation): OpenDatabaseResult = exclusively {
         when {
             connection != null -> OpenDatabaseResult.AlreadyOpen
             !SystemFileSystem.exists(Path(location.databasePath)) -> OpenDatabaseResult.Missing
-            else -> openExistingFile(location).also { preparePhotos(location, cleansUp = !isImportInProgress) }
+            else -> openExistingFile(location)
         }
     }
 
@@ -67,6 +60,15 @@ public class DatabaseHandle(
             closing?.driver?.closeQuietly()
         }
     }
+
+    /**
+     * 刪除沒有訂單使用、而且已放了一段時間的照片與暫存檔
+     *
+     * 開啟資料庫不會自動清理：匯入時照片比訂單先放好，要先讀出匯入是否完成才能決定。
+     * App 每次啟動、確認帳本完整之後呼叫一次；沒有清完時資料庫照樣可以使用
+     */
+    public suspend fun cleanUpPhotos(): PersistenceResult<Unit> =
+        access(PersistenceFailure::SaveFailed) { it.photos.cleanUp(clock.now()) }
 
     /** 檢查資料庫檔案有沒有毀損 */
     public suspend fun quickCheck(): QuickCheckResult = exclusively {
@@ -133,7 +135,10 @@ public class DatabaseHandle(
             version == 0L -> OpenDatabaseResult.Missing
             version > LedgerDatabase.Schema.version -> OpenDatabaseResult.NewerSchema(version)
             else -> connect(location).fold(
-                onSuccess = { OpenDatabaseResult.Opened },
+                onSuccess = {
+                    createStagingDirectory(location)
+                    OpenDatabaseResult.Opened
+                },
                 onFailure = { OpenDatabaseResult.Unreadable(it) },
             )
         }
@@ -176,12 +181,10 @@ public class DatabaseHandle(
         }
     }
 
-    /** 建立照片目錄並清理舊檔案；沒有完成時資料庫照樣可以使用，下次開啟會再做一次 */
-    private fun preparePhotos(location: LedgerStorageLocation, cleansUp: Boolean) {
-        val photos = connection?.photos ?: return
+    /** 補建照片目錄，還原備份之後可能不在；建不出來時訂單仍可讀寫，下次開啟會再試 */
+    private fun createStagingDirectory(location: LedgerStorageLocation) {
         try {
             SystemFileSystem.createDirectories(Path(location.photoStagingDirectory))
-            if (cleansUp) photos.cleanUp(clock.now())
         } catch (_: Exception) {
         }
     }

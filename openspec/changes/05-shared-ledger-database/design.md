@@ -48,7 +48,7 @@
 
 - 表名與欄位名採 CamelCase (計畫已決定)。主要的表：`LedgerOrder`、`OrderItem`、`OrderFeeEntry`、`OrderCategory`、`OrderCampaign`、`OrderMergedSource`、`OrderPhoto`、`Category`、`PaymentMethod`、`OrderSource`、`OrderSourceFee`、`OrderSourceAcceptedPaymentMethod`、`OrderSourceAcceptedPaymentMethodFee`、`ReconciliationStatus`、`Campaign`、`CampaignReminder`、`FeeItem`、`CurrencyMetadata`、`MigrationMeta`、`MigrationIssue`。
 - 訂單的子資料表 (`OrderItem`、`OrderFeeEntry`、`OrderCategory`、`OrderCampaign`、`OrderMergedSource`、`OrderPhoto`) 以 `orderId` 外鍵連到 `LedgerOrder` 並 `ON DELETE CASCADE`，以 `position` 欄保留 Swift 陣列的順序；`OrderSource` 的子資料表比照。`OrderItem.id` 存寫入當時的識別值，讓 Kotlin 端的畫面有穩定的識別；SwiftData 沒有保存它，所以 checksum 與寫入語意的比對都不含它。`CampaignReminder` 與 SwiftData 一樣不設唯一鍵 (同一開團多筆提醒連結照樣保存)。
-- 訂單對主檔照 Swift 現況以名稱參照 (例如 `LedgerOrder.paymentMethod` 是名稱、`OrderCategory.categoryName`)，不設外鍵；主檔名稱 `UNIQUE` (大小寫視為不同，與 SwiftData 的實際內容一致，大小寫衝突由寫入規則處理)；開團例外，它以編號識別，SwiftData 允許同名。
+- 訂單對主檔照 Swift 現況以名稱參照 (例如 `LedgerOrder.paymentMethod` 是名稱、`OrderCategory.categoryName`)，不設外鍵；主檔名稱 `UNIQUE` (大小寫視為不同，與 SwiftData 的實際內容一致，大小寫衝突由寫入規則處理)；開團例外，它以編號識別，可以同名。SwiftData V19 沒有宣告任何唯一性限制，編號與主檔名稱唯一是這裡刻意加上的；舊資料有重複時由 `06` 的匯入中止並回報。
 - 金額、費率、比例一律 TEXT，存 `04` 的正規化十進位字串，由 `:data` 的紀錄對映以 `CanonicalDecimal` 轉換 (不用 SQLDelight 的 column adapter：它拿不到紀錄的編號，錯誤說不出是哪一筆)；讀到無法解析的字串時 repository 回傳資料毀損錯誤，不以 0 代替。列舉存 Swift 的 raw value 字串。
   - `CanonicalDecimal` 只接受 38 位以內的有效位數。寫入時超過的金額回傳寫入失敗，不寫入任何列：寫得進去卻讀不回來，會讓整筆訂單變成資料毀損。
   - 商品數量是 INTEGER，讀到超出 `Int` (32 位元) 範圍的值時回傳資料毀損錯誤，不截斷。
@@ -79,7 +79,7 @@
 - **SQLite 語法上限是 3.32**：Android 的最低版本 (`14`，API 31) 到 API 33 用系統內建的 SQLite 3.32，而 iOS 與 JDBC 測試的 SQLite 較新，執行測試抓不到用了新語法的查詢。
   - SQLDelight 的 dialect 明確設為 `app.cash.sqldelight:sqlite-3-30-dialect` (官方清單中不高於 3.32 的最新一個，2026-12-22 以 Context7 查；下一個是 3.33)，不留給外掛依預設推導。`.sq`、`.sqm` 用到較新的語法時，建置在解析階段就失敗。
   - 因此不能用：`RETURNING`、`ALTER TABLE … DROP COLUMN`、`UPDATE … FROM`、`STRICT` 表、`GENERATED` 欄位、JSON 的 `->` 運算子。
-  - 不經 dialect 檢查的原生 SQL (`PRAGMA`、`quick_check`) 只能放在 `DatabaseHandle` 一個檔案內，只用 3.32 已有的 `PRAGMA`。
+  - 不經 dialect 檢查的原生 SQL (`PRAGMA`、`quick_check`) 只能放在 `DatabaseHandle` 與各平台的 `DriverFactory` (連線的設定)，只用 3.32 已有的 `PRAGMA`。
 - 資料庫檔名 `BuyLedger-shared.db`。位置由呼叫端以 `LedgerStorageLocation(databaseDirectory, photosDirectory)` 傳入，`:data` 不自行決定平台路徑 (iOS 的路徑在 `06` 由 Swift 以 `SharedConfiguration` 傳入，`:bridge` 把它轉成 `LedgerStorageLocation`；兩個名稱分屬 Swift 可見的設定與 `:data` 內部)。
 - 決策來源：主對話代定；語法上限提前到本 change 依第二輪審查建議 (原本到 `14` 的閘門才檢查，那時 schema 已在 iOS 上線，只能在使用者資料上改表)，dialect 版本由主對話代選。schema 改寫在 `.sq` 由主對話依試作結果代選；未採用「由 `.sqm` 推導 schema」：外掛在那個模式下不提供遷移驗證與快照，遷移寫錯只能在執行時發現。
 
@@ -104,13 +104,13 @@
 ### 照片以檔案路徑進出並在臨界區內處理
 
 - 檔案位置與命名：`photosDirectory/<sha256 小寫十六進位>`，`OrderPhoto` 列只存 `orderId`、`position`、`sha256`、`byteCount`；同一張照片被多筆訂單使用時只存一份檔案。
-- **進**：呼叫端把正規化後的位元組寫到 `photosDirectory/.staging/<識別碼>` 並交出路徑 (識別碼經注入的 `IdGenerator`)。repository 的照片參數是 `PhotoInput` 清單，每一項是「沿用既有照片 (雜湊)」或「新照片 (暫存檔路徑)」。`PhotoStore.adopt(path)` 串流讀檔計算 SHA-256 (不一次載入整張照片)，把內容寫進儲存裝置後原子搬移到雜湊檔名，回傳 `:core-model` 既有的 `PhotoRef(sha256, byteCount)`。寫入列失敗時把暫存檔搬回原處，呼叫端可以用同一個路徑再試一次。
+- **進**：呼叫端把正規化後的位元組寫到 `photosDirectory/.staging/<識別碼>` 並交出路徑 (識別碼經注入的 `IdGenerator`)。repository 的照片參數是 `PhotoInput` 清單，每一項是「沿用既有照片 (雜湊)」或「新照片 (暫存檔路徑)」。`PhotoStore.adopt(path)` 串流讀檔計算 SHA-256 (不一次載入整張照片)，把內容寫進儲存裝置後原子搬移到雜湊檔名，再同步照片目錄，回傳 `:core-model` 既有的 `PhotoRef(sha256, byteCount)`。寫入列失敗時把暫存檔搬回原處，呼叫端可以用同一個路徑再試一次。路徑不是直接位於 `.staging/` 的檔案時，在動任何檔案與列之前失敗，把已保存的照片誤當成暫存檔交出時才不會刪掉正本。
 - **已存在相同雜湊的檔案**：大小等於 `byteCount` 時刪掉暫存檔並沿用；大小不同時以暫存檔原子取代。呼叫端要求驗證時 (`06` 的匯入與下一項的補檔) 另外重算既有檔的雜湊，不符也取代，讓毀損的檔案在重匯時修好。
 - **補檔**：`PhotoStore.restore(expectedHash, stagingPath)` 只在暫存檔的雜湊等於 `expectedHash` 時放進雜湊檔名 (取代既有檔)，否則回傳失敗。`07` 的落地與 `08` 的比對用它從 SwiftData 補回缺少或毀損的照片。
 - **出**：讀取回傳 `PhotoFile(sha256, byteCount, path)` 清單，平台自己讀檔或交給圖片元件。Kotlin 端的介面沒有 `ByteArray` 參數或回傳值 (Kotlin 內部的雜湊函式除外)。
 - **順序**：先放檔案、後寫列；列的交易提交後，對這次交易失去引用的雜湊在臨界區內再查一次引用，沒有才刪檔。任一步中斷都只會留下可被清理的孤兒檔，不會有指向不存在檔案的列。
-- **臨界區**：同一個資料庫的「放檔、寫列的交易、交易後刪檔、清理」就是 handle 的那一個 `Mutex`，任何寫入的放檔到刪檔是一個不可交錯的區段；開啟資料庫時的清理在接受第一個寫入之前完成。
-- **清理的保護**：只刪「沒有任何列引用、修改時間早於 7 天」的雜湊檔與「早於 1 天」的暫存檔；查引用與刪除在同一個臨界區內；只在 `openExisting` 時清理，呼叫端以它的參數標示匯入進行中 (`06` 傳入) 時不清理。清理失敗不影響開啟，下次開啟會再做一次。時間經注入的 `Clock`。
+- **臨界區**：同一個資料庫的「放檔、寫列的交易、交易後刪檔、清理」就是 handle 的那一個 `Mutex`，任何寫入的放檔到刪檔是一個不可交錯的區段。
+- **清理的保護**：只刪「沒有任何列引用、修改時間早於 7 天」的雜湊檔與「早於 1 天」的暫存檔；查引用與刪除在同一個臨界區內；清理是獨立的操作 `cleanUpPhotos()`，開啟時不會自動執行：匯入先放照片、後寫列，而匯入是否完成要開啟後才讀得到，所以由啟動流程 (`06`) 在確認有匯入完成標記後呼叫，每次啟動一次。清理失敗不影響使用，下次啟動會再做一次。時間經注入的 `Clock`。
 - **缺檔**：列在但檔案不在、或檔案大小與 `byteCount` 不同時，讀取照片的操作回傳資料毀損錯誤並帶出訂單編號與雜湊，不回傳部分清單；寫入時以雜湊沿用的照片若檔案不在，寫入失敗並回傳同樣的錯誤，不寫入任何列。刪除訂單不需要照片檔存在。
 - **雜湊實作**：`expect` 的串流 SHA-256：iOS 用 CommonCrypto 的 `CC_SHA256_Init／Update／Final`，Android 用 `MessageDigest`；檔案操作用 `kotlinx-io` 的 `SystemFileSystem` (版本在 apply 時以 Context7 查)。
 - 決策來源：照片存成 SHA-256 檔案是使用者的決定；以路徑傳遞是主對話代選 (與 `03` 的規格一致)；臨界區、年齡門檻與缺檔規則依架構審查建議，門檻天數由主對話代選；取代毀損檔與補檔依第二輪審查建議 (照片缺一個檔就算不出 checksum，沒有補檔就沒有修復路徑)，寫法由主對話代選。未採用「介面以 bytes 進出」：Swift 無法建構 Kotlin 的 primitive array。未採用「缺檔時回傳缺少的項目讓呼叫端決定」：iOS 的編輯流程會把殘缺清單整組寫回；Android 從備份還原後照片可能不在，那條路徑由 `14` 以自己的需求定義。
@@ -131,7 +131,7 @@
 
 ### 寫入語意以 repository-scenarios fixture 鎖定
 
-- 新 fixture 主題 `repository-scenarios`：每個案例是「初始資料集 + 依序的操作 (操作名與參數) + 每個操作的結果 + 最後的資料集快照」。操作的結果包含成功時的回傳內容 (例如 `fetchOrders` 的訂單清單與順序、`countOrders` 的數字、`mergeOrders` 回傳的訂單)，不只是成功或失敗的分類。Swift 端在 `apps/ios/BuyLedgerTests/Parity/` 以記憶體 SwiftData 建立 `BuyLedgerDatabase`，依序呼叫 Service 閉包錄製；Kotlin 端以記憶體 SQLDelight 依序呼叫 repository 比對。
+- 新 fixture 主題 `repository-scenarios`：每個案例是「初始資料集 + 依序的操作 (操作名與參數) + 每個操作的結果 + 最後的資料集快照」。操作的結果包含成功時的回傳內容 (例如 `fetchOrders` 的訂單清單與順序、`countOrders` 的數字、`mergeOrders` 回傳的訂單)，不只是成功或失敗的分類。Swift 端在 `apps/ios/BuyLedgerTests/Parity/` 以記憶體 SwiftData 建立 `BuyLedgerDatabase`，依序呼叫 Service 閉包錄製；Kotlin 端以暫存目錄內的資料庫檔案依序呼叫 repository 比對。
 - 主題加入 `shared/build-logic/` 的 `ParityFixtures` (對 `:data`)，`:data` 套用 `buyledger.parity-fixtures`，`checkParityFixtures` 會擋下沒有對應的檔案。
 - `:data` 另外要讀 `:domain` 驗證的 `order-mutation` (無損表示) 與 `shared/fixtures/dataset/` 的黃金向量，`04` 的外掛做不到，先擴充：
   - 對應表分成「驗證」與「讀取」：每個對照檔仍剛好有一個驗證的模組，讀取的模組可以有多個，而且不影響「剛好一個」的檢查。
@@ -162,7 +162,7 @@
 - **遷移狀態表**：寫入 `importConsecutiveFailures` 與一筆 `MigrationIssue` 後呼叫 `clearLedgerTables()`，帳本表沒有列、匯入完成標記不在，失敗計數與 issue 仍在。
 - **資料庫 handle**：對不存在的路徑 `openExisting` 回傳 `missing` 且目錄內沒有新檔案；對截斷的檔案回傳 `unreadable` 且行程不中止；對 0 位元組的檔案回傳 `missing` 且沒有建表，之後 `create` 成功；對 `user_version` 較高的檔案回傳 `newerSchema`；連線未關閉時複製出來的主檔與 `-wal` 開得起來且訂單數相同；`close()` 之後操作回傳 `databaseUnavailable`；關閉、把目錄改名、在原位置 `create` 之後，用同一個 repository 實例寫入的訂單在新資料庫，被改名的那一份沒有變動。
 - **語法上限**：在 `.sq` 加入一個 `RETURNING` 子句時 `./gradlew :data:check` 在執行測試前失敗，還原後成功。
-- **照片**：測試涵蓋：兩筆訂單共用同一張照片只有一個檔案；刪掉其中一筆後檔案仍在，兩筆都刪後檔案消失；「暫存檔已寫、列未寫」時中斷 (以注入的失敗模擬)，重新開啟後早於門檻的暫存檔被清掉、資料庫沒有指向不存在檔案的列；一個寫入在放檔後、提交前時，清理不會刪掉它的檔 (以注入的暫停點模擬)；交易 T1 失去雜湊 H 的引用時，另一個交易 T2 沿用 H，兩者都完成後 H 的檔案仍在；刪掉被引用的照片檔後讀取該訂單的照片回傳帶雜湊的資料毀損錯誤；既有的雜湊檔大小不對時，`adopt` 以暫存檔取代它；要求驗證時，大小相同但內容不同的既有檔也被取代；`restore` 對雜湊不符的暫存檔回傳失敗且不動既有檔；以 50 張各 500 KB 的照片寫入時，`adopt` 的記憶體峰值不隨照片大小線性成長 (以串流讀取確認)。
+- **照片**：測試涵蓋：兩筆訂單共用同一張照片只有一個檔案；刪掉其中一筆後檔案仍在，兩筆都刪後檔案消失；「暫存檔已寫、列未寫」時中斷 (以注入的失敗模擬)，清理後早於門檻的暫存檔不在、資料庫沒有指向不存在檔案的列；一個寫入在放檔後、提交前時，清理不會刪掉它的檔 (以注入的暫停點模擬)；交易 T1 失去雜湊 H 的引用時，另一個交易 T2 沿用 H，兩者都完成後 H 的檔案仍在；刪掉被引用的照片檔後讀取該訂單的照片回傳帶雜湊的資料毀損錯誤；既有的雜湊檔大小不對時，`adopt` 以暫存檔取代它；要求驗證時，大小相同但內容不同的既有檔也被取代；`restore` 對雜湊不符的暫存檔回傳失敗且不動既有檔；以 50 張各 500 KB 的照片寫入時，`adopt` 的記憶體峰值不隨照片大小線性成長 (以串流讀取確認)。
 - **checksum**：黃金向量的序列化、checksum、逐筆雜湊與控制總額在 Kotlin 兩種 target 與 Swift 測試目標都相同；改動任一欄位的值會改變 checksum 與對應實體的分項 checksum；`DatasetSerializationKeysTests` 在暫時於 `OrderRecord` 加一個屬性時失敗。
 - **資料毀損**：金額欄位被寫入 `abc` 時，讀取該訂單的 repository 呼叫回傳資料毀損錯誤並帶出訂單編號。
 - **範圍外**：App 內開啟資料庫、匯入、雙寫、Swift API。
