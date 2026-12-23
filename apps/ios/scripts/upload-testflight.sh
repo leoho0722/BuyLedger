@@ -108,6 +108,7 @@ readonly BUILD_INPUTS=(
     "apps/ios/BuyLedger"
     "apps/ios/BuyLedger.xcodeproj"
     "apps/ios/BuyLedgerAccessibilityIDs"
+    "apps/ios/scripts/embed-kotlin-shared.sh"
     "shared"
 )
 
@@ -132,7 +133,7 @@ done
 dirty="$(uncommitted_build_inputs)"
 if [[ -n "$dirty" ]]; then
     printf '%s\n' "$dirty" >&2
-    fail "App 原始碼、專案檔或 shared/ 有未提交的變更，請先 commit 或 stash"
+    fail "App 原始碼、專案檔、embed-kotlin-shared.sh 或 shared/ 有未提交的變更，請先 commit 或 stash"
 fi
 
 if [[ -n "$renewed_tag" ]]; then

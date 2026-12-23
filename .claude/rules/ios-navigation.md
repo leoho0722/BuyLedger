@@ -13,6 +13,7 @@ paths:
 - **根導覽是 `RootNavigationLayout` 的原生 `TabView` + `.tabViewStyle(.sidebarAdaptable)`**：iPad 初始為頂部分頁列，叫出後為側邊欄，品牌 header 只在側邊欄 (`tabViewSidebarHeader`)。
     - `RootView` 只阻斷持久層失敗、鎖定畫面並套用語系，正式路徑的版面不由它決定。
 - **啟動時的服務初始化集中在 `AppLaunchConfigurator.configure()`**，`AppDelegate` 只在 `didFinishLaunching` 呼叫它；新增啟動設定加在這裡。
+    - 例外是共用 Kotlin 程式碼的容器：`BuyLedgerApp.init` 在建立資料庫與 store 之前呼叫 `AppLaunchConfigurator.startSharedContainer()`，因為 store 建立時就可能取用共用物件。單元測試 host 不呼叫它，測試以 `makeSharedEnvironment` 建立自己的環境。
 - **啟動載入由 Root 先讀主檔目錄，讀完才送訂單載入**：首頁、分析、客戶頁重試與訂單分頁的載入請求也都由 Root 先經主檔目錄，不以子層畫面事件觸發。
     - 清單出現或重試時先寫入 `dateContext`，再以 delegate 請容器載入 (訂單清單經 Root 先讀主檔目錄)。
     - 根層 `view(.task)` 衍生的工作必須可重送 (根畫面重建與 iPad 多視窗都會再次送出)：讀取由載入器去重，長效監聽以 cancel id 加 `cancelInFlight: true` 取代前一次。
