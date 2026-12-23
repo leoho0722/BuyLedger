@@ -1319,7 +1319,11 @@ code:
 ---
 ### Requirement: Decisions made on the user's behalf are recorded for later review
 
-Implementation, testing and verification of a migration change SHALL proceed without asking the user, except for decisions reserved for the user: financial formulas, the handling of existing user data that would change or remove it, new external services or accounts, actions on the user's devices that cannot be automated, uploading a build to TestFlight or expiring one, and merging a pull request. Once the required reviews have passed and the affected tests pass, the commits, the push and the pull request of a change SHALL be made without asking the user. Every decision made on the user's behalf during a change SHALL be recorded in `decisions.md` of that change when it is made, with the item, the decision, the reason, the alternatives that were considered together with whether a better approach exists and why it was not taken, and the evidence that the result works. The final report of the change SHALL point to that file.
+Implementation, testing and verification of a migration change SHALL proceed without asking the user, except for decisions reserved for the user: financial formulas, the handling of existing user data that would change or remove it, new external services or accounts, actions on the user's devices that cannot be automated, uploading a build to TestFlight or expiring one, and merging a pull request into `main`. Once the required reviews have passed and the affected tests pass, the commits, the push and the pull request of a change SHALL be made without asking the user.
+
+A pull request of the migration into `features/kmp-3.0.0` SHALL be merged without asking the user once its required reviews have passed with every must-fix finding resolved, no check of its latest commit has failed or is still running, and every pull request that its description names as the one to merge first has merged. It SHALL be merged with a merge commit and only at the commit whose checks passed. A pull request that does not meet these conditions SHALL NOT be merged.
+
+Every decision made on the user's behalf during a change SHALL be recorded in `decisions.md` of that change when it is made, with the item, the decision, the reason, the alternatives that were considered together with whether a better approach exists and why it was not taken, and the evidence that the result works. The final report of the change SHALL point to that file.
 
 #### Scenario: Reviewing the decisions of a change
 
@@ -1331,111 +1335,155 @@ Implementation, testing and verification of a migration change SHALL proceed wit
 - **WHEN** an implementation problem can only be solved by changing a financial formula
 - **THEN** the work on that formula stops and the user is asked before anything is changed, while independent tasks continue
 
+#### Scenario: A stacked pull request is ready to merge
+
+- **GIVEN** the reviews and the checks of a pull request into `features/kmp-3.0.0` have passed, and its description names an earlier pull request that is still open
+- **WHEN** the earlier pull request meets the same conditions
+- **THEN** the earlier one is merged first and the later one after it, each with a merge commit at the commit whose checks passed, without asking the user
+
+#### Scenario: A pull request into main is ready to merge
+
+- **WHEN** the reviews and the checks of a migration pull request into `main` have passed
+- **THEN** it stays open until the user decides to merge it
+
 <!-- @trace
-source: 01-kmp-migration-baseline
+source: 04-kmp-domain-parity
 updated: 2026-12-23
 code:
-  - CLAUDE.md
-  - README.md
-  - apps/ios/BuyLedger/Core/Domain/CampaignSummary.swift
-  - apps/ios/BuyLedger/Core/Domain/CustomerTier.swift
-  - apps/ios/BuyLedger/Core/Domain/FeeRounding.swift
-  - apps/ios/BuyLedger/Core/Domain/FxRateSnapshot.swift
-  - apps/ios/BuyLedger/Core/Domain/LedgerOrder.swift
-  - apps/ios/BuyLedger/Core/Domain/LedgerReadOrder.swift
-  - apps/ios/BuyLedger/Core/Domain/LookupNameOrdering.swift
-  - apps/ios/BuyLedger/Core/Domain/OrderFeeEntry.swift
-  - apps/ios/BuyLedger/Core/Domain/OrderSummary.swift
-  - apps/ios/BuyLedger/Core/Extensions/Decimal+Extensions.swift
-  - apps/ios/BuyLedger/Core/Networking/ExchangeRate/ExchangeRateLatestResponse.swift
-  - apps/ios/BuyLedger/Features/Campaigns/Data/CampaignService.swift
-  - apps/ios/BuyLedger/Features/Campaigns/Presentation/CampaignWrites/CampaignWritesFeature.swift
-  - apps/ios/BuyLedger/Features/Customers/Presentation/Root/CustomerRow.swift
-  - apps/ios/BuyLedger/Features/Dashboard/Domain/DashboardStats.swift
-  - apps/ios/BuyLedger/Features/Dashboard/Presentation/Formatting/GoalProgressFormatStyle.swift
-  - apps/ios/BuyLedger/Features/Dashboard/Presentation/Root/Views/DashboardHeroCard.swift
-  - apps/ios/BuyLedger/Features/FX/Presentation/Root/FxFeature.swift
-  - apps/ios/BuyLedger/Features/Insights/Domain/CampaignProfitRank.swift
-  - apps/ios/BuyLedger/Features/Insights/Domain/InsightsStats.swift
-  - apps/ios/BuyLedger/Features/Lookups/Presentation/FeeItemEditForm/FeeItemEditFormFeature.swift
-  - apps/ios/BuyLedger/Features/Lookups/Presentation/OrderSourceEditForm/AcceptedPaymentMethodDraft.swift
-  - apps/ios/BuyLedger/Features/Lookups/Presentation/OrderSourceEditForm/OrderSourceEditFormFeature.swift
-  - apps/ios/BuyLedger/Features/Orders/Data/OrderService.swift
-  - apps/ios/BuyLedger/Features/Orders/Presentation/OrderList/Queries/OrderDateSection.swift
-  - apps/ios/BuyLedger/Features/Quote/Presentation/QuoteRate/QuoteRateFeature.swift
-  - apps/ios/BuyLedger/Features/Quote/Presentation/Root/QuoteFeature.swift
-  - apps/ios/BuyLedgerTests/Core/Currency/ExchangeRateServiceTests.swift
-  - apps/ios/BuyLedgerTests/Core/Domain/CampaignSummaryTests.swift
-  - apps/ios/BuyLedgerTests/Core/Domain/FxRateSnapshotTests.swift
-  - apps/ios/BuyLedgerTests/Core/Domain/LedgerOrderMergeTests.swift
-  - apps/ios/BuyLedgerTests/Core/Domain/OrderCalculationTests.swift
-  - apps/ios/BuyLedgerTests/Core/Domain/OrderFeeEntryAmountTests.swift
-  - apps/ios/BuyLedgerTests/Core/Persistence/SchemaMigrationTests.swift
-  - apps/ios/BuyLedgerTests/Features/Campaigns/CampaignServiceTests.swift
-  - apps/ios/BuyLedgerTests/Features/Campaigns/CampaignWritesFeatureSaveTests.swift
-  - apps/ios/BuyLedgerTests/Features/Customers/CustomerRowTests.swift
-  - apps/ios/BuyLedgerTests/Features/Customers/CustomersFeatureTests.swift
-  - apps/ios/BuyLedgerTests/Features/Dashboard/DashboardStatsComparisonTests.swift
-  - apps/ios/BuyLedgerTests/Features/Dashboard/DashboardStatsProgressTests.swift
-  - apps/ios/BuyLedgerTests/Features/Dashboard/GoalProgressFormatStyleTests.swift
-  - apps/ios/BuyLedgerTests/Features/FX/FxFeatureTests.swift
-  - apps/ios/BuyLedgerTests/Features/Insights/InsightsStatsBreakdownTests.swift
-  - apps/ios/BuyLedgerTests/Features/Insights/InsightsStatsTests.swift
-  - apps/ios/BuyLedgerTests/Features/Lookups/FeeItemEditFormFeatureTests.swift
-  - apps/ios/BuyLedgerTests/Features/Lookups/OrderSourceEditFormFeatureTests.swift
-  - apps/ios/BuyLedgerTests/Features/Lookups/OrderSourceManagementFeatureTests.swift
-  - apps/ios/BuyLedgerTests/Features/Orders/OrderDateSectionTests.swift
-  - apps/ios/BuyLedgerTests/Features/Orders/OrderServiceReadsTests.swift
-  - apps/ios/BuyLedgerTests/Features/Quote/QuoteFeaturePricingTests.swift
-  - apps/ios/BuyLedgerTests/Guards/LegacyStoreAuditScriptTests.swift
-  - apps/ios/BuyLedgerTests/Parity/CanonicalDecimal.swift
-  - apps/ios/BuyLedgerTests/Parity/CanonicalDecimalError.swift
+  - .github/workflows/ci.yml
   - apps/ios/BuyLedgerTests/Parity/CanonicalDecimalTests.swift
-  - apps/ios/BuyLedgerTests/Parity/EpochMilliseconds.swift
-  - apps/ios/BuyLedgerTests/Parity/EpochMillisecondsTests.swift
-  - apps/ios/BuyLedgerTests/Parity/ExplicitNull.swift
-  - apps/ios/BuyLedgerTests/Parity/ParityCampaign.swift
-  - apps/ios/BuyLedgerTests/Parity/ParityCase.swift
-  - apps/ios/BuyLedgerTests/Parity/ParityDatedInput.swift
-  - apps/ios/BuyLedgerTests/Parity/ParityDatedInputProtocol.swift
-  - apps/ios/BuyLedgerTests/Parity/ParityFeeEntry.swift
-  - apps/ios/BuyLedgerTests/Parity/ParityFixture.swift
-  - apps/ios/BuyLedgerTests/Parity/ParityFixtureError.swift
   - apps/ios/BuyLedgerTests/Parity/ParityFixtureLibrary.swift
   - apps/ios/BuyLedgerTests/Parity/ParityFixtureLibraryTests.swift
   - apps/ios/BuyLedgerTests/Parity/ParityFixtureTests.swift
   - apps/ios/BuyLedgerTests/Parity/ParityInputRules.swift
   - apps/ios/BuyLedgerTests/Parity/ParityInputRulesTests.swift
-  - apps/ios/BuyLedgerTests/Parity/ParityJSON.swift
-  - apps/ios/BuyLedgerTests/Parity/ParityJSONTests.swift
-  - apps/ios/BuyLedgerTests/Parity/ParityOrder.swift
-  - apps/ios/BuyLedgerTests/Parity/ParityOrderTests.swift
-  - apps/ios/BuyLedgerTests/Parity/ParitySubject.swift
-  - apps/ios/BuyLedgerTests/Parity/ParitySubjectProtocol.swift
-  - apps/ios/BuyLedgerTests/Parity/Subjects/CampaignAutoCloseParity.swift
-  - apps/ios/BuyLedgerTests/Parity/Subjects/CampaignSummaryParity.swift
   - apps/ios/BuyLedgerTests/Parity/Subjects/CustomerRowsParity.swift
-  - apps/ios/BuyLedgerTests/Parity/Subjects/DashboardStatsParity.swift
-  - apps/ios/BuyLedgerTests/Parity/Subjects/DecimalArithmeticParity.swift
-  - apps/ios/BuyLedgerTests/Parity/Subjects/FeeEntryResolutionParity.swift
+  - apps/ios/BuyLedgerTests/Parity/Subjects/FeeEntryEditingParity.swift
   - apps/ios/BuyLedgerTests/Parity/Subjects/InsightsStatsParity.swift
-  - apps/ios/BuyLedgerTests/Parity/Subjects/OrderSummaryParity.swift
-  - apps/ios/BuyLedgerTests/Parity/Subjects/QuotePricingParity.swift
-  - apps/ios/BuyLedgerTests/Parity/Subjects/RevenueAttributionParity.swift
-  - apps/ios/BuyLedgerUITests/Tests/More/FeeItemEditUITests.swift
-  - apps/ios/CLAUDE.md
-  - apps/ios/README.md
-  - apps/ios/scripts/legacy-store-audit.sh
-  - apps/ios/scripts/upload-testflight.sh
+  - apps/ios/BuyLedgerTests/Parity/Subjects/OrderMutationParity.swift
+  - apps/ios/BuyLedgerTests/SharedBridge/SharedBridgeTests.swift
+  - shared/CLAUDE.md
+  - shared/README.md
+  - shared/bridge/api/BuyLedgerShared.swift-api.txt
+  - shared/bridge/build.gradle.kts
+  - shared/bridge/src/iosMain/kotlin/com/leoho/buyledger/shared/bridge/IosPlatformModule.kt
+  - shared/bridge/src/iosMain/kotlin/com/leoho/buyledger/shared/bridge/SharedEntryPoints.kt
+  - shared/build-logic/build.gradle.kts
+  - shared/build-logic/src/main/kotlin/buyledger.parity-fixtures.gradle.kts
+  - shared/build-logic/src/main/kotlin/com/leoho/buyledger/buildlogic/ParityFixtureSource.kt
+  - shared/build-logic/src/main/kotlin/com/leoho/buyledger/buildlogic/ParityFixtureTasks.kt
+  - shared/build-logic/src/main/kotlin/com/leoho/buyledger/buildlogic/ParityFixtures.kt
+  - shared/build-logic/src/main/kotlin/com/leoho/buyledger/buildlogic/SwiftInterface.kt
+  - shared/build.gradle.kts
+  - shared/core-model/build.gradle.kts
+  - shared/core-model/src/androidMain/kotlin/com/leoho/buyledger/shared/coremodel/NameKey.android.kt
+  - shared/core-model/src/commonMain/kotlin/com/leoho/buyledger/shared/coremodel/Campaign.kt
+  - shared/core-model/src/commonMain/kotlin/com/leoho/buyledger/shared/coremodel/CampaignStatus.kt
+  - shared/core-model/src/commonMain/kotlin/com/leoho/buyledger/shared/coremodel/CurrencyCode.kt
+  - shared/core-model/src/commonMain/kotlin/com/leoho/buyledger/shared/coremodel/CustomerTier.kt
+  - shared/core-model/src/commonMain/kotlin/com/leoho/buyledger/shared/coremodel/FeeCalculation.kt
+  - shared/core-model/src/commonMain/kotlin/com/leoho/buyledger/shared/coremodel/FeeEntryOrigin.kt
+  - shared/core-model/src/commonMain/kotlin/com/leoho/buyledger/shared/coremodel/FeeItemInfo.kt
+  - shared/core-model/src/commonMain/kotlin/com/leoho/buyledger/shared/coremodel/FeeItemValue.kt
+  - shared/core-model/src/commonMain/kotlin/com/leoho/buyledger/shared/coremodel/FeeRateBase.kt
+  - shared/core-model/src/commonMain/kotlin/com/leoho/buyledger/shared/coremodel/FeeRounding.kt
+  - shared/core-model/src/commonMain/kotlin/com/leoho/buyledger/shared/coremodel/FxRateSnapshot.kt
+  - shared/core-model/src/commonMain/kotlin/com/leoho/buyledger/shared/coremodel/LedgerCalendar.kt
+  - shared/core-model/src/commonMain/kotlin/com/leoho/buyledger/shared/coremodel/LedgerCustomer.kt
+  - shared/core-model/src/commonMain/kotlin/com/leoho/buyledger/shared/coremodel/LedgerDecimal.kt
+  - shared/core-model/src/commonMain/kotlin/com/leoho/buyledger/shared/coremodel/LedgerOrder.kt
+  - shared/core-model/src/commonMain/kotlin/com/leoho/buyledger/shared/coremodel/LedgerOrderItem.kt
+  - shared/core-model/src/commonMain/kotlin/com/leoho/buyledger/shared/coremodel/LookupNameOrdering.kt
+  - shared/core-model/src/commonMain/kotlin/com/leoho/buyledger/shared/coremodel/NameCollator.kt
+  - shared/core-model/src/commonMain/kotlin/com/leoho/buyledger/shared/coremodel/NameKey.kt
+  - shared/core-model/src/commonMain/kotlin/com/leoho/buyledger/shared/coremodel/OrderFeeEntry.kt
+  - shared/core-model/src/commonMain/kotlin/com/leoho/buyledger/shared/coremodel/OrderSourceInfo.kt
+  - shared/core-model/src/commonMain/kotlin/com/leoho/buyledger/shared/coremodel/OrderStatus.kt
+  - shared/core-model/src/commonMain/kotlin/com/leoho/buyledger/shared/coremodel/PaymentMethodInfo.kt
+  - shared/core-model/src/commonMain/kotlin/com/leoho/buyledger/shared/coremodel/PaymentReceiptStatus.kt
+  - shared/core-model/src/commonMain/kotlin/com/leoho/buyledger/shared/coremodel/PhotoRef.kt
+  - shared/core-model/src/commonMain/kotlin/com/leoho/buyledger/shared/coremodel/RawValueEnum.kt
+  - shared/core-model/src/commonMain/kotlin/com/leoho/buyledger/shared/coremodel/TrimmedWhitespace.kt
+  - shared/core-model/src/commonTest/kotlin/com/leoho/buyledger/shared/parity/DecimalArithmeticParity.kt
+  - shared/core-model/src/iosMain/kotlin/com/leoho/buyledger/shared/coremodel/LocalizedStandardNameCollator.kt
+  - shared/core-model/src/iosMain/kotlin/com/leoho/buyledger/shared/coremodel/NameKey.ios.kt
+  - shared/domain/build.gradle.kts
+  - shared/domain/src/commonMain/kotlin/com/leoho/buyledger/shared/domain/Amounts.kt
+  - shared/domain/src/commonMain/kotlin/com/leoho/buyledger/shared/domain/CampaignAutoClose.kt
+  - shared/domain/src/commonMain/kotlin/com/leoho/buyledger/shared/domain/CampaignProfitRank.kt
+  - shared/domain/src/commonMain/kotlin/com/leoho/buyledger/shared/domain/CampaignSummary.kt
+  - shared/domain/src/commonMain/kotlin/com/leoho/buyledger/shared/domain/CustomerRows.kt
+  - shared/domain/src/commonMain/kotlin/com/leoho/buyledger/shared/domain/DashboardStats.kt
+  - shared/domain/src/commonMain/kotlin/com/leoho/buyledger/shared/domain/ExchangeConversion.kt
+  - shared/domain/src/commonMain/kotlin/com/leoho/buyledger/shared/domain/FeeBaseAmounts.kt
+  - shared/domain/src/commonMain/kotlin/com/leoho/buyledger/shared/domain/InsightsDateRange.kt
+  - shared/domain/src/commonMain/kotlin/com/leoho/buyledger/shared/domain/InsightsHeatmap.kt
+  - shared/domain/src/commonMain/kotlin/com/leoho/buyledger/shared/domain/InsightsStats.kt
+  - shared/domain/src/commonMain/kotlin/com/leoho/buyledger/shared/domain/LedgerReadOrder.kt
+  - shared/domain/src/commonMain/kotlin/com/leoho/buyledger/shared/domain/OrderEditing.kt
+  - shared/domain/src/commonMain/kotlin/com/leoho/buyledger/shared/domain/OrderFeeEntryFormulas.kt
+  - shared/domain/src/commonMain/kotlin/com/leoho/buyledger/shared/domain/OrderFeeEntryResolver.kt
+  - shared/domain/src/commonMain/kotlin/com/leoho/buyledger/shared/domain/OrderMerging.kt
+  - shared/domain/src/commonMain/kotlin/com/leoho/buyledger/shared/domain/OrderSummary.kt
+  - shared/domain/src/commonMain/kotlin/com/leoho/buyledger/shared/domain/QuotePricing.kt
+  - shared/domain/src/commonMain/kotlin/com/leoho/buyledger/shared/domain/RevenueAttribution.kt
+  - shared/domain/src/commonTest/kotlin/com/leoho/buyledger/shared/parity/CampaignAutoCloseParity.kt
+  - shared/domain/src/commonTest/kotlin/com/leoho/buyledger/shared/parity/CampaignSummaryParity.kt
+  - shared/domain/src/commonTest/kotlin/com/leoho/buyledger/shared/parity/CustomerRowsParity.kt
+  - shared/domain/src/commonTest/kotlin/com/leoho/buyledger/shared/parity/DashboardStatsParity.kt
+  - shared/domain/src/commonTest/kotlin/com/leoho/buyledger/shared/parity/FeeEntryEditingParity.kt
+  - shared/domain/src/commonTest/kotlin/com/leoho/buyledger/shared/parity/FeeEntryResolutionParity.kt
+  - shared/domain/src/commonTest/kotlin/com/leoho/buyledger/shared/parity/InsightsStatsParity.kt
+  - shared/domain/src/commonTest/kotlin/com/leoho/buyledger/shared/parity/OrderMutationParity.kt
+  - shared/domain/src/commonTest/kotlin/com/leoho/buyledger/shared/parity/OrderSummaryParity.kt
+  - shared/domain/src/commonTest/kotlin/com/leoho/buyledger/shared/parity/ParityCalendar.kt
+  - shared/domain/src/commonTest/kotlin/com/leoho/buyledger/shared/parity/QuotePricingParity.kt
+  - shared/domain/src/commonTest/kotlin/com/leoho/buyledger/shared/parity/RevenueAttributionParity.kt
   - shared/fixtures/parity/README.md
-  - shared/fixtures/parity/campaign-auto-close.json
-  - shared/fixtures/parity/campaign-summary.json
   - shared/fixtures/parity/customer-rows.json
-  - shared/fixtures/parity/dashboard-stats.json
-  - shared/fixtures/parity/decimal-arithmetic.json
-  - shared/fixtures/parity/fee-entry-resolution.json
+  - shared/fixtures/parity/fee-entry-editing.json
   - shared/fixtures/parity/insights-stats.json
-  - shared/fixtures/parity/order-summary.json
-  - shared/fixtures/parity/quote-pricing.json
-  - shared/fixtures/parity/revenue-attribution.json
+  - shared/fixtures/parity/order-mutation.json
+  - shared/gradle/libs.versions.toml
+  - shared/parity-support/src/androidHostTest/kotlin/com/leoho/buyledger/shared/parity/ParityNameCollator.android.kt
+  - shared/parity-support/src/commonTest/kotlin/com/leoho/buyledger/shared/parity/JsonDifference.kt
+  - shared/parity-support/src/commonTest/kotlin/com/leoho/buyledger/shared/parity/NaturalAsciiCollator.kt
+  - shared/parity-support/src/commonTest/kotlin/com/leoho/buyledger/shared/parity/ParityCampaign.kt
+  - shared/parity-support/src/commonTest/kotlin/com/leoho/buyledger/shared/parity/ParityFixture.kt
+  - shared/parity-support/src/commonTest/kotlin/com/leoho/buyledger/shared/parity/ParityNameCollator.kt
+  - shared/parity-support/src/commonTest/kotlin/com/leoho/buyledger/shared/parity/ParityOrder.kt
+  - shared/parity-support/src/commonTest/kotlin/com/leoho/buyledger/shared/parity/ParityPaymentMethodFlags.kt
+  - shared/parity-support/src/commonTest/kotlin/com/leoho/buyledger/shared/parity/ParitySerializers.kt
+  - shared/parity-support/src/commonTest/kotlin/com/leoho/buyledger/shared/parity/ParitySubject.kt
+  - shared/parity-support/src/iosTest/kotlin/com/leoho/buyledger/shared/parity/ParityNameCollator.ios.kt
+  - shared/settings.gradle.kts
+tests:
+  - shared/bridge/src/iosTest/kotlin/com/leoho/buyledger/shared/bridge/SharedEntryPointsTest.kt
+  - shared/build-logic/src/test/kotlin/com/leoho/buyledger/buildlogic/ParityFixtureSourceTest.kt
+  - shared/build-logic/src/test/kotlin/com/leoho/buyledger/buildlogic/ParityFixturesTest.kt
+  - shared/build-logic/src/test/kotlin/com/leoho/buyledger/buildlogic/SwiftInterfaceTest.kt
+  - shared/core-model/src/androidHostTest/kotlin/com/leoho/buyledger/shared/coremodel/LedgerDecimalOracleTest.kt
+  - shared/core-model/src/commonTest/kotlin/com/leoho/buyledger/shared/coremodel/CurrencyCodeTest.kt
+  - shared/core-model/src/commonTest/kotlin/com/leoho/buyledger/shared/coremodel/LedgerCalendarTest.kt
+  - shared/core-model/src/commonTest/kotlin/com/leoho/buyledger/shared/coremodel/LedgerDecimalTest.kt
+  - shared/core-model/src/commonTest/kotlin/com/leoho/buyledger/shared/coremodel/LookupNameOrderingTest.kt
+  - shared/core-model/src/commonTest/kotlin/com/leoho/buyledger/shared/coremodel/NameKeyTest.kt
+  - shared/core-model/src/commonTest/kotlin/com/leoho/buyledger/shared/coremodel/RawValueEnumTest.kt
+  - shared/core-model/src/commonTest/kotlin/com/leoho/buyledger/shared/coremodel/TrimmedWhitespaceTest.kt
+  - shared/core-model/src/commonTest/kotlin/com/leoho/buyledger/shared/parity/JsonDifferenceTest.kt
+  - shared/core-model/src/commonTest/kotlin/com/leoho/buyledger/shared/parity/NaturalAsciiCollatorTest.kt
+  - shared/core-model/src/commonTest/kotlin/com/leoho/buyledger/shared/parity/ParitySubjectTest.kt
+  - shared/core-model/src/iosTest/kotlin/com/leoho/buyledger/shared/coremodel/AppleWhitespaceTest.kt
+  - shared/core-model/src/iosTest/kotlin/com/leoho/buyledger/shared/coremodel/LocalizedStandardNameCollatorTest.kt
+  - shared/domain/src/commonTest/kotlin/com/leoho/buyledger/shared/domain/CampaignAutoCloseTest.kt
+  - shared/domain/src/commonTest/kotlin/com/leoho/buyledger/shared/domain/CampaignSummaryTest.kt
+  - shared/domain/src/commonTest/kotlin/com/leoho/buyledger/shared/domain/CustomerRowsTest.kt
+  - shared/domain/src/commonTest/kotlin/com/leoho/buyledger/shared/domain/DashboardStatsTest.kt
+  - shared/domain/src/commonTest/kotlin/com/leoho/buyledger/shared/domain/ExchangeConversionTest.kt
+  - shared/domain/src/commonTest/kotlin/com/leoho/buyledger/shared/domain/InsightsStatsTest.kt
+  - shared/domain/src/commonTest/kotlin/com/leoho/buyledger/shared/domain/OrderEditingTest.kt
+  - shared/domain/src/commonTest/kotlin/com/leoho/buyledger/shared/domain/OrderFeeEntryFormulasTest.kt
+  - shared/domain/src/commonTest/kotlin/com/leoho/buyledger/shared/domain/OrderMergingTest.kt
+  - shared/domain/src/commonTest/kotlin/com/leoho/buyledger/shared/domain/QuotePricingTest.kt
+  - shared/domain/src/iosTest/kotlin/com/leoho/buyledger/shared/parity/NaturalAsciiCollatorFixtureTest.kt
 -->

@@ -312,11 +312,11 @@ tests:
 ---
 ### Requirement: The Kotlin decimal normalisation matches the Swift conversion
 
-The shared core model SHALL format a decimal value as the canonical decimal string defined by the formula parity fixtures and SHALL parse such a string back to an equal decimal value, returning no value for input that is not a canonical or plain decimal string. The exported normalisation function SHALL produce the same string as the Swift conversion for every value in the canonical examples.
+The shared core model SHALL format a decimal value as the canonical decimal string defined by the formula parity fixtures and SHALL parse such a string back to an equal decimal value, returning no value for input that is not a canonical or plain decimal string. The Kotlin tests and the Swift tests SHALL each compare their normalised strings with the same committed fixtures, and the public API of `:bridge` SHALL NOT contain a function that exists only to compare the two implementations.
 
 #### Scenario: Normalising the canonical examples in Kotlin and Swift
 
-- **WHEN** each canonical example value is normalised by the exported Kotlin function and by the Swift conversion
+- **WHEN** the Kotlin tests and the Swift tests each normalise the canonical example values and the results in the committed fixtures
 - **THEN** both produce byte-identical strings
 
 ##### Example: shared normalisation results
@@ -331,54 +331,145 @@ The shared core model SHALL format a decimal value as the canonical decimal stri
 
 
 <!-- @trace
-source: 02-kmp-shared-skeleton
+source: 04-kmp-domain-parity
 updated: 2026-12-23
 code:
   - .github/workflows/ci.yml
-  - README.md
-  - apps/ios/BuyLedger.xcodeproj/project.xcproj
-  - apps/ios/BuyLedger/App/AppLaunchConfigurator.swift
-  - apps/ios/BuyLedger/App/BuyLedgerApp.swift
+  - apps/ios/BuyLedgerTests/Parity/CanonicalDecimalTests.swift
+  - apps/ios/BuyLedgerTests/Parity/ParityFixtureLibrary.swift
+  - apps/ios/BuyLedgerTests/Parity/ParityFixtureLibraryTests.swift
+  - apps/ios/BuyLedgerTests/Parity/ParityFixtureTests.swift
+  - apps/ios/BuyLedgerTests/Parity/ParityInputRules.swift
+  - apps/ios/BuyLedgerTests/Parity/ParityInputRulesTests.swift
+  - apps/ios/BuyLedgerTests/Parity/Subjects/CustomerRowsParity.swift
+  - apps/ios/BuyLedgerTests/Parity/Subjects/FeeEntryEditingParity.swift
+  - apps/ios/BuyLedgerTests/Parity/Subjects/InsightsStatsParity.swift
+  - apps/ios/BuyLedgerTests/Parity/Subjects/OrderMutationParity.swift
   - apps/ios/BuyLedgerTests/SharedBridge/SharedBridgeTests.swift
-  - apps/ios/README.md
-  - apps/ios/scripts/embed-kotlin-shared.sh
   - shared/CLAUDE.md
   - shared/README.md
   - shared/bridge/api/BuyLedgerShared.swift-api.txt
   - shared/bridge/build.gradle.kts
-  - shared/bridge/src/commonMain/kotlin/com/leoho/buyledger/shared/bridge/CoreModule.kt
-  - shared/bridge/src/commonMain/kotlin/com/leoho/buyledger/shared/bridge/SharedKoin.kt
-  - shared/bridge/src/commonMain/kotlin/com/leoho/buyledger/shared/bridge/SharedStartResult.kt
+  - shared/bridge/src/iosMain/kotlin/com/leoho/buyledger/shared/bridge/IosPlatformModule.kt
   - shared/bridge/src/iosMain/kotlin/com/leoho/buyledger/shared/bridge/SharedEntryPoints.kt
-  - shared/bridge/src/iosMain/kotlin/com/leoho/buyledger/shared/bridge/SharedEnvironment.kt
   - shared/build-logic/build.gradle.kts
-  - shared/build-logic/settings.gradle.kts
-  - shared/build-logic/src/main/kotlin/buyledger.shared-module.gradle.kts
-  - shared/build-logic/src/main/kotlin/com/leoho/buyledger/buildlogic/CheckModuleLayers.kt
-  - shared/build-logic/src/main/kotlin/com/leoho/buyledger/buildlogic/ModuleLayers.kt
-  - shared/build-logic/src/main/kotlin/com/leoho/buyledger/buildlogic/SwiftDeclarations.kt
+  - shared/build-logic/src/main/kotlin/buyledger.parity-fixtures.gradle.kts
+  - shared/build-logic/src/main/kotlin/com/leoho/buyledger/buildlogic/ParityFixtureSource.kt
+  - shared/build-logic/src/main/kotlin/com/leoho/buyledger/buildlogic/ParityFixtureTasks.kt
+  - shared/build-logic/src/main/kotlin/com/leoho/buyledger/buildlogic/ParityFixtures.kt
   - shared/build-logic/src/main/kotlin/com/leoho/buyledger/buildlogic/SwiftInterface.kt
-  - shared/build-logic/src/main/kotlin/com/leoho/buyledger/buildlogic/SwiftInterfaceTasks.kt
   - shared/build.gradle.kts
   - shared/core-model/build.gradle.kts
-  - shared/core-model/src/commonMain/kotlin/com/leoho/buyledger/shared/coremodel/CanonicalDecimal.kt
-  - shared/core-model/src/commonMain/kotlin/com/leoho/buyledger/shared/coremodel/IdGenerator.kt
-  - shared/gradle.properties
-  - shared/gradle/gradle-daemon-jvm.properties
+  - shared/core-model/src/androidMain/kotlin/com/leoho/buyledger/shared/coremodel/NameKey.android.kt
+  - shared/core-model/src/commonMain/kotlin/com/leoho/buyledger/shared/coremodel/Campaign.kt
+  - shared/core-model/src/commonMain/kotlin/com/leoho/buyledger/shared/coremodel/CampaignStatus.kt
+  - shared/core-model/src/commonMain/kotlin/com/leoho/buyledger/shared/coremodel/CurrencyCode.kt
+  - shared/core-model/src/commonMain/kotlin/com/leoho/buyledger/shared/coremodel/CustomerTier.kt
+  - shared/core-model/src/commonMain/kotlin/com/leoho/buyledger/shared/coremodel/FeeCalculation.kt
+  - shared/core-model/src/commonMain/kotlin/com/leoho/buyledger/shared/coremodel/FeeEntryOrigin.kt
+  - shared/core-model/src/commonMain/kotlin/com/leoho/buyledger/shared/coremodel/FeeItemInfo.kt
+  - shared/core-model/src/commonMain/kotlin/com/leoho/buyledger/shared/coremodel/FeeItemValue.kt
+  - shared/core-model/src/commonMain/kotlin/com/leoho/buyledger/shared/coremodel/FeeRateBase.kt
+  - shared/core-model/src/commonMain/kotlin/com/leoho/buyledger/shared/coremodel/FeeRounding.kt
+  - shared/core-model/src/commonMain/kotlin/com/leoho/buyledger/shared/coremodel/FxRateSnapshot.kt
+  - shared/core-model/src/commonMain/kotlin/com/leoho/buyledger/shared/coremodel/LedgerCalendar.kt
+  - shared/core-model/src/commonMain/kotlin/com/leoho/buyledger/shared/coremodel/LedgerCustomer.kt
+  - shared/core-model/src/commonMain/kotlin/com/leoho/buyledger/shared/coremodel/LedgerDecimal.kt
+  - shared/core-model/src/commonMain/kotlin/com/leoho/buyledger/shared/coremodel/LedgerOrder.kt
+  - shared/core-model/src/commonMain/kotlin/com/leoho/buyledger/shared/coremodel/LedgerOrderItem.kt
+  - shared/core-model/src/commonMain/kotlin/com/leoho/buyledger/shared/coremodel/LookupNameOrdering.kt
+  - shared/core-model/src/commonMain/kotlin/com/leoho/buyledger/shared/coremodel/NameCollator.kt
+  - shared/core-model/src/commonMain/kotlin/com/leoho/buyledger/shared/coremodel/NameKey.kt
+  - shared/core-model/src/commonMain/kotlin/com/leoho/buyledger/shared/coremodel/OrderFeeEntry.kt
+  - shared/core-model/src/commonMain/kotlin/com/leoho/buyledger/shared/coremodel/OrderSourceInfo.kt
+  - shared/core-model/src/commonMain/kotlin/com/leoho/buyledger/shared/coremodel/OrderStatus.kt
+  - shared/core-model/src/commonMain/kotlin/com/leoho/buyledger/shared/coremodel/PaymentMethodInfo.kt
+  - shared/core-model/src/commonMain/kotlin/com/leoho/buyledger/shared/coremodel/PaymentReceiptStatus.kt
+  - shared/core-model/src/commonMain/kotlin/com/leoho/buyledger/shared/coremodel/PhotoRef.kt
+  - shared/core-model/src/commonMain/kotlin/com/leoho/buyledger/shared/coremodel/RawValueEnum.kt
+  - shared/core-model/src/commonMain/kotlin/com/leoho/buyledger/shared/coremodel/TrimmedWhitespace.kt
+  - shared/core-model/src/commonTest/kotlin/com/leoho/buyledger/shared/parity/DecimalArithmeticParity.kt
+  - shared/core-model/src/iosMain/kotlin/com/leoho/buyledger/shared/coremodel/LocalizedStandardNameCollator.kt
+  - shared/core-model/src/iosMain/kotlin/com/leoho/buyledger/shared/coremodel/NameKey.ios.kt
+  - shared/domain/build.gradle.kts
+  - shared/domain/src/commonMain/kotlin/com/leoho/buyledger/shared/domain/Amounts.kt
+  - shared/domain/src/commonMain/kotlin/com/leoho/buyledger/shared/domain/CampaignAutoClose.kt
+  - shared/domain/src/commonMain/kotlin/com/leoho/buyledger/shared/domain/CampaignProfitRank.kt
+  - shared/domain/src/commonMain/kotlin/com/leoho/buyledger/shared/domain/CampaignSummary.kt
+  - shared/domain/src/commonMain/kotlin/com/leoho/buyledger/shared/domain/CustomerRows.kt
+  - shared/domain/src/commonMain/kotlin/com/leoho/buyledger/shared/domain/DashboardStats.kt
+  - shared/domain/src/commonMain/kotlin/com/leoho/buyledger/shared/domain/ExchangeConversion.kt
+  - shared/domain/src/commonMain/kotlin/com/leoho/buyledger/shared/domain/FeeBaseAmounts.kt
+  - shared/domain/src/commonMain/kotlin/com/leoho/buyledger/shared/domain/InsightsDateRange.kt
+  - shared/domain/src/commonMain/kotlin/com/leoho/buyledger/shared/domain/InsightsHeatmap.kt
+  - shared/domain/src/commonMain/kotlin/com/leoho/buyledger/shared/domain/InsightsStats.kt
+  - shared/domain/src/commonMain/kotlin/com/leoho/buyledger/shared/domain/LedgerReadOrder.kt
+  - shared/domain/src/commonMain/kotlin/com/leoho/buyledger/shared/domain/OrderEditing.kt
+  - shared/domain/src/commonMain/kotlin/com/leoho/buyledger/shared/domain/OrderFeeEntryFormulas.kt
+  - shared/domain/src/commonMain/kotlin/com/leoho/buyledger/shared/domain/OrderFeeEntryResolver.kt
+  - shared/domain/src/commonMain/kotlin/com/leoho/buyledger/shared/domain/OrderMerging.kt
+  - shared/domain/src/commonMain/kotlin/com/leoho/buyledger/shared/domain/OrderSummary.kt
+  - shared/domain/src/commonMain/kotlin/com/leoho/buyledger/shared/domain/QuotePricing.kt
+  - shared/domain/src/commonMain/kotlin/com/leoho/buyledger/shared/domain/RevenueAttribution.kt
+  - shared/domain/src/commonTest/kotlin/com/leoho/buyledger/shared/parity/CampaignAutoCloseParity.kt
+  - shared/domain/src/commonTest/kotlin/com/leoho/buyledger/shared/parity/CampaignSummaryParity.kt
+  - shared/domain/src/commonTest/kotlin/com/leoho/buyledger/shared/parity/CustomerRowsParity.kt
+  - shared/domain/src/commonTest/kotlin/com/leoho/buyledger/shared/parity/DashboardStatsParity.kt
+  - shared/domain/src/commonTest/kotlin/com/leoho/buyledger/shared/parity/FeeEntryEditingParity.kt
+  - shared/domain/src/commonTest/kotlin/com/leoho/buyledger/shared/parity/FeeEntryResolutionParity.kt
+  - shared/domain/src/commonTest/kotlin/com/leoho/buyledger/shared/parity/InsightsStatsParity.kt
+  - shared/domain/src/commonTest/kotlin/com/leoho/buyledger/shared/parity/OrderMutationParity.kt
+  - shared/domain/src/commonTest/kotlin/com/leoho/buyledger/shared/parity/OrderSummaryParity.kt
+  - shared/domain/src/commonTest/kotlin/com/leoho/buyledger/shared/parity/ParityCalendar.kt
+  - shared/domain/src/commonTest/kotlin/com/leoho/buyledger/shared/parity/QuotePricingParity.kt
+  - shared/domain/src/commonTest/kotlin/com/leoho/buyledger/shared/parity/RevenueAttributionParity.kt
+  - shared/fixtures/parity/README.md
+  - shared/fixtures/parity/customer-rows.json
+  - shared/fixtures/parity/fee-entry-editing.json
+  - shared/fixtures/parity/insights-stats.json
+  - shared/fixtures/parity/order-mutation.json
   - shared/gradle/libs.versions.toml
-  - shared/gradle/wrapper/gradle-wrapper.jar
-  - shared/gradle/wrapper/gradle-wrapper.properties
-  - shared/gradlew
-  - shared/gradlew.bat
+  - shared/parity-support/src/androidHostTest/kotlin/com/leoho/buyledger/shared/parity/ParityNameCollator.android.kt
+  - shared/parity-support/src/commonTest/kotlin/com/leoho/buyledger/shared/parity/JsonDifference.kt
+  - shared/parity-support/src/commonTest/kotlin/com/leoho/buyledger/shared/parity/NaturalAsciiCollator.kt
+  - shared/parity-support/src/commonTest/kotlin/com/leoho/buyledger/shared/parity/ParityCampaign.kt
+  - shared/parity-support/src/commonTest/kotlin/com/leoho/buyledger/shared/parity/ParityFixture.kt
+  - shared/parity-support/src/commonTest/kotlin/com/leoho/buyledger/shared/parity/ParityNameCollator.kt
+  - shared/parity-support/src/commonTest/kotlin/com/leoho/buyledger/shared/parity/ParityOrder.kt
+  - shared/parity-support/src/commonTest/kotlin/com/leoho/buyledger/shared/parity/ParityPaymentMethodFlags.kt
+  - shared/parity-support/src/commonTest/kotlin/com/leoho/buyledger/shared/parity/ParitySerializers.kt
+  - shared/parity-support/src/commonTest/kotlin/com/leoho/buyledger/shared/parity/ParitySubject.kt
+  - shared/parity-support/src/iosTest/kotlin/com/leoho/buyledger/shared/parity/ParityNameCollator.ios.kt
   - shared/settings.gradle.kts
 tests:
-  - shared/bridge/src/androidHostTest/kotlin/com/leoho/buyledger/shared/bridge/CoreModuleVerifyTest.kt
-  - shared/bridge/src/commonTest/kotlin/com/leoho/buyledger/shared/bridge/CoreModuleTest.kt
   - shared/bridge/src/iosTest/kotlin/com/leoho/buyledger/shared/bridge/SharedEntryPointsTest.kt
-  - shared/build-logic/src/test/kotlin/com/leoho/buyledger/buildlogic/ModuleLayersTest.kt
-  - shared/build-logic/src/test/kotlin/com/leoho/buyledger/buildlogic/SwiftDeclarationsTest.kt
+  - shared/build-logic/src/test/kotlin/com/leoho/buyledger/buildlogic/ParityFixtureSourceTest.kt
+  - shared/build-logic/src/test/kotlin/com/leoho/buyledger/buildlogic/ParityFixturesTest.kt
   - shared/build-logic/src/test/kotlin/com/leoho/buyledger/buildlogic/SwiftInterfaceTest.kt
-  - shared/core-model/src/commonTest/kotlin/com/leoho/buyledger/shared/coremodel/CanonicalDecimalTest.kt
+  - shared/core-model/src/androidHostTest/kotlin/com/leoho/buyledger/shared/coremodel/LedgerDecimalOracleTest.kt
+  - shared/core-model/src/commonTest/kotlin/com/leoho/buyledger/shared/coremodel/CurrencyCodeTest.kt
+  - shared/core-model/src/commonTest/kotlin/com/leoho/buyledger/shared/coremodel/LedgerCalendarTest.kt
+  - shared/core-model/src/commonTest/kotlin/com/leoho/buyledger/shared/coremodel/LedgerDecimalTest.kt
+  - shared/core-model/src/commonTest/kotlin/com/leoho/buyledger/shared/coremodel/LookupNameOrderingTest.kt
+  - shared/core-model/src/commonTest/kotlin/com/leoho/buyledger/shared/coremodel/NameKeyTest.kt
+  - shared/core-model/src/commonTest/kotlin/com/leoho/buyledger/shared/coremodel/RawValueEnumTest.kt
+  - shared/core-model/src/commonTest/kotlin/com/leoho/buyledger/shared/coremodel/TrimmedWhitespaceTest.kt
+  - shared/core-model/src/commonTest/kotlin/com/leoho/buyledger/shared/parity/JsonDifferenceTest.kt
+  - shared/core-model/src/commonTest/kotlin/com/leoho/buyledger/shared/parity/NaturalAsciiCollatorTest.kt
+  - shared/core-model/src/commonTest/kotlin/com/leoho/buyledger/shared/parity/ParitySubjectTest.kt
+  - shared/core-model/src/iosTest/kotlin/com/leoho/buyledger/shared/coremodel/AppleWhitespaceTest.kt
+  - shared/core-model/src/iosTest/kotlin/com/leoho/buyledger/shared/coremodel/LocalizedStandardNameCollatorTest.kt
+  - shared/domain/src/commonTest/kotlin/com/leoho/buyledger/shared/domain/CampaignAutoCloseTest.kt
+  - shared/domain/src/commonTest/kotlin/com/leoho/buyledger/shared/domain/CampaignSummaryTest.kt
+  - shared/domain/src/commonTest/kotlin/com/leoho/buyledger/shared/domain/CustomerRowsTest.kt
+  - shared/domain/src/commonTest/kotlin/com/leoho/buyledger/shared/domain/DashboardStatsTest.kt
+  - shared/domain/src/commonTest/kotlin/com/leoho/buyledger/shared/domain/ExchangeConversionTest.kt
+  - shared/domain/src/commonTest/kotlin/com/leoho/buyledger/shared/domain/InsightsStatsTest.kt
+  - shared/domain/src/commonTest/kotlin/com/leoho/buyledger/shared/domain/OrderEditingTest.kt
+  - shared/domain/src/commonTest/kotlin/com/leoho/buyledger/shared/domain/OrderFeeEntryFormulasTest.kt
+  - shared/domain/src/commonTest/kotlin/com/leoho/buyledger/shared/domain/OrderMergingTest.kt
+  - shared/domain/src/commonTest/kotlin/com/leoho/buyledger/shared/domain/QuotePricingTest.kt
+  - shared/domain/src/iosTest/kotlin/com/leoho/buyledger/shared/parity/NaturalAsciiCollatorFixtureTest.kt
 -->
 
 ---
@@ -536,4 +627,337 @@ tests:
   - shared/build-logic/src/test/kotlin/com/leoho/buyledger/buildlogic/ModuleLayersTest.kt
   - shared/build-logic/src/test/kotlin/com/leoho/buyledger/buildlogic/SwiftInterfaceTest.kt
   - shared/build-logic/src/test/kotlin/com/leoho/buyledger/buildlogic/SwiftRuntimeHeaderTest.kt
+-->
+
+---
+### Requirement: Domain values and formulas live in separate modules
+
+Shared value types and enumerations SHALL live in the `:core-model` module, and shared formulas and value transformations SHALL live in the `:domain` module, which SHALL depend only on `:core-model` among the shared modules. No declaration of `:domain` SHALL be visible to Swift, and no declaration of `:core-model` that carries a decimal value or repeats the name of an app type SHALL be visible to Swift: `:bridge` SHALL depend on both as implementation dependencies, SHALL configure `:domain` as hidden, and SHALL NOT mention such a `:core-model` declaration in its public API. Enumerations SHALL serialize to the same raw values as the corresponding Swift enumerations, and parsing an unknown raw value SHALL produce a failure that the caller handles, not a default case. A value type whose Swift counterpart accepts any string, such as `CurrencyCode`, SHALL be an open value type that keeps any value as given and SHALL NOT be an enumeration. Type and function names SHALL follow the names of the Swift implementation, adapted to Kotlin conventions.
+
+#### Scenario: Inspecting module dependencies
+
+- **WHEN** `./gradlew :domain:dependencies` runs inside `shared/`
+- **THEN** the only shared module it lists is `:core-model`
+
+#### Scenario: Parsing an unknown order status
+
+- **WHEN** the raw value `archived` is parsed as an `OrderStatus`
+- **THEN** the parse returns a failure that carries the raw value
+
+#### Scenario: A currency outside the default candidates
+
+- **WHEN** the raw value `HKD` is read as a `CurrencyCode`
+- **THEN** the result is a currency code whose value is `HKD`, and no failure is reported
+
+#### Scenario: The Swift interface after adding the domain module
+
+- **GIVEN** `:bridge` depends on `:domain`
+- **WHEN** the Swift interface check of `:bridge` runs
+- **THEN** it passes, and the committed Swift interface summary contains no declaration of `:domain` or `:core-model`
+
+
+<!-- @trace
+source: 04-kmp-domain-parity
+updated: 2026-12-23
+code:
+  - .github/workflows/ci.yml
+  - apps/ios/BuyLedgerTests/Parity/CanonicalDecimalTests.swift
+  - apps/ios/BuyLedgerTests/Parity/ParityFixtureLibrary.swift
+  - apps/ios/BuyLedgerTests/Parity/ParityFixtureLibraryTests.swift
+  - apps/ios/BuyLedgerTests/Parity/ParityFixtureTests.swift
+  - apps/ios/BuyLedgerTests/Parity/ParityInputRules.swift
+  - apps/ios/BuyLedgerTests/Parity/ParityInputRulesTests.swift
+  - apps/ios/BuyLedgerTests/Parity/Subjects/CustomerRowsParity.swift
+  - apps/ios/BuyLedgerTests/Parity/Subjects/FeeEntryEditingParity.swift
+  - apps/ios/BuyLedgerTests/Parity/Subjects/InsightsStatsParity.swift
+  - apps/ios/BuyLedgerTests/Parity/Subjects/OrderMutationParity.swift
+  - apps/ios/BuyLedgerTests/SharedBridge/SharedBridgeTests.swift
+  - shared/CLAUDE.md
+  - shared/README.md
+  - shared/bridge/api/BuyLedgerShared.swift-api.txt
+  - shared/bridge/build.gradle.kts
+  - shared/bridge/src/iosMain/kotlin/com/leoho/buyledger/shared/bridge/IosPlatformModule.kt
+  - shared/bridge/src/iosMain/kotlin/com/leoho/buyledger/shared/bridge/SharedEntryPoints.kt
+  - shared/build-logic/build.gradle.kts
+  - shared/build-logic/src/main/kotlin/buyledger.parity-fixtures.gradle.kts
+  - shared/build-logic/src/main/kotlin/com/leoho/buyledger/buildlogic/ParityFixtureSource.kt
+  - shared/build-logic/src/main/kotlin/com/leoho/buyledger/buildlogic/ParityFixtureTasks.kt
+  - shared/build-logic/src/main/kotlin/com/leoho/buyledger/buildlogic/ParityFixtures.kt
+  - shared/build-logic/src/main/kotlin/com/leoho/buyledger/buildlogic/SwiftInterface.kt
+  - shared/build.gradle.kts
+  - shared/core-model/build.gradle.kts
+  - shared/core-model/src/androidMain/kotlin/com/leoho/buyledger/shared/coremodel/NameKey.android.kt
+  - shared/core-model/src/commonMain/kotlin/com/leoho/buyledger/shared/coremodel/Campaign.kt
+  - shared/core-model/src/commonMain/kotlin/com/leoho/buyledger/shared/coremodel/CampaignStatus.kt
+  - shared/core-model/src/commonMain/kotlin/com/leoho/buyledger/shared/coremodel/CurrencyCode.kt
+  - shared/core-model/src/commonMain/kotlin/com/leoho/buyledger/shared/coremodel/CustomerTier.kt
+  - shared/core-model/src/commonMain/kotlin/com/leoho/buyledger/shared/coremodel/FeeCalculation.kt
+  - shared/core-model/src/commonMain/kotlin/com/leoho/buyledger/shared/coremodel/FeeEntryOrigin.kt
+  - shared/core-model/src/commonMain/kotlin/com/leoho/buyledger/shared/coremodel/FeeItemInfo.kt
+  - shared/core-model/src/commonMain/kotlin/com/leoho/buyledger/shared/coremodel/FeeItemValue.kt
+  - shared/core-model/src/commonMain/kotlin/com/leoho/buyledger/shared/coremodel/FeeRateBase.kt
+  - shared/core-model/src/commonMain/kotlin/com/leoho/buyledger/shared/coremodel/FeeRounding.kt
+  - shared/core-model/src/commonMain/kotlin/com/leoho/buyledger/shared/coremodel/FxRateSnapshot.kt
+  - shared/core-model/src/commonMain/kotlin/com/leoho/buyledger/shared/coremodel/LedgerCalendar.kt
+  - shared/core-model/src/commonMain/kotlin/com/leoho/buyledger/shared/coremodel/LedgerCustomer.kt
+  - shared/core-model/src/commonMain/kotlin/com/leoho/buyledger/shared/coremodel/LedgerDecimal.kt
+  - shared/core-model/src/commonMain/kotlin/com/leoho/buyledger/shared/coremodel/LedgerOrder.kt
+  - shared/core-model/src/commonMain/kotlin/com/leoho/buyledger/shared/coremodel/LedgerOrderItem.kt
+  - shared/core-model/src/commonMain/kotlin/com/leoho/buyledger/shared/coremodel/LookupNameOrdering.kt
+  - shared/core-model/src/commonMain/kotlin/com/leoho/buyledger/shared/coremodel/NameCollator.kt
+  - shared/core-model/src/commonMain/kotlin/com/leoho/buyledger/shared/coremodel/NameKey.kt
+  - shared/core-model/src/commonMain/kotlin/com/leoho/buyledger/shared/coremodel/OrderFeeEntry.kt
+  - shared/core-model/src/commonMain/kotlin/com/leoho/buyledger/shared/coremodel/OrderSourceInfo.kt
+  - shared/core-model/src/commonMain/kotlin/com/leoho/buyledger/shared/coremodel/OrderStatus.kt
+  - shared/core-model/src/commonMain/kotlin/com/leoho/buyledger/shared/coremodel/PaymentMethodInfo.kt
+  - shared/core-model/src/commonMain/kotlin/com/leoho/buyledger/shared/coremodel/PaymentReceiptStatus.kt
+  - shared/core-model/src/commonMain/kotlin/com/leoho/buyledger/shared/coremodel/PhotoRef.kt
+  - shared/core-model/src/commonMain/kotlin/com/leoho/buyledger/shared/coremodel/RawValueEnum.kt
+  - shared/core-model/src/commonMain/kotlin/com/leoho/buyledger/shared/coremodel/TrimmedWhitespace.kt
+  - shared/core-model/src/commonTest/kotlin/com/leoho/buyledger/shared/parity/DecimalArithmeticParity.kt
+  - shared/core-model/src/iosMain/kotlin/com/leoho/buyledger/shared/coremodel/LocalizedStandardNameCollator.kt
+  - shared/core-model/src/iosMain/kotlin/com/leoho/buyledger/shared/coremodel/NameKey.ios.kt
+  - shared/domain/build.gradle.kts
+  - shared/domain/src/commonMain/kotlin/com/leoho/buyledger/shared/domain/Amounts.kt
+  - shared/domain/src/commonMain/kotlin/com/leoho/buyledger/shared/domain/CampaignAutoClose.kt
+  - shared/domain/src/commonMain/kotlin/com/leoho/buyledger/shared/domain/CampaignProfitRank.kt
+  - shared/domain/src/commonMain/kotlin/com/leoho/buyledger/shared/domain/CampaignSummary.kt
+  - shared/domain/src/commonMain/kotlin/com/leoho/buyledger/shared/domain/CustomerRows.kt
+  - shared/domain/src/commonMain/kotlin/com/leoho/buyledger/shared/domain/DashboardStats.kt
+  - shared/domain/src/commonMain/kotlin/com/leoho/buyledger/shared/domain/ExchangeConversion.kt
+  - shared/domain/src/commonMain/kotlin/com/leoho/buyledger/shared/domain/FeeBaseAmounts.kt
+  - shared/domain/src/commonMain/kotlin/com/leoho/buyledger/shared/domain/InsightsDateRange.kt
+  - shared/domain/src/commonMain/kotlin/com/leoho/buyledger/shared/domain/InsightsHeatmap.kt
+  - shared/domain/src/commonMain/kotlin/com/leoho/buyledger/shared/domain/InsightsStats.kt
+  - shared/domain/src/commonMain/kotlin/com/leoho/buyledger/shared/domain/LedgerReadOrder.kt
+  - shared/domain/src/commonMain/kotlin/com/leoho/buyledger/shared/domain/OrderEditing.kt
+  - shared/domain/src/commonMain/kotlin/com/leoho/buyledger/shared/domain/OrderFeeEntryFormulas.kt
+  - shared/domain/src/commonMain/kotlin/com/leoho/buyledger/shared/domain/OrderFeeEntryResolver.kt
+  - shared/domain/src/commonMain/kotlin/com/leoho/buyledger/shared/domain/OrderMerging.kt
+  - shared/domain/src/commonMain/kotlin/com/leoho/buyledger/shared/domain/OrderSummary.kt
+  - shared/domain/src/commonMain/kotlin/com/leoho/buyledger/shared/domain/QuotePricing.kt
+  - shared/domain/src/commonMain/kotlin/com/leoho/buyledger/shared/domain/RevenueAttribution.kt
+  - shared/domain/src/commonTest/kotlin/com/leoho/buyledger/shared/parity/CampaignAutoCloseParity.kt
+  - shared/domain/src/commonTest/kotlin/com/leoho/buyledger/shared/parity/CampaignSummaryParity.kt
+  - shared/domain/src/commonTest/kotlin/com/leoho/buyledger/shared/parity/CustomerRowsParity.kt
+  - shared/domain/src/commonTest/kotlin/com/leoho/buyledger/shared/parity/DashboardStatsParity.kt
+  - shared/domain/src/commonTest/kotlin/com/leoho/buyledger/shared/parity/FeeEntryEditingParity.kt
+  - shared/domain/src/commonTest/kotlin/com/leoho/buyledger/shared/parity/FeeEntryResolutionParity.kt
+  - shared/domain/src/commonTest/kotlin/com/leoho/buyledger/shared/parity/InsightsStatsParity.kt
+  - shared/domain/src/commonTest/kotlin/com/leoho/buyledger/shared/parity/OrderMutationParity.kt
+  - shared/domain/src/commonTest/kotlin/com/leoho/buyledger/shared/parity/OrderSummaryParity.kt
+  - shared/domain/src/commonTest/kotlin/com/leoho/buyledger/shared/parity/ParityCalendar.kt
+  - shared/domain/src/commonTest/kotlin/com/leoho/buyledger/shared/parity/QuotePricingParity.kt
+  - shared/domain/src/commonTest/kotlin/com/leoho/buyledger/shared/parity/RevenueAttributionParity.kt
+  - shared/fixtures/parity/README.md
+  - shared/fixtures/parity/customer-rows.json
+  - shared/fixtures/parity/fee-entry-editing.json
+  - shared/fixtures/parity/insights-stats.json
+  - shared/fixtures/parity/order-mutation.json
+  - shared/gradle/libs.versions.toml
+  - shared/parity-support/src/androidHostTest/kotlin/com/leoho/buyledger/shared/parity/ParityNameCollator.android.kt
+  - shared/parity-support/src/commonTest/kotlin/com/leoho/buyledger/shared/parity/JsonDifference.kt
+  - shared/parity-support/src/commonTest/kotlin/com/leoho/buyledger/shared/parity/NaturalAsciiCollator.kt
+  - shared/parity-support/src/commonTest/kotlin/com/leoho/buyledger/shared/parity/ParityCampaign.kt
+  - shared/parity-support/src/commonTest/kotlin/com/leoho/buyledger/shared/parity/ParityFixture.kt
+  - shared/parity-support/src/commonTest/kotlin/com/leoho/buyledger/shared/parity/ParityNameCollator.kt
+  - shared/parity-support/src/commonTest/kotlin/com/leoho/buyledger/shared/parity/ParityOrder.kt
+  - shared/parity-support/src/commonTest/kotlin/com/leoho/buyledger/shared/parity/ParityPaymentMethodFlags.kt
+  - shared/parity-support/src/commonTest/kotlin/com/leoho/buyledger/shared/parity/ParitySerializers.kt
+  - shared/parity-support/src/commonTest/kotlin/com/leoho/buyledger/shared/parity/ParitySubject.kt
+  - shared/parity-support/src/iosTest/kotlin/com/leoho/buyledger/shared/parity/ParityNameCollator.ios.kt
+  - shared/settings.gradle.kts
+tests:
+  - shared/bridge/src/iosTest/kotlin/com/leoho/buyledger/shared/bridge/SharedEntryPointsTest.kt
+  - shared/build-logic/src/test/kotlin/com/leoho/buyledger/buildlogic/ParityFixtureSourceTest.kt
+  - shared/build-logic/src/test/kotlin/com/leoho/buyledger/buildlogic/ParityFixturesTest.kt
+  - shared/build-logic/src/test/kotlin/com/leoho/buyledger/buildlogic/SwiftInterfaceTest.kt
+  - shared/core-model/src/androidHostTest/kotlin/com/leoho/buyledger/shared/coremodel/LedgerDecimalOracleTest.kt
+  - shared/core-model/src/commonTest/kotlin/com/leoho/buyledger/shared/coremodel/CurrencyCodeTest.kt
+  - shared/core-model/src/commonTest/kotlin/com/leoho/buyledger/shared/coremodel/LedgerCalendarTest.kt
+  - shared/core-model/src/commonTest/kotlin/com/leoho/buyledger/shared/coremodel/LedgerDecimalTest.kt
+  - shared/core-model/src/commonTest/kotlin/com/leoho/buyledger/shared/coremodel/LookupNameOrderingTest.kt
+  - shared/core-model/src/commonTest/kotlin/com/leoho/buyledger/shared/coremodel/NameKeyTest.kt
+  - shared/core-model/src/commonTest/kotlin/com/leoho/buyledger/shared/coremodel/RawValueEnumTest.kt
+  - shared/core-model/src/commonTest/kotlin/com/leoho/buyledger/shared/coremodel/TrimmedWhitespaceTest.kt
+  - shared/core-model/src/commonTest/kotlin/com/leoho/buyledger/shared/parity/JsonDifferenceTest.kt
+  - shared/core-model/src/commonTest/kotlin/com/leoho/buyledger/shared/parity/NaturalAsciiCollatorTest.kt
+  - shared/core-model/src/commonTest/kotlin/com/leoho/buyledger/shared/parity/ParitySubjectTest.kt
+  - shared/core-model/src/iosTest/kotlin/com/leoho/buyledger/shared/coremodel/AppleWhitespaceTest.kt
+  - shared/core-model/src/iosTest/kotlin/com/leoho/buyledger/shared/coremodel/LocalizedStandardNameCollatorTest.kt
+  - shared/domain/src/commonTest/kotlin/com/leoho/buyledger/shared/domain/CampaignAutoCloseTest.kt
+  - shared/domain/src/commonTest/kotlin/com/leoho/buyledger/shared/domain/CampaignSummaryTest.kt
+  - shared/domain/src/commonTest/kotlin/com/leoho/buyledger/shared/domain/CustomerRowsTest.kt
+  - shared/domain/src/commonTest/kotlin/com/leoho/buyledger/shared/domain/DashboardStatsTest.kt
+  - shared/domain/src/commonTest/kotlin/com/leoho/buyledger/shared/domain/ExchangeConversionTest.kt
+  - shared/domain/src/commonTest/kotlin/com/leoho/buyledger/shared/domain/InsightsStatsTest.kt
+  - shared/domain/src/commonTest/kotlin/com/leoho/buyledger/shared/domain/OrderEditingTest.kt
+  - shared/domain/src/commonTest/kotlin/com/leoho/buyledger/shared/domain/OrderFeeEntryFormulasTest.kt
+  - shared/domain/src/commonTest/kotlin/com/leoho/buyledger/shared/domain/OrderMergingTest.kt
+  - shared/domain/src/commonTest/kotlin/com/leoho/buyledger/shared/domain/QuotePricingTest.kt
+  - shared/domain/src/iosTest/kotlin/com/leoho/buyledger/shared/parity/NaturalAsciiCollatorFixtureTest.kt
+-->
+
+---
+### Requirement: Shared formulas take calendar and time zone as input
+
+Shared formulas that group or filter by day, week or month, or that compare an instant with a calendar date such as a campaign's close date, SHALL receive the time zone, the first weekday and the current instant as input values, and SHALL NOT read the system time zone or the system clock. The first weekday SHALL use the Swift numbering, where 1 is Sunday and 2 is Monday. A formula whose Swift counterpart fixes the first weekday internally SHALL keep that fixed value and state it in a code comment.
+
+#### Scenario: The same instant in two time zones
+
+- **GIVEN** an order at `2026-11-30T17:30:00Z`
+- **WHEN** the dashboard statistics are computed with `nowEpochMillis` in early December for the time zones `Asia/Taipei` and `America/Los_Angeles`
+- **THEN** the order counts toward the current month in `Asia/Taipei` and toward the previous month in `America/Los_Angeles`
+
+#### Scenario: A campaign on the day after its close date
+
+- **GIVEN** an ongoing campaign whose close date is `2026-12-01T04:00:00Z`
+- **WHEN** its automatic close is evaluated in the time zone `Asia/Taipei` at `2026-12-01T15:59:59Z` and again at `2026-12-01T16:00:00Z`
+- **THEN** the campaign is still ongoing at the first instant and is closed at the second
+
+#### Scenario: Searching for system time zone access
+
+- **WHEN** the `commonMain` sources of `:core-model` and `:domain` are searched for `currentTimeZone`, `currentSystemDefault` and `Clock.System`
+- **THEN** no match is found, because dependency registration lives only in `:bridge`
+
+<!-- @trace
+source: 04-kmp-domain-parity
+updated: 2026-12-23
+code:
+  - .github/workflows/ci.yml
+  - apps/ios/BuyLedgerTests/Parity/CanonicalDecimalTests.swift
+  - apps/ios/BuyLedgerTests/Parity/ParityFixtureLibrary.swift
+  - apps/ios/BuyLedgerTests/Parity/ParityFixtureLibraryTests.swift
+  - apps/ios/BuyLedgerTests/Parity/ParityFixtureTests.swift
+  - apps/ios/BuyLedgerTests/Parity/ParityInputRules.swift
+  - apps/ios/BuyLedgerTests/Parity/ParityInputRulesTests.swift
+  - apps/ios/BuyLedgerTests/Parity/Subjects/CustomerRowsParity.swift
+  - apps/ios/BuyLedgerTests/Parity/Subjects/FeeEntryEditingParity.swift
+  - apps/ios/BuyLedgerTests/Parity/Subjects/InsightsStatsParity.swift
+  - apps/ios/BuyLedgerTests/Parity/Subjects/OrderMutationParity.swift
+  - apps/ios/BuyLedgerTests/SharedBridge/SharedBridgeTests.swift
+  - shared/CLAUDE.md
+  - shared/README.md
+  - shared/bridge/api/BuyLedgerShared.swift-api.txt
+  - shared/bridge/build.gradle.kts
+  - shared/bridge/src/iosMain/kotlin/com/leoho/buyledger/shared/bridge/IosPlatformModule.kt
+  - shared/bridge/src/iosMain/kotlin/com/leoho/buyledger/shared/bridge/SharedEntryPoints.kt
+  - shared/build-logic/build.gradle.kts
+  - shared/build-logic/src/main/kotlin/buyledger.parity-fixtures.gradle.kts
+  - shared/build-logic/src/main/kotlin/com/leoho/buyledger/buildlogic/ParityFixtureSource.kt
+  - shared/build-logic/src/main/kotlin/com/leoho/buyledger/buildlogic/ParityFixtureTasks.kt
+  - shared/build-logic/src/main/kotlin/com/leoho/buyledger/buildlogic/ParityFixtures.kt
+  - shared/build-logic/src/main/kotlin/com/leoho/buyledger/buildlogic/SwiftInterface.kt
+  - shared/build.gradle.kts
+  - shared/core-model/build.gradle.kts
+  - shared/core-model/src/androidMain/kotlin/com/leoho/buyledger/shared/coremodel/NameKey.android.kt
+  - shared/core-model/src/commonMain/kotlin/com/leoho/buyledger/shared/coremodel/Campaign.kt
+  - shared/core-model/src/commonMain/kotlin/com/leoho/buyledger/shared/coremodel/CampaignStatus.kt
+  - shared/core-model/src/commonMain/kotlin/com/leoho/buyledger/shared/coremodel/CurrencyCode.kt
+  - shared/core-model/src/commonMain/kotlin/com/leoho/buyledger/shared/coremodel/CustomerTier.kt
+  - shared/core-model/src/commonMain/kotlin/com/leoho/buyledger/shared/coremodel/FeeCalculation.kt
+  - shared/core-model/src/commonMain/kotlin/com/leoho/buyledger/shared/coremodel/FeeEntryOrigin.kt
+  - shared/core-model/src/commonMain/kotlin/com/leoho/buyledger/shared/coremodel/FeeItemInfo.kt
+  - shared/core-model/src/commonMain/kotlin/com/leoho/buyledger/shared/coremodel/FeeItemValue.kt
+  - shared/core-model/src/commonMain/kotlin/com/leoho/buyledger/shared/coremodel/FeeRateBase.kt
+  - shared/core-model/src/commonMain/kotlin/com/leoho/buyledger/shared/coremodel/FeeRounding.kt
+  - shared/core-model/src/commonMain/kotlin/com/leoho/buyledger/shared/coremodel/FxRateSnapshot.kt
+  - shared/core-model/src/commonMain/kotlin/com/leoho/buyledger/shared/coremodel/LedgerCalendar.kt
+  - shared/core-model/src/commonMain/kotlin/com/leoho/buyledger/shared/coremodel/LedgerCustomer.kt
+  - shared/core-model/src/commonMain/kotlin/com/leoho/buyledger/shared/coremodel/LedgerDecimal.kt
+  - shared/core-model/src/commonMain/kotlin/com/leoho/buyledger/shared/coremodel/LedgerOrder.kt
+  - shared/core-model/src/commonMain/kotlin/com/leoho/buyledger/shared/coremodel/LedgerOrderItem.kt
+  - shared/core-model/src/commonMain/kotlin/com/leoho/buyledger/shared/coremodel/LookupNameOrdering.kt
+  - shared/core-model/src/commonMain/kotlin/com/leoho/buyledger/shared/coremodel/NameCollator.kt
+  - shared/core-model/src/commonMain/kotlin/com/leoho/buyledger/shared/coremodel/NameKey.kt
+  - shared/core-model/src/commonMain/kotlin/com/leoho/buyledger/shared/coremodel/OrderFeeEntry.kt
+  - shared/core-model/src/commonMain/kotlin/com/leoho/buyledger/shared/coremodel/OrderSourceInfo.kt
+  - shared/core-model/src/commonMain/kotlin/com/leoho/buyledger/shared/coremodel/OrderStatus.kt
+  - shared/core-model/src/commonMain/kotlin/com/leoho/buyledger/shared/coremodel/PaymentMethodInfo.kt
+  - shared/core-model/src/commonMain/kotlin/com/leoho/buyledger/shared/coremodel/PaymentReceiptStatus.kt
+  - shared/core-model/src/commonMain/kotlin/com/leoho/buyledger/shared/coremodel/PhotoRef.kt
+  - shared/core-model/src/commonMain/kotlin/com/leoho/buyledger/shared/coremodel/RawValueEnum.kt
+  - shared/core-model/src/commonMain/kotlin/com/leoho/buyledger/shared/coremodel/TrimmedWhitespace.kt
+  - shared/core-model/src/commonTest/kotlin/com/leoho/buyledger/shared/parity/DecimalArithmeticParity.kt
+  - shared/core-model/src/iosMain/kotlin/com/leoho/buyledger/shared/coremodel/LocalizedStandardNameCollator.kt
+  - shared/core-model/src/iosMain/kotlin/com/leoho/buyledger/shared/coremodel/NameKey.ios.kt
+  - shared/domain/build.gradle.kts
+  - shared/domain/src/commonMain/kotlin/com/leoho/buyledger/shared/domain/Amounts.kt
+  - shared/domain/src/commonMain/kotlin/com/leoho/buyledger/shared/domain/CampaignAutoClose.kt
+  - shared/domain/src/commonMain/kotlin/com/leoho/buyledger/shared/domain/CampaignProfitRank.kt
+  - shared/domain/src/commonMain/kotlin/com/leoho/buyledger/shared/domain/CampaignSummary.kt
+  - shared/domain/src/commonMain/kotlin/com/leoho/buyledger/shared/domain/CustomerRows.kt
+  - shared/domain/src/commonMain/kotlin/com/leoho/buyledger/shared/domain/DashboardStats.kt
+  - shared/domain/src/commonMain/kotlin/com/leoho/buyledger/shared/domain/ExchangeConversion.kt
+  - shared/domain/src/commonMain/kotlin/com/leoho/buyledger/shared/domain/FeeBaseAmounts.kt
+  - shared/domain/src/commonMain/kotlin/com/leoho/buyledger/shared/domain/InsightsDateRange.kt
+  - shared/domain/src/commonMain/kotlin/com/leoho/buyledger/shared/domain/InsightsHeatmap.kt
+  - shared/domain/src/commonMain/kotlin/com/leoho/buyledger/shared/domain/InsightsStats.kt
+  - shared/domain/src/commonMain/kotlin/com/leoho/buyledger/shared/domain/LedgerReadOrder.kt
+  - shared/domain/src/commonMain/kotlin/com/leoho/buyledger/shared/domain/OrderEditing.kt
+  - shared/domain/src/commonMain/kotlin/com/leoho/buyledger/shared/domain/OrderFeeEntryFormulas.kt
+  - shared/domain/src/commonMain/kotlin/com/leoho/buyledger/shared/domain/OrderFeeEntryResolver.kt
+  - shared/domain/src/commonMain/kotlin/com/leoho/buyledger/shared/domain/OrderMerging.kt
+  - shared/domain/src/commonMain/kotlin/com/leoho/buyledger/shared/domain/OrderSummary.kt
+  - shared/domain/src/commonMain/kotlin/com/leoho/buyledger/shared/domain/QuotePricing.kt
+  - shared/domain/src/commonMain/kotlin/com/leoho/buyledger/shared/domain/RevenueAttribution.kt
+  - shared/domain/src/commonTest/kotlin/com/leoho/buyledger/shared/parity/CampaignAutoCloseParity.kt
+  - shared/domain/src/commonTest/kotlin/com/leoho/buyledger/shared/parity/CampaignSummaryParity.kt
+  - shared/domain/src/commonTest/kotlin/com/leoho/buyledger/shared/parity/CustomerRowsParity.kt
+  - shared/domain/src/commonTest/kotlin/com/leoho/buyledger/shared/parity/DashboardStatsParity.kt
+  - shared/domain/src/commonTest/kotlin/com/leoho/buyledger/shared/parity/FeeEntryEditingParity.kt
+  - shared/domain/src/commonTest/kotlin/com/leoho/buyledger/shared/parity/FeeEntryResolutionParity.kt
+  - shared/domain/src/commonTest/kotlin/com/leoho/buyledger/shared/parity/InsightsStatsParity.kt
+  - shared/domain/src/commonTest/kotlin/com/leoho/buyledger/shared/parity/OrderMutationParity.kt
+  - shared/domain/src/commonTest/kotlin/com/leoho/buyledger/shared/parity/OrderSummaryParity.kt
+  - shared/domain/src/commonTest/kotlin/com/leoho/buyledger/shared/parity/ParityCalendar.kt
+  - shared/domain/src/commonTest/kotlin/com/leoho/buyledger/shared/parity/QuotePricingParity.kt
+  - shared/domain/src/commonTest/kotlin/com/leoho/buyledger/shared/parity/RevenueAttributionParity.kt
+  - shared/fixtures/parity/README.md
+  - shared/fixtures/parity/customer-rows.json
+  - shared/fixtures/parity/fee-entry-editing.json
+  - shared/fixtures/parity/insights-stats.json
+  - shared/fixtures/parity/order-mutation.json
+  - shared/gradle/libs.versions.toml
+  - shared/parity-support/src/androidHostTest/kotlin/com/leoho/buyledger/shared/parity/ParityNameCollator.android.kt
+  - shared/parity-support/src/commonTest/kotlin/com/leoho/buyledger/shared/parity/JsonDifference.kt
+  - shared/parity-support/src/commonTest/kotlin/com/leoho/buyledger/shared/parity/NaturalAsciiCollator.kt
+  - shared/parity-support/src/commonTest/kotlin/com/leoho/buyledger/shared/parity/ParityCampaign.kt
+  - shared/parity-support/src/commonTest/kotlin/com/leoho/buyledger/shared/parity/ParityFixture.kt
+  - shared/parity-support/src/commonTest/kotlin/com/leoho/buyledger/shared/parity/ParityNameCollator.kt
+  - shared/parity-support/src/commonTest/kotlin/com/leoho/buyledger/shared/parity/ParityOrder.kt
+  - shared/parity-support/src/commonTest/kotlin/com/leoho/buyledger/shared/parity/ParityPaymentMethodFlags.kt
+  - shared/parity-support/src/commonTest/kotlin/com/leoho/buyledger/shared/parity/ParitySerializers.kt
+  - shared/parity-support/src/commonTest/kotlin/com/leoho/buyledger/shared/parity/ParitySubject.kt
+  - shared/parity-support/src/iosTest/kotlin/com/leoho/buyledger/shared/parity/ParityNameCollator.ios.kt
+  - shared/settings.gradle.kts
+tests:
+  - shared/bridge/src/iosTest/kotlin/com/leoho/buyledger/shared/bridge/SharedEntryPointsTest.kt
+  - shared/build-logic/src/test/kotlin/com/leoho/buyledger/buildlogic/ParityFixtureSourceTest.kt
+  - shared/build-logic/src/test/kotlin/com/leoho/buyledger/buildlogic/ParityFixturesTest.kt
+  - shared/build-logic/src/test/kotlin/com/leoho/buyledger/buildlogic/SwiftInterfaceTest.kt
+  - shared/core-model/src/androidHostTest/kotlin/com/leoho/buyledger/shared/coremodel/LedgerDecimalOracleTest.kt
+  - shared/core-model/src/commonTest/kotlin/com/leoho/buyledger/shared/coremodel/CurrencyCodeTest.kt
+  - shared/core-model/src/commonTest/kotlin/com/leoho/buyledger/shared/coremodel/LedgerCalendarTest.kt
+  - shared/core-model/src/commonTest/kotlin/com/leoho/buyledger/shared/coremodel/LedgerDecimalTest.kt
+  - shared/core-model/src/commonTest/kotlin/com/leoho/buyledger/shared/coremodel/LookupNameOrderingTest.kt
+  - shared/core-model/src/commonTest/kotlin/com/leoho/buyledger/shared/coremodel/NameKeyTest.kt
+  - shared/core-model/src/commonTest/kotlin/com/leoho/buyledger/shared/coremodel/RawValueEnumTest.kt
+  - shared/core-model/src/commonTest/kotlin/com/leoho/buyledger/shared/coremodel/TrimmedWhitespaceTest.kt
+  - shared/core-model/src/commonTest/kotlin/com/leoho/buyledger/shared/parity/JsonDifferenceTest.kt
+  - shared/core-model/src/commonTest/kotlin/com/leoho/buyledger/shared/parity/NaturalAsciiCollatorTest.kt
+  - shared/core-model/src/commonTest/kotlin/com/leoho/buyledger/shared/parity/ParitySubjectTest.kt
+  - shared/core-model/src/iosTest/kotlin/com/leoho/buyledger/shared/coremodel/AppleWhitespaceTest.kt
+  - shared/core-model/src/iosTest/kotlin/com/leoho/buyledger/shared/coremodel/LocalizedStandardNameCollatorTest.kt
+  - shared/domain/src/commonTest/kotlin/com/leoho/buyledger/shared/domain/CampaignAutoCloseTest.kt
+  - shared/domain/src/commonTest/kotlin/com/leoho/buyledger/shared/domain/CampaignSummaryTest.kt
+  - shared/domain/src/commonTest/kotlin/com/leoho/buyledger/shared/domain/CustomerRowsTest.kt
+  - shared/domain/src/commonTest/kotlin/com/leoho/buyledger/shared/domain/DashboardStatsTest.kt
+  - shared/domain/src/commonTest/kotlin/com/leoho/buyledger/shared/domain/ExchangeConversionTest.kt
+  - shared/domain/src/commonTest/kotlin/com/leoho/buyledger/shared/domain/InsightsStatsTest.kt
+  - shared/domain/src/commonTest/kotlin/com/leoho/buyledger/shared/domain/OrderEditingTest.kt
+  - shared/domain/src/commonTest/kotlin/com/leoho/buyledger/shared/domain/OrderFeeEntryFormulasTest.kt
+  - shared/domain/src/commonTest/kotlin/com/leoho/buyledger/shared/domain/OrderMergingTest.kt
+  - shared/domain/src/commonTest/kotlin/com/leoho/buyledger/shared/domain/QuotePricingTest.kt
+  - shared/domain/src/iosTest/kotlin/com/leoho/buyledger/shared/parity/NaturalAsciiCollatorFixtureTest.kt
 -->
