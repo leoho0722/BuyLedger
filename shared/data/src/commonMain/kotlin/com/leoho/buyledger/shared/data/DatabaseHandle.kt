@@ -5,7 +5,6 @@ import app.cash.sqldelight.db.SqlDriver
 import com.leoho.buyledger.shared.data.photo.PhotoFiles
 import com.leoho.buyledger.shared.data.schema.LedgerDatabase
 import kotlin.time.Clock
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.sync.Mutex
@@ -109,15 +108,7 @@ public class DatabaseHandle(
     ): PersistenceResult<T> = exclusively {
         val connection = connection
             ?: return@exclusively PersistenceResult.Failure(PersistenceFailure.DatabaseUnavailable)
-        try {
-            PersistenceResult.Success(block(connection))
-        } catch (error: CancellationException) {
-            throw error
-        } catch (error: PersistenceFailureException) {
-            PersistenceResult.Failure(error.failure)
-        } catch (error: Exception) {
-            PersistenceResult.Failure(makeFailure(error))
-        }
+        catchingFailure(makeFailure) { block(connection) }
     }
 
     /**

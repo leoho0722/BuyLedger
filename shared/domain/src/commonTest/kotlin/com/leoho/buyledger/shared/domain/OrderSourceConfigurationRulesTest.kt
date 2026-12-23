@@ -2,7 +2,6 @@ package com.leoho.buyledger.shared.domain
 
 import com.leoho.buyledger.shared.coremodel.AcceptedPaymentMethod
 import com.leoho.buyledger.shared.coremodel.FeeCalculation
-import com.leoho.buyledger.shared.coremodel.FeeItemValue
 import com.leoho.buyledger.shared.coremodel.PaymentMethodFlags
 import com.leoho.buyledger.shared.coremodel.PaymentMethodInfo
 import com.leoho.buyledger.shared.domain.OrderSourceConfigurationViolation.DuplicateAcceptedPaymentMethod
@@ -165,7 +164,4 @@ class OrderSourceConfigurationRulesTest {
 
     private fun makePaymentMethod(name: String) =
         PaymentMethodInfo(name, PaymentMethodFlags(isCardless = false, isBankTransfer = false))
-
-    private fun accepted(paymentMethodName: String, vararg fees: FeeItemValue) =
-        AcceptedPaymentMethod(paymentMethodName, fees.toList())
 }

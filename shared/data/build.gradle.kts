@@ -12,9 +12,9 @@ val schemaDirectory: Directory = layout.projectDirectory.dir("src/commonMain/sql
 kotlin {
     sourceSets {
         commonMain.dependencies {
-            // repository 的參數與結果使用 `:core-model` 的值型別
+            // repository 的參數與結果使用這兩個模組的型別
             api(projects.coreModel)
-            implementation(projects.domain)
+            api(projects.domain)
             implementation(libs.kotlinx.coroutines.core)
             implementation(libs.kotlinx.io.core)
         }

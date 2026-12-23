@@ -1,5 +1,7 @@
 package com.leoho.buyledger.shared.data
 
+import kotlinx.coroutines.CancellationException
+
 /** 讀寫共用資料庫的結果 */
 public sealed interface PersistenceResult<out T> {
 
@@ -82,3 +84,21 @@ public sealed interface PersistenceFailure {
 
 /** 在讀寫途中中止並回傳 [failure]，由 [DatabaseHandle] 接住；寫入時整個交易會復原 */
 internal class PersistenceFailureException(val failure: PersistenceFailure) : Exception()
+
+/**
+ * 執行 [block]，丟出的例外轉成失敗，取消照常丟出；`inline` 讓 [block] 可以等待
+ *
+ * @param makeFailure 不是 [PersistenceFailureException] 的例外對應的失敗原因
+ */
+internal inline fun <T> catchingFailure(
+    makeFailure: (Throwable) -> PersistenceFailure,
+    block: () -> T,
+): PersistenceResult<T> = try {
+    PersistenceResult.Success(block())
+} catch (error: CancellationException) {
+    throw error
+} catch (error: PersistenceFailureException) {
+    PersistenceResult.Failure(error.failure)
+} catch (error: Exception) {
+    PersistenceResult.Failure(makeFailure(error))
+}

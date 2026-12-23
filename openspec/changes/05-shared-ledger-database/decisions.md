@@ -192,21 +192,22 @@
 
 決策來源：主對話。
 
-### D1 `replaceItems` 與 `LookupCatalogKind` 不搬到共用模組
+### L1 `replaceItems` 與 `LookupCatalogKind` 不搬到共用模組
 
 - 決定：只搬寫入規則、引用查詢與改名；整批取代清單的 `replaceItems(of:from:)` 留在 Swift。
 - 理由：它只服務設定頁的畫面狀態，repository 用不到；`10` 搬畫面狀態時再決定形狀，現在搬會多出沒有呼叫端的程式。
 - 替代／更佳做法：現在一起搬。7 個案例的測試數看起來對得上，但沒有人呼叫。
 - 證據：Swift 的 `replaceItems` 只有設定頁的五個 Feature (`Features/Lookups/Presentation/`) 呼叫。
+- 之後：`fetchCatalog` 要回報哪一種主檔讀不出來，`LookupCatalogKind` 因此加在 `:data`，只有種類，沒有 `replaceItems`。
 
-### D2 規則寫成擴充函式，合併時的排序由呼叫端傳入 `NameCollator`
+### L2 規則寫成擴充函式，合併時的排序由呼叫端傳入 `NameCollator`
 
 - 決定：規則寫成 `item.violation()`、`orderSource.violation(feeItems, paymentMethods)` 這種擴充函式；會列出名稱的規則以參數接收 `NameCollator`。
 - 理由：這些規則沒有狀態，不需要建立物件；排序依平台語系，`:domain` 不能自己決定。
 - 替代／更佳做法：做成持有 `NameCollator` 的類別。只有兩個函式需要它，其餘函式會多一個用不到的相依。
 - 證據：`OrderSourceConfigurationRulesTest`、`FeeItemRulesTest`。
 
-### D3 主檔名稱一律以 `nameKey` 比對
+### L3 主檔名稱一律以 `nameKey` 比對
 
 - 決定：重複、引用與改名都比對 `nameKey`，不逐字比對；只差 Unicode 寫法的改名視為沒有改名。
 - 理由：Swift 的 `String ==` 把兩種寫法視為相同，Kotlin 的 `==` 不會；照搬 `==` 會讓共用模組找不到引用。
@@ -224,3 +225,55 @@
 - 影響：只有資料混用兩種寫法時，兩個資料庫的結果才會不同。盤點腳本會數出這種名稱，`06` 開工前以正式資料確認；不為 0 時由使用者決定是否先統一寫法 (`06` 的 1.1 已有這一步)。
 - 替代／更佳做法：在 Swift 改成相同的比對。現行 App 沒有這個問題的回報，SwiftData 也要改成讀出全部訂單再比對，不值得在遷移期間改動。
 - 證據：以暫時的測試在記憶體與磁碟兩種資料庫查詢，結果相同；測試已刪除。
+
+### E2 名稱由程式比對，只讀出引用到的訂單
+
+- 決定：找引用某個名稱的訂單時，先查出每筆訂單的編號與名稱，在程式裡比對 `nameKey`，再逐筆讀出符合的訂單改寫。
+- 理由：SQLite 的 `=` 比對原字串，找不到另一種 Unicode 寫法；不讀出全部訂單，讀不懂的訂單和這次改名無關時才不會讓改名失敗。
+- 替代／更佳做法：資料表另存一欄 `nameKey` 並建索引。訂單很多時比較快，但每一欄名稱都要多一欄，寫入與遷移也要維護；目前的筆數不需要。
+- 證據：變異「訂單 名稱逐字比對」有測試失敗；1,000 筆訂單改名在模擬器不到 1 秒。
+
+### E3 訂單的寫入以 `OrderInput` 傳入照片，`LedgerOrder.photos` 不使用
+
+- 決定：寫入訂單的函式接收 `OrderInput(order, photos)`，`photos` 是 `PhotoInput` 清單；`order.photos` 寫入時略過。
+- 理由：`LedgerOrder.photos` 是已存放照片的雜湊與大小，新照片只有暫存檔路徑，兩者不能放進同一個欄位。
+- 替代／更佳做法：把 `photos` 從 `LedgerOrder` 拿掉。更不容易誤用，但 `04` 的公式與對照檔都用這個型別，值得在 `10` 搬畫面狀態時一起考慮。
+
+### E4 更新既有訂單成功後，刪除沒有用到的暫存檔
+
+- 決定：`saveOrder` 與 `saveOrders` 更新既有訂單時保留原本的照片 (和 Swift 相同)，傳入的暫存檔在成功後刪除；失敗與編號衝突時留在原處，讓使用者重試。
+- 理由：Swift 傳的是記憶體裡的資料，略過就沒了；共用模組傳的是檔案，不刪除會留到下次開啟的清理。
+- 替代／更佳做法：不刪除，等一天後的清理。行為正確，但使用者的照片會多留一份。
+- 證據：`OrderRepositoryTest`「訂單已存在又傳入新照片」「有一張暫存檔不存在」。
+
+### E5 `fetchCatalog` 回報每一種讀不出來的原因
+
+- 決定：`LookupCatalogReadResult.failures` 是「種類對應原因」，不只是種類的集合；資料庫關閉時五種都回報 `DatabaseUnavailable`。
+- 理由：Swift 只需要顯示哪一種讀不出來；`07` 比對兩個資料庫時要分得出資料毀損與資料庫關閉。
+- 替代／更佳做法：照 Swift 只回傳種類，原因寫進 log。呼叫端就不能依原因處理。
+
+### E6 `FeeItemWriteResult` 併入 `FeeItemWriteOutcome.Written`
+
+- 決定：成功的結果直接帶 `catalog` 與 `affectedOrders`，不另外宣告 Swift 的 `FeeItemWriteResult`。
+- 理由：它只在這個結果裡出現，少一層型別，Swift 端取值也少一層。
+- 替代／更佳做法：保留同名的型別。名稱可以逐一對照，但沒有其他用途。
+
+### E7 只差 Unicode 寫法時，主檔保留已存的寫法
+
+- 決定：新增、編輯或併入時，新名稱和已存的名稱只差 Unicode 寫法，就保留已存的寫法。
+- 理由：和 Swift 相同 (Swift 找到既有紀錄後不改名稱)；訂單與訂單來源引用的是同一個名稱，改掉寫法沒有好處，checksum 卻會不同。
+- 證據：`LookupRepositoryTest` 的「視為同一個費用項目」「併入它並保留它的寫法」。
+
+### E8 `:data` 以 `api` 依賴 `:domain`
+
+- 決定：`:data` 對 `:domain` 的依賴由 `implementation` 改成 `api`。
+- 理由：repository 的公開函式用到 `LookupKind`、`FeeItemRejection` 等 `:domain` 的型別，呼叫端需要看得到它們。
+- 替代／更佳做法：在 `:data` 另外宣告一份相同的型別再轉換，只多出重複的程式。
+- 證據：`checkModuleLayers` 與 `checkSwiftInterface` 通過；`:bridge` 以 `implementation` 依賴 `:data`，不會因此匯出 `:domain`。
+
+### E9 同一個開團有多筆提醒時照搬 Swift 的結果
+
+- 決定：儲存提醒時更新最早的一筆，讀取時取最後的一筆，刪除開團時回傳最早一筆的事件識別碼並刪除全部。
+- 理由：正常操作不會產生第二筆，但 SwiftData 沒有限制，匯入時要能存下來；雙寫期間兩個資料庫要得到相同的結果。
+- 替代／更佳做法：寫入時清掉多餘的提醒。雙寫比對會多出差異，等 SwiftData 移除後再處理。
+- 證據：`CampaignRepositoryTest`「同一個開團有兩筆提醒」。

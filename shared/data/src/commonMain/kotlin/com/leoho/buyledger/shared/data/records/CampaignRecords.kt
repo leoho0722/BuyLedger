@@ -17,17 +17,17 @@ internal class CampaignRecords(database: LedgerDatabase) {
 
     /** 寫入新的開團 */
     fun insert(campaign: Campaign) {
-        queries.insertCampaign(
-            CampaignRow(
-                id = campaign.id,
-                name = campaign.name,
-                openDate = campaign.openDate.toEpochMilliseconds(),
-                closeDate = campaign.closeDate?.toEpochMilliseconds(),
-                status = campaign.status.rawValue,
-                settledDate = campaign.settledDate?.toEpochMilliseconds(),
-                notes = campaign.notes,
-            ),
-        )
+        queries.insertCampaign(makeRow(campaign))
+    }
+
+    /** 新增開團，或更新相同編號的開團 */
+    fun save(campaign: Campaign) {
+        queries.upsertCampaign(makeRow(campaign))
+    }
+
+    /** 刪除開團；它的提醒由 [deleteReminderLinks] 刪除 */
+    fun delete(campaignId: String) {
+        queries.deleteCampaign(campaignId)
     }
 
     /** 全部提醒，依寫入的順序 */
@@ -45,6 +45,38 @@ internal class CampaignRecords(database: LedgerDatabase) {
             CampaignReminder(link.campaignId, link.eventIdentifier, link.reminderTimestamp.toEpochMilliseconds()),
         )
     }
+
+    /** 新增開團的提醒，已有提醒時更新最早寫入的那一筆 */
+    fun save(link: CampaignReminderLink) {
+        if (fetchEventIdentifiers(link.campaignId).isEmpty()) {
+            insert(link)
+        } else {
+            queries.updateFirstReminder(
+                eventIdentifier = link.eventIdentifier,
+                reminderTimestamp = link.reminderTimestamp.toEpochMilliseconds(),
+                campaignId = link.campaignId,
+            )
+        }
+    }
+
+    /** 開團的行事曆事件識別碼，依寫入的順序 */
+    fun fetchEventIdentifiers(campaignId: String): List<String> =
+        queries.selectEventIdentifiers(campaignId).executeAsList()
+
+    /** 刪除開團的全部提醒 */
+    fun deleteReminderLinks(campaignId: String) {
+        queries.deleteReminders(campaignId)
+    }
+
+    private fun makeRow(campaign: Campaign) = CampaignRow(
+        id = campaign.id,
+        name = campaign.name,
+        openDate = campaign.openDate.toEpochMilliseconds(),
+        closeDate = campaign.closeDate?.toEpochMilliseconds(),
+        status = campaign.status.rawValue,
+        settledDate = campaign.settledDate?.toEpochMilliseconds(),
+        notes = campaign.notes,
+    )
 
     private fun makeCampaign(row: CampaignRow) = Campaign(
         id = row.id,

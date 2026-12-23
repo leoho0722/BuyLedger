@@ -93,6 +93,11 @@ internal class PhotoFiles(
         return result
     }
 
+    /** 刪除 [photos] 中還留在原處的暫存檔；寫入成功後呼叫，沒有用到的照片才不會留下檔案 */
+    fun discardStaged(photos: List<PhotoInput>) {
+        photos.filterIsInstance<PhotoInput.Staged>().forEach { deleteQuietly(Path(it.path)) }
+    }
+
     /**
      * 照片檔存在而且大小相符
      *

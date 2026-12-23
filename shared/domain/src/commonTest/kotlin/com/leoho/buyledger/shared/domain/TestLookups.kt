@@ -37,3 +37,7 @@ internal fun makeOrderSource(
 
 /** 測試用的費用數值 */
 internal fun makeFeeValue(name: String, value: String = "1") = FeeItemValue(name, decimal(value))
+
+/** 測試用的接受的付款方式 */
+internal fun accepted(paymentMethodName: String, vararg fees: FeeItemValue) =
+    AcceptedPaymentMethod(paymentMethodName, fees.toList())

@@ -30,8 +30,8 @@ KMP 遷移第 5 個 change (Phase 2 第一段)。本 change 不接進 App、不�
 
 - [x] 5.1 [after: 4.2] (快照要用 4.2 驗證過的 Swift 序列化，格式不再變動) Swift 端：依 design「寫入語意以 repository-scenarios fixture 鎖定」在 `apps/ios/BuyLedgerTests/Parity/` 加入 `repository-scenarios` 的錄製與比對 (記憶體 SwiftData、依序呼叫 Service 閉包、每個操作錄下回傳內容、以 4.2 的序列化產生資料集快照)。先讀三個 Service 列出每個操作與錯誤分支 (含 `saveOrder`、`saveOrders` 的插入分支)，再寫案例 (每個操作至少一個成功案例，加上 design 列出的邊界，含同日期的訂單與開團；名稱排序案例只用 ASCII 名稱)。驗證：錄製後產生 JSON；比對模式 0 失敗；變異驗證：暫時讓 `CampaignService.removeCampaign` 不清訂單的開團名稱，對應案例失敗，還原後 `shasum` 一致。
 - [x] 5.2 [after: 2.2] (`:data` 建立後 `:domain` 的規則才有呼叫端可驗證；`:domain` 依序) 把 `Features/Lookups/Domain/` 的寫入規則與 `Features/Orders/Domain/OrderStatusRules` 搬到 `:domain`，以 Swift 對應測試 (`apps/ios/BuyLedgerTests/Features/Lookups/` 與 Orders 的規則測試) 的案例改寫成 Kotlin 測試。驗證：Kotlin 規則測試在兩種 target 0 失敗，案例數不少於對應 Swift 測試的案例數 (逐檔列出對照)。
-- [ ] 5.3 [after: 3.1, 4.1, 5.1, 5.2] (需要照片存放、Kotlin 序列化、錄好的情境與搬好的規則) 依 design「repository 逐一對應 Swift Service」實作 `OrderRepository` 與 `CampaignRepository` (含照片的 `PhotoInput`／`PhotoFile`、主檔連帶更新)，接上 `repository-scenarios` 中這兩個 Service 的案例 (照片以暫存檔路徑傳入)。讓 spec「Repository writes match the Swift services」對這兩個 repository 成立。驗證：相關案例在兩種 target 0 失敗，回傳內容逐項相等；變異驗證：暫時讓 Kotlin 移除開團時不清訂單的開團名稱，對應案例失敗並指出第一個不同的紀錄；暫時拿掉訂單查詢的第二排序鍵，同日期案例失敗，還原後通過。
-- [ ] 5.4 [after: 5.3] (同一組 repository 檔案與 fixture，依序) 實作 `LookupRepository` (`fetchCatalog` 以注入的 `NameCollator` 排序，Android host 測試用 `NaturalAsciiCollator`，iOS 模擬器測試用 `04` 的 `LocalizedStandardNameCollator`；以名稱比對與計數經 `nameKey`) 與只有三個資料原語的 `CurrencyMetadataRepository`，接上其餘案例。驗證：`repository-scenarios` 全部案例在兩種 target 0 失敗，執行案例數等於 fixture 案例總數；付款方式名稱為「が」的 NFC 寫法、訂單內為 NFD 寫法時，`countOrders` 與改名的連帶更新都算得到那筆訂單；`CurrencyMetadataRepository` 的單元測試涵蓋整批取代與讀最後更新時間；千筆訂單的主檔改名案例與照片案例的執行時間寫進紀錄。
+- [x] 5.3 [after: 3.1, 4.1, 5.1, 5.2] (需要照片存放、Kotlin 序列化、錄好的情境與搬好的規則) 依 design「repository 逐一對應 Swift Service」實作 `OrderRepository` 與 `CampaignRepository` (含照片的 `PhotoInput`／`PhotoFile`、主檔連帶更新)，接上 `repository-scenarios` 中這兩個 Service 的案例 (照片以暫存檔路徑傳入)。讓 spec「Repository writes match the Swift services」對這兩個 repository 成立。驗證：相關案例在兩種 target 0 失敗，回傳內容逐項相等；變異驗證：暫時讓 Kotlin 移除開團時不清訂單的開團名稱，對應案例失敗並指出第一個不同的紀錄；暫時拿掉訂單查詢的第二排序鍵，同日期案例失敗，還原後通過。
+- [x] 5.4 [after: 5.3] (同一組 repository 檔案與 fixture，依序) 實作 `LookupRepository` (`fetchCatalog` 以注入的 `NameCollator` 排序，Android host 測試用 `NaturalAsciiCollator`，iOS 模擬器測試用 `04` 的 `LocalizedStandardNameCollator`；以名稱比對與計數經 `nameKey`) 與只有三個資料原語的 `CurrencyMetadataRepository`，接上其餘案例。驗證：`repository-scenarios` 全部案例在兩種 target 0 失敗，執行案例數等於 fixture 案例總數；付款方式名稱為「が」的 NFC 寫法、訂單內為 NFD 寫法時，`countOrders` 與改名的連帶更新都算得到那筆訂單；`CurrencyMetadataRepository` 的單元測試涵蓋整批取代與讀最後更新時間；千筆訂單的主檔改名案例與照片案例的執行時間寫進紀錄。
 
 ## 6. 文件、驗收與合併
 
@@ -63,7 +63,7 @@ KMP 遷移第 5 個 change (Phase 2 第一段)。本 change 不接進 App、不�
   - 變異 30 項。第一輪有 1 項沒有測試失敗：照片的順序相反。向量中那筆訂單的照片剛好左右對稱，改成不對稱後就會失敗。
   - 向量涵蓋名稱依 UTF-8 而不是 UTF-16 排序、同一個字的兩種 Unicode 寫法不轉換、U+0001 到 U+001F 跳脫而 U+007F 與 U+2028 不跳脫、1970 年以前的時間；U+0000 資料庫不接受，不在向量內。
 - **5.2 (2026-12-23)**：`./gradlew check` 通過；`:domain` 在 Android host 67 個、iOS 模擬器 68 個測試，0 失敗。
-  - 案例數和 Swift 測試對照：費用項目 22 個搬了 22 個 (另加 3 個)、訂單來源設定 14 個搬了 14 個 (另加 6 個)、改名 9 個搬了 9 個 (另加 2 個)、訂單狀態 20 個搬了 20 個。主檔清單 11 個搬了 4 個，其餘 7 個測的是 `replaceItems`，沒有搬 (理由見 `decisions.md` 的 D1)。
+  - 案例數和 Swift 測試對照：費用項目 22 個搬了 22 個 (另加 3 個)、訂單來源設定 14 個搬了 14 個 (另加 6 個)、改名 9 個搬了 9 個 (另加 2 個)、訂單狀態 20 個搬了 20 個。主檔清單 11 個搬了 4 個，其餘 7 個測的是 `replaceItems`，沒有搬 (理由見 `decisions.md` 的 L1)。
   - 另加的案例多半是同一個名稱的兩種 Unicode 寫法。
   - 變異 28 項全部有測試失敗。
   - 草稿由 `sonnet-xhigh-implementer` 子代理撰寫，主對話逐行檢查、補 2 個測試並執行全部驗證；這個子代理不能擔任本 change 的審查者。
@@ -75,3 +75,12 @@ KMP 遷移第 5 個 change (Phase 2 第一段)。本 change 不接進 App、不�
   - 訂單 10 個、開團 9 個、主檔名稱 9 個、付款方式 8 個、費用項目 11 個、訂單來源 8 個；包含編號衝突、插入分支、照片沿用與新增混合、每一種違反規則與沒有寫入的情況。
   - 變異：`CampaignService.removeCampaign` 不清訂單的開團名稱時，`removing a campaign` 失敗，指出 `A0001` 的 `campaignNames`；還原後 `shasum` 一致。
   - `fetchReminderLinks` 回傳字典，順序沒有意義，錄製時依開團編號排序；改到的訂單依編號排序，理由相同。
+- **5.3、5.4 (2026-12-23)**：`./gradlew check` 通過；`:data` 在 Android host 95 個、iOS 模擬器 96 個測試，0 失敗；`repository-scenarios` 的 55 個案例在兩種 target 全部執行並相同。`:domain` 為 74 個與 75 個，0 失敗。
+  - 兩個 task 一起提交：對照檔的主題要能處理全部 26 種操作才編譯得過，分開提交時中間的版本無法通過檢查。
+  - 每個案例另外檢查照片目錄 (含暫存目錄) 剛好只有訂單引用的檔案。
+  - 指定的變異：移除開團時不清訂單的開團名稱，`removing a campaign` 失敗並指出 `A0001`；訂單查詢拿掉第二排序鍵並停用索引，`orders sharing a date` 失敗 (索引會剛好給出相同的順序，所以要一起停用)。
+  - 變異共 76 項。第一輪有 1 項沒有測試失敗：同一筆訂單有兩筆只差 Unicode 寫法的費用時重複回傳，補上測試後會失敗。
+  - 付款方式存成「が」的一種寫法、訂單存成另一種時，計數與改名都包含那筆訂單。
+  - 執行時間 (資料庫在磁碟上，測試版的程式，量一次)：1,000 筆訂單的類別改名，Android host 0.30 秒、iOS 模擬器 0.74 秒；付款方式編輯 0.23 秒、0.88 秒；沒有訂單使用的名稱 0.01 秒以內。新增含 4 張 500 KB 照片的訂單 0.02 秒、0.03 秒，讀回照片路徑 2 毫秒以內。
+- **6.1 (2026-12-23)**：更新 `shared/README.md`、`shared/CLAUDE.md`、`shared/fixtures/parity/README.md`、root 與 iOS 的 `README.md`、root `CLAUDE.md` 的合併條件，以及 `.claude/rules/` 的 `ios-data-layer.md`、`ios-unit-tests.md`。
+  - `shared/README.md`「修改資料表」的步驟以暫時的資料表與遷移檔走過一次：沒有快照時失敗，產生快照後通過，第 1 版的快照沒有改變；試驗的檔案已移除。

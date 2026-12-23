@@ -116,8 +116,21 @@ SET customerName = :customerName,
     paymentReceiptStatus = :paymentReceiptStatus
 WHERE id = :id;
 
+updateOrderStatus:
+UPDATE LedgerOrder SET status = :status WHERE id = :id;
+
 deleteOrder:
 DELETE FROM LedgerOrder WHERE id = ?;
+
+-- 每筆訂單引用的主檔名稱；名稱在程式裡比對，因為同一個名稱可能有兩種 Unicode 寫法
+selectOrderSources:
+SELECT id, orderSource FROM LedgerOrder ORDER BY id;
+
+selectPaymentMethods:
+SELECT id, paymentMethod FROM LedgerOrder ORDER BY id;
+
+selectReconciliationStatuses:
+SELECT id, reconciliationStatus FROM LedgerOrder ORDER BY id;
 
 selectItems:
 SELECT * FROM OrderItem ORDER BY orderId, position;
@@ -190,6 +203,3 @@ SELECT byteCount FROM OrderPhoto WHERE sha256 = ? LIMIT 1;
 
 insertPhoto:
 INSERT INTO OrderPhoto VALUES ?;
-
-deletePhotos:
-DELETE FROM OrderPhoto WHERE orderId = ?;

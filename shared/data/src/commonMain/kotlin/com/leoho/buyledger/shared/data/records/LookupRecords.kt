@@ -12,6 +12,7 @@ import com.leoho.buyledger.shared.data.schema.OrderSourceAcceptedPaymentMethod
 import com.leoho.buyledger.shared.data.schema.OrderSourceAcceptedPaymentMethodFee
 import com.leoho.buyledger.shared.data.schema.OrderSourceFee
 import com.leoho.buyledger.shared.data.schema.PaymentMethod
+import com.leoho.buyledger.shared.domain.LookupKind
 
 /**
  * 主檔在資料庫的讀寫；只在 [com.leoho.buyledger.shared.data.DatabaseHandle] 的一次操作內使用
@@ -21,6 +22,24 @@ import com.leoho.buyledger.shared.data.schema.PaymentMethod
 internal class LookupRecords(database: LedgerDatabase) {
 
     private val queries = database.lookupQueries
+
+    /** [kind] 保存的名稱 */
+    fun fetchNames(kind: LookupKind): List<String> = when (kind) {
+        LookupKind.ORDER_SOURCE -> queries.selectOrderSourceNames().executeAsList()
+        LookupKind.CATEGORY -> fetchCategories()
+        LookupKind.PAYMENT_METHOD -> fetchPaymentMethods().map { it.name }
+        LookupKind.RECONCILIATION_STATUS -> fetchReconciliationStatuses()
+    }
+
+    /** 刪除一筆主檔；[name] 要和保存的名稱逐字相同，訂單來源的設定會一起刪除 */
+    fun delete(kind: LookupKind, name: String) {
+        when (kind) {
+            LookupKind.ORDER_SOURCE -> queries.deleteOrderSource(name)
+            LookupKind.CATEGORY -> queries.deleteCategory(name)
+            LookupKind.PAYMENT_METHOD -> queries.deletePaymentMethod(name)
+            LookupKind.RECONCILIATION_STATUS -> queries.deleteReconciliationStatus(name)
+        }
+    }
 
     fun fetchCategories(): List<String> = queries.selectCategoryNames().executeAsList()
 
@@ -67,6 +86,11 @@ internal class LookupRecords(database: LedgerDatabase) {
                 appliesToNewOrders = feeItem.appliesToNewOrders,
             ),
         )
+    }
+
+    /** 刪除一個費用項目；[name] 要和保存的名稱逐字相同 */
+    fun deleteFeeItem(name: String) {
+        queries.deleteFeeItem(name)
     }
 
     fun fetchOrderSources(): List<OrderSourceInfo> {

@@ -66,11 +66,17 @@ SELECT name FROM Category ORDER BY name;
 insertCategory:
 INSERT INTO Category(name) VALUES (?);
 
+deleteCategory:
+DELETE FROM Category WHERE name = ?;
+
 selectPaymentMethods:
 SELECT * FROM PaymentMethod ORDER BY name;
 
 insertPaymentMethod:
 INSERT INTO PaymentMethod VALUES ?;
+
+deletePaymentMethod:
+DELETE FROM PaymentMethod WHERE name = ?;
 
 selectReconciliationStatusNames:
 SELECT name FROM ReconciliationStatus ORDER BY name;
@@ -78,17 +84,27 @@ SELECT name FROM ReconciliationStatus ORDER BY name;
 insertReconciliationStatus:
 INSERT INTO ReconciliationStatus(name) VALUES (?);
 
+deleteReconciliationStatus:
+DELETE FROM ReconciliationStatus WHERE name = ?;
+
 selectFeeItems:
 SELECT * FROM FeeItem ORDER BY name;
 
 insertFeeItem:
 INSERT INTO FeeItem VALUES ?;
 
+deleteFeeItem:
+DELETE FROM FeeItem WHERE name = ?;
+
 selectOrderSourceNames:
 SELECT name FROM OrderSource ORDER BY name;
 
 insertOrderSource:
 INSERT INTO OrderSource(name) VALUES (?);
+
+-- 費用與接受的付款方式由外鍵一起刪除
+deleteOrderSource:
+DELETE FROM OrderSource WHERE name = ?;
 
 selectOrderSourceFees:
 SELECT * FROM OrderSourceFee ORDER BY orderSourceName, position;
@@ -107,3 +123,15 @@ SELECT * FROM OrderSourceAcceptedPaymentMethodFee ORDER BY orderSourceName, paym
 
 insertAcceptedPaymentMethodFee:
 INSERT INTO OrderSourceAcceptedPaymentMethodFee VALUES ?;
+
+selectCurrencyCodes:
+SELECT code FROM CurrencyMetadata ORDER BY code;
+
+selectCurrencyLastUpdated:
+SELECT max(lastUpdated) FROM CurrencyMetadata;
+
+insertCurrency:
+INSERT INTO CurrencyMetadata VALUES ?;
+
+deleteCurrencies:
+DELETE FROM CurrencyMetadata;
