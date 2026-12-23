@@ -44,11 +44,12 @@ shared/
 ├── gradle/libs.versions.toml       # 所有版本
 ├── build-logic/                    # 各模組共用的設定與檢查任務
 ├── core-model/                     # 領域值型別、十進位運算、日曆與名稱排序
-├── domain/                         # 財務公式與統計
+├── domain/                         # 財務公式、統計與主檔規則
+├── data/                           # 共用帳本資料庫、照片檔案與 repository；資料表在 src/commonMain/sqldelight/
 ├── interop-probe/                  # 驗證 Swift Export 行為的型別，只在 Debug 建置使用
 ├── bridge/                         # 依賴組裝與 Swift 入口；api/ 是 Swift 介面摘要，src/iosDebugMain/ 只給 Debug 使用
 ├── parity-support/                 # 讀取與比對對照資料的測試程式，直接編進各模組的測試
-└── fixtures/parity/                # 金額計算的對照資料
+└── fixtures/                       # 兩個平台的對照資料：parity/ 是公式與寫入結果，dataset/ 是帳本 checksum
 ```
 
 模組只能依賴較低層的模組：
@@ -56,18 +57,52 @@ shared/
 | 層 | 模組 | 平台 | 內容 |
 | --- | --- | --- | --- |
 | 0 | `:core-model` | iOS、Android | 領域值型別與基礎介面 |
-| 1 | `:domain` | iOS、Android | 財務公式與統計，只有純計算 |
+| 1 | `:domain` | iOS、Android | 財務公式、統計與主檔規則，只有純計算 |
 | 1 | `:interop-probe` | iOS | 驗證 Swift Export 行為的型別，只有 Debug 建置的 `:bridge` 會依賴它 |
+| 2 | `:data` | iOS、Android | 共用帳本資料庫、照片檔案與 repository |
 | 4 | `:bridge` | iOS、Android | 組裝所有模組，提供 Swift 的入口；Android App 建立時加入它的入口 |
 
 其他模組隨功能搬移陸續加入，完整的表見 `openspec/` 的 `kmp-shared-module` 規格。
 
-## 公式的對照測試
+## 共用帳本資料庫
 
-`:core-model` 與 `:domain` 的計算要和 Swift 逐位相同，以 [`fixtures/parity/`](fixtures/parity/README.md) 的對照檔驗證：Swift 錄下結果，Kotlin 在 Android host 與 iOS 模擬器各算一次並比對。
+`:data` 以 SQLDelight 存取 `BuyLedger-shared.db`，內容和 iOS 的 SwiftData 相同。App 目前還沒有使用它，正式資料仍在 SwiftData。
+
+| 目錄 | 內容 |
+| --- | --- |
+| `data/` | `DatabaseHandle` (開啟、建立、關閉)、各 repository 與結果型別 |
+| `data/records/` | 資料列與領域值型別的轉換，以及主檔的寫入規則 |
+| `data/photo/` | 照片檔案的存放、清理與修復 |
+| `data/checksum/` | 帳本的序列化與 checksum |
+
+| 資料表 | 內容 |
+| --- | --- |
+| `LedgerOrder` | 訂單；主檔與開團以名稱參照，不設外鍵 |
+| `OrderItem`、`OrderFeeEntry`、`OrderCategory`、`OrderCampaign`、`OrderMergedSource`、`OrderPhoto` | 訂單的清單，隨訂單刪除；`OrderPhoto` 只存雜湊與大小 |
+| `Category`、`PaymentMethod`、`ReconciliationStatus`、`FeeItem` | 主檔，名稱不重複 |
+| `OrderSource`、`OrderSourceFee`、`OrderSourceAcceptedPaymentMethod`、`OrderSourceAcceptedPaymentMethodFee` | 訂單來源與它的費用、接受的付款方式 |
+| `Campaign`、`CampaignReminder` | 開團與行事曆提醒 |
+| `CurrencyMetadata` | 幣別清單的快取，可以重新下載，不計入 checksum |
+| `MigrationMeta`、`MigrationIssue` | 遷移狀態與遷移時發現的資料問題 |
+
+- **`MigrationMeta` 的鍵**列在 `MigrationMetaKey`：`importCompletedAt`、`importSourceChecksum`、`importAppVersion`、`importEntityCounts` 隨帳本一起清除，`importLastOutcome`、`importConsecutiveFailures` 清除帳本時保留。
+- **照片**放在呼叫端指定的照片目錄，檔名是內容的 SHA-256，相同的照片只存一份。App 先把新照片寫進暫存目錄，再把路徑交給 repository。
+- **checksum** 是整份帳本依固定格式序列化後的 SHA-256，用來判斷兩個資料庫的內容是否相同。
+
+完整規則見 `openspec/` 的 `shared-ledger-database` 與 `ledger-dataset-checksum` 規格。
+
+### 修改資料表
+
+1. 修改 `.sq`，並在 `data/src/commonMain/sqldelight/migrations/` 新增 `<目前版本>.sqm`。
+2. 執行 `./gradlew :data:generateCommonMainLedgerDatabaseSchema` 產生新版本的快照 `databases/<新版本>.db`，一起提交。
+3. 執行 `./gradlew :data:check`：它把每個舊版本的快照升級到最新版，再和 `.sq` 比對，少寫遷移或少一個快照都會失敗。
+
+## 對照測試
+
+`:core-model` 與 `:domain` 的計算要和 Swift 逐位相同，以 [`fixtures/parity/`](fixtures/parity/README.md) 的對照檔驗證：Swift 錄下結果，Kotlin 在 Android host 與 iOS 模擬器各算一次並比對。`:data` 以同樣的方式驗證每個寫入操作的結果 (`fixtures/parity/repository-scenarios.json`) 與帳本 checksum ([`fixtures/dataset/`](fixtures/dataset/README.md))。
 
 ```bash
-./gradlew :core-model:allTests :domain:allTests
+./gradlew :core-model:allTests :domain:allTests :data:allTests
 ```
 
 外掛 `buyledger.parity-fixtures` 在建置時把對照檔寫成測試原始碼，並替每個主題產生測試類別，兩個平台因此讀到同一份內容。哪個模組負責哪些主題寫在 `build-logic` 的 `ParityFixtures`。

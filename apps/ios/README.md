@@ -159,7 +159,7 @@ apps/ios/
 │   ├── AccessibilityIDs/         # BLAccessibilityID 測試
 │   ├── Guards/                   # 原始碼掃描與守門測試；多檔的守門分 AccessibilityIdentifier、ActionGrouping、DependencyConvention、DesignSystemSourceScan、LayerBoundary、LocalizationCatalog、ProjectionWriteBoundary、ServiceOwnership、UITestConvention，共用掃描器在 Scanning/
 │   ├── SnapshotTests/            # snapshot 測試；baseline 在 __Snapshots__/<測試檔名>/
-│   ├── Parity/                   # 金額計算對照資料的錄製與比對 (資料在 shared/fixtures/parity/)，各主題的輸入與計算在 Subjects/
+│   ├── Parity/                   # 公式、寫入結果與帳本 checksum 對照資料的錄製與比對 (資料在 shared/fixtures/)，各主題的輸入與計算在 Subjects/，帳本的序列化在 Dataset/，寫入情境在 RepositoryScenarios/
 │   ├── SharedBridge/             # 從 Swift 呼叫共用 Kotlin 模組的測試
 │   ├── Mocks/                    # Database、HTTPClient、Store 的 Mock、MockURLProtocol 與 MockChatURLProtocol (AI 摘要的 x-api-key 請求替身)
 │   ├── Fixtures/                 # 測試用固定資料
