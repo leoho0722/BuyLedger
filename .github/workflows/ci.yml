@@ -57,9 +57,9 @@ jobs:
       - name: Set up shared Kotlin build
         uses: ./.github/actions/setup-shared-build
 
-      - name: Run Android host tests and module layer check
+      - name: Run Android host tests, module layer check and fixture check
         working-directory: shared
-        run: ./gradlew testAndroidHostTest checkModuleLayers :build-logic:check
+        run: ./gradlew testAndroidHostTest checkModuleLayers checkParityFixtures :build-logic:check
 
   shared-ios-tests:
     name: Shared Tests (iOS simulator)
