@@ -79,6 +79,10 @@ internal class PhotoFiles(
         unusedPhotos: List<PhotoInput> = emptyList(),
         writeRows: (Map<String, List<PhotoRef>>) -> T,
     ): T {
+        // 動到任何檔案之前，先確認全部暫存檔的路徑
+        val stagingPaths = photosByOrder.values.flatten()
+            .filterIsInstance<PhotoInput.Staged>()
+            .associateWith(::stagingPath)
         val unusedStagingPaths = unusedPhotos.filterIsInstance<PhotoInput.Staged>().map(::stagingPath)
         val previousHashes = photosByOrder.keys
             .flatMap { orderId -> queries.selectPhotosOf(orderId).executeAsList() }
@@ -93,7 +97,7 @@ internal class PhotoFiles(
                 inputs.map { input ->
                     when (input) {
                         is PhotoInput.Stored -> storedPhotos.getValue(input.sha256)
-                        is PhotoInput.Staged -> place(stagingPath(input)).also(placements::add).photo
+                        is PhotoInput.Staged -> place(stagingPaths.getValue(input)).also(placements::add).photo
                     }
                 }
             }

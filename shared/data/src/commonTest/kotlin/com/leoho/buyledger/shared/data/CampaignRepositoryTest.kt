@@ -30,6 +30,24 @@ class CampaignRepositoryTest {
         assertEquals(emptyList(), repository.fetchCampaigns().valueOrFail())
     }
 
+    // spectra-scenario: shared-ledger-database / Renaming a campaign to another Unicode form
+    @Test
+    fun renameCampaign_新名稱只是另一種寫法_開團照送出的保存且訂單不變() = runTest {
+        // Given：「が」的兩種寫法
+        val ledger = makeMemoryLedger()
+        val repository = CampaignRepository(ledger.handle)
+        val order = makeOrder("A0001").copy(campaignNames = listOf("\u304C"))
+        ledger.handle.write { database -> OrderRecords(database).insert(order) }.valueOrFail()
+        repository.saveCampaign(makeCampaign("C1", name = "\u304C")).valueOrFail()
+
+        // When
+        repository.renameCampaign(makeCampaign("C1", name = "\u304B\u3099"), previousName = "\u304C").valueOrFail()
+
+        // Then
+        assertEquals(listOf("\u304B\u3099"), repository.fetchCampaigns().valueOrFail().map { it.name })
+        assertEquals(listOf("\u304C"), ledger.fetchCampaignNames())
+    }
+
     @Test
     fun saveReminderLink與removeCampaign_同一個開團有兩筆提醒_更新最早的一筆並全部刪除() = runTest {
         // Given

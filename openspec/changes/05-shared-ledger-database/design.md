@@ -48,7 +48,7 @@
 
 - 表名與欄位名採 CamelCase (計畫已決定)。主要的表：`LedgerOrder`、`OrderItem`、`OrderFeeEntry`、`OrderCategory`、`OrderCampaign`、`OrderMergedSource`、`OrderPhoto`、`Category`、`PaymentMethod`、`OrderSource`、`OrderSourceFee`、`OrderSourceAcceptedPaymentMethod`、`OrderSourceAcceptedPaymentMethodFee`、`ReconciliationStatus`、`Campaign`、`CampaignReminder`、`FeeItem`、`CurrencyMetadata`、`MigrationMeta`、`MigrationIssue`。
 - 訂單的子資料表 (`OrderItem`、`OrderFeeEntry`、`OrderCategory`、`OrderCampaign`、`OrderMergedSource`、`OrderPhoto`) 以 `orderId` 外鍵連到 `LedgerOrder` 並 `ON DELETE CASCADE`，以 `position` 欄保留 Swift 陣列的順序；`OrderSource` 的子資料表比照。`OrderItem.id` 存寫入當時的識別值，讓 Kotlin 端的畫面有穩定的識別；SwiftData 沒有保存它，所以 checksum 與寫入語意的比對都不含它。`CampaignReminder` 與 SwiftData 一樣不設唯一鍵 (同一開團多筆提醒連結照樣保存)。
-- 訂單對主檔照 Swift 現況以名稱參照 (例如 `LedgerOrder.paymentMethod` 是名稱、`OrderCategory.categoryName`)，不設外鍵；主檔名稱 `UNIQUE` (大小寫視為不同，與 SwiftData 的實際內容一致，大小寫衝突由寫入規則處理)；開團例外，它以編號識別，可以同名。SwiftData V19 沒有宣告任何唯一性限制，編號與主檔名稱唯一是這裡刻意加上的；舊資料有重複時由 `06` 的匯入中止並回報。
+- 訂單對主檔照 Swift 現況以名稱參照 (例如 `LedgerOrder.paymentMethod` 是名稱、`OrderCategory.categoryName`)，不設外鍵；主檔名稱 `UNIQUE` (大小寫視為不同，與 SwiftData 的實際內容一致，大小寫衝突由寫入規則處理)；開團例外，它以編號識別，資料表不限制同名，儲存時的重名檢查留在畫面層 (`campaign-management`)。SwiftData V19 沒有宣告任何唯一性限制，編號與主檔名稱唯一是這裡刻意加上的；舊資料有重複時由 `06` 的匯入中止並回報。
 - 金額、費率、比例一律 TEXT，存 `04` 的正規化十進位字串，由 `:data` 的紀錄對映以 `CanonicalDecimal` 轉換 (不用 SQLDelight 的 column adapter：它拿不到紀錄的編號，錯誤說不出是哪一筆)；讀到無法解析的字串時 repository 回傳資料毀損錯誤，不以 0 代替。列舉存 Swift 的 raw value 字串。
   - `CanonicalDecimal` 只接受 38 位以內的有效位數。寫入時超過的金額回傳寫入失敗，不寫入任何列：寫得進去卻讀不回來，會讓整筆訂單變成資料毀損。
   - 商品數量是 INTEGER，讀到超出 `Int` (32 位元) 範圍的值時回傳資料毀損錯誤，不截斷。

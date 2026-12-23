@@ -1,5 +1,7 @@
 package com.leoho.buyledger.buildlogic
 
+import java.io.File
+
 /**
  * `shared/fixtures/` 的一個對照檔
  *
@@ -15,6 +17,12 @@ internal data class FixtureFile(val directory: String, val subject: String) {
 
 /** `shared/fixtures/parity/` 的對照檔 */
 internal fun parity(vararg subjects: String): List<FixtureFile> = subjects.map { FixtureFile("parity", it) }
+
+/** [root] 底下全部的 `.json`，不論在哪一層；回傳相對於 [root] 的路徑 */
+internal fun fixturePaths(root: File): Set<String> = root.walk()
+    .filter { it.isFile && it.extension == "json" }
+    .map { it.relativeTo(root).invariantSeparatorsPath }
+    .toSet()
 
 /**
  * 一個模組的測試使用的對照檔
@@ -80,7 +88,7 @@ internal object ParityFixtures {
             .filterValues { it.size > 1 }
             .map { (path, modules) -> "$path 由多個模組驗證：${modules.joinToString("、")}" }
         // 產生的程式只以主題命名，同名時後寫的會蓋掉先寫的
-        val ambiguous = (paths + usedPaths)
+        val ambiguous = paths
             .groupBy { it.substringAfterLast("/") }
             .filterValues { it.size > 1 }
             .map { (name, files) -> "$name 在多個目錄同名：${files.sorted().joinToString("、")}" }

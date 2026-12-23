@@ -83,6 +83,40 @@ class LookupRepositoryTest {
         assertEquals(listOf("A"), ledger.lookups.fetchCatalog().catalog.categories)
     }
 
+    // spectra-scenario: shared-ledger-database / Renaming a category used by a damaged order
+    @Test
+    fun renameItem_引用的訂單讀不懂_復原並指出訂單() = runTest {
+        // Given：前一筆訂單會先改寫，失敗時也要復原
+        val ledger = makeMemoryLedger()
+        val orders = listOf("A0001", "A0002").map { makeOrder(it).copy(categories = listOf("A")) }
+        ledger.insert(makeCatalog("A"), *orders.toTypedArray())
+        ledger.execute("UPDATE LedgerOrder SET chargedAmount = 'abc' WHERE id = 'A0002'")
+
+        // When
+        val failure = ledger.lookups.renameItem(LookupManagedKind.CATEGORY, LookupItemRename("A", "B")).failureOrFail()
+
+        // Then：把金額改回來，才能讀出全部訂單
+        ledger.execute("UPDATE LedgerOrder SET chargedAmount = '100' WHERE id = 'A0002'")
+        assertEquals(PersistenceFailure.DataCorruption("LedgerOrder", "A0002", "chargedAmount"), failure)
+        assertEquals(makeCatalog("A"), ledger.lookups.fetchCatalog().catalog)
+        assertEquals(orders, ledger.fetchOrders())
+    }
+
+    @Test
+    fun renameItem_讀不懂的訂單沒有引用這個名稱_成功() = runTest {
+        // Given
+        val ledger = makeMemoryLedger()
+        val order = makeOrder("A0001").copy(categories = listOf("other"))
+        ledger.insert(makeCatalog("A"), order)
+        ledger.execute("UPDATE LedgerOrder SET chargedAmount = 'abc'")
+
+        // When
+        ledger.lookups.renameItem(LookupManagedKind.CATEGORY, LookupItemRename("A", "B")).valueOrFail()
+
+        // Then
+        assertEquals(listOf("B"), ledger.lookups.fetchCatalog().catalog.categories)
+    }
+
     @Test
     fun removeFeeItem_項目的內容讀不懂_仍然刪得掉() = runTest {
         // Given
@@ -284,7 +318,7 @@ class LookupRepositoryTest {
     }
 
     @Test
-    fun 編輯同一個項目_送出的名稱是另一種寫法_主檔與引用都保留已存的寫法() = runTest {
+    fun 編輯同一個項目_送出的名稱是另一種寫法_項目與訂單都保留已存的寫法() = runTest {
         // Given
         val ledger = makeMemoryLedger()
         val order = makeReferencingOrder(DECOMPOSED_NAME)

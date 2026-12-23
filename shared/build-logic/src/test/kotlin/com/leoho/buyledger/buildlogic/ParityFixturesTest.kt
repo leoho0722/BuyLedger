@@ -1,5 +1,8 @@
 package com.leoho.buyledger.buildlogic
 
+import java.io.File
+import kotlin.io.path.createTempDirectory
+import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -12,6 +15,28 @@ class ParityFixturesTest {
     )
 
     private val files = setOf("parity/decimal-arithmetic.json", "parity/order-summary.json", "parity/customer-rows.json")
+
+    private val root: File = createTempDirectory("fixtures").toFile()
+
+    @AfterTest
+    fun deleteFiles() {
+        root.deleteRecursively()
+    }
+
+    /** 驗證放在任何一層的對照檔都會列出，其他檔案不會 */
+    @Test
+    fun fixturePaths_檔案在不同的層級_列出全部的對照檔() {
+        // Given
+        listOf("stray.json", "parity/order-summary.json", "parity/nested/deep.json", "parity/README.md").forEach { path ->
+            root.resolve(path).apply { parentFile.mkdirs() }.writeText("{}")
+        }
+
+        // When
+        val paths = fixturePaths(root)
+
+        // Then
+        assertEquals(setOf("stray.json", "parity/order-summary.json", "parity/nested/deep.json"), paths)
+    }
 
     /** 驗證檔案和對應表完全相同時沒有違規 */
     @Test
@@ -101,6 +126,23 @@ class ParityFixturesTest {
 
         // Then
         assertEquals(listOf("parity/nested/deep.json 沒有驗證的模組", "stray.json 沒有驗證的模組"), violations)
+    }
+
+    /** 驗證檔案搬到另一個目錄時只說明缺少與多出的檔案，不誤報成同名 */
+    @Test
+    fun violations_檔案搬到另一個目錄_只列出原本與新的路徑() {
+        // Given
+        val moved = files - "parity/order-summary.json" + "dataset/order-summary.json"
+
+        // When
+        val violations = ParityFixtures.violations(moved, assignment)
+
+        // Then
+        val expected = listOf(
+            "dataset/order-summary.json 沒有驗證的模組",
+            "parity/order-summary.json 列在對應表，但沒有這個檔案",
+        )
+        assertEquals(expected, violations)
     }
 
     /** 驗證兩個目錄有相同的主題時失敗，產生的程式才不會互相覆蓋 */

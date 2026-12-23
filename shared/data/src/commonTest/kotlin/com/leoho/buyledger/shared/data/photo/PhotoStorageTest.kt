@@ -24,8 +24,10 @@ import com.leoho.buyledger.shared.data.valueOrFail
 import com.leoho.buyledger.shared.data.writeFile
 import kotlin.test.AfterTest
 import kotlin.test.Test
+import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertIs
 import kotlin.test.assertTrue
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.days
@@ -184,6 +186,38 @@ class PhotoStorageTest {
         assertEquals(listOf("A1"), orderIds())
         assertEquals(listOf(sha256(photoA)), photoFiles())
         assertEquals(listOf("2"), stagingFiles())
+    }
+
+    // spectra-scenario: shared-ledger-database / A stored photo is handed over as a staging file
+    @Test
+    fun write_第二張的暫存檔不在暫存目錄_第一張還沒搬動就失敗() = runTest {
+        // Given：第一張照片已有大小不符的檔案，搬動時會被取代
+        val damaged = byteArrayOf(0)
+        handle.create(ledger.location)
+        save("A1", stage("1", photoA)).valueOrFail()
+        writeFile(photoPath(photoB), damaged)
+
+        // When
+        val failure = save("A2", stage("2", photoB), PhotoInput.Staged(photoPath(photoA))).failureOrFail()
+
+        // Then
+        assertIs<PersistenceFailure.SaveFailed>(failure)
+        assertContentEquals(damaged, readFile(photoPath(photoB)))
+        assertEquals(listOf("2"), stagingFiles())
+    }
+
+    /** 平台自己組出的暫存檔路徑只有一個 `/`，和照片目錄怎麼寫無關 */
+    @Test
+    fun write_照片目錄以斜線結尾_仍然認得暫存檔() = runTest {
+        // Given
+        handle.create(ledger.location.copy(photosDirectory = "${ledger.location.photosDirectory}/"))
+
+        // When
+        val result = save("A1", stage("1", photoA))
+
+        // Then
+        assertEquals(PersistenceResult.Success(Unit), result)
+        assertEquals(listOf(sha256(photoA)), photoFiles())
     }
 
     // spectra-scenario: shared-ledger-database / Checking references fails after the commit
@@ -453,6 +487,7 @@ class PhotoStorageTest {
         assertEquals(listOf(sha256(photoA)), photoFiles())
     }
 
+    // spectra-scenario: shared-ledger-database / Interruption between the file and the rows
     /** 匯入中斷後重新開啟時，已放好的照片要留給下一次匯入沿用 */
     @Test
     fun openExisting_沒有訂單使用的檔案放了8天_不清理() = runTest {

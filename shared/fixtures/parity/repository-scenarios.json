@@ -11429,6 +11429,87 @@
       "expected" : {
         "results" : [
           {
+            "rejected" : {
+              "names" : [
+                "Shop"
+              ],
+              "reason" : "calculationLocked"
+            }
+          }
+        ],
+        "snapshot" : [
+          "{\"name\":\"Shop\",\"fees\":[{\"feeItemName\":\"Packing\",\"value\":\"10\"}],\"acceptedPaymentMethods\":[]}",
+          "{\"name\":\"Packing\",\"calculation\":\"fixedAmount\",\"rateBase\":\"chargedAmount\",\"rounding\":\"roundHalfUp\",\"defaultValue\":\"15\",\"appliesToNewOrders\":true}"
+        ]
+      },
+      "input" : {
+        "dataset" : {
+          "campaigns" : [
+
+          ],
+          "categories" : [
+
+          ],
+          "feeItems" : [
+            {
+              "appliesToNewOrders" : true,
+              "calculation" : "fixedAmount",
+              "defaultValue" : "15",
+              "name" : "Packing",
+              "rateBase" : "chargedAmount",
+              "rounding" : "roundHalfUp"
+            }
+          ],
+          "orderSources" : [
+            {
+              "acceptedPaymentMethods" : [
+
+              ],
+              "fees" : [
+                {
+                  "feeItemName" : "Packing",
+                  "value" : "10"
+                }
+              ],
+              "name" : "Shop"
+            }
+          ],
+          "orders" : [
+
+          ],
+          "paymentMethods" : [
+
+          ],
+          "reconciliationStatuses" : [
+
+          ],
+          "reminderLinks" : [
+
+          ]
+        },
+        "operations" : [
+          {
+            "updateFeeItem" : {
+              "edited" : {
+                "appliesToNewOrders" : true,
+                "calculation" : "rate",
+                "defaultValue" : "0.05",
+                "name" : "Packing",
+                "rateBase" : "chargedAmount",
+                "rounding" : "roundHalfUp"
+              },
+              "onCollision" : "mergeUsingEdited",
+              "originalName" : "Lost fee"
+            }
+          }
+        ]
+      },
+      "name" : "updating a missing fee item into one with another calculation"
+    },
+    {
+      "expected" : {
+        "results" : [
+          {
             "catalog" : {
               "content" : {
                 "categories" : [

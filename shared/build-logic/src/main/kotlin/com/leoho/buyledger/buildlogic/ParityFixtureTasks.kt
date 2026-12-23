@@ -65,12 +65,7 @@ abstract class CheckParityFixtures : DefaultTask() {
 
     @TaskAction
     fun check() {
-        val root = fixturesDirectory.get().asFile
-        val paths = root.walk()
-            .filter { it.isFile && it.extension == "json" }
-            .map { it.relativeTo(root).invariantSeparatorsPath }
-            .toSet()
-        val violations = ParityFixtures.violations(paths)
+        val violations = ParityFixtures.violations(fixturePaths(fixturesDirectory.get().asFile))
         if (violations.isNotEmpty()) {
             throw GradleException(
                 violations.joinToString("\n", prefix = "對照檔和 build-logic 的 ParityFixtures 不符：\n") { "- $it" },

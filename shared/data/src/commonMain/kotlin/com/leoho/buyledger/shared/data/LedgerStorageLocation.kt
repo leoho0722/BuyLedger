@@ -1,5 +1,7 @@
 package com.leoho.buyledger.shared.data
 
+import kotlinx.io.files.Path
+
 /**
  * 共用資料庫與照片的位置，由各平台傳入
  *
@@ -13,7 +15,8 @@ public data class LedgerStorageLocation(
 
     /** 平台放新照片暫存檔的目錄，開啟或建立資料庫之後就存在；和照片在同一個目錄下才能直接搬移 */
     val photoStagingDirectory: String
-        get() = "$photosDirectory/$STAGING_DIRECTORY_NAME"
+        // 寫入時逐字比對暫存檔所在的目錄，[photosDirectory] 以 `/` 結尾時不可以多出一個
+        get() = Path(photosDirectory, STAGING_DIRECTORY_NAME).toString()
 
     internal val databasePath: String
         get() = "$databaseDirectory/$DATABASE_NAME"
