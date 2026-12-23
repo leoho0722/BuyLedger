@@ -142,7 +142,8 @@ Xcode 的 App target 在編譯 Swift 之前執行 `apps/ios/scripts/embed-kotlin
 | 短名稱與 App 型別相同 | 同時 `import` 兩者的檔案編譯失敗 (`ambiguous use`)；短名稱來自 `rootPackage`，只有 `:bridge` 設定 | 手動實驗：在 `:bridge` 宣告 `LedgerOrder` |
 | 進入點提到 `HIDDEN` 模組的型別 | 可以編譯，呼叫時 App 終止 | 手動實驗：把 `:core-model` 設為 `HIDDEN` |
 | Swift package 產生方式 | 可用於 App，但每次改 Kotlin 都要重新匯出，Debug 與 Release 各一份，因此維持由 Xcode 直接整合 | 官方文件 |
-| App 體積 | 2.6.0 上傳後和 2.5.0 比較 | 待量測 |
+| App 體積 | 2.5.0 (422) 到 2.6.0 (423)，App 主程式由 15.3 MB 增為 16.8 MB，整個 App 由 18.3 MB 增為 19.8 MB | 比較兩個版本 Release 封存檔 (`.xcarchive`) 內的 App |
+| App 啟動時間 | 沒有差別：2.5.0 (422) 平均 3.204 秒，2.6.0 (423) 平均 3.202 秒 | `LaunchPerformanceTests`，各 5 次 |
 
 ### Kotlin 2.5.0 的物件釋放修正
 
@@ -171,6 +172,7 @@ JDK 的版本只寫在 `gradle/gradle-daemon-jvm.properties`，CI 與 Xcode 的�
 | Xcode 顯示「找不到 JDK 25」 | 安裝 JDK 25，以 `/usr/libexec/java_home -v 25` 確認找得到 |
 | Gradle 顯示 `SDK location not found` | 建立 `shared/local.properties` |
 | `checkSwiftInterface` 顯示介面和摘要不同 | 確認改動是預期的，再執行 `updateSwiftInterface` 並提交摘要 |
+| CI 的 Gradle 下載顯示 `Received status code 429` | Maven Central 限流，常發生在沒有快取的分支；整個 workflow 結束後重跑失敗的 job |
 | 建置失敗並顯示「Kotlin 已經修正 KT-90382」 | 刪除 `build-logic` 的 `SwiftRuntimeHeader.kt` 與測試、`bridge/build.gradle.kts` 的使用處，以及 `embed-kotlin-shared.sh` 最後的檢查 |
 | Xcode 顯示「KotlinBase.h 沒有 KT-90382 的修正」 | Kotlin 外掛改了任務名稱或輸出位置，以 `./gradlew :bridge:tasks --all` 對照，更新 `bridge/build.gradle.kts` 的 `swiftPackageTask` |
 | `checkModuleLayers` 失敗 | 依賴方向反了，把共用的型別移到較低層的模組 |
