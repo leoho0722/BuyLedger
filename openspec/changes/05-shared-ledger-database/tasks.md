@@ -29,7 +29,7 @@ KMP 遷移第 5 個 change (Phase 2 第一段)。本 change 不接進 App、不�
 ## 5. repository 與寫入語意
 
 - [ ] 5.1 [after: 4.2] (快照要用 4.2 驗證過的 Swift 序列化，格式不再變動) Swift 端：依 design「寫入語意以 repository-scenarios fixture 鎖定」在 `apps/ios/BuyLedgerTests/Parity/` 加入 `repository-scenarios` 的錄製與比對 (記憶體 SwiftData、依序呼叫 Service 閉包、每個操作錄下回傳內容、以 4.2 的序列化產生資料集快照)。先讀三個 Service 列出每個操作與錯誤分支 (含 `saveOrder`、`saveOrders` 的插入分支)，再寫案例 (每個操作至少一個成功案例，加上 design 列出的邊界，含同日期的訂單與開團；名稱排序案例只用 ASCII 名稱)。驗證：錄製後產生 JSON；比對模式 0 失敗；變異驗證：暫時讓 `CampaignService.removeCampaign` 不清訂單的開團名稱，對應案例失敗，還原後 `shasum` 一致。
-- [ ] 5.2 [after: 2.2] (`:data` 建立後 `:domain` 的規則才有呼叫端可驗證；`:domain` 依序) 把 `Features/Lookups/Domain/` 的寫入規則與 `Features/Orders/Domain/OrderStatusRules` 搬到 `:domain`，以 Swift 對應測試 (`apps/ios/BuyLedgerTests/Features/Lookups/` 與 Orders 的規則測試) 的案例改寫成 Kotlin 測試。驗證：Kotlin 規則測試在兩種 target 0 失敗，案例數不少於對應 Swift 測試的案例數 (逐檔列出對照)。
+- [x] 5.2 [after: 2.2] (`:data` 建立後 `:domain` 的規則才有呼叫端可驗證；`:domain` 依序) 把 `Features/Lookups/Domain/` 的寫入規則與 `Features/Orders/Domain/OrderStatusRules` 搬到 `:domain`，以 Swift 對應測試 (`apps/ios/BuyLedgerTests/Features/Lookups/` 與 Orders 的規則測試) 的案例改寫成 Kotlin 測試。驗證：Kotlin 規則測試在兩種 target 0 失敗，案例數不少於對應 Swift 測試的案例數 (逐檔列出對照)。
 - [ ] 5.3 [after: 3.1, 4.1, 5.1, 5.2] (需要照片存放、Kotlin 序列化、錄好的情境與搬好的規則) 依 design「repository 逐一對應 Swift Service」實作 `OrderRepository` 與 `CampaignRepository` (含照片的 `PhotoInput`／`PhotoFile`、主檔連帶更新)，接上 `repository-scenarios` 中這兩個 Service 的案例 (照片以暫存檔路徑傳入)。讓 spec「Repository writes match the Swift services」對這兩個 repository 成立。驗證：相關案例在兩種 target 0 失敗，回傳內容逐項相等；變異驗證：暫時讓 Kotlin 移除開團時不清訂單的開團名稱，對應案例失敗並指出第一個不同的紀錄；暫時拿掉訂單查詢的第二排序鍵，同日期案例失敗，還原後通過。
 - [ ] 5.4 [after: 5.3] (同一組 repository 檔案與 fixture，依序) 實作 `LookupRepository` (`fetchCatalog` 以注入的 `NameCollator` 排序，Android host 測試用 `NaturalAsciiCollator`，iOS 模擬器測試用 `04` 的 `LocalizedStandardNameCollator`；以名稱比對與計數經 `nameKey`) 與只有三個資料原語的 `CurrencyMetadataRepository`，接上其餘案例。驗證：`repository-scenarios` 全部案例在兩種 target 0 失敗，執行案例數等於 fixture 案例總數；付款方式名稱為「が」的 NFC 寫法、訂單內為 NFD 寫法時，`countOrders` 與改名的連帶更新都算得到那筆訂單；`CurrencyMetadataRepository` 的單元測試涵蓋整批取代與讀最後更新時間；千筆訂單的主檔改名案例與照片案例的執行時間寫進紀錄。
 
@@ -62,3 +62,8 @@ KMP 遷移第 5 個 change (Phase 2 第一段)。本 change 不接進 App、不�
 - **4.1 (2026-12-23)**：`./gradlew check` 通過；`:data` 在 Android host 75 個、iOS 模擬器 76 個測試，0 失敗，兩種 target 都重現 9 個黃金向量。先寫的測試在空的實作下有 10 個失敗，如預期。
   - 變異 30 項。第一輪有 1 項沒有測試失敗：照片的順序相反。向量中那筆訂單的照片剛好左右對稱，改成不對稱後就會失敗。
   - 向量涵蓋名稱依 UTF-8 而不是 UTF-16 排序、同一個字的兩種 Unicode 寫法不轉換、U+0001 到 U+001F 跳脫而 U+007F 與 U+2028 不跳脫、1970 年以前的時間；U+0000 資料庫不接受，不在向量內。
+- **5.2 (2026-12-23)**：`./gradlew check` 通過；`:domain` 在 Android host 67 個、iOS 模擬器 68 個測試，0 失敗。
+  - 案例數和 Swift 測試對照：費用項目 22 個搬了 22 個 (另加 3 個)、訂單來源設定 14 個搬了 14 個 (另加 6 個)、改名 9 個搬了 9 個 (另加 2 個)、訂單狀態 20 個搬了 20 個。主檔清單 11 個搬了 4 個，其餘 7 個測的是 `replaceItems`，沒有搬 (理由見 `decisions.md` 的 D1)。
+  - 另加的案例多半是同一個名稱的兩種 Unicode 寫法。
+  - 變異 28 項全部有測試失敗。
+  - 草稿由 `sonnet-xhigh-implementer` 子代理撰寫，主對話逐行檢查、補 2 個測試並執行全部驗證；這個子代理不能擔任本 change 的審查者。

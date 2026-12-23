@@ -172,3 +172,28 @@
 - 理由：兩個平台已有讀寫這種格式的程式；逐行的陣列在 diff 看得出是哪一筆改變。換行由 checksum 涵蓋。
 - 替代／更佳做法：整份序列化放成一個字串，改一個字整行都會列為不同。
 - 證據：變異「行尾沒有換行」讓 8 個案例失敗。
+
+## 主檔規則
+
+決策來源：主對話。
+
+### D1 `replaceItems` 與 `LookupCatalogKind` 不搬到共用模組
+
+- 決定：只搬寫入規則、引用查詢與改名；整批取代清單的 `replaceItems(of:from:)` 留在 Swift。
+- 理由：它只服務設定頁的畫面狀態，repository 用不到；`10` 搬畫面狀態時再決定形狀，現在搬會多出沒有呼叫端的程式。
+- 替代／更佳做法：現在一起搬。7 個案例的測試數看起來對得上，但沒有人呼叫。
+- 證據：Swift 的 `replaceItems` 只有設定頁的五個 Feature (`Features/Lookups/Presentation/`) 呼叫。
+
+### D2 規則寫成擴充函式，合併時的排序由呼叫端傳入 `NameCollator`
+
+- 決定：規則寫成 `item.violation()`、`orderSource.violation(feeItems, paymentMethods)` 這種擴充函式；會列出名稱的規則以參數接收 `NameCollator`。
+- 理由：這些規則沒有狀態，不需要建立物件；排序依平台語系，`:domain` 不能自己決定。
+- 替代／更佳做法：做成持有 `NameCollator` 的類別。只有兩個函式需要它，其餘函式會多一個用不到的相依。
+- 證據：`OrderSourceConfigurationRulesTest`、`FeeItemRulesTest`。
+
+### D3 主檔名稱一律以 `nameKey` 比對
+
+- 決定：重複、引用與改名都比對 `nameKey`，不逐字比對；只差 Unicode 寫法的改名視為沒有改名。
+- 理由：Swift 的 `String ==` 把兩種寫法視為相同，Kotlin 的 `==` 不會；照搬 `==` 會讓共用模組找不到引用。
+- 替代／更佳做法：寫入時先把名稱轉成同一種寫法。會改變既有資料的內容，checksum 也會不同。
+- 證據：變異「引用名稱逐字比對」「費用重複逐字比對」「只差寫法仍改名」都有測試失敗。
