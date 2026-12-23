@@ -167,6 +167,15 @@
 - **Production `liveValue` 不載入範例資料**，首次啟動是真正的空狀態；`LedgerOrder.sampleOrders`、`FxRateSnapshot.fallback` 只用於 Preview 與測試。
   - Preview 的記憶體 Database 只 seed 一次 `LedgerOrder.sampleOrders` 與 `CurrencyCode.defaults`，幣別快取標成永不過期，Preview 不發網路請求；`previewValue` 的寫法依 kit。
 
+### 資料遷移 (SwiftData → 共用資料庫)
+
+- **匯入、比對與重試只讀 SwiftData，不得寫入它的檔案**：SwiftData 仍是主要來源，匯入中途失敗或結果有誤時，帳本必須和匯入前相同；讀取一律經 `buyLedgerDatabase.read`。
+- **對遷移的操作一律以 `MigrationService.send` 交給 `MigrationEngine`**，不直接呼叫匯入、移開共用資料庫或搬移檔案的程式：引擎一次只執行一項請求，同時執行兩項會互相改掉對方正在使用的檔案。
+- **遷移狀態檔與序號檔只經 `MigrationStateStore` 的方法更新欄位，不整份覆寫**：檔案內不認得的欄位要保留，回退到舊版 App 時才不會刪掉新版寫入的內容。
+  - 2.7.0 仍是回退目標時 `schemaVersion` 維持 1，只能新增欄位，不改既有欄位的名稱與意義：版本較新的狀態檔，2.7.0 會拒絕使用。
+- **`Core/Migration/` 不引用 Feature 的型別**：畫面需要的狀態與文字由 `Core/Migration/` 的型別提供。
+- **遷移的遠端紀錄只送 `MigrationImportSummary` 的欄位**，不加入名稱、備註、金額、訂單編號與檔案路徑：遙測會離開裝置。
+
 ### 時間、地區與識別碼
 
 - **production code 走 `@Dependency`，不直接呼叫 `Date()`／`UUID()`／`Locale.current`／`TimeZone.current`／`Calendar.current`** (dependency 註冊處除外)。
