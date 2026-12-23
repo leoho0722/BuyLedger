@@ -1,0 +1,19 @@
+[versions]
+# Gradle 9.8.1 與 AGP 9.4.1 是 Kotlin 2.5.0 相容表的上限，升 Kotlin 時一起調整
+agp = "9.4.1"
+androidCompileSdk = "37"
+androidMinSdk = "31"
+bignum = "0.3.10"
+jvmTarget = "17"
+koin = "4.2.2"
+kotlin = "2.5.0"
+
+[libraries]
+android-gradlePlugin = { module = "com.android.tools.build:gradle", version.ref = "agp" }
+bignum = { module = "com.ionspin.kotlin:bignum", version.ref = "bignum" }
+koin-core = { module = "io.insert-koin:koin-core", version.ref = "koin" }
+koin-test = { module = "io.insert-koin:koin-test", version.ref = "koin" }
+kotlin-gradlePlugin = { module = "org.jetbrains.kotlin:kotlin-gradle-plugin", version.ref = "kotlin" }
+
+[plugins]
+shared-module = { id = "buyledger.shared-module" }

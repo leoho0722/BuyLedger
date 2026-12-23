@@ -19,7 +19,8 @@
 ```text
 BuyLedger (repo)/
 ├── .github/                              # 版本庫層級自動化 (CI workflow)
-│   └── workflows/ci.yml                  # iOS 單元測試 (push / PR / 手動觸發)
+│   ├── actions/setup-shared-build/       # 各 job 共用的步驟：安裝 JDK、還原 Gradle 與 Kotlin/Native 快取
+│   └── workflows/ci.yml                  # iOS 單元測試與共用模組測試 (push / PR / 手動觸發)
 ├── .claude/                              # AI 協作設定：rules/ (依目錄載入的規則)、skills/
 ├── .archify/                             # 整體與各 Feature 的架構圖 (HTML) 與繪製來源
 ├── apps/                                 # 可部署單元 (每個平台一個子目錄)
@@ -29,9 +30,12 @@ BuyLedger (repo)/
 │   │   ├── BuyLedgerAccessibilityIDs/    # UI 測試 identifier 常數 (App 與 UITests 共用)
 │   │   ├── BuyLedgerTests/               # 單元測試 + swift-snapshot-testing baseline
 │   │   ├── BuyLedgerUITests/             # UI 與啟動畫面測試
-│   │   └── scripts/                      # 打包上傳 TestFlight、盤點舊資料庫的腳本
+│   │   └── scripts/                      # 打包上傳 TestFlight、盤點舊資料庫、建置時編譯共用模組的腳本
 │   └── android/                          # (未來，尚未建立) Android App
-├── shared/                               # 跨平台共享內容
+├── shared/                               # 跨平台共享內容，同時是獨立的 Gradle build (Kotlin Multiplatform)
+│   ├── core-model/                       # 領域值型別與基礎介面
+│   ├── bridge/                           # 依賴組裝與 Swift 入口，Swift 只看得到這裡公開的內容
+│   ├── build-logic/                      # 各模組共用的建置設定與檢查
 │   └── fixtures/parity/                  # 金額計算的對照資料，說明見該目錄的 README.md
 ├── openspec/                             # Spectra 規格與變更提案
 └── assets/                               # README 圖片等共用素材
@@ -45,6 +49,8 @@ BuyLedger (repo)/
 | --- | --- | --- |
 | Apple (iOS / iPadOS) | `apps/ios/` | [apps/ios/README.md](apps/ios/README.md)：技術棧、環境設定、build / test、CI、發佈、架構速覽 |
 | Android | `apps/android/` | (未來，尚未建立) |
+
+共用模組的開發指南見 [shared/README.md](shared/README.md)：JDK 與 Android SDK 需求、build / test、模組分層、Swift 介面摘要。建置 iOS App 也需要其中的 JDK。
 
 各平台與 shared 模組的 AI 協作硬規則見該目錄的 `CLAUDE.md` (如 `apps/ios/CLAUDE.md`)，只涉特定子目錄的規則在 `.claude/rules/`；跨平台通用規範見根目錄 [`CLAUDE.md`](CLAUDE.md)。
 
@@ -62,7 +68,7 @@ BuyLedger (repo)/
 | 6 | 收尾與 App Store 上架 | `13-finalize-ios-3-0-0` | `kmp/phase-6-finalize` | 3.0.0 |
 | 5 | Android，在階段 6 完成後開始 | `14-android-app-foundation`、`15-android-feature-screens` | `kmp/phase-5-android` | 無 |
 
-- **分支**：所有工作經 PR 進 `features/kmp-3.0.0`。每個階段一條分支，每個 change 完成後開一個 PR 合回；3.0.0 上架時才合回 `main`。`main` 在這段期間只收必要的修正，合併後以 PR 併進 `features/kmp-3.0.0`。
+- **分支**：所有工作經 PR 進 `features/kmp-3.0.0`。每個階段一條分支，每個 change 完成後開一個 PR 合回；前一個 PR 還沒合併時，下一個 change 從它的分支接著開發，不停下來等。3.0.0 上架時才合回 `main`。`main` 在這段期間只收必要的修正，合併後以 PR 併進 `features/kmp-3.0.0`。
 - **build**：TestFlight build 只從 `features/kmp-3.0.0` 出，上傳後在該提交標 `ios-v<版號>-b<build>`。`06` 合併後、`07` 合併前匯入功能只完成一半，這段期間不出 build。
 - **收尾順序**：PR 同時帶實作與版號 → 合併 → 打包、上傳並標 tag → 在有正式資料的手機上確認 → 封存 (archive) change。
 - **進場條件**：每個階段的第一個 change 先核對規格列出的條件 (例如影子期至少使用兩週且比對沒有不符)，不成立就不開工。
