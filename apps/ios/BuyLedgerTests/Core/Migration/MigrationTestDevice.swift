@@ -1,0 +1,231 @@
+//
+//  MigrationTestDevice.swift
+//  BuyLedgerTests
+//
+//  Created by Leo Ho on 2026/12/24.
+//
+
+import BuyLedgerShared
+import ComposableArchitecture
+import Foundation
+import SwiftData
+
+@testable import BuyLedger
+
+/// 模擬一支裝置：SwiftData 的資料庫與遷移檔案都在自己的暫存目錄，App 可以在上面重複啟動
+struct MigrationTestDevice {
+
+    // MARK: - Properties
+
+    /// 啟動的時間，目錄名上是 `20261224T093015123Z`
+    static let launchTime = Date(timeIntervalSince1970: 1_798_104_615.123)
+
+    /// SwiftData 的資料庫
+    let container: ModelContainer
+
+    /// 遷移檔案的位置
+    let locations: MigrationFileLocations
+
+    /// 記下每次匯入送出的摘要
+    private let recordedSummaries = LockIsolated<[MigrationImportSummary]>([])
+
+    /// 放全部檔案的暫存目錄
+    private let directory: TemporaryLedgerDirectory
+
+    /// SwiftData 的資料庫檔案，資料只在記憶體時為 `nil`
+    private let storeURL: URL?
+
+    // MARK: - Init
+
+    /// 建立裝置並寫入 SwiftData 的紀錄
+    ///
+    /// - Parameters:
+    ///   - records: 要寫入 SwiftData 的紀錄
+    ///   - isStoredInMemoryOnly: SwiftData 的資料是否只放在記憶體
+    /// - Throws: 建立目錄、資料庫或寫入失敗時丟出錯誤
+    init(inserting records: [any PersistentModel], isStoredInMemoryOnly: Bool = false) throws {
+        directory = try TemporaryLedgerDirectory()
+        locations = directory.locations
+        let url = directory.locations.rootDirectory.appending(path: "BuyLedger.store")
+        storeURL = isStoredInMemoryOnly ? nil : url
+        container = try TestContainerCreationLock.withLock { () throws(PersistenceError) in
+            isStoredInMemoryOnly
+                ? PersistenceContainer.makeInMemory(for: .testing)
+                : try PersistenceContainer.makePersistentForTesting(storeURL: url)
+        }
+        try insert(records)
+    }
+}
+
+// MARK: - Computed Properties
+
+extension MigrationTestDevice {
+
+    /// 到目前為止每次匯入送出的摘要
+    var summaries: [MigrationImportSummary] {
+        recordedSummaries.value
+    }
+
+    /// 共用資料庫的檔案
+    var sharedDatabaseURL: URL {
+        locations.sharedDatabaseDirectory.appending(path: "BuyLedger-shared.db")
+    }
+
+    /// 目前寫在檔案裡的遷移狀態
+    var stateAccess: MigrationStateStore.Access {
+        MigrationStateStore(directory: locations.rootDirectory, writerBuild: "reader").access
+    }
+}
+
+// MARK: - Internal Method
+
+extension MigrationTestDevice {
+
+    /// 建立不引用任何主檔的訂單，匯入時不會記錄問題
+    ///
+    /// - Parameters:
+    ///   - id: 訂單編號
+    ///   - customerName: 客戶姓名
+    ///   - currency: 幣別
+    ///   - notes: 備註
+    ///   - photos: 照片
+    /// - Returns: 還沒寫入資料庫的訂單
+    static func makeOrderRecord(
+        id: String = "A0001",
+        customerName: String = "Amy",
+        currency: CurrencyCode = .twd,
+        notes: String = "",
+        photos: [Data] = []
+    ) -> OrderRecord {
+        OrderRecord(
+            order: .fixture(
+                id: id,
+                customer: LedgerCustomer(name: customerName, initials: "AM", tier: .regular),
+                currency: currency,
+                orderSource: "",
+                paymentMethod: "",
+                notes: notes,
+                photos: photos
+            )
+        )
+    }
+
+    /// 建立一次啟動使用的遷移組裝
+    ///
+    /// - Parameters:
+    ///   - time: 啟動的時間，共用模組的時鐘也固定在這裡
+    ///   - isLegacyStoreAvailable: SwiftData 的資料庫是否正常開啟
+    ///   - availableCapacity: 裝置剩下的空間，`nil` 代表讀不到
+    ///   - database: 取代 SwiftData 資料庫的物件，`nil` 時使用裝置上的資料庫
+    /// - Returns: 遷移的組裝
+    func makeAssembly(
+        at time: Date = launchTime,
+        isLegacyStoreAvailable: Bool = true,
+        availableCapacity: Int64? = 1_000_000_000,
+        database: (any BuyLedgerDatabaseProtocol)? = nil
+    ) -> MigrationAssembly {
+        let uuid = UUIDGenerator.incrementing
+        return MigrationAssembly(
+            environment: makeSharedEnvironment(
+                configuration: directory.configuration(
+                    clockEpochMillis: EpochMilliseconds(time).value
+                )
+            ),
+            locations: locations,
+            database: database ?? makeDatabase(),
+            isLegacyStoreAvailable: isLegacyStoreAvailable,
+            storeURL: storeURL,
+            appVersion: "2.7.0 (1)",
+            now: { time },
+            makeUUID: { uuid() },
+            recordSummary: { [recordedSummaries] summary in
+                recordedSummaries.withValue {
+                    $0.append(summary)
+                }
+            },
+            readAvailableCapacity: { _ in availableCapacity }
+        )
+    }
+
+    /// 啟動 App，做完主內容出現之前的準備
+    ///
+    /// - Parameter assembly: 這次啟動的組裝
+    /// - Returns: 遷移的操作與準備完成後的模式
+    func launch(
+        _ assembly: MigrationAssembly
+    ) async -> (operations: MigrationOperations, mode: MigrationMode) {
+        let operations = assembly.makeOperations()
+        let mode = await operations.perform(.prepareLedger)
+        return (operations, mode)
+    }
+
+    /// 以裝置上的 SwiftData 建立正式程式使用的資料庫
+    ///
+    /// - Returns: 正式程式使用的資料庫
+    func makeDatabase() -> BuyLedgerDatabase {
+        BuyLedgerDatabase(modelContainer: container, storeLocation: .inMemory)
+    }
+
+    /// 把紀錄寫入 SwiftData
+    ///
+    /// - Parameter records: 要寫入的紀錄
+    /// - Throws: 儲存失敗時丟出錯誤
+    func insert(_ records: [any PersistentModel]) throws {
+        let context = ModelContext(container)
+        for record in records {
+            context.insert(record)
+        }
+        try context.save()
+    }
+
+    /// 列出目錄裡的項目名稱
+    ///
+    /// - Parameter directory: 要列出的目錄
+    /// - Returns: 依字母順序排列的名稱，不含隱藏項目；目錄不存在時是空的
+    /// - Throws: 讀取目錄失敗時丟出錯誤
+    func entryNames(in directory: URL) throws -> [String] {
+        guard FileManager.default.fileExists(atPath: directory.path) else {
+            return []
+        }
+        return try FileManager.default.contentsOfDirectory(
+            at: directory,
+            includingPropertiesForKeys: nil,
+            options: .skipsHiddenFiles
+        )
+        .map(\.lastPathComponent)
+        .sorted()
+    }
+
+    /// 列出移開保留的共用資料庫
+    ///
+    /// - Returns: 依字母順序排列的目錄名
+    /// - Throws: 讀取目錄失敗時丟出錯誤
+    func movedAsideDirectoryNames() throws -> [String] {
+        try entryNames(in: locations.rootDirectory)
+            .filter { $0.hasPrefix(locations.movedAsideDirectoryPrefix) }
+    }
+
+    /// 讓共用資料庫的檔案打不開
+    ///
+    /// - Throws: 建立目錄或寫檔失敗時丟出錯誤
+    func damageSharedDatabase() throws {
+        for suffix in ["-wal", "-shm"] {
+            let sidecarURL = URL(filePath: sharedDatabaseURL.path + suffix)
+            if FileManager.default.fileExists(atPath: sidecarURL.path) {
+                try FileManager.default.removeItem(at: sidecarURL)
+            }
+        }
+        try FileManager.default.createDirectory(
+            at: locations.sharedDatabaseDirectory,
+            withIntermediateDirectories: true
+        )
+        try Data(repeating: 0x5A, count: 8_192).write(to: sharedDatabaseURL)
+    }
+
+    /// 刪除裝置上的全部檔案；先結束使用它們的啟動
+    ///
+    /// - Throws: 刪除失敗時丟出錯誤
+    func remove() throws {
+        try directory.remove()
+    }
+}

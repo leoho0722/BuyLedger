@@ -1,0 +1,109 @@
+//
+//  LegacyStoreImporter.swift
+//  BuyLedger
+//
+//  Created by Leo Ho on 2026/12/24.
+//
+
+import Foundation
+import OSLog
+
+/// 確認空間、寫好冷備份之後，把 SwiftData 匯入共用資料庫
+struct LegacyStoreImporter: Sendable {
+
+    // MARK: - Properties
+
+    /// SwiftData 的資料庫檔案；資料只在記憶體時為 `nil`，不檢查空間也不備份
+    let storeFile: LegacyStoreFile?
+
+    /// 讀出 SwiftData 並交給共用模組的方式
+    let exporter: LegacyLedgerExporter
+
+    /// 共用資料庫
+    let ledger: SharedLedger
+
+    /// 取得目前時間，用來計算匯入花的時間
+    let now: @Sendable () -> Date
+
+    /// 記錄一次匯入的摘要
+    let recordSummary: @Sendable (MigrationImportSummary) -> Void
+}
+
+// MARK: - Nested Types
+
+extension LegacyStoreImporter {
+
+    /// 嘗試匯入的結果
+    enum Attempt: Equatable, Sendable {
+
+        /// 前提不成立，沒有開始匯入
+        ///
+        /// - Parameter reason: 沒有開始的原因
+        case notStarted(MigrationAttentionReason)
+
+        /// 匯入已經結束
+        ///
+        /// - Parameter outcome: 匯入的結果
+        case ended(LegacyImportOutcome)
+    }
+}
+
+// MARK: - Internal Method
+
+extension LegacyStoreImporter {
+
+    /// 刪掉寫到一半就中斷的冷備份，刪不掉時留到下次啟動
+    func removeUnfinishedBackups() {
+        do {
+            try storeFile?.backup.removeUnfinishedBackups()
+        } catch {
+            AppLogger.persistence.error("沒有刪掉寫到一半的冷備份：\(String(describing: error))")
+        }
+    }
+
+    /// 匯入一次；空間不足或沒有原始備份時不開始
+    ///
+    /// - Returns: 匯入的結果
+    func run() async -> Attempt {
+        if let reason = blockingReason() {
+            return .notStarted(reason)
+        }
+
+        let startTime = now()
+        let result = await exporter.run(with: ledger.makeImportSession())
+        recordSummary(
+            MigrationImportSummary(
+                result: result,
+                duration: now().timeIntervalSince(startTime),
+                appVersion: exporter.appVersion
+            )
+        )
+        return .ended(result.outcome)
+    }
+}
+
+// MARK: - Private Method
+
+private extension LegacyStoreImporter {
+
+    /// 檢查空間並備妥原始備份
+    ///
+    /// - Returns: 不能開始匯入的原因，可以開始時為 `nil`
+    func blockingReason() -> MigrationAttentionReason? {
+        guard let storeFile else {
+            AppLogger.persistence.info("SwiftData 只在記憶體，略過冷備份")
+            return nil
+        }
+        guard storeFile.hasSufficientSpace else {
+            return .insufficientSpace
+        }
+
+        do {
+            _ = try storeFile.backup.prepareOriginal()
+            return nil
+        } catch {
+            AppLogger.persistence.error("冷備份失敗：\(String(describing: error))")
+            return .backupFailed
+        }
+    }
+}

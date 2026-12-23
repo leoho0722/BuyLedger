@@ -38,6 +38,38 @@ struct RootFeatureTests {
         #expect(state.persistenceFailure == nil)
     }
 
+    /// 驗證主內容出現之前的空白畫面出現時，準備資料遷移，完成後才放行主內容
+    @Test
+    @MainActor
+    func launchGateAppeared_空白畫面出現_準備資料遷移後放行() async {
+        // Given
+        let preparationCount = LockIsolated(0)
+        let initial = RootFeatureTestSupport.makeIsolatedRootState {
+            RootFeature.State(launchGate: .preparing)
+        }
+        let store = TestStore(initialState: initial) {
+            RootFeature()
+        } withDependencies: {
+            $0.migrationService.prepare = {
+                preparationCount.withValue {
+                    $0 += 1
+                }
+            }
+        }
+
+        // When
+        await store.send(.view(.launchGateAppeared))
+
+        // Then
+        await store.receive(\.launch.preparationRequested)
+        await store.receive(\.launch.preparationFinished) {
+            $0.launch.gate = .ready
+        }
+        await store.finish()
+        #expect(initial.launch.gate == .preparing)
+        #expect(preparationCount.value == 1)
+    }
+
     /// 驗證建立根狀態時，App 鎖定狀態與已保存的生物辨識解鎖設定一致，啟用時一開始即鎖定
     ///
     /// - Parameter scenario: 是否啟用生物辨識解鎖與預期的初始鎖定狀態
@@ -131,6 +163,7 @@ struct RootFeatureTests {
             $0.currencyMetadataService.fetchCodes = {
                 []
             }
+            $0.migrationService.send = { _ in }
             $0.significantTimeChangeService.changes = {
                 AsyncStream {
                     $0.finish()

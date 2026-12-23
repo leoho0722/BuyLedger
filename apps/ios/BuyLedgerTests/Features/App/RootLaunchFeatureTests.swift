@@ -11,9 +11,73 @@ import Testing
 
 @testable import BuyLedger
 
-/// `RootLaunchFeature` 的單元測試，涵蓋啟動時的幣別快取寫入，以及系統時間變更的通知
+/// `RootLaunchFeature` 的單元測試，涵蓋資料遷移的準備、幣別快取寫入，以及系統時間變更的通知
 @MainActor
 struct RootLaunchFeatureTests {
+
+    // spectra-scenario: legacy-store-import / The move is interrupted between any two steps
+    /// 驗證資料遷移準備好之前主內容不出現，準備好之後才放行
+    @Test
+    func preparationRequested_準備資料遷移_完成後才放行主內容() async {
+        // Given
+        let release = AsyncStream<Void>.makeStream()
+        var initial = makeIsolatedLaunchState()
+        initial.gate = .preparing
+        let store = TestStore(initialState: initial) {
+            RootLaunchFeature()
+        } withDependencies: {
+            $0.migrationService.prepare = {
+                var iterator = release.stream.makeAsyncIterator()
+                _ = await iterator.next()
+            }
+        }
+
+        // When
+        await store.send(.preparationRequested)
+        #expect(store.state.gate == .preparing)
+        release.continuation.finish()
+
+        // Then
+        await store.receive(\.preparationFinished) {
+            $0.gate = .ready
+        }
+        await store.finish()
+    }
+
+    /// 驗證主內容出現後要求匯入一次
+    @Test
+    func loadRequested_主內容出現後_要求匯入一次() async {
+        // Given
+        let requests = LockIsolated<[MigrationRequest]>([])
+        let store = TestStore(initialState: makeIsolatedLaunchState()) {
+            RootLaunchFeature()
+        } withDependencies: {
+            $0.currencyMetadataService.refreshIfStale = { _ in
+                false
+            }
+            $0.currencyMetadataService.fetchCodes = {
+                []
+            }
+            $0.migrationService.send = { request in
+                requests.withValue {
+                    $0.append(request)
+                }
+            }
+            $0.significantTimeChangeService.changes = {
+                AsyncStream {
+                    $0.finish()
+                }
+            }
+        }
+
+        // When
+        await store.send(.loadRequested)
+
+        // Then
+        await store.receive(\.currencyCodesResponse.success, [])
+        await store.finish()
+        #expect(requests.value == [.importLegacyStore])
+    }
 
     /// 驗證啟動載入時以七天期限刷新幣別，接著讀取快取並回報結果，刷新在讀取之前進行
     @Test
@@ -40,6 +104,7 @@ struct RootLaunchFeatureTests {
                 }
                 return []
             }
+            $0.migrationService.send = { _ in }
             $0.significantTimeChangeService.changes = {
                 AsyncStream {
                     $0.finish()
@@ -75,6 +140,7 @@ struct RootLaunchFeatureTests {
             $0.currencyMetadataService.fetchCodes = {
                 []
             }
+            $0.migrationService.send = { _ in }
             $0.significantTimeChangeService.changes = {
                 timeChanges.stream
             }
@@ -110,6 +176,7 @@ struct RootLaunchFeatureTests {
             $0.currencyMetadataService.fetchCodes = {
                 []
             }
+            $0.migrationService.send = { _ in }
             $0.significantTimeChangeService.changes = {
                 let timeChanges = AsyncStream<Void>.makeStream()
                 let subscriptionIndex = subscriptions.withValue {

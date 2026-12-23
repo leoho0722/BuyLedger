@@ -56,6 +56,7 @@ struct RootFeatureLoadRequestsTests {
             $0.currencyMetadataService.fetchCodes = {
                 []
             }
+            $0.migrationService.send = { _ in }
             $0.significantTimeChangeService.changes = {
                 AsyncStream {
                     $0.finish()

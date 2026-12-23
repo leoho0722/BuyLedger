@@ -8,7 +8,7 @@
 import ComposableArchitecture
 import OSLog
 
-/// 啟動時載入共用幣別清單，並把系統重大時間變更交給根功能
+/// 啟動時準備資料遷移、載入共用幣別清單，並把系統重大時間變更交給根功能
 @Reducer
 struct RootLaunchFeature {
 
@@ -20,6 +20,9 @@ struct RootLaunchFeature {
 
         /// 啟動時從快取載入的記憶體內共用幣別清單
         @Shared(.currencyCodes) var currencyCodes: [CurrencyCode]
+
+        /// 可不可以顯示主內容；App 啟動時從 `.preparing` 開始
+        var gate: Gate = .ready
     }
 
     // MARK: - Action
@@ -37,8 +40,14 @@ struct RootLaunchFeature {
         /// - Parameter outcome: 快取中的幣別清單或讀取失敗原因
         case currencyCodesResponse(Result<[CurrencyCode], CurrencyMetadataServiceError>)
 
-        /// 根功能於 `view(.task)` 時送出，開始載入幣別並監聽時間變更；再次送出時取代前一次時間監聽
+        /// 根功能於 `view(.task)` 時送出，開始載入幣別、監聽時間變更並要求匯入；再次送出時取代前一次時間監聽
         case loadRequested
+
+        /// 根功能於主內容出現之前送出，準備資料遷移
+        case preparationRequested
+
+        /// 資料遷移已準備好，可以顯示主內容
+        case preparationFinished
 
         /// 需要根功能處理的事件
         @CasePathable
@@ -57,6 +66,9 @@ struct RootLaunchFeature {
     /// 監聽系統重大時間變更，以刷新開團日期標題
     @Dependency(\.significantTimeChangeService) private var significantTimeChangeService
 
+    /// 資料遷移的操作
+    @Dependency(\.migrationService) private var migrationService
+
     // MARK: - Body
 
     /// 只負責組合 reducer，本功能自己的邏輯在 `core(state:action:)`
@@ -68,6 +80,16 @@ struct RootLaunchFeature {
 // MARK: - Nested Types
 
 extension RootLaunchFeature {
+
+    /// 主內容出現之前的關卡
+    enum Gate: Equatable {
+
+        /// 正在準備資料遷移，還不能顯示主內容
+        case preparing
+
+        /// 可以顯示主內容
+        case ready
+    }
 
     /// 啟動載入功能用來取代既有工作的取消識別
     enum CancelID {
@@ -105,9 +127,20 @@ private extension RootLaunchFeature {
         case .loadRequested:
             return RootLaunchOperations(
                 service: currencyMetadataService,
-                timeChangeService: significantTimeChangeService
+                timeChangeService: significantTimeChangeService,
+                migrationService: migrationService
             )
             .start()
+
+        case .preparationRequested:
+            return .run { [migrationService] send in
+                await migrationService.prepare()
+                await send(.preparationFinished)
+            }
+
+        case .preparationFinished:
+            state.gate = .ready
+            return .none
         }
     }
 }

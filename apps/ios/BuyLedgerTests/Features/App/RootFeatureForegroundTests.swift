@@ -166,6 +166,7 @@ struct RootFeatureForegroundTests {
             $0.currencyMetadataService.fetchCodes = {
                 []
             }
+            $0.migrationService.send = { _ in }
             $0.significantTimeChangeService.changes = {
                 timeChanges.stream
             }

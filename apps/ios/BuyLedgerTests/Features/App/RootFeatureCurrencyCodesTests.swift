@@ -51,6 +51,7 @@ struct RootFeatureCurrencyCodesTests {
                 }
                 return [.twd, .jpy, CurrencyCode(rawValue: "EUR")]
             }
+            $0.migrationService.send = { _ in }
             $0.significantTimeChangeService.changes = {
                 AsyncStream {
                     $0.finish()
@@ -107,6 +108,7 @@ struct RootFeatureCurrencyCodesTests {
                 return false
             }
             $0.currencyMetadataService.fetchCodes = failingFetch
+            $0.migrationService.send = { _ in }
             $0.significantTimeChangeService.changes = {
                 AsyncStream {
                     $0.finish()
@@ -156,6 +158,7 @@ struct RootFeatureCurrencyCodesTests {
             $0.currencyMetadataService.fetchCodes = {
                 []
             }
+            $0.migrationService.send = { _ in }
             $0.significantTimeChangeService.changes = {
                 AsyncStream {
                     $0.finish()
@@ -215,6 +218,7 @@ struct RootFeatureCurrencyCodesTests {
                 }
                 return [.twd, .jpy, CurrencyCode(rawValue: "EUR")]
             }
+            $0.migrationService.send = { _ in }
             $0.significantTimeChangeService.changes = {
                 AsyncStream {
                     $0.finish()
