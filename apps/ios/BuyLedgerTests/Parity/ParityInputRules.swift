@@ -40,9 +40,11 @@ extension ParityInputRules {
 
     /// 列出一個案例輸入違反的規則
     ///
-    /// - Parameter input: 案例輸入
+    /// - Parameters:
+    ///   - input: 案例輸入
+    ///   - allowsAnyText: 是否只檢查數字，不限制文字的內容
     /// - Returns: 每一項違反的說明，沒有違反時為空陣列
-    static func violations(in input: ParityJSON) -> [String] {
+    static func violations(in input: ParityJSON, allowsAnyText: Bool = false) -> [String] {
         var names: Set<String> = []
         var violations: [String] = []
         for leaf in stringLeaves(in: input, key: "") {
@@ -55,6 +57,8 @@ extension ParityInputRules {
                     || decimal.integerDigitCount > maxIntegerDigits {
                     violations.append("\(leaf.key)「\(leaf.text)」超過位數上限")
                 }
+            } else if allowsAnyText {
+                continue
             } else if identifierKeys.contains(leaf.key) {
                 let allowsIdeographicSpace = ideographicSpaceKeys.contains(leaf.key)
                 let isAllowed = leaf.text.unicodeScalars.allSatisfy {

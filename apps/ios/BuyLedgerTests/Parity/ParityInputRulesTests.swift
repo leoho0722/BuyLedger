@@ -129,4 +129,21 @@ struct ParityInputRulesTests {
             "reconciliationStatus「Done\u{3000}」含英數與空白以外的字元",
         ])
     }
+
+    /// 驗證不限制文字時只檢查數字，中文名稱與只差大小寫的名稱都可以使用
+    @Test
+    func violations_不限制文字_只檢查數字() {
+        // Given
+        let input = ParityJSON.object([
+            "amount": .string("1.50"),
+            "categories": .array([.string("tea"), .string("Tea"), .string("零食")]),
+            "notes": .string("備註\u{1}"),
+        ])
+
+        // When
+        let violations = ParityInputRules.violations(in: input, allowsAnyText: true)
+
+        // Then
+        #expect(violations == ["amount「1.50」不是正規化寫法"])
+    }
 }

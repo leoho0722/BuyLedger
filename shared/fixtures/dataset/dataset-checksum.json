@@ -343,7 +343,7 @@
     },
     {
       "expected" : {
-        "checksum" : "b4bd1a7b43aba1b293fe211c7874eeaf596b3709be24a89cf55fec48501cb1a5",
+        "checksum" : "1787bd539f2d63321bda58d1b0a01467a00e1b52a1608731d5659540eed2c524",
         "controlTotals" : [
 
         ],
@@ -374,7 +374,7 @@
             "recordCount" : 0
           },
           {
-            "checksum" : "3142ebbf0e0b5e9d8e373dbbcf722e1d0b6fa427b48ecde9b460b65369bd1eb1",
+            "checksum" : "579a9d75975b1cb188d0faa9b54321a319bf68a69303e88fa2d2c58ba9edf25f",
             "entity" : "campaign",
             "recordCount" : 3
           },
@@ -393,7 +393,7 @@
           {
             "entity" : "campaign",
             "key" : "c1",
-            "sha256" : "8f81d2d91b4684de6c130e61969c57d38327f604557acbc2096009a3ac88d184"
+            "sha256" : "7de0bcbfc8fc9bc77ceecd6bc77ae26fa1150364010738181b251f15e081f11e"
           },
           {
             "entity" : "campaign",
@@ -427,7 +427,7 @@
           }
         ],
         "serialization" : [
-          "{\"id\":\"c1\",\"name\":\"Spring\",\"openDate\":-1,\"closeDate\":null,\"status\":\"ongoing\",\"settledDate\":null,\"notes\":\"\"}",
+          "{\"id\":\"c1\",\"name\":\"Spring\",\"openDate\":-1000,\"closeDate\":null,\"status\":\"ongoing\",\"settledDate\":null,\"notes\":\"\"}",
           "{\"id\":\"c10\",\"name\":\"Spring\",\"openDate\":1775016000000,\"closeDate\":null,\"status\":\"ongoing\",\"settledDate\":null,\"notes\":\"\"}",
           "{\"id\":\"c2\",\"name\":\"Spring\",\"openDate\":1775016000000,\"closeDate\":1776268799999,\"status\":\"closed\",\"settledDate\":1777000000001,\"notes\":\"closed early\"}",
           "{\"campaignId\":\"c0\",\"eventIdentifier\":\"\",\"reminderTimestamp\":0}",
@@ -461,7 +461,7 @@
             "id" : "c1",
             "name" : "Spring",
             "notes" : "",
-            "openDateEpochMillis" : -1,
+            "openDateEpochMillis" : -1000,
             "settledDateEpochMillis" : null,
             "status" : "ongoing"
           }
@@ -511,12 +511,12 @@
     },
     {
       "expected" : {
-        "checksum" : "32ce13171d6b509b225f240685590d8a6450dc88efe377c93a2d37a197195a06",
+        "checksum" : "31a56bf60c9bc682ea32b0cdf25dc9212d05bd60fc3249e758d022952445dd30",
         "controlTotals" : [
           {
             "chargedAmount" : "5000",
             "currency" : "JPY",
-            "itemCost" : "123456789012.34567",
+            "itemCost" : "1234567890.12345",
             "orderCount" : 1
           },
           {
@@ -563,7 +563,7 @@
             "recordCount" : 0
           },
           {
-            "checksum" : "32ce13171d6b509b225f240685590d8a6450dc88efe377c93a2d37a197195a06",
+            "checksum" : "31a56bf60c9bc682ea32b0cdf25dc9212d05bd60fc3249e758d022952445dd30",
             "entity" : "order",
             "recordCount" : 2
           }
@@ -572,7 +572,7 @@
           {
             "entity" : "order",
             "key" : "A0001",
-            "sha256" : "23039332dd3cd5b0de2be39aba2108ecd441fed6a588052128265d8e08ca302f"
+            "sha256" : "5cd5eb76f3e105ada01dc1fdb43b4712ed403cb1eb5e0bd9bf66c01a67c79465"
           },
           {
             "entity" : "order",
@@ -581,7 +581,7 @@
           }
         ],
         "serialization" : [
-          "{\"id\":\"A0001\",\"customerName\":\"Betty Lin\",\"customerInitials\":\"BL\",\"customerTier\":\"vip\",\"status\":\"purchased\",\"currency\":\"JPY\",\"date\":1776268800123,\"items\":[{\"name\":\"Item 2\",\"quantity\":2,\"unitPrice\":\"1280.5\"},{\"name\":\"Item 10\",\"quantity\":1,\"unitPrice\":\"0\"},{\"name\":\"Item 1\",\"quantity\":999,\"unitPrice\":\"12.34567\"}],\"itemCost\":\"123456789012.34567\",\"domesticShipping\":\"60\",\"internationalShipping\":\"350.25\",\"foreignDomesticShipping\":\"80.5\",\"chargedAmount\":\"5000\",\"cardlessDeductionAmount\":\"100.1\",\"cardlessSupplementAmount\":\"-20\",\"orderSource\":\"Shop B\",\"categories\":[\"Snacks\",\"Tea\"],\"paymentMethod\":\"Card\",\"notes\":\"first line\\u000asecond line\",\"reconciliationStatus\":\"Done\",\"campaignNames\":[\"Summer\",\"Spring\"],\"paymentReceiptStatus\":\"received\",\"photos\":[\"56465c77b321069f39577693ce1d8d2fa8a95021f884ff90b4b35c603588aeb8\",\"0fea0367afa2962538b3f8d456ed3466dff2e08c09bd4fa23e8ffea65909d08b\",\"56465c77b321069f39577693ce1d8d2fa8a95021f884ff90b4b35c603588aeb8\",\"ac1fc8f0f3f97f6ee4a7f9d84f4a378813d963e10d8312fed854e6af310b5c26\"],\"mergedSourceIds\":[\"M2\",\"M1\"],\"feeEntries\":[{\"name\":\"Platform fee\",\"calculation\":\"rate\",\"rateBase\":\"chargedAmount\",\"rounding\":\"roundHalfUp\",\"value\":\"0.055\",\"origin\":\"orderSource\"},{\"name\":\"Card fee\",\"calculation\":\"rate\",\"rateBase\":\"foreignCardPayment\",\"rounding\":\"roundUp\",\"value\":\"0.015\",\"origin\":\"paymentMethod\"},{\"name\":\"Packing\",\"calculation\":\"fixedAmount\",\"rateBase\":\"chargedAmount\",\"rounding\":\"unrounded\",\"value\":\"12.5\",\"origin\":\"other\"},{\"name\":\"Tax\",\"calculation\":\"rate\",\"rateBase\":\"chargedAmount\",\"rounding\":\"roundDown\",\"value\":\"0\",\"origin\":\"other\"}]}",
+          "{\"id\":\"A0001\",\"customerName\":\"Betty Lin\",\"customerInitials\":\"BL\",\"customerTier\":\"vip\",\"status\":\"purchased\",\"currency\":\"JPY\",\"date\":1776268800123,\"items\":[{\"name\":\"Item 2\",\"quantity\":2,\"unitPrice\":\"1280.5\"},{\"name\":\"Item 10\",\"quantity\":1,\"unitPrice\":\"0\"},{\"name\":\"Item 1\",\"quantity\":999,\"unitPrice\":\"123456789012.34567\"}],\"itemCost\":\"1234567890.12345\",\"domesticShipping\":\"60\",\"internationalShipping\":\"350.25\",\"foreignDomesticShipping\":\"80.5\",\"chargedAmount\":\"5000\",\"cardlessDeductionAmount\":\"100.1\",\"cardlessSupplementAmount\":\"-20\",\"orderSource\":\"Shop B\",\"categories\":[\"Snacks\",\"Tea\"],\"paymentMethod\":\"Card\",\"notes\":\"first line\\u000asecond line\",\"reconciliationStatus\":\"Done\",\"campaignNames\":[\"Summer\",\"Spring\"],\"paymentReceiptStatus\":\"received\",\"photos\":[\"56465c77b321069f39577693ce1d8d2fa8a95021f884ff90b4b35c603588aeb8\",\"0fea0367afa2962538b3f8d456ed3466dff2e08c09bd4fa23e8ffea65909d08b\",\"56465c77b321069f39577693ce1d8d2fa8a95021f884ff90b4b35c603588aeb8\",\"ac1fc8f0f3f97f6ee4a7f9d84f4a378813d963e10d8312fed854e6af310b5c26\"],\"mergedSourceIds\":[\"M2\",\"M1\"],\"feeEntries\":[{\"name\":\"Platform fee\",\"calculation\":\"rate\",\"rateBase\":\"chargedAmount\",\"rounding\":\"roundHalfUp\",\"value\":\"0.055\",\"origin\":\"orderSource\"},{\"name\":\"Card fee\",\"calculation\":\"rate\",\"rateBase\":\"foreignCardPayment\",\"rounding\":\"roundUp\",\"value\":\"0.015\",\"origin\":\"paymentMethod\"},{\"name\":\"Packing\",\"calculation\":\"fixedAmount\",\"rateBase\":\"chargedAmount\",\"rounding\":\"unrounded\",\"value\":\"12.5\",\"origin\":\"other\"},{\"name\":\"Tax\",\"calculation\":\"rate\",\"rateBase\":\"chargedAmount\",\"rounding\":\"roundDown\",\"value\":\"0\",\"origin\":\"other\"}]}",
           "{\"id\":\"A0002\",\"customerName\":\"Amy\",\"customerInitials\":\"AM\",\"customerTier\":\"regular\",\"status\":\"confirmed\",\"currency\":\"TWD\",\"date\":1776225600000,\"items\":[],\"itemCost\":\"0\",\"domesticShipping\":\"0\",\"internationalShipping\":\"0\",\"foreignDomesticShipping\":\"0\",\"chargedAmount\":\"0\",\"cardlessDeductionAmount\":\"0\",\"cardlessSupplementAmount\":\"0\",\"orderSource\":\"Shop\",\"categories\":[],\"paymentMethod\":\"Cash\",\"notes\":\"\",\"reconciliationStatus\":\"\",\"campaignNames\":[],\"paymentReceiptStatus\":\"pending\",\"photos\":[\"0fea0367afa2962538b3f8d456ed3466dff2e08c09bd4fa23e8ffea65909d08b\"],\"mergedSourceIds\":[],\"feeEntries\":[]}"
         ]
       },
@@ -697,7 +697,7 @@
             "foreignDomesticShipping" : "80.5",
             "id" : "A0001",
             "internationalShipping" : "350.25",
-            "itemCost" : "123456789012.34567",
+            "itemCost" : "1234567890.12345",
             "items" : [
               {
                 "name" : "Item 2",
@@ -712,7 +712,7 @@
               {
                 "name" : "Item 1",
                 "quantity" : 999,
-                "unitPrice" : "12.34567"
+                "unitPrice" : "123456789012.34567"
               }
             ],
             "mergedSourceIDs" : [

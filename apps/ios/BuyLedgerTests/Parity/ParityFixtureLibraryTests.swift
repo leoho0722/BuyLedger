@@ -202,7 +202,7 @@ struct ParityFixtureLibraryTests {
         #expect(!FileManager.default.fileExists(atPath: library.fileURL(of: subject).path()))
     }
 
-    /// 驗證錄製時把 ASCII 以外的字元寫成小寫十六進位的跳脫，補充平面的字元寫成代理對，檔案全是 ASCII
+    /// 驗證錄製時把 ASCII 以外的字元與 U+007F 寫成小寫十六進位的跳脫，補充平面的字元寫成代理對
     ///
     /// - Throws: 錄製、比對或讀取檔案失敗時拋出錯誤
     @Test
@@ -220,7 +220,7 @@ struct ParityFixtureLibraryTests {
         let isASCII = text.allSatisfy(\.isASCII)
         #expect(isASCII)
         #expect(text.contains(#""echoed" : "a\u3000b""#))
-        #expect(text.contains(#""symbol" : "\ud83d\ude00""#))
+        #expect(text.contains(#""symbol" : "\ud83d\ude00\u007f""#))
     }
 
     /// 驗證對照檔內是原字元而不是跳脫時，仍以解析後的內容比對通過
@@ -324,7 +324,7 @@ private extension ParityFixtureLibraryTests {
             /// 原樣回傳的備註
             var echoed: String
 
-            /// 補充平面的字元，寫成兩個跳脫的代理對
+            /// 補充平面的字元與 U+007F，前者寫成兩個跳脫的代理對
             var symbol: String
         }
 
@@ -333,12 +333,12 @@ private extension ParityFixtureLibraryTests {
             [ParityCase(name: "ideographic space", input: Input(notes: "a\u{3000}b"))]
         }
 
-        /// 原樣回傳備註，並附上一個補充平面的字元
+        /// 原樣回傳備註，並附上一個補充平面的字元與 U+007F
         ///
         /// - Parameter input: 樣本輸入
-        /// - Returns: 備註與補充平面的字元
+        /// - Returns: 備註與附上的字元
         func evaluate(_ input: Input) -> Expected {
-            Expected(echoed: input.notes, symbol: "\u{1F600}")
+            Expected(echoed: input.notes, symbol: "\u{1F600}\u{7F}")
         }
     }
 }
