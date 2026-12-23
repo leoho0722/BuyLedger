@@ -123,7 +123,7 @@
   - `fetchCatalog` 以注入的 `NameCollator` 排序。iOS 用 `04` 在 iosMain 的 `LocalizedStandardNameCollator`，它與 Swift 的 `LookupNameOrdering` 呼叫同一個 Foundation 函式；Android host 測試用 `04` 的 `NaturalAsciiCollator`。
   - `fetchOrders` 依 `date` 降冪、`fetchCampaigns` 依 `openDate` 降冪，日期相同時依 `id` 升冪，以位元組序比較 (SQLite 預設的 `BINARY`)。這是使用者決定 (2026-12-22)，`01` 已把 Swift 端改成同一規則。`:domain` 的 `LedgerReadOrder` 是同一條規則的另一份實作 (公式要排序傳入的訂單)，以一個測試比對兩者：同一批訂單 (含日期相同、編號只差大小寫) 由查詢讀出的順序等於以 `LedgerReadOrder` 排序的結果；開團比照。
   - 其餘讀取依 Swift Service 的排序規則。
-- 以名稱比對、檢查衝突、計數與連帶更新時一律經 `04` 的 `nameKey` (Unicode 正規等價，與 Swift 的 `==` 相同)，不在 SQL 內以 `=` 比原字串；保存與輸出的名稱維持原字串，主檔的 `UNIQUE` 與 checksum 仍以位元組判斷。
+- 以名稱比對、檢查衝突、計數與連帶更新時一律經 `04` 的 `nameKey` (Unicode 正規等價，與 Swift 的 `==` 相同)，不在 SQL 內以 `=` 比原字串；Swift Service 以 `#Predicate` 查詢的操作 (計數、付款方式、訂單來源與對帳狀態的連帶更新、以名稱找主檔) 是逐位元組比對，和它在記憶體內的比對不一致，這裡不照搬，情境對照檔也不放只差寫法的名稱 (`decisions.md` E1)；保存與輸出的名稱維持原字串，主檔的 `UNIQUE` 與 checksum 仍以位元組判斷。
 - `CurrencyMetadataRepository` 不對應 `refreshIfStale`：只提供 `lastUpdatedAt()`、`replaceAll(records, updatedAt)`、`fetchAll()` 三個資料原語。過期判斷、網路與 API key 留在平台端 (iOS 沿用 `CurrencyMetadataService` 的規則，Android 在 `15`)，與 `10` 的 `CurrencyCatalogProvider` 方向一致。
 - `Features/Lookups/Domain/` (名稱衝突、訂單來源設定檢查、費用項目規則、付款方式編輯計畫) 與 `Features/Orders/Domain/OrderStatusRules` 搬到 `:domain`，repository 呼叫它們，與 Swift Service 呼叫同名規則的位置一致。
 - 主檔改名與移除的連帶更新 (訂單的類別、付款方式、訂單來源、對帳狀態、開團、費用名稱) 用 `04` 的訂單值變換逐筆改寫訂單，不寫成一條 SQL `UPDATE`：與 Swift 的語意一致，且費用名稱改名會牽動同名費用合併這類規則。

@@ -172,47 +172,16 @@ private extension ParityDataset {
             context.insert(CategoryRecord(name: name))
         }
         for method in paymentMethods {
-            context.insert(
-                PaymentMethodRecord(
-                    name: method.name,
-                    isCardless: method.isCardless,
-                    isBankTransfer: method.isBankTransfer
-                )
-            )
+            context.insert(method.record)
         }
         for source in orderSources {
-            let record = OrderSourceRecord(name: source.name)
-            record.fees = persistedFees(source.fees)
-            record.acceptedPaymentMethods = source.acceptedPaymentMethods.map {
-                PersistedAcceptedPaymentMethod(
-                    paymentMethodName: $0.paymentMethodName,
-                    fees: persistedFees($0.fees)
-                )
-            }
-            context.insert(record)
+            context.insert(source.record)
         }
         for name in reconciliationStatuses {
             context.insert(ReconciliationStatusRecord(name: name))
         }
         for item in feeItems {
-            context.insert(
-                FeeItemRecord(
-                    name: item.name,
-                    calculation: item.calculation.rawValue,
-                    rateBase: item.rateBase.rawValue,
-                    rounding: item.rounding.rawValue,
-                    defaultValue: item.defaultValue.value,
-                    appliesToNewOrders: item.appliesToNewOrders
-                )
-            )
+            context.insert(item.record)
         }
-    }
-
-    /// 轉成資料庫內的費用
-    ///
-    /// - Parameter fees: 對照檔內的費用
-    /// - Returns: 資料庫內的費用
-    func persistedFees(_ fees: [FeeValue]) -> [PersistedFeeItemValue] {
-        fees.map { PersistedFeeItemValue(feeItemName: $0.feeItemName, value: $0.value.value) }
     }
 }

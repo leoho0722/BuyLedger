@@ -20,7 +20,7 @@ enum DatasetValue {
     /// 依固定順序寫出的欄位
     ///
     /// - Parameter fields: 欄位
-    case fields([Field])
+    case fields(KeyValuePairs<String, DatasetValue>)
 
     /// 整數
     ///
@@ -41,21 +41,6 @@ enum DatasetValue {
     case string(String)
 }
 
-// MARK: - Nested Types
-
-extension DatasetValue {
-
-    /// 一個欄位
-    struct Field {
-
-        /// 欄位名稱
-        let name: String
-
-        /// 欄位的值
-        let value: DatasetValue
-    }
-}
-
 // MARK: - Computed Properties
 
 extension DatasetValue {
@@ -67,7 +52,7 @@ extension DatasetValue {
             return value ? "true" : "false"
 
         case .fields(let fields):
-            let members = fields.map { "\(quoted($0.name)):\($0.value.json)" }
+            let members = fields.map { "\(quoted($0.key)):\($0.value.json)" }
             return "{\(members.joined(separator: ","))}"
 
         case .integer(let value):

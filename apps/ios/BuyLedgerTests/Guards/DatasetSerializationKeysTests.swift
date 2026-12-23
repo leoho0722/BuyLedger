@@ -95,7 +95,7 @@ struct DatasetSerializationKeysTests {
         // When
         let lines = try LedgerDatasetChecksum(container: dataset.makeContainer()).lines()
         let serializedProperties = entities.mapValues { entity in
-            let keys = lines.filter { $0.entity == entity }.flatMap(\.fields).map(\.name)
+            let keys = lines.filter { $0.entity == entity }.flatMap(\.fields).map(\.key)
             return Set(keys.map { renamedKeys[entity]?[$0] ?? $0 })
         }
 
@@ -137,7 +137,7 @@ struct DatasetSerializationKeysTests {
 
         // Then
         #expect(
-            Set(order.map(\.name).filter { $0.hasPrefix("customer") })
+            Set(order.map(\.key).filter { $0.hasPrefix("customer") })
                 == Set(propertyNames(of: customer).map { "customer\($0.capitalized)" })
         )
         #expect(
@@ -172,12 +172,15 @@ private extension DatasetSerializationKeysTests {
     ///   - fields: 一行的全部欄位
     /// - Returns: 元素的欄位名稱
     /// - Throws: 找不到這個欄位，或它不是有元素的清單時拋出錯誤
-    func elementKeys(of name: String, in fields: [DatasetValue.Field]) throws -> Set<String> {
-        let field = try #require(fields.first { $0.name == name })
+    func elementKeys(
+        of name: String,
+        in fields: KeyValuePairs<String, DatasetValue>
+    ) throws -> Set<String> {
+        let field = try #require(fields.first { $0.key == name })
         guard case .list(let elements) = field.value,
               case .fields(let elementFields)? = elements.first else {
             throw ParityFixtureError.invalidInput(reason: "\(name) 不是有元素的清單")
         }
-        return Set(elementFields.map(\.name))
+        return Set(elementFields.map(\.key))
     }
 }

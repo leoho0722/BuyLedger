@@ -22,14 +22,14 @@ struct ParityFixtureLibraryTests {
     ///
     /// - Throws: 錄製、比對或讀取檔案失敗時拋出錯誤
     @Test
-    func check_錄製後再比對_寫出排序過的內容並通過() throws {
+    func check_錄製後再比對_寫出排序過的內容並通過() async throws {
         // Given
         let subject = DoublingSubject()
         let url = library(isRecording: false).fileURL(of: subject)
 
         // When
-        try library(isRecording: true).check(subject)
-        try library(isRecording: false).check(subject)
+        try await library(isRecording: true).check(subject)
+        try await library(isRecording: false).check(subject)
 
         // Then
         #expect(
@@ -70,7 +70,7 @@ struct ParityFixtureLibraryTests {
     // spectra-scenario: financial-formula-parity / Continuous integration runs the parity tests
     /// 驗證比對模式不寫檔，檔案不存在時失敗
     @Test
-    func check_比對模式且檔案不存在_失敗且不建立檔案() {
+    func check_比對模式且檔案不存在_失敗且不建立檔案() async {
         // Given
         let subject = DoublingSubject()
         let library = library(isRecording: false)
@@ -78,7 +78,7 @@ struct ParityFixtureLibraryTests {
 
         // When
         do throws(ParityFixtureError) {
-            try library.check(subject)
+            try await library.check(subject)
         } catch {
             actualError = error
         }
@@ -93,9 +93,9 @@ struct ParityFixtureLibraryTests {
     ///
     /// - Throws: 錄製對照檔失敗時拋出錯誤
     @Test
-    func check_公式改變但沒有重錄_指出案例與欄位() throws {
+    func check_公式改變但沒有重錄_指出案例與欄位() async throws {
         // Given
-        try library(isRecording: true).check(DoublingSubject())
+        try await library(isRecording: true).check(DoublingSubject())
         let expectedError = ParityFixtureError.expectedDiffers(
             subject: "doubling",
             caseName: "half",
@@ -109,7 +109,7 @@ struct ParityFixtureLibraryTests {
 
         // When
         do throws(ParityFixtureError) {
-            try library(isRecording: false).check(DoublingSubject(multiplier: 3))
+            try await library(isRecording: false).check(DoublingSubject(multiplier: 3))
         } catch {
             actualError = error
         }
@@ -123,10 +123,10 @@ struct ParityFixtureLibraryTests {
     ///
     /// - Throws: 錄製、讀取或改寫對照檔失敗時拋出錯誤
     @Test
-    func check_只改檔案內的輸入_比對結果前就失敗() throws {
+    func check_只改檔案內的輸入_比對結果前就失敗() async throws {
         // Given
         let subject = DoublingSubject()
-        try library(isRecording: true).check(subject)
+        try await library(isRecording: true).check(subject)
         let url = library(isRecording: false).fileURL(of: subject)
         let edited = try String(contentsOf: url, encoding: .utf8)
             .replacing(#""amount" : "2""#, with: #""amount" : "5""#)
@@ -144,7 +144,7 @@ struct ParityFixtureLibraryTests {
 
         // When
         do throws(ParityFixtureError) {
-            try library(isRecording: false).check(subject)
+            try await library(isRecording: false).check(subject)
         } catch {
             actualError = error
         }
@@ -157,9 +157,9 @@ struct ParityFixtureLibraryTests {
     ///
     /// - Throws: 錄製對照檔失敗時拋出錯誤
     @Test
-    func check_測試多出一個案例_指出案例名稱不同() throws {
+    func check_測試多出一個案例_指出案例名稱不同() async throws {
         // Given
-        try library(isRecording: true).check(DoublingSubject(amounts: [("half", "1.5")]))
+        try await library(isRecording: true).check(DoublingSubject(amounts: [("half", "1.5")]))
         let expectedError = ParityFixtureError.caseNamesDiffer(
             subject: "doubling",
             committed: ["half"],
@@ -169,7 +169,7 @@ struct ParityFixtureLibraryTests {
 
         // When
         do throws(ParityFixtureError) {
-            try library(isRecording: false).check(DoublingSubject())
+            try await library(isRecording: false).check(DoublingSubject())
         } catch {
             actualError = error
         }
@@ -180,7 +180,7 @@ struct ParityFixtureLibraryTests {
 
     /// 驗證案例名稱重複或輸入超過位數上限時不寫檔
     @Test
-    func check_案例違反規則_列出違反且不寫檔() {
+    func check_案例違反規則_列出違反且不寫檔() async {
         // Given
         let subject = DoublingSubject(amounts: [("same", "1"), ("same", "0.000001")])
         let library = library(isRecording: true)
@@ -192,7 +192,7 @@ struct ParityFixtureLibraryTests {
 
         // When
         do throws(ParityFixtureError) {
-            try library.check(subject)
+            try await library.check(subject)
         } catch {
             actualError = error
         }
@@ -206,14 +206,14 @@ struct ParityFixtureLibraryTests {
     ///
     /// - Throws: 錄製、比對或讀取檔案失敗時拋出錯誤
     @Test
-    func check_備註與結果含非ASCII字元_檔案寫成跳脫且比對通過() throws {
+    func check_備註與結果含非ASCII字元_檔案寫成跳脫且比對通過() async throws {
         // Given
         let subject = NotesSubject()
         let url = library(isRecording: false).fileURL(of: subject)
 
         // When
-        try library(isRecording: true).check(subject)
-        try library(isRecording: false).check(subject)
+        try await library(isRecording: true).check(subject)
+        try await library(isRecording: false).check(subject)
 
         // Then
         let text = try String(contentsOf: url, encoding: .utf8)
@@ -227,10 +227,10 @@ struct ParityFixtureLibraryTests {
     ///
     /// - Throws: 錄製、讀取或改寫對照檔失敗時拋出錯誤
     @Test
-    func check_對照檔內是原字元_以解析後的內容比對通過() throws {
+    func check_對照檔內是原字元_以解析後的內容比對通過() async throws {
         // Given
         let subject = NotesSubject()
-        try library(isRecording: true).check(subject)
+        try await library(isRecording: true).check(subject)
         let url = library(isRecording: false).fileURL(of: subject)
         let edited = try String(contentsOf: url, encoding: .utf8)
             .replacing(#"\u3000"#, with: "\u{3000}")
@@ -239,7 +239,7 @@ struct ParityFixtureLibraryTests {
 
         // When
         do throws(ParityFixtureError) {
-            try library(isRecording: false).check(subject)
+            try await library(isRecording: false).check(subject)
         } catch {
             actualError = error
         }

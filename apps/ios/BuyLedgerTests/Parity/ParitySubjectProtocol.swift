@@ -30,7 +30,8 @@ protocol ParitySubjectProtocol {
     /// - Parameter input: 案例輸入
     /// - Returns: 公式算出的結果
     /// - Throws: 輸入無法組成公式需要的資料時拋出錯誤
-    func evaluate(_ input: Input) throws(ParityFixtureError) -> Expected
+    /// - Note: 只有讀寫資料庫的主題需要等待，公式主題以同步函式實作
+    func evaluate(_ input: Input) async throws(ParityFixtureError) -> Expected
 }
 
 // MARK: - Computed Properties

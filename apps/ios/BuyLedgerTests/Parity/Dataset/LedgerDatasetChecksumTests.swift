@@ -27,14 +27,14 @@ struct LedgerDatasetChecksumTests {
     // spectra-scenario: ledger-dataset-checksum / A note with a tab and a slash
     /// 驗證每個黃金向量的序列化、checksum、逐筆雜湊與金額合計都和檔案相同
     @Test
-    func check_datasetChecksum_和黃金向量相同() {
+    func check_datasetChecksum_和黃金向量相同() async {
         // Given
         let subject = DatasetChecksumParity()
         var mismatch: ParityFixtureError?
 
         // When
         do throws(ParityFixtureError) {
-            try library.check(subject)
+            try await library.check(subject)
         } catch {
             mismatch = error
         }

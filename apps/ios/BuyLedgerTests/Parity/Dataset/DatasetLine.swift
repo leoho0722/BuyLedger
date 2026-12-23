@@ -17,7 +17,7 @@ struct DatasetLine {
     let key: String
 
     /// 依固定順序的欄位
-    let fields: [DatasetValue.Field]
+    let fields: KeyValuePairs<String, DatasetValue>
 }
 
 // MARK: - Computed Properties

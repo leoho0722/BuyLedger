@@ -28,7 +28,7 @@ KMP 遷移第 5 個 change (Phase 2 第一段)。本 change 不接進 App、不�
 
 ## 5. repository 與寫入語意
 
-- [ ] 5.1 [after: 4.2] (快照要用 4.2 驗證過的 Swift 序列化，格式不再變動) Swift 端：依 design「寫入語意以 repository-scenarios fixture 鎖定」在 `apps/ios/BuyLedgerTests/Parity/` 加入 `repository-scenarios` 的錄製與比對 (記憶體 SwiftData、依序呼叫 Service 閉包、每個操作錄下回傳內容、以 4.2 的序列化產生資料集快照)。先讀三個 Service 列出每個操作與錯誤分支 (含 `saveOrder`、`saveOrders` 的插入分支)，再寫案例 (每個操作至少一個成功案例，加上 design 列出的邊界，含同日期的訂單與開團；名稱排序案例只用 ASCII 名稱)。驗證：錄製後產生 JSON；比對模式 0 失敗；變異驗證：暫時讓 `CampaignService.removeCampaign` 不清訂單的開團名稱，對應案例失敗，還原後 `shasum` 一致。
+- [x] 5.1 [after: 4.2] (快照要用 4.2 驗證過的 Swift 序列化，格式不再變動) Swift 端：依 design「寫入語意以 repository-scenarios fixture 鎖定」在 `apps/ios/BuyLedgerTests/Parity/` 加入 `repository-scenarios` 的錄製與比對 (記憶體 SwiftData、依序呼叫 Service 閉包、每個操作錄下回傳內容、以 4.2 的序列化產生資料集快照)。先讀三個 Service 列出每個操作與錯誤分支 (含 `saveOrder`、`saveOrders` 的插入分支)，再寫案例 (每個操作至少一個成功案例，加上 design 列出的邊界，含同日期的訂單與開團；名稱排序案例只用 ASCII 名稱)。驗證：錄製後產生 JSON；比對模式 0 失敗；變異驗證：暫時讓 `CampaignService.removeCampaign` 不清訂單的開團名稱，對應案例失敗，還原後 `shasum` 一致。
 - [x] 5.2 [after: 2.2] (`:data` 建立後 `:domain` 的規則才有呼叫端可驗證；`:domain` 依序) 把 `Features/Lookups/Domain/` 的寫入規則與 `Features/Orders/Domain/OrderStatusRules` 搬到 `:domain`，以 Swift 對應測試 (`apps/ios/BuyLedgerTests/Features/Lookups/` 與 Orders 的規則測試) 的案例改寫成 Kotlin 測試。驗證：Kotlin 規則測試在兩種 target 0 失敗，案例數不少於對應 Swift 測試的案例數 (逐檔列出對照)。
 - [ ] 5.3 [after: 3.1, 4.1, 5.1, 5.2] (需要照片存放、Kotlin 序列化、錄好的情境與搬好的規則) 依 design「repository 逐一對應 Swift Service」實作 `OrderRepository` 與 `CampaignRepository` (含照片的 `PhotoInput`／`PhotoFile`、主檔連帶更新)，接上 `repository-scenarios` 中這兩個 Service 的案例 (照片以暫存檔路徑傳入)。讓 spec「Repository writes match the Swift services」對這兩個 repository 成立。驗證：相關案例在兩種 target 0 失敗，回傳內容逐項相等；變異驗證：暫時讓 Kotlin 移除開團時不清訂單的開團名稱，對應案例失敗並指出第一個不同的紀錄；暫時拿掉訂單查詢的第二排序鍵，同日期案例失敗，還原後通過。
 - [ ] 5.4 [after: 5.3] (同一組 repository 檔案與 fixture，依序) 實作 `LookupRepository` (`fetchCatalog` 以注入的 `NameCollator` 排序，Android host 測試用 `NaturalAsciiCollator`，iOS 模擬器測試用 `04` 的 `LocalizedStandardNameCollator`；以名稱比對與計數經 `nameKey`) 與只有三個資料原語的 `CurrencyMetadataRepository`，接上其餘案例。驗證：`repository-scenarios` 全部案例在兩種 target 0 失敗，執行案例數等於 fixture 案例總數；付款方式名稱為「が」的 NFC 寫法、訂單內為 NFD 寫法時，`countOrders` 與改名的連帶更新都算得到那筆訂單；`CurrencyMetadataRepository` 的單元測試涵蓋整批取代與讀最後更新時間；千筆訂單的主檔改名案例與照片案例的執行時間寫進紀錄。
@@ -71,3 +71,7 @@ KMP 遷移第 5 個 change (Phase 2 第一段)。本 change 不接進 App、不�
   - 向量改了兩處並重新產生，Kotlin 的兩種 target 重跑後仍 0 失敗：`-1` 毫秒改成 `-1000`，訂單成本改成 15 位有效數字，17 位的數字移到商品單價 (理由見 `decisions.md` 的 C4)。
   - 錄製時 U+007F 也寫成跳脫；既有的對照檔都沒有這個字元，內容不變。
   - 變異：`OrderRecord` 加一個屬性時，失敗訊息列出 `probeAttribute`；序列化少寫費用的 `rounding` 時，內嵌值的測試失敗。還原後 `shasum` 一致。
+- **5.1 (2026-12-23)**：`shared/fixtures/parity/repository-scenarios.json` 有 55 個案例、26 種操作，每一種都有成功案例；主對話逐案核對錄下的內容。比對模式與相關測試共 40 個，0 失敗。
+  - 訂單 10 個、開團 9 個、主檔名稱 9 個、付款方式 8 個、費用項目 11 個、訂單來源 8 個；包含編號衝突、插入分支、照片沿用與新增混合、每一種違反規則與沒有寫入的情況。
+  - 變異：`CampaignService.removeCampaign` 不清訂單的開團名稱時，`removing a campaign` 失敗，指出 `A0001` 的 `campaignNames`；還原後 `shasum` 一致。
+  - `fetchReminderLinks` 回傳字典，順序沒有意義，錄製時依開團編號排序；改到的訂單依編號排序，理由相同。
