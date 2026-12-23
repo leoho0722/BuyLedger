@@ -1,0 +1,109 @@
+import kotlin.Boolean;
+
+-- 主檔；名稱以位元組比較，大小寫不同視為不同的名稱
+CREATE TABLE Category (
+    name TEXT NOT NULL PRIMARY KEY
+);
+
+CREATE TABLE PaymentMethod (
+    name TEXT NOT NULL PRIMARY KEY,
+    isCardless INTEGER AS Boolean NOT NULL,
+    isBankTransfer INTEGER AS Boolean NOT NULL
+);
+
+CREATE TABLE ReconciliationStatus (
+    name TEXT NOT NULL PRIMARY KEY
+);
+
+CREATE TABLE FeeItem (
+    name TEXT NOT NULL PRIMARY KEY,
+    calculation TEXT NOT NULL,
+    rateBase TEXT NOT NULL,
+    rounding TEXT NOT NULL,
+    defaultValue TEXT NOT NULL,
+    appliesToNewOrders INTEGER AS Boolean NOT NULL
+);
+
+CREATE TABLE OrderSource (
+    name TEXT NOT NULL PRIMARY KEY
+);
+
+CREATE TABLE OrderSourceFee (
+    orderSourceName TEXT NOT NULL REFERENCES OrderSource(name) ON DELETE CASCADE ON UPDATE CASCADE,
+    position INTEGER NOT NULL,
+    feeItemName TEXT NOT NULL,
+    value TEXT NOT NULL,
+    PRIMARY KEY (orderSourceName, position)
+);
+
+CREATE TABLE OrderSourceAcceptedPaymentMethod (
+    orderSourceName TEXT NOT NULL REFERENCES OrderSource(name) ON DELETE CASCADE ON UPDATE CASCADE,
+    position INTEGER NOT NULL,
+    paymentMethodName TEXT NOT NULL,
+    PRIMARY KEY (orderSourceName, position)
+);
+
+CREATE TABLE OrderSourceAcceptedPaymentMethodFee (
+    orderSourceName TEXT NOT NULL,
+    paymentMethodPosition INTEGER NOT NULL,
+    position INTEGER NOT NULL,
+    feeItemName TEXT NOT NULL,
+    value TEXT NOT NULL,
+    PRIMARY KEY (orderSourceName, paymentMethodPosition, position),
+    FOREIGN KEY (orderSourceName, paymentMethodPosition)
+        REFERENCES OrderSourceAcceptedPaymentMethod(orderSourceName, position) ON DELETE CASCADE ON UPDATE CASCADE
+);
+
+-- 幣別清單的快取，可以重新下載，不屬於帳本資料
+CREATE TABLE CurrencyMetadata (
+    code TEXT NOT NULL PRIMARY KEY,
+    lastUpdated INTEGER NOT NULL
+);
+
+selectCategoryNames:
+SELECT name FROM Category ORDER BY name;
+
+insertCategory:
+INSERT INTO Category(name) VALUES (?);
+
+selectPaymentMethods:
+SELECT * FROM PaymentMethod ORDER BY name;
+
+insertPaymentMethod:
+INSERT INTO PaymentMethod VALUES ?;
+
+selectReconciliationStatusNames:
+SELECT name FROM ReconciliationStatus ORDER BY name;
+
+insertReconciliationStatus:
+INSERT INTO ReconciliationStatus(name) VALUES (?);
+
+selectFeeItems:
+SELECT * FROM FeeItem ORDER BY name;
+
+insertFeeItem:
+INSERT INTO FeeItem VALUES ?;
+
+selectOrderSourceNames:
+SELECT name FROM OrderSource ORDER BY name;
+
+insertOrderSource:
+INSERT INTO OrderSource(name) VALUES (?);
+
+selectOrderSourceFees:
+SELECT * FROM OrderSourceFee ORDER BY orderSourceName, position;
+
+insertOrderSourceFee:
+INSERT INTO OrderSourceFee VALUES ?;
+
+selectAcceptedPaymentMethods:
+SELECT * FROM OrderSourceAcceptedPaymentMethod ORDER BY orderSourceName, position;
+
+insertAcceptedPaymentMethod:
+INSERT INTO OrderSourceAcceptedPaymentMethod VALUES ?;
+
+selectAcceptedPaymentMethodFees:
+SELECT * FROM OrderSourceAcceptedPaymentMethodFee ORDER BY orderSourceName, paymentMethodPosition, position;
+
+insertAcceptedPaymentMethodFee:
+INSERT INTO OrderSourceAcceptedPaymentMethodFee VALUES ?;
