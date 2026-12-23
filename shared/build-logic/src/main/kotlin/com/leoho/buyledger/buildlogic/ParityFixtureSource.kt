@@ -1,0 +1,105 @@
+package com.leoho.buyledger.buildlogic
+
+/**
+ * 把一個對照檔寫成 Kotlin 測試原始碼
+ *
+ * iOS 模擬器上的測試讀不到 repo 的檔案，所以內容要放進程式碼
+ *
+ * @param subject 主題，例如 `order-summary`
+ * @param json 對照檔的全文
+ */
+internal class ParityFixtureSource(private val subject: String, private val json: String) {
+
+    /** 主題的大駝峰名稱，例如 `OrderSummary` */
+    private val typeName = subject.split("-").joinToString("") { it.replaceFirstChar(Char::uppercase) }
+
+    /** 內嵌對照檔的常數名稱，例如 `orderSummaryFixture` */
+    val fixtureName: String = typeName.replaceFirstChar(Char::lowercase) + "Fixture"
+
+    /** 產生的檔名 */
+    val fileName: String = "${typeName}ParityTest.kt"
+
+    /**
+     * 內嵌的對照檔，以及比對它的測試
+     *
+     * 測試使用模組自己寫的 `<主題>Parity`，主題沒有實作時編譯就會失敗
+     */
+    fun render(): String = buildString {
+        appendLine(HEADER)
+        appendLine()
+        appendLine("import kotlin.test.Test")
+        appendLine()
+        appendLine("class ${typeName}ParityTest {")
+        appendLine()
+        appendLine("    @Test")
+        appendLine("    fun compute_所有案例_和對照檔相同() {")
+        appendLine("        ${typeName}Parity.verify($fixtureName)")
+        appendLine("    }")
+        appendLine("}")
+        appendLine()
+        appendLine("internal val $fixtureName = ParityFixture(")
+        appendLine("    subject = \"$subject\",")
+        appendLine("    byteCount = ${json.byteCount()},")
+        appendLine("    chunks = listOf(")
+        chunks().forEach { appendLine("        \"${escaped(it)}\",") }
+        appendLine("    ),")
+        appendLine(")")
+    }
+
+    /**
+     * 依行切成多段，依序接起來就是原文
+     *
+     * JVM 的 class 檔限制一個字串常數最多 65,535 位元組，較大的對照檔放不進一個常數
+     */
+    fun chunks(): List<String> {
+        val chunks = mutableListOf<String>()
+        val current = StringBuilder()
+        var currentSize = 0
+        for (line in json.split(lineEnd)) {
+            val size = line.byteCount()
+            require(size <= MAX_CHUNK_BYTES) {
+                "${ParityFixtures.fileName(subject)} 有一行超過 $MAX_CHUNK_BYTES 位元組，放不進字串常數"
+            }
+            if (currentSize + size > MAX_CHUNK_BYTES) {
+                chunks += current.toString()
+                current.clear()
+                currentSize = 0
+            }
+            current.append(line)
+            currentSize += size
+        }
+        return chunks + current.toString()
+    }
+
+    companion object {
+
+        /** 每段的上限，和 65,535 之間留有餘裕 */
+        const val MAX_CHUNK_BYTES = 30_000
+
+        private const val HEADER =
+            "// 由 generateParityFixtures 產生，不要手改\npackage com.leoho.buyledger.shared.parity"
+
+        /** 換行之後的位置；換行字元留在前一段 */
+        private val lineEnd = Regex("(?<=\n)")
+
+        /** 列出模組所有對照檔的原始碼 */
+        fun renderIndex(sources: List<ParityFixtureSource>): String = buildString {
+            appendLine(HEADER)
+            appendLine()
+            appendLine("internal val parityFixtures = listOf(")
+            sources.forEach { appendLine("    ${it.fixtureName},") }
+            appendLine(")")
+        }
+
+        /** 寫進 Kotlin 字串常數的形式 */
+        fun escaped(text: String): String = text
+            .replace("\\", "\\\\")
+            .replace("\"", "\\\"")
+            .replace("$", "\\$")
+            .replace("\t", "\\t")
+            .replace("\r", "\\r")
+            .replace("\n", "\\n")
+
+        private fun String.byteCount() = toByteArray().size
+    }
+}

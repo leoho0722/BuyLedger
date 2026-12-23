@@ -6026,6 +6026,237 @@
         "campaignRanking" : [
           {
             "campaignName" : "Spring",
+            "id" : "1",
+            "profit" : "500",
+            "rank" : 1,
+            "ratio" : 1
+          },
+          {
+            "campaignName" : "Spring",
+            "id" : "2",
+            "profit" : "500",
+            "rank" : 2,
+            "ratio" : 1
+          }
+        ],
+        "categories" : [
+
+        ],
+        "costSegments" : [
+
+        ],
+        "heatmap" : {
+          "cells" : [
+            {
+              "count" : 1,
+              "week" : 7,
+              "weekday" : 2
+            }
+          ],
+          "maxCount" : 1
+        },
+        "totalCost" : "0",
+        "totalProfit" : "500",
+        "trendBuckets" : [
+          {
+            "label" : "03/17",
+            "profit" : "0"
+          },
+          {
+            "label" : "03/18",
+            "profit" : "0"
+          },
+          {
+            "label" : "03/19",
+            "profit" : "0"
+          },
+          {
+            "label" : "03/20",
+            "profit" : "0"
+          },
+          {
+            "label" : "03/21",
+            "profit" : "0"
+          },
+          {
+            "label" : "03/22",
+            "profit" : "0"
+          },
+          {
+            "label" : "03/23",
+            "profit" : "0"
+          },
+          {
+            "label" : "03/24",
+            "profit" : "0"
+          },
+          {
+            "label" : "03/25",
+            "profit" : "0"
+          },
+          {
+            "label" : "03/26",
+            "profit" : "0"
+          },
+          {
+            "label" : "03/27",
+            "profit" : "0"
+          },
+          {
+            "label" : "03/28",
+            "profit" : "0"
+          },
+          {
+            "label" : "03/29",
+            "profit" : "0"
+          },
+          {
+            "label" : "03/30",
+            "profit" : "0"
+          },
+          {
+            "label" : "03/31",
+            "profit" : "0"
+          },
+          {
+            "label" : "04/01",
+            "profit" : "0"
+          },
+          {
+            "label" : "04/02",
+            "profit" : "0"
+          },
+          {
+            "label" : "04/03",
+            "profit" : "0"
+          },
+          {
+            "label" : "04/04",
+            "profit" : "0"
+          },
+          {
+            "label" : "04/05",
+            "profit" : "0"
+          },
+          {
+            "label" : "04/06",
+            "profit" : "0"
+          },
+          {
+            "label" : "04/07",
+            "profit" : "0"
+          },
+          {
+            "label" : "04/08",
+            "profit" : "0"
+          },
+          {
+            "label" : "04/09",
+            "profit" : "0"
+          },
+          {
+            "label" : "04/10",
+            "profit" : "0"
+          },
+          {
+            "label" : "04/11",
+            "profit" : "0"
+          },
+          {
+            "label" : "04/12",
+            "profit" : "0"
+          },
+          {
+            "label" : "04/13",
+            "profit" : "0"
+          },
+          {
+            "label" : "04/14",
+            "profit" : "0"
+          },
+          {
+            "label" : "04/15",
+            "profit" : "500"
+          }
+        ],
+        "trendRatio" : null
+      },
+      "input" : {
+        "campaigns" : [
+          {
+            "closeDateEpochMillis" : null,
+            "id" : "2",
+            "name" : "Spring",
+            "notes" : "",
+            "openDateEpochMillis" : 1774972800000,
+            "settledDateEpochMillis" : null,
+            "status" : "ongoing"
+          },
+          {
+            "closeDateEpochMillis" : null,
+            "id" : "1",
+            "name" : "Spring",
+            "notes" : "",
+            "openDateEpochMillis" : 1774972800000,
+            "settledDateEpochMillis" : null,
+            "status" : "ongoing"
+          }
+        ],
+        "firstWeekday" : 1,
+        "nowEpochMillis" : 1776225600000,
+        "orders" : [
+          {
+            "campaignNames" : [
+              "Spring"
+            ],
+            "cardlessDeductionAmount" : "0",
+            "cardlessSupplementAmount" : "0",
+            "categories" : [
+
+            ],
+            "chargedAmount" : "500",
+            "currency" : "TWD",
+            "customer" : {
+              "initials" : "AM",
+              "name" : "Amy",
+              "tier" : "regular"
+            },
+            "dateEpochMillis" : 1776225600000,
+            "domesticShipping" : "0",
+            "feeEntries" : [
+
+            ],
+            "foreignDomesticShipping" : "0",
+            "id" : "a",
+            "internationalShipping" : "0",
+            "itemCost" : "0",
+            "items" : [
+
+            ],
+            "mergedSourceIDs" : [
+
+            ],
+            "notes" : "",
+            "orderSource" : "Shop",
+            "paymentMethod" : "Cash",
+            "paymentReceiptStatus" : "pending",
+            "photos" : [
+
+            ],
+            "reconciliationStatus" : "",
+            "status" : "confirmed"
+          }
+        ],
+        "range" : "thirtyDays",
+        "timeZone" : "Asia/Taipei"
+      },
+      "name" : "campaigns with the same name follow the identifier"
+    },
+    {
+      "expected" : {
+        "campaignRanking" : [
+          {
+            "campaignName" : "Spring",
             "id" : "2",
             "profit" : "-50",
             "rank" : 1,

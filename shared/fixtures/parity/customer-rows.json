@@ -818,6 +818,66 @@
         "rows" : [
           {
             "initials" : "AM",
+            "lastOrderDateEpochMillis" : 1776225600000,
+            "name" : "Amy",
+            "orderCount" : 1,
+            "tier" : "regular",
+            "totalSpent" : "900"
+          }
+        ]
+      },
+      "input" : {
+        "orders" : [
+          {
+            "campaignNames" : [
+
+            ],
+            "cardlessDeductionAmount" : "0",
+            "cardlessSupplementAmount" : "0",
+            "categories" : [
+
+            ],
+            "chargedAmount" : "900",
+            "currency" : "TWD",
+            "customer" : {
+              "initials" : "AM",
+              "name" : "Amy",
+              "tier" : "regular"
+            },
+            "dateEpochMillis" : 1776225600000,
+            "domesticShipping" : "60",
+            "feeEntries" : [
+
+            ],
+            "foreignDomesticShipping" : "0",
+            "id" : "a",
+            "internationalShipping" : "0",
+            "itemCost" : "400",
+            "items" : [
+
+            ],
+            "mergedSourceIDs" : [
+
+            ],
+            "notes" : "",
+            "orderSource" : "Shop",
+            "paymentMethod" : "Cash",
+            "paymentReceiptStatus" : "pending",
+            "photos" : [
+
+            ],
+            "reconciliationStatus" : "",
+            "status" : "confirmed"
+          }
+        ]
+      },
+      "name" : "costs do not reduce the total spent"
+    },
+    {
+      "expected" : {
+        "rows" : [
+          {
+            "initials" : "AM",
             "lastOrderDateEpochMillis" : 1775793600000,
             "name" : "Amy",
             "orderCount" : 1,

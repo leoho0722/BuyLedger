@@ -158,6 +158,34 @@ struct ParityFixtureTests {
         // Then
         #expect(mismatch == nil)
     }
+
+    // spectra-scenario: financial-formula-parity / Recording the merge of two cardless orders
+    // spectra-scenario: financial-formula-parity / Merging notes from both orders
+    /// 驗證訂單合併、覆寫欄位、改名、移除開團與套用付款方式旗標的結果和對照檔相同
+    @Test
+    func check_orderMutation_和對照檔相同() {
+        // Given
+        let subject = OrderMutationParity()
+
+        // When
+        let mismatch = mismatch(in: subject)
+
+        // Then
+        #expect(mismatch == nil)
+    }
+
+    /// 驗證費用的合併、輸入百分比、夾限與取整和對照檔相同
+    @Test
+    func check_feeEntryEditing_和對照檔相同() {
+        // Given
+        let subject = FeeEntryEditingParity()
+
+        // When
+        let mismatch = mismatch(in: subject)
+
+        // Then
+        #expect(mismatch == nil)
+    }
 }
 
 // MARK: - Private Method

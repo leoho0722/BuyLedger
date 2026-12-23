@@ -13,6 +13,8 @@ struct CanonicalDecimalTests {
 
     // spectra-scenario: financial-formula-parity / Converting decimal values
     // spectra-scenario: financial-formula-parity / Converting decimal values / canonical decimal strings
+    // spectra-scenario: kmp-shared-module / Normalising the canonical examples in Kotlin and Swift
+    // spectra-scenario: kmp-shared-module / Normalising the canonical examples in Kotlin and Swift / shared normalisation results
     /// 驗證數值寫成正規化字串：去掉尾端的 0，零與負零都是 `0`
     ///
     /// - Parameters:
@@ -61,6 +63,8 @@ struct CanonicalDecimalTests {
     }
 
     // spectra-scenario: financial-formula-parity / Reading a string that is not a canonical decimal
+    // spectra-scenario: kmp-shared-module / Normalising the canonical examples in Kotlin and Swift
+    // spectra-scenario: kmp-shared-module / Normalising the canonical examples in Kotlin and Swift / shared normalisation results
     /// 驗證整個字串不是十進位數字，或有效數字超過 38 位時讀取失敗，不回傳能表示的部分
     ///
     /// - Parameter text: 不符合格式的字串

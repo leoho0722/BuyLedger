@@ -1,9 +1,11 @@
 import com.leoho.buyledger.buildlogic.CheckModuleLayers
+import com.leoho.buyledger.buildlogic.CheckParityFixtures
 import org.gradle.api.artifacts.ProjectDependency
 
 plugins {
     base
     alias(libs.plugins.shared.module) apply false
+    alias(libs.plugins.parity.fixtures) apply false
 }
 
 val checkModuleLayers = tasks.register<CheckModuleLayers>("checkModuleLayers") {
@@ -23,7 +25,14 @@ fun Project.declaredModules(): Set<String> {
         .toSet()
 }
 
+val checkParityFixtures = tasks.register<CheckParityFixtures>("checkParityFixtures") {
+    group = LifecycleBasePlugin.VERIFICATION_GROUP
+    description = "檢查每個對照檔都剛好列在一個模組"
+    fixtures.from(fileTree("fixtures/parity") { include("*.json") })
+}
+
 tasks.check {
     dependsOn(checkModuleLayers)
+    dependsOn(checkParityFixtures)
     dependsOn(gradle.includedBuild("build-logic").task(":check"))
 }

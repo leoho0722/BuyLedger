@@ -8,6 +8,7 @@
 /// 案例輸入的規則：數字的位數上限，以及不受語系影響的名稱
 ///
 /// - Note: 位數有上限，加減乘的結果就遠小於 `Decimal` 的 38 位有效數字，兩個平台才會逐位相同
+/// - Note: 備註要涵蓋去頭尾空白的字元，所以另外容許全形空白 (U+3000)；名稱只用英數與半形空格
 enum ParityInputRules {
 
     // MARK: - Properties
@@ -25,6 +26,11 @@ enum ParityInputRules {
         "notes",
         "photos",
         "timeZone",
+    ]
+
+    /// 除了 ASCII，還容許全形空白 (U+3000) 的欄位，必須也在 `identifierKeys` 內
+    static let ideographicSpaceKeys: Set<String> = [
+        "notes",
     ]
 }
 
@@ -50,8 +56,13 @@ extension ParityInputRules {
                     violations.append("\(leaf.key)「\(leaf.text)」超過位數上限")
                 }
             } else if identifierKeys.contains(leaf.key) {
-                if !leaf.text.allSatisfy(\.isASCII) {
-                    violations.append("\(leaf.key)「\(leaf.text)」含 ASCII 以外的字元")
+                let allowsIdeographicSpace = ideographicSpaceKeys.contains(leaf.key)
+                let isAllowed = leaf.text.unicodeScalars.allSatisfy {
+                    $0.isASCII || (allowsIdeographicSpace && $0 == "\u{3000}")
+                }
+                if !isAllowed {
+                    let reason = allowsIdeographicSpace ? "ASCII 與全形空白以外" : "ASCII 以外"
+                    violations.append("\(leaf.key)「\(leaf.text)」含 \(reason)的字元")
                 }
             } else {
                 if leaf.text.wholeMatch(of: /[A-Za-z0-9 ]*/) == nil {

@@ -1,9 +1,12 @@
 package com.leoho.buyledger.shared.bridge
 
+import com.leoho.buyledger.shared.coremodel.LocalizedStandardNameCollator
+import com.leoho.buyledger.shared.coremodel.NameCollator
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertIs
 import kotlin.test.assertNotEquals
-import kotlin.test.assertNull
+import org.koin.mp.KoinPlatform
 
 /** Swift 入口函式的單元測試；全域容器在同一個行程只能建立一次，相關斷言都放在同一個測試 */
 class SharedEntryPointsTest {
@@ -11,7 +14,7 @@ class SharedEntryPointsTest {
     // spectra-scenario: kmp-shared-module / Calling the entry function twice
     // spectra-scenario: kmp-shared-module / Calling every accessor on iOS
     // spectra-scenario: kmp-shared-module / Two tests need different clocks
-    /** 驗證第二次呼叫回傳失敗結果、全域時鐘仍可取用，獨立環境也不影響它 */
+    /** 驗證第二次呼叫回傳失敗結果、全域容器仍可取用而且含有 iOS 的綁定，獨立環境也不影響它 */
     @Test
     fun initKoin_呼叫兩次_第二次回傳已建立而且容器仍可使用() {
         // Given
@@ -25,6 +28,7 @@ class SharedEntryPointsTest {
         assertEquals(listOf(SharedStartResult.STARTED, SharedStartResult.ALREADY_STARTED), results)
         assertEquals(fixedMillis, environment.clock().now().toEpochMilliseconds())
         assertNotEquals(fixedMillis, sharedClock().now().toEpochMilliseconds())
+        assertIs<LocalizedStandardNameCollator>(KoinPlatform.getKoin().get<NameCollator>())
     }
 
     // spectra-scenario: kmp-shared-module / A shared function needs the current time
@@ -40,12 +44,5 @@ class SharedEntryPointsTest {
 
         // Then
         assertEquals(listOf(1_000L, 2_000L), times)
-    }
-
-    /** 驗證十進位字串的正規化，不完整的字串沒有結果 */
-    @Test
-    fun normalizeDecimalString_完整與不完整的字串_正規化或沒有結果() {
-        assertEquals("-0.5", normalizeDecimalString("-0.50"))
-        assertNull(normalizeDecimalString("1,5"))
     }
 }

@@ -37,7 +37,7 @@ KMP 遷移第 3 個 change (Phase 1 第二段)，分支 `kmp/phase-1-shared-foun
 - [x] 5.1 [after: 4.3] (全部完成後才驗收) 主對話跑 `SwiftExportCoroutineTests`、`SwiftExportPlatformTests`、`SwiftExportValueTests`、`SwiftExportLifetimeTests`、`SharedBridgeTests`、`Guards` 的新測試、`TestSuiteIntegrityTests` 與 `cd shared && ./gradlew check`。驗證：全部 0 失敗且執行數大於 0。
 - [x] 5.2 [after: 5.1] (審查跑過測試的版本) 由未參與實作的子代理以 `/code-review` 審查完整 diff，`fable-arch-reviewer` 審查架構，範圍從 `02` 的 archive 提交起算。驗證：審查者、發現與處理寫進紀錄。
 - [x] 5.3 [after: 5.2] (以審查後的 diff 檢查) 依 root `CLAUDE.md`「文件同步」逐列檢查 `git status --short`。驗證：紀錄寫明結論。
-- [ ] 5.4 [after: 5.3] (文件同步後才提交) 提交、archive、推送並開 PR (`kmp/phase-1-shared-foundation-03` → `features/kmp-3.0.0`)，寫明要先合併的 PR；由使用者合併。驗證：PR 的 CI 全部通過。
+- [x] 5.4 [after: 5.3] (文件同步後才提交) 提交、archive、推送並開 PR (`kmp/phase-1-shared-foundation-03` → `features/kmp-3.0.0`)，寫明要先合併的 PR；由使用者合併。驗證：PR 的 CI 全部通過。
 - [x] 5.5 [after: 5.4] (要先有定案的規則) 依實測結果更新暫存中的 `06`、`09` 至 `15`：非同步成員改 `suspend`、一次性輸出改為取走、串流改推送物件、命名規則與 composite build 設定。驗證：每個 change `spectra validate` 通過後放回暫存。
 
 ## 執行紀錄
@@ -67,6 +67,7 @@ KMP 遷移第 3 個 change (Phase 1 第二段)，分支 `kmp/phase-1-shared-foun
   - `fable-arch-reviewer` 子代理 (xhigh)：必修 2 項，同步成員的呼叫執行緒與 `09`、`10` 的規劃矛盾 (`decisions.md` I5)、部分結論沒有寫進結果表；建議 8 項全部採用，屬於之後 change 的寫進暫存中的規劃。
   - 修正後由同一位程式碼審查者複查：15 項都已處理，修正沒有帶進新的程式碼錯誤；另提出 6 項 (中 1、低 5)，全部處理。不可取消的呼叫要連同記錄放在一起，規則原本沒寫；守門測試把驗證模組測試裡的 `task.cancel()` 當成 `:bridge` 的方法已有測試，改為不看 `SwiftExport*` 檔，並補上 `open`、`final` 與反引號名稱的函式；畫面的 Store 只能提供同步函式與 `Flow`；其餘是兩處 `switch` 排版、一個等待時間太短的測試與一處註解。
 - **5.3 (2026-12-23)**：有影響，已同步。`shared/README.md` (結果表、KT-90382、升級步驟、疑難排解)、`shared/CLAUDE.md` (跨語言介面規則)、`apps/ios/CLAUDE.md` (指向)；`.github/workflows/ci.yml` 的時限、root `README.md` 與 `CLAUDE.md` 確認無文件影響。
+- **5.4 (2026-12-23)**：PR #29 已開，寫明先合併 #27、#28；CI 的 iOS 單元測試、Android host 測試與 iOS 模擬器測試全部通過。合併由使用者進行。
 - **5.5 (2026-12-23)**：分兩輪更新暫存中的 `06`、`07`、`09` 至 `15`，第二輪併入審查的建議。每個 change `spectra validate` 通過；`12`、`13`、`15` 仍有原本就在的 archive 順序提示。
 - **沒有自動測試的情境與理由**：
   - spectra-exclude: swift-export-interop / A shared operation fails | 介面設計規則；正式的共用操作由 `06` 起加入，屆時各自測試失敗結果

@@ -1,6 +1,6 @@
 # 財務公式對照檔
 
-這個目錄的 JSON 是同一組財務公式在兩個平台的共同基準。每個檔案記錄一個公式主題的多個案例：輸入，以及 Swift 現行實作算出的結果。Swift 端的測試以它確認公式沒有被無意改動；Kotlin 端 (`04-kmp-domain-parity` 之後) 讀同一份檔案，確認移植後逐位相同。
+這個目錄的 JSON 是同一組財務公式在兩個平台的共同基準。每個檔案記錄一個公式主題的多個案例：輸入，以及 Swift 現行實作算出的結果。Swift 端的測試以它確認公式沒有被無意改動；Kotlin 端讀同一份檔案，確認移植後逐位相同。
 
 檔案由測試產生，**不要手改**：案例的輸入寫在 Swift 測試內，只改 JSON 會讓測試失敗。
 
@@ -18,6 +18,14 @@
 | `quote-pricing.json` | 外幣換算、建議售價與預估獲利 | `QuoteFeature.State` |
 | `customer-rows.json` | 客戶名單的彙總與排序 | `CustomerRow` |
 | `campaign-auto-close.json` | 結單日隔天自動轉為已收單 | `Campaign` |
+| `order-mutation.json` | 訂單合併、覆寫欄位、各種改名、移除開團與套用付款方式旗標 | `LedgerOrder`、`OrderFeeEntry` |
+| `fee-entry-editing.json` | 兩筆費用合併、輸入百分比、夾在有效範圍與金額取整 | `OrderFeeEntry`、`FeeRounding` |
+
+## 主題與 Kotlin 模組
+
+`decimal-arithmetic` 由 `:core-model` 驗證，其餘主題由 `:domain` 驗證。每個主題由負責模組的一個測試型別計算，型別名稱是主題的大駝峰加上 `Parity`，例如 `order-summary` 是 `OrderSummaryParity`，套件是 `com.leoho.buyledger.shared.parity`；測試類別由建置時產生。
+
+對應寫在 `shared/build-logic/` 的 `ParityFixtures`，新增對照檔時要一起加，沒有對應或對應到兩個模組的檔案會讓 `./gradlew check` 失敗。
 
 ## 檔案形狀
 
@@ -39,6 +47,7 @@
 - 欄位名與 Swift 型別相同，列舉用 raw value。
 - 商品項目不含識別碼，它不影響任何結果。
 - `photos` 是照片內容的 Base64 字串。
+- ASCII 以外的字元寫成小寫十六進位的跳脫，例如全形空白是 `\u3000`，超過 U+FFFF 的字元寫成兩個，肉眼才看得出不可見的字元；比對以解析後的內容進行。
 - `formatVersion` 在既有檔案的讀法改變時加 1，例如改了數值的寫法、欄位改名或移除；只增加案例、主題或結果欄位時不變。
 
 ### 輸入怎麼變成結果
@@ -48,6 +57,14 @@
 - **`order-summary`**：有 `mergingOrder` 時先把它併入 `order` (以 `order` 的日期當作現在，沒有任何付款方式屬於無卡付款；同名費率依收款或刷卡金額加權並捨入到百分比兩位，另一筆沒有這項費用時它的費率視為 0；兩筆費率相同或只有一筆有基準金額時沿用有基準金額那一筆的費率，兩筆都沒有基準金額時用主訂單的；算法不同時改為固定金額並相加)，再套用 `paymentMethodFlags`，最後才算摘要。
 - **`revenue-attribution`**：有 `merge` 時先合併 `primaryID` 與 `secondaryID` 兩筆，兩筆來源改為已合併，結果以 `resultID` 加入清單，再判斷歸屬。`mergedOrder` 是合併結果的全部欄位。
 - **`fee-entry-resolution`**：依 `action` 對 `entries` 做一次操作，`target` 是選擇的訂單來源、付款方式或加入的費用項目；兩個名稱清單以操作後的狀態計算。
+- **`order-mutation`**：依 `action` 對 `order` 做一次操作，結果的 `order` 是操作後的完整訂單，沒有預期改變的欄位也要相同；用不到的欄位為 `null`。
+  - `merge`：`order` 是主訂單，`secondaryOrder` 是副訂單，`nowEpochMillis` 是合併當下的時間，`cardlessPaymentMethods` 是屬於無卡付款的付款方式名稱。費用的合併同 `order-summary` 的 `mergingOrder`；金額相加，商品項目與照片以主訂單在前串接，開團與類別依第一次出現的順序取聯集；結果的編號為空字串，`mergedSourceIDs` 是兩筆訂單的編號。付款方式與對帳狀態只有在副訂單是無卡付款而主訂單不是時取副訂單，其餘取主訂單。備註先去掉頭尾空白再合併：兩邊都有時以獨立一行的 `----------` 連接，只有一邊有時取那一邊，都沒有時為空字串。
+  - `rebuild`：只覆寫 `rebuild` 內有值的欄位。
+  - `renamePaymentMethod`、`renameOrderSource`、`renameReconciliationStatus`：`name` 是新名稱。
+  - `renameCategory`、`renameCampaign`、`renameFeeItem`：把 `oldName` 換成 `newName`；費用改名後撞到同名費用時合併，結果留在保留那筆的位置。
+  - `removeCampaign`：`name` 是要移除的開團。
+  - `applyPaymentMethodFlags`：依 `paymentMethodFlags` 正規化折抵、補款與對帳狀態。
+- **`fee-entry-editing`**：依 `action` 對費用做一次操作，用不到的欄位為 `null`。`combine` 把 `mergedEntry` 併入 `entry`，兩筆的金額以 `bases` 的國外刷卡支付金額與收款金額計算；`replaceWithPercentage` 以 `percentage` (4.56 代表 4.56%) 換掉 `entry` 的數值，不夾限；`clampToValidRange` 把 `entry` 夾在有效範圍，這三種的結果是 `entry`。`roundAmount` 把 `amount` 依 `rounding` 取整，結果是 `amount`。
 - **`quote-pricing`**：外幣金額直接除以匯率，不可以先算匯率倒數再相乘；國外刷卡支付金額是商品與當地運費先相加再除一次，費用以它計算。兩種寫法的差別只有 1e-36，但尾數捨去的費用會差 1 元。`base` 是匯率表的基準幣別，`rates` 是 1 元基準幣別可換多少各幣別；基準是來源幣別時改為乘上新台幣匯率。小計用相加後換算的金額，成本拆解的商品與當地運費各自換算。
 - **費用的取整** (所有含費用的主題)：會取整的費用先捨入到小數 10 位再取整，`unrounded` 照原值；換算除不盡時才不會少 1 元。
 - **`decimal-arithmetic`**：`roundPercentage` 的輸入與結果都是百分比 (`3.666` 代表 3.666%)，`roundAmount` 依 `rounding` 取整。
@@ -76,7 +93,8 @@
 
 ### 名稱與排序
 
-- 名稱只用英數與空白，同一個案例內沒有只差大小寫的名稱，排序才不會隨裝置語系改變。
+- 名稱 (含對帳狀態) 只用英數與半形空格，同一個案例內沒有只差大小寫的名稱，排序才不會隨裝置語系改變。
+- 備註 (`notes`) 另可含全形空白 (U+3000)，案例才涵蓋去頭尾空白的字元；編號、照片與時區只用 ASCII。
 - 名稱依數字自然排序：`Item 2` 在 `Item 10` 之前。
 - 客戶列、類別與開團毛利排行的金額相同時依名稱排列，開團名稱也相同時依編號；訂單日期相同時依編號。編號以 UTF-8 位元組比較。
 
@@ -105,10 +123,16 @@ mobilebuildmcp simulator test \
   --json '{"testRunnerEnv":{"BL_RECORD_PARITY_FIXTURES":"1"}}'
 ```
 
+Kotlin 端在 `shared/` 執行，Android host 與 iOS 模擬器兩種 target 都會跑：
+
+```bash
+cd shared && ./gradlew :core-model:allTests :domain:allTests
+```
+
 失敗訊息會指出主題、案例與第一個不同的欄位。
 
 ## 修改公式或案例
 
 - **改了 Swift 公式，就在同一個 PR 重錄**，並在 PR 說明列出哪些期望值改變、為什麼。沒有預期的改變表示公式被無意改動。
 - **新增案例**寫在 `apps/ios/BuyLedgerTests/Parity/Subjects/` 對應主題的 `cases`，再重錄。
-- **新增主題**：新增一個 `ParitySubjectProtocol` 的實作，在 `ParityFixtureTests` 加一個測試，並更新上面的表格。
+- **新增主題**：Swift 端新增一個 `ParitySubjectProtocol` 的實作，並在 `ParityFixtureTests` 加一個測試；Kotlin 端在 `ParityFixtures` 的對應表加上它，並在負責的模組寫 `<主題>Parity`。最後更新上面的表格。

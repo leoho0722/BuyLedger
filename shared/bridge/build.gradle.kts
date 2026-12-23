@@ -17,18 +17,21 @@ kotlin {
             // 這個套件的宣告在 Swift 不必寫完整路徑；只有 `:bridge` 設定，其他模組的型別才不會和 App 的型別相撞
             rootPackage = "com.leoho.buyledger.shared.bridge"
 
-            // 不對 Swift 公開的套件，兩種產生方式要設定相同
+            // 不對 Swift 公開的套件與模組，兩種產生方式要設定相同
             val hiddenLibraries = listOf(libs.koin.core, libs.bignum)
+            val hiddenModules = listOf(projects.domain)
 
             // Xcode 建置 App 時使用
             xcodeIntegration {
                 hiddenLibraries.forEach { configure(it, SwiftExportVisibility.HIDDEN) }
+                hiddenModules.forEach { configure(it, SwiftExportVisibility.HIDDEN) }
             }
 
             // 不經 Xcode 產生 Swift 介面，供 `checkSwiftInterface` 讀取
             swiftPackageIntegration {
                 outputDirectory = layout.buildDirectory.dir("SwiftPackage")
                 hiddenLibraries.forEach { configure(it, SwiftExportVisibility.HIDDEN) }
+                hiddenModules.forEach { configure(it, SwiftExportVisibility.HIDDEN) }
             }
         }
     }
@@ -45,6 +48,7 @@ kotlin {
         }
         commonMain.dependencies {
             implementation(projects.coreModel)
+            implementation(projects.domain)
             implementation(libs.koin.core)
         }
         getByName("androidHostTest").dependencies {

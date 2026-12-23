@@ -517,6 +517,14 @@ private extension InsightsStatsParity {
                 ]
             ),
             april(
+                "campaigns with the same name follow the identifier",
+                [inCampaign("a", "Spring", charged: 500)],
+                campaigns: [
+                    ParityCampaign(id: "2", name: "Spring"),
+                    ParityCampaign(id: "1", name: "Spring"),
+                ]
+            ),
+            april(
                 "every campaign at a loss",
                 [
                     inCampaign(

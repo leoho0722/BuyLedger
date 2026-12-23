@@ -12,6 +12,21 @@
 - **Kotlin、Gradle 與 AGP 版本釘在 `gradle/libs.versions.toml` 與 wrapper，三者要一起升**：Kotlin 每個版本只支援特定範圍的 Gradle 與 AGP。
   - Swift Export 還是 Beta，Kotlin 的修補版也可能改變產生的 Swift 介面與執行行為，所以升級另開 PR，照 [`README.md`](README.md#升級-kotlin) 的步驟重跑互通測試。
 
+## 公式 (`:domain`)
+
+Swift 與 Kotlin 的公式並存期間，兩邊的結果要逐位相同。
+
+- **改公式時兩邊一起改**：改了 Swift 公式就在同一個 PR 重錄 `fixtures/parity/`，並讓 Kotlin 的對照測試通過；公式要改成什麼由使用者決定。
+  - 新的公式主題要加進 `build-logic` 的 `ParityFixtures`，負責的模組要套用 `buyledger.parity-fixtures` 並寫 `<主題>Parity`。沒有套用外掛時檢查與編譯都會通過，那份對照檔就沒有人驗證。
+- **除法與捨入只經 `LedgerDecimal`**，不用 `/`、`divide`，也不自己建立 `DecimalMode`：`BigDecimal` 會記住 `DecimalMode`，之後的加法與乘法也會跟著捨入。
+  - 除法的結果還要再捨入時用 `quotient`，不用 `ratio`：先捨入到小數 10 位再捨入一次，剛好一半的值會多進一位。
+  - `quotient` 與外幣換算的結果有 50 位有效數字，交給 Swift 或寫進資料庫之前要先捨入：`CanonicalDecimal` 超過 38 位時寫得出來、讀不回來。
+  - `Double` 只用於進度條與走勢圖的比例，不參與金額計算。
+- **去掉頭尾空白用 `trimmedWhitespace()`**，不用 `trim()`：兩者包含的字元不同，去掉的空白會和 Swift 不一樣。
+- **比對與分組名稱用 `nameKey`**，不直接用 `==`：同一個字可能有兩種 Unicode 寫法，Swift 視為相同，Kotlin 的 `==` 視為不同。編號不用。
+- **名稱排序由參數傳入的 `NameCollator` 決定**，排序結果相同時最後以 `compareCodePoints` 決定先後，順序才不會隨資料的排列改變。
+- **現在的時間與時區以參數傳入** (`Instant` 與 `LedgerCalendar`)，不讀取系統的時鐘 (`Clock.System`) 與時區 (`TimeZoneContext.System.currentTimeZone()`)。
+
 ## 對 Swift 公開的介面
 
 - **只有 `:bridge` 決定 Swift 看得到什麼**：它的公開宣告，加上這些宣告提到的其他模組型別。
@@ -73,4 +88,6 @@
 ## 測試
 
 - 兩個平台都要成立的行為寫在 `commonTest`；Koin 的 `verify()` 只能在 JVM 執行，放 `androidHostTest`。
+- **讀取對照檔的模組套用 `buyledger.parity-fixtures` 外掛**，載入與比對的程式共用 `parity-support/`，不在模組裡另寫一份。
+  - Android host 沒有 Apple 的名稱排序，對照測試改用只支援英數名稱的 `NaturalAsciiCollator`，正式程式不可使用它。
 - 測試命名與結構比照 iOS：`方法_情境_預期結果`，本體分 Given / When / Then。

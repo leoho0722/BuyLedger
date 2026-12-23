@@ -1,0 +1,1310 @@
+{
+  "cases" : [
+    {
+      "expected" : {
+        "amount" : null,
+        "entry" : {
+          "calculation" : "rate",
+          "name" : "Fee",
+          "origin" : "orderSource",
+          "rateBase" : "chargedAmount",
+          "rounding" : "unrounded",
+          "value" : "0.05"
+        }
+      },
+      "input" : {
+        "action" : "combine",
+        "amount" : null,
+        "bases" : {
+          "chargedAmount" : "2000",
+          "foreignCardPayment" : "1140"
+        },
+        "entry" : {
+          "calculation" : "rate",
+          "name" : "Fee",
+          "origin" : "orderSource",
+          "rateBase" : "chargedAmount",
+          "rounding" : "unrounded",
+          "value" : "0.02"
+        },
+        "mergedEntry" : {
+          "calculation" : "rate",
+          "name" : "Fee",
+          "origin" : "paymentMethod",
+          "rateBase" : "chargedAmount",
+          "rounding" : "unrounded",
+          "value" : "0.03"
+        },
+        "percentage" : null,
+        "rounding" : null
+      },
+      "name" : "combine rates with the same rule add"
+    },
+    {
+      "expected" : {
+        "amount" : null,
+        "entry" : {
+          "calculation" : "fixedAmount",
+          "name" : "Fee",
+          "origin" : "other",
+          "rateBase" : "chargedAmount",
+          "rounding" : "unrounded",
+          "value" : "75.5"
+        }
+      },
+      "input" : {
+        "action" : "combine",
+        "amount" : null,
+        "bases" : {
+          "chargedAmount" : "2000",
+          "foreignCardPayment" : "1140"
+        },
+        "entry" : {
+          "calculation" : "fixedAmount",
+          "name" : "Fee",
+          "origin" : "other",
+          "rateBase" : "chargedAmount",
+          "rounding" : "unrounded",
+          "value" : "30.5"
+        },
+        "mergedEntry" : {
+          "calculation" : "fixedAmount",
+          "name" : "Fee",
+          "origin" : "other",
+          "rateBase" : "chargedAmount",
+          "rounding" : "unrounded",
+          "value" : "45"
+        },
+        "percentage" : null,
+        "rounding" : null
+      },
+      "name" : "combine fixed amounts add"
+    },
+    {
+      "expected" : {
+        "amount" : null,
+        "entry" : {
+          "calculation" : "fixedAmount",
+          "name" : "Fee",
+          "origin" : "other",
+          "rateBase" : "chargedAmount",
+          "rounding" : "unrounded",
+          "value" : "75"
+        }
+      },
+      "input" : {
+        "action" : "combine",
+        "amount" : null,
+        "bases" : {
+          "chargedAmount" : "2000",
+          "foreignCardPayment" : "1140"
+        },
+        "entry" : {
+          "calculation" : "fixedAmount",
+          "name" : "Fee",
+          "origin" : "other",
+          "rateBase" : "chargedAmount",
+          "rounding" : "unrounded",
+          "value" : "30"
+        },
+        "mergedEntry" : {
+          "calculation" : "fixedAmount",
+          "name" : "Fee",
+          "origin" : "other",
+          "rateBase" : "foreignCardPayment",
+          "rounding" : "unrounded",
+          "value" : "45"
+        },
+        "percentage" : null,
+        "rounding" : null
+      },
+      "name" : "combine fixed amounts with different bases still add"
+    },
+    {
+      "expected" : {
+        "amount" : null,
+        "entry" : {
+          "calculation" : "rate",
+          "name" : "Fee",
+          "origin" : "other",
+          "rateBase" : "chargedAmount",
+          "rounding" : "unrounded",
+          "value" : "1.3"
+        }
+      },
+      "input" : {
+        "action" : "combine",
+        "amount" : null,
+        "bases" : {
+          "chargedAmount" : "2000",
+          "foreignCardPayment" : "1140"
+        },
+        "entry" : {
+          "calculation" : "rate",
+          "name" : "Fee",
+          "origin" : "other",
+          "rateBase" : "chargedAmount",
+          "rounding" : "unrounded",
+          "value" : "0.7"
+        },
+        "mergedEntry" : {
+          "calculation" : "rate",
+          "name" : "Fee",
+          "origin" : "other",
+          "rateBase" : "chargedAmount",
+          "rounding" : "unrounded",
+          "value" : "0.6"
+        },
+        "percentage" : null,
+        "rounding" : null
+      },
+      "name" : "combine rates above one are not clamped"
+    },
+    {
+      "expected" : {
+        "amount" : null,
+        "entry" : {
+          "calculation" : "fixedAmount",
+          "name" : "Fee",
+          "origin" : "other",
+          "rateBase" : "chargedAmount",
+          "rounding" : "unrounded",
+          "value" : "134.2"
+        }
+      },
+      "input" : {
+        "action" : "combine",
+        "amount" : null,
+        "bases" : {
+          "chargedAmount" : "2000",
+          "foreignCardPayment" : "1140"
+        },
+        "entry" : {
+          "calculation" : "rate",
+          "name" : "Fee",
+          "origin" : "other",
+          "rateBase" : "chargedAmount",
+          "rounding" : "unrounded",
+          "value" : "0.05"
+        },
+        "mergedEntry" : {
+          "calculation" : "rate",
+          "name" : "Fee",
+          "origin" : "other",
+          "rateBase" : "foreignCardPayment",
+          "rounding" : "unrounded",
+          "value" : "0.03"
+        },
+        "percentage" : null,
+        "rounding" : null
+      },
+      "name" : "combine rates with different bases become a fixed amount"
+    },
+    {
+      "expected" : {
+        "amount" : null,
+        "entry" : {
+          "calculation" : "fixedAmount",
+          "name" : "Fee",
+          "origin" : "other",
+          "rateBase" : "chargedAmount",
+          "rounding" : "unrounded",
+          "value" : "107"
+        }
+      },
+      "input" : {
+        "action" : "combine",
+        "amount" : null,
+        "bases" : {
+          "chargedAmount" : "2000",
+          "foreignCardPayment" : "1140"
+        },
+        "entry" : {
+          "calculation" : "rate",
+          "name" : "Fee",
+          "origin" : "other",
+          "rateBase" : "chargedAmount",
+          "rounding" : "roundUp",
+          "value" : "0.0333"
+        },
+        "mergedEntry" : {
+          "calculation" : "rate",
+          "name" : "Fee",
+          "origin" : "other",
+          "rateBase" : "chargedAmount",
+          "rounding" : "unrounded",
+          "value" : "0.02"
+        },
+        "percentage" : null,
+        "rounding" : null
+      },
+      "name" : "combine when the kept fee rounds becomes a fixed amount"
+    },
+    {
+      "expected" : {
+        "amount" : null,
+        "entry" : {
+          "calculation" : "fixedAmount",
+          "name" : "Fee",
+          "origin" : "other",
+          "rateBase" : "chargedAmount",
+          "rounding" : "unrounded",
+          "value" : "110.6"
+        }
+      },
+      "input" : {
+        "action" : "combine",
+        "amount" : null,
+        "bases" : {
+          "chargedAmount" : "2000",
+          "foreignCardPayment" : "1140"
+        },
+        "entry" : {
+          "calculation" : "rate",
+          "name" : "Fee",
+          "origin" : "other",
+          "rateBase" : "chargedAmount",
+          "rounding" : "unrounded",
+          "value" : "0.0333"
+        },
+        "mergedEntry" : {
+          "calculation" : "rate",
+          "name" : "Fee",
+          "origin" : "other",
+          "rateBase" : "chargedAmount",
+          "rounding" : "roundDown",
+          "value" : "0.0222"
+        },
+        "percentage" : null,
+        "rounding" : null
+      },
+      "name" : "combine when the merged fee rounds becomes a fixed amount"
+    },
+    {
+      "expected" : {
+        "amount" : null,
+        "entry" : {
+          "calculation" : "fixedAmount",
+          "name" : "Fee",
+          "origin" : "other",
+          "rateBase" : "chargedAmount",
+          "rounding" : "unrounded",
+          "value" : "111"
+        }
+      },
+      "input" : {
+        "action" : "combine",
+        "amount" : null,
+        "bases" : {
+          "chargedAmount" : "2000",
+          "foreignCardPayment" : "1140"
+        },
+        "entry" : {
+          "calculation" : "rate",
+          "name" : "Fee",
+          "origin" : "other",
+          "rateBase" : "chargedAmount",
+          "rounding" : "roundHalfUp",
+          "value" : "0.0333"
+        },
+        "mergedEntry" : {
+          "calculation" : "rate",
+          "name" : "Fee",
+          "origin" : "other",
+          "rateBase" : "chargedAmount",
+          "rounding" : "roundHalfUp",
+          "value" : "0.0222"
+        },
+        "percentage" : null,
+        "rounding" : null
+      },
+      "name" : "combine when both fees round becomes a fixed amount"
+    },
+    {
+      "expected" : {
+        "amount" : null,
+        "entry" : {
+          "calculation" : "fixedAmount",
+          "name" : "Fee",
+          "origin" : "other",
+          "rateBase" : "chargedAmount",
+          "rounding" : "unrounded",
+          "value" : "51"
+        }
+      },
+      "input" : {
+        "action" : "combine",
+        "amount" : null,
+        "bases" : {
+          "chargedAmount" : "2000",
+          "foreignCardPayment" : "1140"
+        },
+        "entry" : {
+          "calculation" : "fixedAmount",
+          "name" : "Fee",
+          "origin" : "other",
+          "rateBase" : "chargedAmount",
+          "rounding" : "roundUp",
+          "value" : "30.4"
+        },
+        "mergedEntry" : {
+          "calculation" : "fixedAmount",
+          "name" : "Fee",
+          "origin" : "other",
+          "rateBase" : "chargedAmount",
+          "rounding" : "unrounded",
+          "value" : "20"
+        },
+        "percentage" : null,
+        "rounding" : null
+      },
+      "name" : "combine fixed amounts when one rounds becomes a fixed amount"
+    },
+    {
+      "expected" : {
+        "amount" : null,
+        "entry" : {
+          "calculation" : "fixedAmount",
+          "name" : "Fee",
+          "origin" : "other",
+          "rateBase" : "chargedAmount",
+          "rounding" : "unrounded",
+          "value" : "130"
+        }
+      },
+      "input" : {
+        "action" : "combine",
+        "amount" : null,
+        "bases" : {
+          "chargedAmount" : "2000",
+          "foreignCardPayment" : "1140"
+        },
+        "entry" : {
+          "calculation" : "fixedAmount",
+          "name" : "Fee",
+          "origin" : "other",
+          "rateBase" : "chargedAmount",
+          "rounding" : "unrounded",
+          "value" : "30"
+        },
+        "mergedEntry" : {
+          "calculation" : "rate",
+          "name" : "Fee",
+          "origin" : "other",
+          "rateBase" : "chargedAmount",
+          "rounding" : "unrounded",
+          "value" : "0.05"
+        },
+        "percentage" : null,
+        "rounding" : null
+      },
+      "name" : "combine a fixed amount with a rate becomes a fixed amount"
+    },
+    {
+      "expected" : {
+        "amount" : null,
+        "entry" : {
+          "calculation" : "fixedAmount",
+          "name" : "Fee",
+          "origin" : "other",
+          "rateBase" : "foreignCardPayment",
+          "rounding" : "unrounded",
+          "value" : "87"
+        }
+      },
+      "input" : {
+        "action" : "combine",
+        "amount" : null,
+        "bases" : {
+          "chargedAmount" : "2000",
+          "foreignCardPayment" : "1140"
+        },
+        "entry" : {
+          "calculation" : "rate",
+          "name" : "Fee",
+          "origin" : "other",
+          "rateBase" : "foreignCardPayment",
+          "rounding" : "unrounded",
+          "value" : "0.05"
+        },
+        "mergedEntry" : {
+          "calculation" : "fixedAmount",
+          "name" : "Fee",
+          "origin" : "other",
+          "rateBase" : "chargedAmount",
+          "rounding" : "unrounded",
+          "value" : "30"
+        },
+        "percentage" : null,
+        "rounding" : null
+      },
+      "name" : "combine a rate with a fixed amount keeps the rate base"
+    },
+    {
+      "expected" : {
+        "amount" : null,
+        "entry" : {
+          "calculation" : "rate",
+          "name" : "Fee",
+          "origin" : "paymentMethod",
+          "rateBase" : "foreignCardPayment",
+          "rounding" : "roundUp",
+          "value" : "0.0457"
+        }
+      },
+      "input" : {
+        "action" : "replaceWithPercentage",
+        "amount" : null,
+        "bases" : null,
+        "entry" : {
+          "calculation" : "rate",
+          "name" : "Fee",
+          "origin" : "paymentMethod",
+          "rateBase" : "foreignCardPayment",
+          "rounding" : "roundUp",
+          "value" : "0.05"
+        },
+        "mergedEntry" : null,
+        "percentage" : "4.565",
+        "rounding" : null
+      },
+      "name" : "replace with percentage 4.565"
+    },
+    {
+      "expected" : {
+        "amount" : null,
+        "entry" : {
+          "calculation" : "rate",
+          "name" : "Fee",
+          "origin" : "paymentMethod",
+          "rateBase" : "foreignCardPayment",
+          "rounding" : "roundUp",
+          "value" : "-0.0457"
+        }
+      },
+      "input" : {
+        "action" : "replaceWithPercentage",
+        "amount" : null,
+        "bases" : null,
+        "entry" : {
+          "calculation" : "rate",
+          "name" : "Fee",
+          "origin" : "paymentMethod",
+          "rateBase" : "foreignCardPayment",
+          "rounding" : "roundUp",
+          "value" : "0.05"
+        },
+        "mergedEntry" : null,
+        "percentage" : "-4.565",
+        "rounding" : null
+      },
+      "name" : "replace with percentage -4.565"
+    },
+    {
+      "expected" : {
+        "amount" : null,
+        "entry" : {
+          "calculation" : "rate",
+          "name" : "Fee",
+          "origin" : "paymentMethod",
+          "rateBase" : "foreignCardPayment",
+          "rounding" : "roundUp",
+          "value" : "0.0456"
+        }
+      },
+      "input" : {
+        "action" : "replaceWithPercentage",
+        "amount" : null,
+        "bases" : null,
+        "entry" : {
+          "calculation" : "rate",
+          "name" : "Fee",
+          "origin" : "paymentMethod",
+          "rateBase" : "foreignCardPayment",
+          "rounding" : "roundUp",
+          "value" : "0.05"
+        },
+        "mergedEntry" : null,
+        "percentage" : "4.564",
+        "rounding" : null
+      },
+      "name" : "replace with percentage 4.564"
+    },
+    {
+      "expected" : {
+        "amount" : null,
+        "entry" : {
+          "calculation" : "rate",
+          "name" : "Fee",
+          "origin" : "paymentMethod",
+          "rateBase" : "foreignCardPayment",
+          "rounding" : "roundUp",
+          "value" : "0.0456"
+        }
+      },
+      "input" : {
+        "action" : "replaceWithPercentage",
+        "amount" : null,
+        "bases" : null,
+        "entry" : {
+          "calculation" : "rate",
+          "name" : "Fee",
+          "origin" : "paymentMethod",
+          "rateBase" : "foreignCardPayment",
+          "rounding" : "roundUp",
+          "value" : "0.05"
+        },
+        "mergedEntry" : null,
+        "percentage" : "4.56",
+        "rounding" : null
+      },
+      "name" : "replace with percentage 4.56"
+    },
+    {
+      "expected" : {
+        "amount" : null,
+        "entry" : {
+          "calculation" : "rate",
+          "name" : "Fee",
+          "origin" : "paymentMethod",
+          "rateBase" : "foreignCardPayment",
+          "rounding" : "roundUp",
+          "value" : "0.0367"
+        }
+      },
+      "input" : {
+        "action" : "replaceWithPercentage",
+        "amount" : null,
+        "bases" : null,
+        "entry" : {
+          "calculation" : "rate",
+          "name" : "Fee",
+          "origin" : "paymentMethod",
+          "rateBase" : "foreignCardPayment",
+          "rounding" : "roundUp",
+          "value" : "0.05"
+        },
+        "mergedEntry" : null,
+        "percentage" : "3.666",
+        "rounding" : null
+      },
+      "name" : "replace with percentage 3.666"
+    },
+    {
+      "expected" : {
+        "amount" : null,
+        "entry" : {
+          "calculation" : "rate",
+          "name" : "Fee",
+          "origin" : "paymentMethod",
+          "rateBase" : "foreignCardPayment",
+          "rounding" : "roundUp",
+          "value" : "0.0001"
+        }
+      },
+      "input" : {
+        "action" : "replaceWithPercentage",
+        "amount" : null,
+        "bases" : null,
+        "entry" : {
+          "calculation" : "rate",
+          "name" : "Fee",
+          "origin" : "paymentMethod",
+          "rateBase" : "foreignCardPayment",
+          "rounding" : "roundUp",
+          "value" : "0.05"
+        },
+        "mergedEntry" : null,
+        "percentage" : "0.005",
+        "rounding" : null
+      },
+      "name" : "replace with percentage 0.005"
+    },
+    {
+      "expected" : {
+        "amount" : null,
+        "entry" : {
+          "calculation" : "rate",
+          "name" : "Fee",
+          "origin" : "paymentMethod",
+          "rateBase" : "foreignCardPayment",
+          "rounding" : "roundUp",
+          "value" : "-0.0001"
+        }
+      },
+      "input" : {
+        "action" : "replaceWithPercentage",
+        "amount" : null,
+        "bases" : null,
+        "entry" : {
+          "calculation" : "rate",
+          "name" : "Fee",
+          "origin" : "paymentMethod",
+          "rateBase" : "foreignCardPayment",
+          "rounding" : "roundUp",
+          "value" : "0.05"
+        },
+        "mergedEntry" : null,
+        "percentage" : "-0.005",
+        "rounding" : null
+      },
+      "name" : "replace with percentage -0.005"
+    },
+    {
+      "expected" : {
+        "amount" : null,
+        "entry" : {
+          "calculation" : "rate",
+          "name" : "Fee",
+          "origin" : "paymentMethod",
+          "rateBase" : "foreignCardPayment",
+          "rounding" : "roundUp",
+          "value" : "1.0001"
+        }
+      },
+      "input" : {
+        "action" : "replaceWithPercentage",
+        "amount" : null,
+        "bases" : null,
+        "entry" : {
+          "calculation" : "rate",
+          "name" : "Fee",
+          "origin" : "paymentMethod",
+          "rateBase" : "foreignCardPayment",
+          "rounding" : "roundUp",
+          "value" : "0.05"
+        },
+        "mergedEntry" : null,
+        "percentage" : "100.005",
+        "rounding" : null
+      },
+      "name" : "replace with percentage 100.005"
+    },
+    {
+      "expected" : {
+        "amount" : null,
+        "entry" : {
+          "calculation" : "rate",
+          "name" : "Fee",
+          "origin" : "orderSource",
+          "rateBase" : "foreignCardPayment",
+          "rounding" : "roundHalfUp",
+          "value" : "0"
+        }
+      },
+      "input" : {
+        "action" : "clampToValidRange",
+        "amount" : null,
+        "bases" : null,
+        "entry" : {
+          "calculation" : "rate",
+          "name" : "Fee",
+          "origin" : "orderSource",
+          "rateBase" : "foreignCardPayment",
+          "rounding" : "roundHalfUp",
+          "value" : "-0.1"
+        },
+        "mergedEntry" : null,
+        "percentage" : null,
+        "rounding" : null
+      },
+      "name" : "clamp rate -0.1"
+    },
+    {
+      "expected" : {
+        "amount" : null,
+        "entry" : {
+          "calculation" : "rate",
+          "name" : "Fee",
+          "origin" : "orderSource",
+          "rateBase" : "foreignCardPayment",
+          "rounding" : "roundHalfUp",
+          "value" : "0"
+        }
+      },
+      "input" : {
+        "action" : "clampToValidRange",
+        "amount" : null,
+        "bases" : null,
+        "entry" : {
+          "calculation" : "rate",
+          "name" : "Fee",
+          "origin" : "orderSource",
+          "rateBase" : "foreignCardPayment",
+          "rounding" : "roundHalfUp",
+          "value" : "0"
+        },
+        "mergedEntry" : null,
+        "percentage" : null,
+        "rounding" : null
+      },
+      "name" : "clamp rate 0"
+    },
+    {
+      "expected" : {
+        "amount" : null,
+        "entry" : {
+          "calculation" : "rate",
+          "name" : "Fee",
+          "origin" : "orderSource",
+          "rateBase" : "foreignCardPayment",
+          "rounding" : "roundHalfUp",
+          "value" : "0.5"
+        }
+      },
+      "input" : {
+        "action" : "clampToValidRange",
+        "amount" : null,
+        "bases" : null,
+        "entry" : {
+          "calculation" : "rate",
+          "name" : "Fee",
+          "origin" : "orderSource",
+          "rateBase" : "foreignCardPayment",
+          "rounding" : "roundHalfUp",
+          "value" : "0.5"
+        },
+        "mergedEntry" : null,
+        "percentage" : null,
+        "rounding" : null
+      },
+      "name" : "clamp rate 0.5"
+    },
+    {
+      "expected" : {
+        "amount" : null,
+        "entry" : {
+          "calculation" : "rate",
+          "name" : "Fee",
+          "origin" : "orderSource",
+          "rateBase" : "foreignCardPayment",
+          "rounding" : "roundHalfUp",
+          "value" : "1"
+        }
+      },
+      "input" : {
+        "action" : "clampToValidRange",
+        "amount" : null,
+        "bases" : null,
+        "entry" : {
+          "calculation" : "rate",
+          "name" : "Fee",
+          "origin" : "orderSource",
+          "rateBase" : "foreignCardPayment",
+          "rounding" : "roundHalfUp",
+          "value" : "1"
+        },
+        "mergedEntry" : null,
+        "percentage" : null,
+        "rounding" : null
+      },
+      "name" : "clamp rate 1"
+    },
+    {
+      "expected" : {
+        "amount" : null,
+        "entry" : {
+          "calculation" : "rate",
+          "name" : "Fee",
+          "origin" : "orderSource",
+          "rateBase" : "foreignCardPayment",
+          "rounding" : "roundHalfUp",
+          "value" : "1"
+        }
+      },
+      "input" : {
+        "action" : "clampToValidRange",
+        "amount" : null,
+        "bases" : null,
+        "entry" : {
+          "calculation" : "rate",
+          "name" : "Fee",
+          "origin" : "orderSource",
+          "rateBase" : "foreignCardPayment",
+          "rounding" : "roundHalfUp",
+          "value" : "1.2"
+        },
+        "mergedEntry" : null,
+        "percentage" : null,
+        "rounding" : null
+      },
+      "name" : "clamp rate 1.2"
+    },
+    {
+      "expected" : {
+        "amount" : null,
+        "entry" : {
+          "calculation" : "fixedAmount",
+          "name" : "Fee",
+          "origin" : "orderSource",
+          "rateBase" : "foreignCardPayment",
+          "rounding" : "roundHalfUp",
+          "value" : "0"
+        }
+      },
+      "input" : {
+        "action" : "clampToValidRange",
+        "amount" : null,
+        "bases" : null,
+        "entry" : {
+          "calculation" : "fixedAmount",
+          "name" : "Fee",
+          "origin" : "orderSource",
+          "rateBase" : "foreignCardPayment",
+          "rounding" : "roundHalfUp",
+          "value" : "-5"
+        },
+        "mergedEntry" : null,
+        "percentage" : null,
+        "rounding" : null
+      },
+      "name" : "clamp fixedAmount -5"
+    },
+    {
+      "expected" : {
+        "amount" : null,
+        "entry" : {
+          "calculation" : "fixedAmount",
+          "name" : "Fee",
+          "origin" : "orderSource",
+          "rateBase" : "foreignCardPayment",
+          "rounding" : "roundHalfUp",
+          "value" : "0"
+        }
+      },
+      "input" : {
+        "action" : "clampToValidRange",
+        "amount" : null,
+        "bases" : null,
+        "entry" : {
+          "calculation" : "fixedAmount",
+          "name" : "Fee",
+          "origin" : "orderSource",
+          "rateBase" : "foreignCardPayment",
+          "rounding" : "roundHalfUp",
+          "value" : "0"
+        },
+        "mergedEntry" : null,
+        "percentage" : null,
+        "rounding" : null
+      },
+      "name" : "clamp fixedAmount 0"
+    },
+    {
+      "expected" : {
+        "amount" : null,
+        "entry" : {
+          "calculation" : "fixedAmount",
+          "name" : "Fee",
+          "origin" : "orderSource",
+          "rateBase" : "foreignCardPayment",
+          "rounding" : "roundHalfUp",
+          "value" : "5"
+        }
+      },
+      "input" : {
+        "action" : "clampToValidRange",
+        "amount" : null,
+        "bases" : null,
+        "entry" : {
+          "calculation" : "fixedAmount",
+          "name" : "Fee",
+          "origin" : "orderSource",
+          "rateBase" : "foreignCardPayment",
+          "rounding" : "roundHalfUp",
+          "value" : "5"
+        },
+        "mergedEntry" : null,
+        "percentage" : null,
+        "rounding" : null
+      },
+      "name" : "clamp fixedAmount 5"
+    },
+    {
+      "expected" : {
+        "amount" : "-12.5",
+        "entry" : null
+      },
+      "input" : {
+        "action" : "roundAmount",
+        "amount" : "-12.5",
+        "bases" : null,
+        "entry" : null,
+        "mergedEntry" : null,
+        "percentage" : null,
+        "rounding" : "unrounded"
+      },
+      "name" : "roundAmount -12.5 unrounded"
+    },
+    {
+      "expected" : {
+        "amount" : "-12",
+        "entry" : null
+      },
+      "input" : {
+        "action" : "roundAmount",
+        "amount" : "-12.5",
+        "bases" : null,
+        "entry" : null,
+        "mergedEntry" : null,
+        "percentage" : null,
+        "rounding" : "roundUp"
+      },
+      "name" : "roundAmount -12.5 roundUp"
+    },
+    {
+      "expected" : {
+        "amount" : "-13",
+        "entry" : null
+      },
+      "input" : {
+        "action" : "roundAmount",
+        "amount" : "-12.5",
+        "bases" : null,
+        "entry" : null,
+        "mergedEntry" : null,
+        "percentage" : null,
+        "rounding" : "roundHalfUp"
+      },
+      "name" : "roundAmount -12.5 roundHalfUp"
+    },
+    {
+      "expected" : {
+        "amount" : "-13",
+        "entry" : null
+      },
+      "input" : {
+        "action" : "roundAmount",
+        "amount" : "-12.5",
+        "bases" : null,
+        "entry" : null,
+        "mergedEntry" : null,
+        "percentage" : null,
+        "rounding" : "roundDown"
+      },
+      "name" : "roundAmount -12.5 roundDown"
+    },
+    {
+      "expected" : {
+        "amount" : "-12.4",
+        "entry" : null
+      },
+      "input" : {
+        "action" : "roundAmount",
+        "amount" : "-12.4",
+        "bases" : null,
+        "entry" : null,
+        "mergedEntry" : null,
+        "percentage" : null,
+        "rounding" : "unrounded"
+      },
+      "name" : "roundAmount -12.4 unrounded"
+    },
+    {
+      "expected" : {
+        "amount" : "-12",
+        "entry" : null
+      },
+      "input" : {
+        "action" : "roundAmount",
+        "amount" : "-12.4",
+        "bases" : null,
+        "entry" : null,
+        "mergedEntry" : null,
+        "percentage" : null,
+        "rounding" : "roundUp"
+      },
+      "name" : "roundAmount -12.4 roundUp"
+    },
+    {
+      "expected" : {
+        "amount" : "-12",
+        "entry" : null
+      },
+      "input" : {
+        "action" : "roundAmount",
+        "amount" : "-12.4",
+        "bases" : null,
+        "entry" : null,
+        "mergedEntry" : null,
+        "percentage" : null,
+        "rounding" : "roundHalfUp"
+      },
+      "name" : "roundAmount -12.4 roundHalfUp"
+    },
+    {
+      "expected" : {
+        "amount" : "-13",
+        "entry" : null
+      },
+      "input" : {
+        "action" : "roundAmount",
+        "amount" : "-12.4",
+        "bases" : null,
+        "entry" : null,
+        "mergedEntry" : null,
+        "percentage" : null,
+        "rounding" : "roundDown"
+      },
+      "name" : "roundAmount -12.4 roundDown"
+    },
+    {
+      "expected" : {
+        "amount" : "-12.6",
+        "entry" : null
+      },
+      "input" : {
+        "action" : "roundAmount",
+        "amount" : "-12.6",
+        "bases" : null,
+        "entry" : null,
+        "mergedEntry" : null,
+        "percentage" : null,
+        "rounding" : "unrounded"
+      },
+      "name" : "roundAmount -12.6 unrounded"
+    },
+    {
+      "expected" : {
+        "amount" : "-12",
+        "entry" : null
+      },
+      "input" : {
+        "action" : "roundAmount",
+        "amount" : "-12.6",
+        "bases" : null,
+        "entry" : null,
+        "mergedEntry" : null,
+        "percentage" : null,
+        "rounding" : "roundUp"
+      },
+      "name" : "roundAmount -12.6 roundUp"
+    },
+    {
+      "expected" : {
+        "amount" : "-13",
+        "entry" : null
+      },
+      "input" : {
+        "action" : "roundAmount",
+        "amount" : "-12.6",
+        "bases" : null,
+        "entry" : null,
+        "mergedEntry" : null,
+        "percentage" : null,
+        "rounding" : "roundHalfUp"
+      },
+      "name" : "roundAmount -12.6 roundHalfUp"
+    },
+    {
+      "expected" : {
+        "amount" : "-13",
+        "entry" : null
+      },
+      "input" : {
+        "action" : "roundAmount",
+        "amount" : "-12.6",
+        "bases" : null,
+        "entry" : null,
+        "mergedEntry" : null,
+        "percentage" : null,
+        "rounding" : "roundDown"
+      },
+      "name" : "roundAmount -12.6 roundDown"
+    },
+    {
+      "expected" : {
+        "amount" : "12.5",
+        "entry" : null
+      },
+      "input" : {
+        "action" : "roundAmount",
+        "amount" : "12.5",
+        "bases" : null,
+        "entry" : null,
+        "mergedEntry" : null,
+        "percentage" : null,
+        "rounding" : "unrounded"
+      },
+      "name" : "roundAmount 12.5 unrounded"
+    },
+    {
+      "expected" : {
+        "amount" : "13",
+        "entry" : null
+      },
+      "input" : {
+        "action" : "roundAmount",
+        "amount" : "12.5",
+        "bases" : null,
+        "entry" : null,
+        "mergedEntry" : null,
+        "percentage" : null,
+        "rounding" : "roundUp"
+      },
+      "name" : "roundAmount 12.5 roundUp"
+    },
+    {
+      "expected" : {
+        "amount" : "13",
+        "entry" : null
+      },
+      "input" : {
+        "action" : "roundAmount",
+        "amount" : "12.5",
+        "bases" : null,
+        "entry" : null,
+        "mergedEntry" : null,
+        "percentage" : null,
+        "rounding" : "roundHalfUp"
+      },
+      "name" : "roundAmount 12.5 roundHalfUp"
+    },
+    {
+      "expected" : {
+        "amount" : "12",
+        "entry" : null
+      },
+      "input" : {
+        "action" : "roundAmount",
+        "amount" : "12.5",
+        "bases" : null,
+        "entry" : null,
+        "mergedEntry" : null,
+        "percentage" : null,
+        "rounding" : "roundDown"
+      },
+      "name" : "roundAmount 12.5 roundDown"
+    },
+    {
+      "expected" : {
+        "amount" : "12.4",
+        "entry" : null
+      },
+      "input" : {
+        "action" : "roundAmount",
+        "amount" : "12.4",
+        "bases" : null,
+        "entry" : null,
+        "mergedEntry" : null,
+        "percentage" : null,
+        "rounding" : "unrounded"
+      },
+      "name" : "roundAmount 12.4 unrounded"
+    },
+    {
+      "expected" : {
+        "amount" : "13",
+        "entry" : null
+      },
+      "input" : {
+        "action" : "roundAmount",
+        "amount" : "12.4",
+        "bases" : null,
+        "entry" : null,
+        "mergedEntry" : null,
+        "percentage" : null,
+        "rounding" : "roundUp"
+      },
+      "name" : "roundAmount 12.4 roundUp"
+    },
+    {
+      "expected" : {
+        "amount" : "12",
+        "entry" : null
+      },
+      "input" : {
+        "action" : "roundAmount",
+        "amount" : "12.4",
+        "bases" : null,
+        "entry" : null,
+        "mergedEntry" : null,
+        "percentage" : null,
+        "rounding" : "roundHalfUp"
+      },
+      "name" : "roundAmount 12.4 roundHalfUp"
+    },
+    {
+      "expected" : {
+        "amount" : "12",
+        "entry" : null
+      },
+      "input" : {
+        "action" : "roundAmount",
+        "amount" : "12.4",
+        "bases" : null,
+        "entry" : null,
+        "mergedEntry" : null,
+        "percentage" : null,
+        "rounding" : "roundDown"
+      },
+      "name" : "roundAmount 12.4 roundDown"
+    },
+    {
+      "expected" : {
+        "amount" : "0",
+        "entry" : null
+      },
+      "input" : {
+        "action" : "roundAmount",
+        "amount" : "0",
+        "bases" : null,
+        "entry" : null,
+        "mergedEntry" : null,
+        "percentage" : null,
+        "rounding" : "unrounded"
+      },
+      "name" : "roundAmount 0 unrounded"
+    },
+    {
+      "expected" : {
+        "amount" : "0",
+        "entry" : null
+      },
+      "input" : {
+        "action" : "roundAmount",
+        "amount" : "0",
+        "bases" : null,
+        "entry" : null,
+        "mergedEntry" : null,
+        "percentage" : null,
+        "rounding" : "roundUp"
+      },
+      "name" : "roundAmount 0 roundUp"
+    },
+    {
+      "expected" : {
+        "amount" : "0",
+        "entry" : null
+      },
+      "input" : {
+        "action" : "roundAmount",
+        "amount" : "0",
+        "bases" : null,
+        "entry" : null,
+        "mergedEntry" : null,
+        "percentage" : null,
+        "rounding" : "roundHalfUp"
+      },
+      "name" : "roundAmount 0 roundHalfUp"
+    },
+    {
+      "expected" : {
+        "amount" : "0",
+        "entry" : null
+      },
+      "input" : {
+        "action" : "roundAmount",
+        "amount" : "0",
+        "bases" : null,
+        "entry" : null,
+        "mergedEntry" : null,
+        "percentage" : null,
+        "rounding" : "roundDown"
+      },
+      "name" : "roundAmount 0 roundDown"
+    }
+  ],
+  "formatVersion" : 1,
+  "subject" : "fee-entry-editing"
+}

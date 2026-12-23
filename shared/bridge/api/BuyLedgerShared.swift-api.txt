@@ -6,7 +6,6 @@ public typealias SharedEnvironment = ExportedKotlinPackages.com.leoho.buyledger.
 public typealias SharedStartResult = ExportedKotlinPackages.com.leoho.buyledger.shared.bridge.SharedStartResult
 public func initKoin() -> ExportedKotlinPackages.com.leoho.buyledger.shared.bridge.SharedStartResult
 public func makeSharedEnvironment(clockEpochMillis: Swift.Int64?) -> ExportedKotlinPackages.com.leoho.buyledger.shared.bridge.SharedEnvironment
-public func normalizeDecimalString(value: Swift.String) -> Swift.String?
 public func sharedClock() -> any ExportedKotlinPackages.kotlin.time.Clock
 extension ExportedKotlinPackages.com.leoho.buyledger.shared.bridge {
     public enum SharedStartResult: KotlinRuntimeSupport._KotlinBridgeable, Swift.CaseIterable, Swift.LosslessStringConvertible, Swift.RawRepresentable {
@@ -22,7 +21,6 @@ extension ExportedKotlinPackages.com.leoho.buyledger.shared.bridge {
     }
     public static func initKoin() -> ExportedKotlinPackages.com.leoho.buyledger.shared.bridge.SharedStartResult
     public static func makeSharedEnvironment(clockEpochMillis: Swift.Int64?) -> ExportedKotlinPackages.com.leoho.buyledger.shared.bridge.SharedEnvironment
-    public static func normalizeDecimalString(value: Swift.String) -> Swift.String?
     public static func sharedClock() -> any ExportedKotlinPackages.kotlin.time.Clock
 }
 
