@@ -7,7 +7,9 @@ All work of the Kotlin Multiplatform migration SHALL land on the feature branch 
 The branch on which a change starts SHALL depend on the pull request of the previous change:
 
 - When that pull request has merged, the first change of a phase SHALL create its phase branch from the current tip of the feature branch, and a later change of the phase SHALL continue on the phase branch after merging the feature branch into it.
-- When that pull request is still open and its checks have passed, the next change SHALL NOT wait for the merge. It SHALL start on a branch created from the tip of the branch of that pull request: the phase branch of the new phase when the change opens a phase, and a branch named `<phase branch>-<two-digit change number>` otherwise. Its own pull request SHALL also target `features/kmp-3.0.0` and SHALL name the pull request that must merge first. After that pull request has merged, the branch SHALL merge the feature branch again and its checks SHALL pass again before its own pull request merges, unless the file tree of the feature branch is identical to that of the commit from which the branch was created; in that case the checks have already run on the combined content. The independent review of its diff SHALL compare against the tip of the branch from which it was created, so that the previous change is not reviewed twice.
+- When that pull request is still open and its checks have passed, the next change SHALL NOT wait for the merge. It SHALL start on a branch created from the tip of the branch of that pull request: the phase branch of the new phase when the change opens a phase, and a branch named `<phase branch>-<two-digit change number>` otherwise. Its own pull request SHALL also target `features/kmp-3.0.0` and SHALL name the pull request that must merge first. The independent review of its diff SHALL compare against the tip of the branch from which it was created, so that the previous change is not reviewed twice.
+
+A pull request SHALL merge into the feature branch only when merging the current tip of the feature branch into its commit leaves the file tree of that commit unchanged, because its checks have then run on the combined content. When the file tree would change, the branch SHALL first merge the feature branch and its checks SHALL pass again on the new commit. This applies to every pull request of the migration, whether or not it was created from another one.
 
 A phase branch SHALL be deleted after the last change of its phase has merged, and a branch named `<phase branch>-<two-digit change number>` SHALL be deleted after its own pull request has merged.
 
@@ -65,11 +67,12 @@ Implementation, testing and verification of a migration change SHALL proceed wit
 A pull request into `features/kmp-3.0.0` that the agent carrying out the migration opened SHALL be merged by that agent without asking the user once all of the following hold:
 
 - An independent review has covered its complete diff, and every finding accepted as required is fixed. This includes a pull request that only archives a change or merges `main`.
-- The commit to merge is the reviewed commit, or adds to it nothing but fixes for the findings of that review, records, version changes and a merge of the feature branch. Any other change, including how a conflict in that merge was resolved, is reviewed before the pull request merges.
+- The commit to merge is the reviewed commit, or adds to it nothing but fixes for the findings of that review, the task list and `decisions.md` of the change, the output of `spectra archive`, the marketing version and build number, and a merge of the feature branch. A fix that changes code, a spec or a rule is checked once more by a reviewer who did not write it, limited to the difference that the fix makes. Any other change, including how a conflict in that merge was resolved, is reviewed before the pull request merges.
 - Every check of the commit to merge has completed successfully; only a job that the workflow skips by its own condition may be skipped. A commit for which no check has been reported does not meet this condition.
-- Every pull request that its description names as the one to merge first has merged, and the feature branch has been merged again where "Migration work flows through one feature branch and per-phase branches" requires it.
+- Every pull request that its description names as the one to merge first has merged, and merging the current tip of the feature branch into the commit to merge leaves its file tree unchanged, as "Migration work flows through one feature branch and per-phase branches" requires.
+- The feature branch accepts merges. It does not while the release steps of a change have frozen it.
 
-It SHALL be merged with a merge commit and only at the commit for which these conditions were checked. The pull request of a change whose behavior a later change of the same phase completes SHALL stay open until the pull request of that later change meets the conditions as well, and both SHALL then merge in order, so that a fix can still ship from the feature branch in the meantime. Any other pull request SHALL NOT be merged without the user.
+It SHALL be merged with a merge commit and only at the commit for which these conditions were checked. The pull request of a change whose behavior a later change of the same phase completes SHALL stay open until the pull request of that later change meets every condition except that the earlier one has merged. Both SHALL then merge in order, so that a fix can still ship from the feature branch in the meantime. Any other pull request SHALL NOT be merged without the user.
 
 Every decision made on the user's behalf during a change SHALL be recorded in `decisions.md` of that change when it is made, with the item, the decision, the reason, the alternatives that were considered together with whether a better approach exists and why it was not taken, and the evidence that the result works. The final report of the change SHALL point to that file.
 
@@ -85,14 +88,14 @@ Every decision made on the user's behalf during a change SHALL be recorded in `d
 
 #### Scenario: A stacked pull request is ready to merge
 
-- **GIVEN** two pull requests into `features/kmp-3.0.0` meet the conditions, and the later one was created from the tip of the earlier one
-- **WHEN** the earlier one has merged and the file tree of the feature branch is identical to the commit from which the later branch was created
+- **GIVEN** the later of two pull requests into `features/kmp-3.0.0` was created from the tip of the earlier one, and it meets every condition except that the earlier one has merged
+- **WHEN** the earlier one has merged and merging the feature branch into the commit of the later one leaves its file tree unchanged
 - **THEN** the later one is merged at its reviewed and checked commit with a merge commit, without asking the user
 
-#### Scenario: The earlier pull request changed after the later branch was created
+#### Scenario: The feature branch gained content that a pull request does not contain
 
-- **GIVEN** a later branch was created from the tip of an earlier pull request, which then received another fix and merged
-- **WHEN** the later pull request is about to merge
+- **GIVEN** the checks of a pull request have passed, and a fix that its branch does not contain has merged into the feature branch since
+- **WHEN** the pull request is about to merge
 - **THEN** its branch first merges the feature branch, and it merges only after its checks have passed on that new commit
 
 #### Scenario: No check has been reported yet
@@ -103,7 +106,13 @@ Every decision made on the user's behalf during a change SHALL be recorded in `d
 #### Scenario: A change that leaves a behavior incomplete
 
 - **WHEN** the pull request of `06-legacy-store-import` meets the conditions and `07-shadow-dual-write` is not finished
-- **THEN** it stays open, `07-shadow-dual-write` continues on a branch created from it, and both merge in order once both meet the conditions
+- **THEN** it stays open and `07-shadow-dual-write` continues on a branch created from it, and both merge in order once the later one meets every condition except that the earlier one has merged
+
+#### Scenario: A required fix rewrites a rule
+
+- **GIVEN** a review required a change to a spec, and the fix has been committed
+- **WHEN** the pull request meets every other condition
+- **THEN** it merges only after a reviewer who did not write the fix has checked the difference that the fix makes
 
 #### Scenario: A pull request into main is ready to merge
 
