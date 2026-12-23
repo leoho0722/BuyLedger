@@ -17,7 +17,7 @@ Phase 2 的影子期要讓 SwiftData 與共用資料庫同時寫入、定期比�
 
 ## Proposed Solution
 
-- `:data` 模組 (依賴 `:core-model` 與 `:domain`，依 `02` 的模組分層表屬第 2 層)：SQLDelight 2.x，schema 的現行版本寫在 `.sq`，之後的版本以 `.sqm` 遷移檔升級，每個版本提交快照並在建置時驗證；表名與欄位名採 CamelCase；金額欄位為 TEXT 的正規化十進位字串，由紀錄對映轉成 `BigDecimal`；時間為 INTEGER 的 epoch 毫秒；編號與主檔名稱 UNIQUE (比 SwiftData 嚴格)。語法限制在 SQLite 3.32 以前 (Android API 31 至 33 的系統版本)，由 dialect 設定在建置時檢查。
+- `:data` 模組 (依賴 `:core-model` 與 `:domain`，依 `02` 的模組分層表屬第 2 層)：SQLDelight 2.x，schema 的現行版本寫在 `.sq`，之後的版本以 `.sqm` 遷移檔升級，每個版本提交快照並在建置時驗證；表名與欄位名採 CamelCase；金額欄位為 TEXT 的正規化十進位字串，由紀錄對映轉成 `BigDecimal`；時間為 INTEGER 的 epoch 毫秒；編號與主檔名稱 UNIQUE (比 SwiftData 嚴格；開團名稱除外)。語法限制在 SQLite 3.32 以前 (Android API 31 至 33 的系統版本)，由 dialect 設定在建置時檢查。
 - 資料庫連線由 `:data` 的 `DatabaseHandle` 單一擁有，可關閉與重開；開啟分成「只開既有」(檔案不在時不建檔) 與「建立」(只給 `:migration`)。
 - 遷移相關的兩張表：`MigrationMeta` 定為鍵值表 (`key`、`value`)，`06`、`07`、`08`、`13` 用到的鍵在本 change 先列出；`MigrationIssue` 記錄匯入與比對的異常。清空帳本刪除帳本表與匯入完成標記，保留其餘狀態與異常紀錄，入口只開放給 `:migration` (`06`)。
 - 訂單對主檔照 Swift 現況以名稱參照、不設外鍵；訂單的子資料 (商品、費用快照、類別、開團、合併來源、照片) 以外鍵連到訂單並隨訂單刪除。

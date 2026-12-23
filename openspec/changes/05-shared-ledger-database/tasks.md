@@ -49,9 +49,9 @@ KMP 遷移第 5 個 change (Phase 2 第一段)。本 change 不接進 App、不�
   - spectra-exclude: kmp-migration-governance / A required fix rewrites a rule | 開發流程規則，沒有可執行的程式
   - spectra-exclude: kmp-migration-governance / A pull request into main is ready to merge | 開發流程規則，沒有可執行的程式
   - spectra-exclude: kmp-migration-governance / A second recheck still finds required fixes | 開發流程規則，沒有可執行的程式
-- [ ] 6.2 [after: 6.1] (驗收在文件完成後的最終狀態上跑) 主對話跑 `cd shared && ./gradlew check` 與 iOS 的 `ParityFixtureTests`、`LedgerDatasetChecksumTests`、`DatasetSerializationKeysTests`、`TestSuiteIntegrityTests`。驗證：全部 0 失敗且執行數大於 0。
-- [ ] 6.3 [after: 6.2] (審查完成且測試通過的 diff) 審查 (分工見 `01` tasks 開頭)，範圍為本 change 全部 diff，重點是每個 repository 操作與 Swift Service 的分支與回傳內容是否一一對應、照片臨界區的中斷與並行安全、handle 關閉後沒有人仍持有舊連線、序列化鍵表與規格一致。驗證：審查結果與取捨寫進紀錄。
-- [ ] 6.4 [after: 6.3] (審查修正後的最終 diff) 依 root `CLAUDE.md`「文件同步」逐列檢查 `git status --short`。驗證：紀錄逐列寫明結論。
+- [x] 6.2 [after: 6.1] (驗收在文件完成後的最終狀態上跑) 主對話跑 `cd shared && ./gradlew check` 與 iOS 的 `ParityFixtureTests`、`LedgerDatasetChecksumTests`、`DatasetSerializationKeysTests`、`TestSuiteIntegrityTests`。驗證：全部 0 失敗且執行數大於 0。
+- [x] 6.3 [after: 6.2] (審查完成且測試通過的 diff) 審查 (分工見 `01` tasks 開頭)，範圍為本 change 全部 diff，重點是每個 repository 操作與 Swift Service 的分支與回傳內容是否一一對應、照片臨界區的中斷與並行安全、handle 關閉後沒有人仍持有舊連線、序列化鍵表與規格一致。驗證：審查結果與取捨寫進紀錄。
+- [x] 6.4 [after: 6.3] (審查修正後的最終 diff) 依 root `CLAUDE.md`「文件同步」逐列檢查 `git status --short`。驗證：紀錄逐列寫明結論。
 - [ ] 6.5 [after: 6.4] (提交前的最後一步) 審查通過後直接提交、archive、推送並開 PR (`kmp/phase-2-shadow` → `features/kmp-3.0.0`)，由主對話合併；phase branch 保留給 `06`。本 change 不出 build，不適用 `kmp-migration-governance`「Each phase closes in a fixed order」。驗證：PR 的 CI 全部通過並合併。
 
 ## 紀錄
@@ -118,3 +118,15 @@ KMP 遷移第 5 個 change (Phase 2 第一段)。本 change 不接進 App、不�
   - 重錄 `repository-scenarios`：Swift 的 13 個測試通過，只多了「updating a missing fee item into one with another calculation」一個案例，共 56 個；其他對照檔的 `shasum` 沒有改變。
   - 變異：審查的修正 24 項、複查的修正 7 項。最後只有「使用中的照片也當成沒有用到」沒有測試失敗，因為使用中的暫存檔這時已經搬走，拿掉也不改變結果；其餘都有測試失敗。
   - 執行時間 (每次提交都等內容寫進儲存裝置，量兩次，取較慢的一次)：1,000 筆訂單的類別改名，Android host 0.25 秒、iOS 模擬器 0.86 秒；付款方式編輯 0.32 秒、1.00 秒；沒有訂單使用的名稱約 0.01 秒；新增含 4 張 500 KB 照片的訂單 0.05 秒、0.03 秒；讀回照片路徑 3 毫秒以內；200 次小筆寫入 0.50 秒、0.27 秒。
+- **6.3 第二次複查 (2026-12-23)**：複查第一次複查後的修正 `e6b8c413..9caa004f`，共 4 項發現，沒有必修項目，審查到此結束。
+  - 複查者：2 個 `opus-xhigh-reviewer` 分別看程式與測試、文件與規格，另外 2 個逐項驗證。都沒有參與實作與修正。
+  - 已改：E2 與 F5 的數字寫得更精確，E7 寫明訂單來源設定的範圍，proposal 補上開團名稱是唯一鍵的例外。這些都不是程式、規格或規則，不需要再複查。
+  - 留給 `06`：`shared-ledger-database` 規格有兩句話要寫清楚 (訂單來源設定照送出的寫法保存的範圍、開團同名只是資料表不限制)；`LedgerDatasetChecksum` 與 `DatasetSerializationKeysTests` 有 5 處巢狀 closure 要改成多行，兩個參數的 closure 要具名。行為都正確，只是文字與排版。
+- **6.2 (2026-12-23)**：在審查修正後的程式 (`9caa004f`) 上執行，0 失敗。
+  - `./gradlew check :data:verifySqlDelightMigration :data:checkSchemaSnapshots` 通過。測試數 (Android host／iOS 模擬器)：`:core-model` 51／51、`:domain` 74／75、`:data` 109／112、`:bridge` 4／5。
+  - iOS 共 45 個測試：`ParityFixtureTests` 13、`ParityFixtureLibraryTests` 8、`ParityInputRulesTests` 7、`TestSuiteIntegrityTests` 6、`SharedBridgeInterfaceTests` 6、`DatasetSerializationKeysTests` 2、`SharedBridgeTests` 2、`LedgerDatasetChecksumTests` 1。
+- **6.4 (2026-12-23)**：對照 `38b5bbe2..9caa004f` 的全部檔案逐列檢查。
+  - 新的硬規則、gotcha、慣例：有影響，已同步。資料庫、照片與 checksum 的規則在 `shared/CLAUDE.md`；改 Service 時重錄對照檔的規則在 `.claude/rules/ios-data-layer.md`；`Parity/` 的範圍在 `.claude/rules/ios-unit-tests.md`；合併條件在 root `CLAUDE.md`。
+  - 技術棧、外部服務、API key 或環境設定：有影響，已同步。`shared/README.md` 說明 `:data` 以 SQLDelight 存取資料庫，各套件的版本在 `libs.versions.toml`；沒有新的外部服務與金鑰。
+  - 目錄結構、模組、build／test 指令：有影響，已同步。root、`apps/ios/` 與 `shared/` 的 `README.md`，以及 `shared/fixtures/` 兩個目錄的 `README.md`。
+  - 讓既有描述失效的行為改變：App 的行為沒有改變；兩次複查的修正沒有讓其他描述過時。
