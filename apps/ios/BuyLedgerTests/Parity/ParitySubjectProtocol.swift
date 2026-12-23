@@ -39,5 +39,7 @@ protocol ParitySubjectProtocol {
 extension ParitySubjectProtocol {
 
     /// 公式主題會依名稱排序，名稱的字元要受限制
-    var allowsAnyText: Bool { false }
+    var allowsAnyText: Bool {
+        false
+    }
 }

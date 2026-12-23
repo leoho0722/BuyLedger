@@ -1,5 +1,5 @@
 //
-//  RepositoryScenariosParity+PaymentMethods.swift
+//  PaymentMethodScenarios.swift
 //  BuyLedgerTests
 //
 //  Created by Leo Ho on 2026/12/23.
@@ -9,12 +9,15 @@ import Foundation
 
 @testable import BuyLedger
 
+/// 付款方式的修改，以及訂單來源接受付款方式的情境
+struct PaymentMethodScenarios {}
+
 // MARK: - Computed Properties
 
-extension RepositoryScenariosParity {
+extension PaymentMethodScenarios {
 
-    /// 付款方式的修改，以及訂單來源接受的付款方式
-    var paymentMethodCases: [ParityCase<RepositoryScenario>] {
+    /// 依序寫進對照檔的付款方式案例
+    var cases: [ParityCase<RepositoryScenario>] {
         [
             ParityCase(name: "counting orders of a payment method", input: countingOrders),
             ParityCase(name: "renaming a payment method", input: renamingPaymentMethod),
@@ -30,15 +33,72 @@ extension RepositoryScenariosParity {
 
 // MARK: - Private Method
 
-private extension RepositoryScenariosParity {
+private extension PaymentMethodScenarios {
+
+    /// 兩個付款方式、接受它們的訂單來源，以及使用它們的訂單
+    var paymentMethodLedger: ParityDataset {
+        ParityDataset(
+            paymentMethods: [
+                ParityPaymentMethod(name: "Pay later", isCardless: true),
+                ParityPaymentMethod(name: "Cash"),
+            ],
+            orderSources: [
+                ParityOrderSource(
+                    name: "Shop",
+                    acceptedPaymentMethods: [
+                        ParityAcceptedPaymentMethod(
+                            paymentMethodName: "Pay later",
+                            fees: [ParityFeeValue(feeItemName: "Card fee", value: "0.015")]
+                        ),
+                        ParityAcceptedPaymentMethod(
+                            paymentMethodName: "Cash",
+                            fees: [ParityFeeValue(feeItemName: "Packing", value: 10)]
+                        ),
+                    ]
+                ),
+                ParityOrderSource(
+                    name: "Outlet",
+                    acceptedPaymentMethods: [
+                        ParityAcceptedPaymentMethod(
+                            paymentMethodName: "Pay later",
+                            fees: [ParityFeeValue(feeItemName: "Card fee", value: "0.02")]
+                        ),
+                    ]
+                ),
+            ],
+            feeItems: [
+                ParityFeeItem(name: "Card fee"),
+                ParityFeeItem(name: "Packing", calculation: .fixedAmount),
+            ],
+            orders: [
+                ParityOrder(
+                    id: "A0002",
+                    chargedAmount: 1_000,
+                    cardlessDeductionAmount: "1500.5",
+                    cardlessSupplementAmount: -20,
+                    reconciliationStatus: " Open "
+                ),
+                ParityOrder(
+                    id: "A0001",
+                    chargedAmount: 800,
+                    cardlessDeductionAmount: 100,
+                    cardlessSupplementAmount: 30,
+                    paymentMethod: "Pay later",
+                    reconciliationStatus: " Done ",
+                    photos: [Data("photo A".utf8)]
+                ),
+                ParityOrder(id: "A0003", paymentMethod: "Bank", reconciliationStatus: "Done"),
+            ]
+        )
+    }
 
     /// 計算筆數，主檔沒有的名稱也依訂單計算
     var countingOrders: RepositoryScenario {
         RepositoryScenario(
             dataset: ParityDataset(
                 paymentMethods: [
-                    ParityDataset.PaymentMethod(name: "Cash"),
-                    ParityDataset.PaymentMethod(name: "Bank"),
+                    ParityPaymentMethod(name: "Cash"),
+                    ParityPaymentMethod(name: "Bank"),
                 ],
                 orders: [
                     ParityOrder(id: "A0001"),
@@ -59,11 +119,7 @@ private extension RepositoryScenariosParity {
         RepositoryScenario(
             dataset: paymentMethodLedger,
             operations: [
-                .applyPaymentMethodEdit(
-                    originalName: "Pay later",
-                    newName: " Card ",
-                    flags: .none
-                ),
+                .applyPaymentMethodEdit(originalName: "Pay later", newName: " Card ", flags: .none),
                 .fetchOrderPhotos(id: "A0001"),
             ]
         )
@@ -117,10 +173,10 @@ private extension RepositoryScenariosParity {
         RepositoryScenario(
             dataset: ParityDataset(
                 orderSources: [
-                    ParityDataset.OrderSource(
+                    ParityOrderSource(
                         name: "Shop",
                         acceptedPaymentMethods: [
-                            ParityDataset.AcceptedPaymentMethod(paymentMethodName: "Cash"),
+                            ParityAcceptedPaymentMethod(paymentMethodName: "Cash"),
                         ]
                     ),
                 ],
@@ -160,68 +216,11 @@ private extension RepositoryScenariosParity {
     /// 訂單來源的名稱是空的時仍新增付款方式；付款方式的名稱是空的時都不寫入
     var acceptingWithoutName: RepositoryScenario {
         RepositoryScenario(
-            dataset: ParityDataset(orderSources: [ParityDataset.OrderSource(name: "Shop")]),
+            dataset: ParityDataset(orderSources: [ParityOrderSource(name: "Shop")]),
             operations: [
                 .addAcceptedPaymentMethod(orderSourceName: " ", name: "Cash", flags: .none),
                 .addAcceptedPaymentMethod(orderSourceName: "Shop", name: " ", flags: .none),
                 .addAcceptedPaymentMethod(orderSourceName: "Market", name: "", flags: .none),
-            ]
-        )
-    }
-
-    /// 兩個付款方式、接受它們的訂單來源，以及使用它們的訂單
-    var paymentMethodLedger: ParityDataset {
-        ParityDataset(
-            paymentMethods: [
-                ParityDataset.PaymentMethod(name: "Pay later", isCardless: true),
-                ParityDataset.PaymentMethod(name: "Cash"),
-            ],
-            orderSources: [
-                ParityDataset.OrderSource(
-                    name: "Shop",
-                    acceptedPaymentMethods: [
-                        ParityDataset.AcceptedPaymentMethod(
-                            paymentMethodName: "Pay later",
-                            fees: [ParityDataset.FeeValue(feeItemName: "Card fee", value: "0.015")]
-                        ),
-                        ParityDataset.AcceptedPaymentMethod(
-                            paymentMethodName: "Cash",
-                            fees: [ParityDataset.FeeValue(feeItemName: "Packing", value: 10)]
-                        ),
-                    ]
-                ),
-                ParityDataset.OrderSource(
-                    name: "Outlet",
-                    acceptedPaymentMethods: [
-                        ParityDataset.AcceptedPaymentMethod(
-                            paymentMethodName: "Pay later",
-                            fees: [ParityDataset.FeeValue(feeItemName: "Card fee", value: "0.02")]
-                        ),
-                    ]
-                ),
-            ],
-            feeItems: [
-                ParityDataset.FeeItem(name: "Card fee"),
-                ParityDataset.FeeItem(name: "Packing", calculation: .fixedAmount),
-            ],
-            orders: [
-                ParityOrder(
-                    id: "A0002",
-                    chargedAmount: 1_000,
-                    cardlessDeductionAmount: "1500.5",
-                    cardlessSupplementAmount: -20,
-                    reconciliationStatus: " Open "
-                ),
-                ParityOrder(
-                    id: "A0001",
-                    chargedAmount: 800,
-                    cardlessDeductionAmount: 100,
-                    cardlessSupplementAmount: 30,
-                    paymentMethod: "Pay later",
-                    reconciliationStatus: " Done ",
-                    photos: [Data("photo A".utf8)]
-                ),
-                ParityOrder(id: "A0003", paymentMethod: "Bank", reconciliationStatus: "Done"),
             ]
         )
     }

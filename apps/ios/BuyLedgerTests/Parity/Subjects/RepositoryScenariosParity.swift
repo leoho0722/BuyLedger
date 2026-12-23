@@ -26,8 +26,9 @@ extension RepositoryScenariosParity: ParitySubjectProtocol {
 
     /// 每個操作的成功案例，以及每一種失敗與沒有寫入的情況
     var cases: [ParityCase<RepositoryScenario>] {
-        orderCases + campaignCases + nameCases + paymentMethodCases + feeItemCases
-            + orderSourceCases
+        OrderScenarios().cases + CampaignScenarios().cases + LookupNameScenarios().cases
+            + PaymentMethodScenarios().cases + FeeItemScenarios().cases
+            + OrderSourceScenarios().cases
     }
 
     /// 在記憶體資料庫依序執行操作

@@ -7,6 +7,8 @@
 
 import Foundation
 
+@testable import BuyLedger
+
 /// 資料集內的一個值，寫成沒有多餘空白的 JSON
 ///
 /// - Note: 不用 `JSONEncoder`：它跳脫的字元和共用模組不同，兩邊的 checksum 會不一致
@@ -39,6 +41,53 @@ enum DatasetValue {
     ///
     /// - Parameter text: 字串內容
     case string(String)
+
+    // MARK: - Init
+
+    /// 訂單的一個商品；不含識別碼，因為 SwiftData 沒有保存它，每次讀出都不同
+    ///
+    /// - Parameter item: 商品
+    init(_ item: LedgerOrderItem) {
+        self = .fields([
+            "name": .string(item.name),
+            "quantity": .integer(Int64(item.quantity)),
+            "unitPrice": .decimal(item.unitPrice),
+        ])
+    }
+
+    /// 訂單的一筆費用
+    ///
+    /// - Parameter entry: 費用
+    init(_ entry: PersistedFeeEntry) {
+        self = .fields([
+            "name": .string(entry.name),
+            "calculation": .string(entry.calculation),
+            "rateBase": .string(entry.rateBase),
+            "rounding": .string(entry.rounding),
+            "value": .decimal(entry.value),
+            "origin": .string(entry.origin),
+        ])
+    }
+
+    /// 訂單來源或付款方式組合的一筆費用
+    ///
+    /// - Parameter fee: 費用
+    init(_ fee: PersistedFeeItemValue) {
+        self = .fields([
+            "feeItemName": .string(fee.feeItemName),
+            "value": .decimal(fee.value),
+        ])
+    }
+
+    /// 訂單來源接受的一個付款方式
+    ///
+    /// - Parameter method: 付款方式與它的費用
+    init(_ method: PersistedAcceptedPaymentMethod) {
+        self = .fields([
+            "paymentMethodName": .string(method.paymentMethodName),
+            "fees": .list(method.fees.map { DatasetValue($0) }),
+        ])
+    }
 }
 
 // MARK: - Computed Properties

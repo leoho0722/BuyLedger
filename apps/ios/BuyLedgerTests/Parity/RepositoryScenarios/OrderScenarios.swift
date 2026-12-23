@@ -1,5 +1,5 @@
 //
-//  RepositoryScenariosParity+Orders.swift
+//  OrderScenarios.swift
 //  BuyLedgerTests
 //
 //  Created by Leo Ho on 2026/12/23.
@@ -9,12 +9,15 @@ import Foundation
 
 @testable import BuyLedger
 
+/// 訂單的讀寫情境
+struct OrderScenarios {}
+
 // MARK: - Computed Properties
 
-extension RepositoryScenariosParity {
+extension OrderScenarios {
 
-    /// 訂單讀寫的案例
-    var orderCases: [ParityCase<RepositoryScenario>] {
+    /// 依序寫進對照檔的訂單案例
+    var cases: [ParityCase<RepositoryScenario>] {
         [
             ParityCase(name: "orders sharing a date", input: ordersSharingDate),
             ParityCase(name: "creating an order", input: creatingOrder),
@@ -32,7 +35,76 @@ extension RepositoryScenariosParity {
 
 // MARK: - Private Method
 
-private extension RepositoryScenariosParity {
+private extension OrderScenarios {
+
+    /// 每個欄位都有值的訂單
+    var detailedOrder: ParityOrder {
+        ParityOrder(
+            id: "A0001",
+            customer: ParityOrder.Customer(name: "Betty Lin", initials: "BL", tier: .vip),
+            status: .purchased,
+            currency: "JPY",
+            dateEpochMillis: "2026-04-16T00:00:00.123+08:00",
+            items: [
+                ParityOrder.Item(name: "Item 2", quantity: 2, unitPrice: "1280.5"),
+                ParityOrder.Item(name: "Item 1", quantity: 3, unitPrice: 90),
+            ],
+            itemCost: "2830.5",
+            domesticShipping: 60,
+            internationalShipping: "350.25",
+            foreignDomesticShipping: "80.5",
+            chargedAmount: 5_000,
+            cardlessDeductionAmount: "100.1",
+            cardlessSupplementAmount: 20,
+            orderSource: "Shop B",
+            categories: ["Snacks", "Tea"],
+            paymentMethod: "Card",
+            notes: "first line\nsecond line",
+            reconciliationStatus: "Done",
+            campaignNames: ["Summer", "Spring"],
+            paymentReceiptStatus: .received,
+            photos: photos("photo A", "photo B"),
+            mergedSourceIDs: ["M2", "M1"],
+            feeEntries: [
+                ParityFeeEntry(name: "Platform fee", value: "0.055", origin: .orderSource),
+                ParityFeeEntry(name: "Packing", calculation: .fixedAmount, value: "12.5"),
+            ]
+        )
+    }
+
+    /// 和 `detailedOrder` 編號相同、其他欄位都不同的訂單
+    var replacementOrder: ParityOrder {
+        ParityOrder(
+            id: "A0001",
+            customer: ParityOrder.Customer(name: "Carol Wu", initials: "CW", tier: .new),
+            status: .arrived,
+            currency: "USD",
+            dateEpochMillis: "2026-05-01T09:30:00.000+08:00",
+            items: [ParityOrder.Item(name: "Item 3", quantity: 1, unitPrice: 40)],
+            itemCost: 40,
+            domesticShipping: 1,
+            internationalShipping: 2,
+            foreignDomesticShipping: 3,
+            chargedAmount: 1_900,
+            cardlessDeductionAmount: 4,
+            cardlessSupplementAmount: 5,
+            orderSource: "Shop A",
+            categories: ["Cups"],
+            paymentMethod: "Bank",
+            notes: "replaced",
+            reconciliationStatus: "Open",
+            campaignNames: ["Autumn"],
+            paymentReceiptStatus: .pending,
+            photos: photos("photo C"),
+            mergedSourceIDs: ["M3"],
+            feeEntries: [ParityFeeEntry(name: "Tax", value: "0.05", origin: .paymentMethod)]
+        )
+    }
+
+    /// 不參與合併的訂單
+    var otherOrder: ParityOrder {
+        ParityOrder(id: "A0003", notes: "not a source")
+    }
 
     /// 日期相同的訂單依編號的位元組排序，和寫入的順序無關
     var ordersSharingDate: RepositoryScenario {
@@ -60,11 +132,7 @@ private extension RepositoryScenariosParity {
                 .createOrder(order: detailedOrder),
                 .fetchOrderPhotos(id: "A0001"),
                 .createOrder(
-                    order: ParityOrder(
-                        id: "A0001",
-                        chargedAmount: 1,
-                        photos: photos("photo C")
-                    )
+                    order: ParityOrder(id: "A0001", chargedAmount: 1, photos: photos("photo C"))
                 ),
                 .fetchOrderPhotos(id: "A0001"),
                 .fetchOrders,
@@ -206,75 +274,6 @@ private extension RepositoryScenariosParity {
                 ),
             ]
         )
-    }
-
-    /// 每個欄位都有值的訂單
-    var detailedOrder: ParityOrder {
-        ParityOrder(
-            id: "A0001",
-            customer: ParityOrder.Customer(name: "Betty Lin", initials: "BL", tier: .vip),
-            status: .purchased,
-            currency: "JPY",
-            dateEpochMillis: "2026-04-16T00:00:00.123+08:00",
-            items: [
-                ParityOrder.Item(name: "Item 2", quantity: 2, unitPrice: "1280.5"),
-                ParityOrder.Item(name: "Item 1", quantity: 3, unitPrice: 90),
-            ],
-            itemCost: "2830.5",
-            domesticShipping: 60,
-            internationalShipping: "350.25",
-            foreignDomesticShipping: "80.5",
-            chargedAmount: 5_000,
-            cardlessDeductionAmount: "100.1",
-            cardlessSupplementAmount: 20,
-            orderSource: "Shop B",
-            categories: ["Snacks", "Tea"],
-            paymentMethod: "Card",
-            notes: "first line\nsecond line",
-            reconciliationStatus: "Done",
-            campaignNames: ["Summer", "Spring"],
-            paymentReceiptStatus: .received,
-            photos: photos("photo A", "photo B"),
-            mergedSourceIDs: ["M2", "M1"],
-            feeEntries: [
-                ParityFeeEntry(name: "Platform fee", value: "0.055", origin: .orderSource),
-                ParityFeeEntry(name: "Packing", calculation: .fixedAmount, value: "12.5"),
-            ]
-        )
-    }
-
-    /// 和 `detailedOrder` 編號相同、其他欄位都不同的訂單
-    var replacementOrder: ParityOrder {
-        ParityOrder(
-            id: "A0001",
-            customer: ParityOrder.Customer(name: "Carol Wu", initials: "CW", tier: .new),
-            status: .arrived,
-            currency: "USD",
-            dateEpochMillis: "2026-05-01T09:30:00.000+08:00",
-            items: [ParityOrder.Item(name: "Item 3", quantity: 1, unitPrice: 40)],
-            itemCost: 40,
-            domesticShipping: 1,
-            internationalShipping: 2,
-            foreignDomesticShipping: 3,
-            chargedAmount: 1_900,
-            cardlessDeductionAmount: 4,
-            cardlessSupplementAmount: 5,
-            orderSource: "Shop A",
-            categories: ["Cups"],
-            paymentMethod: "Bank",
-            notes: "replaced",
-            reconciliationStatus: "Open",
-            campaignNames: ["Autumn"],
-            paymentReceiptStatus: .pending,
-            photos: photos("photo C"),
-            mergedSourceIDs: ["M3"],
-            feeEntries: [ParityFeeEntry(name: "Tax", value: "0.05", origin: .paymentMethod)]
-        )
-    }
-
-    /// 不參與合併的訂單
-    var otherOrder: ParityOrder {
-        ParityOrder(id: "A0003", notes: "not a source")
     }
 
     /// 以文字當作照片內容

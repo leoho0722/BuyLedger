@@ -1,5 +1,5 @@
 //
-//  RepositoryScenariosParity+FeeItems.swift
+//  FeeItemScenarios.swift
 //  BuyLedgerTests
 //
 //  Created by Leo Ho on 2026/12/23.
@@ -9,12 +9,15 @@ import Foundation
 
 @testable import BuyLedger
 
+/// 費用項目的讀寫情境
+struct FeeItemScenarios {}
+
 // MARK: - Computed Properties
 
-extension RepositoryScenariosParity {
+extension FeeItemScenarios {
 
-    /// 費用項目的案例
-    var feeItemCases: [ParityCase<RepositoryScenario>] {
+    /// 依序寫進對照檔的費用項目案例
+    var cases: [ParityCase<RepositoryScenario>] {
         [
             ParityCase(name: "adding fee items", input: addingFeeItems),
             ParityCase(name: "adding invalid fee items", input: addingInvalidFeeItems),
@@ -27,21 +30,90 @@ extension RepositoryScenariosParity {
             ParityCase(name: "merging fee items using the edited", input: mergingUsingEdited),
             ParityCase(name: "merging different calculations", input: mergingCalculations),
             ParityCase(name: "updating a missing fee item", input: updatingMissingFeeItem),
+            ParityCase(
+                name: "updating a missing fee item into one with another calculation",
+                input: updatingMissingIntoAnotherCalculation
+            ),
         ]
     }
 }
 
 // MARK: - Private Method
 
-private extension RepositoryScenariosParity {
+private extension FeeItemScenarios {
+
+    /// 只有一筆舊名稱、新舊名稱都有且算法相同或不同，以及沒有這些費用的訂單
+    var feeItemOrders: [ParityOrder] {
+        [
+            ParityOrder(
+                id: "A0001",
+                chargedAmount: 1_000,
+                photos: [Data("photo A".utf8)],
+                feeEntries: [
+                    ParityFeeEntry(name: "Platform fee", value: "0.055", origin: .orderSource),
+                    ParityFeeEntry(name: "Tax", value: "0.1"),
+                ]
+            ),
+            ParityOrder(
+                id: "A0002",
+                chargedAmount: 1_000,
+                feeEntries: [
+                    ParityFeeEntry(name: "Platform fee", value: "0.055", origin: .orderSource),
+                    ParityFeeEntry(name: "Service fee", value: "0.01"),
+                    ParityFeeEntry(name: "Card fee", value: "0.02", origin: .paymentMethod),
+                ]
+            ),
+            ParityOrder(
+                id: "A0003",
+                chargedAmount: 1_000,
+                feeEntries: [
+                    ParityFeeEntry(name: "Service fee", calculation: .fixedAmount, value: 25),
+                    ParityFeeEntry(name: "Card fee", rounding: .roundUp, value: "0.0155"),
+                    ParityFeeEntry(name: "Platform fee", value: "0.055", origin: .orderSource),
+                ]
+            ),
+            ParityOrder(id: "A0004", chargedAmount: 1_000),
+        ]
+    }
+
+    /// 兩個被訂單來源使用、三個沒有使用的費用項目，以及帶有費用的訂單
+    var feeItemLedger: ParityDataset {
+        ParityDataset(
+            paymentMethods: [ParityPaymentMethod(name: "Card")],
+            orderSources: [
+                ParityOrderSource(
+                    name: "Shop 10",
+                    fees: [ParityFeeValue(feeItemName: "Card fee", value: "0.03")]
+                ),
+                ParityOrderSource(
+                    name: "Shop 2",
+                    fees: [ParityFeeValue(feeItemName: "Platform fee", value: "0.055")],
+                    acceptedPaymentMethods: [
+                        ParityAcceptedPaymentMethod(
+                            paymentMethodName: "Card",
+                            fees: [ParityFeeValue(feeItemName: "Card fee", value: "0.015")]
+                        ),
+                    ]
+                ),
+            ],
+            feeItems: [
+                ParityFeeItem(name: "Platform fee"),
+                ParityFeeItem(name: "Card fee", defaultValue: "0.02"),
+                ParityFeeItem(name: "Tax", defaultValue: "0.1"),
+                ParityFeeItem(name: "Packing", calculation: .fixedAmount, defaultValue: 10),
+                ParityFeeItem(name: "Gift wrap", calculation: .fixedAmount, defaultValue: 30),
+            ],
+            orders: feeItemOrders
+        )
+    }
 
     /// 名稱去掉前後空白，比例可以是 0 與 1，名稱重複時不寫入
     var addingFeeItems: RepositoryScenario {
         RepositoryScenario(
             operations: [
-                .addFeeItem(feeItem: ParityDataset.FeeItem(name: " Tax ", defaultValue: 1)),
+                .addFeeItem(feeItem: ParityFeeItem(name: " Tax ", defaultValue: 1)),
                 .addFeeItem(
-                    feeItem: ParityDataset.FeeItem(
+                    feeItem: ParityFeeItem(
                         name: "Packing",
                         calculation: .fixedAmount,
                         rateBase: .foreignCardPayment,
@@ -50,8 +122,8 @@ private extension RepositoryScenariosParity {
                         appliesToNewOrders: false
                     )
                 ),
-                .addFeeItem(feeItem: ParityDataset.FeeItem(name: "Tax", defaultValue: "0.5")),
-                .addFeeItem(feeItem: ParityDataset.FeeItem(name: "Free", defaultValue: 0)),
+                .addFeeItem(feeItem: ParityFeeItem(name: "Tax", defaultValue: "0.5")),
+                .addFeeItem(feeItem: ParityFeeItem(name: "Free", defaultValue: 0)),
             ]
         )
     }
@@ -60,11 +132,11 @@ private extension RepositoryScenariosParity {
     var addingInvalidFeeItems: RepositoryScenario {
         RepositoryScenario(
             operations: [
-                .addFeeItem(feeItem: ParityDataset.FeeItem(name: "  ", defaultValue: 2)),
-                .addFeeItem(feeItem: ParityDataset.FeeItem(name: "Tax", defaultValue: "1.00001")),
-                .addFeeItem(feeItem: ParityDataset.FeeItem(name: "Tax", defaultValue: "-0.00001")),
+                .addFeeItem(feeItem: ParityFeeItem(name: "  ", defaultValue: 2)),
+                .addFeeItem(feeItem: ParityFeeItem(name: "Tax", defaultValue: "1.00001")),
+                .addFeeItem(feeItem: ParityFeeItem(name: "Tax", defaultValue: "-0.00001")),
                 .addFeeItem(
-                    feeItem: ParityDataset.FeeItem(
+                    feeItem: ParityFeeItem(
                         name: "Packing",
                         calculation: .fixedAmount,
                         defaultValue: -1
@@ -93,7 +165,7 @@ private extension RepositoryScenariosParity {
             operations: [
                 .updateFeeItem(
                     originalName: "Platform fee",
-                    edited: ParityDataset.FeeItem(
+                    edited: ParityFeeItem(
                         name: " Platform fee ",
                         rateBase: .foreignCardPayment,
                         rounding: .roundUp,
@@ -104,16 +176,12 @@ private extension RepositoryScenariosParity {
                 ),
                 .updateFeeItem(
                     originalName: "Tax",
-                    edited: ParityDataset.FeeItem(
-                        name: "Tax",
-                        calculation: .fixedAmount,
-                        defaultValue: 25
-                    ),
+                    edited: ParityFeeItem(name: "Tax", calculation: .fixedAmount, defaultValue: 25),
                     onCollision: .refuse
                 ),
                 .updateFeeItem(
                     originalName: "Tax",
-                    edited: ParityDataset.FeeItem(name: "Tax", defaultValue: "1.5"),
+                    edited: ParityFeeItem(name: "Tax", defaultValue: "1.5"),
                     onCollision: .refuse
                 ),
             ]
@@ -151,13 +219,13 @@ private extension RepositoryScenariosParity {
             operations: [
                 .updateFeeItem(
                     originalName: "Platform fee",
-                    edited: ParityDataset.FeeItem(name: " Service fee ", defaultValue: "0.09"),
+                    edited: ParityFeeItem(name: " Service fee ", defaultValue: "0.09"),
                     onCollision: .refuse
                 ),
                 .fetchOrderPhotos(id: "A0001"),
                 .updateFeeItem(
                     originalName: "Card fee",
-                    edited: ParityDataset.FeeItem(name: "Swipe fee"),
+                    edited: ParityFeeItem(name: "Swipe fee"),
                     onCollision: .mergeUsingEdited
                 ),
             ]
@@ -171,7 +239,7 @@ private extension RepositoryScenariosParity {
             operations: [
                 .updateFeeItem(
                     originalName: "Platform fee",
-                    edited: ParityDataset.FeeItem(name: "Card fee"),
+                    edited: ParityFeeItem(name: "Card fee"),
                     onCollision: .refuse
                 ),
             ]
@@ -185,7 +253,7 @@ private extension RepositoryScenariosParity {
             operations: [
                 .updateFeeItem(
                     originalName: "Platform fee",
-                    edited: ParityDataset.FeeItem(
+                    edited: ParityFeeItem(
                         name: "Card fee",
                         rounding: .roundUp,
                         defaultValue: "0.09",
@@ -204,7 +272,7 @@ private extension RepositoryScenariosParity {
             operations: [
                 .updateFeeItem(
                     originalName: "Card fee",
-                    edited: ParityDataset.FeeItem(
+                    edited: ParityFeeItem(
                         name: "Platform fee",
                         rounding: .roundUp,
                         defaultValue: "0.09",
@@ -223,7 +291,7 @@ private extension RepositoryScenariosParity {
             operations: [
                 .updateFeeItem(
                     originalName: "Card fee",
-                    edited: ParityDataset.FeeItem(name: "Packing"),
+                    edited: ParityFeeItem(name: "Packing"),
                     onCollision: .mergeKeepingExisting
                 ),
                 .updateFeeItem(
@@ -233,12 +301,12 @@ private extension RepositoryScenariosParity {
                 ),
                 .updateFeeItem(
                     originalName: "Tax",
-                    edited: ParityDataset.FeeItem(name: "Packing"),
+                    edited: ParityFeeItem(name: "Packing"),
                     onCollision: .mergeUsingEdited
                 ),
                 .updateFeeItem(
                     originalName: "Tax",
-                    edited: ParityDataset.FeeItem(name: "Gift wrap", defaultValue: "0.07"),
+                    edited: ParityFeeItem(name: "Gift wrap", defaultValue: "0.07"),
                     onCollision: .mergeUsingEdited
                 ),
             ]
@@ -249,7 +317,7 @@ private extension RepositoryScenariosParity {
     var updatingMissingFeeItem: RepositoryScenario {
         RepositoryScenario(
             dataset: ParityDataset(
-                feeItems: [ParityDataset.FeeItem(name: "Tax")],
+                feeItems: [ParityFeeItem(name: "Tax")],
                 orders: [
                     ParityOrder(
                         id: "A0001",
@@ -264,101 +332,50 @@ private extension RepositoryScenariosParity {
             operations: [
                 .updateFeeItem(
                     originalName: "Old fee",
-                    edited: ParityDataset.FeeItem(name: "Fresh fee"),
+                    edited: ParityFeeItem(name: "Fresh fee"),
                     onCollision: .refuse
                 ),
                 .updateFeeItem(
                     originalName: "Lost fee",
-                    edited: ParityDataset.FeeItem(name: "Tax", defaultValue: "0.2"),
+                    edited: ParityFeeItem(name: "Tax", defaultValue: "0.2"),
                     onCollision: .mergeUsingEdited
                 ),
                 .updateFeeItem(
                     originalName: "Extra fee",
-                    edited: ParityDataset.FeeItem(name: "Extra fee"),
+                    edited: ParityFeeItem(name: "Extra fee"),
                     onCollision: .refuse
                 ),
             ]
         )
     }
 
-    /// 兩個被訂單來源使用、三個沒有使用的費用項目，以及帶有費用的訂單
-    var feeItemLedger: ParityDataset {
-        ParityDataset(
-            paymentMethods: [ParityDataset.PaymentMethod(name: "Card")],
-            orderSources: [
-                ParityDataset.OrderSource(
-                    name: "Shop 10",
-                    fees: [ParityDataset.FeeValue(feeItemName: "Card fee", value: "0.03")]
+    /// 主檔沒有舊名稱，新名稱那筆的算法不同且有訂單來源使用時不能合併
+    var updatingMissingIntoAnotherCalculation: RepositoryScenario {
+        RepositoryScenario(
+            dataset: ParityDataset(
+                orderSources: [
+                    ParityOrderSource(
+                        name: "Shop",
+                        fees: [ParityFeeValue(feeItemName: "Packing", value: 10)]
+                    ),
+                ],
+                feeItems: [fixedFee(named: "Packing")]
+            ),
+            operations: [
+                .updateFeeItem(
+                    originalName: "Lost fee",
+                    edited: ParityFeeItem(name: "Packing"),
+                    onCollision: .mergeUsingEdited
                 ),
-                ParityDataset.OrderSource(
-                    name: "Shop 2",
-                    fees: [ParityDataset.FeeValue(feeItemName: "Platform fee", value: "0.055")],
-                    acceptedPaymentMethods: [
-                        ParityDataset.AcceptedPaymentMethod(
-                            paymentMethodName: "Card",
-                            fees: [ParityDataset.FeeValue(feeItemName: "Card fee", value: "0.015")]
-                        ),
-                    ]
-                ),
-            ],
-            feeItems: [
-                ParityDataset.FeeItem(name: "Platform fee"),
-                ParityDataset.FeeItem(name: "Card fee", defaultValue: "0.02"),
-                ParityDataset.FeeItem(name: "Tax", defaultValue: "0.1"),
-                ParityDataset.FeeItem(
-                    name: "Packing",
-                    calculation: .fixedAmount,
-                    defaultValue: 10
-                ),
-                ParityDataset.FeeItem(
-                    name: "Gift wrap",
-                    calculation: .fixedAmount,
-                    defaultValue: 30
-                ),
-            ],
-            orders: feeItemOrders
+            ]
         )
-    }
-
-    /// 只有一筆舊名稱、新舊名稱都有且算法相同或不同，以及沒有這些費用的訂單
-    var feeItemOrders: [ParityOrder] {
-        [
-            ParityOrder(
-                id: "A0001",
-                chargedAmount: 1_000,
-                photos: [Data("photo A".utf8)],
-                feeEntries: [
-                    ParityFeeEntry(name: "Platform fee", value: "0.055", origin: .orderSource),
-                    ParityFeeEntry(name: "Tax", value: "0.1"),
-                ]
-            ),
-            ParityOrder(
-                id: "A0002",
-                chargedAmount: 1_000,
-                feeEntries: [
-                    ParityFeeEntry(name: "Platform fee", value: "0.055", origin: .orderSource),
-                    ParityFeeEntry(name: "Service fee", value: "0.01"),
-                    ParityFeeEntry(name: "Card fee", value: "0.02", origin: .paymentMethod),
-                ]
-            ),
-            ParityOrder(
-                id: "A0003",
-                chargedAmount: 1_000,
-                feeEntries: [
-                    ParityFeeEntry(name: "Service fee", calculation: .fixedAmount, value: 25),
-                    ParityFeeEntry(name: "Card fee", rounding: .roundUp, value: "0.0155"),
-                    ParityFeeEntry(name: "Platform fee", value: "0.055", origin: .orderSource),
-                ]
-            ),
-            ParityOrder(id: "A0004", chargedAmount: 1_000),
-        ]
     }
 
     /// 改成固定金額的費用項目
     ///
     /// - Parameter name: 名稱
     /// - Returns: 費用項目
-    func fixedFee(named name: String) -> ParityDataset.FeeItem {
-        ParityDataset.FeeItem(name: name, calculation: .fixedAmount, defaultValue: 15)
+    func fixedFee(named name: String) -> ParityFeeItem {
+        ParityFeeItem(name: name, calculation: .fixedAmount, defaultValue: 15)
     }
 }

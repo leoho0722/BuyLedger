@@ -5,6 +5,10 @@
 //  Created by Leo Ho on 2026/12/23.
 //
 
+import Foundation
+
+@testable import BuyLedger
+
 /// 對照檔內一次讀寫的回傳內容；訂單、開團與主檔以資料集的一行表示，訂單不含照片
 enum RepositoryResult: Codable, Sendable {
 
@@ -67,6 +71,94 @@ enum RepositoryResult: Codable, Sendable {
     ///   - reason: 原因
     ///   - names: 造成違反的名稱
     case rejected(reason: RejectionReason, names: [String])
+
+    // MARK: - Init
+
+    /// 由費用項目的寫入結果轉換
+    ///
+    /// - Parameter outcome: 寫入結果
+    init(_ outcome: FeeItemWriteOutcome) {
+        switch outcome {
+        case .written(let result):
+            self = .catalogAndOrders(
+                content: Catalog(result.catalog),
+                affectedOrders: Self.affectedOrderLines(result.affectedOrders)
+            )
+
+        case .rejected(.nameAlreadyUsed):
+            self = .rejected(reason: .nameAlreadyUsed, names: [])
+
+        case .rejected(.calculationLocked(let orderSources)):
+            self = .rejected(reason: .calculationLocked, names: orderSources)
+
+        case .rejected(.invalidValue(.emptyName)):
+            self = .rejected(reason: .emptyName, names: [])
+
+        case .rejected(.invalidValue(.rateOutOfRange)):
+            self = .rejected(reason: .rateOutOfRange, names: [])
+
+        case .rejected(.invalidValue(.negativeFixedAmount)):
+            self = .rejected(reason: .negativeFixedAmount, names: [])
+        }
+    }
+
+    /// 由訂單來源的寫入結果轉換
+    ///
+    /// - Parameter outcome: 寫入結果
+    init(_ outcome: OrderSourceWriteOutcome) {
+        switch outcome {
+        case .written(let catalog):
+            self = .catalog(content: Catalog(catalog))
+
+        case .rejected(.emptyName):
+            self = .rejected(reason: .emptyName, names: [])
+
+        case .rejected(.nameAlreadyUsed):
+            self = .rejected(reason: .nameAlreadyUsed, names: [])
+
+        case .rejected(.invalidConfiguration(let violation)):
+            self.init(violation)
+        }
+    }
+
+    /// 由付款方式的修改結果轉換
+    ///
+    /// - Parameter result: 修改結果；名稱是空的而沒有寫入時為 `nil`
+    init(_ result: PaymentMethodEditResult?) {
+        guard let result else {
+            self = .unchanged
+            return
+        }
+        self = .catalogAndOrders(
+            content: Catalog(result.catalog),
+            affectedOrders: Self.affectedOrderLines(result.affectedOrders)
+        )
+    }
+
+    /// 由訂單來源違反的規則轉換
+    ///
+    /// - Parameter violation: 違反的規則
+    private init(_ violation: OrderSourceConfigurationViolation) {
+        switch violation {
+        case .feeItemOnSourceAndPaymentMethod(let name):
+            self = .rejected(reason: .feeItemOnSourceAndPaymentMethod, names: [name])
+
+        case .duplicateFeeItem(let name):
+            self = .rejected(reason: .duplicateFeeItem, names: [name])
+
+        case .duplicateAcceptedPaymentMethod(let name):
+            self = .rejected(reason: .duplicateAcceptedPaymentMethod, names: [name])
+
+        case .unknownFeeItem(let name):
+            self = .rejected(reason: .unknownFeeItem, names: [name])
+
+        case .unknownPaymentMethod(let name):
+            self = .rejected(reason: .unknownPaymentMethod, names: [name])
+
+        case .invalidValue(let name):
+            self = .rejected(reason: .invalidValue, names: [name])
+        }
+    }
 }
 
 // MARK: - Nested Types
@@ -90,6 +182,23 @@ extension RepositoryResult {
 
         /// 費用項目，每個一行
         var feeItems: [String]
+
+        /// 由 App 的主檔轉換，保留每個清單的順序
+        ///
+        /// - Parameter catalog: 主檔
+        init(_ catalog: LookupCatalog) {
+            categories = catalog.categories
+            paymentMethods = catalog.paymentMethods.map {
+                DatasetLine(ParityPaymentMethod($0).record).text
+            }
+            orderSources = catalog.orderSourceInfos.map {
+                DatasetLine(ParityOrderSource($0).record).text
+            }
+            reconciliationStatuses = catalog.reconciliationStatuses
+            feeItems = catalog.feeItems.map {
+                DatasetLine(ParityFeeItem($0).record).text
+            }
+        }
     }
 
     /// 違反的規則
@@ -127,5 +236,20 @@ extension RepositoryResult {
 
         /// 費用的數值超出範圍
         case invalidValue
+    }
+}
+
+// MARK: - Private Method
+
+private extension RepositoryResult {
+
+    /// 改到的訂單，依編號排序；資料庫沒有保證讀出的順序
+    ///
+    /// - Parameter orders: 改到的訂單
+    /// - Returns: 每筆訂單一行
+    static func affectedOrderLines(_ orders: [LedgerOrder]) -> [String] {
+        orders
+            .sorted { $0.id.utf8.lexicographicallyPrecedes($1.id.utf8) }
+            .map { DatasetLine(OrderRecord(order: $0)).text }
     }
 }

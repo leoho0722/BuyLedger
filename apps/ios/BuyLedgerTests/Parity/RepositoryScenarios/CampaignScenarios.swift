@@ -1,5 +1,5 @@
 //
-//  RepositoryScenariosParity+Campaigns.swift
+//  CampaignScenarios.swift
 //  BuyLedgerTests
 //
 //  Created by Leo Ho on 2026/12/23.
@@ -7,12 +7,15 @@
 
 @testable import BuyLedger
 
+/// 開團與行事曆提醒的讀寫情境
+struct CampaignScenarios {}
+
 // MARK: - Computed Properties
 
-extension RepositoryScenariosParity {
+extension CampaignScenarios {
 
-    /// 開團與行事曆提醒的案例
-    var campaignCases: [ParityCase<RepositoryScenario>] {
+    /// 依序寫進對照檔的開團與行事曆提醒案例
+    var cases: [ParityCase<RepositoryScenario>] {
         [
             ParityCase(name: "campaigns sharing an open date", input: campaignsSharingOpenDate),
             ParityCase(name: "saving campaigns", input: savingCampaigns),
@@ -29,7 +32,20 @@ extension RepositoryScenariosParity {
 
 // MARK: - Private Method
 
-private extension RepositoryScenariosParity {
+private extension CampaignScenarios {
+
+    /// 每個欄位都有值的開團
+    var closedCampaign: ParityCampaign {
+        ParityCampaign(
+            id: "c1",
+            name: "Spring sale",
+            openDateEpochMillis: "2026-04-02T00:00:00.000+08:00",
+            closeDateEpochMillis: "2026-04-15T23:59:59.999+08:00",
+            status: .closed,
+            settledDateEpochMillis: "2026-04-24T11:06:40.001+08:00",
+            notes: "closed early"
+        )
+    }
 
     /// 開團日期相同的開團依編號的位元組排序，和寫入的順序無關
     var campaignsSharingOpenDate: RepositoryScenario {
@@ -163,9 +179,7 @@ private extension RepositoryScenariosParity {
     /// 開團不存在時新增，訂單照樣改名
     var renamingMissingCampaign: RepositoryScenario {
         RepositoryScenario(
-            dataset: ParityDataset(
-                orders: [ParityOrder(id: "A0001", campaignNames: ["Spring"])]
-            ),
+            dataset: ParityDataset(orders: [ParityOrder(id: "A0001", campaignNames: ["Spring"])]),
             operations: [
                 .renameCampaign(
                     campaign: ParityCampaign(id: "c1", name: "Summer"),
@@ -185,7 +199,7 @@ private extension RepositoryScenariosParity {
             operations: [
                 .saveReminderLink(link: reminder("c2", event: "e2")),
                 .saveReminderLink(
-                    link: ParityDataset.ReminderLink(
+                    link: ParityReminderLink(
                         campaignID: "c1",
                         eventIdentifier: "e4",
                         reminderTimestampEpochMillis: "2026-04-13T09:00:00.500+08:00"
@@ -199,27 +213,14 @@ private extension RepositoryScenariosParity {
         )
     }
 
-    /// 每個欄位都有值的開團
-    var closedCampaign: ParityCampaign {
-        ParityCampaign(
-            id: "c1",
-            name: "Spring sale",
-            openDateEpochMillis: "2026-04-02T00:00:00.000+08:00",
-            closeDateEpochMillis: "2026-04-15T23:59:59.999+08:00",
-            status: .closed,
-            settledDateEpochMillis: "2026-04-24T11:06:40.001+08:00",
-            notes: "closed early"
-        )
-    }
-
     /// 時間固定的提醒
     ///
     /// - Parameters:
     ///   - campaignID: 開團識別碼
     ///   - event: 行事曆事件的識別碼
     /// - Returns: 提醒
-    func reminder(_ campaignID: String, event: String) -> ParityDataset.ReminderLink {
-        ParityDataset.ReminderLink(
+    func reminder(_ campaignID: String, event: String) -> ParityReminderLink {
+        ParityReminderLink(
             campaignID: campaignID,
             eventIdentifier: event,
             reminderTimestampEpochMillis: "2026-04-12T21:20:00.000+08:00"

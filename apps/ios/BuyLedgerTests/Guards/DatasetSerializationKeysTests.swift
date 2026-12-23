@@ -49,21 +49,21 @@ struct DatasetSerializationKeysTests {
     /// 每一種紀錄各一筆，內嵌的清單都有一個元素
     private let dataset = ParityDataset(
         categories: ["Tea"],
-        paymentMethods: [ParityDataset.PaymentMethod(name: "Cash")],
+        paymentMethods: [ParityPaymentMethod(name: "Cash")],
         orderSources: [
-            ParityDataset.OrderSource(
+            ParityOrderSource(
                 name: "Shop",
-                fees: [ParityDataset.FeeValue(feeItemName: "Tax", value: 1)],
+                fees: [ParityFeeValue(feeItemName: "Tax", value: 1)],
                 acceptedPaymentMethods: [
-                    ParityDataset.AcceptedPaymentMethod(paymentMethodName: "Cash"),
+                    ParityAcceptedPaymentMethod(paymentMethodName: "Cash"),
                 ]
             ),
         ],
         reconciliationStatuses: ["Done"],
-        feeItems: [ParityDataset.FeeItem(name: "Tax")],
+        feeItems: [ParityFeeItem(name: "Tax")],
         campaigns: [ParityCampaign(id: "c1")],
         reminderLinks: [
-            ParityDataset.ReminderLink(
+            ParityReminderLink(
                 campaignID: "c1",
                 eventIdentifier: "e1",
                 reminderTimestampEpochMillis: "2026-04-12T21:20:00.000+08:00"

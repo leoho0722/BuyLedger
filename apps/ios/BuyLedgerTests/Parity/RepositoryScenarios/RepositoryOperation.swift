@@ -78,7 +78,7 @@ enum RepositoryOperation: Codable, Sendable {
     /// 新增或更新開團的提醒
     ///
     /// - Parameter link: 要儲存的提醒
-    case saveReminderLink(link: ParityDataset.ReminderLink)
+    case saveReminderLink(link: ParityReminderLink)
 
     /// 刪除開團的提醒
     ///
@@ -127,7 +127,7 @@ enum RepositoryOperation: Codable, Sendable {
     /// 新增費用項目
     ///
     /// - Parameter feeItem: 要新增的費用項目
-    case addFeeItem(feeItem: ParityDataset.FeeItem)
+    case addFeeItem(feeItem: ParityFeeItem)
 
     /// 刪除費用項目，訂單來源一起移除，不改變既有訂單
     ///
@@ -140,11 +140,7 @@ enum RepositoryOperation: Codable, Sendable {
     ///   - originalName: 修改前的名稱
     ///   - edited: 修改後的費用項目
     ///   - onCollision: 新名稱已被使用時的處理方式
-    case updateFeeItem(
-        originalName: String,
-        edited: ParityDataset.FeeItem,
-        onCollision: FeeItemCollision
-    )
+    case updateFeeItem(originalName: String, edited: ParityFeeItem, onCollision: FeeItemCollision)
 
     /// 修改訂單來源，改名時訂單一起更新
     ///
@@ -152,11 +148,7 @@ enum RepositoryOperation: Codable, Sendable {
     ///   - originalName: 修改前的名稱
     ///   - edited: 修改後的訂單來源
     ///   - onCollision: 新名稱已被使用時的處理方式
-    case updateOrderSource(
-        originalName: String,
-        edited: ParityDataset.OrderSource,
-        onCollision: OrderSourceCollision
-    )
+    case updateOrderSource(originalName: String, edited: ParityOrderSource, onCollision: OrderSourceCollision)
 
     /// 讓訂單來源接受付款方式，兩者不存在時先新增
     ///
@@ -185,6 +177,23 @@ extension RepositoryOperation {
 
         /// 對帳狀態
         case reconciliationStatus
+
+        /// App 使用的主檔種類
+        var lookupKind: LookupKind {
+            switch self {
+            case .orderSource:
+                .orderSource
+
+            case .category:
+                .category
+
+            case .paymentMethod:
+                .paymentMethod
+
+            case .reconciliationStatus:
+                .reconciliationStatus
+            }
+        }
     }
 
     /// 只有名稱、可以直接改名的主檔種類
@@ -195,6 +204,17 @@ extension RepositoryOperation {
 
         /// 對帳狀態
         case reconciliationStatus
+
+        /// App 使用的主檔種類
+        var lookupKind: LookupManagedKind {
+            switch self {
+            case .category:
+                .category
+
+            case .reconciliationStatus:
+                .reconciliationStatus
+            }
+        }
     }
 
     /// 費用項目的新名稱已被使用時的處理方式
@@ -208,6 +228,20 @@ extension RepositoryOperation {
 
         /// 併入既有的項目，改用編輯後的設定
         case mergeUsingEdited
+
+        /// App 使用的處理方式
+        var policy: FeeItemCollisionPolicy {
+            switch self {
+            case .refuse:
+                .refuse
+
+            case .mergeKeepingExisting:
+                .mergeKeepingExisting
+
+            case .mergeUsingEdited:
+                .mergeUsingEdited
+            }
+        }
     }
 
     /// 訂單來源的新名稱已被使用時的處理方式
@@ -218,72 +252,16 @@ extension RepositoryOperation {
 
         /// 併入既有的訂單來源
         case merge
-    }
-}
 
-// MARK: - Computed Properties
+        /// App 使用的處理方式
+        var policy: OrderSourceCollisionPolicy {
+            switch self {
+            case .refuse:
+                .refuse
 
-extension RepositoryOperation.ItemKind {
-
-    /// App 使用的主檔種類
-    var lookupKind: LookupKind {
-        switch self {
-        case .orderSource:
-            .orderSource
-
-        case .category:
-            .category
-
-        case .paymentMethod:
-            .paymentMethod
-
-        case .reconciliationStatus:
-            .reconciliationStatus
-        }
-    }
-}
-
-extension RepositoryOperation.ManagedItemKind {
-
-    /// App 使用的主檔種類
-    var lookupKind: LookupManagedKind {
-        switch self {
-        case .category:
-            .category
-
-        case .reconciliationStatus:
-            .reconciliationStatus
-        }
-    }
-}
-
-extension RepositoryOperation.FeeItemCollision {
-
-    /// App 使用的處理方式
-    var policy: FeeItemCollisionPolicy {
-        switch self {
-        case .refuse:
-            .refuse
-
-        case .mergeKeepingExisting:
-            .mergeKeepingExisting
-
-        case .mergeUsingEdited:
-            .mergeUsingEdited
-        }
-    }
-}
-
-extension RepositoryOperation.OrderSourceCollision {
-
-    /// App 使用的處理方式
-    var policy: OrderSourceCollisionPolicy {
-        switch self {
-        case .refuse:
-            .refuse
-
-        case .merge:
-            .merge
+            case .merge:
+                .merge
+            }
         }
     }
 }

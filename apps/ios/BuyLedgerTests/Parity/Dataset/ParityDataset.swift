@@ -19,111 +19,25 @@ struct ParityDataset: Codable, Sendable {
     var categories: [String] = []
 
     /// 付款方式
-    var paymentMethods: [PaymentMethod] = []
+    var paymentMethods: [ParityPaymentMethod] = []
 
     /// 訂單來源
-    var orderSources: [OrderSource] = []
+    var orderSources: [ParityOrderSource] = []
 
     /// 對帳狀態的名稱
     var reconciliationStatuses: [String] = []
 
     /// 費用項目
-    var feeItems: [FeeItem] = []
+    var feeItems: [ParityFeeItem] = []
 
     /// 開團
     var campaigns: [ParityCampaign] = []
 
     /// 開團的行事曆提醒
-    var reminderLinks: [ReminderLink] = []
+    var reminderLinks: [ParityReminderLink] = []
 
     /// 訂單
     var orders: [ParityOrder] = []
-}
-
-// MARK: - Nested Types
-
-extension ParityDataset {
-
-    /// 對照檔內的付款方式
-    struct PaymentMethod: Codable, Sendable {
-
-        /// 付款方式名稱
-        var name: String
-
-        /// 是否屬於無卡付款
-        var isCardless = false
-
-        /// 是否屬於銀行匯款
-        var isBankTransfer = false
-    }
-
-    /// 對照檔內的一個費用項目值
-    struct FeeValue: Codable, Sendable {
-
-        /// 費用項目名稱
-        var feeItemName: String
-
-        /// 比例或固定金額的值
-        var value: CanonicalDecimal
-    }
-
-    /// 對照檔內訂單來源接受的付款方式
-    struct AcceptedPaymentMethod: Codable, Sendable {
-
-        /// 付款方式名稱
-        var paymentMethodName: String
-
-        /// 搭配這個付款方式時的費用
-        var fees: [FeeValue] = []
-    }
-
-    /// 對照檔內的訂單來源
-    struct OrderSource: Codable, Sendable {
-
-        /// 訂單來源名稱
-        var name: String
-
-        /// 訂單來源的費用
-        var fees: [FeeValue] = []
-
-        /// 接受的付款方式
-        var acceptedPaymentMethods: [AcceptedPaymentMethod] = []
-    }
-
-    /// 對照檔內的費用項目
-    struct FeeItem: Codable, Sendable {
-
-        /// 費用項目名稱
-        var name: String
-
-        /// 計算方式
-        var calculation = FeeCalculation.rate
-
-        /// 比例基準
-        var rateBase = FeeRateBase.chargedAmount
-
-        /// 尾數處理方式
-        var rounding = FeeRounding.roundHalfUp
-
-        /// 帶入新訂單的預設值
-        var defaultValue: CanonicalDecimal = "0.05"
-
-        /// 新訂單是否自動帶入
-        var appliesToNewOrders = true
-    }
-
-    /// 對照檔內的行事曆提醒
-    struct ReminderLink: Codable, Sendable {
-
-        /// 開團識別碼
-        var campaignID: String
-
-        /// 行事曆事件的識別碼
-        var eventIdentifier: String
-
-        /// 提醒時間
-        var reminderTimestampEpochMillis: EpochMilliseconds
-    }
 }
 
 // MARK: - Internal Method

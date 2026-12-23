@@ -1,5 +1,5 @@
 //
-//  RepositoryScenariosParity+OrderSources.swift
+//  OrderSourceScenarios.swift
 //  BuyLedgerTests
 //
 //  Created by Leo Ho on 2026/12/23.
@@ -7,12 +7,15 @@
 
 @testable import BuyLedger
 
+/// 訂單來源的讀寫情境
+struct OrderSourceScenarios {}
+
 // MARK: - Computed Properties
 
-extension RepositoryScenariosParity {
+extension OrderSourceScenarios {
 
-    /// 訂單來源的案例
-    var orderSourceCases: [ParityCase<RepositoryScenario>] {
+    /// 依序寫進對照檔的訂單來源案例
+    var cases: [ParityCase<RepositoryScenario>] {
         [
             ParityCase(name: "updating an order source in place", input: updatingOrderSource),
             ParityCase(name: "renaming an order source", input: renamingOrderSource),
@@ -28,7 +31,40 @@ extension RepositoryScenariosParity {
 
 // MARK: - Private Method
 
-private extension RepositoryScenariosParity {
+private extension OrderSourceScenarios {
+
+    /// 兩個有費用的訂單來源、它們使用的主檔，以及使用它們的訂單
+    var orderSourceLedger: ParityDataset {
+        ParityDataset(
+            paymentMethods: ["Cash", "Card", "Bank"].map { ParityPaymentMethod(name: $0) },
+            orderSources: [
+                ParityOrderSource(
+                    name: "Shop",
+                    fees: [fee("Tax", "0.05")],
+                    acceptedPaymentMethods: [accepted("Cash")]
+                ),
+                ParityOrderSource(
+                    name: "Market",
+                    fees: [fee("Tax", "0.08")],
+                    acceptedPaymentMethods: [
+                        accepted("Card", [fee("Packing", 10)]),
+                        accepted("Cash", [fee("Packing", 5)]),
+                    ]
+                ),
+            ],
+            feeItems: [
+                ParityFeeItem(name: "Tax"),
+                ParityFeeItem(name: "Card fee"),
+                ParityFeeItem(name: "Platform fee"),
+                ParityFeeItem(name: "Packing", calculation: .fixedAmount),
+            ],
+            orders: [
+                ParityOrder(id: "A0001"),
+                ParityOrder(id: "A0002", orderSource: "Market"),
+                ParityOrder(id: "A0003", orderSource: "Closed shop"),
+            ]
+        )
+    }
 
     /// 名稱不變時取代設定，不存在時新增，訂單不變
     var updatingOrderSource: RepositoryScenario {
@@ -37,7 +73,7 @@ private extension RepositoryScenariosParity {
             operations: [
                 .updateOrderSource(
                     originalName: "Shop",
-                    edited: ParityDataset.OrderSource(
+                    edited: ParityOrderSource(
                         name: " Shop ",
                         fees: [fee("Packing", 15), fee("Tax", "0.1")],
                         acceptedPaymentMethods: [accepted("Card"), accepted("Cash")]
@@ -46,7 +82,7 @@ private extension RepositoryScenariosParity {
                 ),
                 .updateOrderSource(
                     originalName: "Outlet",
-                    edited: ParityDataset.OrderSource(name: "Outlet", fees: [fee("Tax", 0)]),
+                    edited: ParityOrderSource(name: "Outlet", fees: [fee("Tax", 0)]),
                     onCollision: .refuse
                 ),
             ]
@@ -60,12 +96,12 @@ private extension RepositoryScenariosParity {
             operations: [
                 .updateOrderSource(
                     originalName: "Shop",
-                    edited: ParityDataset.OrderSource(name: " Corner shop ", fees: [fee("Tax", 1)]),
+                    edited: ParityOrderSource(name: " Corner shop ", fees: [fee("Tax", 1)]),
                     onCollision: .refuse
                 ),
                 .updateOrderSource(
                     originalName: "Closed shop",
-                    edited: ParityDataset.OrderSource(name: "Outlet"),
+                    edited: ParityOrderSource(name: "Outlet"),
                     onCollision: .merge
                 ),
             ]
@@ -79,12 +115,12 @@ private extension RepositoryScenariosParity {
             operations: [
                 .updateOrderSource(
                     originalName: "Shop",
-                    edited: ParityDataset.OrderSource(name: "  "),
+                    edited: ParityOrderSource(name: "  "),
                     onCollision: .merge
                 ),
                 .updateOrderSource(
                     originalName: "Shop",
-                    edited: ParityDataset.OrderSource(name: "Market"),
+                    edited: ParityOrderSource(name: "Market"),
                     onCollision: .refuse
                 ),
             ]
@@ -98,7 +134,7 @@ private extension RepositoryScenariosParity {
             operations: [
                 .updateOrderSource(
                     originalName: "Shop",
-                    edited: ParityDataset.OrderSource(
+                    edited: ParityOrderSource(
                         name: "Market",
                         fees: [fee("Tax", "0.2"), fee("Platform fee", "0.03")],
                         acceptedPaymentMethods: [
@@ -119,7 +155,7 @@ private extension RepositoryScenariosParity {
             operations: [
                 .updateOrderSource(
                     originalName: "Shop",
-                    edited: ParityDataset.OrderSource(
+                    edited: ParityOrderSource(
                         name: "Market",
                         fees: [fee("Packing", 3), fee("Platform fee", "0.03")],
                         acceptedPaymentMethods: [
@@ -158,9 +194,7 @@ private extension RepositoryScenariosParity {
                 updatingShop(accepting: [accepted("Cash"), accepted("Unknown")]),
                 updatingShop(accepting: [accepted("Cash"), accepted("Card"), accepted("Cash")]),
                 updatingShop(accepting: [accepted("Cash", [fee("Unknown", 1)])]),
-                updatingShop(
-                    accepting: [accepted("Cash", [fee("Tax", "0.1"), fee("Tax", "0.2")])]
-                ),
+                updatingShop(accepting: [accepted("Cash", [fee("Tax", "0.1"), fee("Tax", "0.2")])]),
                 updatingShop(accepting: [accepted("Cash", [fee("Tax", -1)])]),
             ]
         )
@@ -171,72 +205,18 @@ private extension RepositoryScenariosParity {
         RepositoryScenario(
             dataset: ParityDataset(
                 orderSources: [
-                    ParityDataset.OrderSource(name: "Shop"),
-                    ParityDataset.OrderSource(name: "Market", fees: [fee("Lost fee", 1)]),
+                    ParityOrderSource(name: "Shop"),
+                    ParityOrderSource(name: "Market", fees: [fee("Lost fee", 1)]),
                 ],
                 orders: [ParityOrder(id: "A0001")]
             ),
             operations: [
                 .updateOrderSource(
                     originalName: "Shop",
-                    edited: ParityDataset.OrderSource(name: "Market"),
+                    edited: ParityOrderSource(name: "Market"),
                     onCollision: .merge
                 ),
             ]
-        )
-    }
-
-    /// 兩個有費用的訂單來源、它們使用的主檔，以及使用它們的訂單
-    var orderSourceLedger: ParityDataset {
-        ParityDataset(
-            paymentMethods: ["Cash", "Card", "Bank"].map { ParityDataset.PaymentMethod(name: $0) },
-            orderSources: [
-                ParityDataset.OrderSource(
-                    name: "Shop",
-                    fees: [fee("Tax", "0.05")],
-                    acceptedPaymentMethods: [accepted("Cash")]
-                ),
-                ParityDataset.OrderSource(
-                    name: "Market",
-                    fees: [fee("Tax", "0.08")],
-                    acceptedPaymentMethods: [
-                        accepted("Card", [fee("Packing", 10)]),
-                        accepted("Cash", [fee("Packing", 5)]),
-                    ]
-                ),
-            ],
-            feeItems: [
-                ParityDataset.FeeItem(name: "Tax"),
-                ParityDataset.FeeItem(name: "Card fee"),
-                ParityDataset.FeeItem(name: "Platform fee"),
-                ParityDataset.FeeItem(name: "Packing", calculation: .fixedAmount),
-            ],
-            orders: [
-                ParityOrder(id: "A0001"),
-                ParityOrder(id: "A0002", orderSource: "Market"),
-                ParityOrder(id: "A0003", orderSource: "Closed shop"),
-            ]
-        )
-    }
-
-    /// 名稱不變的一次修改
-    ///
-    /// - Parameters:
-    ///   - fees: 訂單來源的費用
-    ///   - methods: 接受的付款方式
-    /// - Returns: 修改 `Shop` 的操作
-    func updatingShop(
-        fees: [ParityDataset.FeeValue] = [],
-        accepting methods: [ParityDataset.AcceptedPaymentMethod] = []
-    ) -> RepositoryOperation {
-        .updateOrderSource(
-            originalName: "Shop",
-            edited: ParityDataset.OrderSource(
-                name: "Shop",
-                fees: fees,
-                acceptedPaymentMethods: methods
-            ),
-            onCollision: .refuse
         )
     }
 
@@ -246,8 +226,8 @@ private extension RepositoryScenariosParity {
     ///   - name: 費用項目名稱
     ///   - value: 值
     /// - Returns: 費用項目值
-    func fee(_ name: String, _ value: CanonicalDecimal) -> ParityDataset.FeeValue {
-        ParityDataset.FeeValue(feeItemName: name, value: value)
+    func fee(_ name: String, _ value: CanonicalDecimal) -> ParityFeeValue {
+        ParityFeeValue(feeItemName: name, value: value)
     }
 
     /// 一個接受的付款方式
@@ -256,10 +236,24 @@ private extension RepositoryScenariosParity {
     ///   - name: 付款方式名稱
     ///   - fees: 搭配時的費用
     /// - Returns: 接受的付款方式
-    func accepted(
-        _ name: String,
-        _ fees: [ParityDataset.FeeValue] = []
-    ) -> ParityDataset.AcceptedPaymentMethod {
-        ParityDataset.AcceptedPaymentMethod(paymentMethodName: name, fees: fees)
+    func accepted(_ name: String, _ fees: [ParityFeeValue] = []) -> ParityAcceptedPaymentMethod {
+        ParityAcceptedPaymentMethod(paymentMethodName: name, fees: fees)
+    }
+
+    /// 名稱不變的一次修改
+    ///
+    /// - Parameters:
+    ///   - fees: 訂單來源的費用
+    ///   - methods: 接受的付款方式
+    /// - Returns: 修改 `Shop` 的操作
+    func updatingShop(
+        fees: [ParityFeeValue] = [],
+        accepting methods: [ParityAcceptedPaymentMethod] = []
+    ) -> RepositoryOperation {
+        .updateOrderSource(
+            originalName: "Shop",
+            edited: ParityOrderSource(name: "Shop", fees: fees, acceptedPaymentMethods: methods),
+            onCollision: .refuse
+        )
     }
 }

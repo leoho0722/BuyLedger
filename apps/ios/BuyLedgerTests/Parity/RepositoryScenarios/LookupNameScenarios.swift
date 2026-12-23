@@ -1,5 +1,5 @@
 //
-//  RepositoryScenariosParity+Names.swift
+//  LookupNameScenarios.swift
 //  BuyLedgerTests
 //
 //  Created by Leo Ho on 2026/12/23.
@@ -7,12 +7,15 @@
 
 @testable import BuyLedger
 
+/// 讀取主檔，以及只處理名稱的主檔操作情境
+struct LookupNameScenarios {}
+
 // MARK: - Computed Properties
 
-extension RepositoryScenariosParity {
+extension LookupNameScenarios {
 
-    /// 讀取主檔，以及只處理名稱的主檔操作
-    var nameCases: [ParityCase<RepositoryScenario>] {
+    /// 依序寫進對照檔的主檔名稱案例
+    var cases: [ParityCase<RepositoryScenario>] {
         [
             ParityCase(name: "reading the catalog", input: readingCatalog),
             ParityCase(name: "adding names", input: addingNames),
@@ -29,7 +32,17 @@ extension RepositoryScenariosParity {
 
 // MARK: - Private Method
 
-private extension RepositoryScenariosParity {
+private extension LookupNameScenarios {
+
+    /// 無卡付款
+    var cardless: PaymentMethodFlags {
+        PaymentMethodFlags(isCardless: true, isBankTransfer: false)
+    }
+
+    /// 銀行匯款
+    var bankTransfer: PaymentMethodFlags {
+        PaymentMethodFlags(isCardless: false, isBankTransfer: true)
+    }
 
     /// 每一種主檔都依名稱的自然排序，數字依大小、不分大小寫
     var readingCatalog: RepositoryScenario {
@@ -37,39 +50,39 @@ private extension RepositoryScenariosParity {
             dataset: ParityDataset(
                 categories: ["Item 10", "banana", "Item 2", "Apple"],
                 paymentMethods: [
-                    ParityDataset.PaymentMethod(name: "Card 10", isCardless: true),
-                    ParityDataset.PaymentMethod(name: "bank", isBankTransfer: true),
-                    ParityDataset.PaymentMethod(name: "Card 9"),
+                    ParityPaymentMethod(name: "Card 10", isCardless: true),
+                    ParityPaymentMethod(name: "bank", isBankTransfer: true),
+                    ParityPaymentMethod(name: "Card 9"),
                 ],
                 orderSources: [
-                    ParityDataset.OrderSource(name: "Shop 10"),
-                    ParityDataset.OrderSource(
+                    ParityOrderSource(name: "Shop 10"),
+                    ParityOrderSource(
                         name: "Shop 2",
                         fees: [
-                            ParityDataset.FeeValue(feeItemName: "Fee 10", value: "0.05"),
-                            ParityDataset.FeeValue(feeItemName: "Fee 2", value: 30),
+                            ParityFeeValue(feeItemName: "Fee 10", value: "0.05"),
+                            ParityFeeValue(feeItemName: "Fee 2", value: 30),
                         ],
                         acceptedPaymentMethods: [
-                            ParityDataset.AcceptedPaymentMethod(
+                            ParityAcceptedPaymentMethod(
                                 paymentMethodName: "Card 9",
-                                fees: [ParityDataset.FeeValue(feeItemName: "Fee 3", value: "0.01")]
+                                fees: [ParityFeeValue(feeItemName: "Fee 3", value: "0.01")]
                             ),
-                            ParityDataset.AcceptedPaymentMethod(paymentMethodName: "bank"),
+                            ParityAcceptedPaymentMethod(paymentMethodName: "bank"),
                         ]
                     ),
-                    ParityDataset.OrderSource(name: "market"),
+                    ParityOrderSource(name: "market"),
                 ],
                 reconciliationStatuses: ["Step 11", "Step 2", "open"],
                 feeItems: [
-                    ParityDataset.FeeItem(name: "Fee 10"),
-                    ParityDataset.FeeItem(
+                    ParityFeeItem(name: "Fee 10"),
+                    ParityFeeItem(
                         name: "Fee 2",
                         calculation: .fixedAmount,
                         rounding: .unrounded,
                         defaultValue: "12.5",
                         appliesToNewOrders: false
                     ),
-                    ParityDataset.FeeItem(
+                    ParityFeeItem(
                         name: "Fee 3",
                         rateBase: .foreignCardPayment,
                         rounding: .roundUp,
@@ -87,12 +100,12 @@ private extension RepositoryScenariosParity {
             dataset: ParityDataset(
                 categories: ["Cups"],
                 orderSources: [
-                    ParityDataset.OrderSource(
+                    ParityOrderSource(
                         name: "Shop",
-                        fees: [ParityDataset.FeeValue(feeItemName: "Tax", value: "0.05")]
+                        fees: [ParityFeeValue(feeItemName: "Tax", value: "0.05")]
                     ),
                 ],
-                feeItems: [ParityDataset.FeeItem(name: "Tax")]
+                feeItems: [ParityFeeItem(name: "Tax")]
             ),
             operations: [
                 .addItem(kind: .category, name: " Tea ", flags: .none),
@@ -110,7 +123,7 @@ private extension RepositoryScenariosParity {
     var addingPaymentMethods: RepositoryScenario {
         RepositoryScenario(
             dataset: ParityDataset(
-                paymentMethods: [ParityDataset.PaymentMethod(name: "Cash", isCardless: true)],
+                paymentMethods: [ParityPaymentMethod(name: "Cash", isCardless: true)],
                 orders: [
                     ParityOrder(id: "A0001", chargedAmount: 500, cardlessDeductionAmount: 20),
                 ]
@@ -129,27 +142,27 @@ private extension RepositoryScenariosParity {
             dataset: ParityDataset(
                 categories: ["Tea", "Cups"],
                 paymentMethods: [
-                    ParityDataset.PaymentMethod(name: "Cash"),
-                    ParityDataset.PaymentMethod(name: "Card"),
+                    ParityPaymentMethod(name: "Cash"),
+                    ParityPaymentMethod(name: "Card"),
                 ],
                 orderSources: [
-                    ParityDataset.OrderSource(name: "Shop"),
-                    ParityDataset.OrderSource(
+                    ParityOrderSource(name: "Shop"),
+                    ParityOrderSource(
                         name: "Market",
-                        fees: [ParityDataset.FeeValue(feeItemName: "Tax", value: "0.05")],
+                        fees: [ParityFeeValue(feeItemName: "Tax", value: "0.05")],
                         acceptedPaymentMethods: [
-                            ParityDataset.AcceptedPaymentMethod(
+                            ParityAcceptedPaymentMethod(
                                 paymentMethodName: "Cash",
-                                fees: [ParityDataset.FeeValue(feeItemName: "Packing", value: 10)]
+                                fees: [ParityFeeValue(feeItemName: "Packing", value: 10)]
                             ),
-                            ParityDataset.AcceptedPaymentMethod(paymentMethodName: "Card"),
+                            ParityAcceptedPaymentMethod(paymentMethodName: "Card"),
                         ]
                     ),
                 ],
                 reconciliationStatuses: ["Open", "Done"],
                 feeItems: [
-                    ParityDataset.FeeItem(name: "Tax"),
-                    ParityDataset.FeeItem(name: "Packing", calculation: .fixedAmount),
+                    ParityFeeItem(name: "Tax"),
+                    ParityFeeItem(name: "Packing", calculation: .fixedAmount),
                 ],
                 orders: [
                     ParityOrder(
@@ -238,15 +251,5 @@ private extension RepositoryScenariosParity {
                 .renameItem(kind: .reconciliationStatus, oldName: "Waiting", newName: "Done"),
             ]
         )
-    }
-
-    /// 無卡付款
-    var cardless: PaymentMethodFlags {
-        PaymentMethodFlags(isCardless: true, isBankTransfer: false)
-    }
-
-    /// 銀行匯款
-    var bankTransfer: PaymentMethodFlags {
-        PaymentMethodFlags(isCardless: false, isBankTransfer: true)
     }
 }

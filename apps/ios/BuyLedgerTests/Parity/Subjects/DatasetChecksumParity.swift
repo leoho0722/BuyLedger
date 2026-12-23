@@ -69,44 +69,44 @@ private extension DatasetChecksumParity {
         ParityDataset(
             categories: ["apple", "Item 2", "Zebra", "Item 10"],
             paymentMethods: [
-                ParityDataset.PaymentMethod(name: "Pay later", isCardless: true),
-                ParityDataset.PaymentMethod(name: "Cash"),
-                ParityDataset.PaymentMethod(name: "Bank", isBankTransfer: true),
+                ParityPaymentMethod(name: "Pay later", isCardless: true),
+                ParityPaymentMethod(name: "Cash"),
+                ParityPaymentMethod(name: "Bank", isBankTransfer: true),
             ],
             orderSources: [
-                ParityDataset.OrderSource(
+                ParityOrderSource(
                     name: "Shop B",
                     fees: [
-                        ParityDataset.FeeValue(feeItemName: "Platform fee", value: "0.055"),
-                        ParityDataset.FeeValue(feeItemName: "Packing", value: "12.5"),
+                        ParityFeeValue(feeItemName: "Platform fee", value: "0.055"),
+                        ParityFeeValue(feeItemName: "Packing", value: "12.5"),
                     ],
                     acceptedPaymentMethods: [
-                        ParityDataset.AcceptedPaymentMethod(
+                        ParityAcceptedPaymentMethod(
                             paymentMethodName: "Pay later",
-                            fees: [ParityDataset.FeeValue(feeItemName: "Card fee", value: "0.015")]
+                            fees: [ParityFeeValue(feeItemName: "Card fee", value: "0.015")]
                         ),
-                        ParityDataset.AcceptedPaymentMethod(paymentMethodName: "Cash"),
+                        ParityAcceptedPaymentMethod(paymentMethodName: "Cash"),
                     ]
                 ),
-                ParityDataset.OrderSource(name: "Shop A"),
+                ParityOrderSource(name: "Shop A"),
             ],
             reconciliationStatuses: ["Open", "Done"],
             feeItems: [
-                ParityDataset.FeeItem(name: "Platform fee"),
-                ParityDataset.FeeItem(
+                ParityFeeItem(name: "Platform fee"),
+                ParityFeeItem(
                     name: "Packing",
                     calculation: .fixedAmount,
                     rounding: .unrounded,
                     defaultValue: "12.5",
                     appliesToNewOrders: false
                 ),
-                ParityDataset.FeeItem(
+                ParityFeeItem(
                     name: "Card fee",
                     rateBase: .foreignCardPayment,
                     rounding: .roundUp,
                     defaultValue: "0.015"
                 ),
-                ParityDataset.FeeItem(name: "Tax", rounding: .roundDown, defaultValue: 0),
+                ParityFeeItem(name: "Tax", rounding: .roundDown, defaultValue: 0),
             ]
         )
     }
@@ -127,22 +127,22 @@ private extension DatasetChecksumParity {
                 ParityCampaign(id: "c1", openDateEpochMillis: "1970-01-01T07:59:59.000+08:00"),
             ],
             reminderLinks: [
-                ParityDataset.ReminderLink(
+                ParityReminderLink(
                     campaignID: "c2",
                     eventIdentifier: "event 2",
                     reminderTimestampEpochMillis: reminderTime
                 ),
-                ParityDataset.ReminderLink(
+                ParityReminderLink(
                     campaignID: "c2",
                     eventIdentifier: "event 1",
                     reminderTimestampEpochMillis: "2026-04-12T21:20:00.500+08:00"
                 ),
-                ParityDataset.ReminderLink(
+                ParityReminderLink(
                     campaignID: "c2",
                     eventIdentifier: "event 1",
                     reminderTimestampEpochMillis: "2026-04-12T21:20:00.400+08:00"
                 ),
-                ParityDataset.ReminderLink(
+                ParityReminderLink(
                     campaignID: "c0",
                     eventIdentifier: "",
                     reminderTimestampEpochMillis: "1970-01-01T08:00:00.000+08:00"
@@ -223,7 +223,7 @@ private extension DatasetChecksumParity {
     var traditionalChineseNames: ParityDataset {
         ParityDataset(
             categories: ["\u{1F375} 茶", "\u{FF5E}飲料", "零食"],
-            paymentMethods: [ParityDataset.PaymentMethod(name: "無卡分期", isCardless: true)],
+            paymentMethods: [ParityPaymentMethod(name: "無卡分期", isCardless: true)],
             reconciliationStatuses: ["已對帳"],
             campaigns: [
                 ParityCampaign(
@@ -266,17 +266,17 @@ private extension DatasetChecksumParity {
         ParityDataset(
             categories: ["Tea", "Cups", "Snacks"],
             paymentMethods: [
-                ParityDataset.PaymentMethod(name: "Cash"),
-                ParityDataset.PaymentMethod(name: "Bank", isBankTransfer: true),
+                ParityPaymentMethod(name: "Cash"),
+                ParityPaymentMethod(name: "Bank", isBankTransfer: true),
             ],
             orderSources: [
-                ParityDataset.OrderSource(name: "Shop"),
-                ParityDataset.OrderSource(name: "Market"),
+                ParityOrderSource(name: "Shop"),
+                ParityOrderSource(name: "Market"),
             ],
             reconciliationStatuses: ["Open", "Done"],
             feeItems: [
-                ParityDataset.FeeItem(name: "Tax"),
-                ParityDataset.FeeItem(name: "Packing"),
+                ParityFeeItem(name: "Tax"),
+                ParityFeeItem(name: "Packing"),
             ],
             campaigns: [
                 ParityCampaign(id: "c2", openDateEpochMillis: openDate),
@@ -284,22 +284,22 @@ private extension DatasetChecksumParity {
                 ParityCampaign(id: "C3", openDateEpochMillis: "2026-04-01T12:00:00.001+08:00"),
             ],
             reminderLinks: [
-                ParityDataset.ReminderLink(
+                ParityReminderLink(
                     campaignID: "c2",
                     eventIdentifier: "e1",
                     reminderTimestampEpochMillis: reminderTime
                 ),
-                ParityDataset.ReminderLink(
+                ParityReminderLink(
                     campaignID: "c1",
                     eventIdentifier: "e2",
                     reminderTimestampEpochMillis: reminderTime
                 ),
-                ParityDataset.ReminderLink(
+                ParityReminderLink(
                     campaignID: "c1",
                     eventIdentifier: "e1",
                     reminderTimestampEpochMillis: "2026-04-12T21:20:00.001+08:00"
                 ),
-                ParityDataset.ReminderLink(
+                ParityReminderLink(
                     campaignID: "c1",
                     eventIdentifier: "e1",
                     reminderTimestampEpochMillis: reminderTime

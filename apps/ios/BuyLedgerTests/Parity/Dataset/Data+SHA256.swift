@@ -8,6 +8,8 @@
 import CryptoKit
 import Foundation
 
+// MARK: - Computed Properties
+
 extension Data {
 
     /// 內容的 SHA-256，小寫十六進位
