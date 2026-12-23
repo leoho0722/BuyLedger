@@ -1,0 +1,121 @@
+//
+//  MigrationMode.swift
+//  BuyLedger
+//
+//  Created by Leo Ho on 2026/12/23.
+//
+
+import Foundation
+
+/// 遷移目前所處的階段
+enum MigrationMode: Equatable, Sendable {
+
+    /// 還沒匯入
+    case notImported
+
+    /// 正在匯入
+    case importing
+
+    /// 匯入完成
+    case imported
+
+    /// 無法繼續，需要處理
+    ///
+    /// - Parameter reason: 無法繼續的原因
+    case needsAttention(MigrationAttentionReason)
+
+    // MARK: - Properties
+
+    /// 匯入連續失敗達到這個次數後不再自動嘗試
+    static let maximumConsecutiveFailures = 3
+
+    /// 移開保留的共用資料庫達到這個數量後不再自動移開
+    static let maximumMovedAsideCopies = 3
+
+    // MARK: - Init
+
+    /// 依兩個資料庫的紀錄決定模式
+    ///
+    /// - Parameters:
+    ///   - stateAccess: 狀態檔的讀取結果
+    ///   - ledgerAccess: 共用資料庫的開啟與讀取結果
+    ///   - movedAsideCopyCount: 移開保留的共用資料庫有幾份
+    init(
+        stateAccess: MigrationStateStore.Access,
+        ledgerAccess: SharedLedgerAccess,
+        movedAsideCopyCount: Int
+    ) {
+        switch stateAccess {
+        case .newerSchema:
+            self = .needsAttention(.newerStateFile)
+
+        case .notEstablished:
+            self = .needsAttention(.stateFileUnavailable)
+
+        case .established(let state) where state.primaryStore == .shared:
+            self = .needsAttention(.sharedStoreIsPrimary)
+
+        case .established(let state) where state.pendingMoveAsideDirectoryName != nil:
+            self = .needsAttention(.moveAsideUnfinished)
+
+        case .established:
+            self.init(ledgerAccess: ledgerAccess, movedAsideCopyCount: movedAsideCopyCount)
+        }
+    }
+
+    /// 以 SwiftData 為主時，依共用資料庫的狀況決定模式
+    ///
+    /// - Parameters:
+    ///   - ledgerAccess: 共用資料庫的開啟與讀取結果
+    ///   - movedAsideCopyCount: 移開保留的共用資料庫有幾份
+    private init(ledgerAccess: SharedLedgerAccess, movedAsideCopyCount: Int) {
+        switch ledgerAccess {
+        case .missing:
+            self = .notImported
+
+        case .readable(let status) where status.importCompletedAt != nil:
+            self = .imported
+
+        case .readable(let status)
+                where status.consecutiveImportFailures >= Self.maximumConsecutiveFailures:
+            self = .needsAttention(.repeatedFailures)
+
+        case .readable:
+            self = .notImported
+
+        case .unopenable where movedAsideCopyCount >= Self.maximumMovedAsideCopies,
+                .unreadable where movedAsideCopyCount >= Self.maximumMovedAsideCopies:
+            self = .needsAttention(.tooManyMovedAsideCopies)
+
+        case .unopenable, .unreadable:
+            self = .needsAttention(.sharedDatabaseUnreadable)
+        }
+    }
+
+    // MARK: - Computed Properties
+
+    /// 狀態頁顯示的模式名稱
+    var title: LocalizedStringResource {
+        switch self {
+        case .notImported:
+            "settings.migration.label.notStarted"
+
+        case .importing:
+            "settings.migration.label.inProgress"
+
+        case .imported:
+            "settings.migration.label.completed"
+
+        case .needsAttention:
+            "settings.migration.label.needsAttention"
+        }
+    }
+
+    /// 無法繼續的原因，其他模式為 `nil`
+    var attentionReason: MigrationAttentionReason? {
+        guard case .needsAttention(let reason) = self else {
+            return nil
+        }
+        return reason
+    }
+}
