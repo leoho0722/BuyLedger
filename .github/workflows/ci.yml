@@ -76,7 +76,7 @@ jobs:
 
       - name: Run iOS simulator tests and Swift interface check
         working-directory: shared
-        run: ./gradlew iosSimulatorArm64Test :bridge:checkSwiftInterface
+        run: ./gradlew iosSimulatorArm64Test linkDebugTestIosArm64 :bridge:checkSwiftInterface
 
   ios-unit-tests:
     name: iOS Unit Tests
