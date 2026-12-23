@@ -13,7 +13,7 @@ All work of the Kotlin Multiplatform migration SHALL land on the feature branch 
 The branch on which a change starts SHALL depend on the pull request of the previous change:
 
 - When that pull request has merged, the first change of a phase SHALL create its phase branch from the current tip of the feature branch, and a later change of the phase SHALL continue on the phase branch after merging the feature branch into it.
-- When that pull request is still open and its checks have passed, the next change SHALL NOT wait for the merge. It SHALL start on a branch created from the tip of the branch of that pull request: the phase branch of the new phase when the change opens a phase, and a branch named `<phase branch>-<two-digit change number>` otherwise. Its own pull request SHALL also target `features/kmp-3.0.0`, SHALL name the pull request that must merge first, and SHALL merge the feature branch again after that pull request has merged. The independent review of its diff SHALL compare against the tip of the branch from which it was created, so that the previous change is not reviewed twice.
+- When that pull request is still open and its checks have passed, the next change SHALL NOT wait for the merge. It SHALL start on a branch created from the tip of the branch of that pull request: the phase branch of the new phase when the change opens a phase, and a branch named `<phase branch>-<two-digit change number>` otherwise. Its own pull request SHALL also target `features/kmp-3.0.0` and SHALL name the pull request that must merge first. After that pull request has merged, the branch SHALL merge the feature branch again and its checks SHALL pass again before its own pull request merges, unless the file tree of the feature branch is identical to that of the commit from which the branch was created; in that case the checks have already run on the combined content. The independent review of its diff SHALL compare against the tip of the branch from which it was created, so that the previous change is not reviewed twice.
 
 A phase branch SHALL be deleted after the last change of its phase has merged, and a branch named `<phase branch>-<two-digit change number>` SHALL be deleted after its own pull request has merged.
 
@@ -66,54 +66,11 @@ A precondition that only requires an earlier change to be merged SHALL count as 
 
 
 <!-- @trace
-source: 02-kmp-shared-skeleton
+source: 04-kmp-domain-parity
 updated: 2026-12-23
 code:
-  - .github/workflows/ci.yml
-  - README.md
-  - apps/ios/BuyLedger.xcodeproj/project.xcproj
-  - apps/ios/BuyLedger/App/AppLaunchConfigurator.swift
-  - apps/ios/BuyLedger/App/BuyLedgerApp.swift
-  - apps/ios/BuyLedgerTests/SharedBridge/SharedBridgeTests.swift
-  - apps/ios/README.md
-  - apps/ios/scripts/embed-kotlin-shared.sh
-  - shared/CLAUDE.md
   - shared/README.md
-  - shared/bridge/api/BuyLedgerShared.swift-api.txt
-  - shared/bridge/build.gradle.kts
-  - shared/bridge/src/commonMain/kotlin/com/leoho/buyledger/shared/bridge/CoreModule.kt
-  - shared/bridge/src/commonMain/kotlin/com/leoho/buyledger/shared/bridge/SharedKoin.kt
-  - shared/bridge/src/commonMain/kotlin/com/leoho/buyledger/shared/bridge/SharedStartResult.kt
-  - shared/bridge/src/iosMain/kotlin/com/leoho/buyledger/shared/bridge/SharedEntryPoints.kt
-  - shared/bridge/src/iosMain/kotlin/com/leoho/buyledger/shared/bridge/SharedEnvironment.kt
-  - shared/build-logic/build.gradle.kts
-  - shared/build-logic/settings.gradle.kts
-  - shared/build-logic/src/main/kotlin/buyledger.shared-module.gradle.kts
-  - shared/build-logic/src/main/kotlin/com/leoho/buyledger/buildlogic/CheckModuleLayers.kt
-  - shared/build-logic/src/main/kotlin/com/leoho/buyledger/buildlogic/ModuleLayers.kt
-  - shared/build-logic/src/main/kotlin/com/leoho/buyledger/buildlogic/SwiftDeclarations.kt
-  - shared/build-logic/src/main/kotlin/com/leoho/buyledger/buildlogic/SwiftInterface.kt
-  - shared/build-logic/src/main/kotlin/com/leoho/buyledger/buildlogic/SwiftInterfaceTasks.kt
-  - shared/build.gradle.kts
-  - shared/core-model/build.gradle.kts
-  - shared/core-model/src/commonMain/kotlin/com/leoho/buyledger/shared/coremodel/CanonicalDecimal.kt
-  - shared/core-model/src/commonMain/kotlin/com/leoho/buyledger/shared/coremodel/IdGenerator.kt
-  - shared/gradle.properties
-  - shared/gradle/gradle-daemon-jvm.properties
-  - shared/gradle/libs.versions.toml
-  - shared/gradle/wrapper/gradle-wrapper.jar
-  - shared/gradle/wrapper/gradle-wrapper.properties
-  - shared/gradlew
-  - shared/gradlew.bat
-  - shared/settings.gradle.kts
-tests:
-  - shared/bridge/src/androidHostTest/kotlin/com/leoho/buyledger/shared/bridge/CoreModuleVerifyTest.kt
-  - shared/bridge/src/commonTest/kotlin/com/leoho/buyledger/shared/bridge/CoreModuleTest.kt
-  - shared/bridge/src/iosTest/kotlin/com/leoho/buyledger/shared/bridge/SharedEntryPointsTest.kt
-  - shared/build-logic/src/test/kotlin/com/leoho/buyledger/buildlogic/ModuleLayersTest.kt
-  - shared/build-logic/src/test/kotlin/com/leoho/buyledger/buildlogic/SwiftDeclarationsTest.kt
-  - shared/build-logic/src/test/kotlin/com/leoho/buyledger/buildlogic/SwiftInterfaceTest.kt
-  - shared/core-model/src/commonTest/kotlin/com/leoho/buyledger/shared/coremodel/CanonicalDecimalTest.kt
+  - CLAUDE.md
 -->
 
 ---
@@ -1321,7 +1278,14 @@ code:
 
 Implementation, testing and verification of a migration change SHALL proceed without asking the user, except for decisions reserved for the user: financial formulas, the handling of existing user data that would change or remove it, new external services or accounts, actions on the user's devices that cannot be automated, uploading a build to TestFlight or expiring one, and merging a pull request into `main`. Once the required reviews have passed and the affected tests pass, the commits, the push and the pull request of a change SHALL be made without asking the user.
 
-A pull request of the migration into `features/kmp-3.0.0` SHALL be merged without asking the user once its required reviews have passed with every must-fix finding resolved, no check of its latest commit has failed or is still running, and every pull request that its description names as the one to merge first has merged. It SHALL be merged with a merge commit and only at the commit whose checks passed. A pull request that does not meet these conditions SHALL NOT be merged.
+A pull request into `features/kmp-3.0.0` that the agent carrying out the migration opened SHALL be merged by that agent without asking the user once all of the following hold:
+
+- An independent review has covered its complete diff, and every finding accepted as required is fixed. This includes a pull request that only archives a change or merges `main`.
+- The commit to merge is the reviewed commit, or adds to it nothing but fixes for the findings of that review, records, version changes and a merge of the feature branch. Any other change, including how a conflict in that merge was resolved, is reviewed before the pull request merges.
+- Every check of the commit to merge has completed successfully; only a job that the workflow skips by its own condition may be skipped. A commit for which no check has been reported does not meet this condition.
+- Every pull request that its description names as the one to merge first has merged, and the feature branch has been merged again where "Migration work flows through one feature branch and per-phase branches" requires it.
+
+It SHALL be merged with a merge commit and only at the commit for which these conditions were checked. The pull request of a change whose behavior a later change of the same phase completes SHALL stay open until the pull request of that later change meets the conditions as well, and both SHALL then merge in order, so that a fix can still ship from the feature branch in the meantime. Any other pull request SHALL NOT be merged without the user.
 
 Every decision made on the user's behalf during a change SHALL be recorded in `decisions.md` of that change when it is made, with the item, the decision, the reason, the alternatives that were considered together with whether a better approach exists and why it was not taken, and the evidence that the result works. The final report of the change SHALL point to that file.
 
@@ -1337,9 +1301,25 @@ Every decision made on the user's behalf during a change SHALL be recorded in `d
 
 #### Scenario: A stacked pull request is ready to merge
 
-- **GIVEN** the reviews and the checks of a pull request into `features/kmp-3.0.0` have passed, and its description names an earlier pull request that is still open
-- **WHEN** the earlier pull request meets the same conditions
-- **THEN** the earlier one is merged first and the later one after it, each with a merge commit at the commit whose checks passed, without asking the user
+- **GIVEN** two pull requests into `features/kmp-3.0.0` meet the conditions, and the later one was created from the tip of the earlier one
+- **WHEN** the earlier one has merged and the file tree of the feature branch is identical to the commit from which the later branch was created
+- **THEN** the later one is merged at its reviewed and checked commit with a merge commit, without asking the user
+
+#### Scenario: The earlier pull request changed after the later branch was created
+
+- **GIVEN** a later branch was created from the tip of an earlier pull request, which then received another fix and merged
+- **WHEN** the later pull request is about to merge
+- **THEN** its branch first merges the feature branch, and it merges only after its checks have passed on that new commit
+
+#### Scenario: No check has been reported yet
+
+- **WHEN** a commit has just been pushed to a pull request and no check has been reported for it
+- **THEN** the pull request is not merged
+
+#### Scenario: A change that leaves a behavior incomplete
+
+- **WHEN** the pull request of `06-legacy-store-import` meets the conditions and `07-shadow-dual-write` is not finished
+- **THEN** it stays open, `07-shadow-dual-write` continues on a branch created from it, and both merge in order once both meet the conditions
 
 #### Scenario: A pull request into main is ready to merge
 
@@ -1350,140 +1330,6 @@ Every decision made on the user's behalf during a change SHALL be recorded in `d
 source: 04-kmp-domain-parity
 updated: 2026-12-23
 code:
-  - .github/workflows/ci.yml
-  - apps/ios/BuyLedgerTests/Parity/CanonicalDecimalTests.swift
-  - apps/ios/BuyLedgerTests/Parity/ParityFixtureLibrary.swift
-  - apps/ios/BuyLedgerTests/Parity/ParityFixtureLibraryTests.swift
-  - apps/ios/BuyLedgerTests/Parity/ParityFixtureTests.swift
-  - apps/ios/BuyLedgerTests/Parity/ParityInputRules.swift
-  - apps/ios/BuyLedgerTests/Parity/ParityInputRulesTests.swift
-  - apps/ios/BuyLedgerTests/Parity/Subjects/CustomerRowsParity.swift
-  - apps/ios/BuyLedgerTests/Parity/Subjects/FeeEntryEditingParity.swift
-  - apps/ios/BuyLedgerTests/Parity/Subjects/InsightsStatsParity.swift
-  - apps/ios/BuyLedgerTests/Parity/Subjects/OrderMutationParity.swift
-  - apps/ios/BuyLedgerTests/SharedBridge/SharedBridgeTests.swift
-  - shared/CLAUDE.md
   - shared/README.md
-  - shared/bridge/api/BuyLedgerShared.swift-api.txt
-  - shared/bridge/build.gradle.kts
-  - shared/bridge/src/iosMain/kotlin/com/leoho/buyledger/shared/bridge/IosPlatformModule.kt
-  - shared/bridge/src/iosMain/kotlin/com/leoho/buyledger/shared/bridge/SharedEntryPoints.kt
-  - shared/build-logic/build.gradle.kts
-  - shared/build-logic/src/main/kotlin/buyledger.parity-fixtures.gradle.kts
-  - shared/build-logic/src/main/kotlin/com/leoho/buyledger/buildlogic/ParityFixtureSource.kt
-  - shared/build-logic/src/main/kotlin/com/leoho/buyledger/buildlogic/ParityFixtureTasks.kt
-  - shared/build-logic/src/main/kotlin/com/leoho/buyledger/buildlogic/ParityFixtures.kt
-  - shared/build-logic/src/main/kotlin/com/leoho/buyledger/buildlogic/SwiftInterface.kt
-  - shared/build.gradle.kts
-  - shared/core-model/build.gradle.kts
-  - shared/core-model/src/androidMain/kotlin/com/leoho/buyledger/shared/coremodel/NameKey.android.kt
-  - shared/core-model/src/commonMain/kotlin/com/leoho/buyledger/shared/coremodel/Campaign.kt
-  - shared/core-model/src/commonMain/kotlin/com/leoho/buyledger/shared/coremodel/CampaignStatus.kt
-  - shared/core-model/src/commonMain/kotlin/com/leoho/buyledger/shared/coremodel/CurrencyCode.kt
-  - shared/core-model/src/commonMain/kotlin/com/leoho/buyledger/shared/coremodel/CustomerTier.kt
-  - shared/core-model/src/commonMain/kotlin/com/leoho/buyledger/shared/coremodel/FeeCalculation.kt
-  - shared/core-model/src/commonMain/kotlin/com/leoho/buyledger/shared/coremodel/FeeEntryOrigin.kt
-  - shared/core-model/src/commonMain/kotlin/com/leoho/buyledger/shared/coremodel/FeeItemInfo.kt
-  - shared/core-model/src/commonMain/kotlin/com/leoho/buyledger/shared/coremodel/FeeItemValue.kt
-  - shared/core-model/src/commonMain/kotlin/com/leoho/buyledger/shared/coremodel/FeeRateBase.kt
-  - shared/core-model/src/commonMain/kotlin/com/leoho/buyledger/shared/coremodel/FeeRounding.kt
-  - shared/core-model/src/commonMain/kotlin/com/leoho/buyledger/shared/coremodel/FxRateSnapshot.kt
-  - shared/core-model/src/commonMain/kotlin/com/leoho/buyledger/shared/coremodel/LedgerCalendar.kt
-  - shared/core-model/src/commonMain/kotlin/com/leoho/buyledger/shared/coremodel/LedgerCustomer.kt
-  - shared/core-model/src/commonMain/kotlin/com/leoho/buyledger/shared/coremodel/LedgerDecimal.kt
-  - shared/core-model/src/commonMain/kotlin/com/leoho/buyledger/shared/coremodel/LedgerOrder.kt
-  - shared/core-model/src/commonMain/kotlin/com/leoho/buyledger/shared/coremodel/LedgerOrderItem.kt
-  - shared/core-model/src/commonMain/kotlin/com/leoho/buyledger/shared/coremodel/LookupNameOrdering.kt
-  - shared/core-model/src/commonMain/kotlin/com/leoho/buyledger/shared/coremodel/NameCollator.kt
-  - shared/core-model/src/commonMain/kotlin/com/leoho/buyledger/shared/coremodel/NameKey.kt
-  - shared/core-model/src/commonMain/kotlin/com/leoho/buyledger/shared/coremodel/OrderFeeEntry.kt
-  - shared/core-model/src/commonMain/kotlin/com/leoho/buyledger/shared/coremodel/OrderSourceInfo.kt
-  - shared/core-model/src/commonMain/kotlin/com/leoho/buyledger/shared/coremodel/OrderStatus.kt
-  - shared/core-model/src/commonMain/kotlin/com/leoho/buyledger/shared/coremodel/PaymentMethodInfo.kt
-  - shared/core-model/src/commonMain/kotlin/com/leoho/buyledger/shared/coremodel/PaymentReceiptStatus.kt
-  - shared/core-model/src/commonMain/kotlin/com/leoho/buyledger/shared/coremodel/PhotoRef.kt
-  - shared/core-model/src/commonMain/kotlin/com/leoho/buyledger/shared/coremodel/RawValueEnum.kt
-  - shared/core-model/src/commonMain/kotlin/com/leoho/buyledger/shared/coremodel/TrimmedWhitespace.kt
-  - shared/core-model/src/commonTest/kotlin/com/leoho/buyledger/shared/parity/DecimalArithmeticParity.kt
-  - shared/core-model/src/iosMain/kotlin/com/leoho/buyledger/shared/coremodel/LocalizedStandardNameCollator.kt
-  - shared/core-model/src/iosMain/kotlin/com/leoho/buyledger/shared/coremodel/NameKey.ios.kt
-  - shared/domain/build.gradle.kts
-  - shared/domain/src/commonMain/kotlin/com/leoho/buyledger/shared/domain/Amounts.kt
-  - shared/domain/src/commonMain/kotlin/com/leoho/buyledger/shared/domain/CampaignAutoClose.kt
-  - shared/domain/src/commonMain/kotlin/com/leoho/buyledger/shared/domain/CampaignProfitRank.kt
-  - shared/domain/src/commonMain/kotlin/com/leoho/buyledger/shared/domain/CampaignSummary.kt
-  - shared/domain/src/commonMain/kotlin/com/leoho/buyledger/shared/domain/CustomerRows.kt
-  - shared/domain/src/commonMain/kotlin/com/leoho/buyledger/shared/domain/DashboardStats.kt
-  - shared/domain/src/commonMain/kotlin/com/leoho/buyledger/shared/domain/ExchangeConversion.kt
-  - shared/domain/src/commonMain/kotlin/com/leoho/buyledger/shared/domain/FeeBaseAmounts.kt
-  - shared/domain/src/commonMain/kotlin/com/leoho/buyledger/shared/domain/InsightsDateRange.kt
-  - shared/domain/src/commonMain/kotlin/com/leoho/buyledger/shared/domain/InsightsHeatmap.kt
-  - shared/domain/src/commonMain/kotlin/com/leoho/buyledger/shared/domain/InsightsStats.kt
-  - shared/domain/src/commonMain/kotlin/com/leoho/buyledger/shared/domain/LedgerReadOrder.kt
-  - shared/domain/src/commonMain/kotlin/com/leoho/buyledger/shared/domain/OrderEditing.kt
-  - shared/domain/src/commonMain/kotlin/com/leoho/buyledger/shared/domain/OrderFeeEntryFormulas.kt
-  - shared/domain/src/commonMain/kotlin/com/leoho/buyledger/shared/domain/OrderFeeEntryResolver.kt
-  - shared/domain/src/commonMain/kotlin/com/leoho/buyledger/shared/domain/OrderMerging.kt
-  - shared/domain/src/commonMain/kotlin/com/leoho/buyledger/shared/domain/OrderSummary.kt
-  - shared/domain/src/commonMain/kotlin/com/leoho/buyledger/shared/domain/QuotePricing.kt
-  - shared/domain/src/commonMain/kotlin/com/leoho/buyledger/shared/domain/RevenueAttribution.kt
-  - shared/domain/src/commonTest/kotlin/com/leoho/buyledger/shared/parity/CampaignAutoCloseParity.kt
-  - shared/domain/src/commonTest/kotlin/com/leoho/buyledger/shared/parity/CampaignSummaryParity.kt
-  - shared/domain/src/commonTest/kotlin/com/leoho/buyledger/shared/parity/CustomerRowsParity.kt
-  - shared/domain/src/commonTest/kotlin/com/leoho/buyledger/shared/parity/DashboardStatsParity.kt
-  - shared/domain/src/commonTest/kotlin/com/leoho/buyledger/shared/parity/FeeEntryEditingParity.kt
-  - shared/domain/src/commonTest/kotlin/com/leoho/buyledger/shared/parity/FeeEntryResolutionParity.kt
-  - shared/domain/src/commonTest/kotlin/com/leoho/buyledger/shared/parity/InsightsStatsParity.kt
-  - shared/domain/src/commonTest/kotlin/com/leoho/buyledger/shared/parity/OrderMutationParity.kt
-  - shared/domain/src/commonTest/kotlin/com/leoho/buyledger/shared/parity/OrderSummaryParity.kt
-  - shared/domain/src/commonTest/kotlin/com/leoho/buyledger/shared/parity/ParityCalendar.kt
-  - shared/domain/src/commonTest/kotlin/com/leoho/buyledger/shared/parity/QuotePricingParity.kt
-  - shared/domain/src/commonTest/kotlin/com/leoho/buyledger/shared/parity/RevenueAttributionParity.kt
-  - shared/fixtures/parity/README.md
-  - shared/fixtures/parity/customer-rows.json
-  - shared/fixtures/parity/fee-entry-editing.json
-  - shared/fixtures/parity/insights-stats.json
-  - shared/fixtures/parity/order-mutation.json
-  - shared/gradle/libs.versions.toml
-  - shared/parity-support/src/androidHostTest/kotlin/com/leoho/buyledger/shared/parity/ParityNameCollator.android.kt
-  - shared/parity-support/src/commonTest/kotlin/com/leoho/buyledger/shared/parity/JsonDifference.kt
-  - shared/parity-support/src/commonTest/kotlin/com/leoho/buyledger/shared/parity/NaturalAsciiCollator.kt
-  - shared/parity-support/src/commonTest/kotlin/com/leoho/buyledger/shared/parity/ParityCampaign.kt
-  - shared/parity-support/src/commonTest/kotlin/com/leoho/buyledger/shared/parity/ParityFixture.kt
-  - shared/parity-support/src/commonTest/kotlin/com/leoho/buyledger/shared/parity/ParityNameCollator.kt
-  - shared/parity-support/src/commonTest/kotlin/com/leoho/buyledger/shared/parity/ParityOrder.kt
-  - shared/parity-support/src/commonTest/kotlin/com/leoho/buyledger/shared/parity/ParityPaymentMethodFlags.kt
-  - shared/parity-support/src/commonTest/kotlin/com/leoho/buyledger/shared/parity/ParitySerializers.kt
-  - shared/parity-support/src/commonTest/kotlin/com/leoho/buyledger/shared/parity/ParitySubject.kt
-  - shared/parity-support/src/iosTest/kotlin/com/leoho/buyledger/shared/parity/ParityNameCollator.ios.kt
-  - shared/settings.gradle.kts
-tests:
-  - shared/bridge/src/iosTest/kotlin/com/leoho/buyledger/shared/bridge/SharedEntryPointsTest.kt
-  - shared/build-logic/src/test/kotlin/com/leoho/buyledger/buildlogic/ParityFixtureSourceTest.kt
-  - shared/build-logic/src/test/kotlin/com/leoho/buyledger/buildlogic/ParityFixturesTest.kt
-  - shared/build-logic/src/test/kotlin/com/leoho/buyledger/buildlogic/SwiftInterfaceTest.kt
-  - shared/core-model/src/androidHostTest/kotlin/com/leoho/buyledger/shared/coremodel/LedgerDecimalOracleTest.kt
-  - shared/core-model/src/commonTest/kotlin/com/leoho/buyledger/shared/coremodel/CurrencyCodeTest.kt
-  - shared/core-model/src/commonTest/kotlin/com/leoho/buyledger/shared/coremodel/LedgerCalendarTest.kt
-  - shared/core-model/src/commonTest/kotlin/com/leoho/buyledger/shared/coremodel/LedgerDecimalTest.kt
-  - shared/core-model/src/commonTest/kotlin/com/leoho/buyledger/shared/coremodel/LookupNameOrderingTest.kt
-  - shared/core-model/src/commonTest/kotlin/com/leoho/buyledger/shared/coremodel/NameKeyTest.kt
-  - shared/core-model/src/commonTest/kotlin/com/leoho/buyledger/shared/coremodel/RawValueEnumTest.kt
-  - shared/core-model/src/commonTest/kotlin/com/leoho/buyledger/shared/coremodel/TrimmedWhitespaceTest.kt
-  - shared/core-model/src/commonTest/kotlin/com/leoho/buyledger/shared/parity/JsonDifferenceTest.kt
-  - shared/core-model/src/commonTest/kotlin/com/leoho/buyledger/shared/parity/NaturalAsciiCollatorTest.kt
-  - shared/core-model/src/commonTest/kotlin/com/leoho/buyledger/shared/parity/ParitySubjectTest.kt
-  - shared/core-model/src/iosTest/kotlin/com/leoho/buyledger/shared/coremodel/AppleWhitespaceTest.kt
-  - shared/core-model/src/iosTest/kotlin/com/leoho/buyledger/shared/coremodel/LocalizedStandardNameCollatorTest.kt
-  - shared/domain/src/commonTest/kotlin/com/leoho/buyledger/shared/domain/CampaignAutoCloseTest.kt
-  - shared/domain/src/commonTest/kotlin/com/leoho/buyledger/shared/domain/CampaignSummaryTest.kt
-  - shared/domain/src/commonTest/kotlin/com/leoho/buyledger/shared/domain/CustomerRowsTest.kt
-  - shared/domain/src/commonTest/kotlin/com/leoho/buyledger/shared/domain/DashboardStatsTest.kt
-  - shared/domain/src/commonTest/kotlin/com/leoho/buyledger/shared/domain/ExchangeConversionTest.kt
-  - shared/domain/src/commonTest/kotlin/com/leoho/buyledger/shared/domain/InsightsStatsTest.kt
-  - shared/domain/src/commonTest/kotlin/com/leoho/buyledger/shared/domain/OrderEditingTest.kt
-  - shared/domain/src/commonTest/kotlin/com/leoho/buyledger/shared/domain/OrderFeeEntryFormulasTest.kt
-  - shared/domain/src/commonTest/kotlin/com/leoho/buyledger/shared/domain/OrderMergingTest.kt
-  - shared/domain/src/commonTest/kotlin/com/leoho/buyledger/shared/domain/QuotePricingTest.kt
-  - shared/domain/src/iosTest/kotlin/com/leoho/buyledger/shared/parity/NaturalAsciiCollatorFixtureTest.kt
+  - CLAUDE.md
 -->

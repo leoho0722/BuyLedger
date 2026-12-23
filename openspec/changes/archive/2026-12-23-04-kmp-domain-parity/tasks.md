@@ -38,6 +38,16 @@ KMP 遷移第 4 個 change (Phase 1 最後一段)，接在 `03` 之後，分支 
 - [x] 4.6 [after: 4.5] (只從合併後的 feature branch 出 build) 使用者確認後，在 `features/kmp-3.0.0` 執行 `apps/ios/scripts/upload-testflight.sh`，在該提交標腳本印出的 `ios-v2.6.0-b<build>` tag 並推送；App Store Connect 處理完成後，由使用者確認有沒有收到缺少 API 申報 (ITMS-91053) 的通知信，有的話依回報更新 `PrivacyInfo.xcprivacy`，走 `kmp/phase-1-fix-1` 出新 build 號後再進下一步。驗證：`upload-testflight.sh` 以 0 結束；`git tag --points-at HEAD` 列出新 tag；紀錄寫明使用者回報的結果。
 - [x] 4.7 [after: 4.6] (要安裝已上傳的 build) 2.6.0 不需要安裝前的裝置備份 (spec「A device backup precedes every build that changes the data flow」的 2.6.0 情境)；使用者安裝 2.6.0 後確認各分頁資料與 2.5.0 相同 (使用者回報)。同時量測：2.5.0 (422) 與 2.6.0 封存檔的 App 大小 (`decisions.md` D12)；`LaunchPerformanceTests` 在同一台 iPhone 17 模擬器上對 `ios-v2.5.0` (以 `git worktree add` 取出) 與 2.6.0 提交各跑一次的啟動時間平均值。實機確認失敗時修正走 `kmp/phase-1-fix-<m>`，確認通過前不進 4.8。驗證：紀錄有使用者的確認、兩個版本的體積 (含 build 號) 與啟動時間。
 - [ ] 4.8 [after: 4.7] (archive 排在實機確認之後) 從 `features/kmp-3.0.0` 切出短命分支，把 4.7 的量測補進 `shared/README.md`「Swift Export 互通實測」表 (含日期)，直接提交、執行 archive 並開 PR，CI 通過後由主對話合併 (依 spec「Decisions made on the user's behalf are recorded for later review」的修改)。驗證：PR 的 CI 通過並合併；`spectra list` 不再列出本 change；表中有兩個版本的體積、啟動時間、build 號與日期。
+  - spectra-exclude: kmp-migration-governance / The earlier pull request changed after the later branch was created | 開發流程規則，沒有可執行的程式
+  - spectra-exclude: kmp-migration-governance / No check has been reported yet | 開發流程規則，沒有可執行的程式
+  - spectra-exclude: kmp-migration-governance / A change that leaves a behavior incomplete | 開發流程規則，沒有可執行的程式
+  - spectra-exclude: kmp-migration-governance / A change of a phase is completed | 開發流程規則，沒有可執行的程式
+  - spectra-exclude: kmp-migration-governance / The next change of the same phase starts | 開發流程規則，沒有可執行的程式
+  - spectra-exclude: kmp-migration-governance / The next change of the same phase starts / phase branch names | 開發流程規則，沒有可執行的程式
+  - spectra-exclude: kmp-migration-governance / The previous pull request is still open | 開發流程規則，沒有可執行的程式
+  - spectra-exclude: kmp-migration-governance / The next change of a phase starts while the previous one is open | 開發流程規則，沒有可執行的程式
+  - spectra-exclude: kmp-migration-governance / The next phase has an unmet entry gate | 開發流程規則，沒有可執行的程式
+  - spectra-exclude: kmp-migration-governance / A fix is needed on main during the migration | 開發流程規則，沒有可執行的程式
   - spectra-exclude: kmp-migration-governance / A stacked pull request is ready to merge | 開發流程規則，沒有可執行的程式；PR #27 至 #30 是第一次照它合併
   - spectra-exclude: kmp-migration-governance / A pull request into main is ready to merge | 開發流程規則，沒有可執行的程式
   - spectra-exclude: kmp-migration-governance / Reviewing the decisions of a change | 同上，`01` 已有的情境
@@ -111,10 +121,15 @@ KMP 遷移第 4 個 change (Phase 1 最後一段)，接在 `03` 之後，分支 
   - 隱私申報：比對 2.5.0 (422) 與 2.6.0 的 App 主程式，需要申報理由的系統函式與 Objective-C API 用到的項目相同，Kotlin runtime 沒有新增。App Store Connect 的回報仍要等上傳後確認。
 - **4.7 已先量的部分 (2026-12-23)**：
   - 啟動時間 (`LaunchPerformanceTests`，iPhone 17 模擬器 iOS 27.2、Debug、各 5 次)：2.5.0 平均 3.204 秒，2.6.0 (`2000dc00`) 平均 3.202 秒，單次 3.13 到 3.31 秒，沒有差別。
-  - 封存檔的大小：App 主程式由 15,274,976 增為 16,775,552 位元組 (約 1.5 MB)，整個 App (所有檔案的位元組加總) 由 18,253,565 增為 19,754,072 位元組。兩份封存檔用同一支腳本、同一種 Release 設定產生。
+  - 封存檔的大小：App 主程式由 15,274,976 增為 16,775,552 位元組 (約 1.5 MB)，整個 App (所有檔案的位元組加總) 由 18,253,565 增為 19,754,072 位元組。兩份封存檔用同一支腳本、同一種 Release 設定產生，但 2.5.0 用 Xcode 27.2、2.6.0 用 Xcode 27.3，差距不全是 Kotlin 造成的。
 - **4.6 上傳 (2026-12-23)**：使用者確認後，從 `features/kmp-3.0.0` (`cc2b3235`) 上傳 2.6.0 (423)，`upload-testflight.sh` 以 0 結束；tag `ios-v2.6.0-b423` 已推送。TestFlight 到期日是 2027-03-23。
   - 上傳前 feature branch 的 CI 全部通過。Shared Tests (Android host) 第一次失敗，原因是 Maven Central 回 429 (請求過多，feature branch 還沒有快取)，不改程式重跑後通過。
   - 上傳時有 4 個缺少 dSYM 的警告，都是 Google 的預編譯框架，2.5.0 (422) 也有同樣的 4 個；App 主程式的 dSYM 與執行檔 UUID 相同。
 - **4.6、4.7 使用者回報 (2026-12-23)**：使用者在有正式資料的手機上使用 2.6.0 (423)，回報沒有問題，不需要回退。
-  - 事前請使用者確認三項：五個分頁的資料和 2.5.0 相同、新增或編輯的訂單在重開 App 後還在、有沒有收到 ITMS-91053 通知信。沒有任何一項回報異常，隱私清單不必修改。
+  - 事前請使用者確認三項：五個分頁的資料和 2.5.0 相同、新增或編輯的訂單在重開 App 後還在、有沒有收到 ITMS-91053 通知信。使用者整體回報沒有問題，沒有逐項回覆；之後若收到通知信，走 `kmp/phase-1-fix-1` 修正隱私清單。
 - **4.8 量測表 (2026-12-23)**：`shared/README.md`「Swift Export 互通實測」補上 App 體積與啟動時間；體積以 1 MB = 1,000,000 位元組四捨五入到小數一位，上傳的封存檔和演練的大小相同。排錯表另補 CI 遇到 429 的處理方式。
+- **4.8 收尾 PR 的審查 (2026-12-23)**：範圍為 `cc2b3235` 到第一次封存的 `6d9b20b6`，由沒有參與的 `opus-xhigh-reviewer` 以 `/code-review` 審查。改動只有文件與規格，沒有動到模組、介面、資料歸屬或共用的檔案格式，不需要架構審查。
+  - 必修 3 項都是合併規則，已修正 (`decisions.md` D11)：CI 沒有結果時也會符合條件、疊在前一個 PR 上的分支要不要先併入 feature branch 前後矛盾、沒有限制合併的是審查過的提交。
+  - 建議 4 項都採用：合併規則限定 PR 的來源並涵蓋封存用的 PR、`06` 等 `07` 一起合併 (D13)、體積註明 Xcode 版本、實測表寫明最後兩列的量法。
+  - 低 4 項：使用者回報的寫法、`02` 的 5.4、合併規則在 `CLAUDE.md` 的層級已改；封存檔的 `archived_by` 帶有作者 email，是工具對所有封存檔的固定寫法，和 git 的作者資訊相同，不在本 change 處理。
+  - 修正規格時還原第一次的封存，改完再重新封存，沒有直接改正式規格。

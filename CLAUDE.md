@@ -56,7 +56,12 @@ Changes can be parked（暫存）— temporarily moved out of `openspec/changes/
 - **phase branch 開 PR 前，由未參與實作的獨立子代理以 `/code-review` 審完整 diff (以分支切出點為基準)**：動到模組或依賴方向、跨模組或跨平台的介面、資料或畫面狀態的歸屬、兩個平台都讀的檔案格式時，另由 `fable-arch-reviewer` 審查；不需要架構審查時寫明理由。
   - 審查者、每項發現與取捨寫進該 change 的紀錄；必修項目修正並重跑受影響的測試後才開 PR。
   - 代替使用者做的決定，當下寫進該 change 的 `decisions.md`：項目、決定、理由、替代或更佳做法、證據。財務公式、會改變或刪除既有資料的處理、新的外部服務與合併進 `main` 的 PR 仍由使用者決定；審查與測試通過後，提交、推送與開 PR 直接進行，不再詢問。
-  - **合併進 `features/kmp-3.0.0` 的 PR 不再詢問**：審查的必修項目都已修正、最新提交的 CI 沒有失敗或還在跑，而且要先合併的 PR 都已合併時，直接以 merge commit 合併，並用 `gh pr merge --merge --match-head-commit <SHA>` 鎖定 CI 通過的提交。
+- **合併進 `features/kmp-3.0.0` 的 PR 由主對話合併，不再詢問**：只限主對話為遷移開的 PR，其他人開的 PR 與合併進 `main` 的 PR 由使用者決定。下列條件都成立才合併，用 `gh pr merge --merge --match-head-commit <SHA>` 鎖定確認過的提交：
+  - 完整 diff 經獨立審查，必修項目都已修正；封存 change 與併入 `main` 的 PR 也要審查。
+  - 要合併的提交就是審查過的提交，或之後只多了這次審查的修正、紀錄、版號與併入 feature branch；有其他改動或解過衝突時先再審查。
+  - 該提交的 CI 全部跑完並成功，只有 workflow 依條件略過的 job 可以是 skipped；還沒有任何 check 時不算通過。
+  - 要先合併的 PR 都已合併。feature branch 的檔案樹和分支切出時的提交不同時，先併入 feature branch 並等 CI 通過。
+  - 行為要等同一階段的下一個 change 才完整時 (`06` 要等 `07`)，先不合併，等下一個 PR 也符合條件後一起依序合併，期間 feature branch 仍能出修正版。
 
 ## 協作方式
 

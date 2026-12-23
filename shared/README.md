@@ -107,7 +107,7 @@ Xcode 的 App target 在編譯 Swift 之前執行 `apps/ios/scripts/embed-kotlin
 
 ## Swift Export 互通實測
 
-官方文件沒有寫明、但介面規則會依賴的行為。測試都在 `apps/ios/BuyLedgerTests/SharedBridge/` 的 `SwiftExport*Tests`，寫「手動實驗」的項目會讓行程終止、無法編譯，或要重複數百次才看得出來，不放進常駐測試。結果來自 Kotlin 2.5.0、iPhone 17 模擬器 (iOS 27.2) 的 Debug 建置，日期是 2026-12-23。
+官方文件沒有寫明、但介面規則會依賴的行為。測試都在 `apps/ios/BuyLedgerTests/SharedBridge/` 的 `SwiftExport*Tests`，寫「手動實驗」的項目會讓行程終止、無法編譯，或要重複數百次才看得出來，不放進常駐測試。結果來自 Kotlin 2.5.0、iPhone 17 模擬器 (iOS 27.2) 的 Debug 建置，日期是 2026-12-23。最後兩列的 App 體積與啟動時間是整個 App 的比較，量法寫在該列。
 
 | 項目 | 結果 | 證據 |
 | --- | --- | --- |
@@ -142,8 +142,8 @@ Xcode 的 App target 在編譯 Swift 之前執行 `apps/ios/scripts/embed-kotlin
 | 短名稱與 App 型別相同 | 同時 `import` 兩者的檔案編譯失敗 (`ambiguous use`)；短名稱來自 `rootPackage`，只有 `:bridge` 設定 | 手動實驗：在 `:bridge` 宣告 `LedgerOrder` |
 | 進入點提到 `HIDDEN` 模組的型別 | 可以編譯，呼叫時 App 終止 | 手動實驗：把 `:core-model` 設為 `HIDDEN` |
 | Swift package 產生方式 | 可用於 App，但每次改 Kotlin 都要重新匯出，Debug 與 Release 各一份，因此維持由 Xcode 直接整合 | 官方文件 |
-| App 體積 | 2.5.0 (422) 到 2.6.0 (423)，App 主程式由 15.3 MB 增為 16.8 MB，整個 App 由 18.3 MB 增為 19.8 MB | 比較兩個版本 Release 封存檔 (`.xcarchive`) 內的 App |
-| App 啟動時間 | 沒有差別：2.5.0 (422) 平均 3.204 秒，2.6.0 (423) 平均 3.202 秒 | `LaunchPerformanceTests`，各 5 次 |
+| App 體積 | 2.5.0 (422) 到 2.6.0 (423)，App 主程式由 15.3 MB 增為 16.8 MB，整個 App 由 18.3 MB 增為 19.8 MB；差距包含 Kotlin、Swift 的改動與 Xcode 版本 | 比較兩個版本 Release 封存檔 (`.xcarchive`) 內的 App，分別以 Xcode 27.2 與 27.3 打包 |
+| App 啟動時間 | 沒有差別：2.5.0 (422) 平均 3.204 秒，2.6.0 (423) 平均 3.202 秒 | `BuyLedgerUITests` 的 `LaunchPerformanceTests`，模擬器的 Debug 建置，各 5 次；不代表實機的 Release 版 |
 
 ### Kotlin 2.5.0 的物件釋放修正
 

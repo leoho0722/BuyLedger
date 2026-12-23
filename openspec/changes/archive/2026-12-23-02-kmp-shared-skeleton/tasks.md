@@ -109,3 +109,4 @@ KMP 遷移第 2 個 change (Phase 1 第一段)。工作分支 `kmp/phase-1-share
   - spectra-exclude: kmp-migration-governance / The next change of a phase starts while the previous one is open | 同上
   - spectra-exclude: kmp-migration-governance / The next phase has an unmet entry gate | 同上
   - spectra-exclude: kmp-migration-governance / A fix is needed on main during the migration | 同上
+- **5.4 補記 (2026-12-23)**：PR #28 經使用者同意由主對話合併。原訂把 feature branch 併進本分支，因為 `03`、`04` 的 PR 緊接著合併、檔案樹相同而沒有做，見 `04` 的 4.5 紀錄。
