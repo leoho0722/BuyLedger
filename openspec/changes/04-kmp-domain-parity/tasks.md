@@ -112,3 +112,6 @@ KMP 遷移第 4 個 change (Phase 1 最後一段)，接在 `03` 之後，分支 
 - **4.7 已先量的部分 (2026-12-23)**：
   - 啟動時間 (`LaunchPerformanceTests`，iPhone 17 模擬器 iOS 27.2、Debug、各 5 次)：2.5.0 平均 3.204 秒，2.6.0 (`2000dc00`) 平均 3.202 秒，單次 3.13 到 3.31 秒，沒有差別。
   - 封存檔的大小：App 主程式由 15,274,976 增為 16,775,552 位元組 (約 1.5 MB)，整個 App 由 18,044 KB 增為 19,508 KB。下載與安裝大小要從 App Store Connect 讀。
+- **4.6 上傳 (2026-12-23)**：使用者確認後，從 `features/kmp-3.0.0` (`cc2b3235`) 上傳 2.6.0 (423)，`upload-testflight.sh` 以 0 結束；tag `ios-v2.6.0-b423` 已推送。TestFlight 到期日是 2027-03-23。
+  - 上傳前 feature branch 的 CI 全部通過。Shared Tests (Android host) 第一次失敗，原因是 Maven Central 回 429 (請求過多，feature branch 還沒有快取)，不改程式重跑後通過。
+  - 上傳時有 4 個缺少 dSYM 的警告，都是 Google 的預編譯框架，2.5.0 (422) 也有同樣的 4 個；App 主程式的 dSYM 與執行檔 UUID 相同。
