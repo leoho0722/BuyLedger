@@ -1,22 +1,21 @@
 package com.leoho.buyledger.shared.bridge
 
-import kotlin.time.Clock
 import org.koin.core.component.KoinComponent
-import org.koin.core.component.get
+import org.koin.core.module.Module
 
 /** App 啟動時建立全域容器；同一個行程只能成功一次 */
-public fun initKoin(): SharedStartResult = startSharedKoin(platformModules = listOf(iosPlatformModule()))
+public fun initKoin(configuration: SharedConfiguration): SharedStartResult =
+    startSharedKoin(configuration, platformModules = iosModules())
 
-/** 取得全域容器的時鐘；要先呼叫 `initKoin` */
-public fun sharedClock(): Clock = AppContainer.get()
+/** App 使用的共用物件；要先呼叫 `initKoin` */
+public fun appSharedEnvironment(): SharedEnvironment = SharedEnvironment(AppContainer.getKoin())
 
-/**
- * 建立一組獨立的共用物件，和全域容器互不影響
- *
- * @param clockEpochMillis 固定的現在時間 (Unix 毫秒)；`null` 時使用系統時間
- */
-public fun makeSharedEnvironment(clockEpochMillis: Long?): SharedEnvironment =
-    SharedEnvironment(makeIsolatedKoin(listOf(iosPlatformModule()), clockEpochMillis))
+/** 建立一組獨立的共用物件，和 App 使用的那一組互不影響 */
+public fun makeSharedEnvironment(configuration: SharedConfiguration): SharedEnvironment =
+    SharedEnvironment(makeIsolatedKoin(configuration, platformModules = iosModules()))
+
+/** 只有 iOS 使用的模組；全域容器與獨立環境要相同 */
+private fun iosModules(): List<Module> = listOf(iosPlatformModule(), migrationModule())
 
 /** 從全域容器取用物件，讓容器的型別不出現在公開介面 */
 private object AppContainer : KoinComponent

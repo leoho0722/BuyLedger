@@ -6,6 +6,9 @@
 //
 
 import BuyLedgerShared
+import BuyLedgerSharedData
+import BuyLedgerSharedMigration
+import Foundation
 import KotlinStdlib
 import Testing
 
@@ -16,35 +19,116 @@ struct SharedBridgeTests {
 
     // spectra-scenario: kmp-shared-module / Calling the entry function twice
     // spectra-scenario: kmp-shared-module / The test bundle calls the entry function after the app code
-    /// 驗證 App 建立全域容器後，測試端再次建立會得到失敗結果、行程不中斷，而且仍可取用全域時鐘
+    // spectra-scenario: kmp-shared-module / Two tests need different clocks
+    /// 驗證 App 建立全域容器後，測試端再次建立會得到失敗結果、行程不中斷，而且 App 的時鐘不受後來的設定與獨立環境影響
     ///
     /// - Note: 第一次由 App 模組呼叫，測試 bundle 若另外連結一份 Kotlin 程式碼，第二次會變成建立成功；
     ///   全域容器在同一個行程只能建立一次，相關斷言都放在這個測試
+    /// - Throws: 暫存目錄建立或刪除失敗時丟出錯誤
     @Test
-    func initKoin_App建立後再呼叫_回傳已建立而且容器仍可使用() {
+    func initKoin_App建立後再呼叫_回傳已建立而且容器仍可使用() throws {
         // Given
         let referenceMilliseconds: Int64 = 1_700_000_000_000
+        let directory = try TemporaryLedgerDirectory()
 
         // When
-        let results = [AppLaunchConfigurator.startSharedContainer(), initKoin()]
-        let now = sharedClock().now().toEpochMilliseconds()
+        let results = [
+            AppLaunchConfigurator.startSharedContainer(configuration: directory.configuration()),
+            initKoin(configuration: directory.configuration(clockEpochMillis: 1_000)),
+        ]
+        let environment = makeSharedEnvironment(
+            configuration: directory.configuration(clockEpochMillis: 2_000)
+        )
+        let appTime = appSharedEnvironment().clock().now().toEpochMilliseconds()
 
         // Then
         #expect(results == [.STARTED, .ALREADY_STARTED])
-        #expect(now > referenceMilliseconds)
+        #expect(environment.clock().now().toEpochMilliseconds() == 2_000)
+        #expect(appTime > referenceMilliseconds)
+        try directory.remove()
     }
 
     // spectra-scenario: kmp-shared-module / Two tests need different clocks
     /// 驗證兩個獨立環境各自回傳自己的固定時間
+    ///
+    /// - Throws: 暫存目錄建立或刪除失敗時丟出錯誤
     @Test
-    func makeSharedEnvironment_不同的固定時間_各自回傳自己的時間() {
+    func makeSharedEnvironment_不同的固定時間_各自回傳自己的時間() throws {
         // Given
-        let environments = [Int64(1_000), 2_000].map(makeSharedEnvironment(clockEpochMillis:))
+        let directory = try TemporaryLedgerDirectory()
+        let environments = [Int64(1_000), 2_000].map { milliseconds in
+            makeSharedEnvironment(
+                configuration: directory.configuration(clockEpochMillis: milliseconds)
+            )
+        }
 
         // When
         let times = environments.map { $0.clock().now().toEpochMilliseconds() }
 
         // Then
         #expect(times == [1_000, 2_000])
+        try directory.remove()
+    }
+
+    /// 驗證關閉環境之後，暫存目錄可以刪除
+    ///
+    /// - Throws: 關閉環境或刪除目錄失敗時丟出錯誤
+    @Test
+    func close_獨立環境_之後可以刪除暫存目錄() async throws {
+        // Given
+        let directory = try TemporaryLedgerDirectory()
+        let environment = makeSharedEnvironment(configuration: directory.configuration())
+
+        // When
+        try await environment.close()
+        try directory.remove()
+
+        // Then
+        #expect(!FileManager.default.fileExists(atPath: directory.locations.rootDirectory.path))
+    }
+
+    // spectra-scenario: kmp-shared-module / Calling every accessor on iOS
+    /// 驗證遷移用的三個物件都取得到，匯入中途放棄後資料庫裡沒有資料
+    ///
+    /// - Throws: 呼叫共用物件或刪除目錄失敗時丟出錯誤
+    @Test
+    func sharedEnvironment_遷移物件_可以開啟匯入與放棄() async throws {
+        // Given
+        let directory = try TemporaryLedgerDirectory()
+        let environment = makeSharedEnvironment(configuration: directory.configuration())
+        let ledger = environment.migrationLedger()
+        let session = environment.makeLegacyImportSession()
+
+        // When
+        let resultBeforeImport = try await ledger.open()
+        let beginOutcome = try await session.begin()
+        let stepOutcome = try await session.appendCampaigns(
+            campaigns: [
+                SharedData.RawCampaign(
+                    id: "C1",
+                    name: "Spring",
+                    openDateEpochMillis: 1_000,
+                    closeDateEpochMillis: nil,
+                    status: "ongoing",
+                    settledDateEpochMillis: nil,
+                    notes: ""
+                ),
+            ]
+        )
+        let abortOutcome = try await session.abort(reason: .EXPORT)
+        let status = try #require(try await ledger.status())
+        let moveResult = try await environment.ledgerReset().moveAside(targetName: "moved")
+
+        // Then
+        #expect(resultBeforeImport == .MISSING)
+        #expect(beginOutcome == nil)
+        #expect(stepOutcome == nil)
+        #expect(abortOutcome == .EXPORT_FAILED)
+        #expect(status.importLastOutcome == .EXPORT_FAILED)
+        #expect(status.importConsecutiveFailures == 1)
+        #expect(status.recordCounts.campaigns == 0)
+        #expect(moveResult == .MOVED)
+        try await environment.close()
+        try directory.remove()
     }
 }

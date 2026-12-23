@@ -51,6 +51,13 @@ kotlin {
             implementation(projects.domain)
             implementation(projects.data)
             implementation(libs.koin.core)
+            implementation(libs.kotlinx.coroutines.core)
+        }
+        iosMain.dependencies {
+            implementation(projects.migration)
+        }
+        commonTest.dependencies {
+            implementation(libs.kotlinx.coroutines.test)
         }
         getByName("androidHostTest").dependencies {
             implementation(libs.koin.test)

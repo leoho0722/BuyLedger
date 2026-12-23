@@ -11,7 +11,7 @@ class SharedKoinTest {
     @Test
     fun sharedModules_取用兩次_都是新的模組() {
         // When
-        val (first, second) = List(2) { sharedModules() }
+        val (first, second) = List(2) { sharedModules(makeConfiguration()) }
 
         // Then
         first.zip(second).forEach { (module, other) -> assertNotSame(module, other) }

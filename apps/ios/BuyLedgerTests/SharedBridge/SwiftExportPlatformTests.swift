@@ -12,6 +12,8 @@ import KotlinRuntime
 import Synchronization
 import Testing
 
+@testable import BuyLedger
+
 /// Swift 實作 Kotlin 介面時，呼叫、錯誤與取消的行為
 ///
 /// - Note: 結果記錄在 `shared/README.md` 的「Swift Export 互通實測」；取消沒有傳到 Swift 時，

@@ -24,8 +24,10 @@ kotlin {
     explicitApi()
 
     if (ModulePlatform.IOS in platforms) {
-        iosArm64()
-        iosSimulatorArm64()
+        listOf(iosArm64(), iosSimulatorArm64()).forEach { target ->
+            // `:data` 的 iOS 驅動使用系統的 SQLite 但不會自己連結，直接或間接依賴它的測試執行檔都需要
+            target.binaries.configureEach { linkerOpts("-lsqlite3") }
+        }
 
         // 只決定 Swift 模組的名稱；要產生 Swift 介面的是 `:bridge`
         export {

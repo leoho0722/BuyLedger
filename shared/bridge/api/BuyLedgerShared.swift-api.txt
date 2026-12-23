@@ -2,11 +2,12 @@
 
 ## BuyLedgerShared
 
+public typealias SharedConfiguration = ExportedKotlinPackages.com.leoho.buyledger.shared.bridge.SharedConfiguration
 public typealias SharedEnvironment = ExportedKotlinPackages.com.leoho.buyledger.shared.bridge.SharedEnvironment
 public typealias SharedStartResult = ExportedKotlinPackages.com.leoho.buyledger.shared.bridge.SharedStartResult
-public func initKoin() -> ExportedKotlinPackages.com.leoho.buyledger.shared.bridge.SharedStartResult
-public func makeSharedEnvironment(clockEpochMillis: Swift.Int64?) -> ExportedKotlinPackages.com.leoho.buyledger.shared.bridge.SharedEnvironment
-public func sharedClock() -> any ExportedKotlinPackages.kotlin.time.Clock
+public func appSharedEnvironment() -> ExportedKotlinPackages.com.leoho.buyledger.shared.bridge.SharedEnvironment
+public func initKoin(configuration: ExportedKotlinPackages.com.leoho.buyledger.shared.bridge.SharedConfiguration) -> ExportedKotlinPackages.com.leoho.buyledger.shared.bridge.SharedStartResult
+public func makeSharedEnvironment(configuration: ExportedKotlinPackages.com.leoho.buyledger.shared.bridge.SharedConfiguration) -> ExportedKotlinPackages.com.leoho.buyledger.shared.bridge.SharedEnvironment
 extension ExportedKotlinPackages.com.leoho.buyledger.shared.bridge {
     public enum SharedStartResult: KotlinRuntimeSupport._KotlinBridgeable, Swift.CaseIterable, Swift.LosslessStringConvertible, Swift.RawRepresentable {
         case STARTED
@@ -16,12 +17,262 @@ extension ExportedKotlinPackages.com.leoho.buyledger.shared.bridge {
         public init?(_ description: Swift.String)
         public init?(rawValue: Swift.Int32)
     }
+    public final class SharedConfiguration: KotlinRuntime.KotlinBase {
+        public var clockEpochMillis: Swift.Int64? { get }
+        public var databaseDirectory: Swift.String { get }
+        public var photosDirectory: Swift.String { get }
+        public init(databaseDirectory: Swift.String, photosDirectory: Swift.String, clockEpochMillis: Swift.Int64?)
+        public func copy(databaseDirectory: Swift.String, photosDirectory: Swift.String, clockEpochMillis: Swift.Int64?) -> ExportedKotlinPackages.com.leoho.buyledger.shared.bridge.SharedConfiguration
+    }
     public final class SharedEnvironment: KotlinRuntime.KotlinBase {
         public func clock() -> any ExportedKotlinPackages.kotlin.time.Clock
+        public func close() async throws -> Swift.Void
+        public func ledgerReset() -> ExportedKotlinPackages.com.leoho.buyledger.shared.migration.LedgerReset
+        public func makeLegacyImportSession() -> ExportedKotlinPackages.com.leoho.buyledger.shared.migration.LegacyImportSession
+        public func migrationLedger() -> ExportedKotlinPackages.com.leoho.buyledger.shared.migration.MigrationLedger
     }
-    public static func initKoin() -> ExportedKotlinPackages.com.leoho.buyledger.shared.bridge.SharedStartResult
-    public static func makeSharedEnvironment(clockEpochMillis: Swift.Int64?) -> ExportedKotlinPackages.com.leoho.buyledger.shared.bridge.SharedEnvironment
-    public static func sharedClock() -> any ExportedKotlinPackages.kotlin.time.Clock
+    public static func appSharedEnvironment() -> ExportedKotlinPackages.com.leoho.buyledger.shared.bridge.SharedEnvironment
+    public static func initKoin(configuration: ExportedKotlinPackages.com.leoho.buyledger.shared.bridge.SharedConfiguration) -> ExportedKotlinPackages.com.leoho.buyledger.shared.bridge.SharedStartResult
+    public static func makeSharedEnvironment(configuration: ExportedKotlinPackages.com.leoho.buyledger.shared.bridge.SharedConfiguration) -> ExportedKotlinPackages.com.leoho.buyledger.shared.bridge.SharedEnvironment
+}
+
+## BuyLedgerSharedData
+
+extension ExportedKotlinPackages.com.leoho.buyledger.shared.data {
+    public final class LedgerRecordCounts: KotlinRuntime.KotlinBase {
+        public var campaigns: Swift.Int32 { get }
+        public var categories: Swift.Int32 { get }
+        public var feeItems: Swift.Int32 { get }
+        public var orderSources: Swift.Int32 { get }
+        public var orders: Swift.Int32 { get }
+        public var paymentMethods: Swift.Int32 { get }
+        public var reconciliationStatuses: Swift.Int32 { get }
+        public var reminderLinks: Swift.Int32 { get }
+        public init(categories: Swift.Int32, paymentMethods: Swift.Int32, orderSources: Swift.Int32, reconciliationStatuses: Swift.Int32, feeItems: Swift.Int32, campaigns: Swift.Int32, reminderLinks: Swift.Int32, orders: Swift.Int32)
+        public func copy(categories: Swift.Int32, paymentMethods: Swift.Int32, orderSources: Swift.Int32, reconciliationStatuses: Swift.Int32, feeItems: Swift.Int32, campaigns: Swift.Int32, reminderLinks: Swift.Int32, orders: Swift.Int32) -> ExportedKotlinPackages.com.leoho.buyledger.shared.data.LedgerRecordCounts
+    }
+    public final class RawAcceptedPaymentMethod: KotlinRuntime.KotlinBase {
+        public var fees: [ExportedKotlinPackages.com.leoho.buyledger.shared.data.RawFeeValue] { get }
+        public var paymentMethodName: Swift.String { get }
+        public init(paymentMethodName: Swift.String, fees: [ExportedKotlinPackages.com.leoho.buyledger.shared.data.RawFeeValue])
+        public func copy(paymentMethodName: Swift.String, fees: [ExportedKotlinPackages.com.leoho.buyledger.shared.data.RawFeeValue]) -> ExportedKotlinPackages.com.leoho.buyledger.shared.data.RawAcceptedPaymentMethod
+    }
+    public final class RawCampaign: KotlinRuntime.KotlinBase {
+        public var closeDateEpochMillis: Swift.Int64? { get }
+        public var id: Swift.String { get }
+        public var name: Swift.String { get }
+        public var notes: Swift.String { get }
+        public var openDateEpochMillis: Swift.Int64 { get }
+        public var settledDateEpochMillis: Swift.Int64? { get }
+        public var status: Swift.String { get }
+        public init(id: Swift.String, name: Swift.String, openDateEpochMillis: Swift.Int64, closeDateEpochMillis: Swift.Int64?, status: Swift.String, settledDateEpochMillis: Swift.Int64?, notes: Swift.String)
+        public func copy(id: Swift.String, name: Swift.String, openDateEpochMillis: Swift.Int64, closeDateEpochMillis: Swift.Int64?, status: Swift.String, settledDateEpochMillis: Swift.Int64?, notes: Swift.String) -> ExportedKotlinPackages.com.leoho.buyledger.shared.data.RawCampaign
+    }
+    public final class RawFeeItem: KotlinRuntime.KotlinBase {
+        public var appliesToNewOrders: Swift.Bool { get }
+        public var calculation: Swift.String { get }
+        public var defaultValue: Swift.String { get }
+        public var name: Swift.String { get }
+        public var rateBase: Swift.String { get }
+        public var rounding: Swift.String { get }
+        public init(name: Swift.String, calculation: Swift.String, rateBase: Swift.String, rounding: Swift.String, defaultValue: Swift.String, appliesToNewOrders: Swift.Bool)
+        public func copy(name: Swift.String, calculation: Swift.String, rateBase: Swift.String, rounding: Swift.String, defaultValue: Swift.String, appliesToNewOrders: Swift.Bool) -> ExportedKotlinPackages.com.leoho.buyledger.shared.data.RawFeeItem
+    }
+    public final class RawFeeValue: KotlinRuntime.KotlinBase {
+        public var feeItemName: Swift.String { get }
+        public var value: Swift.String { get }
+        public init(feeItemName: Swift.String, value: Swift.String)
+        public func copy(feeItemName: Swift.String, value: Swift.String) -> ExportedKotlinPackages.com.leoho.buyledger.shared.data.RawFeeValue
+    }
+    public final class RawOrder: KotlinRuntime.KotlinBase {
+        public var campaignNames: [Swift.String] { get }
+        public var cardlessDeductionAmount: Swift.String { get }
+        public var cardlessSupplementAmount: Swift.String { get }
+        public var categories: [Swift.String] { get }
+        public var chargedAmount: Swift.String { get }
+        public var currency: Swift.String { get }
+        public var customerInitials: Swift.String { get }
+        public var customerName: Swift.String { get }
+        public var customerTier: Swift.String { get }
+        public var dateEpochMillis: Swift.Int64 { get }
+        public var domesticShipping: Swift.String { get }
+        public var feeEntries: [ExportedKotlinPackages.com.leoho.buyledger.shared.data.RawOrderFeeEntry] { get }
+        public var foreignDomesticShipping: Swift.String { get }
+        public var id: Swift.String { get }
+        public var internationalShipping: Swift.String { get }
+        public var itemCost: Swift.String { get }
+        public var items: [ExportedKotlinPackages.com.leoho.buyledger.shared.data.RawOrderItem] { get }
+        public var mergedSourceIds: [Swift.String] { get }
+        public var notes: Swift.String { get }
+        public var orderSource: Swift.String { get }
+        public var paymentMethod: Swift.String { get }
+        public var paymentReceiptStatus: Swift.String { get }
+        public var reconciliationStatus: Swift.String { get }
+        public var status: Swift.String { get }
+        public init(id: Swift.String, customerName: Swift.String, customerInitials: Swift.String, customerTier: Swift.String, status: Swift.String, currency: Swift.String, dateEpochMillis: Swift.Int64, items: [ExportedKotlinPackages.com.leoho.buyledger.shared.data.RawOrderItem], itemCost: Swift.String, domesticShipping: Swift.String, internationalShipping: Swift.String, foreignDomesticShipping: Swift.String, chargedAmount: Swift.String, cardlessDeductionAmount: Swift.String, cardlessSupplementAmount: Swift.String, orderSource: Swift.String, categories: [Swift.String], paymentMethod: Swift.String, notes: Swift.String, reconciliationStatus: Swift.String, campaignNames: [Swift.String], paymentReceiptStatus: Swift.String, mergedSourceIds: [Swift.String], feeEntries: [ExportedKotlinPackages.com.leoho.buyledger.shared.data.RawOrderFeeEntry])
+        public func copy(id: Swift.String, customerName: Swift.String, customerInitials: Swift.String, customerTier: Swift.String, status: Swift.String, currency: Swift.String, dateEpochMillis: Swift.Int64, items: [ExportedKotlinPackages.com.leoho.buyledger.shared.data.RawOrderItem], itemCost: Swift.String, domesticShipping: Swift.String, internationalShipping: Swift.String, foreignDomesticShipping: Swift.String, chargedAmount: Swift.String, cardlessDeductionAmount: Swift.String, cardlessSupplementAmount: Swift.String, orderSource: Swift.String, categories: [Swift.String], paymentMethod: Swift.String, notes: Swift.String, reconciliationStatus: Swift.String, campaignNames: [Swift.String], paymentReceiptStatus: Swift.String, mergedSourceIds: [Swift.String], feeEntries: [ExportedKotlinPackages.com.leoho.buyledger.shared.data.RawOrderFeeEntry]) -> ExportedKotlinPackages.com.leoho.buyledger.shared.data.RawOrder
+    }
+    public final class RawOrderFeeEntry: KotlinRuntime.KotlinBase {
+        public var calculation: Swift.String { get }
+        public var name: Swift.String { get }
+        public var origin: Swift.String { get }
+        public var rateBase: Swift.String { get }
+        public var rounding: Swift.String { get }
+        public var value: Swift.String { get }
+        public init(name: Swift.String, calculation: Swift.String, rateBase: Swift.String, rounding: Swift.String, value: Swift.String, origin: Swift.String)
+        public func copy(name: Swift.String, calculation: Swift.String, rateBase: Swift.String, rounding: Swift.String, value: Swift.String, origin: Swift.String) -> ExportedKotlinPackages.com.leoho.buyledger.shared.data.RawOrderFeeEntry
+    }
+    public final class RawOrderItem: KotlinRuntime.KotlinBase {
+        public var id: Swift.String { get }
+        public var name: Swift.String { get }
+        public var quantity: Swift.Int32 { get }
+        public var unitPrice: Swift.String { get }
+        public init(id: Swift.String, name: Swift.String, quantity: Swift.Int32, unitPrice: Swift.String)
+        public func copy(id: Swift.String, name: Swift.String, quantity: Swift.Int32, unitPrice: Swift.String) -> ExportedKotlinPackages.com.leoho.buyledger.shared.data.RawOrderItem
+    }
+    public final class RawOrderSource: KotlinRuntime.KotlinBase {
+        public var acceptedPaymentMethods: [ExportedKotlinPackages.com.leoho.buyledger.shared.data.RawAcceptedPaymentMethod] { get }
+        public var fees: [ExportedKotlinPackages.com.leoho.buyledger.shared.data.RawFeeValue] { get }
+        public var name: Swift.String { get }
+        public init(name: Swift.String, fees: [ExportedKotlinPackages.com.leoho.buyledger.shared.data.RawFeeValue], acceptedPaymentMethods: [ExportedKotlinPackages.com.leoho.buyledger.shared.data.RawAcceptedPaymentMethod])
+        public func copy(name: Swift.String, fees: [ExportedKotlinPackages.com.leoho.buyledger.shared.data.RawFeeValue], acceptedPaymentMethods: [ExportedKotlinPackages.com.leoho.buyledger.shared.data.RawAcceptedPaymentMethod]) -> ExportedKotlinPackages.com.leoho.buyledger.shared.data.RawOrderSource
+    }
+    public final class RawPaymentMethod: KotlinRuntime.KotlinBase {
+        public var isBankTransfer: Swift.Bool { get }
+        public var isCardless: Swift.Bool { get }
+        public var name: Swift.String { get }
+        public init(name: Swift.String, isCardless: Swift.Bool, isBankTransfer: Swift.Bool)
+        public func copy(name: Swift.String, isCardless: Swift.Bool, isBankTransfer: Swift.Bool) -> ExportedKotlinPackages.com.leoho.buyledger.shared.data.RawPaymentMethod
+    }
+    public final class RawReminderLink: KotlinRuntime.KotlinBase {
+        public var campaignId: Swift.String { get }
+        public var eventIdentifier: Swift.String { get }
+        public var reminderEpochMillis: Swift.Int64 { get }
+        public init(campaignId: Swift.String, eventIdentifier: Swift.String, reminderEpochMillis: Swift.Int64)
+        public func copy(campaignId: Swift.String, eventIdentifier: Swift.String, reminderEpochMillis: Swift.Int64) -> ExportedKotlinPackages.com.leoho.buyledger.shared.data.RawReminderLink
+    }
+}
+
+## BuyLedgerSharedMigration
+
+extension ExportedKotlinPackages.com.leoho.buyledger.shared.migration {
+    public enum ImportAbortReason: KotlinRuntimeSupport._KotlinBridgeable, Swift.CaseIterable, Swift.LosslessStringConvertible, Swift.RawRepresentable {
+        case ANOMALIES
+        case EXPORT
+        public var description: Swift.String { get }
+        public var rawValue: Swift.Int32 { get }
+        public init?(_ description: Swift.String)
+        public init?(rawValue: Swift.Int32)
+    }
+    public enum ImportOutcome: KotlinRuntimeSupport._KotlinBridgeable, Swift.CaseIterable, Swift.LosslessStringConvertible, Swift.RawRepresentable {
+        case COMPLETED
+        case LEDGER_UNAVAILABLE
+        case CLEAR_REFUSED
+        case ANOMALIES_FOUND
+        case EXPORT_FAILED
+        case PHOTO_FAILED
+        case INVALID_VALUE
+        case CONSTRAINT_VIOLATION
+        case WRITE_FAILED
+        case CHECKSUM_UNAVAILABLE
+        case CHECKSUM_MISMATCH
+        public var description: Swift.String { get }
+        public var rawValue: Swift.Int32 { get }
+        public init?(_ description: Swift.String)
+        public init?(rawValue: Swift.Int32)
+    }
+    public enum MoveAsideResult: KotlinRuntimeSupport._KotlinBridgeable, Swift.CaseIterable, Swift.LosslessStringConvertible, Swift.RawRepresentable {
+        case MOVED
+        case DIRECTORY_NOT_MOVED
+        case DATABASE_NOT_CREATED
+        case STATE_NOT_COPIED
+        public var description: Swift.String { get }
+        public var rawValue: Swift.Int32 { get }
+        public init?(_ description: Swift.String)
+        public init?(rawValue: Swift.Int32)
+    }
+    public enum OpenLedgerResult: KotlinRuntimeSupport._KotlinBridgeable, Swift.CaseIterable, Swift.LosslessStringConvertible, Swift.RawRepresentable {
+        case OPENED
+        case MISSING
+        case NEWER_SCHEMA
+        case UNREADABLE
+        public var description: Swift.String { get }
+        public var rawValue: Swift.Int32 { get }
+        public init?(_ description: Swift.String)
+        public init?(rawValue: Swift.Int32)
+    }
+    public final class ImportSource: KotlinRuntime.KotlinBase {
+        public var checksum: Swift.String { get }
+        public var entities: [ExportedKotlinPackages.com.leoho.buyledger.shared.migration.ImportSourceEntity] { get }
+        public var records: [ExportedKotlinPackages.com.leoho.buyledger.shared.migration.ImportSourceRecord] { get }
+        public init(checksum: Swift.String, entities: [ExportedKotlinPackages.com.leoho.buyledger.shared.migration.ImportSourceEntity], records: [ExportedKotlinPackages.com.leoho.buyledger.shared.migration.ImportSourceRecord])
+        public func copy(checksum: Swift.String, entities: [ExportedKotlinPackages.com.leoho.buyledger.shared.migration.ImportSourceEntity], records: [ExportedKotlinPackages.com.leoho.buyledger.shared.migration.ImportSourceRecord]) -> ExportedKotlinPackages.com.leoho.buyledger.shared.migration.ImportSource
+    }
+    public final class ImportSourceEntity: KotlinRuntime.KotlinBase {
+        public var checksum: Swift.String { get }
+        public var entity: Swift.String { get }
+        public var recordCount: Swift.Int32 { get }
+        public init(entity: Swift.String, recordCount: Swift.Int32, checksum: Swift.String)
+        public func copy(entity: Swift.String, recordCount: Swift.Int32, checksum: Swift.String) -> ExportedKotlinPackages.com.leoho.buyledger.shared.migration.ImportSourceEntity
+    }
+    public final class ImportSourceRecord: KotlinRuntime.KotlinBase {
+        public var entity: Swift.String { get }
+        public var key: Swift.String { get }
+        public var sha256: Swift.String { get }
+        public init(entity: Swift.String, key: Swift.String, sha256: Swift.String)
+        public func copy(entity: Swift.String, key: Swift.String, sha256: Swift.String) -> ExportedKotlinPackages.com.leoho.buyledger.shared.migration.ImportSourceRecord
+    }
+    public final class LedgerReset: KotlinRuntime.KotlinBase {
+        public func moveAside(targetName: Swift.String) async throws -> ExportedKotlinPackages.com.leoho.buyledger.shared.migration.MoveAsideResult
+    }
+    public final class LegacyImportSession: KotlinRuntime.KotlinBase {
+        public var photoStagingDirectory: Swift.String { get }
+        public func abort(reason: ExportedKotlinPackages.com.leoho.buyledger.shared.migration.ImportAbortReason) async throws -> ExportedKotlinPackages.com.leoho.buyledger.shared.migration.ImportOutcome
+        public func addFindings(findings: [ExportedKotlinPackages.com.leoho.buyledger.shared.migration.MigrationFinding]) async throws -> ExportedKotlinPackages.com.leoho.buyledger.shared.migration.ImportOutcome?
+        public func appendCampaigns(campaigns: [ExportedKotlinPackages.com.leoho.buyledger.shared.data.RawCampaign]) async throws -> ExportedKotlinPackages.com.leoho.buyledger.shared.migration.ImportOutcome?
+        public func appendFeeItems(feeItems: [ExportedKotlinPackages.com.leoho.buyledger.shared.data.RawFeeItem]) async throws -> ExportedKotlinPackages.com.leoho.buyledger.shared.migration.ImportOutcome?
+        public func appendOrders(orders: [ExportedKotlinPackages.com.leoho.buyledger.shared.data.RawOrder]) async throws -> ExportedKotlinPackages.com.leoho.buyledger.shared.migration.ImportOutcome?
+        public func appendPhoto(orderId: Swift.String, position: Swift.Int32, stagingPath: Swift.String) async throws -> ExportedKotlinPackages.com.leoho.buyledger.shared.migration.ImportOutcome?
+        public func appendReferenceData(categories: [Swift.String], paymentMethods: [ExportedKotlinPackages.com.leoho.buyledger.shared.data.RawPaymentMethod], orderSources: [ExportedKotlinPackages.com.leoho.buyledger.shared.data.RawOrderSource], reconciliationStatuses: [Swift.String]) async throws -> ExportedKotlinPackages.com.leoho.buyledger.shared.migration.ImportOutcome?
+        public func appendReminderLinks(links: [ExportedKotlinPackages.com.leoho.buyledger.shared.data.RawReminderLink]) async throws -> ExportedKotlinPackages.com.leoho.buyledger.shared.migration.ImportOutcome?
+        public func begin() async throws -> ExportedKotlinPackages.com.leoho.buyledger.shared.migration.ImportOutcome?
+        public func finish(source: ExportedKotlinPackages.com.leoho.buyledger.shared.migration.ImportSource, appVersion: Swift.String) async throws -> ExportedKotlinPackages.com.leoho.buyledger.shared.migration.ImportOutcome
+    }
+    public final class MigrationFinding: KotlinRuntime.KotlinBase {
+        public var code: Swift.String { get }
+        public var detail: Swift.String { get }
+        public var entity: Swift.String { get }
+        public var reference: Swift.String { get }
+        public init(code: Swift.String, entity: Swift.String, reference: Swift.String, detail: Swift.String)
+        public func copy(code: Swift.String, entity: Swift.String, reference: Swift.String, detail: Swift.String) -> ExportedKotlinPackages.com.leoho.buyledger.shared.migration.MigrationFinding
+    }
+    public final class MigrationLedger: KotlinRuntime.KotlinBase {
+        public func addIssues(findings: [ExportedKotlinPackages.com.leoho.buyledger.shared.migration.MigrationFinding]) async throws -> Swift.Bool
+        public func cleanUpPhotos() async throws -> Swift.Bool
+        public func `open`() async throws -> ExportedKotlinPackages.com.leoho.buyledger.shared.migration.OpenLedgerResult
+        public func resetImportFailures() async throws -> Swift.Bool
+        public func status() async throws -> ExportedKotlinPackages.com.leoho.buyledger.shared.migration.MigrationLedgerStatus?
+    }
+    public final class MigrationLedgerStatus: KotlinRuntime.KotlinBase {
+        public var importCompletedAtEpochMillis: Swift.Int64? { get }
+        public var importConsecutiveFailures: Swift.Int32 { get }
+        public var importLastOutcome: ExportedKotlinPackages.com.leoho.buyledger.shared.migration.ImportOutcome? { get }
+        public var issues: [ExportedKotlinPackages.com.leoho.buyledger.shared.migration.RecordedIssue] { get }
+        public var landedAtEpochMillis: Swift.Int64? { get }
+        public var primarySwitchedAtEpochMillis: Swift.Int64? { get }
+        public var recordCounts: ExportedKotlinPackages.com.leoho.buyledger.shared.data.LedgerRecordCounts { get }
+        public init(importCompletedAtEpochMillis: Swift.Int64?, importLastOutcome: ExportedKotlinPackages.com.leoho.buyledger.shared.migration.ImportOutcome?, importConsecutiveFailures: Swift.Int32, primarySwitchedAtEpochMillis: Swift.Int64?, landedAtEpochMillis: Swift.Int64?, recordCounts: ExportedKotlinPackages.com.leoho.buyledger.shared.data.LedgerRecordCounts, issues: [ExportedKotlinPackages.com.leoho.buyledger.shared.migration.RecordedIssue])
+        public func copy(importCompletedAtEpochMillis: Swift.Int64?, importLastOutcome: ExportedKotlinPackages.com.leoho.buyledger.shared.migration.ImportOutcome?, importConsecutiveFailures: Swift.Int32, primarySwitchedAtEpochMillis: Swift.Int64?, landedAtEpochMillis: Swift.Int64?, recordCounts: ExportedKotlinPackages.com.leoho.buyledger.shared.data.LedgerRecordCounts, issues: [ExportedKotlinPackages.com.leoho.buyledger.shared.migration.RecordedIssue]) -> ExportedKotlinPackages.com.leoho.buyledger.shared.migration.MigrationLedgerStatus
+    }
+    public final class RecordedIssue: KotlinRuntime.KotlinBase {
+        public var code: Swift.String { get }
+        public var createdAtEpochMillis: Swift.Int64 { get }
+        public var detail: Swift.String { get }
+        public var entity: Swift.String { get }
+        public var reference: Swift.String { get }
+        public init(createdAtEpochMillis: Swift.Int64, code: Swift.String, entity: Swift.String, reference: Swift.String, detail: Swift.String)
+        public func copy(createdAtEpochMillis: Swift.Int64, code: Swift.String, entity: Swift.String, reference: Swift.String, detail: Swift.String) -> ExportedKotlinPackages.com.leoho.buyledger.shared.migration.RecordedIssue
+    }
 }
 
 ## KotlinStdlib

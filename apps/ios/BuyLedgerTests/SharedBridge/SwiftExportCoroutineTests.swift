@@ -10,6 +10,8 @@ import BuyLedgerSharedInteropProbe
 import KotlinCoroutineSupport
 import Testing
 
+@testable import BuyLedger
+
 /// 共用函式與串流在 Swift 的例外、取消與併發行為
 ///
 /// - Note: 結果記錄在 `shared/README.md` 的「Swift Export 互通實測」；取消沒有傳到 Kotlin 時，

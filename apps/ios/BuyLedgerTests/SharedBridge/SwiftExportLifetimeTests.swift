@@ -10,6 +10,8 @@ import BuyLedgerSharedInteropProbe
 import KotlinRuntime
 import Testing
 
+@testable import BuyLedger
+
 /// Swift 與 Kotlin 之間傳遞的物件，在兩邊都用完之後的釋放
 ///
 /// - Note: 結果與 Kotlin 2.5.0 需要的修正記錄在 `shared/README.md`；物件沒有釋放時，

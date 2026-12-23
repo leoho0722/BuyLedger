@@ -3,6 +3,7 @@ package com.leoho.buyledger.shared.data
 import app.cash.sqldelight.db.QueryResult
 import app.cash.sqldelight.db.SqlDriver
 import com.leoho.buyledger.shared.data.photo.PhotoFiles
+import com.leoho.buyledger.shared.data.photo.synchronizeToStorage
 import com.leoho.buyledger.shared.data.schema.LedgerDatabase
 import kotlin.time.Clock
 import kotlinx.coroutines.CoroutineDispatcher
@@ -54,10 +55,28 @@ public class DatabaseHandle(
 
     /** 等進行中的操作結束後關閉連線；之後的操作都失敗，直到再次開啟 */
     public suspend fun close() {
-        exclusively {
-            val closing = connection
-            connection = null
-            closing?.driver?.closeQuietly()
+        exclusively { closeConnection() }
+    }
+
+    /**
+     * 關閉連線，再把 [location] 的資料庫目錄改名為 [targetDirectory]；之後要再開啟或建立才能讀寫
+     *
+     * [targetDirectory] 已經存在，或原本的目錄不存在時不改名，所以中斷後可以重做
+     */
+    @LedgerLifecycleApi
+    public suspend fun moveDirectory(
+        location: LedgerStorageLocation,
+        targetDirectory: String,
+    ): PersistenceResult<Unit> = exclusively {
+        closeConnection()
+        catchingFailure(PersistenceFailure::SaveFailed) {
+            val source = Path(location.databaseDirectory)
+            val target = Path(targetDirectory)
+            if (!SystemFileSystem.exists(target) && SystemFileSystem.exists(source)) {
+                SystemFileSystem.atomicMove(source, target)
+            }
+            target.parent?.let(::synchronizeToStorage)
+            Unit
         }
     }
 
@@ -123,6 +142,12 @@ public class DatabaseHandle(
         withContext(NonCancellable) {
             withContext(dispatcher) { block() }
         }
+    }
+
+    private fun closeConnection() {
+        val closing = connection
+        connection = null
+        closing?.driver?.closeQuietly()
     }
 
     private fun openExistingFile(location: LedgerStorageLocation): OpenDatabaseResult {
