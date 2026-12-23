@@ -106,3 +106,9 @@ KMP 遷移第 4 個 change (Phase 1 最後一段)，接在 `03` 之後，分支 
 - **4.5 (2026-12-23)**：PR #27 至 #30 依序以 merge commit 合併，每個都鎖定 CI 通過的提交。
   - 合併後 `features/kmp-3.0.0` 的檔案樹與 PR #30 的 `2000dc00` 相同；`origin` 已沒有 `kmp/phase-0-` 與 `kmp/phase-1-shared-foundation` 開頭的分支。
   - `02` 原訂把 feature branch 併進階段分支，這次不需要：四個 PR 一次合併完，沒有還在進行的階段分支。
+- **4.6 上傳前的演練 (2026-12-23)**：在合併後的 `features/kmp-3.0.0` (`cc2b3235`) 執行 `upload-testflight.sh --export-only`，以 0 結束，約 7 分鐘；還沒上傳。
+  - ipa 是 2.6.0 (423)、只有 arm64、簽章驗證通過，沒有混入對照檔；打包後 App 原始碼與 `shared/` 沒有變動。
+  - 隱私申報：比對 2.5.0 (422) 與 2.6.0 的 App 主程式，需要申報理由的系統函式與 Objective-C API 用到的項目相同，Kotlin runtime 沒有新增。App Store Connect 的回報仍要等上傳後確認。
+- **4.7 已先量的部分 (2026-12-23)**：
+  - 啟動時間 (`LaunchPerformanceTests`，iPhone 17 模擬器 iOS 27.2、Debug、各 5 次)：2.5.0 平均 3.204 秒，2.6.0 (`2000dc00`) 平均 3.202 秒，單次 3.13 到 3.31 秒，沒有差別。
+  - 封存檔的大小：App 主程式由 15,274,976 增為 16,775,552 位元組 (約 1.5 MB)，整個 App 由 18,044 KB 增為 19,508 KB。下載與安裝大小要從 App Store Connect 讀。
