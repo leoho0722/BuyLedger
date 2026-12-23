@@ -1,7 +1,6 @@
 package com.leoho.buyledger.shared.data
 
 import kotlin.time.Instant
-import com.leoho.buyledger.shared.data.schema.MigrationIssue as MigrationIssueRow
 
 /**
  * 遷移狀態可用的鍵
@@ -72,9 +71,9 @@ public data class MigrationIssue(
 /**
  * 被移開的資料庫留下的遷移狀態，由 [MigrationStateRepository.insertMissing] 寫進新的資料庫
  *
- * 鍵與編號保持資料表的原樣，包含這個版本不認得的鍵：較新版本寫入的內容經過舊版本之後不可以遺失
+ * 鍵保持資料表的原樣，包含這個版本不認得的鍵：較新版本寫入的內容經過舊版本之後不可以遺失
  */
 public class RetainedMigrationState internal constructor(
     internal val values: Map<String, String>,
-    internal val issues: List<MigrationIssueRow>,
+    internal val issues: List<MigrationIssue>,
 )

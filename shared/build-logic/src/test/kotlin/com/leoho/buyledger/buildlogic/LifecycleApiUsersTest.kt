@@ -33,6 +33,8 @@ class LifecycleApiUsersTest {
             "bridge/src/iosMain/kotlin/Reset.kt" to "import com.leoho.buyledger.shared.data.LedgerLifecycleApi as Api",
             "bridge/build.gradle.kts" to "optIn.add(\"com.leoho.buyledger.shared.data.LedgerLifecycleApi\")",
             "data/src/commonMain/kotlin/Hidden.kt" to "@OptIn(ExperimentalUuidApi::class, LedgerLifecycleApi::class)",
+            "data/src/commonMain/kotlin/Renamed.kt" to "import com.leoho.buyledger.shared.data.LedgerLifecycleApi as Api",
+            "data/build.gradle.kts" to "languageSettings.optIn(\"com.leoho.buyledger.shared.data.LedgerLifecycleApi\")",
             "build.gradle.kts" to "optIn(\"com.leoho.buyledger.shared.data.LedgerLifecycleApi\")",
         )
 
@@ -44,7 +46,9 @@ class LifecycleApiUsersTest {
             ":bridge 不可使用 @LedgerLifecycleApi (bridge/build.gradle.kts)，只有 :migration 可以",
             ":bridge 不可使用 @LedgerLifecycleApi (bridge/src/iosMain/kotlin/Reset.kt)，只有 :migration 可以",
             ": 不可使用 @LedgerLifecycleApi (build.gradle.kts)，只有 :migration 可以",
+            ":data 不可使用 @LedgerLifecycleApi (data/build.gradle.kts)，只有 :migration 可以",
             ":data 不可使用 @LedgerLifecycleApi (data/src/commonMain/kotlin/Hidden.kt)，只有 :migration 可以",
+            ":data 不可使用 @LedgerLifecycleApi (data/src/commonMain/kotlin/Renamed.kt)，只有 :migration 可以",
             ":presentation 不可使用 @LedgerLifecycleApi (presentation/src/commonMain/kotlin/Store.kt)，只有 :migration 可以",
         )
         assertEquals(expected, violations)

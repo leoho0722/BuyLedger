@@ -2,14 +2,22 @@ package com.leoho.buyledger.shared.migration
 
 import com.leoho.buyledger.shared.data.MigrationMetaKey
 import com.leoho.buyledger.shared.data.OrderRepository
+import com.leoho.buyledger.shared.data.PersistenceFailure
+import com.leoho.buyledger.shared.data.PersistenceResult
 import com.leoho.buyledger.shared.data.RawCampaign
 import com.leoho.buyledger.shared.data.RawReminderLink
+import com.leoho.buyledger.shared.data.checksum.DatasetChecksum
+import com.leoho.buyledger.shared.data.checksum.PhotoCheck
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
 
 /** 匯入流程的單元測試，使用真實的資料庫檔案與照片檔 */
@@ -338,6 +346,81 @@ class LegacyImportSessionTest {
                 listOf(Triple("writeFailed", "order", "A2")),
                 status().issues.map { Triple(it.code, it.entity, it.reference) },
             )
+            assertEquals("IllegalArgumentException", status().issues.single().detail)
+        }
+    }
+
+    @Test
+    fun finish_寫入之後讀不出來_清空帳本並算一次失敗() = runTest {
+        val content = TestImport()
+        val source = content.source()
+        withTestLedger {
+            // Given
+            val session = makeSession { PersistenceResult.Failure(PersistenceFailure.FetchFailed(Exception("/path"))) }
+            assertNull(session.begin())
+            assertNull(append(session, content))
+
+            // When
+            val outcome = session.finish(source, appVersion = "")
+
+            // Then
+            assertEquals(ImportOutcome.CHECKSUM_UNAVAILABLE, outcome)
+            val status = status()
+            assertEquals(emptyCounts, status.recordCounts)
+            assertNull(status.importCompletedAtEpochMillis)
+            assertEquals(1, status.importConsecutiveFailures)
+            assertEquals(listOf("checksumUnavailable" to "Exception"), status.issues.map { it.code to it.detail })
+        }
+    }
+
+    @Test
+    fun finish_完成標記寫不進去_不算完成而且下次可以重做() = runTest {
+        val content = TestImport()
+        val source = content.source()
+        withTestLedger {
+            // Given：讀出之後資料庫就不能再寫入
+            val session = makeSession {
+                DatasetChecksum(handle).compute(PhotoCheck.CONTENT).also { handle.close() }
+            }
+            assertNull(session.begin())
+            assertNull(append(session, content))
+
+            // When
+            val outcome = session.finish(source, appVersion = "")
+
+            // Then
+            assertEquals(ImportOutcome.WRITE_FAILED, outcome)
+            assertEquals(OpenLedgerResult.OPENED, ledger.open())
+            assertNull(status().importCompletedAtEpochMillis)
+            assertEquals(ImportOutcome.COMPLETED, import(content, source))
+            assertEquals(content.counts, status().recordCounts)
+        }
+    }
+
+    @Test
+    fun finish_途中取消_不算失敗而且下次可以重做() = runTest {
+        val content = TestImport()
+        val source = content.source()
+        withTestLedger {
+            // Given
+            val isReadingBack = CompletableDeferred<Unit>()
+            val session = makeSession {
+                isReadingBack.complete(Unit)
+                awaitCancellation()
+            }
+            val importing = launch {
+                session.begin() ?: append(session, content) ?: session.finish(source, appVersion = "")
+            }
+            isReadingBack.await()
+
+            // When
+            importing.cancelAndJoin()
+
+            // Then
+            assertNull(status().importCompletedAtEpochMillis)
+            assertEquals(0, status().importConsecutiveFailures)
+            assertEquals(ImportOutcome.COMPLETED, import(content, source))
+            assertEquals(content.counts, status().recordCounts)
         }
     }
 
@@ -364,7 +447,11 @@ class LegacyImportSessionTest {
             }
             assertEquals(3, status().importConsecutiveFailures)
             assertEquals(
-                listOf("A1" to "photos#2", "A2" to "photos#2", "A9" to "photos#1"),
+                listOf(
+                    "A1" to "photos#2 FileNotFoundException",
+                    "A2" to "photos#2 outOfOrder",
+                    "A9" to "photos#1 outOfOrder",
+                ),
                 status().issues.map { it.reference to it.detail },
             )
         }

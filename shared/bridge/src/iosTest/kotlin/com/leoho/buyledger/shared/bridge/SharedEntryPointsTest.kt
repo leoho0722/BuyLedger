@@ -44,7 +44,13 @@ class SharedEntryPointsTest {
         val appTime = appSharedEnvironment().clock().now().toEpochMilliseconds()
         assertFalse(appTime in setOf(1, fixedMillis), "App 的時鐘被其他設定改變：$appTime")
         assertIs<LocalizedStandardNameCollator>(KoinPlatform.getKoin().get<NameCollator>())
-        appSharedEnvironment().close()
+        // App 用到的物件都在全域容器取得到；只取得物件，不會建立資料庫
+        appSharedEnvironment().run {
+            migrationLedger()
+            ledgerReset()
+            makeLegacyImportSession()
+            close()
+        }
     }
 
     // spectra-scenario: kmp-shared-module / A shared function needs the current time

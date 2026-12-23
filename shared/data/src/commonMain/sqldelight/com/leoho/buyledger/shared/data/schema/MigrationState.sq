@@ -30,15 +30,11 @@ INSERT OR IGNORE INTO MigrationMeta(key, value) VALUES (?, ?);
 deleteValue:
 DELETE FROM MigrationMeta WHERE key = ?;
 
-selectIssueRows:
+selectIssues:
 SELECT * FROM MigrationIssue ORDER BY id;
 
 insertIssue:
 INSERT INTO MigrationIssue(createdAt, code, entity, reference, detail) VALUES (?, ?, ?, ?, ?);
-
--- 連同編號寫入，之後新增的問題會接在後面
-insertIssueRowIfMissing:
-INSERT OR IGNORE INTO MigrationIssue VALUES ?;
 
 -- 帳本每一種紀錄的筆數
 countRecords:

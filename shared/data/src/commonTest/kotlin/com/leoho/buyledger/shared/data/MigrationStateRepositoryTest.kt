@@ -132,10 +132,11 @@ class MigrationStateRepositoryTest {
         source.execute("INSERT INTO MigrationMeta VALUES ('addedLater', 'x')")
         val issues = List(3) { issue.copy(reference = "A$it") }
         sourceRepository.addIssues(issues).valueOrFail()
-        source.execute("DELETE FROM MigrationIssue WHERE reference = 'A0'")
         val target = makeMemoryLedger()
         val targetRepository = MigrationStateRepository(target.handle)
         targetRepository.update(mapOf(MigrationMetaKey.IMPORT_LAST_OUTCOME to "new")).valueOrFail()
+        // 前一次沒有做完時已經寫入的問題，編號和來源的第一個相同
+        targetRepository.addIssues(listOf(issue.copy(code = "recordedEarlier"))).valueOrFail()
 
         // When
         val state = sourceRepository.fetchRetainedState().valueOrFail()
@@ -152,8 +153,10 @@ class MigrationStateRepositoryTest {
         )
         assertEquals("x", target.driver.text("SELECT value FROM MigrationMeta WHERE key = 'addedLater'"))
         assertEquals(3, target.driver.rowCount("MigrationMeta"))
-        assertEquals(listOf("A1", "A2", "A3"), targetRepository.fetchIssues().valueOrFail().map { it.reference })
-        assertEquals("2,3,4", target.driver.text("SELECT group_concat(id) FROM MigrationIssue"))
+        assertEquals(
+            listOf(issue.copy(code = "recordedEarlier")) + issues + issue.copy(reference = "A3"),
+            targetRepository.fetchIssues().valueOrFail(),
+        )
     }
 
     /** 每張帳本表至少寫入一列 */

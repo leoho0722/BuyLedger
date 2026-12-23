@@ -8,6 +8,7 @@ import com.leoho.buyledger.shared.data.LedgerStorageLocation
 import com.leoho.buyledger.shared.data.MigrationStateRepository
 import com.leoho.buyledger.shared.data.NativeDriverFactory
 import com.leoho.buyledger.shared.data.PersistenceResult
+import com.leoho.buyledger.shared.data.checksum.DatasetReport
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertNotNull
@@ -51,6 +52,10 @@ internal class MigrationTestLedger {
     fun makeHandle() = DatabaseHandle(NativeDriverFactory(), clock, Dispatchers.Default)
 
     fun makeSession() = makeLegacyImportSession(handle, location, reset, clock)
+
+    /** 以 [readBack] 代替寫入之後的讀取 */
+    fun makeSession(readBack: suspend () -> PersistenceResult<DatasetReport>) =
+        LegacyImportSession(handle, location, reset, clock, readBack)
 
     /** 目前的狀態；讀不到時測試失敗 */
     suspend fun status(): MigrationLedgerStatus = assertNotNull(ledger.status())

@@ -7,6 +7,7 @@ import com.leoho.buyledger.shared.data.LedgerStorageLocation
 import com.leoho.buyledger.shared.data.MigrationMetaKey
 import com.leoho.buyledger.shared.data.MigrationStateRepository
 import com.leoho.buyledger.shared.data.OpenDatabaseResult
+import com.leoho.buyledger.shared.data.PersistenceFailure
 import com.leoho.buyledger.shared.data.PersistenceResult
 import kotlin.time.Clock
 
@@ -38,7 +39,9 @@ public class MigrationLedger internal constructor(
                 importCompletedAtEpochMillis = values[MigrationMetaKey.IMPORT_COMPLETED_AT]?.toLong(),
                 importLastOutcome = ImportOutcome.entries
                     .firstOrNull { it.code == values[MigrationMetaKey.IMPORT_LAST_OUTCOME] },
-                importConsecutiveFailures = values[MigrationMetaKey.IMPORT_CONSECUTIVE_FAILURES]?.toInt() ?: 0,
+                // 移開資料庫時會沿用次數，讀不懂時當成 0，新的資料庫才不會也讀不出來
+                importConsecutiveFailures =
+                    values[MigrationMetaKey.IMPORT_CONSECUTIVE_FAILURES]?.toIntOrNull() ?: 0,
                 primarySwitchedAtEpochMillis = values[MigrationMetaKey.PRIMARY_SWITCHED_AT]?.toLong(),
                 landedAtEpochMillis = values[MigrationMetaKey.LANDED_AT]?.toLong(),
                 recordCounts = counts,
@@ -124,5 +127,7 @@ public data class RecordedIssue(
 )
 
 internal fun <T> PersistenceResult<T>.valueOrNull(): T? = (this as? PersistenceResult.Success)?.value
+
+internal fun PersistenceResult<*>.failureOrNull(): PersistenceFailure? = (this as? PersistenceResult.Failure)?.failure
 
 internal val PersistenceResult<*>.isSuccess: Boolean get() = this is PersistenceResult.Success

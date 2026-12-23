@@ -48,7 +48,6 @@ class MigrationLedgerTest {
             assertNull(makeSession().begin())
             val keys = listOf(
                 MigrationMetaKey.IMPORT_COMPLETED_AT,
-                MigrationMetaKey.IMPORT_CONSECUTIVE_FAILURES,
                 MigrationMetaKey.PRIMARY_SWITCHED_AT,
                 MigrationMetaKey.LANDED_AT,
             )
@@ -61,7 +60,39 @@ class MigrationLedgerTest {
                 state.update(mapOf(key to "7")).valueOrFail()
             }
             state.update(mapOf(MigrationMetaKey.IMPORT_LAST_OUTCOME to "addedLater")).valueOrFail()
-            assertEquals(MigrationLedgerStatus(7, null, 7, 7, 7, emptyCounts, emptyList()), status())
+            assertEquals(MigrationLedgerStatus(7, null, 0, 7, 7, emptyCounts, emptyList()), status())
+        }
+    }
+
+    @Test
+    fun status_失敗次數讀不懂_當成沒有失敗過() = runTest {
+        withTestLedger {
+            // Given
+            assertNull(makeSession().begin())
+            state.update(mapOf(MigrationMetaKey.IMPORT_CONSECUTIVE_FAILURES to "unknown")).valueOrFail()
+
+            // When
+            val status = status()
+
+            // Then
+            assertEquals(0, status.importConsecutiveFailures)
+        }
+    }
+
+    @Test
+    fun status_切換與寫回的時間不同_各自回傳() = runTest {
+        withTestLedger {
+            // Given
+            assertNull(makeSession().begin())
+            state.update(
+                mapOf(MigrationMetaKey.PRIMARY_SWITCHED_AT to "2000", MigrationMetaKey.LANDED_AT to "3000"),
+            ).valueOrFail()
+
+            // When
+            val status = status()
+
+            // Then
+            assertEquals(2_000L to 3_000L, status.primarySwitchedAtEpochMillis to status.landedAtEpochMillis)
         }
     }
 

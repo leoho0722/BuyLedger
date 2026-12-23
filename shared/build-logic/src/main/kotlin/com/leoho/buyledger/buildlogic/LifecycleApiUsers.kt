@@ -14,7 +14,8 @@ internal object LifecycleApiUsers {
 
     private val allowedModules = setOf(":migration")
 
-    private val optIn = Regex("""OptIn\([^)]*\b$ANNOTATION\b""")
+    /** 不標示出來的使用：直接 opt in，或改名匯入後再 opt in */
+    private val hiddenUse = Regex("""OptIn\([^)]*\b$ANNOTATION\b|\b$ANNOTATION\s+as\s""")
 
     private val testSource = Regex("""[^/]+/src/[^/]*Test/.*""")
 
@@ -29,7 +30,8 @@ internal object LifecycleApiUsers {
             val module = if ("/" in path) ":${path.substringBefore("/")}" else ":"
             val isViolation = when {
                 testSource.matches(path) || module in allowedModules -> false
-                module == OWNER -> optIn.containsMatchIn(content)
+                // 建置設定 opt in 之後整個模組都不必標示，所以只有原始碼可以提到這個標註
+                module == OWNER && path.endsWith(".kt") -> hiddenUse.containsMatchIn(content)
                 else -> ANNOTATION in content
             }
             if (isViolation) "$module 不可使用 @$ANNOTATION ($path)，只有 ${allowedModules.joinToString("、")} 可以" else null

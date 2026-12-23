@@ -30,6 +30,7 @@ import com.leoho.buyledger.shared.data.checksum.DatasetEntity
 import com.leoho.buyledger.shared.data.checksum.DatasetReport
 import com.leoho.buyledger.shared.data.checksum.LedgerDataset
 import com.leoho.buyledger.shared.data.checksum.PhotoCheck
+import com.leoho.buyledger.shared.data.diagnosticCode
 import com.leoho.buyledger.shared.data.isConstraintViolation
 import com.leoho.buyledger.shared.data.photo.PhotoStore
 import com.leoho.buyledger.shared.data.toCampaign
@@ -48,12 +49,17 @@ import kotlin.time.Clock
  *
  * 每個函式回傳 `null` 代表可以繼續；回傳結果代表匯入已經結束，之後的呼叫都回傳同一個結果。
  * 途中取消或行程結束時不算失敗，下次 [begin] 會清空重做，已放好的照片會沿用
+ *
+ * @param readBack 寫入之後讀出整份帳本並計算 checksum
  */
 public class LegacyImportSession internal constructor(
     private val handle: DatabaseHandle,
     private val location: LedgerStorageLocation,
     private val reset: LedgerReset,
     private val clock: Clock,
+    private val readBack: suspend () -> PersistenceResult<DatasetReport> = {
+        DatasetChecksum(handle).compute(PhotoCheck.CONTENT)
+    },
 ) {
 
     private val state = MigrationStateRepository(handle)
@@ -83,13 +89,14 @@ public class LegacyImportSession internal constructor(
         when (reset.clearLedger()) {
             ClearLedgerResult.CLEARED -> null
             ClearLedgerResult.REFUSED -> end(ImportOutcome.CLEAR_REFUSED)
-            ClearLedgerResult.FAILED -> end(ImportOutcome.WRITE_FAILED)
+            ClearLedgerResult.FAILED -> end(ImportOutcome.WRITE_FAILED, writeFailure(step = "clearLedger"))
         }
     }
 
     /** 記錄匯入前掃描到的問題；要中止時接著呼叫 [abort] */
     public suspend fun addFindings(findings: List<MigrationFinding>): ImportOutcome? = step {
-        if (state.addIssues(findings.toIssues(clock)).isSuccess) null else end(ImportOutcome.WRITE_FAILED)
+        val failure = state.addIssues(findings.toIssues(clock)).failureOrNull() ?: return@step null
+        end(ImportOutcome.WRITE_FAILED, writeFailure(step = "addFindings", failure))
     }
 
     /** 加入主檔 */
@@ -136,13 +143,14 @@ public class LegacyImportSession internal constructor(
     public suspend fun appendPhoto(orderId: String, position: Int, stagingPath: String): ImportOutcome? = step {
         val orderPhotos = photos[orderId]?.takeIf { it.size == position }
         // 既有的檔案要重算雜湊：可能是上次中斷時留下的，不能只看大小
-        val photo = orderPhotos?.let { photoStore.adopt(stagingPath, verifiesExisting = true).valueOrNull() }
+        val adopted = orderPhotos?.let { photoStore.adopt(stagingPath, verifiesExisting = true) }
+        val photo = adopted?.valueOrNull()
         if (photo == null) {
             val finding = MigrationFinding(
                 code = FindingCode.PHOTO_FAILED,
                 entity = DatasetEntity.ORDER.rawValue,
                 reference = orderId,
-                detail = "photos#${position + 1}",
+                detail = "photos#${position + 1} ${adopted?.failureOrNull()?.diagnosticCode ?: "outOfOrder"}",
             )
             return@step end(ImportOutcome.PHOTO_FAILED, listOf(finding))
         }
@@ -162,9 +170,13 @@ public class LegacyImportSession internal constructor(
         outcome?.let { return it }
         val inserted = LedgerDatasetRepository(handle).insertAll(makeDataset())
         if (inserted is InsertDatasetResult.Failed) return end(inserted)
-        val report = when (val result = DatasetChecksum(handle).compute(PhotoCheck.CONTENT)) {
+        val report = when (val result = readBack()) {
             is PersistenceResult.Success -> result.value
-            is PersistenceResult.Failure -> return discardLedger(ImportOutcome.CHECKSUM_UNAVAILABLE)
+            is PersistenceResult.Failure -> {
+                val detail = result.failure.diagnosticCode
+                val finding = MigrationFinding(FindingCode.CHECKSUM_UNAVAILABLE, entity = "", reference = "", detail)
+                return discardLedger(ImportOutcome.CHECKSUM_UNAVAILABLE, listOf(finding))
+            }
         }
         if (report.checksum != source.checksum) {
             return discardLedger(ImportOutcome.CHECKSUM_MISMATCH, source.differences(report))
@@ -177,7 +189,9 @@ public class LegacyImportSession internal constructor(
             MigrationMetaKey.IMPORT_LAST_OUTCOME to ImportOutcome.COMPLETED.code,
             MigrationMetaKey.IMPORT_CONSECUTIVE_FAILURES to null,
         )
-        if (!state.update(markers).isSuccess) return discardLedger(ImportOutcome.WRITE_FAILED)
+        state.update(markers).failureOrNull()?.let {
+            return discardLedger(ImportOutcome.WRITE_FAILED, writeFailure(step = "completionMarker", it))
+        }
         return end(ImportOutcome.COMPLETED)
     }
 
@@ -216,7 +230,8 @@ public class LegacyImportSession internal constructor(
     }
 
     private suspend fun end(inserted: InsertDatasetResult.Failed): ImportOutcome {
-        val position = inserted.position ?: return end(ImportOutcome.WRITE_FAILED)
+        val position = inserted.position
+            ?: return end(ImportOutcome.WRITE_FAILED, writeFailure(step = "insertAll", inserted.failure))
         return end(inserted.failure, position.entity, reference(position.entity, key(position), position.index))
     }
 
@@ -238,8 +253,14 @@ public class LegacyImportSession internal constructor(
                 end(ImportOutcome.INVALID_VALUE, finding(FindingCode.INVALID_VALUE, failure.field))
             failure is PersistenceFailure.SaveFailed && failure.isConstraintViolation ->
                 end(ImportOutcome.CONSTRAINT_VIOLATION, finding(FindingCode.CONSTRAINT_VIOLATION, detail = ""))
-            else -> end(ImportOutcome.WRITE_FAILED, finding(FindingCode.WRITE_FAILED, detail = ""))
+            else -> end(ImportOutcome.WRITE_FAILED, finding(FindingCode.WRITE_FAILED, failure.diagnosticCode))
         }
+    }
+
+    /** 和特定紀錄無關的寫入失敗；[step] 是失敗的步驟 */
+    private fun writeFailure(step: String, failure: PersistenceFailure? = null): List<MigrationFinding> {
+        val detail = listOfNotNull(step, failure?.diagnosticCode).joinToString(" ")
+        return listOf(MigrationFinding(FindingCode.WRITE_FAILED, entity = "", reference = "", detail))
     }
 
     /** 清掉已經寫入但不能使用的帳本；清不掉時留給下次 [begin]，沒有完成標記的帳本不會被使用 */
