@@ -136,6 +136,13 @@
         { "name": "Release", "file": "Recovered References/Config.xcconfig" },
       ],
       "build-phases": [
+        {
+          "kind": "script",
+          "name": "Run Script: Embed Kotlin Swift Export",
+          "run-on-every-build": true,
+          "shell": "/bin/sh",
+          "script": "\"${SRCROOT}/scripts/embed-kotlin-shared.sh\"\n",
+        },
         "compile-sources",
         "frameworks",
         "resources",
@@ -228,6 +235,7 @@
         "DEBUG_INFORMATION_FORMAT": "dwarf-with-dsym",
         "DEVELOPMENT_TEAM": "23JEQ2524P",
         "ENABLE_PREVIEWS": "YES",
+        "ENABLE_USER_SCRIPT_SANDBOXING": "NO",
         "GENERATE_INFOPLIST_FILE": "YES",
         "INFOPLIST_FILE": "BuyLedger/Resources/Info.plist",
         "INFOPLIST_KEY_LSApplicationCategoryType": "public.app-category.productivity",

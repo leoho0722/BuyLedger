@@ -1,0 +1,185 @@
+# Swift 看得到的介面，由 ./gradlew :bridge:updateSwiftInterface 產生，不要手動修改
+
+## BuyLedgerShared
+
+public typealias SharedEnvironment = ExportedKotlinPackages.com.leoho.buyledger.shared.bridge.SharedEnvironment
+public typealias SharedStartResult = ExportedKotlinPackages.com.leoho.buyledger.shared.bridge.SharedStartResult
+public func initKoin() -> ExportedKotlinPackages.com.leoho.buyledger.shared.bridge.SharedStartResult
+public func makeSharedEnvironment(clockEpochMillis: Swift.Int64?) -> ExportedKotlinPackages.com.leoho.buyledger.shared.bridge.SharedEnvironment
+public func normalizeDecimalString(value: Swift.String) -> Swift.String?
+public func sharedClock() -> any ExportedKotlinPackages.kotlin.time.Clock
+extension ExportedKotlinPackages.com.leoho.buyledger.shared.bridge {
+    public enum SharedStartResult: KotlinRuntimeSupport._KotlinBridgeable, Swift.CaseIterable, Swift.LosslessStringConvertible, Swift.RawRepresentable {
+        case STARTED
+        case ALREADY_STARTED
+        public var description: Swift.String { get }
+        public var rawValue: Swift.Int32 { get }
+        public init?(_ description: Swift.String)
+        public init?(rawValue: Swift.Int32)
+    }
+    public final class SharedEnvironment: KotlinRuntime.KotlinBase {
+        public func clock() -> any ExportedKotlinPackages.kotlin.time.Clock
+    }
+    public static func initKoin() -> ExportedKotlinPackages.com.leoho.buyledger.shared.bridge.SharedStartResult
+    public static func makeSharedEnvironment(clockEpochMillis: Swift.Int64?) -> ExportedKotlinPackages.com.leoho.buyledger.shared.bridge.SharedEnvironment
+    public static func normalizeDecimalString(value: Swift.String) -> Swift.String?
+    public static func sharedClock() -> any ExportedKotlinPackages.kotlin.time.Clock
+}
+
+## KotlinStdlib
+
+public final class _ExportedKotlinPackages_kotlin_time_Clock_Companion: KotlinRuntime.KotlinBase {
+    public static var shared: KotlinStdlib._ExportedKotlinPackages_kotlin_time_Clock_Companion { get }
+}
+public final class _ExportedKotlinPackages_kotlin_time_Clock_System: KotlinRuntime.KotlinBase, ExportedKotlinPackages.kotlin.time.Clock, ExportedKotlinPackages.kotlin.time.__Clock {
+    public static var shared: KotlinStdlib._ExportedKotlinPackages_kotlin_time_Clock_System { get }
+    public func now() -> ExportedKotlinPackages.kotlin.time.Instant
+}
+extension ExportedKotlinPackages.kotlin.CharSequence where Self : ExportedKotlinPackages.kotlin.__CharSequence {
+    public var length: Swift.Int32 { get }
+    public func _get(index: Swift.Int32) -> Swift.Unicode.UTF16.CodeUnit
+    public func subSequence(startIndex: Swift.Int32, endIndex: Swift.Int32) -> any ExportedKotlinPackages.kotlin.CharSequence
+    public subscript(index: Swift.Int32) -> Swift.Unicode.UTF16.CodeUnit { get }
+}
+extension ExportedKotlinPackages.kotlin.time.Clock where Self : ExportedKotlinPackages.kotlin.time.__Clock {
+    public func now() -> ExportedKotlinPackages.kotlin.time.Instant
+}
+extension ExportedKotlinPackages.kotlin.time.Clock {
+    public typealias Companion = KotlinStdlib._ExportedKotlinPackages_kotlin_time_Clock_Companion
+    public typealias System = KotlinStdlib._ExportedKotlinPackages_kotlin_time_Clock_System
+}
+extension ExportedKotlinPackages.kotlin {
+    public protocol CharSequence: KotlinRuntime.KotlinBase, ExportedKotlinPackages.kotlin._CharSequence {
+        var length: Swift.Int32 { get }
+        func _get(index: Swift.Int32) -> Swift.Unicode.UTF16.CodeUnit
+        func subSequence(startIndex: Swift.Int32, endIndex: Swift.Int32) -> any ExportedKotlinPackages.kotlin.CharSequence
+    }
+    public protocol _CharSequence {
+    }
+    public protocol __CharSequence: KotlinRuntimeSupport._KotlinBridgeable {
+    }
+}
+extension ExportedKotlinPackages.kotlin.time {
+    public enum DurationUnit: KotlinRuntimeSupport._KotlinBridgeable, Swift.CaseIterable, Swift.LosslessStringConvertible, Swift.RawRepresentable {
+        case NANOSECONDS
+        case MICROSECONDS
+        case MILLISECONDS
+        case SECONDS
+        case MINUTES
+        case HOURS
+        case DAYS
+        public var description: Swift.String { get }
+        public var rawValue: Swift.Int32 { get }
+        public init?(_ description: Swift.String)
+        public init?(rawValue: Swift.Int32)
+    }
+    public protocol Clock: KotlinRuntime.KotlinBase, ExportedKotlinPackages.kotlin.time._Clock {
+        func now() -> ExportedKotlinPackages.kotlin.time.Instant
+    }
+    public protocol _Clock {
+    }
+    public protocol __Clock: KotlinRuntimeSupport._KotlinBridgeable {
+    }
+    public final class Duration: KotlinRuntime.KotlinBase {
+        public final class Companion: KotlinRuntime.KotlinBase {
+            public var INFINITE: ExportedKotlinPackages.kotlin.time.Duration { get }
+            public var ZERO: ExportedKotlinPackages.kotlin.time.Duration { get }
+            public static var shared: ExportedKotlinPackages.kotlin.time.Duration.Companion { get }
+            public func convert(value: Swift.Double, sourceUnit: ExportedKotlinPackages.kotlin.time.DurationUnit, targetUnit: ExportedKotlinPackages.kotlin.time.DurationUnit) -> Swift.Double
+            public func getDays(_ receiver: Swift.Int32) -> ExportedKotlinPackages.kotlin.time.Duration
+            public func getDays(_ receiver: Swift.Int64) -> ExportedKotlinPackages.kotlin.time.Duration
+            public func getDays(_ receiver: Swift.Double) -> ExportedKotlinPackages.kotlin.time.Duration
+            public func getHours(_ receiver: Swift.Int32) -> ExportedKotlinPackages.kotlin.time.Duration
+            public func getHours(_ receiver: Swift.Int64) -> ExportedKotlinPackages.kotlin.time.Duration
+            public func getHours(_ receiver: Swift.Double) -> ExportedKotlinPackages.kotlin.time.Duration
+            public func getMicroseconds(_ receiver: Swift.Int32) -> ExportedKotlinPackages.kotlin.time.Duration
+            public func getMicroseconds(_ receiver: Swift.Int64) -> ExportedKotlinPackages.kotlin.time.Duration
+            public func getMicroseconds(_ receiver: Swift.Double) -> ExportedKotlinPackages.kotlin.time.Duration
+            public func getMilliseconds(_ receiver: Swift.Int32) -> ExportedKotlinPackages.kotlin.time.Duration
+            public func getMilliseconds(_ receiver: Swift.Int64) -> ExportedKotlinPackages.kotlin.time.Duration
+            public func getMilliseconds(_ receiver: Swift.Double) -> ExportedKotlinPackages.kotlin.time.Duration
+            public func getMinutes(_ receiver: Swift.Int32) -> ExportedKotlinPackages.kotlin.time.Duration
+            public func getMinutes(_ receiver: Swift.Int64) -> ExportedKotlinPackages.kotlin.time.Duration
+            public func getMinutes(_ receiver: Swift.Double) -> ExportedKotlinPackages.kotlin.time.Duration
+            public func getNanoseconds(_ receiver: Swift.Int32) -> ExportedKotlinPackages.kotlin.time.Duration
+            public func getNanoseconds(_ receiver: Swift.Int64) -> ExportedKotlinPackages.kotlin.time.Duration
+            public func getNanoseconds(_ receiver: Swift.Double) -> ExportedKotlinPackages.kotlin.time.Duration
+            public func getSeconds(_ receiver: Swift.Int32) -> ExportedKotlinPackages.kotlin.time.Duration
+            public func getSeconds(_ receiver: Swift.Int64) -> ExportedKotlinPackages.kotlin.time.Duration
+            public func getSeconds(_ receiver: Swift.Double) -> ExportedKotlinPackages.kotlin.time.Duration
+            public func parse(value: Swift.String) -> ExportedKotlinPackages.kotlin.time.Duration
+            public func parseIsoString(value: Swift.String) -> ExportedKotlinPackages.kotlin.time.Duration
+            public func parseIsoStringOrNull(value: Swift.String) -> ExportedKotlinPackages.kotlin.time.Duration?
+            public func parseOrNull(value: Swift.String) -> ExportedKotlinPackages.kotlin.time.Duration?
+        }
+        public var absoluteValue: ExportedKotlinPackages.kotlin.time.Duration { get }
+        public var inWholeDays: Swift.Int64 { get }
+        public var inWholeHours: Swift.Int64 { get }
+        public var inWholeMicroseconds: Swift.Int64 { get }
+        public var inWholeMilliseconds: Swift.Int64 { get }
+        public var inWholeMinutes: Swift.Int64 { get }
+        public var inWholeNanoseconds: Swift.Int64 { get }
+        public var inWholeSeconds: Swift.Int64 { get }
+        public static func *(this: ExportedKotlinPackages.kotlin.time.Duration, scale: Swift.Double) -> ExportedKotlinPackages.kotlin.time.Duration
+        public static func *(this: ExportedKotlinPackages.kotlin.time.Duration, scale: Swift.Int32) -> ExportedKotlinPackages.kotlin.time.Duration
+        public static func +(this: ExportedKotlinPackages.kotlin.time.Duration, other: ExportedKotlinPackages.kotlin.time.Duration) -> ExportedKotlinPackages.kotlin.time.Duration
+        public static prefix func -(this: ExportedKotlinPackages.kotlin.time.Duration) -> ExportedKotlinPackages.kotlin.time.Duration
+        public static func -(this: ExportedKotlinPackages.kotlin.time.Duration, other: ExportedKotlinPackages.kotlin.time.Duration) -> ExportedKotlinPackages.kotlin.time.Duration
+        public static func /(this: ExportedKotlinPackages.kotlin.time.Duration, other: ExportedKotlinPackages.kotlin.time.Duration) -> Swift.Double
+        public static func /(this: ExportedKotlinPackages.kotlin.time.Duration, scale: Swift.Double) -> ExportedKotlinPackages.kotlin.time.Duration
+        public static func /(this: ExportedKotlinPackages.kotlin.time.Duration, scale: Swift.Int32) -> ExportedKotlinPackages.kotlin.time.Duration
+        public static func <(this: ExportedKotlinPackages.kotlin.time.Duration, other: ExportedKotlinPackages.kotlin.time.Duration) -> Swift.Bool
+        public static func <=(this: ExportedKotlinPackages.kotlin.time.Duration, other: ExportedKotlinPackages.kotlin.time.Duration) -> Swift.Bool
+        public static func >(this: ExportedKotlinPackages.kotlin.time.Duration, other: ExportedKotlinPackages.kotlin.time.Duration) -> Swift.Bool
+        public static func >=(this: ExportedKotlinPackages.kotlin.time.Duration, other: ExportedKotlinPackages.kotlin.time.Duration) -> Swift.Bool
+        public func _compareTo(other: ExportedKotlinPackages.kotlin.time.Duration) -> Swift.Int32
+        public func _div(other: ExportedKotlinPackages.kotlin.time.Duration) -> Swift.Double
+        public func _div(scale: Swift.Double) -> ExportedKotlinPackages.kotlin.time.Duration
+        public func _div(scale: Swift.Int32) -> ExportedKotlinPackages.kotlin.time.Duration
+        public func _minus(other: ExportedKotlinPackages.kotlin.time.Duration) -> ExportedKotlinPackages.kotlin.time.Duration
+        public func _plus(other: ExportedKotlinPackages.kotlin.time.Duration) -> ExportedKotlinPackages.kotlin.time.Duration
+        public func _times(scale: Swift.Double) -> ExportedKotlinPackages.kotlin.time.Duration
+        public func _times(scale: Swift.Int32) -> ExportedKotlinPackages.kotlin.time.Duration
+        public func _unaryMinus() -> ExportedKotlinPackages.kotlin.time.Duration
+        public func isFinite() -> Swift.Bool
+        public func isInfinite() -> Swift.Bool
+        public func isNegative() -> Swift.Bool
+        public func isPositive() -> Swift.Bool
+        public func toComponents(action: @escaping (Swift.Int64, Swift.Int32, Swift.Int32, Swift.Int32, Swift.Int32) -> (any KotlinRuntimeSupport._KotlinBridgeable)?) -> (any KotlinRuntimeSupport._KotlinBridgeable)?
+        public func toComponents(action: @escaping (Swift.Int64, Swift.Int32, Swift.Int32, Swift.Int32) -> (any KotlinRuntimeSupport._KotlinBridgeable)?) -> (any KotlinRuntimeSupport._KotlinBridgeable)?
+        public func toComponents(action: @escaping (Swift.Int64, Swift.Int32, Swift.Int32) -> (any KotlinRuntimeSupport._KotlinBridgeable)?) -> (any KotlinRuntimeSupport._KotlinBridgeable)?
+        public func toComponents(action: @escaping (Swift.Int64, Swift.Int32) -> (any KotlinRuntimeSupport._KotlinBridgeable)?) -> (any KotlinRuntimeSupport._KotlinBridgeable)?
+        public func toDouble(unit: ExportedKotlinPackages.kotlin.time.DurationUnit) -> Swift.Double
+        public func toInt(unit: ExportedKotlinPackages.kotlin.time.DurationUnit) -> Swift.Int32
+        public func toIsoString() -> Swift.String
+        public func toLong(unit: ExportedKotlinPackages.kotlin.time.DurationUnit) -> Swift.Int64
+        public func toString(unit: ExportedKotlinPackages.kotlin.time.DurationUnit, decimals: Swift.Int32) -> Swift.String
+    }
+    public final class Instant: KotlinRuntime.KotlinBase {
+        public final class Companion: KotlinRuntime.KotlinBase {
+            public var DISTANT_FUTURE: ExportedKotlinPackages.kotlin.time.Instant { get }
+            public var DISTANT_PAST: ExportedKotlinPackages.kotlin.time.Instant { get }
+            public static var shared: ExportedKotlinPackages.kotlin.time.Instant.Companion { get }
+            public func fromEpochMilliseconds(epochMilliseconds: Swift.Int64) -> ExportedKotlinPackages.kotlin.time.Instant
+            public func fromEpochSeconds(epochSeconds: Swift.Int64, nanosecondAdjustment: Swift.Int32) -> ExportedKotlinPackages.kotlin.time.Instant
+            public func fromEpochSeconds(epochSeconds: Swift.Int64, nanosecondAdjustment: Swift.Int64) -> ExportedKotlinPackages.kotlin.time.Instant
+            public func now() -> ExportedKotlinPackages.kotlin.time.Instant
+            public func parse(input: any ExportedKotlinPackages.kotlin.CharSequence) -> ExportedKotlinPackages.kotlin.time.Instant
+            public func parseOrNull(input: any ExportedKotlinPackages.kotlin.CharSequence) -> ExportedKotlinPackages.kotlin.time.Instant?
+        }
+        public var epochSeconds: Swift.Int64 { get }
+        public var nanosecondsOfSecond: Swift.Int32 { get }
+        public static func +(this: ExportedKotlinPackages.kotlin.time.Instant, duration: ExportedKotlinPackages.kotlin.time.Duration) -> ExportedKotlinPackages.kotlin.time.Instant
+        public static func -(this: ExportedKotlinPackages.kotlin.time.Instant, duration: ExportedKotlinPackages.kotlin.time.Duration) -> ExportedKotlinPackages.kotlin.time.Instant
+        public static func -(this: ExportedKotlinPackages.kotlin.time.Instant, other: ExportedKotlinPackages.kotlin.time.Instant) -> ExportedKotlinPackages.kotlin.time.Duration
+        public static func <(this: ExportedKotlinPackages.kotlin.time.Instant, other: ExportedKotlinPackages.kotlin.time.Instant) -> Swift.Bool
+        public static func <=(this: ExportedKotlinPackages.kotlin.time.Instant, other: ExportedKotlinPackages.kotlin.time.Instant) -> Swift.Bool
+        public static func >(this: ExportedKotlinPackages.kotlin.time.Instant, other: ExportedKotlinPackages.kotlin.time.Instant) -> Swift.Bool
+        public static func >=(this: ExportedKotlinPackages.kotlin.time.Instant, other: ExportedKotlinPackages.kotlin.time.Instant) -> Swift.Bool
+        public func _compareTo(other: ExportedKotlinPackages.kotlin.time.Instant) -> Swift.Int32
+        public func _minus(duration: ExportedKotlinPackages.kotlin.time.Duration) -> ExportedKotlinPackages.kotlin.time.Instant
+        public func _minus(other: ExportedKotlinPackages.kotlin.time.Instant) -> ExportedKotlinPackages.kotlin.time.Duration
+        public func _plus(duration: ExportedKotlinPackages.kotlin.time.Duration) -> ExportedKotlinPackages.kotlin.time.Instant
+        public func toEpochMilliseconds() -> Swift.Int64
+    }
+}

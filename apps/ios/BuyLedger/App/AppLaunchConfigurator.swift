@@ -5,6 +5,7 @@
 //  Created by Leo Ho on 2026/5/25.
 //
 
+import BuyLedgerShared
 import ComposableArchitecture
 import FirebaseCore
 
@@ -31,6 +32,16 @@ extension AppLaunchConfigurator {
 // MARK: - Internal Method
 
 extension AppLaunchConfigurator {
+
+    /// 建立共用 Kotlin 程式碼的全域容器，之後才能取用共用物件；每個行程只能呼叫一次
+    ///
+    /// - Returns: 是否由這次呼叫建立
+    @discardableResult
+    static func startSharedContainer() -> SharedStartResult {
+        let result = initKoin()
+        assert(result == .STARTED, "共用容器已經建立過")
+        return result
+    }
 
     /// 帶 UI 測試啟動參數時完成資料與依賴的前置注入
     @MainActor

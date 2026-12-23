@@ -99,3 +99,8 @@ apps/ios/BuyLedger/Resources/GoogleService-Info.plist
 !.archify/**/feature-views.json
 .archify/**/review-*/
 .archify/**/visual-check/
+
+# Gradle 與 Kotlin 的本機產物；local.properties 是各自的 Android SDK 路徑
+.gradle/
+.kotlin/
+local.properties

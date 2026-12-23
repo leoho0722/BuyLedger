@@ -12,6 +12,7 @@ BuyLedger 的 Apple 平台實作。產品介紹與 monorepo 結構見 repo 根�
 - **[LKAIKit](https://github.com/leoho0722/LKAIKit)**：訂單 AI 商品明細總結 (chat streaming，`AISummaryService` 經 LKAIKit 呼叫 Anthropic)
 - **Firebase (Analytics／Crashlytics／Performance)**：崩潰與使用分析遙測 (`TelemetryService`)
 - **[swift-snapshot-testing](https://github.com/pointfreeco/swift-snapshot-testing)**：UI 視覺迴歸測試
+- **共用 Kotlin 模組 (`shared/`)**：與 Android 共用的程式碼，以 Kotlin 的 Swift Export 產生 `BuyLedgerShared` 模組，說明見 [`shared/README.md`](../../shared/README.md)
 
 Xcode 專案：`apps/ios/BuyLedger.xcodeproj`，scheme：`BuyLedger`。需要 **Xcode 27+** (專案檔 `project.xcproj` 是 Xcode 27 的 JSON 格式，Xcode 26 讀不到)，App 最低支援 **iOS / iPadOS 26.0**。
 
@@ -159,6 +160,7 @@ apps/ios/
 │   ├── Guards/                   # 原始碼掃描與守門測試；多檔的守門分 AccessibilityIdentifier、ActionGrouping、DependencyConvention、DesignSystemSourceScan、LayerBoundary、LocalizationCatalog、ProjectionWriteBoundary、ServiceOwnership、UITestConvention，共用掃描器在 Scanning/
 │   ├── SnapshotTests/            # snapshot 測試；baseline 在 __Snapshots__/<測試檔名>/
 │   ├── Parity/                   # 金額計算對照資料的錄製與比對 (資料在 shared/fixtures/parity/)，各主題的輸入與計算在 Subjects/
+│   ├── SharedBridge/             # 從 Swift 呼叫共用 Kotlin 模組的測試
 │   ├── Mocks/                    # Database、HTTPClient、Store 的 Mock、MockURLProtocol 與 MockChatURLProtocol (AI 摘要的 x-api-key 請求替身)
 │   ├── Fixtures/                 # 測試用固定資料
 │   └── Support/                  # TestEnvironment (固定時間環境)、DependenciesTrait (取代 DependenciesTestSupport 的 `.dependencies(_:)` trait)、TestErrors、TestPaths、以主題命名的共用命名空間 (如 SnapshotTestData) 與共用的 <Base>TestSupport
@@ -166,7 +168,7 @@ apps/ios/
 │   ├── Support/                  # 共用 helper 平放：自有型別一型一檔，系統型別擴充為 <Type>+<Feature>.swift (操作、等待、斷言、版面、開團流程與種子固定值)
 │   ├── Screens/                  # Page Object，依區域分 App、Orders、Campaigns、Dashboard、Insights、Customers、More、Tools，跨區共用的放 Shared
 │   └── Tests/                    # 流程、冒煙 (Smoke) 與效能 (Performance) 測試，依功能分組 (Orders 再分 Filters、Regular、Edit、Detail；跨功能的導覽連續性與版面檢查放 Navigation，跨功能的輸入欄焦點放 Forms)
-├── scripts/                      # upload-testflight.sh (Release 打包並上傳 TestFlight)、legacy-store-audit.sh (盤點從備份取出的資料庫)
+├── scripts/                      # upload-testflight.sh (Release 打包並上傳 TestFlight)、legacy-store-audit.sh (盤點從備份取出的資料庫)、embed-kotlin-shared.sh (建置時編譯 shared/)
 ├── BuyLedger.xctestplan          # 單元測試計畫
 ├── BuyLedgerUITests.xctestplan   # UI 主回歸測試計畫
 └── BuyLedgerUITests-Performance.xctestplan  # UI 效能測試計畫 (啟動量測)
@@ -174,7 +176,7 @@ apps/ios/
 
 ## 開發環境設定
 
-需要 Xcode 27+ 與 `mobilebuildmcp` CLI (`npm install -g mobilebuildmcp@<版本>`，版本與 `.github/workflows/ci.yml` 的 `MOBILEBUILDMCP_VERSION` 相同)。
+需要 Xcode 27+ 與 `mobilebuildmcp` CLI (`npm install -g mobilebuildmcp@<版本>`，版本與 `.github/workflows/ci.yml` 的 `MOBILEBUILDMCP_VERSION` 相同)，以及 **JDK 25** (例如 [Temurin](https://adoptium.net/temurin/releases/?version=25))：每次建置都會先以 Gradle 編譯 [`shared/`](../../shared/README.md) 的共用程式碼。只建置 iOS App 不需要 Android SDK。
 
 ### 1. API 金鑰 (Config.xcconfig)
 
@@ -238,6 +240,8 @@ mobilebuildmcp simulator build-and-run \
   --simulator-id <模擬器識別碼>
 ```
 
+App target 的第一個建置步驟「Run Script: Embed Kotlin Swift Export」執行 `apps/ios/scripts/embed-kotlin-shared.sh`：確認 JDK 版本後，在 `shared/` 執行 Gradle 產生 `BuyLedgerShared` 模組。第一次建置要下載 Kotlin/Native 編譯器並完整編譯，需要幾分鐘；之後沒有改到 `shared/` 時由 Gradle 略過。App target 的 `ENABLE_USER_SCRIPT_SANDBOXING` 因此設為 `NO`：這個步驟要讀寫 `shared/` 與使用者目錄下的 Gradle 快取，沙箱會擋下。
+
 > ⚠️ iOS 與 iPadOS 兩個 simulator build 共用同一份 `DerivedData/.../XCBuildData/build.db`，**不可並行 build**，請序列化 (`cmd1 && cmd2`) 以避免 `database is locked`。
 >
 > ⚠️ build 失敗時 CLI 預設只回 `BUILD FAILED`；用 `mobilebuildmcp --log-level error <subcommand> ...` 取得實際 diagnostic。
@@ -292,7 +296,7 @@ UI 測試以啟動參數宣告前置條件：測試端用 `LaunchOptions` 組出
 
 ### 5. 持續整合 (CI)
 
-`.github/workflows/ci.yml` 在 push 到 `main`、每個 PR 與手動觸發時執行 `ios-unit-tests` job (macOS runner，以釘選版本的 `mobilebuildmcp` 執行主 scheme 測試，排除 snapshot 與效能測試)；UI 回歸 (`ui-regression` job) 只在手動觸發時執行。repo 為公開專案，macOS runner 不計費。
+`.github/workflows/ci.yml` 在 push 到 `main` 或 `features/kmp-3.0.0`、每個 PR 與手動觸發時執行 `ios-unit-tests` job (macOS runner，以釘選版本的 `mobilebuildmcp` 執行主 scheme 測試，排除 snapshot 與效能測試) 與 `shared-tests` job (共用模組的 Android host 測試與模組分層檢查)；改到 `shared/` 或 `.github/` 時另外執行 `shared-ios-tests` job (共用模組的 iOS 模擬器測試與 Swift 介面檢查)。UI 回歸 (`ui-regression` job) 只在手動觸發時執行。會建置 App 或 `shared/` 的 job 都以 `.github/actions/setup-shared-build` 安裝 JDK 並還原快取。repo 為公開專案，macOS runner 不計費。
 
 CI 不使用任何 repository secret：建置前把 `Config.example.xcconfig` 與 `GoogleService-Info.example.plist` 兩個入庫範本 (值皆為明顯假字串) 複製成正式檔名，讓 build 不缺設定檔。
 
@@ -316,7 +320,7 @@ ASC_ISSUER_ID=xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx \
 
 - 未設定 API key 時沿用 Xcode Settings › Accounts 已登入的帳號，該帳號要能發佈 team `23JEQ2524P`。
 - 腳本不遞增 build 號，上傳時也關閉 Xcode 的自動改號，上傳的版號與 build 號就是提交的值；同一版號的 build 號不可重複上傳。
-- `BuyLedger/`、`BuyLedger.xcodeproj/`、`BuyLedgerAccessibilityIDs/` 或 repo 根目錄的 `shared/` 有未提交變更，目前不在 `features/kmp-3.0.0`，或本機的 `features/kmp-3.0.0` 和遠端不同時，腳本拒絕打包。
+- `BuyLedger/`、`BuyLedger.xcodeproj/`、`BuyLedgerAccessibilityIDs/`、`scripts/embed-kotlin-shared.sh` 或 repo 根目錄的 `shared/` 有未提交變更，目前不在 `features/kmp-3.0.0`，或本機的 `features/kmp-3.0.0` 和遠端不同時，腳本拒絕打包。
 - 上傳成功後腳本印出 tag 名稱 `ios-v<版號>-b<build>`，在同一個提交標上並推送。
 - 回退用的 build 快過期時續期：從它的 tag 切短命分支，只改三個 target 的 `CURRENT_PROJECT_VERSION` 並提交，再執行 `upload-testflight.sh --renew=<原本的 tag>`；除了 build 號還有其他差異時腳本會拒絕。2.5.0 的 tag 早於這個功能，從 `ios-v2.5.0` 切分支後直接執行該分支內的舊腳本，不加 `--renew`，上傳後補標 `ios-v2.5.0-b<build>`。
 - build 號一律取所有 `ios-v*-b*` tag 中最大的加 1：續期的 build 號只留在 tag，`features/kmp-3.0.0` 的專案檔看不到。上傳時腳本先取得遠端的 tag，build 號沒有大於它們就拒絕；改版號前自己先執行 `git fetch --tags`。
@@ -488,6 +492,10 @@ App 沒有出現資料庫無法開啟的畫面，而且訂單清單有資料，�
 **Fallback 原則**：遵循 root [README.md › 產品政策](../../README.md#產品政策)，匯率與分析 UI 顯示「—」、「尚無可用匯率資料」、「尚未有足夠可用於分析的資料」等空狀態，避免使用者誤信過期或內建匯率。
 
 ## Troubleshooting
+
+### 建置停在 Embed Kotlin Swift Export
+
+訊息寫「找不到 JDK 25」時，安裝 JDK 25。其他訊息來自 Gradle，在終端機執行 `cd shared && ./gradlew :bridge:checkSwiftInterface` 可以看到完整的錯誤 (不需要 Android SDK)，對照 [`shared/README.md`](../../shared/README.md#排錯) 處理。
 
 ### Snapshot baseline 漂移
 

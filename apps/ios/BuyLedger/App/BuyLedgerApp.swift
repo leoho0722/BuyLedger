@@ -32,7 +32,8 @@ struct BuyLedgerApp: App {
             return
         }
 
-        // 順序不可調換：UI 測試的依賴注入必須早於 store 建立，否則依賴已定型
+        // 順序不可調換：共用容器早於資料庫；UI 測試的依賴注入早於 store 建立，否則依賴已定型
+        AppLaunchConfigurator.startSharedContainer()
         AppLaunchConfigurator.prepareUITestHarnessIfNeeded()
         let persistenceStatus = AppLaunchConfigurator.activePersistenceStatus
 
