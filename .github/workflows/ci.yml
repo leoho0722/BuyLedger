@@ -57,9 +57,11 @@ jobs:
       - name: Set up shared Kotlin build
         uses: ./.github/actions/setup-shared-build
 
-      - name: Run Android host tests, module layer check and fixture check
+      - name: Run Android host tests, module, fixture and database schema checks
         working-directory: shared
-        run: ./gradlew testAndroidHostTest checkModuleLayers checkParityFixtures :build-logic:check
+        run: >-
+          ./gradlew testAndroidHostTest checkModuleLayers checkParityFixtures
+          :data:verifySqlDelightMigration :data:checkSchemaSnapshots :build-logic:check
 
   shared-ios-tests:
     name: Shared Tests (iOS simulator)
@@ -76,7 +78,7 @@ jobs:
 
       - name: Run iOS simulator tests and Swift interface check
         working-directory: shared
-        run: ./gradlew iosSimulatorArm64Test :bridge:checkSwiftInterface
+        run: ./gradlew iosSimulatorArm64Test linkDebugTestIosArm64 :bridge:checkSwiftInterface
 
   ios-unit-tests:
     name: iOS Unit Tests

@@ -5,7 +5,7 @@ paths:
 
 # iOS 單元測試
 
-- **單元測試依 kit 鏡像正式程式碼到 Feature 層** (`Core/<能力>/`、`Shared/<模組>/`、`App/Testing/` 同樣鏡像)：原始碼掃描與守門測試放 `Guards/`，snapshot 測試放 `SnapshotTests/`，財務公式的跨平台對照測試與其支援型別放 `Parity/`，從 Swift 呼叫共用 Kotlin 模組的測試放 `SharedBridge/`。
+- **單元測試依 kit 鏡像正式程式碼到 Feature 層** (`Core/<能力>/`、`Shared/<模組>/`、`App/Testing/` 同樣鏡像)：原始碼掃描與守門測試放 `Guards/`，snapshot 測試放 `SnapshotTests/`，財務公式、寫入結果與帳本 checksum 的跨平台對照測試與其支援型別放 `Parity/`，從 Swift 呼叫共用 Kotlin 模組的測試放 `SharedBridge/`。
 - **Guards 子資料夾之間共用的掃描型別放 `Guards/Scanning/`**：Guards 的掃描 helper 被多個型別使用時才依職責獨立成型別 (如 `LayerBoundaryScanner`)，只給一個測試型別用的寫成該測試型別的 `private` 成員 (kit `static` 的判斷順序)；都不併進 TestSupport。
 - **讀原始碼或設定檔的測試以 `TestPaths.iosRoot` 取得 `apps/ios`**，不以 `#filePath` 往上退固定層數：測試檔搬到其他層級時，固定層數會指錯目錄。
     - 多個測試共用一次掃描結果時依 kit 的 `static let` 例外寫法，目錄讀到 0 個檔也包成自有錯誤 (參考 `AccessibilityIdentifierScanTests` 的 `ProductionScanError`)。

@@ -1,0 +1,53 @@
+-- 開團；名稱不設唯一：舊資料可能有同名的開團，而且編號才是識別的依據
+CREATE TABLE Campaign (
+    id TEXT NOT NULL PRIMARY KEY,
+    name TEXT NOT NULL,
+    openDate INTEGER NOT NULL,
+    closeDate INTEGER,
+    status TEXT NOT NULL,
+    settledDate INTEGER,
+    notes TEXT NOT NULL
+);
+
+CREATE INDEX CampaignByOpenDate ON Campaign(openDate DESC, id ASC);
+
+-- 開團的行事曆提醒；同一個開團可以有多筆，不設唯一鍵
+CREATE TABLE CampaignReminder (
+    campaignId TEXT NOT NULL,
+    eventIdentifier TEXT NOT NULL,
+    reminderTimestamp INTEGER NOT NULL
+);
+
+CREATE INDEX CampaignReminderByCampaign ON CampaignReminder(campaignId);
+
+selectCampaigns:
+SELECT * FROM Campaign ORDER BY openDate DESC, id ASC;
+
+insertCampaign:
+INSERT INTO Campaign VALUES ?;
+
+-- 沒有其他資料表參照開團，已有相同編號時整筆取代
+upsertCampaign:
+INSERT OR REPLACE INTO Campaign VALUES ?;
+
+deleteCampaign:
+DELETE FROM Campaign WHERE id = ?;
+
+insertReminder:
+INSERT INTO CampaignReminder VALUES ?;
+
+selectReminders:
+SELECT * FROM CampaignReminder ORDER BY rowid;
+
+selectEventIdentifiers:
+SELECT eventIdentifier FROM CampaignReminder WHERE campaignId = ? ORDER BY rowid;
+
+-- 同一個開團有多筆提醒時只更新最早寫入的那一筆
+updateFirstReminder:
+UPDATE CampaignReminder
+SET eventIdentifier = :eventIdentifier,
+    reminderTimestamp = :reminderTimestamp
+WHERE rowid = (SELECT min(rowid) FROM CampaignReminder WHERE campaignId = :campaignId);
+
+deleteReminders:
+DELETE FROM CampaignReminder WHERE campaignId = ?;

@@ -4,7 +4,7 @@
 
 ## 模組與依賴
 
-- **模組只能依賴較低層的模組**，`./gradlew checkModuleLayers` 會擋下違規。
+- **模組只能依賴較低層的模組，Koin 只由 `:bridge`、SQLDelight 與 SQLiter 只由 `:data` 依賴**，`./gradlew checkModuleLayers` 會擋下違規。
   - `ModuleLayers` 也決定模組要編譯哪些平台，`buyledger.shared-module` 依它建立 target；只給 Debug 使用的模組標 `isDebugOnly`，只有 `:bridge` 可以依賴。
   - 新增模組時同時改三處：`settings.gradle.kts`、`build-logic` 的 `ModuleLayers`、`kmp-shared-module` 規格的模組表。
 - **模組一律套用 `buyledger.shared-module` 外掛**，target、SDK 版本與 Swift 模組名稱都由它決定，各模組不自行設定。
@@ -26,6 +26,24 @@ Swift 與 Kotlin 的公式並存期間，兩邊的結果要逐位相同。
 - **比對與分組名稱用 `nameKey`**，不直接用 `==`：同一個字可能有兩種 Unicode 寫法，Swift 視為相同，Kotlin 的 `==` 視為不同。編號不用。
 - **名稱排序由參數傳入的 `NameCollator` 決定**，排序結果相同時最後以 `compareCodePoints` 決定先後，順序才不會隨資料的排列改變。
 - **現在的時間與時區以參數傳入** (`Instant` 與 `LedgerCalendar`)，不讀取系統的時鐘 (`Clock.System`) 與時區 (`TimeZoneContext.System.currentTimeZone()`)。
+
+## 帳本資料庫 (`:data`)
+
+- **改資料表時，`.sq`、新的 `.sqm` 與新版本的快照一起提交**，步驟見 [`README.md`](README.md#修改資料表)；已經隨 build 發出的版本不可改寫 `.sqm` 與快照，否則使用者的資料庫升級後會和程式預期的結構不同。
+  - `.sq` 與 `.sqm` 只用 SQLite 3.32 以前的語法，dialect 不可高於 `sqlite-3-30-dialect`：iOS 的 SQLite 比較新，在 iOS 測試通過的語法，Android 12 可能無法執行。
+  - 原生的 `PRAGMA` 只寫在 `DatabaseHandle` 與各平台的 `DriverFactory` (連線的設定)。
+  - 連線的 `synchronous = FULL` 與 iOS 的 `fullfsync` 不可拿掉：照片在提交後立刻刪除，提交還沒寫進儲存裝置就斷電時，訂單會指向已經刪除的照片。
+- **連線只由 `DatabaseHandle` 擁有**，repository 每次操作都向它取用，不保存連線或查詢物件：資料庫會在 App 執行中關閉再開啟，保存的連線會寫進已經搬走的檔案。
+  - 標註 `@LedgerLifecycleApi` 的操作 (建立資料庫、清空帳本) 只給 `:migration` 使用。
+  - `:data` 不提供刪除資料庫檔案的操作。
+- **複製或搬移資料庫檔案時，`-wal` 與 `-shm` 一起處理**，而且先關閉連線：最近的寫入可能只在 `-wal`。
+- **金額、費率與比例的欄位一律是 `TEXT`，內容是 `CanonicalDecimal` 的字串**；讀不懂的值回報資料毀損，不以 0 代替。
+- **repository 的公開函式不出現 SQLDelight 的型別**，失敗以 `PersistenceResult` 回傳，不丟出例外。
+- **查詢不以 SQL 的 `=` 比對名稱**：先讀出名稱，用 `nameKey` 比對，再以讀到的原字串刪改。編號可以用 `=`。
+- **照片只以檔案路徑進出** (`PhotoInput`、`PhotoFile`)；放置檔案、寫入資料列與刪除檔案都經 `DatabaseHandle.writePhotos`，分開做會刪到別的訂單正要使用的檔案。
+  - `PhotoInput.Staged` 只接受直接位於 `.staging/` 的檔案，讀出的 `PhotoFile` 路徑不可當成暫存檔交回。
+- **`MigrationMeta` 只用 `MigrationMetaKey` 列出的鍵**；`MigrationIssue` 不可寫入名稱、備註與金額。
+- **改了寫入規則就在同一個 PR 重錄 `repository-scenarios`，改了 checksum 的序列化就重錄 `fixtures/dataset/`**：iOS 與共用模組並存期間，兩邊的結果要相同。
 
 ## 對 Swift 公開的介面
 

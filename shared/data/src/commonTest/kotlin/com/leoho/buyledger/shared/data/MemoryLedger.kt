@@ -1,0 +1,47 @@
+package com.leoho.buyledger.shared.data
+
+import app.cash.sqldelight.db.SqlDriver
+import kotlin.test.assertEquals
+import kotlin.test.assertIs
+import kotlin.time.Clock
+import kotlinx.coroutines.Dispatchers
+
+/**
+ * 記憶體中的帳本
+ *
+ * @property handle 已開啟的資料庫
+ * @property driver [handle] 使用的連線，用來寫入正式程式不會寫的內容
+ */
+internal class MemoryLedger(val handle: DatabaseHandle, val driver: SqlDriver) {
+
+    /** 直接執行一段 SQL */
+    fun execute(sql: String) {
+        driver.execute(identifier = null, sql = sql, parameters = 0)
+    }
+}
+
+/** 建立記憶體中的空帳本 */
+@OptIn(LedgerLifecycleApi::class)
+internal suspend fun makeMemoryLedger(): MemoryLedger {
+    lateinit var openedDriver: SqlDriver
+    val factory = object : DriverFactory() {
+        private val base = memoryDriverFactory()
+
+        override fun readSchemaVersion(location: LedgerStorageLocation) = base.readSchemaVersion(location)
+
+        override fun open(location: LedgerStorageLocation) = base.open(location).also { openedDriver = it }
+    }
+    val handle = DatabaseHandle(factory, Clock.System, Dispatchers.Default)
+    val temporary = TemporaryLedger()
+    assertEquals(CreateDatabaseResult.Created, handle.create(temporary.location))
+    // 記憶體的連線不使用目錄
+    temporary.delete()
+    return MemoryLedger(handle, openedDriver)
+}
+
+/** 取出成功的內容；失敗時測試失敗並顯示原因 */
+internal fun <T> PersistenceResult<T>.valueOrFail(): T = assertIs<PersistenceResult.Success<T>>(this, "$this").value
+
+/** 取出失敗的原因；成功時測試失敗 */
+internal fun PersistenceResult<*>.failureOrFail(): PersistenceFailure =
+    assertIs<PersistenceResult.Failure>(this, "$this").failure

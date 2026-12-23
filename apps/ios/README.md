@@ -159,7 +159,7 @@ apps/ios/
 │   ├── AccessibilityIDs/         # BLAccessibilityID 測試
 │   ├── Guards/                   # 原始碼掃描與守門測試；多檔的守門分 AccessibilityIdentifier、ActionGrouping、DependencyConvention、DesignSystemSourceScan、LayerBoundary、LocalizationCatalog、ProjectionWriteBoundary、ServiceOwnership、UITestConvention，共用掃描器在 Scanning/
 │   ├── SnapshotTests/            # snapshot 測試；baseline 在 __Snapshots__/<測試檔名>/
-│   ├── Parity/                   # 金額計算對照資料的錄製與比對 (資料在 shared/fixtures/parity/)，各主題的輸入與計算在 Subjects/
+│   ├── Parity/                   # 公式、寫入結果與帳本 checksum 對照資料的錄製與比對 (資料在 shared/fixtures/)，各主題的輸入與計算在 Subjects/，帳本的序列化在 Dataset/，寫入情境在 RepositoryScenarios/
 │   ├── SharedBridge/             # 從 Swift 呼叫共用 Kotlin 模組的測試
 │   ├── Mocks/                    # Database、HTTPClient、Store 的 Mock、MockURLProtocol 與 MockChatURLProtocol (AI 摘要的 x-api-key 請求替身)
 │   ├── Fixtures/                 # 測試用固定資料
@@ -296,7 +296,7 @@ UI 測試以啟動參數宣告前置條件：測試端用 `LaunchOptions` 組出
 
 ### 5. 持續整合 (CI)
 
-`.github/workflows/ci.yml` 在 push 到 `main` 或 `features/kmp-3.0.0`、每個 PR 與手動觸發時執行 `ios-unit-tests` job (macOS runner，以釘選版本的 `mobilebuildmcp` 執行主 scheme 測試，排除 snapshot 與效能測試) 與 `shared-tests` job (共用模組的 Android host 測試與模組分層檢查)；改到 `shared/` 或 `.github/` 時另外執行 `shared-ios-tests` job (共用模組的 iOS 模擬器測試與 Swift 介面檢查)。UI 回歸 (`ui-regression` job) 只在手動觸發時執行。會建置 App 或 `shared/` 的 job 都以 `.github/actions/setup-shared-build` 安裝 JDK 並還原快取。repo 為公開專案，macOS runner 不計費。
+`.github/workflows/ci.yml` 在 push 到 `main` 或 `features/kmp-3.0.0`、每個 PR 與手動觸發時執行 `ios-unit-tests` job (macOS runner，以釘選版本的 `mobilebuildmcp` 執行主 scheme 測試，排除 snapshot 與效能測試) 與 `shared-tests` job (共用模組的 Android host 測試，以及模組依賴、對照檔與資料庫結構檢查)；改到 `shared/` 或 `.github/` 時另外執行 `shared-ios-tests` job (共用模組的 iOS 模擬器測試、Swift 介面檢查與實機架構的連結)。UI 回歸 (`ui-regression` job) 只在手動觸發時執行。會建置 App 或 `shared/` 的 job 都以 `.github/actions/setup-shared-build` 安裝 JDK 並還原快取。repo 為公開專案，macOS runner 不計費。
 
 CI 不使用任何 repository secret：建置前把 `Config.example.xcconfig` 與 `GoogleService-Info.example.plist` 兩個入庫範本 (值皆為明顯假字串) 複製成正式檔名，讓 build 不缺設定檔。
 

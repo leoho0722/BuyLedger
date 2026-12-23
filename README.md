@@ -34,12 +34,13 @@ BuyLedger (repo)/
 │   └── android/                          # (未來，尚未建立) Android App
 ├── shared/                               # 跨平台共享內容，同時是獨立的 Gradle build (Kotlin Multiplatform)
 │   ├── core-model/                       # 領域值型別與基礎介面
-│   ├── domain/                           # 財務公式與訂單值的變換
+│   ├── domain/                           # 財務公式、訂單值的變換與主檔規則
+│   ├── data/                             # 共用帳本資料庫、照片檔案與 repository
 │   ├── bridge/                           # 依賴組裝與 Swift 入口，Swift 只看得到這裡公開的內容
 │   ├── interop-probe/                    # 驗證 Kotlin 與 Swift 互通的實驗程式，只編進 Debug
 │   ├── build-logic/                      # 各模組共用的建置設定與檢查
 │   ├── parity-support/                   # 讀取與比對對照資料的測試程式，編進各模組的測試
-│   └── fixtures/parity/                  # 金額計算的對照資料，說明見該目錄的 README.md
+│   └── fixtures/                         # 兩個平台的對照資料：parity/ 是公式與寫入結果，dataset/ 是帳本 checksum，說明見各目錄的 README.md
 ├── openspec/                             # Spectra 規格與變更提案
 └── assets/                               # README 圖片等共用素材
 ```

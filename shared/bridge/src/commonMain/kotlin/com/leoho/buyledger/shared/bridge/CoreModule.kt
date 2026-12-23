@@ -2,12 +2,22 @@ package com.leoho.buyledger.shared.bridge
 
 import com.leoho.buyledger.shared.coremodel.IdGenerator
 import kotlin.time.Clock
+import kotlin.time.Instant
 import kotlin.uuid.Uuid
 import org.koin.core.module.Module
 import org.koin.dsl.module
 
 /** 兩個平台都需要的基礎依賴；系統時間與隨機識別碼只在這裡取得 */
 internal fun coreModule(): Module = module {
-    single<Clock> { Clock.System }
+    single<Clock> { WholeMillisecondClock(Clock.System) }
     single<IdGenerator> { IdGenerator { Uuid.random().toHexDashString().uppercase() } }
+}
+
+/**
+ * 把 [source] 的時間捨去到整毫秒
+ *
+ * 資料庫只存到毫秒，保留更細的部分時，寫入後讀回的時間會和記憶體中的值不相等
+ */
+private class WholeMillisecondClock(private val source: Clock) : Clock {
+    override fun now(): Instant = Instant.fromEpochMilliseconds(source.now().toEpochMilliseconds())
 }

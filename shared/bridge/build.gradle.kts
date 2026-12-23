@@ -49,6 +49,7 @@ kotlin {
         commonMain.dependencies {
             implementation(projects.coreModel)
             implementation(projects.domain)
+            implementation(projects.data)
             implementation(libs.koin.core)
         }
         getByName("androidHostTest").dependencies {

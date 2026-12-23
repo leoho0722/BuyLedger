@@ -1,0 +1,205 @@
+-- 訂單
+--
+-- 類別、付款方式、訂單來源、對帳狀態與開團都以名稱參照，不設外鍵：主檔已經沒有的名稱，訂單照樣保留。
+-- 金額是 `CanonicalDecimal` 的字串，時間是 epoch 毫秒，列舉是 `RawValueEnum` 的字串
+CREATE TABLE LedgerOrder (
+    id TEXT NOT NULL PRIMARY KEY,
+    customerName TEXT NOT NULL,
+    customerInitials TEXT NOT NULL,
+    customerTier TEXT NOT NULL,
+    status TEXT NOT NULL,
+    currency TEXT NOT NULL,
+    date INTEGER NOT NULL,
+    itemCost TEXT NOT NULL,
+    domesticShipping TEXT NOT NULL,
+    internationalShipping TEXT NOT NULL,
+    foreignDomesticShipping TEXT NOT NULL,
+    chargedAmount TEXT NOT NULL,
+    cardlessDeductionAmount TEXT NOT NULL,
+    cardlessSupplementAmount TEXT NOT NULL,
+    orderSource TEXT NOT NULL,
+    paymentMethod TEXT NOT NULL,
+    notes TEXT NOT NULL,
+    reconciliationStatus TEXT NOT NULL,
+    paymentReceiptStatus TEXT NOT NULL
+);
+
+CREATE INDEX LedgerOrderByDate ON LedgerOrder(date DESC, id ASC);
+
+-- 訂單的清單各存一張表，`position` 是在清單中的順序
+CREATE TABLE OrderItem (
+    orderId TEXT NOT NULL REFERENCES LedgerOrder(id) ON DELETE CASCADE,
+    position INTEGER NOT NULL,
+    id TEXT NOT NULL,
+    name TEXT NOT NULL,
+    quantity INTEGER NOT NULL,
+    unitPrice TEXT NOT NULL,
+    PRIMARY KEY (orderId, position)
+);
+
+CREATE TABLE OrderFeeEntry (
+    orderId TEXT NOT NULL REFERENCES LedgerOrder(id) ON DELETE CASCADE,
+    position INTEGER NOT NULL,
+    name TEXT NOT NULL,
+    calculation TEXT NOT NULL,
+    rateBase TEXT NOT NULL,
+    rounding TEXT NOT NULL,
+    value TEXT NOT NULL,
+    origin TEXT NOT NULL,
+    PRIMARY KEY (orderId, position)
+);
+
+CREATE TABLE OrderCategory (
+    orderId TEXT NOT NULL REFERENCES LedgerOrder(id) ON DELETE CASCADE,
+    position INTEGER NOT NULL,
+    categoryName TEXT NOT NULL,
+    PRIMARY KEY (orderId, position)
+);
+
+CREATE TABLE OrderCampaign (
+    orderId TEXT NOT NULL REFERENCES LedgerOrder(id) ON DELETE CASCADE,
+    position INTEGER NOT NULL,
+    campaignName TEXT NOT NULL,
+    PRIMARY KEY (orderId, position)
+);
+
+CREATE TABLE OrderMergedSource (
+    orderId TEXT NOT NULL REFERENCES LedgerOrder(id) ON DELETE CASCADE,
+    position INTEGER NOT NULL,
+    sourceOrderId TEXT NOT NULL,
+    PRIMARY KEY (orderId, position)
+);
+
+-- 照片本身是另外保存的檔案，這裡只有內容的雜湊與大小
+CREATE TABLE OrderPhoto (
+    orderId TEXT NOT NULL REFERENCES LedgerOrder(id) ON DELETE CASCADE,
+    position INTEGER NOT NULL,
+    sha256 TEXT NOT NULL,
+    byteCount INTEGER NOT NULL,
+    PRIMARY KEY (orderId, position)
+);
+
+CREATE INDEX OrderPhotoByHash ON OrderPhoto(sha256);
+
+-- 編號以位元組順序比較，和 `LedgerReadOrder` 相同
+selectOrders:
+SELECT * FROM LedgerOrder ORDER BY date DESC, id ASC;
+
+selectOrder:
+SELECT * FROM LedgerOrder WHERE id = ?;
+
+countOrders:
+SELECT count(*) FROM LedgerOrder;
+
+insertOrder:
+INSERT INTO LedgerOrder VALUES ?;
+
+updateOrder:
+UPDATE LedgerOrder
+SET customerName = :customerName,
+    customerInitials = :customerInitials,
+    customerTier = :customerTier,
+    status = :status,
+    currency = :currency,
+    date = :date,
+    itemCost = :itemCost,
+    domesticShipping = :domesticShipping,
+    internationalShipping = :internationalShipping,
+    foreignDomesticShipping = :foreignDomesticShipping,
+    chargedAmount = :chargedAmount,
+    cardlessDeductionAmount = :cardlessDeductionAmount,
+    cardlessSupplementAmount = :cardlessSupplementAmount,
+    orderSource = :orderSource,
+    paymentMethod = :paymentMethod,
+    notes = :notes,
+    reconciliationStatus = :reconciliationStatus,
+    paymentReceiptStatus = :paymentReceiptStatus
+WHERE id = :id;
+
+updateOrderStatus:
+UPDATE LedgerOrder SET status = :status WHERE id = :id;
+
+deleteOrder:
+DELETE FROM LedgerOrder WHERE id = ?;
+
+-- 每筆訂單引用的主檔名稱；名稱在程式裡比對，因為同一個名稱可能有兩種 Unicode 寫法
+selectOrderSources:
+SELECT id, orderSource FROM LedgerOrder ORDER BY id;
+
+selectPaymentMethods:
+SELECT id, paymentMethod FROM LedgerOrder ORDER BY id;
+
+selectReconciliationStatuses:
+SELECT id, reconciliationStatus FROM LedgerOrder ORDER BY id;
+
+selectItems:
+SELECT * FROM OrderItem ORDER BY orderId, position;
+
+selectItemsOf:
+SELECT * FROM OrderItem WHERE orderId = ? ORDER BY position;
+
+insertItem:
+INSERT INTO OrderItem VALUES ?;
+
+selectFeeEntries:
+SELECT * FROM OrderFeeEntry ORDER BY orderId, position;
+
+selectFeeEntriesOf:
+SELECT * FROM OrderFeeEntry WHERE orderId = ? ORDER BY position;
+
+insertFeeEntry:
+INSERT INTO OrderFeeEntry VALUES ?;
+
+selectCategories:
+SELECT * FROM OrderCategory ORDER BY orderId, position;
+
+selectCategoriesOf:
+SELECT * FROM OrderCategory WHERE orderId = ? ORDER BY position;
+
+insertCategory:
+INSERT INTO OrderCategory VALUES ?;
+
+selectCampaigns:
+SELECT * FROM OrderCampaign ORDER BY orderId, position;
+
+selectCampaignsOf:
+SELECT * FROM OrderCampaign WHERE orderId = ? ORDER BY position;
+
+insertCampaign:
+INSERT INTO OrderCampaign VALUES ?;
+
+selectMergedSources:
+SELECT * FROM OrderMergedSource ORDER BY orderId, position;
+
+selectMergedSourcesOf:
+SELECT * FROM OrderMergedSource WHERE orderId = ? ORDER BY position;
+
+insertMergedSource:
+INSERT INTO OrderMergedSource VALUES ?;
+
+-- 更新訂單時先清掉照片以外的清單再寫入；照片只由會寫照片的操作更新
+deleteDetails {
+    DELETE FROM OrderItem WHERE orderId = :orderId;
+    DELETE FROM OrderFeeEntry WHERE orderId = :orderId;
+    DELETE FROM OrderCategory WHERE orderId = :orderId;
+    DELETE FROM OrderCampaign WHERE orderId = :orderId;
+    DELETE FROM OrderMergedSource WHERE orderId = :orderId;
+}
+
+selectPhotos:
+SELECT * FROM OrderPhoto ORDER BY orderId, position;
+
+selectPhotosOf:
+SELECT * FROM OrderPhoto WHERE orderId = ? ORDER BY position;
+
+selectPhotoHashes:
+SELECT DISTINCT sha256 FROM OrderPhoto;
+
+countPhotoReferences:
+SELECT count(*) FROM OrderPhoto WHERE sha256 = ?;
+
+selectPhotoByteCount:
+SELECT byteCount FROM OrderPhoto WHERE sha256 = ? LIMIT 1;
+
+insertPhoto:
+INSERT INTO OrderPhoto VALUES ?;

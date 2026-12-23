@@ -30,12 +30,12 @@ extension ParityFixtureLibrary {
     ///
     /// - Parameter subject: 要檢查的主題
     /// - Throws: 輸入違反規則、檔案無法讀寫，或輸入與結果和對照檔不同時拋出錯誤
-    func check(_ subject: some ParitySubjectProtocol) throws(ParityFixtureError) {
+    func check(_ subject: some ParitySubjectProtocol) async throws(ParityFixtureError) {
         try validateRules(of: subject)
         if isRecording {
-            try record(subject)
+            try await record(subject)
         }
-        try verify(subject)
+        try await verify(subject)
     }
 
     /// 取得一個主題的對照檔位置
@@ -63,7 +63,9 @@ private extension ParityFixtureLibrary {
                 violations.append("\(parityCase.name)：案例名稱重複")
             }
             let input = try json(of: parityCase.input, subject: subject)
-            violations += ParityInputRules.violations(in: input).map { "\(parityCase.name)：\($0)" }
+            violations += ParityInputRules
+                .violations(in: input, allowsAnyText: subject.allowsAnyText)
+                .map { "\(parityCase.name)：\($0)" }
         }
         guard violations.isEmpty else {
             throw .rulesViolated(subject: subject.name, violations: violations)
@@ -74,8 +76,10 @@ private extension ParityFixtureLibrary {
     ///
     /// - Parameter subject: 要錄製的主題
     /// - Throws: 無法計算或寫入時拋出錯誤
-    /// - Note: ASCII 以外的字元寫成小寫十六進位的跳脫 (`\u3000`)，肉眼才看得出全形空白這類不可見的字元
-    func record<Subject: ParitySubjectProtocol>(_ subject: Subject) throws(ParityFixtureError) {
+    /// - Note: ASCII 以外的字元與 U+007F 寫成小寫十六進位的跳脫 (`\u3000`)，肉眼才看得出不可見的字元
+    func record<Subject: ParitySubjectProtocol>(
+        _ subject: Subject
+    ) async throws(ParityFixtureError) {
         typealias Fixture = ParityFixture<Subject.Input, Subject.Expected>
         var cases: [Fixture.Case] = []
         for parityCase in subject.cases {
@@ -83,7 +87,7 @@ private extension ParityFixtureLibrary {
                 Fixture.Case(
                     name: parityCase.name,
                     input: parityCase.input,
-                    expected: try subject.evaluate(parityCase.input)
+                    expected: try await subject.evaluate(parityCase.input)
                 )
             )
         }
@@ -96,7 +100,7 @@ private extension ParityFixtureLibrary {
         // 結構字元都是 ASCII，逐個 UTF-16 單元改寫不會動到結構；補充平面的字元自然成為代理對
         var text = ""
         for unit in encoded.utf16 {
-            if let scalar = Unicode.Scalar(unit), scalar.isASCII {
+            if let scalar = Unicode.Scalar(unit), scalar.isASCII, scalar != "\u{7F}" {
                 text.unicodeScalars.append(scalar)
             } else {
                 text += String(format: "\\u%04x", UInt32(unit))
@@ -118,7 +122,9 @@ private extension ParityFixtureLibrary {
     ///
     /// - Parameter subject: 要比對的主題
     /// - Throws: 檔案無法讀取，或任何一欄不同時拋出錯誤
-    func verify<Subject: ParitySubjectProtocol>(_ subject: Subject) throws(ParityFixtureError) {
+    func verify<Subject: ParitySubjectProtocol>(
+        _ subject: Subject
+    ) async throws(ParityFixtureError) {
         let data: Data
         do {
             data = try Data(contentsOf: fileURL(of: subject))
@@ -139,7 +145,8 @@ private extension ParityFixtureLibrary {
             subject: subject
         )
         for parityCase in inputs.cases {
-            let current = try json(of: subject.evaluate(parityCase.input), subject: subject)
+            let result = try await subject.evaluate(parityCase.input)
+            let current = try json(of: result, subject: subject)
             if let difference = parityCase.expected.firstDifference(from: current) {
                 throw .expectedDiffers(
                     subject: subject.name,

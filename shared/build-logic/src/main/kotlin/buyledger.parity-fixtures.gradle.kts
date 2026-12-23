@@ -7,15 +7,15 @@ plugins {
     id("org.jetbrains.kotlin.plugin.serialization")
 }
 
-val serializationJson = extensions.getByType<VersionCatalogsExtension>().named("libs")
-    .findLibrary("kotlinx-serialization-json").get()
+val catalog = extensions.getByType<VersionCatalogsExtension>().named("libs")
 
 val sharedDirectory: Directory = rootProject.layout.projectDirectory
 
 val generateParityFixtures = tasks.register<GenerateParityFixtures>("generateParityFixtures") {
-    description = "把這個模組負責的對照檔寫成測試原始碼"
-    val fileNames = ParityFixtures.subjects(project.path).map(ParityFixtures::fileName)
-    fixtures.from(fileNames.map { sharedDirectory.file("fixtures/parity/$it") })
+    description = "把這個模組使用的對照檔寫成測試原始碼"
+    val fixtures = ParityFixtures.fixtures(project.path)
+    verifiedFixtures.from(fixtures.verified.map { sharedDirectory.file("fixtures/${it.path}") })
+    readFixtures.from(fixtures.read.map { sharedDirectory.file("fixtures/${it.path}") })
     outputDirectory = layout.buildDirectory.dir("generated/parity/commonTest/kotlin")
 }
 
@@ -30,7 +30,8 @@ kotlin {
             addParitySupport()
             kotlin.srcDir(generateParityFixtures)
             dependencies {
-                implementation(serializationJson)
+                implementation(catalog.findLibrary("kotlinx-serialization-json").get())
+                implementation(catalog.findLibrary("kotlinx-coroutines-test").get())
             }
         }
         iosTest { addParitySupport() }

@@ -16,15 +16,18 @@ internal class ParityFixtureSource(private val subject: String, private val json
     /** 內嵌對照檔的常數名稱，例如 `orderSummaryFixture` */
     val fixtureName: String = typeName.replaceFirstChar(Char::lowercase) + "Fixture"
 
-    /** 產生的檔名 */
-    val fileName: String = "${typeName}ParityTest.kt"
+    /** 內嵌對照檔的檔名 */
+    val fixtureFileName: String = "${typeName}Fixture.kt"
+
+    /** 比對測試的檔名 */
+    val testFileName: String = "${typeName}ParityTest.kt"
 
     /**
-     * 內嵌的對照檔，以及比對它的測試
+     * 比對對照檔的測試
      *
      * 測試使用模組自己寫的 `<主題>Parity`，主題沒有實作時編譯就會失敗
      */
-    fun render(): String = buildString {
+    fun renderTest(): String = buildString {
         appendLine(HEADER)
         appendLine()
         appendLine("import kotlin.test.Test")
@@ -36,6 +39,11 @@ internal class ParityFixtureSource(private val subject: String, private val json
         appendLine("        ${typeName}Parity.verify($fixtureName)")
         appendLine("    }")
         appendLine("}")
+    }
+
+    /** 內嵌的對照檔 */
+    fun renderFixture(): String = buildString {
+        appendLine(HEADER)
         appendLine()
         appendLine("internal val $fixtureName = ParityFixture(")
         appendLine("    subject = \"$subject\",")
@@ -58,7 +66,7 @@ internal class ParityFixtureSource(private val subject: String, private val json
         for (line in json.split(lineEnd)) {
             val size = line.byteCount()
             require(size <= MAX_CHUNK_BYTES) {
-                "${ParityFixtures.fileName(subject)} 有一行超過 $MAX_CHUNK_BYTES 位元組，放不進字串常數"
+                "$subject.json 有一行超過 $MAX_CHUNK_BYTES 位元組，放不進字串常數"
             }
             if (currentSize + size > MAX_CHUNK_BYTES) {
                 chunks += current.toString()
@@ -82,11 +90,11 @@ internal class ParityFixtureSource(private val subject: String, private val json
         /** 換行之後的位置；換行字元留在前一段 */
         private val lineEnd = Regex("(?<=\n)")
 
-        /** 列出模組所有對照檔的原始碼 */
+        /** 列出模組驗證的所有對照檔的原始碼 */
         fun renderIndex(sources: List<ParityFixtureSource>): String = buildString {
             appendLine(HEADER)
             appendLine()
-            appendLine("internal val parityFixtures = listOf(")
+            appendLine("internal val parityFixtures: List<ParityFixture> = listOf(")
             sources.forEach { appendLine("    ${it.fixtureName},") }
             appendLine(")")
         }

@@ -1,5 +1,7 @@
 import com.leoho.buyledger.buildlogic.CheckModuleLayers
 import com.leoho.buyledger.buildlogic.CheckParityFixtures
+import org.gradle.api.artifacts.Dependency
+import org.gradle.api.artifacts.ExternalModuleDependency
 import org.gradle.api.artifacts.ProjectDependency
 
 plugins {
@@ -10,25 +12,35 @@ plugins {
 
 val checkModuleLayers = tasks.register<CheckModuleLayers>("checkModuleLayers") {
     group = LifecycleBasePlugin.VERIFICATION_GROUP
-    description = "檢查共用模組的依賴方向"
+    description = "檢查共用模組的依賴方向，以及第三方函式庫只由負責的模組依賴"
     // 延後到所有模組設定完才讀取，模組在 afterEvaluate 加入的依賴也會檢查
     moduleDependencies = provider { subprojects.associate { it.path to it.declaredModules() } }
+    libraryDependencies = provider { subprojects.associate { it.path to it.declaredLibraries() } }
 }
 
-/** 這個模組宣告依賴的模組，包含測試用的依賴；排除 Gradle 外掛加入的「依賴自己」 */
-fun Project.declaredModules(): Set<String> {
+/** 這個模組宣告的依賴，包含測試用的依賴 */
+fun Project.declaredDependencies(): List<Dependency> {
     check(state.executed) { "$path 還沒有設定完成，不要使用 --configure-on-demand" }
-    return configurations
-        .flatMap { it.dependencies.withType<ProjectDependency>() }
-        .map { it.path }
-        .filter { it != path }
-        .toSet()
+    return configurations.flatMap { it.dependencies }
 }
+
+/** 這個模組宣告依賴的模組；排除 Gradle 外掛加入的「依賴自己」 */
+fun Project.declaredModules(): Set<String> = declaredDependencies()
+    .filterIsInstance<ProjectDependency>()
+    .map { it.path }
+    .filter { it != path }
+    .toSet()
+
+/** 這個模組宣告依賴的第三方函式庫，格式是 `group:name` */
+fun Project.declaredLibraries(): Set<String> = declaredDependencies()
+    .filterIsInstance<ExternalModuleDependency>()
+    .map { "${it.group}:${it.name}" }
+    .toSet()
 
 val checkParityFixtures = tasks.register<CheckParityFixtures>("checkParityFixtures") {
     group = LifecycleBasePlugin.VERIFICATION_GROUP
-    description = "檢查每個對照檔都剛好列在一個模組"
-    fixtures.from(fileTree("fixtures/parity") { include("*.json") })
+    description = "檢查每個對照檔都剛好由一個模組驗證"
+    fixturesDirectory = layout.projectDirectory.dir("fixtures")
 }
 
 tasks.check {

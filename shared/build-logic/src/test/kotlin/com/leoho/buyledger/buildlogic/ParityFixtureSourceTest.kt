@@ -4,6 +4,7 @@ import kotlin.test.Test
 import kotlin.test.assertContains
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 /** 對照檔轉成測試原始碼的單元測試 */
@@ -44,20 +45,36 @@ class ParityFixtureSourceTest {
         assertEquals("\\\"a\\\\u3000\\\" : \\\$b\\n", ParityFixtureSource.escaped("\"a\\u3000\" : \$b\n"))
     }
 
-    /** 驗證產生的原始碼含主題、原文的位元組數，並呼叫主題的實作 */
+    /** 驗證內嵌的原始碼含主題與原文的位元組數，不含比對的測試 */
     @Test
-    fun render_一個主題_產生測試與內嵌內容() {
+    fun renderFixture_一個主題_只有內嵌內容() {
         // Given
         val source = ParityFixtureSource("order-summary", "{\"名\":1}\n")
 
         // When
-        val lines = source.render().lines().map(String::trim)
+        val lines = source.renderFixture().lines().map(String::trim)
 
         // Then
-        assertEquals("OrderSummaryParityTest.kt", source.fileName)
-        assertContains(lines, "OrderSummaryParity.verify(orderSummaryFixture)")
+        assertEquals("OrderSummaryFixture.kt", source.fixtureFileName)
+        assertContains(lines, "internal val orderSummaryFixture = ParityFixture(")
         assertContains(lines, "subject = \"order-summary\",")
         assertContains(lines, "byteCount = 10,")
         assertContains(lines, "\"{\\\"名\\\":1}\\n\",")
+        assertFalse("@Test" in lines)
+    }
+
+    /** 驗證產生的測試呼叫主題的實作 */
+    @Test
+    fun renderTest_一個主題_以主題的實作比對() {
+        // Given
+        val source = ParityFixtureSource("order-summary", "{}\n")
+
+        // When
+        val lines = source.renderTest().lines().map(String::trim)
+
+        // Then
+        assertEquals("OrderSummaryParityTest.kt", source.testFileName)
+        assertContains(lines, "@Test")
+        assertContains(lines, "OrderSummaryParity.verify(orderSummaryFixture)")
     }
 }
