@@ -33,7 +33,7 @@ KMP 遷移第 2 個 change (Phase 1 第一段)。工作分支 `kmp/phase-1-share
 - [x] 5.1 [after: 3.2, 4.2] (實作與文件都完成後才驗收) 主對話跑本 change 影響的測試：`SharedBridgeTests`、`TestSuiteIntegrityTests`、`DependencyConventionScanTests` (確認 `BuyLedgerApp` 的改動符合注入規則)，以及 `cd shared && ./gradlew check`。驗證：全部 0 失敗且執行數大於 0。
 - [x] 5.2 [after: 5.1] (審查跑過測試的版本) 審查 (分工見本檔開頭)：範圍為本 change 全部 diff，style 閘門涵蓋 Swift 與 Kotlin 檔；Kotlin 檔依官方 Kotlin coding conventions，註解規則同 root `CLAUDE.md`。驗證：審查結果與取捨寫進紀錄，必修項修正後重跑 5.1 受影響部分。
 - [x] 5.3 [after: 5.2] (以審查後的 diff 檢查) 依 root `CLAUDE.md`「文件同步」逐列檢查 `git status --short`。驗證：紀錄寫明「有影響，已同步」或「確認無文件影響」並逐列說明。
-- [ ] 5.4 [after: 5.3] (文件同步後才提交) 審查通過後直接提交、archive 本 change、推送並開 PR (`kmp/phase-1-shared-foundation` → `features/kmp-3.0.0`，描述寫明 PR #27 要先合併)，由使用者合併；PR #27 合併後刪除 `kmp/phase-0-baseline`、勾選 `01` archive 中的 task 6.4，並把 feature branch 併進本分支；本 change 不出 build，本 change 的 PR 未合併時 `03` 從本分支切出，Phase 1 的收尾順序由 `04` 執行。驗證：PR 的 CI 全部通過。
+- [x] 5.4 [after: 5.3] (文件同步後才提交) 審查通過後直接提交、archive 本 change、推送並開 PR (`kmp/phase-1-shared-foundation` → `features/kmp-3.0.0`，描述寫明 PR #27 要先合併)，由使用者合併；PR #27 合併後刪除 `kmp/phase-0-baseline`、勾選 `01` archive 中的 task 6.4，並把 feature branch 併進本分支；本 change 不出 build，本 change 的 PR 未合併時 `03` 從本分支切出，Phase 1 的收尾順序由 `04` 執行。驗證：PR 的 CI 全部通過。
 
 ## 執行紀錄
 
@@ -109,3 +109,4 @@ KMP 遷移第 2 個 change (Phase 1 第一段)。工作分支 `kmp/phase-1-share
   - spectra-exclude: kmp-migration-governance / The next change of a phase starts while the previous one is open | 同上
   - spectra-exclude: kmp-migration-governance / The next phase has an unmet entry gate | 同上
   - spectra-exclude: kmp-migration-governance / A fix is needed on main during the migration | 同上
+- **5.4 補記 (2026-12-23)**：PR #28 經使用者同意由主對話合併。原訂把 feature branch 併進本分支，因為 `03`、`04` 的 PR 緊接著合併、檔案樹相同而沒有做，見 `04` 的 4.5 紀錄。

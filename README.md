@@ -72,7 +72,7 @@ BuyLedger (repo)/
 | 5 | Android，在階段 6 完成後開始 | `14-android-app-foundation`、`15-android-feature-screens` | `kmp/phase-5-android` | 無 |
 
 - **分支**：所有工作經 PR 進 `features/kmp-3.0.0`。每個階段一條分支，每個 change 完成後開一個 PR 合回；前一個 PR 還沒合併時，下一個 change 從它的分支接著開發，不停下來等。3.0.0 上架時才合回 `main`。`main` 在這段期間只收必要的修正，合併後以 PR 併進 `features/kmp-3.0.0`。
-- **build**：TestFlight build 只從 `features/kmp-3.0.0` 出，上傳後在該提交標 `ios-v<版號>-b<build>`。`06` 合併後、`07` 合併前匯入功能只完成一半，這段期間不出 build。
+- **build**：TestFlight build 只從 `features/kmp-3.0.0` 出，上傳後在該提交標 `ios-v<版號>-b<build>`。`06` 只完成一半的匯入功能，它的 PR 等 `07` 也完成後才一起依序合併；兩個 PR 合併之間不出 build。
 - **收尾順序**：PR 同時帶實作與版號 → 合併 → 打包、上傳並標 tag → 在有正式資料的手機上確認 → 封存 (archive) change。
 - **進場條件**：每個階段的第一個 change 先核對規格列出的條件 (例如影子期至少使用兩週且比對沒有不符)，不成立就不開工。
 - **回退**：TestFlight build 上傳 90 天後過期，仍要用來回退的 build 在到期前續期。改以共用資料庫為主之後，切換前的版本只能裝回 2.7.0：更早的版本不知道資料庫已經切換，用它們新增的資料之後會被刪除。

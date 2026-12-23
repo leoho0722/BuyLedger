@@ -39,7 +39,7 @@
 
 ## Impact
 
-- Affected specs: `financial-formula-parity` (加 Kotlin 端需求)、`kmp-shared-module` (加 `:domain` 模組與領域值型別的規則)
+- Affected specs: `financial-formula-parity` (加 Kotlin 端需求)、`kmp-shared-module` (加 `:domain` 模組與領域值型別的規則)、`kmp-migration-governance` (合併進 feature branch 的 PR 不再詢問使用者)
 - Affected code:
   - Modified: `shared/settings.gradle.kts`、`shared/build.gradle.kts` (註冊 `checkParityFixtures`)、`shared/gradle/libs.versions.toml`、`shared/core-model/`、`shared/bridge/` (相依與 iosMain 的名稱排序註冊)、`shared/README.md`、`shared/CLAUDE.md`、`shared/fixtures/parity/README.md`、`README.md` (`shared/` 的結構)、`apps/ios/BuyLedgerTests/Parity/` (新主題的錄製與比對)、`apps/ios/BuyLedgerTests/SharedBridge/SharedBridgeTests.swift` (移除 `normalizeDecimalString` 的測試)、`apps/ios/BuyLedger.xcodeproj/project.xcproj` (版號 2.6.0)、`apps/ios/BuyLedger/Resources/PrivacyInfo.xcprivacy` (只在 App Store Connect 回報缺少申報時)、`.github/workflows/ci.yml`
   - New: `shared/domain/`、`shared/fixtures/parity/order-mutation.json`、`shared/fixtures/parity/fee-entry-editing.json`、`shared/parity-support/` (讀取與比對 fixture 的測試程式)、`shared/build-logic/` (fixture 轉測試原始碼的 convention plugin 與主題對模組的對應表)

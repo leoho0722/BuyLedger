@@ -64,7 +64,7 @@ KMP 遷移 15 個 change 的第一個 (Phase 0)，對應表見 design「Context�
 - [x] 6.1 [after: 2.11, 2.12, 2.13, 3.6, 4.2, 5.3, 5.6, 5.7] (全部實作完成後才驗收) 主對話跑本 change 影響的測試：2.1 至 2.13 列出的類別、`ParityFixtureTests`、`CanonicalDecimalTests`、`ParityOrderTests`，以及讀測試原始碼的 `TestSuiteIntegrityTests`。驗證：`mobilebuildmcp simulator test` 以類別層 `-only-testing` 執行 0 失敗且執行數大於 0；`SchemaShapeGuardTests` 0 失敗 (確認沒有動到 schema)。
 - [x] 6.2 [after: 6.1] (審查跑過測試的版本) 審查：依本檔開頭的分工派出審查者 (獨立子代理執行 `/code-review`，另一個獨立的 `fable-arch-reviewer` 審架構) 並由主對話同時審查，範圍是本 change 的全部 diff (公式捨入、月目標進度、排序規則、測試支援、fixture、兩支腳本、文件)。驗證：審查結果與主對話的取捨寫進紀錄，必修項目修正後重跑 6.1 受影響的類別。
 - [x] 6.3 [after: 6.2] (以審查後的 diff 檢查) 依 root `CLAUDE.md`「文件同步」對照 `git status --short` 逐列檢查，結論寫成「有影響，已同步」或「確認無文件影響」。驗證：紀錄逐列列出檔案與結論。
-- [ ] 6.4 [after: 6.3] (文件同步後才提交；審查通過後直接進行，使用者決定 (2026-12-23)) 提交、archive 本 change (`02` 的 1.1 以它已 archive 為前提)，並開 PR (`kmp/phase-0-baseline` → `features/kmp-3.0.0`)，PR 描述列出公式捨入改了哪些期望值、盤點結論與 fixture 主題；Phase 0 沒有 build，不走收尾順序的打包與實機確認兩步。合併後刪除 `kmp/phase-0-baseline` (Phase 0 只有本 change)。驗證：PR 的 CI (iOS Unit Tests) 通過；`git branch -r` 不再有 `origin/kmp/phase-0-baseline`。
+- [x] 6.4 [after: 6.3] (文件同步後才提交；審查通過後直接進行，使用者決定 (2026-12-23)) 提交、archive 本 change (`02` 的 1.1 以它已 archive 為前提)，並開 PR (`kmp/phase-0-baseline` → `features/kmp-3.0.0`)，PR 描述列出公式捨入改了哪些期望值、盤點結論與 fixture 主題；Phase 0 沒有 build，不走收尾順序的打包與實機確認兩步。合併後刪除 `kmp/phase-0-baseline` (Phase 0 只有本 change)。驗證：PR 的 CI (iOS Unit Tests) 通過；`git branch -r` 不再有 `origin/kmp/phase-0-baseline`。
 
 ## 執行紀錄
 
