@@ -8,6 +8,8 @@
 import Foundation
 import Testing
 
+@testable import BuyLedger
+
 /// `CanonicalDecimal` 的單元測試，涵蓋正規化寫法、語系與嚴格讀取
 struct CanonicalDecimalTests {
 

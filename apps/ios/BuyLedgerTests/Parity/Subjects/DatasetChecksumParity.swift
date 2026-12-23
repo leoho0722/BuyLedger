@@ -51,9 +51,11 @@ extension DatasetChecksumParity: ParitySubjectProtocol {
     /// - Parameter input: 帳本內容
     /// - Returns: checksum、逐筆雜湊與金額合計
     /// - Throws: 資料庫無法寫入或讀取時拋出錯誤
-    func evaluate(_ input: ParityDataset) throws(ParityFixtureError) -> LedgerDatasetReport {
+    func evaluate(_ input: ParityDataset) throws(ParityFixtureError) -> ParityDatasetReport {
         do {
-            return try LedgerDatasetChecksum(container: input.makeContainer()).report()
+            let snapshot = try LegacyLedgerSnapshot(includingPhotoHashesIn: input.makeContainer())
+            let checksum = LedgerDatasetChecksum(snapshot: snapshot)
+            return ParityDatasetReport(checksum.report(), lines: checksum.lines())
         } catch {
             throw .invalidInput(reason: "\(error)")
         }

@@ -5,6 +5,8 @@
 //  Created by Leo Ho on 2026/12/22.
 //
 
+@testable import BuyLedger
+
 /// 案例輸入的規則：數字的位數上限，以及不受語系影響的名稱
 ///
 /// - Note: 位數有上限，加減乘的結果就遠小於 `Decimal` 的 38 位有效數字，兩個平台才會逐位相同

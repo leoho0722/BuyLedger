@@ -8,6 +8,8 @@
 import Foundation
 import Testing
 
+@testable import BuyLedger
+
 /// `EpochMilliseconds` 的單元測試，涵蓋捨去規則與來回轉換
 struct EpochMillisecondsTests {
 

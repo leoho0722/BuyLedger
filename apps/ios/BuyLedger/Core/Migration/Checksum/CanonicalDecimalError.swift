@@ -1,6 +1,6 @@
 //
 //  CanonicalDecimalError.swift
-//  BuyLedgerTests
+//  BuyLedger
 //
 //  Created by Leo Ho on 2026/12/22.
 //

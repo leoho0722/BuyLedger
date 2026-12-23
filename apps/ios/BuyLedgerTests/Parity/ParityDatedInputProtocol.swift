@@ -7,6 +7,8 @@
 
 import Foundation
 
+@testable import BuyLedger
+
 /// 結果取決於現在時間或曆法的案例輸入，曆法一律是西曆
 protocol ParityDatedInputProtocol {
 

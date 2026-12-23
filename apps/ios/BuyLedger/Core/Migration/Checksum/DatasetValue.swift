@@ -1,13 +1,11 @@
 //
 //  DatasetValue.swift
-//  BuyLedgerTests
+//  BuyLedger
 //
 //  Created by Leo Ho on 2026/12/23.
 //
 
 import Foundation
-
-@testable import BuyLedger
 
 /// 資料集內的一個值，寫成沒有多餘空白的 JSON
 ///

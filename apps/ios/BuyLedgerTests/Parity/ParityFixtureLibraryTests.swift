@@ -8,6 +8,8 @@
 import Foundation
 import Testing
 
+@testable import BuyLedger
+
 /// `ParityFixtureLibrary` 的單元測試，以只有加倍運算的樣本主題驗證錄製與比對
 struct ParityFixtureLibraryTests {
 

@@ -1,17 +1,14 @@
 //
 //  LedgerDatasetReport.swift
-//  BuyLedgerTests
+//  BuyLedger
 //
 //  Created by Leo Ho on 2026/12/23.
 //
 
 /// 整個帳本的 checksum，以及找出哪幾筆不同所需要的內容
-struct LedgerDatasetReport: Codable {
+struct LedgerDatasetReport: Equatable, Sendable {
 
     // MARK: - Properties
-
-    /// 資料集的每一行，不含換行
-    var serialization: [String]
 
     /// 整個帳本的 checksum
     var checksum: String
@@ -31,7 +28,7 @@ struct LedgerDatasetReport: Codable {
 extension LedgerDatasetReport {
 
     /// 一種紀錄的筆數與 checksum
-    struct Entity: Codable {
+    struct Entity: Equatable, Sendable {
 
         /// 紀錄種類
         var entity: DatasetEntity
@@ -44,7 +41,7 @@ extension LedgerDatasetReport {
     }
 
     /// 一筆紀錄的雜湊
-    struct Record: Codable {
+    struct Record: Equatable, Sendable {
 
         /// 紀錄種類
         var entity: DatasetEntity
@@ -57,7 +54,7 @@ extension LedgerDatasetReport {
     }
 
     /// 一種幣別的訂單筆數與金額合計
-    struct CurrencyTotal: Codable {
+    struct CurrencyTotal: Equatable, Sendable {
 
         /// 幣別代碼
         var currency: String
