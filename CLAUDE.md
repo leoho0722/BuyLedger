@@ -55,7 +55,8 @@ Changes can be parked（暫存）— temporarily moved out of `openspec/changes/
 - **前一個 change 的 PR 還沒合併時不停下來等**：下一個 change 從那個 PR 的分支切出接著做，PR 描述寫明要先合併哪一個；同一階段內的分支名是 phase branch 加兩位數的 change 編號 (`kmp/phase-1-shared-foundation-03`)。階段的進場條件、實機安裝、觀察期或使用者確認仍等條件成立。
 - **phase branch 開 PR 前，由未參與實作的獨立子代理以 `/code-review` 審完整 diff (以分支切出點為基準)**：動到模組或依賴方向、跨模組或跨平台的介面、資料或畫面狀態的歸屬、兩個平台都讀的檔案格式時，另由 `fable-arch-reviewer` 審查；不需要架構審查時寫明理由。
   - 審查者、每項發現與取捨寫進該 change 的紀錄；必修項目修正並重跑受影響的測試後才開 PR。
-  - 代替使用者做的決定，當下寫進該 change 的 `decisions.md`：項目、決定、理由、替代或更佳做法、證據。財務公式、會改變或刪除既有資料的處理、新的外部服務與合併 PR 仍由使用者決定；審查與測試通過後，提交、推送與開 PR 直接進行，不再詢問。
+  - 代替使用者做的決定，當下寫進該 change 的 `decisions.md`：項目、決定、理由、替代或更佳做法、證據。財務公式、會改變或刪除既有資料的處理、新的外部服務與合併進 `main` 的 PR 仍由使用者決定；審查與測試通過後，提交、推送與開 PR 直接進行，不再詢問。
+  - **合併進 `features/kmp-3.0.0` 的 PR 不再詢問**：審查的必修項目都已修正、最新提交的 CI 沒有失敗或還在跑，而且要先合併的 PR 都已合併時，直接以 merge commit 合併，並用 `gh pr merge --merge --match-head-commit <SHA>` 鎖定 CI 通過的提交。
 
 ## 協作方式
 

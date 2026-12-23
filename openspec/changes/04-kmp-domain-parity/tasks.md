@@ -34,10 +34,14 @@ KMP 遷移第 4 個 change (Phase 1 最後一段)，接在 `03` 之後，分支 
 - [x] 4.2 [after: 4.1] (文件定稿後才跑全部驗證) 主對話跑本 change 影響的測試：`cd shared && ./gradlew check` (含 `checkModuleLayers`、`checkSwiftInterface`、`checkParityFixtures`)、iOS 的 `ParityFixtureTests` 與 `TestSuiteIntegrityTests`。驗證：全部 0 失敗且執行數大於 0。
 - [x] 4.3 [after: 4.2] (審查已驗證的版本) 審查 (分工見本檔開頭)，範圍為本 change 全部 diff；審查重點包含每個 Kotlin 公式與對應 Swift 實作的分支是否一一對應，以及 `BigDecimal` 的 `/` 運算子沒有出現在 `LedgerDecimal` 以外、以名稱分組或比對的地方都經 `nameKey`。驗證：審查結果與取捨寫進紀錄，必修項目修正後重跑 4.2 受影響的部分。
 - [x] 4.4 [after: 4.3] (審查修正後才定稿) 依 root `CLAUDE.md`「文件同步」對照 `git status --short` 逐列檢查。驗證：紀錄逐列寫明結論。
-- [ ] 4.5 [after: 4.4] (版號提交是 PR 的最後一個提交) 依 design「Phase 1 收尾與 2.6.0」與 spec「Each phase closes in a fixed order」：在 phase branch 把 `MARKETING_VERSION` 改為 `2.6.0`、`CURRENT_PROJECT_VERSION` 改為最大的 build tag 加 1 (先 `git fetch --tags`；App 與兩個測試 target 同步)；4.2 與 4.3 都通過後直接提交、推送並開 PR (`kmp/phase-1-shared-foundation-04` → `features/kmp-3.0.0`)，寫明要先合併的 PR，由使用者合併，合併後刪除 Phase 1 的分支。驗證：PR 的 CI (含 `shared-tests` 與 `iOS Unit Tests`) 全部通過並合併；`git branch -r` 不再有 `origin/kmp/phase-1-shared-foundation` 開頭的分支。
+- [x] 4.5 [after: 4.4] (版號提交是 PR 的最後一個提交) 依 design「Phase 1 收尾與 2.6.0」與 spec「Each phase closes in a fixed order」：在 phase branch 把 `MARKETING_VERSION` 改為 `2.6.0`、`CURRENT_PROJECT_VERSION` 改為最大的 build tag 加 1 (先 `git fetch --tags`；App 與兩個測試 target 同步)；4.2 與 4.3 都通過後直接提交、推送並開 PR (`kmp/phase-1-shared-foundation-04` → `features/kmp-3.0.0`)，寫明要先合併的 PR，經使用者同意後由主對話合併，合併後刪除 Phase 1 的分支。驗證：PR 的 CI (含 `shared-tests` 與 `iOS Unit Tests`) 全部通過並合併；`git branch -r` 不再有 `origin/kmp/phase-1-shared-foundation` 開頭的分支。
 - [ ] 4.6 [after: 4.5] (只從合併後的 feature branch 出 build) 使用者確認後，在 `features/kmp-3.0.0` 執行 `apps/ios/scripts/upload-testflight.sh`，在該提交標腳本印出的 `ios-v2.6.0-b<build>` tag 並推送；App Store Connect 處理完成後檢查是否有缺少 API 申報 (ITMS-91053) 的回報，有的話依回報更新 `PrivacyInfo.xcprivacy`，走 `kmp/phase-1-fix-1` 出新 build 號後再進下一步。驗證：`upload-testflight.sh` 以 0 結束；`git tag --points-at HEAD` 列出新 tag；紀錄寫明 App Store Connect 的回報結果。
 - [ ] 4.7 [after: 4.6] (要安裝已上傳的 build) 2.6.0 不需要安裝前的裝置備份 (spec「A device backup precedes every build that changes the data flow」的 2.6.0 情境)；使用者安裝 2.6.0 後確認各分頁資料與 2.5.0 相同 (使用者回報)。同時量測：App Store Connect 上 2.5.0 (422) 與 2.6.0 同一機型的下載與安裝大小；`LaunchPerformanceTests` 在同一台 iPhone 17 模擬器上對 `ios-v2.5.0` (以 `git worktree add` 取出) 與 2.6.0 提交各跑一次的啟動時間平均值。實機確認失敗時修正走 `kmp/phase-1-fix-<m>`，確認通過前不進 4.8。驗證：紀錄有使用者的確認、兩個版本的體積 (含機型與 build 號) 與啟動時間。
-- [ ] 4.8 [after: 4.7] (archive 排在實機確認之後) 從 `features/kmp-3.0.0` 切出短命分支，把 4.7 的量測補進 `shared/README.md`「Swift Export 互通實測」表 (含日期)，直接提交、執行 archive 並開 PR，由使用者合併。驗證：PR 的 CI 通過並合併；`spectra list` 不再列出本 change；表中有兩個版本的體積、啟動時間、機型、build 號與日期。
+- [ ] 4.8 [after: 4.7] (archive 排在實機確認之後) 從 `features/kmp-3.0.0` 切出短命分支，把 4.7 的量測補進 `shared/README.md`「Swift Export 互通實測」表 (含日期)，直接提交、執行 archive 並開 PR，CI 通過後由主對話合併 (依 spec「Decisions made on the user's behalf are recorded for later review」的修改)。驗證：PR 的 CI 通過並合併；`spectra list` 不再列出本 change；表中有兩個版本的體積、啟動時間、機型、build 號與日期。
+  - spectra-exclude: kmp-migration-governance / A stacked pull request is ready to merge | 開發流程規則，沒有可執行的程式；PR #27 至 #30 是第一次照它合併
+  - spectra-exclude: kmp-migration-governance / A pull request into main is ready to merge | 開發流程規則，沒有可執行的程式
+  - spectra-exclude: kmp-migration-governance / Reviewing the decisions of a change | 同上，`01` 已有的情境
+  - spectra-exclude: kmp-migration-governance / A decision that changes a financial formula | 同上，`01` 已有的情境
 
 ## 紀錄
 
@@ -99,3 +103,6 @@ KMP 遷移第 4 個 change (Phase 1 最後一段)，接在 `03` 之後，分支 
   - 規則：`shared/CLAUDE.md` 新增公式與對照測試的規則；`.claude/rules/ios-data-layer.md` 補上「改 Swift 公式時一起改 Kotlin」。
   - 結構與指令：根目錄 `README.md`、`shared/README.md` 加入新模組、`checkParityFixtures` 與對照測試的說明；`shared/fixtures/parity/README.md` 加入兩個主題與對應方式。`apps/ios/README.md` 的 `Parity/` 說明仍然正確。
   - 技術棧、外部服務與環境設定沒有變動；CI 只多一個檢查，寫在 `shared/README.md`。
+- **4.5 (2026-12-23)**：PR #27 至 #30 依序以 merge commit 合併，每個都鎖定 CI 通過的提交。
+  - 合併後 `features/kmp-3.0.0` 的檔案樹與 PR #30 的 `2000dc00` 相同；`origin` 已沒有 `kmp/phase-0-` 與 `kmp/phase-1-shared-foundation` 開頭的分支。
+  - `02` 原訂把 feature branch 併進階段分支，這次不需要：四個 PR 一次合併完，沒有還在進行的階段分支。
