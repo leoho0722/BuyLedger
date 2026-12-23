@@ -54,7 +54,7 @@
 ### 遷移狀態檔與主要來源標記
 
 - 兩個檔案都放在 `Application Support/`，在共用資料庫目錄 `BuyLedger-shared/` 之外，納入裝置備份，寫入一律以原子寫入 (`Data.write(options: .atomic)`) 完成：
-  - `BuyLedger-migration-state.json`：決定哪一邊是主要來源，只在切換、落地、移開、退役時改寫。
+  - `BuyLedger-migration-state.json`：決定哪一邊是主要來源，只在切換、落地、移開、退役，以及匯入開始與結束時改寫。每次啟動只改幾次的欄位可以放這裡，每次寫入都要改的欄位放序號檔。
   - `BuyLedger-migration-sequence.json`：`07` 起每次寫入要改兩次的 `writeIntentSequence` 與 `secondaryAppliedSequence`。分開存放讓高頻的改寫不會碰到主要來源標記。
 - `MigrationStateStore` (`Core/Migration/State/`) 是兩個檔案的單一擁有者：同步的 `final class`，內部狀態以 `Synchronization.Mutex` 保護 (不需要 `@unchecked Sendable`)，啟動時讀一次，之後以記憶體的副本為準。只提供欄位級的更新函式 (例如「記錄切換」、「記錄落地」、「開始移開」、「完成移開」、「寫入意圖序號」)，呼叫端拿不到可以整份覆寫的介面；寫檔失敗，或寫入後無法確實存進儲存裝置時，記憶體的副本不變，檔案也寫回原本的內容並回傳失敗。
 - **每個行程只有一個 `MigrationStateStore` 與一個 `MigrationEngine`**，都由 `MigrationAssembly` 建立，由守門測試確認：各自持有一份副本時，後寫的會蓋掉先寫的。
@@ -66,7 +66,7 @@
   - `unfinishedImportCount`：開始匯入前加 1，匯入結束 (不論成敗) 後移除，沒有時當作 0。用來數被中斷的匯入，見「匯入時機、前提與重跑」。
   - 之後的 change 使用的欄位先列出：`07` 的 `landedAt`；`08` 的 `switchedAt`、`lastSwitchAttemptSourceChecksum`；`13` 的 `writeBackStoppedAt`、`legacyStoreRetiredAt`、`legacyDataThrough`。
 - **前向相容**：讀到不認得的欄位時原樣保留，改寫檔案時一起寫回。`schemaVersion` 高於 1 時不改寫檔案、不匯入，引擎進入 `needsAttention` (`07` 改成阻擋畫面)。2.7.0 仍是回退目標的期間，`schemaVersion` 維持 1，只能新增欄位，不改既有欄位的意思。
-- **狀態檔存在但讀不出內容** (讀取錯誤，不是檔案不在，也不是內容無法解析) 時，不推斷也不改寫，引擎進入 `needsAttention` 且不匯入；「重新檢查」會再讀一次。檔案裡可能記著共用資料庫是主要來源，以推斷的結果覆寫會丟掉這項紀錄。
+- **狀態檔存在但讀不出內容** (讀取錯誤，不是檔案不在，也不是內容無法解析) 時，不推斷也不改寫，引擎進入 `needsAttention` 且不匯入 (`07` 改成阻擋畫面)；「重新檢查」會再讀一次。檔案裡可能記著共用資料庫是主要來源，以推斷的結果覆寫會丟掉這項紀錄。
 - **狀態檔不在或無法解析時的推斷** (第二份紀錄在 `MigrationMeta`：`08` 切換時寫 `primarySwitchedAt`，`07` 落地時寫 `landedAt`)：
   - 共用資料庫可開啟、`primarySwitchedAt` 有值，且沒有 `landedAt` 或 `landedAt` 較早：視為 `primaryStore = shared`、`everSharedPrimary = true`。
   - 共用資料庫的檔案存在但打不開：無法判斷，同樣視為共用資料庫為主要來源，由使用者決定怎麼繼續，不自動匯入。
@@ -167,7 +167,7 @@
 ### 設定頁的資料遷移狀態頁
 
 - 設定頁最下方新增「資料遷移」列，進入狀態頁顯示：狀態 (尚未開始、進行中、已完成、需要處理)、各實體筆數 (SwiftData 與共用資料庫並列)、完成時間、異常清單 (代碼的在地化說明、實體、編號)、「重新檢查」按鈕。
-- 筆數與異常兩個區段各有三種狀態：讀不到時顯示「—」，沒有內容時顯示說明，有內容時列出。共用資料庫讀不到時顯示「沒有問題」會誤導。
+- 筆數與異常兩個區段各有三種狀態：讀不到時顯示「—」，沒有內容時顯示說明，有內容時列出。共用資料庫讀不到時顯示「沒有問題」會誤導，所以狀態頁的內容直接帶著共用資料庫是還沒建立、打不開或讀不出來，不從模式推測。
 - 匯入沒有完成時，共用資料庫的筆數顯示「—」：失敗後帳本已清空，0 不是匯入的結果。
 - 介面使用系統 `List` 與既有設計系統元件，字串加入 `Localizable.xcstrings` 的 `zh-Hant` 與 `en`；沒有資料時顯示空狀態文字，不顯示假數字。
 - 狀態頁是過渡程式碼：只讀引擎的狀態並送請求，不放任何遷移規則；`07`、`08` 擴充區段，`13` 決定 3.0.0 之後的去留。Phase 4 不把它搬成 Kotlin Store (依架構審查建議 M2，交給 `10` 確認)。
@@ -200,7 +200,7 @@
 ### UI 測試與單元測試的隔離
 
 - UI 測試模式：`BLUITestHarness` 把共用資料庫、照片、遷移狀態檔、序號檔、冷備份與移開的目錄放在 UI 測試專用的遷移目錄，經 `SharedConfiguration` 與 `MigrationStateStore` 的建構參數傳入，不碰正式路徑。記憶體 store 每次啟動建立新的遷移目錄；檔案 store 的遷移目錄放在 store 旁，重設 store 時一起清掉。
-- 預設不匯入 (引擎停在 `notImported`)，UI 測試與 2.6.0 的行為相同；啟動參數 `-BLUITestMigration completed` 讓 harness 在根畫面前同步完成匯入，給遷移相關的 UI 測試使用。記憶體 store 沒有檔案可備份，冷備份與空間檢查在這個情況略過。資料來源以 `LegacyStoreSource` 表示，記憶體的 case 只存在於 Debug build，正式 build 編譯不出略過備份的路徑。
+- 預設不匯入 (引擎停在 `notImported`)，UI 測試與 2.6.0 的行為相同；啟動參數 `-BLUITestMigration completed` 讓 harness 在根畫面前同步完成匯入，給遷移相關的 UI 測試使用。記憶體 store 沒有檔案可備份，冷備份與空間檢查在這個情況略過。資料來源以 `LegacyStoreSource` 表示，記憶體的 case 只存在於 Debug build，正式 build 編譯不出略過備份的路徑，沒有檔案可以備份時回報備份失敗。
 - 單元測試：需要共用資料庫的測試以 `makeSharedEnvironment` 建立自己的環境與暫存目錄，可平行執行；引擎、狀態檔、冷備份的測試以注入的目錄與時鐘建立。
 - 決策來源：依架構審查建議 I13 (原本 UI 測試會在每次啟動把種子資料匯入同一個真實路徑的共用資料庫，`initKoin` 又是全域一次)，寫法由主對話代選。
 
