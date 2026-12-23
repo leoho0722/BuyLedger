@@ -129,12 +129,12 @@
 - 依 `kmp-migration-governance` 的「Each phase closes in a fixed order」(依架構審查建議 I10；原本先 archive、合併並刪除 phase branch，再改版號、上傳與實機確認，體積另開 PR，與 Spectra archive 的前提矛盾，實機確認失敗時也沒有承接的 change)：
   1. 本 change 的 PR (`kmp/phase-1-shared-foundation-04` → `features/kmp-3.0.0`) 最後一個提交改版號：`MARKETING_VERSION` 改為 `2.6.0`、`CURRENT_PROJECT_VERSION` 改為最大的 build tag 加 1 (先 `git fetch --tags`；續期用掉的 build 號只留在 tag；App 與兩個測試 target 同步)。PR 的 CI (含 `shared-tests`) 通過後合併，刪除 phase branch，Phase 1 結束。
   2. 在 `features/kmp-3.0.0` 以 `apps/ios/scripts/upload-testflight.sh` 上傳 (上傳前取得使用者確認；`01` 起腳本檢查分支與 `shared/` 的未提交變更)，在該提交標腳本印出的 `ios-v2.6.0-b<build>` tag。
-  3. App Store Connect 處理完成後，確認沒有缺少 API 申報 (ITMS-91053) 的回報；有的話依回報更新 `PrivacyInfo.xcprivacy`，走修正分支 (依架構審查建議 M10：Kotlin runtime 與 Koin、`kotlinx-datetime` 可能用到需要申報理由的 API)。
+  3. App Store Connect 處理完成後，由使用者確認沒有收到缺少 API 申報 (ITMS-91053) 的通知信；有的話依回報更新 `PrivacyInfo.xcprivacy`，走修正分支 (依架構審查建議 M10：Kotlin runtime 與 Koin、`kotlinx-datetime` 可能用到需要申報理由的 API)。
   4. 2.6.0 不需要安裝前的裝置備份 (使用者決定 (2026-12-22)：沒有改 schema，只有之後新合併的訂單與新輸入的主檔費率精度不同)。使用者在有正式資料的手機上安裝，確認各分頁資料與 2.5.0 相同。
   5. 量測 (見下一點) 後，從 feature branch 切出短命分支，提交量測結果與 archive，以自己的 PR 合併。
 - 實機確認失敗或要補隱私清單時，修正走 `kmp/phase-1-fix-<m>`，版號維持 2.6.0、只遞增 build 號；修好的 build 確認後才 archive。
 - 量測：
-  - App 體積：App Store Connect 該 build 的「App Store 檔案大小」頁，同一機型 (iPhone 17，頁面沒有時選最接近的機型並寫明) 2.5.0 (422) 與 2.6.0 的下載大小與安裝大小。
+  - App 體積：2.5.0 (422) 與 2.6.0 封存檔的 App 主程式與整個 App 的大小，不讀 App Store Connect 的下載大小 (`decisions.md` D12)。
   - 啟動時間：`BuyLedgerUITests` 的 `LaunchPerformanceTests` 在同一台 iPhone 17 模擬器上，對 `ios-v2.5.0` (以 `git worktree add` 取出) 與 2.6.0 的提交各跑一次，記錄 `XCTApplicationLaunchMetric` 的平均值 (依架構審查建議 M10：`initKoin()` 在 `BuyLedgerApp.init` 同步執行，會帶進 Kotlin runtime 的初始化)。
   - 結果補進 `shared/README.md`「Swift Export 互通實測」表 (含日期、build 號與機型)。
 - 回退目標是 2.5.0 (422)。開工閘門依「Every rollback target build stays installable」記錄它的上傳日與到期日 (上傳後 90 天)，預計 Phase 2 結束前會過期時依該需求續期。
