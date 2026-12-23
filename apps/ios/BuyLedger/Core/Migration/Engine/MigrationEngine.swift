@@ -117,7 +117,7 @@ extension MigrationEngine {
 
     /// 排入一件工作後立刻返回，佇列裡已有同一種工作時不重複排入
     ///
-    /// `.importLegacyStore` 每次啟動只接受一次：多個視窗或解鎖後都會送出，重複執行會很快用完自動重試的次數
+    /// `.importLegacyStore` 每次啟動只接受一次：每個視窗都會送出，重複執行會很快用完自動重試的次數
     ///
     /// - Parameter request: 要執行的工作
     func send(_ request: MigrationRequest) {

@@ -21,6 +21,8 @@ struct MigrationOwnershipScanTests {
         Owner(expression: "appSharedEnvironment", path: "App/AppLaunchConfigurator.swift"),
         Owner(expression: "MigrationEngine", path: "App/Migration/MigrationAssembly.swift"),
         Owner(expression: "MigrationStateStore", path: "App/Migration/MigrationAssembly.swift"),
+        Owner(expression: "makeService", path: "App/AppLaunchConfigurator.swift"),
+        Owner(expression: "makeOperations", path: "App/Migration/MigrationAssembly.swift"),
     ]
 
     /// 驗證 App 的正式原始碼只在組裝的位置建立一次遷移的元件
@@ -40,7 +42,7 @@ struct MigrationOwnershipScanTests {
         #expect(paths == [owner.path])
     }
 
-    /// 驗證同一個檔案呼叫兩次會列出兩次，名稱相近、宣告型別與只提到型別的寫法不算
+    /// 驗證同一個檔案呼叫兩次會列出兩次，名稱相近、宣告與只提到型別的寫法不算
     ///
     /// - Throws: 規則無法編譯時丟出錯誤
     @Test
@@ -52,6 +54,7 @@ struct MigrationOwnershipScanTests {
             "C.swift": "let engine = LegacyEngine(mode: .a)",
             "D.swift": "final class Engine: Sendable {}\nlet engine: Engine",
             "E.swift": "let probe = EngineProbe(mode: .a)",
+            "F.swift": "func Engine(mode: Mode) {}\nprivate func  Engine() {}",
         ]
 
         // When
@@ -81,7 +84,7 @@ extension MigrationOwnershipScanTests {
 
 private extension MigrationOwnershipScanTests {
 
-    /// 呼叫指定型別的建構式或函式的檔案
+    /// 呼叫指定型別的建構式或函式的檔案；找不到只寫 `.init(` 而型別標註在別處的建構
     ///
     /// - Parameters:
     ///   - name: 型別或函式的名稱
@@ -89,10 +92,15 @@ private extension MigrationOwnershipScanTests {
     /// - Returns: 依路徑排序的檔案，每次呼叫列出一次
     /// - Throws: 規則無法編譯時丟出錯誤
     func callPaths(of name: String, in sources: [String: String]) throws -> [String] {
-        let call = try Regex("(?:^|[^A-Za-z0-9_])\(name)(?:\\.init)?\\s*\\(")
+        let call = try Regex(
+            "(?:^|[^A-Za-z0-9_])(func\\s+)?\(name)(?:\\.init)?\\s*\\(",
+            as: (Substring, Substring?).self
+        )
         return sources
             .flatMap { path, source in
-                source.matches(of: call).map { _ in path }
+                source.matches(of: call)
+                    .filter { $0.output.1 == nil }
+                    .map { _ in path }
             }
             .sorted()
     }

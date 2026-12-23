@@ -195,22 +195,60 @@ struct MigrationPreconditionTests {
     func perform_狀態檔讀不到_恢復後重新檢查才匯入() async throws {
         // Given
         let device = try MigrationTestDevice(inserting: [MigrationTestDevice.makeOrderRecord()])
-        let directory = device.locations.rootDirectory
-        try MigrationStateStoreTestSupport.makeStateFileUnreadable(in: directory)
+        let stateURL = MigrationStateStoreTestSupport.stateFileURL(
+            in: device.locations.rootDirectory
+        )
+        let stateData = Data(MigrationStateStoreTestSupport.swiftDataStateJSON.utf8)
+        try stateData.write(to: stateURL)
+        try MigrationStateStoreTestSupport.setPermissions(0o000, at: stateURL)
         let launch = await device.launch(device.makeAssembly())
 
         // When
         let mode = await launch.operations.perform(.importLegacyStore)
-        try FileManager.default.removeItem(
-            at: MigrationStateStoreTestSupport.stateFileURL(in: directory)
-        )
+        try MigrationStateStoreTestSupport.setPermissions(0o644, at: stateURL)
+        let dataAfterImport = try Data(contentsOf: stateURL)
         let recheckedMode = await launch.operations.perform(.recheck)
 
         // Then
+        #expect(dataAfterImport == stateData)
         #expect(launch.mode == .needsAttention(.stateFileUnavailable))
         #expect(mode == .needsAttention(.stateFileUnavailable))
         #expect(recheckedMode == .imported)
         #expect(device.summaries.map(\.outcome) == [.completed])
+        try await launch.operations.terminate()
+        try device.remove()
+    }
+
+    /// 驗證啟動後狀態檔寫不進去時不開始匯入，不讀 SwiftData 也不建立共用資料庫
+    ///
+    /// - Parameter request: 要執行的工作
+    /// - Throws: 建立裝置、替換狀態檔或刪除目錄失敗時丟出錯誤
+    @Test(arguments: [MigrationRequest.importLegacyStore, .recheck])
+    func perform_狀態檔寫不進去_不開始匯入(request: MigrationRequest) async throws {
+        // Given
+        let device = try MigrationTestDevice(inserting: [MigrationTestDevice.makeOrderRecord()])
+        let database = LegacyDatabaseSpy(device.makeDatabase())
+        let launch = await device.launch(device.makeAssembly(database: database))
+        let directory = device.locations.rootDirectory
+        try FileManager.default.removeItem(
+            at: MigrationStateStoreTestSupport.stateFileURL(in: directory)
+        )
+        // 狀態檔的位置變成目錄，之後的寫入都會失敗
+        try MigrationStateStoreTestSupport.makeStateFileUnreadable(in: directory)
+
+        // When
+        let mode = await launch.operations.perform(request)
+
+        // Then
+        #expect(launch.mode == .notImported)
+        #expect(mode == .needsAttention(.stateFileUnavailable))
+        #expect(database.readCount == 0)
+        #expect(device.summaries.isEmpty)
+        #expect(
+            !FileManager.default.fileExists(
+                atPath: device.locations.sharedDatabaseDirectory.path
+            )
+        )
         try await launch.operations.terminate()
         try device.remove()
     }

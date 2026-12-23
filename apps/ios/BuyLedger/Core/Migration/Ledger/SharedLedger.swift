@@ -43,6 +43,16 @@ extension SharedLedger {
         }
     }
 
+    /// 讀取遷移狀態；資料庫沒有開啟時才開啟，用來分辨檔案不在、打不開與讀不出來
+    ///
+    /// - Returns: 開啟與讀取的結果
+    func readAccess() async -> SharedLedgerAccess {
+        guard let status = await status() else {
+            return await open()
+        }
+        return .readable(status)
+    }
+
     /// 讀取遷移狀態，不會開啟資料庫
     ///
     /// - Returns: 遷移狀態，資料庫沒有開啟或讀取失敗時為 `nil`

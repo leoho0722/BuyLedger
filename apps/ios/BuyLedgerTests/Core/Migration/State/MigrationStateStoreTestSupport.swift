@@ -105,6 +105,19 @@ extension MigrationStateStoreTestSupport {
         )
     }
 
+    /// 改變檔案或目錄的存取權限
+    ///
+    /// - Parameters:
+    ///   - permissions: POSIX 權限
+    ///   - url: 檔案或目錄的位置
+    /// - Throws: 權限無法修改時丟出底層檔案錯誤
+    static func setPermissions(_ permissions: Int, at url: URL) throws {
+        try FileManager.default.setAttributes(
+            [.posixPermissions: permissions],
+            ofItemAtPath: url.path
+        )
+    }
+
     /// 取得狀態檔的位置
     ///
     /// - Parameter directory: 放狀態檔的目錄

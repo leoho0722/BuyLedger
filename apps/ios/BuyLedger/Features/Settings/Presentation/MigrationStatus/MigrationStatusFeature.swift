@@ -29,9 +29,21 @@ struct MigrationStatusFeature {
                 return .unavailable
             }
 
-            let isImported = report.ledger?.importCompletedAt != nil
-            guard isImported || !isAwaitingImport else {
+            var sharedCounts: [DatasetEntity: Int]?
+            switch report.ledger {
+            case .missing:
                 return .empty
+
+            case .readable(let status) where status.importCompletedAt != nil:
+                sharedCounts = status.recordCounts
+
+            case .readable:
+                guard mode?.attentionReason != nil else {
+                    return .empty
+                }
+
+            case .unopenable, .unreadable:
+                break
             }
 
             return .items(
@@ -39,21 +51,24 @@ struct MigrationStatusFeature {
                     RecordCount(
                         entity: entity,
                         legacyCount: report.legacyRecordCounts?[entity],
-                        sharedCount: isImported ? report.ledger?.recordCounts[entity] : nil
+                        sharedCount: sharedCounts?[entity]
                     )
                 }
             )
         }
 
-        /// 問題區段的內容；應該有共用資料庫卻讀不到遷移紀錄時，不能說成沒有問題
+        /// 問題區段的內容；讀不到共用資料庫時，不能說成沒有問題
         var issuesContent: SectionContent<MigrationIssue> {
-            guard let report else {
-                return .unavailable
+            switch report?.ledger {
+            case .missing:
+                .empty
+
+            case .readable(let status):
+                status.issues.isEmpty ? .empty : .items(status.issues)
+
+            case .unopenable, .unreadable, nil:
+                .unavailable
             }
-            guard let ledger = report.ledger else {
-                return isAwaitingImport ? .empty : .unavailable
-            }
-            return ledger.issues.isEmpty ? .empty : .items(ledger.issues)
         }
 
         /// 狀態頁一個區段的內容
@@ -82,11 +97,6 @@ struct MigrationStatusFeature {
 
             /// 共用資料庫的筆數，讀不出來或匯入沒有完成時為 `nil`
             let sharedCount: Int?
-        }
-
-        /// 還沒匯入或正在匯入，這時沒有共用資料庫是正常的
-        private var isAwaitingImport: Bool {
-            mode == .notImported || mode == .importing
         }
     }
 

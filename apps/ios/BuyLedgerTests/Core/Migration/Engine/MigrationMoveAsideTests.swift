@@ -235,6 +235,35 @@ struct MigrationMoveAsideTests {
         try await launch.operations.terminate()
         try device.remove()
     }
+
+    /// 驗證狀態檔遺失又寫不出來時，仍然先記錄狀態檔遺失
+    ///
+    /// - Throws: 建立裝置、刪除狀態檔、修改權限或刪除目錄失敗時丟出錯誤
+    @Test
+    func perform_狀態檔遺失且寫不出來_仍然記錄狀態檔遺失() async throws {
+        // Given
+        let device = try MigrationTestDevice(inserting: [MigrationTestDevice.makeOrderRecord()])
+        let firstLaunch = await device.launch(device.makeAssembly())
+        #expect(await firstLaunch.operations.perform(.importLegacyStore) == .imported)
+        try await firstLaunch.operations.terminate()
+        let directory = device.locations.rootDirectory
+        try FileManager.default.removeItem(
+            at: MigrationStateStoreTestSupport.stateFileURL(in: directory)
+        )
+        // 目錄不能新增檔案，共用資料庫在下一層，仍然可以寫入
+        try MigrationStateStoreTestSupport.setPermissions(0o555, at: directory)
+
+        // When
+        let launch = await device.launch(device.makeAssembly())
+
+        // Then
+        try MigrationStateStoreTestSupport.setPermissions(0o755, at: directory)
+        let status = try #require(await launch.operations.ledger.status())
+        #expect(launch.mode == .needsAttention(.stateFileUnavailable))
+        #expect(status.issues.map(\.code) == ["migrationStateMissing"])
+        try await launch.operations.terminate()
+        try device.remove()
+    }
 }
 
 // MARK: - Nested Types

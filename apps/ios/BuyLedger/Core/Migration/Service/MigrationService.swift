@@ -70,7 +70,7 @@ extension MigrationService: DependencyKey {
                     $0.finish()
                 }
             },
-            report: { MigrationReport(legacyRecordCounts: nil, ledger: nil) }
+            report: { MigrationReport(legacyRecordCounts: nil, ledger: .missing) }
         )
     }
 
@@ -89,7 +89,7 @@ extension MigrationService: DependencyKey {
             ),
             report: unimplemented(
                 "MigrationService.report",
-                placeholder: MigrationReport(legacyRecordCounts: nil, ledger: nil)
+                placeholder: MigrationReport(legacyRecordCounts: nil, ledger: .missing)
             )
         )
     }

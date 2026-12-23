@@ -54,10 +54,10 @@ struct MigrationAssemblyTests {
         // 開始接收之前可能已經在匯入
         #expect([[.notImported, .importing, .imported], [.importing, .imported]].contains(modes))
         #expect(reportBeforeImport.legacyRecordCounts == expectedCounts)
-        #expect(reportBeforeImport.ledger == nil)
+        #expect(reportBeforeImport.ledger == .missing)
         #expect(report.legacyRecordCounts == expectedCounts)
-        #expect(report.ledger?.recordCounts == expectedCounts)
-        #expect(report.ledger?.lastImportOutcome == .completed)
+        #expect(report.ledger.status?.recordCounts == expectedCounts)
+        #expect(report.ledger.status?.lastImportOutcome == .completed)
         try await assembly.environment.close()
         try device.remove()
     }

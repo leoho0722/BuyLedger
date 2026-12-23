@@ -254,6 +254,38 @@ struct MigrationImportFlowTests {
         try device.remove()
     }
 
+    // spectra-scenario: legacy-store-import / Repeated interruptions stop automatic retries
+    /// 驗證讀取 SwiftData 時，狀態檔已經計入這次匯入，結束後移除
+    ///
+    /// - Throws: 建立裝置或刪除目錄失敗時丟出錯誤
+    @Test
+    func perform_匯入進行中_狀態檔已計入一次() async throws {
+        // Given
+        let device = try MigrationTestDevice(inserting: [MigrationTestDevice.makeOrderRecord()])
+        let accessDuringImport = LockIsolated<MigrationStateStore.Access?>(nil)
+        let database = LegacyDatabaseSpy(device.makeDatabase()) {
+            accessDuringImport.setValue(device.stateAccess)
+        }
+        let launch = await device.launch(device.makeAssembly(database: database))
+        let idleState = MigrationState(
+            primaryStore: .swiftData,
+            writerBuild: "2.7.0 (1)",
+            hasUnlandedSharedData: false
+        )
+
+        // When
+        let mode = await launch.operations.perform(.importLegacyStore)
+
+        // Then
+        var importingState = idleState
+        importingState.unfinishedImportCount = 1
+        #expect(mode == .imported)
+        #expect(accessDuringImport.value == .established(importingState))
+        #expect(device.stateAccess == .established(idleState))
+        try await launch.operations.terminate()
+        try device.remove()
+    }
+
     // spectra-scenario: legacy-store-import / Three failures in a row
     /// 驗證匯入以失敗結束時算一次失敗，不算中斷
     ///

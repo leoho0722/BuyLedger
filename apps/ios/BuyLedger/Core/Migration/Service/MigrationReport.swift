@@ -11,6 +11,6 @@ struct MigrationReport: Equatable, Sendable {
     /// SwiftData 每一種紀錄的筆數，讀不出來時為 `nil`
     let legacyRecordCounts: [DatasetEntity: Int]?
 
-    /// 共用資料庫記錄的遷移狀態，還沒有共用資料庫或讀不出來時為 `nil`
-    let ledger: SharedLedgerStatus?
+    /// 共用資料庫的讀取結果，分得出還沒有建立與讀不出來
+    let ledger: SharedLedgerAccess
 }

@@ -27,6 +27,14 @@ enum SharedLedgerAccess: Equatable, Sendable {
 
 extension SharedLedgerAccess {
 
+    /// 共用資料庫記錄的遷移狀態，沒有讀出時為 `nil`
+    var status: SharedLedgerStatus? {
+        guard case .readable(let status) = self else {
+            return nil
+        }
+        return status
+    }
+
     /// 資料庫是否已經開啟，開啟之後就可能有畫面在使用
     var isOpen: Bool {
         switch self {

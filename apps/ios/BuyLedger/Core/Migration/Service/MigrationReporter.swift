@@ -24,13 +24,13 @@ struct MigrationReporter: Sendable {
 
 extension MigrationReporter {
 
-    /// 讀出兩個資料庫的筆數與遷移紀錄，不會開啟或建立共用資料庫
+    /// 讀出兩個資料庫的筆數與遷移紀錄，不會建立共用資料庫
     ///
     /// - Returns: 狀態頁顯示的內容
     func makeReport() async -> MigrationReport {
         MigrationReport(
             legacyRecordCounts: await legacyRecordCounts(),
-            ledger: await ledger.status()
+            ledger: await ledger.readAccess()
         )
     }
 }

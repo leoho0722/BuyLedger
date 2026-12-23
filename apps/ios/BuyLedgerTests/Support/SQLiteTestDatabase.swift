@@ -10,9 +10,11 @@ import SQLite3
 import Testing
 
 /// 不經受測程式，直接用 SQLite 讀寫測試的資料庫檔案
-enum SQLiteTestDatabase {
+enum SQLiteTestDatabase {}
 
-    // MARK: - Internal Method
+// MARK: - Internal Method
+
+extension SQLiteTestDatabase {
 
     /// 執行一個指令並讀出第一欄
     ///

@@ -28,7 +28,19 @@ struct MigrationStatusFeatureTests {
 
     /// 各種模式與共用資料庫紀錄的組合
     nonisolated private static let contentCases: [ContentCase] = [
-        ContentCase(mode: .notImported, ledger: nil, orderCount: nil, issuesContent: .empty),
+        ContentCase(mode: .notImported, ledger: .missing, orderCount: nil, issuesContent: .empty),
+        ContentCase(
+            mode: .notImported,
+            ledger: .unreadable,
+            orderCount: .init(entity: .order, legacyCount: 121, sharedCount: nil),
+            issuesContent: .unavailable
+        ),
+        ContentCase(
+            mode: .needsAttention(.insufficientSpace),
+            ledger: .missing,
+            orderCount: nil,
+            issuesContent: .empty
+        ),
         ContentCase(
             mode: .notImported,
             ledger: makeLedger(isImportCompleted: false, issues: [issue]),
@@ -49,7 +61,7 @@ struct MigrationStatusFeatureTests {
         ),
         ContentCase(
             mode: .needsAttention(.sharedDatabaseUnreadable),
-            ledger: nil,
+            ledger: .unopenable,
             orderCount: .init(entity: .order, legacyCount: 121, sharedCount: nil),
             issuesContent: .unavailable
         ),
@@ -67,7 +79,7 @@ struct MigrationStatusFeatureTests {
     )
     func modeReceived_不在匯入中_更新模式並讀出內容(mode: MigrationMode) async {
         // Given
-        let report = MigrationReport(legacyRecordCounts: [.order: 120], ledger: nil)
+        let report = MigrationReport(legacyRecordCounts: [.order: 120], ledger: .missing)
         let store = TestStore(initialState: MigrationStatusFeature.State()) {
             MigrationStatusFeature()
         } withDependencies: {
@@ -138,8 +150,8 @@ struct MigrationStatusFeatureTests {
         // Given
         let (modes, continuation) = AsyncStream.makeStream(of: MigrationMode.self)
         let reports = LockIsolated([
-            MigrationReport(legacyRecordCounts: [.order: 120], ledger: nil),
-            MigrationReport(legacyRecordCounts: [.order: 121], ledger: nil),
+            MigrationReport(legacyRecordCounts: [.order: 120], ledger: .missing),
+            MigrationReport(legacyRecordCounts: [.order: 121], ledger: .missing),
         ])
         let store = TestStore(initialState: MigrationStatusFeature.State()) {
             MigrationStatusFeature()
@@ -161,7 +173,7 @@ struct MigrationStatusFeatureTests {
             $0.mode = .notImported
         }
         await store.receive(\.reportResponse) {
-            $0.report = MigrationReport(legacyRecordCounts: [.order: 120], ledger: nil)
+            $0.report = MigrationReport(legacyRecordCounts: [.order: 120], ledger: .missing)
         }
         continuation.yield(.importing)
         await store.receive(\.modeReceived) {
@@ -173,9 +185,51 @@ struct MigrationStatusFeatureTests {
             $0.mode = .imported
         }
         await store.receive(\.reportResponse) {
-            $0.report = MigrationReport(legacyRecordCounts: [.order: 121], ledger: nil)
+            $0.report = MigrationReport(legacyRecordCounts: [.order: 121], ledger: .missing)
         }
         continuation.finish()
+        await store.finish()
+    }
+
+    /// 驗證兩個視窗都在顯示時，關掉其中一個，另一個仍然收到之後的模式
+    @Test
+    func task_兩個視窗關掉其中一個_另一個繼續收到模式() async {
+        // Given
+        let streams = [
+            AsyncStream.makeStream(of: MigrationMode.self),
+            AsyncStream.makeStream(of: MigrationMode.self),
+        ]
+        let pendingModes = LockIsolated(streams.map(\.stream))
+        let report = MigrationReport(legacyRecordCounts: [.order: 120], ledger: .missing)
+        let store = TestStore(initialState: MigrationStatusFeature.State()) {
+            MigrationStatusFeature()
+        } withDependencies: {
+            $0.migrationService.modes = {
+                pendingModes.withValue {
+                    $0.removeFirst()
+                }
+            }
+            $0.migrationService.report = { report }
+        }
+        await store.send(.view(.task))
+        let secondWindow = await store.send(.view(.task))
+
+        // When
+        await secondWindow.cancel()
+
+        // Then
+        for stream in streams {
+            stream.continuation.yield(.imported)
+        }
+        await store.receive(\.modeReceived) {
+            $0.mode = .imported
+        }
+        await store.receive(\.reportResponse) {
+            $0.report = report
+        }
+        for stream in streams {
+            stream.continuation.finish()
+        }
         await store.finish()
     }
 
@@ -200,7 +254,7 @@ struct MigrationStatusFeatureTests {
         let assembly = device.makeAssembly()
         let service = assembly.makeService()
         await service.prepare()
-        let failuresBeforeRecheck = await service.report().ledger?.consecutiveImportFailures
+        let failuresBeforeRecheck = await service.report().ledger.status?.consecutiveImportFailures
         let store = makeStore(service: service)
 
         // When
@@ -210,7 +264,7 @@ struct MigrationStatusFeatureTests {
         await store.finish()
         await service.prepare()
         #expect(failuresBeforeRecheck == 3)
-        #expect(await service.report().ledger?.consecutiveImportFailures == 1)
+        #expect(await service.report().ledger.status?.consecutiveImportFailures == 1)
         #expect(device.summaries.count == 4)
         try await assembly.environment.close()
         try device.remove()
@@ -237,7 +291,7 @@ struct MigrationStatusFeatureTests {
         await store.finish()
         await service.prepare()
         #expect(device.summaries.map(\.outcome) == [.completed])
-        #expect(await service.report().ledger?.recordCounts[.order] == 1)
+        #expect(await service.report().ledger.status?.recordCounts[.order] == 1)
         try await assembly.environment.close()
         try device.remove()
     }
@@ -253,8 +307,8 @@ extension MigrationStatusFeatureTests {
         /// 引擎的模式
         let mode: MigrationMode
 
-        /// 共用資料庫記錄的遷移狀態
-        let ledger: SharedLedgerStatus?
+        /// 共用資料庫的讀取結果
+        let ledger: SharedLedgerAccess
 
         /// 預期的訂單筆數；筆數區段只顯示說明時為 `nil`
         let orderCount: MigrationStatusFeature.State.RecordCount?
@@ -273,19 +327,21 @@ private extension MigrationStatusFeatureTests {
     /// - Parameters:
     ///   - isImportCompleted: 匯入是否完成
     ///   - issues: 記錄過的問題
-    /// - Returns: 共用資料庫記錄的遷移狀態
+    /// - Returns: 讀得出狀態的讀取結果
     nonisolated static func makeLedger(
         isImportCompleted: Bool,
         issues: [MigrationIssue] = []
-    ) -> SharedLedgerStatus {
-        SharedLedgerStatus(
-            importCompletedAt: isImportCompleted ? EpochMilliseconds(1_000) : nil,
-            lastImportOutcome: nil,
-            consecutiveImportFailures: 0,
-            switchedAt: nil,
-            landedAt: nil,
-            recordCounts: [.order: 120],
-            issues: issues
+    ) -> SharedLedgerAccess {
+        .readable(
+            SharedLedgerStatus(
+                importCompletedAt: isImportCompleted ? EpochMilliseconds(1_000) : nil,
+                lastImportOutcome: nil,
+                consecutiveImportFailures: 0,
+                switchedAt: nil,
+                landedAt: nil,
+                recordCounts: [.order: 120],
+                issues: issues
+            )
         )
     }
 

@@ -91,8 +91,13 @@ private extension LegacyStoreImporter {
     /// - Returns: 不能開始匯入的原因，可以開始時為 `nil`
     func blockingReason() -> MigrationAttentionReason? {
         guard let storeFile else {
+#if DEBUG
             AppLogger.persistence.info("SwiftData 只在記憶體，略過冷備份")
             return nil
+#else
+            // 正式版的資料一定在檔案裡，沒有檔案可以備份時不匯入
+            return .backupFailed
+#endif
         }
         guard storeFile.hasSufficientSpace else {
             return .insufficientSpace

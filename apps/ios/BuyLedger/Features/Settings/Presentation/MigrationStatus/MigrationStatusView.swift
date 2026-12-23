@@ -88,7 +88,7 @@ private extension MigrationStatusView {
     @ViewBuilder
     var failureCountRow: some View {
         if store.mode == .notImported,
-           let failureCount = store.report?.ledger?.consecutiveImportFailures,
+           let failureCount = store.report?.ledger.status?.consecutiveImportFailures,
            failureCount > 0 {
             Text(
                 LocalizedStringResource(
@@ -194,7 +194,7 @@ private extension MigrationStatusView {
     /// 匯入完成的時間文字，沒有完成時為「—」
     var completionTimeText: String {
         OptionalPlaceholderFormatStyle(.fullTimestamp(timeZone: timeZone, locale: locale))
-            .format(store.report?.ledger?.importCompletedAt?.date)
+            .format(store.report?.ledger.status?.importCompletedAt?.date)
     }
 }
 

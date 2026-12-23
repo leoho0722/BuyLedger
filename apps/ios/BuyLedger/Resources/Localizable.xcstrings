@@ -8430,13 +8430,13 @@
               "one" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "The import failed %lld time. It will be tried again the next time the app opens."
+                  "value" : "The import failed %lld time. It will be tried again after you close the app completely and reopen it."
                 }
               },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "The import failed %lld times. It will be tried again the next time the app opens."
+                  "value" : "The import failed %lld times. It will be tried again after you close the app completely and reopen it."
                 }
               }
             }
@@ -8445,7 +8445,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "匯入失敗 %lld 次，下次開啟 App 時會再試。"
+            "value" : "匯入失敗 %lld 次。完全關閉 App 再重新開啟時會再試。"
           }
         }
       }

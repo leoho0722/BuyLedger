@@ -443,18 +443,20 @@ private extension MigrationStateStore {
         }
     }
 
-    /// 把狀態檔還原成原本的內容，讓檔案與記憶體一致
+    /// 把狀態檔還原成原本的內容，讓檔案與記憶體一致；還原的內容也可能存不進儲存裝置，只留下紀錄
     ///
     /// - Parameter original: 原本的檔案內容，原本沒有可用的檔案時為 `nil`
     func restoreStateFile(to original: Data?) {
         do {
             if let original {
                 try writeFile(original, stateFileURL)
+                try synchronize(stateFileURL)
             } else {
                 try FileManager.default.removeItem(at: stateFileURL)
             }
+            try synchronize(stateFileURL.deletingLastPathComponent())
         } catch {
-            AppLogger.persistence.error("狀態檔沒有還原：\(String(describing: error))")
+            AppLogger.persistence.error("狀態檔沒有完整還原：\(String(describing: error))")
         }
     }
 

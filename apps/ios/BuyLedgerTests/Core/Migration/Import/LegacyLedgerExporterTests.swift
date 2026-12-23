@@ -416,6 +416,10 @@ private extension LegacyLedgerExporterTests {
         _ code: LegacyLedgerFinding.Code
     ) -> (records: [any PersistentModel], reference: String)? {
         let customer = LedgerCustomer(name: "Amy", initials: "AM", tier: .regular)
+        /// 建立編號固定為 `A0001` 的訂單
+        ///
+        /// - Parameter items: 訂單的品項
+        /// - Returns: 還沒寫入資料庫的訂單
         func makeOrderRecord(items: [LedgerOrderItem] = []) -> OrderRecord {
             OrderRecord(
                 order: .fixture(

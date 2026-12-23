@@ -83,7 +83,7 @@ struct BLUITestHarnessMigrationTests {
         let report = await service.report()
         var modes = service.modes().makeAsyncIterator()
         #expect(await modes.next() == .imported)
-        #expect(report.ledger?.recordCounts[.order] == 1)
+        #expect(report.ledger.status?.recordCounts[.order] == 1)
         #expect(report.legacyRecordCounts?[.order] == 1)
         try await assembly.environment.close()
         try device.remove()

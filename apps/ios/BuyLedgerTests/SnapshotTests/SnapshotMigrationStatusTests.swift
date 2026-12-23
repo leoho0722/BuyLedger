@@ -105,7 +105,7 @@ extension SnapshotMigrationStatusTests {
         var state: MigrationStatusFeature.State {
             switch self {
             case .notImported:
-                makeState(mode: .notImported, ledger: nil)
+                makeState(mode: .notImported, ledger: .missing)
 
             case .importing:
                 MigrationStatusFeature.State(mode: .importing, report: nil)
@@ -113,52 +113,59 @@ extension SnapshotMigrationStatusTests {
             case .imported:
                 makeState(
                     mode: .imported,
-                    ledger: SharedLedgerStatus(
-                        importCompletedAt: EpochMilliseconds(MigrationTestDevice.launchTime),
-                        lastImportOutcome: .completed,
-                        consecutiveImportFailures: 0,
-                        switchedAt: nil,
-                        landedAt: nil,
-                        recordCounts: recordCounts,
-                        issues: []
+                    ledger: .readable(
+                        SharedLedgerStatus(
+                            importCompletedAt: EpochMilliseconds(MigrationTestDevice.launchTime),
+                            lastImportOutcome: .completed,
+                            consecutiveImportFailures: 0,
+                            switchedAt: nil,
+                            landedAt: nil,
+                            recordCounts: recordCounts,
+                            issues: []
+                        )
                     )
                 )
 
             case .needsAttention:
                 makeState(
                     mode: .needsAttention(.repeatedFailures),
-                    ledger: SharedLedgerStatus(
-                        importCompletedAt: nil,
-                        lastImportOutcome: .anomaliesFound,
-                        consecutiveImportFailures: 3,
-                        switchedAt: nil,
-                        landedAt: nil,
-                        recordCounts: recordCounts.mapValues { _ in 0 },
-                        issues: [
-                            MigrationIssue(
-                                code: "duplicateOrderID",
-                                entity: "order",
-                                reference: "A0001",
-                                detail: ""
-                            ),
-                            MigrationIssue(
-                                code: "migrationStateMissing",
-                                entity: "",
-                                reference: "",
-                                detail: ""
-                            ),
-                            MigrationIssue(
-                                code: "addedByNewerVersion",
-                                entity: "category",
-                                reference: "#3",
-                                detail: ""
-                            ),
-                        ]
+                    ledger: .readable(
+                        SharedLedgerStatus(
+                            importCompletedAt: nil,
+                            lastImportOutcome: .anomaliesFound,
+                            consecutiveImportFailures: 3,
+                            switchedAt: nil,
+                            landedAt: nil,
+                            recordCounts: recordCounts.mapValues { _ in 0 },
+                            issues: [
+                                MigrationIssue(
+                                    code: "duplicateOrderID",
+                                    entity: "order",
+                                    reference: "A0001",
+                                    detail: ""
+                                ),
+                                MigrationIssue(
+                                    code: "migrationStateMissing",
+                                    entity: "",
+                                    reference: "",
+                                    detail: ""
+                                ),
+                                MigrationIssue(
+                                    code: "addedByNewerVersion",
+                                    entity: "category",
+                                    reference: "#3",
+                                    detail: ""
+                                ),
+                            ]
+                        )
                     )
                 )
 
             case .unreadable:
-                makeState(mode: .needsAttention(.sharedDatabaseUnreadable), ledger: nil)
+                makeState(
+                    mode: .needsAttention(.sharedDatabaseUnreadable),
+                    ledger: .unopenable
+                )
             }
         }
 
@@ -182,11 +189,11 @@ extension SnapshotMigrationStatusTests {
         ///
         /// - Parameters:
         ///   - mode: 引擎的模式
-        ///   - ledger: 共用資料庫記錄的遷移狀態
+        ///   - ledger: 共用資料庫的讀取結果
         /// - Returns: 狀態頁的內容
         private func makeState(
             mode: MigrationMode,
-            ledger: SharedLedgerStatus?
+            ledger: SharedLedgerAccess
         ) -> MigrationStatusFeature.State {
             MigrationStatusFeature.State(
                 mode: mode,
