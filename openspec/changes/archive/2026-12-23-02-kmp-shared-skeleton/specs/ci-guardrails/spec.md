@@ -2,7 +2,7 @@
 
 ### Requirement: Shared module checks run in continuous integration
 
-Continuous integration SHALL run the Android host unit tests of every shared Gradle module on every push to `main` or `features/kmp-3.0.0` and on every pull request, and SHALL run the iOS simulator tests of the shared modules on every such push or pull request that changes files under `shared/`. A failure of the Android host tests SHALL NOT prevent the iOS simulator tests from running. Every job that builds the iOS app SHALL install the same pinned JDK major version that `shared/README.md` names, because the app build runs the shared Gradle build. These jobs SHALL NOT require any repository secret.
+Continuous integration SHALL run the Android host unit tests of every shared Gradle module on every push to `main`, on every push to `features/kmp-3.0.0` while that branch exists, and on every pull request, and SHALL run the iOS simulator tests of the shared modules on every such push or pull request that changes files under `shared/`. A failure of the Android host tests SHALL NOT prevent the iOS simulator tests from running. Every job that builds the iOS app SHALL install the same pinned JDK major version that `shared/README.md` names, because the app build runs the shared Gradle build. These jobs SHALL NOT require any repository secret.
 
 #### Scenario: A pull request changes shared code
 

@@ -8,7 +8,16 @@
 
 ### Requirement: Migration work flows through one feature branch and per-phase branches
 
-All work of the Kotlin Multiplatform migration SHALL land on the feature branch `features/kmp-3.0.0`, which is created from `main`. Each migration phase SHALL use one phase branch named `kmp/phase-<n>-<name>`, created from the current tip of the feature branch when the first change of that phase starts. Each completed change SHALL be merged from its phase branch into the feature branch through its own pull request, and the next change of the same phase SHALL continue on the same phase branch. The feature branch SHALL be merged into `main` only when 3.0.0 is released. Fixes made on `main` during the migration SHALL be merged into the feature branch before the next pull request of an active phase branch.
+All work of the Kotlin Multiplatform migration SHALL land on the feature branch `features/kmp-3.0.0`, which is created from `main`. Each migration phase SHALL use one phase branch named `kmp/phase-<n>-<name>`. Each completed change SHALL be merged into the feature branch through its own pull request, opened from the branch on which the change was implemented. The feature branch SHALL be merged into `main` only when 3.0.0 is released. Fixes made on `main` during the migration SHALL be merged into the feature branch before the next pull request of an active phase branch.
+
+The branch on which a change starts SHALL depend on the pull request of the previous change:
+
+- When that pull request has merged, the first change of a phase SHALL create its phase branch from the current tip of the feature branch, and a later change of the phase SHALL continue on the phase branch after merging the feature branch into it.
+- When that pull request is still open and its checks have passed, the next change SHALL NOT wait for the merge. It SHALL start on a branch created from the tip of the branch of that pull request: the phase branch of the new phase when the change opens a phase, and a branch named `<phase branch>-<two-digit change number>` otherwise. Its own pull request SHALL also target `features/kmp-3.0.0`, SHALL name the pull request that must merge first, and SHALL merge the feature branch again after that pull request has merged. The independent review of its diff SHALL compare against the tip of the branch from which it was created, so that the previous change is not reviewed twice.
+
+A phase branch SHALL be deleted after the last change of its phase has merged, and a branch named `<phase branch>-<two-digit change number>` SHALL be deleted after its own pull request has merged.
+
+A precondition that only requires an earlier change to be merged SHALL count as met while the pull request of that change is open, its checks have passed and its archive is part of that pull request. The entry gate of a phase, an installed build, an observation period and a confirmation by the user SHALL still be waited for.
 
 #### Scenario: A change of a phase is completed
 
@@ -32,6 +41,24 @@ All work of the Kotlin Multiplatform migration SHALL land on the feature branch 
 | 5 | kmp/phase-5-android |
 | 6 | kmp/phase-6-finalize |
 
+#### Scenario: The previous pull request is still open
+
+- **GIVEN** the pull request of `kmp/phase-0-baseline` is open and its checks have passed
+- **WHEN** the first change of Phase 1 is ready to start
+- **THEN** `kmp/phase-1-shared-foundation` is created from the tip of `kmp/phase-0-baseline`, and the later pull request of that change names the open pull request as the one to merge first
+
+#### Scenario: The next change of a phase starts while the previous one is open
+
+- **GIVEN** the pull request of `02-kmp-shared-skeleton` from `kmp/phase-1-shared-foundation` is open, its checks have passed and it contains the archive of the change
+- **WHEN** `03-swift-export-interop-spike`, whose first task requires `02-kmp-shared-skeleton` to be merged, is ready to start
+- **THEN** it starts on `kmp/phase-1-shared-foundation-03` created from the tip of `kmp/phase-1-shared-foundation`, its diff is reviewed against that tip, and the branch is deleted after its own pull request has merged
+
+#### Scenario: The next phase has an unmet entry gate
+
+- **GIVEN** the pull request of `13-finalize-ios-3-0-0` is open and its checks have passed
+- **WHEN** the Android foundation change is ready to start
+- **THEN** it waits, because the entry gate of Phase 5 requires that change to be merged
+
 #### Scenario: A fix is needed on main during the migration
 
 - **WHEN** a fix is merged into `main` while the migration is in progress
@@ -39,112 +66,54 @@ All work of the Kotlin Multiplatform migration SHALL land on the feature branch 
 
 
 <!-- @trace
-source: 01-kmp-migration-baseline
+source: 02-kmp-shared-skeleton
 updated: 2026-12-23
 code:
-  - CLAUDE.md
+  - .github/workflows/ci.yml
   - README.md
-  - apps/ios/BuyLedger/Core/Domain/CampaignSummary.swift
-  - apps/ios/BuyLedger/Core/Domain/CustomerTier.swift
-  - apps/ios/BuyLedger/Core/Domain/FeeRounding.swift
-  - apps/ios/BuyLedger/Core/Domain/FxRateSnapshot.swift
-  - apps/ios/BuyLedger/Core/Domain/LedgerOrder.swift
-  - apps/ios/BuyLedger/Core/Domain/LedgerReadOrder.swift
-  - apps/ios/BuyLedger/Core/Domain/LookupNameOrdering.swift
-  - apps/ios/BuyLedger/Core/Domain/OrderFeeEntry.swift
-  - apps/ios/BuyLedger/Core/Domain/OrderSummary.swift
-  - apps/ios/BuyLedger/Core/Extensions/Decimal+Extensions.swift
-  - apps/ios/BuyLedger/Core/Networking/ExchangeRate/ExchangeRateLatestResponse.swift
-  - apps/ios/BuyLedger/Features/Campaigns/Data/CampaignService.swift
-  - apps/ios/BuyLedger/Features/Campaigns/Presentation/CampaignWrites/CampaignWritesFeature.swift
-  - apps/ios/BuyLedger/Features/Customers/Presentation/Root/CustomerRow.swift
-  - apps/ios/BuyLedger/Features/Dashboard/Domain/DashboardStats.swift
-  - apps/ios/BuyLedger/Features/Dashboard/Presentation/Formatting/GoalProgressFormatStyle.swift
-  - apps/ios/BuyLedger/Features/Dashboard/Presentation/Root/Views/DashboardHeroCard.swift
-  - apps/ios/BuyLedger/Features/FX/Presentation/Root/FxFeature.swift
-  - apps/ios/BuyLedger/Features/Insights/Domain/CampaignProfitRank.swift
-  - apps/ios/BuyLedger/Features/Insights/Domain/InsightsStats.swift
-  - apps/ios/BuyLedger/Features/Lookups/Presentation/FeeItemEditForm/FeeItemEditFormFeature.swift
-  - apps/ios/BuyLedger/Features/Lookups/Presentation/OrderSourceEditForm/AcceptedPaymentMethodDraft.swift
-  - apps/ios/BuyLedger/Features/Lookups/Presentation/OrderSourceEditForm/OrderSourceEditFormFeature.swift
-  - apps/ios/BuyLedger/Features/Orders/Data/OrderService.swift
-  - apps/ios/BuyLedger/Features/Orders/Presentation/OrderList/Queries/OrderDateSection.swift
-  - apps/ios/BuyLedger/Features/Quote/Presentation/QuoteRate/QuoteRateFeature.swift
-  - apps/ios/BuyLedger/Features/Quote/Presentation/Root/QuoteFeature.swift
-  - apps/ios/BuyLedgerTests/Core/Currency/ExchangeRateServiceTests.swift
-  - apps/ios/BuyLedgerTests/Core/Domain/CampaignSummaryTests.swift
-  - apps/ios/BuyLedgerTests/Core/Domain/FxRateSnapshotTests.swift
-  - apps/ios/BuyLedgerTests/Core/Domain/LedgerOrderMergeTests.swift
-  - apps/ios/BuyLedgerTests/Core/Domain/OrderCalculationTests.swift
-  - apps/ios/BuyLedgerTests/Core/Domain/OrderFeeEntryAmountTests.swift
-  - apps/ios/BuyLedgerTests/Core/Persistence/SchemaMigrationTests.swift
-  - apps/ios/BuyLedgerTests/Features/Campaigns/CampaignServiceTests.swift
-  - apps/ios/BuyLedgerTests/Features/Campaigns/CampaignWritesFeatureSaveTests.swift
-  - apps/ios/BuyLedgerTests/Features/Customers/CustomerRowTests.swift
-  - apps/ios/BuyLedgerTests/Features/Customers/CustomersFeatureTests.swift
-  - apps/ios/BuyLedgerTests/Features/Dashboard/DashboardStatsComparisonTests.swift
-  - apps/ios/BuyLedgerTests/Features/Dashboard/DashboardStatsProgressTests.swift
-  - apps/ios/BuyLedgerTests/Features/Dashboard/GoalProgressFormatStyleTests.swift
-  - apps/ios/BuyLedgerTests/Features/FX/FxFeatureTests.swift
-  - apps/ios/BuyLedgerTests/Features/Insights/InsightsStatsBreakdownTests.swift
-  - apps/ios/BuyLedgerTests/Features/Insights/InsightsStatsTests.swift
-  - apps/ios/BuyLedgerTests/Features/Lookups/FeeItemEditFormFeatureTests.swift
-  - apps/ios/BuyLedgerTests/Features/Lookups/OrderSourceEditFormFeatureTests.swift
-  - apps/ios/BuyLedgerTests/Features/Lookups/OrderSourceManagementFeatureTests.swift
-  - apps/ios/BuyLedgerTests/Features/Orders/OrderDateSectionTests.swift
-  - apps/ios/BuyLedgerTests/Features/Orders/OrderServiceReadsTests.swift
-  - apps/ios/BuyLedgerTests/Features/Quote/QuoteFeaturePricingTests.swift
-  - apps/ios/BuyLedgerTests/Guards/LegacyStoreAuditScriptTests.swift
-  - apps/ios/BuyLedgerTests/Parity/CanonicalDecimal.swift
-  - apps/ios/BuyLedgerTests/Parity/CanonicalDecimalError.swift
-  - apps/ios/BuyLedgerTests/Parity/CanonicalDecimalTests.swift
-  - apps/ios/BuyLedgerTests/Parity/EpochMilliseconds.swift
-  - apps/ios/BuyLedgerTests/Parity/EpochMillisecondsTests.swift
-  - apps/ios/BuyLedgerTests/Parity/ExplicitNull.swift
-  - apps/ios/BuyLedgerTests/Parity/ParityCampaign.swift
-  - apps/ios/BuyLedgerTests/Parity/ParityCase.swift
-  - apps/ios/BuyLedgerTests/Parity/ParityDatedInput.swift
-  - apps/ios/BuyLedgerTests/Parity/ParityDatedInputProtocol.swift
-  - apps/ios/BuyLedgerTests/Parity/ParityFeeEntry.swift
-  - apps/ios/BuyLedgerTests/Parity/ParityFixture.swift
-  - apps/ios/BuyLedgerTests/Parity/ParityFixtureError.swift
-  - apps/ios/BuyLedgerTests/Parity/ParityFixtureLibrary.swift
-  - apps/ios/BuyLedgerTests/Parity/ParityFixtureLibraryTests.swift
-  - apps/ios/BuyLedgerTests/Parity/ParityFixtureTests.swift
-  - apps/ios/BuyLedgerTests/Parity/ParityInputRules.swift
-  - apps/ios/BuyLedgerTests/Parity/ParityInputRulesTests.swift
-  - apps/ios/BuyLedgerTests/Parity/ParityJSON.swift
-  - apps/ios/BuyLedgerTests/Parity/ParityJSONTests.swift
-  - apps/ios/BuyLedgerTests/Parity/ParityOrder.swift
-  - apps/ios/BuyLedgerTests/Parity/ParityOrderTests.swift
-  - apps/ios/BuyLedgerTests/Parity/ParitySubject.swift
-  - apps/ios/BuyLedgerTests/Parity/ParitySubjectProtocol.swift
-  - apps/ios/BuyLedgerTests/Parity/Subjects/CampaignAutoCloseParity.swift
-  - apps/ios/BuyLedgerTests/Parity/Subjects/CampaignSummaryParity.swift
-  - apps/ios/BuyLedgerTests/Parity/Subjects/CustomerRowsParity.swift
-  - apps/ios/BuyLedgerTests/Parity/Subjects/DashboardStatsParity.swift
-  - apps/ios/BuyLedgerTests/Parity/Subjects/DecimalArithmeticParity.swift
-  - apps/ios/BuyLedgerTests/Parity/Subjects/FeeEntryResolutionParity.swift
-  - apps/ios/BuyLedgerTests/Parity/Subjects/InsightsStatsParity.swift
-  - apps/ios/BuyLedgerTests/Parity/Subjects/OrderSummaryParity.swift
-  - apps/ios/BuyLedgerTests/Parity/Subjects/QuotePricingParity.swift
-  - apps/ios/BuyLedgerTests/Parity/Subjects/RevenueAttributionParity.swift
-  - apps/ios/BuyLedgerUITests/Tests/More/FeeItemEditUITests.swift
-  - apps/ios/CLAUDE.md
+  - apps/ios/BuyLedger.xcodeproj/project.xcproj
+  - apps/ios/BuyLedger/App/AppLaunchConfigurator.swift
+  - apps/ios/BuyLedger/App/BuyLedgerApp.swift
+  - apps/ios/BuyLedgerTests/SharedBridge/SharedBridgeTests.swift
   - apps/ios/README.md
-  - apps/ios/scripts/legacy-store-audit.sh
-  - apps/ios/scripts/upload-testflight.sh
-  - shared/fixtures/parity/README.md
-  - shared/fixtures/parity/campaign-auto-close.json
-  - shared/fixtures/parity/campaign-summary.json
-  - shared/fixtures/parity/customer-rows.json
-  - shared/fixtures/parity/dashboard-stats.json
-  - shared/fixtures/parity/decimal-arithmetic.json
-  - shared/fixtures/parity/fee-entry-resolution.json
-  - shared/fixtures/parity/insights-stats.json
-  - shared/fixtures/parity/order-summary.json
-  - shared/fixtures/parity/quote-pricing.json
-  - shared/fixtures/parity/revenue-attribution.json
+  - apps/ios/scripts/embed-kotlin-shared.sh
+  - shared/CLAUDE.md
+  - shared/README.md
+  - shared/bridge/api/BuyLedgerShared.swift-api.txt
+  - shared/bridge/build.gradle.kts
+  - shared/bridge/src/commonMain/kotlin/com/leoho/buyledger/shared/bridge/CoreModule.kt
+  - shared/bridge/src/commonMain/kotlin/com/leoho/buyledger/shared/bridge/SharedKoin.kt
+  - shared/bridge/src/commonMain/kotlin/com/leoho/buyledger/shared/bridge/SharedStartResult.kt
+  - shared/bridge/src/iosMain/kotlin/com/leoho/buyledger/shared/bridge/SharedEntryPoints.kt
+  - shared/bridge/src/iosMain/kotlin/com/leoho/buyledger/shared/bridge/SharedEnvironment.kt
+  - shared/build-logic/build.gradle.kts
+  - shared/build-logic/settings.gradle.kts
+  - shared/build-logic/src/main/kotlin/buyledger.shared-module.gradle.kts
+  - shared/build-logic/src/main/kotlin/com/leoho/buyledger/buildlogic/CheckModuleLayers.kt
+  - shared/build-logic/src/main/kotlin/com/leoho/buyledger/buildlogic/ModuleLayers.kt
+  - shared/build-logic/src/main/kotlin/com/leoho/buyledger/buildlogic/SwiftDeclarations.kt
+  - shared/build-logic/src/main/kotlin/com/leoho/buyledger/buildlogic/SwiftInterface.kt
+  - shared/build-logic/src/main/kotlin/com/leoho/buyledger/buildlogic/SwiftInterfaceTasks.kt
+  - shared/build.gradle.kts
+  - shared/core-model/build.gradle.kts
+  - shared/core-model/src/commonMain/kotlin/com/leoho/buyledger/shared/coremodel/CanonicalDecimal.kt
+  - shared/core-model/src/commonMain/kotlin/com/leoho/buyledger/shared/coremodel/IdGenerator.kt
+  - shared/gradle.properties
+  - shared/gradle/gradle-daemon-jvm.properties
+  - shared/gradle/libs.versions.toml
+  - shared/gradle/wrapper/gradle-wrapper.jar
+  - shared/gradle/wrapper/gradle-wrapper.properties
+  - shared/gradlew
+  - shared/gradlew.bat
+  - shared/settings.gradle.kts
+tests:
+  - shared/bridge/src/androidHostTest/kotlin/com/leoho/buyledger/shared/bridge/CoreModuleVerifyTest.kt
+  - shared/bridge/src/commonTest/kotlin/com/leoho/buyledger/shared/bridge/CoreModuleTest.kt
+  - shared/bridge/src/iosTest/kotlin/com/leoho/buyledger/shared/bridge/SharedEntryPointsTest.kt
+  - shared/build-logic/src/test/kotlin/com/leoho/buyledger/buildlogic/ModuleLayersTest.kt
+  - shared/build-logic/src/test/kotlin/com/leoho/buyledger/buildlogic/SwiftDeclarationsTest.kt
+  - shared/build-logic/src/test/kotlin/com/leoho/buyledger/buildlogic/SwiftInterfaceTest.kt
+  - shared/core-model/src/commonTest/kotlin/com/leoho/buyledger/shared/coremodel/CanonicalDecimalTest.kt
 -->
 
 ---
