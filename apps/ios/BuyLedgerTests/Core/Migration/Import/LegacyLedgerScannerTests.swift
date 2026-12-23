@@ -25,8 +25,6 @@ struct LegacyLedgerScannerTests {
     /// 41 位的整數，超出正規化十進位字串能表示的 38 位
     private let oversizedAmount = Decimal(sign: .plus, exponent: 40, significand: 1)
 
-    // MARK: - Tests
-
     /// 驗證沒有問題的帳本不會有任何發現，沒有填寫的名稱不算不存在
     @Test
     func findings_沒有問題的帳本_是空的() {

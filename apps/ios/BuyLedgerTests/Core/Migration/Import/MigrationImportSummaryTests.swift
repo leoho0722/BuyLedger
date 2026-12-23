@@ -13,8 +13,6 @@ import Testing
 /// `MigrationImportSummary` 的單元測試，內容取自真正執行的匯入
 struct MigrationImportSummaryTests {
 
-    // MARK: - Tests
-
     // spectra-scenario: telemetry-transparency / Reporting a completed import
     /// 驗證匯入完成的摘要只有規定的欄位，而且沒有客戶姓名與訂單編號
     ///

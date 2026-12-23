@@ -25,7 +25,7 @@ struct MigrationStateStoreEstablishTests {
     ]
 
     // spectra-scenario: legacy-store-import / The state file is missing after a switch
-    /// 驗證切換後沒有狀態檔時，推斷為以共用資料庫為主，並要求記錄遺失
+    /// 驗證切換後沒有狀態檔時，推斷為以共用資料庫為主
     ///
     /// - Throws: 暫存目錄建立或寫檔失敗時丟出錯誤
     @Test
@@ -36,7 +36,7 @@ struct MigrationStateStoreEstablishTests {
         let store = MigrationStateStoreTestSupport.makeStore(in: directory)
 
         // When
-        let isStateLost = try store.establish(
+        try store.establish(
             from: .readable(switchedAt: EpochMilliseconds(1_000), landedAt: nil)
         )
 
@@ -47,7 +47,6 @@ struct MigrationStateStoreEstablishTests {
             hasUnlandedSharedData: true,
             switchedAt: EpochMilliseconds(1_000)
         )
-        #expect(isStateLost)
         #expect(store.access == .established(expected))
     }
 
@@ -63,7 +62,7 @@ struct MigrationStateStoreEstablishTests {
         let store = MigrationStateStoreTestSupport.makeStore(in: directory)
 
         // When
-        let isStateLost = try store.establish(
+        try store.establish(
             from: .readable(
                 switchedAt: EpochMilliseconds(1_000),
                 landedAt: EpochMilliseconds(2_000)
@@ -78,7 +77,6 @@ struct MigrationStateStoreEstablishTests {
             switchedAt: EpochMilliseconds(1_000),
             landedAt: EpochMilliseconds(2_000)
         )
-        #expect(isStateLost)
         #expect(store.access == .established(expected))
     }
 
@@ -94,7 +92,7 @@ struct MigrationStateStoreEstablishTests {
         let store = MigrationStateStoreTestSupport.makeStore(in: directory)
 
         // When
-        _ = try store.establish(
+        try store.establish(
             from: .readable(
                 switchedAt: timeCase.switchedAt.map { EpochMilliseconds($0) },
                 landedAt: timeCase.landedAt.map { EpochMilliseconds($0) }
@@ -111,18 +109,18 @@ struct MigrationStateStoreEstablishTests {
     }
 
     // spectra-scenario: legacy-store-import / The state file is missing and the shared database cannot be opened
-    /// 驗證共用資料庫打不開時，推斷為以共用資料庫為主且不要求記錄遺失
+    /// 驗證共用資料庫打不開時，推斷為以共用資料庫為主
     ///
     /// - Throws: 暫存目錄建立或寫檔失敗時丟出錯誤
     @Test
-    func establish_共用資料庫打不開_以共用資料庫為主且不記錄遺失() throws {
+    func establish_共用資料庫打不開_以共用資料庫為主() throws {
         // Given
         let directory = try MigrationStateStoreTestSupport.makeDirectory()
         defer { MigrationStateStoreTestSupport.removeDirectory(directory) }
         let store = MigrationStateStoreTestSupport.makeStore(in: directory)
 
         // When
-        let isStateLost = try store.establish(from: .unreadable)
+        try store.establish(from: .unreadable)
 
         // Then
         let expected = MigrationState(
@@ -130,23 +128,22 @@ struct MigrationStateStoreEstablishTests {
             writerBuild: "200",
             hasUnlandedSharedData: true
         )
-        #expect(!isStateLost)
         #expect(store.access == .established(expected))
     }
 
     // spectra-scenario: legacy-store-import / A new device
-    /// 驗證沒有狀態檔也沒有共用資料庫時，推斷為以 SwiftData 為主且不要求記錄遺失
+    /// 驗證沒有狀態檔也沒有共用資料庫時，推斷為以 SwiftData 為主
     ///
     /// - Throws: 暫存目錄建立或寫檔失敗時丟出錯誤
     @Test
-    func establish_全新裝置_以SwiftData為主且不記錄遺失() throws {
+    func establish_全新裝置_以SwiftData為主() throws {
         // Given
         let directory = try MigrationStateStoreTestSupport.makeDirectory()
         defer { MigrationStateStoreTestSupport.removeDirectory(directory) }
         let store = MigrationStateStoreTestSupport.makeStore(in: directory)
 
         // When
-        let isStateLost = try store.establish(from: .missing)
+        try store.establish(from: .missing)
 
         // Then
         let expected = MigrationState(
@@ -154,7 +151,6 @@ struct MigrationStateStoreEstablishTests {
             writerBuild: "200",
             hasUnlandedSharedData: false
         )
-        #expect(!isStateLost)
         #expect(store.access == .established(expected))
     }
 
@@ -169,7 +165,7 @@ struct MigrationStateStoreEstablishTests {
         let store = MigrationStateStoreTestSupport.makeStore(in: directory)
 
         // When
-        _ = try store.establish(from: .unreadable)
+        try store.establish(from: .unreadable)
 
         // Then
         let reloaded = MigrationStateStoreTestSupport.makeStore(in: directory)
@@ -187,7 +183,7 @@ struct MigrationStateStoreEstablishTests {
         let store = MigrationStateStoreTestSupport.makeStore(in: directory)
 
         // When
-        _ = try store.establish(from: .missing)
+        try store.establish(from: .missing)
 
         // Then
         let object = try MigrationStateStoreTestSupport.readObject(
@@ -211,10 +207,9 @@ struct MigrationStateStoreEstablishTests {
         let store = MigrationStateStoreTestSupport.makeStore(in: directory)
 
         // When
-        let isStateLost = try store.establish(from: .unreadable)
+        try store.establish(from: .unreadable)
 
         // Then
-        #expect(!isStateLost)
         #expect(try Data(contentsOf: fileURL) == original)
     }
 
@@ -240,6 +235,31 @@ struct MigrationStateStoreEstablishTests {
         }
 
         #expect(store.access == .notEstablished)
+    }
+
+    /// 驗證狀態檔讀不到時不推斷也不改寫，避免把讀不到誤當成沒有
+    ///
+    /// - Throws: 暫存目錄建立失敗時丟出錯誤
+    @Test
+    func establish_狀態檔讀不到_丟出notEstablished() throws {
+        // Given
+        let directory = try MigrationStateStoreTestSupport.makeDirectory()
+        defer { MigrationStateStoreTestSupport.removeDirectory(directory) }
+        try MigrationStateStoreTestSupport.makeStateFileUnreadable(in: directory)
+        let store = MigrationStateStoreTestSupport.makeStore(in: directory)
+
+        // When
+        let error = #expect(throws: MigrationStateError.self) {
+            try store.establish(from: .missing)
+        }
+
+        // Then
+        guard case .notEstablished? = error else {
+            Issue.record("預期沒有可用的狀態檔，實際是 \(String(describing: error))")
+            return
+        }
+
+        #expect(store.access == .unreadable)
     }
 }
 

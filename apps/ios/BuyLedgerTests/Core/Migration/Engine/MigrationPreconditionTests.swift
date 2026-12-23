@@ -13,8 +13,6 @@ import Testing
 /// 匯入前提的單元測試，使用真正的共用資料庫、狀態檔與冷備份
 struct MigrationPreconditionTests {
 
-    // MARK: - Tests
-
     // spectra-scenario: legacy-store-import / The store failed to open
     /// 驗證 SwiftData 沒有正常開啟時，不讀 SwiftData、不匯入，也不建立共用資料庫與狀態檔
     ///
@@ -185,6 +183,34 @@ struct MigrationPreconditionTests {
                 atPath: device.locations.sharedDatabaseDirectory.path
             )
         )
+        try await launch.operations.terminate()
+        try device.remove()
+    }
+
+    // spectra-scenario: legacy-store-import / The state file exists but cannot be read
+    /// 驗證狀態檔讀不到時不匯入也不改寫，恢復後重新檢查才匯入
+    ///
+    /// - Throws: 建立裝置、讀寫狀態檔或刪除目錄失敗時丟出錯誤
+    @Test
+    func perform_狀態檔讀不到_恢復後重新檢查才匯入() async throws {
+        // Given
+        let device = try MigrationTestDevice(inserting: [MigrationTestDevice.makeOrderRecord()])
+        let directory = device.locations.rootDirectory
+        try MigrationStateStoreTestSupport.makeStateFileUnreadable(in: directory)
+        let launch = await device.launch(device.makeAssembly())
+
+        // When
+        let mode = await launch.operations.perform(.importLegacyStore)
+        try FileManager.default.removeItem(
+            at: MigrationStateStoreTestSupport.stateFileURL(in: directory)
+        )
+        let recheckedMode = await launch.operations.perform(.recheck)
+
+        // Then
+        #expect(launch.mode == .needsAttention(.stateFileUnavailable))
+        #expect(mode == .needsAttention(.stateFileUnavailable))
+        #expect(recheckedMode == .imported)
+        #expect(device.summaries.map(\.outcome) == [.completed])
         try await launch.operations.terminate()
         try device.remove()
     }

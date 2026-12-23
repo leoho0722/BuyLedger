@@ -22,11 +22,8 @@ struct MigrationAssembly {
     /// SwiftData 的資料庫
     let database: any BuyLedgerDatabaseProtocol
 
-    /// SwiftData 的資料庫是否正常開啟
-    let isLegacyStoreAvailable: Bool
-
-    /// SwiftData 的資料庫檔案，資料只在記憶體時為 `nil`
-    let storeURL: URL?
+    /// 匯入時讀取的 SwiftData 資料庫，不能使用時為 `nil`，這時不匯入
+    let legacyStore: LegacyStoreSource?
 
     /// 目前的 App 版本與組建版號
     let appVersion: String
@@ -84,14 +81,14 @@ extension MigrationAssembly {
         )
         let ledger = SharedLedger(environment: KotlinReference(environment))
         return MigrationOperations(
-            isLegacyStoreAvailable: isLegacyStoreAvailable,
+            isLegacyStoreAvailable: legacyStore != nil,
             stateStore: MigrationStateStore(
                 directory: locations.rootDirectory,
                 writerBuild: appVersion
             ),
             ledger: ledger,
             importer: LegacyStoreImporter(
-                storeFile: storeURL.map { makeStoreFile(at: $0) },
+                storeFile: legacyStoreURL.map { makeStoreFile(at: $0) },
                 exporter: LegacyLedgerExporter(
                     database: database,
                     makeUUID: makeUUID,
@@ -110,6 +107,14 @@ extension MigrationAssembly {
 // MARK: - Private Method
 
 private extension MigrationAssembly {
+
+    /// SwiftData 的資料庫檔案，不能使用或資料只在記憶體時為 `nil`
+    var legacyStoreURL: URL? {
+        guard case .file(let url) = legacyStore else {
+            return nil
+        }
+        return url
+    }
 
     /// 建立 SwiftData 資料庫檔案的檢查與備份方式
     ///

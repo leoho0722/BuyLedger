@@ -46,6 +46,9 @@ enum MigrationIssueKind: String, CaseIterable, Sendable {
     /// 匯入之後兩邊的內容不同
     case checksumMismatch
 
+    /// 匯入之後讀不回共用資料庫的內容，沒辦法比對
+    case checksumUnavailable
+
     /// 違反資料表的限制
     case constraintViolation
 
@@ -107,6 +110,9 @@ extension MigrationIssueKind {
 
         case .checksumMismatch:
             "settings.migration.label.checksumMismatch"
+
+        case .checksumUnavailable:
+            "settings.migration.label.checksumUnavailable"
 
         case .constraintViolation:
             "settings.migration.label.constraintViolation"

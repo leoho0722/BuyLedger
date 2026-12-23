@@ -16,7 +16,8 @@ struct LegacyImportOutcomeTests {
 
     /// 驗證共用模組的每一種結果都轉換成同名的結果
     ///
-    /// - Parameter outcome: 共用模組的結果
+    /// - Parameter name: 共用模組結果的名稱
+    /// - Throws: 名稱沒有對應的結果時丟出測試需求失敗
     @Test(arguments: SharedMigration.ImportOutcome.allCases.map(\.description))
     func initOutcome_共用模組的每一種結果_轉換成同名的結果(name: String) throws {
         // Given

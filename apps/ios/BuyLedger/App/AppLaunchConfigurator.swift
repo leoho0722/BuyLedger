@@ -30,16 +30,19 @@ extension AppLaunchConfigurator {
         return PersistenceContainer.bootstrap.status
     }
 
-    /// 啟動時使用的 SwiftData 資料庫檔案，資料只在記憶體時為 `nil`
+    /// 匯入時讀取的 SwiftData 資料庫，沒有正常開啟或找不到檔案時為 `nil`
     @MainActor
-    static var activeStoreURL: URL? {
+    static var legacyStoreSource: LegacyStoreSource? {
 #if DEBUG
         if let container = BLUITestHarness.modelContainer {
-            return storeURL(of: container)
+            return storeURL(of: container).map { .file($0) } ?? .inMemory
         }
 #endif
 
-        return storeURL(of: PersistenceContainer.bootstrap.container)
+        guard PersistenceContainer.bootstrap.status == .healthy else {
+            return nil
+        }
+        return storeURL(of: PersistenceContainer.bootstrap.container).map { .file($0) }
     }
 
     /// 資料遷移使用的檔案位置；UI 測試使用自己的目錄，不碰正式資料
@@ -107,8 +110,7 @@ extension AppLaunchConfigurator {
             environment: appSharedEnvironment(),
             locations: migrationFileLocations,
             database: database,
-            isLegacyStoreAvailable: activePersistenceStatus == .healthy,
-            storeURL: activeStoreURL,
+            legacyStore: legacyStoreSource,
             appVersion: Bundle.appVersion,
             now: { date.now },
             makeUUID: { uuid() },

@@ -12,7 +12,7 @@ import Testing
 
 @testable import BuyLedger
 
-/// `MigrationStatusView` 的快照測試，涵蓋四種狀態的淺色與深色外觀
+/// `MigrationStatusView` 的快照測試，涵蓋四種狀態與讀不到共用資料庫時的淺色與深色外觀
 @MainActor
 struct SnapshotMigrationStatusTests {
 
@@ -25,7 +25,7 @@ struct SnapshotMigrationStatusTests {
     ///   - example: 要拍攝的狀態
     ///   - style: 淺色或深色外觀
     @Test(arguments: Example.allCases, [UIUserInterfaceStyle.light, .dark])
-    func migrationStatusView_四種狀態_顯示對應內容(
+    func migrationStatusView_各種狀態_顯示對應內容(
         example: Example,
         style: UIUserInterfaceStyle
     ) {
@@ -96,6 +96,9 @@ extension SnapshotMigrationStatusTests {
         /// 連續失敗後需要處理，並列出問題
         case needsAttention
 
+        /// 讀不到共用資料庫，需要處理
+        case unreadable
+
         // MARK: - Computed Properties
 
         /// 狀態頁的內容
@@ -153,6 +156,9 @@ extension SnapshotMigrationStatusTests {
                         ]
                     )
                 )
+
+            case .unreadable:
+                makeState(mode: .needsAttention(.sharedDatabaseUnreadable), ledger: nil)
             }
         }
 

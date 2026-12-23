@@ -22,6 +22,72 @@ struct MigrationStatusFeature {
 
         /// 兩個資料庫的筆數與遷移紀錄，還沒讀出時為 `nil`
         var report: MigrationReport?
+
+        /// 筆數區段的內容；匯入沒有完成時共用資料庫的筆數不是結果，不列出來
+        var countsContent: SectionContent<RecordCount> {
+            guard let report else {
+                return .unavailable
+            }
+
+            let isImported = report.ledger?.importCompletedAt != nil
+            guard isImported || !isAwaitingImport else {
+                return .empty
+            }
+
+            return .items(
+                DatasetEntity.allCases.map { entity in
+                    RecordCount(
+                        entity: entity,
+                        legacyCount: report.legacyRecordCounts?[entity],
+                        sharedCount: isImported ? report.ledger?.recordCounts[entity] : nil
+                    )
+                }
+            )
+        }
+
+        /// 問題區段的內容；應該有共用資料庫卻讀不到遷移紀錄時，不能說成沒有問題
+        var issuesContent: SectionContent<MigrationIssue> {
+            guard let report else {
+                return .unavailable
+            }
+            guard let ledger = report.ledger else {
+                return isAwaitingImport ? .empty : .unavailable
+            }
+            return ledger.issues.isEmpty ? .empty : .items(ledger.issues)
+        }
+
+        /// 狀態頁一個區段的內容
+        enum SectionContent<Item: Equatable & Sendable>: Equatable, Sendable {
+
+            /// 還沒讀出或讀不到
+            case unavailable
+
+            /// 讀得到，但沒有可以列出的項目
+            case empty
+
+            /// 有可以列出的項目
+            ///
+            /// - Parameter items: 要列出的項目
+            case items([Item])
+        }
+
+        /// 一種紀錄在兩個資料庫的筆數
+        struct RecordCount: Equatable, Sendable {
+
+            /// 紀錄的種類
+            let entity: DatasetEntity
+
+            /// 現有資料的筆數，讀不出來時為 `nil`
+            let legacyCount: Int?
+
+            /// 共用資料庫的筆數，讀不出來或匯入沒有完成時為 `nil`
+            let sharedCount: Int?
+        }
+
+        /// 還沒匯入或正在匯入，這時沒有共用資料庫是正常的
+        private var isAwaitingImport: Bool {
+            mode == .notImported || mode == .importing
+        }
     }
 
     // MARK: - Action
@@ -76,9 +142,6 @@ extension MigrationStatusFeature {
     /// 狀態頁用來取代既有工作的取消識別
     private enum CancelID {
 
-        /// 接收引擎的模式
-        case modes
-
         /// 讀取筆數與遷移紀錄
         case report
     }
@@ -97,12 +160,12 @@ private extension MigrationStatusFeature {
     func core(state: inout State, action: Action) -> Effect<Action> {
         switch action {
         case .view(.task):
+            // 不取代前一次：iPad 兩個視窗都在顯示時，關掉其中一個不影響另一個
             return .run { [migrationService] send in
                 for await mode in migrationService.modes() {
                     await send(.modeReceived(mode))
                 }
             }
-            .cancellable(id: CancelID.modes, cancelInFlight: true)
 
         case .view(.recheckButtonTapped):
             return .run { [migrationService] _ in

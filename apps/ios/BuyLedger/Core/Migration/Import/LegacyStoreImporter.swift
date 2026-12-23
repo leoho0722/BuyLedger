@@ -13,7 +13,7 @@ struct LegacyStoreImporter: Sendable {
 
     // MARK: - Properties
 
-    /// SwiftData 的資料庫檔案；資料只在記憶體時為 `nil`，不檢查空間也不備份
+    /// SwiftData 的資料庫檔案；測試把資料只放在記憶體時為 `nil`，不檢查空間也不備份
     let storeFile: LegacyStoreFile?
 
     /// 讀出 SwiftData 並交給共用模組的方式

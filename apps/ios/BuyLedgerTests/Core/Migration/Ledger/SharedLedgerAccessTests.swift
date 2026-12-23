@@ -40,8 +40,6 @@ struct SharedLedgerAccessTests {
         AccessCase(access: .unreadable, isOpen: true, isBroken: true, markers: .unreadable),
     ]
 
-    // MARK: - Tests
-
     /// 驗證每一種開啟結果是否已開啟、是否不能使用，以及推斷主要來源用的紀錄
     ///
     /// - Parameter accessCase: 開啟結果與預期的判斷

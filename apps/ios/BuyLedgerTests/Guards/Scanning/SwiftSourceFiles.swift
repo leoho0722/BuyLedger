@@ -35,6 +35,24 @@ extension SwiftSourceFiles {
         return files
     }
 
+    /// 讀取根目錄下的 Swift 原始檔並去掉註解與字串
+    ///
+    /// - Parameter root: 掃描根目錄
+    /// - Returns: 以相對路徑為鍵的原始碼
+    /// - Throws: 目錄或原始檔讀取失敗時丟出錯誤
+    static func strippedSources(under root: URL) throws -> [String: String] {
+        var sources: [String: String] = [:]
+        for file in try swiftFiles(under: root) {
+            var mode = SwiftSourceStripping.StripMode.normal
+            sources[relativePath(of: file, under: root)] =
+                try String(contentsOf: file, encoding: .utf8)
+                    .components(separatedBy: "\n")
+                    .map { SwiftSourceStripping.stripCommentsAndStrings(from: $0, mode: &mode) }
+                    .joined(separator: "\n")
+        }
+        return sources
+    }
+
     /// 把檔案絕對路徑轉為相對於掃描根目錄的路徑
     ///
     /// - Parameters:

@@ -13,8 +13,13 @@ enum MigrationStateError: Error, Sendable {
     /// - Parameter version: 狀態檔的格式版本
     case newerSchema(version: Int)
 
-    /// 還沒有可用的狀態檔
+    /// 沒有可用的狀態檔
     case notEstablished
+
+    /// 狀態檔存在但讀不到
+    ///
+    /// - Parameter underlying: 讀取時原本拋出的錯誤
+    case readFailed(underlying: any Error & Sendable)
 
     /// 寫入檔案失敗
     ///

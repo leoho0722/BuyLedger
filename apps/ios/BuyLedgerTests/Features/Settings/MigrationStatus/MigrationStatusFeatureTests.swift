@@ -16,7 +16,44 @@ import Testing
 @MainActor
 struct MigrationStatusFeatureTests {
 
-    // MARK: - Tests
+    // MARK: - Properties
+
+    /// 一筆匯入記錄的問題
+    nonisolated private static let issue = MigrationIssue(
+        code: "duplicateOrderID",
+        entity: "order",
+        reference: "A0001",
+        detail: ""
+    )
+
+    /// 各種模式與共用資料庫紀錄的組合
+    nonisolated private static let contentCases: [ContentCase] = [
+        ContentCase(mode: .notImported, ledger: nil, orderCount: nil, issuesContent: .empty),
+        ContentCase(
+            mode: .notImported,
+            ledger: makeLedger(isImportCompleted: false, issues: [issue]),
+            orderCount: nil,
+            issuesContent: .items([issue])
+        ),
+        ContentCase(
+            mode: .imported,
+            ledger: makeLedger(isImportCompleted: true),
+            orderCount: .init(entity: .order, legacyCount: 121, sharedCount: 120),
+            issuesContent: .empty
+        ),
+        ContentCase(
+            mode: .needsAttention(.repeatedFailures),
+            ledger: makeLedger(isImportCompleted: false, issues: [issue]),
+            orderCount: .init(entity: .order, legacyCount: 121, sharedCount: nil),
+            issuesContent: .items([issue])
+        ),
+        ContentCase(
+            mode: .needsAttention(.sharedDatabaseUnreadable),
+            ledger: nil,
+            orderCount: .init(entity: .order, legacyCount: 121, sharedCount: nil),
+            issuesContent: .unavailable
+        ),
+    ]
 
     /// 驗證收到還沒匯入、匯入完成或需要處理時，更新模式並讀出最新的內容
     ///
@@ -46,6 +83,53 @@ struct MigrationStatusFeatureTests {
         await store.receive(\.reportResponse) {
             $0.report = report
         }
+    }
+
+    // spectra-scenario: migration-diagnostics / The shared database cannot be read
+    /// 驗證兩個區段分得出讀不到、還沒有內容與有內容，沒有完成的匯入不顯示共用資料庫的筆數
+    ///
+    /// - Parameter contentCase: 模式、共用資料庫的紀錄與預期的內容
+    @Test(arguments: MigrationStatusFeatureTests.contentCases)
+    func countsContent_各種模式與紀錄_分辨讀不到與沒有內容(contentCase: ContentCase) {
+        // Given
+        let state = MigrationStatusFeature.State(
+            mode: contentCase.mode,
+            report: MigrationReport(
+                legacyRecordCounts: [.order: 121],
+                ledger: contentCase.ledger
+            )
+        )
+
+        // When
+        let countsContent = state.countsContent
+
+        // Then
+        #expect(state.issuesContent == contentCase.issuesContent)
+        guard let orderCount = contentCase.orderCount else {
+            #expect(countsContent == .empty)
+            return
+        }
+        guard case .items(let counts) = countsContent else {
+            Issue.record("預期列出筆數，實際是 \(countsContent)")
+            return
+        }
+
+        #expect(counts.map(\.entity) == DatasetEntity.allCases)
+        #expect(counts.contains(orderCount))
+    }
+
+    /// 驗證還沒讀出內容時，兩個區段都是讀不到，不說成沒有問題
+    @Test
+    func issuesContent_還沒讀出內容_兩個區段都讀不到() {
+        // Given
+        let state = MigrationStatusFeature.State(mode: .importing, report: nil)
+
+        // When
+        let issuesContent = state.issuesContent
+
+        // Then
+        #expect(issuesContent == .unavailable)
+        #expect(state.countsContent == .unavailable)
     }
 
     /// 驗證畫面出現後依序收到每個模式，匯入期間保留原本的內容，結束後才重讀
@@ -105,12 +189,17 @@ struct MigrationStatusFeatureTests {
         let device = try MigrationTestDevice(
             inserting: [CategoryRecord(name: "Snacks"), CategoryRecord(name: "Snacks")]
         )
-        let assembly = device.makeAssembly()
-        let service = assembly.makeService()
-        for _ in 1...4 {
+        for _ in 1...3 {
+            let assembly = device.makeAssembly()
+            let service = assembly.makeService()
+            await service.prepare()
             service.send(.importLegacyStore)
             await service.prepare()
+            try await assembly.environment.close()
         }
+        let assembly = device.makeAssembly()
+        let service = assembly.makeService()
+        await service.prepare()
         let failuresBeforeRecheck = await service.report().ledger?.consecutiveImportFailures
         let store = makeStore(service: service)
 
@@ -154,9 +243,51 @@ struct MigrationStatusFeatureTests {
     }
 }
 
+// MARK: - Nested Types
+
+extension MigrationStatusFeatureTests {
+
+    /// 模式與共用資料庫的紀錄，以及兩個區段預期的內容
+    struct ContentCase: Sendable {
+
+        /// 引擎的模式
+        let mode: MigrationMode
+
+        /// 共用資料庫記錄的遷移狀態
+        let ledger: SharedLedgerStatus?
+
+        /// 預期的訂單筆數；筆數區段只顯示說明時為 `nil`
+        let orderCount: MigrationStatusFeature.State.RecordCount?
+
+        /// 預期的問題區段內容
+        let issuesContent: MigrationStatusFeature.State.SectionContent<MigrationIssue>
+    }
+}
+
 // MARK: - Private Method
 
 private extension MigrationStatusFeatureTests {
+
+    /// 組出訂單有 120 筆的共用資料庫紀錄
+    ///
+    /// - Parameters:
+    ///   - isImportCompleted: 匯入是否完成
+    ///   - issues: 記錄過的問題
+    /// - Returns: 共用資料庫記錄的遷移狀態
+    nonisolated static func makeLedger(
+        isImportCompleted: Bool,
+        issues: [MigrationIssue] = []
+    ) -> SharedLedgerStatus {
+        SharedLedgerStatus(
+            importCompletedAt: isImportCompleted ? EpochMilliseconds(1_000) : nil,
+            lastImportOutcome: nil,
+            consecutiveImportFailures: 0,
+            switchedAt: nil,
+            landedAt: nil,
+            recordCounts: [.order: 120],
+            issues: issues
+        )
+    }
 
     /// 建立使用指定遷移服務的狀態頁 store
     ///

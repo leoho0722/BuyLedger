@@ -12,7 +12,7 @@ import Synchronization
 @testable import BuyLedger
 
 /// 計算讀寫次數的資料庫，也可以在第一次讀取之後插入動作，或讓之後的讀取失敗
-final class LegacyDatabaseSpy: BuyLedgerDatabaseProtocol {
+final class LegacyDatabaseSpy: Sendable {
 
     // MARK: - Properties
 
@@ -79,8 +79,13 @@ extension LegacyDatabaseSpy {
 
 // MARK: - BuyLedgerDatabaseProtocol
 
-extension LegacyDatabaseSpy {
+extension LegacyDatabaseSpy: BuyLedgerDatabaseProtocol {
 
+    /// 計次後讀取；依設定讓第一次之後的讀取失敗，或在第一次讀取之後執行動作
+    ///
+    /// - Parameter body: 讀取的內容
+    /// - Returns: `body` 的回傳值
+    /// - Throws: `body` 丟出的錯誤，或依設定丟出的讀取失敗
     func read<Value: Sendable, Failure: Error>(
         _ body: @Sendable (ModelContext) throws(Failure) -> Value
     ) async throws(Failure) -> Value {
@@ -100,6 +105,11 @@ extension LegacyDatabaseSpy {
         return value
     }
 
+    /// 計次後寫入
+    ///
+    /// - Parameter body: 寫入的內容
+    /// - Returns: `body` 的回傳值
+    /// - Throws: `body` 丟出的錯誤或儲存失敗
     func write<Value: Sendable, Failure: StorageFailureWrapping>(
         _ body: @Sendable (ModelContext) throws(Failure) -> Value
     ) async throws(Failure) -> Value {
@@ -107,6 +117,10 @@ extension LegacyDatabaseSpy {
         return try await database.write(body)
     }
 
+    /// 計次後把資料庫移到隔離目錄
+    ///
+    /// - Returns: 隔離目錄，沒有移動時為 `nil`
+    /// - Throws: 移動失敗時丟出 `PersistenceRecoveryError`
     func quarantineStore() async throws(PersistenceRecoveryError) -> URL? {
         counts.withLock { $0.writes += 1 }
         return try await database.quarantineStore()

@@ -14,8 +14,6 @@ import Testing
 /// 移開共用資料庫的單元測試，使用真正的共用資料庫與狀態檔
 struct MigrationMoveAsideTests {
 
-    // MARK: - Tests
-
     // spectra-scenario: legacy-store-import / The move is interrupted between any two steps
     /// 驗證移開做到任何一步就中斷，下次啟動都在匯入之前做完，結果相同
     ///
@@ -124,13 +122,7 @@ struct MigrationMoveAsideTests {
         let device = try MigrationTestDevice(inserting: [MigrationTestDevice.makeOrderRecord()])
         let firstLaunch = await device.launch(device.makeAssembly())
         try await firstLaunch.operations.terminate()
-        let existingNames = (1...3).map { "BuyLedger-shared-retired-2026010\($0)T000000000Z" }
-        for name in existingNames {
-            try FileManager.default.createDirectory(
-                at: device.locations.rootDirectory.appending(path: name),
-                withIntermediateDirectories: false
-            )
-        }
+        let existingNames = try device.makeMovedAsideDirectories(count: 3)
         try device.damageSharedDatabase()
 
         // When
@@ -144,6 +136,39 @@ struct MigrationMoveAsideTests {
         #expect(automaticMode == .needsAttention(.tooManyMovedAsideCopies))
         #expect(namesBeforeRecheck == existingNames)
         #expect(recheckedMode == .imported)
+        #expect(try device.movedAsideDirectoryNames() == existingNames + [targetName])
+        try await launch.operations.terminate()
+        try device.remove()
+    }
+
+    // spectra-scenario: legacy-store-import / Re-check with an open but unreadable shared database
+    /// 驗證共用資料庫打得開卻讀不出狀態、又已經保留三份時，重新檢查只記下要移開，下次啟動移開並匯入
+    ///
+    /// - Throws: 建立裝置、讀寫檔案或刪除目錄失敗時丟出錯誤
+    @Test
+    func perform_已保留三份而讀不出狀態_重新檢查後下次啟動移開() async throws {
+        // Given
+        let device = try MigrationTestDevice(inserting: [MigrationTestDevice.makeOrderRecord()])
+        let firstLaunch = await device.launch(device.makeAssembly())
+        #expect(await firstLaunch.operations.perform(.importLegacyStore) == .imported)
+        try await firstLaunch.operations.terminate()
+        let existingNames = try device.makeMovedAsideDirectories(count: 3)
+        try device.makeSharedStatusUnreadable()
+        let blockedLaunch = await device.launch(device.makeAssembly())
+
+        // When
+        let recheckedMode = await blockedLaunch.operations.perform(.recheck)
+        let namesAfterRecheck = try device.movedAsideDirectoryNames()
+        try await blockedLaunch.operations.terminate()
+        let launch = await device.launch(device.makeAssembly())
+        let mode = await launch.operations.perform(.importLegacyStore)
+
+        // Then
+        #expect(blockedLaunch.mode == .needsAttention(.tooManyMovedAsideCopies))
+        #expect(recheckedMode == .needsAttention(.moveAsideUnfinished))
+        #expect(namesAfterRecheck == existingNames)
+        #expect(launch.mode == .notImported)
+        #expect(mode == .imported)
         #expect(try device.movedAsideDirectoryNames() == existingNames + [targetName])
         try await launch.operations.terminate()
         try device.remove()
@@ -178,7 +203,6 @@ struct MigrationMoveAsideTests {
         try device.remove()
     }
 
-    // spectra-scenario: legacy-store-import / The state file is missing after a switch
     /// 驗證共用資料庫已經存在而狀態檔不見時，記錄一筆狀態檔遺失並重新寫出狀態檔
     ///
     /// - Throws: 建立裝置、刪除狀態檔或刪除目錄失敗時丟出錯誤

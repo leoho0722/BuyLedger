@@ -49,18 +49,39 @@ enum LegacyImportOutcome: String, CaseIterable, Sendable {
     ///
     /// - Parameter outcome: 共用模組回報的結果
     init(_ outcome: SharedMigration.ImportOutcome) {
-        self = switch outcome {
-        case .COMPLETED: .completed
-        case .LEDGER_UNAVAILABLE: .ledgerUnavailable
-        case .CLEAR_REFUSED: .clearRefused
-        case .ANOMALIES_FOUND: .anomaliesFound
-        case .EXPORT_FAILED: .exportFailed
-        case .PHOTO_FAILED: .photoFailed
-        case .INVALID_VALUE: .invalidValue
-        case .CONSTRAINT_VIOLATION: .constraintViolation
-        case .WRITE_FAILED: .writeFailed
-        case .CHECKSUM_UNAVAILABLE: .checksumUnavailable
-        case .CHECKSUM_MISMATCH: .checksumMismatch
+        switch outcome {
+        case .COMPLETED:
+            self = .completed
+
+        case .LEDGER_UNAVAILABLE:
+            self = .ledgerUnavailable
+
+        case .CLEAR_REFUSED:
+            self = .clearRefused
+
+        case .ANOMALIES_FOUND:
+            self = .anomaliesFound
+
+        case .EXPORT_FAILED:
+            self = .exportFailed
+
+        case .PHOTO_FAILED:
+            self = .photoFailed
+
+        case .INVALID_VALUE:
+            self = .invalidValue
+
+        case .CONSTRAINT_VIOLATION:
+            self = .constraintViolation
+
+        case .WRITE_FAILED:
+            self = .writeFailed
+
+        case .CHECKSUM_UNAVAILABLE:
+            self = .checksumUnavailable
+
+        case .CHECKSUM_MISMATCH:
+            self = .checksumMismatch
         }
     }
 }

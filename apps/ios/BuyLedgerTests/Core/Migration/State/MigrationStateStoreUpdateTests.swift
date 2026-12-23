@@ -161,6 +161,113 @@ struct MigrationStateStoreUpdateTests {
         #expect(try Data(contentsOf: fileURL) == original)
     }
 
+    /// 驗證寫檔後沒辦法確實存到儲存裝置時丟出錯誤，檔案還原成原本的內容
+    ///
+    /// - Throws: 暫存目錄建立、寫檔或讀檔失敗時丟出錯誤
+    @Test
+    func recordSwitch_沒有確實存到儲存裝置_檔案與記憶體保持原狀() throws {
+        // Given
+        let directory = try MigrationStateStoreTestSupport.makeDirectory()
+        defer { MigrationStateStoreTestSupport.removeDirectory(directory) }
+        let fileURL = MigrationStateStoreTestSupport.stateFileURL(in: directory)
+        let original = Data(MigrationStateStoreTestSupport.swiftDataStateJSON.utf8)
+        try original.write(to: fileURL)
+        let store = MigrationStateStoreTestSupport.makeStoreWithFailingSynchronization(
+            in: directory
+        )
+        let originalAccess = store.access
+
+        // When
+        let error = #expect(throws: MigrationStateError.self) {
+            try store.recordSwitch(at: EpochMilliseconds(3_000))
+        }
+
+        // Then
+        guard case .writeFailed? = error else {
+            Issue.record("預期寫檔失敗，實際是 \(String(describing: error))")
+            return
+        }
+
+        #expect(store.access == originalAccess)
+        #expect(try Data(contentsOf: fileURL) == original)
+    }
+
+    /// 驗證原本沒有狀態檔、寫檔後又沒辦法確實存到儲存裝置時，不留下寫到一半的狀態檔
+    ///
+    /// - Throws: 暫存目錄建立失敗時丟出錯誤
+    @Test
+    func establish_沒有確實存到儲存裝置_不留下狀態檔() throws {
+        // Given
+        let directory = try MigrationStateStoreTestSupport.makeDirectory()
+        defer { MigrationStateStoreTestSupport.removeDirectory(directory) }
+        let store = MigrationStateStoreTestSupport.makeStoreWithFailingSynchronization(
+            in: directory
+        )
+
+        // When
+        #expect(throws: MigrationStateError.self) {
+            try store.establish(from: .missing)
+        }
+
+        // Then
+        #expect(store.access == .notEstablished)
+        #expect(
+            !FileManager.default.fileExists(
+                atPath: MigrationStateStoreTestSupport.stateFileURL(in: directory).path
+            )
+        )
+    }
+
+    /// 驗證每次開始匯入都累計一次，重新建立的儲存讀得回來
+    ///
+    /// - Throws: 暫存目錄建立或寫檔失敗時丟出錯誤
+    @Test
+    func recordImportStart_連續開始兩次_累計次數() throws {
+        // Given
+        let directory = try MigrationStateStoreTestSupport.makeDirectory()
+        defer { MigrationStateStoreTestSupport.removeDirectory(directory) }
+        try Data(MigrationStateStoreTestSupport.swiftDataStateJSON.utf8).write(
+            to: MigrationStateStoreTestSupport.stateFileURL(in: directory)
+        )
+        let store = MigrationStateStoreTestSupport.makeStore(in: directory)
+
+        // When
+        try store.recordImportStart()
+        try store.recordImportStart()
+
+        // Then
+        let expected = MigrationState(
+            primaryStore: .swiftData,
+            writerBuild: "200",
+            hasUnlandedSharedData: false,
+            unfinishedImportCount: 2
+        )
+        let reloaded = MigrationStateStoreTestSupport.makeStore(in: directory)
+        #expect(reloaded.access == .established(expected))
+    }
+
+    /// 驗證清除沒有結束的匯入次數後，狀態檔不再有這個欄位
+    ///
+    /// - Throws: 暫存目錄建立、寫檔或讀檔失敗時丟出錯誤
+    @Test
+    func clearUnfinishedImports_有沒結束的匯入_移除欄位() throws {
+        // Given
+        let directory = try MigrationStateStoreTestSupport.makeDirectory()
+        defer { MigrationStateStoreTestSupport.removeDirectory(directory) }
+        let fileURL = MigrationStateStoreTestSupport.stateFileURL(in: directory)
+        try Data(MigrationStateStoreTestSupport.swiftDataStateJSON.utf8).write(to: fileURL)
+        let store = MigrationStateStoreTestSupport.makeStore(in: directory)
+        try store.recordImportStart()
+
+        // When
+        try store.clearUnfinishedImports()
+
+        // Then
+        let object = try MigrationStateStoreTestSupport.readObject(at: fileURL)
+        #expect(object["unfinishedImportCount"] == nil)
+        #expect(object["primaryStore"] as? String == "swiftData")
+    }
+
     /// 驗證開始移開時一次記下目錄、寫回時間，並改回以 SwiftData 為主
     ///
     /// - Throws: 暫存目錄建立或寫檔失敗時丟出錯誤
@@ -274,6 +381,8 @@ struct MigrationStateStoreUpdateTests {
     /// - Throws: 暫存目錄建立失敗時丟出錯誤
     @Test(arguments: [
         WriteOperation.recordLaunch,
+        WriteOperation.recordImportStart,
+        WriteOperation.clearUnfinishedImports,
         WriteOperation.recordSwitch,
         WriteOperation.beginMoveAside,
         WriteOperation.finishMoveAside
@@ -345,6 +454,12 @@ extension MigrationStateStoreUpdateTests {
         /// 記錄以 SwiftData 為主啟動
         case recordLaunch
 
+        /// 計入一次還沒結束的匯入
+        case recordImportStart
+
+        /// 清除沒有結束的匯入次數
+        case clearUnfinishedImports
+
         /// 記錄切換
         case recordSwitch
 
@@ -367,10 +482,16 @@ extension MigrationStateStoreUpdateTests {
         func apply(to store: MigrationStateStore) throws(MigrationStateError) {
             switch self {
             case .establish:
-                _ = try store.establish(from: .missing)
+                try store.establish(from: .missing)
 
             case .recordLaunch:
                 try store.recordLaunchOnSwiftData()
+
+            case .recordImportStart:
+                try store.recordImportStart()
+
+            case .clearUnfinishedImports:
+                try store.clearUnfinishedImports()
 
             case .recordSwitch:
                 try store.recordSwitch(at: EpochMilliseconds(3_000))

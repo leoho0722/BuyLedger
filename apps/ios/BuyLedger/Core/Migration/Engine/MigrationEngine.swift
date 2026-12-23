@@ -53,6 +53,9 @@ extension MigrationEngine {
         /// 還沒開始執行的工作
         var pendingRequests: [MigrationRequest] = []
 
+        /// 是否已經排入過自動匯入，這次啟動不再排入第二次
+        var hasQueuedImport = false
+
         /// 是否已經有工作在依序執行佇列
         var isRunning = false
 
@@ -114,11 +117,20 @@ extension MigrationEngine {
 
     /// 排入一件工作後立刻返回，佇列裡已有同一種工作時不重複排入
     ///
+    /// `.importLegacyStore` 每次啟動只接受一次：多個視窗或解鎖後都會送出，重複執行會很快用完自動重試的次數
+    ///
     /// - Parameter request: 要執行的工作
     func send(_ request: MigrationRequest) {
         let shouldStart = lockedState.withLock { state -> Bool in
             guard !state.pendingRequests.contains(request) else {
                 return false
+            }
+            if request == .importLegacyStore {
+                guard !state.hasQueuedImport else {
+                    return false
+                }
+
+                state.hasQueuedImport = true
             }
 
             state.pendingRequests.append(request)

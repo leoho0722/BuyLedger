@@ -30,6 +30,11 @@ struct MigrationModeTests {
             expected: .needsAttention(.stateFileUnavailable)
         ),
         ModeCase(
+            stateAccess: .unreadable,
+            ledgerAccess: completedLedger,
+            expected: .needsAttention(.stateFileUnavailable)
+        ),
+        ModeCase(
             stateAccess: makeStateAccess(.shared, pendingMoveAsideDirectoryName: "moved"),
             ledgerAccess: completedLedger,
             expected: .needsAttention(.sharedStoreIsPrimary)
@@ -61,6 +66,26 @@ struct MigrationModeTests {
             expected: .notImported
         ),
         ModeCase(
+            stateAccess: makeStateAccess(.swiftData, unfinishedImportCount: 4),
+            ledgerAccess: .missing,
+            expected: .notImported
+        ),
+        ModeCase(
+            stateAccess: makeStateAccess(.swiftData, unfinishedImportCount: 5),
+            ledgerAccess: .missing,
+            expected: .needsAttention(.repeatedInterruptions)
+        ),
+        ModeCase(
+            stateAccess: makeStateAccess(.swiftData, unfinishedImportCount: 5),
+            ledgerAccess: makeLedgerAccess(consecutiveFailures: 3),
+            expected: .needsAttention(.repeatedFailures)
+        ),
+        ModeCase(
+            stateAccess: makeStateAccess(.swiftData, unfinishedImportCount: 5),
+            ledgerAccess: completedLedger,
+            expected: .imported
+        ),
+        ModeCase(
             stateAccess: makeStateAccess(.swiftData),
             ledgerAccess: .unopenable,
             movedAsideCopyCount: 3,
@@ -85,8 +110,6 @@ struct MigrationModeTests {
             expected: .needsAttention(.sharedDatabaseUnreadable)
         ),
     ]
-
-    // MARK: - Tests
 
     /// 驗證依固定的優先順序決定模式
     ///
@@ -138,17 +161,20 @@ private extension MigrationModeTests {
     /// - Parameters:
     ///   - primaryStore: 主要來源
     ///   - pendingMoveAsideDirectoryName: 進行中的移開目錄
+    ///   - unfinishedImportCount: 連續沒有結束的匯入次數
     /// - Returns: 狀態檔的讀取結果
     static func makeStateAccess(
         _ primaryStore: MigrationPrimaryStore,
-        pendingMoveAsideDirectoryName: String? = nil
+        pendingMoveAsideDirectoryName: String? = nil,
+        unfinishedImportCount: Int = 0
     ) -> MigrationStateStore.Access {
         .established(
             MigrationState(
                 primaryStore: primaryStore,
                 writerBuild: "200",
                 hasUnlandedSharedData: false,
-                pendingMoveAsideDirectoryName: pendingMoveAsideDirectoryName
+                pendingMoveAsideDirectoryName: pendingMoveAsideDirectoryName,
+                unfinishedImportCount: unfinishedImportCount
             )
         )
     }

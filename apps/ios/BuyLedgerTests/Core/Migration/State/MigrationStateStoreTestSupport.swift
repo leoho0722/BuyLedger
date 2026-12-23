@@ -80,6 +80,31 @@ extension MigrationStateStoreTestSupport {
         }
     }
 
+    /// 建立寫檔成功、但沒辦法確實存到儲存裝置的儲存
+    ///
+    /// - Parameter directory: 放狀態檔與序號檔的目錄
+    /// - Returns: 讀取過該目錄的儲存
+    static func makeStoreWithFailingSynchronization(in directory: URL) -> MigrationStateStore {
+        MigrationStateStore(
+            directory: directory,
+            writerBuild: "200",
+            synchronize: { _ in
+                throw WriteFailure()
+            }
+        )
+    }
+
+    /// 讓狀態檔存在但讀不到：在它的位置建立同名的目錄
+    ///
+    /// - Parameter directory: 放狀態檔的目錄
+    /// - Throws: 目錄建立失敗時丟出底層檔案錯誤
+    static func makeStateFileUnreadable(in directory: URL) throws {
+        try FileManager.default.createDirectory(
+            at: stateFileURL(in: directory),
+            withIntermediateDirectories: false
+        )
+    }
+
     /// 取得狀態檔的位置
     ///
     /// - Parameter directory: 放狀態檔的目錄

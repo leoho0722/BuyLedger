@@ -93,6 +93,27 @@ struct MigrationEngineTests {
         #expect(performed == [.recheck, .recheck])
     }
 
+    // spectra-scenario: legacy-store-import / A second window requests the import
+    /// 驗證同一次啟動重複要求匯入時只匯入一次，重新檢查不受限
+    @Test
+    func send_匯入結束後再要求匯入_不再執行() async {
+        // Given
+        let probe = MigrationEngineProbe()
+        let engine = probe.makeEngine()
+        await probe.open()
+        engine.send(.importLegacyStore)
+        await engine.waitUntilIdle()
+
+        // When
+        engine.send(.importLegacyStore)
+        engine.send(.recheck)
+        await engine.waitUntilIdle()
+
+        // Then
+        let performed = await probe.performedRequests
+        #expect(performed == [.importLegacyStore, .recheck])
+    }
+
     /// 驗證佇列清空後再送入的工作仍會執行
     @Test
     func send_佇列清空之後_繼續執行新的工作() async {

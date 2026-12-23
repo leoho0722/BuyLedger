@@ -27,6 +27,9 @@ struct MigrationState: Equatable, Sendable {
 
     /// 最近一次把資料寫回 SwiftData 的時間
     var landedAt: EpochMilliseconds?
+
+    /// 連續幾次匯入開始之後沒有結束，例如 App 在匯入中途被關閉
+    var unfinishedImportCount = 0
 }
 
 // MARK: - Nested Types
@@ -56,6 +59,9 @@ extension MigrationState {
 
         /// 寫回 SwiftData 的時間
         case landedAt
+
+        /// 連續沒有結束的匯入次數
+        case unfinishedImportCount
     }
 }
 
@@ -80,5 +86,9 @@ extension MigrationState: Decodable {
             .map { EpochMilliseconds($0) }
         landedAt = try container.decodeIfPresent(Int64.self, forKey: .landedAt)
             .map { EpochMilliseconds($0) }
+        unfinishedImportCount = try container.decodeIfPresent(
+            Int.self,
+            forKey: .unfinishedImportCount
+        ) ?? 0
     }
 }

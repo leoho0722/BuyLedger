@@ -51,7 +51,11 @@ final class MigrationColdBackupTests {
 
         // Then
         #expect(backup.lastPathComponent == "original-20231114T221320125Z")
-        #expect(try integrityCheckResults(at: backup.appending(path: "BuyLedger.store")) == ["ok"])
+        let integrityResults = try SQLiteTestDatabase.firstColumnValues(
+            of: "PRAGMA integrity_check",
+            at: backup.appending(path: "BuyLedger.store")
+        )
+        #expect(integrityResults == ["ok"])
         let values = try backup.resourceValues(forKeys: [.isExcludedFromBackupKey])
         #expect(values.isExcludedFromBackup == false)
         withExtendedLifetime(container) {}
@@ -348,7 +352,11 @@ final class MigrationColdBackupTests {
 
         // Then
         #expect(backup.lastPathComponent == "original-20231114T221320125Z")
-        #expect(try integrityCheckResults(at: backup.appending(path: "BuyLedger.store")) == ["ok"])
+        let integrityResults = try SQLiteTestDatabase.firstColumnValues(
+            of: "PRAGMA integrity_check",
+            at: backup.appending(path: "BuyLedger.store")
+        )
+        #expect(integrityResults == ["ok"])
         withExtendedLifetime(container) {}
     }
 
@@ -523,41 +531,6 @@ private extension MigrationColdBackupTests {
         return MigrationColdBackup(storeURL: storeURL, directory: backupsDirectory) {
             date
         }
-    }
-
-    /// 不經受測程式，直接用 SQLite 唯讀開啟備份並執行完整性檢查
-    ///
-    /// - Parameter url: 備份的資料庫檔案
-    /// - Returns: 檢查結果的每一列
-    /// - Throws: 開啟或查詢失敗時由 `#require` 丟出
-    func integrityCheckResults(at url: URL) throws -> [String] {
-        var database: OpaquePointer?
-        defer { sqlite3_close_v2(database) }
-        let openCode = sqlite3_open_v2(
-            url.path(percentEncoded: false),
-            &database,
-            SQLITE_OPEN_READONLY,
-            nil
-        )
-        try #require(openCode == SQLITE_OK)
-
-        var statement: OpaquePointer?
-        defer { sqlite3_finalize(statement) }
-        let prepareCode = sqlite3_prepare_v2(
-            database,
-            "PRAGMA integrity_check",
-            -1,
-            &statement,
-            nil
-        )
-        try #require(prepareCode == SQLITE_OK)
-
-        var results: [String] = []
-        while sqlite3_step(statement) == SQLITE_ROW {
-            let text: UnsafePointer<UInt8>? = sqlite3_column_text(statement, 0)
-            results.append(text.map { String(cString: $0) } ?? "")
-        }
-        return results
     }
 
     /// 列出目錄內的項目名稱，含隱藏項目

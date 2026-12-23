@@ -34,6 +34,10 @@ struct MigrationStateStoreReadTests {
         """
         {"schemaVersion": 1, "primaryStore": "swiftData", "everSharedPrimary": false,
         "landedAt": true}
+        """,
+        """
+        {"schemaVersion": 1, "primaryStore": "swiftData", "everSharedPrimary": false,
+        "unfinishedImportCount": "2"}
         """
     ]
 
@@ -84,7 +88,7 @@ struct MigrationStateStoreReadTests {
         let content = """
             {"schemaVersion": 1, "primaryStore": "swiftData", "writerBuild": "100",
             "everSharedPrimary": true, "pendingMoveAside": "moved", "switchedAt": 1000,
-            "landedAt": 2000}
+            "landedAt": 2000, "unfinishedImportCount": 2}
             """
         try Data(content.utf8).write(
             to: MigrationStateStoreTestSupport.stateFileURL(in: directory)
@@ -100,7 +104,8 @@ struct MigrationStateStoreReadTests {
             hasUnlandedSharedData: true,
             pendingMoveAsideDirectoryName: "moved",
             switchedAt: EpochMilliseconds(1_000),
-            landedAt: EpochMilliseconds(2_000)
+            landedAt: EpochMilliseconds(2_000),
+            unfinishedImportCount: 2
         )
         #expect(store.access == .established(expected))
     }
@@ -207,5 +212,73 @@ struct MigrationStateStoreReadTests {
 
         // Then
         #expect(store.access == .newerSchema(version: 2))
+    }
+
+    /// 驗證狀態檔存在但讀不到時，和沒有狀態檔分開回報
+    ///
+    /// - Throws: 暫存目錄建立失敗時丟出錯誤
+    @Test
+    func access_狀態檔讀不到_回報讀不到() throws {
+        // Given
+        let directory = try MigrationStateStoreTestSupport.makeDirectory()
+        defer { MigrationStateStoreTestSupport.removeDirectory(directory) }
+        try MigrationStateStoreTestSupport.makeStateFileUnreadable(in: directory)
+
+        // When
+        let store = MigrationStateStoreTestSupport.makeStore(in: directory)
+
+        // Then
+        #expect(store.access == .unreadable)
+    }
+
+    /// 驗證原本讀不到的狀態檔可以讀取之後，重新讀取得到內容
+    ///
+    /// - Throws: 暫存目錄建立、刪除或寫檔失敗時丟出錯誤
+    @Test
+    func reloadIfUnreadable_狀態檔可以讀取之後_讀出內容() throws {
+        // Given
+        let directory = try MigrationStateStoreTestSupport.makeDirectory()
+        defer { MigrationStateStoreTestSupport.removeDirectory(directory) }
+        let fileURL = MigrationStateStoreTestSupport.stateFileURL(in: directory)
+        try MigrationStateStoreTestSupport.makeStateFileUnreadable(in: directory)
+        let store = MigrationStateStoreTestSupport.makeStore(in: directory)
+        try FileManager.default.removeItem(at: fileURL)
+        try Data(MigrationStateStoreTestSupport.swiftDataStateJSON.utf8).write(to: fileURL)
+
+        // When
+        try store.reloadIfUnreadable()
+
+        // Then
+        let expected = MigrationState(
+            primaryStore: .swiftData,
+            writerBuild: "100",
+            hasUnlandedSharedData: false
+        )
+        #expect(store.access == .established(expected))
+    }
+
+    /// 驗證狀態檔仍然讀不到時丟出讀取失敗
+    ///
+    /// - Throws: 暫存目錄建立失敗時丟出錯誤
+    @Test
+    func reloadIfUnreadable_仍然讀不到_丟出readFailed() throws {
+        // Given
+        let directory = try MigrationStateStoreTestSupport.makeDirectory()
+        defer { MigrationStateStoreTestSupport.removeDirectory(directory) }
+        try MigrationStateStoreTestSupport.makeStateFileUnreadable(in: directory)
+        let store = MigrationStateStoreTestSupport.makeStore(in: directory)
+
+        // When
+        let error = #expect(throws: MigrationStateError.self) {
+            try store.reloadIfUnreadable()
+        }
+
+        // Then
+        guard case .readFailed? = error else {
+            Issue.record("預期讀取失敗，實際是 \(String(describing: error))")
+            return
+        }
+
+        #expect(store.access == .unreadable)
     }
 }

@@ -155,7 +155,7 @@ private extension MigrationColdBackup {
     /// - Returns: 正式的備份目錄
     /// - Throws: 任何一步失敗時丟出 `MigrationBackupError`，同名目錄已存在時丟 `.renameFailed`
     func writeBackup(withPrefix prefix: String) throws(MigrationBackupError) -> URL {
-        let timestamp = now().formatted(.migrationTimestamp)
+        let timestamp = now().formatted(.compactUTCTimestamp)
         let unfinished = directory.appending(
             path: unfinishedPrefix + timestamp,
             directoryHint: .isDirectory

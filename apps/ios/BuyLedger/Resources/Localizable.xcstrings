@@ -7958,6 +7958,22 @@
         }
       }
     },
+    "settings.migration.label.checksumUnavailable" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The shared database couldn't be read after the import"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "匯入後無法讀取共用資料庫"
+          }
+        }
+      }
+    },
     "settings.migration.label.completed" : {
       "localizations" : {
         "en" : {
@@ -8471,13 +8487,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Setting aside the shared database didn't finish. Check again."
+            "value" : "The shared database needs to be set aside first. Close the app completely, then open it again."
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "移開共用資料庫的動作沒有完成。請重新檢查。"
+            "value" : "共用資料庫需要先移開。請完全關閉 App 再重新開啟。"
           }
         }
       }
@@ -8562,6 +8578,22 @@
         }
       }
     },
+    "settings.migration.message.repeatedInterruptions" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The import was interrupted several times before it finished, so automatic retries have stopped. Check again, and keep the app open until it finishes."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "匯入多次還沒完成就中斷，已停止自動嘗試。請重新檢查，並讓 App 保持開啟直到完成。"
+          }
+        }
+      }
+    },
     "settings.migration.message.sharedDatabaseUnreadable" : {
       "localizations" : {
         "en" : {
@@ -8599,13 +8631,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The migration record file can't be written. Make sure there is enough storage space, then check again."
+            "value" : "The migration record file can't be read or written. Make sure there is enough storage space, then check again."
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "無法寫入遷移紀錄檔。請確認儲存空間足夠，再重新檢查。"
+            "value" : "無法讀取或寫入遷移紀錄檔。請確認儲存空間足夠，再重新檢查。"
           }
         }
       }

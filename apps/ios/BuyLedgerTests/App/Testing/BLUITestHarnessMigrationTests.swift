@@ -17,8 +17,6 @@ import Testing
 @MainActor
 struct BLUITestHarnessMigrationTests {
 
-    // MARK: - Tests
-
     // spectra-scenario: ui-test-launch-harness / A default UI test launch does not import
     /// 驗證預設的 UI 測試啟動擋下匯入，其他工作照常交給引擎
     @Test

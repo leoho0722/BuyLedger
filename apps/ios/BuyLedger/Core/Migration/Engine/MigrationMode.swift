@@ -29,6 +29,9 @@ enum MigrationMode: Equatable, Sendable {
     /// 匯入連續失敗達到這個次數後不再自動嘗試
     static let maximumConsecutiveFailures = 3
 
+    /// 連續這麼多次匯入沒有結束後不再自動嘗試；使用者自己關閉 App 也會算一次，因此比連續失敗寬鬆
+    static let maximumUnfinishedImports = 5
+
     /// 移開保留的共用資料庫達到這個數量後不再自動移開
     static let maximumMovedAsideCopies = 3
 
@@ -49,7 +52,7 @@ enum MigrationMode: Equatable, Sendable {
         case .newerSchema:
             self = .needsAttention(.newerStateFile)
 
-        case .notEstablished:
+        case .notEstablished, .unreadable:
             self = .needsAttention(.stateFileUnavailable)
 
         case .established(let state) where state.primaryStore == .shared:
@@ -58,8 +61,12 @@ enum MigrationMode: Equatable, Sendable {
         case .established(let state) where state.pendingMoveAsideDirectoryName != nil:
             self = .needsAttention(.moveAsideUnfinished)
 
-        case .established:
+        case .established(let state):
             self.init(ledgerAccess: ledgerAccess, movedAsideCopyCount: movedAsideCopyCount)
+            if self == .notImported,
+               state.unfinishedImportCount >= Self.maximumUnfinishedImports {
+                self = .needsAttention(.repeatedInterruptions)
+            }
         }
     }
 
@@ -91,8 +98,11 @@ enum MigrationMode: Equatable, Sendable {
             self = .needsAttention(.sharedDatabaseUnreadable)
         }
     }
+}
 
-    // MARK: - Computed Properties
+// MARK: - Computed Properties
+
+extension MigrationMode {
 
     /// 狀態頁顯示的模式名稱
     var title: LocalizedStringResource {

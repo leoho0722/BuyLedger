@@ -1,0 +1,50 @@
+//
+//  SQLiteTestDatabase.swift
+//  BuyLedgerTests
+//
+//  Created by Leo Ho on 2026/12/24.
+//
+
+import Foundation
+import SQLite3
+import Testing
+
+/// 不經受測程式，直接用 SQLite 讀寫測試的資料庫檔案
+enum SQLiteTestDatabase {
+
+    // MARK: - Internal Method
+
+    /// 執行一個指令並讀出第一欄
+    ///
+    /// - Parameters:
+    ///   - statement: 要執行的 SQL 指令
+    ///   - url: 資料庫檔案
+    ///   - flags: 開啟的方式，預設唯讀
+    /// - Returns: 每一列第一欄的文字，不是查詢時是空的
+    /// - Throws: 開啟或執行失敗時由 `#require` 丟出
+    static func firstColumnValues(
+        of statement: String,
+        at url: URL,
+        flags: Int32 = SQLITE_OPEN_READONLY
+    ) throws -> [String] {
+        var database: OpaquePointer?
+        defer { sqlite3_close_v2(database) }
+        let openCode = sqlite3_open_v2(url.path(percentEncoded: false), &database, flags, nil)
+        try #require(openCode == SQLITE_OK)
+
+        var pointer: OpaquePointer?
+        defer { sqlite3_finalize(pointer) }
+        let prepareCode = sqlite3_prepare_v2(database, statement, -1, &pointer, nil)
+        try #require(prepareCode == SQLITE_OK)
+
+        var values: [String] = []
+        var stepCode = sqlite3_step(pointer)
+        while stepCode == SQLITE_ROW {
+            let text: UnsafePointer<UInt8>? = sqlite3_column_text(pointer, 0)
+            values.append(text.map { String(cString: $0) } ?? "")
+            stepCode = sqlite3_step(pointer)
+        }
+        try #require(stepCode == SQLITE_DONE)
+        return values
+    }
+}

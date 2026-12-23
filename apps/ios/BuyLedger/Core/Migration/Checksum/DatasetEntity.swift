@@ -33,8 +33,11 @@ enum DatasetEntity: String, CaseIterable, Sendable {
 
     /// 訂單
     case order
+}
 
-    // MARK: - Computed Properties
+// MARK: - Computed Properties
+
+extension DatasetEntity {
 
     /// 狀態頁顯示的紀錄種類名稱
     var title: LocalizedStringResource {

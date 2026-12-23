@@ -13,8 +13,6 @@ import Testing
 /// `LegacyStoreFile` 空間檢查的單元測試
 struct LegacyStoreFileTests {
 
-    // MARK: - Tests
-
     // spectra-scenario: legacy-store-import / Not enough free space
     /// 驗證剩餘空間至少要有資料庫檔案與 `-wal` 合計的兩倍，讀不到剩餘空間時視為不足
     ///

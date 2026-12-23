@@ -15,8 +15,6 @@ import Testing
 /// `MigrationAssembly` 組裝出的服務的單元測試
 struct MigrationAssemblyTests {
 
-    // MARK: - Tests
-
     /// 驗證服務依序發布還沒匯入、匯入中與匯入完成，狀態頁的內容是兩邊相同的筆數
     ///
     /// - Throws: 建立裝置、關閉共用資料庫或刪除目錄失敗時丟出錯誤
@@ -105,8 +103,7 @@ struct MigrationAssemblyTests {
             environment: environment,
             locations: directory.locations,
             database: BuyLedgerDatabase(modelContainer: container, storeLocation: .inMemory),
-            isLegacyStoreAvailable: true,
-            storeURL: nil,
+            legacyStore: .inMemory,
             appVersion: "2.7.0 (1)",
             now: { MigrationTestDevice.launchTime },
             makeUUID: { UUID(0) },

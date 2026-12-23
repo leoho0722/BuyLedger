@@ -123,46 +123,56 @@ private extension MigrationStatusView {
         }
     }
 
-    /// 每一種紀錄在兩個資料庫的筆數，還沒匯入時顯示說明
+    /// 每一種紀錄在兩個資料庫的筆數，還沒匯入時顯示說明，讀不到時顯示「—」
     var countsSection: some View {
         Section("settings.migration.label.recordCounts") {
-            if let report = store.report, let ledger = report.ledger {
-                ForEach(DatasetEntity.allCases, id: \.self) {
+            switch store.countsContent {
+            case .unavailable:
+                placeholderText(unavailableText)
+
+            case .empty:
+                placeholderText(Text("settings.migration.message.noCounts"))
+
+            case .items(let counts):
+                ForEach(counts, id: \.entity) { count in
                     MigrationCountRow(
-                        entity: $0,
-                        legacyCount: report.legacyRecordCounts?[$0],
-                        sharedCount: ledger.recordCounts[$0]
+                        entity: count.entity,
+                        legacyCount: count.legacyCount,
+                        sharedCount: count.sharedCount
                     )
                     .accessibilityIdentifier(
-                        BLAccessibilityID.MigrationStatus.countRow($0.rawValue)
+                        BLAccessibilityID.MigrationStatus.countRow(count.entity.rawValue)
                     )
                 }
-            } else {
-                emptyText("settings.migration.message.noCounts")
             }
         }
     }
 
-    /// 記錄過的問題，沒有時顯示說明
+    /// 記錄過的問題，沒有時顯示說明，讀不到時顯示「—」
     var issuesSection: some View {
         Section("settings.migration.label.issues") {
-            if let issues = store.report?.ledger?.issues, !issues.isEmpty {
+            switch store.issuesContent {
+            case .unavailable:
+                placeholderText(unavailableText)
+
+            case .empty:
+                placeholderText(Text("settings.migration.message.noIssues"))
+
+            case .items(let issues):
                 // 問題只會往後增加，也可能有內容相同的，以順序識別
                 ForEach(Array(issues.enumerated()), id: \.offset) { _, issue in
                     MigrationIssueRow(issue: issue)
                 }
-            } else {
-                emptyText("settings.migration.message.noIssues")
             }
         }
     }
 
-    /// 區段沒有內容時的說明文字
+    /// 區段沒有可以列出的項目時的文字
     ///
-    /// - Parameter message: 要顯示的說明
-    /// - Returns: 次要色的說明文字
-    func emptyText(_ message: LocalizedStringResource) -> some View {
-        Text(message)
+    /// - Parameter text: 要顯示的文字
+    /// - Returns: 次要色的文字
+    func placeholderText(_ text: Text) -> some View {
+        text
             .foregroundStyle(.blSecondaryLabel)
     }
 }
@@ -173,7 +183,12 @@ private extension MigrationStatusView {
 
     /// 目前模式的朗讀文字，還沒收到時為「—」
     var modeText: Text {
-        store.mode.map { Text($0.title) } ?? Text(verbatim: "—")
+        store.mode.map { Text($0.title) } ?? unavailableText
+    }
+
+    /// 讀不到內容時的文字
+    var unavailableText: Text {
+        Text(verbatim: "—")
     }
 
     /// 匯入完成的時間文字，沒有完成時為「—」

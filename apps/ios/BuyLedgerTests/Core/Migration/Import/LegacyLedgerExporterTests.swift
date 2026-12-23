@@ -18,8 +18,6 @@ import Testing
 /// `LegacyLedgerExporter` 的單元測試，以真正的共用資料庫匯入
 struct LegacyLedgerExporterTests {
 
-    // MARK: - Tests
-
     // spectra-scenario: legacy-store-import / The store is unchanged by an import
     // spectra-scenario: legacy-store-import / Photos cross as file paths
     // spectra-scenario: legacy-store-import / A successful import
@@ -68,19 +66,23 @@ struct LegacyLedgerExporterTests {
     }
 
     // spectra-scenario: legacy-store-import / The user edits an order during the import
-    /// 驗證讀出帳本之後才新增的訂單不在這次匯入內，匯入仍然完成
+    /// 驗證讀出帳本之後才修改與新增的訂單不在這次匯入內，匯入仍然完成，修改留在 SwiftData
     ///
     /// - Throws: 建立資料、使用共用資料庫或刪除目錄失敗時丟出錯誤
     @Test
-    func run_讀出帳本之後新增訂單_只匯入讀出的內容() async throws {
+    func run_讀出帳本之後修改訂單_只匯入讀出的內容() async throws {
         // Given
         let container = try makeContainer(
             inserting: [OrderRecord(order: .fixture(id: "A0001", notes: "before"))]
         )
+        let checksumBeforeImport = try checksum(of: container)
         let database = LegacyDatabaseSpy(makeDatabase(container)) {
             let context = ModelContext(container)
             context.insert(OrderRecord(order: .fixture(id: "A0002")))
             do {
+                try context.fetch(FetchDescriptor<OrderRecord>())
+                    .filter { $0.id == "A0001" }
+                    .forEach { $0.notes = "after" }
                 try context.save()
             } catch {
                 Issue.record(error)
@@ -98,7 +100,15 @@ struct LegacyLedgerExporterTests {
         let status = try #require(try await environment.migrationLedger().status())
         #expect(result.outcome == .completed)
         #expect(status.recordCounts.orders == 1)
+        #expect(try storedValues("SELECT notes FROM LedgerOrder", in: directory) == ["before"])
+        #expect(
+            try storedValues(
+                "SELECT value FROM MigrationMeta WHERE key = 'importSourceChecksum'",
+                in: directory
+            ) == [checksumBeforeImport]
+        )
         #expect(try orderIDs(in: container) == ["A0001", "A0002"])
+        #expect(try orderNotes("A0001", in: container) == "after")
         try await environment.close()
         try directory.remove()
     }
@@ -474,6 +484,37 @@ private extension LegacyLedgerExporterTests {
     /// - Throws: 讀取失敗時丟出錯誤
     func orderIDs(in container: ModelContainer) throws -> [String] {
         try BuyLedgerDatabaseTestSupport.orderIDs(in: ModelContext(container)).sorted()
+    }
+
+    /// 讀出 SwiftData 一筆訂單的備註
+    ///
+    /// - Parameters:
+    ///   - id: 訂單編號
+    ///   - container: SwiftData 的容器
+    /// - Returns: 備註，沒有這筆訂單時為 `nil`
+    /// - Throws: 讀取失敗時丟出錯誤
+    func orderNotes(_ id: String, in container: ModelContainer) throws -> String? {
+        try ModelContext(container).fetch(FetchDescriptor<OrderRecord>())
+            .first { $0.id == id }?
+            .notes
+    }
+
+    /// 直接查詢共用資料庫的檔案
+    ///
+    /// - Parameters:
+    ///   - statement: 只取第一欄的查詢
+    ///   - directory: 測試的暫存目錄
+    /// - Returns: 每一列第一欄的文字
+    /// - Throws: 開啟資料庫或查詢失敗時丟出錯誤
+    func storedValues(
+        _ statement: String,
+        in directory: TemporaryLedgerDirectory
+    ) throws -> [String] {
+        try SQLiteTestDatabase.firstColumnValues(
+            of: statement,
+            at: directory.locations.sharedDatabaseDirectory
+                .appending(path: "BuyLedger-shared.db")
+        )
     }
 
     /// 共用資料庫裡每一種紀錄的筆數

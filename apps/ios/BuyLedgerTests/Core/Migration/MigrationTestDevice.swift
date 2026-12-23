@@ -8,6 +8,7 @@
 import BuyLedgerShared
 import ComposableArchitecture
 import Foundation
+import SQLite3
 import SwiftData
 
 @testable import BuyLedger
@@ -32,8 +33,8 @@ struct MigrationTestDevice {
     /// 放全部檔案的暫存目錄
     private let directory: TemporaryLedgerDirectory
 
-    /// SwiftData 的資料庫檔案，資料只在記憶體時為 `nil`
-    private let storeURL: URL?
+    /// SwiftData 的資料庫放在哪裡
+    private let legacyStore: LegacyStoreSource
 
     // MARK: - Init
 
@@ -47,7 +48,7 @@ struct MigrationTestDevice {
         directory = try TemporaryLedgerDirectory()
         locations = directory.locations
         let url = directory.locations.rootDirectory.appending(path: "BuyLedger.store")
-        storeURL = isStoredInMemoryOnly ? nil : url
+        legacyStore = isStoredInMemoryOnly ? .inMemory : .file(url)
         container = try TestContainerCreationLock.withLock { () throws(PersistenceError) in
             isStoredInMemoryOnly
                 ? PersistenceContainer.makeInMemory(for: .testing)
@@ -133,8 +134,7 @@ extension MigrationTestDevice {
             ),
             locations: locations,
             database: database ?? makeDatabase(),
-            isLegacyStoreAvailable: isLegacyStoreAvailable,
-            storeURL: storeURL,
+            legacyStore: isLegacyStoreAvailable ? legacyStore : nil,
             appVersion: "2.7.0 (1)",
             now: { time },
             makeUUID: { uuid() },
@@ -220,6 +220,39 @@ extension MigrationTestDevice {
             withIntermediateDirectories: true
         )
         try Data(repeating: 0x5A, count: 8_192).write(to: sharedDatabaseURL)
+    }
+
+    /// 讓共用資料庫打得開，但讀不出遷移狀態
+    ///
+    /// - Throws: 開啟資料庫或寫入失敗時丟出錯誤
+    func makeSharedStatusUnreadable() throws {
+        let statement = """
+            INSERT OR REPLACE INTO MigrationMeta(key, value)
+            VALUES ('importCompletedAt', 'unknown')
+            """
+        _ = try SQLiteTestDatabase.firstColumnValues(
+            of: statement,
+            at: sharedDatabaseURL,
+            flags: SQLITE_OPEN_READWRITE
+        )
+    }
+
+    /// 建立移開保留的共用資料庫目錄，內容是空的
+    ///
+    /// - Parameter count: 要建立幾份
+    /// - Returns: 依字母順序排列的目錄名
+    /// - Throws: 目錄建立失敗時丟出錯誤
+    func makeMovedAsideDirectories(count: Int) throws -> [String] {
+        let names = (1...count).map {
+            "\(locations.movedAsideDirectoryPrefix)2026010\($0)T000000000Z"
+        }
+        for name in names {
+            try FileManager.default.createDirectory(
+                at: locations.rootDirectory.appending(path: name),
+                withIntermediateDirectories: false
+            )
+        }
+        return names
     }
 
     /// 刪除裝置上的全部檔案；先結束使用它們的啟動

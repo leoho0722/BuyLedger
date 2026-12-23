@@ -13,7 +13,7 @@ enum MigrationAttentionReason: Sendable {
     /// 狀態檔由較新版本的 App 寫入
     case newerStateFile
 
-    /// 狀態檔寫不進去
+    /// 狀態檔讀不到或寫不進去
     case stateFileUnavailable
 
     /// 主要來源已經是共用資料庫
@@ -40,7 +40,13 @@ enum MigrationAttentionReason: Sendable {
     /// 匯入連續失敗太多次
     case repeatedFailures
 
-    // MARK: - Computed Properties
+    /// 匯入連續太多次沒有結束就中斷
+    case repeatedInterruptions
+}
+
+// MARK: - Computed Properties
+
+extension MigrationAttentionReason {
 
     /// 狀態頁顯示的原因與處理方式
     var message: LocalizedStringResource {
@@ -74,6 +80,9 @@ enum MigrationAttentionReason: Sendable {
 
         case .repeatedFailures:
             "settings.migration.message.repeatedFailures"
+
+        case .repeatedInterruptions:
+            "settings.migration.message.repeatedInterruptions"
         }
     }
 }
