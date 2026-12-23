@@ -23,7 +23,7 @@ KMP 遷移第 5 個 change (Phase 2 第一段)。本 change 不接進 App、不�
 
 ## 4. checksum
 
-- [ ] 4.1 [after: 2.2] (需要資料表才能從資料庫讀出資料集) 依 design「資料集 checksum 的正規化序列化」實作 Kotlin 序列化 (實體鍵表、跳脫規則、捨去到整毫秒)、整體與分項 checksum、逐筆雜湊、控制總額、照片的日常與驗證模式，以及對照 SQLDelight 資料表欄位的鍵集合守門；建立 `shared/fixtures/dataset/` 的黃金向量 (空資料集、只有主檔、含照片雜湊的訂單、含正體中文名稱、含 tab 與 `/` 的備註、同一組資料以不同插入順序、兩種幣別的控制總額)，以依規格另外寫的腳本產生 (不進 repo)，主對話逐行檢查序列化內容符合規格後提交；`ParityFixtures` 加入 `dataset/` 的對應。讓 spec「The dataset checksum is the SHA-256 of a canonical serialization」、「The checksum computation reports per-record hashes and control totals」、「Photo hashes are checked against files in a daily mode and recomputed in a verification mode」與「Every implementation reproduces the golden vectors」的 Kotlin 部分成立。驗證：向量測試在兩種 target 0 失敗；改一筆訂單的金額只改變整體、訂單分項 checksum 與該列的逐筆雜湊；改照片檔的內容 (大小不變) 時驗證模式回報資料毀損、日常模式不回報；兩筆訂單的照片檔不在時一次回報兩筆，且其餘紀錄的逐筆雜湊仍有值。
+- [x] 4.1 [after: 2.2] (需要資料表才能從資料庫讀出資料集) 依 design「資料集 checksum 的正規化序列化」實作 Kotlin 序列化 (實體鍵表、跳脫規則、捨去到整毫秒)、整體與分項 checksum、逐筆雜湊、控制總額、照片的日常與驗證模式，以及對照 SQLDelight 資料表欄位的鍵集合守門；建立 `shared/fixtures/dataset/` 的黃金向量 (空資料集、只有主檔、含照片雜湊的訂單、含正體中文名稱、含 tab 與 `/` 的備註、同一組資料以不同插入順序、兩種幣別的控制總額)，以依規格另外寫的腳本產生 (不進 repo)，主對話逐行檢查序列化內容符合規格後提交；`ParityFixtures` 加入 `dataset/` 的對應。讓 spec「The dataset checksum is the SHA-256 of a canonical serialization」、「The checksum computation reports per-record hashes and control totals」、「Photo hashes are checked against files in a daily mode and recomputed in a verification mode」與「Every implementation reproduces the golden vectors」的 Kotlin 部分成立。驗證：向量測試在兩種 target 0 失敗；改一筆訂單的金額只改變整體、訂單分項 checksum 與該列的逐筆雜湊；改照片檔的內容 (大小不變) 時驗證模式回報資料毀損、日常模式不回報；兩筆訂單的照片檔不在時一次回報兩筆，且其餘紀錄的逐筆雜湊仍有值。
 - [ ] 4.2 [after: 4.1] (需要 4.1 審定後的向量) Swift 測試目標：在 `apps/ios/BuyLedgerTests/Parity/` 以 Swift 實作同一套序列化 (直接讀 SwiftData record，時間經 `01` 的捨去轉換)，新增 `LedgerDatasetChecksumTests` 對每個黃金向量比對序列化、checksum、逐筆雜湊與控制總額；新增 `apps/ios/BuyLedgerTests/Guards/DatasetSerializationKeysTests.swift`，比對序列化的鍵集合等於 9 個 record 與內嵌值的儲存屬性 (`CurrencyMetadataRecord` 與商品項目的 `id` 以排除清單標明理由)。讓 spec「Serialized keys match the stored attributes」與「Every implementation reproduces the golden vectors」的 Swift 部分成立。驗證：兩個測試 0 失敗；變異驗證：暫時在 `OrderRecord` 加一個屬性，`DatasetSerializationKeysTests` 失敗並指出屬性名，還原後 `shasum` 一致。
 
 ## 5. repository 與寫入語意
@@ -59,3 +59,6 @@ KMP 遷移第 5 個 change (Phase 2 第一段)。本 change 不接進 App、不�
   - 另有 1 項是多餘的檢查：使用照片前檢查雜湊的格式，拿掉也不改變任何結果，所以刪掉；刪除檔案之前的同一個檢查保留，拿掉它會刪到整個暫存目錄。
   - `:data` 的公開函式沒有刪除資料庫檔案的操作；`create` 與 `clearLedgerTables` 要標註 `@LedgerLifecycleApi` 才能呼叫。
   - 照片以 64 KB 的緩衝區分段讀取，不會整張放進記憶體；以大於緩衝區的檔案驗證雜湊。
+- **4.1 (2026-12-23)**：`./gradlew check` 通過；`:data` 在 Android host 75 個、iOS 模擬器 76 個測試，0 失敗，兩種 target 都重現 9 個黃金向量。先寫的測試在空的實作下有 10 個失敗，如預期。
+  - 變異 30 項。第一輪有 1 項沒有測試失敗：照片的順序相反。向量中那筆訂單的照片剛好左右對稱，改成不對稱後就會失敗。
+  - 向量涵蓋名稱依 UTF-8 而不是 UTF-16 排序、同一個字的兩種 Unicode 寫法不轉換、U+0001 到 U+001F 跳脫而 U+007F 與 U+2028 不跳脫、1970 年以前的時間；U+0000 資料庫不接受，不在向量內。

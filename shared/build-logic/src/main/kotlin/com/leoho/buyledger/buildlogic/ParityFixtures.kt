@@ -48,7 +48,10 @@ internal object ParityFixtures {
                 "revenue-attribution",
             ),
         ),
-        ":data" to ModuleFixtures(read = parity("order-mutation")),
+        ":data" to ModuleFixtures(
+            verified = listOf(FixtureFile("dataset", "dataset-checksum")),
+            read = parity("order-mutation"),
+        ),
     )
 
     /** [module] 使用的對照檔；沒有列在對應表的模組會讓建置失敗 */

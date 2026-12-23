@@ -93,6 +93,17 @@ internal class PhotoFiles(
         return result
     }
 
+    /**
+     * 照片檔存在而且大小相符
+     *
+     * @param verifiesContent 是否另外重算檔案的雜湊
+     */
+    fun isStored(photo: PhotoRef, verifiesContent: Boolean): Boolean {
+        val path = path(photo.sha256)
+        if (byteCount(path) != photo.byteCount) return false
+        return !verifiesContent || readPhoto(path) == photo
+    }
+
     /** 刪除沒有列引用的舊檔案與沒有用到的舊暫存檔 */
     fun cleanUp(now: Instant) {
         val referencedHashes = queries.selectPhotoHashes().executeAsList().toSet()
@@ -151,12 +162,6 @@ internal class PhotoFiles(
             SystemFileSystem.delete(path, mustExist = false)
         } catch (_: Exception) {
         }
-    }
-
-    private fun isStored(photo: PhotoRef, verifiesContent: Boolean): Boolean {
-        val path = path(photo.sha256)
-        if (byteCount(path) != photo.byteCount) return false
-        return !verifiesContent || readPhoto(path) == photo
     }
 
     private fun path(sha256: String) = Path(directory, sha256)

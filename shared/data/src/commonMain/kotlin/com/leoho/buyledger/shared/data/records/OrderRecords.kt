@@ -37,6 +37,10 @@ internal class OrderRecords(database: LedgerDatabase) {
     fun fetchPhotos(orderId: String): List<PhotoRef> =
         queries.selectPhotosOf(orderId).executeAsList().map { PhotoRef(it.sha256, it.byteCount) }
 
+    /** 全部訂單的照片，以訂單編號分組；沒有照片的訂單不在裡面 */
+    fun fetchAllPhotos(): Map<String, List<PhotoRef>> = queries.selectPhotos().executeAsList()
+        .groupBy({ it.orderId }, { PhotoRef(it.sha256, it.byteCount) })
+
     /** 寫入新的訂單，包含照片 */
     fun insert(order: LedgerOrder) {
         queries.insertOrder(makeRow(order))

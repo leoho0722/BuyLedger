@@ -173,6 +173,9 @@ deleteDetails {
     DELETE FROM OrderMergedSource WHERE orderId = :orderId;
 }
 
+selectPhotos:
+SELECT * FROM OrderPhoto ORDER BY orderId, position;
+
 selectPhotosOf:
 SELECT * FROM OrderPhoto WHERE orderId = ? ORDER BY position;
 

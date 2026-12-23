@@ -1,0 +1,200 @@
+package com.leoho.buyledger.shared.data.checksum
+
+import com.ionspin.kotlin.bignum.decimal.BigDecimal
+import com.leoho.buyledger.shared.coremodel.Campaign
+import com.leoho.buyledger.shared.coremodel.CampaignReminderLink
+import com.leoho.buyledger.shared.coremodel.CanonicalDecimal
+import com.leoho.buyledger.shared.coremodel.FeeItemInfo
+import com.leoho.buyledger.shared.coremodel.FeeItemValue
+import com.leoho.buyledger.shared.coremodel.LedgerOrder
+import com.leoho.buyledger.shared.coremodel.LedgerOrderItem
+import com.leoho.buyledger.shared.coremodel.OrderFeeEntry
+import com.leoho.buyledger.shared.coremodel.OrderSourceInfo
+import com.leoho.buyledger.shared.coremodel.PaymentMethodInfo
+import com.leoho.buyledger.shared.coremodel.RawValueEnum
+import com.leoho.buyledger.shared.coremodel.compareCodePoints
+import kotlin.time.Instant
+
+/**
+ * 資料集的一行，也就是一筆紀錄
+ *
+ * @property key 見 [RecordHash.key]
+ * @property fields 依固定順序的欄位
+ */
+internal class DatasetLine(val entity: DatasetEntity, val key: String, val fields: DatasetFields) {
+
+    /** 沒有多餘空白的 JSON，不含換行 */
+    val text: String
+        get() = buildString { appendJson(fields) }
+}
+
+/**
+ * 一筆紀錄或其中一個內嵌值的欄位，依序寫出
+ *
+ * 欄位的名稱、順序與值的寫法和 Swift 的實作共用 `shared/fixtures/dataset/` 的對照檔，兩邊要一起改
+ */
+internal class DatasetFields(vararg val fields: Pair<String, Any?>)
+
+/** 資料集的每一行，順序只由內容決定 */
+internal fun LedgerDataset.lines(): List<DatasetLine> = buildList {
+    categories.sortedWith(codePointOrder).forEach { name ->
+        add(DatasetLine(DatasetEntity.CATEGORY, name, DatasetFields("name" to name)))
+    }
+    paymentMethods.sortedWith(compareBy(codePointOrder) { it.name }).forEach {
+        add(DatasetLine(DatasetEntity.PAYMENT_METHOD, it.name, it.datasetFields()))
+    }
+    orderSources.sortedWith(compareBy(codePointOrder) { it.name }).forEach {
+        add(DatasetLine(DatasetEntity.ORDER_SOURCE, it.name, it.datasetFields()))
+    }
+    reconciliationStatuses.sortedWith(codePointOrder).forEach { name ->
+        add(DatasetLine(DatasetEntity.RECONCILIATION_STATUS, name, DatasetFields("name" to name)))
+    }
+    feeItems.sortedWith(compareBy(codePointOrder) { it.name }).forEach {
+        add(DatasetLine(DatasetEntity.FEE_ITEM, it.name, it.datasetFields()))
+    }
+    campaigns.sortedWith(compareBy(codePointOrder) { it.id }).forEach {
+        add(DatasetLine(DatasetEntity.CAMPAIGN, it.id, it.datasetFields()))
+    }
+    reminderLinks.sortedWith(reminderLinkOrder).forEach {
+        val key = "${it.campaignId}/${it.eventIdentifier}"
+        add(DatasetLine(DatasetEntity.CAMPAIGN_REMINDER_LINK, key, it.datasetFields()))
+    }
+    orders.sortedWith(compareBy(codePointOrder) { it.id }).forEach {
+        add(DatasetLine(DatasetEntity.ORDER, it.id, it.datasetFields()))
+    }
+}
+
+private val codePointOrder = Comparator(::compareCodePoints)
+
+/** 同一個開團可以有識別碼相同的提醒，最後以時間決定先後 */
+private val reminderLinkOrder = compareBy<CampaignReminderLink, String>(codePointOrder) { it.campaignId }
+    .thenBy(codePointOrder) { it.eventIdentifier }
+    .thenBy { it.reminderTimestamp }
+
+private fun PaymentMethodInfo.datasetFields() = DatasetFields(
+    "name" to name,
+    "isCardless" to flags.isCardless,
+    "isBankTransfer" to flags.isBankTransfer,
+)
+
+private fun OrderSourceInfo.datasetFields() = DatasetFields(
+    "name" to name,
+    "fees" to fees.map { it.datasetFields() },
+    "acceptedPaymentMethods" to acceptedPaymentMethods.map { method ->
+        DatasetFields(
+            "paymentMethodName" to method.paymentMethodName,
+            "fees" to method.fees.map { it.datasetFields() },
+        )
+    },
+)
+
+private fun FeeItemValue.datasetFields() = DatasetFields("feeItemName" to feeItemName, "value" to value)
+
+private fun FeeItemInfo.datasetFields() = DatasetFields(
+    "name" to name,
+    "calculation" to calculation,
+    "rateBase" to rateBase,
+    "rounding" to rounding,
+    "defaultValue" to defaultValue,
+    "appliesToNewOrders" to appliesToNewOrders,
+)
+
+private fun Campaign.datasetFields() = DatasetFields(
+    "id" to id,
+    "name" to name,
+    "openDate" to openDate,
+    "closeDate" to closeDate,
+    "status" to status,
+    "settledDate" to settledDate,
+    "notes" to notes,
+)
+
+private fun CampaignReminderLink.datasetFields() = DatasetFields(
+    "campaignId" to campaignId,
+    "eventIdentifier" to eventIdentifier,
+    "reminderTimestamp" to reminderTimestamp,
+)
+
+private fun LedgerOrder.datasetFields() = DatasetFields(
+    "id" to id,
+    "customerName" to customer.name,
+    "customerInitials" to customer.initials,
+    "customerTier" to customer.tier,
+    "status" to status,
+    "currency" to currency.rawValue,
+    "date" to date,
+    "items" to items.map { it.datasetFields() },
+    "itemCost" to itemCost,
+    "domesticShipping" to domesticShipping,
+    "internationalShipping" to internationalShipping,
+    "foreignDomesticShipping" to foreignDomesticShipping,
+    "chargedAmount" to chargedAmount,
+    "cardlessDeductionAmount" to cardlessDeductionAmount,
+    "cardlessSupplementAmount" to cardlessSupplementAmount,
+    "orderSource" to orderSource,
+    "categories" to categories,
+    "paymentMethod" to paymentMethod,
+    "notes" to notes,
+    "reconciliationStatus" to reconciliationStatus,
+    "campaignNames" to campaignNames,
+    "paymentReceiptStatus" to paymentReceiptStatus,
+    "photos" to photos.map { it.sha256 },
+    "mergedSourceIds" to mergedSourceIds,
+    "feeEntries" to feeEntries.map { it.datasetFields() },
+)
+
+/** 不含識別碼：SwiftData 沒有保存它，每次讀出都不同 */
+private fun LedgerOrderItem.datasetFields() = DatasetFields(
+    "name" to name,
+    "quantity" to quantity,
+    "unitPrice" to unitPrice,
+)
+
+private fun OrderFeeEntry.datasetFields() = DatasetFields(
+    "name" to name,
+    "calculation" to calculation,
+    "rateBase" to rateBase,
+    "rounding" to rounding,
+    "value" to value,
+    "origin" to origin,
+)
+
+/** 金額寫成正規化十進位字串，時間寫成整數毫秒，列舉寫成保存值；沒有值時寫 `null` */
+private fun StringBuilder.appendJson(value: Any?) {
+    when (value) {
+        null, is Boolean, is Int -> append(value)
+        is String -> appendJsonString(value)
+        is BigDecimal -> appendJsonString(CanonicalDecimal.format(value))
+        is Instant -> append(value.toEpochMilliseconds())
+        is RawValueEnum -> appendJsonString(value.rawValue)
+        is List<*> -> appendJoined(value, "[", "]") { appendJson(it) }
+        is DatasetFields -> appendJoined(value.fields.asList(), "{", "}") { (name, fieldValue) ->
+            appendJsonString(name)
+            append(':')
+            appendJson(fieldValue)
+        }
+        else -> error("資料集沒有 ${value::class.simpleName} 的寫法")
+    }
+}
+
+private fun <T> StringBuilder.appendJoined(values: List<T>, prefix: String, postfix: String, append: (T) -> Unit) {
+    append(prefix)
+    values.forEachIndexed { index, value ->
+        if (index > 0) append(',')
+        append(value)
+    }
+    append(postfix)
+}
+
+/** 只跳脫引號、反斜線與 U+0000 到 U+001F，其餘照原樣；函式庫的預設寫法不同，兩個平台會不一致 */
+private fun StringBuilder.appendJsonString(text: String) {
+    append('"')
+    for (character in text) {
+        when {
+            character == '"' || character == '\\' -> append('\\').append(character)
+            character < ' ' -> append("\\u").append(character.code.toString(radix = 16).padStart(4, '0'))
+            else -> append(character)
+        }
+    }
+    append('"')
+}
