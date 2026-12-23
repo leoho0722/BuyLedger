@@ -1,4 +1,5 @@
 import com.leoho.buyledger.buildlogic.CheckSwiftInterface
+import com.leoho.buyledger.buildlogic.FixSwiftRuntimeHeader
 import com.leoho.buyledger.buildlogic.SwiftInterfaceTask
 import com.leoho.buyledger.buildlogic.UpdateSwiftInterface
 import org.jetbrains.kotlin.gradle.plugin.mpp.export.SwiftExportVisibility
@@ -13,6 +14,8 @@ kotlin {
         @OptIn(ExperimentalSwiftExportDsl::class)
         swift {
             moduleName = "BuyLedgerShared"
+            // 這個套件的宣告在 Swift 不必寫完整路徑；只有 `:bridge` 設定，其他模組的型別才不會和 App 的型別相撞
+            rootPackage = "com.leoho.buyledger.shared.bridge"
 
             // 不對 Swift 公開的套件，兩種產生方式要設定相同
             val hiddenLibraries = listOf(libs.koin.core, libs.bignum)
@@ -31,6 +34,15 @@ kotlin {
     }
 
     sourceSets {
+        // 只給 Debug 建置的 iOS App 使用的入口，由 `embed-kotlin-shared.sh` 傳入這個屬性
+        if (providers.gradleProperty("buyledger.debugBridge").orNull == "true") {
+            iosMain {
+                kotlin.srcDir("src/iosDebugMain/kotlin")
+                dependencies {
+                    implementation(projects.interopProbe)
+                }
+            }
+        }
         commonMain.dependencies {
             implementation(projects.coreModel)
             implementation(libs.koin.core)
@@ -41,10 +53,17 @@ kotlin {
     }
 }
 
+// Kotlin 2.5.0 交給 Swift 的物件不會釋放，升級到含有修正的版本時建置會失敗並提醒刪除；
+// 前者由 Xcode 建置 App 時執行，後者由 `checkSwiftInterface` 執行，所以不必開 Xcode 也會發現
+val swiftPackageTask = Regex("\\w+GenerateSPMPackage|generate(Debug|Release)SwiftPackage")
+tasks.named(swiftPackageTask::matches).configureEach {
+    doLast(FixSwiftRuntimeHeader())
+}
+
 val swiftInterfaceSummary = layout.projectDirectory.file("api/BuyLedgerShared.swift-api.txt")
 
 tasks.withType<SwiftInterfaceTask>().configureEach {
-    // 只產生 Swift 原始碼，不連結執行檔；用 Release 才不含 Debug 專用的宣告
+    // 只產生 Swift 原始碼，不連結執行檔；沒有傳入 `buyledger.debugBridge`，所以不含 Debug 專用的宣告
     swiftPackage.from(tasks.named("generateReleaseSwiftPackage"))
 }
 

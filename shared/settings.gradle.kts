@@ -21,3 +21,4 @@ rootProject.name = "buyledger-shared"
 
 include(":core-model")
 include(":bridge")
+include(":interop-probe")

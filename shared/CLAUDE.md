@@ -5,11 +5,12 @@
 ## 模組與依賴
 
 - **模組只能依賴較低層的模組**，`./gradlew checkModuleLayers` 會擋下違規。
+  - `ModuleLayers` 也決定模組要編譯哪些平台，`buyledger.shared-module` 依它建立 target；只給 Debug 使用的模組標 `isDebugOnly`，只有 `:bridge` 可以依賴。
   - 新增模組時同時改三處：`settings.gradle.kts`、`build-logic` 的 `ModuleLayers`、`kmp-shared-module` 規格的模組表。
 - **模組一律套用 `buyledger.shared-module` 外掛**，target、SDK 版本與 Swift 模組名稱都由它決定，各模組不自行設定。
   - 套件是 `com.leoho.buyledger.shared.<模組名去掉連字號>`，Swift 模組名是 `BuyLedgerShared<模組名的大駝峰>`，例如 `:core-model` 是 `BuyLedgerSharedCoreModel`；`:bridge` 是 `BuyLedgerShared`。
 - **Kotlin、Gradle 與 AGP 版本釘在 `gradle/libs.versions.toml` 與 wrapper，三者要一起升**：Kotlin 每個版本只支援特定範圍的 Gradle 與 AGP。
-  - Swift Export 還是 Beta，Kotlin 的修補版也可能改變產生的 Swift 介面，所以升級另開 PR，並檢查介面摘要的差異。
+  - Swift Export 還是 Beta，Kotlin 的修補版也可能改變產生的 Swift 介面與執行行為，所以升級另開 PR，照 [`README.md`](README.md#升級-kotlin) 的步驟重跑互通測試。
 
 ## 對 Swift 公開的介面
 
@@ -17,12 +18,48 @@
   - `:bridge` 以 `implementation` 依賴其他模組；改成 `api` 會把整個模組匯出。
   - `commonMain` 與 `iosMain` 中不給 Swift 用的宣告寫 `internal`，包含只給 `androidMain` 或測試用的。
 - **`:bridge` 只放 Koin 定義、轉呼叫的入口與組態值型別**：跨平台介面、值型別與對映放在擁有該概念的模組，不為了讓 Swift 測試比對結果而新增入口，兩端的一致性以 `fixtures/` 的對照資料各自驗證。
-- **公開介面不可出現 `BigDecimal`、`StateFlow`、泛型、`Any`、Koin 或其他第三方型別**，不論宣告在哪個模組；`checkSwiftInterface` 會擋下。
+- **公開介面不可出現 `BigDecimal`、`StateFlow`、`SharedFlow`、Kotlin 陣列、泛型、`Any`、Koin 或其他第三方型別**，不論宣告在哪個模組；`checkSwiftInterface` 會擋下。
   - 金額、費率與比例以 `CanonicalDecimal` 的字串交給 Swift，由 Swift 轉成 `Decimal`；`BigDecimal` 到 Swift 是無法使用的空型別。
+  - Kotlin 陣列的每個元素各跨一次語言，而且由 Swift 建立時會終止 App；清單用 `List`。
   - 參數型別帶泛型的函式 (例如 `Box<String>`) 不會報錯，只會從 Swift 介面消失，新增入口後要確認摘要裡有它。
 - **`:bridge` 直接依賴的第三方套件 (coroutines 除外) 與 `:domain` 設為 `HIDDEN`**，`xcodeIntegration` 與 `swiftPackageIntegration` 兩邊都要設：只設一邊時，檢查讀到的介面和 App 實際編譯的不同。
 - **改動公開介面時執行 `./gradlew :bridge:updateSwiftInterface`，摘要 `bridge/api/BuyLedgerShared.swift-api.txt` 一起提交**，不手動修改。
-- **例外不可跨到 Swift**：沒有接住的 Kotlin 例外會讓 App 直接終止，失敗以結果型別或 `null` 表達。
+- **例外不可跨到 Swift**：沒有接住的 Kotlin 例外會讓 App 直接終止，失敗以 sealed 結果型別表達，只有一種失敗原因時可以用 `null`；coroutine 的取消照常傳出，不轉成失敗結果。
+- **`:bridge` 的每個入口與它的型別的方法都要有 `SharedBridge/` 的 Swift 測試呼叫**：提到 `HIDDEN` 模組型別的函式可以編譯，呼叫時才終止 App。
+- **`:bridge` 的型別不可和 App 的型別同名**：它們在 Swift 有短名稱，同名時編譯失敗。上一條與這一條由 `SharedBridgeInterfaceTests` 檢查。
+  - 短名稱來自 `rootPackage`，其他模組不設定，它們的型別只有完整路徑，可以沿用 App 的名稱。
+- **不靠參數預設值**：預設值不會匯出，Swift 必須傳全部參數；需要省略時另外宣告函式。
+- **給 Swift 的 `suspend` 函式不回傳要由呼叫端釋放的物件**：取消和回傳同時發生時，Swift 可能只收到取消，物件就沒有人釋放。
+- **只給 Debug 使用的入口放 `:bridge` 的 `src/iosDebugMain/kotlin`**，不放進 `iosMain`：Release 不編譯這個目錄。
+  - `./gradlew check` 也不編譯它，改完要加上 `-Pbuyledger.debugBridge=true` 編譯一次。
+
+## 非同步、串流與檔案
+
+- **Swift 實作的介面，需要等待的成員宣告成 `suspend`，其他宣告成同步**：不傳完成回呼，也不向 Swift 要可取消的工作物件，取消會自動傳到 Swift 的 `Task`。
+  - 同步成員可能在任何執行緒被呼叫，包含主執行緒，Swift 的實作不可等待或切換 actor；會阻塞的 I/O 由 Kotlin 在背景 dispatcher 呼叫。
+  - Swift 端在實作內接住錯誤並回傳失敗結果，只有自己的 `Task` 被取消時可以拋出 `CancellationError`。
+  - Swift 端收到取消後要盡快返回：Kotlin 會等實作結束才繼續。
+- **Kotlin 呼叫平台的 `suspend` 成員，取得結果後要寫入前先 `ensureActive()`**：取消之後仍會收到 Swift 回傳的值。
+  - 例外由同一個輔助函式轉成失敗結果；自己沒有被取消卻收到取消例外時也算失敗。
+  - 結果一定要記錄的呼叫 (例如建立行事曆事件後要存識別碼)，連同記錄放進同一個 `NonCancellable`，裡面不呼叫 `ensureActive()`：分開放時，取消會讓事件已建立、識別碼卻沒有存。
+- **Swift 要送一串值時，介面宣告一個 `suspend` 成員，參數是 Kotlin 提供、只有 `emit` 的物件**，Swift 送完就返回；Swift 建不出 Kotlin 的 `Flow`。
+  - `emit` 在函式返回之前可以從任何執行緒呼叫，返回之後不可再呼叫。
+- **給 Swift 的狀態宣告成 `Flow`，並另給一個讀取目前值的函式**，畫面第一次顯示才不必等第一個值。
+- **只處理一次的輸出 (例如關閉畫面) 留在 Kotlin，由 Swift 以同步呼叫取走**：取消收集與送出同時發生時，`Channel` 型 `Flow` 會遺失一個值。
+  - 通知有輸出的串流也要是有目前值的狀態，重新收集時才不會錯過。
+- **會持續執行的物件提供 `close()` 或 `cancel()`**，Swift 在擁有者釋放時呼叫，不只靠 `Task` 取消。
+- **照片等二進位內容只傳檔案路徑**，Kotlin 分段讀取；狀態裡只放參照 (例如雜湊與大小)。
+
+## 從 Swift 使用
+
+- **長期存在的 Kotlin 物件要經 `KotlinReference` 才能跨 `Task` 或 actor**：匯出的型別都不是 `Sendable`；data class 與列舉先轉成 App 的型別，不替 Kotlin 型別加 `@unchecked Sendable`。
+  - 只包裝設計成可以在任何執行緒使用的物件 (例如 repository)；畫面的 Store 由 `@MainActor` 型別直接持有，不包裝，所以只提供同步函式與 `Flow`：直接持有的物件呼叫 `suspend` 函式時編譯失敗。
+  - `KotlinReference.object` 維持計算屬性，改成儲存屬性時，以屬性持有它的 `@MainActor` 型別無法呼叫 `async` 函式。
+  - 它目前在測試 target，App 第一次需要時移到 App target 的 `Core/` 或 `Shared/`。
+- **每個共用模組宣告一個命名空間別名，名稱是 `Shared<模組名>`** (例如 `SharedInteropProbe`)，全部放在同一個檔案，不在各處寫完整路徑：不加開頭時 `Data` 會和 Foundation 的型別相撞。
+- **沒有 `await` 的迴圈大量讀取 Kotlin 物件時，每一批包進 `autoreleasepool`**：讀過的物件要等 autorelease pool 清空才釋放。
+- **收到的值在 `@MainActor` 上寫進畫面狀態**：`await` 之後只會回到呼叫端原本的 actor，不會自動切到主執行緒。
+- **實作 Kotlin 介面的 Swift 類別不靠 `deinit` 的時間點**：要等 Kotlin 回收才會釋放。
 
 ## 依賴注入
 

@@ -29,6 +29,12 @@ cd shared
 
 第一次執行會下載 Kotlin/Native 編譯器 (放在 `~/.konan`)，需要幾分鐘。
 
+Xcode 的 Debug 建置會傳入 `-Pbuyledger.debugBridge=true`，把 `bridge/src/iosDebugMain/` 與 `:interop-probe` 加進 `:bridge`。上面的指令都不含這兩部分，改到它們時以下列指令確認能編譯：
+
+```bash
+./gradlew :bridge:compileKotlinIosSimulatorArm64 -Pbuyledger.debugBridge=true
+```
+
 ## 結構
 
 ```text
@@ -37,7 +43,8 @@ shared/
 ├── gradle/libs.versions.toml       # 所有版本
 ├── build-logic/                    # 各模組共用的設定與檢查任務
 ├── core-model/                     # 領域值型別、正規化十進位字串、識別碼介面
-├── bridge/                         # 依賴組裝與 Swift 入口；api/ 是 Swift 介面摘要
+├── interop-probe/                  # 驗證 Swift Export 行為的型別，只在 Debug 建置使用
+├── bridge/                         # 依賴組裝與 Swift 入口；api/ 是 Swift 介面摘要，src/iosDebugMain/ 只給 Debug 使用
 └── fixtures/parity/                # 金額計算的對照資料
 ```
 
@@ -46,6 +53,7 @@ shared/
 | 層 | 模組 | 平台 | 內容 |
 | --- | --- | --- | --- |
 | 0 | `:core-model` | iOS、Android | 領域值型別與基礎介面 |
+| 1 | `:interop-probe` | iOS | 驗證 Swift Export 行為的型別，只有 Debug 建置的 `:bridge` 會依賴它 |
 | 4 | `:bridge` | iOS、Android | 組裝所有模組，提供 Swift 的入口；Android App 建立時加入它的入口 |
 
 第 1 到 3 層的模組隨功能搬移陸續加入，完整的表見 `openspec/` 的 `kmp-shared-module` 規格。
@@ -60,8 +68,16 @@ let now = sharedClock().now().toEpochMilliseconds()            // 取用全域�
 let environment = makeSharedEnvironment(clockEpochMillis: 0)   // 測試用的獨立環境
 ```
 
-- Swift 看得到的是 `:bridge` 的公開宣告，以及這些宣告提到的其他模組型別。後者在各自的 Swift 模組，使用時要另外 `import`，例如 `:core-model` 的型別在 `BuyLedgerSharedCoreModel`；Kotlin 標準函式庫的型別 (例如 `sharedClock()` 回傳的 `Clock`) 在 `KotlinStdlib`。
-- 公開宣告的清單提交在 [`bridge/api/BuyLedgerShared.swift-api.txt`](bridge/api/BuyLedgerShared.swift-api.txt)。改動公開宣告或升級 Kotlin 之後執行 `./gradlew :bridge:updateSwiftInterface` 更新，審查時看這份檔案的差異就知道 Swift 端會受到什麼影響。
+- Swift 看得到的是 `:bridge` 的公開宣告，以及這些宣告提到的其他模組型別。後者在各自的 Swift 模組，使用時要另外 `import`，而且只能用完整套件路徑，所以每個模組宣告一個別名：
+
+  ```swift
+  import BuyLedgerSharedCoreModel
+
+  typealias SharedCoreModel = ExportedKotlinPackages.com.leoho.buyledger.shared.coremodel
+  ```
+
+  Kotlin 標準函式庫的型別 (例如 `sharedClock()` 回傳的 `Clock`) 在 `KotlinStdlib`。
+- 公開宣告的清單提交在 [`bridge/api/BuyLedgerShared.swift-api.txt`](bridge/api/BuyLedgerShared.swift-api.txt)。改動公開宣告或升級 Kotlin 之後執行 `./gradlew :bridge:updateSwiftInterface` 更新，審查時看這份檔案的差異就知道 Swift 端會受到什麼影響。自己的模組列出完整宣告，標準函式庫與 coroutines 只列出型別名稱。
 
 ## 接到 iOS App 的方式
 
@@ -74,6 +90,59 @@ Xcode 的 App target 在編譯 Swift 之前執行 `apps/ios/scripts/embed-kotlin
   ```bash
   nm <建置輸出>/BuyLedger.app/PlugIns/BuyLedgerTests.xctest/BuyLedgerTests | grep -v ' U ' | grep -c 'kfun:'
   ```
+
+## Swift Export 互通實測
+
+官方文件沒有寫明、但介面規則會依賴的行為。測試都在 `apps/ios/BuyLedgerTests/SharedBridge/` 的 `SwiftExport*Tests`，寫「手動實驗」的項目會讓行程終止、無法編譯，或要重複數百次才看得出來，不放進常駐測試。結果來自 Kotlin 2.5.0、iPhone 17 模擬器 (iOS 27.2) 的 Debug 建置，日期是 2026-12-23。
+
+| 項目 | 結果 | 證據 |
+| --- | --- | --- |
+| `suspend` 函式或 `Flow` 拋出例外 | Swift 收到錯誤，`String(describing:)` 是例外的訊息；`Flow` 先送完已送出的值 | `suspendThrow_*`、`flowThrow_*` |
+| 非 `suspend` 函式拋出例外 | App 直接終止，Swift 接不到 | 手動實驗：從 Swift 呼叫內容只有 `error("…")` 的函式 |
+| Swift 取消 `Task` 或離開迴圈 | Swift 收到 `CancellationError`，Kotlin 的 coroutine 與收集都停止 | `taskCancel_*`、`flowCancel_*` |
+| 離開迴圈後重新收集 `Channel` 型 `Flow` | 從還沒收到的值接續 | `flowResume_*` |
+| 取消收集的同時 Kotlin 送出值 | 500 次有 389 次遺失一個值，沒有重複 | 手動實驗：取消與送出並行，再重新收集 |
+| 取消 `Task` 的同時 `suspend` 函式回傳值 | 函式內切換 dispatcher 時，500 次有 2 次 Kotlin 已產生值但 Swift 只收到取消；沒有切換時 0 次 | 手動實驗：取消與回傳並行，比對兩邊的次數 |
+| 執行緒 | `await` 之後回到呼叫端的 actor，由 Swift 保證；Kotlin 函式在哪個執行緒執行由它的 dispatcher 決定 | Swift 語言規則 |
+| `StateFlow` | `.value` 可讀，收集時先收到目前的值 | `stateFlow_*` |
+| 其他模組的介面與型別 | 可以在 Swift 實作、建立與比較，只能用完整套件路徑 | 整組測試使用 `:interop-probe` 的型別 |
+| Swift 實作同步成員 | 在 Kotlin 呼叫它的執行緒執行並直接回傳；從主執行緒進入 Kotlin 時也留在主執行緒 | `crossLanguageSync_*` |
+| Swift 實作 `suspend` 成員 | 可行；Swift 的錯誤成為 Kotlin 例外，Kotlin 取消或逾時會取消 Swift 的 `Task` | `crossLanguageSuspend_*` |
+| Kotlin 取消之後 | Kotlin 會等 Swift 的實作結束，而且仍收到它回傳的值 | `crossLanguageSuspend_Swift不理會取消_*` |
+| Swift 自行拋出 `CancellationError` | Kotlin 收到取消例外，但自己沒有被取消，`ensureActive()` 分辨得出來 | `crossLanguageSuspend_Swift自行拋出取消_*` |
+| 在 `NonCancellable` 裡呼叫 | 外層取消時 Swift 的 `Task` 不會收到取消，結果照常交回 | `crossLanguageSuspend_不可取消的範圍_*` |
+| Swift 以回呼交回結果 | 可行，取消也能經 Swift 回傳的物件傳達；沒有採用，保留作為 `suspend` 失效時的退路 | `crossLanguageCallback_*` |
+| Swift 送一串值給 Kotlin | 經 Kotlin 提供的物件送出，順序不變；Kotlin 停止收集時 Swift 的工作收到取消 | `swiftToKotlinStream_*` |
+| 物件釋放 | 兩邊都不再使用，並在 Kotlin 回收之後釋放；Kotlin 2.5.0 需要下一節的修正 | `lifetime_*` |
+| 迴圈裡大量讀取物件 | 迴圈沒有 `await` 也沒有 `autoreleasepool` 時，讀過的 200 個狀態在迴圈結束後都還沒釋放；有其中一項時只留目前的一個 | 手動實驗：拿掉 `lifetime_*` 的 `autoreleasepool` |
+| `Sendable` | 類別、data class 與列舉都不是；直接捕捉會編譯失敗，經 `KotlinReference` 可行 | `sendable_*`；手動實驗：在 `Task` 直接使用 Kotlin 物件 |
+| 型別對應 | `Long`／`Int`／`Boolean` 對應 `Int64`／`Int32`／`Bool`，可為 null 的值是 optional，`List` 是 Swift 陣列 | `typeMapping_*` |
+| data class、sealed、列舉 | 可建立並以 `==` 比較；`sealedType()` 與列舉可窮舉 | `dataClass_*`、`sealed_*`、`enumMapping_*` |
+| Kotlin 新增列舉的 case | 沒有 `default` 的 `switch` 編譯失敗，不會漏處理 | 手動實驗：在驗證模組的列舉加一個 case |
+| 參數預設值 | 不匯出，Swift 必須傳全部參數 | 介面摘要 |
+| 字串 | emoji、組合字元與控制字元來回後位元組相同 | `stringRoundTrip_*` |
+| `ByteArray` | 可以讀取並傳回 (要 `import KotlinStdlib`)，每個元素各跨一次語言；Swift 建立它的寫法可以編譯，執行時終止 App | `binaryTransfer_*`；後者看產生的 `KotlinStdlib.swift` |
+| `NSData` | 可以當參數，整份內容留在記憶體 | `binaryTransfer_*` |
+| 以路徑交接 500 KB 檔案 | 寫檔、讀取與雜湊共約 1 毫秒 | `binaryTransfer_*` |
+| 5,000 筆訂單 (每筆 22 個欄位、3 個品項) | Kotlin 傳到 Swift 約 23 毫秒；Swift 建立並傳到 Kotlin 約 125 毫秒 | `collectionCopyCost_*` |
+| 短名稱與 App 型別相同 | 同時 `import` 兩者的檔案編譯失敗 (`ambiguous use`)；短名稱來自 `rootPackage`，只有 `:bridge` 設定 | 手動實驗：在 `:bridge` 宣告 `LedgerOrder` |
+| 進入點提到 `HIDDEN` 模組的型別 | 可以編譯，呼叫時 App 終止 | 手動實驗：把 `:core-model` 設為 `HIDDEN` |
+| Swift package 產生方式 | 可用於 App，但每次改 Kotlin 都要重新匯出，Debug 與 Release 各一份，因此維持由 Xcode 直接整合 | 官方文件 |
+| App 體積 | 2.6.0 上傳後和 2.5.0 比較 | 待量測 |
+
+### Kotlin 2.5.0 的物件釋放修正
+
+Kotlin 2.5.0 交給 Swift 的物件都不會釋放 ([KT-90382](https://youtrack.jetbrains.com/issue/KT-90382))，原因是產生的 `KotlinBase.h` 少了所有權標註。`build-logic` 的 `FixSwiftRuntimeHeader` 在產生 Swift package 之後補上，內容和上游的修正相同；`embed-kotlin-shared.sh` 再檢查 App 實際使用的標頭檔，沒有標註就讓建置失敗。
+
+2.5.10-RC 起包含上游的修正 (2026-12-23 查詢，Maven Central 還沒有)。出 2.7.0 的 build 與 App Store 送審之前各查一次，2.5.10 已發佈就先升級。升級後 `./gradlew check` 會失敗並提醒刪除這個修正。
+
+### 升級 Kotlin
+
+1. 查 Kotlin 的相容表，一起調整 Gradle 與 AGP，另開一個 PR。
+2. 執行 `./gradlew check`。介面和摘要不同時，確認差異後執行 `./gradlew :bridge:updateSwiftInterface`。
+3. 跑 iOS 的 `SwiftExportCoroutineTests`、`SwiftExportPlatformTests`、`SwiftExportValueTests`、`SwiftExportLifetimeTests`、`SharedBridgeTests` 與 `SharedBridgeInterfaceTests`。
+4. 在測試 log 找「以路徑交接」與「5,000 筆」的耗時，和上表比較；測試不檢查時間。
+5. 結果改變時，在同一個 PR 更新上表與受影響的規則；手動實驗的項目在大版本升級時重做。
 
 ## 持續整合
 
@@ -88,5 +157,7 @@ JDK 的版本只寫在 `gradle/gradle-daemon-jvm.properties`，CI 與 Xcode 的�
 | Xcode 顯示「找不到 JDK 25」 | 安裝 JDK 25，以 `/usr/libexec/java_home -v 25` 確認找得到 |
 | Gradle 顯示 `SDK location not found` | 建立 `shared/local.properties` |
 | `checkSwiftInterface` 顯示介面和摘要不同 | 確認改動是預期的，再執行 `updateSwiftInterface` 並提交摘要 |
+| 建置失敗並顯示「Kotlin 已經修正 KT-90382」 | 刪除 `build-logic` 的 `SwiftRuntimeHeader.kt` 與測試、`bridge/build.gradle.kts` 的使用處，以及 `embed-kotlin-shared.sh` 最後的檢查 |
+| Xcode 顯示「KotlinBase.h 沒有 KT-90382 的修正」 | Kotlin 外掛改了任務名稱或輸出位置，以 `./gradlew :bridge:tasks --all` 對照，更新 `bridge/build.gradle.kts` 的 `swiftPackageTask` |
 | `checkModuleLayers` 失敗 | 依賴方向反了，把共用的型別移到較低層的模組 |
 | 出現數百個 `could not open '…(libkotlin….a.o)'` 警告 | 可以忽略：Kotlin 標準函式庫預先編好的物件檔沒有 `dsymutil` 讀得到的除錯資訊，不影響執行，也不影響自己程式碼的除錯。只在 Debug 重新連結時出現，Release 沒有 |

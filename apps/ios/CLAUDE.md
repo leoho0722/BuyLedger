@@ -109,6 +109,7 @@
   - 組裝根例外：`App/Testing/` 的 `BLUITest*` 認得所有 feature，與 `App/AppLaunchConfigurator` 同層，不放 Core。
   - 只有程式碼依賴算違規，文件註解以反引號引用 Feature 符號不算。
   - `LayerBoundaryTests` 動態掃描 `Core/` 與 `Shared/` 守門，`App/` 刻意不掃。
+- **呼叫共用 Kotlin 程式碼，或以 Swift 實作它的介面時，先讀 [`shared/CLAUDE.md`](../../shared/CLAUDE.md) 的「對 Swift 公開的介面」、「非同步、串流與檔案」與「從 Swift 使用」**：例外、併發與物件釋放的行為和一般 Swift 型別不同，違反時可能編譯通過、執行時才終止 App。
 - **`Shared/` 依 kit 屬 Core 層級，`Core/` 可以引用它**：例如 `Core/Formatters` 的樣式使用 `Shared/Localization` 的 `AppLanguage` 與 `CurrencyDisplayName`；`Shared/DesignSystem/` 反過來不使用 Core 的格式樣式 (見 `ios-design-system.md`)。
 
 ### Feature 之間

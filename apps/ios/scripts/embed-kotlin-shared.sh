@@ -9,7 +9,7 @@ JDK_VERSION=$(sed -n 's/^toolchainVersion=//p' "$SHARED_DIR/gradle/gradle-daemon
 
 # 印出 Xcode 看得懂的錯誤後結束
 fail() {
-    echo "error: ${1}，安裝方式見 shared/README.md" >&2
+    echo "error: $1，處理方式見 shared/README.md" >&2
     exit 1
 }
 
@@ -26,5 +26,15 @@ if ! is_pinned_jdk "${JAVA_HOME:-}"; then
     export JAVA_HOME
 fi
 
+# 只給 Debug 使用的入口 (例如互通驗證) 不可進入發佈的 App
+DEBUG_BRIDGE=false
+if [ "$CONFIGURATION" = "Debug" ]; then
+    DEBUG_BRIDGE=true
+fi
+
 cd "$SHARED_DIR"
-./gradlew :bridge:embedSwiftExportForXcode
+./gradlew :bridge:embedSwiftExportForXcode -Pbuyledger.debugBridge="$DEBUG_BRIDGE"
+
+# Kotlin 改了任務名稱或輸出位置時，修正會默默失去作用，所以檢查 App 實際使用的標頭檔
+grep -q NS_RETURNS_RETAINED "$BUILT_PRODUCTS_DIR/KotlinRuntime/KotlinBase.h" \
+    || fail "KotlinBase.h 沒有 KT-90382 的修正，Kotlin 物件交給 Swift 後不會釋放"
