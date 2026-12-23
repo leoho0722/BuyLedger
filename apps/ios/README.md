@@ -457,7 +457,7 @@ apps/ios/scripts/legacy-store-audit.sh "$SOURCE/BuyLedger.store"
 apps/ios/scripts/legacy-store-audit.sh "${RESTORE:?沒有複製完整}/BuyLedger.store"
 ```
 
-**第 3 步：清空並放回。** 先確認 App 仍然關閉；第 1 步之後開過 App 時，從第 1 步重做。兩份資料庫都在才會執行：
+**第 3 步：清空並放回。** 先確認 App 仍然關閉；還沒執行過這一步，而第 1 步之後開過 App 時，從第 1 步重做。執行過之後不再重做第 1 步，`CURRENT` 一律用第一次取出的那一份。兩份資料庫都在才會執行：
 
 ```bash
 [ -s "${CURRENT:?}" ] && [ -s "${RESTORE:?}/BuyLedger.store" ] \
@@ -466,7 +466,7 @@ apps/ios/scripts/legacy-store-audit.sh "${RESTORE:?沒有複製完整}/BuyLedger
     --remove-existing-content true
 ```
 
-失敗時不要開啟 App，在同一個視窗重做第 3 步。視窗已經關閉時，重新設定變數：`CURRENT` 指向這次還原第一次取出的 `-before-restore` 目錄內的 `BuyLedger.store`，不要再取一次，手機上的資料可能已經清空；`RESTORE` 重做第 2 步。
+失敗時不要開啟 App，在同一個視窗重做第 3 步。視窗已經關閉時，先重新設定 `DEVICE`、`SOURCE` 與 `CONTAINER`，把 `CURRENT` 指向這次還原第一次取出的 `-before-restore` 目錄內的 `BuyLedger.store`，再從第 2 步重做；不要重新取出，手機上的資料可能已經清空。
 
 **第 4 步：確認結果。** 開啟 App，訂單與開團筆數和第 2 步的盤點相同，而且「設定 › 資料遷移」顯示「已完成」、兩邊筆數相同，才算還原成功。設定要重新調整。結果不對時把 `SOURCE` 改成 `$CURRENT` 所在的目錄，從第 2 步重做。確認成功後再執行 `rm -rf "${RESTORE:?}"`。
 
