@@ -132,6 +132,64 @@ struct MigrationStateStoreEstablishTests {
     }
 
     // spectra-scenario: legacy-store-import / A new device
+    // spectra-scenario: legacy-store-import / An inferred primary store is confirmed later
+    /// 驗證推斷時打不開共用資料庫，之後讀得到它的紀錄時，依兩個時間重新推斷並寫檔
+    ///
+    /// - Parameter timeCase: 兩個時間與預期的主要來源
+    /// - Throws: 暫存目錄建立或寫檔失敗時丟出錯誤
+    @Test(arguments: MigrationStateStoreEstablishTests.timeCases)
+    func establish_推斷時打不開之後讀得到_依時間重新推斷(timeCase: TimeCase) throws {
+        // Given
+        let directory = try MigrationStateStoreTestSupport.makeDirectory()
+        defer { MigrationStateStoreTestSupport.removeDirectory(directory) }
+        let store = MigrationStateStoreTestSupport.makeStore(in: directory)
+        try store.establish(from: .unreadable)
+        let isInferenceNeeded = store.isInferenceNeeded
+
+        // When
+        try store.establish(
+            from: .readable(
+                switchedAt: timeCase.switchedAt.map { EpochMilliseconds($0) },
+                landedAt: timeCase.landedAt.map { EpochMilliseconds($0) }
+            )
+        )
+
+        // Then
+        let expected = MigrationState(
+            primaryStore: timeCase.expected,
+            writerBuild: "200",
+            hasUnlandedSharedData: timeCase.expected == .shared,
+            switchedAt: timeCase.switchedAt.map { EpochMilliseconds($0) },
+            landedAt: timeCase.landedAt.map { EpochMilliseconds($0) }
+        )
+        #expect(isInferenceNeeded)
+        #expect(!store.isInferenceNeeded)
+        #expect(store.access == .established(expected))
+        #expect(MigrationStateStoreTestSupport.makeStore(in: directory).access == store.access)
+    }
+
+    /// 驗證記著切換時間的狀態檔不會因為共用資料庫的紀錄而改變
+    ///
+    /// - Throws: 暫存目錄建立、寫檔或讀檔失敗時丟出錯誤
+    @Test
+    func establish_記著切換時間_不重新推斷() throws {
+        // Given
+        let directory = try MigrationStateStoreTestSupport.makeDirectory()
+        defer { MigrationStateStoreTestSupport.removeDirectory(directory) }
+        let fileURL = MigrationStateStoreTestSupport.stateFileURL(in: directory)
+        let original = Data(MigrationStateStoreTestSupport.sharedStateJSON.utf8)
+        try original.write(to: fileURL)
+        let store = MigrationStateStoreTestSupport.makeStore(in: directory)
+
+        // When
+        try store.establish(from: .readable(switchedAt: nil, landedAt: nil))
+
+        // Then
+        #expect(!store.isInferenceNeeded)
+        #expect(try Data(contentsOf: fileURL) == original)
+    }
+
+    // spectra-scenario: legacy-store-import / A new device
     /// 驗證沒有狀態檔也沒有共用資料庫時，推斷為以 SwiftData 為主
     ///
     /// - Throws: 暫存目錄建立或寫檔失敗時丟出錯誤

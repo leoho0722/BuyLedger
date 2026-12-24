@@ -48,7 +48,7 @@ extension LaunchDecision {
             nextWithoutState(facts)
 
         case .established(let state) where state.primaryStore == .shared:
-            nextForSharedPrimary(facts)
+            nextForSharedPrimary(state, facts)
 
         case .established(let state):
             nextForLegacyPrimary(state, facts)
@@ -147,9 +147,11 @@ private extension LaunchDecision {
 
     /// 共用資料庫是主要來源：能用才落地，否則由使用者決定
     ///
-    /// - Parameter facts: 目前看到的狀況
+    /// - Parameters:
+    ///   - state: 狀態檔的內容
+    ///   - facts: 目前看到的狀況
     /// - Returns: 下一步
-    static func nextForSharedPrimary(_ facts: LaunchFacts) -> Self {
+    static func nextForSharedPrimary(_ state: MigrationState, _ facts: LaunchFacts) -> Self {
         guard !facts.isLedgerSuspended else {
             return .block(.sharedUnavailable(.repeatedInterruptions))
         }
@@ -168,7 +170,7 @@ private extension LaunchDecision {
             return .block(.sharedUnavailable(.unreadable))
 
         case .readable(let status):
-            return nextForReadableSharedPrimary(status, facts)
+            return nextForReadableSharedPrimary(status, state, facts)
         }
     }
 
@@ -176,12 +178,20 @@ private extension LaunchDecision {
     ///
     /// - Parameters:
     ///   - status: 共用資料庫的遷移狀態
+    ///   - state: 狀態檔的內容
     ///   - facts: 目前看到的狀況
     /// - Returns: 下一步
     static func nextForReadableSharedPrimary(
         _ status: SharedLedgerStatus,
+        _ state: MigrationState,
         _ facts: LaunchFacts
     ) -> Self {
+        guard !state.isPrimaryUnconfirmed else {
+            // 從沒切換過的裝置也可能推斷成這樣，沒有重新推斷就落地會刪除 SwiftData 較新的訂單
+            return facts.attemptedSteps.contains(.establishState)
+                ? .block(.stateFileUnavailable)
+                : .perform(.establishState)
+        }
         guard let isLedgerIntact = facts.isLedgerIntact else {
             return .perform(.checkLedger)
         }

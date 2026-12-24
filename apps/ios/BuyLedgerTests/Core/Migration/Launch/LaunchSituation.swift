@@ -246,6 +246,16 @@ struct LaunchSituation: CustomTestStringConvertible, Sendable {
             .block(.sharedUnavailable(.damaged))
         ),
         LaunchSituation(
+            "推斷以共用資料庫為主，之後讀得到它的紀錄",
+            makeSharedFacts(state: unconfirmedState),
+            .perform(.establishState)
+        ),
+        LaunchSituation(
+            "推斷以共用資料庫為主，重新推斷的結果寫不進去",
+            makeSharedFacts(state: unconfirmedState, attemptedSteps: [.establishState]),
+            .block(.stateFileUnavailable)
+        ),
+        LaunchSituation(
             "共用資料庫為主，沒有匯入完成的標記",
             makeSharedFacts(makeStatus(importCompletedAt: nil, orderCount: 3)),
             .block(.sharedUnavailable(.importNotCompleted))
@@ -331,6 +341,13 @@ struct LaunchSituation: CustomTestStringConvertible, Sendable {
         writerBuild: "430",
         hasUnlandedSharedData: true,
         switchedAt: EpochMilliseconds(2_000)
+    )
+
+    /// 沒有狀態檔又打不開共用資料庫時推斷出來的狀態檔，沒有切換的時間
+    private static let unconfirmedState = MigrationState(
+        primaryStore: .shared,
+        writerBuild: "430",
+        hasUnlandedSharedData: true
     )
 
     // MARK: - Init
@@ -423,6 +440,7 @@ private extension LaunchSituation {
     ///
     /// - Parameters:
     ///   - status: 共用資料庫的遷移狀態
+    ///   - state: 狀態檔的內容
     ///   - isLedgerIntact: 共用資料庫的檔案是否沒有毀損，還沒檢查時為 `nil`
     ///   - legacyOrders: SwiftData 的訂單筆數
     ///   - attemptedSteps: 這次判斷做過的步驟
@@ -431,6 +449,7 @@ private extension LaunchSituation {
     /// - Returns: 啟動時的狀況
     static func makeSharedFacts(
         _ status: SharedLedgerStatus = makeStatus(),
+        state: MigrationState = sharedState,
         isLedgerIntact: Bool? = true,
         legacyOrders: LaunchFacts.LegacyOrderCount = .notCounted,
         attemptedSteps: Set<LaunchStep> = [],
@@ -438,7 +457,7 @@ private extension LaunchSituation {
         isRetrying: Bool = false
     ) -> LaunchFacts {
         LaunchFacts(
-            stateAccess: .established(sharedState),
+            stateAccess: .established(state),
             ledgerAccess: .readable(status),
             isLedgerIntact: isLedgerIntact,
             legacyOrders: legacyOrders,
