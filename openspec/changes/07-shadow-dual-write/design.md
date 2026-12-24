@@ -54,7 +54,7 @@
   - 第二個佇列：依序套用到共用資料庫並記下結果，以背景優先權執行。
 - **硬規則**：寫入佇列裡的工作只碰 SwiftData、鎖與序號檔，不等待任何 Kotlin 呼叫。共用資料庫慢或卡住時，存檔仍會完成。
 - **取快照** (匯入、重建與比對共用)：在寫入佇列內讀 SwiftData、記下當下的意圖序號 (基準)、許可改成 `holding`，並在第二個佇列放一件「分界」工作，執行到它時暫停該佇列。引擎在寫入佇列外等分界，之後共用資料庫的內容就固定在基準，直到恢復或停止。
-- **停止** (匯入與重建開始、比對或匯入失敗、需要處理)：在寫入佇列內改成 `primaryOnly`、丟棄還沒執行的第二個寫入並留下缺口；引擎在寫入佇列外等執行中的一件結束，之後才清空共用資料庫。
+- **停止** (匯入與重建開始、比對或匯入失敗、需要處理)：在寫入佇列內改成 `primaryOnly`、丟棄還沒執行的第二個寫入並留下缺口；引擎在寫入佇列外等執行中的一件結束，之後才開始匯入。
 - **序號** (`06` 的序號檔 `BuyLedger-migration-sequence.json`，經 `MigrationStateStore`)，由純值型別 `MirrorSequenceTracker` 計算：
   - `writeIntentSequence`：每一筆寫入在 SwiftData 之前加一並寫入，不論許可。
   - `secondaryAppliedSequence`：處理完的最後一筆，沒有缺口時才寫入。SwiftData 寫入失敗時也排一件只推進序號的工作。
@@ -62,7 +62,9 @@
   - 序號檔不在，或兩個序號不等，表示有缺口；預設值是意圖 1、已套用 0，其他欄位先建立檔案時仍表示有缺口。
   - 有缺口時的結果不同只延長缺口，不記為不符。
   - 比對確認相同或匯入提交時結清到基準為止，之後才發生的保留。
-- **不變條件**：任何時刻終止，只要共用資料庫有完成標記而內容和 SwiftData 不同，序號檔上一定看得出來。已知的例外只有序號檔寫入失敗後立刻終止與斷電，由每日比對找回。
+- **不變條件**：任何時刻終止，只要共用資料庫有完成標記而內容和 SwiftData 不同，序號檔上一定看得出來。已知的例外都由每日比對找回：
+  - 序號檔寫入失敗後立刻終止，或斷電。
+  - 裝回 2.6.0 期間的寫入：2.6.0 不寫序號檔，之後再裝 2.7.0 時兩個序號仍然相等。
 - 啟動時有缺口或未解決的不符，在顯示一般介面之前取快照，之後在同一件工作內比對 (不等隔天)。
 - App 進入背景時以 `beginBackgroundTask` 爭取時間，涵蓋引擎目前的工作與還沒套用的寫入；實作放 `App/`。
 - 寫入頻率低 (估計每分鐘數次以內，以 2.7.0 的遠端摘要中的寫入次數確認)，每次寫入多兩次小檔的原子寫入可以接受。
@@ -98,7 +100,7 @@
 | 結果不同過 | 不符次數加一，結清，不重建 | 不符次數加一，重建 |
 
   - 只有讀取探針不同而資料相同時，不符次數加一但不重建：重建不會改變讀取的規則。
-- **重建是同一件工作的後半段**：先在一個 Kotlin 交易內寫入差異 (實體、記錄編號、不同的欄位名，不含值；逐筆雜湊相同但控制總額不同時記總額的種類與幣別)、次數與 `shadowRebuildPending`，寫不進去就不重建；再依 `06` 的匯入流程就地清空 (`LedgerReset.clearLedger`) 後匯入。`shadowRebuildPending` 隨清空消失，下次啟動看到它就直接重新匯入，不再計一次。
+- **重建是同一件工作的後半段**：先在一個 Kotlin 交易內寫入差異 (實體、記錄編號、不同的欄位名，不含值；逐筆雜湊相同但控制總額不同時記總額的種類與幣別)、次數與 `shadowRebuildPending`，寫不進去就不重建；再依 `06` 的匯入流程匯入：SwiftData 的紀錄與照片全部讀出並交給匯入器之後，才就地清空 (`LedgerReset.clearLedger`) 並寫入，讀到一半失敗時共用資料庫的內容不變。`shadowRebuildPending` 隨清空消失，下次啟動看到它就直接重新匯入，不再計一次。
   - 共用資料庫的照片檔不在或毀損也算不符，重建時由匯入以驗證過的暫存檔補上或取代 (`05`)。
   - 就地清空成立的條件是 SwiftData 為主要來源而且已落地 (`06` 的兩道檢查)；落地過的裝置也一樣，因為落地驗證通過後共用資料庫不再是唯一的副本。重建不移開目錄，執行中不更換連線。
   - 例外：SwiftData 沒有任何訂單而共用資料庫有時，不重建，見下一節。
@@ -112,8 +114,9 @@
 - 情境：SwiftData 打不開，使用者在既有的 PersistenceFailure 畫面選「改用空白資料庫繼續」(store 移到 `Recovered-<n>`)，重新啟動後 SwiftData 是空的，共用資料庫卻有完整的影子副本。照一般規則，下一次比對會以空的 SwiftData 重建，把唯一讀得到的副本清掉。
 - 啟動時 (根畫面之前) SwiftData 為主要來源、訂單數為 0，而共用資料庫的訂單數大於 0：顯示阻擋畫面，只寫兩邊的訂單筆數，選之前不寫任何資料。這項檢查不看完成標記：匯入寫完帳本、還沒寫標記時被終止，共用資料庫也可能是唯一的一份。
   - 「用共用資料庫的資料還原」(只在有完成標記時提供)：先在一次原子寫入內把狀態檔改為 `primaryStore = shared`、`everSharedPrimary = true`、`switchedAt` (這時共用資料庫才是完整的一邊)，再執行完整的回退落地程序，SwiftData 由共用資料庫填滿後回到以 SwiftData 為主要來源。還原到一半中斷時，下次啟動照落地程序接著跑，不會把只填了一部分的 SwiftData 當成完整的來源。`MigrationMeta.primarySwitchedAt` 由落地的第一個交易補寫。
-  - 「維持空白並繼續」：再確認一次後，在同一件工作內匯入空的 SwiftData (清空共用資料庫是匯入的第一步)。
+  - 「維持空白並繼續」：再確認一次後，在同一件工作內匯入空的 SwiftData (匯入時會清空共用資料庫)。空間不足而沒有做成時，改顯示需要多少空間。
 - 匯入與重建清空共用資料庫之前，匯入器再檢查一次同樣的條件；只有「維持空白」這一次可以略過。
+- 啟動準備連續 3 次沒做完而不開啟共用資料庫時，無法做這項檢查。這時 SwiftData 沒有訂單 (或讀不到筆數)，就在序號檔記下 `keepsLedgerOnRebuild`：之後要重建時改為移開共用資料庫，不就地清空；兩邊確認相同或已經移開之後才清掉。
 - 執行中的比對遇到同樣情況 (例如刪掉最後一筆訂單而它的第二個寫入遺失)：不重建，記一筆 `legacyStoreEmpty`，許可改為 `primaryOnly`，顯示需要處理；使用者新增訂單後的下一次比對照常處理，否則下次啟動顯示上面的畫面。
 - `08` 的 build 在切換之前沿用同一個檢查 (兩個選項的後續由 `08` 定義)，不會以空的 SwiftData 重建後切換。
 - 決策來源：停在需要處理而不重建依第二輪審查建議；在根畫面之前提供兩個選項與不看完成標記由主對話代選 (`decisions.md` C6)。未採用「只在狀態頁顯示需要處理」：使用者若先在空的帳本新增訂單，SwiftData 不再是空的，下一次比對就會清掉共用資料庫。
@@ -128,7 +131,7 @@
 | 1 | 狀態檔的 `schemaVersion` 高於 1 | 阻擋：資料由較新的版本建立，請裝回較新的 build；不寫任何檔 |
 | 2 | SwiftData 啟動狀態為 degraded | 既有的 PersistenceFailure 畫面 |
 | 3 | 狀態檔不能用 | 不在、寫不出新的，而且推斷是 SwiftData 為主：進入一般介面，只寫 SwiftData，不碰共用資料庫。存在但讀不到，或推斷不出主要來源：阻擋 `stateFileUnavailable`，不寫任何檔 |
-| 4 | 啟動準備連續 3 次沒做完 | SwiftData 為主：進入一般介面，不碰共用資料庫。共用資料庫為主：阻擋 `sharedUnavailable` |
+| 4 | 啟動準備連續 3 次沒做完 | SwiftData 為主：進入一般介面，不碰共用資料庫；SwiftData 沒有訂單時先記下 `keepsLedgerOnRebuild`。共用資料庫為主：阻擋 `sharedUnavailable` |
 | 5 | 有 `pendingMoveAside` | 接著做完移開 (`06`)，以 SwiftData 為主要來源繼續 |
 | 6 | `primaryStore = swiftData` | 狀態檔的 `landedAt` 和 `MigrationMeta` 的不同時補寫後者並清掉落地的兩個暫存鍵 (補寫不進去仍然放行)；共用資料庫的檔案存在但打不開時自動移開 (`06`)；再做「SwiftData 沒有訂單而共用資料庫有時由使用者決定」的檢查；其他進入一般介面 |
 | 7 | `primaryStore = shared`，共用資料庫不可用 | 阻擋 (見「共用資料庫不可用」) |
@@ -146,17 +149,17 @@
   1. 清掉沒有完成的暫存備份 (`06` 的 `removeUnfinishedBackups`)，確認空間足夠寫一份冷備份；不足時阻擋並說明需要的空間，不計入次數。上次落地的備份已經寫好時不用再檢查空間。
   2. 在一個 Kotlin 交易內把 `landingAttemptCount` 加一、還沒有 `landingBackupName` 時記下預定的目錄名、`primarySwitchedAt` 比狀態檔舊時補寫。
   3. 寫冷備份 `MigrationBackups/landing-<UTC 時間>/` 並驗證，使用記下的目錄名。重跑時該目錄仍在就沿用，不重寫，落地前的那一份不會被擠掉。
-  4. 補照片：以驗證模式檢查共用資料庫引用的每個照片檔；缺少或毀損的，從 SwiftData 找雜湊等於記錄值的位元組 (先找同一筆訂單，再找其他訂單)，寫成暫存檔後以 `PhotoStore.restore` 補回，記一筆 `photoFileRestored`。SwiftData 也沒有的記一筆 `photoFileMissing` (訂單編號與雜湊)，繼續下一步。
+  4. 補照片：以驗證模式檢查共用資料庫引用的每個照片檔；缺少或毀損的，從 SwiftData 找雜湊等於記錄值的位元組 (先找同一筆訂單，再找其他訂單)，寫成暫存檔後以 `PhotoStore.restore` 補回，記一筆 `photoFileRestored`。SwiftData 也沒有的記一筆 `photoFileMissing` (訂單編號與雜湊)，繼續下一步；結果帶著每一筆訂單缺少哪幾張。
   5. `ReverseAlignment`：以兩邊的逐筆雜湊找出差異，以共用資料庫為準更新 SwiftData。
      - 照片以外的差異在一次 `write` 內完成：先新增與更新，最後才刪除共用資料庫沒有的記錄 (訂單、主檔、開團、提醒、費用項目)。合併訂單的新舊兩邊因此不會分在兩次寫入。
-     - 照片只在雜湊清單不同的訂單上重寫，從共用資料庫的照片路徑逐筆讀出，每次 `write` 最多 50 筆，記憶體只持有一批；有 `photoFileMissing` 的訂單不動照片。
+     - 照片只在雜湊清單不同的訂單上重寫，從共用資料庫的照片路徑逐筆讀出，每次 `write` 最多 50 筆，記憶體只持有一批；有 `photoFileMissing` 的訂單寫入其餘找得到的照片，一張都找不到時才不動它的照片。
      - 開始前再檢查一次護欄 (有完成標記；不是「共用資料庫 0 筆而 SwiftData 不為 0」)，不成立就回傳拒絕。這道檢查在 `ReverseAlignment` 內，`08` 的呼叫也受它約束。
-     - 刪除之前先為每一筆被刪的記錄寫一筆 `alignmentRemoved` (訂單與開團記編號；主檔只記種類與快照內的位置，不記名稱)。
-  6. 以驗證模式比對兩邊 checksum；不同時從步驟 5 重來一次，仍不同則失敗。有 `photoFileMissing` 時算不出整體 checksum，改比其餘內容的逐筆雜湊：相同時以「照片無法補回」結束，不同時一樣重來一次。
+     - 刪除之前先為每一筆被刪的記錄寫一筆 `alignmentRemoved` (訂單與開團記編號；主檔只記種類與快照內的位置，不記名稱)，細節記這次的冷備份目錄名：相同的問題只留一筆，帶著目錄名才分得出是哪一次落地刪除的，也用它計算這次落地 (含中斷重跑) 的刪除筆數。
+  6. 以驗證模式比對兩邊 checksum；不同時從步驟 5 重來一次，仍不同則失敗。有 `photoFileMissing` 時算不出整體 checksum，改比其餘內容的逐筆雜湊與找得到的照片：相同時以「照片無法補回」結束，不同時一樣重來一次。
   7. 相同：記錄新增、更新、刪除的筆數 (`alignmentCount`、`alignmentLastAt`、`alignmentLastResult`)，然後在一次原子寫入內把狀態檔改為 `primaryStore = swiftData`、`everSharedPrimary = false`、`landedAt`、`writerBuild`。這一次寫入是落地是否完成的唯一分界。`landedAt` 取「現在」與「`switchedAt` 加一毫秒」的較大者，使用者把時間調回去時共用資料庫也不會被當成還沒落地。
-  8. 收尾：`MigrationMeta` 寫入同一個 `landedAt` 並刪除 `landingAttemptCount`、`landingBackupName`；結清序號；進入 `shadow`。
+  8. 收尾：`MigrationMeta` 寫入同一個 `landedAt` 並刪除 `landingAttemptCount`、`landingBackupName`、`landingStop`；結清序號；進入 `shadow`。
 - **中斷**：第 7 步之前中斷，狀態仍是 `shared`，下次啟動重跑，逐筆雜湊讓重跑只處理剩下的差異。第 7 步之後中斷，下次啟動由上表的第 6 列補寫，有疑點時多跑一次比對。
-- **失敗**：不改狀態檔、不清空也不重建共用資料庫，顯示阻擋畫面，說明資料無法以這個版本開啟，可裝回較新的 build 繼續使用，並提供「重試」。
+- **失敗**：不改狀態檔、不清空也不重建共用資料庫，顯示阻擋畫面，說明資料無法以這個版本開啟，可裝回較新的 build 繼續使用，並提供「重試」。停下的原因 (不同、照片找不到、失敗) 記在 `landingStop`，下次啟動直接顯示同一個原因；沒有記錄時才說是中斷。
 - **「以這台裝置上的舊資料繼續」** 是阻擋畫面的另一個出口，在下列情況提供：共用資料庫不可用；狀態檔不能用；落地已開始兩次仍沒有完成 (含中途被系統終止，讓反覆當機也有出路)；照片無法補回。
   - 畫面寫明兩邊的訂單筆數，讀不到的一邊顯示「—」。共用資料庫不可用時寫明最後一次成功寫回之後的資料會不見；落地做過一部分時寫明部分資料可能已經更新；照片無法補回時寫明其他資料已經更新完，只少哪幾筆訂單的照片。
   - 使用者確認後：寫冷備份 (`landingBackupName` 那一份還在就沿用) → 依 `06` 的 `moveAside`，第一步的原子寫入同時設定 `primaryStore = swiftData`、`landedAt` 與 `pendingMoveAside` → 移開共用資料庫 → 進入一般介面，在背景依 `06` 從 SwiftData 匯入。任何兩步之間中斷都依上表的第 5 列接著做。
@@ -173,11 +176,12 @@
 | 原因 | 動作 |
 | --- | --- |
 | `newerState` | 說明裝回較新的 build |
-| `stateFileUnavailable` | 重試、以這台裝置上的舊資料繼續 |
-| `insufficientSpace` | 重試 |
+| `stateFileUnavailable` | 重試、以這台裝置上的資料繼續 (分不出哪一份較新，所以不稱為舊資料) |
+| `insufficientSpace` | 重試，並寫明需要多少空間 |
 | `sharedUnavailable` | 重試、以這台裝置上的舊資料繼續 |
 | `landingFailed` (第一次) | 重試 |
-| `landingFailed` (第二次以後，或照片無法補回) | 重試、以這台裝置上的舊資料繼續 |
+| `landingFailed` (第二次以後) | 重試、以這台裝置上的舊資料繼續 |
+| `landingFailed` (照片無法補回) | 重試、略過找不到的照片並繼續 |
 | `legacyStoreEmpty` | 用共用資料庫的資料還原 (有完成標記時)、維持空白並繼續 |
 
 - 每一種原因至少有一個使用者在裝置上就能完成的動作，或明確指出要裝哪一個 build。原因型別提供可用動作的清單，畫面只畫清單內的按鈕；測試確認除了 `newerState`，清單都不是空的。
@@ -216,18 +220,18 @@
 ### Swift 端的放置
 
 - `Core/Migration/` 依移除的時點分目錄：
-  - `Mirroring/` (`09` 移除)：佇列、寫入協調者、許可、序號追蹤、`MirroredPair` 與依賴鍵。
+  - `Mirroring/` (`09` 移除)：佇列、寫入協調者、許可、序號追蹤、`MirroredPair` 與依賴鍵。比對也用到的 `ReturnedContent`、`ReturnedContentDifference`、`MirroredWriteOutcome`、`MirroredOperationError` 與 `MirrorSequenceTracker.Suspicion`，在 `09` 刪除這個目錄之前先移到 `Comparison/`。
   - `Comparison/`、`Alignment/`、`Launch/`、`Formula/` (`13` 移除)：比對、`ReverseAlignment` 與補照片、啟動判斷與落地、公式對照。只用 record、`06` 的資料集型別與 `Core/Domain/`，不引用 Feature 型別。
-- 各 Service 旁 (`Features/<Feature>/Data/`)：`Shared…Adapter` (`12` 移除)、`…Mirror` 與讀取探針 (`09` 移除)。
+- 各 Service 旁 (`Features/<Feature>/Data/`)：`Shared…Adapter` (`12` 移除)、`…Mirror` (`09` 移除) 與讀取探針 (切換後的每日比對仍要用，跟著比對在 `13` 移除；`09` 刪除 `…Mirror` 之前先把探針移出來)。
 - `App/`：`MigrationAssembly` 建立引擎、狀態檔、寫入協調者與共用環境各一次，把 adapter、探針與引擎接起來，並一起交出；背景時間也在這裡。
-- 新的守門：`Core/Migration/` 只有 `ReverseAlignment` 可以呼叫 SwiftData 的 `write`；`.swiftData(` 與 `…Mirror(` 只出現在三個 Service 的主檔；`:data` 與 `:migration` 給 Swift 的每個入口都有 Swift 測試。
+- 新的守門：`Core/Migration/` 只有 `ReverseAlignment` 可以呼叫 SwiftData 的 `write`；`.swiftData(` 只出現在三個 Service 的主檔，`…Mirror(` 另外只能出現在 `MigrationAssembly` (取得讀取探針)；`:data` 與 `:migration` 給 Swift 的每個入口都有 Swift 測試。
 - 決策來源：依 `06`「Swift 端的放置」、架構審查建議 I14 與開工前的設計審查。
 
 ### Phase 2 依固定順序收尾
 
 - 順序：本 change 的 PR 同時帶實作與版號 (`MARKETING_VERSION` 2.7.0、build 號為最大的 build tag 加 1，先 `git fetch --tags`) → 合併進 feature branch 並刪除 phase branch → 使用者做 Finder 本機備份 → 從 feature branch 以 `apps/ios/scripts/upload-testflight.sh` 上傳並標 `ios-v2.7.0-b<build>` → 記錄 2.7.0 的上傳日與到期日 (`08` 的閘門要用) → 使用者在實機確認 → 以短命分支 archive 本 change 並經自己的 PR 合併。
 - 實機確認不通過時，修正走 `kmp/phase-2-fix-<m>`，版號維持 2.7.0、只加 build 號，確認通過後才 archive。
-- `08` 開工後 2.7.0 的程式碼不再改；`ios-v2.7.0-b<build>` 的 tag 也是 `08` 起每次出 build 前演練回退用的版本。
+- `08` 合併之後 2.7.0 的程式碼不再改；`ios-v2.7.0-b<build>` 的 tag 也是 `08` 起每次出 build 前演練回退用的版本。`08` 至 `12` 可以在影子期間先在自己的分支開發 (`kmp-migration-governance`「Each phase starts only after its entry gate is met」)，影子期修正 2.7.0 時，修正要併進這些分支並重跑受影響的測試。
 - 決策來源：`01` 的規格。
 
 ## Implementation Contract

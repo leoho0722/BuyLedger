@@ -39,7 +39,7 @@
 
 ## Impact
 
-- Affected specs: `shadow-dual-write` (新)、`migration-diagnostics`、`telemetry-transparency`、`legacy-store-import`、`persistence-failure-recovery`、`ui-test-launch-harness`、`app-lock`
+- Affected specs: `shadow-dual-write` (新)、`migration-diagnostics`、`telemetry-transparency`、`legacy-store-import`、`persistence-failure-recovery`、`ui-test-launch-harness`、`app-lock`、`kmp-migration-governance` (`08` 至 `12` 可以在觀察期間先開發，合併與出 build 仍等條件成立)
 - Affected code:
   - Modified: `apps/ios/BuyLedger/Features/Orders/Data/OrderService.swift`、`apps/ios/BuyLedger/Features/Campaigns/Data/CampaignService.swift`、`apps/ios/BuyLedger/Features/Lookups/Data/LookupService.swift`、`apps/ios/BuyLedger/Core/Migration/` (引擎的影子模式、比對、重建、落地、狀態檔序號)、`apps/ios/BuyLedger/App/` (組裝根)、`apps/ios/BuyLedger/Features/Settings/Presentation/MigrationStatus/`、`apps/ios/BuyLedger/Core/Telemetry/TelemetryService.swift`、`apps/ios/BuyLedger/Resources/Localizable.xcstrings`、`shared/bridge/` (repository 與公式對帳的 Swift 可呼叫入口)、`shared/bridge/api/BuyLedgerShared.swift-api.txt`、`shared/migration/` (影子期統計、對齊用的差異計算)、`apps/ios/BuyLedger.xcodeproj/project.xcproj` (版號 2.7.0)、`apps/ios/README.md`、`apps/ios/CLAUDE.md`、`.claude/rules/ios-data-layer.md`
   - New: `apps/ios/BuyLedger/Core/Migration/Mirroring/` (寫入協調者與序號)、`Core/Migration/Comparison/`、`Core/Migration/Alignment/`、`Core/Migration/Launch/`、`Core/Migration/Formula/`、各 Service 旁的 adapter、組合與探針 (`Features/*/Data/`)、對應的單元測試
