@@ -31,6 +31,8 @@ struct MigrationOwnershipScanTests {
         Owner(expression: "LedgerComparison", paths: [assemblyPath]),
         Owner(expression: "SwitchProcedure", paths: [assemblyPath]),
         Owner(expression: "AlignmentProcedure", paths: [assemblyPath]),
+        // 畫面不直接取用 SwiftData 的容器
+        Owner(expression: "modelContainer", paths: []),
         // 比對用的鏡像只取它的讀取探針
         Owner(
             expression: "OrderMirror",
@@ -50,6 +52,8 @@ struct MigrationOwnershipScanTests {
     private static let assemblyPath = "App/Migration/MigrationAssembly.swift"
 
     // spectra-scenario: persistence-failure-recovery / The app opens the store once
+    // spectra-scenario: persistence-failure-recovery / Services do not construct or share their own production container
+    // spectra-scenario: persistence-failure-recovery / The app scene does not attach the production container
     /// 驗證 App 的正式原始碼只在組裝的位置開啟資料庫與建立遷移的元件，每個位置一次
     ///
     /// - Parameter owner: 元件與可以出現的檔案
@@ -65,6 +69,27 @@ struct MigrationOwnershipScanTests {
 
         // Then
         #expect(paths == owner.paths)
+    }
+
+    // spectra-scenario: primary-store-switch / Looking for a switch in the interface
+    /// 驗證要以哪一個資料庫為主只在啟動時決定，任何畫面都不讀取也不改變它
+    ///
+    /// - Throws: 目錄或原始檔讀取失敗時丟出錯誤
+    @Test
+    func primaryStore_App原始碼_只在啟動時決定() throws {
+        // Given
+        let root = TestPaths.iosRoot.appending(path: "BuyLedger")
+        let sources = try SwiftSourceFiles.strippedSources(under: root)
+
+        // When
+        let readers = sources.filter { $0.value.contains(/\bPrimaryLedgerStore\s*\./) }.keys.sorted()
+        let writers = sources
+            .filter { $0.value.contains(/\bcoordinator\s*\.use\b/) }
+            .keys.sorted()
+
+        // Then
+        #expect(readers == ["App/AppLaunchConfigurator.swift"])
+        #expect(writers == ["Core/Migration/Engine/MigrationOperations.swift"])
     }
 
     /// 驗證只有 Service 自己與它的鏡像建立只寫 SwiftData 的版本，其他地方的寫入都會在共用資料庫重做

@@ -14,6 +14,7 @@ import Testing
 struct LegacyStoreUnavailableTests {
 
     // spectra-scenario: primary-store-switch / SwiftData fails to open after the switch
+    // spectra-scenario: persistence-failure-recovery / SwiftData fails to open after the switch
     /// 驗證切換之後 SwiftData 打不開時照常顯示主內容，存檔只進共用資料庫，不讀寫暫存的記憶體資料庫
     ///
     /// - Throws: 建立裝置、讀寫任何一個資料庫或刪除目錄失敗時丟出錯誤
