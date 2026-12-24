@@ -31,6 +31,11 @@ extension DataMigrationStatusScreen {
         valueText(of: BLAccessibilityID.MigrationStatus.completionTimeRow)
     }
 
+    /// 影子期寫入次數的文字；列不存在或值不是字串時為 `nil`
+    var writeCountText: String? {
+        valueText(of: BLAccessibilityID.MigrationStatus.writeCountRow)
+    }
+
     /// 重新檢查按鈕是否出現
     var hasRecheckButton: Bool {
         app.buttons[BLAccessibilityID.MigrationStatus.recheckButton].exists

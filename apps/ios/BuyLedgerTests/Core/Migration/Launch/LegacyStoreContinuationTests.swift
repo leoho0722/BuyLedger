@@ -66,6 +66,42 @@ struct LegacyStoreContinuationTests {
         try device.remove()
     }
 
+    // spectra-scenario: shadow-dual-write / Statistics after moving the database aside
+    /// 驗證共用資料庫還讀得到時，繼續並重新匯入之後，新的共用資料庫沿用影子期的統計
+    ///
+    /// - Parameter damage: 共用資料庫不能使用、但仍讀得到的原因
+    /// - Throws: 建立裝置、讀寫任何一個資料庫或刪除目錄失敗時丟出錯誤
+    @Test(arguments: [SharedStoreDamage.completionMarkerRemoved, .ordersRemoved])
+    func perform_共用資料庫讀得到時繼續_沿用影子期統計(damage: SharedStoreDamage) async throws {
+        // Given
+        let device = try MigrationTestDevice(inserting: [MigrationTestDevice.makeOrderRecord()])
+        try await device.switchToSharedStore()
+        try device.setSharedMeta("shadowCheckCount", to: "30")
+        try device.setSharedMeta("shadowMismatchCount", to: "2")
+        try damage.apply(to: device)
+        let launch = await device.launch(
+            device.makeAssembly(at: MigrationTestDevice.landingTime)
+        )
+
+        // When
+        _ = await launch.perform(
+            .resolveBlock(.continueWithLegacyStore, reason: .sharedUnavailable(damage.cause))
+        )
+        let mode = await launch.perform(.importLegacyStore)
+
+        // Then
+        let status = try await launch.sharedStatus()
+        #expect(mode == .imported)
+        #expect(
+            try device.movedAsideDirectoryNames()
+                == ["BuyLedger-shared-retired-20261225T093015123Z"]
+        )
+        #expect(status.shadow.checkCount == 30)
+        #expect(status.shadow.mismatchCount == 2)
+        try await launch.terminate()
+        try device.remove()
+    }
+
     // spectra-scenario: shadow-dual-write / A photo file is missing from both stores
     /// 驗證只有照片找不到時選擇繼續，沿用落地的冷備份，已經更新的資料都保留
     ///
