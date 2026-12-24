@@ -87,3 +87,4 @@ BuyLedger (repo)/
 ## Spec-Driven Development
 
 本專案採用 [Spectra](https://github.com/kaochenlong/spectra-app) (SDD)：規格在 `openspec/specs/`，變更提案在 `openspec/changes/`，工作流程為 `discuss?` → `propose` → `apply` ⇄ `ingest` → `verify` / `review` → `archive`。各步驟的 skill 與貢獻者注意事項見 [`CLAUDE.md`](CLAUDE.md)。
+
