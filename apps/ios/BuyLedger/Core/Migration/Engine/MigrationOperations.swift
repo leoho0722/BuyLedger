@@ -202,15 +202,21 @@ private extension MigrationOperations {
         await coordinator.use(entry.primaryStore)
         let mode = makeMode(for: entry)
         update { $0.mode = mode }
-        guard mode == .imported || mode == .sharedPrimary else {
-            return
-        }
-        guard await coordinator.startIfTrusted() else {
-            await compareStores(update)
-            return
-        }
-        if mode == .imported, entry.access.status?.shadow.startedAt == nil {
-            await ledger.recordShadowStart()
+        switch mode {
+        case .imported:
+            guard await coordinator.startIfTrusted() else {
+                await compareStores(update)
+                return
+            }
+            if entry.access.status?.shadow.startedAt == nil {
+                await ledger.recordShadowStart()
+            }
+
+        case .sharedPrimary where isLegacyStoreAvailable:
+            _ = await coordinator.startIfTrusted()
+
+        case .notImported, .importing, .comparing, .sharedPrimary, .needsAttention:
+            break
         }
     }
 

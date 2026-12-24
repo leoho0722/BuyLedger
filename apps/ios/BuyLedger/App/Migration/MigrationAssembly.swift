@@ -253,9 +253,7 @@ private extension MigrationAssembly {
         importer: LegacyStoreImporter,
         comparison: LedgerComparison
     ) -> SwitchProcedure {
-        let legacyCache = SwiftDataCurrencyCache(database: database)
-        let sharedCache = SharedCurrencyCache(environment: preparer.ledger.environment)
-        return SwitchProcedure(
+        SwitchProcedure(
             stateStore: preparer.stateStore,
             ledger: preparer.ledger,
             preparer: preparer,
@@ -267,15 +265,8 @@ private extension MigrationAssembly {
                 ledger: preparer.ledger,
                 now: now
             ),
-            copyCurrencyCache: {
-                do throws(PersistenceError) {
-                    try await sharedCache.copy(from: legacyCache)
-                    return true
-                } catch {
-                    AppLogger.persistence.error("幣別快取沒有複製：\(String(describing: error))")
-                    return false
-                }
-            },
+            legacyCurrencyCache: SwiftDataCurrencyCache(database: database),
+            sharedCurrencyCache: SharedCurrencyCache(environment: preparer.ledger.environment),
             now: now,
             recordSummary: recordSummary
         )

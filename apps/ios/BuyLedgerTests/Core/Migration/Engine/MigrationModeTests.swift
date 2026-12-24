@@ -130,6 +130,42 @@ struct MigrationModeTests {
             movedAsideCopyCount: 2,
             expected: .needsAttention(.sharedDatabaseUnreadable)
         ),
+        ModeCase(
+            stateAccess: makeStateAccess(.shared),
+            ledgerAccess: completedLedger,
+            buildPrimaryStore: .shared,
+            expected: .sharedPrimary
+        ),
+        ModeCase(
+            stateAccess: makeStateAccess(.shared),
+            ledgerAccess: .unopenable,
+            buildPrimaryStore: .shared,
+            expected: .sharedPrimary
+        ),
+        ModeCase(
+            stateAccess: makeStateAccess(.swiftData),
+            ledgerAccess: completedLedger,
+            buildPrimaryStore: .shared,
+            expected: .needsAttention(.switchAborted)
+        ),
+        ModeCase(
+            stateAccess: makeStateAccess(.swiftData),
+            ledgerAccess: .missing,
+            buildPrimaryStore: .shared,
+            expected: .needsAttention(.switchAborted)
+        ),
+        ModeCase(
+            stateAccess: makeStateAccess(.swiftData, unfinishedImportCount: 5),
+            ledgerAccess: completedLedger,
+            buildPrimaryStore: .shared,
+            expected: .needsAttention(.repeatedInterruptions)
+        ),
+        ModeCase(
+            stateAccess: makeStateAccess(.swiftData),
+            ledgerAccess: makeLedgerAccess(consecutiveFailures: 3),
+            buildPrimaryStore: .shared,
+            expected: .needsAttention(.repeatedFailures)
+        ),
     ]
 
     /// 驗證依固定的優先順序決定模式

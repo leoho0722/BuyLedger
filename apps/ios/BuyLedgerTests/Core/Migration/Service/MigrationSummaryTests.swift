@@ -51,6 +51,10 @@ struct MigrationSummaryTests {
             ),
             "Landing.notEqual"
         ),
+        (
+            .switched(MigrationSwitchSummary(failure: .notEqual, recordCounts: [:], duration: 1)),
+            "PrimarySwitch.notEqual"
+        ),
     ]
 
     /// 驗證不同的工作與結果各自分組，內容取自各自的摘要

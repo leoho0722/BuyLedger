@@ -36,8 +36,11 @@ struct SwitchProcedure: Sendable {
     /// 把共用資料庫記為主要來源的方式
     let recorder: PrimarySwitchRecorder
 
-    /// 把幣別快取複製到共用資料庫，回傳是否已經有可用的快取或沒有需要複製的內容
-    let copyCurrencyCache: @Sendable () async -> Bool
+    /// 存在 SwiftData 的幣別快取
+    let legacyCurrencyCache: any CurrencyCacheProtocol
+
+    /// 切換之後使用的幣別快取
+    let sharedCurrencyCache: SharedCurrencyCache
 
     /// 取得目前時間，用來計算切換花的時間
     let now: @Sendable () -> Date
@@ -146,9 +149,7 @@ private extension SwitchProcedure {
             try await importLegacyStore()
         }
         let stores = try await matchStores(counting: &recordCounts)
-        guard await copyCurrencyCache() else {
-            throw .currencyCacheNotCopied
-        }
+        try await copyCurrencyCache()
 
         let switchedAt: EpochMilliseconds
         do throws(MigrationStateError) {
@@ -257,6 +258,18 @@ private extension SwitchProcedure {
             throw .legacyStoreEmpty
         }
         return stores
+    }
+
+    /// 複製幣別快取，切換之後離線時仍有幣別清單
+    ///
+    /// - Throws: 沒有複製時丟出 `.currencyCacheNotCopied`
+    func copyCurrencyCache() async throws(SwitchFailure) {
+        do throws(PersistenceError) {
+            try await sharedCurrencyCache.copy(from: legacyCurrencyCache)
+        } catch {
+            AppLogger.persistence.error("幣別快取沒有複製：\(String(describing: error))")
+            throw .currencyCacheNotCopied
+        }
     }
 
     /// 記下中止當時的來源，寫不進去時下次啟動會再重建一次
