@@ -267,6 +267,53 @@ extension MigrationStateStore {
         }
     }
 
+    /// 狀態檔不能用時，保留原本的檔案並寫一份新的：以 SwiftData 為主，接著移開共用資料庫
+    ///
+    /// - Parameters:
+    ///   - directoryName: 移開後存放的目錄名
+    ///   - landedAt: 改回以 SwiftData 為主的時間
+    ///   - retainedFileName: 原本的檔案改成的名稱，沒有檔案時不使用
+    /// - Throws: 狀態檔可以使用時丟 `.alreadyEstablished`，由較新版本寫入時丟 `.newerSchema`，
+    ///   改名或寫檔失敗時丟 `.writeFailed`，檔案維持原狀
+    func replaceUnusableState(
+        movingAsideTo directoryName: String,
+        landedAt: EpochMilliseconds,
+        retainingFileAs retainedFileName: String
+    ) throws(MigrationStateError) {
+        try storage.withLock { contents throws(MigrationStateError) in
+            switch contents.access {
+            case .established:
+                throw .alreadyEstablished
+
+            case .newerSchema(let version):
+                throw .newerSchema(version: version)
+
+            case .notEstablished, .unreadable:
+                break
+            }
+
+            let state = MigrationState(
+                primaryStore: .swiftData,
+                writerBuild: writerBuild,
+                hasUnlandedSharedData: true,
+                pendingMoveAsideDirectoryName: directoryName,
+                landedAt: landedAt
+            )
+            let retainedURL = stateFileURL.deletingLastPathComponent()
+                .appending(path: retainedFileName)
+            let isRetained = try moveStateFile(to: retainedURL)
+            do throws(MigrationStateError) {
+                contents.stateData = try writeStateFile(state, updating: nil)
+                contents.access = .established(state)
+            } catch {
+                if isRetained {
+                    restoreStateFile(from: retainedURL)
+                }
+                throw error
+            }
+        }
+    }
+
     /// 記錄共用資料庫已經移開完成，沒有進行中的移開時不做事
     ///
     /// - Throws: 沒有可改寫的狀態檔或寫檔失敗時丟出 `MigrationStateError`
@@ -390,35 +437,16 @@ private extension MigrationStateStore {
         from markers: SharedDatabaseMarkers,
         writerBuild: String
     ) -> MigrationState {
-        let isSharedPrimary: Bool
-        var switchedTime: EpochMilliseconds?
-        var landedTime: EpochMilliseconds?
-        switch markers {
-        case .missing:
-            isSharedPrimary = false
-
-        case .unreadable:
-            // 無法確認時當成共用資料庫有資料，避免被當成可以覆寫
-            isSharedPrimary = true
-
-        case .readable(let switchedAt, let landedAt):
-            switchedTime = switchedAt
-            landedTime = landedAt
-            if let switchedAt {
-                // 時間相同時無法判斷先後，當成還沒寫回
-                isSharedPrimary = landedAt.map { $0.value <= switchedAt.value } ?? true
-            } else {
-                isSharedPrimary = false
-            }
-        }
-
-        return MigrationState(
-            primaryStore: isSharedPrimary ? .shared : .swiftData,
+        var state = MigrationState(
+            primaryStore: markers.indicatesSharedPrimary ? .shared : .swiftData,
             writerBuild: writerBuild,
-            hasUnlandedSharedData: isSharedPrimary,
-            switchedAt: switchedTime,
-            landedAt: landedTime
+            hasUnlandedSharedData: markers.indicatesSharedPrimary
         )
+        if case .readable(let switchedAt, let landedAt) = markers {
+            state.switchedAt = switchedAt
+            state.landedAt = landedAt
+        }
+        return state
     }
 
     /// 只改認得的欄位，產生新的檔案內容
@@ -479,6 +507,33 @@ private extension MigrationStateStore {
         } catch {
             restoreStateFile(to: original)
             throw .writeFailed(underlying: error as NSError)
+        }
+    }
+
+    /// 把狀態檔改名，讓出原本的位置
+    ///
+    /// - Parameter url: 改名後的位置
+    /// - Returns: 是否有檔案可以改名
+    /// - Throws: 改名失敗時丟 `.writeFailed`
+    func moveStateFile(to url: URL) throws(MigrationStateError) -> Bool {
+        do {
+            try FileManager.default.moveItem(at: stateFileURL, to: url)
+            return true
+        } catch let error as CocoaError where error.code == .fileNoSuchFile {
+            return false
+        } catch {
+            throw .writeFailed(underlying: error as NSError)
+        }
+    }
+
+    /// 新的狀態檔寫不出來時，把改名的檔案放回原本的位置；放不回去時只留下紀錄
+    ///
+    /// - Parameter url: 改名後的位置
+    func restoreStateFile(from url: URL) {
+        do {
+            try FileManager.default.moveItem(at: url, to: stateFileURL)
+        } catch {
+            AppLogger.persistence.error("狀態檔沒有放回原位：\(String(describing: error))")
         }
     }
 

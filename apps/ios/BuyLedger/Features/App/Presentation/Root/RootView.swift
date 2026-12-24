@@ -8,7 +8,7 @@
 import ComposableArchitecture
 import SwiftUI
 
-/// App 根畫面，阻斷持久層失敗並呈現自適應根導覽
+/// App 根畫面，資料不能使用時顯示阻擋畫面，其餘呈現自適應根導覽
 struct RootView: View {
 
     // MARK: - Properties
@@ -18,7 +18,7 @@ struct RootView: View {
 
     // MARK: - Body
 
-    /// 根畫面骨架：持久層無法開啟時顯示復原畫面，資料遷移準備好之後才顯示主內容，並套用 App 選用的語系
+    /// 根畫面骨架：持久層無法開啟或資料遷移不能繼續時顯示阻擋畫面，資料遷移準備好之後才顯示主內容，並套用 App 選用的語系
     var body: some View {
         Group {
             if let failureStore = store.scope(
@@ -26,10 +26,15 @@ struct RootView: View {
                 action: \.persistenceFailure.presented
             ) {
                 PersistenceFailureView(store: failureStore)
-            } else if store.launch.gate == .preparing {
-                launchGate
-            } else {
+            } else if let blockStore = store.scope(
+                \.launch.block,
+                action: \.launch.block.presented
+            ) {
+                LaunchBlockView(store: blockStore)
+            } else if store.launch.gate == .ready {
                 mainContent
+            } else {
+                launchGate
             }
         }
         .environment(\.locale, store.preferences.language.locale)
@@ -40,13 +45,18 @@ struct RootView: View {
 
 private extension RootView {
 
-    /// 資料遷移準備好之前的空白畫面
+    /// 主內容出現之前的畫面：判斷通常很快，不顯示內容；要更新資料時才顯示準備中
+    @ViewBuilder
     var launchGate: some View {
-        Color.blPlainBackground
-            .ignoresSafeArea()
-            .task {
-                store.send(.view(.launchGateAppeared))
-            }
+        if store.launch.gate == .preparing {
+            LaunchPreparingView()
+        } else {
+            Color.blPlainBackground
+                .ignoresSafeArea()
+                .task {
+                    store.send(.view(.launchGateAppeared))
+                }
+        }
     }
 
     /// 持久層正常時的主內容，單一容器包住鎖定畫面與一般佈局的切換，鎖定與解鎖不會取消或重跑根層 `.task`

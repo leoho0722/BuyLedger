@@ -39,6 +39,24 @@ struct SharedLedgerStatus: Equatable, Sendable {
 
     /// 影子期的統計
     var shadow = ShadowStatistics()
+
+    /// 還沒完成的落地
+    var landing = Landing()
+}
+
+// MARK: - Nested Types
+
+extension SharedLedgerStatus {
+
+    /// 還沒完成的落地 (把共用資料庫的資料寫回 SwiftData)
+    struct Landing: Equatable, Sendable {
+
+        /// 開始過幾次，完成後歸零
+        var attemptCount = 0
+
+        /// 冷備份的目錄名，還沒開始時為 `nil`
+        var backupName: String?
+    }
 }
 
 // MARK: - Init
@@ -75,7 +93,21 @@ extension SharedLedgerStatus {
                 )
             },
             isRebuildPending: status.isRebuildPending,
-            shadow: ShadowStatistics(status.shadow)
+            shadow: ShadowStatistics(status.shadow),
+            landing: Landing(
+                attemptCount: Int(status.landing.attemptCount),
+                backupName: status.landing.backupName
+            )
         )
+    }
+}
+
+// MARK: - Computed Properties
+
+extension SharedLedgerStatus {
+
+    /// 訂單的筆數
+    var orderCount: Int {
+        recordCounts[.order] ?? 0
     }
 }

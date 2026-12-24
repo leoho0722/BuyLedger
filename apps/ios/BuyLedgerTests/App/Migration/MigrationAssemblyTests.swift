@@ -26,7 +26,7 @@ struct MigrationAssemblyTests {
         )
         let assembly = device.makeAssembly()
         let service = assembly.makeRuntime().service
-        await service.prepare()
+        await service.finishPreparing()
         let reportBeforeImport = try #require(await service.refreshedStatus().report)
 
         // When
@@ -71,7 +71,7 @@ struct MigrationAssemblyTests {
         let device = try MigrationTestDevice(inserting: [MigrationTestDevice.makeOrderRecord()])
         let assembly = device.makeAssembly()
         let runtime = assembly.makeRuntime()
-        await runtime.service.prepare()
+        await runtime.service.finishPreparing()
         runtime.service.send(.importLegacyStore)
         await runtime.service.waitUntilIdle()
         // 只有共用資料庫已經有這筆訂單，同一個編號的新增會被拒絕
@@ -115,7 +115,7 @@ struct MigrationAssemblyTests {
         }
         let assembly = device.makeAssembly(database: database)
         let service = assembly.makeRuntime().service
-        await service.prepare()
+        await service.finishPreparing()
 
         // When
         service.send(.importLegacyStore)

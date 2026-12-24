@@ -49,6 +49,7 @@ apps/ios/
 │   │   ├── SharedBridge/         # 從 Swift 使用共用 Kotlin 模組：KotlinReference、命名空間別名，以及金額與時間的交換格式
 │   │   ├── Migration/            # 把 SwiftData 的資料匯入共用資料庫，並讓兩邊保持相同 (見「架構速覽 › 資料遷移」)
 │   │   │   ├── Engine/           # MigrationEngine：唯一執行遷移操作的地方，與遷移模式
+│   │   │   ├── Launch/           # 啟動時決定放行、寫回 SwiftData 或阻擋主內容
 │   │   │   ├── State/            # MigrationStateStore：遷移狀態檔與序號檔
 │   │   │   ├── Import/           # 讀取、掃描與匯入
 │   │   │   ├── Mirroring/        # 把 SwiftData 的寫入依序在共用資料庫重做
@@ -57,7 +58,7 @@ apps/ios/
 │   │   │   ├── Formula/          # 對照兩邊的計算公式
 │   │   │   ├── Snapshot/         # 讀出兩個資料庫的帳本
 │   │   │   ├── Checksum/         # 帳本的序列化與 checksum
-│   │   │   ├── Backup/           # 匯入前的冷備份
+│   │   │   ├── Backup/           # 匯入前與寫回 SwiftData 前的冷備份
 │   │   │   ├── Ledger/           # 共用資料庫的遷移狀態
 │   │   │   └── Service/          # MigrationService (啟動流程與狀態頁使用)
 │   │   ├── Formatters/           # 跨 Feature 共用的自訂 FormatStyle (如日期區段標題、頓號串接、幣別名稱)
@@ -71,6 +72,7 @@ apps/ios/
 │   │   ├── App/                  # App 殼層
 │   │   │   ├── Presentation/
 │   │   │   │   ├── Root/         # RootFeature、RootView、RootNavigationLayout (原生根導覽)、RootNavigationOperations
+│   │   │   │   ├── LaunchBlock/  # 資料無法開啟時取代主內容的畫面，與準備中的畫面
 │   │   │   │   ├── RootLaunch/   # 無畫面：啟動幣別載入與系統重大時間變更
 │   │   │   │   ├── AppLock/      # AppLockFeature + AppLockView
 │   │   │   │   └── PersistenceFailure/ # 資料庫無法開啟時的復原畫面
@@ -519,9 +521,10 @@ App 沒有出現資料庫無法開啟的畫面，而且訂單清單有資料，�
 | `BuyLedger-migration-state.json` | 哪一個資料庫是正式資料，以及還沒做完的移開 |
 | `BuyLedger-migration-sequence.json` | 兩個資料庫各自的寫入序號 |
 | `BuyLedger-shared-retired-<時間>/` | 打不開而移開保留的共用資料庫，最多自動移開三份 |
-| `MigrationBackups/` | 匯入前的冷備份 |
+| `MigrationBackups/` | 冷備份：`original-<時間>` 在第一次匯入前，`landing-<時間>` 在寫回 SwiftData 前 |
 
 - **`MigrationEngine`** 依序執行匯入、比對、重新檢查與移開，同一時間只做一件；畫面與啟動流程只送請求給它。
+- **啟動時先決定能不能顯示主內容**：狀態檔記著共用資料庫為主 (裝過較新的版本) 時，先備份 SwiftData，再以共用資料庫的內容寫回，兩邊相同才繼續。寫不回去或打不開時顯示原因，提供重試或以裝置上的舊資料繼續；選擇之前不改動任何一邊。
 - **匯入前先檢查**：SwiftData 正常、可用空間足夠、冷備份已驗證、還沒匯入過。不成立時不會建立共用資料庫。
 - **匯入以一次讀出的快照為準**：兩邊的 checksum 相同才算完成。發現編號重複、未知狀態等資料時中止並記錄，不自行修改；連續失敗三次，或匯入與比對連續五次被中斷，就停止自動執行，由使用者在狀態頁按「重新檢查」。
 - **比對期間不影響存檔**：存檔只等 App 讀出 SwiftData 的快照；期間的寫入先存進 SwiftData，比對完才在共用資料庫重做。照片在快照之後才讀，所以照片不同的訂單會再讀一次才算不符。

@@ -42,7 +42,7 @@ struct BuyLedgerApp: App {
             configuration: AppLaunchConfigurator.sharedConfiguration
         )
         AppLaunchConfigurator.prepareUITestHarnessIfNeeded()
-        AppLaunchConfigurator.prepareMigrationService()
+        let launchGate = AppLaunchConfigurator.prepareMigrationService()
         let persistenceStatus = AppLaunchConfigurator.activePersistenceStatus
 
         @Dependency(\.settingsService) var settingsService
@@ -55,7 +55,7 @@ struct BuyLedgerApp: App {
         store = Store(
             initialState: RootFeature.State(
                 persistenceStatus: persistenceStatus,
-                launchGate: .preparing,
+                launchGate: launchGate,
                 preferences: preferences,
                 appVersion: Bundle.appVersion
             )

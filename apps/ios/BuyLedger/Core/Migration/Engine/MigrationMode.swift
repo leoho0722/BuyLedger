@@ -94,12 +94,16 @@ enum MigrationMode: Equatable, Sendable {
         case .readable:
             self = .notImported
 
-        case .unopenable where movedAsideCopyCount >= Self.maximumMovedAsideCopies,
-                .unreadable where movedAsideCopyCount >= Self.maximumMovedAsideCopies:
-            self = .needsAttention(.tooManyMovedAsideCopies)
+        case .notOpened:
+            // 狀態檔允許卻沒有開啟，是因為之前一直在開啟時終止
+            self = .needsAttention(.repeatedInterruptions)
 
-        case .unopenable, .unreadable:
-            self = .needsAttention(.sharedDatabaseUnreadable)
+        case .newerSchema, .unopenable, .unreadable:
+            self = .needsAttention(
+                movedAsideCopyCount >= Self.maximumMovedAsideCopies
+                    ? .tooManyMovedAsideCopies
+                    : .sharedDatabaseUnreadable
+            )
         }
     }
 }

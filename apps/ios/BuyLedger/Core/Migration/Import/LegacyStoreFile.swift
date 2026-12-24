@@ -26,16 +26,32 @@ struct LegacyStoreFile: Sendable {
 
 extension LegacyStoreFile {
 
+    /// 資料庫檔案的位元組數，包含還在 `-wal` 的內容；一份冷備份最多這麼大
+    var byteCount: Int64 {
+        let writeAheadLogURL = url.deletingLastPathComponent()
+            .appending(path: url.lastPathComponent + "-wal")
+        return [url, writeAheadLogURL].reduce(0) { $0 + size(of: $1) }
+    }
+
     /// 空間是否夠放一份冷備份與一份照片檔；照片存在資料庫檔案裡，所以各以整個檔案計算
-    var hasSufficientSpace: Bool {
+    var hasSufficientSpaceForImport: Bool {
+        hasSpace(for: byteCount * 2)
+    }
+}
+
+// MARK: - Internal Method
+
+extension LegacyStoreFile {
+
+    /// 判斷資料庫所在的位置放不放得下指定的大小
+    ///
+    /// - Parameter requiredByteCount: 需要的位元組數
+    /// - Returns: 放得下時為 `true`，讀不到剩餘空間時當成放不下
+    func hasSpace(for requiredByteCount: Int64) -> Bool {
         guard let availableCapacity = readAvailableCapacity(url.deletingLastPathComponent()) else {
             return false
         }
-
-        let writeAheadLogURL = url.deletingLastPathComponent()
-            .appending(path: url.lastPathComponent + "-wal")
-        let storeSize = [url, writeAheadLogURL].reduce(0) { $0 + size(of: $1) }
-        return availableCapacity >= storeSize * 2
+        return availableCapacity >= requiredByteCount
     }
 }
 

@@ -11,7 +11,7 @@ import Synchronization
 
 @testable import BuyLedger
 
-/// 計算讀寫次數的資料庫，也可以在第一次讀取之後插入動作，或讓之後的讀取失敗
+/// 計算讀寫次數的資料庫，也可以在第一次讀取或每次寫入之後插入動作，或讓之後的讀取失敗
 final class LegacyDatabaseSpy: Sendable {
 
     // MARK: - Properties
@@ -21,6 +21,9 @@ final class LegacyDatabaseSpy: Sendable {
 
     /// 第一次讀取之後執行的動作
     private let afterFirstRead: @Sendable () async -> Void
+
+    /// 每次寫入之後執行的動作
+    private let afterWrite: @Sendable () async -> Void
 
     /// 第一次之後的讀取是否都失敗
     private let failsAfterFirstRead: Bool
@@ -36,14 +39,17 @@ final class LegacyDatabaseSpy: Sendable {
     ///   - database: 實際讀寫的資料庫
     ///   - failsAfterFirstRead: 第一次之後的讀取是否都失敗
     ///   - afterFirstRead: 第一次讀取之後執行的動作
+    ///   - afterWrite: 每次寫入之後執行的動作
     init(
         _ database: BuyLedgerDatabase,
         failsAfterFirstRead: Bool = false,
-        afterFirstRead: @escaping @Sendable () async -> Void = {}
+        afterFirstRead: @escaping @Sendable () async -> Void = {},
+        afterWrite: @escaping @Sendable () async -> Void = {}
     ) {
         self.database = database
         self.failsAfterFirstRead = failsAfterFirstRead
         self.afterFirstRead = afterFirstRead
+        self.afterWrite = afterWrite
     }
 }
 
@@ -105,7 +111,7 @@ extension LegacyDatabaseSpy: BuyLedgerDatabaseProtocol {
         return value
     }
 
-    /// 計次後寫入
+    /// 計次後寫入，再執行寫入之後的動作
     ///
     /// - Parameter body: 寫入的內容
     /// - Returns: `body` 的回傳值
@@ -114,7 +120,9 @@ extension LegacyDatabaseSpy: BuyLedgerDatabaseProtocol {
         _ body: @Sendable (ModelContext) throws(Failure) -> Value
     ) async throws(Failure) -> Value {
         counts.withLock { $0.writes += 1 }
-        return try await database.write(body)
+        let value = try await database.write(body)
+        await afterWrite()
+        return value
     }
 
     /// 計次後把資料庫移到隔離目錄

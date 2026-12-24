@@ -69,11 +69,20 @@ extension MigrationTestLaunch {
 
     /// 模式的每次改變，相同的模式只留第一次
     var modes: [MigrationMode] {
-        recordedStatuses.value.map(\.mode).reduce(into: []) { modes, mode in
-            if modes.last != mode {
-                modes.append(mode)
-            }
+        changes(of: \.mode)
+    }
+
+    /// 關卡的每次改變，相同的關卡只留第一次
+    var gates: [MigrationStatus.LaunchGate] {
+        changes(of: \.gate)
+    }
+
+    /// 目前阻擋主內容的原因，沒有阻擋時為 `nil`
+    var blockReason: LaunchBlockReason? {
+        guard case .blocked(let block) = status.gate else {
+            return nil
         }
+        return block.reason
     }
 }
 
@@ -121,6 +130,18 @@ extension MigrationTestLaunch {
 // MARK: - Private Method
 
 private extension MigrationTestLaunch {
+
+    /// 取出狀態裡一個內容的每次改變
+    ///
+    /// - Parameter keyPath: 要看的內容
+    /// - Returns: 依序排列，連續相同的只留第一次
+    func changes<Value: Equatable>(of keyPath: KeyPath<MigrationStatus, Value>) -> [Value] {
+        statuses.map { $0[keyPath: keyPath] }.reduce(into: []) { values, value in
+            if values.last != value {
+                values.append(value)
+            }
+        }
+    }
 
     /// 建立把更新後的狀態接在後面的更新方式；工作一次只執行一件，不會有兩個更新同時進行
     ///

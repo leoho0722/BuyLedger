@@ -11,13 +11,15 @@ import Foundation
 
 extension MigrationOperations {
 
-    /// 換掉讀取探針或目前時間，其他元件維持相同
+    /// 換掉部分元件，其他元件維持相同
     ///
     /// - Parameters:
+    ///   - storeFile: 匯入時檢查與備份的資料庫檔案，沒有指定時維持原本的
     ///   - readProbes: 新的讀取探針，沒有指定時維持原本的
     ///   - now: 取得目前時間的方式，沒有指定時維持原本的
     /// - Returns: 換掉之後的操作
     func replacing(
+        storeFile: LegacyStoreFile? = nil,
         readProbes: [LedgerReadProbe]? = nil,
         now: (@Sendable () -> Date)? = nil
     ) -> Self {
@@ -25,8 +27,16 @@ extension MigrationOperations {
             isLegacyStoreAvailable: isLegacyStoreAvailable,
             stateStore: stateStore,
             ledger: ledger,
+            preparer: preparer,
+            launch: launch,
             coordinator: coordinator,
-            importer: importer,
+            importer: LegacyStoreImporter(
+                storeFile: storeFile ?? importer.storeFile,
+                exporter: importer.exporter,
+                preparer: importer.preparer,
+                now: importer.now,
+                recordSummary: importer.recordSummary
+            ),
             comparison: LedgerComparison(
                 coordinator: coordinator,
                 legacyReader: comparison.legacyReader,
@@ -34,7 +44,6 @@ extension MigrationOperations {
                 readProbes: readProbes ?? comparison.readProbes
             ),
             reporter: reporter,
-            locations: locations,
             calendar: calendar,
             now: now ?? self.now
         )

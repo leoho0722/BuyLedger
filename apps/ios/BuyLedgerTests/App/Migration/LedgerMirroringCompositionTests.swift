@@ -24,7 +24,7 @@ struct LedgerMirroringCompositionTests {
         // Given
         let device = try MigrationTestDevice(inserting: [], isStoredInMemoryOnly: true)
         let runtime = device.makeAssembly().makeRuntime()
-        await runtime.service.prepare()
+        await runtime.service.finishPreparing()
         runtime.service.send(.importLegacyStore)
         await runtime.service.waitUntilIdle()
         let (orders, campaigns, lookups) = withDependencies {

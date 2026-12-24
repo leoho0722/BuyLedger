@@ -17,15 +17,21 @@ final class MigrationEngine: Sendable {
     private let perform: Perform
 
     /// 狀態、排隊中的工作與等待中的呼叫者
-    private let lockedState = Mutex(State())
+    private let lockedState: Mutex<State>
 
     // MARK: - Init
 
-    /// 以執行工作的方式建立引擎，一開始還不能顯示主內容
+    /// 以執行工作的方式建立引擎
     ///
-    /// - Parameter perform: 執行一件工作，過程中與結束時以第二個參數更新狀態
-    init(perform: @escaping Perform) {
+    /// - Parameters:
+    ///   - initialGate: 一開始能不能顯示主內容；要在第一個畫面就阻擋時才指定
+    ///   - perform: 執行一件工作，過程中與結束時以第二個參數更新狀態
+    init(
+        initialGate: MigrationStatus.LaunchGate = .checking,
+        perform: @escaping Perform
+    ) {
         self.perform = perform
+        lockedState = Mutex(State(status: MigrationStatus(gate: initialGate)))
     }
 }
 
@@ -46,7 +52,7 @@ extension MigrationEngine {
     private struct State: Sendable {
 
         /// 目前的狀態
-        var status = MigrationStatus()
+        var status: MigrationStatus
 
         /// 還沒開始執行的工作
         var pendingRequests: [MigrationRequest] = []
@@ -63,9 +69,6 @@ extension MigrationEngine {
         /// 下一個訂閱者的編號
         var nextSubscriberID = 0
 
-        /// 等待主內容可以出現的呼叫者
-        var gateWaiters: [CheckedContinuation<Void, Never>] = []
-
         /// 等待佇列清空的呼叫者
         var idleWaiters: [CheckedContinuation<Void, Never>] = []
 
@@ -74,14 +77,20 @@ extension MigrationEngine {
         /// - Parameter request: 要執行的工作
         /// - Returns: 可以執行時為 `true`
         func accepts(_ request: MigrationRequest) -> Bool {
-            switch request.acceptance {
-            case .beforeInterface:
-                status.gate == .preparing
+            switch (request.acceptance, status.gate) {
+            case (.whileBlocked(let reason), .blocked(let block)):
+                block.reason == reason
 
-            case .oncePerLaunch:
+            case (_, .blocked), (.whileBlocked, _):
+                false
+
+            case (.whileChecking, let gate):
+                gate == .checking
+
+            case (.oncePerLaunch, _):
                 !startedRequests.contains(request)
 
-            case .always:
+            case (.always, _):
                 true
             }
         }
@@ -172,19 +181,25 @@ extension MigrationEngine {
         }
     }
 
-    /// 等到主內容可以出現；工作可能還在執行
-    func waitForGate() async {
-        await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
-            let isOpen = lockedState.withLock { state -> Bool in
-                guard state.status.gate == .preparing else {
-                    return true
+    /// 取得關卡的串流，先收到目前的關卡，之後每次改變收到一次，主內容可以出現後結束
+    ///
+    /// - Returns: 關卡的串流；結束時工作可能還在執行
+    func launchGates() -> AsyncStream<MigrationStatus.LaunchGate> {
+        let statuses = statuses()
+        return AsyncStream { continuation in
+            let forwarding = Task {
+                var lastGate: MigrationStatus.LaunchGate?
+                for await gate in statuses.map(\.gate) where gate != lastGate {
+                    continuation.yield(gate)
+                    lastGate = gate
+                    if gate == .ready {
+                        break
+                    }
                 }
-
-                state.gateWaiters.append(continuation)
-                return false
+                continuation.finish()
             }
-            if isOpen {
-                continuation.resume()
+            continuation.onTermination = { _ in
+                forwarding.cancel()
             }
         }
     }
@@ -222,8 +237,8 @@ private extension MigrationEngine {
     ///
     /// - Parameter request: 沒有執行的工作
     func logRefusal(of request: MigrationRequest) {
-        let jobName = request.rawValue
-        AppLogger.persistence.info("這次啟動不再執行遷移工作：\(jobName, privacy: .public)")
+        let jobName = request.logName
+        AppLogger.persistence.info("目前不執行遷移工作：\(jobName, privacy: .public)")
     }
 
     /// 依序執行佇列裡的工作，直到佇列清空
@@ -268,7 +283,6 @@ private extension MigrationEngine {
     ///
     /// - Parameter change: 要做的改變
     func update(_ change: (inout MigrationStatus) -> Void) {
-        var gateWaiters: [CheckedContinuation<Void, Never>] = []
         let (status, subscribers) = lockedState.withLock { state in
             let previousStatus = state.status
             change(&state.status)
@@ -276,17 +290,10 @@ private extension MigrationEngine {
                 return (state.status, [Subscriber]())
             }
 
-            if state.status.gate != .preparing {
-                gateWaiters = state.gateWaiters
-                state.gateWaiters = []
-            }
             return (state.status, Array(state.subscribers.values))
         }
         for subscriber in subscribers {
             subscriber.yield(status)
-        }
-        for waiter in gateWaiters {
-            waiter.resume()
         }
     }
 }

@@ -6,7 +6,9 @@
 //
 
 import BuyLedgerShared
+import BuyLedgerSharedData
 import BuyLedgerSharedMigration
+import Foundation
 import OSLog
 
 /// 共用資料庫的遷移操作，把共用模組的結果轉成 App 的型別
@@ -39,7 +41,7 @@ extension SharedLedger {
                 AppLogger.persistence.error(
                     "共用資料庫由較新的版本寫入：\(result.value.version, privacy: .public)"
                 )
-                return .unopenable
+                return .newerSchema
 
             case .unreadable(let result):
                 AppLogger.persistence.error(
@@ -53,16 +55,6 @@ extension SharedLedger {
         }
     }
 
-    /// 讀取遷移狀態；資料庫沒有開啟時才開啟，用來分辨檔案不在、打不開與讀不出來
-    ///
-    /// - Returns: 開啟與讀取的結果
-    func readAccess() async -> SharedLedgerAccess {
-        guard let status = await status() else {
-            return await open()
-        }
-        return .readable(status)
-    }
-
     /// 讀取遷移狀態，不會開啟資料庫
     ///
     /// - Returns: 遷移狀態，資料庫沒有開啟或讀取失敗時為 `nil`
@@ -73,6 +65,24 @@ extension SharedLedger {
         } catch {
             logFailure(of: "讀取遷移狀態", error)
             return nil
+        }
+    }
+
+    /// 檢查資料庫檔案的內容有沒有毀損，不會開啟資料庫
+    ///
+    /// - Returns: 沒有毀損時為 `true`；沒有開啟或檢查失敗時為 `false`
+    func isIntact() async -> Bool {
+        do {
+            let result = try await environment.object.ledgerInspector().quickCheck()
+            if result != .PASSED {
+                AppLogger.persistence.error(
+                    "共用資料庫沒有通過檢查：\(result.description, privacy: .public)"
+                )
+            }
+            return result == .PASSED
+        } catch {
+            logFailure(of: "檢查共用資料庫", error)
+            return false
         }
     }
 
@@ -174,6 +184,91 @@ extension SharedLedger {
             _ = try await environment.object.migrationLedger().resetImportFailures()
         } catch {
             logFailure(of: "重設匯入失敗次數", error)
+        }
+    }
+
+    /// 記下一次落地的開始：次數加一，第一次時也記下冷備份的目錄名
+    ///
+    /// - Parameters:
+    ///   - backupName: 還沒有記過目錄名時使用的名稱
+    ///   - switchedAt: 改用共用資料庫為主的時間，資料庫記錄的較舊時補上
+    /// - Returns: 包含這一次的次數與冷備份的目錄名，沒有寫入時為 `nil`
+    func recordLandingAttempt(
+        backupName: String,
+        switchedAt: EpochMilliseconds
+    ) async -> SharedLedgerStatus.Landing? {
+        do {
+            let attempt = try await environment.object.landingJournal().recordAttempt(
+                plannedBackupName: backupName,
+                switchedAtEpochMillis: switchedAt.value
+            )
+            guard let attempt else {
+                AppLogger.persistence.error("落地的次數沒有記錄")
+                return nil
+            }
+            return SharedLedgerStatus.Landing(
+                attemptCount: Int(attempt.attemptCount),
+                backupName: attempt.backupName
+            )
+        } catch {
+            logFailure(of: "記錄落地的次數", error)
+            return nil
+        }
+    }
+
+    /// 記下對齊改動的筆數與冷備份的目錄名
+    ///
+    /// - Parameters:
+    ///   - counts: 改動的筆數
+    ///   - backupName: 落地之前的冷備份
+    func recordAlignment(_ counts: ReverseAlignment.Counts, backupName: String) async {
+        do {
+            let isRecorded = try await environment.object.landingJournal().recordAlignment(
+                insertedCount: Int32(clamping: counts.insertedCount),
+                updatedCount: Int32(clamping: counts.updatedCount),
+                removedCount: Int32(clamping: counts.removedCount),
+                backupName: backupName
+            )
+            if !isRecorded {
+                AppLogger.persistence.error("對齊的筆數沒有記錄")
+            }
+        } catch {
+            logFailure(of: "記錄對齊的筆數", error)
+        }
+    }
+
+    /// 計算寫冷備份之後，對齊從 SwiftData 刪除了幾筆紀錄；中斷過的落地才算得到之前刪除的
+    ///
+    /// - Parameter backupName: 冷備份的目錄名，結尾是落地開始的時間
+    /// - Returns: 記錄過的筆數，讀不到時為 0
+    func countRemovals(sinceBackup backupName: String) async -> Int {
+        do {
+            let issues = try await environment.object.migrationLedger().status()?.issues ?? []
+            return issues.count { issue in
+                let time = EpochMilliseconds(issue.createdAtEpochMillis).date
+                    .formatted(.compactUTCTimestamp)
+                // 時間字串的長度固定，字母順序就是時間先後
+                return issue.code == MigrationFindingCode.alignmentRemoved.rawValue
+                    && time >= backupName.suffix(time.count)
+            }
+        } catch {
+            logFailure(of: "計算刪除的筆數", error)
+            return 0
+        }
+    }
+
+    /// 記下資料已經寫回 SwiftData 的時間，並清掉還沒完成的落地
+    ///
+    /// - Parameter landedAt: 寫回完成的時間
+    func finishLanding(at landedAt: EpochMilliseconds) async {
+        do {
+            let isRecorded = try await environment.object.landingJournal()
+                .finish(landedAtEpochMillis: landedAt.value)
+            if !isRecorded {
+                AppLogger.persistence.error("寫回的時間沒有記錄")
+            }
+        } catch {
+            logFailure(of: "記錄寫回的時間", error)
         }
     }
 

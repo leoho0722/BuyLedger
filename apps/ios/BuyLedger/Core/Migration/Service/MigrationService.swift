@@ -12,7 +12,7 @@ struct MigrationService: Sendable {
 
     // MARK: - Properties
 
-    /// 讀取遷移狀態並處理不能使用的共用資料庫，主內容可以出現時返回，工作可能還在執行
+    /// 判斷能不能顯示主內容；先收到目前的關卡，之後每次改變收到一次，主內容可以出現後結束，工作可能還在執行
     var prepare: Prepare
 
     /// 送出一件工作後立刻返回
@@ -30,7 +30,7 @@ struct MigrationService: Sendable {
 extension MigrationService {
 
     /// `prepare` 的函式型別
-    typealias Prepare = @Sendable () async -> Void
+    typealias Prepare = @Sendable () -> AsyncStream<MigrationStatus.LaunchGate>
 
     /// `send` 的函式型別
     ///
@@ -62,7 +62,12 @@ extension MigrationService: DependencyKey {
             "MigrationService.previewValue 只能在 Preview、UI Test 或單元測試中使用"
         )
         return Self(
-            prepare: { },
+            prepare: {
+                AsyncStream {
+                    $0.yield(.ready)
+                    $0.finish()
+                }
+            },
             send: { _ in },
             statuses: {
                 AsyncStream {
@@ -79,7 +84,12 @@ extension MigrationService: DependencyKey {
     /// 測試預設不執行任何工作，未覆寫時會回報未實作 issue
     static var testValue: Self {
         Self(
-            prepare: unimplemented("MigrationService.prepare"),
+            prepare: unimplemented(
+                "MigrationService.prepare",
+                placeholder: AsyncStream {
+                    $0.finish()
+                }
+            ),
             send: unimplemented("MigrationService.send"),
             statuses: unimplemented(
                 "MigrationService.statuses",

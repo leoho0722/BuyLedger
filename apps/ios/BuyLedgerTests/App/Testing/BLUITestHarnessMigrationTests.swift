@@ -18,24 +18,28 @@ import Testing
 struct BLUITestHarnessMigrationTests {
 
     // spectra-scenario: ui-test-launch-harness / A default UI test launch does not import
-    /// 驗證預設的 UI 測試啟動只交給引擎準備與讀取內容，不匯入也不比對
+    /// 驗證預設的 UI 測試啟動只交給引擎準備、處理阻擋畫面與讀取內容，不匯入也不比對
     @Test
     func applyMigrationPolicy_預設啟動_不匯入也不比對() {
         // Given
         let requests = LockIsolated<[MigrationRequest]>([])
         let configuration = BLUITestConfiguration(arguments: ["-BLUITest"])
+        let resolution = MigrationRequest.resolveBlock(.retry, reason: .stateFileUnavailable)
 
         // When
         let service = BLUITestHarness.applyMigrationPolicy(
             to: makeService(recording: requests),
             configuration: configuration
         )
-        for request in MigrationRequest.allCases {
+        for request in [
+            .prepareLedger, resolution, .importLegacyStore, .compareStoresDaily,
+            .compareStores, .recheck, .refreshReport,
+        ] as [MigrationRequest] {
             service.send(request)
         }
 
         // Then
-        #expect(requests.value == [.prepareLedger, .refreshReport])
+        #expect(requests.value == [.prepareLedger, resolution, .refreshReport])
     }
 
     /// 驗證不是 UI 測試啟動時，匯入照常交給引擎
@@ -77,7 +81,7 @@ struct BLUITestHarnessMigrationTests {
         )
 
         // When
-        await service.prepare()
+        await service.finishPreparing()
 
         // Then
         let status = await service.currentStatus()

@@ -65,6 +65,12 @@ struct MigrationStatusFeatureTests {
             orderCount: .init(entity: .order, legacyCount: 121, sharedCount: nil),
             issuesContent: .unavailable
         ),
+        ContentCase(
+            mode: .needsAttention(.repeatedInterruptions),
+            ledger: .notOpened,
+            orderCount: .init(entity: .order, legacyCount: 121, sharedCount: nil),
+            issuesContent: .unavailable
+        ),
     ]
 
     // spectra-scenario: migration-diagnostics / The shared database cannot be read
@@ -201,14 +207,14 @@ struct MigrationStatusFeatureTests {
         for _ in 1...3 {
             let assembly = device.makeAssembly()
             let service = assembly.makeRuntime().service
-            await service.prepare()
+            await service.finishPreparing()
             service.send(.importLegacyStore)
             await service.waitUntilIdle()
             try await assembly.environment.close()
         }
         let assembly = device.makeAssembly()
         let service = assembly.makeRuntime().service
-        await service.prepare()
+        await service.finishPreparing()
         let statusBeforeRecheck = await service.refreshedStatus().report?.ledger.status
         let store = makeStore(service: service)
 
@@ -236,7 +242,7 @@ struct MigrationStatusFeatureTests {
         let device = try MigrationTestDevice(inserting: [MigrationTestDevice.makeOrderRecord()])
         let assembly = device.makeAssembly()
         let service = assembly.makeRuntime().service
-        await service.prepare()
+        await service.finishPreparing()
         let store = makeStore(service: service)
 
         // When

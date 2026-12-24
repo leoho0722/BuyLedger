@@ -8,6 +8,9 @@
 /// 開啟共用資料庫並讀取遷移狀態的結果
 enum SharedLedgerAccess: Equatable, Sendable {
 
+    /// 這次啟動還沒有開啟，檔案在不在也不知道
+    case notOpened
+
     /// 還沒有共用資料庫
     case missing
 
@@ -16,7 +19,10 @@ enum SharedLedgerAccess: Equatable, Sendable {
     /// - Parameter status: 共用資料庫記錄的遷移狀態
     case readable(SharedLedgerStatus)
 
-    /// 檔案存在但打不開，或由較新版本的 App 寫入
+    /// 檔案由較新版本的 App 寫入，沒有開啟
+    case newerSchema
+
+    /// 檔案存在但打不開
     case unopenable
 
     /// 已開啟，但讀不出遷移狀態
@@ -41,7 +47,7 @@ extension SharedLedgerAccess {
         case .readable, .unreadable:
             true
 
-        case .missing, .unopenable:
+        case .notOpened, .missing, .newerSchema, .unopenable:
             false
         }
     }
@@ -49,10 +55,10 @@ extension SharedLedgerAccess {
     /// 檔案存在但不能使用，要移開後重新匯入
     var isBroken: Bool {
         switch self {
-        case .unopenable, .unreadable:
+        case .newerSchema, .unopenable, .unreadable:
             true
 
-        case .missing, .readable:
+        case .notOpened, .missing, .readable:
             false
         }
     }
@@ -66,7 +72,7 @@ extension SharedLedgerAccess {
         case .readable(let status):
             .readable(switchedAt: status.switchedAt, landedAt: status.landedAt)
 
-        case .unopenable, .unreadable:
+        case .notOpened, .newerSchema, .unopenable, .unreadable:
             .unreadable
         }
     }

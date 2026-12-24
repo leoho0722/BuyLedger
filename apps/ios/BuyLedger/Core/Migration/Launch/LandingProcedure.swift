@@ -1,0 +1,201 @@
+//
+//  LandingProcedure.swift
+//  BuyLedger
+//
+//  Created by Leo Ho on 2026/12/24.
+//
+
+import BuyLedgerSharedData
+import Foundation
+import OSLog
+
+/// 落地：把共用資料庫的資料寫回 SwiftData，確認相同後改回以 SwiftData 為主
+///
+/// 狀態檔改回之前中斷時，下次啟動重跑，只會寫剩下的差異；執行期間兩個資料庫都不可以有其他寫入
+struct LandingProcedure: Sendable {
+
+    // MARK: - Properties
+
+    /// 遷移狀態檔
+    let stateStore: MigrationStateStore
+
+    /// 共用資料庫
+    let ledger: SharedLedger
+
+    /// 落地之前的冷備份
+    let backup: LandingBackup
+
+    /// 讀取共用資料庫的快照
+    let sharedReader: SharedLedgerReader
+
+    /// 補回共用資料庫遺失或毀損的照片檔
+    let photoRestorer: LedgerPhotoRestorer
+
+    /// 以共用資料庫為準更新 SwiftData
+    let alignment: ReverseAlignment
+
+    /// 落地之後要結清的寫入序號
+    let coordinator: LedgerWriteCoordinator
+
+    /// 取得目前時間，用來記錄寫回完成的時間
+    let now: @Sendable () -> Date
+}
+
+// MARK: - Internal Method
+
+extension LandingProcedure {
+
+    /// 執行一次落地；沒有完成時狀態檔不變，也不清空共用資料庫
+    ///
+    /// - Parameter status: 共用資料庫目前的遷移狀態
+    /// - Returns: 沒有完成的原因，完成時為 `nil`
+    func run(from status: SharedLedgerStatus) async -> LaunchBlockReason? {
+        if let reason = backup.insufficientSpaceReason(reusing: status.landing.backupName) {
+            return reason
+        }
+
+        let switchedAt = switchTime(recordedIn: status)
+        guard let attempt = await ledger.recordLandingAttempt(
+            backupName: backup.makeName(),
+            switchedAt: switchedAt
+        ) else {
+            return .landingFailed(.failed, attemptCount: nil)
+        }
+        let backupName = attempt.backupName ?? ""
+        guard backup.prepare(named: backupName) else {
+            return .landingFailed(.failed, attemptCount: attempt.attemptCount)
+        }
+
+        switch await writeBack(from: status) {
+        case .completed(var counts):
+            // 之前中斷的那幾次刪除的也要算進去；裝置時間倒退時，紀錄的時間可能早於備份
+            counts.removedCount = max(
+                counts.removedCount,
+                await ledger.countRemovals(sinceBackup: backupName)
+            )
+            await ledger.recordAlignment(counts, backupName: backupName)
+
+        case .refused(.importNotCompleted):
+            return .sharedUnavailable(.importNotCompleted)
+
+        case .refused(.sharedOrdersMissing):
+            return .sharedUnavailable(.ordersMissing)
+
+        case .failed(let failure):
+            return .landingFailed(failure, attemptCount: attempt.attemptCount)
+        }
+
+        let landedAt = max(EpochMilliseconds(now()), EpochMilliseconds(switchedAt.value + 1))
+        do throws(MigrationStateError) {
+            try stateStore.recordLanding(at: landedAt)
+        } catch {
+            AppLogger.persistence.error("寫回完成沒有記進狀態檔：\(String(describing: error))")
+            return .landingFailed(.failed, attemptCount: attempt.attemptCount)
+        }
+        // 之後都由下次啟動補做，失敗不影響使用
+        await ledger.finishLanding(at: landedAt)
+        await coordinator.settle()
+        return nil
+    }
+}
+
+// MARK: - Nested Types
+
+private extension LandingProcedure {
+
+    /// 寫回並確認的結果
+    enum WriteBackResult {
+
+        /// 兩邊已經相同
+        ///
+        /// - Parameter counts: 改動的筆數
+        case completed(ReverseAlignment.Counts)
+
+        /// 共用資料庫不能當成準則，SwiftData 沒有改動
+        ///
+        /// - Parameter refusal: 不能開始的原因
+        case refused(ReverseAlignment.Refusal)
+
+        /// 沒有做完，或做完仍然不同
+        ///
+        /// - Parameter failure: 沒有完成的原因
+        case failed(LandingFailure)
+    }
+}
+
+// MARK: - Private Method
+
+private extension LandingProcedure {
+
+    /// 最多更新 SwiftData 幾次；第二次仍然不同就停下
+    var maximumAlignmentCount: Int { 2 }
+
+    /// 改用共用資料庫為主的時間；狀態檔與資料庫記錄的不同時以較晚的為準，都沒有時當成現在
+    ///
+    /// - Parameter status: 共用資料庫目前的遷移狀態
+    /// - Returns: 寫回完成的時間必須晚於這個時間
+    func switchTime(recordedIn status: SharedLedgerStatus) -> EpochMilliseconds {
+        var recordedTimes = [status.switchedAt, status.landedAt].compactMap(\.self)
+        if case .established(let state) = stateStore.access, let switchedAt = state.switchedAt {
+            recordedTimes.append(switchedAt)
+        }
+        return recordedTimes.max() ?? EpochMilliseconds(now())
+    }
+
+    /// 補回照片、更新 SwiftData 並確認兩邊相同；仍不同時再更新一次
+    ///
+    /// - Parameter status: 共用資料庫目前的遷移狀態
+    /// - Returns: 寫回的結果
+    func writeBack(from status: SharedLedgerStatus) async -> WriteBackResult {
+        do throws(PersistenceError) {
+            let snapshot = try await takeSnapshot()
+            let missingPhotoIDs = try await photoRestorer.restorePhotos(in: snapshot)
+                .orderIDsMissingPhotos
+            var counts = ReverseAlignment.Counts()
+            for _ in 1...maximumAlignmentCount {
+                switch try await alignment.align(
+                    to: snapshot,
+                    status: status,
+                    orderIDsMissingPhotos: missingPhotoIDs
+                ) {
+                case .aligned(let newCounts):
+                    counts.insertedCount += newCounts.insertedCount
+                    counts.updatedCount += newCounts.updatedCount
+                    counts.removedCount += newCounts.removedCount
+
+                case .refused(let refusal):
+                    return .refused(refusal)
+                }
+
+                let differences = try await alignment.remainingDifferences(
+                    from: snapshot,
+                    orderIDsMissingPhotos: missingPhotoIDs
+                )
+                guard !differences.isEmpty else {
+                    return missingPhotoIDs.isEmpty
+                        ? .completed(counts)
+                        : .failed(.photosMissing(orderIDs: missingPhotoIDs.sorted().map(\.text)))
+                }
+                AppLogger.persistence.error("寫回之後仍有 \(differences.count) 筆不同")
+            }
+            return .failed(.notEqual)
+        } catch {
+            AppLogger.persistence.error("寫回 SwiftData 失敗：\(String(describing: error))")
+            return .failed(.failed)
+        }
+    }
+
+    /// 讀出共用資料庫的快照
+    ///
+    /// - Returns: 共用資料庫的快照
+    /// - Throws: 讀取失敗時丟出 `.fetchFailed(underlying: SharedLedgerError)`
+    func takeSnapshot() async throws(
+        PersistenceError
+    ) -> KotlinReference<SharedData.LedgerSnapshot> {
+        do throws(SharedLedgerError) {
+            return try await sharedReader.takeSnapshot()
+        } catch {
+            throw .fetchFailed(underlying: error)
+        }
+    }
+}

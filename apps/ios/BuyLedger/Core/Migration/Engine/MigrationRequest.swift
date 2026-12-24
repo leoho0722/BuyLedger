@@ -6,10 +6,17 @@
 //
 
 /// 可以交給遷移引擎執行的工作
-enum MigrationRequest: String, CaseIterable, Sendable {
+enum MigrationRequest: Hashable, Sendable {
 
-    /// 啟動時讀取遷移狀態，並做完或開始移開不能使用的共用資料庫；兩邊可能不同時接著比對
+    /// 啟動時讀取遷移狀態，需要時把資料寫回 SwiftData 或移開不能使用的共用資料庫；兩邊可能不同時接著比對
     case prepareLedger
+
+    /// 使用者在阻擋畫面選了一個動作
+    ///
+    /// - Parameters:
+    ///   - resolution: 選擇的動作
+    ///   - reason: 做選擇時畫面顯示的原因，和目前的不同時不執行
+    case resolveBlock(LaunchResolution, reason: LaunchBlockReason)
 
     /// 前提成立時把 SwiftData 的資料匯入共用資料庫
     case importLegacyStore
@@ -34,13 +41,18 @@ extension MigrationRequest {
     /// 引擎接受一種工作的條件
     enum Acceptance: Equatable, Sendable {
 
-        /// 只在主內容出現之前；之後已經有畫面在使用資料庫
-        case beforeInterface
+        /// 只在還沒決定能不能顯示主內容時；之後已經有畫面在使用資料庫
+        case whileChecking
+
+        /// 只在阻擋畫面還顯示同一個原因時
+        ///
+        /// - Parameter reason: 使用者看到的原因
+        case whileBlocked(LaunchBlockReason)
 
         /// 每次啟動只執行一次
         case oncePerLaunch
 
-        /// 不限制
+        /// 不限制次數
         case always
     }
 }
@@ -53,7 +65,10 @@ extension MigrationRequest {
     var acceptance: Acceptance {
         switch self {
         case .prepareLedger:
-            .beforeInterface
+            .whileChecking
+
+        case .resolveBlock(_, let reason):
+            .whileBlocked(reason)
 
         case .importLegacyStore:
             // 每個視窗都會送出，重複執行會很快用完自動重試的次數
@@ -62,5 +77,10 @@ extension MigrationRequest {
         case .compareStoresDaily, .compareStores, .recheck, .refreshReport:
             .always
         }
+    }
+
+    /// 記在 log 的名稱，不含使用者選擇的內容
+    var logName: String {
+        String(String(describing: self).prefix { $0 != "(" })
     }
 }

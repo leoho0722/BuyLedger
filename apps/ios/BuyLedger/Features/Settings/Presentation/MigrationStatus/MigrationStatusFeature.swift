@@ -42,7 +42,7 @@ struct MigrationStatusFeature {
                     return .empty
                 }
 
-            case .unopenable, .unreadable:
+            case .notOpened, .newerSchema, .unopenable, .unreadable:
                 break
             }
 
@@ -66,7 +66,7 @@ struct MigrationStatusFeature {
             case .readable(let status):
                 status.issues.isEmpty ? .empty : .items(status.issues)
 
-            case .unopenable, .unreadable, nil:
+            case .notOpened, .newerSchema, .unopenable, .unreadable, nil:
                 .unavailable
             }
         }

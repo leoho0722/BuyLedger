@@ -100,8 +100,10 @@ extension AppLaunchConfigurator {
     }
 
     /// 建立資料遷移的服務與重做寫入的方式並注入；要在建立共用容器與準備 UI 測試之後呼叫
+    ///
+    /// - Returns: 第一個畫面使用的關卡
     @MainActor
-    static func prepareMigrationService() {
+    static func prepareMigrationService() -> MigrationStatus.LaunchGate {
         @Dependency(\.buyLedgerDatabase) var database
         @Dependency(\.calendar) var calendar
         @Dependency(\.date) var date
@@ -130,6 +132,7 @@ extension AppLaunchConfigurator {
 #if DEBUG
         BLUITestHarness.prepareLedgerServicesIfNeeded()
 #endif
+        return runtime.initialGate
     }
 
     /// 初始化 Firebase 並強制開啟遙測，不讀取任何使用者偏好；資料庫開不起來時另外回報給崩潰診斷

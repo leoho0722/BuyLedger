@@ -340,11 +340,88 @@ struct MigrationImportFlowTests {
         try await launch.terminate()
         try device.remove()
     }
+
+    // spectra-scenario: legacy-store-import / Saving during an import
+    /// 驗證正在寫冷備份時存檔，不等匯入就返回，這筆訂單也在匯入的內容裡
+    ///
+    /// - Throws: 建立裝置、存檔、讀取狀態或刪除目錄失敗時丟出錯誤
+    @Test
+    func perform_正在寫冷備份時存檔_不等匯入就返回() async throws {
+        // Given
+        let device = try MigrationTestDevice(inserting: [MigrationTestDevice.makeOrderRecord()])
+        let backupStarted = Signal()
+        let hasSaved = LockIsolated(false)
+        let hadSavedDuringBackup = LockIsolated(false)
+        let storeFile = try makeStoreFile(on: device) {
+            backupStarted.send()
+            hadSavedDuringBackup.setValue(waitBriefly { hasSaved.value })
+        }
+        let launch = await MigrationTestLaunch(
+            device.makeAssembly().makeOperations().replacing(storeFile: storeFile)
+        )
+        let orders = OrderMirror(
+            database: device.makeDatabase(),
+            mirroring: launch.mirroring,
+            makeUUID: { UUID() }
+        )
+
+        // When
+        async let mode = launch.perform(.importLegacyStore)
+        await backupStarted.wait()
+        try await orders.service.saveOrder(.fixture(id: "A0002"))
+        hasSaved.setValue(true)
+
+        // Then
+        #expect(await mode == .imported)
+        #expect(hadSavedDuringBackup.value)
+        #expect(try await launch.sharedStatus().recordCounts[.order] == 2)
+        try await launch.terminate()
+        try device.remove()
+    }
 }
 
 // MARK: - Private Method
 
 private extension MigrationImportFlowTests {
+
+    /// 建立在驗證備份時先執行指定操作的資料庫檔案
+    ///
+    /// - Parameters:
+    ///   - device: 要備份的裝置
+    ///   - action: 備份寫好、驗證之前執行的操作
+    /// - Returns: 資料庫檔案
+    /// - Throws: 裝置的資料只在記憶體時由 `#require` 丟出
+    func makeStoreFile(
+        on device: MigrationTestDevice,
+        beforeVerifying action: @escaping @Sendable () -> Void
+    ) throws -> LegacyStoreFile {
+        let url = try #require(device.container.configurations.first?.url)
+        return LegacyStoreFile(
+            url: url,
+            backup: MigrationColdBackup(
+                storeURL: url,
+                directory: device.locations.backupsDirectory,
+                now: { MigrationTestDevice.launchTime },
+                checkIntegrity: { _ in
+                    action()
+                    return true
+                }
+            ),
+            readAvailableCapacity: { _ in 1_000_000_000 }
+        )
+    }
+
+    /// 停住目前的執行緒等條件成立，最多五秒；冷備份是同步的操作，不能用 `await` 等
+    ///
+    /// - Parameter condition: 要等的條件
+    /// - Returns: 結束時條件是否成立
+    func waitBriefly(until condition: () -> Bool) -> Bool {
+        let deadline = ContinuousClock.now.advanced(by: .seconds(5))
+        while !condition(), ContinuousClock.now < deadline {
+            Thread.sleep(forTimeInterval: 0.01)
+        }
+        return condition()
+    }
 
     /// 早於清理期限的修改時間：啟動時間的 8 天前
     var oldDate: Date {

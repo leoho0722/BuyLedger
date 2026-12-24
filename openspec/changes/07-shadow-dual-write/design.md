@@ -130,20 +130,20 @@
 | 3 | 狀態檔不能用 | 不在、寫不出新的，而且推斷是 SwiftData 為主：進入一般介面，只寫 SwiftData，不碰共用資料庫。存在但讀不到，或推斷不出主要來源：阻擋 `stateFileUnavailable`，不寫任何檔 |
 | 4 | 啟動準備連續 3 次沒做完 | SwiftData 為主：進入一般介面，不碰共用資料庫。共用資料庫為主：阻擋 `sharedUnavailable` |
 | 5 | 有 `pendingMoveAside` | 接著做完移開 (`06`)，以 SwiftData 為主要來源繼續 |
-| 6 | `primaryStore = swiftData` | 狀態檔的 `landedAt` 和 `MigrationMeta` 的不同時補寫後者並清掉落地的兩個暫存鍵；共用資料庫的檔案存在但打不開時自動移開 (`06`)；再做「SwiftData 沒有訂單而共用資料庫有時由使用者決定」的檢查；其他進入一般介面 |
+| 6 | `primaryStore = swiftData` | 狀態檔的 `landedAt` 和 `MigrationMeta` 的不同時補寫後者並清掉落地的兩個暫存鍵 (補寫不進去仍然放行)；共用資料庫的檔案存在但打不開時自動移開 (`06`)；再做「SwiftData 沒有訂單而共用資料庫有時由使用者決定」的檢查；其他進入一般介面 |
 | 7 | `primaryStore = shared`，共用資料庫不可用 | 阻擋 (見「共用資料庫不可用」) |
 | 8 | `primaryStore = shared`，`landingAttemptCount` 已達 2 | 阻擋，不自動再跑，提供「重試」與「以這台裝置上的舊資料繼續」 |
 | 9 | `primaryStore = shared` | 執行落地 |
 
-- 判斷是純函式：`LaunchFacts` 進、`LaunchDecision` 出。引擎重複「收集狀況 → 決定 → 執行」直到放行或阻擋；會改變磁碟的決定在同一次啟動各最多執行一次，失敗時不影響放行。
+- 判斷是純函式：`LaunchFacts` 進、`LaunchDecision` 出。`LaunchPreparation` 重複「收集狀況 → 決定 → 執行」直到放行或阻擋；每一步 (`LaunchStep`) 在同一次判斷最多執行一次，由 `LaunchFacts.attemptedSteps` 記錄，失敗時不影響放行。
 - 第 1 至 4 列在開啟共用資料庫之前判斷 (開啟就可能產生檔案)。
-- 第 4 列的次數 `unfinishedLaunchCount` 存在序號檔：開啟或移開之前加一，真的完成後歸零，略過時不歸零；使用者按「重試」或「重新檢查」時歸零。
+- 第 4 列的次數 `unfinishedLaunchCount` 存在序號檔：開啟或移開之前加一，得出放行或阻擋的結果才歸零 (檢查途中終止也算)，略過時不歸零；使用者按「重試」或「重新檢查」時歸零。落地自己計次，開始落地就先歸零。
 - **共用資料庫不可用**：以 `05` 的 `openExisting` 判斷，下列任一種都算，視同共用資料庫不在，不落地、不對齊、不補寫。Kotlin 回傳帶診斷碼的結果，畫面顯示分類，log 記代碼：
   - 檔案不在、打不開 (schema 版本比這個 build 新另列一種)，或 `quickCheck()` 不是 `ok`。
   - 沒有匯入完成標記 (`importCompletedAt`)：它是還沒填入資料的資料庫，不能當成主要來源。
   - 訂單數為 0 而 SwiftData 的訂單數不為 0：`ReverseAlignment` 會把 SwiftData 清空，所以由使用者決定。
 - **落地步驟** (引擎的 `landing` 模式，`preparing` 畫面)：
-  1. 清掉沒有完成的暫存備份 (`06` 的 `removeUnfinishedBackups`)，確認空間足夠寫一份冷備份；不足時阻擋並說明需要的空間，不計入次數。
+  1. 清掉沒有完成的暫存備份 (`06` 的 `removeUnfinishedBackups`)，確認空間足夠寫一份冷備份；不足時阻擋並說明需要的空間，不計入次數。上次落地的備份已經寫好時不用再檢查空間。
   2. 在一個 Kotlin 交易內把 `landingAttemptCount` 加一、還沒有 `landingBackupName` 時記下預定的目錄名、`primarySwitchedAt` 比狀態檔舊時補寫。
   3. 寫冷備份 `MigrationBackups/landing-<UTC 時間>/` 並驗證，使用記下的目錄名。重跑時該目錄仍在就沿用，不重寫，落地前的那一份不會被擠掉。
   4. 補照片：以驗證模式檢查共用資料庫引用的每個照片檔；缺少或毀損的，從 SwiftData 找雜湊等於記錄值的位元組 (先找同一筆訂單，再找其他訂單)，寫成暫存檔後以 `PhotoStore.restore` 補回，記一筆 `photoFileRestored`。SwiftData 也沒有的記一筆 `photoFileMissing` (訂單編號與雜湊)，繼續下一步。
@@ -152,7 +152,7 @@
      - 照片只在雜湊清單不同的訂單上重寫，從共用資料庫的照片路徑逐筆讀出，每次 `write` 最多 50 筆，記憶體只持有一批；有 `photoFileMissing` 的訂單不動照片。
      - 開始前再檢查一次護欄 (有完成標記；不是「共用資料庫 0 筆而 SwiftData 不為 0」)，不成立就回傳拒絕。這道檢查在 `ReverseAlignment` 內，`08` 的呼叫也受它約束。
      - 刪除之前先為每一筆被刪的記錄寫一筆 `alignmentRemoved` (訂單與開團記編號；主檔只記種類與快照內的位置，不記名稱)。
-  6. 以驗證模式比對兩邊 checksum；不同時從步驟 5 重來一次，仍不同則失敗。有 `photoFileMissing` 時算不出整體 checksum，改比其餘紀錄的逐筆雜湊並以「照片無法補回」失敗，不重來。
+  6. 以驗證模式比對兩邊 checksum；不同時從步驟 5 重來一次，仍不同則失敗。有 `photoFileMissing` 時算不出整體 checksum，改比其餘內容的逐筆雜湊：相同時以「照片無法補回」結束，不同時一樣重來一次。
   7. 相同：記錄新增、更新、刪除的筆數 (`alignmentCount`、`alignmentLastAt`、`alignmentLastResult`)，然後在一次原子寫入內把狀態檔改為 `primaryStore = swiftData`、`everSharedPrimary = false`、`landedAt`、`writerBuild`。這一次寫入是落地是否完成的唯一分界。`landedAt` 取「現在」與「`switchedAt` 加一毫秒」的較大者，使用者把時間調回去時共用資料庫也不會被當成還沒落地。
   8. 收尾：`MigrationMeta` 寫入同一個 `landedAt` 並刪除 `landingAttemptCount`、`landingBackupName`；結清序號；進入 `shadow`。
 - **中斷**：第 7 步之前中斷，狀態仍是 `shared`，下次啟動重跑，逐筆雜湊讓重跑只處理剩下的差異。第 7 步之後中斷，下次啟動由上表的第 6 列補寫，有疑點時多跑一次比對。
@@ -167,7 +167,7 @@
 
 ### 根畫面的準備中與阻擋狀態
 
-- `RootLaunchFeature` 的關卡擴充為 `ready`、`preparing`、`blocked(reason)`。`RootView` 依序判斷：較新版本的阻擋畫面 → PersistenceFailure → 關卡 (準備中或阻擋畫面) → 一般介面，與「回退落地程序」的啟動判斷同一個順序。一般介面的 `.task` 只在 `ready` 之後才送出，開團與主檔載入因此讀到落地後的資料。
+- `RootLaunchFeature` 的關卡擴充為 `checking` (判斷通常很快，只顯示空白背景)、`preparing` (落地或執行使用者選的動作)、`blocked(block)` 與 `ready`。`RootView` 依序判斷：較新版本的阻擋畫面 → PersistenceFailure → 關卡 (準備中或阻擋畫面) → 一般介面，與「回退落地程序」的啟動判斷同一個順序。一般介面的 `.task` 只在 `ready` 之後才送出，reducer 也再檢查一次，開團與主檔載入因此讀到落地後的資料。
 - `blocked` 的原因與動作：
 
 | 原因 | 動作 |

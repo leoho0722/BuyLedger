@@ -155,18 +155,18 @@ extension BLUITestHarness {
         switch configuration.migration {
         case .disabled:
             policyService.send = { request in
-                if [.prepareLedger, .refreshReport].contains(request) {
+                switch request {
+                case .prepareLedger, .resolveBlock, .refreshReport:
                     service.send(request)
+
+                case .importLegacyStore, .compareStoresDaily, .compareStores, .recheck:
+                    break
                 }
             }
 
         case .completed:
             policyService.prepare = {
-                await service.prepare()
-                service.send(.importLegacyStore)
-                // 先比對過，主內容出現之後就不會再比對，狀態頁的內容才固定
-                service.send(.compareStoresDaily)
-                await service.waitUntilIdle()
+                gatesAfterMigration(of: service)
             }
         }
         return policyService
@@ -177,6 +177,33 @@ extension BLUITestHarness {
 
 @MainActor
 private extension BLUITestHarness {
+
+    /// 取得關卡的串流，主內容可以出現之前先匯入並比對完
+    ///
+    /// - Parameter service: 正式的遷移服務
+    /// - Returns: 關卡的串流
+    nonisolated static func gatesAfterMigration(
+        of service: MigrationService
+    ) -> AsyncStream<MigrationStatus.LaunchGate> {
+        let gates = service.prepare()
+        return AsyncStream { continuation in
+            let forwarding = Task {
+                for await gate in gates {
+                    if gate == .ready {
+                        service.send(.importLegacyStore)
+                        // 先比對過，主內容出現之後就不會再比對，狀態頁的內容才固定
+                        service.send(.compareStoresDaily)
+                        await service.waitUntilIdle()
+                    }
+                    continuation.yield(gate)
+                }
+                continuation.finish()
+            }
+            continuation.onTermination = { _ in
+                forwarding.cancel()
+            }
+        }
+    }
 
     /// 清除 App 的 `UserDefaults` 測試資料
     static func resetPersistedState() {

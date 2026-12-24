@@ -11,7 +11,7 @@ struct MigrationStatus: Equatable, Sendable {
     // MARK: - Properties
 
     /// 主內容能不能出現
-    var gate = LaunchGate.preparing
+    var gate = LaunchGate.checking
 
     /// 目前的階段
     var mode = MigrationMode.notImported
@@ -27,8 +27,16 @@ extension MigrationStatus {
     /// 主內容出現之前的關卡
     enum LaunchGate: Equatable, Sendable {
 
-        /// 正在準備，還不能顯示主內容
+        /// 正在判斷能不能顯示主內容，通常很快，不顯示任何內容
+        case checking
+
+        /// 正在把資料寫回 SwiftData，或執行使用者選的動作
         case preparing
+
+        /// 不能顯示主內容，由使用者決定
+        ///
+        /// - Parameter block: 阻擋畫面的內容
+        case blocked(LaunchBlock)
 
         /// 可以顯示主內容
         case ready

@@ -193,6 +193,13 @@ extension LedgerWriteCoordinator {
         await secondaryWrites.waitUntilIdle()
     }
 
+    /// 已經確認兩邊相同，之前的疑點都不用再查；確認之後不可以有過寫入
+    func settle() async {
+        await performInOrder { [self] in
+            updateProgress { $0.settle(through: $0.intent) }
+        }
+    }
+
     /// 等到進行中的寫入與可以執行的重做都結束
     func waitUntilIdle() async {
         await writes.waitUntilIdle()

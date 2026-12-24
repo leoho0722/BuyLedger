@@ -15,4 +15,7 @@ struct MigrationRuntime: Sendable {
 
     /// 三個資料庫 Service 在共用資料庫重做寫入的方式
     let mirroring: LedgerMirroring
+
+    /// 第一個畫面使用的關卡
+    let initialGate: MigrationStatus.LaunchGate
 }

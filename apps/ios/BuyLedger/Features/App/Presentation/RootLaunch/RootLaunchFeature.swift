@@ -8,7 +8,7 @@
 import ComposableArchitecture
 import OSLog
 
-/// 啟動時準備資料遷移、載入共用幣別清單，並把系統重大時間變更交給根功能
+/// 啟動時決定主內容能不能出現、載入共用幣別清單，並把系統重大時間變更交給根功能
 @Reducer
 struct RootLaunchFeature {
 
@@ -21,8 +21,26 @@ struct RootLaunchFeature {
         /// 啟動時從快取載入的記憶體內共用幣別清單
         @Shared(.currencyCodes) var currencyCodes: [CurrencyCode]
 
-        /// 可不可以顯示主內容；App 啟動時從 `.preparing` 開始
-        var gate: Gate = .ready
+        /// 能不能顯示主內容，只由 `updateGate(to:)` 改變
+        private(set) var gate = MigrationStatus.LaunchGate.ready
+
+        /// 不能顯示主內容時的阻擋畫面，其他時候為 `nil`
+        @Presents var block: LaunchBlockFeature.State?
+
+        /// 等使用者解鎖之後才能交給遷移引擎的工作
+        var requestAwaitingUnlock: MigrationRequest?
+
+        /// 改變關卡，阻擋畫面的內容一起更新
+        ///
+        /// - Parameter gate: 新的關卡
+        mutating func updateGate(to gate: MigrationStatus.LaunchGate) {
+            self.gate = gate
+            if case .blocked(let block) = gate {
+                self.block = LaunchBlockFeature.State(block: block)
+            } else {
+                block = nil
+            }
+        }
     }
 
     // MARK: - Action
@@ -46,11 +64,23 @@ struct RootLaunchFeature {
         /// 根功能於 App 進入前景時送出，要求每日比對
         case dailyComparisonRequested
 
-        /// 根功能於主內容出現之前送出，準備資料遷移
+        /// 根功能於主內容出現之前送出，判斷主內容能不能出現；再次送出時取代前一次接收
         case preparationRequested
 
-        /// 資料遷移已準備好，可以顯示主內容
-        case preparationFinished
+        /// 遷移引擎改變了關卡
+        ///
+        /// - Parameter gate: 新的關卡
+        case gateChanged(MigrationStatus.LaunchGate)
+
+        /// 阻擋畫面事件
+        ///
+        /// - Parameter action: 阻擋畫面的操作或委派
+        case block(PresentationAction<LaunchBlockFeature.Action>)
+
+        /// 根功能回報要求的解鎖結果
+        ///
+        /// - Parameter isUnlocked: 是否已經解鎖
+        case unlockFinished(isUnlocked: Bool)
 
         /// 需要根功能處理的事件
         @CasePathable
@@ -58,6 +88,9 @@ struct RootLaunchFeature {
 
             /// 系統回報重大時間變更，根功能需重寫日期脈絡
             case significantTimeChanged
+
+            /// 使用者選的動作要先解鎖，根功能以 `unlockFinished(isUnlocked:)` 回報結果
+            case unlockRequired
         }
     }
 
@@ -77,6 +110,9 @@ struct RootLaunchFeature {
     /// 只負責組合 reducer，本功能自己的邏輯在 `core(state:action:)`
     var body: some ReducerOf<Self> {
         Reduce(core)
+            .ifLet(\.$block, action: \.block) {
+                LaunchBlockFeature()
+            }
     }
 }
 
@@ -84,18 +120,11 @@ struct RootLaunchFeature {
 
 extension RootLaunchFeature {
 
-    /// 主內容出現之前的關卡
-    enum Gate: Equatable {
-
-        /// 正在準備資料遷移，還不能顯示主內容
-        case preparing
-
-        /// 可以顯示主內容
-        case ready
-    }
-
     /// 啟動載入功能用來取代既有工作的取消識別
     enum CancelID {
+
+        /// 接收主內容能不能出現
+        case preparation
 
         /// 系統重大時間變更監聽
         case significantTimeChanges
@@ -141,19 +170,49 @@ private extension RootLaunchFeature {
                 return .none
             }
 
-            return .run { [migrationService] _ in
-                migrationService.send(.compareStoresDaily)
-            }
+            return sendRequest(.compareStoresDaily)
 
         case .preparationRequested:
             return .run { [migrationService] send in
-                await migrationService.prepare()
-                await send(.preparationFinished)
+                for await gate in migrationService.prepare() {
+                    await send(.gateChanged(gate))
+                }
+            }
+            .cancellable(id: CancelID.preparation, cancelInFlight: true)
+
+        case .gateChanged(let gate):
+            state.updateGate(to: gate)
+            return .none
+
+        case .block(.presented(.delegate(.resolutionRequested(let resolution, let reason)))):
+            let request = MigrationRequest.resolveBlock(resolution, reason: reason)
+            guard resolution.changesPrimaryStore else {
+                return sendRequest(request)
             }
 
-        case .preparationFinished:
-            state.gate = .ready
+            state.requestAwaitingUnlock = request
+            return .send(.delegate(.unlockRequired))
+
+        case .block:
             return .none
+
+        case .unlockFinished(let isUnlocked):
+            let request = state.requestAwaitingUnlock
+            state.requestAwaitingUnlock = nil
+            guard isUnlocked, let request else {
+                return .none
+            }
+            return sendRequest(request)
+        }
+    }
+
+    /// 把一件工作交給遷移引擎
+    ///
+    /// - Parameter request: 要執行的工作
+    /// - Returns: 送出後立刻結束的工作
+    func sendRequest(_ request: MigrationRequest) -> Effect<Action> {
+        .run { [migrationService] _ in
+            migrationService.send(request)
         }
     }
 }

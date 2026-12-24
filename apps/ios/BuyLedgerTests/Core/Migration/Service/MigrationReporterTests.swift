@@ -21,6 +21,7 @@ struct MigrationReporterTests {
     func makeReport_共用資料庫打不開_回報打不開() async throws {
         // Given
         let device = try MigrationTestDevice(inserting: [MigrationTestDevice.makeOrderRecord()])
+        try await device.launch(device.makeAssembly()).terminate()
         try device.damageSharedDatabase()
         let operations = device.makeAssembly().makeOperations()
 

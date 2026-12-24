@@ -52,13 +52,13 @@ extension ReverseAlignment {
     struct Counts: Equatable, Sendable {
 
         /// 新增的筆數
-        let insertedCount: Int
+        var insertedCount = 0
 
         /// 更新的筆數
-        let updatedCount: Int
+        var updatedCount = 0
 
         /// 刪除的筆數
-        let removedCount: Int
+        var removedCount = 0
     }
 
     /// 不能以共用資料庫為準的原因

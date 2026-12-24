@@ -19,8 +19,8 @@ struct LegacyStoreImporter: Sendable {
     /// 讀出 SwiftData 並交給共用模組的方式
     let exporter: LegacyLedgerExporter
 
-    /// 共用資料庫
-    let ledger: SharedLedger
+    /// 開啟共用資料庫的方式
+    let preparer: LedgerPreparer
 
     /// 取得目前時間，用來計算匯入花的時間
     let now: @Sendable () -> Date
@@ -70,7 +70,7 @@ extension LegacyStoreImporter {
         }
 
         let startTime = now()
-        let result = await exporter.run(with: ledger.makeImportSession())
+        let result = await exporter.run(with: preparer.ledger.makeImportSession())
         recordSummary(
             MigrationImportSummary(
                 result: result,
@@ -102,14 +102,14 @@ private extension LegacyStoreImporter {
             return nil
         }
 
-        switch await ledger.readAccess() {
+        switch await preparer.currentAccess() {
         case .missing:
             return nil
 
         case .readable(let status):
             return status.recordCounts[.order] == 0 ? nil : .legacyStoreEmpty
 
-        case .unopenable, .unreadable:
+        case .notOpened, .newerSchema, .unopenable, .unreadable:
             return .sharedDatabaseUnreadable
         }
     }
@@ -127,7 +127,7 @@ private extension LegacyStoreImporter {
             return .backupFailed
 #endif
         }
-        guard storeFile.hasSufficientSpace else {
+        guard storeFile.hasSufficientSpaceForImport else {
             return .insufficientSpace
         }
 

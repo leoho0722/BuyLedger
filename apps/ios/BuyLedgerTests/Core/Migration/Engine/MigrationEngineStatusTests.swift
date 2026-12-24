@@ -9,7 +9,7 @@ import Testing
 
 @testable import BuyLedger
 
-/// `MigrationEngine` 目前狀態、狀態串流與等待主內容出現的單元測試
+/// `MigrationEngine` 目前狀態、狀態串流與關卡串流的單元測試
 struct MigrationEngineStatusTests {
 
     /// 驗證工作執行中更新的狀態立即反映
@@ -25,7 +25,7 @@ struct MigrationEngineStatusTests {
         _ = await starts.next()
 
         // Then
-        #expect(engine.status == MigrationStatus(gate: .preparing, mode: .importing))
+        #expect(engine.status == MigrationStatus(gate: .checking, mode: .importing))
         #expect(!engine.isIdle)
         await probe.open()
         await engine.waitUntilIdle()
@@ -108,27 +108,28 @@ struct MigrationEngineStatusTests {
     }
 
     // spectra-scenario: shadow-dual-write / The app is closed after every use
-    /// 驗證主內容可以出現時就返回，不等正在執行的工作結束
+    /// 驗證主內容可以出現時關卡的串流就結束，不等正在執行的工作結束
     @Test(.timeLimit(.minutes(1)))
-    func waitForGate_工作還在執行_主內容可以出現就返回() async {
+    func launchGates_工作還在執行_主內容可以出現就結束() async {
         // Given
         let probe = MigrationEngineProbe()
         let engine = probe.makeEngine(opensGateEarly: true)
 
         // When
+        let stream = engine.launchGates()
         engine.send(.prepareLedger)
-        await engine.waitForGate()
+        let gates = await collectGates(from: stream)
 
         // Then
-        #expect(engine.status.gate == .ready)
+        #expect(gates == [.checking, .ready])
         #expect(!engine.isIdle)
         await probe.open()
         await engine.waitUntilIdle()
     }
 
-    /// 驗證主內容已經可以出現時，等待立刻返回
+    /// 驗證主內容已經可以出現時，關卡的串流只送出一次就結束
     @Test(.timeLimit(.minutes(1)))
-    func waitForGate_主內容已經可以出現_立刻返回() async {
+    func launchGates_主內容已經可以出現_送出後立刻結束() async {
         // Given
         let probe = MigrationEngineProbe()
         let engine = probe.makeEngine(opensGateEarly: true)
@@ -137,16 +138,56 @@ struct MigrationEngineStatusTests {
         await engine.waitUntilIdle()
 
         // When
-        await engine.waitForGate()
+        let gates = await collectGates(from: engine.launchGates())
 
         // Then
-        #expect(engine.status.gate == .ready)
+        #expect(gates == [.ready])
+    }
+
+    /// 驗證阻擋時關卡的串流不結束，使用者選的動作做完後接著收到新的關卡
+    @Test(.timeLimit(.minutes(1)))
+    func launchGates_先阻擋再放行_收到每次改變() async {
+        // Given
+        let block = LaunchBlock(reason: .stateFileUnavailable)
+        let engine = MigrationEngine { request, update in
+            update { $0.gate = request == .prepareLedger ? .blocked(block) : .preparing }
+            if request != .prepareLedger {
+                update { status in
+                    status.mode = .imported
+                    status.gate = .ready
+                }
+            }
+        }
+        let stream = engine.launchGates()
+
+        // When
+        engine.send(.prepareLedger)
+        await engine.waitUntilIdle()
+        engine.send(.resolveBlock(.retry, reason: block.reason))
+        let gates = await collectGates(from: stream)
+
+        // Then
+        #expect(gates == [.checking, .blocked(block), .preparing, .ready])
     }
 }
 
 // MARK: - Private Method
 
 private extension MigrationEngineStatusTests {
+
+    /// 收集關卡串流的全部內容
+    ///
+    /// - Parameter stream: 關卡的串流
+    /// - Returns: 依收到順序排列的關卡
+    func collectGates(
+        from stream: AsyncStream<MigrationStatus.LaunchGate>
+    ) async -> [MigrationStatus.LaunchGate] {
+        var gates: [MigrationStatus.LaunchGate] = []
+        for await gate in stream {
+            gates.append(gate)
+        }
+        return gates
+    }
 
     /// 從串流收集指定個數的模式
     ///

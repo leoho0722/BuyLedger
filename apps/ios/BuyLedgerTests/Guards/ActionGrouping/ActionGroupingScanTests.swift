@@ -70,6 +70,7 @@ struct ActionGroupingScanTests {
             "Features/Orders/Presentation/OrderFilter/Views/OrderFilterDateSection.swift",
             "Features/Orders/Presentation/OrderFilter/Views/OrderFilterPaymentMethodSection.swift",
             "Features/Orders/Presentation/OrderFilter/Views/OrderFilterCategorySection.swift",
+            "Features/App/Presentation/LaunchBlock/LaunchBlockView.swift",
             "Features/App/Presentation/Root/RootView.swift",
             "Features/App/Presentation/Root/RootNavigationLayout.swift",
             "Features/App/Presentation/AppLock/AppLockView.swift",

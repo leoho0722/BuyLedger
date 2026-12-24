@@ -88,24 +88,43 @@ extension MigrationColdBackup {
         if let name = try backupNames(withPrefixes: [prefix]).last {
             return directory.appending(path: name, directoryHint: .isDirectory)
         }
-        return try writeBackup(withPrefix: prefix)
+        return try writeBackup(named: prefix + now().formatted(.compactUTCTimestamp))
     }
 
-    /// 寫一份指定用途的冷備份，寫好後刪掉較舊的，原始備份以外只留最新兩份
+    /// 產生一份新備份的目錄名；先記下名稱再寫備份，中斷後才認得出是同一份
     ///
-    /// - Parameter purpose: 這次備份的用途
-    /// - Returns: 新備份的目錄
-    /// - Throws: 備份寫不出來或驗證不過時丟出 `MigrationBackupError`
-    func makeBackup(for purpose: MigrationBackupPurpose) throws(MigrationBackupError) -> URL {
-        let backup = try writeBackup(withPrefix: "\(purpose.rawValue)-")
+    /// - Parameter purpose: 備份的用途
+    /// - Returns: 用途加上目前時間的目錄名
+    func makeName(for purpose: MigrationBackupPurpose) -> String {
+        "\(purpose.rawValue)-" + now().formatted(.compactUTCTimestamp)
+    }
 
+    /// 判斷指定名稱的備份是否已經寫好
+    ///
+    /// - Parameter name: 備份的目錄名
+    /// - Returns: 已經寫好時為 `true`；寫到一半的不算
+    func hasBackup(named name: String) -> Bool {
+        let path = directory.appending(path: name).path(percentEncoded: false)
+        return FileManager.default.fileExists(atPath: path)
+    }
+
+    /// 寫一份指定名稱的冷備份，已經寫好時不重寫；原始備份以外只留最新兩份
+    ///
+    /// - Parameter name: `makeName(for:)` 產生的目錄名
+    /// - Throws: 備份寫不出來或驗證不過時丟出 `MigrationBackupError`
+    func prepareBackup(named name: String) throws(MigrationBackupError) {
+        guard !hasBackup(named: name) else {
+            return
+        }
+
+        _ = try writeBackup(named: name)
         let prefixes = MigrationBackupPurpose.allCases.map { "\($0.rawValue)-" }
         let names = (try? backupNames(withPrefixes: prefixes)) ?? []  // 失敗可忽略，因為新備份已經寫好
         // 剛寫好的那份一定保留 (裝置時間倒退時它不是最新的)，其他備份只再留最新一份
-        for name in names.filter({ $0 != backup.lastPathComponent }).dropFirst() {
-            try? FileManager.default.removeItem(at: directory.appending(path: name))  // 失敗可忽略，下次再刪
+        for oldName in names.filter({ $0 != name }).dropFirst() {
+            // 失敗可忽略，下次再刪
+            try? FileManager.default.removeItem(at: directory.appending(path: oldName))
         }
-        return backup
     }
 }
 
@@ -151,16 +170,15 @@ private extension MigrationColdBackup {
 
     /// 寫到暫存目錄，驗證通過後才改成正式名稱
     ///
-    /// - Parameter prefix: 正式目錄名在時間之前的部分
+    /// - Parameter name: 正式的目錄名
     /// - Returns: 正式的備份目錄
     /// - Throws: 任何一步失敗時丟出 `MigrationBackupError`，同名目錄已存在時丟 `.renameFailed`
-    func writeBackup(withPrefix prefix: String) throws(MigrationBackupError) -> URL {
-        let timestamp = now().formatted(.compactUTCTimestamp)
+    func writeBackup(named name: String) throws(MigrationBackupError) -> URL {
         let unfinished = directory.appending(
-            path: unfinishedPrefix + timestamp,
+            path: unfinishedPrefix + name,
             directoryHint: .isDirectory
         )
-        let backup = directory.appending(path: prefix + timestamp, directoryHint: .isDirectory)
+        let backup = directory.appending(path: name, directoryHint: .isDirectory)
 
         do {
             try FileManager.default.createDirectory(
@@ -182,7 +200,7 @@ private extension MigrationColdBackup {
         do {
             try FileManager.default.moveItem(at: unfinished, to: backup)
         } catch {
-            throw .renameFailed(fileName: backup.lastPathComponent, underlying: error as NSError)
+            throw .renameFailed(fileName: name, underlying: error as NSError)
         }
         try synchronize(directory)
         return backup

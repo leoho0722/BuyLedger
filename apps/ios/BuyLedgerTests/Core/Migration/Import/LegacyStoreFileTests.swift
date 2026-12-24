@@ -26,7 +26,7 @@ struct LegacyStoreFileTests {
         (600_000_000, true),
         (nil, false),
     ] as [(Int64?, Bool)])
-    func hasSufficientSpace_資料庫與WAL共300MB_至少要有兩倍(
+    func hasSufficientSpaceForImport_資料庫與WAL共300MB_至少要有兩倍(
         availableCapacity: Int64?,
         expected: Bool
     ) throws {
@@ -46,7 +46,7 @@ struct LegacyStoreFileTests {
         )
 
         // When
-        let hasSufficientSpace = storeFile.hasSufficientSpace
+        let hasSufficientSpace = storeFile.hasSufficientSpaceForImport
 
         // Then
         #expect(hasSufficientSpace == expected)

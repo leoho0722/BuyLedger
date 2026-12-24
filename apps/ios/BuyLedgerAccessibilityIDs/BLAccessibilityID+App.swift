@@ -32,6 +32,29 @@ extension BLAccessibilityID {
         static let failedMessage = "appLock.failedMessage"
     }
 
+    /// 資料遷移不能讓主內容出現時的阻擋畫面
+    enum LaunchBlock {
+
+        /// 阻擋畫面的根 accessibility identifier
+        static let root = "launchBlock.root"
+
+        /// 重試按鈕
+        static let retryButton = "launchBlock.retryButton"
+
+        /// 以這台裝置上的資料繼續的按鈕
+        static let continueButton = "launchBlock.continueButton"
+
+        /// 上一次選的動作沒有做完的提示文字
+        static let failedMessage = "launchBlock.failedMessage"
+    }
+
+    /// 主內容出現之前更新資料時顯示的畫面
+    enum LaunchPreparing {
+
+        /// 準備中畫面的根 accessibility identifier
+        static let root = "launchPreparing.root"
+    }
+
     /// 根導覽 (iPhone 分頁列與 iPad 側邊欄)
     enum Root {
 

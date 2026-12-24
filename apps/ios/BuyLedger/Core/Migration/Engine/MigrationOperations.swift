@@ -22,6 +22,12 @@ struct MigrationOperations: Sendable {
     /// 共用資料庫
     let ledger: SharedLedger
 
+    /// 開啟與移開共用資料庫的方式
+    let preparer: LedgerPreparer
+
+    /// 主內容出現之前的準備
+    let launch: LaunchPreparation
+
     /// 決定之後的寫入要不要在共用資料庫重做
     let coordinator: LedgerWriteCoordinator
 
@@ -34,13 +40,10 @@ struct MigrationOperations: Sendable {
     /// 讀出狀態頁顯示的內容
     let reporter: MigrationReporter
 
-    /// 遷移檔案的位置
-    let locations: MigrationFileLocations
-
     /// 判斷今天是否比對過的曆法與時區
     let calendar: Calendar
 
-    /// 取得目前時間，用在移開後的目錄名與每日比對
+    /// 取得目前時間，用來判斷今天是否比對過
     let now: @Sendable () -> Date
 }
 
@@ -57,6 +60,9 @@ extension MigrationOperations {
         switch request {
         case .prepareLedger:
             await prepareForLaunch(update)
+
+        case .resolveBlock(let resolution, let reason):
+            await resolveBlock(resolution, from: reason, update)
 
         case .importLegacyStore:
             await importAtLaunch(update)
@@ -80,19 +86,72 @@ extension MigrationOperations {
 
 private extension MigrationOperations {
 
-    /// 主內容出現之前的準備；兩邊可能不同時接著比對，讀完 SwiftData 的快照就讓主內容出現
+    /// 主內容出現之前的準備
     ///
     /// - Parameter update: 更新目前的狀態
     func prepareForLaunch(_ update: MigrationEngine.Update) async {
-        defer {
-            update { $0.gate = .ready }
-        }
         guard isLegacyStoreAvailable else {
-            update { $0.mode = .needsAttention(.legacyStoreUnavailable) }
+            update { status in
+                status.mode = .needsAttention(.legacyStoreUnavailable)
+                status.gate = .ready
+            }
             return
         }
 
-        let access = await prepareLedger(isLaunching: true)
+        let outcome = await launch.run {
+            update { $0.gate = .preparing }
+        }
+        await finishLaunch(outcome, update)
+    }
+
+    /// 執行使用者在阻擋畫面選的動作，再判斷一次能不能顯示主內容
+    ///
+    /// - Parameters:
+    ///   - resolution: 選擇的動作
+    ///   - reason: 做選擇時畫面顯示的原因
+    ///   - update: 更新目前的狀態
+    func resolveBlock(
+        _ resolution: LaunchResolution,
+        from reason: LaunchBlockReason,
+        _ update: MigrationEngine.Update
+    ) async {
+        update { $0.gate = .preparing }
+        let outcome = switch resolution {
+        case .retry:
+            await launch.run(isRetrying: true) { }
+
+        case .continueWithLegacyStore:
+            await launch.continueWithLegacyStore(from: reason)
+        }
+        await finishLaunch(outcome, update)
+    }
+
+    /// 顯示阻擋畫面或主內容；兩邊可能不同時接著比對，讀完 SwiftData 的快照就讓主內容出現
+    ///
+    /// - Parameters:
+    ///   - outcome: 準備的結果
+    ///   - update: 更新目前的狀態
+    func finishLaunch(
+        _ outcome: LaunchPreparation.Outcome,
+        _ update: MigrationEngine.Update
+    ) async {
+        let access: SharedLedgerAccess
+        switch outcome {
+        case .entered(let enteredAccess):
+            access = enteredAccess
+
+        case .blocked(let block):
+            let mode = makeMode(from: .notOpened)
+            update { status in
+                status.mode = mode
+                status.gate = .blocked(block)
+            }
+            return
+        }
+
+        defer {
+            update { $0.gate = .ready }
+        }
         let mode = makeMode(from: access)
         update { $0.mode = mode }
         guard mode == .imported else {
@@ -116,7 +175,7 @@ private extension MigrationOperations {
         }
 
         importer.removeUnfinishedBackups()
-        switch makeMode(from: await ledger.open()) {
+        switch makeMode(from: await preparer.currentAccess()) {
         case .imported:
             await ledger.cleanUpPhotos()
 
@@ -138,7 +197,7 @@ private extension MigrationOperations {
             return
         }
 
-        let access = await ledger.open()
+        let access = await preparer.currentAccess()
         guard makeMode(from: access) == .imported,
               !onlyWhenDue || isComparisonDue(access.status) else {
             return
@@ -154,7 +213,7 @@ private extension MigrationOperations {
             return
         }
 
-        let mode = makeMode(from: await prepareLedger(isLaunching: false))
+        let mode = makeMode(from: await preparer.prepareAgain())
         let retryableModes: [MigrationMode] = [
             .notImported,
             .imported,
@@ -172,7 +231,7 @@ private extension MigrationOperations {
             return
         }
 
-        if makeMode(from: await ledger.open()) == .imported {
+        if makeMode(from: await preparer.currentAccess()) == .imported {
             await compareStores(update)
         } else {
             await importLegacyStore(update)
@@ -224,7 +283,7 @@ private extension MigrationOperations {
             await publish(update, mode: jobMode)
         } else {
             // 要在清除次數之後才判斷，否則剛做完的這一次也算沒有結束
-            await publish(update, mode: makeMode(from: await ledger.open()))
+            await publish(update, mode: makeMode(from: await preparer.currentAccess()))
         }
     }
 
@@ -323,70 +382,6 @@ private extension MigrationOperations {
         }
     }
 
-    /// 確認狀態檔可以使用，並把需要移開的共用資料庫移開
-    ///
-    /// - Parameter isLaunching: 是否在主內容出現之前，這時還沒有畫面使用共用資料庫
-    /// - Returns: 共用資料庫的開啟與讀取結果
-    func prepareLedger(isLaunching: Bool) async -> SharedLedgerAccess {
-        var access = await ledger.open()
-        do throws(MigrationStateError) {
-            try stateStore.reloadIfUnreadable()
-            if stateStore.access == .notEstablished, case .readable = access {
-                // 先記錄再寫出狀態檔，兩者之間中斷時下次還會再記；相同的問題只留一筆
-                await ledger.recordMissingStateFile()
-            }
-            try stateStore.establish(from: access.markers)
-            try stateStore.recordLaunchOnSwiftData()
-            if let directoryName = try beginMoveAside(access, isLaunching: isLaunching) {
-                await coordinator.stop()
-                if await ledger.moveAside(to: directoryName) {
-                    try stateStore.finishMoveAside()
-                }
-                access = await ledger.open()
-            }
-        } catch {
-            AppLogger.persistence.error("遷移狀態沒有更新：\(String(describing: error))")
-        }
-        return access
-    }
-
-    /// 需要移開共用資料庫時，先把目錄名記在狀態檔
-    ///
-    /// 啟動後資料庫已經開啟時只記下來，由下次啟動移開
-    ///
-    /// - Parameters:
-    ///   - access: 共用資料庫的開啟與讀取結果
-    ///   - isLaunching: 是否在主內容出現之前
-    /// - Returns: 移開後的目錄名，不需要移開或現在還不能移開時為 `nil`
-    /// - Throws: 狀態檔寫不進去時丟出 `MigrationStateError`
-    func beginMoveAside(
-        _ access: SharedLedgerAccess,
-        isLaunching: Bool
-    ) throws(MigrationStateError) -> String? {
-        guard case .established(let state) = stateStore.access,
-              state.primaryStore == .swiftData
-        else {
-            return nil
-        }
-
-        let canMoveNow = isLaunching || !access.isOpen
-        if let directoryName = state.pendingMoveAsideDirectoryName {
-            return canMoveNow ? directoryName : nil
-        }
-
-        // 份數的上限只限制自動移開，使用者要求重新檢查時不受限
-        let canMoveAside = !isLaunching
-            || movedAsideCopyCount() < MigrationMode.maximumMovedAsideCopies
-        guard access.isBroken, canMoveAside else {
-            return nil
-        }
-
-        let directoryName = locations.movedAsideDirectoryPrefix
-            + now().formatted(.compactUTCTimestamp)
-        try stateStore.beginMoveAside(to: directoryName, landedAt: nil)
-        return canMoveNow ? directoryName : nil
-    }
-
     /// 清除匯入與比對沒有結束的次數
     ///
     /// - Returns: 是否已經寫入
@@ -420,21 +415,7 @@ private extension MigrationOperations {
         MigrationMode(
             stateAccess: stateStore.access,
             ledgerAccess: access,
-            movedAsideCopyCount: movedAsideCopyCount()
+            movedAsideCopyCount: preparer.movedAsideCopyCount
         )
-    }
-
-    /// 計算移開保留的共用資料庫有幾份
-    ///
-    /// - Returns: 份數；讀不到目錄時當成已經達到上限，避免一直移開
-    func movedAsideCopyCount() -> Int {
-        do {
-            return try FileManager.default
-                .contentsOfDirectory(atPath: locations.rootDirectory.path)
-                .count { $0.hasPrefix(locations.movedAsideDirectoryPrefix) }
-        } catch {
-            AppLogger.persistence.error("讀不到遷移目錄：\(String(describing: error))")
-            return MigrationMode.maximumMovedAsideCopies
-        }
     }
 }

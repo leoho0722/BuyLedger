@@ -51,6 +51,11 @@ struct MigrationModeTests {
         ),
         ModeCase(
             stateAccess: makeStateAccess(.swiftData),
+            ledgerAccess: .notOpened,
+            expected: .needsAttention(.repeatedInterruptions)
+        ),
+        ModeCase(
+            stateAccess: makeStateAccess(.swiftData),
             ledgerAccess: makeLedgerAccess(isImportCompleted: true, consecutiveFailures: 5),
             expected: .imported
         ),
@@ -104,6 +109,12 @@ struct MigrationModeTests {
         ModeCase(
             stateAccess: makeStateAccess(.swiftData),
             ledgerAccess: .unreadable,
+            movedAsideCopyCount: 3,
+            expected: .needsAttention(.tooManyMovedAsideCopies)
+        ),
+        ModeCase(
+            stateAccess: makeStateAccess(.swiftData),
+            ledgerAccess: .newerSchema,
             movedAsideCopyCount: 3,
             expected: .needsAttention(.tooManyMovedAsideCopies)
         ),

@@ -1,0 +1,184 @@
+//
+//  LaunchBlockReason+Presentation.swift
+//  BuyLedger
+//
+//  Created by Leo Ho on 2026/12/24.
+//
+
+import Foundation
+
+// MARK: - Presentation Properties
+
+extension LaunchBlockReason {
+
+    /// 阻擋畫面的圖示
+    var iconName: String {
+        switch self {
+        case .newerState, .sharedUnavailable(.newerSchema):
+            "arrow.down.app"
+
+        case .insufficientSpace:
+            "internaldrive"
+
+        case .landingFailed(.photosMissing, _):
+            "photo.badge.exclamationmark"
+
+        case .stateFileUnavailable, .sharedUnavailable, .landingFailed:
+            "externaldrive.badge.exclamationmark"
+        }
+    }
+
+    /// 阻擋畫面的標題
+    var title: LocalizedStringResource {
+        switch self {
+        case .newerState, .sharedUnavailable(.newerSchema):
+            "launch.block.label.newerVersionRequired"
+
+        case .stateFileUnavailable, .sharedUnavailable:
+            "common.general.label.unableOpenData"
+
+        case .insufficientSpace:
+            "launch.block.label.insufficientSpace"
+
+        case .landingFailed(.photosMissing, _):
+            "launch.block.label.photosMissing"
+
+        case .landingFailed:
+            "launch.block.label.updateUnfinished"
+        }
+    }
+
+    /// 除了重試以外的處理方式，沒有時為 `nil`
+    var hint: LocalizedStringResource? {
+        switch self {
+        case .newerState, .stateFileUnavailable, .insufficientSpace,
+             .sharedUnavailable(.newerSchema), .landingFailed(.photosMissing, _):
+            nil
+
+        case .sharedUnavailable, .landingFailed:
+            "launch.block.message.newerVersionHint"
+        }
+    }
+
+    /// 是否顯示兩個資料庫的訂單筆數；只能裝較新的版本時沒有要比較的
+    var showsOrderCounts: Bool {
+        self != .newerState
+    }
+
+    /// 找不到照片的訂單編號，依編號排序
+    var orderIDsMissingPhotos: [String] {
+        guard case .landingFailed(.photosMissing(let orderIDs), _) = self else {
+            return []
+        }
+        return orderIDs
+    }
+
+    /// 以現有資料繼續之前的說明：哪些資料可能不會出現，哪些檔案會留著
+    var confirmationMessage: LocalizedStringResource {
+        switch self {
+        case .landingFailed(.photosMissing, _):
+            "launch.block.message.confirmWithoutPhotos"
+
+        case .landingFailed:
+            "launch.block.message.confirmPartlyUpdated"
+
+        case .newerState, .stateFileUnavailable, .insufficientSpace, .sharedUnavailable:
+            "launch.block.message.confirmLegacyData"
+        }
+    }
+
+    /// 說明發生了什麼事
+    ///
+    /// - Parameter locale: App 語言的 `locale`，用來格式化容量
+    /// - Returns: 阻擋畫面的說明
+    func message(locale: Locale) -> LocalizedStringResource {
+        switch self {
+        case .newerState:
+            "launch.block.message.newerState"
+
+        case .stateFileUnavailable:
+            "launch.block.message.stateFileUnavailable"
+
+        case .insufficientSpace(let byteCount):
+            LocalizedStringResource(
+                "launch.block.message.insufficientSpace",
+                defaultValue: "\(byteCount.formatted(.byteCount(style: .file).locale(locale)))"
+            )
+
+        case .sharedUnavailable(let cause):
+            cause.message
+
+        case .landingFailed(let failure, _):
+            failure.message
+        }
+    }
+
+    /// 按鈕與確認視窗上的動作名稱
+    ///
+    /// - Parameter resolution: 使用者可以選擇的動作
+    /// - Returns: 這個原因下的動作名稱
+    func title(of resolution: LaunchResolution) -> LocalizedStringResource {
+        switch (resolution, self) {
+        case (.retry, _):
+            "common.action.button.retry"
+
+        case (.continueWithLegacyStore, .landingFailed(.photosMissing, _)):
+            // 其他資料都已經更新，不能說成舊資料
+            "launch.block.button.continueWithoutPhotos"
+
+        case (.continueWithLegacyStore, _):
+            "launch.block.button.continueWithLegacyData"
+        }
+    }
+}
+
+// MARK: - Private Properties
+
+private extension SharedUnavailableCause {
+
+    /// 不能使用共用資料庫的說明
+    var message: LocalizedStringResource {
+        switch self {
+        case .fileMissing:
+            "launch.block.message.sharedFileMissing"
+
+        case .newerSchema:
+            "launch.block.message.sharedNewerSchema"
+
+        case .unreadable:
+            "launch.block.message.sharedUnreadable"
+
+        case .damaged:
+            "launch.block.message.sharedDamaged"
+
+        case .importNotCompleted:
+            "launch.block.message.sharedImportNotCompleted"
+
+        case .ordersMissing:
+            "launch.block.message.sharedOrdersMissing"
+
+        case .repeatedInterruptions:
+            "launch.block.message.sharedRepeatedInterruptions"
+        }
+    }
+}
+
+private extension LandingFailure {
+
+    /// 資料沒有更新完成的說明
+    var message: LocalizedStringResource {
+        switch self {
+        case .interrupted:
+            "launch.block.message.updateInterrupted"
+
+        case .notEqual:
+            "launch.block.message.updateNotEqual"
+
+        case .photosMissing:
+            "launch.block.message.photosMissing"
+
+        case .failed:
+            "launch.block.message.updateFailed"
+        }
+    }
+}

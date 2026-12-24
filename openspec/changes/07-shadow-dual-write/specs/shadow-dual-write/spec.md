@@ -278,7 +278,7 @@ When a build that uses SwiftData as its primary store launches and the migration
 
 ### Requirement: A launch that cannot use the shared database still has an exit
 
-When the migration state file is missing, a new one cannot be written, and the available facts show SwiftData as the primary store, the app SHALL show the normal interface, write only SwiftData and not open the shared database. When the migration state file exists but cannot be read, or the primary store cannot be determined, the app SHALL show a blocking screen, SHALL NOT write any file, and SHALL offer a retry and to continue with the data on this device; continuing SHALL keep the unreadable file under another name.
+When the migration state file is missing, a new one cannot be written, and the available facts show SwiftData as the primary store, the app SHALL show the normal interface, write only SwiftData and leave the shared database unchanged. When the migration state file exists but cannot be read, or the primary store cannot be determined, the app SHALL show a blocking screen, SHALL NOT write any file, and SHALL offer a retry and to continue with the data on this device; continuing SHALL keep the unreadable file under another name.
 
 The app SHALL count a launch before it opens or moves the shared database and SHALL reset the count only when that finished. After three consecutive launches that did not finish it, the app SHALL NOT open the shared database: it SHALL show the normal interface when SwiftData is the primary store, and a blocking screen with an exit otherwise. The skipped launch SHALL NOT reset the count. Within one launch, each decision that changes a file SHALL run at most once.
 

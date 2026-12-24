@@ -9,6 +9,23 @@
 
 extension MigrationService {
 
+    /// 要求準備，等到主內容可以出現或要由使用者決定
+    ///
+    /// - Returns: 最後的關卡，串流在那之前結束時為 `nil`
+    @discardableResult
+    func finishPreparing() async -> MigrationStatus.LaunchGate? {
+        for await gate in prepare() {
+            switch gate {
+            case .checking, .preparing:
+                continue
+
+            case .blocked, .ready:
+                return gate
+            }
+        }
+        return nil
+    }
+
     /// 目前的狀態
     ///
     /// - Returns: 狀態串流的第一個值

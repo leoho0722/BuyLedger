@@ -15,8 +15,8 @@ struct MigrationReporter: Sendable {
     /// 計算 SwiftData 的筆數
     let legacyReader: LegacyLedgerReader
 
-    /// 共用資料庫
-    let ledger: SharedLedger
+    /// 開啟共用資料庫的方式
+    let preparer: LedgerPreparer
 }
 
 // MARK: - Internal Method
@@ -29,7 +29,7 @@ extension MigrationReporter {
     func makeReport() async -> MigrationReport {
         MigrationReport(
             legacyRecordCounts: await legacyRecordCounts(),
-            ledger: await ledger.readAccess()
+            ledger: await preparer.currentAccess()
         )
     }
 }

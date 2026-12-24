@@ -49,6 +49,9 @@ struct AppLockFeature {
         /// - Parameter action: 回到前景的通知
         case delegate(Delegate)
 
+        /// 根功能於執行需要解鎖的動作之前送出，要求驗證
+        case unlockRequested
+
         /// 解鎖驗證完成
         ///
         /// - Parameter result: 成功、失敗或取消的驗證結果
@@ -104,7 +107,7 @@ private extension AppLockFeature {
     /// - Returns: 回到前景的委派或解鎖驗證效果
     func core(state: inout State, action: Action) -> Effect<Action> {
         switch action {
-        case .view(.retryUnlockTapped):
+        case .view(.retryUnlockTapped), .unlockRequested:
             guard state.isBiometricUnlockEnabled, state.isLocked else {
                 return .none
             }

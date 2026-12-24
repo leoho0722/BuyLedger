@@ -48,7 +48,7 @@ struct MirroredRepositoryScenarioTests {
             makeUUID: { UUID() },
             recordSummary: { _ in }
         ).makeRuntime()
-        await runtime.service.prepare()
+        await runtime.service.finishPreparing()
         runtime.service.send(.importLegacyStore)
         await runtime.service.waitUntilIdle()
         #expect(await runtime.service.currentStatus().mode == .imported)

@@ -60,14 +60,15 @@ extension MigrationAssembly {
         let operations = makeOperations()
         let coordinator = operations.coordinator
         let ledger = operations.ledger
-        let engine = MigrationEngine { request, update in
+        let initialGate = operations.launch.initialGate
+        let engine = MigrationEngine(initialGate: initialGate) { request, update in
             await operations.perform(request, update: update)
         }
         return MigrationRuntime(
             service: MigrationService(
                 prepare: {
                     engine.send(.prepareLedger)
-                    await engine.waitForGate()
+                    return engine.launchGates()
                 },
                 send: { engine.send($0) },
                 statuses: { engine.statuses() },
@@ -89,7 +90,8 @@ extension MigrationAssembly {
                         engine.send(.compareStores)
                     }
                 }
-            )
+            ),
+            initialGate: initialGate
         )
     }
 
@@ -108,34 +110,48 @@ extension MigrationAssembly {
             writerBuild: appVersion
         )
         let coordinator = LedgerWriteCoordinator(stateStore: stateStore)
+        let preparer = LedgerPreparer(
+            stateStore: stateStore,
+            ledger: ledger,
+            coordinator: coordinator,
+            locations: locations,
+            now: now
+        )
         let legacyReader = LegacyLedgerReader(database: database)
+        let sharedReader = SharedLedgerReader(
+            inspector: KotlinReference(environment.ledgerInspector())
+        )
+        let storeFile = legacyStoreURL.map { makeStoreFile(at: $0) }
         return MigrationOperations(
             isLegacyStoreAvailable: legacyStore != nil,
             stateStore: stateStore,
             ledger: ledger,
+            preparer: preparer,
+            launch: makeLaunchPreparation(
+                preparer: preparer,
+                storeFile: storeFile,
+                sharedReader: sharedReader
+            ),
             coordinator: coordinator,
             importer: LegacyStoreImporter(
-                storeFile: legacyStoreURL.map { makeStoreFile(at: $0) },
+                storeFile: storeFile,
                 exporter: LegacyLedgerExporter(
                     database: database,
                     coordinator: coordinator,
                     makeUUID: makeUUID,
                     appVersion: appVersion
                 ),
-                ledger: ledger,
+                preparer: preparer,
                 now: now,
                 recordSummary: recordSummary
             ),
             comparison: LedgerComparison(
                 coordinator: coordinator,
                 legacyReader: legacyReader,
-                sharedReader: SharedLedgerReader(
-                    inspector: KotlinReference(environment.ledgerInspector())
-                ),
+                sharedReader: sharedReader,
                 readProbes: makeReadProbes(coordinator: coordinator, ledger: ledger)
             ),
-            reporter: MigrationReporter(legacyReader: legacyReader, ledger: ledger),
-            locations: locations,
+            reporter: MigrationReporter(legacyReader: legacyReader, preparer: preparer),
             calendar: calendar,
             now: now
         )
@@ -152,6 +168,53 @@ private extension MigrationAssembly {
             return nil
         }
         return url
+    }
+
+    /// 建立主內容出現之前的準備，包含把資料寫回 SwiftData 的流程
+    ///
+    /// - Parameters:
+    ///   - preparer: 開啟與移開共用資料庫的方式
+    ///   - storeFile: SwiftData 的資料庫檔案，資料只在記憶體時為 `nil`
+    ///   - sharedReader: 讀取共用資料庫的方式
+    /// - Returns: 主內容出現之前的準備
+    func makeLaunchPreparation(
+        preparer: LedgerPreparer,
+        storeFile: LegacyStoreFile?,
+        sharedReader: SharedLedgerReader
+    ) -> LaunchPreparation {
+        let backup = LandingBackup(storeFile: storeFile)
+        return LaunchPreparation(
+            stateStore: preparer.stateStore,
+            preparer: preparer,
+            ledger: preparer.ledger,
+            legacyReader: LegacyLedgerReader(database: database),
+            landing: LandingProcedure(
+                stateStore: preparer.stateStore,
+                ledger: preparer.ledger,
+                backup: backup,
+                sharedReader: sharedReader,
+                photoRestorer: LedgerPhotoRestorer(
+                    inspector: sharedReader.inspector,
+                    ledger: KotlinReference(environment.migrationLedger()),
+                    database: database,
+                    makeUUID: makeUUID
+                ),
+                alignment: ReverseAlignment(
+                    inspector: sharedReader.inspector,
+                    orderLedger: KotlinReference(environment.orderLedger()),
+                    journal: KotlinReference(environment.landingJournal()),
+                    database: database
+                ),
+                coordinator: preparer.coordinator,
+                now: now
+            ),
+            continuation: LegacyStoreContinuation(
+                stateStore: preparer.stateStore,
+                preparer: preparer,
+                backup: backup,
+                now: now
+            )
+        )
     }
 
     /// 建立三個 Service 的讀取探針
