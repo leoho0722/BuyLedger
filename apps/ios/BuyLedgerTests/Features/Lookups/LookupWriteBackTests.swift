@@ -239,7 +239,7 @@ private extension LookupWriteBackTests.Write {
                 acceptedPaymentMethods: [
                     AcceptedPaymentMethod(
                         paymentMethodName: "轉帳",
-                        fees: [LookupServiceTestSupport.feeValue("運費", "60")]
+                        fees: [LookupServiceTestSupport.feeValue("運費", "0.06")]
                     ),
                 ]
             )

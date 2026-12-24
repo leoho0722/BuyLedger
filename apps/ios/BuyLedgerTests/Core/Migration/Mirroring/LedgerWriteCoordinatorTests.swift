@@ -160,13 +160,50 @@ final class LedgerWriteCoordinatorTests: Sendable {
         let sequences = LockIsolated<MigrationSequences?>(nil)
 
         // When
-        await write("1", through: coordinator, writing: { [directory] in
+        await write("1", through: coordinator) { [directory] in
             sequences.setValue(MigrationStateStoreTestSupport.makeStore(in: directory).sequences)
-        })
+        }
         await coordinator.waitUntilIdle()
 
         // Then
         #expect(sequences.value == MigrationSequences(writeIntent: 6, secondaryApplied: 5))
+    }
+
+    /// 驗證存檔還在準備、沒有進入寫入器時也等它結束，進入背景時才不會提早交還時間
+    ///
+    /// - Throws: 寫入失敗或等待被取消時丟出錯誤
+    @Test(.timeLimit(.minutes(1)))
+    func waitUntilIdle_存檔還沒進入寫入器_等它結束() async throws {
+        // Given
+        let mirroring = LedgerMirroring(
+            coordinator: makeCoordinator(),
+            requestComparison: {},
+            requestPhotoRepair: { _ in }
+        )
+        let hasStarted = Signal()
+        let canFinish = Signal()
+        let write = Task { [log] in
+            try await mirroring.writeRunner.run { () async throws(SharedLedgerError) in
+                hasStarted.send()
+                await canFinish.wait()
+                log.append("存檔結束")
+            }
+        }
+        await hasStarted.wait()
+
+        // When
+        let waiting = Task { [log] in
+            await mirroring.coordinator.waitUntilIdle()
+            log.append("等待結束")
+        }
+        // 給沒有等待的實作時間先返回，才看得出錯誤
+        try await Task.sleep(for: .milliseconds(50))
+        canFinish.send()
+        try await write.value
+        await waiting.value
+
+        // Then
+        #expect(log.events == ["存檔結束", "等待結束"])
     }
 
     /// 驗證主要來源沒有寫入時不重做，也不留下疑點
@@ -648,6 +685,28 @@ final class LedgerWriteCoordinatorTests: Sendable {
     }
 
     // MARK: - 排他區段內的誤用
+
+    /// 驗證在排他區段內啟動而不等待的工作不算在區段內執行，之後呼叫控制方法不會被當成誤用
+    @Test
+    func startOutside_在排他區段內啟動_不算在區段內執行() async {
+        // Given
+        let (results, continuation) = AsyncStream.makeStream(of: Bool.self)
+
+        // When
+        await writer.performExclusively {
+            LedgerExclusiveWork.startOutside {
+                continuation.yield(LedgerExclusiveWork.isInside)
+                continuation.finish()
+            }
+        }
+
+        // Then
+        var values: [Bool] = []
+        for await value in results {
+            values.append(value)
+        }
+        #expect(values == [false])
+    }
 
     /// 驗證在排他區段內呼叫任何一個控制方法都回報誤用，不會無聲卡住
     ///

@@ -30,6 +30,19 @@ extension LedgerMirroring {
     typealias RequestPhotoRepair = @Sendable (_ orderID: LedgerOrder.ID) async -> Void
 }
 
+// MARK: - Computed Properties
+
+extension LedgerMirroring {
+
+    /// 寫入共用資料庫的方式，協調者的 `waitUntilIdle()` 會等這些寫入結束
+    var writeRunner: SharedWriteRunner {
+        SharedWriteRunner(
+            pendingWrites: coordinator.pendingWrites,
+            onUnreadableResult: confirmUnreadableWrite
+        )
+    }
+}
+
 // MARK: - Internal Method
 
 extension LedgerMirroring {

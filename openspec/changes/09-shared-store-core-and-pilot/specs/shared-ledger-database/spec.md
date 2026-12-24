@@ -87,6 +87,11 @@ The shared database SHALL provide one change sequence that only increases and th
 - **WHEN** an order is saved with an outdated base, or a new order uses an existing identifier
 - **THEN** the change sequence stays the same
 
+#### Scenario: A write that changes nothing
+
+- **WHEN** a fee item that does not exist is removed, or a category that already exists is added
+- **THEN** the write succeeds, the change sequence stays the same, and nothing is written back
+
 #### Scenario: Recording statistics
 
 - **WHEN** the number of write-backs is recorded in the migration state

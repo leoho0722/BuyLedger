@@ -123,5 +123,5 @@ public class CampaignRepository(
      * @return [block] 的回傳值，或失敗原因
      */
     private suspend fun <T> write(block: (LedgerDatabase) -> LedgerCommit<T>): PersistenceResult<T> =
-        writer.write { handle.write(block) }
+        writer.write { handle.commit(block) }
 }

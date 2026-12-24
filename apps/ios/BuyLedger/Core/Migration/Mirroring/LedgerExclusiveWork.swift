@@ -16,7 +16,7 @@ final class LedgerExclusiveWork: KotlinBase, SharedData.ExclusiveWork {
 
     // MARK: - Properties
 
-    /// 目前的程式是否在排他區段內執行；區段內啟動、之後才執行的工作要用 `Task.detached`，才不會繼承
+    /// 目前的程式是否在排他區段內執行；區段內啟動而不等待的工作要用 `startOutside(priority:_:)`，才不會繼承
     @TaskLocal static var isInside = false
 
     /// 在排他區段內要求等同一個鎖時執行；只有測試會換掉
@@ -43,6 +43,22 @@ final class LedgerExclusiveWork: KotlinBase, SharedData.ExclusiveWork {
     func run() async throws {
         await Self.$isInside.withValue(true) {
             await work()
+        }
+    }
+
+    /// 啟動一件不等待的工作；在排他區段內啟動時，它不算在區段內執行
+    ///
+    /// - Parameters:
+    ///   - priority: 工作的優先權，`nil` 時和呼叫端相同
+    ///   - work: 要執行的工作
+    static func startOutside(
+        priority: TaskPriority? = nil,
+        _ work: @escaping @Sendable () async -> Void
+    ) {
+        $isInside.withValue(false) {
+            _ = Task(priority: priority) {
+                await work()
+            }
         }
     }
 

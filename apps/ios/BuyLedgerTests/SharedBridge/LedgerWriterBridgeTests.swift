@@ -117,6 +117,8 @@ struct LedgerWriterBridgeTests {
                 try await service.saveCampaign(.fixture(id: "C1", name: "四月團"))
                 log.append("寫入完成")
             }()
+            // 給沒有等待的實作時間先完成寫入，才看得出錯誤
+            try await Task.sleep(for: .milliseconds(50))
             canFinish.send()
             try await exclusive
             try await write

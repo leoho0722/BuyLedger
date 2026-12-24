@@ -136,8 +136,7 @@ private extension SerialWorkQueue {
             return
         }
 
-        // 不繼承 `TaskLocal`：在排他區段內開始時，工作不算在區段內執行
-        Task.detached(priority: priority) { [self] in
+        LedgerExclusiveWork.startOutside(priority: priority) { [self] in
             while let work = takeNextWork() {
                 await work()
             }

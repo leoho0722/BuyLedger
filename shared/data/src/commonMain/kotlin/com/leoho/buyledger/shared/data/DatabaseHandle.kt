@@ -164,6 +164,22 @@ public class DatabaseHandle(
         }
 
     /**
+     * 在一個交易內執行一筆帳本寫入；沒有任何資料列改變時，改成沒有寫入的結果
+     *
+     * @param T 寫入的回傳值型別
+     * @param block 在交易內執行的寫入
+     * @return [block] 的結果，或失敗原因
+     */
+    internal suspend fun <T> commit(
+        block: (LedgerDatabase) -> LedgerCommit<T>,
+    ): PersistenceResult<LedgerCommit<T>> = write { database ->
+        val queries = database.changeCountQueries
+        val initialCount = queries.totalChanges().executeAsOne()
+        val commit = block(database)
+        if (queries.totalChanges().executeAsOne() == initialCount) LedgerCommit.unchanged(commit.value) else commit
+    }
+
+    /**
      * 寫入照片檔與資料；交易由 [PhotoFiles.write] 開始，因為照片檔要在交易之外放好與刪除
      *
      * @param T [block] 回傳值的型別

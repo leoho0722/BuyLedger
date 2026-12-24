@@ -144,7 +144,10 @@ let configuration = SharedConfiguration(
 )
 let result = initKoin(configuration: configuration)            // App 啟動時呼叫一次
 let ledger = appSharedEnvironment().migrationLedger()          // 取用 App 的物件
-let environment = makeSharedEnvironment(configuration: configuration)   // 測試用的獨立環境
+let environment = makeSharedEnvironment(                                 // 測試用的獨立環境
+    configuration: configuration,
+    requiresWriteBack: false                                   // `true` 時要先接上寫回掛勾才能寫入
+)
 ```
 
 - Swift 看得到的是 `:bridge` 的公開宣告，以及這些宣告提到的其他模組型別。後者在各自的 Swift 模組，使用時要另外 `import`，而且只能用完整套件路徑，所以每個模組宣告一個別名：
@@ -242,6 +245,7 @@ JDK 的版本只寫在 `gradle/gradle-daemon-jvm.properties`，CI 與 Xcode 的�
 | Xcode 顯示「KotlinBase.h 沒有 KT-90382 的修正」 | Kotlin 外掛改了任務名稱或輸出位置，以 `./gradlew :bridge:tasks --all` 對照，更新 `bridge/build.gradle.kts` 的 `swiftPackageTask` |
 | `checkModuleLayers` 顯示依賴方向的錯誤 | 把共用的型別移到較低層的模組 |
 | `checkModuleLayers` 顯示「不可依賴…，只有…可以」 | Koin 只能由 `:bridge`、SQLDelight 與它的 iOS 驅動只能由 `:data` 依賴；把用到的程式移到負責的模組 |
+| `checkModuleLayers` 顯示「直接寫入資料庫」 | 帳本的寫入改經 `LedgerWriter`；內容不屬於帳本 (例如快取) 時，登記到 `build-logic` 的 `LedgerWriteCallers` |
 | `checkKDoc` 顯示「缺少…」、「多了…」或「…沒有說明」 | 補上或刪除訊息指出的 KDoc、標籤或標籤後的說明，要寫哪些標籤見 `shared/CLAUDE.md` 的「KDoc」 |
 | `checkKDoc` 顯示「無法檢查…」 | 檢查看不懂那一行的寫法：縮排有誤就修正縮排；是新的語法就在 `build-logic` 的 `KotlinDeclarations.kt` 加上讀法與測試 |
 | 出現數百個 `could not open '…(libkotlin….a.o)'` 警告 | 可以忽略：Kotlin 標準函式庫預先編好的物件檔沒有 `dsymutil` 讀得到的除錯資訊，不影響執行，也不影響自己程式碼的除錯。只在 Debug 重新連結時出現，Release 沒有 |

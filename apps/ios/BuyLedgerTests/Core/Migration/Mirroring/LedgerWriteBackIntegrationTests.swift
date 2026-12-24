@@ -242,7 +242,7 @@ struct LedgerWriteBackIntegrationTests {
         let photosBeforeRelaunch = try device.legacyPhotos()
 
         // When
-        let relaunch = await device.launchSharedBuild(at: Self.relaunchTime)
+        let relaunch = await device.launchSharedBuild(at: relaunchTime)
 
         // Then
         #expect(photosBeforeRelaunch == ["A0001": []])
@@ -280,7 +280,7 @@ struct LedgerWriteBackIntegrationTests {
         let photosBeforeRelaunch = try device.legacyPhotos()
 
         // When
-        let relaunch = await device.launchSharedBuild(at: Self.relaunchTime)
+        let relaunch = await device.launchSharedBuild(at: relaunchTime)
 
         // Then
         #expect(photosBeforeRelaunch == ["A0001": [], "B0001": [photo]])
@@ -320,7 +320,7 @@ struct LedgerWriteBackIntegrationTests {
         let photosAfterWriteBack = try device.legacyPhotos()
         try await launch.terminate()
         try device.restoreSharedPhotoFile(of: photo)
-        let relaunch = await device.launchSharedBuild(at: Self.relaunchTime)
+        let relaunch = await device.launchSharedBuild(at: relaunchTime)
 
         // Then
         #expect(sequences.writeIntent == sequencesBeforeWrites.writeIntent + 2)
@@ -475,7 +475,7 @@ struct LedgerWriteBackIntegrationTests {
         let legacyOrders = try await OrderService.swiftData(database: database).fetchOrders()
         try device.setSharedOrderItemID(to: itemID.uuidString)
         try await launch.terminate()
-        let relaunch = await device.launchSharedBuild(at: Self.relaunchTime)
+        let relaunch = await device.launchSharedBuild(at: relaunchTime)
 
         // Then
         #expect(error?.isOutcomeUnknown == true)
@@ -570,7 +570,7 @@ struct LedgerWriteBackIntegrationTests {
         }
         await launch.operations.coordinator.waitUntilIdle()
         try await launch.terminate()
-        let relaunch = await device.launchSharedBuild(at: Self.relaunchTime)
+        let relaunch = await device.launchSharedBuild(at: relaunchTime)
 
         // Then
         #expect(error?.isOutcomeUnknown == false)
@@ -609,6 +609,8 @@ struct LedgerWriteBackIntegrationTests {
         let snapshot = Task {
             await coordinator.takeSnapshot { "內容" }
         }
+        // 讓它先開始等待；還沒開始就取消時，下面的結果也相同
+        try await Task.sleep(for: .milliseconds(50))
         snapshot.cancel()
         canFinish.send()
         await runningWrite.value
@@ -760,7 +762,7 @@ private extension LedgerWriteBackIntegrationTests {
 private extension LedgerWriteBackIntegrationTests {
 
     /// 切換之後一分鐘再次啟動的時間
-    static var relaunchTime: Date {
+    var relaunchTime: Date {
         MigrationTestDevice.switchTime.addingTimeInterval(60)
     }
 }
@@ -782,7 +784,7 @@ private extension LedgerWriteBackIntegrationTests {
         let environment = launch.operations.ledger.environment
         return [
             launch.makeOrderService(for: database),
-            SharedOrderAdapter(environment: environment, makeUUID: { UUID() }).service
+            SharedOrderAdapter(environment: environment, makeUUID: { UUID() }).service,
         ]
     }
 }

@@ -6,7 +6,9 @@ import com.leoho.buyledger.shared.coremodel.OrderSourceInfo
 import com.leoho.buyledger.shared.coremodel.PaymentMethodFlags
 import com.leoho.buyledger.shared.data.RecordingWriteBack.FinishedWrite
 import com.leoho.buyledger.shared.domain.FeeItemCollisionPolicy
+import com.leoho.buyledger.shared.domain.LookupItemAddition
 import com.leoho.buyledger.shared.domain.LookupItemRename
+import com.leoho.buyledger.shared.domain.LookupKind
 import com.leoho.buyledger.shared.domain.LookupManagedKind
 import com.leoho.buyledger.shared.domain.OrderSourceCollisionPolicy
 import com.leoho.buyledger.shared.parity.NaturalAsciiCollator
@@ -45,6 +47,7 @@ class WriteBackOperationsTest {
         // Given
         handle.create(ledger.location)
         val table = WriteFunctionTable(ledger.location)
+        makeCampaignRepository(handle, writer).saveReminderLink(table.removedLink).valueOrFail()
 
         // When / Then
         verify(table.orders, makeOrderRepository(handle, writer))
@@ -74,6 +77,36 @@ class WriteBackOperationsTest {
         // Then
         val expected = (5L..7L).map { FinishedWrite(it, null, WriteResultCode.REJECTED) }
         assertEquals(expected, writeBack.finishedWrites.takeLast(3))
+        assertEquals(initialSequence, handle.changes.sequence.value)
+        handle.close()
+    }
+
+    // spectra-scenario: shared-ledger-database / A write that changes nothing
+    /** 驗證沒有改變任何資料的寫入沒有操作，變更序號不變 */
+    @Test
+    fun write_沒有改變任何資料_沒有操作() = runTest {
+        // Given
+        handle.create(ledger.location)
+        val lookups = makeLookupRepository(handle, NaturalAsciiCollator(), writer)
+        val flags = PaymentMethodFlags(isCardless = false, isBankTransfer = false)
+        val category = LookupItemAddition("Category", flags)
+        val card = LookupItemAddition("Card", flags)
+        lookups.addItem(LookupKind.CATEGORY, category).valueOrFail()
+        lookups.addAcceptedPaymentMethod("Source", card).valueOrFail()
+        val initialSequence = handle.changes.sequence.value
+
+        // When
+        lookups.addItem(LookupKind.CATEGORY, LookupItemAddition(" ", flags)).valueOrFail()
+        lookups.addItem(LookupKind.CATEGORY, category).valueOrFail()
+        lookups.addAcceptedPaymentMethod("Source", card).valueOrFail()
+        lookups.removeItem(LookupKind.PAYMENT_METHOD, "Missing").valueOrFail()
+        lookups.removeFeeItem("Missing").valueOrFail()
+        makeOrderRepository(handle, writer).removeOrder("Missing").valueOrFail()
+        makeCampaignRepository(handle, writer).removeReminderLink("Missing").valueOrFail()
+
+        // Then
+        val expected = (3L..9L).map { FinishedWrite(it, null, WriteResultCode.REJECTED) }
+        assertEquals(expected, writeBack.finishedWrites.drop(2))
         assertEquals(initialSequence, handle.changes.sequence.value)
         handle.close()
     }

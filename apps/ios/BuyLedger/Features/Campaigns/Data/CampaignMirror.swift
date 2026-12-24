@@ -33,7 +33,7 @@ extension CampaignMirror {
     ) {
         let adapter = SharedCampaignAdapter(
             environment: environment,
-            onUnreadableResult: mirroring.confirmUnreadableWrite
+            writeRunner: mirroring.writeRunner
         )
         pair = MirroredPair(
             legacy: .swiftData(database: database),

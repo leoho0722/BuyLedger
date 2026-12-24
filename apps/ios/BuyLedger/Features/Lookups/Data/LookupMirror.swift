@@ -33,7 +33,7 @@ extension LookupMirror {
     ) {
         let adapter = SharedLookupAdapter(
             environment: environment,
-            onUnreadableResult: mirroring.confirmUnreadableWrite
+            writeRunner: mirroring.writeRunner
         )
         pair = MirroredPair(
             legacy: .swiftData(database: database),

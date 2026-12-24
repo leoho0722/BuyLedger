@@ -175,8 +175,8 @@ extension MigrationEngine {
             return
         }
 
-        // 不保留 Task：遷移做到一半不取消；也不繼承 `TaskLocal`，在排他區段內要求時不算在區段內執行
-        Task.detached(priority: Task.currentPriority) { [self] in
+        // 不保留 Task：遷移做到一半不取消
+        LedgerExclusiveWork.startOutside { [self] in
             await runPendingRequests()
         }
     }

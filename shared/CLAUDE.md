@@ -36,6 +36,8 @@ Swift 與 Kotlin 的公式並存期間，兩邊的結果要逐位相同。
 - **連線只由 `DatabaseHandle` 擁有**，repository 每次操作都向它取用，不保存連線或查詢物件：資料庫會在 App 執行中關閉再開啟，保存的連線會寫進已經搬走的檔案。
   - 標註 `@LedgerLifecycleApi` 的操作 (建立資料庫、整份寫入、清空帳本、移開目錄) 只給 `:migration` 使用，其他模組的正式原始碼或建置設定 opt in 時 `checkModuleLayers` 失敗。
   - `:data` 不提供刪除資料庫檔案的操作。
+- **帳本的寫入一律經過 `LedgerWriter`**，repository 不直接呼叫 `DatabaseHandle` 的寫入函式：繞過它的寫入不排隊、不寫回平台資料庫，畫面也不會重新讀取。
+  - `checkModuleLayers` 只允許 `build-logic` 的 `LedgerWriteCallers` 列出的檔案直接寫入；不屬於帳本的內容 (例如快取) 才加進去。
 - **清空或移開帳本一律經 `:migration` 的 `LedgerReset`**，不另寫刪除資料表或檔案的程式：它會擋下仍是主要來源、還沒寫回平台資料庫的帳本，清掉後資料救不回來。
   - 移開時先把目標目錄名稱寫進平台的遷移狀態檔，再搬檔案：順序相反時，App 中斷後不知道要接著做，會把新的空資料庫當成原本的帳本。
   - `LedgerReset` 的每一步都要能以同一個目標名稱重做，新增步驟時一起補中斷後重做的測試。
@@ -105,7 +107,7 @@ Swift 與 Kotlin 的公式並存期間，兩邊的結果要逐位相同。
 
 - **Koin 只出現在 `:bridge`**：其他模組以建構子接收依賴，module 定義都放在 `:bridge`。
   - module 寫成函式，不寫成 `val`：Koin 的單例存在 `Module` 物件裡，重複使用同一個 `Module` 會讓測試環境和全域容器共用單例。
-- **Swift 只透過 `SharedEnvironment` 不帶泛型的函式取用物件**：App 用 `initKoin(configuration:)` 建立一次全域容器，再以 `appSharedEnvironment()` 取用；測試用 `makeSharedEnvironment(configuration:)` 建立自己的環境，不重設全域容器。
+- **Swift 只透過 `SharedEnvironment` 不帶泛型的函式取用物件**：App 用 `initKoin(configuration:)` 建立一次全域容器，再以 `appSharedEnvironment()` 取用；測試用 `makeSharedEnvironment(configuration:requiresWriteBack:)` 建立自己的環境，不重設全域容器。
   - 儲存位置與固定時間由 `SharedConfiguration` 傳入，共用模組不自行決定檔案放在哪裡。
   - 測試刪除暫存目錄之前先 `close()`，否則連線還開著。
 - **對外提供的型別都要加進 `CoreModuleVerifyTest` 的 `ExposedTypes`**：Koin 的 `verify()` 只檢查建構子參數，沒有列進去的型別漏註冊時測試不會失敗。

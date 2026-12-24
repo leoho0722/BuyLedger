@@ -131,7 +131,7 @@ internal class LedgerCommit<out T> private constructor(
             LedgerCommit(value, didWrite = true, operation)
 
         /**
-         * 被業務規則拒絕，沒有寫入
+         * 沒有改變任何資料，例如被業務規則拒絕
          *
          * @param T 回傳值的型別
          * @param value 交給呼叫端的回傳值
@@ -147,7 +147,7 @@ public enum class WriteResultCode {
     /** 已經寫入，平台要重做 */
     WRITTEN,
 
-    /** 被業務規則拒絕，沒有寫入 */
+    /** 沒有改變任何資料，例如被業務規則拒絕，或要刪除的資料不存在 */
     REJECTED,
 
     /** 交易失敗，沒有寫入 */

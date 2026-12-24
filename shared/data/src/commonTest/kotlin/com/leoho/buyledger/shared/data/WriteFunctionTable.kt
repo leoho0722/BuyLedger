@@ -43,11 +43,17 @@ internal class WriteFunctionTable(private val location: LedgerStorageLocation) {
         WriteFunction("removeOrder", OrderWriteBackOperation.Remove("A3")) { it.removeOrder("A3") },
     )
 
+    /** 提醒時間 */
+    private val reminderDate = Instant.fromEpochMilliseconds(1_700_000_000_000)
+
+    /** 要由 `removeReminderLink` 刪除的提醒，執行 [campaigns] 之前先存好 */
+    val removedLink = CampaignReminderLink("C2", "other event", reminderDate)
+
     /** 開團的寫入函式 */
     val campaigns: List<WriteFunction<CampaignRepository>> = run {
         val campaign = makeCampaign("C1", name = "Campaign")
         val renamed = campaign.copy(name = "Renamed")
-        val link = CampaignReminderLink("C1", "event", Instant.fromEpochMilliseconds(1_700_000_000_000))
+        val link = CampaignReminderLink("C1", "event", reminderDate)
         listOf(
             WriteFunction("saveCampaign", CampaignWriteBackOperation.Save(campaign.toRawCampaign())) {
                 it.saveCampaign(campaign)
@@ -63,9 +69,10 @@ internal class WriteFunctionTable(private val location: LedgerStorageLocation) {
             WriteFunction("removeCampaign", CampaignWriteBackOperation.Remove("C1", "Renamed", "event")) {
                 it.removeCampaign("C1", "Renamed")
             },
-            WriteFunction("removeReminderLink", CampaignWriteBackOperation.RemoveReminderLink("C1")) {
-                it.removeReminderLink("C1")
-            },
+            WriteFunction(
+                "removeReminderLink",
+                CampaignWriteBackOperation.RemoveReminderLink(removedLink.campaignId),
+            ) { it.removeReminderLink(removedLink.campaignId) },
         )
     }
 
@@ -99,7 +106,7 @@ internal class WriteFunctionTable(private val location: LedgerStorageLocation) {
     /**
      * 建立只有名稱的主檔與付款方式的各列
      *
-     * @return 五個寫入函式，每個參數的值都不同
+     * @return 四個寫入函式，每個參數的值都不同
      */
     private fun makeItemWrites(): List<WriteFunction<LookupRepository>> = listOf(
         WriteFunction(
@@ -111,9 +118,6 @@ internal class WriteFunctionTable(private val location: LedgerStorageLocation) {
                 isBankTransfer = false,
             ),
         ) { it.addItem(LookupKind.PAYMENT_METHOD, LookupItemAddition(" Card ", PaymentMethodFlags(true, false))) },
-        WriteFunction("removeItem", LookupWriteBackOperation.RemoveItem(LedgerLookupKind.ORDER_SOURCE, "Source")) {
-            it.removeItem(LookupKind.ORDER_SOURCE, "Source")
-        },
         WriteFunction(
             "renameItem",
             LookupWriteBackOperation.RenameItem(LedgerManagedLookupKind.RECONCILIATION_STATUS, "Old", "New"),
@@ -141,7 +145,7 @@ internal class WriteFunctionTable(private val location: LedgerStorageLocation) {
     /**
      * 建立費用項目與訂單來源的各列
      *
-     * @return 四個寫入函式
+     * @return 五個寫入函式
      */
     private fun makeFeeAndSourceWrites(): List<WriteFunction<LookupRepository>> {
         val feeItem = makeFeeItem("Fee")
@@ -176,6 +180,10 @@ internal class WriteFunctionTable(private val location: LedgerStorageLocation) {
             WriteFunction("removeFeeItem", LookupWriteBackOperation.RemoveFeeItem("Edited fee")) {
                 it.removeFeeItem("Edited fee")
             },
+            WriteFunction(
+                "removeItem",
+                LookupWriteBackOperation.RemoveItem(LedgerLookupKind.ORDER_SOURCE, "Edited source"),
+            ) { it.removeItem(LookupKind.ORDER_SOURCE, "Edited source") },
         )
     }
 

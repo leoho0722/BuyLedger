@@ -26,13 +26,13 @@ struct SharedCampaignAdapter: Sendable {
     ///
     /// - Parameters:
     ///   - environment: 共用模組的物件
-    ///   - onUnreadableResult: 已經寫入，卻讀不懂結果時執行
+    ///   - writeRunner: 執行寫入的方式
     init(
         environment: KotlinReference<SharedEnvironment>,
-        onUnreadableResult: @escaping @Sendable () async -> Void
+        writeRunner: SharedWriteRunner
     ) {
         ledger = KotlinReference(environment.object.campaignLedger())
-        writeRunner = SharedWriteRunner(onUnreadableResult: onUnreadableResult)
+        self.writeRunner = writeRunner
     }
 }
 

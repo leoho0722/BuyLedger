@@ -3,9 +3,13 @@ package com.leoho.buyledger.shared.data
 /**
  * 記下每一次呼叫的寫回掛勾
  *
- * @property onFinish [finishWrite] 記下結果之後執行
+ * @property onBegin [beginWrite] 發出序號之後執行，參數是這個序號
+ * @property onFinish [finishWrite] 記下結果之後執行，參數是這一筆的序號
  */
-internal class RecordingWriteBack(private val onFinish: () -> Unit = {}) : LegacyWriteBack {
+internal class RecordingWriteBack(
+    private val onBegin: (Long) -> Unit = {},
+    private val onFinish: (Long) -> Unit = {},
+) : LegacyWriteBack {
 
     /** 已經發出的序號，依順序 */
     val begunSequences = mutableListOf<Long>()
@@ -18,7 +22,12 @@ internal class RecordingWriteBack(private val onFinish: () -> Unit = {}) : Legac
      *
      * @return 從 1 開始的序號
      */
-    override fun beginWrite(): Long = (begunSequences.size + 1L).also(begunSequences::add)
+    override fun beginWrite(): Long {
+        val sequence = begunSequences.size + 1L
+        begunSequences += sequence
+        onBegin(sequence)
+        return sequence
+    }
 
     /**
      * 記下一筆寫入的結果
@@ -29,7 +38,7 @@ internal class RecordingWriteBack(private val onFinish: () -> Unit = {}) : Legac
      */
     override fun finishWrite(sequence: Long, operation: WriteBackOperation?, resultCode: WriteResultCode) {
         finishedWrites += FinishedWrite(sequence, operation, resultCode)
-        onFinish()
+        onFinish(sequence)
     }
 
     /**

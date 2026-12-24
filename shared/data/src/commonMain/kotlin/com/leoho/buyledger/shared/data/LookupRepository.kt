@@ -245,14 +245,14 @@ public class LookupRepository(
      * @return [block] 的回傳值，或失敗原因
      */
     private suspend fun <T> write(block: (LookupEditor) -> LedgerCommit<T>): PersistenceResult<T> =
-        writer.write { handle.write { database -> block(LookupEditor(database, collator)) } }
+        writer.write { handle.commit { database -> block(LookupEditor(database, collator)) } }
 
     /**
-     * 在一個交易內執行一定會寫入的 [change]
+     * 在一個交易內執行 [change]，並讀回主檔
      *
      * @param operation 這筆寫入的寫回操作
      * @param change 以主檔編輯器執行的寫入
-     * @return 寫入後的主檔
+     * @return 執行後的主檔
      */
     private suspend fun edit(
         operation: LookupWriteBackOperation,

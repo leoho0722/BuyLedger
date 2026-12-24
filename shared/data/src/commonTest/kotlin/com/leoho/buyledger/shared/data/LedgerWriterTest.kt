@@ -47,20 +47,23 @@ class LedgerWriterTest {
         assertEquals(initialSequence + 1, handle.changes.sequence.value)
     }
 
-    /** 驗證同時送出的寫入依到達的順序一筆一筆執行，前一筆等待時後面的不會先開始 */
+    /** 驗證同時送出的寫入依到達的順序執行，每一筆都排好寫回之後才開始下一筆 */
     @Test
     fun write_同時送出多筆_依到達的順序一次一筆() = runTest {
         // Given
-        val writer = makeWriter(makeMemoryLedger().handle, WriteBackPolicy.NOT_USED, scope = this)
+        val writer = makeWriter(makeMemoryLedger().handle, scope = this)
         val events = mutableListOf<String>()
+        writer.attachWriteBack(
+            RecordingWriteBack(onBegin = { events += "begin $it" }, onFinish = { events += "finish $it" }),
+        )
 
         // When
         for (index in 1..3) {
             launch {
                 writer.write {
-                    events += "begin $index"
+                    events += "write $index"
                     delay(timeMillis = 10)
-                    events += "end $index"
+                    events += "commit $index"
                     PersistenceResult.Success(LedgerCommit.unchanged(Unit))
                 }
             }
@@ -68,7 +71,8 @@ class LedgerWriterTest {
         testScheduler.advanceUntilIdle()
 
         // Then
-        assertEquals((1..3).flatMap { listOf("begin $it", "end $it") }, events)
+        val expected = (1..3).flatMap { listOf("begin $it", "write $it", "commit $it", "finish $it") }
+        assertEquals(expected, events)
     }
 
     // spectra-scenario: primary-store-switch / One write ends with an unexpected exception

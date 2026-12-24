@@ -14,6 +14,15 @@
 | 連續中斷後選擇以這台裝置上的資料繼續時，不讀舊檔就改名保留，再從 SwiftData 匯入 (E3) | 舊檔保留、SwiftData 不變，只少抄遷移紀錄 | 合併之前 |
 | Phase 4 的進場確認 (2.8.0 的使用情況、公式對照、回退目標的到期日) | 實作、測試與審查先進行，不合併、不出 build | 合併之前 |
 
+## 開工紀錄 (1.1)
+
+- 分支：`kmp/phase-4-shared-presentation` 自 `kmp/phase-3-primary-switch` 的 `514a886d` 切出，`git merge-base --is-ancestor` 成立。它是 PR #41 的最後一個提交，CI 全部成功 (只有手動觸發的 UI 回歸略過)。
+- 互通結果：Kotlin 仍是 2.5.0。`SwiftExportCoroutineTests`、`SwiftExportLifetimeTests`、`SwiftExportPlatformTests` 在提交一的全部單元測試中 0 失敗，下列三項沒有改變：
+  - Swift 實作 Kotlin 介面：可行。Swift 的錯誤成為 Kotlin 例外；自行拋出的取消例外可用 `ensureActive()` 分辨。
+  - 取消：在 `NonCancellable` 裡呼叫時，外層取消不會傳到 Swift，結果照常交回。
+  - 收集停止時的元素：離開迴圈後從還沒收到的值接續；取消的同時送出值可能遺失一個，不會重複。
+- `spectra validate 09-shared-store-core-and-pilot` 通過；`ui-test-launch-harness` 的警告在 `08` 封存後消失。
+
 ## 進行方式
 
 ### G1 開工與合併的閘門分開
@@ -100,7 +109,7 @@
 ### W5 Android 以 `NOT_USED` 表示不需要寫回
 
 - 遇到的問題：Android 沒有 SwiftData。「沒有接上」若一律當成錯誤，Android 就不能寫入；一律當成正常，iOS 漏接時不會被發現。
-- 決定：以 `WriteBackPolicy` 區分。`NOT_USED` 時不呼叫掛勾也不寫序號。`makeSharedEnvironment` 以 `requiresWriteBack` 參數指定，測試各自選擇。
+- 決定：以 `WriteBackPolicy` 區分。`NOT_USED` 時沒有接上掛勾也照常寫入，不寫序號；有接上時照樣呼叫。`makeSharedEnvironment` 以 `requiresWriteBack` 參數指定，測試各自選擇。
 - 理由：兩種情況由型別分開，寫入器不必判斷平台。
 - 替代做法：Android 傳入什麼都不做的掛勾。沒有採用，iOS 誤用時一樣不會被發現。
 
@@ -132,11 +141,12 @@
 ### W9 排他區段內誤用時立刻中止
 
 - 遇到的問題：在區段內寫入帳本或等待佇列清空，會等同一把鎖而永遠卡住。
-- 決定：`LedgerExclusiveWork` 以 `TaskLocal` 標記，寫入與控制方法的共用入口以前置條件檢查。區段內啟動的工作不繼承標記：`SerialWorkQueue` 與 `MigrationEngine` 以 `Task.detached` 啟動，並帶原本的優先權。
+- 決定：`LedgerExclusiveWork` 以 `TaskLocal` 標記，寫入與控制方法的共用入口以前置條件檢查。區段內啟動的工作不繼承標記：`SerialWorkQueue` 與 `MigrationEngine` 以 `startOutside(priority:_:)` 啟動，它只清掉這個標記。
 - 理由：中止會指出原因，卡住只看得到畫面沒有回應。恢復寫回的方法在區段內呼叫，它啟動的工作之後可能正常地要求比對；繼承標記時這個要求會讓 App 中止。
 - 替代做法：
   - 只寫在文件：卡住時沒有任何線索。
   - 改為檢查目前有沒有人持有鎖：別的區段可能剛好持有鎖，正常的等待也會被判成誤用。
+  - 以 `Task.detached` 啟動：原本採用，閘門一的審查指出它會一併丟掉優先權與其他 `TaskLocal`，而且違反專案的並行規範。
 
 ### W10 照片核對雜湊之後才寫回
 
@@ -201,9 +211,10 @@
 | `LedgerMirroringCompositionTests` | 三個 Service 都在兩邊寫入 | `liveValue_已注入_三個Service都寫入共用資料庫並寫回` |
 | `MigrationAssemblyTests` | 重做的結果不同時自動比對並重建 | `SharedPrimaryWriteBackTests.makeRuntime_寫回失敗_自動對齊` |
 | `MigrationSuspicionTests` | 重做之前終止 (以 SwiftData 為主) | `perform_上次只寫SwiftData_啟動時比對並重新匯入`；以共用資料庫為主的三個時點見 `LedgerWriteBackIntegrationTests` 的「寫回之前終止」與 `SharedPrimaryAlignmentInterruptionTests.perform_寫回之前終止_下次啟動就對齊` |
-| `LedgerComparisonPhotoTests` | 比對期間換照片與新增訂單 | `SharedPrimaryAlignmentTests.perform_比對途中換照片與新增訂單_不算不符` |
+| `LedgerComparisonPhotoTests` | 比對期間換照片與新增訂單 | `SharedPrimaryAlignmentTests.perform_比對途中換照片與新增訂單_不算不符`。路徑不同：寫入在區段結束後才執行，照片以快照當時的內容比對；重讀訂單的分支只在以 SwiftData 為主時會走到，7.5 移除 |
 | `LegacyLedgerExporterTests` | 讀出帳本之後存檔，匯入完成後才重做 | `run_讀出帳本之後存檔_匯入完成後仍有疑點` |
-| `SharedPrimaryWriteBackTests`、`RollbackUpgradeTests`、`MigrationRebuildTests` | 沒有刪除，只改接寫入的方式 | 原本的測試 |
+| `MigrationRebuildTests` | 重建後再存一筆，共用資料庫有 3 筆 | 沒有：以 SwiftData 為主時的寫入不再寫共用資料庫，只記下缺口 |
+| `SharedPrimaryWriteBackTests`、`RollbackUpgradeTests` | 沒有刪除，只改接寫入的方式 | 原本的測試 |
 
 ### W17 整合測試的位置
 
@@ -244,6 +255,27 @@
 
 - 檢查：在 `CampaignRepository` 暫時加一個沒有登記的公開寫入函式，`WriteFunctionRegistrationTest` 失敗；還原後通過，檔案和原本相同。
 - 結論：之後新增寫入函式而漏掉寫回操作時，測試會指出來。
+
+### W23 沒有改變資料的寫入不推進變更序號
+
+- 遇到的問題：閘門一的審查指出，移除不存在的費用項目、新增已經存在的分類時，交易提交成功但沒有任何資料列改變，卻回報為已寫入：寫回多做一次，畫面也多重新載入一次。
+- 決定：`DatabaseHandle.commit` 在交易內比較 SQLite 的 `total_changes()`，沒有改變時改成「沒有改變」的結果。主檔與開團的寫入一律經過它；刪除訂單沿用先查有沒有這一筆。
+- 理由：每個寫入函式不必各自判斷，新增的函式也自動有相同的規則。這個計數以連線為單位，所以一定要在交易內讀。
+- 替代做法：每個函式在寫入之前先查。沒有採用，改名與刪除會牽動多張表，漏查一處就會回報錯誤的結果。
+
+### W24 等待閒置時涵蓋還在準備照片的存檔
+
+- 遇到的問題：閘門一的審查指出，存檔先寫照片暫存檔才進入寫入器，`waitUntilIdle()` 只看寫入器與寫回佇列，可能在這段時間就返回，App 進入背景時沒有保住這一筆。
+- 決定：新增 `PendingWorkCounter`，`SharedWriteRunner` 從開始準備到寫入結束都計入，`LedgerWriteCoordinator.waitUntilIdle()` 先等它歸零。
+- 理由：計數放在三個 adapter 共用的執行入口，不會漏掉任何一種寫入。
+- 替代做法：由呼叫端在存檔前後各自要求背景時間。沒有採用，每個 Service 都要記得做。
+
+### W25 只有列出的檔案可以寫資料庫
+
+- 遇到的問題：閘門一的架構審查指出，`WriteFunctionRegistrationTest` 只檢查三個 repository；`:data` 的其他類別直接呼叫 `DatabaseHandle.write` 時，帳本的寫入會繞過寫入器，沒有任何檢查會失敗。
+- 決定：`checkModuleLayers` 另外掃描 `:data` 的 commonMain 與 iosMain，只有 `LedgerWriteCallers` 列出的檔案可以呼叫 `write`、`writePhotos` 與 `commit`。新增呼叫端時要在清單寫明理由。`MigrationOwnershipScanTests` 也加上 `LedgerWriteBack`、`LedgerWriteBackHook` 與 `ledgerWriter`，Swift 只有組裝的地方可以接上掛勾。
+- 理由：規則由建置檢查，`11` 起由 Kotlin Store 寫入時同樣有效。
+- 替代做法：把 `DatabaseHandle` 的寫入方法改成只有寫入器能呼叫。沒有採用，匯入、遷移狀態與寫回的統計也要寫同一個資料庫，它們不是帳本的寫入。
 
 ## 訂單寫入
 
@@ -307,6 +339,28 @@
 - 決定：`OrderWritesFeature` 記錄還沒有回應的寫入。編輯在開啟時檢查那一筆，合併在計算草稿時檢查兩筆，有未回應的就等它回應 (含失敗) 再開啟或計算。等待期間只留最後一個請求；已經有其他呈現或訂單已刪除時放棄。
 - 理由：等待的時間只有一筆交易，基底就是最新的內容。
 - 替代做法：停用按鈕直到回應。沒有採用，每次更新狀態時按鈕都會閃一下。
+
+### O9 更新時已不存在的訂單從清單移除
+
+- 遇到的問題：狀態更新略過已不存在的訂單，回傳的內容就少了那幾筆，清單還留著它們。
+- 決定：要求更新而沒有回傳的訂單從清單移除，正在看它的詳情就關閉。部分不存在時不顯示失敗；全部都不存在時沒有任何內容更新，才說明訂單已不存在。
+- `isDeleted` 的判斷：存檔衝突沒有目前的內容、合併來源回傳的筆數比要求的少，才算已刪除；狀態衝突一律是在別處改過。
+- 理由：畫面和資料庫一致，使用者不會再對同一筆不存在的訂單操作。
+- 替代做法：留到下次重新載入才移除。沒有採用，6.2 之前沒有自動重新載入。
+
+### O10 合併草稿以清單最新的內容計算
+
+- 遇到的問題：候選畫面開啟之後，兩筆訂單可能因為剛才的寫入而改變，候選的內容已經過期。
+- 決定：計算草稿時依編號從清單取最新的兩筆，草稿與基底都用它們；訂單已不在清單或已經不能合併時，才用候選畫面交回的內容，由寫入時的核對擋下。
+- 理由：基底與草稿仍來自同一時間的內容 (O4)，而且不會因為使用者自己剛才的修改而衝突。
+- 替代做法：一律用候選畫面交回的內容。沒有採用，改了狀態再合併一定會衝突。
+
+### O11 等待回應期間的請求何時放棄
+
+- 決定：寫入類的請求 (改狀態、收款狀態、複製) 不影響記下的編輯或合併；開啟任何其他呈現就放棄它。回應到達時已有通知或表單在畫面上、或訂單已刪除，也放棄。寫入失敗時照樣開啟表單，失敗通知等表單關閉後才顯示。
+- 等待以訂單編號計數，同一筆訂單連續寫入兩次時要等兩次都回應。
+- 理由：表單不會蓋住使用者之後開啟的畫面，失敗也不會無聲消失。
+- 替代做法：失敗時先顯示通知、放棄編輯。沒有採用，使用者要再按一次編輯，而目前的內容是正確的。
 
 ## 資料同步
 
@@ -535,6 +589,35 @@
 改寫後再由三份審查 (規格一致性、正確性、架構) 核對全部文件，發現逐項對照程式碼後併入。只有一項沒有照審查建議的寫法：架構審查建議在 commonMain 以 Koin 註冊每個 `Store` 的定義，改為一般的建立函式，理由見 S5；它要避免的「Android 重寫一次組裝」仍然成立。
 
 實作階段的審查結果由各提交的審查補在這裡：審查的提交、審查者、每項發現與處理。
+
+### 閘門一 (提交一)
+
+審查的提交：`d52d2992`，以 `514a886d` 為基準。審查者都沒有參與實作：三個 `opus-xhigh-reviewer` 分別看 Kotlin、Swift、測試與風格 (`/code-review` skill 在它們的環境沒有產出報告，結果來自逐檔閱讀)，`fable-arch-reviewer` 看寫入歸屬、鎖的順序與過渡碼。**沒有必修項目。**
+
+逐項確認：`writeLegacyOnly(_:)` 只由 `MirroredPair` 呼叫；`08` 的切換、比對、落地與對齊程序沒有因為改接而修改；以共用資料庫為主時，進入主內容後的區段不讀 SwiftData。
+
+| 發現 | 處理 |
+| --- | --- |
+| 沒有改變任何資料的寫入仍回報為已寫入 | 已修正 (W23) |
+| `waitUntilIdle()` 不涵蓋還在準備照片的存檔 | 已修正 (W24) |
+| 寫回順序的測試在順序錯誤時也會通過 | 已加強：掛勾在開始與完成時各記錄一次，確認前一筆完成才開始下一筆 |
+| `:data` 的其他檔案可以繞過寫入器寫帳本 | 已加上建置檢查 (W25) |
+| `Task.detached` 違反並行規範，並丟掉優先權 | 已改用 `startOutside(priority:_:)` (W9) |
+| 掛勾與寫入器沒有列在歸屬掃描 | 已加上 (W25) |
+| 以 SwiftData 為主時，比對與匯入在區段內讀 SwiftData，design 沒有寫明 | 已寫進 design「排他區段的限制」，提交二的審查要確認 |
+| 帳本寫入等待的時間只在模擬器量過 | 併入 11.6：實機量測時也執行一次 `LedgerWriterWaitSampler` |
+| 同時送出兩筆基於相同內容的寫入，後送出的先提交 | 由 3.1 的並發測試涵蓋：恰好一筆成功、一筆衝突，和送出的順序無關 |
+| 註解、優先權與文件的小問題 | 已修正 |
+
+全部單元測試在審查的提交上有三個失敗：issue #19 的一個 (和本 change 無關)，以及兩個寫回測試的預期寫錯。後者已修正：費用項目的測試用了目錄裡沒有的名稱，訂單的重播測試漏掉一種操作。
+
+### 提交二 (進行中)
+
+`:presentation` 由實作子代理完成，主對話檢視過，獨立審查在閘門 9.5 進行。檢視時記下三項限制，後面的 task 要遵守：
+
+- 在主執行緒以外呼叫 `send` 之後立刻 `close()`，這個意圖會丟掉。宿主只在主執行緒使用 Store，不受影響。
+- 關閉之後在主執行緒以外呼叫 `send`，仍會回報 `OFF_MAIN_THREAD`。
+- `waitForCommits()` 只等 `Commit`，不等 `Run`。
 
 ## 交接
 

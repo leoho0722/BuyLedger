@@ -99,8 +99,11 @@ public class OrderRepository(
      */
     public suspend fun removeOrder(orderId: String): PersistenceResult<Unit> = writer.write {
         handle.writePhotos { database, photoFiles ->
+            val records = OrderRecords(database)
+            if (!records.exists(orderId)) return@writePhotos LedgerCommit.unchanged(Unit)
+
             photoFiles.write(mapOf(orderId to emptyList())) {
-                OrderRecords(database).delete(orderId)
+                records.delete(orderId)
                 LedgerCommit.written(Unit, OrderWriteBackOperation.Remove(orderId))
             }
         }

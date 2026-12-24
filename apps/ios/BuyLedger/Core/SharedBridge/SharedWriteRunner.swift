@@ -10,6 +10,9 @@ struct SharedWriteRunner: Sendable {
 
     // MARK: - Properties
 
+    /// 還沒結束的寫入，包含進入寫入器之前的準備，以及讀不懂結果之後的確認
+    let pendingWrites: PendingWorkCounter
+
     /// 已經寫入，卻讀不懂結果時執行，之後才會確認兩個資料庫相同
     let onUnreadableResult: @Sendable () async -> Void
 }
@@ -27,8 +30,10 @@ extension SharedWriteRunner {
         _ operation: @escaping @Sendable () async throws(Failure) -> Value
     ) async throws(Failure) -> Value {
         LedgerExclusiveWork.requireOutside("寫入帳本")
+        pendingWrites.begin()
         // 另起 `Task` 不繼承取消：在已取消的 `Task` 呼叫 Kotlin 時，分不出有沒有寫入
         let task = Task { () async -> Result<Value, Failure> in
+            defer { pendingWrites.end() }
             do throws(Failure) {
                 return .success(try await operation())
             } catch {

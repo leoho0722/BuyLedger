@@ -37,7 +37,7 @@ extension OrderMirror {
         let adapter = SharedOrderAdapter(
             environment: environment,
             makeUUID: makeUUID,
-            onUnreadableResult: mirroring.confirmUnreadableWrite
+            writeRunner: mirroring.writeRunner
         )
         pair = MirroredPair(
             legacy: .swiftData(database: database),

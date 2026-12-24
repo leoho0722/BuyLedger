@@ -104,7 +104,7 @@ extension BLUITestHarness {
 
     /// 帶 UI 測試啟動參數時，在正式的資料庫 Service 外面套上測試要求的失敗
     ///
-    /// - Note: 要在注入 `ledgerMirroring` 之後呼叫，正式的 Service 才會在共用資料庫重做寫入
+    /// - Note: 要在注入 `sharedEnvironment` 與 `ledgerMirroring` 之後呼叫，缺少任何一個時無法建立正式的 Service
     static func prepareLedgerServicesIfNeeded() {
         let configuration = BLUITestConfiguration.current
 

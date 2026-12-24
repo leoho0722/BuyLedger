@@ -18,7 +18,10 @@ struct SharedWriteRunnerTests {
     @Test
     func run_呼叫端已取消_照樣做完並交回結果() async throws {
         // Given
-        let runner = SharedWriteRunner(onUnreadableResult: {})
+        let runner = SharedWriteRunner(
+            pendingWrites: PendingWorkCounter(),
+            onUnreadableResult: {}
+        )
 
         // When
         let task = Task {
@@ -40,13 +43,16 @@ struct SharedWriteRunnerTests {
         arguments: [
             SharedLedgerError.committedWithUnreadableResult(diagnosticCode: "unreadable"),
             .interrupted,
-            .failed(diagnosticCode: "saveFailed")
+            .failed(diagnosticCode: "saveFailed"),
         ]
     )
     func run_操作失敗_只有結果不明時先確認再返回(failure: SharedLedgerError) async {
         // Given
         let log = EventLog()
-        let runner = SharedWriteRunner(onUnreadableResult: { log.append("確認") })
+        let runner = SharedWriteRunner(
+            pendingWrites: PendingWorkCounter(),
+            onUnreadableResult: { log.append("確認") }
+        )
 
         // When
         let error = await #expect(throws: SharedLedgerError.self) {

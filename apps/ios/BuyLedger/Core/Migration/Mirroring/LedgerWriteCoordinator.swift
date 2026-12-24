@@ -22,6 +22,9 @@ final class LedgerWriteCoordinator: Sendable {
     /// 共用模組的寫入器，許可與主要來源的改變、取快照都在它的排他區段內執行
     private let writer: KotlinReference<SharedData.LedgerWriter>
 
+    /// 還沒結束的寫入，在進入寫入器之前就算進來
+    let pendingWrites = PendingWorkCounter()
+
     /// 在第二個資料庫重做的寫入
     private let secondaryWrites = SerialWorkQueue(priority: .utility)
 
@@ -265,6 +268,7 @@ extension LedgerWriteCoordinator {
 
     /// 等到進行中的寫入與可以執行的重做都結束
     func waitUntilIdle() async {
+        await pendingWrites.waitUntilIdle()
         await performInOrder {}
         await secondaryWrites.waitUntilIdle()
     }
@@ -312,7 +316,8 @@ private extension LedgerWriteCoordinator {
     func runExclusive(_ work: @escaping @Sendable () async -> Void) {
         let exclusiveWork = KotlinReference(LedgerExclusiveWork(work))
         // 另起 `Task` 不繼承取消：在已取消的 `Task` 呼叫 Kotlin 時，工作可能不執行
-        Task {
+        // 使用者的存檔會等它結束，所以不沿用呼叫端較低的優先權
+        Task(priority: .userInitiated) {
             do {
                 try await writer.object.runExclusive(work: exclusiveWork.object)
             } catch {

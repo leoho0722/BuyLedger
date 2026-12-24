@@ -30,7 +30,7 @@ After every write-back, the result category of the SwiftData write SHALL be comp
 
 - **GIVEN** a comparison that has taken its snapshot
 - **WHEN** the user replaces the photo of an order before its photo hash is computed
-- **THEN** the order is read again after the held write was applied, and no mismatch is recorded
+- **THEN** the photo is compared as it was at the snapshot and no mismatch is recorded, and the replacement is written back after the comparison
 
 #### Scenario: The app stays open past midnight
 

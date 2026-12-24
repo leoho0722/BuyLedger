@@ -10,6 +10,16 @@ import Foundation
 
 @testable import BuyLedger
 
+// MARK: - Computed Properties
+
+private extension SharedWriteRunner {
+
+    /// 不處理讀不懂的結果，也沒有人等待寫入結束
+    static var untracked: SharedWriteRunner {
+        SharedWriteRunner(pendingWrites: PendingWorkCounter(), onUnreadableResult: {})
+    }
+}
+
 // MARK: - Init
 
 extension SharedOrderAdapter {
@@ -23,7 +33,7 @@ extension SharedOrderAdapter {
         environment: KotlinReference<SharedEnvironment>,
         makeUUID: @escaping @Sendable () -> UUID
     ) {
-        self.init(environment: environment, makeUUID: makeUUID, onUnreadableResult: {})
+        self.init(environment: environment, makeUUID: makeUUID, writeRunner: .untracked)
     }
 }
 
@@ -33,7 +43,7 @@ extension SharedCampaignAdapter {
     ///
     /// - Parameter environment: 共用物件
     init(environment: KotlinReference<SharedEnvironment>) {
-        self.init(environment: environment, onUnreadableResult: {})
+        self.init(environment: environment, writeRunner: .untracked)
     }
 }
 
@@ -43,6 +53,6 @@ extension SharedLookupAdapter {
     ///
     /// - Parameter environment: 共用物件
     init(environment: KotlinReference<SharedEnvironment>) {
-        self.init(environment: environment, onUnreadableResult: {})
+        self.init(environment: environment, writeRunner: .untracked)
     }
 }

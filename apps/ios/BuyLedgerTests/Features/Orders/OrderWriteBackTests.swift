@@ -28,16 +28,22 @@ struct OrderWriteBackTests {
             let legacy = OrderService.swiftData(database: database)
             try await shared.createOrder(makeOrder("A1", photos: [Data([1]), Data([2, 3])]))
             try await shared.createOrder(makeOrder("A2", photos: []))
+            // 要在下一筆寫入之前重做，它可能會刪除這些照片檔
+            #expect(await replayAll(recorder, in: database) == [.same, .same])
 
             // When
             try await write.perform(with: shared)
-            let outcomes = await replayAll(recorder, in: database)
+            let outcome = await LedgerWriteBack(database: database)
+                .replay(try #require(recorder.operations.last).object)
 
             // Then
+            #expect(recorder.operations.count == 3)
             #expect(try lastWrite(of: recorder) == write)
-            #expect(outcomes == [.same, .same, .same])
+            #expect(outcome == .same)
             let orders = try await shared.fetchOrders()
-            #expect(try await legacy.fetchOrders() == orders)
+            let difference = makeContent(of: try await legacy.fetchOrders())
+                .difference(from: makeContent(of: orders))
+            #expect(difference == nil)
             for order in orders {
                 let photos = try await shared.fetchOrderPhotos(order.id)
                 #expect(try await legacy.fetchOrderPhotos(order.id) == photos)
@@ -293,6 +299,14 @@ private extension OrderWriteBackTests {
     func makeOrder(_ id: String, notes: String = "", photos: [Data]) -> LedgerOrder {
         OrderServiceTestSupport.makeFullFieldOrder(id: id, variant: .original, photos: photos)
             .rebuilt(notes: notes)
+    }
+
+    /// 整理成可以比較的內容；SwiftData 沒有固定日期相同的訂單的順序，所以依編號排列
+    ///
+    /// - Parameter orders: 讀出的訂單
+    /// - Returns: 不含照片與每次讀出都不同的識別碼的內容
+    func makeContent(of orders: [LedgerOrder]) -> ReturnedContent {
+        ReturnedContent(orders: orders.sorted { $0.id < $1.id })
     }
 
     /// 依序重做目前為止的每一筆寫入

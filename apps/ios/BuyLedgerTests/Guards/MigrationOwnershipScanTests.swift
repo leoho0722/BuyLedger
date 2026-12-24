@@ -27,6 +27,10 @@ struct MigrationOwnershipScanTests {
         Owner(expression: "MigrationEngine", paths: [assemblyPath]),
         Owner(expression: "MigrationStateStore", paths: [assemblyPath]),
         Owner(expression: "LedgerWriteCoordinator", paths: [assemblyPath]),
+        Owner(expression: "LedgerWriteBack", paths: [assemblyPath]),
+        Owner(expression: "LedgerWriteBackHook", paths: [assemblyPath]),
+        // 一次接上掛勾，一次交給協調者；畫面取得寫入器就能繞過排他區段的檢查
+        Owner(expression: "ledgerWriter", paths: [assemblyPath, assemblyPath]),
         Owner(expression: "makeOperations", paths: [assemblyPath]),
         Owner(expression: "LedgerComparison", paths: [assemblyPath]),
         Owner(expression: "SwitchProcedure", paths: [assemblyPath]),

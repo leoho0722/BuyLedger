@@ -175,7 +175,7 @@ public fun makeLedgerWriter(
 - 步驟 5 在鎖內執行也不會等訂閱者：設定 `StateFlow` 的值立刻返回，訂閱者的讀取只需要 `DatabaseHandle` 的鎖。
 - 提交佇列用公平的 `Mutex`，不用 `Channel` 加常駐的消費者。`limitedParallelism(1)` 讓呼叫依到達順序排隊，鎖在這個派送器上取得與放開，不會等主執行緒。沒有消費者就沒有「消費者因為例外結束，之後的寫入全部卡住」的情況，資料庫關閉後的呼叫也由 `DatabaseHandle` 自然回報 `DatabaseUnavailable`，不需要另外關閉寫入器。
 - 兩層 `withContext` 不可以合併：合併後呼叫端取消時會丟掉已經算出的結果，和 `DatabaseHandle` 的 `exclusively` 是同一個理由。
-- repository 只能以 `written` 或 `unchanged` 建立結果。變更序號與 `WRITTEN` 只看 `didWrite`，不看有沒有寫回操作：`13` 移除寫回時只刪 `operation` 參數，畫面的更新不受影響。
+- repository 只能以 `written` 或 `unchanged` 建立結果；開團與主檔的寫入另由 `DatabaseHandle.commit` 以 SQLite 的 `total_changes()` 確認真的有資料列改變，沒有時一律換成 `unchanged`。變更序號與 `WRITTEN` 只看 `didWrite`，不看有沒有寫回操作：`13` 移除寫回時只刪 `operation` 參數，畫面的更新不受影響。
 
 **取消與失敗的結果**
 
@@ -183,10 +183,10 @@ public fun makeLedgerWriter(
 | --- | --- | --- | --- |
 | 呼叫端在等待或寫入途中取消 | 照常寫入 | 照常排入 | 寫入的結果；`write` 不會因為取消而丟出例外 |
 | 交易失敗或 `commit` 丟出任何例外，包含取消例外 | 復原 | 不重做，只推進序號 | `SaveFailed` 或交易回報的失敗，下一筆照常執行 |
-| 業務上不寫入 (撞號、衝突、交易內被拒絕) | 不變 | 不重做，只推進序號 | 對應的結果 |
-| 開交易之前就被拒絕 (空名稱、不合規的項目) | 不變 | 不進提交佇列，不加序號 | 對應的結果 |
+| 業務上不寫入 (撞號、衝突、交易內被拒絕，或沒有任何資料列改變，例如刪除不存在的項目) | 不變 | 不重做，只推進序號 | 對應的結果 |
+| 開交易之前就被拒絕 (改名的新名稱是空白、不合規的項目) | 不變 | 不進提交佇列，不加序號 | 對應的結果 |
 | 需要寫回而還沒接上 | 不變 | 不加序號 | `SaveFailed`，不可以只寫共用資料庫 |
-| `WriteBackPolicy.NOT_USED` (Android) | 照常寫入 | 不呼叫掛勾、不寫序號 | 寫入的結果 |
+| `WriteBackPolicy.NOT_USED` 而且沒有接上掛勾 (Android) | 照常寫入 | 不呼叫掛勾、不寫序號 | 寫入的結果 |
 | 資料庫已關閉 | 不變 | 不重做，只推進序號 | `DatabaseUnavailable` |
 
 - 寫回操作在交易的 block 內建好，提交之後只包裝已經算好的值，不做可能失敗的換算。這樣 `commit` 丟出例外時一定沒有提交。
@@ -204,9 +204,9 @@ public fun makeLedgerWriter(
 
 - 進入主內容之後，區段只讀共用資料庫的快照、檢查照片檔、執行讀取探針的共用資料庫那一半，以及改變許可這類不等待的動作；SwiftData 的讀取、冷備份與對齊都在區段之外。例外有兩個：
   - 匯入與切換在關卡變成 `ready` 之前以 SwiftData 為主要來源讀取它的快照，沿用 `08` 的做法；這時沒有使用者的寫入在等。
-  - 提交一的 `writeLegacyOnly(_:)`，提交二刪除。
+  - 提交一以 SwiftData 為主時，`writeLegacyOnly(_:)`、比對與匯入都在區段內讀寫 SwiftData；提交二起進入主內容後不再有這種情況，它的審查要確認這三處只在 `ready` 之前執行。
 - 區段內不可以呼叫帳本寫入、協調者的控制方法、`waitUntilIdle()`，也不可以要求比對之後等它完成：這些都會等同一把鎖。`LedgerExclusiveWork` 以 `TaskLocal` 標記區段，寫入與控制方法的共用入口以前置條件檢查，誤用時立刻中止並指出原因，不會卡住。
-- 標記只在 `run()` 的本體內有效，不可以傳給區段內啟動的工作。協調者的 `takeSnapshot(reading:)`、`resume(settlingThrough:)`、`stop()` 都在區段內讓第二個佇列開始工作，那些工作之後可能要求比對；一般的 `Task` 會繼承標記，正常的比對就會被判成誤用而中止。所以 `SerialWorkQueue.startRunning` 改以 `Task.detached(priority: priority)` 啟動，`MigrationEngine.send` 改以 `Task.detached(priority: Task.currentPriority)` 啟動。
+- 標記只在 `run()` 的本體內有效，不可以傳給區段內啟動的工作。協調者的 `takeSnapshot(reading:)`、`resume(settlingThrough:)`、`stop()` 都在區段內讓第二個佇列開始工作，那些工作之後可能要求比對；一般的 `Task` 會繼承標記，正常的比對就會被判成誤用而中止。所以 `SerialWorkQueue.startRunning` 與 `MigrationEngine.send` 改以 `LedgerExclusiveWork.startOutside(priority:_:)` 啟動：它只清掉這個標記，再啟動一般的 `Task`，優先權與其他 `TaskLocal` 照樣繼承。
   - 未採用「改為檢查目前有沒有人持有鎖」：寫回工作執行時，別的區段可能剛好持有鎖，正常的等待也會被判成誤用。
 - 已接受的工作一定會執行並交回結果：Kotlin 端不受取消影響，`run()` 丟出錯誤時也會放開鎖。
 - 進入主內容之後的區段沿用 `07` 的時間門檻：最佳化建置、1,000 筆訂單時不超過 1 秒。超過時先以 `/spectra-ingest` 縮小區段再繼續。關卡變成 `ready` 之前的區段沒有使用者在等，不套用門檻。
@@ -289,8 +289,9 @@ func finishWrite(_ sequence: Int64, replay: (@Sendable () async -> MirroredWrite
 | `Mirroring/LedgerMirroring.swift` | 移除 `recordWrite` 與 `environment`，加 `requestComparison` | 不變 |
 | `Mirroring/MirroredPair.swift` | 兩個 `write` 縮成依 `primaryStore` 選擇的一個 | 刪除 `read` 與 `write`，只留 `readProbe` 與比較 |
 | `Mirroring/LedgerWriteBackHook.swift`、`LedgerExclusiveWork.swift` | 新增 | 不變 |
-| `Mirroring/SerialWorkQueue.swift` | 啟動工作時不繼承 `TaskLocal` | 不變 |
+| `Mirroring/SerialWorkQueue.swift` | 啟動工作時清掉排他區段的標記 | 不變 |
 | `Engine/MigrationEngine.swift` | 同上 | 阻擋時也接受只讀的 `refreshReport` |
+| `Engine/` 的 `LedgerComparison` | 不變 | 刪除重讀照片不同的訂單的 `confirmingPhotos` |
 | `Mirroring/` 的 `LedgerWriteSnapshot`、`MirrorSequenceTracker`、`WritePermission`、`MirroredOperationError`、`MirroredWriteOutcome`、`ReturnedContent`、`ReturnedContentDifference` | 不變 | 不變 |
 | `OrderMirror`、`CampaignMirror`、`LookupMirror` | `service` 的寫入改用縮短後的 `write` | 刪除 `service`，只留 `readProbes` |
 | `Features/{Orders,Campaigns,Lookups}/Data/` 的 `OrderWriteBack`、`CampaignWriteBack`、`LookupWriteBack` | 新增 | 不變 |
@@ -1222,7 +1223,7 @@ public fun makeCustomersStore(
 
 ## Implementation Contract
 
-- **寫入器** (commonTest，兩種 target)：依到達順序提交；掛勾的呼叫順序與次數；`commit` 丟出一般例外與取消例外後下一筆照常；呼叫端取消後仍寫入並收到結果；沒有寫入的結果只推進序號；接上之前寫入失敗而且資料庫不變；`attachWriteBack` 第二次回傳 `false`；`NOT_USED` 不呼叫掛勾；資料庫關閉後回報 `DatabaseUnavailable`；區段執行中寫入等待，`run()` 返回、丟出錯誤、呼叫端取消之後鎖都放開；變更序號在 `finishWrite` 之後才前進。
+- **寫入器** (commonTest，兩種 target)：依到達順序提交；掛勾的呼叫順序與次數；`commit` 丟出一般例外與取消例外後下一筆照常；呼叫端取消後仍寫入並收到結果；沒有寫入的結果只推進序號；接上之前寫入失敗而且資料庫不變；`attachWriteBack` 第二次回傳 `false`；`NOT_USED` 而且沒有接上掛勾時照常寫入，不寫序號；資料庫關閉後回報 `DatabaseUnavailable`；區段執行中寫入等待，`run()` 返回、丟出錯誤、呼叫端取消之後鎖都放開；變更序號在 `finishWrite` 之後才前進。
 - **寫回**：對照表測試通過；「寫回與排他區段的驗證」每一項都有測試；`08` 的寫入協調者、寫回與對齊測試改接後全部通過，刪除的每一個在對照表寫明由哪個測試接手；照片檔不在與雜湊不符各有一個測試，確認 SwiftData 的照片不變、序號不前進、要求比對。
 - **訂單寫入**：基底相同、不同、已刪除；日期差 1 毫秒視為相同而且存回後日期不變；商品編號大小寫往返；批次狀態更新遇到剛合併的訂單整批不寫入；看著已合併主動改狀態仍可寫入；目標為已合併時不寫入；合併的來源改變時不寫入，計算草稿後、確認之前改變的也一樣。TCA 測試涵蓋衝突後的三個步驟與通知文字，`zh-Hant` 與 `en` 都有字串；還有寫入沒有回應時按編輯，表單在回應之後才以新的內容開啟。
 - **重新載入**：`LedgerRefreshGate` 的每一條規則各有測試；接線的測試涵蓋首次載入成功與失敗途中收到變更、合併途中重新載入、合併失敗只回復動到的訂單、寫入回應同時取消較舊的讀取、刪除與新增的回應晚於重新載入、重新載入後關閉已經不存在的詳情，以及手動改回進行中的開團不會因為重新載入而結單。

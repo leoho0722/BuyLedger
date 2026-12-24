@@ -33,18 +33,18 @@ struct SharedOrderAdapter: Sendable {
     /// - Parameters:
     ///   - environment: 共用模組的物件
     ///   - makeUUID: 產生照片暫存檔的檔名
-    ///   - onUnreadableResult: 已經寫入，卻讀不懂結果時執行
+    ///   - writeRunner: 執行寫入的方式
     init(
         environment: KotlinReference<SharedEnvironment>,
         makeUUID: @escaping @Sendable () -> UUID,
-        onUnreadableResult: @escaping @Sendable () async -> Void
+        writeRunner: SharedWriteRunner
     ) {
         ledger = KotlinReference(environment.object.orderLedger())
         photoStaging = SharedPhotoStaging(
             directory: URL(filePath: ledger.object.photoStagingDirectory),
             makeUUID: makeUUID
         )
-        writeRunner = SharedWriteRunner(onUnreadableResult: onUnreadableResult)
+        self.writeRunner = writeRunner
     }
 }
 
