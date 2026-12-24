@@ -20,6 +20,8 @@ concurrency:
 env:
   # 建置流程一律使用專案指定的建置 CLI，版本釘選以確保結果可重現；升級時同步更新此處與平台 CLAUDE.md
   MOBILEBUILDMCP_VERSION: "2.7.1"
+  # 檢查後端的 CloudFormation 模板
+  CFN_LINT_VERSION: "1.64.0"
 
 # 測試卡住時 (例如取消沒有傳到 Kotlin) 不會自己結束，每個 job 都設時限
 jobs:
@@ -96,13 +98,21 @@ jobs:
       - name: Test with race detector
         run: go test -race -count=1 ./...
 
-      - name: Build every command for Lambda
-        # Lambda 使用 arm64；CGO 關閉才會是不依賴系統函式庫的單一執行檔
-        env:
-          GOOS: linux
-          GOARCH: arm64
-          CGO_ENABLED: "0"
-        run: go build -o "$RUNNER_TEMP/backend/" ./cmd/...
+      - name: Package the functions for Lambda
+        run: scripts/build-packages.sh "$RUNNER_TEMP/packages"
+
+      - name: Check shell scripts
+        run: shellcheck -x scripts/*.sh
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          enable-cache: false
+
+      - name: Check CloudFormation templates
+        run: >-
+          uvx "cfn-lint==$CFN_LINT_VERSION" --regions ap-northeast-1 --
+          infra/bootstrap.yaml infra/service.yaml
 
   shared-tests:
     name: Shared Tests (Android host)
