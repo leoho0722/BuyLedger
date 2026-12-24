@@ -17,8 +17,8 @@ struct ReturnedContentDifferenceTests {
     func detail_結果與欄位都不同_包含代碼與欄位名稱() {
         // Given
         let difference = ReturnedContentDifference(
-            primaryCode: "succeeded",
-            secondaryCode: "saveFailed",
+            legacyCode: "succeeded",
+            sharedCode: "saveFailed",
             fieldNames: ["profit", "notes"]
         )
 

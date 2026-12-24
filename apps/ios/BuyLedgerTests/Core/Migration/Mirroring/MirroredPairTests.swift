@@ -18,7 +18,7 @@ struct MirroredPairTests {
     /// - Throws: 建立或刪除暫存目錄失敗時丟出錯誤
     @Test
     func write_兩邊相同_回傳主要來源的內容並記錄相同() async throws {
-        try await withPair(primary: { "\($0)!" }, secondary: { "\($0)!" }) { pair, records in
+        try await withPair(legacy: { "\($0)!" }, shared: { "\($0)!" }) { pair, records in
             // When
             let value = try await pair.write("save", describing: describe) { service throws(Failure) in
                 try await service.save("A1")
@@ -36,7 +36,7 @@ struct MirroredPairTests {
     /// - Throws: 建立或刪除暫存目錄失敗時丟出錯誤
     @Test
     func write_回傳內容不同_記錄欄位的名稱() async throws {
-        try await withPair(primary: { "\($0)!" }, secondary: { "\($0)?" }) { pair, records in
+        try await withPair(legacy: { "\($0)!" }, shared: { "\($0)?" }) { pair, records in
             // When
             let value = try await pair.write("save", describing: describe) { service throws(Failure) in
                 try await service.save("A1")
@@ -45,8 +45,8 @@ struct MirroredPairTests {
 
             // Then
             let difference = ReturnedContentDifference(
-                primaryCode: "succeeded",
-                secondaryCode: "succeeded",
+                legacyCode: "succeeded",
+                sharedCode: "succeeded",
                 fieldNames: ["name"]
             )
             #expect(value == "A1!")
@@ -64,7 +64,7 @@ struct MirroredPairTests {
         let secondary: Service.Save = { _ throws(Failure) in
             throw Failure(resultCode: "saveFailed", isOutcomeUnknown: false)
         }
-        try await withPair(primary: { $0 }, secondary: secondary) { pair, records in
+        try await withPair(legacy: { $0 }, shared: secondary) { pair, records in
             // When
             try await pair.write("remove") { service throws(Failure) in
                 _ = try await service.save("A1")
@@ -73,8 +73,8 @@ struct MirroredPairTests {
 
             // Then
             let difference = ReturnedContentDifference(
-                primaryCode: "succeeded",
-                secondaryCode: "saveFailed",
+                legacyCode: "succeeded",
+                sharedCode: "saveFailed",
                 fieldNames: []
             )
             #expect(
@@ -91,7 +91,7 @@ struct MirroredPairTests {
         let secondary: Service.Save = { _ throws(Failure) in
             throw Failure(resultCode: "interrupted", isOutcomeUnknown: true)
         }
-        try await withPair(primary: { $0 }, secondary: secondary) { pair, records in
+        try await withPair(legacy: { $0 }, shared: secondary) { pair, records in
             // When
             try await pair.write("remove") { service throws(Failure) in
                 _ = try await service.save("A1")
@@ -119,7 +119,7 @@ struct MirroredPairTests {
             log.append("重做")
             return name
         }
-        try await withPair(primary: primary, secondary: secondary) { pair, records in
+        try await withPair(legacy: primary, shared: secondary) { pair, records in
             // When
             let error = await #expect(throws: Failure.self) {
                 try await pair.write("save", describing: describe) { service throws(Failure) in
@@ -132,6 +132,124 @@ struct MirroredPairTests {
             #expect(error == primaryFailure)
             #expect(log.events == [])
             #expect(records.entries == [])
+        }
+    }
+
+    // MARK: - 切換之後
+
+    /// 驗證以共用資料庫為主時先寫入它，呼叫端收到它的內容，問題紀錄仍然先列 SwiftData 的結果
+    ///
+    /// - Throws: 建立或刪除暫存目錄失敗時丟出錯誤
+    @Test
+    func write_以共用資料庫為主_先寫共用資料庫() async throws {
+        let log = EventLog()
+        let legacy: Service.Save = { _ throws(Failure) in
+            log.append("SwiftData")
+            throw Failure(resultCode: "saveFailed", isOutcomeUnknown: false)
+        }
+        let shared: Service.Save = { name in
+            log.append("共用")
+            return "\(name)!"
+        }
+        try await withPair(direction: .afterSwitch, legacy: legacy, shared: shared) {
+            pair, records in
+            // When
+            let value = try await pair.write("save", describing: describe) {
+                service throws(Failure) in
+                try await service.save("A1")
+            }
+            await pair.mirroring.coordinator.waitUntilIdle()
+
+            // Then
+            let difference = ReturnedContentDifference(
+                legacyCode: "saveFailed",
+                sharedCode: "succeeded",
+                fieldNames: []
+            )
+            #expect(value == "A1!")
+            #expect(log.events == ["共用", "SwiftData"])
+            #expect(
+                records.entries == [
+                    MirroredWriteLog.Entry(
+                        operationName: "save",
+                        outcome: .different(difference)
+                    ),
+                ]
+            )
+        }
+    }
+
+    /// 驗證主要來源可能已經寫入卻交回失敗時，呼叫端收到原本的錯誤，並記成不明以要求比對
+    ///
+    /// - Throws: 建立或刪除暫存目錄失敗時丟出錯誤
+    @Test
+    func write_主要來源的結果不明_記成不明並丟出錯誤() async throws {
+        let primaryFailure = Failure(resultCode: "interrupted", isOutcomeUnknown: true)
+        let shared: Service.Save = { _ throws(Failure) in
+            throw primaryFailure
+        }
+        try await withPair(direction: .afterSwitch, legacy: { $0 }, shared: shared) {
+            pair, records in
+            // When
+            let error = await #expect(throws: Failure.self) {
+                try await pair.write("save", describing: describe) { service throws(Failure) in
+                    try await service.save("A1")
+                }
+            }
+            await pair.mirroring.coordinator.waitUntilIdle()
+
+            // Then
+            #expect(error == primaryFailure)
+            #expect(
+                records.entries
+                    == [MirroredWriteLog.Entry(operationName: "save", outcome: .unknown)]
+            )
+            #expect(pair.mirroring.coordinator.suspicion == .lostWrites)
+        }
+    }
+
+    /// 驗證讀取探針先讀主要來源，不同的欄位與方向無關
+    ///
+    /// - Parameter direction: 雙寫的方向
+    /// - Throws: 建立或刪除暫存目錄、或讀取失敗時丟出錯誤
+    @Test(arguments: MirrorDirection.allCases)
+    func readProbe_兩個方向_先讀主要來源(direction: MirrorDirection) async throws {
+        let log = EventLog()
+        try await withPair(
+            direction: direction,
+            legacy: { name in
+                log.append("SwiftData")
+                return "\(name)!"
+            },
+            shared: { name in
+                log.append("共用")
+                return "\(name)?"
+            }
+        ) { pair, _ in
+            // Given
+            let probe = pair.readProbe("fetch", describing: describe) {
+                service throws(PersistenceError) in
+                do throws(Failure) {
+                    return try await service.save("A1")
+                } catch {
+                    throw .fetchFailed(underlying: error)
+                }
+            }
+
+            // When
+            let compareSecondary = try await probe.readPrimary()
+            let eventsAfterPrimary = log.events
+            let outcome = await compareSecondary()
+
+            // Then
+            let difference = ReturnedContentDifference(
+                legacyCode: "succeeded",
+                sharedCode: "succeeded",
+                fieldNames: ["name"]
+            )
+            #expect(eventsAfterPrimary == [direction.storeNames[0]])
+            #expect(log.events == direction.storeNames)
+            #expect(outcome == .different(difference))
         }
     }
 }
@@ -176,19 +294,21 @@ private extension MirroredPairTests {
     /// 以兩個假的 Service 組成一組已經開始重做的配對
     ///
     /// - Parameters:
-    ///   - primary: 主要來源的寫入
-    ///   - secondary: 第二個資料庫的寫入
+    ///   - direction: 雙寫的方向
+    ///   - legacy: SwiftData 的寫入
+    ///   - shared: 共用資料庫的寫入
     ///   - body: 使用這個配對的測試
     /// - Throws: 建立或刪除暫存目錄、或 `body` 失敗時丟出錯誤
     func withPair(
-        primary: @escaping Service.Save,
-        secondary: @escaping Service.Save,
+        direction: MirrorDirection = .beforeSwitch,
+        legacy: @escaping Service.Save,
+        shared: @escaping Service.Save,
         _ body: (MirroredPair<Service>, MirroredWriteLog) async throws -> Void
     ) async throws {
-        try await SharedLedgerTestSupport.withMirroring { mirroring, log in
+        try await SharedLedgerTestSupport.withMirroring(direction: direction) { mirroring, log in
             let pair = MirroredPair(
-                primary: Service(save: primary),
-                secondary: Service(save: secondary),
+                legacy: Service(save: legacy),
+                shared: Service(save: shared),
                 mirroring: mirroring
             )
             try await body(pair, log)

@@ -26,10 +26,15 @@ struct MirroredRepositoryScenarioTests {
     // spectra-scenario: shadow-dual-write / Saving an order during the shadow period
     /// 驗證每一個操作在兩邊的回傳內容都相同，全部完成後讀取的結果與帳本的雜湊也相同
     ///
-    /// - Parameter scenarioName: 情境的名稱
+    /// - Parameters:
+    ///   - scenarioName: 情境的名稱
+    ///   - direction: 雙寫的方向
     /// - Throws: 建立或使用任何一個資料庫失敗時丟出錯誤
-    @Test(.timeLimit(.minutes(1)), arguments: scenarioNames)
-    func run_匯入後執行情境的操作_兩個資料庫相同(scenarioName: String) async throws {
+    @Test(.timeLimit(.minutes(1)), arguments: scenarioNames, MirrorDirection.allCases)
+    func run_匯入後執行情境的操作_兩個資料庫相同(
+        scenarioName: String,
+        direction: MirrorDirection
+    ) async throws {
         // Given
         let scenario = try #require(
             RepositoryScenariosParity().cases.first { $0.name == scenarioName }?.input
@@ -53,6 +58,7 @@ struct MirroredRepositoryScenarioTests {
         runtime.service.send(.importLegacyStore)
         await runtime.service.waitUntilIdle()
         #expect(await runtime.service.currentStatus().mode == .imported)
+        await runtime.mirroring.coordinator.use(direction.primaryStore)
 
         let writes = MirroredWriteLog()
         let mirroring = LedgerMirroring(

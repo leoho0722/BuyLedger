@@ -48,6 +48,9 @@ extension LedgerWriteCoordinator {
     /// 由鎖保護的許可與序號
     private struct State: Sendable {
 
+        /// 先寫入並負責讀取的資料庫，只在 `writes` 的工作裡改變
+        var primaryStore = MigrationPrimaryStore.swiftData
+
         /// 目前的許可，只在 `writes` 的工作裡改變
         var permission = WritePermission.primaryOnly
 
@@ -59,6 +62,11 @@ extension LedgerWriteCoordinator {
 // MARK: - Computed Properties
 
 extension LedgerWriteCoordinator {
+
+    /// 先寫入並負責讀取的資料庫
+    var primaryStore: MigrationPrimaryStore {
+        lockedState.withLock { $0.primaryStore }
+    }
 
     /// 目前的許可
     var permission: WritePermission {
@@ -75,6 +83,24 @@ extension LedgerWriteCoordinator {
 
 extension LedgerWriteCoordinator {
 
+    /// 指定先寫入並負責讀取的資料庫
+    ///
+    /// - Parameter store: 要當作主要來源的資料庫
+    /// - Important: 只在 App 開放使用之前呼叫；之後才改變時，進行中的寫入會以舊的方向重做
+    func use(_ store: MigrationPrimaryStore) async {
+        await performInOrder { [self] in
+            lockedState.withLock { $0.primaryStore = store }
+        }
+    }
+
+    /// 記下兩邊可能不同，下一次比對確認相同之前一直保留，App 終止後也看得出來
+    func markUnverified() async {
+        await performInOrder { [self] in
+            let sequence = beginWrite()
+            updateProgress { $0.recordGap(through: sequence) }
+        }
+    }
+
     /// 執行一筆寫入，主要來源寫完就返回，不等第二個資料庫
     ///
     /// 呼叫端被取消時，已經送出的寫入照樣做完
@@ -82,28 +108,39 @@ extension LedgerWriteCoordinator {
     /// - Parameters:
     ///   - primary: 寫入主要來源
     ///   - secondary: 在第二個資料庫重做並比較結果；裡面不可以再經過這裡寫入
+    ///   - onUnknownOutcome: 主要來源失敗，而且不能確定有沒有寫入時執行
     /// - Returns: 主要來源的結果
     /// - Throws: 主要來源的錯誤，這時不在第二個資料庫重做
     func write<Value: Sendable, Failure: Error>(
         primary: @escaping @Sendable () async throws(Failure) -> Value,
-        secondary: @escaping @Sendable (Value) async -> MirroredWriteOutcome
+        secondary: @escaping @Sendable (Value) async -> MirroredWriteOutcome,
+        onUnknownOutcome: @escaping @Sendable () async -> Void
     ) async throws(Failure) -> Value {
         let result: Result<Value, Failure> = await performInOrder { [self] in
             let sequence = beginWrite()
             let result = await Self.makeResult(of: primary)
-            guard case .success(let value) = result else {
+            switch result {
+            case .success(let value):
+                if permission == .primaryOnly {
+                    updateProgress { $0.recordGap(through: sequence) }
+                } else {
+                    secondaryWrites.append { [self] in
+                        finishWrite(sequence, outcome: await secondary(value))
+                    }
+                }
+
+            case .failure(let error):
+                let mayHaveWritten =
+                    (error as? any MirroredOperationError)?.isOutcomeUnknown ?? false
                 // 仍然排進佇列：前一筆還沒處理完時，這一筆不可以先算處理完
                 secondaryWrites.append { [self] in
-                    finishWrite(sequence, outcome: .same)
-                }
-                return result
-            }
+                    guard mayHaveWritten else {
+                        finishWrite(sequence, outcome: .same)
+                        return
+                    }
 
-            if permission == .primaryOnly {
-                updateProgress { $0.recordGap(through: sequence) }
-            } else {
-                secondaryWrites.append { [self] in
-                    finishWrite(sequence, outcome: await secondary(value))
+                    await onUnknownOutcome()
+                    finishWrite(sequence, outcome: .unknown)
                 }
             }
             return result

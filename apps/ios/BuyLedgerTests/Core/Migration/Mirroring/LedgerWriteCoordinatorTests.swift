@@ -91,7 +91,8 @@ final class LedgerWriteCoordinatorTests: Sendable {
                 await hasReturned.wait()
                 log.append("重做\(value)")
                 return .same
-            }
+            },
+            onUnknownOutcome: {}
         )
         let eventsAtReturn = log.events
         hasReturned.send()
@@ -187,7 +188,8 @@ final class LedgerWriteCoordinatorTests: Sendable {
             primary: { [directory] in
                 MigrationStateStoreTestSupport.makeStore(in: directory).sequences
             },
-            secondary: { _ in .same }
+            secondary: { _ in .same },
+            onUnknownOutcome: {}
         )
         await coordinator.waitUntilIdle()
 
@@ -217,7 +219,8 @@ final class LedgerWriteCoordinatorTests: Sendable {
                 secondary: { [log] _ in
                     log.append("重做")
                     return .same
-                }
+                },
+                onUnknownOutcome: {}
             )
         }
         await coordinator.waitUntilIdle()
@@ -227,6 +230,40 @@ final class LedgerWriteCoordinatorTests: Sendable {
         #expect(log.events == [])
         #expect(coordinator.suspicion == nil)
         #expect(stateStore.sequences == MigrationSequences(writeIntent: 6, secondaryApplied: 6))
+    }
+
+    /// 驗證主要來源失敗又不能確定有沒有寫入時，不重做、留下缺口並通知呼叫端
+    ///
+    /// - Parameter startsMirroring: 是否已經開始重做
+    @Test(arguments: [true, false])
+    func write_主要來源的結果不明_留下缺口並通知(startsMirroring: Bool) async {
+        // Given
+        let coordinator = LedgerWriteCoordinator(stateStore: stateStore)
+        if startsMirroring {
+            _ = await coordinator.startIfTrusted()
+        }
+
+        // When
+        await #expect(throws: SharedLedgerError.interrupted) {
+            try await coordinator.write(
+                primary: { () async throws(SharedLedgerError) -> Void in
+                    throw .interrupted
+                },
+                secondary: { [log] _ in
+                    log.append("重做")
+                    return .same
+                },
+                onUnknownOutcome: { [log] in
+                    log.append("不明")
+                }
+            )
+        }
+        await coordinator.waitUntilIdle()
+
+        // Then
+        #expect(log.events == ["不明"])
+        #expect(coordinator.suspicion == .lostWrites)
+        #expect(stateStore.sequences == MigrationSequences(writeIntent: 6, secondaryApplied: 5))
     }
 
     /// 驗證主要來源失敗的一筆不會讓還沒重做的前一筆先被算成處理完
@@ -244,7 +281,8 @@ final class LedgerWriteCoordinatorTests: Sendable {
                 primary: { () async throws(PrimaryFailure) -> Void in
                     throw PrimaryFailure(code: 7)
                 },
-                secondary: { _ in .same }
+                secondary: { _ in .same },
+                onUnknownOutcome: {}
             )
         }
         let sequencesBeforeRepeat = stateStore.sequences
@@ -272,6 +310,40 @@ final class LedgerWriteCoordinatorTests: Sendable {
         #expect(coordinator.suspicion == .lostWrites)
     }
 
+    /// 驗證標記為可能不同之後留下疑點並存檔，之後的寫入照常重做，疑點仍在
+    @Test
+    func markUnverified_兩邊原本相同_留下疑點直到比對() async {
+        // Given
+        let coordinator = LedgerWriteCoordinator(stateStore: stateStore)
+        _ = await coordinator.startIfTrusted()
+
+        // When
+        await coordinator.markUnverified()
+        let sequencesAfterMark = stateStore.sequences
+        await write("1", through: coordinator)
+        await coordinator.waitUntilIdle()
+
+        // Then
+        #expect(sequencesAfterMark == MigrationSequences(writeIntent: 6, secondaryApplied: 5))
+        #expect(log.events == ["開始1", "完成1", "重做1"])
+        #expect(coordinator.suspicion == .lostWrites)
+    }
+
+    /// 驗證可以指定主要來源，沒有指定時是 SwiftData
+    @Test
+    func use_共用資料庫_改變主要來源() async {
+        // Given
+        let coordinator = LedgerWriteCoordinator(stateStore: stateStore)
+        let initialStore = coordinator.primaryStore
+
+        // When
+        await coordinator.use(.shared)
+
+        // Then
+        #expect(initialStore == .swiftData)
+        #expect(coordinator.primaryStore == .shared)
+    }
+
     // MARK: - 重做的結果
 
     /// 驗證重做的結果決定疑點與存檔的內容
@@ -286,8 +358,8 @@ final class LedgerWriteCoordinatorTests: Sendable {
             (
                 .different(
                     ReturnedContentDifference(
-                        primaryCode: "succeeded",
-                        secondaryCode: "saveFailed",
+                        legacyCode: "succeeded",
+                        sharedCode: "saveFailed",
                         fieldNames: []
                     )
                 ),
@@ -307,7 +379,7 @@ final class LedgerWriteCoordinatorTests: Sendable {
         _ = await coordinator.startIfTrusted()
 
         // When
-        await coordinator.write(primary: {}, secondary: { _ in outcome })
+        await coordinator.write(primary: {}, secondary: { _ in outcome }, onUnknownOutcome: {})
         await coordinator.waitUntilIdle()
 
         // Then
@@ -453,12 +525,13 @@ final class LedgerWriteCoordinatorTests: Sendable {
             secondary: { _ in
                 .different(
                     ReturnedContentDifference(
-                        primaryCode: "succeeded",
-                        secondaryCode: "saveFailed",
+                        legacyCode: "succeeded",
+                        sharedCode: "saveFailed",
                         fieldNames: []
                     )
                 )
-            }
+            },
+            onUnknownOutcome: {}
         )
         _ = await coordinator.takeSnapshot {}
 
@@ -616,7 +689,8 @@ private extension LedgerWriteCoordinatorTests {
                 await secondary()
                 log.append("重做\(name)")
                 return .same
-            }
+            },
+            onUnknownOutcome: {}
         )
     }
 }

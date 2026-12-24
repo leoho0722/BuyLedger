@@ -23,8 +23,8 @@ struct SharedLedgerRecordWriteTests {
             // Given
             let ledger = SharedLedger(environment: environment)
             let difference = ReturnedContentDifference(
-                primaryCode: "succeeded",
-                secondaryCode: "succeeded",
+                legacyCode: "succeeded",
+                sharedCode: "succeeded",
                 fieldNames: ["profit", "notes"]
             )
 

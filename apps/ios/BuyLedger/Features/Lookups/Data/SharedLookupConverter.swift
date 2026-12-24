@@ -31,6 +31,24 @@ extension SharedLookupConverter {
         )
     }
 
+    /// 轉換寫入之後交回的內容
+    ///
+    /// - Parameter written: 共用模組交回的目錄與改寫的訂單
+    /// - Returns: 完整目錄與改寫的訂單
+    /// - Throws: 有讀不懂的值時丟出 `.committedWithUnreadableResult(diagnosticCode:)`，這時已經寫入
+    func decode(
+        _ written: SharedData.CatalogWriteResult.Written
+    ) throws(SharedLedgerError) -> (catalog: LookupCatalog, affectedOrders: [LedgerOrder]) {
+        do throws(SharedLedgerError) {
+            let affectedOrders = try written.affectedOrders.map { order throws(SharedLedgerError) in
+                try SharedRecordDecoder().decode(order)
+            }
+            return (try decode(written.catalog), affectedOrders)
+        } catch {
+            throw .committedWithUnreadableResult(diagnosticCode: error.resultCode)
+        }
+    }
+
     /// 轉換讀取目錄的結果，不重新排序
     ///
     /// - Parameter read: 共用模組交出的讀取結果

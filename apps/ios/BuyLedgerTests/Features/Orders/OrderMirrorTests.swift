@@ -16,17 +16,22 @@ struct OrderMirrorTests {
     // spectra-scenario: shadow-dual-write / Saving an order during the shadow period
     /// 驗證每一個寫入都以相同的參數先後在兩邊各執行一次，結果相同時照樣記錄
     ///
-    /// - Parameter operation: 要執行的寫入
+    /// - Parameters:
+    ///   - operation: 要執行的寫入
+    ///   - direction: 雙寫的方向
     /// - Throws: 建立或刪除暫存目錄失敗、或寫入失敗時丟出錯誤
-    @Test(arguments: WriteOperation.allCases)
-    func service_每一個寫入_兩邊以相同的參數各執行一次(operation: WriteOperation) async throws {
-        try await SharedLedgerTestSupport.withMirroring { mirroring, writes in
+    @Test(arguments: WriteOperation.allCases, MirrorDirection.allCases)
+    func service_每一個寫入_兩邊以相同的參數各執行一次(
+        operation: WriteOperation,
+        direction: MirrorDirection
+    ) async throws {
+        try await SharedLedgerTestSupport.withMirroring(direction: direction) { mirroring, writes in
             // Given
             let log = EventLog()
             let mirror = OrderMirror(
                 pair: MirroredPair(
-                    primary: makeService("SwiftData", log: log),
-                    secondary: makeService("共用", log: log),
+                    legacy: makeService("SwiftData", log: log),
+                    shared: makeService("共用", log: log),
                     mirroring: mirroring
                 )
             )
@@ -36,7 +41,7 @@ struct OrderMirrorTests {
             await mirroring.coordinator.waitUntilIdle()
 
             // Then
-            #expect(log.events == ["SwiftData \(operation.event)", "共用 \(operation.event)"])
+            #expect(log.events == direction.storeNames.map { "\($0) \(operation.event)" })
             #expect(
                 writes.entries
                     == [MirroredWriteLog.Entry(operationName: operation.rawValue, outcome: .same)]
@@ -57,8 +62,8 @@ struct OrderMirrorTests {
             let failure = SharedLedgerError.failed(diagnosticCode: "SQLITE_FULL")
             let mirror = OrderMirror(
                 pair: MirroredPair(
-                    primary: makeService("SwiftData", log: log),
-                    secondary: makeService("共用", log: log, failure: failure),
+                    legacy: makeService("SwiftData", log: log),
+                    shared: makeService("共用", log: log, failure: failure),
                     mirroring: mirroring
                 )
             )
@@ -69,8 +74,8 @@ struct OrderMirrorTests {
 
             // Then
             let difference = ReturnedContentDifference(
-                primaryCode: "succeeded",
-                secondaryCode: "SQLITE_FULL",
+                legacyCode: "succeeded",
+                sharedCode: "SQLITE_FULL",
                 fieldNames: []
             )
             #expect(
@@ -97,8 +102,8 @@ struct OrderMirrorTests {
             let failure = SharedLedgerError.failed(diagnosticCode: "primaryFailed")
             let mirror = OrderMirror(
                 pair: MirroredPair(
-                    primary: makeService("SwiftData", log: log, failure: failure),
-                    secondary: makeService("共用", log: log),
+                    legacy: makeService("SwiftData", log: log, failure: failure),
+                    shared: makeService("共用", log: log),
                     mirroring: mirroring
                 )
             )
@@ -116,18 +121,20 @@ struct OrderMirrorTests {
         }
     }
 
-    /// 驗證讀取訂單與照片都只使用 SwiftData
+    // spectra-scenario: shadow-dual-write / Reading after the switch
+    /// 驗證讀取訂單與照片都只使用主要來源
     ///
+    /// - Parameter direction: 雙寫的方向
     /// - Throws: 建立或刪除暫存目錄失敗、或讀取失敗時丟出錯誤
-    @Test
-    func service_讀取_只使用SwiftData() async throws {
-        try await SharedLedgerTestSupport.withMirroring { mirroring, writes in
+    @Test(arguments: MirrorDirection.allCases)
+    func service_讀取_只使用主要來源(direction: MirrorDirection) async throws {
+        try await SharedLedgerTestSupport.withMirroring(direction: direction) { mirroring, writes in
             // Given
             let log = EventLog()
             let mirror = OrderMirror(
                 pair: MirroredPair(
-                    primary: makeService("SwiftData", log: log),
-                    secondary: makeService("共用", log: log),
+                    legacy: makeService("SwiftData", log: log),
+                    shared: makeService("共用", log: log),
                     mirroring: mirroring
                 )
             )
@@ -138,7 +145,10 @@ struct OrderMirrorTests {
             await mirroring.coordinator.waitUntilIdle()
 
             // Then
-            #expect(log.events == ["SwiftData fetchOrders", "SwiftData fetchOrderPhotos(A1)"])
+            let primaryName = direction.storeNames[0]
+            #expect(
+                log.events == ["\(primaryName) fetchOrders", "\(primaryName) fetchOrderPhotos(A1)"]
+            )
             #expect(writes.entries == [])
         }
     }
@@ -158,8 +168,8 @@ struct OrderMirrorTests {
             secondaryOrders: .success(["A1", "A2"]),
             expected: .different(
                 ReturnedContentDifference(
-                    primaryCode: "succeeded",
-                    secondaryCode: "succeeded",
+                    legacyCode: "succeeded",
+                    sharedCode: "succeeded",
                     fieldNames: ["id"]
                 )
             )
@@ -169,8 +179,8 @@ struct OrderMirrorTests {
             secondaryOrders: .failure(.failed(diagnosticCode: "SQLITE_CORRUPT")),
             expected: .different(
                 ReturnedContentDifference(
-                    primaryCode: "succeeded",
-                    secondaryCode: "SQLITE_CORRUPT",
+                    legacyCode: "succeeded",
+                    sharedCode: "SQLITE_CORRUPT",
                     fieldNames: []
                 )
             )
@@ -195,7 +205,7 @@ struct OrderMirrorTests {
                 }
             }
             let mirror = OrderMirror(
-                pair: MirroredPair(primary: primary, secondary: secondary, mirroring: mirroring)
+                pair: MirroredPair(legacy: primary, shared: secondary, mirroring: mirroring)
             )
             let probe = try #require(mirror.readProbes.first)
 

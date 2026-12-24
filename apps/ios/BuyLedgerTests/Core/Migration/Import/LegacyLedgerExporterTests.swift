@@ -142,7 +142,8 @@ struct LegacyLedgerExporterTests {
                     )
                     importedCounts.continuation.finish()
                     return .same
-                }
+                },
+                onUnknownOutcome: {}
             )
         }
         let database = LegacyDatabaseSpy(makeDatabase(container)) {

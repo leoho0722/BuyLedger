@@ -42,9 +42,12 @@ extension SharedLedgerTestSupport {
 
     /// 準備好已經開始重做寫入的協調者後執行測試，共用資料庫沒有開啟
     ///
-    /// - Parameter body: 使用協調者的測試，另外收到每一次重做的紀錄
+    /// - Parameters:
+    ///   - direction: 雙寫的方向
+    ///   - body: 使用協調者的測試，另外收到每一次重做的紀錄
     /// - Throws: 建立或刪除暫存目錄、或 `body` 失敗時丟出錯誤
     static func withMirroring(
+        direction: MirrorDirection = .beforeSwitch,
         _ body: (LedgerMirroring, MirroredWriteLog) async throws -> Void
     ) async throws {
         let directory = try TemporaryLedgerDirectory()
@@ -62,6 +65,7 @@ extension SharedLedgerTestSupport {
                 log.append(MirroredWriteLog.Entry(operationName: operationName, outcome: outcome))
             }
         )
+        await mirroring.coordinator.use(direction.primaryStore)
         // 沒有序號檔時當成兩邊可能不同，要先結清才會開始重做
         let snapshot = await mirroring.coordinator.takeSnapshot {}
         await mirroring.coordinator.resume(settlingThrough: snapshot.baseline)

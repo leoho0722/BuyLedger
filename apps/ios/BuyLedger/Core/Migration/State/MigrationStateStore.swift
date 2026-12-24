@@ -510,7 +510,7 @@ private extension MigrationStateStore {
     ///   - original: 原本的檔案內容，沒有時為 `nil`
     ///   - contents: 記憶體的副本，寫檔失敗時維持原狀
     /// - Throws: 寫檔失敗時丟 `.writeFailed` 或 `.outcomeUnknown`
-    func save(
+    private func save(
         _ state: MigrationState,
         updating original: Data?,
         in contents: inout Contents
