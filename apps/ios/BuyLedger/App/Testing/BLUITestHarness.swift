@@ -62,6 +62,10 @@ extension BLUITestHarness {
                 resetPersistedState()
                 removePersistentStore(at: storeURL)
             }
+            if !hasExistingStore {
+                // 資料庫重新建立時，不可以沿用上一個資料庫切換過的共用資料庫
+                removeMigrationFiles(at: configuration.migrationFileLocations)
+            }
 
             do {
                 container = try PersistenceContainer.makePersistentForTesting(storeURL: storeURL)
@@ -133,6 +137,29 @@ extension BLUITestHarness {
         setAnimationsEnabled(false)
     }
 
+    /// 決定這次啟動要以哪一個資料庫為主，非 UI 測試模式原樣返回
+    ///
+    /// - Parameters:
+    ///   - buildPrimaryStore: 這個版本要以哪一個資料庫為主
+    ///   - configuration: UI 測試啟動設定
+    /// - Returns: 這次啟動要以哪一個資料庫為主
+    static func primaryStore(
+        ofBuild buildPrimaryStore: MigrationPrimaryStore,
+        configuration: BLUITestConfiguration = .current
+    ) -> MigrationPrimaryStore {
+        guard configuration.isEnabled else {
+            return buildPrimaryStore
+        }
+
+        switch configuration.migration {
+        case .switched:
+            return buildPrimaryStore
+
+        case .notSwitched, .disabled:
+            return .swiftData
+        }
+    }
+
     /// 依啟動參數決定資料遷移要不要匯入與比對，非 UI 測試模式原樣返回
     ///
     /// - Parameters:
@@ -161,7 +188,7 @@ extension BLUITestHarness {
                 }
             }
 
-        case .completed:
+        case .switched, .notSwitched:
             policyService.prepare = {
                 gatesAfterMigration(of: service)
             }

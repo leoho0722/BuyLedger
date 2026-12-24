@@ -41,7 +41,7 @@ struct BLUITestConfigurationTests {
         #expect(configuration.shouldFailCampaignWrites == false)
     }
 
-    // spectra-scenario: ui-test-launch-harness / A default UI test launch does not import
+    // spectra-scenario: ui-test-launch-harness / A launch without migration does not import
     /// 驗證兩種資料庫的遷移檔案都不在正式位置，而且彼此不同
     @Test
     func migrationFileLocations_各資料庫模式_不使用正式位置() {
@@ -111,7 +111,7 @@ struct BLUITestConfigurationTests {
         #expect(configuration.biometricScenario == .success)
         #expect(configuration.persistenceMode == .inMemory)
         #expect(configuration.shouldResetPersistentStore == false)
-        #expect(configuration.migration == .disabled)
+        #expect(configuration.migration == .switched)
         #expect(configuration.shouldKeepViewAnimations == false)
     }
 
@@ -163,7 +163,7 @@ struct BLUITestConfigurationTests {
             "-BLUITestMonthlyGoal",
             "80000",
             "-BLUITestMigration",
-            "completed",
+            "notSwitched",
             "-BLUITestKeepViewAnimations",
         ]
         let expectedReferenceDate = Date(timeIntervalSince1970: 1_768_465_800)
@@ -181,11 +181,11 @@ struct BLUITestConfigurationTests {
         #expect(configuration.shouldFailLookupWrites)
         #expect(configuration.defaultCurrencyCode == "JPY")
         #expect(configuration.monthlyProfitGoalTWD == 80_000)
-        #expect(configuration.migration == .completed)
+        #expect(configuration.migration == .notSwitched)
         #expect(configuration.shouldKeepViewAnimations)
     }
 
-    /// 驗證只有重新啟動並要求完成匯入時，才沿用上一次啟動留下的遷移檔案
+    /// 驗證只有沒有要求重設也沒有關閉遷移的重新啟動，才沿用上一次啟動留下的遷移檔案
     ///
     /// - Parameters:
     ///   - arguments: App 啟動參數
@@ -193,24 +193,31 @@ struct BLUITestConfigurationTests {
     @Test(
         arguments: [
             (["-BLUITest"], true),
-            (["-BLUITest", "-BLUITestPersistence", "persistent"], true),
+            (["-BLUITest", "-BLUITestPersistence", "persistent"], false),
             (
                 [
                     "-BLUITest", "-BLUITestPersistence", "persistent",
-                    "-BLUITestMigration", "completed", "-BLUITestResetPersistentStore",
+                    "-BLUITestResetPersistentStore",
                 ],
                 true
             ),
             (
                 [
                     "-BLUITest", "-BLUITestPersistence", "persistent",
-                    "-BLUITestMigration", "completed",
+                    "-BLUITestMigration", "notSwitched",
                 ],
                 false
             ),
+            (
+                [
+                    "-BLUITest", "-BLUITestPersistence", "persistent",
+                    "-BLUITestMigration", "disabled",
+                ],
+                true
+            ),
         ] as [([String], Bool)]
     )
-    func shouldRemoveMigrationFiles_各種啟動_只在要求完成匯入時沿用(
+    func shouldRemoveMigrationFiles_各種啟動_只在沒有重設或關閉時沿用(
         arguments: [String],
         isRemoved: Bool
     ) {

@@ -16,7 +16,7 @@ import UIKit
 
 extension DependencyValues {
 
-    /// 依 UI 測試設定覆寫資料庫、時間與外部服務；讀寫資料庫的三個 Service 等遷移組好之後再覆寫
+    /// 依 UI 測試設定覆寫資料庫、時間與外部服務；讀寫資料庫的 Service 等遷移組好之後再覆寫
     ///
     /// - Parameters:
     ///   - configuration: 由啟動參數解析出的 UI 測試設定
@@ -41,11 +41,9 @@ extension DependencyValues {
         self.timeZone = utc
         self.uuid = .incrementing
 
-        let database = BuyLedgerDatabase(modelContainer: container, storeLocation: storeLocation)
-        self.buyLedgerDatabase = database
-        self.currencyMetadataService = makeCurrencyMetadataService(
-            configuration,
-            database: database
+        self.buyLedgerDatabase = BuyLedgerDatabase(
+            modelContainer: container,
+            storeLocation: storeLocation
         )
 
         self.photoService = makePhotoService()
@@ -109,13 +107,14 @@ extension DependencyValues {
         applySettingsServiceOverride(configuration)
     }
 
-    /// 以正式的組合建立訂單、開團與主檔的 Service，並依設定包裝讀寫失敗
+    /// 以正式的組合建立訂單、開團、主檔與幣別的 Service，並依設定包裝讀寫失敗
     ///
     /// - Parameter configuration: UI 測試設定
     mutating func applyUITestLedgerServices(_ configuration: BLUITestConfiguration) {
         self.orderService = applyFailures(to: .liveValue, configuration)
         self.campaignService = applyFailures(to: .liveValue, configuration)
         self.lookupService = applyFailures(to: .liveValue, configuration)
+        self.currencyMetadataService = makeCurrencyMetadataService(configuration)
     }
 }
 

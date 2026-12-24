@@ -31,7 +31,27 @@ extension DataMigrationStatusScreen {
         valueText(of: BLAccessibilityID.MigrationStatus.completionTimeRow)
     }
 
-    /// 影子期寫入次數的文字；列不存在或值不是字串時為 `nil`
+    /// 使用中的資料庫的文字；列不存在或值不是字串時為 `nil`
+    var primaryStoreText: String? {
+        valueText(of: BLAccessibilityID.MigrationStatus.primaryStoreRow)
+    }
+
+    /// 改用共用資料庫的時間的文字；列不存在或值不是字串時為 `nil`
+    var switchTimeText: String? {
+        valueText(of: BLAccessibilityID.MigrationStatus.switchTimeRow)
+    }
+
+    /// 寫回原本資料庫的狀況的文字；列不存在或值不是字串時為 `nil`
+    var writeBackText: String? {
+        valueText(of: BLAccessibilityID.MigrationStatus.writeBackRow)
+    }
+
+    /// 能不能換回前一個版本的文字；列不存在或值不是字串時為 `nil`
+    var rollbackText: String? {
+        valueText(of: BLAccessibilityID.MigrationStatus.rollbackRow)
+    }
+
+    /// 每次儲存寫入另一個資料庫的次數的文字；列不存在或值不是字串時為 `nil`
     var writeCountText: String? {
         valueText(of: BLAccessibilityID.MigrationStatus.writeCountRow)
     }

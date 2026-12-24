@@ -98,8 +98,12 @@ extension AppLaunchConfigurator {
         @Dependency(\.date) var date
         @Dependency(\.uuid) var uuid
         @Dependency(\.telemetryService) var telemetryService
+        var buildPrimaryStore = PrimaryLedgerStore.current
+#if DEBUG
+        buildPrimaryStore = BLUITestHarness.primaryStore(ofBuild: buildPrimaryStore)
+#endif
         let assembly = MigrationAssembly(
-            buildPrimaryStore: PrimaryLedgerStore.current,
+            buildPrimaryStore: buildPrimaryStore,
             environment: appSharedEnvironment(),
             locations: migrationFileLocations,
             database: database,
