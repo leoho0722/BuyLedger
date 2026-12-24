@@ -227,3 +227,18 @@
 - `sharedFindingCodes()` 在 `SharedBridge/` 補上測試，並固定七個代碼的寫法：代碼保存在資料庫，改名後舊的紀錄會找不到說明。
 
 驗證：新增與受影響的類別 0 失敗；另外一次注入六個錯誤 (刪除收到不同的編號、取代照片改成一般存檔、不刪暫存檔、數量夾到上限、比較前先排序、兩種運費對調)，對應的測試都失敗，還原後通過。
+
+### I4 主檔的組合與接上正式程式 (3.3)
+
+決策來源：主對話。
+
+- 主檔的 adapter 分三個檔案：`SharedLookupAdapter` (呼叫共用資料庫)、`SharedLookupConverter` (轉換型別) 與 `SharedLookupRejection` (拒絕原因轉成 App 的錯誤)。主檔操作的拒絕原因最多，放在同一個檔案會超過其他 adapter 的兩倍。
+- 目錄讀取有 `failedKinds` (哪幾種主檔讀取失敗)，兩邊當成一個欄位比較。只比成功的內容時，一邊讀取失敗、另一邊成功會看不出來。
+- `MigrationAssembly.makeRuntime()` 一次建立遷移服務與 `LedgerMirroring`，兩者共用同一個寫入協調者與狀態檔，以 `MigrationRuntime` 交出。替代做法是各自建立再互相傳入，會多出第二個能建立協調者的地方。
+- App 記錄的問題代碼集中在 `MigrationFindingCode`。代碼保存在資料庫，改名後舊紀錄會找不到說明，所以寫進 `.claude/rules/ios-data-migration.md`，並以測試確認每個代碼在狀態頁都有說明。
+- 寫入結果不同時，紀錄的 `detail` 寫操作名稱、兩邊的結果代碼與不同的欄位名稱，不寫內容。
+- UI 測試的 harness 分兩段：資料庫、時間與外部服務先替換，組好遷移後才以正式的 `liveValue` 建立三個 Service，失敗情境包在最外面。這樣 UI 測試走的是和正式版相同的組合，失敗情境也不會被記成兩邊不同。
+- 新增 `MirroredRepositoryScenarioTests`：`repository-scenarios` 的每個情境先匯入再經三個鏡像執行，每個操作與讀取探針都要相同，最後兩邊的 checksum 也要相同。兩個情境因為資料裡有同名開團而排除，匯入的掃描本來就會擋下這種資料；這兩個情境的 repository 行為仍由原本的情境測試檢查。
+- 守門調整兩處：Swift 呼叫的檢查擴大到所有 `BuyLedgerShared*` 模組；三個 `<Feature>Mirror` 與 `.swiftData(database:)` 限制在 Service 主檔與鏡像內使用。原本的意圖不變。
+
+驗證：186 個受影響的類別 (含全部 `Guards` 與 snapshot) 共 1,110 項 0 失敗，沒有更新參考圖。注入六個錯誤時有一個沒被抓到 (刪除主檔一律刪商品類別)，原因是測試本身就刪商品類別；改成刪訂單來源後抓得到，還原後通過。在模擬器上新增一筆商品類別，共用資料庫同時多一筆，寫入次數加 1，沒有問題紀錄。iPhone 17 模擬器跑五個會用到失敗情境或遷移狀態的 UI 測試類別，36 項 0 失敗。

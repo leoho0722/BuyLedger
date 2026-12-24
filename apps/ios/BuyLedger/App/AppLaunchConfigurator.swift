@@ -99,7 +99,7 @@ extension AppLaunchConfigurator {
 #endif
     }
 
-    /// 建立資料遷移的服務並注入；要在建立共用容器與準備 UI 測試之後呼叫
+    /// 建立資料遷移的服務與重做寫入的方式並注入；要在建立共用容器與準備 UI 測試之後呼叫
     @MainActor
     static func prepareMigrationService() {
         @Dependency(\.buyLedgerDatabase) var database
@@ -116,13 +116,18 @@ extension AppLaunchConfigurator {
             makeUUID: { uuid() },
             recordSummary: telemetryService.recordMigrationImport
         )
-        var service = assembly.makeService()
+        let runtime = assembly.makeRuntime()
+        var service = runtime.service
 #if DEBUG
         service = BLUITestHarness.applyMigrationPolicy(to: service)
 #endif
         prepareDependencies {
+            $0.ledgerMirroring = runtime.mirroring
             $0.migrationService = service
         }
+#if DEBUG
+        BLUITestHarness.prepareLedgerServicesIfNeeded()
+#endif
     }
 
     /// 初始化 Firebase 並強制開啟遙測，不讀取任何使用者偏好；資料庫開不起來時另外回報給崩潰診斷

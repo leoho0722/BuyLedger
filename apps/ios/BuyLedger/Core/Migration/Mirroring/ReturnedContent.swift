@@ -16,7 +16,7 @@ struct ReturnedContent: Sendable {
     let resultCode: String
 
     /// 依固定順序的欄位；名稱會寫進問題紀錄，內容不會
-    private let fields: [(name: String, json: String)]
+    private var fields: [(name: String, json: String)]
 
     // MARK: - Init
 
@@ -56,6 +56,18 @@ struct ReturnedContent: Sendable {
 // MARK: - Internal Method
 
 extension ReturnedContent {
+
+    /// 接上另一份內容的欄位，結果的代碼不變
+    ///
+    /// - Parameters:
+    ///   - other: 要接上的內容
+    ///   - prefix: 加在它每個欄位名稱前面的文字
+    /// - Returns: 接上之後的內容
+    func appending(_ other: Self, prefix: String = "") -> Self {
+        var content = self
+        content.fields += other.fields.map { ("\(prefix)\($0.name)", $0.json) }
+        return content
+    }
 
     /// 找出和第二個資料庫的結果哪裡不同
     ///

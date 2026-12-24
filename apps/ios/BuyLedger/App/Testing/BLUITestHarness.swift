@@ -29,7 +29,7 @@ enum BLUITestHarness {
 @MainActor
 extension BLUITestHarness {
 
-    /// 帶 UI 測試啟動參數時完成全部前置注入，否則直接返回不影響正式路徑
+    /// 帶 UI 測試啟動參數時準備資料庫、時間與外部服務，否則直接返回不影響正式路徑
     ///
     /// - Note: UI 測試模式預設關閉 UIView 動畫，帶 `-BLUITestKeepViewAnimations` 時保留
     static func prepareIfNeeded() {
@@ -99,6 +99,21 @@ extension BLUITestHarness {
                 container: container,
                 storeLocation: storeLocation
             )
+        }
+    }
+
+    /// 帶 UI 測試啟動參數時，在正式的資料庫 Service 外面套上測試要求的失敗
+    ///
+    /// - Note: 要在注入 `ledgerMirroring` 之後呼叫，正式的 Service 才會在共用資料庫重做寫入
+    static func prepareLedgerServicesIfNeeded() {
+        let configuration = BLUITestConfiguration.current
+
+        guard configuration.isEnabled else {
+            return
+        }
+
+        prepareDependencies {
+            $0.applyUITestLedgerServices(configuration)
         }
     }
 

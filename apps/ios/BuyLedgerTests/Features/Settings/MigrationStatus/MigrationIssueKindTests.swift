@@ -45,6 +45,21 @@ struct MigrationIssueKindTests {
         #expect(kind != nil)
     }
 
+    /// 驗證 App 在匯入之外記錄的每一種問題都有對應的說明
+    ///
+    /// - Parameter code: App 記錄的代碼
+    @Test(arguments: MigrationFindingCode.allCases)
+    func init_App記錄的代碼_都有說明(code: MigrationFindingCode) {
+        // Given
+        let rawValue = code.rawValue
+
+        // When
+        let kind = MigrationIssueKind(rawValue: rawValue)
+
+        // Then
+        #expect(kind != nil)
+    }
+
     /// 驗證每一種問題的說明都不相同
     @Test
     func title_全部的種類_說明各自不同() {

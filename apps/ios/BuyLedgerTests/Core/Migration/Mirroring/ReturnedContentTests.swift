@@ -128,6 +128,29 @@ struct ReturnedContentTests {
                 fieldNames: ["paymentMethod"]
             )
         ),
+        Comparison(
+            testDescription: "接上的內容不同時欄位帶前綴",
+            primary: ReturnedContent(fields: ["name": .string("甲")])
+                .appending(ReturnedContent(fields: ["name": .string("乙")]), prefix: "orders."),
+            secondary: ReturnedContent(fields: ["name": .string("甲")])
+                .appending(ReturnedContent(fields: ["name": .string("丙")]), prefix: "orders."),
+            expected: ReturnedContentDifference(
+                primaryCode: "succeeded",
+                secondaryCode: "succeeded",
+                fieldNames: ["orders.name"]
+            )
+        ),
+        Comparison(
+            testDescription: "接上內容後保留原本的結果代碼",
+            primary: ReturnedContent(resultCode: "unchanged")
+                .appending(ReturnedContent(fields: ["name": .string("甲")])),
+            secondary: ReturnedContent(fields: ["name": .string("甲")]),
+            expected: ReturnedContentDifference(
+                primaryCode: "unchanged",
+                secondaryCode: "succeeded",
+                fieldNames: []
+            )
+        ),
     ])
     func difference_各種兩邊的內容_指出不同的地方(comparison: Comparison) {
         // When

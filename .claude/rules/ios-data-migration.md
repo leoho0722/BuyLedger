@@ -5,6 +5,8 @@ paths:
   - "apps/ios/BuyLedger/App/Migration/**"
   - "apps/ios/BuyLedger/App/AppLaunchConfigurator.swift"
   - "apps/ios/BuyLedger/Features/Settings/Presentation/MigrationStatus/**"
+  - "apps/ios/BuyLedger/Features/*/Data/*Mirror.swift"
+  - "apps/ios/BuyLedger/Features/*/Data/*Service.swift"
   - "apps/ios/BuyLedgerTests/Core/Migration/**"
 ---
 
@@ -18,4 +20,5 @@ paths:
 - **計算被中斷的匯入時，在開始之前就寫進狀態檔**：匯入讓 App 終止時，之後才寫的次數不會留下，每次啟動都會重做。
 - **測試專用的分支不寫在正式路徑**：略過冷備份只能用 `LegacyStoreSource.inMemory`，它只存在於 Debug build。
 - **遷移的遠端紀錄只送 `MigrationImportSummary` 的欄位**，不加入名稱、備註、金額、訂單編號與檔案路徑：遙測會離開裝置。
-- **新增問題代碼時同步加進 `MigrationIssueKind` 與 `MigrationIssueKindTests` 的清單**：清單是手寫的，只加在 Kotlin 端時沒有測試會失敗，狀態頁只會顯示「其他問題」。
+- **App 記錄的問題代碼一律加進 `MigrationFindingCode`，不直接寫字串，也不改名**：狀態頁的說明由 `MigrationIssueKindTests` 逐一檢查這份清單，寫在別處的代碼沒有測試會失敗，狀態頁只會顯示「其他問題」；代碼保存在共用資料庫，改名後舊的紀錄找不到說明。
+- **訂單、開團與主檔的寫入都經由 `liveValue` 的鏡像，`.swiftData(database:)` 只能出現在 Service 主檔與 `<Feature>Mirror`** (`MigrationOwnershipScanTests` 守門)：直接使用只寫 SwiftData 的版本，那筆寫入不會在共用資料庫重做，下次比對就會重建共用資料庫。

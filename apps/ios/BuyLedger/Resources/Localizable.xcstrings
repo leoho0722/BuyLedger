@@ -9176,6 +9176,38 @@
           }
         }
       }
+    },
+    "settings.migration.label.shadowResultMismatch" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A save had different results in the two databases"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "同一次儲存在兩個資料庫的結果不同"
+          }
+        }
+      }
+    },
+    "settings.migration.label.shadowResultUnknown" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A save may be missing from the shared database"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "共用資料庫可能少了一次儲存"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

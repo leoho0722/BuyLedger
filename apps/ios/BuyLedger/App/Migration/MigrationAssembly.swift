@@ -50,23 +50,30 @@ struct MigrationAssembly {
 
 extension MigrationAssembly {
 
-    /// 建立遷移服務與它使用的引擎
+    /// 建立遷移服務、它使用的引擎，以及重做寫入的方式
     ///
-    /// - Returns: 遷移服務
-    func makeService() -> MigrationService {
+    /// - Returns: 一次啟動使用的遷移物件
+    func makeRuntime() -> MigrationRuntime {
         let operations = makeOperations()
         let engine = MigrationEngine(mode: .notImported) { request, updateMode in
             await operations.perform(request, updateMode: updateMode)
         }
         let reporter = MigrationReporter(database: database, ledger: operations.ledger)
-        return MigrationService(
-            prepare: {
-                engine.send(.prepareLedger)
-                await engine.waitUntilIdle()
-            },
-            send: { engine.send($0) },
-            modes: { engine.modes() },
-            report: { await reporter.makeReport() }
+        return MigrationRuntime(
+            service: MigrationService(
+                prepare: {
+                    engine.send(.prepareLedger)
+                    await engine.waitUntilIdle()
+                },
+                send: { engine.send($0) },
+                modes: { engine.modes() },
+                report: { await reporter.makeReport() }
+            ),
+            mirroring: LedgerMirroring(
+                coordinator: operations.coordinator,
+                environment: operations.ledger.environment,
+                recordWrite: operations.ledger.recordWrite
+            )
         )
     }
 

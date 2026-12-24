@@ -32,4 +32,13 @@ extension LegacyPaymentMethod {
         isCardless = record.isCardless
         isBankTransfer = record.isBankTransfer
     }
+
+    /// 由 App 使用的付款方式轉換，內容和存成紀錄後再讀出相同
+    ///
+    /// - Parameter method: 付款方式
+    init(_ method: PaymentMethodInfo) {
+        name = method.name
+        isCardless = method.isCardless
+        isBankTransfer = method.isBankTransfer
+    }
 }

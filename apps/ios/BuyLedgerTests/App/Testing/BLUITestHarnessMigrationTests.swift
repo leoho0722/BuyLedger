@@ -72,7 +72,7 @@ struct BLUITestHarnessMigrationTests {
             arguments: ["-BLUITest", "-BLUITestMigration", "completed"]
         )
         let service = BLUITestHarness.applyMigrationPolicy(
-            to: assembly.makeService(),
+            to: assembly.makeRuntime().service,
             configuration: configuration
         )
 

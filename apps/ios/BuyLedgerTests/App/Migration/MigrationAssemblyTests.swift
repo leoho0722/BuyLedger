@@ -19,13 +19,13 @@ struct MigrationAssemblyTests {
     ///
     /// - Throws: 建立裝置、關閉共用資料庫或刪除目錄失敗時丟出錯誤
     @Test(.timeLimit(.minutes(1)))
-    func makeService_準備後要求匯入_依序發布模式並提供筆數() async throws {
+    func makeRuntime_準備後要求匯入_依序發布模式並提供筆數() async throws {
         // Given
         let device = try MigrationTestDevice(
             inserting: [CategoryRecord(name: "Snacks"), MigrationTestDevice.makeOrderRecord()]
         )
         let assembly = device.makeAssembly()
-        let service = assembly.makeService()
+        let service = assembly.makeRuntime().service
         await service.prepare()
         let reportBeforeImport = await service.report()
 
@@ -67,7 +67,7 @@ struct MigrationAssemblyTests {
     /// - Throws: 建立裝置、關閉共用資料庫或刪除目錄失敗時丟出錯誤
     @MainActor
     @Test(.timeLimit(.minutes(1)))
-    func makeService_從主執行緒要求匯入_在背景讀取() async throws {
+    func makeRuntime_從主執行緒要求匯入_在背景讀取() async throws {
         // Given
         let device = try MigrationTestDevice(inserting: [MigrationTestDevice.makeOrderRecord()])
         let isMainThread = LockIsolated<Bool?>(nil)
@@ -75,7 +75,7 @@ struct MigrationAssemblyTests {
             isMainThread.setValue(pthread_main_np() != 0)
         }
         let assembly = device.makeAssembly(database: database)
-        let service = assembly.makeService()
+        let service = assembly.makeRuntime().service
         await service.prepare()
 
         // When

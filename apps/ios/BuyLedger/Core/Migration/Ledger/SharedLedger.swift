@@ -96,16 +96,45 @@ extension SharedLedger {
 
     /// 記錄一筆「狀態檔遺失」的問題
     func recordMissingStateFile() async {
-        let finding = SharedMigration.MigrationFinding(
-            code: "migrationStateMissing",
-            entity: "",
-            reference: "",
-            detail: ""
-        )
         do {
-            _ = try await environment.object.migrationLedger().addIssues(findings: [finding])
+            _ = try await environment.object.migrationLedger()
+                .addIssues(findings: [finding(.migrationStateMissing)])
         } catch {
             logFailure(of: "記錄狀態檔遺失", error)
+        }
+    }
+
+    /// 記錄一次在共用資料庫重做的寫入，結果不同或不明時連同問題一起記錄
+    ///
+    /// - Parameters:
+    ///   - operationName: 操作名稱
+    ///   - outcome: 重做的結果
+    func recordWrite(_ operationName: String, _ outcome: MirroredWriteOutcome) async {
+        var issue: SharedMigration.MigrationFinding?
+        switch outcome {
+        case .same:
+            break
+
+        case .different(let difference):
+            issue = finding(
+                .shadowResultMismatch,
+                detail: "\(operationName) source=\(difference.primaryCode) "
+                    + "shared=\(difference.secondaryCode) "
+                    + "fields=\(difference.fieldNames.joined(separator: ","))"
+            )
+
+        case .unknown:
+            issue = finding(.shadowResultUnknown, detail: operationName)
+        }
+
+        do {
+            let isRecorded = try await environment.object.shadowJournal()
+                .recordWrite(finding: issue)
+            if !isRecorded {
+                AppLogger.persistence.error("重做的寫入沒有記錄")
+            }
+        } catch {
+            logFailure(of: "記錄重做的寫入", error)
         }
     }
 
@@ -138,6 +167,24 @@ extension SharedLedger {
 // MARK: - Private Method
 
 private extension SharedLedger {
+
+    /// 建立一筆和特定紀錄無關的問題
+    ///
+    /// - Parameters:
+    ///   - code: 問題的代碼
+    ///   - detail: 不含使用者內容的說明
+    /// - Returns: 交給共用模組記錄的問題
+    func finding(
+        _ code: MigrationFindingCode,
+        detail: String = ""
+    ) -> SharedMigration.MigrationFinding {
+        SharedMigration.MigrationFinding(
+            code: code.rawValue,
+            entity: "",
+            reference: "",
+            detail: detail
+        )
+    }
 
     /// 記下共用模組沒有以結果回報的錯誤
     ///

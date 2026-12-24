@@ -25,8 +25,12 @@ struct MigrationOwnershipScanTests {
             expression: "LedgerWriteCoordinator",
             path: "App/Migration/MigrationAssembly.swift"
         ),
-        Owner(expression: "makeService", path: "App/AppLaunchConfigurator.swift"),
+        Owner(expression: "makeRuntime", path: "App/AppLaunchConfigurator.swift"),
+        Owner(expression: "prepareMigrationService", path: "App/BuyLedgerApp.swift"),
         Owner(expression: "makeOperations", path: "App/Migration/MigrationAssembly.swift"),
+        Owner(expression: "OrderMirror", path: "Features/Orders/Data/OrderService.swift"),
+        Owner(expression: "CampaignMirror", path: "Features/Campaigns/Data/CampaignService.swift"),
+        Owner(expression: "LookupMirror", path: "Features/Lookups/Data/LookupService.swift"),
     ]
 
     /// 驗證 App 的正式原始碼只在組裝的位置建立一次遷移的元件
@@ -44,6 +48,31 @@ struct MigrationOwnershipScanTests {
 
         // Then
         #expect(paths == [owner.path])
+    }
+
+    /// 驗證只有 Service 自己與它的鏡像建立只寫 SwiftData 的版本，其他地方的寫入都會在共用資料庫重做
+    ///
+    /// - Throws: 目錄或原始檔讀取失敗時丟出錯誤
+    @Test
+    func swiftDataServices_App原始碼_只在Service與鏡像建立() throws {
+        // Given
+        let root = TestPaths.iosRoot.appending(path: "BuyLedger")
+        let sources = try SwiftSourceFiles.strippedSources(under: root)
+
+        // When
+        let paths = sources.filter { $0.value.contains(/\.swiftData\s*\(/) }.keys.sorted()
+
+        // Then
+        #expect(
+            paths == [
+                "Features/Campaigns/Data/CampaignMirror.swift",
+                "Features/Campaigns/Data/CampaignService.swift",
+                "Features/Lookups/Data/LookupMirror.swift",
+                "Features/Lookups/Data/LookupService.swift",
+                "Features/Orders/Data/OrderMirror.swift",
+                "Features/Orders/Data/OrderService.swift",
+            ]
+        )
     }
 
     /// 驗證同一個檔案呼叫兩次會列出兩次，名稱相近、宣告與只提到型別的寫法不算

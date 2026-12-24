@@ -66,6 +66,12 @@ enum MigrationIssueKind: String, CaseIterable, Sendable {
 
     /// 狀態檔不見了，由共用資料庫的紀錄重建
     case migrationStateMissing
+
+    /// 同一次寫入在兩個資料庫的結果不同
+    case shadowResultMismatch
+
+    /// 不知道共用資料庫有沒有寫入
+    case shadowResultUnknown
 }
 
 // MARK: - Computed Properties
@@ -131,6 +137,12 @@ extension MigrationIssueKind {
 
         case .migrationStateMissing:
             "settings.migration.label.migrationStateMissing"
+
+        case .shadowResultMismatch:
+            "settings.migration.label.shadowResultMismatch"
+
+        case .shadowResultUnknown:
+            "settings.migration.label.shadowResultUnknown"
         }
     }
 }

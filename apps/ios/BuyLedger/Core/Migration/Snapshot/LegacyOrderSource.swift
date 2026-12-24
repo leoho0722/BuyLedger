@@ -32,4 +32,21 @@ extension LegacyOrderSource {
         fees = record.fees
         acceptedPaymentMethods = record.acceptedPaymentMethods
     }
+
+    /// 由 App 使用的訂單來源轉換，內容和存成紀錄後再讀出相同
+    ///
+    /// - Parameter source: 訂單來源
+    init(_ source: OrderSourceInfo) {
+        let persistedFees = { (fees: [FeeItemValue]) in
+            fees.map { PersistedFeeItemValue(feeItemName: $0.feeItemName, value: $0.value) }
+        }
+        name = source.name
+        fees = persistedFees(source.fees)
+        acceptedPaymentMethods = source.acceptedPaymentMethods.map { method in
+            PersistedAcceptedPaymentMethod(
+                paymentMethodName: method.paymentMethodName,
+                fees: persistedFees(method.fees)
+            )
+        }
+    }
 }

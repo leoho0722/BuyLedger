@@ -16,24 +16,29 @@ struct RepositoryScenarioRunner {
     // MARK: - Properties
 
     /// 訂單的讀寫
-    private let orderService: OrderService
+    let orderService: OrderService
 
     /// 開團的讀寫
-    private let campaignService: CampaignService
+    let campaignService: CampaignService
 
     /// 主檔的讀寫
-    private let lookupService: LookupService
+    let lookupService: LookupService
+}
 
-    // MARK: - Init
+// MARK: - Init
 
-    /// 建立讀寫同一個資料庫的三個 Service
+extension RepositoryScenarioRunner {
+
+    /// 建立只讀寫同一個 SwiftData 資料庫的三個 Service；寫在 extension 才能保留合成的 memberwise init
     ///
     /// - Parameter container: 要讀寫的資料庫
     init(container: ModelContainer) {
         let database = BuyLedgerDatabase(modelContainer: container, storeLocation: .inMemory)
-        orderService = OrderServiceTestSupport.makeService(database: database)
-        campaignService = CampaignServiceTestSupport.makeService(database: database)
-        lookupService = LookupServiceTestSupport.makeService(database: database)
+        self.init(
+            orderService: OrderServiceTestSupport.makeService(database: database),
+            campaignService: CampaignServiceTestSupport.makeService(database: database),
+            lookupService: LookupServiceTestSupport.makeService(database: database)
+        )
     }
 }
 

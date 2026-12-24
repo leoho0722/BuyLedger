@@ -245,14 +245,14 @@ struct MigrationStatusFeatureTests {
         )
         for _ in 1...3 {
             let assembly = device.makeAssembly()
-            let service = assembly.makeService()
+            let service = assembly.makeRuntime().service
             await service.prepare()
             service.send(.importLegacyStore)
             await service.prepare()
             try await assembly.environment.close()
         }
         let assembly = device.makeAssembly()
-        let service = assembly.makeService()
+        let service = assembly.makeRuntime().service
         await service.prepare()
         let failuresBeforeRecheck = await service.report().ledger.status?.consecutiveImportFailures
         let store = makeStore(service: service)
@@ -279,7 +279,7 @@ struct MigrationStatusFeatureTests {
         // Given
         let device = try MigrationTestDevice(inserting: [MigrationTestDevice.makeOrderRecord()])
         let assembly = device.makeAssembly()
-        let service = assembly.makeService()
+        let service = assembly.makeRuntime().service
         await service.prepare()
         let store = makeStore(service: service)
 
