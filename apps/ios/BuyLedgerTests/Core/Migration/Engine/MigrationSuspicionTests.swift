@@ -129,34 +129,6 @@ struct MigrationSuspicionTests {
         try device.remove()
     }
 
-    /// 驗證 SwiftData 寫入失敗不算疑點，下次啟動直接開始重做，不因此比對
-    ///
-    /// - Throws: 建立裝置、讀取共用資料庫或刪除目錄失敗時丟出錯誤
-    @Test
-    func perform_SwiftData寫入失敗後終止_啟動時不比對() async throws {
-        // Given
-        let device = try MigrationTestDevice(inserting: [MigrationTestDevice.makeOrderRecord()])
-        let firstLaunch = await device.launchAfterImport()
-        await #expect(throws: PersistenceError.self) {
-            try await firstLaunch.operations.coordinator.writeLegacyOnly {
-                () async throws(PersistenceError) in
-                throw .saveFailed(underlying: TestErrors.makeUnderlyingError(message: "失敗"))
-            }
-        }
-        await firstLaunch.operations.coordinator.waitUntilIdle()
-        try await firstLaunch.terminate()
-
-        // When
-        let launch = await device.launch(device.makeAssembly())
-
-        // Then
-        #expect(launch.modes == [.notImported, .imported])
-        #expect(launch.operations.coordinator.permission == .shadow)
-        #expect(try await launch.sharedStatus().shadow.checkCount == 0)
-        try await launch.terminate()
-        try device.remove()
-    }
-
     /// 驗證已經匯入但沒有序號檔時 (從還沒有雙寫的版本更新)，啟動時比對，共用資料庫過時才重建
     ///
     /// - Parameter isOutdated: 更新之前是否又存過訂單
@@ -221,15 +193,16 @@ struct MigrationSuspicionTests {
 
 private extension MigrationSuspicionTests {
 
-    /// 匯入並比對過一次，再新增一筆訂單後終止；以 SwiftData 為主時不寫共用資料庫
+    /// 匯入並比對過一次，再以只寫 SwiftData 的版本新增一筆訂單後終止
     ///
     /// - Parameter device: 還沒匯入的裝置
     /// - Throws: 寫入 SwiftData 或關閉共用資料庫失敗時丟出錯誤
     func saveOnlyToSwiftData(on device: MigrationTestDevice) async throws {
         let launch = await device.launchAfterImport()
         _ = await launch.perform(.compareStoresDaily)
-        try await launch.makeOrderService(for: device.makeDatabase())
-            .createOrder(.fixture(id: "A0002"))
+        try await launch.saveToLegacyStore(device.makeDatabase()) { orders in
+            try await orders.createOrder(.fixture(id: "A0002"))
+        }
         #expect(launch.operations.coordinator.suspicion == .lostWrites)
         #expect(try await launch.sharedStatus().recordCounts[.order] == 1)
         try await launch.terminate()

@@ -13,7 +13,10 @@ import Testing
 
 /// `OrderListFeature` 的單元測試，以 TestStore 逐步驗證類別選擇器與根功能的同步行為
 @MainActor
-@Suite(.dependencies(TestEnvironment.fixDateEnvironment))
+@Suite(
+    .dependencies(TestEnvironment.fixDateEnvironment),
+    .dependencies(LedgerChangeClient.keepUnchanged)
+)
 struct OrderListFeatureCategoryPickerRootTests {
 
     /// 驗證根功能收到重大時間變更時，已開啟的類別選擇器改用新的日期脈絡，草稿、搜尋文字、搜尋焦點與展開狀態都保留
@@ -116,7 +119,11 @@ struct OrderListFeatureCategoryPickerRootTests {
         )
 
         // When
-        await store.send(.campaigns(.load(.campaignsResponse(.success([updated]))))) {
+        let outcome = CampaignLoadFeature.Outcome(
+            campaigns: .success([updated]),
+            sequence: 0
+        )
+        await store.send(.campaigns(.load(.campaignsResponse(outcome)))) {
             $0.campaigns.$campaigns.withLock {
                 $0 = [updated]
             }
@@ -131,6 +138,7 @@ struct OrderListFeatureCategoryPickerRootTests {
         }
 
         // Then
+        await store.receive(\.campaigns.load.delegate.contentApplied)
         await store.finish()
         #expect(pickerCampaigns.wrappedValue == [updated])
         #expect(store.state.orders.list.destination?.categoryPicker?.campaigns == [updated])

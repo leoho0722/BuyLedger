@@ -13,6 +13,7 @@ import Testing
 
 /// `OrdersFeature` 的單元測試，以 TestStore 逐步驗證合併訂單的儲存、來源標記與照片寫入
 @MainActor
+@Suite(.dependencies(LedgerChangeClient.keepUnchanged))
 struct OrdersFeatureMergeSaveTests {
 
     // spectra-scenario: order-merge / Save commits the merge
@@ -104,6 +105,8 @@ struct OrdersFeatureMergeSaveTests {
                 primaryID: 1,
                 secondaryID: 1,
             ]
+            $0.writes.pendingMergeCount = 1
+            $0.load.refreshGate.isHoldingRefreshes = true
         }
         await store.receive(\.writes.delegate, .merged(id: expectedMergedOrder.id))
         await store.receive(\.presentation.destination.dismiss) {
@@ -112,6 +115,8 @@ struct OrdersFeatureMergeSaveTests {
         }
         await store.receive(\.writes.mergeResponse) {
             $0.writes.pendingWriteCounts = [:]
+            $0.writes.pendingMergeCount = 0
+            $0.load.refreshGate.isHoldingRefreshes = false
         }
         await store.finish()
         #expect(store.state.detail.path.isEmpty)
@@ -205,6 +210,8 @@ struct OrdersFeatureMergeSaveTests {
                 primaryID: 1,
                 secondaryID: 1,
             ]
+            $0.writes.pendingMergeCount = 1
+            $0.load.refreshGate.isHoldingRefreshes = true
         }
         await store.receive(\.writes.delegate, .merged(id: expectedMergedOrder.id))
         await store.receive(\.presentation.destination.dismiss) {
@@ -213,6 +220,8 @@ struct OrdersFeatureMergeSaveTests {
         }
         await store.receive(\.writes.mergeResponse) {
             $0.writes.pendingWriteCounts = [:]
+            $0.writes.pendingMergeCount = 0
+            $0.load.refreshGate.isHoldingRefreshes = false
         }
         await store.finish()
         #expect(store.state.detail.path.isEmpty)

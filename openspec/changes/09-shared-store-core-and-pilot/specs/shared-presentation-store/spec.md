@@ -130,7 +130,7 @@ After a fault, the screen SHALL stay usable. A send or close call from another t
 
 ### Requirement: Store outputs are kept until they are taken
 
-An output that a shared store emits for its parent SHALL be kept in order until the host takes it, and taking SHALL return each output exactly once. The store SHALL signal waiting outputs through a value that a new observer receives immediately, and several outputs of one intent MAY be signalled once. The host SHALL take the outputs that are waiting before it closes the store, and an output taken at that moment SHALL lead to the same parent action as one that was taken while the screen was shown.
+An output that a shared store emits for its parent SHALL be kept in order until the host takes it, and taking SHALL return each output exactly once. The store SHALL signal waiting outputs through a value that a new observer receives immediately, and several outputs of one intent MAY be signalled once. The host SHALL take the outputs that are waiting before it closes the store, and an output taken at that moment SHALL lead to the same parent action as one that was taken while the screen was shown. When handling one output removes the element, the outputs after it SHALL reach the parent in the same way as outputs that were still waiting.
 
 #### Scenario: An output emitted while the screen is covered
 
@@ -148,6 +148,12 @@ An output that a shared store emits for its parent SHALL be kept in order until 
 - **GIVEN** an output that the host has not taken yet
 - **WHEN** the element of the store is removed from the parent's state
 - **THEN** the parent receives the output once as one of its own actions, and the store is closed afterwards
+
+#### Scenario: The first output removes the element
+
+- **GIVEN** two waiting outputs, the first of which makes the parent remove the element
+- **WHEN** the outputs are delivered
+- **THEN** the parent receives both in that order, each exactly once, and nothing is sent to the removed element
 
 ### Requirement: Swift reaches a shared store only through a non-generic facade
 

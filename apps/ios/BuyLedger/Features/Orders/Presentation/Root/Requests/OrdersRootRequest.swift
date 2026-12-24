@@ -14,6 +14,11 @@ enum OrdersRootRequest: Equatable, Sendable {
     /// 主檔讀取完成後載入共用訂單，由載入子 Feature 去重
     case load
 
+    /// 帳本內容改變，由載入子 Feature 決定要不要重新讀取
+    ///
+    /// - Parameter sequence: 通知帶來的變更序號
+    case refresh(sequence: Int64)
+
     /// 套用開團刪除、開團改名或主檔改名後的訂單調整
     ///
     /// - Parameter request: 本機交易完成後應套用的訂單調整

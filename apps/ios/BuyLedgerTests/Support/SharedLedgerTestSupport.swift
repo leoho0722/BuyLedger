@@ -28,16 +28,29 @@ extension SharedLedgerTestSupport {
     ///   - directory: 放共用資料庫與照片的暫存目錄
     ///   - clockEpochMillis: 固定的現在時間；`nil` 時使用系統時間
     ///   - requiresWriteBack: 是否要先接上寫回掛勾才能寫入
+    ///   - reporter: 收畫面 Store 錯誤回報的物件
     /// - Returns: 有自己容器的共用物件
     static func makeEnvironment(
         in directory: TemporaryLedgerDirectory,
         clockEpochMillis: Int64? = nil,
-        requiresWriteBack: Bool = false
+        requiresWriteBack: Bool = false,
+        reporter: RecordingStoreFaultReporter = RecordingStoreFaultReporter()
     ) -> SharedEnvironment {
         makeSharedEnvironment(
             configuration: directory.configuration(clockEpochMillis: clockEpochMillis),
+            bindings: makeBindings(reporter: reporter),
             requiresWriteBack: requiresWriteBack
         )
+    }
+
+    /// 建立測試用的平台功能
+    ///
+    /// - Parameter reporter: 收畫面 Store 錯誤回報的物件
+    /// - Returns: 以 `reporter` 組成的平台功能
+    static func makeBindings(
+        reporter: RecordingStoreFaultReporter = RecordingStoreFaultReporter()
+    ) -> IosPlatformBindings {
+        IosPlatformBindings(storeFaultReporter: reporter)
     }
 
     /// 建立空的共用資料庫後執行測試，結束時關閉並刪除
@@ -83,12 +96,10 @@ extension SharedLedgerTestSupport {
     ///
     /// - Parameters:
     ///   - direction: 以哪一個資料庫為主
-    ///   - requestPhotoRepair: 收到補回照片的要求時執行的動作
     ///   - body: 使用協調者的測試，另外收到共用物件
     /// - Throws: 建立或刪除暫存目錄、或 `body` 失敗時丟出錯誤
     static func withMirroring(
         direction: MirrorDirection = .beforeSwitch,
-        requestPhotoRepair: @escaping LedgerMirroring.RequestPhotoRepair = { _ in },
         _ body: (LedgerMirroring, KotlinReference<SharedEnvironment>) async throws -> Void
     ) async throws {
         let directory = try TemporaryLedgerDirectory()
@@ -101,7 +112,7 @@ extension SharedLedgerTestSupport {
                 writer: KotlinReference(environment.object.ledgerWriter())
             ),
             requestComparison: {},
-            requestPhotoRepair: requestPhotoRepair
+            requestPhotoRepair: { _ in }
         )
         await mirroring.coordinator.use(direction.primaryStore)
         // 沒有序號檔時當成兩邊可能不同，要先結清才會開始重做

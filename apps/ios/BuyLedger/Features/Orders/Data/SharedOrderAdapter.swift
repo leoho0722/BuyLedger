@@ -26,6 +26,9 @@ struct SharedOrderAdapter: Sendable {
     /// 執行寫入的方式
     private let writeRunner: SharedWriteRunner
 
+    /// 讀不出一筆訂單的照片時，要求由另一個資料庫補回
+    private let requestPhotoRepair: LedgerMirroring.RequestPhotoRepair
+
     // MARK: - Init
 
     /// 以共用模組的物件建立
@@ -34,10 +37,12 @@ struct SharedOrderAdapter: Sendable {
     ///   - environment: 共用模組的物件
     ///   - makeUUID: 產生照片暫存檔的檔名
     ///   - writeRunner: 執行寫入的方式
+    ///   - requestPhotoRepair: 讀不出一筆訂單的照片時，要求由另一個資料庫補回
     init(
         environment: KotlinReference<SharedEnvironment>,
         makeUUID: @escaping @Sendable () -> UUID,
-        writeRunner: SharedWriteRunner
+        writeRunner: SharedWriteRunner,
+        requestPhotoRepair: @escaping LedgerMirroring.RequestPhotoRepair
     ) {
         ledger = KotlinReference(environment.object.orderLedger())
         photoStaging = SharedPhotoStaging(
@@ -45,6 +50,7 @@ struct SharedOrderAdapter: Sendable {
             makeUUID: makeUUID
         )
         self.writeRunner = writeRunner
+        self.requestPhotoRepair = requestPhotoRepair
     }
 }
 
@@ -121,7 +127,7 @@ private extension SharedOrderAdapter {
         }
     }
 
-    /// 讀取一筆訂單的照片
+    /// 讀取一筆訂單的照片；照片檔讀不出來時要求補回，使用者重試就讀得到
     ///
     /// - Parameter id: 訂單編號
     /// - Returns: 保持儲存順序的照片；訂單不存在時為空陣列
@@ -137,6 +143,10 @@ private extension SharedOrderAdapter {
             }
             throw .photoFileUnreadable
         } catch {
+            // 每日的比對只看照片大小，讀到才知道內容毀損
+            if error == .photoFileUnreadable {
+                await requestPhotoRepair(id)
+            }
             throw .fetchFailed(underlying: error)
         }
     }

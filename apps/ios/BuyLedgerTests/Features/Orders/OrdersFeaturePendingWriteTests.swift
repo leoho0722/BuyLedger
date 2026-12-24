@@ -14,7 +14,10 @@ import Testing
 
 /// `OrdersFeature` 的單元測試，驗證訂單還有寫入沒有回應時，編輯與合併等到回應之後才以最新的內容繼續
 @MainActor
-@Suite(.dependencies(TestEnvironment.fixDateEnvironment))
+@Suite(
+    .dependencies(TestEnvironment.fixDateEnvironment),
+    .dependencies(LedgerChangeClient.keepUnchanged)
+)
 struct OrdersFeaturePendingWriteTests {
 
     // MARK: - Properties
@@ -258,22 +261,20 @@ struct OrdersFeaturePendingWriteTests {
 
     // MARK: - 合併
 
-    /// 驗證合併的任一筆還有寫入沒有回應時先不計算草稿，回應之後以兩筆最新的內容計算
+    /// 驗證任何訂單還有寫入沒有回應時先不開啟合併候選，全部回應之後才以最新的內容開啟
     ///
     /// - Parameter pendingID: 還在寫入的訂單編號
     @Test(arguments: ["A0001", "A0002"])
-    func merge_任一筆還沒回應_回應之後以最新的內容計算草稿(pendingID: String) async {
+    func merge_任一筆還沒回應_回應之後以最新的內容開啟候選(pendingID: String) async throws {
         // Given
         let gate = WriteGate()
-        let clock = TestClock()
         let primary = LedgerOrder.fixture(id: "A0001", chargedAmount: 1_200)
         let secondary = LedgerOrder.fixture(id: "A0002", chargedAmount: 300)
         let latestOrders = [primary, secondary].map { order in
             order.id == pendingID
                 ? LedgerOrder.fixture(id: order.id, status: .arrived, chargedAmount: 2_000) : order
         }
-        let store = makeStore(orders: [primary, secondary], merging: primary) {
-            $0.continuousClock = clock
+        let store = makeStore(orders: [primary, secondary]) {
             $0.orderService.updateStatus = { orders, _ in
                 await gate.wait()
                 return latestOrders.filter { $0.id == orders[0].id }
@@ -282,19 +283,10 @@ struct OrdersFeaturePendingWriteTests {
         await requestStatusChange(of: pendingID, in: store)
 
         // When
-        await store.send(
-            .presentation(
-                .delegate(
-                    .mergeCandidatesCompleted(
-                        primary: primary,
-                        secondary: secondary,
-                        keptPhotos: []
-                    )
-                )
-            )
-        ) {
-            $0.pendingRequest = .merge(primary: primary, secondary: secondary, keptPhotos: [])
+        await store.send(.list(.delegate(.requested(.merge("A0001"))))) {
+            $0.pendingRequest = .merge("A0001")
         }
+        #expect(store.state.presentation.destination == nil)
         gate.open()
 
         // Then
@@ -302,24 +294,84 @@ struct OrdersFeaturePendingWriteTests {
             $0.writes.pendingWriteCounts = [:]
             $0.$orders.withLock { $0 = latestOrders }
             $0.pendingRequest = nil
-        }
-        await store.receive(\.presentation.mergeCandidateCompleted) {
-            $0.presentation.destination = nil
-            $0.presentation.queue.isFormClosing = true
-            $0.presentation.queue.isAwaitingMergeConfirmation = true
-        }
-        await store.send(.view(.formSheetDismissed)) {
-            $0.presentation.queue.isFormClosing = false
-        }
-        await clock.advance(by: .milliseconds(500))
-        await store.receive(\.presentation.delegate.mergeConfirmationDue) {
-            $0.presentation.queue.isAwaitingMergeConfirmation = false
-            $0.presentation.destination = .edit(makeMergeEdit(of: latestOrders, in: $0))
+            $0.presentation.destination = .merge(makeMerge(of: latestOrders))
         }
         await store.finish()
-        let edit = store.state.presentation.destination?.edit
-        #expect(edit?.mergeSources == latestOrders)
-        #expect(edit?.draft.chargedAmount == (pendingID == "A0001" ? 2_300 : 3_200))
+        let merge = try #require(store.state.presentation.destination?.merge)
+        #expect(merge.primary == latestOrders[0])
+    }
+
+    /// 驗證等待合併期間使用者改開刪除確認，記下的合併就放棄，回應之後不會取代它
+    @Test
+    func merge_等待期間開啟其他呈現_放棄合併() async {
+        // Given
+        let gate = WriteGate()
+        let confirmation = OrdersPresentationFeatureTestSupport.deletionConfirmation(
+            orderID: "A0001",
+            customerName: original.customer.name
+        )
+        let store = makeStore(orders: [original]) {
+            $0.orderService.updateStatus = { [updated] _, _ in
+                await gate.wait()
+                return [updated]
+            }
+        }
+        await requestStatusChange(of: original.id, in: store)
+        await store.send(.list(.delegate(.requested(.merge("A0001"))))) {
+            $0.pendingRequest = .merge("A0001")
+        }
+
+        // When
+        await store.send(.list(.delegate(.requested(.delete("A0001"))))) {
+            $0.pendingRequest = nil
+            $0.presentation.destination = .alert(confirmation)
+        }
+        gate.open()
+
+        // Then
+        await store.receive(\.writes.statusResponse) {
+            $0.writes.pendingWriteCounts = [:]
+            $0.$orders.withLock { $0 = [updated] }
+        }
+        await store.finish()
+        #expect(store.state.presentation.destination?.alert == confirmation)
+    }
+
+    // MARK: - 清單的篩選面板
+
+    /// 驗證等待期間清單開著篩選面板時，記下的編輯與合併就放棄，不會同時呈現兩張表單
+    ///
+    /// - Parameter isMerge: 等待的是合併還是編輯
+    @Test(arguments: [false, true])
+    func pendingRequest_回應到達時開著篩選面板_放棄請求(isMerge: Bool) async {
+        // Given
+        let gate = WriteGate()
+        let store = makeStore(orders: [original]) {
+            $0.orderService.updateStatus = { [updated] _, _ in
+                await gate.wait()
+                return [updated]
+            }
+        }
+        await requestStatusChange(of: original.id, in: store)
+        let request = isMerge ? OrderRequest.merge("A0001") : .edit("A0001")
+        await store.send(.list(.delegate(.requested(request)))) {
+            $0.pendingRequest = isMerge ? .merge("A0001") : .edit("A0001")
+        }
+
+        // When
+        await store.send(.list(.view(.filterSheetTapped))) {
+            $0.list.destination = .filterSheet(makeFilter(in: $0))
+        }
+        gate.open()
+
+        // Then
+        await store.receive(\.writes.statusResponse) {
+            $0.writes.pendingWriteCounts = [:]
+            $0.$orders.withLock { $0 = [updated] }
+            $0.pendingRequest = nil
+        }
+        await store.finish()
+        #expect(store.state.presentation.destination == nil)
     }
 }
 
@@ -331,12 +383,10 @@ private extension OrdersFeaturePendingWriteTests {
     ///
     /// - Parameters:
     ///   - orders: 清單上的訂單
-    ///   - primary: 開著合併候選的主訂單，`nil` 代表沒有開啟表單
     ///   - prepare: 設定寫入的替身
     /// - Returns: 日期脈絡已就緒的 store
     func makeStore(
         orders: [LedgerOrder],
-        merging primary: LedgerOrder? = nil,
         prepare: (inout DependencyValues) -> Void
     ) -> TestStoreOf<OrdersFeature> {
         var initial = OrdersFeatureTestSupport.makeState(orders: orders)
@@ -344,22 +394,6 @@ private extension OrdersFeaturePendingWriteTests {
             now: TestEnvironment.fixedNow,
             calendar: TestEnvironment.fixedCalendar()
         )
-        if let primary {
-            initial.presentation.destination = withDependencies {
-                $0.uuid = .constant(UUID(0))
-            } operation: {
-                .merge(
-                    OrderMergeFeature.State(
-                        primary: primary,
-                        orders: orders,
-                        dateContext: OrderDateContext(
-                            now: TestEnvironment.fixedNow,
-                            calendar: TestEnvironment.fixedCalendar()
-                        )
-                    )
-                )
-            }
-        }
         return TestStore(initialState: initial) {
             OrdersFeature()
         } withDependencies: {
@@ -401,31 +435,38 @@ private extension OrdersFeaturePendingWriteTests {
         )
     }
 
-    /// 建立預期開啟的合併確認表單
+    /// 建立預期開啟的合併候選
     ///
-    /// - Parameters:
-    ///   - sources: 計算草稿的來源訂單，主訂單在前
-    ///   - state: 提供表單選項的訂單分頁狀態
-    /// - Returns: 預期的表單狀態
-    func makeMergeEdit(
-        of sources: [LedgerOrder],
-        in state: OrdersFeature.State
-    ) -> OrderEditFeature.State {
-        let merged = sources[0].merged(
-            with: sources[1],
-            now: TestEnvironment.fixedNow
-        ) { _ in false }
-        return OrderEditFeature.State(
-            id: UUID(1),
-            options: state.makeEditOptions(
+    /// - Parameter orders: 開啟時的訂單，主訂單在前
+    /// - Returns: 預期的候選狀態
+    func makeMerge(of orders: [LedgerOrder]) -> OrderMergeFeature.State {
+        withDependencies {
+            $0.uuid = .constant(UUID(1))
+        } operation: {
+            OrderMergeFeature.State(
+                primary: orders[0],
+                orders: orders,
+                dateContext: OrderDateContext(
+                    now: TestEnvironment.fixedNow,
+                    calendar: TestEnvironment.fixedCalendar()
+                )
+            )
+        }
+    }
+
+    /// 建立預期開啟的篩選面板
+    ///
+    /// - Parameter state: 提供訂單與選項的訂單分頁狀態
+    /// - Returns: 預期的面板狀態
+    func makeFilter(in state: OrdersFeature.State) -> OrderFilterFeature.State {
+        OrderFilterFeature.State(
+            orders: state.list.$orders,
+            campaigns: state.list.$campaigns,
+            lookupCatalog: state.list.$lookupCatalog,
+            committedFilterSelection: state.list.committedFilterSelection,
+            dateContext: OrderDateContext(
                 now: TestEnvironment.fixedNow,
                 calendar: TestEnvironment.fixedCalendar()
-            ),
-            currentDate: TestEnvironment.fixedNow,
-            prefill: OrderEditFeature.State.Prefill(
-                draft: OrderDraft(original: merged, currentDate: TestEnvironment.fixedNow),
-                mergeSources: sources,
-                keptPhotos: []
             )
         )
     }

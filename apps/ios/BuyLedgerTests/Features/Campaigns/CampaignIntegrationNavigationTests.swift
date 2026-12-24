@@ -13,7 +13,10 @@ import Testing
 
 /// `RootFeature` 的單元測試，涵蓋總覽開團卡深連結推入詳情，以及之後的收款切換與返回列表
 @MainActor
-@Suite(.dependencies(TestEnvironment.fixDateEnvironment))
+@Suite(
+    .dependencies(TestEnvironment.fixDateEnvironment),
+    .dependencies(LedgerChangeClient.keepUnchanged)
+)
 struct CampaignIntegrationNavigationTests {
 
     // MARK: - Properties
@@ -121,7 +124,6 @@ struct CampaignIntegrationNavigationTests {
         #expect(store.state.campaigns.path.first?.detail?.campaignID == "C1")
         #expect(store.state.campaigns.path.first?.detail?.orders == [order])
         #expect(store.state.orders.orders == [order])
-        #expect(store.state.more.orders == [order])
         #expect(store.state.dashboard.orders == [order])
         #expect(store.state.insights.orders == [order])
     }
@@ -222,9 +224,6 @@ private extension CampaignIntegrationNavigationTests {
         state.campaigns.$orders.withLock {
             $0 = [order]
         }
-        state.more.$orders.withLock {
-            $0 = [order]
-        }
         state.orders.$orders.withLock {
             $0 = [order]
         }
@@ -248,9 +247,6 @@ private extension CampaignIntegrationNavigationTests {
     func receiveReceiptToggle(_ store: TestStoreOf<RootFeature>, detailID: StackElementID) async {
         await store.receive(\.campaigns.path[id: detailID].detail.delegate.requested) {
             $0.campaigns.$orders.withLock {
-                $0 = [receivedOrder]
-            }
-            $0.more.$orders.withLock {
                 $0 = [receivedOrder]
             }
             $0.orders.$orders.withLock {

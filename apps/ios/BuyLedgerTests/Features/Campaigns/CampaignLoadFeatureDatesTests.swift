@@ -13,7 +13,10 @@ import Testing
 
 /// `CampaignLoadFeature` 的單元測試，以 TestStore 逐步驗證未逾期與結單當日開團的狀態維持
 @MainActor
-@Suite(.dependencies(TestEnvironment.fixDateEnvironment))
+@Suite(
+    .dependencies(TestEnvironment.fixDateEnvironment),
+    .dependencies(LedgerChangeClient.keepUnchanged)
+)
 struct CampaignLoadFeatureDatesTests {
 
     /// 驗證載入沒有結單日的開團時維持進行中，也不寫回
@@ -42,10 +45,11 @@ struct CampaignLoadFeatureDatesTests {
             $0.$isLoading.withLock {
                 $0 = true
             }
+            $0.refreshGate.beginRead(sequence: 0)
         }
 
         // Then
-        await store.receive(\.campaignsResponse.success) {
+        await store.receive(\.campaignsResponse) {
             $0.$hasLoaded.withLock {
                 $0 = true
             }
@@ -56,6 +60,7 @@ struct CampaignLoadFeatureDatesTests {
                 $0 = [campaign]
             }
         }
+        await store.receive(\.delegate.contentApplied)
     }
 
     /// 驗證結單日當天即使現在時間已晚於結單時間，載入後仍維持進行中，也不寫回
@@ -87,10 +92,11 @@ struct CampaignLoadFeatureDatesTests {
             $0.$isLoading.withLock {
                 $0 = true
             }
+            $0.refreshGate.beginRead(sequence: 0)
         }
 
         // Then
-        await store.receive(\.campaignsResponse.success) {
+        await store.receive(\.campaignsResponse) {
             $0.$hasLoaded.withLock {
                 $0 = true
             }
@@ -101,6 +107,7 @@ struct CampaignLoadFeatureDatesTests {
                 $0 = [campaign]
             }
         }
+        await store.receive(\.delegate.contentApplied)
     }
 
     /// 驗證注入不同時區後，結單日仍以當地日曆判斷為今天，載入後維持進行中
@@ -142,10 +149,11 @@ struct CampaignLoadFeatureDatesTests {
             $0.$isLoading.withLock {
                 $0 = true
             }
+            $0.refreshGate.beginRead(sequence: 0)
         }
 
         // Then
-        await store.receive(\.campaignsResponse.success) {
+        await store.receive(\.campaignsResponse) {
             $0.$hasLoaded.withLock {
                 $0 = true
             }
@@ -156,5 +164,6 @@ struct CampaignLoadFeatureDatesTests {
                 $0 = [campaign]
             }
         }
+        await store.receive(\.delegate.contentApplied)
     }
 }

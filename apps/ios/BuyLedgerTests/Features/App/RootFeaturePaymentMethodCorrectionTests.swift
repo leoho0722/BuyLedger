@@ -13,7 +13,10 @@ import Testing
 
 /// `RootFeature` 的單元測試，以 TestStore 驗證付款方式更正的確認、取消與寫入失敗
 @MainActor
-@Suite(.dependencies(TestEnvironment.fixDateEnvironment))
+@Suite(
+    .dependencies(TestEnvironment.fixDateEnvironment),
+    .dependencies(LedgerChangeClient.keepUnchanged)
+)
 struct RootFeaturePaymentMethodCorrectionTests {
 
     // spectra-scenario: lookup-management / Edit a payment method's name and flags
@@ -107,9 +110,6 @@ struct RootFeaturePaymentMethodCorrectionTests {
                 $0.paymentMethods = [updatedMaster]
             }
             $0.campaigns.$orders.withLock {
-                $0 = [normalized]
-            }
-            $0.more.$orders.withLock {
                 $0 = [normalized]
             }
             $0.orders.$orders.withLock {

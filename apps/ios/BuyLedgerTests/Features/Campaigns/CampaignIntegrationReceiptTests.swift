@@ -13,7 +13,10 @@ import Testing
 
 /// `RootFeature` 的單元測試，涵蓋從開團詳情切換收款狀態後，同步各頁投影且只寫入目標訂單
 @MainActor
-@Suite(.dependencies(TestEnvironment.fixDateEnvironment))
+@Suite(
+    .dependencies(TestEnvironment.fixDateEnvironment),
+    .dependencies(LedgerChangeClient.keepUnchanged)
+)
 struct CampaignIntegrationReceiptTests {
 
     /// 驗證未收款訂單從詳情改為已收款時，全部投影同步，且只寫入該訂單一次，其他訂單保持不變
@@ -213,9 +216,6 @@ private extension CampaignIntegrationReceiptTests {
             $0.campaigns.$orders.withLock {
                 $0 = context.expectedOrders
             }
-            $0.more.$orders.withLock {
-                $0 = context.expectedOrders
-            }
         }
         await store.receive(\.campaigns.delegate.receiptStatusToggled)
         await store.receive(\.orders.rootRequest.receiptStatusChange)
@@ -230,7 +230,6 @@ private extension CampaignIntegrationReceiptTests {
         await store.finish()
         #expect(context.requestedOrders.value == [SeenOrder(id: "O1", status: .confirmed)])
         #expect(context.store.state.orders.orders == context.expectedOrders)
-        #expect(context.store.state.more.orders == context.expectedOrders)
         #expect(context.store.state.campaigns.orders == context.expectedOrders)
         #expect(context.store.state.dashboard.orders == context.expectedOrders)
         #expect(context.store.state.insights.orders == context.expectedOrders)

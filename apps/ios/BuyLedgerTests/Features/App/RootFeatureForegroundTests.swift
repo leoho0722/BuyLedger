@@ -13,7 +13,10 @@ import Testing
 
 /// `RootFeature` 的單元測試，以 TestStore 驗證回到前景、跨午夜與系統時間變更時，各頁的辨識類型與日期脈絡同步更新
 @MainActor
-@Suite(.dependencies(TestEnvironment.fixDateEnvironment))
+@Suite(
+    .dependencies(TestEnvironment.fixDateEnvironment),
+    .dependencies(LedgerChangeClient.keepUnchanged)
+)
 struct RootFeatureForegroundTests {
 
     // MARK: - Properties

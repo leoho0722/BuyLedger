@@ -13,7 +13,10 @@ import Testing
 
 /// `CampaignFeature` 的單元測試，涵蓋首次讀取失敗後的重新讀取
 @MainActor
-@Suite(.dependencies(TestEnvironment.fixDateEnvironment))
+@Suite(
+    .dependencies(TestEnvironment.fixDateEnvironment),
+    .dependencies(LedgerChangeClient.keepUnchanged)
+)
 struct CampaignFeatureLoadingTests {
 
     /// 驗證首次讀取失敗後，列表再次出現或點重試時重新讀取一次，並顯示讀到的開團
@@ -71,10 +74,12 @@ struct CampaignFeatureLoadingTests {
 
         // Then
         await store.receive(\.list.delegate.loadRequested)
-        await store.receive(\.load.loadRequested)
+        await store.receive(\.load.loadRequested) {
+            $0.load.refreshGate.beginRead(sequence: 0)
+        }
         responses.continuation.yield(.success([campaign]))
         responses.continuation.finish()
-        await store.receive(\.load.campaignsResponse.success) {
+        await store.receive(\.load.campaignsResponse) {
             $0.load.$isLoading.withLock {
                 $0 = false
             }
@@ -85,6 +90,7 @@ struct CampaignFeatureLoadingTests {
                 $0 = [campaign]
             }
         }
+        await store.receive(\.load.delegate.contentApplied)
         await store.finish()
         #expect(calls.value == 1)
         #expect(store.state.list.campaigns == [campaign])

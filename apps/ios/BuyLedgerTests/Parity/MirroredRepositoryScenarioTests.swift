@@ -78,9 +78,20 @@ struct MirroredRepositoryScenarioTests {
             mirroring: mirroring
         )
         let serviceRunner = RepositoryScenarioRunner(
-            orderService: orders.service,
-            campaignService: campaigns.service,
-            lookupService: lookups.service
+            orderService: SharedOrderAdapter(
+                environment: environment,
+                makeUUID: { UUID() },
+                writeRunner: mirroring.writeRunner,
+                requestPhotoRepair: mirroring.requestPhotoRepair
+            ).service,
+            campaignService: SharedCampaignAdapter(
+                environment: environment,
+                writeRunner: mirroring.writeRunner
+            ).service,
+            lookupService: SharedLookupAdapter(
+                environment: environment,
+                writeRunner: mirroring.writeRunner
+            ).service
         )
         let sharedRunner = RepositoryScenarioRunner(
             orderService: SharedOrderAdapter(

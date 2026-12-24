@@ -13,6 +13,7 @@ import Testing
 
 /// `CampaignFeature` 的單元測試，涵蓋刪除含提醒的開團
 @MainActor
+@Suite(.dependencies(LedgerChangeClient.keepUnchanged))
 struct CampaignFeatureDeletionReminderTests {
 
     /// 驗證刪除有提醒的開團時，開團與共用提醒連結一併清除，行事曆事件以刪除結果回傳的識別碼只移除一次，不採用共用連結記錄的識別碼

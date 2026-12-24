@@ -5,6 +5,7 @@
 //  Created by Leo Ho on 2026/7/24.
 //
 
+import BuyLedgerShared
 import Dependencies
 import Foundation
 import SwiftData
@@ -102,10 +103,12 @@ extension BLUITestHarness {
         return container
     }
 
-    /// 帶 UI 測試啟動參數時，在正式的資料庫 Service 外面套上測試要求的失敗
+    /// 帶 UI 測試啟動參數時，在正式的資料庫 Service 與共用 Store 的查詢套上測試要求的失敗
     ///
-    /// - Note: 要在注入 `sharedEnvironment` 與 `ledgerMirroring` 之後呼叫，缺少任何一個時無法建立正式的 Service
-    static func prepareLedgerServicesIfNeeded() {
+    /// - Parameter environment: App 的共用物件
+    /// - Note: 要在注入 `sharedEnvironment` 與 `ledgerMirroring` 之後呼叫，缺少任何一個時無法建立正式的 Service；
+    ///   也要在建立任何 Store 之前，查詢建立之後不再改變讀取的方式
+    static func prepareLedgerServicesIfNeeded(environment: SharedEnvironment) {
         let configuration = BLUITestConfiguration.current
 
         guard configuration.isEnabled else {
@@ -115,6 +118,26 @@ extension BLUITestHarness {
         prepareDependencies {
             $0.applyUITestLedgerServices(configuration)
         }
+        injectOrdersQueryFaultIfNeeded(into: environment, configuration: configuration)
+    }
+
+    /// 讓共用 Store 的訂單查詢依啟動參數失敗；不是 UI 測試或沒有要求訂單失敗時，不改變讀取的方式
+    ///
+    /// - Parameters:
+    ///   - environment: 提供查詢的共用物件
+    ///   - configuration: UI 測試啟動設定
+    ///   - sleep: 失敗之前等待指定的時長
+    static func injectOrdersQueryFaultIfNeeded(
+        into environment: SharedEnvironment,
+        configuration: BLUITestConfiguration,
+        sleep: @escaping BLUITestOrdersQueryFault.Sleep = { try await Task.sleep(for: $0) }
+    ) {
+        guard configuration.isEnabled,
+              let fault = BLUITestOrdersQueryFault(configuration: configuration, sleep: sleep)
+        else {
+            return
+        }
+        injectOrdersQueryFault(environment: environment, fault: fault)
     }
 
     /// 測試模式且未要求保留動畫時關閉一次 UIView 動畫，其餘情況不碰動畫開關
@@ -137,30 +160,23 @@ extension BLUITestHarness {
         setAnimationsEnabled(false)
     }
 
-    /// 決定這次啟動要以哪一個資料庫為主，非 UI 測試模式原樣返回
+    /// 切換要中止時一律回報沒有可用空間，其他情況原樣返回
     ///
     /// - Parameters:
-    ///   - buildPrimaryStore: 這個版本要以哪一個資料庫為主
+    ///   - readAvailableCapacity: 正式的讀取方式
     ///   - configuration: UI 測試啟動設定
-    /// - Returns: 這次啟動要以哪一個資料庫為主
-    static func primaryStore(
-        ofBuild buildPrimaryStore: MigrationPrimaryStore,
+    /// - Returns: 讀取指定位置可用空間的方式
+    static func availableCapacityReader(
+        replacing readAvailableCapacity: @escaping @Sendable (URL) -> Int64?,
         configuration: BLUITestConfiguration = .current
-    ) -> MigrationPrimaryStore {
-        guard configuration.isEnabled else {
-            return buildPrimaryStore
+    ) -> @Sendable (URL) -> Int64? {
+        guard configuration.isEnabled, configuration.migration == .notSwitched else {
+            return readAvailableCapacity
         }
-
-        switch configuration.migration {
-        case .switched:
-            return buildPrimaryStore
-
-        case .notSwitched, .disabled:
-            return .swiftData
-        }
+        return { _ in 0 }
     }
 
-    /// 依啟動參數決定資料遷移要不要匯入與比對，非 UI 測試模式原樣返回
+    /// 讓 UI 測試的主內容出現之前先匯入並比對完，非 UI 測試模式原樣返回
     ///
     /// - Parameters:
     ///   - service: 正式的遷移服務
@@ -175,23 +191,8 @@ extension BLUITestHarness {
         }
 
         var policyService = service
-        switch configuration.migration {
-        case .disabled:
-            policyService.send = { request in
-                switch request {
-                case .prepareLedger, .resolveBlock, .refreshReport:
-                    service.send(request)
-
-                case .importLegacyStore, .compareStoresDaily, .compareStores, .checkFormulas,
-                     .recheck:
-                    break
-                }
-            }
-
-        case .switched, .notSwitched:
-            policyService.prepare = {
-                gatesAfterMigration(of: service)
-            }
+        policyService.prepare = {
+            gatesAfterMigration(of: service)
         }
         return policyService
     }

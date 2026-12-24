@@ -13,6 +13,7 @@ import Testing
 
 /// `OrdersFeature` 的單元測試，以 TestStore 逐步驗證訂單編輯的金額、費用清單與成本欄位寫入
 @MainActor
+@Suite(.dependencies(LedgerChangeClient.keepUnchanged))
 struct OrdersFeatureEditAmountsTests {
 
     /// 驗證修改訂單狀態、幣別與實收金額後儲存，三個欄位都寫回清單

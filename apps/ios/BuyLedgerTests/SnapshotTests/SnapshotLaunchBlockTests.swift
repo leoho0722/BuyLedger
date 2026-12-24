@@ -68,6 +68,29 @@ struct SnapshotLaunchBlockTests {
         )
     }
 
+    /// 驗證沒有切換時在英文與最大輔助字級下，說明、筆數與兩個按鈕仍完整換行
+    @Test("切換沒有完成的畫面在最大字級下完整換行")
+    func launchBlockView_切換沒有完成且最大字級_文字完整換行() {
+        // Given
+        let block = LaunchBlock(
+            reason: .switchAborted(.repeatedInterruptions),
+            legacyOrderCount: 1_239,
+            sharedOrderCount: 1_240,
+            hasFailedResolution: true
+        )
+
+        // When
+        let view = makeView(block, language: .english)
+            .dynamicTypeSize(.accessibility5)
+            .frame(width: 393, height: 3_200)
+
+        // Then
+        assertSnapshot(
+            of: view,
+            as: .image(traits: UITraitCollection(userInterfaceStyle: .light))
+        )
+    }
+
     // spectra-scenario: primary-store-switch / Neither store can be opened
     /// 驗證兩個資料庫都打不開時，說明兩份資料都無法開啟，並提供改用空白資料庫的按鈕
     ///
@@ -292,6 +315,12 @@ extension SnapshotLaunchBlockTests {
         /// SwiftData 沒有訂單，共用資料庫的內容不完整
         case ordersIncomplete
 
+        /// 匯入或檢查沒有通過而沒有切換
+        case switchAborted
+
+        /// 空間不足而沒有切換，還沒有遷移後的資料
+        case switchInsufficientSpace
+
         /// 阻擋的原因
         var reason: LaunchBlockReason {
             switch self {
@@ -345,6 +374,12 @@ extension SnapshotLaunchBlockTests {
 
             case .ordersIncomplete:
                 .legacyStoreEmpty(canRestore: false)
+
+            case .switchAborted:
+                .switchAborted(.switchAborted)
+
+            case .switchInsufficientSpace:
+                .switchAborted(.insufficientSpace)
             }
         }
 
@@ -363,14 +398,14 @@ extension SnapshotLaunchBlockTests {
         var sharedOrderCount: Int? {
             switch self {
             case .newerState, .stateFileUnavailable, .fileMissing, .newerSchema, .unreadable,
-                 .repeatedInterruptions:
+                 .repeatedInterruptions, .switchInsufficientSpace:
                 nil
 
             case .importNotCompleted, .ordersMissing:
                 0
 
             case .insufficientSpace, .damaged, .firstLandingFailed, .interrupted, .notEqual,
-                 .photosMissing, .ordersRestorable, .ordersIncomplete:
+                 .photosMissing, .ordersRestorable, .ordersIncomplete, .switchAborted:
                 1_240
             }
         }

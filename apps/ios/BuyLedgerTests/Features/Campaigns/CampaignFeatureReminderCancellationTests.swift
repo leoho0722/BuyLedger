@@ -13,6 +13,7 @@ import Testing
 
 /// `CampaignFeature` 的單元測試，涵蓋修改提醒時間後捨棄表單
 @MainActor
+@Suite(.dependencies(LedgerChangeClient.keepUnchanged))
 struct CampaignFeatureReminderCancellationTests {
 
     /// 驗證既有提醒保持開啟且時間已修改時，取消並捨棄草稿，行事曆不被觸碰，提醒連結維持原值

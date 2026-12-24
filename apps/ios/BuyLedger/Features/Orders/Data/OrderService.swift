@@ -144,26 +144,25 @@ extension OrderService {
 
 extension OrderService: DependencyKey {
 
-    /// 正式 App 讀寫主要來源的資料庫；寫入共用資料庫時，由寫入器的掛勾在 SwiftData 重做
+    /// 正式 App 讀寫共用資料庫，寫入由寫入器的掛勾在 SwiftData 重做
     ///
-    /// 必須是 computed property，測試才能用 `withDependencies` 換掉 Database
+    /// 必須是 computed property，測試才能用 `withDependencies` 換掉共用資料庫
     static var liveValue: Self {
-        @Dependency(\.buyLedgerDatabase) var database
         @Dependency(\.sharedEnvironment) var environment
         @Dependency(\.ledgerMirroring) var mirroring
         @Dependency(\.uuid) var uuid
         guard let environment, let mirroring else {
-            // 只讀寫 SwiftData 時，寫入會在下次對齊時被共用資料庫的內容取代
+            // 不改用 SwiftData：寫入會在下次對齊時被共用資料庫的內容取代
             fatalError(
                 "sharedEnvironment and ledgerMirroring must be injected "
                     + "before OrderService.liveValue is used."
             )
         }
-        return OrderMirror(
-            database: database,
+        return SharedOrderAdapter(
             environment: environment,
-            mirroring: mirroring,
-            makeUUID: { [uuid] in uuid() }
+            makeUUID: { [uuid] in uuid() },
+            writeRunner: mirroring.writeRunner,
+            requestPhotoRepair: mirroring.requestPhotoRepair
         ).service
     }
 

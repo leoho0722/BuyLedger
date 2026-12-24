@@ -13,7 +13,10 @@ import Testing
 
 /// `OrdersFeature` 的單元測試，以 `TestStore` 搭配磁碟資料庫，逐步驗證刪除與編輯寫入失敗後的資料復原
 @MainActor
-@Suite(.dependencies(TestEnvironment.fixDateEnvironment))
+@Suite(
+    .dependencies(TestEnvironment.fixDateEnvironment),
+    .dependencies(LedgerChangeClient.keepUnchanged)
+)
 struct OrdersFeatureDeleteEditFailuresTests {
 
     // spectra-scenario: order-write-ordering / Presented ledger survives a relaunch unchanged
@@ -89,8 +92,10 @@ struct OrdersFeatureDeleteEditFailuresTests {
             $0.$orders.withLock {
                 $0 = [original]
             }
+            $0.load.refreshGate.beginRead(sequence: 0)
         }
         await store.receive(\.load.loadResponse)
+        await store.receive(\.load.delegate.contentApplied)
         #expect(store.state.orders == [original], "寫入失敗後重新讀取資料庫，讀回的仍是原訂單")
         #expect(store.state.detail.path.isEmpty)
         await store.finish()
@@ -183,8 +188,10 @@ struct OrdersFeatureDeleteEditFailuresTests {
             $0.$orders.withLock {
                 $0 = persistedOrders
             }
+            $0.load.refreshGate.beginRead(sequence: 0)
         }
         await store.receive(\.load.loadResponse)
+        await store.receive(\.load.delegate.contentApplied)
         #expect(store.state.orders == persistedOrders, "寫入失敗後重新讀取資料庫，讀回的仍是原訂單")
         #expect(store.state.detail.path.isEmpty)
         await store.finish()

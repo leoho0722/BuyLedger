@@ -152,29 +152,6 @@ extension LedgerWriteCoordinator {
         }
     }
 
-    /// 以 SwiftData 為主時執行一筆寫入；不寫共用資料庫，只記下兩邊不同，下次啟動重新匯入
-    ///
-    /// 呼叫端被取消時，已經送出的寫入照樣做完
-    ///
-    /// - Parameter operation: 寫入 SwiftData
-    /// - Returns: 寫入的結果
-    /// - Throws: 寫入的錯誤
-    func writeLegacyOnly<Value: Sendable, Failure: MirroredOperationError>(
-        _ operation: @escaping @Sendable () async throws(Failure) -> Value
-    ) async throws(Failure) -> Value {
-        let result: Result<Value, Failure> = await performInOrder { [self] in
-            let sequence = beginWrite()
-            let result = await Self.makeResult(of: operation)
-            if case .failure(let error) = result, !error.isOutcomeUnknown {
-                finishWrite(sequence, replay: nil)
-            } else {
-                updateProgress { $0.recordGap(through: sequence) }
-            }
-            return result
-        }
-        return try result.get()
-    }
-
     /// 沒有疑點時直接開始重做之後的寫入
     ///
     /// - Returns: 是否已經開始；有疑點時要先取快照比對

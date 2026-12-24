@@ -14,7 +14,10 @@ import Testing
 
 /// `OrdersFeature` 的單元測試，以 TestStore 逐步驗證訂單儲存失敗與表單關閉回呼的通知時序
 @MainActor
-@Suite(.dependencies(TestEnvironment.fixDateEnvironment))
+@Suite(
+    .dependencies(TestEnvironment.fixDateEnvironment),
+    .dependencies(LedgerChangeClient.keepUnchanged)
+)
 struct OrdersFeatureSaveFailureTimingTests {
 
     /// 驗證儲存失敗的通知已在表單關閉回呼前暫存時，關閉回呼後才把通知設為 `notice` 呈現，`pendingNotice` 與關閉中的標記一併清空

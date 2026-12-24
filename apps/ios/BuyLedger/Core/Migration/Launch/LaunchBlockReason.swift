@@ -35,6 +35,11 @@ enum LaunchBlockReason: Hashable, Sendable {
     ///
     /// - Parameter canRestore: 共用資料庫的內容是否完整，可以用來還原
     case legacyStoreEmpty(canRestore: Bool)
+
+    /// 還沒改以共用資料庫為主，以共用資料庫為主的版本不顯示 SwiftData 的帳本
+    ///
+    /// - Parameter reason: 沒有完成的原因
+    case switchAborted(MigrationAttentionReason)
 }
 
 // MARK: - Computed Properties
@@ -48,7 +53,7 @@ extension LaunchBlockReason {
             // 只能裝回較新的版本
             []
 
-        case .insufficientSpace:
+        case .insufficientSpace, .switchAborted:
             [.retry]
 
         case .stateFileUnavailable, .sharedUnavailable, .landingFailed(.photosMissing, _):

@@ -11,6 +11,12 @@ import Testing
 /// Action grouping 單元測試，以掃描正式原始碼守門 action 的發送者分組規則
 struct ActionGroupingScanTests {
 
+    // MARK: - Properties
+
+    /// 共用 Store 宿主元素的 View；元素沒有自己的 reducer 邏輯，只有它可以送出 delegate action
+    private let sharedStoreElementViewPath =
+        "Shared/SharedStore/TCA/SharedStoreElementView.swift"
+
     /// 驗證已遷移 Feature 的 View 只以 `store.send` 送出 view action，未列在 allowlist 內的送出都算違規
     ///
     /// - Throws: 讀取已遷移 View 的原始碼失敗時丟出
@@ -25,7 +31,6 @@ struct ActionGroupingScanTests {
             "Features/Quote/Presentation/Root/QuoteView.swift",
             "Features/Settings/Presentation/Root/SettingsView.swift",
             "Features/AISummary/Presentation/Root/AISummaryView.swift",
-            "Features/Customers/Presentation/Root/CustomersView.swift",
             "Features/Lookups/Presentation/Root/Views/LookupManagementView.swift",
             "Features/Lookups/Presentation/OrderSourceManagement/OrderSourceManagementView.swift",
             "Features/Lookups/Presentation/PaymentMethodManagement/PaymentMethodManagementView.swift",
@@ -92,6 +97,7 @@ struct ActionGroupingScanTests {
             "Features/Campaigns/Presentation/CampaignDetail",
             "Features/Campaigns/Presentation/CampaignEdit",
             "Features/Orders/Presentation",
+            "Shared/SharedStore",
         ]
         let productionRoot = TestPaths.iosRoot.appending(path: "BuyLedger")
         var files = migratedViewPaths.map { productionRoot.appending(path: $0) }
@@ -156,6 +162,7 @@ struct ActionGroupingScanTests {
     ///
     /// - Parameter scenario: 一筆掃描器自我測試案例，含原始碼片段、掃描規則與預期結果
     /// - Note: 案例涵蓋 design 列出的每個 View 送出點片段
+    // spectra-scenario: app-layer-boundaries / The scan detects a view sending a non-interaction action
     @Test(arguments: ActionGroupingScenarios.ScanScenario.viewStoreSendCases)
     func scanStoreSendContents_送出點片段_判斷與預期一致(scenario: ActionGroupingScenarios.ScanScenario) {
         // Given
@@ -164,7 +171,7 @@ struct ActionGroupingScanTests {
         // When
         let result = scanStoreSendContents(
             source,
-            relativePath: "Synthetic/View.swift",
+            relativePath: scenario.relativePath,
             allowlist: []
         )
 
@@ -324,6 +331,7 @@ private extension ActionGroupingScanTests {
         var usedAllowlistKeys = Set<String>()
         let storeSendPattern = #/\b(?:store|\w+Store)\s*\.\s*send\s*\(\s*/#
         let viewActionPrefixPattern = #/^\.\s*view\s*\(/#
+        let delegateActionPrefixPattern = #/^\.\s*delegate\s*\(/#
 
         for match in stripped.matches(of: storeSendPattern) {
             let suffix = String(stripped[match.range.upperBound...])
@@ -336,6 +344,10 @@ private extension ActionGroupingScanTests {
             }
 
             guard suffix.firstMatch(of: viewActionPrefixPattern) == nil else {
+                continue
+            }
+            if relativePath == sharedStoreElementViewPath,
+                suffix.firstMatch(of: delegateActionPrefixPattern) != nil {
                 continue
             }
             violations.append(

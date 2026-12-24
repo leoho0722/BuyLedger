@@ -97,7 +97,7 @@ extension ProjectionWriteBoundaryRootProjectionsTests {
                 ),
                 Self(
                     relativePath: "Features/App/Presentation/Root/RootNavigationOperations.swift",
-                    source: "state.customers.orders[0] = order",
+                    source: "state.campaigns.orders[0] = order",
                     expectedCount: 1
                 ),
                 Self(

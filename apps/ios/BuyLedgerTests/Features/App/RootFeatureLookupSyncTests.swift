@@ -13,7 +13,10 @@ import Testing
 
 /// `RootFeature` 的單元測試，以 `TestStore` 驗證商品類別改名、新增、刪除與寫入失敗時，訂單與主檔如何同步
 @MainActor
-@Suite(.dependencies(TestEnvironment.fixDateEnvironment))
+@Suite(
+    .dependencies(TestEnvironment.fixDateEnvironment),
+    .dependencies(LedgerChangeClient.keepUnchanged)
+)
 struct RootFeatureLookupSyncTests {
 
     // spectra-scenario: lookup-management / Rename a lookup item
@@ -95,9 +98,6 @@ struct RootFeatureLookupSyncTests {
                 $0.categories = ["服飾", "彩妝保養"]
             }
             $0.campaigns.$orders.withLock {
-                $0 = [renamedMulti, renamedSingle, renamedCosmeticsOnly]
-            }
-            $0.more.$orders.withLock {
                 $0 = [renamedMulti, renamedSingle, renamedCosmeticsOnly]
             }
             $0.orders.$orders.withLock {

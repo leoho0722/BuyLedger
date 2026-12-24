@@ -229,7 +229,7 @@ struct SharedPrimaryWriteBackTests {
 
 private extension SharedPrimaryWriteBackTests {
 
-    /// 建立和正式程式相同的訂單 Service，寫回時使用組裝的資料庫
+    /// 建立和正式程式相同的訂單 Service
     ///
     /// - Parameters:
     ///   - runtime: 一次啟動使用的遷移物件
@@ -239,11 +239,11 @@ private extension SharedPrimaryWriteBackTests {
         for runtime: MigrationRuntime,
         of assembly: MigrationAssembly
     ) -> OrderService {
-        OrderMirror(
-            database: assembly.database,
+        SharedOrderAdapter(
             environment: KotlinReference(assembly.environment),
-            mirroring: runtime.mirroring,
-            makeUUID: { UUID() }
+            makeUUID: { UUID() },
+            writeRunner: runtime.mirroring.writeRunner,
+            requestPhotoRepair: runtime.mirroring.requestPhotoRepair
         )
         .service
     }

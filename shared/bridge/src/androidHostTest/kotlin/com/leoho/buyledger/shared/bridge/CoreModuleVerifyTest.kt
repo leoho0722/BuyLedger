@@ -5,9 +5,12 @@ import com.leoho.buyledger.shared.coremodel.NameCollator
 import com.leoho.buyledger.shared.data.CampaignRepository
 import com.leoho.buyledger.shared.data.DatabaseHandle
 import com.leoho.buyledger.shared.data.DriverFactory
+import com.leoho.buyledger.shared.data.LedgerQueries
+import com.leoho.buyledger.shared.data.LedgerQuerySource
 import com.leoho.buyledger.shared.data.LedgerWriter
 import com.leoho.buyledger.shared.data.LookupRepository
 import com.leoho.buyledger.shared.data.OrderRepository
+import com.leoho.buyledger.shared.data.OrdersQueryLoader
 import kotlin.test.Test
 import kotlin.time.Clock
 import kotlinx.coroutines.CoroutineDispatcher
@@ -28,15 +31,17 @@ class CoreModuleVerifyTest {
         // Given
         val module = module {
             includes(sharedModules(makeConfiguration()))
-            single { ExposedTypes(get(), get(), get(), get(), get(), get(), get()) }
+            single { ExposedTypes(get(), get(), get(), get(), get(), get(), get(), get(), get()) }
         }
 
         // When / Then
         module.verify(
-            // `DriverFactory` 與 `NameCollator` 由各平台的模組註冊，執行緒由定義直接傳入，都不在共用模組裡
+            // `DriverFactory` 與 `NameCollator` 由各平台的模組註冊，執行緒與每種查詢的來源由定義直接傳入，
+            // 都不在共用模組的註冊裡
             injections = injectedParameters(
                 definition<DatabaseHandle>(DriverFactory::class, CoroutineDispatcher::class),
                 definition<LookupRepository>(NameCollator::class),
+                definition<LedgerQueries>(LedgerQuerySource::class),
             ),
         )
     }
@@ -51,6 +56,8 @@ class CoreModuleVerifyTest {
      * @property orderRepository 訂單的讀寫
      * @property campaignRepository 開團的讀寫
      * @property lookupRepository 主檔的讀寫
+     * @property ledgerQueries 帳本每一種查詢的來源
+     * @property ordersQueryLoader 訂單查詢讀取訂單的方式
      */
     @Suppress("unused")
     private class ExposedTypes(
@@ -61,5 +68,7 @@ class CoreModuleVerifyTest {
         val orderRepository: OrderRepository,
         val campaignRepository: CampaignRepository,
         val lookupRepository: LookupRepository,
+        val ledgerQueries: LedgerQueries,
+        val ordersQueryLoader: OrdersQueryLoader,
     )
 }

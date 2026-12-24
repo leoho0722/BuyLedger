@@ -13,7 +13,10 @@ import Testing
 
 /// `OrdersFeature` 的單元測試，以 TestStore 逐步驗證合併草稿的預填欄位與未儲存變更判斷
 @MainActor
-@Suite(.dependencies(TestEnvironment.fixDateEnvironment))
+@Suite(
+    .dependencies(TestEnvironment.fixDateEnvironment),
+    .dependencies(LedgerChangeClient.keepUnchanged)
+)
 struct OrdersFeatureMergePrefillTests {
 
     /// 驗證合併確認表單帶著預填內容與照片開啟，未改動時按取消會直接關閉

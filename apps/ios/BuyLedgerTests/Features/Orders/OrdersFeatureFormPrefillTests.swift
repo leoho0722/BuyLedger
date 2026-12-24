@@ -13,6 +13,7 @@ import Testing
 @testable import BuyLedger
 
 /// `OrdersFeature` 的單元測試，涵蓋新增與合併確認表單的預填內容，以及合併候選完成後由容器組出的合併草稿
+@Suite(.dependencies(LedgerChangeClient.keepUnchanged))
 struct OrdersFeatureFormPrefillTests {
 
     /// 驗證新增表單帶入傳入的識別值與現在時間，幣別沿用狀態的 `defaultCurrency`，且沒有合併來源

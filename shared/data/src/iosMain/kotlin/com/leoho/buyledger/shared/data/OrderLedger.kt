@@ -90,7 +90,7 @@ public class OrderLedger internal constructor(
     public suspend fun updateStatus(orders: List<RawSeenOrder>, status: String): OrderUpdateResult =
         catchingFailure(PersistenceFailure::SaveFailed) {
             val newStatus = RecordValues(ORDER_ENTITY, orders.firstOrNull()?.orderId.orEmpty())
-                .rawValue<OrderStatus>("status", status)
+                .storedValue<OrderStatus>("status", status)
             orders.map { it.toSeenOrder() } to newStatus
         }.flatMapSuccess { (seenOrders, newStatus) -> repository.updateStatus(seenOrders, newStatus) }
             .toOrderUpdateResult()
@@ -105,7 +105,7 @@ public class OrderLedger internal constructor(
     public suspend fun updateReceiptStatus(order: RawSeenOrder, receiptStatus: String): OrderUpdateResult =
         catchingFailure(PersistenceFailure::SaveFailed) {
             val newStatus = RecordValues(ORDER_ENTITY, order.orderId)
-                .rawValue<PaymentReceiptStatus>("paymentReceiptStatus", receiptStatus)
+                .storedValue<PaymentReceiptStatus>("paymentReceiptStatus", receiptStatus)
             order.toSeenOrder() to newStatus
         }.flatMapSuccess { (seenOrder, newStatus) -> repository.updateReceiptStatus(seenOrder, newStatus) }
             .toOrderUpdateResult()
@@ -372,7 +372,7 @@ private fun List<RawOrder>.toLedgerOrders(): PersistenceResult<List<LedgerOrder>
  * @throws PersistenceFailureException 狀態讀不懂時
  */
 private fun RawSeenOrder.toSeenOrder(): SeenOrder =
-    SeenOrder(orderId, RecordValues(ORDER_ENTITY, orderId).rawValue("status", status))
+    SeenOrder(orderId, RecordValues(ORDER_ENTITY, orderId).storedValue("status", status))
 
 /**
  * 轉成交給平台的照片讀取結果

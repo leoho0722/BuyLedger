@@ -128,7 +128,7 @@ struct LegacyLedgerExporterTests {
         let writeCanStart = Signal()
         let write = Task {
             await writeCanStart.wait()
-            try await coordinator.writeLegacyOnly { () async throws(SharedLedgerError) in }
+            await coordinator.markUnverified()
         }
         let database = LegacyDatabaseSpy(makeDatabase(container)) {
             writeCanStart.send()
@@ -144,7 +144,7 @@ struct LegacyLedgerExporterTests {
         let result = await exporter.run(
             with: KotlinReference(environment.makeLegacyImportSession())
         )
-        try await write.value
+        await write.value
         await coordinator.waitUntilIdle()
 
         // Then

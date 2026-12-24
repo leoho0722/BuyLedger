@@ -29,11 +29,18 @@ extension SharedOrderAdapter {
     /// - Parameters:
     ///   - environment: 共用物件
     ///   - makeUUID: 產生照片暫存檔的檔名
+    ///   - requestPhotoRepair: 收到補回照片的要求時執行的動作
     init(
         environment: KotlinReference<SharedEnvironment>,
-        makeUUID: @escaping @Sendable () -> UUID
+        makeUUID: @escaping @Sendable () -> UUID,
+        requestPhotoRepair: @escaping LedgerMirroring.RequestPhotoRepair = { _ in }
     ) {
-        self.init(environment: environment, makeUUID: makeUUID, writeRunner: .untracked)
+        self.init(
+            environment: environment,
+            makeUUID: makeUUID,
+            writeRunner: .untracked,
+            requestPhotoRepair: requestPhotoRepair
+        )
     }
 }
 

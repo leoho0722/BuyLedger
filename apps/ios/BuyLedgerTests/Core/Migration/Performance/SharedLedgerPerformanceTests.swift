@@ -42,14 +42,15 @@ final class SharedLedgerPerformanceTests: XCTestCase {
         let device = try makeDevice()
         let launch = await device.launchSharedBuild()
         XCTAssertEqual(launch.status.mode, .sharedPrimary)
-        let pair = launch.makeOrderMirror(for: device.makeDatabase()).pair
+        let legacyOrders = OrderService.swiftData(database: device.makeDatabase())
+        let sharedOrders = launch.makeOrderService(for: device.makeDatabase())
         // 第一次讀取包含開啟資料庫與載入程式碼的時間，不列入比較
-        let legacyCount = try await pair.legacy.fetchOrders().count
-        let sharedCount = try await pair.shared.fetchOrders().count
+        let legacyCount = try await legacyOrders.fetchOrders().count
+        let sharedCount = try await sharedOrders.fetchOrders().count
 
         // When
-        let legacy = try await measure { try await pair.legacy.fetchOrders() }
-        let shared = try await measure { try await pair.shared.fetchOrders() }
+        let legacy = try await measure { try await legacyOrders.fetchOrders() }
+        let shared = try await measure { try await sharedOrders.fetchOrders() }
 
         // Then
         XCTAssertEqual(legacyCount, Self.orderCount)

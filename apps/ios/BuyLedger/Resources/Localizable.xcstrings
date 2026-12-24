@@ -2961,6 +2961,22 @@
         }
       }
     },
+    "launch.block.button.migrationStatus" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "View Migration Status"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "查看資料遷移狀態"
+          }
+        }
+      }
+    },
     "launch.block.button.restoreOrders" : {
       "localizations" : {
         "en" : {
@@ -3037,6 +3053,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "舊資料的訂單"
+          }
+        }
+      }
+    },
+    "launch.block.label.migratedOrders" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Migrated orders"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已遷移的訂單"
+          }
+        }
+      }
+    },
+    "launch.block.label.migrationUnfinished" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Data Migration Not Finished"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "資料遷移沒有完成"
           }
         }
       }
@@ -3277,6 +3325,278 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "App 要先備份資料才能繼續，需要 %@ 的可用空間。請清出空間後重試。"
+          }
+        }
+      }
+    },
+    "launch.block.message.migrationAlignmentFailed" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The existing data wasn't fully updated, so the migration didn't continue. Retry."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "原有資料沒有更新完成，資料遷移沒有繼續。請重試。"
+          }
+        }
+      }
+    },
+    "launch.block.message.migrationBackupFailed" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The backup before the migration didn't finish, so the migration didn't start. Make sure there is enough storage space, then retry."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "遷移前的備份沒有完成，因此沒有開始遷移。請確認儲存空間足夠，再重試。"
+          }
+        }
+      }
+    },
+    "launch.block.message.migrationDataKept" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your data is still on this device. You can also install version 2.8.0 again to keep working."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "資料仍保留在這台裝置上。也可以裝回 2.8.0 版繼續使用。"
+          }
+        }
+      }
+    },
+    "launch.block.message.migrationInsufficientSpace" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "There isn't enough storage space to finish the migration. Free up space, then retry."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "儲存空間不足，資料遷移沒有完成。請清出空間後重試。"
+          }
+        }
+      }
+    },
+    "launch.block.message.migrationLegacyStoreEmpty" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The existing data has no orders but the migrated data does, so neither was overwritten. Retry."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "原有資料沒有訂單，遷移後的資料卻有，因此沒有覆蓋任何一邊。請重試。"
+          }
+        }
+      }
+    },
+    "launch.block.message.migrationLegacyStoreUnavailable" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The existing data on this device couldn't be read, so the migration didn't continue. Retry."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "無法讀取這台裝置上的原有資料，因此沒有繼續。請重試。"
+          }
+        }
+      }
+    },
+    "launch.block.message.migrationMoveAsideUnfinished" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Files from an earlier attempt haven't been set aside yet. Make sure there is enough storage space, then retry."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "先前沒有完成的遷移檔案還沒收好。請確認儲存空間足夠，再重試。"
+          }
+        }
+      }
+    },
+    "launch.block.message.migrationNewerStateFile" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The data migration records were written by a newer version of the app, so this version can't continue."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "資料遷移的紀錄由較新版本的 App 寫入，這個版本無法接著做。"
+          }
+        }
+      }
+    },
+    "launch.block.message.migrationPhotosMissing" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Some order photos can't be found, so the migration didn't finish. Retry."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "有訂單的照片找不到，資料遷移沒有完成。請重試。"
+          }
+        }
+      }
+    },
+    "launch.block.message.migrationRepeatedFailures" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The migration failed several times in a row, so it no longer runs automatically. Retry to run it once more."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "資料遷移連續失敗多次，已停止自動嘗試。重試會再做一次。"
+          }
+        }
+      }
+    },
+    "launch.block.message.migrationRepeatedInterruptions" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The migration was interrupted several times, so it no longer runs automatically. Retry, and keep the app open until it finishes."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "資料遷移多次做到一半就中斷，已停止自動嘗試。重試時請讓 App 保持開啟直到完成。"
+          }
+        }
+      }
+    },
+    "launch.block.message.migrationSharedDatabaseUnreadable" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The migrated data can't be read or written. Make sure there is enough storage space, then retry."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "遷移後的資料無法讀取或寫入。請確認儲存空間足夠，再重試。"
+          }
+        }
+      }
+    },
+    "launch.block.message.migrationSharedStoreIsPrimary" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The migration records show the data was already moved, so it wasn't done again. Retry."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "資料遷移的紀錄顯示資料已經搬過，因此這次沒有重做。請重試。"
+          }
+        }
+      }
+    },
+    "launch.block.message.migrationStateFileUnavailable" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The data migration record file can't be read or written. Make sure there is enough storage space, then retry."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "資料遷移的紀錄檔無法讀取或寫入。請確認儲存空間足夠，再重試。"
+          }
+        }
+      }
+    },
+    "launch.block.message.migrationSwitchAborted" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The migration didn't finish or didn't pass its checks, so the app didn't switch. Retry."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "這次資料遷移沒有做完或沒有通過檢查，因此沒有切換。請重試。"
+          }
+        }
+      }
+    },
+    "launch.block.message.migrationTooManyMovedAsideCopies" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Too many copies from earlier attempts are kept, so this stopped on its own. Retrying keeps one more copy and migrates again."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "保留的舊遷移檔案已經太多，因此停止自動處理。重試會再保留一份，然後重新遷移。"
+          }
+        }
+      }
+    },
+    "launch.block.message.migrationWriteBackUnavailable" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The existing data couldn't be opened, so the migration didn't continue. Retry."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "原有資料無法開啟，資料遷移沒有繼續。請重試。"
           }
         }
       }

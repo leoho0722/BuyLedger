@@ -1,0 +1,41 @@
+//
+//  SharedStoreEntry.swift
+//  BuyLedger
+//
+//  Created by Leo Ho on 2026/12/25.
+//
+
+/// 某一刻父層 state 裡的一個共用 Store
+struct SharedStoreEntry<Action: SendableMetatype>: Identifiable, Sendable {
+
+    // MARK: - Properties
+
+    /// Store 的識別值
+    let id: ObjectIdentifier
+
+    /// 父層移除元素的當下呼叫，之後的輸出只由 `finish` 取走
+    let detach: @MainActor () -> Void
+
+    /// 取完輸出並關閉 Store，回傳要補送給父層的事件
+    let finish: @MainActor () -> [Action]
+
+    // MARK: - Init
+
+    /// 由元素保存的 handle 建立
+    ///
+    /// - Parameters:
+    ///   - handle: 元素保存的 handle
+    ///   - action: 把輸出轉成父層事件，和收到元素的 `.delegate` 時用同一個函式
+    init<
+        ViewState: Equatable & SendableMetatype,
+        Intent: SendableMetatype,
+        Output: SendableMetatype
+    >(
+        _ handle: SharedStoreHandle<ViewState, Intent, Output>,
+        action: @escaping @MainActor (_ output: Output) -> Action
+    ) {
+        id = handle.id
+        detach = { handle.detach() }
+        finish = { handle.close().map { action($0) } }
+    }
+}

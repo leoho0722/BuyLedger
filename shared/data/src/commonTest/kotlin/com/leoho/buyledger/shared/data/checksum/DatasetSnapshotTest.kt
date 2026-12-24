@@ -138,6 +138,7 @@ class DatasetSnapshotTest {
 
     // region 照片檢查
 
+    // spectra-scenario: primary-store-switch / An order is deleted while the photo files are checked
     /** 驗證檢查途中刪除訂單時，刪除會在檢查結束前完成，而且照片不算毀損 */
     @Test
     fun checkPhotos_檢查途中刪除訂單_刪除不等檢查結束就完成且不算毀損() = runTest {

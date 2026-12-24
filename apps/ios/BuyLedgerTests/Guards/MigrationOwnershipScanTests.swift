@@ -23,7 +23,7 @@ struct MigrationOwnershipScanTests {
         Owner(expression: "appSharedEnvironment", paths: ["App/AppLaunchConfigurator.swift"]),
         Owner(expression: "makeRuntime", paths: ["App/AppLaunchConfigurator.swift"]),
         Owner(expression: "prepareMigrationService", paths: ["App/BuyLedgerApp.swift"]),
-        Owner(expression: "MigrationBackgroundTime", paths: ["App/BuyLedgerApp.swift"]),
+        Owner(expression: "LedgerBackgroundTime", paths: ["App/BuyLedgerApp.swift"]),
         Owner(expression: "MigrationEngine", paths: [assemblyPath]),
         Owner(expression: "MigrationStateStore", paths: [assemblyPath]),
         Owner(expression: "LedgerWriteCoordinator", paths: [assemblyPath]),
@@ -37,19 +37,10 @@ struct MigrationOwnershipScanTests {
         Owner(expression: "AlignmentProcedure", paths: [assemblyPath]),
         // 畫面不直接取用 SwiftData 的容器
         Owner(expression: "modelContainer", paths: []),
-        // 比對用的鏡像只取它的讀取探針
-        Owner(
-            expression: "OrderMirror",
-            paths: [assemblyPath, "Features/Orders/Data/OrderService.swift"]
-        ),
-        Owner(
-            expression: "CampaignMirror",
-            paths: [assemblyPath, "Features/Campaigns/Data/CampaignService.swift"]
-        ),
-        Owner(
-            expression: "LookupMirror",
-            paths: [assemblyPath, "Features/Lookups/Data/LookupService.swift"]
-        ),
+        // 只用在比對；畫面從這裡讀寫會繞過正式的 Service
+        Owner(expression: "OrderMirror", paths: [assemblyPath]),
+        Owner(expression: "CampaignMirror", paths: [assemblyPath]),
+        Owner(expression: "LookupMirror", paths: [assemblyPath]),
     ]
 
     /// 組裝遷移元件的檔案
@@ -94,7 +85,7 @@ struct MigrationOwnershipScanTests {
         #expect(writers == ["Core/Migration/Engine/MigrationOperations.swift"])
     }
 
-    /// 驗證只有 Service 自己、它的鏡像與寫回建立只寫 SwiftData 的版本，畫面的寫入一定會到兩個資料庫
+    /// 驗證只有 Service 自己、比對用的鏡像與寫回建立只讀寫 SwiftData 的版本，畫面的讀寫一定來自共用資料庫
     ///
     /// - Throws: 目錄或原始檔讀取失敗時丟出錯誤
     @Test

@@ -24,6 +24,9 @@ struct OrderWritesFeature {
         /// 每筆訂單還沒有回應的寫入數量；沒有回應之前，畫面上的內容可能已經過期
         var pendingWriteCounts: [LedgerOrder.ID: Int] = [:]
 
+        /// 已經先套用到畫面、還沒有回應的合併數量；大於零時畫面的內容比資料庫新
+        var pendingMergeCount = 0
+
         /// 接收容器持有的訂單引用
         ///
         /// - Parameter orders: 共用訂單清單
@@ -37,6 +40,11 @@ struct OrderWritesFeature {
         /// - Returns: 有寫入還沒有回應時為 `true`
         func hasPendingWrite(of id: LedgerOrder.ID) -> Bool {
             pendingWriteCounts[id] != nil
+        }
+
+        /// 是否有任何訂單的寫入還沒有回應
+        var hasPendingWrites: Bool {
+            !pendingWriteCounts.isEmpty
         }
 
         /// 記錄一次送出的寫入
@@ -267,11 +275,11 @@ private extension OrderWritesFeature {
 
         case .deleteResponse(let id, .success):
             state.finishWrite(of: [id])
-            guard let index = state.orders.firstIndex(where: { $0.id == id }) else {
-                return .none
-            }
-            state.$orders.withLock {
-                _ = $0.remove(at: index)
+            // 重新讀取可能已經先把這筆移掉，仍要讓容器關閉詳情與表單
+            if let index = state.orders.firstIndex(where: { $0.id == id }) {
+                state.$orders.withLock {
+                    _ = $0.remove(at: index)
+                }
             }
             return .send(.delegate(.deleted(id)))
 
@@ -281,6 +289,7 @@ private extension OrderWritesFeature {
 
         case .mergeResponse(let plan, let result):
             state.finishWrite(of: [plan.order.id] + plan.sourceIDs)
+            state.pendingMergeCount -= 1
             guard case .failure(let error) = result else {
                 return .none
             }
@@ -493,6 +502,7 @@ private extension OrderWritesFeature {
             }
             state.$orders.withLock { $0 = plan.updatedOrders }
             state.beginWrite(of: [plan.order.id] + plan.sourceIDs)
+            state.pendingMergeCount += 1
             return .concatenate(
                 .send(.delegate(.merged(id: plan.order.id))),
                 operations.merge(plan)
@@ -510,7 +520,7 @@ private extension OrderWritesFeature {
         return operations.save(draft)
     }
 
-    /// 寫入成功後把結果套用到共用訂單，新建的訂單放在最前面
+    /// 寫入成功後把結果套用到共用訂單，新建的訂單放在最前面，已經有相同編號時取代
     ///
     /// - Parameters:
     ///   - draft: 寫入意圖與已儲存的訂單
@@ -518,10 +528,11 @@ private extension OrderWritesFeature {
     /// - Returns: 交給容器的儲存完成委派
     func applySavedDraft(_ draft: OrderDraft.WriteResult, state: inout State) -> Effect<Action> {
         state.$orders.withLock {
-            if draft.isNewOrder {
-                $0.insert(draft.order, at: 0)
-            } else if let index = $0.firstIndex(where: { $0.id == draft.order.id }) {
+            // 重新讀取可能已經先帶回新建的訂單
+            if let index = $0.firstIndex(where: { $0.id == draft.order.id }) {
                 $0[index] = draft.order
+            } else if draft.isNewOrder {
+                $0.insert(draft.order, at: 0)
             }
         }
         return .send(.delegate(.saved(id: draft.order.id, isNewOrder: draft.isNewOrder)))

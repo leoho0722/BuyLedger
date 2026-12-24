@@ -13,6 +13,7 @@ import Testing
 
 /// `OrdersFeature` 的單元測試，以 TestStore 逐步驗證訂單狀態變更、批次寫入與失敗後的重試
 @MainActor
+@Suite(.dependencies(LedgerChangeClient.keepUnchanged))
 struct OrdersFeatureStatusWritesTests {
 
     // spectra-scenario: order-batch-status-update / Single persistence for a multi-order batch

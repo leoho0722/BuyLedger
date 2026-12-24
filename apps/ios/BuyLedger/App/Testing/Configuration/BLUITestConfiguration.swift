@@ -65,7 +65,7 @@ struct BLUITestConfiguration: Equatable, Sendable {
     /// UI 測試用的生物辨識情境；預設成功
     let biometricScenario: BLUITestBiometricScenario
 
-    /// UI 測試資料庫的儲存方式；預設為每次啟動重建的記憶體資料庫
+    /// UI 測試資料庫的儲存方式；預設為每次啟動重建的記憶體資料庫，切換要中止時一律是檔案
     let persistenceMode: BLUITestPersistenceMode
 
     /// 是否清除本機測試資料庫 (`-BLUITestResetPersistentStore`)；僅在 `.persistent` 模式有效
@@ -76,6 +76,9 @@ struct BLUITestConfiguration: Equatable, Sendable {
 
     /// 是否保留 UIView 動畫 (`-BLUITestKeepViewAnimations`)；未帶時 UI 測試模式會關閉動畫
     let shouldKeepViewAnimations: Bool
+
+    /// 是否以合成訂單清單取代主內容 (`-BLUITestSyntheticOrderList`)
+    let shouldShowSyntheticOrderList: Bool
 
     // MARK: - Init
 
@@ -103,10 +106,11 @@ struct BLUITestConfiguration: Equatable, Sendable {
         isAppLockEnabled = arguments.contains("-BLUITestAppLockEnabled")
         biometricScenario = Self.option(for: "-BLUITestBiometricScenario", in: arguments)
             ?? .success
-        persistenceMode = Self.option(for: "-BLUITestPersistence", in: arguments) ?? .inMemory
-        shouldResetPersistentStore = arguments.contains("-BLUITestResetPersistentStore")
         migration = Self.option(for: "-BLUITestMigration", in: arguments) ?? .switched
+        persistenceMode = Self.persistenceMode(for: migration, in: arguments)
+        shouldResetPersistentStore = arguments.contains("-BLUITestResetPersistentStore")
         shouldKeepViewAnimations = arguments.contains("-BLUITestKeepViewAnimations")
+        shouldShowSyntheticOrderList = arguments.contains("-BLUITestSyntheticOrderList")
     }
 }
 
@@ -121,14 +125,14 @@ extension BLUITestConfiguration {
 
     /// 啟動前是否清除上一次啟動留下的遷移檔案
     ///
-    /// - Note: 不匯入的啟動留著已經匯入的共用資料庫時，仍會雙寫與比對
+    /// - Note: 留著已經切換的紀錄時不會再切換，也就不會中止
     var shouldRemoveMigrationFiles: Bool {
         switch persistenceMode {
         case .inMemory:
             true
 
         case .persistent:
-            shouldResetPersistentStore || migration == .disabled
+            shouldResetPersistentStore || migration == .notSwitched
         }
     }
 
@@ -214,6 +218,27 @@ private extension BLUITestConfiguration {
             return false
         }
         return Double(value) == nil
+    }
+
+    /// 解析資料庫的儲存方式；切換靠檔案的空間檢查中止，這時不使用記憶體資料庫
+    ///
+    /// - Parameters:
+    ///   - migration: 資料遷移要做到哪裡
+    ///   - arguments: App 啟動參數
+    /// - Returns: 資料庫的儲存方式
+    static func persistenceMode(
+        for migration: BLUITestMigration,
+        in arguments: [String]
+    ) -> BLUITestPersistenceMode {
+        let flag = "-BLUITestPersistence"
+        let mode: BLUITestPersistenceMode? = option(for: flag, in: arguments)
+        guard migration == .notSwitched else {
+            return mode ?? .inMemory
+        }
+        if mode == .inMemory {
+            warn("\(flag) 的值「inMemory」不能讓切換中止，改用檔案資料庫")
+        }
+        return .persistent
     }
 
     /// 解析 `-BLUITestNow`，失敗時退回 ``defaultReferenceDate``

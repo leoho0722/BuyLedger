@@ -86,10 +86,10 @@ internal object DatasetChecksumParity : SuspendingParitySubject<ParityDataset, D
         constructor(report: DatasetReport, serialization: List<String>) : this(
             serialization = serialization,
             checksum = report.checksum,
-            entities = report.entities.map { Entity(it.entity.rawValue, it.recordCount, it.checksum) },
-            records = report.records.map { Record(it.entity.rawValue, it.key, it.sha256) },
+            entities = report.entities.map { Entity(it.entity.storedValue, it.recordCount, it.checksum) },
+            records = report.records.map { Record(it.entity.storedValue, it.key, it.sha256) },
             controlTotals = report.controlTotals.map {
-                Total(it.currency.rawValue, it.orderCount, it.chargedAmount, it.itemCost)
+                Total(it.currency.storedValue, it.orderCount, it.chargedAmount, it.itemCost)
             },
         )
     }

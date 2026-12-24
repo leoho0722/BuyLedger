@@ -13,7 +13,10 @@ import Testing
 
 /// `OrdersFeature` 的單元測試，驗證訂單已在別處改過或刪除時不儲存、換成目前保存的內容並說明原因
 @MainActor
-@Suite(.dependencies(TestEnvironment.fixDateEnvironment))
+@Suite(
+    .dependencies(TestEnvironment.fixDateEnvironment),
+    .dependencies(LedgerChangeClient.keepUnchanged)
+)
 struct OrdersFeatureSaveConflictTests {
 
     // MARK: - Properties
@@ -334,6 +337,8 @@ struct OrdersFeatureSaveConflictTests {
         }
         await store.receive(\.writes.saveRequested) {
             $0.writes.pendingWriteCounts = [plan.order.id: 1, "A0001": 1, "A0002": 1]
+            $0.writes.pendingMergeCount = 1
+            $0.load.refreshGate.isHoldingRefreshes = true
         }
         await store.receive(\.writes.delegate, .merged(id: plan.order.id))
         gate.open()
@@ -342,6 +347,8 @@ struct OrdersFeatureSaveConflictTests {
         await store.receive(\.writes.mergeResponse) {
             $0.writes.pendingWriteCounts = [:]
             $0.$orders.withLock { $0 = currentSources }
+            $0.writes.pendingMergeCount = 0
+            $0.load.refreshGate.isHoldingRefreshes = false
         }
         await store.receive(\.writes.delegate, .failed(.conflict(isDeleted: isDeleted)))
         await store.receive(\.presentation.noticeRequested, notice) {
@@ -349,6 +356,94 @@ struct OrdersFeatureSaveConflictTests {
         }
         await store.finish()
         #expect(receivedSources.value == [primary, secondary])
+    }
+
+    // MARK: - 寫入回應與重新讀取
+
+    // spectra-scenario: shared-presentation-store / A refresh that started before a write
+    /// 驗證寫入回應套用時取消較舊的讀取並重新讀取，寫入前開始的讀取結果不蓋掉回應
+    ///
+    /// - Parameter isConflict: 寫入是否因為訂單已在別處合併而沒有儲存
+    @Test("寫入回應取消較舊的讀取並重新讀取", .timeLimit(.minutes(1)), arguments: [false, true])
+    func changeStatus_較舊的讀取進行中_寫入回應取消它並重新讀取(isConflict: Bool) async {
+        // Given
+        let original = self.original
+        let stored = original.withStatus(isConflict ? .merged : .purchased)
+        let reads = LockIsolated(0)
+        let firstStarted = Signal()
+        let firstCancelled = Signal()
+        let secondRelease = Signal()
+        let gate = WriteGate()
+        let changes = FakeLedgerChanges()
+        let fetchOrders: OrderService.FetchOrders = { () throws(PersistenceError) in
+            let read = reads.withValue {
+                $0 += 1
+                return $0
+            }
+            guard read == 1 else {
+                await secondRelease.wait()
+                return [stored]
+            }
+            firstStarted.send()
+            try? await firstCancelled.sleepUntilCancelled() // 只等取消，取消錯誤不用處理
+            return [original]
+        }
+        let update: OrderService.UpdateStatus = { _, _ throws(OrderError) in
+            await gate.wait()
+            changes.advance()
+            guard !isConflict else {
+                throw .statusConflict(current: [stored])
+            }
+            return [stored]
+        }
+        let initial = makeState(orders: [original], detail: nil)
+        initial.load.$hasLoaded.withLock {
+            $0 = true
+        }
+        let store = TestStore(initialState: initial) {
+            OrdersFeature()
+        } withDependencies: {
+            $0.ledgerChangeClient = changes.client
+            $0.orderService.fetchOrders = fetchOrders
+            $0.orderService.updateStatus = update
+        }
+        changes.advance()
+        await store.send(.rootRequest(.refresh(sequence: 1)))
+        await store.receive(\.load.refreshRequested) {
+            $0.load.refreshGate.beginRead(sequence: 1)
+        }
+        await firstStarted.wait()
+        await store.send(
+            .list(.delegate(.requested(.changeStatus(id: "A0001", status: .purchased))))
+        )
+        await store.receive(\.writes.statusChangeRequested) {
+            $0.writes.pendingWriteCounts = ["A0001": 1]
+        }
+
+        // When
+        gate.open()
+
+        // Then
+        await store.receive(\.writes.statusResponse) {
+            $0.writes.pendingWriteCounts = [:]
+            $0.$orders.withLock {
+                $0 = [stored]
+            }
+            $0.load.refreshGate.beginRead(sequence: 2)
+        }
+        if isConflict {
+            await store.receive(\.writes.delegate, .failed(.conflict(isDeleted: false)))
+            await store.receive(\.presentation.noticeRequested, changedNotice) {
+                $0.presentation.notice = changedNotice
+            }
+        }
+        await firstCancelled.wait()
+        secondRelease.send()
+        await store.receive(\.load.loadResponse)
+        await store.receive(\.load.delegate.contentApplied)
+        await store.finish()
+        #expect(reads.value == 2)
+        #expect(store.state.orders == [stored])
     }
 }
 

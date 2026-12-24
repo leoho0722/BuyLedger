@@ -26,7 +26,7 @@ struct MigrationTestLaunch: Sendable {
     /// 到目前為止每次更新後的狀態
     private let recordedStatuses: LockIsolated<[MigrationStatus]>
 
-    /// 以共用資料庫為主時，在 SwiftData 重做寫入的方式
+    /// 在 SwiftData 重做寫入的方式
     private let writeBack = MigrationTestWriteBack()
 
     // MARK: - Init
@@ -92,51 +92,57 @@ extension MigrationTestLaunch {
         return status.mode
     }
 
-    /// 建立依主要來源讀寫的訂單操作，寫回的結果記在共用資料庫
+    /// 建立和正式程式相同的訂單操作，寫回的結果記在共用資料庫
     ///
     /// - Parameter database: SwiftData 的資料庫，可以換成會失敗的；之後的寫回都改用它
     /// - Returns: 訂單操作
     func makeOrderService(for database: any BuyLedgerDatabaseProtocol) -> OrderService {
-        makeOrderMirror(for: database).service
-    }
-
-    /// 建立依主要來源讀寫的訂單鏡像，寫回的結果記在共用資料庫
-    ///
-    /// - Parameter database: SwiftData 的資料庫；之後的寫回都改用它
-    /// - Returns: 訂單鏡像
-    func makeOrderMirror(for database: any BuyLedgerDatabaseProtocol) -> OrderMirror {
-        OrderMirror(
-            database: database,
+        let mirroring = makeMirroring(writingBackTo: database)
+        return SharedOrderAdapter(
             environment: operations.ledger.environment,
-            mirroring: makeMirroring(writingBackTo: database),
-            makeUUID: { UUID() }
+            makeUUID: { UUID() },
+            writeRunner: mirroring.writeRunner,
+            requestPhotoRepair: mirroring.requestPhotoRepair
         )
+        .service
     }
 
-    /// 建立依主要來源讀寫的開團操作，寫回的結果記在共用資料庫
+    /// 建立和正式程式相同的開團操作，寫回的結果記在共用資料庫
     ///
     /// - Parameter database: SwiftData 的資料庫；之後的寫回都改用它
     /// - Returns: 開團操作
     func makeCampaignService(for database: any BuyLedgerDatabaseProtocol) -> CampaignService {
-        CampaignMirror(
-            database: database,
+        SharedCampaignAdapter(
             environment: operations.ledger.environment,
-            mirroring: makeMirroring(writingBackTo: database)
+            writeRunner: makeMirroring(writingBackTo: database).writeRunner
         )
         .service
     }
 
-    /// 建立依主要來源讀寫的主檔操作，寫回的結果記在共用資料庫
+    /// 建立和正式程式相同的主檔操作，寫回的結果記在共用資料庫
     ///
     /// - Parameter database: SwiftData 的資料庫；之後的寫回都改用它
     /// - Returns: 主檔操作
     func makeLookupService(for database: any BuyLedgerDatabaseProtocol) -> LookupService {
-        LookupMirror(
-            database: database,
+        SharedLookupAdapter(
             environment: operations.ledger.environment,
-            mirroring: makeMirroring(writingBackTo: database)
+            writeRunner: makeMirroring(writingBackTo: database).writeRunner
         )
         .service
+    }
+
+    /// 重現以 SwiftData 為主的版本的一次存檔：只寫 SwiftData，成功後記下兩個資料庫可能不同
+    ///
+    /// - Parameters:
+    ///   - database: SwiftData 的資料庫
+    ///   - change: 改動訂單的操作
+    /// - Throws: `change` 丟出的錯誤，這時不留下疑點
+    func saveToLegacyStore(
+        _ database: any BuyLedgerDatabaseProtocol,
+        _ change: (OrderService) async throws -> Void
+    ) async throws {
+        try await change(.swiftData(database: database))
+        await operations.coordinator.markUnverified()
     }
 
     /// 記下一筆不改變任何資料庫的寫入，等它的重做結果處理完才返回
@@ -180,14 +186,12 @@ extension MigrationTestLaunch {
 
 private extension MigrationTestLaunch {
 
-    /// 建立決定主要來源的方式；以 SwiftData 為主時不寫共用資料庫，也就不需要寫回
+    /// 接上寫回後，建立三個 Service 共用的部分
     ///
     /// - Parameter database: 要寫回的 SwiftData 資料庫
     /// - Returns: 三個 Service 共用的部分
     func makeMirroring(writingBackTo database: any BuyLedgerDatabaseProtocol) -> LedgerMirroring {
-        if operations.coordinator.primaryStore == .shared {
-            writeBack.use(database, for: operations)
-        }
+        writeBack.use(database, for: operations)
         return LedgerMirroring(
             coordinator: operations.coordinator,
             requestComparison: {},

@@ -35,24 +35,11 @@ struct MemoryFootprintSampler {
     }
 }
 
-// MARK: - Internal Method
+// MARK: - Computed Properties
 
 extension MemoryFootprintSampler {
 
-    /// 停止讀取
-    ///
-    /// - Returns: 用量比開始時增加的最大值，單位是位元組
-    func stop() async -> Int {
-        sampling.cancel()
-        return await sampling.value - baseline
-    }
-}
-
-// MARK: - Private Method
-
-private extension MemoryFootprintSampler {
-
-    /// 行程目前的記憶體用量，讀不到時為 0
+    /// 行程目前的記憶體用量，單位是位元組；讀不到時為 0
     static var currentFootprint: Int {
         var info = task_vm_info_data_t()
         var count = mach_msg_type_number_t(
@@ -64,5 +51,18 @@ private extension MemoryFootprintSampler {
             }
         }
         return result == KERN_SUCCESS ? Int(info.phys_footprint) : 0
+    }
+}
+
+// MARK: - Internal Method
+
+extension MemoryFootprintSampler {
+
+    /// 停止讀取
+    ///
+    /// - Returns: 用量比開始時增加的最大值，單位是位元組
+    func stop() async -> Int {
+        sampling.cancel()
+        return await sampling.value - baseline
     }
 }

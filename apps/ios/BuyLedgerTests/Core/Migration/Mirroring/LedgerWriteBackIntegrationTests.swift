@@ -444,14 +444,14 @@ struct LedgerWriteBackIntegrationTests {
         let database = device.makeDatabase()
         let orders = launch.makeOrderService(for: database)
         let requests = EventLog()
-        let lookups = LookupMirror(
-            database: database,
+        let mirroring = LedgerMirroring(
+            coordinator: launch.operations.coordinator,
+            requestComparison: { requests.append("比對") },
+            requestPhotoRepair: { _ in }
+        )
+        let lookups = SharedLookupAdapter(
             environment: launch.operations.ledger.environment,
-            mirroring: LedgerMirroring(
-                coordinator: launch.operations.coordinator,
-                requestComparison: { requests.append("比對") },
-                requestPhotoRepair: { _ in }
-            )
+            writeRunner: mirroring.writeRunner
         ).service
         _ = try await lookups.addItem(
             .paymentMethod,
@@ -671,10 +671,11 @@ struct LedgerWriteBackIntegrationTests {
         // Given
         let device = try MigrationTestDevice(inserting: [MigrationTestDevice.makeOrderRecord()])
         let launch = await device.launchAfterImport()
-        let orders = launch.makeOrderService(for: device.makeDatabase())
 
         // When
-        try await orders.createOrder(.fixture(id: "B0001", photos: [photo]))
+        try await launch.saveToLegacyStore(device.makeDatabase()) { orders in
+            try await orders.createOrder(.fixture(id: "B0001", photos: [photo]))
+        }
         await launch.operations.coordinator.waitUntilIdle()
         let suspicion = launch.operations.coordinator.suspicion
         let sharedOrderCount = try await launch.sharedStatus().recordCounts[.order]

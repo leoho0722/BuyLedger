@@ -12,7 +12,7 @@ On a platform with a legacy store, the write-back SHALL be attached to the ledge
 
 Cancelling the caller SHALL NOT stop a requested write, and the caller SHALL receive the actual result. An unexpected failure of one write SHALL be reported to its caller and SHALL NOT keep later writes from running. While the shared database is closed, a write SHALL fail with the unavailable failure without waiting.
 
-The ledger writer SHALL provide an exclusive section that starts after the running write has finished and during which new writes wait. The section SHALL end when its work returns or fails, also when its caller was cancelled, and the result of the work SHALL always be delivered. After the normal interface has appeared, only the shared database of the two stores SHALL be read inside a section, for the row snapshot, the checks of the photo files and the read results of a comparison; SwiftData SHALL be read, backed up and aligned outside the section while the write-back is paused, so that a write of the user commits during that time and is written back after the write-back resumes. Before the normal interface appears, the import and the switch MAY read SwiftData inside a section while it is the primary store. A ledger write or a wait for pending writes that is requested from inside a section SHALL stop the app with the reason instead of waiting forever. Work that a section only starts SHALL NOT count as being inside it.
+The ledger writer SHALL provide an exclusive section that starts after the running write has finished and during which new writes wait. The section SHALL end when its work returns or fails, also when its caller was cancelled, and the result of the work SHALL always be delivered. After the normal interface has appeared, only the shared database of the two stores SHALL be read inside a section, for the row snapshot and the read results of a comparison; the photo files SHALL be checked, and SwiftData SHALL be read, backed up and aligned, outside the section while the write-back is paused, so that a write of the user commits during that time and is written back after the write-back resumes. A photo that a write replaced or removed after the snapshot SHALL NOT count as damaged. Before the normal interface appears, the import and the switch MAY read SwiftData inside a section while it is the primary store. A ledger write or a wait for pending writes that is requested from inside a section SHALL stop the app with the reason instead of waiting forever. Work that a section only starts SHALL NOT count as being inside it.
 
 When the app moves to the background while writes, write-backs, a comparison or an alignment are pending, it SHALL request background execution time to finish them, including the writes that a closed shared store has started.
 
@@ -61,6 +61,12 @@ When the app moves to the background while writes, write-backs, a comparison or 
 - **GIVEN** an alignment that has read the shared database and is writing to SwiftData
 - **WHEN** the user saves an order
 - **THEN** the save returns before the alignment finishes, its write-back runs after the write-back has resumed, and both stores are equal afterwards
+
+#### Scenario: An order is deleted while the photo files are checked
+
+- **GIVEN** a snapshot of the orders `A1` and `A2` with one photo each, and a check that has read the photo of `A1`
+- **WHEN** the user deletes `A2`
+- **THEN** the deletion returns before the check ends, and the photo of `A2` does not count as damaged
 
 #### Scenario: The caller of an exclusive section is cancelled
 
@@ -225,7 +231,7 @@ When the stores differ, the app SHALL record the differences, clear the shared d
 
 - **GIVEN** a device without a completed import and without enough free space for one
 - **WHEN** a build whose constant selects the shared database launches
-- **THEN** the switch is aborted, the SwiftData data is unchanged, the blocking screen names the missing space without any order list, and the status screen opened from it shows needs attention
+- **THEN** the switch is aborted, the SwiftData data is unchanged, the blocking screen states that the device lacks free space without any order list, and the status screen opened from it shows needs attention
 
 #### Scenario: A damaged shared database before the switch
 

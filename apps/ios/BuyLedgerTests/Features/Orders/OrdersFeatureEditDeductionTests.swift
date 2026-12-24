@@ -13,6 +13,7 @@ import Testing
 
 /// `OrdersFeature` 的單元測試，涵蓋超額折抵的儲存守門與調整後寫入
 @MainActor
+@Suite(.dependencies(LedgerChangeClient.keepUnchanged))
 struct OrdersFeatureEditDeductionTests {
 
     /// 驗證改成無卡付款並輸入超額折抵時，按儲存不寫入也不關閉表單

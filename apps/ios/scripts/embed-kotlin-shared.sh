@@ -43,3 +43,22 @@ cd "$SHARED_DIR"
 # Kotlin 改了任務名稱或輸出位置時，修正會默默失去作用，所以檢查 App 實際使用的標頭檔
 grep -q NS_RETURNS_RETAINED "$BUILT_PRODUCTS_DIR/KotlinRuntime/KotlinBase.h" \
     || fail "KotlinBase.h 沒有 KT-90382 的修正，Kotlin 物件交給 Swift 後不會釋放"
+
+# 只給 Debug 使用的入口不可留在產物裡；不看 CONFIGURATION，它可能已經被 KOTLIN_FRAMEWORK_BUILD_TYPE 改寫
+if [ "$DEBUG_BRIDGE" = false ]; then
+    # 這兩個位置每次建置都會覆寫，不會留下上一次的內容
+    set -- "$BUILT_PRODUCTS_DIR/BuyLedgerShared.swiftmodule" "$BUILT_PRODUCTS_DIR/libBuyLedgerShared.a"
+    for product in "$@"; do
+        # 一定存在的入口也找不到，代表輸出位置或格式改變，接下來的檢查會默默失去作用
+        grep -rq makeSharedEnvironment "$product" || fail "$product 找不到 makeSharedEnvironment，無法檢查只給 Debug 使用的入口"
+    done
+    for debug_entry in \
+        BuyLedgerSharedInteropProbe \
+        makeSyntheticOrderListStore \
+        injectOrdersQueryFault \
+        injectStoreReducerFault; do
+        if grep -rq "$debug_entry" "$@"; then
+            fail "發佈的 App 含有只給 Debug 使用的 $debug_entry"
+        fi
+    done
+fi

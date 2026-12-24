@@ -12,7 +12,10 @@ import Testing
 
 /// `RootFeature` 的單元測試，以 `TestStore` 驗證詳情已顯示訂單時，從分析頁開啟類別深連結的導覽行為
 @MainActor
-@Suite(.dependencies(TestEnvironment.fixDateEnvironment))
+@Suite(
+    .dependencies(TestEnvironment.fixDateEnvironment),
+    .dependencies(LedgerChangeClient.keepUnchanged)
+)
 struct RootFeatureDetailNavigationTests {
 
     /// 驗證分析頁點選類別時，切到訂單分頁並清空不符類別的 A 詳情路徑，不改開 B

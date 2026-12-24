@@ -13,7 +13,10 @@ import Testing
 
 /// `CampaignFeature` 的單元測試，涵蓋從列表或詳情刪除開團失敗後，重新載入的清單與資料庫一致
 @MainActor
-@Suite(.dependencies(TestEnvironment.fixDateEnvironment))
+@Suite(
+    .dependencies(TestEnvironment.fixDateEnvironment),
+    .dependencies(LedgerChangeClient.keepUnchanged)
+)
 struct CampaignFeatureReloadDeleteTests {
 
     /// 驗證從列表刪除開團失敗後重新載入，清單與唯讀資料庫中的開團一致
@@ -88,8 +91,11 @@ struct CampaignFeatureReloadDeleteTests {
                 $0 = [campaign]
             }
         }
-        await store.receive(\.load.loadRequested)
-        await store.receive(\.load.campaignsResponse.success)
+        await store.receive(\.load.loadRequested) {
+            $0.load.refreshGate.beginRead(sequence: 0)
+        }
+        await store.receive(\.load.campaignsResponse)
+        await store.receive(\.load.delegate.contentApplied)
     }
 
     /// 驗證從詳情頁刪除開團失敗後重新載入，清單與唯讀資料庫中的開團一致
@@ -165,7 +171,10 @@ struct CampaignFeatureReloadDeleteTests {
                 $0 = [campaign]
             }
         }
-        await store.receive(\.load.loadRequested)
-        await store.receive(\.load.campaignsResponse.success)
+        await store.receive(\.load.loadRequested) {
+            $0.load.refreshGate.beginRead(sequence: 0)
+        }
+        await store.receive(\.load.campaignsResponse)
+        await store.receive(\.load.delegate.contentApplied)
     }
 }

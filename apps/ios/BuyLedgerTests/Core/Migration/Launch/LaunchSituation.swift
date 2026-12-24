@@ -86,6 +86,11 @@ struct LaunchSituation: CustomTestStringConvertible, Sendable {
             LaunchFacts(stateAccess: .notEstablished, isLedgerSuspended: true),
             .block(.stateFileUnavailable)
         ),
+        LaunchSituation(
+            "沒有狀態檔，開啟資料庫時連續終止，使用者重試",
+            LaunchFacts(stateAccess: .notEstablished, isLedgerSuspended: true, isRetrying: true),
+            .perform(.openLedger)
+        ),
     ]
 
     /// SwiftData 是主要來源
@@ -393,7 +398,7 @@ struct LaunchSituation: CustomTestStringConvertible, Sendable {
                 legacyOrders: .counted(1),
                 attemptedSteps: [.moveAside]
             ),
-            .enter(.swiftData)
+            .block(.switchAborted(.sharedDatabaseUnreadable))
         ),
         LaunchSituation(
             "還沒切換，共用資料庫的內容毀損，保留的份數到了上限",
@@ -403,7 +408,7 @@ struct LaunchSituation: CustomTestStringConvertible, Sendable {
                 legacyOrders: .counted(1),
                 canMoveAsideAutomatically: false
             ),
-            .enter(.swiftData)
+            .block(.switchAborted(.tooManyMovedAsideCopies))
         ),
         LaunchSituation(
             "還沒切換，共用資料庫的內容毀損，讀不到 SwiftData 的訂單筆數",
@@ -412,7 +417,7 @@ struct LaunchSituation: CustomTestStringConvertible, Sendable {
                 isLedgerIntact: false,
                 legacyOrders: .unreadable
             ),
-            .enter(.swiftData)
+            .block(.switchAborted(.legacyStoreUnavailable))
         ),
         LaunchSituation(
             "還沒切換，讀不到 SwiftData 的訂單筆數",
@@ -432,7 +437,7 @@ struct LaunchSituation: CustomTestStringConvertible, Sendable {
         LaunchSituation(
             "還沒切換，匯入連續失敗三次",
             makeSwitchFacts(.readable(makeStatus(orderCount: 0, importFailureCount: 3))),
-            .enter(.swiftData)
+            .block(.switchAborted(.repeatedFailures))
         ),
         LaunchSituation(
             "還沒切換，中斷過四次",
@@ -442,12 +447,12 @@ struct LaunchSituation: CustomTestStringConvertible, Sendable {
         LaunchSituation(
             "還沒切換，連續中斷五次",
             makeSwitchFacts(.missing, state: makeState(unfinishedImportCount: 5)),
-            .enter(.swiftData)
+            .block(.switchAborted(.repeatedInterruptions))
         ),
         LaunchSituation(
             "這次沒有切換",
             makeSwitchFacts(.missing, attemptedSteps: [.switchPrimary]),
-            .enter(.swiftData)
+            .block(.switchAborted(.switchAborted))
         ),
         LaunchSituation(
             "還沒切換，移開沒有做完",
@@ -462,7 +467,7 @@ struct LaunchSituation: CustomTestStringConvertible, Sendable {
                 isLedgerSuspended: true,
                 attemptedSteps: [.protectLedger]
             ),
-            .enter(.swiftData)
+            .block(.switchAborted(.repeatedInterruptions))
         ),
         LaunchSituation(
             "還沒切換，SwiftData 打不開",
@@ -471,7 +476,7 @@ struct LaunchSituation: CustomTestStringConvertible, Sendable {
                 buildPrimaryStore: .shared,
                 isLegacyStoreAvailable: false
             ),
-            .enter(.swiftData)
+            .requireLegacyStoreRecovery
         ),
     ]
 
@@ -560,6 +565,160 @@ struct LaunchSituation: CustomTestStringConvertible, Sendable {
             ),
             .block(.sharedUnavailable(.repeatedInterruptions))
         ),
+        LaunchSituation(
+            "已經切換，開啟共用資料庫時連續終止，使用者重試",
+            LaunchFacts(
+                stateAccess: .established(sharedState),
+                buildPrimaryStore: .shared,
+                isLedgerSuspended: true,
+                isRetrying: true
+            ),
+            .perform(.openLedger)
+        ),
+    ]
+
+    /// 以共用資料庫為主的版本停在阻擋畫面的每一種出口，以及使用者重試時的下一步
+    static let exits: [Exit] = [
+        Exit(
+            "寫不出狀態檔而確定以 SwiftData 為主",
+            LaunchFacts(
+                stateAccess: .notEstablished,
+                buildPrimaryStore: .shared,
+                ledgerAccess: .missing,
+                attemptedSteps: [.openLedger, .establishState]
+            ),
+            .block(.stateFileUnavailable),
+            resolutions: [.retry, .continueWithLegacyStore],
+            retry: LaunchFacts(
+                stateAccess: .notEstablished,
+                buildPrimaryStore: .shared,
+                isRetrying: true
+            ),
+            .perform(.openLedger)
+        ),
+        Exit(
+            "SwiftData 打不開",
+            LaunchFacts(
+                stateAccess: .established(makeState()),
+                buildPrimaryStore: .shared,
+                isLegacyStoreAvailable: false
+            ),
+            .requireLegacyStoreRecovery,
+            resolutions: [],
+            retry: LaunchFacts(
+                stateAccess: .established(makeState()),
+                buildPrimaryStore: .shared,
+                isLegacyStoreAvailable: false,
+                isRetrying: true
+            ),
+            .requireLegacyStoreRecovery
+        ),
+        Exit(
+            "開啟共用資料庫時連續終止，重試先計算 SwiftData 的訂單",
+            makeSuspendedFacts(attemptedSteps: [.protectLedger]),
+            .block(.switchAborted(.repeatedInterruptions)),
+            retry: makeSuspendedFacts(isRetrying: true),
+            .perform(.countLegacyOrders)
+        ),
+        Exit(
+            "連續終止後重試，SwiftData 有訂單就不開啟舊檔移開",
+            makeSuspendedFacts(attemptedSteps: [.protectLedger]),
+            .block(.switchAborted(.repeatedInterruptions)),
+            retry: makeSuspendedFacts(isRetrying: true, legacyOrders: .counted(1)),
+            .perform(.moveAsideWithoutOpening)
+        ),
+        Exit(
+            "連續終止後重試，SwiftData 沒有訂單就開啟一次",
+            makeSuspendedFacts(attemptedSteps: [.protectLedger]),
+            .block(.switchAborted(.repeatedInterruptions)),
+            retry: makeSuspendedFacts(isRetrying: true, legacyOrders: .counted(0)),
+            .perform(.openLedger)
+        ),
+        Exit(
+            "連續終止後重試，讀不到訂單筆數就開啟一次",
+            makeSuspendedFacts(attemptedSteps: [.protectLedger]),
+            .block(.switchAborted(.repeatedInterruptions)),
+            retry: makeSuspendedFacts(isRetrying: true, legacyOrders: .unreadable),
+            .perform(.openLedger)
+        ),
+        Exit(
+            "移開沒有做完",
+            makeSwitchFacts(
+                .notOpened,
+                state: makeState(movingAsideTo: "backup"),
+                attemptedSteps: [.moveAside]
+            ),
+            .block(.switchAborted(.moveAsideUnfinished)),
+            retry: retrying(
+                makeSwitchFacts(.notOpened, state: makeState(movingAsideTo: "backup"))
+            ),
+            .perform(.moveAside)
+        ),
+        Exit(
+            "共用資料庫打不開而保留的份數到了上限",
+            makeSwitchFacts(.unopenable, canMoveAsideAutomatically: false),
+            .block(.switchAborted(.tooManyMovedAsideCopies)),
+            retry: retrying(makeSwitchFacts(.unopenable, canMoveAsideAutomatically: false)),
+            .perform(.moveAside)
+        ),
+        Exit(
+            "移開之後仍然打不開",
+            makeSwitchFacts(.unopenable, attemptedSteps: [.moveAside]),
+            .block(.switchAborted(.sharedDatabaseUnreadable)),
+            retry: retrying(makeSwitchFacts(.unopenable)),
+            .perform(.moveAside)
+        ),
+        makeAbortedExit(.switchAborted),
+        makeAbortedExit(.insufficientSpace),
+        makeAbortedExit(.sharedDatabaseUnreadable),
+        Exit(
+            "匯入連續失敗三次",
+            makeSwitchFacts(.readable(makeStatus(orderCount: 0, importFailureCount: 3))),
+            .block(.switchAborted(.repeatedFailures)),
+            retry: retrying(
+                makeSwitchFacts(.readable(makeStatus(orderCount: 0, importFailureCount: 3)))
+            ),
+            .perform(.switchPrimary)
+        ),
+        Exit(
+            "匯入連續中斷五次",
+            makeSwitchFacts(.missing, state: makeState(unfinishedImportCount: 5)),
+            .block(.switchAborted(.repeatedInterruptions)),
+            retry: retrying(
+                makeSwitchFacts(.missing, state: makeState(unfinishedImportCount: 5))
+            ),
+            .perform(.switchPrimary)
+        ),
+        Exit(
+            "切換前毀損而保留的份數到了上限",
+            makeSwitchFacts(
+                .readable(makeStatus()),
+                isLedgerIntact: false,
+                legacyOrders: .counted(1),
+                canMoveAsideAutomatically: false
+            ),
+            .block(.switchAborted(.tooManyMovedAsideCopies)),
+            retry: retrying(
+                makeSwitchFacts(
+                    .readable(makeStatus()),
+                    isLedgerIntact: false,
+                    legacyOrders: .counted(1),
+                    canMoveAsideAutomatically: false
+                )
+            ),
+            .perform(.moveAside)
+        ),
+        Exit(
+            "切換前毀損而讀不到 SwiftData 的訂單筆數，重試再算一次",
+            makeSwitchFacts(
+                .readable(makeStatus()),
+                isLedgerIntact: false,
+                legacyOrders: .unreadable
+            ),
+            .block(.switchAborted(.legacyStoreUnavailable)),
+            retry: retrying(makeSwitchFacts(.readable(makeStatus()), isLedgerIntact: false)),
+            .perform(.countLegacyOrders)
+        ),
     ]
 
     /// 以共用資料庫為主的狀態檔
@@ -592,9 +751,111 @@ struct LaunchSituation: CustomTestStringConvertible, Sendable {
     }
 }
 
+// MARK: - Nested Types
+
+extension LaunchSituation {
+
+    /// 停在阻擋畫面的一種出口
+    struct Exit: CustomTestStringConvertible, Sendable {
+
+        /// 出口的說明
+        let testDescription: String
+
+        /// 自動啟動時看到的狀況
+        let facts: LaunchFacts
+
+        /// 預期的結果
+        let decision: LaunchDecision
+
+        /// 預期可以選的動作
+        let resolutions: [LaunchResolution]
+
+        /// 使用者重試時看到的狀況
+        let retryFacts: LaunchFacts
+
+        /// 重試時預期的下一步
+        let retryDecision: LaunchDecision
+
+        /// 依說明、狀況、結果、重試的順序建立
+        ///
+        /// - Parameters:
+        ///   - description: 出口的說明
+        ///   - facts: 自動啟動時看到的狀況
+        ///   - decision: 預期的結果
+        ///   - resolutions: 預期可以選的動作
+        ///   - retryFacts: 使用者重試時看到的狀況
+        ///   - retryDecision: 重試時預期的下一步
+        init(
+            _ description: String,
+            _ facts: LaunchFacts,
+            _ decision: LaunchDecision,
+            resolutions: [LaunchResolution] = [.retry],
+            retry retryFacts: LaunchFacts,
+            _ retryDecision: LaunchDecision
+        ) {
+            testDescription = description
+            self.facts = facts
+            self.decision = decision
+            self.resolutions = resolutions
+            self.retryFacts = retryFacts
+            self.retryDecision = retryDecision
+        }
+    }
+}
+
 // MARK: - Private Method
 
 private extension LaunchSituation {
+
+    /// 建立開啟共用資料庫連續讓 App 終止之後，以共用資料庫為主的版本看到的狀況
+    ///
+    /// - Parameters:
+    ///   - isRetrying: 是否由使用者要求重試
+    ///   - legacyOrders: SwiftData 的訂單筆數
+    ///   - attemptedSteps: 這次判斷做過的步驟
+    /// - Returns: 啟動時的狀況
+    static func makeSuspendedFacts(
+        isRetrying: Bool = false,
+        legacyOrders: LaunchFacts.LegacyOrderCount = .notCounted,
+        attemptedSteps: Set<LaunchStep> = []
+    ) -> LaunchFacts {
+        LaunchFacts(
+            stateAccess: .established(makeState()),
+            buildPrimaryStore: .shared,
+            isLedgerSuspended: true,
+            legacyOrders: legacyOrders,
+            attemptedSteps: legacyOrders == .notCounted
+                ? attemptedSteps
+                : attemptedSteps.union([.countLegacyOrders]),
+            isRetrying: isRetrying
+        )
+    }
+
+    /// 改成使用者要求重試的狀況
+    ///
+    /// - Parameter facts: 原本的狀況
+    /// - Returns: 重試時的狀況
+    static func retrying(_ facts: LaunchFacts) -> LaunchFacts {
+        var retryFacts = facts
+        retryFacts.isRetrying = true
+        return retryFacts
+    }
+
+    /// 建立切換沒有通過而中止的出口
+    ///
+    /// - Parameter reason: 切換中止的原因
+    /// - Returns: 帶著這個原因阻擋，重試時再切換一次
+    static func makeAbortedExit(_ reason: MigrationAttentionReason) -> Exit {
+        var facts = makeSwitchFacts(.missing, attemptedSteps: [.switchPrimary])
+        facts.switchOutcome = .aborted(reason)
+        return Exit(
+            "切換中止，原因 \(reason)",
+            facts,
+            .block(.switchAborted(reason)),
+            retry: retrying(makeSwitchFacts(.missing)),
+            .perform(.switchPrimary)
+        )
+    }
 
     /// 建立以 SwiftData 為主的狀態檔
     ///

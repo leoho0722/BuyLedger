@@ -22,7 +22,7 @@ struct CustomerListRow: View {
     @ScaledMetric(relativeTo: .body) private var avatarSize: CGFloat = CustomerListRow.avatarSize
 
     /// 客戶資料
-    let customer: CustomerRow
+    let customer: CustomerSummary
 
     // MARK: - Body
 
@@ -91,11 +91,14 @@ private extension CustomerListRow {
     var amounts: some View {
         VStack(alignment: .trailing, spacing: 2) {
             // 金額已放入呼叫端的 `accessibilityValue`，避免重複朗讀
-            Text(customer.totalSpent.formatted(.twd(locale: locale)))
-                .font(BLTypographyStyle.subhead.font.weight(.semibold))
-                .monospacedDigit()
-                .foregroundStyle(.blLabel)
-                .accessibilityHidden(true)
+            Text(
+                OptionalPlaceholderFormatStyle(.twd(locale: locale))
+                    .format(customer.totalSpent)
+            )
+            .font(BLTypographyStyle.subhead.font.weight(.semibold))
+            .monospacedDigit()
+            .foregroundStyle(.blLabel)
+            .accessibilityHidden(true)
 
             Text(
                 customer.lastOrderDate.formatted(
@@ -126,7 +129,7 @@ extension CustomerListRow {
 #Preview("客戶列") {
     VStack(spacing: 0) {
         CustomerListRow(
-            customer: CustomerRow(
+            customer: CustomerSummary(
                 name: "陳小美",
                 initials: "陳",
                 tier: .vip,
@@ -140,7 +143,7 @@ extension CustomerListRow {
             .padding(.leading, CustomerListRow.dividerInset(avatarSize: CustomerListRow.avatarSize))
 
         CustomerListRow(
-            customer: CustomerRow(
+            customer: CustomerSummary(
                 name: "林大同",
                 initials: "林",
                 tier: .regular,

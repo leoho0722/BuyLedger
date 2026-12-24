@@ -212,6 +212,41 @@ struct OrderServiceBatchWritesTests {
         #expect(stored.allSatisfy { $0.status == .confirmed })
     }
 
+    /// 驗證寫回整批訂單時儲存失敗，兩筆既有訂單維持原樣，新的訂單也沒有留下
+    ///
+    /// - Throws: fixture 建立或讀取失敗時丟出底層錯誤；未捕捉到寫入錯誤時由 `#require` 丟出
+    ///   測試斷言錯誤
+    @Test
+    func saveCommittedOrders_儲存失敗_全部訂單維持原狀() async throws {
+        // Given
+        let originals = (1...2).map {
+            OrderServiceTestSupport.makeOrder(id: "ORDER-COMMITTED-FAIL-\($0)")
+        }
+        let added = OrderServiceTestSupport.makeOrder(id: "ORDER-COMMITTED-FAIL-3")
+        let (database, directoryURL) = try OrderServiceTestSupport.makeSaveFailingDatabase(
+            orders: originals
+        )
+        defer {
+            BuyLedgerDatabaseTestSupport.removeTemporaryDirectory(at: directoryURL)
+        }
+        let committed = originals.map { $0.withStatus(.purchased) } + [added]
+        var actualError: PersistenceError?
+
+        // When
+        do {
+            try await OrderService.saveCommittedOrders(committed, database: database)
+        } catch {
+            actualError = error
+        }
+
+        // Then
+        let error = try #require(actualError)
+        #expect(error.resultCode == "saveFailed")
+        let stored = try await OrderServiceTestSupport.makeService(database: database).fetchOrders()
+        #expect(stored.map(\.id).sorted() == originals.map(\.id))
+        #expect(stored.allSatisfy { $0.status == .confirmed })
+    }
+
     // spectra-scenario: order-batch-status-update / A selected order was deleted in the meantime
     /// 驗證批次中已經刪除的訂單略過且不重新插入，其餘三筆照常更新，不丟出錯誤
     ///

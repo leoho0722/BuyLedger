@@ -19,7 +19,7 @@ struct CustomerTopCard: View {
     @ScaledMetric(relativeTo: .body) private var avatarSize: CGFloat = 44
 
     /// 客戶資料
-    let customer: CustomerRow
+    let customer: CustomerSummary
 
     /// 名次 (1 / 2 / 3)
     let rank: Int
@@ -117,11 +117,14 @@ private extension CustomerTopCard {
                     .textCase(.uppercase)
 
                 // 金額由卡片的 `accessibilityValue` 朗讀，這裡隱藏避免重複
-                Text(customer.totalSpent.formatted(.twd(locale: locale)))
-                    .blTextStyle(.title3Bold)
-                    .monospacedDigit()
-                    .foregroundStyle(.blLabel)
-                    .accessibilityHidden(true)
+                Text(
+                    OptionalPlaceholderFormatStyle(.twd(locale: locale))
+                        .format(customer.totalSpent)
+                )
+                .blTextStyle(.title3Bold)
+                .monospacedDigit()
+                .foregroundStyle(.blLabel)
+                .accessibilityHidden(true)
             }
 
             Spacer()
@@ -148,7 +151,7 @@ private extension CustomerTopCard {
 
 #Preview("Top 客戶卡片") {
     CustomerTopCard(
-        customer: CustomerRow(
+        customer: CustomerSummary(
             name: "陳小美",
             initials: "陳",
             tier: .vip,

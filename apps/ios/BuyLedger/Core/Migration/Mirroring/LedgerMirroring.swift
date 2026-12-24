@@ -7,7 +7,7 @@
 
 import ComposableArchitecture
 
-/// 三個資料庫 Service 依主要來源讀寫，並確認另一個資料庫相同時共用的部分
+/// 三個資料庫 Service 寫入共用資料庫，並確認 SwiftData 相同時共用的部分
 struct LedgerMirroring: Sendable {
 
     // MARK: - Properties
@@ -61,7 +61,7 @@ extension LedgerMirroring {
 /// `LedgerMirroring` 的依賴；需要狀態檔與共用容器，沒有合理的預設值，由 App 啟動時注入
 enum LedgerMirroringKey: DependencyKey {
 
-    /// 沒有注入時為 `nil`：三個資料庫 Service 會中止 App，幣別快取改用 SwiftData 的那一份
+    /// 沒有注入時為 `nil`，三個資料庫 Service 會中止 App
     static var liveValue: LedgerMirroring? { nil }
 }
 
@@ -69,7 +69,7 @@ enum LedgerMirroringKey: DependencyKey {
 
 extension DependencyValues {
 
-    /// 依主要來源讀寫，並確認另一個資料庫相同的方式；沒有注入時的行為見 `LedgerMirroringKey`
+    /// 寫入共用資料庫，並確認 SwiftData 相同的方式；沒有注入時的行為見 `LedgerMirroringKey`
     var ledgerMirroring: LedgerMirroring? {
         get { self[LedgerMirroringKey.self] }
         set { self[LedgerMirroringKey.self] = newValue }

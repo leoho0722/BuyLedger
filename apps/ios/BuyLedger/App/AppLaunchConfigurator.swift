@@ -58,7 +58,10 @@ extension AppLaunchConfigurator {
     /// - Returns: 是否由這次呼叫建立
     @discardableResult
     static func startSharedContainer(configuration: SharedConfiguration) -> SharedStartResult {
-        let result = initKoin(configuration: configuration)
+        let result = initKoin(
+            configuration: configuration,
+            bindings: IosPlatformBindings(storeFaultReporter: SharedStoreFaultReporter())
+        )
         assert(result == .STARTED, "共用容器已經建立過")
         return result
     }
@@ -98,13 +101,9 @@ extension AppLaunchConfigurator {
         @Dependency(\.date) var date
         @Dependency(\.uuid) var uuid
         @Dependency(\.telemetryService) var telemetryService
-        var buildPrimaryStore = PrimaryLedgerStore.current
-#if DEBUG
-        buildPrimaryStore = BLUITestHarness.primaryStore(ofBuild: buildPrimaryStore)
-#endif
         let environment = appSharedEnvironment()
-        let assembly = MigrationAssembly(
-            buildPrimaryStore: buildPrimaryStore,
+        var assembly = MigrationAssembly(
+            buildPrimaryStore: PrimaryLedgerStore.current,
             environment: environment,
             locations: migrationFileLocations,
             database: database,
@@ -116,6 +115,11 @@ extension AppLaunchConfigurator {
             monthlyFormulaProbe: DashboardFormulaProbe(monthlyGoal: 0).probe,
             recordSummary: telemetryService.recordMigrationSummary
         )
+#if DEBUG
+        assembly.readAvailableCapacity = BLUITestHarness.availableCapacityReader(
+            replacing: assembly.readAvailableCapacity
+        )
+#endif
         let runtime = assembly.makeRuntime()
         var service = runtime.service
 #if DEBUG
@@ -127,7 +131,7 @@ extension AppLaunchConfigurator {
             $0.migrationService = service
         }
 #if DEBUG
-        BLUITestHarness.prepareLedgerServicesIfNeeded()
+        BLUITestHarness.prepareLedgerServicesIfNeeded(environment: environment)
 #endif
         return runtime.initialGate
     }

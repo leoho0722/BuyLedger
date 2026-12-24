@@ -193,6 +193,7 @@ extension MigrationTestDevice {
     ///   - buildPrimaryStore: 這個版本要以哪一個資料庫為主
     ///   - isLegacyStoreAvailable: SwiftData 的資料庫是否正常開啟
     ///   - availableCapacity: 裝置剩下的空間，`nil` 代表讀不到
+    ///   - readAvailableCapacity: 取代 `availableCapacity`，讓同一次啟動途中的剩餘空間可以改變
     ///   - calendar: 判斷是否同一天的曆法與時區
     ///   - monthlyFormulaProbe: 對照各月份合計的方式，預設和正式程式相同
     ///   - database: 取代 SwiftData 資料庫的物件，`nil` 時使用裝置上的資料庫
@@ -203,6 +204,7 @@ extension MigrationTestDevice {
         buildPrimaryStore: MigrationPrimaryStore = .swiftData,
         isLegacyStoreAvailable: Bool = true,
         availableCapacity: Int64? = 1_000_000_000,
+        readAvailableCapacity: (@Sendable () -> Int64?)? = nil,
         calendar: Calendar = TestEnvironment.fixedCalendar(),
         monthlyFormulaProbe: MonthlyFormulaProbe = DashboardFormulaProbe(monthlyGoal: 0).probe,
         database: (any BuyLedgerDatabaseProtocol)? = nil,
@@ -229,7 +231,12 @@ extension MigrationTestDevice {
                     $0.append(summary)
                 }
             },
-            readAvailableCapacity: { _ in availableCapacity }
+            readAvailableCapacity: { _ in
+                guard let readAvailableCapacity else {
+                    return availableCapacity
+                }
+                return readAvailableCapacity()
+            }
         )
     }
 

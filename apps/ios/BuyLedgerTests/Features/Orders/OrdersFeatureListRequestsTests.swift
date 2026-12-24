@@ -13,7 +13,10 @@ import Testing
 
 /// `OrdersFeature` 的單元測試，以 `TestStore` 逐步驗證清單請求的載入與合併日期脈絡
 @MainActor
-@Suite(.dependencies(TestEnvironment.fixDateEnvironment))
+@Suite(
+    .dependencies(TestEnvironment.fixDateEnvironment),
+    .dependencies(LedgerChangeClient.keepUnchanged)
+)
 struct OrdersFeatureListRequestsTests {
 
     /// 驗證已載入的分頁再次出現時，先記錄日期，再送出載入請求給根功能，清單的已載入與載入中旗標不變

@@ -89,12 +89,14 @@ struct OrderWritesFeatureMergeTests {
             $0.$orders.withLock {
                 $0 = [expected, sourceA, sourceB]
             }
+            $0.pendingMergeCount = 1
         }
 
         // Then
         await store.receive(\.delegate, .merged(id: expected.id))
         await store.receive(\.mergeResponse) {
             $0.pendingWriteCounts = [:]
+            $0.pendingMergeCount = 0
         }
         #expect(observed.value == [[expected, sourceA, sourceB]])
         #expect(saved.value == [expected])
@@ -147,6 +149,7 @@ struct OrderWritesFeatureMergeTests {
             $0.$orders.withLock {
                 $0 = [expected, sourceA, sourceB]
             }
+            $0.pendingMergeCount = 1
         }
 
         // Then
@@ -158,10 +161,67 @@ struct OrderWritesFeatureMergeTests {
             $0.$orders.withLock {
                 $0 = [original, other]
             }
+            $0.pendingMergeCount = 0
         }
         await store.receive(\.delegate, .failed(.merge))
         #expect(observed.value == [[expected, sourceA, sourceB]])
         #expect(store.state.orders == [original, other])
+        await store.finish()
+    }
+
+    // spectra-scenario: order-write-ordering / Another order changes while a merge is being saved
+    /// 驗證合併等待回應期間另一筆訂單改變時，失敗後只回復這次合併動到的訂單
+    @Test("合併失敗只回復來源訂單，保留等待期間的其他修改")
+    func saveRequested_合併等待期間另一筆改變_失敗只回復來源訂單() async {
+        // Given
+        let original = OrderWritesFeatureTestSupport.original()
+        let other = OrderWritesFeatureTestSupport.other()
+        let third = LedgerOrder.fixture(id: "O3", categories: ["服飾"])
+        let changedThird = LedgerOrder.fixture(id: "O3", status: .arrived, categories: ["服飾"])
+        let initial = OrderWritesFeatureTestSupport.makeCascadeState(
+            orders: [original, other, third]
+        )
+        let expected = expectedMergedOrder
+        let sourceA = LedgerOrder.fixture(id: "O1", status: .merged, categories: ["美妝"])
+        let sourceB = LedgerOrder.fixture(id: "OTHER", status: .merged, categories: ["食品"])
+        let gate = WriteGate()
+        let store = TestStore(initialState: initial) {
+            OrderWritesFeature()
+        } withDependencies: {
+            $0.uuid = .constant(UUID(0))
+            $0.orderService.mergeOrders = { _, _ throws(OrderError) in
+                await gate.wait()
+                throw .storage(
+                    .saveFailed(underlying: TestErrors.makeUnderlyingError(message: "失敗"))
+                )
+            }
+        }
+        await store.send(.saveRequested(mergeEdit)) {
+            $0.pendingWriteCounts = [expected.id: 1, "O1": 1, "OTHER": 1]
+            $0.$orders.withLock {
+                $0 = [expected, sourceA, sourceB, third]
+            }
+            $0.pendingMergeCount = 1
+        }
+        await store.receive(\.delegate, .merged(id: expected.id))
+
+        // When
+        await store.send(.storedOrdersApplyRequested([changedThird])) {
+            $0.$orders.withLock {
+                $0 = [expected, sourceA, sourceB, changedThird]
+            }
+        }
+        gate.open()
+
+        // Then
+        await store.receive(\.mergeResponse) {
+            $0.pendingWriteCounts = [:]
+            $0.$orders.withLock {
+                $0 = [original, other, changedThird]
+            }
+            $0.pendingMergeCount = 0
+        }
+        await store.receive(\.delegate, .failed(.merge))
         await store.finish()
     }
 }

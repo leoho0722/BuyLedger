@@ -13,6 +13,7 @@ import Testing
 
 /// `RootFeature` 的單元測試，涵蓋開團載入與訂單投影同步到各頁
 @MainActor
+@Suite(.dependencies(LedgerChangeClient.keepUnchanged))
 struct CampaignIntegrationTests {
 
     /// 驗證列表出現時由服務載入一次開團，載入結果同步到開團、訂單、總覽與分析的開團副本
@@ -69,11 +70,14 @@ struct CampaignIntegrationTests {
                 $0 = true
             }
         }
-        await store.receive(\.campaigns.load.loadRequested)
-        await store.receive(\.campaigns.load.campaignsResponse.success) {
+        await store.receive(\.campaigns.load.loadRequested) {
+            $0.campaigns.load.refreshGate.beginRead(sequence: 0)
+        }
+        await store.receive(\.campaigns.load.campaignsResponse) {
             $0.dashboard.campaigns = loaded
             $0.insights.campaigns = loaded
         }
+        await store.receive(\.campaigns.load.delegate.contentApplied)
         await store.finish()
         #expect(fetches.value == 1)
         #expect(store.state.campaigns.campaigns == loaded)
@@ -157,9 +161,6 @@ struct CampaignIntegrationTests {
         initial.campaigns.$orders.withLock {
             $0 = [firstOrder]
         }
-        initial.more.$orders.withLock {
-            $0 = [firstOrder]
-        }
 
         let store = TestStore(initialState: initial) {
             RootFeature()
@@ -173,7 +174,7 @@ struct CampaignIntegrationTests {
         try #require(summaryBeforeSync.receivables == 500)
 
         let updatedOrders = [firstOrder, secondOrder]
-        let outcome = OrdersLoadFeature.Outcome(orders: .success(updatedOrders))
+        let outcome = OrdersLoadFeature.Outcome(orders: .success(updatedOrders), sequence: 0)
 
         // When
         await store.send(.orders(.load(.loadResponse(outcome)))) {
@@ -186,17 +187,12 @@ struct CampaignIntegrationTests {
             $0.campaigns.$orders.withLock {
                 $0 = updatedOrders
             }
-            $0.more.$orders.withLock {
-                $0 = updatedOrders
-            }
             $0.dashboard.orders = updatedOrders
-            $0.more.$ordersLoadState.withLock {
-                $0 = .loaded
-            }
             $0.dashboard.loadState = .loaded
             $0.insights.orders = updatedOrders
             $0.insights.loadState = .loaded
         }
+        await store.receive(\.orders.load.delegate.contentApplied)
 
         // Then
         #expect(store.state.campaigns.orders == updatedOrders)
@@ -287,11 +283,15 @@ struct CampaignIntegrationTests {
                 $0 = true
             }
         }
-        await store.receive(\.campaigns.load.loadRequested)
-        await store.receive(\.campaigns.load.campaignsResponse.success) {
-            $0.campaigns.path.removeAll()
+        await store.receive(\.campaigns.load.loadRequested) {
+            $0.campaigns.load.refreshGate.beginRead(sequence: 0)
+        }
+        await store.receive(\.campaigns.load.campaignsResponse) {
             $0.dashboard.campaigns = loaded
             $0.insights.campaigns = loaded
+        }
+        await store.receive(\.campaigns.load.delegate.contentApplied) {
+            $0.campaigns.path.removeAll()
         }
         await store.finish()
         #expect(fetches.value == 1)
@@ -353,11 +353,14 @@ struct CampaignIntegrationTests {
                 $0 = true
             }
         }
-        await store.receive(\.campaigns.load.loadRequested)
-        await store.receive(\.campaigns.load.campaignsResponse.success) {
+        await store.receive(\.campaigns.load.loadRequested) {
+            $0.campaigns.load.refreshGate.beginRead(sequence: 0)
+        }
+        await store.receive(\.campaigns.load.campaignsResponse) {
             $0.dashboard.campaigns = loaded
             $0.insights.campaigns = loaded
         }
+        await store.receive(\.campaigns.load.delegate.contentApplied)
         await store.finish()
         #expect(fetches.value == 1)
         #expect(store.state.campaigns.path.count == 1)

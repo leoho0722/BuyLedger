@@ -13,6 +13,7 @@ import Testing
 
 /// `OrdersFeature` 的單元測試，以 TestStore 逐步驗證訂單編輯的客戶、備註、類別與開團欄位
 @MainActor
+@Suite(.dependencies(LedgerChangeClient.keepUnchanged))
 struct OrdersFeatureEditFieldsTests {
 
     /// 驗證修改既有訂單的客戶名稱後儲存，清單中的訂單換成新名稱，且只寫入一次

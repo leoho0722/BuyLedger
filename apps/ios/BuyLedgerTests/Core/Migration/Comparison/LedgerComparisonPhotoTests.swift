@@ -13,7 +13,7 @@ import Testing
 /// `LedgerComparison` 在快照之後才讀照片時的單元測試，使用真正的兩個資料庫
 struct LedgerComparisonPhotoTests {
 
-    /// 驗證重讀之後照片仍然不同時記下訂單編號與欄位名稱
+    /// 驗證共用資料庫的照片不同時記下訂單編號與欄位名稱
     ///
     /// - Throws: 建立裝置、讀寫任何一個資料庫或刪除目錄失敗時丟出錯誤
     @Test(.timeLimit(.minutes(1)))

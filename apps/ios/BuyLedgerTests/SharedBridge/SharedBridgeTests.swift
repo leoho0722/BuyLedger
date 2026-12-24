@@ -34,7 +34,10 @@ struct SharedBridgeTests {
         // When
         let results = [
             AppLaunchConfigurator.startSharedContainer(configuration: directory.configuration()),
-            initKoin(configuration: directory.configuration(clockEpochMillis: 1_000)),
+            initKoin(
+                configuration: directory.configuration(clockEpochMillis: 1_000),
+                bindings: SharedLedgerTestSupport.makeBindings()
+            ),
         ]
         let environment = SharedLedgerTestSupport.makeEnvironment(
             in: directory,
@@ -60,6 +63,7 @@ struct SharedBridgeTests {
         let environments = [Int64(1_000), 2_000].map { milliseconds in
             makeSharedEnvironment(
                 configuration: directory.configuration(clockEpochMillis: milliseconds),
+                bindings: SharedLedgerTestSupport.makeBindings(),
                 requiresWriteBack: false
             )
         }
@@ -69,6 +73,56 @@ struct SharedBridgeTests {
 
         // Then
         #expect(times == [1_000, 2_000])
+        try directory.remove()
+    }
+
+    // spectra-scenario: kmp-shared-module / Two environments with their own reporter
+    /// 驗證第一個環境的畫面 Store 出錯時，只有第一個環境的回報物件收到
+    ///
+    /// - Throws: 暫存目錄建立、關閉環境或刪除目錄失敗時丟出錯誤
+    @Test("兩個環境各自的錯誤回報互不影響")
+    @MainActor
+    func makeSharedEnvironment_兩個回報物件_錯誤只送到自己的環境() async throws {
+        // Given
+        let directory = try TemporaryLedgerDirectory()
+        let reporters = [RecordingStoreFaultReporter(), RecordingStoreFaultReporter()]
+        let environments = reporters.map { reporter in
+            KotlinReference(
+                SharedLedgerTestSupport.makeEnvironment(in: directory, reporter: reporter)
+            )
+        }
+
+        // When
+        injectStoreReducerFault(environment: environments[0].object)
+
+        // Then
+        #expect(reporters.map(\.kindNames) == [["REDUCER_FAILED"], []])
+        for environment in environments {
+            try await environment.object.close()
+        }
+        try directory.remove()
+    }
+
+    /// 驗證沒有寫入中的副作用時，等待寫入直接返回
+    ///
+    /// - Throws: 暫存目錄建立、關閉環境或刪除目錄失敗時丟出錯誤
+    @Test("沒有寫入中的副作用時，waitForCommits 直接返回", .timeLimit(.minutes(1)))
+    func waitForCommits_沒有寫入中的副作用_直接返回() async throws {
+        // Given
+        let directory = try TemporaryLedgerDirectory()
+        let environment = KotlinReference(SharedLedgerTestSupport.makeEnvironment(in: directory))
+        var actualError: (any Error)?
+
+        // When
+        do {
+            try await environment.object.waitForCommits()
+        } catch {
+            actualError = error
+        }
+
+        // Then
+        #expect(actualError == nil)
+        try await environment.object.close()
         try directory.remove()
     }
 

@@ -14,6 +14,7 @@ import Testing
 
 /// `OrdersFeature` 的單元測試，以 TestStore 搭配 TestClock 逐步驗證合併候選的資格與確認草稿的延遲呈現
 @MainActor
+@Suite(.dependencies(LedgerChangeClient.keepUnchanged))
 struct OrdersFeatureMergeCandidatesTests {
 
     /// 驗證從可合併的訂單開始合併時，候選清單只列出同客戶、同幣別且尚未合併或取消的訂單

@@ -76,10 +76,10 @@ class LedgerInspectorTest {
         assertNotNull(report.checksum)
         assertEquals(computed.checksum, report.checksum)
         assertEquals(
-            computed.entities.map { RawEntityChecksum(it.entity.rawValue, it.recordCount, it.checksum) },
+            computed.entities.map { RawEntityChecksum(it.entity.storedValue, it.recordCount, it.checksum) },
             report.entities,
         )
-        assertEquals(computed.records.map { RawRecordHash(it.entity.rawValue, it.key, it.sha256) }, report.records)
+        assertEquals(computed.records.map { RawRecordHash(it.entity.storedValue, it.key, it.sha256) }, report.records)
         assertEquals(listOf(RawCurrencyTotal("TWD", 2, "300", "0")), report.controlTotals)
         assertEquals(emptyList(), report.damagedPhotos)
     }
@@ -97,7 +97,7 @@ class LedgerInspectorTest {
         // Then
         assertEquals(computed.checksum, report.checksum)
         assertEquals(
-            computed.entities.map { RawEntityChecksum(it.entity.rawValue, it.recordCount, it.checksum) },
+            computed.entities.map { RawEntityChecksum(it.entity.storedValue, it.recordCount, it.checksum) },
             report.entities,
         )
         assertEquals(emptyList(), report.records)

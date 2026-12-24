@@ -52,6 +52,15 @@ struct RootFeature {
             orders.orders.count { OrderStatus.activeStatuses.contains($0.status) }
         }
 
+        /// 目前 state 裡所有的共用 Store，依畫面順序
+        var sharedStores: SharedStoreList<RootFeature.Action> {
+            SharedStoreList(
+                more.path.compactMap { element in
+                    element.sharedStore { RootFeature.Action.more($0) }
+                }
+            )
+        }
+
         /// 依關卡與設定狀態初始化畫面
         ///
         /// - Parameters:
@@ -168,6 +177,8 @@ struct RootFeature {
     // MARK: - Body
 
     /// reducer 的骨架，只負責組合；保留 `CombineReducers` 讓尾端 `onChange` 在子層變更後才同步投影
+    ///
+    /// 關閉共用 Store 的 `onChange` 放在最外層、也是最後一個，才比對得到前面所有的變更
     var body: some ReducerOf<Self> {
         CombineReducers {
             Scope(state: \.appLock, action: \.appLock) {
@@ -208,9 +219,6 @@ struct RootFeature {
             state.campaigns.$orders.withLock {
                 $0 = orders
             }
-            state.more.$orders.withLock {
-                $0 = orders
-            }
             state.dashboard.orders = state.orders.orders
             state.insights.orders = state.orders.orders
             return .none
@@ -224,9 +232,6 @@ struct RootFeature {
             return .none
         }
         .onChange(of: \.orders.loadState) { _, state in
-            state.more.$ordersLoadState.withLock {
-                $0 = state.orders.loadState
-            }
             state.dashboard.loadState = state.orders.loadState
             state.insights.loadState = state.orders.loadState
             return .none
@@ -246,6 +251,9 @@ struct RootFeature {
         .onChange(of: \.appLock.biometryType) { _, state in
             state.more.biometryType = state.appLock.biometryType
             return .none
+        }
+        .onChange(of: \.sharedStores) { previous, state in
+            return .finishSharedStores(previous.removed(comparedTo: state.sharedStores))
         }
     }
 }
@@ -315,7 +323,7 @@ private extension RootFeature {
             return .none
 
         case .dashboard(.delegate(.refresh)), .insights(.delegate(.refresh)),
-                .more(.delegate(.ordersLoadRequested)), .orders(.delegate(.loadRequested)):
+                .orders(.delegate(.loadRequested)):
             return .send(.more(.catalogLoadRequested))
 
         case .dashboard(.delegate(.campaignTapped(let name))),
@@ -346,6 +354,14 @@ private extension RootFeature {
         case .launch(.delegate(.significantTimeChanged)):
             navigation.refreshDateContexts(state: &state)
             return .none
+
+        case .launch(.delegate(.ledgerChanged(let sequence))):
+            // 三個載入功能各自判斷要不要重新讀取
+            return .merge(
+                .send(.orders(.rootRequest(.refresh(sequence: sequence)))),
+                .send(.campaigns(.refreshRequested(sequence: sequence))),
+                .send(.more(.catalogRefreshRequested(sequence: sequence)))
+            )
 
         case .launch(.gateChanged(.legacyStoreUnavailable)):
             state.persistenceFailure = PersistenceFailureFeature.State()

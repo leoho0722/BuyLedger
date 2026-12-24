@@ -358,14 +358,14 @@
 ### O11 等待回應期間的請求何時放棄
 
 - 決定：寫入類的請求 (改狀態、收款狀態、複製) 不影響記下的編輯或合併；開啟任何其他呈現就放棄它。回應到達時已有通知或表單在畫面上、或訂單已刪除，也放棄。寫入失敗時照樣開啟表單，失敗通知等表單關閉後才顯示。
-- 等待以訂單編號計數，同一筆訂單連續寫入兩次時要等兩次都回應。
+- 等待以訂單編號計數，同一筆訂單連續寫入兩次時要等兩次都回應。合併不看編號：記下的是「開啟合併」的請求，要等到沒有任何寫入未回應，才讀照片並顯示對象。
 - 理由：表單不會蓋住使用者之後開啟的畫面，失敗也不會無聲消失。
 - 替代做法：失敗時先顯示通知、放棄編輯。沒有採用，使用者要再按一次編輯，而目前的內容是正確的。
 
 ### O12 SwiftData 版的訂單寫入忽略基底
 
 - 遇到的問題：`OrderService` 的簽名帶基底與看到的狀態，SwiftData 版也要實作，但它沒有交易內的比對。
-- 決定：SwiftData 版不核對，直接寫入。它只給寫回、遷移測試與 Preview 使用；正式的寫入都經過共用資料庫，寫回的內容是已經核對並提交的結果。
+- 決定：SwiftData 版不核對，直接寫入。它只給寫回、遷移測試與 Preview 使用；正式的寫入都經過共用資料庫，寫回的內容是已經核對並提交的結果。提交二之前主要來源仍可能是 SwiftData，這段期間的寫入沒有核對，所以提交一不單獨發佈。
 - 對照情境因此只能使用「看到的就是目前保存的內容」的操作：拿掉對不存在訂單的存檔與合併，換成狀態與收款狀態的更新，重錄 `repository-scenarios.json`。衝突只在共用資料庫的測試驗證。
 - 替代做法：在 SwiftData 版也實作比對。沒有採用，這份程式在 `13` 移除，而且兩份比對規則要保持相同。
 
@@ -380,9 +380,9 @@
 
 | 類別 | 刪除或改寫的測試 | 接手的測試 |
 | --- | --- | --- |
-| `OrderServiceWriteFailuresTests` | 批次存檔失敗，不留下新增的訂單 | `createOrder_儲存失敗_不留下新增訂單`、`OrderServiceBatchWritesTests.updateStatus_儲存失敗_全部訂單維持原狀` |
+| `OrderServiceWriteFailuresTests` | 批次存檔失敗，不留下新增的訂單 | `createOrder_儲存失敗_不留下新增訂單`；整批寫回失敗見 `OrderServiceBatchWritesTests.saveCommittedOrders_儲存失敗_全部訂單維持原狀` |
 | `OrderServiceBatchWritesTests` | 批次存檔同時更新與新增 | 新增見 `OrderServiceCreateTests`；只改指定的訂單見 `updateStatus_部分訂單更新_不動未指定訂單` |
-| `OrderWriteBackTests` | 批次存檔含新訂單時才寫入照片 | `replay_每一種寫入_SwiftData和共用資料庫相同` 的新增訂單 |
+| `OrderWriteBackTests` | 批次存檔含新訂單時才寫入照片 | `replay_每一種寫入_SwiftData和共用資料庫相同` 的新增訂單；兩筆以上的批次見 `replay_批次更新兩筆狀態_全部套用而且照片不變` |
 | `SharedOrderAdapterTests` | 以存檔新增訂單 | 新增訂單的測試；更新時保留照片見 `saveOrder_更新既有訂單_保留原本的照片` |
 | `SharedOrderAdapterTests` | 批次存檔的數量超出範圍 | `mergeOrders_數量超出範圍_整批失敗` |
 | `SharedPrimaryWriteBackTests` | 以存檔新增訂單，連同 `primary-store-switch`「Inserting an order through a save operation」 | 新增訂單的寫回測試；同一個測試改為驗證換照片 |
@@ -470,6 +470,8 @@
   - 宿主 reducer 啟動長效 effect，取消時關閉：在 `forEach` 之外改路徑、destination 直接換成另一個、還沒顯示就被移除時，取消都不可靠。
   - 只靠 `isolated deinit`：TCA 與 SwiftUI 會保留已移除元素的最後一份 state，釋放時間沒有保證。
   - 每個移除的 action 手動關閉：分散而容易漏掉。
+- 移除元素與執行收尾之間隔一次排程，畫面的輸出訂閱在中間醒來時會取走輸出並送給已經移除的元素。收尾的函式建立 `Effect` 時先同步呼叫 `detach()`，之後只有 `close()` 取得到輸出 (實作時由子代理從程式推論出來，主對話決定做法，三種宿主形狀都有測試)。
+  - 替代做法：在 reducer 內直接關閉。畫面還沒收到新的 state 就讀到已關閉的 Store，而且補送的事件會在這次更新結束前送出，所以不採用。
 - 輸出轉成父層 action 的函式每種宿主元素只有一個，收到 `.delegate` 與補送時都呼叫它，兩條路徑不會不同。
 
 ### S5 Store 的入口是環境的成員，建立後立刻開始
@@ -519,6 +521,109 @@
 - 決定：`Shared/SharedStore/` 的核心檔案不 `import` TCA，需要的放 `Shared/SharedStore/TCA/`，`12` 刪除整個子目錄。
 - 替代做法：全部放在一起。沒有採用，核心檔案可能不知不覺依賴 TCA。
 
+### S12 讀取失敗經同一個回報入口記錄
+
+- 遇到的問題：設計要求記錄讀取失敗，但 Kotlin 端只有「程式錯誤」的回報種類，會在 Debug 中止。第一版以各平台的 `NSLog` 與 `println` 寫出，App 的紀錄分類收不到，每個平台還要各留一份實作。
+- 決定：`StoreFaultKind` 加 `LOAD_FAILED`，副作用以 `reportLoadFailure(code)` 回報失敗的種類，不含訊息與識別值。Swift 只對程式錯誤 (`OFF_MAIN_THREAD`、`REDUCER_FAILED`、`EFFECT_FAILED`) 中止，讀取失敗與關閉後的寫入失敗只記錄。
+- 替代做法：另外注入一個 logger。沒有採用，畫面 Store 會有兩個用途相近的回報物件。
+
+### S13 訂閱與彙總拆成兩個副作用
+
+- 遇到的問題：同一個副作用裡訂閱並彙總時，彙總丟出例外會結束訂閱，重試只重新讀取，畫面永遠停在載入中。
+- 決定：訂閱只送出 `OrdersReceived`，彙總是另一個同鍵取代的副作用。新的訂單到達時取消還沒算完的上一次。`10` 以後的 Store 照這個寫法。
+- 替代做法：在訂閱內逐次攔截例外。沒有採用，較舊的彙總仍可能較晚完成並蓋掉新的。
+
+### S14 匯出的列舉不可以有名為 `rawValue` 的屬性
+
+- 遇到的問題：Swift Export 替每個列舉產生 `rawValue: Int32`，和分級列舉自己的 `rawValue: String` 重複宣告，App 無法編譯。
+- 決定：共用模組保存用的代碼一律改名 `storedValue`，相關的介面與函式一起改名，規則寫進 `shared/CLAUDE.md`。
+- 替代做法：
+  - 每個畫面另寫一份沒有代碼的列舉：同一份分級會有兩個型別，加值時容易漏掉一個。
+  - 以 `@HiddenFromObjC` 隱藏屬性：覆寫的成員要和基底一致，編譯失敗。
+
+### S15 一個輸出移除元素時，其餘輸出留給關閉
+
+- 遇到的問題：一次取走兩個輸出，第一個就讓父層移除元素時，第二個會送給不存在的元素，父層收不到。
+- 決定：handle 每次交出輸出之前都確認元素還在；元素已經移除時，已取走的其餘輸出留在 handle，由 `close()` 交給父層。
+- 替代做法：規定會移除畫面的輸出一定是最後一個。沒有採用，要靠每個 Store 遵守，漏掉時只有執行時才看得出來。
+- 證據：`SharedStoreHandleTests` 與三種宿主形狀的 `SharedStoreLifetimeTests`。
+- 來源：獨立審查指出，主對話決定。
+
+### D7 合併等待回應期間以計數暫停重讀
+
+- 遇到的問題：設計要求合併等待回應時先不套用重讀的結果，但 `pendingWriteCounts` 分不出合併與一般寫入。
+- 決定：`OrderWritesFeature.State` 加 `pendingMergeCount`，歸零時才重讀。讀取的回應帶開始讀取時的序號，三個載入子功能的寫法相同。
+- 替代做法：在每一筆未回應的寫入上記下種類。沒有採用，只有這一個地方需要分辨。
+
+### D8 自動結單中途失敗後顯示資料庫的內容
+
+- 遇到的問題：`2.8.0` 在自動結單寫入失敗時，畫面仍停在已結單，資料庫卻還是進行中。
+- 決定：失敗時照樣通知使用者，並重讀一次，畫面顯示資料庫裡的狀態。
+- 理由：畫面與資料庫一致；下次啟動會再判斷一次。
+
+### D9 每次寫入的回應都重讀一次
+
+- 遇到的問題：同一筆訂單連續送出兩次寫入時，先到的回應整筆覆寫畫面，會短暫蓋掉較晚送出的內容。
+- 決定：不逐欄合併，每次寫入的回應都取消較舊的讀取並重讀，畫面以資料庫的內容為準。
+- 影響：兩個回應之間可能短暫顯示舊值，資料庫的內容不受影響。
+- 替代做法：回應到達時略過仍有寫入未回應的訂單。沒有採用，`12` 之後這一段由共用的 Store 取代。
+
+### D10 加入時不送出之前的讀取失敗
+
+- 遇到的問題：常駐分頁的 Store 一直訂閱，訂閱者不會全部離開。其他畫面打開時會收到先前保留的失敗，問題已經排除也要手動重試。
+- 決定：訂閱者加入時，保留的最新結果如果是讀取失敗，就略過它並再讀一次。
+- 影響：其他訂閱者也會收到這次重讀的結果；加入時剛好已經在重讀，會多讀一次。
+- 替代做法：每個畫面打開時自己要求重讀。沒有採用，每個 Store 都要寫一次，已有成功結果時也會多讀一次。
+- 證據：`LedgerQueryTest` 的「最新結果是失敗時加入」兩個測試。
+- 來源：獨立審查指出，主對話決定。
+
+### S16 客戶頁換成共用 Store 時，刪除的測試由誰接手
+
+刪除隨 9.3 的畫面替換進行。`Kotlin` 指 `:presentation` 的 `CustomersStoreTest`，另外標明的除外。
+
+##### `CustomerRowTests`
+
+| 被刪的測試 | 接手 |
+| --- | --- |
+| `aggregate_含取消與合併來源訂單_只計營收歸屬的消費與筆數` | 對照檔 `revenue-attribution` (取消與合併來源的歸屬)；`customer-rows` 的「merged result replaces its sources」與「last order date includes orders without revenue」(Kotlin `CustomerRowsParity` 與 `CustomersStoreParityTests`) |
+| `aggregate_只有取消訂單的客戶_保留列表且消費為零` | `customer-rows`「customer whose orders are all cancelled stays」(同上兩處) |
+| `aggregate_累計消費相同_依名稱排列` | Kotlin `results_累計消費相同_依名稱排列`；`customer-rows`「customers with the same total follow the name」 |
+| `aggregate_多位客戶消費相同_重算後順序不變` | 同一個對照案例 (「Item 2」排在「Item 10」前)；`shared/domain` `CustomerRowsTest.build_消費相同而且排序規則視為相同_較小的CodePoint在前` (排序固定) |
+
+##### `CustomersFeatureTests`
+
+| 被刪的測試 | 接手或理由 |
+| --- | --- |
+| `customers_多筆訂單_依消費彙總並排序` | Kotlin `results_三位客戶的訂單_彙總並依累計消費排列`；`CustomersStoreBridgeTests.makeCustomersStore_寫入三位客戶的訂單_依消費彙總排序` (含範例標記) |
+| `customers_沒有訂單_回傳空名單` | Kotlin `results_沒有訂單_顯示空清單`；對照案例「no orders」 |
+| `topCustomers_多於三位客戶_取前三並依序標示名次` | `CustomersViewStateTests` 同名測試 |
+| `topCustomers_客戶不足三位_只列出既有客戶` | `CustomersViewStateTests.topCustomers_不足三位_只列出既有客戶` |
+| `topCountLabel_英文或正體中文_顯示前三名` | `CustomersViewStateTests` 同名測試 |
+| `task_客戶頁出現_委派訂單載入` | 行為不再存在 (Store 建立時自己讀取)：Kotlin `makeCustomersStore_建立後_立刻開始讀取`、`send_開始讀取後還沒有結果_顯示載入中` |
+| `retryTapped_客戶頁載入失敗_委派訂單載入` | 改為自己重讀：Kotlin `send_讀取失敗後重試_回到載入中再顯示客戶列`、`send_重試後又失敗_顯示讀取失敗而且不自動重試`；畫面由 9.3 的 `CustomersLoadStateUITests` |
+| `screenState_訂單載入狀態與資料四種組合_顯示對應內容` | `CustomersViewStateTests.init_各種讀取結果_對映成對應畫面` (含範例標記) |
+| `customerTapped_點選客戶_委派選取名稱` | Kotlin `send_點選客戶_輸出前往該客戶的訂單`；`send_點客戶_取得一次輸出`、`send_點客戶_交出對映後的輸出`；轉給父層由 9.3 的 `MoreFeatureRelaysTests` |
+
+##### `RootFeatureCustomersLoadStateTests`
+
+| 被刪的測試 | 接手或理由 |
+| --- | --- |
+| `orders_訂單讀取失敗_已推入客戶頁同步失敗狀態` | 根功能不再同步客戶頁：Kotlin `results_第一次讀取失敗_顯示讀取失敗`；`CustomersViewStateTests` 的 failed 案例；9.3 的 `CustomersLoadStateUITests` |
+| `orders_訂單讀取成功_已推入客戶頁同步已載入狀態` | 同上的理由：Kotlin `results_沒有訂單_顯示空清單`；`CustomersViewStateTests` 的 noCustomers 案例 |
+
+##### 其他檔案裡只屬客戶頁的測試
+
+| 被刪的測試 | 接手或理由 |
+| --- | --- |
+| `RootFeatureSharedOrdersTests.orders_訂單更新_已推入的客戶頁讀到新訂單` | Kotlin `results_顯示中訂單改變_直接換成新的彙總`；`state_顯示中新增訂單_直接換成新的彙總` |
+| `RootFeatureLoadRequestsTests.more_客戶頁首次載入失敗後重試_轉送一次載入並同步所有頁面` | 轉送行為不再存在 (重試只重讀自己的查詢)：Kotlin 重試測試與 9.3 的 UI 測試。「同步其他頁面」仍由同檔 `dashboard_首次載入失敗後重試...`、`insights_首次載入失敗後重試...` 涵蓋 |
+| `RootFeatureOrderFiltersTests.more_客戶頁要求載入訂單_送出訂單載入` | 行為不再存在 (客戶頁不再要求根功能載入訂單) |
+| `MoreFeatureRelaysTests.path_客戶頁要求載入訂單_轉送委派` | 行為不再存在 (同上) |
+| `MoreFeatureRelaysTests.path_客戶頁選取客戶_保留來源路徑並轉送委派` | 9.3：`MoreFeatureRelaysTests.path_客戶頁前往客戶訂單_保留來源路徑並轉送委派` |
+| `MoreFeatureTests.entrySelected_推入客戶頁_讀取同一份訂單投影` | 9.3：`MoreFeatureTests.entrySelected_推入客戶頁_以工廠建立一個Store`。「讀同一份投影」不再存在，訂單更新由 Kotlin `results_顯示中訂單改變...` 涵蓋 |
+| `ParityFixtureTests.check_customerRows_和對照檔相同` | `CustomersStoreParityTests` 與 Kotlin `CustomerRowsParity` |
+| UI `testTabSelected_訂單延遲讀取中離開客戶頁_清單仍收到失敗結果` | 前提不再存在 (客戶頁不發起根功能的載入)：同一條規則由 `testTabSelected_訂單延遲讀取中離開分析頁_清單仍收到失敗結果` 接手 |
+
 ## 量測
 
 ### M1 只有一個合成 Store
@@ -541,13 +646,38 @@
 - 決定：同時量「立即換算」「沿用 Swift 列」「延後換算」，依這個順序選第一個通過的，由 `10` 至 `15` 照抄。格式錯誤時顯示「—」、該欄不可編輯、表單不可存檔並記錄，不當成 0。
 - 理由：順序是額外型別由少到多。
 - 替代做法：先決定延後換算。沒有採用，可能用不到。
+- 建置：App 以 `-O` 編譯，Kotlin framework 為 Release，不平行執行。模擬器為 iPhone 17 (iOS 27.2)，實機為 iPhone 12 (iOS 26.7.3)；每一組 80 次按鍵，2,000 列。
+- 三種寫法在模擬器的送出 p95：立即換算 13.2 毫秒、沿用 Swift 列 3.2 毫秒、延後換算 9.9 毫秒。只有沿用 Swift 列通過 8 毫秒的門檻。
+- 選定的寫法由主對話決定：沿用 Swift 列，放在 `Shared/SharedStore/SharedRowCache.swift`；另外兩種寫法已刪除。只有每次按鍵都篩選的長清單使用它，也就是 `12` 的訂單清單；其他畫面在對映時直接轉成 `Decimal`，讀不懂時是 `nil`。
+- 選定後重量的結果如下，都通過門檻，對映次數都是 100 次：
+
+| 項目 | 模擬器 iPhone 17 | 實機 iPhone 12 |
+| --- | --- | --- |
+| 2,000 列，送出的 p95 (門檻 8／16 毫秒) | 3.8 毫秒 | 3.8 毫秒 |
+| 2,000 列，按鍵後 100 毫秒內主執行緒忙碌的 p95 | 65 毫秒 | 59 毫秒 |
+| 240 列，送出的 p95 | 1.8 毫秒 | 1.1 毫秒 |
+| 5,000 列邊打字邊重建，送出的 p95 | 8.9 毫秒 | 8.8 毫秒 |
+| 同上，第 2 次與第 10 次重建後的記憶體 | 11.2 MB、9.9 MB | 8.4 MB、4.1 MB |
+
+- 記憶體沒有持續增加，對映不需要以 `autoreleasepool` 分批。
 
 ### M4 寫入在排他區段等待的時間
 
 - 遇到的問題：比對與對齊期間會鎖住寫入器，使用者存檔要等它放開；門檻是 1,000 筆訂單時不超過 1 秒。
 - 做法：`LedgerWriterWaitSampler` 在比對與對齊進行時反覆進入寫入器的排他區段，記下每次等多久，取最久的一次；使用者在那時存檔就要等這麼久。建置：App 以 `-O` 編譯，Kotlin framework 為 Release，不平行執行，iPhone 17 模擬器 (iOS 27.2)，`SharedLedgerPerformanceTests` 四個測試執行一次。
 - 結果：每日比對期間最久 0.23 秒 (比對全程 1.76 秒)，對齊期間最久 0.71 秒 (對齊全程 9.87 秒)，都在門檻之內。同一次執行的切換全程是 15.3 秒，讀取 1,000 筆訂單在 SwiftData 是 0.60 秒、在共用資料庫是 0.31 秒。
-- 結論：不用縮小區段。
+- 同一組測試在實機 iPhone 12 (iOS 26.7.3) 的第一次結果：每日比對期間最久 0.30 秒，對齊期間最久 1.50 秒，後者超過 1 秒。
+- 原因：對齊之後的確認在區段內讀過每張照片的內容 (測試資料是 960 張、約 288 MB)。模擬器的讀取與雜湊快得多，所以沒有超過。
+- 決定 (主對話)：照片檔的檢查移到區段之外，改在快照讀完、存檔不用再等之後執行。不需要新的複查：`:data` 的 `checkPhotos` 原本就允許檢查期間有其他寫入，結束前會在一次獨占操作內確認訂單仍引用這張照片而且仍不符，才算毀損。
+- 替代做法：區段內只看大小、區段外再讀內容。沒有採用，大小的檢查同樣由 `checkPhotos` 複查，分成兩次只多一次掃描。
+- 修改後在實機 iPhone 12 重量 (同一組參數)：對齊期間最久 0.16 秒 (對齊全程 10.2 秒)，每日比對期間最久 0.15 秒 (比對全程 2.3 秒)，都在 1 秒之內。
+
+### M5 量測的計算方式
+
+- 遇到的問題：設計只寫要記錄忙碌時間與記憶體，沒有寫怎麼算。
+- 決定：忙碌時間取主執行緒的 CPU 時間，不含等鎖與等繪圖服務。記憶體在每次重建之後先強制回收 Kotlin 物件再讀，另外記下重建期間的最高用量；一次重建增加的量取第一次重建期間的最高增加量。
+- 理由：Kotlin 何時回收由執行環境決定，不強制回收時，增加的量可能只是還沒回收，看不出有沒有一直被持有。
+- 替代做法：不強制回收，只看最高用量。沒有採用，每次執行的結果差異太大。
 
 ## 3.0.0 出口
 
@@ -590,13 +720,79 @@
 - 決定：`notSwitched` 以檔案型的測試資料庫與「可用空間為 0」走正式的檢查並停在阻擋畫面；`disabled` 與使用它的兩個狀態頁測試移除。
 - 替代做法：移除整個參數。沒有採用，阻擋畫面需要一個穩定的進入方式。
 
+### E5 一次切換最多重建一次
+
+- 決定來源：主對話代選。
+- 遇到的問題：規格寫使用者重試時重建一次。匯入過的帳本在重試時會先清空再匯入，比對仍然不同時又重建一次，等於做兩次。
+- 決定：這次切換已經清空並重新匯入過時，比對不同就直接中止。第一次匯入不算重建，比對不同時仍重建一次。
+- 影響：SwiftData 不變；少做一次結果相同的匯入，阻擋畫面較快出現。
+- 替代做法：維持兩次。沒有採用，和規格不同，來源沒有改變時第二次也只會得到同樣的結果。
+
+### E6 重試途中的次數與移開的狀態
+
+- 決定：以共用資料庫為主的版本，重試時在開啟共用資料庫之前先計入一次中斷，得到結果 (進入主內容或阻擋) 才歸零。不讀舊檔的移開沒有做完時不歸零，因為歸零之後，下次啟動會以開啟舊檔的方式接著做。以 SwiftData 為主的版本不變。
+- 沒有連續中斷而使用者選擇「以這台裝置上的資料繼續」時，保留份數到了上限仍會阻擋，再按重試才放行一次。
+- 空間不足的畫面只說明要清出空間，不寫需要的位元組數：原因的型別沒有帶數字，而使用者能做的事相同。規格的情境要求畫面指出空間不足，沒有要求數字。
+
+### E7 從阻擋畫面打開狀態頁
+
+- 決定：啟用 App 鎖定時，解鎖後才打開；App 進入背景時關閉，回到前景要重新解鎖才能再看。說明文字和阻擋畫面相同，狀態頁原本的句子以 App 仍能使用為前提。
+- 理由：狀態頁列出筆數與問題紀錄。
+
+### E8 刪除過渡碼時，原本的測試由誰接手
+
+- 決定：以 SwiftData 顯示主內容的路徑全部刪除之後，下列測試由對應的測試接手；行為不再存在的寫明理由。閘門 9.5 的審查逐列核對。
+- 模擬 2.7.0 的寫入改為「SwiftData 版 Service 寫入成功後標記為未確認」。和 2.7.0 不同的是序號在寫入之後才存檔，不能用來模擬寫到一半終止，現有測試沒有這樣用。
+
+##### 測試接縫 (`-BLUITestMigration`)
+
+| 原本的測試 | 接手的測試或理由 |
+| --- | --- |
+| `BLUITestHarnessMigrationTests.applyMigrationPolicy_要求不匯入_不匯入也不比對`、`…_不建立共用資料庫` | `disabled` 移除，「不匯入也能進主內容」不再存在 |
+| 同檔 `applyMigrationPolicy_不是UI測試_匯入照常執行` | 同檔 `applyMigrationPolicy_各種啟動_只有UI測試先匯入並比對` |
+| 同檔 `applyMigrationPolicy_要求停在切換前_準備結束時已匯入` | 行為改為中止，由 `prepare_要求切換中止_因為空間不足而阻擋` 驗證；「準備結束時已匯入並比對、當天不再比對」由 `BLUITestSeedSwitchTests.prepare_各種種子組合_切換後兩邊相同` |
+| 同檔 `primaryStore_各種啟動_依設定決定主要資料庫` | 函式刪除，UI 測試一律用這個版本的常數；改變的部分由 `availableCapacityReader_各種啟動_只有要求切換中止時回報沒有空間` |
+| `BLUITestConfigurationTests.shouldRemoveMigrationFiles_各種啟動_只在沒有重設或關閉時沿用` | 改名為 `…_只在沒有重設或中止時沿用`，另加 `persistenceMode_各種啟動_切換要中止時一律是檔案` |
+| `DataMigrationStatusUITests.testOpenDataMigration_停在切換前_顯示已完成與原本的資料庫` | `testLaunch_要求切換中止_顯示阻擋畫面且狀態頁打得開`；完成時間由同檔的預設啟動測試驗證 |
+| 同檔 `testOpenDataMigration_要求不匯入_顯示尚未開始且沒有筆數` | 情境 `Before any import` 由 `SnapshotMigrationStatusTests` 與 `MigrationStatusFeatureTests.countsContent_各種模式與紀錄_分辨讀不到與沒有內容` |
+| 同檔 `testOpenDataMigration_切換後重新啟動_不保留上次的遷移檔案` | `testLaunch_新增訂單後以相同種子重新啟動_不保留上次的遷移檔案` |
+
+##### 只寫 SwiftData 的過渡碼
+
+| 原本的測試 | 接手的測試或理由 |
+| --- | --- |
+| `LedgerWriteCoordinatorTests.writeLegacyOnly_寫入成功_交回結果並留下缺口` | 只寫 SwiftData 的路徑不再存在；序號先存檔、記錄缺口與疑點由同檔 `beginWrite_寫入之前_序號已經存檔`、`write_只寫主要來源_不重做並記錄缺口`、`markUnverified_兩邊原本相同_留下疑點直到比對` |
+| 同檔 `writeLegacyOnly_寫入失敗_確定沒有寫入才不留下疑點` | 同檔 `finishWrite_沒有寫入_不留下疑點`、`write_重做結束_疑點與序號檔符合結果` (結果不明)，與 `SharedWriteRunnerTests.run_操作失敗_只有結果不明時先確認再返回` |
+| 同檔 `writeLegacyOnly_呼叫端已取消_照樣寫完` | `SharedWriteRunnerTests.run_呼叫端已取消_照樣做完並交回結果`、`SharedOrderAdapterTests.createOrder_等待途中取消呼叫端_仍寫入一次並回報成功`、`SharedCampaignAdapterTests.saveCampaign_所在的工作被取消_照樣寫完`、`SharedLookupAdapterTests.addItem_所在的工作被取消_照樣寫完並交回目錄` |
+| 同檔參數化的 `ControlMethod.writeLegacyOnly` | 方法不再存在 |
+| `MirroredPairTests.write_兩個方向_只在主要來源寫入` | 依主要來源選擇寫入的路徑不再存在；寫入由 `LedgerMirroringCompositionTests.liveValue_已注入_三個Service都寫入共用資料庫並寫回` |
+| 同檔 `write_主要來源失敗_丟出原本的錯誤` | 三個 `Shared…AdapterTests.service_資料庫沒有開啟_回報無法使用` |
+| `OrderMirrorTests`、`CampaignMirrorTests`、`LookupMirrorTests` 的 `service_每一個寫入_以相同的參數只寫主要來源` | 轉呼叫的一層不再存在；參數與結果由三個 `Shared…AdapterTests` 與 `MirroredRepositoryScenarioTests.run_切換後執行情境的操作_兩個資料庫相同`，只寫一次由 composition 測試的 `writeCount == 3` |
+| 三個檔的 `service_主要來源失敗_丟出原本的錯誤` | 三個 `Shared…AdapterTests.service_資料庫沒有開啟_回報無法使用`、`LedgerWriteBackIntegrationTests.createOrder_共用資料庫寫入失敗後終止_再次啟動不比對` |
+| 三個檔的 `service_讀取_只使用主要來源` | 新增 `LedgerMirroringCompositionTests.liveValue_切換之後讀取_只使用共用資料庫` |
+| `OrderMirrorTests.fetchOrderPhotos_讀取失敗_只有照片檔讀不出來才要求補回` | 移到 `SharedOrderAdapterTests` 的同名測試 |
+| `LedgerMirroringCompositionTests.currencyMetadataService_刷新幣別_只寫SwiftData`、`CurrencyMetadataServiceRefreshTests.refreshIfStale_以共用資料庫為主_只寫共用資料庫` | `CurrencyMetadataServiceRefreshTests.refreshIfStale_沒有快取_只寫共用資料庫` |
+| `MigrationSuspicionTests.perform_SwiftData寫入失敗後終止_啟動時不比對` | `LedgerWriteBackIntegrationTests.createOrder_共用資料庫寫入失敗後終止_再次啟動不比對` |
+| `CurrencyMetadataServiceSaveFailureTests` 以 SwiftData 造成的失敗 | 同檔改以共用資料庫的寫入失敗驗證；SwiftData 快取儲存失敗時保留舊快取，由新增的 `SwiftDataCurrencyCacheTests.replaceAll_儲存失敗_丟出儲存錯誤並保留舊快取` |
+| `MirroredRepositoryScenarioTests` | 沒有刪測試，只把執行的 Service 換成 adapter |
+
+### E9 比對時不再重讀照片不同的訂單
+
+- 決定來源：主對話代選。
+- 遇到的問題：規格仍寫著照片不同的訂單在套用排隊的寫入之後要重讀一次，而重讀 (`confirmingPhotos`) 只在以 SwiftData 為主時需要。
+- 決定：刪除重讀與規格的這一句。比對在寫入器的排他區段執行，讀取期間沒有寫入會換掉照片檔，讀到的不同就是真的不同。
+- 替代做法：保留重讀。沒有採用，它的前提 (邊比對邊寫入 SwiftData) 不再存在。
+
 ## 測試與設計系統
 
 ### T1 故障注入放在查詢的來源
 
 - 遇到的問題：注入在 repository 時，切換與比對的讀取探針會先失敗，畫面變成阻擋而不是載入失敗。
 - 決定：在 `iosDebugMain` 以替身取代 `OrdersQueryLoader`，對應 `orders`、`ordersFirstReadOnly`、`ordersDelayed`。還沒搬的畫面沿用 TCA 依賴的覆寫。
-- 替代做法：讓切換程序略過注入的失敗。沒有採用，正式程式會認得測試狀態。
+- 故障的判斷留在 Swift：`OrdersQueryFault` 是 Kotlin 介面，由 `BLUITestOrdersQueryFault` 實作，和 TCA 的覆寫共用延遲與「只有第一次」的型別，測試可以用替身記下延遲而不真的等待。注入以 Koin 後載入的定義取代讀取的方式，所以必須在建立任何 Store 之前。
+- 替代做法：
+  - 讓切換程序略過注入的失敗：正式程式會認得測試狀態。
+  - 以 Kotlin 列舉加毫秒描述故障：測試要真的等待，或另外暴露時鐘。
 
 ### T2 Android 的組裝現在就測
 
@@ -660,6 +856,48 @@
 - 在主執行緒以外呼叫 `send` 之後立刻 `close()`，這個意圖會丟掉。宿主只在主執行緒使用 Store，不受影響。
 - 關閉之後在主執行緒以外呼叫 `send`，仍會回報 `OFF_MAIN_THREAD`。
 - `waitForCommits()` 只等 `Commit`，不等 `Run`。
+
+閘門 9.5 之前先請 `opus-xhigh-reviewer` 看過 `:presentation`、查詢來源與宿主，沒有必修項目。屬於本 change 的四項建議都採用，仍由閘門 9.5 的審查者複查：
+
+| 發現 | 處理 |
+| --- | --- |
+| 新加入的訂閱者會收到先前保留的讀取失敗 | 加入時略過並再讀一次 (D10) |
+| 同一個鍵的副作用執行兩份時，`StoreTester` 看不出來 | 執行中的鍵改成清單，每個鍵要剛好一份 |
+| 前一個輸出就移除元素時，其餘輸出送給不存在的元素 | 留給 `close()` 交給父層 (S15) |
+| `SharedEnvironment.close()` 沒有先等寫入結束 | 關閉之前先呼叫 `waitForCommits()` |
+
+同一時間另請 `fable-arch-reviewer` 提早看過 `:presentation` 的核心與客戶頁，並對照 `10` 至 `12` 的設計。結論是核心不需要改形狀，意見依性質分到各 change；正式的架構審查仍在閘門 9.5。
+
+| 意見 | 處理 |
+| --- | --- |
+| 每個畫面都要重寫一次「訂閱查詢、失敗時記錄與重讀」 | 本 change 抽成 `observeLedger`、`reloadLedger`，Swift 端的來源與 Preview 的固定 handle 也共用 |
+| Store 該切多大沒有判準，之後的畫面會各自解讀 | 本 change 寫進 `shared/CLAUDE.md` 的「畫面的 Store」 |
+| `NonCancellable` 的舊規則和 `Effect.Commit` 矛盾 | 本 change 改寫規則 |
+| 訂閱的內容可能比剛完成的寫入舊，不能當編輯的基底；寫入與讀取要在同一個介面；`:presentation` 不可直接用 repository | 交給 `11` (它的 D6、D8)，訂單的基底交給 `12` |
+| 關閉後才失敗的寫入，通知和記錄混在同一個平台物件 | 交給 `11` (它的 D7) |
+| 設定頁以整份設定覆寫，兩處同時修改會互相蓋掉 | `10` 改成以目前保存的內容為底的轉換 |
+| 常駐 Store 的容器位置、啟動階段的擁有者、還原中的表單怎麼保存 | 交給 `11` 的開團分頁與 `12` 的第 2、4 組 |
+| 自動結單依賴清單 Store 在可用時就建立 | `14` 寫進 Android 的規則 |
+
+### 提交一之二 (閘門 3.4)
+
+審查的提交：`520f31b1`，以 `e6302517` 為基準。審查者是沒有參與實作的 `opus-xhigh-reviewer`，以 `/code-review` 的 high 等級檢查完整 diff。**沒有必修項目**，七項建議與六項細節如下。沒有另派架構審查：模組、依賴方向與寫入歸屬都沒有改變，完整架構審查在閘門 9.5。
+
+| 發現 | 處理 |
+| --- | --- |
+| 合併確認等待存檔的回應時，使用等待之前讀到的照片 | 提交二修正：記下的是「開啟合併」的請求，等到沒有任何寫入才開啟並讀照片 (O11) |
+| 等待合併時按返回，稍後仍跳到先前選的對象 | 同上，記下的請求不再帶著選好的對象 |
+| 恢復記下的編輯時，沒有檢查清單自己的呈現 | 提交二修正並補測試 |
+| 存檔的回應整筆覆寫畫面，可能蓋掉同一筆訂單較晚送出、還沒回應的寫入 | 隨 5.x 至 6.2 的重新載入一起處理：每次寫入都會推進變更序號，畫面隨後以資料庫的內容重讀，只有回應之間的短暫時間顯示舊值 |
+| 改狀態、收款、批次與刪除不等同一筆訂單未回應的存檔 | 同上；資料庫內由寫入器排隊，內容不受影響 |
+| 兩份規則文件還寫著舊的存檔方式與合併的回滾 | 已修正 |
+| 整批寫回沒有兩筆以上與失敗的測試，對照表的接手者寫錯 | 已補上兩個測試並改正 O14 |
+| 快速改回原狀態時，第二次修改和畫面相同而被忽略 | 交接給 `12`：狀態選單搬到共用 Store 時以提交後的狀態判斷 |
+| 合併失敗後還原，會蓋掉期間的改名 | 符合規格；重新載入會讀回資料庫的內容 |
+| 同一個名稱以不同的 Unicode 組合方式保存時，改名被當成衝突 | 記為限制：只會擋下寫入並重新載入，不會遺失資料 |
+| `LedgerWriteCallers` 的說明少列兩種看不出來的寫法 | 已補上 |
+| O12 沒有說明提交二之前的過渡 | 已補上 |
+| 前五項建議沒有測試 | 隨修正補上 |
 
 ## 交接
 

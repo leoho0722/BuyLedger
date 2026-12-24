@@ -88,9 +88,9 @@ struct OrderWritesFeatureTests {
         #expect(store.state.orders == [original, other])
     }
 
-    /// 驗證刪除成功的回應抵達時，目標訂單已不在共用清單中，清單保持原樣，且不送出刪除完成通知
+    /// 驗證刪除成功的回應抵達時，重新讀取已經先移除目標訂單，清單保持原樣，仍送出刪除完成通知
     @Test
-    func deleteResponse_目標已移除_保留清單且不發出委派() async {
+    func deleteResponse_目標已移除_保留清單並回報刪除完成() async {
         // Given
         let initial = OrderWritesFeatureTestSupport.makeState()
         let store = TestStore(initialState: initial) {
@@ -101,6 +101,7 @@ struct OrderWritesFeatureTests {
         await store.send(.deleteResponse(id: "MISSING", result: .success(())))
 
         // Then
+        await store.receive(\.delegate, .deleted("MISSING"))
         await store.finish()
         #expect(store.state.orders == [original, other])
     }

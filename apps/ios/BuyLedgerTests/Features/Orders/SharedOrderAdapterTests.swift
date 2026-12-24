@@ -621,6 +621,92 @@ struct SharedOrderAdapterTests {
         }
     }
 
+    // spectra-scenario: primary-store-switch / Opening an order whose photo file is damaged
+    /// 驗證只有照片檔讀不出來時才要求補回，資料庫失敗時不要求
+    ///
+    /// - Parameter failure: 讀取照片失敗的原因
+    /// - Throws: 建立或使用共用資料庫、或刪除照片檔失敗時丟出錯誤
+    @Test("只有照片檔讀不出來時才要求補回", arguments: PhotoReadFailure.allCases)
+    func fetchOrderPhotos_讀取失敗_只有照片檔讀不出來才要求補回(
+        failure: PhotoReadFailure
+    ) async throws {
+        try await SharedLedgerTestSupport.withLedger { environment in
+            // Given
+            let log = EventLog()
+            var adapter = SharedOrderAdapter(
+                environment: environment,
+                makeUUID: { UUID() },
+                requestPhotoRepair: { log.append("補回 \($0)") }
+            )
+            if failure == .fileUnreadable {
+                adapter.photoReader.readFile = { _ in throw CocoaError(.fileReadNoPermission) }
+            }
+            let service = adapter.service
+            let photo = Data([1])
+            try await service.createOrder(
+                OrderServiceTestSupport.makeOrder(id: "A1", photos: [photo])
+            )
+            switch failure {
+            case .fileMissing:
+                let stagingPath = environment.object.orderLedger().photoStagingDirectory
+                try FileManager.default.removeItem(
+                    at: URL(filePath: stagingPath).deletingLastPathComponent()
+                        .appending(path: photo.sha256)
+                )
+
+            case .databaseClosed:
+                try await environment.object.close()
+
+            case .fileUnreadable:
+                break
+            }
+
+            // When
+            let error = await #expect(throws: PersistenceError.self) {
+                try await service.fetchOrderPhotos("A1")
+            }
+
+            // Then
+            #expect(error?.resultCode == failure.resultCode)
+            #expect(log.events == failure.repairRequests)
+        }
+    }
+
+    /// 驗證呼叫端取消讀取照片時不要求補回；取消來不及中斷時照樣讀到內容
+    ///
+    /// - Throws: 建立或使用共用資料庫失敗時丟出錯誤
+    @Test
+    func fetchOrderPhotos_呼叫端已經取消_不要求補回() async throws {
+        try await SharedLedgerTestSupport.withLedger { environment in
+            // Given
+            let log = EventLog()
+            let service = SharedOrderAdapter(
+                environment: environment,
+                makeUUID: { UUID() },
+                requestPhotoRepair: { log.append("補回 \($0)") }
+            ).service
+            let photos = [Data([1])]
+            try await service.createOrder(OrderServiceTestSupport.makeOrder(id: "A1", photos: photos))
+
+            // When
+            let reading = Task {
+                withUnsafeCurrentTask { $0?.cancel() }
+                return try await service.fetchOrderPhotos("A1")
+            }
+            let result = await reading.result
+
+            // Then
+            switch result {
+            case .success(let loadedPhotos):
+                #expect(loadedPhotos == photos)
+
+            case .failure(let error):
+                #expect((error as? PersistenceError)?.resultCode == "interrupted")
+            }
+            #expect(log.events.isEmpty)
+        }
+    }
+
     // spectra-scenario: swift-export-interop / A shared operation fails
     /// 驗證資料庫沒有開啟時每個操作都失敗，讀取與寫入的錯誤種類和 SwiftData 相同
     ///
@@ -718,6 +804,19 @@ extension SharedOrderAdapterTests {
         /// 合併訂單
         case mergeOrders
     }
+
+    /// 讀取照片失敗的原因
+    enum PhotoReadFailure: CaseIterable, Sendable {
+
+        /// 照片檔不在
+        case fileMissing
+
+        /// 照片檔在，但讀不出內容
+        case fileUnreadable
+
+        /// 資料庫已經關閉
+        case databaseClosed
+    }
 }
 
 private extension SharedOrderAdapterTests.Insertion {
@@ -735,6 +834,31 @@ private extension SharedOrderAdapterTests.Insertion {
 
         case .mergeOrders:
             try await service.mergeOrders(order, [])
+        }
+    }
+}
+
+private extension SharedOrderAdapterTests.PhotoReadFailure {
+
+    /// 預期的失敗代碼
+    var resultCode: String {
+        switch self {
+        case .fileMissing, .fileUnreadable:
+            return "photoFileUnreadable"
+
+        case .databaseClosed:
+            return "databaseUnavailable"
+        }
+    }
+
+    /// 預期收到的補回要求
+    var repairRequests: [String] {
+        switch self {
+        case .fileMissing, .fileUnreadable:
+            return ["補回 A1"]
+
+        case .databaseClosed:
+            return []
         }
     }
 }

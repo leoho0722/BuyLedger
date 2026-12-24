@@ -56,6 +56,9 @@ extension LaunchPreparation {
         ///
         /// - Parameter block: 阻擋畫面的內容
         case blocked(LaunchBlock)
+
+        /// SwiftData 打不開，要先復原它的檔案
+        case requireLegacyStoreRecovery
     }
 
     /// 進入主內容時的狀況
@@ -66,9 +69,6 @@ extension LaunchPreparation {
 
         /// 這次啟動以哪一個資料庫為主，之後不再改變
         let primaryStore: MigrationPrimaryStore
-
-        /// 這次沒有切換的原因，沒有切換過或已經切換時為 `nil`
-        var switchAbortReason: MigrationAttentionReason?
     }
 }
 
@@ -101,14 +101,18 @@ extension LaunchPreparation {
     /// 準備一次；每一個步驟最多執行一次，做不成時仍會有結果
     ///
     /// - Parameters:
-    ///   - isRetrying: 是否由使用者要求重試，這時不看落地已經試過幾次
+    ///   - isRetrying: 是否由使用者要求重試，這時各種次數與保留份數的上限放行一次
     ///   - onLengthyStep: 開始落地或切換時呼叫，之後要顯示準備中的畫面
     /// - Returns: 準備的結果
     func run(isRetrying: Bool = false, onLengthyStep: () -> Void) async -> Outcome {
-        if isRetrying {
+        // 以共用資料庫為主的版本做完才歸零中斷的次數：重試途中又終止時，下次啟動仍不碰共用資料庫
+        if isRetrying, buildPrimaryStore == .swiftData {
             preparer.clearUnfinishedLaunches()
         }
         preparer.reloadStateIfUnreadable()
+        if isRetrying, buildPrimaryStore == .shared {
+            forgetSwitchAttempt()
+        }
         var facts = LaunchFacts(
             stateAccess: stateStore.access,
             buildPrimaryStore: buildPrimaryStore,
@@ -127,18 +131,27 @@ extension LaunchPreparation {
                     preparer.clearUnfinishedLaunches()
                     isCounted = false
                     onLengthyStep()
-                } else if !isCounted, !facts.isLedgerSuspended, preparer.hasLedgerDirectory() {
+                } else if !isCounted, !facts.isLedgerSuspended || isRetrying,
+                          preparer.hasLedgerDirectory() {
                     preparer.recordUnfinishedLaunch()
                     isCounted = true
                 }
                 await perform(step, updating: &facts)
+                if step == .moveAsideWithoutOpening, !facts.isLedgerSuspended {
+                    // 移開做完時次數已經歸零，開啟新的資料庫之前重新計入
+                    isCounted = false
+                }
 
             case .enter(let primaryStore):
-                finishCounting(isCounted)
+                finishCounting(isCounted, facts)
                 return .entered(makeEntry(with: primaryStore, facts))
 
+            case .requireLegacyStoreRecovery:
+                finishCounting(isCounted, facts)
+                return .requireLegacyStoreRecovery
+
             case .block(let reason):
-                finishCounting(isCounted)
+                finishCounting(isCounted, facts)
                 if case .sharedUnavailable(let cause) = reason {
                     AppLogger.persistence.fault(
                         "不能使用主要來源的共用資料庫：\(String(describing: cause), privacy: .public)"
@@ -165,11 +178,20 @@ extension LaunchPreparation {
             return .blocked(await makeUnrecordedBlock(reason))
         }
 
-        guard !preparer.isSuspended else {
-            // 之前一直在開啟時終止，這次不再碰它，由下次啟動移開
-            preparer.clearUnfinishedLaunches()
-            recordLaunch()
-            return .entered(Entry(access: .notOpened, primaryStore: .swiftData))
+        if preparer.isSuspended {
+            switch buildPrimaryStore {
+            case .swiftData:
+                // 之前一直在開啟時終止，這次不再碰它，由下次啟動移開
+                preparer.clearUnfinishedLaunches()
+                recordLaunch()
+                return .entered(Entry(access: .notOpened, primaryStore: .swiftData))
+
+            case .shared:
+                // 沒有 SwiftData 的帳本可以顯示，這次就不開啟舊檔移開，接著匯入並切換
+                guard await preparer.moveAsideWithoutOpening() else {
+                    return .blocked(await makeBlock(.switchAborted(.moveAsideUnfinished)))
+                }
+            }
         }
         return await run { }
     }
@@ -244,6 +266,12 @@ private extension LaunchPreparation {
 
         case .establishState:
             await preparer.establishState(from: facts.ledgerAccess)
+
+        case .moveAsideWithoutOpening:
+            // 移開的那一份不會再被開啟，之後開啟的是新的資料庫
+            if await preparer.moveAsideWithoutOpening() {
+                facts.isLedgerSuspended = false
+            }
 
         case .moveAside:
             if let access = await preparer.moveAside() {
@@ -323,29 +351,41 @@ private extension LaunchPreparation {
     ///   - facts: 判斷結束時的狀況
     /// - Returns: 進入主內容時的狀況
     func makeEntry(with primaryStore: MigrationPrimaryStore, _ facts: LaunchFacts) -> Entry {
-        var switchAbortReason: MigrationAttentionReason?
         if primaryStore == .swiftData {
             recordLaunch()
-            if case .aborted(let reason) = facts.switchOutcome {
-                switchAbortReason = reason
-            } else if facts.isLedgerIntact == false, !facts.canMoveAsideAutomatically {
-                // 重新啟動也不會移開毀損的一份，要由使用者重新檢查
-                switchAbortReason = .tooManyMovedAsideCopies
-            }
         }
-        return Entry(
-            access: facts.ledgerAccess,
-            primaryStore: primaryStore,
-            switchAbortReason: switchAbortReason
-        )
+        return Entry(access: facts.ledgerAccess, primaryStore: primaryStore)
     }
 
     /// 準備做完了，把這次啟動計入的次數歸零
     ///
-    /// - Parameter isCounted: 這次啟動是否計入過；略過時不可以歸零
-    func finishCounting(_ isCounted: Bool) {
-        if isCounted {
+    /// 不開啟舊檔的移開沒有做完時不歸零：歸零之後，下次啟動會以開啟舊檔的方式接著做
+    ///
+    /// - Parameters:
+    ///   - isCounted: 這次啟動是否計入過；略過時不可以歸零
+    ///   - facts: 判斷結束時的狀況
+    func finishCounting(_ isCounted: Bool, _ facts: LaunchFacts) {
+        var isMoveUnfinished = false
+        if facts.attemptedSteps.contains(.moveAsideWithoutOpening),
+           case .established(let state) = stateStore.access {
+            isMoveUnfinished = state.pendingMoveAsideDirectoryName != nil
+        }
+        if isCounted, !isMoveUnfinished {
             preparer.clearUnfinishedLaunches()
+        }
+    }
+
+    /// 使用者重試時讓切換可以重建一次：來源和上次中止時相同時，自動的啟動不重建
+    func forgetSwitchAttempt() {
+        guard case .established(let state) = stateStore.access,
+              state.lastSwitchAttemptSourceChecksum != nil else {
+            return
+        }
+
+        do throws(MigrationStateError) {
+            try stateStore.recordSwitchAttempt(sourceChecksum: nil)
+        } catch {
+            AppLogger.persistence.error("遷移狀態沒有更新：\(String(describing: error))")
         }
     }
 

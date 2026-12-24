@@ -117,8 +117,9 @@
 
 - **綁 store 的畫面只吃自己 feature 的 scoped store**：跨 feature 資料走根 feature 單向同步的唯讀投影，純顯示值 (如目前的 App 語言) 走建構參數。
   - `Features/` 內只有 `RootView` 與 `RootNavigationLayout` 可宣告根 store，由 `LayerBoundaryTests.filesDeclaringRootStore_功能目錄_僅由兩個根導覽宿主持有` 鎖住 (App 進入點 `BuyLedgerApp` 建立並持有根 store，不在掃描範圍)；`MoreView` 只持有 `MoreFeature` 的 scoped store。
-  - 投影的變更監看集中在 `RootFeature.body` 尾端的連續 `onChange(of:)`：新增跨 feature 投影 (含總覽、分析的副本與 `@Shared` 投影) 要在此補一條；漏掛不會編譯失敗，只會讓畫面顯示舊資料而不易察覺。
+  - 投影的變更監看集中在 `RootFeature.body` 尾端的連續 `onChange(of:)`：新增跨 feature 投影 (含總覽、分析的副本與 `@Shared` 投影) 要在此補一條；漏掛不會編譯失敗，只會讓畫面顯示舊資料而不易察覺。新增的監看放在關閉共用 Store 的那一條之前，它要留在最後才比對得到前面所有的變更。
 - **跨 feature 意圖由子層 reducer 以 delegate 交給根 feature**：畫面只送自身 Feature 的 `view` action，由 reducer 轉成 delegate；Root 的 view case 與子層 delegate case 呼叫同一個 `RootNavigationOperations` 方法 (如 `showOrders(customer:state:)`、`showCampaign(named:state:)`)，不以 `.send` 轉成另一個根 case，也不新增平行的根 action；`RootNavigationOperations` 不改「更多」的堆疊，「更多」的深連結送 `MoreFeature` 的請求 action。
+  - 接 `shared/` Store 的畫面 (如客戶頁) 送意圖給 Store，父層以單一函式把 Store 的輸出轉成自己的 action (如 `MoreFeature.action(forCustomers:)`)。
 - **父層不以 `.send` 或 reducer case 送出、攔截子層的 `.view(...)` action**。
 - **父層要求子層載入或套用資料時送專用請求 action，子層是有 View 的容器也一樣**：請求只由父層送、子層 reducer 處理，不代替使用者互動。
   - Root 對 Orders 送 `rootRequest(OrdersRootRequest)`，由容器轉給載入、寫入或呈現子 Feature；需要父層處理的結果經 delegate 回報，其餘成功結果由共用資料觀察。
@@ -198,7 +199,7 @@
 - **Feature 依 kit 分 `Presentation/`、`Domain/`、`Data/`，沒有內容的層不建資料夾**：根畫面放 `Presentation/Root/`。
   - 無畫面的子 Feature 也各自一個資料夾，資料夾名等於型別前綴 (如 `Presentation/CampaignLoad/`)。
   - 檔案多的畫面資料夾再依用途分 `Views/`、`Queries/`、`Models/`、`Requests/`、`Plans/` 等子資料夾，Feature 本體留在畫面資料夾最上層 (如 `Orders/Presentation/OrderEdit/`)。
-  - `Data/` 只平放 Service 主檔與只給 Service 內部用的型別 (傳輸型別、依主檔種類拆出的 `<Name>Records`，以及遷移期間的 `<Feature>Mirror` 與 `Shared<Feature>Adapter`)，有多個 Service 也不分子資料夾；Records 依 kit `file-templates.md`「data/Records.swift」，對外只放同步 `static func`，最外層入口限 Service 主檔讀寫 SwiftData 的實作 (`liveValue` 或 `.swiftData(database:)`)、Database 實作與版本化 migration callback (Records 之間傳同一個 `context` 互呼也算)。
+  - `Data/` 只平放 Service 主檔與只給 Service 內部用的型別 (傳輸型別、依主檔種類拆出的 `<Name>Records`，以及遷移期間的 `<Feature>Mirror` 與 `Shared<Feature>Adapter`)，有多個 Service 也不分子資料夾；Records 依 kit `file-templates.md`「data/Records.swift」，對外只放同步 `static func`，最外層入口限 Service 主檔讀寫 SwiftData 的實作 (`.swiftData(database:)`)、Database 實作與版本化 migration callback (Records 之間傳同一個 `context` 互呼也算)。
 
 ### 既有架構 (新程式碼沿用現行寫法)
 

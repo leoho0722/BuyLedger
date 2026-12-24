@@ -16,6 +16,10 @@ import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.test.runTest
+import kotlinx.io.buffered
+import kotlinx.io.files.Path
+import kotlinx.io.files.SystemFileSystem
+import kotlinx.io.readByteArray
 
 /** 移開共用資料庫的單元測試；清空的規則在 [LegacyImportSessionTest] 驗證 */
 class LedgerResetTest {
@@ -177,6 +181,190 @@ class LedgerResetTest {
             assertMoved(issues)
         }
     }
+
+    // spectra-scenario: legacy-store-import / Moving aside without opening the old database
+    /** 驗證舊資料庫有紀錄與 30 次比對時不開啟舊檔就移開，新的資料庫沒有任何紀錄與統計，只記下遺失的狀態 */
+    @Test
+    fun moveAsideWithoutOpening_舊檔有紀錄與統計_新的資料庫只記遺失的狀態() = runTest {
+        val content = TestImport()
+        val source = content.source()
+        withTestLedger {
+            // Given
+            fill(content, source)
+            state.update(mapOf(MigrationMetaKey.SHADOW_CHECK_COUNT to "30")).valueOrFail()
+            handle.close()
+            val before = directoryContents(Path(location.databaseDirectory))
+            var detachedHandleCount = 0
+            val countingReset = makeLedgerReset(handle, location, clock) {
+                detachedHandleCount += 1
+                makeHandle()
+            }
+
+            // When
+            val result = countingReset.moveAsideWithoutOpening(targetName)
+
+            // Then
+            assertEquals(MoveAsideResult.MOVED, result)
+            assertEquals(0, detachedHandleCount)
+            assertEquals(before, directoryContents(Path("$root/$targetName")))
+            assertOnlyLostState()
+            assertEquals(0, status().shadow.checkCount)
+        }
+    }
+
+    /** 驗證舊檔毀損時不開啟舊檔就移開，舊檔內容不變，新的資料庫可以寫入與讀取，而且記有問題 */
+    @Test
+    fun moveAsideWithoutOpening_舊檔毀損_舊檔不變而且新的資料庫可以使用() = runTest {
+        withTestLedger {
+            // Given
+            writeFile("${location.databaseDirectory}/BuyLedger-shared.db", "not a database".repeat(100))
+            assertIs<OpenLedgerResult.Unreadable>(ledger.open())
+
+            // When / Then
+            assertMovesWithoutOpening()
+        }
+    }
+
+    /** 驗證舊檔會讓開啟失敗 (格式版本比程式新) 時不開啟舊檔就移開，舊檔內容不變，新的資料庫可以使用 */
+    @Test
+    fun moveAsideWithoutOpening_舊檔會讓開啟失敗_舊檔不變而且新的資料庫可以使用() = runTest {
+        val content = TestImport()
+        val source = content.source()
+        withTestLedger {
+            // Given
+            fill(content, source)
+            handle.close()
+            overwriteSchemaVersion(99)
+            assertIs<OpenLedgerResult.NewerSchema>(ledger.open())
+
+            // When / Then
+            assertMovesWithoutOpening()
+        }
+    }
+
+    /** 驗證改名失敗時回傳 `DIRECTORY_NOT_MOVED`，不建立新的資料庫也不開啟舊檔，之後以可用的名稱可以移開 */
+    @Test
+    fun moveAsideWithoutOpening_改名失敗_不建立新的資料庫() = runTest {
+        val content = TestImport()
+        val source = content.source()
+        withTestLedger {
+            // Given
+            fill(content, source)
+            handle.close()
+            val before = directoryContents(Path(root))
+
+            // When
+            // 超過檔案系統的名稱長度上限，改名一定失敗
+            val result = reset.moveAsideWithoutOpening("x".repeat(300))
+
+            // Then
+            assertEquals(MoveAsideResult.DIRECTORY_NOT_MOVED, result)
+            assertEquals(before, directoryContents(Path(root)))
+            assertNull(ledger.status())
+            assertEquals(MoveAsideResult.MOVED, reset.moveAsideWithoutOpening(targetName))
+            assertOnlyLostState()
+        }
+    }
+
+    // spectra-scenario: legacy-store-import / Moving aside without opening is interrupted
+    /** 驗證改名、建立新的資料庫或整個移開之後中斷，再以同一個名稱呼叫一次，結果和一次做完相同而且舊檔不變 */
+    @Test
+    fun moveAsideWithoutOpening_每一步之後中斷_再呼叫一次得到相同的結果() = runTest {
+        val content = TestImport()
+        val source = content.source()
+        for (completedSteps in 1..3) {
+            withTestLedger {
+                // Given
+                fill(content, source)
+                handle.close()
+                val before = directoryContents(Path(location.databaseDirectory))
+                handle.moveDirectory(location, "$root/$targetName").valueOrFail()
+                if (completedSteps >= 2) assertEquals(CreateDatabaseResult.Created, handle.create(location))
+                if (completedSteps >= 3) {
+                    assertEquals(MoveAsideResult.MOVED, reset.moveAsideWithoutOpening(targetName))
+                }
+                handle.close()
+
+                // When
+                val result = reset.moveAsideWithoutOpening(targetName)
+
+                // Then
+                assertEquals(MoveAsideResult.MOVED, result, "$completedSteps")
+                assertOnlyLostState()
+                assertEquals(before, directoryContents(Path("$root/$targetName")), "$completedSteps")
+                assertEquals(
+                    setOf("BuyLedger-shared", targetName),
+                    SystemFileSystem.list(Path(root)).map { it.name }.toSet(),
+                    "$completedSteps",
+                )
+            }
+        }
+    }
+
+    /** 驗證還沒有資料庫時不開啟舊檔的移開只建立空的資料庫，不記問題 */
+    @Test
+    fun moveAsideWithoutOpening_還沒有資料庫_不記問題() = runTest {
+        withTestLedger {
+            // Given
+            // 資料庫的上層目錄要先存在，和裝過 App 的裝置相同
+            writeFile("$root/other", "")
+
+            // When
+            val result = reset.moveAsideWithoutOpening(targetName)
+
+            // Then
+            assertEquals(MoveAsideResult.MOVED, result)
+            assertEquals(emptyList(), status().issues)
+            assertFalse(fileExists("$root/$targetName"))
+        }
+    }
+
+    /**
+     * 確認不開啟舊檔的移開把目前的資料庫目錄原封不動改名，新的資料庫可以寫入與讀取，而且只記下遺失的狀態
+     */
+    private suspend fun MigrationTestLedger.assertMovesWithoutOpening() {
+        // 開啟失敗的檢查可能留下檔案，內容在這之後才記下
+        val before = directoryContents(Path(location.databaseDirectory))
+        var detachedHandleCount = 0
+        val countingReset = makeLedgerReset(handle, location, clock) {
+            detachedHandleCount += 1
+            makeHandle()
+        }
+
+        val result = countingReset.moveAsideWithoutOpening(targetName)
+
+        assertEquals(MoveAsideResult.MOVED, result)
+        assertEquals(0, detachedHandleCount)
+        assertEquals(before, directoryContents(Path("$root/$targetName")))
+        assertOnlyLostState()
+        orders.createOrder(OrderInput(makeRawOrder("N1").toLedgerOrder().valueOrFail(), emptyList())).valueOrFail()
+        assertEquals(listOf("N1"), orders.fetchOrders().valueOrFail().map { it.id })
+    }
+
+    /** 確認新的資料庫沒有任何紀錄與遷移紀錄，問題只有一筆遺失的狀態，指向移開後的目錄 */
+    private suspend fun MigrationTestLedger.assertOnlyLostState() {
+        assertEquals(emptySet(), state.values().valueOrFail().keys)
+        assertEquals(emptyCounts, status().recordCounts)
+        val issue = status().issues.single()
+        assertEquals("migrationMetaLost" to targetName, issue.code to issue.reference)
+    }
+
+    /**
+     * 讀出 [directory] 底下所有檔案的內容
+     *
+     * @param directory 要讀的目錄
+     * @param prefix 檔名前面加上的相對路徑
+     * @return 相對路徑對應檔案內容；空目錄不列入
+     */
+    private fun directoryContents(directory: Path, prefix: String = ""): Map<String, List<Byte>> =
+        SystemFileSystem.list(directory).fold(emptyMap<String, List<Byte>>()) { contents, entry ->
+            val name = prefix + entry.name
+            if (SystemFileSystem.metadataOrNull(entry)?.isDirectory == true) {
+                contents + directoryContents(entry, "$name/")
+            } else {
+                contents + (name to SystemFileSystem.source(entry).buffered().use { it.readByteArray() }.toList())
+            }
+        }
 
     /**
      * 在這個測試帳本裡匯入 [content]，並讓每一個鍵都有值、另有兩個問題

@@ -6,12 +6,14 @@
 //
 
 import ComposableArchitecture
+import Foundation
 import Testing
 
 @testable import BuyLedger
 
 /// `OrdersFeature` 的單元測試，以 TestStore 逐步驗證訂單刪除確認與詳情路徑的移除
 @MainActor
+@Suite(.dependencies(LedgerChangeClient.keepUnchanged))
 struct OrdersFeatureDeletionTests {
 
     /// 驗證清單請求刪除既有訂單時，先呈現含客戶名稱的刪除確認 alert，不會直接送出刪除
@@ -100,5 +102,79 @@ struct OrdersFeatureDeletionTests {
         }
         #expect(store.state.detail.path.isEmpty)
         #expect(removedIDs.value == [originalID])
+    }
+
+    // spectra-scenario: shared-presentation-store / The response of a write arrives after the refresh
+    /// 驗證重新讀取先移除刪除中的訂單時，刪除回應仍關閉它的詳情與編輯表單
+    @Test(
+        "重新讀取先移除訂單時，刪除回應仍關閉編輯表單",
+        .dependencies(TestEnvironment.fixDateEnvironment), .timeLimit(.minutes(1))
+    )
+    func deleteResponse_重新讀取先移除訂單_仍關閉詳情與表單() async {
+        // Given
+        let original = LedgerOrder.fixture(id: "A0001")
+        let gate = WriteGate()
+        let release = Signal()
+        let changes = FakeLedgerChanges()
+        var state = OrdersFeatureTestSupport.makeState(orders: [original])
+        state.refreshDateContext(
+            now: TestEnvironment.fixedNow,
+            calendar: TestEnvironment.fixedCalendar()
+        )
+        state.load.$hasLoaded.withLock {
+            $0 = true
+        }
+        state.detail.showDetail(orderID: original.id)
+        state.presentation.destination = .edit(
+            OrderEditFeature.State(
+                original: original,
+                id: UUID(0),
+                currentDate: TestEnvironment.fixedNow
+            )
+        )
+        let store = TestStore(initialState: state) {
+            OrdersFeature()
+        } withDependencies: {
+            $0.ledgerChangeClient = changes.client
+            $0.orderService.removeOrder = { _ in
+                await gate.wait()
+            }
+            $0.orderService.fetchOrders = {
+                await release.wait()
+                return []
+            }
+        }
+        await store.send(.writes(.deleteRequested(original.id))) {
+            $0.writes.pendingWriteCounts = [original.id: 1]
+        }
+
+        // When
+        changes.advance()
+        await store.send(.rootRequest(.refresh(sequence: 1)))
+        await store.receive(\.load.refreshRequested) {
+            $0.load.refreshGate.beginRead(sequence: 1)
+        }
+        release.send()
+        await store.receive(\.load.loadResponse) {
+            $0.$orders.withLock {
+                $0 = []
+            }
+        }
+        await store.receive(\.load.delegate.contentApplied) {
+            $0.detail.path = StackState()
+        }
+        gate.open()
+
+        // Then
+        await store.receive(\.writes.deleteResponse) {
+            $0.writes.pendingWriteCounts = [:]
+        }
+        await store.receive(\.writes.delegate.deleted) {
+            $0.presentation.destination = nil
+            $0.presentation.queue.isFormClosing = true
+        }
+        await store.receive(\.load.loadResponse)
+        await store.receive(\.load.delegate.contentApplied)
+        await store.finish()
     }
 }

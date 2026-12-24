@@ -50,12 +50,13 @@ struct RollbackUpgradeTests {
         let rolledBack = await device.launch(
             device.makeAssembly(at: MigrationTestDevice.landingTime)
         )
-        let landedOrders = try await rolledBack.makeOrderService(for: device.makeDatabase())
+        let landedOrders = try await OrderService.swiftData(database: device.makeDatabase())
             .fetchOrders()
         let landedPhotos = try device.legacyPhotos()
         let landedChecksums = try await (device.legacyChecksum(), rolledBack.sharedChecksum())
-        try await rolledBack.makeOrderService(for: device.makeDatabase())
-            .createOrder(.fixture(id: "B0001"))
+        try await rolledBack.saveToLegacyStore(device.makeDatabase()) { orders in
+            try await orders.createOrder(.fixture(id: "B0001"))
+        }
         try await rolledBack.terminate()
         let upgraded = await device.launchSharedBuild(
             at: MigrationTestDevice.landingTime.addingTimeInterval(3_600)

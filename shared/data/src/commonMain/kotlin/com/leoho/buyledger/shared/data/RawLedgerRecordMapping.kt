@@ -29,9 +29,9 @@ public fun RawOrder.toLedgerOrder(): PersistenceResult<LedgerOrder> = converting
         customer = LedgerCustomer(
             name = customerName,
             initials = customerInitials,
-            tier = values.rawValue("customerTier", customerTier),
+            tier = values.storedValue("customerTier", customerTier),
         ),
-        status = values.rawValue("status", status),
+        status = values.storedValue("status", status),
         currency = CurrencyCode(currency),
         date = Instant.fromEpochMilliseconds(dateEpochMillis),
         items = items.map { item ->
@@ -50,17 +50,17 @@ public fun RawOrder.toLedgerOrder(): PersistenceResult<LedgerOrder> = converting
         notes = notes,
         reconciliationStatus = reconciliationStatus,
         campaignNames = campaignNames,
-        paymentReceiptStatus = values.rawValue("paymentReceiptStatus", paymentReceiptStatus),
+        paymentReceiptStatus = values.storedValue("paymentReceiptStatus", paymentReceiptStatus),
         photos = emptyList(),
         mergedSourceIds = mergedSourceIds,
         feeEntries = feeEntries.map { entry ->
             OrderFeeEntry(
                 name = entry.name,
-                calculation = values.rawValue("feeEntries.calculation", entry.calculation),
-                rateBase = values.rawValue("feeEntries.rateBase", entry.rateBase),
-                rounding = values.rawValue("feeEntries.rounding", entry.rounding),
+                calculation = values.storedValue("feeEntries.calculation", entry.calculation),
+                rateBase = values.storedValue("feeEntries.rateBase", entry.rateBase),
+                rounding = values.storedValue("feeEntries.rounding", entry.rounding),
                 value = values.decimal("feeEntries.value", entry.value),
-                origin = values.rawValue("feeEntries.origin", entry.origin),
+                origin = values.storedValue("feeEntries.origin", entry.origin),
             )
         },
     )
@@ -77,7 +77,7 @@ public fun RawCampaign.toCampaign(): PersistenceResult<Campaign> = converting {
         name = name,
         openDate = Instant.fromEpochMilliseconds(openDateEpochMillis),
         closeDate = closeDateEpochMillis?.let(Instant::fromEpochMilliseconds),
-        status = RecordValues("Campaign", id).rawValue("status", status),
+        status = RecordValues("Campaign", id).storedValue("status", status),
         settledDate = settledDateEpochMillis?.let(Instant::fromEpochMilliseconds),
         notes = notes,
     )
@@ -92,9 +92,9 @@ public fun RawFeeItem.toFeeItemInfo(): PersistenceResult<FeeItemInfo> = converti
     val values = RecordValues("FeeItem", name)
     FeeItemInfo(
         name = name,
-        calculation = values.rawValue("calculation", calculation),
-        rateBase = values.rawValue("rateBase", rateBase),
-        rounding = values.rawValue("rounding", rounding),
+        calculation = values.storedValue("calculation", calculation),
+        rateBase = values.storedValue("rateBase", rateBase),
+        rounding = values.storedValue("rounding", rounding),
         defaultValue = values.decimal("defaultValue", defaultValue),
         appliesToNewOrders = appliesToNewOrders,
     )
@@ -144,9 +144,9 @@ internal fun LedgerOrder.toRawOrder(): RawOrder = RawOrder(
     id = id,
     customerName = customer.name,
     customerInitials = customer.initials,
-    customerTier = customer.tier.rawValue,
-    status = status.rawValue,
-    currency = currency.rawValue,
+    customerTier = customer.tier.storedValue,
+    status = status.storedValue,
+    currency = currency.storedValue,
     dateEpochMillis = date.toEpochMilliseconds(),
     items = items.map { RawOrderItem(it.id, it.name, it.quantity, CanonicalDecimal.format(it.unitPrice)) },
     itemCost = CanonicalDecimal.format(itemCost),
@@ -162,16 +162,16 @@ internal fun LedgerOrder.toRawOrder(): RawOrder = RawOrder(
     notes = notes,
     reconciliationStatus = reconciliationStatus,
     campaignNames = campaignNames,
-    paymentReceiptStatus = paymentReceiptStatus.rawValue,
+    paymentReceiptStatus = paymentReceiptStatus.storedValue,
     mergedSourceIds = mergedSourceIds,
     feeEntries = feeEntries.map { entry ->
         RawOrderFeeEntry(
             name = entry.name,
-            calculation = entry.calculation.rawValue,
-            rateBase = entry.rateBase.rawValue,
-            rounding = entry.rounding.rawValue,
+            calculation = entry.calculation.storedValue,
+            rateBase = entry.rateBase.storedValue,
+            rounding = entry.rounding.storedValue,
             value = CanonicalDecimal.format(entry.value),
-            origin = entry.origin.rawValue,
+            origin = entry.origin.storedValue,
         )
     },
 )
@@ -186,7 +186,7 @@ internal fun Campaign.toRawCampaign(): RawCampaign = RawCampaign(
     name = name,
     openDateEpochMillis = openDate.toEpochMilliseconds(),
     closeDateEpochMillis = closeDate?.toEpochMilliseconds(),
-    status = status.rawValue,
+    status = status.storedValue,
     settledDateEpochMillis = settledDate?.toEpochMilliseconds(),
     notes = notes,
 )
@@ -198,9 +198,9 @@ internal fun Campaign.toRawCampaign(): RawCampaign = RawCampaign(
  */
 internal fun FeeItemInfo.toRawFeeItem(): RawFeeItem = RawFeeItem(
     name = name,
-    calculation = calculation.rawValue,
-    rateBase = rateBase.rawValue,
-    rounding = rounding.rawValue,
+    calculation = calculation.storedValue,
+    rateBase = rateBase.storedValue,
+    rounding = rounding.storedValue,
     defaultValue = CanonicalDecimal.format(defaultValue),
     appliesToNewOrders = appliesToNewOrders,
 )

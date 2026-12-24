@@ -79,15 +79,16 @@ struct SharedPrimaryRecoveryTests {
     }
 
     // spectra-scenario: primary-store-switch / Continuing after repeated interruptions
-    /// 驗證開啟共用資料庫連續終止後以舊資料繼續時，這次不碰它，下次啟動才移開、重新匯入並切換
+    /// 驗證開啟共用資料庫連續終止後以舊資料繼續時，同一次啟動不開啟舊檔就移開，重新匯入並切換
     ///
     /// - Throws: 建立裝置、讀寫任何一個資料庫或刪除目錄失敗時丟出錯誤
-    @Test
-    func perform_連續終止後以舊資料繼續_下次啟動才移開並切換() async throws {
+    @Test("連續終止後以舊資料繼續，同一次啟動移開、匯入並切換")
+    func perform_連續終止後以舊資料繼續_同一次啟動移開並切換() async throws {
         // Given
         let reason = LaunchBlockReason.sharedUnavailable(.repeatedInterruptions)
         let device = try await makeSwitchedDevice()
         let checksum = try await device.legacyChecksum()
+        let databaseData = try Data(contentsOf: device.sharedDatabaseURL)
         let stateStore = MigrationStateStore(
             directory: device.locations.rootDirectory,
             writerBuild: "2.7.0 (1)"
@@ -95,28 +96,27 @@ struct SharedPrimaryRecoveryTests {
         for _ in 1...3 {
             try stateStore.recordUnfinishedLaunch()
         }
-        let firstLaunch = await device.launchSharedBuildNextDay()
+        let launch = await device.launchSharedBuildNextDay()
 
         // When
-        _ = await firstLaunch.perform(.resolveBlock(.continueWithLegacyStore, reason: reason))
-        let gates = firstLaunch.gates
-        let primaryStore = firstLaunch.operations.coordinator.primaryStore
-        let namesInFirstLaunch = try device.movedAsideDirectoryNames()
-        let ledgerStatus = await firstLaunch.operations.ledger.status()
-        try await firstLaunch.terminate()
-        let launch = await device.launchSharedBuild(
-            at: MigrationTestDevice.landingTime.addingTimeInterval(60)
-        )
+        _ = await launch.perform(.resolveBlock(.continueWithLegacyStore, reason: reason))
 
         // Then
-        #expect(gates.first == .checking)
-        #expect(gates.last == .ready)
-        #expect(primaryStore == .swiftData)
-        #expect(namesInFirstLaunch == [])
-        #expect(ledgerStatus == nil)
-        #expect(launch.preparedMode == .sharedPrimary)
+        let status = try await launch.sharedStatus()
+        let names = try device.movedAsideDirectoryNames()
+        let movedName = try #require(names.first)
+        let movedDatabaseURL = device.locations.rootDirectory
+            .appending(path: movedName)
+            .appending(path: device.sharedDatabaseURL.lastPathComponent)
+        #expect(launch.gates.first == .checking)
+        #expect(launch.status.gate == .ready)
+        #expect(launch.status.mode == .sharedPrimary)
         #expect(device.state?.primaryStore == .shared)
-        #expect(try device.movedAsideDirectoryNames().count == 1)
+        #expect(names == ["BuyLedger-shared-retired-20261225T093015123Z"])
+        #expect(try Data(contentsOf: movedDatabaseURL) == databaseData)
+        #expect(
+            status.issues.filter { $0.code == "migrationMetaLost" }.map(\.reference) == names
+        )
         #expect(try await launch.sharedChecksum() == checksum)
         #expect(try await device.legacyChecksum() == checksum)
         try await launch.terminate()

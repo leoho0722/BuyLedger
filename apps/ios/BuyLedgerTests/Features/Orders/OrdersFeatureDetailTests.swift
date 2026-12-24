@@ -12,6 +12,7 @@ import Testing
 
 /// `OrdersFeature` 的單元測試，以 `TestStore` 驗證詳情路徑與寫入結果同步
 @MainActor
+@Suite(.dependencies(LedgerChangeClient.keepUnchanged))
 struct OrdersFeatureDetailTests {
 
     /// 驗證在刪除確認框確認後，容器等寫入功能回報刪除成功才移除該訂單的詳情路徑
@@ -279,12 +280,13 @@ struct OrdersFeatureDetailTests {
         // Given
         let initial = OrdersFeature.State(orders: [])
         let updatedOrders = [LedgerOrder.fixture(id: "A"), LedgerOrder.fixture(id: "B")]
+        let outcome = OrdersLoadFeature.Outcome(orders: .success(updatedOrders), sequence: 0)
         let store = TestStore(initialState: initial) {
             OrdersFeature()
         }
 
         // When
-        await store.send(.load(.loadResponse(.init(orders: .success(updatedOrders))))) {
+        await store.send(.load(.loadResponse(outcome))) {
             $0.$orders.withLock {
                 $0 = updatedOrders
             }
@@ -292,6 +294,7 @@ struct OrdersFeatureDetailTests {
                 $0 = true
             }
         }
+        await store.receive(\.load.delegate.contentApplied)
 
         // Then
         #expect(store.state.orders.map(\.id) == ["A", "B"])
@@ -311,16 +314,18 @@ struct OrdersFeatureDetailTests {
             $0 = true
         }
         let updatedOrders = [LedgerOrder.fixture(id: "A"), LedgerOrder.fixture(id: "B")]
+        let outcome = OrdersLoadFeature.Outcome(orders: .success(updatedOrders), sequence: 0)
         let store = TestStore(initialState: initial) {
             OrdersFeature()
         }
 
         // When
-        await store.send(.load(.loadResponse(.init(orders: .success(updatedOrders))))) {
+        await store.send(.load(.loadResponse(outcome))) {
             $0.$orders.withLock {
                 $0 = updatedOrders
             }
         }
+        await store.receive(\.load.delegate.contentApplied)
 
         // Then
         #expect(store.state.orders.map(\.id) == ["A", "B"])
@@ -343,17 +348,19 @@ struct OrdersFeatureDetailTests {
         }
 
         // When
-        await store.send(
-            .load(
-                .loadResponse(.init(orders: .success([mergedOrder, LedgerOrder.fixture(id: "B")])))
-            )
-        ) {
+        let outcome = OrdersLoadFeature.Outcome(
+            orders: .success([mergedOrder, LedgerOrder.fixture(id: "B")]),
+            sequence: 0
+        )
+        await store.send(.load(.loadResponse(outcome))) {
             $0.$orders.withLock {
                 $0 = [mergedOrder, LedgerOrder.fixture(id: "B")]
             }
             $0.load.$hasLoaded.withLock {
                 $0 = true
             }
+        }
+        await store.receive(\.load.delegate.contentApplied) {
             $0.detail.path.removeAll()
         }
 

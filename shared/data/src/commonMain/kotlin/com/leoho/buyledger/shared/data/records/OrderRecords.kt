@@ -147,7 +147,7 @@ internal class OrderRecords(database: LedgerDatabase) {
      * @param status 新的狀態
      */
     fun updateStatus(orderId: String, status: OrderStatus) {
-        queries.updateOrderStatus(status = status.rawValue, id = orderId)
+        queries.updateOrderStatus(status = status.storedValue, id = orderId)
     }
 
     /**
@@ -246,11 +246,11 @@ internal class OrderRecords(database: LedgerDatabase) {
                     orderId = order.id,
                     position = index.toLong(),
                     name = entry.name,
-                    calculation = entry.calculation.rawValue,
-                    rateBase = entry.rateBase.rawValue,
-                    rounding = entry.rounding.rawValue,
+                    calculation = entry.calculation.storedValue,
+                    rateBase = entry.rateBase.storedValue,
+                    rounding = entry.rounding.storedValue,
                     value_ = feeEntryValues.storedDecimal("value", entry.value),
-                    origin = entry.origin.rawValue,
+                    origin = entry.origin.storedValue,
                 ),
             )
         }
@@ -278,9 +278,9 @@ internal class OrderRecords(database: LedgerDatabase) {
             id = order.id,
             customerName = order.customer.name,
             customerInitials = order.customer.initials,
-            customerTier = order.customer.tier.rawValue,
-            status = order.status.rawValue,
-            currency = order.currency.rawValue,
+            customerTier = order.customer.tier.storedValue,
+            status = order.status.storedValue,
+            currency = order.currency.storedValue,
             date = order.date.toEpochMilliseconds(),
             itemCost = values.storedDecimal("itemCost", order.itemCost),
             domesticShipping = values.storedDecimal("domesticShipping", order.domesticShipping),
@@ -293,7 +293,7 @@ internal class OrderRecords(database: LedgerDatabase) {
             paymentMethod = order.paymentMethod,
             notes = order.notes,
             reconciliationStatus = order.reconciliationStatus,
-            paymentReceiptStatus = order.paymentReceiptStatus.rawValue,
+            paymentReceiptStatus = order.paymentReceiptStatus.storedValue,
         )
     }
 
@@ -312,9 +312,9 @@ internal class OrderRecords(database: LedgerDatabase) {
             customer = LedgerCustomer(
                 name = row.customerName,
                 initials = row.customerInitials,
-                tier = values.rawValue("customerTier", row.customerTier),
+                tier = values.storedValue("customerTier", row.customerTier),
             ),
-            status = values.rawValue("status", row.status),
+            status = values.storedValue("status", row.status),
             currency = CurrencyCode(row.currency),
             date = Instant.fromEpochMilliseconds(row.date),
             items = details.items[row.id].orEmpty().map(::makeItem),
@@ -331,7 +331,7 @@ internal class OrderRecords(database: LedgerDatabase) {
             notes = row.notes,
             reconciliationStatus = row.reconciliationStatus,
             campaignNames = details.campaigns[row.id].orEmpty().map { it.campaignName },
-            paymentReceiptStatus = values.rawValue("paymentReceiptStatus", row.paymentReceiptStatus),
+            paymentReceiptStatus = values.storedValue("paymentReceiptStatus", row.paymentReceiptStatus),
             photos = emptyList(),
             mergedSourceIds = details.mergedSources[row.id].orEmpty().map { it.sourceOrderId },
             feeEntries = details.feeEntries[row.id].orEmpty().map(::makeFeeEntry),
@@ -366,11 +366,11 @@ internal class OrderRecords(database: LedgerDatabase) {
         val values = RecordValues("OrderFeeEntry", row.orderId)
         return OrderFeeEntry(
             name = row.name,
-            calculation = values.rawValue("calculation", row.calculation),
-            rateBase = values.rawValue("rateBase", row.rateBase),
-            rounding = values.rawValue("rounding", row.rounding),
+            calculation = values.storedValue("calculation", row.calculation),
+            rateBase = values.storedValue("rateBase", row.rateBase),
+            rounding = values.storedValue("rounding", row.rounding),
             value = values.decimal("value", row.value_),
-            origin = values.rawValue("origin", row.origin),
+            origin = values.storedValue("origin", row.origin),
         )
     }
 

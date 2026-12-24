@@ -13,6 +13,7 @@ import Testing
 
 /// `OrdersFeature` 的單元測試，以 TestStore 逐步驗證付款方式變更後的對帳狀態處理
 @MainActor
+@Suite(.dependencies(LedgerChangeClient.keepUnchanged))
 struct OrdersFeatureEditPaymentTests {
 
     /// 驗證付款方式改成銀行匯款後儲存，已填寫的對帳狀態會保留並寫入訂單

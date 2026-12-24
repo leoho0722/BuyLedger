@@ -202,7 +202,7 @@ public fun makeLedgerWriter(
 
 **排他區段的限制**
 
-- 進入主內容之後，區段只讀共用資料庫的快照、檢查照片檔、執行讀取探針的共用資料庫那一半，以及改變許可這類不等待的動作；SwiftData 的讀取、冷備份與對齊都在區段之外。例外有兩個：
+- 進入主內容之後，區段只讀共用資料庫的快照、執行讀取探針的共用資料庫那一半，以及改變許可這類不等待的動作；照片檔的檢查、SwiftData 的讀取、冷備份與對齊都在區段之外。讀過全部照片的內容會超過下面的時間門檻，而存檔剛換掉或刪除的照片由 `:data` 的檢查在結束前複查 (訂單現在仍引用而且仍不符才算毀損)，不需要讓存檔等。例外有兩個：
   - 匯入與切換在關卡變成 `ready` 之前以 SwiftData 為主要來源讀取它的快照，沿用 `08` 的做法；這時沒有使用者的寫入在等。
   - 提交一以 SwiftData 為主時，`writeLegacyOnly(_:)`、比對與匯入都在區段內讀寫 SwiftData；提交二起進入主內容後不再有這種情況，它的審查要確認這三處只在 `ready` 之前執行。
 - 區段內不可以呼叫帳本寫入、協調者的控制方法、`waitUntilIdle()`，也不可以要求比對之後等它完成：這些都會等同一把鎖。`LedgerExclusiveWork` 以 `TaskLocal` 標記區段，寫入與控制方法的共用入口以前置條件檢查，誤用時立刻中止並指出原因，不會卡住。
@@ -541,6 +541,7 @@ public class LedgerQueryResult<out T : Any>(public val changeSequence: Long, pub
 - `readContent()` 呼叫 `load`，未預期的例外轉成 `FetchFailed`：例外不可以讓共用的來源結束。
 - 讀取進行中的多次變更合併成下一次讀取。訂閱者都離開時停止並丟掉保留的結果，下次進入重新讀取，不會先顯示過期的內容。
   - 最後一個訂閱者在讀取途中離開時，`shareIn` 要等那次讀取結束才丟得掉保留的結果。`results` 因此記下這一批訂閱者的人數與第一個加入時的序號，略過更舊的結果；其他人訂閱中時加入的人仍立刻收到最新的一份。
+  - 保留的最新結果是讀取失敗時，加入的人不收到它，來源改為再讀一次。
 - Store 只依賴 `LedgerQuerySource`，不依賴 `LedgerQuery` 與 repository：測試以替身送出結果，不需要資料庫。寫入也一樣只依賴介面，由第一個會寫入的 `11` 加入。
 - Koin 只登記 `LedgerQueries`，不個別登記每種查詢：Koin 以去掉泛型的類別當鍵，兩個 `LedgerQuery` 會互相覆蓋，而且 `verify()` 看不出來。`10`、`11` 新增查詢時在 `LedgerQueries` 加屬性。
 - 本 change 只建立訂單的查詢，它的讀取經 `OrdersQueryLoader` (`fun interface`，由 Koin 註冊，預設呼叫 `OrderRepository.fetchOrders`)。這是故障注入的唯一接縫。
@@ -881,8 +882,8 @@ internal fun <S : Any, I : Any, O : Any> testStore(
   1. 立即換算：對映時全部轉成 `Decimal?`。
   2. 沿用 Swift 列：同 1，但 Kotlin 列和上次是同一個物件 (`===`) 時直接沿用上次的 Swift 列。
   3. 延後換算：`ViewState` 存 `DeferredDecimal` (`Core/SharedBridge/`)，對映時只檢查格式，view 讀取時才換算。
-  - 結果由 `10` 至 `15` 照抄。選到 1 時不加 `DeferredDecimal`，也不加列的快取。
-- 列的快取放在對映的閉包裡，宿主的介面不因為選了哪一種而改變。
+  - 結果是第 2 種，另外兩種已刪除。寫法收在 `Shared/SharedStore/SharedRowCache`，`10` 至 `15` 有大量列又逐字篩選的清單直接使用，不各寫一份；一次只有少量列、或每次收到的都是新資料的畫面 (例如客戶頁) 不需要。
+- 列的快取由對映持有，宿主的介面不變。同一次建立的列都保留，篩掉的列再出現時不重新對映；重新建立過列時全部丟棄，所以狀態要帶第幾次建立 (`generation`)。
 
 ### Swift 宿主、handle 與 TCA 元素
 
@@ -931,7 +932,11 @@ final class SharedStoreHost<ViewState: Equatable, Intent, Output> {
 final class SharedStoreHandle<ViewState: Equatable, Intent, Output>: Identifiable {
     let host: SharedStoreHost<ViewState, Intent, Output>
     private(set) var isClosed: Bool
-    /// 取完還沒取走的輸出再關閉；第二次呼叫沒有作用，回傳空清單
+    /// 取走等待中的輸出並逐一交給 `onOutput`；每次交出前都確認還沒 `detach()`
+    func deliverOutputs(to onOutput: @MainActor (Output) -> Void)
+    /// 父層移除元素的當下呼叫；之後的輸出只由 `close()` 取走
+    func detach()
+    /// 取完還沒交出去的輸出再關閉；第二次呼叫沒有作用，回傳空清單
     func close() -> [Output]
     isolated deinit
 }
@@ -948,7 +953,7 @@ struct SharedStoreElementFeature<ViewState: Equatable, Intent, Output> {
 - **唯一的更新入口 `refresh()`**：讀目前的 Kotlin 狀態 → 和上次對映的是同一個物件就停 → 對映 → 和目前的 `viewState` 相等就停 → 指派。`send` 返回前呼叫一次；狀態流的元素只當成通知，收到後也呼叫它。直接對映收到的元素會讓輸入中的文字倒退，因為元素送到主執行緒之前使用者可能又輸入。
 - 宿主以強參考持有上次的 Kotlin 狀態，並標 `@ObservationIgnored`：Swift 還持有時，同一個 Kotlin 物件才會得到同一個 Swift 物件。不用 `==` 比較 Kotlin 狀態，它會逐列深比較。
 - `Intent` 是 Kotlin 的意圖；`Output` 是 Swift 自己的值型別，由 `takeOutputs` 的閉包轉換，才能安全地放進 TCA 的 action。
-- 容器 view `SharedStoreContainerView` 收 `handle` 與 `onOutput`：以 `.task(id: handle.id)` 呼叫 `observe`，輸出的通知到達或送出意圖之後都呼叫 `takeOutputs()`，逐一交給 `onOutput`。以 `.id(handle.id)` 綁定內容，換成另一個 Store 時畫面跟著重建。同一個 handle 有兩個 view 時觀察的是同一個宿主，輸出只會送出一次。`TCA/` 的 `SharedStoreElementView` 包住它，把每個輸出送成 `.delegate`。
+- 容器 view `SharedStoreContainerView` 收 `handle` 與 `onOutput`：以 `.task(id: handle.id)` 呼叫 `observe`，輸出的通知到達或送出意圖之後都呼叫 `handle.deliverOutputs(to: onOutput)`。以 `.id(handle.id)` 綁定內容，換成另一個 Store 時畫面跟著重建。同一個 handle 有兩個 view 時觀察的是同一個宿主，輸出只會送出一次。`TCA/` 的 `SharedStoreElementView` 包住它，把每個輸出送成 `.delegate`。
 - reducer 叫 `SharedStoreElementFeature`，不叫宿主，避免和 `@Observable` 的 `SharedStoreHost` 混淆。
 - `isolated deinit` 在還沒關閉時關閉，並記一筆 notice。它不算錯誤：同一次更新內建立又移除的元素、測試與 Preview 釋放整個 TCA Store 都會走到這裡。
 
@@ -966,6 +971,8 @@ struct SharedStoreElementFeature<ViewState: Equatable, Intent, Output> {
 /// 某一刻 state 裡的一個共用 Store
 struct SharedStoreEntry<Action>: Identifiable {
     let id: ObjectIdentifier
+    /// 移除的當下呼叫，畫面從此不再取走輸出
+    let detach: @MainActor () -> Void
     /// 取完輸出並關閉，回傳要補送給父層的事件
     let finish: @MainActor () -> [Action]
 }
@@ -978,6 +985,7 @@ struct SharedStoreList<Action>: Equatable {
 ```
 
 - `RootFeature.State.sharedStores` 列出目前 state 裡所有的 handle。`RootFeature.body` 最外層、也是最後一個修飾是 `.onChange(of: \.sharedStores)`，比對同一次更新的前後；消失的由 `TCA/` 的函式包成一個 `Effect`，在 state 寫回後於 main actor 執行 `finish()`，再依序送出它回傳的事件。
+- `TCA/` 的函式建立 `Effect` 時先同步呼叫每個項目的 `detach()`。移除元素與執行 `finish()` 之間隔一次排程，畫面的輸出訂閱剛好在中間醒來時，會取走輸出並送給已經移除的元素；TCA 會回報找不到元素，父層收不到。前一個輸出就移除了元素時，其餘輸出由 handle 保留到 `close()`。
 - 補送的事件要是父層自己的 action (例如 `.more(.delegate(.customerSelected(name)))`)，不是已經移除的元素的 action，否則 TCA 會回報找不到元素。
 - 每種宿主元素只有一個把輸出轉成父層 action 的函式 (例如 `MoreFeature.action(forCustomers:)`)，父層收到 `.delegate` 與 `finish()` 補送時都呼叫它。兩處各寫一次時，只在關閉途中出現的輸出會走到漏改的那一份。
 - `Path.State`、`Destination.State` 的 `sharedStore` 以沒有 `default` 的 `switch` 列出每個 case，新增宿主 case 沒處理時編譯失敗。暫存在佇列、還沒呈現的 destination 也要列入。
@@ -1035,7 +1043,7 @@ struct SharedStoreList<Action>: Equatable {
 - **清單狀態的寫法 (`12` 照用)**：列物件只在資料變更時建立一次，公式、金額字串與搜尋文字在副作用以 `compute` 算好；reducer 只篩選與分組既有的列物件。
 - **資料**：2,000 列，第一筆在某一天的 0 點，之後每筆間隔 40,000 秒，共 926 個日期區段；客戶是 `customer 0` 到 `customer 119` 循環，每筆 3 個品項。另以 240 列 (111 個區段) 量一次作對照，只記錄。
 
-**按鍵量測** (`BuyLedgerTests/Shared/SharedStore/Performance/SharedStoreHostPerformanceTests.swift`，不在預設的測試計畫與 CI)：真的 `List` 經 `UIHostingController` 放進 `UIWindow`，每 100 毫秒按鍵一次，依序輸入 `customer 1` 的 10 個字再逐字刪除，一輪 20 次、共 5 輪。第一輪是暖機，其餘 80 次計入統計。金額的三種換算寫法各量一次。
+**按鍵量測** (`BuyLedgerTests/Shared/SharedStore/Performance/SharedStoreHostPerformanceTests.swift`，不在預設的測試計畫與 CI)：真的 `List` 經 `UIHostingController` 放進 `UIWindow`，每 100 毫秒按鍵一次，依序輸入 `customer 1` 的 10 個字再逐字刪除，一輪 20 次、共 5 輪。第一輪是暖機，其餘 80 次計入統計。選定寫法之前，金額的三種換算寫法各量過一次。
 
 | 項目 | 判斷方式 | 模擬器 iPhone 17 | 實機 iPhone 12 |
 | --- | --- | --- | --- |
@@ -1049,9 +1057,8 @@ struct SharedStoreList<Action>: Equatable {
 
 **門檻不過時**，依序處理，每一步在提交二內完成並重量：
 
-1. 依「Swift 端以 ViewState 對映 Kotlin 狀態」的順序改用下一種金額寫法。
-2. 三種都不過時，同時使用「沿用 Swift 列」與「延後換算」。
-3. 仍不過時停下，以 `/spectra-ingest` 把不隨搜尋改變的列資料與隨搜尋改變的順序拆成兩段狀態，再換客戶頁。
+1. 選定的「沿用 Swift 列」不過時，再加上「延後換算」(對映時只檢查格式，view 讀取時才換算)。
+2. 仍不過時停下，以 `/spectra-ingest` 把不隨搜尋改變的列資料與隨搜尋改變的順序拆成兩段狀態，再換客戶頁。
 
 **實機**：同一個測試、同樣參數。使用者已同意在 iPhone 12 安裝測試版，安裝前先確認測試建置不會動到裝置上的帳本；不擋本 change 的合併，但要在 `10` 的報價畫面換 Store 之前完成，之後的畫面都會照抄這個寫法。實機不過時照上面的順序處理。
 
@@ -1068,6 +1075,7 @@ struct SharedStoreList<Action>: Equatable {
 ### 測試接縫
 
 - **故障注入**：`shared/bridge/src/iosDebugMain/kotlin/` 提供 `injectOrdersQueryFault(environment, fault)`，以替身取代 `OrdersQueryLoader`。`fault` 對應 `BLUITestLoadFailure` 的 `orders` (每次失敗)、`ordersFirstReadOnly` (第一次失敗)、`ordersDelayed` (延遲後失敗)。
+- **Store 的錯誤**：同一個目錄提供 `injectStoreReducerFault(environment)`，讓這個環境的 `StoreRuntime` 回報一次 reducer 錯誤。沒有外觀類別能從 Swift 觸發 Store 的錯誤，兩個環境的回報互不影響要靠它才測得到。Release 產物的檢查同時確認這個入口不存在。
   - 不注入在 repository 或 `OrderLedger`：切換與比對的讀取探針也走那裡，注入後切換會先失敗，畫面變成阻擋而不是載入失敗。
   - `BLUITestHarness.prepareLedgerServicesIfNeeded()` 在任何 Store 建立之前呼叫它。還沒搬的畫面沿用 TCA 依賴的覆寫，兩者由同一個啟動參數決定。
   - 開團、主檔與寫入失敗由 `11`、`12` 加入，匯率由 `10`。
@@ -1204,7 +1212,7 @@ public fun makeCustomersStore(
 | `shared/data` iosMain | `LedgerChangeFeed`、`OrderSaveResult`、`OrderUpdateResult`、`OrderMergeResult` |
 | `shared/presentation` (新模組，分層表已有它的位置) | commonMain：Store、`Destination`、客戶頁的狀態規則與 `makeCustomersStore`；iosMain：外觀類別、`makeStoreRuntime`；commonTest：`StoreTester`、`FakeLedgerQuerySource` |
 | `shared/bridge` | commonMain：`dataModule` 的登記、每個 feature 從容器建立 Store 的 `internal` 函式；iosMain：`IosPlatformBindings`、`WriteBackPolicy.REQUIRED` 與 `StoreRuntime` 的登記、`SharedEnvironment` 的新成員；iosDebugMain：合成 Store 與故障注入 |
-| `Core/SharedBridge/` | `LedgerChangeClient`、`LedgerRefreshGate`、`SharedEnvironmentKey`、`SharedPresentation` 命名空間別名；量測選中延後換算時加 `DeferredDecimal` |
+| `Core/SharedBridge/` | `LedgerChangeClient`、`LedgerRefreshGate`、`SharedEnvironmentKey`、`SharedPresentation` 命名空間別名 |
 | `Core/Platform/` (新) | 不引用 Feature 型別的平台實作，本 change 只有 `SharedStoreFaultReporter` |
 | `Core/Migration/Mirroring/` | 寫入協調者、掛勾、排他區段的工作、讀取探針的比較 |
 | `Features/<Feature>/Data/` | `Shared…Adapter`、寫回 adapter、讀取探針用的 `…Mirror` |

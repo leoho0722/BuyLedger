@@ -14,7 +14,10 @@ import Testing
 
 /// `OrdersFeature` 的單元測試，以 TestStore 逐步驗證合併寫入失敗後的來源資料與通知
 @MainActor
-@Suite(.dependencies(TestEnvironment.fixDateEnvironment))
+@Suite(
+    .dependencies(TestEnvironment.fixDateEnvironment),
+    .dependencies(LedgerChangeClient.keepUnchanged)
+)
 struct OrdersFeatureMergeWritesTests {
 
     // spectra-scenario: order-merge / Persistence failure leaves no partial merge
@@ -87,6 +90,8 @@ struct OrdersFeatureMergeWritesTests {
         await store.receive(\.presentation.delegate.saveRequested)
         await store.receive(\.writes.saveRequested) {
             $0.writes.pendingWriteCounts = [expected.id: 1, "A": 1, "B": 1]
+            $0.writes.pendingMergeCount = 1
+            $0.load.refreshGate.isHoldingRefreshes = true
         }
         await store.receive(\.writes.delegate, .merged(id: expected.id))
         await store.receive(\.presentation.destination.dismiss) {
@@ -99,6 +104,8 @@ struct OrdersFeatureMergeWritesTests {
             $0.$orders.withLock {
                 $0 = [original, other]
             }
+            $0.writes.pendingMergeCount = 0
+            $0.load.refreshGate.isHoldingRefreshes = false
         }
         await store.receive(\.writes.delegate, .failed(.merge))
         await store.receive(\.presentation.noticeRequested, notice) {
@@ -159,6 +166,8 @@ struct OrdersFeatureMergeWritesTests {
         }
         await store.receive(\.writes.saveRequested) {
             $0.writes.pendingWriteCounts = [plan.order.id: 1, "A0001": 1, "A0002": 1]
+            $0.writes.pendingMergeCount = 1
+            $0.load.refreshGate.isHoldingRefreshes = true
         }
         await store.receive(\.writes.delegate, .merged(id: plan.order.id))
 
@@ -180,6 +189,8 @@ struct OrdersFeatureMergeWritesTests {
         await store.receive(\.writes.mergeResponse) {
             $0.writes.pendingWriteCounts = [:]
             $0.$orders.withLock { $0 = [primary, secondary, changedOther] }
+            $0.writes.pendingMergeCount = 0
+            $0.load.refreshGate.isHoldingRefreshes = false
         }
         await store.receive(\.writes.delegate, .failed(.merge))
         await store.receive(\.presentation.noticeRequested, notice) {

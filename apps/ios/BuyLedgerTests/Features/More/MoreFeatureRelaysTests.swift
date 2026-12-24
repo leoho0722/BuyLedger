@@ -13,64 +13,27 @@ import Testing
 
 /// `MoreFeature` 的單元測試，以 `TestStore` 驗證更多頁如何把子頁面的要求與結果轉給 Root
 @MainActor
-@Suite(.dependencies(TestEnvironment.fixDateEnvironment))
+@Suite(
+    .dependencies(TestEnvironment.fixDateEnvironment),
+    .dependencies(LedgerChangeClient.keepUnchanged)
+)
 struct MoreFeatureRelaysTests {
 
-    /// 驗證客戶頁出現時的載入要求原樣送給 Root，更多頁本身不載入資料，也不改動訂單投影
-    @Test
-    func path_客戶頁要求載入訂單_轉送委派() async {
-        // Given
-        var initial = MoreFeature.State(appVersion: "1.7.0")
-        initial.path.append(
-            .customers(
-                CustomersFeature.State(
-                    orders: SharedReader(initial.$orders),
-                    loadState: SharedReader(initial.$ordersLoadState)
-                )
-            )
-        )
-        let store = TestStore(initialState: initial) {
-            MoreFeature()
-        }
-
-        // When
-        await store.send(.path(.element(id: 0, action: .customers(.view(.task)))))
-
-        // Then
-        await store.receive(\.path[id: 0].customers.delegate.ordersLoadRequested)
-        await store.receive(\.delegate.ordersLoadRequested)
-        await store.finish()
-        #expect(store.state.path.count == 1)
-    }
-
-    /// 驗證客戶頁選取客戶時，保留來源路徑與子頁狀態，再把選取的客戶送給 Root
+    // spectra-scenario: app-layer-boundaries / Selecting a customer from the customers screen
+    /// 驗證客戶頁送出前往客戶訂單的輸出時，保留來源路徑與子頁狀態，再把客戶名稱送給 Root
     ///
     /// - Throws: 找不到來源路徑識別碼時由 `#require` 丟出
     @Test
-    func path_客戶頁選取客戶_保留來源路徑並轉送委派() async throws {
+    func path_客戶頁前往客戶訂單_保留來源路徑並轉送委派() async throws {
         // Given
         var initial = MoreFeature.State(appVersion: "1.7.0")
-        let sourceOrders = [
-            RootFeatureTestSupport.makeTestOrder(
-                id: "CUSTOMER-3",
-                categories: [],
-                customerName: "Alice"
-            ),
-        ]
-        initial.$orders.withLock {
-            $0 = sourceOrders
-        }
         var fx = FxFeature.State()
         fx.fromCurrency = .krw
         fx.amount = 150_000
         initial.path.append(.fx(fx))
+        let factory = MockCustomersStoreFactory()
         initial.path.append(
-            .customers(
-                CustomersFeature.State(
-                    orders: SharedReader(initial.$orders),
-                    loadState: SharedReader(initial.$ordersLoadState)
-                )
-            )
+            .customers(MoreFeature.CustomersElement.State(handle: factory.makeHandle()))
         )
         let sourcePathIDs = initial.path.ids
         let customerPathID = try #require(sourcePathIDs.last)
@@ -82,17 +45,60 @@ struct MoreFeatureRelaysTests {
 
         // When
         await store.send(
-            .path(.element(id: customerPathID, action: .customers(.view(.customerTapped("Alice")))))
+            .path(
+                .element(
+                    id: customerPathID,
+                    action: .customers(
+                        .delegate(.navigate(.ordersOfCustomer(customerName: "Alice")))
+                    )
+                )
+            )
         )
 
         // Then
-        await store.receive(\.path[id: customerPathID].customers.delegate.customerSelected, "Alice")
         await store.receive(\.delegate.customerSelected, "Alice")
         await store.finish()
         #expect(store.state.path.ids == sourcePathIDs)
         #expect(store.state.path[id: fxPathID, case: \.fx]?.fromCurrency == .krw)
         #expect(store.state.path[id: fxPathID, case: \.fx]?.amount == 150_000)
-        #expect(store.state.path[id: customerPathID, case: \.customers]?.orders == sourceOrders)
+        #expect(factory.closeCounts == [0])
+    }
+
+    // spectra-scenario: app-layer-boundaries / The element is removed with a waiting output
+    // spectra-scenario: shared-presentation-store / An output emitted right before the element is removed
+    /// 驗證移除客戶頁元素時，還沒取走的輸出仍以更多頁的委派送到根功能一次，之後 Store 關閉
+    @Test
+    func path_客戶頁關閉前的輸出_送達父層() async {
+        // Given
+        let factory = MockCustomersStoreFactory()
+        let element = MoreFeature.CustomersElement.State(handle: factory.makeHandle())
+        let initial = RootFeatureTestSupport.makeIsolatedRootState {
+            var state = RootFeature.State()
+            state.selectedTab = .more
+            state.more.path.append(.customers(element))
+            return state
+        }
+        factory.pendingOutputs = [.navigate(.ordersOfCustomer(customerName: "Alice"))]
+        let store = TestStore(initialState: initial) {
+            RootFeature()
+        }
+
+        // When
+        await store.send(.more(.view(.entrySelected(nil)))) {
+            $0.more.path.removeAll()
+        }
+
+        // Then
+        await store.receive(\.more.delegate.customerSelected, "Alice") {
+            $0.selectedTab = .orders
+            $0.orders.list.dateContext = OrderDateContext(
+                now: TestEnvironment.fixedNow,
+                calendar: TestEnvironment.fixedCalendar()
+            )
+            $0.orders.list.searchText = "Alice"
+        }
+        await store.finish()
+        #expect(factory.closeCounts == [1])
     }
 
     /// 驗證主檔改名時，送給 Root 的事件附上來源頁的主檔種類，讓 Root 只改對應的訂單欄位

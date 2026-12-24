@@ -13,6 +13,7 @@ import Testing
 
 /// `OrdersFeature` 的單元測試，以 TestStore 逐步驗證手動編輯付款方式後儲存，寫入的訂單依新付款方式旗標正規化
 @MainActor
+@Suite(.dependencies(LedgerChangeClient.keepUnchanged))
 struct OrdersFeaturePaymentMethodParityTests {
 
     /// 驗證手動編輯改付款方式後儲存，寫入的訂單付款方式換新、無卡折抵與補款歸零、對帳狀態去除頭尾空白，其餘欄位維持原值

@@ -45,62 +45,62 @@ extension CurrencyMetadataService {
     ) async throws(CurrencyMetadataServiceError) -> Bool
 }
 
-// MARK: - DependencyKey
+// MARK: - Init
 
-extension CurrencyMetadataService: DependencyKey {
+private extension CurrencyMetadataService {
 
-    /// 正式 App 使用注入的資料庫、HTTP、設定來源與目前時間；快取和帳本存在同一個資料庫，不雙寫
+    /// 以存放快取的位置建立，HTTP、設定來源與目前時間由依賴提供
     ///
-    /// - Note: 必須是 computed property，測試才能用 `withDependencies` 換掉 Database、Client、Store 與時間
-    static var liveValue: Self {
-        @Dependency(\.buyLedgerDatabase) var database
-        @Dependency(\.sharedEnvironment) var environment
-        @Dependency(\.ledgerMirroring) var mirroring
+    /// - Parameter cache: 幣別快取
+    init(cache: any CurrencyCacheProtocol) {
         @Dependency(\.httpClient) var httpClient
         @Dependency(\.appConfigurationStore) var configurationStore
         @Dependency(\.date) var date
-
-        // 主要來源在 App 啟動途中才決定，每次使用時才選
-        let makeCache: @Sendable () -> any CurrencyCacheProtocol = {
-            guard let mirroring, mirroring.coordinator.primaryStore == .shared else {
-                return SwiftDataCurrencyCache(database: database)
-            }
-            guard let environment else {
-                fatalError(
-                    "sharedEnvironment must be injected "
-                        + "before CurrencyMetadataService.liveValue is used."
-                )
-            }
-            return SharedCurrencyCache(environment: environment)
-        }
-
-        return Self(
+        self.init(
             fetchCodes: { () throws(CurrencyMetadataServiceError) in
-                try await Self.loadCodes(from: makeCache())
+                try await Self.loadCodes(from: cache)
             },
             refreshIfStale: { ttl throws(CurrencyMetadataServiceError) in
                 try await Self.refreshCodesIfNeeded(
                     ttl: ttl,
-                    cache: makeCache(),
+                    cache: cache,
                     httpClient: httpClient,
                     configurationStore: configurationStore,
-                    now: {
-                        date.now
-                    }
+                    now: { date.now }
                 )
             }
         )
     }
+}
+
+// MARK: - DependencyKey
+
+extension CurrencyMetadataService: DependencyKey {
+
+    /// 正式 App 把快取存在共用資料庫，HTTP、設定來源與目前時間由依賴提供；不在 SwiftData 重做
+    ///
+    /// - Note: 必須是 computed property，測試才能用 `withDependencies` 換掉共用資料庫、Client、Store 與時間
+    static var liveValue: Self {
+        @Dependency(\.sharedEnvironment) var environment
+        guard let environment else {
+            fatalError(
+                "sharedEnvironment must be injected "
+                    + "before CurrencyMetadataService.liveValue is used."
+            )
+        }
+        return Self(cache: SharedCurrencyCache(environment: environment))
+    }
 
     #if DEBUG
 
-    /// Preview 從共用的記憶體資料庫讀取預先放入的預設幣別
+    /// Preview 使用各 Service 共用、只存在記憶體的資料庫，讀取預先放入的預設幣別
     static var previewValue: Self {
         assert(
             RuntimeEnvironment.allowsPreviewStub,
             "CurrencyMetadataService.previewValue 只能在 Preview、UI Test 或單元測試中使用"
         )
-        return liveValue
+        @Dependency(\.buyLedgerDatabase) var database
+        return Self(cache: SwiftDataCurrencyCache(database: database))
     }
 
     #endif

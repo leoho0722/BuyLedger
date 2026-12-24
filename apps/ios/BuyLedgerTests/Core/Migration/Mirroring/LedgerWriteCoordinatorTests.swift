@@ -246,91 +246,6 @@ final class LedgerWriteCoordinatorTests: Sendable {
         #expect(stateStore.sequences == MigrationSequences(writeIntent: 7, secondaryApplied: 7))
     }
 
-    // MARK: - 只寫 SwiftData
-
-    /// 驗證只寫 SwiftData 時交回它的結果，序號在寫入之前存檔，並留下兩邊不同的紀錄
-    ///
-    /// - Parameter startsMirroring: 是否已經開始重做
-    /// - Throws: 寫入失敗時丟出錯誤
-    @Test(arguments: [true, false])
-    func writeLegacyOnly_寫入成功_交回結果並留下缺口(startsMirroring: Bool) async throws {
-        // Given
-        let coordinator = makeCoordinator()
-        if startsMirroring {
-            _ = await coordinator.startIfTrusted()
-        }
-
-        // When
-        let sequences = try await coordinator.writeLegacyOnly {
-            [directory] () async throws(SharedLedgerError) in
-            MigrationStateStoreTestSupport.makeStore(in: directory).sequences
-        }
-        await coordinator.waitUntilIdle()
-
-        // Then
-        #expect(sequences == MigrationSequences(writeIntent: 6, secondaryApplied: 5))
-        #expect(coordinator.suspicion == .lostWrites)
-        #expect(stateStore.sequences == MigrationSequences(writeIntent: 6, secondaryApplied: 5))
-    }
-
-    /// 驗證只寫 SwiftData 而失敗時交回原本的錯誤，確定沒有寫入才不留下疑點
-    ///
-    /// - Parameters:
-    ///   - failure: 寫入的錯誤
-    ///   - suspicion: 預期的疑點
-    @Test(
-        arguments: [
-            (.failed(diagnosticCode: "saveFailed"), nil),
-            (.interrupted, .lostWrites),
-        ] as [(SharedLedgerError, MirrorSequenceTracker.Suspicion?)]
-    )
-    func writeLegacyOnly_寫入失敗_確定沒有寫入才不留下疑點(
-        failure: SharedLedgerError,
-        suspicion: MirrorSequenceTracker.Suspicion?
-    ) async {
-        // Given
-        let coordinator = makeCoordinator()
-        _ = await coordinator.startIfTrusted()
-
-        // When
-        let error = await #expect(throws: SharedLedgerError.self) {
-            try await coordinator.writeLegacyOnly { () async throws(SharedLedgerError) -> Void in
-                throw failure
-            }
-        }
-        await coordinator.waitUntilIdle()
-
-        // Then
-        #expect(error == failure)
-        #expect(coordinator.suspicion == suspicion)
-    }
-
-    /// 驗證呼叫端已經被取消時照樣寫完，並收到真正的結果
-    ///
-    /// - Throws: 寫入失敗時丟出錯誤
-    @Test
-    func writeLegacyOnly_呼叫端已取消_照樣寫完() async throws {
-        // Given
-        let coordinator = makeCoordinator()
-        let isCancelled = Signal()
-        let caller = Task {
-            await isCancelled.wait()
-            return try await coordinator.writeLegacyOnly {
-                () async throws(SharedLedgerError) in
-                Task.isCancelled
-            }
-        }
-
-        // When
-        caller.cancel()
-        isCancelled.send()
-        let hasInheritedCancellation = try await caller.value
-
-        // Then
-        #expect(!hasInheritedCancellation)
-        #expect(coordinator.suspicion == .lostWrites)
-    }
-
     // MARK: - 許可的改變
 
     /// 驗證有疑點時不直接開始重做
@@ -779,9 +694,6 @@ extension LedgerWriteCoordinatorTests {
         /// 記下兩邊可能不同
         case markUnverified
 
-        /// 只寫 SwiftData
-        case writeLegacyOnly
-
         /// 開始重做
         case startIfTrusted
 
@@ -810,10 +722,6 @@ extension LedgerWriteCoordinatorTests {
 
             case .markUnverified:
                 await coordinator.markUnverified()
-
-            case .writeLegacyOnly:
-                let write: @Sendable () async throws(SharedLedgerError) -> Void = {}
-                try? await coordinator.writeLegacyOnly(write) // 沒有內容，不會失敗
 
             case .startIfTrusted:
                 _ = await coordinator.startIfTrusted()

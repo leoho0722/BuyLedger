@@ -12,6 +12,7 @@ import Testing
 
 /// `OrdersFeature` 的單元測試，以 TestStore 逐步驗證複製的狀態共用同一份訂單，個別建立的狀態互不影響
 @MainActor
+@Suite(.dependencies(LedgerChangeClient.keepUnchanged))
 struct OrdersSharedStateTests {
 
     /// 驗證複製的狀態收到批次寫入回應後，O1 的狀態改為 `arrived`，原本的狀態也同步看到新訂單

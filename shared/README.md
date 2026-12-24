@@ -24,7 +24,7 @@ cd shared
 ./gradlew testAndroidHostTest          # 只跑 JVM 上的測試，最快
 ./gradlew iosSimulatorArm64Test        # 在 iOS 模擬器上跑
 ./gradlew checkModuleLayers            # 只檢查模組依賴方向與第三方函式庫的歸屬
-./gradlew checkParityFixtures          # 只檢查每個對照檔都有模組負責
+./gradlew checkParityFixtures          # 只檢查每個對照檔都有模組負責，以及案例數
 ./gradlew checkKDoc                    # 只檢查每個宣告都有完整的 KDoc
 ./gradlew :bridge:checkSwiftInterface  # 只檢查 Swift 介面
 ```
@@ -63,6 +63,7 @@ shared/
 | 1 | `:interop-probe` | iOS | 驗證 Swift Export 行為的型別，只有 Debug 建置的 `:bridge` 會依賴它 |
 | 2 | `:data` | iOS、Android | 共用帳本資料庫、照片檔案與 repository |
 | 3 | `:migration` | iOS | 把 SwiftData 的資料匯入共用帳本、清空或移開帳本，以及記錄切換與比對的結果 |
+| 3 | `:presentation` | iOS、Android | 畫面的 Store：狀態、意圖、輸出與導覽目的地 |
 | 4 | `:bridge` | iOS、Android | 組裝所有模組，提供 Swift 的入口；Android App 建立時加入它的入口 |
 
 其他模組隨功能搬移陸續加入，完整的表見 `openspec/` 的 `kmp-shared-module` 規格。
@@ -124,7 +125,7 @@ shared/
 
 ## 對照測試
 
-`:core-model` 與 `:domain` 的計算要和 Swift 逐位相同，以 [`fixtures/parity/`](fixtures/parity/README.md) 的對照檔驗證：Swift 錄下結果，Kotlin 在 Android host 與 iOS 模擬器各算一次並比對。`:data` 以同樣的方式驗證每個寫入操作的結果 (`fixtures/parity/repository-scenarios.json`) 與帳本 checksum ([`fixtures/dataset/`](fixtures/dataset/README.md))。
+`:core-model` 與 `:domain` 的計算要和 Swift 逐位相同，以 [`fixtures/parity/`](fixtures/parity/README.md) 的對照檔驗證：Swift 錄下結果，Kotlin 在 Android host 與 iOS 模擬器各算一次並比對。Swift 版本已移除的主題 (目前是 `customer-rows`) 不再重錄，`checkParityFixtures` 檢查它的案例數，少了案例會失敗；iOS 端另以 `CustomersStoreParityTests` 經共用 Store 讀出同一批案例。`:data` 以同樣的方式驗證每個寫入操作的結果 (`fixtures/parity/repository-scenarios.json`) 與帳本 checksum ([`fixtures/dataset/`](fixtures/dataset/README.md))。
 
 ```bash
 ./gradlew :core-model:allTests :domain:allTests :data:allTests
@@ -142,10 +143,17 @@ let configuration = SharedConfiguration(
     photosDirectory: photosDirectory.path,
     clockEpochMillis: nil                                      // 測試可以固定現在的時間
 )
-let result = initKoin(configuration: configuration)            // App 啟動時呼叫一次
-let ledger = appSharedEnvironment().migrationLedger()          // 取用 App 的物件
-let environment = makeSharedEnvironment(                                 // 測試用的獨立環境
+let bindings = IosPlatformBindings(                            // App 實作的平台功能
+    storeFaultReporter: SharedStoreFaultReporter()
+)
+let result = initKoin(                                         // App 啟動時呼叫一次
     configuration: configuration,
+    bindings: bindings
+)
+let ledger = appSharedEnvironment().migrationLedger()          // 取用 App 的物件
+let environment = makeSharedEnvironment(                       // 測試用的獨立環境
+    configuration: configuration,
+    bindings: testBindings,                                    // 不和其他環境共用
     requiresWriteBack: false                                   // `true` 時要先接上寫回掛勾才能寫入
 )
 ```
@@ -160,6 +168,25 @@ let environment = makeSharedEnvironment(                                 // 測�
 
   Kotlin 標準函式庫的型別 (例如 `clock()` 回傳的 `Clock`) 在 `KotlinStdlib`。
 - 公開宣告的清單提交在 [`bridge/api/BuyLedgerShared.swift-api.txt`](bridge/api/BuyLedgerShared.swift-api.txt)。改動公開宣告或升級 Kotlin 之後執行 `./gradlew :bridge:updateSwiftInterface` 更新，審查時看這份檔案的差異就知道 Swift 端會受到什麼影響。自己的模組列出完整宣告，標準函式庫與 coroutines 只列出型別名稱。
+
+## 畫面與寫入的量測
+
+App 以 `-O` 編譯、Kotlin framework 為 Release，不平行執行；模擬器是 iPhone 17 (iOS 27.2)，實機是 iPhone 12 (iOS 26.7.3)。執行方式見 [`apps/ios/README.md`](../apps/ios/README.md) 的「效能測試」。
+
+| 項目 | 模擬器 | 實機 | 門檻 |
+| --- | --- | --- | --- |
+| 2,000 列的清單逐字搜尋，送出意圖的 p95 (80 次) | 3.8 毫秒 | 3.8 毫秒 | 8 毫秒／16 毫秒 |
+| 同上，按鍵後 100 毫秒內主執行緒忙碌的 p95 | 65 毫秒 | 59 毫秒 | 只記錄 |
+| 240 列對照，送出意圖的 p95 | 1.8 毫秒 | 1.1 毫秒 | 只記錄 |
+| 5,000 列邊輸入邊重建，送出意圖的 p95 | 8.9 毫秒 | 8.8 毫秒 | 只記錄 |
+| 開啟客戶頁到第一份內容的 p95 (500 筆訂單、80 位客戶，20 次) | 74 毫秒 | 63 毫秒 | 100 毫秒 |
+| 客戶頁開著時寫入一筆訂單，寫入返回到畫面更新的中位數 | 45 毫秒 | 43 毫秒 | 只記錄 |
+| 每日比對期間，存檔最久的等待 (1,000 筆訂單) | 0.23 秒 | 0.15 秒 | 1 秒 |
+| 全部訂單都不同時對齊，存檔最久的等待 (同上) | 0.71 秒 | 0.16 秒 | 1 秒 |
+
+- **金額的換算**：清單每次按鍵都重新篩選時，把全部列的金額重新換成 `Decimal` 要 13.2 毫秒，所以沿用同一個 Kotlin 列已經換算好的 Swift 列 (`apps/ios` 的 `Shared/SharedStore/SharedRowCache.swift`)。只有這種長清單需要，其他畫面在對映時直接換算。
+- **記憶體**：重建 10 次之後沒有持續增加，對映不需要以 `autoreleasepool` 分批。
+- **照片的檢查在獨占區段之外**：在區段內讀過全部照片時，實機的存檔最久要等 1.50 秒。
 
 ## 接到 iOS App 的方式
 
@@ -241,7 +268,9 @@ JDK 的版本只寫在 `gradle/gradle-daemon-jvm.properties`，CI 與 Xcode 的�
 | Gradle 顯示 `SDK location not found` | 建立 `shared/local.properties` |
 | `checkSwiftInterface` 顯示介面和摘要不同 | 確認改動是預期的，再執行 `updateSwiftInterface` 並提交摘要 |
 | CI 的 Gradle 下載顯示 `Received status code 429` | Maven Central 限流，常發生在沒有快取的分支；整個 workflow 結束後重跑失敗的 job |
-| 建置失敗並顯示「Kotlin 已經修正 KT-90382」 | 刪除 `build-logic` 的 `SwiftRuntimeHeader.kt` 與測試、`bridge/build.gradle.kts` 的使用處，以及 `embed-kotlin-shared.sh` 最後的檢查 |
+| 建置失敗並顯示「Kotlin 已經修正 KT-90382」 | 刪除 `build-logic` 的 `SwiftRuntimeHeader.kt` 與測試、`bridge/build.gradle.kts` 的使用處，以及 `embed-kotlin-shared.sh` 裡 `KotlinBase.h` 的檢查 |
+| Xcode 顯示「發佈的 App 含有只給 Debug 使用的 …」 | 把訊息指出的入口移回 `bridge/src/iosDebugMain/`；已經在那裡時，查 `bridge/build.gradle.kts` 為什麼在 `buyledger.debugBridge` 是 `false` 時仍編譯它 |
+| Xcode 顯示「… 找不到 makeSharedEnvironment」 | 產物的位置或格式改變，更新 `embed-kotlin-shared.sh` 檢查只給 Debug 使用的入口時讀取的路徑 |
 | Xcode 顯示「KotlinBase.h 沒有 KT-90382 的修正」 | Kotlin 外掛改了任務名稱或輸出位置，以 `./gradlew :bridge:tasks --all` 對照，更新 `bridge/build.gradle.kts` 的 `swiftPackageTask` |
 | `checkModuleLayers` 顯示依賴方向的錯誤 | 把共用的型別移到較低層的模組 |
 | `checkModuleLayers` 顯示「不可依賴…，只有…可以」 | Koin 只能由 `:bridge`、SQLDelight 與它的 iOS 驅動只能由 `:data` 依賴；把用到的程式移到負責的模組 |

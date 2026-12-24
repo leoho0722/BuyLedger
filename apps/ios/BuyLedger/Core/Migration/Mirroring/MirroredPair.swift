@@ -5,7 +5,7 @@
 //  Created by Leo Ho on 2026/12/24.
 //
 
-/// 讀寫都用主要來源的 Service，並可以比較兩個資料庫的讀取結果
+/// 兩個資料庫的 Service，用來比較兩邊的讀取結果
 struct MirroredPair<Service: Sendable>: Sendable {
 
     // MARK: - Properties
@@ -16,46 +16,13 @@ struct MirroredPair<Service: Sendable>: Sendable {
     /// 共用資料庫的 Service
     let shared: Service
 
-    /// 決定主要來源的方式
+    /// 決定先讀哪一個資料庫
     let mirroring: LedgerMirroring
 }
 
 // MARK: - Internal Method
 
 extension MirroredPair {
-
-    /// 以目前的主要來源讀取
-    ///
-    /// - Parameter operation: 以收到的 Service 讀取
-    /// - Returns: 讀出的內容
-    /// - Throws: 讀取的錯誤
-    func read<Value, Failure: Error>(
-        _ operation: (Service) async throws(Failure) -> Value
-    ) async throws(Failure) -> Value {
-        try await operation(service(of: mirroring.coordinator.primaryStore))
-    }
-
-    /// 在主要來源執行一次寫入
-    ///
-    /// 以共用資料庫為主時，由寫入器的掛勾在 SwiftData 重做；以 SwiftData 為主時不寫共用資料庫，下次啟動重新匯入
-    ///
-    /// - Parameter operation: 以收到的 Service 執行寫入
-    /// - Returns: 寫入回傳的內容
-    /// - Throws: 寫入的錯誤
-    func write<Value: Sendable, Failure: MirroredOperationError>(
-        _ operation: @escaping @Sendable (Service) async throws(Failure) -> Value
-    ) async throws(Failure) -> Value {
-        switch mirroring.coordinator.primaryStore {
-        case .shared:
-            return try await operation(shared)
-
-        case .swiftData:
-            return try await mirroring.coordinator.writeLegacyOnly {
-                [legacy] () async throws(Failure) -> Value in
-                try await operation(legacy)
-            }
-        }
-    }
 
     /// 建立一個以兩邊各讀一次並比較的探針
     ///

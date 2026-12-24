@@ -104,7 +104,7 @@ The shared database SHALL provide one change sequence that only increases and th
 
 ### Requirement: Readers of a query share one source that reads again after changes
 
-For every ledger query that a shared store observes, the shared module SHALL provide one source. All subscribers of a source SHALL receive the result of the same read, and a subscriber that joins while others are subscribed SHALL receive the latest result immediately. The source SHALL read again after the change sequence advanced and when a retry is requested; changes that arrive during a read SHALL lead to one further read. Each result SHALL carry the change sequence from before its read. A read that fails, also with an unexpected exception, SHALL deliver a fetch failure and SHALL NOT end the source. When the last subscriber leaves, the source SHALL stop reading and SHALL drop its result, so that the next subscriber never receives outdated content.
+For every ledger query that a shared store observes, the shared module SHALL provide one source. All subscribers of a source SHALL receive the result of the same read, and a subscriber that joins while others are subscribed SHALL receive the latest result immediately, except that a fetch failure from before it joined SHALL NOT be delivered to it: the source SHALL read again instead, and the subscriber SHALL receive that result. The source SHALL read again after the change sequence advanced and when a retry is requested; changes that arrive during a read SHALL lead to one further read. Each result SHALL carry the change sequence from before its read. A read that fails, also with an unexpected exception, SHALL deliver a fetch failure and SHALL NOT end the source. When the last subscriber leaves, the source SHALL stop reading and SHALL drop its result, so that the next subscriber never receives outdated content.
 
 #### Scenario: Two subscribers
 
@@ -123,6 +123,12 @@ For every ledger query that a shared store observes, the shared module SHALL pro
 - **GIVEN** a source whose read raises an unexpected exception once
 - **WHEN** a subscriber receives the failure and requests a retry
 - **THEN** the source reads again and delivers the orders
+
+#### Scenario: Joining after a failed read
+
+- **GIVEN** a source with one subscriber whose latest read failed
+- **WHEN** another subscriber joins
+- **THEN** the orders are read once more, and the first result of the new subscriber is the result of that read
 
 #### Scenario: Subscribing again later
 

@@ -13,7 +13,10 @@ import Testing
 
 /// `CampaignFeature` 的單元測試，涵蓋開團改名儲存後的提醒重建請求
 @MainActor
-@Suite(.dependencies(TestEnvironment.fixDateEnvironment))
+@Suite(
+    .dependencies(TestEnvironment.fixDateEnvironment),
+    .dependencies(LedgerChangeClient.keepUnchanged)
+)
 struct CampaignFeatureReminderRenameTests {
 
     /// 驗證原開團改名並儲存成功時，交給提醒流程的重建請求內容正確，標題使用新名稱

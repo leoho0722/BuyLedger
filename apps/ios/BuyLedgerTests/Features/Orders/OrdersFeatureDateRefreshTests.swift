@@ -12,6 +12,7 @@ import Testing
 @testable import BuyLedger
 
 /// `OrdersFeature.State` 的單元測試，涵蓋日期脈絡刷新與深連結對目前詳情的影響
+@Suite(.dependencies(LedgerChangeClient.keepUnchanged))
 struct OrdersFeatureDateRefreshTests {
 
     // MARK: - Properties

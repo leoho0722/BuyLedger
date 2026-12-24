@@ -13,6 +13,7 @@ import Testing
 
 /// `OrdersFeature` 的單元測試，以 TestStore 逐步驗證既有訂單的照片編輯與未完成載入時的保留規則
 @MainActor
+@Suite(.dependencies(LedgerChangeClient.keepUnchanged))
 struct OrdersFeaturePhotosTests {
 
     /// 驗證照片已載入且修改過時儲存，連同新照片一起寫入並更新清單

@@ -88,6 +88,43 @@ struct OrderWriteBackTests {
         }
     }
 
+    /// 驗證一次更新兩筆訂單的狀態時，寫回包含兩筆，SwiftData 的內容和共用資料庫相同，照片不變
+    ///
+    /// - Throws: 建立或使用資料庫失敗時丟出錯誤
+    @Test
+    func replay_批次更新兩筆狀態_全部套用而且照片不變() async throws {
+        try await SharedLedgerTestSupport.withWriteBackRecorder { environment, recorder in
+            // Given
+            let database = BuyLedgerDatabaseTestSupport.makeInMemoryDatabase()
+            let shared = SharedOrderAdapter(environment: environment, makeUUID: { UUID() }).service
+            let legacy = OrderService.swiftData(database: database)
+            let photos = ["A1": [Data([1])], "A2": [Data([2, 3]), Data([4])]]
+            for id in photos.keys.sorted() {
+                try await shared.createOrder(makeOrder(id, photos: photos[id] ?? []))
+            }
+            #expect(await replayAll(recorder, in: database) == [.same, .same])
+            let seen = try await shared.fetchOrders().map { SeenOrder($0) }
+
+            // When
+            _ = try await shared.updateStatus(seen, .purchased)
+            let operation = try #require(recorder.operations.last)
+            let outcome = await LedgerWriteBack(database: database).replay(operation.object)
+
+            // Then
+            #expect(recorder.operations.count == 3)
+            #expect(try lastWrite(of: recorder) == .saveOrders)
+            #expect(outcome == .same)
+            let orders = try await shared.fetchOrders()
+            #expect(orders.map(\.status) == [.purchased, .purchased])
+            let difference = makeContent(of: try await legacy.fetchOrders())
+                .difference(from: makeContent(of: orders))
+            #expect(difference == nil)
+            for (id, expected) in photos {
+                #expect(try await legacy.fetchOrderPhotos(id) == expected)
+            }
+        }
+    }
+
     /// 驗證照片檔不在或內容和紀錄不同時整筆不重做，SwiftData 原本的訂單與照片不變
     ///
     /// - Parameter damage: 照片檔的狀況

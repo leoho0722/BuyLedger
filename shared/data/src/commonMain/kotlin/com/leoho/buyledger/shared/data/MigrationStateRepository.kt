@@ -17,7 +17,7 @@ public class MigrationStateRepository(private val handle: DatabaseHandle) {
      * @return 保存的值；沒有寫入過或已移除時為 `null`
      */
     public suspend fun value(key: MigrationMetaKey): PersistenceResult<String?> = handle.read { database ->
-        database.migrationStateQueries.selectValue(key.rawValue).executeAsOneOrNull()
+        database.migrationStateQueries.selectValue(key.storedValue).executeAsOneOrNull()
     }
 
     /**
@@ -27,7 +27,7 @@ public class MigrationStateRepository(private val handle: DatabaseHandle) {
      */
     public suspend fun values(): PersistenceResult<Map<MigrationMetaKey, String>> = handle.read { database ->
         val stored = database.migrationStateQueries.selectValues().executeAsList().associate { it.key to it.value_ }
-        MigrationMetaKey.entries.mapNotNull { key -> stored[key.rawValue]?.let { key to it } }.toMap()
+        MigrationMetaKey.entries.mapNotNull { key -> stored[key.storedValue]?.let { key to it } }.toMap()
     }
 
     /**
@@ -79,7 +79,7 @@ public class MigrationStateRepository(private val handle: DatabaseHandle) {
         val result = handle.write { database ->
             database.migrationStateQueries.clearLedger()
             MigrationMetaKey.entries.filter { it.isClearedWithLedger }.forEach { key ->
-                database.migrationStateQueries.deleteValue(key.rawValue)
+                database.migrationStateQueries.deleteValue(key.storedValue)
             }
         }
         if (result is PersistenceResult.Success) handle.changes.advance()
@@ -92,7 +92,7 @@ public class MigrationStateRepository(private val handle: DatabaseHandle) {
      * @return 要寫進新資料庫的遷移狀態
      */
     public suspend fun fetchRetainedState(): PersistenceResult<RetainedMigrationState> = handle.read { database ->
-        val droppedKeys = MigrationMetaKey.entries.filterNot { it.isKeptWhenMovedAside }.map { it.rawValue }.toSet()
+        val droppedKeys = MigrationMetaKey.entries.filterNot { it.isKeptWhenMovedAside }.map { it.storedValue }.toSet()
         RetainedMigrationState(
             values = database.migrationStateQueries.selectValues().executeAsList()
                 .filterNot { it.key in droppedKeys }
@@ -129,7 +129,7 @@ public class MigrationStateEditor internal constructor(private val database: Led
      * @return 保存的值；沒有寫入過或已移除時為 `null`
      */
     public fun value(key: MigrationMetaKey): String? =
-        database.migrationStateQueries.selectValue(key.rawValue).executeAsOneOrNull()
+        database.migrationStateQueries.selectValue(key.storedValue).executeAsOneOrNull()
 
     /**
      * 覆寫 [key]
@@ -139,9 +139,9 @@ public class MigrationStateEditor internal constructor(private val database: Led
      */
     public fun set(key: MigrationMetaKey, value: String?) {
         if (value == null) {
-            database.migrationStateQueries.deleteValue(key.rawValue)
+            database.migrationStateQueries.deleteValue(key.storedValue)
         } else {
-            database.migrationStateQueries.upsertValue(key.rawValue, value)
+            database.migrationStateQueries.upsertValue(key.storedValue, value)
         }
     }
 
@@ -152,7 +152,7 @@ public class MigrationStateEditor internal constructor(private val database: Led
      * @param value 要寫入的值
      */
     public fun setIfAbsent(key: MigrationMetaKey, value: String) {
-        database.migrationStateQueries.insertValueIfMissing(key.rawValue, value)
+        database.migrationStateQueries.insertValueIfMissing(key.storedValue, value)
     }
 
     /**

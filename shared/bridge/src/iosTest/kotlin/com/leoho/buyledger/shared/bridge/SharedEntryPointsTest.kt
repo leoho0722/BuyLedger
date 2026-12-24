@@ -1,5 +1,6 @@
 package com.leoho.buyledger.shared.bridge
 
+import com.leoho.buyledger.shared.coremodel.LedgerOrder
 import com.leoho.buyledger.shared.coremodel.LocalizedStandardNameCollator
 import com.leoho.buyledger.shared.coremodel.NameCollator
 import com.leoho.buyledger.shared.data.CatalogWriteResult
@@ -8,10 +9,17 @@ import com.leoho.buyledger.shared.data.DatabaseHandle
 import com.leoho.buyledger.shared.data.LedgerFailureKind
 import com.leoho.buyledger.shared.data.LedgerLifecycleApi
 import com.leoho.buyledger.shared.data.LedgerLookupKind
+import com.leoho.buyledger.shared.data.LedgerQueries
+import com.leoho.buyledger.shared.data.LedgerQueryResult
 import com.leoho.buyledger.shared.data.LedgerStorageLocation
+import com.leoho.buyledger.shared.data.PersistenceResult
 import com.leoho.buyledger.shared.data.QuickCheckResult
 import com.leoho.buyledger.shared.data.WriteBackPolicy
 import com.leoho.buyledger.shared.migration.OpenLedgerResult
+import com.leoho.buyledger.shared.presentation.Next
+import com.leoho.buyledger.shared.presentation.Reducer
+import com.leoho.buyledger.shared.presentation.Store
+import com.leoho.buyledger.shared.presentation.StoreFaultKind
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -19,7 +27,12 @@ import kotlin.test.assertIs
 import kotlin.test.assertNotEquals
 import kotlin.test.assertNotSame
 import kotlin.test.assertSame
+import kotlin.test.assertTrue
 import kotlinx.cinterop.ExperimentalForeignApi
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.job
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
 import org.koin.mp.KoinPlatform
 import platform.Foundation.NSFileManager
@@ -40,9 +53,13 @@ class SharedEntryPointsTest {
         val fixedMillis = 1_700_000_000_000L
 
         // When
-        val results = listOf(initKoin(makeConfiguration()), initKoin(makeConfiguration(clockEpochMillis = 1)))
+        val results = listOf(
+            initKoin(makeConfiguration(), makeBindings()),
+            initKoin(makeConfiguration(clockEpochMillis = 1), makeBindings()),
+        )
         val environment = makeSharedEnvironment(
             makeConfiguration(clockEpochMillis = fixedMillis),
+            makeBindings(),
             requiresWriteBack = false,
         )
 
@@ -62,6 +79,7 @@ class SharedEntryPointsTest {
             ledgerReset()
             makeLegacyImportSession()
             ledgerWriter()
+            ledgerChangeFeed()
             orderLedger()
             campaignLedger()
             lookupLedger()
@@ -81,7 +99,7 @@ class SharedEntryPointsTest {
     fun makeSharedEnvironment_不同的固定時間_各自回傳自己的時間() {
         // Given
         val environments = listOf(1_000L, 2_000L).map {
-            makeSharedEnvironment(makeConfiguration(clockEpochMillis = it), requiresWriteBack = false)
+            makeSharedEnvironment(makeConfiguration(clockEpochMillis = it), makeBindings(), requiresWriteBack = false)
         }
 
         // When
@@ -98,7 +116,8 @@ class SharedEntryPointsTest {
         // Given
         val directory = NSTemporaryDirectory() + NSUUID().UUIDString
         val configuration = SharedConfiguration(directory, "$directory/photos", clockEpochMillis = null)
-        val koin = makeIsolatedKoin(configuration, listOf(iosPlatformModule(WriteBackPolicy.NOT_USED)))
+        val platformModule = iosPlatformModule(WriteBackPolicy.NOT_USED, makeBindings())
+        val koin = makeIsolatedKoin(configuration, listOf(platformModule))
         val handle = koin.get<DatabaseHandle>()
         assertEquals(CreateDatabaseResult.Created, handle.create(koin.get<LedgerStorageLocation>()))
         assertEquals(QuickCheckResult.PASSED, handle.quickCheck())
@@ -112,12 +131,43 @@ class SharedEntryPointsTest {
         NSFileManager.defaultManager.removeItemAtPath(directory, null)
     }
 
+    /** 驗證帳本查詢的讀取跑在環境的範圍裡，關閉環境後範圍結束，訂閱者沒有收到因為關閉而重讀的結果 */
+    @OptIn(LedgerLifecycleApi::class, ExperimentalForeignApi::class)
+    @Test
+    fun close_帳本查詢有訂閱者_讀取停止() = runTest {
+        // Given
+        val directory = NSTemporaryDirectory() + NSUUID().UUIDString
+        val configuration = SharedConfiguration(directory, "$directory/photos", clockEpochMillis = null)
+        val koin = makeIsolatedKoin(configuration, listOf(iosPlatformModule(WriteBackPolicy.NOT_USED, makeBindings())))
+        val handle = koin.get<DatabaseHandle>()
+        assertEquals(CreateDatabaseResult.Created, handle.create(koin.get<LedgerStorageLocation>()))
+        val results = mutableListOf<LedgerQueryResult<List<LedgerOrder>>>()
+        val firstResult = CompletableDeferred<Unit>()
+        backgroundScope.launch {
+            koin.get<LedgerQueries>().orders.results.collect {
+                results += it
+                firstResult.complete(Unit)
+            }
+        }
+        firstResult.await()
+        val queryJob = koin.get<CoroutineScope>(ledgerQueryScope).coroutineContext.job
+        assertTrue(queryJob.children.any(), "讀取沒有跑在環境的範圍裡")
+
+        // When
+        SharedEnvironment(koin).close()
+
+        // Then
+        assertTrue(queryJob.isCompleted)
+        assertEquals(listOf(true), results.map { it.content is PersistenceResult.Success })
+        NSFileManager.defaultManager.removeItemAtPath(directory, null)
+    }
+
     // spectra-scenario: kmp-shared-module / Calling every accessor on iOS
     /** 驗證遷移用的物件都取得到，狀態與移開各只有一個，每次匯入都是新的 */
     @Test
     fun migrationLedger_獨立環境_取得遷移用的物件() = runTest {
         // Given
-        val environment = makeSharedEnvironment(makeConfiguration(), requiresWriteBack = false)
+        val environment = makeSharedEnvironment(makeConfiguration(), makeBindings(), requiresWriteBack = false)
 
         // When
         val sessions = List(2) { environment.makeLegacyImportSession() }
@@ -129,4 +179,57 @@ class SharedEntryPointsTest {
         assertSame(environment.ledgerWriter(), environment.ledgerWriter())
         assertNotSame(sessions.first(), sessions.last())
     }
+
+    // spectra-scenario: kmp-shared-module / Two environments with their own reporter
+    /** 驗證第一個環境的 Store 出錯時，只有第一個環境的回報物件收到 */
+    @Test
+    fun makeSharedEnvironment_兩個回報物件_錯誤只送到自己的環境() {
+        // Given
+        val reporters = List(2) { RecordingStoreFaultReporter() }
+        val environments = reporters.map {
+            makeSharedEnvironment(makeConfiguration(), makeBindings(it), requiresWriteBack = false)
+        }
+
+        // When
+        Store(ThrowingReducer, environments.first().storeRuntime()).send(Unit)
+
+        // Then
+        assertEquals(
+            listOf(listOf(StoreFaultKind.REDUCER_FAILED), emptyList()),
+            reporters.map { it.kinds.toList() },
+        )
+    }
+
+    /** 驗證一個環境只有一個畫面執行環境，不同環境各有自己的 */
+    @Test
+    fun storeRuntime_兩個環境_各自只有一個() {
+        // Given
+        val environments = List(2) {
+            makeSharedEnvironment(makeConfiguration(), makeBindings(), requiresWriteBack = false)
+        }
+
+        // When
+        val runtimes = environments.map { it.storeRuntime() }
+
+        // Then
+        assertSame(runtimes.first(), environments.first().storeRuntime())
+        assertNotSame(runtimes.first(), runtimes.last())
+    }
+}
+
+/** 處理意圖一定丟出例外的 reducer */
+private object ThrowingReducer : Reducer<Unit, Unit, Unit> {
+
+    /** 沒有內容的初始狀態 */
+    override fun initialState() = Unit
+
+    /**
+     * 一律丟出例外
+     *
+     * @param state 目前的狀態
+     * @param intent 要處理的意圖
+     * @return 不會返回
+     * @throws IllegalStateException 一律丟出
+     */
+    override fun reduce(state: Unit, intent: Unit): Next<Unit, Unit, Unit> = error("測試的故障")
 }

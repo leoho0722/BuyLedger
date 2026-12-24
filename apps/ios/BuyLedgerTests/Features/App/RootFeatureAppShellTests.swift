@@ -13,6 +13,7 @@ import Testing
 
 /// `RootFeature` 的單元測試，以 TestStore 驗證設定頁的改動同步到殼層偏好、更多頁、總覽目標與 App 鎖定投影
 @MainActor
+@Suite(.dependencies(LedgerChangeClient.keepUnchanged))
 struct RootFeatureAppShellTests {
 
     /// 驗證設定頁改語言時只保存一次，並同步更新根偏好與更多頁的設定，根偏好的語言改為英文

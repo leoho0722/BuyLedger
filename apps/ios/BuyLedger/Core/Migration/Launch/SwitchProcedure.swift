@@ -157,10 +157,13 @@ private extension SwitchProcedure {
             throw .stateFileNotWritten
         }
 
+        var hasRebuilt = false
         if isImportNeeded(for: access) {
             try await importLegacyStore()
+            // 匯入過的帳本清空再匯入就是一次重建
+            hasRebuilt = access.status?.importCompletedAt != nil
         }
-        let stores = try await matchStores(counting: &recordCounts)
+        let stores = try await matchStores(canRebuild: !hasRebuilt, counting: &recordCounts)
         try await copyCurrencyCache()
 
         let switchedAt: EpochMilliseconds
@@ -216,14 +219,17 @@ private extension SwitchProcedure {
 
     /// 確認兩邊相同；資料不同時重建一次再比對
     ///
-    /// - Parameter recordCounts: 讀出的每一種紀錄的筆數
+    /// - Parameters:
+    ///   - canRebuild: 這次切換是否還沒重建過
+    ///   - recordCounts: 讀出的每一種紀錄的筆數
     /// - Returns: 兩邊相同的那次比對
     /// - Throws: 讀取或記錄失敗，或仍然不同時丟出原因
     func matchStores(
+        canRebuild: Bool,
         counting recordCounts: inout [DatasetEntity: Int]
     ) async throws(SwitchFailure) -> ComparedStores {
         var stores = try await compareStores(counting: &recordCounts)
-        if stores.result.outcome.isDataDifferent {
+        if canRebuild, stores.result.outcome.isDataDifferent {
             // 來源和上次中止時相同，重建只會得到同樣的結果
             guard stores.result.legacyChecksum != lastAttemptChecksum else {
                 throw .notEqual

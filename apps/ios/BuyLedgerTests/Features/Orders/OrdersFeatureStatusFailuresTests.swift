@@ -13,7 +13,10 @@ import Testing
 
 /// `OrdersFeature` 的單元測試，以 `TestStore` 逐步驗證訂單、收款與批次狀態寫入失敗後的資料復原
 @MainActor
-@Suite(.dependencies(TestEnvironment.fixDateEnvironment))
+@Suite(
+    .dependencies(TestEnvironment.fixDateEnvironment),
+    .dependencies(LedgerChangeClient.keepUnchanged)
+)
 struct OrdersFeatureStatusFailuresTests {
 
     // spectra-scenario: order-write-ordering / Failed single status change leaves the order untouched
@@ -83,8 +86,10 @@ struct OrdersFeatureStatusFailuresTests {
             $0.$orders.withLock {
                 $0 = [original]
             }
+            $0.load.refreshGate.beginRead(sequence: 0)
         }
         await store.receive(\.load.loadResponse)
+        await store.receive(\.load.delegate.contentApplied)
         #expect(store.state.orders == [original], "寫入失敗後重新讀取資料庫，讀回的仍是原訂單")
         #expect(store.state.detail.path.isEmpty)
         await store.finish()
@@ -153,8 +158,10 @@ struct OrdersFeatureStatusFailuresTests {
             $0.$orders.withLock {
                 $0 = [original]
             }
+            $0.load.refreshGate.beginRead(sequence: 0)
         }
         await store.receive(\.load.loadResponse)
+        await store.receive(\.load.delegate.contentApplied)
         #expect(store.state.orders == [original], "寫入失敗後重新讀取資料庫，讀回的仍是原訂單")
         #expect(store.state.detail.path.isEmpty)
         await store.finish()
@@ -255,8 +262,10 @@ struct OrdersFeatureStatusFailuresTests {
             $0.$orders.withLock {
                 $0 = orders
             }
+            $0.load.refreshGate.beginRead(sequence: 0)
         }
         await store.receive(\.load.loadResponse)
+        await store.receive(\.load.delegate.contentApplied)
         #expect(store.state.orders == orders, "寫入失敗後重新讀取資料庫，讀回的仍是原訂單")
         #expect(store.state.detail.path.isEmpty)
         await store.finish()

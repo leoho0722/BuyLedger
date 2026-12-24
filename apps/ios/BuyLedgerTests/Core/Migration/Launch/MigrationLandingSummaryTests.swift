@@ -21,6 +21,7 @@ struct MigrationLandingSummaryTests {
         (.sharedUnavailable(.importNotCompleted), .refused),
         (.sharedUnavailable(.ordersMissing), .refused),
         (.legacyStoreEmpty(canRestore: true), .refused),
+        (.switchAborted(.insufficientSpace), .refused),
         (.landingFailed(.notEqual, attemptCount: 1), .notEqual),
         (.landingFailed(.photosMissing(orderIDs: ["A0005"]), attemptCount: 1), .photosMissing),
         (.landingFailed(.failed, attemptCount: nil), .failed),

@@ -16,7 +16,7 @@ paths:
     - 切換以外的比對與更新 SwiftData 在主內容出現後於背景執行，不加進關卡，否則使用者每次啟動都要等到它們結束。遷移的規則見 `ios-data-migration.md`。
 - **啟動時的服務初始化集中在 `AppLaunchConfigurator.configure()`**，`AppDelegate` 只在 `didFinishLaunching` 呼叫它；新增啟動設定加在這裡。
     - 例外是 `BuyLedgerApp.init` 內的四步，順序固定：`startSharedContainer(configuration:)` → `preparePersistence()` (開啟 SwiftData 並注入 `buyLedgerDatabase`，UI 測試時改用測試準備的資料庫) → `prepareMigrationService(_:)` → 建立 store。後一步會取用前一步建立的共用容器或注入的依賴；取用沒有注入的 `buyLedgerDatabase` 會直接中止 App。單元測試 host 不執行這些步驟，測試以 `makeSharedEnvironment` 建立自己的環境。
-- **啟動載入由 Root 先讀主檔目錄，讀完才送訂單載入**：首頁、分析、客戶頁重試與訂單分頁的載入請求也都由 Root 先經主檔目錄，不以子層畫面事件觸發。
+- **啟動載入由 Root 先讀主檔目錄，讀完才送訂單載入**：首頁、分析與訂單分頁的載入請求也都由 Root 先經主檔目錄，不以子層畫面事件觸發。接在共用 Store 的畫面自己讀共用資料庫，不經過這條路徑。
     - 清單出現或重試時先寫入 `dateContext`，再以 delegate 請容器載入 (訂單清單經 Root 先讀主檔目錄)。
     - 根層 `view(.task)` 衍生的工作必須可重送 (根畫面重建與 iPad 多視窗都會再次送出)：讀取由載入器去重，長效監聽以 cancel id 加 `cancelInFlight: true` 取代前一次。
 - **畫面的 `.task` 掛在 body 根為單一、非條件容器的 view 上，只呼叫 `store.send(.view(.task))`，不等待 `finish()`**：
@@ -107,7 +107,7 @@ paths:
 - **不用 `navigationBarBackButtonHidden(true)` 自繪返回鍵** (會停用邊緣滑動返回)，也不用 `.toolbarRole(.editor)` (inline 標題會變成 leading 對齊)。
 - **不可逆的狀態轉換 (如結團) 比照刪除**：先以 `AlertState` 確認、文案點明後果與不可復原，確認後才寫入。
 - **寫入先落盤、成功才改畫面狀態，不做樂觀更新加回滾**：訂單由 `OrderWritesFeature` 在各寫入的成功回應內更新共用資料。
-    - 訂單合併 (`mergeSourceIDs` 非空) 是保留的樂觀更新加快照回滾例外。
+    - 訂單合併 (`mergeSources` 非空) 是保留的樂觀更新例外：失敗時只移除合併結果並還原來源訂單 (`OrderMergeSavePlan.rollback`)，等待期間其他訂單的變更不可以蓋掉。
     - 一次性操作失敗與持續性載入失敗不共用狀態欄位：`OrdersLoadFeature.State.errorMessage` 只由載入流程更新；寫入失敗經容器進入呈現佇列，放進 `notice` 呈現，隨使用者關閉而結束。共用欄位時唯一的清空點常被「已載入」旗標擋住，錯誤訊息會在後續操作成功後仍殘留。
     - 表單新增主檔選項由 `LookupCatalogFeature` 先落盤，成功後才更新 `lookupCatalog`，結果經 Root 送回容器。由主檔衍生的選項 (付款方式與旗標、訂單來源設定、費用項目) 由編輯器以新的主檔目錄整份替換，不在編輯器端補名稱或旗標：寫入規則只在主檔端執行一次，兩邊各做一次容易不一致。請求與回應帶表單實例 id，只在目前表單 id 相符時加入並選取；新增付款方式另比對請求帶的訂單來源，寫入期間草稿的來源改過就只更新選項、不選取，否則會繞過換來源後要重選付款方式的存檔條件。
 - **表單先自行處理能由子層判斷的驗證**：驗證通過才送出 delegate；需要父層資料的驗證 (如 `CampaignEditFeature` 的名稱衝突) 才由父層決定是否關閉表單，拒絕時把原因寫回子層 State 顯示在表單上。

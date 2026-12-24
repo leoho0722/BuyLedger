@@ -13,7 +13,10 @@ import Testing
 
 /// `RootFeature` 的單元測試，以 TestStore 驗證預設幣別只影響之後新建的訂單草稿
 @MainActor
-@Suite(.dependencies(TestEnvironment.fixDateEnvironment))
+@Suite(
+    .dependencies(TestEnvironment.fixDateEnvironment),
+    .dependencies(LedgerChangeClient.keepUnchanged)
+)
 struct RootFeatureDefaultCurrencyTests {
 
     /// 驗證在訂單分頁開新訂單時，表單以預設的日圓建立，幣別算作初始內容，表單不算已修改

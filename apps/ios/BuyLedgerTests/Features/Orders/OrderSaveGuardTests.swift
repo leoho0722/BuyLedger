@@ -13,6 +13,7 @@ import Testing
 
 /// `OrderEditFeature` 的單元測試，以 `TestStore` 逐步驗證必填守門，以及存檔請求如何經 `OrdersFeature` 寫入
 @MainActor
+@Suite(.dependencies(LedgerChangeClient.keepUnchanged))
 struct OrderSaveGuardTests {
 
     // MARK: - Properties
