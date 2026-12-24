@@ -18,6 +18,7 @@ import com.leoho.buyledger.shared.data.fileDriverFactory
 import com.leoho.buyledger.shared.data.fileExists
 import com.leoho.buyledger.shared.data.makeCampaign
 import com.leoho.buyledger.shared.data.makeOrder
+import com.leoho.buyledger.shared.data.makeOrderRepository
 import com.leoho.buyledger.shared.data.photo.PhotoInput
 import com.leoho.buyledger.shared.data.records.CampaignRecords
 import com.leoho.buyledger.shared.data.records.LookupRecords
@@ -149,7 +150,7 @@ class DatasetSnapshotTest {
 
         // When
         val result = checksum.checkPhotos(dataset, PhotoCheck.SIZE) { checked ->
-            if (checked == photoA) removal = OrderRepository(handle).removeOrder("A2")
+            if (checked == photoA) removal = makeOrderRepository(handle).removeOrder("A2")
         }
 
         // Then
@@ -175,7 +176,7 @@ class DatasetSnapshotTest {
         val result = checksum.checkPhotos(dataset, PhotoCheck.SIZE) { checked ->
             if (checked == photoA) {
                 val input = OrderInput(makeOrder("A2"), listOf(PhotoInput.Staged(stagingPath)))
-                replacement = OrderRepository(handle).saveOrderPersistingPhotos(input)
+                replacement = makeOrderRepository(handle).saveOrderPersistingPhotos(input)
             }
         }
 

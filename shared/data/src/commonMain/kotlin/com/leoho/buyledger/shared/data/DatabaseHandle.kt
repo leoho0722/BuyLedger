@@ -31,6 +31,9 @@ public class DatabaseHandle(
     private val dispatcher: CoroutineDispatcher,
 ) {
 
+    /** 帳本內容的變更序號，換成另一個資料庫時也會前進 */
+    public val changes: LedgerChanges = LedgerChanges()
+
     /** 讓讀寫與開關連線依序執行的鎖 */
     private val mutex = Mutex()
 
@@ -222,9 +225,10 @@ public class DatabaseHandle(
 
     /** 關閉並捨棄目前的連線，沒有連線時什麼都不做；只在持有 [mutex] 時呼叫 */
     private fun closeConnection() {
-        val closing = connection
+        val closing = connection ?: return
         connection = null
-        closing?.driver?.closeQuietly()
+        closing.driver.closeQuietly()
+        changes.advance()
     }
 
     /**
@@ -299,6 +303,7 @@ public class DatabaseHandle(
             val database = LedgerDatabase(driver)
             database.ledgerOrderQueries.countOrders().executeAsOne()
             connection = Connection(driver, database, PhotoFiles(location, database))
+            changes.advance()
             Result.success(Unit)
         } catch (error: Exception) {
             driver?.closeQuietly()

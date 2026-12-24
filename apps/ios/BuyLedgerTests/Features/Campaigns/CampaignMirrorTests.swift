@@ -13,18 +13,18 @@ import Testing
 /// `CampaignMirror` 的單元測試
 struct CampaignMirrorTests {
 
-    /// 驗證每一個寫入都以相同的參數先後在兩邊各執行一次，結果相同時照樣記錄
+    /// 驗證每一個寫入都以相同的參數只在主要來源執行一次
     ///
     /// - Parameters:
     ///   - operation: 要執行的寫入
-    ///   - direction: 雙寫的方向
+    ///   - direction: 以哪一個資料庫為主
     /// - Throws: 建立或刪除暫存目錄失敗、或寫入失敗時丟出錯誤
     @Test(arguments: WriteOperation.allCases, MirrorDirection.allCases)
-    func service_每一個寫入_兩邊以相同的參數各執行一次(
+    func service_每一個寫入_以相同的參數只寫主要來源(
         operation: WriteOperation,
         direction: MirrorDirection
     ) async throws {
-        try await SharedLedgerTestSupport.withMirroring(direction: direction) { mirroring, writes in
+        try await SharedLedgerTestSupport.withMirroring(direction: direction) { mirroring, _ in
             // Given
             let log = EventLog()
             let mirror = CampaignMirror(
@@ -40,100 +40,61 @@ struct CampaignMirrorTests {
             await mirroring.coordinator.waitUntilIdle()
 
             // Then
-            #expect(log.events == direction.storeNames.map { "\($0) \(operation.event)" })
-            #expect(
-                writes.entries
-                    == [MirroredWriteLog.Entry(operationName: operation.rawValue, outcome: .same)]
-            )
+            #expect(log.events == ["\(direction.storeNames[0]) \(operation.event)"])
         }
     }
 
-    /// 驗證共用資料庫每次都失敗時，呼叫端照樣成功，並記下失敗的代碼
+    /// 驗證主要來源寫入失敗時丟出原本的錯誤，不改用另一個資料庫
     ///
-    /// - Parameter operation: 要執行的寫入
-    /// - Throws: 建立或刪除暫存目錄失敗、或寫入失敗時丟出錯誤
-    @Test(arguments: WriteOperation.allCases)
-    func service_共用資料庫失敗_呼叫端不受影響(operation: WriteOperation) async throws {
-        try await SharedLedgerTestSupport.withMirroring { mirroring, writes in
+    /// - Parameters:
+    ///   - operation: 要執行的寫入
+    ///   - direction: 以哪一個資料庫為主
+    /// - Throws: 建立或刪除暫存目錄失敗時丟出錯誤
+    @Test(arguments: WriteOperation.allCases, MirrorDirection.allCases)
+    func service_主要來源失敗_丟出原本的錯誤(
+        operation: WriteOperation,
+        direction: MirrorDirection
+    ) async throws {
+        try await SharedLedgerTestSupport.withMirroring(direction: direction) { mirroring, _ in
             // Given
             let log = EventLog()
-            let failure = SharedLedgerError.failed(diagnosticCode: "SQLITE_FULL")
+            let failure = SharedLedgerError.failed(diagnosticCode: "primaryFailed")
             let mirror = CampaignMirror(
                 pair: MirroredPair(
-                    legacy: makeService("SwiftData", log: log),
-                    shared: makeService("共用", log: log, failure: failure),
+                    legacy: makeService(
+                        "SwiftData",
+                        log: log,
+                        failure: direction == .beforeSwitch ? failure : nil
+                    ),
+                    shared: makeService(
+                        "共用",
+                        log: log,
+                        failure: direction == .afterSwitch ? failure : nil
+                    ),
                     mirroring: mirroring
                 )
             )
 
             // When
-            try await operation.perform(with: mirror.service)
+            let error = await #expect(throws: (any Error).self) {
+                try await operation.perform(with: mirror.service)
+            }
             await mirroring.coordinator.waitUntilIdle()
 
             // Then
-            let difference = ReturnedContentDifference(
-                legacyCode: "succeeded",
-                sharedCode: "SQLITE_FULL",
-                fieldNames: []
-            )
-            #expect(
-                writes.entries == [
-                    MirroredWriteLog.Entry(
-                        operationName: operation.rawValue,
-                        outcome: .different(difference)
-                    ),
-                ]
-            )
+            #expect((error as? any MirroredOperationError)?.resultCode == "primaryFailed")
+            #expect(log.events == ["\(direction.storeNames[0]) \(operation.event)"])
         }
     }
 
-    /// 驗證刪除開團時兩邊交回的行事曆事件不同會記為不同，呼叫端拿到 SwiftData 的結果
-    ///
-    /// - Throws: 建立或刪除暫存目錄失敗、或刪除開團失敗時丟出錯誤
-    @Test
-    func removeCampaign_兩邊的行事曆事件不同_記下欄位名稱() async throws {
-        try await SharedLedgerTestSupport.withMirroring { mirroring, writes in
-            // Given
-            var secondary = makeService("共用", log: EventLog())
-            secondary.removeCampaign = { _, _ in nil }
-            let mirror = CampaignMirror(
-                pair: MirroredPair(
-                    legacy: makeService("SwiftData", log: EventLog()),
-                    shared: secondary,
-                    mirroring: mirroring
-                )
-            )
-
-            // When
-            let eventIdentifier = try await mirror.service.removeCampaign("C1", "四月團")
-            await mirroring.coordinator.waitUntilIdle()
-
-            // Then
-            let difference = ReturnedContentDifference(
-                legacyCode: "succeeded",
-                sharedCode: "succeeded",
-                fieldNames: ["eventIdentifier"]
-            )
-            #expect(eventIdentifier == "E1")
-            #expect(
-                writes.entries == [
-                    MirroredWriteLog.Entry(
-                        operationName: "removeCampaign",
-                        outcome: .different(difference)
-                    ),
-                ]
-            )
-        }
-    }
-
-    // spectra-scenario: shadow-dual-write / Reading after the switch
+    // spectra-scenario: primary-store-switch / Reading after the switch
     /// 驗證讀取開團與提醒都只使用主要來源
     ///
-    /// - Parameter direction: 雙寫的方向
+    /// - Parameter direction: 以哪一個資料庫為主
     /// - Throws: 建立或刪除暫存目錄失敗、或讀取失敗時丟出錯誤
     @Test(arguments: MirrorDirection.allCases)
     func service_讀取_只使用主要來源(direction: MirrorDirection) async throws {
-        try await SharedLedgerTestSupport.withMirroring(direction: direction) { mirroring, writes in
+        try await SharedLedgerTestSupport.withMirroring(direction: direction) { mirroring, _ in
             // Given
             let log = EventLog()
             let mirror = CampaignMirror(
@@ -154,7 +115,6 @@ struct CampaignMirrorTests {
             #expect(
                 log.events == ["\(primaryName) fetchCampaigns", "\(primaryName) fetchReminderLinks"]
             )
-            #expect(writes.entries == [])
         }
     }
 
@@ -216,7 +176,7 @@ struct CampaignMirrorTests {
 
 extension CampaignMirrorTests {
 
-    /// `CampaignService` 的寫入，原始值是寫進問題紀錄的操作名稱
+    /// `CampaignService` 的寫入
     enum WriteOperation: String, CaseIterable, Sendable {
 
         /// 新增或更新開團

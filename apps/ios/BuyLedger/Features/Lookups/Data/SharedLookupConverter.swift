@@ -114,6 +114,26 @@ extension SharedLookupConverter {
         }
     }
 
+    /// 轉換共用模組的主檔種類
+    ///
+    /// - Parameter kind: 共用模組的主檔種類
+    /// - Returns: 主檔種類
+    func decode(_ kind: SharedData.LedgerLookupKind) -> LookupKind {
+        switch kind {
+        case .ORDER_SOURCE:
+            return .orderSource
+
+        case .CATEGORY:
+            return .category
+
+        case .PAYMENT_METHOD:
+            return .paymentMethod
+
+        case .RECONCILIATION_STATUS:
+            return .reconciliationStatus
+        }
+    }
+
     /// 轉換可以直接改名的主檔種類
     ///
     /// - Parameter kind: 主檔種類
@@ -125,6 +145,20 @@ extension SharedLookupConverter {
 
         case .reconciliationStatus:
             return .RECONCILIATION_STATUS
+        }
+    }
+
+    /// 轉換共用模組可以直接改名的主檔種類
+    ///
+    /// - Parameter kind: 共用模組的主檔種類
+    /// - Returns: 主檔種類
+    func decode(_ kind: SharedData.LedgerManagedLookupKind) -> LookupManagedKind {
+        switch kind {
+        case .CATEGORY:
+            return .category
+
+        case .RECONCILIATION_STATUS:
+            return .reconciliationStatus
         }
     }
 
@@ -145,6 +179,23 @@ extension SharedLookupConverter {
         }
     }
 
+    /// 轉換共用模組對費用項目撞名的處理方式
+    ///
+    /// - Parameter policy: 共用模組的處理方式
+    /// - Returns: 處理方式
+    func decode(_ policy: SharedData.LedgerFeeItemCollision) -> FeeItemCollisionPolicy {
+        switch policy {
+        case .REFUSE:
+            return .refuse
+
+        case .MERGE_KEEPING_EXISTING:
+            return .mergeKeepingExisting
+
+        case .MERGE_USING_EDITED:
+            return .mergeUsingEdited
+        }
+    }
+
     /// 轉換訂單來源撞名時的處理方式
     ///
     /// - Parameter policy: 處理方式
@@ -156,6 +207,20 @@ extension SharedLookupConverter {
 
         case .merge:
             return .MERGE
+        }
+    }
+
+    /// 轉換共用模組對訂單來源撞名的處理方式
+    ///
+    /// - Parameter policy: 共用模組的處理方式
+    /// - Returns: 處理方式
+    func decode(_ policy: SharedData.LedgerOrderSourceCollision) -> OrderSourceCollisionPolicy {
+        switch policy {
+        case .REFUSE:
+            return .refuse
+
+        case .MERGE:
+            return .merge
         }
     }
 }

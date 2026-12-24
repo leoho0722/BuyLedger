@@ -87,8 +87,17 @@ internal class PhotoFiles(
      */
     fun files(orderId: String, photos: List<PhotoRef>): List<PhotoFile> = photos.map { photo ->
         if (!directory.isStored(photo, verifiesContent = false)) throw corruption(orderId, photo.sha256)
-        PhotoFile(photo.sha256, photo.byteCount, directory.path(photo.sha256).toString())
+        file(photo)
     }
+
+    /**
+     * 一張照片的檔案，不檢查檔案是否還在
+     *
+     * @param photo 照片的雜湊與大小
+     * @return 照片檔的雜湊、大小與路徑
+     */
+    fun file(photo: PhotoRef): PhotoFile =
+        PhotoFile(photo.sha256, photo.byteCount, directory.path(photo.sha256).toString())
 
     /**
      * 寫入會改變照片的列，並讓照片檔保持一致

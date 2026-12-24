@@ -17,7 +17,7 @@ struct MigrationRebuildTests {
 
     // spectra-scenario: shadow-dual-write / A shared rule diverges
     // spectra-scenario: shadow-dual-write / Recovering from a mismatch
-    /// 驗證共用資料庫刪除開團時漏改訂單，會記下訂單編號與欄位名稱而沒有開團名稱，重建後繼續重做寫入
+    /// 驗證共用資料庫刪除開團時漏改訂單，會記下訂單編號與欄位名稱而沒有開團名稱，重建後兩邊相同
     ///
     /// - Throws: 建立裝置、讀寫任何一個資料庫或刪除目錄失敗時丟出錯誤
     @Test
@@ -31,24 +31,14 @@ struct MigrationRebuildTests {
             ]
         )
         let launch = await device.launchAfterImport()
-        let sharedCampaigns = SharedCampaignAdapter(environment: launch.mirroring.environment)
-            .service
-        var faultyCampaigns = sharedCampaigns
-        faultyCampaigns.removeCampaign = { id, _ throws(PersistenceError) in
-            // 名稱不符時，共用資料庫不會改寫引用它的訂單
-            try await sharedCampaigns.removeCampaign(id, "其他開團")
-        }
-        let campaigns = CampaignMirror(
-            pair: MirroredPair(
-                legacy: .swiftData(database: device.makeDatabase()),
-                shared: faultyCampaigns,
-                mirroring: launch.mirroring
-            )
-        )
         let photoURL = device.locations.photosDirectory.appending(path: photo.sha256)
         let photoFileNumber = try fileNumber(of: photoURL)
-        _ = try await campaigns.service.removeCampaign("C1", "四月團")
-        await launch.operations.coordinator.waitUntilIdle()
+        _ = try await CampaignService.swiftData(database: device.makeDatabase())
+            .removeCampaign("C1", "四月團")
+        // 名稱不符時，共用資料庫不會改寫引用它的訂單
+        _ = try await SharedCampaignAdapter(environment: launch.operations.ledger.environment)
+            .service
+            .removeCampaign("C1", "其他開團")
 
         // When
         let mode = await launch.perform(.compareStores)
@@ -72,15 +62,7 @@ struct MigrationRebuildTests {
         #expect(!status.isRebuildPending)
         #expect(try await launch.sharedChecksum() == device.legacyChecksum())
         #expect(try fileNumber(of: photoURL) == photoFileNumber)
-
-        let orders = OrderMirror(
-            database: device.makeDatabase(),
-            mirroring: launch.mirroring,
-            makeUUID: { UUID() }
-        )
-        try await orders.service.saveOrder(.fixture(id: "A3"))
-        await launch.operations.coordinator.waitUntilIdle()
-        #expect(try await launch.sharedStatus().recordCounts[.order] == 3)
+        #expect(launch.operations.coordinator.permission == .shadow)
         try await launch.terminate()
         try device.remove()
     }

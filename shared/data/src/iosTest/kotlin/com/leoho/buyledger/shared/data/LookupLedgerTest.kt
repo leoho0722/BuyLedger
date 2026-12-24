@@ -21,10 +21,10 @@ class LookupLedgerTest {
     private val handle = DatabaseHandle(fileDriverFactory(), Clock.System, Dispatchers.Default)
 
     /** 被測試的主檔讀寫 */
-    private val lookups = makeLookupLedger(handle, NaturalAsciiCollator())
+    private val lookups = makeLookupLedger(makeLookupRepository(handle, NaturalAsciiCollator()))
 
     /** 用來建立與讀回訂單，確認主檔的寫入有改寫訂單 */
-    private val orders = makeOrderLedger(handle, temporary.location)
+    private val orders = makeOrderLedger(makeOrderRepository(handle), temporary.location)
 
     /** 沒有任何項目的主檔，用來比對寫入與讀取的結果 */
     private val emptyCatalog = RawLookupCatalog(emptyList(), emptyList(), emptyList(), emptyList(), emptyList())

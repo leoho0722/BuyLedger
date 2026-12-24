@@ -2,16 +2,11 @@ package com.leoho.buyledger.shared.data
 
 import com.leoho.buyledger.shared.coremodel.LedgerOrder
 import com.leoho.buyledger.shared.coremodel.LookupCatalog
-import com.leoho.buyledger.shared.coremodel.NameCollator
 import com.leoho.buyledger.shared.coremodel.PaymentMethodFlags
-import com.leoho.buyledger.shared.domain.FeeItemCollisionPolicy
 import com.leoho.buyledger.shared.domain.FeeItemRejection
 import com.leoho.buyledger.shared.domain.FeeItemViolation
 import com.leoho.buyledger.shared.domain.LookupItemAddition
 import com.leoho.buyledger.shared.domain.LookupItemRename
-import com.leoho.buyledger.shared.domain.LookupKind
-import com.leoho.buyledger.shared.domain.LookupManagedKind
-import com.leoho.buyledger.shared.domain.OrderSourceCollisionPolicy
 import com.leoho.buyledger.shared.domain.OrderSourceConfigurationViolation
 import com.leoho.buyledger.shared.domain.OrderSourceRejection
 
@@ -20,16 +15,9 @@ import com.leoho.buyledger.shared.domain.OrderSourceRejection
  *
  * 交進來的值讀不懂時回傳失敗，不寫入任何資料
  *
- * @param handle 共用資料庫的連線
- * @param nameCollator 名稱在畫面上的排序規則
+ * @property repository 實際讀寫主檔的 repository
  */
-public class LookupLedger internal constructor(
-    handle: DatabaseHandle,
-    nameCollator: NameCollator,
-) {
-
-    /** 實際讀寫主檔的 repository */
-    private val repository = LookupRepository(handle, nameCollator)
+public class LookupLedger internal constructor(private val repository: LookupRepository) {
 
     /**
      * 讀取全部主檔
@@ -216,104 +204,10 @@ public class LookupLedger internal constructor(
 /**
  * 建立 [LookupLedger]；不寫成公開的建構式，Swift 才不會看到資料庫的型別
  *
- * @param handle 共用資料庫的連線
- * @param nameCollator 名稱在畫面上的排序規則
+ * @param repository 實際讀寫主檔的 repository
  * @return 新的 [LookupLedger]
  */
-public fun makeLookupLedger(handle: DatabaseHandle, nameCollator: NameCollator): LookupLedger =
-    LookupLedger(handle, nameCollator)
-
-/** 訂單會以名稱引用的四種主檔 */
-public enum class LedgerLookupKind {
-
-    /** 訂單來源 */
-    ORDER_SOURCE,
-
-    /** 商品類別 */
-    CATEGORY,
-
-    /** 付款方式 */
-    PAYMENT_METHOD,
-
-    /** 對帳狀態 */
-    RECONCILIATION_STATUS,
-}
-
-/** 只有名稱、可以直接改名的主檔 */
-public enum class LedgerManagedLookupKind {
-
-    /** 商品類別 */
-    CATEGORY,
-
-    /** 對帳狀態 */
-    RECONCILIATION_STATUS,
-}
-
-/** 費用項目的新名稱和另一個費用項目撞名時的處理方式 */
-public enum class LedgerFeeItemCollision {
-
-    /** 拒絕寫入 */
-    REFUSE,
-
-    /** 併入既有的項目，保留既有項目的設定 */
-    MERGE_KEEPING_EXISTING,
-
-    /** 併入既有的項目，改用編輯後的設定 */
-    MERGE_USING_EDITED,
-}
-
-/** 訂單來源的新名稱和另一個訂單來源撞名時的處理方式 */
-public enum class LedgerOrderSourceCollision {
-
-    /** 拒絕寫入 */
-    REFUSE,
-
-    /** 併入既有的訂單來源 */
-    MERGE,
-}
-
-/**
- * 轉成業務規則使用的主檔種類
- *
- * @return 同名的 [LookupKind]
- */
-private fun LedgerLookupKind.toLookupKind(): LookupKind = when (this) {
-    LedgerLookupKind.ORDER_SOURCE -> LookupKind.ORDER_SOURCE
-    LedgerLookupKind.CATEGORY -> LookupKind.CATEGORY
-    LedgerLookupKind.PAYMENT_METHOD -> LookupKind.PAYMENT_METHOD
-    LedgerLookupKind.RECONCILIATION_STATUS -> LookupKind.RECONCILIATION_STATUS
-}
-
-/**
- * 轉成業務規則使用的可改名主檔種類
- *
- * @return 同名的 [LookupManagedKind]
- */
-private fun LedgerManagedLookupKind.toLookupManagedKind(): LookupManagedKind = when (this) {
-    LedgerManagedLookupKind.CATEGORY -> LookupManagedKind.CATEGORY
-    LedgerManagedLookupKind.RECONCILIATION_STATUS -> LookupManagedKind.RECONCILIATION_STATUS
-}
-
-/**
- * 轉成費用項目的撞名處理規則
- *
- * @return 同名的 [FeeItemCollisionPolicy]
- */
-private fun LedgerFeeItemCollision.toPolicy(): FeeItemCollisionPolicy = when (this) {
-    LedgerFeeItemCollision.REFUSE -> FeeItemCollisionPolicy.REFUSE
-    LedgerFeeItemCollision.MERGE_KEEPING_EXISTING -> FeeItemCollisionPolicy.MERGE_KEEPING_EXISTING
-    LedgerFeeItemCollision.MERGE_USING_EDITED -> FeeItemCollisionPolicy.MERGE_USING_EDITED
-}
-
-/**
- * 轉成訂單來源的撞名處理規則
- *
- * @return 同名的 [OrderSourceCollisionPolicy]
- */
-private fun LedgerOrderSourceCollision.toPolicy(): OrderSourceCollisionPolicy = when (this) {
-    LedgerOrderSourceCollision.REFUSE -> OrderSourceCollisionPolicy.REFUSE
-    LedgerOrderSourceCollision.MERGE -> OrderSourceCollisionPolicy.MERGE
-}
+public fun makeLookupLedger(repository: LookupRepository): LookupLedger = LookupLedger(repository)
 
 /**
  * 把讀寫結果轉成交給平台的寫入結果

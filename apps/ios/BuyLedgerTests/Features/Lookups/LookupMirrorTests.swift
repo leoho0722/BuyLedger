@@ -13,18 +13,18 @@ import Testing
 /// `LookupMirror` 的單元測試
 struct LookupMirrorTests {
 
-    /// 驗證每一個寫入都以相同的參數先後在兩邊各執行一次，結果相同時照樣記錄
+    /// 驗證每一個寫入都以相同的參數只在主要來源執行一次
     ///
     /// - Parameters:
     ///   - operation: 要執行的寫入
-    ///   - direction: 雙寫的方向
+    ///   - direction: 以哪一個資料庫為主
     /// - Throws: 建立或刪除暫存目錄失敗、或寫入失敗時丟出錯誤
     @Test(arguments: WriteOperation.allCases, MirrorDirection.allCases)
-    func service_每一個寫入_兩邊以相同的參數各執行一次(
+    func service_每一個寫入_以相同的參數只寫主要來源(
         operation: WriteOperation,
         direction: MirrorDirection
     ) async throws {
-        try await SharedLedgerTestSupport.withMirroring(direction: direction) { mirroring, writes in
+        try await SharedLedgerTestSupport.withMirroring(direction: direction) { mirroring, _ in
             // Given
             let log = EventLog()
             let mirror = LookupMirror(
@@ -40,174 +40,61 @@ struct LookupMirrorTests {
             await mirroring.coordinator.waitUntilIdle()
 
             // Then
-            #expect(log.events == direction.storeNames.map { "\($0) \(operation.event)" })
-            #expect(
-                writes.entries
-                    == [MirroredWriteLog.Entry(operationName: operation.rawValue, outcome: .same)]
-            )
+            #expect(log.events == ["\(direction.storeNames[0]) \(operation.event)"])
         }
     }
 
-    /// 驗證共用資料庫每次都失敗時，呼叫端照樣成功，並記下失敗的代碼
+    /// 驗證主要來源寫入失敗時丟出原本的錯誤，不改用另一個資料庫
     ///
-    /// - Parameter operation: 要執行的寫入
-    /// - Throws: 建立或刪除暫存目錄失敗、或寫入失敗時丟出錯誤
-    @Test(arguments: WriteOperation.allCases)
-    func service_共用資料庫失敗_呼叫端不受影響(operation: WriteOperation) async throws {
-        try await SharedLedgerTestSupport.withMirroring { mirroring, writes in
-            // Given
-            let log = EventLog()
-            let failure = SharedLedgerError.failed(diagnosticCode: "SQLITE_FULL")
-            let mirror = LookupMirror(
-                pair: MirroredPair(
-                    legacy: makeService("SwiftData", log: log),
-                    shared: makeService("共用", log: log, failure: failure),
-                    mirroring: mirroring
-                )
-            )
-
-            // When
-            try await operation.perform(with: mirror.service)
-            await mirroring.coordinator.waitUntilIdle()
-
-            // Then
-            let difference = ReturnedContentDifference(
-                legacyCode: "succeeded",
-                sharedCode: "SQLITE_FULL",
-                fieldNames: []
-            )
-            #expect(
-                writes.entries == [
-                    MirroredWriteLog.Entry(
-                        operationName: operation.rawValue,
-                        outcome: .different(difference)
-                    ),
-                ]
-            )
-        }
-    }
-
-    /// 驗證 SwiftData 寫入失敗時不在共用資料庫執行，呼叫端收到原本的錯誤
-    ///
-    /// - Parameter operation: 要執行的寫入
+    /// - Parameters:
+    ///   - operation: 要執行的寫入
+    ///   - direction: 以哪一個資料庫為主
     /// - Throws: 建立或刪除暫存目錄失敗時丟出錯誤
-    @Test(arguments: WriteOperation.allCases)
-    func service_SwiftData失敗_不在共用資料庫執行(operation: WriteOperation) async throws {
-        try await SharedLedgerTestSupport.withMirroring { mirroring, writes in
+    @Test(arguments: WriteOperation.allCases, MirrorDirection.allCases)
+    func service_主要來源失敗_丟出原本的錯誤(
+        operation: WriteOperation,
+        direction: MirrorDirection
+    ) async throws {
+        try await SharedLedgerTestSupport.withMirroring(direction: direction) { mirroring, _ in
             // Given
             let log = EventLog()
             let failure = SharedLedgerError.failed(diagnosticCode: "primaryFailed")
             let mirror = LookupMirror(
                 pair: MirroredPair(
-                    legacy: makeService("SwiftData", log: log, failure: failure),
-                    shared: makeService("共用", log: log),
+                    legacy: makeService(
+                        "SwiftData",
+                        log: log,
+                        failure: direction == .beforeSwitch ? failure : nil
+                    ),
+                    shared: makeService(
+                        "共用",
+                        log: log,
+                        failure: direction == .afterSwitch ? failure : nil
+                    ),
                     mirroring: mirroring
                 )
             )
 
             // When
-            let error = await #expect(throws: PersistenceError.self) {
+            let error = await #expect(throws: (any Error).self) {
                 try await operation.perform(with: mirror.service)
             }
             await mirroring.coordinator.waitUntilIdle()
 
             // Then
-            #expect(error?.resultCode == "primaryFailed")
-            #expect(log.events == ["SwiftData \(operation.event)"])
-            #expect(writes.entries == [])
+            #expect((error as? any MirroredOperationError)?.resultCode == "primaryFailed")
+            #expect(log.events == ["\(direction.storeNames[0]) \(operation.event)"])
         }
     }
 
-    /// 驗證兩邊回報的結果不同時指出哪裡不同，呼叫端拿到 SwiftData 的結果
-    ///
-    /// - Parameter comparison: 兩邊的結果與預期的比較
-    /// - Throws: 建立或刪除暫存目錄失敗、或寫入失敗時丟出錯誤
-    @Test(arguments: ResultComparison.allCases)
-    func updateFeeItem_兩邊的結果_指出不同的地方(comparison: ResultComparison) async throws {
-        try await SharedLedgerTestSupport.withMirroring { mirroring, writes in
-            // Given
-            var primary = makeService("SwiftData", log: EventLog())
-            primary.updateFeeItem = { _, _, _ in comparison.primary }
-            var secondary = makeService("共用", log: EventLog())
-            secondary.updateFeeItem = { _, _, _ in comparison.secondary }
-            let mirror = LookupMirror(
-                pair: MirroredPair(legacy: primary, shared: secondary, mirroring: mirroring)
-            )
-
-            // When
-            let outcome = try await mirror.service.updateFeeItem("稅金", .fixture(), .refuse)
-            await mirroring.coordinator.waitUntilIdle()
-
-            // Then
-            #expect(outcome == comparison.primary)
-            #expect(
-                writes.entries == [
-                    MirroredWriteLog.Entry(
-                        operationName: "updateFeeItem",
-                        outcome: comparison.expectedDifference.map { .different($0) } ?? .same
-                    ),
-                ]
-            )
-        }
-    }
-
-    /// 驗證只有一邊認為沒有改變時記為不同
-    ///
-    /// - Throws: 建立或刪除暫存目錄失敗、或寫入失敗時丟出錯誤
-    @Test
-    func service_只有一邊沒有寫入_記為不同() async throws {
-        try await SharedLedgerTestSupport.withMirroring { mirroring, writes in
-            // Given
-            var primary = makeService("SwiftData", log: EventLog())
-            primary.renameItem = { _, _ in nil }
-            primary.applyPaymentMethodEdit = { _, _, _ in nil }
-            let mirror = LookupMirror(
-                pair: MirroredPair(
-                    legacy: primary,
-                    shared: makeService("共用", log: EventLog()),
-                    mirroring: mirroring
-                )
-            )
-
-            // When
-            let catalog = try await mirror.service.renameItem(
-                .category,
-                LookupItemRename(oldName: "衣服", newName: "服飾")
-            )
-            let edit = try await mirror.service.applyPaymentMethodEdit("轉帳", "匯款", .none)
-            await mirroring.coordinator.waitUntilIdle()
-
-            // Then
-            let difference = ReturnedContentDifference(
-                legacyCode: "unchanged",
-                sharedCode: "succeeded",
-                fieldNames: []
-            )
-            #expect(catalog == nil)
-            #expect(edit == nil)
-            #expect(
-                writes.entries == [
-                    MirroredWriteLog.Entry(
-                        operationName: "renameItem",
-                        outcome: .different(difference)
-                    ),
-                    MirroredWriteLog.Entry(
-                        operationName: "applyPaymentMethodEdit",
-                        outcome: .different(difference)
-                    ),
-                ]
-            )
-        }
-    }
-
-    // spectra-scenario: shadow-dual-write / Reading after the switch
+    // spectra-scenario: primary-store-switch / Reading after the switch
     /// 驗證讀取目錄與計算訂單數都只使用主要來源
     ///
-    /// - Parameter direction: 雙寫的方向
+    /// - Parameter direction: 以哪一個資料庫為主
     /// - Throws: 建立或刪除暫存目錄失敗、或讀取失敗時丟出錯誤
     @Test(arguments: MirrorDirection.allCases)
     func service_讀取_只使用主要來源(direction: MirrorDirection) async throws {
-        try await SharedLedgerTestSupport.withMirroring(direction: direction) { mirroring, writes in
+        try await SharedLedgerTestSupport.withMirroring(direction: direction) { mirroring, _ in
             // Given
             let log = EventLog()
             let mirror = LookupMirror(
@@ -226,7 +113,6 @@ struct LookupMirrorTests {
             // Then
             let primaryName = direction.storeNames[0]
             #expect(log.events == ["\(primaryName) fetchCatalog", "\(primaryName) countOrders(轉帳)"])
-            #expect(writes.entries == [])
         }
     }
 
@@ -301,7 +187,7 @@ struct LookupMirrorTests {
 
 extension LookupMirrorTests {
 
-    /// `LookupService` 的寫入，原始值是寫進問題紀錄的操作名稱
+    /// `LookupService` 的寫入
     enum WriteOperation: String, CaseIterable, Sendable {
 
         /// 新增主檔
@@ -330,22 +216,6 @@ extension LookupMirrorTests {
 
         /// 在訂單來源新增付款方式
         case addAcceptedPaymentMethod
-    }
-
-    /// 兩邊回報的費用項目寫入結果，與預期的比較
-    struct ResultComparison: CustomTestStringConvertible, Sendable {
-
-        /// 顯示在測試結果的說明
-        let testDescription: String
-
-        /// SwiftData 的結果
-        let primary: FeeItemWriteOutcome
-
-        /// 共用資料庫的結果
-        let secondary: FeeItemWriteOutcome
-
-        /// 預期不同的地方，相同時為 `nil`
-        let expectedDifference: ReturnedContentDifference?
     }
 
     /// 一組共用資料庫讀出的內容；SwiftData 固定讀出「轉帳」1 筆與「現金」2 筆
@@ -446,141 +316,6 @@ private extension LookupMirrorTests.WriteOperation {
         case .addAcceptedPaymentMethod:
             _ = try await service.addAcceptedPaymentMethod("官網", transfer)
         }
-    }
-}
-
-private extension LookupMirrorTests.ResultComparison {
-
-    /// 各種相同與不同的結果
-    static var allCases: [Self] {
-        [
-            Self(
-                testDescription: "目錄與訂單都相同",
-                primary: written(),
-                secondary: written(),
-                expectedDifference: nil
-            ),
-            Self(
-                testDescription: "改寫的訂單只有順序不同",
-                primary: written(),
-                secondary: written(orders: [("A2", "轉帳"), ("A1", "轉帳")]),
-                expectedDifference: nil
-            ),
-            Self(
-                testDescription: "改寫後的訂單內容不同",
-                primary: written(),
-                secondary: written(orders: [("A1", "轉帳"), ("A2", "現金")]),
-                expectedDifference: difference(in: "affectedOrders.paymentMethod")
-            ),
-            Self(
-                testDescription: "類別的順序不同",
-                primary: written(),
-                secondary: written { $0.categories = ["鞋子", "衣服"] },
-                expectedDifference: difference(in: "categories")
-            ),
-            Self(
-                testDescription: "付款方式的旗標不同",
-                primary: written(),
-                secondary: written { $0.paymentMethods = [.withoutFlags(name: "轉帳")] },
-                expectedDifference: difference(in: "paymentMethods")
-            ),
-            Self(
-                testDescription: "訂單來源的費用不同",
-                primary: written(),
-                secondary: written {
-                    $0.orderSourceInfos = [
-                        .fixture(name: "官網", fees: [FeeItemValue(feeItemName: "稅金", value: 2)]),
-                    ]
-                },
-                expectedDifference: difference(in: "orderSources")
-            ),
-            Self(
-                testDescription: "少一個對帳狀態",
-                primary: written(),
-                secondary: written { $0.reconciliationStatuses = [] },
-                expectedDifference: difference(in: "reconciliationStatuses")
-            ),
-            Self(
-                testDescription: "費用項目的預設值不同",
-                primary: written(),
-                secondary: written { $0.feeItems = [.fixture(name: "稅金", defaultValue: 2)] },
-                expectedDifference: difference(in: "feeItems")
-            ),
-            Self(
-                testDescription: "只有一邊被拒絕",
-                primary: written(),
-                secondary: .rejected(.nameAlreadyUsed),
-                expectedDifference: ReturnedContentDifference(
-                    legacyCode: "succeeded",
-                    sharedCode: "rejected.nameAlreadyUsed",
-                    fieldNames: []
-                )
-            ),
-            Self(
-                testDescription: "被拒絕的原因不同",
-                primary: .rejected(.invalidValue(.emptyName)),
-                secondary: .rejected(.nameAlreadyUsed),
-                expectedDifference: ReturnedContentDifference(
-                    legacyCode: "rejected.emptyName",
-                    sharedCode: "rejected.nameAlreadyUsed",
-                    fieldNames: []
-                )
-            ),
-            Self(
-                testDescription: "被拒絕的原因相同，名稱不同",
-                primary: .rejected(.calculationLocked(referencingOrderSources: ["官網"])),
-                secondary: .rejected(.calculationLocked(referencingOrderSources: ["門市"])),
-                expectedDifference: ReturnedContentDifference(
-                    legacyCode: "rejected.calculationLocked",
-                    sharedCode: "rejected.calculationLocked",
-                    fieldNames: ["rejection"]
-                )
-            ),
-        ]
-    }
-
-    /// 建立已寫入的結果
-    ///
-    /// - Parameters:
-    ///   - orders: 依順序的訂單編號與付款方式
-    ///   - update: 修改固定目錄的內容
-    /// - Returns: 已寫入的結果
-    static func written(
-        orders: [(id: String, paymentMethod: String)] = [("A1", "轉帳"), ("A2", "轉帳")],
-        updating update: (inout LookupCatalog) -> Void = { _ in }
-    ) -> FeeItemWriteOutcome {
-        var catalog = LookupCatalog(
-            orderSourceInfos: [
-                .fixture(name: "官網", fees: [FeeItemValue(feeItemName: "稅金", value: 1)]),
-            ],
-            categories: ["衣服", "鞋子"],
-            paymentMethods: [
-                PaymentMethodInfo(name: "轉帳", isCardless: false, isBankTransfer: true),
-            ],
-            reconciliationStatuses: ["待對帳"],
-            feeItems: [.fixture(name: "稅金", defaultValue: 1)]
-        )
-        update(&catalog)
-        return .written(
-            FeeItemWriteResult(
-                catalog: catalog,
-                affectedOrders: orders.map { id, paymentMethod in
-                    OrderServiceTestSupport.makeOrder(id: id, paymentMethod: paymentMethod)
-                }
-            )
-        )
-    }
-
-    /// 兩邊都已寫入、只有一個欄位不同
-    ///
-    /// - Parameter fieldName: 不同的欄位
-    /// - Returns: 不同的地方
-    static func difference(in fieldName: String) -> ReturnedContentDifference {
-        ReturnedContentDifference(
-            legacyCode: "succeeded",
-            sharedCode: "succeeded",
-            fieldNames: [fieldName]
-        )
     }
 }
 

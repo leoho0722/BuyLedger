@@ -54,6 +54,7 @@ extension CurrencyMetadataService: DependencyKey {
     /// - Note: 必須是 computed property，測試才能用 `withDependencies` 換掉 Database、Client、Store 與時間
     static var liveValue: Self {
         @Dependency(\.buyLedgerDatabase) var database
+        @Dependency(\.sharedEnvironment) var environment
         @Dependency(\.ledgerMirroring) var mirroring
         @Dependency(\.httpClient) var httpClient
         @Dependency(\.appConfigurationStore) var configurationStore
@@ -64,7 +65,13 @@ extension CurrencyMetadataService: DependencyKey {
             guard let mirroring, mirroring.coordinator.primaryStore == .shared else {
                 return SwiftDataCurrencyCache(database: database)
             }
-            return SharedCurrencyCache(environment: mirroring.environment)
+            guard let environment else {
+                fatalError(
+                    "sharedEnvironment must be injected "
+                        + "before CurrencyMetadataService.liveValue is used."
+                )
+            }
+            return SharedCurrencyCache(environment: environment)
         }
 
         return Self(

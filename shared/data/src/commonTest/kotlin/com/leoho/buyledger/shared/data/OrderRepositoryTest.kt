@@ -28,7 +28,7 @@ class OrderRepositoryTest {
     private val handle = DatabaseHandle(fileDriverFactory(), Clock.System, Dispatchers.Default)
 
     /** 以 [handle] 建立的 [OrderRepository] */
-    private val repository = OrderRepository(handle)
+    private val repository = makeOrderRepository(handle)
 
     /** 測試用的第一張照片內容 */
     private val photoA = "photo A".encodeToByteArray()

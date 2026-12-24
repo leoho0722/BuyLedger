@@ -5,19 +5,22 @@
 //  Created by Leo Ho on 2026/12/24.
 //
 
+import BuyLedgerSharedData
 import OSLog
 import Synchronization
 
-/// 帳本的每一筆寫入都經過這裡：依序寫入主要來源，再依許可在第二個資料庫重做
+/// 記住帳本每一筆寫入的序號，依許可在第二個資料庫重做，並決定以哪一個資料庫為主
 ///
-/// - Important: `writes` 佇列裡的工作不可以等待第二個資料庫，它卡住時使用者的存檔才不會跟著停住
+/// 提交的順序由共用模組的寫入器決定；控制方法都在它的排他區段內執行，期間沒有帳本寫入
+///
+/// - Important: 排他區段內不可以等待第二個資料庫，它卡住時使用者的存檔才不會跟著停住
 /// - Note: 取快照、恢復與停止由遷移引擎依序呼叫，不可以同時進行
 final class LedgerWriteCoordinator: Sendable {
 
     // MARK: - Properties
 
-    /// 主要來源的寫入、取快照與許可的改變，都在這個佇列依序執行
-    private let writes = SerialWorkQueue(priority: .userInitiated)
+    /// 共用模組的寫入器，許可與主要來源的改變、取快照都在它的排他區段內執行
+    private let writer: KotlinReference<SharedData.LedgerWriter>
 
     /// 在第二個資料庫重做的寫入
     private let secondaryWrites = SerialWorkQueue(priority: .utility)
@@ -32,9 +35,12 @@ final class LedgerWriteCoordinator: Sendable {
 
     /// 以序號檔的內容建立，一開始只寫主要來源
     ///
-    /// - Parameter stateStore: 保存序號的檔案
-    init(stateStore: MigrationStateStore) {
+    /// - Parameters:
+    ///   - stateStore: 保存序號的檔案
+    ///   - writer: 共用模組的寫入器
+    init(stateStore: MigrationStateStore, writer: KotlinReference<SharedData.LedgerWriter>) {
         self.stateStore = stateStore
+        self.writer = writer
         lockedState = Mutex(
             State(tracker: MirrorSequenceTracker(restoring: stateStore.sequences))
         )
@@ -45,13 +51,16 @@ final class LedgerWriteCoordinator: Sendable {
 
 extension LedgerWriteCoordinator {
 
+    /// 在第二個資料庫重做一筆寫入，並和主要來源的結果比較
+    typealias Replay = @Sendable () async -> MirroredWriteOutcome
+
     /// 由鎖保護的許可與序號
     private struct State: Sendable {
 
-        /// 先寫入並負責讀取的資料庫，只在 `writes` 的工作裡改變
+        /// 先寫入並負責讀取的資料庫，只在排他區段內改變
         var primaryStore = MigrationPrimaryStore.swiftData
 
-        /// 目前的許可，只在 `writes` 的工作裡改變
+        /// 目前的許可，只在排他區段內改變
         var permission = WritePermission.primaryOnly
 
         /// 寫入的序號與疑點
@@ -86,7 +95,7 @@ extension LedgerWriteCoordinator {
     /// 指定先寫入並負責讀取的資料庫
     ///
     /// - Parameter store: 要當作主要來源的資料庫
-    /// - Important: 只在 App 開放使用之前呼叫；之後才改變時，進行中的寫入會以舊的方向重做
+    /// - Important: 只在 App 開放使用之前呼叫；之後才改變時，進行中的寫入仍會寫進原本的資料庫
     func use(_ store: MigrationPrimaryStore) async {
         await performInOrder { [self] in
             lockedState.withLock { $0.primaryStore = store }
@@ -101,47 +110,62 @@ extension LedgerWriteCoordinator {
         }
     }
 
-    /// 執行一筆寫入，主要來源寫完就返回，不等第二個資料庫
+    /// 取得這一筆寫入的序號，在寫入主要來源之前先存檔
+    ///
+    /// - Returns: 這一筆的序號
+    /// - Important: 只由寫入器的掛勾與排他區段內的工作呼叫
+    func beginWrite() -> Int64 {
+        lockedState.withLock { state in
+            let sequence = state.tracker.beginWrite()
+            // 存不進去時不擋使用者的存檔，下一筆會補上
+            save { store throws(MigrationStateError) in
+                try store.recordWriteIntent(sequence)
+            }
+            return sequence
+        }
+    }
+
+    /// 一筆寫入在主要來源結束，立刻返回，不等第二個資料庫
+    ///
+    /// - Parameters:
+    ///   - sequence: 這一筆的序號
+    ///   - replay: 在第二個資料庫重做並比較結果；沒有改變任何資料時為 `nil`
+    /// - Important: 只由寫入器的掛勾與排他區段內的工作呼叫
+    func finishWrite(_ sequence: Int64, replay: Replay?) {
+        guard let replay else {
+            // 仍然排進佇列：前一筆還沒處理完時，這一筆不可以先算處理完
+            secondaryWrites.append { [self] in
+                resolve(sequence, outcome: .same)
+            }
+            return
+        }
+        guard permission != .primaryOnly else {
+            updateProgress { $0.recordGap(through: sequence) }
+            return
+        }
+
+        secondaryWrites.append { [self] in
+            resolve(sequence, outcome: await replay())
+        }
+    }
+
+    /// 以 SwiftData 為主時執行一筆寫入；不寫共用資料庫，只記下兩邊不同，下次啟動重新匯入
     ///
     /// 呼叫端被取消時，已經送出的寫入照樣做完
     ///
-    /// - Parameters:
-    ///   - primary: 寫入主要來源
-    ///   - secondary: 在第二個資料庫重做並比較結果；裡面不可以再經過這裡寫入
-    ///   - onUnknownOutcome: 主要來源失敗，而且不能確定有沒有寫入時執行
-    /// - Returns: 主要來源的結果
-    /// - Throws: 主要來源的錯誤，這時不在第二個資料庫重做
-    func write<Value: Sendable, Failure: Error>(
-        primary: @escaping @Sendable () async throws(Failure) -> Value,
-        secondary: @escaping @Sendable (Value) async -> MirroredWriteOutcome,
-        onUnknownOutcome: @escaping @Sendable () async -> Void
+    /// - Parameter operation: 寫入 SwiftData
+    /// - Returns: 寫入的結果
+    /// - Throws: 寫入的錯誤
+    func writeLegacyOnly<Value: Sendable, Failure: MirroredOperationError>(
+        _ operation: @escaping @Sendable () async throws(Failure) -> Value
     ) async throws(Failure) -> Value {
         let result: Result<Value, Failure> = await performInOrder { [self] in
             let sequence = beginWrite()
-            let result = await Self.makeResult(of: primary)
-            switch result {
-            case .success(let value):
-                if permission == .primaryOnly {
-                    updateProgress { $0.recordGap(through: sequence) }
-                } else {
-                    secondaryWrites.append { [self] in
-                        finishWrite(sequence, outcome: await secondary(value))
-                    }
-                }
-
-            case .failure(let error):
-                let mayHaveWritten =
-                    (error as? any MirroredOperationError)?.isOutcomeUnknown ?? false
-                // 仍然排進佇列：前一筆還沒處理完時，這一筆不可以先算處理完
-                secondaryWrites.append { [self] in
-                    guard mayHaveWritten else {
-                        finishWrite(sequence, outcome: .same)
-                        return
-                    }
-
-                    await onUnknownOutcome()
-                    finishWrite(sequence, outcome: .unknown)
-                }
+            let result = await Self.makeResult(of: operation)
+            if case .failure(let error) = result, !error.isOutcomeUnknown {
+                finishWrite(sequence, replay: nil)
+            } else {
+                updateProgress { $0.recordGap(through: sequence) }
             }
             return result
         }
@@ -176,10 +200,11 @@ extension LedgerWriteCoordinator {
         reading read: @escaping @Sendable () async throws(Failure) -> Content
     ) async throws(Failure) -> LedgerWriteSnapshot<Content> {
         typealias SnapshotResult = Result<LedgerWriteSnapshot<Content>, Failure>
+        LedgerExclusiveWork.requireOutside()
         let result = await withCheckedContinuation { (
             continuation: CheckedContinuation<SnapshotResult, Never>
         ) in
-            writes.append { [self] in
+            runExclusive { [self] in
                 switch await Self.makeResult(of: read) {
                 case .success(let content):
                     let baseline = beginHolding()
@@ -240,7 +265,7 @@ extension LedgerWriteCoordinator {
 
     /// 等到進行中的寫入與可以執行的重做都結束
     func waitUntilIdle() async {
-        await writes.waitUntilIdle()
+        await performInOrder {}
         await secondaryWrites.waitUntilIdle()
     }
 }
@@ -249,7 +274,7 @@ extension LedgerWriteCoordinator {
 
 private extension LedgerWriteCoordinator {
 
-    /// 執行可能失敗的操作，把結果包成值才能帶出佇列
+    /// 執行可能失敗的操作，把結果包成值才能帶出排他區段
     ///
     /// - Parameter operation: 要執行的操作
     /// - Returns: 操作的結果或錯誤
@@ -263,31 +288,37 @@ private extension LedgerWriteCoordinator {
         }
     }
 
-    /// 排進寫入的佇列並等待結果
+    /// 在排他區段內執行並等待結果
     ///
-    /// - Parameter work: 要執行的工作
+    /// - Parameters:
+    ///   - operation: 呼叫的控制方法，誤用時寫進訊息
+    ///   - work: 要執行的工作
     /// - Returns: 工作的結果
     func performInOrder<Output: Sendable>(
+        _ operation: StaticString = #function,
         _ work: @escaping @Sendable () async -> Output
     ) async -> Output {
-        await withCheckedContinuation { continuation in
-            writes.append {
+        LedgerExclusiveWork.requireOutside(operation)
+        return await withCheckedContinuation { continuation in
+            runExclusive {
                 continuation.resume(returning: await work())
             }
         }
     }
 
-    /// 取得這一筆寫入的序號，在寫入主要來源之前先存檔
+    /// 等進行中的寫入結束後，在排他區段內執行；立刻返回
     ///
-    /// - Returns: 這一筆的序號
-    func beginWrite() -> Int64 {
-        lockedState.withLock { state in
-            let sequence = state.tracker.beginWrite()
-            // 存不進去時不擋使用者的存檔，下一筆會補上
-            save { store throws(MigrationStateError) in
-                try store.recordWriteIntent(sequence)
+    /// - Parameter work: 要執行的工作
+    func runExclusive(_ work: @escaping @Sendable () async -> Void) {
+        let exclusiveWork = KotlinReference(LedgerExclusiveWork(work))
+        // 另起 `Task` 不繼承取消：在已取消的 `Task` 呼叫 Kotlin 時，工作可能不執行
+        Task {
+            do {
+                try await writer.object.runExclusive(work: exclusiveWork.object)
+            } catch {
+                // 寫入器不會丟出錯誤，工作也不會；真的發生時至少留下紀錄
+                AppLogger.persistence.fault("排他區段沒有正常結束：\(String(describing: error))")
             }
-            return sequence
         }
     }
 
@@ -296,7 +327,7 @@ private extension LedgerWriteCoordinator {
     /// - Parameters:
     ///   - sequence: 這一筆的序號
     ///   - outcome: 重做的結果
-    func finishWrite(_ sequence: Int64, outcome: MirroredWriteOutcome) {
+    func resolve(_ sequence: Int64, outcome: MirroredWriteOutcome) {
         updateProgress { tracker in
             switch outcome {
             case .same:

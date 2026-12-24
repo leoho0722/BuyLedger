@@ -25,7 +25,8 @@ struct SharedPrimaryAlignmentInterruptionTests {
     private let backupName = "alignment-20261225T093015123Z"
 
     // spectra-scenario: primary-store-switch / The app is terminated before a write-back
-    /// 驗證存檔後還沒寫回就終止，下次啟動不等隔天的比對就對齊，並在讀完快照後就讓主內容出現
+    // spectra-scenario: shadow-dual-write / The app is terminated before a write is repeated
+    /// 驗證存檔後還沒寫回就終止，下次啟動不等隔天的比對就對齊，並在讀完快照後就讓主內容出現；這次不同算漏寫，不算不符
     ///
     /// - Throws: 建立裝置、讀寫任何一個資料庫或刪除目錄失敗時丟出錯誤
     @Test
@@ -44,9 +45,12 @@ struct SharedPrimaryAlignmentInterruptionTests {
 
         // Then
         let firstReadyStatus = try #require(launch.statuses.first { $0.gate == .ready })
+        let shadow = try await launch.sharedStatus().shadow
         #expect(photosBeforeLaunch == ["A0001": [photo]])
         #expect(launch.modes == [.notImported, .sharedPrimary, .comparing, .sharedPrimary])
         #expect(firstReadyStatus.mode == .comparing)
+        #expect(shadow.queueLostCount == 1)
+        #expect(shadow.mismatchCount == 0)
         #expect(try device.legacyPhotos() == ["A0001": [photo], "B0001": [newerPhoto]])
         #expect(try await launch.sharedChecksum() == device.legacyChecksum())
         #expect(launch.operations.coordinator.permission == .shadow)

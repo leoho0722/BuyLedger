@@ -16,6 +16,9 @@ import com.leoho.buyledger.shared.data.checksum.lines
 import com.leoho.buyledger.shared.data.checksum.readDataset
 import com.leoho.buyledger.shared.data.fileDriverFactory
 import com.leoho.buyledger.shared.data.fileExists
+import com.leoho.buyledger.shared.data.makeCampaignRepository
+import com.leoho.buyledger.shared.data.makeLookupRepository
+import com.leoho.buyledger.shared.data.makeOrderRepository
 import com.leoho.buyledger.shared.data.photo.PhotoInput
 import com.leoho.buyledger.shared.data.readFile
 import com.leoho.buyledger.shared.data.sha256
@@ -120,13 +123,13 @@ internal object RepositoryScenariosParity :
 private class RepositoryScenarioRunner(handle: DatabaseHandle, private val location: LedgerStorageLocation) {
 
     /** 訂單的讀寫 */
-    private val orders = OrderRepository(handle)
+    private val orders = makeOrderRepository(handle)
 
     /** 開團與提醒的讀寫 */
-    private val campaigns = CampaignRepository(handle)
+    private val campaigns = makeCampaignRepository(handle)
 
     /** 主檔的讀寫，名稱排序使用 `parityNameCollator()` */
-    private val lookups = LookupRepository(handle, parityNameCollator())
+    private val lookups = makeLookupRepository(handle, parityNameCollator())
 
     /** 已暫存的照片數，用來組成不重複的暫存檔名 */
     private var stagedPhotoCount = 0

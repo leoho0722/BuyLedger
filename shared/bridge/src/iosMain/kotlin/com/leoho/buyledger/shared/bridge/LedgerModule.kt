@@ -19,9 +19,9 @@ import org.koin.dsl.module
  * @return 註冊 [OrderLedger]、[CampaignLedger]、[LookupLedger] 與 [LedgerInspector] 單例的模組
  */
 internal fun ledgerModule(): Module = module {
-    single<OrderLedger> { makeOrderLedger(handle = get(), location = get()) }
-    single<CampaignLedger> { makeCampaignLedger(handle = get()) }
-    single<LookupLedger> { makeLookupLedger(handle = get(), nameCollator = get()) }
+    single<OrderLedger> { makeOrderLedger(repository = get(), location = get()) }
+    single<CampaignLedger> { makeCampaignLedger(repository = get()) }
+    single<LookupLedger> { makeLookupLedger(repository = get()) }
     single<CurrencyLedger> { makeCurrencyLedger(handle = get()) }
-    single<LedgerInspector> { makeLedgerInspector(handle = get(), location = get()) }
+    single<LedgerInspector> { makeLedgerInspector(handle = get(), orders = get(), location = get()) }
 }

@@ -1,0 +1,61 @@
+//
+//  SharedWriteRunnerTests.swift
+//  BuyLedgerTests
+//
+//  Created by Leo Ho on 2026/12/25.
+//
+
+import Testing
+
+@testable import BuyLedger
+
+/// `SharedWriteRunner` 的單元測試
+struct SharedWriteRunnerTests {
+
+    /// 驗證呼叫端已經取消時操作照樣做完，並收到真正的結果
+    ///
+    /// - Throws: 操作失敗時丟出錯誤
+    @Test
+    func run_呼叫端已取消_照樣做完並交回結果() async throws {
+        // Given
+        let runner = SharedWriteRunner(onUnreadableResult: {})
+
+        // When
+        let task = Task {
+            withUnsafeCurrentTask { $0?.cancel() }
+            return try await runner.run { () async throws(SharedLedgerError) in
+                Task.isCancelled
+            }
+        }
+        let isCancelledInside = try await task.value
+
+        // Then
+        #expect(!isCancelledInside)
+    }
+
+    /// 驗證已經寫入而讀不懂結果時，返回之前先執行一次確認；確定沒有寫入時不執行
+    ///
+    /// - Parameter failure: 操作丟出的錯誤
+    @Test(
+        arguments: [
+            SharedLedgerError.committedWithUnreadableResult(diagnosticCode: "unreadable"),
+            .interrupted,
+            .failed(diagnosticCode: "saveFailed")
+        ]
+    )
+    func run_操作失敗_只有結果不明時先確認再返回(failure: SharedLedgerError) async {
+        // Given
+        let log = EventLog()
+        let runner = SharedWriteRunner(onUnreadableResult: { log.append("確認") })
+
+        // When
+        let error = await #expect(throws: SharedLedgerError.self) {
+            try await runner.run { () async throws(SharedLedgerError) in throw failure }
+        }
+        log.append("返回")
+
+        // Then
+        #expect(error == failure)
+        #expect(log.events == (failure.isOutcomeUnknown ? ["確認", "返回"] : ["返回"]))
+    }
+}

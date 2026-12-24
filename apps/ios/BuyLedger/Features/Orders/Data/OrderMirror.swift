@@ -5,9 +5,10 @@
 //  Created by Leo Ho on 2026/12/24.
 //
 
+import BuyLedgerShared
 import Foundation
 
-/// 讓訂單的寫入先後在 SwiftData 與共用資料庫執行
+/// 依主要來源讀寫訂單，並可以比較兩個資料庫的讀取結果
 struct OrderMirror: Sendable {
 
     // MARK: - Properties
@@ -24,14 +25,20 @@ extension OrderMirror {
     ///
     /// - Parameters:
     ///   - database: SwiftData 的資料庫
-    ///   - mirroring: 決定先後順序並在第二個資料庫重做的方式
+    ///   - environment: 共用模組的物件
+    ///   - mirroring: 決定主要來源與要求比對的方式
     ///   - makeUUID: 產生照片暫存檔的檔名
     init(
         database: any BuyLedgerDatabaseProtocol,
+        environment: KotlinReference<SharedEnvironment>,
         mirroring: LedgerMirroring,
         makeUUID: @escaping @Sendable () -> UUID
     ) {
-        let adapter = SharedOrderAdapter(environment: mirroring.environment, makeUUID: makeUUID)
+        let adapter = SharedOrderAdapter(
+            environment: environment,
+            makeUUID: makeUUID,
+            onUnreadableResult: mirroring.confirmUnreadableWrite
+        )
         pair = MirroredPair(
             legacy: .swiftData(database: database),
             shared: adapter.service,
@@ -44,7 +51,7 @@ extension OrderMirror {
 
 extension OrderMirror {
 
-    /// 讀取只用主要來源，寫入在兩邊各做一次的訂單 Service
+    /// 讀寫都用主要來源的訂單 Service
     var service: OrderService {
         OrderService(
             fetchOrders: { () throws(PersistenceError) in
@@ -53,17 +60,17 @@ extension OrderMirror {
                 }
             },
             createOrder: { order throws(OrderError) in
-                try await pair.write("createOrder") { service throws(OrderError) in
+                try await pair.write { service throws(OrderError) in
                     try await service.createOrder(order)
                 }
             },
             saveOrder: { order throws(PersistenceError) in
-                try await pair.write("saveOrder") { service throws(PersistenceError) in
+                try await pair.write { service throws(PersistenceError) in
                     try await service.saveOrder(order)
                 }
             },
             saveOrders: { orders throws(PersistenceError) in
-                try await pair.write("saveOrders") { service throws(PersistenceError) in
+                try await pair.write { service throws(PersistenceError) in
                     try await service.saveOrders(orders)
                 }
             },
@@ -81,18 +88,17 @@ extension OrderMirror {
                 }
             },
             saveOrderPersistingPhotos: { order throws(PersistenceError) in
-                try await pair.write("saveOrderPersistingPhotos") {
-                    service throws(PersistenceError) in
+                try await pair.write { service throws(PersistenceError) in
                     try await service.saveOrderPersistingPhotos(order)
                 }
             },
             removeOrder: { id throws(PersistenceError) in
-                try await pair.write("removeOrder") { service throws(PersistenceError) in
+                try await pair.write { service throws(PersistenceError) in
                     try await service.removeOrder(id)
                 }
             },
             mergeOrders: { newOrder, consumedIDs throws(OrderError) in
-                try await pair.write("mergeOrders") { service throws(OrderError) in
+                try await pair.write { service throws(OrderError) in
                     try await service.mergeOrders(newOrder, consumedIDs)
                 }
             }

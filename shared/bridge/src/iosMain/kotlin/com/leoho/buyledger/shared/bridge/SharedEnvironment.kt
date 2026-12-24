@@ -4,6 +4,7 @@ import com.leoho.buyledger.shared.data.CampaignLedger
 import com.leoho.buyledger.shared.data.CurrencyLedger
 import com.leoho.buyledger.shared.data.DatabaseHandle
 import com.leoho.buyledger.shared.data.LedgerInspector
+import com.leoho.buyledger.shared.data.LedgerWriter
 import com.leoho.buyledger.shared.data.LookupLedger
 import com.leoho.buyledger.shared.data.OrderLedger
 import com.leoho.buyledger.shared.migration.FormulaReconciliation
@@ -50,6 +51,13 @@ public class SharedEnvironment internal constructor(private val koin: Koin) {
      * @return 每次呼叫都是新的 [LegacyImportSession]；一個實例只匯入一次
      */
     public fun makeLegacyImportSession(): LegacyImportSession = koin.get()
+
+    /**
+     * 帳本寫入的唯一入口，用來接上寫回掛勾與執行排他的工作
+     *
+     * @return 這個環境唯一的 [LedgerWriter]
+     */
+    public fun ledgerWriter(): LedgerWriter = koin.get()
 
     /**
      * 讀寫訂單

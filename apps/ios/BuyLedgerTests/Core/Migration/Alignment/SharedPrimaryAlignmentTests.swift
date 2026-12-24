@@ -352,6 +352,38 @@ struct SharedPrimaryAlignmentTests {
         try device.remove()
     }
 
+    // spectra-scenario: shadow-dual-write / The catalog order differs after a write
+    /// 驗證共用資料庫讀出的類別順序不同時，寫入本身不記問題，之後的比對記下是目錄的類別不同
+    ///
+    /// - Throws: 建立裝置、讀寫任何一個資料庫或刪除目錄失敗時丟出錯誤
+    @Test
+    func perform_新增類別而目錄的順序不同_只記下讀取的不符() async throws {
+        // Given
+        let device = try await makeSwitchedDevice()
+        let launch = await launchReadingCategoriesReversed(on: device)
+        let lookups = launch.makeLookupService(for: device.makeDatabase())
+        for name in ["服飾", "零食"] {
+            _ = try await lookups.addItem(
+                .category,
+                LookupItemAddition(name: name, flags: .none)
+            )
+        }
+        await launch.operations.coordinator.waitUntilIdle()
+
+        // When
+        _ = await launch.perform(.compareStoresDaily)
+
+        // Then
+        let issues = try await launch.sharedStatus().issues
+        #expect(issues.map(\.code) == ["shadowReadMismatch"])
+        #expect(
+            issues.map(\.detail)
+                == ["fetchCatalog source=succeeded shared=succeeded fields=categories"]
+        )
+        try await launch.terminate()
+        try device.remove()
+    }
+
     /// 驗證資料與讀取的順序都不同時，對齊之後記下讀取的不符，並繼續寫回
     ///
     /// - Throws: 建立裝置、讀寫任何一個資料庫或刪除目錄失敗時丟出錯誤
@@ -424,6 +456,50 @@ struct SharedPrimaryAlignmentTests {
         try await launch.terminate()
         try device.remove()
     }
+
+    // spectra-scenario: shadow-dual-write / A photo changes during the comparison
+    /// 驗證比對途中才換照片與新增訂單時不算不符也不對齊，比對結束後才寫回，兩邊最後相同
+    ///
+    /// - Throws: 建立裝置、讀寫任何一個資料庫或刪除目錄失敗時丟出錯誤
+    @Test
+    func perform_比對途中換照片與新增訂單_不算不符() async throws {
+        // Given
+        let device = try await makeSwitchedDevice()
+        let changeOrders = LockIsolated<(@Sendable () async throws -> Void)?>(nil)
+        let spy = LegacyDatabaseSpy(
+            device.makeDatabase(),
+            // 共用資料庫的快照已經讀完，SwiftData 剛讀完
+            afterRead: {
+                do {
+                    try await changeOrders.value?()
+                } catch {
+                    Issue.record("改不了訂單：\(String(describing: error))")
+                }
+            }
+        )
+        let launch = await device.launchSharedBuildNextDay(database: spy)
+        let orders = launch.makeOrderService(for: device.makeDatabase())
+        changeOrders.setValue { [newPhoto] in
+            try await orders.saveOrderPersistingPhotos(.fixture(id: "A0001", photos: [newPhoto]))
+            try await orders.saveOrder(.fixture(id: "A0002"))
+        }
+
+        // When
+        let mode = await launch.perform(.compareStoresDaily)
+        await launch.operations.coordinator.waitUntilIdle()
+
+        // Then
+        let shadow = try await launch.sharedStatus().shadow
+        #expect(mode == .sharedPrimary)
+        #expect(shadow.lastCheckOutcome == .matched)
+        #expect(shadow.mismatchCount == 0)
+        #expect(try device.alignmentBackupNames() == [])
+        #expect(try device.legacyPhotos() == ["A0001": [newPhoto], "A0002": []])
+        #expect(try await launch.sharedChecksum() == device.legacyChecksum())
+        #expect(launch.operations.coordinator.suspicion == nil)
+        try await launch.terminate()
+        try device.remove()
+    }
 }
 
 // MARK: - Private Method
@@ -478,8 +554,41 @@ private extension SharedPrimaryAlignmentTests {
                 shared: reversedOrders,
                 mirroring: LedgerMirroring(
                     coordinator: operations.coordinator,
-                    environment: environment,
-                    recordWrite: { _, _ in },
+                    requestComparison: {},
+                    requestPhotoRepair: { _ in }
+                )
+            )
+        )
+        return await MigrationTestLaunch(operations.replacing(readProbes: mirror.readProbes))
+    }
+
+    /// 隔天啟動以共用資料庫為主的版本，比對時從共用資料庫讀出的類別順序相反
+    ///
+    /// - Parameter device: 已經切換的裝置
+    /// - Returns: 準備完成的啟動
+    func launchReadingCategoriesReversed(
+        on device: MigrationTestDevice
+    ) async -> MigrationTestLaunch {
+        let operations = device.makeAssembly(
+            at: MigrationTestDevice.landingTime,
+            buildPrimaryStore: .shared
+        )
+        .makeOperations()
+        let sharedLookups = SharedLookupAdapter(environment: operations.ledger.environment).service
+        var reversedLookups = sharedLookups
+        reversedLookups.fetchCatalog = {
+            let read = await sharedLookups.fetchCatalog()
+            var catalog = read.catalog
+            catalog.categories.reverse()
+            return LookupCatalogReadResult(catalog: catalog, failedKinds: read.failedKinds)
+        }
+        let mirror = LookupMirror(
+            pair: MirroredPair(
+                legacy: .swiftData(database: device.makeDatabase()),
+                shared: reversedLookups,
+                mirroring: LedgerMirroring(
+                    coordinator: operations.coordinator,
+                    requestComparison: {},
                     requestPhotoRepair: { _ in }
                 )
             )

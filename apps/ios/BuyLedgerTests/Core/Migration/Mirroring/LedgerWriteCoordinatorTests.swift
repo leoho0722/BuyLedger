@@ -5,6 +5,9 @@
 //  Created by Leo Ho on 2026/12/24.
 //
 
+import BuyLedgerShared
+import BuyLedgerSharedData
+import ComposableArchitecture
 import Foundation
 import Testing
 
@@ -21,6 +24,9 @@ final class LedgerWriteCoordinatorTests: Sendable {
     /// 寫入協調者使用的序號檔
     private let stateStore: MigrationStateStore
 
+    /// 共用模組的寫入器，資料庫沒有開啟
+    private let writer: KotlinReference<SharedData.LedgerWriter>
+
     /// 依發生的順序記下兩邊的寫入
     private let log = EventLog()
 
@@ -30,12 +36,16 @@ final class LedgerWriteCoordinatorTests: Sendable {
     ///
     /// - Throws: 暫存目錄建立或寫檔失敗時丟出錯誤
     init() throws {
-        directory = try MigrationStateStoreTestSupport.makeDirectory()
+        let ledgerDirectory = try TemporaryLedgerDirectory()
+        directory = ledgerDirectory.locations.rootDirectory
         let content = #"{"writeIntentSequence": 5, "secondaryAppliedSequence": 5}"#
         try Data(content.utf8).write(
             to: MigrationStateStoreTestSupport.sequenceFileURL(in: directory)
         )
         stateStore = MigrationStateStoreTestSupport.makeStore(in: directory)
+        writer = KotlinReference(
+            SharedLedgerTestSupport.makeEnvironment(in: ledgerDirectory).ledgerWriter()
+        )
     }
 
     deinit {
@@ -44,12 +54,11 @@ final class LedgerWriteCoordinatorTests: Sendable {
 
     // MARK: - 寫入的順序
 
-    // spectra-scenario: shadow-dual-write / Two concurrent writes
     /// 驗證同時開始的寫入不交錯，重做的順序等於主要來源完成的順序
     @Test
     func write_同時開始多筆_主要來源不交錯且重做的順序相同() async {
         // Given
-        let coordinator = LedgerWriteCoordinator(stateStore: stateStore)
+        let coordinator = makeCoordinator()
         _ = await coordinator.startIfTrusted()
 
         // When
@@ -75,63 +84,30 @@ final class LedgerWriteCoordinatorTests: Sendable {
         #expect(stateStore.sequences == MigrationSequences(writeIntent: 25, secondaryApplied: 25))
     }
 
-    // spectra-scenario: shadow-dual-write / Saving an order during the shadow period
-    /// 驗證主要來源寫完就返回，不等重做
+    /// 驗證寫入結束就返回，不等重做
     @Test
-    func write_重做還沒結束_已經返回主要來源的結果() async {
+    func finishWrite_重做還沒結束_已經返回() async {
         // Given
-        let coordinator = LedgerWriteCoordinator(stateStore: stateStore)
+        let coordinator = makeCoordinator()
         _ = await coordinator.startIfTrusted()
         let hasReturned = Signal()
 
         // When
-        let value = await coordinator.write(
-            primary: { 42 },
-            secondary: { [log] value in
-                await hasReturned.wait()
-                log.append("重做\(value)")
-                return .same
-            },
-            onUnknownOutcome: {}
-        )
+        await write("1", through: coordinator, repeating: { await hasReturned.wait() })
         let eventsAtReturn = log.events
         hasReturned.send()
         await coordinator.waitUntilIdle()
 
         // Then
-        #expect(value == 42)
-        #expect(eventsAtReturn == [])
-        #expect(log.events == ["重做42"])
-    }
-
-    /// 驗證呼叫端被取消時，兩邊的寫入照樣做完
-    @Test
-    func write_呼叫端已取消_兩邊照樣寫完() async {
-        // Given
-        let coordinator = LedgerWriteCoordinator(stateStore: stateStore)
-        _ = await coordinator.startIfTrusted()
-        let isCancelled = Signal()
-        let caller = Task { [self] in
-            await isCancelled.wait()
-            await write("1", through: coordinator)
-        }
-
-        // When
-        caller.cancel()
-        isCancelled.send()
-        await caller.value
-        await coordinator.waitUntilIdle()
-
-        // Then
+        #expect(eventsAtReturn == ["開始1", "完成1"])
         #expect(log.events == ["開始1", "完成1", "重做1"])
     }
 
-    // spectra-scenario: shadow-dual-write / The shared repository does not return
     /// 驗證重做永遠不返回時，之後的存檔與取快照的讀取都照常完成
     @Test
     func write_重做永遠不返回_之後的存檔與快照的讀取仍完成() async {
         // Given
-        let coordinator = LedgerWriteCoordinator(stateStore: stateStore)
+        let coordinator = makeCoordinator()
         _ = await coordinator.startIfTrusted()
         let neverSent = Signal()
         await write("1", through: coordinator, repeating: { await neverSent.wait() })
@@ -159,12 +135,11 @@ final class LedgerWriteCoordinatorTests: Sendable {
 
     // MARK: - 寫入的許可
 
-    // spectra-scenario: shadow-dual-write / Before the import completes
     /// 驗證還沒開始重做時只寫主要來源，並留下兩邊可能不同的紀錄
     @Test
     func write_只寫主要來源_不重做並記錄缺口() async {
         // Given
-        let coordinator = LedgerWriteCoordinator(stateStore: stateStore)
+        let coordinator = makeCoordinator()
 
         // When
         await write("1", through: coordinator)
@@ -178,113 +153,53 @@ final class LedgerWriteCoordinatorTests: Sendable {
 
     /// 驗證開始寫主要來源時序號已經存檔，寫完就終止也看得出有寫入沒有重做
     @Test
-    func write_開始寫主要來源時_序號已經存檔() async {
+    func beginWrite_寫入之前_序號已經存檔() async {
         // Given
-        let coordinator = LedgerWriteCoordinator(stateStore: stateStore)
+        let coordinator = makeCoordinator()
         _ = await coordinator.startIfTrusted()
+        let sequences = LockIsolated<MigrationSequences?>(nil)
 
         // When
-        let sequences = await coordinator.write(
-            primary: { [directory] in
-                MigrationStateStoreTestSupport.makeStore(in: directory).sequences
-            },
-            secondary: { _ in .same },
-            onUnknownOutcome: {}
-        )
+        await write("1", through: coordinator, writing: { [directory] in
+            sequences.setValue(MigrationStateStoreTestSupport.makeStore(in: directory).sequences)
+        })
         await coordinator.waitUntilIdle()
 
         // Then
-        #expect(sequences == MigrationSequences(writeIntent: 6, secondaryApplied: 5))
+        #expect(sequences.value == MigrationSequences(writeIntent: 6, secondaryApplied: 5))
     }
 
-    // spectra-scenario: shadow-dual-write / The SwiftData write fails
-    // spectra-scenario: shadow-dual-write / The SwiftData write fails before a termination
-    /// 驗證主要來源失敗時交回原本的錯誤、不重做，也不留下疑點
+    /// 驗證主要來源沒有寫入時不重做，也不留下疑點
     ///
     /// - Parameter startsMirroring: 是否已經開始重做
     @Test(arguments: [true, false])
-    func write_主要來源失敗_不重做且沒有疑點(startsMirroring: Bool) async {
+    func finishWrite_沒有寫入_不留下疑點(startsMirroring: Bool) async {
         // Given
-        let coordinator = LedgerWriteCoordinator(stateStore: stateStore)
+        let coordinator = makeCoordinator()
         if startsMirroring {
             _ = await coordinator.startIfTrusted()
         }
 
         // When
-        let error = await #expect(throws: PrimaryFailure.self) {
-            try await coordinator.write(
-                primary: { () async throws(PrimaryFailure) -> Void in
-                    throw PrimaryFailure(code: 7)
-                },
-                secondary: { [log] _ in
-                    log.append("重做")
-                    return .same
-                },
-                onUnknownOutcome: {}
-            )
-        }
+        await finishWithoutChange(through: coordinator)
         await coordinator.waitUntilIdle()
 
         // Then
-        #expect(error == PrimaryFailure(code: 7))
-        #expect(log.events == [])
         #expect(coordinator.suspicion == nil)
         #expect(stateStore.sequences == MigrationSequences(writeIntent: 6, secondaryApplied: 6))
     }
 
-    /// 驗證主要來源失敗又不能確定有沒有寫入時，不重做、留下缺口並通知呼叫端
-    ///
-    /// - Parameter startsMirroring: 是否已經開始重做
-    @Test(arguments: [true, false])
-    func write_主要來源的結果不明_留下缺口並通知(startsMirroring: Bool) async {
-        // Given
-        let coordinator = LedgerWriteCoordinator(stateStore: stateStore)
-        if startsMirroring {
-            _ = await coordinator.startIfTrusted()
-        }
-
-        // When
-        await #expect(throws: SharedLedgerError.interrupted) {
-            try await coordinator.write(
-                primary: { () async throws(SharedLedgerError) -> Void in
-                    throw .interrupted
-                },
-                secondary: { [log] _ in
-                    log.append("重做")
-                    return .same
-                },
-                onUnknownOutcome: { [log] in
-                    log.append("不明")
-                }
-            )
-        }
-        await coordinator.waitUntilIdle()
-
-        // Then
-        #expect(log.events == ["不明"])
-        #expect(coordinator.suspicion == .lostWrites)
-        #expect(stateStore.sequences == MigrationSequences(writeIntent: 6, secondaryApplied: 5))
-    }
-
-    /// 驗證主要來源失敗的一筆不會讓還沒重做的前一筆先被算成處理完
+    /// 驗證沒有寫入的一筆不會讓還沒重做的前一筆先被算成處理完
     @Test
-    func write_前一筆還沒重做時失敗_已套用的序號不前進() async {
+    func finishWrite_前一筆還沒重做而這筆沒有寫入_已套用的序號不前進() async {
         // Given
-        let coordinator = LedgerWriteCoordinator(stateStore: stateStore)
+        let coordinator = makeCoordinator()
         _ = await coordinator.startIfTrusted()
         let mayRepeat = Signal()
         await write("1", through: coordinator, repeating: { await mayRepeat.wait() })
 
         // When
-        await #expect(throws: PrimaryFailure.self) {
-            try await coordinator.write(
-                primary: { () async throws(PrimaryFailure) -> Void in
-                    throw PrimaryFailure(code: 7)
-                },
-                secondary: { _ in .same },
-                onUnknownOutcome: {}
-            )
-        }
+        await finishWithoutChange(through: coordinator)
         let sequencesBeforeRepeat = stateStore.sequences
         mayRepeat.send()
         await coordinator.waitUntilIdle()
@@ -294,12 +209,99 @@ final class LedgerWriteCoordinatorTests: Sendable {
         #expect(stateStore.sequences == MigrationSequences(writeIntent: 7, secondaryApplied: 7))
     }
 
+    // MARK: - 只寫 SwiftData
+
+    /// 驗證只寫 SwiftData 時交回它的結果，序號在寫入之前存檔，並留下兩邊不同的紀錄
+    ///
+    /// - Parameter startsMirroring: 是否已經開始重做
+    /// - Throws: 寫入失敗時丟出錯誤
+    @Test(arguments: [true, false])
+    func writeLegacyOnly_寫入成功_交回結果並留下缺口(startsMirroring: Bool) async throws {
+        // Given
+        let coordinator = makeCoordinator()
+        if startsMirroring {
+            _ = await coordinator.startIfTrusted()
+        }
+
+        // When
+        let sequences = try await coordinator.writeLegacyOnly {
+            [directory] () async throws(SharedLedgerError) in
+            MigrationStateStoreTestSupport.makeStore(in: directory).sequences
+        }
+        await coordinator.waitUntilIdle()
+
+        // Then
+        #expect(sequences == MigrationSequences(writeIntent: 6, secondaryApplied: 5))
+        #expect(coordinator.suspicion == .lostWrites)
+        #expect(stateStore.sequences == MigrationSequences(writeIntent: 6, secondaryApplied: 5))
+    }
+
+    /// 驗證只寫 SwiftData 而失敗時交回原本的錯誤，確定沒有寫入才不留下疑點
+    ///
+    /// - Parameters:
+    ///   - failure: 寫入的錯誤
+    ///   - suspicion: 預期的疑點
+    @Test(
+        arguments: [
+            (.failed(diagnosticCode: "saveFailed"), nil),
+            (.interrupted, .lostWrites),
+        ] as [(SharedLedgerError, MirrorSequenceTracker.Suspicion?)]
+    )
+    func writeLegacyOnly_寫入失敗_確定沒有寫入才不留下疑點(
+        failure: SharedLedgerError,
+        suspicion: MirrorSequenceTracker.Suspicion?
+    ) async {
+        // Given
+        let coordinator = makeCoordinator()
+        _ = await coordinator.startIfTrusted()
+
+        // When
+        let error = await #expect(throws: SharedLedgerError.self) {
+            try await coordinator.writeLegacyOnly { () async throws(SharedLedgerError) -> Void in
+                throw failure
+            }
+        }
+        await coordinator.waitUntilIdle()
+
+        // Then
+        #expect(error == failure)
+        #expect(coordinator.suspicion == suspicion)
+    }
+
+    /// 驗證呼叫端已經被取消時照樣寫完，並收到真正的結果
+    ///
+    /// - Throws: 寫入失敗時丟出錯誤
+    @Test
+    func writeLegacyOnly_呼叫端已取消_照樣寫完() async throws {
+        // Given
+        let coordinator = makeCoordinator()
+        let isCancelled = Signal()
+        let caller = Task {
+            await isCancelled.wait()
+            return try await coordinator.writeLegacyOnly {
+                () async throws(SharedLedgerError) in
+                Task.isCancelled
+            }
+        }
+
+        // When
+        caller.cancel()
+        isCancelled.send()
+        let hasInheritedCancellation = try await caller.value
+
+        // Then
+        #expect(!hasInheritedCancellation)
+        #expect(coordinator.suspicion == .lostWrites)
+    }
+
+    // MARK: - 許可的改變
+
     /// 驗證有疑點時不直接開始重做
     @Test
     func startIfTrusted_上次有寫入沒有重做_不開始() async throws {
         // Given
         try stateStore.recordWriteIntent(6)
-        let coordinator = LedgerWriteCoordinator(stateStore: stateStore)
+        let coordinator = makeCoordinator()
 
         // When
         let hasStarted = await coordinator.startIfTrusted()
@@ -314,7 +316,7 @@ final class LedgerWriteCoordinatorTests: Sendable {
     @Test
     func markUnverified_兩邊原本相同_留下疑點直到比對() async {
         // Given
-        let coordinator = LedgerWriteCoordinator(stateStore: stateStore)
+        let coordinator = makeCoordinator()
         _ = await coordinator.startIfTrusted()
 
         // When
@@ -333,7 +335,7 @@ final class LedgerWriteCoordinatorTests: Sendable {
     @Test
     func use_共用資料庫_改變主要來源() async {
         // Given
-        let coordinator = LedgerWriteCoordinator(stateStore: stateStore)
+        let coordinator = makeCoordinator()
         let initialStore = coordinator.primaryStore
 
         // When
@@ -375,11 +377,11 @@ final class LedgerWriteCoordinatorTests: Sendable {
         sequences: MigrationSequences
     ) async {
         // Given
-        let coordinator = LedgerWriteCoordinator(stateStore: stateStore)
+        let coordinator = makeCoordinator()
         _ = await coordinator.startIfTrusted()
 
         // When
-        await coordinator.write(primary: {}, secondary: { _ in outcome }, onUnknownOutcome: {})
+        await writer.recordWrite(through: coordinator, replaying: outcome)
         await coordinator.waitUntilIdle()
 
         // Then
@@ -389,12 +391,11 @@ final class LedgerWriteCoordinatorTests: Sendable {
 
     // MARK: - 取快照
 
-    // spectra-scenario: shadow-dual-write / A write that is still running when the import starts
     /// 驗證寫入還沒完成時要求快照，會等它完成才讀，並把它算在快照內
     @Test
     func takeSnapshot_有寫入還沒完成_等它完成才讀取() async {
         // Given
-        let coordinator = LedgerWriteCoordinator(stateStore: stateStore)
+        let coordinator = makeCoordinator()
         let writeStarted = Signal()
         let writeMayFinish = Signal()
         let runningWrite = Task { [self] in
@@ -420,12 +421,11 @@ final class LedgerWriteCoordinatorTests: Sendable {
         #expect(result.suspicion == .lostWrites)
     }
 
-    // spectra-scenario: shadow-dual-write / A write after the import snapshot
     /// 驗證取快照之後的寫入留到恢復才依序重做，結清後沒有疑點
     @Test
     func resume_取快照後有寫入_恢復後才依序重做() async {
         // Given
-        let coordinator = LedgerWriteCoordinator(stateStore: stateStore)
+        let coordinator = makeCoordinator()
         await write("1", through: coordinator)
         let snapshot = await coordinator.takeSnapshot {}
         await write("2", through: coordinator)
@@ -451,7 +451,7 @@ final class LedgerWriteCoordinatorTests: Sendable {
     @Test
     func takeSnapshot_還沒恢復時再取一次_先重做留在佇列的寫入() async {
         // Given
-        let coordinator = LedgerWriteCoordinator(stateStore: stateStore)
+        let coordinator = makeCoordinator()
         _ = await coordinator.startIfTrusted()
         _ = await coordinator.takeSnapshot {}
         await write("1", through: coordinator)
@@ -473,7 +473,7 @@ final class LedgerWriteCoordinatorTests: Sendable {
     @Test
     func takeSnapshot_反覆恢復再取快照_每次之後的寫入都留在佇列() async {
         // Given
-        let coordinator = LedgerWriteCoordinator(stateStore: stateStore)
+        let coordinator = makeCoordinator()
         _ = await coordinator.startIfTrusted()
         var repeatedCounts: [Int] = []
 
@@ -495,20 +495,21 @@ final class LedgerWriteCoordinatorTests: Sendable {
     @Test
     func takeSnapshot_讀取失敗_許可不變() async {
         // Given
-        let coordinator = LedgerWriteCoordinator(stateStore: stateStore)
+        let coordinator = makeCoordinator()
         _ = await coordinator.startIfTrusted()
 
         // When
-        let error = await #expect(throws: PrimaryFailure.self) {
-            try await coordinator.takeSnapshot { () async throws(PrimaryFailure) -> Void in
-                throw PrimaryFailure(code: 9)
+        let failure = SharedLedgerError.failed(diagnosticCode: "readFailed")
+        let error = await #expect(throws: SharedLedgerError.self) {
+            try await coordinator.takeSnapshot { () async throws(SharedLedgerError) -> Void in
+                throw failure
             }
         }
         await write("1", through: coordinator)
         await coordinator.waitUntilIdle()
 
         // Then
-        #expect(error == PrimaryFailure(code: 9))
+        #expect(error == failure)
         #expect(coordinator.permission == .shadow)
         #expect(log.events == ["開始1", "完成1", "重做1"])
     }
@@ -517,21 +518,18 @@ final class LedgerWriteCoordinatorTests: Sendable {
     @Test
     func resume_快照之後才出現不同_疑點保留() async {
         // Given
-        let coordinator = LedgerWriteCoordinator(stateStore: stateStore)
+        let coordinator = makeCoordinator()
         _ = await coordinator.startIfTrusted()
         let firstSnapshot = await coordinator.takeSnapshot {}
-        await coordinator.write(
-            primary: {},
-            secondary: { _ in
-                .different(
-                    ReturnedContentDifference(
-                        legacyCode: "succeeded",
-                        sharedCode: "saveFailed",
-                        fieldNames: []
-                    )
+        await writer.recordWrite(
+            through: coordinator,
+            replaying: .different(
+                ReturnedContentDifference(
+                    legacyCode: "saveFailed",
+                    sharedCode: "succeeded",
+                    fieldNames: []
                 )
-            },
-            onUnknownOutcome: {}
+            )
         )
         _ = await coordinator.takeSnapshot {}
 
@@ -556,7 +554,7 @@ final class LedgerWriteCoordinatorTests: Sendable {
     @Test
     func stop_佇列還有寫入_丟棄並記錄缺口() async {
         // Given
-        let coordinator = LedgerWriteCoordinator(stateStore: stateStore)
+        let coordinator = makeCoordinator()
         _ = await coordinator.startIfTrusted()
         _ = await coordinator.takeSnapshot {}
         await write("1", through: coordinator)
@@ -579,7 +577,7 @@ final class LedgerWriteCoordinatorTests: Sendable {
     @Test
     func stop_重做中的寫入還沒結束_等它結束才返回() async {
         // Given
-        let coordinator = LedgerWriteCoordinator(stateStore: stateStore)
+        let coordinator = makeCoordinator()
         _ = await coordinator.startIfTrusted()
         let repeatStarted = Signal()
         let repeatMayFinish = Signal()
@@ -609,56 +607,144 @@ final class LedgerWriteCoordinatorTests: Sendable {
 
     // MARK: - 終止之後
 
-    // spectra-scenario: shadow-dual-write / The app is terminated before a shared write
     /// 驗證還沒重做就終止時，下次建立會看出有寫入沒有重做
     @Test
     func init_上次還沒重做就終止_視為有寫入沒有重做() async {
         // Given
-        let coordinator = LedgerWriteCoordinator(stateStore: stateStore)
+        let coordinator = makeCoordinator()
         _ = await coordinator.startIfTrusted()
         _ = await coordinator.takeSnapshot {}
         await write("1", through: coordinator)
 
         // When
         let relaunched = LedgerWriteCoordinator(
-            stateStore: MigrationStateStoreTestSupport.makeStore(in: directory)
+            stateStore: MigrationStateStoreTestSupport.makeStore(in: directory),
+            writer: writer
         )
 
         // Then
         #expect(relaunched.suspicion == .lostWrites)
     }
 
-    // spectra-scenario: shadow-dual-write / A lost write is followed by an applied write
     /// 驗證遺失一筆之後，後面的寫入套用成功也不會蓋掉遺失的紀錄
     @Test
     func resume_遺失一筆後又套用一筆_再次啟動仍看得出遺失() async throws {
         // Given
         try stateStore.recordWriteIntent(6)
-        let coordinator = LedgerWriteCoordinator(stateStore: stateStore)
+        let coordinator = makeCoordinator()
         _ = await coordinator.takeSnapshot {}
         await write("1", through: coordinator)
         _ = await coordinator.takeSnapshot {}
 
         // When
         let relaunched = LedgerWriteCoordinator(
-            stateStore: MigrationStateStoreTestSupport.makeStore(in: directory)
+            stateStore: MigrationStateStoreTestSupport.makeStore(in: directory),
+            writer: writer
         )
 
         // Then
         #expect(log.events == ["開始1", "完成1", "重做1"])
         #expect(relaunched.suspicion == .lostWrites)
     }
+
+    // MARK: - 排他區段內的誤用
+
+    /// 驗證在排他區段內呼叫任何一個控制方法都回報誤用，不會無聲卡住
+    ///
+    /// - Parameter method: 要呼叫的控制方法
+    @Test(.timeLimit(.minutes(1)), arguments: ControlMethod.allCases)
+    func requireOutside_在排他區段內呼叫控制方法_回報誤用(method: ControlMethod) async {
+        // Given
+        let coordinator = makeCoordinator()
+        let misuses = EventLog()
+        let call = LockIsolated<Task<Void, Never>?>(nil)
+
+        // When
+        await writer.performExclusively {
+            // 不在區段內等待：測試的回報不會中止，等下去才會卡住
+            call.setValue(
+                Task {
+                    await LedgerExclusiveWork.$reportMisuse.withValue({ misuses.append($0) }) {
+                        await method.call(on: coordinator)
+                    }
+                }
+            )
+        }
+        await call.value?.value
+
+        // Then
+        #expect(misuses.events.count == 1)
+    }
 }
 
 // MARK: - Nested Types
 
-private extension LedgerWriteCoordinatorTests {
+extension LedgerWriteCoordinatorTests {
 
-    /// 主要來源的失敗
-    struct PrimaryFailure: Error, Equatable {
+    /// 等待寫入器的鎖的控制方法
+    enum ControlMethod: CaseIterable, Sendable {
 
-        /// 用來分辨是不是同一個錯誤
-        let code: Int
+        /// 指定主要來源
+        case use
+
+        /// 記下兩邊可能不同
+        case markUnverified
+
+        /// 只寫 SwiftData
+        case writeLegacyOnly
+
+        /// 開始重做
+        case startIfTrusted
+
+        /// 取快照
+        case takeSnapshot
+
+        /// 恢復重做
+        case resume
+
+        /// 停止重做
+        case stop
+
+        /// 確認兩邊相同
+        case settle
+
+        /// 等到閒置
+        case waitUntilIdle
+
+        /// 呼叫這個方法
+        ///
+        /// - Parameter coordinator: 要呼叫的協調者
+        func call(on coordinator: LedgerWriteCoordinator) async {
+            switch self {
+            case .use:
+                await coordinator.use(.shared)
+
+            case .markUnverified:
+                await coordinator.markUnverified()
+
+            case .writeLegacyOnly:
+                let write: @Sendable () async throws(SharedLedgerError) -> Void = {}
+                try? await coordinator.writeLegacyOnly(write) // 沒有內容，不會失敗
+
+            case .startIfTrusted:
+                _ = await coordinator.startIfTrusted()
+
+            case .takeSnapshot:
+                _ = await coordinator.takeSnapshot {}
+
+            case .resume:
+                await coordinator.resume(settlingThrough: nil)
+
+            case .stop:
+                await coordinator.stop()
+
+            case .settle:
+                await coordinator.settle()
+
+            case .waitUntilIdle:
+                await coordinator.waitUntilIdle()
+            }
+        }
     }
 }
 
@@ -666,7 +752,14 @@ private extension LedgerWriteCoordinatorTests {
 
 private extension LedgerWriteCoordinatorTests {
 
-    /// 經過協調者寫入一筆，兩邊各記下開始、完成與重做
+    /// 建立從序號檔的內容開始的協調者
+    ///
+    /// - Returns: 還沒開始重做的協調者
+    func makeCoordinator() -> LedgerWriteCoordinator {
+        LedgerWriteCoordinator(stateStore: stateStore, writer: writer)
+    }
+
+    /// 代替寫入器的掛勾寫入一筆，兩邊各記下開始、完成與重做
     ///
     /// - Parameters:
     ///   - name: 這一筆的名稱
@@ -679,18 +772,25 @@ private extension LedgerWriteCoordinatorTests {
         writing primary: @escaping @Sendable () async -> Void = {},
         repeating secondary: @escaping @Sendable () async -> Void = {}
     ) async {
-        await coordinator.write(
-            primary: { [log] in
-                log.append("開始\(name)")
-                await primary()
-                log.append("完成\(name)")
-            },
-            secondary: { [log] _ in
+        await writer.performExclusively { [log] in
+            let sequence = coordinator.beginWrite()
+            log.append("開始\(name)")
+            await primary()
+            log.append("完成\(name)")
+            coordinator.finishWrite(sequence) {
                 await secondary()
                 log.append("重做\(name)")
                 return .same
-            },
-            onUnknownOutcome: {}
-        )
+            }
+        }
+    }
+
+    /// 代替寫入器的掛勾結束一筆沒有改變資料的寫入
+    ///
+    /// - Parameter coordinator: 要經過的協調者
+    func finishWithoutChange(through coordinator: LedgerWriteCoordinator) async {
+        await writer.performExclusively {
+            coordinator.finishWrite(coordinator.beginWrite(), replay: nil)
+        }
     }
 }

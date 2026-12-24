@@ -4,6 +4,7 @@ import com.leoho.buyledger.shared.coremodel.Campaign
 import com.leoho.buyledger.shared.coremodel.CampaignReminderLink
 import com.leoho.buyledger.shared.data.records.CampaignRecords
 import com.leoho.buyledger.shared.data.records.OrderRecords
+import com.leoho.buyledger.shared.data.schema.LedgerDatabase
 import com.leoho.buyledger.shared.domain.LookupItemRename
 import com.leoho.buyledger.shared.domain.removingCampaign
 import com.leoho.buyledger.shared.domain.renamingCampaign
@@ -12,8 +13,12 @@ import com.leoho.buyledger.shared.domain.renamingCampaign
  * 開團與行事曆提醒的讀寫；每個函式對應 iOS `CampaignService` 的同名操作，寫入各是一個交易
  *
  * @property handle 共用資料庫連線的擁有者
+ * @property writer 帳本寫入的唯一入口
  */
-public class CampaignRepository(private val handle: DatabaseHandle) {
+public class CampaignRepository(
+    private val handle: DatabaseHandle,
+    private val writer: LedgerWriter,
+) {
 
     /**
      * 讀取全部開團
@@ -30,7 +35,10 @@ public class CampaignRepository(private val handle: DatabaseHandle) {
      * @return 寫入的結果
      */
     public suspend fun saveCampaign(campaign: Campaign): PersistenceResult<Unit> =
-        handle.write { CampaignRecords(it).save(campaign) }
+        write { database ->
+            CampaignRecords(database).save(campaign)
+            LedgerCommit.written(Unit, CampaignWriteBackOperation.Save(campaign.toRawCampaign()))
+        }
 
     /**
      * 刪除開團與它的提醒，並從訂單移除開團名稱 [name]
@@ -42,7 +50,7 @@ public class CampaignRepository(private val handle: DatabaseHandle) {
      * @return 要從行事曆刪除的事件識別碼，有多筆提醒時取最早寫入的那一筆；沒有提醒時為 `null`
      */
     public suspend fun removeCampaign(campaignId: String, name: String): PersistenceResult<String?> =
-        handle.write { database ->
+        write { database ->
             val records = CampaignRecords(database)
             val orders = OrderRecords(database)
             records.delete(campaignId)
@@ -50,7 +58,10 @@ public class CampaignRepository(private val handle: DatabaseHandle) {
 
             val eventIdentifier = records.fetchEventIdentifiers(campaignId).firstOrNull()
             records.deleteReminderLinks(campaignId)
-            eventIdentifier
+            LedgerCommit.written(
+                eventIdentifier,
+                CampaignWriteBackOperation.Remove(campaignId, name, eventIdentifier),
+            )
         }
 
     /**
@@ -63,12 +74,13 @@ public class CampaignRepository(private val handle: DatabaseHandle) {
      * @return 寫入的結果
      */
     public suspend fun renameCampaign(campaign: Campaign, previousName: String): PersistenceResult<Unit> =
-        handle.write { database ->
+        write { database ->
             CampaignRecords(database).save(campaign)
             LookupItemRename(previousName, campaign.name).normalizedNewName?.let { newName ->
                 val orders = OrderRecords(database)
                 orders.rewrite(orders.idsInCampaign(previousName)) { it.renamingCampaign(previousName, newName) }
             }
+            LedgerCommit.written(Unit, CampaignWriteBackOperation.Rename(campaign.toRawCampaign(), previousName))
         }
 
     /**
@@ -86,7 +98,10 @@ public class CampaignRepository(private val handle: DatabaseHandle) {
      * @return 寫入的結果
      */
     public suspend fun saveReminderLink(link: CampaignReminderLink): PersistenceResult<Unit> =
-        handle.write { CampaignRecords(it).save(link) }
+        write { database ->
+            CampaignRecords(database).save(link)
+            LedgerCommit.written(Unit, CampaignWriteBackOperation.SaveReminderLink(link.toRawReminderLink()))
+        }
 
     /**
      * 刪除開團的全部提醒；沒有提醒時不變更資料
@@ -95,5 +110,18 @@ public class CampaignRepository(private val handle: DatabaseHandle) {
      * @return 寫入的結果
      */
     public suspend fun removeReminderLink(campaignId: String): PersistenceResult<Unit> =
-        handle.write { CampaignRecords(it).deleteReminderLinks(campaignId) }
+        write { database ->
+            CampaignRecords(database).deleteReminderLinks(campaignId)
+            LedgerCommit.written(Unit, CampaignWriteBackOperation.RemoveReminderLink(campaignId))
+        }
+
+    /**
+     * 在一個交易內執行 [block]，並經過寫入器提交
+     *
+     * @param T 回傳值的型別
+     * @param block 在交易內執行的寫入
+     * @return [block] 的回傳值，或失敗原因
+     */
+    private suspend fun <T> write(block: (LedgerDatabase) -> LedgerCommit<T>): PersistenceResult<T> =
+        writer.write { handle.write(block) }
 }

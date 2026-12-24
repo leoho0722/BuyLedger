@@ -23,7 +23,7 @@ struct RollbackUpgradeTests {
 
     // spectra-scenario: primary-store-switch / Rolling back after writing data
     // spectra-scenario: primary-store-switch / Upgrading again after a rollback
-    /// 驗證切換後的寫入遺失一次寫回，換回 2.7.0 時補齊；在 2.7.0 的寫入遺失一次重做，再升級時也補齊
+    /// 驗證切換後的寫入遺失一次寫回，換回 2.7.0 時補齊；換回後的寫入只進到 SwiftData，再升級時也補齊
     ///
     /// - Throws: 建立裝置、讀寫任何一個資料庫或刪除目錄失敗時丟出錯誤
     @Test(.timeLimit(.minutes(1)))
@@ -54,7 +54,6 @@ struct RollbackUpgradeTests {
             .fetchOrders()
         let landedPhotos = try device.legacyPhotos()
         let landedChecksums = try await (device.legacyChecksum(), rolledBack.sharedChecksum())
-        _ = await rolledBack.operations.coordinator.takeSnapshot {}
         try await rolledBack.makeOrderService(for: device.makeDatabase())
             .createOrder(.fixture(id: "B0001"))
         try await rolledBack.terminate()

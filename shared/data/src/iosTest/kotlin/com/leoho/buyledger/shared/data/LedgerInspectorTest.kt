@@ -38,7 +38,7 @@ class LedgerInspectorTest {
     private val handle = DatabaseHandle(fileDriverFactory(), Clock.System, Dispatchers.Default)
 
     /** 被測試的帳本檢查器，使用 [ledger] 的位置 */
-    private val inspector = makeLedgerInspector(handle, ledger.location)
+    private val inspector = makeLedgerInspector(handle, makeOrderRepository(handle), ledger.location)
 
     /** 資料庫沒有開啟或已經關閉時，[inspector] 的函式應回傳的失敗原因 */
     private val databaseUnavailable = LedgerFailure(

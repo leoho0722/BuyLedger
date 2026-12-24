@@ -359,16 +359,12 @@ struct MigrationImportFlowTests {
         let launch = await MigrationTestLaunch(
             device.makeAssembly().makeOperations().replacing(storeFile: storeFile)
         )
-        let orders = OrderMirror(
-            database: device.makeDatabase(),
-            mirroring: launch.mirroring,
-            makeUUID: { UUID() }
-        )
+        let orders = launch.makeOrderService(for: device.makeDatabase())
 
         // When
         async let mode = launch.perform(.importLegacyStore)
         await backupStarted.wait()
-        try await orders.service.saveOrder(.fixture(id: "A0002"))
+        try await orders.saveOrder(.fixture(id: "A0002"))
         hasSaved.setValue(true)
 
         // Then

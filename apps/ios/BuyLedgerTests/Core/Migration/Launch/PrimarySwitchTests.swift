@@ -52,12 +52,8 @@ struct PrimarySwitchTests {
             [.fixture(id: "B0001")],
             in: launch.operations.ledger.environment
         )
-        let orders = OrderMirror(
-            database: device.makeDatabase(),
-            mirroring: launch.mirroring,
-            makeUUID: { UUID() }
-        )
-        #expect(try await orders.service.fetchOrders().map(\.id).sorted() == ["A0001", "B0001"])
+        let orders = launch.makeOrderService(for: device.makeDatabase())
+        #expect(try await orders.fetchOrders().map(\.id).sorted() == ["A0001", "B0001"])
         try await launch.terminate()
         try device.remove()
     }

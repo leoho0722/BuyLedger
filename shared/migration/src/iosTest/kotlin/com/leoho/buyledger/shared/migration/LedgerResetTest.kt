@@ -8,7 +8,6 @@ import com.leoho.buyledger.shared.data.LedgerStorageLocation
 import com.leoho.buyledger.shared.data.MigrationMetaKey
 import com.leoho.buyledger.shared.data.OpenDatabaseResult
 import com.leoho.buyledger.shared.data.OrderInput
-import com.leoho.buyledger.shared.data.OrderRepository
 import com.leoho.buyledger.shared.data.toLedgerOrder
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -33,7 +32,6 @@ class LedgerResetTest {
         withTestLedger {
             // Given
             fill(content, source)
-            val orders = OrderRepository(handle)
             val photoNames = storedPhotoNames()
             val issues = status().issues
 

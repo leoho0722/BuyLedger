@@ -10,8 +10,12 @@ import com.leoho.buyledger.shared.data.records.OrderRecords
  * 訂單的讀寫；每個函式對應 iOS `OrderService` 的同名操作，寫入各是一個交易
  *
  * @property handle 共用資料庫連線的擁有者
+ * @property writer 帳本寫入的唯一入口
  */
-public class OrderRepository(private val handle: DatabaseHandle) {
+public class OrderRepository(
+    private val handle: DatabaseHandle,
+    private val writer: LedgerWriter,
+) {
 
     /**
      * 讀取全部訂單
@@ -43,7 +47,7 @@ public class OrderRepository(private val handle: DatabaseHandle) {
      * @return 新增的結果；編號已存在時不寫入，是 [OrderCreationOutcome.IdentifierCollision]
      */
     public suspend fun createOrder(input: OrderInput): PersistenceResult<OrderCreationOutcome> =
-        insertNew(input) {}
+        insertNew(input, makeOperation = OrderWriteBackOperation::Create)
 
     /**
      * 新增或更新一筆訂單，規則和 [saveOrders] 相同
@@ -51,7 +55,8 @@ public class OrderRepository(private val handle: DatabaseHandle) {
      * @param input 要寫入的訂單與照片
      * @return 寫入的結果
      */
-    public suspend fun saveOrder(input: OrderInput): PersistenceResult<Unit> = saveOrders(listOf(input))
+    public suspend fun saveOrder(input: OrderInput): PersistenceResult<Unit> =
+        saveAll(listOf(input), operationName = "saveOrder")
 
     /**
      * 在一個交易內新增或更新多筆訂單
@@ -62,20 +67,7 @@ public class OrderRepository(private val handle: DatabaseHandle) {
      * @return 寫入的結果
      */
     public suspend fun saveOrders(inputs: List<OrderInput>): PersistenceResult<Unit> =
-        handle.writePhotos { database, photoFiles ->
-            val records = OrderRecords(database)
-            val newPhotos = inputs.filterNot { records.exists(it.order.id) }.associate { it.order.id to it.photos }
-            val unusedPhotos = inputs.flatMap { it.photos } - newPhotos.values.flatten().toSet()
-            photoFiles.write(newPhotos, unusedPhotos) { photos ->
-                inputs.map { it.order }.forEach { order ->
-                    if (records.exists(order.id)) {
-                        records.update(order)
-                    } else {
-                        records.insert(order.copy(photos = photos.getValue(order.id)))
-                    }
-                }
-            }
-        }
+        saveAll(inputs, operationName = "saveOrders")
 
     /**
      * 新增或更新一筆訂單，並以傳入的照片取代原本的照片
@@ -83,15 +75,21 @@ public class OrderRepository(private val handle: DatabaseHandle) {
      * @param input 要寫入的訂單與照片
      * @return 寫入的結果
      */
-    public suspend fun saveOrderPersistingPhotos(input: OrderInput): PersistenceResult<Unit> =
+    public suspend fun saveOrderPersistingPhotos(input: OrderInput): PersistenceResult<Unit> = writer.write {
         handle.writePhotos { database, photoFiles ->
             val records = OrderRecords(database)
             val order = input.order
             photoFiles.write(mapOf(order.id to input.photos)) { photos ->
+                val savedPhotos = photos.getValue(order.id)
                 records.delete(order.id)
-                records.insert(order.copy(photos = photos.getValue(order.id)))
+                records.insert(order.copy(photos = savedPhotos))
+                LedgerCommit.written(
+                    Unit,
+                    OrderWriteBackOperation.SavePersistingPhotos(order.toRawOrder(), savedPhotos.map(photoFiles::file)),
+                )
             }
         }
+    }
 
     /**
      * 刪除訂單，沒有其他訂單引用的照片檔一併刪除
@@ -99,10 +97,14 @@ public class OrderRepository(private val handle: DatabaseHandle) {
      * @param orderId 訂單編號
      * @return 刪除的結果；沒有這個編號時不變更資料，仍是成功
      */
-    public suspend fun removeOrder(orderId: String): PersistenceResult<Unit> =
+    public suspend fun removeOrder(orderId: String): PersistenceResult<Unit> = writer.write {
         handle.writePhotos { database, photoFiles ->
-            photoFiles.write(mapOf(orderId to emptyList())) { OrderRecords(database).delete(orderId) }
+            photoFiles.write(mapOf(orderId to emptyList())) {
+                OrderRecords(database).delete(orderId)
+                LedgerCommit.written(Unit, OrderWriteBackOperation.Remove(orderId))
+            }
         }
+    }
 
     /**
      * 新增合併後的訂單，並把來源訂單標記為已合併
@@ -114,7 +116,10 @@ public class OrderRepository(private val handle: DatabaseHandle) {
     public suspend fun mergeOrders(
         newOrder: OrderInput,
         consumedIds: List<String>,
-    ): PersistenceResult<OrderCreationOutcome> = insertNew(newOrder) { records ->
+    ): PersistenceResult<OrderCreationOutcome> = insertNew(
+        newOrder,
+        makeOperation = { order, photos -> OrderWriteBackOperation.Merge(order, photos, consumedIds) },
+    ) { records ->
         consumedIds.filter { it != newOrder.order.id }.forEach { records.updateStatus(it, OrderStatus.MERGED) }
     }
 
@@ -122,23 +127,66 @@ public class OrderRepository(private val handle: DatabaseHandle) {
      * 編號還沒有人使用時新增訂單，並在同一個交易執行 [writeOthers]
      *
      * @param input 要寫入的訂單與照片
+     * @param makeOperation 以新增的訂單與照片檔建立寫回操作
      * @param writeOthers 新增訂單之後要一併完成的寫入
      * @return 新增的結果；編號已被使用時是 [OrderCreationOutcome.IdentifierCollision]
      */
     private suspend fun insertNew(
         input: OrderInput,
-        writeOthers: (OrderRecords) -> Unit,
-    ): PersistenceResult<OrderCreationOutcome> = handle.writePhotos { database, photoFiles ->
-        val records = OrderRecords(database)
-        val order = input.order
-        if (records.exists(order.id)) return@writePhotos OrderCreationOutcome.IdentifierCollision(order.id)
+        makeOperation: (RawOrder, List<PhotoFile>) -> OrderWriteBackOperation,
+        writeOthers: (OrderRecords) -> Unit = {},
+    ): PersistenceResult<OrderCreationOutcome> = writer.write {
+        handle.writePhotos { database, photoFiles ->
+            val records = OrderRecords(database)
+            val order = input.order
+            if (records.exists(order.id)) {
+                return@writePhotos LedgerCommit.unchanged(OrderCreationOutcome.IdentifierCollision(order.id))
+            }
 
-        photoFiles.write(mapOf(order.id to input.photos)) { photos ->
-            records.insert(order.copy(photos = photos.getValue(order.id)))
-            writeOthers(records)
+            photoFiles.write(mapOf(order.id to input.photos)) { photos ->
+                val savedPhotos = photos.getValue(order.id)
+                records.insert(order.copy(photos = savedPhotos))
+                writeOthers(records)
+                LedgerCommit.written(
+                    OrderCreationOutcome.Created,
+                    makeOperation(order.toRawOrder(), savedPhotos.map(photoFiles::file)),
+                )
+            }
         }
-        OrderCreationOutcome.Created
     }
+
+    /**
+     * 在一個交易內新增或更新多筆訂單，規則見 [saveOrders]
+     *
+     * @param inputs 要寫入的訂單與照片
+     * @param operationName 呼叫端的函式名稱，寫進寫回操作
+     * @return 寫入的結果
+     */
+    private suspend fun saveAll(inputs: List<OrderInput>, operationName: String): PersistenceResult<Unit> =
+        writer.write {
+            handle.writePhotos { database, photoFiles ->
+                val records = OrderRecords(database)
+                val newPhotos = inputs.filterNot { records.exists(it.order.id) }.associate { it.order.id to it.photos }
+                val unusedPhotos = inputs.flatMap { it.photos } - newPhotos.values.flatten().toSet()
+                photoFiles.write(newPhotos, unusedPhotos) { photos ->
+                    inputs.map { it.order }.forEach { order ->
+                        if (records.exists(order.id)) {
+                            records.update(order)
+                        } else {
+                            records.insert(order.copy(photos = photos.getValue(order.id)))
+                        }
+                    }
+                    LedgerCommit.written(
+                        Unit,
+                        OrderWriteBackOperation.SaveOrders(
+                            name = operationName,
+                            orders = inputs.map { it.order.toRawOrder() },
+                            newPhotos = photos.map { (id, saved) -> OrderPhotos(id, saved.map(photoFiles::file)) },
+                        ),
+                    )
+                }
+            }
+        }
 }
 
 /**

@@ -36,8 +36,9 @@ struct SharedBridgeTests {
             AppLaunchConfigurator.startSharedContainer(configuration: directory.configuration()),
             initKoin(configuration: directory.configuration(clockEpochMillis: 1_000)),
         ]
-        let environment = makeSharedEnvironment(
-            configuration: directory.configuration(clockEpochMillis: 2_000)
+        let environment = SharedLedgerTestSupport.makeEnvironment(
+            in: directory,
+            clockEpochMillis: 2_000
         )
         let appTime = appSharedEnvironment().clock().now().toEpochMilliseconds()
 
@@ -58,7 +59,8 @@ struct SharedBridgeTests {
         let directory = try TemporaryLedgerDirectory()
         let environments = [Int64(1_000), 2_000].map { milliseconds in
             makeSharedEnvironment(
-                configuration: directory.configuration(clockEpochMillis: milliseconds)
+                configuration: directory.configuration(clockEpochMillis: milliseconds),
+                requiresWriteBack: false
             )
         }
 
@@ -97,7 +99,7 @@ struct SharedBridgeTests {
     func close_獨立環境_之後可以刪除暫存目錄() async throws {
         // Given
         let directory = try TemporaryLedgerDirectory()
-        let environment = makeSharedEnvironment(configuration: directory.configuration())
+        let environment = SharedLedgerTestSupport.makeEnvironment(in: directory)
 
         // When
         try await environment.close()
@@ -115,7 +117,7 @@ struct SharedBridgeTests {
     func sharedEnvironment_遷移物件_可以開啟匯入與放棄() async throws {
         // Given
         let directory = try TemporaryLedgerDirectory()
-        let environment = makeSharedEnvironment(configuration: directory.configuration())
+        let environment = SharedLedgerTestSupport.makeEnvironment(in: directory)
         let ledger = environment.migrationLedger()
         let session = environment.makeLegacyImportSession()
 

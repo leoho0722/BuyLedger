@@ -22,7 +22,7 @@ class OrderLedgerTest {
     private val handle = DatabaseHandle(fileDriverFactory(), Clock.System, Dispatchers.Default)
 
     /** 被測試的訂單讀寫 */
-    private val ledger = makeOrderLedger(handle, temporary.location)
+    private val ledger = makeOrderLedger(makeOrderRepository(handle), temporary.location)
 
     /** 關閉資料庫連線並刪除暫存目錄 */
     @AfterTest

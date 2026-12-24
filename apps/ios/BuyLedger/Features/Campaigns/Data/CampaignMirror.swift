@@ -5,7 +5,9 @@
 //  Created by Leo Ho on 2026/12/24.
 //
 
-/// 讓開團的寫入先後在 SwiftData 與共用資料庫執行
+import BuyLedgerShared
+
+/// 依主要來源讀寫開團，並可以比較兩個資料庫的讀取結果
 struct CampaignMirror: Sendable {
 
     // MARK: - Properties
@@ -22,11 +24,20 @@ extension CampaignMirror {
     ///
     /// - Parameters:
     ///   - database: SwiftData 的資料庫
-    ///   - mirroring: 決定先後順序並在第二個資料庫重做的方式
-    init(database: any BuyLedgerDatabaseProtocol, mirroring: LedgerMirroring) {
+    ///   - environment: 共用模組的物件
+    ///   - mirroring: 決定主要來源與要求比對的方式
+    init(
+        database: any BuyLedgerDatabaseProtocol,
+        environment: KotlinReference<SharedEnvironment>,
+        mirroring: LedgerMirroring
+    ) {
+        let adapter = SharedCampaignAdapter(
+            environment: environment,
+            onUnreadableResult: mirroring.confirmUnreadableWrite
+        )
         pair = MirroredPair(
             legacy: .swiftData(database: database),
-            shared: SharedCampaignAdapter(environment: mirroring.environment).service,
+            shared: adapter.service,
             mirroring: mirroring
         )
     }
@@ -36,7 +47,7 @@ extension CampaignMirror {
 
 extension CampaignMirror {
 
-    /// 讀取只用主要來源，寫入在兩邊各做一次的開團 Service
+    /// 讀寫都用主要來源的開團 Service
     var service: CampaignService {
         CampaignService(
             fetchCampaigns: { () throws(PersistenceError) in
@@ -45,24 +56,17 @@ extension CampaignMirror {
                 }
             },
             saveCampaign: { campaign throws(PersistenceError) in
-                try await pair.write("saveCampaign") { service throws(PersistenceError) in
+                try await pair.write { service throws(PersistenceError) in
                     try await service.saveCampaign(campaign)
                 }
             },
             removeCampaign: { id, name throws(PersistenceError) in
-                try await pair.write(
-                    "removeCampaign",
-                    describing: { eventIdentifier in
-                        ReturnedContent(
-                            fields: ["eventIdentifier": eventIdentifier.map { .string($0) } ?? .null]
-                        )
-                    }
-                ) { service throws(PersistenceError) in
+                try await pair.write { service throws(PersistenceError) in
                     try await service.removeCampaign(id, name)
                 }
             },
             renameCampaign: { campaign, previousName throws(PersistenceError) in
-                try await pair.write("renameCampaign") { service throws(PersistenceError) in
+                try await pair.write { service throws(PersistenceError) in
                     try await service.renameCampaign(campaign, previousName)
                 }
             },
@@ -72,12 +76,12 @@ extension CampaignMirror {
                 }
             },
             saveReminderLink: { campaignID, link throws(PersistenceError) in
-                try await pair.write("saveReminderLink") { service throws(PersistenceError) in
+                try await pair.write { service throws(PersistenceError) in
                     try await service.saveReminderLink(campaignID, link)
                 }
             },
             removeReminderLink: { campaignID throws(PersistenceError) in
-                try await pair.write("removeReminderLink") { service throws(PersistenceError) in
+                try await pair.write { service throws(PersistenceError) in
                     try await service.removeReminderLink(campaignID)
                 }
             }

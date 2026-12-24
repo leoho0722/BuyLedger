@@ -101,15 +101,16 @@ struct CurrencyMetadataServiceRefreshTests {
         #expect(codes == [CurrencyCode(rawValue: "EUR"), .jpy])
     }
 
+    // spectra-scenario: primary-store-switch / Refreshing currency metadata after the switch
     /// 驗證以共用資料庫為主時只讀寫共用資料庫的快取，SwiftData 的快取不變
     ///
     /// - Throws: 建立、讀取或寫入任何一份快取失敗時丟出錯誤
     @Test
     func refreshIfStale_以共用資料庫為主_只寫共用資料庫() async throws {
         try await SharedLedgerTestSupport.withMirroring(direction: .afterSwitch) {
-            mirroring, writes in
+            mirroring, environment in
             // Given
-            _ = try await mirroring.environment.object.makeLegacyImportSession().begin()
+            _ = try await environment.object.makeLegacyImportSession().begin()
             let database = BuyLedgerDatabaseTestSupport.makeInMemoryDatabase()
             let updatedAt = Date(timeIntervalSince1970: 1_700_000_000)
             try await CurrencyMetadataServiceTestSupport.seedCache(
@@ -129,7 +130,8 @@ struct CurrencyMetadataServiceRefreshTests {
                 httpClient: httpClient,
                 apiKey: "network-test-key",
                 now: Date(timeIntervalSince1970: 1_700_000_100),
-                mirroring: mirroring
+                mirroring: mirroring,
+                sharedEnvironment: environment
             )
 
             // When
@@ -143,7 +145,6 @@ struct CurrencyMetadataServiceRefreshTests {
             #expect(try await service.fetchCodes() == [CurrencyCode(rawValue: "EUR"), .jpy])
             #expect(Set(legacyContent.codes) == ["TWD", "USD"])
             #expect(legacyContent.updatedAt == updatedAt)
-            #expect(writes.entries == [])
         }
     }
 

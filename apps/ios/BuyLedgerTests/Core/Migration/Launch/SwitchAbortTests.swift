@@ -72,14 +72,10 @@ struct SwitchAbortTests {
         ])
         let launch = await device.launchSharedBuild()
         let comparisonCount = try await launch.sharedStatus().shadow.checkCount
-        let orders = OrderMirror(
-            database: device.makeDatabase(),
-            mirroring: launch.mirroring,
-            makeUUID: { UUID() }
-        )
+        let orders = launch.makeOrderService(for: device.makeDatabase())
 
         // When
-        try await orders.service.saveOrder(.fixture(id: "B0001"))
+        try await orders.saveOrder(.fixture(id: "B0001"))
         await launch.operations.coordinator.waitUntilIdle()
         for request in [
             MigrationRequest.importLegacyStore, .compareStoresDaily, .compareStores, .checkFormulas,

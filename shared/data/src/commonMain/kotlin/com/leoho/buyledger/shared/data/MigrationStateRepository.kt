@@ -75,11 +75,15 @@ public class MigrationStateRepository(private val handle: DatabaseHandle) {
      * @return 清除的結果
      */
     @LedgerLifecycleApi
-    public suspend fun clearLedgerTables(): PersistenceResult<Unit> = handle.write { database ->
-        database.migrationStateQueries.clearLedger()
-        MigrationMetaKey.entries.filter { it.isClearedWithLedger }.forEach { key ->
-            database.migrationStateQueries.deleteValue(key.rawValue)
+    public suspend fun clearLedgerTables(): PersistenceResult<Unit> {
+        val result = handle.write { database ->
+            database.migrationStateQueries.clearLedger()
+            MigrationMetaKey.entries.filter { it.isClearedWithLedger }.forEach { key ->
+                database.migrationStateQueries.deleteValue(key.rawValue)
+            }
         }
+        if (result is PersistenceResult.Success) handle.changes.advance()
+        return result
     }
 
     /**

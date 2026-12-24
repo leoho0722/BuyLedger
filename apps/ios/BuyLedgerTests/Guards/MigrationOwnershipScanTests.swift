@@ -90,11 +90,11 @@ struct MigrationOwnershipScanTests {
         #expect(writers == ["Core/Migration/Engine/MigrationOperations.swift"])
     }
 
-    /// 驗證只有 Service 自己與它的鏡像建立只寫 SwiftData 的版本，其他地方的寫入都會在共用資料庫重做
+    /// 驗證只有 Service 自己、它的鏡像與寫回建立只寫 SwiftData 的版本，畫面的寫入一定會到兩個資料庫
     ///
     /// - Throws: 目錄或原始檔讀取失敗時丟出錯誤
     @Test
-    func swiftDataServices_App原始碼_只在Service與鏡像建立() throws {
+    func swiftDataServices_App原始碼_只在Service與鏡像和寫回建立() throws {
         // Given
         let root = TestPaths.iosRoot.appending(path: "BuyLedger")
         let sources = try SwiftSourceFiles.strippedSources(under: root)
@@ -107,10 +107,13 @@ struct MigrationOwnershipScanTests {
             paths == [
                 "Features/Campaigns/Data/CampaignMirror.swift",
                 "Features/Campaigns/Data/CampaignService.swift",
+                "Features/Campaigns/Data/CampaignWriteBack.swift",
                 "Features/Lookups/Data/LookupMirror.swift",
                 "Features/Lookups/Data/LookupService.swift",
+                "Features/Lookups/Data/LookupWriteBack.swift",
                 "Features/Orders/Data/OrderMirror.swift",
                 "Features/Orders/Data/OrderService.swift",
+                "Features/Orders/Data/OrderWriteBack.swift",
             ]
         )
     }

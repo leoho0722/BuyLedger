@@ -6,6 +6,7 @@
 //
 
 import BuyLedgerShared
+import BuyLedgerSharedData
 import Foundation
 
 /// 組裝資料遷移的引擎與服務；整個 App 只建立一次，遷移工作才會依序執行
@@ -64,9 +65,10 @@ struct MigrationAssembly {
 
 extension MigrationAssembly {
 
-    /// 建立遷移服務、它使用的引擎，以及重做寫入的方式
+    /// 建立遷移服務與它使用的引擎，並接上在 SwiftData 重做寫入的掛勾
     ///
     /// - Returns: 一次啟動使用的遷移物件
+    /// - Important: 同一個 `environment` 只能呼叫一次
     func makeRuntime() -> MigrationRuntime {
         let operations = makeOperations()
         let coordinator = operations.coordinator
@@ -74,6 +76,12 @@ extension MigrationAssembly {
         let initialGate = operations.launch.initialGate
         let engine = MigrationEngine(initialGate: initialGate) { request, update in
             await operations.perform(request, update: update)
+        }
+        attachWriteBack(to: coordinator) { operationName, outcome in
+            await ledger.recordWrite(operationName, outcome)
+            if outcome != .same {
+                engine.send(.compareStores)
+            }
         }
         return MigrationRuntime(
             service: MigrationService(
@@ -94,13 +102,7 @@ extension MigrationAssembly {
             ),
             mirroring: LedgerMirroring(
                 coordinator: coordinator,
-                environment: ledger.environment,
-                recordWrite: { operationName, outcome in
-                    await ledger.recordWrite(operationName, outcome)
-                    if outcome != .same {
-                        engine.send(.compareStores)
-                    }
-                },
+                requestComparison: { engine.send(.compareStores) },
                 requestPhotoRepair: { orderID in
                     guard coordinator.primaryStore == .shared,
                           let status = await ledger.status(),
@@ -114,6 +116,25 @@ extension MigrationAssembly {
         )
     }
 
+    /// 讓共用資料庫的每筆寫入，依提交的順序在 SwiftData 重做；接上之前的寫入都失敗
+    ///
+    /// - Parameters:
+    ///   - coordinator: 記住序號，並依序重做寫入
+    ///   - recordWrite: 記錄一次重做的結果
+    func attachWriteBack(
+        to coordinator: LedgerWriteCoordinator,
+        recordWrite: @escaping LedgerWriteBackHook.RecordWrite
+    ) {
+        let writeBack = LedgerWriteBack(database: database)
+        let hook = LedgerWriteBackHook(
+            coordinator: coordinator,
+            replay: { operation in await writeBack.replay(operation.object) },
+            recordWrite: recordWrite
+        )
+        let isAttached = environment.ledgerWriter().attachWriteBack(writeBack: hook)
+        precondition(isAttached, "同一組共用物件只能接上一次寫回掛勾")
+    }
+
     /// 建立引擎交付工作時執行的操作，並備妥放遷移檔案的目錄
     ///
     /// - Returns: 遷移的操作
@@ -125,7 +146,10 @@ extension MigrationAssembly {
         )
         let ledger = SharedLedger(environment: KotlinReference(environment))
         let stateStore = makeStateStore(locations.rootDirectory, appVersion)
-        let coordinator = LedgerWriteCoordinator(stateStore: stateStore)
+        let coordinator = LedgerWriteCoordinator(
+            stateStore: stateStore,
+            writer: KotlinReference(environment.ledgerWriter())
+        )
         let preparer = LedgerPreparer(
             stateStore: stateStore,
             ledger: ledger,
@@ -313,16 +337,29 @@ private extension MigrationAssembly {
         coordinator: LedgerWriteCoordinator,
         ledger: SharedLedger
     ) -> [LedgerReadProbe] {
-        // 探針只讀取，不會記錄重做的寫入
+        // 探針只讀取，不會要求比對
         let mirroring = LedgerMirroring(
             coordinator: coordinator,
-            environment: ledger.environment,
-            recordWrite: { _, _ in },
+            requestComparison: {},
             requestPhotoRepair: { _ in }
         )
-        return OrderMirror(database: database, mirroring: mirroring, makeUUID: makeUUID).readProbes
-            + LookupMirror(database: database, mirroring: mirroring).readProbes
-            + CampaignMirror(database: database, mirroring: mirroring).readProbes
+        let orders = OrderMirror(
+            database: database,
+            environment: ledger.environment,
+            mirroring: mirroring,
+            makeUUID: makeUUID
+        )
+        let lookups = LookupMirror(
+            database: database,
+            environment: ledger.environment,
+            mirroring: mirroring
+        )
+        let campaigns = CampaignMirror(
+            database: database,
+            environment: ledger.environment,
+            mirroring: mirroring
+        )
+        return orders.readProbes + lookups.readProbes + campaigns.readProbes
     }
 
     /// 建立 SwiftData 資料庫檔案的檢查與備份方式

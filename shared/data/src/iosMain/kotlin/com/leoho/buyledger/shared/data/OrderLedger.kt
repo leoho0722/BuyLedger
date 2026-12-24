@@ -8,16 +8,13 @@ import com.leoho.buyledger.shared.data.photo.PhotoInput
  *
  * 交進來的訂單讀不懂時回傳失敗，不寫入任何資料，照片的暫存檔也還在原處
  *
- * @param handle 共用資料庫的連線
+ * @property repository 實際讀寫訂單的 repository
  * @param location 共用資料庫與照片的位置
  */
 public class OrderLedger internal constructor(
-    handle: DatabaseHandle,
+    private val repository: OrderRepository,
     location: LedgerStorageLocation,
 ) {
-
-    /** 實際讀寫訂單的 repository */
-    private val repository = OrderRepository(handle)
 
     /** 平台放新照片暫存檔的目錄，見 [LedgerStorageLocation.photoStagingDirectory] */
     public val photoStagingDirectory: String = location.photoStagingDirectory
@@ -116,12 +113,12 @@ public class OrderLedger internal constructor(
 /**
  * 建立 [OrderLedger]；不寫成公開的建構式，Swift 才不會看到資料庫的型別
  *
- * @param handle 共用資料庫的連線
+ * @param repository 實際讀寫訂單的 repository
  * @param location 共用資料庫與照片的位置
  * @return 新的 [OrderLedger]
  */
-public fun makeOrderLedger(handle: DatabaseHandle, location: LedgerStorageLocation): OrderLedger =
-    OrderLedger(handle, location)
+public fun makeOrderLedger(repository: OrderRepository, location: LedgerStorageLocation): OrderLedger =
+    OrderLedger(repository, location)
 
 /**
  * 要寫入的一筆訂單

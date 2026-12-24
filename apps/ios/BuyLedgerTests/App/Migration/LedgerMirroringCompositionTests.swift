@@ -16,20 +16,22 @@ import Testing
 /// 正式的 Service 注入 `ledgerMirroring` 之後，在兩個資料庫執行寫入的單元測試
 struct LedgerMirroringCompositionTests {
 
-    /// 驗證注入後三個 Service 的寫入都進到兩個資料庫，並記下寫入次數
+    /// 驗證注入後三個 Service 的寫入都進到共用資料庫並寫回 SwiftData，也記下寫入次數
     ///
     /// - Throws: 建立裝置、寫入、關閉共用資料庫或刪除目錄失敗時丟出錯誤
     @Test(.timeLimit(.minutes(1)))
-    func liveValue_已注入_三個Service都在兩邊寫入() async throws {
+    func liveValue_已注入_三個Service都寫入共用資料庫並寫回() async throws {
         // Given
         let device = try MigrationTestDevice(inserting: [], isStoredInMemoryOnly: true)
-        let runtime = device.makeAssembly().makeRuntime()
+        let assembly = device.makeAssembly(buildPrimaryStore: .shared, requiresWriteBack: true)
+        let environment = KotlinReference(assembly.environment)
+        let runtime = assembly.makeRuntime()
         await runtime.service.finishPreparing()
-        runtime.service.send(.importLegacyStore)
-        await runtime.service.waitUntilIdle()
+        #expect(runtime.mirroring.coordinator.primaryStore == .shared)
         let (orders, campaigns, lookups) = withDependencies {
             $0.buyLedgerDatabase = device.makeDatabase()
             $0.ledgerMirroring = runtime.mirroring
+            $0.sharedEnvironment = environment
             $0.uuid = .incrementing
         } operation: {
             (OrderService.liveValue, CampaignService.liveValue, LookupService.liveValue)
@@ -43,25 +45,24 @@ struct LedgerMirroringCompositionTests {
 
         // Then
         let report = try #require(await runtime.service.refreshedStatus().report)
-        let status = try await runtime.mirroring.environment.object.migrationLedger().status()
+        let status = try await environment.object.migrationLedger().status()
         #expect(report.legacyRecordCounts?[.order] == 1)
         #expect(report.legacyRecordCounts?[.campaign] == 1)
         #expect(report.legacyRecordCounts?[.category] == 1)
         #expect(report.ledger.status?.recordCounts == report.legacyRecordCounts)
         #expect(report.ledger.status?.issues == [])
         #expect(status?.shadow.writeCount == 3)
-        #expect(status?.shadow.checkCount == 0)
-        try await runtime.mirroring.environment.object.close()
+        #expect(runtime.mirroring.coordinator.suspicion == nil)
+        try await environment.object.close()
         try device.remove()
     }
 
-    // spectra-scenario: shadow-dual-write / Refreshing currency metadata
     /// 驗證刷新幣別清單只寫 SwiftData，不經過寫入協調者
     ///
     /// - Throws: 建立或刪除暫存目錄失敗、或刷新失敗時丟出錯誤
     @Test
     func currencyMetadataService_刷新幣別_只寫SwiftData() async throws {
-        try await SharedLedgerTestSupport.withMirroring { mirroring, writes in
+        try await SharedLedgerTestSupport.withMirroring { mirroring, _ in
             // Given
             let responseBody = Data(
                 #"{"result":"success","supported_codes":[["JPY","Yen"],["EUR","Euro"]]}"#.utf8
@@ -90,7 +91,6 @@ struct LedgerMirroringCompositionTests {
             #expect(isRefreshed)
             #expect(try await service.fetchCodes() == [CurrencyCode(rawValue: "EUR"), .jpy])
             #expect(nextSnapshot.baseline == snapshot.baseline)
-            #expect(writes.entries == [])
         }
     }
 }

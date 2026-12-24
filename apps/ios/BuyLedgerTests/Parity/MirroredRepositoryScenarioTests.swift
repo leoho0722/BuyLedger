@@ -12,28 +12,29 @@ import Testing
 
 @testable import BuyLedger
 
-/// 匯入帳本後以三個鏡像 Service 執行對照檔的操作，確認兩個資料庫一直相同
+/// 切換後以三個正式的 Service 執行對照檔的操作，確認寫回 SwiftData 之後兩個資料庫相同
 struct MirroredRepositoryScenarioTests {
 
     // MARK: - Properties
 
-    /// 每個可以匯入的讀寫情境的名稱；兩個排除的情境一開始就有同名的開團，匯入時會中止而不會開始雙寫
+    /// 每個可以匯入的讀寫情境的名稱；兩個排除的情境一開始就有同名的開團，匯入時會中止而不會切換
     static let scenarioNames = RepositoryScenariosParity().cases.map(\.name).filter { name in
         !["campaigns sharing an open date", "removing one of two same named campaigns"]
             .contains(name)
     }
 
-    // spectra-scenario: shadow-dual-write / Saving an order during the shadow period
-    /// 驗證每一個操作在兩邊的回傳內容都相同，全部完成後讀取的結果與帳本的雜湊也相同
+    // spectra-scenario: primary-store-switch / Interleaved writes from both paths
+    // spectra-scenario: primary-store-switch / Replacing the photo of an order
+    /// 驗證每一個操作寫回時都沒有不同，全部完成後讀取的結果與帳本的雜湊也相同
     ///
     /// - Parameters:
     ///   - scenarioName: 情境的名稱
-    ///   - direction: 雙寫的方向
+    ///   - alternatesPaths: 操作是否輪流從 Service 與共用模組送出，否則都從 Service 送出
     /// - Throws: 建立或使用任何一個資料庫失敗時丟出錯誤
-    @Test(.timeLimit(.minutes(1)), arguments: scenarioNames, MirrorDirection.allCases)
-    func run_匯入後執行情境的操作_兩個資料庫相同(
+    @Test(.timeLimit(.minutes(1)), arguments: scenarioNames, [false, true])
+    func run_切換後執行情境的操作_兩個資料庫相同(
         scenarioName: String,
-        direction: MirrorDirection
+        alternatesPaths: Bool
     ) async throws {
         // Given
         let scenario = try #require(
@@ -42,9 +43,10 @@ struct MirroredRepositoryScenarioTests {
         let directory = try TemporaryLedgerDirectory()
         let container = try scenario.dataset.makeContainer()
         let database = BuyLedgerDatabase(modelContainer: container, storeLocation: .inMemory)
+        let environment = KotlinReference(SharedLedgerTestSupport.makeEnvironment(in: directory))
         let runtime = MigrationAssembly(
-            buildPrimaryStore: .swiftData,
-            environment: makeSharedEnvironment(configuration: directory.configuration()),
+            buildPrimaryStore: .shared,
+            environment: environment.object,
             locations: directory.locations,
             database: database,
             legacyStore: .inMemory,
@@ -56,41 +58,51 @@ struct MirroredRepositoryScenarioTests {
             recordSummary: { _ in }
         ).makeRuntime()
         await runtime.service.finishPreparing()
-        runtime.service.send(.importLegacyStore)
-        await runtime.service.waitUntilIdle()
-        #expect(await runtime.service.currentStatus().mode == .imported)
-        await runtime.mirroring.coordinator.use(direction.primaryStore)
+        #expect(await runtime.service.currentStatus().mode == .sharedPrimary)
 
-        let writes = MirroredWriteLog()
-        let mirroring = LedgerMirroring(
-            coordinator: runtime.mirroring.coordinator,
-            environment: runtime.mirroring.environment,
-            recordWrite: { operationName, outcome in
-                writes.append(
-                    MirroredWriteLog.Entry(operationName: operationName, outcome: outcome)
-                )
-            },
-            requestPhotoRepair: { _ in }
+        let mirroring = runtime.mirroring
+        let orders = OrderMirror(
+            database: database,
+            environment: environment,
+            mirroring: mirroring,
+            makeUUID: { UUID() }
         )
-        let orders = OrderMirror(database: database, mirroring: mirroring, makeUUID: { UUID() })
-        let campaigns = CampaignMirror(database: database, mirroring: mirroring)
-        let lookups = LookupMirror(database: database, mirroring: mirroring)
-        let runner = RepositoryScenarioRunner(
+        let campaigns = CampaignMirror(
+            database: database,
+            environment: environment,
+            mirroring: mirroring
+        )
+        let lookups = LookupMirror(
+            database: database,
+            environment: environment,
+            mirroring: mirroring
+        )
+        let serviceRunner = RepositoryScenarioRunner(
             orderService: orders.service,
             campaignService: campaigns.service,
             lookupService: lookups.service
         )
+        let sharedRunner = RepositoryScenarioRunner(
+            orderService: SharedOrderAdapter(
+                environment: environment,
+                makeUUID: { UUID() }
+            ).service,
+            campaignService: SharedCampaignAdapter(environment: environment).service,
+            lookupService: SharedLookupAdapter(environment: environment).service
+        )
 
         // When
-        for operation in scenario.operations {
-            _ = try await runner.run(operation)
+        for (index, operation) in scenario.operations.enumerated() {
+            let usesSharedModule = alternatesPaths && !index.isMultiple(of: 2)
+            _ = try await (usesSharedModule ? sharedRunner : serviceRunner).run(operation)
         }
         await mirroring.coordinator.waitUntilIdle()
 
         // Then
         #expect(mirroring.coordinator.permission == .shadow)
         #expect(mirroring.coordinator.suspicion == nil)
-        #expect(writes.entries.filter { $0.outcome != .same } == [])
+        let issues = await runtime.service.refreshedStatus().report?.ledger.status?.issues
+        #expect(issues?.filter { $0.code != "missingReference" } == [])
         for probe in orders.readProbes + campaigns.readProbes + lookups.readProbes {
             let compareSecondary = try await probe.readPrimary()
             #expect(await compareSecondary() == .same, "讀取 \(probe.operationName)")
@@ -98,7 +110,7 @@ struct MirroredRepositoryScenarioTests {
 
         let snapshot = try LegacyLedgerSnapshot(includingPhotoHashesIn: container)
         let legacyReport = LedgerDatasetChecksum(snapshot: snapshot).report()
-        let sharedReport = try await makeSharedReport(from: mirroring.environment)
+        let sharedReport = try await makeSharedReport(from: environment)
         #expect(sharedReport.records.map(\.sha256) == legacyReport.records.map(\.sha256))
         #expect(sharedReport.checksum == legacyReport.checksum)
 
@@ -106,9 +118,9 @@ struct MirroredRepositoryScenarioTests {
         let shadow = try #require(
             await runtime.service.refreshedStatus().report?.ledger.status?.shadow
         )
-        #expect(shadow.checkCount == 1)
+        #expect(shadow.mismatchCount == 0)
         #expect(shadow.lastCheckOutcome == .matched)
-        try await mirroring.environment.object.close()
+        try await environment.object.close()
         try directory.remove()
     }
 }

@@ -245,7 +245,7 @@ struct SharedOrderAdapterTests {
             // Given
             let readCount = LockIsolated(0)
             var adapter = SharedOrderAdapter(environment: environment, makeUUID: { UUID() })
-            adapter.readFile = { url in
+            adapter.photoReader.readFile = { url in
                 let isFirstRead = readCount.withValue { count in
                     count += 1
                     return count == 1
@@ -278,7 +278,7 @@ struct SharedOrderAdapterTests {
             // Given
             let readCount = LockIsolated(0)
             var adapter = SharedOrderAdapter(environment: environment, makeUUID: { UUID() })
-            adapter.readFile = { _ in
+            adapter.photoReader.readFile = { _ in
                 readCount.withValue { $0 += 1 }
                 throw CocoaError(.fileReadNoPermission)
             }
@@ -347,17 +347,15 @@ struct SharedOrderAdapterTests {
         }
     }
 
+    // spectra-scenario: swift-export-interop / A shared operation fails
     /// 驗證資料庫沒有開啟時每個操作都失敗，讀取與寫入的錯誤種類和 SwiftData 相同
     ///
     /// - Throws: 建立或刪除暫存目錄失敗時丟出錯誤
     @Test
     func service_資料庫沒有開啟_回報無法使用() async throws {
-        try await SharedLedgerTestSupport.withMirroring { mirroring, _ in
+        try await SharedLedgerTestSupport.withMirroring { _, environment in
             // Given
-            let service = SharedOrderAdapter(
-                environment: mirroring.environment,
-                makeUUID: { UUID() }
-            ).service
+            let service = SharedOrderAdapter(environment: environment, makeUUID: { UUID() }).service
 
             // When
             let readError = await #expect(throws: PersistenceError.self) {
@@ -382,22 +380,53 @@ struct SharedOrderAdapterTests {
         }
     }
 
-    /// 驗證所在的工作被取消時照樣寫完並回報成功，不會寫入了卻回報失敗
+    // spectra-scenario: primary-store-switch / The caller is cancelled
+    // spectra-scenario: swift-export-interop / A ledger write is cancelled
+    /// 驗證等待前一筆寫入時取消呼叫端，仍寫入一次並回報成功，照片暫存檔在返回之後才不見
     ///
     /// - Throws: 建立或使用共用資料庫失敗時丟出錯誤
-    @Test
-    func saveOrder_所在的工作被取消_照樣寫完() async throws {
-        try await withService { service in
-            // When
-            let task = Task {
-                withUnsafeCurrentTask { $0?.cancel() }
-                try await service.saveOrder(OrderServiceTestSupport.makeOrder(id: "A1"))
+    @Test(.timeLimit(.minutes(1)))
+    func createOrder_等待途中取消呼叫端_仍寫入一次並回報成功() async throws {
+        try await SharedLedgerTestSupport.withWriteBackRecorder { environment, recorder in
+            // Given
+            let writer = KotlinReference(environment.object.ledgerWriter())
+            let service = SharedOrderAdapter(environment: environment, makeUUID: { UUID() }).service
+            let stagingDirectory = URL(
+                filePath: environment.object.orderLedger().photoStagingDirectory
+            )
+            let hasStarted = Signal()
+            let canFinish = Signal()
+            let runningWrite = Task {
+                await writer.performExclusively {
+                    hasStarted.send()
+                    await canFinish.wait()
+                }
             }
-            try await task.value
+            await hasStarted.wait()
+            let creation = Task {
+                try await service.createOrder(
+                    OrderServiceTestSupport.makeOrder(id: "A1", photos: [Data([1])])
+                )
+            }
+            while try fileNames(in: stagingDirectory).isEmpty {
+                try await Task.sleep(for: .milliseconds(1))
+            }
+
+            // When
+            creation.cancel()
+            try await Task.sleep(for: .milliseconds(20))
+            let stagedCount = try fileNames(in: stagingDirectory).count
+            canFinish.send()
+            await runningWrite.value
+            try await creation.value
 
             // Then
             let orders = try await service.fetchOrders()
+            #expect(stagedCount == 1)
             #expect(orders.map(\.id) == ["A1"])
+            #expect(try await service.fetchOrderPhotos("A1") == [Data([1])])
+            #expect(recorder.operations.map(\.object.name) == ["createOrder"])
+            #expect(try fileNames(in: stagingDirectory) == [])
         }
     }
 }

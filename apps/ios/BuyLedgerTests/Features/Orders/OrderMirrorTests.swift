@@ -13,19 +13,18 @@ import Testing
 /// `OrderMirror` 的單元測試
 struct OrderMirrorTests {
 
-    // spectra-scenario: shadow-dual-write / Saving an order during the shadow period
-    /// 驗證每一個寫入都以相同的參數先後在兩邊各執行一次，結果相同時照樣記錄
+    /// 驗證每一個寫入都以相同的參數只在主要來源執行一次
     ///
     /// - Parameters:
     ///   - operation: 要執行的寫入
-    ///   - direction: 雙寫的方向
+    ///   - direction: 以哪一個資料庫為主
     /// - Throws: 建立或刪除暫存目錄失敗、或寫入失敗時丟出錯誤
     @Test(arguments: WriteOperation.allCases, MirrorDirection.allCases)
-    func service_每一個寫入_兩邊以相同的參數各執行一次(
+    func service_每一個寫入_以相同的參數只寫主要來源(
         operation: WriteOperation,
         direction: MirrorDirection
     ) async throws {
-        try await SharedLedgerTestSupport.withMirroring(direction: direction) { mirroring, writes in
+        try await SharedLedgerTestSupport.withMirroring(direction: direction) { mirroring, _ in
             // Given
             let log = EventLog()
             let mirror = OrderMirror(
@@ -41,69 +40,37 @@ struct OrderMirrorTests {
             await mirroring.coordinator.waitUntilIdle()
 
             // Then
-            #expect(log.events == direction.storeNames.map { "\($0) \(operation.event)" })
-            #expect(
-                writes.entries
-                    == [MirroredWriteLog.Entry(operationName: operation.rawValue, outcome: .same)]
-            )
+            #expect(log.events == ["\(direction.storeNames[0]) \(operation.event)"])
         }
     }
 
-    // spectra-scenario: shadow-dual-write / The shared repository fails
-    /// 驗證共用資料庫每次都失敗時，呼叫端照樣成功，並記下失敗的代碼
+    /// 驗證主要來源寫入失敗時丟出原本的錯誤，不改用另一個資料庫
     ///
-    /// - Parameter operation: 要執行的寫入
-    /// - Throws: 建立或刪除暫存目錄失敗、或寫入失敗時丟出錯誤
-    @Test(arguments: WriteOperation.allCases)
-    func service_共用資料庫失敗_呼叫端不受影響(operation: WriteOperation) async throws {
-        try await SharedLedgerTestSupport.withMirroring { mirroring, writes in
-            // Given
-            let log = EventLog()
-            let failure = SharedLedgerError.failed(diagnosticCode: "SQLITE_FULL")
-            let mirror = OrderMirror(
-                pair: MirroredPair(
-                    legacy: makeService("SwiftData", log: log),
-                    shared: makeService("共用", log: log, failure: failure),
-                    mirroring: mirroring
-                )
-            )
-
-            // When
-            try await operation.perform(with: mirror.service)
-            await mirroring.coordinator.waitUntilIdle()
-
-            // Then
-            let difference = ReturnedContentDifference(
-                legacyCode: "succeeded",
-                sharedCode: "SQLITE_FULL",
-                fieldNames: []
-            )
-            #expect(
-                writes.entries == [
-                    MirroredWriteLog.Entry(
-                        operationName: operation.rawValue,
-                        outcome: .different(difference)
-                    ),
-                ]
-            )
-        }
-    }
-
-    // spectra-scenario: shadow-dual-write / The SwiftData write fails
-    /// 驗證 SwiftData 寫入失敗時不在共用資料庫執行，呼叫端收到原本的錯誤
-    ///
-    /// - Parameter operation: 要執行的寫入
+    /// - Parameters:
+    ///   - operation: 要執行的寫入
+    ///   - direction: 以哪一個資料庫為主
     /// - Throws: 建立或刪除暫存目錄失敗時丟出錯誤
-    @Test(arguments: WriteOperation.allCases)
-    func service_SwiftData失敗_不在共用資料庫執行(operation: WriteOperation) async throws {
-        try await SharedLedgerTestSupport.withMirroring { mirroring, writes in
+    @Test(arguments: WriteOperation.allCases, MirrorDirection.allCases)
+    func service_主要來源失敗_丟出原本的錯誤(
+        operation: WriteOperation,
+        direction: MirrorDirection
+    ) async throws {
+        try await SharedLedgerTestSupport.withMirroring(direction: direction) { mirroring, _ in
             // Given
             let log = EventLog()
             let failure = SharedLedgerError.failed(diagnosticCode: "primaryFailed")
             let mirror = OrderMirror(
                 pair: MirroredPair(
-                    legacy: makeService("SwiftData", log: log, failure: failure),
-                    shared: makeService("共用", log: log),
+                    legacy: makeService(
+                        "SwiftData",
+                        log: log,
+                        failure: direction == .beforeSwitch ? failure : nil
+                    ),
+                    shared: makeService(
+                        "共用",
+                        log: log,
+                        failure: direction == .afterSwitch ? failure : nil
+                    ),
                     mirroring: mirroring
                 )
             )
@@ -116,19 +83,18 @@ struct OrderMirrorTests {
 
             // Then
             #expect((error as? any MirroredOperationError)?.resultCode == "primaryFailed")
-            #expect(log.events == ["SwiftData \(operation.event)"])
-            #expect(writes.entries == [])
+            #expect(log.events == ["\(direction.storeNames[0]) \(operation.event)"])
         }
     }
 
-    // spectra-scenario: shadow-dual-write / Reading after the switch
+    // spectra-scenario: primary-store-switch / Reading after the switch
     /// 驗證讀取訂單與照片都只使用主要來源
     ///
-    /// - Parameter direction: 雙寫的方向
+    /// - Parameter direction: 以哪一個資料庫為主
     /// - Throws: 建立或刪除暫存目錄失敗、或讀取失敗時丟出錯誤
     @Test(arguments: MirrorDirection.allCases)
     func service_讀取_只使用主要來源(direction: MirrorDirection) async throws {
-        try await SharedLedgerTestSupport.withMirroring(direction: direction) { mirroring, writes in
+        try await SharedLedgerTestSupport.withMirroring(direction: direction) { mirroring, _ in
             // Given
             let log = EventLog()
             let mirror = OrderMirror(
@@ -149,7 +115,6 @@ struct OrderMirrorTests {
             #expect(
                 log.events == ["\(primaryName) fetchOrders", "\(primaryName) fetchOrderPhotos(A1)"]
             )
-            #expect(writes.entries == [])
         }
     }
 
@@ -265,7 +230,7 @@ struct OrderMirrorTests {
 
 extension OrderMirrorTests {
 
-    /// `OrderService` 的寫入，原始值是寫進問題紀錄的操作名稱
+    /// `OrderService` 的寫入
     enum WriteOperation: String, CaseIterable, Sendable {
 
         /// 新增一筆訂單

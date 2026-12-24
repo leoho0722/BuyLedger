@@ -5,6 +5,7 @@
 //  Created by Leo Ho on 2026/9/26.
 //
 
+import BuyLedgerShared
 import ComposableArchitecture
 import Foundation
 import SwiftData
@@ -45,13 +46,15 @@ extension CurrencyMetadataServiceTestSupport {
     ///   - apiKey: 要提供給 Service 的 API key
     ///   - now: 測試使用的固定時間
     ///   - mirroring: 雙寫的方式，`nil` 時只有 SwiftData
+    ///   - sharedEnvironment: 共用物件，以共用資料庫為主時使用
     /// - Returns: 已注入測試依賴的正式 Service
     static func makeService(
         database: any BuyLedgerDatabaseProtocol,
         httpClient: MockHTTPClient,
         apiKey: String?,
         now: Date,
-        mirroring: LedgerMirroring? = nil
+        mirroring: LedgerMirroring? = nil,
+        sharedEnvironment: KotlinReference<SharedEnvironment>? = nil
     ) -> CurrencyMetadataService {
         let configurationStore = Self.makeConfigurationStore(apiKey: apiKey)
         return Self.makeService(
@@ -59,7 +62,8 @@ extension CurrencyMetadataServiceTestSupport {
             httpClient: httpClient,
             configurationStore: configurationStore,
             now: now,
-            mirroring: mirroring
+            mirroring: mirroring,
+            sharedEnvironment: sharedEnvironment
         )
     }
 
@@ -71,17 +75,20 @@ extension CurrencyMetadataServiceTestSupport {
     ///   - configurationStore: 要注入的設定來源
     ///   - now: 測試使用的固定時間
     ///   - mirroring: 雙寫的方式，`nil` 時只有 SwiftData
+    ///   - sharedEnvironment: 共用物件，以共用資料庫為主時使用
     /// - Returns: 已注入測試依賴的正式 Service
     static func makeService(
         database: any BuyLedgerDatabaseProtocol,
         httpClient: MockHTTPClient,
         configurationStore: MockAppConfigurationStore,
         now: Date,
-        mirroring: LedgerMirroring? = nil
+        mirroring: LedgerMirroring? = nil,
+        sharedEnvironment: KotlinReference<SharedEnvironment>? = nil
     ) -> CurrencyMetadataService {
         withDependencies {
             $0.buyLedgerDatabase = database
             $0.ledgerMirroring = mirroring
+            $0.sharedEnvironment = sharedEnvironment
             $0.httpClient = httpClient
             $0.appConfigurationStore = configurationStore
             $0.date = .constant(now)

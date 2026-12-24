@@ -8,21 +8,23 @@
 import BuyLedgerShared
 import BuyLedgerSharedData
 import Foundation
-import OSLog
 
 /// 以共用資料庫執行 `OrderService` 的操作
 struct SharedOrderAdapter: Sendable {
 
     // MARK: - Properties
 
-    /// 讀取照片檔的內容
-    var readFile: @Sendable (URL) throws -> Data = { try Data(contentsOf: $0) }
+    /// 讀取照片檔的方式
+    var photoReader = SharedPhotoReader()
 
     /// 共用模組的訂單讀寫
     private let ledger: KotlinReference<SharedData.OrderLedger>
 
     /// 放照片暫存檔的地方
     private let photoStaging: SharedPhotoStaging
+
+    /// 執行寫入的方式
+    private let writeRunner: SharedWriteRunner
 
     // MARK: - Init
 
@@ -31,15 +33,18 @@ struct SharedOrderAdapter: Sendable {
     /// - Parameters:
     ///   - environment: 共用模組的物件
     ///   - makeUUID: 產生照片暫存檔的檔名
+    ///   - onUnreadableResult: 已經寫入，卻讀不懂結果時執行
     init(
         environment: KotlinReference<SharedEnvironment>,
-        makeUUID: @escaping @Sendable () -> UUID
+        makeUUID: @escaping @Sendable () -> UUID,
+        onUnreadableResult: @escaping @Sendable () async -> Void
     ) {
         ledger = KotlinReference(environment.object.orderLedger())
         photoStaging = SharedPhotoStaging(
             directory: URL(filePath: ledger.object.photoStagingDirectory),
             makeUUID: makeUUID
         )
+        writeRunner = SharedWriteRunner(onUnreadableResult: onUnreadableResult)
     }
 }
 
@@ -51,15 +56,37 @@ extension SharedOrderAdapter {
     var service: OrderService {
         OrderService(
             fetchOrders: fetchOrders,
-            createOrder: createOrder,
-            saveOrder: { order throws(PersistenceError) in
-                try await saveOrders([order])
+            createOrder: { order throws(OrderError) in
+                try await writeRunner.run { () async throws(OrderError) in
+                    try await createOrder(order)
+                }
             },
-            saveOrders: saveOrders,
+            saveOrder: { order throws(PersistenceError) in
+                try await writeRunner.run { () async throws(PersistenceError) in
+                    try await saveOrders([order])
+                }
+            },
+            saveOrders: { orders throws(PersistenceError) in
+                try await writeRunner.run { () async throws(PersistenceError) in
+                    try await saveOrders(orders)
+                }
+            },
             fetchOrderPhotos: fetchOrderPhotos,
-            saveOrderPersistingPhotos: saveOrderPersistingPhotos,
-            removeOrder: removeOrder,
-            mergeOrders: mergeOrders
+            saveOrderPersistingPhotos: { order throws(PersistenceError) in
+                try await writeRunner.run { () async throws(PersistenceError) in
+                    try await saveOrderPersistingPhotos(order)
+                }
+            },
+            removeOrder: { id throws(PersistenceError) in
+                try await writeRunner.run { () async throws(PersistenceError) in
+                    try await removeOrder(id: id)
+                }
+            },
+            mergeOrders: { newOrder, consumedIDs throws(OrderError) in
+                try await writeRunner.run { () async throws(OrderError) in
+                    try await mergeOrders(into: newOrder, consumedIDs: consumedIDs)
+                }
+            }
         )
     }
 }
@@ -123,19 +150,7 @@ private extension SharedOrderAdapter {
         }
         switch result.sealedType() {
         case .loaded(let result):
-            do {
-                return try result.value.photos.map { photo in
-                    let content = try readFile(URL(filePath: photo.path))
-                    // 毀損的內容不可以交給畫面，之後存檔會蓋掉 SwiftData 完好的那一份
-                    guard content.sha256 == photo.sha256 else {
-                        throw SharedLedgerError.failed(diagnosticCode: "photoFileDamaged")
-                    }
-                    return content
-                }
-            } catch {
-                AppLogger.persistence.error("照片檔讀不出來：\(String(describing: error))")
-                return nil
-            }
+            return photoReader.readPhotos(result.value.photos)
 
         case .failed(let result):
             guard result.value.failure.kind != .PHOTO_CORRUPTION else {

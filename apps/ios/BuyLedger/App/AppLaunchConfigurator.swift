@@ -102,9 +102,10 @@ extension AppLaunchConfigurator {
 #if DEBUG
         buildPrimaryStore = BLUITestHarness.primaryStore(ofBuild: buildPrimaryStore)
 #endif
+        let environment = appSharedEnvironment()
         let assembly = MigrationAssembly(
             buildPrimaryStore: buildPrimaryStore,
-            environment: appSharedEnvironment(),
+            environment: environment,
             locations: migrationFileLocations,
             database: database,
             legacyStore: persistence.legacyStore,
@@ -121,6 +122,7 @@ extension AppLaunchConfigurator {
         service = BLUITestHarness.applyMigrationPolicy(to: service)
 #endif
         prepareDependencies {
+            $0.sharedEnvironment = KotlinReference(environment)
             $0.ledgerMirroring = runtime.mirroring
             $0.migrationService = service
         }

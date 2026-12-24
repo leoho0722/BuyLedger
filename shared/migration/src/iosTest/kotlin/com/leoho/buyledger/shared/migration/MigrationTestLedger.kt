@@ -7,8 +7,11 @@ import com.leoho.buyledger.shared.data.LedgerRecordCounts
 import com.leoho.buyledger.shared.data.LedgerStorageLocation
 import com.leoho.buyledger.shared.data.MigrationStateRepository
 import com.leoho.buyledger.shared.data.NativeDriverFactory
+import com.leoho.buyledger.shared.data.OrderRepository
 import com.leoho.buyledger.shared.data.PersistenceResult
+import com.leoho.buyledger.shared.data.WriteBackPolicy
 import com.leoho.buyledger.shared.data.checksum.DatasetReport
+import com.leoho.buyledger.shared.data.makeLedgerWriter
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertNotNull
@@ -52,6 +55,9 @@ internal class MigrationTestLedger {
 
     /** 使用 [handle] 的遷移狀態讀寫 */
     val state = MigrationStateRepository(handle)
+
+    /** 使用 [handle] 的訂單讀寫，不需要寫回 */
+    val orders = OrderRepository(handle, makeLedgerWriter(handle, WriteBackPolicy.NOT_USED, Dispatchers.Default))
 
     /** 清空與移開共用資料庫的 [LedgerReset] */
     val reset = makeLedgerReset(handle, location, clock, ::makeHandle)
