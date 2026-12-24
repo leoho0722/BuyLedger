@@ -59,7 +59,7 @@ struct LaunchSituation: CustomTestStringConvertible, Sendable {
                 ledgerAccess: .missing,
                 attemptedSteps: [.openLedger, .establishState]
             ),
-            .enter
+            .enter(.swiftData)
         ),
         LaunchSituation(
             "寫不出狀態檔，共用資料庫切換過而沒有寫回",
@@ -100,7 +100,7 @@ struct LaunchSituation: CustomTestStringConvertible, Sendable {
                 isLedgerSuspended: true,
                 attemptedSteps: [.protectLedger]
             ),
-            .enter
+            .enter(.swiftData)
         ),
         LaunchSituation(
             "SwiftData 為主，移開沒有做完，開啟資料庫時連續終止",
@@ -121,7 +121,7 @@ struct LaunchSituation: CustomTestStringConvertible, Sendable {
                 stateAccess: .established(makeState(movingAsideTo: "backup")),
                 attemptedSteps: [.moveAside]
             ),
-            .enter
+            .enter(.swiftData)
         ),
         LaunchSituation(
             "SwiftData 為主，還沒開啟資料庫",
@@ -131,7 +131,7 @@ struct LaunchSituation: CustomTestStringConvertible, Sendable {
         LaunchSituation(
             "SwiftData 為主，沒有共用資料庫",
             LaunchFacts(stateAccess: .established(makeState()), ledgerAccess: .missing),
-            .enter
+            .enter(.swiftData)
         ),
         LaunchSituation(
             "SwiftData 為主，共用資料庫打不開",
@@ -145,7 +145,7 @@ struct LaunchSituation: CustomTestStringConvertible, Sendable {
                 ledgerAccess: .unopenable,
                 canMoveAsideAutomatically: false
             ),
-            .enter
+            .enter(.swiftData)
         ),
         LaunchSituation(
             "SwiftData 為主，兩邊記錄的落地時間相同",
@@ -155,7 +155,7 @@ struct LaunchSituation: CustomTestStringConvertible, Sendable {
                     makeStatus(switchedAt: 2_000, landedAt: 3_000, orderCount: 0)
                 )
             ),
-            .enter
+            .enter(.swiftData)
         ),
         LaunchSituation(
             "SwiftData 為主，共用資料庫沒有落地時間",
@@ -172,7 +172,7 @@ struct LaunchSituation: CustomTestStringConvertible, Sendable {
                 ledgerAccess: .readable(makeStatus(switchedAt: 2_000, orderCount: 0)),
                 attemptedSteps: [.openLedger, .repairLandingRecord]
             ),
-            .enter
+            .enter(.swiftData)
         ),
     ]
 
@@ -195,12 +195,12 @@ struct LaunchSituation: CustomTestStringConvertible, Sendable {
         LaunchSituation(
             "SwiftData 為主，兩邊都有訂單",
             makeLegacyFacts(legacyOrders: .counted(1)),
-            .enter
+            .enter(.swiftData)
         ),
         LaunchSituation(
             "SwiftData 為主，兩邊都沒有訂單",
             makeLegacyFacts(makeStatus(orderCount: 0), legacyOrders: .counted(0)),
-            .enter
+            .enter(.swiftData)
         ),
         LaunchSituation(
             "SwiftData 為主而沒有訂單，共用資料庫有",
@@ -215,7 +215,7 @@ struct LaunchSituation: CustomTestStringConvertible, Sendable {
         LaunchSituation(
             "SwiftData 為主，讀不到它的訂單筆數",
             makeLegacyFacts(legacyOrders: .unreadable),
-            .enter
+            .enter(.swiftData)
         ),
     ]
 

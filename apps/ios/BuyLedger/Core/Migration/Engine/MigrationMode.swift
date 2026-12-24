@@ -22,6 +22,9 @@ enum MigrationMode: Equatable, Sendable {
     /// 正在比對兩個資料庫
     case comparing
 
+    /// 已經以共用資料庫為主
+    case sharedPrimary
+
     /// 無法繼續，需要處理
     ///
     /// - Parameter reason: 無法繼續的原因
@@ -46,10 +49,12 @@ enum MigrationMode: Equatable, Sendable {
     ///   - stateAccess: 狀態檔的讀取結果
     ///   - ledgerAccess: 共用資料庫的開啟與讀取結果
     ///   - movedAsideCopyCount: 移開保留的共用資料庫有幾份
+    ///   - buildPrimaryStore: 這個版本要以哪一個資料庫為主
     init(
         stateAccess: MigrationStateStore.Access,
         ledgerAccess: SharedLedgerAccess,
-        movedAsideCopyCount: Int
+        movedAsideCopyCount: Int,
+        buildPrimaryStore: MigrationPrimaryStore
     ) {
         switch stateAccess {
         case .newerSchema:
@@ -59,16 +64,23 @@ enum MigrationMode: Equatable, Sendable {
             self = .needsAttention(.stateFileUnavailable)
 
         case .established(let state) where state.primaryStore == .shared:
-            self = .needsAttention(.sharedStoreIsPrimary)
+            self = buildPrimaryStore == .shared
+                ? .sharedPrimary
+                : .needsAttention(.sharedStoreIsPrimary)
 
         case .established(let state) where state.pendingMoveAsideDirectoryName != nil:
             self = .needsAttention(.moveAsideUnfinished)
 
         case .established(let state):
             self.init(ledgerAccess: ledgerAccess, movedAsideCopyCount: movedAsideCopyCount)
-            if [.notImported, .imported].contains(self),
-               state.unfinishedImportCount >= Self.maximumUnfinishedImports {
+            guard [.notImported, .imported].contains(self) else {
+                return
+            }
+            if state.unfinishedImportCount >= Self.maximumUnfinishedImports {
                 self = .needsAttention(.repeatedInterruptions)
+            } else if buildPrimaryStore == .shared {
+                // 啟動時應該已經切換，仍以 SwiftData 為主代表切換中止
+                self = .needsAttention(.switchAborted)
             }
         }
     }
@@ -83,8 +95,7 @@ enum MigrationMode: Equatable, Sendable {
         case .missing:
             self = .notImported
 
-        case .readable(let status)
-                where status.importCompletedAt != nil && !status.isRebuildPending:
+        case .readable(let status) where status.isImported:
             self = .imported
 
         case .readable(let status)
@@ -126,6 +137,9 @@ extension MigrationMode {
 
         case .comparing:
             "settings.migration.label.comparing"
+
+        case .sharedPrimary:
+            "settings.migration.label.sharedPrimary"
 
         case .needsAttention:
             "settings.migration.label.needsAttention"

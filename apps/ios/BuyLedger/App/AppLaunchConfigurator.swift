@@ -99,6 +99,7 @@ extension AppLaunchConfigurator {
         @Dependency(\.uuid) var uuid
         @Dependency(\.telemetryService) var telemetryService
         let assembly = MigrationAssembly(
+            buildPrimaryStore: PrimaryLedgerStore.current,
             environment: appSharedEnvironment(),
             locations: migrationFileLocations,
             database: database,

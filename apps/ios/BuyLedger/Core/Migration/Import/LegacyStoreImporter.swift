@@ -48,6 +48,28 @@ extension LegacyStoreImporter {
     }
 }
 
+// MARK: - Computed Properties
+
+extension LegacyStoreImporter.Attempt {
+
+    /// 重試也不會改變的原因；已經完成，或開始之後才失敗時為 `nil`
+    var stopReason: MigrationAttentionReason? {
+        switch self {
+        case .notStarted(let reason):
+            reason
+
+        case .ended(.ledgerUnavailable):
+            .sharedDatabaseUnreadable
+
+        case .ended(.clearRefused):
+            .sharedStoreIsPrimary
+
+        case .ended:
+            nil
+        }
+    }
+}
+
 // MARK: - Internal Method
 
 extension LegacyStoreImporter {

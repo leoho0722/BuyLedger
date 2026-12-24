@@ -153,4 +153,17 @@ extension SharedLedgerStatus {
     var orderCount: Int {
         recordCounts[.order] ?? 0
     }
+
+    /// 匯入已經完成，也沒有等待重建
+    var isImported: Bool {
+        importCompletedAt != nil && !isRebuildPending
+    }
+}
+
+extension SharedLedgerStatus.Landing {
+
+    /// 開始過卻沒有完成，SwiftData 可能已經改寫了一部分
+    var isUnfinished: Bool {
+        self != Self()
+    }
 }

@@ -143,7 +143,7 @@ extension LedgerPreparer {
     func establishState(from access: SharedLedgerAccess) async {
         if stateStore.access == .notEstablished, case .readable = access {
             // 先記錄再寫出狀態檔，兩者之間中斷時下次還會再記；相同的問題只留一筆
-            await ledger.recordMissingStateFile()
+            await ledger.recordIssue(MigrationIssue(.migrationStateMissing))
         }
         updateState { store throws(MigrationStateError) in
             try store.establish(from: access.markers)

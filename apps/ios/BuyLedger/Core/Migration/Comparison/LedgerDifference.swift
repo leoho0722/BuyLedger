@@ -128,10 +128,14 @@ extension LedgerDifference.Side {
 
     /// 以讀出的 SwiftData 帳本建立
     ///
-    /// - Parameter snapshot: SwiftData 的帳本，訂單已經填好照片的雜湊
-    init(legacy snapshot: LegacyLedgerSnapshot) {
-        let checksum = LedgerDatasetChecksum(snapshot: snapshot)
-        let linesByEntity = Dictionary(grouping: checksum.lines(), by: \.entity)
+    /// - Parameters:
+    ///   - snapshot: SwiftData 的帳本，訂單已經填好照片的雜湊
+    ///   - records: 這份帳本的逐筆雜湊
+    init(legacy snapshot: LegacyLedgerSnapshot, records: [LedgerDatasetReport.Record]) {
+        let linesByEntity = Dictionary(
+            grouping: LedgerDatasetChecksum(snapshot: snapshot).lines(),
+            by: \.entity
+        )
             .mapValues { lines in
                 Dictionary(grouping: lines) { line in
                     LedgerDifference.Key(line.key)
@@ -139,7 +143,7 @@ extension LedgerDifference.Side {
             }
 
         self.init(
-            records: checksum.report().records,
+            records: records,
             fieldHashes: { entity, key in
                 let lines = linesByEntity[entity]?[key] ?? []
                 return lines.map { line in

@@ -24,7 +24,7 @@ extension MigrationModeStyle {
         case .importing, .comparing:
             .informative
 
-        case .imported:
+        case .imported, .sharedPrimary:
             .success
 
         case .needsAttention:

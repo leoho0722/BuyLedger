@@ -43,6 +43,7 @@ struct MirroredRepositoryScenarioTests {
         let container = try scenario.dataset.makeContainer()
         let database = BuyLedgerDatabase(modelContainer: container, storeLocation: .inMemory)
         let runtime = MigrationAssembly(
+            buildPrimaryStore: .swiftData,
             environment: makeSharedEnvironment(configuration: directory.configuration()),
             locations: directory.locations,
             database: database,

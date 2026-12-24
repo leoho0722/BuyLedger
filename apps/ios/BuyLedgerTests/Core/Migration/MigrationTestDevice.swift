@@ -88,6 +88,16 @@ extension MigrationTestDevice {
         }
     }
 
+    /// 到目前為止每次切換送出的摘要
+    var switchSummaries: [MigrationSwitchSummary] {
+        allSummaries.compactMap { summary in
+            guard case .switched(let switchSummary) = summary else {
+                return nil
+            }
+            return switchSummary
+        }
+    }
+
     /// 到目前為止每次落地送出的摘要
     var landingSummaries: [MigrationLandingSummary] {
         allSummaries.compactMap { summary in
@@ -146,6 +156,7 @@ extension MigrationTestDevice {
     ///
     /// - Parameters:
     ///   - time: 啟動的時間，共用模組的時鐘也固定在這裡
+    ///   - buildPrimaryStore: 這個版本要以哪一個資料庫為主
     ///   - isLegacyStoreAvailable: SwiftData 的資料庫是否正常開啟
     ///   - availableCapacity: 裝置剩下的空間，`nil` 代表讀不到
     ///   - calendar: 判斷是否同一天的曆法與時區
@@ -154,6 +165,7 @@ extension MigrationTestDevice {
     /// - Returns: 遷移的組裝
     func makeAssembly(
         at time: Date = launchTime,
+        buildPrimaryStore: MigrationPrimaryStore = .swiftData,
         isLegacyStoreAvailable: Bool = true,
         availableCapacity: Int64? = 1_000_000_000,
         calendar: Calendar = TestEnvironment.fixedCalendar(),
@@ -162,6 +174,7 @@ extension MigrationTestDevice {
     ) -> MigrationAssembly {
         let uuid = UUIDGenerator.incrementing
         return MigrationAssembly(
+            buildPrimaryStore: buildPrimaryStore,
             environment: makeSharedEnvironment(
                 configuration: directory.configuration(
                     clockEpochMillis: EpochMilliseconds(time).value

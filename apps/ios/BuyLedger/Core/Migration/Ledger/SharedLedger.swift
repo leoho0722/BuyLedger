@@ -116,13 +116,14 @@ extension SharedLedger {
         }
     }
 
-    /// 記錄一筆「狀態檔遺失」的問題
-    func recordMissingStateFile() async {
+    /// 記錄一個問題，相同的問題只留一筆；資料庫沒有開啟時不記錄
+    ///
+    /// - Parameter issue: 要記錄的問題
+    func recordIssue(_ issue: MigrationIssue) async {
         do {
-            _ = try await environment.object.migrationLedger()
-                .addIssues(findings: [MigrationIssue(.migrationStateMissing).finding])
+            _ = try await environment.object.migrationLedger().addIssues(findings: [issue.finding])
         } catch {
-            logFailure(of: "記錄狀態檔遺失", error)
+            logFailure(of: "記錄問題", error)
         }
     }
 

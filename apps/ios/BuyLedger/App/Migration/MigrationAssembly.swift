@@ -13,6 +13,9 @@ struct MigrationAssembly {
 
     // MARK: - Properties
 
+    /// 這個版本要以哪一個資料庫為主
+    let buildPrimaryStore: MigrationPrimaryStore
+
     /// 共用模組的物件，儲存位置要和 `locations` 相同
     let environment: SharedEnvironment
 
@@ -125,6 +128,24 @@ extension MigrationAssembly {
             inspector: KotlinReference(environment.ledgerInspector())
         )
         let storeFile = legacyStoreURL.map { makeStoreFile(at: $0) }
+        let importer = LegacyStoreImporter(
+            storeFile: storeFile,
+            exporter: LegacyLedgerExporter(
+                database: database,
+                coordinator: coordinator,
+                makeUUID: makeUUID,
+                appVersion: appVersion
+            ),
+            preparer: preparer,
+            now: now,
+            recordSummary: recordSummary
+        )
+        let comparison = LedgerComparison(
+            coordinator: coordinator,
+            legacyReader: legacyReader,
+            sharedReader: sharedReader,
+            readProbes: makeReadProbes(coordinator: coordinator, ledger: ledger)
+        )
         return MigrationOperations(
             isLegacyStoreAvailable: legacyStore != nil,
             stateStore: stateStore,
@@ -133,27 +154,16 @@ extension MigrationAssembly {
             launch: makeLaunchPreparation(
                 preparer: preparer,
                 storeFile: storeFile,
-                sharedReader: sharedReader
+                sharedReader: sharedReader,
+                switching: makeSwitchProcedure(
+                    preparer: preparer,
+                    importer: importer,
+                    comparison: comparison
+                )
             ),
             coordinator: coordinator,
-            importer: LegacyStoreImporter(
-                storeFile: storeFile,
-                exporter: LegacyLedgerExporter(
-                    database: database,
-                    coordinator: coordinator,
-                    makeUUID: makeUUID,
-                    appVersion: appVersion
-                ),
-                preparer: preparer,
-                now: now,
-                recordSummary: recordSummary
-            ),
-            comparison: LedgerComparison(
-                coordinator: coordinator,
-                legacyReader: legacyReader,
-                sharedReader: sharedReader,
-                readProbes: makeReadProbes(coordinator: coordinator, ledger: ledger)
-            ),
+            importer: importer,
+            comparison: comparison,
             formulaCheck: FormulaCheck(
                 ledger: ledger,
                 monthlyProbe: monthlyFormulaProbe,
@@ -185,14 +195,18 @@ private extension MigrationAssembly {
     ///   - preparer: 開啟與移開共用資料庫的方式
     ///   - storeFile: SwiftData 的資料庫檔案，資料只在記憶體時為 `nil`
     ///   - sharedReader: 讀取共用資料庫的方式
+    ///   - switching: 改以共用資料庫為主的方式
     /// - Returns: 主內容出現之前的準備
     func makeLaunchPreparation(
         preparer: LedgerPreparer,
         storeFile: LegacyStoreFile?,
-        sharedReader: SharedLedgerReader
+        sharedReader: SharedLedgerReader,
+        switching: SwitchProcedure
     ) -> LaunchPreparation {
         let backup = LandingBackup(storeFile: storeFile)
         return LaunchPreparation(
+            buildPrimaryStore: buildPrimaryStore,
+            isLegacyStoreAvailable: legacyStore != nil,
             stateStore: preparer.stateStore,
             preparer: preparer,
             ledger: preparer.ledger,
@@ -217,12 +231,53 @@ private extension MigrationAssembly {
                 now: now,
                 recordSummary: recordSummary
             ),
+            switching: switching,
             continuation: LegacyStoreContinuation(
                 stateStore: preparer.stateStore,
                 preparer: preparer,
                 backup: backup,
                 now: now
             )
+        )
+    }
+
+    /// 建立改以共用資料庫為主的流程
+    ///
+    /// - Parameters:
+    ///   - preparer: 開啟與移開共用資料庫的方式
+    ///   - importer: 把 SwiftData 匯入共用資料庫的方式
+    ///   - comparison: 比對兩個資料庫的方式
+    /// - Returns: 切換的流程
+    func makeSwitchProcedure(
+        preparer: LedgerPreparer,
+        importer: LegacyStoreImporter,
+        comparison: LedgerComparison
+    ) -> SwitchProcedure {
+        let legacyCache = SwiftDataCurrencyCache(database: database)
+        let sharedCache = SharedCurrencyCache(environment: preparer.ledger.environment)
+        return SwitchProcedure(
+            stateStore: preparer.stateStore,
+            ledger: preparer.ledger,
+            preparer: preparer,
+            coordinator: preparer.coordinator,
+            importer: importer,
+            comparison: comparison,
+            recorder: PrimarySwitchRecorder(
+                stateStore: preparer.stateStore,
+                ledger: preparer.ledger,
+                now: now
+            ),
+            copyCurrencyCache: {
+                do throws(PersistenceError) {
+                    try await sharedCache.copy(from: legacyCache)
+                    return true
+                } catch {
+                    AppLogger.persistence.error("幣別快取沒有複製：\(String(describing: error))")
+                    return false
+                }
+            },
+            now: now,
+            recordSummary: recordSummary
         )
     }
 

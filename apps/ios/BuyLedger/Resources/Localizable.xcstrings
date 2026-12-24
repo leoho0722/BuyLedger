@@ -9382,6 +9382,22 @@
         }
       }
     },
+    "settings.migration.label.primarySwitchAborted" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Didn't switch to the shared database"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "沒有切換到共用資料庫"
+          }
+        }
+      }
+    },
     "settings.migration.label.quantityOutOfRange" : {
       "localizations" : {
         "en" : {
@@ -9522,6 +9538,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "共用資料庫 %@"
+          }
+        }
+      }
+    },
+    "settings.migration.label.sharedPrimary" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Using the Shared Database"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已改用共用資料庫"
           }
         }
       }
@@ -9918,6 +9950,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "無法讀取或寫入遷移紀錄檔。請確認儲存空間足夠，再重新檢查。"
+          }
+        }
+      }
+    },
+    "settings.migration.message.switchAborted" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The app didn't switch to the shared database and still uses your current data. No data was lost. It tries again after you close the app completely and open it again."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "沒有切換到共用資料庫，App 仍使用現有資料，資料沒有遺失。完全關閉 App 再重新開啟時會再試。"
           }
         }
       }

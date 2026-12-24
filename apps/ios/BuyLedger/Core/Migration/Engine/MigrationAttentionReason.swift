@@ -45,6 +45,9 @@ enum MigrationAttentionReason: Sendable {
 
     /// 匯入或比對連續太多次沒有結束就中斷
     case repeatedInterruptions
+
+    /// 沒有改以共用資料庫為主，下次啟動會再試一次
+    case switchAborted
 }
 
 // MARK: - Computed Properties
@@ -89,6 +92,9 @@ extension MigrationAttentionReason {
 
         case .repeatedInterruptions:
             "settings.migration.message.repeatedInterruptions"
+
+        case .switchAborted:
+            "settings.migration.message.switchAborted"
         }
     }
 }

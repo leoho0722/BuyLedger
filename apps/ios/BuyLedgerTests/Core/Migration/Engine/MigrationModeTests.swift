@@ -144,7 +144,8 @@ struct MigrationModeTests {
         let mode = MigrationMode(
             stateAccess: modeCase.stateAccess,
             ledgerAccess: ledgerAccess,
-            movedAsideCopyCount: modeCase.movedAsideCopyCount
+            movedAsideCopyCount: modeCase.movedAsideCopyCount,
+            buildPrimaryStore: modeCase.buildPrimaryStore
         )
 
         // Then
@@ -167,6 +168,9 @@ extension MigrationModeTests {
 
         /// 移開保留的共用資料庫有幾份
         var movedAsideCopyCount = 0
+
+        /// 這個版本要以哪一個資料庫為主
+        var buildPrimaryStore = MigrationPrimaryStore.swiftData
 
         /// 預期的模式
         let expected: MigrationMode

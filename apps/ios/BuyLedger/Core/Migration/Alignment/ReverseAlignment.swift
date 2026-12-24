@@ -198,7 +198,10 @@ private extension ReverseAlignment {
         do throws(SharedLedgerError) {
             let report = try await sharedReader.makeReport(of: snapshot)
             let differences = try LedgerDifference.find(
-                legacy: LedgerDifference.Side(legacy: legacy),
+                legacy: LedgerDifference.Side(
+                    legacy: legacy,
+                    records: LedgerDatasetChecksum(snapshot: legacy).report().records
+                ),
                 shared: LedgerDifference.Side(shared: snapshot, records: report.object.records)
             )
             return differences.compactMap { difference in

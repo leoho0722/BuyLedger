@@ -99,7 +99,8 @@ private extension MigrationOperations {
     ///
     /// - Parameter update: 更新目前的狀態
     func prepareForLaunch(_ update: MigrationEngine.Update) async {
-        guard isLegacyStoreAvailable else {
+        // 以共用資料庫為主時，SwiftData 打不開也可以使用
+        guard isLegacyStoreAvailable || launch.buildPrimaryStore == .shared else {
             update { status in
                 status.mode = .needsAttention(.legacyStoreUnavailable)
                 status.gate = .ready
@@ -174,10 +175,10 @@ private extension MigrationOperations {
         _ outcome: LaunchPreparation.Outcome,
         _ update: MigrationEngine.Update
     ) async {
-        let access: SharedLedgerAccess
+        let entry: LaunchPreparation.Entry
         switch outcome {
-        case .entered(let enteredAccess):
-            access = enteredAccess
+        case .entered(let enteredEntry):
+            entry = enteredEntry
 
         case .blocked(let block):
             // 等使用者選擇時共用資料庫是好的，不能說成一直中斷
@@ -197,16 +198,18 @@ private extension MigrationOperations {
         defer {
             update { $0.gate = .ready }
         }
-        let mode = makeMode(from: access)
+        // 方向只在主內容出現之前決定一次
+        await coordinator.use(entry.primaryStore)
+        let mode = makeMode(for: entry)
         update { $0.mode = mode }
-        guard mode == .imported else {
+        guard mode == .imported || mode == .sharedPrimary else {
             return
         }
         guard await coordinator.startIfTrusted() else {
             await compareStores(update)
             return
         }
-        if access.status?.shadow.startedAt == nil {
+        if mode == .imported, entry.access.status?.shadow.startedAt == nil {
             await ledger.recordShadowStart()
         }
     }
@@ -227,7 +230,7 @@ private extension MigrationOperations {
         case .notImported:
             await importLegacyStore(update)
 
-        case .importing, .comparing, .needsAttention:
+        case .importing, .comparing, .sharedPrimary, .needsAttention:
             break
         }
     }
@@ -284,6 +287,7 @@ private extension MigrationOperations {
             .imported,
             .needsAttention(.repeatedFailures),
             .needsAttention(.repeatedInterruptions),
+            .needsAttention(.switchAborted),
         ]
         guard retryableModes.contains(mode) else {
             await publish(update, mode: mode)
@@ -291,7 +295,7 @@ private extension MigrationOperations {
         }
 
         await ledger.resetImportFailures()
-        guard clearUnfinishedImports() else {
+        guard allowAutomaticRetry() else {
             await publish(update, mode: .needsAttention(.stateFileUnavailable))
             return
         }
@@ -357,26 +361,25 @@ private extension MigrationOperations {
     /// - Parameter allowsEmptyLegacyStore: 使用者是否已經同意維持沒有訂單
     /// - Returns: 沒有開始的原因，由兩個資料庫的紀錄決定時為 `nil`
     func runImport(allowsEmptyLegacyStore: Bool = false) async -> MigrationMode? {
-        switch await importer.run(allowsEmptyLegacyStore: allowsEmptyLegacyStore) {
-        case .notStarted(let reason):
+        let attempt = await importer.run(allowsEmptyLegacyStore: allowsEmptyLegacyStore)
+        switch attempt {
+        case .notStarted:
             // 比對之後才重建時，寫入還留在佇列
             await coordinator.stop()
-            return .needsAttention(reason)
 
         case .ended(.completed):
             preparer.setKeepsLedgerOnRebuild(false)
-            await ledger.recordShadowStart()
-            return nil
-
-        case .ended(.ledgerUnavailable):
-            return .needsAttention(.sharedDatabaseUnreadable)
-
-        case .ended(.clearRefused):
-            return .needsAttention(.sharedStoreIsPrimary)
+            if launch.buildPrimaryStore == .shared {
+                // 還沒切換時只寫 SwiftData，下次啟動再切換
+                await coordinator.stop()
+            } else {
+                await ledger.recordShadowStart()
+            }
 
         case .ended:
-            return nil
+            break
         }
+        return attempt.stopReason.map { .needsAttention($0) }
     }
 
     /// 比對一次並記下結果，存檔恢復之後再以同一份快照對照公式，最後記錄摘要
@@ -487,6 +490,16 @@ private extension MigrationOperations {
         }
     }
 
+    /// 讓之後的啟動再自動嘗試：次數歸零，資料和上次切換中止時相同也再重建
+    ///
+    /// - Returns: 是否已經寫入
+    func allowAutomaticRetry() -> Bool {
+        updateStateFile { store throws(MigrationStateError) in
+            try store.clearUnfinishedImports()
+            try store.recordSwitchAttempt(sourceChecksum: nil)
+        }
+    }
+
     /// 更新狀態檔，失敗時留下紀錄
     ///
     /// - Parameter update: 要做的更新
@@ -503,6 +516,17 @@ private extension MigrationOperations {
         }
     }
 
+    /// 進入主內容時的模式
+    ///
+    /// - Parameter entry: 進入主內容時的狀況
+    /// - Returns: 沒有切換時顯示原因，其他情況由兩個資料庫的紀錄決定
+    func makeMode(for entry: LaunchPreparation.Entry) -> MigrationMode {
+        guard isLegacyStoreAvailable || entry.primaryStore == .shared else {
+            return .needsAttention(.legacyStoreUnavailable)
+        }
+        return entry.switchAbortReason.map { .needsAttention($0) } ?? makeMode(from: entry.access)
+    }
+
     /// 依兩個資料庫目前的紀錄決定模式
     ///
     /// - Parameter access: 共用資料庫的開啟與讀取結果
@@ -511,7 +535,8 @@ private extension MigrationOperations {
         MigrationMode(
             stateAccess: stateStore.access,
             ledgerAccess: access,
-            movedAsideCopyCount: preparer.movedAsideCopyCount
+            movedAsideCopyCount: preparer.movedAsideCopyCount,
+            buildPrimaryStore: launch.buildPrimaryStore
         )
     }
 }

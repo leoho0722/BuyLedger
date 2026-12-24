@@ -59,7 +59,7 @@ struct LaunchDecisionTests {
         // Then
         #expect(performedSteps.count == Set(performedSteps).count)
         if case .established(let state) = facts.stateAccess, state.primaryStore == .swiftData {
-            #expect(LaunchDecision.next(for: facts) == .enter)
+            #expect(LaunchDecision.next(for: facts) == .enter(.swiftData))
         }
     }
 

@@ -22,6 +22,11 @@ enum MigrationSummary: Equatable, Sendable {
     ///
     /// - Parameter summary: 寫回的摘要
     case landed(MigrationLandingSummary)
+
+    /// 改以共用資料庫為主
+    ///
+    /// - Parameter summary: 切換的摘要
+    case switched(MigrationSwitchSummary)
 }
 
 // MARK: - Computed Properties
@@ -39,6 +44,9 @@ extension MigrationSummary {
 
         case .landed(let summary):
             "Landing.\(summary.outcome.rawValue)"
+
+        case .switched(let summary):
+            "PrimarySwitch.\(summary.outcomeCode)"
         }
     }
 
@@ -52,6 +60,9 @@ extension MigrationSummary {
             summary.telemetryValues
 
         case .landed(let summary):
+            summary.telemetryValues
+
+        case .switched(let summary):
             summary.telemetryValues
         }
     }

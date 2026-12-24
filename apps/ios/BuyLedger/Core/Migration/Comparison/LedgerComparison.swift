@@ -95,17 +95,21 @@ extension LedgerComparison {
 
     /// 以快照比對兩個資料庫
     ///
-    /// - Parameter baseline: `takeSnapshot()` 讀出的基準
+    /// - Parameters:
+    ///   - baseline: `takeSnapshot()` 讀出的基準
+    ///   - photoCheck: 檢查共用資料庫照片檔的方式
     /// - Returns: 比對的結果；共用資料庫讀不出來也算資料不同
     /// - Throws: 讀取 SwiftData 失敗時丟出 `.fetchFailed(underlying:)`
     func compare(
-        _ baseline: LedgerWriteSnapshot<Baseline>
+        _ baseline: LedgerWriteSnapshot<Baseline>,
+        photoCheck: SharedLedgerReader.PhotoCheck = .size
     ) async throws(PersistenceError) -> LedgerComparisonResult {
         let legacy = try await legacyReader.addingPhotoHashes(to: baseline.content.ledger)
+        let legacyReport = LedgerDatasetChecksum(snapshot: legacy).report()
         let shared: SharedLedgerContent
         let differences: [LedgerDifference]
         do throws(SharedLedgerError) {
-            shared = try await readSharedLedger()
+            shared = try await readSharedLedger(photoCheck: photoCheck)
             let sharedOrderCount = Int(shared.snapshot.object.orderCount)
             guard !legacy.orders.isEmpty || sharedOrderCount == 0 else {
                 return LedgerComparisonResult(
@@ -116,11 +120,12 @@ extension LedgerComparison {
                             entity: .order,
                             detail: "source=0 shared=\(sharedOrderCount)"
                         ),
-                    ]
+                    ],
+                    legacyChecksum: legacyReport.checksum
                 )
             }
             differences = try LedgerDifference.find(
-                legacy: LedgerDifference.Side(legacy: legacy),
+                legacy: LedgerDifference.Side(legacy: legacy, records: legacyReport.records),
                 shared: LedgerDifference.Side(
                     shared: shared.snapshot,
                     records: shared.report.object.records
@@ -129,7 +134,8 @@ extension LedgerComparison {
         } catch {
             return makeResult(
                 after: baseline.suspicion,
-                dataIssues: [MigrationIssue(.checksumUnavailable, detail: error.resultCode)]
+                dataIssues: [MigrationIssue(.checksumUnavailable, detail: error.resultCode)],
+                legacyChecksum: legacyReport.checksum
             )
         }
 
@@ -141,11 +147,22 @@ extension LedgerComparison {
         )
         guard dataIssues.isEmpty else {
             // 資料不同時讀取的結果與合計也會不同，不另外記下
-            return makeResult(after: baseline.suspicion, dataIssues: dataIssues)
+            return makeResult(
+                after: baseline.suspicion,
+                dataIssues: dataIssues,
+                legacyChecksum: legacyReport.checksum
+            )
         }
 
-        let totalIssues = makeTotalIssues(legacy: legacy, shared: shared.report)
-        return makeResult(after: baseline.suspicion, resultIssues: totalIssues + readIssues)
+        let totalIssues = makeTotalIssues(
+            legacy: legacyReport.controlTotals,
+            shared: shared.report
+        )
+        return makeResult(
+            after: baseline.suspicion,
+            resultIssues: totalIssues + readIssues,
+            legacyChecksum: legacyReport.checksum
+        )
     }
 }
 
@@ -159,11 +176,13 @@ private extension LedgerComparison {
     ///   - suspicion: 比對之前兩邊可能不同的原因
     ///   - dataIssues: 資料的差異
     ///   - resultIssues: 金額合計與讀取結果的差異
+    ///   - legacyChecksum: SwiftData 的資料集 checksum
     /// - Returns: 比對的結果
     func makeResult(
         after suspicion: MirrorSequenceTracker.Suspicion?,
         dataIssues: [MigrationIssue] = [],
-        resultIssues: [MigrationIssue] = []
+        resultIssues: [MigrationIssue] = [],
+        legacyChecksum: String
     ) -> LedgerComparisonResult {
         LedgerComparisonResult(
             outcome: ComparisonOutcome(
@@ -171,20 +190,24 @@ private extension LedgerComparison {
                 isDataEqual: dataIssues.isEmpty,
                 areResultsEqual: resultIssues.isEmpty
             ),
-            issues: dataIssues + resultIssues
+            issues: dataIssues + resultIssues,
+            legacyChecksum: legacyChecksum
         )
     }
 
     /// 讀出共用資料庫的帳本並確認照片檔
     ///
+    /// - Parameter photoCheck: 檢查照片檔的方式
     /// - Returns: 共用資料庫的內容
     /// - Throws: 任何一步讀取失敗時丟出 `SharedLedgerError`
-    func readSharedLedger() async throws(SharedLedgerError) -> SharedLedgerContent {
+    func readSharedLedger(
+        photoCheck: SharedLedgerReader.PhotoCheck
+    ) async throws(SharedLedgerError) -> SharedLedgerContent {
         let snapshot = try await sharedReader.takeSnapshot()
         return SharedLedgerContent(
             snapshot: snapshot,
             report: try await sharedReader.makeReport(of: snapshot),
-            damagedPhotos: try await sharedReader.damagedPhotos(in: snapshot, check: .size)
+            damagedPhotos: try await sharedReader.damagedPhotos(in: snapshot, check: photoCheck)
         )
     }
 
@@ -263,15 +286,15 @@ private extension LedgerComparison {
     /// 比較依幣別的金額合計
     ///
     /// - Parameters:
-    ///   - legacy: SwiftData 的帳本
+    ///   - legacy: SwiftData 的合計
     ///   - report: 共用資料庫的計算結果
     /// - Returns: 每個不同的幣別一個問題，只有幣別與合計的名稱
     func makeTotalIssues(
-        legacy: LegacyLedgerSnapshot,
+        legacy: [LedgerDatasetReport.CurrencyTotal],
         shared report: KotlinReference<SharedData.RawDatasetReport>
     ) -> [MigrationIssue] {
         typealias Totals = LedgerTotalDifference.Totals
-        let legacyTotals = LedgerDatasetChecksum(snapshot: legacy).controlTotals().map { total in
+        let legacyTotals = legacy.map { total in
             (
                 total.currency,
                 Totals(
