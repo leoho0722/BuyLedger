@@ -17,13 +17,21 @@ import com.leoho.buyledger.shared.domain.LookupKind
 /**
  * 主檔在資料庫的讀寫；只在 [com.leoho.buyledger.shared.data.DatabaseHandle] 的一次操作內使用
  *
- * 讀出的順序是名稱的位元組順序，畫面需要的排序由 repository 決定
+ * 讀出的順序是名稱的位元組順序，畫面需要的排序由 [LookupCatalogReader] 處理
+ *
+ * @param database 已開啟的資料庫
  */
 internal class LookupRecords(database: LedgerDatabase) {
 
+    /** 主檔的查詢 */
     private val queries = database.lookupQueries
 
-    /** [kind] 保存的名稱 */
+    /**
+     * 讀取一種主檔的名稱
+     *
+     * @param kind 主檔種類
+     * @return 保存的名稱，依位元組順序
+     */
     fun fetchNames(kind: LookupKind): List<String> = when (kind) {
         LookupKind.ORDER_SOURCE -> queries.selectOrderSourceNames().executeAsList()
         LookupKind.CATEGORY -> fetchCategories()
@@ -31,7 +39,12 @@ internal class LookupRecords(database: LedgerDatabase) {
         LookupKind.RECONCILIATION_STATUS -> fetchReconciliationStatuses()
     }
 
-    /** 刪除一筆主檔；[name] 要和保存的名稱逐字相同，訂單來源的設定會一起刪除 */
+    /**
+     * 刪除一筆主檔，訂單來源的設定會一起刪除
+     *
+     * @param kind 主檔種類
+     * @param name 要和保存的名稱逐字相同
+     */
     fun delete(kind: LookupKind, name: String) {
         when (kind) {
             LookupKind.ORDER_SOURCE -> queries.deleteOrderSource(name)
@@ -41,28 +54,64 @@ internal class LookupRecords(database: LedgerDatabase) {
         }
     }
 
+    /**
+     * 讀取全部商品類別
+     *
+     * @return 類別名稱，依位元組順序
+     */
     fun fetchCategories(): List<String> = queries.selectCategoryNames().executeAsList()
 
+    /**
+     * 寫入一個商品類別
+     *
+     * @param name 類別名稱，不可以和保存的名稱逐字相同
+     */
     fun insertCategory(name: String) {
         queries.insertCategory(name)
     }
 
+    /**
+     * 讀取全部付款方式
+     *
+     * @return 付款方式的名稱與分類，依名稱的位元組順序
+     */
     fun fetchPaymentMethods(): List<PaymentMethodInfo> = queries.selectPaymentMethods { name, isCardless, isBankTransfer ->
         PaymentMethodInfo(name, PaymentMethodFlags(isCardless, isBankTransfer))
     }.executeAsList()
 
+    /**
+     * 寫入一個付款方式
+     *
+     * @param paymentMethod 要寫入的付款方式，名稱不可以和保存的名稱逐字相同
+     */
     fun insert(paymentMethod: PaymentMethodInfo) {
         queries.insertPaymentMethod(
             PaymentMethod(paymentMethod.name, paymentMethod.flags.isCardless, paymentMethod.flags.isBankTransfer),
         )
     }
 
+    /**
+     * 讀取全部對帳狀態
+     *
+     * @return 對帳狀態名稱，依位元組順序
+     */
     fun fetchReconciliationStatuses(): List<String> = queries.selectReconciliationStatusNames().executeAsList()
 
+    /**
+     * 寫入一個對帳狀態
+     *
+     * @param name 對帳狀態名稱，不可以和保存的名稱逐字相同
+     */
     fun insertReconciliationStatus(name: String) {
         queries.insertReconciliationStatus(name)
     }
 
+    /**
+     * 讀取全部費用項目
+     *
+     * @return 依名稱的位元組順序
+     * @throws com.leoho.buyledger.shared.data.PersistenceFailureException 有欄位的值讀不懂時
+     */
     fun fetchFeeItems(): List<FeeItemInfo> = queries.selectFeeItems().executeAsList().map { row ->
         val values = RecordValues("FeeItem", row.name)
         FeeItemInfo(
@@ -75,9 +124,19 @@ internal class LookupRecords(database: LedgerDatabase) {
         )
     }
 
-    /** 保存的費用項目名稱；其他欄位讀不懂時也讀得到 */
+    /**
+     * 只讀費用項目的名稱；其他欄位讀不懂時也讀得到
+     *
+     * @return 保存的名稱，依位元組順序
+     */
     fun fetchFeeItemNames(): List<String> = queries.selectFeeItemNames().executeAsList()
 
+    /**
+     * 寫入一個費用項目
+     *
+     * @param feeItem 要寫入的費用項目，名稱不可以和保存的名稱逐字相同
+     * @throws com.leoho.buyledger.shared.data.PersistenceFailureException 預設值超出能保存的範圍時
+     */
     fun insert(feeItem: FeeItemInfo) {
         queries.insertFeeItem(
             FeeItem(
@@ -91,11 +150,21 @@ internal class LookupRecords(database: LedgerDatabase) {
         )
     }
 
-    /** 刪除一個費用項目；[name] 要和保存的名稱逐字相同 */
+    /**
+     * 刪除一個費用項目
+     *
+     * @param name 要和保存的名稱逐字相同
+     */
     fun deleteFeeItem(name: String) {
         queries.deleteFeeItem(name)
     }
 
+    /**
+     * 讀取全部訂單來源與它們的費用、接受的付款方式
+     *
+     * @return 依名稱的位元組順序；費用與付款方式依保存的順序
+     * @throws com.leoho.buyledger.shared.data.PersistenceFailureException 有費用的數值讀不懂時
+     */
     fun fetchOrderSources(): List<OrderSourceInfo> {
         val fees = queries.selectOrderSourceFees().executeAsList().groupBy { it.orderSourceName }
         val paymentMethods = queries.selectAcceptedPaymentMethods().executeAsList().groupBy { it.orderSourceName }
@@ -119,6 +188,12 @@ internal class LookupRecords(database: LedgerDatabase) {
         }
     }
 
+    /**
+     * 寫入一個訂單來源與它的費用、接受的付款方式
+     *
+     * @param orderSource 要寫入的訂單來源，名稱不可以和保存的名稱逐字相同；清單依目前的順序保存
+     * @throws com.leoho.buyledger.shared.data.PersistenceFailureException 有費用的數值超出能保存的範圍時
+     */
     fun insert(orderSource: OrderSourceInfo) {
         val name = orderSource.name
         val feeValues = RecordValues("OrderSourceFee", name)

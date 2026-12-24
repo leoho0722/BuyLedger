@@ -10,7 +10,14 @@ import com.leoho.buyledger.shared.coremodel.OrderStatus
 import com.leoho.buyledger.shared.coremodel.PaymentReceiptStatus
 import kotlin.time.Instant
 
-/** 只有必要欄位的訂單，測試以 `copy` 加上要驗證的內容 */
+/**
+ * 只有必要欄位的訂單，測試以 `copy` 加上要驗證的內容
+ *
+ * @param id 訂單編號
+ * @param date 訂單日期
+ * @param chargedAmount 向客戶收取的金額
+ * @return 狀態為客戶已確認、尚未收款、幣別是新台幣的 [LedgerOrder]；客戶名稱與縮寫固定是 `Customer` 與 `C`，其餘金額為零，清單與其餘文字欄位為空
+ */
 internal fun makeOrder(
     id: String,
     date: Instant = Instant.fromEpochMilliseconds(1_700_000_000_123),

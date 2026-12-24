@@ -477,7 +477,7 @@ UI 測試時的執行期警告「Invalid frame dimension」也出現在只開設
 
 | 問題 | 處理 |
 | --- | --- |
-| 自動合併的條件沒有提到階段的進場條件，和「條件成立前不合併」互相矛盾 | 主規格的合併條件與 root `CLAUDE.md` 的清單各加一項 |
+| 自動合併的條件沒有提到階段的進場條件，和「條件成立前不合併」互相矛盾 | 本 change 的 `kmp-migration-governance` 規格與 root `CLAUDE.md` 的合併條件各加一項 |
 | 修正往後傳遞時，之後的 change 若有同一條需求的全文，封存會蓋回舊文字，而且沒有測試會失敗；2.7.0 出修正版後，之前的回退演練也不再有效 | 規則補上「同步那一份全文」與「以新的 tag 重做演練」；`08` 與 `13` 的同名需求已同步 |
 | (不成立) 交接沒有涵蓋執行切換的那一次啟動 | 原文已包含，改寫得更明確，`08` 的設計也補上 |
 | 給 `09` 的清單沒有列出目錄外持有寫入協調器的型別 | 交接補上五個型別 |
@@ -494,10 +494,106 @@ UI 測試時的執行期警告「Invalid frame dimension」也出現在只開設
 - 受影響的 68 個測試類別 (含所有守則檢查)：418 項通過；另 2 項是新截圖第一次錄製，看過圖檔後重跑通過。
 - 刻意改錯 12 處 (5 個清除 `keepsLedgerOnRebuild` 與判斷順序的位置、問題列的名稱、空間不足的用詞、驗證說明的清除)，每一處都有測試失敗，還原後檔案與修正版相同。
 
+### R3 複查第二次審查的修正
+
+- 範圍：提交 `66f66733` 到 `7ee4f4b2` 的差異。
+- 審查者：程式碼與測試由 `opus-xhigh-reviewer` 逐檔審查 (`/code-review` 執行結束但沒有交出報告，結論只來自逐檔審查)；規格、規則與架構由 `fable-arch-reviewer` 審查；建議修正以上的發現由另一個 `opus-xhigh-reviewer` 重新推導。
+- 結果：沒有必修項目，依複查規則到此結束。一項建議修正與其餘小問題留給之後的 change，列在下方的交接。
+- 提交 `7ee4f4b2` 的完整單元測試：3,146 項通過，1 項略過，1 項失敗。失敗的是 `SnapshotInsightsTests` 的「393 點寬最大輔助字級」，在這個 change 之前就存在，已登記為 issue #19。
+
+## Kotlin 註解補寫
+
+使用者發現遷移後的 Kotlin 程式碼有宣告沒寫 KDoc，要求全部補上。以疊在 `07` 之後的獨立 PR 處理，只改註解並新增檢查，程式碼的行為不變。
+
+### K1 標籤逐項寫明，不採用 Kotlin 官方的寫法
+
+- 決定：每個宣告都寫 KDoc，包含 `private`、`override` 與測試；參數與型別參數寫 `@param`，建構式的屬性寫 `@property`，回傳值不是 `Unit` 時寫 `@return`，例外會離開函式時寫 `@throws`。
+- 理由：iOS 端的規則是每個宣告都有 `///`，並列出參數、回傳與例外。兩邊用同一套標準，漏寫也能用程式檢查。
+- 替代／更佳做法：Kotlin 官方慣例建議少用 `@param` 與 `@return`，把參數寫進句子並以 `[名稱]` 連結。那樣讀起來較順，但「有沒有漏」只能靠人判斷，而這次的問題就是漏寫，因此沒有採用。
+
+### K2 以 `checkKDoc` 擋下漏寫
+
+- 決定：在 `shared/build-logic` 新增檢查，納入 `./gradlew check` 與 CI。
+- 理由：只補一次的話，之後的 change 仍會再漏。
+- 限制：以運算式當本體又沒寫回傳型別的函式，檢查不出缺少 `@return`；`@throws` 也檢查不出來。兩者寫進 `shared/CLAUDE.md`，由審查確認。
+- 替代／更佳做法：採用現成的 Detekt。它找缺漏的規則只查公開宣告，並略過 `override`；逐項比對參數的 `OutdatedDocumentation` 在 KDoc 完全沒有 `@param` 或 `@property` 時不回報，而且要多一個建置外掛，因此沒有採用。
+- 讀不懂的寫法 (例如 `context(...)`，或縮排比同一層更深的宣告) 會中止檢查並指出行號，不會當成沒有缺漏。例外是縮排過深的 `object` 與次要 `constructor`，仍會略過。
+
+### K3 補寫、審查與驗證的分工
+
+- 分成 13 組由子代理補寫，每組由沒有撰寫的審查者對照程式碼檢查，共 120 項意見，修正後逐檔確認。
+- 主對話以程式比對全部既有檔案：去掉註解後，內容與換行位置都和修改前相同。主對話抽讀了公式與資料層的說明，沒有逐行讀完全部註解。
+- 開 PR 前由沒有參與撰寫的 `opus-xhigh-reviewer` 以 `/code-review` 審查完整差異，必修 4 項都已修正：
+  - 照片檔案與 Android 讀取 schema 版本的函式漏寫 `@throws`。
+  - `LedgerReset.clearLedger` 的說明少了隨帳本清除的其他遷移狀態。
+  - K2 不採用 Detekt 的理由寫錯一半。
+  - 文件說只有兩種缺漏檢查不出來，實際上空的說明、同一行分號之後的宣告與多餘的 `@return` 也會放行；改成補強檢查，而不是把限制寫進文件。
+- 同一次審查的建議一併處理：預設值裡的 `<`、泛型 `typealias`、單行宣告的回傳型別、沒有結尾的字串，以及沒有找到任何原始碼時直接通過的問題；除了最後一項以外都補上測試。`ModulePlatform` 與 `ProbeKind` 的列舉仍寫在同一行，只影響閱讀，沒有修改。
+- 修正後由同一位審查者複查差異，沒有必修項目。複查另提 5 項建議，都不影響目前的檢查結果；最後一項已更正，其餘留到 `08` 處理：
+  - 檢查要能指出縮排過深的 `object` 與次要 `constructor`。
+  - 同一行的 `context(...) fun` 會中止，但訊息說成縮排問題。
+  - `shared/README.md` 的疑難排解補上「沒有說明」與「無法檢查」兩種訊息。
+  - `PhotoFiles.place` 的 `@throws` 補上「讀不出要重算的既有照片」。
+  - 本節把沒有測試的項目也寫成補了測試，已更正。
+- 沒有另做架構審查：這個 PR 只有註解與一個建置檢查，不改模組、介面、資料歸屬或檔案格式。
+
+### K4 沿途發現的程式碼疑點
+
+這個 PR 不改程式碼。以下由讀程式碼推得，除了另外註明的以外都沒有實測：
+
+| 疑點 | 處理 |
+| --- | --- |
+| 分析頁的成長率：上期與本期之間有空窗，落在中間的訂單兩期都不算；Swift 版相同 | 財務公式，由使用者決定 |
+| 合併訂單的費用設定無條件進位或捨去時，合併後的金額可能和兩張訂單各自計算的總和不同 (兩筆 1.5 元進位是 4 元，合併後是 3 元)；Swift 版相同 | 財務公式，由使用者決定 |
+| 開團改名成另一個既有開團的名稱時，原本同屬兩團的訂單會在開團統計裡算兩次；Swift 版相同 | 財務公式，由使用者決定 |
+| 兩筆比例費用相加可以超過 100% | 財務公式，由使用者決定 |
+| 照片還原時，搬移之後同步目錄失敗，暫存檔不會放回原處，重試會找不到檔案 | `08` 的照片修復會用到，在 `08` 處理 |
+| `NulRejectingDriver` 只檢查寫入的文字，查詢條件含 NUL 時可能比對到截斷後的另一筆 | `08` 處理 |
+| `LandingJournal.finish` 不比對切換的時間；目前的呼叫端取的時間一定較晚 | `08` 處理 |
+| 部分資料層測試結束時沒有關閉連線 | `08` 處理 |
+| 同一個開團有多筆提醒時，更新最早的一筆、讀取最後的一筆；Swift 版相同 | 開團畫面改用 Kotlin 的 change 處理 |
+| 數字超過 `Long` 範圍時，名稱排序可能不一致 | 主檔畫面改用 Kotlin 的 change 處理 |
+| Android 讀不到檔案時間時回傳 0，清理會提早刪除暫存檔 | `14` 處理 |
+
+## 驗收與收尾
+
+### V1 測試
+
+單元測試在提交 `7ee4f4b2` 執行，UI 測試在同一份程式碼加上版號 2.7.0 (424) 之後執行：
+
+| 項目 | 結果 |
+| --- | --- |
+| iOS 單元測試全集 (iPhone 17 模擬器) | 3,146 項通過，1 項失敗，1 項略過；失敗的是 issue #19 |
+| `./gradlew check` | 0 失敗；在 `66f66733` 執行，之後沒有改動 `shared/` 的程式碼 |
+| UI 測試 `RootNavigationLaunchUITests`、`DataMigrationStatusUITests` | iPhone 17：6 項通過，1 項略過 (只在 iPad 執行)；iPad Air 11：7 項通過 |
+| 規格情境 | 106 個有測試，21 個記錄排除理由，沒有遺漏 |
+
+- UI 測試只跑和這個 change 有關的兩個類別，決定來源：使用者。
+- 實機的匯入與寫回時間還沒有量測，要先取得使用者同意在 iPhone 12 安裝。
+
+### V2 文件同步
+
+| root `CLAUDE.md` 列出的改動 | 結論 |
+| --- | --- |
+| 新的硬規則與慣例 | 有影響，已同步 root `CLAUDE.md`、`apps/ios/CLAUDE.md`、`shared/CLAUDE.md`，以及 `ios-data-layer`、`ios-data-migration`、`ios-navigation`、`ios-ui-tests` 四份規則 |
+| 技術棧、外部服務、API key 或環境設定 | 沒有新增套件或服務；遠端摘要沿用 Crashlytics。確認無文件影響 |
+| 目錄結構、功能模組、build 與測試指令 | 有影響，已同步 `apps/ios/README.md` 的專案結構與遷移說明；跨平台佈局不變。`ci.yml` 略過新的截圖測試，與其他截圖測試的做法相同 |
+| 讓既有規則或描述失效的行為改變 | 有影響，已改寫 root `README.md` 的進場條件，以及 iOS README 的資料遷移與狀態頁說明 |
+
+### V3 Kotlin 版本
+
+2026-12-24 查詢 Maven Central：正式版只到 2.5.0，另有 2.5.20-Beta1，還沒有 2.5.10 以上的正式版。維持 2.5.0 與 KT-90382 的修正，由下一個 change 再查一次。
+
 ## 交接
 
 給 `08` (重新 ingest 時寫進它的規格與 tasks)：
 
+- 第二次複查留下的項目：
+  - `shadow-dual-write`「A mismatch rebuilds the shared database from SwiftData」寫明例外：使用者選擇維持空白時可以清空共用資料庫。程式與測試已經是這個行為，只有規格文字沒有寫。
+  - `kmp-migration-governance` 的情境「The shadow phase finds a problem while a later change is in development」補上結果：之後的 change (含暫存的) 同名需求已同步、以新 build 的 tag 重做回退演練。root `CLAUDE.md` 加上做法。回退目標出修正版時，紀錄的 tag 與到期日一起更新。
+  - 情境「Rechecking while SwiftData still has no order」的前提寫完整，不依賴前一個情境。
+  - `FormulaMismatch` 的五個常數移到型別本體；公式無法對照時保留讀不懂的欄位名稱。
+  - `LaunchBlockFeature.State.hasFailedUnlock` 與 `RootLaunchFeature` 的 `unlockFinished` 說明補上「之後驗證成功時清除」。
 - 以共用資料庫為主的 build 每次啟動時 (包含執行切換的那一次)，一律清掉 `landingAttemptCount`、`landingBackupName` 與 `landingStop`。留著時，之後裝回 2.7.0 不會自動落地，還會沿用舊的備份。
 - 記錄切換的時間要晚於上一次落地的時間，兩邊 (狀態檔與 `MigrationMeta`) 都要併入比較，並加上「時間倒退後再切換，狀態檔遺失」的測試。順序反了，清空的保護會失效。
 - 每次出 build 前的回退演練加一步：2.7.0 落地中斷 → 裝 2.8.0 → 裝回 2.7.0，確認會自動落地並寫新的備份。
@@ -507,4 +603,5 @@ UI 測試時的執行期警告「Invalid frame dimension」也出現在只開設
 
 - 刪除 `Mirroring/` 與三個 `…Mirror` 之前，先移出讀取探針與比對要用的型別 (`ReturnedContent`、`ReturnedContentDifference`、`MirroredWriteOutcome`、`MirroredOperationError`、`Suspicion`)。比對到 `13` 才移除。
   - 目錄外還有五個型別持有 `LedgerWriteCoordinator` 或 `LedgerWriteSnapshot`：`LedgerComparison`、`MigrationOperations`、`LegacyLedgerExporter`、`LandingProcedure` 與 `LedgerPreparer`，要一起改接 Kotlin 的寫入器。
+  - 組裝的 `MigrationAssembly` 與 `MigrationRuntime` 也要改接：等到沒有進行中的寫入、結果不同時要求比對，這兩個行為要在 Kotlin 的寫入器有對應。
 - 決定「結果不同而還沒比對」是否仍寫進序號檔的 `unresolvedMismatchSequence`。不寫的話，比對之前被終止時要等到隔天才發現。

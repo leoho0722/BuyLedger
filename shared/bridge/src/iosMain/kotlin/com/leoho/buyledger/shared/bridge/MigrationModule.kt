@@ -21,7 +21,11 @@ import kotlinx.coroutines.IO
 import org.koin.core.module.Module
 import org.koin.dsl.module
 
-/** 從 SwiftData 遷移到共用資料庫；只有 iOS 有既有的資料 */
+/**
+ * 從 SwiftData 遷移到共用資料庫；只有 iOS 有既有的資料
+ *
+ * @return 遷移用物件的模組；[LegacyImportSession] 每次取用都新建立，其餘是單例
+ */
 internal fun migrationModule(): Module = module {
     single<MigrationLedger> { makeMigrationLedger(handle = get(), location = get(), clock = get()) }
     single<LedgerReset> {

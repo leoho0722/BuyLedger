@@ -44,6 +44,13 @@ internal object RepositoryScenariosParity :
     // spectra-scenario: shared-ledger-database / A read returns a different order
     // spectra-scenario: shared-ledger-database / Orders with the same date
     // spectra-scenario: shared-ledger-database / A Kotlin write rule diverges
+    /**
+     * 建立暫存帳本，寫入開始時的資料集，依序執行情境的操作，結束後刪除
+     *
+     * @param input 情境的輸入，含開始時的資料集與依序執行的操作
+     * @return 每個操作的結果與最後的資料集的每一行
+     * @throws IllegalStateException 照片目錄的檔案和訂單的照片不同，或有操作讀取主檔失敗時
+     */
     override suspend fun compute(input: Input): Expected {
         val ledger = TemporaryLedger()
         val handle = DatabaseHandle(fileDriverFactory(), Clock.System, Dispatchers.Default)
@@ -66,7 +73,12 @@ internal object RepositoryScenariosParity :
         }
     }
 
-    /** 照片目錄裡的檔案，包含還留在 `.staging/` 的暫存檔 */
+    /**
+     * 照片目錄裡的檔案，包含還留在 `.staging/` 的暫存檔
+     *
+     * @param location 資料庫與照片目錄的位置
+     * @return 檔案的名稱，不含路徑
+     */
     private fun photoFileNames(location: LedgerStorageLocation): Set<String> =
         listOf(location.photosDirectory, location.photoStagingDirectory)
             .flatMap { SystemFileSystem.list(Path(it)) }
@@ -75,6 +87,8 @@ internal object RepositoryScenariosParity :
             .toSet()
 
     /**
+     * 對照檔案例的輸入
+     *
      * @property dataset 開始時的資料集
      * @property operations 依序執行的操作
      */
@@ -85,8 +99,10 @@ internal object RepositoryScenariosParity :
     )
 
     /**
-     * @property results 每個操作的結果
-     * @property snapshot 最後的資料集的每一行
+     * 執行全部操作的結果在對照檔中的形式，和對照檔的預期結果比對
+     *
+     * @property results 每個操作的結果，依執行的順序
+     * @property snapshot 最後的資料集的每一行，不含換行
      */
     @Serializable
     class Expected(
@@ -95,17 +111,33 @@ internal object RepositoryScenariosParity :
     )
 }
 
-/** 把對照檔的操作交給對應的 repository 函式 */
+/**
+ * 把對照檔的操作交給對應的 repository 函式
+ *
+ * @param handle 操作使用的共用資料庫連線
+ * @property location 資料庫與照片目錄的位置，暫存的照片寫在它的暫存目錄
+ */
 private class RepositoryScenarioRunner(handle: DatabaseHandle, private val location: LedgerStorageLocation) {
 
+    /** 訂單的讀寫 */
     private val orders = OrderRepository(handle)
 
+    /** 開團與提醒的讀寫 */
     private val campaigns = CampaignRepository(handle)
 
+    /** 主檔的讀寫，名稱排序使用 `parityNameCollator()` */
     private val lookups = LookupRepository(handle, parityNameCollator())
 
+    /** 已暫存的照片數，用來組成不重複的暫存檔名 */
     private var stagedPhotoCount = 0
 
+    /**
+     * 執行一個操作，讀寫失敗時測試失敗
+     *
+     * @param operation 要執行的操作
+     * @return 操作的結果，是 [RepositoryResult] 的其中一種
+     * @throws IllegalStateException 主檔讀取有失敗時
+     */
     suspend fun run(operation: RepositoryOperation): RepositoryResult = when (operation) {
         RepositoryOperation.FetchOrders ->
             RepositoryResult.Orders(orders.fetchOrders().valueOrFail().map { it.datasetLine() })
@@ -209,7 +241,11 @@ private class RepositoryScenarioRunner(handle: DatabaseHandle, private val locat
                 .valueOrFail().toRepositoryResult()
     }
 
-    /** 已保存的照片以雜湊沿用，其餘寫成暫存檔，和 App 編輯訂單時相同 */
+    /**
+     * 已保存的照片以雜湊沿用，其餘寫成暫存檔，和 App 編輯訂單時相同
+     *
+     * @return 要寫入的訂單與照片
+     */
     private fun ParityOrder.toOrderInput(): OrderInput {
         val order = toLedgerOrder()
         // `toLedgerOrder` 把照片的 Base64 放在雜湊的位置
@@ -228,12 +264,24 @@ private class RepositoryScenarioRunner(handle: DatabaseHandle, private val locat
         return OrderInput(order.copy(photos = emptyList()), photos)
     }
 
-    /** 編號衝突時暫存檔要還在原處，讓呼叫端換一個編號再試；確認後刪除 */
+    /**
+     * 編號衝突時暫存檔要還在原處，讓呼叫端換一個編號再試；確認後刪除
+     *
+     * @param result 寫入的結果
+     * @param input 寫入時使用的訂單與照片
+     */
     private fun discardIfCollided(result: RepositoryResult, input: OrderInput) {
         if (result !is RepositoryResult.IdentifierCollision) return
         input.photos.filterIsInstance<PhotoInput.Staged>().forEach { SystemFileSystem.delete(Path(it.path)) }
     }
 
+    /**
+     * 把名稱與分類組成新增主檔項目的內容
+     *
+     * @param name 輸入的名稱，可能含頭尾空白
+     * @param flags 新付款方式的分類；其他種類的主檔不使用
+     * @return 傳給主檔的 [LookupItemAddition]
+     */
     private fun addition(name: String, flags: ParityPaymentMethodFlags) =
         LookupItemAddition(name, flags.toPaymentMethodFlags())
 }

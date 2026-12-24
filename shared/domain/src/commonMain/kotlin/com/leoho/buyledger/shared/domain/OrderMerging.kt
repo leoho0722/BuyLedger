@@ -10,13 +10,15 @@ import com.leoho.buyledger.shared.coremodel.trimmedWhitespace
 import kotlin.time.Instant
 
 /**
- * 把 [secondary] 併入這張主訂單，產生合併後的新訂單
+ * 把副訂單併入這張主訂單
  *
  * 金額相加，商品、照片與名稱清單以主訂單在前；客戶、狀態、幣別、訂單來源與收款進度沿用主訂單。
- * 編號在儲存時才產生，這裡是空字串
+ * 付款方式與對帳狀態也沿用主訂單；副訂單是無卡付款而主訂單不是時，改用副訂單的
  *
+ * @param secondary 要併入的副訂單
  * @param now 合併當下的時間，作為新訂單的日期
  * @param isCardless 付款方式是否為無卡付款
+ * @return 合併後的新訂單；編號在儲存時才產生，這裡是空字串
  */
 public fun LedgerOrder.merged(
     secondary: LedgerOrder,
@@ -54,7 +56,12 @@ public fun LedgerOrder.merged(
     )
 }
 
-/** 依名稱對齊兩張訂單的費用：主訂單的依原順序在前，其後是只有副訂單有的 */
+/**
+ * 依名稱對齊兩張訂單的費用，同名的合併成一筆
+ *
+ * @param secondary 副訂單
+ * @return 合併後的費用清單；主訂單的依原順序在前，其後是只有副訂單有的
+ */
 private fun LedgerOrder.mergedFeeEntries(secondary: LedgerOrder): List<OrderFeeEntry> {
     val primaryBases = feeBaseAmounts
     val secondaryBases = secondary.feeBaseAmounts
@@ -72,11 +79,15 @@ private fun LedgerOrder.mergedFeeEntries(secondary: LedgerOrder): List<OrderFeeE
 }
 
 /**
- * 合併兩張訂單的同名費用，設定與來源取自 [entry]
+ * 合併兩張訂單的同名費用
  *
- * 規則不同時改成兩筆金額相加的固定金額，合併前後的總額才不變
+ * 規則 (計算方式、比例基準、尾數處理) 不同時改成兩筆金額相加的固定金額，合併前後的總額才不變
  *
+ * @param entry 合併結果的設定與來源取自這一筆
+ * @param entryBases [entry] 所屬訂單的基準金額
  * @param counterpart 另一張訂單的同名費用；沒有時數值當作 0
+ * @param counterpartBases 另一張訂單的基準金額
+ * @return 合併後的費用
  */
 private fun mergedFeeEntry(
     entry: OrderFeeEntry,
@@ -108,6 +119,12 @@ private fun mergedFeeEntry(
  * 以兩張訂單的基準金額加權平均費率，捨入到百分比的小數兩位並限制在 0 到 1
  *
  * 費率相同或只有一邊有基準金額時沿用那個費率，不捨入；兩邊都沒有基準金額時保留 [entry]
+ *
+ * @param entry 提供其中一個費率與其餘設定的費用
+ * @param entryWeight [entry] 所屬訂單的基準金額
+ * @param counterpartRate 另一張訂單的費率；沒有同名費用時是 0
+ * @param counterpartWeight 另一張訂單的基準金額
+ * @return 數值改成合併後費率的 [entry]
  */
 private fun mergedRate(
     entry: OrderFeeEntry,

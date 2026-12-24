@@ -1,6 +1,10 @@
 package com.leoho.buyledger.shared.coremodel
 
-/** 客戶的分級 */
+/**
+ * 客戶的分級
+ *
+ * @property rawValue 寫進資料庫與對照資料的字串
+ */
 public enum class CustomerTier(override val rawValue: String) : RawValueEnum {
 
     /** 新客戶 */

@@ -41,6 +41,15 @@ KMP 遷移第 7 個 change (Phase 2 最後一段)，在 `kmp/phase-2-shadow` 接
   - spectra-exclude: kmp-migration-governance / The shadow phase finds a problem while a later change is in development | 同上；觀察期間發現問題時才會發生
   - spectra-exclude: kmp-migration-governance / Starting Android before the iOS release change | 同上
   - spectra-exclude: kmp-migration-governance / A finding contradicts a later design | 同上
+  - spectra-exclude: kmp-migration-governance / Reviewing the decisions of a change | 紀錄的內容由審查核對，App 的測試觀察不到
+  - spectra-exclude: kmp-migration-governance / A decision that changes a financial formula | 由使用者決定的流程，App 的測試觀察不到
+  - spectra-exclude: kmp-migration-governance / A stacked pull request is ready to merge | PR 的合併流程，App 的測試觀察不到；PR 的合併紀錄即為證據
+  - spectra-exclude: kmp-migration-governance / The feature branch gained content that a pull request does not contain | 同上
+  - spectra-exclude: kmp-migration-governance / No check has been reported yet | 同上
+  - spectra-exclude: kmp-migration-governance / A change that leaves a behavior incomplete | 同上
+  - spectra-exclude: kmp-migration-governance / A required fix rewrites a rule | 審查的流程，App 的測試觀察不到；各 change 的審查紀錄即為證據
+  - spectra-exclude: kmp-migration-governance / A pull request into main is ready to merge | PR 的合併流程，App 的測試觀察不到
+  - spectra-exclude: kmp-migration-governance / A second recheck still finds required fixes | 審查的流程，App 的測試觀察不到
 
 ## 2. 基礎
 
@@ -72,9 +81,9 @@ KMP 遷移第 7 個 change (Phase 2 最後一段)，在 `kmp/phase-2-shadow` 接
 
 - [x] 6.1 [after: 5.1] (文件描述完成後的結構與規則) 更新 `apps/ios/README.md` (影子期的運作、狀態頁、落地程序、每一種阻擋畫面的意義與各選項的後果)、`.claude/rules/ios-data-migration.md` 與 `.claude/rules/ios-data-layer.md` (遷移的規則放前者，Service 的寫法放後者；硬規則：遷移期間三個資料庫 Service 的 `liveValue` 一律是 `mirrored`，模式只向引擎查詢；新增寫入操作時 Kotlin repository、`repository-scenarios`、adapter 與讀取探針必須同一個 PR 補上；`CurrencyMetadataService` 不鏡像；沒有匯入完成標記的共用資料庫一律視為不在，不得落地或對齊；改變主要來源的步驟一律先寫狀態檔)。驗證：主對話內容審查。
   - **只還原 BuyLedger 的步驟**：`06` 沒有在實機驗證，README 只寫整機還原。草稿在提交 `e7b73b86` 的 `apps/ios/README.md`「4. 還原」。開工前或 2.7.0 發佈前請使用者決定要不要在開發用的 iPhone 12 演練 (會換成開發版並清空 App 的資料)；同意並通過後才寫回 README，不做時維持現況。
-- [ ] 6.2 [after: 6.1] (驗收在文件完成後的最終狀態上跑) 主對話跑全部 iOS 單元測試 (含 `Guards`) 與 `cd shared && ./gradlew check`，再跑 `RootNavigationLaunchUITests` 與 `DataMigrationStatusUITests`。驗證：全部 0 失敗且執行數大於 0。
-- [ ] 6.3 [after: 6.2] (審查完成且測試通過的 diff) 審查 (分工見本檔開頭)，重點是使用者操作不受 secondary 影響、寫入順序與序號、重建期間不遺失寫入、沒有任何情況以空的一邊清空另一邊、每兩步之間中斷後的結果、每一種阻擋畫面都有出口 (2.7.0 上架後補不了，逐列走一遍啟動判斷表)。驗證：審查結果與取捨寫進紀錄。
-- [ ] 6.4 [after: 6.3] (審查修正後的最終 diff) 依 root `CLAUDE.md`「文件同步」逐列檢查 `git status --short`。驗證：紀錄逐列寫明結論。
+- [x] 6.2 [after: 6.1] (驗收在文件完成後的最終狀態上跑) 主對話跑全部 iOS 單元測試 (含 `Guards`) 與 `cd shared && ./gradlew check`，再跑 `RootNavigationLaunchUITests` 與 `DataMigrationStatusUITests`。驗證：全部 0 失敗且執行數大於 0。
+- [x] 6.3 [after: 6.2] (審查完成且測試通過的 diff) 審查 (分工見本檔開頭)，重點是使用者操作不受 secondary 影響、寫入順序與序號、重建期間不遺失寫入、沒有任何情況以空的一邊清空另一邊、每兩步之間中斷後的結果、每一種阻擋畫面都有出口 (2.7.0 上架後補不了，逐列走一遍啟動判斷表)。驗證：審查結果與取捨寫進紀錄。
+- [x] 6.4 [after: 6.3] (審查修正後的最終 diff) 依 root `CLAUDE.md`「文件同步」逐列檢查 `git status --short`。驗證：紀錄逐列寫明結論。
 - [ ] 6.5 [after: 6.4] (版號要與實作在同一個 PR) 先查 Maven Central 有沒有 Kotlin 2.5.10 以上的正式版：有就依 `shared/README.md`「升級 Kotlin」另開 PR 升級並移除 KT-90382 的修正，沒有就在紀錄寫明查詢日期；依 design「Phase 2 依固定順序收尾」改版號 (`MARKETING_VERSION` 2.7.0、build 號為最大的 build tag 加 1，先 `git fetch --tags`)，審查通過後直接提交、推送並開 PR (`kmp/phase-2-shadow` → `features/kmp-3.0.0`)。feature branch 這段期間有新的提交時先併入本分支；CI 與審查都通過後由主對話合併，再刪除 `kmp/phase-2-shadow`。驗證：PR 的 CI 全部通過並合併；`git branch -r` 不再有 `origin/kmp/phase-2-shadow` 開頭的分支。
 - [ ] 6.6 [after: 6.5] (build 只能從已合併的 feature branch 出) 使用者先完成 Finder 本機備份 (依 `apps/ios/README.md` 的步驟，回報備份日期)，再從 `features/kmp-3.0.0` 以 `apps/ios/scripts/upload-testflight.sh` 上傳、標 `ios-v2.7.0-b<build>`，並把 2.7.0 的上傳日與到期日 (上傳日加 90 天) 寫進 `apps/ios/README.md` 的遷移小節與紀錄。驗證：腳本以 0 結束；tag 存在；README 寫有到期日。
 - [ ] 6.7 [after: 6.6] (archive 要等使用者在實機確認) 使用者在實機確認狀態頁顯示匯入完成與影子期開始日期 (使用者回報)；不通過時修正走 `kmp/phase-2-fix-<m>`，版號維持 2.7.0、只加 build 號，回到 6.6。通過後以自 feature branch 切出的短命分支 archive 本 change，經自己的 PR 合併。驗證：使用者的確認紀錄；archive 的 PR 已合併。

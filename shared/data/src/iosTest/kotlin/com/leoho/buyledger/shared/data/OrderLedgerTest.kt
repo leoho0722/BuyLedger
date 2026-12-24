@@ -12,18 +12,26 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runTest
 
+/** [OrderLedger] 的測試，使用暫存目錄裡的真實資料庫檔案與照片目錄 */
 class OrderLedgerTest {
 
+    /** 每個測試各自的暫存目錄，資料庫與照片都在裡面 */
     private val temporary = TemporaryLedger()
+
+    /** 共用資料庫連線的擁有者，使用檔案驅動與系統時鐘 */
     private val handle = DatabaseHandle(fileDriverFactory(), Clock.System, Dispatchers.Default)
+
+    /** 被測試的訂單讀寫 */
     private val ledger = makeOrderLedger(handle, temporary.location)
 
+    /** 關閉資料庫連線並刪除暫存目錄 */
     @AfterTest
     fun deleteFiles() = runBlocking {
         handle.close()
         temporary.delete()
     }
 
+    /** 驗證含商品、費用與照片的訂單新增後，讀回的欄位與照片順序都相同，暫存檔已搬走，而且照片暫存目錄在照片目錄底下 */
     @Test
     fun createOrder_含商品費用與照片_讀回的內容逐欄位相同() = runTest {
         // Given
@@ -43,6 +51,7 @@ class OrderLedgerTest {
         assertEquals("${temporary.location.photosDirectory}/.staging", ledger.photoStagingDirectory)
     }
 
+    /** 驗證新增的編號已存在時回報撞號，原有的訂單不被改寫，新的暫存檔留在原處 */
     @Test
     fun createOrder_編號已存在_回報撞號且暫存檔還在原處() = runTest {
         // Given
@@ -59,6 +68,7 @@ class OrderLedgerTest {
         assertTrue(fileExists(staged))
     }
 
+    /** 驗證單筆與多筆儲存都能新增訂單，也能更新已存在的訂單，更新時保留原有的照片 */
     @Test
     fun saveOrder與saveOrders_新訂單與已存在的訂單_都寫得進去() = runTest {
         // Given
@@ -81,6 +91,7 @@ class OrderLedgerTest {
         assertEquals(listOf("photo B"), photoContents("A2"))
     }
 
+    /** 驗證以新照片取代已存在訂單的照片後，照片改為新的內容，再刪除訂單後訂單清單為空 */
     @Test
     fun saveOrderPersistingPhotos與removeOrder_已存在的訂單_換掉照片後刪除訂單() = runTest {
         // Given
@@ -98,6 +109,7 @@ class OrderLedgerTest {
         assertEquals(OrdersReadResult.Loaded(emptyList()), ledger.fetchOrders())
     }
 
+    /** 驗證合併兩筆訂單時新增合併後的訂單，來源訂單的狀態改為已合併 */
     @Test
     fun mergeOrders_合併兩筆訂單_來源訂單標記為已合併() = runTest {
         // Given
@@ -117,6 +129,7 @@ class OrderLedgerTest {
         assertEquals(OrdersReadResult.Loaded(expected), ledger.fetchOrders())
     }
 
+    /** 驗證資料庫關閉後，讀取與各種寫入都回報資料庫無法使用的失敗 */
     @Test
     fun 讀取與寫入_資料庫已關閉_都回報資料庫無法使用() = runTest {
         // Given
@@ -152,6 +165,7 @@ class OrderLedgerTest {
         assertEquals(expected, results)
     }
 
+    /** 驗證訂單的金額讀不懂時，新增回報資料損毀並指出訂單與欄位，不寫入訂單，暫存檔留在原處 */
     @Test
     fun createOrder_金額讀不懂_指出欄位且不寫入也不動暫存檔() = runTest {
         // Given
@@ -169,6 +183,7 @@ class OrderLedgerTest {
         assertTrue(fileExists(staged))
     }
 
+    /** 驗證儲存或合併訂單時只要有一筆金額讀不懂，該次操作都回報資料損毀，不寫入任何訂單，暫存檔也都留在原處 */
     @Test
     fun 儲存與合併訂單_有一筆金額讀不懂_整批都不寫入也不動暫存檔() = runTest {
         // Given
@@ -194,19 +209,36 @@ class OrderLedgerTest {
         assertEquals(staged, staged.filter(::fileExists))
     }
 
-    /** 寫一個照片暫存檔，回傳路徑 */
+    /**
+     * 寫入一個照片暫存檔
+     *
+     * @param name 檔名，接在照片暫存目錄後面
+     * @param content 照片的內容，以 UTF-8 編碼寫入
+     * @return 暫存檔的路徑
+     */
     private fun stage(name: String, content: String): String {
         val path = "${temporary.location.photoStagingDirectory}/$name"
         writeFile(path, content.encodeToByteArray())
         return path
     }
 
+    /**
+     * 讀取一筆訂單的照片內容，讀取不是成功時測試失敗
+     *
+     * @param orderId 訂單編號
+     * @return 照片的內容，依顯示的順序
+     */
     private suspend fun photoContents(orderId: String): List<String> =
         assertIs<OrderPhotosReadResult.Loaded>(ledger.fetchOrderPhotos(orderId))
             .photos
             .map { readFile(it.path).decodeToString() }
 
-    /** 每個欄位都有值、清單順序都不是字母順序的訂單 */
+    /**
+     * 每個欄位都有值、清單順序都不是字母順序的訂單
+     *
+     * @param id 訂單編號
+     * @return 編號是 `id` 的訂單
+     */
     private fun rawOrder(id: String) = RawOrder(
         id = id,
         customerName = "Customer",

@@ -21,8 +21,10 @@ import kotlin.time.Instant
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.test.runTest
 
+/** 測試 [MigrationStateRepository] 的讀寫、清除與重做寫入 */
 class MigrationStateRepositoryTest {
 
+    /** 測試用的一筆遷移問題 */
     private val issue = MigrationIssue(
         createdAt = Instant.fromEpochMilliseconds(1_700_000_000_000),
         code = "duplicateIdentifier",
@@ -31,6 +33,7 @@ class MigrationStateRepositoryTest {
         detail = "id",
     )
 
+    /** 驗證寫入、改寫與移除鍵的值之後，讀到的是最後的值，其他鍵不受影響 */
     @Test
     fun update_寫入改寫與移除_讀到最後的值() = runTest {
         // Given
@@ -52,6 +55,7 @@ class MigrationStateRepositoryTest {
     }
 
     // spectra-scenario: shared-ledger-database / Clearing after a failed import
+    /** 驗證清空帳本時，連續失敗次數與問題都保留，帳本的資料表都是空的 */
     @Test
     fun clearLedgerTables_匯入失敗之後_保留失敗次數與問題() = runTest {
         // Given
@@ -71,6 +75,7 @@ class MigrationStateRepositoryTest {
     }
 
     // spectra-scenario: shared-ledger-database / Clearing a filled ledger
+    /** 驗證清空帳本時，隨帳本清除的鍵被移除，其餘的鍵保留，訂單也一併清除 */
     @Test
     fun clearLedgerTables_匯入完成之後_移除完成標記() = runTest {
         // Given
@@ -96,6 +101,7 @@ class MigrationStateRepositoryTest {
         assertEquals(0, rowCounts(ledger).getValue("LedgerOrder"))
     }
 
+    /** 驗證 [MigrationStateRepository.values] 只回傳這個版本認得的鍵 */
     @Test
     fun values_有不認得的鍵_只回傳認得的鍵() = runTest {
         // Given
@@ -108,6 +114,7 @@ class MigrationStateRepositoryTest {
         assertEquals(mapOf(MigrationMetaKey.LANDED_AT to "1"), repository.values().valueOrFail())
     }
 
+    /** 驗證只有發現時間不同的問題不重複記錄，其餘欄位有任何一個不同就會記錄 */
     @Test
     fun addIssues_只有時間不同_不重複記錄() = runTest {
         // Given
@@ -128,6 +135,7 @@ class MigrationStateRepositoryTest {
         assertEquals(listOf(issue) + others, repository.fetchIssues().valueOrFail())
     }
 
+    /** 驗證 [MigrationStateRepository.insertMissing] 執行兩次也只寫入一份：已有的值不變，沿用的鍵與問題不重複，這個版本不認得的鍵也帶走，不沿用的鍵不寫入 */
     @Test
     fun insertMissing_重做一次_帶走全部問題與規定的鍵而且不重複() = runTest {
         // Given
@@ -177,6 +185,7 @@ class MigrationStateRepositoryTest {
         )
     }
 
+    /** 驗證 [MigrationStateEditor.increment] 把讀不懂的計數當成 0，連續加兩次得到 1 與 2 */
     @Test
     fun edit_計數讀不懂_當成0再加一() = runTest {
         // Given
@@ -192,6 +201,7 @@ class MigrationStateRepositoryTest {
         assertEquals("2", repository.value(key).valueOrFail())
     }
 
+    /** 驗證 [MigrationStateEditor.setIfAbsent] 只在沒有值時寫入，已經有值時維持原值 */
     @Test
     fun edit_只在沒有值時寫入_已經有值時維持原值() = runTest {
         // Given
@@ -206,6 +216,7 @@ class MigrationStateRepositoryTest {
         assertEquals("1", repository.value(key).valueOrFail())
     }
 
+    /** 驗證 [MigrationStateRepository.edit] 中途失敗時，計數與問題都沒有寫入 */
     @Test
     fun edit_交易中途失敗_次數與問題都沒有寫入() = runTest {
         // Given
@@ -242,7 +253,11 @@ class MigrationStateRepositoryTest {
         handle.close()
     }
 
-    /** 每張帳本表至少寫入一列 */
+    /**
+     * 每張帳本表至少寫入一列
+     *
+     * @param ledger 要寫入測試資料的帳本
+     */
     private suspend fun fillEveryTable(ledger: MemoryLedger) {
         val fee = FeeItemValue("Fee", BigDecimal.ONE)
         ledger.handle.write { database ->
@@ -262,7 +277,12 @@ class MigrationStateRepositoryTest {
         assertEquals(emptyMap(), rowCounts(ledger).filterValues { it == 0L }, "有帳本表沒有寫入測試資料")
     }
 
-    /** 帳本表的列數；表名從資料庫讀出，新增的表不會漏掉 */
+    /**
+     * 帳本表的列數；表名從資料庫讀出，新增的表不會漏掉
+     *
+     * @param ledger 要計數的帳本
+     * @return 以表名為鍵的列數，不含 `CurrencyMetadata`、`MigrationIssue` 與 `MigrationMeta`
+     */
     private fun rowCounts(ledger: MemoryLedger): Map<String, Long> {
         val nonLedgerTables = setOf("CurrencyMetadata", "MigrationIssue", "MigrationMeta")
         return ledger.driver.tableNames().filterNot { it in nonLedgerTables }.associateWith(ledger.driver::rowCount)

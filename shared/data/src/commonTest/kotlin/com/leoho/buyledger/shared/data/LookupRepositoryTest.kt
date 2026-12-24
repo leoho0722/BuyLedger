@@ -31,11 +31,15 @@ import kotlinx.coroutines.test.runTest
 /** 對照檔沒有的行為：讀取失敗、復原，以及名稱只差 Unicode 寫法；其餘由 `RepositoryScenariosParity` 驗證 */
 class LookupRepositoryTest {
 
+    /** 無卡付款的付款方式分類 */
     private val cardless = PaymentMethodFlags(isCardless = true, isBankTransfer = false)
+
+    /** 兩種分類都不是的付款方式分類 */
     private val noFlags = PaymentMethodFlags(isCardless = false, isBankTransfer = false)
 
     // region 讀取失敗與復原
 
+    /** 驗證費用項目讀不懂時，只有費用項目是空的，其他種類照樣回傳，並回報該費用項目的名稱與欄位 */
     @Test
     fun fetchCatalog_一個費用項目讀不懂_其他種類照樣回傳() = runTest {
         // Given
@@ -54,6 +58,7 @@ class LookupRepositoryTest {
         assertEquals(expected, result)
     }
 
+    /** 驗證資料庫已關閉時，主檔都是空的，每個種類都回報 [PersistenceFailure.DatabaseUnavailable] */
     @Test
     fun fetchCatalog_資料庫已關閉_每個種類都回報原因() = runTest {
         // Given
@@ -68,6 +73,7 @@ class LookupRepositoryTest {
         assertEquals(LookupCatalogReadResult(LookupCatalog(), failures), result)
     }
 
+    /** 驗證寫入後讀不出全部主檔時，交易整個復原，並回傳讀取失敗的原因 */
     @Test
     fun addItem_寫入後讀不出全部主檔_復原並回傳失敗() = runTest {
         // Given
@@ -84,6 +90,7 @@ class LookupRepositoryTest {
     }
 
     // spectra-scenario: shared-ledger-database / Renaming a category used by a damaged order
+    /** 驗證改名時引用舊名稱的訂單讀不懂，交易整個復原，並回報該訂單的編號與欄位 */
     @Test
     fun renameItem_引用的訂單讀不懂_復原並指出訂單() = runTest {
         // Given：前一筆訂單會先改寫，失敗時也要復原
@@ -102,6 +109,7 @@ class LookupRepositoryTest {
         assertEquals(orders, ledger.fetchOrders())
     }
 
+    /** 驗證讀不懂的訂單沒有引用舊名稱時，改名仍然成功 */
     @Test
     fun renameItem_讀不懂的訂單沒有引用這個名稱_成功() = runTest {
         // Given
@@ -117,6 +125,7 @@ class LookupRepositoryTest {
         assertEquals(listOf("B"), ledger.lookups.fetchCatalog().catalog.categories)
     }
 
+    /** 驗證費用項目的內容讀不懂時，仍然可以刪除，並從訂單來源移除它 */
     @Test
     fun removeFeeItem_項目的內容讀不懂_仍然刪得掉() = runTest {
         // Given
@@ -137,6 +146,7 @@ class LookupRepositoryTest {
     // region 名稱只差 Unicode 寫法
 
     // spectra-scenario: shared-ledger-database / A name stored in two Unicode forms
+    /** 驗證名稱只差 Unicode 寫法時，[LookupRepository.countOrders] 仍算得到訂單，改付款方式也會更新訂單 */
     @Test
     fun countOrders與改名_訂單的付款方式是另一種寫法_算得到也會改名() = runTest {
         // Given
@@ -156,6 +166,7 @@ class LookupRepositoryTest {
         assertEquals("new", result?.catalog?.orderSourceInfos?.single()?.acceptedPaymentMethods?.single()?.paymentMethodName)
     }
 
+    /** 驗證名稱只差 Unicode 寫法時不新增第二筆，付款方式只更新分類，名稱沿用已存的寫法 */
     @Test
     fun addItem_已有另一種寫法_不新增第二筆且付款方式更新分類() = runTest {
         // Given
@@ -172,6 +183,7 @@ class LookupRepositoryTest {
         assertEquals(expected, ledger.lookups.fetchCatalog().catalog)
     }
 
+    /** 驗證名稱只差 Unicode 寫法時，刪除主檔項目也會從訂單來源移除引用，訂單保留原本的名稱 */
     @Test
     fun removeItem_保存的是另一種寫法_刪除主檔與訂單來源的引用() = runTest {
         // Given
@@ -193,6 +205,7 @@ class LookupRepositoryTest {
         assertEquals(listOf(order), ledger.fetchOrders())
     }
 
+    /** 驗證主檔與訂單各用一種寫法時，改名後合成一筆，並更新訂單 */
     @Test
     fun renameItem_主檔與訂單各是一種寫法_合成一筆並更新訂單() = runTest {
         // Given
@@ -219,6 +232,7 @@ class LookupRepositoryTest {
         )
     }
 
+    /** 驗證名稱只差 Unicode 寫法時視為同一個費用項目：新增被拒絕，更新沿用已存的寫法，改名時一併更新訂單來源與訂單 */
     @Test
     fun updateFeeItem_名稱是另一種寫法_視為同一個費用項目() = runTest {
         // Given
@@ -259,6 +273,7 @@ class LookupRepositoryTest {
         assertEquals(listOf(expectedOrder), ledger.fetchOrders())
     }
 
+    /** 驗證一筆訂單有兩筆只差寫法的費用時，改名後只回傳這筆訂單一次，而且內容已更新 */
     @Test
     fun updateFeeItem_一筆訂單有兩筆只差寫法的費用_只回傳這筆訂單一次() = runTest {
         // Given
@@ -275,6 +290,10 @@ class LookupRepositoryTest {
         assertEquals(affectedOrders, ledger.fetchOrders())
     }
 
+    /**
+     * 驗證新名稱撞上另一個只差寫法的費用項目時，[FeeItemCollisionPolicy.REFUSE] 會拒絕；
+     * [FeeItemCollisionPolicy.MERGE_USING_EDITED] 會併入，名稱沿用它的寫法，設定採用編輯後的內容
+     */
     @Test
     fun updateFeeItem_新名稱是另一個項目的另一種寫法_併入它並保留它的寫法() = runTest {
         // Given
@@ -292,6 +311,7 @@ class LookupRepositoryTest {
         assertEquals(listOf(edited.copy(name = DECOMPOSED_NAME)), (merged as FeeItemWriteOutcome.Written).catalog.feeItems)
     }
 
+    /** 驗證訂單來源的名稱只差 Unicode 寫法時視為同一個來源：撞名時拒絕，可以併入，改名時一併更新訂單 */
     @Test
     fun updateOrderSource_名稱是另一種寫法_視為同一個訂單來源() = runTest {
         // Given
@@ -317,6 +337,7 @@ class LookupRepositoryTest {
         assertEquals(listOf(makeReferencingOrder(DECOMPOSED_NAME).copy(orderSource = "new")), ledger.fetchOrders())
     }
 
+    /** 驗證送出的名稱只差寫法時視為編輯同一個項目：訂單來源自己的名稱、付款方式主檔與訂單保留已存的寫法，訂單來源收取的費用與接受的付款方式照送出的寫法 */
     @Test
     fun 編輯同一個項目_送出的名稱是另一種寫法_項目與訂單都保留已存的寫法() = runTest {
         // Given
@@ -338,6 +359,7 @@ class LookupRepositoryTest {
     }
 
     // spectra-scenario: shared-ledger-database / Merging into a name stored in another Unicode form
+    /** 驗證把 `old` 改名併入只差寫法的名稱時，主檔與訂單的引用都改用已存的寫法 */
     @Test
     fun 改名後併入_送出的名稱是另一種寫法_引用改用已存的寫法() = runTest {
         // Given
@@ -372,6 +394,7 @@ class LookupRepositoryTest {
         assertEquals(listOf(makeReferencingOrder(DECOMPOSED_NAME)), ledger.fetchOrders())
     }
 
+    /** 驗證付款方式已有只差寫法的名稱時，新增的訂單來源接受已存的寫法 */
     @Test
     fun addAcceptedPaymentMethod_付款方式已有另一種寫法_訂單來源使用已存的寫法() = runTest {
         // Given
@@ -388,6 +411,7 @@ class LookupRepositoryTest {
         assertEquals(listOf(OrderSourceInfo("A", fees = emptyList(), listOf(accepted))), catalog.orderSourceInfos)
     }
 
+    /** 驗證訂單來源與付款方式都已有只差寫法的名稱時，不變更任何資料 */
     @Test
     fun addAcceptedPaymentMethod_兩個名稱都已有另一種寫法_不變更資料() = runTest {
         // Given
@@ -405,9 +429,16 @@ class LookupRepositoryTest {
 
     // endregion
 
+    /** [MemoryLedger] 的 [LookupRepository]，排序使用 [NaturalAsciiCollator] */
     private val MemoryLedger.lookups: LookupRepository
         get() = LookupRepository(handle, NaturalAsciiCollator())
 
+    /**
+     * 把主檔與訂單寫入 [MemoryLedger]，寫入失敗時測試失敗
+     *
+     * @param catalog 要寫入的主檔
+     * @param orders 要寫入的訂單
+     */
     private suspend fun MemoryLedger.insert(catalog: LookupCatalog, vararg orders: LedgerOrder) {
         handle.write { database ->
             val records = LookupRecords(database)
@@ -420,21 +451,47 @@ class LookupRepositoryTest {
         }.valueOrFail()
     }
 
+    /**
+     * 讀取 [MemoryLedger] 的全部訂單，讀取失敗時測試失敗
+     *
+     * @return 全部訂單，依訂單日期由新到舊，日期相同時依編號
+     */
     private suspend fun MemoryLedger.fetchOrders() = OrderRepository(handle).fetchOrders().valueOrFail()
 
+    /**
+     * 以 [FeeItemInfo] 更新 [MemoryLedger] 的費用項目，寫入失敗時測試失敗
+     *
+     * @param originalName 原本的費用項目名稱
+     * @param edited 更新後的費用項目
+     * @param onCollision 新名稱和另一個項目撞名時的處理方式，預設為 [FeeItemCollisionPolicy.REFUSE]
+     * @return 寫入的結果，可能是 [FeeItemWriteOutcome.Written] 或 [FeeItemWriteOutcome.Rejected]
+     */
     private suspend fun MemoryLedger.update(
         originalName: String,
         edited: FeeItemInfo,
         onCollision: FeeItemCollisionPolicy = FeeItemCollisionPolicy.REFUSE,
     ) = lookups.updateFeeItem(originalName, edited, onCollision).valueOrFail()
 
+    /**
+     * 以 [OrderSourceInfo] 更新 [MemoryLedger] 的訂單來源，寫入失敗時測試失敗
+     *
+     * @param originalName 原本的訂單來源名稱
+     * @param edited 更新後的訂單來源
+     * @param onCollision 新名稱和另一個訂單來源撞名時的處理方式
+     * @return 寫入的結果，可能是 [OrderSourceWriteOutcome.Written] 或 [OrderSourceWriteOutcome.Rejected]
+     */
     private suspend fun MemoryLedger.update(
         originalName: String,
         edited: OrderSourceInfo,
         onCollision: OrderSourceCollisionPolicy,
     ) = lookups.updateOrderSource(originalName, edited, onCollision).valueOrFail()
 
-    /** 五種主檔各有一筆名為 [name] 的項目，訂單來源引用同名的費用項目與付款方式 */
+    /**
+     * 五種主檔各有一筆名為 [name] 的項目，訂單來源引用同名的費用項目與付款方式
+     *
+     * @param name 各主檔項目的名稱
+     * @return 只有上述項目的主檔
+     */
     private fun makeCatalog(name: String) = LookupCatalog(
         orderSourceInfos = listOf(makeOrderSource(name)),
         categories = listOf(name),
@@ -443,13 +500,25 @@ class LookupRepositoryTest {
         feeItems = listOf(makeFeeItem(name)),
     )
 
+    /**
+     * 建立名為 [name] 的訂單來源，收取 [feeItemName] 的費用，並接受同名的付款方式
+     *
+     * @param name 訂單來源與付款方式的名稱
+     * @param feeItemName 收取的費用項目名稱，預設與 [name] 相同
+     * @return 費用數值是 0.01 的訂單來源
+     */
     private fun makeOrderSource(name: String, feeItemName: String = name) = OrderSourceInfo(
         name = name,
         fees = listOf(FeeItemValue(feeItemName, "0.01".toBigDecimal())),
         acceptedPaymentMethods = listOf(AcceptedPaymentMethod(name, fees = emptyList())),
     )
 
-    /** 每一種主檔都引用 [name] 的訂單 */
+    /**
+     * 每一種主檔都引用 [name] 的訂單
+     *
+     * @param name 主檔的名稱
+     * @return 編號為 `A0001` 的訂單
+     */
     private fun makeReferencingOrder(name: String) = makeOrder("A0001").copy(
         orderSource = name,
         categories = listOf(name),
@@ -458,13 +527,22 @@ class LookupRepositoryTest {
         feeEntries = listOf(makeFeeEntry(name)),
     )
 
+    /**
+     * 建立引用 [name] 費用項目的訂單費用，數值是 0.01，來源為 [FeeEntryOrigin.ORDER_SOURCE]
+     *
+     * @param name 費用項目的名稱
+     * @return 訂單的一筆費用
+     */
     private fun makeFeeEntry(name: String) =
         OrderFeeEntry(makeFeeItem(name), value = "0.01".toBigDecimal(), origin = FeeEntryOrigin.ORDER_SOURCE)
 
+    /** 名稱只差 Unicode 寫法的測試用常數 */
     private companion object {
 
-        /** 「が」的兩種寫法：一個字元，以及「か」加濁點 */
+        /** 「が」寫成一個字元，和 [DECOMPOSED_NAME] 只差 Unicode 寫法 */
         const val COMPOSED_NAME = "\u304C"
+
+        /** 「か」加上組合用濁點，和 [COMPOSED_NAME] 只差 Unicode 寫法 */
         const val DECOMPOSED_NAME = "\u304B\u3099"
     }
 }

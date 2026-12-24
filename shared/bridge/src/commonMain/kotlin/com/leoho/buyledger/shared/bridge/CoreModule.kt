@@ -11,6 +11,7 @@ import org.koin.dsl.module
  * 兩個平台都需要的基礎依賴；系統時間與隨機識別碼只在這裡取得
  *
  * @param clockEpochMillis 固定的現在時間 (Unix 毫秒)；`null` 時使用系統時間
+ * @return 註冊 [Clock] 與 [IdGenerator] 單例的模組
  */
 internal fun coreModule(clockEpochMillis: Long?): Module = module {
     single<Clock> {
@@ -27,12 +28,28 @@ internal fun coreModule(clockEpochMillis: Long?): Module = module {
  * 把 [source] 的時間捨去到整毫秒
  *
  * 資料庫只存到毫秒，保留更細的部分時，寫入後讀回的時間會和記憶體中的值不相等
+ *
+ * @property source 提供原始時間的時鐘
  */
 private class WholeMillisecondClock(private val source: Clock) : Clock {
+    /**
+     * 讀取 [source] 目前的時間
+     *
+     * @return 捨去毫秒以下部分的現在時間
+     */
     override fun now(): Instant = Instant.fromEpochMilliseconds(source.now().toEpochMilliseconds())
 }
 
-/** 永遠回傳同一個時間的 `Clock` */
+/**
+ * 永遠回傳同一個時間的 `Clock`
+ *
+ * @property instant 固定的現在時間
+ */
 private class FixedClock(private val instant: Instant) : Clock {
+    /**
+     * 讀取固定的時間
+     *
+     * @return [instant]，不隨時間前進
+     */
     override fun now(): Instant = instant
 }

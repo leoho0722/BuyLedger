@@ -127,6 +127,9 @@ public data class MigrationIssue(
  * 被移開的資料庫留下的遷移狀態，由 [MigrationStateRepository.insertMissing] 寫進新的資料庫
  *
  * 鍵保持資料表的原樣，包含這個版本不認得的鍵：較新版本寫入的內容經過舊版本之後不可以遺失
+ *
+ * @property values 要沿用的鍵與值
+ * @property issues 全部的問題，依記錄的順序
  */
 public class RetainedMigrationState internal constructor(
     internal val values: Map<String, String>,

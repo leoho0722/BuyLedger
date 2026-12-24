@@ -15,8 +15,10 @@ import kotlin.test.assertEquals
 import kotlin.time.Instant
 import kotlinx.coroutines.test.runTest
 
+/** 開團紀錄的寫入與讀出，以記憶體資料庫執行 */
 class CampaignRecordsTest {
 
+    /** 驗證有結單日期與沒有結單日期的開團，即使名稱相同，讀回的內容都和寫入的相同 */
     @Test
     fun insert_有無結單日期與同名的開團_讀回的內容相同() = runTest {
         // Given
@@ -36,6 +38,7 @@ class CampaignRecordsTest {
         assertEquals(listOf(settled, ongoing), ledger.fetchCampaigns())
     }
 
+    /** 驗證依開團日期由新到舊排列，日期相同時依編號的位元組順序 */
     @Test
     fun fetchAll_開團日期相同_依日期由新到舊再依編號的位元組順序() = runTest {
         // Given
@@ -56,6 +59,7 @@ class CampaignRecordsTest {
         assertEquals(expected, ledger.fetchCampaigns())
     }
 
+    /** 驗證狀態讀不懂時，回傳帶有編號與欄位的 [PersistenceFailure.DataCorruption] */
     @Test
     fun fetchAll_狀態讀不懂_回傳帶編號的資料毀損() = runTest {
         // Given
@@ -70,6 +74,7 @@ class CampaignRecordsTest {
         assertEquals(PersistenceFailure.DataCorruption("Campaign", "C1", "status"), failure)
     }
 
+    /** 驗證同一個開團有相同的提醒時，每一筆都保存並讀回 */
     @Test
     fun insert_同一個開團有相同的提醒_全部保存() = runTest {
         // Given
@@ -84,10 +89,20 @@ class CampaignRecordsTest {
         assertEquals(links, ledger.handle.read { CampaignRecords(it).fetchReminderLinks() }.valueOrFail())
     }
 
+    /**
+     * 寫入開團，寫入失敗時測試失敗
+     *
+     * @param campaigns 要寫入的開團
+     */
     private suspend fun MemoryLedger.save(vararg campaigns: Campaign) {
         handle.write { database -> campaigns.forEach { CampaignRecords(database).insert(it) } }.valueOrFail()
     }
 
+    /**
+     * 讀出所有開團，讀取失敗時測試失敗
+     *
+     * @return 讀出的開團，依開團日期由新到舊，日期相同時依編號
+     */
     private suspend fun MemoryLedger.fetchCampaigns(): List<Campaign> =
         handle.read { CampaignRecords(it).fetchAll() }.valueOrFail()
 }

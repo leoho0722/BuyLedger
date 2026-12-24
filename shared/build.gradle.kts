@@ -1,3 +1,4 @@
+import com.leoho.buyledger.buildlogic.CheckKDoc
 import com.leoho.buyledger.buildlogic.CheckModuleLayers
 import com.leoho.buyledger.buildlogic.CheckParityFixtures
 import org.gradle.api.artifacts.Dependency
@@ -50,8 +51,17 @@ val checkParityFixtures = tasks.register<CheckParityFixtures>("checkParityFixtur
     fixturesDirectory = layout.projectDirectory.dir("fixtures")
 }
 
+val checkKDoc = tasks.register<CheckKDoc>("checkKDoc") {
+    group = LifecycleBasePlugin.VERIFICATION_GROUP
+    description = "檢查每個宣告都有 KDoc，以及參數、屬性與回傳值的說明"
+    rootDirectory = layout.projectDirectory
+    // `parity-support` 不是獨立的模組，所以從目錄找，不用 `subprojects`
+    sources.from(fileTree(layout.projectDirectory) { include("*/src/**/*.kt") })
+}
+
 tasks.check {
     dependsOn(checkModuleLayers)
     dependsOn(checkParityFixtures)
+    dependsOn(checkKDoc)
     dependsOn(gradle.includedBuild("build-logic").task(":check"))
 }

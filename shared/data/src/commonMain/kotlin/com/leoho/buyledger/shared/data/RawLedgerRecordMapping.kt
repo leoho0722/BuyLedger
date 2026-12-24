@@ -17,7 +17,11 @@ import com.leoho.buyledger.shared.coremodel.PaymentMethodInfo
 import com.leoho.buyledger.shared.data.records.RecordValues
 import kotlin.time.Instant
 
-/** 轉成沒有照片的訂單；有讀不懂的值時回傳 [PersistenceFailure.DataCorruption] 並指出欄位 */
+/**
+ * 把平台交來的訂單轉成領域型別
+ *
+ * @return 沒有照片的訂單；有讀不懂的值時是失敗，原因是指出欄位的 [PersistenceFailure.DataCorruption]
+ */
 public fun RawOrder.toLedgerOrder(): PersistenceResult<LedgerOrder> = converting {
     val values = RecordValues("LedgerOrder", id)
     LedgerOrder(
@@ -62,7 +66,11 @@ public fun RawOrder.toLedgerOrder(): PersistenceResult<LedgerOrder> = converting
     )
 }
 
-/** 轉成開團；有讀不懂的值時回傳 [PersistenceFailure.DataCorruption] */
+/**
+ * 把平台交來的開團轉成領域型別
+ *
+ * @return 開團；[RawCampaign.status] 讀不懂時是失敗，原因是 [PersistenceFailure.DataCorruption]
+ */
 public fun RawCampaign.toCampaign(): PersistenceResult<Campaign> = converting {
     Campaign(
         id = id,
@@ -75,7 +83,11 @@ public fun RawCampaign.toCampaign(): PersistenceResult<Campaign> = converting {
     )
 }
 
-/** 轉成費用項目；有讀不懂的值時回傳 [PersistenceFailure.DataCorruption] */
+/**
+ * 把平台交來的費用項目轉成領域型別
+ *
+ * @return 費用項目；有讀不懂的值時是失敗，原因是 [PersistenceFailure.DataCorruption]
+ */
 public fun RawFeeItem.toFeeItemInfo(): PersistenceResult<FeeItemInfo> = converting {
     val values = RecordValues("FeeItem", name)
     FeeItemInfo(
@@ -88,7 +100,11 @@ public fun RawFeeItem.toFeeItemInfo(): PersistenceResult<FeeItemInfo> = converti
     )
 }
 
-/** 轉成訂單來源；有讀不懂的值時回傳 [PersistenceFailure.DataCorruption] */
+/**
+ * 把平台交來的訂單來源轉成領域型別
+ *
+ * @return 訂單來源；有讀不懂的費用數值時是失敗，原因是 [PersistenceFailure.DataCorruption]
+ */
 public fun RawOrderSource.toOrderSourceInfo(): PersistenceResult<OrderSourceInfo> = converting {
     val values = RecordValues("OrderSource", name)
     fun convert(field: String, fees: List<RawFeeValue>) =
@@ -103,15 +119,27 @@ public fun RawOrderSource.toOrderSourceInfo(): PersistenceResult<OrderSourceInfo
     )
 }
 
-/** 轉成付款方式 */
+/**
+ * 把平台交來的付款方式轉成領域型別
+ *
+ * @return 付款方式
+ */
 public fun RawPaymentMethod.toPaymentMethodInfo(): PaymentMethodInfo =
     PaymentMethodInfo(name, PaymentMethodFlags(isCardless, isBankTransfer))
 
-/** 轉成行事曆提醒 */
+/**
+ * 把平台交來的行事曆提醒轉成領域型別
+ *
+ * @return 行事曆提醒
+ */
 public fun RawReminderLink.toCampaignReminderLink(): CampaignReminderLink =
     CampaignReminderLink(campaignId, eventIdentifier, Instant.fromEpochMilliseconds(reminderEpochMillis))
 
-/** 轉成交給平台的訂單；照片不在裡面 */
+/**
+ * 把訂單轉成交給平台的型別
+ *
+ * @return 交給平台的訂單，照片不在裡面
+ */
 internal fun LedgerOrder.toRawOrder(): RawOrder = RawOrder(
     id = id,
     customerName = customer.name,
@@ -148,7 +176,11 @@ internal fun LedgerOrder.toRawOrder(): RawOrder = RawOrder(
     },
 )
 
-/** 轉成交給平台的開團 */
+/**
+ * 把開團轉成交給平台的型別
+ *
+ * @return 交給平台的開團
+ */
 internal fun Campaign.toRawCampaign(): RawCampaign = RawCampaign(
     id = id,
     name = name,
@@ -159,7 +191,11 @@ internal fun Campaign.toRawCampaign(): RawCampaign = RawCampaign(
     notes = notes,
 )
 
-/** 轉成交給平台的費用項目 */
+/**
+ * 把費用項目轉成交給平台的型別
+ *
+ * @return 交給平台的費用項目
+ */
 internal fun FeeItemInfo.toRawFeeItem(): RawFeeItem = RawFeeItem(
     name = name,
     calculation = calculation.rawValue,
@@ -169,7 +205,11 @@ internal fun FeeItemInfo.toRawFeeItem(): RawFeeItem = RawFeeItem(
     appliesToNewOrders = appliesToNewOrders,
 )
 
-/** 轉成交給平台的訂單來源 */
+/**
+ * 把訂單來源轉成交給平台的型別
+ *
+ * @return 交給平台的訂單來源
+ */
 internal fun OrderSourceInfo.toRawOrderSource(): RawOrderSource {
     fun convert(fees: List<FeeItemValue>) =
         fees.map { RawFeeValue(it.feeItemName, CanonicalDecimal.format(it.value)) }
@@ -183,13 +223,29 @@ internal fun OrderSourceInfo.toRawOrderSource(): RawOrderSource {
     )
 }
 
-/** 轉成交給平台的付款方式 */
+/**
+ * 把付款方式轉成交給平台的型別
+ *
+ * @return 交給平台的付款方式
+ */
 internal fun PaymentMethodInfo.toRawPaymentMethod(): RawPaymentMethod =
     RawPaymentMethod(name, flags.isCardless, flags.isBankTransfer)
 
-/** 轉成交給平台的行事曆提醒 */
+/**
+ * 把行事曆提醒轉成交給平台的型別
+ *
+ * @return 交給平台的行事曆提醒
+ */
 internal fun CampaignReminderLink.toRawReminderLink(): RawReminderLink =
     RawReminderLink(campaignId, eventIdentifier, reminderTimestamp.toEpochMilliseconds())
 
+/**
+ * 執行型別轉換 [convert]，丟出的例外轉成失敗
+ *
+ * @param T 轉換結果的型別
+ * @param convert 把平台交來的值轉成領域型別
+ * @return 成功時是轉換結果；有讀不懂的值時失敗原因是 [PersistenceFailure.DataCorruption]，
+ *     其他例外是 [PersistenceFailure.FetchFailed]
+ */
 private inline fun <T> converting(convert: () -> T): PersistenceResult<T> =
     catchingFailure(PersistenceFailure::FetchFailed, convert)

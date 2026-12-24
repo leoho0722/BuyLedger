@@ -1,6 +1,10 @@
 package com.leoho.buyledger.shared.coremodel
 
-/** 費用金額的尾數處理方式，由 [LedgerDecimal.rounded] 套用 */
+/**
+ * 費用金額的尾數處理方式，由 [LedgerDecimal.rounded] 套用
+ *
+ * @property rawValue 寫進資料庫與對照資料的字串
+ */
 public enum class FeeRounding(override val rawValue: String) : RawValueEnum {
 
     /** 不處理尾數，保留小數 */

@@ -12,17 +12,30 @@ import com.leoho.buyledger.shared.data.PersistenceResult
 import com.leoho.buyledger.shared.data.diagnosticCode
 import kotlin.time.Clock
 
-/** 共用資料庫的開啟與遷移狀態，供平台的遷移引擎使用 */
+/**
+ * 共用資料庫的開啟與遷移狀態，供平台的遷移引擎使用
+ *
+ * @property handle 共用資料庫的連線
+ * @property location 共用資料庫與照片的位置
+ * @property clock 問題紀錄時間的來源
+ */
 public class MigrationLedger internal constructor(
     private val handle: DatabaseHandle,
     private val location: LedgerStorageLocation,
     private val clock: Clock,
 ) {
 
+    /** 遷移狀態與問題的讀寫 */
     private val state = MigrationStateRepository(handle)
+
+    /** 帳本紀錄筆數的讀取 */
     private val dataset = LedgerDatasetRepository(handle)
 
-    /** 開啟既有的共用資料庫；檔案不在時不會建立 */
+    /**
+     * 開啟既有的共用資料庫；檔案不在時不會建立
+     *
+     * @return 開啟的結果；原本就開著時也是 [OpenLedgerResult.Opened]
+     */
     public suspend fun open(): OpenLedgerResult = when (val result = handle.openExisting(location)) {
         OpenDatabaseResult.Opened, OpenDatabaseResult.AlreadyOpen -> OpenLedgerResult.Opened
         OpenDatabaseResult.Missing -> OpenLedgerResult.Missing
@@ -33,9 +46,11 @@ public class MigrationLedger internal constructor(
     }
 
     /**
-     * 目前的遷移狀態；資料庫沒有開啟、讀取失敗或保存的內容讀不懂時為 `null`
+     * 讀取目前的遷移狀態
      *
-     * 影子期、公式對照、落地與對齊的紀錄讀不懂時，只有那一項當作沒有
+     * 最近一次匯入的結果、連續失敗的次數，以及影子期、公式對照、落地與對齊的紀錄讀不懂時，只有那一項當作沒有
+     *
+     * @return 目前的遷移狀態；資料庫沒有開啟、讀取失敗，或匯入完成、切換、寫回的時間讀不懂時為 `null`
      */
     public suspend fun status(): MigrationLedgerStatus? {
         val values = state.values().valueOrNull() ?: return null
@@ -72,18 +87,29 @@ public class MigrationLedger internal constructor(
         }
     }
 
-    /** 記錄問題，已經記錄過的略過；回傳是否已寫入 */
+    /**
+     * 記錄問題，已經記錄過的略過
+     *
+     * @param findings 要記錄的問題
+     * @return 是否已寫入
+     */
     public suspend fun addIssues(findings: List<MigrationFinding>): Boolean =
         state.addIssues(findings.toIssues(clock)).isSuccess
 
-    /** 連續匯入失敗的次數歸零，使用者要求重新檢查時使用；回傳是否已寫入 */
+    /**
+     * 連續匯入失敗的次數歸零，使用者要求重新檢查時使用
+     *
+     * @return 是否已寫入
+     */
     public suspend fun resetImportFailures(): Boolean =
         state.update(mapOf(MigrationMetaKey.IMPORT_CONSECUTIVE_FAILURES to null)).isSuccess
 
     /**
      * 清理沒有訂單使用的照片檔，App 每次啟動、開啟共用資料庫之後呼叫一次
      *
-     * 匯入還沒有完成時不清理並回傳 `false`：照片比訂單先放好，這時清理會刪掉下次匯入要沿用的檔案
+     * 匯入還沒有完成時不清理：照片比訂單先放好，這時清理會刪掉下次匯入要沿用的檔案
+     *
+     * @return 是否執行了清理；匯入還沒有完成、讀不出狀態或清理失敗時為 `false`
      */
     public suspend fun cleanUpPhotos(): Boolean {
         if (state.value(MigrationMetaKey.IMPORT_COMPLETED_AT).valueOrNull() == null) return false
@@ -91,7 +117,14 @@ public class MigrationLedger internal constructor(
     }
 }
 
-/** 建立 [MigrationLedger]；不寫成公開的建構式，Swift 才不會看到資料庫的型別 */
+/**
+ * 建立 [MigrationLedger]；不寫成公開的建構式，Swift 才不會看到資料庫的型別
+ *
+ * @param handle 共用資料庫的連線
+ * @param location 共用資料庫與照片的位置
+ * @param clock 問題紀錄時間的來源
+ * @return 新的 [MigrationLedger]
+ */
 public fun makeMigrationLedger(
     handle: DatabaseHandle,
     location: LedgerStorageLocation,
@@ -126,10 +159,11 @@ public sealed interface OpenLedgerResult {
  * 共用資料庫裡的遷移狀態；時間都是 epoch 毫秒
  *
  * @property importCompletedAtEpochMillis 匯入完成的時間；沒有完成時為 `null`
- * @property importLastOutcome 最近一次匯入的結果；沒有匯入過或讀不懂時為 `null`
+ * @property importLastOutcome 最近一次完成或算作失敗的匯入結果；沒有這樣的結果或讀不懂時為 `null`
  * @property importConsecutiveFailures 連續匯入失敗的次數
- * @property primarySwitchedAtEpochMillis 改以共用資料庫為主要來源的時間
- * @property landedAtEpochMillis 資料寫回平台資料庫的時間；晚於切換的時間時，共用資料庫不再是主要來源
+ * @property primarySwitchedAtEpochMillis 改以共用資料庫為主要來源的時間；沒有紀錄時為 `null`
+ * @property landedAtEpochMillis 資料寫回平台資料庫的時間，沒有紀錄時為 `null`；晚於切換的時間時，
+ *     共用資料庫不再是主要來源
  * @property recordCounts 帳本每一種紀錄的筆數
  * @property issues 記錄過的問題，依記錄的順序
  * @property shadow 影子期的統計
@@ -158,7 +192,7 @@ public data class MigrationLedgerStatus(
 )
 
 /**
- * 影子期的統計；讀不懂的次數是 0
+ * 影子期的統計；沒有值或讀不懂時，次數是 0，時間與比對結果是 `null`
  *
  * @property startedAtEpochMillis 第一次開始重做寫入的時間
  * @property writeCount 重做寫入的次數
@@ -179,7 +213,7 @@ public data class ShadowStatistics(
 )
 
 /**
- * 公式對照的統計；讀不懂的次數是 0
+ * 公式對照的統計；沒有值或讀不懂時，次數是 0，時間是 `null`
  *
  * @property checkCount 對照的次數
  * @property mismatchCount 有任何不同的次數
@@ -195,7 +229,7 @@ public data class FormulaCheckStatistics(
  * 進行中的落地
  *
  * @property attemptCount 已經試過的次數
- * @property backupName 冷備份的目錄名
+ * @property backupName 冷備份的目錄名；沒有紀錄時為 `null`
  * @property stop 上一次停下的原因；執行到一半就終止、沒有試過或讀不懂時為 `null`
  */
 public data class LandingProgress(
@@ -223,7 +257,15 @@ public data class AlignmentSummary(
     val backupName: String,
 )
 
-/** 記錄在共用資料庫的一個問題；[createdAtEpochMillis] 之外的欄位見 [MigrationFinding] */
+/**
+ * 記錄在共用資料庫的一個問題；內容欄位的填寫規則見 [MigrationFinding]
+ *
+ * @property createdAtEpochMillis 發現的時間，epoch 毫秒
+ * @property code 問題的代碼
+ * @property entity 紀錄的種類名稱
+ * @property reference 紀錄的編號或位置
+ * @property detail 欄位名、原因代碼等診斷內容
+ */
 public data class RecordedIssue(
     val createdAtEpochMillis: Long,
     val code: String,
@@ -232,12 +274,27 @@ public data class RecordedIssue(
     val detail: String,
 )
 
-/** 讀不懂的次數當成 0 */
+/**
+ * 讀出 [key] 保存的次數
+ *
+ * @param key 保存次數的鍵
+ * @return 保存的次數；沒有值或讀不懂時為 0
+ */
 private fun Map<MigrationMetaKey, String>.counter(key: MigrationMetaKey): Int = this[key]?.toIntOrNull() ?: 0
 
-/** 讀不懂的時間當成沒有 */
+/**
+ * 讀出 [key] 保存的時間
+ *
+ * @param key 保存時間的鍵
+ * @return epoch 毫秒；沒有值或讀不懂時為 `null`
+ */
 private fun Map<MigrationMetaKey, String>.epochMillis(key: MigrationMetaKey): Long? = this[key]?.toLongOrNull()
 
+/**
+ * 從遷移狀態取出影子期的統計
+ *
+ * @return 影子期的統計；沒有值或讀不懂時，次數是 0，時間與比對結果是 `null`
+ */
 private fun Map<MigrationMetaKey, String>.shadowStatistics() = ShadowStatistics(
     startedAtEpochMillis = epochMillis(MigrationMetaKey.SHADOW_STARTED_AT),
     writeCount = counter(MigrationMetaKey.SHADOW_WRITE_COUNT),
@@ -249,26 +306,54 @@ private fun Map<MigrationMetaKey, String>.shadowStatistics() = ShadowStatistics(
         .firstOrNull { it.code == this[MigrationMetaKey.SHADOW_LAST_CHECK_RESULT] },
 )
 
-/** 標記記的是當時的匯入完成時間；不認得標記的舊版重新匯入後兩者不同，帳本已經換過 */
+/**
+ * 判斷帳本是否標記為待重建
+ *
+ * 標記記的是當時的匯入完成時間；不認得標記的舊版重新匯入後兩者不同，帳本已經換過
+ *
+ * @return 有標記而且記的匯入完成時間和目前相同時為 `true`
+ */
 private fun Map<MigrationMetaKey, String>.isRebuildPending(): Boolean {
     val markedImport = this[MigrationMetaKey.SHADOW_REBUILD_PENDING] ?: return false
     return markedImport == this[MigrationMetaKey.IMPORT_COMPLETED_AT].orEmpty()
 }
 
+/**
+ * 從遷移狀態取出公式對照的統計
+ *
+ * @return 公式對照的統計；沒有值或讀不懂時，次數是 0，時間是 `null`
+ */
 private fun Map<MigrationMetaKey, String>.formulaCheckStatistics() = FormulaCheckStatistics(
     checkCount = counter(MigrationMetaKey.FORMULA_CHECK_COUNT),
     mismatchCount = counter(MigrationMetaKey.FORMULA_MISMATCH_COUNT),
     lastCheckAtEpochMillis = epochMillis(MigrationMetaKey.FORMULA_LAST_CHECK_AT),
 )
 
+/**
+ * 從遷移狀態取出最近一次完成的對齊
+ *
+ * @return 對齊的紀錄；沒有完成時間或結果，或其中一項讀不懂時為 `null`
+ */
 private fun Map<MigrationMetaKey, String>.lastAlignment(): AlignmentSummary? {
     val completedAt = epochMillis(MigrationMetaKey.ALIGNMENT_LAST_AT) ?: return null
     val result = this[MigrationMetaKey.ALIGNMENT_LAST_RESULT] ?: return null
     return alignmentSummary(result, counter(MigrationMetaKey.ALIGNMENT_COUNT), completedAt)
 }
 
+/**
+ * 取出成功結果的內容
+ *
+ * @param T 內容的型別
+ * @return 成功時是內容 (內容本身可以是 `null`)，失敗時為 `null`
+ */
 internal fun <T> PersistenceResult<T>.valueOrNull(): T? = (this as? PersistenceResult.Success)?.value
 
+/**
+ * 取出失敗的原因
+ *
+ * @return 失敗的原因；成功時為 `null`
+ */
 internal fun PersistenceResult<*>.failureOrNull(): PersistenceFailure? = (this as? PersistenceResult.Failure)?.failure
 
+/** 結果是否成功 */
 internal val PersistenceResult<*>.isSuccess: Boolean get() = this is PersistenceResult.Success

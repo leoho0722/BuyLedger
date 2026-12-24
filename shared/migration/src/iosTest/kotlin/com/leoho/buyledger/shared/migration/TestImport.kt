@@ -34,6 +34,14 @@ import kotlin.test.assertNull
 /**
  * 一份要匯入的帳本，每一種紀錄都有內容
  *
+ * @property categories 商品類別名稱
+ * @property paymentMethods 付款方式主檔
+ * @property orderSources 訂單來源主檔
+ * @property reconciliationStatuses 對帳狀態名稱
+ * @property feeItems 費用項目主檔
+ * @property campaigns 要匯入的開團
+ * @property reminderLinks 開團在系統行事曆的提醒
+ * @property orders 不含照片的訂單，照片由 [photos] 交付
  * @property photos 各訂單的照片內容，依序
  */
 internal data class TestImport(
@@ -58,6 +66,7 @@ internal data class TestImport(
     val photos: Map<String, List<String>> = mapOf("A1" to listOf("photo one", "photo two"), "A2" to listOf("photo one")),
 ) {
 
+    /** 每一種紀錄的筆數，依各欄位的數量算出 */
     val counts = LedgerRecordCounts(
         categories = categories.size,
         paymentMethods = paymentMethods.size,
@@ -69,7 +78,11 @@ internal data class TestImport(
         orders = orders.size,
     )
 
-    /** 平台會算出的 checksum；寫進另一個暫存資料庫再讀出來計算，不經過要測試的匯入 */
+    /**
+     * 平台會算出的 checksum；寫進另一個暫存資料庫再讀出來計算，不經過要測試的匯入
+     *
+     * @return 這份內容的 [ImportSource]，含整體、每一種紀錄與每一筆紀錄的 checksum 或雜湊
+     */
     suspend fun source(): ImportSource {
         lateinit var source: ImportSource
         withTestLedger {
@@ -93,6 +106,12 @@ internal data class TestImport(
         return source
     }
 
+    /**
+     * 把這份內容組成 [LedgerDataset]，訂單帶有對應的照片
+     *
+     * @param photoRefs 各訂單的照片，以訂單編號為鍵
+     * @return 要寫入的整份帳本
+     */
     private fun dataset(photoRefs: Map<String, List<PhotoRef>>) = LedgerDataset(
         categories = categories,
         paymentMethods = paymentMethods.map { it.toPaymentMethodInfo() },
@@ -105,7 +124,13 @@ internal data class TestImport(
     )
 }
 
-/** 交付 [content] 的全部資料，直到匯入結束或全部交完；要先呼叫 `begin` */
+/**
+ * 在這個測試帳本裡交付 [content] 的全部資料，直到匯入結束或全部交完；要先呼叫 `begin`
+ *
+ * @param session 要交付資料的匯入
+ * @param content 要交付的內容
+ * @return 匯入結束時的結果；全部交完時為 `null`
+ */
 internal suspend fun MigrationTestLedger.append(session: LegacyImportSession, content: TestImport): ImportOutcome? {
     val steps = listOf(
         suspend {
@@ -130,13 +155,24 @@ internal suspend fun MigrationTestLedger.append(session: LegacyImportSession, co
     return null
 }
 
-/** 完整匯入 [content] */
+/**
+ * 在這個測試帳本裡完整匯入 [content]，App 版本固定為 `2.7.0 (1)`，結束時與 [source] 比對
+ *
+ * @param content 要匯入的內容
+ * @param source 平台對實際交付的內容計算的 checksum，和寫入之後的內容比對
+ * @return 匯入的結果
+ */
 internal suspend fun MigrationTestLedger.import(content: TestImport, source: ImportSource): ImportOutcome {
     val session = makeSession()
     return session.begin() ?: append(session, content) ?: session.finish(source, appVersion = "2.7.0 (1)")
 }
 
-/** 客戶姓名與備註都有內容的訂單 */
+/**
+ * 客戶姓名與備註都有內容的訂單
+ *
+ * @param id 訂單編號
+ * @return 以 [id] 為編號的平台訂單
+ */
 internal fun makeRawOrder(id: String) = RawOrder(
     id = id,
     customerName = "Customer",

@@ -7,6 +7,12 @@ package com.leoho.buyledger.shared.coremodel
  */
 public fun interface NameCollator {
 
-    /** [lhs] 排在 [rhs] 之前時為負數、之後時為正數，規則視為相同時為 0 */
+    /**
+     * 比較兩個名稱的先後
+     *
+     * @param lhs 左側的名稱
+     * @param rhs 右側的名稱
+     * @return [lhs] 排在 [rhs] 之前時為負數、之後時為正數，規則視為相同時為 0
+     */
     public fun compare(lhs: String, rhs: String): Int
 }

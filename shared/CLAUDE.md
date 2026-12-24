@@ -111,6 +111,14 @@ Swift 與 Kotlin 的公式並存期間，兩邊的結果要逐位相同。
 - **時間與識別碼一律注入 `Clock` 與 `IdGenerator`**：`Clock.System` 與 `Uuid.random()` 只出現在 `CoreModule.kt`。
   - 識別碼用大寫 UUID，和 Swift 的 `UUID().uuidString` 相同，兩端寫進同一份資料時才比得起來。
 
+## KDoc
+
+- **每個宣告都要有 KDoc，包含 `private`、`override` 與測試**，`./gradlew checkKDoc` 會擋下缺漏；區域變數、區域函式、`init` 與匿名 `object` 的成員不用寫。
+  - 每個參數與型別參數寫 `@param`，主要建構式的 `val`／`var` 寫 `@property`，回傳值不是 `Unit` 時寫 `@return`，例外會離開函式時寫 `@throws`。Kotlin 官方建議少用這些標籤；這裡和 iOS 端的寫法一致，也才能自動檢查。
+  - 有兩種缺漏檢查不出來，要自己確認：運算式本體沒有寫回傳型別時的 `@return`，以及 `@throws`。
+  - 測試函式只寫一句，以「驗證」開頭，不寫標籤。
+- **寫簽名看不出來的事**：單位、範圍、排序、空值的意思與失敗的條件，不重複名稱已經說明的內容。
+
 ## 測試
 
 - 兩個平台都要成立的行為寫在 `commonTest`；Koin 的 `verify()` 只能在 JVM 執行，放 `androidHostTest`。

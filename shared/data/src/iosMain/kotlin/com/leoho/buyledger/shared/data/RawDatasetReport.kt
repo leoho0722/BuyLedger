@@ -69,7 +69,11 @@ public data class RawCurrencyTotal(
  */
 public data class RawPhotoReference(val orderId: String, val sha256: String)
 
-/** 轉成交給平台的報告 */
+/**
+ * 轉成交給平台的報告
+ *
+ * @return 紀錄種類與幣別換成字串、金額寫成 [CanonicalDecimal] 字串的報告
+ */
 internal fun DatasetReport.toRawDatasetReport(): RawDatasetReport = RawDatasetReport(
     checksum = checksum,
     entities = entities.map { RawEntityChecksum(it.entity.rawValue, it.recordCount, it.checksum) },

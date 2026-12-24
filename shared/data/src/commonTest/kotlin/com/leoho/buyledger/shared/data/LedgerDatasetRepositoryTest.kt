@@ -23,8 +23,10 @@ import kotlin.test.assertIs
 import kotlin.time.Instant
 import kotlinx.coroutines.test.runTest
 
+/** 測試 [LedgerDatasetRepository] 的整份帳本寫入與筆數 */
 class LedgerDatasetRepositoryTest {
 
+    /** 訂單來源與付款方式共用的費用，項目名稱是 `Fee`，數值是 1 */
     private val fee = FeeItemValue("Fee", BigDecimal.ONE)
 
     /** 每一種紀錄的筆數都不同，欄位對調時才看得出來 */
@@ -41,8 +43,10 @@ class LedgerDatasetRepositoryTest {
         orders = names("Order", 8).map(::makeFullOrder),
     )
 
+    /** [dataset] 中每一種紀錄的筆數 */
     private val counts = LedgerRecordCounts(1, 2, 3, 4, 5, 6, 7, 8)
 
+    /** 驗證每一種紀錄都寫入，筆數可以數出來，讀回的內容算出的 checksum 與原本的相同 */
     @Test
     fun insertAll_每一種紀錄_全部寫入並可以數出筆數() = runTest {
         // Given
@@ -59,6 +63,7 @@ class LedgerDatasetRepositoryTest {
         assertEquals(makeReport(dataset).checksum, makeReport(stored).checksum)
     }
 
+    /** 驗證提醒以外的任何一種紀錄有重複的一筆時，指出重複那一筆的位置，而且全部都不寫入；提醒沒有唯一鍵，可以重複 */
     @Test
     fun insertAll_其中一筆重複_指出位置而且全部不寫入() = runTest {
         val cases = mapOf(
@@ -85,6 +90,7 @@ class LedgerDatasetRepositoryTest {
         }
     }
 
+    /** 驗證訂單金額超出能保存的範圍時，失敗並指出該訂單的位置與 `chargedAmount` 欄位 */
     @Test
     fun insertAll_金額超出能保存的範圍_指出欄位() = runTest {
         // Given
@@ -103,6 +109,7 @@ class LedgerDatasetRepositoryTest {
         assertEquals(expected, result)
     }
 
+    /** 驗證資料庫已關閉時，失敗的位置是 `null`，原因是 [PersistenceFailure.DatabaseUnavailable] */
     @Test
     fun insertAll_資料庫沒有開啟_沒有位置() = runTest {
         // Given
@@ -116,11 +123,35 @@ class LedgerDatasetRepositoryTest {
         )
     }
 
+    /**
+     * 產生以 [prefix] 加上編號 1 到 [count] 的名稱
+     *
+     * @param prefix 名稱的前綴
+     * @param count 名稱的數量
+     * @return 依序編號的名稱，例如 `Category 1`
+     */
     private fun names(prefix: String, count: Int) = (1..count).map { "$prefix $it" }
 
-    /** 最後多一筆和第一筆相同的紀錄 */
+    /**
+     * 在清單最後加上一筆和第一筆相同的紀錄，空清單會丟出例外
+     *
+     * @param T 紀錄的型別
+     * @return 新的清單，長度比原本多一
+     */
     private fun <T> List<T>.repeated() = this + first()
 
+    /**
+     * 複製 [LedgerDataset] 並替換指定的紀錄，沒有指定的沿用原本的內容；提醒清單沒有參數，一律沿用
+     *
+     * @param categories 替換的商品類別
+     * @param paymentMethods 替換的付款方式
+     * @param orderSources 替換的訂單來源
+     * @param reconciliationStatuses 替換的對帳狀態
+     * @param feeItems 替換的費用項目
+     * @param campaigns 替換的開團
+     * @param orders 替換的訂單
+     * @return 替換後的新 [LedgerDataset]
+     */
     private fun LedgerDataset.copy(
         categories: List<String> = this.categories,
         paymentMethods: List<PaymentMethodInfo> = this.paymentMethods,

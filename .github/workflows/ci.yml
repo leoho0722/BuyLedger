@@ -57,10 +57,10 @@ jobs:
       - name: Set up shared Kotlin build
         uses: ./.github/actions/setup-shared-build
 
-      - name: Run Android host tests, module, fixture and database schema checks
+      - name: Run Android host tests, module, fixture, KDoc and database schema checks
         working-directory: shared
         run: >-
-          ./gradlew testAndroidHostTest checkModuleLayers checkParityFixtures
+          ./gradlew testAndroidHostTest checkModuleLayers checkParityFixtures checkKDoc
           :data:verifySqlDelightMigration :data:checkSchemaSnapshots :build-logic:check
 
   shared-ios-tests:

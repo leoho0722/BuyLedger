@@ -41,9 +41,12 @@ public data class OrderSummary(
     val margin: BigDecimal = margin(profit, revenue)
 
     /**
-     * 成本明細：商品成本、三種運費，再接依名稱排序的費用
+     * 列出成本明細
      *
      * 金額為 0 的項目也列出，合計等於 [totalCost]
+     *
+     * @param collator 名稱在畫面上的排序規則
+     * @return 商品成本、三種運費，再接依名稱排序的費用
      */
     public fun costLines(collator: NameCollator): List<CostLine> {
         val fixedLines = listOf(
@@ -80,21 +83,25 @@ public data class OrderSummary(
 
         /** 商品成本 */
         public data object ItemCost : CostKind {
+            /** 固定為 `itemCost` */
             override val identifier: String get() = "itemCost"
         }
 
         /** 國內運費 */
         public data object DomesticShipping : CostKind {
+            /** 固定為 `domesticShipping` */
             override val identifier: String get() = "domesticShipping"
         }
 
         /** 國際運費 */
         public data object InternationalShipping : CostKind {
+            /** 固定為 `internationalShipping` */
             override val identifier: String get() = "internationalShipping"
         }
 
         /** 來源國的當地運費 */
         public data object ForeignDomesticShipping : CostKind {
+            /** 固定為 `foreignDomesticShipping` */
             override val identifier: String get() = "foreignDomesticShipping"
         }
 
@@ -104,6 +111,7 @@ public data class OrderSummary(
          * @property name 費用名稱，是使用者輸入的文字，不翻譯
          */
         public data class Fee(val name: String) : CostKind {
+            /** `fee:` 加上費用名稱 */
             override val identifier: String get() = "fee:$name"
         }
     }
@@ -120,6 +128,11 @@ public val LedgerOrder.summary: OrderSummary
         feeLines = feeEntries.feeLines(feeBaseAmounts),
     )
 
-/** 依 [bases] 計算每筆費用的金額 */
+/**
+ * 計算每筆費用的金額
+ *
+ * @param bases 比例費用的基準金額，固定金額時不使用
+ * @return 每筆費用的名稱與金額，順序和原清單相同
+ */
 internal fun List<OrderFeeEntry>.feeLines(bases: FeeBaseAmounts): List<OrderSummary.FeeLine> =
     map { OrderSummary.FeeLine(it.name, it.amount(bases)) }

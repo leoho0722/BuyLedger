@@ -13,7 +13,7 @@ import kotlinx.datetime.minus
  * 近 8 週每天的下單筆數
  *
  * @property cells 有訂單的格子與筆數
- * @property maxCount 單日最高筆數；沒有訂單時為 1
+ * @property maxCount 單日最高筆數；範圍內沒有訂單時為 1
  */
 public data class InsightsHeatmap(val cells: Map<Key, Int>, val maxCount: Int) {
 
@@ -25,15 +25,21 @@ public data class InsightsHeatmap(val cells: Map<Key, Int>, val maxCount: Int) {
      */
     public data class Key(val week: Int, val weekday: Int)
 
+    /** 熱力圖的常數與計算 */
     public companion object {
 
         /** 涵蓋的週數 */
         public const val WEEK_COUNT: Int = 8
 
         /**
-         * 計算截至 [now] 所在那一週的下單筆數，全部訂單都計入
+         * 統計截至 [now] 所在那一週，近 [WEEK_COUNT] 週每天的下單筆數
          *
-         * 一週固定從週一開始，不使用 [LedgerCalendar.firstWeekday]
+         * 不分訂單狀態全部計入；一週固定從週一開始，不使用 [LedgerCalendar.firstWeekday]
+         *
+         * @param orders 要統計的訂單
+         * @param now 目前時間，所在的那一週是最後一週
+         * @param calendar 劃分日期的時區
+         * @return 熱力圖；早於或晚於這個範圍的訂單不列入
          */
         public fun calculate(orders: List<LedgerOrder>, now: Instant, calendar: LedgerCalendar): InsightsHeatmap {
             val thisMonday = calendar.localDate(now).monday

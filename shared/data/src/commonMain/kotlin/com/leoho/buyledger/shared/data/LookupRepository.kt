@@ -25,14 +25,19 @@ import com.leoho.buyledger.shared.domain.violation
  *
  * 名稱以 Unicode 正規等價比對，回傳的主檔都已依名稱排序
  *
- * @param collator 名稱在畫面上的排序規則
+ * @property handle 共用資料庫連線的擁有者
+ * @property collator 名稱在畫面上的排序規則
  */
 public class LookupRepository(
     private val handle: DatabaseHandle,
     private val collator: NameCollator,
 ) {
 
-    /** 全部主檔；讀不出來的種類是空清單，並回報原因 */
+    /**
+     * 讀取全部主檔；一種讀不出來不影響其他種類
+     *
+     * @return 讀到的主檔與失敗原因；讀不出來的種類是空清單
+     */
     public suspend fun fetchCatalog(): LookupCatalogReadResult {
         val result = handle.read { database ->
             val reader = LookupCatalogReader(LookupRecords(database), collator)
@@ -55,17 +60,31 @@ public class LookupRepository(
         }
     }
 
-    /** 新增主檔項目；名稱是空白時不寫入，已有相同名稱時只有付款方式會更新分類 */
+    /**
+     * 新增主檔項目；名稱是空白時不寫入，已有相同名稱時只有付款方式會更新分類
+     *
+     * @param kind 主檔的種類
+     * @param addition 要新增的名稱 (會去掉頭尾空白) 與付款方式的分類
+     * @return 寫入後的主檔
+     */
     public suspend fun addItem(kind: LookupKind, addition: LookupItemAddition): PersistenceResult<LookupCatalog> =
         edit { it.addItem(kind, addition) }
 
-    /** 刪除主檔項目；訂單保留原本的名稱，付款方式另外從訂單來源移除 */
+    /**
+     * 刪除主檔項目；訂單保留原本的名稱，付款方式另外從訂單來源移除
+     *
+     * @param kind 主檔的種類
+     * @param name 要刪除的名稱
+     * @return 刪除後的主檔
+     */
     public suspend fun removeItem(kind: LookupKind, name: String): PersistenceResult<LookupCatalog> =
         edit { it.removeItem(kind, name) }
 
     /**
      * 改名並更新訂單；新名稱已存在時併入它
      *
+     * @param kind 主檔的種類
+     * @param rename 原本的名稱與新名稱，新名稱會去掉頭尾空白
      * @return 改名後的主檔；新名稱是空白或沒有改變時不寫入，回傳 `null`
      */
     public suspend fun renameItem(
@@ -76,7 +95,12 @@ public class LookupRepository(
         return edit { it.renameItem(kind.lookupKind, rename.oldName, newName) }
     }
 
-    /** 使用付款方式 [paymentMethod] 的訂單數 */
+    /**
+     * 計算使用指定付款方式的訂單數
+     *
+     * @param paymentMethod 付款方式的名稱
+     * @return 使用它的訂單數
+     */
     public suspend fun countOrders(paymentMethod: String): PersistenceResult<Int> = handle.read { database ->
         OrderRecords(database).idsReferencing(LookupKind.PAYMENT_METHOD, paymentMethod).size
     }
@@ -84,6 +108,9 @@ public class LookupRepository(
     /**
      * 更新付款方式的名稱與分類，並套用到使用它的訂單；[newName] 已存在時併入它，分類改用 [flags]
      *
+     * @param originalName 原本的名稱
+     * @param newName 新的名稱，會去掉頭尾空白
+     * @param flags 更新後的分類
      * @return 更新後的主檔與訂單；[newName] 是空白時不寫入，回傳 `null`
      */
     public suspend fun applyPaymentMethodEdit(
@@ -100,15 +127,32 @@ public class LookupRepository(
         }
     }
 
-    /** 新增費用項目；值不合法或名稱已被使用時拒絕 */
+    /**
+     * 新增費用項目；值不合法或名稱已被使用時拒絕
+     *
+     * @param feeItem 要新增的費用項目，名稱會去掉頭尾空白
+     * @return 寫入的結果；被拒絕時帶原因
+     */
     public suspend fun addFeeItem(feeItem: FeeItemInfo): PersistenceResult<FeeItemWriteOutcome> =
         writeValid(feeItem) { editor, normalized -> editor.addFeeItem(normalized) }
 
-    /** 刪除費用項目，並從訂單來源移除；訂單的費用不變 */
+    /**
+     * 刪除費用項目，並從訂單來源移除；訂單的費用不變
+     *
+     * @param name 費用項目的名稱
+     * @return 刪除後的主檔
+     */
     public suspend fun removeFeeItem(name: String): PersistenceResult<LookupCatalog> =
         edit { it.removeFeeItem(name) }
 
-    /** 更新費用項目，改名時一起更新訂單來源與訂單的費用；[originalName] 不存在時新增 */
+    /**
+     * 更新費用項目，改名時一起更新訂單來源與訂單的費用；[originalName] 不存在時新增
+     *
+     * @param originalName 原本的名稱
+     * @param edited 更新後的內容，名稱會去掉頭尾空白
+     * @param onCollision 新名稱和另一個費用項目撞名時的處理方式
+     * @return 寫入的結果；被拒絕時帶原因
+     */
     public suspend fun updateFeeItem(
         originalName: String,
         edited: FeeItemInfo,
@@ -116,7 +160,14 @@ public class LookupRepository(
     ): PersistenceResult<FeeItemWriteOutcome> =
         writeValid(edited) { editor, normalized -> editor.updateFeeItem(originalName, normalized, onCollision) }
 
-    /** 更新訂單來源，改名時一起更新訂單；[originalName] 不存在時新增 */
+    /**
+     * 更新訂單來源，改名時一起更新訂單；[originalName] 不存在時新增
+     *
+     * @param originalName 原本的名稱
+     * @param edited 更新後的內容，名稱會去掉頭尾空白
+     * @param onCollision 新名稱和另一個訂單來源撞名時的處理方式
+     * @return 寫入的結果；被拒絕時帶原因
+     */
     public suspend fun updateOrderSource(
         originalName: String,
         edited: OrderSourceInfo,
@@ -135,13 +186,22 @@ public class LookupRepository(
      * 讓訂單來源接受一個付款方式，兩者不存在時都會新增，已有的付款方式保留原本的分類
      *
      * 付款方式的名稱是空白時不寫入；只有訂單來源的名稱是空白時，仍會新增付款方式
+     *
+     * @param orderSourceName 訂單來源的名稱，會去掉頭尾空白
+     * @param addition 付款方式的名稱 (會去掉頭尾空白) 與分類，分類只用在新增的付款方式
+     * @return 寫入後的主檔
      */
     public suspend fun addAcceptedPaymentMethod(
         orderSourceName: String,
         addition: LookupItemAddition,
     ): PersistenceResult<LookupCatalog> = edit { it.addAcceptedPaymentMethod(orderSourceName, addition) }
 
-    /** 在一個交易內寫入，並回傳寫入後的主檔 */
+    /**
+     * 在一個交易內執行 [write]
+     *
+     * @param write 以主檔編輯器執行的寫入
+     * @return 寫入後的主檔
+     */
     private suspend fun edit(write: (LookupEditor) -> Unit): PersistenceResult<LookupCatalog> =
         handle.write { database ->
             val editor = LookupEditor(database, collator)
@@ -149,7 +209,13 @@ public class LookupRepository(
             editor.catalog()
         }
 
-    /** 去掉名稱的頭尾空白並檢查 [feeItem]，合法時才開始交易 */
+    /**
+     * 去掉名稱的頭尾空白並檢查 [feeItem]，合法時才開始交易
+     *
+     * @param feeItem 要寫入的費用項目
+     * @param write 在交易內執行的寫入，收到的費用項目名稱已去掉頭尾空白
+     * @return [write] 的結果；值不合法時是被拒絕
+     */
     private suspend fun writeValid(
         feeItem: FeeItemInfo,
         write: (LookupEditor, FeeItemInfo) -> FeeItemWriteOutcome,
