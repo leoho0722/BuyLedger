@@ -50,7 +50,7 @@ public class LedgerReset internal constructor(
     }
 
     /**
-     * 清空帳本與匯入完成的標記，保留照片檔與其餘的遷移狀態
+     * 清空帳本與隨帳本清除的遷移狀態 (見 [MigrationMetaKey.isClearedWithLedger])，保留照片檔與其餘的遷移狀態
      *
      * 共用資料庫是主要來源，或曾經是而資料還沒有寫回時拒絕：這時清空會遺失只存在這裡的資料
      *
@@ -182,7 +182,7 @@ public enum class MoveAsideResult {
 /** [LedgerReset.clearLedger] 的結果 */
 internal enum class ClearLedgerResult {
 
-    /** 帳本與匯入完成的標記已清空 */
+    /** 帳本與隨帳本清除的遷移狀態已清空 */
     CLEARED,
 
     /** 共用資料庫有只存在這裡的資料 */

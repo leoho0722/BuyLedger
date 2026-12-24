@@ -147,6 +147,7 @@ internal class PhotoFiles(
      * 舊的程度看檔案的最後修改時間；照片目錄只刪除檔名是雜湊格式的檔案
      *
      * @param now 目前時間，用來算出保留期限
+     * @throws kotlinx.io.IOException 讀不出目錄的內容，或在 iOS 讀不出檔案的時間時
      */
     fun cleanUp(now: Instant) {
         val referencedHashes = queries.selectPhotoHashes().executeAsList().toSet()
@@ -162,6 +163,7 @@ internal class PhotoFiles(
      * @param directory 要清理的目錄
      * @param deadline 最後修改時間早於這個時間的檔案才刪除
      * @param isRemovable 以檔名判斷是否可以刪除
+     * @throws kotlinx.io.IOException 讀不出目錄的內容，或在 iOS 讀不出檔案的時間時
      */
     private fun deleteOldFiles(directory: Path, deadline: Instant, isRemovable: (String) -> Boolean) {
         SystemFileSystem.list(directory)
@@ -220,6 +222,7 @@ internal class PhotoFiles(
      * @param stagingPath 暫存檔的路徑
      * @param verifiesExisting 已有相同雜湊的檔案時是否重算它的雜湊
      * @return 照片的雜湊與大小，以及暫存檔是否已搬走
+     * @throws kotlinx.io.IOException 讀不出暫存檔，或搬不到照片目錄時
      */
     private fun place(stagingPath: Path, verifiesExisting: Boolean = false): Placement {
         val photo = directory.readPhoto(stagingPath)
@@ -246,6 +249,7 @@ internal class PhotoFiles(
      *
      * @param stagingPath 暫存檔的路徑
      * @param target 照片目錄裡的目標路徑，已有檔案時取代它
+     * @throws kotlinx.io.IOException 無法寫進儲存裝置或搬移失敗時
      */
     private fun move(stagingPath: Path, target: Path) {
         synchronizeToStorage(stagingPath)

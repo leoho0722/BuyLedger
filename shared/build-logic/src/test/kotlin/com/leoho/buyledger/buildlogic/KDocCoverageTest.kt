@@ -207,16 +207,154 @@ class KDocCoverageTest {
         assertEquals(expected, violations)
     }
 
-    /** 驗證看不懂的原始碼會中止檢查並指出檔案，不會當成沒有缺漏 */
+    /** 驗證預設值裡的比較與型別引數、同一行的宣告、單行的型別與型別限制都讀得正確 */
     @Test
-    fun violations_看不懂的宣告_中止並指出檔案() {
+    fun violations_較少見的寫法_仍檢查每個宣告() {
+        // Given
+        val source = """
+            /** 載入 */
+            fun load(isSmall: Boolean = LIMIT < 10, names: Map<String, Int> = mapOf<String, Int>(), isLarge: Boolean)
+
+            /** 寬 */ val width = 1; val height = 2
+
+            /** 動作 */
+            fun interface Action { fun run(): Unit }
+
+            /**
+             * 對照表
+             *
+             * @param T 值的型別
+             */
+            typealias Table<T> = Map<String, T>
+
+            /**
+             * 清除
+             *
+             * @param T 內容的型別
+             * @param value 內容
+             */
+            fun <T> clear(value: T): Unit where T : Any = Unit
+
+            /** 重設 */
+            fun reset(): kotlin.Unit = Unit
+
+            /** 目前的值 */
+            val current by lazy { 1 }
+
+            /** 型別 */
+            val type = Action::class
+
+            /** 相加 */
+            val sum =
+                fun(a: Int, b: Int) = a + b
+        """.trimIndent()
+
         // When
-        val error = assertFailsWith<IllegalStateException> {
-            KDocCoverage.violations(mapOf("C.kt" to "/** 說明 */\nrecord Point(val x: Int)"))
-        }
+        val violations = KDocCoverage.violations(mapOf("C.kt" to source))
 
         // Then
-        assertContains(error.message.orEmpty(), "C.kt")
-        assertContains(error.message.orEmpty(), "第 2 行")
+        val expected = listOf(
+            "C.kt:2 load 缺少 @param isSmall",
+            "C.kt:2 load 缺少 @param names",
+            "C.kt:2 load 缺少 @param isLarge",
+            "C.kt:4 height 缺少 KDoc",
+            "C.kt:7 Action.run 缺少 KDoc",
+        )
+        assertEquals(expected, violations)
+    }
+
+    /** 驗證只有符號或標籤、沒有文字的 KDoc 不算寫過 */
+    @Test
+    fun violations_只有標籤沒有文字_指出沒有說明的內容() {
+        // Given
+        val source = """
+            /** */
+            val empty = 1
+
+            /**
+             * 尋找
+             *
+             * @param name
+             *   名稱寫在下一行
+             * @param limit
+             * @return
+             * @throws IllegalStateException
+             */
+            fun find(name: String, limit: Int): String = error(name)
+
+            /** @return 名稱 */
+            fun name(): String = ""
+        """.trimIndent()
+
+        // When
+        val violations = KDocCoverage.violations(mapOf("D.kt" to source))
+
+        // Then
+        val expected = listOf(
+            "D.kt:2 empty 缺少說明",
+            "D.kt:13 find @param limit 沒有說明",
+            "D.kt:13 find @return 沒有說明",
+            "D.kt:13 find @throws IllegalStateException 沒有說明",
+            "D.kt:16 name 缺少說明",
+        )
+        assertEquals(expected, violations)
+    }
+
+    /** 驗證一定沒有回傳值的宣告寫了 `@return` 時會指出，無法判斷的不會 */
+    @Test
+    fun violations_沒有回傳值的宣告_指出多餘的回傳說明() {
+        // Given
+        val source = """
+            /**
+             * 儲存
+             *
+             * @return 結果
+             */
+            fun save() { }
+
+            /**
+             * 數量
+             *
+             * @return 結果
+             */
+            val count = 1
+
+            /**
+             * 讀取
+             *
+             * @return 結果
+             */
+            fun load() = 1
+        """.trimIndent()
+
+        // When
+        val violations = KDocCoverage.violations(mapOf("E.kt" to source))
+
+        // Then
+        assertEquals(listOf("E.kt:6 save 多了 @return", "E.kt:13 count 多了 @return"), violations)
+    }
+
+    /** 驗證看不懂的原始碼會中止檢查並指出檔案與行號，不會當成沒有缺漏 */
+    @Test
+    fun violations_看不懂的宣告_中止並指出檔案() {
+        // Given
+        val sources = listOf(
+            "/** 說明 */\nrecord Point(val x: Int)",
+            "/** 說明 */\ncontext(scope: Scope) fun run() = Unit",
+            "/** 說明 */ val a = 1\n    val b = 2",
+            "/** 說明 */ val a = 1\n    /** 說明 */\n",
+            "/** 說明 */\nfun find(isSmall: Boolean = a<b, name: String) = Unit\nval c = 1 > 2",
+        )
+
+        sources.forEach { source ->
+            // When
+            val error = assertFailsWith<IllegalStateException>(source) {
+                KDocCoverage.violations(mapOf("F.kt" to source))
+            }
+
+            // Then
+            assertContains(error.message.orEmpty(), "F.kt")
+            assertContains(error.message.orEmpty(), "第 2 行")
+        }
     }
 }

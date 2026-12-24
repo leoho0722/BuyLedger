@@ -27,12 +27,13 @@ abstract class CheckKDoc : DefaultTask() {
     /**
      * 執行檢查
      *
-     * @throws GradleException 有宣告沒有寫完整的 KDoc 時，訊息列出每個缺漏
+     * @throws GradleException 有宣告沒有寫完整的 KDoc 時，訊息列出每個缺漏；沒有找到任何原始碼時也會丟出
      */
     @TaskAction
     fun check() {
         val root = rootDirectory.get().asFile
         val contents = sources.files.associate { it.relativeTo(root).invariantSeparatorsPath to it.readText() }
+        if (contents.isEmpty()) throw GradleException("沒有找到要檢查的 Kotlin 原始碼，請確認 checkKDoc 的 sources")
         val violations = KDocCoverage.violations(contents)
         if (violations.isNotEmpty()) {
             throw GradleException(

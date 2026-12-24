@@ -19,6 +19,7 @@ public class AndroidDriverFactory(private val context: Context) : DriverFactory(
      *
      * @param location 資料庫與照片的位置
      * @return 檔案記錄的版本，從未建立過 schema 時為 0
+     * @throws Exception 檔案讀不出來時
      */
     override fun readSchemaVersion(location: LedgerStorageLocation): Long {
         // 和 `open` 相同，讀取版本才不會改變檔案的日誌模式

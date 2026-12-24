@@ -6,10 +6,9 @@ import kotlinx.io.files.Path
 /**
  * 讀取檔案最後修改的時間
  *
- * 讀不到時各平台行為不同：iOS 丟出例外，Android 回傳 epoch 起點
- *
  * @param path 檔案路徑
- * @return 最後修改的時間
+ * @return 最後修改的時間；Android 讀不到時是 epoch 起點
+ * @throws kotlinx.io.IOException iOS 讀不到時
  */
 internal expect fun lastModified(path: Path): Instant
 

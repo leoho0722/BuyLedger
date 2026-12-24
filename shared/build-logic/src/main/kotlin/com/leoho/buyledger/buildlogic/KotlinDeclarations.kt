@@ -11,6 +11,7 @@ import com.leoho.buyledger.buildlogic.KotlinToken.Kind
  * @property parameters 函式或主要建構式的參數
  * @property typeParameters 型別參數的名稱
  * @property returnType 函式寫明的回傳型別；沒有寫或不是函式時是 `null`
+ * @property isReturnTypeInferred 函式以運算式當本體又沒有寫回傳型別時是 `true`
  */
 internal data class KotlinDeclaration(
     val name: String,
@@ -19,6 +20,7 @@ internal data class KotlinDeclaration(
     val parameters: List<Parameter> = emptyList(),
     val typeParameters: List<String> = emptyList(),
     val returnType: String? = null,
+    val isReturnTypeInferred: Boolean = false,
 ) {
 
     /**
@@ -34,7 +36,8 @@ internal data class KotlinDeclaration(
 /**
  * 從 Kotlin 原始碼取出每個宣告與它的 KDoc，包含私有的宣告
  *
- * 不含函式本體、lambda 與匿名物件裡的宣告。宣告的結尾由縮排判斷：下一個不比它更內縮的行就是下一個宣告
+ * 不含函式本體、lambda 與匿名物件裡的宣告。宣告的結尾由縮排判斷：分號或下一個不比它更內縮的行就是結尾。
+ * 依這個規則會漏掉宣告的寫法不會略過，而是丟出例外
  */
 internal object KotlinDeclarations {
 
@@ -47,6 +50,9 @@ internal object KotlinDeclarations {
 
     /** 各種開括號與它的閉括號；角括號只在型別參數的位置才算括號 */
     private val brackets = mapOf("(" to ")", "[" to "]", "{" to "}")
+
+    /** 一定是宣告開頭的關鍵字，例外見 [Reader.isNestedDeclaration] */
+    private val declarationKeywords = setOf("class", "interface", "fun", "val", "var", "typealias")
 
     /**
      * 取出 [source] 的宣告
@@ -100,11 +106,15 @@ internal object KotlinDeclarations {
                     "fun" -> if (text(keywordIndex + 1) == "interface") {
                         readType(Prefix(keywordIndex + 1, prefix.documentation, prefix.modifiers), next, owner)
                     } else {
-                        readFunction(prefix, owner)
+                        readFunction(prefix, next, owner)
                     }
                     "constructor" -> readConstructor(prefix, owner)
                     "val", "var" -> readProperty(prefix, next, owner)
-                    "typealias" -> add(prefix, qualified(owner, text(keywordIndex + 1)))
+                    "typealias" -> add(
+                        prefix = prefix,
+                        name = qualified(owner, text(keywordIndex + 1)),
+                        typeParameters = readTypeParameters(keywordIndex + 2),
+                    )
                     "package", "import", "init", ";" -> Unit
                     else -> error("第 ${tokens[keywordIndex].line} 行的 $keyword 不是看得懂的宣告")
                 }
@@ -183,9 +193,10 @@ internal object KotlinDeclarations {
          * 讀取函式的標頭
          *
          * @param prefix 函式在關鍵字之前的內容
+         * @param end 函式的結尾
          * @param owner 外層型別的完整名稱
          */
-        private fun readFunction(prefix: Prefix, owner: String?) {
+        private fun readFunction(prefix: Prefix, end: Int, owner: String?) {
             var index = prefix.keywordIndex + 1
             val typeParameters = readTypeParameters(index)
             if (typeParameters.isNotEmpty()) index = closing(index) + 1
@@ -196,12 +207,14 @@ internal object KotlinDeclarations {
                 index = if (text(index) == "<" || text(index) == "(") closing(index) + 1 else index + 1
             }
             val parametersEnd = closing(index)
+            val returnType = readReturnType(parametersEnd + 1, end)
             add(
                 prefix = prefix,
                 name = qualified(owner, text(index - 1)),
                 parameters = readParameters(index),
                 typeParameters = typeParameters,
-                returnType = readReturnType(parametersEnd + 1),
+                returnType = returnType,
+                isReturnTypeInferred = returnType == null && hasExpressionBody(parametersEnd + 1, end),
             )
         }
 
@@ -209,17 +222,28 @@ internal object KotlinDeclarations {
          * 讀取函式寫明的回傳型別
          *
          * @param start 參數清單之後的位置
+         * @param end 函式的結尾
          * @return 去掉空白的型別；沒有寫時是 `null`
          */
-        private fun readReturnType(start: Int): String? {
-            if (start >= tokens.size || text(start) != ":") return null
+        private fun readReturnType(start: Int, end: Int): String? {
+            if (start >= end || text(start) != ":") return null
             val type = StringBuilder(text(start + 1))
             var index = start + 2
-            while (index < tokens.size && !tokens[index].isFirstInLine && text(index) != "{" && text(index) != "=") {
+            while (index < end && !tokens[index].isFirstInLine && text(index) !in setOf("{", "=", "where")) {
                 type.append(text(index++))
             }
             return type.toString()
         }
+
+        /**
+         * 判斷函式的本體是不是運算式
+         *
+         * @param start 參數清單之後的位置
+         * @param end 函式的結尾
+         * @return 本體以 `=` 開頭時是 `true`；大括號的本體或沒有本體時是 `false`
+         */
+        private fun hasExpressionBody(start: Int, end: Int): Boolean =
+            (start until end).firstOrNull { text(it) == "=" || text(it) == "{" }?.let { text(it) == "=" } ?: false
 
         /**
          * 讀取次要建構式
@@ -308,6 +332,8 @@ internal object KotlinDeclarations {
         /**
          * 以最外層的逗號分開括號裡的內容，容許最後多一個逗號
          *
+         * 緊接在名稱後面的 `<` 才是角括號；參數的預設值也可以比較大小，這時 `<` 前面有空白
+         *
          * @param openIndex 開括號的位置
          * @return 每一項的第一個詞與結尾的位置
          */
@@ -321,7 +347,8 @@ internal object KotlinDeclarations {
                     items += start to index
                     start = index + 1
                 }
-                index = if (text(index) in brackets || text(index) == "<") closing(index) + 1 else index + 1
+                val isBracket = text(index) in brackets || (text(index) == "<" && isAdjacentToPrevious(index))
+                index = if (isBracket) closing(index) + 1 else index + 1
             }
             if (start < end) items += start to end
             return items
@@ -333,16 +360,49 @@ internal object KotlinDeclarations {
          * @param start 宣告的第一個詞，它的縮排是這個宣告的縮排
          * @param keywordIndex 關鍵字的位置
          * @param end 這一層的結尾
-         * @return 下一個宣告的第一個詞；沒有下一個宣告時是 [end]
+         * @return 分號或下一個宣告的第一個詞；都沒有時是 [end]
+         * @throws IllegalStateException 結尾之前有另一個宣告時，否則它會被當成這個宣告的內容而沒有檢查
          */
         private fun declarationEnd(start: Int, keywordIndex: Int, end: Int): Int {
             var index = keywordIndex + 1
+            if (text(keywordIndex) == ";") return index
             while (index < end) {
                 val token = tokens[index]
-                if (token.isFirstInLine && token.column <= tokens[start].column) return index
+                if (token.text == ";" || (token.isFirstInLine && token.column <= tokens[start].column)) return index
+                if (isNestedDeclaration(index)) error("第 ${token.line} 行的宣告不是從這一層的縮排開始")
                 index = if (token.kind == Kind.SYMBOL && token.text in brackets) closing(index) + 1 else index + 1
             }
             return end
+        }
+
+        /**
+         * 判斷一個宣告的內容裡，這個位置是不是另一個宣告
+         *
+         * @param index 括號外面的位置
+         * @return 行首的 KDoc 與宣告的關鍵字是 `true`；`::class`、`fun interface` 與匿名函式不是另一個宣告
+         */
+        private fun isNestedDeclaration(index: Int): Boolean {
+            val token = tokens[index]
+            if (token.kind == Kind.KDOC) return token.isFirstInLine
+            return when (token.text) {
+                !in declarationKeywords -> false
+                "class" -> text(index - 1) != ":"
+                "interface" -> text(index - 1) != "fun"
+                "fun" -> text(index + 1) != "("
+                else -> true
+            }
+        }
+
+        /**
+         * 判斷這個位置的詞是不是緊接在前一個詞後面
+         *
+         * @param index 詞的位置，不能是第一個詞
+         * @return 同一行而且中間沒有空白時是 `true`
+         */
+        private fun isAdjacentToPrevious(index: Int): Boolean {
+            val previous = tokens[index - 1]
+            return previous.line == tokens[index].line &&
+                previous.column + previous.text.length == tokens[index].column
         }
 
         /**
@@ -387,6 +447,7 @@ internal object KotlinDeclarations {
             while (index < tokens.size) {
                 if (tokens[index].kind == Kind.SYMBOL) {
                     if (text(index) == close) return index
+                    if (text(index) in brackets.values) break
                     if (text(index) in brackets || (open == "<" && text(index) == "<")) index = closing(index)
                 }
                 index++
@@ -402,6 +463,7 @@ internal object KotlinDeclarations {
          * @param parameters 參數
          * @param typeParameters 型別參數的名稱
          * @param returnType 函式寫明的回傳型別
+         * @param isReturnTypeInferred 函式以運算式當本體又沒有寫回傳型別時是 `true`
          */
         private fun add(
             prefix: Prefix,
@@ -409,6 +471,7 @@ internal object KotlinDeclarations {
             parameters: List<KotlinDeclaration.Parameter> = emptyList(),
             typeParameters: List<String> = emptyList(),
             returnType: String? = null,
+            isReturnTypeInferred: Boolean = false,
         ) {
             declarations += KotlinDeclaration(
                 name = name,
@@ -417,6 +480,7 @@ internal object KotlinDeclarations {
                 parameters = parameters,
                 typeParameters = typeParameters,
                 returnType = returnType,
+                isReturnTypeInferred = isReturnTypeInferred,
             )
         }
 

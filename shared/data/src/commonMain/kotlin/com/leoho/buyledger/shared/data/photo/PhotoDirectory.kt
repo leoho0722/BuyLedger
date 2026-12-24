@@ -30,6 +30,7 @@ internal class PhotoDirectory(photosDirectory: String) {
      * @param photo 要檢查的照片，雜湊決定檔案路徑
      * @param verifiesContent 是否另外重算檔案的雜湊
      * @return 檔案存在而且大小相符；[verifiesContent] 為 `true` 時雜湊也要相符
+     * @throws kotlinx.io.IOException 重算雜湊時讀不出檔案
      */
     fun isStored(photo: PhotoRef, verifiesContent: Boolean): Boolean {
         val path = path(photo.sha256)
@@ -51,6 +52,7 @@ internal class PhotoDirectory(photosDirectory: String) {
      *
      * @param path 要讀取的檔案
      * @return 由檔案內容算出的雜湊 (小寫十六進位) 與大小
+     * @throws kotlinx.io.IOException 檔案不存在或讀不出來時
      */
     fun readPhoto(path: Path): PhotoRef {
         val sha256 = startSha256()

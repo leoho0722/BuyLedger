@@ -58,7 +58,7 @@ public sealed interface PersistenceFailure {
     ) : PersistenceFailure
 
     /**
-     * 訂單的照片檔不在，或大小和紀錄不符
+     * 訂單的照片檔不在，或內容和紀錄不符；沒有要求重算雜湊時只比對大小
      *
      * @property orderId 訂單編號
      * @property sha256 照片的雜湊

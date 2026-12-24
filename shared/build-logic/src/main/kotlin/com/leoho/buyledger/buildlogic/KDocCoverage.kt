@@ -6,12 +6,11 @@ internal object KDocCoverage {
     /** 說明回傳值的標籤 */
     private const val RETURN_TAG = "@return"
 
-    /** 行首的一個標籤與它說明的名稱 */
-    private val tagPattern =
-        Regex("""^\s*(?:/\*\*|\*)?\s*@(param|property|return)\b[ \t]*\[?([\w`]*)""", RegexOption.MULTILINE)
+    /** 要和宣告逐項比對的標籤 */
+    private val comparedTags = listOf("@param ", "@property ", RETURN_TAG)
 
     /** 不必說明回傳值的型別 */
-    private val typesWithoutValue = setOf("Unit", "Nothing")
+    private val typesWithoutValue = setOf("Unit", "Nothing", "kotlin.Unit", "kotlin.Nothing")
 
     /**
      * 找出沒有寫完整的 KDoc
@@ -34,14 +33,13 @@ internal object KDocCoverage {
      * 找出一個宣告的缺漏
      *
      * @param declaration 要檢查的宣告
-     * @return 缺少或多餘的內容；沒有 KDoc 時只有一則，不另外列出標籤
+     * @return 缺少、多餘或只有標籤沒有文字的內容；沒有 KDoc 時只有一則，不另外列出標籤
      */
     private fun problems(declaration: KotlinDeclaration): List<String> {
-        val documentation = declaration.documentation ?: return listOf("缺少 KDoc")
-        val written = tagPattern.findAll(documentation).map { match ->
-            val (tag, name) = match.destructured
-            if (tag == "return") RETURN_TAG else "@$tag $name"
-        }.toSet()
+        val documentation = KDocText.parse(declaration.documentation ?: return listOf("缺少 KDoc"))
+        val written = documentation.tags.map { it.label }
+            .filter { label -> comparedTags.any(label::startsWith) }
+            .toSet()
 
         val (documented, undocumented) = declaration.parameters.partition { it.hasDocumentation }
         val required = buildList {
@@ -51,9 +49,14 @@ internal object KDocCoverage {
         }
         val optional = buildSet {
             addAll(documented.map(::tagFor))
-            if (declaration.returnType == null) add(RETURN_TAG)
+            if (declaration.isReturnTypeInferred) add(RETURN_TAG)
         }
-        return (required - written).map { "缺少 $it" } + (written - required.toSet() - optional).map { "多了 $it" }
+        return buildList {
+            if (documentation.summary.isBlank()) add("缺少說明")
+            addAll((required - written).map { "缺少 $it" })
+            addAll((written - required.toSet() - optional).map { "多了 $it" })
+            addAll(documentation.tags.filter { it.description.isBlank() }.map { "${it.label} 沒有說明" })
+        }
     }
 
     /**

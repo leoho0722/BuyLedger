@@ -1,7 +1,9 @@
 package com.leoho.buyledger.buildlogic
 
 import kotlin.test.Test
+import kotlin.test.assertContains
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 
 /** 把 Kotlin 原始碼切成詞的單元測試 */
 class KotlinLexerTest {
@@ -47,6 +49,28 @@ class KotlinLexerTest {
     /** 驗證空的區塊註解與一般註解不是 KDoc */
     @Test
     fun tokens_一般註解_略過() {
-        assertEquals(emptyList(), KotlinLexer("/**/ /* 說明 */ // 說明").tokens())
+        // When
+        val tokens = KotlinLexer("/**/ /* 說明 */ // 說明").tokens()
+
+        // Then
+        assertEquals(emptyList(), tokens)
+    }
+
+    /** 驗證字串、字元、樣板、名稱與註解沒有結尾時中止並指出開始的行，不會一直讀下去 */
+    @Test
+    fun tokens_沒有結尾_中止並指出開始的行() {
+        // Given
+        val quote = "\"\"\""
+        val endings = listOf("\"abc", "\"\${list", "$quote abc", "'a", "`名稱", "/* 說明", "/** 說明")
+
+        endings.forEach { ending ->
+            // When
+            val error = assertFailsWith<IllegalStateException>(ending) {
+                KotlinLexer("val a = 1\nval b = $ending\n\n").tokens()
+            }
+
+            // Then
+            assertContains(error.message.orEmpty(), "第 2 行")
+        }
     }
 }

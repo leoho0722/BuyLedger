@@ -16,11 +16,7 @@ import org.koin.test.verify.verify
 class CoreModuleVerifyTest {
 
     // spectra-scenario: kmp-shared-module / A binding is removed
-    /**
-     * 驗證對外提供的每個型別都有註冊；`verify()` 只檢查建構子參數，所以用 `ExposedTypes` 列出這些型別
-     *
-     * `DriverFactory` 由各平台的模組註冊，執行緒由定義直接傳入，都不在共用模組裡
-     */
+    /** 驗證對外提供的每個型別都有註冊；`verify()` 只檢查建構子參數，所以用 `ExposedTypes` 列出這些型別 */
     @OptIn(KoinExperimentalAPI::class)
     @Test
     fun verify_共用模組_對外提供的型別都有註冊() {
@@ -32,6 +28,7 @@ class CoreModuleVerifyTest {
 
         // When / Then
         module.verify(
+            // `DriverFactory` 由各平台的模組註冊，執行緒由定義直接傳入，都不在共用模組裡
             injections = injectedParameters(
                 definition<DatabaseHandle>(DriverFactory::class, CoroutineDispatcher::class),
             ),
