@@ -48,6 +48,9 @@ struct MigrationOperations: Sendable {
 
     /// 取得目前時間，用來判斷今天是否比對過
     let now: @Sendable () -> Date
+
+    /// 記錄一件工作的摘要
+    let recordSummary: @Sendable (MigrationSummary) -> Void
 }
 
 // MARK: - Internal Method
@@ -338,7 +341,7 @@ private extension MigrationOperations {
         }
     }
 
-    /// 比對一次並記下結果，存檔恢復之後再以同一份快照對照公式
+    /// 比對一次並記下結果，存檔恢復之後再以同一份快照對照公式，最後記錄摘要
     ///
     /// - Parameter update: 更新目前的狀態
     /// - Returns: 結束後的模式，由兩個資料庫的紀錄決定時為 `nil`
@@ -362,7 +365,18 @@ private extension MigrationOperations {
         }
 
         let mode = await finishComparison(result, through: baseline.baseline, update)
-        await formulaCheck.run(on: baseline.content.ledger.orders)
+        let legacyLedger = baseline.content.ledger
+        await formulaCheck.run(on: legacyLedger.orders)
+        recordSummary(
+            .compared(
+                MigrationComparisonSummary(
+                    result: result,
+                    recordCounts: legacyLedger.recordCounts,
+                    status: await ledger.status(),
+                    at: now()
+                )
+            )
+        )
         return mode
     }
 

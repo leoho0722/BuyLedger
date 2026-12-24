@@ -25,8 +25,8 @@ struct LegacyStoreImporter: Sendable {
     /// 取得目前時間，用來計算匯入花的時間
     let now: @Sendable () -> Date
 
-    /// 記錄一次匯入的摘要
-    let recordSummary: @Sendable (MigrationImportSummary) -> Void
+    /// 記錄一件工作的摘要
+    let recordSummary: @Sendable (MigrationSummary) -> Void
 }
 
 // MARK: - Nested Types
@@ -72,10 +72,12 @@ extension LegacyStoreImporter {
         let startTime = now()
         let result = await exporter.run(with: preparer.ledger.makeImportSession())
         recordSummary(
-            MigrationImportSummary(
-                result: result,
-                duration: now().timeIntervalSince(startTime),
-                appVersion: exporter.appVersion
+            .imported(
+                MigrationImportSummary(
+                    result: result,
+                    duration: now().timeIntervalSince(startTime),
+                    appVersion: exporter.appVersion
+                )
             )
         )
         return .ended(result.outcome)

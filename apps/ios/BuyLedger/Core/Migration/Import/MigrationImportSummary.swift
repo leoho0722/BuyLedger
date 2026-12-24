@@ -41,7 +41,7 @@ extension MigrationImportSummary {
     init(result: LegacyImportResult, duration: TimeInterval, appVersion: String) {
         self.init(
             outcome: result.outcome,
-            durationSeconds: max(0, Int(duration.rounded())),  // 匯入期間系統時間可能往回調
+            durationSeconds: duration.elapsedWholeSeconds,
             recordCounts: result.recordCounts,
             findingCounts: Dictionary(grouping: result.findings, by: \.code).mapValues(\.count),
             appVersion: appVersion

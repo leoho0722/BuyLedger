@@ -46,7 +46,8 @@ extension MigrationOperations {
             formulaCheck: formulaCheck,
             reporter: reporter,
             calendar: calendar,
-            now: now ?? self.now
+            now: now ?? self.now,
+            recordSummary: recordSummary
         )
     }
 }

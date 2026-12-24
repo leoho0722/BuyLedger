@@ -7,8 +7,8 @@
 
 import BuyLedgerSharedMigration
 
-/// 一次比對的結果；決定要加哪個次數，也決定要不要重建共用資料庫
-enum ComparisonOutcome: CaseIterable, Sendable {
+/// 一次比對的結果；決定要加哪個次數，也決定要不要重建共用資料庫，原始值用在遙測
+enum ComparisonOutcome: String, CaseIterable, Sendable {
 
     /// 兩邊相同
     case matched

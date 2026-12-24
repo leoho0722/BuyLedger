@@ -11,7 +11,7 @@ import FirebaseCrashlytics
 import FirebasePerformance
 import Foundation
 
-/// 控制 Firebase 遙測資料的收集時機與範圍，並送出資料匯入的摘要
+/// 控制 Firebase 遙測資料的收集時機與範圍，並送出資料遷移的摘要
 ///
 /// 正式實作在 `liveValue`、Preview 假資料在 `previewValue`、測試預設值在 `testValue`
 struct TelemetryService: Sendable {
@@ -26,8 +26,8 @@ struct TelemetryService: Sendable {
     /// 啟用 Analytics、Crashlytics 與 Performance 的資料收集
     var enableCollection: EnableCollection
 
-    /// 記錄一次資料匯入的摘要
-    var recordMigrationImport: RecordMigrationImport
+    /// 記錄一件資料遷移工作的摘要
+    var recordMigrationSummary: RecordMigrationSummary
 }
 
 // MARK: - Nested Types
@@ -40,10 +40,10 @@ extension TelemetryService {
     /// `enableCollection` 的函式型別
     typealias EnableCollection = @Sendable () -> Void
 
-    /// `recordMigrationImport` 的函式型別
+    /// `recordMigrationSummary` 的函式型別
     ///
-    /// - Parameter summary: 不含個人內容的匯入摘要
-    typealias RecordMigrationImport = @Sendable (_ summary: MigrationImportSummary) -> Void
+    /// - Parameter summary: 不含個人內容的摘要
+    typealias RecordMigrationSummary = @Sendable (_ summary: MigrationSummary) -> Void
 }
 
 // MARK: - DependencyKey
@@ -59,10 +59,10 @@ extension TelemetryService: DependencyKey {
                 Crashlytics.crashlytics().setCrashlyticsCollectionEnabled(true)
                 Self.enablePerformanceCollection()
             },
-            recordMigrationImport: { summary in
-                // Crashlytics 依 domain 與 code 分組，不同的結果分開顯示
+            recordMigrationSummary: { summary in
+                // Crashlytics 依 domain 與 code 分組，不同的工作與結果分開顯示
                 let error = NSError(
-                    domain: "BuyLedger.LegacyImport.\(summary.outcome.rawValue)",
+                    domain: "BuyLedger.\(summary.groupName)",
                     code: 0,
                     userInfo: summary.telemetryValues
                 )
@@ -82,7 +82,7 @@ extension TelemetryService: DependencyKey {
         return Self(
             enablePreInitializationCollection: { },
             enableCollection: { },
-            recordMigrationImport: { _ in }
+            recordMigrationSummary: { _ in }
         )
     }
 
@@ -95,7 +95,7 @@ extension TelemetryService: DependencyKey {
                 "TelemetryService.enablePreInitializationCollection"
             ),
             enableCollection: unimplemented("TelemetryService.enableCollection"),
-            recordMigrationImport: unimplemented("TelemetryService.recordMigrationImport")
+            recordMigrationSummary: unimplemented("TelemetryService.recordMigrationSummary")
         )
     }
 }

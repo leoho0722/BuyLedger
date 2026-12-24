@@ -119,7 +119,7 @@ extension AppLaunchConfigurator {
             now: { date.now },
             makeUUID: { uuid() },
             monthlyFormulaProbe: DashboardFormulaProbe(monthlyGoal: 0).probe,
-            recordSummary: telemetryService.recordMigrationImport
+            recordSummary: telemetryService.recordMigrationSummary
         )
         let runtime = assembly.makeRuntime()
         var service = runtime.service

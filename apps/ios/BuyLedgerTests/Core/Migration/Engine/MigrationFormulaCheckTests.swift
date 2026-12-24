@@ -149,6 +149,7 @@ struct MigrationFormulaCheckTests {
         #expect(launch.status.report?.ledger.status?.formula == makeStatistics(checkCount: 1))
         #expect(status.formula == makeStatistics(checkCount: 1))
         #expect(status.shadow.checkCount == 0)
+        #expect(device.comparisonSummaries.isEmpty)
         try await launch.terminate()
         try device.remove()
     }

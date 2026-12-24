@@ -6,6 +6,7 @@
 //
 
 import BuyLedgerSharedMigration
+import Foundation
 
 /// 影子期的統計，重建或移開共用資料庫都不會歸零
 struct ShadowStatistics: Equatable, Sendable {
@@ -51,5 +52,20 @@ extension ShadowStatistics {
             lastCheckAt: statistics.lastCheckAtEpochMillis.map { EpochMilliseconds($0) },
             lastCheckOutcome: statistics.lastCheckOutcome.map { ComparisonOutcome($0) }
         )
+    }
+}
+
+// MARK: - Internal Method
+
+extension ShadowStatistics {
+
+    /// 計算影子期經過的整天數，24 小時算一天
+    ///
+    /// - Parameter date: 目前的時間
+    /// - Returns: 天數，系統時間往回調時為 0；還沒開始時為 `nil`
+    func elapsedDays(at date: Date) -> Int? {
+        startedAt.map { startTime in
+            max(0, Int(date.timeIntervalSince(startTime.date) / 86_400))
+        }
     }
 }

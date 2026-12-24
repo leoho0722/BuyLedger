@@ -28,8 +28,8 @@ struct MigrationTestDevice {
     /// 遷移檔案的位置
     let locations: MigrationFileLocations
 
-    /// 記下每次匯入送出的摘要
-    private let recordedSummaries = LockIsolated<[MigrationImportSummary]>([])
+    /// 記下每件工作送出的摘要
+    private let recordedSummaries = LockIsolated<[MigrationSummary]>([])
 
     /// 放全部檔案的暫存目錄
     private let directory: TemporaryLedgerDirectory
@@ -63,9 +63,39 @@ struct MigrationTestDevice {
 
 extension MigrationTestDevice {
 
+    /// 到目前為止每件工作送出的摘要
+    var allSummaries: [MigrationSummary] {
+        recordedSummaries.value
+    }
+
     /// 到目前為止每次匯入送出的摘要
     var summaries: [MigrationImportSummary] {
-        recordedSummaries.value
+        allSummaries.compactMap { summary in
+            guard case .imported(let importSummary) = summary else {
+                return nil
+            }
+            return importSummary
+        }
+    }
+
+    /// 到目前為止每次比對送出的摘要
+    var comparisonSummaries: [MigrationComparisonSummary] {
+        allSummaries.compactMap { summary in
+            guard case .compared(let comparisonSummary) = summary else {
+                return nil
+            }
+            return comparisonSummary
+        }
+    }
+
+    /// 到目前為止每次落地送出的摘要
+    var landingSummaries: [MigrationLandingSummary] {
+        allSummaries.compactMap { summary in
+            guard case .landed(let landingSummary) = summary else {
+                return nil
+            }
+            return landingSummary
+        }
     }
 
     /// 共用資料庫的檔案

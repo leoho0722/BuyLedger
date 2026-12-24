@@ -40,8 +40,8 @@ struct MigrationAssembly {
     /// 對照各月份合計的方式，App 端的公式由總覽提供
     let monthlyFormulaProbe: MonthlyFormulaProbe
 
-    /// 記錄一次匯入的摘要
-    let recordSummary: @Sendable (MigrationImportSummary) -> Void
+    /// 記錄一件遷移工作的摘要
+    let recordSummary: @Sendable (MigrationSummary) -> Void
 
     /// 讀取指定位置可以用來保存重要資料的空間，讀不到時為 `nil`
     var readAvailableCapacity: @Sendable (URL) -> Int64? = { directory in
@@ -161,7 +161,8 @@ extension MigrationAssembly {
             ),
             reporter: MigrationReporter(legacyReader: legacyReader, preparer: preparer),
             calendar: calendar,
-            now: now
+            now: now,
+            recordSummary: recordSummary
         )
     }
 }
@@ -214,7 +215,8 @@ private extension MigrationAssembly {
                     database: database
                 ),
                 coordinator: preparer.coordinator,
-                now: now
+                now: now,
+                recordSummary: recordSummary
             ),
             continuation: LegacyStoreContinuation(
                 stateStore: preparer.stateStore,

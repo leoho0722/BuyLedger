@@ -37,8 +37,11 @@ struct LandingProcedure: Sendable {
     /// 落地之後要結清的寫入序號
     let coordinator: LedgerWriteCoordinator
 
-    /// 取得目前時間，用來記錄寫回完成的時間
+    /// 取得目前時間，用來記錄寫回完成的時間與花的時間
     let now: @Sendable () -> Date
+
+    /// 記錄一件工作的摘要
+    let recordSummary: @Sendable (MigrationSummary) -> Void
 }
 
 // MARK: - Internal Method
@@ -54,6 +57,61 @@ extension LandingProcedure {
             return reason
         }
 
+        let startTime = now()
+        var counts = ReverseAlignment.Counts()
+        let reason = await land(from: status, counting: &counts)
+        recordSummary(
+            .landed(
+                MigrationLandingSummary(
+                    reason: reason,
+                    counts: counts,
+                    duration: now().timeIntervalSince(startTime)
+                )
+            )
+        )
+        return reason
+    }
+}
+
+// MARK: - Nested Types
+
+private extension LandingProcedure {
+
+    /// 寫回並確認的結果
+    enum WriteBackResult {
+
+        /// 兩邊已經相同
+        case completed
+
+        /// 共用資料庫不能當成準則，SwiftData 沒有改動
+        ///
+        /// - Parameter refusal: 不能開始的原因
+        case refused(ReverseAlignment.Refusal)
+
+        /// 沒有做完，或做完仍然不同
+        ///
+        /// - Parameter failure: 沒有完成的原因
+        case failed(LandingFailure)
+    }
+}
+
+// MARK: - Private Method
+
+private extension LandingProcedure {
+
+    /// 最多更新 SwiftData 幾次；第二次仍然不同就停下
+    var maximumAlignmentCount: Int { 2 }
+
+    /// 備份、寫回並改回以 SwiftData 為主
+    ///
+    /// - Parameters:
+    ///   - status: 共用資料庫目前的遷移狀態
+    ///   - counts: 累計改動 SwiftData 的筆數
+    /// - Returns: 沒有完成的原因，完成時為 `nil`
+    func land(
+        from status: SharedLedgerStatus,
+        counting counts: inout ReverseAlignment.Counts
+    ) async -> LaunchBlockReason? {
         let switchedAt = switchTime(recordedIn: status)
         guard let attempt = await ledger.recordLandingAttempt(
             backupName: backup.makeName(),
@@ -66,8 +124,8 @@ extension LandingProcedure {
             return .landingFailed(.failed, attemptCount: attempt.attemptCount)
         }
 
-        switch await writeBack(from: status) {
-        case .completed(var counts):
+        switch await writeBack(from: status, counting: &counts) {
+        case .completed:
             // 之前中斷的那幾次刪除的也要算進去；裝置時間倒退時，紀錄的時間可能早於備份
             counts.removedCount = max(
                 counts.removedCount,
@@ -97,38 +155,6 @@ extension LandingProcedure {
         await coordinator.settle()
         return nil
     }
-}
-
-// MARK: - Nested Types
-
-private extension LandingProcedure {
-
-    /// 寫回並確認的結果
-    enum WriteBackResult {
-
-        /// 兩邊已經相同
-        ///
-        /// - Parameter counts: 改動的筆數
-        case completed(ReverseAlignment.Counts)
-
-        /// 共用資料庫不能當成準則，SwiftData 沒有改動
-        ///
-        /// - Parameter refusal: 不能開始的原因
-        case refused(ReverseAlignment.Refusal)
-
-        /// 沒有做完，或做完仍然不同
-        ///
-        /// - Parameter failure: 沒有完成的原因
-        case failed(LandingFailure)
-    }
-}
-
-// MARK: - Private Method
-
-private extension LandingProcedure {
-
-    /// 最多更新 SwiftData 幾次；第二次仍然不同就停下
-    var maximumAlignmentCount: Int { 2 }
 
     /// 改用共用資料庫為主的時間；狀態檔與資料庫記錄的不同時以較晚的為準，都沒有時當成現在
     ///
@@ -144,14 +170,18 @@ private extension LandingProcedure {
 
     /// 補回照片、更新 SwiftData 並確認兩邊相同；仍不同時再更新一次
     ///
-    /// - Parameter status: 共用資料庫目前的遷移狀態
+    /// - Parameters:
+    ///   - status: 共用資料庫目前的遷移狀態
+    ///   - counts: 累計改動 SwiftData 的筆數
     /// - Returns: 寫回的結果
-    func writeBack(from status: SharedLedgerStatus) async -> WriteBackResult {
+    func writeBack(
+        from status: SharedLedgerStatus,
+        counting counts: inout ReverseAlignment.Counts
+    ) async -> WriteBackResult {
         do throws(PersistenceError) {
             let snapshot = try await takeSnapshot()
             let missingPhotoIDs = try await photoRestorer.restorePhotos(in: snapshot)
                 .orderIDsMissingPhotos
-            var counts = ReverseAlignment.Counts()
             for _ in 1...maximumAlignmentCount {
                 switch try await alignment.align(
                     to: snapshot,
@@ -173,7 +203,7 @@ private extension LandingProcedure {
                 )
                 guard !differences.isEmpty else {
                     return missingPhotoIDs.isEmpty
-                        ? .completed(counts)
+                        ? .completed
                         : .failed(.photosMissing(orderIDs: missingPhotoIDs.sorted().map(\.text)))
                 }
                 AppLogger.persistence.error("寫回之後仍有 \(differences.count) 筆不同")

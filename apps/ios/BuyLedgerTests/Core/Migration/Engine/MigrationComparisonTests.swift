@@ -306,7 +306,7 @@ struct MigrationComparisonTests {
         #expect(launch.operations.coordinator.permission == (hasSuspicion ? .primaryOnly : .shadow))
         #expect(launch.operations.coordinator.suspicion == (hasSuspicion ? .lostWrites : nil))
         #expect(try await launch.sharedStatus().shadow.checkCount == 0)
-        #expect(device.summaries.count == 1)
+        #expect(device.allSummaries.count == 1)
         try await launch.terminate()
         try device.remove()
     }

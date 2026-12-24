@@ -319,6 +319,7 @@ struct LandingInterruptionTests {
         )
 
         // Then
+        #expect(device.landingSummaries.isEmpty)
         guard case .insufficientSpace(let requiredByteCount) = launch.blockReason else {
             Issue.record("阻擋原因不是空間不足：\(String(describing: launch.blockReason))")
             return
