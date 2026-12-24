@@ -143,6 +143,20 @@ extension MigrationStateStore {
     var sequences: MigrationSequences? {
         storage.withLock { $0.sequences }
     }
+
+    /// 還沒有狀態檔，或之前推斷時打不開共用資料庫，讀得到它的紀錄時要推斷
+    var isInferenceNeeded: Bool {
+        switch access {
+        case .notEstablished:
+            true
+
+        case .established(let state):
+            state.isPrimaryUnconfirmed
+
+        case .unreadable, .newerSchema:
+            false
+        }
+    }
 }
 
 // MARK: - Internal Method
@@ -162,15 +176,25 @@ extension MigrationStateStore {
         }
     }
 
-    /// 狀態檔不存在或讀不懂時，依共用資料庫的紀錄推斷狀態並寫檔
+    /// 狀態檔不存在或讀不懂時，依共用資料庫的紀錄推斷狀態並寫檔；推斷時打不開共用資料庫的，讀得到之後重新推斷
     ///
     /// - Parameter markers: 從共用資料庫讀到的紀錄
     /// - Throws: 狀態檔由較新版本寫入時丟 `.newerSchema`，讀不到時丟 `.notEstablished`，寫檔失敗時丟 `.writeFailed`
     func establish(from markers: SharedDatabaseMarkers) throws(MigrationStateError) {
         try storage.withLock { contents throws(MigrationStateError) in
             switch contents.access {
-            case .established:
-                return
+            case .established(var state):
+                guard state.isPrimaryUnconfirmed, case .readable = markers else {
+                    return
+                }
+                let inferredState = Self.makeInferredState(from: markers, writerBuild: writerBuild)
+                state.primaryStore = inferredState.primaryStore
+                state.hasUnlandedSharedData = inferredState.hasUnlandedSharedData
+                state.switchedAt = inferredState.switchedAt
+                state.landedAt = inferredState.landedAt
+                state.writerBuild = writerBuild
+                contents.stateData = try writeStateFile(state, updating: contents.stateData)
+                contents.access = .established(state)
 
             case .newerSchema(let version):
                 throw .newerSchema(version: version)

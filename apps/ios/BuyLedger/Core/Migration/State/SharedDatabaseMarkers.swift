@@ -5,7 +5,7 @@
 //  Created by Leo Ho on 2026/12/23.
 //
 
-/// 從共用資料庫讀到的移轉紀錄，沒有狀態檔時用來推斷主要來源
+/// 從共用資料庫讀到的移轉紀錄，沒有狀態檔，或之前推斷時讀不到時，用來推斷主要來源
 enum SharedDatabaseMarkers: Equatable, Sendable {
 
     /// 沒有共用資料庫

@@ -88,6 +88,49 @@ struct SharedStoreUnavailableTests {
         try device.remove()
     }
 
+    // spectra-scenario: legacy-store-import / An inferred primary store is confirmed later
+    /// 驗證沒有切換過而狀態檔遺失、共用資料庫也打不開時先阻擋；之後讀得到它的紀錄就改回以 SwiftData 為主，
+    /// 期間新增的訂單不會被清掉
+    ///
+    /// - Throws: 建立裝置、讀寫任何一個資料庫或刪除目錄失敗時丟出錯誤
+    @Test
+    func perform_推斷之後讀得到共用資料庫_保留SwiftData的訂單() async throws {
+        // Given
+        let device = try MigrationTestDevice(inserting: [MigrationTestDevice.makeOrderRecord()])
+        try await device.launchAfterImport().terminate()
+        // 內容要先全部寫回主檔，只留一個檔案才能換掉再放回去
+        try device.executeOnSharedDatabase("PRAGMA journal_mode = DELETE")
+        let sharedFileData = try Data(contentsOf: device.sharedDatabaseURL)
+        try FileManager.default.removeItem(
+            at: MigrationStateStoreTestSupport.stateFileURL(in: device.locations.rootDirectory)
+        )
+        try device.damageSharedDatabase()
+        let blockedLaunch = await device.launch(
+            device.makeAssembly(at: MigrationTestDevice.landingTime)
+        )
+        let inferredStore = device.state?.primaryStore
+        try await blockedLaunch.terminate()
+        try sharedFileData.write(to: device.sharedDatabaseURL)
+        try device.insert([MigrationTestDevice.makeOrderRecord(id: "B0001")])
+
+        // When
+        let launch = await device.launch(
+            device.makeAssembly(at: MigrationTestDevice.landingTime.addingTimeInterval(60))
+        )
+
+        // Then
+        #expect(blockedLaunch.blockReason == .sharedUnavailable(.unreadable))
+        #expect(inferredStore == .shared)
+        let issues = try await launch.sharedStatus().issues
+        #expect(launch.status.gate == .ready)
+        #expect(issues.map(\.code) == ["migrationStateMissing"])
+        #expect(device.state?.primaryStore == .swiftData)
+        #expect(try device.legacyPhotos().keys.sorted() == ["A0001", "B0001"])
+        #expect(try device.landingBackupNames() == [])
+        try await launch.terminate()
+        try device.remove()
+    }
+
     /// 驗證放回能用的共用資料庫後，使用者重試就寫回 SwiftData 並顯示主內容
     ///
     /// - Throws: 建立裝置、讀寫任何一個資料庫或刪除目錄失敗時丟出錯誤

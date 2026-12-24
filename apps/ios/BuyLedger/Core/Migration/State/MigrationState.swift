@@ -65,6 +65,16 @@ extension MigrationState {
     }
 }
 
+// MARK: - Computed Properties
+
+extension MigrationState {
+
+    /// 推斷時打不開共用資料庫，只能先當成以它為主；讀得到它的紀錄之後要重新推斷
+    var isPrimaryUnconfirmed: Bool {
+        primaryStore == .shared && switchedAt == nil
+    }
+}
+
 // MARK: - Decodable
 
 extension MigrationState: Decodable {

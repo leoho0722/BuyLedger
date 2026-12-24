@@ -137,11 +137,11 @@ extension LedgerPreparer {
         return access
     }
 
-    /// 沒有可用的狀態檔時，由共用資料庫的紀錄推斷主要來源並寫出來
+    /// 沒有可用的狀態檔，或之前推斷時打不開共用資料庫時，由共用資料庫的紀錄推斷主要來源並寫出來
     ///
     /// - Parameter access: 共用資料庫的開啟與讀取結果
     func establishState(from access: SharedLedgerAccess) async {
-        if stateStore.access == .notEstablished, case .readable = access {
+        if stateStore.isInferenceNeeded, case .readable = access {
             // 先記錄再寫出狀態檔，兩者之間中斷時下次還會再記；相同的問題只留一筆
             await ledger.recordMissingStateFile()
         }
