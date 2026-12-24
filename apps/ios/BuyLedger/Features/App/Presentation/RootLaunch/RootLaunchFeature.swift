@@ -77,7 +77,7 @@ struct RootLaunchFeature {
         /// - Parameter action: 阻擋畫面的操作或委派
         case block(PresentationAction<LaunchBlockFeature.Action>)
 
-        /// 根功能回報要求的解鎖結果
+        /// 根功能回報解鎖結果；沒有等待解鎖的動作時，只更新阻擋畫面的驗證失敗提示
         ///
         /// - Parameter isUnlocked: 是否已經解鎖
         case unlockFinished(isUnlocked: Bool)

@@ -18,6 +18,24 @@ struct FormulaMismatch: Equatable, Sendable {
 
     /// 不同的項目名稱，或無法比較的原因
     let itemNames: [String]
+
+    /// 項目名稱之間的分隔
+    private static let nameSeparator = ", "
+
+    /// 共用模組沒有算出這一項時，接在名稱後面
+    private static let missingInSharedSuffix = ".missingInShared"
+
+    /// App 沒有算出這一項時，接在名稱後面
+    private static let missingInAppSuffix = ".missingInApp"
+
+    /// 快照的值無法轉換時，接在原因前面
+    private static let unconvertiblePrefix = "unconvertible."
+
+    /// 無法轉換的原因是某個欄位的值時，接在欄位名稱前面
+    private static let unreadableValuePrefix = "unreadableValue."
+
+    /// 共用模組無法計算時，接在原因前面
+    private static let sharedFailedPrefix = "sharedFailed."
 }
 
 // MARK: - Init
@@ -141,24 +159,6 @@ extension FormulaMismatch {
     }
 }
 
-private extension FormulaMismatch {
-
-    /// 項目名稱之間的分隔
-    static let nameSeparator = ", "
-
-    /// 共用模組沒有算出這一項時，接在名稱後面
-    static let missingInSharedSuffix = ".missingInShared"
-
-    /// App 沒有算出這一項時，接在名稱後面
-    static let missingInAppSuffix = ".missingInApp"
-
-    /// 快照的值無法轉換時，接在原因前面
-    static let unconvertiblePrefix = "unconvertible."
-
-    /// 共用模組無法計算時，接在原因前面
-    static let sharedFailedPrefix = "sharedFailed."
-}
-
 // MARK: - Internal Method
 
 extension FormulaMismatch {
@@ -166,18 +166,35 @@ extension FormulaMismatch {
     /// 從問題紀錄的說明取出項目名稱，哪一邊沒有與無法計算的原因只留在紀錄裡
     ///
     /// - Parameter detail: `finding` 組出的說明
-    /// - Returns: 項目名稱，無法計算時為空字串
+    /// - Returns: 項目名稱，或值讀不懂的欄位名稱；其他無法計算的原因為空字串
     static func names(in detail: String) -> String {
         detail
             .split(separator: nameSeparator)
-            .filter { !$0.hasPrefix(unconvertiblePrefix) && !$0.hasPrefix(sharedFailedPrefix) }
-            .map { name in
-                for suffix in [missingInSharedSuffix, missingInAppSuffix]
-                where name.hasSuffix(suffix) {
-                    return String(name.dropLast(suffix.count))
-                }
-                return String(name)
-            }
+            .compactMap { name(in: $0) }
             .joined(separator: nameSeparator)
+    }
+}
+
+// MARK: - Private Method
+
+private extension FormulaMismatch {
+
+    /// 從說明的其中一項取出名稱
+    ///
+    /// - Parameter item: 說明以分隔拆開之後的一項
+    /// - Returns: 項目或欄位的名稱，這一項只有原因時為 `nil`
+    static func name(in item: Substring) -> String? {
+        let fieldPrefix = unconvertiblePrefix + unreadableValuePrefix
+        if item.hasPrefix(fieldPrefix) {
+            return String(item.dropFirst(fieldPrefix.count))
+        }
+        guard !item.hasPrefix(unconvertiblePrefix), !item.hasPrefix(sharedFailedPrefix) else {
+            return nil
+        }
+
+        for suffix in [missingInSharedSuffix, missingInAppSuffix] where item.hasSuffix(suffix) {
+            return String(item.dropLast(suffix.count))
+        }
+        return String(item)
     }
 }
