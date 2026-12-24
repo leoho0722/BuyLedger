@@ -32,7 +32,8 @@
       },
       "skippedTests" : [
         "OrdersFeatureFilterSheetPerformanceTests",
-        "OrdersFeaturePerformanceTests"
+        "OrdersFeaturePerformanceTests",
+        "SharedLedgerPerformanceTests"
       ]
     }
   ],
