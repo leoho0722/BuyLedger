@@ -108,6 +108,8 @@ internal val emptyStatus = MigrationLedgerStatus(
     formula = FormulaCheckStatistics(0, 0, null),
     landing = LandingProgress(0, null, stop = null),
     lastAlignment = null,
+    alignmentBackupName = null,
+    orderIdsMissingPhotos = emptyList(),
 )
 
 internal fun writeFile(path: String, content: String) {

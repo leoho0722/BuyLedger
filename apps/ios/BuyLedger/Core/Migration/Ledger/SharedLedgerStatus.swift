@@ -48,6 +48,12 @@ struct SharedLedgerStatus: Equatable, Sendable {
 
     /// 最近一次寫回 SwiftData 的結果，沒有寫回過或讀不懂時為 `nil`
     var lastAlignment: Alignment?
+
+    /// 切換後還沒完成的對齊使用的冷備份目錄名，沒有時為 `nil`
+    var alignmentBackupName: String?
+
+    /// 兩邊都沒有照片檔的訂單編號
+    var orderIDsMissingPhotos: [String] = []
 }
 
 // MARK: - Nested Types
@@ -132,7 +138,9 @@ extension SharedLedgerStatus {
                     ),
                     backupName: alignment.backupName
                 )
-            }
+            },
+            alignmentBackupName: status.alignmentBackupName,
+            orderIDsMissingPhotos: status.orderIdsMissingPhotos
         )
     }
 }

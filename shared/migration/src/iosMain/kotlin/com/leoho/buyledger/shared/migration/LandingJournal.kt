@@ -109,7 +109,7 @@ public data class LandingStop(
 
 /** `landingStop` 的 JSON */
 private fun LandingStop.toJson(): String =
-    "{\"code\":${code.quoted()},\"orderIds\":[${orderIds.joinToString(",") { it.quoted() }}]}"
+    "{\"code\":${code.quoted()},\"orderIds\":${orderIds.toJsonArray()}}"
 
 /** 讀回 [toJson] 寫下的內容；讀不懂時為 `null` */
 internal fun landingStop(json: String): LandingStop? {
@@ -118,6 +118,22 @@ internal fun landingStop(json: String): LandingStop? {
     val code = strings.getOrNull(1) ?: return null
     return LandingStop(code, orderIds = strings.drop(3)).takeIf { it.toJson() == json }
 }
+
+/**
+ * 字串的 JSON 陣列
+ *
+ * @return 沒有空白的陣列，順序不變
+ */
+internal fun List<String>.toJsonArray(): String = joinToString(",", prefix = "[", postfix = "]") { it.quoted() }
+
+/**
+ * 讀回 [toJsonArray] 寫下的內容
+ *
+ * @param json 陣列的內容
+ * @return 字串的清單；讀不懂時為 `null`
+ */
+internal fun jsonStrings(json: String): List<String>? =
+    quotedStringPattern.findAll(json).map { it.groupValues[1].unescaped() }.toList().takeIf { it.toJsonArray() == json }
 
 /** `alignmentLastResult` 的 JSON；鍵是固定的英文名稱，只有備份名稱需要跳脫 */
 private fun alignmentResultJson(

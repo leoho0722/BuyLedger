@@ -165,7 +165,8 @@ extension MigrationStateStore {
     /// 狀態檔不存在或讀不懂時，依共用資料庫的紀錄推斷狀態並寫檔
     ///
     /// - Parameter markers: 從共用資料庫讀到的紀錄
-    /// - Throws: 狀態檔由較新版本寫入時丟 `.newerSchema`，讀不到時丟 `.notEstablished`，寫檔失敗時丟 `.writeFailed`
+    /// - Throws: 狀態檔由較新版本寫入時丟 `.newerSchema`，讀不到時丟 `.notEstablished`，
+    ///   寫檔失敗時丟 `.writeFailed` 或 `.outcomeUnknown`
     func establish(from markers: SharedDatabaseMarkers) throws(MigrationStateError) {
         try storage.withLock { contents throws(MigrationStateError) in
             switch contents.access {
@@ -180,8 +181,7 @@ extension MigrationStateStore {
 
             case .notEstablished:
                 let state = Self.makeInferredState(from: markers, writerBuild: writerBuild)
-                contents.stateData = try writeStateFile(state, updating: contents.stateData)
-                contents.access = .established(state)
+                try save(state, updating: contents.stateData, in: &contents)
             }
         }
     }
@@ -222,12 +222,33 @@ extension MigrationStateStore {
     /// 記錄改用共用資料庫為主
     ///
     /// - Parameter time: 切換的時間，要晚於上次寫回 SwiftData 的時間，否則看不出還有資料要寫回
-    /// - Throws: 沒有可改寫的狀態檔或寫檔失敗時丟出 `MigrationStateError`
+    /// - Throws: 還沒做完移開共用資料庫時丟 `.moveAsidePending`；
+    ///   沒有可改寫的狀態檔或寫檔失敗時丟出其他的 `MigrationStateError`
     func recordSwitch(at time: EpochMilliseconds) throws(MigrationStateError) {
-        try updateState { state in
+        try updateState { state throws(MigrationStateError) in
+            guard state.pendingMoveAsideDirectoryName == nil else {
+                throw .moveAsidePending
+            }
+
             state.primaryStore = .shared
             state.hasUnlandedSharedData = true
             state.switchedAt = time
+            state.lastSwitchAttemptSourceChecksum = nil
+            return true
+        }
+    }
+
+    /// 記下切換中止當時的來源，下次啟動來源沒有改變時不再重建共用資料庫
+    ///
+    /// - Parameter sourceChecksum: SwiftData 的資料集 checksum，算不出來時為 `nil`
+    /// - Throws: 沒有可改寫的狀態檔或寫檔失敗時丟出 `MigrationStateError`
+    func recordSwitchAttempt(sourceChecksum: String?) throws(MigrationStateError) {
+        try updateState { state in
+            guard state.lastSwitchAttemptSourceChecksum != sourceChecksum else {
+                return false
+            }
+
+            state.lastSwitchAttemptSourceChecksum = sourceChecksum
             return true
         }
     }
@@ -252,12 +273,17 @@ extension MigrationStateStore {
     /// - Parameters:
     ///   - directoryName: 移開後存放的目錄名
     ///   - landedAt: 資料寫回 SwiftData 的時間，`nil` 時保留原本的值
-    /// - Throws: 沒有可改寫的狀態檔或寫檔失敗時丟出 `MigrationStateError`
+    /// - Throws: 以共用資料庫為主又沒有寫回時間時丟 `.sharedStoreIsPrimary`，共用資料庫是使用者目前的資料；
+    ///   沒有可改寫的狀態檔或寫檔失敗時丟出其他的 `MigrationStateError`
     func beginMoveAside(
         to directoryName: String,
         landedAt: EpochMilliseconds?
     ) throws(MigrationStateError) {
-        try updateState { state in
+        try updateState { state throws(MigrationStateError) in
+            guard landedAt != nil || state.primaryStore == .swiftData else {
+                throw .sharedStoreIsPrimary
+            }
+
             state.pendingMoveAsideDirectoryName = directoryName
             state.primaryStore = .swiftData
             if let landedAt {
@@ -274,7 +300,7 @@ extension MigrationStateStore {
     ///   - landedAt: 改回以 SwiftData 為主的時間
     ///   - retainedFileName: 原本的檔案改成的名稱，沒有檔案時不使用
     /// - Throws: 狀態檔可以使用時丟 `.alreadyEstablished`，由較新版本寫入時丟 `.newerSchema`，
-    ///   改名或寫檔失敗時丟 `.writeFailed`，檔案維持原狀
+    ///   改名或寫檔失敗時丟 `.writeFailed`，檔案維持原狀；不能還原時丟 `.outcomeUnknown`
     func replaceUnusableState(
         movingAsideTo directoryName: String,
         landedAt: EpochMilliseconds,
@@ -303,8 +329,7 @@ extension MigrationStateStore {
                 .appending(path: retainedFileName)
             let isRetained = try moveStateFile(to: retainedURL)
             do throws(MigrationStateError) {
-                contents.stateData = try writeStateFile(state, updating: nil)
-                contents.access = .established(state)
+                try save(state, updating: nil, in: &contents)
             } catch {
                 if isRetained {
                     restoreStateFile(from: retainedURL)
@@ -478,13 +503,37 @@ private extension MigrationStateStore {
         return try JSONSerialization.data(withJSONObject: object, options: .sortedKeys)
     }
 
+    /// 寫入狀態檔並更新記憶體的副本；不能確定檔案內容時改為讀不到，之後以檔案實際的內容為準
+    ///
+    /// - Parameters:
+    ///   - state: 要寫入的狀態
+    ///   - original: 原本的檔案內容，沒有時為 `nil`
+    ///   - contents: 記憶體的副本，寫檔失敗時維持原狀
+    /// - Throws: 寫檔失敗時丟 `.writeFailed` 或 `.outcomeUnknown`
+    func save(
+        _ state: MigrationState,
+        updating original: Data?,
+        in contents: inout Contents
+    ) throws(MigrationStateError) {
+        do throws(MigrationStateError) {
+            contents.stateData = try writeStateFile(state, updating: original)
+            contents.access = .established(state)
+        } catch {
+            if case .outcomeUnknown = error {
+                contents.access = .unreadable
+                contents.stateData = nil
+            }
+            throw error
+        }
+    }
+
     /// 把狀態寫進檔案與儲存裝置
     ///
     /// - Parameters:
     ///   - state: 要寫入的狀態
     ///   - original: 原本的檔案內容，沒有時為 `nil`
     /// - Returns: 寫入的檔案內容
-    /// - Throws: 寫檔失敗時丟 `.writeFailed`，檔案還原成原本的內容
+    /// - Throws: 寫檔失敗時丟 `.writeFailed`，檔案是原本的內容；沒辦法還原時丟 `.outcomeUnknown`
     func writeStateFile(
         _ state: MigrationState,
         updating original: Data?
@@ -499,6 +548,7 @@ private extension MigrationStateStore {
             .landedAt: state.landedAt?.value,
             .unfinishedImportCount: state.unfinishedImportCount == 0
                 ? nil : state.unfinishedImportCount,
+            .lastSwitchAttemptSourceChecksum: state.lastSwitchAttemptSourceChecksum,
         ]
         let data: Data
         do {
@@ -513,7 +563,9 @@ private extension MigrationStateStore {
             try synchronize(stateFileURL.deletingLastPathComponent())
             return data
         } catch {
-            restoreStateFile(to: original)
+            guard restoreStateFile(to: original) else {
+                throw .outcomeUnknown(underlying: error as NSError)
+            }
             throw .writeFailed(underlying: error as NSError)
         }
     }
@@ -548,35 +600,46 @@ private extension MigrationStateStore {
     /// 把狀態檔還原成原本的內容，讓檔案與記憶體一致；還原的內容也可能存不進儲存裝置，只留下紀錄
     ///
     /// - Parameter original: 原本的檔案內容，原本沒有可用的檔案時為 `nil`
-    func restoreStateFile(to original: Data?) {
+    /// - Returns: 檔案是否已經是原本的內容
+    func restoreStateFile(to original: Data?) -> Bool {
         do {
             if let original {
                 try writeFile(original, stateFileURL)
-                try synchronize(stateFileURL)
             } else {
                 try FileManager.default.removeItem(at: stateFileURL)
             }
+        } catch {
+            AppLogger.persistence.error("狀態檔沒有還原：\(String(describing: error))")
+            return false
+        }
+
+        do {
+            if original != nil {
+                try synchronize(stateFileURL)
+            }
             try synchronize(stateFileURL.deletingLastPathComponent())
         } catch {
-            AppLogger.persistence.error("狀態檔沒有完整還原：\(String(describing: error))")
+            AppLogger.persistence.error("還原的狀態檔沒有存到儲存裝置：\(String(describing: error))")
         }
+        return true
     }
 
     /// 在鎖內改寫狀態，每次寫檔都帶上目前的組建版號
     ///
-    /// - Parameter change: 修改狀態，需要寫檔時回傳 `true`
-    /// - Throws: 沒有可改寫的狀態檔或寫檔失敗時丟出 `MigrationStateError`
-    func updateState(_ change: (inout MigrationState) -> Bool) throws(MigrationStateError) {
+    /// - Parameter change: 修改狀態，需要寫檔時回傳 `true`，不可以修改時丟出錯誤
+    /// - Throws: 沒有可改寫的狀態檔、不可以修改或寫檔失敗時丟出 `MigrationStateError`
+    func updateState(
+        _ change: (inout MigrationState) throws(MigrationStateError) -> Bool
+    ) throws(MigrationStateError) {
         try storage.withLock { contents throws(MigrationStateError) in
             switch contents.access {
             case .established(var state):
-                guard change(&state) else {
+                guard try change(&state) else {
                     return
                 }
 
                 state.writerBuild = writerBuild
-                contents.stateData = try writeStateFile(state, updating: contents.stateData)
-                contents.access = .established(state)
+                try save(state, updating: contents.stateData, in: &contents)
 
             case .notEstablished, .unreadable:
                 throw .notEstablished

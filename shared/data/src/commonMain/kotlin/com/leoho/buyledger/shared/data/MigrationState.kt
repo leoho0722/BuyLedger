@@ -92,6 +92,12 @@ public enum class MigrationMetaKey(
     /** 最近一次對齊的筆數與備份名稱 */
     ALIGNMENT_LAST_RESULT("alignmentLastResult", isClearedWithLedger = false, isKeptWhenMovedAside = true),
 
+    /** 切換後還沒完成的對齊使用的冷備份目錄名；中斷後續做時沿用，最早的備份才是對齊之前的內容 */
+    ALIGNMENT_BACKUP_NAME("alignmentBackupName", isClearedWithLedger = false, isKeptWhenMovedAside = false),
+
+    /** 兩邊都沒有照片檔的訂單編號 (JSON 陣列)；沒有時不存在 */
+    ORDERS_MISSING_PHOTOS("ordersMissingPhotos", isClearedWithLedger = true, isKeptWhenMovedAside = false),
+
     /**
      * 帳本和平台資料庫不一致，等待重建
      *

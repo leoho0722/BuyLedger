@@ -8,12 +8,14 @@ import com.leoho.buyledger.shared.migration.LedgerReset
 import com.leoho.buyledger.shared.migration.LegacyImportSession
 import com.leoho.buyledger.shared.migration.MigrationLedger
 import com.leoho.buyledger.shared.migration.ShadowJournal
+import com.leoho.buyledger.shared.migration.SharedPrimaryJournal
 import com.leoho.buyledger.shared.migration.makeFormulaReconciliation
 import com.leoho.buyledger.shared.migration.makeLandingJournal
 import com.leoho.buyledger.shared.migration.makeLedgerReset
 import com.leoho.buyledger.shared.migration.makeLegacyImportSession
 import com.leoho.buyledger.shared.migration.makeMigrationLedger
 import com.leoho.buyledger.shared.migration.makeShadowJournal
+import com.leoho.buyledger.shared.migration.makeSharedPrimaryJournal
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
 import org.koin.core.module.Module
@@ -32,6 +34,7 @@ internal fun migrationModule(): Module = module {
     }
     single<ShadowJournal> { makeShadowJournal(handle = get(), clock = get()) }
     single<LandingJournal> { makeLandingJournal(handle = get(), clock = get()) }
+    single<SharedPrimaryJournal> { makeSharedPrimaryJournal(handle = get(), clock = get()) }
     single<FormulaReconciliation> { makeFormulaReconciliation() }
     // 一個實例只匯入一次，每次都要新的
     factory<LegacyImportSession> {

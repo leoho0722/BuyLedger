@@ -89,6 +89,7 @@ class MigrationStateRepositoryTest {
             MigrationMetaKey.IMPORT_SOURCE_CHECKSUM,
             MigrationMetaKey.IMPORT_APP_VERSION,
             MigrationMetaKey.IMPORT_ENTITY_COUNTS,
+            MigrationMetaKey.ORDERS_MISSING_PHOTOS,
             MigrationMetaKey.SHADOW_REBUILD_PENDING,
         )
         assertEquals(MigrationMetaKey.entries - clearedKeys, remainingKeys)

@@ -64,6 +64,8 @@ public class MigrationLedger internal constructor(
                     stop = values[MigrationMetaKey.LANDING_STOP]?.let(::landingStop),
                 ),
                 lastAlignment = values.lastAlignment(),
+                alignmentBackupName = values[MigrationMetaKey.ALIGNMENT_BACKUP_NAME],
+                orderIdsMissingPhotos = values[MigrationMetaKey.ORDERS_MISSING_PHOTOS]?.let(::jsonStrings).orEmpty(),
             )
         } catch (_: NumberFormatException) {
             null
@@ -135,6 +137,8 @@ public sealed interface OpenLedgerResult {
  * @property formula 公式對照的統計
  * @property landing 進行中的落地；沒有時次數為 0
  * @property lastAlignment 最近一次完成的對齊；沒有或讀不懂時為 `null`
+ * @property alignmentBackupName 切換後還沒完成的對齊使用的冷備份目錄名；沒有時為 `null`
+ * @property orderIdsMissingPhotos 兩邊都沒有照片檔的訂單編號；沒有或讀不懂時是空清單
  */
 public data class MigrationLedgerStatus(
     val importCompletedAtEpochMillis: Long?,
@@ -149,6 +153,8 @@ public data class MigrationLedgerStatus(
     val formula: FormulaCheckStatistics,
     val landing: LandingProgress,
     val lastAlignment: AlignmentSummary?,
+    val alignmentBackupName: String?,
+    val orderIdsMissingPhotos: List<String>,
 )
 
 /**

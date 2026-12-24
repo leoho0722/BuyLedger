@@ -6,6 +6,7 @@
 //
 
 import Foundation
+import Synchronization
 import Testing
 
 @testable import BuyLedger
@@ -88,6 +89,36 @@ extension MigrationStateStoreTestSupport {
         MigrationStateStore(
             directory: directory,
             writerBuild: "200",
+            synchronize: { _ in
+                throw WriteFailure()
+            }
+        )
+    }
+
+    /// 建立寫檔後沒辦法存到儲存裝置，而且最多只能寫指定次數的儲存
+    ///
+    /// - Parameters:
+    ///   - directory: 放狀態檔與序號檔的目錄
+    ///   - writeLimit: 可以寫檔的次數，之後都失敗
+    /// - Returns: 讀取過該目錄的儲存
+    static func makeStoreWithFailingRestoration(
+        in directory: URL,
+        writeLimit: Int
+    ) -> MigrationStateStore {
+        let writeCount = Mutex(0)
+        return MigrationStateStore(
+            directory: directory,
+            writerBuild: "200",
+            writeFile: { data, url in
+                let isAllowed = writeCount.withLock { count in
+                    count += 1
+                    return count <= writeLimit
+                }
+                guard isAllowed else {
+                    throw WriteFailure()
+                }
+                try data.write(to: url, options: .atomic)
+            },
             synchronize: { _ in
                 throw WriteFailure()
             }

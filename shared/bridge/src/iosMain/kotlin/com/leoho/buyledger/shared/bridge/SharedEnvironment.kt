@@ -1,6 +1,7 @@
 package com.leoho.buyledger.shared.bridge
 
 import com.leoho.buyledger.shared.data.CampaignLedger
+import com.leoho.buyledger.shared.data.CurrencyLedger
 import com.leoho.buyledger.shared.data.DatabaseHandle
 import com.leoho.buyledger.shared.data.LedgerInspector
 import com.leoho.buyledger.shared.data.LookupLedger
@@ -11,6 +12,7 @@ import com.leoho.buyledger.shared.migration.LedgerReset
 import com.leoho.buyledger.shared.migration.LegacyImportSession
 import com.leoho.buyledger.shared.migration.MigrationLedger
 import com.leoho.buyledger.shared.migration.ShadowJournal
+import com.leoho.buyledger.shared.migration.SharedPrimaryJournal
 import kotlin.time.Clock
 import org.koin.core.Koin
 
@@ -38,6 +40,13 @@ public class SharedEnvironment internal constructor(private val koin: Koin) {
     /** 讀寫主檔 */
     public fun lookupLedger(): LookupLedger = koin.get()
 
+    /**
+     * 讀寫幣別清單的快取
+     *
+     * @return 這個環境的入口，每次都是同一個實例
+     */
+    public fun currencyLedger(): CurrencyLedger = koin.get()
+
     /** 取得整份帳本的內容與校驗 */
     public fun ledgerInspector(): LedgerInspector = koin.get()
 
@@ -46,6 +55,13 @@ public class SharedEnvironment internal constructor(private val koin: Koin) {
 
     /** 把資料寫回平台資料庫的紀錄 */
     public fun landingJournal(): LandingJournal = koin.get()
+
+    /**
+     * 以共用資料庫為主要來源之後的紀錄
+     *
+     * @return 這個環境的入口，每次都是同一個實例
+     */
+    public fun sharedPrimaryJournal(): SharedPrimaryJournal = koin.get()
 
     /** 以共用模組的公式計算平台交來的資料 */
     public fun formulaReconciliation(): FormulaReconciliation = koin.get()
