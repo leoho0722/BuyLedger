@@ -131,7 +131,6 @@ struct MigrationStateStoreEstablishTests {
         #expect(store.access == .established(expected))
     }
 
-    // spectra-scenario: legacy-store-import / A new device
     // spectra-scenario: legacy-store-import / An inferred primary store is confirmed later
     /// 驗證推斷時打不開共用資料庫，之後讀得到它的紀錄時，依兩個時間重新推斷並寫檔
     ///
@@ -142,8 +141,8 @@ struct MigrationStateStoreEstablishTests {
         // Given
         let directory = try MigrationStateStoreTestSupport.makeDirectory()
         defer { MigrationStateStoreTestSupport.removeDirectory(directory) }
-        let store = MigrationStateStoreTestSupport.makeStore(in: directory)
-        try store.establish(from: .unreadable)
+        try MigrationStateStoreTestSupport.makeStore(in: directory).establish(from: .unreadable)
+        let store = MigrationStateStore(directory: directory, writerBuild: "201")
         let isInferenceNeeded = store.isInferenceNeeded
 
         // When
@@ -157,7 +156,7 @@ struct MigrationStateStoreEstablishTests {
         // Then
         let expected = MigrationState(
             primaryStore: timeCase.expected,
-            writerBuild: "200",
+            writerBuild: "201",
             hasUnlandedSharedData: timeCase.expected == .shared,
             switchedAt: timeCase.switchedAt.map { EpochMilliseconds($0) },
             landedAt: timeCase.landedAt.map { EpochMilliseconds($0) }

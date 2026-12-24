@@ -137,9 +137,10 @@
 | 4 | 啟動準備連續 3 次沒做完 | SwiftData 為主：進入一般介面，不碰共用資料庫；SwiftData 沒有訂單時先記下 `keepsLedgerOnRebuild`。共用資料庫為主：阻擋 `sharedUnavailable` |
 | 5 | 有 `pendingMoveAside` | 接著做完移開 (`06`)，以 SwiftData 為主要來源繼續 |
 | 6 | `primaryStore = swiftData` | 狀態檔的 `landedAt` 和 `MigrationMeta` 的不同時補寫後者並清掉落地的兩個暫存鍵 (補寫不進去仍然放行)；共用資料庫的檔案存在但打不開時自動移開 (`06`)；再做「SwiftData 沒有訂單而共用資料庫有時由使用者決定」的檢查；其他進入一般介面 |
-| 7 | `primaryStore = shared`，共用資料庫不可用 | 阻擋 (見「共用資料庫不可用」) |
-| 8 | `primaryStore = shared`，`landingAttemptCount` 已達 2 | 阻擋，不自動再跑，提供「重試」與「以這台裝置上的舊資料繼續」 |
-| 9 | `primaryStore = shared` | 執行落地 |
+| 7 | `primaryStore = shared` 但沒有切換的時間 (推斷時打不開共用資料庫)，而且讀得到它的紀錄 | 重新推斷並寫檔，再從頭判斷；寫不進去時阻擋 `stateFileUnavailable` |
+| 8 | `primaryStore = shared`，共用資料庫不可用 | 阻擋 (見「共用資料庫不可用」) |
+| 9 | `primaryStore = shared`，`landingAttemptCount` 已達 2 | 阻擋，不自動再跑，提供「重試」與「以這台裝置上的舊資料繼續」 |
+| 10 | `primaryStore = shared` | 執行落地 |
 
 - 判斷是純函式：`LaunchFacts` 進、`LaunchDecision` 出。`LaunchPreparation` 重複「收集狀況 → 決定 → 執行」直到放行或阻擋；每一步 (`LaunchStep`) 在同一次判斷最多執行一次，由 `LaunchFacts.attemptedSteps` 記錄，失敗時不影響放行。
 - 第 1 至 4 列在開啟共用資料庫之前判斷 (開啟就可能產生檔案)。

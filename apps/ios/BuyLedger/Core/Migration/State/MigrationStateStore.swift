@@ -192,6 +192,7 @@ extension MigrationStateStore {
                 state.hasUnlandedSharedData = inferredState.hasUnlandedSharedData
                 state.switchedAt = inferredState.switchedAt
                 state.landedAt = inferredState.landedAt
+                state.writerBuild = writerBuild
                 contents.stateData = try writeStateFile(state, updating: contents.stateData)
                 contents.access = .established(state)
 

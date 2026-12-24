@@ -121,7 +121,9 @@ struct SharedStoreUnavailableTests {
         // Then
         #expect(blockedLaunch.blockReason == .sharedUnavailable(.unreadable))
         #expect(inferredStore == .shared)
+        let issues = try await launch.sharedStatus().issues
         #expect(launch.status.gate == .ready)
+        #expect(issues.map(\.code) == ["migrationStateMissing"])
         #expect(device.state?.primaryStore == .swiftData)
         #expect(try device.legacyPhotos().keys.sorted() == ["A0001", "B0001"])
         #expect(try device.landingBackupNames() == [])

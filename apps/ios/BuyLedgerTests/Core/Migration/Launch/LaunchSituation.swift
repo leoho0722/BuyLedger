@@ -247,12 +247,16 @@ struct LaunchSituation: CustomTestStringConvertible, Sendable {
         ),
         LaunchSituation(
             "推斷以共用資料庫為主，之後讀得到它的紀錄",
-            makeSharedFacts(state: unconfirmedState),
+            makeSharedFacts(state: unconfirmedState, isLedgerIntact: nil),
             .perform(.establishState)
         ),
         LaunchSituation(
             "推斷以共用資料庫為主，重新推斷的結果寫不進去",
-            makeSharedFacts(state: unconfirmedState, attemptedSteps: [.establishState]),
+            makeSharedFacts(
+                state: unconfirmedState,
+                isLedgerIntact: nil,
+                attemptedSteps: [.establishState]
+            ),
             .block(.stateFileUnavailable)
         ),
         LaunchSituation(
