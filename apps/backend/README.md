@@ -28,7 +28,10 @@ GOOS=linux GOARCH=arm64 CGO_ENABLED=0 go build -o dist/ ./cmd/...
 apps/backend/
 ├── cmd/
 │   ├── api/                 # 回應 App 請求的函式
-│   └── refresh-rates/       # 定時更新匯率與幣別清單的函式
+│   ├── refresh-rates/       # 定時更新匯率與幣別清單的函式
+│   └── smoke/               # 部署後實測 API 的程式，由部署流程執行
+├── infra/                   # CloudFormation 模板與 stack policy
+├── scripts/                 # 部署流程使用的腳本，測試在 scripts_test.go
 └── internal/
     ├── httpapi/             # 路由、請求檢查、回應與錯誤格式、每個請求的 log
     ├── appcheck/            # 驗證 Firebase App Check token
@@ -38,7 +41,7 @@ apps/backend/
     ├── secret/              # 讀取 Secrets Manager 的 Key，並在記憶體保留 5 分鐘
     ├── failure/             # 可以寫進 log 的失敗分類
     ├── lambdaenv/           # 兩個函式共用的啟動設定：環境變數與 log 格式
-    └── contracttest/、appchecktest/、awstest/   # 只給測試使用：契約樣本、假的公鑰端點、假的 AWS 端點
+    └── contracttest/、appchecktest/、awstest/、templatetest/   # 只給測試使用：契約樣本、假的公鑰端點、假的 AWS 端點、部署模板
 ```
 
 功能套件互不引用，由 `cmd/` 內的 `wiring.go` 組裝。
@@ -112,7 +115,9 @@ Secret 的內容就是 Key 本身，不是 JSON，不含空白與換行。
 | `token-expired` | token 過期 |
 | `token-invalid` | 簽章或格式不對 |
 
-## 部署需要的設定
+## 函式需要的設定
+
+由 `infra/service.yaml` 設定，改動程式的需求時要一起改。測試會比對環境變數、路由、排程的內容，以及警報使用的 log 欄位。
 
 | 項目 | `api` | `refresh-rates` |
 | --- | --- | --- |
@@ -122,10 +127,89 @@ Secret 的內容就是 Key 本身，不是 JSON，不含空白與換行。
 
 逾時設得太短時，函式會直接被終止：App 收不到契約格式的錯誤，更新匯率也不會留下失敗的報告。
 
+## 部署
+
+`.github/workflows/backend-deploy.yml` 在 `main`、`features/kmp-3.0.0` 與 `features/backend-*` 有後端的改動時執行：
+
+1. 編譯一次，兩個環境使用同一份執行檔。
+2. 部署測試環境，寫入 Key、更新一次匯率，再實測四條路由，並確認發放的是這次寫入的 Key。
+3. `main` 與 `features/kmp-3.0.0` 接著等待開發者在 GitHub 核准，核准後才部署正式環境。
+
+任何一步失敗就停止。log 是公開的，所以只寫出步驟與資源的名稱；stack 更新失敗的原因要到 AWS 主控台的 CloudFormation 事件查看。
+
+| | 測試 | 正式 |
+| --- | --- | --- |
+| stack | `buyledger-backend-test` | `buyledger-backend-production` |
+| 接受的 App | App 本身與部署測試專用的 App | 只有 App 本身 |
+| 匯率更新 | 每 12 小時 | 每小時 |
+
+### 第一次設定
+
+**先完成第 1 至 3 步，才能推送會觸發部署的分支**：GitHub 遇到不存在的 environment 時，會自動建立一個沒有保護的。
+
+1. **GitHub 的 environment**：在 repo 的 Settings → Environments → New environment 建立兩個。
+   - `backend-test`：Deployment branches and tags 選 Selected branches and tags，加入 `main`、`features/kmp-3.0.0` 與 `features/backend-*`。
+   - `backend-production`：勾選 Required reviewers 並指定自己，不勾選 Prevent self-review，取消勾選 Allow administrators to bypass configured protection rules；分支只加入 `main` 與 `features/kmp-3.0.0`。
+2. **OIDC 的身分格式**：改用含數字 ID 的格式，repo 改名或名稱被別人取用時都不受影響。
+
+   ```bash
+   gh api --method PUT repos/<擁有者>/<repo>/actions/oidc/customization/sub \
+     -F use_default=false -F use_immutable_subject=true
+   ```
+
+3. **AWS 的部署身分**：以自己的 AWS 身分為每個環境各部署一次。GitHub 的 OIDC provider 要已經存在於帳戶內 (模板只引用它)。
+
+   ```bash
+   # GitHub 回報的身分開頭，格式是 repo:<擁有者>@<數字>/<repo>@<數字>；第 2 步沒做時模板會拒絕
+   prefix=$(gh api repos/<擁有者>/<repo>/actions/oidc/customization/sub --jq .sub_claim_prefix)
+   for environment in test production; do
+     aws cloudformation deploy --region ap-northeast-1 \
+       --stack-name "buyledger-backend-bootstrap-$environment" \
+       --template-file apps/backend/infra/bootstrap.yaml \
+       --capabilities CAPABILITY_NAMED_IAM \
+       --parameter-overrides "Environment=$environment" "GitHubSubjectPrefix=$prefix" \
+       --tags Project=BuyLedger "Environment=$environment"
+   done
+   ```
+
+   各自的輸出值 `DeployRoleArn` 是下一步的 `AWS_DEPLOY_ROLE_ARN`。ARN 帶有帳號 ID，不要貼到公開的地方：
+
+   ```bash
+   aws cloudformation describe-stacks --region ap-northeast-1 \
+     --stack-name buyledger-backend-bootstrap-test \
+     --query "Stacks[0].Outputs[?OutputKey=='DeployRoleArn'].OutputValue" --output text
+   ```
+
+4. **secret**：在每個 environment 的 Environment secrets 輸入。不要放在 repository secrets，那裡任何 workflow 都讀得到，也不受核准限制。
+
+   | 名稱 | `backend-test` | `backend-production` | 內容 |
+   | --- | --- | --- | --- |
+   | `AWS_DEPLOY_ROLE_ARN` | 必要 | 必要 | 上一步的輸出值，兩個環境不同 |
+   | `ANTHROPIC_API_KEY` | 必要 | 必要 | 各自工作區的 Key |
+   | `EXCHANGE_RATE_API_KEY` | 必要 | 必要 | 兩個環境可以相同 |
+   | `FIREBASE_PROJECT_ID` | 必要 | 必要 | Firebase 專案 ID |
+   | `FIREBASE_IOS_APP_ID` | 必要 | 必要 | iOS App 的 App ID，含有 `:ios:` |
+   | `FIREBASE_ANDROID_APP_ID` | 選填 | 選填 | Android App 的 App ID，含有 `:android:` |
+   | `SMOKE_APP_ID` | 必要 | **不可設定** | 部署測試專用的 App ID |
+   | `SMOKE_DEBUG_TOKEN` | 必要 | 不使用 | 上面那個 App 的 debug token，在 Firebase 主控台的 Security → App Check → Apps → ⋮ → Manage debug tokens 建立 |
+   | `SMOKE_FIREBASE_API_KEY` | 必要 | 不使用 | Firebase 的 Web API Key，換取 token 時使用 |
+
+正式環境的 `api` 函式保留 20 個並行數，帳戶的 Lambda 並行上限要先提高到 1,000，否則部署會失敗。
+
+### 常見的失敗
+
+| 訊息 | 處理 |
+| --- | --- |
+| `environment backend-production 沒有核准者` 或 `沒有限制可以部署的分支` | 補上第 1 步的設定後重新執行 |
+| `這些設定沒有值，或含有空白` | 重新輸入列出的 secret |
+| `第一次建立就失敗時，要先刪除這個 stack` | 到 CloudFormation 主控台看原因，刪除狀態是 `ROLLBACK_COMPLETE` 的 stack 後重新執行 |
+| `匯率更新失敗` 且分類是 `key-rejected` | ExchangeRate-API 的 Key 不對，重新輸入後重新執行 |
+| 正式環境指出少了某個提交 | 正式環境已有這次部署沒有的改動，先把它合併進來 |
+
 ## 修改模型選單
 
 改 `internal/aimodels/models.json` 後重新部署，App 不需要更新。順序就是顯示順序，`defaultModel` 一定要在同一個供應商的 `models` 內。加入模型之前，先確認它能在 App 的時限內完成摘要。
 
 ## 持續整合
 
-`.github/workflows/ci.yml` 的 `backend-tests` job 在 Linux 檢查格式、`go vet`、所有測試與 arm64 編譯。只在改到 `apps/backend/`、`shared/backend-contract/` 或 `.github/` 的 Markdown 以外的檔案時執行，不使用 repository secret。
+`.github/workflows/ci.yml` 的 `backend-tests` job 在 Linux 檢查格式、`go vet`、所有測試、arm64 編譯、部署腳本 (`shellcheck`) 與模板 (`cfn-lint`)。只在改到 `apps/backend/`、`shared/backend-contract/` 或 `.github/` 的 Markdown 以外的檔案時執行，不使用 repository secret。
