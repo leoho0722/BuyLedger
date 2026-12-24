@@ -314,13 +314,39 @@
 - 更正：這個選項會清空整個 App 的資料，不是只清指定的目錄，和指令的說明不同。
   - 影響：上面的測試清掉了 iPhone 12 上開發版 (2.4.0) 的全部資料。資料庫在測試前已複製到 Mac，通過完整性檢查，內含 2 筆訂單與 2 個開團；App 的設定沒有備份，無法復原。iPhone 15 Plus 沒有動過。
   - 為什麼當時沒發現：事後的檢查只數輸出的行數，把錯誤訊息的行數當成檔案數，因此記成「其他目錄沒有變動」。
-  - 處理：README 改成寫明會清空整個 App、先取出整個 `Library` 並盤點，才執行清空；流程標明還沒有在實機完整做過。把資料放回 iPhone 12 要使用者同意。
+  - 處理：README 改成只提供整機還原，見 V2。把資料放回 iPhone 12 要使用者同意。
 
 ### T3 設定頁既有的執行期警告不在這次處理
 
 - 決定：UI 測試開啟設定頁時，系統會記錄「Invalid frame dimension (negative or non-finite)」，這次不修。
 - 理由：暫時拿掉「資料遷移」入口後，`SettingsGoalInputUITests` 仍有相同的警告，不是這次造成的；畫面顯示正常。
 - 替代／更佳做法：另開修正找出是哪個元件算出負的寬或高。
+
+## 驗收
+
+### V1 只跑受影響的 UI 測試
+
+- 決定：不跑 UI 測試全集，只跑受這次改動影響的類別，iPhone 17 與 iPad Air 11-inch (M4) 模擬器各一次。
+- 決策來源：使用者決定不跑全集；類別由主對話依 diff 挑選。
+- 挑選的依據：
+  - 根畫面之前多一道準備關卡：`RootNavigationLaunchUITests`、`RootNavigationLoadFailureUITests`、`AppLockUITests`、`AppLockLoadFailureUITests`、`DashboardLaunchLoadingUITests`、`InsightsLaunchLoadingUITests`。
+  - UI 測試的啟動參數與重設資料：`BLUITestConfigurationUITests`、`OrderDetailUITests` 中重啟後讀回資料的測試。
+  - 設定頁多一個入口：`SettingsLanguageUITests`、`SettingsInputFocusUITests`、`SettingsGoalInputUITests`、`RootNavigationMoreUITests`、`RootNavigationReadableWidthUITests`、`RootNavigationScenarioUITests`、`RootNavigationContinuityUITests`。
+  - 狀態頁與轉向冒煙：`DataMigrationStatusUITests`、`RootNavigationOrientationUITests`。
+- 替代／更佳做法：跑全集。其他畫面的程式沒有改，全集只會重複經過同一段啟動流程。
+
+### V2 README 只提供整機還原
+
+- 決定：移除 README 中以 `devicectl` 只還原 BuyLedger 的步驟，只留 Finder 整機還原與風險說明；演練與寫回移到 `07`。
+- 決策來源：使用者決定不先做實機測試、直接收尾；移除步驟由主對話依 design 原本的備案代選。
+- 理由：步驟會清空整個 App 的資料，沒有在實機完整做過，不能當成正式的還原方式。
+- 替代／更佳做法：保留步驟並標明未驗證。出事時最容易照著做，而失敗會遺失正式資料。
+
+### V3 `06` 通過後先合併，不等 `07`
+
+- 決定：CI 與審查都通過後就合併，`07` 在同一條分支接著做。
+- 決策來源：使用者。`kmp-migration-governance` 原本規定兩個 PR 一起合併，這次以使用者的指示為準，規格不改。
+- 影響：`07` 合併之前不從 feature branch 出 build。這段期間 2.6.0 需要修正時依同一份規格的「A fix is needed while a behavior is incomplete」：修正併入 2.7.0，影響日常使用時先退回可安裝的舊版。
 
 ## 審查
 

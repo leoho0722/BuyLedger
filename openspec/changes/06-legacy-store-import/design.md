@@ -128,7 +128,7 @@
   - 第一次匯入前的冷備份是 `Application Support/MigrationBackups/original-<UTC 時間>/`，之後任何操作都不覆寫或刪除它 (刪除時點由 `13` 決定)。
   - 之後的冷備份 (`07` 的落地、`08` 的對齊之前) 是 `MigrationBackups/<用途>-<UTC 時間>/`，只保留最新兩份。
   - `MigrationBackups/` 不設定 `isExcludedFromBackup`，Finder 與 iCloud 裝置備份都會包含。
-- 還原方式寫進 `apps/ios/README.md`：整機以 Finder 備份還原 (含 store 與冷備份)；只要用冷備份時，以 Xcode 從同版本的 tag 安裝開發 build 後，經 `devicectl` 取出 container、以冷備份取代 `BuyLedger.store` (並刪除 `-wal`、`-shm`) 再放回。`devicectl` 的步驟在 apply 時於實機以測試資料實測後才寫入；實測不可行時改寫成只有整機還原一條路徑並記錄原因。
+- 還原方式寫進 `apps/ios/README.md`：整機以 Finder 備份還原 (含 store 與冷備份)。只用冷備份還原 BuyLedger 要經 `devicectl` 清空並放回整個 App 的資料，這個流程沒有在實機完整做過，所以 README 不提供步驟，只說明風險；由 `07` 在 2.7.0 發佈前決定要不要在開發用的 iPhone 12 演練後補上。
 - 演練：在模擬器以冷備份檔建立 `ModelContainer` (以 V19 schema 開啟)，讀出的各實體筆數與備份當時的 store 相同。
 - 不動 `Recovered-<n>` 與 `quarantineStore()` 的規則：冷備份是複製，不是移動。
 - 決策來源：納入裝置備份與保留原始一份是使用者的決定 (2026-12-22)；保留兩份與還原演練的做法由主對話代選；暫名依第二輪審查建議。未採用「設定 `isExcludedFromBackup`、只留最新一份」：TestFlight 安裝無法用 Xcode 下載 container，備份等於取不回來，匯入前的原始狀態也會被第一次對齊擠掉。
@@ -217,7 +217,7 @@
 - **兩步之間中斷後重啟**：移開的四個步驟之後各終止一次再啟動，最後都得到同一個結果 (狀態為 `swiftData`、`pendingMoveAside` 不存在、恰好一份移開的目錄、統計仍在、匯入完成)；冷備份寫到一半終止後重啟會重寫，沒有殘留的 `.partial-*`；清空之後、匯入提交之前終止，重啟時沒有完成標記並重新匯入。
 - **引擎**：匯入進行中按「重新檢查」不會開始第二個匯入；同一次啟動第二次送出的匯入請求不執行；兩個請求依送出順序執行。
 - **冷備份**：原始冷備份的 `PRAGMA integrity_check` 為 `ok`，`isExcludedFromBackup` 為假；再寫三次之後的冷備份，原始一份仍在，其餘只剩最新兩份；以冷備份建立的 `ModelContainer` 讀出的筆數與原 store 相同。
-- **UI**：狀態頁四種狀態與讀不到共用資料庫的 snapshot 測試 (淺色與深色)；`DataMigrationStatusUITests` 以 `-BLUITestMigration completed` 啟動，從設定頁進入狀態頁看到「已完成」與筆數；預設啟動的 UI 測試全集結果與改動前相同。
+- **UI**：狀態頁四種狀態與讀不到共用資料庫的 snapshot 測試 (淺色與深色)；`DataMigrationStatusUITests` 以 `-BLUITestMigration completed` 啟動，從設定頁進入狀態頁看到「已完成」與筆數；受這次改動影響的 UI 測試 (啟動與 App 鎖定、設定頁、UI 測試啟動參數、轉向冒煙) 在 iPhone 與 iPad 模擬器都通過。
 - **遠端摘要**：以注入的假 `TelemetryService` 斷言事件內容只有規定的鍵，值不含測試資料裡的客戶姓名。
 - **範圍外**：雙寫、從共用資料庫讀資料給畫面、匯入幣別快取。
 
@@ -227,7 +227,7 @@
 - [冷備份納入裝置備份，佔用使用者 iCloud 空間] → 使用者決定接受 (單一使用者)；原始一份加最新兩份，大小約為 store 的三倍 (估計，`01` 盤點的照片總位元組會給實際數字)。
 - [被移開的共用資料庫在遷移期間不自動刪除，每一份都含照片] → 只在檔案打不開或使用者確認移開時發生，自動移開最多三份；`13` 決定清理方式。
 - [狀態檔與 `MigrationMeta` 兩處紀錄可能不一致] → 狀態檔存在時一律以它為準，`MigrationMeta` 只在它不在時用來推斷；無法判斷時偏向保守 (視為共用資料庫為主要來源，由使用者決定)。
-- [`devicectl` 取出與放回 container 的還原步驟未經實測] → apply 時以測試資料在實機實測，不可行時 README 只寫整機還原並記錄原因。
+- [只還原 BuyLedger 的 `devicectl` 步驟未經實機驗證] → README 只寫整機還原並說明風險，演練移到 `07`。
 - [設定頁多一個遷移狀態頁，對一般使用者是雜訊] → 只放在設定頁最下方，3.0.0 之後由 `13` 決定去留。
 
 ## Migration Plan

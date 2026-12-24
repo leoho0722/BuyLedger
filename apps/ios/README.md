@@ -405,70 +405,10 @@ apps/ios/scripts/legacy-store-audit.sh "$OUTPUT/BuyLedger.store"
 
 ### 4. 還原
 
-取出的檔案無法直接放回 TestFlight 安裝的 App，只有兩條路：
-
-- **整機還原**：在 Finder 選「回復備份」。所有 App 的資料都會回到備份當天。
-- **只還原 BuyLedger**：以開發簽章安裝同 bundle id 的 build 接管原本的 container，再以下面的指令換掉資料。手機上的 App 本體會換成開發版，之後要再從 TestFlight 裝回。
-
-以下步驟適用於以 SwiftData 為主要資料庫的版本 (2.8.0 之前)。
+在 Finder 選「回復備份」還原整機，所有 App 的資料都會回到備份當天。取出的檔案無法直接放回 TestFlight 安裝的 App。
 
 > [!WARNING]
-> `devicectl` 的 `--remove-existing-content` 會清空**整個 App 的資料**，不只指定的目錄。`devicectl` 不能刪除單一檔案，而留下舊的 `-wal`、共用資料庫或狀態檔會和還原的資料不一致，所以這裡仍要用它。
->
-> 這個流程還沒有在實機完整做過一次。第一次用在正式資料之前，先在開發用的 iPhone 12 做完四個步驟。
-
-清空之後：
-
-- **會重新產生**：共用資料庫、照片檔與遷移狀態檔。App 下次啟動時重新匯入。
-- **不會重新產生**：App 的設定、`MigrationBackups/` 內的冷備份、`Recovered-*` 與 `BuyLedger-shared-retired-*`。之後只剩第 1 步取出的那一份，保留期限和 Finder 備份相同。
-
-在同一個終端機視窗依序執行，前一步成功才做下一步。
-
-**第 1 步：取出手機上目前的資料。** 先從多工畫面關閉 App：
-
-```bash
-DEVICE="<iPhone 的識別碼，以 mobilebuildmcp device list 查詢>"
-SOURCE="<取出的目錄，內含要還原的 BuyLedger.store>"
-CONTAINER=(--device "$DEVICE" --domain-type appDataContainer --domain-identifier com.leoho.BuyLedger)
-
-SAVED="$HOME/Documents/BuyLedger-device-backup/$(date +%Y-%m-%d-%H%M%S)-before-restore"
-mkdir -p "$SAVED"
-CURRENT=""
-xcrun devicectl device copy from "${CONTAINER[@]}" --source "Library" --destination "$SAVED" \
-  && CURRENT="$(find "${SAVED:?}" -path '*/Application Support/BuyLedger.store' -size +0)"
-
-# 應該列出一個大小不是 0 的 BuyLedger.store；取出中斷或沒有列出時停在這裡
-echo "${CURRENT:?沒有取出目前的資料庫}"
-apps/ios/scripts/legacy-store-audit.sh "$CURRENT"
-```
-
-盤點失敗時先確認原因：目前的資料庫本來就打不開才可以繼續。
-
-**第 2 步：準備要放回的檔案。** 只放資料庫與同名的 `-wal`，不放 `-shm`。兩次盤點的筆數要相同，不同時重做這一步；記下訂單與開團筆數：
-
-```bash
-RESTORE="$(mktemp -d)"
-# 任何一個檔案沒有複製完整時清掉 RESTORE，第 3 步就不會執行
-cp "${SOURCE:?}/BuyLedger.store" "$RESTORE/" \
-  && { [ ! -f "$SOURCE/BuyLedger.store-wal" ] || cp "$SOURCE/BuyLedger.store-wal" "$RESTORE/"; } \
-  || RESTORE=""
-
-apps/ios/scripts/legacy-store-audit.sh "$SOURCE/BuyLedger.store"
-apps/ios/scripts/legacy-store-audit.sh "${RESTORE:?沒有複製完整}/BuyLedger.store"
-```
-
-**第 3 步：清空並放回。** 先確認 App 仍然關閉；還沒執行過這一步，而第 1 步之後開過 App 時，從第 1 步重做。執行過之後不再重做第 1 步，`CURRENT` 一律用第一次取出的那一份。兩份資料庫都在才會執行：
-
-```bash
-[ -s "${CURRENT:?}" ] && [ -s "${RESTORE:?}/BuyLedger.store" ] \
-  && xcrun devicectl device copy to "${CONTAINER[@]}" \
-    --source "$RESTORE" --destination "Library/Application Support" \
-    --remove-existing-content true
-```
-
-失敗時不要開啟 App，在同一個視窗重做第 3 步。視窗已經關閉時，先重新設定 `DEVICE`、`SOURCE` 與 `CONTAINER`，把 `CURRENT` 指向這次還原第一次取出的 `-before-restore` 目錄內的 `BuyLedger.store`，再從第 2 步重做；不要重新取出，手機上的資料可能已經清空。
-
-**第 4 步：確認結果。** 開啟 App，訂單與開團筆數和第 2 步的盤點相同，而且「設定 › 資料遷移」顯示「已完成」、兩邊筆數相同，才算還原成功。設定要重新調整。結果不對時把 `SOURCE` 改成 `$CURRENT` 所在的目錄，從第 2 步重做。確認成功後再執行 `rm -rf "${RESTORE:?}"`。
+> 只還原 BuyLedger 的步驟還沒有在實機驗證過，所以沒有寫在這裡，不要自行對放正式資料的手機執行。`devicectl` 的 `--remove-existing-content` 會清空**整個 App 的資料**，不只指定的目錄；只覆蓋 `BuyLedger.store` 又會留下和它不一致的 `-wal`、共用資料庫與狀態檔。
 
 ### 5. App 自己留下的冷備份
 
@@ -478,9 +418,7 @@ App 第一次把資料匯入共用資料庫之前，會先把整個 SwiftData �
 
 1. 照「2. 取出資料庫」的方式取檔，把查詢條件改成 `relativePath LIKE 'Library/Application Support/MigrationBackups/%'`，並先執行 `mkdir -p "$(dirname "$OUTPUT/$name")"`。
 2. 以 `legacy-store-audit.sh` 盤點取出的 `BuyLedger.store`。
-3. 照「6. 在模擬器上以副本試跑」確認開得起來，再依「4. 還原」放回裝置。
-
-安裝的是開發簽章的 build 時不需要 Finder 備份，直接以「4. 還原」的 `copy from` 取出 `Library/Application Support/MigrationBackups`。
+3. 照「6. 在模擬器上以副本試跑」確認開得起來，內容在模擬器上查看。放回手機只能依「4. 還原」還原整機。
 
 ### 6. 在模擬器上以副本試跑
 
