@@ -122,6 +122,52 @@ The app SHALL keep the migration state, including which store is primary, whethe
 - **WHEN** the app launches
 - **THEN** no import starts, the file is not rewritten, and a blocking screen is shown until a retry can read the file or the user continues with the data on this device
 
+### Requirement: The shared database is cleared or moved aside only through one entry point
+
+The shared module SHALL provide one reset entry point with two modes. Clearing SHALL empty the ledger tables and remove the import completion marker in one transaction, and SHALL keep the other migration metadata, the migration issues and the photo files. Moving aside SHALL first record the name of the target directory and SwiftData as the primary store in the migration state in one atomic write, then close the database, rename the whole shared database directory, including the database, its write-ahead log and the photo directory, to that name, create a new empty database, copy the migration issues and the migration metadata other than the import completion marker, any other marker that records the shared database as filled, and the switch and landing records, and finally remove the unfinished move from the migration state. When the app launches with an unfinished move, it SHALL finish the move before the root screen appears, and repeating any step SHALL give the same result. When the move cannot be finished, the app SHALL show the normal interface with SwiftData as the primary store and the needs attention state, and SHALL try again at the next launch. Moving aside SHALL be used only before the root screen appears or before the shared database has been opened: after the user confirms it on a blocking screen, when SwiftData is the primary store and the shared database file cannot be opened, or when a shared database that may hold the only copy of the orders must be rebuilt, as defined by `shadow-dual-write`. When three moved-aside directories already exist, the app SHALL NOT move another one aside automatically and SHALL show the needs attention state. When the user starts a new check while the shared database is open but its migration records cannot be read, the app SHALL only record the move in the migration state, and the next launch SHALL finish it regardless of the number of moved-aside directories. The same SHALL hold for the move of a shared database that may hold the only copy of the orders: it is recorded while the shared database is open, and each launch that skipped the shared database leads to at most one such move. Clearing SHALL be refused when the migration metadata records a primary switch without a later landing, and the migration engine SHALL NOT clear a shared database whose data has not been landed. No other component SHALL delete or rename shared database files, and a moved-aside directory SHALL NOT be deleted automatically before the legacy store is retired.
+
+#### Scenario: Moving the shared database aside
+
+- **GIVEN** a shared database whose statistics and issues can be read and a confirmed request to move it aside
+- **WHEN** the move finishes
+- **THEN** the shared database directory has been renamed with the UTC time, its photo files moved with it, the new database has the statistics and issues but no import completion marker and no switch record, and an order saved through an already created repository is stored in the new database only
+
+#### Scenario: The move is interrupted between any two steps
+
+- **GIVEN** the app was terminated after the state was written, after the directory was renamed, after the new database was created, or after the metadata was copied
+- **WHEN** the app launches again
+- **THEN** the move finishes before the root screen appears, exactly one moved-aside directory exists, SwiftData is the primary store, and no SwiftData record is changed by the move
+
+#### Scenario: Rebuilding after a landing
+
+- **GIVEN** shared database metadata that records a primary switch and a later landing
+- **WHEN** the shared database must be rebuilt from SwiftData
+- **THEN** the ledger tables are cleared in place and no directory is moved aside
+
+#### Scenario: Clearing is refused after a recorded switch
+
+- **GIVEN** shared database metadata that records a primary switch without a later landing
+- **WHEN** clearing is requested
+- **THEN** the request is refused and no ledger row is removed
+
+#### Scenario: The shared database cannot be opened
+
+- **GIVEN** a shared database file that cannot be opened and a migration state that records SwiftData as primary
+- **WHEN** the app launches
+- **THEN** the shared database directory is moved aside before the root screen appears, a new database is created, and the import runs afterwards
+
+#### Scenario: Re-check with an open but unreadable shared database
+
+- **GIVEN** three moved-aside directories and a shared database that opens but whose migration records cannot be read
+- **WHEN** the user taps the re-check action and then launches the app again
+- **THEN** the re-check moves nothing, the next launch moves the shared database aside before the root screen appears, and the import runs afterwards
+
+#### Scenario: The only copy of the orders must be rebuilt
+
+- **GIVEN** three moved-aside directories, a shared database kept because it may hold the only copy of the orders, and a SwiftData store with a new order
+- **WHEN** an import would clear the shared database and the app is launched again
+- **THEN** the shared database is not cleared, the next launch moves it aside before the root screen appears, and the import runs afterwards
+
 ### Requirement: Migration operations run one at a time through a migration engine
 
 The app SHALL route every migration operation, including the import, the re-check, the comparison, the rebuild, the landing and the formula reconciliation, through one migration engine that owns the migration mode. The engine SHALL run one operation at a time, SHALL queue later requests in the order they were sent, and SHALL keep at most one queued request of each kind. The engine SHALL accept the automatic import request once per launch, SHALL accept the preparation of the shared database and the actions of a blocking screen only before the normal interface appears, and SHALL NOT limit re-checks and comparisons. Each rule SHALL be checked when the request is sent and again when it is about to run. A write of the user SHALL NOT wait for an operation of the engine, except while a snapshot of SwiftData is taken. The status screen and the app launch SHALL only send requests to the engine.

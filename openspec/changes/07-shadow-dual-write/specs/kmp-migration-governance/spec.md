@@ -70,7 +70,7 @@ A precondition that only requires an earlier change to be merged SHALL count as 
 
 A migration phase SHALL start when the pull request of the change that opens it merges into the feature branch, and that pull request SHALL NOT merge until the entry gate of the phase holds. The change that opens the phase SHALL verify the gate and record the evidence before that merge.
 
-The changes of Phases 3 and 4 MAY be implemented, tested and reviewed on their own branches before the gate of their phase holds. Until it holds, their pull requests SHALL NOT merge into the feature branch, and no build that contains them SHALL be uploaded to TestFlight or installed on a device that holds the user's records. When the use of an installed build finds a problem in an earlier change, the fix SHALL be merged into every branch that was created on top of that change, and the tests that the fix affects SHALL pass again on each of them before its pull request merges.
+The changes of Phases 3 and 4 MAY be implemented, tested and reviewed on their own branches before the gate of their phase holds. Until it holds, their pull requests SHALL NOT merge into the feature branch, and no build that contains them SHALL be uploaded to TestFlight or installed on a device that holds the user's records. When the use of an installed build finds a problem in an earlier change, the fix SHALL be merged into every branch that was created on top of that change, and the tests that the fix affects SHALL pass again on each of them before its pull request merges. When the fix changes a requirement that the delta spec of a later change also contains, including a parked change, that copy SHALL be updated before the later change merges, because archiving it would restore the earlier text. When the fix produces a new build of the rollback target, a later change SHALL repeat its rollback rehearsal with the tag of that build before it merges.
 
 The changes of every other phase SHALL NOT start their implementation until the gate of their phase holds, and the change that opens such a phase SHALL verify the gate in its first task. The gates are:
 
@@ -102,3 +102,69 @@ A change whose design depends on an interoperability finding SHALL, in its first
 
 - **WHEN** the Swift Export spike recorded that Swift cannot implement a Kotlin `suspend` member, and a later change's design assumes it can
 - **THEN** that change's first task records the disagreement and the change is updated through an ingest before any implementation task starts
+
+### Requirement: Decisions made on the user's behalf are recorded for later review
+
+Implementation, testing and verification of a migration change SHALL proceed without asking the user, except for decisions reserved for the user: financial formulas, the handling of existing user data that would change or remove it, new external services or accounts, actions on the user's devices that cannot be automated, uploading a build to TestFlight or expiring one, and merging a pull request into `main`. Once the required reviews have passed and the affected tests pass, the commits, the push and the pull request of a change SHALL be made without asking the user.
+
+A pull request into `features/kmp-3.0.0` that the agent carrying out the migration opened SHALL be merged by that agent without asking the user once all of the following hold:
+
+- An independent review has covered its complete diff, and every finding accepted as required is fixed. This includes a pull request that only archives a change or merges `main`.
+- The commit to merge is the reviewed commit, or adds to it nothing but fixes for the findings of that review, the task list and `decisions.md` of the change, the output of `spectra archive`, the marketing version and build number, and a merge of the feature branch or of the branch of the pull request that merges first. A fix that changes code, a spec or a rule is checked once more by a reviewer who did not write it, limited to the difference that the fix makes. That check ends the review when it finds nothing that must be fixed, and suggestions that remain move to a later change; when a second check of the same pull request still finds something that must be fixed, the user decides how to continue. Any other change, including how a conflict in that merge was resolved, is reviewed before the pull request merges.
+- Every check of the commit to merge has completed successfully; only a job that the workflow skips by its own condition may be skipped. A commit for which no check has been reported does not meet this condition.
+- Every pull request that its description names as the one to merge first has merged, and merging the current tip of the feature branch into the commit to merge leaves its file tree unchanged, as "Migration work flows through one feature branch and per-phase branches" requires.
+- The entry gate of the phase to which the change belongs holds, and so does every installation, observation period and user confirmation that "Migration work flows through one feature branch and per-phase branches" requires before the merge; the evidence is recorded.
+- The feature branch accepts merges. It does not while the release steps of a change have frozen it.
+
+It SHALL be merged with a merge commit and only at the commit for which these conditions were checked. The pull request of a change whose behavior a later change of the same phase completes SHALL stay open until the pull request of that later change meets every condition except that the earlier one has merged. Both SHALL then merge in order, so that a fix can still ship from the feature branch in the meantime. Any other pull request SHALL NOT be merged without the user.
+
+Every decision made on the user's behalf during a change SHALL be recorded in `decisions.md` of that change when it is made, with the item, the decision, the reason, the alternatives that were considered together with whether a better approach exists and why it was not taken, and the evidence that the result works. The final report of the change SHALL point to that file.
+
+#### Scenario: Reviewing the decisions of a change
+
+- **WHEN** the user reviews a migration change after its implementation
+- **THEN** `decisions.md` of that change lists every decision made on the user's behalf with its reason, the alternatives and the evidence, and no such decision is found only in the conversation
+
+#### Scenario: A decision that changes a financial formula
+
+- **WHEN** an implementation problem can only be solved by changing a financial formula
+- **THEN** the work on that formula stops and the user is asked before anything is changed, while independent tasks continue
+
+#### Scenario: A stacked pull request is ready to merge
+
+- **GIVEN** the later of two pull requests into `features/kmp-3.0.0` was created from the tip of the earlier one, and it meets every condition except that the earlier one has merged
+- **WHEN** the earlier one has merged and merging the feature branch into the commit of the later one leaves its file tree unchanged
+- **THEN** the later one is merged at its reviewed and checked commit with a merge commit, without asking the user
+
+#### Scenario: The feature branch gained content that a pull request does not contain
+
+- **GIVEN** the checks of a pull request have passed, and a fix that its branch does not contain has merged into the feature branch since
+- **WHEN** the pull request is about to merge
+- **THEN** its branch first merges the feature branch, and it merges only after its checks have passed on that new commit
+
+#### Scenario: No check has been reported yet
+
+- **WHEN** a commit has just been pushed to a pull request and no check has been reported for it
+- **THEN** the pull request is not merged
+
+#### Scenario: A change that leaves a behavior incomplete
+
+- **WHEN** the pull request of `06-legacy-store-import` meets the conditions and `07-shadow-dual-write` is not finished
+- **THEN** it stays open and `07-shadow-dual-write` continues on a branch created from it, and both merge in order once the later one meets every condition except that the earlier one has merged
+
+#### Scenario: A required fix rewrites a rule
+
+- **GIVEN** a review required a change to a spec, and the fix has been committed
+- **WHEN** the pull request meets every other condition
+- **THEN** it merges only after a reviewer who did not write the fix has checked the difference that the fix makes
+
+#### Scenario: A pull request into main is ready to merge
+
+- **WHEN** the reviews and the checks of a migration pull request into `main` have passed
+- **THEN** it stays open until the user decides to merge it
+
+#### Scenario: A second recheck still finds required fixes
+
+- **GIVEN** the fixes of a review were rechecked twice, and the second recheck found another problem that must be fixed
+- **WHEN** the pull request meets every other condition
+- **THEN** it is not merged and no third round starts until the user decides how to continue
