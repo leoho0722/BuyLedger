@@ -30,7 +30,7 @@ apps/backend/
 │   ├── api/                 # 回應 App 請求的函式
 │   ├── refresh-rates/       # 定時更新匯率與幣別清單的函式
 │   └── smoke/               # 部署後實測 API 的程式，由部署流程執行
-├── infra/                   # CloudFormation 模板與 stack policy
+├── infra/                   # CloudFormation 模板：bootstrap.yaml 由開發者部署，service.yaml 由部署流程部署
 ├── scripts/                 # 部署流程使用的腳本，測試在 scripts_test.go
 └── internal/
     ├── httpapi/             # 路由、請求檢查、回應與錯誤格式、每個請求的 log
@@ -129,82 +129,246 @@ Secret 的內容就是 Key 本身，不是 JSON，不含空白與換行。
 
 ## 部署
 
-`.github/workflows/backend-deploy.yml` 在 `main`、`features/kmp-3.0.0` 與 `features/backend-*` 有後端的改動時執行：
+`.github/workflows/backend-deploy.yml` 在 `main`、`features/kmp-3.0.0` 與 `features/backend-*` 有後端的改動時執行，改動只有 Markdown 時不執行：
 
-1. 編譯一次，兩個環境使用同一份執行檔。
+1. 確認兩個 GitHub environment 的保護還在，編譯一次，兩個環境使用同一份執行檔。
 2. 部署測試環境，寫入 Key、更新一次匯率，再實測四條路由，並確認發放的是這次寫入的 Key。
 3. `main` 與 `features/kmp-3.0.0` 接著等待開發者在 GitHub 核准，核准後才部署正式環境。
 
-任何一步失敗就停止。log 是公開的，所以只寫出步驟與資源的名稱；stack 更新失敗的原因要到 AWS 主控台的 CloudFormation 事件查看。
+任何一步失敗就停止。更新 stack 之前先檢查設定、兩把 Key、bootstrap 的版本、警報的收件人與正式環境目前的提交，這些檢查失敗時環境完全沒有改變。log 是公開的，所以只寫出步驟、資源的名稱與錯誤代碼；stack 更新失敗的原因要到 AWS 主控台的 CloudFormation 查看那個 stack 的事件與變更集。
 
-| | 測試 | 正式 |
-| --- | --- | --- |
-| stack | `buyledger-backend-test` | `buyledger-backend-production` |
-| 接受的 App | App 本身與部署測試專用的 App | 只有 App 本身 |
-| 匯率更新 | 每 12 小時 | 每小時 |
+每個環境有兩個 stack：
+
+| 模板 | stack | 內容 | 誰部署 |
+| --- | --- | --- | --- |
+| `infra/bootstrap.yaml` | `buyledger-backend-bootstrap-<環境>` | API 的主機名稱、警報的 SNS topic、執行檔的 bucket、部署身分與權限 | 開發者在本機執行 |
+| `infra/service.yaml` | `buyledger-backend-<環境>` | 路由與節流、函式、資料表、secret、排程、log、警報 | 部署流程 |
+
+部署流程不可以改的，或換掉就回不來的資源放在 `bootstrap.yaml`。App 內寫死了 API 的主機名稱，所以部署流程的身分沒有修改 API 本身的權限。
+
+### 兩個環境的差異
+
+| 項目 | 測試 | 正式 | 定義的位置 |
+| --- | --- | --- | --- |
+| 使用者 | 部署驗證、Debug build | TestFlight 與 App Store 的 build | App 的建置設定 |
+| 部署 | 推送後自動 | 測試環境通過，並由開發者核准 | workflow 與 GitHub 的 environment |
+| 可以部署的分支 | 加上 `features/backend-*` | `main`、`features/kmp-3.0.0` | GitHub 的 environment，由 `scripts/check-environment-protection.sh` 檢查 |
+| 供應商的 Key | 測試工作區的 Anthropic Key | 正式工作區的 Anthropic Key | environment secrets |
+| 接受的 App | App 本身與部署測試專用的 App | 只有 App 本身 | environment secrets |
+| 匯率更新 | 每 12 小時 | 每小時 | `infra/service.yaml` 的 `Mappings` |
+| 停擺警報 | 36 小時沒有執行 | 3 小時沒有執行 | 同上，固定是 3 個排程週期 |
+| `api` 的保留並行數 | 不保留 | 20 | workflow 的 `API_RESERVED_CONCURRENCY` |
+| 有 token 的實測 | 有 | 沒有，部署後以 App 確認 | workflow |
+| 終止保護 | 沒有 | 兩個 stack 都開啟 | `scripts/deploy-stack.sh` 與下面的第 3 步 |
 
 ### 第一次設定
 
-**先完成第 1 至 3 步，才能推送會觸發部署的分支**：GitHub 遇到不存在的 environment 時，會自動建立一個沒有保護的。
+**完成下面每一步之後，才能推送會觸發部署的分支**：GitHub 遇到不存在的 environment 時，會自動建立一個沒有保護的。
 
 1. **GitHub 的 environment**：在 repo 的 Settings → Environments → New environment 建立兩個。
    - `backend-test`：Deployment branches and tags 選 Selected branches and tags，加入 `main`、`features/kmp-3.0.0` 與 `features/backend-*`。
    - `backend-production`：勾選 Required reviewers 並指定自己，不勾選 Prevent self-review，取消勾選 Allow administrators to bypass configured protection rules；分支只加入 `main` 與 `features/kmp-3.0.0`。
-2. **OIDC 的身分格式**：改用含數字 ID 的格式，repo 改名或名稱被別人取用時都不受影響。
+2. **OIDC 的身分格式**：改用含數字 ID 的格式，舊名稱被別人取用時也不能冒充。
 
    ```bash
-   gh api --method PUT repos/<擁有者>/<repo>/actions/oidc/customization/sub \
-     -F use_default=false -F use_immutable_subject=true
+   repo=<擁有者>/<repo>
+   gh api --method PUT "repos/$repo/actions/oidc/customization/sub" \
+     -F use_default=true -F use_immutable_subject=true
    ```
 
-3. **AWS 的部署身分**：以自己的 AWS 身分為每個環境各部署一次。GitHub 的 OIDC provider 要已經存在於帳戶內 (模板只引用它)。
+3. **AWS 的基礎設施**：以自己的 AWS 身分為每個環境各部署一次。GitHub 的 OIDC provider 要已經存在於帳戶內 (模板只引用它，它屬於帳戶內另一個專案的 stack，刪除它會讓後端無法部署，已上線的後端不受影響)。
+
+   先定義部署的指令，之後修改 `bootstrap.yaml` 時也只需要這一段：
 
    ```bash
-   # GitHub 回報的身分開頭，格式是 repo:<擁有者>@<數字>/<repo>@<數字>；第 2 步沒做時模板會拒絕
-   prefix=$(gh api repos/<擁有者>/<repo>/actions/oidc/customization/sub --jq .sub_claim_prefix)
-   for environment in test production; do
-     aws cloudformation deploy --region ap-northeast-1 \
-       --stack-name "buyledger-backend-bootstrap-$environment" \
+   repo=<擁有者>/<repo>
+   # 部署身分只信任這個 repo；三項設定都符合才會印出開頭，沒有印出時先完成第 2 步
+   expected=$(gh api "repos/$repo" --jq '"repo:\(.owner.login)@\(.owner.id)/\(.name)@\(.id)"')
+   prefix=$(gh api "repos/$repo/actions/oidc/customization/sub" | jq -er --arg expected "$expected" \
+     'if .use_default == true and .use_immutable_subject == true and .sub_claim_prefix == $expected
+      then .sub_claim_prefix else error("OIDC 的設定不符：\(.)") end') && echo "$prefix"
+
+   deploy_bootstrap() {
+     [[ -n $prefix ]] && aws cloudformation deploy --region ap-northeast-1 \
+       --stack-name "buyledger-backend-bootstrap-$1" \
        --template-file apps/backend/infra/bootstrap.yaml \
        --capabilities CAPABILITY_NAMED_IAM \
-       --parameter-overrides "Environment=$environment" "GitHubSubjectPrefix=$prefix" \
-       --tags Project=BuyLedger "Environment=$environment"
-   done
+       --parameter-overrides "Environment=$1" "GitHubSubjectPrefix=$prefix" \
+       --tags Project=BuyLedger "Environment=$1" "${@:2}"
+   }
    ```
 
-   各自的輸出值 `DeployRoleArn` 是下一步的 `AWS_DEPLOY_ROLE_ARN`。ARN 帶有帳號 ID，不要貼到公開的地方：
+   第一次設定時，接著部署兩個環境，並開啟正式環境的終止保護：
 
    ```bash
-   aws cloudformation describe-stacks --region ap-northeast-1 \
-     --stack-name buyledger-backend-bootstrap-test \
-     --query "Stacks[0].Outputs[?OutputKey=='DeployRoleArn'].OutputValue" --output text
+   deploy_bootstrap test
+   deploy_bootstrap production
+   aws cloudformation update-termination-protection --region ap-northeast-1 \
+     --stack-name buyledger-backend-bootstrap-production --enable-termination-protection
    ```
 
-4. **secret**：在每個 environment 的 Environment secrets 輸入。不要放在 repository secrets，那裡任何 workflow 都讀得到，也不受核准限制。
+   帳戶第一次使用 API Gateway 時，另外需要一個 AWS 定義的角色，建立 API 時通常會自動產生。查不到時先建立它，部署流程沒有這個權限：
+
+   ```bash
+   aws iam get-role --role-name AWSServiceRoleForAPIGateway >/dev/null \
+     || aws iam create-service-linked-role --aws-service-name ops.apigateway.amazonaws.com
+   ```
+
+4. **警報的收件人**：在 AWS 主控台的 SNS → Topics 為 `buyledger-backend-test-alarms` 與 `buyledger-backend-production-alarms` 各建立一個 Email 訂閱，再點選確認信裡的連結。沒有已確認的收件人時，部署會失敗。
+5. **secret**：在每個 environment 的 Environment secrets 輸入。不要放在 repository secrets，那裡任何 workflow 都讀得到，也不受核准限制。
 
    | 名稱 | `backend-test` | `backend-production` | 內容 |
    | --- | --- | --- | --- |
-   | `AWS_DEPLOY_ROLE_ARN` | 必要 | 必要 | 上一步的輸出值，兩個環境不同 |
+   | `AWS_DEPLOY_ROLE_ARN` | 必要 | 必要 | 第 3 步的輸出值 `DeployRoleArn`，兩個環境不同 |
    | `ANTHROPIC_API_KEY` | 必要 | 必要 | 各自工作區的 Key |
    | `EXCHANGE_RATE_API_KEY` | 必要 | 必要 | 兩個環境可以相同 |
    | `FIREBASE_PROJECT_ID` | 必要 | 必要 | Firebase 專案 ID |
    | `FIREBASE_IOS_APP_ID` | 必要 | 必要 | iOS App 的 App ID，含有 `:ios:` |
    | `FIREBASE_ANDROID_APP_ID` | 選填 | 選填 | Android App 的 App ID，含有 `:android:` |
    | `SMOKE_APP_ID` | 必要 | **不可設定** | 部署測試專用的 App ID |
-   | `SMOKE_DEBUG_TOKEN` | 必要 | 不使用 | 上面那個 App 的 debug token，在 Firebase 主控台的 Security → App Check → Apps → ⋮ → Manage debug tokens 建立 |
+   | `SMOKE_DEBUG_TOKEN` | 必要 | 不使用 | 上面那個 App 的 debug token |
    | `SMOKE_FIREBASE_API_KEY` | 必要 | 不使用 | Firebase 的 Web API Key，換取 token 時使用 |
 
+   - `DeployRoleArn` 帶有帳號 ID，不要貼到公開的地方：
+
+     ```bash
+     aws cloudformation describe-stacks --region ap-northeast-1 \
+       --stack-name buyledger-backend-bootstrap-test \
+       --query "Stacks[0].Outputs[?OutputKey=='DeployRoleArn'].OutputValue" --output text
+     ```
+
+   - 部署測試專用的 App 在 Firebase 主控台另外新增，不可以和真正的 App 共用：Firebase 分不出 token 是不是用 debug token 換來的，共用時外流的 debug token 也能用在正式環境。debug token 在 Security → App Check → Apps → ⋮ → Manage debug tokens 建立。
+   - **正式的 `ANTHROPIC_API_KEY` 會發給 App，也就可能被取出**。輸入之前先在 Anthropic 確認三件事，發放期間都要一直成立：工作區只給正式環境使用、設好每月花費上限與通知、選單以外的模型群組速率上限是 0。
+
 正式環境的 `api` 函式保留 20 個並行數，帳戶的 Lambda 並行上限要先提高到 1,000，否則部署會失敗。
+
+第一次部署測試或正式環境時，可能收到一封「匯率更新連續 3 個排程週期沒有執行」的警報，因為建立當下還沒有任何執行紀錄。正式環境幾分鐘內恢復；測試環境的這個警報每小時才評估一次，要 1 至 2 小時。恢復時不會另外寄信，在 CloudWatch 的 Alarms 查看狀態。
+
+### 修改 `bootstrap.yaml`
+
+部署流程不會套用這份模板的改動，要由開發者部署。以下情況需要重新部署：
+
+- 模板有改動。`scripts/` 或 `service.yaml` 需要新的內容時，把模板的輸出值 `Version` 與 `scripts/bootstrap-outputs.sh` 的 `required_version` 一起加 1，部署流程才會擋下還沒更新的環境。
+- repo 改名或移轉。身分的開頭含有名稱，在那之前部署會停在取得 AWS 身分的步驟。
+
+**輸出值、權限與資源只增不減**：30 天內的舊部署仍可能重新執行，它需要舊的內容。要移除時分兩次改：先讓程式與流程不再使用，30 天後才從模板移除。`FunctionBoundary` 是函式權限的上限，縮小它會立刻影響執行中的正式環境。
+
+順序是先測試環境，部署流程在測試環境通過後才輪到正式環境，最後才核准正式部署：
+
+1. 執行第一次設定第 3 步的第一段，定義 `deploy_bootstrap`，再執行 `deploy_bootstrap test`。
+2. 測試環境的部署通過後，執行 `deploy_bootstrap production --no-execute-changeset`，只建立變更集。
+3. 在印出的 `describe-change-set` 指令後面加上下面的選項，確認之後才執行 `deploy_bootstrap production`：
+
+   ```bash
+   --region ap-northeast-1 --output table \
+     --query "Changes[].ResourceChange.[Action,LogicalResourceId,Replacement]"
+   ```
+
+   - `Api` 與 `AlarmTopic` 不可以是 `Remove`，`Replacement` 也不可以是 `True` 或 `Conditional`。
+   - `FunctionBoundary` 有改動時，確認正式環境目前的函式仍有它需要的權限。
+
+### 操作
+
+**同一時間只有一個正式部署在等待核准**：它會擋住較新的部署與回復，所以要部署別的版本時，先拒絕 (Reject) 或取消舊的那一個。沒有處理的核准在 30 天後失敗。
+
+#### 重新執行一個環境的部署
+
+1. 找出那個環境目前的提交：
+
+   ```bash
+   aws cloudformation describe-stacks --region ap-northeast-1 \
+     --stack-name buyledger-backend-production \
+     --query "Stacks[0].Outputs[?OutputKey=='Commit'].OutputValue" --output text
+   ```
+
+2. 在 GitHub 的 Actions → Backend Deploy 打開**這個提交**的那一次。選到較舊而且成功過的部署，會變成回復。
+3. 那一次還在執行或等待核准時不能重新執行，先核准或拒絕，等它結束。
+4. 在 `Deploy Production` (或 `Deploy Test`) 這個 job 選 Re-run job，只重新執行它；正式環境接著要核准。重新執行 `Deploy Test` 之後，正式部署會再次等待核准，不需要時拒絕。
+
+只能重新執行 30 天內的部署。超過時，改以只修改 `service.yaml` 註解的 PR 觸發。environment secrets 在 job 開始時才讀取，所以重新執行會用到更新後的值。
+
+#### 撤換 Anthropic Key
+
+兩個環境使用不同的 Key，以下只處理要換 Key 的那個環境：
+
+1. 在 Anthropic 建立新的 Key，更新那個環境的 `ANTHROPIC_API_KEY`，並確認更新時間是剛才：
+
+   ```bash
+   gh api "repos/<擁有者>/<repo>/environments/backend-production/secrets" \
+     --jq '.secrets[] | [.name, .updated_at] | @tsv'
+   ```
+
+2. 重新執行那個環境的部署。
+3. 確認**那個環境的 job 成功**，而且它自己的摘要同時寫明「供應商已接受」與「兩把 Key 已寫入這個環境」。「供應商已接受」在寫入之前就會出現，另一個環境的摘要也不算數。寫的是還沒有驗證時，先不要停用舊的 Key，之後再重新執行一次。
+4. 24 小時後停用舊的 Key，因為 App 每天更新一次。
+
+#### 撤換 ExchangeRate-API Key
+
+更新兩個環境的 `EXCHANGE_RATE_API_KEY`，再重新執行兩個環境的部署。兩個 job 都成功，而且摘要都寫明「Key 已驗證」之後，才停用舊的 Key。
+
+#### Key 疑似外洩
+
+先停用舊的 Key，再依上面的步驟換新，不必等 24 小時。期間 AI 摘要會失敗，換好之後 App 會自動重新取一次；匯率則沿用已存的資料。
+
+#### 停止發放 Anthropic Key
+
+在 Anthropic 停用正式的 Key，對已經在裝置上的 Key 也有效。刪除 AWS 的 secret 沒有立即的效果，執行中的後端會沿用記憶體內的 Key。
+
+停用期間正式環境不能部署也不能回復，因為部署會先確認供應商接受 Key。先恢復可以發放的條件 (第 5 步的三件事)，再啟用原本的 Key 或換上新的。
+
+#### 停用整個後端
+
+先查出目前的保留並行數並記下來，再把它設為 0：
+
+```bash
+function=buyledger-backend-production-api
+aws lambda get-function-concurrency --region ap-northeast-1 --function-name "$function"
+aws lambda put-function-concurrency --region ap-northeast-1 --function-name "$function" \
+  --reserved-concurrent-executions 0
+```
+
+恢復時，原本有數字的 (正式環境是 20) 以同一個指令設回那個數字；原本沒有輸出的 (測試環境，或正式環境決定先不保留) 要移除這項設定。重新部署不會恢復它：
+
+```bash
+aws lambda delete-function-concurrency --region ap-northeast-1 --function-name "$function"
+```
+
+停用期間不要核准部署：冒煙測試會失敗，也可能把並行數改回來。已經核准時，部署結束後再查一次目前的值。
+
+#### 回復到較舊的版本
+
+1. 比對兩個版本：
+
+   ```bash
+   git diff <舊的提交> <目前的提交> -- shared/backend-contract/ \
+     apps/backend/infra/bootstrap.yaml apps/backend/scripts/bootstrap-outputs.sh
+   ```
+
+   - 會少掉已安裝的 App 用到的路由或欄位時不可以回復，改以新的提交修正。
+   - 舊的版本需要的 bootstrap 輸出值與權限，現在的 `bootstrap.yaml` 都要還有。
+2. 打開那個版本**成功部署過正式環境**的那一次，在 `Deploy Production` 選 Re-run job 並核准。沒有成功過的會被擋下，包含更新 stack 之後才失敗的。
+   - 正式環境目前就停在那個失敗的版本時不算回復：修正原因後可以重新執行同一個 job。
+3. 超過 30 天時不能重新執行，改以還原的 PR 部署。
+
+#### 正式環境部署後
+
+以已安裝的 App 開啟「更多」分頁的「匯率」，確認顯示更新時間。正式環境的實測不帶 token，看不出 App 的請求能不能通過驗證。
 
 ### 常見的失敗
 
 | 訊息 | 處理 |
 | --- | --- |
-| `environment backend-production 沒有核准者` 或 `沒有限制可以部署的分支` | 補上第 1 步的設定後重新執行 |
+| `查不到 environment …`、`沒有核准者`、`允許管理員略過核准`、`沒有以名稱限制可以部署的分支`、`允許了不該部署的分支或標籤` | 補上第 1 步的設定後重新執行 |
 | `這些設定沒有值，或含有空白` | 重新輸入列出的 secret |
-| `第一次建立就失敗時，要先刪除這個 stack` | 到 CloudFormation 主控台看原因，刪除狀態是 `ROLLBACK_COMPLETE` 的 stack 後重新執行 |
+| `Anthropic 不接受 ANTHROPIC_API_KEY` | Key 打錯或已停用，重新輸入後重新執行。刻意停用時不要重新輸入，見「停止發放 Anthropic Key」 |
+| 停在 Assume the deployment role | `AWS_DEPLOY_ROLE_ARN` 不對，或 repo 改過名稱。改名後重新部署兩個環境的 `bootstrap.yaml` |
+| `… 是舊的版本`、`… 沒有 …`，並請你重新部署 `infra/bootstrap.yaml` | 依「修改 `bootstrap.yaml`」重新部署 |
+| `… 環境的警報沒有人收到` | 執行第 4 步 |
+| `目前的提交 … 不在 … 的歷史內` | 正式環境已有這次部署沒有的改動，先以 merge commit 把它合併進來。squash 與 rebase 會產生不同的提交，仍會被擋下 |
+| `第一次建立就失敗時，要先刪除這個 stack` | 到 CloudFormation 主控台看原因，刪除狀態是 `ROLLBACK_COMPLETE` 的服務 stack 後重新執行。主機名稱不會改變 |
+| stack 的狀態是 `UPDATE_ROLLBACK_FAILED` | 在 CloudFormation 主控台排除原因後選擇 Continue update rollback。不要刪除正式環境的 stack |
 | `匯率更新失敗` 且分類是 `key-rejected` | ExchangeRate-API 的 Key 不對，重新輸入後重新執行 |
-| 正式環境指出少了某個提交 | 正式環境已有這次部署沒有的改動，先把它合併進來 |
+| 正式部署的狀態是 cancelled，或 `Canceling since a higher priority waiting request … exists` | 正式環境只保留最後排進來的一個，不一定是最新的提交。取消的那一次有較新的改動時，重新執行它的 `Deploy Production` |
 
 ## 修改模型選單
 

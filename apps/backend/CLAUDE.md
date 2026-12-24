@@ -10,6 +10,18 @@
 - **帳號 ID、含帳號 ID 的 ARN、API 主機名稱、Firebase 專案與 App ID 不進 repo**：這個 repo 是公開的，文件以 `<AccountId>`、`<API 主機>` 表示。
 - **設定缺少或不合理時拒絕啟動**，並指出環境變數的名稱，不補預設值。
 
+## 部署
+
+- **推送 `features/backend-*`、`features/kmp-3.0.0` 或 `main` 的後端改動就會部署**：工作分支會換掉測試環境的版本，後兩個分支另外排入正式環境等待核准。
+- **正式環境只由使用者在 GitHub 核准，`infra/bootstrap.yaml` 只由使用者部署**：agent 不代為核准，也不改 environment 的保護。
+- **換掉就回不來的資源與部署身分的權限放 `infra/bootstrap.yaml`，其餘放 `infra/service.yaml`**：App 內寫死了 API 的主機名稱，警報的訂閱也跟著 topic。
+- **改了 `bootstrap.yaml`，部署流程不會套用**：請使用者重新部署兩個環境。腳本或 `service.yaml` 需要新的內容時，把模板的 `Version` 與 `scripts/bootstrap-outputs.sh` 的 `required_version` 一起加 1。
+- **`bootstrap.yaml` 的輸出值、權限與資源只增不減**：舊的部署在 30 天內仍可能重新執行。移除要分兩次改，等 30 天；縮小 `FunctionBoundary` 會立刻影響執行中的正式環境，視同正式環境的變更。
+- **`features/kmp-3.0.0` 與 `main` 之間一律用 merge commit**：部署以祖先關係確認正式環境不會少掉改動，squash 或 rebase 之後會被擋下。
+- **`service.yaml` 的參數不寫 `Default`，由 `scripts/deploy-stack.sh` 逐一傳入**：沒有傳入的參數會沿用 stack 上一次的值，改預設值不會生效。固定的數值放 `Mappings`。
+- **部署的 log 是公開的，只寫名稱、狀態與錯誤代碼**：Key 只經過環境變數與權限受限的暫存檔，不放指令列參數或模板參數；AWS CLI 的錯誤訊息帶有 ARN，以 `aws_error` 取出代碼。
+- **回復不可越過已安裝的 App 依賴的契約**：會少掉 App 用到的路由或欄位時，以新的提交修正。
+
 ## 契約
 
 - **`/v1` 只增不改**：已安裝的 App 會一直呼叫它。舊版 App 讀不懂的改動要用新的版本前綴，`/v1` 照舊運作。
