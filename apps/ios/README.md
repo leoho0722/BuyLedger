@@ -355,6 +355,15 @@ ASC_ISSUER_ID=xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx \
 - **要做**：Phase 2、Phase 3、Phase 6 的第一個 build，以及之後任何改動匯入、雙寫、寫入方式或寫回的 build。備份要是安裝當天做的。
 - **不用做**：只改畫面，或只改新資料的計算精度的 build，例如 2.6.0。
 
+### 回退用的 build
+
+| 版本 | tag | 上傳日 | TestFlight 到期日 |
+| --- | --- | --- | --- |
+| 2.6.0 (423) | `ios-v2.6.0-b423` | 2026-12-23 | 2027-03-23 |
+| 2.7.0 (424) | `ios-v2.7.0-b424` | 2026-12-24 | 2027-03-24 |
+
+到期前還要用來回退時，依「[發佈 TestFlight](#6-發佈-testflight)」的續期步驟重新上傳，並更新這張表。
+
 TestFlight 安裝的 App 沒有開發簽章 (`get-task-allow`)，Xcode 的 Devices and Simulators 與 `devicectl` 都下載不到它的 container，所以改從 Finder 備份取出。
 
 ### 1. 做一份未加密的備份
