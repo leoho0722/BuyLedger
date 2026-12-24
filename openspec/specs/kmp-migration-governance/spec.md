@@ -19,7 +19,7 @@ A pull request SHALL merge into the feature branch only when merging the current
 
 A phase branch SHALL be deleted after the last change of its phase has merged, and a branch named `<phase branch>-<two-digit change number>` SHALL be deleted after its own pull request has merged.
 
-A precondition that only requires an earlier change to be merged SHALL count as met while the pull request of that change is open, its checks have passed and its archive is part of that pull request. The entry gate of a phase, an installed build, an observation period and a confirmation by the user SHALL still be waited for.
+A precondition that only requires an earlier change to be merged SHALL count as met while the pull request of that change is open, its checks have passed and its archive is part of that pull request. The entry gate of a phase, an installed build, an observation period and a confirmation by the user SHALL still be waited for before the change starts, except for the changes that "Each phase starts only after its entry gate is met" allows to be developed ahead. For those changes these conditions SHALL be waited for before their pull requests merge, and an earlier change whose archive waits for a confirmation on the device SHALL count as met once its pull request is open and its checks have passed.
 
 #### Scenario: A change of a phase is completed
 
@@ -61,19 +61,16 @@ A precondition that only requires an earlier change to be merged SHALL count as 
 - **WHEN** the Android foundation change is ready to start
 - **THEN** it waits, because the entry gate of Phase 5 requires that change to be merged
 
+#### Scenario: A change is developed ahead of its gate
+
+- **GIVEN** the pull request of `07-shadow-dual-write` is open and its checks have passed, and the shadow-phase build has not been used for two weeks
+- **WHEN** `08-primary-store-switch` is ready to start
+- **THEN** it starts on `kmp/phase-3-primary-switch` created from the tip of `kmp/phase-2-shadow`, its implementation, tests and review proceed, and its own pull request does not merge before the gate of Phase 3 holds
+
 #### Scenario: A fix is needed on main during the migration
 
 - **WHEN** a fix is merged into `main` while the migration is in progress
 - **THEN** `main` is merged into `features/kmp-3.0.0`, and an active phase branch merges the feature branch before opening its next pull request
-
-
-<!-- @trace
-source: 04-kmp-domain-parity
-updated: 2026-12-23
-code:
-  - shared/README.md
-  - CLAUDE.md
--->
 
 ---
 ### Requirement: Distributed builds come only from the feature branch
@@ -498,7 +495,11 @@ code:
 ---
 ### Requirement: Each phase starts only after its entry gate is met
 
-A migration phase SHALL NOT start until its entry gate holds, and the change that opens the phase SHALL verify the gate in its first task and record the evidence. The gates are:
+A migration phase SHALL start when the pull request of the change that opens it merges into the feature branch, and that pull request SHALL NOT merge until the entry gate of the phase holds. The change that opens the phase SHALL verify the gate and record the evidence before that merge.
+
+The changes of Phases 3 and 4 MAY be implemented, tested and reviewed on their own branches before the gate of their phase holds. Until it holds, their pull requests SHALL NOT merge into the feature branch, and no build that contains them SHALL be uploaded to TestFlight or installed on a device that holds the user's records. When the use of an installed build finds a problem in an earlier change, the fix SHALL be merged into every branch that was created on top of that change, and the tests that the fix affects SHALL pass again on each of them before its pull request merges. When the fix changes a requirement that the delta spec of a later change also contains, including a parked change, that copy SHALL be updated before the later change merges, because archiving it would restore the earlier text. When the fix produces a new build of the rollback target, a later change SHALL repeat its rollback rehearsal with the tag of that build before it merges.
+
+The changes of every other phase SHALL NOT start their implementation until the gate of their phase holds, and the change that opens such a phase SHALL verify the gate in its first task. The gates are:
 
 - Phase 2 starts after the Phase 1 build has been used without a rollback and the interoperability findings of the Swift Export spike are recorded.
 - Phase 3 starts after the shadow-phase build has been used for at least two weeks, at least one complete purchasing cycle (open a campaign, take orders, reconcile) has been recorded on it, and every verification run reported zero mismatches or every mismatch has a recorded cause and fix.
@@ -510,8 +511,14 @@ A change whose design depends on an interoperability finding SHALL, in its first
 
 #### Scenario: Opening Phase 3 too early
 
-- **WHEN** the primary-store switch change starts and the shadow-phase build has been used for nine days
-- **THEN** the first task records the gate as unmet and the change does not proceed
+- **WHEN** the implementation of the primary-store switch change is reviewed and its checks have passed, and the shadow-phase build has been used for nine days
+- **THEN** the gate is recorded as unmet, the pull request stays open, and no build that contains the change is uploaded
+
+#### Scenario: The shadow phase finds a problem while a later change is in development
+
+- **GIVEN** `08-primary-store-switch` is being developed on a branch created from the branch of `07-shadow-dual-write`
+- **WHEN** the shadow-phase build records a mismatch whose cause is a defect in `07-shadow-dual-write`
+- **THEN** the fix ships in a new shadow-phase build, it is merged into the branch of `08-primary-store-switch`, and the tests it affects pass on that branch before its pull request merges
 
 #### Scenario: Starting Android before the iOS release change
 
@@ -522,116 +529,6 @@ A change whose design depends on an interoperability finding SHALL, in its first
 
 - **WHEN** the Swift Export spike recorded that Swift cannot implement a Kotlin `suspend` member, and a later change's design assumes it can
 - **THEN** that change's first task records the disagreement and the change is updated through an ingest before any implementation task starts
-
-
-<!-- @trace
-source: 01-kmp-migration-baseline
-updated: 2026-12-23
-code:
-  - CLAUDE.md
-  - README.md
-  - apps/ios/BuyLedger/Core/Domain/CampaignSummary.swift
-  - apps/ios/BuyLedger/Core/Domain/CustomerTier.swift
-  - apps/ios/BuyLedger/Core/Domain/FeeRounding.swift
-  - apps/ios/BuyLedger/Core/Domain/FxRateSnapshot.swift
-  - apps/ios/BuyLedger/Core/Domain/LedgerOrder.swift
-  - apps/ios/BuyLedger/Core/Domain/LedgerReadOrder.swift
-  - apps/ios/BuyLedger/Core/Domain/LookupNameOrdering.swift
-  - apps/ios/BuyLedger/Core/Domain/OrderFeeEntry.swift
-  - apps/ios/BuyLedger/Core/Domain/OrderSummary.swift
-  - apps/ios/BuyLedger/Core/Extensions/Decimal+Extensions.swift
-  - apps/ios/BuyLedger/Core/Networking/ExchangeRate/ExchangeRateLatestResponse.swift
-  - apps/ios/BuyLedger/Features/Campaigns/Data/CampaignService.swift
-  - apps/ios/BuyLedger/Features/Campaigns/Presentation/CampaignWrites/CampaignWritesFeature.swift
-  - apps/ios/BuyLedger/Features/Customers/Presentation/Root/CustomerRow.swift
-  - apps/ios/BuyLedger/Features/Dashboard/Domain/DashboardStats.swift
-  - apps/ios/BuyLedger/Features/Dashboard/Presentation/Formatting/GoalProgressFormatStyle.swift
-  - apps/ios/BuyLedger/Features/Dashboard/Presentation/Root/Views/DashboardHeroCard.swift
-  - apps/ios/BuyLedger/Features/FX/Presentation/Root/FxFeature.swift
-  - apps/ios/BuyLedger/Features/Insights/Domain/CampaignProfitRank.swift
-  - apps/ios/BuyLedger/Features/Insights/Domain/InsightsStats.swift
-  - apps/ios/BuyLedger/Features/Lookups/Presentation/FeeItemEditForm/FeeItemEditFormFeature.swift
-  - apps/ios/BuyLedger/Features/Lookups/Presentation/OrderSourceEditForm/AcceptedPaymentMethodDraft.swift
-  - apps/ios/BuyLedger/Features/Lookups/Presentation/OrderSourceEditForm/OrderSourceEditFormFeature.swift
-  - apps/ios/BuyLedger/Features/Orders/Data/OrderService.swift
-  - apps/ios/BuyLedger/Features/Orders/Presentation/OrderList/Queries/OrderDateSection.swift
-  - apps/ios/BuyLedger/Features/Quote/Presentation/QuoteRate/QuoteRateFeature.swift
-  - apps/ios/BuyLedger/Features/Quote/Presentation/Root/QuoteFeature.swift
-  - apps/ios/BuyLedgerTests/Core/Currency/ExchangeRateServiceTests.swift
-  - apps/ios/BuyLedgerTests/Core/Domain/CampaignSummaryTests.swift
-  - apps/ios/BuyLedgerTests/Core/Domain/FxRateSnapshotTests.swift
-  - apps/ios/BuyLedgerTests/Core/Domain/LedgerOrderMergeTests.swift
-  - apps/ios/BuyLedgerTests/Core/Domain/OrderCalculationTests.swift
-  - apps/ios/BuyLedgerTests/Core/Domain/OrderFeeEntryAmountTests.swift
-  - apps/ios/BuyLedgerTests/Core/Persistence/SchemaMigrationTests.swift
-  - apps/ios/BuyLedgerTests/Features/Campaigns/CampaignServiceTests.swift
-  - apps/ios/BuyLedgerTests/Features/Campaigns/CampaignWritesFeatureSaveTests.swift
-  - apps/ios/BuyLedgerTests/Features/Customers/CustomerRowTests.swift
-  - apps/ios/BuyLedgerTests/Features/Customers/CustomersFeatureTests.swift
-  - apps/ios/BuyLedgerTests/Features/Dashboard/DashboardStatsComparisonTests.swift
-  - apps/ios/BuyLedgerTests/Features/Dashboard/DashboardStatsProgressTests.swift
-  - apps/ios/BuyLedgerTests/Features/Dashboard/GoalProgressFormatStyleTests.swift
-  - apps/ios/BuyLedgerTests/Features/FX/FxFeatureTests.swift
-  - apps/ios/BuyLedgerTests/Features/Insights/InsightsStatsBreakdownTests.swift
-  - apps/ios/BuyLedgerTests/Features/Insights/InsightsStatsTests.swift
-  - apps/ios/BuyLedgerTests/Features/Lookups/FeeItemEditFormFeatureTests.swift
-  - apps/ios/BuyLedgerTests/Features/Lookups/OrderSourceEditFormFeatureTests.swift
-  - apps/ios/BuyLedgerTests/Features/Lookups/OrderSourceManagementFeatureTests.swift
-  - apps/ios/BuyLedgerTests/Features/Orders/OrderDateSectionTests.swift
-  - apps/ios/BuyLedgerTests/Features/Orders/OrderServiceReadsTests.swift
-  - apps/ios/BuyLedgerTests/Features/Quote/QuoteFeaturePricingTests.swift
-  - apps/ios/BuyLedgerTests/Guards/LegacyStoreAuditScriptTests.swift
-  - apps/ios/BuyLedgerTests/Parity/CanonicalDecimal.swift
-  - apps/ios/BuyLedgerTests/Parity/CanonicalDecimalError.swift
-  - apps/ios/BuyLedgerTests/Parity/CanonicalDecimalTests.swift
-  - apps/ios/BuyLedgerTests/Parity/EpochMilliseconds.swift
-  - apps/ios/BuyLedgerTests/Parity/EpochMillisecondsTests.swift
-  - apps/ios/BuyLedgerTests/Parity/ExplicitNull.swift
-  - apps/ios/BuyLedgerTests/Parity/ParityCampaign.swift
-  - apps/ios/BuyLedgerTests/Parity/ParityCase.swift
-  - apps/ios/BuyLedgerTests/Parity/ParityDatedInput.swift
-  - apps/ios/BuyLedgerTests/Parity/ParityDatedInputProtocol.swift
-  - apps/ios/BuyLedgerTests/Parity/ParityFeeEntry.swift
-  - apps/ios/BuyLedgerTests/Parity/ParityFixture.swift
-  - apps/ios/BuyLedgerTests/Parity/ParityFixtureError.swift
-  - apps/ios/BuyLedgerTests/Parity/ParityFixtureLibrary.swift
-  - apps/ios/BuyLedgerTests/Parity/ParityFixtureLibraryTests.swift
-  - apps/ios/BuyLedgerTests/Parity/ParityFixtureTests.swift
-  - apps/ios/BuyLedgerTests/Parity/ParityInputRules.swift
-  - apps/ios/BuyLedgerTests/Parity/ParityInputRulesTests.swift
-  - apps/ios/BuyLedgerTests/Parity/ParityJSON.swift
-  - apps/ios/BuyLedgerTests/Parity/ParityJSONTests.swift
-  - apps/ios/BuyLedgerTests/Parity/ParityOrder.swift
-  - apps/ios/BuyLedgerTests/Parity/ParityOrderTests.swift
-  - apps/ios/BuyLedgerTests/Parity/ParitySubject.swift
-  - apps/ios/BuyLedgerTests/Parity/ParitySubjectProtocol.swift
-  - apps/ios/BuyLedgerTests/Parity/Subjects/CampaignAutoCloseParity.swift
-  - apps/ios/BuyLedgerTests/Parity/Subjects/CampaignSummaryParity.swift
-  - apps/ios/BuyLedgerTests/Parity/Subjects/CustomerRowsParity.swift
-  - apps/ios/BuyLedgerTests/Parity/Subjects/DashboardStatsParity.swift
-  - apps/ios/BuyLedgerTests/Parity/Subjects/DecimalArithmeticParity.swift
-  - apps/ios/BuyLedgerTests/Parity/Subjects/FeeEntryResolutionParity.swift
-  - apps/ios/BuyLedgerTests/Parity/Subjects/InsightsStatsParity.swift
-  - apps/ios/BuyLedgerTests/Parity/Subjects/OrderSummaryParity.swift
-  - apps/ios/BuyLedgerTests/Parity/Subjects/QuotePricingParity.swift
-  - apps/ios/BuyLedgerTests/Parity/Subjects/RevenueAttributionParity.swift
-  - apps/ios/BuyLedgerUITests/Tests/More/FeeItemEditUITests.swift
-  - apps/ios/CLAUDE.md
-  - apps/ios/README.md
-  - apps/ios/scripts/legacy-store-audit.sh
-  - apps/ios/scripts/upload-testflight.sh
-  - shared/fixtures/parity/README.md
-  - shared/fixtures/parity/campaign-auto-close.json
-  - shared/fixtures/parity/campaign-summary.json
-  - shared/fixtures/parity/customer-rows.json
-  - shared/fixtures/parity/dashboard-stats.json
-  - shared/fixtures/parity/decimal-arithmetic.json
-  - shared/fixtures/parity/fee-entry-resolution.json
-  - shared/fixtures/parity/insights-stats.json
-  - shared/fixtures/parity/order-summary.json
-  - shared/fixtures/parity/quote-pricing.json
-  - shared/fixtures/parity/revenue-attribution.json
--->
 
 ---
 ### Requirement: Every migration change states the data-safety condition of its phase
@@ -1286,6 +1183,7 @@ A pull request into `features/kmp-3.0.0` that the agent carrying out the migrati
 - The commit to merge is the reviewed commit, or adds to it nothing but fixes for the findings of that review, the task list and `decisions.md` of the change, the output of `spectra archive`, the marketing version and build number, and a merge of the feature branch or of the branch of the pull request that merges first. A fix that changes code, a spec or a rule is checked once more by a reviewer who did not write it, limited to the difference that the fix makes. That check ends the review when it finds nothing that must be fixed, and suggestions that remain move to a later change; when a second check of the same pull request still finds something that must be fixed, the user decides how to continue. Any other change, including how a conflict in that merge was resolved, is reviewed before the pull request merges.
 - Every check of the commit to merge has completed successfully; only a job that the workflow skips by its own condition may be skipped. A commit for which no check has been reported does not meet this condition.
 - Every pull request that its description names as the one to merge first has merged, and merging the current tip of the feature branch into the commit to merge leaves its file tree unchanged, as "Migration work flows through one feature branch and per-phase branches" requires.
+- The entry gate of the phase to which the change belongs holds, and so does every installation, observation period and user confirmation that "Migration work flows through one feature branch and per-phase branches" requires before the merge; the evidence is recorded.
 - The feature branch accepts merges. It does not while the release steps of a change have frozen it.
 
 It SHALL be merged with a merge commit and only at the commit for which these conditions were checked. The pull request of a change whose behavior a later change of the same phase completes SHALL stay open until the pull request of that later change meets every condition except that the earlier one has merged. Both SHALL then merge in order, so that a fix can still ship from the feature branch in the meantime. Any other pull request SHALL NOT be merged without the user.
@@ -1340,154 +1238,3 @@ Every decision made on the user's behalf during a change SHALL be recorded in `d
 - **GIVEN** the fixes of a review were rechecked twice, and the second recheck found another problem that must be fixed
 - **WHEN** the pull request meets every other condition
 - **THEN** it is not merged and no third round starts until the user decides how to continue
-
-<!-- @trace
-source: 05-shared-ledger-database
-updated: 2026-12-23
-code:
-  - .github/workflows/ci.yml
-  - CLAUDE.md
-  - README.md
-  - apps/ios/BuyLedger.xcodeproj/project.xcproj
-  - apps/ios/BuyLedgerTests/Guards/DatasetSerializationKeysTests.swift
-  - apps/ios/BuyLedgerTests/Parity/Dataset/DatasetEntity.swift
-  - apps/ios/BuyLedgerTests/Parity/Dataset/DatasetLine.swift
-  - apps/ios/BuyLedgerTests/Parity/Dataset/DatasetValue.swift
-  - apps/ios/BuyLedgerTests/Parity/Dataset/LedgerDatasetChecksum.swift
-  - apps/ios/BuyLedgerTests/Parity/Dataset/LedgerDatasetChecksumTests.swift
-  - apps/ios/BuyLedgerTests/Parity/Dataset/LedgerDatasetReport.swift
-  - apps/ios/BuyLedgerTests/Parity/Dataset/ParityDataset.swift
-  - apps/ios/BuyLedgerTests/Parity/ParityFixtureLibrary.swift
-  - apps/ios/BuyLedgerTests/Parity/ParityFixtureLibraryTests.swift
-  - apps/ios/BuyLedgerTests/Parity/ParityFixtureTests.swift
-  - apps/ios/BuyLedgerTests/Parity/ParityInputRules.swift
-  - apps/ios/BuyLedgerTests/Parity/ParityInputRulesTests.swift
-  - apps/ios/BuyLedgerTests/Parity/ParitySubjectProtocol.swift
-  - apps/ios/BuyLedgerTests/Parity/RepositoryScenarios/RepositoryScenario.swift
-  - apps/ios/BuyLedgerTests/Parity/RepositoryScenarios/RepositoryScenarioOutcome.swift
-  - apps/ios/BuyLedgerTests/Parity/RepositoryScenarios/RepositoryScenarioRunner.swift
-  - apps/ios/BuyLedgerTests/Parity/RepositoryScenarios/RepositoryScenariosParity+Campaigns.swift
-  - apps/ios/BuyLedgerTests/Parity/RepositoryScenarios/RepositoryScenariosParity+FeeItems.swift
-  - apps/ios/BuyLedgerTests/Parity/RepositoryScenarios/RepositoryScenariosParity+Names.swift
-  - apps/ios/BuyLedgerTests/Parity/RepositoryScenarios/RepositoryScenariosParity+OrderSources.swift
-  - apps/ios/BuyLedgerTests/Parity/RepositoryScenarios/RepositoryScenariosParity+Orders.swift
-  - apps/ios/BuyLedgerTests/Parity/RepositoryScenarios/RepositoryScenariosParity+PaymentMethods.swift
-  - apps/ios/BuyLedgerTests/Parity/Subjects/DatasetChecksumParity.swift
-  - apps/ios/BuyLedgerTests/Parity/Subjects/RepositoryScenariosParity.swift
-  - apps/ios/README.md
-  - shared/CLAUDE.md
-  - shared/README.md
-  - shared/bridge/build.gradle.kts
-  - shared/bridge/src/commonMain/kotlin/com/leoho/buyledger/shared/bridge/CoreModule.kt
-  - shared/build-logic/build.gradle.kts
-  - shared/build-logic/src/main/kotlin/buyledger.parity-fixtures.gradle.kts
-  - shared/build-logic/src/main/kotlin/com/leoho/buyledger/buildlogic/CheckModuleLayers.kt
-  - shared/build-logic/src/main/kotlin/com/leoho/buyledger/buildlogic/CheckSchemaSnapshots.kt
-  - shared/build-logic/src/main/kotlin/com/leoho/buyledger/buildlogic/LibraryOwners.kt
-  - shared/build-logic/src/main/kotlin/com/leoho/buyledger/buildlogic/ParityFixtureSource.kt
-  - shared/build-logic/src/main/kotlin/com/leoho/buyledger/buildlogic/ParityFixtureTasks.kt
-  - shared/build-logic/src/main/kotlin/com/leoho/buyledger/buildlogic/ParityFixtures.kt
-  - shared/build-logic/src/main/kotlin/com/leoho/buyledger/buildlogic/SchemaSnapshots.kt
-  - shared/build.gradle.kts
-  - shared/core-model/src/commonMain/kotlin/com/leoho/buyledger/shared/coremodel/CampaignReminderLink.kt
-  - shared/core-model/src/commonMain/kotlin/com/leoho/buyledger/shared/coremodel/LookupCatalog.kt
-  - shared/data/build.gradle.kts
-  - shared/data/src/androidHostTest/kotlin/com/leoho/buyledger/shared/data/TestDriverFactories.android.kt
-  - shared/data/src/androidMain/kotlin/com/leoho/buyledger/shared/data/AndroidDriverFactory.kt
-  - shared/data/src/androidMain/kotlin/com/leoho/buyledger/shared/data/Sha256.android.kt
-  - shared/data/src/androidMain/kotlin/com/leoho/buyledger/shared/data/photo/PlatformFiles.android.kt
-  - shared/data/src/commonMain/kotlin/com/leoho/buyledger/shared/data/CampaignRepository.kt
-  - shared/data/src/commonMain/kotlin/com/leoho/buyledger/shared/data/CurrencyMetadataRepository.kt
-  - shared/data/src/commonMain/kotlin/com/leoho/buyledger/shared/data/DatabaseHandle.kt
-  - shared/data/src/commonMain/kotlin/com/leoho/buyledger/shared/data/DatabaseHandleResults.kt
-  - shared/data/src/commonMain/kotlin/com/leoho/buyledger/shared/data/DriverFactory.kt
-  - shared/data/src/commonMain/kotlin/com/leoho/buyledger/shared/data/LedgerLifecycleApi.kt
-  - shared/data/src/commonMain/kotlin/com/leoho/buyledger/shared/data/LedgerStorageLocation.kt
-  - shared/data/src/commonMain/kotlin/com/leoho/buyledger/shared/data/LookupRepository.kt
-  - shared/data/src/commonMain/kotlin/com/leoho/buyledger/shared/data/LookupRepositoryResults.kt
-  - shared/data/src/commonMain/kotlin/com/leoho/buyledger/shared/data/MigrationState.kt
-  - shared/data/src/commonMain/kotlin/com/leoho/buyledger/shared/data/MigrationStateRepository.kt
-  - shared/data/src/commonMain/kotlin/com/leoho/buyledger/shared/data/OrderRepository.kt
-  - shared/data/src/commonMain/kotlin/com/leoho/buyledger/shared/data/PersistenceResult.kt
-  - shared/data/src/commonMain/kotlin/com/leoho/buyledger/shared/data/Sha256.kt
-  - shared/data/src/commonMain/kotlin/com/leoho/buyledger/shared/data/checksum/DatasetChecksum.kt
-  - shared/data/src/commonMain/kotlin/com/leoho/buyledger/shared/data/checksum/DatasetReport.kt
-  - shared/data/src/commonMain/kotlin/com/leoho/buyledger/shared/data/checksum/DatasetSerialization.kt
-  - shared/data/src/commonMain/kotlin/com/leoho/buyledger/shared/data/checksum/LedgerDataset.kt
-  - shared/data/src/commonMain/kotlin/com/leoho/buyledger/shared/data/photo/PhotoFiles.kt
-  - shared/data/src/commonMain/kotlin/com/leoho/buyledger/shared/data/photo/PhotoInput.kt
-  - shared/data/src/commonMain/kotlin/com/leoho/buyledger/shared/data/photo/PhotoStore.kt
-  - shared/data/src/commonMain/kotlin/com/leoho/buyledger/shared/data/photo/PlatformFiles.kt
-  - shared/data/src/commonMain/kotlin/com/leoho/buyledger/shared/data/records/CampaignRecords.kt
-  - shared/data/src/commonMain/kotlin/com/leoho/buyledger/shared/data/records/LookupCatalogReader.kt
-  - shared/data/src/commonMain/kotlin/com/leoho/buyledger/shared/data/records/LookupEditor.kt
-  - shared/data/src/commonMain/kotlin/com/leoho/buyledger/shared/data/records/LookupRecords.kt
-  - shared/data/src/commonMain/kotlin/com/leoho/buyledger/shared/data/records/OrderRecords.kt
-  - shared/data/src/commonMain/kotlin/com/leoho/buyledger/shared/data/records/RecordValues.kt
-  - shared/data/src/commonMain/sqldelight/com/leoho/buyledger/shared/data/schema/Campaign.sq
-  - shared/data/src/commonMain/sqldelight/com/leoho/buyledger/shared/data/schema/LedgerOrder.sq
-  - shared/data/src/commonMain/sqldelight/com/leoho/buyledger/shared/data/schema/Lookup.sq
-  - shared/data/src/commonMain/sqldelight/com/leoho/buyledger/shared/data/schema/MigrationState.sq
-  - shared/data/src/commonMain/sqldelight/databases/1.db
-  - shared/data/src/commonTest/kotlin/com/leoho/buyledger/shared/data/MemoryLedger.kt
-  - shared/data/src/commonTest/kotlin/com/leoho/buyledger/shared/data/TemporaryLedger.kt
-  - shared/data/src/commonTest/kotlin/com/leoho/buyledger/shared/data/TestDriverFactories.kt
-  - shared/data/src/commonTest/kotlin/com/leoho/buyledger/shared/data/TestLedgerOrders.kt
-  - shared/data/src/commonTest/kotlin/com/leoho/buyledger/shared/data/TestLedgerRecords.kt
-  - shared/data/src/commonTest/kotlin/com/leoho/buyledger/shared/data/TestQueries.kt
-  - shared/data/src/commonTest/kotlin/com/leoho/buyledger/shared/parity/DatasetChecksumParity.kt
-  - shared/data/src/commonTest/kotlin/com/leoho/buyledger/shared/parity/ParityDataset.kt
-  - shared/data/src/commonTest/kotlin/com/leoho/buyledger/shared/parity/RepositoryOperation.kt
-  - shared/data/src/commonTest/kotlin/com/leoho/buyledger/shared/parity/RepositoryResult.kt
-  - shared/data/src/commonTest/kotlin/com/leoho/buyledger/shared/parity/RepositoryScenariosParity.kt
-  - shared/data/src/iosMain/kotlin/com/leoho/buyledger/shared/data/NativeDriverFactory.kt
-  - shared/data/src/iosMain/kotlin/com/leoho/buyledger/shared/data/NulRejectingDriver.kt
-  - shared/data/src/iosMain/kotlin/com/leoho/buyledger/shared/data/Sha256.ios.kt
-  - shared/data/src/iosMain/kotlin/com/leoho/buyledger/shared/data/photo/PlatformFiles.ios.kt
-  - shared/data/src/iosTest/kotlin/com/leoho/buyledger/shared/data/TestDriverFactories.ios.kt
-  - shared/domain/src/commonMain/kotlin/com/leoho/buyledger/shared/domain/FeeItemRules.kt
-  - shared/domain/src/commonMain/kotlin/com/leoho/buyledger/shared/domain/LookupCatalogQueries.kt
-  - shared/domain/src/commonMain/kotlin/com/leoho/buyledger/shared/domain/LookupItemAddition.kt
-  - shared/domain/src/commonMain/kotlin/com/leoho/buyledger/shared/domain/LookupItemRename.kt
-  - shared/domain/src/commonMain/kotlin/com/leoho/buyledger/shared/domain/LookupKind.kt
-  - shared/domain/src/commonMain/kotlin/com/leoho/buyledger/shared/domain/LookupManagedKind.kt
-  - shared/domain/src/commonMain/kotlin/com/leoho/buyledger/shared/domain/OrderSourceConfigurationRules.kt
-  - shared/domain/src/commonMain/kotlin/com/leoho/buyledger/shared/domain/OrderSourceEditing.kt
-  - shared/domain/src/commonMain/kotlin/com/leoho/buyledger/shared/domain/OrderStatusRules.kt
-  - shared/domain/src/commonTest/kotlin/com/leoho/buyledger/shared/domain/TestLookups.kt
-  - shared/fixtures/dataset/README.md
-  - shared/fixtures/dataset/dataset-checksum.json
-  - shared/fixtures/parity/README.md
-  - shared/fixtures/parity/repository-scenarios.json
-  - shared/gradle/libs.versions.toml
-  - shared/parity-support/src/commonTest/kotlin/com/leoho/buyledger/shared/parity/ParitySubject.kt
-  - shared/settings.gradle.kts
-tests:
-  - shared/bridge/src/commonTest/kotlin/com/leoho/buyledger/shared/bridge/CoreModuleTest.kt
-  - shared/build-logic/src/test/kotlin/com/leoho/buyledger/buildlogic/LibraryOwnersTest.kt
-  - shared/build-logic/src/test/kotlin/com/leoho/buyledger/buildlogic/ParityFixtureSourceTest.kt
-  - shared/build-logic/src/test/kotlin/com/leoho/buyledger/buildlogic/ParityFixturesTest.kt
-  - shared/build-logic/src/test/kotlin/com/leoho/buyledger/buildlogic/SchemaSnapshotsTest.kt
-  - shared/core-model/src/commonTest/kotlin/com/leoho/buyledger/shared/parity/SuspendingParitySubjectTest.kt
-  - shared/data/src/commonTest/kotlin/com/leoho/buyledger/shared/data/CampaignRepositoryTest.kt
-  - shared/data/src/commonTest/kotlin/com/leoho/buyledger/shared/data/CurrencyMetadataRepositoryTest.kt
-  - shared/data/src/commonTest/kotlin/com/leoho/buyledger/shared/data/DatabaseHandleTest.kt
-  - shared/data/src/commonTest/kotlin/com/leoho/buyledger/shared/data/LookupRepositoryTest.kt
-  - shared/data/src/commonTest/kotlin/com/leoho/buyledger/shared/data/MigrationStateRepositoryTest.kt
-  - shared/data/src/commonTest/kotlin/com/leoho/buyledger/shared/data/OrderRepositoryTest.kt
-  - shared/data/src/commonTest/kotlin/com/leoho/buyledger/shared/data/Sha256Test.kt
-  - shared/data/src/commonTest/kotlin/com/leoho/buyledger/shared/data/checksum/DatasetChecksumTest.kt
-  - shared/data/src/commonTest/kotlin/com/leoho/buyledger/shared/data/checksum/DatasetSerializationKeysTest.kt
-  - shared/data/src/commonTest/kotlin/com/leoho/buyledger/shared/data/photo/PhotoStorageTest.kt
-  - shared/data/src/commonTest/kotlin/com/leoho/buyledger/shared/data/records/CampaignRecordsTest.kt
-  - shared/data/src/commonTest/kotlin/com/leoho/buyledger/shared/data/records/LookupRecordsTest.kt
-  - shared/data/src/commonTest/kotlin/com/leoho/buyledger/shared/data/records/OrderRecordsTest.kt
-  - shared/data/src/iosTest/kotlin/com/leoho/buyledger/shared/data/NativeDriverFactoryTest.kt
-  - shared/domain/src/commonTest/kotlin/com/leoho/buyledger/shared/domain/FeeItemRulesTest.kt
-  - shared/domain/src/commonTest/kotlin/com/leoho/buyledger/shared/domain/LookupCatalogTest.kt
-  - shared/domain/src/commonTest/kotlin/com/leoho/buyledger/shared/domain/LookupItemRenameTest.kt
-  - shared/domain/src/commonTest/kotlin/com/leoho/buyledger/shared/domain/LookupKindTest.kt
-  - shared/domain/src/commonTest/kotlin/com/leoho/buyledger/shared/domain/OrderSourceConfigurationRulesTest.kt
-  - shared/domain/src/commonTest/kotlin/com/leoho/buyledger/shared/domain/OrderSourceEditingTest.kt
-  - shared/domain/src/commonTest/kotlin/com/leoho/buyledger/shared/domain/OrderStatusRulesTest.kt
--->
