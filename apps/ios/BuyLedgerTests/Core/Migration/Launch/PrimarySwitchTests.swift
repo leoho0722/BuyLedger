@@ -124,6 +124,56 @@ struct PrimarySwitchTests {
         try device.remove()
     }
 
+    // spectra-scenario: primary-store-switch / A damaged shared database before the switch
+    /// 驗證切換之前發現共用資料庫毀損時，移開再重新匯入並切換，不需要使用者選擇
+    ///
+    /// - Throws: 建立裝置、讀寫任何一個資料庫或刪除目錄失敗時丟出錯誤
+    @Test
+    func perform_切換前共用資料庫毀損_移開後重新匯入並切換() async throws {
+        // Given
+        let device = try makeDevice()
+        try await device.launchAfterImport().terminate()
+        try SharedStoreDamage.freePageCountChanged.apply(to: device)
+        let checksum = try await device.legacyChecksum()
+
+        // When
+        let launch = await device.launchSharedBuild()
+
+        // Then
+        #expect(launch.gates == [.checking, .preparing, .ready])
+        #expect(launch.preparedMode == .sharedPrimary)
+        #expect(device.switchSummaries.map(\.outcomeCode) == ["switched"])
+        #expect(try device.movedAsideDirectoryNames().count == 1)
+        #expect(try await launch.sharedChecksum() == checksum)
+        #expect(try await device.legacyChecksum() == checksum)
+        try await launch.terminate()
+        try device.remove()
+    }
+
+    /// 驗證切換之前發現毀損而保留的份數到了上限時，不切換也不移開，照常以 SwiftData 顯示主內容
+    ///
+    /// - Throws: 建立裝置、讀寫任何一個資料庫或刪除目錄失敗時丟出錯誤
+    @Test
+    func perform_切換前毀損而保留的份數到了上限_維持以SwiftData為主() async throws {
+        // Given
+        let device = try makeDevice()
+        try await device.launchAfterImport().terminate()
+        try SharedStoreDamage.freePageCountChanged.apply(to: device)
+        let retiredNames = try device.makeMovedAsideDirectories(count: 3)
+
+        // When
+        let launch = await device.launchSharedBuild()
+
+        // Then
+        #expect(launch.status.gate == .ready)
+        #expect(launch.operations.coordinator.primaryStore == .swiftData)
+        #expect(device.state?.primaryStore == .swiftData)
+        #expect(device.switchSummaries.isEmpty)
+        #expect(try device.movedAsideDirectoryNames() == retiredNames)
+        try await launch.terminate()
+        try device.remove()
+    }
+
     // spectra-scenario: primary-store-switch / Upgrading again after a rollback
     /// 驗證換回以 SwiftData 為主的版本並新增訂單後，再次升級會重新切換，訂單仍讀得到
     ///

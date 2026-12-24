@@ -71,6 +71,13 @@ extension SharedLedgerStatus {
 
         /// 上一次沒有完成的原因；執行到一半就終止、還沒開始或讀不懂時為 `nil`
         var failure: LandingFailure?
+
+        // MARK: - Computed Properties
+
+        /// 開始過卻沒有完成，SwiftData 可能已經改寫了一部分
+        var isUnfinished: Bool {
+            self != Self()
+        }
     }
 
     /// 一次把共用資料庫的資料寫回 SwiftData 的結果
@@ -157,13 +164,5 @@ extension SharedLedgerStatus {
     /// 匯入已經完成，也沒有等待重建
     var isImported: Bool {
         importCompletedAt != nil && !isRebuildPending
-    }
-}
-
-extension SharedLedgerStatus.Landing {
-
-    /// 開始過卻沒有完成，SwiftData 可能已經改寫了一部分
-    var isUnfinished: Bool {
-        self != Self()
     }
 }

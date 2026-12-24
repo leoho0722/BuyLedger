@@ -63,7 +63,7 @@ extension SharedLedgerAccess {
         }
     }
 
-    /// 沒有狀態檔時用來推斷主要來源的紀錄
+    /// 沒有狀態檔，或之前推斷時讀不到時，用來推斷主要來源的紀錄
     var markers: SharedDatabaseMarkers {
         switch self {
         case .missing:

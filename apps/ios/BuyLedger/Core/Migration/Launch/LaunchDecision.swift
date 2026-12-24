@@ -169,6 +169,19 @@ private extension LaunchDecision {
         else {
             return .enter(.swiftData)
         }
+        guard case .readable = facts.ledgerAccess else {
+            return .perform(.switchPrimary)
+        }
+
+        // 切換之後才發現毀損就只能由使用者選擇，切換之前還可以移開再重新匯入
+        guard let isLedgerIntact = facts.isLedgerIntact else {
+            return .perform(.checkLedger)
+        }
+        guard isLedgerIntact else {
+            return facts.canMoveAsideAutomatically && !facts.attemptedSteps.contains(.moveAside)
+                ? .perform(.moveAside)
+                : .enter(.swiftData)
+        }
         return .perform(.switchPrimary)
     }
 
@@ -213,6 +226,11 @@ private extension LaunchDecision {
         _ state: MigrationState,
         _ facts: LaunchFacts
     ) -> Self {
+        guard !state.isPrimaryUnconfirmed else {
+            return facts.attemptedSteps.contains(.establishState)
+                ? .block(.stateFileUnavailable)
+                : .perform(.establishState)
+        }
         guard let isLedgerIntact = facts.isLedgerIntact else {
             return .perform(.checkLedger)
         }

@@ -57,6 +57,20 @@ extension ReverseAlignment {
 
         /// 刪除的筆數
         var removedCount = 0
+
+        // MARK: - Internal Method
+
+        /// 加上另一次改動的筆數
+        ///
+        /// - Parameter other: 另一次改動的筆數
+        /// - Returns: 兩次合計的筆數
+        func adding(_ other: Self) -> Self {
+            Self(
+                insertedCount: insertedCount + other.insertedCount,
+                updatedCount: updatedCount + other.updatedCount,
+                removedCount: removedCount + other.removedCount
+            )
+        }
     }
 
     /// 不能以共用資料庫為準的原因
@@ -71,21 +85,6 @@ extension ReverseAlignment {
 }
 
 // MARK: - Internal Method
-
-extension ReverseAlignment.Counts {
-
-    /// 加上另一次改動的筆數
-    ///
-    /// - Parameter other: 另一次改動的筆數
-    /// - Returns: 兩次合計的筆數
-    func adding(_ other: Self) -> Self {
-        Self(
-            insertedCount: insertedCount + other.insertedCount,
-            updatedCount: updatedCount + other.updatedCount,
-            removedCount: removedCount + other.removedCount
-        )
-    }
-}
 
 extension ReverseAlignment {
 

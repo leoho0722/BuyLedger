@@ -82,10 +82,8 @@ struct MigrationOwnershipScanTests {
         let sources = try SwiftSourceFiles.strippedSources(under: root)
 
         // When
-        let readers = sources.filter { $0.value.contains(/\bPrimaryLedgerStore\s*\./) }.keys.sorted()
-        let writers = sources
-            .filter { $0.value.contains(/\bcoordinator\s*\.use\b/) }
-            .keys.sorted()
+        let readers = sources.filter { readsPrimaryStore($0.value) }.keys.sorted()
+        let writers = sources.filter { changesPrimaryStore($0.value) }.keys.sorted()
 
         // Then
         #expect(readers == ["App/AppLaunchConfigurator.swift"])
@@ -127,10 +125,33 @@ struct MigrationOwnershipScanTests {
         let sources = try SwiftSourceFiles.strippedSources(under: root)
 
         // When
-        let paths = sources.filter { $0.value.contains(/\bdatabase\s*\.write\b/) }.keys.sorted()
+        let paths = sources.filter { writesDatabase($0.value) }.keys.sorted()
 
         // Then
         #expect(paths == ["Alignment/ReverseAlignment.swift"])
+    }
+
+    /// 驗證前面接著其他物件的寫法也找得到，名稱相近的不算
+    @Test
+    func rules_合成原始碼_不受前綴影響() {
+        // Given
+        let reads = ["PrimaryLedgerStore.current", "BuyLedger.PrimaryLedgerStore\n    .current"]
+        let changes = ["coordinator.use(store)", "await preparer.coordinator.use (store)"]
+        let writes = ["database.write { }", "try await preparer.database\n    .write { }"]
+
+        // When
+        let unrelatedMatches = [
+            readsPrimaryStore("MigrationPrimaryLedgerStore.current"),
+            changesPrimaryStore("coordinator.useCache(store)"),
+            writesDatabase("sharedDatabase.write { }"),
+            writesDatabase("database.writeCount"),
+        ]
+
+        // Then
+        #expect(reads.map(readsPrimaryStore) == [true, true])
+        #expect(changes.map(changesPrimaryStore) == [true, true])
+        #expect(writes.map(writesDatabase) == [true, true])
+        #expect(unrelatedMatches == [false, false, false, false])
     }
 
     /// 驗證同一個檔案呼叫兩次會列出兩次，名稱相近、宣告與只提到型別的寫法不算
@@ -176,6 +197,30 @@ extension MigrationOwnershipScanTests {
 // MARK: - Private Method
 
 private extension MigrationOwnershipScanTests {
+
+    /// 是否讀取這個版本要以哪一個資料庫為主
+    ///
+    /// - Parameter source: 去掉註解與字串的原始碼
+    /// - Returns: 有讀取時為 `true`
+    func readsPrimaryStore(_ source: String) -> Bool {
+        source.contains(/(?:^|[^A-Za-z0-9_])PrimaryLedgerStore\s*\./)
+    }
+
+    /// 是否改變寫入的方向
+    ///
+    /// - Parameter source: 去掉註解與字串的原始碼
+    /// - Returns: 有改變時為 `true`
+    func changesPrimaryStore(_ source: String) -> Bool {
+        source.contains(/\.\s*use\s*\(/)
+    }
+
+    /// 是否直接寫入 SwiftData 的資料庫
+    ///
+    /// - Parameter source: 去掉註解與字串的原始碼
+    /// - Returns: 有寫入時為 `true`
+    func writesDatabase(_ source: String) -> Bool {
+        source.contains(/(?:^|[^A-Za-z0-9_])database\s*\.\s*write(?![A-Za-z0-9_])/)
+    }
 
     /// 呼叫指定型別的建構式或函式的檔案；找不到只寫 `.init(` 而型別標註在別處的建構
     ///

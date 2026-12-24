@@ -8,7 +8,7 @@
 import BuyLedgerShared
 import ComposableArchitecture
 
-/// 三個資料庫 Service 在第二個資料庫重做寫入時共用的部分
+/// 三個資料庫 Service 依主要來源讀寫，並在另一個資料庫重做寫入時共用的部分
 struct LedgerMirroring: Sendable {
 
     // MARK: - Properties
@@ -16,7 +16,7 @@ struct LedgerMirroring: Sendable {
     /// 依序執行寫入
     let coordinator: LedgerWriteCoordinator
 
-    /// 共用模組的物件，用來取得第二個資料庫的入口
+    /// 共用模組的物件，用來取得共用資料庫的入口
     let environment: KotlinReference<SharedEnvironment>
 
     /// 記錄一次重做的結果
@@ -37,7 +37,7 @@ extension LedgerMirroring {
 /// `LedgerMirroring` 的依賴；需要狀態檔與共用容器，沒有合理的預設值，由 App 啟動時注入
 enum LedgerMirroringKey: DependencyKey {
 
-    /// 沒有注入時為 `nil`，這時只寫 SwiftData
+    /// 沒有注入時為 `nil`：三個資料庫 Service 會中止 App，幣別快取改用 SwiftData 的那一份
     static var liveValue: LedgerMirroring? { nil }
 }
 
@@ -45,7 +45,7 @@ enum LedgerMirroringKey: DependencyKey {
 
 extension DependencyValues {
 
-    /// 在共用資料庫重做寫入的方式，沒有注入時為 `nil`
+    /// 依主要來源讀寫，並在另一個資料庫重做寫入的方式；沒有注入時的行為見 `LedgerMirroringKey`
     var ledgerMirroring: LedgerMirroring? {
         get { self[LedgerMirroringKey.self] }
         set { self[LedgerMirroringKey.self] = newValue }

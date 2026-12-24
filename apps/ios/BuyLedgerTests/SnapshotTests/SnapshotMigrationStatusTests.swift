@@ -152,6 +152,9 @@ extension SnapshotMigrationStatusTests {
         /// 已經切換，有訂單的照片在兩邊都找不到
         case photosMissing
 
+        /// 已經切換，對齊失敗而停止寫回
+        case writeBackStopped
+
         /// 已經切換，SwiftData 打不開
         case writeBackUnavailable
 
@@ -161,7 +164,7 @@ extension SnapshotMigrationStatusTests {
         var height: CGFloat {
             switch self {
             case .shadowing, .aligned, .switchAborted, .switched, .photosMissing,
-                 .writeBackUnavailable:
+                 .writeBackStopped, .writeBackUnavailable:
                 3_000
 
             case .notImported, .importing, .imported, .needsAttention, .unreadable:
@@ -331,6 +334,13 @@ extension SnapshotMigrationStatusTests {
                         )
                     ),
                     primary: makeSwitchedPrimary(writeBack: .active)
+                )
+
+            case .writeBackStopped:
+                makeState(
+                    mode: .needsAttention(.alignmentFailed),
+                    ledger: .readable(makeShadowingStatus(shadow: matchedShadow)),
+                    primary: makeSwitchedPrimary(writeBack: .stopped)
                 )
 
             case .writeBackUnavailable:

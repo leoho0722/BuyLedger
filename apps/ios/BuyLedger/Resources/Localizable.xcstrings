@@ -3313,6 +3313,22 @@
         }
       }
     },
+    "launch.block.message.oneCopyUnavailable" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "One copy of your data on this device can't be opened. The original files stay on this device."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "這台裝置上有一份資料無法開啟。原本的檔案都會保留在這台裝置上。"
+          }
+        }
+      }
+    },
     "launch.block.message.photosMissing" : {
       "localizations" : {
         "en" : {
@@ -10103,13 +10119,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Some order photos are missing from both databases. All other data matches."
+            "value" : "Some order photos are missing from both databases. All other data matches. To clear this message, delete and recreate those orders."
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "有訂單的照片在兩個資料庫都找不到，其他資料都相同。"
+            "value" : "有訂單的照片在兩個資料庫都找不到，其他資料都相同。刪除並重新建立這些訂單，就不會再顯示。"
           }
         }
       }
@@ -10142,6 +10158,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "App 已改用共用資料庫，並把每次儲存寫回原本的資料庫，需要時才能換回前一個版本。"
+          }
+        }
+      }
+    },
+    "settings.migration.message.purposeWithoutWriteBack" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The app now uses the shared database. Saves aren't being written back to the original database right now. You can return to the previous version after write-back resumes."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "App 已改用共用資料庫。目前沒有把儲存寫回原本的資料庫，恢復後才能換回前一個版本。"
           }
         }
       }
@@ -10199,13 +10231,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "You can go back to version 2.7.0. The app asks first whether to continue without the missing photos. Earlier versions can't open your data."
+            "value" : "You can go back to version 2.7.0. The app asks first whether to continue without the missing photos. Don't install earlier versions. Anything you add there will be removed later."
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "可以換回 2.7.0 版，App 會先詢問是否略過找不到的照片。更早的版本無法開啟資料。"
+            "value" : "可以換回 2.7.0 版，App 會先詢問是否略過找不到的照片。請不要安裝更早的版本，在那裡新增的資料之後會被刪除。"
           }
         }
       }
@@ -10215,13 +10247,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "You can go back to version 2.7.0. Earlier versions can't open your data."
+            "value" : "You can go back to version 2.7.0. Don't install earlier versions. Anything you add there will be removed later."
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "可以換回 2.7.0 版。更早的版本無法開啟資料。"
+            "value" : "可以換回 2.7.0 版。請不要安裝更早的版本，在那裡新增的資料之後會被刪除。"
           }
         }
       }
@@ -10231,13 +10263,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The original database doesn't have your latest data. You can go back to version 2.7.0 after write-back resumes. Earlier versions can't open your data."
+            "value" : "The original database doesn't have your latest data. You can go back to version 2.7.0 after write-back resumes. Don't install earlier versions. Anything you add there will be removed later."
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "原本的資料庫沒有最新的資料，要等寫回恢復後才能換回 2.7.0 版。更早的版本無法開啟資料。"
+            "value" : "原本的資料庫沒有最新的資料，要等寫回恢復後才能換回 2.7.0 版。請不要安裝更早的版本，在那裡新增的資料之後會被刪除。"
           }
         }
       }

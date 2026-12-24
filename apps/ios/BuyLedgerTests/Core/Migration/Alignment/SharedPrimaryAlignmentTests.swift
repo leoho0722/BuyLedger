@@ -138,6 +138,58 @@ struct SharedPrimaryAlignmentTests {
         try device.remove()
     }
 
+    // spectra-scenario: primary-store-switch / A photo file whose content changed without changing its size
+    /// 驗證共用資料庫的照片內容毀損而大小相同時，每日比對只看大小，要求比對才讀出內容並由 SwiftData 補回
+    ///
+    /// - Throws: 建立裝置、讀寫任何一個資料庫或刪除目錄失敗時丟出錯誤
+    @Test
+    func perform_照片內容毀損而大小相同_要求比對時由SwiftData補回() async throws {
+        // Given
+        let device = try await makeSwitchedDevice()
+        try device.damageSharedPhotoFile(of: photo)
+        let launch = await device.launchSharedBuildNextDay()
+
+        // When
+        _ = await launch.perform(.compareStoresDaily)
+        let checksumAfterDailyCheck = try await launch.sharedChecksum()
+        let mode = await launch.perform(.compareStores)
+
+        // Then
+        let issues = try await launch.sharedStatus().issues
+        #expect(checksumAfterDailyCheck == nil)
+        #expect(mode == .sharedPrimary)
+        #expect(issues.map { [$0.code, $0.reference] } == [["photoFileRestored", "A0001"]])
+        #expect(try await launch.sharedChecksum() == device.legacyChecksum())
+        #expect(try device.alignmentBackupNames() == [])
+        #expect(launch.operations.coordinator.permission == .shadow)
+        try await launch.terminate()
+        try device.remove()
+    }
+
+    /// 驗證共用資料庫的照片內容毀損而 SwiftData 沒有這張照片時，對齊其餘的內容並繼續寫回，記下這筆訂單
+    ///
+    /// - Throws: 建立裝置、讀寫任何一個資料庫或刪除目錄失敗時丟出錯誤
+    @Test
+    func perform_照片內容毀損而SwiftData沒有_繼續寫回並記下訂單() async throws {
+        // Given
+        let device = try await makeSwitchedDevice(orderIDs: ["A0001", "A0005"])
+        try device.damageSharedPhotoFile(of: photo(of: "A0005"))
+        try device.replaceLegacyPhotos(ofOrder: "A0005", with: [])
+        let launch = await device.launchSharedBuildNextDay()
+
+        // When
+        let mode = await launch.perform(.compareStoresDaily)
+
+        // Then
+        #expect(mode == .needsAttention(.photosMissing))
+        #expect(try await launch.sharedStatus().orderIDsMissingPhotos == ["A0005"])
+        #expect(try device.legacyPhotos() == ["A0001": [photo], "A0005": []])
+        #expect(launch.operations.coordinator.permission == .shadow)
+        #expect(launch.operations.coordinator.suspicion == nil)
+        try await launch.terminate()
+        try device.remove()
+    }
+
     // spectra-scenario: primary-store-switch / A photo missing from both stores
     /// 驗證照片在兩邊都找不到而其他紀錄相同時，不備份並繼續寫回，需要處理的狀態在重新啟動後仍然保留
     ///
@@ -274,30 +326,7 @@ struct SharedPrimaryAlignmentTests {
     func perform_讀取的順序不同_記下不符但不對齊() async throws {
         // Given
         let device = try await makeSwitchedDevice(orderIDs: ["A0001", "A0002"])
-        let operations = device.makeAssembly(
-            at: MigrationTestDevice.landingTime,
-            buildPrimaryStore: .shared
-        )
-        .makeOperations()
-        let environment = operations.ledger.environment
-        let sharedOrders = SharedOrderAdapter(environment: environment, makeUUID: { UUID() })
-            .service
-        var reversedOrders = sharedOrders
-        reversedOrders.fetchOrders = { () async throws(PersistenceError) -> [LedgerOrder] in
-            try await sharedOrders.fetchOrders().reversed()
-        }
-        let mirror = OrderMirror(
-            pair: MirroredPair(
-                legacy: .swiftData(database: device.makeDatabase()),
-                shared: reversedOrders,
-                mirroring: LedgerMirroring(
-                    coordinator: operations.coordinator,
-                    environment: environment,
-                    recordWrite: { _, _ in }
-                )
-            )
-        )
-        let launch = await MigrationTestLaunch(operations.replacing(readProbes: mirror.readProbes))
+        let launch = await launchReadingOrdersReversed(on: device)
 
         // When
         let mode = await launch.perform(.compareStoresDaily)
@@ -308,6 +337,31 @@ struct SharedPrimaryAlignmentTests {
         #expect(shadow.mismatchCount == 1)
         #expect(shadow.lastCheckOutcome == .resultMismatched)
         #expect(try device.alignmentBackupNames() == [])
+        #expect(launch.operations.coordinator.permission == .shadow)
+        try await launch.terminate()
+        try device.remove()
+    }
+
+    /// 驗證資料與讀取的順序都不同時，對齊之後記下讀取的不符，並繼續寫回
+    ///
+    /// - Throws: 建立裝置、讀寫任何一個資料庫或刪除目錄失敗時丟出錯誤
+    @Test
+    func perform_資料與讀取的順序都不同_對齊後記下讀取的不符() async throws {
+        // Given
+        let device = try await makeSwitchedDevice(orderIDs: ["A0001", "A0002"])
+        try device.changeSharedOrders()
+        let launch = await launchReadingOrdersReversed(on: device)
+
+        // When
+        let mode = await launch.perform(.compareStoresDaily)
+
+        // Then
+        let status = try await launch.sharedStatus()
+        #expect(mode == .sharedPrimary)
+        #expect(device.alignmentSummaries.map(\.outcomeCode) == ["aligned"])
+        #expect(status.shadow.lastCheckOutcome == .resultMismatched)
+        #expect(status.issues.contains { $0.code == "shadowReadMismatch" })
+        #expect(try await launch.sharedChecksum() == device.legacyChecksum())
         #expect(launch.operations.coordinator.permission == .shadow)
         try await launch.terminate()
         try device.remove()
@@ -389,6 +443,37 @@ private extension SharedPrimaryAlignmentTests {
         #expect(launch.preparedMode == .sharedPrimary)
         try await launch.terminate()
         return device
+    }
+
+    /// 隔天啟動以共用資料庫為主的版本，比對時從共用資料庫讀出的訂單順序相反
+    ///
+    /// - Parameter device: 已經切換的裝置
+    /// - Returns: 準備完成的啟動
+    func launchReadingOrdersReversed(on device: MigrationTestDevice) async -> MigrationTestLaunch {
+        let operations = device.makeAssembly(
+            at: MigrationTestDevice.landingTime,
+            buildPrimaryStore: .shared
+        )
+        .makeOperations()
+        let environment = operations.ledger.environment
+        let sharedOrders = SharedOrderAdapter(environment: environment, makeUUID: { UUID() })
+            .service
+        var reversedOrders = sharedOrders
+        reversedOrders.fetchOrders = { () async throws(PersistenceError) -> [LedgerOrder] in
+            try await sharedOrders.fetchOrders().reversed()
+        }
+        let mirror = OrderMirror(
+            pair: MirroredPair(
+                legacy: .swiftData(database: device.makeDatabase()),
+                shared: reversedOrders,
+                mirroring: LedgerMirroring(
+                    coordinator: operations.coordinator,
+                    environment: environment,
+                    recordWrite: { _, _ in }
+                )
+            )
+        )
+        return await MigrationTestLaunch(operations.replacing(readProbes: mirror.readProbes))
     }
 
     /// 在 SwiftData 多寫一筆共用資料庫沒有的訂單

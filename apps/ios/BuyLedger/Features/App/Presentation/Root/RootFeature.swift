@@ -352,11 +352,10 @@ private extension RootFeature {
             return .none
 
         case .launch(.delegate(.legacyStoreRecoveryRequested)):
-            state.persistenceFailure = PersistenceFailureFeature.State()
-            // 使用者已經選了復原，直接顯示確認
-            return .send(.persistenceFailure(.presented(.view(.recoveryTapped))))
+            state.persistenceFailure = .confirmingRecovery()
+            return .none
 
-        case .persistenceFailure(.presented(.destination(.dismiss)))
+        case .persistenceFailure(.presented(.delegate(.recoveryCancelled)))
                 where state.launch.block != nil:
             // 從資料遷移的阻擋畫面進來時，取消之後回到原本的選擇
             state.persistenceFailure = nil

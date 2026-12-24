@@ -189,6 +189,10 @@ private extension MigrationOperations {
             } else {
                 mode = makeMode(from: .notOpened)
             }
+            if !isLegacyStoreAvailable {
+                // 之後可能復原成空的，也可能直接恢復，下次開得起來時要先對齊
+                await coordinator.markUnverified()
+            }
             update { status in
                 status.mode = mode
                 status.gate = .blocked(block)
@@ -265,7 +269,7 @@ private extension MigrationOperations {
             }
             return
         }
-        await alignStores(update)
+        await alignStores(update, photoCheck: .size)
     }
 
     /// 啟動後匯入一次；已經匯入時清理沒有訂單使用的照片
@@ -316,7 +320,7 @@ private extension MigrationOperations {
 
         case .shared:
             if coordinator.permission != .primaryOnly {
-                await alignStores(update)
+                await alignStores(update, photoCheck: onlyWhenDue ? .size : .content)
             }
         }
     }
@@ -353,7 +357,7 @@ private extension MigrationOperations {
                 await publish(update, mode: .needsAttention(.stateFileUnavailable))
                 return
             }
-            await alignStores(update)
+            await alignStores(update, photoCheck: .content)
             return
         }
 
@@ -403,10 +407,15 @@ private extension MigrationOperations {
 
     /// 以共用資料庫為主時比對一次，資料不同時對齊 SwiftData
     ///
-    /// - Parameter update: 更新目前的狀態
-    func alignStores(_ update: MigrationEngine.Update) async {
+    /// - Parameters:
+    ///   - update: 更新目前的狀態
+    ///   - photoCheck: 檢查共用資料庫照片檔的方式；讀過內容比較久，只在有人要求或寫入的結果不同時使用
+    func alignStores(
+        _ update: MigrationEngine.Update,
+        photoCheck: SharedLedgerReader.PhotoCheck
+    ) async {
         await runCountedJob(startingAs: .comparing, update) {
-            let outcome = await alignment.run {
+            let outcome = await alignment.run(photoCheck: photoCheck) {
                 // 之後的存檔不用再等比對
                 update { $0.gate = .ready }
             }

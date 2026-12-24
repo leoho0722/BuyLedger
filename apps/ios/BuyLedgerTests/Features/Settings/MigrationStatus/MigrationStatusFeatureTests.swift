@@ -216,6 +216,31 @@ struct MigrationStatusFeatureTests {
         #expect(isCheckAvailable == isAvailable)
     }
 
+    /// 驗證每次儲存是否寫入兩個資料庫：切換前看模式，切換後看有沒有寫回
+    ///
+    /// - Parameter example: 狀態頁收到的內容與預期的結果
+    @Test(arguments: DualSavingExample.allCases)
+    func isDualSaving_各種狀況_只在兩邊都寫入時成立(example: DualSavingExample) {
+        // Given
+        let state = MigrationStatusFeature.State(
+            mode: example.mode,
+            report: example.primary.map {
+                MigrationReport(
+                    legacyRecordCounts: nil,
+                    ledger: Self.makeLedger(isImportCompleted: true),
+                    primary: $0
+                )
+            }
+        )
+
+        // When
+        let isDualSaving = state.isDualSaving
+
+        // Then
+        #expect(isDualSaving == example.isDualSaving)
+        #expect(state.primaryStore == example.primary?.store)
+    }
+
     // spectra-scenario: migration-diagnostics / A landing that removed records
     /// 驗證最近一次寫回刪除過紀錄時，顯示刪除的筆數與冷備份，問題清單列出編號
     ///
@@ -698,6 +723,97 @@ extension MigrationStatusFeatureTests {
 
         /// 預期的問題區段內容
         let issuesContent: MigrationStatusFeature.State.SectionContent<MigrationIssue>
+    }
+
+    /// 是否寫入兩個資料庫的一種狀況
+    enum DualSavingExample: CaseIterable, Sendable {
+
+        /// 還沒讀出內容
+        case notLoaded
+
+        /// 還沒匯入
+        case notImported
+
+        /// 匯入完成
+        case imported
+
+        /// 切換中止，只寫 SwiftData
+        case switchAborted
+
+        /// 已經切換，每次寫入都寫回
+        case writingBack
+
+        /// 已經切換，有照片在兩邊都找不到，仍然寫回
+        case photosMissing
+
+        /// 已經切換，停止寫回
+        case writeBackStopped
+
+        /// 已經切換，SwiftData 打不開
+        case writeBackUnavailable
+
+        // MARK: - Computed Properties
+
+        /// 引擎的模式
+        var mode: MigrationMode? {
+            switch self {
+            case .notLoaded:
+                nil
+
+            case .notImported:
+                .notImported
+
+            case .imported:
+                .imported
+
+            case .switchAborted:
+                .needsAttention(.switchAborted)
+
+            case .writingBack:
+                .sharedPrimary
+
+            case .photosMissing:
+                .needsAttention(.photosMissing)
+
+            case .writeBackStopped:
+                .needsAttention(.alignmentFailed)
+
+            case .writeBackUnavailable:
+                .needsAttention(.writeBackUnavailable)
+            }
+        }
+
+        /// 目前以哪一個資料庫為主，還沒讀出時為 `nil`
+        var primary: PrimaryStoreStatus? {
+            switch self {
+            case .notLoaded:
+                nil
+
+            case .notImported, .imported, .switchAborted:
+                PrimaryStoreStatus(store: .swiftData)
+
+            case .writingBack, .photosMissing:
+                PrimaryStoreStatus(store: .shared, writeBack: .active)
+
+            case .writeBackStopped:
+                PrimaryStoreStatus(store: .shared, writeBack: .stopped)
+
+            case .writeBackUnavailable:
+                PrimaryStoreStatus(store: .shared, writeBack: .unavailable)
+            }
+        }
+
+        /// 預期是否寫入兩個資料庫
+        var isDualSaving: Bool {
+            switch self {
+            case .imported, .writingBack, .photosMissing:
+                true
+
+            case .notLoaded, .notImported, .switchAborted, .writeBackStopped,
+                 .writeBackUnavailable:
+                false
+            }
+        }
     }
 }
 

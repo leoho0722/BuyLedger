@@ -98,13 +98,23 @@ struct EmptyLegacyStoreTests {
         try device.remove()
     }
 
-    /// 驗證以共用資料庫為主的版本選擇還原後直接切換，由對齊填回 SwiftData 的訂單、照片與主檔
+    /// 驗證以共用資料庫為主的版本選擇還原後直接切換，由對齊填回 SwiftData 的訂單、照片與主檔，也保留幣別清單
     ///
+    /// - Parameter unfinishedImportCount: 還原之前沒有結束的匯入次數，5 次時不再自動匯入
     /// - Throws: 建立裝置、讀寫任何一個資料庫或刪除目錄失敗時丟出錯誤
-    @Test
-    func perform_以共用資料庫為主的版本選擇還原_切換後填回全部資料() async throws {
+    @Test(arguments: [0, 5])
+    func perform_以共用資料庫為主的版本選擇還原_切換後填回全部資料(
+        unfinishedImportCount: Int
+    ) async throws {
         // Given
         let device = try await makeDeviceWithoutLegacyRecords()
+        try device.insert(
+            [CurrencyMetadataRecord(code: "TWD", lastUpdated: MigrationTestDevice.launchTime)]
+        )
+        let stateStore = makeStateStore(of: device)
+        for _ in 0..<unfinishedImportCount {
+            try stateStore.recordImportStart()
+        }
         let launch = await device.launchSharedBuildNextDay()
 
         // When
@@ -120,6 +130,39 @@ struct EmptyLegacyStoreTests {
         #expect(device.alignmentSummaries.map(\.outcomeCode) == ["aligned"])
         #expect(try device.alignmentBackupNames().count == 1)
         #expect(launch.operations.coordinator.permission == .shadow)
+        #expect(try device.sharedCurrencyCodes() == ["TWD"])
+        try await launch.terminate()
+        try device.remove()
+    }
+
+    /// 驗證以共用資料庫為主的版本還原時填不回 SwiftData，下次啟動不用再選就接著填完
+    ///
+    /// - Throws: 建立裝置、讀寫任何一個資料庫或刪除目錄失敗時丟出錯誤
+    @Test
+    func perform_以共用資料庫為主的版本還原途中失敗_下次啟動接著完成() async throws {
+        // Given
+        let device = try await makeDeviceWithoutLegacyRecords()
+        let failedLaunch = await device.launchSharedBuildNextDay(
+            database: OrderWriteRecordingDatabase(device.makeDatabase(), failingWrite: 1)
+        )
+        _ = await failedLaunch.perform(makeRequest(.restoreFromSharedStore))
+        let permission = failedLaunch.operations.coordinator.permission
+        let photosAfterFailure = try device.legacyPhotos()
+        try await failedLaunch.terminate()
+
+        // When
+        let launch = await device.launchSharedBuild(
+            at: MigrationTestDevice.landingTime.addingTimeInterval(60)
+        )
+
+        // Then
+        #expect(permission == .primaryOnly)
+        #expect(photosAfterFailure.isEmpty)
+        #expect(launch.status.gate == .ready)
+        #expect(launch.preparedMode == .sharedPrimary)
+        #expect(launch.operations.coordinator.permission == .shadow)
+        #expect(try device.legacyPhotos() == expectedPhotos)
+        #expect(try await device.legacyChecksum() == launch.sharedChecksum())
         try await launch.terminate()
         try device.remove()
     }

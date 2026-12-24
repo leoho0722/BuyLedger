@@ -17,13 +17,10 @@ extension PrimaryStoreStatus {
             ? "settings.migration.label.rollbackAvailable"
             : "settings.migration.label.rollbackUnavailable"
     }
-}
 
-extension PrimaryStoreStatus.WriteBack {
-
-    /// 狀態頁顯示的寫回狀況
-    var title: LocalizedStringResource {
-        switch self {
+    /// 狀態頁顯示的寫回狀況，以 SwiftData 為主時為 `nil`
+    var writeBackTitle: LocalizedStringResource? {
+        switch writeBack {
         case .active:
             "settings.migration.label.writeBackActive"
 
@@ -32,6 +29,9 @@ extension PrimaryStoreStatus.WriteBack {
 
         case .unavailable:
             "settings.migration.label.writeBackUnavailable"
+
+        case nil:
+            nil
         }
     }
 }

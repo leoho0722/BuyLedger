@@ -122,6 +122,81 @@ struct LegacyStoreUnavailableTests {
         try device.remove()
     }
 
+    /// 驗證兩個資料庫都打不開、重試時只有共用資料庫恢復，就以它顯示主內容並只寫入它，下次啟動先對齊
+    ///
+    /// - Throws: 建立裝置、讀寫任何一個資料庫或刪除目錄失敗時丟出錯誤
+    @Test
+    func perform_只有共用資料庫恢復後重試_存檔只進共用資料庫且下次先對齊() async throws {
+        // Given
+        let device = try await makeSwitchedDevice()
+        let returnSharedStore = try takeSharedStore(from: device)
+        let database = BuyLedgerDatabaseTestSupport.makeInMemoryDatabase()
+        let degradedLaunch = await device.launchSharedBuildNextDay(
+            isLegacyStoreAvailable: false,
+            database: database
+        )
+        let reason = try #require(degradedLaunch.blockReason)
+        try returnSharedStore()
+
+        // When
+        let mode = await degradedLaunch.perform(.resolveBlock(.retry, reason: reason))
+        let gate = degradedLaunch.status.gate
+        let permission = degradedLaunch.operations.coordinator.permission
+        try await degradedLaunch.makeOrderService(for: database)
+            .saveOrder(.fixture(id: "B0001"))
+        try await degradedLaunch.terminate()
+        let launch = await device.launchSharedBuild(
+            at: MigrationTestDevice.landingTime.addingTimeInterval(60)
+        )
+
+        // Then
+        #expect(reason == .sharedUnavailable(.fileMissing))
+        #expect(gate == .ready)
+        #expect(mode == .needsAttention(.writeBackUnavailable))
+        #expect(permission == .primaryOnly)
+        #expect(device.alignmentSummaries.map(\.outcomeCode) == ["aligned"])
+        #expect(launch.operations.coordinator.permission == .shadow)
+        #expect(try device.legacyPhotos().keys.sorted() == ["A0001", "B0001"])
+        try await launch.terminate()
+        try device.remove()
+    }
+
+    /// 驗證兩個資料庫都打不開時復原了 SwiftData，之後共用資料庫恢復，下次啟動就先對齊而填回訂單
+    ///
+    /// - Throws: 建立裝置、讀寫任何一個資料庫或刪除目錄失敗時丟出錯誤
+    @Test
+    func perform_復原SwiftData之後共用資料庫恢復_對齊而填回訂單() async throws {
+        // Given
+        let device = try await makeSwitchedDevice()
+        let returnSharedStore = try takeSharedStore(from: device)
+        let blockedLaunch = await device.launchSharedBuildNextDay(
+            isLegacyStoreAvailable: false,
+            database: BuyLedgerDatabaseTestSupport.makeInMemoryDatabase()
+        )
+        try await blockedLaunch.terminate()
+        let recovery = BuyLedgerDatabase(
+            modelContainer: device.container,
+            storeLocation: .directory(device.locations.rootDirectory)
+        )
+        _ = try #require(try await recovery.quarantineStore())
+        let recoveredDevice = try device.reopeningLegacyStore()
+        try returnSharedStore()
+
+        // When
+        let launch = await recoveredDevice.launchSharedBuild(
+            at: MigrationTestDevice.landingTime.addingTimeInterval(60)
+        )
+
+        // Then
+        #expect(launch.status.gate == .ready)
+        #expect(launch.preparedMode == .sharedPrimary)
+        #expect(device.alignmentSummaries.map(\.outcomeCode) == ["aligned"])
+        #expect(try recoveredDevice.legacyPhotos().keys.sorted() == ["A0001"])
+        #expect(launch.operations.coordinator.permission == .shadow)
+        try await launch.terminate()
+        try device.remove()
+    }
+
     // spectra-scenario: primary-store-switch / Neither store can be opened
     /// 驗證復原 SwiftData 並重新啟動後，可以用空白的資料繼續，兩個原本的資料庫都還在
     ///
@@ -239,5 +314,19 @@ private extension LegacyStoreUnavailableTests {
         #expect(launch.preparedMode == .sharedPrimary)
         try await launch.terminate()
         return device
+    }
+
+    /// 拿走共用資料庫的檔案，之後可以放回原位
+    ///
+    /// - Parameter device: 沒有啟動中的裝置
+    /// - Returns: 把檔案放回原位的操作
+    /// - Throws: 搬移失敗時丟出錯誤
+    func takeSharedStore(from device: MigrationTestDevice) throws -> () throws -> Void {
+        let directory = device.locations.sharedDatabaseDirectory
+        let temporaryDirectory = device.locations.rootDirectory.appending(path: "Taken")
+        try FileManager.default.moveItem(at: directory, to: temporaryDirectory)
+        return {
+            try FileManager.default.moveItem(at: temporaryDirectory, to: directory)
+        }
     }
 }

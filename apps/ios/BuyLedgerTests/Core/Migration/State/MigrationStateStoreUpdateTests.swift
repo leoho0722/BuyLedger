@@ -269,7 +269,33 @@ struct MigrationStateStoreUpdateTests {
         #expect(try Data(contentsOf: fileURL) == original)
     }
 
-    // spectra-scenario: primary-store-switch / The switch record cannot be confirmed
+    /// 驗證記錄切換時清除之前沒有結束的次數，否則接下來的對齊不會執行
+    ///
+    /// - Throws: 暫存目錄建立或寫檔失敗時丟出錯誤
+    @Test
+    func recordSwitch_之前有沒結束的匯入_次數歸零() throws {
+        // Given
+        let directory = try MigrationStateStoreTestSupport.makeDirectory()
+        defer { MigrationStateStoreTestSupport.removeDirectory(directory) }
+        let store = MigrationStateStoreTestSupport.makeStore(in: directory)
+        try store.establish(from: .missing)
+        for _ in 1...5 {
+            try store.recordImportStart()
+        }
+
+        // When
+        try store.recordSwitch(at: EpochMilliseconds(3_000))
+
+        // Then
+        let expected = MigrationState(
+            primaryStore: .shared,
+            writerBuild: "200",
+            hasUnlandedSharedData: true,
+            switchedAt: EpochMilliseconds(3_000)
+        )
+        #expect(store.access == .established(expected))
+    }
+
     /// 驗證寫檔後存不進儲存裝置又不能還原時視為讀不到，再讀一次以檔案實際的內容為準
     ///
     /// - Throws: 暫存目錄建立、寫檔或讀檔失敗時丟出錯誤
@@ -308,7 +334,6 @@ struct MigrationStateStoreUpdateTests {
         #expect(store.access == .established(expected))
     }
 
-    // spectra-scenario: primary-store-switch / The switch record cannot be confirmed
     /// 驗證不能確定內容之後不再改寫；檔案其實是原本的內容時，再讀一次仍以 SwiftData 為主
     ///
     /// - Throws: 暫存目錄建立、寫檔或讀檔失敗時丟出錯誤

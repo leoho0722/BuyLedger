@@ -67,9 +67,6 @@ extension AlignmentProcedure {
         /// - Parameter failure: 沒有相同的原因
         case stopped(AlignmentFailure)
     }
-}
-
-private extension AlignmentProcedure {
 
     /// 取快照時從共用資料庫讀出的內容
     struct Baseline: Sendable {
@@ -77,7 +74,7 @@ private extension AlignmentProcedure {
         /// 整份帳本，不含照片
         let snapshot: KotlinReference<SharedData.LedgerSnapshot>
 
-        /// 遺失或大小不符的照片；存檔換掉照片時會刪除舊檔，所以要在存檔恢復之前檢查
+        /// 遺失或毀損的照片；存檔換掉照片時會刪除舊檔，所以要在存檔恢復之前檢查
         let damagedPhotos: [SharedLedgerReader.DamagedPhoto]
 
         /// 已經讀過共用資料庫、還沒讀 SwiftData 的探針
@@ -125,14 +122,23 @@ extension AlignmentProcedure {
 
     /// 比對一次，不同時對齊並再次確認
     ///
-    /// - Parameter onSnapshotTaken: 共用資料庫的快照讀完，使用者的存檔不用再等時執行
+    /// - Parameters:
+    ///   - photoCheck: 第一次比對時檢查共用資料庫照片檔的方式
+    ///   - onSnapshotTaken: 共用資料庫的快照讀完，使用者的存檔不用再等時執行
     /// - Returns: 結束時的狀況
-    func run(onSnapshotTaken: () -> Void = {}) async -> Outcome {
+    func run(
+        photoCheck: SharedLedgerReader.PhotoCheck,
+        onSnapshotTaken: () -> Void = {}
+    ) async -> Outcome {
         let startTime = now()
         var progress = Progress()
         let outcome: Outcome
         do throws(AlignmentFailure) {
-            let comparison = try await matchStores(&progress, onSnapshotTaken: onSnapshotTaken)
+            let comparison = try await matchStores(
+                &progress,
+                photoCheck: photoCheck,
+                onSnapshotTaken: onSnapshotTaken
+            )
             await formulaCheck.run(on: comparison.pair.legacy.orders)
             outcome = .matched(orderIDsMissingPhotos: comparison.orderIDsMissingPhotos)
         } catch {
@@ -165,11 +171,13 @@ private extension AlignmentProcedure {
     ///
     /// - Parameters:
     ///   - progress: 執行到目前的進度
+    ///   - photoCheck: 第一次比對時檢查照片檔的方式
     ///   - onSnapshotTaken: 使用者的存檔不用再等時執行
     /// - Returns: 兩邊相同的那次比對
     /// - Throws: 沒有做到相同時丟出原因
     func matchStores(
         _ progress: inout Progress,
+        photoCheck: SharedLedgerReader.PhotoCheck,
         onSnapshotTaken: () -> Void
     ) async throws(AlignmentFailure) -> Comparison {
         guard let status = await ledger.status() else {
@@ -179,7 +187,10 @@ private extension AlignmentProcedure {
             throw AlignmentFailure(refusal)
         }
 
-        var comparison = try await compareStores(onSnapshotTaken: onSnapshotTaken)
+        var comparison = try await compareStores(
+            photoCheck: photoCheck,
+            onSnapshotTaken: onSnapshotTaken
+        )
         progress.firstComparison = comparison
         let recorded = try await record(comparison)
         var alignmentCount = 0
@@ -190,7 +201,12 @@ private extension AlignmentProcedure {
             let counts = try await align(comparison, backupName: recorded?.backupName)
             progress.counts = (progress.counts ?? .init()).adding(counts)
             alignmentCount += 1
-            comparison = try await compareStores()
+            // 對齊會略過內容毀損的照片，讀過內容才找得出來補回或記下
+            comparison = try await compareStores(photoCheck: .content)
+        }
+        if alignmentCount > 0, !comparison.result.issues.isEmpty {
+            // 資料相同之後才比得出讀取的結果，第一次比對沒有記到
+            _ = await ledger.recordPrimaryComparison(comparison.result, plannedBackupName: nil)
         }
 
         let isFinished = await finish(
@@ -205,15 +221,18 @@ private extension AlignmentProcedure {
 
     /// 取兩個資料庫的快照，補回照片後比對
     ///
-    /// - Parameter onSnapshotTaken: 使用者的存檔不用再等時執行
+    /// - Parameters:
+    ///   - photoCheck: 檢查共用資料庫照片檔的方式
+    ///   - onSnapshotTaken: 使用者的存檔不用再等時執行
     /// - Returns: 比對的結果
     /// - Throws: 任何一邊讀不出來，或照片補不回去時丟出原因
     func compareStores(
+        photoCheck: SharedLedgerReader.PhotoCheck,
         onSnapshotTaken: () -> Void = {}
     ) async throws(AlignmentFailure) -> Comparison {
         let baseline: LedgerWriteSnapshot<Baseline>
         do throws(PersistenceError) {
-            baseline = try await takeSnapshot()
+            baseline = try await takeSnapshot(photoCheck: photoCheck)
         } catch {
             throw failure(.sharedStoreUnreadable, from: error)
         }
@@ -264,16 +283,22 @@ private extension AlignmentProcedure {
 
     /// 讀出共用資料庫的帳本、檢查照片檔並讀探針，之後的寫入先不寫回
     ///
+    /// - Parameter photoCheck: 檢查照片檔的方式
     /// - Returns: 比對的基準
     /// - Throws: 讀取失敗時丟出 `.fetchFailed(underlying:)`，這時寫回的許可不變
-    func takeSnapshot() async throws(PersistenceError) -> LedgerWriteSnapshot<Baseline> {
+    func takeSnapshot(
+        photoCheck: SharedLedgerReader.PhotoCheck
+    ) async throws(PersistenceError) -> LedgerWriteSnapshot<Baseline> {
         try await coordinator.takeSnapshot {
             [sharedReader, readProbes] () async throws(PersistenceError) -> Baseline in
             let snapshot: KotlinReference<SharedData.LedgerSnapshot>
             let damagedPhotos: [SharedLedgerReader.DamagedPhoto]
             do throws(SharedLedgerError) {
                 snapshot = try await sharedReader.takeSnapshot()
-                damagedPhotos = try await sharedReader.damagedPhotos(in: snapshot, check: .size)
+                damagedPhotos = try await sharedReader.damagedPhotos(
+                    in: snapshot,
+                    check: photoCheck
+                )
             } catch {
                 throw .fetchFailed(underlying: error)
             }

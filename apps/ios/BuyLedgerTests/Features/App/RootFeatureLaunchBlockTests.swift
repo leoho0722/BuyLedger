@@ -67,19 +67,23 @@ struct RootFeatureLaunchBlockTests {
         ) {
             RootFeature()
         }
-        store.exhaustivity = .off
 
         // When
         await store.send(
             .launch(.block(.presented(.view(.resolutionTapped(.recoverLegacyStore)))))
         )
-        await store.receive(\.persistenceFailure.presented.view.recoveryTapped)
-        let confirmation = store.state.persistenceFailure?.destination
-        await store.send(.persistenceFailure(.presented(.destination(.dismiss))))
+        await store.receive(\.launch.block.presented.delegate.resolutionRequested)
+        await store.receive(\.launch.delegate.legacyStoreRecoveryRequested) {
+            $0.persistenceFailure = .confirmingRecovery()
+        }
+        await store.send(.persistenceFailure(.presented(.destination(.dismiss)))) {
+            $0.persistenceFailure?.destination = nil
+        }
 
         // Then
-        #expect(confirmation != nil)
-        #expect(store.state.persistenceFailure == nil)
+        await store.receive(\.persistenceFailure.presented.delegate.recoveryCancelled) {
+            $0.persistenceFailure = nil
+        }
         #expect(store.state.launch.block?.block == block)
         await store.finish()
     }
@@ -106,21 +110,26 @@ struct RootFeatureLaunchBlockTests {
                 }
             }
         }
-        store.exhaustivity = .off
         await store.send(
             .launch(.block(.presented(.view(.resolutionTapped(.recoverLegacyStore)))))
         )
-        await store.receive(\.persistenceFailure.presented.view.recoveryTapped)
+        await store.receive(\.launch.block.presented.delegate.resolutionRequested)
+        await store.receive(\.launch.delegate.legacyStoreRecoveryRequested) {
+            $0.persistenceFailure = .confirmingRecovery()
+        }
 
         // When
         await store.send(
             .persistenceFailure(.presented(.destination(.presented(.alert(.confirmRecovery)))))
-        )
-        await store.receive(\.persistenceFailure.presented.recoveryResponse)
+        ) {
+            $0.persistenceFailure?.destination = nil
+        }
 
         // Then
+        await store.receive(\.persistenceFailure.presented.recoveryResponse) {
+            $0.persistenceFailure?.phase = .relaunchRequired
+        }
         #expect(quarantineCount.value == 1)
-        #expect(store.state.persistenceFailure?.phase == .relaunchRequired)
         await store.finish()
     }
 

@@ -46,6 +46,9 @@ extension SwitchStop {
 
         /// 共用資料庫是否記下切換的時間
         let hasSwitchTime: Bool
+
+        /// 沒有結束的匯入與切換次數
+        let unfinishedImportCount: Int?
     }
 
     /// 讀出之後讓狀態檔的目錄不能寫入的幣別快取
@@ -93,7 +96,8 @@ extension SwitchStop {
                 isImported: false,
                 hasCurrencyCache: false,
                 primaryStore: .swiftData,
-                hasSwitchTime: false
+                hasSwitchTime: false,
+                unfinishedImportCount: 1
             )
 
         case .compared:
@@ -101,7 +105,8 @@ extension SwitchStop {
                 isImported: true,
                 hasCurrencyCache: false,
                 primaryStore: .swiftData,
-                hasSwitchTime: false
+                hasSwitchTime: false,
+                unfinishedImportCount: 1
             )
 
         case .currencyCacheCopied:
@@ -109,7 +114,8 @@ extension SwitchStop {
                 isImported: true,
                 hasCurrencyCache: true,
                 primaryStore: .swiftData,
-                hasSwitchTime: false
+                hasSwitchTime: false,
+                unfinishedImportCount: 1
             )
 
         case .stateRewritten:
@@ -117,7 +123,8 @@ extension SwitchStop {
                 isImported: true,
                 hasCurrencyCache: true,
                 primaryStore: .shared,
-                hasSwitchTime: false
+                hasSwitchTime: false,
+                unfinishedImportCount: 0
             )
 
         case .finished:
@@ -125,7 +132,8 @@ extension SwitchStop {
                 isImported: true,
                 hasCurrencyCache: true,
                 primaryStore: .shared,
-                hasSwitchTime: true
+                hasSwitchTime: true,
+                unfinishedImportCount: 0
             )
         }
     }
@@ -135,7 +143,9 @@ extension SwitchStop {
 
 extension SwitchStop {
 
-    /// 啟動並在這一步之後讓下一步失敗，再結束這次啟動；效果和當下終止相同
+    /// 啟動並在這一步之後讓下一步失敗，再結束這次啟動
+    ///
+    /// 失敗後仍會收尾，終止時不會：清掉的次數在這裡補回，共用資料庫多出的中止紀錄不影響下次啟動
     ///
     /// - Parameter device: 以 SwiftData 為主、已經匯入過的裝置
     /// - Throws: 改變權限、讀寫任何一個資料庫失敗時丟出錯誤
@@ -157,6 +167,13 @@ extension SwitchStop {
         )
         try await launch.terminate()
         try removeObstruction(from: device)
+        if self == .ledgerCleared || self == .compared {
+            try MigrationStateStore(
+                directory: device.locations.rootDirectory,
+                writerBuild: "2.7.0 (1)"
+            )
+            .recordImportStart()
+        }
     }
 }
 

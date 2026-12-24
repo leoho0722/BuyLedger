@@ -35,6 +35,35 @@ extension LedgerReadProbe {
 
         /// 讀第二個資料庫並和主要來源的結果比較
         let compareSecondary: CompareSecondary
+
+        // MARK: - Internal Method
+
+        /// 讀第二個資料庫，並把不同的結果轉成問題紀錄
+        ///
+        /// - Returns: 結果不同時的問題，只有一邊交回的紀錄各記一個；相同時是空的
+        func findIssues() async -> [MigrationIssue] {
+            switch await compareSecondary() {
+            case .same:
+                return []
+
+            case .different(let difference):
+                let detail = difference.detail(of: operationName)
+                guard !difference.unmatchedRecords.isEmpty else {
+                    return [MigrationIssue(.shadowReadMismatch, detail: detail)]
+                }
+                return difference.unmatchedRecords.map { record in
+                    MigrationIssue(
+                        .shadowReadMismatch,
+                        entity: record.entity,
+                        reference: record.id.text,
+                        detail: detail
+                    )
+                }
+
+            case .unknown:
+                return [MigrationIssue(.shadowReadMismatch, detail: operationName)]
+            }
+        }
     }
 }
 
@@ -48,35 +77,5 @@ extension LedgerReadProbe {
     /// - Throws: 主要來源讀不出來時丟出 `PersistenceError`
     func read() async throws(PersistenceError) -> PendingRead {
         PendingRead(operationName: operationName, compareSecondary: try await readPrimary())
-    }
-}
-
-extension LedgerReadProbe.PendingRead {
-
-    /// 讀第二個資料庫，並把不同的結果轉成問題紀錄
-    ///
-    /// - Returns: 結果不同時的問題，只有一邊交回的紀錄各記一個；相同時是空的
-    func findIssues() async -> [MigrationIssue] {
-        switch await compareSecondary() {
-        case .same:
-            return []
-
-        case .different(let difference):
-            let detail = difference.detail(of: operationName)
-            guard !difference.unmatchedRecords.isEmpty else {
-                return [MigrationIssue(.shadowReadMismatch, detail: detail)]
-            }
-            return difference.unmatchedRecords.map { record in
-                MigrationIssue(
-                    .shadowReadMismatch,
-                    entity: record.entity,
-                    reference: record.id.text,
-                    detail: detail
-                )
-            }
-
-        case .unknown:
-            return [MigrationIssue(.shadowReadMismatch, detail: operationName)]
-        }
     }
 }

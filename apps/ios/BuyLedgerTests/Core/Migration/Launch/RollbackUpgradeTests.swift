@@ -44,7 +44,7 @@ struct RollbackUpgradeTests {
         )
         try await switchedOrders.createOrder(.fixture(id: "A0003"))
         try await switched.terminate()
-        let schemaVersion = try device.sharedSchemaVersion()
+        let schemaVersion = try sharedSchemaVersion(of: device)
 
         // When
         let rolledBack = await device.launch(
@@ -71,7 +71,7 @@ struct RollbackUpgradeTests {
             landedPhotos == ["A0001": [newerPhoto], "A0002": [importedPhoto], "A0003": []]
         )
         #expect(landedChecksums.0 == landedChecksums.1)
-        #expect(try device.sharedSchemaVersion() == schemaVersion)
+        #expect(try sharedSchemaVersion(of: device) == schemaVersion)
         let upgradedOrders = try await upgraded.makeOrderService(for: device.makeDatabase())
             .fetchOrders()
         #expect(upgraded.status.mode == .sharedPrimary)
@@ -124,7 +124,7 @@ struct RollbackUpgradeTests {
         #expect(try device.legacyPhotos() == ["A0001": [newerPhoto], "A0002": []])
         #expect(try await device.legacyChecksum() == rolledBack.sharedChecksum())
         #expect(try device.sharedMeta("landingAttemptCount") == nil)
-        // 對齊與換回的備份合計只留最新兩份，途中終止的那一份已經移除
+        // 對齊與換回的備份合計只留最新兩份，途中終止的那一份已經移除；凍結的 2.7.0 不認得對齊的備份，會多留一份
         #expect(try device.alignmentBackupNames() == ["alignment-20261225T093115123Z"])
         #expect(try device.landingBackupNames() == ["landing-20261225T103015123Z"])
         try await rolledBack.terminate()
@@ -134,13 +134,17 @@ struct RollbackUpgradeTests {
 
 // MARK: - Private Method
 
-private extension MigrationTestDevice {
+private extension RollbackUpgradeTests {
 
     /// 讀出共用資料庫檔案記錄的 schema 版本
     ///
+    /// - Parameter device: 共用資料庫所在的裝置
     /// - Returns: schema 版本
     /// - Throws: 開啟資料庫或讀取失敗時丟出錯誤
-    func sharedSchemaVersion() throws -> [String] {
-        try SQLiteTestDatabase.firstColumnValues(of: "PRAGMA user_version", at: sharedDatabaseURL)
+    func sharedSchemaVersion(of device: MigrationTestDevice) throws -> [String] {
+        try SQLiteTestDatabase.firstColumnValues(
+            of: "PRAGMA user_version",
+            at: device.sharedDatabaseURL
+        )
     }
 }

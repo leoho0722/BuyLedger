@@ -63,6 +63,54 @@ struct SharedPrimaryWriteBackTests {
         try device.remove()
     }
 
+    // spectra-scenario: campaign-calendar-reminder / Link and timestamp persist across launches
+    // spectra-scenario: campaign-calendar-reminder / Deleting the campaign removes its link
+    /// 驗證切換後儲存的開團提醒在重新啟動之後，兩個資料庫都讀得到；刪除開團後兩邊都不留下提醒
+    ///
+    /// - Throws: 建立裝置、讀寫任何一個資料庫或刪除目錄失敗時丟出錯誤
+    @Test
+    func saveReminderLink_切換後重新啟動_兩邊都保留到開團刪除() async throws {
+        // Given
+        let device = try MigrationTestDevice(inserting: [])
+        let link = CampaignReminderLink(
+            eventIdentifier: "E1",
+            reminderTimestamp: Date(timeIntervalSince1970: 1_775_001_600)
+        )
+        let database = device.makeDatabase()
+        let firstLaunch = await device.launchSharedBuild()
+        let firstService = CampaignMirror(database: database, mirroring: firstLaunch.mirroring)
+            .service
+        try await firstService.saveCampaign(.fixture(id: "C1", name: "四月團"))
+        try await firstService.saveReminderLink("C1", link)
+        await firstLaunch.operations.coordinator.waitUntilIdle()
+        try await firstLaunch.terminate()
+
+        // When
+        let launch = await device.launchSharedBuild(
+            at: MigrationTestDevice.landingTime.addingTimeInterval(60)
+        )
+        let service = CampaignMirror(database: database, mirroring: launch.mirroring).service
+        let legacyService = CampaignService.swiftData(database: database)
+        let linksAfterRelaunch = [
+            try await service.fetchReminderLinks(),
+            try await legacyService.fetchReminderLinks()
+        ]
+        let eventIdentifier = try await service.removeCampaign("C1", "四月團")
+        await launch.operations.coordinator.waitUntilIdle()
+        let linksAfterRemoval = [
+            try await service.fetchReminderLinks(),
+            try await legacyService.fetchReminderLinks()
+        ]
+
+        // Then
+        #expect(launch.preparedMode == .sharedPrimary)
+        #expect(linksAfterRelaunch == [["C1": link], ["C1": link]])
+        #expect(eventIdentifier == "E1")
+        #expect(linksAfterRemoval == [[:], [:]])
+        try await launch.terminate()
+        try device.remove()
+    }
+
     // spectra-scenario: shadow-dual-write / A mismatch after the switch
     /// 驗證寫回失敗時不用另外要求就比對並對齊，之後兩邊相同而且共用資料庫不變
     ///

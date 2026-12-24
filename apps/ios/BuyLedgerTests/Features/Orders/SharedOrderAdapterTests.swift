@@ -298,6 +298,31 @@ struct SharedOrderAdapterTests {
         }
     }
 
+    // spectra-scenario: primary-store-switch / A photo file whose content changed without changing its size
+    /// 驗證照片檔的內容毀損而大小相同時讀取失敗，不把毀損的內容當成照片
+    ///
+    /// - Throws: 建立或使用共用資料庫失敗時丟出錯誤
+    @Test
+    func fetchOrderPhotos_檔案內容毀損而大小相同_讀取失敗() async throws {
+        try await withService { service, stagingDirectory in
+            // Given
+            try await service.createOrder(
+                OrderServiceTestSupport.makeOrder(id: "A1", photos: [Data([1]), Data([2])])
+            )
+            let photoURL = stagingDirectory.deletingLastPathComponent()
+                .appending(path: Data([2]).sha256)
+            try Data([9]).write(to: photoURL)
+
+            // When
+            let error = await #expect(throws: PersistenceError.self) {
+                try await service.fetchOrderPhotos("A1")
+            }
+
+            // Then
+            #expect(error?.resultCode == "photoFileUnreadable")
+        }
+    }
+
     /// 驗證照片檔不見時讀取照片失敗，不回傳其餘的照片
     ///
     /// - Throws: 建立或使用共用資料庫失敗時丟出錯誤

@@ -125,6 +125,40 @@ extension MigrationTestDevice {
     var stateAccess: MigrationStateStore.Access {
         MigrationStateStore(directory: locations.rootDirectory, writerBuild: "reader").access
     }
+
+    /// 落地的啟動時間，在匯入的隔天；目錄名上是 `20261225T093015123Z`
+    static var landingTime: Date {
+        launchTime.addingTimeInterval(86_400)
+    }
+
+    /// 狀態檔的原始內容，沒有檔案時為 `nil`
+    var stateFileData: Data? {
+        let url = MigrationStateStoreTestSupport.stateFileURL(in: locations.rootDirectory)
+        return try? Data(contentsOf: url)  // 失敗代表沒有檔案
+    }
+
+    /// 狀態檔的內容，沒有可用的狀態檔時為 `nil`
+    var state: MigrationState? {
+        guard case .established(let state) = stateAccess else {
+            return nil
+        }
+        return state
+    }
+
+    /// 啟動以共用資料庫為主的版本的時間，在匯入的一小時後
+    static var switchTime: Date {
+        launchTime.addingTimeInterval(3_600)
+    }
+
+    /// 到目前為止切換後每次比對與對齊送出的摘要
+    var alignmentSummaries: [MigrationAlignmentSummary] {
+        allSummaries.compactMap { summary in
+            guard case .aligned(let alignmentSummary) = summary else {
+                return nil
+            }
+            return alignmentSummary
+        }
+    }
 }
 
 // MARK: - Internal Method
@@ -374,5 +408,321 @@ extension MigrationTestDevice {
     /// - Throws: 刪除失敗時丟出錯誤
     func remove() throws {
         try directory.remove()
+    }
+
+    /// 匯入後由較新的版本改用共用資料庫為主，並在共用資料庫改動訂單
+    ///
+    /// - Parameters:
+    ///   - time: 改用共用資料庫為主的時間，預設在匯入的一小時後
+    ///   - change: 在共用資料庫改動訂單的操作
+    /// - Throws: 匯入、改動或寫檔失敗時丟出錯誤
+    func switchToSharedStore(
+        at time: Date = launchTime.addingTimeInterval(3_600),
+        _ change: (OrderService) async throws -> Void = { _ in }
+    ) async throws {
+        let launch = await launchAfterImport()
+        let environment = launch.operations.ledger.environment
+        try await change(
+            SharedOrderAdapter(environment: environment, makeUUID: { UUID() }).service
+        )
+        try launch.operations.stateStore.recordSwitch(at: EpochMilliseconds(time))
+        try await launch.terminate()
+        try setSharedMeta("primarySwitchedAt", to: "\(EpochMilliseconds(time).value)")
+    }
+
+    /// 改寫共用資料庫的一個遷移欄位
+    ///
+    /// - Parameters:
+    ///   - key: 欄位的鍵
+    ///   - value: 新的值，`nil` 時刪除這個欄位
+    /// - Throws: 開啟資料庫或寫入失敗時丟出錯誤
+    func setSharedMeta(_ key: String, to value: String?) throws {
+        try executeOnSharedDatabase(
+            value.map {
+                "INSERT OR REPLACE INTO MigrationMeta(key, value) VALUES ('\(key)', '\($0)')"
+            } ?? "DELETE FROM MigrationMeta WHERE key = '\(key)'"
+        )
+    }
+
+    /// 讀出共用資料庫的一個遷移欄位
+    ///
+    /// - Parameter key: 欄位的鍵
+    /// - Returns: 欄位的值，沒有時為 `nil`
+    /// - Throws: 開啟資料庫或讀取失敗時丟出錯誤
+    func sharedMeta(_ key: String) throws -> String? {
+        try SQLiteTestDatabase.firstColumnValues(
+            of: "SELECT value FROM MigrationMeta WHERE key = '\(key)'",
+            at: sharedDatabaseURL
+        ).first
+    }
+
+    /// 讓共用資料庫寫不進指定的遷移欄位，其他寫入照常
+    ///
+    /// - Parameter key: 欄位的鍵
+    /// - Throws: 開啟資料庫或寫入失敗時丟出錯誤
+    func rejectSharedMeta(_ key: String) throws {
+        try executeOnSharedDatabase(
+            """
+            CREATE TRIGGER reject_\(key) BEFORE INSERT ON MigrationMeta
+            WHEN NEW.key = '\(key)'
+            BEGIN SELECT RAISE(ABORT, 'rejected'); END
+            """
+        )
+    }
+
+    /// 讓之前寫不進去的遷移欄位恢復正常
+    ///
+    /// - Parameter key: 欄位的鍵
+    /// - Throws: 開啟資料庫或寫入失敗時丟出錯誤
+    func acceptSharedMeta(_ key: String) throws {
+        try executeOnSharedDatabase("DROP TRIGGER reject_\(key)")
+    }
+
+    /// 刪除 SwiftData 裡一種紀錄的全部內容
+    ///
+    /// - Parameter type: 要刪除的紀錄
+    /// - Throws: 讀取或儲存失敗時丟出錯誤
+    func removeLegacyRecords<Record: PersistentModel>(of type: Record.Type) throws {
+        let context = ModelContext(container)
+        for record in try context.fetch(FetchDescriptor<Record>()) {
+            context.delete(record)
+        }
+        try context.save()
+    }
+
+    /// 列出落地之前的冷備份
+    ///
+    /// - Returns: 依字母順序排列的目錄名
+    /// - Throws: 讀取目錄失敗時丟出錯誤
+    func landingBackupNames() throws -> [String] {
+        try backupNames(withPrefix: "landing-")
+    }
+
+    /// 列出對齊之前的冷備份
+    ///
+    /// - Returns: 依字母順序排列的目錄名
+    /// - Throws: 讀取目錄失敗時丟出錯誤
+    func alignmentBackupNames() throws -> [String] {
+        try backupNames(withPrefix: "alignment-")
+    }
+
+    /// 列出名稱是指定開頭的冷備份
+    ///
+    /// - Parameter prefix: 目錄名的開頭
+    /// - Returns: 依字母順序排列的目錄名
+    /// - Throws: 讀取目錄失敗時丟出錯誤
+    func backupNames(withPrefix prefix: String) throws -> [String] {
+        try entryNames(in: locations.backupsDirectory).filter { $0.hasPrefix(prefix) }
+    }
+
+    /// 讀出 SwiftData 的訂單與照片
+    ///
+    /// - Returns: 依訂單編號對照的照片內容，照片依顯示順序
+    /// - Throws: 讀取失敗時丟出錯誤
+    func legacyPhotos() throws -> [String: [Data]] {
+        try photos(in: container)
+    }
+
+    /// 讀出一份冷備份的訂單與照片；開啟的是複本，備份本身不會改變
+    ///
+    /// - Parameter name: 冷備份的目錄名
+    /// - Returns: 依訂單編號對照的照片內容，照片依顯示順序
+    /// - Throws: 複製、開啟或讀取失敗時丟出錯誤
+    func backupPhotos(named name: String) throws -> [String: [Data]] {
+        let copyURL = URL.temporaryDirectory.appending(path: "Backup-\(UUID().uuidString)")
+        try FileManager.default.copyItem(
+            at: locations.backupsDirectory.appending(path: name),
+            to: copyURL
+        )
+        defer {
+            MigrationStateStoreTestSupport.removeDirectory(copyURL)
+        }
+        let backup = try TestContainerCreationLock.withLock { () throws(PersistenceError) in
+            try PersistenceContainer.makePersistentForTesting(
+                storeURL: copyURL.appending(path: "BuyLedger.store")
+            )
+        }
+        return try photos(in: backup)
+    }
+
+    /// 共用資料庫是否有這張照片的檔案
+    ///
+    /// - Parameter photo: 照片的內容
+    /// - Returns: 檔案是否存在
+    func hasSharedPhotoFile(of photo: Data) -> Bool {
+        FileManager.default.fileExists(
+            atPath: locations.photosDirectory.appending(path: photo.sha256).path
+        )
+    }
+
+    /// 刪除共用資料庫的一張照片檔，紀錄仍然引用它
+    ///
+    /// - Parameter photo: 照片的內容
+    /// - Throws: 刪除失敗時丟出錯誤
+    func removeSharedPhotoFile(of photo: Data) throws {
+        try FileManager.default.removeItem(
+            at: locations.photosDirectory.appending(path: photo.sha256)
+        )
+    }
+
+    /// 換掉共用資料庫一張照片檔的內容，大小不變
+    ///
+    /// - Parameter photo: 照片原本的內容
+    /// - Throws: 寫入失敗時丟出錯誤
+    func damageSharedPhotoFile(of photo: Data) throws {
+        try Data(repeating: 0xFF, count: photo.count).write(
+            to: locations.photosDirectory.appending(path: photo.sha256)
+        )
+    }
+
+    /// 列出目錄下每一個檔案與目錄，用來確認沒有寫入任何檔案
+    ///
+    /// - Returns: 依字母順序排列的相對路徑；SQLite 的附屬檔與序號檔每次開啟都可能改變，不包含在內
+    /// - Throws: 讀取目錄失敗時丟出錯誤
+    func filePaths() throws -> [String] {
+        try FileManager.default.subpathsOfDirectory(atPath: locations.rootDirectory.path)
+            .filter { path in
+                !path.hasSuffix("-wal") && !path.hasSuffix("-shm")
+                    && !path.hasSuffix("BuyLedger-migration-sequence.json")
+            }
+            .sorted()
+    }
+
+    /// 啟動以共用資料庫為主的版本，做完主內容出現之前的準備
+    ///
+    /// - Parameters:
+    ///   - time: 啟動的時間
+    ///   - isLegacyStoreAvailable: SwiftData 的資料庫是否正常開啟
+    ///   - availableCapacity: 裝置剩下的空間
+    ///   - database: 取代 SwiftData 資料庫的物件，`nil` 時使用裝置上的資料庫
+    /// - Returns: 準備完成的啟動
+    func launchSharedBuild(
+        at time: Date = switchTime,
+        isLegacyStoreAvailable: Bool = true,
+        availableCapacity: Int64 = 1_000_000_000,
+        database: (any BuyLedgerDatabaseProtocol)? = nil
+    ) async -> MigrationTestLaunch {
+        await launch(
+            makeAssembly(
+                at: time,
+                buildPrimaryStore: .shared,
+                isLegacyStoreAvailable: isLegacyStoreAvailable,
+                availableCapacity: availableCapacity,
+                database: database
+            )
+        )
+    }
+
+    /// 隔天再次啟動以共用資料庫為主的版本，這時今天還沒比對過
+    ///
+    /// - Parameters:
+    ///   - isLegacyStoreAvailable: SwiftData 的資料庫是否正常開啟
+    ///   - availableCapacity: 裝置剩下的空間
+    ///   - database: 取代 SwiftData 資料庫的物件，`nil` 時使用裝置上的資料庫
+    /// - Returns: 準備完成的啟動
+    func launchSharedBuildNextDay(
+        isLegacyStoreAvailable: Bool = true,
+        availableCapacity: Int64 = 1_000_000_000,
+        database: (any BuyLedgerDatabaseProtocol)? = nil
+    ) async -> MigrationTestLaunch {
+        await launchSharedBuild(
+            at: Self.landingTime,
+            isLegacyStoreAvailable: isLegacyStoreAvailable,
+            availableCapacity: availableCapacity,
+            database: database
+        )
+    }
+
+    /// 切換後改動訂單，並在寫回 SwiftData 之前終止
+    ///
+    /// - Parameter change: 改動訂單的操作，都不會寫回
+    /// - Throws: 改動或關閉共用資料庫失敗時丟出錯誤
+    func terminateBeforeWriteBack(
+        _ change: (OrderService) async throws -> Void
+    ) async throws {
+        let launch = await launchSharedBuild()
+        // 停在快照時，之後的寫入都不會寫回
+        _ = await launch.operations.coordinator.takeSnapshot {}
+        try await change(launch.makeOrderService(for: makeDatabase()))
+        try await launch.terminate()
+    }
+
+    /// 直接換掉 SwiftData 一筆訂單的照片，不改變共用資料庫
+    ///
+    /// - Parameters:
+    ///   - orderID: 訂單編號
+    ///   - photos: 新的照片
+    /// - Throws: 找不到訂單，或讀取、儲存失敗時丟出錯誤
+    func replaceLegacyPhotos(ofOrder orderID: String, with photos: [Data]) throws {
+        let context = ModelContext(container)
+        let records = try context.fetch(FetchDescriptor<OrderRecord>())
+        try #require(records.first { $0.id == orderID }).photos = photos
+        try context.save()
+    }
+
+    /// 只改動共用資料庫的訂單，兩邊的資料變成不同
+    ///
+    /// - Throws: 開啟資料庫或寫入失敗時丟出錯誤
+    func changeSharedOrders() throws {
+        try executeOnSharedDatabase("UPDATE LedgerOrder SET notes = 'changed'")
+    }
+
+    /// 讓共用資料庫的訂單在每次匯入完成之後都被改動，重建也不會相同
+    ///
+    /// - Throws: 開啟資料庫或寫入失敗時丟出錯誤
+    func changeSharedOrdersAfterEachImport() throws {
+        try changeSharedOrders()
+        try executeOnSharedDatabase(
+            """
+            CREATE TRIGGER changeOrders AFTER INSERT ON MigrationMeta
+            WHEN NEW.key = 'importCompletedAt'
+            BEGIN UPDATE LedgerOrder SET notes = 'changed'; END
+            """
+        )
+    }
+
+    /// 讓共用資料庫寫不進幣別快取，其他寫入照常
+    ///
+    /// - Throws: 開啟資料庫或寫入失敗時丟出錯誤
+    func rejectSharedCurrencies() throws {
+        try executeOnSharedDatabase(
+            """
+            CREATE TRIGGER rejectCurrencies BEFORE INSERT ON CurrencyMetadata
+            BEGIN SELECT RAISE(ABORT, 'rejected'); END
+            """
+        )
+    }
+
+    /// 讓之前寫不進去的幣別快取恢復正常
+    ///
+    /// - Throws: 開啟資料庫或寫入失敗時丟出錯誤
+    func acceptSharedCurrencies() throws {
+        try executeOnSharedDatabase("DROP TRIGGER rejectCurrencies")
+    }
+
+    /// 讀出共用資料庫的幣別快取
+    ///
+    /// - Returns: 依字母順序排列的幣別代碼
+    /// - Throws: 開啟資料庫或讀取失敗時丟出錯誤
+    func sharedCurrencyCodes() throws -> [String] {
+        try SQLiteTestDatabase.firstColumnValues(
+            of: "SELECT code FROM CurrencyMetadata ORDER BY code",
+            at: sharedDatabaseURL
+        )
+    }
+}
+
+// MARK: - Private Method
+
+private extension MigrationTestDevice {
+
+    /// 讀出一個 SwiftData 資料庫的訂單與照片
+    ///
+    /// - Parameter container: 要讀取的資料庫
+    /// - Returns: 依訂單編號對照的照片內容，照片依顯示順序
+    /// - Throws: 讀取失敗時丟出錯誤
+    func photos(in container: ModelContainer) throws -> [String: [Data]] {
+        let records = try ModelContext(container).fetch(FetchDescriptor<OrderRecord>())
+        return Dictionary(uniqueKeysWithValues: records.map { ($0.id, $0.photos) })
     }
 }

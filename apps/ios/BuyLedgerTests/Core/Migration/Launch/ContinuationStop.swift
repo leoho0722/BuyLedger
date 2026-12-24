@@ -44,21 +44,30 @@ extension ContinuationStop {
 
         /// 移開保留的共用資料庫有幾份
         let movedAsideCount: Int
-    }
-}
 
-extension ContinuationStop.Progress {
+        // MARK: - Init
 
-    /// 讀出裝置上的進度
-    ///
-    /// - Parameter device: 已經終止的裝置
-    /// - Throws: 讀取目錄失敗時丟出錯誤
-    init(_ device: MigrationTestDevice) throws {
-        self.init(
-            primaryStore: device.state?.primaryStore,
-            isMoveAsidePending: device.state?.pendingMoveAsideDirectoryName != nil,
-            movedAsideCount: try device.movedAsideDirectoryNames().count
-        )
+        /// 以預期的內容建立
+        ///
+        /// - Parameters:
+        ///   - primaryStore: 狀態檔記錄的主要來源
+        ///   - isMoveAsidePending: 狀態檔是否記著還沒做完的移開
+        ///   - movedAsideCount: 移開保留的共用資料庫有幾份
+        init(primaryStore: MigrationPrimaryStore?, isMoveAsidePending: Bool, movedAsideCount: Int) {
+            self.primaryStore = primaryStore
+            self.isMoveAsidePending = isMoveAsidePending
+            self.movedAsideCount = movedAsideCount
+        }
+
+        /// 讀出裝置上的進度
+        ///
+        /// - Parameter device: 已經終止的裝置
+        /// - Throws: 讀取目錄失敗時丟出錯誤
+        init(_ device: MigrationTestDevice) throws {
+            primaryStore = device.state?.primaryStore
+            isMoveAsidePending = device.state?.pendingMoveAsideDirectoryName != nil
+            movedAsideCount = try device.movedAsideDirectoryNames().count
+        }
     }
 }
 

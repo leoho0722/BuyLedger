@@ -15,6 +15,7 @@ import Testing
 /// `CurrencyMetadataService` 的單元測試，涵蓋刷新時的快取期限、快取取代與失敗時保留快取
 struct CurrencyMetadataServiceRefreshTests {
 
+    // spectra-scenario: persistence-error-contract / An empty code list does not clear an existing cache
     /// 驗證 API 回傳空清單時，刷新回報空清單錯誤，既有的 TWD 與 USD 快取保持不變
     ///
     /// - Throws: 建立或讀取快取失敗時丟出持久化錯誤；回應資料、刷新前快取或預期錯誤不符時丟出測試斷言錯誤
@@ -146,6 +147,7 @@ struct CurrencyMetadataServiceRefreshTests {
         }
     }
 
+    // spectra-scenario: persistence-error-contract / An API failure is not classified as persistence failure
     /// 驗證 API 傳輸失敗時，回報的底層錯誤與原錯誤的網域、代碼及描述相同，且既有快取不變
     ///
     /// - Throws: 建立或讀取快取失敗時丟出持久化錯誤；前置快取或回報的傳輸錯誤不符時丟出測試斷言錯誤

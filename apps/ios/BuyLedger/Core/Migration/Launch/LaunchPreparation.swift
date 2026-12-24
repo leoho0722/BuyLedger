@@ -162,7 +162,7 @@ extension LaunchPreparation {
             return await makeInsufficientSpaceOutcome(requiredByteCount: requiredByteCount)
 
         case .failed:
-            return .blocked(await makeFailedBlock(reason))
+            return .blocked(await makeUnrecordedBlock(reason))
         }
 
         guard !preparer.isSuspended else {
@@ -181,11 +181,16 @@ extension LaunchPreparation {
     func restoreFromSharedStore(from reason: LaunchBlockReason) async -> Outcome {
         // 以共用資料庫為主的版本由對齊填回，要先看得出兩邊不同
         await preparer.coordinator.markUnverified()
+        do throws(SwitchFailure) {
+            try await switching.copyCurrencyCache()
+        } catch {
+            // 原因已經記錄；幣別可以重新下載，不擋還原
+        }
         do throws(MigrationStateError) {
             try await switching.recorder.record()
         } catch {
             AppLogger.persistence.error("沒有開始還原：\(String(describing: error))")
-            return .blocked(await makeFailedBlock(reason))
+            return .blocked(await makeUnrecordedBlock(reason))
         }
         return await run(isRetrying: true) { }
     }
@@ -230,7 +235,12 @@ private extension LaunchPreparation {
             await preparer.establishState(from: facts.ledgerAccess)
 
         case .moveAside:
-            facts.ledgerAccess = await preparer.moveAside() ?? facts.ledgerAccess
+            if let access = await preparer.moveAside() {
+                facts.ledgerAccess = access
+                // 之前檢查的是移開的那一份
+                facts.isLedgerIntact = nil
+                facts.attemptedSteps.remove(.checkLedger)
+            }
             if facts.switchOutcome == .aborted(.moveAsideUnfinished) {
                 // 切換是為了保留共用資料庫才停下，移開之後可以再切換一次
                 facts.switchOutcome = nil
@@ -355,6 +365,17 @@ private extension LaunchPreparation {
         var block = await makeBlock(reason)
         block.hasFailedResolution = true
         return block
+    }
+
+    /// 組出使用者的選擇沒有寫進狀態檔時的阻擋畫面
+    ///
+    /// - Parameter reason: 做選擇時顯示的原因
+    /// - Returns: 維持同一個原因並說明沒有做成；不能確定檔案的內容時改為狀態檔不能用，重試才會重新讀取
+    func makeUnrecordedBlock(_ reason: LaunchBlockReason) async -> LaunchBlock {
+        guard stateStore.access != .unreadable || reason == .stateFileUnavailable else {
+            return await makeBlock(.stateFileUnavailable)
+        }
+        return await makeFailedBlock(reason)
     }
 
     /// 計算 SwiftData 的訂單

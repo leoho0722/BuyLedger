@@ -74,9 +74,11 @@ private extension MigrationStatusView {
 
             completionTimeRow
         } footer: {
-            Text(primaryStore.purposeMessage)
-                .blTextStyle(.footnote)
-                .foregroundStyle(.blSecondaryLabel)
+            if let primaryStore = store.primaryStore {
+                Text(primaryStore.purposeMessage(isDualSaving: store.isDualSaving))
+                    .blTextStyle(.footnote)
+                    .foregroundStyle(.blSecondaryLabel)
+            }
         }
     }
 
@@ -142,7 +144,7 @@ private extension MigrationStatusView {
                 )
                 .accessibilityIdentifier(BLAccessibilityID.MigrationStatus.primaryStoreRow)
 
-                if let writeBack = primary.writeBack {
+                if let writeBackTitle = primary.writeBackTitle {
                     MigrationStatisticRow(
                         title: "settings.migration.label.switchTime",
                         value: timeText(primary.switchedAt)
@@ -151,7 +153,7 @@ private extension MigrationStatusView {
 
                     MigrationStatisticRow(
                         title: "settings.migration.label.writeBack",
-                        value: text(writeBack.title)
+                        value: text(writeBackTitle)
                     )
                     .accessibilityIdentifier(BLAccessibilityID.MigrationStatus.writeBackRow)
                 }
@@ -218,9 +220,11 @@ private extension MigrationStatusView {
             } header: {
                 Text("settings.migration.label.dualSaving")
             } footer: {
-                Text(primaryStore.dualSavingMessage)
-                    .blTextStyle(.footnote)
-                    .foregroundStyle(.blSecondaryLabel)
+                if store.isDualSaving, let primaryStore = store.primaryStore {
+                    Text(primaryStore.dualSavingMessage)
+                        .blTextStyle(.footnote)
+                        .foregroundStyle(.blSecondaryLabel)
+                }
             }
         }
     }
@@ -395,11 +399,6 @@ private extension MigrationStatusView {
 // MARK: - Computed Properties
 
 private extension MigrationStatusView {
-
-    /// 使用中的資料庫，還沒讀出時當成還沒切換
-    var primaryStore: MigrationPrimaryStore {
-        store.report?.primary.store ?? .swiftData
-    }
 
     /// 目前模式的朗讀文字，還沒收到時為「—」
     var modeText: Text {

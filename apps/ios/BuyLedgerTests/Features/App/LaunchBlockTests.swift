@@ -30,6 +30,20 @@ struct LaunchBlockTests {
         #expect(block.hint?.key == "launch.block.message.bothUnavailable")
     }
 
+    /// 驗證狀態檔不能用而 SwiftData 也打不開時只能重試：復原之後再繼續，會移開可能完好的共用資料庫
+    @Test
+    func resolutions_狀態檔不能用而SwiftData打不開_只能重試() {
+        // Given
+        let block = LaunchBlock(reason: .stateFileUnavailable, isLegacyStoreAvailable: false)
+
+        // When
+        let resolutions = block.resolutions
+
+        // Then
+        #expect(resolutions == [.retry])
+        #expect(block.hint?.key == "launch.block.message.oneCopyUnavailable")
+    }
+
     /// 驗證 SwiftData 正常時，每一種原因的動作與補充說明都由原因決定
     ///
     /// - Parameter reason: 阻擋的原因

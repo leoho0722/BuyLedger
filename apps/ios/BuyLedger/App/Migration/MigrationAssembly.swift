@@ -53,6 +53,11 @@ struct MigrationAssembly {
         let values = try? directory.resourceValues(forKeys: [key])
         return values?.volumeAvailableCapacityForImportantUsage
     }
+
+    /// 依狀態檔所在的目錄與目前的版本建立讀寫狀態檔的物件
+    var makeStateStore: @Sendable (URL, String) -> MigrationStateStore = { directory, writerBuild in
+        MigrationStateStore(directory: directory, writerBuild: writerBuild)
+    }
 }
 
 // MARK: - Internal Method
@@ -111,10 +116,7 @@ extension MigrationAssembly {
             withIntermediateDirectories: true
         )
         let ledger = SharedLedger(environment: KotlinReference(environment))
-        let stateStore = MigrationStateStore(
-            directory: locations.rootDirectory,
-            writerBuild: appVersion
-        )
+        let stateStore = makeStateStore(locations.rootDirectory, appVersion)
         let coordinator = LedgerWriteCoordinator(stateStore: stateStore)
         let preparer = LedgerPreparer(
             stateStore: stateStore,

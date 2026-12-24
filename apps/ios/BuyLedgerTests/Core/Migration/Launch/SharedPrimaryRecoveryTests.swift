@@ -55,6 +55,72 @@ struct SharedPrimaryRecoveryTests {
         try device.remove()
     }
 
+    // spectra-scenario: primary-store-switch / The recorded primary store was never filled
+    /// 驗證共用資料庫沒有匯入完成的標記時，不補寫切換的時間，SwiftData 也不變
+    ///
+    /// - Throws: 建立裝置、讀寫任何一個資料庫或刪除目錄失敗時丟出錯誤
+    @Test
+    func perform_沒有匯入完成的標記_不補寫切換的時間() async throws {
+        // Given
+        let device = try await makeSwitchedDevice()
+        try SharedStoreDamage.completionMarkerRemoved.apply(to: device)
+        try device.setSharedMeta("primarySwitchedAt", to: nil)
+        let checksum = try await device.legacyChecksum()
+
+        // When
+        let launch = await device.launchSharedBuildNextDay()
+
+        // Then
+        #expect(launch.blockReason == .sharedUnavailable(.importNotCompleted))
+        #expect(try device.sharedMeta("primarySwitchedAt") == nil)
+        #expect(try await device.legacyChecksum() == checksum)
+        try await launch.terminate()
+        try device.remove()
+    }
+
+    // spectra-scenario: primary-store-switch / Continuing after repeated interruptions
+    /// 驗證開啟共用資料庫連續終止後以舊資料繼續時，這次不碰它，下次啟動才移開、重新匯入並切換
+    ///
+    /// - Throws: 建立裝置、讀寫任何一個資料庫或刪除目錄失敗時丟出錯誤
+    @Test
+    func perform_連續終止後以舊資料繼續_下次啟動才移開並切換() async throws {
+        // Given
+        let reason = LaunchBlockReason.sharedUnavailable(.repeatedInterruptions)
+        let device = try await makeSwitchedDevice()
+        let checksum = try await device.legacyChecksum()
+        let stateStore = MigrationStateStore(
+            directory: device.locations.rootDirectory,
+            writerBuild: "2.7.0 (1)"
+        )
+        for _ in 1...3 {
+            try stateStore.recordUnfinishedLaunch()
+        }
+        let firstLaunch = await device.launchSharedBuildNextDay()
+
+        // When
+        _ = await firstLaunch.perform(.resolveBlock(.continueWithLegacyStore, reason: reason))
+        let gates = firstLaunch.gates
+        let primaryStore = firstLaunch.operations.coordinator.primaryStore
+        let namesInFirstLaunch = try device.movedAsideDirectoryNames()
+        try await firstLaunch.terminate()
+        let launch = await device.launchSharedBuild(
+            at: MigrationTestDevice.landingTime.addingTimeInterval(60)
+        )
+
+        // Then
+        #expect(gates.first == .checking)
+        #expect(gates.last == .ready)
+        #expect(primaryStore == .swiftData)
+        #expect(namesInFirstLaunch == [])
+        #expect(launch.preparedMode == .sharedPrimary)
+        #expect(device.state?.primaryStore == .shared)
+        #expect(try device.movedAsideDirectoryNames().count == 1)
+        #expect(try await launch.sharedChecksum() == checksum)
+        #expect(try await device.legacyChecksum() == checksum)
+        try await launch.terminate()
+        try device.remove()
+    }
+
     // spectra-scenario: primary-store-switch / Rebuilding from SwiftData after confirmation
     /// 驗證確認之後備份 SwiftData、保留原本的共用資料庫、重新匯入並切換，之後繼續寫回
     ///

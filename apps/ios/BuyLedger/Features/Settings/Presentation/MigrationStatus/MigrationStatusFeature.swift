@@ -90,7 +90,7 @@ struct MigrationStatusFeature {
 
         /// 有照片在兩個資料庫都找不到的訂單編號，以共用資料庫為主時才有
         var orderIDsMissingPhotos: [String] {
-            guard report?.primary.store == .shared else {
+            guard primaryStore == .shared else {
                 return []
             }
             return report?.ledger.status?.orderIDsMissingPhotos ?? []
@@ -104,6 +104,25 @@ struct MigrationStatusFeature {
         /// 公式對照的統計，雙重儲存開始之後才有
         var formula: FormulaCheckStatistics? {
             shadow == nil ? nil : report?.ledger.status?.formula
+        }
+
+        /// 使用中的資料庫，還沒讀出時為 `nil`
+        var primaryStore: MigrationPrimaryStore? {
+            report?.primary.store
+        }
+
+        /// 每次儲存是否也寫入另一個資料庫，並且每天比對；還沒讀出時為 `false`
+        var isDualSaving: Bool {
+            switch primaryStore {
+            case .shared:
+                report?.primary.writeBack == .active
+
+            case .swiftData:
+                mode == .imported || mode == .comparing
+
+            case nil:
+                false
+            }
         }
 
         /// 能不能要求比對或對照；其他模式下引擎不會執行

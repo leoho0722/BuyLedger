@@ -64,9 +64,6 @@ extension SwitchProcedure {
         /// - Parameter reason: 狀態頁顯示的原因
         case aborted(MigrationAttentionReason)
     }
-}
-
-private extension SwitchProcedure {
 
     /// 一次比對的結果
     struct ComparedStores {
@@ -112,6 +109,18 @@ extension SwitchProcedure {
             )
         )
         return failure.map { .aborted($0.attentionReason) } ?? .switched
+    }
+
+    /// 複製幣別快取，切換之後離線時仍有幣別清單
+    ///
+    /// - Throws: 沒有複製時丟出 `.currencyCacheNotCopied`
+    func copyCurrencyCache() async throws(SwitchFailure) {
+        do throws(PersistenceError) {
+            try await sharedCurrencyCache.copy(from: legacyCurrencyCache)
+        } catch {
+            AppLogger.persistence.error("幣別快取沒有複製：\(String(describing: error))")
+            throw .currencyCacheNotCopied
+        }
     }
 }
 
@@ -258,18 +267,6 @@ private extension SwitchProcedure {
             throw .legacyStoreEmpty
         }
         return stores
-    }
-
-    /// 複製幣別快取，切換之後離線時仍有幣別清單
-    ///
-    /// - Throws: 沒有複製時丟出 `.currencyCacheNotCopied`
-    func copyCurrencyCache() async throws(SwitchFailure) {
-        do throws(PersistenceError) {
-            try await sharedCurrencyCache.copy(from: legacyCurrencyCache)
-        } catch {
-            AppLogger.persistence.error("幣別快取沒有複製：\(String(describing: error))")
-            throw .currencyCacheNotCopied
-        }
     }
 
     /// 記下中止當時的來源，寫不進去時下次啟動會再重建一次

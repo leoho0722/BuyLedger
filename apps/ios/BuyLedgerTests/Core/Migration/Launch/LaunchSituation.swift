@@ -345,6 +345,44 @@ struct LaunchSituation: CustomTestStringConvertible, Sendable {
             .perform(.switchPrimary)
         ),
         LaunchSituation(
+            "還沒切換，還沒檢查共用資料庫的檔案",
+            makeSwitchFacts(
+                .readable(makeStatus()),
+                isLedgerIntact: nil,
+                legacyOrders: .counted(1)
+            ),
+            .perform(.checkLedger)
+        ),
+        LaunchSituation(
+            "還沒切換，共用資料庫的內容毀損",
+            makeSwitchFacts(
+                .readable(makeStatus()),
+                isLedgerIntact: false,
+                legacyOrders: .counted(1)
+            ),
+            .perform(.moveAside)
+        ),
+        LaunchSituation(
+            "還沒切換，共用資料庫的內容毀損而移不開",
+            makeSwitchFacts(
+                .readable(makeStatus()),
+                isLedgerIntact: false,
+                legacyOrders: .counted(1),
+                attemptedSteps: [.moveAside]
+            ),
+            .enter(.swiftData)
+        ),
+        LaunchSituation(
+            "還沒切換，共用資料庫的內容毀損，保留的份數到了上限",
+            makeSwitchFacts(
+                .readable(makeStatus()),
+                isLedgerIntact: false,
+                legacyOrders: .counted(1),
+                canMoveAsideAutomatically: false
+            ),
+            .enter(.swiftData)
+        ),
+        LaunchSituation(
             "還沒切換，讀不到 SwiftData 的訂單筆數",
             makeSwitchFacts(.readable(makeStatus()), legacyOrders: .unreadable),
             .perform(.switchPrimary)
@@ -413,6 +451,25 @@ struct LaunchSituation: CustomTestStringConvertible, Sendable {
             .enter(.shared)
         ),
         LaunchSituation(
+            "推斷以共用資料庫為主，之後讀得到它的紀錄",
+            makeSharedFacts(
+                state: unconfirmedState,
+                isLedgerIntact: nil,
+                buildPrimaryStore: .shared
+            ),
+            .perform(.establishState)
+        ),
+        LaunchSituation(
+            "推斷以共用資料庫為主，重新推斷的結果寫不進去",
+            makeSharedFacts(
+                state: unconfirmedState,
+                isLedgerIntact: nil,
+                attemptedSteps: [.establishState],
+                buildPrimaryStore: .shared
+            ),
+            .block(.stateFileUnavailable)
+        ),
+        LaunchSituation(
             "已經切換，共用資料庫沒有切換的時間",
             makeSharedFacts(buildPrimaryStore: .shared),
             .perform(.repairSwitchRecord)
@@ -479,6 +536,13 @@ struct LaunchSituation: CustomTestStringConvertible, Sendable {
         writerBuild: "430",
         hasUnlandedSharedData: true,
         switchedAt: EpochMilliseconds(2_000)
+    )
+
+    /// 沒有狀態檔又打不開共用資料庫時推斷出來的狀態檔，沒有切換的時間
+    private static let unconfirmedState = MigrationState(
+        primaryStore: .shared,
+        writerBuild: "430",
+        hasUnlandedSharedData: true
     )
 
     // MARK: - Init
@@ -577,19 +641,25 @@ private extension LaunchSituation {
     /// - Parameters:
     ///   - ledgerAccess: 共用資料庫的開啟與讀取結果
     ///   - state: 狀態檔的內容
+    ///   - isLedgerIntact: 共用資料庫的檔案是否沒有毀損，還沒檢查時為 `nil`
     ///   - legacyOrders: SwiftData 的訂單筆數
     ///   - attemptedSteps: 這次判斷做過的步驟
+    ///   - canMoveAsideAutomatically: 移開保留的份數是否還沒到上限
     /// - Returns: 啟動時的狀況
     static func makeSwitchFacts(
         _ ledgerAccess: SharedLedgerAccess,
         state: MigrationState = makeState(),
+        isLedgerIntact: Bool? = true,
         legacyOrders: LaunchFacts.LegacyOrderCount = .notCounted,
-        attemptedSteps: Set<LaunchStep> = []
+        attemptedSteps: Set<LaunchStep> = [],
+        canMoveAsideAutomatically: Bool = true
     ) -> LaunchFacts {
         LaunchFacts(
             stateAccess: .established(state),
             buildPrimaryStore: .shared,
             ledgerAccess: ledgerAccess,
+            canMoveAsideAutomatically: canMoveAsideAutomatically,
+            isLedgerIntact: isLedgerIntact,
             legacyOrders: legacyOrders,
             attemptedSteps: legacyOrders == .notCounted
                 ? attemptedSteps
@@ -601,6 +671,7 @@ private extension LaunchSituation {
     ///
     /// - Parameters:
     ///   - status: 共用資料庫的遷移狀態
+    ///   - state: 狀態檔的內容
     ///   - isLedgerIntact: 共用資料庫的檔案是否沒有毀損，還沒檢查時為 `nil`
     ///   - legacyOrders: SwiftData 的訂單筆數
     ///   - attemptedSteps: 這次判斷做過的步驟
@@ -611,6 +682,7 @@ private extension LaunchSituation {
     /// - Returns: 啟動時的狀況
     static func makeSharedFacts(
         _ status: SharedLedgerStatus = makeStatus(),
+        state: MigrationState = sharedState,
         isLedgerIntact: Bool? = true,
         legacyOrders: LaunchFacts.LegacyOrderCount = .notCounted,
         attemptedSteps: Set<LaunchStep> = [],
@@ -620,7 +692,7 @@ private extension LaunchSituation {
         isLegacyStoreAvailable: Bool = true
     ) -> LaunchFacts {
         LaunchFacts(
-            stateAccess: .established(sharedState),
+            stateAccess: .established(state),
             buildPrimaryStore: buildPrimaryStore,
             isLegacyStoreAvailable: isLegacyStoreAvailable,
             ledgerAccess: .readable(status),

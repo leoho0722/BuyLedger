@@ -31,9 +31,14 @@ struct LaunchBlock: Hashable, Sendable {
 extension LaunchBlock {
 
     /// 使用者可以選擇的動作；SwiftData 也打不開時沒有資料可以繼續使用，改為先復原它
+    ///
+    /// - Note: 不知道哪一份是最新的時候只能重試：復原之後再繼續，會移開可能完好的共用資料庫
     var resolutions: [LaunchResolution] {
         guard !isLegacyStoreAvailable else {
             return reason.resolutions
+        }
+        guard reason != .stateFileUnavailable else {
+            return [.retry]
         }
         return reason.resolutions.map {
             $0 == .continueWithLegacyStore ? .recoverLegacyStore : $0
