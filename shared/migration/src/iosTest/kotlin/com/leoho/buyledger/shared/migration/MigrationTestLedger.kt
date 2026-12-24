@@ -94,6 +94,22 @@ internal fun storedPhotoNames(location: LedgerStorageLocation): Set<String> =
 /** 沒有任何紀錄的筆數 */
 internal val emptyCounts = LedgerRecordCounts(0, 0, 0, 0, 0, 0, 0, 0)
 
+/** 剛建立的共用資料庫的狀態 */
+internal val emptyStatus = MigrationLedgerStatus(
+    importCompletedAtEpochMillis = null,
+    importLastOutcome = null,
+    importConsecutiveFailures = 0,
+    primarySwitchedAtEpochMillis = null,
+    landedAtEpochMillis = null,
+    recordCounts = emptyCounts,
+    issues = emptyList(),
+    shadow = ShadowStatistics(null, 0, 0, 0, 0, null, null),
+    isRebuildPending = false,
+    formula = FormulaCheckStatistics(0, 0, null),
+    landing = LandingProgress(0, null),
+    lastAlignment = null,
+)
+
 internal fun writeFile(path: String, content: String) {
     Path(path).parent?.let(SystemFileSystem::createDirectories)
     SystemFileSystem.sink(Path(path)).buffered().use { it.write(content.encodeToByteArray()) }

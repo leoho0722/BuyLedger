@@ -1,13 +1,22 @@
 package com.leoho.buyledger.shared.data.checksum
 
 import com.ionspin.kotlin.bignum.decimal.BigDecimal
+import com.leoho.buyledger.shared.coremodel.PhotoRef
 import com.leoho.buyledger.shared.coremodel.compareCodePoints
 import com.leoho.buyledger.shared.data.DatabaseHandle
 import com.leoho.buyledger.shared.data.PersistenceFailure
+import com.leoho.buyledger.shared.data.PersistenceFailureException
 import com.leoho.buyledger.shared.data.PersistenceResult
-import com.leoho.buyledger.shared.data.photo.PhotoFiles
+import com.leoho.buyledger.shared.data.catchingFailure
+import com.leoho.buyledger.shared.data.photo.PhotoDirectory
+import com.leoho.buyledger.shared.data.records.OrderRecords
 import com.leoho.buyledger.shared.data.sha256
 import com.leoho.buyledger.shared.data.startSha256
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.withContext
 
 /** 計算 checksum 時怎麼檢查照片檔 */
 public enum class PhotoCheck {
@@ -19,26 +28,105 @@ public enum class PhotoCheck {
     CONTENT,
 }
 
-/** 計算共用資料庫的 checksum；兩個資料庫的結果相同，代表每一筆紀錄的每個欄位都相同 */
+/**
+ * 計算共用資料庫的 checksum；兩個資料庫的結果相同，代表每一筆紀錄的每個欄位都相同
+ *
+ * 分成讀出快照、檢查照片與計算三步，只有讀出快照與複查可疑的照片時占用資料庫
+ */
 public class DatasetChecksum(private val handle: DatabaseHandle) {
 
-    /** 讀取全部紀錄並計算；照片毀損不算失敗，列在 [DatasetReport.corruptedPhotos] */
-    public suspend fun compute(photoCheck: PhotoCheck): PersistenceResult<DatasetReport> =
-        handle.readPhotos { database, photos ->
-            val dataset = database.readDataset()
-            makeReport(dataset, corruptedPhotos(dataset, photos, photoCheck))
+    /**
+     * 依序讀出快照、檢查照片並計算；照片毀損不算失敗，列在 [DatasetReport.corruptedPhotos]
+     *
+     * 讀出快照之後不受取消影響
+     */
+    public suspend fun compute(photoCheck: PhotoCheck): PersistenceResult<DatasetReport> {
+        val dataset = when (val result = readSnapshot()) {
+            is PersistenceResult.Success -> result.value
+            is PersistenceResult.Failure -> return result
+        }
+        return withContext(NonCancellable) {
+            when (val result = checkPhotos(dataset, photoCheck)) {
+                is PersistenceResult.Success -> withContext(Dispatchers.Default) {
+                    catchingFailure(PersistenceFailure::FetchFailed) { report(dataset, result.value) }
+                }
+                is PersistenceResult.Failure -> result
+            }
+        }
+    }
+
+    /** 在一次獨占操作內讀出全部紀錄；不讀照片檔 */
+    internal suspend fun readSnapshot(): PersistenceResult<LedgerDataset> = handle.read { it.readDataset() }
+
+    /** 對已讀出的帳本計算，不讀資料庫與照片檔；[corruptedPhotos] 是 [checkPhotos] 的結果 */
+    internal fun report(
+        dataset: LedgerDataset,
+        corruptedPhotos: List<PersistenceFailure.PhotoCorruption>,
+    ): DatasetReport = makeReport(dataset, corruptedPhotos)
+
+    /**
+     * 檢查 [dataset] 引用的照片檔，回傳毀損的照片，依訂單再依照片的順序
+     *
+     * 檢查期間其他讀寫可以進行，之後被換掉或刪除的照片不算毀損。資料庫沒有開啟，或有可疑的照片而連線
+     * 已經關閉或換過時失敗
+     *
+     * @param afterEachPhoto 每檢查完一張照片呼叫一次，讓測試在檢查途中操作資料庫；正式呼叫不傳
+     */
+    internal suspend fun checkPhotos(
+        dataset: LedgerDataset,
+        photoCheck: PhotoCheck,
+        afterEachPhoto: suspend (PhotoRef) -> Unit = {},
+    ): PersistenceResult<List<PersistenceFailure.PhotoCorruption>> {
+        val verifiesContent = photoCheck == PhotoCheck.CONTENT
+        val scanned = handle.readPhotoDirectory { directory ->
+            directory to findSuspects(dataset, directory, verifiesContent, afterEachPhoto)
+        }
+        val (directory, suspects) = when (scanned) {
+            is PersistenceResult.Success -> scanned.value
+            is PersistenceResult.Failure -> return scanned
+        }
+        if (suspects.isEmpty()) return PersistenceResult.Success(emptyList())
+        return confirmCorruption(dataset, directory, suspects, verifiesContent)
+    }
+
+    /** 不符或讀不出來的照片；沒有持有資料庫的鎖，可能只是剛被其他寫入刪除，要再複查 */
+    private suspend fun findSuspects(
+        dataset: LedgerDataset,
+        directory: PhotoDirectory,
+        verifiesContent: Boolean,
+        afterEachPhoto: suspend (PhotoRef) -> Unit,
+    ): Set<PhotoRef> =
+        // 多筆訂單共用的照片只讀一次
+        dataset.orders.flatMap { it.photos }.distinct().filterTo(mutableSetOf()) { photo ->
+            currentCoroutineContext().ensureActive()
+            val isIntact = try {
+                directory.isStored(photo, verifiesContent)
+            } catch (_: Exception) {
+                false
+            }
+            afterEachPhoto(photo)
+            !isIntact
         }
 
-    private fun corruptedPhotos(
+    /** 在一次獨占操作內複查可疑的照片：訂單現在仍引用，而且仍不符，才是毀損 */
+    private suspend fun confirmCorruption(
         dataset: LedgerDataset,
-        files: PhotoFiles,
-        photoCheck: PhotoCheck,
-    ): List<PersistenceFailure.PhotoCorruption> {
-        // 多筆訂單共用的照片只讀一次
-        val isIntact = dataset.orders.flatMap { it.photos }.distinct()
-            .associateWith { files.isStored(it, verifiesContent = photoCheck == PhotoCheck.CONTENT) }
-        return dataset.orders.flatMap { order ->
-            order.photos.distinct().filterNot(isIntact::getValue)
+        directory: PhotoDirectory,
+        suspects: Set<PhotoRef>,
+        verifiesContent: Boolean,
+    ): PersistenceResult<List<PersistenceFailure.PhotoCorruption>> = handle.readPhotos { database, photos ->
+        // 目錄物件跟著連線建立；換過連線時新的資料庫不引用舊的照片，毀損會被當成正常
+        if (photos.directory !== directory) {
+            throw PersistenceFailureException(PersistenceFailure.DatabaseUnavailable)
+        }
+        val records = OrderRecords(database)
+        dataset.orders.flatMap { order ->
+            val suspected = order.photos.distinct().filter { it in suspects }
+            val current = if (suspected.isEmpty()) emptyList() else records.fetchPhotos(order.id)
+            suspected
+                .filter { photo ->
+                    current.any { it.sha256 == photo.sha256 && !directory.isStored(it, verifiesContent) }
+                }
                 .map { PersistenceFailure.PhotoCorruption(order.id, it.sha256) }
         }
     }

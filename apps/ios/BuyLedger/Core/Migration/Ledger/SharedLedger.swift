@@ -27,14 +27,24 @@ extension SharedLedger {
     /// - Returns: 開啟與讀取的結果
     func open() async -> SharedLedgerAccess {
         do {
-            switch try await environment.object.migrationLedger().`open`() {
-            case .OPENED:
+            let result = try await environment.object.migrationLedger().`open`()
+            switch result.sealedType() {
+            case .opened:
                 return await status().map { .readable($0) } ?? .unreadable
 
-            case .MISSING:
+            case .missing:
                 return .missing
 
-            case .NEWER_SCHEMA, .UNREADABLE:
+            case .newerSchema(let result):
+                AppLogger.persistence.error(
+                    "共用資料庫由較新的版本寫入：\(result.value.version, privacy: .public)"
+                )
+                return .unopenable
+
+            case .unreadable(let result):
+                AppLogger.persistence.error(
+                    "共用資料庫打不開：\(result.value.diagnosticCode, privacy: .public)"
+                )
                 return .unopenable
             }
         } catch {

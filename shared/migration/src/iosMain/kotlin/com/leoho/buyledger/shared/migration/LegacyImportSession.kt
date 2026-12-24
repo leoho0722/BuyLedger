@@ -147,7 +147,7 @@ public class LegacyImportSession internal constructor(
         val photo = adopted?.valueOrNull()
         if (photo == null) {
             val finding = MigrationFinding(
-                code = FindingCode.PHOTO_FAILED,
+                code = SharedFindingCode.PHOTO_FAILED.code,
                 entity = DatasetEntity.ORDER.rawValue,
                 reference = orderId,
                 detail = "photos#${position + 1} ${adopted?.failureOrNull()?.diagnosticCode ?: "outOfOrder"}",
@@ -174,7 +174,8 @@ public class LegacyImportSession internal constructor(
             is PersistenceResult.Success -> result.value
             is PersistenceResult.Failure -> {
                 val detail = result.failure.diagnosticCode
-                val finding = MigrationFinding(FindingCode.CHECKSUM_UNAVAILABLE, entity = "", reference = "", detail)
+                val code = SharedFindingCode.CHECKSUM_UNAVAILABLE.code
+                val finding = MigrationFinding(code, entity = "", reference = "", detail)
                 return discardLedger(ImportOutcome.CHECKSUM_UNAVAILABLE, listOf(finding))
             }
         }
@@ -245,22 +246,23 @@ public class LegacyImportSession internal constructor(
 
     /** 因為 [failure] 結束匯入，並記下是哪一筆 */
     private suspend fun end(failure: PersistenceFailure, entity: DatasetEntity, reference: String): ImportOutcome {
-        fun finding(code: String, detail: String) = listOf(MigrationFinding(code, entity.rawValue, reference, detail))
+        fun finding(code: SharedFindingCode, detail: String) =
+            listOf(MigrationFinding(code.code, entity.rawValue, reference, detail))
         return when {
             failure is PersistenceFailure.DataCorruption ->
-                end(ImportOutcome.INVALID_VALUE, finding(FindingCode.INVALID_VALUE, failure.field))
+                end(ImportOutcome.INVALID_VALUE, finding(SharedFindingCode.INVALID_VALUE, failure.field))
             failure is PersistenceFailure.UnstorableValue ->
-                end(ImportOutcome.INVALID_VALUE, finding(FindingCode.INVALID_VALUE, failure.field))
+                end(ImportOutcome.INVALID_VALUE, finding(SharedFindingCode.INVALID_VALUE, failure.field))
             failure is PersistenceFailure.SaveFailed && failure.isConstraintViolation ->
-                end(ImportOutcome.CONSTRAINT_VIOLATION, finding(FindingCode.CONSTRAINT_VIOLATION, detail = ""))
-            else -> end(ImportOutcome.WRITE_FAILED, finding(FindingCode.WRITE_FAILED, failure.diagnosticCode))
+                end(ImportOutcome.CONSTRAINT_VIOLATION, finding(SharedFindingCode.CONSTRAINT_VIOLATION, detail = ""))
+            else -> end(ImportOutcome.WRITE_FAILED, finding(SharedFindingCode.WRITE_FAILED, failure.diagnosticCode))
         }
     }
 
     /** 和特定紀錄無關的寫入失敗；[step] 是失敗的步驟 */
     private fun writeFailure(step: String, failure: PersistenceFailure? = null): List<MigrationFinding> {
         val detail = listOfNotNull(step, failure?.diagnosticCode).joinToString(" ")
-        return listOf(MigrationFinding(FindingCode.WRITE_FAILED, entity = "", reference = "", detail))
+        return listOf(MigrationFinding(SharedFindingCode.WRITE_FAILED.code, entity = "", reference = "", detail))
     }
 
     /** 清掉已經寫入但不能使用的帳本；清不掉時留給下次 [begin]，沒有完成標記的帳本不會被使用 */

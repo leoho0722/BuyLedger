@@ -1,0 +1,212 @@
+@file:OptIn(LedgerLifecycleApi::class)
+
+package com.leoho.buyledger.shared.data
+
+import kotlin.test.AfterTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertIs
+import kotlin.time.Clock
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.test.runTest
+
+class CampaignLedgerTest {
+
+    private val temporary = TemporaryLedger()
+    private val handle = DatabaseHandle(fileDriverFactory(), Clock.System, Dispatchers.Default)
+    private val campaigns = makeCampaignLedger(handle)
+    private val orders = makeOrderLedger(handle, temporary.location)
+
+    @AfterTest
+    fun deleteFiles() = runBlocking {
+        handle.close()
+        temporary.delete()
+    }
+
+    @Test
+    fun saveCampaign_新增後再更新_讀回送出的內容() = runTest {
+        // Given
+        handle.create(temporary.location)
+        val updated = rawCampaign("C1", "campaign").copy(
+            closeDateEpochMillis = null,
+            status = "ongoing",
+            settledDateEpochMillis = null,
+            notes = "new",
+        )
+
+        // When
+        val added = campaigns.saveCampaign(rawCampaign("C1", "campaign"))
+        val loadedAfterAdding = campaigns.fetchCampaigns()
+        val saved = campaigns.saveCampaign(updated)
+
+        // Then
+        assertEquals(listOf(LedgerWriteResult.Completed, LedgerWriteResult.Completed), listOf(added, saved))
+        assertEquals(CampaignsReadResult.Loaded(listOf(rawCampaign("C1", "campaign"))), loadedAfterAdding)
+        assertEquals(CampaignsReadResult.Loaded(listOf(updated)), campaigns.fetchCampaigns())
+    }
+
+    @Test
+    fun renameCampaign_訂單屬於這個開團_開團與訂單一起改名() = runTest {
+        // Given
+        handle.create(temporary.location)
+        campaigns.saveCampaign(rawCampaign("C1", "old"))
+        orders.saveOrder(StagedOrder(rawOrder("A1", listOf("old", "other")), emptyList()))
+
+        // When
+        val result = campaigns.renameCampaign(rawCampaign("C1", "new"), previousName = "old")
+
+        // Then
+        assertEquals(LedgerWriteResult.Completed, result)
+        assertEquals(CampaignsReadResult.Loaded(listOf(rawCampaign("C1", "new"))), campaigns.fetchCampaigns())
+        assertEquals(listOf("new", "other"), fetchCampaignNames())
+    }
+
+    @Test
+    fun removeCampaign_有提醒與沒有提醒_回傳事件識別碼或null() = runTest {
+        // Given
+        handle.create(temporary.location)
+        campaigns.saveCampaign(rawCampaign("C1", "first"))
+        campaigns.saveCampaign(rawCampaign("C2", "second"))
+        campaigns.saveReminderLink(RawReminderLink("C1", "E1", 1_700_000_000_000))
+        orders.saveOrder(StagedOrder(rawOrder("A1", listOf("first", "other")), emptyList()))
+
+        // When
+        val withReminder = campaigns.removeCampaign("C1", "first")
+        val withoutReminder = campaigns.removeCampaign("C2", "second")
+
+        // Then
+        assertEquals(CampaignRemovalResult.Removed("E1"), withReminder)
+        assertEquals(CampaignRemovalResult.Removed(null), withoutReminder)
+        assertEquals(CampaignsReadResult.Loaded(emptyList()), campaigns.fetchCampaigns())
+        assertEquals(ReminderLinksReadResult.Loaded(emptyList()), campaigns.fetchReminderLinks())
+        assertEquals(listOf("other"), fetchCampaignNames())
+    }
+
+    @Test
+    fun fetchReminderLinks_寫入順序和編號順序不同_依編號的碼位排序() = runTest {
+        // Given：U+10000 的 UTF-16 碼元排在 U+FF21 之前，碼位排在它之後
+        handle.create(temporary.location)
+        val identifiers = listOf("C2", "\uD800\uDC00", "\uFF21", "C10")
+        identifiers.forEachIndexed { index, id ->
+            campaigns.saveReminderLink(RawReminderLink(id, "E$index", index.toLong()))
+        }
+
+        // When
+        val result = campaigns.fetchReminderLinks()
+
+        // Then
+        val expected = listOf(
+            RawReminderLink("C10", "E3", 3),
+            RawReminderLink("C2", "E0", 0),
+            RawReminderLink("\uFF21", "E2", 2),
+            RawReminderLink("\uD800\uDC00", "E1", 1),
+        )
+        assertEquals(ReminderLinksReadResult.Loaded(expected), result)
+    }
+
+    @Test
+    fun removeReminderLink_開團有提醒_只刪除提醒() = runTest {
+        // Given
+        handle.create(temporary.location)
+        campaigns.saveCampaign(rawCampaign("C1", "campaign"))
+        campaigns.saveReminderLink(RawReminderLink("C1", "E1", 1))
+
+        // When
+        val result = campaigns.removeReminderLink("C1")
+
+        // Then
+        assertEquals(LedgerWriteResult.Completed, result)
+        assertEquals(ReminderLinksReadResult.Loaded(emptyList()), campaigns.fetchReminderLinks())
+        assertEquals(CampaignsReadResult.Loaded(listOf(rawCampaign("C1", "campaign"))), campaigns.fetchCampaigns())
+    }
+
+    @Test
+    fun saveCampaign與renameCampaign_狀態讀不懂_指出欄位且不寫入() = runTest {
+        // Given
+        handle.create(temporary.location)
+        val invalid = rawCampaign("C1", "campaign").copy(status = "unknown")
+
+        // When
+        val results = listOf(campaigns.saveCampaign(invalid), campaigns.renameCampaign(invalid, "old"))
+
+        // Then
+        val failure =
+            LedgerFailure(LedgerFailureKind.DATA_CORRUPTION, "Campaign", "C1", "status", "dataCorruption")
+        assertEquals(List(2) { LedgerWriteResult.Failed(failure) }, results)
+        assertEquals(CampaignsReadResult.Loaded(emptyList()), campaigns.fetchCampaigns())
+    }
+
+    @Test
+    fun 讀取與寫入_資料庫已關閉_都回報資料庫無法使用() = runTest {
+        // Given
+        handle.create(temporary.location)
+        handle.close()
+        val campaign = rawCampaign("C1", "campaign")
+
+        // When
+        val results = listOf(
+            campaigns.fetchCampaigns(),
+            campaigns.saveCampaign(campaign),
+            campaigns.removeCampaign("C1", "campaign"),
+            campaigns.renameCampaign(campaign, "old"),
+            campaigns.fetchReminderLinks(),
+            campaigns.saveReminderLink(RawReminderLink("C1", "E1", 1)),
+            campaigns.removeReminderLink("C1"),
+        )
+
+        // Then
+        val failure =
+            LedgerFailure(LedgerFailureKind.DATABASE_UNAVAILABLE, "", "", "", "databaseUnavailable")
+        val expected = listOf(
+            CampaignsReadResult.Failed(failure),
+            LedgerWriteResult.Failed(failure),
+            CampaignRemovalResult.Failed(failure),
+            LedgerWriteResult.Failed(failure),
+            ReminderLinksReadResult.Failed(failure),
+            LedgerWriteResult.Failed(failure),
+            LedgerWriteResult.Failed(failure),
+        )
+        assertEquals(expected, results)
+    }
+
+    private suspend fun fetchCampaignNames(): List<String> =
+        assertIs<OrdersReadResult.Loaded>(orders.fetchOrders()).orders.single().campaignNames
+
+    private fun rawCampaign(id: String, name: String) = RawCampaign(
+        id = id,
+        name = name,
+        openDateEpochMillis = 1_700_000_000_000,
+        closeDateEpochMillis = 1_700_086_400_000,
+        status = "closed",
+        settledDateEpochMillis = 1_700_172_800_000,
+        notes = "notes",
+    )
+
+    private fun rawOrder(id: String, campaignNames: List<String>) = RawOrder(
+        id = id,
+        customerName = "Customer",
+        customerInitials = "C",
+        customerTier = "new",
+        status = "confirmed",
+        currency = "TWD",
+        dateEpochMillis = 1_700_000_000_000,
+        items = emptyList(),
+        itemCost = "0",
+        domesticShipping = "0",
+        internationalShipping = "0",
+        foreignDomesticShipping = "0",
+        chargedAmount = "100",
+        cardlessDeductionAmount = "0",
+        cardlessSupplementAmount = "0",
+        orderSource = "",
+        categories = emptyList(),
+        paymentMethod = "",
+        notes = "",
+        reconciliationStatus = "",
+        campaignNames = campaignNames,
+        paymentReceiptStatus = "pending",
+        mergedSourceIds = emptyList(),
+        feeEntries = emptyList(),
+    )
+}

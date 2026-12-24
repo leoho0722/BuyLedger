@@ -83,7 +83,8 @@ public class LedgerReset internal constructor(
             withContext(NonCancellable) { detachedHandle.close() }
         }
         if (retainedState != null) return state.insertMissing(retainedState).isSuccess
-        val finding = MigrationFinding(FindingCode.MIGRATION_META_LOST, entity = "", reference = targetName, detail = "")
+        val code = SharedFindingCode.MIGRATION_META_LOST.code
+        val finding = MigrationFinding(code, entity = "", reference = targetName, detail = "")
         return state.addIssues(listOf(finding).toIssues(clock)).isSuccess
     }
 

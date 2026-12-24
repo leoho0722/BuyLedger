@@ -14,7 +14,7 @@ import Testing
 
 @testable import BuyLedger
 
-/// Swift 端呼叫共用 Kotlin 程式碼的單元測試，涵蓋介面摘要列出的每個入口函式
+/// Swift 端呼叫共用 Kotlin 程式碼的單元測試；讀寫帳本的入口在 `SharedLedgerBridgeTests`
 struct SharedBridgeTests {
 
     // spectra-scenario: kmp-shared-module / Calling the entry function twice
@@ -120,7 +120,10 @@ struct SharedBridgeTests {
         let moveResult = try await environment.ledgerReset().moveAside(targetName: "moved")
 
         // Then
-        #expect(resultBeforeImport == .MISSING)
+        guard case .missing = resultBeforeImport.sealedType() else {
+            Issue.record("還沒有匯入卻開啟了共用資料庫")
+            return
+        }
         #expect(beginOutcome == nil)
         #expect(stepOutcome == nil)
         #expect(abortOutcome == .EXPORT_FAILED)

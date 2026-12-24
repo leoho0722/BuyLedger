@@ -2,12 +2,18 @@ package com.leoho.buyledger.shared.bridge
 
 import com.leoho.buyledger.shared.data.DatabaseHandle
 import com.leoho.buyledger.shared.data.LedgerStorageLocation
+import com.leoho.buyledger.shared.migration.FormulaReconciliation
+import com.leoho.buyledger.shared.migration.LandingJournal
 import com.leoho.buyledger.shared.migration.LedgerReset
 import com.leoho.buyledger.shared.migration.LegacyImportSession
 import com.leoho.buyledger.shared.migration.MigrationLedger
+import com.leoho.buyledger.shared.migration.ShadowJournal
+import com.leoho.buyledger.shared.migration.makeFormulaReconciliation
+import com.leoho.buyledger.shared.migration.makeLandingJournal
 import com.leoho.buyledger.shared.migration.makeLedgerReset
 import com.leoho.buyledger.shared.migration.makeLegacyImportSession
 import com.leoho.buyledger.shared.migration.makeMigrationLedger
+import com.leoho.buyledger.shared.migration.makeShadowJournal
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
 import org.koin.core.module.Module
@@ -24,6 +30,9 @@ internal fun migrationModule(): Module = module {
             makeDetachedHandle = { DatabaseHandle(driverFactory = get(), clock = get(), dispatcher = Dispatchers.IO) },
         )
     }
+    single<ShadowJournal> { makeShadowJournal(handle = get(), clock = get()) }
+    single<LandingJournal> { makeLandingJournal(handle = get(), clock = get()) }
+    single<FormulaReconciliation> { makeFormulaReconciliation() }
     // 一個實例只匯入一次，每次都要新的
     factory<LegacyImportSession> {
         makeLegacyImportSession(handle = get(), location = get<LedgerStorageLocation>(), reset = get(), clock = get())

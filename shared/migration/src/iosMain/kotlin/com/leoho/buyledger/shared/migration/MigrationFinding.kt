@@ -24,27 +24,31 @@ internal fun List<MigrationFinding>.toIssues(clock: Clock): List<MigrationIssue>
     return map { MigrationIssue(now, it.code, it.entity, it.reference, it.detail) }
 }
 
-/** 由共用模組記錄的問題代碼；其餘代碼由平台在匯入前的掃描決定 */
-internal object FindingCode {
+/**
+ * 由共用模組記錄的問題代碼；其餘代碼由平台在匯入前的掃描決定
+ *
+ * @property code 寫進問題紀錄的代碼
+ */
+public enum class SharedFindingCode(public val code: String) {
 
     /** 匯入之後兩邊的內容不同 */
-    const val CHECKSUM_MISMATCH = "checksumMismatch"
+    CHECKSUM_MISMATCH("checksumMismatch"),
 
     /** 寫入之後讀不出來，無法比對 */
-    const val CHECKSUM_UNAVAILABLE = "checksumUnavailable"
+    CHECKSUM_UNAVAILABLE("checksumUnavailable"),
 
     /** 寫入時違反資料表的限制 */
-    const val CONSTRAINT_VIOLATION = "constraintViolation"
+    CONSTRAINT_VIOLATION("constraintViolation"),
 
     /** 有一個欄位的值讀不懂，或超出能保存的範圍 */
-    const val INVALID_VALUE = "invalidValue"
+    INVALID_VALUE("invalidValue"),
 
     /** 寫不進共用資料庫 */
-    const val WRITE_FAILED = "writeFailed"
+    WRITE_FAILED("writeFailed"),
 
     /** 照片沒有放進照片目錄 */
-    const val PHOTO_FAILED = "photoFailed"
+    PHOTO_FAILED("photoFailed"),
 
     /** 移開的資料庫讀不出遷移狀態，先前的統計與問題沒有帶到新的資料庫 */
-    const val MIGRATION_META_LOST = "migrationMetaLost"
+    MIGRATION_META_LOST("migrationMetaLost"),
 }

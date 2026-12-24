@@ -4,10 +4,15 @@ import com.leoho.buyledger.shared.data.MigrationMetaKey
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.test.runTest
+import kotlinx.io.buffered
+import kotlinx.io.files.Path
+import kotlinx.io.files.SystemFileSystem
+import kotlinx.io.readByteArray
 
 /** 開啟共用資料庫與讀取遷移狀態的單元測試 */
 class MigrationLedgerTest {
@@ -19,7 +24,7 @@ class MigrationLedgerTest {
             val result = ledger.open()
 
             // Then
-            assertEquals(OpenLedgerResult.MISSING, result)
+            assertEquals(OpenLedgerResult.Missing, result)
             assertNull(ledger.status())
             assertFalse(fileExists(root))
         }
@@ -37,8 +42,39 @@ class MigrationLedgerTest {
             val results = List(2) { ledger.open() }
 
             // Then
-            assertEquals(listOf(OpenLedgerResult.OPENED, OpenLedgerResult.OPENED), results)
-            assertEquals(MigrationLedgerStatus(null, null, 0, null, null, emptyCounts, emptyList()), status())
+            assertEquals(listOf(OpenLedgerResult.Opened, OpenLedgerResult.Opened), results)
+            assertEquals(emptyStatus, status())
+        }
+    }
+
+    @Test
+    fun open_檔案不是資料庫_回傳unreadable與診斷代碼() = runTest {
+        withTestLedger {
+            // Given
+            writeFile("${location.databaseDirectory}/BuyLedger-shared.db", "not a database".repeat(100))
+
+            // When
+            val result = ledger.open()
+
+            // Then
+            assertTrue(assertIs<OpenLedgerResult.Unreadable>(result).diagnosticCode.isNotEmpty())
+            assertNull(ledger.status())
+        }
+    }
+
+    @Test
+    fun open_schema版本較新_回傳newerSchema與檔案的版本() = runTest {
+        withTestLedger {
+            // Given
+            assertNull(makeSession().begin())
+            handle.close()
+            overwriteSchemaVersion(99)
+
+            // When
+            val result = ledger.open()
+
+            // Then
+            assertEquals(OpenLedgerResult.NewerSchema(version = 99), result)
         }
     }
 
@@ -60,7 +96,85 @@ class MigrationLedgerTest {
                 state.update(mapOf(key to "7")).valueOrFail()
             }
             state.update(mapOf(MigrationMetaKey.IMPORT_LAST_OUTCOME to "addedLater")).valueOrFail()
-            assertEquals(MigrationLedgerStatus(7, null, 0, 7, 7, emptyCounts, emptyList()), status())
+            val expected = emptyStatus.copy(
+                importCompletedAtEpochMillis = 7,
+                primarySwitchedAtEpochMillis = 7,
+                landedAtEpochMillis = 7,
+            )
+            assertEquals(expected, status())
+        }
+    }
+
+    @Test
+    fun status_影子期公式與落地的紀錄_讀得到每一項() = runTest {
+        withTestLedger {
+            // Given
+            assertNull(makeSession().begin())
+            state.update(
+                mapOf(
+                    MigrationMetaKey.SHADOW_STARTED_AT to "1",
+                    MigrationMetaKey.SHADOW_WRITE_COUNT to "2",
+                    MigrationMetaKey.SHADOW_CHECK_COUNT to "3",
+                    MigrationMetaKey.SHADOW_MISMATCH_COUNT to "4",
+                    MigrationMetaKey.SHADOW_QUEUE_LOST_COUNT to "5",
+                    MigrationMetaKey.SHADOW_LAST_CHECK_AT to "6",
+                    MigrationMetaKey.SHADOW_LAST_CHECK_RESULT to "queueLost",
+                    MigrationMetaKey.SHADOW_REBUILD_PENDING to "",
+                    MigrationMetaKey.FORMULA_CHECK_COUNT to "7",
+                    MigrationMetaKey.FORMULA_MISMATCH_COUNT to "8",
+                    MigrationMetaKey.FORMULA_LAST_CHECK_AT to "9",
+                    MigrationMetaKey.LANDING_ATTEMPT_COUNT to "10",
+                    MigrationMetaKey.LANDING_BACKUP_NAME to "backup",
+                    MigrationMetaKey.ALIGNMENT_COUNT to "11",
+                    MigrationMetaKey.ALIGNMENT_LAST_AT to "12",
+                    MigrationMetaKey.ALIGNMENT_LAST_RESULT to
+                        """{"inserted":13,"updated":14,"removed":15,"backupName":"backup"}""",
+                ),
+            ).valueOrFail()
+
+            // When
+            val status = status()
+
+            // Then
+            val expected = emptyStatus.copy(
+                shadow = ShadowStatistics(1, 2, 3, 4, 5, 6, ComparisonOutcome.QUEUE_LOST),
+                isRebuildPending = true,
+                formula = FormulaCheckStatistics(7, 8, 9),
+                landing = LandingProgress(10, "backup"),
+                lastAlignment = AlignmentSummary(11, 12, 13, 14, 15, "backup"),
+            )
+            assertEquals(expected, status)
+        }
+    }
+
+    @Test
+    fun status_影子期公式與落地的紀錄讀不懂_只有那些項目當作沒有() = runTest {
+        withTestLedger {
+            // Given
+            assertNull(makeSession().begin())
+            val keys = listOf(
+                MigrationMetaKey.SHADOW_STARTED_AT,
+                MigrationMetaKey.SHADOW_WRITE_COUNT,
+                MigrationMetaKey.SHADOW_CHECK_COUNT,
+                MigrationMetaKey.SHADOW_MISMATCH_COUNT,
+                MigrationMetaKey.SHADOW_QUEUE_LOST_COUNT,
+                MigrationMetaKey.SHADOW_LAST_CHECK_AT,
+                MigrationMetaKey.SHADOW_LAST_CHECK_RESULT,
+                MigrationMetaKey.FORMULA_CHECK_COUNT,
+                MigrationMetaKey.FORMULA_MISMATCH_COUNT,
+                MigrationMetaKey.FORMULA_LAST_CHECK_AT,
+                MigrationMetaKey.LANDING_ATTEMPT_COUNT,
+                MigrationMetaKey.ALIGNMENT_COUNT,
+                MigrationMetaKey.ALIGNMENT_LAST_AT,
+                MigrationMetaKey.ALIGNMENT_LAST_RESULT,
+            )
+            state.update(keys.associateWith { "unknown" }).valueOrFail()
+
+            // When
+            val status = status()
+
+            // Then
+            assertEquals(emptyStatus, status)
         }
     }
 
@@ -156,4 +270,14 @@ class MigrationLedgerTest {
             assertNotNull(status().importCompletedAtEpochMillis)
         }
     }
+}
+
+/** 改寫資料庫檔頭記錄的 schema 版本 (偏移 60 起的 4 個位元組)；資料庫要先關閉 */
+private fun MigrationTestLedger.overwriteSchemaVersion(version: Byte) {
+    val databasePath = "${location.databaseDirectory}/BuyLedger-shared.db"
+    // 關閉時內容已寫回主檔，留下的 `-wal` 會蓋掉改過的檔頭
+    for (suffix in listOf("-wal", "-shm")) SystemFileSystem.delete(Path(databasePath + suffix), mustExist = false)
+    val content = SystemFileSystem.source(Path(databasePath)).buffered().use { it.readByteArray() }
+    content[63] = version
+    SystemFileSystem.sink(Path(databasePath)).buffered().use { it.write(content) }
 }

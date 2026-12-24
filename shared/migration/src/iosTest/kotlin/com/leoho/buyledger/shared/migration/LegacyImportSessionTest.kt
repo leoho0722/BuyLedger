@@ -39,14 +39,10 @@ class LegacyImportSessionTest {
 
             // Then
             assertEquals(ImportOutcome.COMPLETED, outcome)
-            val expected = MigrationLedgerStatus(
+            val expected = emptyStatus.copy(
                 importCompletedAtEpochMillis = now.toEpochMilliseconds(),
                 importLastOutcome = ImportOutcome.COMPLETED,
-                importConsecutiveFailures = 0,
-                primarySwitchedAtEpochMillis = null,
-                landedAtEpochMillis = null,
                 recordCounts = content.counts,
-                issues = emptyList(),
             )
             assertEquals(expected, status())
             val values = state.values().valueOrFail()
@@ -390,7 +386,7 @@ class LegacyImportSessionTest {
 
             // Then
             assertEquals(ImportOutcome.WRITE_FAILED, outcome)
-            assertEquals(OpenLedgerResult.OPENED, ledger.open())
+            assertEquals(OpenLedgerResult.Opened, ledger.open())
             assertNull(status().importCompletedAtEpochMillis)
             assertEquals(ImportOutcome.COMPLETED, import(content, source))
             assertEquals(content.counts, status().recordCounts)

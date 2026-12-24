@@ -5,6 +5,7 @@
 //  Created by Leo Ho on 2026/12/24.
 //
 
+import BuyLedgerShared
 import Foundation
 import Testing
 
@@ -29,20 +30,10 @@ struct MigrationIssueKindTests {
         #expect(kind != nil)
     }
 
-    /// 驗證匯入結束時由共用模組記錄的問題都有對應的說明
+    /// 驗證共用模組自己會記錄的每一種問題都有對應的說明
     ///
     /// - Parameter code: 共用模組記錄的代碼
-    @Test(
-        arguments: [
-            "checksumMismatch",
-            "checksumUnavailable",
-            "constraintViolation",
-            "invalidValue",
-            "writeFailed",
-            "photoFailed",
-            "migrationMetaLost",
-        ]
-    )
+    @Test(arguments: sharedFindingCodes())
     func init_共用模組記錄的代碼_都有說明(code: String) {
         // Given
         let rawValue = code
