@@ -210,7 +210,7 @@ Xcode 的 App target 在編譯 Swift 之前執行 `apps/ios/scripts/embed-kotlin
 
 Kotlin 2.5.0 交給 Swift 的物件都不會釋放 ([KT-90382](https://youtrack.jetbrains.com/issue/KT-90382))，原因是產生的 `KotlinBase.h` 少了所有權標註。`build-logic` 的 `FixSwiftRuntimeHeader` 在產生 Swift package 之後補上，內容和上游的修正相同；`embed-kotlin-shared.sh` 再檢查 App 實際使用的標頭檔，沒有標註就讓建置失敗。
 
-2.5.10-RC 起包含上游的修正 (2026-12-23 查詢，Maven Central 還沒有)。出 2.7.0 的 build 與 App Store 送審之前各查一次，2.5.10 已發佈就先升級。升級後 `./gradlew check` 會失敗並提醒刪除這個修正。
+2.5.10-RC 起包含上游的修正 (2026-12-24 查詢，Maven Central 還沒有)。每次出 build 與 App Store 送審之前各查一次，2.5.10 已發佈就先升級。升級後 `./gradlew check` 會失敗並提醒刪除這個修正。
 
 ### 升級 Kotlin
 
