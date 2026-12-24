@@ -36,7 +36,8 @@ public class LedgerReset internal constructor(
     /**
      * 把整個共用資料庫目錄改名為同一層的 [targetName]，並在原本的位置建立空的資料庫
      *
-     * 每一步都可以重做：中斷後以同一個名稱再呼叫一次，結果和一次完成相同。
+     * 每一步都可以重做：中斷後以同一個名稱再呼叫一次，結果和一次完成相同；
+     * 改名之後新建的資料庫打不開時不再改名，每次都回傳 [MoveAsideResult.DATABASE_NOT_CREATED]。
      * 呼叫之前要先在遷移狀態檔記下 [targetName]，而且還沒有畫面使用共用資料庫
      *
      * @param targetName 改名後的目錄名，不是路徑
@@ -49,7 +50,7 @@ public class LedgerReset internal constructor(
      * 和 [moveAside] 一樣改名並建立空的資料庫，但不開啟被移開的資料庫，也不帶走任何遷移狀態；
      * 有目錄被移開時，在新的資料庫記下遷移狀態遺失
      *
-     * 開啟舊的資料庫可能讓 App 終止時使用。每一步都可以重做：中斷後以同一個名稱再呼叫一次，結果和一次完成相同。
+     * 開啟舊的資料庫可能讓 App 終止時使用；重做的規則和 [moveAside] 相同。
      * 呼叫之前要先在遷移狀態檔記下 [targetName]，而且還沒有畫面使用共用資料庫
      *
      * @param targetName 改名後的目錄名，不是路徑

@@ -28,6 +28,9 @@ final class LedgerBackgroundTime {
     /// 目前要到的時間，沒有時為 `nil`
     private var currentTaskID: UIBackgroundTaskIdentifier?
 
+    /// 等待期間又進入背景：回到前景時可能啟動了新的寫入，歸還之前要再等一輪
+    private var needsAnotherRound = false
+
     // MARK: - Init
 
     /// 以等待方式與系統的操作建立
@@ -80,12 +83,13 @@ extension LedgerBackgroundTime {
 
 extension LedgerBackgroundTime {
 
-    /// 要一段時間，工作都結束或時間用完時歸還；已經要到時不重複要
+    /// 要一段時間，工作都結束或時間用完時歸還；已經要到時不重複要，只讓目前的等待再等一輪
     ///
     /// - Returns: 等到工作都結束並歸還時間的工作，這次沒有要到時間時為 `nil`
     @discardableResult
     func request() -> Task<Void, Never>? {
         guard currentTaskID == nil else {
+            needsAnotherRound = true
             return nil
         }
 
@@ -98,10 +102,13 @@ extension LedgerBackgroundTime {
 
         currentTaskID = taskID
         return Task {
-            // 寫入完成時寫回已經排好，所以先等寫入，再等資料遷移，各等一次就涵蓋全部
-            await waitForCommits()
-            await waitUntilIdle?()
             // 時間用完後又進入背景時，目前的已經是另一段
+            repeat {
+                needsAnotherRound = false
+                // 寫入完成時寫回已經排好，所以先等寫入，再等資料遷移
+                await waitForCommits()
+                await waitUntilIdle?()
+            } while currentTaskID == taskID && needsAnotherRound
             if currentTaskID == taskID {
                 finish()
             }

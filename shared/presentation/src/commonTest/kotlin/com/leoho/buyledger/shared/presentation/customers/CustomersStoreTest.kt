@@ -230,6 +230,27 @@ class CustomersStoreTest {
         assertEquals(1, source.reloadCount)
     }
 
+    /** 驗證按下重試之前已經讀到內容時保留內容，重讀失敗也不蓋掉它 */
+    @Test
+    fun send_已有內容時重試又失敗_保留內容() = testCustomers {
+        // Given
+        send(Started)
+        receiveOrders(
+            orders = listOf(makeOrder(id = "1", customerName = "Amy", chargedAmount = "300")),
+            expected = listOf(makeItem(name = "Amy", orderCount = 1, totalSpent = "300")),
+        )
+        send(CustomersIntent.RetryRequested)
+        testScope.testScheduler.runCurrent()
+
+        // When
+        source.fail()
+
+        // Then
+        receive(CustomersLoadFailed)
+        expectFault(StoreFaultKind.LOAD_FAILED)
+        assertEquals(1, source.reloadCount)
+    }
+
     // spectra-scenario: shared-presentation-store / Selecting a customer
     /** 驗證點選客戶送出一次前往該客戶訂單的輸出，狀態不變 */
     @Test

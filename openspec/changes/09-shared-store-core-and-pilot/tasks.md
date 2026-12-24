@@ -106,7 +106,7 @@ KMP 遷移第 9 個 change，Phase 4 第一段。合併後從 feature branch 出
   - `SharedStoreListTests` 比對前後兩份清單；`grep -rln "import ComposableArchitecture" apps/ios/BuyLedger/Shared/SharedStore` 只列出 `TCA/` 底下的檔案。
   - `TestSuiteIntegrityTests`：清單以外的檔案建立 `Store` 時失敗並指出檔案；`ActionGroupingScanTests` 0 失敗。
   - spectra-exclude: shared-presentation-store / A loading child feature | 搬移帶有載入子功能的畫面時才會發生，本 change 只有客戶頁；由 `10` 至 `12` 的審查確認
-- [ ] 5.3 [after: 5.2] (合成畫面是第一個使用宿主的畫面) 依 design「合成 Store 與量測」與「測試接縫」：`iosDebugMain` 新增 `makeSyntheticOrderListStore(environment, rowCount)`，Swift 在 `App/Testing/SyntheticOrderList/` 新增 `ViewState`、對映與畫面，以啟動參數 `-BLUITestSyntheticOrderList` 直接顯示；`embed-kotlin-shared.sh` 在 `DEBUG_BRIDGE` 為 `false` 時檢查產物沒有 `BuyLedgerSharedInteropProbe`、合成 Store 與故障注入的入口。讓 spec「A malformed amount is never treated as zero」、「A shared list state reuses its rows」與 `kmp-shared-module`「Debug-only shared declarations never reach a Release build」成立。驗證：
+- [x] 5.3 [after: 5.2] (合成畫面是第一個使用宿主的畫面) 依 design「合成 Store 與量測」與「測試接縫」：`iosDebugMain` 新增 `makeSyntheticOrderListStore(environment, rowCount)`，Swift 在 `App/Testing/SyntheticOrderList/` 新增 `ViewState`、對映與畫面，以啟動參數 `-BLUITestSyntheticOrderList` 直接顯示；`embed-kotlin-shared.sh` 在 `DEBUG_BRIDGE` 為 `false` 時檢查產物沒有 `BuyLedgerSharedInteropProbe`、合成 Store 與故障注入的入口。讓 spec「A malformed amount is never treated as zero」、「A shared list state reuses its rows」與 `kmp-shared-module`「Debug-only shared declarations never reach a Release build」成立。驗證：
   - 新增 `SyntheticOrderListStoreTests`：2,000 列分成 926 個區段、240 列分成 111 個區段、輸入 `customer 1` 符合 507 列；資料沒有改變時，搜尋前後的列是同一個物件；金額格式錯誤時顯示空值符號、該欄不可編輯、不可存檔並記一筆不含內容的 fault。
   - 以真的外觀類別測：同一個 Kotlin 狀態取兩次、經狀態流收到時都是同一個 Swift 物件 (`===`)；停止收集後送出再重新收集恰好收到一次；兩個 view 合計收到一次。
   - `BLUITestConfigurationTests` 涵蓋新的啟動參數；`checkSwiftInterface` 的摘要沒有這個入口。
@@ -168,7 +168,7 @@ KMP 遷移第 9 個 change，Phase 4 第一段。合併後從 feature branch 出
   - `:build-logic` 的 `ParityFixturesTest` 新增案例數不同時失敗，訊息有主題、預期與實際的筆數；暫時刪除 `customer-rows.json` 的一個案例時 `checkParityFixtures` 失敗，還原後通過。
   - `CustomersLoadStateUITests` 改經 8.1 的故障注入並新增「第一次讀取失敗，重試後顯示客戶」；`CustomersUITests`、`RootNavigationCustomerOrdersUITests`、`RootNavigationLoadFailureUITests` 通過。
   - UI automation 在模擬器從「更多」進入客戶頁：順序 (含同分) 與前三名和 2.8.0 相同，點客戶後切到訂單並套用搜尋；`grep -rn "CustomersFeature" apps/ios` 沒有結果。
-- [ ] 9.4 [after: 9.3] (量測最終的宿主與畫面) 依 design「試點：客戶清單的輸出、量測與收尾」的客戶頁量測與「查詢的熱來源」要量的事，在 `SharedStoreHostPerformanceTests` 加客戶頁的案例，以 500 筆訂單、80 位客戶在 iPhone 17 模擬器的最佳化建置量測，2.8.0 的基準以同樣的參數在 `kmp/phase-3-primary-switch` 的提交上量。判斷：點選客戶到第一份內容的 p95 (20 次) 不超過 100 毫秒時維持現在的做法，超過時改成保留最後一份並以序號判斷，重跑 `LedgerQueryTest`；「資料到達到畫面更新」超過 2.8.0 的兩倍時先重用同一次計算的 `OrderSummary`，仍超過就以 `/spectra-ingest` 調整狀態切分，不進入 9.5。驗證：兩組數字、資料量、建置參數與採用的做法寫進 `shared/README.md`。
+- [x] 9.4 [after: 9.3] (量測最終的宿主與畫面) 依 design「試點：客戶清單的輸出、量測與收尾」的客戶頁量測與「查詢的熱來源」要量的事，在 `SharedStoreHostPerformanceTests` 加客戶頁的案例，以 500 筆訂單、80 位客戶在 iPhone 17 模擬器的最佳化建置量測，2.8.0 的基準以同樣的參數在 `kmp/phase-3-primary-switch` 的提交上量。判斷：點選客戶到第一份內容的 p95 (20 次) 不超過 100 毫秒時維持現在的做法，超過時改成保留最後一份並以序號判斷，重跑 `LedgerQueryTest`；「資料到達到畫面更新」超過 2.8.0 的兩倍時先重用同一次計算的 `OrderSummary`，仍超過就以 `/spectra-ingest` 調整狀態切分，不進入 9.5。驗證：兩組數字、資料量、建置參數與採用的做法寫進 `shared/README.md`。
 - [ ] 9.5 [after: 9.4] (提交二的內容已齊) 閘門二：先提交，再由獨立審查者執行 `/code-review`、`fable-arch-reviewer` 審 Store 形狀、宿主壽命、共存通道、重新載入的先後規則與 3.0.0 出口，範圍只有提交二。審查另外確認過渡碼已刪除、出口表沒有任何一列會刪除或覆寫帳本，以及新檔案的位置和 design「Swift 端的放置」相同。驗證：審查結果與取捨寫進 `decisions.md`；必修項目修正、重跑受影響的測試並複查差異。
 
 ## 10. 客戶頁套 LeoKit (提交三)

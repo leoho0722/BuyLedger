@@ -288,11 +288,11 @@ private extension BLUITestHarness {
     ///
     /// - Parameter storeURL: 要清除的 store 路徑
     static func removePersistentStore(at storeURL: URL) {
-        let candidates = [
-            storeURL,
-            storeURL.appendingPathExtension("shm"),
-            storeURL.appendingPathExtension("wal"),
-        ]
+        // SQLite 的附屬檔案接在完整檔名之後，不是另一個副檔名
+        let candidates = ["", "-shm", "-wal"].map { suffix in
+            storeURL.deletingLastPathComponent()
+                .appending(path: storeURL.lastPathComponent + suffix)
+        }
 
         for candidate in candidates where FileManager.default.fileExists(atPath: candidate.path) {
             do {

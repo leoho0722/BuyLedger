@@ -206,6 +206,19 @@ class ParityFixturesTest {
         assertEquals(listOf("parity/customer-rows.json 讀不出案例清單"), violations)
     }
 
+    /** 驗證內容不是有效的 JSON 時列出檔案路徑 */
+    @Test
+    fun caseCountViolations_內容不是有效的JSON_列出路徑() {
+        // Given
+        val json = "{ \"cases\": [{} {}] }"
+
+        // When
+        val violations = ParityFixtures.caseCountViolations { json }
+
+        // Then
+        assertEquals(listOf("parity/customer-rows.json 不是有效的 JSON"), violations)
+    }
+
     /** 驗證兩個目錄有相同的主題時失敗，產生的程式才不會互相覆蓋 */
     @Test
     fun violations_兩個目錄有相同的主題_列出兩個路徑() {

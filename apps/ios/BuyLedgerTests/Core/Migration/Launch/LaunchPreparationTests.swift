@@ -308,6 +308,53 @@ struct LaunchPreparationTests {
         try device.remove()
     }
 
+    // spectra-scenario: primary-store-switch / Opening the shared database keeps terminating the app
+    /// 驗證重試時記不下要移開的目錄名，中斷的次數不歸零，下次啟動仍不開啟共用資料庫
+    ///
+    /// - Throws: 建立裝置、讀寫任何一個資料庫或刪除目錄失敗時丟出錯誤
+    @Test("狀態檔寫不進去時重試不把次數歸零，下次啟動仍不開啟共用資料庫")
+    func perform_重試時狀態檔寫不進去_下次啟動仍不開啟共用資料庫() async throws {
+        // Given
+        let device = try MigrationTestDevice(inserting: [MigrationTestDevice.makeOrderRecord()])
+        try await device.launchAfterImport().terminate()
+        try recordUnfinishedLaunches(3, on: device)
+        let databaseData = try Data(contentsOf: device.sharedDatabaseURL)
+        let isFailing = LockIsolated(false)
+        var assembly = device.makeAssembly(
+            at: MigrationTestDevice.landingTime,
+            buildPrimaryStore: .shared
+        )
+        assembly.makeStateStore = { directory, writerBuild in
+            MigrationStateStoreTestSupport.makeStoreFailingStateWrite(
+                in: directory,
+                writerBuild: writerBuild,
+                isFailing: { isFailing.value }
+            )
+        }
+        let launch = await device.launch(assembly)
+        isFailing.setValue(true)
+        _ = await launch.perform(
+            .resolveBlock(.retry, reason: .switchAborted(.repeatedInterruptions))
+        )
+        let retriedReason = launch.blockReason
+        let countAfterRetry = try unfinishedLaunchCount(on: device)
+        try await launch.terminate()
+
+        // When
+        let nextLaunch = await device.launchSharedBuild(
+            at: MigrationTestDevice.landingTime.addingTimeInterval(60)
+        )
+
+        // Then
+        #expect(retriedReason == .switchAborted(.moveAsideUnfinished))
+        #expect(countAfterRetry == 4)
+        #expect(nextLaunch.blockReason == .switchAborted(.repeatedInterruptions))
+        #expect(try Data(contentsOf: device.sharedDatabaseURL) == databaseData)
+        #expect(try device.movedAsideDirectoryNames() == [])
+        try await nextLaunch.terminate()
+        try device.remove()
+    }
+
     // spectra-scenario: primary-store-switch / A retry is terminated
     /// 驗證 SwiftData 沒有訂單而重試開啟共用資料庫的途中終止，下次啟動仍阻擋，資料庫不變
     ///

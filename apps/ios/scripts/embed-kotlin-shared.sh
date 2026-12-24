@@ -38,6 +38,12 @@ if [ -n "${KOTLIN_FRAMEWORK_BUILD_TYPE:-}" ]; then
 fi
 
 cd "$SHARED_DIR"
+
+# 最佳化的 Debug 建置和發佈共用輸出目錄，Kotlin 外掛會把上一次留下的目的檔一起合併，所以發佈時先清掉
+if [ "$DEBUG_BRIDGE" = false ]; then
+    rm -rf bridge/build/SPMBuild/*/Release
+fi
+
 ./gradlew :bridge:embedSwiftExportForXcode -Pbuyledger.debugBridge="$DEBUG_BRIDGE"
 
 # Kotlin 改了任務名稱或輸出位置時，修正會默默失去作用，所以檢查 App 實際使用的標頭檔

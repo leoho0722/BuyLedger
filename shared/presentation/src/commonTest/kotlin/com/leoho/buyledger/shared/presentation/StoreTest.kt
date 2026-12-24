@@ -230,11 +230,12 @@ class StoreTest {
     // spectra-scenario: shared-presentation-store / A cancelled effect still receives a value
     /** 驗證被取消的副作用在不可取消的讀取返回後回報的意圖不會送到 reducer */
     @Test
-    fun emit_副作用已經取消_reducer收不到意圖() = runTest {
+    fun emit_副作用已經取消_reducer收不到意圖而且副作用停止() = runTest {
         // Given
         var pendingRead: Continuation<String>? = null
         val shieldedRead = CompletableDeferred<String>()
         val received = mutableListOf<String>()
+        val continued = mutableListOf<String>()
         val reducer = TestReducer { intent ->
             when (intent) {
                 "load" -> listOf(
@@ -242,12 +243,14 @@ class StoreTest {
                         val value = suspendCoroutine<String> { pendingRead = it }
                         received.add(value)
                         emit(value)
+                        continued.add(value)
                     },
                     runEffect(TestKey.LOAD) {
                         withContext(NonCancellable) {
                             val value = shieldedRead.await()
                             received.add(value)
                             emit(value)
+                            continued.add(value)
                         }
                     },
                 )
@@ -267,6 +270,7 @@ class StoreTest {
 
         // Then
         assertEquals(setOf("plain value", "shielded value"), received.toSet())
+        assertEquals(emptyList(), continued)
         assertEquals(listOf("load", "cancel"), store.state.value.processed)
         assertFalse(store.hasUnfinishedEffects)
     }
@@ -625,6 +629,28 @@ class StoreTest {
             )
             assertEquals(listOf("save"), store.state.value.processed)
         }
+    }
+
+    /** 驗證鍵帶有參數時，回報只有鍵的型別名稱，不含參數 */
+    @Test
+    fun report_鍵帶有客戶名稱_只回報型別名稱() = runTest {
+        // Given
+        val reporter = RecordingFaultReporter()
+        val reducer = TestReducer {
+            listOf(Effect.Run(CustomerKey("Amy"), cancelInFlight = false, failureIntent = null) { error("Amy 1200") })
+        }
+        val store = Store(reducer, makeTestRuntime(reporter))
+
+        // When
+        store.send("load")
+        runCurrent()
+
+        // Then
+        assertEquals(
+            listOf(Fault(StoreFaultKind.EFFECT_FAILED, "TestReducer：CustomerKey，IllegalStateException")),
+            reporter.faults.toList(),
+        )
+        store.close()
     }
 
     // spectra-scenario: shared-presentation-store / Waiting for pending writes
@@ -986,6 +1012,13 @@ class StoreTest {
                 ended.add(key)
             }
         }
+
+    /**
+     * 帶有參數的副作用鍵
+     *
+     * @property customerName 客戶名稱，不可寫進 log
+     */
+    private data class CustomerKey(val customerName: String) : EffectKey
 
     /**
      * 執行工作期間記下派送器的名稱

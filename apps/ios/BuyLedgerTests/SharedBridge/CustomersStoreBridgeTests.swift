@@ -104,6 +104,36 @@ struct CustomersStoreBridgeTests {
         }
     }
 
+    /// 驗證同一個 Kotlin 狀態每次讀出都是同一個 Swift 物件；宿主與 `SharedRowCache` 以此略過沒有改變的內容
+    ///
+    /// - Throws: 建立資料庫或讀取串流失敗時丟出錯誤
+    @Test("同一個狀態每次讀出都是同一個物件")
+    func currentState_同一個狀態_取得同一個物件() async throws {
+        try await SharedLedgerTestSupport.withLedger { @MainActor environment in
+            // Given
+            let facade = environment.object.makeCustomersStore()
+            for try await state in facade.state.asAsyncSequence() {
+                if CustomersViewState(state).content != .loading {
+                    break
+                }
+            }
+            let state = facade.currentState()
+
+            // When
+            let stateReadAgain = facade.currentState()
+            var receivedState: SharedPresentation.customers.CustomersState?
+            for try await element in facade.state.asAsyncSequence() {
+                receivedState = element
+                break
+            }
+            facade.close()
+
+            // Then
+            #expect(stateReadAgain === state)
+            #expect(receivedState === state)
+        }
+    }
+
     // spectra-scenario: customer-summary / Orders change while the screen is open
     /// 驗證客戶列顯示中新增訂單時直接換成新的彙總，不回到載入中
     ///

@@ -128,6 +128,51 @@ struct LedgerBackgroundTimeTests {
         #expect(system.endedTaskIDs == [UIBackgroundTaskIdentifier(rawValue: 1)])
     }
 
+    /// 驗證等資料遷移期間回到前景啟動新的寫入，再進入背景時，等這筆寫入結束才歸還
+    @Test("等資料遷移期間啟動新的寫入再進入背景，等它結束才歸還", .timeLimit(.minutes(1)))
+    func request_等遷移期間又有新的寫入_再等一輪才歸還() async {
+        // Given
+        let migration = Signal()
+        let hasReachedMigration = Signal()
+        let newCommit = Signal()
+        let hasStartedSecondRound = Signal()
+        let roundCount = LockIsolated(0)
+        let backgroundTime = makeBackgroundTime(
+            waitForCommits: {
+                let round = roundCount.withValue { count in
+                    count += 1
+                    return count
+                }
+                guard round == 2 else {
+                    return
+                }
+                hasStartedSecondRound.send()
+                await newCommit.wait()
+            },
+            waitUntilIdle: {
+                hasReachedMigration.send()
+                await migration.wait()
+            }
+        )
+        let waiting = backgroundTime.request()
+        await hasReachedMigration.wait()
+
+        // When
+        let repeatedWaiting = backgroundTime.request()
+        migration.send()
+        await hasStartedSecondRound.wait()
+        let endedWhileCommitting = system.endedTaskIDs
+        newCommit.send()
+        await waiting?.value
+
+        // Then
+        #expect(repeatedWaiting == nil)
+        #expect(endedWhileCommitting == [])
+        #expect(roundCount.value == 2)
+        #expect(system.beginCount == 1)
+        #expect(system.endedTaskIDs == [UIBackgroundTaskIdentifier(rawValue: 1)])
+    }
+
     /// 驗證沒有遷移物件時仍等畫面啟動的寫入結束才歸還
     @Test("沒有遷移物件時仍等寫入結束才歸還", .timeLimit(.minutes(1)))
     func request_沒有遷移物件_寫入結束後才歸還() async {

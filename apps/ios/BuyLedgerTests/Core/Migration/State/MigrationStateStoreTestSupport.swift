@@ -97,6 +97,31 @@ extension MigrationStateStoreTestSupport {
         }
     }
 
+    /// 建立狀態檔可以改成寫不進去、序號檔照常寫入的儲存
+    ///
+    /// - Parameters:
+    ///   - directory: 放狀態檔與序號檔的目錄
+    ///   - writerBuild: 目前 App 的組建版號
+    ///   - isFailing: 狀態檔現在是否寫不進去
+    /// - Returns: 讀取過該目錄的儲存
+    static func makeStoreFailingStateWrite(
+        in directory: URL,
+        writerBuild: String,
+        isFailing: @escaping @Sendable () -> Bool
+    ) -> MigrationStateStore {
+        let stateFileURL = Self.stateFileURL(in: directory)
+        return MigrationStateStore(
+            directory: directory,
+            writerBuild: writerBuild,
+            writeFile: { data, url in
+                guard url != stateFileURL || !isFailing() else {
+                    throw WriteFailure()
+                }
+                try data.write(to: url, options: .atomic)
+            }
+        )
+    }
+
     /// 建立寫檔成功、但沒辦法確實存到儲存裝置的儲存
     ///
     /// - Parameter directory: 放狀態檔與序號檔的目錄

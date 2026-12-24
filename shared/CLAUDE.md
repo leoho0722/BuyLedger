@@ -62,6 +62,7 @@ Swift 與 Kotlin 的公式並存期間，兩邊的結果要逐位相同。
 - **狀態、意圖與輸出宣告在 `commonMain`**，頂層狀態是 data class。給畫面的內容放 `content` 等公開屬性，只給 reducer 用的工作資料 (讀到的帳本、上次的設定) 宣告 `internal`。
   - 副作用回報用的意圖宣告 `internal`，Swift 才看不到也送不出。
   - 整份帳本內容放進狀態時，包成以實例比較的類別，不直接放清單：每次改變狀態都會逐欄比對，`toString()` 也會印出客戶資料。
+- **會影響顯示哪些項目、順序、分組與可否操作的推導放在狀態**，平台只做格式化與版面：放在平台時，iOS 與 Android 各寫一次也各測一次。
 - **reducer 是純函式**：現在的時間、設定與識別碼在副作用裡讀取，經意圖帶回。
 - **只依賴介面**：讀取用 `LedgerQuerySource`，寫入與平台能力用各自的介面，不引用 repository 與 `DatabaseHandle`。
 - **會改變資料的副作用用 `Effect.Commit`，其他用 `Effect.Run`**：`Run` 在畫面關閉時取消，寫到一半會留下不完整的結果。
@@ -69,9 +70,9 @@ Swift 與 Kotlin 的公式並存期間，兩邊的結果要逐位相同。
 - **帳本的訂閱與重新讀取用 `observeLedger` 與 `reloadLedger`**，不自己收集 `results`。訂閱與之後的計算是兩個副作用：寫在一起時，計算失敗會連訂閱一起結束，之後的變更畫面都收不到。
 - **費時的計算包在 `compute`**：副作用的其他部分在主執行緒執行。
 - **表單存檔成功後停在不能再送出的狀態，直到畫面關閉**：回到可編輯時，第二次送出會以舊的內容當基底，和自己剛才的存檔衝突。
-- **失敗的紀錄只寫種類與欄位名稱**，不寫例外的訊息，它可能帶有客戶名稱與金額。
+- **失敗的紀錄只寫種類與欄位名稱**，不寫例外的訊息，它可能帶有客戶名稱與金額。副作用鍵帶參數時，log 只寫型別名稱。
 - **每個 Store 都以 `testStore` 測試**：每個意圖造成的狀態變化、副作用回報的意圖、輸出與錯誤都要說明，漏掉時測試失敗。
-- **Store 在 `commonMain` 的 `make<Feature>Store` 建立**，依賴由 `:bridge` 的 `Koin.build<Feature>Store()` 取出，並在 `StoreBindingsTest` 執行一次；Koin 以去掉泛型的類別當鍵，不登記 `Store` 與個別的查詢。
+- **Store 在 `commonMain` 的 `make<Feature>Store` 建立**，依賴由 `:bridge` 的 `Koin.build<Feature>Store()` 取出，並在 `:bridge` 的 `<Feature>StoreBindingTest` 執行一次；Koin 以去掉泛型的類別當鍵，不登記 `Store` 與個別的查詢。
 - **給 Swift 的 `<Feature>StoreFacade` 只轉呼叫 `Store`**，不加邏輯。
 
 ## 對 Swift 公開的介面
@@ -79,6 +80,7 @@ Swift 與 Kotlin 的公式並存期間，兩邊的結果要逐位相同。
 - **只有 `:bridge` 決定 Swift 看得到什麼**：它的公開宣告，加上這些宣告提到的其他模組型別。
   - `:bridge` 以 `implementation` 依賴其他模組；改成 `api` 會把整個模組匯出。
   - `commonMain` 與 `iosMain` 中不給 Swift 用的宣告寫 `internal`，包含只給 `androidMain` 或測試用的。
+  - `data class` 的屬性寫 `internal` 只隱藏屬性：建構式與 `copy` 仍會把參數的型別匯出，只給 Kotlin 用的內容放進狀態時要看介面摘要確認。
 - **`:bridge` 只放 Koin 定義、轉呼叫的入口與組態值型別**：跨平台介面、值型別與對映放在擁有該概念的模組，不為了讓 Swift 測試比對結果而新增入口，兩端的一致性以 `fixtures/` 的對照資料各自驗證。
 - **公開介面不可出現 `BigDecimal`、`StateFlow`、`SharedFlow`、Kotlin 陣列、泛型、`Any`、Koin 或其他第三方型別**，不論宣告在哪個模組；`checkSwiftInterface` 會擋下。
   - 金額、費率與比例以 `CanonicalDecimal` 的字串交給 Swift，由 Swift 轉成 `Decimal`；`BigDecimal` 到 Swift 是無法使用的空型別。

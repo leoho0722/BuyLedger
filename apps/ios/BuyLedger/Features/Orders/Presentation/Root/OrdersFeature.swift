@@ -52,7 +52,7 @@ struct OrdersFeature {
         /// 表單、alert 與一次性通知的呈現子 Feature
         var presentation = OrdersPresentationFeature.State()
 
-        /// 等訂單的寫入回應之後才繼續的請求，只保留最後一個
+        /// 等訂單的寫入回應之後才繼續的請求，只保留最後一個；詳情換成別筆或關閉時放棄
         var pendingRequest: OrdersPendingRequest?
 
         /// iPhone 與 iPad 共用詳情路徑的導覽子 Feature
@@ -576,6 +576,11 @@ struct OrdersFeature {
         }
 
         Reduce(core)
+            .onChange(of: \.selectedOrderID) { _, state in
+                // 換到別筆或離開詳情之後，等到寫入回應才開啟的表單會蓋住使用者正在看的內容
+                state.pendingRequest = nil
+                return .none
+            }
     }
 }
 

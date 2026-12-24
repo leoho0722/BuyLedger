@@ -3,9 +3,13 @@ package com.leoho.buyledger.shared.presentation
 /**
  * 辨識副作用的鍵：同一個鍵的 [Effect.Run] 可以一起取消
  *
- * 鍵的 `toString()` 會寫進 log，不可含名稱、備註與金額
+ * log 只記錄 [logName]，帶參數的鍵也不會寫出參數
  */
 public interface EffectKey
+
+/** 寫進 log 的名稱：enum 為值的名稱，其他為型別名稱；`toString()` 可能帶有訂單編號或姓名，不可使用 */
+internal val EffectKey.logName: String
+    get() = if (this is Enum<*>) name else "${this::class.simpleName}"
 
 /** 副作用的執行環境中，把費時的計算移出主執行緒的部分 */
 public interface ComputeScope {

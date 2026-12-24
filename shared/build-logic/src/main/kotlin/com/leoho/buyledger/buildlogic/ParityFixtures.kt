@@ -1,5 +1,6 @@
 package com.leoho.buyledger.buildlogic
 
+import groovy.json.JsonException
 import groovy.json.JsonSlurper
 import java.io.File
 
@@ -129,7 +130,12 @@ internal object ParityFixtures {
             val expected = fixture.caseCount ?: return@mapNotNull null
             // 缺少的檔案由 [violations] 列出
             val json = contents(fixture.path) ?: return@mapNotNull null
-            val cases = (JsonSlurper().parseText(json) as? Map<*, *>)?.get("cases") as? List<*>
+            val content = try {
+                JsonSlurper().parseText(json)
+            } catch (_: JsonException) {
+                return@mapNotNull "${fixture.path} 不是有效的 JSON"
+            }
+            val cases = (content as? Map<*, *>)?.get("cases") as? List<*>
             when {
                 cases == null -> "${fixture.path} 讀不出案例清單"
                 cases.size != expected -> "${fixture.subject} 的案例數不符：預期 $expected 筆，實際 ${cases.size} 筆"

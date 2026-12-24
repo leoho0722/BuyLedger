@@ -20,8 +20,10 @@ import com.leoho.buyledger.shared.presentation.customers.CustomersStoreFacade
 import com.leoho.buyledger.shared.presentation.customers.makeCustomersStoreFacade
 import kotlin.time.Clock
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.job
+import kotlinx.coroutines.withContext
 import org.koin.core.Koin
 
 /**
@@ -161,9 +163,12 @@ public class SharedEnvironment internal constructor(internal val koin: Koin) {
 
     /** 等寫入結束、停止帳本查詢的讀取，再關閉資料庫連線，之後的讀寫都失敗；測試刪除暫存目錄之前呼叫 */
     public suspend fun close() {
-        waitForCommits()
-        // 關閉連線會讓變更序號前進，查詢先停下來才不會再讀一次
-        koin.get<CoroutineScope>(ledgerQueryScope).coroutineContext.job.cancelAndJoin()
-        koin.get<DatabaseHandle>().close()
+        // 呼叫端被取消時也要關閉連線，否則接著刪除的目錄還在使用
+        withContext(NonCancellable) {
+            waitForCommits()
+            // 關閉連線會讓變更序號前進，查詢先停下來才不會再讀一次
+            koin.get<CoroutineScope>(ledgerQueryScope).coroutineContext.job.cancelAndJoin()
+            koin.get<DatabaseHandle>().close()
+        }
     }
 }

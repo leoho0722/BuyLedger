@@ -120,10 +120,12 @@
   - 投影的變更監看集中在 `RootFeature.body` 尾端的連續 `onChange(of:)`：新增跨 feature 投影 (含總覽、分析的副本與 `@Shared` 投影) 要在此補一條；漏掛不會編譯失敗，只會讓畫面顯示舊資料而不易察覺。新增的監看放在關閉共用 Store 的那一條之前，它要留在最後才比對得到前面所有的變更。
 - **跨 feature 意圖由子層 reducer 以 delegate 交給根 feature**：畫面只送自身 Feature 的 `view` action，由 reducer 轉成 delegate；Root 的 view case 與子層 delegate case 呼叫同一個 `RootNavigationOperations` 方法 (如 `showOrders(customer:state:)`、`showCampaign(named:state:)`)，不以 `.send` 轉成另一個根 case，也不新增平行的根 action；`RootNavigationOperations` 不改「更多」的堆疊，「更多」的深連結送 `MoreFeature` 的請求 action。
   - 接 `shared/` Store 的畫面 (如客戶頁) 送意圖給 Store，父層以單一函式把 Store 的輸出轉成自己的 action (如 `MoreFeature.action(forCustomers:)`)。
+- **新增接共用 Store 的畫面時，兩處漏掉不會編譯失敗**：新的狀態容器放 handle 時，`RootFeature.State.sharedStores` 要列出它，否則畫面關閉後 Store 不會立刻關閉，還沒取走的輸出也不會送達；新增只給 Debug 使用的 Kotlin 入口時，`scripts/embed-kotlin-shared.sh` 的名單要加上它。
 - **父層不以 `.send` 或 reducer case 送出、攔截子層的 `.view(...)` action**。
 - **父層要求子層載入或套用資料時送專用請求 action，子層是有 View 的容器也一樣**：請求只由父層送、子層 reducer 處理，不代替使用者互動。
   - Root 對 Orders 送 `rootRequest(OrdersRootRequest)`，由容器轉給載入、寫入或呈現子 Feature；需要父層處理的結果經 delegate 回報，其餘成功結果由共用資料觀察。
   - 例外：無 View 的呈現與導覽子 Feature (`OrdersPresentationFeature`、`OrdersDetailNavigationFeature`、`CampaignPresentationFeature`) 在同一次更新內必須完成的呈現與導覽 (Root 開新訂單、寫入結果關閉表單、顯示詳情、表單關閉收尾)，由容器直接呼叫子 State 的 `mutating` 方法；寫入失敗等一次性通知仍送 `noticeRequested` action，維持下一個 action 才呈現的時序。
+  - 例外：訂單的寫入回應要在同一次更新內取消較舊的讀取並重新讀取，`OrdersFeature` 直接設定載入子 Feature 的 `isHoldingRefreshes` 並呼叫 `restartRefresh(sequence:state:)`；改成送 action 時，較舊的讀取會先蓋掉寫入的結果。
 - **子層啟動所需資料在建立 State 時帶齊，首幀不依賴額外的載入 action**：`BuyLedgerApp` 讀出的設定快照與 App 版本直接傳入 `RootFeature.State`；設定頁推入時由 `MoreFeature` 以偏好與辨識類型的投影建立 `SettingsFeature.State`。
 
 ### Reducer 與 State

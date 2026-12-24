@@ -24,11 +24,12 @@ Xcode project 使用 file system synchronized groups，新增或搬移檔案請�
 apps/ios/
 ├── BuyLedger.xcodeproj/          # Xcode 專案；project.xcproj (JSON 格式) 提交、xcuserdata/ 不提交
 ├── BuyLedger/                    # App source root
-│   ├── App/                      # 進入點：BuyLedgerApp、AppDelegate、AppLaunchConfigurator、LaunchPersistence
-│   │   ├── Migration/            # MigrationAssembly (組裝資料遷移引擎)、PrimaryLedgerStore (這個版本以哪一個資料庫為主)
+│   ├── App/                      # 進入點：BuyLedgerApp、AppDelegate、AppLaunchConfigurator、LaunchPersistence、LedgerBackgroundTime (進入背景時把寫入與遷移做完)
+│   │   ├── Migration/            # MigrationAssembly (組裝資料遷移引擎)、MigrationRuntime、LedgerWriteBack (寫回的掛勾)、PrimaryLedgerStore (這個版本以哪一個資料庫為主)
 │   │   └── Testing/              # UI 測試啟動 harness (#if DEBUG，進入點 BLUITestHarness)
 │   │       ├── Configuration/    # 啟動參數解析 (BLUITestConfiguration 與各參數列舉)
 │   │       ├── Seed/             # 種子資料組合 (BLUITestSeedProfile) 與各情境資料
+│   │       ├── SyntheticOrderList/ # 合成的訂單清單：量測共用 Store 的宿主，並以 UI 測試驗證文字輸入
 │   │       ├── TestDoubles/      # 幣別 API、設定、照片快取等依賴替身，與共用 Store 的訂單讀取失敗
 │   │       └── Overrides/        # 依啟動設定換上替身的 DependencyValues extension
 │   ├── Core/
@@ -547,7 +548,7 @@ App 沒有出現資料庫無法開啟的畫面，而且訂單清單有資料，�
 | `BuyLedger-migration-state.json` | 哪一個資料庫是正式資料，以及還沒做完的移開 |
 | `BuyLedger-migration-state-unreadable-<時間>.json` | 使用者選擇以這台裝置上的資料繼續時，原本讀不到內容的狀態檔 |
 | `BuyLedger-migration-sequence.json` | 兩個資料庫各自的寫入序號、開啟共用資料庫時連續終止的次數，以及重建前是否要先保留共用資料庫 |
-| `BuyLedger-shared-retired-<時間>/` | 移開保留的共用資料庫：打不開或切換前已經毀損 (最多自動移開三份)、使用者選擇以 SwiftData 的資料繼續，或它可能是唯一有訂單的一份而需要重建 |
+| `BuyLedger-shared-retired-<時間>/` | 移開保留的共用資料庫：打不開或切換前已經毀損 (最多自動移開三份)、使用者選擇以 SwiftData 的資料繼續、連續中斷三次後按「重試」，或它可能是唯一有訂單的一份而需要重建 |
 | `MigrationBackups/` | SwiftData 的冷備份：`original-<時間>` 在第一次匯入前；`alignment-<時間>` 在以共用資料庫更新 SwiftData 之前，`landing-<時間>` 在裝回 2.7.0 寫回或選擇以舊資料繼續之前，兩者合計只留最新兩份。2.7.0 只認得 `landing-`，在它執行期間 `alignment-` 不會移除，也不計入份數 |
 
 - **`MigrationEngine`** 依序執行匯入、比對、更新 SwiftData、重新檢查與移開，同一時間只做一件；畫面與啟動流程只送請求給它。
@@ -565,7 +566,7 @@ App 沒有出現資料庫無法開啟的畫面，而且訂單清單有資料，�
 
 1. 已經有共用資料庫時先檢查檔案是否完整。毀損時移開保留，再當成還沒匯入過處理；已經保留三份時不再自動移開，由使用者按「重試」才再移開一份並切換。
 2. 還沒匯入過時先匯入；匯入過時沿用 2.7.0 已經寫好的共用資料庫。
-3. 讀過每張照片的內容，比對兩邊。資料不同時從 SwiftData 重新匯入一次再比對；仍然不同就不切換。SwiftData 的內容和上次中止時相同，就不再重新匯入。
+3. 讀過每張照片的內容，比對兩邊。資料不同時從 SwiftData 重新匯入一次再比對；仍然不同就不切換。SwiftData 的內容和上次中止時相同，就不再重新匯入，由使用者按「重試」才再匯入一次。
 4. 複製幣別清單的快取，離線時才有幣別可選。
 5. 狀態檔改以共用資料庫為主。寫完這一步才算切換。
 
@@ -619,7 +620,7 @@ SwiftData 打不開時，切換後的 App 照常使用，只是不再寫回也�
 
 每個動作的後果：
 
-- **以舊資料繼續** (「以這台裝置上的資料繼續」相同)：備份 SwiftData，移開共用資料庫，再以 SwiftData 現有的資料重新匯入並切換。最後一次寫回之後的變更不會出現，但檔案保留在 `BuyLedger-shared-retired-<時間>/`。原因是連續中斷三次時，這次先顯示 SwiftData 的資料，下次啟動才移開、重新匯入並切換。
+- **以舊資料繼續** (「以這台裝置上的資料繼續」相同)：備份 SwiftData，移開共用資料庫，再以 SwiftData 現有的資料重新匯入並切換。最後一次寫回之後的變更不會出現，但檔案保留在 `BuyLedger-shared-retired-<時間>/`。原因是連續中斷三次時不開啟舊檔就移開，所以新的共用資料庫沒有之前的遷移紀錄。
 - **用共用資料庫的資料還原**：改以共用資料庫為主，再以它更新 SwiftData。
 - **不還原並繼續**：以沒有訂單的 SwiftData 重新匯入，共用資料庫裡的訂單會清除，無法復原。
 
@@ -627,7 +628,9 @@ SwiftData 打不開時，切換後的 App 照常使用，只是不再寫回也�
 
 #### 換回 2.7.0
 
-切換之後只能裝回 2.7.0，不能裝回更早的版本：它們不知道資料庫已經切換，會繼續使用 SwiftData，在那裡新增的資料之後會被共用資料庫覆寫。
+3.0.0 有問題時先裝回 2.8.0：它同樣以共用資料庫為主，沒有切換成功時也能以 SwiftData 顯示帳本。共用資料庫本身不能使用時才換回 2.7.0。
+
+切換之後最早只能裝回 2.7.0，不能裝回更早的版本：它們不知道資料庫已經切換，會繼續使用 SwiftData，在那裡新增的資料之後會被共用資料庫覆寫。
 
 TestFlight 的 build 上傳 90 天後過期，過期就不能安裝。需要能換回的期間，2.7.0 快過期時要先續期，做法見「[6. 發佈 TestFlight](#6-發佈-testflight)」。
 

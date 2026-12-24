@@ -337,6 +337,57 @@ struct OrdersFeaturePendingWriteTests {
         #expect(store.state.presentation.destination?.alert == confirmation)
     }
 
+    // MARK: - 更換詳情
+
+    /// 驗證等待期間使用者改看另一筆訂單或離開詳情時，記下的編輯與合併就放棄，回應之後不開啟表單
+    ///
+    /// - Parameters:
+    ///   - isMerge: 等待的是合併還是編輯
+    ///   - nextOrderID: 改看的訂單編號，離開詳情時為 `nil`
+    @Test("等待期間更換詳情就放棄", arguments: [false, true], ["A0002", nil])
+    func requested_等待期間更換詳情_放棄請求(
+        isMerge: Bool,
+        nextOrderID: LedgerOrder.ID?
+    ) async {
+        // Given
+        let gate = WriteGate()
+        let other = LedgerOrder.fixture(id: "A0002")
+        let store = makeStore(orders: [original, other]) {
+            $0.orderService.updateStatus = { [updated] _, _ in
+                await gate.wait()
+                return [updated]
+            }
+        }
+        await store.send(.view(.detailSelectionChanged("A0001"))) {
+            $0.detail.showDetail(orderID: "A0001")
+        }
+        await requestStatusChange(of: original.id, in: store)
+        await store.send(
+            .list(.delegate(.requested(isMerge ? .merge("A0001") : .edit("A0001"))))
+        ) {
+            $0.pendingRequest = isMerge ? .merge("A0001") : .edit("A0001")
+        }
+
+        // When
+        await store.send(.view(.detailSelectionChanged(nextOrderID))) {
+            if let nextOrderID {
+                $0.detail.showDetail(orderID: nextOrderID)
+            } else {
+                $0.detail.clearDetail()
+            }
+            $0.pendingRequest = nil
+        }
+        gate.open()
+
+        // Then
+        await store.receive(\.writes.statusResponse) {
+            $0.writes.pendingWriteCounts = [:]
+            $0.$orders.withLock { $0 = [updated, other] }
+        }
+        await store.finish()
+        #expect(store.state.presentation.destination == nil)
+    }
+
     // MARK: - 清單的篩選面板
 
     /// 驗證等待期間清單開著篩選面板時，記下的編輯與合併就放棄，不會同時呈現兩張表單

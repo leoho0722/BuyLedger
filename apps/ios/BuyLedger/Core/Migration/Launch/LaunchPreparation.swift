@@ -365,17 +365,17 @@ private extension LaunchPreparation {
     ///   - isCounted: 這次啟動是否計入過；略過時不可以歸零
     ///   - facts: 判斷結束時的狀況
     func finishCounting(_ isCounted: Bool, _ facts: LaunchFacts) {
-        var isMoveUnfinished = false
-        if facts.attemptedSteps.contains(.moveAsideWithoutOpening),
-           case .established(let state) = stateStore.access {
-            isMoveUnfinished = state.pendingMoveAsideDirectoryName != nil
-        }
+        // 看步驟的結果，不看狀態檔：目錄名寫不進去時，狀態檔看起來像沒有移開過
+        let isMoveUnfinished = facts.attemptedSteps.contains(.moveAsideWithoutOpening)
+            && facts.isLedgerSuspended
         if isCounted, !isMoveUnfinished {
             preparer.clearUnfinishedLaunches()
         }
     }
 
     /// 使用者重試時讓切換可以重建一次：來源和上次中止時相同時，自動的啟動不重建
+    ///
+    /// - Note: 先寫進狀態檔，重試途中終止時，下次自動的啟動也會重建一次；寫不進去時這次不重建
     func forgetSwitchAttempt() {
         guard case .established(let state) = stateStore.access,
               state.lastSwitchAttemptSourceChecksum != nil else {

@@ -73,7 +73,8 @@ internal class CustomersReducer(
         is CustomersLoaded -> Next(CustomersState(CustomersContent.Loaded(intent.customers)))
         CustomersLoadFailed -> Next(afterLoadFailure(state))
         CustomersIntent.RetryRequested -> Next(
-            CustomersState(CustomersContent.Loading),
+            // 按下重試之前可能已經讀到新的內容，這時保留它
+            if (state.content is CustomersContent.Loaded) state else CustomersState(CustomersContent.Loading),
             effects = listOf(
                 reloadLedger<CustomersIntent>(CustomersEffectKey.RELOAD_ORDERS, listOf(orders), CustomersLoadFailed),
             ),

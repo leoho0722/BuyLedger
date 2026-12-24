@@ -196,7 +196,7 @@ public class Store<S : Any, I : Any, O : Any>(
         } catch (exception: Exception) {
             // 自己被取消時照常結束；沒有被取消卻收到取消例外 (Swift 拋出、逾時) 算失敗
             job.ensureActive()
-            report(StoreFaultKind.EFFECT_FAILED, "${effect.key}，${exception::class.simpleName}")
+            report(StoreFaultKind.EFFECT_FAILED, "${effect.key.logName}，${exception::class.simpleName}")
             effect.failureIntent?.let(::send)
         } finally {
             runningJobs[effect.key]?.remove(job)
@@ -213,14 +213,14 @@ public class Store<S : Any, I : Any, O : Any>(
             effect.work(Computer())
         } catch (exception: Exception) {
             // 寫入的 scope 不會取消，所以取消例外也算失敗
-            if (!isClosed) report(StoreFaultKind.EFFECT_FAILED, "${effect.key}，${exception::class.simpleName}")
+            if (!isClosed) report(StoreFaultKind.EFFECT_FAILED, "${effect.key.logName}，${exception::class.simpleName}")
             CommitResult.Failed(effect.failureIntent, "${exception::class.simpleName}")
         }
         runningCommits.remove(effect.key)
         when {
             !isClosed -> send(result.intent)
             result is CommitResult.Failed ->
-                report(StoreFaultKind.LATE_COMMIT_FAILED, "${effect.key}，${result.code}")
+                report(StoreFaultKind.LATE_COMMIT_FAILED, "${effect.key.logName}，${result.code}")
         }
     }
 
@@ -284,8 +284,8 @@ public class Store<S : Any, I : Any, O : Any>(
          */
         override suspend fun emit(intent: I) {
             withContext(runtime.mainDispatcher) { if (job.isActive) send(intent) }
-            // 處理這個意圖可能取消了自己
-            currentCoroutineContext().ensureActive()
+            // 處理這個意圖可能取消了自己；看副作用的 job，在 NonCancellable 內呼叫時也會停止
+            job.ensureActive()
         }
 
         /**

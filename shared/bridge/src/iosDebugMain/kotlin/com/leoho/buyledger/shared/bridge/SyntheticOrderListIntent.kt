@@ -33,6 +33,8 @@ public sealed interface SyntheticOrderListIntent {
     /**
      * 改變一列的實收金額；不檢查格式，測試以它放進格式錯誤的內容
      *
+     * 以送出當時的列重建，所以要等前一次建立完成才送出
+     *
      * @property id 要改的訂單編號
      * @property total 新的實收金額
      */
