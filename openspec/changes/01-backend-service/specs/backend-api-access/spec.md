@@ -102,9 +102,9 @@ Every field name in a JSON request or response body of the backend SHALL be came
 
 ### Requirement: Published routes stay compatible with released apps
 
-A route under `/v1` SHALL keep every published field with its name, type and meaning, because an installed app keeps calling it until the user updates. New optional fields and new routes SHALL be additions only. A change that an existing app cannot read SHALL use a new version prefix while `/v1` keeps working.
+A route under `/v1` SHALL keep every published field with its name, type and meaning, because an installed app keeps calling it until the user updates. New optional fields, new routes and new error codes SHALL be additions only. A change that an existing app cannot read SHALL use a new version prefix while `/v1` keeps working.
 
-An addition is safe only when the reader ignores what it does not know. `shared/backend-contract/README.md` SHALL therefore require every client to ignore an unknown field at any level of a response and an unknown AI provider in the model menu, and the backend SHALL ignore an unknown field in a request.
+An addition is safe only when the reader ignores what it does not know. `shared/backend-contract/README.md` SHALL therefore require every client to ignore an unknown field at any level of a response and an unknown AI provider in the model menu and to handle an unknown error code by its status code alone, and the backend SHALL ignore an unknown field in a request.
 
 For every route, `shared/backend-contract/` SHALL contain a sample of the response and, when the route has a request body, of the request; the backend tests SHALL compare the output of the real handlers with these samples. For the exchange rates and the currency list, the compared output SHALL come from a provider response that passed through the refresh and the storage format. For every response sample, including the error sample, `shared/backend-contract/future/` SHALL contain a second version that adds one unknown field to every object and one unknown provider to the model menu. The keys of `rates` are data, so this version SHALL NOT add a key there. The tests of every client SHALL read the same result from both versions, and the backend tests SHALL confirm that the two versions are equal once the additions are removed.
 
@@ -135,7 +135,7 @@ For every route, `shared/backend-contract/` SHALL contain a sample of the respon
 
 ### Requirement: Backend logs carry only diagnostic fields
 
-The backend SHALL write one structured log entry per request that contains the request identifier, the route, the status code, the duration and, for a failure, the error code. A failure of an upstream service SHALL additionally be logged with its category. A log entry SHALL NOT contain an App Check token, a public key sent by the app, a sealed or plain credential, a request or response body, an IP address, or a device identifier.
+The backend SHALL write one structured log entry per request that contains the request identifiers of the function runtime and of the gateway, the route, the status code, the duration, the platform of the app when its token was accepted and, for a failure, the error code. A failure of an upstream service SHALL additionally be logged with its category, and so SHALL a rejected token, so that a wrong list of App IDs can be told from a forged or expired token; the response SHALL NOT tell them apart. A failed reload of the token verification keys SHALL be logged even though the request is answered as an invalid token. A log entry SHALL NOT contain an App Check token, a public key sent by the app, a sealed or plain credential, a request or response body, an IP address, or a device identifier.
 
 #### Scenario: Inspecting the log of a credential request
 

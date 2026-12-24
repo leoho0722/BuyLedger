@@ -6,7 +6,7 @@
 
 ### Requirement: Exchange rates are refreshed on a schedule and never by an app request
 
-A scheduled function SHALL be the only component that calls the exchange rate provider. An app request SHALL only read stored data, so that the number of provider calls does not depend on the number of users and the provider key stays with the scheduled function. On each run the function SHALL request new rates for a base currency only when no rates are stored for it or the stored `nextUpdateAt` has passed, and SHALL request the currency list only when none is stored or the stored list is older than 24 hours. Each run SHALL call the provider at most once per base currency and once for the currency list. The base currencies SHALL come from one list in the source, which contains only `TWD`.
+A scheduled function SHALL be the only component that calls the exchange rate provider. An app request SHALL only read stored data, so that the number of provider calls does not depend on the number of users and the provider key stays with the scheduled function. On each run the function SHALL request new rates for a base currency only when no rates are stored for it, the stored `nextUpdateAt` has passed or the stored rates were published more than 48 hours ago, and SHALL request the currency list only when none is stored or the stored list is older than 24 hours. Each run SHALL call the provider at most once per base currency and once for the currency list. The base currencies SHALL come from one list in the source, which contains only `TWD`.
 
 The provider key SHALL be sent in the `Authorization` header and SHALL NOT appear in a URL.
 
@@ -26,7 +26,14 @@ A deployment SHALL be able to start a run that calls the provider even though th
 | `nextUpdateAt` one second ago | 5 hours old | rates |
 | `nextUpdateAt` in 3 hours | 25 hours old | currency list |
 | `nextUpdateAt` in 3 hours | 5 hours old | none |
+| `nextUpdateAt` in the future, published 49 hours ago | 1 hour old | rates |
 | `nextUpdateAt` in 3 hours | 5 hours old, in a run started by a deployment | rates and currency list |
+
+#### Scenario: The next update time is far in the future
+
+- **GIVEN** the stored rates for `TWD` were published 49 hours ago and their `nextUpdateAt` is wrong by a thousand years
+- **WHEN** the scheduled function runs
+- **THEN** it requests new rates from the provider
 
 #### Scenario: Many users open the exchange rate screen
 
@@ -62,7 +69,7 @@ A failed run SHALL report for each provider call its failure category and whethe
 
 ### Requirement: The rates route returns stored rates with their publication time
 
-`GET /v1/exchange-rates/{base}` SHALL return the stored rates for the base currency together with `updatedAt`, the publication time that the provider reported, and `nextUpdateAt`, both in Unix seconds, and with `source`, the name of the provider that the rates came from. `source` SHALL be stored together with the rates, SHALL be documented as optional, and is meant to be shown to the user, so that an installed app names the right provider after the backend has moved to another one. Rates older than their `nextUpdateAt` SHALL still be returned with their original `updatedAt`, so that the app shows how old they are. A base currency that is not served SHALL be answered with status 404 and the code `unsupported_base`. When nothing is stored yet, the route SHALL answer with status 503 and the code `rates_unavailable` and SHALL NOT return a substitute rate.
+`GET /v1/exchange-rates/{base}` SHALL return the stored rates for the base currency together with `updatedAt`, the publication time that the provider reported, and `nextUpdateAt`, the time at which the backend expects new rates, both in Unix seconds, and with `source`, the name of the provider that the rates came from. `source` SHALL be stored together with the rates, SHALL be documented as optional, and is meant to be shown to the user, so that an installed app names the right provider after the backend has moved to another one. Rates older than their `nextUpdateAt` SHALL still be returned with their original `updatedAt`, so that the app shows how old they are. A base currency that is not served SHALL be answered with status 404 and the code `unsupported_base`. When nothing is stored yet, the route SHALL answer with status 503 and the code `rates_unavailable` and SHALL NOT return a substitute rate.
 
 #### Scenario: Reading the rates for TWD
 

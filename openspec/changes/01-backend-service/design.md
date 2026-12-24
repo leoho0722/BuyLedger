@@ -165,13 +165,13 @@ apps/backend/
 - 使用 `firebase.google.com/go/v4` 的 `appcheck`：以 `option.WithoutAuthentication()` 建立，不需要服務帳號。SDK 驗簽章、期限、簽發者與對象；它不檢查 App ID，所以另以設定的允許清單比對。
 - 公鑰更新：SDK 在背景每 6 小時更新一次，但 Lambda 閒置時程式是暫停的，不能依賴它準時執行。因此 token 驗證失敗而公鑰已載入超過 10 分鐘時，重新建立驗證器並再驗一次；10 分鐘內不重複下載，亂送 token 的人不能讓後端一直下載公鑰。
 - 建立驗證器失敗時回 503 `verification_unavailable`，至少隔 5 秒才再試。
-- 建立驗證器時傳入的 context 不能用單一請求的 context，否則請求結束後背景更新會停止。
+- 建立驗證器時傳入的 context 只限制第一次下載，不用單一請求的 context：下載的公鑰由之後的請求共用，不該跟著一個請求取消。
 - 未採用：以 `golang-jwt` 自行驗證 (相依少、執行檔小，但驗證規則要自己跟著 Firebase 更新)；一次性 token 防重放 (仍是 beta，而且需要 Google 服務帳號，會多一把要保管的憑證)。沒有防重放的影響是：被攔截的 token 在過期前 (預設 1 小時) 可以重複使用。
 - 決策來源：主對話代選。
 
 ### 匯率由排程更新，請求只讀已存的資料
 
-- `refresh-rates` 每小時執行一次，過了上游回報的下次更新時間 (`time_next_update_unix`) 才查詢；幣別清單每 24 小時查一次。
+- `refresh-rates` 每小時執行一次，過了上游回報的下次更新時間 (`time_next_update_unix`) 才查詢；幣別清單每 24 小時查一次。公布超過 48 小時的匯率一律視為到期，上游給錯下次更新時間時不會永遠停在舊的匯率。
 - 上游用量 (計算值)：正常情況每月約 62 次 (31 天，匯率與幣別清單各一次)。就算上游每次都失敗、每小時都重查，最多 31 × 24 × 2 = 1,488 次，仍低於免費方案的 1,500 次。日後升級到每小時更新的方案時不必改程式。
 - 失敗時保留舊資料，並讓這次執行以失敗結束，監控才看得到。匯率與幣別清單各自處理，一項失敗不影響另一項。
 - 失敗的執行回報每一項的分類 (見 spec `backend-exchange-rates` 的表) 與是否已有舊資料。部署流程靠它分辨「供應商暫時不能用」與「我們自己的設定或程式有錯」(`02-backend-deployment`)。
@@ -196,7 +196,8 @@ apps/backend/
 - App 每次請求產生一組 X25519 金鑰對，只把公鑰送出；後端以 HPKE (RFC 9180) 封裝 Key 後回傳，App 用留在記憶體的私鑰解開。
 - 演算法：DHKEM(X25519, HKDF-SHA256)、HKDF-SHA256、AES-256-GCM。Go 的 `crypto/hpke`、iOS 的 CryptoKit (iOS 17 起) 與 Android 的 Tink 都支援；Go 與 CryptoKit 已實測互通，Android 由 `15-android-feature-screens` 以 `sealed-key.json` 驗證。
 - `info` 綁定用途與供應商 (`buyledger/v1/ai-credentials/anthropic`)，封裝過的內容不能挪作他用。
-- 這一層防什麼：Key 不會以明文出現在 API Gateway、log 或任何中間設備，錄下的回應也解不開。它不能防止手機的主人取出 Key，因為 App 最後一定要拿到明文。
+- 這一層防什麼：Key 不會以明文出現在 API Gateway、log 或只能讀取流量的中間設備，錄下的回應也解不開。
+- 這一層不防什麼：手機的主人取得 Key (App 最後一定要拿到明文)，以及能看到請求標頭的人。後者可以拿著還沒過期的 App Check token，用自己的公鑰再請求一次。降低這個風險的做法：後端不記錄標頭，App 取得 Key 時改用只能使用一次的短效 token (`03-ios-backend-credentials`)。
 - 未採用：只靠 TLS (傳輸已加密，但使用者的構想是加密回傳，而且中間設備會看到明文)；App 與後端共用固定的對稱金鑰 (金鑰會在安裝檔裡)。
 - 決策來源：「加密回傳、存 Keychain」是使用者決定 (2026-12-24)；演算法由主對話代選。
 
@@ -218,12 +219,13 @@ apps/backend/
 
 - Secrets Manager 的 Key 在記憶體保留 5 分鐘，撤換後不必部署程式，5 分鐘內生效。
 - 重新讀取失敗時沿用記憶體內的舊值並記錄；完全沒有值時回 503，隔 30 秒才再試，避免每個請求都等逾時 (單次逾時 5 秒)。
-- 讀到空字串或含空白、控制字元的內容視為失敗，避免把複製錯誤的 Key 發給 App。
+- 讀到空字串、可列印 ASCII 以外的字元，或 JSON 的 `{` 與 `"` 時視為失敗，避免把複製錯誤或存錯格式的 Key 發給 App。
 - 決策來源：主對話代選，參考使用者另一個專案的做法。
 
 ### Log 只記診斷需要的欄位
 
-- 每個請求一筆 JSON log：請求識別碼、路由、狀態碼、耗時、錯誤代碼。上游失敗另記分類。
+- 每個請求一筆 JSON log：Lambda 與 API Gateway 各自的請求識別碼、路由、狀態碼、耗時、平台、錯誤代碼。上游失敗另記分類。
+- App Check 被拒時另記原因 (過期、別的專案、App ID 不在清單、簽章或格式不對)，設定寫錯和偽造的請求才分得開；回應不透露原因。重新載入公鑰失敗時，App 只會看到 401，所以一定要留下 log。
 - 不記 token、公鑰、Key、請求與回應內容、IP 與裝置識別碼。測試以已知的假值搜尋 log 輸出。
 - 決策來源：主對話代選，依 `api-key-handling`「Credentials never reach logs, messages, or diagnostics」。
 
@@ -243,7 +245,7 @@ apps/backend/
 - **資料表與 Secrets Manager**：以本機假端點檢查 AWS SDK 送出的請求內容，以及逾時、拒絕存取、不存在的分類。
 - **加密**：Go 測試能以 `sealed-key.json` 的私鑰解開樣本；換私鑰、換 `info` 都解不開；同一公鑰兩次的結果不同。
 - **Key 不外洩**：所有測試使用的假 Key 與假 token，在 log 與錯誤回應的輸出中搜尋不到。
-- **模型選單**：選單內的每個模型都有實測紀錄，六次摘要都在 30 秒內完成。
+- **模型選單**：部署到正式環境之前，選單內的每個模型都有實測紀錄，六次摘要都在 30 秒內完成。後端部署前沒有 App 會讀到選單，所以實測不擋合併，但擋正式部署 (`02-backend-deployment` 的 4.3)。
 - **建置**：兩個指令都能編譯成 `linux/arm64` 執行檔。
 - **範圍內**：`apps/backend/`、`shared/backend-contract/`、CI 的後端 job、根目錄與 `shared/` 的文件。
 - **範圍外**：AWS 資源與部署、iOS 與 Android 的程式、後端使用的真 Key、ExchangeRate-API 條款的書面確認 (列在 `02-backend-deployment` 的使用者前置)。
