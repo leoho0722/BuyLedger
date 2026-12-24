@@ -240,7 +240,7 @@
 
 ## Implementation Contract
 
-- **啟動判斷**：以檔案組涵蓋「回退落地程序」表中的九列與 `sharedUnavailable` 的每一種成因 (檔案不在、截斷、`quick_check` 失敗、沒有完成標記、0 筆而 SwiftData 不為 0)；`sharedUnavailable` 的每一種成因下，SwiftData 的 checksum 在啟動前後相同，且沒有新增任何檔案。
+- **啟動判斷**：以檔案組涵蓋「回退落地程序」表中的十列與 `sharedUnavailable` 的每一種成因 (檔案不在、截斷、`quick_check` 失敗、沒有完成標記、0 筆而 SwiftData 不為 0)；`sharedUnavailable` 的每一種成因下，SwiftData 的 checksum 在啟動前後相同，且沒有新增任何檔案。
 - **組合行為**：`MirroredServiceTests` 以假的 primary、secondary 與引擎斷言：讀取只呼叫 primary；`shadow` 時寫入成功後 secondary 以相同參數被呼叫一次；primary 失敗時 secondary 不被呼叫；`holding` 時 secondary 在提交後才依序執行；secondary 每次都失敗時回傳給呼叫端的結果與只有 primary 時相同。
 - **順序與序號**：兩個並發寫入的 secondary 呼叫順序等於 primary 完成順序；在 secondary 套用前終止後重啟，序號不等並立刻比對，不符計入 `shadowQueueLostCount` 而不是 `shadowMismatchCount`；secondary 永遠不返回時存檔仍然完成；停止雙寫後的寫入、遺失之後又成功套用的寫入、比對前終止的不符，重啟後都仍有疑點。
 - **序號追蹤**：以窮舉的事件序列 (寫入成功與失敗、相同、不同、不明、停止、取快照、結清、終止) 走過狀態空間，每一步都檢查「內容不同時磁碟上一定有疑點」。
