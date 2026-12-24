@@ -191,8 +191,8 @@ extension LedgerPreparer {
         var isMoveAsideNeeded = state.pendingMoveAsideDirectoryName != nil || access.isBroken
         if !isMoveAsideNeeded, case .readable(let status) = access, await !ledger.isIntact() {
             // 讀寫正常的檔案也可能已經毀損，切換之前會停在這裡；SwiftData 沒有訂單時要由使用者選擇，不可以移開
-            isMoveAsideNeeded = status.orderCount == 0
-                || (await countLegacyOrders() ?? 0) > 0
+            let legacyOrderCount = await countLegacyOrders() ?? 0
+            isMoveAsideNeeded = status.orderCount == 0 || legacyOrderCount > 0
         }
         guard isMoveAsideNeeded else {
             return access
