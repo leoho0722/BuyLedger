@@ -170,11 +170,7 @@ private extension DependencyValues {
         _ configuration: BLUITestConfiguration,
         database: BuyLedgerDatabase
     ) {
-        var campaignService = withDependencies {
-            $0.buyLedgerDatabase = database
-        } operation: {
-            CampaignService.liveValue
-        }
+        var campaignService = CampaignService.swiftData(database: database)
 
         if configuration.loadFailure == .campaigns {
             campaignService.fetchCampaigns = { () throws(PersistenceError) in

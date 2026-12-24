@@ -111,12 +111,60 @@ extension CampaignService {
 
 extension CampaignService: DependencyKey {
 
-    /// 以注入的資料庫執行開團操作，供正式 App 使用
+    /// 正式 App 讀寫注入的資料庫，寫入另外在共用資料庫重做一次
     ///
     /// - Note: 必須是 computed property，測試才能用 `withDependencies` 換掉資料庫相依
     static var liveValue: Self {
         @Dependency(\.buyLedgerDatabase) var database
-        return Self(
+        @Dependency(\.ledgerMirroring) var mirroring
+        guard let mirroring else {
+            reportIssue("沒有注入 ledgerMirroring，開團的寫入不會在共用資料庫重做")
+            return .swiftData(database: database)
+        }
+        return CampaignMirror(database: database, mirroring: mirroring).service
+    }
+
+    #if DEBUG
+
+    /// Preview 使用各 Service 共用、只存在記憶體的資料庫執行開團操作
+    static var previewValue: Self {
+        assert(
+            RuntimeEnvironment.allowsPreviewStub,
+            "CampaignService.previewValue 只能在 Preview、UI Test 或單元測試中使用"
+        )
+        @Dependency(\.buyLedgerDatabase) var database
+        return .swiftData(database: database)
+    }
+
+    #endif
+
+    /// 測試預設值；每個 closure 都必須由測試明確覆寫
+    static var testValue: Self {
+        Self(
+            fetchCampaigns: unimplemented("CampaignService.fetchCampaigns", placeholder: []),
+            saveCampaign: unimplemented("CampaignService.saveCampaign"),
+            removeCampaign: unimplemented("CampaignService.removeCampaign", placeholder: nil),
+            renameCampaign: unimplemented("CampaignService.renameCampaign"),
+            fetchReminderLinks: unimplemented(
+                "CampaignService.fetchReminderLinks",
+                placeholder: [:]
+            ),
+            saveReminderLink: unimplemented("CampaignService.saveReminderLink"),
+            removeReminderLink: unimplemented("CampaignService.removeReminderLink")
+        )
+    }
+}
+
+// MARK: - Internal Method
+
+extension CampaignService {
+
+    /// 只讀寫 SwiftData 的開團操作
+    ///
+    /// - Parameter database: 要讀寫的資料庫
+    /// - Returns: 不會在共用資料庫重做寫入的開團 Service
+    static func swiftData(database: any BuyLedgerDatabaseProtocol) -> Self {
+        Self(
             fetchCampaigns: { () throws(PersistenceError) in
                 try await database.read { context throws(PersistenceError) in
                     try Self.fetchCampaigns(in: context)
@@ -152,35 +200,6 @@ extension CampaignService: DependencyKey {
                     try Self.removeReminderLink(campaignID: campaignID, in: context)
                 }
             }
-        )
-    }
-
-    #if DEBUG
-
-    /// Preview 使用各 Service 共用、只存在記憶體的資料庫執行開團操作
-    static var previewValue: Self {
-        assert(
-            RuntimeEnvironment.allowsPreviewStub,
-            "CampaignService.previewValue 只能在 Preview、UI Test 或單元測試中使用"
-        )
-        return liveValue
-    }
-
-    #endif
-
-    /// 測試預設值；每個 closure 都必須由測試明確覆寫
-    static var testValue: Self {
-        Self(
-            fetchCampaigns: unimplemented("CampaignService.fetchCampaigns", placeholder: []),
-            saveCampaign: unimplemented("CampaignService.saveCampaign"),
-            removeCampaign: unimplemented("CampaignService.removeCampaign", placeholder: nil),
-            renameCampaign: unimplemented("CampaignService.renameCampaign"),
-            fetchReminderLinks: unimplemented(
-                "CampaignService.fetchReminderLinks",
-                placeholder: [:]
-            ),
-            saveReminderLink: unimplemented("CampaignService.saveReminderLink"),
-            removeReminderLink: unimplemented("CampaignService.removeReminderLink")
         )
     }
 }
