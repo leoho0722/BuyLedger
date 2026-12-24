@@ -1897,7 +1897,7 @@ tests:
 ---
 ### Requirement: Shared module checks run in continuous integration
 
-Continuous integration SHALL run the Android host unit tests of every shared Gradle module on every push to `main`, on every push to `features/kmp-3.0.0` while that branch exists, and on every pull request, when it changes any file other than Markdown, and SHALL run the iOS simulator tests of the shared modules on every such push or pull request that changes files other than Markdown under `shared/` or `.github/`. Both SHALL run on every manual dispatch and when the base commit cannot be resolved. A failure of the Android host tests SHALL NOT prevent the iOS simulator tests from running. Every job that builds the iOS app SHALL install the same pinned JDK major version that `shared/README.md` names, because the app build runs the shared Gradle build. These jobs SHALL NOT require any repository secret.
+Continuous integration SHALL run the Android host unit tests of every shared Gradle module and the iOS simulator tests of the shared modules on every push to `main`, on every push to `features/kmp-3.0.0` while that branch exists, and on every pull request, when it changes files other than Markdown under `shared/` or `.github/`. Both SHALL run on every manual dispatch and when the base commit cannot be resolved. A failure of the Android host tests SHALL NOT prevent the iOS simulator tests from running. Every job that builds the iOS app SHALL install the same pinned JDK major version that `shared/README.md` names, because the app build runs the shared Gradle build. These jobs SHALL NOT require any repository secret.
 
 #### Scenario: A pull request changes shared code
 
@@ -1907,7 +1907,7 @@ Continuous integration SHALL run the Android host unit tests of every shared Gra
 #### Scenario: A pull request changes only iOS code
 
 - **WHEN** a pull request changes files only under `apps/ios/`, and at least one of them is not Markdown
-- **THEN** the shared Android host tests still run, and the shared iOS simulator tests are skipped
+- **THEN** the iOS unit test job runs, and the shared Android host tests and the shared iOS simulator tests are skipped
 
 #### Scenario: Running on a fork without secrets
 

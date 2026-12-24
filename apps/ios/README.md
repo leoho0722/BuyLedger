@@ -314,7 +314,7 @@ UI 測試以啟動參數宣告前置條件：測試端用 `LaunchOptions` 組出
 
 ### 5. 持續整合 (CI)
 
-`.github/workflows/ci.yml` 在 push 到 `main` 或 `features/kmp-3.0.0`、每個 PR 與手動觸發時執行。只改 Markdown 時略過所有測試；改到其他檔案時執行 `shared-tests` job (共用模組的 Android host 測試，以及模組依賴、對照檔與資料庫結構檢查)；改到 `apps/ios/`、`shared/` 或 `.github/` 的 Markdown 以外的檔案時另外執行 `ios-unit-tests` job (macOS runner，以釘選版本的 `mobilebuildmcp` 執行主 scheme 測試，排除 snapshot 與效能測試)；改到 `shared/` 或 `.github/` 的 Markdown 以外的檔案時另外執行 `shared-ios-tests` job (共用模組的 iOS 模擬器測試、Swift 介面檢查與實機架構的連結)。這三個 job 由 `changes` job 判斷是否執行，手動觸發時一律執行；略過不代表通過，判斷分支狀態時看最近一次有執行的結果。UI 回歸 (`ui-regression` job) 只在手動觸發時執行。會建置 App 或 `shared/` 的 job 都以 `.github/actions/setup-shared-build` 安裝 JDK、還原快取，並讓 Gradle 建置完就結束，把記憶體留給測試。repo 為公開專案，macOS runner 不計費。
+`.github/workflows/ci.yml` 在 push 到 `main` 或 `features/kmp-3.0.0`、每個 PR 與手動觸發時執行，依改動的檔案決定要跑的測試，Markdown 不列入判斷。改到 `apps/ios/`、`shared/` 或 `.github/` 時執行 `ios-unit-tests` job (macOS runner，以釘選版本的 `mobilebuildmcp` 執行主 scheme 測試，排除 snapshot 與效能測試)；改到 `shared/` 或 `.github/` 時執行 `shared-tests` job (共用模組的 Android host 測試，以及模組依賴、對照檔與資料庫結構檢查) 與 `shared-ios-tests` job (共用模組的 iOS 模擬器測試、Swift 介面檢查與實機架構的連結)。這三個 job 由 `changes` job 判斷是否執行，手動觸發時一律執行；略過不代表通過，判斷分支狀態時看最近一次有執行的結果。UI 回歸 (`ui-regression` job) 只在手動觸發時執行。會建置 App 或 `shared/` 的 job 都以 `.github/actions/setup-shared-build` 安裝 JDK、還原快取，並讓 Gradle 建置完就結束，把記憶體留給測試。repo 為公開專案，macOS runner 不計費。
 
 CI 不使用任何 repository secret：建置前把 `Config.example.xcconfig` 與 `GoogleService-Info.example.plist` 兩個入庫範本 (值皆為明顯假字串) 複製成正式檔名，讓 build 不缺設定檔。
 
