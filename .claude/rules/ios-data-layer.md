@@ -27,7 +27,7 @@ paths:
     - closure 是同步的，網路、行事曆、使用者確認等 `await` 步驟留在 Service 或 Feature，分成多次 `read`／`write`：`refreshIfStale`、付款方式更正 (確認前讀筆數、確認後寫入)、行事曆都不是單一交易。
     - 改動 `BuyLedgerDatabase` 的 context 生命週期或錯誤處理後跑 `OrderServiceResidueTests` 與 `CampaignServiceTests` 的 `renameCampaign_訂單更新儲存失敗後_改名不帶入失敗欄位`。
 - **資料表沒有唯一性約束，「查撞號再插入」必須在同一個 `write` closure 內完成**：`BuyLedgerDatabase` 是 actor 且 closure 同步執行，其他寫入插不進查詢與插入之間；拆成兩次呼叫會讓同編號並發寫入各自查無、各自插入。
-    - live 只有一個 `BuyLedgerDatabase` 實例 (由 `LaunchPersistence.makeDatabase()` 建立一次後注入，漏了注入就直接中止)，Service 內不另建；`OrderServiceConcurrencyTests` 守門。
+    - live 只有一個 `BuyLedgerDatabase` 實例 (由 `LaunchPersistence.makeDatabase()` 建立一次後注入，漏了注入就直接中止)，Service 內不另建；`MigrationOwnershipScanTests` 守門開啟的位置，`OrderServiceConcurrencyTests` 只驗證共用同一個實例時不撞號。
 - **`LedgerOrder.id` 存完整長度的隨機識別碼，不截短**；需要短碼顯示時用 `LedgerOrder.displayID`。
 - **`LedgerOrder` 是 immutable struct**：改欄位用 `rebuilt(...)` 只帶要改的欄位重建整筆 (參考 `renaming*`／`removingCampaign` 系列擴充方法)。
     - 新增 stored property 時同步補 `rebuilt` 的參數，並在 `LedgerOrderRebuildTests.makeOrder` 給非預設值：漏補時新欄位每次重建都靜默回到預設值，`makeOrder` 只用預設值時測試抓不到。

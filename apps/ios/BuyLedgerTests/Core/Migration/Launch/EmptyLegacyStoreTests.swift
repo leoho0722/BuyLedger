@@ -135,6 +135,33 @@ struct EmptyLegacyStoreTests {
         try device.remove()
     }
 
+    /// 驗證幣別清單複製失敗時仍然還原；幣別可以重新下載，訂單不行
+    ///
+    /// - Throws: 建立裝置、讀寫任何一個資料庫或刪除目錄失敗時丟出錯誤
+    @Test
+    func perform_幣別清單複製失敗_仍然還原全部資料() async throws {
+        // Given
+        let device = try await makeDeviceWithoutLegacyRecords()
+        // 來源沒有幣別時不會寫入，失敗的路徑就走不到
+        try device.insert(
+            [CurrencyMetadataRecord(code: "TWD", lastUpdated: MigrationTestDevice.launchTime)]
+        )
+        try device.rejectSharedCurrencies()
+        let launch = await device.launchSharedBuildNextDay()
+
+        // When
+        let mode = await launch.perform(makeRequest(.restoreFromSharedStore))
+
+        // Then
+        #expect(launch.status.gate == .ready)
+        #expect(mode == .sharedPrimary)
+        #expect(try device.sharedCurrencyCodes() == [])
+        #expect(try device.legacyPhotos() == expectedPhotos)
+        #expect(try await device.legacyChecksum() == launch.sharedChecksum())
+        try await launch.terminate()
+        try device.remove()
+    }
+
     /// 驗證以共用資料庫為主的版本還原時填不回 SwiftData，下次啟動不用再選就接著填完
     ///
     /// - Throws: 建立裝置、讀寫任何一個資料庫或刪除目錄失敗時丟出錯誤
@@ -450,6 +477,33 @@ struct EmptyLegacyStoreTests {
                 )
             )
         )
+        #expect(try device.movedAsideDirectoryNames() == [])
+        try await launch.terminate()
+        try device.remove()
+    }
+
+    // spectra-scenario: shadow-dual-write / Rechecking a damaged shared database while SwiftData has no order
+    /// 驗證共用資料庫讀得到但已經毀損，而 SwiftData 沒有訂單時，重新檢查不移開它，下次啟動由使用者選擇
+    ///
+    /// - Throws: 建立裝置、讀寫任何一個資料庫或刪除目錄失敗時丟出錯誤
+    @Test
+    func perform_毀損而沒有訂單時重新檢查_不移開並由使用者選擇() async throws {
+        // Given
+        let device = try await makeDeviceWithoutLegacyRecords()
+        try SharedStoreDamage.freePageCountChanged.apply(to: device)
+        let suspendedLaunch = try await launchAfterRepeatedTerminations(of: device)
+
+        // When
+        let recheckedMode = await suspendedLaunch.perform(.recheck)
+        let pendingDirectoryName = device.state?.pendingMoveAsideDirectoryName
+        try await suspendedLaunch.terminate()
+        let launch = await device.launch(device.makeAssembly())
+
+        // Then
+        #expect(recheckedMode == .needsAttention(.legacyStoreEmpty))
+        #expect(pendingDirectoryName == nil)
+        #expect(launch.blockReason == .legacyStoreEmpty(canRestore: true))
+        #expect(try await launch.sharedStatus().orderCount == 12)
         #expect(try device.movedAsideDirectoryNames() == [])
         try await launch.terminate()
         try device.remove()

@@ -298,7 +298,7 @@ struct SharedOrderAdapterTests {
         }
     }
 
-    // spectra-scenario: primary-store-switch / A photo file whose content changed without changing its size
+    // spectra-scenario: primary-store-switch / Opening an order whose photo file is damaged
     /// 驗證照片檔的內容毀損而大小相同時讀取失敗，不把毀損的內容當成照片
     ///
     /// - Throws: 建立或使用共用資料庫失敗時丟出錯誤

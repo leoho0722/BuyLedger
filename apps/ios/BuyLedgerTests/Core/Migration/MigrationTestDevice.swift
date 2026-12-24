@@ -63,6 +63,16 @@ struct MigrationTestDevice {
 
 extension MigrationTestDevice {
 
+    /// 落地的啟動時間，在匯入的隔天；目錄名上是 `20261225T093015123Z`
+    static var landingTime: Date {
+        launchTime.addingTimeInterval(86_400)
+    }
+
+    /// 啟動以共用資料庫為主的版本的時間，在匯入的一小時後
+    static var switchTime: Date {
+        launchTime.addingTimeInterval(3_600)
+    }
+
     /// 到目前為止每件工作送出的摘要
     var allSummaries: [MigrationSummary] {
         recordedSummaries.value
@@ -113,22 +123,9 @@ extension MigrationTestDevice {
         locations.sharedDatabaseDirectory.appending(path: "BuyLedger-shared.db")
     }
 
-    /// SwiftData 的資料庫檔案，資料只在記憶體時為 `nil`
-    private var legacyStoreURL: URL? {
-        guard case .file(let url) = legacyStore else {
-            return nil
-        }
-        return url
-    }
-
     /// 目前寫在檔案裡的遷移狀態
     var stateAccess: MigrationStateStore.Access {
         MigrationStateStore(directory: locations.rootDirectory, writerBuild: "reader").access
-    }
-
-    /// 落地的啟動時間，在匯入的隔天；目錄名上是 `20261225T093015123Z`
-    static var landingTime: Date {
-        launchTime.addingTimeInterval(86_400)
     }
 
     /// 狀態檔的原始內容，沒有檔案時為 `nil`
@@ -143,11 +140,6 @@ extension MigrationTestDevice {
             return nil
         }
         return state
-    }
-
-    /// 啟動以共用資料庫為主的版本的時間，在匯入的一小時後
-    static var switchTime: Date {
-        launchTime.addingTimeInterval(3_600)
     }
 
     /// 到目前為止切換後每次比對與對齊送出的摘要
@@ -715,6 +707,14 @@ extension MigrationTestDevice {
 // MARK: - Private Method
 
 private extension MigrationTestDevice {
+
+    /// SwiftData 的資料庫檔案，資料只在記憶體時為 `nil`
+    var legacyStoreURL: URL? {
+        guard case .file(let url) = legacyStore else {
+            return nil
+        }
+        return url
+    }
 
     /// 讀出一個 SwiftData 資料庫的訂單與照片
     ///

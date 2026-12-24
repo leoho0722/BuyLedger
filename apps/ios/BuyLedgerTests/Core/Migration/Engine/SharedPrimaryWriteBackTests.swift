@@ -147,4 +147,42 @@ struct SharedPrimaryWriteBackTests {
         try await assembly.environment.close()
         try device.remove()
     }
+
+    // spectra-scenario: primary-store-switch / Opening an order whose photo file is damaged
+    /// 驗證讀取時發現照片內容毀損會要求比對，由 SwiftData 補回，再讀一次就得到原本的照片
+    ///
+    /// - Throws: 建立裝置、讀寫任何一個資料庫或刪除目錄失敗時丟出錯誤
+    @Test(.timeLimit(.minutes(1)))
+    func makeRuntime_讀到毀損的照片_補回之後讀得到() async throws {
+        // Given
+        let device = try MigrationTestDevice(
+            inserting: [MigrationTestDevice.makeOrderRecord(id: "A0001", photos: photos)]
+        )
+        let assembly = device.makeAssembly(
+            at: MigrationTestDevice.switchTime,
+            buildPrimaryStore: .shared
+        )
+        let runtime = assembly.makeRuntime()
+        await runtime.service.finishPreparing()
+        try device.damageSharedPhotoFile(of: photos[0])
+        let orders = OrderMirror(
+            database: device.makeDatabase(),
+            mirroring: runtime.mirroring,
+            makeUUID: { UUID() }
+        )
+        .service
+
+        // When
+        await #expect(throws: PersistenceError.self) {
+            try await orders.fetchOrderPhotos("A0001")
+        }
+        await runtime.service.waitUntilIdle()
+
+        // Then
+        #expect(try await orders.fetchOrderPhotos("A0001") == photos)
+        #expect(try device.legacyPhotos() == ["A0001": photos])
+        #expect(try device.alignmentBackupNames() == [])
+        try await assembly.environment.close()
+        try device.remove()
+    }
 }

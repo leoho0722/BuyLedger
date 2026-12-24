@@ -181,11 +181,7 @@ extension LaunchPreparation {
     func restoreFromSharedStore(from reason: LaunchBlockReason) async -> Outcome {
         // 以共用資料庫為主的版本由對齊填回，要先看得出兩邊不同
         await preparer.coordinator.markUnverified()
-        do throws(SwitchFailure) {
-            try await switching.copyCurrencyCache()
-        } catch {
-            // 原因已經記錄；幣別可以重新下載，不擋還原
-        }
+        try? await switching.copyCurrencyCache() // 原因已經記錄；幣別可以重新下載，不擋還原
         do throws(MigrationStateError) {
             try await switching.recorder.record()
         } catch {
@@ -213,6 +209,21 @@ extension LaunchPreparation {
     /// - Returns: 說明需要多少空間的阻擋畫面
     func makeInsufficientSpaceOutcome(requiredByteCount: Int64) async -> Outcome {
         .blocked(await makeBlock(.insufficientSpace(requiredByteCount: requiredByteCount)))
+    }
+
+    /// 計算 SwiftData 的訂單
+    ///
+    /// - Returns: 訂單筆數，資料庫沒有開啟或讀不到時為 `nil`
+    func legacyOrderCount() async -> Int? {
+        guard isLegacyStoreAvailable else {
+            return nil
+        }
+        do {
+            return try await legacyReader.countRecords()[.order]
+        } catch {
+            AppLogger.persistence.error("讀不到 SwiftData 的筆數：\(String(describing: error))")
+            return nil
+        }
     }
 }
 
@@ -317,6 +328,9 @@ private extension LaunchPreparation {
             recordLaunch()
             if case .aborted(let reason) = facts.switchOutcome {
                 switchAbortReason = reason
+            } else if facts.isLedgerIntact == false, !facts.canMoveAsideAutomatically {
+                // 重新啟動也不會移開毀損的一份，要由使用者重新檢查
+                switchAbortReason = .tooManyMovedAsideCopies
             }
         }
         return Entry(
@@ -376,20 +390,5 @@ private extension LaunchPreparation {
             return await makeBlock(.stateFileUnavailable)
         }
         return await makeFailedBlock(reason)
-    }
-
-    /// 計算 SwiftData 的訂單
-    ///
-    /// - Returns: 訂單筆數，資料庫沒有開啟或讀不到時為 `nil`
-    func legacyOrderCount() async -> Int? {
-        guard isLegacyStoreAvailable else {
-            return nil
-        }
-        do {
-            return try await legacyReader.countRecords()[.order]
-        } catch {
-            AppLogger.persistence.error("讀不到 SwiftData 的筆數：\(String(describing: error))")
-            return nil
-        }
     }
 }

@@ -150,26 +150,42 @@ struct PrimarySwitchTests {
         try device.remove()
     }
 
-    /// 驗證切換之前發現毀損而保留的份數到了上限時，不切換也不移開，照常以 SwiftData 顯示主內容
+    // spectra-scenario: primary-store-switch / A damaged shared database after the retained copies reached their limit
+    /// 驗證切換之前發現毀損而保留的份數到了上限時，不切換也不移開，照常以 SwiftData 顯示主內容；
+    /// 使用者重新檢查之後，下次啟動才移開、重新匯入並切換
     ///
     /// - Throws: 建立裝置、讀寫任何一個資料庫或刪除目錄失敗時丟出錯誤
     @Test
-    func perform_切換前毀損而保留的份數到了上限_維持以SwiftData為主() async throws {
+    func perform_切換前毀損而保留的份數到了上限_重新檢查後下次啟動才切換() async throws {
         // Given
         let device = try makeDevice()
         try await device.launchAfterImport().terminate()
         try SharedStoreDamage.freePageCountChanged.apply(to: device)
         let retiredNames = try device.makeMovedAsideDirectories(count: 3)
+        let checksum = try await device.legacyChecksum()
+        let stoppedLaunch = await device.launchSharedBuild()
+        let stoppedStore = device.state?.primaryStore
+        let hasSwitchSummary = !device.switchSummaries.isEmpty
 
         // When
-        let launch = await device.launchSharedBuild()
+        let recheckedMode = await stoppedLaunch.perform(.recheck)
+        let namesAfterRecheck = try device.movedAsideDirectoryNames()
+        try await stoppedLaunch.terminate()
+        let launch = await device.launchSharedBuildNextDay()
 
         // Then
-        #expect(launch.status.gate == .ready)
-        #expect(launch.operations.coordinator.primaryStore == .swiftData)
-        #expect(device.state?.primaryStore == .swiftData)
-        #expect(device.switchSummaries.isEmpty)
-        #expect(try device.movedAsideDirectoryNames() == retiredNames)
+        #expect(stoppedLaunch.gates.last == .ready)
+        #expect(stoppedLaunch.preparedMode == .needsAttention(.tooManyMovedAsideCopies))
+        #expect(stoppedLaunch.operations.coordinator.primaryStore == .swiftData)
+        #expect(stoppedLaunch.operations.coordinator.permission == .primaryOnly)
+        #expect(stoppedStore == .swiftData)
+        #expect(!hasSwitchSummary)
+        #expect(recheckedMode == .needsAttention(.moveAsideUnfinished))
+        #expect(namesAfterRecheck == retiredNames)
+        #expect(launch.preparedMode == .sharedPrimary)
+        #expect(try device.movedAsideDirectoryNames().count == 4)
+        #expect(try await launch.sharedChecksum() == checksum)
+        #expect(try await device.legacyChecksum() == checksum)
         try await launch.terminate()
         try device.remove()
     }

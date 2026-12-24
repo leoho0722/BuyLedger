@@ -67,6 +67,9 @@ extension AlignmentProcedure {
         /// - Parameter failure: 沒有相同的原因
         case stopped(AlignmentFailure)
     }
+}
+
+private extension AlignmentProcedure {
 
     /// 取快照時從共用資料庫讀出的內容
     struct Baseline: Sendable {
@@ -191,6 +194,10 @@ private extension AlignmentProcedure {
             photoCheck: photoCheck,
             onSnapshotTaken: onSnapshotTaken
         )
+        if photoCheck == .size, comparison.differences.contains(where: \.includesPhotos) {
+            // 大小相同的毀損要讀過內容才看得出來；兩邊都沒有的照片不算差異，不可以每天都備份一次
+            comparison = try await compareStores(photoCheck: .content)
+        }
         progress.firstComparison = comparison
         let recorded = try await record(comparison)
         var alignmentCount = 0
@@ -205,7 +212,7 @@ private extension AlignmentProcedure {
             comparison = try await compareStores(photoCheck: .content)
         }
         if alignmentCount > 0, !comparison.result.issues.isEmpty {
-            // 資料相同之後才比得出讀取的結果，第一次比對沒有記到
+            // 資料相同之後才比得出讀取的結果，第一次比對沒有記到；這次也計入比對的次數
             _ = await ledger.recordPrimaryComparison(comparison.result, plannedBackupName: nil)
         }
 

@@ -397,6 +397,15 @@ struct LaunchSituation: CustomTestStringConvertible, Sendable {
             .enter(.swiftData)
         ),
         LaunchSituation(
+            "還沒切換，共用資料庫的內容毀損，讀不到 SwiftData 的訂單筆數",
+            makeSwitchFacts(
+                .readable(makeStatus()),
+                isLedgerIntact: false,
+                legacyOrders: .unreadable
+            ),
+            .enter(.swiftData)
+        ),
+        LaunchSituation(
             "還沒切換，讀不到 SwiftData 的訂單筆數",
             makeSwitchFacts(.readable(makeStatus()), legacyOrders: .unreadable),
             .perform(.switchPrimary)

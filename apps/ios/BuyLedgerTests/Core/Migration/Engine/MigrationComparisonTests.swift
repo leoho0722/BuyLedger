@@ -409,7 +409,8 @@ private extension MigrationComparisonTests {
                 mirroring: LedgerMirroring(
                     coordinator: operations.coordinator,
                     environment: operations.ledger.environment,
-                    recordWrite: { _, _ in }
+                    recordWrite: { _, _ in },
+                    requestPhotoRepair: { _ in }
                 )
             )
         )

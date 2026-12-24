@@ -13,7 +13,7 @@ import Testing
 
 @testable import BuyLedger
 
-/// 正式的 Service 依 `ledgerMirroring` 決定要不要在共用資料庫重做寫入的單元測試
+/// 正式的 Service 注入 `ledgerMirroring` 之後，在兩個資料庫執行寫入的單元測試
 struct LedgerMirroringCompositionTests {
 
     /// 驗證注入後三個 Service 的寫入都進到兩個資料庫，並記下寫入次數

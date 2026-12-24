@@ -64,6 +64,9 @@ extension SwitchProcedure {
         /// - Parameter reason: 狀態頁顯示的原因
         case aborted(MigrationAttentionReason)
     }
+}
+
+private extension SwitchProcedure {
 
     /// 一次比對的結果
     struct ComparedStores {

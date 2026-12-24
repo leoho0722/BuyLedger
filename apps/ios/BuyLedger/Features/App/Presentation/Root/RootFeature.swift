@@ -352,7 +352,9 @@ private extension RootFeature {
             return .none
 
         case .launch(.delegate(.legacyStoreRecoveryRequested)):
-            state.persistenceFailure = .confirmingRecovery()
+            state.persistenceFailure = PersistenceFailureFeature.State(
+                destination: .recoveryConfirmation()
+            )
             return .none
 
         case .persistenceFailure(.presented(.delegate(.recoveryCancelled)))

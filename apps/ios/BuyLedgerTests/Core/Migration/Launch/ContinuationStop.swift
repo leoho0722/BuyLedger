@@ -45,8 +45,6 @@ extension ContinuationStop {
         /// 移開保留的共用資料庫有幾份
         let movedAsideCount: Int
 
-        // MARK: - Init
-
         /// 以預期的內容建立
         ///
         /// - Parameters:

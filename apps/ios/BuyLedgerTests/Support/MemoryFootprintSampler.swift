@@ -35,7 +35,20 @@ struct MemoryFootprintSampler {
     }
 }
 
-// MARK: - Computed Properties
+// MARK: - Internal Method
+
+extension MemoryFootprintSampler {
+
+    /// 停止讀取
+    ///
+    /// - Returns: 用量比開始時增加的最大值，單位是位元組
+    func stop() async -> Int {
+        sampling.cancel()
+        return await sampling.value - baseline
+    }
+}
+
+// MARK: - Private Method
 
 private extension MemoryFootprintSampler {
 
@@ -51,18 +64,5 @@ private extension MemoryFootprintSampler {
             }
         }
         return result == KERN_SUCCESS ? Int(info.phys_footprint) : 0
-    }
-}
-
-// MARK: - Internal Method
-
-extension MemoryFootprintSampler {
-
-    /// 停止讀取
-    ///
-    /// - Returns: 用量比開始時增加的最大值，單位是位元組
-    func stop() async -> Int {
-        sampling.cancel()
-        return await sampling.value - baseline
     }
 }

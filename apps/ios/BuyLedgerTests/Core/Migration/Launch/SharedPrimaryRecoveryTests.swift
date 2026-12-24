@@ -102,6 +102,7 @@ struct SharedPrimaryRecoveryTests {
         let gates = firstLaunch.gates
         let primaryStore = firstLaunch.operations.coordinator.primaryStore
         let namesInFirstLaunch = try device.movedAsideDirectoryNames()
+        let ledgerStatus = await firstLaunch.operations.ledger.status()
         try await firstLaunch.terminate()
         let launch = await device.launchSharedBuild(
             at: MigrationTestDevice.landingTime.addingTimeInterval(60)
@@ -112,6 +113,7 @@ struct SharedPrimaryRecoveryTests {
         #expect(gates.last == .ready)
         #expect(primaryStore == .swiftData)
         #expect(namesInFirstLaunch == [])
+        #expect(ledgerStatus == nil)
         #expect(launch.preparedMode == .sharedPrimary)
         #expect(device.state?.primaryStore == .shared)
         #expect(try device.movedAsideDirectoryNames().count == 1)

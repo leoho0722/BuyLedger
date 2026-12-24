@@ -170,8 +170,11 @@ extension LedgerPreparer {
 
     /// 使用者要求重新檢查時再準備一次；開著的資料庫可能有畫面在使用，只記下來由下次啟動移開
     ///
+    /// - Parameter countLegacyOrders: 計算 SwiftData 的訂單，讀不到時為 `nil`
     /// - Returns: 開啟與讀取的結果
-    func prepareAgain() async -> SharedLedgerAccess {
+    func prepareAgain(
+        countLegacyOrders: () async -> Int?
+    ) async -> SharedLedgerAccess {
         clearUnfinishedLaunches()
         recordUnfinishedLaunch()
         defer {
@@ -186,9 +189,10 @@ extension LedgerPreparer {
             return access
         }
         var isMoveAsideNeeded = state.pendingMoveAsideDirectoryName != nil || access.isBroken
-        if !isMoveAsideNeeded, case .readable = access {
-            // 讀寫正常的檔案也可能已經毀損，切換之前會停在這裡
-            isMoveAsideNeeded = await !ledger.isIntact()
+        if !isMoveAsideNeeded, case .readable(let status) = access, await !ledger.isIntact() {
+            // 讀寫正常的檔案也可能已經毀損，切換之前會停在這裡；SwiftData 沒有訂單時要由使用者選擇，不可以移開
+            isMoveAsideNeeded = status.orderCount == 0
+                || (await countLegacyOrders() ?? 0) > 0
         }
         guard isMoveAsideNeeded else {
             return access

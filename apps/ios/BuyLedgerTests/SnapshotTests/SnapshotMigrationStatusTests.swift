@@ -158,8 +158,6 @@ extension SnapshotMigrationStatusTests {
         /// 已經切換，SwiftData 打不開
         case writeBackUnavailable
 
-        // MARK: - Computed Properties
-
         /// 露出全部列需要的高度
         var height: CGFloat {
             switch self {
@@ -385,8 +383,6 @@ extension SnapshotMigrationStatusTests {
                 .order: 1_239,
             ]
         }
-
-        // MARK: - Private Method
 
         /// 建立讀出內容之後的狀態
         ///

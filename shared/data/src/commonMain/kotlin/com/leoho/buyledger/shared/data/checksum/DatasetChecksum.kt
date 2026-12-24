@@ -21,10 +21,10 @@ import kotlinx.coroutines.withContext
 /** 計算 checksum 時怎麼檢查照片檔 */
 public enum class PhotoCheck {
 
-    /** 檔案存在而且大小相符；每天的比對使用 */
+    /** 檔案存在而且大小相符；內容毀損而大小不變時找不出來 */
     SIZE,
 
-    /** 重新讀取每個檔案計算雜湊；匯入完成與切換資料庫之前使用 */
+    /** 重新讀取每個檔案計算雜湊；比較久，每天自動執行的比對不使用 */
     CONTENT,
 }
 

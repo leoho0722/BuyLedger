@@ -161,8 +161,6 @@ extension LaunchBlockFeatureTests {
         /// 維持沒有訂單並清空共用資料庫
         case continueEmpty
 
-        // MARK: - Computed Properties
-
         /// 使用者選擇的動作
         var resolution: LaunchResolution {
             switch self {
@@ -213,8 +211,6 @@ extension LaunchBlockFeatureTests {
                 )
             }
         }
-
-        // MARK: - Internal Method
 
         /// 組出確認的 alert
         ///

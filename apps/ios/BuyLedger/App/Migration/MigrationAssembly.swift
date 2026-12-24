@@ -100,6 +100,14 @@ extension MigrationAssembly {
                     if outcome != .same {
                         engine.send(.compareStores)
                     }
+                },
+                requestPhotoRepair: { orderID in
+                    guard coordinator.primaryStore == .shared,
+                          let status = await ledger.status(),
+                          !status.orderIDsMissingPhotos.contains(orderID) else {
+                        return
+                    }
+                    engine.send(.compareStores)
                 }
             ),
             initialGate: initialGate
@@ -309,7 +317,8 @@ private extension MigrationAssembly {
         let mirroring = LedgerMirroring(
             coordinator: coordinator,
             environment: ledger.environment,
-            recordWrite: { _, _ in }
+            recordWrite: { _, _ in },
+            requestPhotoRepair: { _ in }
         )
         return OrderMirror(database: database, mirroring: mirroring, makeUUID: makeUUID).readProbes
             + LookupMirror(database: database, mirroring: mirroring).readProbes

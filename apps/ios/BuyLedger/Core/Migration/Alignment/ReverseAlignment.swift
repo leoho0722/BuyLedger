@@ -58,8 +58,6 @@ extension ReverseAlignment {
         /// 刪除的筆數
         var removedCount = 0
 
-        // MARK: - Internal Method
-
         /// 加上另一次改動的筆數
         ///
         /// - Parameter other: 另一次改動的筆數

@@ -64,7 +64,8 @@ extension MigrationTestLaunch {
             environment: operations.ledger.environment,
             recordWrite: { [ledger = operations.ledger] operationName, outcome in
                 await ledger.recordWrite(operationName, outcome)
-            }
+            },
+            requestPhotoRepair: { _ in }
         )
     }
 

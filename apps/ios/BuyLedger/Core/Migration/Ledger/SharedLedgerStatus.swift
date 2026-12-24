@@ -72,8 +72,6 @@ extension SharedLedgerStatus {
         /// 上一次沒有完成的原因；執行到一半就終止、還沒開始或讀不懂時為 `nil`
         var failure: LandingFailure?
 
-        // MARK: - Computed Properties
-
         /// 開始過卻沒有完成，SwiftData 可能已經改寫了一部分
         var isUnfinished: Bool {
             self != Self()

@@ -166,11 +166,12 @@ struct SharedPrimaryAlignmentTests {
         try device.remove()
     }
 
-    /// 驗證共用資料庫的照片內容毀損而 SwiftData 沒有這張照片時，對齊其餘的內容並繼續寫回，記下這筆訂單
+    // spectra-scenario: primary-store-switch / A damaged photo that SwiftData does not hold
+    /// 驗證共用資料庫的照片內容毀損而 SwiftData 沒有這張照片時，不備份並繼續寫回，隔天也不會再對齊一次
     ///
     /// - Throws: 建立裝置、讀寫任何一個資料庫或刪除目錄失敗時丟出錯誤
     @Test
-    func perform_照片內容毀損而SwiftData沒有_繼續寫回並記下訂單() async throws {
+    func perform_照片內容毀損而SwiftData沒有_每天都不備份並記下訂單() async throws {
         // Given
         let device = try await makeSwitchedDevice(orderIDs: ["A0001", "A0005"])
         try device.damageSharedPhotoFile(of: photo(of: "A0005"))
@@ -187,6 +188,15 @@ struct SharedPrimaryAlignmentTests {
         #expect(launch.operations.coordinator.permission == .shadow)
         #expect(launch.operations.coordinator.suspicion == nil)
         try await launch.terminate()
+
+        let nextLaunch = await device.launchSharedBuild(
+            at: MigrationTestDevice.landingTime.addingTimeInterval(86_400)
+        )
+        let nextMode = await nextLaunch.perform(.compareStoresDaily)
+        #expect(nextMode == .needsAttention(.photosMissing))
+        #expect(device.alignmentSummaries.map(\.outcomeCode) == ["matched", "matched"])
+        #expect(try device.alignmentBackupNames() == [])
+        try await nextLaunch.terminate()
         try device.remove()
     }
 
@@ -469,7 +479,8 @@ private extension SharedPrimaryAlignmentTests {
                 mirroring: LedgerMirroring(
                     coordinator: operations.coordinator,
                     environment: environment,
-                    recordWrite: { _, _ in }
+                    recordWrite: { _, _ in },
+                    requestPhotoRepair: { _ in }
                 )
             )
         )

@@ -46,8 +46,6 @@ extension LegacyStoreImporter {
         /// - Parameter outcome: 匯入的結果
         case ended(LegacyImportOutcome)
 
-        // MARK: - Computed Properties
-
         /// 重試也不會改變的原因；已經完成，或開始之後才失敗時為 `nil`
         var stopReason: MigrationAttentionReason? {
             switch self {

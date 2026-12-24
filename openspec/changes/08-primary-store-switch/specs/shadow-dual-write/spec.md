@@ -158,6 +158,12 @@ When a launch skips the shared database because of repeated terminations and fin
 - **WHEN** the user requests a recheck and launches the app again
 - **THEN** no move is recorded, and the blocking screen shows 0 and 12 orders
 
+#### Scenario: Rechecking a damaged shared database while SwiftData has no order
+
+- **GIVEN** the same launch without a new order, and a shared database that opens and has 12 orders but fails its quick integrity check
+- **WHEN** the user requests a recheck and launches the app again
+- **THEN** no move is recorded, no directory is moved aside, and the blocking screen lets the user choose
+
 #### Scenario: Both stores are confirmed equal after a launch that skipped the shared database
 
 - **GIVEN** a launch that skipped the shared database and kept it, after which an import, a comparison or a landing confirmed that both stores are equal
@@ -209,3 +215,41 @@ After every shared write, the result category and the returned content of the sh
 - **GIVEN** a shared repository whose order read omits one order
 - **WHEN** the comparison runs
 - **THEN** a `shadowReadMismatch` issue names the order read and the identifier of the missing order
+
+### Requirement: A launch that cannot use the shared database still has an exit
+
+When the migration state file is missing, a new one cannot be written, and the available facts show SwiftData as the primary store, the app SHALL show the normal interface, write only SwiftData and leave the shared database unchanged. When the migration state file exists but cannot be read, or the primary store cannot be determined, the app SHALL show a blocking screen, SHALL NOT change the migration state file or either database, and SHALL offer a retry and to continue with the data on this device; continuing SHALL keep the unreadable file under another name. When SwiftData cannot be opened either, the blocking screen SHALL offer only the retry, because recovering SwiftData first and then continuing would move aside a shared database that may be intact, and the app SHALL mark the stores as unverified so that a later launch aligns them before it writes back.
+
+The app SHALL count a launch before it opens or moves the shared database and SHALL reset the count only when that finished. After three consecutive launches that did not finish it, the app SHALL NOT open the shared database: it SHALL show the normal interface when SwiftData is the primary store, and a blocking screen with an exit otherwise. The skipped launch SHALL NOT reset the count. Within one launch, each decision that changes a file SHALL run at most once.
+
+Every blocking screen except the one for a newer migration state SHALL offer at least one action, SHALL show the order counts of both stores, and SHALL mark a count that cannot be read as unavailable. An action SHALL be ignored when the reason for the blocking screen changed after the action was offered.
+
+#### Scenario: The migration state file cannot be read
+
+- **GIVEN** a migration state file that exists and cannot be read
+- **WHEN** the app launches
+- **THEN** the blocking screen offers a retry and continuing with the data on this device, and no file was written
+
+#### Scenario: Opening the shared database keeps terminating the app
+
+- **GIVEN** SwiftData is the primary store and the last three launches were terminated while the shared database was opened
+- **WHEN** the app launches two more times
+- **THEN** both launches show the normal interface without opening the shared database
+
+#### Scenario: A repair that keeps failing
+
+- **GIVEN** the landing time cannot be written to the migration metadata
+- **WHEN** the app launches
+- **THEN** the write is attempted once and the normal interface appears
+
+#### Scenario: Two windows offer different actions
+
+- **GIVEN** two windows that show the same blocking screen
+- **WHEN** the user retries in one window, the reason changes, and the user then confirms the earlier action in the other window
+- **THEN** the earlier action has no effect
+
+#### Scenario: Neither the migration state file nor SwiftData can be used
+
+- **GIVEN** a migration state file that cannot be read and a SwiftData store that cannot be opened
+- **WHEN** the blocking screen appears
+- **THEN** it offers only a retry and states that one copy of the data cannot be opened

@@ -63,7 +63,8 @@ extension SharedLedgerTestSupport {
             ),
             recordWrite: { operationName, outcome in
                 log.append(MirroredWriteLog.Entry(operationName: operationName, outcome: outcome))
-            }
+            },
+            requestPhotoRepair: { _ in }
         )
         await mirroring.coordinator.use(direction.primaryStore)
         // 沒有序號檔時當成兩邊可能不同，要先結清才會開始重做

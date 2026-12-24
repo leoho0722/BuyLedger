@@ -30,6 +30,7 @@ struct LaunchBlockTests {
         #expect(block.hint?.key == "launch.block.message.bothUnavailable")
     }
 
+    // spectra-scenario: shadow-dual-write / Neither the migration state file nor SwiftData can be used
     /// 驗證狀態檔不能用而 SwiftData 也打不開時只能重試：復原之後再繼續，會移開可能完好的共用資料庫
     @Test
     func resolutions_狀態檔不能用而SwiftData打不開_只能重試() {

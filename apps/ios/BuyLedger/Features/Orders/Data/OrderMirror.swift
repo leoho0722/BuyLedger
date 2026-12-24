@@ -68,8 +68,14 @@ extension OrderMirror {
                 }
             },
             fetchOrderPhotos: { id throws(PersistenceError) in
-                try await pair.read { service throws(PersistenceError) in
-                    try await service.fetchOrderPhotos(id)
+                do throws(PersistenceError) {
+                    return try await pair.read { service throws(PersistenceError) in
+                        try await service.fetchOrderPhotos(id)
+                    }
+                } catch {
+                    // 每日的比對只看照片大小，讀到才知道內容毀損；補回之後使用者重試就讀得到
+                    await pair.mirroring.requestPhotoRepair(id)
+                    throw error
                 }
             },
             saveOrderPersistingPhotos: { order throws(PersistenceError) in

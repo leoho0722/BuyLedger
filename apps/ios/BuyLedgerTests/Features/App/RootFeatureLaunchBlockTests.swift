@@ -74,7 +74,9 @@ struct RootFeatureLaunchBlockTests {
         )
         await store.receive(\.launch.block.presented.delegate.resolutionRequested)
         await store.receive(\.launch.delegate.legacyStoreRecoveryRequested) {
-            $0.persistenceFailure = .confirmingRecovery()
+            $0.persistenceFailure = PersistenceFailureFeature.State(
+                destination: .recoveryConfirmation()
+            )
         }
         await store.send(.persistenceFailure(.presented(.destination(.dismiss)))) {
             $0.persistenceFailure?.destination = nil
@@ -115,7 +117,9 @@ struct RootFeatureLaunchBlockTests {
         )
         await store.receive(\.launch.block.presented.delegate.resolutionRequested)
         await store.receive(\.launch.delegate.legacyStoreRecoveryRequested) {
-            $0.persistenceFailure = .confirmingRecovery()
+            $0.persistenceFailure = PersistenceFailureFeature.State(
+                destination: .recoveryConfirmation()
+            )
         }
 
         // When

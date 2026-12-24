@@ -21,6 +21,9 @@ struct LedgerMirroring: Sendable {
 
     /// 記錄一次重做的結果
     let recordWrite: RecordWrite
+
+    /// 讀不出一筆訂單的照片時，要求由另一個資料庫補回
+    let requestPhotoRepair: RequestPhotoRepair
 }
 
 // MARK: - Nested Types
@@ -32,6 +35,9 @@ extension LedgerMirroring {
         _ operationName: String,
         _ outcome: MirroredWriteOutcome
     ) async -> Void
+
+    /// 要求讀過照片內容再比對一次，兩邊都沒有的照片已經記下，不用再要求
+    typealias RequestPhotoRepair = @Sendable (_ orderID: LedgerOrder.ID) async -> Void
 }
 
 /// `LedgerMirroring` 的依賴；需要狀態檔與共用容器，沒有合理的預設值，由 App 啟動時注入

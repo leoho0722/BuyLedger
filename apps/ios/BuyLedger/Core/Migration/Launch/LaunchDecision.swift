@@ -178,7 +178,10 @@ private extension LaunchDecision {
             return .perform(.checkLedger)
         }
         guard isLedgerIntact else {
-            return facts.canMoveAsideAutomatically && !facts.attemptedSteps.contains(.moveAside)
+            // 讀不到 SwiftData 的筆數時，共用資料庫可能是唯一有訂單的一份
+            return facts.canMoveAsideAutomatically
+                && !facts.attemptedSteps.contains(.moveAside)
+                && facts.legacyOrders != .unreadable
                 ? .perform(.moveAside)
                 : .enter(.swiftData)
         }

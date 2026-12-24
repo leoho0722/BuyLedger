@@ -226,8 +226,6 @@ extension SnapshotLaunchBlockTests {
         /// 不能顯示主內容
         case blocked
 
-        // MARK: - Computed Properties
-
         /// 根畫面收到的關卡
         var gate: MigrationStatus.LaunchGate {
             switch self {
@@ -293,8 +291,6 @@ extension SnapshotLaunchBlockTests {
 
         /// SwiftData 沒有訂單，共用資料庫的內容不完整
         case ordersIncomplete
-
-        // MARK: - Computed Properties
 
         /// 阻擋的原因
         var reason: LaunchBlockReason {

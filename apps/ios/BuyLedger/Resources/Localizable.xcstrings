@@ -10119,13 +10119,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Some order photos are missing from both databases. All other data matches. To clear this message, delete and recreate those orders."
+            "value" : "Some order photos are missing from both databases. All other data matches. To clear this message, delete and recreate those orders, then tap Compare Now."
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "有訂單的照片在兩個資料庫都找不到，其他資料都相同。刪除並重新建立這些訂單，就不會再顯示。"
+            "value" : "有訂單的照片在兩個資料庫都找不到，其他資料都相同。刪除並重新建立這些訂單，再按「立即比對」，就不會再顯示。"
           }
         }
       }

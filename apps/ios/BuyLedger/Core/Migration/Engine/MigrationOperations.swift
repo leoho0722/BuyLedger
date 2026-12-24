@@ -361,7 +361,9 @@ private extension MigrationOperations {
             return
         }
 
-        let mode = makeMode(from: await preparer.prepareAgain())
+        let mode = makeMode(
+            from: await preparer.prepareAgain(countLegacyOrders: launch.legacyOrderCount)
+        )
         let retryableModes: [MigrationMode] = [
             .notImported,
             .imported,

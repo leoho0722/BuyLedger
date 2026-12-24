@@ -69,7 +69,8 @@ struct MirroredRepositoryScenarioTests {
                 writes.append(
                     MirroredWriteLog.Entry(operationName: operationName, outcome: outcome)
                 )
-            }
+            },
+            requestPhotoRepair: { _ in }
         )
         let orders = OrderMirror(database: database, mirroring: mirroring, makeUUID: { UUID() })
         let campaigns = CampaignMirror(database: database, mirroring: mirroring)
