@@ -1,0 +1,22 @@
+{
+  "providers": [
+    {
+      "id": "anthropic",
+      "defaultModel": "example-model-small",
+      "models": [
+        { "id": "example-model-small", "name": "Example Model Small", "futureField": true },
+        { "id": "example-model-large", "name": "Example Model Large", "futureField": null }
+      ],
+      "futureField": 1
+    },
+    {
+      "id": "future-provider",
+      "defaultModel": "future-model",
+      "models": [
+        { "id": "future-model", "name": "Future Model", "futureField": 2.5 }
+      ],
+      "futureField": { "note": "用戶端要忽略這個供應商" }
+    }
+  ],
+  "futureField": "用戶端要忽略這個欄位"
+}
