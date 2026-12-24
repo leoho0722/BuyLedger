@@ -1,8 +1,10 @@
+# shadow-dual-write Specification
+
 ## Purpose
 
 定義影子期的雙寫規則：SwiftData 仍是唯一的讀取來源時，每一次寫入如何在共用帳本資料庫重做、如何保持順序並偵測遺失、如何發現與修復不符、影子期統計的內容，以及曾以共用資料庫為主要來源的裝置回到 SwiftData 時的落地程序。不涵蓋第一次匯入 (見 `legacy-store-import`)，也不涵蓋共用資料庫成為主要來源後的切換與寫回 (見 `primary-store-switch`)。
 
-## ADDED Requirements
+## Requirements
 
 ### Requirement: Writes are repeated on the shared database through the shared repositories
 
@@ -56,6 +58,7 @@ On a device whose import has completed, every write operation of the order, camp
 - **WHEN** the currency metadata is refreshed
 - **THEN** only the SwiftData store is written and no shared repository is called
 
+---
 ### Requirement: Shared writes follow the order of the SwiftData writes
 
 The shared repository SHALL receive write operations in the order in which their SwiftData writes completed, also when writes are started concurrently. The ordering SHALL be kept by one consumer that serializes the write permission, the SwiftData write and the queuing of the shared write, so that two writes never interleave. Before every write, also when no shared write follows, the app SHALL persist an increased write intent sequence. After the shared write is handled, the app SHALL persist that sequence as the applied sequence, together with the sequence of the last different result that no comparison has resolved. While a write was not applied, or its outcome is unknown, the persisted applied sequence SHALL NOT advance until a comparison or an import has covered that write.
@@ -92,6 +95,7 @@ The stores SHALL be treated as possibly different when the two persisted sequenc
 - **WHEN** the app is terminated and launches again
 - **THEN** no comparison runs because of that write
 
+---
 ### Requirement: Divergence is detected per write and by a daily checksum comparison
 
 After every shared write, the result category and the returned content of the shared repository SHALL be compared with those of the SwiftData write, and a difference SHALL be recorded as a `shadowResultMismatch` issue with the operation name, both result codes and the names of the differing fields, and SHALL request a comparison. An outcome that is unknown because the call was cancelled SHALL be recorded as a `shadowResultUnknown` issue, SHALL be treated as a write that may be missing, and SHALL request a comparison. Once per calendar day in the device time zone, after a launch has shown the normal interface or on a return to the foreground, when the stores may be different, and when the user requests it from the status screen, the app SHALL compare both stores: the dataset checksum, the per-record hashes, the control totals per currency, and the results and order of the order, catalog, campaign, order count and reminder link reads. Strings SHALL be compared byte by byte. No result SHALL be sorted again before it is compared, except the orders affected by an edit of reference data, whose order SwiftData does not define and which SHALL be compared by order identifier. New writes SHALL wait only while the SwiftData row snapshot is taken and the SwiftData reads are run; the shared database SHALL be read, and photo hashes SHALL be computed, after the writes resume. Orders whose photos differ SHALL be read again after the held writes were applied, and SHALL be reported only when they still differ. Before any rebuild, a difference SHALL be recorded as a migration issue with the entity, the record identifiers and the names of the differing fields, and without values.
@@ -132,6 +136,7 @@ After every shared write, the result category and the returned content of the sh
 - **WHEN** the comparison runs
 - **THEN** a `shadowReadMismatch` issue names the order read and the identifier of the missing order
 
+---
 ### Requirement: A mismatch rebuilds the shared database from SwiftData
 
 While SwiftData is the primary store, when a comparison finds different data, including a missing or damaged photo file of the shared database, the app SHALL record the differences, the increased mismatch count or queue loss count, and that a rebuild is pending in one transaction, then clear the ledger tables of the shared database in place through the single reset entry point, and import it again from SwiftData. The ledger tables SHALL be cleared only after every record and photo of SwiftData has been read, so a read failure leaves the shared records and the pending rebuild in place. When that record cannot be written, the app SHALL NOT rebuild. When the data is equal and only a write result or a read result differed, the app SHALL increase the mismatch count and SHALL NOT rebuild. This SHALL also hold for a device whose shared database was primary before a landing. Except for a shared database kept as described below, the rebuild SHALL NOT move the shared database directory. Writes that succeed after the rebuild has taken its snapshot SHALL be held and applied in order after the rebuild commits. A comparison that finds no order in SwiftData while the shared database has orders SHALL NOT start a rebuild. After five consecutive imports, rebuilds or comparisons that did not finish, the app SHALL NOT start another one automatically, SHALL write only SwiftData and SHALL show the needs attention state until the user requests a recheck.
@@ -198,6 +203,7 @@ When a launch skips the shared database because of repeated terminations and fin
 - **WHEN** a later comparison finds a mismatch
 - **THEN** the shared database is rebuilt in place and no directory is moved aside
 
+---
 ### Requirement: Shadow period statistics are kept across rebuilds
 
 The app SHALL keep the start time of the shadow period, the number of shared writes, the number of comparisons, the number of mismatches, the number of lost queues, and the time and result of the last comparison, and a rebuild SHALL NOT reset them, whether it clears the ledger tables or moves the shared database aside.
@@ -214,9 +220,10 @@ The app SHALL keep the start time of the shadow period, the number of shared wri
 - **WHEN** the user confirms continuing with the data on this device and the shared database is moved aside
 - **THEN** the statistics read from the new shared database still show 30 comparisons
 
+---
 ### Requirement: A device that returns to SwiftData as primary first aligns SwiftData to the shared database
 
-When a build that uses SwiftData as its primary store launches and the migration state records the shared database as the primary store, the app SHALL NOT render the normal interface until a landing procedure has finished. The procedure SHALL write and verify a cold backup, or reuse the backup of the same unfinished landing; restore missing or damaged photo files of the shared database from SwiftData when SwiftData holds bytes with the recorded hash; update the SwiftData store from the shared database in one write that inserts and updates differing records before it removes records the shared database does not have; rewrite photos only for orders whose photo hashes differ, at most 50 orders per SwiftData write; and compare both stores in the verification mode. The name of the cold backup SHALL be recorded before the backup is written. Before a record is removed, the app SHALL record an issue with its entity and identifier, or with its entity and position for reference data. The alignment SHALL refuse to start when the shared database has no import completion marker, or when it has no order while SwiftData has orders.
+When a build that uses SwiftData as its primary store launches and the migration state records the shared database as the primary store, the app SHALL NOT render the normal interface until a landing procedure has finished. The procedure SHALL write and verify a cold backup, or reuse the backup of the same unfinished landing; restore missing or damaged photo files of the shared database from SwiftData when SwiftData holds bytes with the recorded hash; update the SwiftData store from the shared database in one write that inserts and updates differing records before it removes records the shared database does not have; rewrite photos only for orders whose photo hashes differ, at most 50 orders per SwiftData write; and compare both stores in the verification mode. The name of the cold backup SHALL be recorded before the backup is written. Before a record is removed, the app SHALL record an issue with its entity and identifier, or with its entity and position for reference data. The alignment SHALL refuse to start when the shared database has no import completion marker, or when it has no order while SwiftData has orders. When the recorded primary store must be inferred again first (see `legacy-store-import`), this requirement SHALL apply to the result.
 
 Only when both stores are equal SHALL the app, in one atomic write of the migration state, record SwiftData as the primary store with its own build, the landing time, and that no data of the shared database is left to land, and then start the shadow period writes. The landing time SHALL be later than the recorded time at which the shared database became the primary store, also when the device clock was set back. The numbers of inserted, updated and removed records SHALL be recorded. An interrupted procedure SHALL run again at the next launch. When its preconditions do not hold, or the comparison still differs after a second alignment, the app SHALL keep the migration state unchanged and SHALL show a blocking screen that offers a retry, explains that a newer build can open the data, and shows no ledger content. When two landings have started without finishing, including landings ended by process termination, or when a photo file can be restored from neither store, the blocking screen SHALL also offer to continue with the data on this device, and no landing SHALL start automatically after two unfinished ones. When the migration state has a schema version higher than the build knows, the app SHALL show a blocking screen that asks for a newer build and SHALL NOT write any file.
 
@@ -274,6 +281,7 @@ Only when both stores are equal SHALL the app, in one atomic write of the migrat
 - **WHEN** the landing finishes
 - **THEN** an issue records the removal of order `A0007`, and the migration status screen shows one removed record and the name of the cold backup
 
+---
 ### Requirement: A SwiftData build does not import over a missing shared primary store
 
 When a build that uses SwiftData as its primary store launches and the migration state records the shared database as the primary store, the app SHALL treat the shared database as unavailable when its file does not exist, cannot be opened or fails its quick integrity check, when it has no import completion marker, or when it has no order while SwiftData has orders. When the recorded primary store was inferred while the shared database could not be opened and its migration metadata can now be read, the app SHALL first infer the state again, and this requirement SHALL apply to the result. The existence of the file SHALL be decided before a database driver is created. While the shared database is unavailable, the app SHALL NOT land, align, import or change either store or the migration state, and SHALL show a blocking screen that explains the situation. The blocking screen SHALL offer to continue with the data on this device; only after the user confirms SHALL the app write a cold backup, record SwiftData as the primary store together with the landing time and the target of the move in one atomic write of the migration state, move the shared database directory aside when it exists, and import from SwiftData.
@@ -302,6 +310,7 @@ When a build that uses SwiftData as its primary store launches and the migration
 - **WHEN** the app launches again
 - **THEN** the move finishes before the root screen appears, no landing runs, the SwiftData records are unchanged, and the import runs
 
+---
 ### Requirement: A launch that cannot use the shared database still has an exit
 
 When the migration state file is missing, a new one cannot be written, and the available facts show SwiftData as the primary store, the app SHALL show the normal interface, write only SwiftData and leave the shared database unchanged. When the migration state file exists but cannot be read, or the primary store cannot be determined, the app SHALL show a blocking screen, SHALL NOT write any file, and SHALL offer a retry and to continue with the data on this device; continuing SHALL keep the unreadable file under another name.
@@ -334,6 +343,7 @@ Every blocking screen except the one for a newer migration state SHALL offer at 
 - **WHEN** the user retries in one window, the reason changes, and the user then confirms the earlier action in the other window
 - **THEN** the earlier action has no effect
 
+---
 ### Requirement: An empty SwiftData store does not erase the shared database
 
 When a build that uses SwiftData as its primary store launches with SwiftData recorded as the primary store, SwiftData has no order, and the shared database has orders, whether or not it has an import completion marker, the app SHALL show a blocking screen with the order counts of both stores before it writes either store, and SHALL offer to continue empty and, when the shared database has an import completion marker, to restore SwiftData from the shared database. An import SHALL check the same condition before it clears the shared database and SHALL refuse to start unless the user chose to continue empty. Restoring SHALL first record the shared database as the primary store and then run the landing procedure, so that an interrupted restore continues at the next launch. Continuing empty SHALL require a second confirmation and SHALL clear the shared database in place. When a comparison finds the same situation while the app runs, the app SHALL record a `legacyStoreEmpty` issue, SHALL show the needs attention state, and SHALL NOT rebuild the shared database.

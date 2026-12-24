@@ -357,6 +357,15 @@ ASC_ISSUER_ID=xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx \
 
 TestFlight 安裝的 App 沒有開發簽章 (`get-task-allow`)，Xcode 的 Devices and Simulators 與 `devicectl` 都下載不到它的 container，所以改從 Finder 備份取出。
 
+### 回退用的 build
+
+| 版本 | tag | 上傳日 | TestFlight 到期日 |
+| --- | --- | --- | --- |
+| 2.6.0 (423) | `ios-v2.6.0-b423` | 2026-12-23 | 2027-03-23 |
+| 2.7.0 (425) | `ios-v2.7.0-b425` | 2026-12-24 | 2027-03-24 |
+
+到期前還要用來回退時，依「[發佈 TestFlight](#6-發佈-testflight)」的續期步驟重新上傳，並更新這張表。
+
 ### 1. 做一份未加密的備份
 
 iPhone 接上 Mac，在 Finder 側邊欄選取裝置，於「一般」選「將 iPhone 上的所有資料備份至此 Mac」，**不勾選**「加密本機備份」，再按「立即備份」。加密的備份無法直接取檔。
