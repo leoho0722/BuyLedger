@@ -1,0 +1,252 @@
+package httpapi
+
+import (
+	"context"
+	"encoding/base64"
+	"encoding/json"
+	jsonv2 "encoding/json/v2"
+	"errors"
+	"log/slog"
+	"net/http"
+	"slices"
+	"strings"
+
+	"github.com/aws/aws-lambda-go/events"
+)
+
+const (
+	appCheckHeader = "X-Firebase-AppCheck"
+
+	// maxBodyBytes 是請求內容的上限，憑證請求約 100 bytes
+	maxBodyBytes = 4096
+
+	// credentialRefreshSeconds 是 App 要在多久之後重新取得 Key，撤換舊 Key 時以它為等待時間
+	credentialRefreshSeconds = 86400
+)
+
+// failure 是一個請求的失敗：給 App 的錯誤，以及只寫進 log 的原因
+type failure struct {
+	apiError
+	cause error
+}
+
+// credentialRequest 是 POST /v1/ai-credentials 的請求內容
+type credentialRequest struct {
+	Provider  string `json:"provider"`
+	PublicKey string `json:"publicKey"`
+}
+
+// credentialResponse 是 POST /v1/ai-credentials 的回應內容
+type credentialResponse struct {
+	Provider     string `json:"provider"`
+	SealedKey    string `json:"sealedKey"`
+	RefreshAfter int    `json:"refreshAfter"`
+}
+
+// Handle 處理一個請求；所有失敗都轉成契約規定的錯誤回應，不回傳錯誤給 Lambda
+func (h *Handler) Handle(ctx context.Context, request events.APIGatewayV2HTTPRequest) (events.APIGatewayV2HTTPResponse, error) {
+	start := h.deps.Now()
+	body, failed := h.respond(ctx, request)
+	status := http.StatusOK
+	if failed != nil {
+		status = failed.status
+		body = errorBody(failed.apiError)
+	}
+
+	attributes := []slog.Attr{
+		slog.String("requestId", request.RequestContext.RequestID),
+		slog.String("route", request.RouteKey),
+		slog.Int("status", status),
+		slog.Int64("durationMs", h.deps.Now().Sub(start).Milliseconds()),
+	}
+	level := slog.LevelInfo
+	if failed != nil {
+		attributes = append(attributes, slog.String("errorCode", failed.code))
+		if failed.cause != nil {
+			attributes = append(attributes, slog.String("category", category(failed.cause)))
+		}
+		if status >= http.StatusInternalServerError {
+			level = slog.LevelError
+		}
+	}
+	h.deps.Logger.LogAttrs(ctx, level, "request", attributes...)
+
+	return events.APIGatewayV2HTTPResponse{
+		StatusCode: status,
+		Headers:    map[string]string{"Content-Type": "application/json", "Cache-Control": "no-store"},
+		Body:       body,
+	}, nil
+}
+
+// respond 驗證呼叫者後執行路由，回傳 JSON 內容；程式當掉時也回傳失敗
+func (h *Handler) respond(ctx context.Context, request events.APIGatewayV2HTTPRequest) (body string, failed *failure) {
+	defer func() {
+		if recover() != nil {
+			// recover 的值可能帶有資源名稱，只記錄發生過
+			body, failed = "", &failure{errInternal, categorized("panic")}
+		}
+	}()
+
+	if failed := h.authenticate(ctx, request); failed != nil {
+		return "", failed
+	}
+	value, failed := h.route(ctx, request)
+	if failed != nil {
+		return "", failed
+	}
+	encoded, err := json.Marshal(value)
+	if err != nil {
+		return "", &failure{errInternal, categorized("encoding")}
+	}
+	return string(encoded), nil
+}
+
+// authenticate 確認請求帶有有效的 App Check token
+func (h *Handler) authenticate(ctx context.Context, request events.APIGatewayV2HTTPRequest) *failure {
+	token := ""
+	for name, value := range request.Headers {
+		if strings.EqualFold(name, appCheckHeader) {
+			token = strings.TrimSpace(value)
+		}
+	}
+	if token == "" {
+		return &failure{apiError: errAppCheckRequired}
+	}
+	accepted, err := h.deps.Verifier.Verify(ctx, token)
+	if err != nil {
+		return &failure{errVerificationUnavailable, err}
+	}
+	if !accepted {
+		return &failure{apiError: errAppCheckInvalid}
+	}
+	return nil
+}
+
+// route 依 API Gateway 比對出的路由取得回應的資料
+func (h *Handler) route(ctx context.Context, request events.APIGatewayV2HTTPRequest) (any, *failure) {
+	switch request.RouteKey {
+	case "GET /v1/exchange-rates/{base}":
+		return h.exchangeRates(ctx, request.PathParameters["base"])
+	case "GET /v1/currencies":
+		return h.currencies(ctx)
+	case "GET /v1/ai-models":
+		return h.deps.Models, nil
+	case "POST /v1/ai-credentials":
+		return h.credential(ctx, request)
+	default:
+		// API Gateway 只轉來設定過的路由，走到這裡代表路由設定和程式不一致
+		return nil, &failure{errInternal, categorized("unknown-route")}
+	}
+}
+
+func (h *Handler) exchangeRates(ctx context.Context, base string) (any, *failure) {
+	if !slices.Contains(h.deps.Bases, base) {
+		return nil, &failure{apiError: errUnsupportedBase}
+	}
+	rates, stored, err := h.deps.Rates.ExchangeRates(ctx, base)
+	if err != nil {
+		return nil, &failure{errInternal, err}
+	}
+	if !stored {
+		return nil, &failure{apiError: errRatesUnavailable}
+	}
+	return rates, nil
+}
+
+func (h *Handler) currencies(ctx context.Context) (any, *failure) {
+	currencies, stored, err := h.deps.Rates.Currencies(ctx)
+	if err != nil {
+		return nil, &failure{errInternal, err}
+	}
+	if !stored {
+		return nil, &failure{apiError: errRatesUnavailable}
+	}
+	return currencies, nil
+}
+
+// credential 先檢查請求內容，全部合格才讀取 Key
+func (h *Handler) credential(ctx context.Context, request events.APIGatewayV2HTTPRequest) (any, *failure) {
+	body, ok := requestBody(request)
+	if !ok {
+		return nil, &failure{apiError: errInvalidRequest}
+	}
+	// json/v2 區分欄位大小寫，也拒絕重複的欄位與多餘的內容；不認得的欄位會忽略
+	var input credentialRequest
+	if err := jsonv2.Unmarshal(body, &input); err != nil || input.Provider == "" || input.PublicKey == "" {
+		return nil, &failure{apiError: errInvalidRequest}
+	}
+	if !slices.ContainsFunc(h.deps.Models.Providers, func(p AIProvider) bool { return p.ID == input.Provider }) {
+		return nil, &failure{apiError: errUnsupportedProvider}
+	}
+	publicKey, ok := decodeBase64(input.PublicKey)
+	if !ok {
+		return nil, &failure{apiError: errInvalidRequest}
+	}
+	sealer, err := h.deps.NewSealer(publicKey)
+	if err != nil {
+		return nil, &failure{apiError: errInvalidRequest}
+	}
+
+	key, err := h.deps.Keys.ProviderKey(ctx, input.Provider)
+	if err != nil {
+		return nil, &failure{errCredentialUnavailable, err}
+	}
+	sealed, err := sealer.Seal(input.Provider, key)
+	if err != nil {
+		return nil, &failure{errInternal, err}
+	}
+	return credentialResponse{
+		Provider:     input.Provider,
+		SealedKey:    base64.StdEncoding.EncodeToString(sealed),
+		RefreshAfter: credentialRefreshSeconds,
+	}, nil
+}
+
+// requestBody 取出請求內容，超過上限或不是合法的 Base64 時回傳 false
+func requestBody(request events.APIGatewayV2HTTPRequest) ([]byte, bool) {
+	if !request.IsBase64Encoded {
+		return []byte(request.Body), len(request.Body) <= maxBodyBytes
+	}
+	if len(request.Body) > base64.StdEncoding.EncodedLen(maxBodyBytes) {
+		return nil, false
+	}
+	body, err := base64.StdEncoding.DecodeString(request.Body)
+	return body, err == nil && len(body) <= maxBodyBytes
+}
+
+// decodeBase64 只接受契約規定的寫法；標準函式庫解碼時會略過換行，所以再編碼一次比對
+func decodeBase64(text string) ([]byte, bool) {
+	data, err := base64.StdEncoding.DecodeString(text)
+	return data, err == nil && base64.StdEncoding.EncodeToString(data) == text
+}
+
+func errorBody(e apiError) string {
+	var body struct {
+		Error struct {
+			Code    string `json:"code"`
+			Message string `json:"message"`
+		} `json:"error"`
+	}
+	body.Error.Code, body.Error.Message = e.code, e.message
+	// 只有字串欄位，編碼不會失敗
+	encoded, _ := json.Marshal(body)
+	return string(encoded)
+}
+
+// categorized 是這個套件自己產生的失敗分類
+type categorized string
+
+func (c categorized) Error() string    { return string(c) }
+func (c categorized) Category() string { return string(c) }
+
+// category 取出錯誤的分類；沒有分類的錯誤不記錄文字，它可能帶有資源名稱
+func category(err error) string {
+	var known interface {
+		error
+		Category() string
+	}
+	if errors.As(err, &known) {
+		return known.Category()
+	}
+	return "unknown"
+}
