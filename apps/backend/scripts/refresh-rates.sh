@@ -15,8 +15,8 @@ for attempt in 1 2 3; do
     sleep 10
   fi
   if ! metadata=$(aws lambda invoke --function-name "buyledger-backend-$ENVIRONMENT-refresh-rates" \
-    --cli-binary-format raw-in-base64-out --cli-read-timeout 90 --payload '{"force":true}' "$temporary/response" 2>/dev/null); then
-    fail "無法執行匯率更新"
+    --cli-binary-format raw-in-base64-out --cli-read-timeout 90 --payload '{"force":true}' "$temporary/response" 2>"$temporary/aws-error"); then
+    fail "無法執行匯率更新$(aws_error)"
   fi
   failed=false
   report=$(cat "$temporary/response")

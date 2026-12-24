@@ -10,10 +10,13 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
 	"time"
+
+	"github.com/leoho0722/BuyLedger/apps/backend/internal/templatetest"
 )
 
 const (
@@ -300,5 +303,17 @@ func TestIncompleteOptionsAreRejected(t *testing.T) {
 		return ""
 	}); err != nil || parsed.authenticated {
 		t.Errorf("只檢查拒絕時得到 %v", err)
+	}
+}
+
+// 少檢查一條時，那條路由忘了驗證 token 也不會被發現
+func TestEveryPublishedRouteIsChecked(t *testing.T) {
+	var checked []string
+	for _, route := range routes {
+		checked = append(checked, route.method+" "+strings.Replace(route.path, "/TWD", "/{base}", 1))
+	}
+	slices.Sort(checked)
+	if published := templatetest.Load(t).RouteKeys(t); !slices.Equal(checked, published) {
+		t.Errorf("檢查的是 %v，模板公開的是 %v", checked, published)
 	}
 }

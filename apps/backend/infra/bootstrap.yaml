@@ -1,10 +1,12 @@
 AWSTemplateFormatVersion: "2010-09-09"
 Description: >-
-  BuyLedger backend: artifact bucket and deployment identities of one environment.
+  BuyLedger backend: public address, alarm topic, artifact bucket and deployment identities of one environment.
   Deployed by the developer, once for test and once for production.
 
 # 由開發者在本機部署，每個環境各一次，步驟見 apps/backend/README.md
-# 部署流程只能使用這裡建立的角色，不能修改它們
+#
+# 部署流程不可以改的，或換掉就回不來的資源放在這裡，其餘放在 service.yaml
+# 部署流程的身分沒有修改這個 stack 的權限
 
 Parameters:
   Environment:
@@ -13,10 +15,27 @@ Parameters:
   GitHubSubjectPrefix:
     Type: String
     Description: The repository part of the immutable OIDC subject, repo:OWNER@OWNER-ID/REPO@REPO-ID
-    # 含數字 ID 的格式不會因為 repo 改名而失效，舊名稱被別人取用時也不能冒充
+    # 含數字 ID 的格式，舊名稱被別人取用時也不能冒充；改名或移轉後名稱的部分會變，要重新部署這個 stack
     AllowedPattern: ^repo:[^@/:*?]+@[0-9]+/[^@/:*?]+@[0-9]+$
 
 Resources:
+  # App 內寫死了這個 API 的主機名稱，換掉它，已安裝的 App 就找不到後端；路由與節流在 service.yaml
+  # 建立失敗時才刪除，否則會留下沒有人管理的 API
+  Api:
+    Type: AWS::ApiGatewayV2::Api
+    DeletionPolicy: RetainExceptOnCreate
+    UpdateReplacePolicy: Retain
+    Properties:
+      Name: !Sub buyledger-backend-${Environment}
+      ProtocolType: HTTP
+
+  # 收件地址由開發者在 AWS 主控台訂閱，不寫進公開的 repo；topic 不隨部署重建，訂閱才不會消失
+  AlarmTopic:
+    Type: AWS::SNS::Topic
+    Properties:
+      TopicName: !Sub buyledger-backend-${Environment}-alarms
+      DisplayName: !Sub BuyLedger ${Environment}
+
   # 每個環境各有一個 bucket，測試環境的角色不能替換正式環境要用的執行檔
   # 不設過期刪除：部署失敗時 CloudFormation 要取回上一版的執行檔才能復原
   ArtifactBucket:
@@ -83,12 +102,13 @@ Resources:
                 Effect: Allow
                 Action:
                   - cloudformation:CreateChangeSet
-                  - cloudformation:DeleteChangeSet
                   - cloudformation:DescribeChangeSet
                   - cloudformation:DescribeStackEvents
                   - cloudformation:DescribeStacks
                   - cloudformation:ExecuteChangeSet
-                  - cloudformation:SetStackPolicy
+                  - cloudformation:GetTemplateSummary
+                  - cloudformation:TagResource
+                  - cloudformation:UntagResource
                   - cloudformation:UpdateTerminationProtection
                 Resource: !Sub arn:${AWS::Partition}:cloudformation:${AWS::Region}:${AWS::AccountId}:stack/buyledger-backend-${Environment}/*
               # 部署流程從這個 stack 的輸出值取得 bucket 名稱與執行角色
@@ -96,6 +116,11 @@ Resources:
                 Effect: Allow
                 Action: cloudformation:DescribeStacks
                 Resource: !Sub arn:${AWS::Partition}:cloudformation:${AWS::Region}:${AWS::AccountId}:stack/buyledger-backend-bootstrap-${Environment}/*
+              # 只查得到訂閱的數量，查不到收件地址
+              - Sid: CountAlarmRecipients
+                Effect: Allow
+                Action: sns:GetTopicAttributes
+                Resource: !Ref AlarmTopic
               - Sid: PassOwnExecutionRole
                 Effect: Allow
                 Action: iam:PassRole
@@ -157,8 +182,9 @@ Resources:
             Principal:
               Service: cloudformation.amazonaws.com
             Action: sts:AssumeRole
+            # 公開專案的實際紀錄都有帶這個值，但 AWS 沒有寫明，所以沒帶時不拒絕
             Condition:
-              StringEquals:
+              StringEqualsIfExists:
                 aws:SourceAccount: !Ref AWS::AccountId
       Policies:
         - PolicyName: compute
@@ -211,8 +237,8 @@ Resources:
                 Resource:
                   - !Sub arn:${AWS::Partition}:scheduler:${AWS::Region}:${AWS::AccountId}:schedule-group/buyledger-backend-${Environment}
                   - !Sub arn:${AWS::Partition}:scheduler:${AWS::Region}:${AWS::AccountId}:schedule/buyledger-backend-${Environment}/*
-              # HTTP API 的識別碼由 AWS 產生，沒辦法用名稱限制，改以標籤擋下另一個環境的 API
-              - Sid: ManageApis
+              # 只能管理自己的 API 底下的路由、整合與 stage，不能建立、修改或刪除 API 本身
+              - Sid: ManageOwnRoutes
                 Effect: Allow
                 Action:
                   - apigateway:DELETE
@@ -220,23 +246,7 @@ Resources:
                   - apigateway:PATCH
                   - apigateway:POST
                   - apigateway:PUT
-                Resource:
-                  - !Sub arn:${AWS::Partition}:apigateway:${AWS::Region}::/apis
-                  - !Sub arn:${AWS::Partition}:apigateway:${AWS::Region}::/apis/*
-                  - !Sub arn:${AWS::Partition}:apigateway:${AWS::Region}::/tags/*
-              - Sid: ProtectOtherApis
-                Effect: Deny
-                Action:
-                  - apigateway:DELETE
-                  - apigateway:PATCH
-                  - apigateway:POST
-                  - apigateway:PUT
-                Resource: "*"
-                Condition:
-                  StringNotEquals:
-                    aws:ResourceTag/Environment: !Ref Environment
-                  "Null":
-                    aws:ResourceTag/Environment: "false"
+                Resource: !Sub arn:${AWS::Partition}:apigateway:${AWS::Region}::/apis/${Api}/*
         - PolicyName: roles
           PolicyDocument:
             Version: "2012-10-17"
@@ -298,6 +308,7 @@ Resources:
                   - dynamodb:UpdateTable
                 Resource: !Sub arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/buyledger-backend-${Environment}-*
               # 不含讀取內容的權限：模板只建立空的 secret，內容由部署流程寫入
+              # 資源的 schema 在更新與讀取時列有 GetSecretValue，所以改 secret 的說明或標籤、偵測偏移時可能被拒絕
               - Sid: ManageOwnSecrets
                 Effect: Allow
                 Action:
@@ -316,9 +327,9 @@ Resources:
                 Effect: Allow
                 Action:
                   - logs:CreateLogGroup
+                  - logs:DeleteDataProtectionPolicy
                   - logs:DeleteLogGroup
                   - logs:DeleteMetricFilter
-                  - logs:DescribeIndexPolicies
                   - logs:DescribeMetricFilters
                   - logs:GetDataProtectionPolicy
                   - logs:ListTagsForResource
@@ -334,32 +345,73 @@ Resources:
                 Action:
                   - cloudwatch:DeleteAlarms
                   - cloudwatch:ListTagsForResource
-                  - cloudwatch:PutMetricAlarm
                   - cloudwatch:TagResource
                   - cloudwatch:UntagResource
                 Resource: !Sub arn:${AWS::Partition}:cloudwatch:${AWS::Region}:${AWS::AccountId}:alarm:buyledger-backend-${Environment}-*
-              - Sid: ManageOwnTopic
+              # 警報只能通知自己環境的 topic，不能觸發正式環境或其他專案的動作
+              - Sid: WriteAlarmsForOwnTopic
                 Effect: Allow
-                Action:
-                  - sns:CreateTopic
-                  - sns:DeleteTopic
-                  - sns:GetDataProtectionPolicy
-                  - sns:GetTopicAttributes
-                  - sns:ListSubscriptionsByTopic
-                  - sns:ListTagsForResource
-                  - sns:SetTopicAttributes
-                  - sns:TagResource
-                  - sns:UntagResource
-                Resource: !Sub arn:${AWS::Partition}:sns:${AWS::Region}:${AWS::AccountId}:buyledger-backend-${Environment}-*
-              # 這兩個動作只列出名稱與設定，不支援限制到單一資源
+                Action: cloudwatch:PutMetricAlarm
+                Resource: !Sub arn:${AWS::Partition}:cloudwatch:${AWS::Region}:${AWS::AccountId}:alarm:buyledger-backend-${Environment}-*
+                Condition:
+                  ForAllValues:StringEquals:
+                    cloudwatch:AlarmActions: !Ref AlarmTopic
+              # 只列出名稱與設定；logs 的三個動作不支援限制到單一資源
               - Sid: ListForStatusChecks
                 Effect: Allow
                 Action:
                   - cloudwatch:DescribeAlarms
+                  - logs:DescribeIndexPolicies
                   - logs:DescribeLogGroups
+                  - logs:DescribeResourcePolicies
                 Resource: "*"
 
+  # stage 會帶有 stack 的標籤，建立與更新時需要這兩個動作；只在這個 API 的 stage 有效
+  # 它們列在 CloudFormation 的資源 schema，但不在 IAM 的動作清單，所以獨立成一個資源並略過 cfn-lint 的動作名稱檢查
+  # 不可以為了通過檢查而移除：少了它們，第一次部署會在建立 stage 時被拒絕
+  StageTaggingPolicy:
+    Type: AWS::IAM::RolePolicy
+    Metadata:
+      cfn-lint:
+        config:
+          ignore_checks: [W3037]
+    Properties:
+      RoleName: !Ref ExecutionRole
+      PolicyName: stage-tagging
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Action:
+              - apigateway:TagResource
+              - apigateway:UntagResource
+            Resource:
+              - !Sub arn:${AWS::Partition}:apigateway:${AWS::Region}::/apis/${Api}/stages
+              - !Sub arn:${AWS::Partition}:apigateway:${AWS::Region}::/apis/${Api}/stages/*
+          # 標籤的路徑帶有編碼過的 ARN，實際的錯誤訊息裡兩種寫法都有
+          - Effect: Allow
+            Action:
+              - apigateway:DELETE
+              - apigateway:GET
+              - apigateway:POST
+              - apigateway:PUT
+            Resource:
+              - !Sub arn:${AWS::Partition}:apigateway:${AWS::Region}::/tags/arn%3A${AWS::Partition}%3Aapigateway%3A${AWS::Region}%3A%3A%2Fapis%2F${Api}%2Fstages%2F*
+              - !Sub arn:${AWS::Partition}:apigateway:${AWS::Region}::/tags/arn%3A${AWS::Partition}%3Aapigateway%3A${AWS::Region}%3A%3A%2Fv2%2Fapis%2F${Api}%2Fstages%2F*
+
 Outputs:
+  # 部署腳本需要這份模板的新內容時，把這裡與 scripts/bootstrap-outputs.sh 的版本一起加 1
+  Version:
+    Description: Version of this template, compared by the deployment workflow
+    Value: "1"
+  ApiId:
+    Value: !Ref Api
+  ApiEndpoint:
+    Description: Base URL of the API, never printed by the deployment workflow
+    Value: !GetAtt Api.ApiEndpoint
+  AlarmTopicArn:
+    Description: Topic to subscribe to in order to receive the alarms
+    Value: !Ref AlarmTopic
   DeployRoleArn:
     Description: Value of the GitHub environment secret AWS_DEPLOY_ROLE_ARN
     Value: !GetAtt DeployRole.Arn

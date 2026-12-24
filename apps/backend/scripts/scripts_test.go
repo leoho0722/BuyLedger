@@ -9,9 +9,12 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"strings"
 	"testing"
+
+	"github.com/leoho0722/BuyLedger/apps/backend/internal/templatetest"
 )
 
 const (
@@ -51,6 +54,17 @@ if [[ -f $response.stderr ]]; then cat "$response.stderr" >&2; fi
 exit "$code"
 `
 
+// fakeCurl 記錄參數與標頭檔的內容，並回應 curl-status 內的狀態碼；000 代表連不上
+const fakeCurl = `#!/bin/bash
+printf '%s\n' "$*" >>"$FAKE_AWS/../curl-arguments"
+for argument in "$@"; do
+  if [[ $argument == @* ]]; then cat "${argument#@}" >>"$FAKE_AWS/../curl-header"; fi
+done
+status=$(cat "$FAKE_AWS/../curl-status")
+printf '%s' "$status"
+[[ $status != 000 ]] || exit 28
+`
+
 type run struct {
 	t      *testing.T
 	folder string
@@ -68,6 +82,7 @@ func newRun(t *testing.T) *run {
 	}
 	r.write("bin/aws", fakeAWS, 0o755)
 	r.write("bin/gh", fakeAWS, 0o755)
+	r.write("bin/curl", fakeCurl, 0o755)
 	r.write("bin/sleep", "#!/bin/bash\necho \"$1\" >>\"$FAKE_AWS/sleeps\"\n", 0o755)
 	r.write("output", "", 0o644)
 	r.write("summary", "", 0o644)
@@ -138,38 +153,104 @@ func (r *run) script(name string, arguments ...string) (string, bool) {
 	return string(output), err == nil
 }
 
+// templateName 是 service.yaml 在測試環境給資源的名稱，腳本要用同一個名稱才找得到
+func templateName(t *testing.T, resource, property string) string {
+	t.Helper()
+	name := fmt.Sprint(templatetest.Load(t).Property(t, resource, property))
+	return strings.ReplaceAll(name, "${Environment}", "test")
+}
+
 // ---- provider-keys.sh ----
 
 // spectra-scenario: backend-deployment / A key was never entered in GitHub
 func TestUnusableKeysAreRejectedBeforeAnythingIsWritten(t *testing.T) {
-	cases := map[string]struct{ name, value string }{
-		"沒有設定 AI 供應商的 Key": {"ANTHROPIC_API_KEY", ""},
-		"沒有設定匯率供應商的 Key":   {"EXCHANGE_RATE_API_KEY", ""},
-		"結尾有換行":            {"ANTHROPIC_API_KEY", anthropicKey + "\n"},
-		"中間有空白":            {"EXCHANGE_RATE_API_KEY", "example key"},
-		"含有控制字元":           {"ANTHROPIC_API_KEY", "example\x01key"},
-		"含有看不見的字元":         {"ANTHROPIC_API_KEY", "example\u200bkey"},
-		"貼成 JSON":          {"ANTHROPIC_API_KEY", `{"key":"example"}`},
+	// 後端讀取 Key 時使用同一組案例
+	data, err := os.ReadFile("../internal/secret/testdata/key-cases.json")
+	if err != nil {
+		t.Fatal(err)
 	}
-	for name, test := range cases {
-		for _, action := range []string{"check", "write"} {
-			t.Run(name+"/"+action, func(t *testing.T) {
-				r := newRun(t)
-				r.env = map[string]string{
-					"ENVIRONMENT": "test", "ANTHROPIC_API_KEY": anthropicKey, "EXCHANGE_RATE_API_KEY": ratesKey, test.name: test.value,
-				}
-				output, succeeded := r.script("provider-keys.sh", action)
-				if succeeded || !strings.Contains(output, test.name) {
-					t.Fatalf("應該失敗並指出 %s：%s", test.name, output)
-				}
-				if test.value != "" && strings.Contains(output, strings.TrimSpace(test.value)) {
-					t.Fatal("輸出含有 Key 的內容")
-				}
-				if calls := r.read("aws/arguments"); calls != "" {
-					t.Fatalf("檢查沒過仍呼叫了 AWS：%s", calls)
-				}
-			})
+	var cases []struct {
+		Name   string `json:"name"`
+		Key    string `json:"key"`
+		Usable bool   `json:"usable"`
+	}
+	if err := json.Unmarshal(data, &cases); err != nil || len(cases) == 0 {
+		t.Fatalf("讀不到案例：%v", err)
+	}
+	for _, test := range cases {
+		for _, name := range []string{"ANTHROPIC_API_KEY", "EXCHANGE_RATE_API_KEY"} {
+			for _, action := range []string{"check", "write"} {
+				t.Run(test.Name+"/"+name+"/"+action, func(t *testing.T) {
+					t.Parallel()
+					r := newRun(t)
+					r.env = map[string]string{"ENVIRONMENT": "test", "ANTHROPIC_API_KEY": anthropicKey, "EXCHANGE_RATE_API_KEY": ratesKey, name: test.Key}
+					if test.Usable {
+						r.write("curl-status", "200", 0o644)
+						r.respond("0", oldVersion+"\n").respond("0", newVersion+"\n")
+					}
+					output, succeeded := r.script("provider-keys.sh", action)
+					if succeeded != test.Usable || (!succeeded && !strings.Contains(output, name)) {
+						t.Fatalf("得到 %v：%s", succeeded, output)
+					}
+					if text := strings.TrimSpace(test.Key); text != "" && strings.Contains(output, text) {
+						t.Fatal("輸出含有 Key 的內容")
+					}
+					if calls := r.read("aws/arguments") + r.read("curl-arguments"); !test.Usable && calls != "" {
+						t.Fatalf("檢查沒過仍送出了請求：%s", calls)
+					}
+				})
+			}
 		}
+	}
+}
+
+// 後端發出供應商不接受的 Key 時仍回應 200，部署前不確認就要等使用者發現
+//
+// spectra-scenario: backend-deployment / The AI provider rejects the new key
+// spectra-scenario: backend-deployment / The AI provider is down during a deployment
+func TestAnthropicKeyIsConfirmedBeforeTheDeployment(t *testing.T) {
+	cases := []struct {
+		name, status string
+		allowed      bool
+		summary      string
+	}{
+		{"接受", "200", true, "供應商已接受"},
+		{"Key 不對", "401", false, ""},
+		{"沒有權限", "403", false, ""},
+		{"供應商停擺", "529", true, "還沒有驗證"},
+		{"連不上", "000", true, "還沒有驗證"},
+	}
+	for _, test := range cases {
+		t.Run(test.name, func(t *testing.T) {
+			t.Parallel()
+			r := newRun(t)
+			r.env = map[string]string{"ENVIRONMENT": "production", "ANTHROPIC_API_KEY": anthropicKey, "EXCHANGE_RATE_API_KEY": ratesKey}
+			r.write("curl-status", test.status, 0o644)
+			output, succeeded := r.script("provider-keys.sh", "check")
+			if succeeded != test.allowed || (!test.allowed && !strings.Contains(output, "ANTHROPIC_API_KEY")) {
+				t.Fatalf("得到 %v：%s", succeeded, output)
+			}
+			if !strings.Contains(r.read("summary"), test.summary) {
+				t.Errorf("摘要是 %q", r.read("summary"))
+			}
+			arguments := r.read("curl-arguments")
+			if !strings.Contains(arguments, "https://api.anthropic.com/v1/models") || r.read("curl-header") != "x-api-key: "+anthropicKey+"\n" {
+				t.Errorf("送出的請求不對：%s", arguments)
+			}
+			// 供應商可以要求等很久才重試
+			if !strings.Contains(arguments, "--retry-max-time ") {
+				t.Errorf("重試沒有總時間的上限：%s", arguments)
+			}
+			if strings.Contains(r.read("summary"), "已寫入") {
+				t.Error("只是檢查，摘要卻寫明已經寫入")
+			}
+			if strings.Contains(arguments+output+r.read("summary"), anthropicKey) {
+				t.Error("參數或輸出含有 Key")
+			}
+			if left, _ := filepath.Glob(filepath.Join(r.folder, "tmp", "*")); len(left) != 0 {
+				t.Errorf("暫存檔沒有刪除：%v", left)
+			}
+		})
 	}
 }
 
@@ -183,7 +264,7 @@ func TestKeysAreWrittenFromRestrictedFiles(t *testing.T) {
 		t.Fatal(output)
 	}
 	calls := r.read("aws/arguments")
-	for _, id := range []string{"buyledger/backend/test/anthropic", "buyledger/backend/test/exchange-rate"} {
+	for _, id := range []string{templateName(t, "AnthropicSecret", "Name"), templateName(t, "ExchangeRateSecret", "Name")} {
 		if !strings.Contains(calls, "secretsmanager put-secret-value --secret-id "+id+" ") {
 			t.Errorf("沒有寫入 %s：%s", id, calls)
 		}
@@ -209,17 +290,32 @@ func TestKeysAreWrittenFromRestrictedFiles(t *testing.T) {
 	if !strings.Contains(r.read("output"), "exchange_rate_version_id="+newVersion) {
 		t.Errorf("沒有輸出匯率 Key 的版本：%s", r.read("output"))
 	}
+	// 撤換時要能分辨「供應商接受」與「這個環境已經換上」
+	if !strings.Contains(r.read("summary"), "已寫入") {
+		t.Errorf("摘要是 %q", r.read("summary"))
+	}
 }
 
-func TestFailedWriteRemovesTheTemporaryFile(t *testing.T) {
-	r := newRun(t)
-	r.env = map[string]string{"ENVIRONMENT": "test", "ANTHROPIC_API_KEY": anthropicKey, "EXCHANGE_RATE_API_KEY": ratesKey}
-	r.respond("254", "")
-	if output, succeeded := r.script("provider-keys.sh", "write"); succeeded {
-		t.Fatal(output)
-	}
-	if left, _ := filepath.Glob(filepath.Join(r.folder, "tmp", "*")); len(left) != 0 {
-		t.Fatalf("暫存檔沒有刪除：%v", left)
+func TestFailedWriteIsNotReportedAsWritten(t *testing.T) {
+	for name, prepare := range map[string]func(*run){
+		"第一把失敗": func(r *run) { r.respond("254", "") },
+		"第二把失敗": func(r *run) { r.respond("0", newVersion+"\n").respond("254", "") },
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			r := newRun(t)
+			r.env = map[string]string{"ENVIRONMENT": "test", "ANTHROPIC_API_KEY": anthropicKey, "EXCHANGE_RATE_API_KEY": ratesKey}
+			prepare(r)
+			if output, succeeded := r.script("provider-keys.sh", "write"); succeeded {
+				t.Fatal(output)
+			}
+			if strings.Contains(r.read("summary"), "已寫入") {
+				t.Errorf("寫入失敗，摘要卻是 %q", r.read("summary"))
+			}
+			if left, _ := filepath.Glob(filepath.Join(r.folder, "tmp", "*")); len(left) != 0 {
+				t.Fatalf("暫存檔沒有刪除：%v", left)
+			}
+		})
 	}
 }
 
@@ -253,29 +349,43 @@ func TestProductionNeverLosesADeployedChange(t *testing.T) {
 
 	deployed := func(value string) func(*run) { return func(r *run) { r.respond("0", value+"\n") } }
 	missing := strings.Repeat("a", 40)
+	// 查到目前的提交之後，再查這個 run 的每個 job；各組是名稱與結果
+	deployedAfter := func(value string, jobs ...string) func(*run) {
+		return func(r *run) {
+			r.respond("0", value+"\n").respond("0", `{"jobs":[`+strings.Join(jobs, ",")+`]}`)
+		}
+	}
+	job := func(name, conclusion string) string { return `{"name":"` + name + `","conclusion":` + conclusion + `}` }
+	running := job("Deploy Production", "null")
 	cases := []struct {
-		name            string
-		prepare         func(*run)
-		commit, attempt string
-		allowed         bool
-		mentions        []string
+		name     string
+		prepare  func(*run)
+		commit   string
+		allowed  bool
+		mentions []string
 	}{
-		{"第一次部署沒有 stack", func(r *run) { r.fail("ValidationError: Stack with id example does not exist") }, second, "1", true, nil},
-		{"第一次部署曾經失敗", deployed("None"), second, "1", true, nil},
-		{"相同的提交", deployed(second), second, "1", true, nil},
-		{"目前的提交是祖先", deployed(first), second, "1", true, nil},
-		{"較舊的提交晚核准", deployed(second), first, "1", false, []string{second}},
-		{"另一個分支少了改動", deployed(second), other, "1", false, []string{second}},
-		{"找不到目前的提交", deployed(missing), second, "1", false, []string{missing}},
-		{"重新執行是刻意回復", deployed(second), first, "2", true, []string{first, second}},
-		{"查不到目前的提交時不當成第一次部署", func(r *run) { r.fail("AccessDenied") }, second, "1", false, []string{"查不到"}},
+		{"第一次部署沒有 stack", func(r *run) { r.fail("ValidationError: Stack with id example does not exist") }, second, true, nil},
+		{"第一次部署曾經失敗", deployed("None"), second, true, nil},
+		{"相同的提交", deployed(second), second, true, nil},
+		{"目前的提交是祖先", deployed(first), second, true, nil},
+		{"較舊的提交晚核准", deployedAfter(second, job("Deploy Test", `"success"`), running), first, false, []string{second}},
+		{"測試環境重新執行過，正式環境從沒成功", deployedAfter(second, job("Deploy Test", `"failure"`), job("Deploy Test", `"success"`),
+			job("Deploy Production", `"skipped"`), running), first, false, []string{second}},
+		{"正式環境先前失敗", deployedAfter(second, job("Deploy Production", `"failure"`), running), first, false, []string{second}},
+		{"另一個分支少了改動", deployedAfter(second, running), other, false, []string{second}},
+		{"找不到目前的提交", deployedAfter(missing, running), second, false, []string{missing}},
+		{"重新執行成功過的部署是刻意回復", deployedAfter(second, job("Deploy Production", `"success"`), running), first, true, []string{first, second, "回復"}},
+		{"查不到先前的結果時不當成回復", func(r *run) { r.respond("0", second+"\n").fail("HTTP 403") }, first, false, []string{"查不到"}},
+		{"查不到目前的提交時不當成第一次部署", func(r *run) { r.fail("AccessDenied") }, second, false, []string{"查不到"}},
 	}
 	for _, test := range cases {
 		t.Run(test.name, func(t *testing.T) {
+			t.Parallel()
 			r := newRun(t)
 			test.prepare(r)
 			r.env = map[string]string{
-				"ENVIRONMENT": "production", "COMMIT": test.commit, "RUN_ATTEMPT": test.attempt, "GIT_DIR": filepath.Join(repository, ".git"),
+				"ENVIRONMENT": "production", "COMMIT": test.commit, "GIT_DIR": filepath.Join(repository, ".git"),
+				"GITHUB_REPOSITORY": "example/example", "GITHUB_RUN_ID": "1234", "JOB_NAME": "Deploy Production",
 			}
 			output, succeeded := r.script("check-deployed-commit.sh")
 			if succeeded != test.allowed {
@@ -286,7 +396,11 @@ func TestProductionNeverLosesADeployedChange(t *testing.T) {
 					t.Errorf("沒有寫出 %s：%s", text, output)
 				}
 			}
-			if test.attempt == "2" && (!strings.Contains(r.read("summary"), first) || !strings.Contains(r.read("summary"), second)) {
+			if calls := strings.Count(r.read("aws/arguments"), "\n"); calls != r.calls {
+				t.Errorf("查詢了 %d 次，應為 %d 次", calls, r.calls)
+			}
+			rollsBack := slices.Contains(test.mentions, "回復")
+			if summary := r.read("summary"); rollsBack && (!strings.Contains(summary, first) || !strings.Contains(summary, second)) {
 				t.Error("摘要沒有寫明從哪個提交換成哪個提交")
 			}
 		})
@@ -362,6 +476,7 @@ func TestRefreshResultDecidesTheDeployment(t *testing.T) {
 	}
 	for _, test := range cases {
 		t.Run(test.name, func(t *testing.T) {
+			t.Parallel()
 			r := newRun(t)
 			r.env = map[string]string{"ENVIRONMENT": "test", "EXPECTED_VERSION_ID": newVersion}
 			test.prepare(r)
@@ -378,7 +493,7 @@ func TestRefreshResultDecidesTheDeployment(t *testing.T) {
 			if used := strings.Count(r.read("aws/arguments"), "lambda invoke"); used != r.calls {
 				t.Errorf("執行了 %d 次，應為 %d 次", used, r.calls)
 			}
-			if calls := r.read("aws/arguments"); !strings.Contains(calls, `{"force":true}`) || !strings.Contains(calls, "buyledger-backend-test-refresh-rates") {
+			if calls := r.read("aws/arguments"); !strings.Contains(calls, `{"force":true}`) || !strings.Contains(calls, "--function-name "+templateName(t, "RefreshRatesFunction", "FunctionName")+" ") {
 				t.Errorf("執行的方式不對：%s", calls)
 			}
 		})
@@ -411,6 +526,7 @@ func TestAppIDsMustMatchTheirPlatform(t *testing.T) {
 	}
 	for _, test := range cases {
 		t.Run(test.name, func(t *testing.T) {
+			t.Parallel()
 			r := newRun(t)
 			r.env = map[string]string{"ENVIRONMENT": test.environment}
 			for name, value := range test.env {
@@ -451,39 +567,84 @@ func TestMissingSettingIsNamed(t *testing.T) {
 	}
 }
 
-// ---- check-production-approval.sh ----
+// ---- check-environment-protection.sh ----
 
 // spectra-scenario: backend-deployment / The required reviewer was removed
-func TestProductionNeedsAReviewerAndABranchLimit(t *testing.T) {
+func TestEnvironmentsMustStayProtected(t *testing.T) {
 	const (
 		reviewers = `{"type":"required_reviewers","reviewers":[{"type":"User","reviewer":{"id":1}}]}`
-		branches  = `{"protected_branches":false,"custom_branch_policies":true}`
+		byName    = `{"protected_branches":false,"custom_branch_policies":true}`
+		noBypass  = `"can_admins_bypass":false`
 	)
+	settings := func(rules, branches, bypass string) string {
+		return `{"protection_rules":[` + rules + `],"deployment_branch_policy":` + branches + `,` + bypass + `}`
+	}
+	policies := func(names ...string) string {
+		var list []string
+		for _, name := range names {
+			list = append(list, `{"id":1,"name":"`+name+`","type":"branch"}`)
+		}
+		return `{"total_count":` + fmt.Sprint(len(names)) + `,"branch_policies":[` + strings.Join(list, ",") + `]}`
+	}
+	protected := settings(`{"type":"branch_policy"},`+reviewers, byName, noBypass)
+	permanent := policies("main", "features/kmp-3.0.0")
 	cases := []struct {
-		name    string
-		prepare func(*run)
-		allowed bool
+		name        string
+		environment string
+		responses   []string
+		mentions    string
 	}{
-		{"有核准者與分支限制", func(r *run) {
-			r.respond("0", `{"protection_rules":[{"type":"branch_policy"},`+reviewers+`],"deployment_branch_policy":`+branches+`}`)
-		}, true},
-		{"沒有核准者", func(r *run) {
-			r.respond("0", `{"protection_rules":[{"type":"branch_policy"}],"deployment_branch_policy":`+branches+`}`)
-		}, false},
-		{"核准者是空的", func(r *run) {
-			r.respond("0", `{"protection_rules":[{"type":"required_reviewers","reviewers":[]}],"deployment_branch_policy":`+branches+`}`)
-		}, false},
-		{"沒有限制分支", func(r *run) {
-			r.respond("0", `{"protection_rules":[`+reviewers+`],"deployment_branch_policy":null}`)
-		}, false},
-		{"還沒建立", func(r *run) { r.fail("HTTP 404") }, false},
+		{"正式環境的保護齊全", "production", []string{protected, permanent}, ""},
+		{"正式環境只剩 main", "production", []string{protected, policies("main")}, ""},
+		{"測試環境多了工作分支，不需要核准", "test",
+			[]string{settings(`{"type":"branch_policy"}`, byName, `"can_admins_bypass":true`), policies("main", "features/kmp-3.0.0", "features/backend-*")}, ""},
+		{"沒有核准者", "production", []string{settings(`{"type":"branch_policy"}`, byName, noBypass), permanent}, "核准者"},
+		{"核准者是空的", "production", []string{settings(`{"type":"required_reviewers","reviewers":[]}`, byName, noBypass), permanent}, "核准者"},
+		{"管理員可以略過", "production", []string{settings(reviewers, byName, `"can_admins_bypass":true`), permanent}, "略過"},
+		{"回應沒有寫明管理員能不能略過", "production", []string{settings(reviewers, byName, `"id":1`), permanent}, "略過"},
+		{"沒有限制分支", "production", []string{settings(reviewers, "null", noBypass)}, "以名稱限制"},
+		{"只限受保護的分支", "production", []string{settings(reviewers, `{"protected_branches":true,"custom_branch_policies":false}`, noBypass)}, "以名稱限制"},
+		{"分支清單是空的", "production", []string{protected, policies()}, "main"},
+		{"正式環境允許所有分支", "production", []string{protected, policies("main", "*")}, "main"},
+		{"正式環境允許工作分支", "production", []string{protected, policies("main", "features/backend-*")}, "main"},
+		{"正式環境允許標籤", "production", []string{protected, `{"branch_policies":[{"id":1,"name":"main","type":"tag"}]}`}, "main"},
+		{"測試環境允許所有分支", "test", []string{settings("", byName, noBypass), policies("*")}, "features/backend-*"},
+		{"還沒建立", "production", nil, "backend-production"},
 	}
 	for _, test := range cases {
 		t.Run(test.name, func(t *testing.T) {
+			t.Parallel()
 			r := newRun(t)
-			r.env = map[string]string{"GITHUB_REPOSITORY": "example/example"}
-			test.prepare(r)
-			if output, succeeded := r.script("check-production-approval.sh"); succeeded != test.allowed {
+			r.env = map[string]string{"ENVIRONMENT": test.environment, "GITHUB_REPOSITORY": "example/example"}
+			for _, response := range test.responses {
+				r.respond("0", response)
+			}
+			if test.responses == nil {
+				r.fail("HTTP 404")
+			}
+			output, succeeded := r.script("check-environment-protection.sh")
+			if succeeded != (test.mentions == "") || !strings.Contains(output, test.mentions) {
+				t.Fatalf("得到 %v：%s", succeeded, output)
+			}
+			if !strings.Contains(r.read("aws/arguments"), "environments/backend-"+test.environment) {
+				t.Errorf("查詢的是 %s", r.read("aws/arguments"))
+			}
+		})
+	}
+}
+
+// ---- check-alarm-recipient.sh ----
+
+// spectra-scenario: backend-deployment / Nobody receives the alarms
+func TestDeploymentStopsWhenNobodyReceivesTheAlarms(t *testing.T) {
+	for confirmed, allowed := range map[string]bool{"1": true, "2": true, "0": false, "None": false} {
+		t.Run(confirmed, func(t *testing.T) {
+			t.Parallel()
+			r := newRun(t)
+			r.env = map[string]string{"ENVIRONMENT": "production", "ALARM_TOPIC_ARN": "example-topic"}
+			r.respond("0", confirmed+"\n")
+			output, succeeded := r.script("check-alarm-recipient.sh")
+			if succeeded != allowed || (!allowed && !strings.Contains(output, "訂閱")) {
 				t.Fatalf("得到 %v：%s", succeeded, output)
 			}
 		})
@@ -509,6 +670,7 @@ func TestPackageIsUploadedOnceUnderItsHash(t *testing.T) {
 	}
 	for _, test := range cases {
 		t.Run(test.name, func(t *testing.T) {
+			t.Parallel()
 			r := newRun(t)
 			test.prepare(r)
 			r.write("api.zip", content, 0o644)
@@ -535,33 +697,32 @@ func TestPackageIsUploadedOnceUnderItsHash(t *testing.T) {
 func deployEnvironment(environment, concurrency string, folder string) map[string]string {
 	return map[string]string{
 		"ENVIRONMENT": environment, "COMMIT": strings.Repeat("c", 40), "ARTIFACT_BUCKET": "example-bucket",
+		"API_ID": "example-api", "ALARM_TOPIC_ARN": "example-topic",
 		"API_PACKAGE_KEY": "functions/api.zip", "REFRESH_RATES_PACKAGE_KEY": "functions/refresh-rates.zip",
 		"EXECUTION_ROLE_ARN": "example-role", "FIREBASE_PROJECT_ID": "example-project",
 		"APP_IDS_FILE": filepath.Join(folder, "app-ids"), "API_RESERVED_CONCURRENCY": concurrency,
 	}
 }
 
-// spectra-scenario: backend-deployment / Reading a public deployment log
 func TestStackIsUpdatedThenProtected(t *testing.T) {
-	const host = "example-host.invalid"
 	for _, test := range []struct{ environment, concurrency string }{{"test", ""}, {"production", "20"}} {
 		t.Run(test.environment, func(t *testing.T) {
+			t.Parallel()
 			r := newRun(t)
 			r.write("app-ids", iosAppID, 0o600)
 			r.env = deployEnvironment(test.environment, test.concurrency, r.folder)
-			r.respond("0", "").respond("0", "")
+			r.respond("0", "")
 			if test.environment == "production" {
 				r.respond("0", "")
 			}
-			r.respond("0", "https://"+host+"\n")
 			output, succeeded := r.script("deploy-stack.sh")
 			if !succeeded {
 				t.Fatal(output)
 			}
 			calls := strings.Split(strings.TrimSpace(r.read("aws/arguments")), "\n")
-			want := []string{"cloudformation deploy ", "cloudformation set-stack-policy ", "cloudformation update-termination-protection ", "cloudformation describe-stacks "}
+			want := []string{"cloudformation deploy ", "cloudformation update-termination-protection "}
 			if test.environment == "test" {
-				want = slices.Delete(want, 2, 3)
+				want = want[:1]
 			}
 			if len(calls) != len(want) {
 				t.Fatalf("呼叫是 %q", calls)
@@ -585,23 +746,18 @@ func TestStackIsUpdatedThenProtected(t *testing.T) {
 				got[parameter.ParameterKey] = parameter.ParameterValue
 			}
 			if want := map[string]string{
-				"Environment": test.environment, "Commit": strings.Repeat("c", 40), "ArtifactBucket": "example-bucket",
+				"Environment": test.environment, "Commit": strings.Repeat("c", 40), "ApiId": "example-api", "AlarmTopicArn": "example-topic", "ArtifactBucket": "example-bucket",
 				"ApiPackageKey": "functions/api.zip", "RefreshRatesPackageKey": "functions/refresh-rates.zip",
 				"FirebaseProjectId": "example-project", "FirebaseAppIds": iosAppID, "ApiReservedConcurrency": test.concurrency,
 			}; !maps.Equal(got, want) {
 				t.Errorf("參數是 %v", got)
 			}
-			if !strings.Contains(r.read("output"), "api_endpoint=https://"+host) {
-				t.Errorf("輸出是 %q", r.read("output"))
+			// 沒有傳入的參數會沿用 stack 上一次的值，之後改模板的預設值不會生效，也不會報錯
+			if declared := slices.Sorted(maps.Keys(templatetest.Load(t).Parameters)); !slices.Equal(slices.Sorted(maps.Keys(got)), declared) {
+				t.Errorf("模板的參數是 %v，傳入的是 %v", declared, slices.Sorted(maps.Keys(got)))
 			}
-			// 遮蔽的指令要在任何可能印出主機名稱的步驟之前
-			for line := range strings.Lines(output) {
-				if strings.Contains(line, host) && !strings.HasPrefix(line, "::add-mask::") {
-					t.Errorf("輸出含有主機名稱：%s", line)
-				}
-			}
-			if !strings.Contains(output, "::add-mask::"+host+"\n") || !strings.Contains(output, "::add-mask::https://"+host+"\n") {
-				t.Error("沒有遮蔽主機名稱")
+			if summary := r.read("summary"); !strings.Contains(summary, test.environment) || !strings.Contains(summary, strings.Repeat("c", 40)) {
+				t.Errorf("摘要沒有環境與提交：%q", summary)
 			}
 			if strings.Contains(output, iosAppID) || strings.Contains(strings.Join(calls, ""), iosAppID) {
 				t.Error("輸出或參數含有 App ID")
@@ -619,36 +775,265 @@ func TestFailedUpdateStopsAndNamesTheResource(t *testing.T) {
 	if succeeded || !strings.Contains(output, "ApiFunction") {
 		t.Fatalf("得到 %v：%s", succeeded, output)
 	}
-	if strings.Contains(r.read("aws/arguments"), "set-stack-policy") {
-		t.Error("更新失敗後仍繼續")
-	}
 	// 失敗原因可能帶有 ARN，只列出資源名稱與狀態
 	if strings.Contains(r.read("aws/arguments"), "ResourceStatusReason") {
 		t.Error("查詢了失敗原因")
 	}
 }
 
+func TestMissingConcurrencySettingIsNotTreatedAsNone(t *testing.T) {
+	r := newRun(t)
+	r.write("app-ids", iosAppID, 0o600)
+	r.env = deployEnvironment("production", "", r.folder)
+	delete(r.env, "API_RESERVED_CONCURRENCY")
+	if output, succeeded := r.script("deploy-stack.sh"); succeeded || !strings.Contains(output, "API_RESERVED_CONCURRENCY") || r.read("aws/arguments") != "" {
+		t.Fatalf("得到 %v：%s", succeeded, output)
+	}
+}
+
+// 公開的 log 要能分辨沒有權限與暫時性的錯誤，但不能印出帶有 ARN 的內容
+func TestFailuresNameOnlyTheErrorCode(t *testing.T) {
+	const (
+		account = "123456789012"
+		detail  = "User: arn:aws:sts::" + account + ":assumed-role/example is not authorized"
+	)
+	keys := map[string]string{"ANTHROPIC_API_KEY": anthropicKey, "EXCHANGE_RATE_API_KEY": ratesKey}
+	cases := []struct {
+		name      string
+		script    string
+		arguments []string
+		before    int
+		after     int
+		operation string
+		env       func(folder string) map[string]string
+	}{
+		{"讀取 bootstrap stack", "bootstrap-outputs.sh", nil, 0, 0, "DescribeStacks", nil},
+		{"查詢目前的提交", "check-deployed-commit.sh", nil, 0, 0, "DescribeStacks", nil},
+		{"寫入 Key", "provider-keys.sh", []string{"write"}, 0, 0, "PutSecretValue", func(string) map[string]string { return keys }},
+		{"執行匯率更新", "refresh-rates.sh", nil, 0, 0, "Invoke", nil},
+		{"上傳執行檔", "upload-package.sh", []string{"api"}, 0, 0, "PutObject", nil},
+		{"更新 stack", "deploy-stack.sh", nil, 0, 1, "GetTemplateSummary",
+			func(folder string) map[string]string { return deployEnvironment("production", "20", folder) }},
+		{"開啟終止保護", "deploy-stack.sh", nil, 1, 0, "UpdateTerminationProtection",
+			func(folder string) map[string]string { return deployEnvironment("production", "20", folder) }},
+		{"查詢警報的訂閱", "check-alarm-recipient.sh", nil, 0, 0, "GetTopicAttributes", nil},
+	}
+	for _, test := range cases {
+		t.Run(test.name, func(t *testing.T) {
+			t.Parallel()
+			r := newRun(t)
+			r.env = map[string]string{
+				"ENVIRONMENT": "production", "COMMIT": strings.Repeat("c", 40), "ALARM_TOPIC_ARN": "example-topic",
+				"EXPECTED_VERSION_ID": newVersion, "ARTIFACT_BUCKET": "example-bucket",
+			}
+			if test.env != nil {
+				maps.Copy(r.env, test.env(r.folder))
+			}
+			r.write("app-ids", iosAppID, 0o600)
+			for range test.before {
+				r.respond("0", "")
+			}
+			r.fail("\nAn error occurred (AccessDenied) when calling the " + test.operation + " operation: " + detail + "\n")
+			for range test.after {
+				r.respond("0", "")
+			}
+			if test.script == "upload-package.sh" {
+				r.write("api.zip", "example", 0o644)
+				test.arguments = append(test.arguments, filepath.Join(r.folder, "api.zip"), fmt.Sprintf("%x", sha256.Sum256([]byte("example"))))
+			}
+			output, succeeded := r.script(test.script, test.arguments...)
+			if succeeded || !strings.Contains(output, "::error::") || !strings.Contains(output, "AccessDenied ("+test.operation+")") {
+				t.Fatalf("得到 %v：%s", succeeded, output)
+			}
+			if strings.Contains(output, account) || strings.Contains(output, "arn:") {
+				t.Errorf("輸出含有 ARN：%s", output)
+			}
+		})
+	}
+}
+
+// ---- 部署角色的權限 ----
+
+// 腳本用到的每個指令需要的權限；cloudformation deploy 會呼叫的 API 取自 AWS CLI 的原始碼，傳入標籤需要的動作取自 IAM 的動作清單
+var commandActions = map[string][]string{
+	"cloudformation deploy": {
+		"cloudformation:CreateChangeSet", "cloudformation:DescribeChangeSet", "cloudformation:DescribeStacks",
+		"cloudformation:ExecuteChangeSet", "cloudformation:GetTemplateSummary", "cloudformation:TagResource",
+		"cloudformation:UntagResource", "iam:PassRole",
+	},
+	"cloudformation describe-stack-events":         {"cloudformation:DescribeStackEvents"},
+	"cloudformation describe-stacks":               {"cloudformation:DescribeStacks"},
+	"cloudformation update-termination-protection": {"cloudformation:UpdateTerminationProtection"},
+	"lambda invoke":                   {"lambda:InvokeFunction"},
+	"s3api put-object":                {"s3:PutObject"},
+	"secretsmanager put-secret-value": {"secretsmanager:PutSecretValue"},
+	"sns get-topic-attributes":        {"sns:GetTopicAttributes"},
+}
+
+// 假的 AWS CLI 不檢查權限，少給的權限要到真的部署時才會發現
+func TestDeployRoleAllowsExactlyWhatTheScriptsCall(t *testing.T) {
+	files, err := filepath.Glob("*.sh")
+	if err != nil {
+		t.Fatal(err)
+	}
+	needed := map[string]bool{}
+	call := regexp.MustCompile(`\baws ([a-z0-9]+ [a-z-]+)`)
+	for _, file := range files {
+		data, err := os.ReadFile(file)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for line := range strings.Lines(string(data)) {
+			if strings.HasPrefix(strings.TrimSpace(line), "#") {
+				continue
+			}
+			for _, match := range call.FindAllStringSubmatch(line, -1) {
+				actions, known := commandActions[match[1]]
+				if !known {
+					t.Errorf("%s 用到 aws %s，沒有寫明它需要的權限", file, match[1])
+				}
+				for _, action := range actions {
+					needed[action] = true
+				}
+			}
+		}
+	}
+	if want, got := slices.Sorted(maps.Keys(needed)), templatetest.LoadBootstrap(t).AllowedActions(t, "DeployRole"); !slices.Equal(got, want) {
+		t.Errorf("部署角色的權限是\n%v\n腳本需要\n%v", got, want)
+	}
+}
+
 // ---- bootstrap-outputs.sh ----
 
-func TestBootstrapOutputsAreRequired(t *testing.T) {
+// bootstrapOutputs 是 bootstrap stack 的輸出值，changes 覆寫個別的值，空字串代表沒有這個輸出
+func bootstrapOutputs(changes map[string]string) string {
+	values := map[string]string{
+		"Version": "1", "ApiId": "example-api", "ApiEndpoint": "https://example-api.invalid", "AlarmTopicArn": "example-topic",
+		"ArtifactBucketName": "example-bucket", "ExecutionRoleArn": "example-role", "DeployRoleArn": "example-deploy-role",
+	}
+	maps.Copy(values, changes)
+	var list []map[string]string
+	for _, name := range slices.Sorted(maps.Keys(values)) {
+		if values[name] != "" {
+			list = append(list, map[string]string{"OutputKey": name, "OutputValue": values[name]})
+		}
+	}
+	data, _ := json.Marshal(list)
+	return string(data)
+}
+
+// spectra-scenario: backend-deployment / Reading a public deployment log
+func TestBootstrapOutputsAreMaskedBeforeUse(t *testing.T) {
 	r := newRun(t)
 	r.env = map[string]string{"ENVIRONMENT": "test"}
-	r.respond("0", "example-bucket\n").respond("0", "example-role\n")
-	if output, succeeded := r.script("bootstrap-outputs.sh"); !succeeded {
+	r.respond("0", bootstrapOutputs(map[string]string{"Version": "12"}))
+	output, succeeded := r.script("bootstrap-outputs.sh")
+	if !succeeded {
 		t.Fatal(output)
 	}
-	if got := r.read("output"); got != "artifact_bucket=example-bucket\nexecution_role_arn=example-role\n" {
+	const want = "api_endpoint=https://example-api.invalid\napi_id=example-api\nartifact_bucket=example-bucket\n" +
+		"execution_role_arn=example-role\nalarm_topic_arn=example-topic\n"
+	if got := r.read("output"); got != want {
 		t.Errorf("輸出是 %q", got)
 	}
-	for _, prepare := range []func(*run){
-		func(r *run) { r.fail("ValidationError: Stack with id example does not exist") },
-		func(r *run) { r.respond("0", "None\n") },
-	} {
-		r := newRun(t)
-		r.env = map[string]string{"ENVIRONMENT": "test"}
-		prepare(r)
-		if output, succeeded := r.script("bootstrap-outputs.sh"); succeeded || !strings.Contains(output, "bootstrap") {
-			t.Errorf("得到 %v：%s", succeeded, output)
+	for _, value := range []string{"https://example-api.invalid", "example-api.invalid", "example-api"} {
+		if !strings.Contains(output, "::add-mask::"+value+"\n") {
+			t.Errorf("沒有遮蔽 %s：%s", value, output)
 		}
+	}
+	for line := range strings.Lines(output) {
+		if strings.Contains(line, "example-api") && !strings.HasPrefix(line, "::add-mask::") {
+			t.Errorf("輸出含有主機名稱：%s", line)
+		}
+	}
+}
+
+// spectra-scenario: backend-deployment / The bootstrap stack is outdated
+func TestOutdatedBootstrapStopsTheDeployment(t *testing.T) {
+	cases := map[string]struct {
+		prepare  func(*run)
+		mentions string
+	}{
+		"還沒部署": {func(r *run) {
+			r.fail("An error occurred (ValidationError) when calling the DescribeStacks operation: example")
+		}, "ValidationError"},
+		"沒有輸出值":  {func(r *run) { r.respond("0", "null\n") }, "Version"},
+		"版本太舊":   {func(r *run) { r.respond("0", bootstrapOutputs(map[string]string{"Version": "0"})) }, "舊的版本"},
+		"版本不是數字": {func(r *run) { r.respond("0", bootstrapOutputs(map[string]string{"Version": "one"})) }, "舊的版本"},
+		"缺少 API": {func(r *run) { r.respond("0", bootstrapOutputs(map[string]string{"ApiId": ""})) }, "ApiId"},
+		"缺少執行角色": {func(r *run) { r.respond("0", bootstrapOutputs(map[string]string{"ExecutionRoleArn": ""})) }, "ExecutionRoleArn"},
+	}
+	for name, test := range cases {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			r := newRun(t)
+			r.env = map[string]string{"ENVIRONMENT": "test"}
+			test.prepare(r)
+			output, succeeded := r.script("bootstrap-outputs.sh")
+			if succeeded || !strings.Contains(output, "infra/bootstrap.yaml") || !strings.Contains(output, test.mentions) {
+				t.Fatalf("得到 %v：%s", succeeded, output)
+			}
+		})
+	}
+}
+
+// 腳本要求的版本比模板新時，照文件重新部署也過不了；比模板舊時，忘記重新部署就不會被發現
+func TestRequiredBootstrapVersionMatchesTheTemplate(t *testing.T) {
+	script, err := os.ReadFile("bootstrap-outputs.sh")
+	if err != nil {
+		t.Fatal(err)
+	}
+	version := fmt.Sprint(templatetest.LoadBootstrap(t).Outputs["Version"]["Value"])
+	if !strings.Contains(string(script), "\nrequired_version="+version+"\n") {
+		t.Errorf("模板的版本是 %s，和腳本要求的不同", version)
+	}
+}
+
+// 部署流程不會套用 bootstrap.yaml，忘記重新部署時測試與部署都會成功；所以改了內容就先在這裡停下來
+func TestChangingTheBootstrapTemplateIsDeliberate(t *testing.T) {
+	const reviewed = "bb6e54e5ed03869dc260b1176b6a5eac8b8bf7f892199e9376f82b3bd05e45b8"
+	data, err := os.ReadFile("../infra/bootstrap.yaml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	digest := sha256.New()
+	for line := range strings.Lines(string(data)) {
+		// 只改註解不需要重新部署
+		if text := strings.TrimSpace(line); text != "" && !strings.HasPrefix(text, "#") {
+			fmt.Fprintln(digest, strings.TrimRight(line, " \n"))
+		}
+	}
+	if current := fmt.Sprintf("%x", digest.Sum(nil)); current != reviewed {
+		t.Errorf("bootstrap.yaml 的內容改變了，兩個環境都要由開發者重新部署。\n"+
+			"腳本或 service.yaml 需要新的內容時，把 Version 與 bootstrap-outputs.sh 的 required_version 一起加 1，再把這裡的摘要換成\n%s", current)
+	}
+}
+
+// 名稱不一致時，查詢會得到空的值：提交檢查會當成第一次部署，其餘的會讓每次部署都失敗
+func TestScriptsReadOutputsThatExist(t *testing.T) {
+	outputs := map[string]map[string]map[string]any{
+		"require_output": templatetest.LoadBootstrap(t).Outputs, "stack_output": templatetest.Load(t).Outputs,
+	}
+	call := regexp.MustCompile(`(?m)^(?:[^#\n]*[( ])?(require_output|stack_output "\$service_stack") ([A-Za-z]+)`)
+	files, _ := filepath.Glob("*.sh")
+	found := map[string]int{}
+	for _, file := range files {
+		data, err := os.ReadFile(file)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, match := range call.FindAllStringSubmatch(string(data), -1) {
+			function, _, _ := strings.Cut(match[1], " ")
+			found[function]++
+			if outputs[function][match[2]] == nil {
+				t.Errorf("%s 讀取的 %s 不在模板的 Outputs", file, match[2])
+			}
+		}
+	}
+	if found["require_output"] != 6 || found["stack_output"] != 1 {
+		t.Errorf("找到的查詢是 %v", found)
+	}
+	if value := templatetest.Load(t).Outputs["Commit"]["Value"]; value != "Commit" {
+		t.Errorf("Commit 輸出的是 %v", value)
 	}
 }

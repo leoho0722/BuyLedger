@@ -3,8 +3,10 @@ package secret
 import (
 	"bytes"
 	"context"
+	"encoding/json"
 	"errors"
 	"log/slog"
+	"os"
 	"strings"
 	"testing"
 	"time"
@@ -134,20 +136,36 @@ func TestReadTimeoutIsFiveSeconds(t *testing.T) {
 
 // 複製錯誤的 Key 不可以發給 App，也不可以取代還能用的舊值
 func TestMalformedKeyIsAFailedRead(t *testing.T) {
-	for name, content := range map[string]string{
-		"空字串": "", "結尾有換行": "example-key\n", "開頭有空白": " example-key", "中間有空白": "example key",
-		"定位字元": "example\tkey", "控制字元": "example\x00key", "全形空白": "example　key", "刪除字元": "example\x7fkey",
-		"看不見的字元": "example\u200bkey", "JSON 格式": `{"key":"example-key"}`, "帶引號": `"example-key"`,
-	} {
-		t.Run(name, func(t *testing.T) {
+	// 部署腳本寫入前以同一組案例檢查，兩邊的規則才不會不同
+	data, err := os.ReadFile("testdata/key-cases.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	type keyCase struct {
+		Name   string `json:"name"`
+		Key    string `json:"key"`
+		Usable bool   `json:"usable"`
+	}
+	var cases []keyCase
+	if err := json.Unmarshal(data, &cases); err != nil || len(cases) == 0 {
+		t.Fatalf("讀不到案例：%v", err)
+	}
+	cases = append(cases, keyCase{"空字元", "example\x00key", false}) // 環境變數放不進空字元，只有這裡測得到
+	for _, test := range cases {
+		t.Run(test.Name, func(t *testing.T) {
 			f := newFixture(t)
-			f.store(Value{content, "version-2"})
+			value := Value{test.Key, "version-2"}
+			f.store(value)
+			if test.Usable {
+				f.requireGet(t, value)
+				return
+			}
 			_, err := f.reader.Get(context.Background())
 			requireCategory(t, err, "malformed-secret")
 
 			f = newFixture(t)
 			f.requireGet(t, oldValue)
-			f.store(Value{content, "version-2"})
+			f.store(value)
 			f.current = f.current.Add(5 * time.Minute)
 			f.requireGet(t, oldValue)
 		})

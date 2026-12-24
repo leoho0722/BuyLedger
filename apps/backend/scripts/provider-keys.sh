@@ -25,10 +25,36 @@ write_key() {
   local file="$temporary/key"
   printf '%s' "${!1}" >"$file"
   if ! version_id=$(aws secretsmanager put-secret-value --secret-id "buyledger/backend/$ENVIRONMENT/$2" \
-    --secret-string "file://$file" --query VersionId --output text 2>/dev/null) || [[ -z $version_id ]]; then
-    fail "寫入 $1 失敗"
+    --secret-string "file://$file" --query VersionId --output text 2>"$temporary/aws-error") || [[ -z $version_id ]]; then
+    fail "寫入 $1 失敗$(aws_error)"
   fi
   rm -f "$file"
+}
+
+# confirm_anthropic_key：以不計費的模型清單確認供應商接受這把 Key
+#
+# 後端只負責發放，發出錯誤的 Key 時仍回應 200，沒有任何警報；匯率的 Key 由部署後的匯率更新確認
+# 重試會照供應商要求的時間等待，所以另外限制總時間
+confirm_anthropic_key() {
+  local status
+  printf 'x-api-key: %s\n' "$ANTHROPIC_API_KEY" >"$temporary/header"
+  status=$(curl --silent --output /dev/null --write-out '%{http_code}' --max-time 20 --retry 2 --retry-max-time 60 \
+    --header "@$temporary/header" --header 'anthropic-version: 2023-06-01' 'https://api.anthropic.com/v1/models?limit=1') || true
+  rm -f "$temporary/header"
+  case $status in
+    200)
+      echo "Anthropic 接受這把 Key"
+      summarize "Anthropic 的 Key：供應商已接受"
+      ;;
+    401 | 403)
+      fail "Anthropic 不接受 ANTHROPIC_API_KEY ($status)，請確認後重新輸入"
+      ;;
+    *)
+      # 供應商停擺時不擋下不相關的修正
+      warn "無法確認 Anthropic 是否接受這把 Key (${status:-沒有回應})"
+      summarize "**Anthropic 的 Key 還沒有驗證** (${status:-沒有回應})"
+      ;;
+  esac
 }
 
 # 兩把都合格才寫入，不會只換掉其中一把
@@ -38,11 +64,13 @@ check_key EXCHANGE_RATE_API_KEY
 case ${1:-} in
   check)
     echo "兩把 Key 的格式正確"
+    confirm_anthropic_key
     ;;
   write)
     write_key ANTHROPIC_API_KEY anthropic
     write_key EXCHANGE_RATE_API_KEY exchange-rate
     set_output exchange_rate_version_id "$version_id"
+    summarize "兩把 Key 已寫入這個環境"
     echo "兩把 Key 已寫入"
     ;;
   *)

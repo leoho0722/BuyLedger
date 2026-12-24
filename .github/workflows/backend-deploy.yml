@@ -27,7 +27,7 @@ jobs:
     timeout-minutes: 15
     permissions:
       contents: read
-      # 查詢 environment 的保護規則
+      # 查詢 environment 的保護
       actions: read
     outputs:
       api_sha256: ${{ steps.package.outputs.api_sha256 }}
@@ -39,16 +39,20 @@ jobs:
           persist-credentials: false
 
       # 放在最前面：後面的 job 一引用不存在的 environment，GitHub 就會建立沒有保護的
-      - name: Check that production needs an approval
+      - name: Check the protection of both environments
         env:
           GH_TOKEN: ${{ github.token }}
-        run: apps/backend/scripts/check-production-approval.sh
+        run: |
+          for name in test production; do
+            ENVIRONMENT="$name" apps/backend/scripts/check-environment-protection.sh
+          done
 
+      # 正式環境的執行檔不使用其他 workflow 也能寫入的快取
       - name: Set up Go
         uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: apps/backend/go.mod
-          cache-dependency-path: apps/backend/go.sum
+          cache: false
 
       - name: Test
         working-directory: apps/backend
@@ -79,11 +83,15 @@ jobs:
     timeout-minutes: 40
     environment: backend-test
     # 一次只跑一個部署，新的部署不中斷進行中的
+    # 依序全部執行：預設只留最後排進來的，工作分支的推送會取消另一個分支合併後的部署，正式環境就不會出現核准
     concurrency:
       group: backend-deploy-test
       cancel-in-progress: false
+      queue: max
     permissions: &deploy-permissions
       contents: read
+      # 查詢 environment 的保護與這次部署先前的結果
+      actions: read
       # 以 OIDC 取得短期的 AWS 憑證
       id-token: write
     env:
@@ -98,6 +106,12 @@ jobs:
           # 要判斷目前部署的提交是不是祖先
           fetch-depth: 0
           persist-credentials: false
+
+      # 只重新執行這個 job 時不會經過 build
+      - name: Check the protection of the environment
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: apps/backend/scripts/check-environment-protection.sh
 
       - name: Check settings
         env:
@@ -142,11 +156,18 @@ jobs:
         id: bootstrap
         run: apps/backend/scripts/bootstrap-outputs.sh
 
+      - name: Check that the alarms have a recipient
+        env:
+          ALARM_TOPIC_ARN: ${{ steps.bootstrap.outputs.alarm_topic_arn }}
+        run: apps/backend/scripts/check-alarm-recipient.sh
+
       - name: Check the deployed commit
         if: env.ENVIRONMENT == 'production'
         env:
           COMMIT: ${{ github.sha }}
-          RUN_ATTEMPT: ${{ github.run_attempt }}
+          GH_TOKEN: ${{ github.token }}
+          # 和下面這個 job 的 name 相同
+          JOB_NAME: Deploy Production
         run: apps/backend/scripts/check-deployed-commit.sh
 
       - name: Upload the request function
@@ -164,9 +185,10 @@ jobs:
         run: apps/backend/scripts/upload-package.sh refresh-rates "$RUNNER_TEMP/packages/refresh-rates.zip" "$EXPECTED_SHA256"
 
       - name: Update the stack
-        id: stack
         env:
           COMMIT: ${{ github.sha }}
+          API_ID: ${{ steps.bootstrap.outputs.api_id }}
+          ALARM_TOPIC_ARN: ${{ steps.bootstrap.outputs.alarm_topic_arn }}
           ARTIFACT_BUCKET: ${{ steps.bootstrap.outputs.artifact_bucket }}
           EXECUTION_ROLE_ARN: ${{ steps.bootstrap.outputs.execution_role_arn }}
           API_PACKAGE_KEY: ${{ steps.api.outputs.api_package_key }}
@@ -188,7 +210,7 @@ jobs:
       # zip 與下載都不保留執行權限
       - name: Smoke test without a token
         env:
-          SMOKE_BASE_URL: ${{ steps.stack.outputs.api_endpoint }}
+          SMOKE_BASE_URL: ${{ steps.bootstrap.outputs.api_endpoint }}
         run: |
           chmod +x "$RUNNER_TEMP/packages/smoke"
           "$RUNNER_TEMP/packages/smoke"
@@ -198,7 +220,7 @@ jobs:
       - name: Smoke test with a token
         if: env.ENVIRONMENT == 'test'
         env:
-          SMOKE_BASE_URL: ${{ steps.stack.outputs.api_endpoint }}
+          SMOKE_BASE_URL: ${{ steps.bootstrap.outputs.api_endpoint }}
           FIREBASE_PROJECT_ID: ${{ secrets.FIREBASE_PROJECT_ID }}
           SMOKE_APP_ID: ${{ secrets.SMOKE_APP_ID }}
           SMOKE_DEBUG_TOKEN: ${{ secrets.SMOKE_DEBUG_TOKEN }}
@@ -216,6 +238,7 @@ jobs:
     timeout-minutes: 40
     # 開發者在 GitHub 核准之後才開始，在那之前讀不到這個環境的 secret
     environment: backend-production
+    # 只留最後排進來的一個等待核准；較舊的提交晚排進來時，由檢查提交的步驟擋下
     concurrency:
       group: backend-deploy-production
       cancel-in-progress: false

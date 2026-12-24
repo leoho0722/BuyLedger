@@ -16,16 +16,16 @@ key="functions/$hash.zip"
 uploaded=false
 for attempt in 1 2 3; do
   if aws s3api put-object --bucket "$ARTIFACT_BUCKET" --key "$key" --body "$2" --if-none-match '*' \
-    >/dev/null 2>"$temporary/upload-error" || grep -q PreconditionFailed "$temporary/upload-error"; then
+    >/dev/null 2>"$temporary/aws-error" || grep -q PreconditionFailed "$temporary/aws-error"; then
     uploaded=true
     break
   fi
   # 同時有另一個上傳時 S3 要求重試，其他錯誤重試也不會成功
-  grep -q ConditionalRequestConflict "$temporary/upload-error" || break
+  grep -q ConditionalRequestConflict "$temporary/aws-error" || break
   sleep "$attempt"
 done
 if [[ $uploaded != true ]]; then
-  fail "上傳 $1 的執行檔失敗"
+  fail "上傳 $1 的執行檔失敗$(aws_error)"
 fi
 set_output "$(tr - _ <<<"$1")_package_key" "$key"
 summarize "$1 的 SHA-256：$hash"

@@ -1,0 +1,211 @@
+package scripts
+
+import (
+	"fmt"
+	"maps"
+	"os"
+	"regexp"
+	"slices"
+	"strings"
+	"testing"
+
+	"go.yaml.in/yaml/v3"
+
+	"github.com/leoho0722/BuyLedger/apps/backend/internal/templatetest"
+)
+
+type workflowStep struct {
+	Name string            `yaml:"name"`
+	If   string            `yaml:"if"`
+	Uses string            `yaml:"uses"`
+	Run  string            `yaml:"run"`
+	Env  map[string]string `yaml:"env"`
+	// 設定之後，步驟失敗時 job 仍會繼續
+	ContinueOnError any `yaml:"continue-on-error"`
+}
+
+type workflow struct {
+	On          map[string]any `yaml:"on"`
+	Concurrency any            `yaml:"concurrency"`
+	Jobs        map[string]struct {
+		Name            string            `yaml:"name"`
+		If              string            `yaml:"if"`
+		Needs           any               `yaml:"needs"`
+		Concurrency     map[string]any    `yaml:"concurrency"`
+		Environment     string            `yaml:"environment"`
+		ContinueOnError any               `yaml:"continue-on-error"`
+		Permissions     map[string]string `yaml:"permissions"`
+		Env             map[string]string `yaml:"env"`
+		Steps           []workflowStep    `yaml:"steps"`
+	} `yaml:"jobs"`
+}
+
+func loadWorkflow(t *testing.T) workflow {
+	t.Helper()
+	data, err := os.ReadFile("../../../.github/workflows/backend-deploy.yml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var flow workflow
+	if err := yaml.Unmarshal(data, &flow); err != nil {
+		t.Fatal(err)
+	}
+	return flow
+}
+
+// spectra-scenario: backend-deployment / A pull request from a fork
+func TestWorkflowNeverRunsForAPullRequest(t *testing.T) {
+	flow := loadWorkflow(t)
+	if triggers := slices.Sorted(maps.Keys(flow.On)); !slices.Equal(triggers, []string{"push", "workflow_dispatch"}) {
+		t.Errorf("觸發條件是 %v", triggers)
+	}
+	pinned := regexp.MustCompile(`^[\w./-]+@[0-9a-f]{40}$`)
+	for id, job := range flow.Jobs {
+		deploys := strings.HasPrefix(id, "deploy-")
+		if (job.Permissions["id-token"] == "write") != deploys || (job.Environment != "") != deploys {
+			t.Errorf("%s 的權限或 environment 不對：%v %q", id, job.Permissions, job.Environment)
+		}
+		for name, access := range job.Permissions {
+			if access == "write" && name != "id-token" {
+				t.Errorf("%s 可以寫入 %s", id, name)
+			}
+		}
+		for _, step := range job.Steps {
+			if step.Uses != "" && !pinned.MatchString(step.Uses) {
+				t.Errorf("%s 的 %s 沒有釘選提交", id, step.Uses)
+			}
+		}
+	}
+}
+
+// 腳本各自有測試，但漏掉步驟、順序顛倒或條件寫錯時，部署仍會成功
+func TestEveryCheckRunsBeforeTheStackChanges(t *testing.T) {
+	flow := loadWorkflow(t)
+	order := []string{
+		"check-environment-protection.sh", "require-settings.sh AWS_DEPLOY_ROLE_ARN FIREBASE_PROJECT_ID", "provider-keys.sh check", "firebase-app-ids.sh",
+		"bootstrap-outputs.sh", "check-alarm-recipient.sh", "check-deployed-commit.sh", "upload-package.sh api ", "upload-package.sh refresh-rates ",
+		"deploy-stack.sh", "provider-keys.sh write", "refresh-rates.sh", `"$RUNNER_TEMP/packages/smoke"` + "\n", "smoke\" -authenticated",
+	}
+	conditions := map[string]string{
+		"check-deployed-commit.sh":                 "env.ENVIRONMENT == 'production'",
+		"SMOKE_DEBUG_TOKEN SMOKE_FIREBASE_API_KEY": "env.ENVIRONMENT == 'test'",
+		"smoke\" -authenticated":                   "env.ENVIRONMENT == 'test'",
+	}
+	for _, id := range []string{"deploy-test", "deploy-production"} {
+		steps := flow.Jobs[id].Steps
+		next := 0
+		for _, command := range order {
+			found := -1
+			for index := next; index < len(steps); index++ {
+				if strings.Contains(steps[index].Run, command) {
+					found = index
+					break
+				}
+			}
+			if found < 0 {
+				t.Fatalf("%s 在第 %d 個步驟之後沒有執行 %q", id, next, command)
+			}
+			next = found + 1
+		}
+		for _, step := range steps {
+			want := ""
+			for command, condition := range conditions {
+				if strings.Contains(step.Run, command) {
+					want = condition
+				}
+			}
+			if step.If != want {
+				t.Errorf("%s 的 %q 條件是 %q，應為 %q", id, step.Name, step.If, want)
+			}
+		}
+	}
+
+	for id, job := range flow.Jobs {
+		if job.ContinueOnError != nil {
+			t.Errorf("%s 失敗時仍會繼續", id)
+		}
+		for _, step := range job.Steps {
+			if step.ContinueOnError != nil || strings.Contains(step.Run, "||") {
+				t.Errorf("%s 的 %q 失敗時仍會繼續", id, step.Name)
+			}
+		}
+	}
+
+	build := flow.Jobs["build"].Steps
+	first := slices.IndexFunc(build, func(step workflowStep) bool { return step.Run != "" })
+	if run := build[first].Run; !strings.Contains(run, "for name in test production") || !strings.Contains(run, "check-environment-protection.sh") {
+		t.Errorf("建置最先執行的是 %q", run)
+	}
+	if !slices.ContainsFunc(build, func(step workflowStep) bool { return strings.HasPrefix(step.Run, "go test ") }) {
+		t.Error("建置沒有執行測試")
+	}
+
+	production := flow.Jobs["deploy-production"]
+	if needs := fmt.Sprint(production.Needs); needs != "[build deploy-test]" {
+		t.Errorf("正式環境等待的是 %s", needs)
+	}
+	if production.If != "github.ref == 'refs/heads/main' || github.ref == 'refs/heads/features/kmp-3.0.0'" {
+		t.Errorf("正式環境的條件是 %q", production.If)
+	}
+}
+
+// 工作分支的部署不可以取消另一個分支合併後排隊的部署，否則正式環境不會出現核准
+//
+// spectra-scenario: backend-deployment / Two branches deploy at the same time
+func TestQueuedDeploymentsAreNotCancelled(t *testing.T) {
+	flow := loadWorkflow(t)
+	if flow.Concurrency != nil {
+		t.Errorf("整個 workflow 不可以共用一組排隊：%v", flow.Concurrency)
+	}
+	for id, queue := range map[string]any{"deploy-test": "max", "deploy-production": nil} {
+		concurrency := flow.Jobs[id].Concurrency
+		if concurrency["group"] != "backend-"+id || concurrency["cancel-in-progress"] != false || concurrency["queue"] != queue {
+			t.Errorf("%s 的排隊方式是 %v", id, concurrency)
+		}
+	}
+}
+
+// 名稱不同時，重新執行成功過的部署也不會被當成回復
+func TestRollbackLooksForTheProductionJob(t *testing.T) {
+	job := loadWorkflow(t).Jobs["deploy-production"]
+	for _, step := range job.Steps {
+		if name, exists := step.Env["JOB_NAME"]; exists {
+			if name != job.Name {
+				t.Errorf("查詢的是 %q，job 的名稱是 %q", name, job.Name)
+			}
+			return
+		}
+	}
+	t.Error("沒有步驟檢查目前的提交")
+}
+
+// spectra-scenario: backend-deployment / Another project uses many concurrent executions / initial settings
+func TestInitialSettings(t *testing.T) {
+	template := templatetest.Load(t)
+	limits := map[string][2]int{
+		"GET /v1/exchange-rates/{base}": {5, 20}, "GET /v1/currencies": {2, 10}, "GET /v1/ai-models": {2, 10}, "POST /v1/ai-credentials": {1, 5},
+	}
+	require := func(name string, setting any, want [2]int) {
+		t.Helper()
+		if values := setting.(map[string]any); values["ThrottlingRateLimit"] != want[0] || values["ThrottlingBurstLimit"] != want[1] {
+			t.Errorf("%s 的限制是 %v，應為 %v", name, values, want)
+		}
+	}
+	for route, want := range limits {
+		require(route, template.Property(t, "DefaultStage", "RouteSettings", route), want)
+	}
+	require("預設值", template.Property(t, "DefaultStage", "DefaultRouteSettings"), limits["POST /v1/ai-credentials"])
+
+	flow := loadWorkflow(t)
+	for environment, want := range map[string][2]string{"test": {"", "rate(12 hours)"}, "production": {"20", "rate(1 hour)"}} {
+		job := flow.Jobs["deploy-"+environment]
+		if job.Env["ENVIRONMENT"] != environment || job.Environment != "backend-"+environment {
+			t.Errorf("deploy-%s 部署的是 %q，使用 %q 的 secret", environment, job.Env["ENVIRONMENT"], job.Environment)
+		}
+		reserved, exists := job.Env["API_RESERVED_CONCURRENCY"]
+		schedule := fmt.Sprint(template.Mappings["Settings"][environment]["RefreshSchedule"])
+		if !exists || reserved != want[0] || schedule != want[1] {
+			t.Errorf("%s 保留 %q 個並行數，排程是 %s", environment, reserved, schedule)
+		}
+	}
+}
