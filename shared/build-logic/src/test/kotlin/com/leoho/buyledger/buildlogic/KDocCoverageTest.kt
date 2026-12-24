@@ -334,6 +334,19 @@ class KDocCoverageTest {
         assertEquals(listOf("E.kt:6 save 多了 @return", "E.kt:13 count 多了 @return"), violations)
     }
 
+    /** 驗證中止的訊息指出看不懂的關鍵字，而不是把它當成縮排的問題 */
+    @Test
+    fun violations_宣告前面有看不懂的內容_訊息指出那個關鍵字() {
+        // Given
+        val source = "/** 說明 */\ncontext(scope: Scope) fun run() = Unit"
+
+        // When
+        val error = assertFailsWith<IllegalStateException> { KDocCoverage.violations(mapOf("G.kt" to source)) }
+
+        // Then
+        assertContains(error.message.orEmpty(), "第 2 行的 context 不是看得懂的宣告")
+    }
+
     /** 驗證看不懂的原始碼會中止檢查並指出檔案與行號，不會當成沒有缺漏 */
     @Test
     fun violations_看不懂的宣告_中止並指出檔案() {
@@ -343,6 +356,9 @@ class KDocCoverageTest {
             "/** 說明 */\ncontext(scope: Scope) fun run() = Unit",
             "/** 說明 */ val a = 1\n    val b = 2",
             "/** 說明 */ val a = 1\n    /** 說明 */\n",
+            "/** 說明 */ val a = 1\n    object B",
+            "/** 說明 */ val a = 1\n    companion object { }",
+            "/** 說明 */ val a = 1\n    private constructor(b: Int)",
             "/** 說明 */\nfun find(isSmall: Boolean = a<b, name: String) = Unit\nval c = 1 > 2",
         )
 

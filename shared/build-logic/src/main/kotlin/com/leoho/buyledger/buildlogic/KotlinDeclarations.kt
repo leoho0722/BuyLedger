@@ -54,6 +54,10 @@ internal object KotlinDeclarations {
     /** 一定是宣告開頭的關鍵字，例外見 [Reader.isNestedDeclaration] */
     private val declarationKeywords = setOf("class", "interface", "fun", "val", "var", "typealias")
 
+    /** [Reader.readMembers] 看得懂的關鍵字 */
+    private val supportedKeywords =
+        declarationKeywords + setOf("object", "constructor", "package", "import", "init", ";")
+
     /**
      * 取出 [source] 的宣告
      *
@@ -100,8 +104,13 @@ internal object KotlinDeclarations {
                 val prefix = readPrefix(index, end)
                 val keywordIndex = prefix.keywordIndex
                 if (keywordIndex >= end) return
+                val keyword = text(keywordIndex)
+                // 先確認看得懂，找結尾時的錯誤才會指向真正的原因
+                if (keyword !in supportedKeywords) {
+                    error("第 ${tokens[keywordIndex].line} 行的 $keyword 不是看得懂的宣告")
+                }
                 val next = declarationEnd(index, keywordIndex, end)
-                when (val keyword = text(keywordIndex)) {
+                when (keyword) {
                     "class", "interface", "object" -> readType(prefix, next, owner)
                     "fun" -> if (text(keywordIndex + 1) == "interface") {
                         readType(Prefix(keywordIndex + 1, prefix.documentation, prefix.modifiers), next, owner)
@@ -115,8 +124,6 @@ internal object KotlinDeclarations {
                         name = qualified(owner, text(keywordIndex + 1)),
                         typeParameters = readTypeParameters(keywordIndex + 2),
                     )
-                    "package", "import", "init", ";" -> Unit
-                    else -> error("第 ${tokens[keywordIndex].line} 行的 $keyword 不是看得懂的宣告")
                 }
                 index = next
             }
@@ -369,7 +376,7 @@ internal object KotlinDeclarations {
             while (index < end) {
                 val token = tokens[index]
                 if (token.text == ";" || (token.isFirstInLine && token.column <= tokens[start].column)) return index
-                if (isNestedDeclaration(index)) error("第 ${token.line} 行的宣告不是從這一層的縮排開始")
+                if (isNestedDeclaration(index, text(keywordIndex))) error("第 ${token.line} 行的宣告不是從這一層的縮排開始")
                 index = if (token.kind == Kind.SYMBOL && token.text in brackets) closing(index) + 1 else index + 1
             }
             return end
@@ -379,12 +386,16 @@ internal object KotlinDeclarations {
          * 判斷一個宣告的內容裡，這個位置是不是另一個宣告
          *
          * @param index 括號外面的位置
-         * @return 行首的 KDoc 與宣告的關鍵字是 `true`；`::class`、`fun interface` 與匿名函式不是另一個宣告
+         * @param outerKeyword 外面那個宣告的關鍵字
+         * @return 行首的 KDoc 與宣告的關鍵字是 `true`；`::class`、`fun interface`、沒有接收者的匿名函式、
+         *     匿名物件與類別標頭的主要建構式不是另一個宣告
          */
-        private fun isNestedDeclaration(index: Int): Boolean {
+        private fun isNestedDeclaration(index: Int, outerKeyword: String): Boolean {
             val token = tokens[index]
             if (token.kind == Kind.KDOC) return token.isFirstInLine
             return when (token.text) {
+                "object" -> tokens[index + 1].kind == Kind.WORD || text(index - 1) == "companion"
+                "constructor" -> outerKeyword != "class" && (token.isFirstInLine || text(index - 1) in modifiers)
                 !in declarationKeywords -> false
                 "class" -> text(index - 1) != ":"
                 "interface" -> text(index - 1) != "fun"
