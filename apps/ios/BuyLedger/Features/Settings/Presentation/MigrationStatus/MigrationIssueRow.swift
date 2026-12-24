@@ -67,7 +67,7 @@ private extension MigrationIssueRow {
 
     /// 欄位或操作的名稱，這個種類沒有記錄名稱時為空字串
     var detailDescription: String {
-        kind?.isDetailShown == true ? issue.detail : ""
+        kind?.names(in: issue.detail) ?? ""
     }
 
     /// 紀錄種類與編號，不認得種類時顯示原始字串

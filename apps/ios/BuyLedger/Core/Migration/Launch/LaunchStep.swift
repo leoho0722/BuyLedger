@@ -26,6 +26,9 @@ enum LaunchStep: CaseIterable, Hashable, Sendable {
     /// 計算 SwiftData 的訂單
     case countLegacyOrders
 
+    /// 這次不檢查共用資料庫；SwiftData 沒有訂單時記下來，之後重建要移開它，不可以就地清空
+    case protectLedger
+
     /// 把共用資料庫的資料寫回 SwiftData
     case land
 }

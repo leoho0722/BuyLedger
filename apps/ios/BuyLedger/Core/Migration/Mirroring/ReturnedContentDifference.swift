@@ -50,4 +50,21 @@ extension ReturnedContentDifference {
         "\(operationName) source=\(primaryCode) shared=\(secondaryCode) "
             + "fields=\(fieldNames.joined(separator: ","))"
     }
+
+    /// 從問題紀錄的說明取出操作與欄位的名稱，兩邊的結果代碼只留在紀錄裡
+    ///
+    /// - Parameter detail: `detail(of:)` 組出的說明，或只有操作名稱
+    /// - Returns: 操作名稱，有不同的欄位時接著列出欄位名稱
+    static func names(in detail: String) -> String {
+        let parts = detail.split(separator: " ")
+        let fieldNames = parts
+            .first { $0.hasPrefix("fields=") }?
+            .dropFirst("fields=".count)
+            .split(separator: ",")
+            .joined(separator: ", ")
+        return [parts.first.map(String.init), fieldNames]
+            .compactMap(\.self)
+            .filter { !$0.isEmpty }
+            .joined(separator: " · ")
+    }
 }

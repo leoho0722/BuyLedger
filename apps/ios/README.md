@@ -308,7 +308,7 @@ mobilebuildmcp simulator test \
   --extra-args -skip-testing:BuyLedgerUITests/LaunchPerformanceTests
 ```
 
-UI 測試以啟動參數宣告前置條件：測試端用 `LaunchOptions` 組出、App 端由 `BLUITestConfiguration` 解析，常用旗標為 `-BLUITest` (開啟測試模式)、`-BLUITestSeed <profile>` (種子資料)、`-BLUITestNow <ISO8601>` (固定時間)、`-BLUITestLanguage <traditionalChinese|english>`、`-BLUITestLoadFailure <orders|...>`、`-BLUITestReadDelaySeconds <秒數>` (只在延遲的載入失敗情境帶入，預設 8 秒)、`-BLUITestMigration completed` (顯示第一個畫面之前先把種子資料匯入共用資料庫；不帶時不匯入)。整套 harness 以 `#if DEBUG` 圈住、不進 Release。UI 測試模式會關閉 UIView 動畫，驗證呈現競態的測試以 `-BLUITestKeepViewAnimations` 保留。硬規則 (一律用 identifier 定位、測試前必 seed、找不到元素不得 skip 掩蓋) 見 [`.claude/rules/ios-ui-tests.md`](../../.claude/rules/ios-ui-tests.md)。
+UI 測試以啟動參數宣告前置條件：測試端用 `LaunchOptions` 組出、App 端由 `BLUITestConfiguration` 解析，常用旗標為 `-BLUITest` (開啟測試模式)、`-BLUITestSeed <profile>` (種子資料)、`-BLUITestNow <ISO8601>` (固定時間)、`-BLUITestLanguage <traditionalChinese|english>`、`-BLUITestLoadFailure <orders|...>`、`-BLUITestReadDelaySeconds <秒數>` (只在延遲的載入失敗情境帶入，預設 8 秒)、`-BLUITestMigration completed` (顯示第一個畫面之前先把種子資料匯入共用資料庫；不帶時不匯入，並清掉上一次啟動留下的遷移檔案)。整套 harness 以 `#if DEBUG` 圈住、不進 Release。UI 測試模式會關閉 UIView 動畫，驗證呈現競態的測試以 `-BLUITestKeepViewAnimations` 保留。硬規則 (一律用 identifier 定位、測試前必 seed、找不到元素不得 skip 掩蓋) 見 [`.claude/rules/ios-ui-tests.md`](../../.claude/rules/ios-ui-tests.md)。
 
 > 💡 CLI 端篩選測試一律用 `-only-testing:`／`-skip-testing:` 旗標，不要用 `-testPlan`：`mobilebuildmcp` 的 `test` 子命令不理會經 `--extra-args` 傳入的 `-testPlan`。
 
@@ -486,7 +486,7 @@ App 沒有出現資料庫無法開啟的畫面，而且訂單清單有資料，�
 
 ### App 進入點與平台導覽
 
-`BuyLedgerApp` 以單一 `RootFeature` store 驅動 `RootView`：啟動時讀出一次設定快照直接傳入 `RootFeature.State`，首幀即使用已保存的語言、月目標與鎖定狀態；SwiftData container 不經 SwiftUI environment 注入，統一由 `BuyLedgerDatabase` 持有；單元測試 host 不建立根畫面。`RootView` 阻斷持久層失敗並鎖定畫面，`RootFeature.State.selectedTab` 驅動原生分頁：
+`BuyLedgerApp` 以單一 `RootFeature` store 驅動 `RootView`：啟動時讀出一次設定快照直接傳入 `RootFeature.State`，首幀即使用已保存的語言、月目標與鎖定狀態；SwiftData container 不經 SwiftUI environment 注入，統一由 `BuyLedgerDatabase` 持有；單元測試 host 不建立根畫面。`RootView` 在持久層失敗或資料遷移不能繼續時顯示阻擋畫面，並負責鎖定畫面，`RootFeature.State.selectedTab` 驅動原生分頁：
 
 | 呈現 | 元件 | 說明 |
 | --- | --- | --- |
@@ -522,16 +522,16 @@ App 沒有出現資料庫無法開啟的畫面，而且訂單清單有資料，�
 | `BuyLedger-migration-state-unreadable-<時間>.json` | 使用者選擇以舊資料繼續時，原本讀不到內容的狀態檔 |
 | `BuyLedger-migration-sequence.json` | 兩個資料庫各自的寫入序號，以及開啟共用資料庫時連續終止的次數 |
 | `BuyLedger-shared-retired-<時間>/` | 打不開而移開保留的共用資料庫，最多自動移開三份 |
-| `MigrationBackups/` | 冷備份：`original-<時間>` 在第一次匯入前，`landing-<時間>` 在寫回 SwiftData 前 |
+| `MigrationBackups/` | 冷備份：`original-<時間>` 在第一次匯入前，`landing-<時間>` 在寫回 SwiftData 或選擇以舊資料繼續之前，只留最新兩份 |
 
 - **`MigrationEngine`** 依序執行匯入、比對、重新檢查與移開，同一時間只做一件；畫面與啟動流程只送請求給它。
 - **啟動時先決定能不能顯示主內容**：一般情況直接進入；需要寫回 SwiftData 或由使用者決定時，見下方「寫回 SwiftData」與「啟動時的阻擋畫面」。
 - **匯入前先檢查**：SwiftData 正常、可用空間足夠、冷備份已驗證、還沒匯入過。不成立時不會建立共用資料庫。
-- **匯入以一次讀出的快照為準**：兩邊的 checksum 相同才算完成。發現編號重複、未知狀態等資料時中止並記錄，不自行修改；連續失敗三次，或匯入與比對連續五次被中斷，就停止自動執行，由使用者在狀態頁按「重新檢查」。
+- **匯入以一次讀出的快照為準**：SwiftData 的紀錄與照片全部讀出之後才清空共用資料庫並寫入，兩邊的 checksum 相同才算完成。發現編號重複、未知狀態等資料時中止並記錄，不自行修改；連續失敗三次，或匯入與比對連續五次被中斷，就停止自動執行，由使用者在狀態頁按「重新檢查」。
 - **比對期間不影響存檔**：存檔只等 App 讀出 SwiftData 的快照；期間的寫入先存進 SwiftData，比對完才在共用資料庫重做。照片在快照之後才讀，所以照片不同的訂單會再讀一次才算不符。
 - **沒有把握時不清空共用資料庫**：差異記不下來、空間不足，或 SwiftData 沒有訂單而共用資料庫有，都停止重做並顯示需要處理。
 - **每次比對後對照公式**：以同一份訂單分別用 Swift 與 Kotlin 的公式計算每筆訂單與每個月的合計，不同時記下訂單編號或月份，以及項目名稱。
-- **遠端只收到摘要**：匯入、比對與寫回 SwiftData 結束時各送一次結果、筆數、次數與耗時，比對另外帶不同的紀錄種類與影子期天數；都不含名稱、編號與金額。
+- **遠端只收到摘要**：匯入、比對與寫回 SwiftData 結束時各送一次結果與筆數；匯入另外帶耗時、App 版本與各問題代碼的數量，比對另外帶不同的紀錄種類、影子期天數與累計次數，寫回另外帶耗時；都不含名稱、編號與金額。
 
 #### 狀態頁
 
@@ -568,15 +568,18 @@ App 沒有出現資料庫無法開啟的畫面，而且訂單清單有資料，�
 | --- | --- | --- |
 | 需要較新版本的 App | 狀態檔由較新的版本寫入 | 無，要裝回較新的版本 |
 | 需要較新版本的 App | 共用資料庫為主，但由較新的版本寫入 | 重試、以舊資料繼續 |
-| 資料無法開啟 | 狀態檔讀不到或寫不進去；或共用資料庫為主，但檔案不見、讀不到、毀損、內容不完整、沒有訂單而舊資料有，或開啟時連續中斷三次 | 重試、以舊資料繼續 |
+| 資料無法開啟 | 狀態檔讀不到或寫不進去，因此不能確定哪一份較新 | 重試、以這台裝置上的資料繼續 |
+| 資料無法開啟 | 共用資料庫為主，但檔案不見、讀不到、毀損、內容不完整、沒有訂單而舊資料有，或開啟時連續中斷三次 | 重試、以舊資料繼續 |
 | 儲存空間不足 | 空間不夠寫一份冷備份 | 重試 |
 | 資料更新沒有完成 | 寫回 SwiftData 中斷、失敗，或寫完仍不同 | 重試；試過兩次後，或次數記不下來時，多「以舊資料繼續」 |
 | 有照片找不到 | 其他資料都已寫回，只有列出的訂單少了照片 | 重試、略過找不到的照片並繼續 |
 | 這台裝置上沒有訂單 | SwiftData 為主而沒有訂單，共用資料庫卻有 | 用共用資料庫的資料還原 (曾經完整匯入過才有)、不還原並繼續 |
 
+除了狀態檔的問題、需要較新版本與沒有訂單以外，畫面都會提示可以裝回較新的版本繼續使用。
+
 每個動作的後果：
 
-- **以舊資料繼續** (以及略過照片)：備份 SwiftData，移開共用資料庫，再以 SwiftData 現有的資料重新匯入。只存在共用資料庫的變更不會出現，但檔案保留在 `BuyLedger-shared-retired-<時間>/`。
+- **以舊資料繼續** (「以這台裝置上的資料繼續」與略過照片也相同)：備份 SwiftData，移開共用資料庫，再以 SwiftData 現有的資料重新匯入。只存在共用資料庫的變更不會出現，但檔案保留在 `BuyLedger-shared-retired-<時間>/`。
 - **用共用資料庫的資料還原**：把共用資料庫記為主要來源，再走一次「寫回 SwiftData」。
 - **不還原並繼續**：以沒有訂單的 SwiftData 重新匯入，共用資料庫裡的訂單會清除，無法復原。
 

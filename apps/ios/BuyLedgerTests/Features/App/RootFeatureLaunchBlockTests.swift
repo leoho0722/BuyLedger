@@ -15,7 +15,6 @@ import Testing
 @MainActor
 struct RootFeatureLaunchBlockTests {
 
-    // spectra-scenario: persistence-failure-recovery / Degraded launch shows only the failure screen
     /// 驗證狀態檔由較新版本寫入時，持久層降級也只顯示要求較新版本的阻擋畫面
     @Test
     func init_持久化狀態降級而狀態檔較新_只呈現需要較新版本() {
@@ -133,6 +132,7 @@ struct RootFeatureLaunchBlockTests {
         }
         await store.receive(\.launch.unlockFinished) {
             $0.launch.requestAwaitingUnlock = nil
+            $0.launch.block?.hasFailedUnlock = result != .success
         }
         await store.finish()
         #expect(requests.value.count == requestCount)

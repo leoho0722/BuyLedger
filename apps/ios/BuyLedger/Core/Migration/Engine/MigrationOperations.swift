@@ -125,18 +125,19 @@ private extension MigrationOperations {
         _ update: MigrationEngine.Update
     ) async {
         update { $0.gate = .preparing }
-        let outcome = switch resolution {
+        let outcome: LaunchPreparation.Outcome
+        switch resolution {
         case .retry:
-            await launch.run(isRetrying: true) { }
+            outcome = await launch.run(isRetrying: true) { }
 
         case .continueWithLegacyStore:
-            await launch.continueWithLegacyStore(from: reason)
+            outcome = await launch.continueWithLegacyStore(from: reason)
 
         case .restoreFromSharedStore:
-            await launch.restoreFromSharedStore(from: reason)
+            outcome = await launch.restoreFromSharedStore(from: reason)
 
         case .continueEmpty:
-            await continueEmpty(from: reason, update)
+            outcome = await continueEmpty(from: reason, update)
         }
         await finishLaunch(outcome, update)
     }
@@ -146,13 +147,20 @@ private extension MigrationOperations {
     /// - Parameters:
     ///   - reason: 做選擇時畫面顯示的原因
     ///   - update: 更新目前的狀態
-    /// - Returns: 準備的結果；沒有做成時維持同一個原因
+    /// - Returns: 準備的結果；空間不夠時說明需要多少，其他原因沒有做成時維持同一個原因
     func continueEmpty(
         from reason: LaunchBlockReason,
         _ update: MigrationEngine.Update
     ) async -> LaunchPreparation.Outcome {
+        var importMode: MigrationMode?
         await runCountedJob(startingAs: .importing, update) {
-            await runImport(allowsEmptyLegacyStore: true)
+            importMode = await runImport(allowsEmptyLegacyStore: true)
+            return importMode
+        }
+        if importMode?.attentionReason == .insufficientSpace, let storeFile = importer.storeFile {
+            return await launch.makeInsufficientSpaceOutcome(
+                requiredByteCount: storeFile.requiredByteCountForImport
+            )
         }
         return await launch.checkAgain(after: reason)
     }
@@ -173,10 +181,11 @@ private extension MigrationOperations {
 
         case .blocked(let block):
             // 等使用者選擇時共用資料庫是好的，不能說成一直中斷
-            let mode = if case .legacyStoreEmpty = block.reason {
-                MigrationMode.needsAttention(.legacyStoreEmpty)
+            let mode: MigrationMode
+            if case .legacyStoreEmpty = block.reason {
+                mode = .needsAttention(.legacyStoreEmpty)
             } else {
-                makeMode(from: .notOpened)
+                mode = makeMode(from: .notOpened)
             }
             update { status in
                 status.mode = mode
@@ -348,6 +357,11 @@ private extension MigrationOperations {
     /// - Parameter allowsEmptyLegacyStore: 使用者是否已經同意維持沒有訂單
     /// - Returns: 沒有開始的原因，由兩個資料庫的紀錄決定時為 `nil`
     func runImport(allowsEmptyLegacyStore: Bool = false) async -> MigrationMode? {
+        if !allowsEmptyLegacyStore, let reason = await preparer.deferRebuildIfLedgerIsKept() {
+            await coordinator.stop()
+            return .needsAttention(reason)
+        }
+
         switch await importer.run(allowsEmptyLegacyStore: allowsEmptyLegacyStore) {
         case .notStarted(let reason):
             // 比對之後才重建時，寫入還留在佇列
@@ -355,6 +369,7 @@ private extension MigrationOperations {
             return .needsAttention(reason)
 
         case .ended(.completed):
+            preparer.setKeepsLedgerOnRebuild(false)
             await ledger.recordShadowStart()
             return nil
 
@@ -425,6 +440,7 @@ private extension MigrationOperations {
         case .matched, .resultMismatched:
             // 沒有記下結果時保留疑點，下次再比對一次
             await coordinator.resume(settlingThrough: isRecorded ? baseline : nil)
+            preparer.setKeepsLedgerOnRebuild(false)
             await ledger.recordShadowStart()
             return .imported
 

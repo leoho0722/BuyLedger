@@ -33,9 +33,9 @@ extension LegacyStoreFile {
         return [url, writeAheadLogURL].reduce(0) { $0 + size(of: $1) }
     }
 
-    /// 空間是否夠放一份冷備份與一份照片檔；照片存在資料庫檔案裡，所以各以整個檔案計算
-    var hasSufficientSpaceForImport: Bool {
-        hasSpace(for: byteCount * 2)
+    /// 匯入需要的位元組數：一份冷備份與一份照片檔；照片存在資料庫檔案裡，所以各以整個檔案計算
+    var requiredByteCountForImport: Int64 {
+        byteCount * 2
     }
 }
 

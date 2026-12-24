@@ -7,6 +7,7 @@
 
 import BuyLedgerShared
 import ComposableArchitecture
+import Foundation
 import Testing
 
 @testable import BuyLedger
@@ -33,13 +34,42 @@ struct BLUITestHarnessMigrationTests {
         )
         for request in [
             .prepareLedger, resolution, .importLegacyStore, .compareStoresDaily,
-            .compareStores, .recheck, .refreshReport,
+            .compareStores, .checkFormulas, .recheck, .refreshReport,
         ] as [MigrationRequest] {
             service.send(request)
         }
 
         // Then
         #expect(requests.value == [.prepareLedger, resolution, .refreshReport])
+    }
+
+    // spectra-scenario: ui-test-launch-harness / A default UI test launch does not import
+    /// 驗證預設的 UI 測試啟動準備完畢並收到匯入要求之後，裝置上沒有共用資料庫
+    ///
+    /// - Throws: 建立裝置、關閉共用資料庫或刪除目錄失敗時丟出錯誤
+    @Test(.timeLimit(.minutes(1)))
+    func applyMigrationPolicy_預設啟動_不建立共用資料庫() async throws {
+        // Given
+        let device = try MigrationTestDevice(
+            inserting: [MigrationTestDevice.makeOrderRecord()],
+            isStoredInMemoryOnly: true
+        )
+        let assembly = device.makeAssembly()
+        let service = BLUITestHarness.applyMigrationPolicy(
+            to: assembly.makeRuntime().service,
+            configuration: BLUITestConfiguration(arguments: ["-BLUITest"])
+        )
+
+        // When
+        await service.finishPreparing()
+        service.send(.importLegacyStore)
+        await service.waitUntilIdle()
+
+        // Then
+        #expect(await service.currentStatus().gate == .ready)
+        #expect(!FileManager.default.fileExists(atPath: device.sharedDatabaseURL.path))
+        try await assembly.environment.close()
+        try device.remove()
     }
 
     /// 驗證不是 UI 測試啟動時，匯入照常交給引擎

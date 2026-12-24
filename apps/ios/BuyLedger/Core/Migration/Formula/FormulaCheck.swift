@@ -19,8 +19,8 @@ struct FormulaCheck: Sendable {
     /// 逐月合計的對照
     private let monthlyProbe: MonthlyFormulaProbe
 
-    /// 劃分月份的曆法
-    private let calendar: Calendar
+    /// 裝置的曆法
+    private let deviceCalendar: Calendar
 
     /// 記下結果的共用資料庫
     private let ledger: SharedLedger
@@ -32,12 +32,9 @@ struct FormulaCheck: Sendable {
     /// - Parameters:
     ///   - ledger: 記下結果的共用資料庫
     ///   - monthlyProbe: 逐月合計的對照
-    ///   - deviceCalendar: 裝置的曆法；只用時區與每週的第一天，月份一律以西曆劃分，才會和共用模組相同
+    ///   - deviceCalendar: 裝置的曆法；只用時區與每週的第一天，每次對照時才取得目前的值
     init(ledger: SharedLedger, monthlyProbe: MonthlyFormulaProbe, deviceCalendar: Calendar) {
-        var calendar = Calendar(identifier: .gregorian)
-        calendar.timeZone = deviceCalendar.timeZone
-        calendar.firstWeekday = deviceCalendar.firstWeekday
-        self.calendar = calendar
+        self.deviceCalendar = deviceCalendar
         self.ledger = ledger
         self.monthlyProbe = monthlyProbe
         comparison = FormulaComparison(
@@ -60,9 +57,24 @@ extension FormulaCheck {
 
         let mismatches = comparison.mismatches(in: orders) + monthlyProbe.mismatches(
             in: orders,
-            calendar: calendar,
+            calendar: makeCalendar(),
             reconciliation: comparison.reconciliation
         )
         await ledger.recordFormulaCheck(mismatches)
+    }
+}
+
+// MARK: - Private Method
+
+private extension FormulaCheck {
+
+    /// 建立劃分月份的曆法；一律使用西曆，才會和共用模組相同
+    ///
+    /// - Returns: 裝置目前的時區與每週第一天的西曆
+    func makeCalendar() -> Calendar {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = deviceCalendar.timeZone
+        calendar.firstWeekday = deviceCalendar.firstWeekday
+        return calendar
     }
 }

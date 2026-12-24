@@ -252,24 +252,33 @@ extension SharedLedger {
         }
     }
 
-    /// 計算寫冷備份之後，對齊從 SwiftData 刪除了幾筆紀錄；中斷過的落地才算得到之前刪除的
+    /// 記下落地沒有完成的原因，之後的啟動不再自動執行時仍說得出來
     ///
-    /// - Parameter backupName: 冷備份的目錄名，結尾是落地開始的時間
-    /// - Returns: 記錄過的筆數，讀不到時為 0
-    func countRemovals(sinceBackup backupName: String) async -> Int {
+    /// - Parameter failure: 沒有完成的原因
+    func recordLandingStop(_ failure: LandingFailure) async {
+        guard let stop = failure.sharedStop.map({ KotlinReference($0) }) else {
+            return
+        }
         do {
-            let issues = try await environment.object.migrationLedger().status()?.issues ?? []
-            return issues.count { issue in
-                let time = EpochMilliseconds(issue.createdAtEpochMillis).date
-                    .formatted(.compactUTCTimestamp)
-                // 時間字串的長度固定，字母順序就是時間先後
-                return issue.code == MigrationFindingCode.alignmentRemoved.rawValue
-                    && time >= backupName.suffix(time.count)
+            let isRecorded = try await environment.object.landingJournal()
+                .recordStop(stop: stop.object)
+            if !isRecorded {
+                AppLogger.persistence.error("落地停下的原因沒有記錄")
             }
         } catch {
-            logFailure(of: "計算刪除的筆數", error)
-            return 0
+            logFailure(of: "記錄落地停下的原因", error)
         }
+    }
+
+    /// 計算同一次落地從 SwiftData 刪除了幾筆紀錄，包含中斷之前刪除的
+    ///
+    /// - Parameter backupName: 這次落地的冷備份目錄名，刪除的紀錄以它區分是哪一次
+    /// - Returns: 記錄過的筆數，讀不到時為 0
+    func countRemovals(recordedWith backupName: String) async -> Int {
+        await status()?.issues.count { issue in
+            issue.code == MigrationFindingCode.alignmentRemoved.rawValue
+                && issue.detail == backupName
+        } ?? 0
     }
 
     /// 記下資料已經寫回 SwiftData 的時間，並清掉還沒完成的落地

@@ -259,6 +259,25 @@ class LedgerInspectorTest {
     }
 
     @Test
+    fun fetchPhotos_略過找不到的照片_其餘依順序回傳() = runTest {
+        // Given
+        handle.create(ledger.location)
+        val photos = listOf("photo A", "photo B", "photo C").map(::savePhoto)
+        save(makeOrder("A1").copy(photos = photos))
+        SystemFileSystem.delete(Path(path(photos[1])))
+
+        // When
+        val failed = inspector.fetchPhotos("A1", excludedHashes = listOf(photos[0].sha256))
+        val loaded = inspector.fetchPhotos("A1", excludedHashes = listOf(photos[1].sha256))
+
+        // Then
+        val failure = assertIs<OrderPhotosReadResult.Failed>(failed).failure
+        assertEquals(LedgerFailureKind.PHOTO_CORRUPTION, failure.kind)
+        val expected = listOf(photos[0], photos[2]).map { it.sha256 to path(it) }
+        assertEquals(expected, assertIs<OrderPhotosReadResult.Loaded>(loaded).photos.map { it.sha256 to it.path })
+    }
+
+    @Test
     fun restorePhoto_交出原本的內容_補回照片檔() = runTest {
         // Given
         handle.create(ledger.location)

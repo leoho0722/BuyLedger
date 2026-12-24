@@ -25,18 +25,17 @@ struct MigrationBackgroundTimeTests {
     func request_還有工作時要兩次_只要一段並在結束後歸還() async {
         // Given
         let idle = Signal()
-        let ended = Signal()
-        system.onEnd = { ended.send() }
         let backgroundTime = makeBackgroundTime { await idle.wait() }
 
         // When
-        backgroundTime.request()
-        backgroundTime.request()
+        let waiting = backgroundTime.request()
+        let repeatedWaiting = backgroundTime.request()
         let endedBeforeIdle = system.endedTaskIDs
         idle.send()
-        await ended.wait()
+        await waiting?.value
 
         // Then
+        #expect(repeatedWaiting == nil)
         #expect(system.beginCount == 1)
         #expect(endedBeforeIdle == [])
         #expect(system.endedTaskIDs == [UIBackgroundTaskIdentifier(rawValue: 1)])
@@ -48,28 +47,26 @@ struct MigrationBackgroundTimeTests {
         // Given
         let firstIdle = Signal()
         let secondIdle = Signal()
-        let ended = Signal()
-        let remainingSignals = LockIsolated([firstIdle, secondIdle])
+        let idle = LockIsolated(firstIdle)
+        let hasStartedWaiting = Signal()
         let backgroundTime = makeBackgroundTime {
-            await remainingSignals.withValue { $0.removeFirst() }.wait()
+            let currentIdle = idle.value
+            hasStartedWaiting.send()
+            await currentIdle.wait()
         }
-        backgroundTime.request()
-        await waitUntil { remainingSignals.value.count == 1 }
+        let firstWaiting = backgroundTime.request()
+        await hasStartedWaiting.wait()
 
         // When
         system.expire()
         let endedAfterExpiration = system.endedTaskIDs
-        backgroundTime.request()
-        await waitUntil { remainingSignals.value.isEmpty }
+        idle.setValue(secondIdle)
+        let secondWaiting = backgroundTime.request()
         firstIdle.send()
-        // 讓前一次的等待有機會執行完
-        for _ in 1...20 {
-            await Task.yield()
-        }
+        await firstWaiting?.value
         let endedAfterFirstIdle = system.endedTaskIDs
-        system.onEnd = { ended.send() }
         secondIdle.send()
-        await ended.wait()
+        await secondWaiting?.value
 
         // Then
         #expect(endedAfterExpiration == [UIBackgroundTaskIdentifier(rawValue: 1)])
@@ -111,8 +108,6 @@ private extension MigrationBackgroundTimeTests {
         /// 是否給時間
         var isAvailable = true
 
-        /// 歸還時呼叫
-        var onEnd: () -> Void = {}
 
         /// 要過幾次時間
         private(set) var beginCount = 0
@@ -140,7 +135,6 @@ private extension MigrationBackgroundTimeTests {
         /// - Parameter taskID: 識別碼
         func end(_ taskID: UIBackgroundTaskIdentifier) {
             endedTaskIDs.append(taskID)
-            onEnd()
         }
 
         /// 通知最後一段時間已經用完
@@ -154,14 +148,6 @@ private extension MigrationBackgroundTimeTests {
 
 private extension MigrationBackgroundTimeTests {
 
-    /// 讓出主執行緒，直到條件成立
-    ///
-    /// - Parameter condition: 要等到成立的條件
-    func waitUntil(_ condition: () -> Bool) async {
-        while !condition() {
-            await Task.yield()
-        }
-    }
 
     /// 建立使用替身的背景執行時間
     ///

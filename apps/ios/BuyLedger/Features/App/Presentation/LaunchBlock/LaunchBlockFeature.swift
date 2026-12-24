@@ -21,6 +21,9 @@ struct LaunchBlockFeature {
         /// 畫面顯示的內容
         let block: LaunchBlock
 
+        /// 上一次選的動作是否因為沒有通過驗證而沒有執行，下一次選擇動作時清除
+        var hasFailedUnlock = false
+
         /// 可能看不到部分資料的動作執行之前顯示的確認 alert
         @Presents var destination: Destination.State?
     }
@@ -35,15 +38,15 @@ struct LaunchBlockFeature {
         /// - Parameter action: 選擇的操作
         case view(View)
 
-        /// 確認 alert 的呈現事件
-        ///
-        /// - Parameter action: alert 被關閉或使用者確認
-        case destination(PresentationAction<Destination.Action>)
-
         /// 交給啟動載入功能處理的結果
         ///
         /// - Parameter delegate: 需要上層處理的事件
         case delegate(Delegate)
+
+        /// 確認 alert 的呈現事件
+        ///
+        /// - Parameter action: alert 被關閉或使用者確認
+        case destination(PresentationAction<Destination.Action>)
 
         /// 使用者在阻擋畫面上的操作
         @CasePathable
@@ -112,6 +115,37 @@ extension LaunchBlockFeature {
     }
 }
 
+// MARK: - Internal Method
+
+extension LaunchBlockFeature.Destination.State {
+
+    /// 建立執行動作之前的確認 alert，說明哪些資料可能不會出現
+    ///
+    /// - Parameters:
+    ///   - resolution: 要執行的動作
+    ///   - reason: 不能顯示主內容的原因
+    /// - Returns: 包含標題、訊息與按鈕的 Destination state
+    static func confirmation(
+        of resolution: LaunchResolution,
+        for reason: LaunchBlockReason
+    ) -> Self {
+        .alert(
+            AlertState {
+                TextState(reason.title(of: resolution))
+            } actions: {
+                ButtonState(role: .destructive, action: .confirm(resolution)) {
+                    TextState(reason.confirmationButtonTitle)
+                }
+                ButtonState(role: .cancel) {
+                    TextState("common.action.cancel")
+                }
+            } message: {
+                TextState(reason.confirmationMessage)
+            }
+        )
+    }
+}
+
 // MARK: - Equatable
 
 extension LaunchBlockFeature.Destination.State: Equatable {}
@@ -133,42 +167,20 @@ private extension LaunchBlockFeature {
             guard reason.resolutions.contains(resolution) else {
                 return .none
             }
+
+            state.hasFailedUnlock = false
             guard resolution.needsConfirmation else {
                 return .send(.delegate(.resolutionRequested(resolution, reason: reason)))
             }
 
-            state.destination = .alert(confirmation(of: resolution, for: reason))
+            state.destination = .confirmation(of: resolution, for: reason)
             return .none
 
         case .destination(.presented(.alert(.confirm(let resolution)))):
             return .send(.delegate(.resolutionRequested(resolution, reason: reason)))
 
-        case .destination, .delegate:
+        case .delegate, .destination:
             return .none
-        }
-    }
-
-    /// 執行動作之前的確認內容，說明哪些資料可能不會出現
-    ///
-    /// - Parameters:
-    ///   - resolution: 要執行的動作
-    ///   - reason: 不能顯示主內容的原因
-    /// - Returns: 確認視窗的標題、訊息與按鈕
-    func confirmation(
-        of resolution: LaunchResolution,
-        for reason: LaunchBlockReason
-    ) -> AlertState<Destination.Alert> {
-        AlertState {
-            TextState(reason.title(of: resolution))
-        } actions: {
-            ButtonState(role: .destructive, action: .confirm(resolution)) {
-                TextState(reason.confirmationButtonTitle)
-            }
-            ButtonState(role: .cancel) {
-                TextState("common.action.cancel")
-            }
-        } message: {
-            TextState(reason.confirmationMessage)
         }
     }
 }

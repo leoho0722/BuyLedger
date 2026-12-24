@@ -109,13 +109,16 @@ struct LegacyStoreContinuationTests {
     @Test
     func perform_照片找不到時繼續_沿用冷備份並保留更新的資料() async throws {
         // Given
-        let photo = Data([4, 5, 6])
+        let missingPhoto = Data([4, 5, 6])
+        let remainingPhotos = [Data([7, 8, 9]), Data([10, 11, 12])]
         let device = try MigrationTestDevice(inserting: [MigrationTestDevice.makeOrderRecord()])
         try await device.switchToSharedStore { orders in
-            try await orders.saveOrderPersistingPhotos(.fixture(id: "A0005", photos: [photo]))
+            try await orders.saveOrderPersistingPhotos(
+                .fixture(id: "A0005", photos: [missingPhoto] + remainingPhotos)
+            )
             try await orders.saveOrder(.fixture(id: "A0006"))
         }
-        try device.removeSharedPhotoFile(of: photo)
+        try device.removeSharedPhotoFile(of: missingPhoto)
         let landingLaunch = await device.launch(
             device.makeAssembly(at: MigrationTestDevice.landingTime)
         )
@@ -136,7 +139,10 @@ struct LegacyStoreContinuationTests {
         #expect(launch.status.gate == .ready)
         #expect(mode == .imported)
         #expect(try device.landingBackupNames() == ["landing-20261225T093015123Z"])
-        #expect(try device.legacyPhotos().keys.sorted() == ["A0001", "A0005", "A0006"])
+        #expect(
+            try device.legacyPhotos() == ["A0001": [], "A0005": remainingPhotos, "A0006": []]
+        )
+        #expect(remainingPhotos.allSatisfy { device.hasSharedPhotoFile(of: $0) })
         #expect(try await launch.sharedChecksum() == device.legacyChecksum())
         try await launch.terminate()
         try device.remove()

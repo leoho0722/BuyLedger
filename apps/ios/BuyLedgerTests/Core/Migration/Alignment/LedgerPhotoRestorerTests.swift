@@ -55,7 +55,7 @@ struct LedgerPhotoRestorerTests {
             )
             let legacyChecksum = try await AlignmentTestSupport.legacyChecksum(of: database)
             #expect(outcome.restoredCount == 2)
-            #expect(outcome.orderIDsMissingPhotos == [])
+            #expect(outcome.missingPhotos == [:])
             #expect(try Data(contentsOf: firstURL) == firstPhoto)
             #expect(try Data(contentsOf: secondURL) == secondPhoto)
             #expect(sharedChecksum == legacyChecksum)
@@ -105,7 +105,7 @@ struct LedgerPhotoRestorerTests {
             // Then
             let issues = try await AlignmentTestSupport.recordedIssues(in: environment)
             #expect(outcome.restoredCount == 1)
-            #expect(outcome.orderIDsMissingPhotos == [])
+            #expect(outcome.missingPhotos == [:])
             #expect(try Data(contentsOf: photoURL) == firstPhoto)
             #expect(
                 issues == [
@@ -155,7 +155,13 @@ struct LedgerPhotoRestorerTests {
             // Then
             let issues = try await AlignmentTestSupport.recordedIssues(in: environment)
             #expect(outcome.restoredCount == 1)
-            #expect(outcome.orderIDsMissingPhotos == [LedgerDifference.Key("A1")])
+            #expect(
+                outcome.missingPhotos == [
+                    LedgerDifference.Key("A1"): [
+                        "039058c6f2c0cb492c533b0a4d14ef77cc0f78abccced5287d84a1a2011cfb81",
+                    ],
+                ]
+            )
             #expect(!FileManager.default.fileExists(atPath: missingURL.path))
             #expect(try Data(contentsOf: restoredURL) == secondPhoto)
             #expect(
@@ -230,7 +236,7 @@ struct LedgerPhotoRestorerTests {
 
             // Then
             #expect(outcome.restoredCount == 0)
-            #expect(outcome.orderIDsMissingPhotos == [])
+            #expect(outcome.missingPhotos == [:])
             #expect(try await AlignmentTestSupport.recordedIssues(in: environment) == [])
             #expect(spy.readCount == 0)
             #expect(spy.writeCount == 0)

@@ -62,6 +62,9 @@ extension SharedLedgerStatus {
 
         /// 冷備份的目錄名，還沒開始時為 `nil`
         var backupName: String?
+
+        /// 上一次沒有完成的原因；執行到一半就終止、還沒開始或讀不懂時為 `nil`
+        var failure: LandingFailure?
     }
 
     /// 一次把共用資料庫的資料寫回 SwiftData 的結果
@@ -116,7 +119,8 @@ extension SharedLedgerStatus {
             formula: FormulaCheckStatistics(status.formula),
             landing: Landing(
                 attemptCount: Int(status.landing.attemptCount),
-                backupName: status.landing.backupName
+                backupName: status.landing.backupName,
+                failure: status.landing.stop.flatMap { LandingFailure($0) }
             ),
             lastAlignment: status.lastAlignment.map { alignment in
                 Alignment(

@@ -27,6 +27,9 @@ struct ReverseAlignmentTests {
     /// 內容和共用資料庫不同的照片
     private let otherPhoto = Data([7, 8, 9])
 
+    /// 改動之前的冷備份目錄名
+    private let backupName = "landing-20261224T093015123Z"
+
     /// 驗證多一筆訂單、少一筆主檔與照片不同都寫回，之後兩邊的 checksum 相同
     ///
     /// - Throws: 建立資料或使用共用資料庫失敗時丟出錯誤
@@ -56,13 +59,14 @@ struct ReverseAlignmentTests {
             let outcome = try await alignment.align(
                 to: snapshot,
                 status: makeStatus(),
-                orderIDsMissingPhotos: []
+                missingPhotos: [:],
+                backupName: backupName
             )
 
             // Then
             let remainingDifferences = try await alignment.remainingDifferences(
                 from: snapshot,
-                orderIDsMissingPhotos: []
+                missingPhotos: [:]
             )
             #expect(outcome == makeAligned(inserted: 1, updated: 1, removed: 1))
             #expect(remainingDifferences == [])
@@ -93,7 +97,8 @@ struct ReverseAlignmentTests {
             let outcome = try await makeAlignment(recorder, in: environment).align(
                 to: snapshot,
                 status: makeStatus(),
-                orderIDsMissingPhotos: []
+                missingPhotos: [:],
+                backupName: backupName
             )
 
             // Then
@@ -127,7 +132,8 @@ struct ReverseAlignmentTests {
             let outcome = try await makeAlignment(database, in: environment).align(
                 to: snapshot,
                 status: makeStatus(),
-                orderIDsMissingPhotos: []
+                missingPhotos: [:],
+                backupName: backupName
             )
 
             // Then
@@ -161,7 +167,8 @@ struct ReverseAlignmentTests {
             let outcome = try await makeAlignment(recorder, in: environment).align(
                 to: snapshot,
                 status: makeStatus(importCompletedAt: nil),
-                orderIDsMissingPhotos: []
+                missingPhotos: [:],
+                backupName: backupName
             )
 
             // Then
@@ -188,7 +195,8 @@ struct ReverseAlignmentTests {
             let outcome = try await makeAlignment(recorder, in: environment).align(
                 to: snapshot,
                 status: makeStatus(),
-                orderIDsMissingPhotos: []
+                missingPhotos: [:],
+                backupName: backupName
             )
 
             // Then
@@ -213,7 +221,8 @@ struct ReverseAlignmentTests {
             let outcome = try await makeAlignment(database, in: environment).align(
                 to: snapshot,
                 status: makeStatus(),
-                orderIDsMissingPhotos: []
+                missingPhotos: [:],
+                backupName: backupName
             )
 
             // Then
@@ -240,7 +249,8 @@ struct ReverseAlignmentTests {
             let outcome = try await makeAlignment(recorder, in: environment).align(
                 to: snapshot,
                 status: makeStatus(),
-                orderIDsMissingPhotos: []
+                missingPhotos: [:],
+                backupName: backupName
             )
 
             // Then
@@ -265,7 +275,8 @@ struct ReverseAlignmentTests {
             let outcome = try await makeAlignment(database, in: environment).align(
                 to: snapshot,
                 status: makeStatus(),
-                orderIDsMissingPhotos: []
+                missingPhotos: [:],
+                backupName: backupName
             )
 
             // Then
@@ -298,7 +309,8 @@ struct ReverseAlignmentTests {
             let outcome = try await makeAlignment(database, in: environment).align(
                 to: snapshot,
                 status: makeStatus(),
-                orderIDsMissingPhotos: []
+                missingPhotos: [:],
+                backupName: backupName
             )
 
             // Then
@@ -329,7 +341,8 @@ struct ReverseAlignmentTests {
             let outcome = try await makeAlignment(database, in: environment).align(
                 to: snapshot,
                 status: makeStatus(),
-                orderIDsMissingPhotos: []
+                missingPhotos: [:],
+                backupName: backupName
             )
 
             // Then
@@ -364,19 +377,20 @@ struct ReverseAlignmentTests {
             )
             let snapshot = try await AlignmentTestSupport.takeSnapshot(of: environment)
             let alignment = makeAlignment(database, in: environment)
-            let orderIDsMissingPhotos: Set<LedgerDifference.Key> = [LedgerDifference.Key("A1")]
+            let missingPhotos = [LedgerDifference.Key("A1"): Set([firstPhoto.sha256])]
 
             // When
             let outcome = try await alignment.align(
                 to: snapshot,
                 status: makeStatus(),
-                orderIDsMissingPhotos: orderIDsMissingPhotos
+                missingPhotos: missingPhotos,
+                backupName: backupName
             )
 
             // Then
             let remainingDifferences = try await alignment.remainingDifferences(
                 from: snapshot,
-                orderIDsMissingPhotos: orderIDsMissingPhotos
+                missingPhotos: missingPhotos
             )
             let firstOrder = try await OrderServiceTestSupport.fetchOrder(id: "A1", from: database)
             let secondOrder = try await OrderServiceTestSupport.fetchOrder(id: "A2", from: database)
@@ -385,6 +399,125 @@ struct ReverseAlignmentTests {
             #expect(firstOrder?.notes == "新")
             #expect(firstOrder?.photos == [otherPhoto])
             #expect(secondOrder?.photos == [secondPhoto])
+        }
+    }
+
+    // spectra-scenario: shadow-dual-write / A photo file is missing from both stores
+    /// 驗證訂單只有一張照片找不到時，其餘的照片依原本的順序寫進已有的訂單與新增的訂單
+    ///
+    /// - Throws: 建立資料、使用共用資料庫或刪除照片檔失敗時丟出錯誤
+    @Test
+    func align_訂單只有一張照片找不到_其餘的照片照常寫入() async throws {
+        try await SharedLedgerTestSupport.withLedger { environment in
+            // Given
+            let thirdPhoto = Data([10, 11, 12])
+            let photos = [firstPhoto, secondPhoto, thirdPhoto]
+            let database = BuyLedgerDatabaseTestSupport.makeInMemoryDatabase()
+            try await OrderServiceTestSupport.seed(
+                [.fixture(id: "A1", photos: [otherPhoto])],
+                database: database
+            )
+            try await AlignmentTestSupport.saveSharedOrders(
+                [.fixture(id: "A1", photos: photos), .fixture(id: "A2", photos: photos)],
+                in: environment
+            )
+            try FileManager.default.removeItem(
+                at: AlignmentTestSupport.sharedPhotoURL(of: firstPhoto, in: environment)
+            )
+            let snapshot = try await AlignmentTestSupport.takeSnapshot(of: environment)
+            let alignment = makeAlignment(database, in: environment)
+            let missingHashes = Set([firstPhoto.sha256])
+            let missingPhotos = [
+                LedgerDifference.Key("A1"): missingHashes,
+                LedgerDifference.Key("A2"): missingHashes,
+            ]
+
+            // When
+            let outcome = try await alignment.align(
+                to: snapshot,
+                status: makeStatus(),
+                missingPhotos: missingPhotos,
+                backupName: backupName
+            )
+
+            // Then
+            let remainingDifferences = try await alignment.remainingDifferences(
+                from: snapshot,
+                missingPhotos: missingPhotos
+            )
+            let firstOrder = try await OrderServiceTestSupport.fetchOrder(id: "A1", from: database)
+            let secondOrder = try await OrderServiceTestSupport.fetchOrder(id: "A2", from: database)
+            #expect(outcome == makeAligned(inserted: 1, updated: 1))
+            #expect(remainingDifferences == [])
+            #expect(firstOrder?.photos == [secondPhoto, thirdPhoto])
+            #expect(secondOrder?.photos == [secondPhoto, thirdPhoto])
+        }
+    }
+
+    /// 驗證其餘的照片還沒寫進 SwiftData 時，即使有一張照片找不到仍然算不同
+    ///
+    /// - Throws: 建立資料、使用共用資料庫或刪除照片檔失敗時丟出錯誤
+    @Test
+    func remainingDifferences_其餘的照片沒有寫入_仍然不同() async throws {
+        try await SharedLedgerTestSupport.withLedger { environment in
+            // Given
+            let database = BuyLedgerDatabaseTestSupport.makeInMemoryDatabase()
+            try await OrderServiceTestSupport.seed([.fixture(id: "A1")], database: database)
+            try await AlignmentTestSupport.saveSharedOrders(
+                [.fixture(id: "A1", photos: [firstPhoto, secondPhoto])],
+                in: environment
+            )
+            try FileManager.default.removeItem(
+                at: AlignmentTestSupport.sharedPhotoURL(of: firstPhoto, in: environment)
+            )
+            let snapshot = try await AlignmentTestSupport.takeSnapshot(of: environment)
+
+            // When
+            let remainingDifferences = try await makeAlignment(database, in: environment)
+                .remainingDifferences(
+                    from: snapshot,
+                    missingPhotos: [LedgerDifference.Key("A1"): Set([firstPhoto.sha256])]
+                )
+
+            // Then
+            #expect(remainingDifferences.map(\.key) == [LedgerDifference.Key("A1")])
+            #expect(remainingDifferences.map(\.kind) == [.changed(fieldNames: ["photos"])])
+        }
+    }
+
+    /// 驗證兩次寫回刪除同一個位置的主檔時各留一筆紀錄，備份名稱分得出是哪一次
+    ///
+    /// - Throws: 建立資料或使用共用資料庫失敗時丟出錯誤
+    @Test
+    func align_兩次刪除同一個位置_各留一筆紀錄() async throws {
+        try await SharedLedgerTestSupport.withLedger { environment in
+            // Given
+            let laterBackupName = "landing-20270105T080000000Z"
+            let database = BuyLedgerDatabaseTestSupport.makeInMemoryDatabase()
+            let snapshot = try await AlignmentTestSupport.takeSnapshot(of: environment)
+            let alignment = makeAlignment(database, in: environment)
+            try await OrderServiceTestSupport.seed(categories: ["舊類別"], database: database)
+            _ = try await alignment.align(
+                to: snapshot,
+                status: makeStatus(),
+                missingPhotos: [:],
+                backupName: backupName
+            )
+            try await OrderServiceTestSupport.seed(categories: ["另一個類別"], database: database)
+
+            // When
+            let outcome = try await alignment.align(
+                to: snapshot,
+                status: makeStatus(),
+                missingPhotos: [:],
+                backupName: laterBackupName
+            )
+
+            // Then
+            let issues = try await AlignmentTestSupport.recordedIssues(in: environment)
+            #expect(outcome == makeAligned(removed: 1))
+            #expect(issues.map(\.reference) == ["#1", "#1"])
+            #expect(issues.map(\.detail) == [backupName, laterBackupName])
         }
     }
 
@@ -416,11 +549,12 @@ struct ReverseAlignmentTests {
                 try await alignment.align(
                     to: snapshot,
                     status: makeStatus(),
-                    orderIDsMissingPhotos: []
+                    missingPhotos: [:],
+                    backupName: backupName
                 )
             }
             let verificationError = await #expect(throws: PersistenceError.self) {
-                try await alignment.remainingDifferences(from: snapshot, orderIDsMissingPhotos: [])
+                try await alignment.remainingDifferences(from: snapshot, missingPhotos: [:])
             }
 
             // Then
@@ -451,7 +585,8 @@ struct ReverseAlignmentTests {
                 try await makeAlignment(recorder, in: environment).align(
                     to: snapshot,
                     status: makeStatus(),
-                    orderIDsMissingPhotos: []
+                    missingPhotos: [:],
+                    backupName: backupName
                 )
             }
 
@@ -484,7 +619,8 @@ struct ReverseAlignmentTests {
                 try await makeAlignment(spy, in: environment).align(
                     to: snapshot,
                     status: makeStatus(),
-                    orderIDsMissingPhotos: []
+                    missingPhotos: [:],
+                    backupName: backupName
                 )
             }
 
@@ -520,7 +656,8 @@ struct ReverseAlignmentTests {
                 try await makeAlignment(recorder, in: environment).align(
                     to: snapshot,
                     status: makeStatus(),
-                    orderIDsMissingPhotos: []
+                    missingPhotos: [:],
+                    backupName: backupName
                 )
             }
 
@@ -554,13 +691,15 @@ struct ReverseAlignmentTests {
                 try await makeAlignment(interruptedRecorder, in: environment).align(
                     to: snapshot,
                     status: makeStatus(),
-                    orderIDsMissingPhotos: []
+                    missingPhotos: [:],
+                    backupName: backupName
                 )
             }
             let outcome = try await makeAlignment(recorder, in: environment).align(
                 to: snapshot,
                 status: makeStatus(),
-                orderIDsMissingPhotos: []
+                missingPhotos: [:],
+                backupName: backupName
             )
 
             // Then
@@ -602,7 +741,8 @@ struct ReverseAlignmentTests {
             let outcome = try await makeAlignment(recorder, in: environment).align(
                 to: snapshot,
                 status: makeStatus(),
-                orderIDsMissingPhotos: []
+                missingPhotos: [:],
+                backupName: backupName
             )
 
             // Then
@@ -641,7 +781,8 @@ struct ReverseAlignmentTests {
             let outcome = try await makeAlignment(recorder, in: environment).align(
                 to: snapshot,
                 status: makeStatus(),
-                orderIDsMissingPhotos: []
+                missingPhotos: [:],
+                backupName: backupName
             )
 
             // Then
@@ -670,7 +811,7 @@ private extension ReverseAlignmentTests {
     ) -> ReverseAlignment {
         ReverseAlignment(
             inspector: KotlinReference(environment.object.ledgerInspector()),
-            orderLedger: KotlinReference(environment.object.orderLedger()),
+
             journal: KotlinReference(environment.object.landingJournal()),
             database: database
         )
@@ -746,7 +887,7 @@ private extension ReverseAlignmentTests {
             code: "alignmentRemoved",
             entity: entity,
             reference: reference,
-            detail: ""
+            detail: backupName
         )
     }
 

@@ -140,7 +140,7 @@ class MigrationLedgerTest {
                 shadow = ShadowStatistics(1, 2, 3, 4, 5, 6, ComparisonOutcome.QUEUE_LOST),
                 isRebuildPending = true,
                 formula = FormulaCheckStatistics(7, 8, 9),
-                landing = LandingProgress(10, "backup"),
+                landing = LandingProgress(10, "backup", stop = null),
                 lastAlignment = AlignmentSummary(11, 12, 13, 14, 15, "backup"),
             )
             assertEquals(expected, status)

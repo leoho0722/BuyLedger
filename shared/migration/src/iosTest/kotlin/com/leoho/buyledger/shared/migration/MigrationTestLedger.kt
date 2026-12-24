@@ -106,7 +106,7 @@ internal val emptyStatus = MigrationLedgerStatus(
     shadow = ShadowStatistics(null, 0, 0, 0, 0, null, null),
     isRebuildPending = false,
     formula = FormulaCheckStatistics(0, 0, null),
-    landing = LandingProgress(0, null),
+    landing = LandingProgress(0, null, stop = null),
     lastAlignment = null,
 )
 

@@ -43,6 +43,10 @@ extension BLUITestHarness {
             UIView.setAnimationsEnabled($0)
         }
 
+        if configuration.shouldRemoveMigrationFiles {
+            removeMigrationFiles(at: configuration.migrationFileLocations)
+        }
+
         let container: ModelContainer
         let storeLocation: BuyLedgerDatabase.StoreLocation
         let shouldSeed: Bool
@@ -50,7 +54,6 @@ extension BLUITestHarness {
         switch configuration.persistenceMode {
         case .inMemory:
             resetPersistedState()
-            removeMigrationFiles(at: configuration.migrationFileLocations)
             container = PersistenceContainer.makeInMemory(for: .testing)
             storeLocation = .inMemory
             shouldSeed = true
@@ -63,7 +66,6 @@ extension BLUITestHarness {
             if configuration.shouldResetPersistentStore {
                 resetPersistedState()
                 removePersistentStore(at: storeURL)
-                removeMigrationFiles(at: configuration.migrationFileLocations)
             }
 
             do {

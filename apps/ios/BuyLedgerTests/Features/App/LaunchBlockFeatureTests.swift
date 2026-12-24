@@ -78,6 +78,27 @@ struct LaunchBlockFeatureTests {
         }
     }
 
+    /// 驗證再次選擇動作時，清除上一次沒有通過驗證的說明
+    @Test
+    func resolutionTapped_上次沒有通過驗證_清除說明() async {
+        // Given
+        var state = LaunchBlockFeature.State(
+            block: LaunchBlock(reason: .sharedUnavailable(.fileMissing))
+        )
+        state.hasFailedUnlock = true
+        let store = TestStore(initialState: state) {
+            LaunchBlockFeature()
+        }
+
+        // When
+        await store.send(.view(.resolutionTapped(.retry))) {
+            $0.hasFailedUnlock = false
+        }
+
+        // Then
+        await store.receive(\.delegate.resolutionRequested)
+    }
+
     /// 驗證畫面沒有列出的動作不會執行
     @Test
     func resolutionTapped_這個原因沒有的動作_不執行() async {
@@ -102,6 +123,9 @@ extension LaunchBlockFeatureTests {
         /// 以這台裝置上的舊資料繼續
         case continueWithLegacyStore
 
+        /// 分不出哪一份資料是最新的，以這台裝置上的資料繼續
+        case continueWithDeviceData
+
         /// 維持沒有訂單並清空共用資料庫
         case continueEmpty
 
@@ -110,7 +134,7 @@ extension LaunchBlockFeatureTests {
         /// 使用者選擇的動作
         var resolution: LaunchResolution {
             switch self {
-            case .continueWithLegacyStore:
+            case .continueWithLegacyStore, .continueWithDeviceData:
                 .continueWithLegacyStore
 
             case .continueEmpty:
@@ -123,6 +147,9 @@ extension LaunchBlockFeatureTests {
             switch self {
             case .continueWithLegacyStore:
                 .sharedUnavailable(.fileMissing)
+
+            case .continueWithDeviceData:
+                .stateFileUnavailable
 
             case .continueEmpty:
                 .legacyStoreEmpty(canRestore: true)
@@ -137,6 +164,13 @@ extension LaunchBlockFeatureTests {
                     title: "launch.block.button.continueWithLegacyData",
                     button: "launch.block.button.confirmContinue",
                     message: "launch.block.message.confirmLegacyData"
+                )
+
+            case .continueWithDeviceData:
+                makeAlert(
+                    title: "launch.block.button.continueWithDeviceData",
+                    button: "launch.block.button.confirmContinue",
+                    message: "launch.block.message.confirmDeviceData"
                 )
 
             case .continueEmpty:

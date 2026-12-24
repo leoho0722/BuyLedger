@@ -334,11 +334,9 @@ final class LedgerWriteCoordinatorTests: Sendable {
         await writeStarted.wait()
 
         // When
-        let snapshot = Task { [log] in
+        // 立刻執行到第一個等待，讀取已經排在寫入的後面
+        let snapshot = Task.immediate { [log] in
             await coordinator.takeSnapshot { log.events }
-        }
-        for _ in 1...100 {
-            await Task.yield()
         }
         writeMayFinish.send()
         await runningWrite.value
@@ -397,6 +395,28 @@ final class LedgerWriteCoordinatorTests: Sendable {
         #expect(snapshot.baseline == 6)
         #expect(snapshot.suspicion == nil)
         #expect(log.events == ["開始1", "完成1", "重做1", "開始2", "完成2"])
+    }
+
+    /// 驗證反覆恢復再取快照時，每一次快照之後的寫入都留在佇列，恢復之後才重做
+    @Test
+    func takeSnapshot_反覆恢復再取快照_每次之後的寫入都留在佇列() async {
+        // Given
+        let coordinator = LedgerWriteCoordinator(stateStore: stateStore)
+        _ = await coordinator.startIfTrusted()
+        var repeatedCounts: [Int] = []
+
+        // When
+        for index in 1...20 {
+            _ = await coordinator.takeSnapshot {}
+            await write("\(index)", through: coordinator)
+            await coordinator.waitUntilIdle()
+            repeatedCounts.append(log.events.count { $0.hasPrefix("重做") })
+            await coordinator.resume(settlingThrough: nil)
+            await coordinator.waitUntilIdle()
+        }
+
+        // Then
+        #expect(repeatedCounts == Array(0..<20))
     }
 
     /// 驗證讀取失敗時交回錯誤，許可不變
@@ -501,12 +521,10 @@ final class LedgerWriteCoordinatorTests: Sendable {
         await repeatStarted.wait()
 
         // When
-        let stopping = Task { [log] in
+        // 立刻執行到第一個等待，停止已經排在下一筆寫入的前面
+        let stopping = Task.immediate { [log] in
             await coordinator.stop()
             log.append("已停止")
-        }
-        while coordinator.permission != .primaryOnly {
-            await Task.yield()
         }
         await write("2", through: coordinator)
         repeatMayFinish.send()

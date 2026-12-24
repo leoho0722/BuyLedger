@@ -608,6 +608,7 @@ extension ExportedKotlinPackages.com.leoho.buyledger.shared.data {
     public final class LedgerInspector: KotlinRuntime.KotlinBase {
         public var photoStagingDirectory: Swift.String { get }
         public func checkPhotos(snapshot: ExportedKotlinPackages.com.leoho.buyledger.shared.data.LedgerSnapshot, check: ExportedKotlinPackages.com.leoho.buyledger.shared.data.checksum.PhotoCheck) async throws -> any ExportedKotlinPackages.com.leoho.buyledger.shared.data.PhotoCheckResult
+        public func fetchPhotos(orderId: Swift.String, excludedHashes: [Swift.String]) async throws -> any ExportedKotlinPackages.com.leoho.buyledger.shared.data.OrderPhotosReadResult
         public func quickCheck() async throws -> ExportedKotlinPackages.com.leoho.buyledger.shared.data.QuickCheckResult
         public func report(snapshot: ExportedKotlinPackages.com.leoho.buyledger.shared.data.LedgerSnapshot, damagedPhotos: [ExportedKotlinPackages.com.leoho.buyledger.shared.data.RawPhotoReference]) async throws -> ExportedKotlinPackages.com.leoho.buyledger.shared.data.RawDatasetReport
         public func restorePhoto(sha256: Swift.String, stagingPath: Swift.String) async throws -> any ExportedKotlinPackages.com.leoho.buyledger.shared.data.LedgerWriteResult
@@ -1099,12 +1100,20 @@ extension ExportedKotlinPackages.com.leoho.buyledger.shared.migration {
         public func recordAlignment(insertedCount: Swift.Int32, updatedCount: Swift.Int32, removedCount: Swift.Int32, backupName: Swift.String) async throws -> Swift.Bool
         public func recordAttempt(plannedBackupName: Swift.String, switchedAtEpochMillis: Swift.Int64) async throws -> ExportedKotlinPackages.com.leoho.buyledger.shared.migration.LandingAttempt?
         public func recordRemovals(findings: [ExportedKotlinPackages.com.leoho.buyledger.shared.migration.MigrationFinding]) async throws -> Swift.Bool
+        public func recordStop(stop: ExportedKotlinPackages.com.leoho.buyledger.shared.migration.LandingStop) async throws -> Swift.Bool
     }
     public final class LandingProgress: KotlinRuntime.KotlinBase {
         public var attemptCount: Swift.Int32 { get }
         public var backupName: Swift.String? { get }
-        public init(attemptCount: Swift.Int32, backupName: Swift.String?)
-        public func copy(attemptCount: Swift.Int32, backupName: Swift.String?) -> ExportedKotlinPackages.com.leoho.buyledger.shared.migration.LandingProgress
+        public var stop: ExportedKotlinPackages.com.leoho.buyledger.shared.migration.LandingStop? { get }
+        public init(attemptCount: Swift.Int32, backupName: Swift.String?, stop: ExportedKotlinPackages.com.leoho.buyledger.shared.migration.LandingStop?)
+        public func copy(attemptCount: Swift.Int32, backupName: Swift.String?, stop: ExportedKotlinPackages.com.leoho.buyledger.shared.migration.LandingStop?) -> ExportedKotlinPackages.com.leoho.buyledger.shared.migration.LandingProgress
+    }
+    public final class LandingStop: KotlinRuntime.KotlinBase {
+        public var code: Swift.String { get }
+        public var orderIds: [Swift.String] { get }
+        public init(code: Swift.String, orderIds: [Swift.String])
+        public func copy(code: Swift.String, orderIds: [Swift.String]) -> ExportedKotlinPackages.com.leoho.buyledger.shared.migration.LandingStop
     }
     public final class LedgerReset: KotlinRuntime.KotlinBase {
         public func moveAside(targetName: Swift.String) async throws -> ExportedKotlinPackages.com.leoho.buyledger.shared.migration.MoveAsideResult

@@ -93,7 +93,7 @@ extension LaunchPreparation {
                     // 落地自己計次
                     preparer.clearUnfinishedLaunches()
                     onLanding()
-                } else if !isCounted, preparer.hasLedgerDirectory() {
+                } else if !isCounted, !facts.isLedgerSuspended, preparer.hasLedgerDirectory() {
                     preparer.recordUnfinishedLaunch()
                     isCounted = true
                 }
@@ -121,9 +121,7 @@ extension LaunchPreparation {
             break
 
         case .insufficientSpace(let requiredByteCount):
-            return .blocked(
-                await makeBlock(.insufficientSpace(requiredByteCount: requiredByteCount))
-            )
+            return await makeInsufficientSpaceOutcome(requiredByteCount: requiredByteCount)
 
         case .failed:
             return .blocked(await makeFailedBlock(reason))
@@ -163,6 +161,14 @@ extension LaunchPreparation {
         }
         return .blocked(await makeFailedBlock(reason))
     }
+
+    /// 使用者選的動作因為空間不夠而沒有開始；重試會再判斷一次，回到原本的選擇
+    ///
+    /// - Parameter requiredByteCount: 需要的位元組數
+    /// - Returns: 說明需要多少空間的阻擋畫面
+    func makeInsufficientSpaceOutcome(requiredByteCount: Int64) async -> Outcome {
+        .blocked(await makeBlock(.insufficientSpace(requiredByteCount: requiredByteCount)))
+    }
 }
 
 // MARK: - Private Method
@@ -196,6 +202,12 @@ private extension LaunchPreparation {
 
         case .countLegacyOrders:
             facts.legacyOrders = await legacyOrderCount().map { .counted($0) } ?? .unreadable
+
+        case .protectLedger:
+            // 讀不到筆數時也當成沒有訂單，多留一份比清掉唯一的一份好
+            if preparer.hasLedgerDirectory(), await legacyOrderCount() ?? 0 == 0 {
+                preparer.setKeepsLedgerOnRebuild(true)
+            }
 
         case .land:
             if case .readable(let status) = facts.ledgerAccess {

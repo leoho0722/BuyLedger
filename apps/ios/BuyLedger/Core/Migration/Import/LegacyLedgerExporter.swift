@@ -64,7 +64,7 @@ extension LegacyLedgerExporter {
     func run(
         with session: KotlinReference<SharedMigration.LegacyImportSession>
     ) async -> LegacyImportResult {
-        // 匯入會先清空共用資料庫，不可以同時有寫入在重做
+        // 匯入會清空共用資料庫再寫入，不可以同時有寫入在重做
         await coordinator.stop()
         var content = ExportedContent()
         let outcome: LegacyImportOutcome

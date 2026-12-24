@@ -17,11 +17,8 @@ struct ReverseAlignment: Sendable {
 
     // MARK: - Properties
 
-    /// 計算共用資料庫的逐筆雜湊與檢查照片
+    /// 計算共用資料庫的逐筆雜湊、檢查與讀取照片
     let inspector: KotlinReference<SharedData.LedgerInspector>
-
-    /// 讀取共用資料庫的照片
-    let orderLedger: KotlinReference<SharedData.OrderLedger>
 
     /// 刪除之前記下每一筆
     let journal: KotlinReference<SharedMigration.LandingJournal>
@@ -83,14 +80,16 @@ extension ReverseAlignment {
     /// - Parameters:
     ///   - snapshot: 共用資料庫的快照
     ///   - status: 共用資料庫目前的遷移狀態
-    ///   - orderIDsMissingPhotos: 共用資料庫有照片找不到的訂單，它們在 SwiftData 的照片不變
+    ///   - missingPhotos: 每筆訂單找不到的照片雜湊；其餘的照片照常寫入，全部找不到時 SwiftData 的照片不變
+    ///   - backupName: 改動之前的冷備份目錄名，記在每一筆刪除的紀錄
     /// - Returns: 改動的筆數，或不能開始的原因
     /// - Throws: 讀取或轉換失敗時丟出 `.fetchFailed(underlying:)`；
     ///   寫不進紀錄或 SwiftData 時丟出 `.saveFailed(underlying:)`
     func align(
         to snapshot: KotlinReference<SharedData.LedgerSnapshot>,
         status: SharedLedgerStatus,
-        orderIDsMissingPhotos: Set<LedgerDifference.Key>
+        missingPhotos: [LedgerDifference.Key: Set<String>],
+        backupName: String
     ) async throws(PersistenceError) -> Outcome {
         guard status.importCompletedAt != nil else {
             return .refused(.importNotCompleted)
@@ -103,15 +102,16 @@ extension ReverseAlignment {
         let differences = try await findDifferences(
             between: legacy,
             and: snapshot,
-            orderIDsMissingPhotos: orderIDsMissingPhotos
+            missingPhotos: missingPhotos
         )
-        try await writeRecords(for: differences, from: snapshot)
+        try await writeRecords(for: differences, from: snapshot, backupName: backupName)
         let photoOrderIDs = differences
             .filter { needsPhotos($0, from: snapshot) }
             .map(\.key)
         try await writePhotos(
-            ofOrders: Set(photoOrderIDs).subtracting(orderIDsMissingPhotos).sorted(),
-            from: snapshot
+            ofOrders: Set(photoOrderIDs).sorted(),
+            from: snapshot,
+            missingPhotos: missingPhotos
         )
 
         let insertedCount = differences.filter { $0.kind == .onlyInShared }.count
@@ -129,16 +129,19 @@ extension ReverseAlignment {
     ///
     /// - Parameters:
     ///   - snapshot: 共用資料庫的快照
-    ///   - orderIDsMissingPhotos: 共用資料庫有照片找不到的訂單，不比對它們的照片
+    ///   - missingPhotos: 每筆訂單找不到的照片雜湊，只比對其餘的照片
     /// - Returns: 剩下的差異，兩邊相同時是空的
-    /// - Throws: 讀取失敗，或其他訂單的照片遺失或毀損時丟出 `.fetchFailed(underlying:)`
+    /// - Throws: 讀取失敗，或有其他照片遺失或毀損時丟出 `.fetchFailed(underlying:)`
     func remainingDifferences(
         from snapshot: KotlinReference<SharedData.LedgerSnapshot>,
-        orderIDsMissingPhotos: Set<LedgerDifference.Key>
+        missingPhotos: [LedgerDifference.Key: Set<String>]
     ) async throws(PersistenceError) -> [LedgerDifference] {
         do throws(SharedLedgerError) {
             let damagedPhotos = try await sharedReader.damagedPhotos(in: snapshot, check: .content)
-            guard damagedPhotos.allSatisfy({ orderIDsMissingPhotos.contains($0.orderID) }) else {
+            let isExpected = damagedPhotos.allSatisfy { photo in
+                missingPhotos[photo.orderID]?.contains(photo.sha256) == true
+            }
+            guard isExpected else {
                 throw .failed(diagnosticCode: "photoFileDamaged")
             }
         } catch {
@@ -147,7 +150,7 @@ extension ReverseAlignment {
         return try await findDifferences(
             between: legacyReader.readLedger(),
             and: snapshot,
-            orderIDsMissingPhotos: orderIDsMissingPhotos
+            missingPhotos: missingPhotos
         )
     }
 }
@@ -174,19 +177,24 @@ private extension ReverseAlignment {
         .saveFailed(underlying: SharedLedgerError.failed(diagnosticCode: "legacyLedgerChanged"))
     }
 
-    /// 找出兩邊的差異
+    /// 找出兩邊的差異；有照片找不到的訂單，只要其餘的照片都在就不算照片不同
     ///
     /// - Parameters:
     ///   - legacy: SwiftData 的帳本
     ///   - snapshot: 共用資料庫的快照
-    ///   - orderIDsMissingPhotos: 不比對照片的訂單
+    ///   - missingPhotos: 每筆訂單找不到的照片雜湊
     /// - Returns: 兩邊的差異
     /// - Throws: 算不出共用資料庫的雜湊或找不出不同的欄位時丟出 `.fetchFailed(underlying: SharedLedgerError)`
     func findDifferences(
         between legacy: LegacyLedgerSnapshot,
         and snapshot: KotlinReference<SharedData.LedgerSnapshot>,
-        orderIDsMissingPhotos: Set<LedgerDifference.Key>
+        missingPhotos: [LedgerDifference.Key: Set<String>]
     ) async throws(PersistenceError) -> [LedgerDifference] {
+        let legacyHashes = Dictionary(
+            grouping: missingPhotos.isEmpty ? [] : legacy.orders,
+            by: { LedgerDifference.Key($0.id) }
+        )
+            .mapValues { $0.map(\.photoHashes) }
         do throws(SharedLedgerError) {
             let report = try await sharedReader.makeReport(of: snapshot)
             let differences = try LedgerDifference.find(
@@ -195,14 +203,36 @@ private extension ReverseAlignment {
             )
             return differences.compactMap { difference in
                 guard difference.entity == .order,
-                      orderIDsMissingPhotos.contains(difference.key) else {
+                      let missingHashes = missingPhotos[difference.key] else {
                     return difference
                 }
-                return difference.excludingPhotos()
+                let availableHashes = availablePhotoHashes(
+                    ofOrder: difference.key,
+                    in: snapshot,
+                    excluding: missingHashes
+                )
+                let isUpToDate = availableHashes.isEmpty
+                    || legacyHashes[difference.key]?.allSatisfy { $0 == availableHashes } == true
+                return isUpToDate ? difference.excludingPhotos() : difference
             }
         } catch {
             throw .fetchFailed(underlying: error)
         }
+    }
+
+    /// 共用資料庫中一筆訂單還找得到的照片
+    ///
+    /// - Parameters:
+    ///   - orderID: 訂單編號
+    ///   - snapshot: 共用資料庫的快照
+    ///   - missingHashes: 找不到的照片雜湊
+    /// - Returns: 依照片順序的雜湊
+    func availablePhotoHashes(
+        ofOrder orderID: LedgerDifference.Key,
+        in snapshot: KotlinReference<SharedData.LedgerSnapshot>,
+        excluding missingHashes: Set<String>
+    ) -> [String] {
+        snapshot.object.photoHashes(orderId: orderID.text).filter { !missingHashes.contains($0) }
     }
 
     /// 在同一次寫入內更新照片以外的差異；沒有差異時不寫入
@@ -210,11 +240,13 @@ private extension ReverseAlignment {
     /// - Parameters:
     ///   - differences: 兩邊的差異
     ///   - snapshot: 共用資料庫的快照
+    ///   - backupName: 改動之前的冷備份目錄名
     /// - Throws: 有讀不懂的值時丟出 `.fetchFailed(underlying: SharedLedgerError)`；
     ///   寫不進紀錄或 SwiftData 時丟出 `.saveFailed(underlying:)`
     func writeRecords(
         for differences: [LedgerDifference],
-        from snapshot: KotlinReference<SharedData.LedgerSnapshot>
+        from snapshot: KotlinReference<SharedData.LedgerSnapshot>,
+        backupName: String
     ) async throws(PersistenceError) {
         let recordDifferences = differences.compactMap { $0.excludingPhotos() }
         guard !recordDifferences.isEmpty else {
@@ -227,24 +259,29 @@ private extension ReverseAlignment {
             throw .fetchFailed(underlying: error)
         }
 
-        try await recordRemovals(in: recordDifferences)
+        try await recordRemovals(in: recordDifferences, backupName: backupName)
         try await database.write { context throws(PersistenceError) in
             try AlignmentWriter(context: context).apply(plan)
         }
     }
 
-    /// 刪除之前先記下每一筆
+    /// 刪除之前先記下每一筆；相同的問題只會留一筆，帶著備份名稱才分得出是哪一次寫回刪除的
     ///
-    /// - Parameter differences: 照片以外的差異
+    /// - Parameters:
+    ///   - differences: 照片以外的差異
+    ///   - backupName: 改動之前的冷備份目錄名
     /// - Throws: 寫不進去時丟出 `.saveFailed(underlying: SharedLedgerError)`
-    func recordRemovals(in differences: [LedgerDifference]) async throws(PersistenceError) {
+    func recordRemovals(
+        in differences: [LedgerDifference],
+        backupName: String
+    ) async throws(PersistenceError) {
         let findings = differences.filter { $0.kind == .onlyInLegacy }.map { difference in
             KotlinReference(
                 SharedMigration.MigrationFinding(
                     code: MigrationFindingCode.alignmentRemoved.rawValue,
                     entity: difference.entity.rawValue,
                     reference: difference.reference,
-                    detail: ""
+                    detail: backupName
                 )
             )
         }
@@ -292,20 +329,30 @@ private extension ReverseAlignment {
     /// 分批把照片寫進 SwiftData，一次只從共用資料庫讀出一批
     ///
     /// - Parameters:
-    ///   - orderIDs: 要重寫照片的訂單
+    ///   - orderIDs: 要重寫照片的訂單；照片全部找不到的不寫入
     ///   - snapshot: 共用資料庫的快照
+    ///   - missingPhotos: 每筆訂單找不到的照片雜湊
     /// - Throws: 照片讀不出來或內容不符時丟出 `.fetchFailed(underlying: SharedLedgerError)`；
     ///   寫不進 SwiftData 時丟出 `.saveFailed(underlying:)`
     func writePhotos(
         ofOrders orderIDs: [LedgerDifference.Key],
-        from snapshot: KotlinReference<SharedData.LedgerSnapshot>
+        from snapshot: KotlinReference<SharedData.LedgerSnapshot>,
+        missingPhotos: [LedgerDifference.Key: Set<String>]
     ) async throws(PersistenceError) {
-        for start in stride(from: 0, to: orderIDs.count, by: photoBatchSize) {
+        let writableIDs = orderIDs.filter { orderID in
+            guard let missingHashes = missingPhotos[orderID] else {
+                return true
+            }
+            return !availablePhotoHashes(ofOrder: orderID, in: snapshot, excluding: missingHashes)
+                .isEmpty
+        }
+        for start in stride(from: 0, to: writableIDs.count, by: photoBatchSize) {
             var photosByOrderID: [LedgerDifference.Key: [Data]] = [:]
-            for orderID in orderIDs[start...].prefix(photoBatchSize) {
+            for orderID in writableIDs[start...].prefix(photoBatchSize) {
                 photosByOrderID[orderID] = try await readSharedPhotos(
                     ofOrder: orderID,
-                    in: snapshot
+                    in: snapshot,
+                    excluding: missingPhotos[orderID] ?? []
                 )
             }
             try await writePhotos(photosByOrderID)
@@ -348,15 +395,20 @@ private extension ReverseAlignment {
     /// - Parameters:
     ///   - orderID: 訂單編號
     ///   - snapshot: 共用資料庫的快照
+    ///   - missingHashes: 找不到而略過的照片雜湊
     /// - Returns: 依照片順序的內容
     /// - Throws: 照片讀不出來，或和快照不同時丟出 `.fetchFailed(underlying: SharedLedgerError)`
     func readSharedPhotos(
         ofOrder orderID: LedgerDifference.Key,
-        in snapshot: KotlinReference<SharedData.LedgerSnapshot>
+        in snapshot: KotlinReference<SharedData.LedgerSnapshot>,
+        excluding missingHashes: Set<String>
     ) async throws(PersistenceError) -> [Data] {
         do throws(SharedLedgerError) {
             let result = try await SharedLedgerError.mapCall {
-                try await orderLedger.object.fetchOrderPhotos(orderId: orderID.text)
+                try await inspector.object.fetchPhotos(
+                    orderId: orderID.text,
+                    excludedHashes: Array(missingHashes)
+                )
             }
             switch result.sealedType() {
             case .loaded(let result):
@@ -367,7 +419,11 @@ private extension ReverseAlignment {
                         throw .failed(diagnosticCode: "photoFileUnreadable")
                     }
                 }
-                let expectedHashes = snapshot.object.photoHashes(orderId: orderID.text)
+                let expectedHashes = availablePhotoHashes(
+                    ofOrder: orderID,
+                    in: snapshot,
+                    excluding: missingHashes
+                )
                 guard photos.map(\.sha256) == expectedHashes else {
                     throw .failed(diagnosticCode: "photoFileDamaged")
                 }

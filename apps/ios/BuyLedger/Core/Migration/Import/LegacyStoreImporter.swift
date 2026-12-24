@@ -132,7 +132,7 @@ private extension LegacyStoreImporter {
             return .backupFailed
 #endif
         }
-        guard storeFile.hasSufficientSpaceForImport else {
+        guard storeFile.hasSpace(for: storeFile.requiredByteCountForImport) else {
             return .insufficientSpace
         }
 

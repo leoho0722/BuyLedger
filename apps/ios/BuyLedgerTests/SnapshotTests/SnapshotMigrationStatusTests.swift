@@ -233,6 +233,11 @@ extension SnapshotMigrationStatusTests {
                                     reference: "A0001",
                                     detail: "chargedAmount, photos"
                                 ),
+                                MigrationIssue(
+                                    .shadowResultMismatch,
+                                    detail: "mergeOrders source=succeeded shared=saveFailed "
+                                        + "fields=profit,notes"
+                                ),
                                 MigrationIssue(.shadowResultUnknown, detail: "saveOrder"),
                             ]
                         )

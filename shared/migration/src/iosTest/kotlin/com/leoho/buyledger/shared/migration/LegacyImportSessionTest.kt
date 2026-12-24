@@ -163,6 +163,53 @@ class LegacyImportSessionTest {
         }
     }
 
+    // spectra-scenario: legacy-store-import / The app is terminated during the import
+    @Test
+    fun finish_還沒呼叫就中止_原有的帳本與完成標記都還在() = runTest {
+        val content = TestImport()
+        val source = content.source()
+        withTestLedger {
+            // Given
+            assertEquals(ImportOutcome.COMPLETED, import(content, source))
+            val imported = status()
+
+            for (reason in ImportAbortReason.entries) {
+                // When
+                val session = makeSession()
+                assertNull(session.begin())
+                assertNull(append(session, content))
+                val outcome = session.abort(reason)
+
+                // Then
+                assertEquals(reason.outcome, outcome)
+                val status = status()
+                assertEquals(content.counts, status.recordCounts)
+                assertEquals(imported.importCompletedAtEpochMillis, status.importCompletedAtEpochMillis)
+            }
+        }
+    }
+
+    @Test
+    fun finish_途中成為主要來源_拒絕清空而且原有的帳本還在() = runTest {
+        val content = TestImport()
+        val source = content.source()
+        withTestLedger {
+            // Given
+            assertEquals(ImportOutcome.COMPLETED, import(content, source))
+            val session = makeSession()
+            assertNull(session.begin())
+            assertNull(append(session, content))
+            state.update(mapOf(MigrationMetaKey.PRIMARY_SWITCHED_AT to "2000")).valueOrFail()
+
+            // When
+            val outcome = session.finish(source, appVersion = "")
+
+            // Then
+            assertEquals(ImportOutcome.CLEAR_REFUSED, outcome)
+            assertEquals(content.counts, status().recordCounts)
+        }
+    }
+
     @Test
     fun appendPhoto_已放好的照片毀損_以新的檔案取代() = runTest {
         val content = TestImport()
@@ -252,8 +299,8 @@ class LegacyImportSessionTest {
             ).valueOrFail()
 
             // Then
-            assertNull(makeSession().begin())
-            assertEquals(emptyCounts, status().recordCounts)
+            assertEquals(ImportOutcome.COMPLETED, import(TestImport(), source))
+            assertEquals(content.counts, status().recordCounts)
         }
     }
 

@@ -30,10 +30,7 @@ public class OrderLedger internal constructor(
 
     /** 訂單的照片檔，依顯示的順序；沒有這筆訂單時是空清單，有任何一張照片檔不在時失敗 */
     public suspend fun fetchOrderPhotos(orderId: String): OrderPhotosReadResult =
-        when (val read = repository.fetchOrderPhotos(orderId)) {
-            is PersistenceResult.Success -> OrderPhotosReadResult.Loaded(read.value)
-            is PersistenceResult.Failure -> OrderPhotosReadResult.Failed(read.failure.toLedgerFailure())
-        }
+        repository.fetchOrderPhotos(orderId).toOrderPhotosReadResult()
 
     /** 新增一筆訂單；編號已存在時不寫入 */
     public suspend fun createOrder(order: StagedOrder): OrderCreationResult =
@@ -161,6 +158,11 @@ private fun StagedOrder.toOrderInput(): PersistenceResult<OrderInput> =
     order.toLedgerOrder().mapSuccess(PersistenceFailure::SaveFailed) { ledgerOrder ->
         OrderInput(ledgerOrder, stagedPhotoPaths.map(PhotoInput::Staged))
     }
+
+internal fun PersistenceResult<List<PhotoFile>>.toOrderPhotosReadResult(): OrderPhotosReadResult = when (this) {
+    is PersistenceResult.Success -> OrderPhotosReadResult.Loaded(value)
+    is PersistenceResult.Failure -> OrderPhotosReadResult.Failed(failure.toLedgerFailure())
+}
 
 private fun PersistenceResult<OrderCreationOutcome>.toOrderCreationResult(): OrderCreationResult = when (this) {
     is PersistenceResult.Success -> when (val outcome = value) {

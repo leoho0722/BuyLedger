@@ -119,6 +119,19 @@ extension BLUITestConfiguration {
         Self(arguments: ProcessInfo.processInfo.arguments)
     }
 
+    /// 啟動前是否清除上一次啟動留下的遷移檔案
+    ///
+    /// - Note: 不匯入的啟動留著已經匯入的共用資料庫時，仍會雙寫與比對
+    var shouldRemoveMigrationFiles: Bool {
+        switch persistenceMode {
+        case .inMemory:
+            true
+
+        case .persistent:
+            shouldResetPersistentStore || migration == .disabled
+        }
+    }
+
     /// 資料遷移的檔案位置；記憶體資料庫使用暫存目錄，檔案資料庫放在它的旁邊
     var migrationFileLocations: MigrationFileLocations {
         let rootDirectory: URL

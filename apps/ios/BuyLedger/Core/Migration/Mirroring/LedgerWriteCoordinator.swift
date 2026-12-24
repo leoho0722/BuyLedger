@@ -146,6 +146,8 @@ extension LedgerWriteCoordinator {
                 switch await Self.makeResult(of: read) {
                 case .success(let content):
                     let baseline = beginHolding()
+                    // 上一次快照可能還停著；要在排入之前恢復，否則會蓋掉下面剛停下的佇列
+                    secondaryWrites.resume()
                     // 之前的寫入都重做完才輪到它，之後的留在佇列
                     secondaryWrites.append { [self] in
                         secondaryWrites.suspend()
@@ -156,7 +158,6 @@ extension LedgerWriteCoordinator {
                         )
                         continuation.resume(returning: .success(snapshot))
                     }
-                    secondaryWrites.resume()
 
                 case .failure(let error):
                     continuation.resume(returning: .failure(error))

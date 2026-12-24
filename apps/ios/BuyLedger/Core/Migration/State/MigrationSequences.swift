@@ -23,6 +23,9 @@ struct MigrationSequences: Hashable, Sendable {
 
     /// 連續幾次啟動沒有做完共用資料庫的準備
     var unfinishedLaunchCount = 0
+
+    /// 共用資料庫可能是唯一有訂單的一份，重建時要移開它保留，不可以就地清空
+    var keepsLedgerOnRebuild = false
 }
 
 // MARK: - Nested Types
@@ -43,6 +46,9 @@ extension MigrationSequences {
 
         /// 連續沒有做完準備的啟動次數
         case unfinishedLaunchCount
+
+        /// 重建時要保留共用資料庫
+        case keepsLedgerOnRebuild
     }
 }
 
@@ -63,5 +69,9 @@ extension MigrationSequences: Decodable {
             Int.self,
             forKey: .unfinishedLaunchCount
         ) ?? 0
+        keepsLedgerOnRebuild = try container.decodeIfPresent(
+            Bool.self,
+            forKey: .keepsLedgerOnRebuild
+        ) ?? false
     }
 }

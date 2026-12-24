@@ -102,23 +102,6 @@ enum MigrationIssueKind: String, CaseIterable, Sendable {
 
 extension MigrationIssueKind {
 
-    /// 紀錄的補充說明是不是欄位或操作的名稱；其他種類記的是 checksum 或錯誤代碼，不顯示
-    var isDetailShown: Bool {
-        switch self {
-        case .unknownEnumValue, .invalidAmount, .quantityOutOfRange, .missingReference,
-             .mixedUnicodeForm, .invalidValue, .shadowResultMismatch, .shadowResultUnknown,
-             .shadowRecordMismatch, .shadowTotalMismatch, .shadowReadMismatch, .formulaMismatch:
-            true
-
-        case .duplicateOrderID, .duplicateCampaignID, .duplicateCampaignName,
-             .duplicateReferenceName, .caseOnlyNameDifference, .multipleReminderLinks,
-             .checksumMismatch, .checksumUnavailable, .constraintViolation, .writeFailed,
-             .photoFailed, .migrationMetaLost, .migrationStateMissing, .legacyStoreEmpty,
-             .alignmentRemoved, .photoFileRestored, .photoFileMissing:
-            false
-        }
-    }
-
     /// 狀態頁顯示的問題說明
     var title: LocalizedStringResource {
         switch self {
@@ -208,6 +191,34 @@ extension MigrationIssueKind {
 
         case .formulaMismatch:
             "settings.migration.label.formulaMismatch"
+        }
+    }
+}
+
+// MARK: - Internal Method
+
+extension MigrationIssueKind {
+
+    /// 狀態頁顯示的欄位或操作名稱
+    ///
+    /// - Parameter detail: 問題紀錄的補充說明
+    /// - Returns: 只有名稱的文字；補充說明是 checksum、代碼或備份名稱時為空字串
+    func names(in detail: String) -> String {
+        switch self {
+        case .unknownEnumValue, .invalidAmount, .quantityOutOfRange, .missingReference,
+             .mixedUnicodeForm, .invalidValue, .shadowResultUnknown, .shadowRecordMismatch,
+             .shadowTotalMismatch, .formulaMismatch:
+            detail
+
+        case .shadowResultMismatch, .shadowReadMismatch:
+            ReturnedContentDifference.names(in: detail)
+
+        case .duplicateOrderID, .duplicateCampaignID, .duplicateCampaignName,
+             .duplicateReferenceName, .caseOnlyNameDifference, .multipleReminderLinks,
+             .checksumMismatch, .checksumUnavailable, .constraintViolation, .writeFailed,
+             .photoFailed, .migrationMetaLost, .migrationStateMissing, .legacyStoreEmpty,
+             .alignmentRemoved, .photoFileRestored, .photoFileMissing:
+            ""
         }
     }
 }

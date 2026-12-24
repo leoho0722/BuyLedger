@@ -39,8 +39,8 @@ extension LedgerPhotoRestorer {
         /// 補回的照片檔數
         let restoredCount: Int
 
-        /// 仍有照片找不到的訂單編號
-        let orderIDsMissingPhotos: Set<LedgerDifference.Key>
+        /// 每筆訂單仍然找不到的照片雜湊，沒有缺少照片的訂單不在裡面
+        let missingPhotos: [LedgerDifference.Key: Set<String>]
     }
 }
 
@@ -51,7 +51,7 @@ extension LedgerPhotoRestorer {
     /// 檢查快照引用的每一張照片並補回遺失或毀損的；SwiftData 也沒有的照片記下訂單編號與雜湊後繼續
     ///
     /// - Parameter snapshot: 共用資料庫的快照
-    /// - Returns: 補回的張數，以及仍有照片找不到的訂單
+    /// - Returns: 補回的張數，以及仍然找不到的照片
     /// - Throws: 沒有檢查完或讀取 SwiftData 失敗時丟出 `.fetchFailed(underlying:)`；
     ///   補不回去或寫不進紀錄時丟出 `.saveFailed(underlying: SharedLedgerError)`
     func restorePhotos(
@@ -65,7 +65,7 @@ extension LedgerPhotoRestorer {
             throw .fetchFailed(underlying: error)
         }
         guard !damagedPhotos.isEmpty else {
-            return Outcome(restoredCount: 0, orderIDsMissingPhotos: [])
+            return Outcome(restoredCount: 0, missingPhotos: [:])
         }
 
         // 多筆訂單可以引用同一個照片檔，每個雜湊只需要補一次
@@ -93,7 +93,8 @@ extension LedgerPhotoRestorer {
         try await record(missingPhotos, code: .photoFileMissing)
         return Outcome(
             restoredCount: restoredCount,
-            orderIDsMissingPhotos: Set(missingPhotos.map(\.orderID))
+            missingPhotos: Dictionary(grouping: missingPhotos, by: \.orderID)
+                .mapValues { Set($0.map(\.sha256)) }
         )
     }
 }

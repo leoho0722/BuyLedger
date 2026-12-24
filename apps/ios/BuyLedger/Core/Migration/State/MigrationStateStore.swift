@@ -221,7 +221,7 @@ extension MigrationStateStore {
 
     /// 記錄改用共用資料庫為主
     ///
-    /// - Parameter time: 切換的時間
+    /// - Parameter time: 切換的時間，要晚於上次寫回 SwiftData 的時間，否則看不出還有資料要寫回
     /// - Throws: 沒有可改寫的狀態檔或寫檔失敗時丟出 `MigrationStateError`
     func recordSwitch(at time: EpochMilliseconds) throws(MigrationStateError) {
         try updateState { state in
@@ -367,6 +367,14 @@ extension MigrationStateStore {
     /// - Throws: 狀態檔由較新版本寫入時丟 `.newerSchema`，寫檔失敗時丟 `.writeFailed`
     func clearUnfinishedLaunches() throws(MigrationStateError) {
         try updateSequences { $0.unfinishedLaunchCount = 0 }
+    }
+
+    /// 記下重建共用資料庫時要不要先移開保留
+    ///
+    /// - Parameter isKept: 共用資料庫可能是唯一有訂單的一份時為 `true`
+    /// - Throws: 狀態檔由較新版本寫入時丟 `.newerSchema`，寫檔失敗時丟 `.writeFailed`
+    func recordKeepsLedgerOnRebuild(_ isKept: Bool) throws(MigrationStateError) {
+        try updateSequences { $0.keepsLedgerOnRebuild = isKept }
     }
 }
 
@@ -603,6 +611,7 @@ private extension MigrationStateStore {
                 .unresolvedMismatch: sequences.unresolvedMismatch,
                 .unfinishedLaunchCount: sequences.unfinishedLaunchCount == 0
                     ? nil : sequences.unfinishedLaunchCount,
+                .keepsLedgerOnRebuild: sequences.keepsLedgerOnRebuild ? true : nil,
             ]
             do {
                 let data = try Self.makeFileData(updating: contents.sequenceData, with: fields)

@@ -60,35 +60,53 @@ struct MigrationIssueKindTests {
         #expect(kind != nil)
     }
 
-    /// 驗證補充說明是欄位或操作名稱的問題才顯示它，checksum 與錯誤代碼不顯示
+    /// 驗證補充說明只顯示欄位與操作的名稱，checksum、結果代碼與備份名稱都不顯示
     ///
     /// - Parameters:
     ///   - kind: 問題的種類
-    ///   - isShown: 預期是否顯示補充說明
+    ///   - detail: 共用資料庫實際記錄的補充說明
+    ///   - expected: 預期顯示的文字
     @Test(
         arguments: [
-            (.unknownEnumValue, true),
-            (.shadowResultMismatch, true),
-            (.shadowResultUnknown, true),
-            (.shadowRecordMismatch, true),
-            (.shadowTotalMismatch, true),
-            (.shadowReadMismatch, true),
-            (.formulaMismatch, true),
-            (.checksumMismatch, false),
-            (.writeFailed, false),
-            (.photoFileRestored, false),
-            (.photoFileMissing, false),
-        ] as [(MigrationIssueKind, Bool)]
+            (.unknownEnumValue, "receiptStatus", "receiptStatus"),
+            (
+                .shadowResultMismatch,
+                "mergeOrders source=succeeded shared=saveFailed fields=profit,notes",
+                "mergeOrders · profit, notes"
+            ),
+            (
+                .shadowResultMismatch,
+                "saveOrder source=succeeded shared=databaseUnavailable fields=",
+                "saveOrder"
+            ),
+            (
+                .shadowReadMismatch,
+                "fetchOrders source=succeeded shared=succeeded fields=",
+                "fetchOrders"
+            ),
+            (.shadowReadMismatch, "fetchCatalog", "fetchCatalog"),
+            (.shadowResultUnknown, "saveOrder", "saveOrder"),
+            (.shadowRecordMismatch, "chargedAmount, photos", "chargedAmount, photos"),
+            (.shadowTotalMismatch, "profit", "profit"),
+            (.formulaMismatch, "profit, monthlyRevenue", "profit, monthlyRevenue"),
+            (.checksumMismatch, "039058c6 787c798e", ""),
+            (.writeFailed, "insertAll diskFull", ""),
+            (.legacyStoreEmpty, "source=0 shared=12", ""),
+            (.alignmentRemoved, "landing-20261225T093015123Z", ""),
+            (.photoFileRestored, "039058c6", ""),
+            (.photoFileMissing, "039058c6", ""),
+        ] as [(MigrationIssueKind, String, String)]
     )
-    func isDetailShown_各種問題_只顯示欄位與操作名稱(kind: MigrationIssueKind, isShown: Bool) {
-        // Given
-        let expected = isShown
-
+    func names_各種問題_只有欄位與操作名稱(
+        kind: MigrationIssueKind,
+        detail: String,
+        expected: String
+    ) {
         // When
-        let isDetailShown = kind.isDetailShown
+        let names = kind.names(in: detail)
 
         // Then
-        #expect(isDetailShown == expected)
+        #expect(names == expected)
     }
 
     /// 驗證每一種問題的說明都不相同

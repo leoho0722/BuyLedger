@@ -74,6 +74,9 @@ extension LandingProcedure {
         let startTime = now()
         var counts = ReverseAlignment.Counts()
         let reason = await land(from: status, counting: &counts)
+        if case .landingFailed(let failure, _) = reason {
+            await ledger.recordLandingStop(failure)
+        }
         recordSummary(
             .landed(
                 MigrationLandingSummary(
@@ -138,12 +141,12 @@ private extension LandingProcedure {
             return .landingFailed(.failed, attemptCount: attempt.attemptCount)
         }
 
-        switch await writeBack(from: status, counting: &counts) {
+        switch await writeBack(from: status, backupName: backupName, counting: &counts) {
         case .completed:
-            // 之前中斷的那幾次刪除的也要算進去；裝置時間倒退時，紀錄的時間可能早於備份
+            // 之前中斷的那幾次刪除的也要算進去
             counts.removedCount = max(
                 counts.removedCount,
-                await ledger.countRemovals(sinceBackup: backupName)
+                await ledger.countRemovals(recordedWith: backupName)
             )
             await ledger.recordAlignment(counts, backupName: backupName)
 
@@ -185,21 +188,23 @@ private extension LandingProcedure {
     ///
     /// - Parameters:
     ///   - status: 共用資料庫目前的遷移狀態
+    ///   - backupName: 這次落地的冷備份目錄名
     ///   - counts: 累計改動 SwiftData 的筆數
     /// - Returns: 寫回的結果
     func writeBack(
         from status: SharedLedgerStatus,
+        backupName: String,
         counting counts: inout ReverseAlignment.Counts
     ) async -> WriteBackResult {
         do throws(PersistenceError) {
             let snapshot = try await takeSnapshot()
-            let missingPhotoIDs = try await photoRestorer.restorePhotos(in: snapshot)
-                .orderIDsMissingPhotos
+            let missingPhotos = try await photoRestorer.restorePhotos(in: snapshot).missingPhotos
             for _ in 1...maximumAlignmentCount {
                 switch try await alignment.align(
                     to: snapshot,
                     status: status,
-                    orderIDsMissingPhotos: missingPhotoIDs
+                    missingPhotos: missingPhotos,
+                    backupName: backupName
                 ) {
                 case .aligned(let newCounts):
                     counts.insertedCount += newCounts.insertedCount
@@ -212,12 +217,13 @@ private extension LandingProcedure {
 
                 let differences = try await alignment.remainingDifferences(
                     from: snapshot,
-                    orderIDsMissingPhotos: missingPhotoIDs
+                    missingPhotos: missingPhotos
                 )
                 guard !differences.isEmpty else {
-                    return missingPhotoIDs.isEmpty
+                    let orderIDs = missingPhotos.keys.sorted().map(\.text)
+                    return orderIDs.isEmpty
                         ? .completed
-                        : .failed(.photosMissing(orderIDs: missingPhotoIDs.sorted().map(\.text)))
+                        : .failed(.photosMissing(orderIDs: orderIDs))
                 }
                 AppLogger.persistence.error("寫回之後仍有 \(differences.count) 筆不同")
             }

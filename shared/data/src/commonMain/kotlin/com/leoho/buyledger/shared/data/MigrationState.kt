@@ -50,6 +50,9 @@ public enum class MigrationMetaKey(
     /** 寫回 SwiftData 之前的冷備份目錄名 */
     LANDING_BACKUP_NAME("landingBackupName", isClearedWithLedger = false, isKeptWhenMovedAside = false),
 
+    /** 上一次寫回 SwiftData 停下的原因 (JSON)；開始寫回時移除，留著代表那一次有執行到底 */
+    LANDING_STOP("landingStop", isClearedWithLedger = false, isKeptWhenMovedAside = false),
+
     /** 第一次開始重做寫入的時間 */
     SHADOW_STARTED_AT("shadowStartedAt", isClearedWithLedger = false, isKeptWhenMovedAside = true),
 

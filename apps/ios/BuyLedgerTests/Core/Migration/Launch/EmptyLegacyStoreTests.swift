@@ -223,21 +223,84 @@ struct EmptyLegacyStoreTests {
         try device.remove()
     }
 
-    /// 驗證空間不夠而不能匯入時，共用資料庫的訂單都還在，維持同一個畫面並說明沒有做成
+    // spectra-scenario: shadow-dual-write / The user continues empty
+    /// 驗證空間不夠而不能維持空白時說明需要多少空間，共用資料庫的訂單都還在，重試回到原本的選擇
     ///
+    /// - Parameter hasCompletionMarker: 共用資料庫是否有匯入完成的標記
     /// - Throws: 建立裝置、讀寫任何一個資料庫或刪除目錄失敗時丟出錯誤
-    @Test
-    func perform_維持空白卻不能匯入_保留共用資料庫的訂單() async throws {
+    @Test(arguments: [true, false])
+    func perform_維持空白而空間不夠_說明需要的空間並保留訂單(
+        hasCompletionMarker: Bool
+    ) async throws {
         // Given
         let device = try await makeDeviceWithoutLegacyRecords()
+        if !hasCompletionMarker {
+            try device.setSharedMeta("importCompletedAt", to: nil)
+        }
         let launch = await device.launch(device.makeAssembly(availableCapacity: 1_000))
 
         // When
-        _ = await launch.perform(makeRequest(.continueEmpty))
+        _ = await launch.perform(
+            makeRequest(.continueEmpty, canRestore: hasCompletionMarker)
+        )
 
         // Then
-        #expect(launch.status.gate == .blocked(failedBlock))
+        guard case .blocked(let block) = launch.status.gate,
+              case .insufficientSpace(let requiredByteCount) = block.reason else {
+            Issue.record("阻擋原因不是空間不足：\(String(describing: launch.blockReason))")
+            return
+        }
+        #expect(requiredByteCount > 1_000)
+        #expect(block.legacyOrderCount == 0)
+        #expect(block.sharedOrderCount == 12)
+        #expect(!block.hasFailedResolution)
+        _ = await launch.perform(.resolveBlock(.retry, reason: block.reason))
+        #expect(launch.blockReason == .legacyStoreEmpty(canRestore: hasCompletionMarker))
         #expect(try await launch.sharedStatus().orderCount == 12)
+        try await launch.terminate()
+        try device.remove()
+    }
+
+    // spectra-scenario: shadow-dual-write / Opening the shared database keeps terminating the app
+    /// 驗證開啟共用資料庫時連續終止，而 SwiftData 只有之後新增的訂單時，重新檢查會移開保留而不清空
+    ///
+    /// - Throws: 建立裝置、讀寫任何一個資料庫或刪除目錄失敗時丟出錯誤
+    @Test
+    func perform_連續終止後新增訂單再重新檢查_原本的訂單留在移開的目錄() async throws {
+        // Given
+        let device = try await makeDeviceWithoutLegacyRecords()
+        let stateStore = MigrationStateStore(
+            directory: device.locations.rootDirectory,
+            writerBuild: "2.7.0 (1)"
+        )
+        for _ in 1...3 {
+            try stateStore.recordUnfinishedLaunch()
+        }
+        let suspendedLaunch = await device.launch(device.makeAssembly())
+        try device.insert([MigrationTestDevice.makeOrderRecord(id: "B0001")])
+
+        // When
+        let recheckedMode = await suspendedLaunch.perform(.recheck)
+        let orderCountAfterRecheck = try await suspendedLaunch.sharedStatus().orderCount
+        try await suspendedLaunch.terminate()
+        let launch = await device.launch(
+            device.makeAssembly(at: MigrationTestDevice.landingTime)
+        )
+        let mode = await launch.perform(.importLegacyStore)
+
+        // Then
+        #expect(suspendedLaunch.gates == [.checking, .ready])
+        #expect(recheckedMode == .needsAttention(.moveAsideUnfinished))
+        #expect(orderCountAfterRecheck == 12)
+        #expect(mode == .imported)
+        #expect(try await launch.sharedStatus().orderCount == 1)
+        let retiredName = try #require(try device.movedAsideDirectoryNames().first)
+        let retiredOrderIDs = try SQLiteTestDatabase.firstColumnValues(
+            of: "SELECT id FROM LedgerOrder ORDER BY id",
+            at: device.locations.rootDirectory.appending(path: "\(retiredName)/BuyLedger-shared.db")
+        )
+        #expect(retiredOrderIDs == orderIDs)
+        #expect(launch.operations.stateStore.sequences?.keepsLedgerOnRebuild == false)
         try await launch.terminate()
         try device.remove()
     }

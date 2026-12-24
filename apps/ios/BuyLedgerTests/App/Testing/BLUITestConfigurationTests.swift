@@ -185,6 +185,45 @@ struct BLUITestConfigurationTests {
         #expect(configuration.shouldKeepViewAnimations)
     }
 
+    /// 驗證只有重新啟動並要求完成匯入時，才沿用上一次啟動留下的遷移檔案
+    ///
+    /// - Parameters:
+    ///   - arguments: App 啟動參數
+    ///   - isRemoved: 預期是否清除
+    @Test(
+        arguments: [
+            (["-BLUITest"], true),
+            (["-BLUITest", "-BLUITestPersistence", "persistent"], true),
+            (
+                [
+                    "-BLUITest", "-BLUITestPersistence", "persistent",
+                    "-BLUITestMigration", "completed", "-BLUITestResetPersistentStore",
+                ],
+                true
+            ),
+            (
+                [
+                    "-BLUITest", "-BLUITestPersistence", "persistent",
+                    "-BLUITestMigration", "completed",
+                ],
+                false
+            ),
+        ] as [([String], Bool)]
+    )
+    func shouldRemoveMigrationFiles_各種啟動_只在要求完成匯入時沿用(
+        arguments: [String],
+        isRemoved: Bool
+    ) {
+        // Given
+        let configuration = BLUITestConfiguration(arguments: arguments)
+
+        // When
+        let shouldRemoveMigrationFiles = configuration.shouldRemoveMigrationFiles
+
+        // Then
+        #expect(shouldRemoveMigrationFiles == isRemoved)
+    }
+
     /// 驗證 ISO8601 參考時間含小數秒時，解析結果保留小數秒
     @Test
     func init_參考時間含小數秒_保留小數秒() {

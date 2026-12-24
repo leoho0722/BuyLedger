@@ -159,6 +159,39 @@ struct MigrationStateStoreSequenceTests {
         #expect(reloaded.sequences == MigrationSequences(writeIntent: 7, secondaryApplied: 7))
     }
 
+    /// 驗證記下重建時要保留共用資料庫之後讀得回來，取消後序號檔不再有這個欄位
+    ///
+    /// - Throws: 暫存目錄建立、寫檔或讀檔失敗時丟出錯誤
+    @Test
+    func recordKeepsLedgerOnRebuild_記下後取消_欄位隨之出現與移除() throws {
+        // Given
+        let directory = try MigrationStateStoreTestSupport.makeDirectory()
+        defer { MigrationStateStoreTestSupport.removeDirectory(directory) }
+        let fileURL = MigrationStateStoreTestSupport.sequenceFileURL(in: directory)
+        let content = #"{"writeIntentSequence": 7, "secondaryAppliedSequence": 7}"#
+        try Data(content.utf8).write(to: fileURL)
+        let store = MigrationStateStoreTestSupport.makeStore(in: directory)
+
+        // When
+        try store.recordKeepsLedgerOnRebuild(true)
+        let keptObject = try MigrationStateStoreTestSupport.readObject(at: fileURL)
+        let keptSequences = MigrationStateStoreTestSupport.makeStore(in: directory).sequences
+        try store.recordKeepsLedgerOnRebuild(false)
+
+        // Then
+        let object = try MigrationStateStoreTestSupport.readObject(at: fileURL)
+        #expect(keptObject["keepsLedgerOnRebuild"] as? Bool == true)
+        #expect(
+            keptSequences
+                == MigrationSequences(
+                    writeIntent: 7,
+                    secondaryApplied: 7,
+                    keepsLedgerOnRebuild: true
+                )
+        )
+        #expect(object["keepsLedgerOnRebuild"] == nil)
+    }
+
     /// 驗證改寫序號檔時保留不認得的欄位
     ///
     /// - Throws: 暫存目錄建立、寫檔或讀檔失敗時丟出錯誤

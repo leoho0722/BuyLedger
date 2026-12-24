@@ -8,6 +8,8 @@
 /// 記住第二個資料庫處理到哪一筆寫入，以及有沒有還沒查清楚的差異
 ///
 /// 只要兩邊的內容可能不同，寫進序號檔的內容就一定看得出來，App 在任何時候終止都能在下次啟動時發現
+///
+/// - Note: 裝回沒有寫入序號的版本時例外，那段期間的寫入要等下一次比對才會發現
 struct MirrorSequenceTracker: Hashable, Sendable {
 
     // MARK: - Properties

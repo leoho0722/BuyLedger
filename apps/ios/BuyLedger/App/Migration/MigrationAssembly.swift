@@ -210,7 +210,6 @@ private extension MigrationAssembly {
                 ),
                 alignment: ReverseAlignment(
                     inspector: sharedReader.inspector,
-                    orderLedger: KotlinReference(environment.orderLedger()),
                     journal: KotlinReference(environment.landingJournal()),
                     database: database
                 ),

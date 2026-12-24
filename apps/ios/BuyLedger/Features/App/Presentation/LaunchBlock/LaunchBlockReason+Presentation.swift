@@ -51,27 +51,28 @@ extension LaunchBlockReason {
         }
     }
 
-    /// SwiftData 訂單筆數的標籤；它是主要來源時不能說成舊資料
+    /// SwiftData 訂單筆數的標籤；它是主要來源、已經更新或分不出新舊時，不能說成舊資料
     var legacyOrdersTitle: LocalizedStringResource {
         switch self {
         case .legacyStoreEmpty:
             "launch.block.label.currentOrders"
 
-        case .newerState, .stateFileUnavailable, .insufficientSpace, .sharedUnavailable,
-             .landingFailed:
+        case .stateFileUnavailable, .landingFailed(.photosMissing, _):
+            "launch.block.label.deviceOrders"
+
+        case .newerState, .insufficientSpace, .sharedUnavailable, .landingFailed:
             "launch.block.label.legacyOrders"
         }
     }
 
-    /// 除了重試以外的處理方式，沒有時為 `nil`
+    /// 除了重試以外的處理方式；說明已經要求安裝較新的版本，或不必換版本時為 `nil`
     var hint: LocalizedStringResource? {
         switch self {
-        case .newerState, .stateFileUnavailable, .insufficientSpace,
-             .sharedUnavailable(.newerSchema), .landingFailed(.photosMissing, _),
+        case .newerState, .stateFileUnavailable, .sharedUnavailable(.newerSchema),
              .legacyStoreEmpty:
             nil
 
-        case .sharedUnavailable, .landingFailed:
+        case .insufficientSpace, .sharedUnavailable, .landingFailed:
             "launch.block.message.newerVersionHint"
         }
     }
@@ -98,7 +99,10 @@ extension LaunchBlockReason {
         case .landingFailed:
             "launch.block.message.confirmPartlyUpdated"
 
-        case .newerState, .stateFileUnavailable, .insufficientSpace, .sharedUnavailable:
+        case .stateFileUnavailable:
+            "launch.block.message.confirmDeviceData"
+
+        case .newerState, .insufficientSpace, .sharedUnavailable:
             "launch.block.message.confirmLegacyData"
 
         case .legacyStoreEmpty:
@@ -161,6 +165,10 @@ extension LaunchBlockReason {
         case (.continueWithLegacyStore, .landingFailed(.photosMissing, _)):
             // 其他資料都已經更新，不能說成舊資料
             "launch.block.button.continueWithoutPhotos"
+
+        case (.continueWithLegacyStore, .stateFileUnavailable):
+            // 分不出哪一份資料是最新的，不能說成舊資料
+            "launch.block.button.continueWithDeviceData"
 
         case (.continueWithLegacyStore, _):
             "launch.block.button.continueWithLegacyData"

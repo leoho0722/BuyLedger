@@ -123,6 +123,7 @@ struct RootLaunchFeatureTests {
         // When
         await store.send(.unlockFinished(isUnlocked: isUnlocked)) {
             $0.requestAwaitingUnlock = nil
+            $0.block?.hasFailedUnlock = !isUnlocked
         }
 
         // Then

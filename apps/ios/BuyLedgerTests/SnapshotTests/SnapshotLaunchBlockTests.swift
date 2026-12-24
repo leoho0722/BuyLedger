@@ -68,6 +68,59 @@ struct SnapshotLaunchBlockTests {
         )
     }
 
+    /// 驗證選擇動作後沒有通過裝置驗證時，多一行說明
+    @Test
+    func launchBlockView_沒有通過裝置驗證_說明需要驗證() {
+        // Given
+        var state = LaunchBlockFeature.State(
+            block: LaunchBlock(
+                reason: Example.damaged.reason,
+                legacyOrderCount: 1_239,
+                sharedOrderCount: 1_240
+            )
+        )
+        state.hasFailedUnlock = true
+
+        // When
+        let view = LaunchBlockView(
+            store: Store(initialState: state) {
+                EmptyReducer()
+            }
+        )
+            .environment(\.locale, AppLanguage.traditionalChinese.locale)
+            .frame(width: 393, height: 852)
+
+        // Then
+        assertSnapshot(
+            of: view,
+            as: .image(traits: UITraitCollection(userInterfaceStyle: .light))
+        )
+    }
+
+    // spectra-scenario: persistence-failure-recovery / Degraded launch shows only the failure screen
+    /// 驗證 SwiftData 開啟失敗時，根畫面只顯示持久層失敗畫面，不顯示主內容
+    @Test
+    func rootView_持久化狀態降級_只顯示失敗畫面() {
+        // Given
+        let state = RootFeatureTestSupport.makeIsolatedRootState {
+            RootFeature.State(persistenceStatus: .degraded(reason: "Unable to open store"))
+        }
+
+        // When
+        let view = RootView(
+            store: Store(initialState: state) {
+                EmptyReducer()
+            }
+        )
+            .frame(width: 393, height: 852)
+
+        // Then
+        assertSnapshot(
+            of: view,
+            as: .image(traits: UITraitCollection(userInterfaceStyle: .light))
+        )
+    }
+
     /// 驗證主內容出現之前，根畫面只顯示關卡對應的空白、準備中或阻擋畫面
     ///
     /// - Parameter example: 要拍攝的關卡
@@ -111,6 +164,24 @@ struct SnapshotLaunchBlockTests {
             of: view,
             as: .image(traits: UITraitCollection(userInterfaceStyle: style)),
             named: name(of: style)
+        )
+    }
+
+    /// 驗證準備畫面在橫向與最大輔助字級下可以捲動，文字不截斷
+    @Test
+    func launchPreparingView_橫向最大字級_文字不截斷() {
+        // Given
+
+        // When
+        let view = LaunchPreparingView()
+            .environment(\.locale, AppLanguage.english.locale)
+            .dynamicTypeSize(.accessibility5)
+            .frame(width: 874, height: 402)
+
+        // Then
+        assertSnapshot(
+            of: view,
+            as: .image(traits: UITraitCollection(userInterfaceStyle: .light))
         )
     }
 }

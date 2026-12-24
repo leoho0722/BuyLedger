@@ -39,6 +39,7 @@ struct LaunchPreparationTests {
             #expect(try unfinishedLaunchCount(on: device) == 3)
             #expect(try Data(contentsOf: device.sharedDatabaseURL) == databaseData)
             #expect(try device.movedAsideDirectoryNames() == [])
+            #expect(launch.operations.stateStore.sequences?.keepsLedgerOnRebuild == false)
             try await launch.terminate()
         }
         try device.remove()

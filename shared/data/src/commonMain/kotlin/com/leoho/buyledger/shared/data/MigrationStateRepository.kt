@@ -96,6 +96,7 @@ public class MigrationStateEditor internal constructor(private val database: Led
 
     /** 依序記錄問題；時間以外都相同的問題已經記錄過時略過，重試才不會每次多一份 */
     public fun addIssues(issues: List<MigrationIssue>) {
+        if (issues.isEmpty()) return
         val recordedIssues = database.selectIssueList().mapTo(mutableSetOf()) { it.withoutTime() }
         for (issue in issues) {
             if (!recordedIssues.add(issue.withoutTime())) continue

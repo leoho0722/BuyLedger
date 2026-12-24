@@ -2897,6 +2897,22 @@
         }
       }
     },
+    "launch.block.button.continueWithDeviceData" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Continue with the Data on This Device"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "以這台裝置上的資料繼續"
+          }
+        }
+      }
+    },
     "launch.block.button.continueWithLegacyData" : {
       "localizations" : {
         "en" : {
@@ -2973,6 +2989,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "目前資料的訂單"
+          }
+        }
+      }
+    },
+    "launch.block.label.deviceOrders" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Orders on this device"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "這台裝置上的訂單"
           }
         }
       }
@@ -3085,6 +3117,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "資料更新沒有完成"
+          }
+        }
+      }
+    },
+    "launch.block.message.confirmDeviceData" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "If the shared database has newer changes, they won't appear. The app backs up the data on this device first, and keeps the shared database files."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "如果共用資料庫有較新的變更，那些變更不會出現。App 會先備份這台裝置上的資料，也會保留共用資料庫的檔案。"
           }
         }
       }
@@ -3254,13 +3302,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "That didn't finish, and your data wasn't changed. Try again."
+            "value" : "That didn't finish, and your data wasn't changed. Make sure there is enough storage space, then try again."
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "剛才的操作沒有完成，資料沒有變更。請再試一次。"
+            "value" : "剛才的操作沒有完成，資料沒有變更。請確認儲存空間足夠，再試一次。"
           }
         }
       }
@@ -3398,13 +3446,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The data on this device wasn't fully updated. Your latest data is still in the shared database."
+            "value" : "The data on this device wasn't fully updated. Your latest data is still in the shared database. Make sure there is enough storage space, then retry."
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "這台裝置上的資料沒有更新完成。最新的資料仍保留在共用資料庫。"
+            "value" : "這台裝置上的資料沒有更新完成。最新的資料仍保留在共用資料庫。請確認儲存空間足夠，再重試。"
           }
         }
       }
@@ -9767,13 +9815,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Data migration copies your current data to the new shared database. Your current data isn't changed."
+            "value" : "Data migration copies your current data to the new shared database without changing it. Your current data is updated only when you return from a newer version or restore from the shared database, and it's backed up first."
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "資料遷移會把現有資料複製到新的共用資料庫，不會更改現有資料。"
+            "value" : "資料遷移會把現有資料複製到新的共用資料庫，不會更改現有資料。只有從較新版本換回來，或用共用資料庫還原時，才會更新現有資料，而且會先備份。"
           }
         }
       }

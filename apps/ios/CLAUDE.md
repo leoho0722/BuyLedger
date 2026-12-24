@@ -7,7 +7,7 @@
 | 規則檔 | 涵蓋 |
 | --- | --- |
 | `ios-data-layer.md` | 容器與注入、訂單寫入、跨檔不變式、SwiftData 遷移 |
-| `ios-data-migration.md` | SwiftData 匯入共用資料庫：引擎、狀態檔、遠端紀錄 |
+| `ios-data-migration.md` | SwiftData 與共用資料庫：匯入、雙寫、比對、寫回、狀態檔、遠端紀錄 |
 | `ios-navigation.md` | 根導覽與啟動、App 鎖定、呈現、焦點與鍵盤 |
 | `ios-design-system.md` | Design System 結構、格式化與字級、色彩、系統元件 |
 | `ios-accessibility-localization.md` | Dynamic Type、無障礙、本地化 |

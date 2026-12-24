@@ -91,6 +91,15 @@ struct LaunchSituation: CustomTestStringConvertible, Sendable {
         LaunchSituation(
             "SwiftData 為主，開啟資料庫時連續終止",
             LaunchFacts(stateAccess: .established(makeState()), isLedgerSuspended: true),
+            .perform(.protectLedger)
+        ),
+        LaunchSituation(
+            "SwiftData 為主，開啟資料庫時連續終止，已經保護共用資料庫",
+            LaunchFacts(
+                stateAccess: .established(makeState()),
+                isLedgerSuspended: true,
+                attemptedSteps: [.protectLedger]
+            ),
             .enter
         ),
         LaunchSituation(
@@ -99,7 +108,7 @@ struct LaunchSituation: CustomTestStringConvertible, Sendable {
                 stateAccess: .established(makeState(movingAsideTo: "backup")),
                 isLedgerSuspended: true
             ),
-            .enter
+            .perform(.protectLedger)
         ),
         LaunchSituation(
             "SwiftData 為主，移開沒有做完",
@@ -289,6 +298,13 @@ struct LaunchSituation: CustomTestStringConvertible, Sendable {
             .block(.landingFailed(.interrupted, attemptCount: 2))
         ),
         LaunchSituation(
+            "落地試過兩次，上一次有照片找不到",
+            makeSharedFacts(
+                makeStatus(attemptCount: 2, landingFailure: .photosMissing(orderIDs: ["A0005"]))
+            ),
+            .block(.landingFailed(.photosMissing(orderIDs: ["A0005"]), attemptCount: 2))
+        ),
+        LaunchSituation(
             "落地中斷過兩次，使用者要求重試",
             makeSharedFacts(makeStatus(attemptCount: 2), isRetrying: true),
             .perform(.land)
@@ -363,13 +379,15 @@ private extension LaunchSituation {
     ///   - landedAt: 落地的時間
     ///   - orderCount: 訂單筆數
     ///   - attemptCount: 落地開始過幾次
+    ///   - landingFailure: 上一次落地停下的原因，沒有記錄時為 `nil`
     /// - Returns: 遷移狀態
     static func makeStatus(
         importCompletedAt: Int64? = 1_000,
         switchedAt: Int64? = nil,
         landedAt: Int64? = nil,
         orderCount: Int = 3,
-        attemptCount: Int = 0
+        attemptCount: Int = 0,
+        landingFailure: LandingFailure? = nil
     ) -> SharedLedgerStatus {
         SharedLedgerStatus(
             importCompletedAt: importCompletedAt.map { EpochMilliseconds($0) },
@@ -379,7 +397,7 @@ private extension LaunchSituation {
             landedAt: landedAt.map { EpochMilliseconds($0) },
             recordCounts: [.order: orderCount],
             issues: [],
-            landing: .init(attemptCount: attemptCount)
+            landing: .init(attemptCount: attemptCount, failure: landingFailure)
         )
     }
 

@@ -272,11 +272,21 @@ struct SharedLedgerBridgeTests {
             let intact = try await inspector.object.checkPhotos(snapshot: snapshot, check: .CONTENT)
             let report = try await inspector.object.report(snapshot: snapshot, damagedPhotos: [])
             let quickCheck = try await inspector.object.quickCheck()
+            let allPhotos = try await inspector.object.fetchPhotos(
+                orderId: "A1",
+                excludedHashes: []
+            )
+            let otherPhotos = try await inspector.object.fetchPhotos(
+                orderId: "A1",
+                excludedHashes: [storedPhoto.sha256]
+            )
 
             // Then
             guard case .checked(let damagedCheck) = damaged.sealedType(),
                   case .completed = restored.sealedType(),
-                  case .checked(let intactCheck) = intact.sealedType() else {
+                  case .checked(let intactCheck) = intact.sealedType(),
+                  case .loaded(let loadedPhotos) = allPhotos.sealedType(),
+                  case .loaded(let loadedOtherPhotos) = otherPhotos.sealedType() else {
                 Issue.record("有一個操作的結果不是預期的種類")
                 return
             }
@@ -289,6 +299,8 @@ struct SharedLedgerBridgeTests {
             #expect(report.checksum != nil)
             #expect(report.records.map(\.key) == ["A1"])
             #expect(quickCheck == .PASSED)
+            #expect(loadedPhotos.value.photos.map(\.sha256) == [storedPhoto.sha256])
+            #expect(loadedOtherPhotos.value.photos.isEmpty)
         }
     }
 
@@ -326,6 +338,9 @@ struct SharedLedgerBridgeTests {
                 plannedBackupName: "landing-1",
                 switchedAtEpochMillis: 2_000
             )
+            let isStopRecorded = try await landing.object.recordStop(
+                stop: SharedMigration.LandingStop(code: "photosMissing", orderIds: ["A1", "A2"])
+            )
             let runningStatus = try #require(
                 try await environment.object.migrationLedger().status()
             )
@@ -343,11 +358,15 @@ struct SharedLedgerBridgeTests {
             #expect(runningStatus.shadow.lastCheckOutcome == .MISMATCHED)
             #expect(runningStatus.isRebuildPending)
             #expect(runningStatus.formula.checkCount == 1)
+            #expect(isStopRecorded)
             #expect(runningStatus.landing.attemptCount == 1)
+            #expect(runningStatus.landing.stop?.code == "photosMissing")
+            #expect(runningStatus.landing.stop?.orderIds == ["A1", "A2"])
             #expect(runningStatus.lastAlignment?.removedCount == 3)
             #expect(runningStatus.issues.map(\.code) == ["shadowMismatch"])
             #expect(isFinished)
             #expect(finishedStatus.landing.attemptCount == 0)
+            #expect(finishedStatus.landing.stop == nil)
             #expect(finishedStatus.landedAtEpochMillis == 3_000)
         }
     }

@@ -61,6 +61,7 @@ public class MigrationLedger internal constructor(
                 landing = LandingProgress(
                     attemptCount = values.counter(MigrationMetaKey.LANDING_ATTEMPT_COUNT),
                     backupName = values[MigrationMetaKey.LANDING_BACKUP_NAME],
+                    stop = values[MigrationMetaKey.LANDING_STOP]?.let(::landingStop),
                 ),
                 lastAlignment = values.lastAlignment(),
             )
@@ -189,10 +190,12 @@ public data class FormulaCheckStatistics(
  *
  * @property attemptCount 已經試過的次數
  * @property backupName 冷備份的目錄名
+ * @property stop 上一次停下的原因；執行到一半就終止、沒有試過或讀不懂時為 `null`
  */
 public data class LandingProgress(
     val attemptCount: Int,
     val backupName: String?,
+    val stop: LandingStop?,
 )
 
 /**

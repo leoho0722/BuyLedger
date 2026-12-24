@@ -16,6 +16,9 @@ struct LaunchBlockView: View {
     /// App 根層依語言偏好注入的 `locale`
     @Environment(\.locale) private var locale
 
+    /// 目前的字級，輔助字級時筆數的標籤與數字改為上下排列
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
     /// 隨 Dynamic Type 文字大小縮放的圖示大小
     @ScaledMetric private var iconSize: CGFloat = 44
 
@@ -64,8 +67,12 @@ private extension LaunchBlockView {
                 orderCounts
             }
 
-            if store.block.hasFailedResolution {
-                failedResolutionMessage
+            if let failureMessage {
+                Text(failureMessage)
+                    .blTextStyle(.footnote)
+                    .foregroundStyle(BLTone.destructive.onSurface)
+                    .multilineTextAlignment(.center)
+                    .accessibilityIdentifier(BLAccessibilityID.LaunchBlock.failedMessage)
             }
 
             resolutionButtons
@@ -98,24 +105,11 @@ private extension LaunchBlockView {
     /// 兩個資料庫的訂單筆數，讀不到的一邊顯示「—」
     var orderCounts: some View {
         VStack(spacing: BLSpacing.small) {
-            LabeledContent(reason.legacyOrdersTitle) {
-                Text(verbatim: formatted(store.block.legacyOrderCount))
-            }
+            orderCountRow(reason.legacyOrdersTitle, count: store.block.legacyOrderCount)
 
-            LabeledContent("launch.block.label.sharedOrders") {
-                Text(verbatim: formatted(store.block.sharedOrderCount))
-            }
+            orderCountRow("launch.block.label.sharedOrders", count: store.block.sharedOrderCount)
         }
         .monospacedDigit()
-    }
-
-    /// 上一次選的動作沒有做完時的說明
-    var failedResolutionMessage: some View {
-        Text("launch.block.message.resolutionFailed")
-            .blTextStyle(.footnote)
-            .foregroundStyle(BLTone.destructive.onSurface)
-            .multilineTextAlignment(.center)
-            .accessibilityIdentifier(BLAccessibilityID.LaunchBlock.failedMessage)
     }
 
     /// 只列出這個原因可以選擇的動作
@@ -129,6 +123,25 @@ private extension LaunchBlockView {
             }
             .controlSize(.large)
         }
+    }
+
+    /// 一個資料庫的訂單筆數，標籤與數字合併朗讀
+    ///
+    /// - Parameters:
+    ///   - title: 資料庫的標籤
+    ///   - count: 訂單筆數，讀不到時為 `nil`
+    /// - Returns: 一般字級左右排列、輔助字級上下排列的一列
+    func orderCountRow(_ title: LocalizedStringResource, count: Int?) -> some View {
+        orderCountLayout {
+            Text(title)
+                .frame(maxWidth: .infinity, alignment: .leading)
+
+            Text(verbatim: formatted(count))
+                .foregroundStyle(.blSecondaryLabel)
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel(Text(title))
+        .accessibilityValue(Text(verbatim: formatted(count)))
     }
 
     /// 一個動作的按鈕，建議的動作以強調樣式呈現
@@ -175,6 +188,21 @@ private extension LaunchBlockView {
     /// 不能顯示主內容的原因
     var reason: LaunchBlockReason {
         store.block.reason
+    }
+
+    /// 上一次選的動作沒有執行或沒有做完的說明，沒有時為 `nil`
+    var failureMessage: LocalizedStringResource? {
+        if store.hasFailedUnlock {
+            return "settings.preference.message.authenticationCompletedPlease"
+        }
+        return store.block.hasFailedResolution ? "launch.block.message.resolutionFailed" : nil
+    }
+
+    /// 訂單筆數一列的排列方式
+    var orderCountLayout: AnyLayout {
+        dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: BLSpacing.extraSmall))
+            : AnyLayout(HStackLayout(spacing: BLSpacing.medium))
     }
 }
 

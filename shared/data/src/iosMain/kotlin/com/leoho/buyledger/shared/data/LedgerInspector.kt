@@ -14,6 +14,7 @@ public class LedgerInspector internal constructor(
 
     private val checksum = DatasetChecksum(handle)
     private val photoStore = PhotoStore(handle)
+    private val orders = OrderRepository(handle)
 
     /** [restorePhoto] 的暫存檔要寫在這個目錄 */
     public val photoStagingDirectory: String
@@ -43,6 +44,14 @@ public class LedgerInspector internal constructor(
                 PhotoCheckResult.Checked(result.value.map { RawPhotoReference(it.orderId, it.sha256) })
             is PersistenceResult.Failure -> PhotoCheckResult.Failed(result.failure.toLedgerFailure())
         }
+
+    /**
+     * 一筆訂單的照片檔，依顯示的順序；[excludedHashes] 以外有任何一張照片檔不在時失敗
+     *
+     * @param excludedHashes 已經知道找不到的照片，其餘的照片仍要讀得出來
+     */
+    public suspend fun fetchPhotos(orderId: String, excludedHashes: List<String>): OrderPhotosReadResult =
+        orders.fetchOrderPhotos(orderId, excludedHashes.toSet()).toOrderPhotosReadResult()
 
     /** 檢查資料庫檔案有沒有毀損 */
     public suspend fun quickCheck(): QuickCheckResult = handle.quickCheck()

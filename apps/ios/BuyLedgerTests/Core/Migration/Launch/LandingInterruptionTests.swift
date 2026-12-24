@@ -118,6 +118,103 @@ struct LandingInterruptionTests {
         try device.remove()
     }
 
+    /// 驗證第二次寫回在刪除訂單之後中斷時，完成的筆數與備份名稱只算第二次的
+    ///
+    /// - Throws: 建立裝置、讀寫任何一個資料庫或刪除目錄失敗時丟出錯誤
+    @Test
+    func perform_第二次寫回刪除訂單之後中斷_筆數不含第一次的() async throws {
+        // Given
+        let device = try MigrationTestDevice(
+            inserting: ["A0001", "A0007", "A0008"].map {
+                MigrationTestDevice.makeOrderRecord(id: $0, photos: [importedPhoto])
+            }
+        )
+        try await device.switchToSharedStore { orders in
+            try await orders.removeOrder("A0007")
+        }
+        let firstLaunch = await device.launch(
+            device.makeAssembly(at: MigrationTestDevice.landingTime)
+        )
+        #expect(firstLaunch.status.gate == .ready)
+        try await firstLaunch.terminate()
+        let secondLandingTime = MigrationTestDevice.landingTime.addingTimeInterval(2 * 86_400)
+        try await device.switchToSharedStore(
+            at: secondLandingTime.addingTimeInterval(-3_600)
+        ) { orders in
+            try await orders.removeOrder("A0008")
+            try await orders.saveOrderPersistingPhotos(
+                .fixture(id: "A0001", photos: [newerPhoto])
+            )
+        }
+        let interruptedLaunch = await device.launch(
+            device.makeAssembly(
+                at: secondLandingTime,
+                database: OrderWriteRecordingDatabase(device.makeDatabase(), failingWrite: 2)
+            )
+        )
+        try await interruptedLaunch.terminate()
+
+        // When
+        let launch = await device.launch(
+            device.makeAssembly(at: secondLandingTime.addingTimeInterval(60))
+        )
+
+        // Then
+        let removals = try await launch.sharedStatus().issues.filter {
+            $0.code == "alignmentRemoved"
+        }
+        #expect(launch.status.gate == .ready)
+        #expect(
+            try device.sharedMeta("alignmentLastResult") == """
+                {"inserted":0,"updated":1,"removed":1,"backupName":"landing-20261227T093015123Z"}
+                """
+        )
+        #expect(
+            removals.map { [$0.reference, $0.detail] } == [
+                ["A0007", "landing-20261225T093015123Z"],
+                ["A0008", "landing-20261227T093015123Z"],
+            ]
+        )
+        try await launch.terminate()
+        try device.remove()
+    }
+
+    // spectra-scenario: shadow-dual-write / A photo file is missing from both stores
+    /// 驗證照片一直找不到時，第三次啟動不再自動寫回，仍然指出訂單並可以略過照片繼續
+    ///
+    /// - Throws: 建立裝置、讀寫任何一個資料庫或刪除目錄失敗時丟出錯誤
+    @Test
+    func perform_照片兩次都找不到_第三次啟動仍指出訂單() async throws {
+        // Given
+        let device = try MigrationTestDevice(inserting: [MigrationTestDevice.makeOrderRecord()])
+        try await device.switchToSharedStore { orders in
+            try await orders.saveOrderPersistingPhotos(.fixture(id: "A0005", photos: [newerPhoto]))
+        }
+        try device.removeSharedPhotoFile(of: newerPhoto)
+        for _ in 1...2 {
+            let launch = await device.launch(
+                device.makeAssembly(at: MigrationTestDevice.landingTime)
+            )
+            try await launch.terminate()
+        }
+
+        // When
+        let launch = await device.launch(
+            device.makeAssembly(at: MigrationTestDevice.landingTime.addingTimeInterval(60))
+        )
+
+        // Then
+        let reason = LaunchBlockReason.landingFailed(
+            .photosMissing(orderIDs: ["A0005"]),
+            attemptCount: 2
+        )
+        #expect(!launch.gates.contains(.preparing))
+        #expect(launch.blockReason == reason)
+        #expect(reason.resolutions == [.retry, .continueWithLegacyStore])
+        try await launch.terminate()
+        try device.remove()
+    }
+
     // spectra-scenario: shadow-dual-write / The landing is interrupted after the state was written
     /// 驗證狀態檔已經改回、共用資料庫還沒記下落地時間就中斷時，下次啟動只補寫時間
     ///

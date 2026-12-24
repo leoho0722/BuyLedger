@@ -72,20 +72,23 @@ extension MigrationBackgroundTime {
 extension MigrationBackgroundTime {
 
     /// 要一段時間，工作都結束或時間用完時歸還；已經要到時不重複要
-    func request() {
+    ///
+    /// - Returns: 等到工作都結束並歸還時間的工作，這次沒有要到時間時為 `nil`
+    @discardableResult
+    func request() -> Task<Void, Never>? {
         guard currentTaskID == nil else {
-            return
+            return nil
         }
 
         let taskID = beginTask { [weak self] in
             self?.finish()
         }
         guard taskID != .invalid else {
-            return
+            return nil
         }
 
         currentTaskID = taskID
-        Task {
+        return Task {
             await waitUntilIdle()
             // 時間用完後又進入背景時，目前的已經是另一段
             if currentTaskID == taskID {

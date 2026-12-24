@@ -12,15 +12,19 @@ struct LaunchPreparingView: View {
 
     // MARK: - Body
 
-    /// 置中的進度與說明，背景鋪滿整個畫面
+    /// 置中的進度與說明，放不下時可以捲動，背景鋪滿整個畫面
     var body: some View {
-        content
-            .padding(BLSpacing.section)
-            .frame(maxWidth: 520)
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .background(.blPlainBackground)
-            .accessibilityElement(children: .contain)
-            .accessibilityIdentifier(BLAccessibilityID.LaunchPreparing.root)
+        ScrollView {
+            content
+                .padding(BLSpacing.section)
+                .frame(maxWidth: 520)
+                .frame(maxWidth: .infinity)
+        }
+        .defaultScrollAnchor(.center, for: .alignment)
+        .scrollBounceBehavior(.basedOnSize)
+        .background(.blPlainBackground)
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier(BLAccessibilityID.LaunchPreparing.root)
     }
 }
 

@@ -134,7 +134,7 @@ After every shared write, the result category and the returned content of the sh
 
 ### Requirement: A mismatch rebuilds the shared database from SwiftData
 
-While SwiftData is the primary store, when a comparison finds different data, including a missing or damaged photo file of the shared database, the app SHALL record the differences, the increased mismatch count or queue loss count, and that a rebuild is pending in one transaction, then clear the ledger tables of the shared database in place through the single reset entry point, and import it again from SwiftData. When that record cannot be written, the app SHALL NOT rebuild. When the data is equal and only a write result or a read result differed, the app SHALL increase the mismatch count and SHALL NOT rebuild. This SHALL also hold for a device whose shared database was primary before a landing. The rebuild SHALL NOT move the shared database directory. Writes that succeed after the rebuild has taken its snapshot SHALL be held and applied in order after the rebuild commits. A comparison that finds no order in SwiftData while the shared database has orders SHALL NOT start a rebuild. After five consecutive imports, rebuilds or comparisons that did not finish, the app SHALL NOT start another one automatically, SHALL write only SwiftData and SHALL show the needs attention state until the user requests a recheck.
+While SwiftData is the primary store, when a comparison finds different data, including a missing or damaged photo file of the shared database, the app SHALL record the differences, the increased mismatch count or queue loss count, and that a rebuild is pending in one transaction, then clear the ledger tables of the shared database in place through the single reset entry point, and import it again from SwiftData. The ledger tables SHALL be cleared only after every record and photo of SwiftData has been read, so a read failure leaves the shared records and the pending rebuild in place. When that record cannot be written, the app SHALL NOT rebuild. When the data is equal and only a write result or a read result differed, the app SHALL increase the mismatch count and SHALL NOT rebuild. This SHALL also hold for a device whose shared database was primary before a landing. The rebuild SHALL NOT move the shared database directory. Writes that succeed after the rebuild has taken its snapshot SHALL be held and applied in order after the rebuild commits. A comparison that finds no order in SwiftData while the shared database has orders SHALL NOT start a rebuild. After five consecutive imports, rebuilds or comparisons that did not finish, the app SHALL NOT start another one automatically, SHALL write only SwiftData and SHALL show the needs attention state until the user requests a recheck.
 
 #### Scenario: Recovering from a mismatch
 
@@ -147,6 +147,12 @@ While SwiftData is the primary store, when a comparison finds different data, in
 - **GIVEN** a device that landed on SwiftData after its shared database had been primary, and a comparison that finds a mismatch
 - **WHEN** the rebuild runs
 - **THEN** the ledger tables are cleared in place, no directory is moved aside, and the shared database is imported from SwiftData
+
+#### Scenario: A rebuild cannot read SwiftData
+
+- **GIVEN** a pending rebuild, a shared database with one order, and a SwiftData store whose photos cannot be read
+- **WHEN** the rebuild runs
+- **THEN** the attempt counts as a failure, and the shared order and the pending rebuild are kept
 
 #### Scenario: Interrupted before the tables are cleared
 

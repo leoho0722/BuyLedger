@@ -190,6 +190,44 @@ struct MigrationRebuildTests {
         try device.remove()
     }
 
+    // spectra-scenario: shadow-dual-write / A rebuild cannot read SwiftData
+    /// 驗證重建時讀不到 SwiftData 的紀錄或照片，共用資料庫原有的訂單與等待重建的標記都保留
+    ///
+    /// - Parameters:
+    ///   - failingFromRead: 從第幾次讀取 SwiftData 開始失敗
+    ///   - readOrderCount: 失敗之前讀出的訂單筆數，還沒讀出時為 `nil`
+    /// - Throws: 建立裝置、使用共用資料庫或刪除目錄失敗時丟出錯誤
+    @Test(arguments: [(3, nil), (4, 1)] as [(Int, Int?)])
+    func perform_重建時讀不到SwiftData_保留共用資料庫的訂單(
+        failingFromRead: Int,
+        readOrderCount: Int?
+    ) async throws {
+        // Given
+        let device = try MigrationTestDevice(
+            inserting: [MigrationTestDevice.makeOrderRecord(photos: [photo])]
+        )
+        try await interruptRebuild(on: device, isLedgerCleared: false)
+        let database = LegacyDatabaseSpy(
+            device.makeDatabase(),
+            failingFromRead: failingFromRead
+        )
+        let launch = await device.launch(device.makeAssembly(database: database))
+
+        // When
+        let mode = await launch.perform(.importLegacyStore)
+
+        // Then
+        let status = try await launch.sharedStatus()
+        #expect(mode == .notImported)
+        #expect(device.summaries.last?.outcome == .exportFailed)
+        #expect(device.summaries.last?.recordCounts[.order] == readOrderCount)
+        #expect(status.recordCounts[.order] == 1)
+        #expect(status.isRebuildPending)
+        #expect(try await launch.sharedChecksum() == device.legacyChecksum())
+        try await launch.terminate()
+        try device.remove()
+    }
+
     /// 驗證共用資料庫少了一個照片檔時算不符，重建後照片檔恢復
     ///
     /// - Throws: 建立裝置、讀寫檔案或刪除目錄失敗時丟出錯誤
@@ -425,11 +463,18 @@ private extension MigrationRebuildTests {
                 LedgerComparisonResult(outcome: .mismatched, issues: [])
             )
         )
-        if isLedgerCleared {
-            let session = launch.operations.ledger.makeImportSession()
-            #expect(try await session.object.begin() == nil)
-        }
         try await launch.terminate()
+        if isLedgerCleared {
+            // 清空之後、寫入新的資料之前中斷，留下的是空的帳本，而且沒有完成與等待重建的標記
+            try device.executeOnSharedDatabase("DELETE FROM LedgerOrder")
+            try device.executeOnSharedDatabase(
+                """
+                DELETE FROM MigrationMeta
+                WHERE key IN ('importCompletedAt', 'importSourceChecksum', 'importAppVersion',
+                              'importEntityCounts', 'shadowRebuildPending')
+                """
+            )
+        }
     }
 
     /// 讀取檔案的編號，檔案重寫後會改變

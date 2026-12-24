@@ -87,6 +87,30 @@ extension LedgerPreparer {
         }
     }
 
+    /// 記下重建共用資料庫時要不要先移開保留，沒有改變時不寫檔
+    ///
+    /// - Parameter isKept: 共用資料庫可能是唯一有訂單的一份時為 `true`；兩邊確認相同，或它已經移開時為 `false`
+    func setKeepsLedgerOnRebuild(_ isKept: Bool) {
+        guard stateStore.sequences?.keepsLedgerOnRebuild ?? false != isKept else {
+            return
+        }
+        updateState { store throws(MigrationStateError) in
+            try store.recordKeepsLedgerOnRebuild(isKept)
+        }
+    }
+
+    /// 重建之前，把可能是唯一有訂單的共用資料庫改為移開保留；開著的資料庫由下次啟動移開
+    ///
+    /// - Returns: 現在不能重建的原因，可以就地清空時為 `nil`
+    func deferRebuildIfLedgerIsKept() async -> MigrationAttentionReason? {
+        guard stateStore.sequences?.keepsLedgerOnRebuild == true,
+              hasLedgerDirectory(),
+              await ledger.status()?.orderCount != 0 else {
+            return nil
+        }
+        return recordMoveAside() == nil ? .stateFileUnavailable : .moveAsideUnfinished
+    }
+
     /// 主內容出現之後取得共用資料庫的狀態；狀態檔不允許，或之前一直在開啟時終止時不開啟
     ///
     /// - Returns: 開啟與讀取的結果，沒有開啟時為 `.notOpened`
@@ -137,6 +161,7 @@ extension LedgerPreparer {
             updateState { store throws(MigrationStateError) in
                 try store.finishMoveAside()
             }
+            setKeepsLedgerOnRebuild(false)
         }
         return await ledger.open()
     }

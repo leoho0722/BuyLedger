@@ -25,7 +25,7 @@ class LandingJournalTest {
             assertEquals(LandingAttempt(1, "backup-1"), first)
             assertEquals(LandingAttempt(2, "backup-1"), second)
             val status = status()
-            assertEquals(LandingProgress(2, "backup-1"), status.landing)
+            assertEquals(LandingProgress(2, "backup-1", stop = null), status.landing)
             assertEquals(2_000L, status.primarySwitchedAtEpochMillis)
         }
     }
@@ -54,6 +54,7 @@ class LandingJournalTest {
             assertNull(makeSession().begin())
             val journal = makeLandingJournal(handle, clock)
             journal.recordAttempt("backup-1", switchedAtEpochMillis = 2_000)
+            journal.recordStop(LandingStop("failed", emptyList()))
 
             // When
             val isFinished = journal.finish(landedAtEpochMillis = 5_000)
@@ -61,7 +62,7 @@ class LandingJournalTest {
             // Then
             assertTrue(isFinished)
             val status = status()
-            assertEquals(LandingProgress(0, null), status.landing)
+            assertEquals(LandingProgress(0, null, stop = null), status.landing)
             assertEquals(2_000L, status.primarySwitchedAtEpochMillis)
             assertEquals(5_000L, status.landedAtEpochMillis)
             assertNull(state.value(MigrationMetaKey.LANDING_ATTEMPT_COUNT).valueOrFail())
@@ -88,6 +89,62 @@ class LandingJournalTest {
             assertEquals(listOf(true, true), results)
             val expected = AlignmentSummary(2, now.toEpochMilliseconds(), 1, 2, 3, backupName)
             assertEquals(expected, status().lastAlignment)
+        }
+    }
+
+    @Test
+    fun recordAlignment_同一份備份記第二次_次數不變而新增與更新累加() = runTest {
+        withTestLedger {
+            // Given
+            assertNull(makeSession().begin())
+            val journal = makeLandingJournal(handle, clock)
+            journal.recordAlignment(5, 3, 2, "backup-1")
+
+            // When
+            val isRecorded = journal.recordAlignment(0, 1, 2, "backup-1")
+
+            // Then
+            assertTrue(isRecorded)
+            val expected = AlignmentSummary(1, now.toEpochMilliseconds(), 5, 4, 2, "backup-1")
+            assertEquals(expected, status().lastAlignment)
+        }
+    }
+
+    @Test
+    fun recordStop_沒有完成而停下_下次開始之前都讀得到原因() = runTest {
+        // 編號裡的引號、反斜線與逗號要能原樣讀回，訂單很多時也要讀得出來
+        val orderIds = listOf("""A"1\""", "A,2", "") + List(3_000) { "BL-DRAFT-$it-0123456789abcdef0123456789abcdef" }
+        withTestLedger {
+            // Given
+            assertNull(makeSession().begin())
+            val journal = makeLandingJournal(handle, clock)
+            journal.recordAttempt("backup-1", switchedAtEpochMillis = 2_000)
+
+            // When
+            val isRecorded = journal.recordStop(LandingStop("photosMissing", orderIds))
+            val stopped = status().landing
+            journal.recordAttempt("backup-2", switchedAtEpochMillis = 2_000)
+
+            // Then
+            assertTrue(isRecorded)
+            assertEquals(LandingProgress(1, "backup-1", LandingStop("photosMissing", orderIds)), stopped)
+            assertEquals(LandingProgress(2, "backup-1", stop = null), status().landing)
+        }
+    }
+
+    @Test
+    fun recordStop_保存的內容讀不懂_當作沒有原因() = runTest {
+        withTestLedger {
+            // Given
+            assertNull(makeSession().begin())
+
+            for (json in listOf("", "photosMissing", """{"code":"failed"}""", """{"code":"a","orderIds":["A1"]""")) {
+                // When
+                state.update(mapOf(MigrationMetaKey.LANDING_STOP to json)).valueOrFail()
+
+                // Then
+                assertNull(status().landing.stop, json)
+            }
         }
     }
 
@@ -122,12 +179,13 @@ class LandingJournalTest {
             val results = listOf(
                 journal.recordRemovals(listOf(MigrationFinding("alignmentRemoval", "order", "A1", ""))),
                 journal.recordAlignment(1, 2, 3, "backup-1"),
+                journal.recordStop(LandingStop("failed", emptyList())),
                 journal.finish(landedAtEpochMillis = 5_000),
             )
 
             // Then
             assertNull(attempt)
-            assertEquals(listOf(false, false, false), results)
+            assertEquals(listOf(false, false, false, false), results)
         }
     }
 }

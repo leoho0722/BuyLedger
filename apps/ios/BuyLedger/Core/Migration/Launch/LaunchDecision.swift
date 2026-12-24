@@ -88,7 +88,9 @@ private extension LaunchDecision {
     /// - Returns: 下一步
     static func nextForLegacyPrimary(_ state: MigrationState, _ facts: LaunchFacts) -> Self {
         guard !facts.isLedgerSuspended else {
-            return .enter
+            return facts.attemptedSteps.contains(.protectLedger)
+                ? .enter
+                : .perform(.protectLedger)
         }
         let canMoveAside = !facts.attemptedSteps.contains(.moveAside)
         guard state.pendingMoveAsideDirectoryName == nil else {
@@ -203,7 +205,9 @@ private extension LaunchDecision {
             )
         }
         guard facts.isRetrying || attemptCount < maximumLandingAttempts else {
-            return .block(.landingFailed(.interrupted, attemptCount: attemptCount))
+            return .block(
+                .landingFailed(status.landing.failure ?? .interrupted, attemptCount: attemptCount)
+            )
         }
         return .perform(.land)
     }

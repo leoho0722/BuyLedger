@@ -9,7 +9,7 @@ import kotlin.time.Clock
  * @property code 問題的代碼
  * @property entity 紀錄的種類，也就是資料集裡的種類名稱；和特定種類無關時是空字串
  * @property reference 訂單、開團與提醒是編號，主檔是 `#<依名稱排序的位置>` (從 1 開始)；和特定紀錄無關時是空字串
- * @property detail 欄位名、失敗原因的代碼，或兩邊的筆數與 checksum
+ * @property detail 欄位名、失敗原因的代碼，或兩邊的筆數與 checksum；寫回時刪除的紀錄是冷備份的目錄名
  */
 public data class MigrationFinding(
     val code: String,
