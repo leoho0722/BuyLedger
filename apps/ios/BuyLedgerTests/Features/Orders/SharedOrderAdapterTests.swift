@@ -343,7 +343,7 @@ struct SharedOrderAdapterTests {
             }
 
             // Then
-            #expect(error?.resultCode == "photoCorruption")
+            #expect(error?.resultCode == "photoFileUnreadable")
         }
     }
 

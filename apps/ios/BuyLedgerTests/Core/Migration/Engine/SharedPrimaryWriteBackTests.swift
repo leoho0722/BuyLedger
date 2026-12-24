@@ -149,11 +149,12 @@ struct SharedPrimaryWriteBackTests {
     }
 
     // spectra-scenario: primary-store-switch / Opening an order whose photo file is damaged
-    /// 驗證讀取時發現照片內容毀損會要求比對，由 SwiftData 補回，再讀一次就得到原本的照片
+    /// 驗證讀取時發現照片檔毀損會要求比對，由 SwiftData 補回，再讀一次就得到原本的照片
     ///
+    /// - Parameter damage: 照片檔毀損的方式
     /// - Throws: 建立裝置、讀寫任何一個資料庫或刪除目錄失敗時丟出錯誤
-    @Test(.timeLimit(.minutes(1)))
-    func makeRuntime_讀到毀損的照片_補回之後讀得到() async throws {
+    @Test(.timeLimit(.minutes(1)), arguments: PhotoDamage.allCases)
+    func makeRuntime_讀到毀損的照片_補回之後讀得到(damage: PhotoDamage) async throws {
         // Given
         let device = try MigrationTestDevice(
             inserting: [MigrationTestDevice.makeOrderRecord(id: "A0001", photos: photos)]
@@ -164,7 +165,7 @@ struct SharedPrimaryWriteBackTests {
         )
         let runtime = assembly.makeRuntime()
         await runtime.service.finishPreparing()
-        try device.damageSharedPhotoFile(of: photos[0])
+        try damage.apply(to: photos[0], on: device)
         let orders = OrderMirror(
             database: device.makeDatabase(),
             mirroring: runtime.mirroring,
@@ -229,5 +230,44 @@ struct SharedPrimaryWriteBackTests {
         #expect(try device.alignmentBackupNames() == [])
         try await assembly.environment.close()
         try device.remove()
+    }
+}
+
+// MARK: - Nested Types
+
+extension SharedPrimaryWriteBackTests {
+
+    /// 共用資料庫的照片檔毀損的方式
+    enum PhotoDamage: CaseIterable, Sendable {
+
+        /// 大小不變，內容不同
+        case contentChanged
+
+        /// 檔案被截短
+        case truncated
+
+        /// 檔案不見
+        case missing
+
+        /// 毀損一張照片的檔案，不改變紀錄
+        ///
+        /// - Parameters:
+        ///   - photo: 照片原本的內容
+        ///   - device: 照片所在的裝置
+        /// - Throws: 寫入或刪除檔案失敗時丟出錯誤
+        func apply(to photo: Data, on device: MigrationTestDevice) throws {
+            switch self {
+            case .contentChanged:
+                try device.damageSharedPhotoFile(of: photo)
+
+            case .truncated:
+                try photo.dropLast().write(
+                    to: device.locations.photosDirectory.appending(path: photo.sha256)
+                )
+
+            case .missing:
+                try device.removeSharedPhotoFile(of: photo)
+            }
+        }
     }
 }

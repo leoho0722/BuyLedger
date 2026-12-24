@@ -517,6 +517,27 @@ struct EmptyLegacyStoreTests {
         try device.remove()
     }
 
+    /// 驗證共用資料庫已經毀損而且沒有訂單時，SwiftData 沒有訂單也可以移開，重新檢查會記下來
+    ///
+    /// - Throws: 建立裝置、讀寫任何一個資料庫或刪除目錄失敗時丟出錯誤
+    @Test
+    func perform_毀損而兩邊都沒有訂單時重新檢查_記下移開() async throws {
+        // Given
+        let device = try MigrationTestDevice(inserting: [CategoryRecord(name: "Snacks")])
+        try await device.launchAfterImport().terminate()
+        try SharedStoreDamage.freePageCountChanged.apply(to: device)
+        let launch = try await launchAfterRepeatedTerminations(of: device)
+
+        // When
+        let mode = await launch.perform(.recheck)
+
+        // Then
+        #expect(mode == .needsAttention(.moveAsideUnfinished))
+        #expect(device.state?.pendingMoveAsideDirectoryName != nil)
+        try await launch.terminate()
+        try device.remove()
+    }
+
     /// 驗證共用資料庫已經毀損而讀不到 SwiftData 的筆數時，重新檢查不移開它
     ///
     /// - Throws: 建立裝置、讀寫任何一個資料庫或刪除目錄失敗時丟出錯誤

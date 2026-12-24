@@ -377,6 +377,15 @@ struct LaunchSituation: CustomTestStringConvertible, Sendable {
             .perform(.moveAside)
         ),
         LaunchSituation(
+            "還沒切換，共用資料庫的內容毀損而且沒有訂單",
+            makeSwitchFacts(
+                .readable(makeStatus(orderCount: 0)),
+                isLedgerIntact: false,
+                legacyOrders: .notCounted
+            ),
+            .perform(.moveAside)
+        ),
+        LaunchSituation(
             "還沒切換，共用資料庫的內容毀損而移不開",
             makeSwitchFacts(
                 .readable(makeStatus()),

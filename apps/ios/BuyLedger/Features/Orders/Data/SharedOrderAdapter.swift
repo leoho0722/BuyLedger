@@ -115,7 +115,8 @@ private extension SharedOrderAdapter {
     ///
     /// - Parameter id: 訂單編號
     /// - Returns: 保持儲存順序的照片；取得位置之後有任何一個檔案讀不出來，或內容和紀錄不同時為 `nil`
-    /// - Throws: 取不到照片檔的位置時丟出 `SharedLedgerError`
+    /// - Throws: 照片檔不在或大小和紀錄不同時丟出 `.photoFileUnreadable`，
+    ///   其他取不到位置的原因丟出對應的 `SharedLedgerError`
     func readPhotos(ofOrder id: LedgerOrder.ID) async throws(SharedLedgerError) -> [Data]? {
         let result = try await SharedLedgerError.mapCall {
             try await ledger.object.fetchOrderPhotos(orderId: id)
@@ -137,6 +138,9 @@ private extension SharedOrderAdapter {
             }
 
         case .failed(let result):
+            guard result.value.failure.kind != .PHOTO_CORRUPTION else {
+                throw .photoFileUnreadable
+            }
             throw SharedLedgerError(result.value.failure)
         }
     }
