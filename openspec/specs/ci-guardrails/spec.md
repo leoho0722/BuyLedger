@@ -17,7 +17,7 @@ The repository SHALL define a continuous integration workflow that runs on pushe
 
 #### Scenario: A pull request changes only documents
 
-- **WHEN** a pull request changes only Markdown files, such as `apps/ios/README.md`, `shared/README.md` or a spec
+- **WHEN** a pull request changes only Markdown files, such as `apps/ios/README.md`, `shared/README.md` or a spec, or only files that no test job covers, such as an archived change with its `.openspec.yaml`
 - **THEN** every test job is skipped, including the iOS unit tests, the shared iOS simulator tests and the shared Android host tests
 
 #### Scenario: Restoring the change turns the workflow green
