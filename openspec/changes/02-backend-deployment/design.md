@@ -5,10 +5,11 @@
 - 帳戶現況 (2026-12-24 以唯讀指令查詢)：`ap-northeast-1` 的 Lambda 並行上限是 10 (AWS 預設是 1,000)；帳戶內已有 GitHub 的 OIDC provider，屬於別的專案的 stack；沒有任何 BuyLedger 的資源。
 - GitHub 現況 (2026-12-24 查詢)：公開 repo，沒有 environment；OIDC 仍使用只含名稱的 subject。
 - 外部事實 (2026-12-24 查官方文件)：
-  - GitHub：公開 repo 在免費方案可以使用 environment secrets、限制部署分支與指定核准者；核准前 job 讀不到 environment secrets；**workflow 引用不存在的 environment 時會自動建立一個沒有保護規則的 environment**；`workflow_dispatch` 只在 workflow 檔已在預設分支時可用；重新執行限 30 天內，使用原本的提交，文件沒有說明是否讀取更新後的 secret。
+  - GitHub：公開 repo 在免費方案可以使用 environment secrets、限制部署分支與指定核准者；核准前 job 讀不到 environment secrets；**workflow 引用不存在的 environment 時會自動建立一個沒有保護規則的 environment**；`workflow_dispatch` 只在 workflow 檔已在預設分支時可用；重新執行限 30 天內，使用原本的提交；environment secrets 在引用它的 job 開始時讀取，所以重新執行會用到更新後的值 (2026-12-25 查 Secrets reference)。
   - Lambda：保留並行數之後，帳戶至少要留 100 給其他函式，所以上限提高前不能設定；保留並行同時是保證與上限；非同步呼叫失敗後預設再試 2 次，可以設成 0。
   - API Gateway：節流是盡力而為的目標值，不保證精確；文件沒有寫明預設節流是各路由分開或合併計算。HTTP API 不支援 AWS WAF、依用戶端限流、API key、資源政策與回應串流 (2026-12-25 查)；支援區域型自訂網域，憑證用同區域的 ACM。
-  - CloudFormation (2026-12-25 查)：路由與 stage 的 `ApiId` 改變時會重建；stack policy 可以拒絕對指定資源的取代 (`Update:Replace`) 與刪除 (`Update:Delete`，從模板移除資源也算)，套用後只能修改、不能移除，對刪除整個 stack 沒有作用。
+  - CloudFormation (2026-12-25 查)：路由與 stage 的 `ApiId` 改變時會重建；更新時沒有傳入的參數沿用上一次的值，改模板的預設值不會生效；只有輸出值不同時，疑難排解文件說可能不算更新，資源的 `Metadata` 不同則一定算。
+  - GitHub (2026-12-25 查)：`run_attempt` 計算整個 run 的次數，不是單一 job 的次數；含數字 ID 的 OIDC subject 仍帶有擁有者與 repo 的名稱，改名或移轉後會變；同一個 concurrency group 預設只保留最後排進來的一個，不看提交的新舊，`queue: max` 則依序保留最多 100 個。
   - Secrets Manager：不要持續以高於每 10 分鐘一次的頻率寫入新值。
 - 東京區單價 (2026-12-24 取自 AWS 公開價目表)：HTTP API 每百萬次 US$1.29、Lambda (arm64) 每百萬次 US$0.20 加每 GB 秒 US$0.0000133334、DynamoDB 每百萬次讀取 US$0.1425、log 每 GB US$0.76、secret 每個每月 US$0.40、警報每個每月 US$0.10、自訂指標每個每月 US$0.30。
 
@@ -37,8 +38,11 @@
 | Anthropic Key | 測試工作區的 Key | 正式工作區的 Key |
 | 接受的 App | iOS App、部署測試用的 App | 只有 iOS App |
 | 匯率更新 | 每 12 小時 | 每小時 |
+| `api` 的保留並行數 | 不保留 | 20 |
+| 終止保護 | 沒有 | 兩個 stack 都開啟 |
+| 部署 | 推送後自動 | 測試環境通過，並由使用者核准 |
 
-- 兩套環境用同一份模板與同一份執行檔，差異只在參數。各自有 API、函式、角色、資料表、secret、log 與警報。
+- 兩套環境用同一份模板與同一份執行檔，差異只在參數與模板內的 `Mappings`。完整的清單與每一項定義的位置寫在 `apps/backend/README.md`。各自有 API、函式、角色、資料表、secret、log 與警報。
 - 理由：App 裝到使用者手機後不能隨時改，後端的每次更新要先在一樣的環境實測。
 - 未採用：只有正式環境 (部署錯誤會直接影響使用者)；每個分支一套環境 (目前只有一位開發者，用不到)。
 - 決策來源：沿用帳戶是使用者決定 (2026-12-24)，兩套環境由主對話代選。
@@ -47,9 +51,13 @@
 
 | 模板 | stack | 內容 | 誰部署 |
 | --- | --- | --- | --- |
-| `apps/backend/infra/bootstrap.yaml` | `buyledger-backend-bootstrap-test`、`buyledger-backend-bootstrap-production` | 一個環境的執行檔 bucket、部署角色、CloudFormation 執行角色、函式角色的權限邊界 | 使用者在本機為每個環境各部署一次 |
-| `apps/backend/infra/service.yaml` | 兩個環境的 stack | HTTP API、兩個函式與角色、DynamoDB、兩個 secret (不含內容)、排程、log、警報與 SNS topic | 部署流程 |
+| `apps/backend/infra/bootstrap.yaml` | `buyledger-backend-bootstrap-test`、`buyledger-backend-bootstrap-production` | 一個環境的 HTTP API、警報的 SNS topic、執行檔 bucket、部署角色、CloudFormation 執行角色、函式角色的權限邊界 | 使用者在本機為每個環境各部署一次 |
+| `apps/backend/infra/service.yaml` | 兩個環境的 stack | API 的路由與節流、兩個函式與角色、DynamoDB、兩個 secret (不含內容)、排程、log、警報 | 部署流程 |
 
+- 分界：部署流程不可以改的，或換掉就回不來的資源放 `bootstrap.yaml` (API 的主機名稱、警報的訂閱、部署身分的權限)，其餘放 `service.yaml`。
+- `bootstrap.yaml` 帶有版本號，部署腳本寫明至少需要第幾版。內容不夠新時，部署在改動任何東西之前失敗，並請使用者重新部署它。用最低版本而不是比對內容的雜湊：回復到較舊的提交時，新的 bootstrap 仍然可用，不應該被擋下。
+  - 這個做法的前提是輸出值、權限與資源只增不減：30 天內的舊部署都還能重新執行。要移除時分兩次改，等 30 天。
+  - 測試另外釘住 `bootstrap.yaml` 內容的摘要 (不含註解)，改了就失敗，提醒重新部署並判斷要不要增加版本。
 - 所有資源名稱以 `buyledger-backend-` 開頭 (secret 是 `buyledger/backend/<環境>/`)，並以 stack 的標籤加上 `Project=BuyLedger` 與 `Environment`，CloudFormation 會套用到支援標籤的資源。
 - `bootstrap.yaml` 每個環境各一個 stack：兩個環境共用 bucket 或執行角色時，測試環境的部署就能替換正式環境要用的執行檔，或修改正式環境的資源。
 - 執行檔以內容的 SHA-256 命名，已存在就不覆寫；同一份原始碼編譯出的 zip 相同，所以只改模板的部署不會更換函式的程式。
@@ -61,37 +69,49 @@
 ### 部署身分以 OIDC 取得，權限分環境
 
 - 部署角色只信任本 repo 對應 environment 的 workflow (`…:environment:backend-test`、`…:environment:backend-production`)，憑證是短期的，GitHub 不存 AWS 的長期金鑰。
-- repo 的 OIDC subject 改用含數字 ID 的格式：GitHub 對改名或移轉後的 repo 會自動換成這種格式，先改好就不會因為改名而無法部署，也避免名稱被別人取用後冒充。本 repo 沒有其他 workflow 使用 OIDC，不受影響。
-- 部署角色能做的事：更新自己環境的 stack、套用 stack policy、上傳執行檔、寫入 (不能讀取) 自己環境的兩個 secret、執行匯率更新、開啟 stack 的終止保護。
+- repo 的 OIDC subject 改用含數字 ID 的格式：GitHub 對改名或移轉後的 repo 會自動換成這種格式，先改好可以避免舊名稱被別人取用後冒充。subject 仍帶有擁有者與 repo 的名稱，所以改名或移轉後要重新部署 `bootstrap.yaml`，在那之前部署會停在取得 AWS 身分的步驟，不會改動任何東西。本 repo 沒有其他 workflow 使用 OIDC，不受影響。
+- 部署角色能做的事：更新自己環境的服務 stack、讀取 bootstrap stack 的輸出值、上傳執行檔、寫入 (不能讀取) 自己環境的兩個 secret、執行匯率更新、查詢警報有幾個收件人、開啟服務 stack 的終止保護。不能修改 bootstrap stack。
 - 函式的角色都套用權限邊界，部署流程不能建立權限更大的角色。
-- 部署角色把更新 stack 的工作交給 CloudFormation 的執行角色。執行角色只能操作名稱屬於自己環境的資源，也沒有讀取 secret 內容的權限。
+- 部署角色把更新 stack 的工作交給 CloudFormation 的執行角色。執行角色只能操作名稱屬於自己環境的資源，也沒有讀取 secret 內容的權限。它建立的警報只能通知自己環境的 topic (條件鍵 `cloudwatch:AlarmActions`)，否則警報可以觸發別的環境或其他專案的動作。
 - OIDC provider 的 ARN 由帳號 ID 推導：同一個帳戶對同一個網址只能有一個，格式固定，不需要另一個參數。
-- 已知限制：HTTP API 的識別碼由 AWS 產生，沒辦法用名稱限制執行角色。帶有另一個環境標籤的 API 會被拒絕，但帳戶內其他專案沒有 `Environment` 標籤的 HTTP API 仍在權限範圍內；模板只會操作自己的 stack，要誤改得先改壞模板並通過審查。
-- 已知限制：部署角色雖然不能直接讀 secret，但它能部署新程式，而程式讀得到。所以正式環境的每次部署都要由使用者核准。
+- HTTP API 的識別碼由 AWS 產生，沒辦法用名稱限制，所以 API 建立在同一份 `bootstrap.yaml`，執行角色的權限直接寫這個 API 的識別碼 (見「API 不可被取代或刪除」)。
+- 測試逐條比對部署角色的權限與腳本實際使用的指令，少了會部署失敗，多了就是不需要的權限。
+- 已知限制：
+  - 部署角色雖然不能直接讀 secret，但它能部署新程式，而程式讀得到。所以正式環境的每次部署都要由使用者核准。
+  - log 的指標篩選器可以寫入任何名稱的自訂指標，AWS 沒有條件可以限制，所以測試環境的部署仍可能影響正式環境警報的計數。影響只有誤報，讀不到也改不了正式環境的內容。
 - 決策來源：主對話代選。
 
 ### 先部署測試環境並實測，使用者核准後才部署正式環境
 
 ```text
 push (改到 apps/backend/ 或這個 workflow)
-  → build：測試、編譯 linux/arm64、記下 SHA-256 (沒有任何 secret 與 AWS 權限)
+  → build：檢查兩個 environment 的保護、測試、編譯 linux/arm64、記下 SHA-256 (沒有任何 secret 與 AWS 權限)
   → deploy-test：環境 backend-test
   → deploy-production：環境 backend-production，等待使用者核准
 ```
 
 - 觸發：`main`、`features/kmp-3.0.0` 與 `features/backend-*` 的 push；PR 不觸發。`deploy-production` 只在前兩個分支執行。workflow 檔合併到 `main` 後另可手動執行。
 - 兩個環境部署同一份執行檔，部署前比對 SHA-256。
-- 每個部署 job 的順序：檢查設定與兩把 Key → 上傳執行檔 → 更新 stack → 套用 stack policy → 寫入兩把 Key → 執行一次匯率更新 → 冒煙測試。任何一步失敗就停止，stack 更新失敗時由 CloudFormation 自動復原；只有匯率供應商暫時不能用時例外 (見「部署後的匯率更新一定查詢供應商」)。重新執行同一次部署時 stack 沒有變更，視為成功並繼續後面的步驟。
-- 不讓正式環境少掉已經上線的改動：每次部署把提交寫進 stack 的輸出值，更新失敗時會和其他內容一起復原。正式部署第一次執行時，正式環境目前的提交必須是這次提交的祖先，否則直接失敗。
-  - 擋下兩種情況：晚核准的舊部署，以及從另一個分支部署而少了對方的改動 (`main` 與 `features/kmp-3.0.0` 都能部署正式環境)。
+- 每個部署 job 的順序：檢查 environment 的保護 → 檢查設定與兩把 Key → 檢查 bootstrap 的版本與警報的收件人 → 檢查正式環境目前的提交 → 上傳執行檔 → 更新 stack → 寫入兩把 Key → 執行一次匯率更新 → 冒煙測試。更新 stack 之前的檢查失敗時，環境完全沒有改變。任何一步失敗就停止，stack 更新失敗時由 CloudFormation 自動復原；只有匯率供應商暫時不能用時例外 (見「部署後的匯率更新一定查詢供應商」)。重新執行同一次部署時 stack 沒有變更，視為成功並繼續後面的步驟。
+- 不讓正式環境少掉已經上線的改動：每次部署把提交寫進 stack 的輸出值，更新失敗時會和其他內容一起復原。同一個值也寫進一個資源的 `Metadata`：只有輸出值不同時 CloudFormation 可能不更新，記下的提交就會停在舊的。正式環境目前的提交必須是這次提交的祖先，否則直接失敗。
+  - 擋下兩種情況：較舊的部署後來才輪到核准 (例如測試環境失敗後重新執行)，以及從另一個分支部署而少了對方的改動 (`main` 與 `features/kmp-3.0.0` 都能部署正式環境)。
+  - 所以 `features/kmp-3.0.0` 與 `main` 之間一律用 merge commit：squash 或 rebase 會產生不同的提交，祖先關係就斷了。
   - 比「分支上有更新的提交就失敗」準確：較新的提交還沒上線或測試沒過時，已核准的這一版仍可以部署。
-  - 第一次部署沒有紀錄，不檢查。重新執行 (`run_attempt` 大於 1) 視為刻意回復，不擋，但在 job 摘要寫明從哪個提交換成哪個提交。
-- 回復不可越過已有 App 依賴的契約：App 用到的路由與欄位都要在回復後的版本裡。回復前先比對兩個提交的 `shared/backend-contract/`，會少掉 App 用到的內容時，改以新的提交修正。寫進操作手冊與 `apps/backend/CLAUDE.md`。
-- 同一個環境一次只跑一個部署，新的部署不會中斷進行中的部署；排隊的只留最新一個，較舊的由 GitHub 取消。等待核准的部署會不會占住順序，GitHub 文件沒有寫：在 4.2 實際確認，操作手冊寫明卡住時先拒絕較舊的那一個。
+  - 第一次部署沒有紀錄，不檢查。
+  - 重新執行「曾經成功部署正式環境」的那一次視為刻意回復，不擋，但在 job 摘要寫明從哪個提交換成哪個提交。不能只看嘗試的次數 (`run_attempt`)：測試環境失敗後重新執行時，正式環境第一次部署就已經是第 2 次，會略過檢查。
+- 回復不可越過已有 App 依賴的契約：App 用到的路由與欄位都要在回復後的版本裡。回復前先比對兩個提交的 `shared/backend-contract/` 與 `bootstrap.yaml`，會少掉 App 用到的內容時，改以新的提交修正。寫進操作手冊與 `apps/backend/CLAUDE.md`。
+- 同一個環境一次只跑一個部署，新的部署不會中斷進行中的部署。排隊的方式兩個環境不同：
+  - 測試環境用 `queue: max`，依序全部執行。預設只保留最後排進來的一個，工作分支的推送會取消 `features/kmp-3.0.0` 合併後正在排隊的測試部署，正式環境就不會出現核准。
+  - 正式環境用預設值，只保留最後排進來的一個：全部保留的話，每個被取代的提交都要從最舊的開始各自核准或拒絕。最後排進來的不一定是最新的提交，較舊的提交由祖先檢查擋下，被取消的那一次可以重新執行。
+  - 等待核准的部署會占住順序：較新的部署要等它被核准、拒絕或取消，30 天後才會自動失敗。GitHub 文件沒有寫明，依據是公開 repo 上相同設定的實際紀錄 (2026-12-25 查)，在 4.2 再確認一次。所以要部署較新的提交或回復時，先拒絕較舊的那一個，寫進操作手冊。
 - stack 更新失敗時，公開的 log 只列出失敗的資源名稱與狀態，原因 (可能帶有 ARN 與主機名稱) 到 AWS 主控台查看。第一次建立就失敗的 stack 不能再更新，要由使用者刪除後重新部署。
 - 所有第三方 action 釘選提交雜湊；`id-token: write` 只給兩個部署 job。
 - 核准只由使用者在 GitHub 操作。主對話與其他 agent 不代為核准，這條寫進 `apps/backend/CLAUDE.md`。
-- 兩個 GitHub environment 必須在 workflow 第一次執行之前建立並設好核准者與分支限制，否則 GitHub 會自動建立沒有保護的 environment。`build` job 另以 GitHub API 檢查 `backend-production` 有核准者，而且限制了部署分支，缺少任何一項就失敗，日後設定被改掉時也擋得住。
+- 兩個 GitHub environment 必須在 workflow 第一次執行之前建立並設好保護，否則 GitHub 會自動建立沒有保護的 environment。流程以 GitHub API 檢查，任何一項不符就失敗，日後設定被改掉時也擋得住：
+  - 兩個環境都只接受列出名稱的分支，不接受標籤。測試環境是 `main`、`features/kmp-3.0.0` 與 `features/backend-*`，正式環境只有前兩個。不接受「受保護的分支」這個選項：repo 沒有受保護的分支時，它等於全部開放。
+  - 正式環境有核准者，而且不允許管理員略過核准。
+  - `build` 檢查兩個環境，部署 job 再各自檢查一次：只重新執行一個 job 時不會經過 `build`。
+- 正式環境的執行檔編譯時不使用快取，因為其他 workflow 也能寫入快取。
 - 未採用：合併後直接部署正式環境 (沒有人把關)；以 tag 觸發 (多一個發版步驟，目前只有一位開發者)。
 - 決策來源：主對話代選，其中以祖先關係檢查與回復的限制依架構審查的建議。
 
@@ -110,12 +130,13 @@ push (改到 apps/backend/ 或這個 workflow)
 
 - 第二列放行的理由：供應商停擺時，App 照樣讀得到舊匯率；擋下部署的話，那段時間連不相關的修正都不能上線。
 - 每次部署在每個環境多用 2 次查詢，和每月約 124 次的正常用量相加仍遠低於免費方案的 1,500 次。
-- 未採用：把錯誤的 Key 擋在寫入之前 (要在部署流程裡直接呼叫供應商，GitHub 的執行環境就多一個用到 Key 的地方)。寫入錯誤的 Key 後部署會失敗並指出原因，改正後重新執行即可，期間 App 讀到的是舊匯率。
+- 未採用：在寫入之前直接向匯率供應商確認 Key (會多用一次有限的查詢額度，而且匯率更新本來就會確認)。寫入錯誤的 Key 後部署會失敗並指出原因，改正後重新執行即可，期間 App 讀到的是舊匯率。
 - 決策來源：主對話代選，「供應商停擺時只警告」依架構審查的建議。
 
 ### Key 由部署流程寫入 Secrets Manager (使用者決定)
 
 - 使用者的構想是部署時由 GitHub secrets 上傳到 Secrets Manager，由它統一管理 (2026-12-24)。以下細節由主對話代選：
+  - Anthropic 的 Key 在寫入前以不計費的模型清單 (`GET /v1/models`) 確認供應商接受它：後端只負責發放，發出錯誤的 Key 時仍回應 200，沒有任何警報，正式環境的冒煙測試也看不出來。供應商回應 401 或 403 就失敗；連不上或其他錯誤只警告，並在摘要寫明還沒有驗證。
   - 存放在 GitHub 的 **environment** secrets，不用 repository secrets：後者任何 workflow 都讀得到，也不受核准限制。
   - 寫入前檢查，規則和後端讀取時相同：空值、可列印 ASCII 以外的字元，或 JSON 的 `{` 與 `"` 就失敗，並指出 secret 名稱。GitHub 對沒設定的 secret 會給空字串，不檢查就會把 Key 清掉。
   - 以權限受限的暫存檔交給 AWS CLI (`file://`)，不放在指令列參數 (同一台機器的其他程式看得到)、模板參數 (會留在 CloudFormation 的紀錄) 或 log，寫完即刪除。
@@ -139,19 +160,23 @@ push (改到 apps/backend/ 或這個 workflow)
 - 期限在上架之前的理由：正式環境的主機名稱會寫進 App。上架前只有 TestFlight 的 build 使用它，換掉之後重新出 build 就好；上架後換掉它，等於讓所有已安裝的 App 失去後端。
 - 一直用預設網址的代價：這個名稱綁定這個帳戶、這個區域與這一個 HTTP API。日後要搬帳戶、換成 REST API，或在前面加上 CloudFront 與 WAF，都得先讓使用者更新 App。
 - 改用自訂網域的費用 (2026-12-25 查 AWS 的價目表)：`.com` 每年 US$16、`.app` 每年 US$20，DNS 託管每月 US$0.50，ACM 的公開憑證免費；已有網域時可以用它的子網域，不必另外買。
-- 在那之前不需要先準備：App 的主機名稱只有一個建置設定 (`03-ios-backend-credentials` 的 `BACKEND_HOST`)，到時候在模板加上網域與憑證、改這個設定即可。
+- 在那之前不需要先準備：App 的主機名稱只有一個建置設定 (`03-ios-backend-credentials` 的 `BACKEND_HOST`)，到時候在模板加上網域與憑證、改這個設定即可。網域與憑證放 `bootstrap.yaml` (換掉就回不來)，對應到 stage 的 mapping 放 `service.yaml`；執行角色只多那個網域的 mapping 權限，bootstrap 的版本加 1。
 - 決策來源：使用者決定 (2026-12-25)；事實與費用由主對話查證。
 
 ### API 不可被取代或刪除
 
-- 不論用哪一種網址，部署都不能換掉 API。三層保護：
-  1. stack policy (`apps/backend/infra/stack-policy.json`) 拒絕取代與刪除 API 和它的 `$default` stage。模板的改動會造成這種結果時，更新失敗並復原。
-  2. API 資源在 stack 刪除或取代時保留 (`DeletionPolicy` 是 `RetainExceptOnCreate`，`UpdateReplacePolicy` 是 `Retain`)。前者只在第一次建立失敗時刪除，否則會留下沒有人管理的 API。
-  3. 正式 stack 開啟終止保護。
-- 只有第 2、3 項不夠：路由的 `ApiId` 一變，CloudFormation 會在新的 API 上重建路由並刪掉舊的，舊的 API 還在，但每個路徑都回 404。
-- 部署在更新 stack 之後才套用 stack policy，所以同一個提交就算同時改了 policy，也受原本的 policy 限制。
-- 官方文件沒有寫明 stack policy 對變更集的執行是否有效，也沒寫刪除被拒絕時更新的結果，所以在測試環境演練：把 API 的 logical ID 改名後部署，更新要失敗並復原，四條路由照常回 401。演練不通過時，改成先建立變更集、讀取內容，API 會被取代或刪除就不執行。
-- 決策來源：主對話代選，依架構審查指出「只保留資源不夠」。
+- 不論用哪一種網址，部署都不能換掉 API。四層保護：
+  1. API 放在只由開發者部署的 `bootstrap.yaml`，部署流程更新的 `service.yaml` 只有它底下的路由、整合與 stage。
+  2. CloudFormation 的執行角色只能操作自己環境那個 API 底下的資源 (`/apis/<API ID>/*`)，沒有權限建立、修改或刪除任何 API。
+  3. API 資源在 stack 刪除或取代時保留 (`DeletionPolicy` 是 `RetainExceptOnCreate`，`UpdateReplacePolicy` 是 `Retain`)。前者只在第一次建立失敗時刪除，否則會留下沒有人管理的 API。
+  4. 正式環境的兩個 stack 都開啟終止保護。
+- 好處是服務的 stack 可以整個刪除再部署，路由回到同一個主機名稱。在測試環境演練這件事。
+- `ApiId` 的來源固定是 bootstrap 的輸出值，不是可以填的設定，所以不會把路由建到別的 API。
+- 未採用：
+  - API 留在 `service.yaml`，以 stack policy 拒絕取代與刪除 (審查前的做法)。執行角色仍要有建立與刪除 API 的權限，而 API 的識別碼由 AWS 產生，只能用標籤限制：帳戶內其他專案的 API 仍在權限範圍內，測試環境的角色能不能碰到正式環境的路由也沒有官方依據。另外，stack 第一次建立失敗或被刪除時，主機名稱就換掉了。
+  - 先建立變更集、讀取內容再決定要不要執行 (檢查由部署流程自己做，改流程就能繞過)。
+- 代價：改 API 本身或 `bootstrap.yaml` 的其他內容時，要由開發者在本機部署。流程以版本號檢查，內容不夠新就在改動任何東西之前失敗。
+- 決策來源：主對話代選，依實作後架構審查的建議。
 
 ### 每個平台的 App ID 各自一個 secret
 
@@ -169,7 +194,7 @@ push (改到 apps/backend/ 或這個 workflow)
 - 排程與 Lambda 的自動重試都設為 0，下一次排程就是重試。
 - 兩個環境共用同一把 ExchangeRate-API Key：正常情況各約每月 62 次，合計約 124 次 (計算值)，免費方案的額度是 1,500 次。上游連續失敗時正式環境每小時重查，第 3 次就有警報，不會等到額度用完。
 - 函式設定 (初始估計，在測試環境量測後調整)：arm64、256 MB、`api` 逾時 12 秒 (下載公鑰與讀取 Key 各最多 5 秒，並小於 App 的 15 秒)、`refresh-rates` 逾時 60 秒 (最壞約 50 秒)。量測冷啟動時比較 256、512 與 1024 MB。
-- 費用 (以 Context 的單價計算)：固定費用每月最多約 US$4.70 (4 個 secret US$1.60、13 個警報 US$1.30、6 個自訂指標 US$1.80)。有人以每秒 10 個請求連續打一個月 (2,592 萬次) 約 US$64，其中 API Gateway US$33、log US$20、Lambda US$7、DynamoDB US$4；單次執行 20 ms 與每次 1 KB log 是估計，以測試環境的實際 log 核對。
+- 費用 (以 Context 的單價計算)：固定費用每月最多約 US$4.80 (4 個 secret US$1.60、14 個警報 US$1.40、6 個自訂指標 US$1.80)。有人以每秒 10 個請求連續打一個月 (2,592 萬次) 約 US$64，其中 API Gateway US$33、log US$20、Lambda US$7、DynamoDB US$4；單次執行 20 ms 與每次 1 KB log 是估計，以測試環境的實際 log 核對。
 - AWS 沒有「到達金額就停」的功能，所以靠節流封住速度、靠警報通知；必要時把函式的保留並行設為 0 立即停用。
 - 節流在驗證 App Check 之前計數，不帶 token 的請求也會用掉額度，所以有人持續亂送請求時，App 可能暫時收到 429。這是使用 HTTP API 與預設網址的已知限制，由請求量警報發現；要改善時在前面加上 CloudFront 與 WAF，那時才需要自訂網域。
 - 未採用：AWS WAF (HTTP API 不支援)、API Gateway 的存取 log (會記下 IP)。
@@ -180,7 +205,7 @@ push (改到 apps/backend/ 或這個 workflow)
 | 警報 | 條件 | 測試環境 |
 | --- | --- | --- |
 | 匯率更新失敗 | 連續 3 次執行失敗 | 有 |
-| 匯率更新停擺 | 3 小時沒有執行 | 沒有 (排程是 12 小時) |
+| 匯率更新停擺 | 連續 3 個排程週期沒有執行 (正式環境 3 小時) | 有 (36 小時) |
 | 後端錯誤 | 5 分鐘內 5 次以上 5xx | 有 |
 | 憑證發放量異常 | 1 小時超過 200 次 | 有 |
 | 請求量異常 | 1 小時超過 20,000 次 | 有 |
@@ -192,7 +217,8 @@ push (改到 apps/backend/ 或這個 workflow)
 - 沿用舊資料的警報：讀不到新的 Key 時後端會繼續發放舊的，App 得到 200；下載不到新的驗證公鑰時 App 得到 401。兩種都不是 5xx，只有 log 看得出來。計算的是 `request` 以外的 ERROR。
 - 警報以 log 的欄位名稱計算，欄位改名時模板不會報錯，警報只是不再觸發。所以測試讀取 `service.yaml` 的篩選條件，以處理函式實際輸出的 log 確認計入的筆數；同一組測試也確認模板的路由、環境變數與排程輸入和程式一致。
 - 門檻的依據：每台裝置每天取一次憑證，200 次約等於 200 台裝置在同一小時內更新；上線初期遠低於這個量。使用者變多時調整參數。
-- 收件地址由使用者在 AWS 主控台訂閱 SNS topic，不寫進 repo。
+- 收件地址由使用者在 AWS 主控台訂閱 SNS topic，不寫進 repo。topic 在 `bootstrap.yaml`，第一次部署之前就能訂閱，服務的 stack 重建時訂閱也還在。
+- 每次部署都確認至少有一個已確認的收件人，沒有就在改動任何東西之前失敗：訂閱被取消時沒有任何錯誤，警報只是沒有人看到。
 - 決策來源：主對話代選。
 
 ### 正式的 Anthropic Key 上傳前先設好花費上限
@@ -209,11 +235,14 @@ push (改到 apps/backend/ 或這個 workflow)
 
 ### 撤換與疑似外洩的處理
 
-- **定期撤換 Anthropic Key**：建立新 Key → 更新 environment secret → 重新執行最近一次部署 → 24 小時後停用舊 Key (App 每天更新一次憑證)。
+- **定期撤換 Anthropic Key** (兩個環境的 Key 不同，只處理要換的那個環境)：建立新 Key → 更新那個環境的 secret → 重新執行那個環境目前提交的部署 job，正式環境要核准 → 那個 job 成功，而且它自己的摘要寫明供應商已接受、Key 已寫入 → 24 小時後停用舊 Key (App 每天更新一次憑證)。
+  - 「供應商已接受」在寫入之前就會出現，測試環境的摘要也有同一句。只看這一句時，正式環境可能還在發放舊的 Key，停用後 AI 摘要就全部失敗。
+  - 摘要是還沒有驗證時先不停用，之後再重新執行一次。
 - **疑似外洩**：先停用舊 Key，再建立與部署新 Key。中間 AI 摘要會失敗；App 收到 Anthropic 的 401 後會重新取一次憑證。
 - **ExchangeRate-API Key**：更新兩個環境的 secret → 重新執行兩個環境的部署 → 兩份摘要都寫明新的 Key 已驗證 → 停用舊 Key。摘要是警告 (供應商暫時不能用) 時先不停用，等供應商恢復後再重新執行一次。
 - **停止發放 Anthropic Key**：在 Anthropic 停用正式的 Key。刪除 AWS 的 secret 或收回讀取權限沒有立即的效果，執行中的後端會沿用記憶體內的 Key。使用發放 Key 的 AI 摘要會顯示驗證失敗，匯率與帳本不受影響。
-- 重新執行部署是否讀到更新後的 secret，GitHub 文件沒有寫，在測試環境演練確認。讀不到，或最近一次部署超過 30 天時，改以只修改模板註解的 PR 觸發；合併到 `main` 之後可以手動執行。
+  - 停用期間正式環境不能部署也不能回復，因為部署會先確認供應商接受 Key。未採用「停用期間略過這項檢查」的開關：需要它的情況還沒有出現，而忘記關掉時，錯誤的 Key 會悄悄發給 App。
+- 重新執行會讀到更新後的 secret (GitHub 的 Secrets reference)，在測試環境演練確認。最近一次部署超過 30 天時，改以只修改模板註解的 PR 觸發；合併到 `main` 之後可以手動執行。
 - 決策來源：主對話代選。
 
 ### 帳號資訊不進公開 repo
@@ -226,11 +255,11 @@ push (改到 apps/backend/ 或這個 workflow)
 
 - **模板**：`cfn-lint` 對兩份模板 0 個錯誤；`service.yaml` 以參數建立兩套環境。
 - **部署流程的輸入**：environment secrets `AWS_DEPLOY_ROLE_ARN`、`ANTHROPIC_API_KEY`、`EXCHANGE_RATE_API_KEY`、`FIREBASE_PROJECT_ID`、`FIREBASE_IOS_APP_ID`；`backend-test` 另有 `SMOKE_APP_ID`、`SMOKE_DEBUG_TOKEN`、`SMOKE_FIREBASE_API_KEY`。缺少任何一個時，在更新 stack 之前失敗並指出名稱。`FIREBASE_ANDROID_APP_ID` 選填，沒有時只接受 iOS。
-- **部署流程的輸出**：job 摘要列出環境、提交、執行檔的 SHA-256、接受的平台、匯率更新的結果與 Key 是否已驗證、冒煙測試的結果，不含帳號 ID、主機名稱、App ID、token 與 Key。
+- **部署流程的輸出**：job 摘要列出環境、提交、執行檔的 SHA-256、接受的平台、兩把 Key 是否已驗證、匯率更新的結果、兩把 Key 已寫入、冒煙測試的結果，不含帳號 ID、主機名稱、App ID、token 與 Key。
 - **驗收**：
   - 測試環境：`cmd/smoke` 四條路由無 token 皆 401、有 token 皆 200，解開的憑證和部署寫入的 Key 相同；歷次部署的主機名稱相同。
-  - 正式環境：無 token 皆 401；接受的 App ID 只有 iOS App 一個；匯率更新成功；終止保護開啟。
-  - 演練：撤換 Key、缺少 secret、stack 更新失敗的復原、API 被取代的改動被擋下、退回前一版、警報通知，各有一次實際執行的紀錄。
+  - 正式環境：無 token 皆 401；接受的 App ID 只有 iOS App 一個；匯率更新成功；兩個 stack 的終止保護開啟。
+  - 演練：撤換 Key、缺少 secret、stack 更新失敗的復原、操作別的 API 被拒絕、刪除並重建測試環境的服務 stack 後主機名稱不變、退回前一版、警報通知，各有一次實際執行的紀錄。
 - **範圍內**：`apps/backend/infra/`、`apps/backend/scripts/`、`apps/backend/cmd/smoke/`、`.github/workflows/backend-deploy.yml`、`ci.yml` 的模板檢查、操作手冊，以及使用者前置清單上的設定。
 - **範圍外**：後端契約、iOS App、帳戶內其他專案的資源、Android 的 App ID (由 `15-android-feature-screens` 填入)、自訂網域 (由 `13-finalize-ios-3-0-0` 詢問使用者)。
 
@@ -240,7 +269,8 @@ push (改到 apps/backend/ 或這個 workflow)
 - [主機名稱綁定這一個 API Gateway，上架後不能換] → 使用者決定上架前再詢問要不要改用自訂網域 (`13-finalize-ios-3-0-0`)；在那之前只有 TestFlight 的 build 使用它。
 - [OIDC provider 屬於別的專案，那個 stack 被刪除時會無法部署] → 已上線的後端不受影響；操作手冊寫明這個關係。
 - [節流不保證精確] → 警報以實際請求數計算；費用以每秒 10 個請求估算。
-- [重新執行部署可能不會讀到新的 secret] → 先在測試環境演練，操作手冊寫演練後確認的做法。
+- [撤換時太早停用舊的 Key] → 以發放那把 Key 的環境的 job 與摘要為準；在測試環境先停用舊的 Key 再重新執行，演練確認讀到的是新值。
+- [`bootstrap.yaml` 的改動不會隨部署生效] → 版本號不夠新時部署失敗並請使用者重新部署；`apps/backend/CLAUDE.md` 寫明這條規則。
 - [部署流程能更換程式，間接讀到 Key] → 正式環境需要使用者核准，action 釘選提交，PR 不觸發。
 - [冷啟動太慢] → 量測後先調整記憶體；仍超過 1.5 秒時依 `01-backend-service` 改用較小的驗證程式庫。
 - [花費上限到達時所有使用者都不能用 AI 摘要] → 通知先於上限發出；使用者可以提高上限，或撤換 Key。
@@ -252,23 +282,22 @@ push (改到 apps/backend/ 或這個 workflow)
 | 時點 | 服務 | 動作 |
 | --- | --- | --- |
 | 現在就可以 | AWS | 申請把 `ap-northeast-1` 的 Lambda 並行上限提高到 1,000 |
-| 第一次部署前 | AWS | 在本機部署 `bootstrap.yaml` 兩次 (測試與正式各一次)，或明確同意由主對話以使用者的 AWS 身分執行 |
-| 第一次部署前 | GitHub | 建立 `backend-test` 與 `backend-production` 兩個 environment；後者指定自己為核准者、限制分支、不勾選 Prevent self-review |
+| 第一次部署前 | GitHub | 建立 `backend-test` 與 `backend-production` 兩個 environment 並限制分支；後者另外指定自己為核准者、不勾選 Prevent self-review、不允許管理員略過 |
 | 第一次部署前 | GitHub | 把 repo 的 OIDC subject 改成含數字 ID 的格式 |
+| 第一次部署前 | AWS | 在本機部署 `bootstrap.yaml` 兩次 (測試與正式各一次，正式的另外開啟終止保護)，或明確同意由主對話以使用者的 AWS 身分執行 |
+| 第一次部署前 | AWS | 訂閱兩個環境的警報 email，並點選確認信裡的連結 |
 | 第一次部署前 | Firebase | 登記部署測試用的 App 與它的 debug token |
 | 第一次部署前 | Anthropic | 建立測試工作區 (低額花費上限) 與 Key |
 | 第一次部署前 | GitHub | 輸入 `backend-test` 的 secrets；ExchangeRate-API 沿用現有的 Key |
-| 測試環境部署後 | AWS | 訂閱測試環境的警報 email |
-| 測試環境部署後 | Anthropic、GitHub | 在測試工作區建立第二把 Key 並更新 `backend-test` 的 secret，供撤換演練使用；演練通過後停用第一把 |
+| 測試環境部署後 | Anthropic、GitHub | 在測試工作區建立第二把 Key 並更新 `backend-test` 的 secret，再停用第一把，供撤換與疑似外洩的演練使用 |
 | 正式部署前 | Anthropic | 建立正式工作區，設定花費上限、通知與模型速率上限，建立 Key |
 | 正式部署前 | Anthropic | 儲值或提高額度，讓主對話完成選單內三個模型的實測；沒通過的模型由使用者決定做法 |
 | 正式部署前 | GitHub | 輸入 `backend-production` 的 secrets；上面各列都完成後，核准正式部署 |
-| 正式部署後 | AWS | 訂閱正式環境的警報 email |
 | App 送審前 | ExchangeRate-API | 寫信確認條款 (見 Open Questions) |
 
 **順序**：模板與流程在 `features/backend-deployment` 分支完成並通過審查 → 測試環境部署、量測與演練 → 合併到 `features/kmp-3.0.0` → 正式環境前置 → 使用者核准正式部署。`03-ios-backend-credentials` 的開發只需要測試環境，出 TestFlight build 前才需要正式環境。
 
-**回退**：重新執行前一次成功的部署 (30 天內)，或還原 PR。整個後端要停用時，把函式的保留並行設為 0；在 `03-ios-backend-credentials` 的 build 發出之前沒有任何 App 使用它。
+**回退**：重新執行前一次成功的正式部署 job (30 天內)，或還原 PR。整個後端要停用時，把函式的保留並行設為 0；在 `03-ios-backend-credentials` 的 build 發出之前沒有任何 App 使用它。
 
 ## Open Questions
 

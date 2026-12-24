@@ -6,7 +6,9 @@
 
 ### Requirement: Backend infrastructure is described by templates and separated by environment
 
-Every cloud resource of the backend SHALL be created from a CloudFormation template under `apps/backend/infra/`. The backend SHALL have a test environment and a production environment, each in its own stack with its own API, functions, table, secrets and alarms, and neither environment SHALL be able to read the data or the secrets of the other. Every resource SHALL carry a name prefix and a tag that identify BuyLedger, because the account also runs another project, and a deployment of BuyLedger SHALL NOT change a resource of that project. Continuous integration SHALL validate the templates with a pinned linter version.
+Every cloud resource of the backend SHALL be created from a CloudFormation template under `apps/backend/infra/`. The backend SHALL have a test environment and a production environment, each with its own API, functions, table, secrets and alarms, and neither environment SHALL be able to read the data or the secrets of the other. Every resource SHALL carry a name prefix and a tag that identify BuyLedger, because the account also runs another project, and a deployment of BuyLedger SHALL NOT have permission to change a resource of that project. Continuous integration SHALL validate the templates with a pinned linter version.
+
+Each environment SHALL consist of two stacks. The bootstrap stack SHALL contain what a deployment must not change or what cannot be recreated: the API that owns the public host name, the topic that receives the alarms, the storage of the function packages, and the identities of the deployment. Only the developer SHALL deploy it. The stack of the service SHALL contain everything else and SHALL be updated by the deployment workflow. A deployment SHALL fail before it changes anything when the bootstrap stack is older than the version that the deployed commit needs.
 
 The function that answers app requests SHALL have permission to read the AI provider key and to read the stored rates, and nothing else that belongs to the backend. The scheduled function SHALL have permission to read the exchange rate provider key and to read and write the stored rates.
 
@@ -20,15 +22,21 @@ The function that answers app requests SHALL have permission to read the AI prov
 - **WHEN** a pull request introduces an unknown resource property in a template
 - **THEN** the backend job of the continuous integration fails
 
+#### Scenario: The bootstrap stack is outdated
+
+- **GIVEN** a commit needs a newer version of the bootstrap template than the one that the developer deployed to this environment
+- **WHEN** a deployment of that commit runs
+- **THEN** it fails before it changes anything, and its message asks the developer to deploy the bootstrap template
+
 ### Requirement: The public address of the backend survives deployments
 
-The app contains the host name of the production API, so an installed app loses the backend when that host name changes or stops serving the routes. In both environments a stack policy SHALL deny every stack update that would replace or delete the API or its default stage. The API SHALL also be retained when its stack is deleted, and the production stack SHALL have termination protection. Retaining the API is not enough on its own, because an update that replaces it recreates the routes on the new API and leaves the old address without any route.
+The app contains the host name of the production API, so an installed app loses the backend when that host name changes. In both environments the API that owns the host name SHALL belong to the stack that only the developer deploys, and the identities of a deployment SHALL NOT have permission to replace, change or delete this API or any other API of the account. A deployment SHALL manage only the routes, the integrations and the stage below the API of its own environment, so that deleting the stack of the service and deploying it again brings every route back under the same host name.
 
-A deployment SHALL apply the stack policy of its commit only after the stack update, so that the policy already in force judges that update. A change that needs another API or another host name SHALL be treated as a breaking change that requires an app release first.
+The API SHALL also be retained when its stack is deleted, and both production stacks SHALL have termination protection. A change that needs another API or another host name SHALL be treated as a breaking change that requires an app release first.
 
 #### Scenario: Deleting the production stack by mistake
 
-- **WHEN** a deletion of the production stack is requested
+- **WHEN** a deletion of one of the production stacks is requested
 - **THEN** the cloud account refuses it because termination protection is on
 
 #### Scenario: Deploying a new version
@@ -36,10 +44,16 @@ A deployment SHALL apply the stack policy of its commit only after the stack upd
 - **WHEN** a deployment changes the function code
 - **THEN** the host name before and after the deployment is identical
 
-#### Scenario: A template change would replace the API
+#### Scenario: A deployment tries to change another API
 
-- **WHEN** a deployment to the test environment contains a template change that replaces or removes the API resource
-- **THEN** the stack update fails and is rolled back, the host name is unchanged, every route still answers a request without a token with status 401, and production is not offered for approval
+- **WHEN** the template of a deployment to the test environment contains a route for an API that does not belong to this environment
+- **THEN** the cloud account denies the change, the stack update is rolled back, and production is not offered for approval
+
+#### Scenario: The stack of the service is created again
+
+- **GIVEN** the stack of the service in the test environment has been deleted
+- **WHEN** the deployment of the test environment runs again
+- **THEN** the smoke test passes under the same host name as before
 
 ### Requirement: Deployments use short-lived credentials and production waits for the developer
 
@@ -47,9 +61,11 @@ Deployments SHALL run in a GitHub Actions workflow that is separate from the con
 
 The workflow SHALL build and test once, deploy that artifact to the test environment, and deploy the same artifact to production only after the test environment passed its smoke test and the developer approved the run in GitHub. The approval SHALL be given by the developer and SHALL NOT be given by an agent on the developer's behalf. The developer SHALL approve the first production deployment only after every model of the menu has passed the trial that `backend-ai-service` requires. The production environment SHALL accept deployments only from `main` and, while it exists, `features/kmp-3.0.0`; the test environment SHALL additionally accept branches named `features/backend-*`. Every third-party action in this workflow SHALL be pinned to a commit.
 
-Both GitHub environments SHALL exist with their branch restrictions before the workflow runs for the first time, because GitHub creates a missing environment without any protection. The workflow SHALL fail before it deploys anything when the production environment has no required reviewer or no branch restriction.
+Both GitHub environments SHALL exist with their branch restrictions before the workflow runs for the first time, because GitHub creates a missing environment without any protection. The workflow SHALL fail before it deploys anything when one of them accepts deployments from a branch or a tag that is not listed above, or when the production environment has no required reviewer or lets an administrator bypass the approval. Every deployment job SHALL check its own environment again, because running a single job again skips the jobs before it.
 
-Every deployment SHALL record its commit in the stack that it updates. On its first attempt the production job SHALL fail unless the commit that production runs is the deployed commit or an ancestor of it, so that neither a late approval nor a deployment from the other permitted branch removes a change that production already has. An environment without a recorded commit SHALL skip this check. Running a finished deployment again is a deliberate rollback; this check SHALL NOT block it, and the job summary SHALL then name the commit that is replaced and the commit that replaces it. A rollback SHALL NOT go back past a route or a field that a released app uses, and `apps/backend/README.md` SHALL describe how to check this before a rollback.
+Deployments to one environment SHALL run one after another. A waiting deployment to the test environment SHALL NOT be cancelled by a later one, because a push to a working branch would otherwise cancel the test deployment of a merged change, and production would never be offered for approval.
+
+Every deployment SHALL record its commit in the stack that it updates, also when nothing but the commit has changed. The production job SHALL fail unless the commit that production runs is the deployed commit or an ancestor of it, so that neither a late approval nor a deployment from the other permitted branch removes a change that production already has. An environment without a recorded commit SHALL skip this check. Running a deployment again that has already changed production successfully is a deliberate rollback; this check SHALL NOT block it, and the job summary SHALL then name the commit that is replaced and the commit that replaces it. A deployment that is run again for another reason, for example because its test environment failed, SHALL NOT count as a rollback. A rollback SHALL NOT go back past a route or a field that a released app uses, and `apps/backend/README.md` SHALL describe how to check this before a rollback.
 
 #### Scenario: A change to the backend is merged
 
@@ -61,10 +77,16 @@ Every deployment SHALL record its commit in the stack that it updates. On its fi
 - **WHEN** a commit is pushed to `features/backend-deployment`
 - **THEN** only the test environment is deployed and no production job runs
 
+#### Scenario: Two branches deploy at the same time
+
+- **GIVEN** a deployment to the test environment is running, and the deployment of a change that was merged into `features/kmp-3.0.0` waits for it
+- **WHEN** a commit is pushed to a `features/backend-*` branch
+- **THEN** the merged change is still deployed to the test environment, and its production job waits for the approval
+
 #### Scenario: An old deployment is approved late
 
-- **GIVEN** two merges changed the backend, production runs the second one, and the production job of the first one is still waiting
-- **WHEN** the developer approves the job of the first merge
+- **GIVEN** the test deployment of an earlier commit failed, so that its production job never ran, and production runs a later commit
+- **WHEN** the developer runs the failed jobs of the earlier deployment again and approves its production job
 - **THEN** that job fails without changing production
 
 #### Scenario: The other branch lacks a change of production
@@ -81,7 +103,7 @@ Every deployment SHALL record its commit in the stack that it updates. On its fi
 
 #### Scenario: The required reviewer was removed
 
-- **WHEN** the workflow starts and the production environment has no required reviewer, or accepts deployments from every branch
+- **WHEN** the workflow starts and the production environment has no required reviewer, lets an administrator bypass the approval, or accepts deployments from every branch
 - **THEN** the run fails before any environment is deployed
 
 #### Scenario: A pull request from a fork
@@ -108,6 +130,8 @@ The provider keys SHALL be stored as secrets of the GitHub environment and in th
 
 After every deployment the workflow SHALL start a run of the rate refresh that calls the provider even when the stored data are current, and SHALL then run a smoke test against the deployed API. The deployment SHALL count as failed when the smoke test fails, when the refresh fails, or when the refresh used another version of the provider key than the one that this deployment wrote. There SHALL be one exception: when the refresh fails only because the provider cannot serve requests at the moment, which are the categories `provider-unavailable` and `quota-reached`, and both the rates and the currency list are already stored, the deployment SHALL continue, and its summary SHALL state that the rates were not refreshed and that the key of the exchange rate provider is not confirmed.
 
+Before it changes anything, the deployment SHALL ask the AI provider with a request that is not billed whether it accepts the new key, because the backend would issue a rejected key with a successful response and no alarm. The deployment SHALL fail when the provider rejects the key. When the provider cannot answer, the deployment SHALL continue, and its summary SHALL state that the key of the AI provider is not confirmed.
+
 The smoke test SHALL confirm that every route rejects a request without an App Check token with status 401. In the test environment it SHALL also obtain an App Check token with a registered debug token, read the exchange rates, the currency list and the model menu, request a credential with a fresh key pair, open it, and confirm that it equals the key that this deployment wrote to the secret store. Because a running instance keeps a key for up to five minutes, the smoke test SHALL repeat the credential request for up to six minutes before it reports a different key as a failure. It SHALL print neither key.
 
 The debug token used by the workflow SHALL belong to a Firebase app that is registered only for this purpose. The test environment SHALL accept the App ID of that app, and the production environment SHALL NOT. The App ID of each platform SHALL be a secret of its own, the one for iOS SHALL be required, and the deployment SHALL fail before it changes the stack when a value does not belong to the platform of its secret. The job summary SHALL list the accepted platforms without their App IDs.
@@ -130,6 +154,16 @@ No automated request can carry a token that production accepts. Once a released 
 - **GIVEN** the stored exchange rates are current
 - **WHEN** a deployment writes a key that the provider rejects
 - **THEN** the deployment fails with the category `key-rejected`, and the app keeps receiving the stored rates
+
+#### Scenario: The AI provider rejects the new key
+
+- **WHEN** a deployment to production starts with a key that the AI provider answers with status 401
+- **THEN** the deployment fails before it changes anything and names the secret, and the backend keeps issuing the previous key
+
+#### Scenario: The AI provider is down during a deployment
+
+- **WHEN** the AI provider does not answer the check of the key and every other step passes
+- **THEN** the deployment succeeds, and its summary states that the key of the AI provider is not confirmed
 
 #### Scenario: The App ID of the iOS app is entered in the wrong secret
 
@@ -201,7 +235,9 @@ These three conditions are the precondition under which the backend issues a key
 
 ### Requirement: Problems raise an alarm
 
-The production environment SHALL notify the developer when the rate refresh fails in three consecutive hourly runs or does not run for three hours, when the API answers at least five requests with a status of 500 or above within five minutes, when more than 200 credentials are issued within one hour, when more than 20,000 requests arrive within one hour, when at least 20 requests are rejected with the code `app_check_invalid` within one hour, and when the backend fails at least three times within one hour to renew a provider key or the token verification keys and continues with the previous ones. The last two conditions cover faults that no other alarm sees: when the accepted App ID is wrong or attestation stops working, every request of a genuine app receives status 401, and while the backend issues a previous key, requests succeed; no status of 500 or above occurs in either case. An alarm that counts log entries SHALL be tested against the log entries that the program writes, because a renamed log field stops the alarm without any error. The notification address SHALL be entered by the developer in the cloud account and SHALL NOT be stored in the repository.
+The production environment SHALL notify the developer when the rate refresh fails in three consecutive hourly runs or does not run for three hours, when the API answers at least five requests with a status of 500 or above within five minutes, when more than 200 credentials are issued within one hour, when more than 20,000 requests arrive within one hour, when at least 20 requests are rejected with the code `app_check_invalid` within one hour, and when the backend fails at least three times within one hour to renew a provider key or the token verification keys and continues with the previous ones. The last two conditions cover faults that no other alarm sees: when the accepted App ID is wrong or attestation stops working, every request of a genuine app receives status 401, and while the backend issues a previous key, requests succeed; no status of 500 or above occurs in either case. An alarm that counts log entries SHALL be tested against the log entries that the program writes, because a renamed log field stops the alarm without any error. The notification address SHALL be entered by the developer in the cloud account and SHALL NOT be stored in the repository. A deployment SHALL fail before it changes anything when no confirmed subscription receives the alarms of its environment, because a cancelled subscription causes no error.
+
+The test environment SHALL have the same alarms, where the rate refresh counts as stopped after three missing runs of its own schedule.
 
 #### Scenario: The exchange rate provider rejects the key
 
@@ -219,6 +255,12 @@ The production environment SHALL notify the developer when the rate refresh fail
 - **WHEN** three credential requests within one hour are answered with the previous key
 - **THEN** the developer receives a notification that names the environment
 
+#### Scenario: Nobody receives the alarms
+
+- **GIVEN** the only subscription to the alarms of production has been cancelled
+- **WHEN** a deployment to production runs
+- **THEN** it fails before it changes anything, and its message asks the developer to subscribe again
+
 #### Scenario: Genuine apps are rejected
 
 - **GIVEN** the accepted App ID of production does not match the released app
@@ -227,13 +269,13 @@ The production environment SHALL notify the developer when the rate refresh fail
 
 ### Requirement: A provider key is replaced without an app release
 
-`apps/backend/README.md` SHALL contain a procedure for replacing each provider key and a separate procedure for a suspected leak. Replacing a key SHALL need only a new environment secret and a deployment. For a planned replacement of the AI provider key the old key SHALL be disabled no earlier than 24 hours after the deployment, because installed apps renew their copy once a day. For a suspected leak the old key SHALL be disabled at once, and installed apps SHALL recover by requesting the key again after the AI provider rejects it. The old key of the exchange rate provider SHALL be disabled only after a deployment of each environment confirmed the new key with a successful refresh.
+`apps/backend/README.md` SHALL contain a procedure for replacing each provider key and a separate procedure for a suspected leak. Replacing a key SHALL need only a new environment secret and a deployment. For a planned replacement of the AI provider key the old key SHALL be disabled no earlier than 24 hours after the deployment job of the environment that issues this key has succeeded with a summary of its own that states that the provider accepted the new key and that the key was written, because installed apps renew their copy once a day. The summary of the other environment, or a job that failed after the provider accepted the key, SHALL NOT count. For a suspected leak the old key SHALL be disabled at once, and installed apps SHALL recover by requesting the key again after the AI provider rejects it. The old key of the exchange rate provider SHALL be disabled only after a deployment of each environment confirmed the new key with a successful refresh.
 
 #### Scenario: Replacing the AI provider key
 
 - **GIVEN** a new key has been entered as the environment secret
-- **WHEN** the latest deployment is run again
-- **THEN** within five minutes after it finished, the backend issues the new key
+- **WHEN** the deployment job of the commit that this environment runs is run again and succeeds
+- **THEN** its summary states that the new key was accepted and written, and within five minutes after it finished, the backend of this environment issues the new key
 
 #### Scenario: The key is suspected to have leaked
 
