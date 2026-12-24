@@ -17,6 +17,10 @@ concurrency:
   group: ci-${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
   cancel-in-progress: true
 
+# 檢查只需要讀取原始碼
+permissions:
+  contents: read
+
 env:
   # 建置流程一律使用專案指定的建置 CLI，版本釘選以確保結果可重現；升級時同步更新此處與平台 CLAUDE.md
   MOBILEBUILDMCP_VERSION: "2.7.1"
