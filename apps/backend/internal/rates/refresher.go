@@ -15,6 +15,9 @@ const (
 	// 它給的下次更新時間有誤時 (例如很遠的未來)，不會永遠停在舊的匯率
 	ratesMaxAge = 48 * time.Hour
 
+	// clockTolerance 是公布時間可以比現在晚多少；超過代表格式變了 (例如單位改成毫秒)，存下後會一直被當成還沒到期
+	clockTolerance = time.Hour
+
 	// currenciesMaxAge 是幣別清單多久更新一次，供應商很少增減幣別
 	currenciesMaxAge = 24 * time.Hour
 )
@@ -108,6 +111,9 @@ func (r *Refresher) refreshRates(ctx context.Context, base string, force bool, k
 	}
 	if err != nil {
 		return r.failed(ctx, item, err)
+	}
+	if time.Unix(fetched.UpdatedAt, 0).After(r.Now().Add(clockTolerance)) {
+		return r.failed(ctx, item, failure.New(categoryUnusable, nil))
 	}
 	if err := r.Store.SaveRates(ctx, fetched); err != nil {
 		return r.failed(ctx, item, failure.New(categoryInternal, err))

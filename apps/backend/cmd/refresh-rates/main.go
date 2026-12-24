@@ -14,7 +14,7 @@ import (
 
 func main() {
 	logger := lambdaenv.NewLogger(os.Stdout)
-	// 啟動時的錯誤都由我們自己寫成，只含環境變數的名稱與選單的內容，可以整段記錄
+	// 啟動時的錯誤都由我們自己寫成，只含環境變數的名稱，可以整段記錄
 	stop := func(err error) {
 		logger.Error("startup failed", "reason", err.Error())
 		os.Exit(1)

@@ -76,7 +76,7 @@ A model SHALL be in the menu only when the request code of every app that uses t
 
 ### Requirement: The provider key is read from the secret store with a bounded cache
 
-The backend SHALL read the provider key from the secret store and keep it in memory for at most five minutes, so that a replaced key is in use within five minutes without a new deployment. When a later read fails and a previously read key is in memory, the backend SHALL keep using that key and log the failure category. When no key is in memory, the route SHALL answer with status 503 and the code `credential_unavailable`, and the backend SHALL wait 30 seconds before it reads the secret store again. A stored value that is empty or contains anything but printable ASCII characters, or that contains `{` or `"` because the key was stored as a JSON document, SHALL be treated as a failed read. The cache and the waiting time apply to each running instance of the service.
+The backend SHALL read the provider key from the secret store and keep it in memory for at most five minutes, so that a replaced key is in use within five minutes without a new deployment. When a later read fails and a previously read key is in memory, the backend SHALL keep using that key and log the failure category. When no key is in memory, the route SHALL answer with status 503 and the code `credential_unavailable`, and the backend SHALL wait 30 seconds before it reads the secret store again. A stored value that is empty, contains a space or anything but printable ASCII characters, or contains `{` or `"` because the key was stored as a JSON document, SHALL be treated as a failed read. The cache and the waiting time apply to each running instance of the service.
 
 #### Scenario: The key is replaced
 

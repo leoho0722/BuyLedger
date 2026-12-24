@@ -42,7 +42,7 @@ A deployment SHALL be able to start a run that calls the provider even though th
 
 ### Requirement: A failed refresh keeps the stored data
 
-When a refresh fails, or the provider returns a response that is incomplete, the stored data SHALL stay unchanged and the run SHALL end as failed, so that monitoring can see it. A response is incomplete when its result is not `success`, its base currency differs from the requested one, it contains no usable rate or no currency, or its publication time is missing. A failure of one of the two provider calls SHALL NOT prevent the other from being stored.
+When a refresh fails, or the provider returns a response that is incomplete, the stored data SHALL stay unchanged and the run SHALL end as failed, so that monitoring can see it. A response is incomplete when its result is not `success`, its base currency differs from the requested one, it contains no usable rate or no currency, or its publication time is missing or more than one hour in the future, which means that the provider changed the unit or the format of its times. A failure of one of the two provider calls SHALL NOT prevent the other from being stored.
 
 A failed run SHALL report for each provider call its failure category and whether stored data exist for it, so that a deployment can tell an outage of the provider from a fault in the configuration or the code of the backend.
 
