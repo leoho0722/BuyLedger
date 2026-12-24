@@ -8,6 +8,8 @@
 import BuyLedgerShared
 import ComposableArchitecture
 import FirebaseCore
+import Foundation
+import SwiftData
 
 /// 集中管理 App 啟動時的各項服務初始化
 enum AppLaunchConfigurator {}
@@ -27,6 +29,51 @@ extension AppLaunchConfigurator {
 
         return PersistenceContainer.bootstrap.status
     }
+
+    /// 匯入時讀取的 SwiftData 資料庫，沒有正常開啟或找不到檔案時為 `nil`
+    @MainActor
+    static var legacyStoreSource: LegacyStoreSource? {
+#if DEBUG
+        if let container = BLUITestHarness.modelContainer {
+            return storeURL(of: container).map { .file($0) } ?? .inMemory
+        }
+#endif
+
+        guard PersistenceContainer.bootstrap.status == .healthy else {
+            return nil
+        }
+        return storeURL(of: PersistenceContainer.bootstrap.container).map { .file($0) }
+    }
+
+    /// 資料遷移使用的檔案位置；UI 測試使用自己的目錄，不碰正式資料
+    static var migrationFileLocations: MigrationFileLocations {
+#if DEBUG
+        let configuration = BLUITestConfiguration.current
+        if configuration.isEnabled {
+            return configuration.migrationFileLocations
+        }
+#endif
+
+        return .production
+    }
+
+    /// 建立共用容器的設定；UI 測試固定日期時 Kotlin 的時鐘一起固定，兩端才不會有兩個「現在」
+    static var sharedConfiguration: SharedConfiguration {
+        var fixedTime: EpochMilliseconds?
+#if DEBUG
+        let configuration = BLUITestConfiguration.current
+        if configuration.isEnabled {
+            fixedTime = EpochMilliseconds(configuration.referenceDate)
+        }
+#endif
+
+        let locations = migrationFileLocations
+        return SharedConfiguration(
+            databaseDirectory: locations.sharedDatabaseDirectory.path,
+            photosDirectory: locations.photosDirectory.path,
+            clockEpochMillis: fixedTime?.value
+        )
+    }
 }
 
 // MARK: - Internal Method
@@ -35,10 +82,11 @@ extension AppLaunchConfigurator {
 
     /// 建立共用 Kotlin 程式碼的全域容器，之後才能取用共用物件；每個行程只能呼叫一次
     ///
+    /// - Parameter configuration: 資料庫與照片的位置，以及要不要固定時間
     /// - Returns: 是否由這次呼叫建立
     @discardableResult
-    static func startSharedContainer() -> SharedStartResult {
-        let result = initKoin()
+    static func startSharedContainer(configuration: SharedConfiguration) -> SharedStartResult {
+        let result = initKoin(configuration: configuration)
         assert(result == .STARTED, "共用容器已經建立過")
         return result
     }
@@ -49,6 +97,32 @@ extension AppLaunchConfigurator {
 #if DEBUG
         BLUITestHarness.prepareIfNeeded()
 #endif
+    }
+
+    /// 建立資料遷移的服務並注入；要在建立共用容器與準備 UI 測試之後呼叫
+    @MainActor
+    static func prepareMigrationService() {
+        @Dependency(\.buyLedgerDatabase) var database
+        @Dependency(\.date) var date
+        @Dependency(\.uuid) var uuid
+        @Dependency(\.telemetryService) var telemetryService
+        let assembly = MigrationAssembly(
+            environment: appSharedEnvironment(),
+            locations: migrationFileLocations,
+            database: database,
+            legacyStore: legacyStoreSource,
+            appVersion: Bundle.appVersion,
+            now: { date.now },
+            makeUUID: { uuid() },
+            recordSummary: telemetryService.recordMigrationImport
+        )
+        var service = assembly.makeService()
+#if DEBUG
+        service = BLUITestHarness.applyMigrationPolicy(to: service)
+#endif
+        prepareDependencies {
+            $0.migrationService = service
+        }
     }
 
     /// 初始化 Firebase 並強制開啟遙測，不讀取任何使用者偏好；資料庫開不起來時另外回報給崩潰診斷
@@ -75,5 +149,18 @@ extension AppLaunchConfigurator {
         if case .degraded(let reason) = PersistenceContainer.bootstrap.status {
             crashDiagnosticsClient.record("SwiftData store could not open: \(reason)")
         }
+    }
+}
+
+// MARK: - Private Method
+
+private extension AppLaunchConfigurator {
+
+    /// 取得資料庫檔案的位置
+    ///
+    /// - Parameter container: SwiftData 的容器
+    /// - Returns: 資料庫檔案，資料只在記憶體時為 `nil`
+    static func storeURL(of container: ModelContainer) -> URL? {
+        container.configurations.first { !$0.isStoredInMemoryOnly }?.url
     }
 }

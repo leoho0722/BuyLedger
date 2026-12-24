@@ -32,9 +32,13 @@ struct BuyLedgerApp: App {
             return
         }
 
-        // 順序不可調換：共用容器早於資料庫；UI 測試的依賴注入早於 store 建立，否則依賴已定型
-        AppLaunchConfigurator.startSharedContainer()
+        // 順序不可調換：共用容器早於資料庫，它的設定只從啟動參數算出，不必等 UI 測試的準備；
+        // UI 測試的依賴注入早於資料遷移與 store 建立，否則依賴已定型
+        AppLaunchConfigurator.startSharedContainer(
+            configuration: AppLaunchConfigurator.sharedConfiguration
+        )
         AppLaunchConfigurator.prepareUITestHarnessIfNeeded()
+        AppLaunchConfigurator.prepareMigrationService()
         let persistenceStatus = AppLaunchConfigurator.activePersistenceStatus
 
         @Dependency(\.settingsService) var settingsService
@@ -43,6 +47,7 @@ struct BuyLedgerApp: App {
         store = Store(
             initialState: RootFeature.State(
                 persistenceStatus: persistenceStatus,
+                launchGate: .preparing,
                 preferences: preferences,
                 appVersion: Bundle.appVersion
             )

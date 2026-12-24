@@ -13,8 +13,21 @@ import UniformTypeIdentifiers
 
 @testable import BuyLedger
 
-/// `Data` 擴充的單元測試，涵蓋照片資料的降採樣與 JPEG 重編碼
+/// `Data` 擴充的單元測試，涵蓋雜湊、照片資料的降採樣與 JPEG 重編碼
 struct DataExtensionsTests {
+
+    /// 驗證雜湊是小寫的十六進位字串，與 SHA-256 標準的範例相同
+    @Test
+    func sha256_標準範例_回傳小寫十六進位字串() {
+        // Given
+        let data = Data("abc".utf8)
+
+        // When
+        let hash = data.sha256
+
+        // Then
+        #expect(hash == "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad")
+    }
 
     /// 驗證 2400×1200 的 PNG 轉成 JPEG 後為 1600×800，最長邊不超過 1600 像素且維持比例
     ///

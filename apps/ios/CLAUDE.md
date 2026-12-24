@@ -7,6 +7,7 @@
 | 規則檔 | 涵蓋 |
 | --- | --- |
 | `ios-data-layer.md` | 容器與注入、訂單寫入、跨檔不變式、SwiftData 遷移 |
+| `ios-data-migration.md` | SwiftData 匯入共用資料庫：引擎、狀態檔、遠端紀錄 |
 | `ios-navigation.md` | 根導覽與啟動、App 鎖定、呈現、焦點與鍵盤 |
 | `ios-design-system.md` | Design System 結構、格式化與字級、色彩、系統元件 |
 | `ios-accessibility-localization.md` | Dynamic Type、無障礙、本地化 |
@@ -166,6 +167,10 @@
   - Service 透過 `@Dependency(\.buyLedgerDatabase)` 共用該 Database，不另建容器或存取全域單例；工廠函式 (`make`、`makeBootstrap`) 維持 `private`。
 - **Production `liveValue` 不載入範例資料**，首次啟動是真正的空狀態；`LedgerOrder.sampleOrders`、`FxRateSnapshot.fallback` 只用於 Preview 與測試。
   - Preview 的記憶體 Database 只 seed 一次 `LedgerOrder.sampleOrders` 與 `CurrencyCode.defaults`，幣別快取標成永不過期，Preview 不發網路請求；`previewValue` 的寫法依 kit。
+
+### 資料遷移 (SwiftData → 共用資料庫)
+
+- **對遷移的操作一律以 `MigrationService.send` 交給 `MigrationEngine`**，不直接呼叫匯入、移開共用資料庫或搬移檔案的程式：引擎一次只執行一項請求，同時執行兩項會互相改掉對方正在使用的檔案。其他規則見 `ios-data-migration.md`。
 
 ### 時間、地區與識別碼
 

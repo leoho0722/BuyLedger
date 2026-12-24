@@ -11,7 +11,7 @@ import Testing
 /// 隱私清單與 Firebase 相關 plist 的單元測試，直接讀取 source tree 內的 plist 逐項檢查
 struct PrivacyManifestTests {
 
-    /// 驗證隱私宣告含 `UserDefaults` 的 `CA92.1` 存取理由與指定的五種資料類別，DeviceID 用途為分析與 App 功能，且未追蹤、無追蹤網域
+    /// 驗證隱私宣告含三種系統 API 的存取理由與指定的五種資料類別，DeviceID 用途為分析與 App 功能，且未追蹤、無追蹤網域
     ///
     /// - Throws: 隱私宣告讀取或必要欄位驗證失敗時丟出錯誤
     @Test
@@ -24,16 +24,21 @@ struct PrivacyManifestTests {
 
         // Then
         let accessedAPIs = try #require(manifest["NSPrivacyAccessedAPITypes"] as? [[String: Any]])
-        let userDefaultsEntry = try #require(
-            accessedAPIs.first {
-                $0["NSPrivacyAccessedAPIType"] as? String
-                    == "NSPrivacyAccessedAPICategoryUserDefaults"
-            }
+        let declaredReasons = try accessedAPIs.map { entry in
+            [
+                try #require(entry["NSPrivacyAccessedAPIType"] as? String): try #require(
+                    entry["NSPrivacyAccessedAPITypeReasons"] as? [String]
+                ),
+            ]
+        }
+        // 磁碟空間：匯入前確認夠放冷備份與照片；檔案時間：共用模組清理 App 自己的照片檔
+        #expect(
+            declaredReasons == [
+                ["NSPrivacyAccessedAPICategoryDiskSpace": ["E174.1"]],
+                ["NSPrivacyAccessedAPICategoryFileTimestamp": ["C617.1"]],
+                ["NSPrivacyAccessedAPICategoryUserDefaults": ["CA92.1"]],
+            ]
         )
-        let reasons = try #require(
-            userDefaultsEntry["NSPrivacyAccessedAPITypeReasons"] as? [String]
-        )
-        #expect(reasons == ["CA92.1"])
 
         let collectedDataTypes = try #require(
             manifest["NSPrivacyCollectedDataTypes"] as? [[String: Any]]

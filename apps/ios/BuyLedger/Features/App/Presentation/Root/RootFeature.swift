@@ -56,11 +56,13 @@ struct RootFeature {
         ///
         /// - Parameters:
         ///   - persistenceStatus: 持久層啟動狀態
+        ///   - launchGate: 主內容出現之前的關卡，App 啟動時傳入 `.preparing`
         ///   - preferences: 啟動時已載入的完整偏好
         ///   - appVersion: App 版本與建置號顯示文字
         ///   - orders: 建立容器時帶入的訂單功能狀態
         init(
             persistenceStatus: PersistenceContainer.Status = .healthy,
+            launchGate: RootLaunchFeature.Gate = .ready,
             preferences: SettingsSnapshot = .default,
             appVersion: String = "—",
             orders: OrdersFeature.State = OrdersFeature.State()
@@ -76,6 +78,7 @@ struct RootFeature {
             )
             more = MoreFeature.State(appVersion: appVersion)
             more.preferences = preferences
+            launch.gate = launchGate
             dashboard.monthlyProfitGoalTWD = preferences.monthlyProfitGoalTWD
             self.orders.defaultCurrency = preferences.defaultCurrency
             self.orders.aiSummarySettings = OrderAISummarySettings(
@@ -139,6 +142,9 @@ struct RootFeature {
         /// 根導覽宿主的使用者操作
         @CasePathable
         enum View: Equatable {
+
+            /// 主內容出現之前的空白畫面出現：準備資料遷移，完成後才顯示主內容
+            case launchGateAppeared
 
             /// 根畫面出現：各分頁載入資料 (訂單等主檔目錄讀完才載入)，刷新共用幣別清單並監聽重大時間變更
             case task
@@ -263,6 +269,9 @@ private extension RootFeature {
     /// - Returns: 接下來要執行的 Effect，沒有就回 `.none`
     func core(state: inout State, action: Action) -> Effect<Action> {
         switch action {
+        case .view(.launchGateAppeared):
+            return .send(.launch(.preparationRequested))
+
         case .view(.task):
             return .merge(
                 .send(.campaigns(.loadRequested)),

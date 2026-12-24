@@ -1,0 +1,135 @@
+@file:OptIn(LedgerLifecycleApi::class)
+
+package com.leoho.buyledger.shared.data
+
+import com.ionspin.kotlin.bignum.decimal.BigDecimal
+import com.ionspin.kotlin.bignum.decimal.toBigDecimal
+import com.leoho.buyledger.shared.coremodel.AcceptedPaymentMethod
+import com.leoho.buyledger.shared.coremodel.Campaign
+import com.leoho.buyledger.shared.coremodel.CampaignReminderLink
+import com.leoho.buyledger.shared.coremodel.FeeItemInfo
+import com.leoho.buyledger.shared.coremodel.FeeItemValue
+import com.leoho.buyledger.shared.coremodel.LedgerOrder
+import com.leoho.buyledger.shared.coremodel.OrderSourceInfo
+import com.leoho.buyledger.shared.coremodel.PaymentMethodFlags
+import com.leoho.buyledger.shared.coremodel.PaymentMethodInfo
+import com.leoho.buyledger.shared.data.checksum.DatasetEntity
+import com.leoho.buyledger.shared.data.checksum.LedgerDataset
+import com.leoho.buyledger.shared.data.checksum.makeReport
+import com.leoho.buyledger.shared.data.checksum.readDataset
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertIs
+import kotlin.time.Instant
+import kotlinx.coroutines.test.runTest
+
+class LedgerDatasetRepositoryTest {
+
+    private val fee = FeeItemValue("Fee", BigDecimal.ONE)
+
+    /** 每一種紀錄的筆數都不同，欄位對調時才看得出來 */
+    private val dataset = LedgerDataset(
+        categories = names("Category", 1),
+        paymentMethods = names("Payment", 2).map { PaymentMethodInfo(it, PaymentMethodFlags(true, false)) },
+        orderSources = names("Source", 3).map {
+            OrderSourceInfo(it, listOf(fee), listOf(AcceptedPaymentMethod("Payment 1", listOf(fee))))
+        },
+        reconciliationStatuses = names("Status", 4),
+        feeItems = names("Fee", 5).map(::makeFeeItem),
+        campaigns = names("Campaign", 6).map { makeCampaign(it) },
+        reminderLinks = names("Event", 7).map { CampaignReminderLink("C1", it, Instant.fromEpochMilliseconds(1)) },
+        orders = names("Order", 8).map(::makeFullOrder),
+    )
+
+    private val counts = LedgerRecordCounts(1, 2, 3, 4, 5, 6, 7, 8)
+
+    @Test
+    fun insertAll_每一種紀錄_全部寫入並可以數出筆數() = runTest {
+        // Given
+        val ledger = makeMemoryLedger()
+        val repository = LedgerDatasetRepository(ledger.handle)
+
+        // When
+        val result = repository.insertAll(dataset)
+
+        // Then
+        assertEquals(InsertDatasetResult.Inserted, result)
+        assertEquals(counts, repository.countRecords().valueOrFail())
+        val stored = ledger.handle.read { it.readDataset() }.valueOrFail()
+        assertEquals(makeReport(dataset).checksum, makeReport(stored).checksum)
+    }
+
+    @Test
+    fun insertAll_其中一筆重複_指出位置而且全部不寫入() = runTest {
+        val cases = mapOf(
+            DatasetEntity.CATEGORY to 1 to dataset.copy(categories = dataset.categories.repeated()),
+            DatasetEntity.PAYMENT_METHOD to 2 to dataset.copy(paymentMethods = dataset.paymentMethods.repeated()),
+            DatasetEntity.ORDER_SOURCE to 3 to dataset.copy(orderSources = dataset.orderSources.repeated()),
+            DatasetEntity.RECONCILIATION_STATUS to 4 to
+                dataset.copy(reconciliationStatuses = dataset.reconciliationStatuses.repeated()),
+            DatasetEntity.FEE_ITEM to 5 to dataset.copy(feeItems = dataset.feeItems.repeated()),
+            DatasetEntity.CAMPAIGN to 6 to dataset.copy(campaigns = dataset.campaigns.repeated()),
+            DatasetEntity.ORDER to 8 to dataset.copy(orders = dataset.orders.repeated()),
+        )
+        for ((position, dataset) in cases) {
+            // Given
+            val repository = LedgerDatasetRepository(makeMemoryLedger().handle)
+
+            // When
+            val result = assertIs<InsertDatasetResult.Failed>(repository.insertAll(dataset))
+
+            // Then
+            assertEquals(DatasetPosition(position.first, position.second), result.position)
+            assertIs<PersistenceFailure.SaveFailed>(result.failure)
+            assertEquals(LedgerRecordCounts(0, 0, 0, 0, 0, 0, 0, 0), repository.countRecords().valueOrFail())
+        }
+    }
+
+    @Test
+    fun insertAll_金額超出能保存的範圍_指出欄位() = runTest {
+        // Given
+        val repository = LedgerDatasetRepository(makeMemoryLedger().handle)
+        val amount = "1e200".toBigDecimal()
+        val orders = listOf(makeOrder("A1"), makeOrder("A2", chargedAmount = amount))
+
+        // When
+        val result = repository.insertAll(dataset.copy(orders = orders))
+
+        // Then
+        val expected = InsertDatasetResult.Failed(
+            DatasetPosition(DatasetEntity.ORDER, 1),
+            PersistenceFailure.UnstorableValue("LedgerOrder", "A2", "chargedAmount"),
+        )
+        assertEquals(expected, result)
+    }
+
+    @Test
+    fun insertAll_資料庫沒有開啟_沒有位置() = runTest {
+        // Given
+        val handle = makeMemoryLedger().handle
+        handle.close()
+
+        // When / Then
+        assertEquals(
+            InsertDatasetResult.Failed(null, PersistenceFailure.DatabaseUnavailable),
+            LedgerDatasetRepository(handle).insertAll(dataset),
+        )
+    }
+
+    private fun names(prefix: String, count: Int) = (1..count).map { "$prefix $it" }
+
+    /** 最後多一筆和第一筆相同的紀錄 */
+    private fun <T> List<T>.repeated() = this + first()
+
+    private fun LedgerDataset.copy(
+        categories: List<String> = this.categories,
+        paymentMethods: List<PaymentMethodInfo> = this.paymentMethods,
+        orderSources: List<OrderSourceInfo> = this.orderSources,
+        reconciliationStatuses: List<String> = this.reconciliationStatuses,
+        feeItems: List<FeeItemInfo> = this.feeItems,
+        campaigns: List<Campaign> = this.campaigns,
+        orders: List<LedgerOrder> = this.orders,
+    ) = LedgerDataset(
+        categories, paymentMethods, orderSources, reconciliationStatuses, feeItems, campaigns, reminderLinks, orders,
+    )
+}

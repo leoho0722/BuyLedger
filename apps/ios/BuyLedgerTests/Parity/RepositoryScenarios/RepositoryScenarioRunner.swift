@@ -51,7 +51,7 @@ extension RepositoryScenarioRunner {
         case .fetchOrders:
             return .orders(
                 lines: try await orderService.fetchOrders().map {
-                    DatasetLine(OrderRecord(order: $0)).text
+                    DatasetLine(LegacyOrder(includingPhotoHashes: OrderRecord(order: $0))).text
                 }
             )
 
@@ -87,7 +87,7 @@ extension RepositoryScenarioRunner {
         case .fetchCampaigns:
             return .campaigns(
                 lines: try await campaignService.fetchCampaigns().map {
-                    DatasetLine(CampaignRecord(campaign: $0)).text
+                    DatasetLine(LegacyCampaign(CampaignRecord(campaign: $0))).text
                 }
             )
 
@@ -219,7 +219,7 @@ private extension RepositoryScenarioRunner {
             .sorted { $0.key.utf8.lexicographicallyPrecedes($1.key.utf8) }
             .map { campaignID, link in
                 DatasetLine(
-                    CampaignReminderRecord(
+                    LegacyReminderLink(
                         campaignID: campaignID,
                         eventIdentifier: link.eventIdentifier,
                         reminderTimestamp: link.reminderTimestamp

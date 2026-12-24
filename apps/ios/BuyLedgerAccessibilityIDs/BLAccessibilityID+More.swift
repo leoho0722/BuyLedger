@@ -237,12 +237,42 @@ extension BLAccessibilityID {
         /// App 版本列
         static let versionRow = "settings.versionRow"
 
+        /// 資料遷移狀態列
+        static let dataMigrationRow = "settings.dataMigrationRow"
+
         /// 取得語言選項的識別碼，以語言選項識別值指定
         ///
         /// - Parameter key: 語言選項識別值
         /// - Returns: 對應語言選項的 accessibility identifier
         static func languageOption(_ key: String) -> String {
             option("settings.languageOption", key: key)
+        }
+    }
+
+    /// 資料遷移狀態頁
+    enum MigrationStatus {
+
+        /// 狀態頁的根 accessibility identifier
+        static let root = "migrationStatus.root"
+
+        /// 目前模式的列
+        static let modeRow = "migrationStatus.modeRow"
+
+        /// 需要處理的原因
+        static let attentionMessage = "migrationStatus.attentionMessage"
+
+        /// 完成時間的列
+        static let completionTimeRow = "migrationStatus.completionTimeRow"
+
+        /// 重新檢查按鈕
+        static let recheckButton = "migrationStatus.recheckButton"
+
+        /// 取得筆數列的識別碼，以紀錄種類指定
+        ///
+        /// - Parameter entity: 紀錄種類的原始字串
+        /// - Returns: 對應筆數列的 accessibility identifier
+        static func countRow(_ entity: String) -> String {
+            row("migrationStatus.countRow", key: entity)
         }
     }
 

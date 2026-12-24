@@ -9,8 +9,11 @@ import ComposableArchitecture
 import FirebaseAnalytics
 import FirebaseCrashlytics
 import FirebasePerformance
+import Foundation
 
-/// 控制 Firebase 遙測資料的收集時機與範圍；正式實作在 `liveValue`、Preview 假資料在 `previewValue`、測試預設值在 `testValue`
+/// 控制 Firebase 遙測資料的收集時機與範圍，並送出資料匯入的摘要
+///
+/// 正式實作在 `liveValue`、Preview 假資料在 `previewValue`、測試預設值在 `testValue`
 struct TelemetryService: Sendable {
 
     // MARK: - Properties
@@ -22,6 +25,9 @@ struct TelemetryService: Sendable {
 
     /// 啟用 Analytics、Crashlytics 與 Performance 的資料收集
     var enableCollection: EnableCollection
+
+    /// 記錄一次資料匯入的摘要
+    var recordMigrationImport: RecordMigrationImport
 }
 
 // MARK: - Nested Types
@@ -33,6 +39,11 @@ extension TelemetryService {
 
     /// `enableCollection` 的函式型別
     typealias EnableCollection = @Sendable () -> Void
+
+    /// `recordMigrationImport` 的函式型別
+    ///
+    /// - Parameter summary: 不含個人內容的匯入摘要
+    typealias RecordMigrationImport = @Sendable (_ summary: MigrationImportSummary) -> Void
 }
 
 // MARK: - DependencyKey
@@ -47,6 +58,15 @@ extension TelemetryService: DependencyKey {
                 Analytics.setAnalyticsCollectionEnabled(true)
                 Crashlytics.crashlytics().setCrashlyticsCollectionEnabled(true)
                 Self.enablePerformanceCollection()
+            },
+            recordMigrationImport: { summary in
+                // Crashlytics 依 domain 與 code 分組，不同的結果分開顯示
+                let error = NSError(
+                    domain: "BuyLedger.LegacyImport.\(summary.outcome.rawValue)",
+                    code: 0,
+                    userInfo: summary.telemetryValues
+                )
+                Crashlytics.crashlytics().record(error: error)
             }
         )
     }
@@ -61,7 +81,8 @@ extension TelemetryService: DependencyKey {
         )
         return Self(
             enablePreInitializationCollection: { },
-            enableCollection: { }
+            enableCollection: { },
+            recordMigrationImport: { _ in }
         )
     }
 
@@ -73,7 +94,8 @@ extension TelemetryService: DependencyKey {
             enablePreInitializationCollection: unimplemented(
                 "TelemetryService.enablePreInitializationCollection"
             ),
-            enableCollection: unimplemented("TelemetryService.enableCollection")
+            enableCollection: unimplemented("TelemetryService.enableCollection"),
+            recordMigrationImport: unimplemented("TelemetryService.recordMigrationImport")
         )
     }
 }
@@ -94,7 +116,7 @@ private extension TelemetryService {
 
 extension DependencyValues {
 
-    /// 供 App 啟動設定取得遙測收集操作
+    /// 供 App 啟動設定與資料遷移取得遙測操作
     var telemetryService: TelemetryService {
         get { self[TelemetryService.self] }
         set { self[TelemetryService.self] = newValue }

@@ -25,6 +25,7 @@ apps/ios/
 ├── BuyLedger.xcodeproj/          # Xcode 專案；project.xcproj (JSON 格式) 提交、xcuserdata/ 不提交
 ├── BuyLedger/                    # App source root
 │   ├── App/                      # 進入點：BuyLedgerApp、AppDelegate、AppLaunchConfigurator
+│   │   ├── Migration/            # MigrationAssembly (組裝資料遷移引擎)
 │   │   └── Testing/              # UI 測試啟動 harness (#if DEBUG，進入點 BLUITestHarness)
 │   │       ├── Configuration/    # 啟動參數解析 (BLUITestConfiguration 與各參數列舉)
 │   │       ├── Seed/             # 種子資料組合 (BLUITestSeedProfile) 與各情境資料
@@ -44,7 +45,17 @@ apps/ios/
 │   │   │   └── ExchangeRate/     # ExchangeRateEndpoint 與回應型別
 │   │   ├── Environment/          # RuntimeEnvironment (判斷 Preview／UI 測試／單元測試)
 │   │   ├── Diagnostics/          # CrashDiagnosticsClient (啟動診斷的可替換介面)
-│   │   ├── Telemetry/            # TelemetryService (開啟 Firebase 遙測收集)
+│   │   ├── Telemetry/            # TelemetryService (開啟 Firebase 遙測收集、送出資料匯入的摘要)
+│   │   ├── SharedBridge/         # 從 Swift 使用共用 Kotlin 模組：KotlinReference、命名空間別名，以及金額與時間的交換格式
+│   │   ├── Migration/            # 把 SwiftData 的資料匯入共用資料庫 (見「架構速覽 › 資料遷移」)
+│   │   │   ├── Engine/           # MigrationEngine：唯一執行遷移操作的地方，與遷移模式
+│   │   │   ├── State/            # MigrationStateStore：遷移狀態檔與序號檔
+│   │   │   ├── Import/           # 讀取、掃描與匯入
+│   │   │   ├── Snapshot/         # 匯入時讀出的帳本值型別
+│   │   │   ├── Checksum/         # 帳本的序列化與 checksum
+│   │   │   ├── Backup/           # 匯入前的冷備份
+│   │   │   ├── Ledger/           # 共用資料庫的遷移狀態
+│   │   │   └── Service/          # MigrationService (啟動流程與狀態頁使用)
 │   │   ├── Formatters/           # 跨 Feature 共用的自訂 FormatStyle (如日期區段標題、頓號串接、幣別名稱)
 │   │   └── Extensions/           # 系統型別的通用 extension (一型一檔，含台幣金額與最多一位小數百分比的 FormatStyle 存取子)
 │   ├── Features/                 # 依功能切分的 TCA feature，依 ios-dev-kit 分 Presentation／Domain／Data
@@ -144,7 +155,8 @@ apps/ios/
 │   │   │       └── QuoteRate/    # 無畫面：匯率來源與來源幣別選擇
 │   │   └── Settings/             # 設定
 │   │       ├── Presentation/
-│   │       │   └── Root/         # SettingsFeature + SettingsView (含 App 鎖定的啟用驗證)
+│   │       │   ├── Root/         # SettingsFeature + SettingsView (含 App 鎖定的啟用驗證)
+│   │       │   └── MigrationStatus/ # 資料遷移狀態頁
 │   │       ├── Domain/           # SettingsSnapshot
 │   │       └── Data/             # SettingsService
 │   ├── Shared/
@@ -290,7 +302,7 @@ mobilebuildmcp simulator test \
   --extra-args -skip-testing:BuyLedgerUITests/LaunchPerformanceTests
 ```
 
-UI 測試以啟動參數宣告前置條件：測試端用 `LaunchOptions` 組出、App 端由 `BLUITestConfiguration` 解析，常用旗標為 `-BLUITest` (開啟測試模式)、`-BLUITestSeed <profile>` (種子資料)、`-BLUITestNow <ISO8601>` (固定時間)、`-BLUITestLanguage <traditionalChinese|english>`、`-BLUITestLoadFailure <orders|...>`、`-BLUITestReadDelaySeconds <秒數>` (只在延遲的載入失敗情境帶入，預設 8 秒)。整套 harness 以 `#if DEBUG` 圈住、不進 Release。UI 測試模式會關閉 UIView 動畫，驗證呈現競態的測試以 `-BLUITestKeepViewAnimations` 保留。硬規則 (一律用 identifier 定位、測試前必 seed、找不到元素不得 skip 掩蓋) 見 [`.claude/rules/ios-ui-tests.md`](../../.claude/rules/ios-ui-tests.md)。
+UI 測試以啟動參數宣告前置條件：測試端用 `LaunchOptions` 組出、App 端由 `BLUITestConfiguration` 解析，常用旗標為 `-BLUITest` (開啟測試模式)、`-BLUITestSeed <profile>` (種子資料)、`-BLUITestNow <ISO8601>` (固定時間)、`-BLUITestLanguage <traditionalChinese|english>`、`-BLUITestLoadFailure <orders|...>`、`-BLUITestReadDelaySeconds <秒數>` (只在延遲的載入失敗情境帶入，預設 8 秒)、`-BLUITestMigration completed` (顯示第一個畫面之前先把種子資料匯入共用資料庫；不帶時不匯入)。整套 harness 以 `#if DEBUG` 圈住、不進 Release。UI 測試模式會關閉 UIView 動畫，驗證呈現競態的測試以 `-BLUITestKeepViewAnimations` 保留。硬規則 (一律用 identifier 定位、測試前必 seed、找不到元素不得 skip 掩蓋) 見 [`.claude/rules/ios-ui-tests.md`](../../.claude/rules/ios-ui-tests.md)。
 
 > 💡 CLI 端篩選測試一律用 `-only-testing:`／`-skip-testing:` 旗標，不要用 `-testPlan`：`mobilebuildmcp` 的 `test` 子命令不理會經 `--extra-args` 傳入的 `-testPlan`。
 
@@ -343,6 +355,8 @@ TestFlight 安裝的 App 沒有開發簽章 (`get-task-allow`)，Xcode 的 Devic
 
 iPhone 接上 Mac，在 Finder 側邊欄選取裝置，於「一般」選「將 iPhone 上的所有資料備份至此 Mac」，**不勾選**「加密本機備份」，再按「立即備份」。加密的備份無法直接取檔。
 
+備份完成後按「管理備份」，在這份備份上按右鍵選「封存」。沒有封存時，下一次備份會取代它，而整機還原要用的就是安裝新 build 之前的這一份。
+
 備份預設放在 `~/Library/Application Support/MobileSync/Backup/<裝置識別碼>/`。這個目錄若是指向外接硬碟的符號連結，先確認連結的目標存在。終端機讀不到目錄時，在「系統設定 › 隱私權與安全性 › 完整磁碟取用權限」加入終端機。
 
 ### 2. 取出資料庫
@@ -385,7 +399,7 @@ apps/ios/scripts/legacy-store-audit.sh "$OUTPUT/BuyLedger.store"
 
 腳本以 0 結束，而且「各實體的筆數」中 `OrderRecord` 與 `CampaignRecord` 不是 0，才算成功。
 
-裝置上的 App 早於 2.5.0 時，腳本會說明 store 是舊格式並拒絕盤點。不要為了盤點先更新裝置上的 App；照第 5 步在模擬器以 2.5.0 開啟一份複本，讓 App 升級它，結束 App 後再從模擬器複製出來盤點。
+裝置上的 App 早於 2.5.0 時，腳本會說明 store 是舊格式並拒絕盤點。不要為了盤點先更新裝置上的 App；照第 6 步在模擬器以 2.5.0 開啟一份複本，讓 App 升級它，結束 App 後再從模擬器複製出來盤點。
 
 切換之後另外確認：共用資料庫能以 `sqlite3 -readonly` 開啟、訂單筆數不是 0，且狀態檔的 `primaryStore` 是共用資料庫。
 
@@ -393,55 +407,72 @@ apps/ios/scripts/legacy-store-audit.sh "$OUTPUT/BuyLedger.store"
 
 ### 4. 還原
 
-取出的檔案無法直接放回 TestFlight 安裝的 App，只有兩條路：
+在 Finder 按「回復備份」還原整機，選安裝新 build 之前封存的那一份，所有 App 的資料都會回到備份當天。未加密的備份不含儲存的密碼、Wi-Fi 設定、網站瀏覽紀錄、健康資料與通話紀錄，這些不會還原。取出的檔案無法直接放回 TestFlight 安裝的 App。
 
-- **整機還原**：在 Finder 選「回復備份」。所有 App 的資料都會回到備份當天。
-- **只還原 BuyLedger**：以開發簽章安裝同 bundle id 的 build 接管原本的 container，用 Xcode 的 Devices and Simulators 下載 container、換掉 `Library/Application Support/` 內的資料庫檔案，再以「Replace Container」放回。手機上的 App 本體會換成開發版，之後要再從 TestFlight 裝回。
+> [!WARNING]
+> 只還原 BuyLedger 的步驟還沒有在實機驗證過，所以沒有寫在這裡，不要自行對放正式資料的手機執行。`devicectl` 的 `--remove-existing-content` 會清空**整個 App 的資料**，不只指定的目錄；只覆蓋 `BuyLedger.store` 又會留下和它不一致的 `-wal`、共用資料庫與狀態檔。
 
-### 5. 在模擬器上以副本試跑
+### 5. App 自己留下的冷備份
+
+App 第一次把資料匯入共用資料庫之前，會先把整個 SwiftData 資料庫複製到 `Library/Application Support/MigrationBackups/original-<UTC 時間>/`，並以 `PRAGMA integrity_check` 驗證。這一份一直保留，也包含在 Finder 與 iCloud 備份裡。
+
+冷備份和裝置上的資料在同一支手機，不能取代上面的 Finder 備份；用途是資料庫檔案在更新後出問題時，有一份更新之前的複本：
+
+1. 照「2. 取出資料庫」的方式取檔，把查詢條件改成 `relativePath LIKE 'Library/Application Support/MigrationBackups/%'`，並先執行 `mkdir -p "$(dirname "$OUTPUT/$name")"`。
+2. 以 `legacy-store-audit.sh` 盤點取出的 `BuyLedger.store`。
+3. 把 `OUTPUT` 改成取出的 `MigrationBackups/original-<UTC 時間>` 目錄，照「6. 在模擬器上以副本試跑」在模擬器上開啟並查看內容。
+
+冷備份無法放回手機。要讓手機回到更新之前，依「4. 還原」使用更新前封存的那份備份。
+
+### 6. 在模擬器上以副本試跑
 
 還原演練，以及匯入與切換的試跑，都用取出資料的複本在模擬器上進行，原本取出的檔案不動。先安裝並啟動 App 一次，讓它建立自己的資料庫；還原演練要用備份當時的版本 (從該版本的 tag 以 `git worktree add` 取出並建置，`Config.xcconfig` 與 `GoogleService-Info.plist` 要自行複製過去)。資料目錄的位置隨安裝改變，每次重新查詢：
 
 ```bash
-# 找出 App 剛建立的資料庫，應該只列出一個
+# 找出 App 剛建立的資料庫，應該只列出一個；冷備份內的同名檔案不算
 SIMULATOR="$HOME/Library/Developer/CoreSimulator/Devices/<模擬器識別碼>"
-STORE="$(find "$SIMULATOR/data/Containers/Data/Application" -name BuyLedger.store)"
+STORE="$(find "$SIMULATOR/data/Containers/Data/Application" \
+  -path '*/Library/Application Support/BuyLedger.store')"
 echo "$STORE"
 
-# 先結束 App，再換上複本
+# 先結束 App，清空資料目錄再換上複本；上面沒有列出、或列出不只一個時不執行
 mobilebuildmcp simulator stop --simulator-id <模擬器識別碼> --bundle-id com.leoho.BuyLedger
-rm -f "$STORE" "$STORE-wal" "$STORE-shm"
-cp "$OUTPUT/BuyLedger.store"* "$(dirname "$STORE")/"
+[ -f "$STORE" ] && [ -s "${OUTPUT:?}/BuyLedger.store" ] \
+  && rm -rf "$(dirname "$STORE")" \
+  && mkdir "$(dirname "$STORE")" \
+  && cp "$OUTPUT/BuyLedger.store"* "$(dirname "$STORE")/"
 mobilebuildmcp simulator launch-app --simulator-id <模擬器識別碼> --bundle-id com.leoho.BuyLedger
 ```
+
+資料目錄要整個清空，不能只換 `BuyLedger.store`：App 第一次啟動時已經把空的帳本匯入共用資料庫，留著完成標記就不會再匯入換上的複本。
 
 App 沒有出現資料庫無法開啟的畫面，而且訂單清單有資料，才算演練成功。畫面出現「改用空白資料庫繼續」代表資料庫打不開，不要按下。
 
 結束後在模擬器主畫面長按 App 圖示，選「移除 App」再選「刪除 App」，資料庫會一併刪除；重跑上面的 `find`，沒有輸出才算清乾淨。
 
-### 6. 目前的盤點結論
+### 7. 目前的盤點結論
 
-2026-12-23 取自開發用 iPhone 12 的 Finder 備份，內容是測試資料，只用來確認備份、取出、盤點與還原的步驟走得通。**正式資料在 iPhone 15 Plus，還沒有盤點**：`06` 開工前要對它做一次備份並盤點，以那份結果取代下表。這台只做備份，不裝開發中的 build。
-
-裝置上是 build 421，資料庫是舊格式，先在模擬器以 2.5.0 (422) 升級一份複本再盤點。
+2026-12-23 取自 iPhone 15 Plus 的 Finder 備份，這是正式資料。這台只做備份，不裝開發中的 build；開發與實測用 iPhone 12。
 
 | 項目 | 結果 |
 | --- | --- |
-| 筆數 | 訂單 2、開團 2、訂單來源 2、類別 2、付款方式 5、費用項目 4、對帳狀態 0、提醒連結 0、幣別 166 |
+| 筆數 | 訂單 239、開團 31、提醒連結 10、類別 30、付款方式 6、訂單來源 2、對帳狀態 3、費用項目 4、幣別 166 |
 | 重複或空白的編號與名稱 | 0，含只差大小寫與只差 Unicode 形式的名稱 |
 | 日期相同的訂單或開團 | 0 組 |
 | 對不到現行選項的狀態與費用設定 | 0 |
-| 金額欄位的儲存型別 | 全部是 SQLite 整數，沒有小數；有效數字超過 15 位的 0 筆 |
-| 內嵌陣列的儲存型別 | 商品、費用與訂單來源的設定是 JSON；類別、開團名稱、合併來源與照片是 binary plist |
-| 費率的小數位數 | 最多 3 位；5 到 14 位 0 筆，15 位以上 0 筆 |
-| 照片 | 0 張 |
+| 指向不存在主檔或開團的訂單與提醒 | 0 |
+| 金額欄位 | 全部是 SQLite 整數，沒有小數；有效數字超過 15 位的 0 筆，負數與空值 0 筆 |
+| 費率的小數位數 | 最多 3 位 |
+| 商品 | 376 項，數量都在 1 到 26 |
+| 照片 | 480 張 (內容不同的 402 張)，共 65.3 MB；單張最大 223 KB，單筆訂單最多 5 張 |
+| 資料庫大小 | 66.7 MB |
 
 對後續 change 的影響：
 
-- `06` (匯入)：要不要先修正既有資料，等正式資料盤點後才能判斷。金額欄位以數值存放，不是文字：整數存成 SQLite 整數，有小數時存成浮點數，超過 15 位有效數字的金額讀出時會有誤差，匯入以 App 讀到的值為準。
-- `07` (雙寫)：15 位以上的費率與超過 15 位的金額會讓公式對照不符，有沒有這種資料同樣等正式資料盤點。這份資料沒有照片，複製照片的時間先以合成資料量測。
+- `06` (匯入)：沒有會讓匯入中止的資料，不必先修正。冷備份一份約 67 MB，匯入前要求的可用空間以資料庫大小的兩倍計算。
+- `07` (雙寫)：沒有 15 位以上的費率與金額，公式對照不會因為精度而不同。複製照片的時間以 480 張、65 MB 為準。
 - `08` (切換)：效能驗收以正式資料筆數的兩倍量測，而且不少於 1,000 筆合成資料。
-- `06` 至 `08` 的異常處理一律另以合成資料驗證，不能用這份盤點當作已經涵蓋。
+- 這份資料沒有異常，所以 `06` 至 `08` 的異常處理一律以合成資料驗證。
 
 ## 架構速覽
 
@@ -471,9 +502,31 @@ App 沒有出現資料庫無法開啟的畫面，而且訂單清單有資料，�
 - **範例資料**：`liveValue` 是純本機 SwiftData、**不自動 seed**，首次啟動是真正的空狀態；`BuyLedgerDatabaseKey.previewValue` 是 seed 過 `LedgerOrder.sampleOrders` 與 `CurrencyCode.defaults` 的記憶體資料庫，以資料庫為下層的 Service 的 `previewValue` 共用它，只能在 Preview 與測試使用。`LedgerOrder.sampleOrders` 與 `FxRateSnapshot.fallback` runtime 不讀取。
 - **Schema 版本化**：`BuyLedgerSchema.swift` 以 `VersionedSchema` (floor `BuyLedgerSchemaV16` → target `BuyLedgerSchemaV19`) 與 `BuyLedgerMigrationPlan` 管理遷移，新增欄位／表走 lightweight；要搬移既有值 (改 `@Model` 類別名、改欄位的表示方式) 時，新舊形式先在一個版本並存，值留在資料庫內補齊後再移除舊形式；移除欄位而遷移時要讀舊欄位、或需由既有資料列回填衍生資料時走 custom；硬規則見 [`.claude/rules/ios-data-layer.md`](../../.claude/rules/ios-data-layer.md) 的「Schema 與遷移」。行事曆事件識別碼是裝置本機資料，存在獨立的 `CampaignReminderRecord`，不進 `Campaign` 領域型別。
 
+### 資料遷移
+
+正式資料在 SwiftData。App 顯示第一個畫面之後，在背景把它複製到 Kotlin 與 Android 共用的資料庫；SwiftData 只讀不寫，畫面也還沒有讀取共用資料庫。「更多 → 設定 → 資料遷移」顯示目前的狀態、兩邊的筆數與記錄到的問題。
+
+檔案都在 `Library/Application Support/`：
+
+| 檔案或目錄 | 內容 |
+| --- | --- |
+| `BuyLedger.store` | SwiftData 的資料庫 |
+| `BuyLedger-shared/` | 共用資料庫 `BuyLedger-shared.db` 與照片目錄 `OrderPhotos/` |
+| `BuyLedger-migration-state.json` | 哪一個資料庫是正式資料，以及還沒做完的移開 |
+| `BuyLedger-migration-sequence.json` | 兩個資料庫各自的寫入序號 |
+| `BuyLedger-shared-retired-<時間>/` | 打不開而移開保留的共用資料庫，最多自動移開三份 |
+| `MigrationBackups/` | 匯入前的冷備份 |
+
+- **`MigrationEngine`** 依序執行匯入、重新檢查與移開，同一時間只做一件；畫面與啟動流程只送請求給它。
+- **匯入前先檢查**：SwiftData 正常、可用空間足夠、冷備份已驗證、還沒匯入過。不成立時不會建立共用資料庫。
+- **匯入以一次讀出的快照為準**：兩邊的 checksum 相同才算完成。發現編號重複、未知狀態等資料時中止並記錄，不自行修改；連續失敗三次，或連續五次在匯入中被中斷，就停止自動重試，由使用者在狀態頁按「重新檢查」。
+- **遠端只收到摘要**：結果、各種紀錄的筆數、耗時與問題代碼的數量，不含名稱、編號與金額。
+
+完整規則見 `openspec/` 的 `legacy-store-import` 與 `migration-diagnostics` 規格。
+
 ### 隱私與遙測
 
-遙測強制開啟，設定頁不提供任何相關開關或說明：產物不對外散布、僅安裝於開發者自己的裝置，不涉及第三方使用者的同意權。相關揭露只放在產物內的 `PrivacyInfo.xcprivacy` 隱私資訊清單 (宣告使用者預設值的具名理由與所連結遙測 SDK 的資料類型)；細節見 [`.claude/rules/ios-firebase-privacy.md`](../../.claude/rules/ios-firebase-privacy.md)。
+遙測強制開啟，設定頁不提供任何相關開關或說明：產物不對外散布、僅安裝於開發者自己的裝置，不涉及第三方使用者的同意權。相關揭露只放在產物內的 `PrivacyInfo.xcprivacy` 隱私資訊清單 (宣告使用者預設值、磁碟空間與檔案時間的具名理由，以及所連結遙測 SDK 的資料類型)；細節見 [`.claude/rules/ios-firebase-privacy.md`](../../.claude/rules/ios-firebase-privacy.md)。
 
 ### 帳本保護
 

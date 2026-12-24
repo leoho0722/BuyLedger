@@ -34,15 +34,20 @@ Swift 與 Kotlin 的公式並存期間，兩邊的結果要逐位相同。
   - 原生的 `PRAGMA` 只寫在 `DatabaseHandle` 與各平台的 `DriverFactory` (連線的設定)。
   - 連線的 `synchronous = FULL` 與 iOS 的 `fullfsync` 不可拿掉：照片在提交後立刻刪除，提交還沒寫進儲存裝置就斷電時，訂單會指向已經刪除的照片。
 - **連線只由 `DatabaseHandle` 擁有**，repository 每次操作都向它取用，不保存連線或查詢物件：資料庫會在 App 執行中關閉再開啟，保存的連線會寫進已經搬走的檔案。
-  - 標註 `@LedgerLifecycleApi` 的操作 (建立資料庫、清空帳本) 只給 `:migration` 使用。
+  - 標註 `@LedgerLifecycleApi` 的操作 (建立資料庫、整份寫入、清空帳本、移開目錄) 只給 `:migration` 使用，其他模組的正式原始碼或建置設定 opt in 時 `checkModuleLayers` 失敗。
   - `:data` 不提供刪除資料庫檔案的操作。
+- **清空或移開帳本一律經 `:migration` 的 `LedgerReset`**，不另寫刪除資料表或檔案的程式：它會擋下仍是主要來源、還沒寫回平台資料庫的帳本，清掉後資料救不回來。
+  - 移開時先把目標目錄名稱寫進平台的遷移狀態檔，再搬檔案：順序相反時，App 中斷後不知道要接著做，會把新的空資料庫當成原本的帳本。
+  - `LedgerReset` 的每一步都要能以同一個目標名稱重做，新增步驟時一起補中斷後重做的測試。
 - **複製或搬移資料庫檔案時，`-wal` 與 `-shm` 一起處理**，而且先關閉連線：最近的寫入可能只在 `-wal`。
 - **金額、費率與比例的欄位一律是 `TEXT`，內容是 `CanonicalDecimal` 的字串**；讀不懂的值回報資料毀損，不以 0 代替。
 - **repository 的公開函式不出現 SQLDelight 的型別**，失敗以 `PersistenceResult` 回傳，不丟出例外。
 - **查詢不以 SQL 的 `=` 比對名稱**：先讀出名稱，用 `nameKey` 比對，再以讀到的原字串刪改。編號可以用 `=`。
 - **照片只以檔案路徑進出** (`PhotoInput`、`PhotoFile`)；放置檔案、寫入資料列與刪除檔案都經 `DatabaseHandle.writePhotos`，分開做會刪到別的訂單正要使用的檔案。
   - `PhotoInput.Staged` 只接受直接位於 `.staging/` 的檔案，讀出的 `PhotoFile` 路徑不可當成暫存檔交回。
-- **`MigrationMeta` 只用 `MigrationMetaKey` 列出的鍵**；`MigrationIssue` 不可寫入名稱、備註與金額。
+- **`MigrationMeta` 只用 `MigrationMetaKey` 列出的鍵**，新增鍵時決定清空帳本與移開資料庫之後是否保留；`MigrationIssue` 不可寫入名稱、備註與金額，主檔以 `#<位置>` 指出。
+  - 描述帳本內容或哪一邊是主要來源的鍵，讀取時要以 `importCompletedAt` 或 `landedAt` 判斷是否已過時：回退用的 2.7.0 不認得新的鍵，清空與移開時會原樣保留，內容卻已經換掉。
+  - 移開時會帶到新資料庫的鍵，讀不懂時不可回報失敗：新資料庫也會一直讀不出狀態。
 - **改了寫入規則就在同一個 PR 重錄 `repository-scenarios`，改了 checksum 的序列化就重錄 `fixtures/dataset/`**：iOS 與共用模組並存期間，兩邊的結果要相同。
 
 ## 對 Swift 公開的介面
@@ -82,14 +87,15 @@ Swift 與 Kotlin 的公式並存期間，兩邊的結果要逐位相同。
   - 通知有輸出的串流也要是有目前值的狀態，重新收集時才不會錯過。
 - **會持續執行的物件提供 `close()` 或 `cancel()`**，Swift 在擁有者釋放時呼叫，不只靠 `Task` 取消。
 - **照片等二進位內容只傳檔案路徑**，Kotlin 分段讀取；狀態裡只放參照 (例如雜湊與大小)。
+- **`iosMain` 使用 Apple 規定要申報原因的 API (檔案時間、磁碟空間等) 時，同步更新 App 的 `PrivacyInfo.xcprivacy`**：共用模組編進 App 的執行檔，沒有自己的隱私清單，漏申報會在上傳後被退件。
 
 ## 從 Swift 使用
 
 - **長期存在的 Kotlin 物件要經 `KotlinReference` 才能跨 `Task` 或 actor**：匯出的型別都不是 `Sendable`；data class 與列舉先轉成 App 的型別，不替 Kotlin 型別加 `@unchecked Sendable`。
   - 只包裝設計成可以在任何執行緒使用的物件 (例如 repository)；畫面的 Store 由 `@MainActor` 型別直接持有，不包裝，所以只提供同步函式與 `Flow`：直接持有的物件呼叫 `suspend` 函式時編譯失敗。
+  - 函式的參數也收 `KotlinReference`，每次使用時才取 `.object`：以 Kotlin 型別當參數，函式內呼叫它的 `suspend` 函式會編譯失敗。
   - `KotlinReference.object` 維持計算屬性，改成儲存屬性時，以屬性持有它的 `@MainActor` 型別無法呼叫 `async` 函式。
-  - 它目前在測試 target，App 第一次需要時移到 App target 的 `Core/` 或 `Shared/`。
-- **每個共用模組宣告一個命名空間別名，名稱是 `Shared<模組名>`** (例如 `SharedInteropProbe`)，全部放在同一個檔案，不在各處寫完整路徑：不加開頭時 `Data` 會和 Foundation 的型別相撞。
+- **每個共用模組宣告一個命名空間別名，名稱是 `Shared<模組名>`** (例如 `SharedData`)，全部放在 App 的 `Core/SharedBridge/SharedNamespaces.swift`，不在各處寫完整路徑：不加開頭時 `Data` 會和 Foundation 的型別相撞。
 - **沒有 `await` 的迴圈大量讀取 Kotlin 物件時，每一批包進 `autoreleasepool`**：讀過的物件要等 autorelease pool 清空才釋放。
 - **收到的值在 `@MainActor` 上寫進畫面狀態**：`await` 之後只會回到呼叫端原本的 actor，不會自動切到主執行緒。
 - **實作 Kotlin 介面的 Swift 類別不靠 `deinit` 的時間點**：要等 Kotlin 回收才會釋放。
@@ -98,7 +104,9 @@ Swift 與 Kotlin 的公式並存期間，兩邊的結果要逐位相同。
 
 - **Koin 只出現在 `:bridge`**：其他模組以建構子接收依賴，module 定義都放在 `:bridge`。
   - module 寫成函式，不寫成 `val`：Koin 的單例存在 `Module` 物件裡，重複使用同一個 `Module` 會讓測試環境和全域容器共用單例。
-- **Swift 只透過不帶泛型的函式取用物件**：App 用 `initKoin()` 建立一次全域容器，測試用 `makeSharedEnvironment` 建立自己的環境，不重設全域容器。
+- **Swift 只透過 `SharedEnvironment` 不帶泛型的函式取用物件**：App 用 `initKoin(configuration:)` 建立一次全域容器，再以 `appSharedEnvironment()` 取用；測試用 `makeSharedEnvironment(configuration:)` 建立自己的環境，不重設全域容器。
+  - 儲存位置與固定時間由 `SharedConfiguration` 傳入，共用模組不自行決定檔案放在哪裡。
+  - 測試刪除暫存目錄之前先 `close()`，否則連線還開著。
 - **對外提供的型別都要加進 `CoreModuleVerifyTest` 的 `ExposedTypes`**：Koin 的 `verify()` 只檢查建構子參數，沒有列進去的型別漏註冊時測試不會失敗。
 - **時間與識別碼一律注入 `Clock` 與 `IdGenerator`**：`Clock.System` 與 `Uuid.random()` 只出現在 `CoreModule.kt`。
   - 識別碼用大寫 UUID，和 Swift 的 `UUID().uuidString` 相同，兩端寫進同一份資料時才比得起來。

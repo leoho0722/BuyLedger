@@ -46,6 +46,7 @@ shared/
 ├── core-model/                     # 領域值型別、十進位運算、日曆與名稱排序
 ├── domain/                         # 財務公式、統計與主檔規則
 ├── data/                           # 共用帳本資料庫、照片檔案與 repository；資料表在 src/commonMain/sqldelight/
+├── migration/                      # 把 SwiftData 的資料匯入共用帳本，以及清空或移開帳本
 ├── interop-probe/                  # 驗證 Swift Export 行為的型別，只在 Debug 建置使用
 ├── bridge/                         # 依賴組裝與 Swift 入口；api/ 是 Swift 介面摘要，src/iosDebugMain/ 只給 Debug 使用
 ├── parity-support/                 # 讀取與比對對照資料的測試程式，直接編進各模組的測試
@@ -60,13 +61,14 @@ shared/
 | 1 | `:domain` | iOS、Android | 財務公式、統計與主檔規則，只有純計算 |
 | 1 | `:interop-probe` | iOS | 驗證 Swift Export 行為的型別，只有 Debug 建置的 `:bridge` 會依賴它 |
 | 2 | `:data` | iOS、Android | 共用帳本資料庫、照片檔案與 repository |
+| 3 | `:migration` | iOS | 把 SwiftData 的資料匯入共用帳本，以及清空或移開帳本 |
 | 4 | `:bridge` | iOS、Android | 組裝所有模組，提供 Swift 的入口；Android App 建立時加入它的入口 |
 
 其他模組隨功能搬移陸續加入，完整的表見 `openspec/` 的 `kmp-shared-module` 規格。
 
 ## 共用帳本資料庫
 
-`:data` 以 SQLDelight 存取 `BuyLedger-shared.db`，內容和 iOS 的 SwiftData 相同。App 目前還沒有使用它，正式資料仍在 SwiftData。
+`:data` 以 SQLDelight 存取 `BuyLedger-shared.db`，內容和 iOS 的 SwiftData 相同。iOS 啟動後在背景把 SwiftData 的資料匯入這裡；正式資料仍在 SwiftData，畫面也還沒有讀取共用資料庫。
 
 | 目錄 | 內容 |
 | --- | --- |
@@ -85,11 +87,27 @@ shared/
 | `CurrencyMetadata` | 幣別清單的快取，可以重新下載，不計入 checksum |
 | `MigrationMeta`、`MigrationIssue` | 遷移狀態與遷移時發現的資料問題 |
 
-- **`MigrationMeta` 的鍵**列在 `MigrationMetaKey`：`importCompletedAt`、`importSourceChecksum`、`importAppVersion`、`importEntityCounts` 隨帳本一起清除，`importLastOutcome`、`importConsecutiveFailures` 清除帳本時保留。
+- **`MigrationMeta` 的鍵**列在 `MigrationMetaKey`，每個鍵都標明清空帳本、移開資料庫之後是否保留。
 - **照片**放在呼叫端指定的照片目錄，檔名是內容的 SHA-256，相同的照片只存一份。App 先把新照片寫進暫存目錄，再把路徑交給 repository。
 - **checksum** 是整份帳本依固定格式序列化後的 SHA-256，用來判斷兩個資料庫的內容是否相同。
 
 完整規則見 `openspec/` 的 `shared-ledger-database` 與 `ledger-dataset-checksum` 規格。
+
+### 匯入與移開
+
+`:migration` 提供三個物件，由 `:bridge` 的 `SharedEnvironment` 交給 Swift：
+
+| 物件 | 用途 |
+| --- | --- |
+| `MigrationLedger` | 開啟共用資料庫、讀取遷移狀態、記錄問題、清理照片 |
+| `LegacyImportSession` | 一次匯入：`begin` 清空帳本，`append…` 依序交付資料，`finish` 在一個交易內寫入並比對 checksum |
+| `LedgerReset` | 清空帳本或移開整個資料庫目錄的唯一入口 |
+
+- **照片以檔案路徑交付**：Swift 把照片寫進 `photoStagingDirectory`，`appendPhoto` 移進照片目錄。
+- **checksum 相同才算完成**；不同時清空帳本，並把不同的地方記進 `MigrationIssue`。
+- **中斷後重新開始**：沒有完成標記的帳本不會被使用，下次匯入先清空再重做，已經放好的照片會沿用。
+
+完整規則見 `openspec/` 的 `legacy-store-import` 規格。
 
 ### 修改資料表
 
@@ -114,20 +132,25 @@ shared/
 ```swift
 import BuyLedgerShared
 
-let result = initKoin()                                        // App 啟動時呼叫一次
-let now = sharedClock().now().toEpochMilliseconds()            // 取用全域物件
-let environment = makeSharedEnvironment(clockEpochMillis: 0)   // 測試用的獨立環境
+let configuration = SharedConfiguration(
+    databaseDirectory: databaseDirectory.path,
+    photosDirectory: photosDirectory.path,
+    clockEpochMillis: nil                                      // 測試可以固定現在的時間
+)
+let result = initKoin(configuration: configuration)            // App 啟動時呼叫一次
+let ledger = appSharedEnvironment().migrationLedger()          // 取用 App 的物件
+let environment = makeSharedEnvironment(configuration: configuration)   // 測試用的獨立環境
 ```
 
 - Swift 看得到的是 `:bridge` 的公開宣告，以及這些宣告提到的其他模組型別。後者在各自的 Swift 模組，使用時要另外 `import`，而且只能用完整套件路徑，所以每個模組宣告一個別名：
 
   ```swift
-  import BuyLedgerSharedCoreModel
+  import BuyLedgerSharedData
 
-  typealias SharedCoreModel = ExportedKotlinPackages.com.leoho.buyledger.shared.coremodel
+  typealias SharedData = ExportedKotlinPackages.com.leoho.buyledger.shared.data
   ```
 
-  Kotlin 標準函式庫的型別 (例如 `sharedClock()` 回傳的 `Clock`) 在 `KotlinStdlib`。
+  Kotlin 標準函式庫的型別 (例如 `clock()` 回傳的 `Clock`) 在 `KotlinStdlib`。
 - 公開宣告的清單提交在 [`bridge/api/BuyLedgerShared.swift-api.txt`](bridge/api/BuyLedgerShared.swift-api.txt)。改動公開宣告或升級 Kotlin 之後執行 `./gradlew :bridge:updateSwiftInterface` 更新，審查時看這份檔案的差異就知道 Swift 端會受到什麼影響。自己的模組列出完整宣告，標準函式庫與 coroutines 只列出型別名稱。
 
 ## 接到 iOS App 的方式

@@ -46,9 +46,10 @@ extension RepositoryScenariosParity: ParitySubjectProtocol {
             for operation in input.operations {
                 results.append(try await runner.run(operation))
             }
+            let snapshot = try LegacyLedgerSnapshot(includingPhotoHashesIn: container)
             return RepositoryScenarioOutcome(
                 results: results,
-                snapshot: try LedgerDatasetChecksum(container: container).lines().map(\.text)
+                snapshot: LedgerDatasetChecksum(snapshot: snapshot).lines().map(\.text)
             )
         } catch {
             throw .invalidInput(reason: "\(error)")

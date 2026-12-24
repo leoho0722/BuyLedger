@@ -189,14 +189,14 @@ extension RepositoryResult {
         init(_ catalog: LookupCatalog) {
             categories = catalog.categories
             paymentMethods = catalog.paymentMethods.map {
-                DatasetLine(ParityPaymentMethod($0).record).text
+                DatasetLine(LegacyPaymentMethod(ParityPaymentMethod($0).record)).text
             }
             orderSources = catalog.orderSourceInfos.map {
-                DatasetLine(ParityOrderSource($0).record).text
+                DatasetLine(LegacyOrderSource(ParityOrderSource($0).record)).text
             }
             reconciliationStatuses = catalog.reconciliationStatuses
             feeItems = catalog.feeItems.map {
-                DatasetLine(ParityFeeItem($0).record).text
+                DatasetLine(LegacyFeeItem(ParityFeeItem($0).record)).text
             }
         }
     }
@@ -250,6 +250,6 @@ private extension RepositoryResult {
     static func affectedOrderLines(_ orders: [LedgerOrder]) -> [String] {
         orders
             .sorted { $0.id.utf8.lexicographicallyPrecedes($1.id.utf8) }
-            .map { DatasetLine(OrderRecord(order: $0)).text }
+            .map { DatasetLine(LegacyOrder(includingPhotoHashes: OrderRecord(order: $0))).text }
     }
 }

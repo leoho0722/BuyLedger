@@ -12,21 +12,21 @@ import com.leoho.buyledger.shared.data.records.OrderRecords
 import com.leoho.buyledger.shared.data.schema.LedgerDatabase
 
 /**
- * 帳本的全部紀錄，用來判斷兩個資料庫的內容是否相同；各清單的順序不影響結果
+ * 帳本的全部紀錄；各清單的順序不影響 checksum
  *
  * 不含幣別名稱：它是可以重新下載的快取
  *
  * @property orders 全部訂單，包含照片
  */
-internal class LedgerDataset(
-    val categories: List<String>,
-    val paymentMethods: List<PaymentMethodInfo>,
-    val orderSources: List<OrderSourceInfo>,
-    val reconciliationStatuses: List<String>,
-    val feeItems: List<FeeItemInfo>,
-    val campaigns: List<Campaign>,
-    val reminderLinks: List<CampaignReminderLink>,
-    val orders: List<LedgerOrder>,
+public class LedgerDataset(
+    public val categories: List<String>,
+    public val paymentMethods: List<PaymentMethodInfo>,
+    public val orderSources: List<OrderSourceInfo>,
+    public val reconciliationStatuses: List<String>,
+    public val feeItems: List<FeeItemInfo>,
+    public val campaigns: List<Campaign>,
+    public val reminderLinks: List<CampaignReminderLink>,
+    public val orders: List<LedgerOrder>,
 )
 
 /** 讀取資料庫的全部紀錄 */

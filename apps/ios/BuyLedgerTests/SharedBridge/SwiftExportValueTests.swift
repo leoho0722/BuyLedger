@@ -12,6 +12,8 @@ import Foundation
 import KotlinStdlib
 import Testing
 
+@testable import BuyLedger
+
 /// 型別對應，以及字串、二進位內容與大量資料在 Swift 與 Kotlin 之間的傳遞
 ///
 /// - Note: 結果記錄在 `shared/README.md` 的「Swift Export 互通實測」

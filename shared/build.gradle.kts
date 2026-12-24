@@ -12,10 +12,17 @@ plugins {
 
 val checkModuleLayers = tasks.register<CheckModuleLayers>("checkModuleLayers") {
     group = LifecycleBasePlugin.VERIFICATION_GROUP
-    description = "檢查共用模組的依賴方向，以及第三方函式庫只由負責的模組依賴"
+    description = "檢查共用模組的依賴方向、第三方函式庫的歸屬，以及誰可以使用會清空帳本的操作"
     // 延後到所有模組設定完才讀取，模組在 afterEvaluate 加入的依賴也會檢查
     moduleDependencies = provider { subprojects.associate { it.path to it.declaredModules() } }
     libraryDependencies = provider { subprojects.associate { it.path to it.declaredLibraries() } }
+    rootDirectory = layout.projectDirectory
+    sources.from(
+        subprojects.map { it.fileTree("src") { include("**/*.kt") } },
+        fileTree(layout.projectDirectory) {
+            include("*.gradle.kts", "*/*.gradle.kts", "build-logic/src/main/**/*.gradle.kts")
+        },
+    )
 }
 
 /** 這個模組宣告的依賴，包含測試用的依賴 */

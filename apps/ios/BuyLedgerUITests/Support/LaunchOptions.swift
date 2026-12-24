@@ -73,6 +73,9 @@ struct LaunchOptions {
 
     /// 訂單或匯率讀取失敗前等待的秒數
     var readDelaySeconds: Int = 8
+
+    /// 啟動時的資料遷移要做到哪裡
+    var migration: Migration = .disabled
 }
 
 // MARK: - Nested Types
@@ -196,6 +199,16 @@ extension LaunchOptions {
         /// 匯率每次讀取都先延遲再失敗，用來驗證讀取中切分頁
         case exchangeRatesDelayed
     }
+
+    /// 啟動時的資料遷移，`rawValue` 對齊 App 端 `BLUITestMigration`
+    enum Migration: String {
+
+        /// 不匯入
+        case disabled
+
+        /// 啟動時匯入完成
+        case completed
+    }
 }
 
 // MARK: - Computed Properties
@@ -255,6 +268,9 @@ extension LaunchOptions {
         }
         if shouldKeepViewAnimations {
             arguments.append("-BLUITestKeepViewAnimations")
+        }
+        if migration != .disabled {
+            arguments += ["-BLUITestMigration", migration.rawValue]
         }
 
         return arguments

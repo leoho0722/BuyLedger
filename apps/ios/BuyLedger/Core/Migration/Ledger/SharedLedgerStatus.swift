@@ -1,0 +1,73 @@
+//
+//  SharedLedgerStatus.swift
+//  BuyLedger
+//
+//  Created by Leo Ho on 2026/12/24.
+//
+
+import BuyLedgerSharedData
+import BuyLedgerSharedMigration
+
+/// 共用資料庫記錄的遷移狀態
+struct SharedLedgerStatus: Equatable, Sendable {
+
+    // MARK: - Properties
+
+    /// 匯入完成的時間，沒有完成時為 `nil`
+    let importCompletedAt: EpochMilliseconds?
+
+    /// 最近一次匯入的結果，沒有匯入過或讀不懂時為 `nil`
+    let lastImportOutcome: LegacyImportOutcome?
+
+    /// 匯入連續失敗的次數
+    let consecutiveImportFailures: Int
+
+    /// 改用共用資料庫為主的時間，沒有切換過時為 `nil`
+    let switchedAt: EpochMilliseconds?
+
+    /// 資料寫回 SwiftData 的時間，沒有寫回過時為 `nil`
+    let landedAt: EpochMilliseconds?
+
+    /// 每一種紀錄的筆數
+    let recordCounts: [DatasetEntity: Int]
+
+    /// 記錄過的問題，依記錄的順序
+    let issues: [MigrationIssue]
+}
+
+// MARK: - Init
+
+extension SharedLedgerStatus {
+
+    /// 由共用模組的狀態轉換；寫在 extension 才能保留合成的 memberwise init
+    ///
+    /// - Parameter status: 共用模組讀出的狀態
+    init(_ status: SharedMigration.MigrationLedgerStatus) {
+        let counts = status.recordCounts
+        self.init(
+            importCompletedAt: status.importCompletedAtEpochMillis.map { EpochMilliseconds($0) },
+            lastImportOutcome: status.importLastOutcome.map { LegacyImportOutcome($0) },
+            consecutiveImportFailures: Int(status.importConsecutiveFailures),
+            switchedAt: status.primarySwitchedAtEpochMillis.map { EpochMilliseconds($0) },
+            landedAt: status.landedAtEpochMillis.map { EpochMilliseconds($0) },
+            recordCounts: [
+                .category: Int(counts.categories),
+                .paymentMethod: Int(counts.paymentMethods),
+                .orderSource: Int(counts.orderSources),
+                .reconciliationStatus: Int(counts.reconciliationStatuses),
+                .feeItem: Int(counts.feeItems),
+                .campaign: Int(counts.campaigns),
+                .campaignReminderLink: Int(counts.reminderLinks),
+                .order: Int(counts.orders),
+            ],
+            issues: status.issues.map { issue in
+                MigrationIssue(
+                    code: issue.code,
+                    entity: issue.entity,
+                    reference: issue.reference,
+                    detail: issue.detail
+                )
+            }
+        )
+    }
+}

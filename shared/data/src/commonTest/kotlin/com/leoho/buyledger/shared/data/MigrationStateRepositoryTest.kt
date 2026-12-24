@@ -56,7 +56,7 @@ class MigrationStateRepositoryTest {
         val repository = MigrationStateRepository(ledger.handle)
         fillEveryTable(ledger)
         repository.update(mapOf(MigrationMetaKey.IMPORT_CONSECUTIVE_FAILURES to "2")).valueOrFail()
-        repository.addIssue(issue).valueOrFail()
+        repository.addIssues(listOf(issue)).valueOrFail()
 
         // When
         repository.clearLedgerTables().valueOrFail()
@@ -81,11 +81,82 @@ class MigrationStateRepositoryTest {
 
         // Then
         val remainingKeys = MigrationMetaKey.entries.filter { repository.value(it).valueOrFail() != null }
-        assertEquals(
-            listOf(MigrationMetaKey.IMPORT_LAST_OUTCOME, MigrationMetaKey.IMPORT_CONSECUTIVE_FAILURES),
-            remainingKeys,
+        val clearedKeys = setOf(
+            MigrationMetaKey.IMPORT_COMPLETED_AT,
+            MigrationMetaKey.IMPORT_SOURCE_CHECKSUM,
+            MigrationMetaKey.IMPORT_APP_VERSION,
+            MigrationMetaKey.IMPORT_ENTITY_COUNTS,
         )
+        assertEquals(MigrationMetaKey.entries - clearedKeys, remainingKeys)
         assertEquals(0, rowCounts(ledger).getValue("LedgerOrder"))
+    }
+
+    @Test
+    fun values_有不認得的鍵_只回傳認得的鍵() = runTest {
+        // Given
+        val ledger = makeMemoryLedger()
+        val repository = MigrationStateRepository(ledger.handle)
+        repository.update(mapOf(MigrationMetaKey.LANDED_AT to "1")).valueOrFail()
+        ledger.execute("INSERT INTO MigrationMeta VALUES ('addedLater', 'x')")
+
+        // When / Then
+        assertEquals(mapOf(MigrationMetaKey.LANDED_AT to "1"), repository.values().valueOrFail())
+    }
+
+    @Test
+    fun addIssues_只有時間不同_不重複記錄() = runTest {
+        // Given
+        val repository = MigrationStateRepository(makeMemoryLedger().handle)
+        val later = issue.copy(createdAt = Instant.fromEpochMilliseconds(1_800_000_000_000))
+        val others = listOf(
+            later.copy(code = "other"),
+            later.copy(entity = "other"),
+            later.copy(reference = "other"),
+            later.copy(detail = "other"),
+        )
+
+        // When
+        repository.addIssues(listOf(issue, later)).valueOrFail()
+        repository.addIssues(listOf(later) + others).valueOrFail()
+
+        // Then
+        assertEquals(listOf(issue) + others, repository.fetchIssues().valueOrFail())
+    }
+
+    @Test
+    fun insertMissing_重做一次_帶走全部問題與規定的鍵而且不重複() = runTest {
+        // Given
+        val source = makeMemoryLedger()
+        val sourceRepository = MigrationStateRepository(source.handle)
+        sourceRepository.update(MigrationMetaKey.entries.associateWith { "old" }).valueOrFail()
+        source.execute("INSERT INTO MigrationMeta VALUES ('addedLater', 'x')")
+        val issues = List(3) { issue.copy(reference = "A$it") }
+        sourceRepository.addIssues(issues).valueOrFail()
+        val target = makeMemoryLedger()
+        val targetRepository = MigrationStateRepository(target.handle)
+        targetRepository.update(mapOf(MigrationMetaKey.IMPORT_LAST_OUTCOME to "new")).valueOrFail()
+        // 前一次沒有做完時已經寫入的問題，編號和來源的第一個相同
+        targetRepository.addIssues(listOf(issue.copy(code = "recordedEarlier"))).valueOrFail()
+
+        // When
+        val state = sourceRepository.fetchRetainedState().valueOrFail()
+        repeat(2) { targetRepository.insertMissing(state).valueOrFail() }
+        targetRepository.addIssues(listOf(issue.copy(reference = "A3"))).valueOrFail()
+
+        // Then
+        assertEquals(
+            mapOf(
+                MigrationMetaKey.IMPORT_LAST_OUTCOME to "new",
+                MigrationMetaKey.IMPORT_CONSECUTIVE_FAILURES to "old",
+            ),
+            targetRepository.values().valueOrFail(),
+        )
+        assertEquals("x", target.driver.text("SELECT value FROM MigrationMeta WHERE key = 'addedLater'"))
+        assertEquals(3, target.driver.rowCount("MigrationMeta"))
+        assertEquals(
+            listOf(issue.copy(code = "recordedEarlier")) + issues + issue.copy(reference = "A3"),
+            targetRepository.fetchIssues().valueOrFail(),
+        )
     }
 
     /** 每張帳本表至少寫入一列 */

@@ -45,7 +45,7 @@ struct SnapshotMoreTests {
     /// - Note: 包在 `NavigationStack` 內，與從「更多」推入後的畫面相同
     /// - Note: 使用 `EmptyReducer`，`.task` 不會呼叫 Service
     /// - Note: 版本以字面值 "1.0" 注入，不讀取 `Bundle`
-    /// - Note: 表單共六個區段，高度加到 1800 露出全部列
+    /// - Note: 表單共七個區段，高度加到 1800 露出全部列
     @Test
     func settingsView_預設偏好_顯示版本與偏好列() {
         // Given

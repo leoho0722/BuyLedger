@@ -52,7 +52,8 @@ KMP 遷移第 5 個 change (Phase 2 第一段)。本 change 不接進 App、不�
 - [x] 6.2 [after: 6.1] (驗收在文件完成後的最終狀態上跑) 主對話跑 `cd shared && ./gradlew check` 與 iOS 的 `ParityFixtureTests`、`LedgerDatasetChecksumTests`、`DatasetSerializationKeysTests`、`TestSuiteIntegrityTests`。驗證：全部 0 失敗且執行數大於 0。
 - [x] 6.3 [after: 6.2] (審查完成且測試通過的 diff) 審查 (分工見 `01` tasks 開頭)，範圍為本 change 全部 diff，重點是每個 repository 操作與 Swift Service 的分支與回傳內容是否一一對應、照片臨界區的中斷與並行安全、handle 關閉後沒有人仍持有舊連線、序列化鍵表與規格一致。驗證：審查結果與取捨寫進紀錄。
 - [x] 6.4 [after: 6.3] (審查修正後的最終 diff) 依 root `CLAUDE.md`「文件同步」逐列檢查 `git status --short`。驗證：紀錄逐列寫明結論。
-- [ ] 6.5 [after: 6.4] (提交前的最後一步) 審查通過後直接提交、archive、推送並開 PR (`kmp/phase-2-shadow` → `features/kmp-3.0.0`)，由主對話合併；phase branch 保留給 `06`。本 change 不出 build，不適用 `kmp-migration-governance`「Each phase closes in a fixed order」。驗證：PR 的 CI 全部通過並合併。
+- [x] 6.5 [after: 6.4] (提交前的最後一步) 審查通過後直接提交、archive、推送並開 PR (`kmp/phase-2-shadow` → `features/kmp-3.0.0`)，由主對話合併；phase branch 保留給 `06`。本 change 不出 build，不適用 `kmp-migration-governance`「Each phase closes in a fixed order」。驗證：PR 的 CI 全部通過並合併。
+  - 結果：PR #32 的 Shared Tests (Android host、iOS simulator) 與 iOS Unit Tests 都通過，UI Regression 依條件略過；2026-12-23 由主對話合併，合併提交 `80ece4d5`，合併前後的檔案樹相同。
 
 ## 紀錄
 

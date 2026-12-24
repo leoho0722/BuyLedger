@@ -63,6 +63,61 @@ class DatabaseHandleTest {
         handle.close()
     }
 
+    @Test
+    fun moveDirectory_資料庫已開啟_關閉後整個目錄改名() = runTest {
+        // Given
+        val target = ledger.location("moved")
+        handle.create(ledger.location)
+        saveOrders(listOf("A1"))
+        writeFile("${ledger.location.databaseDirectory}/OrderPhotos/photo", byteArrayOf(1))
+
+        // When
+        handle.moveDirectory(ledger.location, target.databaseDirectory).valueOrFail()
+
+        // Then
+        assertEquals(PersistenceFailure.DatabaseUnavailable, handle.read { }.failureOrFail())
+        assertFalse(fileExists(ledger.location.databaseDirectory))
+        assertTrue(fileExists("${target.databaseDirectory}/OrderPhotos/photo"))
+        assertEquals(OpenDatabaseResult.Opened, handle.openExisting(target))
+        assertEquals(listOf("A1"), orderIds())
+        handle.close()
+    }
+
+    @Test
+    fun moveDirectory_目標已存在或來源不存在_不更動檔案() = runTest {
+        // Given
+        val target = ledger.location("moved")
+        handle.create(ledger.location)
+        saveOrders(listOf("A1"))
+        writeFile("${target.databaseDirectory}/file", byteArrayOf(1))
+
+        // When
+        val existing = handle.moveDirectory(ledger.location, target.databaseDirectory)
+        val missing = handle.moveDirectory(ledger.location("missing"), ledger.location("other").databaseDirectory)
+
+        // Then
+        assertIs<PersistenceResult.Success<Unit>>(existing)
+        assertIs<PersistenceResult.Success<Unit>>(missing)
+        assertTrue(fileExists("${target.databaseDirectory}/file"))
+        assertFalse(fileExists(ledger.location("other").databaseDirectory))
+        assertEquals(OpenDatabaseResult.Opened, handle.openExisting(ledger.location))
+        assertEquals(listOf("A1"), orderIds())
+        handle.close()
+    }
+
+    @Test
+    fun moveDirectory_無法改名_回傳失敗() = runTest {
+        // Given
+        handle.create(ledger.location)
+
+        // When
+        val result = handle.moveDirectory(ledger.location, ledger.location("missing/child").databaseDirectory)
+
+        // Then
+        assertIs<PersistenceFailure.SaveFailed>(result.failureOrFail())
+        assertTrue(fileExists(ledger.location.databasePath))
+    }
+
     // spectra-scenario: shared-ledger-database / Opening a truncated file
     @Test
     fun openExisting_檔案被截斷_回傳unreadable() = runTest {

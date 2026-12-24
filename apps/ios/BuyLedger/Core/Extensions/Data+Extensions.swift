@@ -5,6 +5,7 @@
 //  Created by Leo Ho on 2026/11/25.
 //
 
+import CryptoKit
 import Foundation
 import ImageIO
 import UniformTypeIdentifiers
@@ -56,5 +57,15 @@ extension Data {
         }
 
         return output as Data
+    }
+}
+
+// MARK: - SHA-256
+
+extension Data {
+
+    /// 內容的 SHA-256，小寫十六進位
+    var sha256: String {
+        SHA256.hash(data: self).map { String(format: "%02x", $0) }.joined()
     }
 }

@@ -18,7 +18,7 @@ struct RootView: View {
 
     // MARK: - Body
 
-    /// 根畫面骨架：持久層無法開啟時顯示復原畫面，否則顯示主內容，並套用 App 選用的語系
+    /// 根畫面骨架：持久層無法開啟時顯示復原畫面，資料遷移準備好之後才顯示主內容，並套用 App 選用的語系
     var body: some View {
         Group {
             if let failureStore = store.scope(
@@ -26,6 +26,8 @@ struct RootView: View {
                 action: \.persistenceFailure.presented
             ) {
                 PersistenceFailureView(store: failureStore)
+            } else if store.launch.gate == .preparing {
+                launchGate
             } else {
                 mainContent
             }
@@ -37,6 +39,15 @@ struct RootView: View {
 // MARK: - Private Views
 
 private extension RootView {
+
+    /// 資料遷移準備好之前的空白畫面
+    var launchGate: some View {
+        Color.blPlainBackground
+            .ignoresSafeArea()
+            .task {
+                store.send(.view(.launchGateAppeared))
+            }
+    }
 
     /// 持久層正常時的主內容，單一容器包住鎖定畫面與一般佈局的切換，鎖定與解鎖不會取消或重跑根層 `.task`
     ///

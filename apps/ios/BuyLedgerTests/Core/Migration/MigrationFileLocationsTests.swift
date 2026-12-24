@@ -1,0 +1,39 @@
+//
+//  MigrationFileLocationsTests.swift
+//  BuyLedgerTests
+//
+//  Created by Leo Ho on 2026/12/23.
+//
+
+import Foundation
+import Testing
+
+@testable import BuyLedger
+
+/// `MigrationFileLocations` 的單元測試
+struct MigrationFileLocationsTests {
+
+    /// 驗證正式執行的位置；已經發出的版本會在這些位置留下檔案，改動後新版本會找不到
+    @Test
+    func production_各檔案位置_在ApplicationSupport之下() {
+        // Given
+        let locations = MigrationFileLocations.production
+        let root = URL.applicationSupportDirectory.path
+
+        // When
+        let paths = [
+            locations.sharedDatabaseDirectory,
+            locations.photosDirectory,
+            locations.backupsDirectory,
+        ].map(\.path)
+
+        // Then
+        #expect(
+            paths == [
+                "\(root)/BuyLedger-shared",
+                "\(root)/BuyLedger-shared/OrderPhotos",
+                "\(root)/MigrationBackups",
+            ]
+        )
+    }
+}

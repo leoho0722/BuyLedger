@@ -7,9 +7,19 @@ import kotlin.uuid.Uuid
 import org.koin.core.module.Module
 import org.koin.dsl.module
 
-/** 兩個平台都需要的基礎依賴；系統時間與隨機識別碼只在這裡取得 */
-internal fun coreModule(): Module = module {
-    single<Clock> { WholeMillisecondClock(Clock.System) }
+/**
+ * 兩個平台都需要的基礎依賴；系統時間與隨機識別碼只在這裡取得
+ *
+ * @param clockEpochMillis 固定的現在時間 (Unix 毫秒)；`null` 時使用系統時間
+ */
+internal fun coreModule(clockEpochMillis: Long?): Module = module {
+    single<Clock> {
+        if (clockEpochMillis == null) {
+            WholeMillisecondClock(Clock.System)
+        } else {
+            FixedClock(Instant.fromEpochMilliseconds(clockEpochMillis))
+        }
+    }
     single<IdGenerator> { IdGenerator { Uuid.random().toHexDashString().uppercase() } }
 }
 
@@ -20,4 +30,9 @@ internal fun coreModule(): Module = module {
  */
 private class WholeMillisecondClock(private val source: Clock) : Clock {
     override fun now(): Instant = Instant.fromEpochMilliseconds(source.now().toEpochMilliseconds())
+}
+
+/** 永遠回傳同一個時間的 `Clock` */
+private class FixedClock(private val instant: Instant) : Clock {
+    override fun now(): Instant = instant
 }

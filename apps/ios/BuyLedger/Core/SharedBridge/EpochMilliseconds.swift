@@ -1,0 +1,43 @@
+//
+//  EpochMilliseconds.swift
+//  BuyLedger
+//
+//  Created by Leo Ho on 2026/12/22.
+//
+
+import Foundation
+
+/// 以 Unix epoch 起算的整數毫秒表示時間點
+struct EpochMilliseconds: Equatable, Sendable {
+
+    // MARK: - Properties
+
+    /// 自 Unix epoch 起算的毫秒數
+    let value: Int64
+
+    // MARK: - Init
+
+    /// 以毫秒數建立
+    ///
+    /// - Parameter value: 自 Unix epoch 起算的毫秒數
+    init(_ value: Int64) {
+        self.value = value
+    }
+
+    /// 以日期建立，不滿一毫秒的部分向下捨去
+    ///
+    /// - Parameter date: 要轉換的日期
+    init(_ date: Date) {
+        value = Int64((date.timeIntervalSince1970 * 1_000).rounded(.down))
+    }
+}
+
+// MARK: - Computed Properties
+
+extension EpochMilliseconds {
+
+    /// 毫秒數代表的日期
+    var date: Date {
+        Date(timeIntervalSince1970: Double(value) / 1_000)
+    }
+}

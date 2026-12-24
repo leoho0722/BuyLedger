@@ -93,10 +93,20 @@ struct DatasetSerializationKeysTests {
         )
 
         // When
-        let lines = try LedgerDatasetChecksum(container: dataset.makeContainer()).lines()
+        let snapshot = try LegacyLedgerSnapshot(includingPhotoHashesIn: dataset.makeContainer())
+        let lines = LedgerDatasetChecksum(snapshot: snapshot).lines()
         let serializedProperties = entities.mapValues { entity in
-            let keys = lines.filter { $0.entity == entity }.flatMap(\.fields).map(\.key)
-            return Set(keys.map { renamedKeys[entity]?[$0] ?? $0 })
+            let keys = lines
+                .filter {
+                    $0.entity == entity
+                }
+                .flatMap(\.fields)
+                .map(\.key)
+            return Set(
+                keys.map {
+                    renamedKeys[entity]?[$0] ?? $0
+                }
+            )
         }
 
         // Then
@@ -131,7 +141,8 @@ struct DatasetSerializationKeysTests {
         )
 
         // When
-        let lines = try LedgerDatasetChecksum(container: dataset.makeContainer()).lines()
+        let snapshot = try LegacyLedgerSnapshot(includingPhotoHashesIn: dataset.makeContainer())
+        let lines = LedgerDatasetChecksum(snapshot: snapshot).lines()
         let order = try #require(lines.first { $0.entity == .order }).fields
         let orderSource = try #require(lines.first { $0.entity == .orderSource }).fields
 

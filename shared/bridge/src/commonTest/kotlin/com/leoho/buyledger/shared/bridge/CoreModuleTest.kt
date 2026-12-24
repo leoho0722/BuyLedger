@@ -15,7 +15,7 @@ class CoreModuleTest {
     @Test
     fun newId_正式實作_產生不重複的大寫識別碼() {
         // Given
-        val generator = makeIsolatedKoin(emptyList(), clockEpochMillis = null).get<IdGenerator>()
+        val generator = makeIsolatedKoin(makeConfiguration(), platformModules = emptyList()).get<IdGenerator>()
 
         // When
         val ids = List(2) { generator.newId() }
@@ -30,7 +30,7 @@ class CoreModuleTest {
     @Test
     fun now_正式實作_沒有毫秒以下的部分() {
         // Given
-        val clock = makeIsolatedKoin(emptyList(), clockEpochMillis = null).get<Clock>()
+        val clock = makeIsolatedKoin(makeConfiguration(), platformModules = emptyList()).get<Clock>()
 
         // When
         val times = List(20) { clock.now() }
