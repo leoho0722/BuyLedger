@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/aws/aws-sdk-go-v2/service/dynamodb"
+	"github.com/aws/aws-sdk-go-v2/service/dynamodb/types"
 
 	"github.com/leoho0722/BuyLedger/apps/backend/internal/awstest"
 	"github.com/leoho0722/BuyLedger/apps/backend/internal/failure"
@@ -134,6 +135,8 @@ func TestIncompleteItemIsAnError(t *testing.T) {
 		"沒有匯率":     func(r *Rates) { r.Rates = nil },
 		"沒有公布時間":   func(r *Rates) { r.UpdatedAt = 0 },
 		"沒有下次更新時間": func(r *Rates) { r.NextUpdateAt = 0 },
+		"匯率是空的":    func(r *Rates) { r.Rates = map[string]string{"JPY": "", "USD": "0.03"} },
+		"匯率的寫法不對":  func(r *Rates) { r.Rates = map[string]string{"JPY": "4.7", "USD": "3e-2"} },
 	} {
 		_, store := newDynamoStore(t)
 		rates := sampleRates
@@ -147,10 +150,54 @@ func TestIncompleteItemIsAnError(t *testing.T) {
 		}
 		requireCategory(t, err, "malformed-item")
 	}
+	for name, codes := range map[string][]string{"沒有幣別": nil, "幣別是空的": {"JPY", ""}} {
+		_, store := newDynamoStore(t)
+		if err := store.SaveCurrencies(context.Background(), Currencies{UpdatedAt: 1, Codes: codes}); err != nil {
+			t.Fatal(err)
+		}
+		if _, exists, err := store.LoadCurrencies(context.Background()); exists {
+			t.Errorf("%s：不應該回傳資料", name)
+		} else {
+			requireCategory(t, err, "malformed-item")
+		}
+	}
+}
+
+// 型別不對的內容不可以變成空字串回給 App
+func TestWrongElementTypeIsAnError(t *testing.T) {
 	_, store := newDynamoStore(t)
-	if err := store.SaveCurrencies(context.Background(), Currencies{UpdatedAt: 1}); err != nil {
+	ctx := context.Background()
+	if err := errors.Join(
+		store.save(ctx, item{
+			"id": textValue("rates#TWD"), "base": textValue("TWD"), "updatedAt": numberValue(1), "nextUpdateAt": numberValue(2),
+			"rates": &types.AttributeValueMemberM{Value: item{"JPY": numberValue(4), "USD": textValue("0.03")}},
+		}),
+		store.save(ctx, item{
+			"id": textValue("currencies"), "updatedAt": numberValue(1),
+			"codes": &types.AttributeValueMemberL{Value: []types.AttributeValue{textValue("JPY"), numberValue(4)}},
+		}),
+	); err != nil {
 		t.Fatal(err)
 	}
-	_, _, err := store.LoadCurrencies(context.Background())
+	_, _, err := store.LoadRates(ctx, "TWD")
 	requireCategory(t, err, "malformed-item")
+	_, _, err = store.LoadCurrencies(ctx)
+	requireCategory(t, err, "malformed-item")
+}
+
+// 部署期間與回復之後，程式會讀到另一版寫入的資料：多的欄位要忽略，選填的欄位可以沒有
+func TestDataOfAnotherVersionIsReadable(t *testing.T) {
+	_, store := newDynamoStore(t)
+	ctx := context.Background()
+	if err := store.save(ctx, item{
+		"id": textValue("rates#TWD"), "base": textValue("TWD"), "updatedAt": numberValue(1), "nextUpdateAt": numberValue(2),
+		"rates": &types.AttributeValueMemberM{Value: item{"JPY": textValue("4.7123")}}, "futureField": textValue("example"),
+	}); err != nil {
+		t.Fatal(err)
+	}
+	rates, exists, err := store.LoadRates(ctx, "TWD")
+	want := Rates{Base: "TWD", UpdatedAt: 1, NextUpdateAt: 2, Rates: map[string]string{"JPY": "4.7123"}}
+	if err != nil || !exists || !reflect.DeepEqual(rates, want) {
+		t.Fatalf("得到 %+v %v %v", rates, exists, err)
+	}
 }

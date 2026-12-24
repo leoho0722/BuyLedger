@@ -6,6 +6,7 @@ package appcheck
 import (
 	"context"
 	"errors"
+	"log/slog"
 	"slices"
 	"strings"
 	"sync"
@@ -13,6 +14,7 @@ import (
 
 	firebase "firebase.google.com/go/v4"
 	sdk "firebase.google.com/go/v4/appcheck"
+	"github.com/golang-jwt/jwt/v4"
 	"google.golang.org/api/option"
 
 	"github.com/leoho0722/BuyLedger/apps/backend/internal/failure"
@@ -29,10 +31,28 @@ const (
 	reloadAge = 10 * time.Minute
 )
 
+// 沒有通過的分類，用來分辨是 App ID 清單設錯，還是亂送或過期的 token
+const (
+	rejectedExpired      = "token-expired"
+	rejectedOtherProject = "token-other-project"
+	rejectedNotListed    = "app-not-listed"
+	rejectedInvalid      = "token-invalid"
+)
+
+// Result 是驗證一個 token 的結果
+type Result struct {
+	Accepted bool
+	// Platform 是通過驗證的 App 的平台，取自 App ID，例如 ios
+	Platform string
+	// Rejection 是沒有通過的分類，只寫進 log，不回應給呼叫者
+	Rejection string
+}
+
 // Verifier 驗證 token 的簽章、期限、簽發者、對象與 App ID
 type Verifier struct {
 	projectID string
 	appIDs    []string
+	logger    *slog.Logger
 	now       func() time.Time
 
 	mu        sync.Mutex
@@ -42,7 +62,7 @@ type Verifier struct {
 }
 
 // New 建立 Verifier；專案或允許的 App ID 是空的時候回傳錯誤
-func New(projectID string, appIDs []string, now func() time.Time) (*Verifier, error) {
+func New(projectID string, appIDs []string, logger *slog.Logger, now func() time.Time) (*Verifier, error) {
 	if projectID == "" || strings.TrimSpace(projectID) != projectID {
 		return nil, errors.New("appcheck: 沒有設定 Firebase 專案，或內容帶有空白")
 	}
@@ -54,26 +74,26 @@ func New(projectID string, appIDs []string, now func() time.Time) (*Verifier, er
 			return nil, errors.New("appcheck: 允許的 App ID 有空的項目，或內容帶有空白")
 		}
 	}
-	return &Verifier{projectID: projectID, appIDs: slices.Clone(appIDs), now: now}, nil
+	return &Verifier{projectID: projectID, appIDs: slices.Clone(appIDs), logger: logger, now: now}, nil
 }
 
-// Verify 回報 token 是否有效；還沒有取得公鑰時回傳錯誤，不代表 token 無效
+// Verify 驗證一個 token；還沒有取得公鑰時回傳錯誤，不代表 token 無效
 //
 // SDK 在背景每 6 小時更新公鑰，但 Lambda 閒置時程式是暫停的，不能依賴它準時執行。
 // 因此驗證失敗而公鑰已經載入超過 10 分鐘時，重新載入並再驗一次
-func (v *Verifier) Verify(_ context.Context, token string) (bool, error) {
+func (v *Verifier) Verify(ctx context.Context, token string) (Result, error) {
 	client, loadedAt, err := v.currentClient()
 	if err != nil {
-		return false, err
+		return Result{}, err
 	}
-	if v.accepts(client, token) {
-		return true, nil
+	result := v.check(client, token)
+	if result.Accepted || v.now().Sub(loadedAt) <= reloadAge {
+		return result, nil
 	}
-	if v.now().Sub(loadedAt) <= reloadAge {
-		return false, nil
+	if client, reloaded := v.reload(ctx, loadedAt); reloaded {
+		result = v.check(client, token)
 	}
-	client, reloaded := v.reload(loadedAt)
-	return reloaded && v.accepts(client, token), nil
+	return result, nil
 }
 
 // currentClient 回傳已經載入公鑰的 SDK client，還沒有載入過時先載入
@@ -89,24 +109,31 @@ func (v *Verifier) currentClient() (*sdk.Client, time.Time, error) {
 }
 
 // reload 重新載入公鑰；另一個請求剛載入過時直接使用它的結果，載入失敗時沿用舊的公鑰
-func (v *Verifier) reload(seen time.Time) (*sdk.Client, bool) {
+func (v *Verifier) reload(ctx context.Context, seen time.Time) (*sdk.Client, bool) {
 	v.mu.Lock()
 	defer v.mu.Unlock()
-	if v.loadedAt.Equal(seen) {
-		if err := v.load(); err != nil {
-			return nil, false
-		}
+	if !v.loadedAt.Equal(seen) {
+		return v.client, true
+	}
+	if v.now().Before(v.retryFrom) {
+		return nil, false
+	}
+	if err := v.load(); err != nil {
+		// 之後的請求只會看到 token 無效，沒有這筆紀錄就分不出是公鑰過期
+		v.logger.LogAttrs(ctx, slog.LevelError, "app check key reload failed, using previous keys",
+			slog.String("category", err.Category()))
+		return nil, false
 	}
 	return v.client, true
 }
 
 // load 下載公鑰並換掉目前的 client，呼叫前要先取得鎖
-func (v *Verifier) load() error {
+func (v *Verifier) load() *failure.Error {
 	now := v.now()
 	if now.Before(v.retryFrom) {
 		return failure.New("app-check-keys-unavailable", nil)
 	}
-	// 不用請求的 context：它在請求結束時取消，SDK 可能還在使用
+	// 下載的公鑰由之後的請求共用，所以不跟著這一個請求取消
 	ctx, cancel := context.WithTimeout(context.Background(), loadTimeout)
 	defer cancel()
 	client, err := newClient(ctx, v.projectID)
@@ -127,13 +154,31 @@ func newClient(ctx context.Context, projectID string) (*sdk.Client, error) {
 	return app.AppCheck(ctx)
 }
 
-// accepts 驗證 token 與它的 App ID；SDK 遇到缺少欄位的 token 會 panic，一律視為無效
-func (v *Verifier) accepts(client *sdk.Client, token string) (accepted bool) {
+// check 驗證 token 與它的 App ID；SDK 遇到缺少欄位的 token 會 panic，一律視為無效
+func (v *Verifier) check(client *sdk.Client, token string) (result Result) {
 	defer func() {
 		if recover() != nil {
-			accepted = false
+			result = Result{Rejection: rejectedInvalid}
 		}
 	}()
 	decoded, err := client.VerifyToken(token)
-	return err == nil && slices.Contains(v.appIDs, decoded.AppID)
+	switch {
+	case errors.Is(err, jwt.ErrTokenExpired):
+		return Result{Rejection: rejectedExpired}
+	case errors.Is(err, sdk.ErrTokenAudience) || errors.Is(err, sdk.ErrTokenIssuer):
+		return Result{Rejection: rejectedOtherProject}
+	case err != nil:
+		return Result{Rejection: rejectedInvalid}
+	case !slices.Contains(v.appIDs, decoded.AppID):
+		return Result{Rejection: rejectedNotListed}
+	}
+	return Result{Accepted: true, Platform: platform(decoded.AppID)}
+}
+
+// platform 取出 App ID 的平台，格式是 1:<專案編號>:<平台>:<識別碼>
+func platform(appID string) string {
+	if parts := strings.Split(appID, ":"); len(parts) == 4 {
+		return parts[2]
+	}
+	return "unknown"
 }

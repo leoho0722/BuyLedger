@@ -6,11 +6,13 @@ import (
 	"encoding/json"
 	"errors"
 	"io"
+	"maps"
 	"net/http"
 	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"reflect"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -71,7 +73,7 @@ func newFixture(t *testing.T) *fixture {
 	f.aws.SetSecret(secretID, awstest.Secret{Value: oldKey, VersionID: "version-old"})
 	values := environment()
 	run, err := newRun(f.aws.Config(), server.URL, func(name string) string { return values[name] },
-		lambdaenv.NewLogger(&f.log), time.Now)
+		lambdaenv.NewLogger(&f.log), func() time.Time { return time.Unix(1766540000, 0) })
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -167,6 +169,19 @@ func TestStartupRejectsIncompleteConfiguration(t *testing.T) {
 		if err == nil || !strings.Contains(err.Error(), name) {
 			t.Errorf("缺少 %s 時得到 %v", name, err)
 		}
+	}
+}
+
+// 只讀取自己需要的環境變數，另一把 Key 的位置不在其中
+func TestOnlyOwnSettingsAreRead(t *testing.T) {
+	values := environment()
+	read := map[string]string{}
+	if _, err := newRun(awstest.New(t).Config(), "http://127.0.0.1", func(name string) string { read[name] = values[name]; return values[name] },
+		lambdaenv.NewLogger(io.Discard), time.Now); err != nil {
+		t.Fatal(err)
+	}
+	if !maps.Equal(read, values) {
+		t.Fatalf("讀取了 %v", slices.Sorted(maps.Keys(read)))
 	}
 }
 

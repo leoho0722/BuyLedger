@@ -1,6 +1,32 @@
 package rates
 
-import "testing"
+import (
+	"encoding/json"
+	"testing"
+
+	"github.com/leoho0722/BuyLedger/apps/backend/internal/contracttest"
+)
+
+// 用戶端以同一份清單測試自己的解析，三邊接受的寫法才會相同
+func TestRateStringsMatchTheContract(t *testing.T) {
+	var sample struct{ Valid, Invalid []string }
+	if err := json.Unmarshal(contracttest.Load(t, "rate-strings.json"), &sample); err != nil {
+		t.Fatal(err)
+	}
+	if len(sample.Valid) == 0 || len(sample.Invalid) == 0 {
+		t.Fatal("清單是空的")
+	}
+	for _, text := range sample.Valid {
+		if !isRate(text) {
+			t.Errorf("%q 應該可以使用", text)
+		}
+	}
+	for _, text := range sample.Invalid {
+		if isRate(text) {
+			t.Errorf("%q 不應該可以使用", text)
+		}
+	}
+}
 
 // spectra-scenario: backend-exchange-rates / A rate without an exact binary form / provider number to returned text
 func TestNumberIsRewrittenWithoutChangingItsValue(t *testing.T) {

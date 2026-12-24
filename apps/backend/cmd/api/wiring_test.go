@@ -8,10 +8,12 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"io"
+	"maps"
 	"net/http"
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -46,11 +48,10 @@ var testMenu = aimodels.Menu{Providers: []aimodels.Provider{{
 
 func environment() map[string]string {
 	return map[string]string{
-		"RATES_TABLE":          table,
-		"ANTHROPIC_SECRET_ID":  secretID,
-		"FIREBASE_PROJECT_ID":  appchecktest.ProjectID,
-		"FIREBASE_APP_IDS":     "1:1234567890:android:fedcba9876543210," + appchecktest.AppID,
-		"EXCHANGE_RATE_SECRET": "不應該讀取",
+		"RATES_TABLE":         table,
+		"ANTHROPIC_SECRET_ID": secretID,
+		"FIREBASE_PROJECT_ID": appchecktest.ProjectID,
+		"FIREBASE_APP_IDS":    "1:1234567890:android:fedcba9876543210," + appchecktest.AppID,
 	}
 }
 
@@ -291,8 +292,8 @@ func TestStartupRejectsIncompleteConfiguration(t *testing.T) {
 	values := environment()
 	values["FIREBASE_APP_IDS"] += ","
 	if _, err := newHandler(awstest.New(t).Config(), testMenu, func(name string) string { return values[name] },
-		lambdaenv.NewLogger(io.Discard), time.Now); err == nil {
-		t.Error("App ID 清單有空的項目時應該拒絕啟動")
+		lambdaenv.NewLogger(io.Discard), time.Now); err == nil || !strings.Contains(err.Error(), "FIREBASE_APP_IDS") {
+		t.Errorf("App ID 清單有空的項目時得到 %v", err)
 	}
 
 	// 選單多了供應商而沒有設定它的 Key，要在啟動時發現，不是等到 App 請求時
@@ -301,6 +302,19 @@ func TestStartupRejectsIncompleteConfiguration(t *testing.T) {
 	if _, err := newHandler(awstest.New(t).Config(), menu, func(name string) string { return values[name] },
 		lambdaenv.NewLogger(io.Discard), time.Now); err == nil || !strings.Contains(err.Error(), "example") {
 		t.Errorf("供應商沒有 Key 的設定時得到 %v", err)
+	}
+}
+
+// 只讀取自己需要的環境變數，另一把 Key 的位置不在其中
+func TestOnlyOwnSettingsAreRead(t *testing.T) {
+	values := environment()
+	read := map[string]string{}
+	if _, err := newHandler(awstest.New(t).Config(), testMenu, func(name string) string { read[name] = values[name]; return values[name] },
+		lambdaenv.NewLogger(io.Discard), time.Now); err != nil {
+		t.Fatal(err)
+	}
+	if !maps.Equal(read, values) {
+		t.Fatalf("讀取了 %v", slices.Sorted(maps.Keys(read)))
 	}
 }
 

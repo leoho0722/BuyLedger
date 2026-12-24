@@ -1,6 +1,7 @@
 package httpapi
 
 import (
+	"encoding/json"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -162,7 +163,23 @@ func TestFutureCheckReportsSingleSidedChange(t *testing.T) {
 	}
 }
 
+// 用戶端以這份樣本確認自己遇到不認得的代碼時只看狀態碼，所以它不可以是已經公布的代碼
+func TestUnknownErrorSampleUsesAnUnpublishedCode(t *testing.T) {
+	var sample struct {
+		Error struct{ Code, Message string }
+	}
+	if err := json.Unmarshal(contracttest.Load(t, "error-unknown-code.json"), &sample); err != nil {
+		t.Fatal(err)
+	}
+	if sample.Error.Code == "" || sample.Error.Message == "" ||
+		slices.ContainsFunc(allErrors, func(e apiError) bool { return e.code == sample.Error.Code }) {
+		t.Fatalf("樣本是 %+v", sample)
+	}
+}
+
 // README 的錯誤代碼表是用戶端的依據，要和程式相同
+//
+// 只改 Markdown 的提交不會執行後端檢查，改壞表格要到下一次檢查才會發現
 func TestReadmeDocumentsEveryErrorCode(t *testing.T) {
 	readme := string(contracttest.Load(t, "README.md"))
 	for _, failure := range allErrors {

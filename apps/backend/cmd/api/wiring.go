@@ -32,9 +32,9 @@ func newHandler(awsConfig aws.Config, menu aimodels.Menu, getenv func(string) st
 		return nil, err
 	}
 	appIDs := strings.Split(environment["FIREBASE_APP_IDS"], ",")
-	verifier, err := appcheck.New(environment["FIREBASE_PROJECT_ID"], appIDs, now)
+	verifier, err := appcheck.New(environment["FIREBASE_PROJECT_ID"], appIDs, logger, now)
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("FIREBASE_PROJECT_ID 或 FIREBASE_APP_IDS 不能使用：%w", err)
 	}
 	secrets := secretsmanager.NewFromConfig(awsConfig)
 	keys := providerKeys{
@@ -46,7 +46,7 @@ func newHandler(awsConfig aws.Config, menu aimodels.Menu, getenv func(string) st
 		}
 	}
 	return httpapi.New(httpapi.Dependencies{
-		Verifier:  verifier,
+		Verifier:  appVerifier{verifier},
 		Rates:     storedRates{rates.NewDynamoStore(dynamodb.NewFromConfig(awsConfig), environment["RATES_TABLE"])},
 		Bases:     rates.BaseCurrencies,
 		Models:    modelsForApp(menu),
@@ -55,6 +55,16 @@ func newHandler(awsConfig aws.Config, menu aimodels.Menu, getenv func(string) st
 		Logger:    logger,
 		Now:       now,
 	})
+}
+
+// appVerifier 讓處理函式驗證 App Check token
+type appVerifier struct {
+	verifier *appcheck.Verifier
+}
+
+func (v appVerifier) Verify(ctx context.Context, token string) (httpapi.Verification, error) {
+	result, err := v.verifier.Verify(ctx, token)
+	return httpapi.Verification(result), err
 }
 
 // storedRates 讓處理函式讀取資料表內的匯率與幣別清單

@@ -33,9 +33,16 @@ type stubVerifier struct {
 	err   error
 }
 
-func (s *stubVerifier) Verify(_ context.Context, token string) (bool, error) {
+func (s *stubVerifier) Verify(_ context.Context, token string) (Verification, error) {
 	s.calls++
-	return token == validToken && s.err == nil, s.err
+	switch {
+	case s.err != nil:
+		return Verification{}, s.err
+	case token == validToken:
+		return Verification{Accepted: true, Platform: "ios"}, nil
+	default:
+		return Verification{Rejection: "token-expired"}, nil
+	}
 }
 
 type stubRates struct {
@@ -227,9 +234,8 @@ func TestErrorMatchesContractSample(t *testing.T) {
 // 供應商名稱是選填：沒有時不輸出這個欄位，App 才不會顯示空白的來源
 func TestSourceIsOmittedWhenUnknown(t *testing.T) {
 	f := newFixture(t, func(f *fixture) { f.rates.rates.Source = "" })
-	if response := f.call(t, routes[0], "", authorized()); strings.Contains(response.Body, "source") {
-		t.Fatalf("不應該有 source：%s", response.Body)
-	}
+	response := f.call(t, routes[0], "", authorized())
+	contracttest.RequireSample(t, "exchange-rates-without-source.json", response.Body)
 }
 
 // spectra-scenario: backend-api-access / A genuine app instance calls a route
@@ -420,7 +426,7 @@ func TestCredentialRequestWritesOneLogEntryWithoutSecrets(t *testing.T) {
 		t.Fatalf("應該剛好有一筆 JSON log：%v\n%s", err, f.log.String())
 	}
 	for field, expected := range map[string]any{
-		"requestId": "request-1", "route": routes[3], "status": float64(200), "durationMs": float64(40),
+		"gatewayRequestId": "request-1", "platform": "ios", "route": routes[3], "status": float64(200), "durationMs": float64(40),
 	} {
 		if entry[field] != expected {
 			t.Errorf("%s 是 %v，應為 %v", field, entry[field], expected)
@@ -453,6 +459,20 @@ func TestFailureLogCarriesCodeAndCategory(t *testing.T) {
 	}
 }
 
+// 回應不說明原因，log 要能分辨是 App ID 清單設錯還是亂送的 token
+func TestRejectionIsLoggedButNotAnswered(t *testing.T) {
+	f := newFixture(t, nil)
+	response := f.call(t, routes[1], "", map[string]string{"x-firebase-appcheck": "other"})
+	requireError(t, response, 401, "app_check_invalid")
+	if strings.Contains(response.Body, "expired") {
+		t.Fatalf("回應說明了原因：%s", response.Body)
+	}
+	if !strings.Contains(f.log.String(), `"category":"token-expired"`) || strings.Contains(f.log.String(), "platform") ||
+		!strings.Contains(f.log.String(), `"level":"INFO"`) {
+		t.Fatalf("log 內容不對：%s", f.log.String())
+	}
+}
+
 // 沒有分類的錯誤只能記成 unknown：它的文字可能帶有資源名稱
 func TestUncategorizedFailureIsNotLoggedVerbatim(t *testing.T) {
 	f := newFixture(t, func(f *fixture) { f.rates.err = errors.New("raw " + resourceName) })
@@ -464,7 +484,9 @@ func TestUncategorizedFailureIsNotLoggedVerbatim(t *testing.T) {
 
 type panickingVerifier struct{}
 
-func (panickingVerifier) Verify(context.Context, string) (bool, error) { panic("raw " + resourceName) }
+func (panickingVerifier) Verify(context.Context, string) (Verification, error) {
+	panic("raw " + resourceName)
+}
 
 func TestPanicBecomesInternalError(t *testing.T) {
 	f := newFixture(t, nil)

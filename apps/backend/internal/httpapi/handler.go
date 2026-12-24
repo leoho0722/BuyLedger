@@ -46,7 +46,9 @@ type credentialResponse struct {
 // Handle 處理一個請求；所有失敗都轉成契約規定的錯誤回應，不回傳錯誤給 Lambda
 func (h *Handler) Handle(ctx context.Context, request events.APIGatewayV2HTTPRequest) (events.APIGatewayV2HTTPResponse, error) {
 	start := h.deps.Now()
-	body, failed := h.respond(ctx, request)
+	// 被拒絕的請求沒有平台
+	platform := ""
+	body, failed := h.respond(ctx, request, &platform)
 	status := http.StatusOK
 	if failed != nil {
 		status = failed.status
@@ -54,10 +56,13 @@ func (h *Handler) Handle(ctx context.Context, request events.APIGatewayV2HTTPReq
 	}
 
 	attributes := []slog.Attr{
-		slog.String("requestId", request.RequestContext.RequestID),
+		slog.String("gatewayRequestId", request.RequestContext.RequestID),
 		slog.String("route", request.RouteKey),
 		slog.Int("status", status),
 		slog.Int64("durationMs", h.deps.Now().Sub(start).Milliseconds()),
+	}
+	if platform != "" {
+		attributes = append(attributes, slog.String("platform", platform))
 	}
 	level := slog.LevelInfo
 	if failed != nil {
@@ -78,8 +83,8 @@ func (h *Handler) Handle(ctx context.Context, request events.APIGatewayV2HTTPReq
 	}, nil
 }
 
-// respond 驗證呼叫者後執行路由，回傳 JSON 內容；程式當掉時也回傳失敗
-func (h *Handler) respond(ctx context.Context, request events.APIGatewayV2HTTPRequest) (body string, failed *failure) {
+// respond 驗證呼叫者後執行路由，回傳 JSON 內容，並把呼叫者的平台寫進 platform；程式當掉時也回傳失敗
+func (h *Handler) respond(ctx context.Context, request events.APIGatewayV2HTTPRequest, platform *string) (body string, failed *failure) {
 	defer func() {
 		if recover() != nil {
 			// recover 的值可能帶有資源名稱，只記錄發生過
@@ -87,7 +92,7 @@ func (h *Handler) respond(ctx context.Context, request events.APIGatewayV2HTTPRe
 		}
 	}()
 
-	if failed := h.authenticate(ctx, request); failed != nil {
+	if *platform, failed = h.authenticate(ctx, request); failed != nil {
 		return "", failed
 	}
 	value, failed := h.route(ctx, request)
@@ -101,8 +106,8 @@ func (h *Handler) respond(ctx context.Context, request events.APIGatewayV2HTTPRe
 	return string(encoded), nil
 }
 
-// authenticate 確認請求帶有有效的 App Check token
-func (h *Handler) authenticate(ctx context.Context, request events.APIGatewayV2HTTPRequest) *failure {
+// authenticate 確認請求帶有有效的 App Check token，回傳呼叫者的平台
+func (h *Handler) authenticate(ctx context.Context, request events.APIGatewayV2HTTPRequest) (string, *failure) {
 	token := ""
 	for name, value := range request.Headers {
 		if strings.EqualFold(name, appCheckHeader) {
@@ -110,16 +115,16 @@ func (h *Handler) authenticate(ctx context.Context, request events.APIGatewayV2H
 		}
 	}
 	if token == "" {
-		return &failure{apiError: errAppCheckRequired}
+		return "", &failure{apiError: errAppCheckRequired}
 	}
-	accepted, err := h.deps.Verifier.Verify(ctx, token)
+	verification, err := h.deps.Verifier.Verify(ctx, token)
 	if err != nil {
-		return &failure{errVerificationUnavailable, err}
+		return "", &failure{errVerificationUnavailable, err}
 	}
-	if !accepted {
-		return &failure{apiError: errAppCheckInvalid}
+	if !verification.Accepted {
+		return "", &failure{errAppCheckInvalid, categorized(verification.Rejection)}
 	}
-	return nil
+	return verification.Platform, nil
 }
 
 // route 依 API Gateway 比對出的路由取得回應的資料

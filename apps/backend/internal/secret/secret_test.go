@@ -137,20 +137,20 @@ func TestMalformedKeyIsAFailedRead(t *testing.T) {
 	for name, content := range map[string]string{
 		"空字串": "", "結尾有換行": "example-key\n", "開頭有空白": " example-key", "中間有空白": "example key",
 		"定位字元": "example\tkey", "控制字元": "example\x00key", "全形空白": "example　key", "刪除字元": "example\x7fkey",
+		"看不見的字元": "example\u200bkey", "JSON 格式": `{"key":"example-key"}`, "帶引號": `"example-key"`,
 	} {
-		f := newFixture(t)
-		f.store(Value{content, "version-2"})
-		_, err := f.reader.Get(context.Background())
-		requireCategory(t, err, "malformed-secret")
+		t.Run(name, func(t *testing.T) {
+			f := newFixture(t)
+			f.store(Value{content, "version-2"})
+			_, err := f.reader.Get(context.Background())
+			requireCategory(t, err, "malformed-secret")
 
-		f = newFixture(t)
-		f.requireGet(t, oldValue)
-		f.store(Value{content, "version-2"})
-		f.current = f.current.Add(5 * time.Minute)
-		f.requireGet(t, oldValue)
-		if t.Failed() {
-			t.Log(name)
-		}
+			f = newFixture(t)
+			f.requireGet(t, oldValue)
+			f.store(Value{content, "version-2"})
+			f.current = f.current.Add(5 * time.Minute)
+			f.requireGet(t, oldValue)
+		})
 	}
 }
 

@@ -6,10 +6,11 @@ import (
 	"testing"
 )
 
-// 選單內的模型都要先以 App 的請求實測過，能在時限內產生完整摘要；改動時要附上新的實測結果
+// 改選單時要一起改這裡，避免不小心換掉模型。這個測試不代表模型實測過：
+// 正式部署前，選單內每個模型都要以 App 的請求確認能在時限內產生完整摘要
 //
 // spectra-scenario: backend-ai-service / Reading the menu
-func TestMenuContainsOnlyTriedModels(t *testing.T) {
+func TestMenuListsTheChosenModels(t *testing.T) {
 	menu, err := Load()
 	if err != nil {
 		t.Fatal(err)

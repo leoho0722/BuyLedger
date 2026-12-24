@@ -33,10 +33,15 @@ func normalize(number string) (string, bool) {
 		}
 		text = movePoint(parts[1]+parts[2], len(parts[1])+exponent)
 	}
-	if !contractRate.MatchString(text) || !strings.ContainsAny(text, "123456789") {
+	if !isRate(text) {
 		return "", false
 	}
 	return text, true
+}
+
+// isRate 判斷文字是不是契約規定的匯率寫法，而且大於 0
+func isRate(text string) bool {
+	return contractRate.MatchString(text) && strings.ContainsAny(text, "123456789")
 }
 
 // movePoint 把小數點放在第 point 個數字之後，位數不足時補 0
