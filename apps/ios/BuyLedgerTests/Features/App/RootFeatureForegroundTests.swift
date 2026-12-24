@@ -44,6 +44,7 @@ struct RootFeatureForegroundTests {
             $0.biometricAuthService.biometryType = {
                 .faceID
             }
+            $0.migrationService.send = { _ in }
         }
 
         // When
@@ -71,6 +72,7 @@ struct RootFeatureForegroundTests {
                 calendar: TestEnvironment.fixedCalendar()
             )
         }
+        await store.receive(\.launch.dailyComparisonRequested)
         await store.finish()
         #expect(store.state.more.biometryType == .faceID)
         #expect(store.state.more.path[id: 0]?.settings?.biometryType == .unavailable)
@@ -108,6 +110,7 @@ struct RootFeatureForegroundTests {
             $0.biometricAuthService.biometryType = {
                 .unavailable
             }
+            $0.migrationService.send = { _ in }
         }
 
         // When
@@ -120,6 +123,7 @@ struct RootFeatureForegroundTests {
             $0.dashboard.dateContext = DashboardDateContext(now: nextDay, calendar: calendar)
             $0.insights.dateContext = InsightsDateContext(now: nextDay, calendar: calendar)
         }
+        await store.receive(\.launch.dailyComparisonRequested)
         await store.finish()
         let context = try #require(store.state.campaigns.list.dateContext)
         let style = CampaignSectionTitleFormatStyle(
@@ -212,6 +216,7 @@ struct RootFeatureForegroundTests {
             $0.biometricAuthService.biometryType = {
                 .unavailable
             }
+            $0.migrationService.send = { _ in }
         }
 
         // When
@@ -228,6 +233,7 @@ struct RootFeatureForegroundTests {
             $0.insights.dateContext = InsightsDateContext(now: Self.mayFirst, calendar: calendar)
             $0.orders.detail.path.removeAll()
         }
+        await store.receive(\.launch.dailyComparisonRequested)
         await store.finish()
         #expect(store.state.orders.detail.path.isEmpty)
     }

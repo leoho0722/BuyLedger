@@ -15,27 +15,39 @@ struct MigrationOwnershipScanTests {
 
     // MARK: - Properties
 
-    /// 只能建立或取用一次的元件，以及唯一可以出現的檔案
+    /// 只能在組裝的位置建立或取用的元件，以及可以出現的檔案；每個檔案只能出現一次
     private static let owners = [
-        Owner(expression: "MigrationAssembly", path: "App/AppLaunchConfigurator.swift"),
-        Owner(expression: "appSharedEnvironment", path: "App/AppLaunchConfigurator.swift"),
-        Owner(expression: "MigrationEngine", path: "App/Migration/MigrationAssembly.swift"),
-        Owner(expression: "MigrationStateStore", path: "App/Migration/MigrationAssembly.swift"),
+        Owner(expression: "MigrationAssembly", paths: ["App/AppLaunchConfigurator.swift"]),
+        Owner(expression: "appSharedEnvironment", paths: ["App/AppLaunchConfigurator.swift"]),
+        Owner(expression: "makeRuntime", paths: ["App/AppLaunchConfigurator.swift"]),
+        Owner(expression: "prepareMigrationService", paths: ["App/BuyLedgerApp.swift"]),
+        Owner(expression: "MigrationBackgroundTime", paths: ["App/BuyLedgerApp.swift"]),
+        Owner(expression: "MigrationEngine", paths: [assemblyPath]),
+        Owner(expression: "MigrationStateStore", paths: [assemblyPath]),
+        Owner(expression: "LedgerWriteCoordinator", paths: [assemblyPath]),
+        Owner(expression: "makeOperations", paths: [assemblyPath]),
+        Owner(expression: "LedgerComparison", paths: [assemblyPath]),
+        // 比對用的鏡像只取它的讀取探針
         Owner(
-            expression: "LedgerWriteCoordinator",
-            path: "App/Migration/MigrationAssembly.swift"
+            expression: "OrderMirror",
+            paths: [assemblyPath, "Features/Orders/Data/OrderService.swift"]
         ),
-        Owner(expression: "makeRuntime", path: "App/AppLaunchConfigurator.swift"),
-        Owner(expression: "prepareMigrationService", path: "App/BuyLedgerApp.swift"),
-        Owner(expression: "makeOperations", path: "App/Migration/MigrationAssembly.swift"),
-        Owner(expression: "OrderMirror", path: "Features/Orders/Data/OrderService.swift"),
-        Owner(expression: "CampaignMirror", path: "Features/Campaigns/Data/CampaignService.swift"),
-        Owner(expression: "LookupMirror", path: "Features/Lookups/Data/LookupService.swift"),
+        Owner(
+            expression: "CampaignMirror",
+            paths: [assemblyPath, "Features/Campaigns/Data/CampaignService.swift"]
+        ),
+        Owner(
+            expression: "LookupMirror",
+            paths: [assemblyPath, "Features/Lookups/Data/LookupService.swift"]
+        ),
     ]
 
-    /// 驗證 App 的正式原始碼只在組裝的位置建立一次遷移的元件
+    /// 組裝遷移元件的檔案
+    private static let assemblyPath = "App/Migration/MigrationAssembly.swift"
+
+    /// 驗證 App 的正式原始碼只在組裝的位置建立遷移的元件，每個位置一次
     ///
-    /// - Parameter owner: 元件與唯一可以出現的檔案
+    /// - Parameter owner: 元件與可以出現的檔案
     /// - Throws: 目錄或原始檔讀取失敗時丟出錯誤
     @Test(arguments: MigrationOwnershipScanTests.owners)
     func callPaths_App原始碼_只在組裝的位置出現一次(owner: Owner) throws {
@@ -47,7 +59,7 @@ struct MigrationOwnershipScanTests {
         let paths = try callPaths(of: owner.expression, in: sources)
 
         // Then
-        #expect(paths == [owner.path])
+        #expect(paths == owner.paths)
     }
 
     /// 驗證只有 Service 自己與它的鏡像建立只寫 SwiftData 的版本，其他地方的寫入都會在共用資料庫重做
@@ -104,13 +116,15 @@ struct MigrationOwnershipScanTests {
             "D.swift": "final class Engine: Sendable {}\nlet engine: Engine",
             "E.swift": "let probe = EngineProbe(mode: .a)",
             "F.swift": "func Engine(mode: Mode) {}\nprivate func  Engine() {}",
+            "G.swift": "let engine = Engine { request in }\nlet other = Engine{ request in }",
+            "H.swift": "extension Engine {}\nstruct Engine {}\nfunc make() -> Engine {}",
         ]
 
         // When
         let paths = try callPaths(of: "Engine", in: sources)
 
         // Then
-        #expect(paths == ["A.swift", "A.swift", "B.swift"])
+        #expect(paths == ["A.swift", "A.swift", "B.swift", "G.swift", "G.swift"])
     }
 }
 
@@ -118,14 +132,14 @@ struct MigrationOwnershipScanTests {
 
 extension MigrationOwnershipScanTests {
 
-    /// 只能建立或取用一次的元件
+    /// 只能在組裝的位置建立或取用的元件
     struct Owner: Sendable {
 
         /// 型別或函式的名稱
         let expression: String
 
-        /// 唯一可以出現的檔案
-        let path: String
+        /// 可以出現的檔案，依路徑排序
+        let paths: [String]
     }
 }
 
@@ -141,8 +155,10 @@ private extension MigrationOwnershipScanTests {
     /// - Returns: 依路徑排序的檔案，每次呼叫列出一次
     /// - Throws: 規則無法編譯時丟出錯誤
     func callPaths(of name: String, in sources: [String: String]) throws -> [String] {
+        // 參數只有一個 closure 時沒有小括號；宣告與回傳型別後面也接大括號，所以要排除
+        let declaration = "(?:func|extension|class|struct|enum|actor)\\s+|->\\s*"
         let call = try Regex(
-            "(?:^|[^A-Za-z0-9_])(func\\s+)?\(name)(?:\\.init)?\\s*\\(",
+            "(?:^|[^A-Za-z0-9_])(\(declaration))?\(name)(?:\\.init)?\\s*[({]",
             as: (Substring, Substring?).self
         )
         return sources

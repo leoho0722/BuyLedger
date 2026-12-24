@@ -28,6 +28,9 @@ struct MigrationAssembly {
     /// 目前的 App 版本與組建版號
     let appVersion: String
 
+    /// 判斷今天是否比對過的曆法與時區
+    let calendar: Calendar
+
     /// 取得目前時間
     let now: @Sendable () -> Date
 
@@ -55,24 +58,37 @@ extension MigrationAssembly {
     /// - Returns: 一次啟動使用的遷移物件
     func makeRuntime() -> MigrationRuntime {
         let operations = makeOperations()
-        let engine = MigrationEngine(mode: .notImported) { request, updateMode in
-            await operations.perform(request, updateMode: updateMode)
+        let coordinator = operations.coordinator
+        let ledger = operations.ledger
+        let engine = MigrationEngine { request, update in
+            await operations.perform(request, update: update)
         }
-        let reporter = MigrationReporter(database: database, ledger: operations.ledger)
         return MigrationRuntime(
             service: MigrationService(
                 prepare: {
                     engine.send(.prepareLedger)
-                    await engine.waitUntilIdle()
+                    await engine.waitForGate()
                 },
                 send: { engine.send($0) },
-                modes: { engine.modes() },
-                report: { await reporter.makeReport() }
+                statuses: { engine.statuses() },
+                waitUntilIdle: {
+                    // 重做的結果可能要求比對，比對期間的寫入又要等比對結束才重做
+                    repeat {
+                        await coordinator.waitUntilIdle()
+                        await engine.waitUntilIdle()
+                        await coordinator.waitUntilIdle()
+                    } while !engine.isIdle
+                }
             ),
             mirroring: LedgerMirroring(
-                coordinator: operations.coordinator,
-                environment: operations.ledger.environment,
-                recordWrite: operations.ledger.recordWrite
+                coordinator: coordinator,
+                environment: ledger.environment,
+                recordWrite: { operationName, outcome in
+                    await ledger.recordWrite(operationName, outcome)
+                    if outcome != .same {
+                        engine.send(.compareStores)
+                    }
+                }
             )
         )
     }
@@ -92,6 +108,7 @@ extension MigrationAssembly {
             writerBuild: appVersion
         )
         let coordinator = LedgerWriteCoordinator(stateStore: stateStore)
+        let legacyReader = LegacyLedgerReader(database: database)
         return MigrationOperations(
             isLegacyStoreAvailable: legacyStore != nil,
             stateStore: stateStore,
@@ -109,7 +126,17 @@ extension MigrationAssembly {
                 now: now,
                 recordSummary: recordSummary
             ),
+            comparison: LedgerComparison(
+                coordinator: coordinator,
+                legacyReader: legacyReader,
+                sharedReader: SharedLedgerReader(
+                    inspector: KotlinReference(environment.ledgerInspector())
+                ),
+                readProbes: makeReadProbes(coordinator: coordinator, ledger: ledger)
+            ),
+            reporter: MigrationReporter(legacyReader: legacyReader, ledger: ledger),
             locations: locations,
+            calendar: calendar,
             now: now
         )
     }
@@ -125,6 +152,27 @@ private extension MigrationAssembly {
             return nil
         }
         return url
+    }
+
+    /// 建立三個 Service 的讀取探針
+    ///
+    /// - Parameters:
+    ///   - coordinator: 依序執行寫入
+    ///   - ledger: 共用資料庫
+    /// - Returns: 比較兩邊讀取結果的探針
+    func makeReadProbes(
+        coordinator: LedgerWriteCoordinator,
+        ledger: SharedLedger
+    ) -> [LedgerReadProbe] {
+        // 探針只讀取，不會記錄重做的寫入
+        let mirroring = LedgerMirroring(
+            coordinator: coordinator,
+            environment: ledger.environment,
+            recordWrite: { _, _ in }
+        )
+        return OrderMirror(database: database, mirroring: mirroring, makeUUID: makeUUID).readProbes
+            + LookupMirror(database: database, mirroring: mirroring).readProbes
+            + CampaignMirror(database: database, mirroring: mirroring).readProbes
     }
 
     /// 建立 SwiftData 資料庫檔案的檢查與備份方式

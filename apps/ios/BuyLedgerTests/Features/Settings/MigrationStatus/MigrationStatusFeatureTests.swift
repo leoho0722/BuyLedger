@@ -67,36 +67,6 @@ struct MigrationStatusFeatureTests {
         ),
     ]
 
-    /// 驗證收到還沒匯入、匯入完成或需要處理時，更新模式並讀出最新的內容
-    ///
-    /// - Parameter mode: 引擎回報的模式
-    @Test(
-        arguments: [
-            .notImported,
-            .imported,
-            .needsAttention(.insufficientSpace),
-        ] as [MigrationMode]
-    )
-    func modeReceived_不在匯入中_更新模式並讀出內容(mode: MigrationMode) async {
-        // Given
-        let report = MigrationReport(legacyRecordCounts: [.order: 120], ledger: .missing)
-        let store = TestStore(initialState: MigrationStatusFeature.State()) {
-            MigrationStatusFeature()
-        } withDependencies: {
-            $0.migrationService.report = { report }
-        }
-
-        // When
-        await store.send(.modeReceived(mode)) {
-            $0.mode = mode
-        }
-
-        // Then
-        await store.receive(\.reportResponse) {
-            $0.report = report
-        }
-    }
-
     // spectra-scenario: migration-diagnostics / The shared database cannot be read
     /// 驗證兩個區段分得出讀不到、還沒有內容與有內容，沒有完成的匯入不顯示共用資料庫的筆數
     ///
@@ -144,22 +114,20 @@ struct MigrationStatusFeatureTests {
         #expect(state.countsContent == .unavailable)
     }
 
-    /// 驗證畫面出現後依序收到每個模式，匯入期間保留原本的內容，結束後才重讀
+    /// 驗證畫面出現後要求重新讀出內容一次，並依序顯示引擎的每個狀態
     @Test
-    func task_引擎從匯入中變成完成_結束後才重讀內容() async {
+    func task_引擎的狀態改變_要求內容並顯示每個狀態() async {
         // Given
-        let (modes, continuation) = AsyncStream.makeStream(of: MigrationMode.self)
-        let reports = LockIsolated([
-            MigrationReport(legacyRecordCounts: [.order: 120], ledger: .missing),
-            MigrationReport(legacyRecordCounts: [.order: 121], ledger: .missing),
-        ])
+        let (statuses, continuation) = AsyncStream.makeStream(of: MigrationStatus.self)
+        let requests = LockIsolated<[MigrationRequest]>([])
+        let report = MigrationReport(legacyRecordCounts: [.order: 121], ledger: .missing)
         let store = TestStore(initialState: MigrationStatusFeature.State()) {
             MigrationStatusFeature()
         } withDependencies: {
-            $0.migrationService.modes = { modes }
-            $0.migrationService.report = {
-                reports.withValue {
-                    $0.removeFirst()
+            $0.migrationService.statuses = { statuses }
+            $0.migrationService.send = { request in
+                requests.withValue {
+                    $0.append(request)
                 }
             }
         }
@@ -168,48 +136,38 @@ struct MigrationStatusFeatureTests {
         await store.send(.view(.task))
 
         // Then
-        continuation.yield(.notImported)
-        await store.receive(\.modeReceived) {
-            $0.mode = .notImported
-        }
-        await store.receive(\.reportResponse) {
-            $0.report = MigrationReport(legacyRecordCounts: [.order: 120], ledger: .missing)
-        }
-        continuation.yield(.importing)
-        await store.receive(\.modeReceived) {
+        continuation.yield(MigrationStatus(gate: .ready, mode: .importing))
+        await store.receive(\.statusReceived) {
             $0.mode = .importing
         }
-        #expect(reports.value.count == 1)
-        continuation.yield(.imported)
-        await store.receive(\.modeReceived) {
+        continuation.yield(MigrationStatus(gate: .ready, mode: .imported, report: report))
+        await store.receive(\.statusReceived) {
             $0.mode = .imported
-        }
-        await store.receive(\.reportResponse) {
-            $0.report = MigrationReport(legacyRecordCounts: [.order: 121], ledger: .missing)
+            $0.report = report
         }
         continuation.finish()
         await store.finish()
+        #expect(requests.value == [.refreshReport])
     }
 
-    /// 驗證兩個視窗都在顯示時，關掉其中一個，另一個仍然收到之後的模式
+    /// 驗證兩個視窗都在顯示時，關掉其中一個，另一個仍然收到之後的狀態
     @Test
-    func task_兩個視窗關掉其中一個_另一個繼續收到模式() async {
+    func task_兩個視窗關掉其中一個_另一個繼續收到狀態() async {
         // Given
         let streams = [
-            AsyncStream.makeStream(of: MigrationMode.self),
-            AsyncStream.makeStream(of: MigrationMode.self),
+            AsyncStream.makeStream(of: MigrationStatus.self),
+            AsyncStream.makeStream(of: MigrationStatus.self),
         ]
-        let pendingModes = LockIsolated(streams.map(\.stream))
-        let report = MigrationReport(legacyRecordCounts: [.order: 120], ledger: .missing)
+        let pendingStreams = LockIsolated(streams.map(\.stream))
         let store = TestStore(initialState: MigrationStatusFeature.State()) {
             MigrationStatusFeature()
         } withDependencies: {
-            $0.migrationService.modes = {
-                pendingModes.withValue {
+            $0.migrationService.statuses = {
+                pendingStreams.withValue {
                     $0.removeFirst()
                 }
             }
-            $0.migrationService.report = { report }
+            $0.migrationService.send = { _ in }
         }
         await store.send(.view(.task))
         let secondWindow = await store.send(.view(.task))
@@ -219,13 +177,10 @@ struct MigrationStatusFeatureTests {
 
         // Then
         for stream in streams {
-            stream.continuation.yield(.imported)
+            stream.continuation.yield(MigrationStatus(gate: .ready, mode: .imported))
         }
-        await store.receive(\.modeReceived) {
+        await store.receive(\.statusReceived) {
             $0.mode = .imported
-        }
-        await store.receive(\.reportResponse) {
-            $0.report = report
         }
         for stream in streams {
             stream.continuation.finish()
@@ -248,13 +203,13 @@ struct MigrationStatusFeatureTests {
             let service = assembly.makeRuntime().service
             await service.prepare()
             service.send(.importLegacyStore)
-            await service.prepare()
+            await service.waitUntilIdle()
             try await assembly.environment.close()
         }
         let assembly = device.makeAssembly()
         let service = assembly.makeRuntime().service
         await service.prepare()
-        let failuresBeforeRecheck = await service.report().ledger.status?.consecutiveImportFailures
+        let statusBeforeRecheck = await service.refreshedStatus().report?.ledger.status
         let store = makeStore(service: service)
 
         // When
@@ -262,9 +217,10 @@ struct MigrationStatusFeatureTests {
 
         // Then
         await store.finish()
-        await service.prepare()
-        #expect(failuresBeforeRecheck == 3)
-        #expect(await service.report().ledger.status?.consecutiveImportFailures == 1)
+        await service.waitUntilIdle()
+        let status = await service.currentStatus().report?.ledger.status
+        #expect(statusBeforeRecheck?.consecutiveImportFailures == 3)
+        #expect(status?.consecutiveImportFailures == 1)
         #expect(device.summaries.count == 4)
         try await assembly.environment.close()
         try device.remove()
@@ -289,9 +245,11 @@ struct MigrationStatusFeatureTests {
 
         // Then
         await store.finish()
-        await service.prepare()
+        await service.waitUntilIdle()
         #expect(device.summaries.map(\.outcome) == [.completed])
-        #expect(await service.report().ledger.status?.recordCounts[.order] == 1)
+        #expect(
+            await service.currentStatus().report?.ledger.status?.recordCounts[.order] == 1
+        )
         try await assembly.environment.close()
         try device.remove()
     }

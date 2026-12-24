@@ -98,7 +98,7 @@ extension SharedLedger {
     func recordMissingStateFile() async {
         do {
             _ = try await environment.object.migrationLedger()
-                .addIssues(findings: [finding(.migrationStateMissing)])
+                .addIssues(findings: [MigrationIssue(.migrationStateMissing).finding])
         } catch {
             logFailure(of: "記錄狀態檔遺失", error)
         }
@@ -110,31 +110,61 @@ extension SharedLedger {
     ///   - operationName: 操作名稱
     ///   - outcome: 重做的結果
     func recordWrite(_ operationName: String, _ outcome: MirroredWriteOutcome) async {
-        var issue: SharedMigration.MigrationFinding?
+        var issue: MigrationIssue?
         switch outcome {
         case .same:
             break
 
         case .different(let difference):
-            issue = finding(
+            issue = MigrationIssue(
                 .shadowResultMismatch,
-                detail: "\(operationName) source=\(difference.primaryCode) "
-                    + "shared=\(difference.secondaryCode) "
-                    + "fields=\(difference.fieldNames.joined(separator: ","))"
+                detail: difference.detail(of: operationName)
             )
 
         case .unknown:
-            issue = finding(.shadowResultUnknown, detail: operationName)
+            issue = MigrationIssue(.shadowResultUnknown, detail: operationName)
         }
 
         do {
             let isRecorded = try await environment.object.shadowJournal()
-                .recordWrite(finding: issue)
+                .recordWrite(finding: issue?.finding)
             if !isRecorded {
                 AppLogger.persistence.error("重做的寫入沒有記錄")
             }
         } catch {
             logFailure(of: "記錄重做的寫入", error)
+        }
+    }
+
+    /// 記下影子期開始的時間，已經記過時不改
+    func recordShadowStart() async {
+        do {
+            let isRecorded = try await environment.object.shadowJournal().recordStart()
+            if !isRecorded {
+                AppLogger.persistence.error("影子期開始的時間沒有記錄")
+            }
+        } catch {
+            logFailure(of: "記錄影子期開始的時間", error)
+        }
+    }
+
+    /// 在同一個交易記下一次比對的結果、差異與次數；資料不同時也標記為待重建
+    ///
+    /// - Parameter result: 比對的結果
+    /// - Returns: 是否已經寫入；沒有寫入時不可以重建，否則差異就查不到了
+    func recordComparison(_ result: LedgerComparisonResult) async -> Bool {
+        do {
+            let isRecorded = try await environment.object.shadowJournal().recordComparison(
+                outcome: result.outcome.sharedOutcome,
+                findings: result.issues.map(\.finding)
+            )
+            if !isRecorded {
+                AppLogger.persistence.error("比對的結果沒有記錄")
+            }
+            return isRecorded
+        } catch {
+            logFailure(of: "記錄比對的結果", error)
+            return false
         }
     }
 
@@ -167,24 +197,6 @@ extension SharedLedger {
 // MARK: - Private Method
 
 private extension SharedLedger {
-
-    /// 建立一筆和特定紀錄無關的問題
-    ///
-    /// - Parameters:
-    ///   - code: 問題的代碼
-    ///   - detail: 不含使用者內容的說明
-    /// - Returns: 交給共用模組記錄的問題
-    func finding(
-        _ code: MigrationFindingCode,
-        detail: String = ""
-    ) -> SharedMigration.MigrationFinding {
-        SharedMigration.MigrationFinding(
-            code: code.rawValue,
-            entity: "",
-            reference: "",
-            detail: detail
-        )
-    }
 
     /// 記下共用模組沒有以結果回報的錯誤
     ///

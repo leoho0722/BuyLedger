@@ -39,6 +39,17 @@ enum DatasetEntity: String, CaseIterable, Sendable {
 
 extension DatasetEntity {
 
+    /// 紀錄的鍵是否為識別碼；其他種類的鍵是使用者輸入的名稱，不可以寫進問題紀錄
+    var hasIdentifier: Bool {
+        switch self {
+        case .campaign, .campaignReminderLink, .order:
+            true
+
+        case .category, .paymentMethod, .orderSource, .reconciliationStatus, .feeItem:
+            false
+        }
+    }
+
     /// 狀態頁顯示的紀錄種類名稱
     var title: LocalizedStringResource {
         switch self {

@@ -285,7 +285,7 @@ private extension RootFeature {
 
         case .appLock(.delegate(.didBecomeActive)):
             navigation.refreshDateContexts(state: &state)
-            return .none
+            return .send(.launch(.dailyComparisonRequested))
 
         case .appLock:
             return .none

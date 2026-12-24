@@ -47,11 +47,15 @@ apps/ios/
 │   │   ├── Diagnostics/          # CrashDiagnosticsClient (啟動診斷的可替換介面)
 │   │   ├── Telemetry/            # TelemetryService (開啟 Firebase 遙測收集、送出資料匯入的摘要)
 │   │   ├── SharedBridge/         # 從 Swift 使用共用 Kotlin 模組：KotlinReference、命名空間別名，以及金額與時間的交換格式
-│   │   ├── Migration/            # 把 SwiftData 的資料匯入共用資料庫 (見「架構速覽 › 資料遷移」)
+│   │   ├── Migration/            # 把 SwiftData 的資料匯入共用資料庫，並讓兩邊保持相同 (見「架構速覽 › 資料遷移」)
 │   │   │   ├── Engine/           # MigrationEngine：唯一執行遷移操作的地方，與遷移模式
 │   │   │   ├── State/            # MigrationStateStore：遷移狀態檔與序號檔
 │   │   │   ├── Import/           # 讀取、掃描與匯入
-│   │   │   ├── Snapshot/         # 匯入時讀出的帳本值型別
+│   │   │   ├── Mirroring/        # 把 SwiftData 的寫入依序在共用資料庫重做
+│   │   │   ├── Comparison/       # 比對兩個資料庫
+│   │   │   ├── Alignment/        # 以共用資料庫為準改寫 SwiftData 與補照片
+│   │   │   ├── Formula/          # 對照兩邊的計算公式
+│   │   │   ├── Snapshot/         # 讀出兩個資料庫的帳本
 │   │   │   ├── Checksum/         # 帳本的序列化與 checksum
 │   │   │   ├── Backup/           # 匯入前的冷備份
 │   │   │   ├── Ledger/           # 共用資料庫的遷移狀態
@@ -504,7 +508,7 @@ App 沒有出現資料庫無法開啟的畫面，而且訂單清單有資料，�
 
 ### 資料遷移
 
-正式資料在 SwiftData。App 顯示第一個畫面之後，在背景把它複製到 Kotlin 與 Android 共用的資料庫；SwiftData 只讀不寫，畫面也還沒有讀取共用資料庫。「更多 → 設定 → 資料遷移」顯示目前的狀態、兩邊的筆數與記錄到的問題。
+正式資料在 SwiftData，畫面也只讀取它。App 顯示第一個畫面之後，在背景把資料複製到 Kotlin 與 Android 共用的資料庫；之後每一筆寫入先存進 SwiftData，再在背景以共用資料庫重做一次。App 每天比對兩邊一次，資料不同時記下差異，再從 SwiftData 重新匯入。「更多 → 設定 → 資料遷移」顯示目前的狀態、兩邊的筆數與記錄到的問題。
 
 檔案都在 `Library/Application Support/`：
 
@@ -517,9 +521,11 @@ App 沒有出現資料庫無法開啟的畫面，而且訂單清單有資料，�
 | `BuyLedger-shared-retired-<時間>/` | 打不開而移開保留的共用資料庫，最多自動移開三份 |
 | `MigrationBackups/` | 匯入前的冷備份 |
 
-- **`MigrationEngine`** 依序執行匯入、重新檢查與移開，同一時間只做一件；畫面與啟動流程只送請求給它。
+- **`MigrationEngine`** 依序執行匯入、比對、重新檢查與移開，同一時間只做一件；畫面與啟動流程只送請求給它。
 - **匯入前先檢查**：SwiftData 正常、可用空間足夠、冷備份已驗證、還沒匯入過。不成立時不會建立共用資料庫。
-- **匯入以一次讀出的快照為準**：兩邊的 checksum 相同才算完成。發現編號重複、未知狀態等資料時中止並記錄，不自行修改；連續失敗三次，或連續五次在匯入中被中斷，就停止自動重試，由使用者在狀態頁按「重新檢查」。
+- **匯入以一次讀出的快照為準**：兩邊的 checksum 相同才算完成。發現編號重複、未知狀態等資料時中止並記錄，不自行修改；連續失敗三次，或匯入與比對連續五次被中斷，就停止自動執行，由使用者在狀態頁按「重新檢查」。
+- **比對期間不影響存檔**：存檔只等 App 讀出 SwiftData 的快照；期間的寫入先存進 SwiftData，比對完才在共用資料庫重做。照片在快照之後才讀，所以照片不同的訂單會再讀一次才算不符。
+- **沒有把握時不清空共用資料庫**：差異記不下來、空間不足，或 SwiftData 沒有訂單而共用資料庫有，都停止重做並顯示需要處理。
 - **遠端只收到摘要**：結果、各種紀錄的筆數、耗時與問題代碼的數量，不含名稱、編號與金額。
 
 完整規則見 `openspec/` 的 `legacy-store-import` 與 `migration-diagnostics` 規格。

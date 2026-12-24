@@ -44,9 +44,10 @@ struct RootLaunchFeatureTests {
         await store.finish()
     }
 
-    /// 驗證主內容出現後要求匯入一次
+    // spectra-scenario: shadow-dual-write / The app is closed after every use
+    /// 驗證主內容出現後先要求匯入，再要求每日比對
     @Test
-    func loadRequested_主內容出現後_要求匯入一次() async {
+    func loadRequested_主內容出現後_要求匯入再比對() async {
         // Given
         let requests = LockIsolated<[MigrationRequest]>([])
         let store = TestStore(initialState: makeIsolatedLaunchState()) {
@@ -76,7 +77,45 @@ struct RootLaunchFeatureTests {
         // Then
         await store.receive(\.currencyCodesResponse.success, [])
         await store.finish()
-        #expect(requests.value == [.importLegacyStore])
+        #expect(requests.value == [.importLegacyStore, .compareStoresDaily])
+    }
+
+    // spectra-scenario: shadow-dual-write / The app stays open past midnight
+    /// 驗證主內容出現之後才在回到前景時要求每日比對；之前由載入要求
+    ///
+    /// - Parameters:
+    ///   - gate: 主內容能不能出現
+    ///   - expected: 預期送出的工作
+    @Test(
+        arguments: [
+            (.preparing, []),
+            (.ready, [.compareStoresDaily]),
+        ] as [(RootLaunchFeature.Gate, [MigrationRequest])]
+    )
+    func dailyComparisonRequested_依主內容是否出現_決定要不要比對(
+        gate: RootLaunchFeature.Gate,
+        expected: [MigrationRequest]
+    ) async {
+        // Given
+        let requests = LockIsolated<[MigrationRequest]>([])
+        var initial = makeIsolatedLaunchState()
+        initial.gate = gate
+        let store = TestStore(initialState: initial) {
+            RootLaunchFeature()
+        } withDependencies: {
+            $0.migrationService.send = { request in
+                requests.withValue {
+                    $0.append(request)
+                }
+            }
+        }
+
+        // When
+        await store.send(.dailyComparisonRequested)
+
+        // Then
+        await store.finish()
+        #expect(requests.value == expected)
     }
 
     /// 驗證啟動載入時以七天期限刷新幣別，接著讀取快取並回報結果，刷新在讀取之前進行

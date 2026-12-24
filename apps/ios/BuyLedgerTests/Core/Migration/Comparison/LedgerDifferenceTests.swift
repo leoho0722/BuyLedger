@@ -149,7 +149,7 @@ struct LedgerDifferenceTests {
         #expect(error == .failed(diagnosticCode: testCase.diagnosticCode))
     }
 
-    /// 驗證只有訂單的 `photos` 不同才算只有照片不同，排除照片後留下其他欄位
+    /// 驗證只有訂單的 `photos` 欄位算照片不同，排除照片後留下其他欄位
     @Test
     func excludingPhotos_各種差異_只略過訂單的照片欄位() {
         // Given
@@ -160,11 +160,11 @@ struct LedgerDifferenceTests {
         let differences = [photoOnly, mixed, missingOrder, campaign]
 
         // When
-        let photoOnlyFlags = differences.map(\.isPhotoOnly)
+        let photoFlags = differences.map(\.includesPhotos)
         let remainingDifferences = differences.map { $0.excludingPhotos() }
 
         // Then
-        #expect(photoOnlyFlags == [true, false, false, false])
+        #expect(photoFlags == [true, true, false, false])
         #expect(
             remainingDifferences == [
                 nil,

@@ -23,12 +23,16 @@ struct BuyLedgerApp: App {
     /// App 根層級的 `Store`；單元測試執行時不建立，為 `nil`
     private let store: StoreOf<RootFeature>?
 
+    /// 進入背景時做完資料遷移的工作；單元測試執行時不建立，為 `nil`
+    private let migrationBackgroundTime: MigrationBackgroundTime?
+
     // MARK: - Init
 
     /// 建立 App 根狀態；單元測試執行時略過整個啟動流程
     init() {
         if RuntimeEnvironment.isUnitTesting {
             store = nil
+            migrationBackgroundTime = nil
             return
         }
 
@@ -42,7 +46,11 @@ struct BuyLedgerApp: App {
         let persistenceStatus = AppLaunchConfigurator.activePersistenceStatus
 
         @Dependency(\.settingsService) var settingsService
+        @Dependency(\.migrationService) var migrationService
         let preferences = settingsService.load()
+        migrationBackgroundTime = MigrationBackgroundTime(
+            waitUntilIdle: migrationService.waitUntilIdle
+        )
 
         store = Store(
             initialState: RootFeature.State(
@@ -58,7 +66,7 @@ struct BuyLedgerApp: App {
 
     // MARK: - Body
 
-    /// App 的視窗：顯示根畫面，並把前景與背景切換轉給 `AppLockFeature`
+    /// App 的視窗：顯示根畫面，把前景與背景切換轉給 `AppLockFeature`，進入背景時做完資料遷移的工作
     var body: some Scene {
         WindowGroup {
             if let store {
@@ -72,6 +80,9 @@ struct BuyLedgerApp: App {
 
             store.scope(\.appLock, action: \.appLock)
                 .send(.view(.scenePhaseChanged(AppScenePhase(newPhase))))
+            if newPhase == .background {
+                migrationBackgroundTime?.request()
+            }
         }
     }
 }

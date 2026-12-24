@@ -18,6 +18,9 @@ struct ReturnedContent: Sendable {
     /// 依固定順序的欄位；名稱會寫進問題紀錄，內容不會
     private var fields: [(name: String, json: String)]
 
+    /// 交回的紀錄，用來找出只有一邊有的；不含主檔
+    private var records: [ReturnedContentDifference.Record] = []
+
     // MARK: - Init
 
     /// 建立一次結果
@@ -43,6 +46,12 @@ struct ReturnedContent: Sendable {
             let values = records.map { $0.fields[index].value }
             return (names[index], DatasetValue.list(values).json)
         }
+        self.records = records.filter(\.entity.hasIdentifier).map { record in
+            ReturnedContentDifference.Record(
+                entity: record.entity,
+                id: LedgerDifference.Key(record.key)
+            )
+        }
     }
 
     /// 以多筆訂單建立一次成功的結果，不含照片
@@ -66,6 +75,7 @@ extension ReturnedContent {
     func appending(_ other: Self, prefix: String = "") -> Self {
         var content = self
         content.fields += other.fields.map { ("\(prefix)\($0.name)", $0.json) }
+        content.records += other.records
         return content
     }
 
@@ -89,7 +99,8 @@ extension ReturnedContent {
         return ReturnedContentDifference(
             primaryCode: resultCode,
             secondaryCode: secondary.resultCode,
-            fieldNames: fieldNames
+            fieldNames: fieldNames,
+            unmatchedRecords: unmatchedRecords(from: secondary)
         )
     }
 }
@@ -113,5 +124,18 @@ private extension ReturnedContent {
             !fields.contains { $0.name == otherField.name }
         }
         return (differingNames + addedNames).map(\.name)
+    }
+
+    /// 找出只有一邊交回的紀錄
+    ///
+    /// - Parameter other: 另一次結果
+    /// - Returns: 不重複的紀錄，依兩邊出現的順序
+    func unmatchedRecords(from other: Self) -> [ReturnedContentDifference.Record] {
+        let ownRecords = Set(records)
+        let otherRecords = Set(other.records)
+        let unmatchedRecords = records.filter { !otherRecords.contains($0) }
+            + other.records.filter { !ownRecords.contains($0) }
+        var seenRecords: Set<ReturnedContentDifference.Record> = []
+        return unmatchedRecords.filter { seenRecords.insert($0).inserted }
     }
 }

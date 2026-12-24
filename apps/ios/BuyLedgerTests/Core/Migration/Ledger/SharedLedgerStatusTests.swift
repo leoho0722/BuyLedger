@@ -21,8 +21,8 @@ struct SharedLedgerStatusTests {
         // Given
         let device = try MigrationTestDevice(inserting: [MigrationTestDevice.makeOrderRecord()])
         let firstLaunch = await device.launch(device.makeAssembly())
-        #expect(await firstLaunch.operations.perform(.importLegacyStore) == .imported)
-        try await firstLaunch.operations.terminate()
+        #expect(await firstLaunch.perform(.importLegacyStore) == .imported)
+        try await firstLaunch.terminate()
         _ = try SQLiteTestDatabase.firstColumnValues(
             of: """
                 INSERT INTO MigrationMeta(key, value)
@@ -39,7 +39,7 @@ struct SharedLedgerStatusTests {
         let status = try #require(await launch.operations.ledger.status())
         #expect(status.switchedAt == EpochMilliseconds(2_000))
         #expect(status.landedAt == EpochMilliseconds(3_000))
-        try await launch.operations.terminate()
+        try await launch.terminate()
         try device.remove()
     }
 }

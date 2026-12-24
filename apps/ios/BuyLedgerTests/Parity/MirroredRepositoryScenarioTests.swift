@@ -43,14 +43,15 @@ struct MirroredRepositoryScenarioTests {
             database: database,
             legacyStore: .inMemory,
             appVersion: "2.7.0 (1)",
+            calendar: TestEnvironment.fixedCalendar(),
             now: { MigrationTestDevice.launchTime },
             makeUUID: { UUID() },
             recordSummary: { _ in }
         ).makeRuntime()
         await runtime.service.prepare()
         runtime.service.send(.importLegacyStore)
-        await runtime.service.prepare()
-        #expect(await runtime.service.report().ledger.status?.lastImportOutcome == .completed)
+        await runtime.service.waitUntilIdle()
+        #expect(await runtime.service.currentStatus().mode == .imported)
 
         let writes = MirroredWriteLog()
         let mirroring = LedgerMirroring(
@@ -91,6 +92,13 @@ struct MirroredRepositoryScenarioTests {
         let sharedReport = try await makeSharedReport(from: mirroring.environment)
         #expect(sharedReport.records.map(\.sha256) == legacyReport.records.map(\.sha256))
         #expect(sharedReport.checksum == legacyReport.checksum)
+
+        runtime.service.send(.compareStores)
+        let shadow = try #require(
+            await runtime.service.refreshedStatus().report?.ledger.status?.shadow
+        )
+        #expect(shadow.checkCount == 1)
+        #expect(shadow.lastCheckOutcome == .matched)
         try await mirroring.environment.object.close()
         try directory.remove()
     }

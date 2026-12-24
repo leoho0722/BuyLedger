@@ -31,6 +31,9 @@ enum MigrationAttentionReason: Sendable {
     /// SwiftData 的資料庫無法使用
     case legacyStoreUnavailable
 
+    /// SwiftData 沒有訂單，共用資料庫卻有；清空後就找不回來，所以不重新匯入
+    case legacyStoreEmpty
+
     /// 儲存空間不足
     case insufficientSpace
 
@@ -40,7 +43,7 @@ enum MigrationAttentionReason: Sendable {
     /// 匯入連續失敗太多次
     case repeatedFailures
 
-    /// 匯入連續太多次沒有結束就中斷
+    /// 匯入或比對連續太多次沒有結束就中斷
     case repeatedInterruptions
 }
 
@@ -71,6 +74,9 @@ extension MigrationAttentionReason {
 
         case .legacyStoreUnavailable:
             "settings.migration.message.legacyStoreUnavailable"
+
+        case .legacyStoreEmpty:
+            "settings.migration.message.legacyStoreEmpty"
 
         case .insufficientSpace:
             "settings.migration.message.insufficientSpace"

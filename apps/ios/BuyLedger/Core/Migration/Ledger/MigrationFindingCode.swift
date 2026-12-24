@@ -17,6 +17,21 @@ enum MigrationFindingCode: String, CaseIterable, Sendable {
     /// 不知道共用資料庫有沒有寫入
     case shadowResultUnknown
 
+    /// 比對時兩個資料庫的紀錄不同
+    case shadowRecordMismatch
+
+    /// 每一筆紀錄都相同，但依幣別的金額合計不同
+    case shadowTotalMismatch
+
+    /// 資料相同，但同一次讀取的結果不同
+    case shadowReadMismatch
+
+    /// 比對時讀不出共用資料庫；共用模組在匯入後讀不回來時也用這個代碼
+    case checksumUnavailable
+
+    /// SwiftData 沒有訂單，共用資料庫卻有
+    case legacyStoreEmpty
+
     /// 對齊時從 SwiftData 刪除了共用資料庫沒有的紀錄
     case alignmentRemoved
 

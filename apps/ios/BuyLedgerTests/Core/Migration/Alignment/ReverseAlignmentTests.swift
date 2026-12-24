@@ -135,7 +135,7 @@ struct ReverseAlignmentTests {
             #expect(outcome == makeAligned(removed: 3))
             #expect(
                 issues == [
-                    makeRemoval(entity: "category", detail: "2"),
+                    makeRemoval(entity: "category", reference: "#2"),
                     makeRemoval(entity: "campaign", reference: "C9"),
                     makeRemoval(entity: "order", reference: "A9"),
                 ]
@@ -271,7 +271,7 @@ struct ReverseAlignmentTests {
             // Then
             let issues = try await AlignmentTestSupport.recordedIssues(in: environment)
             #expect(outcome == makeAligned(inserted: 1, removed: 1))
-            #expect(issues == [makeRemoval(entity: "category", detail: "1")])
+            #expect(issues == [makeRemoval(entity: "category", reference: "#1")])
             try await expectEqualChecksums(database, snapshot, in: environment)
         }
     }
@@ -574,7 +574,7 @@ struct ReverseAlignmentTests {
             )
             #expect(outcome == makeAligned(updated: 10))
             #expect(recorder.writes == [makeWrite(updated: Array(orderIDs.suffix(10)))])
-            #expect(issues == [makeRemoval(entity: "category", detail: "1")])
+            #expect(issues == [makeRemoval(entity: "category", reference: "#1")])
             try await expectEqualChecksums(database, snapshot, in: environment)
         }
     }
@@ -736,19 +736,17 @@ private extension ReverseAlignmentTests {
     ///
     /// - Parameters:
     ///   - entity: 紀錄種類
-    ///   - reference: 訂單或開團的編號
-    ///   - detail: 其他種類的位置
+    ///   - reference: 訂單或開團的編號，其他種類是位置
     /// - Returns: 刪除的紀錄
     func makeRemoval(
         entity: String,
-        reference: String = "",
-        detail: String = ""
+        reference: String
     ) -> MigrationIssue {
         MigrationIssue(
             code: "alignmentRemoved",
             entity: entity,
             reference: reference,
-            detail: detail
+            detail: ""
         )
     }
 

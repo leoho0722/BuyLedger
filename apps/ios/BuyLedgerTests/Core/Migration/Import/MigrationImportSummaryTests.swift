@@ -32,7 +32,7 @@ struct MigrationImportSummaryTests {
         let launch = await device.launch(device.makeAssembly())
 
         // When
-        _ = await launch.operations.perform(.importLegacyStore)
+        _ = await launch.perform(.importLegacyStore)
 
         // Then
         #expect(
@@ -52,7 +52,7 @@ struct MigrationImportSummaryTests {
                 ],
             ]
         )
-        try await launch.operations.terminate()
+        try await launch.terminate()
         try device.remove()
     }
 
@@ -72,7 +72,7 @@ struct MigrationImportSummaryTests {
         let launch = await device.launch(device.makeAssembly())
 
         // When
-        _ = await launch.operations.perform(.importLegacyStore)
+        _ = await launch.perform(.importLegacyStore)
 
         // Then
         let values = try #require(device.summaries.first?.telemetryValues)
@@ -81,7 +81,7 @@ struct MigrationImportSummaryTests {
         #expect(values["issues.duplicateOrderID"] == "1")
         #expect(values.filter { $0.key.hasPrefix("issues.") }.count == 1)
         #expect(!values.values.contains { $0.contains("A0001") || $0.contains("Wang Xiaoming") })
-        try await launch.operations.terminate()
+        try await launch.terminate()
         try device.remove()
     }
 

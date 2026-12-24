@@ -46,7 +46,7 @@ enum MigrationIssueKind: String, CaseIterable, Sendable {
     /// 匯入之後兩邊的內容不同
     case checksumMismatch
 
-    /// 匯入之後讀不回共用資料庫的內容，沒辦法比對
+    /// 讀不出共用資料庫的內容，沒辦法比對
     case checksumUnavailable
 
     /// 違反資料表的限制
@@ -72,6 +72,18 @@ enum MigrationIssueKind: String, CaseIterable, Sendable {
 
     /// 不知道共用資料庫有沒有寫入
     case shadowResultUnknown
+
+    /// 比對時兩個資料庫的紀錄不同
+    case shadowRecordMismatch
+
+    /// 每一筆紀錄都相同，但依幣別的金額合計不同
+    case shadowTotalMismatch
+
+    /// 資料相同，但同一次讀取的結果不同
+    case shadowReadMismatch
+
+    /// SwiftData 沒有訂單，共用資料庫卻有
+    case legacyStoreEmpty
 
     /// 對齊時從 SwiftData 刪除了共用資料庫沒有的紀錄
     case alignmentRemoved
@@ -155,6 +167,18 @@ extension MigrationIssueKind {
 
         case .shadowResultUnknown:
             "settings.migration.label.shadowResultUnknown"
+
+        case .shadowRecordMismatch:
+            "settings.migration.label.shadowRecordMismatch"
+
+        case .shadowTotalMismatch:
+            "settings.migration.label.shadowTotalMismatch"
+
+        case .shadowReadMismatch:
+            "settings.migration.label.shadowReadMismatch"
+
+        case .legacyStoreEmpty:
+            "settings.migration.label.legacyStoreEmpty"
 
         case .alignmentRemoved:
             "settings.migration.label.alignmentRemoved"

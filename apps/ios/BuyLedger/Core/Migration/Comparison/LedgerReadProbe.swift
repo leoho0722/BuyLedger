@@ -5,7 +5,7 @@
 //  Created by Leo Ho on 2026/12/24.
 //
 
-/// 以同一個讀取操作各讀兩個資料庫一次並比較，由各 Feature 提供
+/// 以同一個讀取操作各讀兩個資料庫一次並比較，由各 Feature 提供、在 `App/` 註冊
 struct LedgerReadProbe: Sendable {
 
     // MARK: - Properties

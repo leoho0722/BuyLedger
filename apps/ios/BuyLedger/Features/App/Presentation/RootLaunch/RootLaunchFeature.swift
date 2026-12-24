@@ -40,8 +40,11 @@ struct RootLaunchFeature {
         /// - Parameter outcome: 快取中的幣別清單或讀取失敗原因
         case currencyCodesResponse(Result<[CurrencyCode], CurrencyMetadataServiceError>)
 
-        /// 根功能於 `view(.task)` 時送出，開始載入幣別、監聽時間變更並要求匯入；再次送出時取代前一次時間監聽
+        /// 根功能於 `view(.task)` 時送出，開始載入幣別、監聽時間變更並要求匯入與比對；再次送出時取代前一次時間監聽
         case loadRequested
+
+        /// 根功能於 App 進入前景時送出，要求每日比對
+        case dailyComparisonRequested
 
         /// 根功能於主內容出現之前送出，準備資料遷移
         case preparationRequested
@@ -131,6 +134,16 @@ private extension RootLaunchFeature {
                 migrationService: migrationService
             )
             .start()
+
+        case .dailyComparisonRequested:
+            // 主內容出現之後由 `loadRequested` 要求
+            guard state.gate == .ready else {
+                return .none
+            }
+
+            return .run { [migrationService] _ in
+                migrationService.send(.compareStoresDaily)
+            }
 
         case .preparationRequested:
             return .run { [migrationService] send in

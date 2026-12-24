@@ -40,7 +40,7 @@ struct MigrationStatusView: View {
         .navigationTitle(Text("settings.migration.label.dataMigration"))
         .navigationBarTitleDisplayMode(.inline)
         .task {
-            // task-finish-exempt: 只在狀態頁顯示期間接收模式，離開時取消不影響遷移
+            // task-finish-exempt: 只在狀態頁顯示期間接收狀態，離開時取消不影響遷移
             await store.send(.view(.task)).finish()
         }
     }

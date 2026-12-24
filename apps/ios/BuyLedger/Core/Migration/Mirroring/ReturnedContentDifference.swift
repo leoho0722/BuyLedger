@@ -18,4 +18,36 @@ struct ReturnedContentDifference: Equatable, Sendable {
 
     /// 內容不同的欄位；代碼已經不同時是空的
     let fieldNames: [String]
+
+    /// 只有一邊交回的紀錄；不列出主檔，它們的鍵是使用者輸入的名稱
+    var unmatchedRecords: [Record] = []
+}
+
+// MARK: - Nested Types
+
+extension ReturnedContentDifference {
+
+    /// 一筆紀錄的種類與編號
+    struct Record: Hashable, Sendable {
+
+        /// 紀錄種類
+        let entity: DatasetEntity
+
+        /// 紀錄的編號
+        let id: LedgerDifference.Key
+    }
+}
+
+// MARK: - Internal Method
+
+extension ReturnedContentDifference {
+
+    /// 寫進問題紀錄的說明
+    ///
+    /// - Parameter operationName: 操作名稱
+    /// - Returns: 操作名稱、兩邊的結果代碼與不同的欄位名稱
+    func detail(of operationName: String) -> String {
+        "\(operationName) source=\(primaryCode) shared=\(secondaryCode) "
+            + "fields=\(fieldNames.joined(separator: ","))"
+    }
 }

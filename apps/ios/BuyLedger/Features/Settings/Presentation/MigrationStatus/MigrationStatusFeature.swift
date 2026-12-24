@@ -7,7 +7,7 @@
 
 import ComposableArchitecture
 
-/// 資料遷移狀態頁：顯示引擎目前的模式與兩個資料庫的紀錄，重新檢查只送出請求
+/// 資料遷移狀態頁：顯示引擎目前的狀態，重新檢查只送出請求
 @Reducer
 struct MigrationStatusFeature {
 
@@ -110,21 +110,16 @@ struct MigrationStatusFeature {
         /// - Parameter action: 畫面出現或要求重新檢查
         case view(View)
 
-        /// 引擎回報的模式
+        /// 引擎回報的狀態
         ///
-        /// - Parameter mode: 目前的模式
-        case modeReceived(MigrationMode)
-
-        /// 讀出的筆數與遷移紀錄
-        ///
-        /// - Parameter report: 要顯示的內容
-        case reportResponse(MigrationReport)
+        /// - Parameter status: 目前的狀態
+        case statusReceived(MigrationStatus)
 
         /// 狀態頁畫面事件
         @CasePathable
         enum View {
 
-            /// 畫面出現時開始接收模式
+            /// 畫面出現時要求重新讀出內容，並開始接收狀態
             case task
 
             /// 使用者要求重新檢查
@@ -145,18 +140,6 @@ struct MigrationStatusFeature {
     }
 }
 
-// MARK: - Nested Types
-
-extension MigrationStatusFeature {
-
-    /// 狀態頁用來取代既有工作的取消識別
-    private enum CancelID {
-
-        /// 讀取筆數與遷移紀錄
-        case report
-    }
-}
-
 // MARK: - Private Method
 
 private extension MigrationStatusFeature {
@@ -172,8 +155,9 @@ private extension MigrationStatusFeature {
         case .view(.task):
             // 不取代前一次：iPad 兩個視窗都在顯示時，關掉其中一個不影響另一個
             return .run { [migrationService] send in
-                for await mode in migrationService.modes() {
-                    await send(.modeReceived(mode))
+                migrationService.send(.refreshReport)
+                for await status in migrationService.statuses() {
+                    await send(.statusReceived(status))
                 }
             }
 
@@ -182,20 +166,9 @@ private extension MigrationStatusFeature {
                 migrationService.send(.recheck)
             }
 
-        case .modeReceived(let mode):
-            state.mode = mode
-            // 匯入期間的筆數還會改變，等結束後再讀
-            guard mode != .importing else {
-                return .cancel(id: CancelID.report)
-            }
-
-            return .run { [migrationService] send in
-                await send(.reportResponse(migrationService.report()))
-            }
-            .cancellable(id: CancelID.report, cancelInFlight: true)
-
-        case .reportResponse(let report):
-            state.report = report
+        case .statusReceived(let status):
+            state.mode = status.mode
+            state.report = status.report
             return .none
         }
     }

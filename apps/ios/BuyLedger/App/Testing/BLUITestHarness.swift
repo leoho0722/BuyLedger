@@ -137,7 +137,7 @@ extension BLUITestHarness {
         setAnimationsEnabled(false)
     }
 
-    /// 依啟動參數決定資料遷移要不要匯入，非 UI 測試模式原樣返回
+    /// 依啟動參數決定資料遷移要不要匯入與比對，非 UI 測試模式原樣返回
     ///
     /// - Parameters:
     ///   - service: 正式的遷移服務
@@ -155,7 +155,7 @@ extension BLUITestHarness {
         switch configuration.migration {
         case .disabled:
             policyService.send = { request in
-                if request != .importLegacyStore {
+                if [.prepareLedger, .refreshReport].contains(request) {
                     service.send(request)
                 }
             }
@@ -164,7 +164,9 @@ extension BLUITestHarness {
             policyService.prepare = {
                 await service.prepare()
                 service.send(.importLegacyStore)
-                await service.prepare() // 工作依序執行，再準備一次會等到匯入結束
+                // 先比對過，主內容出現之後就不會再比對，狀態頁的內容才固定
+                service.send(.compareStoresDaily)
+                await service.waitUntilIdle()
             }
         }
         return policyService

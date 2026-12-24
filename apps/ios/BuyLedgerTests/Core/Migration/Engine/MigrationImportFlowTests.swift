@@ -33,21 +33,17 @@ struct MigrationImportFlowTests {
             ]
         )
         let launch = await device.launch(device.makeAssembly())
-        let modes = LockIsolated<[MigrationMode]>([])
 
         // When
-        let mode = await launch.operations.perform(.importLegacyStore) { mode in
-            modes.withValue {
-                $0.append(mode)
-            }
-        }
+        let mode = await launch.perform(.importLegacyStore)
 
         // Then
         let status = try #require(await launch.operations.ledger.status())
-        #expect(launch.mode == .notImported)
-        #expect(modes.value == [.importing])
+        #expect(launch.modes == [.notImported, .importing, .imported])
         #expect(mode == .imported)
+        #expect(launch.status.report?.ledger.status == status)
         #expect(status.importCompletedAt == EpochMilliseconds(MigrationTestDevice.launchTime))
+        #expect(status.shadow.startedAt == EpochMilliseconds(MigrationTestDevice.launchTime))
         #expect(status.lastImportOutcome == .completed)
         #expect(status.recordCounts[.order] == 2)
         #expect(status.recordCounts[.category] == 1)
@@ -63,7 +59,7 @@ struct MigrationImportFlowTests {
                 )
             )
         )
-        try await launch.operations.terminate()
+        try await launch.terminate()
         try device.remove()
     }
 
@@ -80,12 +76,12 @@ struct MigrationImportFlowTests {
         let launch = await device.launch(device.makeAssembly(availableCapacity: nil))
 
         // When
-        let mode = await launch.operations.perform(.importLegacyStore)
+        let mode = await launch.perform(.importLegacyStore)
 
         // Then
         #expect(mode == .imported)
         #expect(try device.entryNames(in: device.locations.backupsDirectory).isEmpty)
-        try await launch.operations.terminate()
+        try await launch.terminate()
         try device.remove()
     }
 
@@ -107,16 +103,16 @@ struct MigrationImportFlowTests {
         // When
         let launch = await device.launch(device.makeAssembly())
         let statusBeforeImport = try #require(await launch.operations.ledger.status())
-        let mode = await launch.operations.perform(.importLegacyStore)
+        let mode = await launch.perform(.importLegacyStore)
 
         // Then
-        #expect(launch.mode == .notImported)
+        #expect(launch.preparedMode == .notImported)
         #expect(statusBeforeImport.consecutiveImportFailures == 0)
         #expect(statusBeforeImport.lastImportOutcome == nil)
         #expect(mode == .imported)
         // 重做期間不清理照片，沒有訂單使用的那一張也還在
         #expect(try photoURLs.map { try modificationDate(of: $0) } == [oldDate, oldDate])
-        try await launch.operations.terminate()
+        try await launch.terminate()
         try device.remove()
     }
 
@@ -132,18 +128,18 @@ struct MigrationImportFlowTests {
         )
         try await interruptImport(on: device, afterStoring: [photo, Data([9])])
         let firstLaunch = await device.launch(device.makeAssembly())
-        #expect(await firstLaunch.operations.perform(.importLegacyStore) == .imported)
-        try await firstLaunch.operations.terminate()
+        #expect(await firstLaunch.perform(.importLegacyStore) == .imported)
+        try await firstLaunch.terminate()
         _ = try makePhotosOld(on: device)
 
         // When
         let secondLaunch = await device.launch(device.makeAssembly())
-        let mode = await secondLaunch.operations.perform(.importLegacyStore)
+        let mode = await secondLaunch.perform(.importLegacyStore)
 
         // Then
         #expect(mode == .imported)
         #expect(try device.entryNames(in: device.locations.photosDirectory) == [photo.sha256])
-        try await secondLaunch.operations.terminate()
+        try await secondLaunch.terminate()
         try device.remove()
     }
 
@@ -161,27 +157,27 @@ struct MigrationImportFlowTests {
         var modes: [MigrationMode] = []
         for _ in 1...3 {
             let launch = await device.launch(device.makeAssembly())
-            modes.append(await launch.operations.perform(.importLegacyStore))
-            try await launch.operations.terminate()
+            modes.append(await launch.perform(.importLegacyStore))
+            try await launch.terminate()
         }
         let database = LegacyDatabaseSpy(device.makeDatabase())
         let launch = await device.launch(device.makeAssembly(database: database))
 
         // When
-        let automaticMode = await launch.operations.perform(.importLegacyStore)
+        let automaticMode = await launch.perform(.importLegacyStore)
         let automaticReadCount = database.readCount
         try removeOneCategory(from: device.container)
-        let recheckedMode = await launch.operations.perform(.recheck)
+        let recheckedMode = await launch.perform(.recheck)
 
         // Then
         let status = try #require(await launch.operations.ledger.status())
         #expect(modes == [.notImported, .notImported, .needsAttention(.repeatedFailures)])
-        #expect(launch.mode == .needsAttention(.repeatedFailures))
+        #expect(launch.preparedMode == .needsAttention(.repeatedFailures))
         #expect(automaticMode == .needsAttention(.repeatedFailures))
         #expect(automaticReadCount == 0)
         #expect(recheckedMode == .imported)
         #expect(status.consecutiveImportFailures == 0)
-        try await launch.operations.terminate()
+        try await launch.terminate()
         try device.remove()
     }
 
@@ -196,18 +192,18 @@ struct MigrationImportFlowTests {
         )
         let launch = await device.launch(device.makeAssembly())
         for _ in 1...3 {
-            _ = await launch.operations.perform(.importLegacyStore)
+            _ = await launch.perform(.importLegacyStore)
         }
 
         // When
-        let mode = await launch.operations.perform(.recheck)
+        let mode = await launch.perform(.recheck)
 
         // Then
         let status = try #require(await launch.operations.ledger.status())
         #expect(mode == .notImported)
         #expect(status.consecutiveImportFailures == 1)
         #expect(status.lastImportOutcome == .anomaliesFound)
-        try await launch.operations.terminate()
+        try await launch.terminate()
         try device.remove()
     }
 
@@ -222,22 +218,22 @@ struct MigrationImportFlowTests {
         var modes: [MigrationMode] = []
         for _ in 1...5 {
             let launch = await device.launch(device.makeAssembly())
-            modes.append(launch.mode)
+            modes.append(launch.preparedMode)
             // 只記下開始就結束這次啟動，等同匯入中途被終止
             try launch.operations.stateStore.recordImportStart()
-            try await launch.operations.terminate()
+            try await launch.terminate()
         }
         let database = LegacyDatabaseSpy(device.makeDatabase())
         let launch = await device.launch(device.makeAssembly(database: database))
 
         // When
-        let automaticMode = await launch.operations.perform(.importLegacyStore)
+        let automaticMode = await launch.perform(.importLegacyStore)
         let automaticReadCount = database.readCount
-        let recheckedMode = await launch.operations.perform(.recheck)
+        let recheckedMode = await launch.perform(.recheck)
 
         // Then
         #expect(modes.allSatisfy { $0 == .notImported })
-        #expect(launch.mode == .needsAttention(.repeatedInterruptions))
+        #expect(launch.preparedMode == .needsAttention(.repeatedInterruptions))
         #expect(automaticMode == .needsAttention(.repeatedInterruptions))
         #expect(automaticReadCount == 0)
         #expect(recheckedMode == .imported)
@@ -250,7 +246,7 @@ struct MigrationImportFlowTests {
                 )
             )
         )
-        try await launch.operations.terminate()
+        try await launch.terminate()
         try device.remove()
     }
 
@@ -274,7 +270,7 @@ struct MigrationImportFlowTests {
         )
 
         // When
-        let mode = await launch.operations.perform(.importLegacyStore)
+        let mode = await launch.perform(.importLegacyStore)
 
         // Then
         var importingState = idleState
@@ -282,7 +278,7 @@ struct MigrationImportFlowTests {
         #expect(mode == .imported)
         #expect(accessDuringImport.value == .established(importingState))
         #expect(device.stateAccess == .established(idleState))
-        try await launch.operations.terminate()
+        try await launch.terminate()
         try device.remove()
     }
 
@@ -299,7 +295,7 @@ struct MigrationImportFlowTests {
         let launch = await device.launch(device.makeAssembly())
 
         // When
-        let mode = await launch.operations.perform(.importLegacyStore)
+        let mode = await launch.perform(.importLegacyStore)
 
         // Then
         let status = try #require(await launch.operations.ledger.status())
@@ -314,7 +310,7 @@ struct MigrationImportFlowTests {
                 )
             )
         )
-        try await launch.operations.terminate()
+        try await launch.terminate()
         try device.remove()
     }
 
@@ -334,14 +330,14 @@ struct MigrationImportFlowTests {
         let launch = await device.launch(device.makeAssembly())
 
         // When
-        let mode = await launch.operations.perform(.importLegacyStore)
+        let mode = await launch.perform(.importLegacyStore)
 
         // Then
         #expect(mode == .imported)
         #expect(!FileManager.default.fileExists(atPath: unfinishedURL.path))
         let backups = try device.entryNames(in: device.locations.backupsDirectory)
         #expect(backups == ["original-20261224T093015123Z"])
-        try await launch.operations.terminate()
+        try await launch.terminate()
         try device.remove()
     }
 }
@@ -383,7 +379,7 @@ private extension MigrationImportFlowTests {
             )
             #expect(outcome == nil)
         }
-        try await launch.operations.terminate()
+        try await launch.terminate()
     }
 
     /// 把已放好的照片檔的修改時間改到清理期限之前

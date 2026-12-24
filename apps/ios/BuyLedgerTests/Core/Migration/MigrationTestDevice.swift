@@ -10,6 +10,7 @@ import ComposableArchitecture
 import Foundation
 import SQLite3
 import SwiftData
+import Testing
 
 @testable import BuyLedger
 
@@ -117,12 +118,14 @@ extension MigrationTestDevice {
     ///   - time: 啟動的時間，共用模組的時鐘也固定在這裡
     ///   - isLegacyStoreAvailable: SwiftData 的資料庫是否正常開啟
     ///   - availableCapacity: 裝置剩下的空間，`nil` 代表讀不到
+    ///   - calendar: 判斷是否同一天的曆法與時區
     ///   - database: 取代 SwiftData 資料庫的物件，`nil` 時使用裝置上的資料庫
     /// - Returns: 遷移的組裝
     func makeAssembly(
         at time: Date = launchTime,
         isLegacyStoreAvailable: Bool = true,
         availableCapacity: Int64? = 1_000_000_000,
+        calendar: Calendar = TestEnvironment.fixedCalendar(),
         database: (any BuyLedgerDatabaseProtocol)? = nil
     ) -> MigrationAssembly {
         let uuid = UUIDGenerator.incrementing
@@ -136,6 +139,7 @@ extension MigrationTestDevice {
             database: database ?? makeDatabase(),
             legacyStore: isLegacyStoreAvailable ? legacyStore : nil,
             appVersion: "2.7.0 (1)",
+            calendar: calendar,
             now: { time },
             makeUUID: { uuid() },
             recordSummary: { [recordedSummaries] summary in
@@ -150,13 +154,25 @@ extension MigrationTestDevice {
     /// 啟動 App，做完主內容出現之前的準備
     ///
     /// - Parameter assembly: 這次啟動的組裝
-    /// - Returns: 遷移的操作與準備完成後的模式
-    func launch(
-        _ assembly: MigrationAssembly
-    ) async -> (operations: MigrationOperations, mode: MigrationMode) {
-        let operations = assembly.makeOperations()
-        let mode = await operations.perform(.prepareLedger)
-        return (operations, mode)
+    /// - Returns: 準備完成的啟動
+    func launch(_ assembly: MigrationAssembly) async -> MigrationTestLaunch {
+        await MigrationTestLaunch(assembly.makeOperations())
+    }
+
+    /// 啟動 App 並完成匯入，之後的寫入都會在共用資料庫重做
+    ///
+    /// - Parameters:
+    ///   - time: 啟動的時間
+    ///   - database: 取代 SwiftData 資料庫的物件，`nil` 時使用裝置上的資料庫
+    /// - Returns: 匯入完成、還沒比對過的啟動
+    func launchAfterImport(
+        at time: Date = launchTime,
+        database: (any BuyLedgerDatabaseProtocol)? = nil
+    ) async -> MigrationTestLaunch {
+        let launch = await launch(makeAssembly(at: time, database: database))
+        #expect(await launch.perform(.importLegacyStore) == .imported)
+        #expect(launch.operations.coordinator.permission == .shadow)
+        return launch
     }
 
     /// 以裝置上的 SwiftData 建立正式程式使用的資料庫
@@ -226,14 +242,44 @@ extension MigrationTestDevice {
     ///
     /// - Throws: 開啟資料庫或寫入失敗時丟出錯誤
     func makeSharedStatusUnreadable() throws {
-        let statement = """
+        try executeOnSharedDatabase(
+            """
             INSERT OR REPLACE INTO MigrationMeta(key, value)
             VALUES ('importCompletedAt', 'unknown')
             """
+        )
+    }
+
+    /// 不經受測程式，在共用資料庫執行一個指令
+    ///
+    /// - Parameter statement: SQL 指令
+    /// - Throws: 開啟資料庫或執行失敗時丟出錯誤
+    func executeOnSharedDatabase(_ statement: String) throws {
         _ = try SQLiteTestDatabase.firstColumnValues(
             of: statement,
             at: sharedDatabaseURL,
             flags: SQLITE_OPEN_READWRITE
+        )
+    }
+
+    /// 讀過每張照片的內容後計算 SwiftData 的 checksum
+    ///
+    /// - Returns: checksum
+    /// - Throws: 讀取失敗時丟出 `PersistenceError`
+    func legacyChecksum() async throws -> String {
+        try await AlignmentTestSupport.legacyChecksum(of: makeDatabase())
+    }
+
+    /// 讓共用資料庫記不下比對的結果，其他寫入照常
+    ///
+    /// - Throws: 開啟資料庫或寫入失敗時丟出錯誤
+    func rejectComparisonRecords() throws {
+        try executeOnSharedDatabase(
+            """
+            CREATE TRIGGER rejectComparison BEFORE INSERT ON MigrationMeta
+            WHEN NEW.key = 'shadowCheckCount'
+            BEGIN SELECT RAISE(ABORT, 'rejected'); END
+            """
         )
     }
 

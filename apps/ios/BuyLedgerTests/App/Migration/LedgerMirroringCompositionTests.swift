@@ -26,7 +26,7 @@ struct LedgerMirroringCompositionTests {
         let runtime = device.makeAssembly().makeRuntime()
         await runtime.service.prepare()
         runtime.service.send(.importLegacyStore)
-        await runtime.service.prepare()
+        await runtime.service.waitUntilIdle()
         let (orders, campaigns, lookups) = withDependencies {
             $0.buyLedgerDatabase = device.makeDatabase()
             $0.ledgerMirroring = runtime.mirroring
@@ -39,10 +39,10 @@ struct LedgerMirroringCompositionTests {
         try await orders.saveOrder(OrderServiceTestSupport.makeOrder(id: "A1", photos: [Data([1])]))
         try await campaigns.saveCampaign(.fixture(id: "C1", name: "四月團"))
         _ = try await lookups.addItem(.category, LookupItemAddition(name: "衣服", flags: .none))
-        await runtime.mirroring.coordinator.waitUntilIdle()
+        await runtime.service.waitUntilIdle()
 
         // Then
-        let report = await runtime.service.report()
+        let report = try #require(await runtime.service.refreshedStatus().report)
         let status = try await runtime.mirroring.environment.object.migrationLedger().status()
         #expect(report.legacyRecordCounts?[.order] == 1)
         #expect(report.legacyRecordCounts?[.campaign] == 1)
@@ -50,6 +50,7 @@ struct LedgerMirroringCompositionTests {
         #expect(report.ledger.status?.recordCounts == report.legacyRecordCounts)
         #expect(report.ledger.status?.issues == [])
         #expect(status?.shadow.writeCount == 3)
+        #expect(status?.shadow.checkCount == 0)
         try await runtime.mirroring.environment.object.close()
         try device.remove()
     }

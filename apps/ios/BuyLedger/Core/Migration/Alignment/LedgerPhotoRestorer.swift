@@ -57,8 +57,13 @@ extension LedgerPhotoRestorer {
     func restorePhotos(
         in snapshot: KotlinReference<SharedData.LedgerSnapshot>
     ) async throws(PersistenceError) -> Outcome {
-        let reader = AlignmentReader(inspector: inspector, database: database)
-        let damagedPhotos = try await reader.damagedPhotos(in: snapshot)
+        let damagedPhotos: [SharedLedgerReader.DamagedPhoto]
+        do throws(SharedLedgerError) {
+            damagedPhotos = try await SharedLedgerReader(inspector: inspector)
+                .damagedPhotos(in: snapshot, check: .content)
+        } catch {
+            throw .fetchFailed(underlying: error)
+        }
         guard !damagedPhotos.isEmpty else {
             return Outcome(restoredCount: 0, orderIDsMissingPhotos: [])
         }
@@ -67,12 +72,13 @@ extension LedgerPhotoRestorer {
         var wantedHashes = Set(damagedPhotos.map(\.sha256))
         var restoredCount = 0
         let damagedOrderIDs = Set(damagedPhotos.map(\.orderID))
-        let otherOrderIDs = try await reader.readLegacyOrderIDs().subtracting(damagedOrderIDs)
+        let reader = LegacyLedgerReader(database: database)
+        let otherOrderIDs = try await reader.readOrderIDs().subtracting(damagedOrderIDs)
         for orderID in damagedOrderIDs.sorted() + otherOrderIDs.sorted() {
             guard !wantedHashes.isEmpty else {
                 break
             }
-            let photos = try await reader.readLegacyPhotos(ofOrder: orderID, matching: wantedHashes)
+            let photos = try await reader.readPhotos(ofOrder: orderID, matching: wantedHashes)
             for (sha256, photo) in photos {
                 try await restore(photo, sha256: sha256)
                 wantedHashes.remove(sha256)
@@ -127,7 +133,7 @@ private extension LedgerPhotoRestorer {
     ///   - code: 問題的代碼
     /// - Throws: 寫不進去時丟出 `.saveFailed(underlying: SharedLedgerError)`
     func record(
-        _ photos: [AlignmentReader.DamagedPhoto],
+        _ photos: [SharedLedgerReader.DamagedPhoto],
         code: MigrationFindingCode
     ) async throws(PersistenceError) {
         guard !photos.isEmpty else {

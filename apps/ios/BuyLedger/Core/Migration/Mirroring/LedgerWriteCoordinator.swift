@@ -166,12 +166,14 @@ extension LedgerWriteCoordinator {
         return try result.get()
     }
 
-    /// 兩邊已經確認相同，依序重做留在佇列的寫入
+    /// 依序重做留在佇列的寫入
     ///
-    /// - Parameter baseline: 確認相同的快照包含到哪一筆寫入；之後才發生的疑點保留
-    func resume(settlingThrough baseline: Int64) async {
+    /// - Parameter baseline: 確認相同的快照包含到哪一筆寫入，之後才發生的疑點保留；沒有確認時為 `nil`，疑點全部保留
+    func resume(settlingThrough baseline: Int64?) async {
         await performInOrder { [self] in
-            updateProgress { $0.settle(through: baseline) }
+            if let baseline {
+                updateProgress { $0.settle(through: baseline) }
+            }
             lockedState.withLock { $0.permission = .shadow }
             secondaryWrites.resume()
         }

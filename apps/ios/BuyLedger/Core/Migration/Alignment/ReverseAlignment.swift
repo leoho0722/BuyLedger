@@ -95,7 +95,7 @@ extension ReverseAlignment {
         guard status.importCompletedAt != nil else {
             return .refused(.importNotCompleted)
         }
-        let legacy = try await reader.readLegacyLedger()
+        let legacy = try await legacyReader.readLedger()
         guard snapshot.object.orderCount > 0 || legacy.orders.isEmpty else {
             return .refused(.sharedOrdersMissing)
         }
@@ -136,14 +136,16 @@ extension ReverseAlignment {
         from snapshot: KotlinReference<SharedData.LedgerSnapshot>,
         orderIDsMissingPhotos: Set<LedgerDifference.Key>
     ) async throws(PersistenceError) -> [LedgerDifference] {
-        let damagedPhotos = try await reader.damagedPhotos(in: snapshot)
-        guard damagedPhotos.allSatisfy({ orderIDsMissingPhotos.contains($0.orderID) }) else {
-            throw .fetchFailed(
-                underlying: SharedLedgerError.failed(diagnosticCode: "photoFileDamaged")
-            )
+        do throws(SharedLedgerError) {
+            let damagedPhotos = try await sharedReader.damagedPhotos(in: snapshot, check: .content)
+            guard damagedPhotos.allSatisfy({ orderIDsMissingPhotos.contains($0.orderID) }) else {
+                throw .failed(diagnosticCode: "photoFileDamaged")
+            }
+        } catch {
+            throw .fetchFailed(underlying: error)
         }
         return try await findDifferences(
-            between: reader.readLegacyLedger(),
+            between: legacyReader.readLedger(),
             and: snapshot,
             orderIDsMissingPhotos: orderIDsMissingPhotos
         )
@@ -157,9 +159,14 @@ private extension ReverseAlignment {
     /// 每次寫入最多更新幾筆訂單的照片
     var photoBatchSize: Int { 50 }
 
-    /// 讀出兩邊的內容
-    var reader: AlignmentReader {
-        AlignmentReader(inspector: inspector, database: database)
+    /// 讀出 SwiftData 的帳本
+    var legacyReader: LegacyLedgerReader {
+        LegacyLedgerReader(database: database)
+    }
+
+    /// 讀出共用資料庫的帳本
+    var sharedReader: SharedLedgerReader {
+        SharedLedgerReader(inspector: inspector)
     }
 
     /// SwiftData 的訂單和找出差異時不同
@@ -181,13 +188,10 @@ private extension ReverseAlignment {
         orderIDsMissingPhotos: Set<LedgerDifference.Key>
     ) async throws(PersistenceError) -> [LedgerDifference] {
         do throws(SharedLedgerError) {
-            // 帶入毀損的照片會讓那些訂單不在逐筆雜湊內，被當成只有 SwiftData 有而刪除
-            let report = try await SharedLedgerError.mapCall {
-                try await inspector.object.report(snapshot: snapshot.object, damagedPhotos: [])
-            }
+            let report = try await sharedReader.makeReport(of: snapshot)
             let differences = try LedgerDifference.find(
                 legacy: LedgerDifference.Side(legacy: legacy),
-                shared: LedgerDifference.Side(shared: snapshot, records: report.records)
+                shared: LedgerDifference.Side(shared: snapshot, records: report.object.records)
             )
             return differences.compactMap { difference in
                 guard difference.entity == .order,
@@ -229,19 +233,18 @@ private extension ReverseAlignment {
         }
     }
 
-    /// 刪除之前先記下每一筆；訂單與開團記編號，其他種類的鍵含有使用者輸入的內容，只記位置
+    /// 刪除之前先記下每一筆
     ///
     /// - Parameter differences: 照片以外的差異
     /// - Throws: 寫不進去時丟出 `.saveFailed(underlying: SharedLedgerError)`
     func recordRemovals(in differences: [LedgerDifference]) async throws(PersistenceError) {
         let findings = differences.filter { $0.kind == .onlyInLegacy }.map { difference in
-            let hasIdentifier = [.order, .campaign].contains(difference.entity)
-            return KotlinReference(
+            KotlinReference(
                 SharedMigration.MigrationFinding(
                     code: MigrationFindingCode.alignmentRemoved.rawValue,
                     entity: difference.entity.rawValue,
-                    reference: hasIdentifier ? difference.key.text : "",
-                    detail: hasIdentifier ? "" : String(difference.position)
+                    reference: difference.reference,
+                    detail: ""
                 )
             )
         }
@@ -282,7 +285,7 @@ private extension ReverseAlignment {
             return !snapshot.object.photoHashes(orderId: difference.key.text).isEmpty
 
         case .changed:
-            return difference.excludingPhotos() != difference
+            return difference.includesPhotos
         }
     }
 

@@ -33,6 +33,12 @@ struct SharedLedgerStatus: Equatable, Sendable {
 
     /// 記錄過的問題，依記錄的順序
     let issues: [MigrationIssue]
+
+    /// 比對發現資料不同，還沒有清空重建
+    var isRebuildPending = false
+
+    /// 影子期的統計
+    var shadow = ShadowStatistics()
 }
 
 // MARK: - Init
@@ -67,7 +73,9 @@ extension SharedLedgerStatus {
                     reference: issue.reference,
                     detail: issue.detail
                 )
-            }
+            },
+            isRebuildPending: status.isRebuildPending,
+            shadow: ShadowStatistics(status.shadow)
         )
     }
 }

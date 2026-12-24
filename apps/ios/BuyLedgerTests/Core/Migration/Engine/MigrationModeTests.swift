@@ -81,9 +81,19 @@ struct MigrationModeTests {
             expected: .needsAttention(.repeatedFailures)
         ),
         ModeCase(
-            stateAccess: makeStateAccess(.swiftData, unfinishedImportCount: 5),
+            stateAccess: makeStateAccess(.swiftData, unfinishedImportCount: 4),
             ledgerAccess: completedLedger,
             expected: .imported
+        ),
+        ModeCase(
+            stateAccess: makeStateAccess(.swiftData, unfinishedImportCount: 5),
+            ledgerAccess: completedLedger,
+            expected: .needsAttention(.repeatedInterruptions)
+        ),
+        ModeCase(
+            stateAccess: makeStateAccess(.swiftData),
+            ledgerAccess: makeLedgerAccess(isImportCompleted: true, isRebuildPending: true),
+            expected: .notImported
         ),
         ModeCase(
             stateAccess: makeStateAccess(.swiftData),
@@ -184,10 +194,12 @@ private extension MigrationModeTests {
     /// - Parameters:
     ///   - isImportCompleted: 是否已經匯入完成
     ///   - consecutiveFailures: 匯入連續失敗的次數
+    ///   - isRebuildPending: 是否記下了還沒做的重建
     /// - Returns: 共用資料庫的讀取結果
     static func makeLedgerAccess(
         isImportCompleted: Bool = false,
-        consecutiveFailures: Int = 0
+        consecutiveFailures: Int = 0,
+        isRebuildPending: Bool = false
     ) -> SharedLedgerAccess {
         .readable(
             SharedLedgerStatus(
@@ -197,7 +209,8 @@ private extension MigrationModeTests {
                 switchedAt: nil,
                 landedAt: nil,
                 recordCounts: [:],
-                issues: []
+                issues: [],
+                isRebuildPending: isRebuildPending
             )
         )
     }

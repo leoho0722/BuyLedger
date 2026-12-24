@@ -21,7 +21,7 @@ extension MigrationModeStyle {
         case .notImported:
             .neutral
 
-        case .importing:
+        case .importing, .comparing:
             .informative
 
         case .imported:

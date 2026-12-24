@@ -61,11 +61,11 @@ extension LegacyStoreImporter {
         }
     }
 
-    /// 匯入一次；空間不足或沒有原始備份時不開始
+    /// 匯入一次；清空後找不回共用資料庫的訂單、空間不足或沒有原始備份時不開始
     ///
     /// - Returns: 匯入的結果
     func run() async -> Attempt {
-        if let reason = blockingReason() {
+        if let reason = await legacyStoreBlockingReason() ?? storeFileBlockingReason() {
             return .notStarted(reason)
         }
 
@@ -86,10 +86,38 @@ extension LegacyStoreImporter {
 
 private extension LegacyStoreImporter {
 
+    /// 確認清空共用資料庫之後，訂單可以從 SwiftData 重新匯入
+    ///
+    /// - Returns: 不能開始匯入的原因，可以開始時為 `nil`
+    func legacyStoreBlockingReason() async -> MigrationAttentionReason? {
+        let legacyOrderCount: Int?
+        do {
+            legacyOrderCount = try await LegacyLedgerReader(database: exporter.database)
+                .countRecords()[.order]
+        } catch {
+            AppLogger.persistence.error("讀不到 SwiftData 的筆數：\(String(describing: error))")
+            return .legacyStoreUnavailable
+        }
+        guard legacyOrderCount == 0 else {
+            return nil
+        }
+
+        switch await ledger.readAccess() {
+        case .missing:
+            return nil
+
+        case .readable(let status):
+            return status.recordCounts[.order] == 0 ? nil : .legacyStoreEmpty
+
+        case .unopenable, .unreadable:
+            return .sharedDatabaseUnreadable
+        }
+    }
+
     /// 檢查空間並備妥原始備份
     ///
     /// - Returns: 不能開始匯入的原因，可以開始時為 `nil`
-    func blockingReason() -> MigrationAttentionReason? {
+    func storeFileBlockingReason() -> MigrationAttentionReason? {
         guard let storeFile else {
 #if DEBUG
             AppLogger.persistence.info("SwiftData 只在記憶體，略過冷備份")

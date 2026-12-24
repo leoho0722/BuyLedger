@@ -5,6 +5,7 @@
 //  Created by Leo Ho on 2026/12/24.
 //
 
+import BuyLedgerShared
 import Testing
 
 @testable import BuyLedger
@@ -22,18 +23,14 @@ struct MigrationReporterTests {
         let device = try MigrationTestDevice(inserting: [MigrationTestDevice.makeOrderRecord()])
         try device.damageSharedDatabase()
         let operations = device.makeAssembly().makeOperations()
-        let reporter = MigrationReporter(
-            database: device.makeDatabase(),
-            ledger: operations.ledger
-        )
 
         // When
-        let report = await reporter.makeReport()
+        let report = await operations.reporter.makeReport()
 
         // Then
         #expect(report.ledger == .unopenable)
         #expect(report.legacyRecordCounts?[.order] == 1)
-        try await operations.terminate()
+        try await operations.ledger.environment.object.close()
         try device.remove()
     }
 
@@ -45,21 +42,17 @@ struct MigrationReporterTests {
         // Given
         let device = try MigrationTestDevice(inserting: [MigrationTestDevice.makeOrderRecord()])
         let launch = await device.launch(device.makeAssembly())
-        #expect(await launch.operations.perform(.importLegacyStore) == .imported)
-        try await launch.operations.terminate()
+        #expect(await launch.perform(.importLegacyStore) == .imported)
+        try await launch.terminate()
         try device.makeSharedStatusUnreadable()
         let operations = device.makeAssembly().makeOperations()
-        let reporter = MigrationReporter(
-            database: device.makeDatabase(),
-            ledger: operations.ledger
-        )
 
         // When
-        let report = await reporter.makeReport()
+        let report = await operations.reporter.makeReport()
 
         // Then
         #expect(report.ledger == .unreadable)
-        try await operations.terminate()
+        try await operations.ledger.environment.object.close()
         try device.remove()
     }
 }

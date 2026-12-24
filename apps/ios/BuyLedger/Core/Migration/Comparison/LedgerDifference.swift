@@ -186,10 +186,38 @@ extension LedgerDifference.Side {
 
 extension LedgerDifference {
 
-    /// 是否只有訂單的照片不同
-    var isPhotoOnly: Bool {
-        excludingPhotos() == nil
+    /// 寫進問題紀錄的編號；主檔的鍵是使用者輸入的名稱，以 `#<位置>` 代替
+    var reference: String {
+        entity.hasIdentifier ? key.text : "#\(position)"
     }
+
+    /// 寫進問題紀錄的說明：不同的欄位名稱，或哪一邊沒有這一筆
+    var detail: String {
+        switch kind {
+        case .onlyInLegacy:
+            "missingInShared"
+
+        case .onlyInShared:
+            "missingInSource"
+
+        case .changed(let fieldNames):
+            fieldNames.joined(separator: ", ")
+        }
+    }
+
+    /// 訂單的照片是否不同
+    var includesPhotos: Bool {
+        guard entity == .order, case .changed(let fieldNames) = kind else {
+            return false
+        }
+        return fieldNames.contains(photosFieldName)
+    }
+}
+
+private extension LedgerDifference {
+
+    /// 訂單照片在資料集的欄位名稱
+    var photosFieldName: String { "photos" }
 }
 
 // MARK: - Internal Method
@@ -259,7 +287,7 @@ extension LedgerDifference {
         guard entity == .order, case .changed(let fieldNames) = kind else {
             return self
         }
-        let otherFieldNames = fieldNames.filter { $0 != "photos" }
+        let otherFieldNames = fieldNames.filter { $0 != photosFieldName }
         guard !otherFieldNames.isEmpty else {
             return nil
         }

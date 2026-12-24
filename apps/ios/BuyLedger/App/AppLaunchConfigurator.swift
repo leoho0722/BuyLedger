@@ -103,6 +103,7 @@ extension AppLaunchConfigurator {
     @MainActor
     static func prepareMigrationService() {
         @Dependency(\.buyLedgerDatabase) var database
+        @Dependency(\.calendar) var calendar
         @Dependency(\.date) var date
         @Dependency(\.uuid) var uuid
         @Dependency(\.telemetryService) var telemetryService
@@ -112,6 +113,7 @@ extension AppLaunchConfigurator {
             database: database,
             legacyStore: legacyStoreSource,
             appVersion: Bundle.appVersion,
+            calendar: calendar,
             now: { date.now },
             makeUUID: { uuid() },
             recordSummary: telemetryService.recordMigrationImport

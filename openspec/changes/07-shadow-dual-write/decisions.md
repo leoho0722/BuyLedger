@@ -255,7 +255,7 @@
 - 新增守門：`Core/Migration/` 只有 `ReverseAlignment` 可以改寫 SwiftData。
 - 還沒解決：落地在刪除之後、記下筆數之前中斷時，重跑只會記下剩下的筆數，刪除筆數會少算。4.3 處理。
 
-驗證：`LedgerDifferenceTests`、`LedgerPhotoRestorerTests`、`ReverseAlignmentTests` 與全部 `Guards` 0 失敗。注入 12 個錯誤，第一次有兩個沒被抓到 (改寫前不比對筆數、照片的紀錄寫不進去時繼續)，各補一個測試後全部抓得到，還原後通過。
+驗證：`LedgerDifferenceTests`、`LedgerPhotoRestorerTests`、`ReverseAlignmentTests` 與全部 `Guards` 0 失敗。注入 13 個錯誤，第一次有兩個沒被抓到 (改寫前不比對筆數、照片的紀錄寫不進去時繼續)，各補一個測試後全部抓得到，還原後通過。
 
 ### I6 公式對照的計算 (4.4 的前半)
 
@@ -265,4 +265,23 @@
 - 只有一邊有的項目也算不同，名稱後面寫明缺在哪一邊；一筆訂單無法轉換或計算時記下原因，其他訂單照樣比較。
 - 月份彙總的曆法由呼叫端傳入，接上引擎時一律傳西曆加裝置時區：裝置用伊斯蘭曆等曆法時，月份的起訖和共用模組不同，會每天記下不是公式造成的不符。總覽頁本身仍照裝置的曆法。
 
-驗證：`FormulaComparisonTests`、`MonthlyFormulaProbeTests`、`DashboardFormulaProbeTests` 0 失敗；注入 6 個錯誤 (欄位對調、少月份、重複月份等) 全部抓得到。
+驗證：`FormulaComparisonTests`、`MonthlyFormulaProbeTests`、`DashboardFormulaProbeTests` 0 失敗；注入 5 個錯誤 (欄位對調、折抵與補款對調、重複月份等) 全部抓得到。
+
+### I7 比對、重建與統計 (4.1)
+
+決策來源：主對話。
+
+- 引擎公布 `MigrationStatus` (主內容可不可以出現、模式、狀態頁的內容)，根畫面與狀態頁都從同一個串流取得。啟動準備在主內容可以出現時就返回，比對在背景繼續。每種請求以 `acceptance` 宣告何時接受，送出與取出執行時各檢查一次。
+- 比對的順序是紀錄與照片、讀取結果、最後才重讀照片不同的訂單。原本把讀取結果放在最後，測試發現會誤報：重讀照片之前要先重做保留的寫入，共用資料庫就比 SwiftData 的讀取結果新，比對期間新增的訂單被記成不符。
+- 共用資料庫讀不出來 (例如金額不是數字) 算資料不同，照樣記下原因後重建，因為正式資料在 SwiftData。SwiftData 讀不出來時不重建也不計數，重做的許可和比對之前相同。
+- 結果沒有記進共用資料庫時：資料相同就保留疑點，下次再比對；資料不同就不重建，停止重做並顯示需要處理。
+- 重建因為空間不足或備份失敗沒有開始時停止重做，「待重建」標記留著，下次啟動直接重新匯入。
+- 共用資料庫少照片檔時另記一種細節 `photoFile`，和訂單的照片清單不同 (`photos`) 分開，看紀錄就知道是檔案遺失。
+- 金額合計的比較獨立成 `LedgerTotalDifference`：逐筆雜湊相同時合計理論上不會不同，端到端測不到，只能單獨測。
+- `AlignmentReader` 拆成 `LegacyLedgerReader` 與 `SharedLedgerReader`，匯入檢查、比對、對齊與狀態頁共用。
+- App 進入背景時由 `MigrationBackgroundTime` 向系統要執行時間，做完還沒重做的寫入與比對；時間用完就歸還，沒做完的由序號檔在下次啟動發現。
+- 守門調整：`MigrationOwnershipScanTests` 原本看不到結尾 closure 的建立方式 (`MigrationEngine { … }`)，補上並加入會失敗的範例。原意圖不變。
+- 量測 (iPhone 17 模擬器、Debug build、和實際帳本同規模的隨機資料：239 筆訂單、480 張照片共 65 MB)：取快照 0.07 至 0.08 秒，比對期間存檔 0.011 至 0.012 秒，整次比對 0.43 至 0.45 秒，比對後重建 1.4 秒，第一次匯入 6.5 秒。共用資料庫單筆寫入：不含照片 1.6 至 2.0 毫秒，含 4 張照片 24 至 28 毫秒。都遠低於 1 秒的門檻。
+- 實機量測還沒做：在 iPhone 12 安裝要先取得使用者同意，2.7.0 上傳之前補上。
+
+驗證：118 個受影響的類別 (含全部 `Guards` 與狀態頁的 snapshot) 共 550 項 0 失敗，沒有更新參考圖。注入 23 個錯誤 (不記差異就重建、同一天的判斷改成滿 24 小時、沒有訂單仍匯入、少讀照片檔、不停止重做等) 全部抓得到，還原後通過。iPhone 17 模擬器跑 `RootNavigationLaunchUITests` 與 `DataMigrationStatusUITests`，5 項通過、1 項略過 (只適用 iPad)、0 失敗。

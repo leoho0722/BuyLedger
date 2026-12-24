@@ -7963,13 +7963,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The shared database couldn't be read after the import"
+            "value" : "The shared database couldn't be read for a comparison"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "匯入後無法讀取共用資料庫"
+            "value" : "比對時無法讀取共用資料庫"
           }
         }
       }
@@ -7986,6 +7986,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "已完成"
+          }
+        }
+      }
+    },
+    "settings.migration.label.comparing" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Comparing"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "比對中"
           }
         }
       }
@@ -8471,13 +8487,29 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The current database can't be used, so nothing was imported."
+            "value" : "The current database can't be used, so nothing was imported or compared."
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "無法使用現有的資料庫，因此沒有匯入。"
+            "value" : "無法使用現有的資料庫，因此沒有匯入或比對。"
+          }
+        }
+      }
+    },
+    "settings.migration.message.legacyStoreEmpty" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your current data has no orders, but the shared database does, so the shared database wasn't updated."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "現有資料沒有訂單，但共用資料庫有，因此沒有更新共用資料庫。"
           }
         }
       }
@@ -8583,13 +8615,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The import was interrupted several times before it finished, so automatic retries have stopped. Check again, and keep the app open until it finishes."
+            "value" : "The import or comparison was interrupted several times before it finished, so automatic retries have stopped. Check again, and keep the app open until it finishes."
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "匯入多次還沒完成就中斷，已停止自動嘗試。請重新檢查，並讓 App 保持開啟直到完成。"
+            "value" : "匯入或比對多次還沒完成就中斷，已停止自動嘗試。請重新檢查，並讓 App 保持開啟直到完成。"
           }
         }
       }
@@ -9205,6 +9237,70 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "共用資料庫可能少了一次儲存"
+          }
+        }
+      }
+    },
+    "settings.migration.label.shadowRecordMismatch" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This record differs between the two databases"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "兩個資料庫的這筆紀錄不同"
+          }
+        }
+      }
+    },
+    "settings.migration.label.shadowTotalMismatch" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Totals differ between the two databases"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "兩個資料庫的金額合計不同"
+          }
+        }
+      }
+    },
+    "settings.migration.label.shadowReadMismatch" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reading the two databases gave different results"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "從兩個資料庫讀出的結果不同"
+          }
+        }
+      }
+    },
+    "settings.migration.label.legacyStoreEmpty" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your current data has no orders, but the shared database does"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "現有資料沒有訂單，但共用資料庫有"
           }
         }
       }
