@@ -26,6 +26,7 @@ struct LaunchSituation: CustomTestStringConvertible, Sendable {
     /// 全部的狀況
     static let situations = unusableStateSituations
         + legacyPrimarySituations
+        + emptyLegacyStoreSituations
         + unavailableSharedSituations
         + landingSituations
 
@@ -141,7 +142,9 @@ struct LaunchSituation: CustomTestStringConvertible, Sendable {
             "SwiftData 為主，兩邊記錄的落地時間相同",
             LaunchFacts(
                 stateAccess: .established(makeState(landedAt: 3_000)),
-                ledgerAccess: .readable(makeStatus(switchedAt: 2_000, landedAt: 3_000))
+                ledgerAccess: .readable(
+                    makeStatus(switchedAt: 2_000, landedAt: 3_000, orderCount: 0)
+                )
             ),
             .enter
         ),
@@ -157,9 +160,52 @@ struct LaunchSituation: CustomTestStringConvertible, Sendable {
             "SwiftData 為主，落地時間補寫不進去",
             LaunchFacts(
                 stateAccess: .established(makeState(landedAt: 3_000)),
+                ledgerAccess: .readable(makeStatus(switchedAt: 2_000, orderCount: 0)),
+                attemptedSteps: [.openLedger, .repairLandingRecord]
+            ),
+            .enter
+        ),
+    ]
+
+    /// SwiftData 是主要來源，它可能沒有訂單而共用資料庫有
+    private static let emptyLegacyStoreSituations: [LaunchSituation] = [
+        LaunchSituation(
+            "SwiftData 為主，共用資料庫有訂單，還沒計算 SwiftData 的",
+            makeLegacyFacts(),
+            .perform(.countLegacyOrders)
+        ),
+        LaunchSituation(
+            "SwiftData 為主，落地時間補寫不進去，還沒計算 SwiftData 的訂單",
+            LaunchFacts(
+                stateAccess: .established(makeState(landedAt: 3_000)),
                 ledgerAccess: .readable(makeStatus(switchedAt: 2_000)),
                 attemptedSteps: [.openLedger, .repairLandingRecord]
             ),
+            .perform(.countLegacyOrders)
+        ),
+        LaunchSituation(
+            "SwiftData 為主，兩邊都有訂單",
+            makeLegacyFacts(legacyOrders: .counted(1)),
+            .enter
+        ),
+        LaunchSituation(
+            "SwiftData 為主，兩邊都沒有訂單",
+            makeLegacyFacts(makeStatus(orderCount: 0), legacyOrders: .counted(0)),
+            .enter
+        ),
+        LaunchSituation(
+            "SwiftData 為主而沒有訂單，共用資料庫有",
+            makeLegacyFacts(legacyOrders: .counted(0)),
+            .block(.legacyStoreEmpty(canRestore: true))
+        ),
+        LaunchSituation(
+            "SwiftData 為主而沒有訂單，共用資料庫有但沒有匯入完成的標記",
+            makeLegacyFacts(makeStatus(importCompletedAt: nil), legacyOrders: .counted(0)),
+            .block(.legacyStoreEmpty(canRestore: false))
+        ),
+        LaunchSituation(
+            "SwiftData 為主，讀不到它的訂單筆數",
+            makeLegacyFacts(legacyOrders: .unreadable),
             .enter
         ),
     ]
@@ -181,13 +227,13 @@ struct LaunchSituation: CustomTestStringConvertible, Sendable {
         makeUnavailableSituation("打不開", .unopenable, cause: .unreadable),
         makeUnavailableSituation("讀不出遷移狀態", .unreadable, cause: .unreadable),
         LaunchSituation(
-            "共用資料庫為主，還沒檢查兩個資料庫",
-            makeSharedFacts(inspection: nil),
-            .perform(.inspectStores)
+            "共用資料庫為主，還沒檢查檔案",
+            makeSharedFacts(isLedgerIntact: nil),
+            .perform(.checkLedger)
         ),
         LaunchSituation(
             "共用資料庫為主，內容毀損",
-            makeSharedFacts(inspection: .init(isLedgerIntact: false, legacyOrderCount: 3)),
+            makeSharedFacts(isLedgerIntact: false),
             .block(.sharedUnavailable(.damaged))
         ),
         LaunchSituation(
@@ -196,15 +242,25 @@ struct LaunchSituation: CustomTestStringConvertible, Sendable {
             .block(.sharedUnavailable(.importNotCompleted))
         ),
         LaunchSituation(
-            "共用資料庫為主，沒有訂單而 SwiftData 有",
+            "共用資料庫為主而沒有訂單，還沒計算 SwiftData 的",
             makeSharedFacts(makeStatus(orderCount: 0)),
+            .perform(.countLegacyOrders)
+        ),
+        LaunchSituation(
+            "共用資料庫為主，沒有訂單而 SwiftData 有",
+            makeSharedFacts(
+                makeStatus(orderCount: 0),
+                legacyOrders: .counted(3),
+                attemptedSteps: [.countLegacyOrders]
+            ),
             .block(.sharedUnavailable(.ordersMissing))
         ),
         LaunchSituation(
             "共用資料庫為主，沒有訂單而讀不到 SwiftData 的筆數",
             makeSharedFacts(
                 makeStatus(orderCount: 0),
-                inspection: .init(isLedgerIntact: true, legacyOrderCount: nil)
+                legacyOrders: .unreadable,
+                attemptedSteps: [.countLegacyOrders]
             ),
             .block(.sharedUnavailable(.ordersMissing))
         ),
@@ -217,7 +273,8 @@ struct LaunchSituation: CustomTestStringConvertible, Sendable {
             "兩邊都沒有訂單",
             makeSharedFacts(
                 makeStatus(orderCount: 0),
-                inspection: .init(isLedgerIntact: true, legacyOrderCount: 0)
+                legacyOrders: .counted(0),
+                attemptedSteps: [.countLegacyOrders]
             ),
             .perform(.land)
         ),
@@ -326,18 +383,38 @@ private extension LaunchSituation {
         )
     }
 
+    /// 建立以 SwiftData 為主，也讀得出共用資料庫遷移狀態的狀況
+    ///
+    /// - Parameters:
+    ///   - status: 共用資料庫的遷移狀態
+    ///   - legacyOrders: SwiftData 的訂單筆數
+    /// - Returns: 啟動時的狀況
+    static func makeLegacyFacts(
+        _ status: SharedLedgerStatus = makeStatus(),
+        legacyOrders: LaunchFacts.LegacyOrderCount = .notCounted
+    ) -> LaunchFacts {
+        LaunchFacts(
+            stateAccess: .established(makeState()),
+            ledgerAccess: .readable(status),
+            legacyOrders: legacyOrders,
+            attemptedSteps: legacyOrders == .notCounted ? [] : [.countLegacyOrders]
+        )
+    }
+
     /// 建立以共用資料庫為主，也讀得出遷移狀態的狀況
     ///
     /// - Parameters:
     ///   - status: 共用資料庫的遷移狀態
-    ///   - inspection: 兩個資料庫的檢查結果
+    ///   - isLedgerIntact: 共用資料庫的檔案是否沒有毀損，還沒檢查時為 `nil`
+    ///   - legacyOrders: SwiftData 的訂單筆數
     ///   - attemptedSteps: 這次判斷做過的步驟
     ///   - landingBlockReason: 這次落地沒有完成的原因
     ///   - isRetrying: 是否由使用者要求重試
     /// - Returns: 啟動時的狀況
     static func makeSharedFacts(
         _ status: SharedLedgerStatus = makeStatus(),
-        inspection: LaunchFacts.Inspection? = .init(isLedgerIntact: true, legacyOrderCount: 3),
+        isLedgerIntact: Bool? = true,
+        legacyOrders: LaunchFacts.LegacyOrderCount = .notCounted,
         attemptedSteps: Set<LaunchStep> = [],
         landingBlockReason: LaunchBlockReason? = nil,
         isRetrying: Bool = false
@@ -345,7 +422,8 @@ private extension LaunchSituation {
         LaunchFacts(
             stateAccess: .established(sharedState),
             ledgerAccess: .readable(status),
-            inspection: inspection,
+            isLedgerIntact: isLedgerIntact,
+            legacyOrders: legacyOrders,
             attemptedSteps: attemptedSteps,
             landingBlockReason: landingBlockReason,
             isRetrying: isRetrying

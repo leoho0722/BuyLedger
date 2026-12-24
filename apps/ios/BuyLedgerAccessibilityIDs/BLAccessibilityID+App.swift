@@ -44,6 +44,12 @@ extension BLAccessibilityID {
         /// 以這台裝置上的資料繼續的按鈕
         static let continueButton = "launchBlock.continueButton"
 
+        /// 用共用資料庫的資料還原的按鈕
+        static let restoreButton = "launchBlock.restoreButton"
+
+        /// 維持沒有訂單並繼續的按鈕
+        static let continueEmptyButton = "launchBlock.continueEmptyButton"
+
         /// 上一次選的動作沒有做完的提示文字
         static let failedMessage = "launchBlock.failedMessage"
     }

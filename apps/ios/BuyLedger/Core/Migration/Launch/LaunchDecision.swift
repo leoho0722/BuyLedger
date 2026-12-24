@@ -80,7 +80,7 @@ private extension LaunchDecision {
             : .enter
     }
 
-    /// SwiftData 是主要來源：共用資料庫有問題也不擋主內容
+    /// SwiftData 是主要來源：共用資料庫有問題也不擋主內容，只有它可能是唯一有訂單的一份時才由使用者決定
     ///
     /// - Parameters:
     ///   - state: 狀態檔的內容
@@ -109,9 +109,37 @@ private extension LaunchDecision {
 
         case .readable(let status):
             let isRepairNeeded = state.landedAt != nil && state.landedAt != status.landedAt
-            return isRepairNeeded && !facts.attemptedSteps.contains(.repairLandingRecord)
-                ? .perform(.repairLandingRecord)
-                : .enter
+            guard !isRepairNeeded || facts.attemptedSteps.contains(.repairLandingRecord) else {
+                return .perform(.repairLandingRecord)
+            }
+            return nextForReadableLedger(status, facts)
+        }
+    }
+
+    /// SwiftData 是主要來源，共用資料庫也讀得出來：SwiftData 沒有訂單而共用資料庫有時不可以清空它
+    ///
+    /// - Parameters:
+    ///   - status: 共用資料庫的遷移狀態
+    ///   - facts: 目前看到的狀況
+    /// - Returns: 下一步
+    static func nextForReadableLedger(
+        _ status: SharedLedgerStatus,
+        _ facts: LaunchFacts
+    ) -> Self {
+        guard status.orderCount > 0 else {
+            return .enter
+        }
+
+        switch facts.legacyOrders {
+        case .notCounted where !facts.attemptedSteps.contains(.countLegacyOrders):
+            return .perform(.countLegacyOrders)
+
+        case .counted(0):
+            // 沒有完成標記的內容不完整，不能拿來還原，但仍可能是唯一的一份
+            return .block(.legacyStoreEmpty(canRestore: status.importCompletedAt != nil))
+
+        case .notCounted, .unreadable, .counted:
+            return .enter
         }
     }
 
@@ -152,18 +180,20 @@ private extension LaunchDecision {
         _ status: SharedLedgerStatus,
         _ facts: LaunchFacts
     ) -> Self {
-        guard let inspection = facts.inspection else {
-            return .perform(.inspectStores)
+        guard let isLedgerIntact = facts.isLedgerIntact else {
+            return .perform(.checkLedger)
         }
-        guard inspection.isLedgerIntact else {
+        guard isLedgerIntact else {
             return .block(.sharedUnavailable(.damaged))
         }
         guard status.importCompletedAt != nil else {
             return .block(.sharedUnavailable(.importNotCompleted))
         }
-        // 讀不到 SwiftData 的筆數時當成有訂單，落地才不會清空它
-        guard status.orderCount > 0 || inspection.legacyOrderCount == 0 else {
-            return .block(.sharedUnavailable(.ordersMissing))
+        if status.orderCount == 0, facts.legacyOrders != .counted(0) {
+            // 讀不到 SwiftData 的筆數時當成有訂單，落地才不會清空它
+            return facts.attemptedSteps.contains(.countLegacyOrders)
+                ? .block(.sharedUnavailable(.ordersMissing))
+                : .perform(.countLegacyOrders)
         }
 
         let attemptCount = status.landing.attemptCount

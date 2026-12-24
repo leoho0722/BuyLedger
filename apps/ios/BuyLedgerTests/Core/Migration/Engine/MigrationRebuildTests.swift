@@ -8,7 +8,6 @@
 import BuyLedgerShared
 import BuyLedgerSharedMigration
 import Foundation
-import SwiftData
 import Testing
 
 @testable import BuyLedger
@@ -322,7 +321,7 @@ struct MigrationRebuildTests {
             inserting: [MigrationTestDevice.makeOrderRecord(), CategoryRecord(name: "Snacks")]
         )
         let launch = await device.launchAfterImport()
-        try removeAllOrders(from: device)
+        try device.removeLegacyRecords(of: OrderRecord.self)
 
         // When
         let mode = await launch.perform(.compareStores)
@@ -366,14 +365,14 @@ struct MigrationRebuildTests {
                 "DELETE FROM MigrationMeta WHERE key = 'importCompletedAt'"
             )
         }
-        try removeAllOrders(from: device)
+        try device.removeLegacyRecords(of: OrderRecord.self)
         let launch = await device.launch(device.makeAssembly())
 
         // When
         let mode = await launch.perform(.importLegacyStore)
 
         // Then
-        #expect(launch.preparedMode == .notImported)
+        #expect(launch.preparedMode == .needsAttention(.legacyStoreEmpty))
         #expect(mode == .needsAttention(.legacyStoreEmpty))
         #expect(try await launch.sharedStatus().recordCounts[.order] == 1)
         #expect(device.summaries.count == 1)
@@ -431,18 +430,6 @@ private extension MigrationRebuildTests {
             #expect(try await session.object.begin() == nil)
         }
         try await launch.terminate()
-    }
-
-    /// 刪除 SwiftData 的全部訂單
-    ///
-    /// - Parameter device: 要修改的裝置
-    /// - Throws: 讀取或儲存失敗時丟出錯誤
-    func removeAllOrders(from device: MigrationTestDevice) throws {
-        let context = ModelContext(device.container)
-        for order in try context.fetch(FetchDescriptor<OrderRecord>()) {
-            context.delete(order)
-        }
-        try context.save()
     }
 
     /// 讀取檔案的編號，檔案重寫後會改變

@@ -19,7 +19,11 @@ struct MigrationSummaryTests {
         (
             .imported(
                 MigrationImportSummary(
-                    result: LegacyImportResult(outcome: .completed, recordCounts: [:], findings: []),
+                    result: LegacyImportResult(
+                        outcome: .completed,
+                        recordCounts: [:],
+                        findings: []
+                    ),
                     duration: 1,
                     appVersion: "2.7.0 (1)"
                 )

@@ -194,7 +194,7 @@ struct LedgerPhotoRestorerTests {
             let snapshot = try await AlignmentTestSupport.takeSnapshot(of: environment)
             let spy = LegacyDatabaseSpy(
                 BuyLedgerDatabaseTestSupport.makeInMemoryDatabase(),
-                afterFirstRead: {
+                afterRead: {
                     await #expect(throws: Never.self) {
                         try await environment.object.close()
                     }

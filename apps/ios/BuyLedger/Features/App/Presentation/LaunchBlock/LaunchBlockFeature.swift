@@ -21,7 +21,7 @@ struct LaunchBlockFeature {
         /// 畫面顯示的內容
         let block: LaunchBlock
 
-        /// 會改變主要來源的動作執行之前顯示的確認 alert
+        /// 可能看不到部分資料的動作執行之前顯示的確認 alert
         @Presents var destination: Destination.State?
     }
 
@@ -85,7 +85,7 @@ extension LaunchBlockFeature {
     @Reducer
     enum Destination {
 
-        /// 改變主要來源之前顯示的 alert
+        /// 執行動作之前顯示的 alert
         ///
         /// - Parameter state: 確認視窗的標題、訊息與按鈕
         @ReducerCaseIgnored case alert(AlertState<Alert>)
@@ -133,7 +133,7 @@ private extension LaunchBlockFeature {
             guard reason.resolutions.contains(resolution) else {
                 return .none
             }
-            guard resolution.changesPrimaryStore else {
+            guard resolution.needsConfirmation else {
                 return .send(.delegate(.resolutionRequested(resolution, reason: reason)))
             }
 
@@ -148,7 +148,7 @@ private extension LaunchBlockFeature {
         }
     }
 
-    /// 改變主要來源之前的確認內容，說明哪些資料可能不會出現
+    /// 執行動作之前的確認內容，說明哪些資料可能不會出現
     ///
     /// - Parameters:
     ///   - resolution: 要執行的動作
@@ -162,7 +162,7 @@ private extension LaunchBlockFeature {
             TextState(reason.title(of: resolution))
         } actions: {
             ButtonState(role: .destructive, action: .confirm(resolution)) {
-                TextState("launch.block.button.confirmContinue")
+                TextState(reason.confirmationButtonTitle)
             }
             ButtonState(role: .cancel) {
                 TextState("common.action.cancel")

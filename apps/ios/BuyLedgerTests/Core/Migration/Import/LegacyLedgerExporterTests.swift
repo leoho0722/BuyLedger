@@ -291,7 +291,7 @@ struct LegacyLedgerExporterTests {
     func run_照片讀取失敗_中止並算作一次失敗() async throws {
         // Given
         let container = try makeContainer(inserting: [OrderRecord(order: .fixture(id: "A0001"))])
-        let database = LegacyDatabaseSpy(makeDatabase(container), failsAfterFirstRead: true)
+        let database = LegacyDatabaseSpy(makeDatabase(container), failingFromRead: 2)
         let directory = try TemporaryLedgerDirectory()
         let environment = makeSharedEnvironment(configuration: directory.configuration())
 

@@ -98,7 +98,7 @@ private extension LaunchBlockView {
     /// 兩個資料庫的訂單筆數，讀不到的一邊顯示「—」
     var orderCounts: some View {
         VStack(spacing: BLSpacing.small) {
-            LabeledContent("launch.block.label.legacyOrders") {
+            LabeledContent(reason.legacyOrdersTitle) {
                 Text(verbatim: formatted(store.block.legacyOrderCount))
             }
 
@@ -131,13 +131,13 @@ private extension LaunchBlockView {
         }
     }
 
-    /// 一個動作的按鈕，重試是建議的動作
+    /// 一個動作的按鈕，建議的動作以強調樣式呈現
     ///
     /// - Parameter resolution: 按下後要執行的動作
     /// - Returns: 動作按鈕
     @ViewBuilder
     func resolutionButton(_ resolution: LaunchResolution) -> some View {
-        let button = Button {
+        let button = Button(role: resolution == .continueEmpty ? .destructive : nil) {
             store.send(.view(.resolutionTapped(resolution)))
         } label: {
             Text(reason.title(of: resolution))
@@ -154,6 +154,16 @@ private extension LaunchBlockView {
             button
                 .buttonStyle(.bordered)
                 .accessibilityIdentifier(BLAccessibilityID.LaunchBlock.continueButton)
+
+        case .restoreFromSharedStore:
+            button
+                .buttonStyle(.borderedProminent)
+                .accessibilityIdentifier(BLAccessibilityID.LaunchBlock.restoreButton)
+
+        case .continueEmpty:
+            button
+                .buttonStyle(.bordered)
+                .accessibilityIdentifier(BLAccessibilityID.LaunchBlock.continueEmptyButton)
         }
     }
 }
@@ -201,6 +211,22 @@ private extension LaunchBlockView {
                     reason: .sharedUnavailable(.fileMissing),
                     legacyOrderCount: 1_239,
                     hasFailedResolution: true
+                )
+            )
+        ) {
+            LaunchBlockFeature()
+        }
+    )
+}
+
+#Preview("SwiftData 沒有訂單") {
+    LaunchBlockView(
+        store: Store(
+            initialState: LaunchBlockFeature.State(
+                block: LaunchBlock(
+                    reason: .legacyStoreEmpty(canRestore: true),
+                    legacyOrderCount: 0,
+                    sharedOrderCount: 1_240
                 )
             )
         ) {

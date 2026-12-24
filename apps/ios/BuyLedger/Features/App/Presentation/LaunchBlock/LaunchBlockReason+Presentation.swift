@@ -23,7 +23,7 @@ extension LaunchBlockReason {
         case .landingFailed(.photosMissing, _):
             "photo.badge.exclamationmark"
 
-        case .stateFileUnavailable, .sharedUnavailable, .landingFailed:
+        case .stateFileUnavailable, .sharedUnavailable, .landingFailed, .legacyStoreEmpty:
             "externaldrive.badge.exclamationmark"
         }
     }
@@ -45,6 +45,21 @@ extension LaunchBlockReason {
 
         case .landingFailed:
             "launch.block.label.updateUnfinished"
+
+        case .legacyStoreEmpty:
+            "launch.block.label.noOrders"
+        }
+    }
+
+    /// SwiftData 訂單筆數的標籤；它是主要來源時不能說成舊資料
+    var legacyOrdersTitle: LocalizedStringResource {
+        switch self {
+        case .legacyStoreEmpty:
+            "launch.block.label.currentOrders"
+
+        case .newerState, .stateFileUnavailable, .insufficientSpace, .sharedUnavailable,
+             .landingFailed:
+            "launch.block.label.legacyOrders"
         }
     }
 
@@ -52,7 +67,8 @@ extension LaunchBlockReason {
     var hint: LocalizedStringResource? {
         switch self {
         case .newerState, .stateFileUnavailable, .insufficientSpace,
-             .sharedUnavailable(.newerSchema), .landingFailed(.photosMissing, _):
+             .sharedUnavailable(.newerSchema), .landingFailed(.photosMissing, _),
+             .legacyStoreEmpty:
             nil
 
         case .sharedUnavailable, .landingFailed:
@@ -73,7 +89,7 @@ extension LaunchBlockReason {
         return orderIDs
     }
 
-    /// 以現有資料繼續之前的說明：哪些資料可能不會出現，哪些檔案會留著
+    /// 繼續之前的說明：哪些資料可能不會出現，哪些檔案會留著
     var confirmationMessage: LocalizedStringResource {
         switch self {
         case .landingFailed(.photosMissing, _):
@@ -84,6 +100,21 @@ extension LaunchBlockReason {
 
         case .newerState, .stateFileUnavailable, .insufficientSpace, .sharedUnavailable:
             "launch.block.message.confirmLegacyData"
+
+        case .legacyStoreEmpty:
+            "launch.block.message.confirmEmpty"
+        }
+    }
+
+    /// 確認視窗上執行動作的按鈕名稱
+    var confirmationButtonTitle: LocalizedStringResource {
+        switch self {
+        case .legacyStoreEmpty:
+            "launch.block.button.eraseAndContinue"
+
+        case .newerState, .stateFileUnavailable, .insufficientSpace, .sharedUnavailable,
+             .landingFailed:
+            "launch.block.button.confirmContinue"
         }
     }
 
@@ -110,6 +141,11 @@ extension LaunchBlockReason {
 
         case .landingFailed(let failure, _):
             failure.message
+
+        case .legacyStoreEmpty(let canRestore):
+            canRestore
+                ? "launch.block.message.emptyWithRestorableOrders"
+                : "launch.block.message.emptyWithIncompleteOrders"
         }
     }
 
@@ -128,6 +164,12 @@ extension LaunchBlockReason {
 
         case (.continueWithLegacyStore, _):
             "launch.block.button.continueWithLegacyData"
+
+        case (.restoreFromSharedStore, _):
+            "launch.block.button.restoreOrders"
+
+        case (.continueEmpty, _):
+            "launch.block.button.continueEmpty"
         }
     }
 }

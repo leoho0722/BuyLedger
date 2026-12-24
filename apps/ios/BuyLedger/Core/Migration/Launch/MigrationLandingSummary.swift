@@ -84,7 +84,8 @@ private extension MigrationLandingSummary.Outcome {
         case .landingFailed(.failed, _), .landingFailed(.interrupted, _):
             self = .failed
 
-        case .newerState, .stateFileUnavailable, .insufficientSpace, .sharedUnavailable:
+        case .newerState, .stateFileUnavailable, .insufficientSpace, .sharedUnavailable,
+             .legacyStoreEmpty:
             self = .refused
         }
     }

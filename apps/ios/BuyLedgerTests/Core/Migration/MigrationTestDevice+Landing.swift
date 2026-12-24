@@ -99,6 +99,26 @@ extension MigrationTestDevice {
         )
     }
 
+    /// 讓之前寫不進去的遷移欄位恢復正常
+    ///
+    /// - Parameter key: 欄位的鍵
+    /// - Throws: 開啟資料庫或寫入失敗時丟出錯誤
+    func acceptSharedMeta(_ key: String) throws {
+        try executeOnSharedDatabase("DROP TRIGGER reject_\(key)")
+    }
+
+    /// 刪除 SwiftData 裡一種紀錄的全部內容
+    ///
+    /// - Parameter type: 要刪除的紀錄
+    /// - Throws: 讀取或儲存失敗時丟出錯誤
+    func removeLegacyRecords<Record: PersistentModel>(of type: Record.Type) throws {
+        let context = ModelContext(container)
+        for record in try context.fetch(FetchDescriptor<Record>()) {
+            context.delete(record)
+        }
+        try context.save()
+    }
+
     /// 列出落地之前的冷備份
     ///
     /// - Returns: 依字母順序排列的目錄名
@@ -112,8 +132,39 @@ extension MigrationTestDevice {
     /// - Returns: 依訂單編號對照的照片內容，照片依顯示順序
     /// - Throws: 讀取失敗時丟出錯誤
     func legacyPhotos() throws -> [String: [Data]] {
-        let records = try ModelContext(container).fetch(FetchDescriptor<OrderRecord>())
-        return Dictionary(uniqueKeysWithValues: records.map { ($0.id, $0.photos) })
+        try photos(in: container)
+    }
+
+    /// 讀出一份冷備份的訂單與照片；開啟的是複本，備份本身不會改變
+    ///
+    /// - Parameter name: 冷備份的目錄名
+    /// - Returns: 依訂單編號對照的照片內容，照片依顯示順序
+    /// - Throws: 複製、開啟或讀取失敗時丟出錯誤
+    func backupPhotos(named name: String) throws -> [String: [Data]] {
+        let copyURL = URL.temporaryDirectory.appending(path: "Backup-\(UUID().uuidString)")
+        try FileManager.default.copyItem(
+            at: locations.backupsDirectory.appending(path: name),
+            to: copyURL
+        )
+        defer {
+            MigrationStateStoreTestSupport.removeDirectory(copyURL)
+        }
+        let backup = try TestContainerCreationLock.withLock { () throws(PersistenceError) in
+            try PersistenceContainer.makePersistentForTesting(
+                storeURL: copyURL.appending(path: "BuyLedger.store")
+            )
+        }
+        return try photos(in: backup)
+    }
+
+    /// 共用資料庫是否有這張照片的檔案
+    ///
+    /// - Parameter photo: 照片的內容
+    /// - Returns: 檔案是否存在
+    func hasSharedPhotoFile(of photo: Data) -> Bool {
+        FileManager.default.fileExists(
+            atPath: locations.photosDirectory.appending(path: photo.sha256).path
+        )
     }
 
     /// 刪除共用資料庫的一張照片檔，紀錄仍然引用它
@@ -137,5 +188,20 @@ extension MigrationTestDevice {
                     && !path.hasSuffix("BuyLedger-migration-sequence.json")
             }
             .sorted()
+    }
+}
+
+// MARK: - Private Method
+
+private extension MigrationTestDevice {
+
+    /// 讀出一個 SwiftData 資料庫的訂單與照片
+    ///
+    /// - Parameter container: 要讀取的資料庫
+    /// - Returns: 依訂單編號對照的照片內容，照片依顯示順序
+    /// - Throws: 讀取失敗時丟出錯誤
+    func photos(in container: ModelContainer) throws -> [String: [Data]] {
+        let records = try ModelContext(container).fetch(FetchDescriptor<OrderRecord>())
+        return Dictionary(uniqueKeysWithValues: records.map { ($0.id, $0.photos) })
     }
 }

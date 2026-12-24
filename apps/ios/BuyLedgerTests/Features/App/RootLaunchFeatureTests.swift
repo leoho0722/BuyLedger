@@ -95,20 +95,25 @@ struct RootLaunchFeatureTests {
     // spectra-scenario: app-lock / A blocking screen while protection is on
     /// 驗證會改變主要來源的動作要等解鎖的結果，成功才交給遷移引擎，沒有成功就放棄
     ///
-    /// - Parameter isUnlocked: 是否已經解鎖
-    @Test(arguments: [true, false])
-    func unlockFinished_以舊資料繼續_解鎖後才交給引擎(isUnlocked: Bool) async {
+    /// - Parameters:
+    ///   - resolution: 使用者選擇的動作
+    ///   - isUnlocked: 是否已經解鎖
+    @Test(
+        arguments: [.continueWithLegacyStore, .restoreFromSharedStore, .continueEmpty]
+            as [LaunchResolution],
+        [true, false]
+    )
+    func unlockFinished_改變主要來源的動作_解鎖後才交給引擎(
+        resolution: LaunchResolution,
+        isUnlocked: Bool
+    ) async {
         // Given
-        let reason = LaunchBlockReason.sharedUnavailable(.fileMissing)
-        let request = MigrationRequest.resolveBlock(.continueWithLegacyStore, reason: reason)
+        let reason = LaunchBlockReason.legacyStoreEmpty(canRestore: true)
+        let request = MigrationRequest.resolveBlock(resolution, reason: reason)
         let requests = LockIsolated<[MigrationRequest]>([])
         let store = makeBlockedStore(reason: reason, recording: requests)
         await store.send(
-            .block(
-                .presented(
-                    .delegate(.resolutionRequested(.continueWithLegacyStore, reason: reason))
-                )
-            )
+            .block(.presented(.delegate(.resolutionRequested(resolution, reason: reason))))
         ) {
             $0.requestAwaitingUnlock = request
         }

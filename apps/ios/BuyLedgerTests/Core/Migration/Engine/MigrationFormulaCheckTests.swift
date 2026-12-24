@@ -277,10 +277,9 @@ struct MigrationFormulaCheckTests {
         // Given
         let device = try MigrationTestDevice(inserting: makeVariedRecords())
         try await device.launchAfterImport().terminate()
-        let database = LegacyDatabaseSpy(device.makeDatabase(), failsAfterFirstRead: true)
+        let database = LegacyDatabaseSpy(device.makeDatabase(), failingFromRead: 2)
         let launch = await device.launch(device.makeAssembly(database: database))
-        _ = await launch.perform(.refreshReport)
-        try #require(database.readCount >= 1)
+        try #require(database.readCount == 1)
 
         // When
         let mode = await launch.perform(.checkFormulas)

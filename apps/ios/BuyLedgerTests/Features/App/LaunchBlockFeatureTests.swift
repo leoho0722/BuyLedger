@@ -15,62 +15,65 @@ import Testing
 @MainActor
 struct LaunchBlockFeatureTests {
 
-    /// 驗證重試不必確認，直接連同畫面顯示的原因交給上層
-    @Test
-    func resolutionTapped_重試_直接交給上層() async {
+    // spectra-scenario: shadow-dual-write / The user restores the orders
+    /// 驗證重試與還原不必確認，直接連同畫面顯示的原因交給上層
+    ///
+    /// - Parameters:
+    ///   - resolution: 使用者選擇的動作
+    ///   - reason: 畫面顯示的原因
+    @Test(
+        arguments: [
+            (.retry, .sharedUnavailable(.fileMissing)),
+            (.restoreFromSharedStore, .legacyStoreEmpty(canRestore: true)),
+        ] as [(LaunchResolution, LaunchBlockReason)]
+    )
+    func resolutionTapped_重試或還原_直接交給上層(
+        resolution: LaunchResolution,
+        reason: LaunchBlockReason
+    ) async {
         // Given
-        let reason = LaunchBlockReason.sharedUnavailable(.fileMissing)
         let store = makeStore(reason: reason)
 
         // When
-        await store.send(.view(.resolutionTapped(.retry)))
+        await store.send(.view(.resolutionTapped(resolution)))
 
         // Then
         await store.receive { action in
-            action[case: \.delegate.resolutionRequested].map { $0 == (.retry, reason) } == true
+            action[case: \.delegate.resolutionRequested].map { $0 == (resolution, reason) } == true
         }
     }
 
     // spectra-scenario: shadow-dual-write / The shared database file is missing
-    /// 驗證以舊資料繼續要先確認，取消時不做任何事，確認後才交給上層
-    @Test
-    func resolutionTapped_以舊資料繼續_確認後才交給上層() async {
+    // spectra-scenario: shadow-dual-write / The user continues empty
+    /// 驗證可能看不到部分資料的動作要先確認，取消時不做任何事，確認後才交給上層
+    ///
+    /// - Parameter example: 要確認的動作與確認的文字
+    @Test(arguments: ConfirmationExample.allCases)
+    func resolutionTapped_可能看不到部分資料_確認後才交給上層(
+        example: ConfirmationExample
+    ) async {
         // Given
-        let reason = LaunchBlockReason.sharedUnavailable(.fileMissing)
-        let store = makeStore(reason: reason)
-        let confirmation = AlertState<LaunchBlockFeature.Destination.Alert> {
-            TextState(LocalizedStringResource("launch.block.button.continueWithLegacyData"))
-        } actions: {
-            ButtonState(role: .destructive, action: .confirm(.continueWithLegacyStore)) {
-                TextState("launch.block.button.confirmContinue")
-            }
-            ButtonState(role: .cancel) {
-                TextState("common.action.cancel")
-            }
-        } message: {
-            TextState(LocalizedStringResource("launch.block.message.confirmLegacyData"))
-        }
+        let resolution = example.resolution
+        let store = makeStore(reason: example.reason)
 
         // When
-        await store.send(.view(.resolutionTapped(.continueWithLegacyStore))) {
-            $0.destination = .alert(confirmation)
+        await store.send(.view(.resolutionTapped(resolution))) {
+            $0.destination = .alert(example.alert)
         }
         await store.send(.destination(.dismiss)) {
             $0.destination = nil
         }
-        await store.send(.view(.resolutionTapped(.continueWithLegacyStore))) {
-            $0.destination = .alert(confirmation)
+        await store.send(.view(.resolutionTapped(resolution))) {
+            $0.destination = .alert(example.alert)
         }
-        await store.send(
-            .destination(.presented(.alert(.confirm(.continueWithLegacyStore))))
-        ) {
+        await store.send(.destination(.presented(.alert(.confirm(resolution))))) {
             $0.destination = nil
         }
 
         // Then
         await store.receive { action in
             action[case: \.delegate.resolutionRequested].map {
-                $0 == (.continueWithLegacyStore, reason)
+                $0 == (resolution, example.reason)
             } == true
         }
     }
@@ -86,6 +89,92 @@ struct LaunchBlockFeatureTests {
 
         // Then
         #expect(store.state.destination == nil)
+    }
+}
+
+// MARK: - Nested Types
+
+extension LaunchBlockFeatureTests {
+
+    /// 執行之前要先確認的動作
+    enum ConfirmationExample: CaseIterable, Sendable {
+
+        /// 以這台裝置上的舊資料繼續
+        case continueWithLegacyStore
+
+        /// 維持沒有訂單並清空共用資料庫
+        case continueEmpty
+
+        // MARK: - Computed Properties
+
+        /// 使用者選擇的動作
+        var resolution: LaunchResolution {
+            switch self {
+            case .continueWithLegacyStore:
+                .continueWithLegacyStore
+
+            case .continueEmpty:
+                .continueEmpty
+            }
+        }
+
+        /// 畫面顯示的原因
+        var reason: LaunchBlockReason {
+            switch self {
+            case .continueWithLegacyStore:
+                .sharedUnavailable(.fileMissing)
+
+            case .continueEmpty:
+                .legacyStoreEmpty(canRestore: true)
+            }
+        }
+
+        /// 預期顯示的確認內容
+        var alert: AlertState<LaunchBlockFeature.Destination.Alert> {
+            switch self {
+            case .continueWithLegacyStore:
+                makeAlert(
+                    title: "launch.block.button.continueWithLegacyData",
+                    button: "launch.block.button.confirmContinue",
+                    message: "launch.block.message.confirmLegacyData"
+                )
+
+            case .continueEmpty:
+                makeAlert(
+                    title: "launch.block.button.continueEmpty",
+                    button: "launch.block.button.eraseAndContinue",
+                    message: "launch.block.message.confirmEmpty"
+                )
+            }
+        }
+
+        // MARK: - Internal Method
+
+        /// 組出確認的 alert
+        ///
+        /// - Parameters:
+        ///   - title: 標題
+        ///   - button: 確認按鈕的名稱
+        ///   - message: 說明
+        /// - Returns: 帶著確認與取消按鈕的 alert
+        func makeAlert(
+            title: LocalizedStringResource,
+            button: LocalizedStringResource,
+            message: LocalizedStringResource
+        ) -> AlertState<LaunchBlockFeature.Destination.Alert> {
+            AlertState {
+                TextState(title)
+            } actions: {
+                ButtonState(role: .destructive, action: .confirm(resolution)) {
+                    TextState(button)
+                }
+                ButtonState(role: .cancel) {
+                    TextState("common.action.cancel")
+                }
+            } message: {
+                TextState(message)
+            }
+        }
     }
 }
 

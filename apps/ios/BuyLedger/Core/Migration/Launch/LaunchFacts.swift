@@ -22,8 +22,11 @@ struct LaunchFacts: Equatable, Sendable {
     /// 移開保留的份數還沒到上限，不必等使用者要求就能再移開
     var canMoveAsideAutomatically = true
 
-    /// 兩個資料庫的檢查結果，還沒檢查時為 `nil`
-    var inspection: Inspection?
+    /// 共用資料庫的檔案是否沒有毀損，還沒檢查時為 `nil`
+    var isLedgerIntact: Bool?
+
+    /// SwiftData 的訂單筆數
+    var legacyOrders = LegacyOrderCount.notCounted
 
     /// 這次判斷做過的步驟
     var attemptedSteps: Set<LaunchStep> = []
@@ -39,13 +42,18 @@ struct LaunchFacts: Equatable, Sendable {
 
 extension LaunchFacts {
 
-    /// 落地之前對兩個資料庫的檢查結果
-    struct Inspection: Equatable, Sendable {
+    /// 計算 SwiftData 訂單的結果
+    enum LegacyOrderCount: Equatable, Sendable {
 
-        /// 共用資料庫的檔案是否沒有毀損
-        let isLedgerIntact: Bool
+        /// 還沒計算
+        case notCounted
 
-        /// SwiftData 的訂單筆數，讀不到時為 `nil`
-        let legacyOrderCount: Int?
+        /// 讀不到
+        case unreadable
+
+        /// 已經算出筆數
+        ///
+        /// - Parameter count: 訂單筆數
+        case counted(Int)
     }
 }

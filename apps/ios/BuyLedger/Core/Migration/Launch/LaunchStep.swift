@@ -20,8 +20,11 @@ enum LaunchStep: CaseIterable, Hashable, Sendable {
     /// 把狀態檔的落地時間補寫進共用資料庫
     case repairLandingRecord
 
-    /// 檢查共用資料庫是否毀損，並計算 SwiftData 的訂單
-    case inspectStores
+    /// 檢查共用資料庫的檔案是否毀損
+    case checkLedger
+
+    /// 計算 SwiftData 的訂單
+    case countLegacyOrders
 
     /// 把共用資料庫的資料寫回 SwiftData
     case land

@@ -48,6 +48,20 @@ struct LandingProcedure: Sendable {
 
 extension LandingProcedure {
 
+    /// 把共用資料庫記為主要來源；之後才落地，落地中斷時下次啟動也會接著執行
+    ///
+    /// - Throws: 沒有可改寫的狀態檔或寫檔失敗時丟出 `MigrationStateError`
+    func makeSharedStorePrimary() async throws(MigrationStateError) {
+        var landingTimes = [await ledger.status()?.landedAt]
+        if case .established(let state) = stateStore.access {
+            landingTimes.append(state.landedAt)
+        }
+        // 要晚於上次寫回的時間，共用資料庫才算有還沒寫回的資料
+        try stateStore.recordSwitch(
+            at: EpochMilliseconds(now()).later(than: landingTimes.compactMap(\.self))
+        )
+    }
+
     /// 執行一次落地；沒有完成時狀態檔不變，也不清空共用資料庫
     ///
     /// - Parameter status: 共用資料庫目前的遷移狀態
@@ -143,15 +157,14 @@ private extension LandingProcedure {
             return .landingFailed(failure, attemptCount: attempt.attemptCount)
         }
 
-        let landedAt = max(EpochMilliseconds(now()), EpochMilliseconds(switchedAt.value + 1))
+        let landedAt = EpochMilliseconds(now()).later(than: [switchedAt])
         do throws(MigrationStateError) {
             try stateStore.recordLanding(at: landedAt)
         } catch {
             AppLogger.persistence.error("寫回完成沒有記進狀態檔：\(String(describing: error))")
             return .landingFailed(.failed, attemptCount: attempt.attemptCount)
         }
-        // 之後都由下次啟動補做，失敗不影響使用
-        await ledger.finishLanding(at: landedAt)
+        // 共用資料庫的紀錄由啟動流程依狀態檔更新，中斷時下次啟動補做
         await coordinator.settle()
         return nil
     }

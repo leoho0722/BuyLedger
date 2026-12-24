@@ -90,6 +90,35 @@ struct MigrationMoveAsideTests {
         try device.remove()
     }
 
+    /// 驗證狀態檔改不了時不移開共用資料庫，否則下次會分不出新建立的空資料庫
+    ///
+    /// - Throws: 建立裝置、讀寫檔案或刪除目錄失敗時丟出錯誤
+    @Test
+    func perform_狀態檔改不了_不移開共用資料庫() async throws {
+        // Given
+        let device = try MigrationTestDevice(inserting: [MigrationTestDevice.makeOrderRecord()])
+        try await device.launchAfterImport().terminate()
+        try device.damageSharedDatabase()
+        let damagedData = try Data(contentsOf: device.sharedDatabaseURL)
+        // 只鎖住狀態檔，目錄仍然可以改名
+        let stateFilePath = MigrationStateStoreTestSupport.stateFileURL(
+            in: device.locations.rootDirectory
+        ).path
+        try FileManager.default.setAttributes([.immutable: true], ofItemAtPath: stateFilePath)
+
+        // When
+        let launch = await device.launch(device.makeAssembly())
+
+        // Then
+        try FileManager.default.setAttributes([.immutable: false], ofItemAtPath: stateFilePath)
+        #expect(launch.status.gate == .ready)
+        #expect(try device.movedAsideDirectoryNames() == [])
+        #expect(try Data(contentsOf: device.sharedDatabaseURL) == damagedData)
+        #expect(device.state?.pendingMoveAsideDirectoryName == nil)
+        try await launch.terminate()
+        try device.remove()
+    }
+
     // spectra-scenario: legacy-store-import / The state file is missing and the shared database cannot be opened
     /// 驗證沒有狀態檔而共用資料庫打不開時，無法確認哪一邊為主，不移開也不匯入
     ///

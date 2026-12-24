@@ -30,6 +30,11 @@ enum LaunchBlockReason: Hashable, Sendable {
     ///   - failure: 沒有完成的原因
     ///   - attemptCount: 已經試過的次數，記不下來時為 `nil`
     case landingFailed(LandingFailure, attemptCount: Int?)
+
+    /// SwiftData 是主要來源卻沒有訂單，共用資料庫有
+    ///
+    /// - Parameter canRestore: 共用資料庫的內容是否完整，可以用來還原
+    case legacyStoreEmpty(canRestore: Bool)
 }
 
 // MARK: - Computed Properties
@@ -56,6 +61,9 @@ extension LaunchBlockReason {
             } else {
                 [.retry, .continueWithLegacyStore]
             }
+
+        case .legacyStoreEmpty(let canRestore):
+            canRestore ? [.restoreFromSharedStore, .continueEmpty] : [.continueEmpty]
         }
     }
 }

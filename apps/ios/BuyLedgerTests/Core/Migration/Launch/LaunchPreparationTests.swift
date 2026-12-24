@@ -154,18 +154,19 @@ struct LaunchPreparationTests {
     func perform_檢查途中_這次啟動已經計入次數() async throws {
         // Given
         let device = try MigrationTestDevice(inserting: [MigrationTestDevice.makeOrderRecord()])
-        try await device.switchToSharedStore()
-        try device.setSharedMeta("importCompletedAt", to: nil)
+        try await device.switchToSharedStore { orders in
+            try await orders.removeOrder("A0001")
+        }
         let sequenceFileURL = MigrationStateStoreTestSupport.sequenceFileURL(
             in: device.locations.rootDirectory
         )
-        let countDuringInspection = LockIsolated<Int?>(nil)
+        let countDuringCheck = LockIsolated<Int?>(nil)
         let database = LegacyDatabaseSpy(
             device.makeDatabase(),
-            afterFirstRead: {
+            afterRead: {
                 let object = try? MigrationStateStoreTestSupport.readObject(at: sequenceFileURL)
                 let count = object?["unfinishedLaunchCount"] as? Int
-                countDuringInspection.setValue(count)
+                countDuringCheck.setValue(count)
             }
         )
 
@@ -175,8 +176,8 @@ struct LaunchPreparationTests {
         )
 
         // Then
-        #expect(launch.blockReason == .sharedUnavailable(.importNotCompleted))
-        #expect(countDuringInspection.value == 1)
+        #expect(launch.blockReason == .sharedUnavailable(.ordersMissing))
+        #expect(countDuringCheck.value == 1)
         #expect(try unfinishedLaunchCount(on: device) == 0)
         try await launch.terminate()
         try device.remove()

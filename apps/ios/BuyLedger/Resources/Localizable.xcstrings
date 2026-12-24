@@ -2881,6 +2881,22 @@
         }
       }
     },
+    "launch.block.button.continueEmpty" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Continue Without Restoring"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "不還原並繼續"
+          }
+        }
+      }
+    },
     "launch.block.button.continueWithLegacyData" : {
       "localizations" : {
         "en" : {
@@ -2909,6 +2925,54 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "略過找不到的照片並繼續"
+          }
+        }
+      }
+    },
+    "launch.block.button.eraseAndContinue" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Erase and Continue"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "清除並繼續"
+          }
+        }
+      }
+    },
+    "launch.block.button.restoreOrders" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Restore from the Shared Database"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "用共用資料庫的資料還原"
+          }
+        }
+      }
+    },
+    "launch.block.label.currentOrders" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Orders in the current data"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "目前資料的訂單"
           }
         }
       }
@@ -2961,6 +3025,22 @@
         }
       }
     },
+    "launch.block.label.noOrders" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No Orders on This Device"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "這台裝置上沒有訂單"
+          }
+        }
+      }
+    },
     "launch.block.label.photosMissing" : {
       "localizations" : {
         "en" : {
@@ -3009,6 +3089,22 @@
         }
       }
     },
+    "launch.block.message.confirmEmpty" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The orders in the shared database will be erased. This can't be undone."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "共用資料庫裡的訂單會清除，而且無法復原。"
+          }
+        }
+      }
+    },
     "launch.block.message.confirmLegacyData" : {
       "localizations" : {
         "en" : {
@@ -3053,6 +3149,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "除了找不到的照片，其他資料都已更新。App 會保留更新前的備份與共用資料庫的檔案。"
+          }
+        }
+      }
+    },
+    "launch.block.message.emptyWithIncompleteOrders" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your current data has no orders. The shared database still has earlier orders, but it's incomplete and can't restore them. Nothing changes until you choose."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "目前的資料沒有訂單。共用資料庫還有之前的訂單，但內容不完整，不能用來還原。選擇之前，兩邊的資料都不會變更。"
+          }
+        }
+      }
+    },
+    "launch.block.message.emptyWithRestorableOrders" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your current data has no orders, but the shared database still has your earlier orders and can restore them. Nothing changes until you choose."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "目前的資料沒有訂單，但共用資料庫還有之前的訂單，可以用來還原。選擇之前，兩邊的資料都不會變更。"
           }
         }
       }

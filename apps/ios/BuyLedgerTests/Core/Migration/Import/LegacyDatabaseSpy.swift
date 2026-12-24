@@ -11,7 +11,7 @@ import Synchronization
 
 @testable import BuyLedger
 
-/// 計算讀寫次數的資料庫，也可以在第一次讀取或每次寫入之後插入動作，或讓之後的讀取失敗
+/// 計算讀寫次數的資料庫，也可以在指定的一次讀取或每次寫入之後插入動作，或從指定的一次開始讀取都失敗
 final class LegacyDatabaseSpy: Sendable {
 
     // MARK: - Properties
@@ -19,14 +19,17 @@ final class LegacyDatabaseSpy: Sendable {
     /// 實際讀寫的資料庫
     private let database: BuyLedgerDatabase
 
-    /// 第一次讀取之後執行的動作
-    private let afterFirstRead: @Sendable () async -> Void
+    /// 從第幾次讀取開始都失敗，從 1 開始；都不失敗時為 `nil`
+    private let failingFromRead: Int?
+
+    /// 在第幾次讀取之後執行動作，從 1 開始
+    private let observedRead: Int
+
+    /// 指定的一次讀取之後執行的動作
+    private let afterRead: @Sendable () async -> Void
 
     /// 每次寫入之後執行的動作
     private let afterWrite: @Sendable () async -> Void
-
-    /// 第一次之後的讀取是否都失敗
-    private let failsAfterFirstRead: Bool
 
     /// 讀取與寫入的次數
     private let counts = Mutex(Counts())
@@ -37,18 +40,21 @@ final class LegacyDatabaseSpy: Sendable {
     ///
     /// - Parameters:
     ///   - database: 實際讀寫的資料庫
-    ///   - failsAfterFirstRead: 第一次之後的讀取是否都失敗
-    ///   - afterFirstRead: 第一次讀取之後執行的動作
+    ///   - failingFromRead: 從第幾次讀取開始都失敗，從 1 開始
+    ///   - observedRead: 在第幾次讀取之後執行動作，從 1 開始
+    ///   - afterRead: 指定的一次讀取之後執行的動作
     ///   - afterWrite: 每次寫入之後執行的動作
     init(
         _ database: BuyLedgerDatabase,
-        failsAfterFirstRead: Bool = false,
-        afterFirstRead: @escaping @Sendable () async -> Void = {},
+        failingFromRead: Int? = nil,
+        observedRead: Int = 1,
+        afterRead: @escaping @Sendable () async -> Void = {},
         afterWrite: @escaping @Sendable () async -> Void = {}
     ) {
         self.database = database
-        self.failsAfterFirstRead = failsAfterFirstRead
-        self.afterFirstRead = afterFirstRead
+        self.failingFromRead = failingFromRead
+        self.observedRead = observedRead
+        self.afterRead = afterRead
         self.afterWrite = afterWrite
     }
 }
@@ -87,7 +93,7 @@ extension LegacyDatabaseSpy {
 
 extension LegacyDatabaseSpy: BuyLedgerDatabaseProtocol {
 
-    /// 計次後讀取；依設定讓第一次之後的讀取失敗，或在第一次讀取之後執行動作
+    /// 計次後讀取；依設定讓讀取失敗，或在讀取之後執行動作
     ///
     /// - Parameter body: 讀取的內容
     /// - Returns: `body` 的回傳值
@@ -100,13 +106,13 @@ extension LegacyDatabaseSpy: BuyLedgerDatabaseProtocol {
             return counts.reads
         }
         let failure = PersistenceError.fetchFailed(underlying: CocoaError(.fileReadUnknown))
-        if failsAfterFirstRead, readCount > 1, let failure = failure as? Failure {
+        if let failingFromRead, readCount >= failingFromRead, let failure = failure as? Failure {
             throw failure
         }
 
         let value = try await database.read(body)
-        if readCount == 1 {
-            await afterFirstRead()
+        if readCount == observedRead {
+            await afterRead()
         }
         return value
     }

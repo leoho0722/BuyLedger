@@ -126,9 +126,7 @@ extension LaunchPreparation {
             )
 
         case .failed:
-            var block = await makeBlock(reason)
-            block.hasFailedResolution = true
-            return .blocked(block)
+            return .blocked(await makeFailedBlock(reason))
         }
 
         guard !preparer.isSuspended else {
@@ -138,6 +136,32 @@ extension LaunchPreparation {
             return .entered(.notOpened)
         }
         return await run { }
+    }
+
+    /// 把共用資料庫記為主要來源再寫回 SwiftData；寫到一半中斷時，下次啟動會接著寫
+    ///
+    /// - Parameter reason: 使用者做選擇時看到的原因
+    /// - Returns: 準備的結果；狀態檔寫不進去時沒有開始，維持同一個原因
+    func restoreFromSharedStore(from reason: LaunchBlockReason) async -> Outcome {
+        do throws(MigrationStateError) {
+            try await landing.makeSharedStorePrimary()
+        } catch {
+            AppLogger.persistence.error("沒有開始還原：\(String(describing: error))")
+            return .blocked(await makeFailedBlock(reason))
+        }
+        return await run(isRetrying: true) { }
+    }
+
+    /// 使用者選的動作做完之後再判斷一次
+    ///
+    /// - Parameter reason: 使用者做選擇時看到的原因
+    /// - Returns: 準備的結果；同一個原因還在時，畫面說明沒有做成
+    func checkAgain(after reason: LaunchBlockReason) async -> Outcome {
+        let outcome = await run(isRetrying: true) { }
+        guard case .blocked(let block) = outcome, block.reason == reason else {
+            return outcome
+        }
+        return .blocked(await makeFailedBlock(reason))
     }
 }
 
@@ -167,11 +191,11 @@ private extension LaunchPreparation {
                 await ledger.finishLanding(at: landedAt)
             }
 
-        case .inspectStores:
-            facts.inspection = LaunchFacts.Inspection(
-                isLedgerIntact: await ledger.isIntact(),
-                legacyOrderCount: await legacyOrderCount()
-            )
+        case .checkLedger:
+            facts.isLedgerIntact = await ledger.isIntact()
+
+        case .countLegacyOrders:
+            facts.legacyOrders = await legacyOrderCount().map { .counted($0) } ?? .unreadable
 
         case .land:
             if case .readable(let status) = facts.ledgerAccess {
@@ -212,6 +236,16 @@ private extension LaunchPreparation {
             legacyOrderCount: await legacyOrderCount(),
             sharedOrderCount: await ledger.status()?.orderCount
         )
+    }
+
+    /// 組出使用者選的動作沒有做完時的阻擋畫面
+    ///
+    /// - Parameter reason: 做選擇時顯示的原因
+    /// - Returns: 帶著說明的內容
+    func makeFailedBlock(_ reason: LaunchBlockReason) async -> LaunchBlock {
+        var block = await makeBlock(reason)
+        block.hasFailedResolution = true
+        return block
     }
 
     /// 計算 SwiftData 的訂單

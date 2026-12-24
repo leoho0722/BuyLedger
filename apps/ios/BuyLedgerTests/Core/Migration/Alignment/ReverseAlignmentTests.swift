@@ -471,7 +471,7 @@ struct ReverseAlignmentTests {
             let database = BuyLedgerDatabaseTestSupport.makeInMemoryDatabase()
             try await AlignmentTestSupport.addSharedCategories(["服飾", "食品"], in: environment)
             let snapshot = try await AlignmentTestSupport.takeSnapshot(of: environment)
-            let spy = LegacyDatabaseSpy(database, afterFirstRead: {
+            let spy = LegacyDatabaseSpy(database, afterRead: {
                 await #expect(throws: Never.self) {
                     try await database.write { context throws(PersistenceError) in
                         context.insert(CategoryRecord(name: "服飾"))

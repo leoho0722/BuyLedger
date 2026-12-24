@@ -111,6 +111,7 @@ struct MigrationPreconditionTests {
         try device.insert([MigrationTestDevice.makeOrderRecord(id: "A0002")])
         let database = LegacyDatabaseSpy(device.makeDatabase())
         let secondLaunch = await device.launch(device.makeAssembly(database: database))
+        let preparedReadCount = database.readCount
 
         // When
         let mode = await secondLaunch.perform(.importLegacyStore)
@@ -119,7 +120,7 @@ struct MigrationPreconditionTests {
         let status = try #require(await secondLaunch.operations.ledger.status())
         #expect(secondLaunch.preparedMode == .imported)
         #expect(mode == .imported)
-        #expect(database.readCount == 0)
+        #expect(database.readCount == preparedReadCount)
         #expect(status.recordCounts[.order] == 1)
         #expect(device.summaries.count == 1)
         try await secondLaunch.terminate()

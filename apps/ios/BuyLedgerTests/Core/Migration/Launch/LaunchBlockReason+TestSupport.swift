@@ -23,5 +23,6 @@ extension LaunchBlockReason {
             + failures.flatMap { failure in
                 [1, 2, nil].map { .landingFailed(failure, attemptCount: $0) }
             }
+            + [true, false].map { .legacyStoreEmpty(canRestore: $0) }
     }
 }

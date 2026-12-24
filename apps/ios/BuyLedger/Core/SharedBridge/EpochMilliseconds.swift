@@ -42,6 +42,19 @@ extension EpochMilliseconds {
     }
 }
 
+// MARK: - Internal Method
+
+extension EpochMilliseconds {
+
+    /// 改成晚於每一個指定的時間；裝置的時間可能往回調，先後順序仍要正確
+    ///
+    /// - Parameter times: 不可以早於或等於的時間
+    /// - Returns: 原本就比較晚時不變，否則是其中最晚的加 1 毫秒
+    func later(than times: [EpochMilliseconds]) -> Self {
+        times.map { EpochMilliseconds($0.value + 1) }.reduce(self, max)
+    }
+}
+
 // MARK: - Comparable
 
 extension EpochMilliseconds {

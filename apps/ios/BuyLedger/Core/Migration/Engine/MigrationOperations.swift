@@ -131,8 +131,30 @@ private extension MigrationOperations {
 
         case .continueWithLegacyStore:
             await launch.continueWithLegacyStore(from: reason)
+
+        case .restoreFromSharedStore:
+            await launch.restoreFromSharedStore(from: reason)
+
+        case .continueEmpty:
+            await continueEmpty(from: reason, update)
         }
         await finishLaunch(outcome, update)
+    }
+
+    /// 使用者同意維持沒有訂單：匯入空的 SwiftData，共用資料庫原本的訂單會清除
+    ///
+    /// - Parameters:
+    ///   - reason: 做選擇時畫面顯示的原因
+    ///   - update: 更新目前的狀態
+    /// - Returns: 準備的結果；沒有做成時維持同一個原因
+    func continueEmpty(
+        from reason: LaunchBlockReason,
+        _ update: MigrationEngine.Update
+    ) async -> LaunchPreparation.Outcome {
+        await runCountedJob(startingAs: .importing, update) {
+            await runImport(allowsEmptyLegacyStore: true)
+        }
+        return await launch.checkAgain(after: reason)
     }
 
     /// 顯示阻擋畫面或主內容；兩邊可能不同時接著比對，讀完 SwiftData 的快照就讓主內容出現
@@ -150,7 +172,12 @@ private extension MigrationOperations {
             access = enteredAccess
 
         case .blocked(let block):
-            let mode = makeMode(from: .notOpened)
+            // 等使用者選擇時共用資料庫是好的，不能說成一直中斷
+            let mode = if case .legacyStoreEmpty = block.reason {
+                MigrationMode.needsAttention(.legacyStoreEmpty)
+            } else {
+                makeMode(from: .notOpened)
+            }
             update { status in
                 status.mode = mode
                 status.gate = .blocked(block)
@@ -318,9 +345,10 @@ private extension MigrationOperations {
 
     /// 匯入一次，並決定之後的寫入要不要重做
     ///
+    /// - Parameter allowsEmptyLegacyStore: 使用者是否已經同意維持沒有訂單
     /// - Returns: 沒有開始的原因，由兩個資料庫的紀錄決定時為 `nil`
-    func runImport() async -> MigrationMode? {
-        switch await importer.run() {
+    func runImport(allowsEmptyLegacyStore: Bool = false) async -> MigrationMode? {
+        switch await importer.run(allowsEmptyLegacyStore: allowsEmptyLegacyStore) {
         case .notStarted(let reason):
             // 比對之後才重建時，寫入還留在佇列
             await coordinator.stop()

@@ -90,9 +90,7 @@ private extension LegacyStoreContinuation {
             switchTimes.append(state.switchedAt)
         }
         // 要晚於改用共用資料庫的時間，移開後的新資料庫才可以清空重建
-        let landedAt = switchTimes.compactMap(\.self)
-            .map { EpochMilliseconds($0.value + 1) }
-            .reduce(EpochMilliseconds(now()), max)
+        let landedAt = EpochMilliseconds(now()).later(than: switchTimes.compactMap(\.self))
 
         if case .established = stateStore.access {
             try stateStore.beginMoveAside(to: directoryName, landedAt: landedAt)

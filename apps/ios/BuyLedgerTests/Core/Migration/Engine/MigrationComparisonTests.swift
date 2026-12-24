@@ -256,7 +256,8 @@ struct MigrationComparisonTests {
         let device = try MigrationTestDevice(inserting: [MigrationTestDevice.makeOrderRecord()])
         try await device.launchAfterImport().terminate()
         let accessDuringComparison = LockIsolated<MigrationStateStore.Access?>(nil)
-        let database = LegacyDatabaseSpy(device.makeDatabase()) {
+        // 第一次讀取是啟動時計算訂單筆數
+        let database = LegacyDatabaseSpy(device.makeDatabase(), observedRead: 2) {
             accessDuringComparison.setValue(device.stateAccess)
         }
         let launch = await device.launch(device.makeAssembly(database: database))
@@ -294,7 +295,8 @@ struct MigrationComparisonTests {
             await firstLaunch.operations.coordinator.waitUntilIdle()
         }
         try await firstLaunch.terminate()
-        let database = LegacyDatabaseSpy(device.makeDatabase(), failsAfterFirstRead: true)
+        // 啟動時計算訂單筆數與比對的第一次讀取都成功
+        let database = LegacyDatabaseSpy(device.makeDatabase(), failingFromRead: 3)
         let launch = await device.launch(device.makeAssembly(database: database))
 
         // When

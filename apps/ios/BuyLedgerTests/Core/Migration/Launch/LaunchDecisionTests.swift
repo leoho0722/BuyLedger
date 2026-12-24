@@ -33,6 +33,7 @@ struct LaunchDecisionTests {
         // Given
         var facts = situation.facts
         facts.attemptedSteps = []
+        facts.legacyOrders = .notCounted
         var performedSteps: [LaunchStep] = []
 
         // When
@@ -40,10 +41,18 @@ struct LaunchDecisionTests {
               performedSteps.count <= LaunchStep.allCases.count {
             performedSteps.append(step)
             facts.attemptedSteps.insert(step)
-            if step == .openLedger {
+            switch step {
+            case .openLedger:
                 facts.ledgerAccess = .unopenable
-            } else if step == .inspectStores {
-                facts.inspection = .init(isLedgerIntact: false, legacyOrderCount: nil)
+
+            case .checkLedger:
+                facts.isLedgerIntact = false
+
+            case .countLegacyOrders:
+                facts.legacyOrders = .unreadable
+
+            default:
+                break
             }
         }
 

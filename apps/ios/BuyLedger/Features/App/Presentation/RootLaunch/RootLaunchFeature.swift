@@ -186,7 +186,7 @@ private extension RootLaunchFeature {
 
         case .block(.presented(.delegate(.resolutionRequested(let resolution, let reason)))):
             let request = MigrationRequest.resolveBlock(resolution, reason: reason)
-            guard resolution.changesPrimaryStore else {
+            guard resolution.needsUnlock else {
                 return sendRequest(request)
             }
 

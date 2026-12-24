@@ -29,7 +29,7 @@ struct SnapshotLaunchBlockTests {
         // Given
         let block = LaunchBlock(
             reason: example.reason,
-            legacyOrderCount: 1_239,
+            legacyOrderCount: example.legacyOrderCount,
             sharedOrderCount: example.sharedOrderCount
         )
 
@@ -193,6 +193,12 @@ extension SnapshotLaunchBlockTests {
         /// 有照片在兩邊都找不到
         case photosMissing
 
+        /// SwiftData 沒有訂單，可以用共用資料庫還原
+        case ordersRestorable
+
+        /// SwiftData 沒有訂單，共用資料庫的內容不完整
+        case ordersIncomplete
+
         // MARK: - Computed Properties
 
         /// 阻擋的原因
@@ -242,6 +248,23 @@ extension SnapshotLaunchBlockTests {
                     .photosMissing(orderIDs: ["A0005", "A0012", "A0107"]),
                     attemptCount: 1
                 )
+
+            case .ordersRestorable:
+                .legacyStoreEmpty(canRestore: true)
+
+            case .ordersIncomplete:
+                .legacyStoreEmpty(canRestore: false)
+            }
+        }
+
+        /// SwiftData 的訂單筆數
+        var legacyOrderCount: Int {
+            switch self {
+            case .ordersRestorable, .ordersIncomplete:
+                0
+
+            default:
+                1_239
             }
         }
 
@@ -256,7 +279,7 @@ extension SnapshotLaunchBlockTests {
                 0
 
             case .insufficientSpace, .damaged, .firstLandingFailed, .interrupted, .notEqual,
-                 .photosMissing:
+                 .photosMissing, .ordersRestorable, .ordersIncomplete:
                 1_240
             }
         }
