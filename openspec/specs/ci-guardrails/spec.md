@@ -8,12 +8,17 @@ TBD - created by archiving change 'minimal-ci-and-test-plans'. Update Purpose af
 
 ### Requirement: Repository-level checks are enforced by remote automation
 
-The repository SHALL define a continuous integration workflow that runs on pushes to the default branch, on pull requests, and on manual dispatch. The workflow SHALL enforce iOS unit tests. Enforcement SHALL NOT depend on locally installed git hooks, because a hook can be bypassed per invocation and does not survive a fresh clone.
+The repository SHALL define a continuous integration workflow that runs on pushes to the default branch, on pull requests, and on manual dispatch. The workflow SHALL enforce iOS unit tests on every such push or pull request that changes files under `apps/ios/`, `shared/` or `.github/`, and on every manual dispatch. When the base commit cannot be resolved, the workflow SHALL run the iOS unit tests. Enforcement SHALL NOT depend on locally installed git hooks, because a hook can be bypassed per invocation and does not survive a fresh clone.
 
 #### Scenario: Failing unit tests are rejected
 
 - **WHEN** a commit that breaks a unit test is pushed
 - **THEN** the iOS unit test job fails and publishes a downloadable test result bundle for diagnosis
+
+#### Scenario: A pull request changes only documents
+
+- **WHEN** a pull request changes files only under `openspec/`
+- **THEN** the iOS unit test job is skipped
 
 #### Scenario: Restoring the change turns the workflow green
 
