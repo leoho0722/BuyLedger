@@ -44,6 +44,13 @@ class JsonDifferenceTest {
         assertEquals("a 的對照檔有 2 項，計算結果有 1 項", difference("{\"a\":[1,2]}", "{\"a\":[1]}"))
     }
 
+    /**
+     * 解析兩段 JSON 文字，用 [firstDifference] 找出第一個不同之處
+     *
+     * @param expected 對照檔中的 JSON 文字
+     * @param actual 計算結果的 JSON 文字
+     * @return 第一個不同之處的說明；相同時是 `null`
+     */
     private fun difference(expected: String, actual: String): String? =
         firstDifference(Json.parseToJsonElement(expected), Json.parseToJsonElement(actual))
 }

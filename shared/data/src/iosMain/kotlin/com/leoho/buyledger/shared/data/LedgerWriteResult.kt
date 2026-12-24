@@ -14,7 +14,11 @@ public sealed interface LedgerWriteResult {
     public data class Failed(val failure: LedgerFailure) : LedgerWriteResult
 }
 
-/** 轉成交給平台的寫入結果 */
+/**
+ * 轉成交給平台的寫入結果
+ *
+ * @return 成功時是 [LedgerWriteResult.Completed]，失敗時是帶有原因的 [LedgerWriteResult.Failed]
+ */
 internal fun PersistenceResult<Unit>.toLedgerWriteResult(): LedgerWriteResult = when (this) {
     is PersistenceResult.Success -> LedgerWriteResult.Completed
     is PersistenceResult.Failure -> LedgerWriteResult.Failed(failure.toLedgerFailure())

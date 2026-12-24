@@ -17,11 +17,14 @@ import kotlin.test.assertNull
 /** 訂單來源設定的規則與數值的合法範圍 */
 class OrderSourceConfigurationRulesTest {
 
+    /** 費用項目主檔，包材費是固定金額，其餘是比例 */
     private val feeItems = listOf(
         makeFeeItemInfo("平台手續費"),
         makeFeeItemInfo("金流手續費"),
         makeFeeItemInfo("包材費", FeeCalculation.FIXED_AMOUNT),
     )
+
+    /** 付款方式主檔，信用卡與蝦皮錢包 */
     private val paymentMethods = listOf(makePaymentMethod("信用卡"), makePaymentMethod("蝦皮錢包"))
 
     /** 驗證不同組合可各設同一費用項目，以及每一條規則違反時回報的內容 */
@@ -162,6 +165,12 @@ class OrderSourceConfigurationRulesTest {
         assertEquals(InvalidValue(DECOMPOSED_NAME), violation)
     }
 
+    /**
+     * 測試用的付款方式
+     *
+     * @param name 付款方式名稱
+     * @return 不是無卡付款，也不是銀行匯款的付款方式
+     */
     private fun makePaymentMethod(name: String) =
         PaymentMethodInfo(name, PaymentMethodFlags(isCardless = false, isBankTransfer = false))
 }

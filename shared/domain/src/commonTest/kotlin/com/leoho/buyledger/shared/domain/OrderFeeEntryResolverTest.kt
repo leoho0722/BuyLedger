@@ -17,10 +17,13 @@ import kotlin.test.assertEquals
 /** 帶入費用時比對名稱的單元測試；其他規則由 `fee-entry-resolution` 對照檔驗證 */
 class OrderFeeEntryResolverTest {
 
+    /** 依 `String.compareTo` 比較名稱的排序規則 */
     private val collator = NameCollator { lhs, rhs -> lhs.compareTo(rhs) }
 
-    /** 主檔的名稱用組合寫法，付款方式帶入的費用用分解寫法 */
+    /** 費用項目主檔，名稱用組合寫法 */
     private val feeItems = listOf(makeFeeItem(COMPOSED_NAME))
+
+    /** 訂單來源主檔，來源與付款方式的名稱用組合寫法，付款方式帶入的費用名稱用分解寫法 */
     private val orderSources = listOf(
         OrderSourceInfo(
             name = COMPOSED_NAME,
@@ -92,7 +95,12 @@ class OrderFeeEntryResolverTest {
         assertEquals(listOf(makeEntry(COMPOSED_NAME, decimal("10"), FeeEntryOrigin.OTHER)), added)
     }
 
-    /** 固定金額、預設值 10 的費用項目 */
+    /**
+     * 測試用的費用項目
+     *
+     * @param name 費用項目名稱
+     * @return 固定金額、預設值是 10 的費用項目
+     */
     private fun makeFeeItem(name: String) = FeeItemInfo(
         name = name,
         calculation = FeeCalculation.FIXED_AMOUNT,
@@ -102,7 +110,14 @@ class OrderFeeEntryResolverTest {
         appliesToNewOrders = false,
     )
 
-    /** 固定金額的費用 */
+    /**
+     * 測試用的費用
+     *
+     * @param name 費用名稱
+     * @param value 費用金額，新台幣
+     * @param origin 費用來源
+     * @return 固定金額、不處理尾數的費用
+     */
     private fun makeEntry(name: String, value: BigDecimal, origin: FeeEntryOrigin) = OrderFeeEntry(
         name = name,
         calculation = FeeCalculation.FIXED_AMOUNT,

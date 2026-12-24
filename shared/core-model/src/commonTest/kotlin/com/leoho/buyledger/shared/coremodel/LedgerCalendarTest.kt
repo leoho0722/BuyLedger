@@ -10,7 +10,10 @@ import kotlinx.datetime.TimeZoneContext
 /** `LedgerCalendar` 的單元測試 */
 class LedgerCalendarTest {
 
+    /** 台北時區的日曆，一週從週一開始 */
     private val taipei = LedgerCalendar(TimeZoneContext.System.get("Asia/Taipei"), firstWeekday = 2)
+
+    /** 紐約時區的日曆，一週從週日開始 */
     private val newYork = LedgerCalendar(TimeZoneContext.System.get("America/New_York"), firstWeekday = 1)
 
     /** 驗證同一個時間在不同時區屬於不同的日期 */

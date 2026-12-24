@@ -11,6 +11,7 @@ import kotlinx.coroutines.test.runTest
 /** 對照檔沒有的行為：同一個開團有多筆提醒，以及名稱只差 Unicode 寫法；其餘由 `RepositoryScenariosParity` 驗證 */
 class CampaignRepositoryTest {
 
+    /** 驗證改名與刪除開團時，訂單上寫法不同的開團名稱也會一起更新或移除 */
     @Test
     fun renameCampaign與removeCampaign_訂單的開團名稱是另一種寫法_也會更新() = runTest {
         // Given：「が」的兩種寫法
@@ -31,6 +32,7 @@ class CampaignRepositoryTest {
     }
 
     // spectra-scenario: shared-ledger-database / Renaming a campaign to another Unicode form
+    /** 驗證新名稱只是另一種寫法時，開團保存送出的寫法，訂單上的名稱不變 */
     @Test
     fun renameCampaign_新名稱只是另一種寫法_開團照送出的保存且訂單不變() = runTest {
         // Given：「が」的兩種寫法
@@ -48,6 +50,7 @@ class CampaignRepositoryTest {
         assertEquals(listOf("\u304C"), ledger.fetchCampaignNames())
     }
 
+    /** 驗證同一個開團有多筆提醒時，儲存會更新最早寫入的一筆，刪除開團時回傳那一筆的行事曆事件識別碼，並刪掉全部提醒 */
     @Test
     fun saveReminderLink與removeCampaign_同一個開團有兩筆提醒_更新最早的一筆並全部刪除() = runTest {
         // Given
@@ -69,9 +72,20 @@ class CampaignRepositoryTest {
         assertEquals(emptyMap(), repository.fetchReminderLinks().valueOrFail())
     }
 
+    /**
+     * 讀取 [MemoryLedger] 中唯一一筆訂單的開團名稱
+     *
+     * @return 那筆訂單的開團名稱
+     */
     private suspend fun MemoryLedger.fetchCampaignNames(): List<String> =
         OrderRepository(handle).fetchOrders().valueOrFail().single().campaignNames
 
+    /**
+     * 建立開團 `C1` 的提醒，提醒時間固定
+     *
+     * @param eventIdentifier 行事曆事件的識別碼
+     * @return 開團 `C1` 的提醒
+     */
     private fun makeLink(eventIdentifier: String) =
         CampaignReminderLink("C1", eventIdentifier, Instant.fromEpochMilliseconds(1_700_000_000_000))
 }

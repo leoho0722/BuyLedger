@@ -25,15 +25,20 @@ import kotlinx.io.files.SystemFileSystem
 /** 以真實檔案執行 */
 class DatabaseHandleTest {
 
+    /** 測試用的暫存帳本，資料庫與照片都放在它的目錄裡 */
     private val ledger = TemporaryLedger()
+
+    /** 以真實檔案執行的 [DatabaseHandle] */
     private val handle = DatabaseHandle(fileDriverFactory(), Clock.System, Dispatchers.Default)
 
+    /** 刪除暫存帳本的目錄 */
     @AfterTest
     fun deleteFiles() {
         ledger.delete()
     }
 
     // spectra-scenario: shared-ledger-database / Opening a missing database
+    /** 驗證資料庫不存在時回傳 [OpenDatabaseResult.Missing]，而且不建立目錄 */
     @Test
     fun openExisting_檔案不存在_回傳missing且不建立任何檔案() = runTest {
         // When
@@ -45,6 +50,7 @@ class DatabaseHandleTest {
     }
 
     // spectra-scenario: shared-ledger-database / Creation was interrupted
+    /** 驗證 0 位元組的檔案回傳 [OpenDatabaseResult.Missing]，開啟時不建立資料表，之後仍可以建立 */
     @Test
     fun openExisting_檔案是0位元組_回傳missing且之後可以建立() = runTest {
         // Given
@@ -63,6 +69,7 @@ class DatabaseHandleTest {
         handle.close()
     }
 
+    /** 驗證資料庫已開啟時，移動目錄會先關閉連線，再把整個目錄 (包括照片) 改名 */
     @Test
     fun moveDirectory_資料庫已開啟_關閉後整個目錄改名() = runTest {
         // Given
@@ -83,6 +90,7 @@ class DatabaseHandleTest {
         handle.close()
     }
 
+    /** 驗證目標目錄已存在或來源不存在時回傳成功，而且不更動任何檔案 */
     @Test
     fun moveDirectory_目標已存在或來源不存在_不更動檔案() = runTest {
         // Given
@@ -105,6 +113,7 @@ class DatabaseHandleTest {
         handle.close()
     }
 
+    /** 驗證目標的上層目錄不存在時，改名失敗並回傳 [PersistenceFailure.SaveFailed]，原本的資料庫檔案仍在 */
     @Test
     fun moveDirectory_無法改名_回傳失敗() = runTest {
         // Given
@@ -119,6 +128,7 @@ class DatabaseHandleTest {
     }
 
     // spectra-scenario: shared-ledger-database / Opening a truncated file
+    /** 驗證檔案被截斷時回傳 [OpenDatabaseResult.Unreadable]，之後的讀取回報資料庫無法使用 */
     @Test
     fun openExisting_檔案被截斷_回傳unreadable() = runTest {
         // Given
@@ -136,6 +146,7 @@ class DatabaseHandleTest {
         assertEquals(PersistenceResult.Failure(PersistenceFailure.DatabaseUnavailable), readOrderIds())
     }
 
+    /** 驗證不是資料庫的檔案回傳 [OpenDatabaseResult.Unreadable]，建立時回傳 [CreateDatabaseResult.AlreadyExists]，而且不更動檔案內容 */
     @Test
     fun openExisting_檔案不是資料庫_回傳unreadable且不更動檔案() = runTest {
         // Given
@@ -152,6 +163,7 @@ class DatabaseHandleTest {
         assertTrue(content.contentEquals(readFile(ledger.location.databasePath)))
     }
 
+    /** 驗證 schema 版本正確但缺少訂單資料表時，回傳 [OpenDatabaseResult.Unreadable] */
     @Test
     fun openExisting_版本正確但缺少訂單的資料表_回傳unreadable() = runTest {
         // Given
@@ -169,6 +181,7 @@ class DatabaseHandleTest {
     }
 
     // spectra-scenario: shared-ledger-database / The database was written by a newer version
+    /** 驗證 schema 版本比程式的新時回傳 [OpenDatabaseResult.NewerSchema]，而且不升級檔案 */
     @Test
     fun openExisting_schema版本較新_回傳newerSchema且不升級() = runTest {
         // Given
@@ -186,6 +199,7 @@ class DatabaseHandleTest {
     }
 
     // spectra-scenario: shared-ledger-database / The app was terminated while the database was open
+    /** 驗證複製沒有關閉的資料庫與 `-wal` 檔之後，開啟複本可以讀到全部訂單 */
     @Test
     fun openExisting_複製未關閉的資料庫_讀得到全部訂單() = runTest {
         // Given
@@ -210,6 +224,7 @@ class DatabaseHandleTest {
     }
 
     // spectra-scenario: shared-ledger-database / The directory is moved while the app runs
+    /** 驗證目錄改名後，在原位置建立的是新的資料庫，寫入不會落在改名後的資料庫 */
     @Test
     fun create_目錄被改名後在原位置重建_寫入落在新的資料庫() = runTest {
         // Given
@@ -233,6 +248,7 @@ class DatabaseHandleTest {
         handle.close()
     }
 
+    /** 驗證已有資料庫時 [DatabaseHandle.create] 回傳 [CreateDatabaseResult.AlreadyExists]，而且保留原有的資料 */
     @Test
     fun create_已有資料庫_回傳alreadyExists且保留資料() = runTest {
         // Given
@@ -250,6 +266,7 @@ class DatabaseHandleTest {
         handle.close()
     }
 
+    /** 驗證上層路徑是一般檔案、目錄無法建立時回傳 [CreateDatabaseResult.Failed] */
     @Test
     fun create_目錄無法建立_回傳failed() = runTest {
         // Given：上層路徑是一般檔案
@@ -262,6 +279,7 @@ class DatabaseHandleTest {
         assertIs<CreateDatabaseResult.Failed>(result)
     }
 
+    /** 驗證已經開啟資料庫時，再次開啟或建立都回傳 `AlreadyOpen` */
     @Test
     fun openExisting_已經開啟_回傳alreadyOpen() = runTest {
         // Given
@@ -277,6 +295,7 @@ class DatabaseHandleTest {
         handle.close()
     }
 
+    /** 驗證關閉之後讀寫都回傳 [PersistenceFailure.DatabaseUnavailable]，檢查資料庫時回傳 [QuickCheckResult.DATABASE_UNAVAILABLE] */
     @Test
     fun read_關閉之後_回傳databaseUnavailable() = runTest {
         // Given
@@ -294,6 +313,7 @@ class DatabaseHandleTest {
         assertEquals(QuickCheckResult.DATABASE_UNAVAILABLE, handle.quickCheck())
     }
 
+    /** 驗證關閉會等進行中的讀取結束，排在後面的讀取回傳 [PersistenceFailure.DatabaseUnavailable] */
     @OptIn(ExperimentalCoroutinesApi::class)
     @Test
     fun close_有進行中的操作_等它結束才關閉() = runTest {
@@ -322,6 +342,7 @@ class DatabaseHandleTest {
         assertEquals(PersistenceResult.Failure(PersistenceFailure.DatabaseUnavailable), waiting.await())
     }
 
+    /** 驗證讀取途中呼叫端取消時，讀取仍會完成並回傳結果 */
     @OptIn(ExperimentalCoroutinesApi::class)
     @Test
     fun read_呼叫端在途中取消_仍回傳結果() = runTest {
@@ -347,6 +368,7 @@ class DatabaseHandleTest {
         assertEquals(PersistenceResult.Success(1), result)
     }
 
+    /** 驗證真實檔案的連線開啟外鍵與 WAL：刪除訂單時商品項目一併刪除，重新開啟後日誌模式仍是 `wal` */
     @Test
     fun create_真實檔案_外鍵與WAL都開啟() = runTest {
         // Given
@@ -364,6 +386,7 @@ class DatabaseHandleTest {
         driver.close()
     }
 
+    /** 驗證寫入途中丟出 [PersistenceFailureException] 時，交易整個復原，沒有寫入任何訂單，並回傳該失敗原因 */
     @Test
     fun write_途中失敗_沒有寫入任何資料() = runTest {
         // Given
@@ -382,6 +405,7 @@ class DatabaseHandleTest {
         handle.close()
     }
 
+    /** 驗證違反資料表的限制 (重複的訂單編號) 時回傳 [PersistenceFailure.SaveFailed]，原有的訂單不變 */
     @Test
     fun write_違反資料表的限制_回傳saveFailed() = runTest {
         // Given
@@ -397,6 +421,7 @@ class DatabaseHandleTest {
         handle.close()
     }
 
+    /** 驗證正常的資料庫通過 `PRAGMA quick_check`，回傳 [QuickCheckResult.PASSED] */
     @Test
     fun quickCheck_正常的資料庫_回傳passed() = runTest {
         // Given
@@ -411,6 +436,7 @@ class DatabaseHandleTest {
         handle.close()
     }
 
+    /** 驗證商品類別的資料頁毀損時，開啟仍然成功 (開啟只查訂單數)，但 [DatabaseHandle.quickCheck] 回傳 [QuickCheckResult.DAMAGED] */
     @Test
     fun quickCheck_帳本以外的頁面毀損_回傳damaged() = runTest {
         // Given：類別的資料在檔案最後，開啟時的查詢讀不到
@@ -431,6 +457,11 @@ class DatabaseHandleTest {
         handle.close()
     }
 
+    /**
+     * 寫入編號為 [ids] 的測試訂單，寫入失敗時測試失敗
+     *
+     * @param ids 要寫入的訂單編號
+     */
     private suspend fun saveOrders(ids: List<String>) {
         val result = handle.write { database ->
             val records = OrderRecords(database)
@@ -439,12 +470,30 @@ class DatabaseHandleTest {
         assertEquals(PersistenceResult.Success(Unit), result)
     }
 
+    /**
+     * 讀取 [source] 的全部訂單編號
+     *
+     * @param source 要讀取的連線，預設為 [handle]
+     * @return 全部訂單編號，依訂單日期由新到舊，日期相同時依編號；讀取失敗時是失敗原因
+     */
     private suspend fun readOrderIds(source: DatabaseHandle = handle): PersistenceResult<List<String>> =
         source.read { database -> OrderRecords(database).fetchAll().map { it.id } }
 
+    /**
+     * 讀取 [source] 的全部訂單編號，讀取失敗時測試失敗
+     *
+     * @param source 要讀取的連線，預設為 [handle]
+     * @return 全部訂單編號，順序與 [readOrderIds] 相同
+     */
     private suspend fun orderIds(source: DatabaseHandle = handle): List<String> =
         assertIs<PersistenceResult.Success<List<String>>>(readOrderIds(source)).value
 
+    /**
+     * 把 [location] 的 schema 版本寫成 [version]
+     *
+     * @param location 資料庫與照片的位置
+     * @param version 要寫入的 schema 版本
+     */
     private fun setSchemaVersion(location: LedgerStorageLocation, version: Int) {
         val driver = fileDriverFactory().open(location)
         driver.execute(null, "PRAGMA user_version = $version", 0)

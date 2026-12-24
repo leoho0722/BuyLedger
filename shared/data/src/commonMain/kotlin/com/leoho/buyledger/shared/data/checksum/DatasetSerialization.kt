@@ -19,6 +19,7 @@ import kotlin.time.Instant
 /**
  * 資料集的一行，也就是一筆紀錄
  *
+ * @property entity 紀錄種類
  * @property key 見 [RecordHash.key]
  * @property fields 依固定順序的欄位
  */
@@ -33,16 +34,26 @@ internal class DatasetLine(val entity: DatasetEntity, val key: String, val field
  * 一筆紀錄或其中一個內嵌值的欄位，依序寫出
  *
  * 欄位的名稱、順序與值的寫法和 Swift 的實作共用 `shared/fixtures/dataset/` 的對照檔，兩邊要一起改
+ *
+ * @property fields 欄位名稱與值，依寫出的順序
  */
 internal class DatasetFields(vararg val fields: Pair<String, Any?>) {
 
-    /** 每個欄位的名稱，與它的值那一段 JSON 的 SHA-256，依寫出的順序 */
+    /**
+     * 逐欄位計算雜湊
+     *
+     * @return 每個欄位的名稱，與它的值那一段 JSON 的 SHA-256，依寫出的順序
+     */
     fun hashes(): List<Pair<String, String>> = fields.map { (name, value) ->
         name to sha256(buildString { appendJson(value) }.encodeToByteArray())
     }
 }
 
-/** 資料集的每一行，順序只由內容決定 */
+/**
+ * 把帳本的每一筆紀錄寫成資料集的一行
+ *
+ * @return 資料集的每一行，依 [DatasetEntity] 的順序分組，順序只由內容決定
+ */
 internal fun LedgerDataset.lines(): List<DatasetLine> = buildList {
     categories.sortedWith(codePointOrder).forEach { name ->
         add(DatasetLine(DatasetEntity.CATEGORY, name, DatasetFields("name" to name)))
@@ -71,6 +82,7 @@ internal fun LedgerDataset.lines(): List<DatasetLine> = buildList {
     }
 }
 
+/** 依 code point 比較字串的順序 */
 private val codePointOrder = Comparator(::compareCodePoints)
 
 /** 同一個開團可以有識別碼相同的提醒，最後以時間決定先後 */
@@ -78,12 +90,22 @@ private val reminderLinkOrder = compareBy<CampaignReminderLink, String>(codePoin
     .thenBy(codePointOrder) { it.eventIdentifier }
     .thenBy { it.reminderTimestamp }
 
+/**
+ * 付款方式寫進資料集的欄位
+ *
+ * @return 名稱與兩個分類
+ */
 private fun PaymentMethodInfo.datasetFields() = DatasetFields(
     "name" to name,
     "isCardless" to flags.isCardless,
     "isBankTransfer" to flags.isBankTransfer,
 )
 
+/**
+ * 訂單來源寫進資料集的欄位
+ *
+ * @return 名稱、費用與接受的付款方式，清單維持原本的順序
+ */
 private fun OrderSourceInfo.datasetFields() = DatasetFields(
     "name" to name,
     "fees" to fees.map { it.datasetFields() },
@@ -95,8 +117,18 @@ private fun OrderSourceInfo.datasetFields() = DatasetFields(
     },
 )
 
+/**
+ * 費用數值寫進資料集的欄位
+ *
+ * @return 費用項目名稱與數值
+ */
 private fun FeeItemValue.datasetFields() = DatasetFields("feeItemName" to feeItemName, "value" to value)
 
+/**
+ * 費用項目寫進資料集的欄位
+ *
+ * @return 費用項目的全部欄位
+ */
 private fun FeeItemInfo.datasetFields() = DatasetFields(
     "name" to name,
     "calculation" to calculation,
@@ -106,6 +138,11 @@ private fun FeeItemInfo.datasetFields() = DatasetFields(
     "appliesToNewOrders" to appliesToNewOrders,
 )
 
+/**
+ * 開團寫進資料集的欄位
+ *
+ * @return 開團的全部欄位
+ */
 private fun Campaign.datasetFields() = DatasetFields(
     "id" to id,
     "name" to name,
@@ -116,12 +153,22 @@ private fun Campaign.datasetFields() = DatasetFields(
     "notes" to notes,
 )
 
+/**
+ * 行事曆提醒寫進資料集的欄位
+ *
+ * @return 提醒的全部欄位
+ */
 private fun CampaignReminderLink.datasetFields() = DatasetFields(
     "campaignId" to campaignId,
     "eventIdentifier" to eventIdentifier,
     "reminderTimestamp" to reminderTimestamp,
 )
 
+/**
+ * 訂單寫進資料集的欄位
+ *
+ * @return 訂單的全部欄位；照片只寫雜湊
+ */
 private fun LedgerOrder.datasetFields() = DatasetFields(
     "id" to id,
     "customerName" to customer.name,
@@ -150,13 +197,24 @@ private fun LedgerOrder.datasetFields() = DatasetFields(
     "feeEntries" to feeEntries.map { it.datasetFields() },
 )
 
-/** 不含識別碼：SwiftData 沒有保存它，每次讀出都不同 */
+/**
+ * 商品項目寫進資料集的欄位
+ *
+ * 不含識別碼：SwiftData 沒有保存它，每次讀出都不同
+ *
+ * @return 名稱、數量與單價
+ */
 private fun LedgerOrderItem.datasetFields() = DatasetFields(
     "name" to name,
     "quantity" to quantity,
     "unitPrice" to unitPrice,
 )
 
+/**
+ * 訂單費用寫進資料集的欄位
+ *
+ * @return 費用的全部欄位
+ */
 private fun OrderFeeEntry.datasetFields() = DatasetFields(
     "name" to name,
     "calculation" to calculation,
@@ -166,7 +224,14 @@ private fun OrderFeeEntry.datasetFields() = DatasetFields(
     "origin" to origin,
 )
 
-/** 金額寫成正規化十進位字串，時間寫成整數毫秒，列舉寫成保存值；沒有值時寫 `null` */
+/**
+ * 把 [value] 以 JSON 接在後面
+ *
+ * 金額寫成正規化十進位字串，時間寫成整數毫秒，列舉寫成保存值；沒有值時寫 `null`
+ *
+ * @param value 要寫出的值；清單與 [DatasetFields] 會逐一寫出內容
+ * @throws IllegalStateException [value] 或其中的值是沒有寫法的型別時
+ */
 private fun StringBuilder.appendJson(value: Any?) {
     when (value) {
         null, is Boolean, is Int -> append(value)
@@ -184,6 +249,15 @@ private fun StringBuilder.appendJson(value: Any?) {
     }
 }
 
+/**
+ * 把 [values] 以逗號分隔接在後面，前後加上 [prefix] 與 [postfix]
+ *
+ * @param T 元素的型別
+ * @param values 要寫出的元素
+ * @param prefix 開頭的符號
+ * @param postfix 結尾的符號
+ * @param append 寫出一個元素
+ */
 private fun <T> StringBuilder.appendJoined(values: List<T>, prefix: String, postfix: String, append: (T) -> Unit) {
     append(prefix)
     values.forEachIndexed { index, value ->
@@ -193,7 +267,13 @@ private fun <T> StringBuilder.appendJoined(values: List<T>, prefix: String, post
     append(postfix)
 }
 
-/** 只跳脫引號、反斜線與 U+0000 到 U+001F，其餘照原樣；函式庫的預設寫法不同，兩個平台會不一致 */
+/**
+ * 把 [text] 寫成 JSON 字串接在後面
+ *
+ * 只跳脫引號、反斜線與 U+0000 到 U+001F，其餘照原樣；函式庫的預設寫法不同，兩個平台會不一致
+ *
+ * @param text 要寫出的內容
+ */
 private fun StringBuilder.appendJsonString(text: String) {
     append('"')
     for (character in text) {

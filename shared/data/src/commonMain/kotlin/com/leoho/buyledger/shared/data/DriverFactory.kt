@@ -6,9 +6,13 @@ import app.cash.sqldelight.db.SqlDriver
 public abstract class DriverFactory internal constructor() {
 
     /**
-     * 讀取資料庫檔案記錄的 schema 版本，從未建立過 schema 時為 0
+     * 讀取資料庫檔案記錄的 schema 版本
      *
-     * 呼叫前檔案必須存在；讀取時不檢查版本，也不建立資料表。檔案讀不出來時丟出例外
+     * 呼叫前檔案必須存在；讀取時不檢查版本，也不建立資料表
+     *
+     * @param location 資料庫與照片的位置
+     * @return 檔案記錄的版本，從未建立過 schema 時為 0
+     * @throws Exception 檔案讀不出來時
      */
     internal abstract fun readSchemaVersion(location: LedgerStorageLocation): Long
 
@@ -19,6 +23,9 @@ public abstract class DriverFactory internal constructor() {
      * 提交若被復原，訂單會指向已刪除的照片
      *
      * 可能到第一次查詢才真的開啟檔案，所以回傳不代表檔案可讀
+     *
+     * @param location 資料庫與照片的位置
+     * @return 資料庫驅動
      */
     internal abstract fun open(location: LedgerStorageLocation): SqlDriver
 }

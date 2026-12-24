@@ -10,8 +10,10 @@ import kotlin.test.assertFailsWith
 /** Swift 介面規則與摘要的單元測試 */
 class SwiftInterfaceTest {
 
+    /** 代替產生的 `Sources` 的暫存目錄 */
     private val sourcesDirectory: File = createTempDirectory("swift-interface").toFile()
 
+    /** 刪除暫存目錄 [sourcesDirectory] */
     @AfterTest
     fun deleteSources() {
         sourcesDirectory.deleteRecursively()
@@ -210,7 +212,12 @@ class SwiftInterfaceTest {
         assertFailsWith<IllegalStateException> { SwiftInterface.read(sourcesDirectory) }
     }
 
-    /** 建立一個 Swift 模組的原始碼 */
+    /**
+     * 建立一個 Swift 模組的原始碼
+     *
+     * @param name 模組名稱，同時用作子目錄名稱與檔名
+     * @param source Swift 原始碼
+     */
     private fun writeModule(name: String, source: String) {
         sourcesDirectory.resolve(name).apply { mkdirs() }.resolve("$name.swift").writeText(source)
     }

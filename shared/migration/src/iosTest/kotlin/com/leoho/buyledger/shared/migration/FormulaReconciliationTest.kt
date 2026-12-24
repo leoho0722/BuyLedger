@@ -10,6 +10,7 @@ import kotlin.test.assertEquals
 /** 公式對照入口的單元測試 */
 class FormulaReconciliationTest {
 
+    /** 要測試的公式對照入口 */
     private val reconciliation = makeFormulaReconciliation()
 
     /** 2026-01-15 12:00 (台北) */
@@ -21,6 +22,7 @@ class FormulaReconciliationTest {
     /** 2026-02-15 12:00 (台北) */
     private val february = 1_771_128_000_000
 
+    /** 驗證含比例與固定費用的外幣訂單會算出每一項結果，費用依訂單上的順序排在最後 */
     @Test
     fun evaluateOrder_外幣訂單含比例與固定費用_回傳每一項結果() {
         // Given
@@ -63,6 +65,7 @@ class FormulaReconciliationTest {
         assertEquals(FormulaResult.Evaluated(expected), result)
     }
 
+    /** 驗證每個基準時間所在的月份各自合計，結果的順序與基準時間相同 */
     @Test
     fun evaluateMonths_兩個月份的訂單_依基準時間的順序各自合計() {
         // Given
@@ -99,6 +102,7 @@ class FormulaReconciliationTest {
         assertEquals(MonthlyFormulaResult.Evaluated(expected), result)
     }
 
+    /** 驗證金額讀不懂時，單一訂單與各月份的計算都回傳指出訂單與欄位的失敗 */
     @Test
     fun evaluate_金額讀不懂_回傳失敗並指出訂單與欄位() {
         // Given
@@ -120,6 +124,7 @@ class FormulaReconciliationTest {
         assertEquals(MonthlyFormulaResult.Failed(failure), monthlyResult)
     }
 
+    /** 驗證時區不存在或一週起始日不在 1 到 7 時，回傳指出參數名稱的失敗 */
     @Test
     fun evaluateMonths_時區不存在或一週起始日超出範圍_回傳失敗並指出參數() {
         val cases = listOf(
@@ -143,7 +148,15 @@ class FormulaReconciliationTest {
         }
     }
 
-    /** 沒有運費、折抵與費用的已確認訂單 */
+    /**
+     * 沒有運費、折抵與費用的已確認訂單
+     *
+     * @param id 訂單編號
+     * @param dateEpochMillis 訂單日期，epoch 毫秒
+     * @param chargedAmount 向客戶收取的金額
+     * @param itemCost 商品成本
+     * @return 以 [makeRawOrder] 為基礎，換成指定的編號、日期、金額與成本的訂單
+     */
     private fun makeOrder(id: String, dateEpochMillis: Long, chargedAmount: String, itemCost: String): RawOrder =
         makeRawOrder(id).copy(
             dateEpochMillis = dateEpochMillis,

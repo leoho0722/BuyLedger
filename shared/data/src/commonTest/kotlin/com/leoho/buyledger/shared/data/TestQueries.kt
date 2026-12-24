@@ -3,7 +3,12 @@ package com.leoho.buyledger.shared.data
 import app.cash.sqldelight.db.QueryResult
 import app.cash.sqldelight.db.SqlDriver
 
-/** App 建立的資料表 */
+/**
+ * 列出資料庫中的資料表名稱
+ *
+ * @return App 建立的資料表名稱，依名稱排序；不含 SQLite 內部資料表 (`sqlite_` 開頭)
+ * @throws IllegalArgumentException 查詢結果的名稱是 `null` 時
+ */
 internal fun SqlDriver.tableNames(): List<String> = executeQuery(
     identifier = null,
     sql = "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' ORDER BY name",
@@ -15,6 +20,13 @@ internal fun SqlDriver.tableNames(): List<String> = executeQuery(
     parameters = 0,
 ).value
 
+/**
+ * 查詢資料表中有幾列資料
+ *
+ * @param table 資料表名稱，直接拼進 SQL 不做跳脫
+ * @return 列數，即 `count(*)` 的結果
+ * @throws IllegalArgumentException 查詢結果是 `null` 時
+ */
 internal fun SqlDriver.rowCount(table: String): Long = executeQuery(
     identifier = null,
     sql = "SELECT count(*) FROM $table",
@@ -25,7 +37,12 @@ internal fun SqlDriver.rowCount(table: String): Long = executeQuery(
     parameters = 0,
 ).value
 
-/** 只有一個文字值的查詢 */
+/**
+ * 只有一個文字值的查詢
+ *
+ * @param sql 要執行的查詢，不帶參數
+ * @return 第一列第一欄的文字；沒有資料列，或該欄是 `null` 時是 `null`
+ */
 internal fun SqlDriver.text(sql: String): String? = executeQuery(
     identifier = null,
     sql = sql,

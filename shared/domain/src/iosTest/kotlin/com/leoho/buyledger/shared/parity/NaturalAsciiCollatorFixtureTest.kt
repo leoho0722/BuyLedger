@@ -31,7 +31,13 @@ class NaturalAsciiCollatorFixtureTest {
         assertEquals(emptyList(), differences)
     }
 
-    /** 收集鍵名以 `name` 或 `names` 結尾的文字 */
+    /**
+     * 收集鍵名以 `name` 或 `names` 結尾 (不分大小寫)，或鍵名為 `categories` 的欄位中的字串
+     *
+     * @param element 要搜尋的 JSON 節點
+     * @param isName 目前節點是否位於名稱欄位底下；陣列沿用這個值，物件的子節點依自己的鍵名判斷
+     * @return 名稱欄位中的字串，依 JSON 中出現的順序；非字串的值略過，沒有時是空清單
+     */
     private fun names(element: JsonElement, isName: Boolean = false): List<String> = when (element) {
         is JsonObject -> element.flatMap { (key, value) ->
             names(value, isName = key.lowercase().removeSuffix("s").endsWith("name") || key == "categories")

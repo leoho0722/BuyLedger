@@ -2,13 +2,18 @@ package com.leoho.buyledger.shared.data
 
 import kotlinx.coroutines.CancellationException
 
-/** 讀寫共用資料庫的結果 */
+/**
+ * 讀寫共用資料庫的結果
+ *
+ * @param T 成功時回傳值的型別
+ */
 public sealed interface PersistenceResult<out T> {
 
     /**
      * 成功
      *
-     * @property value 讀到的內容
+     * @param T 回傳值的型別
+     * @property value 讀寫的回傳值；沒有內容可以回傳的寫入是 `Unit`
      */
     public data class Success<out T>(val value: T) : PersistenceResult<T>
 
@@ -82,13 +87,21 @@ public sealed interface PersistenceFailure {
     public data class SaveFailed(val cause: Throwable) : PersistenceFailure
 }
 
-/** 在讀寫途中中止並回傳 [failure]，由 [DatabaseHandle] 接住；寫入時整個交易會復原 */
+/**
+ * 在讀寫途中中止並回傳 [failure]，由 [DatabaseHandle] 接住；寫入時整個交易會復原
+ *
+ * @property failure 失敗的原因
+ */
 internal class PersistenceFailureException(val failure: PersistenceFailure) : Exception()
 
 /**
  * 執行 [block]，丟出的例外轉成失敗，取消照常丟出；`inline` 讓 [block] 可以等待
  *
+ * @param T [block] 回傳值的型別
  * @param makeFailure 不是 [PersistenceFailureException] 的例外對應的失敗原因
+ * @param block 要執行的讀寫
+ * @return 成功時帶有 [block] 的回傳值，丟出例外時是失敗
+ * @throws CancellationException [block] 丟出取消時
  */
 internal inline fun <T> catchingFailure(
     makeFailure: (Throwable) -> PersistenceFailure,

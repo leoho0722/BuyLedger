@@ -5,17 +5,29 @@ import com.leoho.buyledger.shared.data.MigrationMetaKey
 import com.leoho.buyledger.shared.data.MigrationStateRepository
 import kotlin.time.Clock
 
-/** 把資料寫回平台資料庫 (落地與對齊) 的紀錄；資料庫沒有開啟時每個操作都回傳 `false` 或 `null` */
+/**
+ * 把資料寫回平台資料庫 (落地與對齊) 的紀錄；資料庫沒有開啟時每個操作都回傳 `false` 或 `null`
+ *
+ * @param handle 共用資料庫的連線
+ * @property clock 問題紀錄與對齊完成時間的來源
+ */
 public class LandingJournal internal constructor(
     handle: DatabaseHandle,
     private val clock: Clock,
 ) {
 
+    /** 遷移狀態與問題的讀寫 */
     private val state = MigrationStateRepository(handle)
 
     /**
-     * 開始一次落地：次數加一，移除上一次停下的原因；還沒有備份名稱時記下 [plannedBackupName]；
-     * 記錄的切換時間不在或比 [switchedAtEpochMillis] 舊時補寫。同一個交易，失敗時為 `null`
+     * 開始一次落地：次數加一，移除上一次停下的原因
+     *
+     * 全部在同一個交易內寫入
+     *
+     * @param plannedBackupName 預定的冷備份目錄名；還沒有備份名稱時才記下
+     * @param switchedAtEpochMillis 改以共用資料庫為主要來源的時間 (epoch 毫秒)；
+     *     記錄的切換時間不在、讀不懂或比它舊時補寫
+     * @return 這次落地的次數與備份目錄名；失敗時為 `null`
      */
     public suspend fun recordAttempt(plannedBackupName: String, switchedAtEpochMillis: Long): LandingAttempt? =
         state.edit {
@@ -31,19 +43,34 @@ public class LandingJournal internal constructor(
             LandingAttempt(attemptCount, backupName)
         }.valueOrNull()
 
-    /** 刪除之前先記下每一筆。回傳是否已寫入 */
+    /**
+     * 刪除之前先記下每一筆
+     *
+     * @param findings 要刪除的紀錄，一筆一個問題
+     * @return 是否已寫入
+     */
     public suspend fun recordRemovals(findings: List<MigrationFinding>): Boolean =
         state.addIssues(findings.toIssues(clock)).isSuccess
 
-    /** 落地沒有完成而停下時記下原因，下次啟動不再執行時才說得出來。回傳是否已寫入 */
+    /**
+     * 落地沒有完成而停下時記下原因，下次啟動不再執行時才說得出來
+     *
+     * @param stop 停下的原因
+     * @return 是否已寫入
+     */
     public suspend fun recordStop(stop: LandingStop): Boolean =
         state.update(mapOf(MigrationMetaKey.LANDING_STOP to stop.toJson())).isSuccess
 
     /**
-     * 對齊完成的筆數與備份名稱；完成次數加一。回傳是否已寫入
+     * 記下對齊完成的時間、筆數與備份名稱，完成次數加一
      *
-     * 同一份備份已經記過時是同一次落地中斷後重跑：次數不變，新增與更新累加；
-     * [removedCount] 已經包含中斷之前刪除的，取較大的
+     * 同一份備份已經記過時是同一次落地中斷後重跑，次數不變
+     *
+     * @param insertedCount 新增的筆數；重跑時和先前記下的累加
+     * @param updatedCount 改寫的筆數；重跑時和先前記下的累加
+     * @param removedCount 刪除的筆數；重跑時已經包含中斷之前刪除的，和先前記下的取較大值
+     * @param backupName 對齊之前的冷備份目錄名
+     * @return 是否已寫入
      */
     public suspend fun recordAlignment(
         insertedCount: Int,
@@ -70,7 +97,12 @@ public class LandingJournal internal constructor(
         }.isSuccess
     }
 
-    /** 落地完成：記下時間，清掉次數、備份名稱與停下的原因。回傳是否已寫入 */
+    /**
+     * 落地完成：記下時間，清掉次數、備份名稱與停下的原因
+     *
+     * @param landedAtEpochMillis 資料寫回平台資料庫的時間 (epoch 毫秒)；要晚於切換的時間，否則共用資料庫仍被當作主要來源
+     * @return 是否已寫入
+     */
     public suspend fun finish(landedAtEpochMillis: Long): Boolean =
         state.update(
             mapOf(
@@ -82,7 +114,13 @@ public class LandingJournal internal constructor(
         ).isSuccess
 }
 
-/** 建立 [LandingJournal]；不寫成公開的建構式，Swift 才不會看到資料庫的型別 */
+/**
+ * 建立 [LandingJournal]；不寫成公開的建構式，Swift 才不會看到資料庫的型別
+ *
+ * @param handle 共用資料庫的連線
+ * @param clock 問題紀錄與對齊完成時間的來源
+ * @return 新的 [LandingJournal]
+ */
 public fun makeLandingJournal(handle: DatabaseHandle, clock: Clock): LandingJournal = LandingJournal(handle, clock)
 
 /**
@@ -107,11 +145,20 @@ public data class LandingStop(
     val orderIds: List<String>,
 )
 
-/** `landingStop` 的 JSON */
+/**
+ * 寫成遷移狀態 `landingStop` 保存的 JSON
+ *
+ * @return 含 `code` 與 `orderIds` 的 JSON 物件
+ */
 private fun LandingStop.toJson(): String =
     "{\"code\":${code.quoted()},\"orderIds\":[${orderIds.joinToString(",") { it.quoted() }}]}"
 
-/** 讀回 [toJson] 寫下的內容；讀不懂時為 `null` */
+/**
+ * 讀回 [toJson] 寫下的內容
+ *
+ * @param json 保存的內容
+ * @return 停下的原因；和 [toJson] 的寫法不完全相同時為 `null`
+ */
 internal fun landingStop(json: String): LandingStop? {
     // 訂單可能很多，不用一個樣式比對整份內容；字串依序是兩個鍵、代碼與訂單編號
     val strings = quotedStringPattern.findAll(json).map { it.groupValues[1].unescaped() }.toList()
@@ -119,7 +166,15 @@ internal fun landingStop(json: String): LandingStop? {
     return LandingStop(code, orderIds = strings.drop(3)).takeIf { it.toJson() == json }
 }
 
-/** `alignmentLastResult` 的 JSON；鍵是固定的英文名稱，只有備份名稱需要跳脫 */
+/**
+ * `alignmentLastResult` 的 JSON；鍵是固定的英文名稱，只有備份名稱需要跳脫
+ *
+ * @param insertedCount 新增的筆數
+ * @param updatedCount 改寫的筆數
+ * @param removedCount 刪除的筆數
+ * @param backupName 對齊之前的冷備份目錄名
+ * @return 組好的 JSON 字串
+ */
 private fun alignmentResultJson(
     insertedCount: Int,
     updatedCount: Int,
@@ -132,18 +187,38 @@ private fun alignmentResultJson(
 /** 字串的內容，引號與反斜線以反斜線跳脫；[quoted] 只會寫出這種形式 */
 private const val ESCAPED_CONTENT = """(?:[^"\\]|\\["\\])*"""
 
+/** 比對一個 JSON 字串；群組是引號之間仍跳脫著的內容 */
 private val quotedStringPattern = Regex(""""($ESCAPED_CONTENT)"""")
 
+/** 比對 [alignmentResultJson] 的完整內容；群組依序是新增、改寫、刪除的筆數與跳脫著的備份名稱 */
 private val alignmentResultPattern =
     Regex("""\{"inserted":(\d+),"updated":(\d+),"removed":(\d+),"backupName":"($ESCAPED_CONTENT)"\}""")
 
+/** 比對跳脫的引號或反斜線；群組是原本的字元 */
 private val escapedCharacterPattern = Regex("""\\(["\\])""")
 
+/**
+ * 跳脫引號與反斜線，並在前後加上引號
+ *
+ * @return 跳脫並加上引號的字串
+ */
 private fun String.quoted(): String = "\"" + replace("\\", "\\\\").replace("\"", "\\\"") + "\""
 
+/**
+ * 還原 [quoted] 跳脫過的內容；接收的字串不含前後的引號
+ *
+ * @return 原本的字串
+ */
 private fun String.unescaped(): String = replace(escapedCharacterPattern, "$1")
 
-/** 讀回 [alignmentResultJson] 寫下的內容；讀不懂時為 `null` */
+/**
+ * 讀回 [alignmentResultJson] 寫下的內容
+ *
+ * @param json 保存的內容
+ * @param count 完成對齊的次數，不在 [json] 裡
+ * @param completedAtEpochMillis 完成的時間 (epoch 毫秒)，不在 [json] 裡
+ * @return 對齊的紀錄；格式不符或筆數超出整數範圍時為 `null`
+ */
 internal fun alignmentSummary(json: String, count: Int, completedAtEpochMillis: Long): AlignmentSummary? {
     val (inserted, updated, removed, backupName) =
         alignmentResultPattern.matchEntire(json)?.destructured ?: return null

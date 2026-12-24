@@ -4,9 +4,11 @@ import com.leoho.buyledger.shared.coremodel.LedgerOrder
 import com.leoho.buyledger.shared.coremodel.OrderStatus
 
 /**
- * 計入營收的訂單：已實現，而且沒有被合併到清單中的其他訂單
+ * 挑出計入營收的訂單
  *
  * 總覽的損益、分析的走勢與成本結構、客戶的累計消費都用這個範圍
+ *
+ * @return 已實現，而且沒有被合併到清單中其他訂單的訂單，順序不變
  */
 public fun List<LedgerOrder>.revenueAttributionOrders(): List<LedgerOrder> {
     val mergedSourceIds = flatMap { it.mergedSourceIds }.toSet()

@@ -5,8 +5,10 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlinx.coroutines.test.runTest
 
+/** [PersistenceFailure.diagnosticCode] 的測試 */
 class DiagnosticCodeTest {
 
+    /** 驗證各種失敗的診斷代碼只有 SQLite 代碼、例外的類別名稱或固定代碼，不含例外的訊息 */
     @Test
     fun diagnosticCode_各種失敗_只有代碼而沒有例外的訊息() = runTest {
         // Given

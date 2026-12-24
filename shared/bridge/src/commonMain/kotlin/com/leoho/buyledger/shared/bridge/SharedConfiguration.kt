@@ -15,5 +15,9 @@ public data class SharedConfiguration(
     val clockEpochMillis: Long?,
 )
 
-/** 轉成資料層使用的位置 */
+/**
+ * 轉成資料層使用的位置
+ *
+ * @return 只含資料庫與照片目錄的 [LedgerStorageLocation]
+ */
 internal fun SharedConfiguration.toStorageLocation() = LedgerStorageLocation(databaseDirectory, photosDirectory)

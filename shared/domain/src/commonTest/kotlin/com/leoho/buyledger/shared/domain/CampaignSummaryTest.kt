@@ -9,6 +9,7 @@ import kotlin.test.assertEquals
 /** 開團彙總比對名稱與批次彙總的單元測試；其他規則由 `campaign-summary` 對照檔驗證 */
 class CampaignSummaryTest {
 
+    /** 依 `String.compareTo` 比較名稱的排序規則 */
     private val collator = NameCollator { lhs, rhs -> lhs.compareTo(rhs) }
 
     /** 驗證批次彙總和逐一彙總相同，沒有訂單的開團也有一筆 */

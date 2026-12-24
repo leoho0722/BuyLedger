@@ -15,6 +15,13 @@ import platform.posix.fcntl
 import platform.posix.open
 import platform.posix.stat
 
+/**
+ * 以 `stat` 讀取檔案最後修改的時間
+ *
+ * @param path 檔案的路徑
+ * @return 最後修改的時間，含奈秒部分
+ * @throws IOException 讀不到檔案資訊時
+ */
 @OptIn(ExperimentalForeignApi::class)
 internal actual fun lastModified(path: Path): Instant = memScoped {
     val status = alloc<stat>()
@@ -22,7 +29,12 @@ internal actual fun lastModified(path: Path): Instant = memScoped {
     Instant.fromEpochSeconds(status.st_mtimespec.tv_sec, status.st_mtimespec.tv_nsec)
 }
 
-/** 以 `F_FULLFSYNC` 寫入：Apple 平台的 `fsync` 只送到裝置的快取，斷電時仍會遺失 */
+/**
+ * 以 `F_FULLFSYNC` 寫入：Apple 平台的 `fsync` 只送到裝置的快取，斷電時仍會遺失
+ *
+ * @param path 要寫進儲存裝置的檔案或目錄
+ * @throws IOException 打不開，或無法寫進儲存裝置時
+ */
 @OptIn(ExperimentalForeignApi::class)
 internal actual fun synchronizeToStorage(path: Path) {
     val descriptor = open(path.toString(), O_RDONLY)

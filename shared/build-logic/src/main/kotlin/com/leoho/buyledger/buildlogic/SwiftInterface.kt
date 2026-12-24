@@ -22,7 +22,13 @@ internal class SwiftInterface(private val modules: Map<String, List<String>>) {
             }
         }
 
-    /** 不符合 Swift 介面規則的宣告，每個一則說明 */
+    /**
+     * 找出不符合 Swift 介面規則的宣告
+     *
+     * 公開介面可以提到的套件不檢查；公式模組與名稱不是以 [MODULE_PREFIX] 開頭的模組，出現就算違規
+     *
+     * @return 每個違規一則說明；沒有違規時是空清單
+     */
     fun violations(): List<String> = modules.flatMap { (module, declarations) ->
         when {
             module in librariesUsedByPublicApi -> emptyList()
@@ -37,6 +43,7 @@ internal class SwiftInterface(private val modules: Map<String, List<String>>) {
         }
     }
 
+    /** 模組名稱與型別的規則，以及讀取產生的 Swift package */
     companion object {
 
         /** 共用模組產生的 Swift 模組名稱開頭 */
@@ -67,7 +74,11 @@ internal class SwiftInterface(private val modules: Map<String, List<String>>) {
         /**
          * 讀取產生的 Swift package
          *
+         * 支援模組與沒有 Swift 檔的模組不列入
+         *
          * @param sourcesDirectory 每個 Swift 模組各一個子目錄的 `Sources`
+         * @return 各模組的公開宣告，依模組名稱排序
+         * @throws IllegalStateException 沒有名為 [MODULE_PREFIX] 的模組，或 [SwiftDeclarations.extract] 失敗時
          */
         fun read(sourcesDirectory: File): SwiftInterface {
             val modules = sourcesDirectory.listFiles(File::isDirectory).orEmpty()
@@ -79,7 +90,12 @@ internal class SwiftInterface(private val modules: Map<String, List<String>>) {
             return SwiftInterface(modules.toSortedMap())
         }
 
-        /** [directory] 裡的 Swift 檔；只有 C 標頭的接合模組沒有 Swift 檔 */
+        /**
+         * 列出 [directory] 裡的 Swift 檔；只有 C 標頭的接合模組沒有 Swift 檔
+         *
+         * @param directory 一個 Swift 模組的原始碼目錄
+         * @return 任何一層的 `.swift` 檔，依路徑排序；沒有時是空清單
+         */
         private fun swiftFiles(directory: File): List<File> =
             directory.walk().filter { it.extension == "swift" }.sortedBy(File::getPath).toList()
     }

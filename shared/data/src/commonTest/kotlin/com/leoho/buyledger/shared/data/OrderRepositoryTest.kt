@@ -21,18 +21,28 @@ import kotlinx.coroutines.test.runTest
  */
 class OrderRepositoryTest {
 
+    /** 測試用的暫存帳本，資料庫與照片都放在它的目錄裡 */
     private val ledger = TemporaryLedger()
+
+    /** 以真實檔案執行的 [DatabaseHandle] */
     private val handle = DatabaseHandle(fileDriverFactory(), Clock.System, Dispatchers.Default)
+
+    /** 以 [handle] 建立的 [OrderRepository] */
     private val repository = OrderRepository(handle)
 
+    /** 測試用的第一張照片內容 */
     private val photoA = "photo A".encodeToByteArray()
+
+    /** 測試用的第二張照片內容 */
     private val photoB = "photo B".encodeToByteArray()
 
+    /** 刪除暫存帳本的目錄 */
     @AfterTest
     fun deleteFiles() {
         ledger.delete()
     }
 
+    /** 驗證訂單已存在時，傳入的新照片不使用，保留原本的照片，並刪除沒有用到的暫存檔 */
     @Test
     fun saveOrder_訂單已存在又傳入新照片_保留原本的照片並刪除暫存檔() = runTest {
         // Given
@@ -50,6 +60,7 @@ class OrderRepositoryTest {
     }
 
     // spectra-scenario: shared-ledger-database / A batch repeats a new identifier
+    /** 驗證同一批有重複的新編號時，以後面的內容與照片為準，兩個暫存檔都不再存在 */
     @Test
     fun saveOrders_同一個編號出現兩次_以後面的內容與照片為準() = runTest {
         // Given
@@ -68,6 +79,7 @@ class OrderRepositoryTest {
         assertEquals(emptyList(), photos.filter { fileExists(it.path) })
     }
 
+    /** 驗證訂單物件自己帶的照片不會被使用，只採用另外交出的照片，已存在的訂單保留原本的照片 */
     @Test
     fun 寫入訂單_訂單內容帶有照片_只使用另外交出的照片() = runTest {
         // Given
@@ -94,6 +106,7 @@ class OrderRepositoryTest {
         assertEquals(expected, expected.mapValues { (id, _) -> photoHashes(id) })
     }
 
+    /** 驗證交出已保存的照片當作暫存檔時寫入失敗，訂單與照片都不變，正本也不會被刪除 */
     @Test
     fun saveOrder_沒有用到的照片是已保存的照片_失敗且訂單與照片都不變() = runTest {
         // Given
@@ -111,6 +124,7 @@ class OrderRepositoryTest {
         assertEquals(listOf(sha256(photoA)), photoHashes("A1"))
     }
 
+    /** 驗證其中一張暫存檔不存在時寫入失敗，訂單與照片都不變，其餘的暫存檔仍在原處 */
     @Test
     fun saveOrderPersistingPhotos_有一張暫存檔不存在_訂單與照片都不變() = runTest {
         // Given
@@ -130,13 +144,25 @@ class OrderRepositoryTest {
         assertTrue(fileExists(staged.path))
     }
 
+    /**
+     * 把 [content] 寫進暫存目錄裡名為 [name] 的檔案
+     *
+     * @param name 暫存檔的檔名
+     * @param content 檔案內容
+     * @return 指向這個檔案的暫存檔輸入
+     */
     private fun stage(name: String, content: ByteArray): PhotoInput.Staged {
         val path = "${ledger.location.photoStagingDirectory}/$name"
         writeFile(path, content)
         return PhotoInput.Staged(path)
     }
 
-    /** 讀出的照片檔的雜湊，由檔案內容重算 */
+    /**
+     * 讀出的照片檔的雜湊，由檔案內容重算
+     *
+     * @param orderId 訂單編號
+     * @return 照片的雜湊，依訂單中照片的順序
+     */
     private suspend fun photoHashes(orderId: String): List<String> =
         repository.fetchOrderPhotos(orderId).valueOrFail().map { sha256(readFile(it.path)) }
 }

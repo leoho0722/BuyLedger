@@ -20,6 +20,7 @@ public data class CampaignSummary(
     val distribution: List<CampaignDistributionRow>,
 ) {
 
+    /** [memberOrders] 各自的收款、成本與獲利，順序相同 */
     private val summaries = memberOrders.map { it.summary }
 
     /** 訂單筆數 */
@@ -59,16 +60,24 @@ public data class CampaignSummary(
     val activeCount: Int =
         memberOrders.count { it.status != OrderStatus.CANCELLED && it.status != OrderStatus.MERGED }
 
-    /** 到貨比例，只用於進度條長度；沒有訂單時為 0 */
+    /** 到貨比例，[arrivedCount] 除以 [activeCount]，只用於進度條長度；[activeCount] 為 0 時為 0 */
     val deliveryRatio: Double = if (activeCount == 0) 0.0 else arrivedCount.toDouble() / activeCount
 
     /** 還沒全部收款的客戶 */
     val unpaidDistribution: List<CampaignDistributionRow>
         get() = distribution.filterNot { it.isFullyReceived }
 
+    /** 建立開團彙總 */
     public companion object {
 
-        /** 彙總開團 [campaignName]；[collator] 用來排序客戶名稱 */
+        /**
+         * 彙總開團 [campaignName]
+         *
+         * @param campaignName 開團名稱，以 [nameKey] 比對訂單上的開團名稱
+         * @param orders 全部訂單；合併產生的訂單不計入，其餘不分狀態都計入
+         * @param collator 客戶名稱的排序規則
+         * @return 這個開團的彙總；沒有訂單時成員與分貨都是空清單
+         */
         public fun of(campaignName: String, orders: List<LedgerOrder>, collator: NameCollator): CampaignSummary {
             val key = nameKey(campaignName)
             val members = orders.filter { order ->
@@ -80,6 +89,9 @@ public data class CampaignSummary(
         /**
          * 一次彙總多個開團，只掃描一次 [orders]
          *
+         * @param campaignNames 開團名稱，以 [nameKey] 比對訂單上的開團名稱
+         * @param orders 全部訂單；合併產生的訂單不計入，其餘不分狀態都計入
+         * @param collator 客戶名稱的排序規則
          * @return [campaignNames] 的每個名稱對應的彙總，沒有訂單的開團也有一筆
          */
         public fun batch(
@@ -96,6 +108,13 @@ public data class CampaignSummary(
             return campaignNames.associateWith { summariesByKey.getValue(nameKey(it)) }
         }
 
+        /**
+         * 以已篩出的成員訂單建立彙總，客戶名稱去掉頭尾空白後分組
+         *
+         * @param members 屬於同一個開團的訂單
+         * @param collator 客戶名稱的排序規則
+         * @return 彙總，分貨依客戶名稱排序
+         */
         private fun of(members: List<LedgerOrder>, collator: NameCollator): CampaignSummary {
             val distribution = members
                 .groupBy { nameKey(it.customer.name.trimmedWhitespace()) }
@@ -133,8 +152,10 @@ public data class CampaignDistributionRow(
     val isFullyReceived: Boolean = orders.all { it.isPaymentReceived }
 }
 
+/** 訂單的商品件數合計，以 [Long] 相加避免溢位 */
 private val LedgerOrder.itemQuantity: Long
     get() = items.sumOf { it.quantity.toLong() }
 
+/** 訂單是否已收款 */
 private val LedgerOrder.isPaymentReceived: Boolean
     get() = paymentReceiptStatus == PaymentReceiptStatus.RECEIVED

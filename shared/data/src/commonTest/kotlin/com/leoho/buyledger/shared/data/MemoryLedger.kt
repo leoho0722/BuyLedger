@@ -14,13 +14,21 @@ import kotlinx.coroutines.Dispatchers
  */
 internal class MemoryLedger(val handle: DatabaseHandle, val driver: SqlDriver) {
 
-    /** 直接執行一段 SQL */
+    /**
+     * 直接執行一段 SQL
+     *
+     * @param sql 要執行的 SQL
+     */
     fun execute(sql: String) {
         driver.execute(identifier = null, sql = sql, parameters = 0)
     }
 }
 
-/** 建立記憶體中的空帳本 */
+/**
+ * 建立記憶體中的空帳本
+ *
+ * @return 已開啟的 [MemoryLedger]
+ */
 @OptIn(LedgerLifecycleApi::class)
 internal suspend fun makeMemoryLedger(): MemoryLedger {
     lateinit var openedDriver: SqlDriver
@@ -39,9 +47,18 @@ internal suspend fun makeMemoryLedger(): MemoryLedger {
     return MemoryLedger(handle, openedDriver)
 }
 
-/** 取出成功的內容；失敗時測試失敗並顯示原因 */
+/**
+ * 取出 [PersistenceResult] 成功的內容；失敗時測試失敗並顯示原因
+ *
+ * @param T 成功內容的型別
+ * @return 成功的內容
+ */
 internal fun <T> PersistenceResult<T>.valueOrFail(): T = assertIs<PersistenceResult.Success<T>>(this, "$this").value
 
-/** 取出失敗的原因；成功時測試失敗 */
+/**
+ * 取出 [PersistenceResult] 失敗的原因；成功時測試失敗
+ *
+ * @return 失敗的原因
+ */
 internal fun PersistenceResult<*>.failureOrFail(): PersistenceFailure =
     assertIs<PersistenceResult.Failure>(this, "$this").failure

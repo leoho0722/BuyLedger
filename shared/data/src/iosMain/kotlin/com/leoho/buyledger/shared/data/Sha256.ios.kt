@@ -12,6 +12,11 @@ import platform.CoreCrypto.CC_SHA256_Final
 import platform.CoreCrypto.CC_SHA256_Init
 import platform.CoreCrypto.CC_SHA256_Update
 
+/**
+ * 以 CommonCrypto 開始計算一份新的 SHA-256
+ *
+ * @return 還沒有加入任何內容的計算器
+ */
 @OptIn(ExperimentalForeignApi::class)
 internal actual fun startSha256(): Sha256 = object : Sha256 {
 

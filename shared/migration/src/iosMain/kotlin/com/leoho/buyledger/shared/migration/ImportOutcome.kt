@@ -42,7 +42,11 @@ public enum class ImportOutcome(internal val code: String, internal val isCounte
     CHECKSUM_MISMATCH("checksumMismatch", isCountedAsFailure = true),
 }
 
-/** 平台中止匯入的原因 */
+/**
+ * 平台中止匯入的原因
+ *
+ * @property outcome 中止時的匯入結果
+ */
 public enum class ImportAbortReason(internal val outcome: ImportOutcome) {
 
     /** 掃描發現要由使用者處理的資料 */

@@ -24,6 +24,7 @@ import kotlinx.coroutines.test.runTest
 class LegacyImportSessionTest {
 
     // spectra-scenario: legacy-store-import / A successful import
+    /** 驗證兩邊內容相同時匯入完成，記下完成時間、來源 checksum、App 版本與各種紀錄的筆數，共用的照片只存一份 */
     @Test
     fun finish_兩邊內容相同_記下完成與來源() = runTest {
         val content = TestImport()
@@ -60,6 +61,7 @@ class LegacyImportSessionTest {
         }
     }
 
+    /** 驗證沒有任何紀錄時仍然可以完成匯入，帳本的筆數都是 0 */
     @Test
     fun finish_沒有任何紀錄_也算完成() = runTest {
         val content = TestImport(
@@ -74,6 +76,7 @@ class LegacyImportSessionTest {
         }
     }
 
+    /** 驗證兩邊內容不同時清空帳本，依整體、每一種紀錄與每一筆 (缺少、不同或多出) 記下差異，問題不含姓名、備註，以及商品類別、開團與費用項目的名稱 */
     @Test
     fun finish_兩邊內容不同_清空帳本並記下不同的紀錄() = runTest {
         val content = TestImport()
@@ -112,6 +115,7 @@ class LegacyImportSessionTest {
     }
 
     // spectra-scenario: legacy-store-import / The failure count survives clearing the ledger
+    /** 驗證失敗兩次之後匯入成功，失敗次數歸零，之前記下的問題保留且不重複 */
     @Test
     fun finish_失敗之後成功_保留問題並把失敗次數歸零() = runTest {
         val content = TestImport()
@@ -135,6 +139,7 @@ class LegacyImportSessionTest {
     }
 
     // spectra-scenario: legacy-store-import / The app is terminated during the import
+    /** 驗證上次匯入中斷後重新開始不算失敗，已放好的照片沿用而不重寫，匯入仍然完成 */
     @Test
     fun begin_上次匯入中斷_重做並沿用已放好的照片() = runTest {
         val content = TestImport()
@@ -164,6 +169,7 @@ class LegacyImportSessionTest {
     }
 
     // spectra-scenario: legacy-store-import / The app is terminated during the import
+    /** 驗證匯入結束前由平台中止 (掃描發現問題或沒有讀出全部資料) 時，原有的帳本與完成時間都還在 */
     @Test
     fun finish_還沒呼叫就中止_原有的帳本與完成標記都還在() = runTest {
         val content = TestImport()
@@ -189,6 +195,7 @@ class LegacyImportSessionTest {
         }
     }
 
+    /** 驗證匯入途中改以共用資料庫為主要來源時，結束時拒絕清空，原有的帳本還在 */
     @Test
     fun finish_途中成為主要來源_拒絕清空而且原有的帳本還在() = runTest {
         val content = TestImport()
@@ -210,6 +217,7 @@ class LegacyImportSessionTest {
         }
     }
 
+    /** 驗證已放好的照片大小相同但內容毀損時，重新匯入會以暫存檔取代它並完成 */
     @Test
     fun appendPhoto_已放好的照片毀損_以新的檔案取代() = runTest {
         val content = TestImport()
@@ -233,6 +241,7 @@ class LegacyImportSessionTest {
         }
     }
 
+    /** 驗證照片放好之後內容毀損時，比對列出該訂單與毀損照片的雜湊，匯入不算完成 */
     @Test
     fun finish_照片放好之後毀損_列出訂單而且不算完成() = runTest {
         val content = TestImport()
@@ -260,6 +269,7 @@ class LegacyImportSessionTest {
 
     // spectra-scenario: legacy-store-import / Clearing is refused after a recorded switch
     // spectra-scenario: legacy-store-import / Rebuilding after a landing
+    /** 驗證切換為主要來源之後，沒有寫回時間、寫回時間不晚於切換，或任一個時間讀不懂時都拒絕清空，寫回時間晚於切換才能重新匯入 */
     @Test
     fun begin_共用資料庫是主要來源_拒絕清空() = runTest {
         val content = TestImport()
@@ -304,6 +314,7 @@ class LegacyImportSessionTest {
         }
     }
 
+    /** 驗證訂單、開團、商品類別或費用項目重複時，以違反限制結束，指出是哪一筆而且不寫入任何紀錄 */
     @Test
     fun finish_編號或名稱重複_指出是哪一筆而且不寫入() = runTest {
         val content = TestImport(photos = emptyMap())
@@ -333,6 +344,7 @@ class LegacyImportSessionTest {
         }
     }
 
+    /** 驗證交付的值讀不懂時，匯入以 `INVALID_VALUE` 結束並指出紀錄與欄位，之後的呼叫回傳同一個結果且不再算失敗 */
     @Test
     fun append_有讀不懂的值_指出欄位並結束匯入() = runTest {
         val content = TestImport()
@@ -371,6 +383,7 @@ class LegacyImportSessionTest {
         }
     }
 
+    /** 驗證文字含有 NUL 字元寫不進去時，以寫入失敗結束，指出那一筆訂單並記下例外類別，而且不寫入任何紀錄 */
     @Test
     fun finish_有一筆寫不進去_指出是哪一筆而且不寫入() = runTest {
         val content = TestImport(photos = emptyMap())
@@ -393,6 +406,7 @@ class LegacyImportSessionTest {
         }
     }
 
+    /** 驗證寫入之後讀不出內容時，清空帳本、以 checksum 無法比對結束並算一次失敗，問題只記下例外的類別 */
     @Test
     fun finish_寫入之後讀不出來_清空帳本並算一次失敗() = runTest {
         val content = TestImport()
@@ -416,6 +430,7 @@ class LegacyImportSessionTest {
         }
     }
 
+    /** 驗證讀回並計算 checksum 之後資料庫已關閉、完成標記寫不進去時，結果是寫入失敗且不算完成，下次重新匯入可以完成 */
     @Test
     fun finish_完成標記寫不進去_不算完成而且下次可以重做() = runTest {
         val content = TestImport()
@@ -440,6 +455,7 @@ class LegacyImportSessionTest {
         }
     }
 
+    /** 驗證比對途中取消匯入時不算失敗也不算完成，下次重新匯入可以完成 */
     @Test
     fun finish_途中取消_不算失敗而且下次可以重做() = runTest {
         val content = TestImport()
@@ -467,6 +483,7 @@ class LegacyImportSessionTest {
         }
     }
 
+    /** 驗證照片檔不存在、位置不對或訂單沒有交付時，結束匯入並記下訂單與照片的位置和原因 */
     @Test
     fun appendPhoto_檔案順序或訂單不對_結束匯入並指出訂單() = runTest {
         val content = TestImport(photos = emptyMap())
@@ -501,6 +518,7 @@ class LegacyImportSessionTest {
     }
 
     // spectra-scenario: legacy-store-import / Duplicate order identifiers
+    /** 驗證掃描發現的問題記下之後由平台中止，匯入以 `ANOMALIES_FOUND` 結束並算一次失敗，記下的問題保留 */
     @Test
     fun abort_掃描發現問題_記下問題與一次失敗() = runTest {
         withTestLedger {
@@ -524,6 +542,7 @@ class LegacyImportSessionTest {
         }
     }
 
+    /** 驗證共用資料庫打不開時，`begin` 回傳 `LEDGER_UNAVAILABLE`，而且不改動原本的檔案 */
     @Test
     fun begin_共用資料庫打不開_不更動檔案也不算失敗() = runTest {
         withTestLedger {
@@ -540,6 +559,7 @@ class LegacyImportSessionTest {
         }
     }
 
+    /** 驗證同一個開團有多筆提醒時照樣匯入，比對時以開團與事件識別碼為一組，其中一筆時間不同就列出該組 */
     @Test
     fun finish_同一個開團有多筆提醒_照樣匯入() = runTest {
         val links = listOf(RawReminderLink("C1", "event", 1_000), RawReminderLink("C1", "event", 2_000))
@@ -563,7 +583,12 @@ class LegacyImportSessionTest {
         }
     }
 
-    /** 客戶姓名、備註與主檔名稱都沒有出現在問題裡 */
+    /**
+     * 確認客戶姓名、訂單備註，以及商品類別、開團與費用項目的名稱都沒有出現在問題的編號與診斷內容裡
+     *
+     * @param issues 要檢查的問題；空清單時測試失敗
+     * @param content 匯入的內容，取出其中的姓名、備註與名稱來比對
+     */
     private fun assertNoPersonalContent(issues: List<RecordedIssue>, content: TestImport) {
         val names = content.orders.flatMap { listOf(it.customerName, it.notes) } +
             content.categories + content.campaigns.map(RawCampaign::name) + content.feeItems.map { it.name }

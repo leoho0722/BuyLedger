@@ -6,7 +6,12 @@ import com.leoho.buyledger.shared.coremodel.FeeRounding
 import com.leoho.buyledger.shared.coremodel.LedgerDecimal
 import com.leoho.buyledger.shared.coremodel.OrderFeeEntry
 
-/** 這筆費用的金額：固定金額是數值本身，比例是基準乘以數值，最後套用尾數處理 */
+/**
+ * 這筆費用的金額：固定金額是數值本身，比例是基準乘以數值，最後套用尾數處理
+ *
+ * @param bases 訂單的基準金額，固定金額時不使用
+ * @return 新台幣金額
+ */
 public fun OrderFeeEntry.amount(bases: FeeBaseAmounts): BigDecimal {
     val unroundedAmount = when (calculation) {
         FeeCalculation.FIXED_AMOUNT -> value
@@ -19,6 +24,10 @@ public fun OrderFeeEntry.amount(bases: FeeBaseAmounts): BigDecimal {
  * 併入同一張訂單的另一筆同名費用，名稱與來源沿用這一筆
  *
  * 規則相同且都不處理尾數時數值相加，否則改成兩筆金額相加的固定金額，合併前後的總額才不變
+ *
+ * @param merged 被併入的費用
+ * @param bases 訂單的基準金額
+ * @return 合併後的一筆費用
  */
 public fun OrderFeeEntry.combined(merged: OrderFeeEntry, bases: FeeBaseAmounts): OrderFeeEntry {
     val canAddValues = calculation == merged.calculation &&
@@ -33,11 +42,22 @@ public fun OrderFeeEntry.combined(merged: OrderFeeEntry, bases: FeeBaseAmounts):
     }
 }
 
-/** 以輸入的百分比換掉比例費用的數值，4.56 是 4.56%；捨入到百分比的小數兩位，不限制範圍 */
+/**
+ * 以輸入的百分比換掉比例費用的數值
+ *
+ * 捨入到百分比的小數兩位 (中點遠離零)，不限制範圍
+ *
+ * @param percentage 百分比，4.56 是 4.56%
+ * @return 換過數值的費用
+ */
 public fun OrderFeeEntry.replacingValueWithPercentage(percentage: BigDecimal): OrderFeeEntry =
     copy(value = LedgerDecimal.rateFromPercent(percentage))
 
-/** 把數值限制在有效範圍：比例是 0 到 1，固定金額不小於 0 */
+/**
+ * 把數值限制在有效範圍：比例是 0 到 1，固定金額不小於 0
+ *
+ * @return 數值在有效範圍內的費用
+ */
 public fun OrderFeeEntry.clampedToValidRange(): OrderFeeEntry {
     val maximum = when (calculation) {
         FeeCalculation.FIXED_AMOUNT -> null
@@ -47,6 +67,11 @@ public fun OrderFeeEntry.clampedToValidRange(): OrderFeeEntry {
     return copy(value = if (maximum == null) nonnegativeValue else minOf(nonnegativeValue, maximum))
 }
 
-/** 改成 [amount] 的固定金額，不處理尾數，其餘設定不變 */
+/**
+ * 改成 [amount] 的固定金額，不處理尾數，其餘設定不變
+ *
+ * @param amount 新台幣金額
+ * @return 改成固定金額的費用
+ */
 internal fun OrderFeeEntry.asFixedAmount(amount: BigDecimal): OrderFeeEntry =
     copy(calculation = FeeCalculation.FIXED_AMOUNT, rounding = FeeRounding.UNROUNDED, value = amount)

@@ -5,8 +5,8 @@ package com.leoho.buyledger.buildlogic
  *
  * iOS 模擬器上的測試讀不到 repo 的檔案，所以內容要放進程式碼
  *
- * @param subject 主題，例如 `order-summary`
- * @param json 對照檔的全文
+ * @property subject 主題，例如 `order-summary`
+ * @property json 對照檔的全文
  */
 internal class ParityFixtureSource(private val subject: String, private val json: String) {
 
@@ -26,6 +26,8 @@ internal class ParityFixtureSource(private val subject: String, private val json
      * 比對對照檔的測試
      *
      * 測試使用模組自己寫的 `<主題>Parity`，主題沒有實作時編譯就會失敗
+     *
+     * @return 檔案 [testFileName] 的全文
      */
     fun renderTest(): String = buildString {
         appendLine(HEADER)
@@ -41,7 +43,12 @@ internal class ParityFixtureSource(private val subject: String, private val json
         appendLine("}")
     }
 
-    /** 內嵌的對照檔 */
+    /**
+     * 產生內嵌對照檔的原始碼
+     *
+     * @return 檔案 [fixtureFileName] 的全文，宣告 [fixtureName]
+     * @throws IllegalArgumentException 對照檔有一行超過 [MAX_CHUNK_BYTES] 位元組時
+     */
     fun renderFixture(): String = buildString {
         appendLine(HEADER)
         appendLine()
@@ -58,6 +65,9 @@ internal class ParityFixtureSource(private val subject: String, private val json
      * 依行切成多段，依序接起來就是原文
      *
      * JVM 的 class 檔限制一個字串常數最多 65,535 位元組，較大的對照檔放不進一個常數
+     *
+     * @return 依原文順序的各段，每段不超過 [MAX_CHUNK_BYTES] 位元組，同一行不會拆到兩段
+     * @throws IllegalArgumentException 有一行超過 [MAX_CHUNK_BYTES] 位元組時
      */
     fun chunks(): List<String> {
         val chunks = mutableListOf<String>()
@@ -79,18 +89,25 @@ internal class ParityFixtureSource(private val subject: String, private val json
         return chunks + current.toString()
     }
 
+    /** 切段上限、檔頭，以及不限單一對照檔的轉換 */
     companion object {
 
         /** 每段的上限，和 65,535 之間留有餘裕 */
         const val MAX_CHUNK_BYTES = 30_000
 
+        /** 每個產生的原始碼的開頭：不要手改的說明與套件宣告 */
         private const val HEADER =
             "// 由 generateParityFixtures 產生，不要手改\npackage com.leoho.buyledger.shared.parity"
 
         /** 換行之後的位置；換行字元留在前一段 */
         private val lineEnd = Regex("(?<=\n)")
 
-        /** 列出模組驗證的所有對照檔的原始碼 */
+        /**
+         * 產生列出模組驗證的所有對照檔的原始碼
+         *
+         * @param sources 由模組驗證的對照檔，清單依這個順序列出
+         * @return 宣告 `parityFixtures` 清單的原始碼
+         */
         fun renderIndex(sources: List<ParityFixtureSource>): String = buildString {
             appendLine(HEADER)
             appendLine()
@@ -99,7 +116,12 @@ internal class ParityFixtureSource(private val subject: String, private val json
             appendLine(")")
         }
 
-        /** 寫進 Kotlin 字串常數的形式 */
+        /**
+         * 跳脫反斜線、雙引號、`$`、tab 與換行字元
+         *
+         * @param text 原文
+         * @return 寫進 Kotlin 字串常數的形式，不含前後的雙引號
+         */
         fun escaped(text: String): String = text
             .replace("\\", "\\\\")
             .replace("\"", "\\\"")
@@ -108,6 +130,11 @@ internal class ParityFixtureSource(private val subject: String, private val json
             .replace("\r", "\\r")
             .replace("\n", "\\n")
 
+        /**
+         * 計算字串以 UTF-8 編碼的大小
+         *
+         * @return 位元組數
+         */
         private fun String.byteCount() = toByteArray().size
     }
 }

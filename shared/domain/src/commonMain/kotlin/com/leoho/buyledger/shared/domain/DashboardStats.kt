@@ -27,7 +27,7 @@ import kotlinx.datetime.yearMonth
  * @property revenueDelta 營業額相對上月的成長率；上月為 0 時為 `null`
  * @property costDelta 成本相對上月的成長率；上月為 0 時為 `null`
  * @property profitDelta 淨獲利相對上月的成長率；上月為 0 時為 `null`
- * @property marginDelta 毛利率減去上月的毛利率，0.024 是 2.4 個百分點；上月沒有訂單時為 `null`
+ * @property marginDelta 毛利率減去上月的毛利率，0.024 是 2.4 個百分點；上月沒有計入營收的訂單時為 `null`
  */
 public data class DashboardStats(
     val revenue: BigDecimal,
@@ -47,12 +47,24 @@ public data class DashboardStats(
     val marginDelta: BigDecimal?,
 ) {
 
+    /** 總覽統計的計算 */
     public companion object {
 
+        /** [sparkline] 涵蓋的月數，含本月 */
         private const val SPARKLINE_MONTHS = 12
+
+        /** [recentOrders] 最多列出的訂單筆數 */
         private const val RECENT_ORDER_COUNT = 4
 
-        /** 以 [now] 所在的月份計算；月份依 [calendar] 的時區劃分 */
+        /**
+         * 計算總覽頁的本月統計與走勢
+         *
+         * @param orders 全部訂單；本月金額、筆數與走勢只計 [revenueAttributionOrders]
+         * @param monthlyGoal 月目標金額；0 表示未設定
+         * @param now 目前時間，所在的月份是本月
+         * @param calendar 劃分月份的時區
+         * @return 本月統計、近 12 個月走勢與最近的訂單
+         */
         public fun calculate(
             orders: List<LedgerOrder>,
             monthlyGoal: BigDecimal,
@@ -88,6 +100,13 @@ public data class DashboardStats(
             )
         }
 
+        /**
+         * 本月淨獲利達成月目標的整數百分比
+         *
+         * @param profit 本月淨獲利
+         * @param goal 月目標金額；0 表示未設定
+         * @return 0 到 100，小數捨去；[goal] 為 0 時是 0
+         */
         private fun goalPercent(profit: BigDecimal, goal: BigDecimal): Int {
             if (goal.isZero()) return 0
             return LedgerDecimal.wholePercent(profit, goal)
@@ -96,12 +115,26 @@ public data class DashboardStats(
         }
     }
 
-    /** 一個月的合計 */
+    /**
+     * 一個月的合計
+     *
+     * @param summaries 這個月計入營收的各訂單收款、成本與獲利
+     */
     private class MonthlyTotals(summaries: List<OrderSummary>) {
+
+        /** 營業額 */
         val revenue = summaries.total(OrderSummary::revenue)
+
+        /** 成本 */
         val cost = summaries.total(OrderSummary::totalCost)
+
+        /** 淨獲利 */
         val profit = summaries.total(OrderSummary::profit)
+
+        /** 毛利率；沒有營業額時為 0 */
         val margin = margin(profit, revenue)
+
+        /** 訂單筆數 */
         val orderCount = summaries.size
     }
 }

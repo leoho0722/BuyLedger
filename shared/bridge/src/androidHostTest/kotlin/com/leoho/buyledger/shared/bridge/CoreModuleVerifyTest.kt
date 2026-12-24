@@ -38,7 +38,13 @@ class CoreModuleVerifyTest {
         )
     }
 
-    /** 容器對外提供的型別，新增取用函式時一併加入 */
+    /**
+     * 容器對外提供的型別，新增取用函式時一併加入
+     *
+     * @property clock 時鐘
+     * @property idGenerator 識別碼產生器
+     * @property databaseHandle 共用資料庫的連線
+     */
     @Suppress("unused")
     private class ExposedTypes(val clock: Clock, val idGenerator: IdGenerator, val databaseHandle: DatabaseHandle)
 }
