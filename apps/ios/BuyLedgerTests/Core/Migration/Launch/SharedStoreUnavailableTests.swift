@@ -88,6 +88,7 @@ struct SharedStoreUnavailableTests {
         try device.remove()
     }
 
+    // spectra-scenario: legacy-store-import / An inferred primary store is confirmed later
     // spectra-scenario: primary-store-switch / An inferred primary store is confirmed later
     /// 驗證沒有切換過而狀態檔遺失、共用資料庫也打不開時先阻擋；之後讀得到它的紀錄就改回以 SwiftData 為主，
     /// 期間新增的訂單不會被清掉

@@ -1,5 +1,5 @@
 name: Set up shared Kotlin build
-description: 安裝 shared/ 需要的 JDK，並還原 Gradle 與 Kotlin/Native 的快取；建置 iOS App 的 job 也需要
+description: 安裝 shared/ 需要的 JDK、還原 Gradle 與 Kotlin/Native 的快取，並讓 Gradle 建置完就結束；建置 iOS App 的 job 也需要
 
 runs:
   using: composite
@@ -21,6 +21,13 @@ runs:
           shared/**/*.gradle.kts
           shared/gradle/libs.versions.toml
           shared/gradle/wrapper/gradle-wrapper.properties
+
+    # Gradle 留在背景會占用約 2 GB，模擬器測試期間記憶體不足時，測試會停頓到逾時
+    - name: Stop Gradle after each build
+      shell: bash
+      run: |
+        mkdir -p ~/.gradle
+        echo "org.gradle.daemon=false" >> ~/.gradle/gradle.properties
 
     - name: Cache Kotlin/Native compiler
       if: runner.os == 'macOS'

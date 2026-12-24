@@ -227,6 +227,7 @@ private extension LaunchDecision {
         _ facts: LaunchFacts
     ) -> Self {
         guard !state.isPrimaryUnconfirmed else {
+            // 從沒切換過的裝置也可能推斷成這樣，沒有重新推斷就落地會刪除 SwiftData 較新的訂單
             return facts.attemptedSteps.contains(.establishState)
                 ? .block(.stateFileUnavailable)
                 : .perform(.establishState)

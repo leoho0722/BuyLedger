@@ -38,6 +38,7 @@ paths:
   - 記錄切換時一定要寫 `switchedAt`：記著共用資料庫為主卻沒有這個時間，代表推斷時打不開共用資料庫 (`isPrimaryUnconfirmed`)，讀得到之後會重新推斷。
 - **2.7.0 的最後一個 build 是回退目標，它的程式碼不會再改；在它仍可安裝的期間，之後的版本寫出的內容要維持它讀得懂**：
   - 狀態檔的 `primaryStore` 只能是 `swiftData` 或 `shared`，`everSharedPrimary` 一定要有；序號檔的兩個序號都要有。
+  - 改以共用資料庫為主要來源時一定要寫 `switchedAt`，`MigrationMeta.primarySwitchedAt` 也要補寫：記著共用資料庫為主卻沒有這個時間，代表推斷時打不開共用資料庫 (`isPrimaryUnconfirmed`)，讀得到之後會重新推斷。
   - 改以共用資料庫為主要來源時，要刪除 `MigrationMeta` 的 `landingAttemptCount`、`landingBackupName` 與 `landingStop`，否則裝回 2.7.0 時會沿用上一次寫回的次數與備份。
   - 匯入完成、切換與寫回的時間是毫秒整數的字串，切換時間要晚於上一次寫回的時間：2.7.0 以先後判斷共用資料庫的資料是否已經寫回。
   - 目錄名稱的開頭 `BuyLedger-shared-retired-` 與 `.partial-` 已有用途，不用在別處。
