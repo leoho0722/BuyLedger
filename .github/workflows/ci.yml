@@ -2,8 +2,8 @@ name: CI
 
 # 版本庫層級守門：推送與拉取請求只改 Markdown 時略過所有測試，其他情況依改動決定；
 # 共用模組的 Android host 測試在有其他檔案變動時執行；
-# iOS 單元測試只在 apps/ios/、shared/ 或 .github/ 有變動時執行；
-# 共用模組的 iOS 模擬器測試只在 shared/ 或 .github/ 有變動時執行；
+# iOS 單元測試只在 apps/ios/、shared/ 或 .github/ 有 Markdown 以外的變動時執行；
+# 共用模組的 iOS 模擬器測試只在 shared/ 或 .github/ 有 Markdown 以外的變動時執行；
 # 以上依改動決定的測試在手動觸發時一律執行；UI 回歸僅在手動觸發時執行 (需 macOS runner 與模擬器、單輪約數十分鐘，故不掛 push/PR)
 on:
   push:
