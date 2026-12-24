@@ -8,15 +8,17 @@
 import Foundation
 import Testing
 
-/// 資料遷移的元件只建立一次的守門
+/// SwiftData 資料庫與資料遷移的元件只建立一次的守門
 ///
-/// 第二個引擎不會和第一個排隊，第二份狀態檔的副本會蓋掉第一份寫入的內容
+/// 第二個容器會讓同一份資料有兩個狀態，第二個引擎不會和第一個排隊，第二份狀態檔的副本會蓋掉第一份寫入的內容
 struct MigrationOwnershipScanTests {
 
     // MARK: - Properties
 
     /// 只能在組裝的位置建立或取用的元件，以及可以出現的檔案；每個檔案只能出現一次
     private static let owners = [
+        Owner(expression: "makeBootstrap", paths: ["App/AppLaunchConfigurator.swift"]),
+        Owner(expression: "preparePersistence", paths: ["App/BuyLedgerApp.swift"]),
         Owner(expression: "MigrationAssembly", paths: ["App/AppLaunchConfigurator.swift"]),
         Owner(expression: "appSharedEnvironment", paths: ["App/AppLaunchConfigurator.swift"]),
         Owner(expression: "makeRuntime", paths: ["App/AppLaunchConfigurator.swift"]),
@@ -45,7 +47,8 @@ struct MigrationOwnershipScanTests {
     /// 組裝遷移元件的檔案
     private static let assemblyPath = "App/Migration/MigrationAssembly.swift"
 
-    /// 驗證 App 的正式原始碼只在組裝的位置建立遷移的元件，每個位置一次
+    // spectra-scenario: persistence-failure-recovery / The app opens the store once
+    /// 驗證 App 的正式原始碼只在組裝的位置開啟資料庫與建立遷移的元件，每個位置一次
     ///
     /// - Parameter owner: 元件與可以出現的檔案
     /// - Throws: 目錄或原始檔讀取失敗時丟出錯誤

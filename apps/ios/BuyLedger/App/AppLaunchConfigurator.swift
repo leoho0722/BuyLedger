@@ -9,7 +9,6 @@ import BuyLedgerShared
 import ComposableArchitecture
 import FirebaseCore
 import Foundation
-import SwiftData
 
 /// 集中管理 App 啟動時的各項服務初始化
 enum AppLaunchConfigurator {}
@@ -17,33 +16,6 @@ enum AppLaunchConfigurator {}
 // MARK: - Computed Properties
 
 extension AppLaunchConfigurator {
-
-    /// 啟動時使用的持久層狀態；UI 測試已備妥測試資料庫時一律視為正常
-    @MainActor
-    static var activePersistenceStatus: PersistenceContainer.Status {
-#if DEBUG
-        if BLUITestHarness.modelContainer != nil {
-            return .healthy
-        }
-#endif
-
-        return PersistenceContainer.bootstrap.status
-    }
-
-    /// 匯入時讀取的 SwiftData 資料庫，沒有正常開啟或找不到檔案時為 `nil`
-    @MainActor
-    static var legacyStoreSource: LegacyStoreSource? {
-#if DEBUG
-        if let container = BLUITestHarness.modelContainer {
-            return storeURL(of: container).map { .file($0) } ?? .inMemory
-        }
-#endif
-
-        guard PersistenceContainer.bootstrap.status == .healthy else {
-            return nil
-        }
-        return storeURL(of: PersistenceContainer.bootstrap.container).map { .file($0) }
-    }
 
     /// 資料遷移使用的檔案位置；UI 測試使用自己的目錄，不碰正式資料
     static var migrationFileLocations: MigrationFileLocations {
@@ -91,19 +63,36 @@ extension AppLaunchConfigurator {
         return result
     }
 
-    /// 帶 UI 測試啟動參數時完成資料與依賴的前置注入
+    /// 開啟 SwiftData 資料庫並注入；帶 UI 測試啟動參數時改用測試準備的資料庫與依賴。每個行程只能呼叫一次
+    ///
+    /// - Returns: 這次啟動使用的資料庫
     @MainActor
-    static func prepareUITestHarnessIfNeeded() {
+    static func preparePersistence() -> LaunchPersistence {
 #if DEBUG
-        BLUITestHarness.prepareIfNeeded()
+        if let container = BLUITestHarness.prepareIfNeeded() {
+            return LaunchPersistence(uiTestContainer: container)
+        }
 #endif
+
+        let persistence = LaunchPersistence(bootstrap: PersistenceContainer.makeBootstrap())
+        prepareDependencies {
+            $0.persistenceStatus = persistence.status
+            // Preview 使用已載入範例資料的資料庫
+            if !RuntimeEnvironment.isPreview {
+                $0.buyLedgerDatabase = persistence.makeDatabase()
+            }
+        }
+        return persistence
     }
 
-    /// 建立資料遷移的服務與重做寫入的方式並注入；要在建立共用容器與準備 UI 測試之後呼叫
+    /// 建立資料遷移的服務與重做寫入的方式並注入；要在建立共用容器與開啟資料庫之後呼叫
     ///
+    /// - Parameter persistence: 這次啟動使用的資料庫
     /// - Returns: 第一個畫面使用的關卡
     @MainActor
-    static func prepareMigrationService() -> MigrationStatus.LaunchGate {
+    static func prepareMigrationService(
+        _ persistence: LaunchPersistence
+    ) -> MigrationStatus.LaunchGate {
         @Dependency(\.buyLedgerDatabase) var database
         @Dependency(\.calendar) var calendar
         @Dependency(\.date) var date
@@ -113,7 +102,7 @@ extension AppLaunchConfigurator {
             environment: appSharedEnvironment(),
             locations: migrationFileLocations,
             database: database,
-            legacyStore: legacyStoreSource,
+            legacyStore: persistence.legacyStore,
             appVersion: Bundle.appVersion,
             calendar: calendar,
             now: { date.now },
@@ -157,21 +146,9 @@ extension AppLaunchConfigurator {
         FirebaseApp.configure()
         telemetryService.enableCollection()
 
-        if case .degraded(let reason) = PersistenceContainer.bootstrap.status {
+        @Dependency(\.persistenceStatus) var persistenceStatus
+        if case .degraded(let reason) = persistenceStatus {
             crashDiagnosticsClient.record("SwiftData store could not open: \(reason)")
         }
-    }
-}
-
-// MARK: - Private Method
-
-private extension AppLaunchConfigurator {
-
-    /// 取得資料庫檔案的位置
-    ///
-    /// - Parameter container: SwiftData 的容器
-    /// - Returns: 資料庫檔案，資料只在記憶體時為 `nil`
-    static func storeURL(of container: ModelContainer) -> URL? {
-        container.configurations.first { !$0.isStoredInMemoryOnly }?.url
     }
 }

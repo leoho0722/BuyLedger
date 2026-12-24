@@ -16,27 +16,22 @@ import UIKit
 ///
 /// - Note: 必須早於第一次解析 `@Dependency`
 @MainActor
-enum BLUITestHarness {
-
-    // MARK: - Properties
-
-    /// UI 測試模式使用的 container；正式執行為 `nil`
-    private(set) static var modelContainer: ModelContainer?
-}
+enum BLUITestHarness {}
 
 // MARK: - Internal Method
 
 @MainActor
 extension BLUITestHarness {
 
-    /// 帶 UI 測試啟動參數時準備資料庫、時間與外部服務，否則直接返回不影響正式路徑
+    /// 帶 UI 測試啟動參數時準備資料庫、時間與外部服務，否則不影響正式路徑
     ///
+    /// - Returns: 已經放好測試資料的容器；不是 UI 測試時為 `nil`
     /// - Note: UI 測試模式預設關閉 UIView 動畫，帶 `-BLUITestKeepViewAnimations` 時保留
-    static func prepareIfNeeded() {
+    static func prepareIfNeeded() -> ModelContainer? {
         let configuration = BLUITestConfiguration.current
 
         guard configuration.isEnabled else {
-            return
+            return nil
         }
 
         applyViewAnimationPolicy(for: configuration) {
@@ -93,8 +88,6 @@ extension BLUITestHarness {
             }
         }
 
-        modelContainer = container
-
         prepareDependencies {
             $0.applyUITestOverrides(
                 configuration,
@@ -102,6 +95,7 @@ extension BLUITestHarness {
                 storeLocation: storeLocation
             )
         }
+        return container
     }
 
     /// 帶 UI 測試啟動參數時，在正式的資料庫 Service 外面套上測試要求的失敗
