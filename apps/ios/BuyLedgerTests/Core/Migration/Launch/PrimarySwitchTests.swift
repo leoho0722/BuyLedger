@@ -62,7 +62,7 @@ struct PrimarySwitchTests {
         try device.remove()
     }
 
-    /// 驗證從沒有匯入過的裝置在主內容出現之前匯入並切換，下次啟動不再匯入也不顯示準備中
+    /// 驗證從沒有匯入過的裝置在主內容出現之前匯入並切換，記下雙重儲存開始的時間，下次啟動不再匯入也不顯示準備中
     ///
     /// - Parameter orderCount: SwiftData 的訂單筆數，全新安裝時是 0
     /// - Throws: 建立裝置、讀寫任何一個資料庫或刪除目錄失敗時丟出錯誤
@@ -90,7 +90,9 @@ struct PrimarySwitchTests {
         #expect(device.summaries.map(\.outcome) == [.completed])
         #expect(switchedAt == EpochMilliseconds(MigrationTestDevice.switchTime))
         #expect(device.state?.switchedAt == switchedAt)
-        #expect(try await launch.sharedStatus().orderCount == orderCount)
+        let status = try await launch.sharedStatus()
+        #expect(status.orderCount == orderCount)
+        #expect(status.shadow.startedAt == switchedAt)
         try await launch.terminate()
         try device.remove()
     }

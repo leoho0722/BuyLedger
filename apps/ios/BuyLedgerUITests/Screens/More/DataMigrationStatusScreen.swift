@@ -86,10 +86,20 @@ extension DataMigrationStatusScreen {
         file: StaticString = #filePath,
         line: UInt = #line
     ) throws(UITestError) {
-        let row = element(BLAccessibilityID.MigrationStatus.countRow(entity))
-        if !row.isHittableOnScreen {
-            try app.scrollToHittable(row, within: rootElement, file: file, line: line)
-        }
+        try reveal(BLAccessibilityID.MigrationStatus.countRow(entity), file: file, line: line)
+    }
+
+    /// 捲動到寫入次數列
+    ///
+    /// - Parameters:
+    ///   - file: 失敗時回報的檔案位置
+    ///   - line: 失敗時回報的行號
+    /// - Throws: 支援的 UI 操作或等待失敗時丟出測試錯誤
+    func revealWriteCount(
+        file: StaticString = #filePath,
+        line: UInt = #line
+    ) throws(UITestError) {
+        try reveal(BLAccessibilityID.MigrationStatus.writeCountRow, file: file, line: line)
     }
 }
 
@@ -113,6 +123,24 @@ private extension DataMigrationStatusScreen {
     /// - Returns: 命中的畫面元素
     func element(_ identifier: String) -> XCUIElement {
         app.descendants(matching: .any)[identifier].firstMatch
+    }
+
+    /// 列不在畫面上時捲動到看得見的位置
+    ///
+    /// - Parameters:
+    ///   - identifier: 列的 accessibility identifier
+    ///   - file: 失敗時回報的檔案位置
+    ///   - line: 失敗時回報的行號
+    /// - Throws: 支援的 UI 操作或等待失敗時丟出測試錯誤
+    func reveal(
+        _ identifier: String,
+        file: StaticString,
+        line: UInt
+    ) throws(UITestError) {
+        let row = element(identifier)
+        if !row.isHittableOnScreen {
+            try app.scrollToHittable(row, within: rootElement, file: file, line: line)
+        }
     }
 
     /// 讀取一列放在 `accessibilityValue` 的文字

@@ -90,6 +90,7 @@ final class DataMigrationStatusUITests: BLUITestCase {
         // Then
         XCTAssertTrue(edit.rootElement.waitForDisappearance(), "儲存後編輯表單未關閉")
         let status = try SettingsScreen(app: app).open().openDataMigration()
+        try status.revealWriteCount()
         XCTAssertTrue(
             Polling.wait(timeout: 10) { status.writeCountText == "1" },
             "儲存訂單後寫入次數為 \(status.writeCountText ?? "無")"

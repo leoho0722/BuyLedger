@@ -259,6 +259,10 @@ private extension MigrationOperations {
             return
         }
         if status?.alignmentBackupName == nil, await coordinator.startIfTrusted() {
+            // 匯入後直接切換時還沒有記過
+            if status?.shadow.startedAt == nil {
+                await ledger.recordShadowStart()
+            }
             return
         }
         await alignStores(update)
