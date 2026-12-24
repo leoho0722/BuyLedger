@@ -114,16 +114,13 @@ struct LedgerMirroringCompositionTests {
                 try CurrencyMetadataServiceTestSupport.makeHTTPResponse(body: responseBody)
             )
             let database = BuyLedgerDatabaseTestSupport.makeInMemoryDatabase()
-            let service = withDependencies {
-                $0.ledgerMirroring = mirroring
-            } operation: {
-                CurrencyMetadataServiceTestSupport.makeService(
-                    database: database,
-                    httpClient: httpClient,
-                    apiKey: "network-test-key",
-                    now: Date(timeIntervalSince1970: 1_700_000_100)
-                )
-            }
+            let service = CurrencyMetadataServiceTestSupport.makeService(
+                database: database,
+                httpClient: httpClient,
+                apiKey: "network-test-key",
+                now: Date(timeIntervalSince1970: 1_700_000_100),
+                mirroring: mirroring
+            )
             // 停在快照時，經過協調者的寫入會留在佇列
             let snapshot = await mirroring.coordinator.takeSnapshot {}
 

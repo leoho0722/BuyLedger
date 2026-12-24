@@ -44,19 +44,22 @@ extension CurrencyMetadataServiceTestSupport {
     ///   - httpClient: 要注入的 HTTP client
     ///   - apiKey: 要提供給 Service 的 API key
     ///   - now: 測試使用的固定時間
+    ///   - mirroring: 雙寫的方式，`nil` 時只有 SwiftData
     /// - Returns: 已注入測試依賴的正式 Service
     static func makeService(
         database: any BuyLedgerDatabaseProtocol,
         httpClient: MockHTTPClient,
         apiKey: String?,
-        now: Date
+        now: Date,
+        mirroring: LedgerMirroring? = nil
     ) -> CurrencyMetadataService {
         let configurationStore = Self.makeConfigurationStore(apiKey: apiKey)
         return Self.makeService(
             database: database,
             httpClient: httpClient,
             configurationStore: configurationStore,
-            now: now
+            now: now,
+            mirroring: mirroring
         )
     }
 
@@ -67,15 +70,18 @@ extension CurrencyMetadataServiceTestSupport {
     ///   - httpClient: 要注入的 HTTP client
     ///   - configurationStore: 要注入的設定來源
     ///   - now: 測試使用的固定時間
+    ///   - mirroring: 雙寫的方式，`nil` 時只有 SwiftData
     /// - Returns: 已注入測試依賴的正式 Service
     static func makeService(
         database: any BuyLedgerDatabaseProtocol,
         httpClient: MockHTTPClient,
         configurationStore: MockAppConfigurationStore,
-        now: Date
+        now: Date,
+        mirroring: LedgerMirroring? = nil
     ) -> CurrencyMetadataService {
         withDependencies {
             $0.buyLedgerDatabase = database
+            $0.ledgerMirroring = mirroring
             $0.httpClient = httpClient
             $0.appConfigurationStore = configurationStore
             $0.date = .constant(now)

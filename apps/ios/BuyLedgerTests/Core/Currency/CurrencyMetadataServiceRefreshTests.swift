@@ -98,6 +98,52 @@ struct CurrencyMetadataServiceRefreshTests {
         #expect(codes == [CurrencyCode(rawValue: "EUR"), .jpy])
     }
 
+    /// 驗證以共用資料庫為主時只讀寫共用資料庫的快取，SwiftData 的快取不變
+    ///
+    /// - Throws: 建立、讀取或寫入任何一份快取失敗時丟出錯誤
+    @Test
+    func refreshIfStale_以共用資料庫為主_只寫共用資料庫() async throws {
+        try await SharedLedgerTestSupport.withMirroring(direction: .afterSwitch) {
+            mirroring, writes in
+            // Given
+            _ = try await mirroring.environment.object.makeLegacyImportSession().begin()
+            let database = BuyLedgerDatabaseTestSupport.makeInMemoryDatabase()
+            let updatedAt = Date(timeIntervalSince1970: 1_700_000_000)
+            try await CurrencyMetadataServiceTestSupport.seedCache(
+                ["TWD", "USD"],
+                at: updatedAt,
+                in: database
+            )
+            let responseBody = Data(
+                #"{"result":"success","supported_codes":[["JPY","Yen"],["EUR","Euro"]]}"#.utf8
+            )
+            let httpClient = MockHTTPClient()
+            httpClient.dataResult = .success(
+                try CurrencyMetadataServiceTestSupport.makeHTTPResponse(body: responseBody)
+            )
+            let service = CurrencyMetadataServiceTestSupport.makeService(
+                database: database,
+                httpClient: httpClient,
+                apiKey: "network-test-key",
+                now: Date(timeIntervalSince1970: 1_700_000_100),
+                mirroring: mirroring
+            )
+
+            // When
+            let isRefreshed = try await service.refreshIfStale(604_800)
+            let isRefreshedAgain = try await service.refreshIfStale(604_800)
+
+            // Then
+            let legacyContent = try await SwiftDataCurrencyCache(database: database).fetch()
+            #expect(isRefreshed)
+            #expect(!isRefreshedAgain)
+            #expect(try await service.fetchCodes() == [CurrencyCode(rawValue: "EUR"), .jpy])
+            #expect(Set(legacyContent.codes) == ["TWD", "USD"])
+            #expect(legacyContent.updatedAt == updatedAt)
+            #expect(writes.entries == [])
+        }
+    }
+
     /// 驗證 API 傳輸失敗時，回報的底層錯誤與原錯誤的網域、代碼及描述相同，且既有快取不變
     ///
     /// - Throws: 建立或讀取快取失敗時丟出持久化錯誤；前置快取或回報的傳輸錯誤不符時丟出測試斷言錯誤
