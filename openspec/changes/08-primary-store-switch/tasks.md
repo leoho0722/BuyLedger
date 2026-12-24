@@ -57,7 +57,20 @@ KMP 遷移第 8 個 change，Phase 3 唯一的 change。合併後出 2.8.0。
 - [ ] 4.3 [after: 4.2] (驗收在文件完成後的最終狀態上跑) 主對話跑全部 iOS 單元測試與 snapshot 測試、`cd shared && ./gradlew check`，以及受影響的 UI 測試 (iPhone 17)：`DataMigrationStatusUITests`、`RootNavigationLaunchUITests`、`BLUITestConfigurationUITests`、`OrderDetailUITests`、`DashboardLaunchLoadingUITests`、`PhotoViewerUITests`，以及 `OptionPickerCurrencyUITests` 的 `testSearch_設定頁正體中文輸入代碼_只保留新台幣列`。任一項因資料來源不同而失敗時，才加跑同一功能的其他類別。驗證：全部 0 失敗且執行數大於 0。
 - [ ] 4.4 [after: 4.3] (審查完成且測試通過的 diff) 審查 (分工見本檔開頭，含架構審查)，重點是回退與再升級、切換失敗時的行為、每兩步之間中斷後的結果、對齊的批次與護欄、切換後主要來源不會被清空。4.1 的演練之後若審查改了程式碼，重做演練再繼續。驗證：審查結果與取捨寫進紀錄。
 - [ ] 4.5 [after: 4.4] (審查修正後的最終 diff) 依 root `CLAUDE.md`「文件同步」逐列檢查 `git status --short`。驗證：紀錄逐列寫明結論。
-- [ ] 4.6 [after: 4.5] (合併前才需要成立，實作與審查不必等) 核對 Phase 3 進場條件 (`kmp-migration-governance`「Each phase starts only after its entry gate is met」)：`07` 已 archive 並合併進 `features/kmp-3.0.0` (以 `git log` 確認 archive 的 PR 已合併)；使用者回報 2.7.0 狀態頁的影子期統計 (開始日期、天數、比對次數、不符次數、佇列遺失次數與公式對照結果)，確認 2.7.0 已使用至少兩週、期間記錄到至少一次完整代購週期 (開團、接單、對帳)、每次比對都零不符或每個不符都有記錄的原因與修正，並以 Crashlytics 的比對摘要交叉確認不符的日期；依「Every rollback target build stays installable」記錄 2.7.0 的上傳日與到期日，到期日早於 Phase 3 加 Phase 4 的預計結束時，依 design「回退目標 2.7.0 的到期與續期」續期。2.7.0 出過修正版時，以新的 tag 重做 4.1 的演練。驗證：紀錄逐項寫明數字與來源 (使用者回報或 Crashlytics) 與 2.7.0 的到期日，任一項不成立則不合併。
+- [ ] 4.6 [after: 4.5] (合併前才需要成立，實作與審查不必等) 核對 Phase 3 進場條件 (`kmp-migration-governance`「Each phase starts only after its entry gate is met」)：`07` 已 archive 並合併進 `features/kmp-3.0.0` (以 `git log` 確認 archive 的 PR 已合併)；使用者回報 2.7.0 狀態頁的影子期統計 (開始日期、天數、比對次數、不符次數、佇列遺失次數與公式對照結果)，確認 2.7.0 已走完一輪完整代購 (開團、接單、對帳)，並涵蓋新增與更換照片、修改訂單、改狀態、合併與刪除訂單，最後一個操作之後的比對兩邊相同、每次比對都零不符或每個不符都有記錄的原因與修正，並以 Crashlytics 的比對摘要交叉確認不符的日期；依「Every rollback target build stays installable」記錄 2.7.0 的上傳日與到期日，到期日早於 Phase 3 加 Phase 4 的預計結束時，依 design「回退目標 2.7.0 的到期與續期」續期。2.7.0 出過修正版時，以新的 tag 重做 4.1 的演練。驗證：紀錄逐項寫明數字與來源 (使用者回報或 Crashlytics) 與 2.7.0 的到期日，任一項不成立則不合併。
+  - spectra-exclude: kmp-migration-governance / A change of a phase is completed | 分支、PR 與閘門的流程，由人與 GitHub 執行，App 的測試觀察不到；PR 與本 change 的紀錄即為證據
+  - spectra-exclude: kmp-migration-governance / The next change of the same phase starts | 同上
+  - spectra-exclude: kmp-migration-governance / The next change of the same phase starts / phase branch names | 分支名稱的對照表，沒有程式讀取它
+  - spectra-exclude: kmp-migration-governance / The previous pull request is still open | 同上
+  - spectra-exclude: kmp-migration-governance / The next change of a phase starts while the previous one is open | 同上
+  - spectra-exclude: kmp-migration-governance / The next phase has an unmet entry gate | 同上
+  - spectra-exclude: kmp-migration-governance / A change is developed ahead of its gate | 同上
+  - spectra-exclude: kmp-migration-governance / A fix is needed on main during the migration | 同上
+  - spectra-exclude: kmp-migration-governance / Opening Phase 3 too early | 同上
+  - spectra-exclude: kmp-migration-governance / The shadow phase covers every listed operation within a few days | 同上
+  - spectra-exclude: kmp-migration-governance / The shadow phase finds a problem while a later change is in development | 同上
+  - spectra-exclude: kmp-migration-governance / Starting Android before the iOS release change | 同上
+  - spectra-exclude: kmp-migration-governance / A finding contradicts a later design | 同上
 - [ ] 4.7 [after: 4.6] (版號要與實作在同一個 PR) 依 design「Phase 3 依固定順序收尾」改版號 2.8.0、build 號為最大的 build tag 加 1 (先 `git fetch --tags`)，審查通過後直接提交、推送並開 PR (`kmp/phase-3-primary-switch` → `features/kmp-3.0.0`)，由主對話合併，合併後刪除 phase branch。驗證：PR 的 CI 全部通過並合併。
 - [ ] 4.8 [after: 4.7] (build 只能從已合併的 feature branch 出) 使用者先完成 Finder 本機備份並回報日期，再從 `features/kmp-3.0.0` 以 `apps/ios/scripts/upload-testflight.sh` 上傳、標 `ios-v2.8.0-b<build>`，記錄 2.8.0 的上傳日與到期日；依 design「回退目標 2.7.0 的到期與續期」，使用者安裝 2.8.0 之前在 App Store Connect 把 2.6.0 以下仍可安裝的 build 設為過期 (由使用者操作或明確授權後執行；設為過期後不能復原，先確認 2.7.0 仍可安裝)。驗證：腳本以 0 結束；tag 存在；TestFlight 的 build 清單上 2.7.0 可安裝、2.6.0 以下為過期 (紀錄 build 號)。
   - spectra-exclude: primary-store-switch / An older build after the switch | App Store Connect 上的操作，App 的測試觀察不到；由本 task 的紀錄確認

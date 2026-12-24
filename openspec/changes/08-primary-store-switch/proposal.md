@@ -13,7 +13,7 @@ Phase 3：2.8.0 起共用資料庫成為 App 讀寫的主要來源，SwiftData �
 - 切換後任何不符都只以共用資料庫對齊 SwiftData，不清空、不重建共用資料庫。
 - 寫回停止前，共用資料庫的 schema 與兩邊持久化值的形狀都不變，保證 2.7.0 能讀。
 
-資料安全條件：切換前兩邊一致 (checksum、逐筆雜湊、控制總額與讀取結果)；切換後每次寫入反向寫回 SwiftData，寫回遺失在啟動時對齊，每天比對，不符時以共用資料庫對齊 SwiftData (對齊前先做冷備份，原始冷備份不被覆寫)；依 `kmp-migration-governance`，2.8.0 發佈前使用者先做一次 Finder 本機備份。進場條件：依 `kmp-migration-governance`「A change is developed ahead of its gate」，先自 `kmp/phase-2-shadow` 切出 `kmp/phase-3-primary-switch` 實作、測試與審查；合併、上傳與裝到有正式資料的裝置之前，才核對影子期至少兩週、記錄到至少一次完整代購週期、每次比對都零不符或每個不符都有記錄的原因與修正、`07` 已合併並 archive，以及回退目標 2.7.0 在觀察期內不會過期。回退方式：從 TestFlight 裝回 2.7.0，它的落地程序以共用資料庫對齊 SwiftData 後繼續使用。切換後 2.7.0 是唯一的回退目標：2.6.0 以下不認得遷移狀態，裝回後的寫入會在之後的對齊被刪除，所以上傳 2.8.0 時把它們設為過期。
+資料安全條件：切換前兩邊一致 (checksum、逐筆雜湊、控制總額與讀取結果)；切換後每次寫入反向寫回 SwiftData，寫回遺失在啟動時對齊，每天比對，不符時以共用資料庫對齊 SwiftData (對齊前先做冷備份，原始冷備份不被覆寫)；依 `kmp-migration-governance`，2.8.0 發佈前使用者先做一次 Finder 本機備份。進場條件：依 `kmp-migration-governance`「A change is developed ahead of its gate」，先自 `kmp/phase-2-shadow` 切出 `kmp/phase-3-primary-switch` 實作、測試與審查；合併、上傳與裝到有正式資料的裝置之前，才核對影子期走完一輪完整代購 (開團、接單、對帳)，並涵蓋新增與更換照片、修改訂單、改狀態、合併與刪除訂單，最後一個操作之後的比對兩邊相同、每次比對都零不符或每個不符都有記錄的原因與修正、`07` 已合併並 archive，以及回退目標 2.7.0 在觀察期內不會過期。回退方式：從 TestFlight 裝回 2.7.0，它的落地程序以共用資料庫對齊 SwiftData 後繼續使用。切換後 2.7.0 是唯一的回退目標：2.6.0 以下不認得遷移狀態，裝回後的寫入會在之後的對齊被刪除，所以上傳 2.8.0 時把它們設為過期。
 
 ## Proposed Solution
 

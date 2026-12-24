@@ -1,7 +1,7 @@
 ## Context
 
 - KMP 遷移第 8 個 change，Phase 3 唯一的 change。工作分支 `kmp/phase-3-primary-switch`，在閘門成立之前自 `kmp/phase-2-shadow` 的頂端切出，`07` 合併後併入 `features/kmp-3.0.0`；合併後出 2.8.0。
-- 進場條件 (`kmp-migration-governance`)：2.7.0 的影子期至少兩週、記錄到至少一次完整代購週期 (開團、接單、對帳)、每次比對都零不符或每個不符都有記錄的原因與修正。資料來源是 `07` 狀態頁的影子期統計 (使用者回報) 與 Crashlytics 的比對摘要。另依「Every rollback target build stays installable」，本 change 的回退目標 2.7.0 要記錄上傳日與到期日。
+- 進場條件 (`kmp-migration-governance`)：2.7.0 的影子期走完一輪完整代購 (開團、接單、對帳)，並涵蓋新增與更換照片、修改訂單、改狀態、合併與刪除訂單，最後一個操作之後的比對兩邊相同，每次比對都零不符或每個不符都有記錄的原因與修正，不設天數 (使用者決定 (2026-12-25)，理由見 `decisions.md` 的 G5)。資料來源是 `07` 狀態頁的影子期統計 (使用者回報) 與 Crashlytics 的比對摘要。另依「Every rollback target build stays installable」，本 change 的回退目標 2.7.0 要記錄上傳日與到期日。
 - `06`、`07` 已提供 (2.7.0 內)：
   - 遷移狀態檔 `BuyLedger-migration-state.json` (`primaryStore`、`everSharedPrimary`、`pendingMoveAside`、`writerBuild`、`landedAt`、`switchedAt`) 與序號檔 `BuyLedger-migration-sequence.json` (兩個寫入序號)，由 `MigrationStateStore` 單一擁有；狀態檔不在時以 `MigrationMeta` 的 `primarySwitchedAt` 與 `landedAt` 推斷。本 change 新增選填欄位 `lastSwitchAttemptSourceChecksum`，`schemaVersion` 維持 1；2.7.0 改寫狀態檔時會保留不認得的欄位。
   - `MigrationEngine`：單一背景工作依序執行長工作 (比對、重建、落地)。`LedgerWriteCoordinator`：依序執行每一筆寫入與取快照，寫入許可決定另一邊的處理方式；寫入佇列裡的工作不等待另一邊。
@@ -195,7 +195,7 @@
 - [第一次啟動的切換程序讓啟動變慢] → 只在切換或回退後再升級時發生；準備中畫面一開始就說明請保持 App 開啟。
 - [反向寫回把照片位元組再寫一次 SwiftData，寫入變慢] → 只在帶照片的寫入發生，在背景佇列執行，不影響使用者操作。
 - [對齊時刪除 SwiftData 中共用資料庫沒有的紀錄] → 對齊前寫冷備份，原始冷備份另外保留；每筆刪除先留下編號，筆數與冷備份目錄顯示在狀態頁。
-- [把 2.6.0 以下設為過期之後無法復原] → 進場條件已確認 2.7.0 用滿兩週；已經裝在裝置上的舊版不受影響，仍要靠 README 的說明避免在切換後使用。
+- [把 2.6.0 以下設為過期之後無法復原] → 進場條件已確認 2.7.0 走完一輪完整代購；已經裝在裝置上的舊版不受影響，仍要靠 README 的說明避免在切換後使用。
 - [以 tag 演練要多建一次舊版] → 只在出 build 前做一次；換來在真的需要回退之前就知道凍結的版本讀不讀得懂。
 - [持久層建立方式在本 change 一起重構，擴大了變更範圍] → 依「過渡例外」列的三點驗收；換來第一次繪製前就能決定根畫面，`13` 也需要。
 - [2.7.0 的 TestFlight build 在 Phase 4 期間到期] → 閘門與 README 寫明到期日，到期前依「回退目標 2.7.0 的到期與續期」續期 (使用者決定 (2026-12-22))。
