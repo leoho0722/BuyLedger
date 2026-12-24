@@ -75,6 +75,22 @@ struct MigrationOwnershipScanTests {
         )
     }
 
+    /// 驗證資料遷移只在對齊時改寫 SwiftData，其他步驟都只讀取
+    ///
+    /// - Throws: 目錄或原始檔讀取失敗時丟出錯誤
+    @Test
+    func databaseWrites_遷移原始碼_只在對齊改寫SwiftData() throws {
+        // Given
+        let root = TestPaths.iosRoot.appending(path: "BuyLedger/Core/Migration")
+        let sources = try SwiftSourceFiles.strippedSources(under: root)
+
+        // When
+        let paths = sources.filter { $0.value.contains(/\bdatabase\s*\.write\b/) }.keys.sorted()
+
+        // Then
+        #expect(paths == ["Alignment/ReverseAlignment.swift"])
+    }
+
     /// 驗證同一個檔案呼叫兩次會列出兩次，名稱相近、宣告與只提到型別的寫法不算
     ///
     /// - Throws: 規則無法編譯時丟出錯誤

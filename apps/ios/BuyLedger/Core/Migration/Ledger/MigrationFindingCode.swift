@@ -16,4 +16,16 @@ enum MigrationFindingCode: String, CaseIterable, Sendable {
 
     /// 不知道共用資料庫有沒有寫入
     case shadowResultUnknown
+
+    /// 對齊時從 SwiftData 刪除了共用資料庫沒有的紀錄
+    case alignmentRemoved
+
+    /// 從 SwiftData 補回了共用資料庫遺失或毀損的照片檔
+    case photoFileRestored
+
+    /// 兩個資料庫都沒有這張照片
+    case photoFileMissing
+
+    /// App 與共用模組的公式結果不同
+    case formulaMismatch
 }

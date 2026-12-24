@@ -9208,6 +9208,70 @@
           }
         }
       }
+    },
+    "settings.migration.label.alignmentRemoved" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Removed from your data because the shared database didn't have it"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "共用資料庫沒有這筆紀錄，已從現有資料刪除"
+          }
+        }
+      }
+    },
+    "settings.migration.label.photoFileRestored" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A missing photo was restored to the shared database"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "共用資料庫缺少的照片已補回"
+          }
+        }
+      }
+    },
+    "settings.migration.label.photoFileMissing" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A photo is missing from both databases"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "兩個資料庫都找不到這張照片"
+          }
+        }
+      }
+    },
+    "settings.migration.label.formulaMismatch" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The two versions of a formula gave different results"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "兩個版本的公式算出不同的結果"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"
