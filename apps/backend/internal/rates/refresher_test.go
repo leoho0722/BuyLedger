@@ -291,6 +291,9 @@ func TestFailedRefreshKeepsStoredData(t *testing.T) {
 		{"JSON 被截斷", func(u *upstream) { u.rates = goodRates[:len(goodRates)-2] }, "unusable-response"},
 		{"沒有 result", func(u *upstream) { u.rates = without(`"result"`) }, "unusable-response"},
 		{"沒有公布時間", func(u *upstream) { u.rates = without(`"time_last_update_unix"`) }, "unusable-response"},
+		{"公布時間的單位是毫秒", func(u *upstream) {
+			u.rates = strings.Replace(goodRates, `"time_last_update_unix":1766534401`, `"time_last_update_unix":1766534401000`, 1)
+		}, "unusable-response"},
 		{"沒有下次更新時間", func(u *upstream) { u.rates = without(`"time_next_update_unix"`) }, "unusable-response"},
 		{"基準幣別不符", func(u *upstream) { u.rates = strings.Replace(goodRates, `"base_code":"TWD"`, `"base_code":"USD"`, 1) }, "unusable-response"},
 		{"沒有匯率", func(u *upstream) { u.rates = without(`"conversion_rates"`) }, "unusable-response"},
@@ -436,7 +439,7 @@ func TestUnusableRateIsSkipped(t *testing.T) {
 	}
 }
 
-// 供應商給了錯的下次更新時間 (例如單位是毫秒) 時，不可以永遠停在舊的匯率
+// 供應商給了錯的下次更新時間時，不可以永遠停在舊的匯率
 //
 // spectra-scenario: backend-exchange-rates / The next update time is far in the future
 func TestRatesOlderThanTwoDaysAreAlwaysDue(t *testing.T) {

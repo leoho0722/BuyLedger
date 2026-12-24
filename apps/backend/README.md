@@ -45,7 +45,7 @@ apps/backend/
 
 ## 環境變數
 
-缺少任何一項時函式拒絕啟動，log 會指出名稱。
+缺少任何一項，或內容含有空白時，函式拒絕啟動，log 會指出名稱。
 
 | 名稱 | `api` | `refresh-rates` | 內容 |
 | --- | --- | --- | --- |
@@ -86,7 +86,7 @@ Secret 的內容就是 Key 本身，不是 JSON，不含空白與換行。
 | `provider-unavailable` | 供應商連不上、逾時或回應 5xx |
 | `quota-reached` | 供應商的用量已用完 |
 | `key-rejected` | 供應商不接受這把 Key |
-| `unusable-response` | 回應不完整，或格式和預期不同 |
+| `unusable-response` | 回應不完整、格式和預期不同，或公布時間在未來 |
 | `internal` | 我們自己的問題，例如讀不到 Key 或資料表；log 的 `cause` 有進一步的分類 |
 
 ## Log

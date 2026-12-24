@@ -13,9 +13,26 @@ import (
 	"github.com/leoho0722/BuyLedger/apps/backend/internal/contracttest"
 )
 
-// responseSamples 是有 future/ 版本的回應樣本
-var responseSamples = []string{
-	"exchange-rates.json", "currencies.json", "ai-models.json", "ai-credentials.json", "error.json",
+// otherSamples 是回應以外的樣本，沒有 future/ 版本
+var otherSamples = []string{"ai-credentials-request.json", "rate-strings.json", "sealed-key.json"}
+
+// responseSamples 列出目錄內所有的回應樣本，新增的樣本忘記加上 future/ 版本時才會被發現
+func responseSamples(t *testing.T) []string {
+	t.Helper()
+	paths, err := filepath.Glob(filepath.Join(contracttest.Directory(t), "*.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var names []string
+	for _, path := range paths {
+		if name := filepath.Base(path); !slices.Contains(otherSamples, name) {
+			names = append(names, name)
+		}
+	}
+	if len(names) == 0 {
+		t.Fatal("找不到任何回應樣本")
+	}
+	return names
 }
 
 var camelCase = regexp.MustCompile(`^[a-z][a-zA-Z0-9]*$`)
@@ -126,7 +143,7 @@ func TestCamelCaseCheckReportsOtherSpelling(t *testing.T) {
 
 // spectra-scenario: backend-api-access / A client reads a response of a later backend
 func TestFutureSamplesOnlyAddFields(t *testing.T) {
-	for _, name := range responseSamples {
+	for _, name := range responseSamples(t) {
 		base := contracttest.Decode(t, contracttest.Load(t, name))
 		future := contracttest.Decode(t, contracttest.Load(t, filepath.Join("future", name)))
 		if differences := futureDifferences(base, future, "$"); len(differences) > 0 {
