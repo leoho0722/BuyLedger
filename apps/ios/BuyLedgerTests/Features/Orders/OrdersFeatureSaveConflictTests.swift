@@ -329,10 +329,11 @@ struct OrdersFeatureSaveConflictTests {
         }
 
         // When
-        await store.send(.presentation(.delegate(.saveRequested(edit))))
+        await store.send(.presentation(.delegate(.saveRequested(edit)))) {
+            $0.$orders.withLock { $0 = plan.updatedOrders }
+        }
         await store.receive(\.writes.saveRequested) {
             $0.writes.pendingWriteCounts = [plan.order.id: 1, "A0001": 1, "A0002": 1]
-            $0.$orders.withLock { $0 = plan.updatedOrders }
         }
         await store.receive(\.writes.delegate, .merged(id: plan.order.id))
         gate.open()

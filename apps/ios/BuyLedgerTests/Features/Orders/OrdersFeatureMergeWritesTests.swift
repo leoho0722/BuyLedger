@@ -122,9 +122,10 @@ struct OrdersFeatureMergeWritesTests {
         let notice = OrdersPresentationFeatureTestSupport.failureNotice(
             "orders.general.message.mergedOrderSaved"
         )
-        let gate = WriteGate()
+        let mergeGate = WriteGate()
+        let statusGate = WriteGate()
         let failingMerge: OrderService.MergeOrders = { _, _ throws(OrderError) in
-            await gate.wait()
+            await mergeGate.wait()
             throw .storage(.saveFailed(underlying: TestErrors.makeUnderlyingError(message: "失敗")))
         }
         let merged = primary.merged(with: secondary, now: TestEnvironment.fixedNow) { _ in false }
@@ -148,12 +149,16 @@ struct OrdersFeatureMergeWritesTests {
         } withDependencies: {
             $0.uuid = .constant(UUID(0))
             $0.orderService.mergeOrders = failingMerge
-            $0.orderService.updateStatus = { _, _ in [changedOther] }
+            $0.orderService.updateStatus = { _, _ in
+                await statusGate.wait()
+                return [changedOther]
+            }
         }
-        await store.send(.presentation(.delegate(.saveRequested(edit))))
+        await store.send(.presentation(.delegate(.saveRequested(edit)))) {
+            $0.$orders.withLock { $0 = plan.updatedOrders }
+        }
         await store.receive(\.writes.saveRequested) {
             $0.writes.pendingWriteCounts = [plan.order.id: 1, "A0001": 1, "A0002": 1]
-            $0.$orders.withLock { $0 = plan.updatedOrders }
         }
         await store.receive(\.writes.delegate, .merged(id: plan.order.id))
 
@@ -162,13 +167,14 @@ struct OrdersFeatureMergeWritesTests {
         await store.receive(\.writes.statusChangeRequested) {
             $0.writes.pendingWriteCounts["A0003"] = 1
         }
+        statusGate.open()
         await store.receive(\.writes.statusResponse) {
             $0.writes.pendingWriteCounts["A0003"] = nil
             $0.$orders.withLock { orders in
                 orders = orders.map { $0.id == "A0003" ? changedOther : $0 }
             }
         }
-        gate.open()
+        mergeGate.open()
 
         // Then
         await store.receive(\.writes.mergeResponse) {
