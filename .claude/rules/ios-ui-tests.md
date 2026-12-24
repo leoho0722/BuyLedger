@@ -91,7 +91,8 @@ identifier 的定位原則、常數的定義形式與命名、App 端掛載位�
     - 新增情境時在 `LaunchOptions` 與 `BLUITestConfiguration` 各加對應欄位，不改走環境變數。
     - UIKit 本身認得的系統參數只加在 `LaunchOptions`，不經 `BLUITestConfiguration`：驗證輔助字級用 `LaunchOptions.contentSizeCategory`，序列化為 `-UIPreferredContentSizeCategoryName` (參考 `OrdersRegularAccessibilitySizeUITests`)。
     - `BLUITestHarness` 依 `BLUITestConfiguration` 建立測試 container (in-memory 或 persistent)，`DependencyValues+BLUITestOverrides.swift` 注入固定時間、`buyLedgerDatabase` 與外部相依替身；整套 harness 以 `#if DEBUG` 圈住，啟動掛鉤集中在 `AppLaunchConfigurator`。
-      - 訂單、開團與主檔 Service 的失敗情境寫在 `applyUITestLedgerServices(_:)`，不寫在 `applyUITestOverrides`：前者在 `prepareMigrationService()` 注入 `ledgerMirroring` 之後才執行，提早取用 `liveValue` 會得到只寫 SwiftData 的版本。
+      - 訂單、開團與主檔 Service 的失敗情境寫在 `applyUITestLedgerServices(_:)`，不寫在 `applyUITestOverrides`：前者在 `prepareMigrationService()` 注入 `ledgerMirroring` 之後才執行，提早取用 `liveValue` 會得到只讀寫 SwiftData 的版本，看不到共用資料庫的資料。
+      - 測試預設以共用資料庫為主 (`-BLUITestMigration switched`)：種子資料先寫進 SwiftData，再於啟動時匯入並切換，主內容要等切換完成才出現。只有要驗證切換前的狀態才用 `notSwitched`，不需要遷移引擎才用 `disabled`。
 - **測試前以 `LaunchOptions` 指定 seed profile 與語言**：模擬器首次啟動是空狀態。
 - **外部相依一律走 test double**：`PhotoService`／`CalendarReminderService`／`ExchangeRateService` 在 UI 測試模式換成不開系統彈窗、不打網路的替身。
 - **`DependencyValues+BLUITestOverrides.swift` 以注入的 `BuyLedgerDatabase` 組出 Service，不得在 `prepareDependencies` 的 closure 內讀 `$0.xxxService` 當底座**：會拿到正式 store，機制見 `ios-unit-tests.md` 的「依賴與替身」。

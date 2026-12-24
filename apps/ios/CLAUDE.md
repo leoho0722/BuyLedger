@@ -7,7 +7,7 @@
 | 規則檔 | 涵蓋 |
 | --- | --- |
 | `ios-data-layer.md` | 容器與注入、訂單寫入、跨檔不變式、SwiftData 遷移 |
-| `ios-data-migration.md` | SwiftData 與共用資料庫：匯入、雙寫、比對、寫回、狀態檔、遠端紀錄 |
+| `ios-data-migration.md` | SwiftData 與共用資料庫：匯入、切換、雙寫、比對、對齊、回退、狀態檔、遠端紀錄 |
 | `ios-navigation.md` | 根導覽與啟動、App 鎖定、呈現、焦點與鍵盤 |
 | `ios-design-system.md` | Design System 結構、格式化與字級、色彩、系統元件 |
 | `ios-accessibility-localization.md` | Dynamic Type、無障礙、本地化 |
@@ -163,13 +163,16 @@
 
 ### SwiftData 容器與範例資料
 
-- **Production 的 SwiftData 容器在同一 process 只建立一個**：多個容器會讓同一 process 的資料狀態不一致 (即使 SQLite 同名)。現行由 `BuyLedgerDatabaseKey.liveValue` 從 `PersistenceContainer.bootstrap` 取得，遷移見「過渡例外」。
+- **Production 的 SwiftData 容器在同一 process 只建立一個**：多個容器會讓同一 process 的資料狀態不一致 (即使 SQLite 同名)。由 `BuyLedgerApp.init` 建立一次 `LaunchPersistence`，經 `AppLaunchConfigurator` 注入 `buyLedgerDatabase`、`persistenceStatus` 與遷移引擎；沒有注入時 `liveValue` 直接中止，不另開容器。
   - Service 透過 `@Dependency(\.buyLedgerDatabase)` 共用該 Database，不另建容器或存取全域單例；工廠函式 (`make`、`makeBootstrap`) 維持 `private`。
 - **Production `liveValue` 不載入範例資料**，首次啟動是真正的空狀態；`LedgerOrder.sampleOrders`、`FxRateSnapshot.fallback` 只用於 Preview 與測試。
   - Preview 的記憶體 Database 只 seed 一次 `LedgerOrder.sampleOrders` 與 `CurrencyCode.defaults`，幣別快取標成永不過期，Preview 不發網路請求；`previewValue` 的寫法依 kit。
 
 ### 資料遷移 (SwiftData → 共用資料庫)
 
+- **以哪一個資料庫為主只由版本內的常數 `PrimaryLedgerStore.current` 與遷移狀態檔決定**，不加 App 內的開關或遠端設定：在執行中改變，進行中的寫入會寫到已經不是主要來源的一邊。
+- **切換到共用資料庫之後，不得清空、移開或重建它**：它是唯一最新的一份。只有使用者在阻擋畫面選擇「以舊資料繼續」時才移開，檔案仍保留。
+- **每次出 build 之前以 2.7.0 的 tag 演練換回與再升級**，步驟見 `README.md` 的「換回 2.7.0」：2.7.0 的程式碼不會再改，只在目前的程式碼模擬驗不到它讀不讀得懂新的檔案。
 - **對遷移的操作一律以 `MigrationService.send` 交給 `MigrationEngine`**，不直接呼叫匯入、移開共用資料庫或搬移檔案的程式：引擎一次只執行一項請求，同時執行兩項會互相改掉對方正在使用的檔案。其他規則見 `ios-data-migration.md`。
 
 ### 時間、地區與識別碼
@@ -218,7 +221,6 @@
 - **暫不遷移**：跨檔 extension 自己型別的既有檔 (`OrderStatus+Presentation`、`OrderDraft+WriteResult`、`LedgerOrder+OrderMutation`、`LedgerOrder+Samples`) 維持現狀；新程式不再新增這類檔。
 - **已決定改依 kit、尚未遷移**：
   - `BLUITestHarness` 的可變 `static var modelContainer` 與 static I/O 函式，待連同 `AppLaunchConfigurator` 的啟動持有關係一起整理。
-  - `PersistenceContainer.bootstrap` 以 `static let` 保存 production 容器，違反 kit `tca-architecture.md`「Client、Store、Database」的容器規則，待另開 change 依該條改由 App 進入點建立並注入 (UI 測試依 `-BLUITest` 判斷)；遷移要驗證 `BuyLedgerApp.init` 與 `AppDelegate` 設定的執行順序、degraded 時的復原與畫面切換，以及 UI 測試 harness 不重複準備同一個依賴。
 
 ## 已裁定的產品決策
 

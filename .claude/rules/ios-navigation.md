@@ -11,9 +11,9 @@ paths:
 ## 根導覽與啟動
 
 - **根導覽是 `RootNavigationLayout` 的原生 `TabView` + `.tabViewStyle(.sidebarAdaptable)`**：iPad 初始為頂部分頁列，叫出後為側邊欄，品牌 header 只在側邊欄 (`tabViewSidebarHeader`)。
-    - `RootView` 只阻斷持久層失敗、啟動關卡 (`store.launch.gate` 不是 `.ready`) 與鎖定畫面並套用語系，正式路徑的版面不由它決定。
-    - 啟動關卡依序是 `.checking` (判斷中，只顯示背景)、`.preparing` (正在更新資料)、`.blocked` (由使用者選擇) 與 `.ready`。在 `.ready` 之前完成的工作只有四種：開啟或移開共用資料庫、備份並寫回 SwiftData、執行使用者選的動作，以及兩邊可能不同時取得比對用的 SwiftData 快照。它們都不能和畫面的讀寫同時進行。
-    - 匯入與比對在主內容出現後於背景執行，不加進關卡，否則使用者要等到它們結束；唯一例外是使用者選擇「不還原並繼續」，這次匯入在關卡內完成。遷移的規則見 `ios-data-migration.md`。
+    - `RootView` 只阻斷主要來源的持久層失敗、啟動關卡 (`store.launch.gate` 不是 `.ready`) 與鎖定畫面並套用語系，正式路徑的版面不由它決定。
+    - 啟動關卡依序是 `.checking` (判斷中，只顯示背景)、`.preparing` (正在更新資料)、`.blocked` (由使用者選擇) 與 `.ready`。在 `.ready` 之前完成的工作只有五種：開啟或移開共用資料庫、切換到共用資料庫 (包含需要的匯入與比對)、備份並寫回 SwiftData、執行使用者選的動作，以及兩邊可能不同時取得比對用的快照。它們都不能和畫面的讀寫同時進行。
+    - 切換以外的比對與更新 SwiftData 在主內容出現後於背景執行，不加進關卡，否則使用者每次啟動都要等到它們結束。遷移的規則見 `ios-data-migration.md`。
 - **啟動時的服務初始化集中在 `AppLaunchConfigurator.configure()`**，`AppDelegate` 只在 `didFinishLaunching` 呼叫它；新增啟動設定加在這裡。
     - 例外是 `BuyLedgerApp.init` 內的四步，順序固定：`startSharedContainer(configuration:)` → `prepareUITestHarnessIfNeeded()` → `prepareMigrationService()` → 建立 store。後一步會取用前一步建立的共用容器或注入的依賴，調換後拿到的是沒有注入的版本。單元測試 host 不執行這些步驟，測試以 `makeSharedEnvironment` 建立自己的環境。
 - **啟動載入由 Root 先讀主檔目錄，讀完才送訂單載入**：首頁、分析、客戶頁重試與訂單分頁的載入請求也都由 Root 先經主檔目錄，不以子層畫面事件觸發。
