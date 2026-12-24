@@ -185,4 +185,49 @@ struct SharedPrimaryWriteBackTests {
         try await assembly.environment.close()
         try device.remove()
     }
+
+    /// 驗證兩邊都沒有的照片只要求比對一次，之後再讀同一筆訂單不會重讀全部照片
+    ///
+    /// - Throws: 建立裝置、讀寫任何一個資料庫或刪除目錄失敗時丟出錯誤
+    @Test(.timeLimit(.minutes(1)))
+    func makeRuntime_讀到兩邊都沒有的照片_只比對一次() async throws {
+        // Given
+        let device = try MigrationTestDevice(
+            inserting: [MigrationTestDevice.makeOrderRecord(id: "A0001", photos: [photos[0]])]
+        )
+        let assembly = device.makeAssembly(
+            at: MigrationTestDevice.switchTime,
+            buildPrimaryStore: .shared
+        )
+        let runtime = assembly.makeRuntime()
+        await runtime.service.finishPreparing()
+        try device.damageSharedPhotoFile(of: photos[0])
+        try device.replaceLegacyPhotos(ofOrder: "A0001", with: [])
+        let orders = OrderMirror(
+            database: device.makeDatabase(),
+            mirroring: runtime.mirroring,
+            makeUUID: { UUID() }
+        )
+        .service
+        await #expect(throws: PersistenceError.self) {
+            try await orders.fetchOrderPhotos("A0001")
+        }
+        await runtime.service.waitUntilIdle()
+        let report = try #require(await runtime.service.refreshedStatus().report)
+        let summaryCount = device.alignmentSummaries.count
+
+        // When
+        await #expect(throws: PersistenceError.self) {
+            try await orders.fetchOrderPhotos("A0001")
+        }
+        await runtime.service.waitUntilIdle()
+
+        // Then
+        #expect(report.ledger.status?.orderIDsMissingPhotos == ["A0001"])
+        #expect(summaryCount == 1)
+        #expect(device.alignmentSummaries.count == 1)
+        #expect(try device.alignmentBackupNames() == [])
+        try await assembly.environment.close()
+        try device.remove()
+    }
 }

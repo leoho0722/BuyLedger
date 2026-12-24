@@ -10343,13 +10343,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The shared database couldn't be read several times, so automatic recovery has stopped. Check again."
+            "value" : "The shared database can't be used and the limit of old copies has been reached, so automatic recovery has stopped. Check again."
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "共用資料庫多次無法讀取，已停止自動處理。請重新檢查。"
+            "value" : "共用資料庫無法使用，保留的舊檔也已達上限，已停止自動處理。請重新檢查。"
           }
         }
       }

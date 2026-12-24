@@ -23,6 +23,9 @@ enum SharedLedgerError: Error, Equatable, Sendable {
     /// 等待途中被取消，不能確定有沒有寫入
     case interrupted
 
+    /// 照片檔讀不出來，或內容和紀錄不同
+    static let photoFileUnreadable = Self.failed(diagnosticCode: "photoFileUnreadable")
+
     // MARK: - Init
 
     /// 以共用模組回報的失敗建立

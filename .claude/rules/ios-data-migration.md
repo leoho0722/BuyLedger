@@ -29,14 +29,13 @@ paths:
   - 主內容出現之前只由 `LaunchPreparation` 的 `.openLedger` 步驟直接開啟並計次，不可改用 `currentAccess()`：主要來源是共用資料庫或還沒有狀態檔時它不會開啟，啟動判斷就會一直要求同一步。
   - 平常用 `currentAccess()`：它先看狀態檔與之前開啟時終止的次數。
   - `prepareAgain()` 只給使用者按的「重新檢查」：它不看之前的次數。兩者都會計次。
-  - 因為毀損而移開之前，先確認 SwiftData 有訂單，或共用資料庫沒有訂單：它可能是唯一有訂單的一份，移開之後 App 內沒有還原的入口。
+  - 讀得到但沒有通過完整性檢查時，移開之前先確認 SwiftData 有訂單，或共用資料庫沒有訂單：它可能是唯一有訂單的一份，移開之後 App 內沒有還原的入口。打不開或讀不出內容的檔案算不出訂單數，不在此限。
 - **切換後 SwiftData 打不開時，不寫回、不比對、不匯入，也不寫進替代的 in-memory 容器**：只標記為未確認，下次打得開時先對齊再繼續寫回。
 - **`LaunchDecision` 只放純判斷，每個步驟在同一次啟動最多執行一次** (`LaunchFacts.attemptedSteps`)：重複要求同一步，啟動就不會結束。新增阻擋原因時一定要有出口：`LaunchBlockReason.resolutions` 只有較新版本寫入的狀態檔可以是空的。
 - **`MigrationEngine`、`MigrationStateStore` 與 `MigrationAssembly` 每個行程只建立一個** (`MigrationOwnershipScanTests` 守門)：引擎有兩個就會同時改同一批檔案，狀態檔有兩份記憶體副本就會互相蓋掉。
 - **遷移狀態檔與序號檔只經 `MigrationStateStore` 的方法更新欄位，不整份覆寫**：檔案內不認得的欄位要保留，回退到舊版 App 時才不會刪掉新版寫入的內容。
   - 2.7.0 仍是回退目標時 `schemaVersion` 維持 1，只能新增欄位，不改既有欄位的名稱與意義：版本較新的狀態檔，2.7.0 會拒絕使用。
   - 檔案存在但讀不出內容時不推斷也不改寫：裡面可能記著共用資料庫是主要來源。
-  - 記錄切換時一定要寫 `switchedAt`：記著共用資料庫為主卻沒有這個時間，代表推斷時打不開共用資料庫 (`isPrimaryUnconfirmed`)，讀得到之後會重新推斷。
 - **2.7.0 的最後一個 build 是回退目標，它的程式碼不會再改；在它仍可安裝的期間，之後的版本寫出的內容要維持它讀得懂**：
   - 狀態檔的 `primaryStore` 只能是 `swiftData` 或 `shared`，`everSharedPrimary` 一定要有；序號檔的兩個序號都要有。
   - 改以共用資料庫為主要來源時一定要寫 `switchedAt`，`MigrationMeta.primarySwitchedAt` 也要補寫：記著共用資料庫為主卻沒有這個時間，代表推斷時打不開共用資料庫 (`isPrimaryUnconfirmed`)，讀得到之後會重新推斷。

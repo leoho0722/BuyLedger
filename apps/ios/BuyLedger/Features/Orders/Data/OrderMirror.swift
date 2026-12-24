@@ -74,7 +74,9 @@ extension OrderMirror {
                     }
                 } catch {
                     // 每日的比對只看照片大小，讀到才知道內容毀損；補回之後使用者重試就讀得到
-                    await pair.mirroring.requestPhotoRepair(id)
+                    if error.resultCode == SharedLedgerError.photoFileUnreadable.resultCode {
+                        await pair.mirroring.requestPhotoRepair(id)
+                    }
                     throw error
                 }
             },

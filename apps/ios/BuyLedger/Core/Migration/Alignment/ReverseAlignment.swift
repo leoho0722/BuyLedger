@@ -464,7 +464,7 @@ private extension ReverseAlignment {
                 do {
                     return try Data(contentsOf: URL(filePath: photo.path))
                 } catch {
-                    throw .failed(diagnosticCode: "photoFileUnreadable")
+                    throw .photoFileUnreadable
                 }
             }
             let expectedHashes = pair.availablePhotoHashes(

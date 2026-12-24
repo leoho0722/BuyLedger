@@ -153,6 +153,47 @@ struct OrderMirrorTests {
         }
     }
 
+    // spectra-scenario: primary-store-switch / Opening an order whose photo file is damaged
+    /// 驗證只有照片檔讀不出來時才要求補回，讀取被取消或資料庫失敗時不要求
+    ///
+    /// - Parameters:
+    ///   - failure: 讀取照片的錯誤
+    ///   - events: 預期的事件
+    /// - Throws: 建立或刪除暫存目錄失敗時丟出錯誤
+    @Test(arguments: [
+        (SharedLedgerError.photoFileUnreadable, ["共用 fetchOrderPhotos(A1)", "補回 A1"]),
+        (.interrupted, ["共用 fetchOrderPhotos(A1)"]),
+        (.failed(diagnosticCode: "SQLITE_IOERR"), ["共用 fetchOrderPhotos(A1)"]),
+    ])
+    func fetchOrderPhotos_讀取失敗_只有照片檔讀不出來才要求補回(
+        failure: SharedLedgerError,
+        events: [String]
+    ) async throws {
+        // Given
+        let log = EventLog()
+        try await SharedLedgerTestSupport.withMirroring(
+            direction: .afterSwitch,
+            requestPhotoRepair: { log.append("補回 \($0)") }
+        ) { mirroring, _ in
+            let mirror = OrderMirror(
+                pair: MirroredPair(
+                    legacy: makeService("SwiftData", log: log),
+                    shared: makeService("共用", log: log, photoFailure: failure),
+                    mirroring: mirroring
+                )
+            )
+
+            // When
+            let error = await #expect(throws: PersistenceError.self) {
+                try await mirror.service.fetchOrderPhotos("A1")
+            }
+
+            // Then
+            #expect(error?.resultCode == failure.resultCode)
+            #expect(log.events == events)
+        }
+    }
+
     /// 驗證讀取探針比較兩邊讀出的訂單與順序
     ///
     /// - Parameter comparison: 兩邊讀出的內容與預期的結果
@@ -324,11 +365,13 @@ private extension OrderMirrorTests {
     ///   - name: 記在每個事件前面的名稱
     ///   - log: 記下呼叫的地方
     ///   - failure: 每次寫入都丟出的錯誤，`nil` 時成功
+    ///   - photoFailure: 每次讀取照片都丟出的錯誤，`nil` 時成功
     /// - Returns: 訂單 Service
     func makeService(
         _ name: String,
         log: EventLog,
-        failure: SharedLedgerError? = nil
+        failure: SharedLedgerError? = nil,
+        photoFailure: SharedLedgerError? = nil
     ) -> OrderService {
         let write: @Sendable (String) throws(PersistenceError) -> Void = { event in
             log.append("\(name) \(event)")
@@ -357,8 +400,11 @@ private extension OrderMirrorTests {
             saveOrders: { orders throws(PersistenceError) in
                 try write("saveOrders(\(orders.map(\.id).joined(separator: ",")))")
             },
-            fetchOrderPhotos: { id in
+            fetchOrderPhotos: { id throws(PersistenceError) in
                 log.append("\(name) fetchOrderPhotos(\(id))")
+                if let photoFailure {
+                    throw .fetchFailed(underlying: photoFailure)
+                }
                 return []
             },
             saveOrderPersistingPhotos: { order throws(PersistenceError) in

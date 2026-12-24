@@ -122,6 +122,38 @@ struct LegacyStoreUnavailableTests {
         try device.remove()
     }
 
+    // spectra-scenario: shadow-dual-write / Neither the migration state file nor SwiftData can be used
+    /// 驗證狀態檔讀不出來而 SwiftData 也打不開時只能重試，不改變任何檔案
+    ///
+    /// - Throws: 建立裝置、讀寫任何一個資料庫或刪除目錄失敗時丟出錯誤
+    @Test
+    func perform_狀態檔讀不出來而SwiftData打不開_只能重試() async throws {
+        // Given
+        let device = try await makeSwitchedDevice()
+        let stateFileData = device.stateFileData
+        let filePaths = try device.filePaths()
+        let stateFileURL = MigrationStateStoreTestSupport.stateFileURL(
+            in: device.locations.rootDirectory
+        )
+        try MigrationStateStoreTestSupport.setPermissions(0o000, at: stateFileURL)
+
+        // When
+        let launch = await device.launchSharedBuildNextDay(
+            isLegacyStoreAvailable: false,
+            database: BuyLedgerDatabaseTestSupport.makeInMemoryDatabase()
+        )
+        try MigrationStateStoreTestSupport.setPermissions(0o644, at: stateFileURL)
+
+        // Then
+        let block = LaunchBlock(reason: .stateFileUnavailable, isLegacyStoreAvailable: false)
+        #expect(launch.gates == [.checking, .blocked(block)])
+        #expect(block.resolutions == [.retry])
+        #expect(device.stateFileData == stateFileData)
+        #expect(try device.filePaths() == filePaths)
+        try await launch.terminate()
+        try device.remove()
+    }
+
     /// 驗證兩個資料庫都打不開、重試時只有共用資料庫恢復，就以它顯示主內容並只寫入它，下次啟動先對齊
     ///
     /// - Throws: 建立裝置、讀寫任何一個資料庫或刪除目錄失敗時丟出錯誤

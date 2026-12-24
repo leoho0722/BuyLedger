@@ -105,7 +105,7 @@ private extension SharedOrderAdapter {
             if let photos = try await readPhotos(ofOrder: id) {
                 return photos
             }
-            throw .failed(diagnosticCode: "photoFileUnreadable")
+            throw .photoFileUnreadable
         } catch {
             throw .fetchFailed(underlying: error)
         }

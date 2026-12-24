@@ -127,6 +127,8 @@ extension PersistenceFailureFeature {
     }
 }
 
+// MARK: - Internal Method
+
 extension PersistenceFailureFeature.Destination.State {
 
     /// 建立復原前的二次確認 alert，說明資料只搬到備份、不會被刪除
