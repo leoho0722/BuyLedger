@@ -43,6 +43,7 @@ extension MigrationOperations {
                 sharedReader: comparison.sharedReader,
                 readProbes: readProbes ?? comparison.readProbes
             ),
+            formulaCheck: formulaCheck,
             reporter: reporter,
             calendar: calendar,
             now: now ?? self.now

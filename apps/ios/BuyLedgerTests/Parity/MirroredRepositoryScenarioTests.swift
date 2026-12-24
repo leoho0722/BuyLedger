@@ -46,6 +46,7 @@ struct MirroredRepositoryScenarioTests {
             calendar: TestEnvironment.fixedCalendar(),
             now: { MigrationTestDevice.launchTime },
             makeUUID: { UUID() },
+            monthlyFormulaProbe: DashboardFormulaProbe(monthlyGoal: 0).probe,
             recordSummary: { _ in }
         ).makeRuntime()
         await runtime.service.finishPreparing()

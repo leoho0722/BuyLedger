@@ -178,6 +178,21 @@ extension SharedLedger {
         }
     }
 
+    /// 記下一次公式對照的次數與不同的項目
+    ///
+    /// - Parameter mismatches: 不同的訂單與月份，全部相同時是空的
+    func recordFormulaCheck(_ mismatches: [FormulaMismatch]) async {
+        do {
+            let isRecorded = try await environment.object.shadowJournal()
+                .recordFormulaCheck(findings: mismatches.map(\.finding))
+            if !isRecorded {
+                AppLogger.persistence.error("公式對照的結果沒有記錄")
+            }
+        } catch {
+            logFailure(of: "記錄公式對照的結果", error)
+        }
+    }
+
     /// 把匯入連續失敗的次數歸零
     func resetImportFailures() async {
         do {

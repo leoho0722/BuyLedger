@@ -159,7 +159,8 @@ extension BLUITestHarness {
                 case .prepareLedger, .resolveBlock, .refreshReport:
                     service.send(request)
 
-                case .importLegacyStore, .compareStoresDaily, .compareStores, .recheck:
+                case .importLegacyStore, .compareStoresDaily, .compareStores, .checkFormulas,
+                     .recheck:
                     break
                 }
             }

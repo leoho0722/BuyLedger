@@ -40,6 +40,9 @@ struct SharedLedgerStatus: Equatable, Sendable {
     /// 影子期的統計
     var shadow = ShadowStatistics()
 
+    /// 公式對照的統計
+    var formula = FormulaCheckStatistics()
+
     /// 還沒完成的落地
     var landing = Landing()
 }
@@ -94,6 +97,7 @@ extension SharedLedgerStatus {
             },
             isRebuildPending: status.isRebuildPending,
             shadow: ShadowStatistics(status.shadow),
+            formula: FormulaCheckStatistics(status.formula),
             landing: Landing(
                 attemptCount: Int(status.landing.attemptCount),
                 backupName: status.landing.backupName

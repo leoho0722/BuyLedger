@@ -37,6 +37,9 @@ struct MigrationOperations: Sendable {
     /// 比對兩個資料庫的方式
     let comparison: LedgerComparison
 
+    /// 對照兩邊公式的方式
+    let formulaCheck: FormulaCheck
+
     /// 讀出狀態頁顯示的內容
     let reporter: MigrationReporter
 
@@ -72,6 +75,9 @@ extension MigrationOperations {
 
         case .compareStores:
             await compareIfImported(onlyWhenDue: false, update)
+
+        case .checkFormulas:
+            await checkFormulas(update)
 
         case .recheck:
             await recheck(update)
@@ -205,6 +211,26 @@ private extension MigrationOperations {
         await compareStores(update)
     }
 
+    /// 匯入完成之後才讀出 SwiftData 的訂單並對照公式，其他模式不做事
+    ///
+    /// - Parameter update: 更新目前的狀態
+    func checkFormulas(_ update: MigrationEngine.Update) async {
+        guard isLegacyStoreAvailable,
+              makeMode(from: await preparer.currentAccess()) == .imported else {
+            return
+        }
+
+        await runCountedJob(startingAs: .comparing, update) {
+            do throws(PersistenceError) {
+                await formulaCheck.run(on: try await comparison.legacyReader.readRows().orders)
+                return nil
+            } catch {
+                AppLogger.persistence.error("對照公式時讀不出 SwiftData：\(String(describing: error))")
+                return .needsAttention(.legacyStoreUnavailable)
+            }
+        }
+    }
+
     /// 不管之前失敗或中斷過幾次，再匯入或比對一次
     ///
     /// - Parameter update: 更新目前的狀態
@@ -312,7 +338,7 @@ private extension MigrationOperations {
         }
     }
 
-    /// 比對一次並記下結果；資料不同時先記下差異，再清空共用資料庫重新匯入
+    /// 比對一次並記下結果，存檔恢復之後再以同一份快照對照公式
     ///
     /// - Parameter update: 更新目前的狀態
     /// - Returns: 結束後的模式，由兩個資料庫的紀錄決定時為 `nil`
@@ -335,11 +361,28 @@ private extension MigrationOperations {
             return .needsAttention(.legacyStoreUnavailable)
         }
 
+        let mode = await finishComparison(result, through: baseline.baseline, update)
+        await formulaCheck.run(on: baseline.content.ledger.orders)
+        return mode
+    }
+
+    /// 記下比對的結果；資料不同時先記下差異，再清空共用資料庫重新匯入
+    ///
+    /// - Parameters:
+    ///   - result: 比對的結果
+    ///   - baseline: 快照包含到哪一筆寫入
+    ///   - update: 更新目前的狀態
+    /// - Returns: 結束後的模式，由兩個資料庫的紀錄決定時為 `nil`
+    func finishComparison(
+        _ result: LedgerComparisonResult,
+        through baseline: Int64,
+        _ update: MigrationEngine.Update
+    ) async -> MigrationMode? {
         let isRecorded = await ledger.recordComparison(result)
         switch result.outcome {
         case .matched, .resultMismatched:
             // 沒有記下結果時保留疑點，下次再比對一次
-            await coordinator.resume(settlingThrough: isRecorded ? baseline.baseline : nil)
+            await coordinator.resume(settlingThrough: isRecorded ? baseline : nil)
             await ledger.recordShadowStart()
             return .imported
 

@@ -27,6 +27,9 @@ enum MigrationRequest: Hashable, Sendable {
     /// 立刻比對：重做的寫入結果不同或不明，或使用者要求
     case compareStores
 
+    /// 使用者要求立刻對照兩邊的公式，不比對資料庫
+    case checkFormulas
+
     /// 使用者要求重新檢查：不管之前失敗或中斷過幾次，再匯入或比對一次
     case recheck
 
@@ -74,7 +77,7 @@ extension MigrationRequest {
             // 每個視窗都會送出，重複執行會很快用完自動重試的次數
             .oncePerLaunch
 
-        case .compareStoresDaily, .compareStores, .recheck, .refreshReport:
+        case .compareStoresDaily, .compareStores, .checkFormulas, .recheck, .refreshReport:
             .always
         }
     }

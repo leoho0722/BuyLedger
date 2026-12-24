@@ -28,7 +28,7 @@ struct MigrationAssembly {
     /// 目前的 App 版本與組建版號
     let appVersion: String
 
-    /// 判斷今天是否比對過的曆法與時區
+    /// 裝置的曆法與時區，判斷今天是否比對過，也用來劃分對照公式的月份
     let calendar: Calendar
 
     /// 取得目前時間
@@ -36,6 +36,9 @@ struct MigrationAssembly {
 
     /// 產生識別碼
     let makeUUID: @Sendable () -> UUID
+
+    /// 對照各月份合計的方式，App 端的公式由總覽提供
+    let monthlyFormulaProbe: MonthlyFormulaProbe
 
     /// 記錄一次匯入的摘要
     let recordSummary: @Sendable (MigrationImportSummary) -> Void
@@ -150,6 +153,11 @@ extension MigrationAssembly {
                 legacyReader: legacyReader,
                 sharedReader: sharedReader,
                 readProbes: makeReadProbes(coordinator: coordinator, ledger: ledger)
+            ),
+            formulaCheck: FormulaCheck(
+                ledger: ledger,
+                monthlyProbe: monthlyFormulaProbe,
+                deviceCalendar: calendar
             ),
             reporter: MigrationReporter(legacyReader: legacyReader, preparer: preparer),
             calendar: calendar,
