@@ -79,7 +79,7 @@ Secret 的內容就是 Key 本身，不是 JSON，不含空白與換行。
 | --- | --- |
 | `outcome` | `updated` 已存下新資料、`current` 還沒到期所以沒有查詢、`failed` 沒有新資料，原本的資料不變 |
 | `category` | 失敗的分類，見下表 |
-| `hasStoredData` | 資料表內有沒有可以回應 App 的資料 |
+| `hasStoredData` | 資料表內有沒有可以回應 App 的資料；讀不到資料表時也是 `false` |
 
 | 分類 | 意義 |
 | --- | --- |
@@ -91,12 +91,36 @@ Secret 的內容就是 Key 本身，不是 JSON，不含空白與換行。
 
 ## Log
 
-每行一筆 JSON，`message` 是 `request` 的是 App 的請求，`refresh` 的是匯率更新的一項資料。
+每行一筆 JSON。執行期間的每一筆都有 `requestId`，和 Lambda 平台自己的紀錄 (例如逾時) 相同。
 
-| `message` | 欄位 |
+| `message` | 意義與欄位 |
 | --- | --- |
-| `request` | `requestId`、`route`、`status`、`durationMs`，失敗時另有 `errorCode` 與 `category` |
-| `refresh` | `item`、`outcome`，失敗時另有 `category` 與 `cause` |
+| `request` | App 的一個請求：`gatewayRequestId` (和 App 收到的 `apigw-requestid` 標頭相同)、`route`、`status`、`durationMs`，通過驗證時有 `platform`，失敗時有 `errorCode` 與 `category` |
+| `refresh` | 匯率更新的一項資料：`item`、`forced`、`outcome`、`updatedAt` (目前資料的時間)，失敗時有 `category` 與 `cause` |
+| `startup failed` | 設定不完整所以沒有啟動，`reason` 指出原因 |
+| `secret reload failed, using previous value` | 讀不到新的 Key，仍在發放舊的。**請求都是 200，只有這裡看得出來** |
+| `app check key reload failed, using previous keys` | 下載不到新的驗證公鑰。Firebase 剛好更換簽章金鑰時，真的 App 也會被拒絕 |
+| `unusable rates skipped` | 供應商給了不能用的匯率，`currencies` 是略過的幣別 |
+| `malformed stored data ignored` | 已存的資料損壞，這次執行會查詢並覆寫 |
+
+`errorCode` 是 `app_check_invalid` 時，`category` 說明 token 為什麼沒有通過：
+
+| 分類 | 意義 |
+| --- | --- |
+| `app-not-listed` | token 有效，但 App ID 不在 `FIREBASE_APP_IDS`。大量出現時先檢查這個設定 |
+| `token-other-project` | 簽章有效，但屬於別的 Firebase 專案 |
+| `token-expired` | token 過期 |
+| `token-invalid` | 簽章或格式不對 |
+
+## 部署需要的設定
+
+| 項目 | `api` | `refresh-rates` |
+| --- | --- | --- |
+| 觸發 | HTTP API，payload 格式 2.0，四條路由的寫法見 `internal/httpapi/handler.go` 的 `route` | 排程，內容是 `{}` |
+| 逾時 | 至少 12 秒，並小於 App 的 15 秒：下載公鑰與讀取 Key 各最多 5 秒 | 至少 50 秒：每個基準幣別最多 20 秒，讀取 Key 5 秒，幣別清單 20 秒 |
+| AWS 權限 | `dynamodb:GetItem`、讀取 Anthropic 的 secret | `dynamodb:GetItem`、`dynamodb:PutItem`、讀取 ExchangeRate-API 的 secret |
+
+逾時設得太短時，函式會直接被終止：App 收不到契約格式的錯誤，更新匯率也不會留下失敗的報告。
 
 ## 修改模型選單
 

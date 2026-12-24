@@ -151,6 +151,13 @@ func storedRates(next int64) *Rates {
 	return &Rates{Base: "TWD", UpdatedAt: published - 86400, NextUpdateAt: next, Source: SourceName, Rates: map[string]string{"JPY": "4.5"}}
 }
 
+// publishedAgo 的下次更新時間在很遠的未來，只有公布時間能判斷它過期
+func publishedAgo(seconds int64) *Rates {
+	rates := storedRates(currentTime * 1000)
+	rates.UpdatedAt = currentTime - seconds
+	return rates
+}
+
 func storedCurrencies(age time.Duration) *Currencies {
 	return &Currencies{UpdatedAt: currentTime - int64(age.Seconds()), Codes: []string{"JPY"}}
 }
@@ -172,6 +179,7 @@ func TestRunCallsProviderOnlyWhenNeeded(t *testing.T) {
 		{"匯率到期一秒", storedRates(currentTime - 1), storedCurrencies(5 * time.Hour), false, []string{ratesPath}},
 		{"幣別清單 25 小時", storedRates(currentTime + 3*hour), storedCurrencies(25 * time.Hour), false, []string{codesPath}},
 		{"都沒到期", storedRates(currentTime + 3*hour), storedCurrencies(5 * time.Hour), false, nil},
+		{"公布超過 48 小時", publishedAgo(49 * hour), storedCurrencies(time.Hour), false, []string{ratesPath}},
 		{"部署流程要求查詢", storedRates(currentTime + 3*hour), storedCurrencies(5 * time.Hour), true, []string{ratesPath, codesPath}},
 	}
 	for _, test := range cases {
@@ -425,6 +433,43 @@ func TestUnusableRateIsSkipped(t *testing.T) {
 				t.Fatalf("log 沒有幣別代碼：%s", f.log.String())
 			}
 		})
+	}
+}
+
+// 供應商給了錯的下次更新時間 (例如單位是毫秒) 時，不可以永遠停在舊的匯率
+//
+// spectra-scenario: backend-exchange-rates / The next update time is far in the future
+func TestRatesOlderThanTwoDaysAreAlwaysDue(t *testing.T) {
+	for _, test := range []struct {
+		age   int64
+		calls int
+	}{{48 * hour, 0}, {48*hour + 1, 1}} {
+		f := newFixture(t)
+		f.store.rates, f.store.currencies = publishedAgo(test.age), storedCurrencies(time.Hour)
+		if report := f.refresher.Run(context.Background(), false); report.Failed() || len(f.upstream.paths()) != test.calls {
+			t.Errorf("%d 秒前公布：查詢了 %d 次，應為 %d 次", test.age, len(f.upstream.paths()), test.calls)
+		}
+	}
+}
+
+// log 要看得出資料多舊，以及是不是部署流程要求的執行
+func TestRefreshLogTellsTheAgeOfTheRates(t *testing.T) {
+	f := newFixture(t)
+	f.refresher.Run(context.Background(), true)
+	f.refresher.Run(context.Background(), false)
+	lines := strings.Split(strings.TrimSpace(f.log.String()), "\n")
+	if len(lines) != 4 {
+		t.Fatalf("應該有四筆 log：%s", f.log.String())
+	}
+	for index, want := range []string{
+		`"item":"rates#TWD","forced":true,"outcome":"updated","updatedAt":1766534401`,
+		`"item":"currencies","forced":true,"outcome":"updated","updatedAt":1766540000`,
+		`"item":"rates#TWD","forced":false,"outcome":"current","updatedAt":1766534401`,
+		`"item":"currencies","forced":false,"outcome":"current","updatedAt":1766540000`,
+	} {
+		if !strings.Contains(lines[index], want) {
+			t.Errorf("第 %d 筆是 %s，應含有 %s", index+1, lines[index], want)
+		}
 	}
 }
 

@@ -21,12 +21,14 @@ JSON 的欄位名稱一律 camelCase。`rates` 內的 key 是幣別代碼 (資�
 | 欄位 | 內容 |
 | --- | --- |
 | `updatedAt` | 匯率是供應商公布的時間，幣別清單是後端取得的時間，Unix 秒 |
-| `nextUpdateAt` | 供應商預計下次公布的時間，Unix 秒。已經過期的匯率仍會回傳，`updatedAt` 維持原本的時間 |
+| `nextUpdateAt` | 後端預計有新匯率的時間，Unix 秒，由後端決定。已經過期的匯率仍會回傳，`updatedAt` 維持原本的時間 |
 | `source` | 匯率供應商的顯示名稱，**選填**。有這個欄位才顯示來源，沒有時不要自己補名稱 |
 | `rates` | 幣別代碼對匯率字串：1 單位的 `base` 等於多少該幣別。供應商沒有提供可用匯率的幣別不會出現 |
-| `codes` | 幣別代碼，由小到大排序 |
+| `codes` | 幣別代碼，由小到大排序。和 `rates` 的幣別不保證一致，兩邊都可能有對方沒有的代碼 |
 | `providers` | AI 摘要的供應商，`defaultModel` 一定在自己的 `models` 內，順序就是顯示順序 |
-| `refreshAfter` | 幾秒後要重新取得 Key |
+| `refreshAfter` | 幾秒後要重新取得 Key，介於 3,600 (1 小時) 與 604,800 (7 天) 之間 |
+
+沒有標明選填的欄位一定會有。[`exchange-rates-without-source.json`](exchange-rates-without-source.json) 是沒有 `source` 的樣本。
 
 ### 匯率字串
 
@@ -37,6 +39,8 @@ JSON 的欄位名稱一律 camelCase。`rates` 內的 key 是幣別代碼 (資�
 - 大於 0，沒有正負號、指數、千分位與空白。
 
 最多 35 位數字，低於 Swift `Decimal` 的 38 位有效數字，兩個平台讀到的值相同。
+
+[`rate-strings.json`](rate-strings.json) 列出可以使用 (`valid`) 與不可以使用 (`invalid`) 的寫法，後端與每個用戶端的測試都讀同一份。
 
 ### Base64
 
@@ -78,7 +82,9 @@ App 每次請求都產生一組新的 X25519 金鑰對，只送出公鑰，再�
 
 ## 相容規則
 
-- `/v1` 已經公布的欄位不改名稱、型別與意義，只會增加選填的欄位與新的路由。舊版 App 讀不懂的改動會用新的版本前綴。
+- `/v1` 已經公布的欄位不改名稱、型別與意義，只會增加選填的欄位、新的路由與新的錯誤代碼。舊版 App 讀不懂的改動會用新的版本前綴。
+- **遇到不認得的錯誤代碼時只看狀態碼**，樣本是 [`error-unknown-code.json`](error-unknown-code.json)。
+- **後端可以停止對舊版 App 發放 AI 摘要的 Key**：模型選單沒有 App 支援的供應商，或取得 Key 時收到 `unsupported_provider`，代表這個版本不再提供。App 要告訴使用者 AI 摘要目前無法使用，不要重試，也不要當成網路或驗證錯誤。
 - **用戶端要忽略不認得的欄位 (不論在哪一層) 與模型選單內不認得的供應商**。Swift 的 `Decodable` 預設就會忽略；Kotlin 的 kotlinx.serialization 預設會丟錯，要設定 `ignoreUnknownKeys`。
 - 後端也會忽略請求內不認得的欄位。
 

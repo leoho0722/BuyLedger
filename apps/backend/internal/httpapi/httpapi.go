@@ -13,7 +13,16 @@ import (
 // TokenVerifier 驗證 App Check token
 type TokenVerifier interface {
 	// Verify 回報 token 是否通過；沒有公鑰可以驗證時回傳錯誤，不代表 token 無效
-	Verify(ctx context.Context, token string) (bool, error)
+	Verify(ctx context.Context, token string) (Verification, error)
+}
+
+// Verification 是驗證一個 token 的結果
+type Verification struct {
+	Accepted bool
+	// Platform 是通過驗證的 App 的平台，例如 ios
+	Platform string
+	// Rejection 是沒有通過的分類，只寫進 log，不回應給呼叫者
+	Rejection string
 }
 
 // RatesReader 讀取已存的匯率與幣別清單；還沒有資料時第二個回傳值是 false

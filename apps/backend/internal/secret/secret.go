@@ -7,7 +7,6 @@ import (
 	"strings"
 	"sync"
 	"time"
-	"unicode"
 
 	"github.com/aws/aws-sdk-go-v2/aws"
 	"github.com/aws/aws-sdk-go-v2/service/secretsmanager"
@@ -109,8 +108,8 @@ func (r *Reader) read(ctx context.Context) (Value, *failure.Error) {
 		return Value{}, failure.FromAWS(err)
 	}
 	value := Value{Key: aws.ToString(output.SecretString), VersionID: aws.ToString(output.VersionId)}
-	// 含空白或換行多半是複製錯誤，發給 App 之後只會看到驗證失敗，在這裡擋下才找得到原因
-	if value.Key == "" || strings.ContainsFunc(value.Key, func(c rune) bool { return unicode.IsSpace(c) || unicode.IsControl(c) }) {
+	// 不該出現的字元多半是複製錯誤，或把 Key 存成 JSON；發給 App 之後只會看到驗證失敗，在這裡擋下才找得到原因
+	if value.Key == "" || strings.ContainsFunc(value.Key, func(c rune) bool { return c <= ' ' || c > '~' || c == '{' || c == '"' }) {
 		return Value{}, failure.New("malformed-secret", nil)
 	}
 	return value, nil

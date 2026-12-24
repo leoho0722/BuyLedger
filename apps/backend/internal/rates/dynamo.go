@@ -2,6 +2,8 @@ package rates
 
 import (
 	"context"
+	"maps"
+	"slices"
 	"strconv"
 	"time"
 
@@ -15,7 +17,7 @@ import (
 // tableTimeout 是一次讀寫的時限，包含 SDK 的重試
 const tableTimeout = 5 * time.Second
 
-// errMalformedItem 代表資料表內的一筆資料缺少必要的欄位
+// errMalformedItem 代表資料表內的一筆資料缺少必要的欄位，或內容不能使用
 var errMalformedItem = failure.New("malformed-item", nil)
 
 // DynamoStore 把匯率與幣別清單存在一張 DynamoDB 資料表，以字串 id 為分割鍵
@@ -48,7 +50,8 @@ func (s *DynamoStore) LoadRates(ctx context.Context, base string) (Rates, bool, 
 		Source:       stored.text("source"),
 		Rates:        stored.textMap("rates"),
 	}
-	if rates.Base != base || rates.UpdatedAt <= 0 || rates.NextUpdateAt <= 0 || len(rates.Rates) == 0 {
+	if rates.Base != base || rates.UpdatedAt <= 0 || rates.NextUpdateAt <= 0 || len(rates.Rates) == 0 ||
+		slices.ContainsFunc(slices.Collect(maps.Values(rates.Rates)), func(rate string) bool { return !isRate(rate) }) {
 		return Rates{}, false, errMalformedItem
 	}
 	return rates, true, nil
@@ -77,7 +80,7 @@ func (s *DynamoStore) LoadCurrencies(ctx context.Context) (Currencies, bool, err
 		return Currencies{}, false, err
 	}
 	currencies := Currencies{UpdatedAt: stored.number("updatedAt"), Codes: stored.textList("codes")}
-	if currencies.UpdatedAt <= 0 || len(currencies.Codes) == 0 {
+	if currencies.UpdatedAt <= 0 || len(currencies.Codes) == 0 || slices.Contains(currencies.Codes, "") {
 		return Currencies{}, false, errMalformedItem
 	}
 	return currencies, true, nil

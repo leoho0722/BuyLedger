@@ -10,8 +10,14 @@ import (
 	"github.com/leoho0722/BuyLedger/apps/backend/internal/failure"
 )
 
-// currenciesMaxAge 是幣別清單多久更新一次，供應商很少增減幣別
-const currenciesMaxAge = 24 * time.Hour
+const (
+	// ratesMaxAge 是匯率公布多久之後一律視為到期；供應商每天公布一次，
+	// 它給的下次更新時間有誤時 (例如很遠的未來)，不會永遠停在舊的匯率
+	ratesMaxAge = 48 * time.Hour
+
+	// currenciesMaxAge 是幣別清單多久更新一次，供應商很少增減幣別
+	currenciesMaxAge = 24 * time.Hour
+)
 
 // Outcome 是一項資料在一次執行的結果
 type Outcome string
@@ -83,13 +89,13 @@ func (r *Refresher) keyOnce(ctx context.Context, force bool, report *Report) fun
 }
 
 func (r *Refresher) refreshRates(ctx context.Context, base string, force bool, key func() (string, error)) ItemReport {
-	item := ItemReport{ID: ratesID(base)}
+	item := progress{ItemReport: ItemReport{ID: ratesID(base)}, forced: force}
 	stored, exists, err := r.Store.LoadRates(ctx, base)
 	if err = r.ignoreMalformed(ctx, item, err); err != nil {
 		return r.failed(ctx, item, failure.New(categoryInternal, err))
 	}
-	item.HasStoredData = exists
-	if !force && exists && r.Now().Unix() < stored.NextUpdateAt {
+	item.HasStoredData, item.updatedAt = exists, stored.UpdatedAt
+	if !force && exists && r.Now().Unix() < stored.NextUpdateAt && !r.olderThan(ratesMaxAge, stored.UpdatedAt) {
 		return r.succeeded(ctx, item, OutcomeCurrent)
 	}
 	secret, err := key()
@@ -106,17 +112,18 @@ func (r *Refresher) refreshRates(ctx context.Context, base string, force bool, k
 	if err := r.Store.SaveRates(ctx, fetched); err != nil {
 		return r.failed(ctx, item, failure.New(categoryInternal, err))
 	}
+	item.updatedAt = fetched.UpdatedAt
 	return r.succeeded(ctx, item, OutcomeUpdated)
 }
 
 func (r *Refresher) refreshCurrencies(ctx context.Context, force bool, key func() (string, error)) ItemReport {
-	item := ItemReport{ID: currenciesID}
+	item := progress{ItemReport: ItemReport{ID: currenciesID}, forced: force}
 	stored, exists, err := r.Store.LoadCurrencies(ctx)
 	if err = r.ignoreMalformed(ctx, item, err); err != nil {
 		return r.failed(ctx, item, failure.New(categoryInternal, err))
 	}
-	item.HasStoredData = exists
-	if !force && exists && r.Now().Sub(time.Unix(stored.UpdatedAt, 0)) <= currenciesMaxAge {
+	item.HasStoredData, item.updatedAt = exists, stored.UpdatedAt
+	if !force && exists && !r.olderThan(currenciesMaxAge, stored.UpdatedAt) {
 		return r.succeeded(ctx, item, OutcomeCurrent)
 	}
 	secret, err := key()
@@ -127,14 +134,39 @@ func (r *Refresher) refreshCurrencies(ctx context.Context, force bool, key func(
 	if err != nil {
 		return r.failed(ctx, item, err)
 	}
-	if err := r.Store.SaveCurrencies(ctx, Currencies{UpdatedAt: r.Now().Unix(), Codes: codes}); err != nil {
+	fetched := Currencies{UpdatedAt: r.Now().Unix(), Codes: codes}
+	if err := r.Store.SaveCurrencies(ctx, fetched); err != nil {
 		return r.failed(ctx, item, failure.New(categoryInternal, err))
 	}
+	item.updatedAt = fetched.UpdatedAt
 	return r.succeeded(ctx, item, OutcomeUpdated)
 }
 
+// olderThan 判斷一個 Unix 秒數距離現在是否超過 age
+func (r *Refresher) olderThan(age time.Duration, updatedAt int64) bool {
+	return r.Now().Sub(time.Unix(updatedAt, 0)) > age
+}
+
+// progress 是一項資料目前的結果，以及只寫進 log 的內容
+type progress struct {
+	ItemReport
+	forced    bool
+	updatedAt int64
+}
+
+// attributes 是成功與失敗都要記錄的欄位；沒有資料時不記錄資料的時間
+func (p progress) attributes() []slog.Attr {
+	attributes := []slog.Attr{
+		slog.String("item", p.ID), slog.Bool("forced", p.forced), slog.String("outcome", string(p.Outcome)),
+	}
+	if p.updatedAt > 0 {
+		attributes = append(attributes, slog.Int64("updatedAt", p.updatedAt))
+	}
+	return attributes
+}
+
 // ignoreMalformed 把損壞的已存資料當成沒有資料，讓這次執行查詢並覆寫它；其他錯誤原樣回傳
-func (r *Refresher) ignoreMalformed(ctx context.Context, item ItemReport, err error) error {
+func (r *Refresher) ignoreMalformed(ctx context.Context, item progress, err error) error {
 	if !errors.Is(err, errMalformedItem) {
 		return err
 	}
@@ -143,18 +175,18 @@ func (r *Refresher) ignoreMalformed(ctx context.Context, item ItemReport, err er
 	return nil
 }
 
-func (r *Refresher) succeeded(ctx context.Context, item ItemReport, outcome Outcome) ItemReport {
+func (r *Refresher) succeeded(ctx context.Context, item progress, outcome Outcome) ItemReport {
 	item.Outcome = outcome
 	if outcome == OutcomeUpdated {
 		item.HasStoredData = true
 	}
-	r.Logger.LogAttrs(ctx, slog.LevelInfo, "refresh", slog.String("item", item.ID), slog.String("outcome", string(outcome)))
-	return item
+	r.Logger.LogAttrs(ctx, slog.LevelInfo, "refresh", item.attributes()...)
+	return item.ItemReport
 }
 
-func (r *Refresher) failed(ctx context.Context, item ItemReport, err error) ItemReport {
+func (r *Refresher) failed(ctx context.Context, item progress, err error) ItemReport {
 	item.Outcome, item.Category = OutcomeFailed, categoryInternal
-	attributes := []slog.Attr{slog.String("item", item.ID), slog.String("outcome", string(OutcomeFailed))}
+	attributes := item.attributes()
 	var known *failure.Error
 	if errors.As(err, &known) {
 		item.Category = known.Category()
@@ -166,5 +198,5 @@ func (r *Refresher) failed(ctx context.Context, item ItemReport, err error) Item
 	}
 	attributes = append(attributes, slog.String("category", item.Category))
 	r.Logger.LogAttrs(ctx, slog.LevelError, "refresh", attributes...)
-	return item
+	return item.ItemReport
 }
