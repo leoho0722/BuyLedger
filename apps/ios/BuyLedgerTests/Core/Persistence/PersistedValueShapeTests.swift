@@ -194,6 +194,61 @@ struct PersistedValueShapeTests {
         #expect(rawValue == expectedRawValue, shapeChangedComment)
     }
 
+    // spectra-scenario: primary-store-switch / A new persisted enumeration case is proposed
+    /// 驗證共用資料庫保存的比對結果與紀錄種類的 raw value 集合和 2.7.0 讀得懂的相同
+    @Test
+    func rawValue_比對結果與紀錄種類_等於落盤字面值集合() {
+        // Given
+        let expectedOutcomes: Set<String> = [
+            "matched",
+            "mismatched",
+            "queueLost",
+            "resultMismatched",
+            "legacyStoreEmpty",
+        ]
+        let expectedEntities: Set<String> = [
+            "category",
+            "paymentMethod",
+            "orderSource",
+            "reconciliationStatus",
+            "feeItem",
+            "campaign",
+            "campaignReminderLink",
+            "order",
+        ]
+
+        // When
+        let outcomes = Set(ComparisonOutcome.allCases.map(\.rawValue))
+        let entities = Set(DatasetEntity.allCases.map(\.rawValue))
+
+        // Then
+        #expect(outcomes == expectedOutcomes, shapeChangedComment)
+        #expect(entities == expectedEntities, shapeChangedComment)
+    }
+
+    // spectra-scenario: primary-store-switch / A new persisted enumeration case is proposed
+    /// 驗證狀態檔保存的主要來源的 raw value 和 2.7.0 讀得懂的相同
+    ///
+    /// - Parameter store: 要驗證的主要來源
+    /// - Note: 主要來源無法列舉：新增時 `switch` 會無法編譯，補上後也要加進 `arguments` 清單才會被執行
+    @Test(arguments: [MigrationPrimaryStore.swiftData, .shared])
+    func rawValue_主要來源_等於落盤字面值(store: MigrationPrimaryStore) {
+        // Given
+        let expectedRawValue = switch store {
+        case .swiftData:
+            "swiftData"
+
+        case .shared:
+            "shared"
+        }
+
+        // When
+        let rawValue = store.rawValue
+
+        // Then
+        #expect(rawValue == expectedRawValue, shapeChangedComment)
+    }
+
     /// 驗證費用快照編碼後只含名稱、計算方式、比例基準、尾數處理、數值與來源六個鍵，列舉以原始字串輸出
     ///
     /// - Throws: 編碼失敗時丟出錯誤
