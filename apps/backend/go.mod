@@ -12,6 +12,7 @@ require (
 	github.com/aws/aws-sdk-go-v2/service/secretsmanager v1.53.3
 	github.com/aws/smithy-go v1.32.0
 	github.com/golang-jwt/jwt/v4 v4.5.2
+	go.yaml.in/yaml/v3 v3.0.5
 	google.golang.org/api v0.311.0
 )
 

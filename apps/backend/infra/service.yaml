@@ -158,7 +158,8 @@ Resources:
       Handler: bootstrap
       Architectures: [arm64]
       MemorySize: !Ref MemorySize
-      Timeout: 10
+      # 最壞的情況是下載公鑰 5 秒再讀 Key 5 秒；iOS App 等 15 秒就放棄，要在那之前回應
+      Timeout: 12
       ReservedConcurrentExecutions: !If [HasReservedConcurrency, !Ref ApiReservedConcurrency, !Ref AWS::NoValue]
       Role: !GetAtt ApiRole.Arn
       Code:
@@ -389,6 +390,19 @@ Resources:
           DefaultValue: 0
           Unit: Count
 
+  # 沿用舊的 Key 或舊的公鑰時，App 仍得到 200 或 401，只有 log 看得出來；請求本身的錯誤另有 5xx 警報
+  DegradedMetric:
+    Type: AWS::Logs::MetricFilter
+    Properties:
+      LogGroupName: !Ref ApiLogGroup
+      FilterPattern: '{ $.level = "ERROR" && $.message != "request" }'
+      MetricTransformations:
+        - MetricNamespace: !Sub buyledger-backend-${Environment}
+          MetricName: Degraded
+          MetricValue: "1"
+          DefaultValue: 0
+          Unit: Count
+
   RefreshFailedAlarm:
     Type: AWS::CloudWatch::Alarm
     Properties:
@@ -491,6 +505,21 @@ Resources:
       EvaluationPeriods: 1
       ComparisonOperator: GreaterThanOrEqualToThreshold
       Threshold: 20
+      TreatMissingData: notBreaching
+      AlarmActions: [!Ref AlarmTopic]
+
+  DegradedAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: !Sub buyledger-backend-${Environment}-degraded
+      AlarmDescription: !Sub "BuyLedger ${Environment}：1 小時內有 3 次以上讀不到新的 Key 或公鑰，後端正在沿用舊的"
+      Namespace: !Sub buyledger-backend-${Environment}
+      MetricName: Degraded
+      Statistic: Sum
+      Period: 3600
+      EvaluationPeriods: 1
+      ComparisonOperator: GreaterThanOrEqualToThreshold
+      Threshold: 3
       TreatMissingData: notBreaching
       AlarmActions: [!Ref AlarmTopic]
 
