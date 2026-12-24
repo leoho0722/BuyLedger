@@ -22,7 +22,7 @@ struct SharedLedgerBridgeTests {
     /// - Throws: 呼叫共用物件或存取檔案失敗時丟出錯誤
     @Test
     func orderLedger_寫入一筆訂單_讀回相同的內容與照片() async throws {
-        try await withLedger { environment in
+        try await SharedLedgerTestSupport.withLedger { environment in
             // Given
             let ledger = KotlinReference(environment.object.orderLedger())
             let photoPath = try stagePhoto(Data([1, 2, 3]), in: ledger.object.photoStagingDirectory)
@@ -72,7 +72,7 @@ struct SharedLedgerBridgeTests {
     /// - Throws: 呼叫共用物件失敗時丟出錯誤
     @Test
     func orderLedger_合併後刪除_只留下已合併的來源() async throws {
-        try await withLedger { environment in
+        try await SharedLedgerTestSupport.withLedger { environment in
             // Given
             let ledger = KotlinReference(environment.object.orderLedger())
             _ = try await ledger.object.saveOrder(
@@ -108,7 +108,7 @@ struct SharedLedgerBridgeTests {
     /// - Throws: 呼叫共用物件失敗時丟出錯誤
     @Test
     func campaignLedger_改名後刪除_回傳提醒的行事曆識別碼() async throws {
-        try await withLedger { environment in
+        try await SharedLedgerTestSupport.withLedger { environment in
             // Given
             let ledger = KotlinReference(environment.object.campaignLedger())
             let link = SharedData.RawReminderLink(
@@ -151,7 +151,7 @@ struct SharedLedgerBridgeTests {
     /// - Throws: 呼叫共用物件失敗時丟出錯誤
     @Test
     func lookupLedger_各種寫入_回傳目錄或拒絕的原因() async throws {
-        try await withLedger { environment in
+        try await SharedLedgerTestSupport.withLedger { environment in
             // Given
             let ledger = KotlinReference(environment.object.lookupLedger())
             let feeItem = SharedData.RawFeeItem(
@@ -237,7 +237,7 @@ struct SharedLedgerBridgeTests {
     /// - Throws: 呼叫共用物件或存取檔案失敗時丟出錯誤
     @Test
     func ledgerInspector_照片檔不見_指出訂單並可以補回() async throws {
-        try await withLedger { environment in
+        try await SharedLedgerTestSupport.withLedger { environment in
             // Given
             let ledger = KotlinReference(environment.object.orderLedger())
             let inspector = KotlinReference(environment.object.ledgerInspector())
@@ -297,7 +297,7 @@ struct SharedLedgerBridgeTests {
     /// - Throws: 呼叫共用物件失敗時丟出錯誤
     @Test
     func journals_記錄影子期與落地_遷移狀態讀得到() async throws {
-        try await withLedger { environment in
+        try await SharedLedgerTestSupport.withLedger { environment in
             // Given
             let shadow = KotlinReference(environment.object.shadowJournal())
             let landing = KotlinReference(environment.object.landingJournal())
@@ -357,7 +357,7 @@ struct SharedLedgerBridgeTests {
     /// - Throws: 呼叫共用物件失敗時丟出錯誤
     @Test
     func formulaReconciliation_一筆訂單_回傳每一項結果() async throws {
-        try await withLedger { environment in
+        try await SharedLedgerTestSupport.withLedger { environment in
             // Given
             let reconciliation = environment.object.formulaReconciliation()
             // 2026-01-15 12:00 (台北)
@@ -420,27 +420,6 @@ struct SharedLedgerBridgeTests {
 // MARK: - Private Method
 
 private extension SharedLedgerBridgeTests {
-
-    /// 建立空的共用資料庫後執行測試，結束時關閉並刪除
-    ///
-    /// - Parameter body: 使用共用物件的測試
-    /// - Throws: 建立資料庫、`body` 或刪除目錄失敗時丟出錯誤
-    func withLedger(
-        _ body: (KotlinReference<SharedEnvironment>) async throws -> Void
-    ) async throws {
-        let directory = try TemporaryLedgerDirectory()
-        let environment = KotlinReference(
-            makeSharedEnvironment(
-                configuration: directory.configuration(clockEpochMillis: 1_700_000_000_000)
-            )
-        )
-        // 開始匯入會建立空的資料庫，放棄後資料庫仍然開啟
-        let beginOutcome = try await environment.object.makeLegacyImportSession().begin()
-        #expect(beginOutcome == nil)
-        try await body(environment)
-        try await environment.object.close()
-        try directory.remove()
-    }
 
     /// 把照片放進暫存目錄
     ///

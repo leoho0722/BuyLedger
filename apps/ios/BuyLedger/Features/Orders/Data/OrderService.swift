@@ -115,10 +115,62 @@ extension OrderService {
 
 extension OrderService: DependencyKey {
 
-    /// 正式 App 使用注入的資料庫執行訂單操作；必須是 computed property，測試才能用 `withDependencies` 換掉 Database
+    /// 正式 App 讀寫注入的資料庫，寫入另外在共用資料庫重做一次；
+    /// 必須是 computed property，測試才能用 `withDependencies` 換掉 Database
     static var liveValue: Self {
         @Dependency(\.buyLedgerDatabase) var database
-        return Self(
+        @Dependency(\.ledgerMirroring) var mirroring
+        @Dependency(\.uuid) var uuid
+        guard let mirroring else {
+            reportIssue("沒有注入 ledgerMirroring，訂單的寫入不會在共用資料庫重做")
+            return .swiftData(database: database)
+        }
+        return OrderMirror(
+            database: database,
+            mirroring: mirroring,
+            makeUUID: { [uuid] in uuid() }
+        ).service
+    }
+
+    #if DEBUG
+
+    /// Preview 使用各 Service 共用、只存在記憶體的資料庫執行訂單操作
+    static var previewValue: Self {
+        assert(
+            RuntimeEnvironment.allowsPreviewStub,
+            "OrderService.previewValue 只能在 Preview、UI Test 或單元測試中使用"
+        )
+        @Dependency(\.buyLedgerDatabase) var database
+        return .swiftData(database: database)
+    }
+
+    #endif
+
+    /// 測試預設值；每個 closure 都必須由測試明確覆寫
+    static var testValue: Self {
+        Self(
+            fetchOrders: unimplemented("OrderService.fetchOrders", placeholder: []),
+            createOrder: unimplemented("OrderService.createOrder"),
+            saveOrder: unimplemented("OrderService.saveOrder"),
+            saveOrders: unimplemented("OrderService.saveOrders"),
+            fetchOrderPhotos: unimplemented("OrderService.fetchOrderPhotos", placeholder: []),
+            saveOrderPersistingPhotos: unimplemented("OrderService.saveOrderPersistingPhotos"),
+            removeOrder: unimplemented("OrderService.removeOrder"),
+            mergeOrders: unimplemented("OrderService.mergeOrders")
+        )
+    }
+}
+
+// MARK: - Internal Method
+
+extension OrderService {
+
+    /// 只讀寫 SwiftData 的訂單操作
+    ///
+    /// - Parameter database: 要讀寫的資料庫
+    /// - Returns: 不會在共用資料庫重做寫入的訂單 Service
+    static func swiftData(database: any BuyLedgerDatabaseProtocol) -> Self {
+        Self(
             fetchOrders: { () throws(PersistenceError) in
                 try await database.read { context throws(PersistenceError) in
                     try Self.fetchOrders(in: context)
@@ -178,33 +230,6 @@ extension OrderService: DependencyKey {
                     try Self.mergeOrders(newOrder, consumedIDs: consumedIDs, in: context)
                 }
             }
-        )
-    }
-
-    #if DEBUG
-
-    /// Preview 使用各 Service 共用、只存在記憶體的資料庫執行訂單操作
-    static var previewValue: Self {
-        assert(
-            RuntimeEnvironment.allowsPreviewStub,
-            "OrderService.previewValue 只能在 Preview、UI Test 或單元測試中使用"
-        )
-        return liveValue
-    }
-
-    #endif
-
-    /// 測試預設值；每個 closure 都必須由測試明確覆寫
-    static var testValue: Self {
-        Self(
-            fetchOrders: unimplemented("OrderService.fetchOrders", placeholder: []),
-            createOrder: unimplemented("OrderService.createOrder"),
-            saveOrder: unimplemented("OrderService.saveOrder"),
-            saveOrders: unimplemented("OrderService.saveOrders"),
-            fetchOrderPhotos: unimplemented("OrderService.fetchOrderPhotos", placeholder: []),
-            saveOrderPersistingPhotos: unimplemented("OrderService.saveOrderPersistingPhotos"),
-            removeOrder: unimplemented("OrderService.removeOrder"),
-            mergeOrders: unimplemented("OrderService.mergeOrders")
         )
     }
 }

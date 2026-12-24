@@ -123,11 +123,7 @@ private extension DependencyValues {
         _ configuration: BLUITestConfiguration,
         database: BuyLedgerDatabase
     ) -> OrderService {
-        var orderService = withDependencies {
-            $0.buyLedgerDatabase = database
-        } operation: {
-            OrderService.liveValue
-        }
+        var orderService = OrderService.swiftData(database: database)
         let baseFetch = orderService.fetchOrders
 
         switch configuration.loadFailure {

@@ -42,17 +42,9 @@ extension MirroredPair {
                 try await operation(primary)
             },
             secondary: { [secondary, mirroring] value in
-                let outcome: MirroredWriteOutcome
-                do throws(Failure) {
-                    let secondaryValue = try await operation(secondary)
-                    outcome = Self.compare(describe(value), with: describe(secondaryValue))
-                } catch {
-                    outcome = error.isOutcomeUnknown
-                        ? .unknown
-                        : Self.compare(
-                            describe(value),
-                            with: ReturnedContent(resultCode: error.resultCode)
-                        )
+                let outcome = await Self.compare(describe(value), describing: describe) {
+                    () async throws(Failure) -> Value in
+                    try await operation(secondary)
                 }
                 await mirroring.recordWrite(operationName, outcome)
                 return outcome
@@ -72,22 +64,57 @@ extension MirroredPair {
     ) async throws(Failure) {
         try await write(operationName, describing: { _ in ReturnedContent() }, operation)
     }
+
+    /// 建立一個以兩邊各讀一次並比較的探針
+    ///
+    /// - Parameters:
+    ///   - operationName: 寫進問題紀錄的操作名稱
+    ///   - describe: 把讀出的內容攤平成可以比較的欄位
+    ///   - operation: 以收到的 Service 讀取
+    /// - Returns: 讀取探針
+    func readProbe<Value: Sendable>(
+        _ operationName: String,
+        describing describe: @escaping @Sendable (Value) -> ReturnedContent,
+        _ operation: @escaping @Sendable (Service) async throws(PersistenceError) -> Value
+    ) -> LedgerReadProbe {
+        LedgerReadProbe(operationName: operationName) {
+            [primary, secondary] () async throws(PersistenceError) in
+            let content = describe(try await operation(primary))
+            return {
+                await Self.compare(content, describing: describe) {
+                    () async throws(PersistenceError) -> Value in
+                    try await operation(secondary)
+                }
+            }
+        }
+    }
 }
 
 // MARK: - Private Method
 
 private extension MirroredPair {
 
-    /// 比較兩邊的結果
+    /// 在第二個資料庫執行一次操作，和主要來源的結果比較
     ///
     /// - Parameters:
     ///   - primaryContent: 主要來源的結果
-    ///   - secondaryContent: 第二個資料庫的結果
-    /// - Returns: 相同或不同
-    static func compare(
+    ///   - describe: 把回傳內容攤平成可以比較的欄位
+    ///   - operation: 在第二個資料庫執行的操作
+    /// - Returns: 相同、不同或不明；操作失敗算不同，比較的是失敗的代碼
+    static func compare<Value, Failure: MirroredOperationError>(
         _ primaryContent: ReturnedContent,
-        with secondaryContent: ReturnedContent
-    ) -> MirroredWriteOutcome {
-        primaryContent.difference(from: secondaryContent).map { .different($0) } ?? .same
+        describing describe: (Value) -> ReturnedContent,
+        _ operation: () async throws(Failure) -> Value
+    ) async -> MirroredWriteOutcome {
+        let secondaryContent: ReturnedContent
+        do throws(Failure) {
+            secondaryContent = describe(try await operation())
+        } catch {
+            guard !error.isOutcomeUnknown else {
+                return .unknown
+            }
+            secondaryContent = ReturnedContent(resultCode: error.resultCode)
+        }
+        return primaryContent.difference(from: secondaryContent).map { .different($0) } ?? .same
     }
 }

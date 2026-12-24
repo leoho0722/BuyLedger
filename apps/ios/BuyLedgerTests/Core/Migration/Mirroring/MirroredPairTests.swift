@@ -5,9 +5,6 @@
 //  Created by Leo Ho on 2026/12/24.
 //
 
-import BuyLedgerShared
-import Foundation
-import Synchronization
 import Testing
 
 @testable import BuyLedger
@@ -30,7 +27,7 @@ struct MirroredPairTests {
 
             // Then
             #expect(value == "A1!")
-            #expect(records.all == [Record(operationName: "save", outcome: .same)])
+            #expect(records.entries == [MirroredWriteLog.Entry(operationName: "save", outcome: .same)])
         }
     }
 
@@ -53,7 +50,7 @@ struct MirroredPairTests {
                 fieldNames: ["name"]
             )
             #expect(value == "A1!")
-            #expect(records.all == [Record(operationName: "save", outcome: .different(difference))])
+            #expect(records.entries == [MirroredWriteLog.Entry(operationName: "save", outcome: .different(difference))])
             #expect(pair.mirroring.coordinator.suspicion == .difference)
         }
     }
@@ -81,7 +78,7 @@ struct MirroredPairTests {
                 fieldNames: []
             )
             #expect(
-                records.all == [Record(operationName: "remove", outcome: .different(difference))]
+                records.entries == [MirroredWriteLog.Entry(operationName: "remove", outcome: .different(difference))]
             )
         }
     }
@@ -102,7 +99,7 @@ struct MirroredPairTests {
             await pair.mirroring.coordinator.waitUntilIdle()
 
             // Then
-            #expect(records.all == [Record(operationName: "remove", outcome: .unknown)])
+            #expect(records.entries == [MirroredWriteLog.Entry(operationName: "remove", outcome: .unknown)])
             #expect(pair.mirroring.coordinator.suspicion == .lostWrites)
         }
     }
@@ -134,7 +131,7 @@ struct MirroredPairTests {
             // Then
             #expect(error == primaryFailure)
             #expect(log.events == [])
-            #expect(records.all == [])
+            #expect(records.entries == [])
         }
     }
 }
@@ -162,33 +159,6 @@ private extension MirroredPairTests {
         /// 是否不能確定寫入有沒有完成
         let isOutcomeUnknown: Bool
     }
-
-    /// 一次重做的紀錄
-    struct Record: Equatable {
-
-        /// 操作的名稱
-        let operationName: String
-
-        /// 重做的結果
-        let outcome: MirroredWriteOutcome
-    }
-
-    /// 依順序收集重做的紀錄
-    final class RecordLog: Sendable {
-
-        /// 收集到的紀錄
-        private let records = Mutex<[Record]>([])
-
-        /// 目前收集到的紀錄
-        var all: [Record] { records.withLock { $0 } }
-
-        /// 加入一筆紀錄
-        ///
-        /// - Parameter record: 要加入的紀錄
-        func append(_ record: Record) {
-            records.withLock { $0.append(record) }
-        }
-    }
 }
 
 // MARK: - Private Method
@@ -213,32 +183,15 @@ private extension MirroredPairTests {
     func withPair(
         primary: @escaping Service.Save,
         secondary: @escaping Service.Save,
-        _ body: (MirroredPair<Service>, RecordLog) async throws -> Void
+        _ body: (MirroredPair<Service>, MirroredWriteLog) async throws -> Void
     ) async throws {
-        let directory = try TemporaryLedgerDirectory()
-        let records = RecordLog()
-        let pair = MirroredPair(
-            primary: Service(save: primary),
-            secondary: Service(save: secondary),
-            mirroring: LedgerMirroring(
-                coordinator: LedgerWriteCoordinator(
-                    stateStore: MigrationStateStoreTestSupport.makeStore(
-                        in: directory.locations.rootDirectory
-                    )
-                ),
-                environment: KotlinReference(
-                    makeSharedEnvironment(configuration: directory.configuration())
-                ),
-                recordWrite: { operationName, outcome in
-                    records.append(Record(operationName: operationName, outcome: outcome))
-                }
+        try await SharedLedgerTestSupport.withMirroring { mirroring, log in
+            let pair = MirroredPair(
+                primary: Service(save: primary),
+                secondary: Service(save: secondary),
+                mirroring: mirroring
             )
-        )
-        // 沒有序號檔時當成兩邊可能不同，要先結清才會開始重做
-        let snapshot = await pair.mirroring.coordinator.takeSnapshot {}
-        await pair.mirroring.coordinator.resume(settlingThrough: snapshot.baseline)
-        try await body(pair, records)
-        try await pair.mirroring.environment.object.close()
-        try directory.remove()
+            try await body(pair, log)
+        }
     }
 }

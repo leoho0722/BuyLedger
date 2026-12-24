@@ -78,6 +78,56 @@ struct ReturnedContentTests {
                 fieldNames: []
             )
         ),
+        Comparison(
+            testDescription: "多筆紀錄相同",
+            primary: ReturnedContent(records: [.init(category: "甲"), .init(category: "乙")]),
+            secondary: ReturnedContent(records: [.init(category: "甲"), .init(category: "乙")]),
+            expected: nil
+        ),
+        Comparison(
+            testDescription: "多筆紀錄只有順序不同",
+            primary: ReturnedContent(records: [.init(category: "甲"), .init(category: "乙")]),
+            secondary: ReturnedContent(records: [.init(category: "乙"), .init(category: "甲")]),
+            expected: ReturnedContentDifference(
+                primaryCode: "succeeded",
+                secondaryCode: "succeeded",
+                fieldNames: ["name"]
+            )
+        ),
+        Comparison(
+            testDescription: "少一筆紀錄",
+            primary: ReturnedContent(records: [.init(category: "甲"), .init(category: "乙")]),
+            secondary: ReturnedContent(records: [.init(category: "甲")]),
+            expected: ReturnedContentDifference(
+                primaryCode: "succeeded",
+                secondaryCode: "succeeded",
+                fieldNames: ["name"]
+            )
+        ),
+        Comparison(
+            testDescription: "一邊沒有任何紀錄",
+            primary: ReturnedContent(records: []),
+            secondary: ReturnedContent(records: [.init(category: "甲")]),
+            expected: ReturnedContentDifference(
+                primaryCode: "succeeded",
+                secondaryCode: "succeeded",
+                fieldNames: ["name"]
+            )
+        ),
+        Comparison(
+            testDescription: "同一筆訂單的付款方式不同",
+            primary: ReturnedContent(orders: [
+                OrderServiceTestSupport.makeOrder(id: "A1", paymentMethod: "轉帳"),
+            ]),
+            secondary: ReturnedContent(orders: [
+                OrderServiceTestSupport.makeOrder(id: "A1", paymentMethod: "現金"),
+            ]),
+            expected: ReturnedContentDifference(
+                primaryCode: "succeeded",
+                secondaryCode: "succeeded",
+                fieldNames: ["paymentMethod"]
+            )
+        ),
     ])
     func difference_各種兩邊的內容_指出不同的地方(comparison: Comparison) {
         // When

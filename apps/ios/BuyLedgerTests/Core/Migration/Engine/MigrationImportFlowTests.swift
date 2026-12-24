@@ -368,8 +368,8 @@ private extension MigrationImportFlowTests {
         let launch = await device.launch(device.makeAssembly())
         let session = launch.operations.ledger.makeImportSession()
         let snapshot = try LegacyLedgerSnapshot(context: ModelContext(device.container))
-        let converter = LegacyRecordConverter(makeItemID: { UUID(0) })
-        let orders = snapshot.orders.map { converter.convert($0) }
+        let converter = LegacyRecordConverter()
+        let orders = try snapshot.orders.map { try converter.convert($0) }
         #expect(try await session.object.begin() == nil)
         #expect(try await session.object.appendOrders(orders: orders) == nil)
         for (position, photo) in photos.enumerated() {

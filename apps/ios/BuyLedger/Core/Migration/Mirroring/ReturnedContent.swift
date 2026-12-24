@@ -32,6 +32,25 @@ struct ReturnedContent: Sendable {
         self.resultCode = resultCode
         self.fields = fields.map { ($0.key, $0.value.json) }
     }
+
+    /// 以多筆同一種紀錄建立一次成功的結果，每個欄位依序收集各筆的值，只有順序不同也算不同
+    ///
+    /// - Parameter records: 依交回順序的紀錄
+    init(records: [DatasetLine]) {
+        resultCode = "succeeded"
+        let names = records.first?.fields.map(\.key) ?? []
+        fields = names.indices.map { index in
+            let values = records.map { $0.fields[index].value }
+            return (names[index], DatasetValue.list(values).json)
+        }
+    }
+
+    /// 以多筆訂單建立一次成功的結果，不含照片
+    ///
+    /// - Parameter orders: 依交回順序的訂單
+    init(orders: [LedgerOrder]) {
+        self.init(records: orders.map { DatasetLine(LegacyOrder(OrderRecord(order: $0))) })
+    }
 }
 
 // MARK: - Internal Method

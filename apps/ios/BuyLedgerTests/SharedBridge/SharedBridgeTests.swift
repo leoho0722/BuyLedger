@@ -70,6 +70,26 @@ struct SharedBridgeTests {
         try directory.remove()
     }
 
+    /// 驗證共用模組記錄的問題代碼不變；代碼保存在資料庫，改名後舊的紀錄就找不到說明
+    @Test
+    func sharedFindingCodes_全部的代碼_維持已保存的寫法() {
+        // When
+        let codes = sharedFindingCodes()
+
+        // Then
+        #expect(
+            codes == [
+                "checksumMismatch",
+                "checksumUnavailable",
+                "constraintViolation",
+                "invalidValue",
+                "writeFailed",
+                "photoFailed",
+                "migrationMetaLost",
+            ]
+        )
+    }
+
     /// 驗證關閉環境之後，暫存目錄可以刪除
     ///
     /// - Throws: 關閉環境或刪除目錄失敗時丟出錯誤

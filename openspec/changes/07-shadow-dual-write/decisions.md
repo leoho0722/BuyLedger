@@ -212,3 +212,18 @@
 - 照片檢查沒有可疑的檔案時不再取得連線確認一次，檢查途中資料庫被關閉也會回報成功；沒有可疑的檔案時，結論不受影響。
 - `sharedFindingCodes()` 以字串清單交給 Swift，`MigrationIssueKind` 以它確認每個代碼都有說明，列舉本身不對 Swift 公開。
 - `checkSwiftInterface` 擋下公開 `:domain` 型別時指出的是模組 `BuyLedgerSharedDomain`，不是個別宣告；沿用 `05` 的規則，不另外改。
+
+### I3 訂單的組合 (3.1)
+
+決策來源：主對話。
+
+- 測試依 Service 分檔 (`OrderMirrorTests`、`SharedOrderAdapterTests`)，不寫成一個 `MirroredServiceTests`：三個 Service 的替身與操作都不同，放在同一個檔案只共用準備步驟，這部分已抽到 `Support/`。`tasks.md` 3.1 至 3.3 寫的 `MirroredServiceTests` 都指各自的 `<Feature>MirrorTests`。
+- `OrderMirror` 由資料庫與 `LedgerMirroring` 建立，讀取探針也由它提供。每日比對在 `App/` 取得探針時用同一個建立方式，不必經過 `OrderService`。替代做法是在 `OrderService` 加一個只給比對用的成員，會讓每個使用 Service 的 Feature 都看到它。
+- 共用資料庫的錯誤只有兩種：確定失敗 (帶診斷代碼) 與等待途中被取消。取消時不能確定有沒有寫入，記為不明，不記為不同。寫入一旦開始就會做完，所以只有還在等前一個操作時才會遇到取消。
+- 轉給共用資料庫的商品識別碼沿用 `LedgerOrderItem` 的識別碼，匯入不再另外產生。它在 SwiftData 每次讀出都不同，比對時不列入。
+- 數量超出 32 位元整數時一律失敗，不再夾到上限：夾過的數量是另一個值，每日比對會一直記為不同，也看不出原因。匯入的掃描本來就會先擋下這種訂單，行為不變。
+- 讀出的紀錄轉回 App 型別只有一份 `SharedRecordDecoder`，之後的對齊 (4.2) 共用。讀不懂的值只記欄位名稱，不記內容。
+- 照片先寫成暫存檔再交給共用模組，結束時一律刪除沒被移走的檔案；暫存目錄由共用模組建立，不在時當成失敗，不自行建立。
+- `sharedFindingCodes()` 在 `SharedBridge/` 補上測試，並固定七個代碼的寫法：代碼保存在資料庫，改名後舊的紀錄會找不到說明。
+
+驗證：新增與受影響的類別 0 失敗；另外一次注入六個錯誤 (刪除收到不同的編號、取代照片改成一般存檔、不刪暫存檔、數量夾到上限、比較前先排序、兩種運費對調)，對應的測試都失敗，還原後通過。
