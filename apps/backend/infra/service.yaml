@@ -1,0 +1,509 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: BuyLedger backend service of one environment, deployed by the backend-deploy workflow
+
+# 測試與正式環境用同一份模板，差異只在參數與 Mappings
+# 標籤由部署流程以 stack 的標籤加上 (Project、Environment)，CloudFormation 會套用到所有支援標籤的資源
+
+Parameters:
+  Environment:
+    Type: String
+    AllowedValues: [test, production]
+  Commit:
+    Type: String
+    Description: Commit of this deployment, also an output so that a failed update restores it
+    AllowedPattern: ^[0-9a-f]{40}$
+  ArtifactBucket:
+    Type: String
+  ApiPackageKey:
+    Type: String
+  RefreshRatesPackageKey:
+    Type: String
+  FirebaseProjectId:
+    Type: String
+    MinLength: 1
+  FirebaseAppIds:
+    Type: String
+    Description: Comma-separated Firebase App IDs that the API accepts
+    AllowedPattern: ^[^,\s]+(,[^,\s]+)*$
+  ApiReservedConcurrency:
+    Type: String
+    Description: Reserved concurrent executions of the API function, empty for none
+    # 0 會停用函式，所以不接受
+    AllowedPattern: ^([1-9][0-9]*)?$
+    Default: ""
+  MemorySize:
+    Type: Number
+    Default: 256
+    MinValue: 128
+    MaxValue: 1024
+  CredentialAlarmThreshold:
+    Type: Number
+    Description: Alarm when more credentials than this are issued within one hour
+    Default: 200
+
+Mappings:
+  Schedule:
+    test:
+      Expression: rate(12 hours)
+      PeriodSeconds: 43200
+    production:
+      Expression: rate(1 hour)
+      PeriodSeconds: 3600
+
+Conditions:
+  IsProduction: !Equals [!Ref Environment, production]
+  HasReservedConcurrency: !Not [!Equals [!Ref ApiReservedConcurrency, ""]]
+
+Resources:
+  # ---- 公開的 API ----
+
+  # App 內寫死了這個 API 的主機名稱：stack policy 拒絕取代與刪除它，stack 刪除時也保留
+  # 建立失敗時仍要刪除，否則會留下沒有人管理的 API
+  Api:
+    Type: AWS::ApiGatewayV2::Api
+    DeletionPolicy: RetainExceptOnCreate
+    UpdateReplacePolicy: Retain
+    Properties:
+      Name: !Sub buyledger-backend-${Environment}
+      ProtocolType: HTTP
+
+  # 每條路由各自限制請求速率，四條加起來每秒 10 個；沒有列出的路由套用最低的預設值
+  DefaultStage:
+    Type: AWS::ApiGatewayV2::Stage
+    DeletionPolicy: RetainExceptOnCreate
+    UpdateReplacePolicy: Retain
+    DependsOn:
+      - ExchangeRatesRoute
+      - CurrenciesRoute
+      - AIModelsRoute
+      - AICredentialsRoute
+    Properties:
+      ApiId: !Ref Api
+      StageName: $default
+      AutoDeploy: true
+      DefaultRouteSettings:
+        ThrottlingRateLimit: 1
+        ThrottlingBurstLimit: 5
+      RouteSettings:
+        GET /v1/exchange-rates/{base}:
+          ThrottlingRateLimit: 5
+          ThrottlingBurstLimit: 20
+        GET /v1/currencies:
+          ThrottlingRateLimit: 2
+          ThrottlingBurstLimit: 10
+        GET /v1/ai-models:
+          ThrottlingRateLimit: 2
+          ThrottlingBurstLimit: 10
+        POST /v1/ai-credentials:
+          ThrottlingRateLimit: 1
+          ThrottlingBurstLimit: 5
+
+  ApiIntegration:
+    Type: AWS::ApiGatewayV2::Integration
+    Properties:
+      ApiId: !Ref Api
+      IntegrationType: AWS_PROXY
+      IntegrationUri: !GetAtt ApiFunction.Arn
+      PayloadFormatVersion: "2.0"
+
+  # App Check 由函式驗證，API Gateway 內建的 JWT 驗證器不支援它的 token
+  ExchangeRatesRoute:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref Api
+      RouteKey: GET /v1/exchange-rates/{base}
+      AuthorizationType: NONE
+      Target: !Sub integrations/${ApiIntegration}
+
+  CurrenciesRoute:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref Api
+      RouteKey: GET /v1/currencies
+      AuthorizationType: NONE
+      Target: !Sub integrations/${ApiIntegration}
+
+  AIModelsRoute:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref Api
+      RouteKey: GET /v1/ai-models
+      AuthorizationType: NONE
+      Target: !Sub integrations/${ApiIntegration}
+
+  AICredentialsRoute:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref Api
+      RouteKey: POST /v1/ai-credentials
+      AuthorizationType: NONE
+      Target: !Sub integrations/${ApiIntegration}
+
+  ApiInvokePermission:
+    Type: AWS::Lambda::Permission
+    Properties:
+      Action: lambda:InvokeFunction
+      FunctionName: !Ref ApiFunction
+      Principal: apigateway.amazonaws.com
+      SourceArn: !Sub arn:${AWS::Partition}:execute-api:${AWS::Region}:${AWS::AccountId}:${Api}/$default/*
+
+  # ---- 回應 App 請求的函式 ----
+
+  ApiFunction:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: !Sub buyledger-backend-${Environment}-api
+      Description: Answers requests of the BuyLedger app
+      Runtime: provided.al2023
+      Handler: bootstrap
+      Architectures: [arm64]
+      MemorySize: !Ref MemorySize
+      Timeout: 10
+      ReservedConcurrentExecutions: !If [HasReservedConcurrency, !Ref ApiReservedConcurrency, !Ref AWS::NoValue]
+      Role: !GetAtt ApiRole.Arn
+      Code:
+        S3Bucket: !Ref ArtifactBucket
+        S3Key: !Ref ApiPackageKey
+      Environment:
+        Variables:
+          RATES_TABLE: !Ref RatesTable
+          ANTHROPIC_SECRET_ID: !Ref AnthropicSecret
+          FIREBASE_PROJECT_ID: !Ref FirebaseProjectId
+          FIREBASE_APP_IDS: !Ref FirebaseAppIds
+      LoggingConfig:
+        LogGroup: !Ref ApiLogGroup
+        LogFormat: JSON
+        ApplicationLogLevel: INFO
+        SystemLogLevel: INFO
+
+  ApiLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub /aws/lambda/buyledger-backend-${Environment}-api
+      RetentionInDays: 30
+
+  # 只能讀 AI 供應商的 Key 與已存的匯率
+  ApiRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: !Sub buyledger-backend-${Environment}-api
+      PermissionsBoundary: !Sub arn:${AWS::Partition}:iam::${AWS::AccountId}:policy/buyledger-backend-boundary-${Environment}
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: lambda.amazonaws.com
+            Action: sts:AssumeRole
+      Policies:
+        - PolicyName: api
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action: secretsmanager:GetSecretValue
+                Resource: !Ref AnthropicSecret
+              - Effect: Allow
+                Action: dynamodb:GetItem
+                Resource: !GetAtt RatesTable.Arn
+              - Effect: Allow
+                Action:
+                  - logs:CreateLogStream
+                  - logs:PutLogEvents
+                Resource: !GetAtt ApiLogGroup.Arn
+
+  # ---- 定時更新匯率的函式 ----
+
+  RefreshRatesFunction:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: !Sub buyledger-backend-${Environment}-refresh-rates
+      Description: Refreshes the exchange rates and the currency list
+      Runtime: provided.al2023
+      Handler: bootstrap
+      Architectures: [arm64]
+      MemorySize: !Ref MemorySize
+      # 最壞的情況是讀 Key 5 秒、兩次查詢供應商各 10 秒，以及四次資料表讀寫
+      Timeout: 60
+      Role: !GetAtt RefreshRatesRole.Arn
+      Code:
+        S3Bucket: !Ref ArtifactBucket
+        S3Key: !Ref RefreshRatesPackageKey
+      Environment:
+        Variables:
+          RATES_TABLE: !Ref RatesTable
+          EXCHANGE_RATE_SECRET_ID: !Ref ExchangeRateSecret
+      LoggingConfig:
+        LogGroup: !Ref RefreshRatesLogGroup
+        LogFormat: JSON
+        ApplicationLogLevel: INFO
+        SystemLogLevel: INFO
+
+  RefreshRatesLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub /aws/lambda/buyledger-backend-${Environment}-refresh-rates
+      RetentionInDays: 30
+
+  RefreshRatesRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: !Sub buyledger-backend-${Environment}-refresh-rates
+      PermissionsBoundary: !Sub arn:${AWS::Partition}:iam::${AWS::AccountId}:policy/buyledger-backend-boundary-${Environment}
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: lambda.amazonaws.com
+            Action: sts:AssumeRole
+      Policies:
+        - PolicyName: refresh-rates
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action: secretsmanager:GetSecretValue
+                Resource: !Ref ExchangeRateSecret
+              - Effect: Allow
+                Action:
+                  - dynamodb:GetItem
+                  - dynamodb:PutItem
+                Resource: !GetAtt RatesTable.Arn
+              - Effect: Allow
+                Action:
+                  - logs:CreateLogStream
+                  - logs:PutLogEvents
+                Resource: !GetAtt RefreshRatesLogGroup.Arn
+
+  # 失敗時不重試，下一次排程就是重試；每次重試都會用掉供應商的額度
+  RefreshRatesInvokeConfig:
+    Type: AWS::Lambda::EventInvokeConfig
+    Properties:
+      FunctionName: !Ref RefreshRatesFunction
+      Qualifier: $LATEST
+      MaximumRetryAttempts: 0
+
+  ScheduleGroup:
+    Type: AWS::Scheduler::ScheduleGroup
+    Properties:
+      Name: !Sub buyledger-backend-${Environment}
+
+  RefreshRatesSchedule:
+    Type: AWS::Scheduler::Schedule
+    Properties:
+      Name: !Sub buyledger-backend-${Environment}-refresh-rates
+      GroupName: !Ref ScheduleGroup
+      ScheduleExpression: !FindInMap [Schedule, !Ref Environment, Expression]
+      FlexibleTimeWindow:
+        Mode: "OFF"
+      Target:
+        Arn: !GetAtt RefreshRatesFunction.Arn
+        RoleArn: !GetAtt ScheduleRole.Arn
+        Input: "{}"
+        RetryPolicy:
+          MaximumRetryAttempts: 0
+
+  ScheduleRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: !Sub buyledger-backend-${Environment}-schedule
+      PermissionsBoundary: !Sub arn:${AWS::Partition}:iam::${AWS::AccountId}:policy/buyledger-backend-boundary-${Environment}
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: scheduler.amazonaws.com
+            Action: sts:AssumeRole
+            Condition:
+              StringEquals:
+                aws:SourceAccount: !Ref AWS::AccountId
+      Policies:
+        - PolicyName: invoke
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action: lambda:InvokeFunction
+                Resource: !GetAtt RefreshRatesFunction.Arn
+
+  # ---- 資料與 Key ----
+
+  # 只存匯率與幣別清單，遺失時下一次更新就會重新取得，所以不備份
+  RatesTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: !Sub buyledger-backend-${Environment}-rates
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: id
+          AttributeType: S
+      KeySchema:
+        - AttributeName: id
+          KeyType: HASH
+
+  # 模板只建立空的 secret，內容由部署流程寫入；放在模板參數會留在 CloudFormation 的紀錄
+  AnthropicSecret:
+    Type: AWS::SecretsManager::Secret
+    Properties:
+      Name: !Sub buyledger/backend/${Environment}/anthropic
+      Description: Anthropic API key that the backend issues to the app
+
+  ExchangeRateSecret:
+    Type: AWS::SecretsManager::Secret
+    Properties:
+      Name: !Sub buyledger/backend/${Environment}/exchange-rate
+      Description: ExchangeRate-API key used by the scheduled refresh
+
+  # ---- 警報 ----
+
+  # 收件地址由開發者在 AWS 主控台訂閱，不寫進公開的 repo
+  AlarmTopic:
+    Type: AWS::SNS::Topic
+    Properties:
+      TopicName: !Sub buyledger-backend-${Environment}-alarms
+      DisplayName: !Sub BuyLedger ${Environment}
+
+  CredentialsIssuedMetric:
+    Type: AWS::Logs::MetricFilter
+    Properties:
+      LogGroupName: !Ref ApiLogGroup
+      FilterPattern: '{ $.message = "request" && $.route = "POST /v1/ai-credentials" && $.status = 200 }'
+      MetricTransformations:
+        - MetricNamespace: !Sub buyledger-backend-${Environment}
+          MetricName: CredentialsIssued
+          MetricValue: "1"
+          DefaultValue: 0
+          Unit: Count
+
+  AppCheckRejectedMetric:
+    Type: AWS::Logs::MetricFilter
+    Properties:
+      LogGroupName: !Ref ApiLogGroup
+      FilterPattern: '{ $.message = "request" && $.errorCode = "app_check_invalid" }'
+      MetricTransformations:
+        - MetricNamespace: !Sub buyledger-backend-${Environment}
+          MetricName: AppCheckRejected
+          MetricValue: "1"
+          DefaultValue: 0
+          Unit: Count
+
+  RefreshFailedAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: !Sub buyledger-backend-${Environment}-refresh-failed
+      AlarmDescription: !Sub "BuyLedger ${Environment}：匯率更新連續 3 次失敗，App 仍讀得到上次的匯率"
+      Namespace: AWS/Lambda
+      MetricName: Errors
+      Dimensions:
+        - Name: FunctionName
+          Value: !Ref RefreshRatesFunction
+      Statistic: Sum
+      Period: !FindInMap [Schedule, !Ref Environment, PeriodSeconds]
+      EvaluationPeriods: 3
+      ComparisonOperator: GreaterThanOrEqualToThreshold
+      Threshold: 1
+      TreatMissingData: notBreaching
+      AlarmActions: [!Ref AlarmTopic]
+
+  # 測試環境每 12 小時才執行一次，不適用
+  RefreshStoppedAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Condition: IsProduction
+    Properties:
+      AlarmName: !Sub buyledger-backend-${Environment}-refresh-stopped
+      AlarmDescription: !Sub "BuyLedger ${Environment}：匯率更新已經 3 小時沒有執行"
+      Namespace: AWS/Lambda
+      MetricName: Invocations
+      Dimensions:
+        - Name: FunctionName
+          Value: !Ref RefreshRatesFunction
+      Statistic: Sum
+      Period: 3600
+      EvaluationPeriods: 3
+      ComparisonOperator: LessThanThreshold
+      Threshold: 1
+      TreatMissingData: breaching
+      AlarmActions: [!Ref AlarmTopic]
+
+  ServerErrorAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: !Sub buyledger-backend-${Environment}-server-errors
+      AlarmDescription: !Sub "BuyLedger ${Environment}：5 分鐘內有 5 次以上的 5xx"
+      Namespace: AWS/ApiGateway
+      MetricName: 5xx
+      Dimensions:
+        - Name: ApiId
+          Value: !Ref Api
+      Statistic: Sum
+      Period: 300
+      EvaluationPeriods: 1
+      ComparisonOperator: GreaterThanOrEqualToThreshold
+      Threshold: 5
+      TreatMissingData: notBreaching
+      AlarmActions: [!Ref AlarmTopic]
+
+  CredentialsIssuedAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: !Sub buyledger-backend-${Environment}-credentials-issued
+      AlarmDescription: !Sub "BuyLedger ${Environment}：1 小時內發放的 AI 摘要 Key 超過 ${CredentialAlarmThreshold} 次"
+      Namespace: !Sub buyledger-backend-${Environment}
+      MetricName: CredentialsIssued
+      Statistic: Sum
+      Period: 3600
+      EvaluationPeriods: 1
+      ComparisonOperator: GreaterThanThreshold
+      Threshold: !Ref CredentialAlarmThreshold
+      TreatMissingData: notBreaching
+      AlarmActions: [!Ref AlarmTopic]
+
+  RequestVolumeAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: !Sub buyledger-backend-${Environment}-request-volume
+      AlarmDescription: !Sub "BuyLedger ${Environment}：1 小時內的請求超過 20,000 次"
+      Namespace: AWS/ApiGateway
+      MetricName: Count
+      Dimensions:
+        - Name: ApiId
+          Value: !Ref Api
+      Statistic: Sum
+      Period: 3600
+      EvaluationPeriods: 1
+      ComparisonOperator: GreaterThanThreshold
+      Threshold: 20000
+      TreatMissingData: notBreaching
+      AlarmActions: [!Ref AlarmTopic]
+
+  # App ID 設錯或 App Attest 失效時，App 的請求全部得到 401，沒有任何 5xx
+  AppCheckRejectedAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: !Sub buyledger-backend-${Environment}-app-check-rejected
+      AlarmDescription: !Sub "BuyLedger ${Environment}：1 小時內有 20 次以上的請求沒有通過 App 驗證"
+      Namespace: !Sub buyledger-backend-${Environment}
+      MetricName: AppCheckRejected
+      Statistic: Sum
+      Period: 3600
+      EvaluationPeriods: 1
+      ComparisonOperator: GreaterThanOrEqualToThreshold
+      Threshold: 20
+      TreatMissingData: notBreaching
+      AlarmActions: [!Ref AlarmTopic]
+
+Outputs:
+  Commit:
+    Description: Commit that this environment runs
+    Value: !Ref Commit
+  ApiEndpoint:
+    Description: Base URL of the API, never printed by the deployment workflow
+    Value: !GetAtt Api.ApiEndpoint
+  RefreshRatesFunctionName:
+    Value: !Ref RefreshRatesFunction
+  AnthropicSecretId:
+    Value: !Ref AnthropicSecret
+  ExchangeRateSecretId:
+    Value: !Ref ExchangeRateSecret
