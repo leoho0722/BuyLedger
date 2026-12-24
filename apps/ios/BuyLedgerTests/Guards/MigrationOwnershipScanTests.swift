@@ -21,6 +21,10 @@ struct MigrationOwnershipScanTests {
         Owner(expression: "appSharedEnvironment", path: "App/AppLaunchConfigurator.swift"),
         Owner(expression: "MigrationEngine", path: "App/Migration/MigrationAssembly.swift"),
         Owner(expression: "MigrationStateStore", path: "App/Migration/MigrationAssembly.swift"),
+        Owner(
+            expression: "LedgerWriteCoordinator",
+            path: "App/Migration/MigrationAssembly.swift"
+        ),
         Owner(expression: "makeService", path: "App/AppLaunchConfigurator.swift"),
         Owner(expression: "makeOperations", path: "App/Migration/MigrationAssembly.swift"),
     ]

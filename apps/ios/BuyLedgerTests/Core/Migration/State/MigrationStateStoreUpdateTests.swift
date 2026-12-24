@@ -6,6 +6,7 @@
 //
 
 import Foundation
+import Synchronization
 import Testing
 
 @testable import BuyLedger
@@ -102,6 +103,82 @@ struct MigrationStateStoreUpdateTests {
         let reloaded = MigrationStateStoreTestSupport.makeStore(in: directory)
         #expect(store.access == .established(expected))
         #expect(reloaded.access == .established(expected))
+    }
+
+    /// 驗證寫回完成時在同一次寫檔改回 SwiftData 為主並記下時間，中斷時才不會只改到一部分
+    ///
+    /// - Throws: 暫存目錄建立或寫檔失敗時丟出錯誤
+    @Test
+    func recordLanding_共用資料庫為主_一次寫檔改回SwiftData() throws {
+        // Given
+        let directory = try MigrationStateStoreTestSupport.makeDirectory()
+        defer { MigrationStateStoreTestSupport.removeDirectory(directory) }
+        try Data(MigrationStateStoreTestSupport.sharedStateJSON.utf8).write(
+            to: MigrationStateStoreTestSupport.stateFileURL(in: directory)
+        )
+        let writeCount = Mutex(0)
+        let store = MigrationStateStore(directory: directory, writerBuild: "200") { data, url in
+            writeCount.withLock { $0 += 1 }
+            try data.write(to: url, options: .atomic)
+        }
+
+        // When
+        try store.recordLanding(at: EpochMilliseconds(5_000))
+
+        // Then
+        let expected = MigrationState(
+            primaryStore: .swiftData,
+            writerBuild: "200",
+            hasUnlandedSharedData: false,
+            switchedAt: EpochMilliseconds(1_000),
+            landedAt: EpochMilliseconds(5_000)
+        )
+        let reloaded = MigrationStateStoreTestSupport.makeStore(in: directory)
+        #expect(reloaded.access == .established(expected))
+        #expect(writeCount.withLock { $0 } == 1)
+    }
+
+    /// 驗證還原狀態檔時也確實存到儲存裝置：第一次同步失敗後，檔案與資料夾會再各同步一次
+    ///
+    /// - Throws: 暫存目錄建立、寫檔或讀檔失敗時丟出錯誤
+    @Test
+    func recordSwitch_只有第一次同步失敗_還原的內容再同步一次() throws {
+        // Given
+        let directory = try MigrationStateStoreTestSupport.makeDirectory()
+        defer { MigrationStateStoreTestSupport.removeDirectory(directory) }
+        let fileURL = MigrationStateStoreTestSupport.stateFileURL(in: directory)
+        let original = Data(MigrationStateStoreTestSupport.swiftDataStateJSON.utf8)
+        try original.write(to: fileURL)
+        let synchronizedNames = Mutex<[String]>([])
+        let store = MigrationStateStore(
+            directory: directory,
+            writerBuild: "200",
+            synchronize: { url in
+                let isFirst = synchronizedNames.withLock { names in
+                    names.append(url.lastPathComponent)
+                    return names.count == 1
+                }
+                if isFirst {
+                    throw MigrationStateStoreTestSupport.WriteFailure()
+                }
+            }
+        )
+
+        // When
+        #expect(throws: MigrationStateError.self) {
+            try store.recordSwitch(at: EpochMilliseconds(3_000))
+        }
+
+        // Then
+        #expect(try Data(contentsOf: fileURL) == original)
+        #expect(
+            synchronizedNames.withLock { $0 }
+                == [
+                    fileURL.lastPathComponent,
+                    fileURL.lastPathComponent,
+                    directory.lastPathComponent,
+                ]
+        )
     }
 
     // spectra-scenario: legacy-store-import / A field written by a newer build
@@ -472,8 +549,14 @@ extension MigrationStateStoreUpdateTests {
         /// 記下打算寫入的序號
         case recordWriteIntent
 
-        /// 記下已套用的序號
-        case recordSecondaryApplied
+        /// 記下第二個資料庫的處理結果
+        case recordSecondaryResult
+
+        /// 計入一次沒有做完準備的啟動
+        case recordUnfinishedLaunch
+
+        /// 記錄資料已經寫回 SwiftData
+        case recordLanding
 
         /// 對儲存執行這個操作
         ///
@@ -505,8 +588,14 @@ extension MigrationStateStoreUpdateTests {
             case .recordWriteIntent:
                 try store.recordWriteIntent(1)
 
-            case .recordSecondaryApplied:
-                try store.recordSecondaryApplied(1)
+            case .recordSecondaryResult:
+                try store.recordSecondaryResult(applied: 1, unresolvedMismatch: nil)
+
+            case .recordUnfinishedLaunch:
+                try store.recordUnfinishedLaunch()
+
+            case .recordLanding:
+                try store.recordLanding(at: EpochMilliseconds(4_000))
             }
         }
     }

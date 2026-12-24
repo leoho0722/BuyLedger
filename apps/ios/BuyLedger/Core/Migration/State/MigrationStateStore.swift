@@ -232,6 +232,21 @@ extension MigrationStateStore {
         }
     }
 
+    /// 記錄共用資料庫的資料已經全部寫回 SwiftData，改回以 SwiftData 為主
+    ///
+    /// 三個欄位在同一次寫檔改變，中斷時不會只改到一部分
+    ///
+    /// - Parameter time: 寫回完成的時間，要晚於切換的時間
+    /// - Throws: 沒有可改寫的狀態檔或寫檔失敗時丟出 `MigrationStateError`
+    func recordLanding(at time: EpochMilliseconds) throws(MigrationStateError) {
+        try updateState { state in
+            state.primaryStore = .swiftData
+            state.hasUnlandedSharedData = false
+            state.landedAt = time
+            return true
+        }
+    }
+
     /// 開始移開共用資料庫，同時改回以 SwiftData 為主
     ///
     /// - Parameters:
@@ -275,12 +290,36 @@ extension MigrationStateStore {
         try updateSequences { $0.writeIntent = sequence }
     }
 
-    /// 記下另一個資料庫已經套用到的序號
+    /// 記下另一個資料庫處理到哪一筆寫入
     ///
-    /// - Parameter sequence: 已經套用到的序號
+    /// - Parameters:
+    ///   - applied: 已經套用到的序號；有寫入沒有套用時為 `nil`，檔案維持原本的值
+    ///   - unresolvedMismatch: 結果不同、還沒比對的最後一筆，沒有時為 `nil`
     /// - Throws: 狀態檔由較新版本寫入時丟 `.newerSchema`，寫檔失敗時丟 `.writeFailed`
-    func recordSecondaryApplied(_ sequence: Int64) throws(MigrationStateError) {
-        try updateSequences { $0.secondaryApplied = sequence }
+    func recordSecondaryResult(
+        applied: Int64?,
+        unresolvedMismatch: Int64?
+    ) throws(MigrationStateError) {
+        try updateSequences { sequences in
+            if let applied {
+                sequences.secondaryApplied = applied
+            }
+            sequences.unresolvedMismatch = unresolvedMismatch
+        }
+    }
+
+    /// 開啟或移開共用資料庫之前，計入一次還沒做完準備的啟動
+    ///
+    /// - Throws: 狀態檔由較新版本寫入時丟 `.newerSchema`，寫檔失敗時丟 `.writeFailed`
+    func recordUnfinishedLaunch() throws(MigrationStateError) {
+        try updateSequences { $0.unfinishedLaunchCount += 1 }
+    }
+
+    /// 準備真的做完，或使用者要求重試時，清除沒有做完準備的啟動次數
+    ///
+    /// - Throws: 狀態檔由較新版本寫入時丟 `.newerSchema`，寫檔失敗時丟 `.writeFailed`
+    func clearUnfinishedLaunches() throws(MigrationStateError) {
+        try updateSequences { $0.unfinishedLaunchCount = 0 }
     }
 }
 
@@ -485,7 +524,7 @@ private extension MigrationStateStore {
         }
     }
 
-    /// 在鎖內改寫序號
+    /// 在鎖內改寫序號檔的欄位，沒有改變時不寫檔
     ///
     /// - Parameter change: 修改序號
     /// - Throws: 狀態檔由較新版本寫入時丟 `.newerSchema`，寫檔失敗時丟 `.writeFailed`
@@ -497,12 +536,18 @@ private extension MigrationStateStore {
                 throw .newerSchema(version: version)
             }
 
-            var sequences = contents.sequences
-                ?? MigrationSequences(writeIntent: 0, secondaryApplied: 0)
+            var sequences = contents.sequences ?? MigrationSequences()
             change(&sequences)
+            guard sequences != contents.sequences else {
+                return
+            }
+
             let fields: [MigrationSequences.CodingKeys: Any?] = [
                 .writeIntent: sequences.writeIntent,
                 .secondaryApplied: sequences.secondaryApplied,
+                .unresolvedMismatch: sequences.unresolvedMismatch,
+                .unfinishedLaunchCount: sequences.unfinishedLaunchCount == 0
+                    ? nil : sequences.unfinishedLaunchCount,
             ]
             do {
                 let data = try Self.makeFileData(updating: contents.sequenceData, with: fields)

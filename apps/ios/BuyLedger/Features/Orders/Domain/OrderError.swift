@@ -22,3 +22,30 @@ enum OrderError: Error, Sendable {
 // MARK: - StorageFailureWrapping
 
 extension OrderError: StorageFailureWrapping {}
+
+// MARK: - MirroredOperationError
+
+extension OrderError: MirroredOperationError {
+
+    /// 失敗的代碼，不含訂單編號
+    var resultCode: String {
+        switch self {
+        case .identifierCollision:
+            return "identifierCollision"
+
+        case .storage(let persistenceError):
+            return persistenceError.resultCode
+        }
+    }
+
+    /// 是否不能確定寫入有沒有完成
+    var isOutcomeUnknown: Bool {
+        switch self {
+        case .identifierCollision:
+            return false
+
+        case .storage(let persistenceError):
+            return persistenceError.isOutcomeUnknown
+        }
+    }
+}

@@ -66,25 +66,97 @@ struct MigrationStateStoreSequenceTests {
         #expect(reloaded.sequences == MigrationSequences(writeIntent: 5, secondaryApplied: 0))
     }
 
-    /// 驗證只改自己那一個序號
+    /// 驗證記下處理結果時，只有收到的序號與不符會改變
     ///
+    /// - Parameters:
+    ///   - applied: 傳入的已套用序號
+    ///   - mismatch: 傳入的未解決不符
+    ///   - expected: 預期的序號檔內容
     /// - Throws: 暫存目錄建立或寫檔失敗時丟出錯誤
-    @Test
-    func recordSecondaryApplied_已有序號_只更新自己的序號() throws {
+    @Test(
+        arguments: [
+            (6, nil, MigrationSequences(writeIntent: 7, secondaryApplied: 6)),
+            (nil, nil, MigrationSequences(writeIntent: 7, secondaryApplied: 3)),
+            (
+                7,
+                Int64(5),
+                MigrationSequences(writeIntent: 7, secondaryApplied: 7, unresolvedMismatch: 5)
+            ),
+        ] as [(Int64?, Int64?, MigrationSequences)]
+    )
+    func recordSecondaryResult_已有序號與不符_只更新收到的內容(
+        applied: Int64?,
+        mismatch: Int64?,
+        expected: MigrationSequences
+    ) throws {
         // Given
         let directory = try MigrationStateStoreTestSupport.makeDirectory()
         defer { MigrationStateStoreTestSupport.removeDirectory(directory) }
-        let content = #"{"writeIntentSequence": 7, "secondaryAppliedSequence": 3}"#
+        let content = """
+            {"writeIntentSequence": 7, "secondaryAppliedSequence": 3,
+            "unresolvedMismatchSequence": 2}
+            """
         try Data(content.utf8).write(
             to: MigrationStateStoreTestSupport.sequenceFileURL(in: directory)
         )
         let store = MigrationStateStoreTestSupport.makeStore(in: directory)
 
         // When
-        try store.recordSecondaryApplied(6)
+        try store.recordSecondaryResult(applied: applied, unresolvedMismatch: mismatch)
 
         // Then
-        #expect(store.sequences == MigrationSequences(writeIntent: 7, secondaryApplied: 6))
+        #expect(store.sequences == expected)
+        #expect(MigrationStateStoreTestSupport.makeStore(in: directory).sequences == expected)
+    }
+
+    /// 驗證沒有序號檔時計入啟動次數，寫出的兩個序號仍然不相等，下次啟動才看得出兩邊可能不同
+    ///
+    /// - Throws: 暫存目錄建立或寫檔失敗時丟出錯誤
+    @Test
+    func recordUnfinishedLaunch_沒有序號檔_兩個序號不相等() throws {
+        // Given
+        let directory = try MigrationStateStoreTestSupport.makeDirectory()
+        defer { MigrationStateStoreTestSupport.removeDirectory(directory) }
+        let store = MigrationStateStoreTestSupport.makeStore(in: directory)
+
+        // When
+        try store.recordUnfinishedLaunch()
+        try store.recordUnfinishedLaunch()
+
+        // Then
+        let reloaded = MigrationStateStoreTestSupport.makeStore(in: directory)
+        #expect(
+            reloaded.sequences
+                == MigrationSequences(
+                    writeIntent: 1,
+                    secondaryApplied: 0,
+                    unfinishedLaunchCount: 2
+                )
+        )
+    }
+
+    /// 驗證準備做完後次數歸零，序號不變
+    ///
+    /// - Throws: 暫存目錄建立或寫檔失敗時丟出錯誤
+    @Test
+    func clearUnfinishedLaunches_有次數_歸零且序號不變() throws {
+        // Given
+        let directory = try MigrationStateStoreTestSupport.makeDirectory()
+        defer { MigrationStateStoreTestSupport.removeDirectory(directory) }
+        let content = """
+            {"writeIntentSequence": 7, "secondaryAppliedSequence": 7, "unfinishedLaunchCount": 4}
+            """
+        try Data(content.utf8).write(
+            to: MigrationStateStoreTestSupport.sequenceFileURL(in: directory)
+        )
+        let store = MigrationStateStoreTestSupport.makeStore(in: directory)
+
+        // When
+        try store.clearUnfinishedLaunches()
+
+        // Then
+        let reloaded = MigrationStateStoreTestSupport.makeStore(in: directory)
+        #expect(reloaded.sequences == MigrationSequences(writeIntent: 7, secondaryApplied: 7))
     }
 
     /// 驗證改寫序號檔時保留不認得的欄位
@@ -160,7 +232,7 @@ struct MigrationStateStoreSequenceTests {
             }
             group.addTask {
                 for sequence in Int64(1)...100 {
-                    try store.recordSecondaryApplied(sequence)
+                    try store.recordSecondaryResult(applied: sequence, unresolvedMismatch: nil)
                     try store.recordSwitch(at: EpochMilliseconds(sequence))
                 }
             }

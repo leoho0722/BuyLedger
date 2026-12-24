@@ -80,17 +80,21 @@ extension MigrationAssembly {
             withIntermediateDirectories: true
         )
         let ledger = SharedLedger(environment: KotlinReference(environment))
+        let stateStore = MigrationStateStore(
+            directory: locations.rootDirectory,
+            writerBuild: appVersion
+        )
+        let coordinator = LedgerWriteCoordinator(stateStore: stateStore)
         return MigrationOperations(
             isLegacyStoreAvailable: legacyStore != nil,
-            stateStore: MigrationStateStore(
-                directory: locations.rootDirectory,
-                writerBuild: appVersion
-            ),
+            stateStore: stateStore,
             ledger: ledger,
+            coordinator: coordinator,
             importer: LegacyStoreImporter(
                 storeFile: legacyStoreURL.map { makeStoreFile(at: $0) },
                 exporter: LegacyLedgerExporter(
                     database: database,
+                    coordinator: coordinator,
                     makeUUID: makeUUID,
                     appVersion: appVersion
                 ),

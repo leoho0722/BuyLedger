@@ -86,3 +86,33 @@ extension PersistenceError: StorageFailureWrapping {
         error
     }
 }
+
+// MARK: - MirroredOperationError
+
+extension PersistenceError: MirroredOperationError {
+
+    /// 失敗的代碼；底層錯誤有自己的代碼時使用它
+    var resultCode: String {
+        switch self {
+        case .fetchFailed(let underlying):
+            return (underlying as? any MirroredOperationError)?.resultCode ?? "fetchFailed"
+
+        case .saveFailed(let underlying):
+            return (underlying as? any MirroredOperationError)?.resultCode ?? "saveFailed"
+
+        case .containerCreationFailed(let underlying):
+            return (underlying as? any MirroredOperationError)?.resultCode
+                ?? "containerCreationFailed"
+        }
+    }
+
+    /// 底層錯誤是否表示寫入結果不明
+    var isOutcomeUnknown: Bool {
+        switch self {
+        case .fetchFailed(let underlying),
+            .saveFailed(let underlying),
+            .containerCreationFailed(let underlying):
+            return (underlying as? any MirroredOperationError)?.isOutcomeUnknown ?? false
+        }
+    }
+}

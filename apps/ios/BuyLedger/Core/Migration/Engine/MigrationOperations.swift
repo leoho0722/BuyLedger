@@ -22,6 +22,9 @@ struct MigrationOperations: Sendable {
     /// 共用資料庫
     let ledger: SharedLedger
 
+    /// 移開共用資料庫之前，以它停止重做寫入
+    let coordinator: LedgerWriteCoordinator
+
     /// 把 SwiftData 匯入共用資料庫的方式
     let importer: LegacyStoreImporter
 
@@ -109,6 +112,7 @@ private extension MigrationOperations {
             try stateStore.establish(from: access.markers)
             try stateStore.recordLaunchOnSwiftData()
             if let directoryName = try beginMoveAside(access, isLaunching: isLaunching) {
+                await coordinator.stop()
                 if await ledger.moveAside(to: directoryName) {
                     try stateStore.finishMoveAside()
                 }
