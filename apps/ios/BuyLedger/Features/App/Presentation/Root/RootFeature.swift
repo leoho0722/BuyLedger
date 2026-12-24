@@ -17,7 +17,7 @@ struct RootFeature {
     @ObservableState
     struct State: Equatable {
 
-        /// 持久層開啟失敗時的阻斷畫面；`nil` 時才可呈現正常導覽
+        /// SwiftData 要先復原才能繼續時的阻斷畫面；`nil` 時才可呈現正常導覽
         @Presents var persistenceFailure: PersistenceFailureFeature.State?
 
         /// 目前選取的主要分頁
@@ -52,16 +52,14 @@ struct RootFeature {
             orders.orders.count { OrderStatus.activeStatuses.contains($0.status) }
         }
 
-        /// 依持久層結果與設定狀態初始化畫面
+        /// 依關卡與設定狀態初始化畫面
         ///
         /// - Parameters:
-        ///   - persistenceStatus: 持久層啟動狀態
-        ///   - launchGate: 第一個畫面使用的關卡；一開始就阻擋時，不顯示持久層失敗的畫面
+        ///   - launchGate: 第一個畫面使用的關卡
         ///   - preferences: 啟動時已載入的完整偏好
         ///   - appVersion: App 版本與建置號顯示文字
         ///   - orders: 建立容器時帶入的訂單功能狀態
         init(
-            persistenceStatus: PersistenceContainer.Status = .healthy,
             launchGate: MigrationStatus.LaunchGate = .ready,
             preferences: SettingsSnapshot = .default,
             appVersion: String = "—",
@@ -76,7 +74,7 @@ struct RootFeature {
             more = MoreFeature.State(appVersion: appVersion)
             more.preferences = preferences
             launch.updateGate(to: launchGate)
-            if case .degraded = persistenceStatus, launch.block == nil {
+            if launchGate == .legacyStoreUnavailable {
                 persistenceFailure = PersistenceFailureFeature.State()
             }
             dashboard.monthlyProfitGoalTWD = preferences.monthlyProfitGoalTWD
@@ -347,6 +345,21 @@ private extension RootFeature {
 
         case .launch(.delegate(.significantTimeChanged)):
             navigation.refreshDateContexts(state: &state)
+            return .none
+
+        case .launch(.gateChanged(.legacyStoreUnavailable)):
+            state.persistenceFailure = PersistenceFailureFeature.State()
+            return .none
+
+        case .launch(.delegate(.legacyStoreRecoveryRequested)):
+            state.persistenceFailure = PersistenceFailureFeature.State()
+            // 使用者已經選了復原，直接顯示確認
+            return .send(.persistenceFailure(.presented(.view(.recoveryTapped))))
+
+        case .persistenceFailure(.presented(.destination(.dismiss)))
+                where state.launch.block != nil:
+            // 從資料遷移的阻擋畫面進來時，取消之後回到原本的選擇
+            state.persistenceFailure = nil
             return .none
 
         case .launch(.delegate(.unlockRequired)):

@@ -143,6 +143,30 @@ struct MigrationModeTests {
             expected: .sharedPrimary
         ),
         ModeCase(
+            stateAccess: makeStateAccess(.shared, unfinishedImportCount: 4),
+            ledgerAccess: completedLedger,
+            buildPrimaryStore: .shared,
+            expected: .sharedPrimary
+        ),
+        ModeCase(
+            stateAccess: makeStateAccess(.shared),
+            ledgerAccess: makeLedgerAccess(
+                isImportCompleted: true,
+                orderIDsMissingPhotos: ["A0001"]
+            ),
+            buildPrimaryStore: .shared,
+            expected: .needsAttention(.photosMissing)
+        ),
+        ModeCase(
+            stateAccess: makeStateAccess(.shared, unfinishedImportCount: 5),
+            ledgerAccess: makeLedgerAccess(
+                isImportCompleted: true,
+                orderIDsMissingPhotos: ["A0001"]
+            ),
+            buildPrimaryStore: .shared,
+            expected: .needsAttention(.repeatedInterruptions)
+        ),
+        ModeCase(
             stateAccess: makeStateAccess(.swiftData),
             ledgerAccess: completedLedger,
             buildPrimaryStore: .shared,
@@ -246,11 +270,13 @@ private extension MigrationModeTests {
     ///   - isImportCompleted: 是否已經匯入完成
     ///   - consecutiveFailures: 匯入連續失敗的次數
     ///   - isRebuildPending: 是否記下了還沒做的重建
+    ///   - orderIDsMissingPhotos: 有照片在兩個資料庫都找不到的訂單編號
     /// - Returns: 共用資料庫的讀取結果
     static func makeLedgerAccess(
         isImportCompleted: Bool = false,
         consecutiveFailures: Int = 0,
-        isRebuildPending: Bool = false
+        isRebuildPending: Bool = false,
+        orderIDsMissingPhotos: [String] = []
     ) -> SharedLedgerAccess {
         .readable(
             SharedLedgerStatus(
@@ -261,7 +287,8 @@ private extension MigrationModeTests {
                 landedAt: nil,
                 recordCounts: [:],
                 issues: [],
-                isRebuildPending: isRebuildPending
+                isRebuildPending: isRebuildPending,
+                orderIDsMissingPhotos: orderIDsMissingPhotos
             )
         )
     }

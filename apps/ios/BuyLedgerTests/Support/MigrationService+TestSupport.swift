@@ -19,7 +19,7 @@ extension MigrationService {
             case .checking, .preparing:
                 continue
 
-            case .blocked, .ready:
+            case .blocked, .ready, .legacyStoreUnavailable:
                 return gate
             }
         }

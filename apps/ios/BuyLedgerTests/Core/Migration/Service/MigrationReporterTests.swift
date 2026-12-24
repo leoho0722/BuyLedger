@@ -56,4 +56,22 @@ struct MigrationReporterTests {
         try await operations.ledger.environment.object.close()
         try device.remove()
     }
+
+    /// 驗證 SwiftData 打不開時不回報筆數，不把替代的空資料庫說成沒有資料
+    ///
+    /// - Throws: 建立裝置或刪除目錄失敗時丟出錯誤
+    @Test
+    func makeReport_SwiftData打不開_不回報筆數() async throws {
+        // Given
+        let device = try MigrationTestDevice(inserting: [MigrationTestDevice.makeOrderRecord()])
+        let operations = device.makeAssembly(isLegacyStoreAvailable: false).makeOperations()
+
+        // When
+        let report = await operations.reporter.makeReport()
+
+        // Then
+        #expect(report.legacyRecordCounts == nil)
+        try await operations.ledger.environment.object.close()
+        try device.remove()
+    }
 }

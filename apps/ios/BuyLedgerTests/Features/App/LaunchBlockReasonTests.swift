@@ -14,30 +14,29 @@ import Testing
 struct LaunchBlockReasonTests {
 
     // spectra-scenario: shadow-dual-write / The landing cannot be verified
-    /// 驗證除了已經要求較新的版本、或不必換版本的原因以外，都提示可以安裝回較新的版本
+    // spectra-scenario: primary-store-switch / A truncated database file
+    /// 驗證寫不回去時提示可以安裝回較新的版本，共用資料庫不能使用時說明檔案都會保留，其他原因沒有補充
     ///
     /// - Parameter reason: 阻擋的原因
     @Test(arguments: LaunchBlockReason.testCases)
-    func hint_每一種阻擋原因_不能寫回或不能使用時提示較新的版本(reason: LaunchBlockReason) {
+    func hint_每一種阻擋原因_只補充需要的說明(reason: LaunchBlockReason) {
         // Given
-        let reasonsWithoutHint: [LaunchBlockReason] = [
-            .newerState,
-            .stateFileUnavailable,
-            .sharedUnavailable(.newerSchema),
-            .legacyStoreEmpty(canRestore: true),
-            .legacyStoreEmpty(canRestore: false),
-        ]
+        let expectedKey: String? = switch reason {
+        case .landingFailed:
+            "launch.block.message.newerVersionHint"
+
+        case .sharedUnavailable:
+            "launch.block.message.filesKept"
+
+        case .newerState, .stateFileUnavailable, .insufficientSpace, .legacyStoreEmpty:
+            nil
+        }
 
         // When
         let hintKey = reason.hint?.key
 
         // Then
-        #expect(
-            hintKey == (
-                reasonsWithoutHint.contains(reason)
-                    ? nil : "launch.block.message.newerVersionHint"
-            )
-        )
+        #expect(hintKey == expectedKey)
     }
 
     /// 驗證分不出新舊或已經更新過時，筆數的標籤與動作名稱都不說成舊資料

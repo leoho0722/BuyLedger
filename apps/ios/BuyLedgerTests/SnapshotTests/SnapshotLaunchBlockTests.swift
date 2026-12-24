@@ -68,6 +68,30 @@ struct SnapshotLaunchBlockTests {
         )
     }
 
+    // spectra-scenario: primary-store-switch / Neither store can be opened
+    /// 驗證兩個資料庫都打不開時，說明兩份資料都無法開啟，並提供改用空白資料庫的按鈕
+    ///
+    /// - Parameter style: 淺色或深色外觀
+    @Test(arguments: [UIUserInterfaceStyle.light, .dark])
+    func launchBlockView_兩個資料庫都打不開_提供復原(style: UIUserInterfaceStyle) {
+        // Given
+        let block = LaunchBlock(
+            reason: Example.unreadable.reason,
+            isLegacyStoreAvailable: false
+        )
+
+        // When
+        let view = makeView(block, language: .traditionalChinese)
+            .frame(width: 393, height: 852)
+
+        // Then
+        assertSnapshot(
+            of: view,
+            as: .image(traits: UITraitCollection(userInterfaceStyle: style)),
+            named: name(of: style)
+        )
+    }
+
     /// 驗證選擇動作後沒有通過裝置驗證時，多一行說明
     @Test
     func launchBlockView_沒有通過裝置驗證_說明需要驗證() {
@@ -98,12 +122,12 @@ struct SnapshotLaunchBlockTests {
     }
 
     // spectra-scenario: persistence-failure-recovery / Degraded launch shows only the failure screen
-    /// 驗證 SwiftData 開啟失敗時，根畫面只顯示持久層失敗畫面，不顯示主內容
+    /// 驗證 SwiftData 要先復原時，根畫面只顯示持久層失敗畫面，不顯示主內容
     @Test
-    func rootView_持久化狀態降級_只顯示失敗畫面() {
+    func rootView_SwiftData打不開_只顯示失敗畫面() {
         // Given
         let state = RootFeatureTestSupport.makeIsolatedRootState {
-            RootFeature.State(persistenceStatus: .degraded(reason: "Unable to open store"))
+            RootFeature.State(launchGate: .legacyStoreUnavailable)
         }
 
         // When

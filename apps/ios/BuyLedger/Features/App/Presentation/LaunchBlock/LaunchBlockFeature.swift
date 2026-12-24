@@ -164,7 +164,7 @@ private extension LaunchBlockFeature {
         let reason = state.block.reason
         switch action {
         case .view(.resolutionTapped(let resolution)):
-            guard reason.resolutions.contains(resolution) else {
+            guard state.block.resolutions.contains(resolution) else {
                 return .none
             }
 

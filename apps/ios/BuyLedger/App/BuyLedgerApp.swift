@@ -53,7 +53,6 @@ struct BuyLedgerApp: App {
 
         store = Store(
             initialState: RootFeature.State(
-                persistenceStatus: persistence.status,
                 launchGate: launchGate,
                 preferences: preferences,
                 appVersion: Bundle.appVersion

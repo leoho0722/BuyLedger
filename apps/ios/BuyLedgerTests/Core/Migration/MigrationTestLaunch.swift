@@ -7,6 +7,7 @@
 
 import BuyLedgerShared
 import ComposableArchitecture
+import Foundation
 import Testing
 
 @testable import BuyLedger
@@ -97,6 +98,14 @@ extension MigrationTestLaunch {
     func perform(_ request: MigrationRequest) async -> MigrationMode {
         await operations.perform(request, update: Self.makeUpdate(recordingTo: recordedStatuses))
         return status.mode
+    }
+
+    /// 建立在兩個資料庫執行寫入的訂單操作，結果記在共用資料庫
+    ///
+    /// - Parameter database: SwiftData 的資料庫，可以換成會失敗的
+    /// - Returns: 訂單操作
+    func makeOrderService(for database: any BuyLedgerDatabaseProtocol) -> OrderService {
+        OrderMirror(database: database, mirroring: mirroring, makeUUID: { UUID() }).service
     }
 
     /// 讀出共用資料庫的遷移狀態

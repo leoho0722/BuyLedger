@@ -98,6 +98,32 @@ struct EmptyLegacyStoreTests {
         try device.remove()
     }
 
+    /// 驗證以共用資料庫為主的版本選擇還原後直接切換，由對齊填回 SwiftData 的訂單、照片與主檔
+    ///
+    /// - Throws: 建立裝置、讀寫任何一個資料庫或刪除目錄失敗時丟出錯誤
+    @Test
+    func perform_以共用資料庫為主的版本選擇還原_切換後填回全部資料() async throws {
+        // Given
+        let device = try await makeDeviceWithoutLegacyRecords()
+        let launch = await device.launchSharedBuildNextDay()
+
+        // When
+        let mode = await launch.perform(makeRequest(.restoreFromSharedStore))
+
+        // Then
+        #expect(launch.status.gate == .ready)
+        #expect(mode == .sharedPrimary)
+        #expect(device.state?.primaryStore == .shared)
+        #expect(try device.legacyPhotos() == expectedPhotos)
+        #expect(try await launch.sharedStatus().orderCount == 12)
+        #expect(try await device.legacyChecksum() == launch.sharedChecksum())
+        #expect(device.alignmentSummaries.map(\.outcomeCode) == ["aligned"])
+        #expect(try device.alignmentBackupNames().count == 1)
+        #expect(launch.operations.coordinator.permission == .shadow)
+        try await launch.terminate()
+        try device.remove()
+    }
+
     // spectra-scenario: shadow-dual-write / Both stores are confirmed equal after a launch that skipped the shared database
     /// 驗證還原之後不再保留共用資料庫，等待重建的共用資料庫就地重新匯入，不會又移開
     ///

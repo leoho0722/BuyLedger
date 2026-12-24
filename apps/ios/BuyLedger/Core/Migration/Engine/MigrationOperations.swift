@@ -104,10 +104,7 @@ private extension MigrationOperations {
     func prepareForLaunch(_ update: MigrationEngine.Update) async {
         // 以共用資料庫為主時，SwiftData 打不開也可以使用
         guard isLegacyStoreAvailable || launch.buildPrimaryStore == .shared else {
-            update { status in
-                status.mode = .needsAttention(.legacyStoreUnavailable)
-                status.gate = .ready
-            }
+            requireLegacyStoreRecovery(update)
             return
         }
 
@@ -131,7 +128,8 @@ private extension MigrationOperations {
         update { $0.gate = .preparing }
         let outcome: LaunchPreparation.Outcome
         switch resolution {
-        case .retry:
+        case .retry, .recoverLegacyStore:
+            // 復原由畫面完成，之後要重新啟動；送到這裡時只再判斷一次
             outcome = await launch.run(isRetrying: true) { }
 
         case .continueWithLegacyStore:
@@ -197,6 +195,10 @@ private extension MigrationOperations {
             }
             return
         }
+        guard isLegacyStoreAvailable || entry.primaryStore == .shared else {
+            requireLegacyStoreRecovery(update)
+            return
+        }
 
         defer {
             update { $0.gate = .ready }
@@ -225,7 +227,18 @@ private extension MigrationOperations {
         }
     }
 
-    /// 以共用資料庫為主時，開始把寫入寫回 SwiftData；兩邊可能不同或上次對齊沒有做完時，先比對並對齊
+    /// SwiftData 是主要來源卻打不開：不顯示主內容，由使用者復原它的檔案
+    ///
+    /// - Parameter update: 更新目前的狀態
+    func requireLegacyStoreRecovery(_ update: MigrationEngine.Update) {
+        update { status in
+            status.mode = .needsAttention(.legacyStoreUnavailable)
+            status.gate = .legacyStoreUnavailable
+        }
+    }
+
+    /// 以共用資料庫為主時，開始把寫入寫回 SwiftData；兩邊可能不同或上次對齊沒有做完時，先比對並對齊，
+    /// SwiftData 打不開時這次啟動都不寫回
     ///
     /// - Parameters:
     ///   - update: 更新目前的狀態
@@ -236,7 +249,13 @@ private extension MigrationOperations {
         status: SharedLedgerStatus?,
         mode: MigrationMode
     ) async {
-        guard isLegacyStoreAvailable, mode != .needsAttention(.repeatedInterruptions) else {
+        guard isLegacyStoreAvailable else {
+            AppLogger.persistence.fault("SwiftData 打不開，這次啟動的寫入只存進共用資料庫")
+            // 下次開得起來時要先對齊，這次沒有寫入也一樣：打不開的原因可能改變了內容
+            await coordinator.markUnverified()
+            return
+        }
+        guard mode != .needsAttention(.repeatedInterruptions) else {
             return
         }
         if status?.alignmentBackupName == nil, await coordinator.startIfTrusted() {
@@ -591,10 +610,10 @@ private extension MigrationOperations {
     /// 進入主內容時的模式
     ///
     /// - Parameter entry: 進入主內容時的狀況
-    /// - Returns: 沒有切換時顯示原因，其他情況由兩個資料庫的紀錄決定
+    /// - Returns: 不能寫回或沒有切換時顯示原因，其他情況由兩個資料庫的紀錄決定
     func makeMode(for entry: LaunchPreparation.Entry) -> MigrationMode {
-        guard isLegacyStoreAvailable || entry.primaryStore == .shared else {
-            return .needsAttention(.legacyStoreUnavailable)
+        guard isLegacyStoreAvailable else {
+            return .needsAttention(.writeBackUnavailable)
         }
         return entry.switchAbortReason.map { .needsAttention($0) } ?? makeMode(from: entry.access)
     }

@@ -22,6 +22,9 @@ enum ContinuationStop: CaseIterable, Sendable {
     /// 共用資料庫的目錄移開之後
     case directoryMoved
 
+    /// 建立新的共用資料庫之後
+    case ledgerCreated
+
     /// 重新匯入到一半，還沒記下完成
     case partlyImported
 }
@@ -44,6 +47,21 @@ extension ContinuationStop {
     }
 }
 
+extension ContinuationStop.Progress {
+
+    /// 讀出裝置上的進度
+    ///
+    /// - Parameter device: 已經終止的裝置
+    /// - Throws: 讀取目錄失敗時丟出錯誤
+    init(_ device: MigrationTestDevice) throws {
+        self.init(
+            primaryStore: device.state?.primaryStore,
+            isMoveAsidePending: device.state?.pendingMoveAsideDirectoryName != nil,
+            movedAsideCount: try device.movedAsideDirectoryNames().count
+        )
+    }
+}
+
 // MARK: - Computed Properties
 
 extension ContinuationStop {
@@ -60,7 +78,7 @@ extension ContinuationStop {
         case .directoryMoved:
             Progress(primaryStore: .swiftData, isMoveAsidePending: true, movedAsideCount: 1)
 
-        case .partlyImported:
+        case .ledgerCreated, .partlyImported:
             Progress(primaryStore: .swiftData, isMoveAsidePending: false, movedAsideCount: 1)
         }
     }
@@ -75,41 +93,60 @@ extension ContinuationStop {
     /// - Parameters:
     ///   - device: 顯示阻擋畫面的裝置
     ///   - reason: 畫面顯示的原因
+    ///   - buildPrimaryStore: 這個版本要以哪一個資料庫為主
     /// - Throws: 改變權限、讀寫任何一個資料庫失敗時丟出錯誤
     func interruptContinuation(
         on device: MigrationTestDevice,
-        reason: LaunchBlockReason
+        reason: LaunchBlockReason,
+        build buildPrimaryStore: MigrationPrimaryStore = .swiftData
     ) async throws {
         let launch = await device.launch(
-            device.makeAssembly(at: MigrationTestDevice.landingTime)
+            device.makeAssembly(
+                at: MigrationTestDevice.landingTime,
+                buildPrimaryStore: buildPrimaryStore
+            )
         )
-        let root = device.locations.rootDirectory
-        let request = MigrationRequest.resolveBlock(.continueWithLegacyStore, reason: reason)
         switch self {
         case .backupWritten:
+            let root = device.locations.rootDirectory
             try MigrationStateStoreTestSupport.setPermissions(0o555, at: root)
-            _ = await launch.perform(request)
+            _ = await launch.perform(.resolveBlock(.continueWithLegacyStore, reason: reason))
             try MigrationStateStoreTestSupport.setPermissions(0o755, at: root)
-            try await launch.terminate()
 
         case .stateRewritten:
-            let status = try await launch.sharedStatus()
-            #expect(launch.operations.launch.continuation.record(status: status) == .recorded)
-            try await launch.terminate()
+            await recordContinuation(in: launch)
 
         case .directoryMoved:
-            let status = try await launch.sharedStatus()
-            #expect(launch.operations.launch.continuation.record(status: status) == .recorded)
+            await recordContinuation(in: launch)
             let directoryName = try #require(device.state?.pendingMoveAsideDirectoryName)
             #expect(await launch.operations.ledger.moveAside(to: directoryName))
-            try await launch.terminate()
+
+        case .ledgerCreated:
+            await recordContinuation(in: launch)
+            #expect(await launch.operations.preparer.moveAside()?.isOpen == true)
 
         case .partlyImported:
-            _ = await launch.perform(request)
+            await recordContinuation(in: launch)
+            _ = await launch.operations.preparer.moveAside()
             try device.rejectSharedMeta("importCompletedAt")
-            _ = await launch.perform(.importLegacyStore)
-            try await launch.terminate()
+            _ = await launch.operations.importer.run()
+        }
+        try await launch.terminate()
+        if self == .partlyImported {
             try device.acceptSharedMeta("importCompletedAt")
         }
+    }
+}
+
+// MARK: - Private Method
+
+private extension ContinuationStop {
+
+    /// 寫好冷備份與狀態檔，還不移開共用資料庫
+    ///
+    /// - Parameter launch: 顯示阻擋畫面的啟動
+    func recordContinuation(in launch: MigrationTestLaunch) async {
+        let status = await launch.operations.ledger.status()
+        #expect(launch.operations.launch.continuation.record(status: status) == .recorded)
     }
 }

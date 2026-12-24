@@ -16,26 +16,26 @@ struct RootFeatureTests {
 
     // spectra-scenario: persistence-failure-recovery / Failure state is decided before first render
     // spectra-scenario: persistence-failure-recovery / Degraded launch shows only the failure screen
-    /// 驗證持久化狀態降級時，根狀態建立當下就帶入阻斷階段的持久層失敗畫面
+    /// 驗證 SwiftData 要先復原時，根狀態建立當下就帶入阻斷階段的持久層失敗畫面
     @Test
-    func init_持久化狀態降級_呈現阻擋畫面() {
+    func init_SwiftData打不開_呈現阻擋畫面() {
         // Given
 
         // When
-        let state = RootFeature.State(persistenceStatus: .degraded(reason: "Unable to open store"))
+        let state = RootFeature.State(launchGate: .legacyStoreUnavailable)
 
         // Then
         #expect(state.persistenceFailure?.phase == .blocked)
     }
 
     // spectra-scenario: persistence-failure-recovery / Healthy launch is never blocked
-    /// 驗證持久化狀態正常時，根狀態不帶入持久層失敗畫面
+    /// 驗證 SwiftData 正常時，根狀態不帶入持久層失敗畫面
     @Test
-    func init_持久化狀態正常_不呈現阻擋畫面() {
+    func init_SwiftData正常_不呈現阻擋畫面() {
         // Given
 
         // When
-        let state = RootFeature.State(persistenceStatus: .healthy)
+        let state = RootFeature.State(launchGate: .checking)
 
         // Then
         #expect(state.persistenceFailure == nil)

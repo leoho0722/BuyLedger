@@ -206,7 +206,11 @@ extension MigrationAssembly {
                 recordSummary: recordSummary
             ),
             formulaCheck: formulaCheck,
-            reporter: MigrationReporter(legacyReader: legacyReader, preparer: preparer),
+            reporter: MigrationReporter(
+                isLegacyStoreAvailable: legacyStore != nil,
+                legacyReader: legacyReader,
+                preparer: preparer
+            ),
             calendar: calendar,
             now: now,
             recordSummary: recordSummary

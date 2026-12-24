@@ -76,12 +76,21 @@ extension LaunchPreparation {
 
 extension LaunchPreparation {
 
-    /// 第一個畫面使用的關卡；狀態檔由較新版本寫入時直接阻擋，不必等準備開始
+    /// 第一個畫面使用的關卡；看狀態檔就能確定不能繼續時直接阻擋，不必等準備開始
     var initialGate: MigrationStatus.LaunchGate {
-        guard case .newerSchema = stateStore.access else {
-            return .checking
+        switch stateStore.access {
+        case .newerSchema:
+            .blocked(LaunchBlock(reason: .newerState))
+
+        case .established(let state)
+                where !isLegacyStoreAvailable && state.primaryStore == .swiftData:
+            .legacyStoreUnavailable
+
+        case .notEstablished, .unreadable, .established:
+            isLegacyStoreAvailable || buildPrimaryStore == .shared
+                ? .checking
+                : .legacyStoreUnavailable
         }
-        return .blocked(LaunchBlock(reason: .newerState))
     }
 }
 
@@ -130,6 +139,11 @@ extension LaunchPreparation {
 
             case .block(let reason):
                 finishCounting(isCounted)
+                if case .sharedUnavailable(let cause) = reason {
+                    AppLogger.persistence.fault(
+                        "不能使用主要來源的共用資料庫：\(String(describing: cause), privacy: .public)"
+                    )
+                }
                 return .blocked(await makeBlock(reason))
             }
         }
@@ -160,11 +174,13 @@ extension LaunchPreparation {
         return await run { }
     }
 
-    /// 把共用資料庫記為主要來源再寫回 SwiftData；寫到一半中斷時，下次啟動會接著寫
+    /// 把共用資料庫記為主要來源再填回 SwiftData；填到一半中斷時，下次啟動會接著做
     ///
     /// - Parameter reason: 使用者做選擇時看到的原因
     /// - Returns: 準備的結果；狀態檔寫不進去時沒有開始，維持同一個原因
     func restoreFromSharedStore(from reason: LaunchBlockReason) async -> Outcome {
+        // 以共用資料庫為主的版本由對齊填回，要先看得出兩邊不同
+        await preparer.coordinator.markUnverified()
         do throws(MigrationStateError) {
             try await switching.recorder.record()
         } catch {
@@ -326,7 +342,8 @@ private extension LaunchPreparation {
         LaunchBlock(
             reason: reason,
             legacyOrderCount: await legacyOrderCount(),
-            sharedOrderCount: await ledger.status()?.orderCount
+            sharedOrderCount: await ledger.status()?.orderCount,
+            isLegacyStoreAvailable: isLegacyStoreAvailable
         )
     }
 

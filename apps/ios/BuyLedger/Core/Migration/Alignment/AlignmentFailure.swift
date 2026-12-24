@@ -65,7 +65,7 @@ extension AlignmentFailure {
             .sharedDatabaseUnreadable
 
         case .legacyStoreUnreadable:
-            .legacyStoreUnavailable
+            .writeBackUnavailable
 
         case .insufficientSpace:
             .insufficientSpace

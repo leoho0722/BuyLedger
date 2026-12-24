@@ -124,7 +124,24 @@ extension MigrationTestDevice {
     /// - Returns: 依字母順序排列的目錄名
     /// - Throws: 讀取目錄失敗時丟出錯誤
     func landingBackupNames() throws -> [String] {
-        try entryNames(in: locations.backupsDirectory).filter { $0.hasPrefix("landing-") }
+        try backupNames(withPrefix: "landing-")
+    }
+
+    /// 列出對齊之前的冷備份
+    ///
+    /// - Returns: 依字母順序排列的目錄名
+    /// - Throws: 讀取目錄失敗時丟出錯誤
+    func alignmentBackupNames() throws -> [String] {
+        try backupNames(withPrefix: "alignment-")
+    }
+
+    /// 列出名稱是指定開頭的冷備份
+    ///
+    /// - Parameter prefix: 目錄名的開頭
+    /// - Returns: 依字母順序排列的目錄名
+    /// - Throws: 讀取目錄失敗時丟出錯誤
+    func backupNames(withPrefix prefix: String) throws -> [String] {
+        try entryNames(in: locations.backupsDirectory).filter { $0.hasPrefix(prefix) }
     }
 
     /// 讀出 SwiftData 的訂單與照片

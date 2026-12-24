@@ -52,6 +52,9 @@ enum MigrationAttentionReason: Sendable {
     /// 以共用資料庫為主時，SwiftData 沒有對齊成相同，已經停止寫回；下次啟動會再試一次
     case alignmentFailed
 
+    /// 以共用資料庫為主時，SwiftData 打不開或讀不出來，沒有寫回；下次啟動會再試一次
+    case writeBackUnavailable
+
     /// 有訂單的照片在兩個資料庫都找不到，其他資料都相同
     case photosMissing
 }
@@ -104,6 +107,9 @@ extension MigrationAttentionReason {
 
         case .alignmentFailed:
             "settings.migration.message.alignmentFailed"
+
+        case .writeBackUnavailable:
+            "settings.migration.message.writeBackUnavailable"
 
         case .photosMissing:
             "settings.migration.message.photosMissing"

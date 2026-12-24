@@ -38,6 +38,9 @@ extension MigrationStatus {
         /// - Parameter block: 阻擋畫面的內容
         case blocked(LaunchBlock)
 
+        /// SwiftData 是主要來源卻打不開，要先復原它的檔案再重新啟動
+        case legacyStoreUnavailable
+
         /// 可以顯示主內容
         case ready
     }

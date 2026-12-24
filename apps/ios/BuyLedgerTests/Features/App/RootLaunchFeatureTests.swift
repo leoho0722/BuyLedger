@@ -92,6 +92,25 @@ struct RootLaunchFeatureTests {
         #expect(requests.value == [.resolveBlock(.retry, reason: reason)])
     }
 
+    /// 驗證復原 SwiftData 交給根功能的畫面處理，不交給遷移引擎，也不必解鎖
+    @Test
+    func resolutionRequested_復原SwiftData_交給根功能() async {
+        // Given
+        let reason = LaunchBlockReason.sharedUnavailable(.fileMissing)
+        let requests = LockIsolated<[MigrationRequest]>([])
+        let store = makeBlockedStore(reason: reason, recording: requests)
+
+        // When
+        await store.send(
+            .block(.presented(.delegate(.resolutionRequested(.recoverLegacyStore, reason: reason))))
+        )
+
+        // Then
+        await store.receive(\.delegate.legacyStoreRecoveryRequested)
+        await store.finish()
+        #expect(requests.value.isEmpty)
+    }
+
     // spectra-scenario: app-lock / A blocking screen while protection is on
     /// 驗證會改變主要來源的動作要等解鎖的結果，成功才交給遷移引擎，沒有成功就放棄
     ///

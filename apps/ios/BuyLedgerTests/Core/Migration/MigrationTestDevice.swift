@@ -23,7 +23,7 @@ struct MigrationTestDevice {
     static let launchTime = Date(timeIntervalSince1970: 1_798_104_615.123)
 
     /// SwiftData 的資料庫
-    let container: ModelContainer
+    private(set) var container: ModelContainer
 
     /// 遷移檔案的位置
     let locations: MigrationFileLocations
@@ -111,6 +111,14 @@ extension MigrationTestDevice {
     /// 共用資料庫的檔案
     var sharedDatabaseURL: URL {
         locations.sharedDatabaseDirectory.appending(path: "BuyLedger-shared.db")
+    }
+
+    /// SwiftData 的資料庫檔案，資料只在記憶體時為 `nil`
+    private var legacyStoreURL: URL? {
+        guard case .file(let url) = legacyStore else {
+            return nil
+        }
+        return url
     }
 
     /// 目前寫在檔案裡的遷移狀態
@@ -226,6 +234,20 @@ extension MigrationTestDevice {
     /// - Returns: 正式程式使用的資料庫
     func makeDatabase() -> BuyLedgerDatabase {
         BuyLedgerDatabase(modelContainer: container, storeLocation: .inMemory)
+    }
+
+    /// 原本的檔案移走之後，在同一個位置重新開啟空白的 SwiftData 資料庫
+    ///
+    /// - Returns: 使用新資料庫的同一支裝置
+    /// - Throws: 資料只在記憶體時由 `#require` 丟出，開啟失敗時丟出 `PersistenceError`
+    func reopeningLegacyStore() throws -> Self {
+        let url = try #require(legacyStoreURL)
+        var device = self
+        device.container = try TestContainerCreationLock.withLock {
+            () throws(PersistenceError) in
+            try PersistenceContainer.makePersistentForTesting(storeURL: url)
+        }
+        return device
     }
 
     /// 把紀錄寫入 SwiftData

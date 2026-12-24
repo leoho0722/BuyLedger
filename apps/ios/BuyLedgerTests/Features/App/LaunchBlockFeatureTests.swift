@@ -45,6 +45,7 @@ struct LaunchBlockFeatureTests {
 
     // spectra-scenario: shadow-dual-write / The shared database file is missing
     // spectra-scenario: shadow-dual-write / The user continues empty
+    // spectra-scenario: primary-store-switch / Rebuilding from SwiftData after confirmation
     /// 驗證可能看不到部分資料的動作要先確認，取消時不做任何事，確認後才交給上層
     ///
     /// - Parameter example: 要確認的動作與確認的文字
@@ -76,6 +77,37 @@ struct LaunchBlockFeatureTests {
                 $0 == (resolution, example.reason)
             } == true
         }
+    }
+
+    /// 驗證復原 SwiftData 不在這裡確認，只有它打不開時才可以選
+    ///
+    /// - Parameter isLegacyStoreAvailable: SwiftData 的資料庫是否正常開啟
+    @Test(arguments: [true, false])
+    func resolutionTapped_復原SwiftData_只有打不開時才交給上層(
+        isLegacyStoreAvailable: Bool
+    ) async {
+        // Given
+        let reason = LaunchBlockReason.sharedUnavailable(.damaged)
+        let store = TestStore(
+            initialState: LaunchBlockFeature.State(
+                block: LaunchBlock(
+                    reason: reason,
+                    isLegacyStoreAvailable: isLegacyStoreAvailable
+                )
+            )
+        ) {
+            LaunchBlockFeature()
+        }
+
+        // When
+        await store.send(.view(.resolutionTapped(.recoverLegacyStore)))
+
+        // Then
+        if !isLegacyStoreAvailable {
+            await store.receive(\.delegate.resolutionRequested)
+        }
+        await store.finish()
+        #expect(store.state.destination == nil)
     }
 
     /// 驗證再次選擇動作時，清除上一次沒有通過驗證的說明

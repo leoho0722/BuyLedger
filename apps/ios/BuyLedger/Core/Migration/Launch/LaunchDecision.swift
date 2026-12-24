@@ -91,7 +91,7 @@ private extension LaunchDecision {
     /// - Returns: 下一步
     static func nextForLegacyPrimary(_ state: MigrationState, _ facts: LaunchFacts) -> Self {
         guard facts.isLegacyStoreAvailable else {
-            // 主內容之前另外顯示 SwiftData 打不開的畫面
+            // 由 `MigrationOperations` 改為顯示 SwiftData 打不開的畫面
             return .enter(.swiftData)
         }
         guard !facts.isLedgerSuspended else {

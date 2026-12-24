@@ -137,6 +137,8 @@ extension AlignmentProcedure {
             outcome = .matched(orderIDsMissingPhotos: comparison.orderIDsMissingPhotos)
         } catch {
             AppLogger.persistence.error("SwiftData 沒有和共用資料庫相同：\(error.rawValue, privacy: .public)")
+            // 下次啟動先比對，確認相同之前不繼續寫回
+            await coordinator.markUnverified()
             await coordinator.stop()
             outcome = .stopped(error)
         }

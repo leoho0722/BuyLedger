@@ -91,6 +91,9 @@ struct RootLaunchFeature {
 
             /// 使用者選的動作要先解鎖，根功能以 `unlockFinished(isUnlocked:)` 回報結果
             case unlockRequired
+
+            /// 兩個資料庫都打不開，使用者選擇先復原 SwiftData
+            case legacyStoreRecoveryRequested
         }
     }
 
@@ -183,6 +186,9 @@ private extension RootLaunchFeature {
         case .gateChanged(let gate):
             state.updateGate(to: gate)
             return .none
+
+        case .block(.presented(.delegate(.resolutionRequested(.recoverLegacyStore, _)))):
+            return .send(.delegate(.legacyStoreRecoveryRequested))
 
         case .block(.presented(.delegate(.resolutionRequested(let resolution, let reason)))):
             let request = MigrationRequest.resolveBlock(resolution, reason: reason)

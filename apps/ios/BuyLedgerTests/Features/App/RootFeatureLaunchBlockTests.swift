@@ -11,25 +11,117 @@ import Testing
 
 @testable import BuyLedger
 
-/// `RootFeature` 顯示阻擋畫面的優先順序，以及以舊資料繼續之前要求解鎖的單元測試
+/// `RootFeature` 顯示阻擋畫面的時機、復原 SwiftData 的入口，以及以舊資料繼續之前要求解鎖的單元測試
 @MainActor
 struct RootFeatureLaunchBlockTests {
 
-    /// 驗證狀態檔由較新版本寫入時，持久層降級也只顯示要求較新版本的阻擋畫面
+    /// 驗證狀態檔由較新版本寫入時，從第一個畫面就只顯示要求較新版本的阻擋畫面
     @Test
-    func init_持久化狀態降級而狀態檔較新_只呈現需要較新版本() {
+    func init_狀態檔較新_只呈現需要較新版本() {
         // Given
         let block = LaunchBlock(reason: .newerState)
 
         // When
-        let state = RootFeature.State(
-            persistenceStatus: .degraded(reason: "Unable to open store"),
-            launchGate: .blocked(block)
-        )
+        let state = RootFeature.State(launchGate: .blocked(block))
 
         // Then
         #expect(state.persistenceFailure == nil)
         #expect(state.launch.block?.block == block)
+    }
+
+    /// 驗證準備之後才知道要先復原 SwiftData 時，改為顯示持久層失敗的畫面
+    @Test
+    func gateChanged_準備之後才知道要復原SwiftData_呈現持久層失敗畫面() async {
+        // Given
+        let store = TestStore(
+            initialState: RootFeatureTestSupport.makeIsolatedRootState {
+                RootFeature.State(launchGate: .checking)
+            }
+        ) {
+            RootFeature()
+        }
+
+        // When
+        await store.send(.launch(.gateChanged(.legacyStoreUnavailable))) {
+            $0.launch.updateGate(to: .legacyStoreUnavailable)
+            $0.persistenceFailure = PersistenceFailureFeature.State()
+        }
+
+        // Then
+        await store.finish()
+    }
+
+    // spectra-scenario: primary-store-switch / Neither store can be opened
+    /// 驗證兩個資料庫都打不開時，選擇復原就顯示既有的復原確認，取消之後回到原本的阻擋畫面
+    @Test
+    func recoverLegacyStore_選擇復原後取消_回到阻擋畫面() async {
+        // Given
+        let block = LaunchBlock(
+            reason: .sharedUnavailable(.damaged),
+            isLegacyStoreAvailable: false
+        )
+        let store = TestStore(
+            initialState: RootFeatureTestSupport.makeIsolatedRootState {
+                RootFeature.State(launchGate: .blocked(block))
+            }
+        ) {
+            RootFeature()
+        }
+        store.exhaustivity = .off
+
+        // When
+        await store.send(
+            .launch(.block(.presented(.view(.resolutionTapped(.recoverLegacyStore)))))
+        )
+        await store.receive(\.persistenceFailure.presented.view.recoveryTapped)
+        let confirmation = store.state.persistenceFailure?.destination
+        await store.send(.persistenceFailure(.presented(.destination(.dismiss))))
+
+        // Then
+        #expect(confirmation != nil)
+        #expect(store.state.persistenceFailure == nil)
+        #expect(store.state.launch.block?.block == block)
+        await store.finish()
+    }
+
+    /// 驗證從阻擋畫面確認復原之後，搬移 SwiftData 的檔案並要求重新啟動
+    @Test
+    func recoverLegacyStore_確認復原_搬移檔案後要求重新啟動() async {
+        // Given
+        let quarantineCount = LockIsolated(0)
+        let block = LaunchBlock(
+            reason: .sharedUnavailable(.damaged),
+            isLegacyStoreAvailable: false
+        )
+        let store = TestStore(
+            initialState: RootFeatureTestSupport.makeIsolatedRootState {
+                RootFeature.State(launchGate: .blocked(block))
+            }
+        ) {
+            RootFeature()
+        } withDependencies: {
+            $0.persistenceRecoveryService.quarantineStore = {
+                quarantineCount.withValue {
+                    $0 += 1
+                }
+            }
+        }
+        store.exhaustivity = .off
+        await store.send(
+            .launch(.block(.presented(.view(.resolutionTapped(.recoverLegacyStore)))))
+        )
+        await store.receive(\.persistenceFailure.presented.view.recoveryTapped)
+
+        // When
+        await store.send(
+            .persistenceFailure(.presented(.destination(.presented(.alert(.confirmRecovery)))))
+        )
+        await store.receive(\.persistenceFailure.presented.recoveryResponse)
+
+        // Then
+        #expect(quarantineCount.value == 1)
+        #expect(store.state.persistenceFailure?.phase == .relaunchRequired)
+        await store.finish()
     }
 
     /// 驗證主內容還不能出現時不載入資料
@@ -59,13 +151,13 @@ struct RootFeatureLaunchBlockTests {
         await store.finish()
     }
 
-    /// 驗證持久層無法開啟時不載入資料
+    /// 驗證 SwiftData 要先復原時不載入資料
     @Test
-    func task_持久層無法開啟_不載入資料() async {
+    func task_SwiftData打不開_不載入資料() async {
         // Given
         let store = TestStore(
             initialState: RootFeatureTestSupport.makeIsolatedRootState {
-                RootFeature.State(persistenceStatus: .degraded(reason: "Unable to open store"))
+                RootFeature.State(launchGate: .legacyStoreUnavailable)
             }
         ) {
             RootFeature()

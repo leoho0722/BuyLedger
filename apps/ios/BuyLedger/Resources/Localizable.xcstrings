@@ -3121,6 +3121,22 @@
         }
       }
     },
+    "launch.block.message.bothUnavailable" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The other copy of your data on this device can't be opened either. The original files stay on this device."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "這台裝置上的另一份資料也無法開啟。原本的檔案都會保留在這台裝置上。"
+          }
+        }
+      }
+    },
     "launch.block.message.confirmDeviceData" : {
       "localizations" : {
         "en" : {
@@ -3158,13 +3174,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Changes that exist only in the shared database won't appear. The app backs up the older data on this device first, and keeps the shared database files."
+            "value" : "The older data on this device only goes up to the last successful sync, so later changes won't appear. The app backs up the older data first, and keeps the shared database files."
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "只存在共用資料庫的變更不會出現。App 會先備份這台裝置上的舊資料，也會保留共用資料庫的檔案。"
+            "value" : "這台裝置上的舊資料只到上次成功同步為止，之後的變更不會出現。App 會先備份舊資料，也會保留共用資料庫的檔案。"
           }
         }
       }
@@ -3229,6 +3245,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "目前的資料沒有訂單，但共用資料庫還有之前的訂單，可以用來還原。選擇之前，兩邊的資料都不會變更。"
+          }
+        }
+      }
+    },
+    "launch.block.message.filesKept" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The original files stay on this device."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "原本的檔案都會保留在這台裝置上。"
           }
         }
       }
@@ -10014,6 +10046,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "共用資料庫多次無法讀取，已停止自動處理。請重新檢查。"
+          }
+        }
+      }
+    },
+    "settings.migration.message.writeBackUnavailable" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The old database can't be opened, so you can't go back to the previous version for now. The data in use isn't affected. The app tries again after you close it completely and open it again."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "舊資料庫打不開，暫時無法換回前一個版本。App 使用中的資料沒有受影響，完全關閉 App 再重新開啟時會再試。"
           }
         }
       }
