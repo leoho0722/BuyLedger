@@ -13,4 +13,7 @@ struct MigrationReport: Equatable, Sendable {
 
     /// 共用資料庫的讀取結果，分得出還沒有建立與讀不出來
     let ledger: SharedLedgerAccess
+
+    /// 目前以哪一個資料庫為主
+    var primary = PrimaryStoreStatus(store: .swiftData)
 }

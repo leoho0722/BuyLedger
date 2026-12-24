@@ -88,7 +88,15 @@ struct MigrationStatusFeature {
             receivedAt.flatMap { shadow?.elapsedDays(at: $0) }
         }
 
-        /// 最近一次寫回現有資料的結果，沒有寫回過時為 `nil`
+        /// 有照片在兩個資料庫都找不到的訂單編號，以共用資料庫為主時才有
+        var orderIDsMissingPhotos: [String] {
+            guard report?.primary.store == .shared else {
+                return []
+            }
+            return report?.ledger.status?.orderIDsMissingPhotos ?? []
+        }
+
+        /// 最近一次更新 SwiftData 的結果，沒有更新過時為 `nil`
         var lastAlignment: SharedLedgerStatus.Alignment? {
             report?.ledger.status?.lastAlignment
         }
@@ -100,7 +108,18 @@ struct MigrationStatusFeature {
 
         /// 能不能要求比對或對照；其他模式下引擎不會執行
         var isCheckAvailable: Bool {
-            mode == .imported || mode == .comparing
+            switch mode {
+            case .imported, .comparing, .sharedPrimary, .needsAttention(.photosMissing):
+                true
+
+            case .notImported, .importing, .needsAttention, nil:
+                false
+            }
+        }
+
+        /// 能不能要求重新檢查；SwiftData 打不開時，要重新啟動才會再開啟它
+        var isRecheckAvailable: Bool {
+            mode?.attentionReason != nil && report?.primary.writeBack != .unavailable
         }
 
         /// 狀態頁一個區段的內容
@@ -124,7 +143,7 @@ struct MigrationStatusFeature {
             /// 紀錄的種類
             let entity: DatasetEntity
 
-            /// 現有資料的筆數，讀不出來時為 `nil`
+            /// SwiftData 的筆數，讀不出來時為 `nil`
             let legacyCount: Int?
 
             /// 共用資料庫的筆數，讀不出來或匯入沒有完成時為 `nil`

@@ -8587,13 +8587,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Current: %1$@, shared database: %2$@"
+            "value" : "Original database: %1$@, shared database: %2$@"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "現有資料 %1$@，共用資料庫 %2$@"
+            "value" : "原本的資料庫 %1$@，共用資料庫 %2$@"
           }
         }
       }
@@ -8667,13 +8667,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Removed from your data because the shared database didn't have it"
+            "value" : "Removed from the original database because the shared database didn't have it"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "共用資料庫沒有這筆紀錄，已從現有資料刪除"
+            "value" : "共用資料庫沒有這筆紀錄，已從原本的資料庫刪除"
           }
         }
       }
@@ -8763,13 +8763,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "No orders in your current data"
+            "value" : "No orders in the original database"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "現有資料沒有訂單"
+            "value" : "原本的資料庫沒有訂單"
           }
         }
       }
@@ -8882,6 +8882,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "違反資料庫的限制"
+          }
+        }
+      }
+    },
+    "settings.migration.label.database" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Database"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "資料庫"
           }
         }
       }
@@ -9131,13 +9147,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Last Update of Your Current Data"
+            "value" : "Last Update of the Original Database"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "最近一次更新現有資料"
+            "value" : "最近一次更新原本的資料庫"
           }
         }
       }
@@ -9195,13 +9211,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Current: %@"
+            "value" : "Original database: %@"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "現有資料 %@"
+            "value" : "原本的資料庫 %@"
           }
         }
       }
@@ -9211,13 +9227,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Your current data has no orders, but the shared database does"
+            "value" : "The original database has no orders, but the shared database does"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "現有資料沒有訂單，但共用資料庫有"
+            "value" : "原本的資料庫沒有訂單，但共用資料庫有"
           }
         }
       }
@@ -9366,6 +9382,38 @@
         }
       }
     },
+    "settings.migration.label.ordersMissingPhotos" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Orders with Missing Photos"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "找不到照片的訂單"
+          }
+        }
+      }
+    },
+    "settings.migration.label.originalDatabase" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Original Database"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "原本的資料庫"
+          }
+        }
+      }
+    },
     "settings.migration.label.photoFailed" : {
       "localizations" : {
         "en" : {
@@ -9410,6 +9458,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "共用資料庫缺少的照片已補回"
+          }
+        }
+      }
+    },
+    "settings.migration.label.primaryStore" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In Use"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "使用中的資料庫"
           }
         }
       }
@@ -9474,6 +9538,54 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "刪除筆數"
+          }
+        }
+      }
+    },
+    "settings.migration.label.rollback" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Return to Version 2.7.0"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "換回 2.7.0 版"
+          }
+        }
+      }
+    },
+    "settings.migration.label.rollbackAvailable" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Available"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "可以"
+          }
+        }
+      }
+    },
+    "settings.migration.label.rollbackUnavailable" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unavailable"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "暫時無法"
           }
         }
       }
@@ -9574,18 +9686,18 @@
         }
       }
     },
-    "settings.migration.label.sharedPrimary" : {
+    "settings.migration.label.sharedDatabase" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Using the Shared Database"
+            "value" : "Shared Database"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "已改用共用資料庫"
+            "value" : "共用資料庫"
           }
         }
       }
@@ -9602,6 +9714,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "開始時間"
+          }
+        }
+      }
+    },
+    "settings.migration.label.switchTime" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Switched"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "切換時間"
           }
         }
       }
@@ -9654,6 +9782,70 @@
         }
       }
     },
+    "settings.migration.label.writeBack" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Write-Back to Original"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "寫回原本的資料庫"
+          }
+        }
+      }
+    },
+    "settings.migration.label.writeBackActive" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Active"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "進行中"
+          }
+        }
+      }
+    },
+    "settings.migration.label.writeBackStopped" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stopped"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已停止"
+          }
+        }
+      }
+    },
+    "settings.migration.label.writeBackUnavailable" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unavailable"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "無法使用"
+          }
+        }
+      }
+    },
     "settings.migration.label.writeCount" : {
       "localizations" : {
         "en" : {
@@ -9691,13 +9883,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The old database wasn't updated to match the shared database, so you can't go back to the previous version for now. The data in use isn't affected. The app tries again after you close it completely and open it again."
+            "value" : "The original database wasn't updated to match the shared database. The data in use isn't affected. The app tries again after you close it completely and open it again."
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "舊資料庫沒有更新成和共用資料庫相同，暫時無法換回前一個版本。App 使用中的資料沒有受影響，完全關閉 App 再重新開啟時會再試。"
+            "value" : "原本的資料庫沒有更新成和共用資料庫相同。App 使用中的資料沒有受影響，完全關閉 App 再重新開啟時會再試。"
           }
         }
       }
@@ -9723,13 +9915,29 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Each save is also written to the shared database, and the two are compared every day. If they differ, the shared database is rebuilt from your current data."
+            "value" : "Each save is also written to the shared database, and the two are compared every day. If they differ, the shared database is rebuilt from the original database."
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "每次儲存也會寫入共用資料庫，並且每天比對一次。資料不同時，會以現有資料重新建立共用資料庫。"
+            "value" : "每次儲存也會寫入共用資料庫，並且每天比對一次。資料不同時，會以原本的資料庫重新建立共用資料庫。"
+          }
+        }
+      }
+    },
+    "settings.migration.message.dualSavingAfterSwitch" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Each save is also written back to the original database, and the two are compared every day. If they differ, the original database is backed up, then updated from the shared database."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "每次儲存也會寫回原本的資料庫，並且每天比對一次。資料不同時，會先備份，再以共用資料庫更新原本的資料庫。"
           }
         }
       }
@@ -9799,13 +10007,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Your current data has no orders, but the shared database does, so the shared database wasn't updated."
+            "value" : "The original database has no orders, but the shared database does, so the shared database wasn't updated."
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "現有資料沒有訂單，但共用資料庫有，因此沒有更新共用資料庫。"
+            "value" : "原本的資料庫沒有訂單，但共用資料庫有，因此沒有更新共用資料庫。"
           }
         }
       }
@@ -9815,13 +10023,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The current database can't be used, so nothing was imported or compared."
+            "value" : "The original database can't be used, so nothing was imported or compared."
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "無法使用現有的資料庫，因此沒有匯入或比對。"
+            "value" : "無法使用原本的資料庫，因此沒有匯入或比對。"
           }
         }
       }
@@ -9911,13 +10119,29 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Data migration copies your current data to the new shared database without changing it. Your current data is updated only when you return from a newer version or restore from the shared database, and it's backed up first."
+            "value" : "Data migration copies your data to the new shared database without changing the original database. The original database is updated only when you return from a newer version or restore from the shared database, and it's backed up first."
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "資料遷移會把現有資料複製到新的共用資料庫，不會更改現有資料。只有從較新版本換回來，或用共用資料庫還原時，才會更新現有資料，而且會先備份。"
+            "value" : "資料遷移會把資料複製到新的共用資料庫，不會更改原本的資料庫。只有從較新版本換回來，或用共用資料庫還原時，才會更新原本的資料庫，而且會先備份。"
+          }
+        }
+      }
+    },
+    "settings.migration.message.purposeAfterSwitch" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The app now uses the shared database. Each save is also written back to the original database, so you can return to the previous version if you need to."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "App 已改用共用資料庫，並把每次儲存寫回原本的資料庫，需要時才能換回前一個版本。"
           }
         }
       }
@@ -9966,6 +10190,54 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "資料遷移多次還沒完成就中斷，已停止自動嘗試。請重新檢查，並讓 App 保持開啟直到完成。"
+          }
+        }
+      }
+    },
+    "settings.migration.message.rollbackAsksAboutPhotos" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You can go back to version 2.7.0. The app asks first whether to continue without the missing photos. Earlier versions can't open your data."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "可以換回 2.7.0 版，App 會先詢問是否略過找不到的照片。更早的版本無法開啟資料。"
+          }
+        }
+      }
+    },
+    "settings.migration.message.rollbackAvailable" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You can go back to version 2.7.0. Earlier versions can't open your data."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "可以換回 2.7.0 版。更早的版本無法開啟資料。"
+          }
+        }
+      }
+    },
+    "settings.migration.message.rollbackUnavailable" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The original database doesn't have your latest data. You can go back to version 2.7.0 after write-back resumes. Earlier versions can't open your data."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "原本的資料庫沒有最新的資料，要等寫回恢復後才能換回 2.7.0 版。更早的版本無法開啟資料。"
           }
         }
       }
@@ -10023,13 +10295,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The app didn't switch to the shared database and still uses your current data. No data was lost. It tries again after you close the app completely and open it again."
+            "value" : "The app didn't switch to the shared database and still uses the original database. No data was lost. It tries again after you close the app completely and open it again."
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "沒有切換到共用資料庫，App 仍使用現有資料，資料沒有遺失。完全關閉 App 再重新開啟時會再試。"
+            "value" : "沒有切換到共用資料庫，App 仍使用原本的資料庫，資料沒有遺失。完全關閉 App 再重新開啟時會再試。"
           }
         }
       }
@@ -10055,13 +10327,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The old database can't be opened, so you can't go back to the previous version for now. The data in use isn't affected. The app tries again after you close it completely and open it again."
+            "value" : "The original database can't be opened, so recent changes weren't written back. The data in use isn't affected. The app tries again after you close it completely and open it again."
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "舊資料庫打不開，暫時無法換回前一個版本。App 使用中的資料沒有受影響，完全關閉 App 再重新開啟時會再試。"
+            "value" : "原本的資料庫打不開，最近的變更沒有寫回。App 使用中的資料沒有受影響，完全關閉 App 再重新開啟時會再試。"
           }
         }
       }

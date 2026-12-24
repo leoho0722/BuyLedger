@@ -32,7 +32,8 @@ extension MigrationReporter {
     func makeReport() async -> MigrationReport {
         MigrationReport(
             legacyRecordCounts: await legacyRecordCounts(),
-            ledger: await preparer.currentAccess()
+            ledger: await preparer.currentAccess(),
+            primary: primaryStoreStatus
         )
     }
 }
@@ -40,6 +41,26 @@ extension MigrationReporter {
 // MARK: - Private Method
 
 private extension MigrationReporter {
+
+    /// 目前以哪一個資料庫為主；以共用資料庫為主時，包含切換的時間與寫回的狀況
+    var primaryStoreStatus: PrimaryStoreStatus {
+        guard preparer.coordinator.primaryStore == .shared else {
+            return PrimaryStoreStatus(store: .swiftData)
+        }
+        var switchedAt: EpochMilliseconds?
+        if case .established(let state) = preparer.stateStore.access {
+            switchedAt = state.switchedAt
+        }
+        return PrimaryStoreStatus(store: .shared, switchedAt: switchedAt, writeBack: writeBack)
+    }
+
+    /// 把寫入寫回 SwiftData 的狀況
+    var writeBack: PrimaryStoreStatus.WriteBack {
+        guard isLegacyStoreAvailable else {
+            return .unavailable
+        }
+        return preparer.coordinator.permission == .primaryOnly ? .stopped : .active
+    }
 
     /// 計算 SwiftData 每一種紀錄的筆數，不讀出內容
     ///

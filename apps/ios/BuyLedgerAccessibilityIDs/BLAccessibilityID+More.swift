@@ -267,6 +267,18 @@ extension BLAccessibilityID {
         /// 重新檢查按鈕
         static let recheckButton = "migrationStatus.recheckButton"
 
+        /// 使用中的資料庫的列
+        static let primaryStoreRow = "migrationStatus.primaryStoreRow"
+
+        /// 改用共用資料庫的時間的列
+        static let switchTimeRow = "migrationStatus.switchTimeRow"
+
+        /// 寫回原本資料庫的狀況的列
+        static let writeBackRow = "migrationStatus.writeBackRow"
+
+        /// 能不能換回前一個版本的列
+        static let rollbackRow = "migrationStatus.rollbackRow"
+
         /// 寫入次數的列
         static let writeCountRow = "migrationStatus.writeCountRow"
 

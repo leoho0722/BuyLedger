@@ -8,7 +8,7 @@
 import ComposableArchitecture
 import SwiftUI
 
-/// 資料遷移狀態頁：狀態、雙重儲存與公式對照的統計、兩個資料庫的筆數與問題清單
+/// 資料遷移狀態頁：狀態、使用中的資料庫、雙重儲存與公式對照的統計、兩個資料庫的筆數與問題清單
 struct MigrationStatusView: View {
 
     // MARK: - Properties
@@ -30,6 +30,10 @@ struct MigrationStatusView: View {
             statusSection
 
             recheckSection
+
+            primaryStoreSection
+
+            missingPhotosSection
 
             shadowSection
 
@@ -70,7 +74,7 @@ private extension MigrationStatusView {
 
             completionTimeRow
         } footer: {
-            Text("settings.migration.message.purpose")
+            Text(primaryStore.purposeMessage)
                 .blTextStyle(.footnote)
                 .foregroundStyle(.blSecondaryLabel)
         }
@@ -114,15 +118,71 @@ private extension MigrationStatusView {
         .accessibilityIdentifier(BLAccessibilityID.MigrationStatus.completionTimeRow)
     }
 
-    /// 需要處理時的重新檢查按鈕
+    /// 需要處理時的重新檢查按鈕，重新檢查不會有作用時不顯示
     @ViewBuilder
     var recheckSection: some View {
-        if store.mode?.attentionReason != nil {
+        if store.isRecheckAvailable {
             Section {
                 Button("settings.migration.button.recheck") {
                     store.send(.view(.recheckButtonTapped))
                 }
                 .accessibilityIdentifier(BLAccessibilityID.MigrationStatus.recheckButton)
+            }
+        }
+    }
+
+    /// 使用中的資料庫、切換與寫回的狀況，以及能不能換回前一個版本；還沒讀出時不顯示
+    @ViewBuilder
+    var primaryStoreSection: some View {
+        if let primary = store.report?.primary {
+            Section {
+                MigrationStatisticRow(
+                    title: "settings.migration.label.primaryStore",
+                    value: text(primary.store.title)
+                )
+                .accessibilityIdentifier(BLAccessibilityID.MigrationStatus.primaryStoreRow)
+
+                if let writeBack = primary.writeBack {
+                    MigrationStatisticRow(
+                        title: "settings.migration.label.switchTime",
+                        value: timeText(primary.switchedAt)
+                    )
+                    .accessibilityIdentifier(BLAccessibilityID.MigrationStatus.switchTimeRow)
+
+                    MigrationStatisticRow(
+                        title: "settings.migration.label.writeBack",
+                        value: text(writeBack.title)
+                    )
+                    .accessibilityIdentifier(BLAccessibilityID.MigrationStatus.writeBackRow)
+                }
+
+                MigrationStatisticRow(
+                    title: "settings.migration.label.rollback",
+                    value: text(primary.rollbackTitle)
+                )
+                .accessibilityIdentifier(BLAccessibilityID.MigrationStatus.rollbackRow)
+            } header: {
+                Text("settings.migration.label.database")
+            } footer: {
+                Text(
+                    primary.rollbackMessage(
+                        hasMissingPhotos: !store.orderIDsMissingPhotos.isEmpty
+                    )
+                )
+                    .blTextStyle(.footnote)
+                    .foregroundStyle(.blSecondaryLabel)
+            }
+        }
+    }
+
+    /// 有照片在兩個資料庫都找不到的訂單，沒有時不顯示
+    @ViewBuilder
+    var missingPhotosSection: some View {
+        if !store.orderIDsMissingPhotos.isEmpty {
+            Section("settings.migration.label.ordersMissingPhotos") {
+                ForEach(store.orderIDsMissingPhotos, id: \.self) { orderID in
+                    Text(verbatim: orderID)
+                }
             }
         }
     }
@@ -158,7 +218,7 @@ private extension MigrationStatusView {
             } header: {
                 Text("settings.migration.label.dualSaving")
             } footer: {
-                Text("settings.migration.message.dualSaving")
+                Text(primaryStore.dualSavingMessage)
                     .blTextStyle(.footnote)
                     .foregroundStyle(.blSecondaryLabel)
             }
@@ -199,7 +259,7 @@ private extension MigrationStatusView {
         .accessibilityIdentifier(BLAccessibilityID.MigrationStatus.comparisonResultRow)
     }
 
-    /// 最近一次以共用資料庫更新現有資料的結果，沒有更新過時不顯示
+    /// 最近一次以共用資料庫更新 SwiftData 的結果，沒有更新過時不顯示
     @ViewBuilder
     var alignmentSection: some View {
         if let alignment = store.lastAlignment {
@@ -336,6 +396,11 @@ private extension MigrationStatusView {
 
 private extension MigrationStatusView {
 
+    /// 使用中的資料庫，還沒讀出時當成還沒切換
+    var primaryStore: MigrationPrimaryStore {
+        store.report?.primary.store ?? .swiftData
+    }
+
     /// 目前模式的朗讀文字，還沒收到時為「—」
     var modeText: Text {
         store.mode.map { Text($0.title) } ?? unavailableText
@@ -345,7 +410,6 @@ private extension MigrationStatusView {
     var unavailableText: Text {
         Text(verbatim: "—")
     }
-
 }
 
 // MARK: - Private Method
@@ -374,7 +438,15 @@ private extension MigrationStatusView {
     /// - Parameter outcome: 最後一次比對的結果
     /// - Returns: 結果文字，沒有比對過時為「—」
     func outcomeText(_ outcome: ComparisonOutcome?) -> String {
-        outcome.map { AppLanguage.resolve($0.title, locale: locale) } ?? "—"
+        outcome.map { text($0.title) } ?? "—"
+    }
+
+    /// 取得 App 語言的文字
+    ///
+    /// - Parameter resource: 要顯示的文字資源
+    /// - Returns: App 語言的文字
+    func text(_ resource: LocalizedStringResource) -> String {
+        AppLanguage.resolve(resource, locale: locale)
     }
 }
 

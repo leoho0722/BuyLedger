@@ -140,14 +140,11 @@ extension MigrationMode {
         case .importing:
             "settings.migration.label.inProgress"
 
-        case .imported:
+        case .imported, .sharedPrimary:
             "settings.migration.label.completed"
 
         case .comparing:
             "settings.migration.label.comparing"
-
-        case .sharedPrimary:
-            "settings.migration.label.sharedPrimary"
 
         case .needsAttention:
             "settings.migration.label.needsAttention"
