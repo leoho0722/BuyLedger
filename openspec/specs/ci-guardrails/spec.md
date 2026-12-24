@@ -8,7 +8,7 @@ TBD - created by archiving change 'minimal-ci-and-test-plans'. Update Purpose af
 
 ### Requirement: Repository-level checks are enforced by remote automation
 
-The repository SHALL define a continuous integration workflow that runs on pushes to the default branch, on pushes to `features/kmp-3.0.0` while that branch exists, on pull requests, and on manual dispatch. The workflow SHALL enforce iOS unit tests on every such push or pull request that changes files under `apps/ios/`, `shared/` or `.github/`, and on every manual dispatch. When the base commit cannot be resolved, the workflow SHALL run the iOS unit tests. A later push SHALL NOT cancel the run of an earlier push, because each push is compared only with the commit before it. Enforcement SHALL NOT depend on locally installed git hooks, because a hook can be bypassed per invocation and does not survive a fresh clone.
+The repository SHALL define a continuous integration workflow that runs on pushes to the default branch, on pushes to `features/kmp-3.0.0` while that branch exists, on pull requests, and on manual dispatch. The workflow SHALL enforce iOS unit tests on every such push or pull request that changes files other than Markdown under `apps/ios/`, `shared/` or `.github/`, and on every manual dispatch. When the base commit cannot be resolved, the workflow SHALL run the iOS unit tests. When the base commit can be resolved, a push or a pull request that changes only Markdown files SHALL NOT run a test job of any platform, including a platform that is added later, such as a backend service. A later push SHALL NOT cancel the run of an earlier push, because each push is compared only with the commit before it. Enforcement SHALL NOT depend on locally installed git hooks, because a hook can be bypassed per invocation and does not survive a fresh clone.
 
 #### Scenario: Failing unit tests are rejected
 
@@ -17,8 +17,8 @@ The repository SHALL define a continuous integration workflow that runs on pushe
 
 #### Scenario: A pull request changes only documents
 
-- **WHEN** a pull request changes files only under `openspec/`
-- **THEN** the iOS unit test job is skipped
+- **WHEN** a pull request changes only Markdown files, such as `apps/ios/README.md`, `shared/README.md` or a spec, or only files that no test job covers, such as an archived change with its `.openspec.yaml`
+- **THEN** every test job is skipped, including the iOS unit tests, the shared iOS simulator tests and the shared Android host tests
 
 #### Scenario: Restoring the change turns the workflow green
 
@@ -142,7 +142,7 @@ The workflow SHALL NOT run the UI regression suite on ordinary pushes or pull re
 
 #### Scenario: Ordinary push does not run UI regression
 
-- **WHEN** a commit that changes files under `apps/ios/` is pushed to the default branch
+- **WHEN** a commit that changes files other than Markdown under `apps/ios/` is pushed to the default branch
 - **THEN** the workflow run contains the iOS unit test job and does not contain the UI regression job
 
 #### Scenario: Manual dispatch runs UI regression
@@ -1897,17 +1897,17 @@ tests:
 ---
 ### Requirement: Shared module checks run in continuous integration
 
-Continuous integration SHALL run the Android host unit tests of every shared Gradle module on every push to `main`, on every push to `features/kmp-3.0.0` while that branch exists, and on every pull request, and SHALL run the iOS simulator tests of the shared modules on every such push or pull request that changes files under `shared/` or `.github/`. A failure of the Android host tests SHALL NOT prevent the iOS simulator tests from running. Every job that builds the iOS app SHALL install the same pinned JDK major version that `shared/README.md` names, because the app build runs the shared Gradle build. These jobs SHALL NOT require any repository secret.
+Continuous integration SHALL run the Android host unit tests of every shared Gradle module and the iOS simulator tests of the shared modules on every push to `main`, on every push to `features/kmp-3.0.0` while that branch exists, and on every pull request, when it changes files other than Markdown under `shared/` or `.github/`. Both SHALL run on every manual dispatch and when the base commit cannot be resolved. A failure of the Android host tests SHALL NOT prevent the iOS simulator tests from running. Every job that builds the iOS app SHALL install the same pinned JDK major version that `shared/README.md` names, because the app build runs the shared Gradle build. These jobs SHALL NOT require any repository secret.
 
 #### Scenario: A pull request changes shared code
 
-- **WHEN** a pull request into `features/kmp-3.0.0` changes a file under `shared/`
+- **WHEN** a pull request into `features/kmp-3.0.0` changes a file other than Markdown under `shared/`
 - **THEN** the shared Android host tests and the shared iOS simulator tests both run, and the iOS unit test job builds the app with the pinned JDK
 
 #### Scenario: A pull request changes only iOS code
 
-- **WHEN** a pull request changes files only under `apps/ios/`
-- **THEN** the shared Android host tests still run, and the shared iOS simulator tests are skipped
+- **WHEN** a pull request changes files only under `apps/ios/`, and at least one of them is not Markdown
+- **THEN** the iOS unit test job runs, and the shared Android host tests and the shared iOS simulator tests are skipped
 
 #### Scenario: Running on a fork without secrets
 

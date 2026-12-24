@@ -20,7 +20,7 @@
 BuyLedger (repo)/
 ├── .github/                              # 版本庫層級自動化 (CI workflow)
 │   ├── actions/setup-shared-build/       # 各 job 共用的步驟：安裝 JDK、還原 Gradle 與 Kotlin/Native 快取、關閉 Gradle 常駐
-│   └── workflows/ci.yml                  # iOS 單元測試與共用模組測試 (push / PR / 手動觸發，部分依改動的目錄略過)
+│   └── workflows/ci.yml                  # iOS 單元測試與共用模組測試 (push / PR 依改動的檔案決定要跑的測試，手動觸發時全部執行)
 ├── .claude/                              # AI 協作設定：rules/ (依目錄載入的規則)、skills/
 ├── .archify/                             # 整體與各 Feature 的架構圖 (HTML) 與繪製來源
 ├── apps/                                 # 可部署單元 (每個平台一個子目錄)
