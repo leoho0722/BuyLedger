@@ -57,10 +57,10 @@ extension LaunchBlockReason {
         case .legacyStoreEmpty:
             "launch.block.label.currentOrders"
 
-        case .stateFileUnavailable, .landingFailed(.photosMissing, _):
+        case .stateFileUnavailable, .insufficientSpace, .landingFailed(.photosMissing, _):
             "launch.block.label.deviceOrders"
 
-        case .newerState, .insufficientSpace, .sharedUnavailable, .landingFailed:
+        case .newerState, .sharedUnavailable, .landingFailed:
             "launch.block.label.legacyOrders"
         }
     }

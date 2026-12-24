@@ -167,6 +167,39 @@ struct RootFeatureLaunchBlockTests {
         await store.finish()
         #expect(requests.value.count == 1)
     }
+
+    /// 驗證沒有通過驗證之後，回到 App 時自動驗證成功，畫面不再說明驗證沒有完成，也不會自己執行動作
+    @Test
+    func unlockResponse_沒有通過之後自動驗證成功_清除說明而不執行動作() async {
+        // Given
+        let requests = LockIsolated<[MigrationRequest]>([])
+        let store = makeBlockedStore(
+            isLocked: true,
+            isUnlocking: true,
+            recording: requests
+        ) { .failure }
+        await store.send(.appLock(.unlockResponse(.failure))) {
+            $0.appLock.unlockDidFail = true
+            $0.appLock.isUnlocking = false
+        }
+        await store.receive(\.launch.unlockFinished) {
+            $0.launch.requestAwaitingUnlock = nil
+            $0.launch.block?.hasFailedUnlock = true
+        }
+
+        // When
+        await store.send(.appLock(.unlockResponse(.success))) {
+            $0.appLock.isLocked = false
+            $0.appLock.unlockDidFail = false
+        }
+
+        // Then
+        await store.receive(\.launch.unlockFinished) {
+            $0.launch.block?.hasFailedUnlock = false
+        }
+        await store.finish()
+        #expect(requests.value.isEmpty)
+    }
 }
 
 // MARK: - Private Method

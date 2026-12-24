@@ -293,10 +293,13 @@ private extension RootFeature {
             return .send(.launch(.dailyComparisonRequested))
 
         case .appLock(.unlockResponse(let result)):
-            guard state.launch.requestAwaitingUnlock != nil else {
+            let isUnlocked = result == .success
+            // 之前沒有通過，之後自動驗證成功時，畫面的說明也要清除
+            let shouldClearFailure = isUnlocked && state.launch.block?.hasFailedUnlock == true
+            guard state.launch.requestAwaitingUnlock != nil || shouldClearFailure else {
                 return .none
             }
-            return .send(.launch(.unlockFinished(isUnlocked: result == .success)))
+            return .send(.launch(.unlockFinished(isUnlocked: isUnlocked)))
 
         case .appLock:
             return .none

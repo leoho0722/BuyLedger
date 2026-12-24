@@ -97,6 +97,16 @@ extension LedgerDifference {
 
 private extension LedgerDifference {
 
+    /// 只有一邊有這筆紀錄時，寫進問題紀錄的代碼
+    enum MissingCode: String {
+
+        /// 共用資料庫沒有
+        case missingInShared
+
+        /// SwiftData 沒有
+        case missingInSource
+    }
+
     /// 等待配對的一筆紀錄
     struct Entry {
 
@@ -195,10 +205,10 @@ extension LedgerDifference {
     var detail: String {
         switch kind {
         case .onlyInLegacy:
-            "missingInShared"
+            MissingCode.missingInShared.rawValue
 
         case .onlyInShared:
-            "missingInSource"
+            MissingCode.missingInSource.rawValue
 
         case .changed(let fieldNames):
             fieldNames.joined(separator: ", ")
@@ -223,6 +233,14 @@ private extension LedgerDifference {
 // MARK: - Internal Method
 
 extension LedgerDifference {
+
+    /// 從問題紀錄的說明取出不同的欄位名稱，哪一邊沒有這一筆只留在紀錄裡
+    ///
+    /// - Parameter detail: `detail` 組出的說明
+    /// - Returns: 欄位名稱，只有一邊有這筆紀錄時為空字串
+    static func names(in detail: String) -> String {
+        MissingCode(rawValue: detail) == nil ? detail : ""
+    }
 
     /// 找出兩邊的差異
     ///

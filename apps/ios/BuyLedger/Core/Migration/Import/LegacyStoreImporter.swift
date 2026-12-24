@@ -61,13 +61,17 @@ extension LegacyStoreImporter {
         }
     }
 
-    /// 匯入一次；清空後找不回共用資料庫的訂單、空間不足或沒有原始備份時不開始
+    /// 匯入一次；清空後找不回共用資料庫的訂單、空間不足、沒有原始備份或要先保留共用資料庫時不開始
     ///
     /// - Parameter allowsEmptyLegacyStore: 使用者是否已經同意維持沒有訂單，這時不檢查共用資料庫有沒有訂單
     /// - Returns: 匯入的結果
     func run(allowsEmptyLegacyStore: Bool = false) async -> Attempt {
         if let reason = await legacyStoreBlockingReason(allowsEmpty: allowsEmptyLegacyStore)
             ?? storeFileBlockingReason() {
+            return .notStarted(reason)
+        }
+        // 確定 SwiftData 有訂單之後才移開：先移開，下次啟動就不會讓使用者選擇還原
+        if !allowsEmptyLegacyStore, let reason = await preparer.deferRebuildIfLedgerIsKept() {
             return .notStarted(reason)
         }
 

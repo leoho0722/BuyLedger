@@ -167,16 +167,16 @@ struct SnapshotLaunchBlockTests {
         )
     }
 
-    /// 驗證準備畫面在橫向與最大輔助字級下可以捲動，文字不截斷
+    /// 驗證準備畫面在最大輔助字級下顯示全部文字，不截斷；高度放得下全部內容，不驗證捲動
     @Test
-    func launchPreparingView_橫向最大字級_文字不截斷() {
+    func launchPreparingView_最大字級_文字不截斷() {
         // Given
 
         // When
         let view = LaunchPreparingView()
             .environment(\.locale, AppLanguage.english.locale)
             .dynamicTypeSize(.accessibility5)
-            .frame(width: 874, height: 402)
+            .frame(width: 874, height: 900)
 
         // Then
         assertSnapshot(

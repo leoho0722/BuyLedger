@@ -14,7 +14,7 @@ enum LaunchBlockReason: Hashable, Sendable {
     /// 狀態檔讀不到，或不能確定哪一個資料庫是主要來源
     case stateFileUnavailable
 
-    /// 空間不夠寫一份冷備份
+    /// 空間不夠寫冷備份；選擇維持沒有訂單時，還包含照片需要的空間
     ///
     /// - Parameter requiredByteCount: 需要的位元組數
     case insufficientSpace(requiredByteCount: Int64)

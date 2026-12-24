@@ -101,6 +101,8 @@ extension LedgerPreparer {
 
     /// 重建之前，把可能是唯一有訂單的共用資料庫改為移開保留；開著的資料庫由下次啟動移開
     ///
+    /// 呼叫之前先確定 SwiftData 有訂單；兩邊都可能沒有訂單時要由使用者選擇，不可以移開
+    ///
     /// - Returns: 現在不能重建的原因，可以就地清空時為 `nil`
     func deferRebuildIfLedgerIsKept() async -> MigrationAttentionReason? {
         guard stateStore.sequences?.keepsLedgerOnRebuild == true,

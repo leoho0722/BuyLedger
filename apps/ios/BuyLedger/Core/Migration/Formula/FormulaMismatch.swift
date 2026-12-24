@@ -38,14 +38,14 @@ extension FormulaMismatch {
     ) {
         let differentNames = appItems.compactMap { appItem -> String? in
             guard let sharedItem = sharedItems.first(where: { $0.name == appItem.name }) else {
-                return "\(appItem.name).missingInShared"
+                return appItem.name + Self.missingInSharedSuffix
             }
             return sharedItem == appItem ? nil : appItem.name
         }
         let appNames = Set(appItems.map(\.name))
         let missingNames = sharedItems
             .filter { !appNames.contains($0.name) }
-            .map { "\($0.name).missingInApp" }
+            .map { $0.name + Self.missingInAppSuffix }
 
         let itemNames = differentNames + missingNames
         guard !itemNames.isEmpty else {
@@ -60,7 +60,10 @@ extension FormulaMismatch {
     ///   - subject: 計算的訂單或月份
     ///   - conversionError: 無法轉換的原因
     init(subject: Subject, conversionError: SharedLedgerError) {
-        self.init(subject: subject, itemNames: ["unconvertible.\(conversionError.resultCode)"])
+        self.init(
+            subject: subject,
+            itemNames: [Self.unconvertiblePrefix + conversionError.resultCode]
+        )
     }
 
     /// 以共用模組無法計算的原因建立
@@ -69,7 +72,10 @@ extension FormulaMismatch {
     ///   - subject: 計算的訂單或月份
     ///   - sharedFailure: 共用模組回報的失敗
     init(subject: Subject, sharedFailure: SharedData.LedgerFailure) {
-        self.init(subject: subject, itemNames: ["sharedFailed.\(sharedFailure.diagnosticCode)"])
+        self.init(
+            subject: subject,
+            itemNames: [Self.sharedFailedPrefix + sharedFailure.diagnosticCode]
+        )
     }
 }
 
@@ -130,7 +136,48 @@ extension FormulaMismatch {
             code: MigrationFindingCode.formulaMismatch.rawValue,
             entity: subject.entity,
             reference: subject.reference,
-            detail: itemNames.joined(separator: ", ")
+            detail: itemNames.joined(separator: Self.nameSeparator)
         )
+    }
+}
+
+private extension FormulaMismatch {
+
+    /// 項目名稱之間的分隔
+    static let nameSeparator = ", "
+
+    /// 共用模組沒有算出這一項時，接在名稱後面
+    static let missingInSharedSuffix = ".missingInShared"
+
+    /// App 沒有算出這一項時，接在名稱後面
+    static let missingInAppSuffix = ".missingInApp"
+
+    /// 快照的值無法轉換時，接在原因前面
+    static let unconvertiblePrefix = "unconvertible."
+
+    /// 共用模組無法計算時，接在原因前面
+    static let sharedFailedPrefix = "sharedFailed."
+}
+
+// MARK: - Internal Method
+
+extension FormulaMismatch {
+
+    /// 從問題紀錄的說明取出項目名稱，哪一邊沒有與無法計算的原因只留在紀錄裡
+    ///
+    /// - Parameter detail: `finding` 組出的說明
+    /// - Returns: 項目名稱，無法計算時為空字串
+    static func names(in detail: String) -> String {
+        detail
+            .split(separator: nameSeparator)
+            .filter { !$0.hasPrefix(unconvertiblePrefix) && !$0.hasPrefix(sharedFailedPrefix) }
+            .map { name in
+                for suffix in [missingInSharedSuffix, missingInAppSuffix]
+                where name.hasSuffix(suffix) {
+                    return String(name.dropLast(suffix.count))
+                }
+                return String(name)
+            }
+            .joined(separator: nameSeparator)
     }
 }

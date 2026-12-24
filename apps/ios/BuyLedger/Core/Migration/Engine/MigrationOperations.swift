@@ -357,11 +357,6 @@ private extension MigrationOperations {
     /// - Parameter allowsEmptyLegacyStore: 使用者是否已經同意維持沒有訂單
     /// - Returns: 沒有開始的原因，由兩個資料庫的紀錄決定時為 `nil`
     func runImport(allowsEmptyLegacyStore: Bool = false) async -> MigrationMode? {
-        if !allowsEmptyLegacyStore, let reason = await preparer.deferRebuildIfLedgerIsKept() {
-            await coordinator.stop()
-            return .needsAttention(reason)
-        }
-
         switch await importer.run(allowsEmptyLegacyStore: allowsEmptyLegacyStore) {
         case .notStarted(let reason):
             // 比對之後才重建時，寫入還留在佇列

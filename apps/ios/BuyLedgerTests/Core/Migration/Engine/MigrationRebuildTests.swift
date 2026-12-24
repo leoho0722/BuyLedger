@@ -130,6 +130,39 @@ struct MigrationRebuildTests {
         try device.remove()
     }
 
+    // spectra-scenario: shadow-dual-write / Both stores are confirmed equal after a launch that skipped the shared database
+    /// 驗證比對確認兩邊相同之後不再保留共用資料庫，之後不符時就地重建而不移開
+    ///
+    /// - Throws: 建立裝置、讀寫任何一個資料庫或刪除目錄失敗時丟出錯誤
+    @Test
+    func perform_保留共用資料庫時比對相同_之後不符就地重建() async throws {
+        // Given
+        let device = try MigrationTestDevice(inserting: [MigrationTestDevice.makeOrderRecord()])
+        let launch = await device.launchAfterImport()
+        let stateStore = launch.operations.stateStore
+        try stateStore.recordKeepsLedgerOnRebuild(true)
+
+        // When
+        let matchedMode = await launch.perform(.compareStores)
+        let isKeptAfterMatching = stateStore.sequences?.keepsLedgerOnRebuild
+        try await AlignmentTestSupport.saveSharedOrders(
+            [.fixture(id: "B1")],
+            in: launch.operations.ledger.environment
+        )
+        let rebuiltMode = await launch.perform(.compareStores)
+
+        // Then
+        #expect(matchedMode == .imported)
+        #expect(isKeptAfterMatching == false)
+        #expect(rebuiltMode == .imported)
+        #expect(try await launch.sharedStatus().shadow.mismatchCount == 1)
+        #expect(device.state?.pendingMoveAsideDirectoryName == nil)
+        #expect(try device.movedAsideDirectoryNames().isEmpty)
+        #expect(try await launch.sharedChecksum() == device.legacyChecksum())
+        try await launch.terminate()
+        try device.remove()
+    }
+
     // spectra-scenario: shadow-dual-write / Interrupted before the tables are cleared
     // spectra-scenario: legacy-store-import / A rebuild was interrupted before it started
     /// 驗證記下不符之後、清空之前中斷，下次啟動直接重新匯入，不再計一次不符

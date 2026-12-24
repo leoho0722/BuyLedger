@@ -87,8 +87,17 @@ struct MigrationIssueKindTests {
             (.shadowReadMismatch, "fetchCatalog", "fetchCatalog"),
             (.shadowResultUnknown, "saveOrder", "saveOrder"),
             (.shadowRecordMismatch, "chargedAmount, photos", "chargedAmount, photos"),
+            (.shadowRecordMismatch, "missingInShared", ""),
+            (.shadowRecordMismatch, "missingInSource", ""),
             (.shadowTotalMismatch, "profit", "profit"),
             (.formulaMismatch, "profit, monthlyRevenue", "profit, monthlyRevenue"),
+            (
+                .formulaMismatch,
+                "profit, feeLines#1.missingInShared, margin.missingInApp",
+                "profit, feeLines#1, margin"
+            ),
+            (.formulaMismatch, "unconvertible.unexpectedValue", ""),
+            (.formulaMismatch, "sharedFailed.dataCorruption", ""),
             (.checksumMismatch, "039058c6 787c798e", ""),
             (.writeFailed, "insertAll diskFull", ""),
             (.legacyStoreEmpty, "source=0 shared=12", ""),

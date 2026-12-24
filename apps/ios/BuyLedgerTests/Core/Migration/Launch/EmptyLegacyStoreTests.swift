@@ -98,6 +98,40 @@ struct EmptyLegacyStoreTests {
         try device.remove()
     }
 
+    // spectra-scenario: shadow-dual-write / Both stores are confirmed equal after a launch that skipped the shared database
+    /// 驗證還原之後不再保留共用資料庫，等待重建的共用資料庫就地重新匯入，不會又移開
+    ///
+    /// - Parameter isRebuildPending: 還原之前共用資料庫是否等待重建
+    /// - Throws: 建立裝置、讀寫任何一個資料庫或刪除目錄失敗時丟出錯誤
+    @Test(arguments: [true, false])
+    func perform_略過檢查之後選擇還原_不再保留共用資料庫(isRebuildPending: Bool) async throws {
+        // Given
+        let device = try await makeDeviceWithoutLegacyRecords()
+        if isRebuildPending {
+            try markRebuildPending(on: device)
+        }
+        try makeStateStore(of: device).recordKeepsLedgerOnRebuild(true)
+        let launch = await device.launch(
+            device.makeAssembly(at: MigrationTestDevice.landingTime)
+        )
+
+        // When
+        _ = await launch.perform(makeRequest(.restoreFromSharedStore))
+        let isKeptAfterRestoring = launch.operations.stateStore.sequences?.keepsLedgerOnRebuild
+        let mode = await launch.perform(.importLegacyStore)
+
+        // Then
+        #expect(isKeptAfterRestoring == false)
+        #expect(launch.status.gate == .ready)
+        #expect(mode == .imported)
+        #expect(device.state?.pendingMoveAsideDirectoryName == nil)
+        #expect(try device.legacyPhotos() == expectedPhotos)
+        #expect(try await device.legacyChecksum() == launch.sharedChecksum())
+        #expect(try device.movedAsideDirectoryNames() == [])
+        try await launch.terminate()
+        try device.remove()
+    }
+
     // spectra-scenario: shadow-dual-write / The user restores the orders
     /// 驗證還原途中終止時，下次啟動不用再選就接著填完，不會把只有六筆的 SwiftData 當成完整的
     ///
@@ -190,7 +224,7 @@ struct EmptyLegacyStoreTests {
     }
 
     // spectra-scenario: shadow-dual-write / The user continues empty
-    /// 驗證選擇維持空白後就地清空共用資料庫，兩邊都沒有訂單，之後的寫入會重做
+    /// 驗證選擇維持空白後就地清空共用資料庫，兩邊都沒有訂單，之後的寫入會重做，也不再保留共用資料庫
     ///
     /// - Parameter hasCompletionMarker: 共用資料庫是否有匯入完成的標記
     /// - Throws: 建立裝置、讀寫任何一個資料庫或刪除目錄失敗時丟出錯誤
@@ -201,6 +235,7 @@ struct EmptyLegacyStoreTests {
         if !hasCompletionMarker {
             try device.setSharedMeta("importCompletedAt", to: nil)
         }
+        try makeStateStore(of: device).recordKeepsLedgerOnRebuild(true)
         let launch = await device.launch(device.makeAssembly())
 
         // When
@@ -219,6 +254,7 @@ struct EmptyLegacyStoreTests {
         #expect(try device.movedAsideDirectoryNames() == [])
         #expect(launch.operations.coordinator.permission == .shadow)
         #expect(device.state?.unfinishedImportCount == 0)
+        #expect(launch.operations.stateStore.sequences?.keepsLedgerOnRebuild == false)
         try await launch.terminate()
         try device.remove()
     }
@@ -262,21 +298,22 @@ struct EmptyLegacyStoreTests {
     }
 
     // spectra-scenario: shadow-dual-write / Opening the shared database keeps terminating the app
+    // spectra-scenario: shadow-dual-write / Orders are added after a launch that skipped the shared database
+    // spectra-scenario: legacy-store-import / The only copy of the orders must be rebuilt
     /// 驗證開啟共用資料庫時連續終止，而 SwiftData 只有之後新增的訂單時，重新檢查會移開保留而不清空
     ///
+    /// - Parameter retiredCount: 之前已經移開保留的份數
     /// - Throws: 建立裝置、讀寫任何一個資料庫或刪除目錄失敗時丟出錯誤
-    @Test
-    func perform_連續終止後新增訂單再重新檢查_原本的訂單留在移開的目錄() async throws {
+    @Test(arguments: [0, 3])
+    func perform_連續終止後新增訂單再重新檢查_原本的訂單留在移開的目錄(
+        retiredCount: Int
+    ) async throws {
         // Given
         let device = try await makeDeviceWithoutLegacyRecords()
-        let stateStore = MigrationStateStore(
-            directory: device.locations.rootDirectory,
-            writerBuild: "2.7.0 (1)"
-        )
-        for _ in 1...3 {
-            try stateStore.recordUnfinishedLaunch()
+        if retiredCount > 0 {
+            _ = try device.makeMovedAsideDirectories(count: retiredCount)
         }
-        let suspendedLaunch = await device.launch(device.makeAssembly())
+        let suspendedLaunch = try await launchAfterRepeatedTerminations(of: device)
         try device.insert([MigrationTestDevice.makeOrderRecord(id: "B0001")])
 
         // When
@@ -286,21 +323,65 @@ struct EmptyLegacyStoreTests {
         let launch = await device.launch(
             device.makeAssembly(at: MigrationTestDevice.landingTime)
         )
+        let isKeptAfterMoving = launch.operations.stateStore.sequences?.keepsLedgerOnRebuild
         let mode = await launch.perform(.importLegacyStore)
 
         // Then
+        #expect(isKeptAfterMoving == false)
         #expect(suspendedLaunch.gates == [.checking, .ready])
         #expect(recheckedMode == .needsAttention(.moveAsideUnfinished))
         #expect(orderCountAfterRecheck == 12)
         #expect(mode == .imported)
         #expect(try await launch.sharedStatus().orderCount == 1)
-        let retiredName = try #require(try device.movedAsideDirectoryNames().first)
+        let retiredNames = try device.movedAsideDirectoryNames()
+        #expect(retiredNames.count == retiredCount + 1)
+        let retiredName = try #require(retiredNames.max())
         let retiredOrderIDs = try SQLiteTestDatabase.firstColumnValues(
             of: "SELECT id FROM LedgerOrder ORDER BY id",
             at: device.locations.rootDirectory.appending(path: "\(retiredName)/BuyLedger-shared.db")
         )
         #expect(retiredOrderIDs == orderIDs)
-        #expect(launch.operations.stateStore.sequences?.keepsLedgerOnRebuild == false)
+        try await launch.terminate()
+        try device.remove()
+    }
+
+    // spectra-scenario: shadow-dual-write / Rechecking while SwiftData still has no order
+    /// 驗證連續終止後 SwiftData 仍沒有訂單時，重新檢查不移開共用資料庫，下次啟動由使用者選擇
+    ///
+    /// - Parameter hasCompletionMarker: 有標記時共用資料庫等待重建，沒有時等待第一次匯入
+    /// - Throws: 建立裝置、讀寫任何一個資料庫或刪除目錄失敗時丟出錯誤
+    @Test(arguments: [true, false])
+    func perform_連續終止後仍沒有訂單而重新檢查_下次啟動由使用者選擇(
+        hasCompletionMarker: Bool
+    ) async throws {
+        // Given
+        let device = try await makeDeviceWithoutLegacyRecords()
+        if hasCompletionMarker {
+            try markRebuildPending(on: device)
+        } else {
+            try device.setSharedMeta("importCompletedAt", to: nil)
+        }
+        let suspendedLaunch = try await launchAfterRepeatedTerminations(of: device)
+
+        // When
+        let recheckedMode = await suspendedLaunch.perform(.recheck)
+        let pendingDirectoryName = device.state?.pendingMoveAsideDirectoryName
+        try await suspendedLaunch.terminate()
+        let launch = await device.launch(device.makeAssembly())
+
+        // Then
+        #expect(recheckedMode == .needsAttention(.legacyStoreEmpty))
+        #expect(pendingDirectoryName == nil)
+        #expect(
+            launch.status.gate == .blocked(
+                LaunchBlock(
+                    reason: .legacyStoreEmpty(canRestore: hasCompletionMarker),
+                    legacyOrderCount: 0,
+                    sharedOrderCount: 12
+                )
+            )
+        )
+        #expect(try device.movedAsideDirectoryNames() == [])
         try await launch.terminate()
         try device.remove()
     }
@@ -360,6 +441,40 @@ private extension EmptyLegacyStoreTests {
         try device.removeLegacyRecords(of: OrderRecord.self)
         try device.removeLegacyRecords(of: CategoryRecord.self)
         return device
+    }
+
+    /// 直接操作裝置上的狀態檔與序號檔
+    ///
+    /// - Parameter device: 檔案所在的裝置
+    /// - Returns: 沒有使用中的啟動時才可以寫入的狀態檔
+    func makeStateStore(of device: MigrationTestDevice) -> MigrationStateStore {
+        MigrationStateStore(directory: device.locations.rootDirectory, writerBuild: "2.7.0 (1)")
+    }
+
+    /// 標記共用資料庫等待重建；標記的內容是匯入完成的時間，匯入過新的一份之後才會失效
+    ///
+    /// - Parameter device: 共用資料庫所在的裝置
+    /// - Throws: 讀寫共用資料庫失敗時丟出錯誤
+    func markRebuildPending(on device: MigrationTestDevice) throws {
+        try device.setSharedMeta(
+            "shadowRebuildPending",
+            to: #require(try device.sharedMeta("importCompletedAt"))
+        )
+    }
+
+    /// 開啟共用資料庫時連續終止三次之後再啟動，這次不會開啟它
+    ///
+    /// - Parameter device: 要啟動的裝置
+    /// - Returns: 略過共用資料庫而顯示主內容的啟動
+    /// - Throws: 寫入序號檔失敗時丟出錯誤
+    func launchAfterRepeatedTerminations(
+        of device: MigrationTestDevice
+    ) async throws -> MigrationTestLaunch {
+        let stateStore = makeStateStore(of: device)
+        for _ in 1...3 {
+            try stateStore.recordUnfinishedLaunch()
+        }
+        return await device.launch(device.makeAssembly())
     }
 
     /// 建立使用者在這個畫面選擇動作的請求

@@ -212,6 +212,10 @@ private extension LaunchPreparation {
         case .land:
             if case .readable(let status) = facts.ledgerAccess {
                 facts.landingBlockReason = await landing.run(from: status)
+                if facts.landingBlockReason == nil {
+                    // 兩邊已經相同，共用資料庫不再是唯一有訂單的一份
+                    preparer.setKeepsLedgerOnRebuild(false)
+                }
                 // 讀不到時沿用之前的，不可以因此移開剛用過的資料庫
                 facts.ledgerAccess = await ledger.status().map { .readable($0) }
                     ?? facts.ledgerAccess

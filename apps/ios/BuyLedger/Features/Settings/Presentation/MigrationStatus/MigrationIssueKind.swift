@@ -206,9 +206,14 @@ extension MigrationIssueKind {
     func names(in detail: String) -> String {
         switch self {
         case .unknownEnumValue, .invalidAmount, .quantityOutOfRange, .missingReference,
-             .mixedUnicodeForm, .invalidValue, .shadowResultUnknown, .shadowRecordMismatch,
-             .shadowTotalMismatch, .formulaMismatch:
+             .mixedUnicodeForm, .invalidValue, .shadowResultUnknown, .shadowTotalMismatch:
             detail
+
+        case .shadowRecordMismatch:
+            LedgerDifference.names(in: detail)
+
+        case .formulaMismatch:
+            FormulaMismatch.names(in: detail)
 
         case .shadowResultMismatch, .shadowReadMismatch:
             ReturnedContentDifference.names(in: detail)

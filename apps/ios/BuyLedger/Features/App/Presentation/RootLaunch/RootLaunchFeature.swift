@@ -199,11 +199,8 @@ private extension RootLaunchFeature {
         case .unlockFinished(let isUnlocked):
             let request = state.requestAwaitingUnlock
             state.requestAwaitingUnlock = nil
-            guard isUnlocked else {
-                state.block?.hasFailedUnlock = true
-                return .none
-            }
-            guard let request else {
+            state.block?.hasFailedUnlock = !isUnlocked
+            guard isUnlocked, let request else {
                 return .none
             }
 

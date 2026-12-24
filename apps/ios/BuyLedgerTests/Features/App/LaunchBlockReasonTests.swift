@@ -83,4 +83,17 @@ struct LaunchBlockReasonTests {
         #expect(ordersTitle.key == titleKey)
         #expect(actionTitle.key == actionKey)
     }
+
+    /// 驗證空間不足時不說成舊資料：選擇維持沒有訂單時，SwiftData 是主要來源
+    @Test
+    func legacyOrdersTitle_空間不足_不說成舊資料() {
+        // Given
+        let reason = LaunchBlockReason.insufficientSpace(requiredByteCount: 1_000)
+
+        // When
+        let title = reason.legacyOrdersTitle
+
+        // Then
+        #expect(title.key == "launch.block.label.deviceOrders")
+    }
 }
