@@ -56,6 +56,25 @@ internal class OrderRecords(database: LedgerDatabase) {
     fun exists(orderId: String): Boolean = queries.selectOrder(orderId).executeAsOneOrNull() != null
 
     /**
+     * 讀取一筆訂單
+     *
+     * @param orderId 訂單編號
+     * @return 訂單，不含照片；沒有這個編號時為 `null`
+     * @throws com.leoho.buyledger.shared.data.PersistenceFailureException 有讀不懂的欄位時
+     */
+    fun find(orderId: String): LedgerOrder? {
+        val row = queries.selectOrder(orderId).executeAsOneOrNull() ?: return null
+        val details = Details(
+            items = mapOf(orderId to queries.selectItemsOf(orderId).executeAsList()),
+            feeEntries = mapOf(orderId to queries.selectFeeEntriesOf(orderId).executeAsList()),
+            categories = mapOf(orderId to queries.selectCategoriesOf(orderId).executeAsList()),
+            campaigns = mapOf(orderId to queries.selectCampaignsOf(orderId).executeAsList()),
+            mergedSources = mapOf(orderId to queries.selectMergedSourcesOf(orderId).executeAsList()),
+        )
+        return makeOrder(row, details)
+    }
+
+    /**
      * 讀取一筆訂單的照片紀錄，不檢查照片檔
      *
      * @param orderId 訂單編號
@@ -186,25 +205,7 @@ internal class OrderRecords(database: LedgerDatabase) {
      * @throws com.leoho.buyledger.shared.data.PersistenceFailureException 訂單有讀不懂的欄位，或改寫後的金額、費率或比例超出能保存的範圍時
      */
     fun rewrite(orderIds: List<String>, rewrite: (LedgerOrder) -> LedgerOrder): List<LedgerOrder> =
-        orderIds.map { rewrite(fetch(it)).also(::update) }
-
-    /**
-     * 讀取一筆既有的訂單
-     *
-     * @param orderId 訂單編號
-     * @return 訂單，不含照片
-     * @throws com.leoho.buyledger.shared.data.PersistenceFailureException 有讀不懂的欄位時
-     */
-    private fun fetch(orderId: String): LedgerOrder {
-        val details = Details(
-            items = mapOf(orderId to queries.selectItemsOf(orderId).executeAsList()),
-            feeEntries = mapOf(orderId to queries.selectFeeEntriesOf(orderId).executeAsList()),
-            categories = mapOf(orderId to queries.selectCategoriesOf(orderId).executeAsList()),
-            campaigns = mapOf(orderId to queries.selectCampaignsOf(orderId).executeAsList()),
-            mergedSources = mapOf(orderId to queries.selectMergedSourcesOf(orderId).executeAsList()),
-        )
-        return makeOrder(queries.selectOrder(orderId).executeAsOne(), details)
-    }
+        orderIds.map { rewrite(checkNotNull(find(it))).also(::update) }
 
     /**
      * 從 [references] 找出引用 [name] 的訂單，名稱以 [nameKey] 比對

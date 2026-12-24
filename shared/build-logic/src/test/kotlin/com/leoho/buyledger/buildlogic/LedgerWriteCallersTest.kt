@@ -20,7 +20,7 @@ class LedgerWriteCallersTest {
             "$packageDirectory/OrderRepository.kt" to "writer.write { handle.writePhotos { _, _ -> } }",
             "$packageDirectory/photo/PhotoStore.kt" to "handle.writePhotos { _, _ -> }",
             "$packageDirectory/ReminderRepository.kt" to "fun save() = writer.write { orders.commit() }",
-            "$packageDirectory/ReminderReader.kt" to "suspend fun fetch() = handle.read { }",
+            "$packageDirectory/ReminderReader.kt" to "/** 不呼叫 handle.write */\nsuspend fun fetch() = handle.read { }",
             "data/src/commonTest/kotlin/DatabaseHandleTest.kt" to directWrite,
             "migration/src/iosMain/kotlin/LedgerReset.kt" to directWrite,
         )
@@ -38,17 +38,21 @@ class LedgerWriteCallersTest {
             "$packageDirectory/TagRepository.kt" to
                 "class Tags(val database: DatabaseHandle)\nfun save() = database\n    .commit { }",
             "data/src/iosMain/kotlin/ReminderLedger.kt" to "handle.writePhotos { _, _ -> }",
+            "data/src/iosMain/kotlin/ReminderReset.kt" to "suspend fun DatabaseHandle.reset() = write { }",
+            "data/src/iosMain/kotlin/ReminderTools.kt" to "suspend fun reset() = with(handle) { write { } }",
         )
 
         // When
         val violations = LedgerWriteCallers.violations(sources)
 
         // Then
-        val reason = "直接寫入資料庫，帳本的寫入要經過 LedgerWriter；不是帳本內容時登記到 LedgerWriteCallers"
+        val reason = "直接寫入資料庫，卻沒有登記到 LedgerWriteCallers；帳本的寫入要包在 LedgerWriter.write 內"
         val expected = listOf(
             "$packageDirectory/ReminderRepository.kt $reason",
             "$packageDirectory/TagRepository.kt $reason",
             "data/src/iosMain/kotlin/ReminderLedger.kt $reason",
+            "data/src/iosMain/kotlin/ReminderReset.kt $reason",
+            "data/src/iosMain/kotlin/ReminderTools.kt $reason",
         )
         assertEquals(expected, violations)
     }

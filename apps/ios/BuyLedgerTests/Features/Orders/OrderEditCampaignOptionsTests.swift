@@ -138,7 +138,7 @@ struct OrderEditCampaignOptionsTests {
             currentDate: TestEnvironment.fixedNow,
             prefill: OrderEditFeature.State.Prefill(
                 draft: prefillDraft,
-                mergeSourceIDs: ["PRIMARY", "SECONDARY"],
+                mergeSources: [primary, secondary],
                 keptPhotos: []
             )
         )
@@ -150,7 +150,15 @@ struct OrderEditCampaignOptionsTests {
 
         // When
         await store.send(
-            .presentation(.delegate(.mergeConfirmationDue(merged: merged, keptPhotos: [])))
+            .presentation(
+                .delegate(
+                    .mergeConfirmationDue(
+                        merged: merged,
+                        sources: [primary, secondary],
+                        keptPhotos: []
+                    )
+                )
+            )
         ) {
             $0.presentation.destination = .edit(expected)
         }

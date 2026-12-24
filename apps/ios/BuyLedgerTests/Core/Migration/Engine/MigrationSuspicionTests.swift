@@ -221,7 +221,7 @@ struct MigrationSuspicionTests {
 
 private extension MigrationSuspicionTests {
 
-    /// 匯入並比對過一次，再存一筆訂單後終止；以 SwiftData 為主時不寫共用資料庫
+    /// 匯入並比對過一次，再新增一筆訂單後終止；以 SwiftData 為主時不寫共用資料庫
     ///
     /// - Parameter device: 還沒匯入的裝置
     /// - Throws: 寫入 SwiftData 或關閉共用資料庫失敗時丟出錯誤
@@ -229,7 +229,7 @@ private extension MigrationSuspicionTests {
         let launch = await device.launchAfterImport()
         _ = await launch.perform(.compareStoresDaily)
         try await launch.makeOrderService(for: device.makeDatabase())
-            .saveOrder(.fixture(id: "A0002"))
+            .createOrder(.fixture(id: "A0002"))
         #expect(launch.operations.coordinator.suspicion == .lostWrites)
         #expect(try await launch.sharedStatus().recordCounts[.order] == 1)
         try await launch.terminate()

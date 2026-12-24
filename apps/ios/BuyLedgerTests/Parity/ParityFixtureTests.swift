@@ -188,7 +188,7 @@ struct ParityFixtureTests {
     }
 
     // spectra-scenario: shared-ledger-database / Creating an order with an existing identifier
-    // spectra-scenario: shared-ledger-database / Saving an order whose identifier does not exist
+    // spectra-scenario: shared-ledger-database / Saving an order with its photos
     // spectra-scenario: shared-ledger-database / Renaming a fee item used by orders
     // spectra-scenario: shared-ledger-database / Orders with the same date
     /// 驗證三個 Service 的回傳內容與寫入後的帳本和對照檔相同

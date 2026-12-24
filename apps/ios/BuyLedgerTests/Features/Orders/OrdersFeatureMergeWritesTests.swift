@@ -17,6 +17,8 @@ import Testing
 @Suite(.dependencies(TestEnvironment.fixDateEnvironment))
 struct OrdersFeatureMergeWritesTests {
 
+    // spectra-scenario: order-merge / Persistence failure leaves no partial merge
+    // spectra-scenario: order-write-ordering / Merge is a deliberate exception to write-then-update ordering
     /// 驗證編輯表單儲存合併寫入失敗時，訂單列表還原成合併前的 A、B 兩筆，失敗提示暫存在 `pendingNotice`
     @Test
     func presentation_編輯表單儲存合併寫入失敗_還原來源並暫存失敗通知() async {
@@ -32,7 +34,7 @@ struct OrdersFeatureMergeWritesTests {
             currentDate: TestEnvironment.fixedNow,
             prefill: OrderEditFeature.State.Prefill(
                 draft: draft,
-                mergeSourceIDs: ["A", "B"],
+                mergeSources: [original, other],
                 keptPhotos: []
             )
         )
@@ -83,7 +85,9 @@ struct OrdersFeatureMergeWritesTests {
             }
         }
         await store.receive(\.presentation.delegate.saveRequested)
-        await store.receive(\.writes.saveRequested)
+        await store.receive(\.writes.saveRequested) {
+            $0.writes.pendingWriteCounts = [expected.id: 1, "A": 1, "B": 1]
+        }
         await store.receive(\.writes.delegate, .merged(id: expected.id))
         await store.receive(\.presentation.destination.dismiss) {
             $0.presentation.destination = nil
@@ -91,6 +95,7 @@ struct OrdersFeatureMergeWritesTests {
         }
         await clock.advance(by: .seconds(1))
         await store.receive(\.writes.mergeResponse) {
+            $0.writes.pendingWriteCounts = [:]
             $0.$orders.withLock {
                 $0 = [original, other]
             }
@@ -101,6 +106,79 @@ struct OrdersFeatureMergeWritesTests {
         }
         #expect(store.state.orders == [original, other])
         #expect(store.state.detail.path.isEmpty)
+        await store.finish()
+    }
+
+    // spectra-scenario: order-write-ordering / Another order changes while a merge is being saved
+    /// 驗證合併等待寫入時另一筆訂單改了狀態，合併失敗後來源還原成合併前的內容，另一筆保留它的改變
+    @Test
+    func saveRequested_合併等待寫入時另一筆訂單改變_失敗後保留它的改變() async {
+        // Given
+        let primary = LedgerOrder.fixture(id: "A0001", chargedAmount: 1_200)
+        let secondary = LedgerOrder.fixture(id: "A0002", chargedAmount: 300)
+        let other = LedgerOrder.fixture(id: "A0003", status: .confirmed)
+        let changedOther = LedgerOrder.fixture(id: "A0003", status: .arrived)
+        let orders = [primary, secondary, other]
+        let notice = OrdersPresentationFeatureTestSupport.failureNotice(
+            "orders.general.message.mergedOrderSaved"
+        )
+        let gate = WriteGate()
+        let failingMerge: OrderService.MergeOrders = { _, _ throws(OrderError) in
+            await gate.wait()
+            throw .storage(.saveFailed(underlying: TestErrors.makeUnderlyingError(message: "失敗")))
+        }
+        let merged = primary.merged(with: secondary, now: TestEnvironment.fixedNow) { _ in false }
+        let edit = OrderEditFeature.State(
+            id: UUID(2),
+            currentDate: TestEnvironment.fixedNow,
+            prefill: OrderEditFeature.State.Prefill(
+                draft: OrderDraft(original: merged, currentDate: TestEnvironment.fixedNow),
+                mergeSources: [primary, secondary],
+                keptPhotos: []
+            )
+        )
+        let plan = OrderMergeSavePlan(edit: edit, orders: orders) { UUID(0).uuidString }
+        var initial = OrdersFeatureTestSupport.makeState(orders: orders)
+        initial.refreshDateContext(
+            now: TestEnvironment.fixedNow,
+            calendar: TestEnvironment.fixedCalendar()
+        )
+        let store = TestStore(initialState: initial) {
+            OrdersFeature()
+        } withDependencies: {
+            $0.uuid = .constant(UUID(0))
+            $0.orderService.mergeOrders = failingMerge
+            $0.orderService.updateStatus = { _, _ in [changedOther] }
+        }
+        await store.send(.presentation(.delegate(.saveRequested(edit))))
+        await store.receive(\.writes.saveRequested) {
+            $0.writes.pendingWriteCounts = [plan.order.id: 1, "A0001": 1, "A0002": 1]
+            $0.$orders.withLock { $0 = plan.updatedOrders }
+        }
+        await store.receive(\.writes.delegate, .merged(id: plan.order.id))
+
+        // When
+        await store.send(.list(.delegate(.requested(.changeStatus(id: "A0003", status: .arrived)))))
+        await store.receive(\.writes.statusChangeRequested) {
+            $0.writes.pendingWriteCounts["A0003"] = 1
+        }
+        await store.receive(\.writes.statusResponse) {
+            $0.writes.pendingWriteCounts["A0003"] = nil
+            $0.$orders.withLock { orders in
+                orders = orders.map { $0.id == "A0003" ? changedOther : $0 }
+            }
+        }
+        gate.open()
+
+        // Then
+        await store.receive(\.writes.mergeResponse) {
+            $0.writes.pendingWriteCounts = [:]
+            $0.$orders.withLock { $0 = [primary, secondary, changedOther] }
+        }
+        await store.receive(\.writes.delegate, .failed(.merge))
+        await store.receive(\.presentation.noticeRequested, notice) {
+            $0.presentation.notice = notice
+        }
         await store.finish()
     }
 

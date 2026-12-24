@@ -61,7 +61,7 @@ struct SharedCampaignAdapterTests {
             let service = SharedCampaignAdapter(environment: environment).service
             let orders = SharedOrderAdapter(environment: environment, makeUUID: { UUID() }).service
             try await service.saveCampaign(Campaign.fixture(id: "C1", name: "四月團"))
-            try await orders.saveOrder(
+            try await orders.upsertOrder(
                 OrderServiceTestSupport.makeOrder(id: "A1", campaignNames: ["四月團", "其他團"])
             )
 
@@ -92,7 +92,7 @@ struct SharedCampaignAdapterTests {
             try await service.saveCampaign(Campaign.fixture(id: "C1", name: "四月團"))
             try await service.saveCampaign(Campaign.fixture(id: "C2", name: "五月團"))
             try await service.saveReminderLink("C1", link)
-            try await orders.saveOrder(
+            try await orders.upsertOrder(
                 OrderServiceTestSupport.makeOrder(id: "A1", campaignNames: ["四月團", "五月團"])
             )
 

@@ -16,6 +16,7 @@ import Testing
 @Suite(.dependencies(TestEnvironment.fixDateEnvironment))
 struct OrdersFeatureDeleteEditFailuresTests {
 
+    // spectra-scenario: order-write-ordering / Presented ledger survives a relaunch unchanged
     /// 驗證刪除寫入失敗並顯示提示後重新載入，從磁碟資料庫讀回的仍是原訂單
     ///
     /// - Throws: 建立測試用的磁碟資料庫失敗時丟出檔案系統或 SwiftData 底層錯誤
@@ -59,8 +60,12 @@ struct OrdersFeatureDeleteEditFailuresTests {
             $0.presentation.destination = nil
         }
         await store.receive(\.presentation.delegate.deleteConfirmed, "O1")
-        await store.receive(\.writes.deleteRequested)
-        await store.receive(\.writes.deleteResponse)
+        await store.receive(\.writes.deleteRequested) {
+            $0.writes.pendingWriteCounts = ["O1": 1]
+        }
+        await store.receive(\.writes.deleteResponse) {
+            $0.writes.pendingWriteCounts = [:]
+        }
         await store.receive(\.writes.delegate, .failed(.delete))
         await store.receive(\.presentation.noticeRequested, writeFailureAlert) {
             $0.presentation.notice = writeFailureAlert
@@ -91,6 +96,8 @@ struct OrdersFeatureDeleteEditFailuresTests {
         await store.finish()
     }
 
+    // spectra-scenario: order-write-ordering / Failed save leaves the order untouched
+    // spectra-scenario: order-write-ordering / Presented ledger survives a relaunch unchanged
     /// 驗證編輯儲存失敗並顯示提示後重新載入，從磁碟資料庫讀回的仍是原訂單，未儲存的改名不會出現
     ///
     /// - Throws: 建立測試用的磁碟資料庫失敗時丟出檔案系統或 SwiftData 底層錯誤；範例資料找不到該訂單時由 `#require` 丟出
@@ -137,13 +144,17 @@ struct OrdersFeatureDeleteEditFailuresTests {
         await store.send(.presentation(.destination(.presented(.edit(.view(.saveTapped))))))
         await store.receive(\.presentation.destination.presented.edit.delegate.saveRequested)
         await store.receive(\.presentation.delegate.saveRequested)
-        await store.receive(\.writes.saveRequested)
+        await store.receive(\.writes.saveRequested) {
+            $0.writes.pendingWriteCounts = [originalID: 1]
+        }
         // 通過必填驗證後關閉表單，與寫入結果無關
         await store.receive(\.presentation.destination.dismiss) {
             $0.presentation.destination = nil
             $0.presentation.queue.isFormClosing = true
         }
-        await store.receive(\.writes.saveResponse)
+        await store.receive(\.writes.saveResponse) {
+            $0.writes.pendingWriteCounts = [:]
+        }
         await store.receive(\.writes.delegate, .failed(.save))
         await store.receive(\.presentation.noticeRequested, writeFailureAlert) {
             $0.presentation.queue.pendingNotice = writeFailureAlert

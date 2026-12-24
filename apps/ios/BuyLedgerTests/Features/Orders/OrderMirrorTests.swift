@@ -236,14 +236,17 @@ extension OrderMirrorTests {
         /// 新增一筆訂單
         case createOrder
 
-        /// 新增或更新一筆訂單
+        /// 以基底更新一筆訂單
         case saveOrder
 
-        /// 新增或更新多筆訂單
-        case saveOrders
-
-        /// 新增或更新一筆訂單與照片
+        /// 以基底更新一筆訂單與照片
         case saveOrderPersistingPhotos
+
+        /// 更新多筆訂單的狀態
+        case updateStatus
+
+        /// 更新一筆訂單的收款狀態
+        case updateReceiptStatus
 
         /// 刪除一筆訂單
         case removeOrder
@@ -271,14 +274,20 @@ private extension OrderMirrorTests.WriteOperation {
     /// 執行後預期記下的事件
     var event: String {
         switch self {
-        case .createOrder, .saveOrder, .removeOrder:
+        case .createOrder, .removeOrder:
             return "\(rawValue)(A1)"
 
-        case .saveOrders:
-            return "saveOrders(A1,A2)"
+        case .saveOrder:
+            return "saveOrder(A1,基底備註 舊)"
 
         case .saveOrderPersistingPhotos:
-            return "saveOrderPersistingPhotos(A1,照片 1 張)"
+            return "saveOrderPersistingPhotos(A1,照片 1 張,基底備註 舊)"
+
+        case .updateStatus:
+            return "updateStatus(A1:confirmed,A2:quoting,purchased)"
+
+        case .updateReceiptStatus:
+            return "updateReceiptStatus(A1:confirmed,received)"
 
         case .mergeOrders:
             return "mergeOrders(M1,A1,A2)"
@@ -295,17 +304,29 @@ private extension OrderMirrorTests.WriteOperation {
             try await service.createOrder(OrderServiceTestSupport.makeOrder(id: "A1"))
 
         case .saveOrder:
-            try await service.saveOrder(OrderServiceTestSupport.makeOrder(id: "A1"))
-
-        case .saveOrders:
-            try await service.saveOrders([
-                OrderServiceTestSupport.makeOrder(id: "A1"),
-                OrderServiceTestSupport.makeOrder(id: "A2"),
-            ])
+            let base = OrderServiceTestSupport.makeOrder(id: "A1").rebuilt(notes: "舊")
+            try await service.saveOrder(OrderServiceTestSupport.makeOrder(id: "A1"), base)
 
         case .saveOrderPersistingPhotos:
+            let base = OrderServiceTestSupport.makeOrder(id: "A1").rebuilt(notes: "舊")
             try await service.saveOrderPersistingPhotos(
-                OrderServiceTestSupport.makeOrder(id: "A1", photos: [Data([1])])
+                OrderServiceTestSupport.makeOrder(id: "A1", photos: [Data([1])]),
+                base
+            )
+
+        case .updateStatus:
+            _ = try await service.updateStatus(
+                [
+                    SeenOrder(id: "A1", status: .confirmed),
+                    SeenOrder(id: "A2", status: .quoting),
+                ],
+                .purchased
+            )
+
+        case .updateReceiptStatus:
+            _ = try await service.updateReceiptStatus(
+                SeenOrder(id: "A1", status: .confirmed),
+                .received
             )
 
         case .removeOrder:
@@ -314,7 +335,10 @@ private extension OrderMirrorTests.WriteOperation {
         case .mergeOrders:
             try await service.mergeOrders(
                 OrderServiceTestSupport.makeOrder(id: "M1"),
-                ["A1", "A2"]
+                [
+                    OrderServiceTestSupport.makeOrder(id: "A1"),
+                    OrderServiceTestSupport.makeOrder(id: "A2"),
+                ]
             )
         }
     }
@@ -344,12 +368,15 @@ private extension OrderMirrorTests {
                 throw .saveFailed(underlying: failure)
             }
         }
-        let insert: @Sendable (String) throws(OrderError) -> Void = { event in
+        let orderWrite: @Sendable (String) throws(OrderError) -> Void = { event in
             do throws(PersistenceError) {
                 try write(event)
             } catch {
                 throw .storage(error)
             }
+        }
+        let describe: @Sendable ([SeenOrder]) -> String = { orders in
+            orders.map { "\($0.id):\($0.status.rawValue)" }.joined(separator: ",")
         }
         return OrderService(
             fetchOrders: {
@@ -357,13 +384,10 @@ private extension OrderMirrorTests {
                 return []
             },
             createOrder: { order throws(OrderError) in
-                try insert("createOrder(\(order.id))")
+                try orderWrite("createOrder(\(order.id))")
             },
-            saveOrder: { order throws(PersistenceError) in
-                try write("saveOrder(\(order.id))")
-            },
-            saveOrders: { orders throws(PersistenceError) in
-                try write("saveOrders(\(orders.map(\.id).joined(separator: ",")))")
+            saveOrder: { order, base throws(OrderError) in
+                try orderWrite("saveOrder(\(order.id),基底備註 \(base.notes))")
             },
             fetchOrderPhotos: { id throws(PersistenceError) in
                 log.append("\(name) fetchOrderPhotos(\(id))")
@@ -372,14 +396,27 @@ private extension OrderMirrorTests {
                 }
                 return []
             },
-            saveOrderPersistingPhotos: { order throws(PersistenceError) in
-                try write("saveOrderPersistingPhotos(\(order.id),照片 \(order.photos.count) 張)")
+            saveOrderPersistingPhotos: { order, base throws(OrderError) in
+                try orderWrite(
+                    "saveOrderPersistingPhotos(\(order.id),照片 \(order.photos.count) 張,"
+                        + "基底備註 \(base.notes))"
+                )
+            },
+            updateStatus: { orders, status throws(OrderError) in
+                try orderWrite("updateStatus(\(describe(orders)),\(status.rawValue))")
+                return []
+            },
+            updateReceiptStatus: { order, status throws(OrderError) in
+                try orderWrite("updateReceiptStatus(\(describe([order])),\(status.rawValue))")
+                return []
             },
             removeOrder: { id throws(PersistenceError) in
                 try write("removeOrder(\(id))")
             },
-            mergeOrders: { order, consumedIDs throws(OrderError) in
-                try insert("mergeOrders(\(([order.id] + consumedIDs).joined(separator: ",")))")
+            mergeOrders: { order, sources throws(OrderError) in
+                try orderWrite(
+                    "mergeOrders(\(([order.id] + sources.map(\.id)).joined(separator: ",")))"
+                )
             }
         )
     }

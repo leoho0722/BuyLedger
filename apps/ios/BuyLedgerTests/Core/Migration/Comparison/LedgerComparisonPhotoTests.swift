@@ -27,7 +27,7 @@ struct LedgerComparisonPhotoTests {
             environment: launch.operations.ledger.environment,
             makeUUID: { UUID() }
         ).service
-        try await sharedOrders.saveOrderPersistingPhotos(makeOrder(photos: [Data([3])]))
+        try await sharedOrders.upsertOrderPersistingPhotos(makeOrder(photos: [Data([3])]))
         let comparison = launch.operations.comparison
 
         // When

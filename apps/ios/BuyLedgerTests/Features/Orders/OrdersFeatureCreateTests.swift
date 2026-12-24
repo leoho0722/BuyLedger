@@ -70,12 +70,16 @@ struct OrdersFeatureCreateTests {
             }
         }
         await store.receive(\.presentation.delegate.saveRequested, draft)
-        await store.receive(\.writes.saveRequested)
+        await store.receive(\.writes.saveRequested) {
+            $0.writes.pendingWriteCounts = [expectedOrder.id: 1]
+        }
         await store.receive(\.presentation.destination.dismiss) {
             $0.presentation.destination = nil
             $0.presentation.queue.isFormClosing = true
         }
-        await store.receive(\.writes.saveResponse)
+        await store.receive(\.writes.saveResponse) {
+            $0.writes.pendingWriteCounts = [:]
+        }
         await store.receive(\.writes.delegate.saved)
         await store.finish()
         #expect(store.state.orders == [expectedOrder])
@@ -136,12 +140,16 @@ struct OrdersFeatureCreateTests {
             }
         }
         await store.receive(\.presentation.delegate.saveRequested, draft)
-        await store.receive(\.writes.saveRequested)
+        await store.receive(\.writes.saveRequested) {
+            $0.writes.pendingWriteCounts = [expectedOrder.id: 1]
+        }
         await store.receive(\.presentation.destination.dismiss) {
             $0.presentation.destination = nil
             $0.presentation.queue.isFormClosing = true
         }
-        await store.receive(\.writes.saveResponse)
+        await store.receive(\.writes.saveResponse) {
+            $0.writes.pendingWriteCounts = [:]
+        }
         await store.receive(\.writes.delegate.saved)
         await store.finish()
         #expect(store.state.orders == [expectedOrder] + LedgerOrder.sampleOrders)
@@ -183,13 +191,17 @@ struct OrdersFeatureCreateTests {
         // Then
         await store.receive(\.presentation.destination.presented.edit.delegate.saveRequested)
         await store.receive(\.presentation.delegate.saveRequested, draft)
-        await store.receive(\.writes.saveRequested)
+        await store.receive(\.writes.saveRequested) {
+            $0.writes.pendingWriteCounts = [expectedID: 1]
+        }
         // 通過必填驗證後關閉表單，與寫入結果無關
         await store.receive(\.presentation.destination.dismiss) {
             $0.presentation.destination = nil
             $0.presentation.queue.isFormClosing = true
         }
-        await store.receive(\.writes.saveResponse)
+        await store.receive(\.writes.saveResponse) {
+            $0.writes.pendingWriteCounts = [:]
+        }
         await store.receive(\.writes.delegate, .failed(.save))
         let notice = OrdersPresentationFeatureTestSupport.failureNotice(
             "orders.general.message.orderSavedTry"

@@ -13,6 +13,7 @@ import Testing
 /// `OrderService` 的單元測試，涵蓋 `createOrder` 寫入完整欄位與識別值撞號時的行為
 struct OrderServiceCreateTests {
 
+    // spectra-scenario: order-write-integrity / Create intent inserts when there is no collision
     /// 驗證識別值尚不存在時建立訂單，資料庫新增一筆訂單，讀回的欄位與送入的訂單一致
     ///
     /// - Throws: 建立時以 `OrderError` 丟出 `.identifierCollision(id:)`、
@@ -65,6 +66,8 @@ struct OrderServiceCreateTests {
         #expect(storedWithPhotos == order)
     }
 
+    // spectra-scenario: persistence-error-contract / Duplicate order creation remains a semantic error
+    // spectra-scenario: order-write-integrity / Create intent refuses to overwrite
     /// 驗證識別值已存在時，建立內容不同的同編號訂單會丟出撞號錯誤，既有訂單的欄位與照片都不被覆寫
     ///
     /// - Throws: 準備或讀取失敗時丟出 `.saveFailed(underlying:)` 或 `.fetchFailed(underlying:)`；
@@ -99,7 +102,7 @@ struct OrderServiceCreateTests {
         case .identifierCollision(let id):
             actualCollisionID = id
 
-        case .storage:
+        case .conflict, .statusConflict, .mergeSourcesChanged, .storage:
             actualCollisionID = nil
         }
         let collisionID = try #require(actualCollisionID)

@@ -132,8 +132,12 @@ struct ServiceTestValueStrictnessTests {
                     $0 = []
                 }
             }
-            await store.receive(\.writes.deleteRequested)
-            await store.receive(\.writes.deleteResponse)
+            await store.receive(\.writes.deleteRequested) {
+                $0.writes.pendingWriteCounts = [originalID: 1]
+            }
+            await store.receive(\.writes.deleteResponse) {
+                $0.writes.pendingWriteCounts = [:]
+            }
             await store.receive(\.writes.delegate, .deleted(originalID))
             await store.finish()
         } matching: {

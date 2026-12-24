@@ -44,7 +44,7 @@ class LedgerResetTest {
             assertEquals(emptySet(), storedPhotoNames())
 
             // 既有的 repository 寫進新的資料庫，被移開的那一份不變
-            orders.saveOrder(OrderInput(makeRawOrder("N1").toLedgerOrder().valueOrFail(), emptyList())).valueOrFail()
+            orders.createOrder(OrderInput(makeRawOrder("N1").toLedgerOrder().valueOrFail(), emptyList())).valueOrFail()
             assertEquals(listOf("N1"), orders.fetchOrders().valueOrFail().map { it.id })
             withRetired { retired ->
                 assertEquals(photoNames, retired.storedPhotoNames())

@@ -57,7 +57,9 @@ extension RootFeatureTestSupport {
             currentDate: TestEnvironment.fixedNow,
             prefill: OrderEditFeature.State.Prefill(
                 draft: OrderDraft(original: original, currentDate: TestEnvironment.fixedNow),
-                mergeSourceIDs: isMerge ? ["A", "B"] : [],
+                mergeSources: isMerge
+                    ? [LedgerOrder.fixture(id: "A"), LedgerOrder.fixture(id: "B")]
+                    : [],
                 keptPhotos: []
             )
         )

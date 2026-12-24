@@ -15,6 +15,7 @@ import Testing
 @MainActor
 struct OrdersFeatureStatusWritesTests {
 
+    // spectra-scenario: order-batch-status-update / Single persistence for a multi-order batch
     /// 驗證批次改為 `arrived` 時，已是該狀態的訂單不寫入，其餘訂單一次寫完，並離開多選模式
     @Test
     func list_批次更新多筆訂單_跳過相同狀態並離開選取() async {
@@ -31,7 +32,8 @@ struct OrdersFeatureStatusWritesTests {
         )
         initial.list.isSelecting = true
         initial.list.selectedOrderIDs = ["O1", "O2", "O3"]
-        let savedBatches = LockIsolated<[[LedgerOrder]]>([])
+        let requestedOrders = LockIsolated<[[SeenOrder]]>([])
+        let requestedStatuses = LockIsolated<[OrderStatus]>([])
         let expectedOrders = [
             OrdersFeatureTestSupport.withStatus(orders[0], status: .arrived),
             orders[1],
@@ -40,10 +42,14 @@ struct OrdersFeatureStatusWritesTests {
         let store = TestStore(initialState: initial) {
             OrdersFeature()
         } withDependencies: {
-            $0.orderService.saveOrders = { savedOrders in
-                savedBatches.withValue {
-                    $0.append(savedOrders)
+            $0.orderService.updateStatus = { seenOrders, status in
+                requestedOrders.withValue {
+                    $0.append(seenOrders)
                 }
+                requestedStatuses.withValue {
+                    $0.append(status)
+                }
+                return [expectedOrders[0], expectedOrders[2]]
             }
         }
 
@@ -59,9 +65,19 @@ struct OrdersFeatureStatusWritesTests {
                 $0 = expectedOrders
             }
         }
-        await store.receive(\.writes.batchStatusChangeRequested)
-        await store.receive(\.writes.batchStatusResponse)
-        #expect(savedBatches.value.map { $0.map(\.id) } == [["O1", "O3"]])
+        await store.receive(\.writes.batchStatusChangeRequested) {
+            $0.writes.pendingWriteCounts = ["O1": 1, "O3": 1]
+        }
+        await store.receive(\.writes.batchStatusResponse) {
+            $0.writes.pendingWriteCounts = [:]
+        }
+        #expect(
+            requestedOrders.value == [[
+                SeenOrder(id: "O1", status: .shipping),
+                SeenOrder(id: "O3", status: .shipping),
+            ]]
+        )
+        #expect(requestedStatuses.value == [.arrived])
     }
 
     /// 驗證把訂單直接改為 `merged` 會被拒絕，寫入失敗提示以 alert 呈現，訂單維持原狀
@@ -89,7 +105,8 @@ struct OrdersFeatureStatusWritesTests {
         #expect(store.state.orders == [original])
     }
 
-    /// 驗證已合併的來源訂單改為 `confirmed` 時，送出寫入的同時列表更新為新狀態，寫入成功的回應不再改動畫面，並以 `saveOrder` 存入該訂單
+    /// 驗證已合併的來源訂單改為 `confirmed` 時，以一次 `updateStatus` 帶畫面上的已合併狀態與目標狀態寫入，
+    /// 列表更新為新狀態
     @Test
     func list_合併來源訂單改回一般狀態_成功儲存() async {
         // Given
@@ -103,14 +120,19 @@ struct OrdersFeatureStatusWritesTests {
             now: TestEnvironment.fixedNow,
             calendar: TestEnvironment.fixedCalendar()
         )
-        let savedOrders = LockIsolated<[LedgerOrder]>([])
+        let requestedOrders = LockIsolated<[[SeenOrder]]>([])
+        let requestedStatuses = LockIsolated<[OrderStatus]>([])
         let store = TestStore(initialState: state) {
             OrdersFeature()
         } withDependencies: {
-            $0.orderService.saveOrder = { order in
-                savedOrders.withValue {
-                    $0.append(order)
+            $0.orderService.updateStatus = { seenOrders, status in
+                requestedOrders.withValue {
+                    $0.append(seenOrders)
                 }
+                requestedStatuses.withValue {
+                    $0.append(status)
+                }
+                return [OrdersFeatureTestSupport.withStatus(source, status: .confirmed)]
             }
         }
 
@@ -121,17 +143,20 @@ struct OrdersFeatureStatusWritesTests {
 
         // Then
         await store.receive(\.writes.statusChangeRequested) {
+            $0.writes.pendingWriteCounts = ["source": 1]
             $0.$orders.withLock {
                 $0[0] = OrdersFeatureTestSupport.withStatus(source, status: .confirmed)
             }
         }
-        await store.receive(\.writes.statusResponse)
-        #expect(
-            savedOrders.value == [OrdersFeatureTestSupport.withStatus(source, status: .confirmed)]
-        )
+        await store.receive(\.writes.statusResponse) {
+            $0.writes.pendingWriteCounts = [:]
+        }
+        #expect(requestedOrders.value == [[SeenOrder(id: "source", status: .merged)]])
+        #expect(requestedStatuses.value == [.confirmed])
         await store.finish()
     }
 
+    // spectra-scenario: order-write-ordering / Failed single status change leaves the order untouched
     /// 驗證狀態寫入失敗時，列表維持原狀態，並以 alert 呈現寫入失敗提示
     @Test
     func list_狀態寫入失敗_資料不變並呈現失敗提示() async {
@@ -149,21 +174,27 @@ struct OrdersFeatureStatusWritesTests {
             now: TestEnvironment.fixedNow,
             calendar: TestEnvironment.fixedCalendar()
         )
-        let failingSave: OrderService.SaveOrder = { _ throws(PersistenceError) in
-            throw .saveFailed(underlying: TestErrors.makeUnderlyingError(message: "boom"))
+        let failingUpdate: OrderService.UpdateStatus = { _, _ throws(OrderError) in
+            throw .storage(
+                .saveFailed(underlying: TestErrors.makeUnderlyingError(message: "boom"))
+            )
         }
         let store = TestStore(initialState: initial) {
             OrdersFeature()
         } withDependencies: {
-            $0.orderService.saveOrder = failingSave
+            $0.orderService.updateStatus = failingUpdate
         }
 
         // When
         await store.send(.list(.delegate(.requested(.changeStatus(id: "O1", status: .arrived)))))
 
         // Then
-        await store.receive(\.writes.statusChangeRequested)
-        await store.receive(\.writes.statusResponse)
+        await store.receive(\.writes.statusChangeRequested) {
+            $0.writes.pendingWriteCounts = ["O1": 1]
+        }
+        await store.receive(\.writes.statusResponse) {
+            $0.writes.pendingWriteCounts = [:]
+        }
         await store.receive(\.writes.delegate, .failed(.status))
         await store.receive(\.presentation.noticeRequested, writeFailureAlert) {
             $0.presentation.notice = writeFailureAlert
@@ -192,7 +223,8 @@ struct OrdersFeatureStatusWritesTests {
         let store = TestStore(initialState: initial) {
             OrdersFeature()
         } withDependencies: {
-            $0.orderService.saveOrder = { _ in
+            $0.orderService.updateStatus = { _, _ in
+                [OrdersFeatureTestSupport.withStatus(original, status: .arrived)]
             }
         }
 
@@ -201,11 +233,14 @@ struct OrdersFeatureStatusWritesTests {
 
         // Then
         await store.receive(\.writes.statusChangeRequested) {
+            $0.writes.pendingWriteCounts = ["O1": 1]
             $0.$orders.withLock {
                 $0[0] = OrdersFeatureTestSupport.withStatus(original, status: .arrived)
             }
         }
-        await store.receive(\.writes.statusResponse)
+        await store.receive(\.writes.statusResponse) {
+            $0.writes.pendingWriteCounts = [:]
+        }
         #expect(store.state.orders.first?.status == .arrived)
         await store.finish()
     }

@@ -27,7 +27,9 @@ struct OrdersSharedStateTests {
         }
 
         // When
-        await store.send(.writes(.batchStatusResponse(.success([updated])))) {
+        await store.send(
+            .writes(.batchStatusResponse(ids: ["O1"], result: .success([updated])))
+        ) {
             $0.$orders.withLock {
                 $0 = [updated]
             }
@@ -51,7 +53,9 @@ struct OrdersSharedStateTests {
         }
 
         // When
-        await store.send(.writes(.batchStatusResponse(.success([updated])))) {
+        await store.send(
+            .writes(.batchStatusResponse(ids: ["O1"], result: .success([updated])))
+        ) {
             $0.$orders.withLock {
                 $0 = [updated]
             }

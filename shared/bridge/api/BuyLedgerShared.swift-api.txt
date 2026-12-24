@@ -278,6 +278,28 @@ public final class _ExportedKotlinPackages_com_leoho_buyledger_shared_data_Order
     public func copy(orderId: Swift.String) -> BuyLedgerSharedData._ExportedKotlinPackages_com_leoho_buyledger_shared_data_OrderCreationResult_IdentifierCollision
     public func sealedType() -> ExportedKotlinPackages.com.leoho.buyledger.shared.data.OrderCreationResult_SealedType
 }
+public final class _ExportedKotlinPackages_com_leoho_buyledger_shared_data_OrderMergeResult_Created: KotlinRuntime.KotlinBase, ExportedKotlinPackages.com.leoho.buyledger.shared.data.OrderMergeResult, ExportedKotlinPackages.com.leoho.buyledger.shared.data.__OrderMergeResult {
+    public static var shared: BuyLedgerSharedData._ExportedKotlinPackages_com_leoho_buyledger_shared_data_OrderMergeResult_Created { get }
+    public func sealedType() -> ExportedKotlinPackages.com.leoho.buyledger.shared.data.OrderMergeResult_SealedType
+}
+public final class _ExportedKotlinPackages_com_leoho_buyledger_shared_data_OrderMergeResult_Failed: KotlinRuntime.KotlinBase, ExportedKotlinPackages.com.leoho.buyledger.shared.data.OrderMergeResult, ExportedKotlinPackages.com.leoho.buyledger.shared.data.__OrderMergeResult {
+    public var failure: ExportedKotlinPackages.com.leoho.buyledger.shared.data.LedgerFailure { get }
+    public init(failure: ExportedKotlinPackages.com.leoho.buyledger.shared.data.LedgerFailure)
+    public func copy(failure: ExportedKotlinPackages.com.leoho.buyledger.shared.data.LedgerFailure) -> BuyLedgerSharedData._ExportedKotlinPackages_com_leoho_buyledger_shared_data_OrderMergeResult_Failed
+    public func sealedType() -> ExportedKotlinPackages.com.leoho.buyledger.shared.data.OrderMergeResult_SealedType
+}
+public final class _ExportedKotlinPackages_com_leoho_buyledger_shared_data_OrderMergeResult_IdentifierCollision: KotlinRuntime.KotlinBase, ExportedKotlinPackages.com.leoho.buyledger.shared.data.OrderMergeResult, ExportedKotlinPackages.com.leoho.buyledger.shared.data.__OrderMergeResult {
+    public var orderId: Swift.String { get }
+    public init(orderId: Swift.String)
+    public func copy(orderId: Swift.String) -> BuyLedgerSharedData._ExportedKotlinPackages_com_leoho_buyledger_shared_data_OrderMergeResult_IdentifierCollision
+    public func sealedType() -> ExportedKotlinPackages.com.leoho.buyledger.shared.data.OrderMergeResult_SealedType
+}
+public final class _ExportedKotlinPackages_com_leoho_buyledger_shared_data_OrderMergeResult_SourcesChanged: KotlinRuntime.KotlinBase, ExportedKotlinPackages.com.leoho.buyledger.shared.data.OrderMergeResult, ExportedKotlinPackages.com.leoho.buyledger.shared.data.__OrderMergeResult {
+    public var current: [ExportedKotlinPackages.com.leoho.buyledger.shared.data.RawOrder] { get }
+    public init(current: [ExportedKotlinPackages.com.leoho.buyledger.shared.data.RawOrder])
+    public func copy(current: [ExportedKotlinPackages.com.leoho.buyledger.shared.data.RawOrder]) -> BuyLedgerSharedData._ExportedKotlinPackages_com_leoho_buyledger_shared_data_OrderMergeResult_SourcesChanged
+    public func sealedType() -> ExportedKotlinPackages.com.leoho.buyledger.shared.data.OrderMergeResult_SealedType
+}
 public final class _ExportedKotlinPackages_com_leoho_buyledger_shared_data_OrderPhotosReadResult_Failed: KotlinRuntime.KotlinBase, ExportedKotlinPackages.com.leoho.buyledger.shared.data.OrderPhotosReadResult, ExportedKotlinPackages.com.leoho.buyledger.shared.data.__OrderPhotosReadResult {
     public var failure: ExportedKotlinPackages.com.leoho.buyledger.shared.data.LedgerFailure { get }
     public init(failure: ExportedKotlinPackages.com.leoho.buyledger.shared.data.LedgerFailure)
@@ -289,6 +311,40 @@ public final class _ExportedKotlinPackages_com_leoho_buyledger_shared_data_Order
     public init(photos: [ExportedKotlinPackages.com.leoho.buyledger.shared.data.photo.PhotoFile])
     public func copy(photos: [ExportedKotlinPackages.com.leoho.buyledger.shared.data.photo.PhotoFile]) -> BuyLedgerSharedData._ExportedKotlinPackages_com_leoho_buyledger_shared_data_OrderPhotosReadResult_Loaded
     public func sealedType() -> ExportedKotlinPackages.com.leoho.buyledger.shared.data.OrderPhotosReadResult_SealedType
+}
+public final class _ExportedKotlinPackages_com_leoho_buyledger_shared_data_OrderSaveResult_Conflict: KotlinRuntime.KotlinBase, ExportedKotlinPackages.com.leoho.buyledger.shared.data.OrderSaveResult, ExportedKotlinPackages.com.leoho.buyledger.shared.data.__OrderSaveResult {
+    public var current: ExportedKotlinPackages.com.leoho.buyledger.shared.data.RawOrder? { get }
+    public init(current: ExportedKotlinPackages.com.leoho.buyledger.shared.data.RawOrder?)
+    public func copy(current: ExportedKotlinPackages.com.leoho.buyledger.shared.data.RawOrder?) -> BuyLedgerSharedData._ExportedKotlinPackages_com_leoho_buyledger_shared_data_OrderSaveResult_Conflict
+    public func sealedType() -> ExportedKotlinPackages.com.leoho.buyledger.shared.data.OrderSaveResult_SealedType
+}
+public final class _ExportedKotlinPackages_com_leoho_buyledger_shared_data_OrderSaveResult_Failed: KotlinRuntime.KotlinBase, ExportedKotlinPackages.com.leoho.buyledger.shared.data.OrderSaveResult, ExportedKotlinPackages.com.leoho.buyledger.shared.data.__OrderSaveResult {
+    public var failure: ExportedKotlinPackages.com.leoho.buyledger.shared.data.LedgerFailure { get }
+    public init(failure: ExportedKotlinPackages.com.leoho.buyledger.shared.data.LedgerFailure)
+    public func copy(failure: ExportedKotlinPackages.com.leoho.buyledger.shared.data.LedgerFailure) -> BuyLedgerSharedData._ExportedKotlinPackages_com_leoho_buyledger_shared_data_OrderSaveResult_Failed
+    public func sealedType() -> ExportedKotlinPackages.com.leoho.buyledger.shared.data.OrderSaveResult_SealedType
+}
+public final class _ExportedKotlinPackages_com_leoho_buyledger_shared_data_OrderSaveResult_Saved: KotlinRuntime.KotlinBase, ExportedKotlinPackages.com.leoho.buyledger.shared.data.OrderSaveResult, ExportedKotlinPackages.com.leoho.buyledger.shared.data.__OrderSaveResult {
+    public static var shared: BuyLedgerSharedData._ExportedKotlinPackages_com_leoho_buyledger_shared_data_OrderSaveResult_Saved { get }
+    public func sealedType() -> ExportedKotlinPackages.com.leoho.buyledger.shared.data.OrderSaveResult_SealedType
+}
+public final class _ExportedKotlinPackages_com_leoho_buyledger_shared_data_OrderUpdateResult_Conflict: KotlinRuntime.KotlinBase, ExportedKotlinPackages.com.leoho.buyledger.shared.data.OrderUpdateResult, ExportedKotlinPackages.com.leoho.buyledger.shared.data.__OrderUpdateResult {
+    public var current: [ExportedKotlinPackages.com.leoho.buyledger.shared.data.RawOrder] { get }
+    public init(current: [ExportedKotlinPackages.com.leoho.buyledger.shared.data.RawOrder])
+    public func copy(current: [ExportedKotlinPackages.com.leoho.buyledger.shared.data.RawOrder]) -> BuyLedgerSharedData._ExportedKotlinPackages_com_leoho_buyledger_shared_data_OrderUpdateResult_Conflict
+    public func sealedType() -> ExportedKotlinPackages.com.leoho.buyledger.shared.data.OrderUpdateResult_SealedType
+}
+public final class _ExportedKotlinPackages_com_leoho_buyledger_shared_data_OrderUpdateResult_Failed: KotlinRuntime.KotlinBase, ExportedKotlinPackages.com.leoho.buyledger.shared.data.OrderUpdateResult, ExportedKotlinPackages.com.leoho.buyledger.shared.data.__OrderUpdateResult {
+    public var failure: ExportedKotlinPackages.com.leoho.buyledger.shared.data.LedgerFailure { get }
+    public init(failure: ExportedKotlinPackages.com.leoho.buyledger.shared.data.LedgerFailure)
+    public func copy(failure: ExportedKotlinPackages.com.leoho.buyledger.shared.data.LedgerFailure) -> BuyLedgerSharedData._ExportedKotlinPackages_com_leoho_buyledger_shared_data_OrderUpdateResult_Failed
+    public func sealedType() -> ExportedKotlinPackages.com.leoho.buyledger.shared.data.OrderUpdateResult_SealedType
+}
+public final class _ExportedKotlinPackages_com_leoho_buyledger_shared_data_OrderUpdateResult_Updated: KotlinRuntime.KotlinBase, ExportedKotlinPackages.com.leoho.buyledger.shared.data.OrderUpdateResult, ExportedKotlinPackages.com.leoho.buyledger.shared.data.__OrderUpdateResult {
+    public var orders: [ExportedKotlinPackages.com.leoho.buyledger.shared.data.RawOrder] { get }
+    public init(orders: [ExportedKotlinPackages.com.leoho.buyledger.shared.data.RawOrder])
+    public func copy(orders: [ExportedKotlinPackages.com.leoho.buyledger.shared.data.RawOrder]) -> BuyLedgerSharedData._ExportedKotlinPackages_com_leoho_buyledger_shared_data_OrderUpdateResult_Updated
+    public func sealedType() -> ExportedKotlinPackages.com.leoho.buyledger.shared.data.OrderUpdateResult_SealedType
 }
 public final class _ExportedKotlinPackages_com_leoho_buyledger_shared_data_OrderWriteBackOperation_Create: KotlinRuntime.KotlinBase, ExportedKotlinPackages.com.leoho.buyledger.shared.data.OrderWriteBackOperation, ExportedKotlinPackages.com.leoho.buyledger.shared.data.__OrderWriteBackOperation {
     public var name: Swift.String { get }
@@ -316,10 +372,9 @@ public final class _ExportedKotlinPackages_com_leoho_buyledger_shared_data_Order
 }
 public final class _ExportedKotlinPackages_com_leoho_buyledger_shared_data_OrderWriteBackOperation_SaveOrders: KotlinRuntime.KotlinBase, ExportedKotlinPackages.com.leoho.buyledger.shared.data.OrderWriteBackOperation, ExportedKotlinPackages.com.leoho.buyledger.shared.data.__OrderWriteBackOperation {
     public var name: Swift.String { get }
-    public var newPhotos: [ExportedKotlinPackages.com.leoho.buyledger.shared.data.OrderPhotos] { get }
     public var orders: [ExportedKotlinPackages.com.leoho.buyledger.shared.data.RawOrder] { get }
-    public init(name: Swift.String, orders: [ExportedKotlinPackages.com.leoho.buyledger.shared.data.RawOrder], newPhotos: [ExportedKotlinPackages.com.leoho.buyledger.shared.data.OrderPhotos])
-    public func copy(name: Swift.String, orders: [ExportedKotlinPackages.com.leoho.buyledger.shared.data.RawOrder], newPhotos: [ExportedKotlinPackages.com.leoho.buyledger.shared.data.OrderPhotos]) -> BuyLedgerSharedData._ExportedKotlinPackages_com_leoho_buyledger_shared_data_OrderWriteBackOperation_SaveOrders
+    public init(name: Swift.String, orders: [ExportedKotlinPackages.com.leoho.buyledger.shared.data.RawOrder])
+    public func copy(name: Swift.String, orders: [ExportedKotlinPackages.com.leoho.buyledger.shared.data.RawOrder]) -> BuyLedgerSharedData._ExportedKotlinPackages_com_leoho_buyledger_shared_data_OrderWriteBackOperation_SaveOrders
     public func sealedType() -> ExportedKotlinPackages.com.leoho.buyledger.shared.data.OrderWriteBackOperation_SealedType
 }
 public final class _ExportedKotlinPackages_com_leoho_buyledger_shared_data_OrderWriteBackOperation_SavePersistingPhotos: KotlinRuntime.KotlinBase, ExportedKotlinPackages.com.leoho.buyledger.shared.data.OrderWriteBackOperation, ExportedKotlinPackages.com.leoho.buyledger.shared.data.__OrderWriteBackOperation {
@@ -465,11 +520,41 @@ public struct _ExportedKotlinPackages_com_leoho_buyledger_shared_data_OrderCreat
 public struct _ExportedKotlinPackages_com_leoho_buyledger_shared_data_OrderCreationResult_IdentifierCollision_SealedType: KotlinRuntimeSupport.SealedType {
     public let value: BuyLedgerSharedData._ExportedKotlinPackages_com_leoho_buyledger_shared_data_OrderCreationResult_IdentifierCollision
 }
+public struct _ExportedKotlinPackages_com_leoho_buyledger_shared_data_OrderMergeResult_Created_SealedType: KotlinRuntimeSupport.SealedType {
+    public let value: BuyLedgerSharedData._ExportedKotlinPackages_com_leoho_buyledger_shared_data_OrderMergeResult_Created
+}
+public struct _ExportedKotlinPackages_com_leoho_buyledger_shared_data_OrderMergeResult_Failed_SealedType: KotlinRuntimeSupport.SealedType {
+    public let value: BuyLedgerSharedData._ExportedKotlinPackages_com_leoho_buyledger_shared_data_OrderMergeResult_Failed
+}
+public struct _ExportedKotlinPackages_com_leoho_buyledger_shared_data_OrderMergeResult_IdentifierCollision_SealedType: KotlinRuntimeSupport.SealedType {
+    public let value: BuyLedgerSharedData._ExportedKotlinPackages_com_leoho_buyledger_shared_data_OrderMergeResult_IdentifierCollision
+}
+public struct _ExportedKotlinPackages_com_leoho_buyledger_shared_data_OrderMergeResult_SourcesChanged_SealedType: KotlinRuntimeSupport.SealedType {
+    public let value: BuyLedgerSharedData._ExportedKotlinPackages_com_leoho_buyledger_shared_data_OrderMergeResult_SourcesChanged
+}
 public struct _ExportedKotlinPackages_com_leoho_buyledger_shared_data_OrderPhotosReadResult_Failed_SealedType: KotlinRuntimeSupport.SealedType {
     public let value: BuyLedgerSharedData._ExportedKotlinPackages_com_leoho_buyledger_shared_data_OrderPhotosReadResult_Failed
 }
 public struct _ExportedKotlinPackages_com_leoho_buyledger_shared_data_OrderPhotosReadResult_Loaded_SealedType: KotlinRuntimeSupport.SealedType {
     public let value: BuyLedgerSharedData._ExportedKotlinPackages_com_leoho_buyledger_shared_data_OrderPhotosReadResult_Loaded
+}
+public struct _ExportedKotlinPackages_com_leoho_buyledger_shared_data_OrderSaveResult_Conflict_SealedType: KotlinRuntimeSupport.SealedType {
+    public let value: BuyLedgerSharedData._ExportedKotlinPackages_com_leoho_buyledger_shared_data_OrderSaveResult_Conflict
+}
+public struct _ExportedKotlinPackages_com_leoho_buyledger_shared_data_OrderSaveResult_Failed_SealedType: KotlinRuntimeSupport.SealedType {
+    public let value: BuyLedgerSharedData._ExportedKotlinPackages_com_leoho_buyledger_shared_data_OrderSaveResult_Failed
+}
+public struct _ExportedKotlinPackages_com_leoho_buyledger_shared_data_OrderSaveResult_Saved_SealedType: KotlinRuntimeSupport.SealedType {
+    public let value: BuyLedgerSharedData._ExportedKotlinPackages_com_leoho_buyledger_shared_data_OrderSaveResult_Saved
+}
+public struct _ExportedKotlinPackages_com_leoho_buyledger_shared_data_OrderUpdateResult_Conflict_SealedType: KotlinRuntimeSupport.SealedType {
+    public let value: BuyLedgerSharedData._ExportedKotlinPackages_com_leoho_buyledger_shared_data_OrderUpdateResult_Conflict
+}
+public struct _ExportedKotlinPackages_com_leoho_buyledger_shared_data_OrderUpdateResult_Failed_SealedType: KotlinRuntimeSupport.SealedType {
+    public let value: BuyLedgerSharedData._ExportedKotlinPackages_com_leoho_buyledger_shared_data_OrderUpdateResult_Failed
+}
+public struct _ExportedKotlinPackages_com_leoho_buyledger_shared_data_OrderUpdateResult_Updated_SealedType: KotlinRuntimeSupport.SealedType {
+    public let value: BuyLedgerSharedData._ExportedKotlinPackages_com_leoho_buyledger_shared_data_OrderUpdateResult_Updated
 }
 public struct _ExportedKotlinPackages_com_leoho_buyledger_shared_data_OrderWriteBackOperation_Create_SealedType: KotlinRuntimeSupport.SealedType {
     public let value: BuyLedgerSharedData._ExportedKotlinPackages_com_leoho_buyledger_shared_data_OrderWriteBackOperation_Create
@@ -629,6 +714,19 @@ extension ExportedKotlinPackages.com.leoho.buyledger.shared.data.OrderCreationRe
     public typealias _ExportedKotlinPackages_com_leoho_buyledger_shared_data_OrderCreationResult_Failed_SealedType = BuyLedgerSharedData._ExportedKotlinPackages_com_leoho_buyledger_shared_data_OrderCreationResult_Failed_SealedType
     public typealias _ExportedKotlinPackages_com_leoho_buyledger_shared_data_OrderCreationResult_IdentifierCollision_SealedType = BuyLedgerSharedData._ExportedKotlinPackages_com_leoho_buyledger_shared_data_OrderCreationResult_IdentifierCollision_SealedType
 }
+extension ExportedKotlinPackages.com.leoho.buyledger.shared.data.OrderMergeResult where Self : ExportedKotlinPackages.com.leoho.buyledger.shared.data.__OrderMergeResult {
+    public func sealedType() -> ExportedKotlinPackages.com.leoho.buyledger.shared.data.OrderMergeResult_SealedType
+}
+extension ExportedKotlinPackages.com.leoho.buyledger.shared.data.OrderMergeResult {
+    public typealias Created = BuyLedgerSharedData._ExportedKotlinPackages_com_leoho_buyledger_shared_data_OrderMergeResult_Created
+    public typealias Failed = BuyLedgerSharedData._ExportedKotlinPackages_com_leoho_buyledger_shared_data_OrderMergeResult_Failed
+    public typealias IdentifierCollision = BuyLedgerSharedData._ExportedKotlinPackages_com_leoho_buyledger_shared_data_OrderMergeResult_IdentifierCollision
+    public typealias SourcesChanged = BuyLedgerSharedData._ExportedKotlinPackages_com_leoho_buyledger_shared_data_OrderMergeResult_SourcesChanged
+    public typealias _ExportedKotlinPackages_com_leoho_buyledger_shared_data_OrderMergeResult_Created_SealedType = BuyLedgerSharedData._ExportedKotlinPackages_com_leoho_buyledger_shared_data_OrderMergeResult_Created_SealedType
+    public typealias _ExportedKotlinPackages_com_leoho_buyledger_shared_data_OrderMergeResult_Failed_SealedType = BuyLedgerSharedData._ExportedKotlinPackages_com_leoho_buyledger_shared_data_OrderMergeResult_Failed_SealedType
+    public typealias _ExportedKotlinPackages_com_leoho_buyledger_shared_data_OrderMergeResult_IdentifierCollision_SealedType = BuyLedgerSharedData._ExportedKotlinPackages_com_leoho_buyledger_shared_data_OrderMergeResult_IdentifierCollision_SealedType
+    public typealias _ExportedKotlinPackages_com_leoho_buyledger_shared_data_OrderMergeResult_SourcesChanged_SealedType = BuyLedgerSharedData._ExportedKotlinPackages_com_leoho_buyledger_shared_data_OrderMergeResult_SourcesChanged_SealedType
+}
 extension ExportedKotlinPackages.com.leoho.buyledger.shared.data.OrderPhotosReadResult where Self : ExportedKotlinPackages.com.leoho.buyledger.shared.data.__OrderPhotosReadResult {
     public func sealedType() -> ExportedKotlinPackages.com.leoho.buyledger.shared.data.OrderPhotosReadResult_SealedType
 }
@@ -637,6 +735,28 @@ extension ExportedKotlinPackages.com.leoho.buyledger.shared.data.OrderPhotosRead
     public typealias Loaded = BuyLedgerSharedData._ExportedKotlinPackages_com_leoho_buyledger_shared_data_OrderPhotosReadResult_Loaded
     public typealias _ExportedKotlinPackages_com_leoho_buyledger_shared_data_OrderPhotosReadResult_Failed_SealedType = BuyLedgerSharedData._ExportedKotlinPackages_com_leoho_buyledger_shared_data_OrderPhotosReadResult_Failed_SealedType
     public typealias _ExportedKotlinPackages_com_leoho_buyledger_shared_data_OrderPhotosReadResult_Loaded_SealedType = BuyLedgerSharedData._ExportedKotlinPackages_com_leoho_buyledger_shared_data_OrderPhotosReadResult_Loaded_SealedType
+}
+extension ExportedKotlinPackages.com.leoho.buyledger.shared.data.OrderSaveResult where Self : ExportedKotlinPackages.com.leoho.buyledger.shared.data.__OrderSaveResult {
+    public func sealedType() -> ExportedKotlinPackages.com.leoho.buyledger.shared.data.OrderSaveResult_SealedType
+}
+extension ExportedKotlinPackages.com.leoho.buyledger.shared.data.OrderSaveResult {
+    public typealias Conflict = BuyLedgerSharedData._ExportedKotlinPackages_com_leoho_buyledger_shared_data_OrderSaveResult_Conflict
+    public typealias Failed = BuyLedgerSharedData._ExportedKotlinPackages_com_leoho_buyledger_shared_data_OrderSaveResult_Failed
+    public typealias Saved = BuyLedgerSharedData._ExportedKotlinPackages_com_leoho_buyledger_shared_data_OrderSaveResult_Saved
+    public typealias _ExportedKotlinPackages_com_leoho_buyledger_shared_data_OrderSaveResult_Conflict_SealedType = BuyLedgerSharedData._ExportedKotlinPackages_com_leoho_buyledger_shared_data_OrderSaveResult_Conflict_SealedType
+    public typealias _ExportedKotlinPackages_com_leoho_buyledger_shared_data_OrderSaveResult_Failed_SealedType = BuyLedgerSharedData._ExportedKotlinPackages_com_leoho_buyledger_shared_data_OrderSaveResult_Failed_SealedType
+    public typealias _ExportedKotlinPackages_com_leoho_buyledger_shared_data_OrderSaveResult_Saved_SealedType = BuyLedgerSharedData._ExportedKotlinPackages_com_leoho_buyledger_shared_data_OrderSaveResult_Saved_SealedType
+}
+extension ExportedKotlinPackages.com.leoho.buyledger.shared.data.OrderUpdateResult where Self : ExportedKotlinPackages.com.leoho.buyledger.shared.data.__OrderUpdateResult {
+    public func sealedType() -> ExportedKotlinPackages.com.leoho.buyledger.shared.data.OrderUpdateResult_SealedType
+}
+extension ExportedKotlinPackages.com.leoho.buyledger.shared.data.OrderUpdateResult {
+    public typealias Conflict = BuyLedgerSharedData._ExportedKotlinPackages_com_leoho_buyledger_shared_data_OrderUpdateResult_Conflict
+    public typealias Failed = BuyLedgerSharedData._ExportedKotlinPackages_com_leoho_buyledger_shared_data_OrderUpdateResult_Failed
+    public typealias Updated = BuyLedgerSharedData._ExportedKotlinPackages_com_leoho_buyledger_shared_data_OrderUpdateResult_Updated
+    public typealias _ExportedKotlinPackages_com_leoho_buyledger_shared_data_OrderUpdateResult_Conflict_SealedType = BuyLedgerSharedData._ExportedKotlinPackages_com_leoho_buyledger_shared_data_OrderUpdateResult_Conflict_SealedType
+    public typealias _ExportedKotlinPackages_com_leoho_buyledger_shared_data_OrderUpdateResult_Failed_SealedType = BuyLedgerSharedData._ExportedKotlinPackages_com_leoho_buyledger_shared_data_OrderUpdateResult_Failed_SealedType
+    public typealias _ExportedKotlinPackages_com_leoho_buyledger_shared_data_OrderUpdateResult_Updated_SealedType = BuyLedgerSharedData._ExportedKotlinPackages_com_leoho_buyledger_shared_data_OrderUpdateResult_Updated_SealedType
 }
 extension ExportedKotlinPackages.com.leoho.buyledger.shared.data.OrderWriteBackOperation where Self : ExportedKotlinPackages.com.leoho.buyledger.shared.data.__OrderWriteBackOperation {
     public func sealedType() -> ExportedKotlinPackages.com.leoho.buyledger.shared.data.OrderWriteBackOperation_SealedType
@@ -818,10 +938,29 @@ extension ExportedKotlinPackages.com.leoho.buyledger.shared.data {
         case identifierCollision(BuyLedgerSharedData._ExportedKotlinPackages_com_leoho_buyledger_shared_data_OrderCreationResult_IdentifierCollision_SealedType)
         public var value: ExportedKotlinPackages.com.leoho.buyledger.shared.data.OrderCreationResult { get }
     }
+    public enum OrderMergeResult_SealedType: KotlinRuntimeSupport.SealedType {
+        case created(BuyLedgerSharedData._ExportedKotlinPackages_com_leoho_buyledger_shared_data_OrderMergeResult_Created_SealedType)
+        case failed(BuyLedgerSharedData._ExportedKotlinPackages_com_leoho_buyledger_shared_data_OrderMergeResult_Failed_SealedType)
+        case identifierCollision(BuyLedgerSharedData._ExportedKotlinPackages_com_leoho_buyledger_shared_data_OrderMergeResult_IdentifierCollision_SealedType)
+        case sourcesChanged(BuyLedgerSharedData._ExportedKotlinPackages_com_leoho_buyledger_shared_data_OrderMergeResult_SourcesChanged_SealedType)
+        public var value: ExportedKotlinPackages.com.leoho.buyledger.shared.data.OrderMergeResult { get }
+    }
     public enum OrderPhotosReadResult_SealedType: KotlinRuntimeSupport.SealedType {
         case failed(BuyLedgerSharedData._ExportedKotlinPackages_com_leoho_buyledger_shared_data_OrderPhotosReadResult_Failed_SealedType)
         case loaded(BuyLedgerSharedData._ExportedKotlinPackages_com_leoho_buyledger_shared_data_OrderPhotosReadResult_Loaded_SealedType)
         public var value: ExportedKotlinPackages.com.leoho.buyledger.shared.data.OrderPhotosReadResult { get }
+    }
+    public enum OrderSaveResult_SealedType: KotlinRuntimeSupport.SealedType {
+        case conflict(BuyLedgerSharedData._ExportedKotlinPackages_com_leoho_buyledger_shared_data_OrderSaveResult_Conflict_SealedType)
+        case failed(BuyLedgerSharedData._ExportedKotlinPackages_com_leoho_buyledger_shared_data_OrderSaveResult_Failed_SealedType)
+        case saved(BuyLedgerSharedData._ExportedKotlinPackages_com_leoho_buyledger_shared_data_OrderSaveResult_Saved_SealedType)
+        public var value: ExportedKotlinPackages.com.leoho.buyledger.shared.data.OrderSaveResult { get }
+    }
+    public enum OrderUpdateResult_SealedType: KotlinRuntimeSupport.SealedType {
+        case conflict(BuyLedgerSharedData._ExportedKotlinPackages_com_leoho_buyledger_shared_data_OrderUpdateResult_Conflict_SealedType)
+        case failed(BuyLedgerSharedData._ExportedKotlinPackages_com_leoho_buyledger_shared_data_OrderUpdateResult_Failed_SealedType)
+        case updated(BuyLedgerSharedData._ExportedKotlinPackages_com_leoho_buyledger_shared_data_OrderUpdateResult_Updated_SealedType)
+        public var value: ExportedKotlinPackages.com.leoho.buyledger.shared.data.OrderUpdateResult { get }
     }
     public enum OrderWriteBackOperation_SealedType: KotlinRuntimeSupport.SealedType {
         case create(BuyLedgerSharedData._ExportedKotlinPackages_com_leoho_buyledger_shared_data_OrderWriteBackOperation_Create_SealedType)
@@ -909,8 +1048,17 @@ extension ExportedKotlinPackages.com.leoho.buyledger.shared.data {
     public protocol OrderCreationResult: KotlinRuntime.KotlinBase, ExportedKotlinPackages.com.leoho.buyledger.shared.data._OrderCreationResult {
         func sealedType() -> ExportedKotlinPackages.com.leoho.buyledger.shared.data.OrderCreationResult_SealedType
     }
+    public protocol OrderMergeResult: KotlinRuntime.KotlinBase, ExportedKotlinPackages.com.leoho.buyledger.shared.data._OrderMergeResult {
+        func sealedType() -> ExportedKotlinPackages.com.leoho.buyledger.shared.data.OrderMergeResult_SealedType
+    }
     public protocol OrderPhotosReadResult: KotlinRuntime.KotlinBase, ExportedKotlinPackages.com.leoho.buyledger.shared.data._OrderPhotosReadResult {
         func sealedType() -> ExportedKotlinPackages.com.leoho.buyledger.shared.data.OrderPhotosReadResult_SealedType
+    }
+    public protocol OrderSaveResult: KotlinRuntime.KotlinBase, ExportedKotlinPackages.com.leoho.buyledger.shared.data._OrderSaveResult {
+        func sealedType() -> ExportedKotlinPackages.com.leoho.buyledger.shared.data.OrderSaveResult_SealedType
+    }
+    public protocol OrderUpdateResult: KotlinRuntime.KotlinBase, ExportedKotlinPackages.com.leoho.buyledger.shared.data._OrderUpdateResult {
+        func sealedType() -> ExportedKotlinPackages.com.leoho.buyledger.shared.data.OrderUpdateResult_SealedType
     }
     public protocol OrderWriteBackOperation: KotlinRuntime.KotlinBase, ExportedKotlinPackages.com.leoho.buyledger.shared.data.WriteBackOperation, ExportedKotlinPackages.com.leoho.buyledger.shared.data._OrderWriteBackOperation {
         func sealedType() -> ExportedKotlinPackages.com.leoho.buyledger.shared.data.OrderWriteBackOperation_SealedType
@@ -953,7 +1101,13 @@ extension ExportedKotlinPackages.com.leoho.buyledger.shared.data {
     }
     public protocol _OrderCreationResult {
     }
+    public protocol _OrderMergeResult {
+    }
     public protocol _OrderPhotosReadResult {
+    }
+    public protocol _OrderSaveResult {
+    }
+    public protocol _OrderUpdateResult {
     }
     public protocol _OrderWriteBackOperation: ExportedKotlinPackages.com.leoho.buyledger.shared.data._WriteBackOperation {
     }
@@ -989,7 +1143,13 @@ extension ExportedKotlinPackages.com.leoho.buyledger.shared.data {
     }
     public protocol __OrderCreationResult: KotlinRuntimeSupport._KotlinBridgeable {
     }
+    public protocol __OrderMergeResult: KotlinRuntimeSupport._KotlinBridgeable {
+    }
     public protocol __OrderPhotosReadResult: KotlinRuntimeSupport._KotlinBridgeable {
+    }
+    public protocol __OrderSaveResult: KotlinRuntimeSupport._KotlinBridgeable {
+    }
+    public protocol __OrderUpdateResult: KotlinRuntimeSupport._KotlinBridgeable {
     }
     public protocol __OrderWriteBackOperation: KotlinRuntimeSupport._KotlinBridgeable, ExportedKotlinPackages.com.leoho.buyledger.shared.data.__WriteBackOperation {
     }
@@ -1079,17 +1239,12 @@ extension ExportedKotlinPackages.com.leoho.buyledger.shared.data {
         public func createOrder(order: ExportedKotlinPackages.com.leoho.buyledger.shared.data.StagedOrder) async throws -> any ExportedKotlinPackages.com.leoho.buyledger.shared.data.OrderCreationResult
         public func fetchOrderPhotos(orderId: Swift.String) async throws -> any ExportedKotlinPackages.com.leoho.buyledger.shared.data.OrderPhotosReadResult
         public func fetchOrders() async throws -> any ExportedKotlinPackages.com.leoho.buyledger.shared.data.OrdersReadResult
-        public func mergeOrders(newOrder: ExportedKotlinPackages.com.leoho.buyledger.shared.data.StagedOrder, consumedIds: [Swift.String]) async throws -> any ExportedKotlinPackages.com.leoho.buyledger.shared.data.OrderCreationResult
+        public func mergeOrders(newOrder: ExportedKotlinPackages.com.leoho.buyledger.shared.data.StagedOrder, sources: [ExportedKotlinPackages.com.leoho.buyledger.shared.data.RawOrder]) async throws -> any ExportedKotlinPackages.com.leoho.buyledger.shared.data.OrderMergeResult
         public func removeOrder(orderId: Swift.String) async throws -> any ExportedKotlinPackages.com.leoho.buyledger.shared.data.LedgerWriteResult
-        public func saveOrder(order: ExportedKotlinPackages.com.leoho.buyledger.shared.data.StagedOrder) async throws -> any ExportedKotlinPackages.com.leoho.buyledger.shared.data.LedgerWriteResult
-        public func saveOrderPersistingPhotos(order: ExportedKotlinPackages.com.leoho.buyledger.shared.data.StagedOrder) async throws -> any ExportedKotlinPackages.com.leoho.buyledger.shared.data.LedgerWriteResult
-        public func saveOrders(orders: [ExportedKotlinPackages.com.leoho.buyledger.shared.data.StagedOrder]) async throws -> any ExportedKotlinPackages.com.leoho.buyledger.shared.data.LedgerWriteResult
-    }
-    public final class OrderPhotos: KotlinRuntime.KotlinBase {
-        public var orderId: Swift.String { get }
-        public var photos: [ExportedKotlinPackages.com.leoho.buyledger.shared.data.photo.PhotoFile] { get }
-        public init(orderId: Swift.String, photos: [ExportedKotlinPackages.com.leoho.buyledger.shared.data.photo.PhotoFile])
-        public func copy(orderId: Swift.String, photos: [ExportedKotlinPackages.com.leoho.buyledger.shared.data.photo.PhotoFile]) -> ExportedKotlinPackages.com.leoho.buyledger.shared.data.OrderPhotos
+        public func saveOrder(order: ExportedKotlinPackages.com.leoho.buyledger.shared.data.StagedOrder, base: ExportedKotlinPackages.com.leoho.buyledger.shared.data.RawOrder) async throws -> any ExportedKotlinPackages.com.leoho.buyledger.shared.data.OrderSaveResult
+        public func saveOrderPersistingPhotos(order: ExportedKotlinPackages.com.leoho.buyledger.shared.data.StagedOrder, base: ExportedKotlinPackages.com.leoho.buyledger.shared.data.RawOrder) async throws -> any ExportedKotlinPackages.com.leoho.buyledger.shared.data.OrderSaveResult
+        public func updateReceiptStatus(order: ExportedKotlinPackages.com.leoho.buyledger.shared.data.RawSeenOrder, receiptStatus: Swift.String) async throws -> any ExportedKotlinPackages.com.leoho.buyledger.shared.data.OrderUpdateResult
+        public func updateStatus(orders: [ExportedKotlinPackages.com.leoho.buyledger.shared.data.RawSeenOrder], status: Swift.String) async throws -> any ExportedKotlinPackages.com.leoho.buyledger.shared.data.OrderUpdateResult
     }
     public final class RawAcceptedPaymentMethod: KotlinRuntime.KotlinBase {
         public var fees: [ExportedKotlinPackages.com.leoho.buyledger.shared.data.RawFeeValue] { get }
@@ -1259,6 +1414,12 @@ extension ExportedKotlinPackages.com.leoho.buyledger.shared.data {
         public var reminderEpochMillis: Swift.Int64 { get }
         public init(campaignId: Swift.String, eventIdentifier: Swift.String, reminderEpochMillis: Swift.Int64)
         public func copy(campaignId: Swift.String, eventIdentifier: Swift.String, reminderEpochMillis: Swift.Int64) -> ExportedKotlinPackages.com.leoho.buyledger.shared.data.RawReminderLink
+    }
+    public final class RawSeenOrder: KotlinRuntime.KotlinBase {
+        public var orderId: Swift.String { get }
+        public var status: Swift.String { get }
+        public init(orderId: Swift.String, status: Swift.String)
+        public func copy(orderId: Swift.String, status: Swift.String) -> ExportedKotlinPackages.com.leoho.buyledger.shared.data.RawSeenOrder
     }
     public final class StagedOrder: KotlinRuntime.KotlinBase {
         public var order: ExportedKotlinPackages.com.leoho.buyledger.shared.data.RawOrder { get }

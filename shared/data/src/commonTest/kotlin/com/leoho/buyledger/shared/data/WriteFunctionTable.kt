@@ -4,8 +4,11 @@ import com.ionspin.kotlin.bignum.decimal.BigDecimal
 import com.leoho.buyledger.shared.coremodel.AcceptedPaymentMethod
 import com.leoho.buyledger.shared.coremodel.CampaignReminderLink
 import com.leoho.buyledger.shared.coremodel.FeeItemValue
+import com.leoho.buyledger.shared.coremodel.LedgerOrder
 import com.leoho.buyledger.shared.coremodel.OrderSourceInfo
+import com.leoho.buyledger.shared.coremodel.OrderStatus
 import com.leoho.buyledger.shared.coremodel.PaymentMethodFlags
+import com.leoho.buyledger.shared.coremodel.PaymentReceiptStatus
 import com.leoho.buyledger.shared.data.photo.PhotoFile
 import com.leoho.buyledger.shared.data.photo.PhotoInput
 import com.leoho.buyledger.shared.domain.FeeItemCollisionPolicy
@@ -26,22 +29,37 @@ import kotlin.time.Instant
 internal class WriteFunctionTable(private val location: LedgerStorageLocation) {
 
     /** 訂單的寫入函式 */
-    val orders: List<WriteFunction<OrderRepository>> = listOf(
-        makeCreateOrder(),
-        WriteFunction("saveOrder", OrderWriteBackOperation.SaveOrders("saveOrder", listOf(raw("A1")), emptyList())) {
-            it.saveOrder(input("A1", "ignored"))
-        },
-        makeSaveOrders(),
-        WriteFunction(
-            name = "saveOrderPersistingPhotos",
-            operation = OrderWriteBackOperation.SavePersistingPhotos(raw("A1"), listOf(file("replaced"))),
-        ) { it.saveOrderPersistingPhotos(input("A1", "replaced")) },
-        WriteFunction(
-            name = "mergeOrders",
-            operation = OrderWriteBackOperation.Merge(raw("A3"), listOf(file("merged")), listOf("A1", "A2")),
-        ) { it.mergeOrders(input("A3", "merged"), listOf("A1", "A2")) },
-        WriteFunction("removeOrder", OrderWriteBackOperation.Remove("A3")) { it.removeOrder("A3") },
-    )
+    val orders: List<WriteFunction<OrderRepository>> = run {
+        val order = makeOrder("A1")
+        val shipped = order.copy(status = OrderStatus.SHIPPING)
+        val received = shipped.copy(paymentReceiptStatus = PaymentReceiptStatus.RECEIVED)
+        listOf(
+            WriteFunction(
+                name = "createOrder",
+                operation = OrderWriteBackOperation.Create(order.toRawOrder(), listOf(file("created"))),
+            ) { it.createOrder(input("A1", "created")) },
+            WriteFunction("saveOrder", saveOrders("saveOrder", order)) { it.saveOrder(input("A1", "ignored"), order) },
+            WriteFunction(
+                name = "saveOrderPersistingPhotos",
+                operation = OrderWriteBackOperation.SavePersistingPhotos(order.toRawOrder(), listOf(file("replaced"))),
+            ) { it.saveOrderPersistingPhotos(input("A1", "replaced"), order) },
+            WriteFunction("updateStatus", saveOrders("updateStatus", shipped)) {
+                it.updateStatus(listOf(SeenOrder("A1", OrderStatus.CONFIRMED)), OrderStatus.SHIPPING)
+            },
+            WriteFunction("updateReceiptStatus", saveOrders("updateReceiptStatus", received)) {
+                it.updateReceiptStatus(SeenOrder("A1", OrderStatus.SHIPPING), PaymentReceiptStatus.RECEIVED)
+            },
+            WriteFunction(
+                name = "mergeOrders",
+                operation = OrderWriteBackOperation.Merge(
+                    order = makeOrder("A3").toRawOrder(),
+                    photos = listOf(file("merged")),
+                    consumedIds = listOf("A1"),
+                ),
+            ) { it.mergeOrders(input("A3", "merged"), listOf(received)) },
+            WriteFunction("removeOrder", OrderWriteBackOperation.Remove("A3")) { it.removeOrder("A3") },
+        )
+    }
 
     /** 提醒時間 */
     private val reminderDate = Instant.fromEpochMilliseconds(1_700_000_000_000)
@@ -80,28 +98,14 @@ internal class WriteFunctionTable(private val location: LedgerStorageLocation) {
     val lookups: List<WriteFunction<LookupRepository>> = makeItemWrites() + makeFeeAndSourceWrites()
 
     /**
-     * 建立新增訂單的一列
+     * 建立以整筆內容取代訂單的寫回操作
      *
-     * @return 新增 `A1` 與一張照片
+     * @param name 寫入函式的名稱
+     * @param order 提交後的訂單
+     * @return 只有這一筆訂單的操作
      */
-    private fun makeCreateOrder() = WriteFunction<OrderRepository>(
-        name = "createOrder",
-        operation = OrderWriteBackOperation.Create(raw("A1"), listOf(file("created"))),
-    ) { it.createOrder(input("A1", "created")) }
-
-    /**
-     * 建立整批存檔的一列
-     *
-     * @return 更新 `A1` 並新增 `A2`；只有新增的訂單列出照片
-     */
-    private fun makeSaveOrders() = WriteFunction<OrderRepository>(
-        name = "saveOrders",
-        operation = OrderWriteBackOperation.SaveOrders(
-            name = "saveOrders",
-            orders = listOf(raw("A1"), raw("A2")),
-            newPhotos = listOf(OrderPhotos("A2", listOf(file("inserted")))),
-        ),
-    ) { it.saveOrders(listOf(input("A1", "unused"), input("A2", "inserted"))) }
+    private fun saveOrders(name: String, order: LedgerOrder) =
+        OrderWriteBackOperation.SaveOrders(name, listOf(order.toRawOrder()))
 
     /**
      * 建立只有名稱的主檔與付款方式的各列
@@ -186,14 +190,6 @@ internal class WriteFunctionTable(private val location: LedgerStorageLocation) {
             ) { it.removeItem(LookupKind.ORDER_SOURCE, "Edited source") },
         )
     }
-
-    /**
-     * 建立只有必要欄位的原始訂單
-     *
-     * @param id 訂單編號
-     * @return 和 [input] 寫入的內容相同的訂單
-     */
-    private fun raw(id: String): RawOrder = makeOrder(id).toRawOrder()
 
     /**
      * 建立帶一張新照片的訂單，並寫好照片的暫存檔

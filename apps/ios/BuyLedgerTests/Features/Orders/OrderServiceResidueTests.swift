@@ -89,7 +89,7 @@ struct OrderServiceResidueTests {
         case .identifierCollision(let id):
             actualCollisionID = id
 
-        case .storage:
+        case .conflict, .statusConflict, .mergeSourcesChanged, .storage:
             actualCollisionID = nil
         }
         let collisionID = try #require(actualCollisionID)
@@ -107,7 +107,7 @@ struct OrderServiceResidueTests {
     ///
     /// - Throws: 建立 fixture 或開啟獨立 store 失敗時丟出 SwiftData 底層錯誤；
     ///   讀取失敗時丟出 `PersistenceError.fetchFailed(underlying:)`；
-    ///   更新存檔失敗時丟出 `PersistenceError.saveFailed(underlying:)`；
+    ///   更新存檔失敗時丟出 `OrderError.storage`；
     ///   前置條件或預期值不成立時由 `#require` 丟出測試斷言錯誤
     @Test
     func saveOrder_刪除儲存失敗後同編號更新_只保留一筆更新訂單() async throws {
@@ -135,7 +135,8 @@ struct OrderServiceResidueTests {
                 chargedAmount: 2_500,
                 paymentMethod: "後續付款",
                 notes: "後續備註"
-            )
+            ),
+            Self.initialOrder(photos: photos)
         )
 
         // Then

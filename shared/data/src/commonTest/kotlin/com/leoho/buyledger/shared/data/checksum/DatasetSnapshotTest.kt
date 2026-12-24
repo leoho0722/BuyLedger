@@ -10,6 +10,7 @@ import com.leoho.buyledger.shared.data.LedgerLifecycleApi
 import com.leoho.buyledger.shared.data.OpenDatabaseResult
 import com.leoho.buyledger.shared.data.OrderInput
 import com.leoho.buyledger.shared.data.OrderRepository
+import com.leoho.buyledger.shared.data.OrderSaveOutcome
 import com.leoho.buyledger.shared.data.PersistenceFailure
 import com.leoho.buyledger.shared.data.PersistenceResult
 import com.leoho.buyledger.shared.data.TemporaryLedger
@@ -170,18 +171,18 @@ class DatasetSnapshotTest {
         val dataset = snapshot()
         val stagingPath = "${ledger.location.photoStagingDirectory}/1"
         writeFile(stagingPath, "photo C".encodeToByteArray())
-        var replacement: PersistenceResult<Unit>? = null
+        var replacement: PersistenceResult<OrderSaveOutcome>? = null
 
         // When
         val result = checksum.checkPhotos(dataset, PhotoCheck.SIZE) { checked ->
             if (checked == photoA) {
                 val input = OrderInput(makeOrder("A2"), listOf(PhotoInput.Staged(stagingPath)))
-                replacement = makeOrderRepository(handle).saveOrderPersistingPhotos(input)
+                replacement = makeOrderRepository(handle).saveOrderPersistingPhotos(input, base = makeOrder("A2"))
             }
         }
 
         // Then
-        assertEquals(PersistenceResult.Success(Unit), replacement)
+        assertEquals(PersistenceResult.Success(OrderSaveOutcome.Saved), replacement)
         assertFalse(fileExists(path(photoB)))
         assertEquals(emptyList(), result.valueOrFail())
     }

@@ -71,7 +71,9 @@ struct OrdersFeatureSaveFailureTimingTests {
         await store.send(.presentation(.destination(.presented(.edit(.view(.saveTapped))))))
         await store.receive(\.presentation.destination.presented.edit.delegate.saveRequested)
         await store.receive(\.presentation.delegate.saveRequested)
-        await store.receive(\.writes.saveRequested)
+        await store.receive(\.writes.saveRequested) {
+            $0.writes.pendingWriteCounts = ["BL-DRAFT-00000000-0000-0000-0000-000000000001": 1]
+        }
         await store.receive(\.presentation.destination.dismiss) {
             $0.presentation.destination = nil
             $0.presentation.queue.isFormClosing = true
@@ -84,7 +86,9 @@ struct OrdersFeatureSaveFailureTimingTests {
 
         // Then
         await clock.advance(by: .seconds(1))
-        await store.receive(\.writes.saveResponse)
+        await store.receive(\.writes.saveResponse) {
+            $0.writes.pendingWriteCounts = [:]
+        }
         await store.receive(\.writes.delegate.failed)
         await store.receive(
             \.presentation.noticeRequested,

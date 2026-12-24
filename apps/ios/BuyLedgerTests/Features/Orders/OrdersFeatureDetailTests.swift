@@ -48,8 +48,12 @@ struct OrdersFeatureDetailTests {
                 $0 = []
             }
         }
-        await store.receive(\.writes.deleteRequested)
-        await store.receive(\.writes.deleteResponse)
+        await store.receive(\.writes.deleteRequested) {
+            $0.writes.pendingWriteCounts = ["A": 1]
+        }
+        await store.receive(\.writes.deleteResponse) {
+            $0.writes.pendingWriteCounts = [:]
+        }
         await store.receive(\.writes.delegate.deleted, "A") {
             $0.detail.path.removeAll()
         }
@@ -74,7 +78,7 @@ struct OrdersFeatureDetailTests {
         }
 
         // When
-        await store.send(.writes(.deleteResponse(.success("A")))) {
+        await store.send(.writes(.deleteResponse(id: "A", result: .success(())))) {
             $0.$orders.withLock {
                 $0.removeAll {
                     $0.id == "A"
@@ -108,7 +112,7 @@ struct OrdersFeatureDetailTests {
         }
 
         // When
-        await store.send(.writes(.deleteResponse(.success("B")))) {
+        await store.send(.writes(.deleteResponse(id: "B", result: .success(())))) {
             $0.$orders.withLock {
                 $0.removeAll {
                     $0.id == "B"
@@ -256,7 +260,7 @@ struct OrdersFeatureDetailTests {
         let changed = LedgerOrder.fixture(id: "A", status: .arrived)
 
         // When
-        await store.send(.writes(.statusResponse(.success(changed)))) {
+        await store.send(.writes(.statusResponse(id: "A", result: .success([changed])))) {
             $0.$orders.withLock {
                 $0 = [changed]
             }

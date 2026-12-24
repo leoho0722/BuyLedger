@@ -52,6 +52,9 @@ struct OrdersFeature {
         /// 表單、alert 與一次性通知的呈現子 Feature
         var presentation = OrdersPresentationFeature.State()
 
+        /// 等訂單的寫入回應之後才繼續的請求，只保留最後一個
+        var pendingRequest: OrdersPendingRequest?
+
         /// iPhone 與 iPad 共用詳情路徑的導覽子 Feature
         var detail: OrdersDetailNavigationFeature.State
 
@@ -146,6 +149,7 @@ struct OrdersFeature {
                 currentDate: now,
                 defaultCurrency: defaultCurrency
             )
+            pendingRequest = nil
             presentation.present(.edit(edit))
         }
 
@@ -281,6 +285,27 @@ struct OrdersFeature {
             }
         }
 
+        /// 取得計算合併草稿要用的兩筆訂單，主訂單在前
+        ///
+        /// 優先使用目前的內容；已不存在或已不能合併時沿用候選清單的內容，存檔時會因為來源已經改過而被拒絕
+        ///
+        /// - Parameters:
+        ///   - primary: 候選清單上的主訂單
+        ///   - secondary: 候選清單上的副訂單
+        /// - Returns: 主訂單與副訂單
+        func mergeSources(
+            primary: LedgerOrder,
+            secondary: LedgerOrder
+        ) -> (primary: LedgerOrder, secondary: LedgerOrder) {
+            guard let latestPrimary = orders.first(where: { $0.id == primary.id }),
+                  let latestSecondary = orders.first(where: { $0.id == secondary.id }),
+                  OrderStatusRules.canMerge(status: latestPrimary.status),
+                  OrderStatusRules.canMerge(latestSecondary, into: latestPrimary) else {
+                return (primary, secondary)
+            }
+            return (latestPrimary, latestSecondary)
+        }
+
         /// 依寫入委派計算詳情移除、表單收尾與失敗通知
         ///
         /// - Parameter result: 寫入子層已完成的結果
@@ -300,7 +325,14 @@ struct OrdersFeature {
                 outcome.closesEditOf = id
 
             case .failed(let failure):
-                outcome.shouldPopUnavailableDetails = failure == .merge
+                switch failure {
+                case .merge, .conflict:
+                    outcome.shouldPopUnavailableDetails = true
+
+                case .save, .status, .batchStatus, .receipt, .delete, .option,
+                    .mergedStatusRejected:
+                    break
+                }
                 outcome.notice = OrdersPresentationFeature.writeFailureNotice(
                     TextState(failure.message)
                 )
@@ -613,7 +645,7 @@ private extension OrdersFeature {
             return .none
 
         case .writes:
-            return .none
+            return resumePendingRequest(state: &state)
         }
     }
 
@@ -636,6 +668,11 @@ private extension OrdersFeature {
     ///   - state: 容器目前的狀態，直接就地修改
     /// - Returns: 轉給寫入子層的請求，其餘套用在狀態內時回傳 `.none`
     func fulfill(_ request: OrderRequest, state: inout State) -> Effect<Action> {
+        if case .edit(let id) = request, state.writes.hasPendingWrite(of: id) {
+            // 寫入回應之前的內容已經過期，以它編輯會和剛才的修改衝突
+            state.pendingRequest = .edit(id)
+            return .none
+        }
         let formID = state.requiresFormID(request) ? uuid() : nil
         let context = state.requiresDateContext(request)
             ? OrderDateContext(now: date.now, calendar: calendar) : nil
@@ -645,12 +682,78 @@ private extension OrdersFeature {
             return .none
 
         case .present(let destination):
+            state.pendingRequest = nil
             state.presentation.present(destination)
             return .none
 
         case .write(let action):
             return .send(.writes(action))
         }
+    }
+
+    /// 要等的寫入都回應之後，繼續先前記下的請求；已經有其他呈現或訂單已經刪除時放棄
+    ///
+    /// - Parameter state: 容器目前的狀態，直接就地修改
+    /// - Returns: 開始合併時的轉場事件，其餘情況回傳 `.none`
+    func resumePendingRequest(state: inout State) -> Effect<Action> {
+        guard let request = state.pendingRequest,
+              !request.orderIDs.contains(where: state.writes.hasPendingWrite) else {
+            return .none
+        }
+        state.pendingRequest = nil
+        let presentedIDs = Set(state.orders.map(\.id))
+        guard presentedIDs.isSuperset(of: request.orderIDs) else {
+            return .none
+        }
+        switch request {
+        case .edit(let id):
+            guard state.presentation.isIdle else {
+                return .none
+            }
+            return fulfill(.edit(id), state: &state)
+
+        case .merge(let primary, let secondary, let keptPhotos):
+            guard state.presentation.destination?.merge != nil else {
+                return .none
+            }
+            return startMerge(
+                primary: primary,
+                secondary: secondary,
+                keptPhotos: keptPhotos,
+                state: state
+            )
+        }
+    }
+
+    /// 計算合併後的訂單並開始轉場
+    ///
+    /// - Parameters:
+    ///   - primary: 候選清單上的主訂單
+    ///   - secondary: 候選清單上的副訂單
+    ///   - keptPhotos: 保留的照片資料
+    ///   - state: 容器目前的狀態
+    /// - Returns: 帶著合併結果與來源訂單的轉場事件
+    func startMerge(
+        primary: LedgerOrder,
+        secondary: LedgerOrder,
+        keptPhotos: [Data],
+        state: State
+    ) -> Effect<Action> {
+        let sources = state.mergeSources(primary: primary, secondary: secondary)
+        let paymentMethods = state.list.availablePaymentMethods
+        let cardlessNames = Set(paymentMethods.filter(\.isCardless).map(\.name))
+        let merged = sources.primary.merged(with: sources.secondary, now: date.now) {
+            cardlessNames.contains($0)
+        }
+        return .send(
+            .presentation(
+                .mergeCandidateCompleted(
+                    merged: merged,
+                    sources: [sources.primary, sources.secondary],
+                    keptPhotos: keptPhotos
+                )
+            )
+        )
     }
 
     /// 轉送呈現子層的委派，合併候選與確認表單的草稿在容器計算
@@ -677,16 +780,23 @@ private extension OrdersFeature {
             return .send(.delegate(.aiSettingsRequested))
 
         case .delegate(.mergeCandidatesCompleted(let primary, let secondary, let photos)):
-            let paymentMethods = state.list.availablePaymentMethods
-            let cardlessNames = Set(paymentMethods.filter(\.isCardless).map(\.name))
-            let merged = primary.merged(with: secondary, now: date.now) {
-                cardlessNames.contains($0)
+            guard !state.writes.hasPendingWrite(of: primary.id),
+                  !state.writes.hasPendingWrite(of: secondary.id) else {
+                state.pendingRequest = .merge(
+                    primary: primary,
+                    secondary: secondary,
+                    keptPhotos: photos
+                )
+                return .none
             }
-            return .send(
-                .presentation(.mergeCandidateCompleted(merged: merged, keptPhotos: photos))
+            return startMerge(
+                primary: primary,
+                secondary: secondary,
+                keptPhotos: photos,
+                state: state
             )
 
-        case .delegate(.mergeConfirmationDue(let merged, let keptPhotos)):
+        case .delegate(.mergeConfirmationDue(let merged, let sources, let keptPhotos)):
             let context = OrderDateContext(now: date.now, calendar: calendar)
             let edit = OrderEditFeature.State(
                 id: uuid(),
@@ -695,7 +805,7 @@ private extension OrdersFeature {
                 defaultCurrency: state.defaultCurrency,
                 prefill: OrderEditFeature.State.Prefill(
                     draft: OrderDraft(original: merged, currentDate: context.now),
-                    mergeSourceIDs: merged.mergedSourceIDs,
+                    mergeSources: sources,
                     keptPhotos: keptPhotos
                 )
             )

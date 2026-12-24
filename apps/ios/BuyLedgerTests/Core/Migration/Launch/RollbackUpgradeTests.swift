@@ -34,12 +34,12 @@ struct RollbackUpgradeTests {
         )
         let switched = await device.launchSharedBuild()
         let switchedOrders = switched.makeOrderService(for: device.makeDatabase())
-        try await switchedOrders.saveOrderPersistingPhotos(
+        try await switchedOrders.upsertOrderPersistingPhotos(
             .fixture(id: "A0002", photos: [importedPhoto])
         )
         // 停在快照時，之後的寫入都不會寫回
         _ = await switched.operations.coordinator.takeSnapshot {}
-        try await switchedOrders.saveOrderPersistingPhotos(
+        try await switchedOrders.upsertOrderPersistingPhotos(
             .fixture(id: "A0001", notes: "切換後修改", photos: [newerPhoto])
         )
         try await switchedOrders.createOrder(.fixture(id: "A0003"))
@@ -92,7 +92,7 @@ struct RollbackUpgradeTests {
             inserting: [MigrationTestDevice.makeOrderRecord(photos: [importedPhoto])]
         )
         try await device.terminateBeforeWriteBack { orders in
-            try await orders.saveOrderPersistingPhotos(
+            try await orders.upsertOrderPersistingPhotos(
                 .fixture(id: "A0001", notes: "切換後修改", photos: [newerPhoto])
             )
         }

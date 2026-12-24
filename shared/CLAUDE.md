@@ -36,8 +36,9 @@ Swift 與 Kotlin 的公式並存期間，兩邊的結果要逐位相同。
 - **連線只由 `DatabaseHandle` 擁有**，repository 每次操作都向它取用，不保存連線或查詢物件：資料庫會在 App 執行中關閉再開啟，保存的連線會寫進已經搬走的檔案。
   - 標註 `@LedgerLifecycleApi` 的操作 (建立資料庫、整份寫入、清空帳本、移開目錄) 只給 `:migration` 使用，其他模組的正式原始碼或建置設定 opt in 時 `checkModuleLayers` 失敗。
   - `:data` 不提供刪除資料庫檔案的操作。
-- **帳本的寫入一律經過 `LedgerWriter`**，repository 不直接呼叫 `DatabaseHandle` 的寫入函式：繞過它的寫入不排隊、不寫回平台資料庫，畫面也不會重新讀取。
-  - `checkModuleLayers` 只允許 `build-logic` 的 `LedgerWriteCallers` 列出的檔案直接寫入；不屬於帳本的內容 (例如快取) 才加進去。
+- **帳本的寫入一律包在 `LedgerWriter.write` 內**，不在外面呼叫 `DatabaseHandle` 的寫入函式：繞過它的寫入不排隊、不寫回平台資料庫，畫面也不會重新讀取。
+  - 會寫資料庫的檔案都要登記在 `build-logic` 的 `LedgerWriteCallers`，否則 `checkModuleLayers` 失敗；帳本的 repository 與不屬於帳本的內容 (例如快取) 分開列。
+  - 新增帳本的 repository 時，另外加進 `WriteFunctionTable` 與 `WriteFunctionRegistrationTest`：這兩處漏加時沒有檢查會提醒。
 - **清空或移開帳本一律經 `:migration` 的 `LedgerReset`**，不另寫刪除資料表或檔案的程式：它會擋下仍是主要來源、還沒寫回平台資料庫的帳本，清掉後資料救不回來。
   - 移開時先把目標目錄名稱寫進平台的遷移狀態檔，再搬檔案：順序相反時，App 中斷後不知道要接著做，會把新的空資料庫當成原本的帳本。
   - `LedgerReset` 的每一步都要能以同一個目標名稱重做，新增步驟時一起補中斷後重做的測試。

@@ -239,12 +239,16 @@ struct OrdersFeatureListEntryTests {
         let pathIDsBefore = Array(state.detail.path.ids)
 
         let savedOrders = LockIsolated<[LedgerOrder]>([])
+        let savedBases = LockIsolated<[LedgerOrder]>([])
         let store = TestStore(initialState: state) {
             OrdersFeature()
         } withDependencies: {
-            $0.orderService.saveOrder = { order in
+            $0.orderService.saveOrder = { order, base in
                 savedOrders.withValue {
                     $0.append(order)
+                }
+                savedBases.withValue {
+                    $0.append(base)
                 }
             }
         }
@@ -264,16 +268,21 @@ struct OrdersFeatureListEntryTests {
             }
         }
         await store.receive(\.presentation.delegate.saveRequested)
-        await store.receive(\.writes.saveRequested)
+        await store.receive(\.writes.saveRequested) {
+            $0.writes.pendingWriteCounts = [original.id: 1]
+        }
         await store.receive(\.presentation.destination.dismiss) {
             $0.presentation.destination = nil
             $0.presentation.queue.isFormClosing = true
         }
-        await store.receive(\.writes.saveResponse)
+        await store.receive(\.writes.saveResponse) {
+            $0.writes.pendingWriteCounts = [:]
+        }
         await store.receive(\.writes.delegate.saved)
         #expect(Array(store.state.detail.path.ids) == pathIDsBefore)
         #expect(store.state.detail.path.last?.detail?.orderID == "order-2")
         #expect(savedOrders.value == [expectedOrder])
+        #expect(savedBases.value == [original])
     }
 
     /// 驗證推入訂單詳情後，堆疊增加一個指向該訂單的詳情元素

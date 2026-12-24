@@ -37,7 +37,7 @@ struct LandingInterruptionTests {
         )
         try await device.switchToSharedStore { orders in
             for id in ids {
-                try await orders.saveOrderPersistingPhotos(.fixture(id: id, photos: [newerPhoto]))
+                try await orders.upsertOrderPersistingPhotos(.fixture(id: id, photos: [newerPhoto]))
             }
         }
         // 第一次寫入更新訂單的欄位，之後每次最多寫 50 筆訂單的照片
@@ -88,7 +88,7 @@ struct LandingInterruptionTests {
         )
         try await device.switchToSharedStore { orders in
             try await orders.removeOrder("A0007")
-            try await orders.saveOrderPersistingPhotos(
+            try await orders.upsertOrderPersistingPhotos(
                 .fixture(id: "A0001", photos: [newerPhoto])
             )
         }
@@ -142,7 +142,7 @@ struct LandingInterruptionTests {
             at: secondLandingTime.addingTimeInterval(-3_600)
         ) { orders in
             try await orders.removeOrder("A0008")
-            try await orders.saveOrderPersistingPhotos(
+            try await orders.upsertOrderPersistingPhotos(
                 .fixture(id: "A0001", photos: [newerPhoto])
             )
         }
@@ -188,7 +188,9 @@ struct LandingInterruptionTests {
         // Given
         let device = try MigrationTestDevice(inserting: [MigrationTestDevice.makeOrderRecord()])
         try await device.switchToSharedStore { orders in
-            try await orders.saveOrderPersistingPhotos(.fixture(id: "A0005", photos: [newerPhoto]))
+            try await orders.upsertOrderPersistingPhotos(
+                .fixture(id: "A0005", photos: [newerPhoto])
+            )
         }
         try device.removeSharedPhotoFile(of: newerPhoto)
         for _ in 1...2 {
@@ -276,7 +278,7 @@ struct LandingInterruptionTests {
         // Given
         let device = try MigrationTestDevice(inserting: [MigrationTestDevice.makeOrderRecord()])
         try await device.switchToSharedStore { orders in
-            try await orders.saveOrder(.fixture(id: "A0002"))
+            try await orders.upsertOrder(.fixture(id: "A0002"))
         }
         let stateFileData = device.stateFileData
         let spy = makeInterferingDatabase(on: device)
@@ -315,7 +317,7 @@ struct LandingInterruptionTests {
         // Given
         let device = try MigrationTestDevice(inserting: [MigrationTestDevice.makeOrderRecord()])
         try await device.switchToSharedStore { orders in
-            try await orders.saveOrder(.fixture(id: "A0002"))
+            try await orders.upsertOrder(.fixture(id: "A0002"))
         }
         try device.setSharedMeta("landingAttemptCount", to: "2")
 
@@ -352,7 +354,7 @@ struct LandingInterruptionTests {
         // Given
         let device = try MigrationTestDevice(inserting: [MigrationTestDevice.makeOrderRecord()])
         try await device.switchToSharedStore { orders in
-            try await orders.saveOrder(.fixture(id: "A0002"))
+            try await orders.upsertOrder(.fixture(id: "A0002"))
         }
         try device.rejectSharedMeta("landingAttemptCount")
         let checksum = try await device.legacyChecksum()
@@ -438,7 +440,7 @@ struct LandingInterruptionTests {
         // Given
         let device = try MigrationTestDevice(inserting: [MigrationTestDevice.makeOrderRecord()])
         try await device.switchToSharedStore { orders in
-            try await orders.saveOrder(.fixture(id: "A0002"))
+            try await orders.upsertOrder(.fixture(id: "A0002"))
         }
         let interruptedLaunch = await device.launch(
             device.makeAssembly(
@@ -474,7 +476,7 @@ private extension LandingInterruptionTests {
     /// - Throws: 讀寫任何一個資料庫失敗時丟出錯誤
     func landAndForgetTime(on device: MigrationTestDevice) async throws {
         try await device.switchToSharedStore { orders in
-            try await orders.saveOrder(.fixture(id: "A0002"))
+            try await orders.upsertOrder(.fixture(id: "A0002"))
         }
         let launch = await device.launch(
             device.makeAssembly(at: MigrationTestDevice.landingTime)

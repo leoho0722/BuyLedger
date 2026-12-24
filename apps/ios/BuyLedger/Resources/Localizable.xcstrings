@@ -6054,6 +6054,22 @@
         }
       }
     },
+    "orders.general.message.orderChangedElsewhere" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The order was updated elsewhere, so this change was not saved. The latest content is now shown."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "訂單已在其他地方更新，這次的變更沒有儲存。已顯示最新的內容，請確認後再修改。"
+          }
+        }
+      }
+    },
     "orders.general.message.orderDeletedTry" : {
       "localizations" : {
         "en" : {
@@ -6066,6 +6082,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "訂單刪除失敗，請稍後再試。"
+          }
+        }
+      }
+    },
+    "orders.general.message.orderNoLongerExists" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The order no longer exists, so this change was not saved."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "訂單已經不存在，這次的變更沒有儲存。"
           }
         }
       }

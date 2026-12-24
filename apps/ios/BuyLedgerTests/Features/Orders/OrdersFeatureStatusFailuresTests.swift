@@ -16,6 +16,8 @@ import Testing
 @Suite(.dependencies(TestEnvironment.fixDateEnvironment))
 struct OrdersFeatureStatusFailuresTests {
 
+    // spectra-scenario: order-write-ordering / Failed single status change leaves the order untouched
+    // spectra-scenario: order-write-ordering / Presented ledger survives a relaunch unchanged
     /// 驗證訂單狀態寫入失敗後重新載入原訂單，且不自動開啟詳情
     ///
     /// - Throws: 建立測試用的磁碟資料庫失敗時丟出檔案系統或 SwiftData 底層錯誤
@@ -48,12 +50,16 @@ struct OrdersFeatureStatusFailuresTests {
             OrdersFeature()
         } withDependencies: {
             $0.orderService.fetchOrders = fetchOrders
-            $0.orderService.saveOrder = service.saveOrder
+            $0.orderService.updateStatus = service.updateStatus
         }
 
         await store.send(.list(.delegate(.requested(.changeStatus(id: "O1", status: .arrived)))))
-        await store.receive(\.writes.statusChangeRequested)
-        await store.receive(\.writes.statusResponse)
+        await store.receive(\.writes.statusChangeRequested) {
+            $0.writes.pendingWriteCounts = ["O1": 1]
+        }
+        await store.receive(\.writes.statusResponse) {
+            $0.writes.pendingWriteCounts = [:]
+        }
         await store.receive(\.writes.delegate, .failed(.status))
         await store.receive(\.presentation.noticeRequested, writeFailureAlert) {
             $0.presentation.notice = writeFailureAlert
@@ -84,6 +90,8 @@ struct OrdersFeatureStatusFailuresTests {
         await store.finish()
     }
 
+    // spectra-scenario: order-write-ordering / Failed receipt status change leaves the order untouched
+    // spectra-scenario: order-write-ordering / Presented ledger survives a relaunch unchanged
     /// 驗證收款狀態寫入失敗後重新載入原訂單，且不自動開啟詳情
     ///
     /// - Throws: 建立測試用的磁碟資料庫失敗時丟出檔案系統或 SwiftData 底層錯誤
@@ -112,12 +120,16 @@ struct OrdersFeatureStatusFailuresTests {
             OrdersFeature()
         } withDependencies: {
             $0.orderService.fetchOrders = fetchOrders
-            $0.orderService.saveOrder = service.saveOrder
+            $0.orderService.updateReceiptStatus = service.updateReceiptStatus
         }
 
         await store.send(.rootRequest(.receiptStatusChange(id: "O1", status: .received)))
-        await store.receive(\.writes.receiptToggleRequested)
-        await store.receive(\.writes.receiptResponse)
+        await store.receive(\.writes.receiptToggleRequested) {
+            $0.writes.pendingWriteCounts = ["O1": 1]
+        }
+        await store.receive(\.writes.receiptResponse) {
+            $0.writes.pendingWriteCounts = [:]
+        }
         await store.receive(\.writes.delegate, .failed(.receipt))
         await store.receive(\.presentation.noticeRequested, writeFailureAlert) {
             $0.presentation.notice = writeFailureAlert
@@ -148,6 +160,8 @@ struct OrdersFeatureStatusFailuresTests {
         await store.finish()
     }
 
+    // spectra-scenario: order-batch-status-update / Failed batch changes nothing
+    // spectra-scenario: order-write-ordering / Presented ledger survives a relaunch unchanged
     /// 驗證批次狀態寫入失敗後重新載入四筆原訂單，且不自動開啟詳情
     ///
     /// - Throws: 建立測試用的磁碟資料庫失敗時丟出檔案系統或 SwiftData 底層錯誤
@@ -204,7 +218,7 @@ struct OrdersFeatureStatusFailuresTests {
             OrdersFeature()
         } withDependencies: {
             $0.orderService.fetchOrders = fetchOrders
-            $0.orderService.saveOrders = service.saveOrders
+            $0.orderService.updateStatus = service.updateStatus
         }
 
         await store.send(.list(.view(.batchStatusChanged(.arrived)))) {
@@ -212,8 +226,12 @@ struct OrdersFeatureStatusFailuresTests {
             $0.list.selectedOrderIDs = []
         }
         await store.receive(\.list.delegate.requested)
-        await store.receive(\.writes.batchStatusChangeRequested)
-        await store.receive(\.writes.batchStatusResponse)
+        await store.receive(\.writes.batchStatusChangeRequested) {
+            $0.writes.pendingWriteCounts = ["O1": 1, "O2": 1, "O3": 1, "O4": 1]
+        }
+        await store.receive(\.writes.batchStatusResponse) {
+            $0.writes.pendingWriteCounts = [:]
+        }
         await store.receive(\.writes.delegate, .failed(.batchStatus))
         await store.receive(\.presentation.noticeRequested, writeFailureAlert) {
             $0.presentation.notice = writeFailureAlert

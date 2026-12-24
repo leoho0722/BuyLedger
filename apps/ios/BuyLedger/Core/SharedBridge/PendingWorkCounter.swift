@@ -14,8 +14,39 @@ final class PendingWorkCounter: Sendable {
 
     /// 由鎖保護的數量與等待者
     private let lockedState = Mutex(State())
+}
 
-    // MARK: - Internal Method
+// MARK: - Nested Types
+
+private extension PendingWorkCounter {
+
+    /// 由鎖保護的數量與等待者
+    struct State {
+
+        /// 還沒結束的工作數量
+        var count = 0
+
+        /// 等待全部結束的呼叫端
+        var waiters: [CheckedContinuation<Void, Never>] = []
+
+        /// 沒有還沒結束的工作時，取出全部的等待者
+        ///
+        /// - Returns: 可以繼續的等待者；還有工作時是空的
+        mutating func takeWaitersIfIdle() -> [CheckedContinuation<Void, Never>] {
+            guard count == 0 else {
+                return []
+            }
+
+            let idleWaiters = waiters
+            waiters = []
+            return idleWaiters
+        }
+    }
+}
+
+// MARK: - Internal Method
+
+extension PendingWorkCounter {
 
     /// 開始一件工作，結束時要呼叫一次 `end()`
     func begin() {
@@ -43,34 +74,6 @@ final class PendingWorkCounter: Sendable {
             for waiter in waiters {
                 waiter.resume()
             }
-        }
-    }
-}
-
-// MARK: - Nested Types
-
-private extension PendingWorkCounter {
-
-    /// 由鎖保護的數量與等待者
-    struct State {
-
-        /// 還沒結束的工作數量
-        var count = 0
-
-        /// 等待全部結束的呼叫端
-        var waiters: [CheckedContinuation<Void, Never>] = []
-
-        /// 沒有還沒結束的工作時，取出全部的等待者
-        ///
-        /// - Returns: 可以繼續的等待者；還有工作時是空的
-        mutating func takeWaitersIfIdle() -> [CheckedContinuation<Void, Never>] {
-            guard count == 0 else {
-                return []
-            }
-
-            let idleWaiters = waiters
-            waiters = []
-            return idleWaiters
         }
     }
 }

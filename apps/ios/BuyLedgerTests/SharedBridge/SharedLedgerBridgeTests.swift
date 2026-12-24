@@ -27,7 +27,7 @@ struct SharedLedgerBridgeTests {
             let ledger = KotlinReference(environment.object.orderLedger())
             let photoPath = try stagePhoto(Data([1, 2, 3]), in: ledger.object.photoStagingDirectory)
             let order = SharedData.RawOrder.fixture(id: "A1")
-            let unreadableOrder = SharedData.RawOrder.fixture(id: "A2", chargedAmount: "abc")
+            let unreadableOrder = SharedData.RawOrder.fixture(id: "A1", chargedAmount: "abc")
 
             // When
             let created = try await ledger.object.createOrder(
@@ -36,14 +36,9 @@ struct SharedLedgerBridgeTests {
             let collided = try await ledger.object.createOrder(
                 order: SharedData.StagedOrder(order: order, stagedPhotoPaths: [])
             )
-            let rejected = try await ledger.object.saveOrders(
-                orders: [
-                    SharedData.StagedOrder(
-                        order: .fixture(id: "A1", chargedAmount: "2000"),
-                        stagedPhotoPaths: []
-                    ),
-                    SharedData.StagedOrder(order: unreadableOrder, stagedPhotoPaths: []),
-                ]
+            let rejected = try await ledger.object.saveOrder(
+                order: SharedData.StagedOrder(order: unreadableOrder, stagedPhotoPaths: []),
+                base: order
             )
 
             // Then
@@ -58,7 +53,7 @@ struct SharedLedgerBridgeTests {
             }
             #expect(collision.value.orderId == "A1")
             #expect(failed.value.failure.kind == .DATA_CORRUPTION)
-            #expect(failed.value.failure.reference == "A2")
+            #expect(failed.value.failure.reference == "A1")
             #expect(failed.value.failure.field == "chargedAmount")
             #expect(orders.value.orders == [order])
             let photo = try #require(photos.value.photos.first)
@@ -67,7 +62,7 @@ struct SharedLedgerBridgeTests {
         }
     }
 
-    /// 驗證合併、取代照片與刪除訂單都能由 Swift 呼叫
+    /// 驗證存檔、合併、取代照片與刪除訂單都能由 Swift 呼叫
     ///
     /// - Throws: 呼叫共用物件失敗時丟出錯誤
     @Test
@@ -75,23 +70,32 @@ struct SharedLedgerBridgeTests {
         try await SharedLedgerTestSupport.withLedger { environment in
             // Given
             let ledger = KotlinReference(environment.object.orderLedger())
-            _ = try await ledger.object.saveOrder(
+            _ = try await ledger.object.createOrder(
                 order: SharedData.StagedOrder(order: .fixture(id: "A1"), stagedPhotoPaths: [])
             )
 
             // When
+            let saved = try await ledger.object.saveOrder(
+                order: SharedData.StagedOrder(
+                    order: .fixture(id: "A1", chargedAmount: "2000"),
+                    stagedPhotoPaths: []
+                ),
+                base: .fixture(id: "A1")
+            )
             let merged = try await ledger.object.mergeOrders(
                 newOrder: SharedData.StagedOrder(order: .fixture(id: "M1"), stagedPhotoPaths: []),
-                consumedIds: ["A1"]
+                sources: [.fixture(id: "A1", chargedAmount: "2000")]
             )
             let replaced = try await ledger.object.saveOrderPersistingPhotos(
-                order: SharedData.StagedOrder(order: .fixture(id: "M1"), stagedPhotoPaths: [])
+                order: SharedData.StagedOrder(order: .fixture(id: "M1"), stagedPhotoPaths: []),
+                base: .fixture(id: "M1")
             )
             let removed = try await ledger.object.removeOrder(orderId: "M1")
 
             // Then
-            guard case .created = merged.sealedType(),
-                  case .completed = replaced.sealedType(),
+            guard case .saved = saved.sealedType(),
+                  case .created = merged.sealedType(),
+                  case .saved = replaced.sealedType(),
                   case .completed = removed.sealedType(),
                   case .loaded(let orders) = try await ledger.object.fetchOrders()
                       .sealedType() else {
@@ -100,6 +104,41 @@ struct SharedLedgerBridgeTests {
             }
             #expect(orders.value.orders.map(\.id) == ["A1"])
             #expect(orders.value.orders.map(\.status) == ["merged"])
+            #expect(orders.value.orders.map(\.chargedAmount) == ["2000"])
+        }
+    }
+
+    /// 驗證只更新訂單狀態與收款狀態都能由 Swift 呼叫，回傳更新後的訂單
+    ///
+    /// - Throws: 呼叫共用物件失敗時丟出錯誤
+    @Test
+    func orderLedger_更新狀態與收款狀態_回傳更新後的訂單() async throws {
+        try await SharedLedgerTestSupport.withLedger { environment in
+            // Given
+            let ledger = KotlinReference(environment.object.orderLedger())
+            _ = try await ledger.object.createOrder(
+                order: SharedData.StagedOrder(order: .fixture(id: "A1"), stagedPhotoPaths: [])
+            )
+
+            // When
+            let updated = try await ledger.object.updateStatus(
+                orders: [SharedData.RawSeenOrder(orderId: "A1", status: "confirmed")],
+                status: "delivered"
+            )
+            let received = try await ledger.object.updateReceiptStatus(
+                order: SharedData.RawSeenOrder(orderId: "A1", status: "delivered"),
+                receiptStatus: "received"
+            )
+
+            // Then
+            guard case .updated(let updatedResult) = updated.sealedType(),
+                  case .updated(let receivedResult) = received.sealedType() else {
+                Issue.record("有一個操作的結果不是預期的種類")
+                return
+            }
+            #expect(updatedResult.value.orders.map(\.status) == ["delivered"])
+            #expect(receivedResult.value.orders.map(\.status) == ["delivered"])
+            #expect(receivedResult.value.orders.map(\.paymentReceiptStatus) == ["received"])
         }
     }
 
@@ -257,7 +296,7 @@ struct SharedLedgerBridgeTests {
             }
             let snapshot = loaded.value.snapshot
             let storedPhoto = try #require(photos.value.photos.first)
-            _ = try await ledger.object.saveOrder(
+            _ = try await ledger.object.createOrder(
                 order: SharedData.StagedOrder(order: .fixture(id: "A2"), stagedPhotoPaths: [])
             )
             try FileManager.default.removeItem(atPath: storedPhoto.path)

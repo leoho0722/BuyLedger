@@ -122,12 +122,12 @@ struct RootFeatureSharedOrdersTests {
 
         let result = OrderDraft.WriteResult(
             order: saved,
-            isNewOrder: false,
+            base: original,
             shouldWritePhotos: false
         )
 
         // When
-        await store.send(.orders(.writes(.saveResponse(.success(result))))) {
+        await store.send(.orders(.writes(.saveResponse(draft: result, result: .success(()))))) {
             $0.orders.$orders.withLock {
                 $0 = [saved]
             }
@@ -164,14 +164,19 @@ struct RootFeatureSharedOrdersTests {
                 )
             )
         )
-        let saved = LockIsolated<[LedgerOrder]>([])
+        let requestedOrders = LockIsolated<[SeenOrder]>([])
+        let requestedStatuses = LockIsolated<[PaymentReceiptStatus]>([])
         let store = TestStore(initialState: initial) {
             RootFeature()
         } withDependencies: {
-            $0.orderService.saveOrder = { order in
-                saved.withValue {
+            $0.orderService.updateReceiptStatus = { order, status in
+                requestedOrders.withValue {
                     $0.append(order)
                 }
+                requestedStatuses.withValue {
+                    $0.append(status)
+                }
+                return [updated]
             }
         }
 
@@ -182,6 +187,7 @@ struct RootFeatureSharedOrdersTests {
 
         // Then
         await store.receive(\.orders.writes.receiptToggleRequested) {
+            $0.orders.writes.pendingWriteCounts = [order.id: 1]
             $0.orders.$orders.withLock {
                 $0 = [updated]
             }
@@ -193,11 +199,13 @@ struct RootFeatureSharedOrdersTests {
             }
         }
         await store.receive(\.orders.writes.receiptResponse) {
+            $0.orders.writes.pendingWriteCounts = [:]
             $0.dashboard.orders = [updated]
             $0.insights.orders = [updated]
         }
         await store.finish()
-        #expect(saved.value == [updated])
+        #expect(requestedOrders.value == [SeenOrder(id: "SHARED-CUSTOMER", status: .confirmed)])
+        #expect(requestedStatuses.value == [.received])
         #expect(store.state.more.path[id: 0]?.customers?.orders == [updated])
     }
 }

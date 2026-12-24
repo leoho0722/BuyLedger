@@ -246,7 +246,8 @@ struct RootFeatureCampaignsTests {
             paymentReceiptStatus: .received
         )
         let expectedOrders = [receivedOrder, other]
-        let saved = LockIsolated<[LedgerOrder]>([])
+        let requestedOrders = LockIsolated<[SeenOrder]>([])
+        let requestedStatuses = LockIsolated<[PaymentReceiptStatus]>([])
         var initial = CampaignIntegrationTestSupport.makeRootState(
             campaigns: [campaign],
             orders: [order, other]
@@ -256,10 +257,14 @@ struct RootFeatureCampaignsTests {
         let store = TestStore(initialState: initial) {
             RootFeature()
         } withDependencies: {
-            $0.orderService.saveOrder = { order in
-                saved.withValue {
+            $0.orderService.updateReceiptStatus = { order, status in
+                requestedOrders.withValue {
                     $0.append(order)
                 }
+                requestedStatuses.withValue {
+                    $0.append(status)
+                }
+                return [receivedOrder]
             }
         }
 
@@ -280,13 +285,17 @@ struct RootFeatureCampaignsTests {
         }
         await store.receive(\.campaigns.delegate.receiptStatusToggled)
         await store.receive(\.orders.rootRequest.receiptStatusChange)
-        await store.receive(\.orders.writes.receiptToggleRequested)
+        await store.receive(\.orders.writes.receiptToggleRequested) {
+            $0.orders.writes.pendingWriteCounts = [order.id: 1]
+        }
         await store.receive(\.orders.writes.receiptResponse) {
+            $0.orders.writes.pendingWriteCounts = [:]
             $0.dashboard.orders = expectedOrders
             $0.insights.orders = expectedOrders
         }
         await store.finish()
-        #expect(saved.value == [receivedOrder])
+        #expect(requestedOrders.value == [SeenOrder(id: "BL-RS-TOGGLE", status: .purchased)])
+        #expect(requestedStatuses.value == [.received])
         #expect(store.state.orders.orders == expectedOrders)
         #expect(store.state.more.orders == expectedOrders)
         #expect(store.state.campaigns.orders == expectedOrders)

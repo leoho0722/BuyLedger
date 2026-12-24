@@ -131,7 +131,7 @@ class LookupLedgerTest {
         handle.create(temporary.location)
         lookups.addItem(LedgerLookupKind.PAYMENT_METHOD, "old", isCardless = true, isBankTransfer = false)
         listOf("A2" to "old", "A1" to "old", "A3" to "other").forEach { (id, paymentMethod) ->
-            orders.saveOrder(StagedOrder(rawOrder(id).copy(paymentMethod = paymentMethod), emptyList()))
+            orders.createOrder(StagedOrder(rawOrder(id).copy(paymentMethod = paymentMethod), emptyList()))
         }
 
         // When
@@ -156,7 +156,7 @@ class LookupLedgerTest {
     fun 費用項目_新增改名與刪除_回傳目錄與跟著改名的訂單() = runTest {
         // Given
         handle.create(temporary.location)
-        orders.saveOrder(StagedOrder(rawOrder("A1").copy(feeEntries = listOf(rawFeeEntry("old"))), emptyList()))
+        orders.createOrder(StagedOrder(rawOrder("A1").copy(feeEntries = listOf(rawFeeEntry("old"))), emptyList()))
 
         // When
         val added = lookups.addFeeItem(rawFeeItem("old"))
@@ -230,7 +230,7 @@ class LookupLedgerTest {
         handle.create(temporary.location)
         lookups.addItem(LedgerLookupKind.ORDER_SOURCE, "a", isCardless = false, isBankTransfer = false)
         lookups.addItem(LedgerLookupKind.ORDER_SOURCE, "b", isCardless = false, isBankTransfer = false)
-        orders.saveOrder(StagedOrder(rawOrder("A1").copy(orderSource = "a"), emptyList()))
+        orders.createOrder(StagedOrder(rawOrder("A1").copy(orderSource = "a"), emptyList()))
         val edited = RawOrderSource("b", emptyList(), emptyList())
 
         // When

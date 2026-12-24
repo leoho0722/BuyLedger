@@ -75,7 +75,7 @@ struct SwitchAbortTests {
         let orders = launch.makeOrderService(for: device.makeDatabase())
 
         // When
-        try await orders.saveOrder(.fixture(id: "B0001"))
+        try await orders.upsertOrder(.fixture(id: "B0001"))
         await launch.operations.coordinator.waitUntilIdle()
         for request in [
             MigrationRequest.importLegacyStore, .compareStoresDaily, .compareStores, .checkFormulas,

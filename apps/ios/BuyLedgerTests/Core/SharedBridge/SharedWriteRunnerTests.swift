@@ -36,10 +36,11 @@ struct SharedWriteRunnerTests {
         #expect(!isCancelledInside)
     }
 
-    /// 驗證已經寫入而讀不懂結果時，返回之前先執行一次確認；確定沒有寫入時不執行
+    /// 驗證已經寫入而讀不懂結果時，返回之前先執行一次確認；確定沒有寫入時不執行，失敗之後都不算還在進行
     ///
     /// - Parameter failure: 操作丟出的錯誤
     @Test(
+        .timeLimit(.minutes(1)),
         arguments: [
             SharedLedgerError.committedWithUnreadableResult(diagnosticCode: "unreadable"),
             .interrupted,
@@ -63,5 +64,6 @@ struct SharedWriteRunnerTests {
         // Then
         #expect(error == failure)
         #expect(log.events == (failure.isOutcomeUnknown ? ["確認", "返回"] : ["返回"]))
+        await runner.pendingWrites.waitUntilIdle()
     }
 }

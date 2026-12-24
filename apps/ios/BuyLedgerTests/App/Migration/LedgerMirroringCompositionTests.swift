@@ -38,7 +38,9 @@ struct LedgerMirroringCompositionTests {
         }
 
         // When
-        try await orders.saveOrder(OrderServiceTestSupport.makeOrder(id: "A1", photos: [Data([1])]))
+        try await orders.upsertOrder(
+            OrderServiceTestSupport.makeOrder(id: "A1", photos: [Data([1])])
+        )
         try await campaigns.saveCampaign(.fixture(id: "C1", name: "四月團"))
         _ = try await lookups.addItem(.category, LookupItemAddition(name: "衣服", flags: .none))
         await runtime.service.waitUntilIdle()

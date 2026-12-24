@@ -734,6 +734,36 @@ final class LedgerWriteCoordinatorTests: Sendable {
         // Then
         #expect(misuses.events.count == 1)
     }
+
+    /// 驗證在排他區段內等到閒置時，即使還有存檔在進行也先回報誤用，不會先等那筆存檔
+    @Test(.timeLimit(.minutes(1)))
+    func waitUntilIdle_在排他區段內而有進行中的存檔_先回報誤用() async {
+        // Given
+        let coordinator = makeCoordinator()
+        let misuses = EventLog()
+        let call = LockIsolated<Task<Void, Never>?>(nil)
+        coordinator.pendingWrites.begin()
+
+        // When
+        await writer.performExclusively {
+            call.setValue(
+                Task {
+                    // 收到回報才結束存檔：順序相反時會一直等下去
+                    let report: @Sendable (String) -> Void = { message in
+                        misuses.append(message)
+                        coordinator.pendingWrites.end()
+                    }
+                    await LedgerExclusiveWork.$reportMisuse.withValue(report) {
+                        await coordinator.waitUntilIdle()
+                    }
+                }
+            )
+        }
+        await call.value?.value
+
+        // Then
+        #expect(misuses.events.count == 1)
+    }
 }
 
 // MARK: - Nested Types

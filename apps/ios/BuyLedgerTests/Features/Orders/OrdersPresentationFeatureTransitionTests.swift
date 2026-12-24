@@ -42,6 +42,12 @@ struct OrdersPresentationFeatureTransitionTests {
         mergedSourceIDs: ["A", "B"]
     )
 
+    /// 計算合併結果時的來源訂單 A 與 B
+    private let mergeSources = [
+        LedgerOrder.fixture(id: "A"),
+        LedgerOrder.fixture(id: "B"),
+    ]
+
     /// 驗證表單 sheet 被關閉時，`destination` 清空並把 `isFormClosing` 標為 `true`
     @Test
     func destination_表單關閉_清空目的地並標記關閉中() async {
@@ -279,7 +285,9 @@ struct OrdersPresentationFeatureTransitionTests {
         }
 
         // When
-        await store.send(.mergeCandidateCompleted(merged: mergedOrder, keptPhotos: [])) {
+        await store.send(
+            .mergeCandidateCompleted(merged: mergedOrder, sources: mergeSources, keptPhotos: [])
+        ) {
             $0.destination = nil
             $0.queue.isFormClosing = true
             $0.queue.isAwaitingMergeConfirmation = true
@@ -287,7 +295,10 @@ struct OrdersPresentationFeatureTransitionTests {
 
         // Then
         await clock.advance(by: .milliseconds(500))
-        await store.receive(\.delegate, .mergeConfirmationDue(merged: mergedOrder, keptPhotos: []))
+        await store.receive(
+            \.delegate,
+            .mergeConfirmationDue(merged: mergedOrder, sources: mergeSources, keptPhotos: [])
+        )
         await store.finish()
     }
 
@@ -305,7 +316,9 @@ struct OrdersPresentationFeatureTransitionTests {
         } withDependencies: {
             $0.continuousClock = clock
         }
-        await store.send(.mergeCandidateCompleted(merged: mergedOrder, keptPhotos: [])) {
+        await store.send(
+            .mergeCandidateCompleted(merged: mergedOrder, sources: mergeSources, keptPhotos: [])
+        ) {
             $0.destination = nil
             $0.queue.isFormClosing = true
             $0.queue.isAwaitingMergeConfirmation = true
@@ -318,7 +331,10 @@ struct OrdersPresentationFeatureTransitionTests {
 
         // Then
         await clock.advance(by: .milliseconds(500))
-        await store.receive(\.delegate, .mergeConfirmationDue(merged: mergedOrder, keptPhotos: []))
+        await store.receive(
+            \.delegate,
+            .mergeConfirmationDue(merged: mergedOrder, sources: mergeSources, keptPhotos: [])
+        )
         await store.finish()
     }
 }

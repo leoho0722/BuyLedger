@@ -189,7 +189,7 @@ struct OrdersFeatureMergeCandidatesTests {
             currentDate: TestEnvironment.fixedNow,
             prefill: OrderEditFeature.State.Prefill(
                 draft: expectedDraft,
-                mergeSourceIDs: [primaryID, secondaryID],
+                mergeSources: [primary, secondary],
                 keptPhotos: []
             )
         )

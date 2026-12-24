@@ -61,7 +61,7 @@ struct SharedLookupAdapterTests {
             let flags = PaymentMethodFlags(isCardless: true, isBankTransfer: false)
             _ = try await service.addItem(.category, addition("衣服"))
             _ = try await service.addItem(.paymentMethod, addition("轉帳"))
-            try await orders.saveOrder(
+            try await orders.upsertOrder(
                 OrderServiceTestSupport.makeOrder(
                     id: "A1",
                     categories: ["衣服"],

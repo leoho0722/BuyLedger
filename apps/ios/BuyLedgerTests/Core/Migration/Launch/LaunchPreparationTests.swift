@@ -54,7 +54,7 @@ struct LaunchPreparationTests {
         // Given
         let device = try MigrationTestDevice(inserting: [MigrationTestDevice.makeOrderRecord()])
         try await device.switchToSharedStore { orders in
-            try await orders.saveOrder(.fixture(id: "A0002"))
+            try await orders.upsertOrder(.fixture(id: "A0002"))
         }
         try recordUnfinishedLaunches(3, on: device)
         let launch = await device.launch(

@@ -51,29 +51,40 @@ struct OrderWriteBackTests {
         }
     }
 
-    /// 驗證存檔時既有的訂單在兩邊都保留原本的照片，只有新增的訂單寫入照片
+    // spectra-scenario: primary-store-switch / Changing the status of an order with photos
+    /// 驗證只改狀態或收款狀態的寫回，SwiftData 的整筆內容和共用資料庫相同，照片不變
     ///
+    /// - Parameter update: 只改一個欄位的寫入
     /// - Throws: 建立或使用資料庫失敗時丟出錯誤
-    @Test
-    func replay_存檔包含新訂單_只有新訂單寫入照片() async throws {
+    @Test(arguments: FieldUpdate.allCases)
+    func replay_只改一個欄位_整筆相同而且照片不變(update: FieldUpdate) async throws {
         try await SharedLedgerTestSupport.withWriteBackRecorder { environment, recorder in
             // Given
             let database = BuyLedgerDatabaseTestSupport.makeInMemoryDatabase()
             let shared = SharedOrderAdapter(environment: environment, makeUUID: { UUID() }).service
             let legacy = OrderService.swiftData(database: database)
-            try await shared.createOrder(makeOrder("A1", photos: [Data([1])]))
+            let photos = [Data([1]), Data([2, 3])]
+            try await shared.createOrder(makeOrder("A1", photos: photos))
+            #expect(await replayAll(recorder, in: database) == [.same])
+            let stored = try #require(try await shared.fetchOrders().first)
 
             // When
-            try await shared.saveOrders([
-                makeOrder("A1", photos: [Data([9])]),
-                makeOrder("A2", photos: [Data([2]), Data([1])]),
-            ])
-            let outcomes = await replayAll(recorder, in: database)
+            try await update.perform(on: SeenOrder(stored), with: shared)
+            let operation = try #require(recorder.operations.last)
+            let outcome = await LedgerWriteBack(database: database).replay(operation.object)
 
             // Then
-            #expect(outcomes == [.same, .same])
-            #expect(try await legacy.fetchOrderPhotos("A1") == [Data([1])])
-            #expect(try await legacy.fetchOrderPhotos("A2") == [Data([2]), Data([1])])
+            #expect(recorder.operations.count == 2)
+            #expect(try lastWrite(of: recorder) == .saveOrders)
+            #expect(outcome == .same)
+            let orders = try await shared.fetchOrders()
+            #expect(orders.map(\.status) == [update.expectedStatus])
+            #expect(orders.map(\.paymentReceiptStatus) == [update.expectedReceiptStatus])
+            let difference = makeContent(of: try await legacy.fetchOrders())
+                .difference(from: makeContent(of: orders))
+            #expect(difference == nil)
+            #expect(try await legacy.fetchOrderPhotos("A1") == photos)
+            #expect(try await shared.fetchOrderPhotos("A1") == photos)
         }
     }
 
@@ -91,7 +102,8 @@ struct OrderWriteBackTests {
             try await shared.createOrder(makeOrder("A1", photos: [Data([1])]))
             #expect(await replayAll(recorder, in: database) == [.same])
             let edited = makeOrder("A1", notes: "改過的備註", photos: [Data([2])])
-            try await shared.saveOrderPersistingPhotos(edited)
+            let base = try #require(try await shared.fetchOrders().first)
+            try await shared.saveOrderPersistingPhotos(edited, base)
             let ledger = KotlinReference(environment.object.orderLedger())
             guard case .loaded(let photos) = try await ledger.object
                 .fetchOrderPhotos(orderId: "A1").sealedType() else {
@@ -147,9 +159,8 @@ struct OrderWriteBackTests {
         // Given
         let database = BuyLedgerDatabaseTestSupport.makeInMemoryDatabase()
         let operation = SharedData.OrderWriteBackOperation.SaveOrders(
-            name: "saveOrders",
-            orders: [.fixture(id: "A1"), .fixture(id: "A2", chargedAmount: "abc")],
-            newPhotos: []
+            name: "updateStatus",
+            orders: [.fixture(id: "A1"), .fixture(id: "A2", chargedAmount: "abc")]
         )
 
         // When
@@ -182,6 +193,16 @@ extension OrderWriteBackTests {
 
         /// 合併訂單
         case merge
+    }
+
+    /// 只改一個欄位的寫入
+    enum FieldUpdate: CaseIterable, Sendable {
+
+        /// 改訂單狀態
+        case status
+
+        /// 改收款狀態
+        case receiptStatus
     }
 
     /// 照片檔讀不出來的狀況
@@ -236,37 +257,81 @@ private extension OrderWriteBackTests.Write {
             )
 
         case .saveOrders:
-            try await service.saveOrders(
-                ["A1", "A2"].map {
-                    OrderServiceTestSupport.makeFullFieldOrder(
-                        id: $0,
-                        variant: .updated,
-                        photos: photos
-                    )
-                }
+            let base = try #require(try await service.fetchOrders().first { $0.id == "A1" })
+            try await service.saveOrder(
+                OrderServiceTestSupport.makeFullFieldOrder(
+                    id: "A1",
+                    variant: .updated,
+                    photos: photos
+                ),
+                base
             )
 
         case .savePersistingPhotos:
+            let base = try #require(try await service.fetchOrders().first { $0.id == "A1" })
             try await service.saveOrderPersistingPhotos(
                 OrderServiceTestSupport.makeFullFieldOrder(
                     id: "A1",
                     variant: .updated,
                     photos: photos
-                )
+                ),
+                base
             )
 
         case .remove:
             try await service.removeOrder("A1")
 
         case .merge:
+            let sources = try await service.fetchOrders()
             try await service.mergeOrders(
                 OrderServiceTestSupport.makeFullFieldOrder(
                     id: "M1",
                     variant: .updated,
                     photos: photos
                 ),
-                ["A1", "A2"]
+                sources
             )
+        }
+    }
+}
+
+private extension OrderWriteBackTests.FieldUpdate {
+
+    /// 寫入後的訂單狀態；原本是報價中
+    var expectedStatus: OrderStatus {
+        switch self {
+        case .status:
+            return .purchased
+
+        case .receiptStatus:
+            return .quoting
+        }
+    }
+
+    /// 寫入後的收款狀態；原本是已收款
+    var expectedReceiptStatus: PaymentReceiptStatus {
+        switch self {
+        case .status:
+            return .received
+
+        case .receiptStatus:
+            return .pending
+        }
+    }
+
+    /// 只改這個欄位
+    ///
+    /// - Parameters:
+    ///   - order: 要改的訂單與目前看到的狀態
+    ///   - service: 要呼叫的訂單 Service
+    /// - Throws: Service 丟出的錯誤
+    func perform(on order: SeenOrder, with service: OrderService) async throws {
+        switch self {
+        case .status:
+            _ = try await service.updateStatus([order], .purchased)
+
+        case .receiptStatus:
+            _ = try await service.updateReceiptStatus(order, .pending)
         }
     }
 }

@@ -32,6 +32,12 @@ internal object LedgerWriteCallers {
     /** 型別是 `DatabaseHandle` 的參數或屬性名稱 */
     private val handleName = Regex("""(\w+)\s*:\s*DatabaseHandle\b""")
 
+    /** `DatabaseHandle` 的擴充函式，函式內可以不寫接收者就呼叫寫入函式 */
+    private val handleExtension = Regex("""\bDatabaseHandle\.\w+\s*\(""")
+
+    /** 註解；說明裡提到寫入函式不算呼叫 */
+    private val comment = Regex("""/\*[\s\S]*?\*/|//[^\n]*""")
+
     /**
      * 找出沒有登記卻直接寫入資料庫的檔案；測試不受限制
      *
@@ -44,18 +50,22 @@ internal object LedgerWriteCallers {
                 path !in ledgerRepositories &&
                 path !in unmirroredStores &&
                 writesDatabase(content)
-            if (isViolation) "$path 直接寫入資料庫，帳本的寫入要經過 LedgerWriter；不是帳本內容時登記到 LedgerWriteCallers" else null
+            if (isViolation) "$path 直接寫入資料庫，卻沒有登記到 LedgerWriteCallers；帳本的寫入要包在 LedgerWriter.write 內" else null
         }
 
     /**
      * 是否呼叫 `DatabaseHandle` 的寫入函式
      *
+     * 依文字判斷，看不出改名的匯入、另存成別的變數與函式參照；擴充函式與換成接收者的寫法一律算寫入
+     *
      * @param content 檔案內容
      * @return 有呼叫時為 `true`
      */
     private fun writesDatabase(content: String): Boolean {
-        val names = handleName.findAll(content).map { it.groupValues[1] }.toSet() + "handle"
-        val call = Regex("""\b(?:${names.joinToString("|")})\s*\.\s*(?:write|writePhotos|commit)\b""")
-        return call.containsMatchIn(content)
+        val code = comment.replace(content, "")
+        val names = (handleName.findAll(code).map { it.groupValues[1] }.toSet() + "handle").joinToString("|")
+        val call = Regex("""\b(?:$names)\s*\??\.\s*(?:write|writePhotos|commit|run|apply)\b""")
+        val receiver = Regex("""\bwith\s*\(\s*(?:$names)\s*\)""")
+        return listOf(call, receiver, handleExtension).any { it.containsMatchIn(code) }
     }
 }

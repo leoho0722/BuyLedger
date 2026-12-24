@@ -25,20 +25,18 @@ public sealed interface OrderWriteBackOperation : WriteBackOperation {
     }
 
     /**
-     * 以提交後的整筆內容取代訂單，已存在的訂單保留原本的照片
+     * 以提交後的整筆內容取代已存在的訂單，照片維持原樣
      *
      * @property name 寫入函式的名稱；不只一個函式寫回整筆內容
      * @property orders 提交後的訂單
-     * @property newPhotos 這次才新增的訂單的照片；已存在的訂單不列出
      */
     public data class SaveOrders(
         override val name: String,
         val orders: List<RawOrder>,
-        val newPhotos: List<OrderPhotos>,
     ) : OrderWriteBackOperation
 
     /**
-     * 新增或更新一筆訂單，並取代它的照片
+     * 以提交後的內容與照片取代一筆已存在的訂單
      *
      * @property order 提交後的訂單
      * @property photos 訂單的照片檔，依顯示的順序
@@ -78,14 +76,6 @@ public sealed interface OrderWriteBackOperation : WriteBackOperation {
         override val name: String get() = "mergeOrders"
     }
 }
-
-/**
- * 一筆訂單的照片檔
- *
- * @property orderId 訂單編號
- * @property photos 照片檔，依顯示的順序
- */
-public data class OrderPhotos(val orderId: String, val photos: List<PhotoFile>)
 
 /** [CampaignRepository] 的寫入 */
 public sealed interface CampaignWriteBackOperation : WriteBackOperation {

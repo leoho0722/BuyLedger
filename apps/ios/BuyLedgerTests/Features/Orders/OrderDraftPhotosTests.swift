@@ -32,9 +32,8 @@ struct OrderDraftPhotosTests {
         let editedResult = editState.draft.resolveWriteResult(
             original: editState.original,
             photos: editState.photos,
-            mergeSourceIDs: editState.mergeSourceIDs,
-            paymentMethodFlags: editState.selectedPaymentMethodFlags,
-            existingOrders: [existing]
+            mergeSources: editState.mergeSources,
+            paymentMethodFlags: editState.selectedPaymentMethodFlags
         ) {
             "unused"
         }
@@ -62,9 +61,8 @@ struct OrderDraftPhotosTests {
         let untouchedResult = editState.draft.resolveWriteResult(
             original: editState.original,
             photos: editState.photos,
-            mergeSourceIDs: editState.mergeSourceIDs,
-            paymentMethodFlags: editState.selectedPaymentMethodFlags,
-            existingOrders: [existing]
+            mergeSources: editState.mergeSources,
+            paymentMethodFlags: editState.selectedPaymentMethodFlags
         ) {
             "unused"
         }
@@ -92,9 +90,8 @@ struct OrderDraftPhotosTests {
         let result = editState.draft.resolveWriteResult(
             original: editState.original,
             photos: editState.photos,
-            mergeSourceIDs: editState.mergeSourceIDs,
-            paymentMethodFlags: editState.selectedPaymentMethodFlags,
-            existingOrders: [existing]
+            mergeSources: editState.mergeSources,
+            paymentMethodFlags: editState.selectedPaymentMethodFlags
         ) {
             "unused"
         }
@@ -116,9 +113,8 @@ struct OrderDraftPhotosTests {
         let result = editState.draft.resolveWriteResult(
             original: editState.original,
             photos: editState.photos,
-            mergeSourceIDs: editState.mergeSourceIDs,
-            paymentMethodFlags: editState.selectedPaymentMethodFlags,
-            existingOrders: []
+            mergeSources: editState.mergeSources,
+            paymentMethodFlags: editState.selectedPaymentMethodFlags
         ) { "GENID" }
 
         // Then

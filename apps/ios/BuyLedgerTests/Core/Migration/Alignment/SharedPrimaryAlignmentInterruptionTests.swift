@@ -34,7 +34,9 @@ struct SharedPrimaryAlignmentInterruptionTests {
         // Given
         let device = try makeDevice(orderIDs: ["A0001"])
         try await device.terminateBeforeWriteBack { orders in
-            try await orders.saveOrderPersistingPhotos(.fixture(id: "B0001", photos: [newerPhoto]))
+            try await orders.upsertOrderPersistingPhotos(
+                .fixture(id: "B0001", photos: [newerPhoto])
+            )
         }
         let photosBeforeLaunch = try device.legacyPhotos()
 
@@ -117,7 +119,7 @@ struct SharedPrimaryAlignmentInterruptionTests {
         let device = try makeDevice(orderIDs: ids)
         try await device.terminateBeforeWriteBack { orders in
             for id in ids {
-                try await orders.saveOrderPersistingPhotos(.fixture(id: id, photos: [newerPhoto]))
+                try await orders.upsertOrderPersistingPhotos(.fixture(id: id, photos: [newerPhoto]))
             }
         }
         // 第一次寫入更新訂單的欄位，之後每次最多寫 50 筆訂單的照片
@@ -155,7 +157,7 @@ struct SharedPrimaryAlignmentInterruptionTests {
         let device = try makeDevice(orderIDs: ["A0001", "A0007"])
         try await device.terminateBeforeWriteBack { orders in
             try await orders.removeOrder("A0007")
-            try await orders.saveOrderPersistingPhotos(
+            try await orders.upsertOrderPersistingPhotos(
                 .fixture(id: "A0001", photos: [newerPhoto])
             )
         }
@@ -198,7 +200,7 @@ struct SharedPrimaryAlignmentInterruptionTests {
         )
         for id in ids {
             try await sharedLaunch.makeOrderService(for: device.makeDatabase())
-                .saveOrderPersistingPhotos(.fixture(id: id, photos: [newerPhoto]))
+                .upsertOrderPersistingPhotos(.fixture(id: id, photos: [newerPhoto]))
         }
         await sharedLaunch.operations.coordinator.waitUntilIdle()
         try await sharedLaunch.terminate()
@@ -295,8 +297,8 @@ private extension SharedPrimaryAlignmentInterruptionTests {
             environment: launch.operations.ledger.environment,
             makeUUID: { UUID() }
         ).service
-        try await orders.saveOrderPersistingPhotos(.fixture(id: "A0001", photos: [newerPhoto]))
-        try await orders.saveOrderPersistingPhotos(.fixture(id: "B0001", photos: [newerPhoto]))
+        try await orders.upsertOrderPersistingPhotos(.fixture(id: "A0001", photos: [newerPhoto]))
+        try await orders.upsertOrderPersistingPhotos(.fixture(id: "B0001", photos: [newerPhoto]))
         try await launch.terminate()
         return device
     }

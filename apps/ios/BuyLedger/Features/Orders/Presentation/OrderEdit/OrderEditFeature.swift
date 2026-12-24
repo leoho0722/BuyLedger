@@ -37,8 +37,8 @@ struct OrderEditFeature {
         /// 新訂單是否已套用開啟時的自動聚焦；從選擇器返回會再送一次 `.task`，不能再次搶走焦點
         var hasAppliedInitialFocus = false
 
-        /// 合併來源訂單編號；非空代表這是「合併訂單」的確認草稿
-        let mergeSourceIDs: [LedgerOrder.ID]
+        /// 計算合併草稿時的來源訂單，主訂單在前；非空代表這是「合併訂單」的確認草稿
+        let mergeSources: [LedgerOrder]
 
         /// 正規化後的選項與選擇器的推入路由
         var pickers: OrderEditPickersFeature.State
@@ -135,9 +135,14 @@ struct OrderEditFeature {
             selectedPaymentMethodFlags.isCardless || selectedPaymentMethodFlags.isBankTransfer
         }
 
+        /// 合併來源訂單編號，主訂單在前
+        var mergeSourceIDs: [LedgerOrder.ID] {
+            mergeSources.map(\.id)
+        }
+
         /// 是否處於合併情境
         var isMergeContext: Bool {
-            !mergeSourceIDs.isEmpty || !(original?.mergedSourceIDs.isEmpty ?? true)
+            !mergeSources.isEmpty || !(original?.mergedSourceIDs.isEmpty ?? true)
         }
 
         /// 表單可選的訂單狀態；草稿為合併狀態時才包含該選項
@@ -200,7 +205,7 @@ struct OrderEditFeature {
         ///   - options: 父層已建立的選項與注入行事曆
         ///   - currentDate: 新訂單的預設日期
         ///   - defaultCurrency: 新訂單的預設幣別；既有訂單與合併預填沿用原幣別
-        ///   - prefill: 合併確認開啟時帶入的草稿、來源編號與保留照片
+        ///   - prefill: 合併確認開啟時帶入的草稿、來源訂單與保留照片
         init(
             original: LedgerOrder? = nil,
             id: UUID,
@@ -222,7 +227,7 @@ struct OrderEditFeature {
                 orderID: original?.id,
                 draftPhotos: prefill?.keptPhotos ?? []
             )
-            self.mergeSourceIDs = prefill?.mergeSourceIDs ?? []
+            self.mergeSources = prefill?.mergeSources ?? []
             self.calendar = options.calendar
             self.pickers = OrderEditPickersFeature.State(options: options, draft: draft)
             self.id = id
@@ -234,8 +239,8 @@ struct OrderEditFeature {
             /// 合併後的表單草稿
             let draft: OrderDraft
 
-            /// 合併來源訂單編號，主訂單在前
-            let mergeSourceIDs: [LedgerOrder.ID]
+            /// 計算草稿時的來源訂單，主訂單在前
+            let mergeSources: [LedgerOrder]
 
             /// 使用者選擇保留的照片
             let keptPhotos: [Data]

@@ -68,27 +68,103 @@ class OrderLedgerTest {
         assertTrue(fileExists(staged))
     }
 
-    /** 驗證單筆與多筆儲存都能新增訂單，也能更新已存在的訂單，更新時保留原有的照片 */
+    /** 驗證以讀到的內容為基底存檔時寫入新的內容並保留照片，再以舊的內容為基底時收到目前的內容，刪除後沒有內容 */
     @Test
-    fun saveOrder與saveOrders_新訂單與已存在的訂單_都寫得進去() = runTest {
+    fun saveOrder_基底是目前過期或已刪除的內容_只有目前的內容寫得進去() = runTest {
         // Given
         handle.create(temporary.location)
+        val order = rawOrder("A1")
+        val edited = order.copy(notes = "new")
+        ledger.createOrder(StagedOrder(order, listOf(stage("1", "photo A"))))
 
         // When
-        val saved = ledger.saveOrder(StagedOrder(rawOrder("A1"), listOf(stage("1", "photo A"))))
-        val savedBatch = ledger.saveOrders(
-            listOf(
-                StagedOrder(rawOrder("A2"), listOf(stage("2", "photo B"))),
-                StagedOrder(rawOrder("A1").copy(notes = "new"), emptyList()),
-            ),
+        val saved = ledger.saveOrder(StagedOrder(edited, emptyList()), base = order)
+        val outdated = ledger.saveOrder(StagedOrder(order, emptyList()), base = order)
+        val photos = photoContents("A1")
+        ledger.removeOrder("A1")
+        val removed = ledger.saveOrder(StagedOrder(order, emptyList()), base = order)
+
+        // Then
+        val expected =
+            listOf(OrderSaveResult.Saved, OrderSaveResult.Conflict(edited), OrderSaveResult.Conflict(current = null))
+        assertEquals(expected, listOf(saved, outdated, removed))
+        assertEquals(listOf("photo A"), photos)
+    }
+
+    // spectra-scenario: shared-ledger-database / Saving an unchanged order from Swift
+    /** 驗證 Swift 把日期換算成少 1 毫秒、商品識別碼換了大小寫時仍視為沒有改過，存回後日期與識別碼都和原本相同 */
+    @Test
+    fun saveOrder_日期差1毫秒而商品識別碼大小寫不同_存回後內容不變() = runTest {
+        // Given
+        handle.create(temporary.location)
+        val lowercased = rawOrder("A1").copy(items = listOf(RawOrderItem("ab-1", "item", 1, "10")))
+        val uppercased = rawOrder("A2").copy(items = listOf(RawOrderItem("AB-2", "item", 1, "10")))
+        val stored = listOf(lowercased, uppercased)
+        stored.forEach { ledger.createOrder(StagedOrder(it, emptyList())) }
+        val converted = listOf(
+            lowercased.copy(dateEpochMillis = lowercased.dateEpochMillis - 1, items = lowercased.items.withIds("AB-1")),
+            uppercased.copy(dateEpochMillis = uppercased.dateEpochMillis - 1, items = uppercased.items.withIds("ab-2")),
+        )
+
+        // When
+        val results = converted.flatMap { order ->
+            val staged = StagedOrder(order, emptyList())
+            listOf(ledger.saveOrder(staged, base = order), ledger.saveOrderPersistingPhotos(staged, base = order))
+        }
+
+        // Then
+        assertEquals(List(4) { OrderSaveResult.Saved }, results)
+        assertEquals(OrdersReadResult.Loaded(stored), ledger.fetchOrders())
+    }
+
+    /** 驗證日期相差 2 毫秒時三個帶基底的寫入都視為已經改過；使用者改了日期時存成新的日期 */
+    @Test
+    fun 帶基底的寫入_日期差2毫秒_視為已經改過() = runTest {
+        // Given
+        handle.create(temporary.location)
+        val order = rawOrder("A1")
+        ledger.createOrder(StagedOrder(order, emptyList()))
+        val outdated = order.copy(dateEpochMillis = order.dateEpochMillis - 2)
+        val staged = StagedOrder(outdated, emptyList())
+
+        // When
+        val conflicts = listOf(
+            ledger.saveOrder(staged, base = outdated),
+            ledger.saveOrderPersistingPhotos(staged, base = outdated),
+        )
+        val merged = ledger.mergeOrders(StagedOrder(rawOrder("M1"), emptyList()), listOf(outdated))
+        val moved = ledger.saveOrder(staged, base = order)
+
+        // Then
+        assertEquals(List(2) { OrderSaveResult.Conflict(order) }, conflicts)
+        assertEquals(OrderMergeResult.SourcesChanged(listOf(order)), merged)
+        assertEquals(OrderSaveResult.Saved, moved)
+        assertEquals(OrdersReadResult.Loaded(listOf(outdated)), ledger.fetchOrders())
+    }
+
+    /** 驗證更新狀態與收款狀態交出更新後的訂單，看到的狀態不是已合併而訂單已經合併時交出目前的內容 */
+    @Test
+    fun updateStatus與updateReceiptStatus_一般與已合併的訂單_交出更新後或目前的內容() = runTest {
+        // Given
+        handle.create(temporary.location)
+        val order = rawOrder("A1")
+        ledger.createOrder(StagedOrder(order, emptyList()))
+        val seen = RawSeenOrder("A1", order.status)
+
+        // When
+        val shipped = ledger.updateStatus(listOf(seen), "shipping")
+        val pending = ledger.updateReceiptStatus(seen, "pending")
+        val current = order.copy(status = "shipping", paymentReceiptStatus = "pending")
+        ledger.mergeOrders(StagedOrder(rawOrder("M1"), emptyList()), listOf(current))
+        val conflicts = listOf(
+            ledger.updateStatus(listOf(seen), "arrived"),
+            ledger.updateReceiptStatus(seen, "received"),
         )
 
         // Then
-        assertEquals(listOf(LedgerWriteResult.Completed, LedgerWriteResult.Completed), listOf(saved, savedBatch))
-        val expected = listOf(rawOrder("A1").copy(notes = "new"), rawOrder("A2"))
-        assertEquals(OrdersReadResult.Loaded(expected), ledger.fetchOrders())
-        assertEquals(listOf("photo A"), photoContents("A1"))
-        assertEquals(listOf("photo B"), photoContents("A2"))
+        assertEquals(OrderUpdateResult.Updated(listOf(order.copy(status = "shipping"))), shipped)
+        assertEquals(OrderUpdateResult.Updated(listOf(current)), pending)
+        assertEquals(List(2) { OrderUpdateResult.Conflict(listOf(current.copy(status = "merged"))) }, conflicts)
     }
 
     /** 驗證以新照片取代已存在訂單的照片後，照片改為新的內容，再刪除訂單後訂單清單為空 */
@@ -99,28 +175,34 @@ class OrderLedgerTest {
         ledger.createOrder(StagedOrder(rawOrder("A1"), listOf(stage("1", "photo A"))))
 
         // When
-        val replaced = ledger.saveOrderPersistingPhotos(StagedOrder(rawOrder("A1"), listOf(stage("2", "photo B"))))
+        val staged = StagedOrder(rawOrder("A1"), listOf(stage("2", "photo B")))
+        val replaced = ledger.saveOrderPersistingPhotos(staged, base = rawOrder("A1"))
         val replacedPhotos = photoContents("A1")
         val removed = ledger.removeOrder("A1")
 
         // Then
-        assertEquals(listOf(LedgerWriteResult.Completed, LedgerWriteResult.Completed), listOf(replaced, removed))
+        assertEquals(OrderSaveResult.Saved, replaced)
+        assertEquals(LedgerWriteResult.Completed, removed)
         assertEquals(listOf("photo B"), replacedPhotos)
         assertEquals(OrdersReadResult.Loaded(emptyList()), ledger.fetchOrders())
     }
 
-    /** 驗證合併兩筆訂單時新增合併後的訂單，來源訂單的狀態改為已合併 */
+    /** 驗證合併兩筆訂單時新增合併後的訂單，來源訂單的狀態改為已合併；再次使用同一個編號時回報編號已被使用 */
     @Test
     fun mergeOrders_合併兩筆訂單_來源訂單標記為已合併() = runTest {
         // Given
         handle.create(temporary.location)
-        ledger.saveOrders(listOf("A1", "A2").map { StagedOrder(rawOrder(it), emptyList()) })
+        val sources = listOf("A1", "A2").map(::rawOrder)
+        sources.forEach { ledger.createOrder(StagedOrder(it, emptyList())) }
+        val newOrder = StagedOrder(rawOrder("A3"), emptyList())
 
         // When
-        val merged = ledger.mergeOrders(StagedOrder(rawOrder("A3"), emptyList()), listOf("A1", "A2"))
+        val merged = ledger.mergeOrders(newOrder, sources)
+        val repeated = ledger.mergeOrders(newOrder, sources)
 
         // Then
-        assertEquals(OrderCreationResult.Created, merged)
+        assertEquals(OrderMergeResult.Created, merged)
+        assertEquals(OrderMergeResult.IdentifierCollision("A3"), repeated)
         val expected = listOf(
             rawOrder("A1").copy(status = "merged"),
             rawOrder("A2").copy(status = "merged"),
@@ -136,15 +218,17 @@ class OrderLedgerTest {
         handle.create(temporary.location)
         handle.close()
         val order = StagedOrder(rawOrder("A1"), emptyList())
+        val seen = RawSeenOrder("A1", "purchased")
 
         // When
         val results = listOf(
             ledger.fetchOrders(),
             ledger.fetchOrderPhotos("A1"),
             ledger.createOrder(order),
-            ledger.saveOrder(order),
-            ledger.saveOrders(listOf(order)),
-            ledger.saveOrderPersistingPhotos(order),
+            ledger.saveOrder(order, base = order.order),
+            ledger.saveOrderPersistingPhotos(order, base = order.order),
+            ledger.updateStatus(listOf(seen), "shipping"),
+            ledger.updateReceiptStatus(seen, "received"),
             ledger.removeOrder("A1"),
             ledger.mergeOrders(order, emptyList()),
         )
@@ -156,11 +240,12 @@ class OrderLedgerTest {
             OrdersReadResult.Failed(failure),
             OrderPhotosReadResult.Failed(failure),
             OrderCreationResult.Failed(failure),
+            OrderSaveResult.Failed(failure),
+            OrderSaveResult.Failed(failure),
+            OrderUpdateResult.Failed(failure),
+            OrderUpdateResult.Failed(failure),
             LedgerWriteResult.Failed(failure),
-            LedgerWriteResult.Failed(failure),
-            LedgerWriteResult.Failed(failure),
-            LedgerWriteResult.Failed(failure),
-            OrderCreationResult.Failed(failure),
+            OrderMergeResult.Failed(failure),
         )
         assertEquals(expected, results)
     }
@@ -183,30 +268,57 @@ class OrderLedgerTest {
         assertTrue(fileExists(staged))
     }
 
-    /** 驗證儲存或合併訂單時只要有一筆金額讀不懂，該次操作都回報資料損毀，不寫入任何訂單，暫存檔也都留在原處 */
+    /** 驗證儲存或合併訂單時，訂單、基底或來源的金額讀不懂都回報資料損毀，不寫入任何訂單，暫存檔也留在原處 */
     @Test
-    fun 儲存與合併訂單_有一筆金額讀不懂_整批都不寫入也不動暫存檔() = runTest {
+    fun 儲存與合併訂單_訂單基底或來源讀不懂_都不寫入也不動暫存檔() = runTest {
         // Given
         handle.create(temporary.location)
-        val staged = listOf(stage("1", "photo A"), stage("2", "photo B"))
-        val valid = StagedOrder(rawOrder("A1"), listOf(staged[0]))
-        val invalid = StagedOrder(rawOrder("A2").copy(chargedAmount = "1.2.3"), listOf(staged[1]))
+        val order = rawOrder("A1")
+        ledger.createOrder(StagedOrder(order, emptyList()))
+        val staged = listOf(stage("1", "photo A"))
+        val invalid = order.copy(chargedAmount = "1.2.3")
+        val pairs = listOf(StagedOrder(invalid, staged) to order, StagedOrder(order, staged) to invalid)
 
         // When
-        val saved = listOf(
-            ledger.saveOrders(listOf(valid, invalid)),
-            ledger.saveOrder(invalid),
-            ledger.saveOrderPersistingPhotos(invalid),
-        )
-        val merged = ledger.mergeOrders(invalid, emptyList())
+        val saved = pairs.flatMap { (edited, base) ->
+            listOf(ledger.saveOrder(edited, base), ledger.saveOrderPersistingPhotos(edited, base))
+        }
+        val merged = pairs.map { (newOrder, source) -> ledger.mergeOrders(newOrder, listOf(source)) }
 
         // Then
         val failure =
-            LedgerFailure(LedgerFailureKind.DATA_CORRUPTION, "LedgerOrder", "A2", "chargedAmount", "dataCorruption")
-        assertEquals(List(3) { LedgerWriteResult.Failed(failure) }, saved)
-        assertEquals(OrderCreationResult.Failed(failure), merged)
-        assertEquals(OrdersReadResult.Loaded(emptyList()), ledger.fetchOrders())
+            LedgerFailure(LedgerFailureKind.DATA_CORRUPTION, "LedgerOrder", "A1", "chargedAmount", "dataCorruption")
+        assertEquals(List(4) { OrderSaveResult.Failed(failure) }, saved)
+        assertEquals(List(2) { OrderMergeResult.Failed(failure) }, merged)
+        assertEquals(OrdersReadResult.Loaded(listOf(order)), ledger.fetchOrders())
         assertEquals(staged, staged.filter(::fileExists))
+    }
+
+    /** 驗證更新狀態時，新的狀態或畫面上的狀態讀不懂都回報資料損毀並指出欄位，改成已合併則回報不能保存，訂單都不變 */
+    @Test
+    fun 更新狀態_狀態讀不懂或改成已合併_回報失敗且訂單不變() = runTest {
+        // Given
+        handle.create(temporary.location)
+        val order = rawOrder("A1")
+        ledger.createOrder(StagedOrder(order, emptyList()))
+        val seen = RawSeenOrder("A1", order.status)
+
+        // When
+        val results = listOf(
+            ledger.updateStatus(listOf(seen), "?"),
+            ledger.updateStatus(listOf(seen.copy(status = "?")), "shipping"),
+            ledger.updateReceiptStatus(seen, "?"),
+            ledger.updateReceiptStatus(seen.copy(status = "?"), "received"),
+            ledger.updateStatus(listOf(seen), "merged"),
+        )
+
+        // Then
+        fun corruption(field: String) =
+            LedgerFailure(LedgerFailureKind.DATA_CORRUPTION, "LedgerOrder", "A1", field, "dataCorruption")
+        val merged = LedgerFailure(LedgerFailureKind.UNSTORABLE_VALUE, "LedgerOrder", "A1", "status", "unstorableValue")
+        val expected = listOf("status", "status", "paymentReceiptStatus", "status").map(::corruption) + merged
+        assertEquals(expected.map(OrderUpdateResult::Failed), results)
+        assertEquals(OrdersReadResult.Loaded(listOf(order)), ledger.fetchOrders())
     }
 
     /**
@@ -232,6 +344,14 @@ class OrderLedgerTest {
         assertIs<OrderPhotosReadResult.Loaded>(ledger.fetchOrderPhotos(orderId))
             .photos
             .map { readFile(it.path).decodeToString() }
+
+    /**
+     * 換掉唯一一項商品的識別碼
+     *
+     * @param id 新的識別碼
+     * @return 其他欄位不變的商品
+     */
+    private fun List<RawOrderItem>.withIds(id: String): List<RawOrderItem> = map { it.copy(id = id) }
 
     /**
      * 每個欄位都有值、清單順序都不是字母順序的訂單

@@ -268,8 +268,9 @@ extension LedgerWriteCoordinator {
 
     /// 等到進行中的寫入與可以執行的重做都結束
     func waitUntilIdle() async {
-        await pendingWrites.waitUntilIdle()
+        // 先進入寫入器的順序：在排他區段內誤用時要立刻回報，不可以先等同一個鎖後面的存檔
         await performInOrder {}
+        await pendingWrites.waitUntilIdle()
         await secondaryWrites.waitUntilIdle()
     }
 }

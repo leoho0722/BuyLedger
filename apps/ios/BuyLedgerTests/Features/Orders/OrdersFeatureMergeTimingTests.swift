@@ -370,7 +370,7 @@ private extension OrdersFeatureMergeTimingTests {
             currentDate: TestEnvironment.fixedNow,
             prefill: OrderEditFeature.State.Prefill(
                 draft: draft,
-                mergeSourceIDs: ["A", "B"],
+                mergeSources: [primary, secondary],
                 keptPhotos: []
             )
         )

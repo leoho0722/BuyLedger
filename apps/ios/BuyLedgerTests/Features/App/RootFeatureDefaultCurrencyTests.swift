@@ -174,7 +174,17 @@ struct RootFeatureDefaultCurrencyTests {
 
         // When
         await store.send(
-            .orders(.presentation(.delegate(.mergeConfirmationDue(merged: merge, keptPhotos: []))))
+            .orders(
+                .presentation(
+                    .delegate(
+                        .mergeConfirmationDue(
+                            merged: merge,
+                            sources: [primary, secondary],
+                            keptPhotos: []
+                        )
+                    )
+                )
+            )
         ) {
             $0.orders.presentation.destination = .edit(
                 OrderEditFeature.State(
@@ -184,7 +194,7 @@ struct RootFeatureDefaultCurrencyTests {
                     defaultCurrency: .jpy,
                     prefill: OrderEditFeature.State.Prefill(
                         draft: OrderDraft(original: primary, currentDate: TestEnvironment.fixedNow),
-                        mergeSourceIDs: ["PRIMARY", "SECONDARY"],
+                        mergeSources: [primary, secondary],
                         keptPhotos: []
                     )
                 )

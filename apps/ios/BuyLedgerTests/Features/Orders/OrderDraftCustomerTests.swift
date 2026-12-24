@@ -31,7 +31,7 @@ struct OrderDraftCustomerTests {
             currentDate: TestEnvironment.fixedNow,
             prefill: OrderEditFeature.State.Prefill(
                 draft: draft,
-                mergeSourceIDs: [primary.id],
+                mergeSources: [primary],
                 keptPhotos: []
             )
         )
@@ -40,9 +40,8 @@ struct OrderDraftCustomerTests {
         let result = editState.draft.resolveWriteResult(
             original: editState.original,
             photos: editState.photos,
-            mergeSourceIDs: editState.mergeSourceIDs,
-            paymentMethodFlags: editState.selectedPaymentMethodFlags,
-            existingOrders: [primary]
+            mergeSources: editState.mergeSources,
+            paymentMethodFlags: editState.selectedPaymentMethodFlags
         ) {
             "MERGEID"
         }
@@ -66,9 +65,8 @@ struct OrderDraftCustomerTests {
         let result = editState.draft.resolveWriteResult(
             original: editState.original,
             photos: editState.photos,
-            mergeSourceIDs: editState.mergeSourceIDs,
-            paymentMethodFlags: editState.selectedPaymentMethodFlags,
-            existingOrders: []
+            mergeSources: editState.mergeSources,
+            paymentMethodFlags: editState.selectedPaymentMethodFlags
         ) { "GENID" }
 
         // Then

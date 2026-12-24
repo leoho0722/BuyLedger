@@ -39,7 +39,7 @@ struct SharedPrimaryAlignmentTests {
         let launch = await device.launchSharedBuildNextDay()
         let failingDatabase = OrderWriteRecordingDatabase(device.makeDatabase(), failingWrite: 1)
         try await launch.makeOrderService(for: failingDatabase)
-            .saveOrderPersistingPhotos(.fixture(id: "B0001", photos: [newPhoto]))
+            .upsertOrderPersistingPhotos(.fixture(id: "B0001", photos: [newPhoto]))
         await launch.operations.coordinator.waitUntilIdle()
         let photosBeforeAlignment = try device.legacyPhotos()
         let sharedChecksum = try await launch.sharedChecksum()
@@ -80,7 +80,7 @@ struct SharedPrimaryAlignmentTests {
         #expect(launch.operations.coordinator.suspicion == nil)
 
         try await launch.makeOrderService(for: device.makeDatabase())
-            .saveOrder(.fixture(id: "B0002"))
+            .upsertOrder(.fixture(id: "B0002"))
         await launch.operations.coordinator.waitUntilIdle()
         #expect(try device.legacyPhotos().keys.sorted() == ["A0001", "B0001", "B0002"])
         try await launch.terminate()
@@ -436,7 +436,7 @@ struct SharedPrimaryAlignmentTests {
         )
         let orders = launch.makeOrderService(for: device.makeDatabase())
         changeOrder.setValue {
-            try await orders.saveOrderPersistingPhotos(
+            try await orders.upsertOrderPersistingPhotos(
                 .fixture(id: "B0001", photos: [replacedPhoto])
             )
         }
@@ -480,8 +480,8 @@ struct SharedPrimaryAlignmentTests {
         let launch = await device.launchSharedBuildNextDay(database: spy)
         let orders = launch.makeOrderService(for: device.makeDatabase())
         changeOrders.setValue { [newPhoto] in
-            try await orders.saveOrderPersistingPhotos(.fixture(id: "A0001", photos: [newPhoto]))
-            try await orders.saveOrder(.fixture(id: "A0002"))
+            try await orders.upsertOrderPersistingPhotos(.fixture(id: "A0001", photos: [newPhoto]))
+            try await orders.upsertOrder(.fixture(id: "A0002"))
         }
 
         // When

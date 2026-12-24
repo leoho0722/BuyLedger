@@ -277,7 +277,7 @@ func finishWrite(_ sequence: Int64, replay: (@Sendable () async -> MirroredWrite
   - 許可是 `primaryOnly` 時，有 `replay` 的那一筆記為缺口；`replay` 為 `nil` 的沒有改變任何資料，不算缺口。
   - `replay` 為 `nil` 的那一筆，不論許可是什麼都排進第二個佇列，前一筆還沒處理完時它不可以先算處理完；有 `replay` 的那一筆在其他許可時排入。
 - `use(_:)`、`markUnverified()`、`startIfTrusted()`、`takeSnapshot(reading:)`、`resume(settlingThrough:)`、`stop()`、`settle()`、`waitUntilIdle()` 與三個唯讀屬性的簽名與語意不變，所以 `SwitchProcedure`、`LedgerComparison`、`LandingProcedure`、`AlignmentProcedure`、`LegacyLedgerExporter`、`LedgerPreparer`、`LaunchPreparation`、`MigrationOperations`、`MigrationReporter` 都不因為改接而修改；其中 `LedgerPreparer`、`LaunchPreparation` 與 `MigrationOperations` 只在提交二因為 3.0.0 出口而改。`SerialWorkQueue` 與 `MigrationEngine` 在提交一只改啟動工作的方式，不繼承區段的標記。
-- `waitUntilIdle()` 以空的排他區段等提交，再等第二個佇列。只留這一個名稱，不另外加清空佇列的方法。
+- `waitUntilIdle()` 先以空的排他區段等提交，再等還在準備或進行的存檔 (`PendingWorkCounter`)，最後等第二個佇列。順序不可以對調：在區段內誤用時要先回報，不可以先等同一個鎖後面的存檔。只留這一個名稱，不另外加清空佇列的方法。
 
 **寫入的呼叫端**：`SharedLedgerError.mapWrite` 與 `SharedOrderAdapter` 新增、合併的呼叫，連同照片暫存檔的建立與刪除，都放進自己的 `Task` 並等它的 `value`。TCA 取消 effect 時寫入照樣做完，呼叫端收到真正的結果。讀取維持可以取消。
 
@@ -521,13 +521,16 @@ public class LedgerQuery<T : Any>(
 ) : LedgerQuerySource<T> {
     private val reloads = MutableStateFlow(0L)
 
-    override val results: Flow<LedgerQueryResult<T>> = combine(changes.sequence, reloads) { _, _ -> }
+    private val reads: Flow<LedgerQueryResult<T>> = combine(changes.sequence, reloads) { _, _ -> }
         .conflate()
         .map {
             val sequence = changes.sequence.value
             LedgerQueryResult(sequence, readContent())
         }
         .shareIn(scope, SharingStarted.WhileSubscribed(replayExpirationMillis = 0), replay = 1)
+
+    /** 略過比這一批訂閱者加入時更舊的結果 */
+    override val results: Flow<LedgerQueryResult<T>> = …
 
     override fun reload() { reloads.update { it + 1 } }
 }
@@ -537,10 +540,11 @@ public class LedgerQueryResult<out T : Any>(public val changeSequence: Long, pub
 
 - `readContent()` 呼叫 `load`，未預期的例外轉成 `FetchFailed`：例外不可以讓共用的來源結束。
 - 讀取進行中的多次變更合併成下一次讀取。訂閱者都離開時停止並丟掉保留的結果，下次進入重新讀取，不會先顯示過期的內容。
+  - 最後一個訂閱者在讀取途中離開時，`shareIn` 要等那次讀取結束才丟得掉保留的結果。`results` 因此記下這一批訂閱者的人數與第一個加入時的序號，略過更舊的結果；其他人訂閱中時加入的人仍立刻收到最新的一份。
 - Store 只依賴 `LedgerQuerySource`，不依賴 `LedgerQuery` 與 repository：測試以替身送出結果，不需要資料庫。寫入也一樣只依賴介面，由第一個會寫入的 `11` 加入。
 - Koin 只登記 `LedgerQueries`，不個別登記每種查詢：Koin 以去掉泛型的類別當鍵，兩個 `LedgerQuery` 會互相覆蓋，而且 `verify()` 看不出來。`10`、`11` 新增查詢時在 `LedgerQueries` 加屬性。
 - 本 change 只建立訂單的查詢，它的讀取經 `OrdersQueryLoader` (`fun interface`，由 Koin 註冊，預設呼叫 `OrderRepository.fetchOrders`)。這是故障注入的唯一接縫。
-- 熱來源使用 App 壽命的 scope (`Dispatchers.Default`)，`SharedEnvironment.close()` 時取消。
+- 熱來源使用 App 壽命的 scope (`Dispatchers.Default`)，`SharedEnvironment.close()` 先取消它並等它結束，再關閉資料庫：關閉會讓序號前進，順序相反時會多讀一次。
 - 未採用 SQLDelight 的 `asFlow`：它保存綁在連線上的查詢物件並自行重查，不經 `DatabaseHandle` 的獨占區段，讀訂單要查多張表時可能讀到寫入前後混合的內容，失敗也會以例外丟出。
 - **要量的事**：從點選「客戶」到第一份內容的時間 (500 筆訂單、iPhone 17 模擬器、最佳化建置，取 20 次的 p95)。2.8.0 沿用 Root 已載入的訂單，這裡要讀一次。100 毫秒以內維持現在的做法；超過時改成保留最後一份結果，訂閱時若它的變更序號等於目前的序號就先顯示。
 
@@ -1105,7 +1109,7 @@ struct SharedStoreList<Action>: Equatable {
   - **中斷次數做完才歸零**：`LaunchPreparation.run(isRetrying:)` 現在一開始就歸零，改為得到結果才歸零，途中又終止時下次仍受限。計次的條件現在是「沒有暫停」，改為「沒有暫停，或正在重試」，重試時開啟資料庫之前也會先計入一次。落地與切換開始時照舊歸零，因為它們另外計次。
   - **以共用資料庫為主，或沒有可用的狀態檔**：`nextForSharedPrimary` 與 `nextWithoutState` 在 `isRetrying` 時略過 `isLedgerSuspended` 一次，直接開啟共用資料庫。沒有這一條時，歸零改到最後會讓這兩種情況按重試永遠回到同一個畫面。
   - **資料不同而中止**：`SwitchProcedure` 在來源 checksum 和上次相同時不重建。使用者按重試時先以 `recordSwitchAttempt(sourceChecksum: nil)` 清掉它，這一次可以完整重建；自動重試不清，來源沒變時只會得到同樣的結果。
-- **不讀舊檔的移開**：連續中斷代表開啟舊檔可能讓 App 終止，所以 `LedgerReset` 加一個不讀舊檔的移開方式：只改名並建立新的資料庫，記下既有的 `MIGRATION_META_LOST` 問題，不抄遷移紀錄。`LedgerPreparer` 在整個移開做完 (改名、建立新的資料庫、清除狀態檔的未完成移開) 之後才把中斷次數歸零。
+- **不讀舊檔的移開**：連續中斷代表開啟舊檔可能讓 App 終止，所以 `LedgerReset` 加一個不讀舊檔的移開方式 `moveAsideWithoutOpening(targetName)`：只改名並建立新的資料庫，記下既有的 `MIGRATION_META_LOST` 問題，不抄遷移紀錄。`LedgerPreparer` 在整個移開做完 (改名、建立新的資料庫、清除狀態檔的未完成移開) 之後才把中斷次數歸零。
   - 途中又終止時，下次啟動的次數仍在上限，所以舊的與新建的共用資料庫都不開啟，顯示同一個阻擋畫面。使用者再按重試時，狀態檔還記著未完成的移開，這時不看 SwiftData 的筆數，以同一個目標名稱、不讀舊檔的方式接著做完。
   - 未採用「下次啟動自動接著做」：這一步自己讓 App 終止時，每次啟動都會終止，使用者看不到任何畫面。次數還沒到上限的移開仍由下次啟動自動接著做，和 `08` 相同。
 - **資料的處理原則**：移開一律保留原檔，超過份數上限時由使用者的重試多留一份；SwiftData 的內容不變；不新增任何會刪除或覆寫帳本的自動處理。

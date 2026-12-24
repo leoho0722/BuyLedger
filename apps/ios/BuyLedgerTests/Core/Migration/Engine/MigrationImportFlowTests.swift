@@ -364,7 +364,7 @@ struct MigrationImportFlowTests {
         // When
         async let mode = launch.perform(.importLegacyStore)
         await backupStarted.wait()
-        try await orders.saveOrder(.fixture(id: "A0002"))
+        try await orders.createOrder(.fixture(id: "A0002"))
         hasSaved.setValue(true)
 
         // Then

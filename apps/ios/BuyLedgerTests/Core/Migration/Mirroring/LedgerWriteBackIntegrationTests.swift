@@ -27,6 +27,8 @@ struct LedgerWriteBackIntegrationTests {
     // spectra-scenario: primary-store-switch / Two concurrent writes from different paths
     /// 驗證兩條路徑同時儲存同一筆訂單時逐筆提交，寫回的順序相同，兩邊最後留下同一次的內容
     ///
+    /// 基底過時的存檔被拒絕而沒有寫入，重讀後再存，所以 20 次存檔各提交一次
+    ///
     /// - Throws: 建立裝置、讀寫任何一個資料庫或刪除目錄失敗時丟出錯誤
     @Test(.timeLimit(.minutes(1)))
     func saveOrder_兩條路徑同時儲存同一筆_依提交的順序寫回() async throws {
@@ -40,8 +42,7 @@ struct LedgerWriteBackIntegrationTests {
         try await withThrowingTaskGroup(of: Void.self) { group in
             for index in 1...20 {
                 group.addTask {
-                    try await services[index % 2]
-                        .saveOrder(.fixture(id: "A0001", notes: "第 \(index) 次"))
+                    try await saveNotes("第 \(index) 次", through: services[index % 2])
                 }
             }
             try await group.waitForAll()
@@ -408,7 +409,7 @@ struct LedgerWriteBackIntegrationTests {
         let coordinator = launch.operations.coordinator
         let orders = launch.makeOrderService(for: device.makeDatabase())
         _ = await coordinator.takeSnapshot {}
-        try await orders.saveOrderPersistingPhotos(
+        try await orders.upsertOrderPersistingPhotos(
             .fixture(id: "A0001", notes: "改過的備註", photos: [photo])
         )
         try device.damageSharedPhotoFile(of: photo)
@@ -786,5 +787,27 @@ private extension LedgerWriteBackIntegrationTests {
             launch.makeOrderService(for: database),
             SharedOrderAdapter(environment: environment, makeUUID: { UUID() }).service,
         ]
+    }
+
+    /// 以最新的內容為基底改第一筆訂單的備註；基底在送出前過時就重讀再存
+    ///
+    /// - Parameters:
+    ///   - notes: 新的備註
+    ///   - service: 寫入使用的訂單操作
+    /// - Throws: 讀取或寫入失敗時丟出錯誤
+    func saveNotes(_ notes: String, through service: OrderService) async throws {
+        // 每次衝突代表另一筆存檔已經提交，20 筆裡最多衝突 19 次
+        for _ in 1...20 {
+            let stored = try #require(try await service.fetchOrders().first)
+            do throws(OrderError) {
+                try await service.saveOrder(stored.rebuilt(notes: notes), stored)
+                return
+            } catch {
+                guard case .conflict = error else {
+                    throw error
+                }
+            }
+        }
+        Issue.record("存檔一直衝突：\(notes)")
     }
 }

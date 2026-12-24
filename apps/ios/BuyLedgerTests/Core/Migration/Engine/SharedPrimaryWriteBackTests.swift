@@ -22,8 +22,8 @@ struct SharedPrimaryWriteBackTests {
 
     // spectra-scenario: primary-store-switch / Creating an order with photos after the switch
     // spectra-scenario: primary-store-switch / Changing the status of an order with photos
-    // spectra-scenario: primary-store-switch / Inserting an order through a save operation
-    /// 驗證新增、儲存與改狀態都寫回 SwiftData，照片相同而且改狀態不影響照片
+    // spectra-scenario: primary-store-switch / Replacing the photo of an order
+    /// 驗證新增、換照片與改狀態都寫回 SwiftData，照片相同而且改狀態不影響照片
     ///
     /// - Throws: 建立裝置、讀寫任何一個資料庫或刪除目錄失敗時丟出錯誤
     @Test(.timeLimit(.minutes(1)))
@@ -40,15 +40,22 @@ struct SharedPrimaryWriteBackTests {
 
         // When
         try await orders.createOrder(.fixture(id: "A0001", photos: photos))
-        try await orders.saveOrderPersistingPhotos(.fixture(id: "A0002", photos: [photos[0]]))
-        try await orders.saveOrder(.fixture(id: "A0001", status: .delivered))
+        try await orders.createOrder(.fixture(id: "A0002", photos: [photos[0]]))
+        let storedOrders = try await orders.fetchOrders()
+        let first = try #require(storedOrders.first { $0.id == "A0001" })
+        let second = try #require(storedOrders.first { $0.id == "A0002" })
+        try await orders.saveOrderPersistingPhotos(
+            .fixture(id: "A0002", photos: [photos[1]]),
+            second
+        )
+        _ = try await orders.updateStatus([SeenOrder(first)], .delivered)
         await runtime.service.waitUntilIdle()
 
         // Then
         let report = try #require(await runtime.service.refreshedStatus().report)
         let legacyOrders = try await OrderService.swiftData(database: device.makeDatabase())
             .fetchOrders()
-        #expect(try device.legacyPhotos() == ["A0001": photos, "A0002": [photos[0]]])
+        #expect(try device.legacyPhotos() == ["A0001": photos, "A0002": [photos[1]]])
         #expect(legacyOrders.first { $0.id == "A0001" }?.status == .delivered)
         #expect(report.ledger.status?.recordCounts == report.legacyRecordCounts)
         #expect(report.ledger.status?.shadow.mismatchCount == 0)

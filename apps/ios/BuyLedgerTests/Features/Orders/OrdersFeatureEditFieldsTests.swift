@@ -40,12 +40,16 @@ struct OrdersFeatureEditFieldsTests {
         state.presentation.destination = .edit(draft)
 
         let savedOrders = LockIsolated<[LedgerOrder]>([])
+        let savedBases = LockIsolated<[LedgerOrder]>([])
         let store = TestStore(initialState: state) {
             OrdersFeature()
         } withDependencies: {
-            $0.orderService.saveOrder = { order in
+            $0.orderService.saveOrder = { order, base in
                 savedOrders.withValue {
                     $0.append(order)
+                }
+                savedBases.withValue {
+                    $0.append(base)
                 }
             }
         }
@@ -65,15 +69,20 @@ struct OrdersFeatureEditFieldsTests {
             }
         }
         await store.receive(\.presentation.delegate.saveRequested, draft)
-        await store.receive(\.writes.saveRequested)
+        await store.receive(\.writes.saveRequested) {
+            $0.writes.pendingWriteCounts = [original.id: 1]
+        }
         // 通過必填驗證後會關閉表單
         await store.receive(\.presentation.destination.dismiss) {
             $0.presentation.destination = nil
             $0.presentation.queue.isFormClosing = true
         }
-        await store.receive(\.writes.saveResponse)
+        await store.receive(\.writes.saveResponse) {
+            $0.writes.pendingWriteCounts = [:]
+        }
         await store.receive(\.writes.delegate.saved)
         #expect(savedOrders.value == [expectedOrder])
+        #expect(savedBases.value == [original])
     }
 
     /// 驗證修改訂單備註後儲存，前後空白會被去掉，清單與寫入的內容都是去掉空白後的備註
@@ -97,12 +106,16 @@ struct OrdersFeatureEditFieldsTests {
         state.presentation.destination = .edit(draft)
 
         let savedOrders = LockIsolated<[LedgerOrder]>([])
+        let savedBases = LockIsolated<[LedgerOrder]>([])
         let store = TestStore(initialState: state) {
             OrdersFeature()
         } withDependencies: {
-            $0.orderService.saveOrder = { order in
+            $0.orderService.saveOrder = { order, base in
                 savedOrders.withValue {
                     $0.append(order)
+                }
+                savedBases.withValue {
+                    $0.append(base)
                 }
             }
         }
@@ -122,14 +135,19 @@ struct OrdersFeatureEditFieldsTests {
             }
         }
         await store.receive(\.presentation.delegate.saveRequested, draft)
-        await store.receive(\.writes.saveRequested)
+        await store.receive(\.writes.saveRequested) {
+            $0.writes.pendingWriteCounts = [original.id: 1]
+        }
         await store.receive(\.presentation.destination.dismiss) {
             $0.presentation.destination = nil
             $0.presentation.queue.isFormClosing = true
         }
-        await store.receive(\.writes.saveResponse)
+        await store.receive(\.writes.saveResponse) {
+            $0.writes.pendingWriteCounts = [:]
+        }
         await store.receive(\.writes.delegate.saved)
         #expect(savedOrders.value == [expectedOrder])
+        #expect(savedBases.value == [original])
     }
 
     /// 驗證客戶名稱前後有空白時儲存，去掉空白後寫入的名稱與原訂單相同
@@ -153,12 +171,16 @@ struct OrdersFeatureEditFieldsTests {
         state.presentation.destination = .edit(draft)
 
         let savedOrders = LockIsolated<[LedgerOrder]>([])
+        let savedBases = LockIsolated<[LedgerOrder]>([])
         let store = TestStore(initialState: state) {
             OrdersFeature()
         } withDependencies: {
-            $0.orderService.saveOrder = { order in
+            $0.orderService.saveOrder = { order, base in
                 savedOrders.withValue {
                     $0.append(order)
+                }
+                savedBases.withValue {
+                    $0.append(base)
                 }
             }
         }
@@ -169,14 +191,19 @@ struct OrdersFeatureEditFieldsTests {
         // Then
         await store.receive(\.presentation.destination.presented.edit.delegate.saveRequested)
         await store.receive(\.presentation.delegate.saveRequested, draft)
-        await store.receive(\.writes.saveRequested)
+        await store.receive(\.writes.saveRequested) {
+            $0.writes.pendingWriteCounts = [original.id: 1]
+        }
         await store.receive(\.presentation.destination.dismiss) {
             $0.presentation.destination = nil
             $0.presentation.queue.isFormClosing = true
         }
-        await store.receive(\.writes.saveResponse)
+        await store.receive(\.writes.saveResponse) {
+            $0.writes.pendingWriteCounts = [:]
+        }
         await store.receive(\.writes.delegate.saved)
         #expect(savedOrders.value == [original])
+        #expect(savedBases.value == [original])
     }
 
     /// 驗證有未儲存變更時確認捨棄，編輯表單關閉且訂單清單不變
@@ -267,12 +294,16 @@ struct OrdersFeatureEditFieldsTests {
             }
         }
         await store.receive(\.presentation.delegate.saveRequested, draft)
-        await store.receive(\.writes.saveRequested)
+        await store.receive(\.writes.saveRequested) {
+            $0.writes.pendingWriteCounts = [expectedOrder.id: 1]
+        }
         await store.receive(\.presentation.destination.dismiss) {
             $0.presentation.destination = nil
             $0.presentation.queue.isFormClosing = true
         }
-        await store.receive(\.writes.saveResponse)
+        await store.receive(\.writes.saveResponse) {
+            $0.writes.pendingWriteCounts = [:]
+        }
         await store.receive(\.writes.delegate.saved)
         await store.finish()
         #expect(store.state.detail.path.isEmpty)

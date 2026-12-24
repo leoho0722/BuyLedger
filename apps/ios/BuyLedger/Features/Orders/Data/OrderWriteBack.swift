@@ -16,6 +16,9 @@ struct OrderWriteBack: Sendable {
     /// 讀取照片檔的方式
     var photoReader = SharedPhotoReader()
 
+    /// 要寫入的 SwiftData 資料庫
+    private let database: any BuyLedgerDatabaseProtocol
+
     /// 只讀寫 SwiftData 的訂單 Service
     private let service: OrderService
 
@@ -25,6 +28,7 @@ struct OrderWriteBack: Sendable {
     ///
     /// - Parameter database: 要寫入的資料庫
     init(database: any BuyLedgerDatabaseProtocol) {
+        self.database = database
         service = .swiftData(database: database)
     }
 }
@@ -52,16 +56,19 @@ extension OrderWriteBack {
                 }
 
             case .saveOrders(let operation):
-                let orders = try decode(operation.value)
+                let orders = try operation.value.orders.map { order throws(SharedLedgerError) in
+                    try SharedRecordDecoder().decode(order)
+                }
                 return await MirroredWriteOutcome { () throws(PersistenceError) in
-                    try await service.saveOrders(orders)
+                    try await OrderService.saveCommittedOrders(orders, database: database)
                     return ReturnedContent()
                 }
 
             case .savePersistingPhotos(let operation):
                 let order = try decode(operation.value.order, photos: operation.value.photos)
-                return await MirroredWriteOutcome { () throws(PersistenceError) in
-                    try await service.saveOrderPersistingPhotos(order)
+                return await MirroredWriteOutcome { () throws(OrderError) in
+                    // SwiftData 不比對編輯前的內容，提交後的訂單同時當成基底
+                    try await service.saveOrderPersistingPhotos(order, order)
                     return ReturnedContent()
                 }
 
@@ -76,7 +83,11 @@ extension OrderWriteBack {
                 let order = try decode(operation.value.order, photos: operation.value.photos)
                 let consumedIDs = operation.value.consumedIds
                 return await MirroredWriteOutcome { () throws(OrderError) in
-                    try await service.mergeOrders(order, consumedIDs)
+                    try await OrderService.mergeCommittedOrders(
+                        order,
+                        consumedIDs: consumedIDs,
+                        database: database
+                    )
                     return ReturnedContent()
                 }
             }
@@ -106,22 +117,5 @@ private extension OrderWriteBack {
             throw .photoFileUnreadable
         }
         return decodedOrder.rebuilt(photos: content)
-    }
-
-    /// 轉換一次存檔的全部訂單；只有這次新增的訂單帶照片，其他的在 SwiftData 保留原本的照片
-    ///
-    /// - Parameter operation: 共用模組交出的存檔
-    /// - Returns: 要存檔的訂單，順序不變
-    /// - Throws: 有讀不懂的值時丟出 `.failed(diagnosticCode:)`，照片讀不出來時丟出 `.photoFileUnreadable`
-    func decode(
-        _ operation: SharedData.OrderWriteBackOperation.SaveOrders
-    ) throws(SharedLedgerError) -> [LedgerOrder] {
-        let newPhotos = Dictionary(
-            operation.newPhotos.map { ($0.orderId, $0.photos) },
-            uniquingKeysWith: { _, last in last }
-        )
-        return try operation.orders.map { order throws(SharedLedgerError) in
-            try decode(order, photos: newPhotos[order.id] ?? [])
-        }
     }
 }

@@ -146,7 +146,7 @@
 - 替代做法：
   - 只寫在文件：卡住時沒有任何線索。
   - 改為檢查目前有沒有人持有鎖：別的區段可能剛好持有鎖，正常的等待也會被判成誤用。
-  - 以 `Task.detached` 啟動：原本採用，閘門一的審查指出它會一併丟掉優先權與其他 `TaskLocal`，而且違反專案的並行規範。
+  - 以 `Task.detached` 啟動：原本採用，閘門一的審查指出它會一併丟掉其他 `TaskLocal`，而且違反專案的並行規範。
 
 ### W10 照片核對雜湊之後才寫回
 
@@ -266,14 +266,14 @@
 ### W24 等待閒置時涵蓋還在準備照片的存檔
 
 - 遇到的問題：閘門一的審查指出，存檔先寫照片暫存檔才進入寫入器，`waitUntilIdle()` 只看寫入器與寫回佇列，可能在這段時間就返回，App 進入背景時沒有保住這一筆。
-- 決定：新增 `PendingWorkCounter`，`SharedWriteRunner` 從開始準備到寫入結束都計入，`LedgerWriteCoordinator.waitUntilIdle()` 先等它歸零。
+- 決定：新增 `PendingWorkCounter`，`SharedWriteRunner` 從開始準備到寫入結束都計入，`LedgerWriteCoordinator.waitUntilIdle()` 進入寫入器的順序之後等它歸零。
 - 理由：計數放在三個 adapter 共用的執行入口，不會漏掉任何一種寫入。
 - 替代做法：由呼叫端在存檔前後各自要求背景時間。沒有採用，每個 Service 都要記得做。
 
 ### W25 只有列出的檔案可以寫資料庫
 
 - 遇到的問題：閘門一的架構審查指出，`WriteFunctionRegistrationTest` 只檢查三個 repository；`:data` 的其他類別直接呼叫 `DatabaseHandle.write` 時，帳本的寫入會繞過寫入器，沒有任何檢查會失敗。
-- 決定：`checkModuleLayers` 另外掃描 `:data` 的 commonMain 與 iosMain，只有 `LedgerWriteCallers` 列出的檔案可以呼叫 `write`、`writePhotos` 與 `commit`。新增呼叫端時要在清單寫明理由。`MigrationOwnershipScanTests` 也加上 `LedgerWriteBack`、`LedgerWriteBackHook` 與 `ledgerWriter`，Swift 只有組裝的地方可以接上掛勾。
+- 決定：`checkModuleLayers` 另外掃描 `:data` 的正式原始碼，只有 `LedgerWriteCallers` 列出的檔案可以呼叫 `write`、`writePhotos` 與 `commit`，也不可以把 `DatabaseHandle` 換成接收者。改名的匯入、另存變數與函式參照依文字看不出來，由審查把關。新增呼叫端時要在清單寫明理由。`MigrationOwnershipScanTests` 也加上 `LedgerWriteBack`、`LedgerWriteBackHook` 與 `ledgerWriter`，Swift 只有組裝的地方可以接上掛勾。
 - 理由：規則由建置檢查，`11` 起由 Kotlin Store 寫入時同樣有效。
 - 替代做法：把 `DatabaseHandle` 的寫入方法改成只有寫入器能呼叫。沒有採用，匯入、遷移狀態與寫回的統計也要寫同一個資料庫，它們不是帳本的寫入。
 
@@ -362,6 +362,33 @@
 - 理由：表單不會蓋住使用者之後開啟的畫面，失敗也不會無聲消失。
 - 替代做法：失敗時先顯示通知、放棄編輯。沒有採用，使用者要再按一次編輯，而目前的內容是正確的。
 
+### O12 SwiftData 版的訂單寫入忽略基底
+
+- 遇到的問題：`OrderService` 的簽名帶基底與看到的狀態，SwiftData 版也要實作，但它沒有交易內的比對。
+- 決定：SwiftData 版不核對，直接寫入。它只給寫回、遷移測試與 Preview 使用；正式的寫入都經過共用資料庫，寫回的內容是已經核對並提交的結果。
+- 對照情境因此只能使用「看到的就是目前保存的內容」的操作：拿掉對不存在訂單的存檔與合併，換成狀態與收款狀態的更新，重錄 `repository-scenarios.json`。衝突只在共用資料庫的測試驗證。
+- 替代做法：在 SwiftData 版也實作比對。沒有採用，這份程式在 `13` 移除，而且兩份比對規則要保持相同。
+
+### O13 依編號合併的入口直接刪除
+
+- 遇到的問題：改成以來源內容合併時，原本打算讓兩個 `mergeOrders` 並存到 Swift 改完。兩者只差清單的元素型別，在 JVM 的簽名相同，Android target 編譯失敗。
+- 決定：`OrderRepository` 同一個步驟就刪除依編號的入口，Swift 端一起改。
+- 理由：依編號的入口不核對來源，本來就要移除。
+- 替代做法：以 `@JvmName` 區分。沒有採用，會暫時留下沒有核對的寫入。
+
+### O14 提交一之二刪除或改寫的測試由誰接手
+
+| 類別 | 刪除或改寫的測試 | 接手的測試 |
+| --- | --- | --- |
+| `OrderServiceWriteFailuresTests` | 批次存檔失敗，不留下新增的訂單 | `createOrder_儲存失敗_不留下新增訂單`、`OrderServiceBatchWritesTests.updateStatus_儲存失敗_全部訂單維持原狀` |
+| `OrderServiceBatchWritesTests` | 批次存檔同時更新與新增 | 新增見 `OrderServiceCreateTests`；只改指定的訂單見 `updateStatus_部分訂單更新_不動未指定訂單` |
+| `OrderWriteBackTests` | 批次存檔含新訂單時才寫入照片 | `replay_每一種寫入_SwiftData和共用資料庫相同` 的新增訂單 |
+| `SharedOrderAdapterTests` | 以存檔新增訂單 | 新增訂單的測試；更新時保留照片見 `saveOrder_更新既有訂單_保留原本的照片` |
+| `SharedOrderAdapterTests` | 批次存檔的數量超出範圍 | `mergeOrders_數量超出範圍_整批失敗` |
+| `SharedPrimaryWriteBackTests` | 以存檔新增訂單，連同 `primary-store-switch`「Inserting an order through a save operation」 | 新增訂單的寫回測試；同一個測試改為驗證換照片 |
+| 對照情境 | 存檔不存在的訂單、批次存檔、來源含合併後的編號 | 存檔並換照片、批次更新狀態、`OrderServiceMergeTests.mergeOrders_合併訂單_新增結果並只標記已耗用來源` |
+| `OrderWritesFeatureSaveTests` | 原訂單已移除時改為新增 | 沒有：現在一律以開啟時的內容當基底更新，由寫入時的核對擋下 (`OrdersFeatureSaveConflictTests`) |
+
 ## 資料同步
 
 ### D1 只有一套不帶內容的變更序號
@@ -402,6 +429,14 @@
 - 遇到的問題：變更序號在寫入的回應之前就前進，重新載入可能先完成。這時刪除的訂單已經不在清單，現在的處理就不會關閉詳情；新增的訂單會出現兩筆。訂單由 Kotlin 端刪除時，只看 `hasLoaded` 的變化也不會關閉詳情。
 - 決定：刪除成功一律通知容器關閉詳情；新增時取代相同編號的訂單；每次套用內容後都檢查詳情的訂單或開團還在不在。
 - 替代做法：讓重新載入等所有寫入回應。沒有採用，寫入失敗或沒有回應時內容會一直不更新。
+
+### D6 查詢的結果以一批訂閱者的起始序號過濾
+
+- 遇到的問題：設計直接把 `shareIn` 的結果交給訂閱者。最後一個訂閱者在讀取途中離開時，保留的結果要等那次讀取結束才清掉，這段時間加入的訂閱者會先收到變更之前的內容。
+- 決定：`LedgerQuery.results` 記下這一批訂閱者的人數與第一個加入時的變更序號，略過更舊的結果。公開介面不變。
+- 理由：規格要求離開後再加入的訂閱者不會收到過時的內容，其他人訂閱中時加入的人要立刻收到最新的一份。
+- 替代做法：讓每個訂閱者略過比自己加入時更舊的結果。沒有採用，其他人訂閱中時加入的人可能要多等一次讀取。
+- 證據：`LedgerQueryTest` 的「讀取途中離開又立刻訂閱，不送出過時的結果」與「已有訂閱者時加入，立刻收到最新的結果」。
 
 ## Store 與宿主
 
@@ -602,14 +637,21 @@
 | `waitUntilIdle()` 不涵蓋還在準備照片的存檔 | 已修正 (W24) |
 | 寫回順序的測試在順序錯誤時也會通過 | 已加強：掛勾在開始與完成時各記錄一次，確認前一筆完成才開始下一筆 |
 | `:data` 的其他檔案可以繞過寫入器寫帳本 | 已加上建置檢查 (W25) |
-| `Task.detached` 違反並行規範，並丟掉優先權 | 已改用 `startOutside(priority:_:)` (W9) |
+| `Task.detached` 違反並行規範，並丟掉其他 `TaskLocal` | 已改用 `startOutside(priority:_:)` (W9) |
 | 掛勾與寫入器沒有列在歸屬掃描 | 已加上 (W25) |
 | 以 SwiftData 為主時，比對與匯入在區段內讀 SwiftData，design 沒有寫明 | 已寫進 design「排他區段的限制」，提交二的審查要確認 |
 | 帳本寫入等待的時間只在模擬器量過 | 併入 11.6：實機量測時也執行一次 `LedgerWriterWaitSampler` |
 | 同時送出兩筆基於相同內容的寫入，後送出的先提交 | 由 3.1 的並發測試涵蓋：恰好一筆成功、一筆衝突，和送出的順序無關 |
 | 註解、優先權與文件的小問題 | 已修正 |
 
-全部單元測試在審查的提交上有三個失敗：issue #19 的一個 (和本 change 無關)，以及兩個寫回測試的預期寫錯。後者已修正：費用項目的測試用了目錄裡沒有的名稱，訂單的重播測試漏掉一種操作。
+全部單元測試在審查的提交上有三個失敗：issue #19 的一個 (和本 change 無關)，以及兩個寫回測試的預期寫錯。後者已修正：費用項目的測試把比例費用的值寫成 60 (上限是 1)，訂單的重播測試在照片檔刪除之後才重做。
+
+修正的提交 `e6302517` 由另一個沒有參與實作的 `opus-xhigh-reviewer` 複查，沒有必修項目。它的建議在下一個提交處理：
+
+- `waitUntilIdle()` 在排他區段內誤用時可能先等別的存檔而卡住：等待的順序對調，並補測試。
+- `LedgerWriteCallers` 看不出擴充函式與換成接收者的寫法，規則文字和清單也不一致：已補上並改寫。
+- 沒有測試確認寫入失敗後計數歸零：已補上。
+- `PendingWorkCounter` 的分區與三處文件敘述：已修正。
 
 ### 提交二 (進行中)
 

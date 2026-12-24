@@ -1,11 +1,16 @@
+@file:UseSerializers(OrderStatusSerializer::class, PaymentReceiptStatusSerializer::class)
+
 package com.leoho.buyledger.shared.parity
 
+import com.leoho.buyledger.shared.coremodel.OrderStatus
+import com.leoho.buyledger.shared.coremodel.PaymentReceiptStatus
 import com.leoho.buyledger.shared.domain.FeeItemCollisionPolicy
 import com.leoho.buyledger.shared.domain.LookupKind
 import com.leoho.buyledger.shared.domain.OrderSourceCollisionPolicy
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.UseSerializers
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -36,7 +41,7 @@ internal sealed interface RepositoryOperation {
     class CreateOrder(val order: ParityOrder) : RepositoryOperation
 
     /**
-     * 新增或更新一筆訂單，已存在的訂單保留原本的照片
+     * 以目前保存的內容為基底更新一筆訂單，照片維持原樣
      *
      * @property order 要儲存的訂單
      */
@@ -45,13 +50,24 @@ internal sealed interface RepositoryOperation {
     class SaveOrder(val order: ParityOrder) : RepositoryOperation
 
     /**
-     * 在一個交易內新增或更新多筆訂單，已存在的訂單保留原本的照片
+     * 在一個交易內更新多筆訂單的狀態，看到的狀態是目前保存的狀態
      *
-     * @property orders 要儲存的訂單
+     * @property ids 要更新的訂單編號，都要是既有的訂單
+     * @property status 新的狀態
      */
     @Serializable
-    @SerialName("saveOrders")
-    class SaveOrders(val orders: List<ParityOrder>) : RepositoryOperation
+    @SerialName("updateStatus")
+    class UpdateStatus(val ids: List<String>, val status: OrderStatus) : RepositoryOperation
+
+    /**
+     * 更新一筆訂單的收款狀態，看到的狀態是目前保存的狀態
+     *
+     * @property id 訂單編號
+     * @property status 新的收款狀態
+     */
+    @Serializable
+    @SerialName("updateReceiptStatus")
+    class UpdateReceiptStatus(val id: String, val status: PaymentReceiptStatus) : RepositoryOperation
 
     /**
      * 讀取一筆訂單的照片檔
@@ -63,7 +79,7 @@ internal sealed interface RepositoryOperation {
     class FetchOrderPhotos(val id: String) : RepositoryOperation
 
     /**
-     * 新增或更新一筆訂單，並以傳入的照片取代原本的照片
+     * 以目前保存的內容為基底更新一筆訂單，並以傳入的照片取代原本的照片
      *
      * @property order 要儲存的訂單
      */
@@ -81,10 +97,10 @@ internal sealed interface RepositoryOperation {
     class RemoveOrder(val id: String) : RepositoryOperation
 
     /**
-     * 新增合併後的訂單，並把來源訂單標記為已合併
+     * 以目前保存的來源訂單合併，新增合併後的訂單並把來源標記為已合併
      *
      * @property newOrder 合併後的訂單
-     * @property consumedIds 來源訂單的編號，不存在的與合併後訂單自己的編號會略過，對照檔中的鍵為 `consumedIDs`
+     * @property consumedIds 來源訂單的編號，都要是既有的訂單，對照檔中的鍵為 `consumedIDs`
      */
     @Serializable
     @SerialName("mergeOrders")

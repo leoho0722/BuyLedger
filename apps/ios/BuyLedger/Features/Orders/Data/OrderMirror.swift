@@ -64,14 +64,9 @@ extension OrderMirror {
                     try await service.createOrder(order)
                 }
             },
-            saveOrder: { order throws(PersistenceError) in
-                try await pair.write { service throws(PersistenceError) in
-                    try await service.saveOrder(order)
-                }
-            },
-            saveOrders: { orders throws(PersistenceError) in
-                try await pair.write { service throws(PersistenceError) in
-                    try await service.saveOrders(orders)
+            saveOrder: { order, base throws(OrderError) in
+                try await pair.write { service throws(OrderError) in
+                    try await service.saveOrder(order, base)
                 }
             },
             fetchOrderPhotos: { id throws(PersistenceError) in
@@ -87,9 +82,19 @@ extension OrderMirror {
                     throw error
                 }
             },
-            saveOrderPersistingPhotos: { order throws(PersistenceError) in
-                try await pair.write { service throws(PersistenceError) in
-                    try await service.saveOrderPersistingPhotos(order)
+            saveOrderPersistingPhotos: { order, base throws(OrderError) in
+                try await pair.write { service throws(OrderError) in
+                    try await service.saveOrderPersistingPhotos(order, base)
+                }
+            },
+            updateStatus: { orders, status throws(OrderError) in
+                try await pair.write { service throws(OrderError) in
+                    try await service.updateStatus(orders, status)
+                }
+            },
+            updateReceiptStatus: { order, status throws(OrderError) in
+                try await pair.write { service throws(OrderError) in
+                    try await service.updateReceiptStatus(order, status)
                 }
             },
             removeOrder: { id throws(PersistenceError) in
@@ -97,9 +102,9 @@ extension OrderMirror {
                     try await service.removeOrder(id)
                 }
             },
-            mergeOrders: { newOrder, consumedIDs throws(OrderError) in
+            mergeOrders: { newOrder, sources throws(OrderError) in
                 try await pair.write { service throws(OrderError) in
-                    try await service.mergeOrders(newOrder, consumedIDs)
+                    try await service.mergeOrders(newOrder, sources)
                 }
             }
         )
