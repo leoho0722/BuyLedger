@@ -11,21 +11,32 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runTest
 
+/** [LookupLedger] 的測試，使用暫存目錄裡的真實資料庫檔案，名稱排序使用 `NaturalAsciiCollator` */
 class LookupLedgerTest {
 
+    /** 每個測試各自的暫存目錄，資料庫與照片都在裡面 */
     private val temporary = TemporaryLedger()
+
+    /** 共用資料庫連線的擁有者，使用檔案驅動與系統時鐘 */
     private val handle = DatabaseHandle(fileDriverFactory(), Clock.System, Dispatchers.Default)
+
+    /** 被測試的主檔讀寫 */
     private val lookups = makeLookupLedger(handle, NaturalAsciiCollator())
+
+    /** 用來建立與讀回訂單，確認主檔的寫入有改寫訂單 */
     private val orders = makeOrderLedger(handle, temporary.location)
 
+    /** 沒有任何項目的主檔，用來比對寫入與讀取的結果 */
     private val emptyCatalog = RawLookupCatalog(emptyList(), emptyList(), emptyList(), emptyList(), emptyList())
 
+    /** 關閉資料庫連線並刪除暫存目錄 */
     @AfterTest
     fun deleteFiles() = runBlocking {
         handle.close()
         temporary.delete()
     }
 
+    /** 驗證新增四種主檔的項目後，寫入的結果與讀回的主檔都依名稱排序，數字依大小排列 */
     @Test
     fun addItem_四種主檔_回傳依名稱排序的目錄() = runTest {
         // Given
@@ -55,6 +66,7 @@ class LookupLedgerTest {
         assertEquals(RawCatalogRead(expected, emptyList()), lookups.fetchCatalog())
     }
 
+    /** 驗證對四種主檔各刪除同名的項目後，寫入的結果與讀回的主檔都不再有這個名稱 */
     @Test
     fun removeItem_四種主檔_目錄不再有這些名稱() = runTest {
         // Given
@@ -71,6 +83,7 @@ class LookupLedgerTest {
         assertEquals(RawCatalogRead(emptyCatalog, emptyList()), lookups.fetchCatalog())
     }
 
+    /** 驗證類別與對帳狀態改名會寫入，新名稱去掉頭尾空白後與原名相同或是空白時，回報 `Unchanged` 且不寫入 */
     @Test
     fun renameItem_類別與對帳狀態_改名寫入而沒有改變時回報Unchanged() = runTest {
         // Given
@@ -93,6 +106,7 @@ class LookupLedgerTest {
         assertEquals(RawCatalogRead(expected, emptyList()), lookups.fetchCatalog())
     }
 
+    /** 驗證訂單來源與付款方式都不存在時，兩者一起新增，而且訂單來源接受該付款方式 */
     @Test
     fun addAcceptedPaymentMethod_兩者都不存在_一起新增() = runTest {
         // Given
@@ -110,6 +124,7 @@ class LookupLedgerTest {
         assertEquals(CatalogWriteResult.Written(expected, emptyList()), result)
     }
 
+    /** 驗證訂單數只計入使用該付款方式的訂單，編輯付款方式後改寫的訂單依編號排序，改為非無卡付款時無卡金額歸零 */
     @Test
     fun countOrders與applyPaymentMethodEdit_訂單使用這個付款方式_回傳依編號排序的改寫訂單() = runTest {
         // Given
@@ -136,6 +151,7 @@ class LookupLedgerTest {
         assertEquals(CatalogWriteResult.Unchanged, unchanged)
     }
 
+    /** 驗證費用項目新增、改名與刪除都回報寫入後的主檔，改名時也回報費用跟著改名的訂單 */
     @Test
     fun 費用項目_新增改名與刪除_回傳目錄與跟著改名的訂單() = runTest {
         // Given
@@ -156,6 +172,7 @@ class LookupLedgerTest {
         assertEquals(CatalogWriteResult.Written(emptyCatalog, emptyList()), removed)
     }
 
+    /** 驗證費用項目改名撞到既有名稱時，拒絕會回報 `nameAlreadyUsed` 且不寫入，併入時可以保留既有設定或改用編輯後的設定 */
     @Test
     fun updateFeeItem_新名稱已被使用_依撞名的處理方式寫入() = runTest {
         // Given
@@ -177,6 +194,7 @@ class LookupLedgerTest {
         assertEquals(CatalogWriteResult.Written(editedCatalog, emptyList()), edited)
     }
 
+    /** 驗證帶有費用的訂單來源設定寫入後，回報的主檔與寫入的內容相同 */
     @Test
     fun updateOrderSource_帶有費用的設定_讀回的內容相同() = runTest {
         // Given
@@ -205,6 +223,7 @@ class LookupLedgerTest {
         assertEquals(CatalogWriteResult.Written(expected, emptyList()), result)
     }
 
+    /** 驗證訂單來源改名撞到既有名稱時，拒絕會回報 `nameAlreadyUsed`，併入時訂單的來源也改為新名稱 */
     @Test
     fun updateOrderSource_改名與撞名_依處理方式寫入並改寫訂單() = runTest {
         // Given
@@ -225,6 +244,7 @@ class LookupLedgerTest {
         assertEquals(OrdersReadResult.Loaded(listOf(rawOrder("A1").copy(orderSource = "b"))), orders.fetchOrders())
     }
 
+    /** 驗證費用項目違反規則時回報對應的原因代碼，計算方式被訂單來源鎖住時還帶出來源名稱，而且不寫入任何資料 */
     @Test
     fun 費用項目的寫入_違反規則_回傳原因代碼與名稱且不寫入() = runTest {
         // Given
@@ -259,6 +279,7 @@ class LookupLedgerTest {
         assertEquals(before, lookups.fetchCatalog())
     }
 
+    /** 驗證訂單來源違反規則時回報對應的原因代碼，造成違反的費用項目或付款方式名稱一併帶出，而且不寫入任何資料 */
     @Test
     fun 訂單來源的寫入_違反規則_回傳原因代碼與名稱且不寫入() = runTest {
         // Given
@@ -304,6 +325,7 @@ class LookupLedgerTest {
         assertEquals(before, lookups.fetchCatalog())
     }
 
+    /** 驗證值讀不懂時回報資料損毀，失敗原因指出欄位但不帶名稱，而且不寫入任何資料 */
     @Test
     fun 主檔的寫入_值讀不懂_指出欄位但不帶名稱且不寫入() = runTest {
         // Given
@@ -331,6 +353,7 @@ class LookupLedgerTest {
         assertEquals(RawCatalogRead(emptyCatalog, emptyList()), lookups.fetchCatalog())
     }
 
+    /** 驗證資料庫關閉後讀取主檔，五種主檔都回報資料庫無法使用，回傳的主檔沒有任何項目 */
     @Test
     fun fetchCatalog_資料庫已關閉_五種都列為失敗() = runTest {
         // Given
@@ -353,6 +376,7 @@ class LookupLedgerTest {
         assertEquals(RawCatalogRead(emptyCatalog, failures), result)
     }
 
+    /** 驗證資料庫關閉後，各種寫入與訂單數的計算都回報資料庫無法使用 */
     @Test
     fun 寫入與計數_資料庫已關閉_都回報資料庫無法使用() = runTest {
         // Given
@@ -381,6 +405,14 @@ class LookupLedgerTest {
         assertEquals(OrderCountResult.Failed(failure), count)
     }
 
+    /**
+     * 建立測試用的費用項目
+     *
+     * @param name 費用項目名稱
+     * @param defaultValue 預設值；比例存小數，固定金額存新台幣金額
+     * @param calculation 計算方式的保存值，`rate` 或 `fixedAmount`
+     * @return 比例基準是收款金額、尾數無條件進位，而且新訂單會自動帶入的 [RawFeeItem]
+     */
     private fun rawFeeItem(name: String, defaultValue: String = "0.05", calculation: String = "rate") = RawFeeItem(
         name = name,
         calculation = calculation,
@@ -390,9 +422,21 @@ class LookupLedgerTest {
         appliesToNewOrders = true,
     )
 
+    /**
+     * 建立測試用的訂單費用，以收款金額計算比例 5%，由訂單來源帶入
+     *
+     * @param name 費用名稱
+     * @return 尾數無條件進位的 [RawOrderFeeEntry]
+     */
     private fun rawFeeEntry(name: String) =
         RawOrderFeeEntry(name, "rate", "chargedAmount", "roundUp", "0.05", "orderSource")
 
+    /**
+     * 建立測試用的訂單，沒有商品、費用、類別、開團、訂單來源與付款方式
+     *
+     * @param id 訂單編號
+     * @return 收款金額 100、無卡折抵 40、無卡補款 25 的 [RawOrder]
+     */
     private fun rawOrder(id: String) = RawOrder(
         id = id,
         customerName = "Customer",

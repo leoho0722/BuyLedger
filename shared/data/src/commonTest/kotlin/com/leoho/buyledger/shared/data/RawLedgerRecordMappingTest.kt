@@ -29,6 +29,7 @@ import kotlin.time.Instant
 /** 平台交付的值型別轉成領域型別；每個欄位的值都不同，對調時才看得出來 */
 class RawLedgerRecordMappingTest {
 
+    /** 平台交來的訂單，含全部欄位與各種清單的項目 */
     private val rawOrder = RawOrder(
         id = "A1",
         customerName = "name",
@@ -56,17 +57,21 @@ class RawLedgerRecordMappingTest {
         feeEntries = listOf(RawOrderFeeEntry("fee", "rate", "chargedAmount", "roundUp", "0.015", "orderSource")),
     )
 
+    /** 平台交來的費用項目，計算方式是 `fixedAmount` */
     private val rawFeeItem =
         RawFeeItem("fee", "fixedAmount", "foreignCardPayment", "roundDown", "0.5", appliesToNewOrders = true)
 
+    /** 平台交來的訂單來源，含費用與接受的付款方式 */
     private val rawOrderSource = RawOrderSource(
         name = "source",
         fees = listOf(RawFeeValue("fee 1", "1")),
         acceptedPaymentMethods = listOf(RawAcceptedPaymentMethod("method", listOf(RawFeeValue("fee 2", "2")))),
     )
 
+    /** 平台交來的開團，狀態是 `closed` */
     private val rawCampaign = RawCampaign("C1", "campaign", 1, 2, "closed", 3, "notes")
 
+    /** 驗證 [RawOrder.toLedgerOrder] 的每個欄位都對應到領域型別的同一個欄位 */
     @Test
     fun toLedgerOrder_全部欄位_逐一對應() {
         // When
@@ -110,6 +115,7 @@ class RawLedgerRecordMappingTest {
         assertEquals(expected, order.valueOrFail())
     }
 
+    /** 驗證開團、費用項目、訂單來源、付款方式與行事曆提醒都逐一對應到領域型別 */
     @Test
     fun toDomain_開團與主檔_逐一對應() {
         assertEquals(
@@ -154,6 +160,7 @@ class RawLedgerRecordMappingTest {
         )
     }
 
+    /** 驗證轉成領域型別再轉回平台型別，得到原本的值 */
     @Test
     fun toRaw_由值型別轉出的領域型別_轉回原本的值() {
         // Given
@@ -177,6 +184,7 @@ class RawLedgerRecordMappingTest {
         assertEquals(rawReminderLink, reminderLink)
     }
 
+    /** 驗證任何一個值讀不懂時，失敗原因是指出紀錄種類、編號或名稱，以及欄位的 [PersistenceFailure.DataCorruption] */
     @Test
     fun toDomain_值讀不懂_指出紀錄與欄位() {
         val feeEntry = rawOrder.feeEntries.single()

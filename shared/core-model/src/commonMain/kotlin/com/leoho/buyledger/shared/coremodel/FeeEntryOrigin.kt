@@ -1,6 +1,10 @@
 package com.leoho.buyledger.shared.coremodel
 
-/** 訂單上一筆費用的來源 */
+/**
+ * 訂單上一筆費用的來源
+ *
+ * @property rawValue 寫進資料庫與對照資料的字串
+ */
 public enum class FeeEntryOrigin(override val rawValue: String) : RawValueEnum {
 
     /** 由訂單來源帶入 */

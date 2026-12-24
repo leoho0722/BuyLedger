@@ -126,20 +126,34 @@ class ParitySubjectTest {
         assertFailsWith<IllegalStateException> { fixture.cases }
     }
 
-    /** 以案例組成對照檔，切成兩段 */
+    /**
+     * 以案例組成對照檔，切成兩段
+     *
+     * @param cases 每個案例的 JSON 文字，依序放進對照檔的 `cases`
+     * @return 主題是 `sample` 的對照檔
+     */
     private fun fixture(vararg cases: String): ParityFixture {
         val json = "{\"cases\":[${cases.joinToString(",")}],\"formatVersion\":1,\"subject\":\"sample\"}"
         return ParityFixture("sample", json.encodeToByteArray().size, listOf(json.take(9), json.drop(9)))
     }
 
+    /**
+     * 組成一個案例的 JSON 文字
+     *
+     * @param name 案例名稱
+     * @param total 明細第一列的金額，寫成 JSON 字串
+     * @param status 輸入的訂單狀態保存值
+     * @param extra 接在 `status` 之後的 JSON 片段，含開頭的逗號
+     * @return 案例的 JSON 文字，`ratio` 固定為 0.5
+     */
     private fun case(name: String, total: String, status: String = "quoting", extra: String = ""): String =
         "{\"name\":\"$name\",\"input\":{\"status\":\"$status\"$extra},\"expected\":{\"lines\":[{\"total\":\"$total\"}],\"ratio\":0.5}}"
 
     /**
      * 結果固定的主題
      *
-     * @param failingCall 第幾次計算時拋出例外；`null` 表示都不拋出
-     * @param ratio 結果中的比例
+     * @property failingCall 第幾次計算時拋出例外；`null` 表示都不拋出
+     * @property ratio 結果中的比例
      */
     private class SampleSubject(private val failingCall: Int? = null, private val ratio: Double = 0.5) :
         ParitySubject<SampleSubject.Input, SampleSubject.Expected>(Input.serializer(), Expected.serializer()) {
@@ -148,18 +162,41 @@ class ParitySubjectTest {
         var computedCount = 0
             private set
 
+        /**
+         * 累計執行次數，回傳固定的結果；第 [failingCall] 次計算時拋出例外
+         *
+         * @param input 案例的輸入，計算時不讀取
+         * @return 一列金額為 10 的明細，比例是 [ratio]
+         * @throws ArithmeticException 計算到第 [failingCall] 次時
+         */
         override fun compute(input: Input): Expected {
             computedCount++
             if (computedCount == failingCall) throw ArithmeticException("Can not divide by zero")
             return Expected(listOf(Line("10")), ratio)
         }
 
+        /**
+         * 案例的輸入，只有訂單狀態
+         *
+         * @property status 訂單狀態，對照檔中寫成保存值
+         */
         @Serializable
         class Input(@Suppress("unused") val status: OrderStatus)
 
+        /**
+         * 計算結果，寫成對照檔的 `expected`
+         *
+         * @property lines 明細列
+         * @property ratio 比例
+         */
         @Serializable
         class Expected(@Suppress("unused") val lines: List<Line>, @Suppress("unused") val ratio: Double)
 
+        /**
+         * 明細的一列
+         *
+         * @property total 金額，寫成字串
+         */
         @Serializable
         class Line(@Suppress("unused") val total: String)
     }

@@ -34,6 +34,11 @@ abstract class CheckModuleLayers : DefaultTask() {
     @get:Internal
     abstract val rootDirectory: DirectoryProperty
 
+    /**
+     * 彙整分層表、函式庫歸屬表與帳本操作三項檢查的違規
+     *
+     * @throws GradleException 任一項檢查有違規時，訊息列出全部違規
+     */
     @TaskAction
     fun check() {
         val root = rootDirectory.get().asFile

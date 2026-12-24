@@ -19,10 +19,24 @@ public object CanonicalDecimal {
     /** Swift 的 `Decimal` 能表示的小數位數，兩個平台採用同一個上限 */
     private const val MAX_FRACTION_DIGITS = 128
 
-    /** 把 [value] 寫成正規化十進位字串；不檢查位數，超過 [parse] 上限的值寫得出來但讀不回來 */
+    /**
+     * 把數值寫成正規化十進位字串
+     *
+     * 不檢查位數，超過 [parse] 上限的值寫得出來但讀不回來
+     *
+     * @param value 要寫成字串的數值
+     * @return [value] 的正規化十進位字串
+     */
     public fun format(value: BigDecimal): String = value.toStringExpanded()
 
-    /** 讀取十進位字串；[text] 不是完整的十進位數字，或位數超過 Swift 的 `Decimal` 能表示的範圍時回傳 `null` */
+    /**
+     * 讀取十進位字串
+     *
+     * 位數上限依 Swift 的 `Decimal`：有效數字 38 位 (開頭的 0 不計、尾端的 0 照算)，小數 128 位 (尾端的 0 不計)
+     *
+     * @param text 只含 ASCII 數字、選用的負號與小數點的字串，不必是正規化寫法
+     * @return 讀到的數值；[text] 不是完整的十進位數字，或超過位數上限時是 `null`
+     */
     public fun parse(text: String): BigDecimal? {
         if (!decimalPattern.matches(text)) return null
 

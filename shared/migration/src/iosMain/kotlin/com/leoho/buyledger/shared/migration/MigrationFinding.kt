@@ -8,7 +8,8 @@ import kotlin.time.Clock
  *
  * @property code 問題的代碼
  * @property entity 紀錄的種類，也就是資料集裡的種類名稱；和特定種類無關時是空字串
- * @property reference 訂單、開團與提醒是編號，主檔是 `#<依名稱排序的位置>` (從 1 開始)；和特定紀錄無關時是空字串
+ * @property reference 訂單、開團與提醒是編號，主檔是 `#<依名稱排序的位置>` (從 1 開始)；和特定紀錄無關時是空字串，
+ *     遷移狀態遺失時是移開後的目錄名
  * @property detail 欄位名、失敗原因的代碼，或兩邊的筆數與 checksum；寫回時刪除的紀錄是冷備份的目錄名
  */
 public data class MigrationFinding(
@@ -18,7 +19,12 @@ public data class MigrationFinding(
     val detail: String,
 )
 
-/** 加上發現的時間 */
+/**
+ * 把清單裡的問題加上發現的時間
+ *
+ * @param clock 發現時間的來源
+ * @return 依原本順序的問題，發現時間都相同
+ */
 internal fun List<MigrationFinding>.toIssues(clock: Clock): List<MigrationIssue> {
     val now = clock.now()
     return map { MigrationIssue(now, it.code, it.entity, it.reference, it.detail) }

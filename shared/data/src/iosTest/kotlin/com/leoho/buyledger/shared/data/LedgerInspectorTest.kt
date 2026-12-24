@@ -28,12 +28,19 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.io.files.Path
 import kotlinx.io.files.SystemFileSystem
 
+/** [LedgerInspector] 的測試 */
 class LedgerInspectorTest {
 
+    /** 測試用的暫存帳本 */
     private val ledger = TemporaryLedger()
+
+    /** 測試用的共用資料庫連線 */
     private val handle = DatabaseHandle(fileDriverFactory(), Clock.System, Dispatchers.Default)
+
+    /** 被測試的帳本檢查器，使用 [ledger] 的位置 */
     private val inspector = makeLedgerInspector(handle, ledger.location)
 
+    /** 資料庫沒有開啟或已經關閉時，[inspector] 的函式應回傳的失敗原因 */
     private val databaseUnavailable = LedgerFailure(
         kind = LedgerFailureKind.DATABASE_UNAVAILABLE,
         entity = "",
@@ -42,6 +49,7 @@ class LedgerInspectorTest {
         diagnosticCode = "databaseUnavailable",
     )
 
+    /** 刪除暫存目錄 */
     @AfterTest
     fun deleteFiles() {
         ledger.delete()
@@ -49,6 +57,7 @@ class LedgerInspectorTest {
 
     // region 快照
 
+    /** 驗證一般帳本的快照報告與 compute 的 checksum、實體與逐筆雜湊相同，並列出 TWD 的金額合計 */
     @Test
     fun report_一般帳本的快照_和compute逐欄位相同() = runTest {
         // Given
@@ -75,6 +84,7 @@ class LedgerInspectorTest {
         assertEquals(emptyList(), report.damagedPhotos)
     }
 
+    /** 驗證空帳本的快照報告與 compute 的 checksum 與實體清單相同，且沒有紀錄與金額合計 */
     @Test
     fun report_空帳本的快照_和compute逐欄位相同() = runTest {
         // Given
@@ -95,6 +105,7 @@ class LedgerInspectorTest {
         assertEquals(emptyList(), report.damagedPhotos)
     }
 
+    /** 驗證快照依給定的編號回傳存在的訂單，依序回傳照片雜湊，並讀出各種主檔與開團的內容 */
     @Test
     fun takeSnapshot_各種紀錄_依快照的內容回傳() = runTest {
         // Given
@@ -124,6 +135,7 @@ class LedgerInspectorTest {
         assertEquals(listOf(RawOrderSource("Shop", emptyList(), emptyList())), snapshot.orderSources)
     }
 
+    /** 驗證資料庫沒有開啟時，取得快照回傳資料庫無法使用的失敗 */
     @Test
     fun takeSnapshot_資料庫沒有開啟_回傳資料庫無法使用() = runTest {
         // When
@@ -137,6 +149,7 @@ class LedgerInspectorTest {
 
     // region 逐欄位雜湊
 
+    /** 驗證字串欄位的雜湊是該欄位在資料集中 JSON 的 SHA-256 */
     @Test
     fun fieldHashes_字串欄位_是該欄位JSON的SHA256() = runTest {
         // Given
@@ -151,6 +164,7 @@ class LedgerInspectorTest {
         assertEquals(listOf(RawRecordFields(listOf(hash))), records)
     }
 
+    /** 驗證訂單只改了備註時，只有備註欄位的雜湊不同 */
     @Test
     fun fieldHashes_訂單只改了備註_只有備註欄位的雜湊不同() = runTest {
         // Given
@@ -176,6 +190,7 @@ class LedgerInspectorTest {
         assertEquals(listOf("notes"), after.filterNot { it in before }.map { it.name })
     }
 
+    /** 驗證同一個鍵的兩筆提醒各自回傳一筆，且兩者只有提醒時間的雜湊不同 */
     @Test
     fun fieldHashes_同一個鍵的兩筆提醒_回傳兩筆() = runTest {
         // Given
@@ -191,6 +206,7 @@ class LedgerInspectorTest {
         assertEquals(listOf("reminderTimestamp"), differing.map { it.name })
     }
 
+    /** 驗證不認得的紀錄種類，或沒有這個鍵的紀錄，都回傳空清單 */
     @Test
     fun fieldHashes_不認得的種類或沒有的鍵_回傳空清單() = runTest {
         // Given
@@ -211,6 +227,7 @@ class LedgerInspectorTest {
 
     // region 照片與檢查
 
+    /** 驗證照片檔不在時，檢查回傳毀損的照片，報告沒有整體的 checksum，且相關的訂單不列入雜湊 */
     @Test
     fun checkPhotos_照片檔不在_回傳毀損的照片且報告沒有整體的checksum() = runTest {
         // Given
@@ -232,6 +249,7 @@ class LedgerInspectorTest {
         assertEquals(emptyList(), report.records)
     }
 
+    /** 驗證資料庫已經關閉時，檢查照片回傳資料庫無法使用的失敗 */
     @Test
     fun checkPhotos_資料庫已經關閉_回傳資料庫無法使用() = runTest {
         // Given
@@ -246,6 +264,7 @@ class LedgerInspectorTest {
         assertEquals(PhotoCheckResult.Failed(databaseUnavailable), result)
     }
 
+    /** 驗證資料庫開啟中時，快速檢查通過 */
     @Test
     fun quickCheck_開啟中的資料庫_通過() = runTest {
         // Given
@@ -258,6 +277,7 @@ class LedgerInspectorTest {
         assertEquals(QuickCheckResult.PASSED, result)
     }
 
+    /** 驗證排除找不到的照片時，其餘照片依順序回傳；排除清單沒有列出它時回報照片毀損 */
     @Test
     fun fetchPhotos_略過找不到的照片_其餘依順序回傳() = runTest {
         // Given
@@ -277,6 +297,7 @@ class LedgerInspectorTest {
         assertEquals(expected, assertIs<OrderPhotosReadResult.Loaded>(loaded).photos.map { it.sha256 to it.path })
     }
 
+    /** 驗證交出內容相符的暫存檔時，照片檔會補回照片目錄 */
     @Test
     fun restorePhoto_交出原本的內容_補回照片檔() = runTest {
         // Given
@@ -293,6 +314,7 @@ class LedgerInspectorTest {
         assertContentEquals("photo A".encodeToByteArray(), readFile(path(photo)))
     }
 
+    /** 驗證交出的暫存檔內容和雜湊不符時，回報內容不符，且不改動既有的照片檔 */
     @Test
     fun restorePhoto_交出別的內容_回傳內容不符且不動既有的檔案() = runTest {
         // Given
@@ -327,21 +349,48 @@ class LedgerInspectorTest {
         }.valueOrFail()
     }
 
+    /**
+     * 讀出目前的帳本快照，讀取失敗時測試失敗
+     *
+     * @return 帳本的快照
+     */
     private suspend fun takeSnapshot(): LedgerSnapshot =
         assertIs<LedgerSnapshotResult.Loaded>(inspector.takeSnapshot()).snapshot
 
+    /**
+     * 把訂單寫入資料庫，寫入失敗時測試失敗
+     *
+     * @param orders 要寫入的訂單
+     */
     private suspend fun save(vararg orders: LedgerOrder) {
         handle.write { database -> orders.forEach(OrderRecords(database)::insert) }.valueOrFail()
     }
 
+    /**
+     * 把內容寫進照片目錄
+     *
+     * @param content 照片的內容
+     * @return 雜湊與大小都和內容相符的 [PhotoRef]
+     */
     private fun savePhoto(content: String): PhotoRef {
         val bytes = content.encodeToByteArray()
         return PhotoRef(sha256(bytes), bytes.size.toLong()).also { writeFile(path(it), bytes) }
     }
 
+    /**
+     * 依照片的雜湊組成它在照片目錄裡的路徑
+     *
+     * @param photo 要找路徑的照片
+     * @return 照片檔的路徑
+     */
     private fun path(photo: PhotoRef) = "${ledger.location.photosDirectory}/${photo.sha256}"
 
-    /** 把內容寫成暫存檔，回傳它的路徑 */
+    /**
+     * 把內容寫成暫存檔
+     *
+     * @param content 要寫入暫存檔的內容
+     * @return 暫存檔的路徑
+     */
     private fun stage(content: String): String =
         "${inspector.photoStagingDirectory}/restore".also { writeFile(it, content.encodeToByteArray()) }
 }

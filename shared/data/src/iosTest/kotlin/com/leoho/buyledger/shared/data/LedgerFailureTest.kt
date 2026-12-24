@@ -3,8 +3,10 @@ package com.leoho.buyledger.shared.data
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
+/** [PersistenceFailure.toLedgerFailure] 的測試 */
 class LedgerFailureTest {
 
+    /** 驗證七種持久化失敗各自轉成對應的種類、欄位與診斷代碼 */
     @Test
     fun toLedgerFailure_七種失敗_種類欄位與代碼逐一對應() {
         // Given
@@ -34,6 +36,7 @@ class LedgerFailureTest {
         assertEquals(expected, converted)
     }
 
+    /** 驗證只有訂單、商品項目、訂單費用與開團保留編號，其餘資料表 (含程式沒有列出的) 的編號都是空字串 */
     @Test
     fun toLedgerFailure_各種資料表_只有訂單與開團保留編號() {
         // Given

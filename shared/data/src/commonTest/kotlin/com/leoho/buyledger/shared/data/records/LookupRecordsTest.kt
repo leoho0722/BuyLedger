@@ -20,8 +20,10 @@ import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlinx.coroutines.test.runTest
 
+/** 主檔紀錄的寫入與讀出，以記憶體資料庫執行 */
 class LookupRecordsTest {
 
+    /** 驗證各種主檔寫入後讀回的內容相同，且依名稱的位元組順序排列 */
     @Test
     fun insert_各種主檔_讀回的內容相同且依名稱的位元組排序() = runTest {
         // Given
@@ -62,6 +64,7 @@ class LookupRecordsTest {
         }.valueOrFail()
     }
 
+    /** 驗證訂單來源的費用與付款方式讀回的內容與順序相同 */
     @Test
     fun insert_訂單來源有費用與付款方式_讀回的內容與順序相同() = runTest {
         // Given：付款方式的費用數量各不相同，其中一種沒有費用
@@ -86,6 +89,7 @@ class LookupRecordsTest {
         assertEquals(sources, ledger.handle.read { LookupRecords(it).fetchOrderSources() }.valueOrFail())
     }
 
+    /** 驗證名稱完全相同的主檔寫入失敗，而且沒有留下任何資料 */
     @Test
     fun insert_名稱完全相同_失敗() = runTest {
         // Given
@@ -101,6 +105,7 @@ class LookupRecordsTest {
         assertEquals(emptyList(), ledger.handle.read { LookupRecords(it).fetchCategories() }.valueOrFail())
     }
 
+    /** 驗證費用的數值讀不懂時，回傳帶有名稱與欄位的 [PersistenceFailure.DataCorruption] */
     @Test
     fun fetch_費用的數值讀不懂_回傳帶名稱與欄位的資料毀損() = runTest {
         // Given

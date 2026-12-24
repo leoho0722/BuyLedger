@@ -9,8 +9,13 @@ import kotlin.test.assertEquals
 /** 付款方式分類的查詢與各種主檔的名稱清單 */
 class LookupCatalogTest {
 
+    /** 不是無卡付款，也不是銀行匯款的分類 */
     private val noFlags = PaymentMethodFlags(isCardless = false, isBankTransfer = false)
+
+    /** 是銀行匯款、不是無卡付款的分類 */
     private val bankTransferFlags = PaymentMethodFlags(isCardless = false, isBankTransfer = true)
+
+    /** 是無卡付款、不是銀行匯款的分類 */
     private val cardlessFlags = PaymentMethodFlags(isCardless = true, isBankTransfer = false)
 
     /** 驗證同名的付款方式採用第一筆的分類，查不到名稱時兩種分類都不是 */

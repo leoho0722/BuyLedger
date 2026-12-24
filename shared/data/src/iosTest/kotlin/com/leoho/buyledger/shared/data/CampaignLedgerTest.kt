@@ -11,19 +11,29 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runTest
 
+/** [CampaignLedger] 開團與提醒的讀寫測試 */
 class CampaignLedgerTest {
 
+    /** 測試用的暫存帳本，資料庫與照片都在暫存目錄裡 */
     private val temporary = TemporaryLedger()
+
+    /** 測試用的共用資料庫連線 */
     private val handle = DatabaseHandle(fileDriverFactory(), Clock.System, Dispatchers.Default)
+
+    /** 被測試的開團帳本 */
     private val campaigns = makeCampaignLedger(handle)
+
+    /** 訂單帳本，用來確認開團名稱有沒有同步到訂單 */
     private val orders = makeOrderLedger(handle, temporary.location)
 
+    /** 關閉資料庫並刪除暫存目錄 */
     @AfterTest
     fun deleteFiles() = runBlocking {
         handle.close()
         temporary.delete()
     }
 
+    /** 驗證開團新增與更新後，每次讀回的都是剛送出的內容 */
     @Test
     fun saveCampaign_新增後再更新_讀回送出的內容() = runTest {
         // Given
@@ -46,6 +56,7 @@ class CampaignLedgerTest {
         assertEquals(CampaignsReadResult.Loaded(listOf(updated)), campaigns.fetchCampaigns())
     }
 
+    /** 驗證訂單帶有這個開團的名稱時，改名會同時更新開團與訂單上的名稱 */
     @Test
     fun renameCampaign_訂單屬於這個開團_開團與訂單一起改名() = runTest {
         // Given
@@ -62,6 +73,7 @@ class CampaignLedgerTest {
         assertEquals(listOf("new", "other"), fetchCampaignNames())
     }
 
+    /** 驗證刪除開團時，有提醒的回傳提醒的事件識別碼、沒有提醒的回傳 `null`，且訂單上的開團名稱也被移除 */
     @Test
     fun removeCampaign_有提醒與沒有提醒_回傳事件識別碼或null() = runTest {
         // Given
@@ -83,6 +95,7 @@ class CampaignLedgerTest {
         assertEquals(listOf("other"), fetchCampaignNames())
     }
 
+    /** 驗證提醒依開團編號的碼位排序，不依寫入的順序，也不依 UTF-16 碼元排序 */
     @Test
     fun fetchReminderLinks_寫入順序和編號順序不同_依編號的碼位排序() = runTest {
         // Given：U+10000 的 UTF-16 碼元排在 U+FF21 之前，碼位排在它之後
@@ -105,6 +118,7 @@ class CampaignLedgerTest {
         assertEquals(ReminderLinksReadResult.Loaded(expected), result)
     }
 
+    /** 驗證刪除開團的提醒時只移除提醒，開團本身保留 */
     @Test
     fun removeReminderLink_開團有提醒_只刪除提醒() = runTest {
         // Given
@@ -121,6 +135,7 @@ class CampaignLedgerTest {
         assertEquals(CampaignsReadResult.Loaded(listOf(rawCampaign("C1", "campaign"))), campaigns.fetchCampaigns())
     }
 
+    /** 驗證開團的狀態讀不懂時，儲存與改名都指出該欄位，且不寫入任何資料 */
     @Test
     fun saveCampaign與renameCampaign_狀態讀不懂_指出欄位且不寫入() = runTest {
         // Given
@@ -137,6 +152,7 @@ class CampaignLedgerTest {
         assertEquals(CampaignsReadResult.Loaded(emptyList()), campaigns.fetchCampaigns())
     }
 
+    /** 驗證資料庫關閉後，讀取與寫入都回報資料庫無法使用 */
     @Test
     fun 讀取與寫入_資料庫已關閉_都回報資料庫無法使用() = runTest {
         // Given
@@ -170,9 +186,21 @@ class CampaignLedgerTest {
         assertEquals(expected, results)
     }
 
+    /**
+     * 讀出資料庫裡唯一一筆訂單
+     *
+     * @return 該訂單上的開團名稱
+     */
     private suspend fun fetchCampaignNames(): List<String> =
         assertIs<OrdersReadResult.Loaded>(orders.fetchOrders()).orders.single().campaignNames
 
+    /**
+     * 建立測試用的開團，狀態是 `closed`，日期使用固定的毫秒值
+     *
+     * @param id 開團編號
+     * @param name 開團名稱
+     * @return 開團的原始資料
+     */
     private fun rawCampaign(id: String, name: String) = RawCampaign(
         id = id,
         name = name,
@@ -183,6 +211,13 @@ class CampaignLedgerTest {
         notes = "notes",
     )
 
+    /**
+     * 建立測試用的訂單，只有編號與開團名稱由參數決定，其餘欄位是固定的值
+     *
+     * @param id 訂單編號
+     * @param campaignNames 訂單上的開團名稱
+     * @return 訂單的原始資料
+     */
     private fun rawOrder(id: String, campaignNames: List<String>) = RawOrder(
         id = id,
         customerName = "Customer",

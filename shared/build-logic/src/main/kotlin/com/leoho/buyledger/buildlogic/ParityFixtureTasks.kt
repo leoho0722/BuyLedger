@@ -32,6 +32,14 @@ abstract class GenerateParityFixtures : DefaultTask() {
     @get:OutputDirectory
     abstract val outputDirectory: DirectoryProperty
 
+    /**
+     * 清空輸出目錄後寫出原始碼
+     *
+     * 每個對照檔寫一個內嵌常數；由這個模組驗證的另外寫比對測試，並列進 `ParityFixtures.kt`
+     *
+     * @throws GradleException 找不到對照檔時
+     * @throws IllegalArgumentException 對照檔有一行超過 [ParityFixtureSource.MAX_CHUNK_BYTES] 位元組時
+     */
     @TaskAction
     fun generate() {
         val directory = outputDirectory.get().asFile
@@ -47,6 +55,12 @@ abstract class GenerateParityFixtures : DefaultTask() {
         directory.resolve("ParityFixtures.kt").writeText(ParityFixtureSource.renderIndex(verified))
     }
 
+    /**
+     * 讀出這個檔案集合裡的對照檔
+     *
+     * @return 依檔名排序的對照檔，主題是不含副檔名的檔名
+     * @throws GradleException 有檔案不存在時
+     */
     private fun ConfigurableFileCollection.sources(): List<ParityFixtureSource> =
         files.sortedBy(File::getName).map { file ->
             if (!file.exists()) throw GradleException("找不到對照檔 ${file.name}")
@@ -63,6 +77,12 @@ abstract class CheckParityFixtures : DefaultTask() {
     @get:PathSensitive(PathSensitivity.RELATIVE)
     abstract val fixturesDirectory: DirectoryProperty
 
+    /**
+     * 比對 [fixturesDirectory] 裡的對照檔與 [ParityFixtures] 的對應表
+     *
+     * @throws GradleException 有對照檔不是剛好由一個模組驗證、對應表列了不存在的檔案，
+     *     或不同目錄有同名的對照檔時，訊息列出全部問題
+     */
     @TaskAction
     fun check() {
         val violations = ParityFixtures.violations(fixturePaths(fixturesDirectory.get().asFile))

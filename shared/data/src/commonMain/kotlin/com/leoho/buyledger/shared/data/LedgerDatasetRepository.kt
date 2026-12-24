@@ -6,10 +6,18 @@ import com.leoho.buyledger.shared.data.records.CampaignRecords
 import com.leoho.buyledger.shared.data.records.LookupRecords
 import com.leoho.buyledger.shared.data.records.OrderRecords
 
-/** 整份帳本的寫入與筆數，供匯入使用 */
+/**
+ * 整份帳本的寫入與筆數，供匯入使用
+ *
+ * @property handle 共用資料庫連線的擁有者
+ */
 public class LedgerDatasetRepository(private val handle: DatabaseHandle) {
 
-    /** 每一種紀錄的筆數 */
+    /**
+     * 讀取帳本的紀錄筆數
+     *
+     * @return 每一種紀錄的筆數
+     */
     public suspend fun countRecords(): PersistenceResult<LedgerRecordCounts> = handle.read { database ->
         database.migrationStateQueries.countRecords().executeAsOne().run {
             LedgerRecordCounts(
@@ -25,7 +33,12 @@ public class LedgerDatasetRepository(private val handle: DatabaseHandle) {
         }
     }
 
-    /** 在一個交易內寫入 [dataset]；帳本要是空的，照片檔要先放好 */
+    /**
+     * 在一個交易內寫入 [dataset]；帳本要是空的，照片檔要先放好
+     *
+     * @param dataset 要寫入的整份帳本
+     * @return 寫入的結果；失敗時帶失敗原因與寫不進去的位置
+     */
     @LedgerLifecycleApi
     public suspend fun insertAll(dataset: LedgerDataset): InsertDatasetResult {
         var current: DatasetPosition? = null
@@ -62,7 +75,18 @@ public class LedgerDatasetRepository(private val handle: DatabaseHandle) {
     }
 }
 
-/** 帳本每一種紀錄的筆數 */
+/**
+ * 帳本每一種紀錄的筆數
+ *
+ * @property categories 商品類別的筆數
+ * @property paymentMethods 付款方式的筆數
+ * @property orderSources 訂單來源的筆數
+ * @property reconciliationStatuses 對帳狀態的筆數
+ * @property feeItems 費用項目的筆數
+ * @property campaigns 開團的筆數
+ * @property reminderLinks 開團提醒的筆數
+ * @property orders 訂單的筆數
+ */
 public data class LedgerRecordCounts(
     val categories: Int,
     val paymentMethods: Int,
@@ -83,7 +107,8 @@ public sealed interface InsertDatasetResult {
     /**
      * 寫入失敗，沒有寫入任何資料
      *
-     * @property position 寫不進去的那一筆；提交整個交易才失敗時是 `null`
+     * @property position 寫不進去的那一筆；失敗無法歸到某一筆時 (例如資料庫沒有開啟、提交交易失敗) 為 `null`
+     * @property failure 失敗的原因
      */
     public data class Failed(
         val position: DatasetPosition?,
@@ -94,6 +119,7 @@ public sealed interface InsertDatasetResult {
 /**
  * 一筆紀錄在 [LedgerDataset] 的位置
  *
+ * @property entity 紀錄的種類
  * @property index 在該種紀錄的清單裡的索引，從 0 開始
  */
 public data class DatasetPosition(val entity: DatasetEntity, val index: Int)

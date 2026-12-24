@@ -104,9 +104,15 @@ public data class QuotePricing(
         public data class Estimate(val profitTwd: BigDecimal, val marginPercent: BigDecimal) : HeroMessage
     }
 
+    /** 報價的計算 */
     public companion object {
 
-        /** 計算報價 */
+        /**
+         * 計算報價
+         *
+         * @param input 報價的輸入
+         * @return 建議售價與成本拆解；可分給小計的比例不是正數時沒有建議售價與預估
+         */
         public fun calculate(input: QuoteInput): QuotePricing {
             // 先相加再換算：分開換算會各截斷一次，剛好是整數的合計會略小，捨去尾數的費用因此少 1 元
             val foreignCardPayment = input.twdAmount(input.itemPrice + input.foreignDomesticShipping)
@@ -154,6 +160,7 @@ public data class QuotePricing(
         private val OrderFeeEntry.isChargedAmountRate: Boolean
             get() = calculation == FeeCalculation.RATE && rateBase == FeeRateBase.CHARGED_AMOUNT
 
+        /** 能不能換算成新台幣：來源幣別是新台幣，或 [QuoteInput.rateSnapshot] 算得出大於 0 的匯率 */
         private val QuoteInput.hasUsableRate: Boolean
             get() {
                 if (fromCurrency == CurrencyCode.TWD) return true
@@ -161,7 +168,12 @@ public data class QuotePricing(
                 return rate > BigDecimal.ZERO
             }
 
-        /** 來源幣別的 [amount] 換算成新台幣；沒有可用的匯率時為 0 */
+        /**
+         * 把來源幣別的金額換算成新台幣
+         *
+         * @param amount 來源幣別的金額
+         * @return 新台幣金額；沒有匯率可以換算時為 0
+         */
         private fun QuoteInput.twdAmount(amount: BigDecimal): BigDecimal {
             if (fromCurrency == CurrencyCode.TWD) return amount
             return rateSnapshot?.twdAmount(amount, fromCurrency) ?: BigDecimal.ZERO

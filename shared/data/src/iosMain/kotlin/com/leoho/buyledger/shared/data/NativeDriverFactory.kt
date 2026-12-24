@@ -14,6 +14,15 @@ import com.leoho.buyledger.shared.data.schema.LedgerDatabase
 /** iOS 的資料庫連線 */
 public class NativeDriverFactory : DriverFactory() {
 
+    /**
+     * 讀取資料庫檔案記錄的 schema 版本
+     *
+     * 呼叫前檔案必須存在；讀取時不檢查版本，也不建立資料表
+     *
+     * @param location 共用資料庫與照片的位置
+     * @return schema 版本，從未建立過 schema 時為 0
+     * @throws Exception 檔案讀不出來時
+     */
     override fun readSchemaVersion(location: LedgerStorageLocation): Long {
         // 檔案毀損時建立連線的函式會丟出例外，已開啟的連線要從這裡取得才關得掉
         var openedConnection: DatabaseConnection? = null
@@ -33,6 +42,14 @@ public class NativeDriverFactory : DriverFactory() {
         }
     }
 
+    /**
+     * 開啟資料庫，沒有 schema 時建立、版本較舊時升級
+     *
+     * 開啟 WAL 與外鍵檢查，提交時完整寫進儲存裝置
+     *
+     * @param location 共用資料庫與照片的位置
+     * @return 以 [NulRejectingDriver] 包住的連線
+     */
     override fun open(location: LedgerStorageLocation): SqlDriver = NulRejectingDriver(
         NativeSqliteDriver(
             schema = LedgerDatabase.Schema,

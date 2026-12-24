@@ -71,7 +71,12 @@ class SwiftRuntimeHeaderTest {
         assertFailsWith<IllegalStateException> { SwiftRuntimeHeader.annotateOwnership("@interface KotlinBase") }
     }
 
-    /** 標頭檔中建立包裝的兩個方法，以 [annotation] 標註 */
+    /**
+     * 組出含建立包裝的兩個方法的標頭檔內容
+     *
+     * @param annotation 插在兩個 `NS_SWIFT_NAME` 前面的文字，空字串代表沒有標註
+     * @return 兩個方法與一個不需要標註的 `init`
+     */
     private fun header(annotation: String): String = """
         + (instancetype)_createClassWrapperForExternalRCRef:(void *)ref ${annotation}NS_SWIFT_NAME(__createClassWrapper(externalRCRef:));
         + (KotlinBase *)_createProtocolWrapperForExternalRCRef:(void *)ref

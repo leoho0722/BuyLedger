@@ -19,7 +19,13 @@ public enum class LookupKind {
     RECONCILIATION_STATUS,
     ;
 
-    /** [order] 是否引用這種主檔的 [name] */
+    /**
+     * [order] 是否引用這種主檔的 [name]
+     *
+     * @param order 要檢查的訂單
+     * @param name 主檔名稱，以 [nameKey] 比對
+     * @return 有引用時為 `true`
+     */
     public fun isReferenced(order: LedgerOrder, name: String): Boolean {
         val key = nameKey(name)
         return when (this) {
@@ -33,7 +39,12 @@ public enum class LookupKind {
     /**
      * 把 [order] 引用的這種主檔名稱改成 [newName]
      *
-     * 只有類別比對 [oldName]；其他種類不比對，直接換掉目前的值，呼叫端先以 [isReferenced] 挑出訂單
+     * 只有類別比對 [oldName]；其他種類不比對，直接換掉目前的值，呼叫端要先挑出 [isReferenced] 對 [oldName] 成立的訂單
+     *
+     * @param order 要改名的訂單
+     * @param oldName 原本的名稱，以 [nameKey] 比對，只有類別用到
+     * @param newName 新名稱
+     * @return 改名後的訂單
      */
     public fun renamingReference(order: LedgerOrder, oldName: String, newName: String): LedgerOrder =
         when (this) {

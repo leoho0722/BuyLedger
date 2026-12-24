@@ -9,15 +9,19 @@ import kotlin.test.assertEquals
 /** 對照檔與模組對應表的單元測試 */
 class ParityFixturesTest {
 
+    /** 兩個模組驗證三個對照檔的對應表 */
     private val assignment = mapOf(
         ":core-model" to ModuleFixtures(verified = parity("decimal-arithmetic")),
         ":domain" to ModuleFixtures(verified = parity("order-summary", "customer-rows")),
     )
 
+    /** 和 [assignment] 完全對應的對照檔路徑 */
     private val files = setOf("parity/decimal-arithmetic.json", "parity/order-summary.json", "parity/customer-rows.json")
 
+    /** 放測試用檔案的暫存目錄 */
     private val root: File = createTempDirectory("fixtures").toFile()
 
+    /** 刪除暫存目錄 [root] */
     @AfterTest
     fun deleteFiles() {
         root.deleteRecursively()

@@ -15,10 +15,20 @@ internal data class FixtureFile(val directory: String, val subject: String) {
         get() = "$directory/$subject.json"
 }
 
-/** `shared/fixtures/parity/` 的對照檔 */
+/**
+ * 建立 `shared/fixtures/parity/` 的對照檔清單
+ *
+ * @param subjects 各對照檔的主題
+ * @return 依 [subjects] 順序的對照檔
+ */
 internal fun parity(vararg subjects: String): List<FixtureFile> = subjects.map { FixtureFile("parity", it) }
 
-/** [root] 底下全部的 `.json`，不論在哪一層；回傳相對於 [root] 的路徑 */
+/**
+ * 列出目錄裡的對照檔
+ *
+ * @param root 對照檔的根目錄
+ * @return [root] 底下全部 `.json` 相對於 [root] 的路徑，不論在哪一層，以 `/` 分隔
+ */
 internal fun fixturePaths(root: File): Set<String> = root.walk()
     .filter { it.isFile && it.extension == "json" }
     .map { it.relativeTo(root).invariantSeparatorsPath }
@@ -62,7 +72,13 @@ internal object ParityFixtures {
         ),
     )
 
-    /** [module] 使用的對照檔；沒有列在對應表的模組會讓建置失敗 */
+    /**
+     * 查詢模組使用的對照檔
+     *
+     * @param module 模組路徑，例如 `:domain`
+     * @return 由 [module] 驗證與只讀取的對照檔
+     * @throws IllegalArgumentException 模組沒有列在對應表時，會讓建置失敗
+     */
     fun fixtures(module: String): ModuleFixtures =
         requireNotNull(fixturesByModule[module]) { "$module 沒有使用對照檔，不需要套用 buyledger.parity-fixtures" }
 
@@ -71,7 +87,7 @@ internal object ParityFixtures {
      *
      * @param paths 相對於 `shared/fixtures/` 的路徑
      * @param assignment 各模組使用的對照檔
-     * @return 每個問題一則說明；完全對應時是空清單
+     * @return 每個問題一則說明，不同目錄的同名對照檔也算問題；沒有問題時是空清單
      */
     fun violations(
         paths: Set<String>,

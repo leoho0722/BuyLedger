@@ -52,7 +52,11 @@ class RawValueEnumTest {
         assertEquals("OrderStatus" to "archived", failure.typeName to failure.rawValue)
     }
 
-    /** 確認 [T] 的每個值都能由保存值讀回 */
+    /**
+     * 確認 [T] 的每個值都能由保存值讀回
+     *
+     * @param T 要檢查的列舉型別
+     */
     private inline fun <reified T> assertRoundTrip() where T : Enum<T>, T : RawValueEnum {
         for (entry in kotlin.enums.enumEntries<T>()) {
             assertEquals(entry, enumFromRawValue<T>(entry.rawValue).getOrThrow())

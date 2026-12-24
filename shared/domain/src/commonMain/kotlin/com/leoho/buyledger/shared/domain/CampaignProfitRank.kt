@@ -24,9 +24,19 @@ public data class CampaignProfitRank(
     val ratio: Double,
 ) {
 
+    /** 建立開團毛利排行 */
     public companion object {
 
-        /** 依毛利由高到低排列有訂單的開團；毛利相同時依名稱，再依識別碼 */
+        /**
+         * 依毛利由高到低排列有訂單的開團
+         *
+         * 毛利相同時依名稱，再依識別碼；訂單歸屬照 [CampaignSummary.batch]，合併產生的訂單不計入，其餘不分狀態都計入
+         *
+         * @param campaigns 要排名的開團
+         * @param orders 全部訂單
+         * @param collator 開團名稱的排序規則
+         * @return 依名次排列的清單，沒有訂單的開團不列出
+         */
         public fun ranking(
             campaigns: List<Campaign>,
             orders: List<LedgerOrder>,

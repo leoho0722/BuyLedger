@@ -21,9 +21,11 @@ import kotlinx.coroutines.test.runTest
 /** 移開共用資料庫的單元測試；清空的規則在 [LegacyImportSessionTest] 驗證 */
 class LedgerResetTest {
 
+    /** 移開後的目錄名，測試中固定使用這個名稱 */
     private val targetName = "BuyLedger-shared-retired-20261223T000000Z"
 
     // spectra-scenario: legacy-store-import / Moving the shared database aside
+    /** 驗證有資料的帳本移開後整個目錄改名，新的資料庫只沿用規定的狀態與全部問題且沒有紀錄，被移開的資料庫的照片與筆數不變 */
     @Test
     fun moveAside_帳本有資料_移開整個目錄並只帶走規定的狀態() = runTest {
         val content = TestImport()
@@ -54,6 +56,7 @@ class LedgerResetTest {
     }
 
     // spectra-scenario: legacy-store-import / The move is interrupted between any two steps
+    /** 驗證在改名、建立新的資料庫或整個移開完成之後中斷，再以同一個名稱呼叫一次，都得到移開完成且內容符合預期 */
     @Test
     fun moveAside_每一步之後中斷_再呼叫一次得到相同的結果() = runTest {
         val content = TestImport()
@@ -80,6 +83,7 @@ class LedgerResetTest {
     }
 
     // spectra-scenario: legacy-store-import / The shared database cannot be opened
+    /** 驗證資料庫打不開時照樣移開，新的資料庫記下遺失狀態的問題，再呼叫一次不重複記錄，被移開的檔案不變 */
     @Test
     fun moveAside_資料庫打不開_照樣移開並記下遺失的狀態() = runTest {
         withTestLedger {
@@ -99,6 +103,7 @@ class LedgerResetTest {
         }
     }
 
+    /** 驗證還沒有資料庫時移開回傳 `MOVED`，只建立空的資料庫，而且不產生改名後的目錄 */
     @Test
     fun moveAside_還沒有資料庫_建立空的資料庫() = runTest {
         withTestLedger {
@@ -113,6 +118,7 @@ class LedgerResetTest {
         }
     }
 
+    /** 驗證目錄名稱是空字串、`.`、`..`、含 `/` 或與資料庫目錄同名時，回傳 `DIRECTORY_NOT_MOVED` 且資料庫不變 */
     @Test
     fun moveAside_目標名稱不能用_不更動資料庫() = runTest {
         val content = TestImport()
@@ -132,6 +138,7 @@ class LedgerResetTest {
         }
     }
 
+    /** 驗證照片目錄不在資料庫目錄裡時回傳 `DIRECTORY_NOT_MOVED`，資料庫仍在原來的位置 */
     @Test
     fun moveAside_照片不在資料庫目錄_不移開() = runTest {
         withTestLedger {
@@ -149,6 +156,7 @@ class LedgerResetTest {
         }
     }
 
+    /** 驗證無法建立新的資料庫時回傳 `DATABASE_NOT_CREATED`，排除原因後以同一個名稱再呼叫就移開完成 */
     @Test
     fun moveAside_無法建立新的資料庫_排除原因後可以接著做() = runTest {
         val content = TestImport()
@@ -172,7 +180,12 @@ class LedgerResetTest {
         }
     }
 
-    /** 匯入 [content]，並讓每一個鍵都有值、另有兩個問題 */
+    /**
+     * 在這個測試帳本裡匯入 [content]，並讓每一個鍵都有值、另有兩個問題
+     *
+     * @param content 要匯入的內容
+     * @param source 平台對實際交付的內容計算的 checksum，和寫入之後的內容比對
+     */
     private suspend fun MigrationTestLedger.fill(content: TestImport, source: ImportSource) {
         assertEquals(ImportOutcome.COMPLETED, import(content, source))
         state.update(MigrationMetaKey.entries.associateWith { "1" }).valueOrFail()
@@ -183,7 +196,11 @@ class LedgerResetTest {
         )
     }
 
-    /** 新的資料庫是空的，只有規定的鍵與全部的問題 */
+    /**
+     * 確認這個測試帳本的新資料庫沒有任何紀錄與完成時間，只有規定要沿用的鍵與移開之前的全部問題
+     *
+     * @param issues 移開之前記下的全部問題
+     */
     private suspend fun MigrationTestLedger.assertMoved(issues: List<RecordedIssue>) {
         val values = state.values().valueOrFail()
         assertEquals(
@@ -211,7 +228,11 @@ class LedgerResetTest {
         assertEquals(issues, status().issues)
     }
 
-    /** 開啟被移開的資料庫 */
+    /**
+     * 以另一個連線開啟這個測試帳本移開後的資料庫，執行 [block] 後關閉
+     *
+     * @param block 以被移開的資料庫執行的區塊
+     */
     private suspend fun MigrationTestLedger.withRetired(block: suspend (RetiredLedger) -> Unit) {
         val retired = RetiredLedger(this, "$root/$targetName")
         assertEquals(OpenDatabaseResult.Opened, retired.handle.openExisting(retired.location))
@@ -219,11 +240,36 @@ class LedgerResetTest {
         retired.handle.close()
     }
 
+    /**
+     * 被移開的資料庫，用另一個連線讀取
+     *
+     * @param ledger 提供建立連線的方式與時鐘的測試帳本
+     * @param directory 被移開後的資料庫目錄，照片在它底下的 `OrderPhotos`
+     */
     private class RetiredLedger(ledger: MigrationTestLedger, directory: String) {
+
+        /** 被移開的資料庫與照片的位置 */
         val location = LedgerStorageLocation(directory, "$directory/OrderPhotos")
+
+        /** 讀取被移開的資料庫用的另一個連線 */
         val handle = ledger.makeHandle()
+
+        /** 讀取被移開的資料庫遷移狀態的 [MigrationLedger] */
         private val ledger = makeMigrationLedger(handle, location, ledger.clock)
+
+        /**
+         * 被移開的資料庫目前的遷移狀態
+         *
+         * @return 目前的遷移狀態
+         * @throws IllegalStateException 讀不出遷移狀態時
+         */
         suspend fun status() = checkNotNull(ledger.status())
+
+        /**
+         * 列出被移開的資料庫的照片檔
+         *
+         * @return 照片目錄裡的檔名，不含暫存目錄
+         */
         fun storedPhotoNames() = storedPhotoNames(location)
     }
 }

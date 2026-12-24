@@ -11,7 +11,10 @@ import kotlin.time.Instant
 /** 匯率換算的單元測試；報價使用的案例由 `quote-pricing` 對照檔驗證 */
 class ExchangeConversionTest {
 
+    /** 日圓的幣別代碼 */
     private val jpy = CurrencyCode("JPY")
+
+    /** 美元的幣別代碼 */
     private val usd = CurrencyCode("USD")
 
     /** 驗證 475 日圓以 4.75 換算剛好是 100 元；乘上倒數會得到 99.99… */
@@ -53,6 +56,13 @@ class ExchangeConversionTest {
         assertNull(usdBased.twdAmount(decimal("475"), jpy))
     }
 
+    /**
+     * 測試用的匯率快照
+     *
+     * @param base 基準幣別
+     * @param rates 1 單位基準幣別可換的各幣別數值
+     * @return 日期是紀元零點的 [FxRateSnapshot]
+     */
     private fun makeSnapshot(base: CurrencyCode, rates: Map<CurrencyCode, BigDecimal>) =
         FxRateSnapshot(date = Instant.fromEpochMilliseconds(0), base = base, rates = rates)
 }

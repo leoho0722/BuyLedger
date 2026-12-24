@@ -7,16 +7,19 @@ package com.leoho.buyledger.buildlogic
  */
 internal object LifecycleApiUsers {
 
+    /** 受限制的標註名稱，不含 `@` */
     private const val ANNOTATION = "LedgerLifecycleApi"
 
     /** 宣告這個標註的模組；可以標示自己的函式，但不可以在內部使用而不標示出來 */
     private const val OWNER = ":data"
 
+    /** 可以任意使用這個標註的模組路徑 */
     private val allowedModules = setOf(":migration")
 
     /** 不標示出來的使用：直接 opt in，或改名匯入後再 opt in */
     private val hiddenUse = Regex("""OptIn\([^)]*\b$ANNOTATION\b|\b$ANNOTATION\s+as\s""")
 
+    /** 測試原始碼的路徑：模組的 `src/` 底下，名稱以 `Test` 結尾的來源集 */
     private val testSource = Regex("""[^/]+/src/[^/]*Test/.*""")
 
     /**

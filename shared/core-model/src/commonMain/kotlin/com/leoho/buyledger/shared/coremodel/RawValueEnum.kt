@@ -23,7 +23,11 @@ public class UnknownRawValueException(
 /**
  * 依保存值找出列舉
  *
- * 找不到時回傳帶有 [UnknownRawValueException] 的失敗，由呼叫端決定怎麼處理，不改用預設的列舉
+ * 找不到時由呼叫端決定怎麼處理，不改用預設的列舉
+ *
+ * @param T 要找的列舉型別
+ * @param rawValue 保存值
+ * @return 對應的列舉項目；沒有這個保存值時是帶有 [UnknownRawValueException] 的失敗
  */
 public inline fun <reified T> enumFromRawValue(rawValue: String): Result<T> where T : Enum<T>, T : RawValueEnum {
     val entry = enumEntries<T>().firstOrNull { it.rawValue == rawValue }

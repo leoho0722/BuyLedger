@@ -35,13 +35,18 @@ public data class InsightsStats(
     /** 期間內的淨獲利 */
     val totalProfit: BigDecimal = trendBuckets.total(InsightsTrendBucket::profit)
 
+    /** 分析頁統計的計算 */
     public companion object {
 
         /**
-         * 計算截至 [now] 的統計
+         * 計算分析頁的統計
          *
+         * @param orders 全部訂單；走勢、成長率與成本只計 [revenueAttributionOrders]，類別只計 [isCountedInCategoryBreakdown]
+         * @param range 走勢圖與成長率的期間，不影響類別排行與成本結構
+         * @param now 目前時間，決定期間的終點
          * @param calendar 劃分日期與月份的時區
          * @param collator 類別與費用的名稱排序
+         * @return 走勢、成長率、類別排行與成本結構
          */
         public fun calculate(
             orders: List<LedgerOrder>,
@@ -66,6 +71,15 @@ public data class InsightsStats(
             )
         }
 
+        /**
+         * 把趨勢期間切成走勢圖的各段並加總獲利，30 天逐日、其他逐月
+         *
+         * @param orders 計入營收的訂單
+         * @param range 趨勢期間
+         * @param now 目前時間，所在的日或月是最後一段
+         * @param calendar 劃分日期與月份的時區
+         * @return 由舊到新的各段，沒有訂單的段獲利為 0
+         */
         private fun trendBuckets(
             orders: List<DatedSummary>,
             range: InsightsDateRange,
@@ -94,14 +108,37 @@ public data class InsightsStats(
             }
         }
 
+        /**
+         * 逐月走勢圖的標籤
+         *
+         * @param month 這一段的月份
+         * @param range 趨勢期間；6 個月用完整年份，12 個月只取後兩位
+         * @return `yyyy/MM` 或 `yy/MM`
+         */
         private fun label(month: YearMonth, range: InsightsDateRange): String {
             val year = if (range == InsightsDateRange.SIX_MONTHS) "${month.year}" else twoDigits(month.year % 100)
             return "$year/${twoDigits(month.month.number)}"
         }
 
+        /**
+         * 不足兩位的數字前面補 0
+         *
+         * @param number 日、月份或年份的後兩位
+         * @return 至少兩個字元的字串
+         */
         private fun twoDigits(number: Int): String = number.toString().padStart(2, '0')
 
-        /** 上一個等長期間的淨獲利；期間以當地的同一時刻為界，不是整天 */
+        /**
+         * 上一個等長期間的淨獲利
+         *
+         * 期間以當地的同一時刻為界，不是整天；含起點、不含終點
+         *
+         * @param orders 計入營收的訂單
+         * @param range 趨勢期間
+         * @param now 目前時間，往前一個期間長度是上一期的終點
+         * @param calendar 劃分期間的時區
+         * @return 淨獲利合計；期間內沒有訂單時為 0
+         */
         private fun previousPeriodProfit(
             orders: List<DatedSummary>,
             range: InsightsDateRange,
@@ -113,7 +150,15 @@ public data class InsightsStats(
             return orders.filter { it.date in start..<end }.total { it.summary.profit }
         }
 
-        /** 一張訂單有多個類別時，每個類別都計入整張訂單的獲利 */
+        /**
+         * 依類別加總獲利並排行
+         *
+         * 只計 [isCountedInCategoryBreakdown] 的訂單。一張訂單有多個類別時，每個類別都計入整張訂單的獲利
+         *
+         * @param orders 全部訂單
+         * @param nameOrdering 獲利相同時的類別名稱排序
+         * @return 獲利由高到低的類別，不含空白名稱
+         */
         private fun categories(orders: List<LedgerOrder>, nameOrdering: LookupNameOrdering): List<InsightsCategory> {
             val totals = orders
                 .filter { it.isCountedInCategoryBreakdown }
@@ -128,6 +173,13 @@ public data class InsightsStats(
             return totals.map { InsightsCategory(it.name, it.amount, displayRatioToTop(it.amount, topProfit)) }
         }
 
+        /**
+         * 加總成本結構，固定的四項在前，費用依名稱加總並排序
+         *
+         * @param summaries 計入營收的各訂單收款、成本與獲利
+         * @param nameOrdering 費用名稱的排序
+         * @return 金額大於 0 的項目
+         */
         private fun costSegments(summaries: List<OrderSummary>, nameOrdering: LookupNameOrdering): List<CostLine> {
             val fixedLines = listOf(
                 CostLine(CostKind.ItemCost, summaries.total(OrderSummary::itemCost)),
@@ -143,11 +195,23 @@ public data class InsightsStats(
             return (fixedLines + feeLines).filter { it.amount > BigDecimal.ZERO }
         }
 
+        /**
+         * 依訂單日期所屬的期間加總獲利
+         *
+         * @param K 期間的型別
+         * @param period 由訂單日期得出所屬的期間
+         * @return 各期間的獲利合計，沒有訂單的期間不在裡面
+         */
         private fun <K> List<DatedSummary>.profitBy(period: (Instant) -> K): Map<K, BigDecimal> =
             groupBy { period(it.date) }.mapValues { (_, orders) -> orders.total { it.summary.profit } }
     }
 
-    /** 訂單日期與它的收款、成本與獲利 */
+    /**
+     * 訂單日期與它的收款、成本與獲利
+     *
+     * @property date 訂單日期
+     * @property summary 收款、成本與獲利
+     */
     private class DatedSummary(val date: Instant, val summary: OrderSummary)
 }
 
