@@ -51,6 +51,7 @@ shared/
 ├── interop-probe/                  # 驗證 Swift Export 行為的型別，只在 Debug 建置使用
 ├── bridge/                         # 依賴組裝與 Swift 入口；api/ 是 Swift 介面摘要，src/iosDebugMain/ 只給 Debug 使用
 ├── parity-support/                 # 讀取與比對對照資料的測試程式，直接編進各模組的測試
+├── backend-contract/               # App 與後端的契約與 JSON 樣本，不屬於 Gradle build，見該目錄的 README.md
 └── fixtures/                       # 兩個平台的對照資料：parity/ 是公式與寫入結果，dataset/ 是帳本 checksum
 ```
 
