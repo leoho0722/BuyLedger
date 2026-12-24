@@ -8518,6 +8518,38 @@
         }
       }
     },
+    "settings.migration.button.checkFormulas" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Check Now"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "立即對照"
+          }
+        }
+      }
+    },
+    "settings.migration.button.compareNow" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Compare Now"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "立即比對"
+          }
+        }
+      }
+    },
     "settings.migration.button.recheck" : {
       "localizations" : {
         "en" : {
@@ -8530,6 +8562,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "重新檢查"
+          }
+        }
+      }
+    },
+    "settings.migration.label.alignmentBackup" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Backup Before the Update"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "更新前的備份"
           }
         }
       }
@@ -8614,6 +8662,102 @@
         }
       }
     },
+    "settings.migration.label.comparisonCount" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Comparisons"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "比對次數"
+          }
+        }
+      }
+    },
+    "settings.migration.label.comparisonLegacyStoreEmpty" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No orders in your current data"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "現有資料沒有訂單"
+          }
+        }
+      }
+    },
+    "settings.migration.label.comparisonMatched" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Same"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "兩邊相同"
+          }
+        }
+      }
+    },
+    "settings.migration.label.comparisonMismatched" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Different data"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "資料不同"
+          }
+        }
+      }
+    },
+    "settings.migration.label.comparisonQueueLost" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Different data with missed saves"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "資料不同，有遺漏的寫入"
+          }
+        }
+      }
+    },
+    "settings.migration.label.comparisonResultMismatched" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Same data, but different read or save results"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "資料相同，但讀寫的結果不同"
+          }
+        }
+      }
+    },
     "settings.migration.label.completed" : {
       "localizations" : {
         "en" : {
@@ -8674,6 +8818,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "資料遷移"
+          }
+        }
+      }
+    },
+    "settings.migration.label.dayCount" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Days Elapsed"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已進行天數"
+          }
+        }
+      }
+    },
+    "settings.migration.label.dualSaving" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dual Saving"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "雙重儲存"
           }
         }
       }
@@ -8742,6 +8918,38 @@
         }
       }
     },
+    "settings.migration.label.formulaCheck" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Formula Check"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "公式對照"
+          }
+        }
+      }
+    },
+    "settings.migration.label.formulaCheckCount" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Checks"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "對照次數"
+          }
+        }
+      }
+    },
     "settings.migration.label.formulaMismatch" : {
       "localizations" : {
         "en" : {
@@ -8770,6 +8978,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "進行中"
+          }
+        }
+      }
+    },
+    "settings.migration.label.insertedCount" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Added"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "新增筆數"
           }
         }
       }
@@ -8822,6 +9046,70 @@
         }
       }
     },
+    "settings.migration.label.lastAlignment" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Last Update of Your Current Data"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最近一次更新現有資料"
+          }
+        }
+      }
+    },
+    "settings.migration.label.lastComparisonResult" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Last Result"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最近比對結果"
+          }
+        }
+      }
+    },
+    "settings.migration.label.lastComparisonTime" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Last Comparison"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最近比對時間"
+          }
+        }
+      }
+    },
+    "settings.migration.label.lastFormulaCheckTime" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Last Check"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最近對照時間"
+          }
+        }
+      }
+    },
     "settings.migration.label.legacyCount" : {
       "localizations" : {
         "en" : {
@@ -8854,6 +9142,22 @@
         }
       }
     },
+    "settings.migration.label.lostWriteCount" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Missed Saves"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "遺漏寫入次數"
+          }
+        }
+      }
+    },
     "settings.migration.label.migrationMetaLost" : {
       "localizations" : {
         "en" : {
@@ -8882,6 +9186,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "遷移紀錄檔遺失，已重新建立"
+          }
+        }
+      }
+    },
+    "settings.migration.label.mismatchCount" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mismatches"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "不符次數"
           }
         }
       }
@@ -9046,6 +9366,22 @@
         }
       }
     },
+    "settings.migration.label.removedCount" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Removed"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "刪除筆數"
+          }
+        }
+      }
+    },
     "settings.migration.label.shadowReadMismatch" : {
       "localizations" : {
         "en" : {
@@ -9142,6 +9478,22 @@
         }
       }
     },
+    "settings.migration.label.startTime" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Start Time"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "開始時間"
+          }
+        }
+      }
+    },
     "settings.migration.label.unknownEnumValue" : {
       "localizations" : {
         "en" : {
@@ -9170,6 +9522,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "其他問題"
+          }
+        }
+      }
+    },
+    "settings.migration.label.updatedCount" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Updated"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "更新筆數"
+          }
+        }
+      }
+    },
+    "settings.migration.label.writeCount" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Saves"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "寫入次數"
           }
         }
       }
@@ -9206,6 +9590,22 @@
         }
       }
     },
+    "settings.migration.message.dualSaving" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Each save is also written to the shared database, and the two are compared every day. If they differ, the shared database is rebuilt from your current data."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "每次儲存也會寫入共用資料庫，並且每天比對一次。資料不同時，會以現有資料重新建立共用資料庫。"
+          }
+        }
+      }
+    },
     "settings.migration.message.failureCount" : {
       "localizations" : {
         "en" : {
@@ -9230,6 +9630,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "匯入失敗 %lld 次。完全關閉 App 再重新開啟時會再試。"
+          }
+        }
+      }
+    },
+    "settings.migration.message.formulaCheck" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Calculates each order and each monthly total with the current and new formulas to make sure the results match."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "以新舊兩個版本的公式計算每筆訂單與每個月的合計，確認結果相同。"
           }
         }
       }
@@ -9358,6 +9774,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "資料遷移會把現有資料複製到新的共用資料庫，不會更改現有資料。"
+          }
+        }
+      }
+    },
+    "settings.migration.message.removedRecords" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The removed records weren't in the shared database. Their identifiers are listed under Issues. Your data from before the update is kept in the backup."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "刪除的紀錄不在共用資料庫，編號列在「問題」。更新前的資料保留在備份中。"
           }
         }
       }

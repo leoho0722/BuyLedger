@@ -52,7 +52,7 @@ KMP 遷移第 7 個 change (Phase 2 最後一段)，在 `kmp/phase-2-shadow` 接
 
 ## 5. 狀態頁
 
-- [ ] 5.1 [after: 4.5, 4.6] (狀態頁顯示 4.x 產生的所有統計) 依 design「影子期統計與狀態頁」與「公式對照」在狀態頁加入影子期與公式對照區段、「立即比對」與「立即對照」(只送請求)，字串加入 `zh-Hant` 與 `en`。讓 spec「The status screen shows the shadow period」，以及修改後的「The settings screen offers a migration status screen」與「Migration issues are shown without personal content」成立。驗證：`MigrationStatusFeatureTests` 涵蓋顯示、立即比對、連按兩次只多排一次、最近一次落地有刪除時顯示筆數與冷備份目錄；snapshot (淺色與深色)；以 mobilebuildmcp UI automation 在 iPhone 17 模擬器新增一筆訂單後回到狀態頁，寫入次數加 1 (截圖紀錄)。
+- [x] 5.1 [after: 4.5, 4.6] (狀態頁顯示 4.x 產生的所有統計) 依 design「影子期統計與狀態頁」與「公式對照」在狀態頁加入影子期與公式對照區段、「立即比對」與「立即對照」(只送請求)，字串加入 `zh-Hant` 與 `en`。讓 spec「The status screen shows the shadow period」，以及修改後的「The settings screen offers a migration status screen」與「Migration issues are shown without personal content」成立。驗證：`MigrationStatusFeatureTests` 涵蓋顯示、立即比對、連按兩次只多排一次、最近一次落地有刪除時顯示筆數與冷備份目錄；snapshot (淺色與深色)；以 mobilebuildmcp UI automation 在 iPhone 17 模擬器新增一筆訂單後回到狀態頁，寫入次數加 1 (截圖紀錄)。
 
 ## 6. 文件、驗收、合併與 2.7.0
 

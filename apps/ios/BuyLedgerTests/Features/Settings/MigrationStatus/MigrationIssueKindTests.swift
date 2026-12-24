@@ -60,6 +60,37 @@ struct MigrationIssueKindTests {
         #expect(kind != nil)
     }
 
+    /// 驗證補充說明是欄位或操作名稱的問題才顯示它，checksum 與錯誤代碼不顯示
+    ///
+    /// - Parameters:
+    ///   - kind: 問題的種類
+    ///   - isShown: 預期是否顯示補充說明
+    @Test(
+        arguments: [
+            (.unknownEnumValue, true),
+            (.shadowResultMismatch, true),
+            (.shadowResultUnknown, true),
+            (.shadowRecordMismatch, true),
+            (.shadowTotalMismatch, true),
+            (.shadowReadMismatch, true),
+            (.formulaMismatch, true),
+            (.checksumMismatch, false),
+            (.writeFailed, false),
+            (.photoFileRestored, false),
+            (.photoFileMissing, false),
+        ] as [(MigrationIssueKind, Bool)]
+    )
+    func isDetailShown_各種問題_只顯示欄位與操作名稱(kind: MigrationIssueKind, isShown: Bool) {
+        // Given
+        let expected = isShown
+
+        // When
+        let isDetailShown = kind.isDetailShown
+
+        // Then
+        #expect(isDetailShown == expected)
+    }
+
     /// 驗證每一種問題的說明都不相同
     @Test
     func title_全部的種類_說明各自不同() {

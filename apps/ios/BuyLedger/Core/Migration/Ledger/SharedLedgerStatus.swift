@@ -45,6 +45,9 @@ struct SharedLedgerStatus: Equatable, Sendable {
 
     /// 還沒完成的落地
     var landing = Landing()
+
+    /// 最近一次寫回 SwiftData 的結果，沒有寫回過或讀不懂時為 `nil`
+    var lastAlignment: Alignment?
 }
 
 // MARK: - Nested Types
@@ -59,6 +62,19 @@ extension SharedLedgerStatus {
 
         /// 冷備份的目錄名，還沒開始時為 `nil`
         var backupName: String?
+    }
+
+    /// 一次把共用資料庫的資料寫回 SwiftData 的結果
+    struct Alignment: Equatable, Sendable {
+
+        /// 寫回並確認兩邊相同的時間
+        let completedAt: EpochMilliseconds
+
+        /// 改動 SwiftData 的筆數
+        let counts: ReverseAlignment.Counts
+
+        /// 寫回之前的冷備份目錄名
+        let backupName: String
     }
 }
 
@@ -101,7 +117,18 @@ extension SharedLedgerStatus {
             landing: Landing(
                 attemptCount: Int(status.landing.attemptCount),
                 backupName: status.landing.backupName
-            )
+            ),
+            lastAlignment: status.lastAlignment.map { alignment in
+                Alignment(
+                    completedAt: EpochMilliseconds(alignment.completedAtEpochMillis),
+                    counts: ReverseAlignment.Counts(
+                        insertedCount: Int(alignment.insertedCount),
+                        updatedCount: Int(alignment.updatedCount),
+                        removedCount: Int(alignment.removedCount)
+                    ),
+                    backupName: alignment.backupName
+                )
+            }
         )
     }
 }

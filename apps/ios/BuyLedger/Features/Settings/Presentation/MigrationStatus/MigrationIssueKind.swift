@@ -102,6 +102,23 @@ enum MigrationIssueKind: String, CaseIterable, Sendable {
 
 extension MigrationIssueKind {
 
+    /// 紀錄的補充說明是不是欄位或操作的名稱；其他種類記的是 checksum 或錯誤代碼，不顯示
+    var isDetailShown: Bool {
+        switch self {
+        case .unknownEnumValue, .invalidAmount, .quantityOutOfRange, .missingReference,
+             .mixedUnicodeForm, .invalidValue, .shadowResultMismatch, .shadowResultUnknown,
+             .shadowRecordMismatch, .shadowTotalMismatch, .shadowReadMismatch, .formulaMismatch:
+            true
+
+        case .duplicateOrderID, .duplicateCampaignID, .duplicateCampaignName,
+             .duplicateReferenceName, .caseOnlyNameDifference, .multipleReminderLinks,
+             .checksumMismatch, .checksumUnavailable, .constraintViolation, .writeFailed,
+             .photoFailed, .migrationMetaLost, .migrationStateMissing, .legacyStoreEmpty,
+             .alignmentRemoved, .photoFileRestored, .photoFileMissing:
+            false
+        }
+    }
+
     /// 狀態頁顯示的問題說明
     var title: LocalizedStringResource {
         switch self {

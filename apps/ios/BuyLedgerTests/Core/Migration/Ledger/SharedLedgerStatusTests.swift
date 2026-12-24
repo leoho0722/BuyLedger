@@ -42,4 +42,34 @@ struct SharedLedgerStatusTests {
         try await launch.terminate()
         try device.remove()
     }
+
+    /// 驗證最近一次寫回的時間、三種筆數與備份各自對應到自己的欄位
+    ///
+    /// - Throws: 建立裝置、寫入共用資料庫或刪除目錄失敗時丟出錯誤
+    @Test
+    func init_記錄過寫回的結果_內容對應到各自的欄位() async throws {
+        // Given
+        let device = try MigrationTestDevice(inserting: [MigrationTestDevice.makeOrderRecord()])
+        try await device.launchAfterImport().terminate()
+        try device.setSharedMeta("alignmentCount", to: "4")
+        try device.setSharedMeta("alignmentLastAt", to: "5000")
+        try device.setSharedMeta(
+            "alignmentLastResult",
+            to: #"{"inserted":1,"updated":2,"removed":3,"backupName":"landing-1"}"#
+        )
+
+        // When
+        let launch = await device.launch(device.makeAssembly())
+
+        // Then
+        #expect(
+            try await launch.sharedStatus().lastAlignment == SharedLedgerStatus.Alignment(
+                completedAt: EpochMilliseconds(5_000),
+                counts: ReverseAlignment.Counts(insertedCount: 1, updatedCount: 2, removedCount: 3),
+                backupName: "landing-1"
+            )
+        )
+        try await launch.terminate()
+        try device.remove()
+    }
 }

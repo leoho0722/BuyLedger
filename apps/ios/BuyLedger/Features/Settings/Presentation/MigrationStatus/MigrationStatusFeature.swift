@@ -6,8 +6,9 @@
 //
 
 import ComposableArchitecture
+import Foundation
 
-/// 資料遷移狀態頁：顯示引擎目前的狀態，重新檢查只送出請求
+/// 資料遷移狀態頁：顯示引擎目前的狀態，每個按鈕都只送出請求
 @Reducer
 struct MigrationStatusFeature {
 
@@ -22,6 +23,9 @@ struct MigrationStatusFeature {
 
         /// 兩個資料庫的筆數與遷移紀錄，還沒讀出時為 `nil`
         var report: MigrationReport?
+
+        /// 收到目前狀態的時間，用來計算雙重儲存進行的天數
+        var receivedAt: Date?
 
         /// 筆數區段的內容；匯入沒有完成時共用資料庫的筆數不是結果，不列出來
         var countsContent: SectionContent<RecordCount> {
@@ -71,6 +75,34 @@ struct MigrationStatusFeature {
             }
         }
 
+        /// 雙重儲存與比對的統計，還沒開始或讀不到時為 `nil`
+        var shadow: ShadowStatistics? {
+            guard let shadow = report?.ledger.status?.shadow, shadow.startedAt != nil else {
+                return nil
+            }
+            return shadow
+        }
+
+        /// 雙重儲存進行的整天數，還沒開始時為 `nil`
+        var shadowDayCount: Int? {
+            receivedAt.flatMap { shadow?.elapsedDays(at: $0) }
+        }
+
+        /// 最近一次寫回現有資料的結果，沒有寫回過時為 `nil`
+        var lastAlignment: SharedLedgerStatus.Alignment? {
+            report?.ledger.status?.lastAlignment
+        }
+
+        /// 公式對照的統計，雙重儲存開始之後才有
+        var formula: FormulaCheckStatistics? {
+            shadow == nil ? nil : report?.ledger.status?.formula
+        }
+
+        /// 能不能要求比對或對照；其他模式下引擎不會執行
+        var isCheckAvailable: Bool {
+            mode == .imported || mode == .comparing
+        }
+
         /// 狀態頁一個區段的內容
         enum SectionContent<Item: Equatable & Sendable>: Equatable, Sendable {
 
@@ -107,7 +139,7 @@ struct MigrationStatusFeature {
 
         /// 使用者可直接操作的狀態頁事件
         ///
-        /// - Parameter action: 畫面出現或要求重新檢查
+        /// - Parameter action: 畫面出現，或要求檢查、比對與對照
         case view(View)
 
         /// 引擎回報的狀態
@@ -124,6 +156,12 @@ struct MigrationStatusFeature {
 
             /// 使用者要求重新檢查
             case recheckButtonTapped
+
+            /// 使用者要求立刻比對兩個資料庫
+            case compareButtonTapped
+
+            /// 使用者要求立刻對照公式
+            case checkFormulasButtonTapped
         }
     }
 
@@ -131,6 +169,9 @@ struct MigrationStatusFeature {
 
     /// 資料遷移的操作
     @Dependency(\.migrationService) private var migrationService
+
+    /// 目前時間
+    @Dependency(\.date) private var date
 
     // MARK: - Body
 
@@ -162,14 +203,29 @@ private extension MigrationStatusFeature {
             }
 
         case .view(.recheckButtonTapped):
-            return .run { [migrationService] _ in
-                migrationService.send(.recheck)
-            }
+            return sendRequest(.recheck)
+
+        case .view(.compareButtonTapped):
+            return sendRequest(.compareStores)
+
+        case .view(.checkFormulasButtonTapped):
+            return sendRequest(.checkFormulas)
 
         case .statusReceived(let status):
             state.mode = status.mode
             state.report = status.report
+            state.receivedAt = date.now
             return .none
+        }
+    }
+
+    /// 把一件工作交給引擎，不等它做完
+    ///
+    /// - Parameter request: 要執行的工作
+    /// - Returns: 送出請求的 Effect
+    func sendRequest(_ request: MigrationRequest) -> Effect<Action> {
+        .run { [migrationService] _ in
+            migrationService.send(request)
         }
     }
 }
