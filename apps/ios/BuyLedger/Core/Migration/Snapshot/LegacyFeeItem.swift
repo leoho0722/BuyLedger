@@ -46,4 +46,16 @@ extension LegacyFeeItem {
         defaultValue = record.defaultValue
         appliesToNewOrders = record.appliesToNewOrders
     }
+
+    /// 由 App 使用的費用項目轉換，內容和存成紀錄後再讀出相同
+    ///
+    /// - Parameter item: 費用項目
+    init(_ item: FeeItemInfo) {
+        name = item.name
+        calculation = item.calculation.rawValue
+        rateBase = item.rateBase.rawValue
+        rounding = item.rounding.rawValue
+        defaultValue = item.defaultValue
+        appliesToNewOrders = item.appliesToNewOrders
+    }
 }

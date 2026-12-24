@@ -20,16 +20,12 @@ enum LookupServiceTestSupport {
 
 extension LookupServiceTestSupport {
 
-    /// 以注入的資料庫建立正式主檔 Service
+    /// 以指定的資料庫建立正式主檔 Service，不在共用資料庫重做寫入
     ///
     /// - Parameter database: 要提供給 Service 的資料庫
-    /// - Returns: 已擷取資料庫依賴的主檔 Service
+    /// - Returns: 只讀寫 SwiftData 的主檔 Service
     static func makeService(database: any BuyLedgerDatabaseProtocol) -> LookupService {
-        withDependencies {
-            $0.buyLedgerDatabase = database
-        } operation: {
-            LookupService.liveValue
-        }
+        .swiftData(database: database)
     }
 
     /// 建立訂單來源設定上的費用數值

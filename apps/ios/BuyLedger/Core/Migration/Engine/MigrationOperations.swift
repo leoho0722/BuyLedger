@@ -22,14 +22,35 @@ struct MigrationOperations: Sendable {
     /// 共用資料庫
     let ledger: SharedLedger
 
+    /// 開啟與移開共用資料庫的方式
+    let preparer: LedgerPreparer
+
+    /// 主內容出現之前的準備
+    let launch: LaunchPreparation
+
+    /// 決定之後的寫入要不要在共用資料庫重做
+    let coordinator: LedgerWriteCoordinator
+
     /// 把 SwiftData 匯入共用資料庫的方式
     let importer: LegacyStoreImporter
 
-    /// 遷移檔案的位置
-    let locations: MigrationFileLocations
+    /// 比對兩個資料庫的方式
+    let comparison: LedgerComparison
 
-    /// 取得目前時間，用在移開後的目錄名
+    /// 對照兩邊公式的方式
+    let formulaCheck: FormulaCheck
+
+    /// 讀出狀態頁顯示的內容
+    let reporter: MigrationReporter
+
+    /// 判斷今天是否比對過的曆法與時區
+    let calendar: Calendar
+
+    /// 取得目前時間，用來判斷今天是否比對過
     let now: @Sendable () -> Date
+
+    /// 記錄一件工作的摘要
+    let recordSummary: @Sendable (MigrationSummary) -> Void
 }
 
 // MARK: - Internal Method
@@ -40,52 +61,32 @@ extension MigrationOperations {
     ///
     /// - Parameters:
     ///   - request: 要執行的工作
-    ///   - updateMode: 執行中更新模式
-    /// - Returns: 結束後的模式
-    func perform(
-        _ request: MigrationRequest,
-        updateMode: @Sendable (MigrationMode) -> Void
-    ) async -> MigrationMode {
-        guard isLegacyStoreAvailable else {
-            return .needsAttention(.legacyStoreUnavailable)
-        }
-
+    ///   - update: 更新目前的狀態
+    func perform(_ request: MigrationRequest, update: MigrationEngine.Update) async {
         switch request {
         case .prepareLedger:
-            return await prepareLedger(isLaunching: true)
+            await prepareForLaunch(update)
+
+        case .resolveBlock(let resolution, let reason):
+            await resolveBlock(resolution, from: reason, update)
 
         case .importLegacyStore:
-            importer.removeUnfinishedBackups()
-            let mode = makeMode(from: await ledger.open())
-            if mode == .imported {
-                await ledger.cleanUpPhotos()
-            }
-            return await importLegacyStore(when: mode, updateMode: updateMode)
+            await importAtLaunch(update)
+
+        case .compareStoresDaily:
+            await compareIfImported(onlyWhenDue: true, update)
+
+        case .compareStores:
+            await compareIfImported(onlyWhenDue: false, update)
+
+        case .checkFormulas:
+            await checkFormulas(update)
 
         case .recheck:
-            updateMode(.importing)
-            let mode = await prepareLedger(isLaunching: false)
-            let retryableModes: [MigrationMode] = [
-                .notImported,
-                .needsAttention(.repeatedFailures),
-                .needsAttention(.repeatedInterruptions),
-            ]
-            guard retryableModes.contains(mode) else {
-                return mode
-            }
+            await recheck(update)
 
-            await ledger.resetImportFailures()
-            let isCleared = updateStateFile { store throws(MigrationStateError) in
-                try store.clearUnfinishedImports()
-            }
-            guard isCleared else {
-                return .needsAttention(.stateFileUnavailable)
-            }
-
-            return await importLegacyStore(
-                when: makeMode(from: await ledger.open()),
-                updateMode: updateMode
-            )
+        case .refreshReport:
+            await publish(update)
         }
     }
 }
@@ -94,99 +95,278 @@ extension MigrationOperations {
 
 private extension MigrationOperations {
 
-    /// 確認狀態檔可以使用，並把需要移開的共用資料庫移開
+    /// 主內容出現之前的準備
     ///
-    /// - Parameter isLaunching: 是否在根畫面出現之前，這時還沒有畫面使用共用資料庫
-    /// - Returns: 結束後的模式
-    func prepareLedger(isLaunching: Bool) async -> MigrationMode {
-        var access = await ledger.open()
-        do throws(MigrationStateError) {
-            try stateStore.reloadIfUnreadable()
-            if stateStore.access == .notEstablished, case .readable = access {
-                // 先記錄再寫出狀態檔，兩者之間中斷時下次還會再記；相同的問題只留一筆
-                await ledger.recordMissingStateFile()
+    /// - Parameter update: 更新目前的狀態
+    func prepareForLaunch(_ update: MigrationEngine.Update) async {
+        guard isLegacyStoreAvailable else {
+            update { status in
+                status.mode = .needsAttention(.legacyStoreUnavailable)
+                status.gate = .ready
             }
-            try stateStore.establish(from: access.markers)
-            try stateStore.recordLaunchOnSwiftData()
-            if let directoryName = try beginMoveAside(access, isLaunching: isLaunching) {
-                if await ledger.moveAside(to: directoryName) {
-                    try stateStore.finishMoveAside()
-                }
-                access = await ledger.open()
-            }
-        } catch {
-            AppLogger.persistence.error("遷移狀態沒有更新：\(String(describing: error))")
+            return
         }
-        return makeMode(from: access)
+
+        let outcome = await launch.run {
+            update { $0.gate = .preparing }
+        }
+        await finishLaunch(outcome, update)
     }
 
-    /// 需要移開共用資料庫時，先把目錄名記在狀態檔
-    ///
-    /// 啟動後資料庫已經開啟時只記下來，由下次啟動移開
+    /// 執行使用者在阻擋畫面選的動作，再判斷一次能不能顯示主內容
     ///
     /// - Parameters:
-    ///   - access: 共用資料庫的開啟與讀取結果
-    ///   - isLaunching: 是否在根畫面出現之前
-    /// - Returns: 移開後的目錄名，不需要移開或現在還不能移開時為 `nil`
-    /// - Throws: 狀態檔寫不進去時丟出 `MigrationStateError`
-    func beginMoveAside(
-        _ access: SharedLedgerAccess,
-        isLaunching: Bool
-    ) throws(MigrationStateError) -> String? {
-        guard case .established(let state) = stateStore.access,
-              state.primaryStore == .swiftData
-        else {
-            return nil
-        }
+    ///   - resolution: 選擇的動作
+    ///   - reason: 做選擇時畫面顯示的原因
+    ///   - update: 更新目前的狀態
+    func resolveBlock(
+        _ resolution: LaunchResolution,
+        from reason: LaunchBlockReason,
+        _ update: MigrationEngine.Update
+    ) async {
+        update { $0.gate = .preparing }
+        let outcome: LaunchPreparation.Outcome
+        switch resolution {
+        case .retry:
+            outcome = await launch.run(isRetrying: true) { }
 
-        let canMoveNow = isLaunching || !access.isOpen
-        if let directoryName = state.pendingMoveAsideDirectoryName {
-            return canMoveNow ? directoryName : nil
-        }
+        case .continueWithLegacyStore:
+            outcome = await launch.continueWithLegacyStore(from: reason)
 
-        // 份數的上限只限制自動移開，使用者要求重新檢查時不受限
-        let canMoveAside = !isLaunching
-            || movedAsideCopyCount() < MigrationMode.maximumMovedAsideCopies
-        guard access.isBroken, canMoveAside else {
-            return nil
-        }
+        case .restoreFromSharedStore:
+            outcome = await launch.restoreFromSharedStore(from: reason)
 
-        let directoryName = locations.movedAsideDirectoryPrefix
-            + now().formatted(.compactUTCTimestamp)
-        try stateStore.beginMoveAside(to: directoryName, landedAt: nil)
-        return canMoveNow ? directoryName : nil
+        case .continueEmpty:
+            outcome = await continueEmpty(from: reason, update)
+        }
+        await finishLaunch(outcome, update)
     }
 
-    /// 還沒匯入時匯入一次
+    /// 使用者同意維持沒有訂單：匯入空的 SwiftData，共用資料庫原本的訂單會清除
     ///
     /// - Parameters:
-    ///   - mode: 目前的模式，還沒匯入以外的模式都直接回傳
-    ///   - updateMode: 執行中更新模式
-    /// - Returns: 結束後的模式
-    func importLegacyStore(
-        when mode: MigrationMode,
-        updateMode: @Sendable (MigrationMode) -> Void
-    ) async -> MigrationMode {
-        guard mode == .notImported else {
-            return mode
+    ///   - reason: 做選擇時畫面顯示的原因
+    ///   - update: 更新目前的狀態
+    /// - Returns: 準備的結果；空間不夠時說明需要多少，其他原因沒有做成時維持同一個原因
+    func continueEmpty(
+        from reason: LaunchBlockReason,
+        _ update: MigrationEngine.Update
+    ) async -> LaunchPreparation.Outcome {
+        var importMode: MigrationMode?
+        await runCountedJob(startingAs: .importing, update) {
+            importMode = await runImport(allowsEmptyLegacyStore: true)
+            return importMode
+        }
+        if importMode?.attentionReason == .insufficientSpace, let storeFile = importer.storeFile {
+            return await launch.makeInsufficientSpaceOutcome(
+                requiredByteCount: storeFile.requiredByteCountForImport
+            )
+        }
+        return await launch.checkAgain(after: reason)
+    }
+
+    /// 顯示阻擋畫面或主內容；兩邊可能不同時接著比對，讀完 SwiftData 的快照就讓主內容出現
+    ///
+    /// - Parameters:
+    ///   - outcome: 準備的結果
+    ///   - update: 更新目前的狀態
+    func finishLaunch(
+        _ outcome: LaunchPreparation.Outcome,
+        _ update: MigrationEngine.Update
+    ) async {
+        let access: SharedLedgerAccess
+        switch outcome {
+        case .entered(let enteredAccess):
+            access = enteredAccess
+
+        case .blocked(let block):
+            // 等使用者選擇時共用資料庫是好的，不能說成一直中斷
+            let mode: MigrationMode
+            if case .legacyStoreEmpty = block.reason {
+                mode = .needsAttention(.legacyStoreEmpty)
+            } else {
+                mode = makeMode(from: .notOpened)
+            }
+            update { status in
+                status.mode = mode
+                status.gate = .blocked(block)
+            }
+            return
         }
 
-        updateMode(.importing)
+        defer {
+            update { $0.gate = .ready }
+        }
+        let mode = makeMode(from: access)
+        update { $0.mode = mode }
+        guard mode == .imported else {
+            return
+        }
+        guard await coordinator.startIfTrusted() else {
+            await compareStores(update)
+            return
+        }
+        if access.status?.shadow.startedAt == nil {
+            await ledger.recordShadowStart()
+        }
+    }
+
+    /// 啟動後匯入一次；已經匯入時清理沒有訂單使用的照片
+    ///
+    /// - Parameter update: 更新目前的狀態
+    func importAtLaunch(_ update: MigrationEngine.Update) async {
+        guard isLegacyStoreAvailable else {
+            return
+        }
+
+        importer.removeUnfinishedBackups()
+        switch makeMode(from: await preparer.currentAccess()) {
+        case .imported:
+            await ledger.cleanUpPhotos()
+
+        case .notImported:
+            await importLegacyStore(update)
+
+        case .importing, .comparing, .needsAttention:
+            break
+        }
+    }
+
+    /// 匯入完成之後才比對，其他模式不做事
+    ///
+    /// - Parameters:
+    ///   - onlyWhenDue: 是否只在今天還沒比對過，或兩邊可能不同時比對
+    ///   - update: 更新目前的狀態
+    func compareIfImported(onlyWhenDue: Bool, _ update: MigrationEngine.Update) async {
+        guard isLegacyStoreAvailable else {
+            return
+        }
+
+        let access = await preparer.currentAccess()
+        guard makeMode(from: access) == .imported,
+              !onlyWhenDue || isComparisonDue(access.status) else {
+            return
+        }
+        await compareStores(update)
+    }
+
+    /// 匯入完成之後才讀出 SwiftData 的訂單並對照公式，其他模式不做事
+    ///
+    /// - Parameter update: 更新目前的狀態
+    func checkFormulas(_ update: MigrationEngine.Update) async {
+        guard isLegacyStoreAvailable,
+              makeMode(from: await preparer.currentAccess()) == .imported else {
+            return
+        }
+
+        await runCountedJob(startingAs: .comparing, update) {
+            do throws(PersistenceError) {
+                await formulaCheck.run(on: try await comparison.legacyReader.readRows().orders)
+                return nil
+            } catch {
+                AppLogger.persistence.error("對照公式時讀不出 SwiftData：\(String(describing: error))")
+                return .needsAttention(.legacyStoreUnavailable)
+            }
+        }
+    }
+
+    /// 不管之前失敗或中斷過幾次，再匯入或比對一次
+    ///
+    /// - Parameter update: 更新目前的狀態
+    func recheck(_ update: MigrationEngine.Update) async {
+        guard isLegacyStoreAvailable else {
+            return
+        }
+
+        let mode = makeMode(from: await preparer.prepareAgain())
+        let retryableModes: [MigrationMode] = [
+            .notImported,
+            .imported,
+            .needsAttention(.repeatedFailures),
+            .needsAttention(.repeatedInterruptions),
+        ]
+        guard retryableModes.contains(mode) else {
+            await publish(update, mode: mode)
+            return
+        }
+
+        await ledger.resetImportFailures()
+        guard clearUnfinishedImports() else {
+            await publish(update, mode: .needsAttention(.stateFileUnavailable))
+            return
+        }
+
+        if makeMode(from: await preparer.currentAccess()) == .imported {
+            await compareStores(update)
+        } else {
+            await importLegacyStore(update)
+        }
+    }
+
+    /// 匯入一次
+    ///
+    /// - Parameter update: 更新目前的狀態
+    func importLegacyStore(_ update: MigrationEngine.Update) async {
+        await runCountedJob(startingAs: .importing, update) {
+            await runImport()
+        }
+    }
+
+    /// 比對一次，資料不同時接著重建共用資料庫
+    ///
+    /// - Parameter update: 更新目前的狀態
+    func compareStores(_ update: MigrationEngine.Update) async {
+        await runCountedJob(startingAs: .comparing, update) {
+            await runComparison(update)
+        }
+    }
+
+    /// 執行一件中斷太多次就要停止自動執行的工作，結束後更新模式與狀態頁的內容
+    ///
+    /// - Parameters:
+    ///   - mode: 執行期間的模式
+    ///   - update: 更新目前的狀態
+    ///   - job: 要執行的工作，回傳結束後的模式；由兩個資料庫的紀錄決定時回傳 `nil`
+    func runCountedJob(
+        startingAs mode: MigrationMode,
+        _ update: MigrationEngine.Update,
+        job: () async -> MigrationMode?
+    ) async {
+        update { $0.mode = mode }
         let isRecorded = updateStateFile { store throws(MigrationStateError) in
             try store.recordImportStart()
         }
         guard isRecorded else {
-            return .needsAttention(.stateFileUnavailable)
+            await publish(update, mode: .needsAttention(.stateFileUnavailable))
+            return
         }
 
-        let attempt = await importer.run()
+        let jobMode = await job()
         // 清不掉時只會讓下次少一次自動嘗試的機會
-        _ = updateStateFile { store throws(MigrationStateError) in
-            try store.clearUnfinishedImports()
+        _ = clearUnfinishedImports()
+        if let jobMode {
+            await publish(update, mode: jobMode)
+        } else {
+            // 要在清除次數之後才判斷，否則剛做完的這一次也算沒有結束
+            await publish(update, mode: makeMode(from: await preparer.currentAccess()))
         }
-        switch attempt {
+    }
+
+    /// 匯入一次，並決定之後的寫入要不要重做
+    ///
+    /// - Parameter allowsEmptyLegacyStore: 使用者是否已經同意維持沒有訂單
+    /// - Returns: 沒有開始的原因，由兩個資料庫的紀錄決定時為 `nil`
+    func runImport(allowsEmptyLegacyStore: Bool = false) async -> MigrationMode? {
+        switch await importer.run(allowsEmptyLegacyStore: allowsEmptyLegacyStore) {
         case .notStarted(let reason):
+            // 比對之後才重建時，寫入還留在佇列
+            await coordinator.stop()
             return .needsAttention(reason)
+
+        case .ended(.completed):
+            preparer.setKeepsLedgerOnRebuild(false)
+            await ledger.recordShadowStart()
+            return nil
 
         case .ended(.ledgerUnavailable):
             return .needsAttention(.sharedDatabaseUnreadable)
@@ -195,7 +375,115 @@ private extension MigrationOperations {
             return .needsAttention(.sharedStoreIsPrimary)
 
         case .ended:
-            return makeMode(from: await ledger.open())
+            return nil
+        }
+    }
+
+    /// 比對一次並記下結果，存檔恢復之後再以同一份快照對照公式，最後記錄摘要
+    ///
+    /// - Parameter update: 更新目前的狀態
+    /// - Returns: 結束後的模式，由兩個資料庫的紀錄決定時為 `nil`
+    func runComparison(_ update: MigrationEngine.Update) async -> MigrationMode? {
+        let wasShadowing = coordinator.permission == .shadow
+        let baseline: LedgerWriteSnapshot<LedgerComparison.Baseline>
+        let result: LedgerComparisonResult
+        do throws(PersistenceError) {
+            baseline = try await comparison.takeSnapshot()
+            // 之後的存檔不用再等比對
+            update { $0.gate = .ready }
+            result = try await comparison.compare(baseline)
+        } catch {
+            AppLogger.persistence.error("比對時讀不出 SwiftData：\(String(describing: error))")
+            if wasShadowing {
+                await coordinator.resume(settlingThrough: nil)
+            } else {
+                await coordinator.stop()
+            }
+            return .needsAttention(.legacyStoreUnavailable)
+        }
+
+        let mode = await finishComparison(result, through: baseline.baseline, update)
+        let legacyLedger = baseline.content.ledger
+        await formulaCheck.run(on: legacyLedger.orders)
+        recordSummary(
+            .compared(
+                MigrationComparisonSummary(
+                    result: result,
+                    recordCounts: legacyLedger.recordCounts,
+                    status: await ledger.status(),
+                    at: now()
+                )
+            )
+        )
+        return mode
+    }
+
+    /// 記下比對的結果；資料不同時先記下差異，再清空共用資料庫重新匯入
+    ///
+    /// - Parameters:
+    ///   - result: 比對的結果
+    ///   - baseline: 快照包含到哪一筆寫入
+    ///   - update: 更新目前的狀態
+    /// - Returns: 結束後的模式，由兩個資料庫的紀錄決定時為 `nil`
+    func finishComparison(
+        _ result: LedgerComparisonResult,
+        through baseline: Int64,
+        _ update: MigrationEngine.Update
+    ) async -> MigrationMode? {
+        let isRecorded = await ledger.recordComparison(result)
+        switch result.outcome {
+        case .matched, .resultMismatched:
+            // 沒有記下結果時保留疑點，下次再比對一次
+            await coordinator.resume(settlingThrough: isRecorded ? baseline : nil)
+            preparer.setKeepsLedgerOnRebuild(false)
+            await ledger.recordShadowStart()
+            return .imported
+
+        case .legacyStoreEmpty:
+            await coordinator.stop()
+            return .needsAttention(.legacyStoreEmpty)
+
+        case .mismatched, .queueLost:
+            guard isRecorded else {
+                await coordinator.stop()
+                return .needsAttention(.sharedDatabaseUnreadable)
+            }
+            update { $0.mode = .importing }
+            return await runImport()
+        }
+    }
+
+    /// 是否要做每日比對
+    ///
+    /// - Parameter status: 共用資料庫的遷移狀態，讀不到時為 `nil`
+    /// - Returns: 今天還沒比對過，或兩邊可能不同時為 `true`
+    func isComparisonDue(_ status: SharedLedgerStatus?) -> Bool {
+        guard coordinator.suspicion == nil,
+              let lastCheckTime = status?.shadow.lastCheckAt?.date else {
+            return true
+        }
+        return !calendar.isDate(lastCheckTime, inSameDayAs: now())
+    }
+
+    /// 重新讀出狀態頁的內容並發布
+    ///
+    /// - Parameters:
+    ///   - update: 更新目前的狀態
+    ///   - mode: 新的模式，沒有改變時為 `nil`
+    func publish(_ update: MigrationEngine.Update, mode: MigrationMode? = nil) async {
+        let report = await reporter.makeReport()
+        update { status in
+            status.mode = mode ?? status.mode
+            status.report = report
+        }
+    }
+
+    /// 清除匯入與比對沒有結束的次數
+    ///
+    /// - Returns: 是否已經寫入
+    func clearUnfinishedImports() -> Bool {
+        updateStateFile { store throws(MigrationStateError) in
+            try store.clearUnfinishedImports()
         }
     }
 
@@ -223,21 +511,7 @@ private extension MigrationOperations {
         MigrationMode(
             stateAccess: stateStore.access,
             ledgerAccess: access,
-            movedAsideCopyCount: movedAsideCopyCount()
+            movedAsideCopyCount: preparer.movedAsideCopyCount
         )
-    }
-
-    /// 計算移開保留的共用資料庫有幾份
-    ///
-    /// - Returns: 份數；讀不到目錄時當成已經達到上限，避免一直移開
-    func movedAsideCopyCount() -> Int {
-        do {
-            return try FileManager.default
-                .contentsOfDirectory(atPath: locations.rootDirectory.path)
-                .count { $0.hasPrefix(locations.movedAsideDirectoryPrefix) }
-        } catch {
-            AppLogger.persistence.error("讀不到遷移目錄：\(String(describing: error))")
-            return MigrationMode.maximumMovedAsideCopies
-        }
     }
 }

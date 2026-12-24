@@ -155,6 +155,29 @@ class RawLedgerRecordMappingTest {
     }
 
     @Test
+    fun toRaw_由值型別轉出的領域型別_轉回原本的值() {
+        // Given
+        val rawPaymentMethod = RawPaymentMethod("method", isCardless = true, isBankTransfer = false)
+        val rawReminderLink = RawReminderLink("C1", "event", 5)
+
+        // When
+        val order = rawOrder.toLedgerOrder().valueOrFail().toRawOrder()
+        val campaign = rawCampaign.toCampaign().valueOrFail().toRawCampaign()
+        val feeItem = rawFeeItem.toFeeItemInfo().valueOrFail().toRawFeeItem()
+        val orderSource = rawOrderSource.toOrderSourceInfo().valueOrFail().toRawOrderSource()
+        val paymentMethod = rawPaymentMethod.toPaymentMethodInfo().toRawPaymentMethod()
+        val reminderLink = rawReminderLink.toCampaignReminderLink().toRawReminderLink()
+
+        // Then
+        assertEquals(rawOrder, order)
+        assertEquals(rawCampaign, campaign)
+        assertEquals(rawFeeItem, feeItem)
+        assertEquals(rawOrderSource, orderSource)
+        assertEquals(rawPaymentMethod, paymentMethod)
+        assertEquals(rawReminderLink, reminderLink)
+    }
+
+    @Test
     fun toDomain_值讀不懂_指出紀錄與欄位() {
         val feeEntry = rawOrder.feeEntries.single()
         fun orderWithFee(entry: RawOrderFeeEntry) = rawOrder.copy(feeEntries = listOf(entry)).toLedgerOrder()

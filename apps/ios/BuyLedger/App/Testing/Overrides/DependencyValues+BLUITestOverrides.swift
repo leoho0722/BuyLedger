@@ -16,7 +16,7 @@ import UIKit
 
 extension DependencyValues {
 
-    /// 依 UI 測試設定一次覆寫全部依賴
+    /// 依 UI 測試設定覆寫資料庫、時間與外部服務；讀寫資料庫的三個 Service 等遷移組好之後再覆寫
     ///
     /// - Parameters:
     ///   - configuration: 由啟動參數解析出的 UI 測試設定
@@ -43,9 +43,10 @@ extension DependencyValues {
 
         let database = BuyLedgerDatabase(modelContainer: container, storeLocation: storeLocation)
         self.buyLedgerDatabase = database
-        self.orderService = makeOrderService(configuration, database: database)
-        applyCampaignOverrides(configuration, database: database)
-        applyLookupOverrides(configuration, database: database)
+        self.currencyMetadataService = makeCurrencyMetadataService(
+            configuration,
+            database: database
+        )
 
         self.photoService = makePhotoService()
 
@@ -107,27 +108,32 @@ extension DependencyValues {
 
         applySettingsServiceOverride(configuration)
     }
+
+    /// 以正式的組合建立訂單、開團與主檔的 Service，並依設定包裝讀寫失敗
+    ///
+    /// - Parameter configuration: UI 測試設定
+    mutating func applyUITestLedgerServices(_ configuration: BLUITestConfiguration) {
+        self.orderService = applyFailures(to: .liveValue, configuration)
+        self.campaignService = applyFailures(to: .liveValue, configuration)
+        self.lookupService = applyFailures(to: .liveValue, configuration)
+    }
 }
 
 // MARK: - Private Method
 
 private extension DependencyValues {
 
-    /// 讓訂單 Service 指向 UI 測試資料庫，並依設定包裝讀取或刪除失敗
+    /// 依設定包裝訂單的讀取或刪除失敗
     ///
     /// - Parameters:
+    ///   - service: 正式的訂單 Service
     ///   - configuration: UI 測試設定
-    ///   - database: UI 測試使用的交易資料庫
     /// - Returns: 已套用測試失敗設定的訂單 Service
-    func makeOrderService(
-        _ configuration: BLUITestConfiguration,
-        database: BuyLedgerDatabase
+    func applyFailures(
+        to service: OrderService,
+        _ configuration: BLUITestConfiguration
     ) -> OrderService {
-        var orderService = withDependencies {
-            $0.buyLedgerDatabase = database
-        } operation: {
-            OrderService.liveValue
-        }
+        var orderService = service
         let baseFetch = orderService.fetchOrders
 
         switch configuration.loadFailure {
@@ -165,20 +171,17 @@ private extension DependencyValues {
         return orderService
     }
 
-    /// 讓開團 Service 與提醒連結指向 UI 測試資料庫，並依設定包裝開團讀寫失敗
+    /// 依設定包裝開團的讀寫失敗
     ///
     /// - Parameters:
+    ///   - service: 正式的開團 Service
     ///   - configuration: UI 測試設定
-    ///   - database: UI 測試使用的交易資料庫
-    mutating func applyCampaignOverrides(
-        _ configuration: BLUITestConfiguration,
-        database: BuyLedgerDatabase
-    ) {
-        var campaignService = withDependencies {
-            $0.buyLedgerDatabase = database
-        } operation: {
-            CampaignService.liveValue
-        }
+    /// - Returns: 已套用測試失敗設定的開團 Service
+    func applyFailures(
+        to service: CampaignService,
+        _ configuration: BLUITestConfiguration
+    ) -> CampaignService {
+        var campaignService = service
 
         if configuration.loadFailure == .campaigns {
             campaignService.fetchCampaigns = { () throws(PersistenceError) in
@@ -200,7 +203,7 @@ private extension DependencyValues {
 
         // 提醒連結不受 `loadFailure` 影響：失敗情境要驗的是開團清單本身的錯誤畫面，
         // 故 `configuration.loadFailure == .campaigns` 時僅覆寫 `fetchCampaigns`，保留 live 的提醒操作
-        self.campaignService = campaignService
+        return campaignService
     }
 
     /// 建立不開系統選擇器的照片 Service

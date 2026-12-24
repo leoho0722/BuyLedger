@@ -21,3 +21,23 @@ enum SharedDatabaseMarkers: Equatable, Sendable {
     ///   - landedAt: 資料寫回 SwiftData 的時間，沒有寫回過時為 `nil`
     case readable(switchedAt: EpochMilliseconds?, landedAt: EpochMilliseconds?)
 }
+
+// MARK: - Computed Properties
+
+extension SharedDatabaseMarkers {
+
+    /// 推斷共用資料庫是不是主要來源；無法確認時當成是，避免被當成可以覆寫
+    var indicatesSharedPrimary: Bool {
+        switch self {
+        case .missing, .readable(switchedAt: nil, landedAt: _):
+            false
+
+        case .unreadable:
+            true
+
+        case .readable(let switchedAt?, let landedAt):
+            // 時間相同時無法判斷先後，當成還沒寫回
+            landedAt.map { $0 <= switchedAt } ?? true
+        }
+    }
+}

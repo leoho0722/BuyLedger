@@ -16,7 +16,9 @@ struct SharedLedgerAccessTests {
 
     /// 各種開啟結果，以及由它判斷出的狀況
     private static let accessCases: [AccessCase] = [
+        AccessCase(access: .notOpened, isOpen: false, isBroken: false, markers: .unreadable),
         AccessCase(access: .missing, isOpen: false, isBroken: false, markers: .missing),
+        AccessCase(access: .newerSchema, isOpen: false, isBroken: true, markers: .unreadable),
         AccessCase(
             access: .readable(
                 SharedLedgerStatus(

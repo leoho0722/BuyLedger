@@ -31,7 +31,7 @@ struct SharedBridgeInterfaceTests {
         #expect(sharedNames.intersection(appNames).sorted() == [])
     }
 
-    /// 驗證 `BuyLedgerShared` 的每個函式，包含它的型別的方法，都有 `SharedBridge/` 的測試呼叫
+    /// 驗證 App 使用的共用模組的每個函式，包含型別的方法，都有 `SharedBridge/` 的測試呼叫
     ///
     /// - Throws: 介面摘要或原始碼讀取失敗時丟出錯誤
     /// - Note: 提到隱藏套件的函式可以編譯，呼叫時才終止行程
@@ -113,6 +113,14 @@ struct SharedBridgeInterfaceTests {
 
             ## BuyLedgerSharedData
 
+            extension ExportedKotlinPackages.shared.data {
+                public final class Ledger: KotlinRuntime.KotlinBase {
+                    public func `open`() async throws -> Swift.Bool
+                }
+            }
+
+            ## KotlinStdlib
+
             public func load() -> Swift.String
             """
 
@@ -120,7 +128,7 @@ struct SharedBridgeInterfaceTests {
         let functions = entryFunctions(in: summary)
 
         // Then
-        #expect(functions == ["makeStore", ".close", ".cancel", ".default"])
+        #expect(functions == ["makeStore", ".close", ".cancel", ".default", ".open"])
     }
 
     // spectra-scenario: swift-export-interop / Adding an entry function without a test
@@ -226,7 +234,7 @@ private extension SharedBridgeInterfaceTests {
         typeNames(in: sources.map(DependencyConventionLexing.blankedCommentsAndStrings(in:)))
     }
 
-    /// 找出 `BuyLedgerShared` 模組的頂層函式，以及它的型別的方法
+    /// 找出 `BuyLedgerShared` 開頭的模組的頂層函式，以及型別的方法
     ///
     /// - Parameter summary: 介面摘要
     /// - Returns: 函式名稱，依摘要的順序；方法以 `.` 開頭
@@ -235,7 +243,7 @@ private extension SharedBridgeInterfaceTests {
         let declaration = /^( *)(?:open|public)(?: final)? func `?(\w+)`?\(/
             .anchorsMatchLineEndings()
         return sections(of: summary)
-            .filter { $0.module == "BuyLedgerShared" }
+            .filter { $0.module.hasPrefix("BuyLedgerShared") }
             .flatMap { section in
                 section.declarations
                     .matches(of: declaration)
@@ -255,9 +263,9 @@ private extension SharedBridgeInterfaceTests {
             sources
                 .map(DependencyConventionLexing.blankedCommentsAndStrings(in:))
                 .map { $0.replacing("BuyLedgerShared.", with: "") }
-                .flatMap { $0.matches(of: /(func )?(\.?\w+)\(/) }
+                .flatMap { $0.matches(of: /(func )?(\.?)`?(\w+)`?\(/) }
                 .filter { $0.output.1 == nil }
-                .map { String($0.output.2) }
+                .map { "\($0.output.2)\($0.output.3)" }
         )
         return functions.filter { !calledNames.contains($0) }
     }

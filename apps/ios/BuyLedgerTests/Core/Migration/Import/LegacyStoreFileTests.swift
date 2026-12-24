@@ -26,7 +26,7 @@ struct LegacyStoreFileTests {
         (600_000_000, true),
         (nil, false),
     ] as [(Int64?, Bool)])
-    func hasSufficientSpace_資料庫與WAL共300MB_至少要有兩倍(
+    func requiredByteCountForImport_資料庫與WAL共300MB_至少要有兩倍(
         availableCapacity: Int64?,
         expected: Bool
     ) throws {
@@ -46,10 +46,11 @@ struct LegacyStoreFileTests {
         )
 
         // When
-        let hasSufficientSpace = storeFile.hasSufficientSpace
+        let requiredByteCount = storeFile.requiredByteCountForImport
 
         // Then
-        #expect(hasSufficientSpace == expected)
+        #expect(requiredByteCount == 600_000_000)
+        #expect(storeFile.hasSpace(for: requiredByteCount) == expected)
         try directory.remove()
     }
 }

@@ -13,6 +13,7 @@ import com.leoho.buyledger.shared.coremodel.OrderSourceInfo
 import com.leoho.buyledger.shared.coremodel.PaymentMethodInfo
 import com.leoho.buyledger.shared.coremodel.RawValueEnum
 import com.leoho.buyledger.shared.coremodel.compareCodePoints
+import com.leoho.buyledger.shared.data.sha256
 import kotlin.time.Instant
 
 /**
@@ -33,7 +34,13 @@ internal class DatasetLine(val entity: DatasetEntity, val key: String, val field
  *
  * 欄位的名稱、順序與值的寫法和 Swift 的實作共用 `shared/fixtures/dataset/` 的對照檔，兩邊要一起改
  */
-internal class DatasetFields(vararg val fields: Pair<String, Any?>)
+internal class DatasetFields(vararg val fields: Pair<String, Any?>) {
+
+    /** 每個欄位的名稱，與它的值那一段 JSON 的 SHA-256，依寫出的順序 */
+    fun hashes(): List<Pair<String, String>> = fields.map { (name, value) ->
+        name to sha256(buildString { appendJson(value) }.encodeToByteArray())
+    }
+}
 
 /** 資料集的每一行，順序只由內容決定 */
 internal fun LedgerDataset.lines(): List<DatasetLine> = buildList {

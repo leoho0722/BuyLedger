@@ -5,11 +5,9 @@ import com.leoho.buyledger.shared.data.LedgerStorageLocation
 import com.leoho.buyledger.shared.data.PersistenceFailure
 import com.leoho.buyledger.shared.data.PersistenceFailureException
 import com.leoho.buyledger.shared.data.schema.LedgerDatabase
-import com.leoho.buyledger.shared.data.startSha256
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Instant
-import kotlinx.io.buffered
 import kotlinx.io.files.Path
 import kotlinx.io.files.SystemFileSystem
 
@@ -25,7 +23,8 @@ internal class PhotoFiles(
     private val database: LedgerDatabase,
 ) {
 
-    private val directory = Path(location.photosDirectory)
+    /** 這個照片目錄的讀取，可以在獨占操作之外使用 */
+    val directory = PhotoDirectory(location.photosDirectory)
 
     private val stagingDirectory = Path(location.photoStagingDirectory)
 
@@ -43,7 +42,7 @@ internal class PhotoFiles(
             return placement.photo
         }
         try {
-            synchronizeToStorage(directory)
+            synchronizeToStorage(directory.root)
         } catch (error: Exception) {
             undo(placement)
             throw error
@@ -54,17 +53,17 @@ internal class PhotoFiles(
     /** 以暫存檔補回遺失或毀損的照片；暫存檔的內容不是 [sha256] 時失敗，不動既有的檔案 */
     fun restore(sha256: String, staged: PhotoInput.Staged) {
         val stagingPath = stagingPath(staged)
-        if (readPhoto(stagingPath).sha256 != sha256) {
+        if (directory.readPhoto(stagingPath).sha256 != sha256) {
             throw PersistenceFailureException(PersistenceFailure.PhotoContentMismatch(sha256))
         }
-        move(stagingPath, path(sha256))
-        synchronizeToStorage(directory)
+        move(stagingPath, directory.path(sha256))
+        synchronizeToStorage(directory.root)
     }
 
     /** 一筆訂單的照片檔；有任何一張不在或大小不符時失敗，不回傳其餘的照片 */
     fun files(orderId: String, photos: List<PhotoRef>): List<PhotoFile> = photos.map { photo ->
-        if (!isStored(photo, verifiesContent = false)) throw corruption(orderId, photo.sha256)
-        PhotoFile(photo.sha256, photo.byteCount, path(photo.sha256).toString())
+        if (!directory.isStored(photo, verifiesContent = false)) throw corruption(orderId, photo.sha256)
+        PhotoFile(photo.sha256, photo.byteCount, directory.path(photo.sha256).toString())
     }
 
     /**
@@ -101,7 +100,7 @@ internal class PhotoFiles(
                     }
                 }
             }
-            if (placements.any { it.isMoved }) synchronizeToStorage(directory)
+            if (placements.any { it.isMoved }) synchronizeToStorage(directory.root)
             database.transactionWithResult { writeRows(photos) }
         } catch (error: Throwable) {
             placements.asReversed().forEach(::undo)
@@ -109,25 +108,14 @@ internal class PhotoFiles(
         }
         // 列已經提交，之後的清理不可以讓這次寫入失敗
         (placements.filterNot { it.isMoved }.map { it.stagingPath } + unusedStagingPaths).forEach(::deleteQuietly)
-        previousHashes.distinct().filter(::isUnreferenced).forEach { deleteQuietly(path(it)) }
+        previousHashes.distinct().filter(::isUnreferenced).forEach { deleteQuietly(directory.path(it)) }
         return result
-    }
-
-    /**
-     * 照片檔存在而且大小相符
-     *
-     * @param verifiesContent 是否另外重算檔案的雜湊
-     */
-    fun isStored(photo: PhotoRef, verifiesContent: Boolean): Boolean {
-        val path = path(photo.sha256)
-        if (byteCount(path) != photo.byteCount) return false
-        return !verifiesContent || readPhoto(path) == photo
     }
 
     /** 刪除沒有列引用的舊檔案與沒有用到的舊暫存檔 */
     fun cleanUp(now: Instant) {
         val referencedHashes = queries.selectPhotoHashes().executeAsList().toSet()
-        deleteOldFiles(directory, now - UNREFERENCED_FILE_LIFETIME) { name ->
+        deleteOldFiles(directory.root, now - UNREFERENCED_FILE_LIFETIME) { name ->
             hashPattern.matches(name) && name !in referencedHashes
         }
         deleteOldFiles(stagingDirectory, now - STAGING_FILE_LIFETIME) { true }
@@ -155,17 +143,18 @@ internal class PhotoFiles(
 
     /** 沿用的照片；檔案不在或大小和紀錄不符時失敗 */
     private fun storedPhoto(orderId: String, sha256: String): PhotoRef {
-        val byteCount = queries.selectPhotoByteCount(sha256).executeAsOneOrNull() ?: byteCount(path(sha256))
+        val byteCount = queries.selectPhotoByteCount(sha256).executeAsOneOrNull()
+            ?: directory.byteCount(directory.path(sha256))
         val photo = byteCount?.let { PhotoRef(sha256, it) }
-        if (photo == null || !isStored(photo, verifiesContent = false)) throw corruption(orderId, sha256)
+        if (photo == null || !directory.isStored(photo, verifiesContent = false)) throw corruption(orderId, sha256)
         return photo
     }
 
     /** 讓暫存檔的內容出現在照片目錄；已有相同的照片時不動任何檔案 */
     private fun place(stagingPath: Path, verifiesExisting: Boolean = false): Placement {
-        val photo = readPhoto(stagingPath)
-        if (isStored(photo, verifiesExisting)) return Placement(photo, stagingPath, isMoved = false)
-        move(stagingPath, path(photo.sha256))
+        val photo = directory.readPhoto(stagingPath)
+        if (directory.isStored(photo, verifiesExisting)) return Placement(photo, stagingPath, isMoved = false)
+        move(stagingPath, directory.path(photo.sha256))
         return Placement(photo, stagingPath, isMoved = true)
     }
 
@@ -173,7 +162,7 @@ internal class PhotoFiles(
     private fun undo(placement: Placement) {
         if (!placement.isMoved) return
         try {
-            SystemFileSystem.atomicMove(path(placement.photo.sha256), placement.stagingPath)
+            SystemFileSystem.atomicMove(directory.path(placement.photo.sha256), placement.stagingPath)
         } catch (_: Exception) {
         }
     }
@@ -191,27 +180,6 @@ internal class PhotoFiles(
         }
     }
 
-    private fun path(sha256: String) = Path(directory, sha256)
-
-    private fun byteCount(path: Path): Long? =
-        SystemFileSystem.metadataOrNull(path)?.takeIf { it.isRegularFile }?.size
-
-    /** 分段讀取檔案，算出雜湊與大小；照片不會整張放進記憶體 */
-    private fun readPhoto(path: Path): PhotoRef {
-        val sha256 = startSha256()
-        val buffer = ByteArray(READ_BUFFER_SIZE)
-        var byteCount = 0L
-        SystemFileSystem.source(path).buffered().use { source ->
-            while (true) {
-                val count = source.readAtMostTo(buffer)
-                if (count == -1) break
-                sha256.update(buffer, count)
-                byteCount += count
-            }
-        }
-        return PhotoRef(sha256.finish().toHexString(), byteCount)
-    }
-
     private fun corruption(orderId: String, sha256: String) =
         PersistenceFailureException(PersistenceFailure.PhotoCorruption(orderId, sha256))
 
@@ -223,8 +191,6 @@ internal class PhotoFiles(
     private class Placement(val photo: PhotoRef, val stagingPath: Path, val isMoved: Boolean)
 
     private companion object {
-
-        const val READ_BUFFER_SIZE = 64 * 1024
 
         /** 剛放好、列還沒提交就中斷的檔案，保留這段時間才清掉 */
         val UNREFERENCED_FILE_LIFETIME: Duration = 7.days

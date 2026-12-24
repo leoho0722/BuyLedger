@@ -178,17 +178,17 @@ final class MigrationColdBackupTests {
     ///
     /// - Throws: 建立測試資料、備份或讀取備份失敗時丟出錯誤
     @Test
-    func makeBackup_寫了三次落地備份_保留原始備份與最新兩份() throws {
+    func prepareBackup_寫了三次落地備份_保留原始備份與最新兩份() throws {
         // Given
         let container = try makeStore()
         let original = try makeColdBackup().prepareOriginal()
         let originalBytes = try Data(contentsOf: original.appending(path: "BuyLedger.store"))
-        _ = try makeColdBackup(after: 60).makeBackup(for: .landing)
-        _ = try makeColdBackup(after: 120).makeBackup(for: .landing)
+        try writeLandingBackup(with: makeColdBackup(after: 60))
+        try writeLandingBackup(with: makeColdBackup(after: 120))
         let coldBackup = makeColdBackup(after: 180)
 
         // When
-        _ = try coldBackup.makeBackup(for: .landing)
+        try writeLandingBackup(with: coldBackup)
 
         // Then
         let expectedNames = [
@@ -205,15 +205,15 @@ final class MigrationColdBackupTests {
     ///
     /// - Throws: 建立測試資料、備份或讀取目錄失敗時丟出錯誤
     @Test
-    func makeBackup_裝置時間倒退_保留剛寫好的備份() throws {
+    func prepareBackup_裝置時間倒退_保留剛寫好的備份() throws {
         // Given
         let container = try makeStore()
-        _ = try makeColdBackup(after: 120).makeBackup(for: .landing)
-        _ = try makeColdBackup(after: 180).makeBackup(for: .landing)
+        try writeLandingBackup(with: makeColdBackup(after: 120))
+        try writeLandingBackup(with: makeColdBackup(after: 180))
         let coldBackup = makeColdBackup(after: 60)
 
         // When
-        let backup = try coldBackup.makeBackup(for: .landing)
+        let backup = try writeLandingBackup(with: coldBackup)
 
         // Then
         let expectedNames = ["landing-20231114T221420125Z", "landing-20231114T221620125Z"]
@@ -226,7 +226,7 @@ final class MigrationColdBackupTests {
     ///
     /// - Throws: 建立測試資料、備份或讀取目錄失敗時丟出錯誤
     @Test
-    func makeBackup_資料夾裡有認不得的目錄_不刪除() throws {
+    func prepareBackup_資料夾裡有認不得的目錄_不刪除() throws {
         // Given
         let container = try makeStore()
         for name in ["landing-latest", "manual-copy"] {
@@ -235,12 +235,12 @@ final class MigrationColdBackupTests {
                 withIntermediateDirectories: true
             )
         }
-        _ = try makeColdBackup().makeBackup(for: .landing)
-        _ = try makeColdBackup(after: 60).makeBackup(for: .landing)
+        try writeLandingBackup(with: makeColdBackup())
+        try writeLandingBackup(with: makeColdBackup(after: 60))
         let coldBackup = makeColdBackup(after: 120)
 
         // When
-        _ = try coldBackup.makeBackup(for: .landing)
+        try writeLandingBackup(with: coldBackup)
 
         // Then
         let expectedNames = [
@@ -253,32 +253,23 @@ final class MigrationColdBackupTests {
         withExtendedLifetime(container) {}
     }
 
-    /// 驗證同名的備份已經存在時回報錯誤，不覆寫它也不留暫存目錄
+    /// 驗證同名的備份已經寫好時不重寫，也不留暫存目錄
     ///
     /// - Throws: 建立測試資料、第一次備份或讀取備份失敗時丟出錯誤
     @Test
-    func makeBackup_同名的備份已存在_丟出改名錯誤且不覆寫() throws {
+    func prepareBackup_同名的備份已寫好_沿用原本的備份() throws {
         // Given
         let container = try makeStore()
         let coldBackup = makeColdBackup()
-        let existing = try coldBackup.makeBackup(for: .landing)
+        let existing = try writeLandingBackup(with: coldBackup)
         let existingBytes = try Data(contentsOf: existing.appending(path: "BuyLedger.store"))
         try insertOrder(id: "A0003", photos: [], into: container)
-        var actualError: MigrationBackupError?
+        #expect(coldBackup.hasBackup(named: existing.lastPathComponent))
 
         // When
-        do throws(MigrationBackupError) {
-            _ = try coldBackup.makeBackup(for: .landing)
-        } catch {
-            actualError = error
-        }
+        try writeLandingBackup(with: coldBackup)
 
         // Then
-        let error = try #require(actualError)
-        guard case .renameFailed = error else {
-            Issue.record("預期改名失敗，實際是 \(error)")
-            return
-        }
         #expect(try contentNames(of: backupsDirectory) == ["landing-20231114T221320125Z"])
         #expect(try Data(contentsOf: existing.appending(path: "BuyLedger.store")) == existingBytes)
     }
@@ -531,6 +522,20 @@ private extension MigrationColdBackupTests {
         return MigrationColdBackup(storeURL: storeURL, directory: backupsDirectory) {
             date
         }
+    }
+
+    /// 以目前時間寫一份落地備份
+    ///
+    /// - Parameter coldBackup: 使用的備份工具
+    /// - Returns: 備份的目錄
+    /// - Throws: 備份失敗時丟出 `MigrationBackupError`
+    @discardableResult
+    func writeLandingBackup(
+        with coldBackup: MigrationColdBackup
+    ) throws(MigrationBackupError) -> URL {
+        let name = coldBackup.makeName(for: .landing)
+        try coldBackup.prepareBackup(named: name)
+        return backupsDirectory.appending(path: name)
     }
 
     /// 列出目錄內的項目名稱，含隱藏項目

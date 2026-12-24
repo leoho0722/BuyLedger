@@ -2865,6 +2865,662 @@
         }
       }
     },
+    "launch.block.button.confirmContinue" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Continue"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "繼續"
+          }
+        }
+      }
+    },
+    "launch.block.button.continueEmpty" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Continue Without Restoring"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "不還原並繼續"
+          }
+        }
+      }
+    },
+    "launch.block.button.continueWithDeviceData" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Continue with the Data on This Device"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "以這台裝置上的資料繼續"
+          }
+        }
+      }
+    },
+    "launch.block.button.continueWithLegacyData" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Continue with the Older Data on This Device"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "以這台裝置上的舊資料繼續"
+          }
+        }
+      }
+    },
+    "launch.block.button.continueWithoutPhotos" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Continue Without the Missing Photos"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "略過找不到的照片並繼續"
+          }
+        }
+      }
+    },
+    "launch.block.button.eraseAndContinue" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Erase and Continue"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "清除並繼續"
+          }
+        }
+      }
+    },
+    "launch.block.button.restoreOrders" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Restore from the Shared Database"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "用共用資料庫的資料還原"
+          }
+        }
+      }
+    },
+    "launch.block.label.currentOrders" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Orders in the current data"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "目前資料的訂單"
+          }
+        }
+      }
+    },
+    "launch.block.label.deviceOrders" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Orders on this device"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "這台裝置上的訂單"
+          }
+        }
+      }
+    },
+    "launch.block.label.insufficientSpace" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not Enough Storage"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "儲存空間不足"
+          }
+        }
+      }
+    },
+    "launch.block.label.legacyOrders" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Orders in the older data"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "舊資料的訂單"
+          }
+        }
+      }
+    },
+    "launch.block.label.newerVersionRequired" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Newer Version Required"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "需要較新版本的 App"
+          }
+        }
+      }
+    },
+    "launch.block.label.noOrders" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No Orders on This Device"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "這台裝置上沒有訂單"
+          }
+        }
+      }
+    },
+    "launch.block.label.photosMissing" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Photos Missing"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "有照片找不到"
+          }
+        }
+      }
+    },
+    "launch.block.label.sharedOrders" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Orders in the shared database"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "共用資料庫的訂單"
+          }
+        }
+      }
+    },
+    "launch.block.label.updateUnfinished" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Data Update Not Finished"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "資料更新沒有完成"
+          }
+        }
+      }
+    },
+    "launch.block.message.confirmDeviceData" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "If the shared database has newer changes, they won't appear. The app backs up the data on this device first, and keeps the shared database files."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "如果共用資料庫有較新的變更，那些變更不會出現。App 會先備份這台裝置上的資料，也會保留共用資料庫的檔案。"
+          }
+        }
+      }
+    },
+    "launch.block.message.confirmEmpty" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The orders in the shared database will be erased. This can't be undone."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "共用資料庫裡的訂單會清除，而且無法復原。"
+          }
+        }
+      }
+    },
+    "launch.block.message.confirmLegacyData" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Changes that exist only in the shared database won't appear. The app backs up the older data on this device first, and keeps the shared database files."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "只存在共用資料庫的變更不會出現。App 會先備份這台裝置上的舊資料，也會保留共用資料庫的檔案。"
+          }
+        }
+      }
+    },
+    "launch.block.message.confirmPartlyUpdated" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Some of your data may already be updated, and the rest is still the older data. The app keeps the backup from before the update and the shared database files."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "部分資料可能已經更新，其餘的仍是舊資料。App 會保留更新前的備份與共用資料庫的檔案。"
+          }
+        }
+      }
+    },
+    "launch.block.message.confirmWithoutPhotos" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Everything except the missing photos has been updated. The app keeps the backup from before the update and the shared database files."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "除了找不到的照片，其他資料都已更新。App 會保留更新前的備份與共用資料庫的檔案。"
+          }
+        }
+      }
+    },
+    "launch.block.message.emptyWithIncompleteOrders" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your current data has no orders. The shared database still has earlier orders, but it's incomplete and can't restore them. Nothing changes until you choose."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "目前的資料沒有訂單。共用資料庫還有之前的訂單，但內容不完整，不能用來還原。選擇之前，兩邊的資料都不會變更。"
+          }
+        }
+      }
+    },
+    "launch.block.message.emptyWithRestorableOrders" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your current data has no orders, but the shared database still has your earlier orders and can restore them. Nothing changes until you choose."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "目前的資料沒有訂單，但共用資料庫還有之前的訂單，可以用來還原。選擇之前，兩邊的資料都不會變更。"
+          }
+        }
+      }
+    },
+    "launch.block.message.insufficientSpace" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The app needs to back up your data before it can continue, which takes %@ of free space. Free up space, then retry."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "App 要先備份資料才能繼續，需要 %@ 的可用空間。請清出空間後重試。"
+          }
+        }
+      }
+    },
+    "launch.block.message.newerState" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your data was written by a newer version of the app, and this version can't open it. Install the newer version. The data on this device hasn't been changed."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "資料由較新版本的 App 寫入，這個版本無法開啟。請安裝較新的版本。這台裝置上的資料沒有變更。"
+          }
+        }
+      }
+    },
+    "launch.block.message.newerVersionHint" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "If you were using a newer version of the app, you can also install it again to continue."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "如果之前用的是較新版本的 App，也可以安裝回去繼續使用。"
+          }
+        }
+      }
+    },
+    "launch.block.message.photosMissing" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Everything else has been updated. Only the photos for these orders can't be found."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "其他資料都已更新，只有下列訂單的照片找不到。"
+          }
+        }
+      }
+    },
+    "launch.block.message.resolutionFailed" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "That didn't finish, and your data wasn't changed. Make sure there is enough storage space, then try again."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "剛才的操作沒有完成，資料沒有變更。請確認儲存空間足夠，再試一次。"
+          }
+        }
+      }
+    },
+    "launch.block.message.sharedDamaged" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The shared database that holds your latest data is damaged."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "存放最新資料的共用資料庫已經毀損。"
+          }
+        }
+      }
+    },
+    "launch.block.message.sharedFileMissing" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The shared database that holds your latest data can't be found."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "找不到存放最新資料的共用資料庫。"
+          }
+        }
+      }
+    },
+    "launch.block.message.sharedImportNotCompleted" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The shared database that holds your latest data is incomplete."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "存放最新資料的共用資料庫內容不完整。"
+          }
+        }
+      }
+    },
+    "launch.block.message.sharedNewerSchema" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The shared database that holds your latest data was written by a newer version of the app, and this version can't open it. Install the newer version to keep using your latest data."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "存放最新資料的共用資料庫由較新版本的 App 寫入，這個版本無法開啟。安裝較新的版本就能繼續使用最新的資料。"
+          }
+        }
+      }
+    },
+    "launch.block.message.sharedOrdersMissing" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The shared database that holds your latest data has no orders, but the older data on this device does."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "存放最新資料的共用資料庫沒有訂單，但這台裝置上的舊資料有。"
+          }
+        }
+      }
+    },
+    "launch.block.message.sharedRepeatedInterruptions" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The app was interrupted several times while opening the shared database, so it wasn't opened this time. The shared database holds your latest data."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "App 開啟共用資料庫時中斷了好幾次，因此這次沒有開啟。最新的資料存放在共用資料庫。"
+          }
+        }
+      }
+    },
+    "launch.block.message.sharedUnreadable" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The shared database that holds your latest data can't be read."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "無法讀取存放最新資料的共用資料庫。"
+          }
+        }
+      }
+    },
+    "launch.block.message.stateFileUnavailable" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The data migration record file can't be read or written, so the app can't tell which copy of your data is the latest. Make sure there is enough storage space, then retry."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "無法讀取或寫入資料遷移的紀錄檔，因此不能確定哪一份資料是最新的。請確認儲存空間足夠，再重試。"
+          }
+        }
+      }
+    },
+    "launch.block.message.updateFailed" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The data on this device wasn't fully updated. Your latest data is still in the shared database. Make sure there is enough storage space, then retry."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "這台裝置上的資料沒有更新完成。最新的資料仍保留在共用資料庫。請確認儲存空間足夠，再重試。"
+          }
+        }
+      }
+    },
+    "launch.block.message.updateInterrupted" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Updating the data on this device was interrupted several times. Your latest data is still in the shared database."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "更新這台裝置上的資料時中斷了好幾次。最新的資料仍保留在共用資料庫。"
+          }
+        }
+      }
+    },
+    "launch.block.message.updateNotEqual" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "After the update, the data on this device still differs from the shared database. Your latest data is still in the shared database."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "更新之後，這台裝置上的資料仍和共用資料庫不同。最新的資料仍保留在共用資料庫。"
+          }
+        }
+      }
+    },
+    "launch.preparing.label.title" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Updating Your Data"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在更新資料"
+          }
+        }
+      }
+    },
+    "launch.preparing.message.keepOpen" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keep the app open until it finishes."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "請讓 App 保持開啟直到完成。"
+          }
+        }
+      }
+    },
     "orders.batch.message.selectedCount" : {
       "localizations" : {
         "en" : {
@@ -7910,6 +8566,38 @@
         }
       }
     },
+    "settings.migration.button.checkFormulas" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Check Now"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "立即對照"
+          }
+        }
+      }
+    },
+    "settings.migration.button.compareNow" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Compare Now"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "立即比對"
+          }
+        }
+      }
+    },
     "settings.migration.button.recheck" : {
       "localizations" : {
         "en" : {
@@ -7922,6 +8610,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "重新檢查"
+          }
+        }
+      }
+    },
+    "settings.migration.label.alignmentBackup" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Backup Before the Update"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "更新前的備份"
+          }
+        }
+      }
+    },
+    "settings.migration.label.alignmentRemoved" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Removed from your data because the shared database didn't have it"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "共用資料庫沒有這筆紀錄，已從現有資料刪除"
           }
         }
       }
@@ -7963,13 +8683,125 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The shared database couldn't be read after the import"
+            "value" : "The shared database couldn't be read for a comparison"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "匯入後無法讀取共用資料庫"
+            "value" : "比對時無法讀取共用資料庫"
+          }
+        }
+      }
+    },
+    "settings.migration.label.comparing" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Comparing"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "比對中"
+          }
+        }
+      }
+    },
+    "settings.migration.label.comparisonCount" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Comparisons"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "比對次數"
+          }
+        }
+      }
+    },
+    "settings.migration.label.comparisonLegacyStoreEmpty" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No orders in your current data"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "現有資料沒有訂單"
+          }
+        }
+      }
+    },
+    "settings.migration.label.comparisonMatched" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Same"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "兩邊相同"
+          }
+        }
+      }
+    },
+    "settings.migration.label.comparisonMismatched" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Different data"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "資料不同"
+          }
+        }
+      }
+    },
+    "settings.migration.label.comparisonQueueLost" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Different data with missed saves"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "資料不同，有遺漏的寫入"
+          }
+        }
+      }
+    },
+    "settings.migration.label.comparisonResultMismatched" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Same data, but different read or save results"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "資料相同，但讀寫的結果不同"
           }
         }
       }
@@ -8038,6 +8870,38 @@
         }
       }
     },
+    "settings.migration.label.dayCount" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Days Elapsed"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已進行天數"
+          }
+        }
+      }
+    },
+    "settings.migration.label.dualSaving" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dual Saving"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "雙重儲存"
+          }
+        }
+      }
+    },
     "settings.migration.label.duplicateCampaignID" : {
       "localizations" : {
         "en" : {
@@ -8102,6 +8966,54 @@
         }
       }
     },
+    "settings.migration.label.formulaCheck" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Formula Check"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "公式對照"
+          }
+        }
+      }
+    },
+    "settings.migration.label.formulaCheckCount" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Checks"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "對照次數"
+          }
+        }
+      }
+    },
+    "settings.migration.label.formulaMismatch" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The two versions of a formula gave different results"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "兩個版本的公式算出不同的結果"
+          }
+        }
+      }
+    },
     "settings.migration.label.inProgress" : {
       "localizations" : {
         "en" : {
@@ -8114,6 +9026,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "進行中"
+          }
+        }
+      }
+    },
+    "settings.migration.label.insertedCount" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Added"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "新增筆數"
           }
         }
       }
@@ -8166,6 +9094,70 @@
         }
       }
     },
+    "settings.migration.label.lastAlignment" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Last Update of Your Current Data"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最近一次更新現有資料"
+          }
+        }
+      }
+    },
+    "settings.migration.label.lastComparisonResult" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Last Result"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最近比對結果"
+          }
+        }
+      }
+    },
+    "settings.migration.label.lastComparisonTime" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Last Comparison"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最近比對時間"
+          }
+        }
+      }
+    },
+    "settings.migration.label.lastFormulaCheckTime" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Last Check"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最近對照時間"
+          }
+        }
+      }
+    },
     "settings.migration.label.legacyCount" : {
       "localizations" : {
         "en" : {
@@ -8178,6 +9170,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "現有資料 %@"
+          }
+        }
+      }
+    },
+    "settings.migration.label.legacyStoreEmpty" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your current data has no orders, but the shared database does"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "現有資料沒有訂單，但共用資料庫有"
+          }
+        }
+      }
+    },
+    "settings.migration.label.lostWriteCount" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Missed Saves"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "遺漏寫入次數"
           }
         }
       }
@@ -8210,6 +9234,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "遷移紀錄檔遺失，已重新建立"
+          }
+        }
+      }
+    },
+    "settings.migration.label.mismatchCount" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mismatches"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "不符次數"
           }
         }
       }
@@ -8310,6 +9350,38 @@
         }
       }
     },
+    "settings.migration.label.photoFileMissing" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A photo is missing from both databases"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "兩個資料庫都找不到這張照片"
+          }
+        }
+      }
+    },
+    "settings.migration.label.photoFileRestored" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A missing photo was restored to the shared database"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "共用資料庫缺少的照片已補回"
+          }
+        }
+      }
+    },
     "settings.migration.label.quantityOutOfRange" : {
       "localizations" : {
         "en" : {
@@ -8342,6 +9414,102 @@
         }
       }
     },
+    "settings.migration.label.removedCount" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Removed"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "刪除筆數"
+          }
+        }
+      }
+    },
+    "settings.migration.label.shadowReadMismatch" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reading the two databases gave different results"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "從兩個資料庫讀出的結果不同"
+          }
+        }
+      }
+    },
+    "settings.migration.label.shadowRecordMismatch" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This record differs between the two databases"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "兩個資料庫的這筆紀錄不同"
+          }
+        }
+      }
+    },
+    "settings.migration.label.shadowResultMismatch" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A save had different results in the two databases"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "同一次儲存在兩個資料庫的結果不同"
+          }
+        }
+      }
+    },
+    "settings.migration.label.shadowResultUnknown" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A save may be missing from the shared database"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "共用資料庫可能少了一次儲存"
+          }
+        }
+      }
+    },
+    "settings.migration.label.shadowTotalMismatch" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Totals differ between the two databases"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "兩個資料庫的金額合計不同"
+          }
+        }
+      }
+    },
     "settings.migration.label.sharedCount" : {
       "localizations" : {
         "en" : {
@@ -8354,6 +9522,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "共用資料庫 %@"
+          }
+        }
+      }
+    },
+    "settings.migration.label.startTime" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Start Time"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "開始時間"
           }
         }
       }
@@ -8390,6 +9574,38 @@
         }
       }
     },
+    "settings.migration.label.updatedCount" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Updated"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "更新筆數"
+          }
+        }
+      }
+    },
+    "settings.migration.label.writeCount" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Saves"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "寫入次數"
+          }
+        }
+      }
+    },
     "settings.migration.label.writeFailed" : {
       "localizations" : {
         "en" : {
@@ -8422,6 +9638,22 @@
         }
       }
     },
+    "settings.migration.message.dualSaving" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Each save is also written to the shared database, and the two are compared every day. If they differ, the shared database is rebuilt from your current data."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "每次儲存也會寫入共用資料庫，並且每天比對一次。資料不同時，會以現有資料重新建立共用資料庫。"
+          }
+        }
+      }
+    },
     "settings.migration.message.failureCount" : {
       "localizations" : {
         "en" : {
@@ -8450,6 +9682,22 @@
         }
       }
     },
+    "settings.migration.message.formulaCheck" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Calculates each order and each monthly total with the current and new formulas to make sure the results match."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "以新舊兩個版本的公式計算每筆訂單與每個月的合計，確認結果相同。"
+          }
+        }
+      }
+    },
     "settings.migration.message.insufficientSpace" : {
       "localizations" : {
         "en" : {
@@ -8466,18 +9714,34 @@
         }
       }
     },
-    "settings.migration.message.legacyStoreUnavailable" : {
+    "settings.migration.message.legacyStoreEmpty" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The current database can't be used, so nothing was imported."
+            "value" : "Your current data has no orders, but the shared database does, so the shared database wasn't updated."
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "無法使用現有的資料庫，因此沒有匯入。"
+            "value" : "現有資料沒有訂單，但共用資料庫有，因此沒有更新共用資料庫。"
+          }
+        }
+      }
+    },
+    "settings.migration.message.legacyStoreUnavailable" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The current database can't be used, so nothing was imported or compared."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "無法使用現有的資料庫，因此沒有匯入或比對。"
           }
         }
       }
@@ -8551,13 +9815,29 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Data migration copies your current data to the new shared database. Your current data isn't changed."
+            "value" : "Data migration copies your current data to the new shared database without changing it. Your current data is updated only when you return from a newer version or restore from the shared database, and it's backed up first."
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "資料遷移會把現有資料複製到新的共用資料庫，不會更改現有資料。"
+            "value" : "資料遷移會把現有資料複製到新的共用資料庫，不會更改現有資料。只有從較新版本換回來，或用共用資料庫還原時，才會更新現有資料，而且會先備份。"
+          }
+        }
+      }
+    },
+    "settings.migration.message.removedRecords" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The removed records weren't in the shared database. Their identifiers are listed under Issues. Your data from before the update is kept in the backup."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "刪除的紀錄不在共用資料庫，編號列在「問題」。更新前的資料保留在備份中。"
           }
         }
       }
@@ -8583,13 +9863,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The import was interrupted several times before it finished, so automatic retries have stopped. Check again, and keep the app open until it finishes."
+            "value" : "The data migration was interrupted several times before it finished, so automatic retries have stopped. Check again, and keep the app open until it finishes."
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "匯入多次還沒完成就中斷，已停止自動嘗試。請重新檢查，並讓 App 保持開啟直到完成。"
+            "value" : "資料遷移多次還沒完成就中斷，已停止自動嘗試。請重新檢查，並讓 App 保持開啟直到完成。"
           }
         }
       }

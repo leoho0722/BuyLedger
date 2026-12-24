@@ -11,7 +11,7 @@ import Testing
 
 @testable import BuyLedger
 
-/// `RootLaunchFeature` 的單元測試，涵蓋資料遷移的準備、幣別快取寫入，以及系統時間變更的通知
+/// `RootLaunchFeature` 的單元測試，涵蓋主內容出現之前的關卡、幣別快取寫入，以及系統時間變更的通知
 @MainActor
 struct RootLaunchFeatureTests {
 
@@ -20,33 +20,121 @@ struct RootLaunchFeatureTests {
     @Test
     func preparationRequested_準備資料遷移_完成後才放行主內容() async {
         // Given
-        let release = AsyncStream<Void>.makeStream()
+        let gates = AsyncStream<MigrationStatus.LaunchGate>.makeStream()
         var initial = makeIsolatedLaunchState()
-        initial.gate = .preparing
+        initial.updateGate(to: .checking)
         let store = TestStore(initialState: initial) {
             RootLaunchFeature()
         } withDependencies: {
-            $0.migrationService.prepare = {
-                var iterator = release.stream.makeAsyncIterator()
-                _ = await iterator.next()
-            }
+            $0.migrationService.prepare = { gates.stream }
         }
 
         // When
         await store.send(.preparationRequested)
-        #expect(store.state.gate == .preparing)
-        release.continuation.finish()
+        gates.continuation.yield(.preparing)
 
         // Then
-        await store.receive(\.preparationFinished) {
-            $0.gate = .ready
+        await store.receive(\.gateChanged) {
+            $0.updateGate(to: .preparing)
+        }
+        gates.continuation.yield(.ready)
+        gates.continuation.finish()
+        await store.receive(\.gateChanged) {
+            $0.updateGate(to: .ready)
         }
         await store.finish()
     }
 
-    /// 驗證主內容出現後要求匯入一次
+    /// 驗證阻擋時帶出阻擋畫面，使用者重試期間收起，之後的原因換成新的
     @Test
-    func loadRequested_主內容出現後_要求匯入一次() async {
+    func gateChanged_阻擋後重試仍然阻擋_換成新的原因() async {
+        // Given
+        let missing = LaunchBlock(reason: .sharedUnavailable(.fileMissing), legacyOrderCount: 3)
+        let damaged = LaunchBlock(reason: .sharedUnavailable(.damaged), legacyOrderCount: 3)
+        var initial = makeIsolatedLaunchState()
+        initial.updateGate(to: .checking)
+        let store = TestStore(initialState: initial) {
+            RootLaunchFeature()
+        }
+
+        // When
+        await store.send(.gateChanged(.blocked(missing))) {
+            $0.updateGate(to: .blocked(missing))
+            $0.block = LaunchBlockFeature.State(block: missing)
+        }
+        await store.send(.gateChanged(.preparing)) {
+            $0.updateGate(to: .preparing)
+            $0.block = nil
+        }
+
+        // Then
+        await store.send(.gateChanged(.blocked(damaged))) {
+            $0.updateGate(to: .blocked(damaged))
+            $0.block = LaunchBlockFeature.State(block: damaged)
+        }
+    }
+
+    /// 驗證重試直接交給遷移引擎，不必解鎖
+    @Test
+    func resolutionRequested_重試_直接交給引擎() async {
+        // Given
+        let reason = LaunchBlockReason.sharedUnavailable(.fileMissing)
+        let requests = LockIsolated<[MigrationRequest]>([])
+        let store = makeBlockedStore(reason: reason, recording: requests)
+
+        // When
+        await store.send(
+            .block(.presented(.delegate(.resolutionRequested(.retry, reason: reason))))
+        )
+
+        // Then
+        await store.finish()
+        #expect(requests.value == [.resolveBlock(.retry, reason: reason)])
+    }
+
+    // spectra-scenario: app-lock / A blocking screen while protection is on
+    /// 驗證會改變主要來源的動作要等解鎖的結果，成功才交給遷移引擎，沒有成功就放棄
+    ///
+    /// - Parameters:
+    ///   - resolution: 使用者選擇的動作
+    ///   - isUnlocked: 是否已經解鎖
+    @Test(
+        arguments: [.continueWithLegacyStore, .restoreFromSharedStore, .continueEmpty]
+            as [LaunchResolution],
+        [true, false]
+    )
+    func unlockFinished_改變主要來源的動作_解鎖後才交給引擎(
+        resolution: LaunchResolution,
+        isUnlocked: Bool
+    ) async {
+        // Given
+        let reason = LaunchBlockReason.legacyStoreEmpty(canRestore: true)
+        let request = MigrationRequest.resolveBlock(resolution, reason: reason)
+        let requests = LockIsolated<[MigrationRequest]>([])
+        let store = makeBlockedStore(reason: reason, recording: requests)
+        await store.send(
+            .block(.presented(.delegate(.resolutionRequested(resolution, reason: reason))))
+        ) {
+            $0.requestAwaitingUnlock = request
+        }
+        await store.receive(\.delegate.unlockRequired)
+        #expect(requests.value.isEmpty)
+
+        // When
+        await store.send(.unlockFinished(isUnlocked: isUnlocked)) {
+            $0.requestAwaitingUnlock = nil
+            $0.block?.hasFailedUnlock = !isUnlocked
+        }
+
+        // Then
+        await store.finish()
+        #expect(requests.value == (isUnlocked ? [request] : []))
+    }
+
+    // spectra-scenario: shadow-dual-write / The app is closed after every use
+    /// 驗證主內容出現後先要求匯入，再要求每日比對
+    @Test
+    func loadRequested_主內容出現後_要求匯入再比對() async {
         // Given
         let requests = LockIsolated<[MigrationRequest]>([])
         let store = TestStore(initialState: makeIsolatedLaunchState()) {
@@ -76,7 +164,47 @@ struct RootLaunchFeatureTests {
         // Then
         await store.receive(\.currencyCodesResponse.success, [])
         await store.finish()
-        #expect(requests.value == [.importLegacyStore])
+        #expect(requests.value == [.importLegacyStore, .compareStoresDaily])
+    }
+
+    // spectra-scenario: shadow-dual-write / The app stays open past midnight
+    /// 驗證主內容出現之後才在回到前景時要求每日比對；之前由載入要求
+    ///
+    /// - Parameters:
+    ///   - gate: 主內容能不能出現
+    ///   - expected: 預期送出的工作
+    @Test(
+        arguments: [
+            (.checking, []),
+            (.preparing, []),
+            (.blocked(LaunchBlock(reason: .stateFileUnavailable)), []),
+            (.ready, [.compareStoresDaily]),
+        ] as [(MigrationStatus.LaunchGate, [MigrationRequest])]
+    )
+    func dailyComparisonRequested_依主內容是否出現_決定要不要比對(
+        gate: MigrationStatus.LaunchGate,
+        expected: [MigrationRequest]
+    ) async {
+        // Given
+        let requests = LockIsolated<[MigrationRequest]>([])
+        var initial = makeIsolatedLaunchState()
+        initial.updateGate(to: gate)
+        let store = TestStore(initialState: initial) {
+            RootLaunchFeature()
+        } withDependencies: {
+            $0.migrationService.send = { request in
+                requests.withValue {
+                    $0.append(request)
+                }
+            }
+        }
+
+        // When
+        await store.send(.dailyComparisonRequested)
+
+        // Then
+        await store.finish()
+        #expect(requests.value == expected)
     }
 
     /// 驗證啟動載入時以七天期限刷新幣別，接著讀取快取並回報結果，刷新在讀取之前進行
@@ -298,6 +426,29 @@ private extension RootLaunchFeatureTests {
             $0.defaultInMemoryStorage = InMemoryStorage()
         } operation: {
             RootLaunchFeature.State()
+        }
+    }
+
+    /// 建立停在阻擋畫面的 `TestStore`
+    ///
+    /// - Parameters:
+    ///   - reason: 阻擋的原因
+    ///   - requests: 記下交給遷移引擎的工作
+    /// - Returns: 停在阻擋畫面的 `TestStore`
+    func makeBlockedStore(
+        reason: LaunchBlockReason,
+        recording requests: LockIsolated<[MigrationRequest]>
+    ) -> TestStoreOf<RootLaunchFeature> {
+        var initial = makeIsolatedLaunchState()
+        initial.updateGate(to: .blocked(LaunchBlock(reason: reason)))
+        return TestStore(initialState: initial) {
+            RootLaunchFeature()
+        } withDependencies: {
+            $0.migrationService.send = { request in
+                requests.withValue {
+                    $0.append(request)
+                }
+            }
         }
     }
 }

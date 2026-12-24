@@ -26,10 +26,10 @@ struct MigrationPreconditionTests {
         let launch = await device.launch(assembly)
 
         // When
-        let mode = await launch.operations.perform(.importLegacyStore)
+        let mode = await launch.perform(.importLegacyStore)
 
         // Then
-        #expect(launch.mode == .needsAttention(.legacyStoreUnavailable))
+        #expect(launch.preparedMode == .needsAttention(.legacyStoreUnavailable))
         #expect(mode == .needsAttention(.legacyStoreUnavailable))
         #expect(database.readCount == 0)
         #expect(device.stateAccess == .notEstablished)
@@ -38,7 +38,7 @@ struct MigrationPreconditionTests {
                 atPath: device.locations.sharedDatabaseDirectory.path
             )
         )
-        try await launch.operations.terminate()
+        try await launch.terminate()
         try device.remove()
     }
 
@@ -55,10 +55,10 @@ struct MigrationPreconditionTests {
         let launch = await device.launch(assembly)
 
         // When
-        let mode = await launch.operations.perform(.importLegacyStore)
+        let mode = await launch.perform(.importLegacyStore)
 
         // Then
-        #expect(launch.mode == .notImported)
+        #expect(launch.preparedMode == .notImported)
         #expect(mode == .needsAttention(.insufficientSpace))
         #expect(try device.entryNames(in: device.locations.backupsDirectory).isEmpty)
         #expect(
@@ -67,7 +67,7 @@ struct MigrationPreconditionTests {
             )
         )
         #expect(device.summaries.isEmpty)
-        try await launch.operations.terminate()
+        try await launch.terminate()
         try device.remove()
     }
 
@@ -83,7 +83,7 @@ struct MigrationPreconditionTests {
         let launch = await device.launch(device.makeAssembly())
 
         // When
-        let mode = await launch.operations.perform(.importLegacyStore)
+        let mode = await launch.perform(.importLegacyStore)
 
         // Then
         #expect(mode == .needsAttention(.backupFailed))
@@ -93,7 +93,7 @@ struct MigrationPreconditionTests {
             )
         )
         #expect(device.summaries.isEmpty)
-        try await launch.operations.terminate()
+        try await launch.terminate()
         try device.remove()
     }
 
@@ -106,23 +106,24 @@ struct MigrationPreconditionTests {
         // Given
         let device = try MigrationTestDevice(inserting: [MigrationTestDevice.makeOrderRecord()])
         let firstLaunch = await device.launch(device.makeAssembly())
-        #expect(await firstLaunch.operations.perform(.importLegacyStore) == .imported)
-        try await firstLaunch.operations.terminate()
+        #expect(await firstLaunch.perform(.importLegacyStore) == .imported)
+        try await firstLaunch.terminate()
         try device.insert([MigrationTestDevice.makeOrderRecord(id: "A0002")])
         let database = LegacyDatabaseSpy(device.makeDatabase())
         let secondLaunch = await device.launch(device.makeAssembly(database: database))
+        let preparedReadCount = database.readCount
 
         // When
-        let mode = await secondLaunch.operations.perform(.importLegacyStore)
+        let mode = await secondLaunch.perform(.importLegacyStore)
 
         // Then
         let status = try #require(await secondLaunch.operations.ledger.status())
-        #expect(secondLaunch.mode == .imported)
+        #expect(secondLaunch.preparedMode == .imported)
         #expect(mode == .imported)
-        #expect(database.readCount == 0)
+        #expect(database.readCount == preparedReadCount)
         #expect(status.recordCounts[.order] == 1)
         #expect(device.summaries.count == 1)
-        try await secondLaunch.operations.terminate()
+        try await secondLaunch.terminate()
         try device.remove()
     }
 
@@ -143,10 +144,10 @@ struct MigrationPreconditionTests {
         let launch = await device.launch(device.makeAssembly())
 
         // When
-        let mode = await launch.operations.perform(request)
+        let mode = await launch.perform(request)
 
         // Then
-        #expect(launch.mode == .needsAttention(.sharedStoreIsPrimary))
+        #expect(launch.preparedMode == .needsAttention(.sharedStoreIsPrimary))
         #expect(mode == .needsAttention(.sharedStoreIsPrimary))
         #expect(try Data(contentsOf: stateURL) == stateData)
         #expect(
@@ -154,7 +155,7 @@ struct MigrationPreconditionTests {
                 atPath: device.locations.sharedDatabaseDirectory.path
             )
         )
-        try await launch.operations.terminate()
+        try await launch.terminate()
         try device.remove()
     }
 
@@ -173,7 +174,7 @@ struct MigrationPreconditionTests {
         let launch = await device.launch(device.makeAssembly())
 
         // When
-        let mode = await launch.operations.perform(.importLegacyStore)
+        let mode = await launch.perform(.importLegacyStore)
 
         // Then
         #expect(mode == .needsAttention(.newerStateFile))
@@ -183,7 +184,7 @@ struct MigrationPreconditionTests {
                 atPath: device.locations.sharedDatabaseDirectory.path
             )
         )
-        try await launch.operations.terminate()
+        try await launch.terminate()
         try device.remove()
     }
 
@@ -204,22 +205,22 @@ struct MigrationPreconditionTests {
         let launch = await device.launch(device.makeAssembly())
 
         // When
-        let mode = await launch.operations.perform(.importLegacyStore)
+        let mode = await launch.perform(.importLegacyStore)
         try MigrationStateStoreTestSupport.setPermissions(0o644, at: stateURL)
         let dataAfterImport = try Data(contentsOf: stateURL)
-        let recheckedMode = await launch.operations.perform(.recheck)
+        let recheckedMode = await launch.perform(.recheck)
 
         // Then
         #expect(dataAfterImport == stateData)
-        #expect(launch.mode == .needsAttention(.stateFileUnavailable))
+        #expect(launch.preparedMode == .needsAttention(.stateFileUnavailable))
         #expect(mode == .needsAttention(.stateFileUnavailable))
         #expect(recheckedMode == .imported)
         #expect(device.summaries.map(\.outcome) == [.completed])
-        try await launch.operations.terminate()
+        try await launch.terminate()
         try device.remove()
     }
 
-    /// 驗證啟動後狀態檔寫不進去時不開始匯入，不讀 SwiftData 也不建立共用資料庫
+    /// 驗證啟動後狀態檔寫不進去時不開始匯入，也不建立共用資料庫
     ///
     /// - Parameter request: 要執行的工作
     /// - Throws: 建立裝置、替換狀態檔或刪除目錄失敗時丟出錯誤
@@ -227,8 +228,7 @@ struct MigrationPreconditionTests {
     func perform_狀態檔寫不進去_不開始匯入(request: MigrationRequest) async throws {
         // Given
         let device = try MigrationTestDevice(inserting: [MigrationTestDevice.makeOrderRecord()])
-        let database = LegacyDatabaseSpy(device.makeDatabase())
-        let launch = await device.launch(device.makeAssembly(database: database))
+        let launch = await device.launch(device.makeAssembly())
         let directory = device.locations.rootDirectory
         try FileManager.default.removeItem(
             at: MigrationStateStoreTestSupport.stateFileURL(in: directory)
@@ -237,19 +237,18 @@ struct MigrationPreconditionTests {
         try MigrationStateStoreTestSupport.makeStateFileUnreadable(in: directory)
 
         // When
-        let mode = await launch.operations.perform(request)
+        let mode = await launch.perform(request)
 
         // Then
-        #expect(launch.mode == .notImported)
+        #expect(launch.preparedMode == .notImported)
         #expect(mode == .needsAttention(.stateFileUnavailable))
-        #expect(database.readCount == 0)
         #expect(device.summaries.isEmpty)
         #expect(
             !FileManager.default.fileExists(
                 atPath: device.locations.sharedDatabaseDirectory.path
             )
         )
-        try await launch.operations.terminate()
+        try await launch.terminate()
         try device.remove()
     }
 
@@ -265,12 +264,12 @@ struct MigrationPreconditionTests {
         let launch = await device.launch(device.makeAssembly())
 
         // When
-        let mode = await launch.operations.perform(.importLegacyStore)
+        let mode = await launch.perform(.importLegacyStore)
 
         // Then
         #expect(mode == .needsAttention(.sharedDatabaseUnreadable))
         #expect(device.summaries.map(\.outcome) == [.ledgerUnavailable])
-        try await launch.operations.terminate()
+        try await launch.terminate()
         try device.remove()
     }
 }

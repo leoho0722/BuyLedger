@@ -49,6 +49,13 @@ class SharedEntryPointsTest {
             migrationLedger()
             ledgerReset()
             makeLegacyImportSession()
+            orderLedger()
+            campaignLedger()
+            lookupLedger()
+            ledgerInspector()
+            shadowJournal()
+            landingJournal()
+            formulaReconciliation()
             close()
         }
     }
@@ -99,7 +106,7 @@ class SharedEntryPointsTest {
         val sessions = List(2) { environment.makeLegacyImportSession() }
 
         // Then
-        assertEquals(OpenLedgerResult.MISSING, environment.migrationLedger().open())
+        assertEquals(OpenLedgerResult.Missing, environment.migrationLedger().open())
         assertSame(environment.migrationLedger(), environment.migrationLedger())
         assertSame(environment.ledgerReset(), environment.ledgerReset())
         assertNotSame(sessions.first(), sessions.last())

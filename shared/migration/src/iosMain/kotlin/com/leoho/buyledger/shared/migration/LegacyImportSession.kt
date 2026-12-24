@@ -48,7 +48,8 @@ import kotlin.time.Clock
  * 主檔要依名稱的碼點順序交付，問題才能以位置指出是哪一筆。
  *
  * 每個函式回傳 `null` 代表可以繼續；回傳結果代表匯入已經結束，之後的呼叫都回傳同一個結果。
- * 途中取消或行程結束時不算失敗，下次 [begin] 會清空重做，已放好的照片會沿用
+ * 帳本到 [finish] 才清空：在那之前結束、取消或行程終止時，原有的內容都還在。
+ * 取消或行程終止不算失敗，下次重做時已放好的照片會沿用
  *
  * @param readBack 寫入之後讀出整份帳本並計算 checksum
  */
@@ -83,14 +84,10 @@ public class LegacyImportSession internal constructor(
     /** 平台寫照片暫存檔的目錄，[begin] 之後就存在 */
     public val photoStagingDirectory: String get() = location.photoStagingDirectory
 
-    /** 開啟共用資料庫，還沒有時建立，並清空帳本 */
+    /** 開啟共用資料庫，還沒有時建立；帳本不可以清空時結束，不必等資料都交付 */
     public suspend fun begin(): ImportOutcome? = step {
         if (!handle.openOrCreate(location)) return@step end(ImportOutcome.LEDGER_UNAVAILABLE)
-        when (reset.clearLedger()) {
-            ClearLedgerResult.CLEARED -> null
-            ClearLedgerResult.REFUSED -> end(ImportOutcome.CLEAR_REFUSED)
-            ClearLedgerResult.FAILED -> end(ImportOutcome.WRITE_FAILED, writeFailure(step = "clearLedger"))
-        }
+        reset.findClearObstacle()?.let { endIfNotCleared(it) }
     }
 
     /** 記錄匯入前掃描到的問題；要中止時接著呼叫 [abort] */
@@ -147,7 +144,7 @@ public class LegacyImportSession internal constructor(
         val photo = adopted?.valueOrNull()
         if (photo == null) {
             val finding = MigrationFinding(
-                code = FindingCode.PHOTO_FAILED,
+                code = SharedFindingCode.PHOTO_FAILED.code,
                 entity = DatasetEntity.ORDER.rawValue,
                 reference = orderId,
                 detail = "photos#${position + 1} ${adopted?.failureOrNull()?.diagnosticCode ?: "outOfOrder"}",
@@ -162,19 +159,22 @@ public class LegacyImportSession internal constructor(
     public suspend fun abort(reason: ImportAbortReason): ImportOutcome = outcome ?: end(reason.outcome)
 
     /**
-     * 寫入全部的資料，和 [source] 比對後記下匯入完成
+     * 清空帳本後寫入全部的資料，和 [source] 比對後記下匯入完成
      *
      * 比對會重新讀取每一張照片；不同時清空帳本，並記下不同的地方
      */
     public suspend fun finish(source: ImportSource, appVersion: String): ImportOutcome {
         outcome?.let { return it }
+        // 原有的帳本可能是唯一完整的一份，全部交付之後才清空
+        endIfNotCleared(reset.clearLedger())?.let { return it }
         val inserted = LedgerDatasetRepository(handle).insertAll(makeDataset())
         if (inserted is InsertDatasetResult.Failed) return end(inserted)
         val report = when (val result = readBack()) {
             is PersistenceResult.Success -> result.value
             is PersistenceResult.Failure -> {
                 val detail = result.failure.diagnosticCode
-                val finding = MigrationFinding(FindingCode.CHECKSUM_UNAVAILABLE, entity = "", reference = "", detail)
+                val code = SharedFindingCode.CHECKSUM_UNAVAILABLE.code
+                val finding = MigrationFinding(code, entity = "", reference = "", detail)
                 return discardLedger(ImportOutcome.CHECKSUM_UNAVAILABLE, listOf(finding))
             }
         }
@@ -205,6 +205,13 @@ public class LegacyImportSession internal constructor(
         reminderLinks = reminderLinks,
         orders = orders.map { it.copy(photos = photos.getValue(it.id)) },
     )
+
+    /** 清空帳本的 [result] 不是成功時結束匯入 */
+    private suspend fun endIfNotCleared(result: ClearLedgerResult): ImportOutcome? = when (result) {
+        ClearLedgerResult.CLEARED -> null
+        ClearLedgerResult.REFUSED -> end(ImportOutcome.CLEAR_REFUSED)
+        ClearLedgerResult.FAILED -> end(ImportOutcome.WRITE_FAILED, writeFailure(step = "clearLedger"))
+    }
 
     /** 執行一個步驟；匯入已經結束時不執行，回傳原本的結果 */
     private inline fun step(block: () -> ImportOutcome?): ImportOutcome? = outcome ?: block()
@@ -245,25 +252,26 @@ public class LegacyImportSession internal constructor(
 
     /** 因為 [failure] 結束匯入，並記下是哪一筆 */
     private suspend fun end(failure: PersistenceFailure, entity: DatasetEntity, reference: String): ImportOutcome {
-        fun finding(code: String, detail: String) = listOf(MigrationFinding(code, entity.rawValue, reference, detail))
+        fun finding(code: SharedFindingCode, detail: String) =
+            listOf(MigrationFinding(code.code, entity.rawValue, reference, detail))
         return when {
             failure is PersistenceFailure.DataCorruption ->
-                end(ImportOutcome.INVALID_VALUE, finding(FindingCode.INVALID_VALUE, failure.field))
+                end(ImportOutcome.INVALID_VALUE, finding(SharedFindingCode.INVALID_VALUE, failure.field))
             failure is PersistenceFailure.UnstorableValue ->
-                end(ImportOutcome.INVALID_VALUE, finding(FindingCode.INVALID_VALUE, failure.field))
+                end(ImportOutcome.INVALID_VALUE, finding(SharedFindingCode.INVALID_VALUE, failure.field))
             failure is PersistenceFailure.SaveFailed && failure.isConstraintViolation ->
-                end(ImportOutcome.CONSTRAINT_VIOLATION, finding(FindingCode.CONSTRAINT_VIOLATION, detail = ""))
-            else -> end(ImportOutcome.WRITE_FAILED, finding(FindingCode.WRITE_FAILED, failure.diagnosticCode))
+                end(ImportOutcome.CONSTRAINT_VIOLATION, finding(SharedFindingCode.CONSTRAINT_VIOLATION, detail = ""))
+            else -> end(ImportOutcome.WRITE_FAILED, finding(SharedFindingCode.WRITE_FAILED, failure.diagnosticCode))
         }
     }
 
     /** 和特定紀錄無關的寫入失敗；[step] 是失敗的步驟 */
     private fun writeFailure(step: String, failure: PersistenceFailure? = null): List<MigrationFinding> {
         val detail = listOfNotNull(step, failure?.diagnosticCode).joinToString(" ")
-        return listOf(MigrationFinding(FindingCode.WRITE_FAILED, entity = "", reference = "", detail))
+        return listOf(MigrationFinding(SharedFindingCode.WRITE_FAILED.code, entity = "", reference = "", detail))
     }
 
-    /** 清掉已經寫入但不能使用的帳本；清不掉時留給下次 [begin]，沒有完成標記的帳本不會被使用 */
+    /** 清掉已經寫入但不能使用的帳本；清不掉時留給下次匯入，沒有完成標記的帳本不會被使用 */
     private suspend fun discardLedger(
         outcome: ImportOutcome,
         findings: List<MigrationFinding> = emptyList(),

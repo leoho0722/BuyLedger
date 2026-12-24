@@ -7,7 +7,7 @@
 | 規則檔 | 涵蓋 |
 | --- | --- |
 | `ios-data-layer.md` | 容器與注入、訂單寫入、跨檔不變式、SwiftData 遷移 |
-| `ios-data-migration.md` | SwiftData 匯入共用資料庫：引擎、狀態檔、遠端紀錄 |
+| `ios-data-migration.md` | SwiftData 與共用資料庫：匯入、雙寫、比對、寫回、狀態檔、遠端紀錄 |
 | `ios-navigation.md` | 根導覽與啟動、App 鎖定、呈現、焦點與鍵盤 |
 | `ios-design-system.md` | Design System 結構、格式化與字級、色彩、系統元件 |
 | `ios-accessibility-localization.md` | Dynamic Type、無障礙、本地化 |
@@ -195,7 +195,7 @@
 - **Feature 依 kit 分 `Presentation/`、`Domain/`、`Data/`，沒有內容的層不建資料夾**：根畫面放 `Presentation/Root/`。
   - 無畫面的子 Feature 也各自一個資料夾，資料夾名等於型別前綴 (如 `Presentation/CampaignLoad/`)。
   - 檔案多的畫面資料夾再依用途分 `Views/`、`Queries/`、`Models/`、`Requests/`、`Plans/` 等子資料夾，Feature 本體留在畫面資料夾最上層 (如 `Orders/Presentation/OrderEdit/`)。
-  - `Data/` 只平放 Service 主檔與只給 Service 內部用的型別 (傳輸型別、依主檔種類拆出的 `<Name>Records`)，有多個 Service 也不分子資料夾；Records 依 kit `file-templates.md`「data/Records.swift」，對外只放同步 `static func`，最外層入口限 Service 主檔的 `liveValue`、Database 實作與版本化 migration callback (Records 之間傳同一個 `context` 互呼也算)。
+  - `Data/` 只平放 Service 主檔與只給 Service 內部用的型別 (傳輸型別、依主檔種類拆出的 `<Name>Records`，以及遷移期間的 `<Feature>Mirror` 與 `Shared<Feature>Adapter`)，有多個 Service 也不分子資料夾；Records 依 kit `file-templates.md`「data/Records.swift」，對外只放同步 `static func`，最外層入口限 Service 主檔讀寫 SwiftData 的實作 (`liveValue` 或 `.swiftData(database:)`)、Database 實作與版本化 migration callback (Records 之間傳同一個 `context` 互呼也算)。
 
 ### 既有架構 (新程式碼沿用現行寫法)
 

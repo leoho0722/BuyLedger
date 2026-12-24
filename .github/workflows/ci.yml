@@ -143,6 +143,7 @@ jobs:
             --extra-args "-skip-testing:BuyLedgerTests/SnapshotCustomersTests" \
             --extra-args "-skip-testing:BuyLedgerTests/SnapshotDashboardTests" \
             --extra-args "-skip-testing:BuyLedgerTests/SnapshotInsightsTests" \
+            --extra-args "-skip-testing:BuyLedgerTests/SnapshotLaunchBlockTests" \
             --extra-args "-skip-testing:BuyLedgerTests/SnapshotLookupsTests" \
             --extra-args "-skip-testing:BuyLedgerTests/SnapshotMigrationStatusTests" \
             --extra-args "-skip-testing:BuyLedgerTests/SnapshotMoreTests" \

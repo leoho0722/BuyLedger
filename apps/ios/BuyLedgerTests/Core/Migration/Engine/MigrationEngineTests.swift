@@ -114,6 +114,79 @@ struct MigrationEngineTests {
         #expect(performed == [.importLegacyStore, .recheck])
     }
 
+    // spectra-scenario: legacy-store-import / A second window prepares the shared database
+    /// 驗證主內容已經可以出現時，第二個視窗要求準備不再執行，也不用等
+    @Test
+    func send_主內容出現後再要求準備_不再執行() async {
+        // Given
+        let probe = MigrationEngineProbe()
+        let engine = probe.makeEngine(opensGateEarly: true)
+        await probe.open()
+        engine.send(.prepareLedger)
+        await engine.waitUntilIdle()
+
+        // When
+        engine.send(.prepareLedger)
+        await engine.waitUntilIdle()
+
+        // Then
+        let performed = await probe.performedRequests
+        #expect(performed == [.prepareLedger])
+        #expect(engine.status.gate == .ready)
+    }
+
+    /// 驗證準備還沒開放主內容時排入的第二次準備，輪到它時主內容已經出現就不執行
+    @Test(.timeLimit(.minutes(1)))
+    func send_排隊期間主內容出現_輪到時不執行() async {
+        // Given
+        let probe = MigrationEngineProbe()
+        let engine = MigrationEngine { request, update in
+            await probe.perform(request)
+            update { $0.gate = .ready }
+        }
+        var starts = probe.starts.makeAsyncIterator()
+        engine.send(.prepareLedger)
+        _ = await starts.next()
+
+        // When
+        engine.send(.prepareLedger)
+        engine.send(.importLegacyStore)
+        await probe.open()
+        await engine.waitUntilIdle()
+
+        // Then
+        let performed = await probe.performedRequests
+        #expect(performed == [.prepareLedger, .importLegacyStore])
+    }
+
+    // spectra-scenario: shadow-dual-write / Two windows offer different actions
+    /// 驗證一個視窗重試後阻擋原因改變時，另一個視窗依舊原因確認的動作不執行
+    @Test(.timeLimit(.minutes(1)))
+    func send_阻擋原因改變後依舊原因選擇動作_不執行() async {
+        // Given
+        let probe = MigrationEngineProbe()
+        let firstReason = LaunchBlockReason.sharedUnavailable(.fileMissing)
+        let secondReason = LaunchBlockReason.landingFailed(.notEqual, attemptCount: 2)
+        let engine = MigrationEngine { request, update in
+            let reason = request == .prepareLedger ? firstReason : secondReason
+            update { $0.gate = .blocked(LaunchBlock(reason: reason)) }
+            await probe.perform(request)
+        }
+        await probe.open()
+        engine.send(.prepareLedger)
+        await engine.waitUntilIdle()
+
+        // When
+        engine.send(.resolveBlock(.retry, reason: firstReason))
+        engine.send(.resolveBlock(.continueWithLegacyStore, reason: firstReason))
+        await engine.waitUntilIdle()
+
+        // Then
+        let performed = await probe.performedRequests
+        #expect(performed == [.prepareLedger, .resolveBlock(.retry, reason: firstReason)])
+        #expect(engine.status.gate == .blocked(LaunchBlock(reason: secondReason)))
+    }
+
     /// 驗證佇列清空後再送入的工作仍會執行
     @Test
     func send_佇列清空之後_繼續執行新的工作() async {

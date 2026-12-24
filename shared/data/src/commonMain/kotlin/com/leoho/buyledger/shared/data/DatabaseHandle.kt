@@ -2,6 +2,7 @@ package com.leoho.buyledger.shared.data
 
 import app.cash.sqldelight.db.QueryResult
 import app.cash.sqldelight.db.SqlDriver
+import com.leoho.buyledger.shared.data.photo.PhotoDirectory
 import com.leoho.buyledger.shared.data.photo.PhotoFiles
 import com.leoho.buyledger.shared.data.photo.synchronizeToStorage
 import com.leoho.buyledger.shared.data.schema.LedgerDatabase
@@ -122,6 +123,19 @@ public class DatabaseHandle(
     /** 寫入照片檔與資料；交易由 [PhotoFiles.write] 開始，因為照片檔要在交易之外放好與刪除 */
     internal suspend fun <T> writePhotos(block: suspend (LedgerDatabase, PhotoFiles) -> T): PersistenceResult<T> =
         access(PersistenceFailure::SaveFailed) { block(it.database, it.photos) }
+
+    /**
+     * 取得目前連線的照片目錄，放開鎖之後在 [dispatcher] 上執行 [block]；[block] 丟出的例外轉成失敗
+     *
+     * [block] 執行期間其他操作照常進行，可能刪除或換掉照片檔，也可能關閉連線
+     */
+    internal suspend fun <T> readPhotoDirectory(block: suspend (PhotoDirectory) -> T): PersistenceResult<T> {
+        val directory = when (val result = access(PersistenceFailure::FetchFailed) { it.photos.directory }) {
+            is PersistenceResult.Success -> result.value
+            is PersistenceResult.Failure -> return result
+        }
+        return withContext(dispatcher) { catchingFailure(PersistenceFailure::FetchFailed) { block(directory) } }
+    }
 
     private suspend fun <T> access(
         makeFailure: (Throwable) -> PersistenceFailure,

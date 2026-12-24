@@ -49,6 +49,55 @@ public enum class MigrationMetaKey(
 
     /** 寫回 SwiftData 之前的冷備份目錄名 */
     LANDING_BACKUP_NAME("landingBackupName", isClearedWithLedger = false, isKeptWhenMovedAside = false),
+
+    /** 上一次寫回 SwiftData 停下的原因 (JSON)；開始寫回時移除，留著代表那一次有執行到底 */
+    LANDING_STOP("landingStop", isClearedWithLedger = false, isKeptWhenMovedAside = false),
+
+    /** 第一次開始重做寫入的時間 */
+    SHADOW_STARTED_AT("shadowStartedAt", isClearedWithLedger = false, isKeptWhenMovedAside = true),
+
+    /** 重做寫入的次數 */
+    SHADOW_WRITE_COUNT("shadowWriteCount", isClearedWithLedger = false, isKeptWhenMovedAside = true),
+
+    /** 比對兩邊的次數 */
+    SHADOW_CHECK_COUNT("shadowCheckCount", isClearedWithLedger = false, isKeptWhenMovedAside = true),
+
+    /** 比對結果不符的次數 */
+    SHADOW_MISMATCH_COUNT("shadowMismatchCount", isClearedWithLedger = false, isKeptWhenMovedAside = true),
+
+    /** 有寫入沒有重做到的次數 */
+    SHADOW_QUEUE_LOST_COUNT("shadowQueueLostCount", isClearedWithLedger = false, isKeptWhenMovedAside = true),
+
+    /** 最近一次比對的時間 */
+    SHADOW_LAST_CHECK_AT("shadowLastCheckAt", isClearedWithLedger = false, isKeptWhenMovedAside = true),
+
+    /** 最近一次比對的結果 */
+    SHADOW_LAST_CHECK_RESULT("shadowLastCheckResult", isClearedWithLedger = false, isKeptWhenMovedAside = true),
+
+    /** 公式對照的次數 */
+    FORMULA_CHECK_COUNT("formulaCheckCount", isClearedWithLedger = false, isKeptWhenMovedAside = true),
+
+    /** 公式對照有不同的次數 */
+    FORMULA_MISMATCH_COUNT("formulaMismatchCount", isClearedWithLedger = false, isKeptWhenMovedAside = true),
+
+    /** 最近一次公式對照的時間 */
+    FORMULA_LAST_CHECK_AT("formulaLastCheckAt", isClearedWithLedger = false, isKeptWhenMovedAside = true),
+
+    /** 完成對齊的次數 */
+    ALIGNMENT_COUNT("alignmentCount", isClearedWithLedger = false, isKeptWhenMovedAside = true),
+
+    /** 最近一次完成對齊的時間 */
+    ALIGNMENT_LAST_AT("alignmentLastAt", isClearedWithLedger = false, isKeptWhenMovedAside = true),
+
+    /** 最近一次對齊的筆數與備份名稱 */
+    ALIGNMENT_LAST_RESULT("alignmentLastResult", isClearedWithLedger = false, isKeptWhenMovedAside = true),
+
+    /**
+     * 帳本和平台資料庫不一致，等待重建
+     *
+     * 值是標記當時的 [IMPORT_COMPLETED_AT] (沒有時為空字串)；不認得這個鍵的舊版重新匯入後兩者不同，標記視為過時
+     */
+    SHADOW_REBUILD_PENDING("shadowRebuildPending", isClearedWithLedger = true, isKeptWhenMovedAside = false),
 }
 
 /**

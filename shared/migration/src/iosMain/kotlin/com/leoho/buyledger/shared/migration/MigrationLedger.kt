@@ -9,6 +9,7 @@ import com.leoho.buyledger.shared.data.MigrationStateRepository
 import com.leoho.buyledger.shared.data.OpenDatabaseResult
 import com.leoho.buyledger.shared.data.PersistenceFailure
 import com.leoho.buyledger.shared.data.PersistenceResult
+import com.leoho.buyledger.shared.data.diagnosticCode
 import kotlin.time.Clock
 
 /** 共用資料庫的開啟與遷移狀態，供平台的遷移引擎使用 */
@@ -22,14 +23,20 @@ public class MigrationLedger internal constructor(
     private val dataset = LedgerDatasetRepository(handle)
 
     /** 開啟既有的共用資料庫；檔案不在時不會建立 */
-    public suspend fun open(): OpenLedgerResult = when (handle.openExisting(location)) {
-        OpenDatabaseResult.Opened, OpenDatabaseResult.AlreadyOpen -> OpenLedgerResult.OPENED
-        OpenDatabaseResult.Missing -> OpenLedgerResult.MISSING
-        is OpenDatabaseResult.NewerSchema -> OpenLedgerResult.NEWER_SCHEMA
-        is OpenDatabaseResult.Unreadable -> OpenLedgerResult.UNREADABLE
+    public suspend fun open(): OpenLedgerResult = when (val result = handle.openExisting(location)) {
+        OpenDatabaseResult.Opened, OpenDatabaseResult.AlreadyOpen -> OpenLedgerResult.Opened
+        OpenDatabaseResult.Missing -> OpenLedgerResult.Missing
+        is OpenDatabaseResult.NewerSchema -> OpenLedgerResult.NewerSchema(result.version)
+        // 和讀寫失敗採用同一套代碼；例外的訊息可能帶有路徑或資料的內容，不交給平台
+        is OpenDatabaseResult.Unreadable ->
+            OpenLedgerResult.Unreadable(PersistenceFailure.FetchFailed(result.cause).diagnosticCode)
     }
 
-    /** 目前的遷移狀態；資料庫沒有開啟、讀取失敗或保存的內容讀不懂時為 `null` */
+    /**
+     * 目前的遷移狀態；資料庫沒有開啟、讀取失敗或保存的內容讀不懂時為 `null`
+     *
+     * 影子期、公式對照、落地與對齊的紀錄讀不懂時，只有那一項當作沒有
+     */
     public suspend fun status(): MigrationLedgerStatus? {
         val values = state.values().valueOrNull() ?: return null
         val counts = dataset.countRecords().valueOrNull() ?: return null
@@ -48,6 +55,15 @@ public class MigrationLedger internal constructor(
                 issues = issues.map {
                     RecordedIssue(it.createdAt.toEpochMilliseconds(), it.code, it.entity, it.reference, it.detail)
                 },
+                shadow = values.shadowStatistics(),
+                isRebuildPending = values.isRebuildPending(),
+                formula = values.formulaCheckStatistics(),
+                landing = LandingProgress(
+                    attemptCount = values.counter(MigrationMetaKey.LANDING_ATTEMPT_COUNT),
+                    backupName = values[MigrationMetaKey.LANDING_BACKUP_NAME],
+                    stop = values[MigrationMetaKey.LANDING_STOP]?.let(::landingStop),
+                ),
+                lastAlignment = values.lastAlignment(),
             )
         } catch (_: NumberFormatException) {
             null
@@ -81,19 +97,27 @@ public fun makeMigrationLedger(
 ): MigrationLedger = MigrationLedger(handle, location, clock)
 
 /** 開啟共用資料庫的結果 */
-public enum class OpenLedgerResult {
+public sealed interface OpenLedgerResult {
 
     /** 已開啟 */
-    OPENED,
+    public data object Opened : OpenLedgerResult
 
     /** 還沒有共用資料庫 */
-    MISSING,
+    public data object Missing : OpenLedgerResult
 
-    /** 由較新版本的 App 寫入，沒有開啟 */
-    NEWER_SCHEMA,
+    /**
+     * 由較新版本的 App 寫入，沒有開啟
+     *
+     * @property version 檔案的 schema 版本
+     */
+    public data class NewerSchema(val version: Long) : OpenLedgerResult
 
-    /** 檔案存在但打不開 */
-    UNREADABLE,
+    /**
+     * 檔案存在但打不開
+     *
+     * @property diagnosticCode 供診斷的代碼，不含例外的訊息
+     */
+    public data class Unreadable(val diagnosticCode: String) : OpenLedgerResult
 }
 
 /**
@@ -106,6 +130,11 @@ public enum class OpenLedgerResult {
  * @property landedAtEpochMillis 資料寫回平台資料庫的時間；晚於切換的時間時，共用資料庫不再是主要來源
  * @property recordCounts 帳本每一種紀錄的筆數
  * @property issues 記錄過的問題，依記錄的順序
+ * @property shadow 影子期的統計
+ * @property isRebuildPending 帳本和平台資料庫不一致，要清空後重新匯入
+ * @property formula 公式對照的統計
+ * @property landing 進行中的落地；沒有時次數為 0
+ * @property lastAlignment 最近一次完成的對齊；沒有或讀不懂時為 `null`
  */
 public data class MigrationLedgerStatus(
     val importCompletedAtEpochMillis: Long?,
@@ -115,6 +144,77 @@ public data class MigrationLedgerStatus(
     val landedAtEpochMillis: Long?,
     val recordCounts: LedgerRecordCounts,
     val issues: List<RecordedIssue>,
+    val shadow: ShadowStatistics,
+    val isRebuildPending: Boolean,
+    val formula: FormulaCheckStatistics,
+    val landing: LandingProgress,
+    val lastAlignment: AlignmentSummary?,
+)
+
+/**
+ * 影子期的統計；讀不懂的次數是 0
+ *
+ * @property startedAtEpochMillis 第一次開始重做寫入的時間
+ * @property writeCount 重做寫入的次數
+ * @property checkCount 比對的次數
+ * @property mismatchCount 比對結果不符的次數
+ * @property queueLostCount 有寫入沒有重做到的次數
+ * @property lastCheckAtEpochMillis 最近一次比對的時間
+ * @property lastCheckOutcome 最近一次比對的結果
+ */
+public data class ShadowStatistics(
+    val startedAtEpochMillis: Long?,
+    val writeCount: Int,
+    val checkCount: Int,
+    val mismatchCount: Int,
+    val queueLostCount: Int,
+    val lastCheckAtEpochMillis: Long?,
+    val lastCheckOutcome: ComparisonOutcome?,
+)
+
+/**
+ * 公式對照的統計；讀不懂的次數是 0
+ *
+ * @property checkCount 對照的次數
+ * @property mismatchCount 有任何不同的次數
+ * @property lastCheckAtEpochMillis 最近一次對照的時間
+ */
+public data class FormulaCheckStatistics(
+    val checkCount: Int,
+    val mismatchCount: Int,
+    val lastCheckAtEpochMillis: Long?,
+)
+
+/**
+ * 進行中的落地
+ *
+ * @property attemptCount 已經試過的次數
+ * @property backupName 冷備份的目錄名
+ * @property stop 上一次停下的原因；執行到一半就終止、沒有試過或讀不懂時為 `null`
+ */
+public data class LandingProgress(
+    val attemptCount: Int,
+    val backupName: String?,
+    val stop: LandingStop?,
+)
+
+/**
+ * 最近一次完成的對齊
+ *
+ * @property count 完成對齊的次數
+ * @property completedAtEpochMillis 完成的時間
+ * @property insertedCount 新增的筆數
+ * @property updatedCount 改寫的筆數
+ * @property removedCount 刪除的筆數
+ * @property backupName 對齊之前的冷備份目錄名
+ */
+public data class AlignmentSummary(
+    val count: Int,
+    val completedAtEpochMillis: Long,
+    val insertedCount: Int,
+    val updatedCount: Int,
+    val removedCount: Int,
+    val backupName: String,
 )
 
 /** 記錄在共用資料庫的一個問題；[createdAtEpochMillis] 之外的欄位見 [MigrationFinding] */
@@ -125,6 +225,41 @@ public data class RecordedIssue(
     val reference: String,
     val detail: String,
 )
+
+/** 讀不懂的次數當成 0 */
+private fun Map<MigrationMetaKey, String>.counter(key: MigrationMetaKey): Int = this[key]?.toIntOrNull() ?: 0
+
+/** 讀不懂的時間當成沒有 */
+private fun Map<MigrationMetaKey, String>.epochMillis(key: MigrationMetaKey): Long? = this[key]?.toLongOrNull()
+
+private fun Map<MigrationMetaKey, String>.shadowStatistics() = ShadowStatistics(
+    startedAtEpochMillis = epochMillis(MigrationMetaKey.SHADOW_STARTED_AT),
+    writeCount = counter(MigrationMetaKey.SHADOW_WRITE_COUNT),
+    checkCount = counter(MigrationMetaKey.SHADOW_CHECK_COUNT),
+    mismatchCount = counter(MigrationMetaKey.SHADOW_MISMATCH_COUNT),
+    queueLostCount = counter(MigrationMetaKey.SHADOW_QUEUE_LOST_COUNT),
+    lastCheckAtEpochMillis = epochMillis(MigrationMetaKey.SHADOW_LAST_CHECK_AT),
+    lastCheckOutcome = ComparisonOutcome.entries
+        .firstOrNull { it.code == this[MigrationMetaKey.SHADOW_LAST_CHECK_RESULT] },
+)
+
+/** 標記記的是當時的匯入完成時間；不認得標記的舊版重新匯入後兩者不同，帳本已經換過 */
+private fun Map<MigrationMetaKey, String>.isRebuildPending(): Boolean {
+    val markedImport = this[MigrationMetaKey.SHADOW_REBUILD_PENDING] ?: return false
+    return markedImport == this[MigrationMetaKey.IMPORT_COMPLETED_AT].orEmpty()
+}
+
+private fun Map<MigrationMetaKey, String>.formulaCheckStatistics() = FormulaCheckStatistics(
+    checkCount = counter(MigrationMetaKey.FORMULA_CHECK_COUNT),
+    mismatchCount = counter(MigrationMetaKey.FORMULA_MISMATCH_COUNT),
+    lastCheckAtEpochMillis = epochMillis(MigrationMetaKey.FORMULA_LAST_CHECK_AT),
+)
+
+private fun Map<MigrationMetaKey, String>.lastAlignment(): AlignmentSummary? {
+    val completedAt = epochMillis(MigrationMetaKey.ALIGNMENT_LAST_AT) ?: return null
+    val result = this[MigrationMetaKey.ALIGNMENT_LAST_RESULT] ?: return null
+    return alignmentSummary(result, counter(MigrationMetaKey.ALIGNMENT_COUNT), completedAt)
+}
 
 internal fun <T> PersistenceResult<T>.valueOrNull(): T? = (this as? PersistenceResult.Success)?.value
 

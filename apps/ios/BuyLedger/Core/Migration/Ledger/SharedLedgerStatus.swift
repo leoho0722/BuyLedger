@@ -33,6 +33,52 @@ struct SharedLedgerStatus: Equatable, Sendable {
 
     /// 記錄過的問題，依記錄的順序
     let issues: [MigrationIssue]
+
+    /// 比對發現資料不同，還沒有清空重建
+    var isRebuildPending = false
+
+    /// 影子期的統計
+    var shadow = ShadowStatistics()
+
+    /// 公式對照的統計
+    var formula = FormulaCheckStatistics()
+
+    /// 還沒完成的落地
+    var landing = Landing()
+
+    /// 最近一次寫回 SwiftData 的結果，沒有寫回過或讀不懂時為 `nil`
+    var lastAlignment: Alignment?
+}
+
+// MARK: - Nested Types
+
+extension SharedLedgerStatus {
+
+    /// 還沒完成的落地 (把共用資料庫的資料寫回 SwiftData)
+    struct Landing: Equatable, Sendable {
+
+        /// 開始過幾次，完成後歸零
+        var attemptCount = 0
+
+        /// 冷備份的目錄名，還沒開始時為 `nil`
+        var backupName: String?
+
+        /// 上一次沒有完成的原因；執行到一半就終止、還沒開始或讀不懂時為 `nil`
+        var failure: LandingFailure?
+    }
+
+    /// 一次把共用資料庫的資料寫回 SwiftData 的結果
+    struct Alignment: Equatable, Sendable {
+
+        /// 寫回並確認兩邊相同的時間
+        let completedAt: EpochMilliseconds
+
+        /// 改動 SwiftData 的筆數
+        let counts: ReverseAlignment.Counts
+
+        /// 寫回之前的冷備份目錄名
+        let backupName: String
+    }
 }
 
 // MARK: - Init
@@ -67,7 +113,36 @@ extension SharedLedgerStatus {
                     reference: issue.reference,
                     detail: issue.detail
                 )
+            },
+            isRebuildPending: status.isRebuildPending,
+            shadow: ShadowStatistics(status.shadow),
+            formula: FormulaCheckStatistics(status.formula),
+            landing: Landing(
+                attemptCount: Int(status.landing.attemptCount),
+                backupName: status.landing.backupName,
+                failure: status.landing.stop.flatMap { LandingFailure($0) }
+            ),
+            lastAlignment: status.lastAlignment.map { alignment in
+                Alignment(
+                    completedAt: EpochMilliseconds(alignment.completedAtEpochMillis),
+                    counts: ReverseAlignment.Counts(
+                        insertedCount: Int(alignment.insertedCount),
+                        updatedCount: Int(alignment.updatedCount),
+                        removedCount: Int(alignment.removedCount)
+                    ),
+                    backupName: alignment.backupName
+                )
             }
         )
+    }
+}
+
+// MARK: - Computed Properties
+
+extension SharedLedgerStatus {
+
+    /// 訂單的筆數
+    var orderCount: Int {
+        recordCounts[.order] ?? 0
     }
 }

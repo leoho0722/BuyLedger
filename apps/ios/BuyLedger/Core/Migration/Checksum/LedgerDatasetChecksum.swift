@@ -64,19 +64,6 @@ extension LedgerDatasetChecksum {
             snapshot.orders.map { DatasetLine($0) },
         ].flatMap { $0 }
     }
-}
-
-// MARK: - Private Method
-
-private extension LedgerDatasetChecksum {
-
-    /// 計算多行的 checksum，每一行都以換行結尾；沒有任何一行時是空內容的雜湊
-    ///
-    /// - Parameter lines: 依序的每一行
-    /// - Returns: SHA-256，小寫十六進位
-    func checksum(of lines: [DatasetLine]) -> String {
-        Data(lines.map { "\($0.text)\n" }.joined().utf8).sha256
-    }
 
     /// 依幣別合計訂單
     ///
@@ -102,5 +89,18 @@ private extension LedgerDatasetChecksum {
                     )
                 )
             }
+    }
+}
+
+// MARK: - Private Method
+
+private extension LedgerDatasetChecksum {
+
+    /// 計算多行的 checksum，每一行都以換行結尾；沒有任何一行時是空內容的雜湊
+    ///
+    /// - Parameter lines: 依序的每一行
+    /// - Returns: SHA-256，小寫十六進位
+    func checksum(of lines: [DatasetLine]) -> String {
+        Data(lines.map { "\($0.text)\n" }.joined().utf8).sha256
     }
 }

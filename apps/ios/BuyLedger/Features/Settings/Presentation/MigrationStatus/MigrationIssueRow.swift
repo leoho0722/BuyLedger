@@ -7,7 +7,7 @@
 
 import SwiftUI
 
-/// 狀態頁的一筆遷移問題：說明，以及有問題的紀錄種類與編號
+/// 狀態頁的一筆遷移問題：說明、有問題的紀錄種類與編號，以及欄位或操作的名稱
 struct MigrationIssueRow: View {
 
     // MARK: - Properties
@@ -20,12 +20,14 @@ struct MigrationIssueRow: View {
 
     // MARK: - Body
 
-    /// 說明在上，紀錄種類與編號在下
+    /// 說明在上，紀錄種類、編號與名稱在下
     var body: some View {
         VStack(alignment: .leading, spacing: BLSpacing.extraSmall) {
             Text(title)
 
-            target
+            secondaryText(targetDescription)
+
+            secondaryText(detailDescription)
         }
         .accessibilityElement(children: .combine)
     }
@@ -35,11 +37,14 @@ struct MigrationIssueRow: View {
 
 private extension MigrationIssueRow {
 
-    /// 有問題的紀錄種類與編號，兩者都沒有時不顯示
+    /// 說明下方的一行小字，沒有內容時不顯示
+    ///
+    /// - Parameter text: 要顯示的文字
+    /// - Returns: 次要色的小字
     @ViewBuilder
-    var target: some View {
-        if !targetDescription.isEmpty {
-            Text(verbatim: targetDescription)
+    func secondaryText(_ text: String) -> some View {
+        if !text.isEmpty {
+            Text(verbatim: text)
                 .blTextStyle(.footnote)
                 .foregroundStyle(.blSecondaryLabel)
         }
@@ -50,9 +55,19 @@ private extension MigrationIssueRow {
 
 private extension MigrationIssueRow {
 
+    /// 問題的種類，不認得代碼時為 `nil`
+    var kind: MigrationIssueKind? {
+        MigrationIssueKind(rawValue: issue.code)
+    }
+
     /// 問題說明，不認得代碼時為通用說明
     var title: LocalizedStringResource {
-        MigrationIssueKind(rawValue: issue.code)?.title ?? "settings.migration.label.unknownIssue"
+        kind?.title ?? "settings.migration.label.unknownIssue"
+    }
+
+    /// 欄位或操作的名稱，這個種類沒有記錄名稱時為空字串
+    var detailDescription: String {
+        kind?.names(in: issue.detail) ?? ""
     }
 
     /// 紀錄種類與編號，不認得種類時顯示原始字串

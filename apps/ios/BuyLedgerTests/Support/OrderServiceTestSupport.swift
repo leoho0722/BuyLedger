@@ -5,7 +5,6 @@
 //  Created by Leo Ho on 2026/9/26.
 //
 
-import ComposableArchitecture
 import Foundation
 import SwiftData
 
@@ -209,11 +208,7 @@ extension OrderServiceTestSupport {
     /// - Parameter database: Service 操作時使用的資料庫
     /// - Returns: 依注入資料庫建立的訂單 Service
     static func makeService(database: any BuyLedgerDatabaseProtocol) -> OrderService {
-        withDependencies {
-            $0.buyLedgerDatabase = database
-        } operation: {
-            OrderService.liveValue
-        }
+        .swiftData(database: database)
     }
 
     /// 以新讀取 context 取得指定訂單與完整照片

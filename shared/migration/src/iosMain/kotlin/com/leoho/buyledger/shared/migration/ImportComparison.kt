@@ -48,7 +48,7 @@ internal fun reference(entity: DatasetEntity?, key: String, index: Int): String 
 }
 
 private fun mismatch(entity: String = "", reference: String = "", detail: String) =
-    MigrationFinding(FindingCode.CHECKSUM_MISMATCH, entity, reference, detail)
+    MigrationFinding(SharedFindingCode.CHECKSUM_MISMATCH.code, entity, reference, detail)
 
 private data class Record(val entity: String, val key: String, val sha256: String)
 

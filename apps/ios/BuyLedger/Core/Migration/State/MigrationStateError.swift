@@ -16,6 +16,9 @@ enum MigrationStateError: Error, Sendable {
     /// 沒有可用的狀態檔
     case notEstablished
 
+    /// 狀態檔可以使用，不可以另外寫一份
+    case alreadyEstablished
+
     /// 狀態檔存在但讀不到
     ///
     /// - Parameter underlying: 讀取時原本拋出的錯誤

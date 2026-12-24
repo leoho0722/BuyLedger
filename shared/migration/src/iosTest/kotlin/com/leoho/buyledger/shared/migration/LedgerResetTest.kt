@@ -13,6 +13,7 @@ import com.leoho.buyledger.shared.data.toLedgerOrder
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.test.runTest
@@ -85,7 +86,7 @@ class LedgerResetTest {
             // Given
             val databasePath = "${location.databaseDirectory}/BuyLedger-shared.db"
             writeFile(databasePath, "not a database".repeat(100))
-            assertEquals(OpenLedgerResult.UNREADABLE, ledger.open())
+            assertIs<OpenLedgerResult.Unreadable>(ledger.open())
 
             // When
             val results = List(2) { reset.moveAside(targetName) }
@@ -186,7 +187,23 @@ class LedgerResetTest {
     private suspend fun MigrationTestLedger.assertMoved(issues: List<RecordedIssue>) {
         val values = state.values().valueOrFail()
         assertEquals(
-            setOf(MigrationMetaKey.IMPORT_LAST_OUTCOME, MigrationMetaKey.IMPORT_CONSECUTIVE_FAILURES),
+            setOf(
+                MigrationMetaKey.IMPORT_LAST_OUTCOME,
+                MigrationMetaKey.IMPORT_CONSECUTIVE_FAILURES,
+                MigrationMetaKey.SHADOW_STARTED_AT,
+                MigrationMetaKey.SHADOW_WRITE_COUNT,
+                MigrationMetaKey.SHADOW_CHECK_COUNT,
+                MigrationMetaKey.SHADOW_MISMATCH_COUNT,
+                MigrationMetaKey.SHADOW_QUEUE_LOST_COUNT,
+                MigrationMetaKey.SHADOW_LAST_CHECK_AT,
+                MigrationMetaKey.SHADOW_LAST_CHECK_RESULT,
+                MigrationMetaKey.FORMULA_CHECK_COUNT,
+                MigrationMetaKey.FORMULA_MISMATCH_COUNT,
+                MigrationMetaKey.FORMULA_LAST_CHECK_AT,
+                MigrationMetaKey.ALIGNMENT_COUNT,
+                MigrationMetaKey.ALIGNMENT_LAST_AT,
+                MigrationMetaKey.ALIGNMENT_LAST_RESULT,
+            ),
             values.keys,
         )
         assertEquals(emptyCounts, status().recordCounts)

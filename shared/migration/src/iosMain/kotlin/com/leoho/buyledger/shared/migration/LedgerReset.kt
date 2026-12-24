@@ -47,10 +47,13 @@ public class LedgerReset internal constructor(
      *
      * 共用資料庫是主要來源，或曾經是而資料還沒有寫回時拒絕：這時清空會遺失只存在這裡的資料
      */
-    internal suspend fun clearLedger(): ClearLedgerResult {
+    internal suspend fun clearLedger(): ClearLedgerResult = findClearObstacle()
+        ?: if (state.clearLedgerTables().isSuccess) ClearLedgerResult.CLEARED else ClearLedgerResult.FAILED
+
+    /** 現在不能清空帳本的原因，可以清空時為 `null`；不改動任何內容 */
+    internal suspend fun findClearObstacle(): ClearLedgerResult? {
         val values = state.values().valueOrNull() ?: return ClearLedgerResult.FAILED
-        if (values.isLedgerPrimary()) return ClearLedgerResult.REFUSED
-        return if (state.clearLedgerTables().isSuccess) ClearLedgerResult.CLEARED else ClearLedgerResult.FAILED
+        return if (values.isLedgerPrimary()) ClearLedgerResult.REFUSED else null
     }
 
     /** 讀不懂時間時當作仍是主要來源 */
@@ -83,7 +86,8 @@ public class LedgerReset internal constructor(
             withContext(NonCancellable) { detachedHandle.close() }
         }
         if (retainedState != null) return state.insertMissing(retainedState).isSuccess
-        val finding = MigrationFinding(FindingCode.MIGRATION_META_LOST, entity = "", reference = targetName, detail = "")
+        val code = SharedFindingCode.MIGRATION_META_LOST.code
+        val finding = MigrationFinding(code, entity = "", reference = targetName, detail = "")
         return state.addIssues(listOf(finding).toIssues(clock)).isSuccess
     }
 

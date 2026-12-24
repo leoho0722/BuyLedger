@@ -14,8 +14,11 @@ import com.leoho.buyledger.shared.data.records.LookupRecords
 import com.leoho.buyledger.shared.data.records.OrderRecords
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertIs
 import kotlin.test.assertNull
+import kotlin.time.Clock
 import kotlin.time.Instant
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.test.runTest
 
 class MigrationStateRepositoryTest {
@@ -86,6 +89,7 @@ class MigrationStateRepositoryTest {
             MigrationMetaKey.IMPORT_SOURCE_CHECKSUM,
             MigrationMetaKey.IMPORT_APP_VERSION,
             MigrationMetaKey.IMPORT_ENTITY_COUNTS,
+            MigrationMetaKey.SHADOW_REBUILD_PENDING,
         )
         assertEquals(MigrationMetaKey.entries - clearedKeys, remainingKeys)
         assertEquals(0, rowCounts(ledger).getValue("LedgerOrder"))
@@ -148,15 +152,93 @@ class MigrationStateRepositoryTest {
             mapOf(
                 MigrationMetaKey.IMPORT_LAST_OUTCOME to "new",
                 MigrationMetaKey.IMPORT_CONSECUTIVE_FAILURES to "old",
+                MigrationMetaKey.SHADOW_STARTED_AT to "old",
+                MigrationMetaKey.SHADOW_WRITE_COUNT to "old",
+                MigrationMetaKey.SHADOW_CHECK_COUNT to "old",
+                MigrationMetaKey.SHADOW_MISMATCH_COUNT to "old",
+                MigrationMetaKey.SHADOW_QUEUE_LOST_COUNT to "old",
+                MigrationMetaKey.SHADOW_LAST_CHECK_AT to "old",
+                MigrationMetaKey.SHADOW_LAST_CHECK_RESULT to "old",
+                MigrationMetaKey.FORMULA_CHECK_COUNT to "old",
+                MigrationMetaKey.FORMULA_MISMATCH_COUNT to "old",
+                MigrationMetaKey.FORMULA_LAST_CHECK_AT to "old",
+                MigrationMetaKey.ALIGNMENT_COUNT to "old",
+                MigrationMetaKey.ALIGNMENT_LAST_AT to "old",
+                MigrationMetaKey.ALIGNMENT_LAST_RESULT to "old",
             ),
             targetRepository.values().valueOrFail(),
         )
         assertEquals("x", target.driver.text("SELECT value FROM MigrationMeta WHERE key = 'addedLater'"))
-        assertEquals(3, target.driver.rowCount("MigrationMeta"))
+        assertEquals(16, target.driver.rowCount("MigrationMeta"))
         assertEquals(
             listOf(issue.copy(code = "recordedEarlier")) + issues + issue.copy(reference = "A3"),
             targetRepository.fetchIssues().valueOrFail(),
         )
+    }
+
+    @Test
+    fun edit_計數讀不懂_當成0再加一() = runTest {
+        // Given
+        val repository = MigrationStateRepository(makeMemoryLedger().handle)
+        val key = MigrationMetaKey.SHADOW_WRITE_COUNT
+        repository.update(mapOf(key to "unknown")).valueOrFail()
+
+        // When
+        val counts = repository.edit { listOf(increment(key), increment(key)) }.valueOrFail()
+
+        // Then
+        assertEquals(listOf(1, 2), counts)
+        assertEquals("2", repository.value(key).valueOrFail())
+    }
+
+    @Test
+    fun edit_只在沒有值時寫入_已經有值時維持原值() = runTest {
+        // Given
+        val repository = MigrationStateRepository(makeMemoryLedger().handle)
+        val key = MigrationMetaKey.SHADOW_STARTED_AT
+
+        // When
+        repository.edit { setIfAbsent(key, "1") }.valueOrFail()
+        repository.edit { setIfAbsent(key, "2") }.valueOrFail()
+
+        // Then
+        assertEquals("1", repository.value(key).valueOrFail())
+    }
+
+    @Test
+    fun edit_交易中途失敗_次數與問題都沒有寫入() = runTest {
+        // Given
+        lateinit var driver: FailingQueryDriver
+        val factory = object : DriverFactory() {
+            private val base = memoryDriverFactory()
+
+            override fun readSchemaVersion(location: LedgerStorageLocation) = base.readSchemaVersion(location)
+
+            override fun open(location: LedgerStorageLocation) =
+                FailingQueryDriver(base.open(location)).also { driver = it }
+        }
+        val handle = DatabaseHandle(factory, Clock.System, Dispatchers.Default)
+        val temporary = TemporaryLedger()
+        assertEquals(CreateDatabaseResult.Created, handle.create(temporary.location))
+        // 記憶體的連線不使用目錄
+        temporary.delete()
+        val repository = MigrationStateRepository(handle)
+        val key = MigrationMetaKey.SHADOW_WRITE_COUNT
+
+        // When
+        driver.failingSql = "SELECT MigrationIssue."
+        val result = repository.edit {
+            increment(key)
+            addIssues(listOf(issue))
+        }
+        driver.failingSql = null
+
+        // Then
+        assertIs<PersistenceFailure.SaveFailed>(result.failureOrFail())
+        assertEquals(1, driver.failureCount)
+        assertNull(repository.value(key).valueOrFail())
+        assertEquals(emptyList(), repository.fetchIssues().valueOrFail())
+        handle.close()
     }
 
     /** 每張帳本表至少寫入一列 */

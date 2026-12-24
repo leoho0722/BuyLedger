@@ -8,7 +8,7 @@
 import Foundation
 
 /// 以 Unix epoch 起算的整數毫秒表示時間點
-struct EpochMilliseconds: Equatable, Sendable {
+struct EpochMilliseconds: Comparable, Sendable {
 
     // MARK: - Properties
 
@@ -39,5 +39,33 @@ extension EpochMilliseconds {
     /// 毫秒數代表的日期
     var date: Date {
         Date(timeIntervalSince1970: Double(value) / 1_000)
+    }
+}
+
+// MARK: - Internal Method
+
+extension EpochMilliseconds {
+
+    /// 改成晚於每一個指定的時間；裝置的時間可能往回調，先後順序仍要正確
+    ///
+    /// - Parameter times: 不可以早於或等於的時間
+    /// - Returns: 原本就比較晚時不變，否則是其中最晚的加 1 毫秒
+    func later(than times: [EpochMilliseconds]) -> Self {
+        times.map { EpochMilliseconds($0.value + 1) }.reduce(self, max)
+    }
+}
+
+// MARK: - Comparable
+
+extension EpochMilliseconds {
+
+    /// 依時間先後比較
+    ///
+    /// - Parameters:
+    ///   - lhs: 左邊的時間
+    ///   - rhs: 右邊的時間
+    /// - Returns: 左邊較早時為 `true`
+    static func < (lhs: Self, rhs: Self) -> Bool {
+        lhs.value < rhs.value
     }
 }

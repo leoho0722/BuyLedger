@@ -14,6 +14,8 @@ import Testing
 /// `RootFeature` 的單元測試：分頁切換、跨頁跳轉與跨功能資料同步
 struct RootFeatureTests {
 
+    // spectra-scenario: persistence-failure-recovery / Failure state is decided before first render
+    // spectra-scenario: persistence-failure-recovery / Degraded launch shows only the failure screen
     /// 驗證持久化狀態降級時，根狀態建立當下就帶入阻斷階段的持久層失敗畫面
     @Test
     func init_持久化狀態降級_呈現阻擋畫面() {
@@ -26,6 +28,7 @@ struct RootFeatureTests {
         #expect(state.persistenceFailure?.phase == .blocked)
     }
 
+    // spectra-scenario: persistence-failure-recovery / Healthy launch is never blocked
     /// 驗證持久化狀態正常時，根狀態不帶入持久層失敗畫面
     @Test
     func init_持久化狀態正常_不呈現阻擋畫面() {
@@ -45,7 +48,7 @@ struct RootFeatureTests {
         // Given
         let preparationCount = LockIsolated(0)
         let initial = RootFeatureTestSupport.makeIsolatedRootState {
-            RootFeature.State(launchGate: .preparing)
+            RootFeature.State(launchGate: .checking)
         }
         let store = TestStore(initialState: initial) {
             RootFeature()
@@ -53,6 +56,10 @@ struct RootFeatureTests {
             $0.migrationService.prepare = {
                 preparationCount.withValue {
                     $0 += 1
+                }
+                return AsyncStream {
+                    $0.yield(.ready)
+                    $0.finish()
                 }
             }
         }
@@ -62,14 +69,15 @@ struct RootFeatureTests {
 
         // Then
         await store.receive(\.launch.preparationRequested)
-        await store.receive(\.launch.preparationFinished) {
-            $0.launch.gate = .ready
+        await store.receive(\.launch.gateChanged) {
+            $0.launch.updateGate(to: .ready)
         }
         await store.finish()
-        #expect(initial.launch.gate == .preparing)
+        #expect(initial.launch.gate == .checking)
         #expect(preparationCount.value == 1)
     }
 
+    // spectra-scenario: app-lock / The setting persists across launches
     /// 驗證建立根狀態時，App 鎖定狀態與已保存的生物辨識解鎖設定一致，啟用時一開始即鎖定
     ///
     /// - Parameter scenario: 是否啟用生物辨識解鎖與預期的初始鎖定狀態

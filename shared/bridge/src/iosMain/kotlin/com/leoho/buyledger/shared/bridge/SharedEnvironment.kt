@@ -1,9 +1,16 @@
 package com.leoho.buyledger.shared.bridge
 
+import com.leoho.buyledger.shared.data.CampaignLedger
 import com.leoho.buyledger.shared.data.DatabaseHandle
+import com.leoho.buyledger.shared.data.LedgerInspector
+import com.leoho.buyledger.shared.data.LookupLedger
+import com.leoho.buyledger.shared.data.OrderLedger
+import com.leoho.buyledger.shared.migration.FormulaReconciliation
+import com.leoho.buyledger.shared.migration.LandingJournal
 import com.leoho.buyledger.shared.migration.LedgerReset
 import com.leoho.buyledger.shared.migration.LegacyImportSession
 import com.leoho.buyledger.shared.migration.MigrationLedger
+import com.leoho.buyledger.shared.migration.ShadowJournal
 import kotlin.time.Clock
 import org.koin.core.Koin
 
@@ -21,6 +28,27 @@ public class SharedEnvironment internal constructor(private val koin: Koin) {
 
     /** 開始一次匯入；每次呼叫都是新的實例 */
     public fun makeLegacyImportSession(): LegacyImportSession = koin.get()
+
+    /** 讀寫訂單 */
+    public fun orderLedger(): OrderLedger = koin.get()
+
+    /** 讀寫開團與行事曆提醒的對應 */
+    public fun campaignLedger(): CampaignLedger = koin.get()
+
+    /** 讀寫主檔 */
+    public fun lookupLedger(): LookupLedger = koin.get()
+
+    /** 取得整份帳本的內容與校驗 */
+    public fun ledgerInspector(): LedgerInspector = koin.get()
+
+    /** 影子期的紀錄 */
+    public fun shadowJournal(): ShadowJournal = koin.get()
+
+    /** 把資料寫回平台資料庫的紀錄 */
+    public fun landingJournal(): LandingJournal = koin.get()
+
+    /** 以共用模組的公式計算平台交來的資料 */
+    public fun formulaReconciliation(): FormulaReconciliation = koin.get()
 
     /** 關閉資料庫連線，之後的讀寫都失敗；測試刪除暫存目錄之前呼叫 */
     public suspend fun close() {

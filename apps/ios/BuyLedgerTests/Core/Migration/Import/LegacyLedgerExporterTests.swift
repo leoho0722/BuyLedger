@@ -35,7 +35,7 @@ struct LegacyLedgerExporterTests {
         let session = environment.makeLegacyImportSession()
 
         // When
-        let result = await makeExporter(database).run(with: KotlinReference(session))
+        let result = await makeExporter(database, in: directory).run(with: KotlinReference(session))
 
         // Then
         let ledger = environment.migrationLedger()
@@ -92,7 +92,7 @@ struct LegacyLedgerExporterTests {
         let environment = makeSharedEnvironment(configuration: directory.configuration())
 
         // When
-        let result = await makeExporter(database).run(
+        let result = await makeExporter(database, in: directory).run(
             with: KotlinReference(environment.makeLegacyImportSession())
         )
 
@@ -109,6 +109,68 @@ struct LegacyLedgerExporterTests {
         )
         #expect(try orderIDs(in: container) == ["A0001", "A0002"])
         #expect(try orderNotes("A0001", in: container) == "after")
+        try await environment.close()
+        try directory.remove()
+    }
+
+    // spectra-scenario: shadow-dual-write / A write after the import snapshot
+    /// 驗證讀出帳本之後的存檔不等匯入，留到匯入完成後才重做，兩邊之後沒有疑點
+    ///
+    /// - Throws: 建立資料、使用共用資料庫或刪除目錄失敗時丟出錯誤
+    @Test
+    func run_讀出帳本之後存檔_匯入完成後才重做() async throws {
+        // Given
+        let container = try makeContainer(
+            inserting: [OrderRecord(order: .fixture(id: "A0001", photos: [Data([1])]))]
+        )
+        let directory = try TemporaryLedgerDirectory()
+        let environment = makeSharedEnvironment(configuration: directory.configuration())
+        let coordinator = makeExporter(makeDatabase(container), in: directory).coordinator
+        let ledger = KotlinReference(environment.migrationLedger())
+        let importedCounts = AsyncStream.makeStream(of: Int32?.self)
+        let writeCanStart = Signal()
+        let write = Task {
+            await writeCanStart.wait()
+            await coordinator.write(
+                primary: {},
+                secondary: { _ in
+                    // 匯入提交之後才輪到它，這時已經讀得到匯入的訂單
+                    let status = try? await ledger.object.status()
+                    let isCompleted = status?.importCompletedAtEpochMillis != nil
+                    importedCounts.continuation.yield(
+                        isCompleted ? status?.recordCounts.orders : nil
+                    )
+                    importedCounts.continuation.finish()
+                    return .same
+                }
+            )
+        }
+        let database = LegacyDatabaseSpy(makeDatabase(container)) {
+            writeCanStart.send()
+        }
+        let exporter = LegacyLedgerExporter(
+            database: database,
+            coordinator: coordinator,
+            makeUUID: { UUID() },
+            appVersion: "2.7.0 (1)"
+        )
+
+        // When
+        let result = await exporter.run(
+            with: KotlinReference(environment.makeLegacyImportSession())
+        )
+        await write.value
+        await coordinator.waitUntilIdle()
+
+        // Then
+        var counts: [Int32?] = []
+        for await count in importedCounts.stream {
+            counts.append(count)
+        }
+        #expect(result.outcome == .completed)
+        #expect(counts == [1])
+        #expect(coordinator.permission == .shadow)
+        #expect(coordinator.suspicion == nil)
         try await environment.close()
         try directory.remove()
     }
@@ -135,7 +197,7 @@ struct LegacyLedgerExporterTests {
         let environment = makeSharedEnvironment(configuration: directory.configuration())
 
         // When
-        let result = await makeExporter(database).run(
+        let result = await makeExporter(database, in: directory).run(
             with: KotlinReference(environment.makeLegacyImportSession())
         )
 
@@ -163,7 +225,7 @@ struct LegacyLedgerExporterTests {
         let environment = makeSharedEnvironment(configuration: directory.configuration())
 
         // When
-        let result = await makeExporter(makeDatabase(container)).run(
+        let result = await makeExporter(makeDatabase(container), in: directory).run(
             with: KotlinReference(environment.makeLegacyImportSession())
         )
 
@@ -208,7 +270,7 @@ struct LegacyLedgerExporterTests {
         let environment = makeSharedEnvironment(configuration: directory.configuration())
 
         // When
-        let result = await makeExporter(makeDatabase(container)).run(
+        let result = await makeExporter(makeDatabase(container), in: directory).run(
             with: KotlinReference(environment.makeLegacyImportSession())
         )
 
@@ -229,18 +291,21 @@ struct LegacyLedgerExporterTests {
     func run_照片讀取失敗_中止並算作一次失敗() async throws {
         // Given
         let container = try makeContainer(inserting: [OrderRecord(order: .fixture(id: "A0001"))])
-        let database = LegacyDatabaseSpy(makeDatabase(container), failsAfterFirstRead: true)
+        let database = LegacyDatabaseSpy(makeDatabase(container), failingFromRead: 2)
         let directory = try TemporaryLedgerDirectory()
         let environment = makeSharedEnvironment(configuration: directory.configuration())
 
+        let exporter = makeExporter(database, in: directory)
+
         // When
-        let result = await makeExporter(database).run(
+        let result = await exporter.run(
             with: KotlinReference(environment.makeLegacyImportSession())
         )
 
         // Then
         let status = try #require(try await environment.migrationLedger().status())
         #expect(result.outcome == .exportFailed)
+        #expect(exporter.coordinator.permission == .primaryOnly)
         #expect(result.recordCounts[.order] == 1)
         #expect(status.importConsecutiveFailures == 1)
         #expect(status.recordCounts.orders == 0)
@@ -261,7 +326,7 @@ struct LegacyLedgerExporterTests {
         let environment = makeSharedEnvironment(configuration: directory.configuration())
 
         // When
-        let result = await makeExporter(database).run(
+        let result = await makeExporter(database, in: directory).run(
             with: KotlinReference(environment.makeLegacyImportSession())
         )
 
@@ -284,12 +349,22 @@ private extension LegacyLedgerExporterTests {
 
     /// 建立匯出器，識別碼依序遞增
     ///
-    /// - Parameter database: 要讀出的帳本
+    /// - Parameters:
+    ///   - database: 要讀出的帳本
+    ///   - directory: 放序號檔的目錄
     /// - Returns: 匯出器
-    func makeExporter(_ database: any BuyLedgerDatabaseProtocol) -> LegacyLedgerExporter {
+    func makeExporter(
+        _ database: any BuyLedgerDatabaseProtocol,
+        in directory: TemporaryLedgerDirectory
+    ) -> LegacyLedgerExporter {
         let uuid = UUIDGenerator.incrementing
         return LegacyLedgerExporter(
             database: database,
+            coordinator: LedgerWriteCoordinator(
+                stateStore: MigrationStateStoreTestSupport.makeStore(
+                    in: directory.locations.rootDirectory
+                )
+            ),
             makeUUID: { uuid() },
             appVersion: "2.7.0 (1)"
         )

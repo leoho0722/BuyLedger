@@ -7,7 +7,7 @@
 
 import ComposableArchitecture
 
-/// 啟動時刷新幣別快取、監聽重大時間變更並要求匯入，結果交回啟動載入功能
+/// 啟動時刷新幣別快取、監聽重大時間變更並要求匯入與比對，結果交回啟動載入功能
 struct RootLaunchOperations: Sendable {
 
     // MARK: - Properties
@@ -26,11 +26,11 @@ struct RootLaunchOperations: Sendable {
 
 extension RootLaunchOperations {
 
-    /// 同時啟動幣別載入與時間變更監聽兩個長效工作，並要求匯入
+    /// 同時啟動幣別載入與時間變更監聽兩個長效工作，並要求匯入與比對
     ///
     /// - Returns: 幣別讀取結果與時間變更委派共用的 Effect
     func start() -> Effect<RootLaunchFeature.Action> {
-        .merge(loadCurrencyCodes(), observeSignificantTimeChanges(), requestImport())
+        .merge(loadCurrencyCodes(), observeSignificantTimeChanges(), requestMigration())
     }
 }
 
@@ -54,12 +54,14 @@ private extension RootLaunchOperations {
         }
     }
 
-    /// 要求把 SwiftData 匯入共用資料庫；匯入在背景執行，前提不成立時不會開始
+    /// 要求把 SwiftData 匯入共用資料庫，再比對兩個資料庫；都在背景執行，前提不成立時不會開始
     ///
     /// - Returns: 送出要求後立刻結束的工作
-    func requestImport() -> Effect<RootLaunchFeature.Action> {
+    func requestMigration() -> Effect<RootLaunchFeature.Action> {
         .run { [migrationService] _ in
             migrationService.send(.importLegacyStore)
+            // 每次用完就關掉 App 時不會有回到前景的時機，所以啟動後固定要求一次
+            migrationService.send(.compareStoresDaily)
         }
     }
 

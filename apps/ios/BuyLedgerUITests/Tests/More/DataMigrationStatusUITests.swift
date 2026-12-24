@@ -13,7 +13,7 @@ final class DataMigrationStatusUITests: BLUITestCase {
 
     // spectra-scenario: ui-test-launch-harness / A migration UI test launch
     // spectra-scenario: migration-diagnostics / After a completed import
-    /// 驗證啟動時已完成匯入，從設定頁進入狀態頁看到已完成、完成時間與兩邊相同的訂單筆數
+    /// 驗證啟動時已完成匯入，從設定頁進入狀態頁看到已完成、完成時間、還沒有寫入與兩邊相同的訂單筆數
     ///
     /// - Throws: 啟動、導覽或捲動失敗時丟出測試錯誤
     func testOpenDataMigration_啟動時已匯入_顯示已完成與相同筆數() throws {
@@ -25,13 +25,41 @@ final class DataMigrationStatusUITests: BLUITestCase {
         let status = try settings.openDataMigration()
         let modeText = status.modeText
         let completionTimeText = status.completionTimeText
+        let writeCountText = status.writeCountText
         try status.revealCount(of: "order")
 
         // Then
         XCTAssertEqual(modeText, "已完成")
         XCTAssertNotEqual(try XCTUnwrap(completionTimeText), "—")
+        XCTAssertEqual(writeCountText, "0")
         XCTAssertEqual(status.countText(of: "order"), "現有資料 3，共用資料庫 3")
         XCTAssertFalse(status.hasRecheckButton)
+    }
+
+    // spectra-scenario: ui-test-launch-harness / Saving an order in a migration UI test launch
+    /// 驗證啟動時已完成匯入，新增並儲存一筆訂單後，狀態頁的寫入次數為 1
+    ///
+    /// - Throws: 啟動、導覽、填寫表單或儲存失敗時丟出測試錯誤
+    func testSaveOrder_啟動時已匯入_寫入次數加一() throws {
+        // Given
+        let app = try launch(LaunchOptions(seed: .minimalOrders, migration: .completed))
+        let edit = try OrdersScreen(app: app).open().tapAddOrder()
+        // 先填數字欄，避免鍵盤影響後續欄位
+        try edit.typeChargedAmount("4200")
+        try edit.typeCustomerName("測試客戶")
+        try edit.openSourcePicker().selectOption("蝦皮")
+        try edit.openCategoryPicker().selectOption("美妝")
+
+        // When
+        try edit.tapSave()
+
+        // Then
+        XCTAssertTrue(edit.rootElement.waitForDisappearance(), "儲存後編輯表單未關閉")
+        let status = try SettingsScreen(app: app).open().openDataMigration()
+        XCTAssertTrue(
+            Polling.wait(timeout: 10) { status.writeCountText == "1" },
+            "儲存訂單後寫入次數為 \(status.writeCountText ?? "無")"
+        )
     }
 
     // spectra-scenario: ui-test-launch-harness / A default UI test launch does not import

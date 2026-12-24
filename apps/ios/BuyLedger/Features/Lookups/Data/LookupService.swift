@@ -185,11 +185,82 @@ extension LookupService {
 
 extension LookupService: DependencyKey {
 
-    /// 正式 App 使用的主檔操作，資料庫由依賴系統取得
+    /// 正式 App 讀寫注入的資料庫，寫入另外在共用資料庫重做一次
+    ///
+    /// - Note: 必須是 computed property，測試才能用 `withDependencies` 換掉資料庫相依
     static var liveValue: Self {
-        // 以 computed property 每次重新解析依賴，測試才能用 `withDependencies` 替換資料庫
         @Dependency(\.buyLedgerDatabase) var database
+        @Dependency(\.ledgerMirroring) var mirroring
+        guard let mirroring else {
+            reportIssue("沒有注入 ledgerMirroring，主檔的寫入不會在共用資料庫重做")
+            return .swiftData(database: database)
+        }
+        return LookupMirror(database: database, mirroring: mirroring).service
+    }
+
+    #if DEBUG
+
+    /// Preview 使用各 Service 共用、只存在記憶體的資料庫執行主檔操作
+    static var previewValue: Self {
+        assert(
+            RuntimeEnvironment.allowsPreviewStub,
+            "LookupService.previewValue 只能在 Preview、UI Test 或單元測試中使用"
+        )
+        @Dependency(\.buyLedgerDatabase) var database
+        return .swiftData(database: database)
+    }
+
+    #endif
+
+    /// 每個操作都必須由測試明確覆寫，未覆寫的呼叫會回報失敗
+    static var testValue: Self {
+        let emptyFeeItemWrite = FeeItemWriteOutcome.written(
+            FeeItemWriteResult(catalog: LookupCatalog(), affectedOrders: [])
+        )
         return Self(
+            fetchCatalog: unimplemented(
+                "LookupService.fetchCatalog",
+                placeholder: LookupCatalogReadResult(catalog: LookupCatalog(), failedKinds: [])
+            ),
+            addItem: unimplemented("LookupService.addItem", placeholder: LookupCatalog()),
+            removeItem: unimplemented("LookupService.removeItem", placeholder: LookupCatalog()),
+            renameItem: unimplemented("LookupService.renameItem", placeholder: nil),
+            countOrders: unimplemented("LookupService.countOrders", placeholder: 0),
+            applyPaymentMethodEdit: unimplemented(
+                "LookupService.applyPaymentMethodEdit",
+                placeholder: nil
+            ),
+            addFeeItem: unimplemented("LookupService.addFeeItem", placeholder: emptyFeeItemWrite),
+            removeFeeItem: unimplemented(
+                "LookupService.removeFeeItem",
+                placeholder: LookupCatalog()
+            ),
+            updateFeeItem: unimplemented(
+                "LookupService.updateFeeItem",
+                placeholder: emptyFeeItemWrite
+            ),
+            updateOrderSource: unimplemented(
+                "LookupService.updateOrderSource",
+                placeholder: .written(LookupCatalog())
+            ),
+            addAcceptedPaymentMethod: unimplemented(
+                "LookupService.addAcceptedPaymentMethod",
+                placeholder: LookupCatalog()
+            )
+        )
+    }
+}
+
+// MARK: - Internal Method
+
+extension LookupService {
+
+    /// 只讀寫 SwiftData 的主檔操作
+    ///
+    /// - Parameter database: 要讀寫的資料庫
+    /// - Returns: 主檔 Service
+    static func swiftData(database: any BuyLedgerDatabaseProtocol) -> Self {
+        Self(
             fetchCatalog: {
                 await database.read {
                     LookupCatalogRecords.readCatalog(in: $0)
@@ -301,57 +372,6 @@ extension LookupService: DependencyKey {
                     return try LookupCatalogRecords.completeCatalog(in: context)
                 }
             }
-        )
-    }
-
-    #if DEBUG
-
-    /// Preview 使用各 Service 共用、只存在記憶體的資料庫執行主檔操作
-    static var previewValue: Self {
-        assert(
-            RuntimeEnvironment.allowsPreviewStub,
-            "LookupService.previewValue 只能在 Preview、UI Test 或單元測試中使用"
-        )
-        return liveValue
-    }
-
-    #endif
-
-    /// 每個操作都必須由測試明確覆寫，未覆寫的呼叫會回報失敗
-    static var testValue: Self {
-        let emptyFeeItemWrite = FeeItemWriteOutcome.written(
-            FeeItemWriteResult(catalog: LookupCatalog(), affectedOrders: [])
-        )
-        return Self(
-            fetchCatalog: unimplemented(
-                "LookupService.fetchCatalog",
-                placeholder: LookupCatalogReadResult(catalog: LookupCatalog(), failedKinds: [])
-            ),
-            addItem: unimplemented("LookupService.addItem", placeholder: LookupCatalog()),
-            removeItem: unimplemented("LookupService.removeItem", placeholder: LookupCatalog()),
-            renameItem: unimplemented("LookupService.renameItem", placeholder: nil),
-            countOrders: unimplemented("LookupService.countOrders", placeholder: 0),
-            applyPaymentMethodEdit: unimplemented(
-                "LookupService.applyPaymentMethodEdit",
-                placeholder: nil
-            ),
-            addFeeItem: unimplemented("LookupService.addFeeItem", placeholder: emptyFeeItemWrite),
-            removeFeeItem: unimplemented(
-                "LookupService.removeFeeItem",
-                placeholder: LookupCatalog()
-            ),
-            updateFeeItem: unimplemented(
-                "LookupService.updateFeeItem",
-                placeholder: emptyFeeItemWrite
-            ),
-            updateOrderSource: unimplemented(
-                "LookupService.updateOrderSource",
-                placeholder: .written(LookupCatalog())
-            ),
-            addAcceptedPaymentMethod: unimplemented(
-                "LookupService.addAcceptedPaymentMethod",
-                placeholder: LookupCatalog()
-            )
         )
     }
 }

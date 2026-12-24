@@ -29,7 +29,7 @@ enum BLUITestHarness {
 @MainActor
 extension BLUITestHarness {
 
-    /// 帶 UI 測試啟動參數時完成全部前置注入，否則直接返回不影響正式路徑
+    /// 帶 UI 測試啟動參數時準備資料庫、時間與外部服務，否則直接返回不影響正式路徑
     ///
     /// - Note: UI 測試模式預設關閉 UIView 動畫，帶 `-BLUITestKeepViewAnimations` 時保留
     static func prepareIfNeeded() {
@@ -43,6 +43,10 @@ extension BLUITestHarness {
             UIView.setAnimationsEnabled($0)
         }
 
+        if configuration.shouldRemoveMigrationFiles {
+            removeMigrationFiles(at: configuration.migrationFileLocations)
+        }
+
         let container: ModelContainer
         let storeLocation: BuyLedgerDatabase.StoreLocation
         let shouldSeed: Bool
@@ -50,7 +54,6 @@ extension BLUITestHarness {
         switch configuration.persistenceMode {
         case .inMemory:
             resetPersistedState()
-            removeMigrationFiles(at: configuration.migrationFileLocations)
             container = PersistenceContainer.makeInMemory(for: .testing)
             storeLocation = .inMemory
             shouldSeed = true
@@ -63,7 +66,6 @@ extension BLUITestHarness {
             if configuration.shouldResetPersistentStore {
                 resetPersistedState()
                 removePersistentStore(at: storeURL)
-                removeMigrationFiles(at: configuration.migrationFileLocations)
             }
 
             do {
@@ -102,6 +104,21 @@ extension BLUITestHarness {
         }
     }
 
+    /// 帶 UI 測試啟動參數時，在正式的資料庫 Service 外面套上測試要求的失敗
+    ///
+    /// - Note: 要在注入 `ledgerMirroring` 之後呼叫，正式的 Service 才會在共用資料庫重做寫入
+    static func prepareLedgerServicesIfNeeded() {
+        let configuration = BLUITestConfiguration.current
+
+        guard configuration.isEnabled else {
+            return
+        }
+
+        prepareDependencies {
+            $0.applyUITestLedgerServices(configuration)
+        }
+    }
+
     /// 測試模式且未要求保留動畫時關閉一次 UIView 動畫，其餘情況不碰動畫開關
     ///
     /// - Parameters:
@@ -122,7 +139,7 @@ extension BLUITestHarness {
         setAnimationsEnabled(false)
     }
 
-    /// 依啟動參數決定資料遷移要不要匯入，非 UI 測試模式原樣返回
+    /// 依啟動參數決定資料遷移要不要匯入與比對，非 UI 測試模式原樣返回
     ///
     /// - Parameters:
     ///   - service: 正式的遷移服務
@@ -140,16 +157,19 @@ extension BLUITestHarness {
         switch configuration.migration {
         case .disabled:
             policyService.send = { request in
-                if request != .importLegacyStore {
+                switch request {
+                case .prepareLedger, .resolveBlock, .refreshReport:
                     service.send(request)
+
+                case .importLegacyStore, .compareStoresDaily, .compareStores, .checkFormulas,
+                     .recheck:
+                    break
                 }
             }
 
         case .completed:
             policyService.prepare = {
-                await service.prepare()
-                service.send(.importLegacyStore)
-                await service.prepare() // 工作依序執行，再準備一次會等到匯入結束
+                gatesAfterMigration(of: service)
             }
         }
         return policyService
@@ -160,6 +180,33 @@ extension BLUITestHarness {
 
 @MainActor
 private extension BLUITestHarness {
+
+    /// 取得關卡的串流，主內容可以出現之前先匯入並比對完
+    ///
+    /// - Parameter service: 正式的遷移服務
+    /// - Returns: 關卡的串流
+    nonisolated static func gatesAfterMigration(
+        of service: MigrationService
+    ) -> AsyncStream<MigrationStatus.LaunchGate> {
+        let gates = service.prepare()
+        return AsyncStream { continuation in
+            let forwarding = Task {
+                for await gate in gates {
+                    if gate == .ready {
+                        service.send(.importLegacyStore)
+                        // 先比對過，主內容出現之後就不會再比對，狀態頁的內容才固定
+                        service.send(.compareStoresDaily)
+                        await service.waitUntilIdle()
+                    }
+                    continuation.yield(gate)
+                }
+                continuation.finish()
+            }
+            continuation.onTermination = { _ in
+                forwarding.cancel()
+            }
+        }
+    }
 
     /// 清除 App 的 `UserDefaults` 測試資料
     static func resetPersistedState() {

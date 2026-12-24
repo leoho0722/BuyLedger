@@ -3,6 +3,7 @@ package com.leoho.buyledger.shared.data
 import com.leoho.buyledger.shared.coremodel.AcceptedPaymentMethod
 import com.leoho.buyledger.shared.coremodel.Campaign
 import com.leoho.buyledger.shared.coremodel.CampaignReminderLink
+import com.leoho.buyledger.shared.coremodel.CanonicalDecimal
 import com.leoho.buyledger.shared.coremodel.CurrencyCode
 import com.leoho.buyledger.shared.coremodel.FeeItemInfo
 import com.leoho.buyledger.shared.coremodel.FeeItemValue
@@ -109,6 +110,86 @@ public fun RawPaymentMethod.toPaymentMethodInfo(): PaymentMethodInfo =
 /** 轉成行事曆提醒 */
 public fun RawReminderLink.toCampaignReminderLink(): CampaignReminderLink =
     CampaignReminderLink(campaignId, eventIdentifier, Instant.fromEpochMilliseconds(reminderEpochMillis))
+
+/** 轉成交給平台的訂單；照片不在裡面 */
+internal fun LedgerOrder.toRawOrder(): RawOrder = RawOrder(
+    id = id,
+    customerName = customer.name,
+    customerInitials = customer.initials,
+    customerTier = customer.tier.rawValue,
+    status = status.rawValue,
+    currency = currency.rawValue,
+    dateEpochMillis = date.toEpochMilliseconds(),
+    items = items.map { RawOrderItem(it.id, it.name, it.quantity, CanonicalDecimal.format(it.unitPrice)) },
+    itemCost = CanonicalDecimal.format(itemCost),
+    domesticShipping = CanonicalDecimal.format(domesticShipping),
+    internationalShipping = CanonicalDecimal.format(internationalShipping),
+    foreignDomesticShipping = CanonicalDecimal.format(foreignDomesticShipping),
+    chargedAmount = CanonicalDecimal.format(chargedAmount),
+    cardlessDeductionAmount = CanonicalDecimal.format(cardlessDeductionAmount),
+    cardlessSupplementAmount = CanonicalDecimal.format(cardlessSupplementAmount),
+    orderSource = orderSource,
+    categories = categories,
+    paymentMethod = paymentMethod,
+    notes = notes,
+    reconciliationStatus = reconciliationStatus,
+    campaignNames = campaignNames,
+    paymentReceiptStatus = paymentReceiptStatus.rawValue,
+    mergedSourceIds = mergedSourceIds,
+    feeEntries = feeEntries.map { entry ->
+        RawOrderFeeEntry(
+            name = entry.name,
+            calculation = entry.calculation.rawValue,
+            rateBase = entry.rateBase.rawValue,
+            rounding = entry.rounding.rawValue,
+            value = CanonicalDecimal.format(entry.value),
+            origin = entry.origin.rawValue,
+        )
+    },
+)
+
+/** 轉成交給平台的開團 */
+internal fun Campaign.toRawCampaign(): RawCampaign = RawCampaign(
+    id = id,
+    name = name,
+    openDateEpochMillis = openDate.toEpochMilliseconds(),
+    closeDateEpochMillis = closeDate?.toEpochMilliseconds(),
+    status = status.rawValue,
+    settledDateEpochMillis = settledDate?.toEpochMilliseconds(),
+    notes = notes,
+)
+
+/** 轉成交給平台的費用項目 */
+internal fun FeeItemInfo.toRawFeeItem(): RawFeeItem = RawFeeItem(
+    name = name,
+    calculation = calculation.rawValue,
+    rateBase = rateBase.rawValue,
+    rounding = rounding.rawValue,
+    defaultValue = CanonicalDecimal.format(defaultValue),
+    appliesToNewOrders = appliesToNewOrders,
+)
+
+/** 轉成交給平台的訂單來源 */
+internal fun OrderSourceInfo.toRawOrderSource(): RawOrderSource {
+    fun convert(fees: List<FeeItemValue>) =
+        fees.map { RawFeeValue(it.feeItemName, CanonicalDecimal.format(it.value)) }
+
+    return RawOrderSource(
+        name = name,
+        fees = convert(fees),
+        acceptedPaymentMethods = acceptedPaymentMethods.map {
+            RawAcceptedPaymentMethod(it.paymentMethodName, convert(it.fees))
+        },
+    )
+}
+
+/** 轉成交給平台的付款方式 */
+internal fun PaymentMethodInfo.toRawPaymentMethod(): RawPaymentMethod =
+    RawPaymentMethod(name, flags.isCardless, flags.isBankTransfer)
+
+/** 轉成交給平台的行事曆提醒 */
+internal fun CampaignReminderLink.toRawReminderLink(): RawReminderLink =
+    RawReminderLink(campaignId, eventIdentifier, reminderTimestamp.toEpochMilliseconds())
 
 private inline fun <T> converting(convert: () -> T): PersistenceResult<T> =
     catchingFailure(PersistenceFailure::FetchFailed, convert)

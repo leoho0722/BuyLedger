@@ -15,6 +15,7 @@ import Testing
 @MainActor
 struct AppLockFeatureTests {
 
+    // spectra-scenario: app-lock / Protection on locks and authenticates
     /// 驗證保護已啟用時進入背景會鎖定內容，且不呼叫生物辨識驗證
     @Test
     func scenePhaseChanged_進入背景且保護已啟用_鎖定內容() async {
@@ -33,6 +34,7 @@ struct AppLockFeatureTests {
         #expect(store.state.isLocked)
     }
 
+    // spectra-scenario: app-lock / Protection off changes nothing
     /// 驗證保護未啟用時進入背景維持未鎖定，且不通知 Root 回到前景
     @Test
     func scenePhaseChanged_進入背景且保護未啟用_維持未鎖定() async {

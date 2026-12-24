@@ -45,22 +45,29 @@ actor MigrationEngineProbe {
 
 extension MigrationEngineProbe {
 
-    /// 建立由這個記錄器執行工作的引擎，起始模式是 `notImported`
+    /// 建立由這個記錄器執行工作的引擎
     ///
     /// - Parameters:
-    ///   - intermediateMode: 每件工作開始時回報的模式，`nil` 時不回報
-    ///   - finalMode: 每件工作結束後回傳的模式
+    ///   - intermediateMode: 每件工作開始時更新的模式，`nil` 時不更新
+    ///   - finalMode: 每件工作結束時更新的模式，`nil` 時不更新
+    ///   - opensGateEarly: 是否在工作停住之前就讓主內容出現；`false` 時不改變
     /// - Returns: 新的引擎
     nonisolated func makeEngine(
         reporting intermediateMode: MigrationMode? = nil,
-        finalMode: MigrationMode = .notImported
+        finalMode: MigrationMode? = nil,
+        opensGateEarly: Bool = false
     ) -> MigrationEngine {
-        MigrationEngine(mode: .notImported) { request, updateMode in
+        MigrationEngine { request, update in
+            if opensGateEarly {
+                update { $0.gate = .ready }
+            }
             if let intermediateMode {
-                updateMode(intermediateMode)
+                update { $0.mode = intermediateMode }
             }
             await self.perform(request)
-            return finalMode
+            if let finalMode {
+                update { $0.mode = finalMode }
+            }
         }
     }
 

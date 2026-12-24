@@ -19,6 +19,9 @@ enum MigrationMode: Equatable, Sendable {
     /// 匯入完成
     case imported
 
+    /// 正在比對兩個資料庫
+    case comparing
+
     /// 無法繼續，需要處理
     ///
     /// - Parameter reason: 無法繼續的原因
@@ -29,7 +32,7 @@ enum MigrationMode: Equatable, Sendable {
     /// 匯入連續失敗達到這個次數後不再自動嘗試
     static let maximumConsecutiveFailures = 3
 
-    /// 連續這麼多次匯入沒有結束後不再自動嘗試；使用者自己關閉 App 也會算一次，因此比連續失敗寬鬆
+    /// 匯入與比對連續這麼多次沒有結束後不再自動執行；使用者自己關閉 App 也會算一次，因此比連續失敗寬鬆
     static let maximumUnfinishedImports = 5
 
     /// 移開保留的共用資料庫達到這個數量後不再自動移開
@@ -63,7 +66,7 @@ enum MigrationMode: Equatable, Sendable {
 
         case .established(let state):
             self.init(ledgerAccess: ledgerAccess, movedAsideCopyCount: movedAsideCopyCount)
-            if self == .notImported,
+            if [.notImported, .imported].contains(self),
                state.unfinishedImportCount >= Self.maximumUnfinishedImports {
                 self = .needsAttention(.repeatedInterruptions)
             }
@@ -80,7 +83,8 @@ enum MigrationMode: Equatable, Sendable {
         case .missing:
             self = .notImported
 
-        case .readable(let status) where status.importCompletedAt != nil:
+        case .readable(let status)
+                where status.importCompletedAt != nil && !status.isRebuildPending:
             self = .imported
 
         case .readable(let status)
@@ -90,12 +94,16 @@ enum MigrationMode: Equatable, Sendable {
         case .readable:
             self = .notImported
 
-        case .unopenable where movedAsideCopyCount >= Self.maximumMovedAsideCopies,
-                .unreadable where movedAsideCopyCount >= Self.maximumMovedAsideCopies:
-            self = .needsAttention(.tooManyMovedAsideCopies)
+        case .notOpened:
+            // 狀態檔允許卻沒有開啟，是因為之前一直在開啟時終止
+            self = .needsAttention(.repeatedInterruptions)
 
-        case .unopenable, .unreadable:
-            self = .needsAttention(.sharedDatabaseUnreadable)
+        case .newerSchema, .unopenable, .unreadable:
+            self = .needsAttention(
+                movedAsideCopyCount >= Self.maximumMovedAsideCopies
+                    ? .tooManyMovedAsideCopies
+                    : .sharedDatabaseUnreadable
+            )
         }
     }
 }
@@ -115,6 +123,9 @@ extension MigrationMode {
 
         case .imported:
             "settings.migration.label.completed"
+
+        case .comparing:
+            "settings.migration.label.comparing"
 
         case .needsAttention:
             "settings.migration.label.needsAttention"

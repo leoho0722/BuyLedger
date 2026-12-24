@@ -12,15 +12,17 @@ import Testing
 
 @testable import BuyLedger
 
-/// `MigrationStatusView` 的快照測試，涵蓋四種狀態與讀不到共用資料庫時的淺色與深色外觀
+/// `MigrationStatusView` 的快照測試，涵蓋各種狀態、統計與讀不到共用資料庫時的淺色與深色外觀
 @MainActor
 struct SnapshotMigrationStatusTests {
 
+    // spectra-scenario: migration-diagnostics / Viewing the shadow period
+    // spectra-scenario: migration-diagnostics / A landing that removed records
     /// 驗證狀態頁在每一種狀態與外觀下的內容，畫面符合基準圖
     ///
     /// - Note: 使用 `EmptyReducer`，畫面不會送出任何 Service 呼叫
     /// - Note: 時區固定為 UTC，完成時間不受執行環境影響
-    /// - Note: 高度加到 1500 露出全部列
+    /// - Note: 高度加到 1500 或 2700 露出全部列
     /// - Parameters:
     ///   - example: 要拍攝的狀態
     ///   - style: 淺色或深色外觀
@@ -42,7 +44,7 @@ struct SnapshotMigrationStatusTests {
         }
             .environment(\.locale, AppLanguage.traditionalChinese.locale)
             .environment(\.timeZone, .gmt)
-            .frame(width: 393, height: 1_500)
+            .frame(width: 393, height: example.height)
 
         // Then
         assertSnapshot(
@@ -75,6 +77,38 @@ struct SnapshotMigrationStatusTests {
             as: .image(traits: UITraitCollection(userInterfaceStyle: .light))
         )
     }
+
+    /// 驗證英文在最大輔助字級時，較長的統計內容完整換行
+    @Test func migrationStatisticRow_英文最大字級_內容完整換行() {
+        // Given
+        let locale = AppLanguage.english.locale
+        let outcome = AppLanguage.resolve(ComparisonOutcome.resultMismatched.title, locale: locale)
+
+        // When
+        let view = List {
+            MigrationStatisticRow(
+                title: "settings.migration.label.lastComparisonResult",
+                value: outcome
+            )
+            MigrationStatisticRow(
+                title: "settings.migration.label.lastComparisonTime",
+                value: "2027/01/08 09:30:15"
+            )
+            MigrationStatisticRow(
+                title: "settings.migration.label.alignmentBackup",
+                value: "landing-20261225T093015123Z"
+            )
+        }
+            .environment(\.locale, locale)
+            .dynamicTypeSize(.accessibility5)
+            .frame(width: 393, height: 1_200)
+
+        // Then
+        assertSnapshot(
+            of: view,
+            as: .image(traits: UITraitCollection(userInterfaceStyle: .light))
+        )
+    }
 }
 
 // MARK: - Nested Types
@@ -93,6 +127,12 @@ extension SnapshotMigrationStatusTests {
         /// 匯入完成，沒有問題
         case imported
 
+        /// 雙重儲存進行 15 天，比對都相同
+        case shadowing
+
+        /// 寫回時刪除過紀錄，之後的比對有不同
+        case aligned
+
         /// 連續失敗後需要處理，並列出問題
         case needsAttention
 
@@ -100,6 +140,17 @@ extension SnapshotMigrationStatusTests {
         case unreadable
 
         // MARK: - Computed Properties
+
+        /// 露出全部列需要的高度
+        var height: CGFloat {
+            switch self {
+            case .shadowing, .aligned:
+                2_700
+
+            case .notImported, .importing, .imported, .needsAttention, .unreadable:
+                1_500
+            }
+        }
 
         /// 狀態頁的內容
         var state: MigrationStatusFeature.State {
@@ -122,6 +173,73 @@ extension SnapshotMigrationStatusTests {
                             landedAt: nil,
                             recordCounts: recordCounts,
                             issues: []
+                        )
+                    )
+                )
+
+            case .shadowing:
+                makeState(
+                    mode: .imported,
+                    ledger: .readable(
+                        makeShadowingStatus(
+                            shadow: ShadowStatistics(
+                                startedAt: EpochMilliseconds(MigrationTestDevice.launchTime),
+                                writeCount: 1_280,
+                                checkCount: 40,
+                                lastCheckAt: EpochMilliseconds(receivedTime),
+                                lastCheckOutcome: .matched
+                            )
+                        )
+                    )
+                )
+
+            case .aligned:
+                makeState(
+                    mode: .imported,
+                    ledger: .readable(
+                        makeShadowingStatus(
+                            shadow: ShadowStatistics(
+                                startedAt: EpochMilliseconds(MigrationTestDevice.launchTime),
+                                writeCount: 1_280,
+                                checkCount: 40,
+                                mismatchCount: 2,
+                                queueLostCount: 1,
+                                lastCheckAt: EpochMilliseconds(receivedTime),
+                                lastCheckOutcome: .mismatched
+                            ),
+                            lastAlignment: SharedLedgerStatus.Alignment(
+                                completedAt: EpochMilliseconds(MigrationTestDevice.landingTime),
+                                counts: ReverseAlignment.Counts(
+                                    insertedCount: 1,
+                                    updatedCount: 3,
+                                    removedCount: 2
+                                ),
+                                backupName: "landing-20261225T093015123Z"
+                            ),
+                            issues: [
+                                MigrationIssue(
+                                    .alignmentRemoved,
+                                    entity: .order,
+                                    reference: "A0002"
+                                ),
+                                MigrationIssue(
+                                    .alignmentRemoved,
+                                    entity: .order,
+                                    reference: "A0003"
+                                ),
+                                MigrationIssue(
+                                    .shadowRecordMismatch,
+                                    entity: .order,
+                                    reference: "A0001",
+                                    detail: "chargedAmount, photos"
+                                ),
+                                MigrationIssue(
+                                    .shadowResultMismatch,
+                                    detail: "mergeOrders source=succeeded shared=saveFailed "
+                                        + "fields=profit,notes"
+                                ),
+                                MigrationIssue(.shadowResultUnknown, detail: "saveOrder"),
+                            ]
                         )
                     )
                 )
@@ -169,6 +287,11 @@ extension SnapshotMigrationStatusTests {
             }
         }
 
+        /// 收到內容的時間，在雙重儲存開始的 15 天之後
+        private var receivedTime: Date {
+            MigrationTestDevice.launchTime.addingTimeInterval(86_400 * 15)
+        }
+
         /// 每一種紀錄的筆數
         private var recordCounts: [DatasetEntity: Int] {
             [
@@ -197,7 +320,37 @@ extension SnapshotMigrationStatusTests {
         ) -> MigrationStatusFeature.State {
             MigrationStatusFeature.State(
                 mode: mode,
-                report: MigrationReport(legacyRecordCounts: recordCounts, ledger: ledger)
+                report: MigrationReport(legacyRecordCounts: recordCounts, ledger: ledger),
+                receivedAt: receivedTime
+            )
+        }
+
+        /// 建立匯入完成並開始雙重儲存的共用資料庫狀態
+        ///
+        /// - Parameters:
+        ///   - shadow: 雙重儲存與比對的統計
+        ///   - lastAlignment: 最近一次寫回現有資料的結果
+        ///   - issues: 記錄過的問題
+        /// - Returns: 共用資料庫的遷移狀態
+        private func makeShadowingStatus(
+            shadow: ShadowStatistics,
+            lastAlignment: SharedLedgerStatus.Alignment? = nil,
+            issues: [MigrationIssue] = []
+        ) -> SharedLedgerStatus {
+            SharedLedgerStatus(
+                importCompletedAt: EpochMilliseconds(MigrationTestDevice.launchTime),
+                lastImportOutcome: .completed,
+                consecutiveImportFailures: 0,
+                switchedAt: nil,
+                landedAt: nil,
+                recordCounts: recordCounts,
+                issues: issues,
+                shadow: shadow,
+                formula: FormulaCheckStatistics(
+                    checkCount: 41,
+                    lastCheckAt: EpochMilliseconds(receivedTime)
+                ),
+                lastAlignment: lastAlignment
             )
         }
     }

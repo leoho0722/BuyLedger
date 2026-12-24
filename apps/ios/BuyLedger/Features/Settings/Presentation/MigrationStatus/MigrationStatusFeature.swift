@@ -6,8 +6,9 @@
 //
 
 import ComposableArchitecture
+import Foundation
 
-/// 資料遷移狀態頁：顯示引擎目前的模式與兩個資料庫的紀錄，重新檢查只送出請求
+/// 資料遷移狀態頁：顯示引擎目前的狀態，每個按鈕都只送出請求
 @Reducer
 struct MigrationStatusFeature {
 
@@ -22,6 +23,9 @@ struct MigrationStatusFeature {
 
         /// 兩個資料庫的筆數與遷移紀錄，還沒讀出時為 `nil`
         var report: MigrationReport?
+
+        /// 收到目前狀態的時間，用來計算雙重儲存進行的天數
+        var receivedAt: Date?
 
         /// 筆數區段的內容；匯入沒有完成時共用資料庫的筆數不是結果，不列出來
         var countsContent: SectionContent<RecordCount> {
@@ -42,7 +46,7 @@ struct MigrationStatusFeature {
                     return .empty
                 }
 
-            case .unopenable, .unreadable:
+            case .notOpened, .newerSchema, .unopenable, .unreadable:
                 break
             }
 
@@ -66,9 +70,37 @@ struct MigrationStatusFeature {
             case .readable(let status):
                 status.issues.isEmpty ? .empty : .items(status.issues)
 
-            case .unopenable, .unreadable, nil:
+            case .notOpened, .newerSchema, .unopenable, .unreadable, nil:
                 .unavailable
             }
+        }
+
+        /// 雙重儲存與比對的統計，還沒開始或讀不到時為 `nil`
+        var shadow: ShadowStatistics? {
+            guard let shadow = report?.ledger.status?.shadow, shadow.startedAt != nil else {
+                return nil
+            }
+            return shadow
+        }
+
+        /// 雙重儲存進行的整天數，還沒開始時為 `nil`
+        var shadowDayCount: Int? {
+            receivedAt.flatMap { shadow?.elapsedDays(at: $0) }
+        }
+
+        /// 最近一次寫回現有資料的結果，沒有寫回過時為 `nil`
+        var lastAlignment: SharedLedgerStatus.Alignment? {
+            report?.ledger.status?.lastAlignment
+        }
+
+        /// 公式對照的統計，雙重儲存開始之後才有
+        var formula: FormulaCheckStatistics? {
+            shadow == nil ? nil : report?.ledger.status?.formula
+        }
+
+        /// 能不能要求比對或對照；其他模式下引擎不會執行
+        var isCheckAvailable: Bool {
+            mode == .imported || mode == .comparing
         }
 
         /// 狀態頁一個區段的內容
@@ -107,28 +139,29 @@ struct MigrationStatusFeature {
 
         /// 使用者可直接操作的狀態頁事件
         ///
-        /// - Parameter action: 畫面出現或要求重新檢查
+        /// - Parameter action: 畫面出現，或要求檢查、比對與對照
         case view(View)
 
-        /// 引擎回報的模式
+        /// 引擎回報的狀態
         ///
-        /// - Parameter mode: 目前的模式
-        case modeReceived(MigrationMode)
-
-        /// 讀出的筆數與遷移紀錄
-        ///
-        /// - Parameter report: 要顯示的內容
-        case reportResponse(MigrationReport)
+        /// - Parameter status: 目前的狀態
+        case statusReceived(MigrationStatus)
 
         /// 狀態頁畫面事件
         @CasePathable
         enum View {
 
-            /// 畫面出現時開始接收模式
+            /// 畫面出現時要求重新讀出內容，並開始接收狀態
             case task
 
             /// 使用者要求重新檢查
             case recheckButtonTapped
+
+            /// 使用者要求立刻比對兩個資料庫
+            case compareButtonTapped
+
+            /// 使用者要求立刻對照公式
+            case checkFormulasButtonTapped
         }
     }
 
@@ -137,23 +170,14 @@ struct MigrationStatusFeature {
     /// 資料遷移的操作
     @Dependency(\.migrationService) private var migrationService
 
+    /// 目前時間
+    @Dependency(\.date) private var date
+
     // MARK: - Body
 
     /// 只負責組合 reducer，狀態頁自己的邏輯在 `core(state:action:)`
     var body: some ReducerOf<Self> {
         Reduce(core)
-    }
-}
-
-// MARK: - Nested Types
-
-extension MigrationStatusFeature {
-
-    /// 狀態頁用來取代既有工作的取消識別
-    private enum CancelID {
-
-        /// 讀取筆數與遷移紀錄
-        case report
     }
 }
 
@@ -172,31 +196,36 @@ private extension MigrationStatusFeature {
         case .view(.task):
             // 不取代前一次：iPad 兩個視窗都在顯示時，關掉其中一個不影響另一個
             return .run { [migrationService] send in
-                for await mode in migrationService.modes() {
-                    await send(.modeReceived(mode))
+                migrationService.send(.refreshReport)
+                for await status in migrationService.statuses() {
+                    await send(.statusReceived(status))
                 }
             }
 
         case .view(.recheckButtonTapped):
-            return .run { [migrationService] _ in
-                migrationService.send(.recheck)
-            }
+            return sendRequest(.recheck)
 
-        case .modeReceived(let mode):
-            state.mode = mode
-            // 匯入期間的筆數還會改變，等結束後再讀
-            guard mode != .importing else {
-                return .cancel(id: CancelID.report)
-            }
+        case .view(.compareButtonTapped):
+            return sendRequest(.compareStores)
 
-            return .run { [migrationService] send in
-                await send(.reportResponse(migrationService.report()))
-            }
-            .cancellable(id: CancelID.report, cancelInFlight: true)
+        case .view(.checkFormulasButtonTapped):
+            return sendRequest(.checkFormulas)
 
-        case .reportResponse(let report):
-            state.report = report
+        case .statusReceived(let status):
+            state.mode = status.mode
+            state.report = status.report
+            state.receivedAt = date.now
             return .none
+        }
+    }
+
+    /// 把一件工作交給引擎，不等它做完
+    ///
+    /// - Parameter request: 要執行的工作
+    /// - Returns: 送出請求的 Effect
+    func sendRequest(_ request: MigrationRequest) -> Effect<Action> {
+        .run { [migrationService] _ in
+            migrationService.send(request)
         }
     }
 }

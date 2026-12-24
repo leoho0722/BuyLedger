@@ -13,20 +13,16 @@ import Dependencies
 
 extension DependencyValues {
 
-    /// 讓主檔與幣別中繼資料的 Service 使用 UI 測試 container，並可注入讀寫失敗
+    /// 建立使用 UI 測試 container 的幣別中繼資料 Service，並依設定包裝讀取失敗
     ///
     /// - Parameters:
     ///   - configuration: UI 測試設定
     ///   - database: 指向 UI 測試 container 與 store 位置的交易資料庫
-    mutating func applyLookupOverrides(
+    /// - Returns: 已套用測試失敗設定的幣別中繼資料 Service
+    func makeCurrencyMetadataService(
         _ configuration: BLUITestConfiguration,
         database: BuyLedgerDatabase
-    ) {
-        var lookupService = withDependencies {
-            $0.buyLedgerDatabase = database
-        } operation: {
-            LookupService.liveValue
-        }
+    ) -> CurrencyMetadataService {
         var currencyMetadataService = withDependencies {
             $0.buyLedgerDatabase = database
             $0.httpClient = BLUITestCurrencyMetadataHTTPClient()
@@ -40,18 +36,35 @@ extension DependencyValues {
             let loadError: CurrencyMetadataServiceError = .persistence(
                 .storage(BLUITestErrorFactory.persistenceLoadFailed(source: .currencyCodes))
             )
-            lookupService.fetchCatalog = {
-                LookupCatalogReadResult(
-                    catalog: LookupCatalog(),
-                    failedKinds: Set(LookupCatalogKind.allCases)
-                )
-            }
             currencyMetadataService.fetchCodes = { () throws(CurrencyMetadataServiceError) in
                 throw loadError
             }
             // 刷新也失敗，避免載入失敗時寫入資料
             currencyMetadataService.refreshIfStale = { _ throws(CurrencyMetadataServiceError) in
                 throw loadError
+            }
+        }
+        return currencyMetadataService
+    }
+
+    /// 依設定包裝主檔的讀寫失敗
+    ///
+    /// - Parameters:
+    ///   - service: 正式的主檔 Service
+    ///   - configuration: UI 測試設定
+    /// - Returns: 已套用測試失敗設定的主檔 Service
+    func applyFailures(
+        to service: LookupService,
+        _ configuration: BLUITestConfiguration
+    ) -> LookupService {
+        var lookupService = service
+
+        if configuration.loadFailure == .lookups {
+            lookupService.fetchCatalog = {
+                LookupCatalogReadResult(
+                    catalog: LookupCatalog(),
+                    failedKinds: Set(LookupCatalogKind.allCases)
+                )
             }
         }
 
@@ -86,9 +99,7 @@ extension DependencyValues {
         } else if configuration.shouldStaggerCategoryWriteFailures {
             applyStaggeredCategoryWriteFailures(to: &lookupService)
         }
-
-        self.lookupService = lookupService
-        self.currencyMetadataService = currencyMetadataService
+        return lookupService
     }
 }
 

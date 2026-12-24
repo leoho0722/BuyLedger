@@ -13,11 +13,18 @@ public class OrderRepository(private val handle: DatabaseHandle) {
     public suspend fun fetchOrders(): PersistenceResult<List<LedgerOrder>> =
         handle.read { OrderRecords(it).fetchAll() }
 
-    /** 訂單的照片，依原本的順序；沒有這筆訂單時是空清單，有任何一張照片檔不在時失敗 */
-    public suspend fun fetchOrderPhotos(orderId: String): PersistenceResult<List<PhotoFile>> =
-        handle.readPhotos { database, photoFiles ->
-            photoFiles.files(orderId, OrderRecords(database).fetchPhotos(orderId))
-        }
+    /**
+     * 訂單的照片，依原本的順序；沒有這筆訂單時是空清單，有任何一張照片檔不在時失敗
+     *
+     * @param excludedHashes 要略過的照片，不檢查也不回傳
+     */
+    public suspend fun fetchOrderPhotos(
+        orderId: String,
+        excludedHashes: Set<String> = emptySet(),
+    ): PersistenceResult<List<PhotoFile>> = handle.readPhotos { database, photoFiles ->
+        val photos = OrderRecords(database).fetchPhotos(orderId).filterNot { it.sha256 in excludedHashes }
+        photoFiles.files(orderId, photos)
+    }
 
     /** 新增一筆訂單；編號已存在時不寫入 */
     public suspend fun createOrder(input: OrderInput): PersistenceResult<OrderCreationOutcome> =

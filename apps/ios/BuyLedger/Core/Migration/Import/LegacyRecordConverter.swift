@@ -12,10 +12,6 @@ import Foundation
 /// 把讀出的紀錄轉換成交給共用模組的型別
 struct LegacyRecordConverter {
 
-    // MARK: - Properties
-
-    /// 產生商品項目的識別碼；SwiftData 沒有保存，共用資料庫需要
-    let makeItemID: @Sendable () -> UUID
 }
 
 // MARK: - Internal Method
@@ -98,7 +94,8 @@ extension LegacyRecordConverter {
     ///
     /// - Parameter order: 訂單
     /// - Returns: 交給共用模組的訂單
-    func convert(_ order: LegacyOrder) -> SharedData.RawOrder {
+    /// - Throws: 商品數量超出共用資料庫能保存的範圍時丟出 `.failed(diagnosticCode:)`
+    func convert(_ order: LegacyOrder) throws(SharedLedgerError) -> SharedData.RawOrder {
         SharedData.RawOrder(
             id: order.id,
             customerName: order.customer.name,
@@ -107,7 +104,7 @@ extension LegacyRecordConverter {
             status: order.status.rawValue,
             currency: order.currency,
             dateEpochMillis: EpochMilliseconds(order.date).value,
-            items: order.items.map { convert($0) },
+            items: try order.items.map { item throws(SharedLedgerError) in try convert(item) },
             itemCost: text(order.itemCost),
             domesticShipping: text(order.domesticShipping),
             internationalShipping: text(order.internationalShipping),
@@ -190,11 +187,15 @@ private extension LegacyRecordConverter {
     ///
     /// - Parameter item: 商品項目
     /// - Returns: 交給共用模組的商品項目
-    func convert(_ item: LedgerOrderItem) -> SharedData.RawOrderItem {
-        SharedData.RawOrderItem(
-            id: makeItemID().uuidString,
+    /// - Throws: 數量超出 32 位元整數時丟出 `.failed(diagnosticCode:)`；夾到上限會存成另一個數量
+    func convert(_ item: LedgerOrderItem) throws(SharedLedgerError) -> SharedData.RawOrderItem {
+        guard let quantity = Int32(exactly: item.quantity) else {
+            throw .failed(diagnosticCode: "unstorableValue")
+        }
+        return SharedData.RawOrderItem(
+            id: item.id.uuidString,
             name: item.name,
-            quantity: Int32(clamping: item.quantity), // 超出範圍時，掃描已經中止匯入
+            quantity: quantity,
             unitPrice: text(item.unitPrice)
         )
     }

@@ -63,4 +63,5 @@ KMP 遷移第 6 個 change (Phase 2 第二段)，在 `kmp/phase-2-shadow` 接續
   - 結果：三次程式碼審查加一次文件審查，必修項目都已修正，見 `decisions.md` R1 至 R4。
 - [x] 6.4 [after: 6.3] (審查修正後的最終 diff) 依 root `CLAUDE.md`「文件同步」逐列檢查 `git status --short`。驗證：紀錄逐列寫明結論。
   - 結果：逐列檢查整條分支的改動。新規則 (資料遷移、啟動關卡、隱私清單、清空與移開帳本)：有影響，已同步 `apps/ios/CLAUDE.md`、`shared/CLAUDE.md` 與 `.claude/rules/`。技術棧與外部服務：沒有新增套件、服務或金鑰，確認無文件影響。目錄與模組 (`:migration`、`Core/Migration/`、`App/Migration/`、狀態頁)：有影響，已同步兩份 README 的專案結構。讓既有描述失效的改變 (還原步驟、`06` 的合併順序)：有影響，已同步 `apps/ios/README.md` 與 root `README.md`。
-- [ ] 6.5 [after: 6.4] (提交前的最後一步) 審查通過後直接提交、archive、推送並開 PR (`kmp/phase-2-shadow` → `features/kmp-3.0.0`)，CI 與審查都通過後由主對話合併，不等 `07` (使用者決定，見 `decisions.md` V3)；`07` 在同一條分支接著做。本 change 不出 build，`07` 合併之前也不從 feature branch 出 build，不適用 `kmp-migration-governance`「Each phase closes in a fixed order」。驗證：PR 的 CI 全部通過並合併。
+- [x] 6.5 [after: 6.4] (提交前的最後一步) 審查通過後直接提交、archive、推送並開 PR (`kmp/phase-2-shadow` → `features/kmp-3.0.0`)，CI 與審查都通過後由主對話合併，不等 `07` (使用者決定，見 `decisions.md` V3)；`07` 在同一條分支接著做。本 change 不出 build，`07` 合併之前也不從 feature branch 出 build，不適用 `kmp-migration-governance`「Each phase closes in a fixed order」。驗證：PR 的 CI 全部通過並合併。
+  - 結果：PR #33 的 Shared Tests (Android host、iOS simulator) 與 iOS Unit Tests 都通過，UI Regression 依條件略過；2026-12-24 由主對話合併，合併提交 `e1379567`，合併前後的檔案樹相同。

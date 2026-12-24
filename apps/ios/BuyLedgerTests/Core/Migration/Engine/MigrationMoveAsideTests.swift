@@ -5,6 +5,7 @@
 //  Created by Leo Ho on 2026/12/24.
 //
 
+import BuyLedgerShared
 import BuyLedgerSharedMigration
 import Foundation
 import Testing
@@ -31,11 +32,11 @@ struct MigrationMoveAsideTests {
 
         // When
         let launch = await device.launch(device.makeAssembly())
-        let mode = await launch.operations.perform(.importLegacyStore)
+        let mode = await launch.perform(.importLegacyStore)
 
         // Then
         let status = try #require(await launch.operations.ledger.status())
-        #expect(launch.mode == .notImported)
+        #expect(launch.preparedMode == .notImported)
         #expect(mode == .imported)
         #expect(status.issues.filter { $0.code == "migrationStateMissing" }.count == 1)
         #expect(status.recordCounts[.order] == 1)
@@ -51,7 +52,7 @@ struct MigrationMoveAsideTests {
             )
         )
         #expect(try self.checksum(of: device) == checksum)
-        try await launch.operations.terminate()
+        try await launch.terminate()
         try device.remove()
     }
 
@@ -64,19 +65,19 @@ struct MigrationMoveAsideTests {
         // Given
         let device = try MigrationTestDevice(inserting: [MigrationTestDevice.makeOrderRecord()])
         let firstLaunch = await device.launch(device.makeAssembly())
-        #expect(await firstLaunch.operations.perform(.importLegacyStore) == .imported)
-        try await firstLaunch.operations.terminate()
+        #expect(await firstLaunch.perform(.importLegacyStore) == .imported)
+        try await firstLaunch.terminate()
         try device.damageSharedDatabase()
         let damagedData = try Data(contentsOf: device.sharedDatabaseURL)
 
         // When
         let launch = await device.launch(device.makeAssembly())
         let hasNewDatabase = FileManager.default.fileExists(atPath: device.sharedDatabaseURL.path)
-        let mode = await launch.operations.perform(.importLegacyStore)
+        let mode = await launch.perform(.importLegacyStore)
 
         // Then
         let status = try #require(await launch.operations.ledger.status())
-        #expect(launch.mode == .notImported)
+        #expect(launch.preparedMode == .notImported)
         #expect(hasNewDatabase)
         #expect(mode == .imported)
         #expect(status.issues.map(\.code) == ["migrationMetaLost"])
@@ -85,7 +86,36 @@ struct MigrationMoveAsideTests {
             .appending(path: targetName)
             .appending(path: device.sharedDatabaseURL.lastPathComponent)
         #expect(try Data(contentsOf: movedAsideURL) == damagedData)
-        try await launch.operations.terminate()
+        try await launch.terminate()
+        try device.remove()
+    }
+
+    /// 驗證狀態檔改不了時不移開共用資料庫，否則下次會分不出新建立的空資料庫
+    ///
+    /// - Throws: 建立裝置、讀寫檔案或刪除目錄失敗時丟出錯誤
+    @Test
+    func perform_狀態檔改不了_不移開共用資料庫() async throws {
+        // Given
+        let device = try MigrationTestDevice(inserting: [MigrationTestDevice.makeOrderRecord()])
+        try await device.launchAfterImport().terminate()
+        try device.damageSharedDatabase()
+        let damagedData = try Data(contentsOf: device.sharedDatabaseURL)
+        // 只鎖住狀態檔，目錄仍然可以改名
+        let stateFilePath = MigrationStateStoreTestSupport.stateFileURL(
+            in: device.locations.rootDirectory
+        ).path
+        try FileManager.default.setAttributes([.immutable: true], ofItemAtPath: stateFilePath)
+
+        // When
+        let launch = await device.launch(device.makeAssembly())
+
+        // Then
+        try FileManager.default.setAttributes([.immutable: false], ofItemAtPath: stateFilePath)
+        #expect(launch.status.gate == .ready)
+        #expect(try device.movedAsideDirectoryNames() == [])
+        #expect(try Data(contentsOf: device.sharedDatabaseURL) == damagedData)
+        #expect(device.state?.pendingMoveAsideDirectoryName == nil)
+        try await launch.terminate()
         try device.remove()
     }
 
@@ -102,14 +132,14 @@ struct MigrationMoveAsideTests {
 
         // When
         let launch = await device.launch(device.makeAssembly())
-        let mode = await launch.operations.perform(.importLegacyStore)
+        let mode = await launch.perform(.importLegacyStore)
 
         // Then
-        #expect(launch.mode == .needsAttention(.sharedStoreIsPrimary))
+        #expect(launch.preparedMode == .needsAttention(.sharedStoreIsPrimary))
         #expect(mode == .needsAttention(.sharedStoreIsPrimary))
         #expect(try device.movedAsideDirectoryNames().isEmpty)
         #expect(try Data(contentsOf: device.sharedDatabaseURL) == damagedData)
-        try await launch.operations.terminate()
+        try await launch.terminate()
         try device.remove()
     }
 
@@ -121,23 +151,23 @@ struct MigrationMoveAsideTests {
         // Given
         let device = try MigrationTestDevice(inserting: [MigrationTestDevice.makeOrderRecord()])
         let firstLaunch = await device.launch(device.makeAssembly())
-        try await firstLaunch.operations.terminate()
+        try await firstLaunch.terminate()
         let existingNames = try device.makeMovedAsideDirectories(count: 3)
         try device.damageSharedDatabase()
 
         // When
         let launch = await device.launch(device.makeAssembly())
-        let automaticMode = await launch.operations.perform(.importLegacyStore)
+        let automaticMode = await launch.perform(.importLegacyStore)
         let namesBeforeRecheck = try device.movedAsideDirectoryNames()
-        let recheckedMode = await launch.operations.perform(.recheck)
+        let recheckedMode = await launch.perform(.recheck)
 
         // Then
-        #expect(launch.mode == .needsAttention(.tooManyMovedAsideCopies))
+        #expect(launch.preparedMode == .needsAttention(.tooManyMovedAsideCopies))
         #expect(automaticMode == .needsAttention(.tooManyMovedAsideCopies))
         #expect(namesBeforeRecheck == existingNames)
         #expect(recheckedMode == .imported)
         #expect(try device.movedAsideDirectoryNames() == existingNames + [targetName])
-        try await launch.operations.terminate()
+        try await launch.terminate()
         try device.remove()
     }
 
@@ -150,31 +180,32 @@ struct MigrationMoveAsideTests {
         // Given
         let device = try MigrationTestDevice(inserting: [MigrationTestDevice.makeOrderRecord()])
         let firstLaunch = await device.launch(device.makeAssembly())
-        #expect(await firstLaunch.operations.perform(.importLegacyStore) == .imported)
-        try await firstLaunch.operations.terminate()
+        #expect(await firstLaunch.perform(.importLegacyStore) == .imported)
+        try await firstLaunch.terminate()
         let existingNames = try device.makeMovedAsideDirectories(count: 3)
         try device.makeSharedStatusUnreadable()
         let blockedLaunch = await device.launch(device.makeAssembly())
 
         // When
-        let recheckedMode = await blockedLaunch.operations.perform(.recheck)
+        let recheckedMode = await blockedLaunch.perform(.recheck)
         let namesAfterRecheck = try device.movedAsideDirectoryNames()
-        try await blockedLaunch.operations.terminate()
+        try await blockedLaunch.terminate()
         let launch = await device.launch(device.makeAssembly())
-        let mode = await launch.operations.perform(.importLegacyStore)
+        let mode = await launch.perform(.importLegacyStore)
 
         // Then
-        #expect(blockedLaunch.mode == .needsAttention(.tooManyMovedAsideCopies))
+        #expect(blockedLaunch.preparedMode == .needsAttention(.tooManyMovedAsideCopies))
         #expect(recheckedMode == .needsAttention(.moveAsideUnfinished))
         #expect(namesAfterRecheck == existingNames)
-        #expect(launch.mode == .notImported)
+        #expect(launch.preparedMode == .notImported)
         #expect(mode == .imported)
         #expect(try device.movedAsideDirectoryNames() == existingNames + [targetName])
-        try await launch.operations.terminate()
+        try await launch.terminate()
         try device.remove()
     }
 
-    /// 驗證移開做不完時不開始匯入，狀態檔留著進行中的移開，排除原因後的下次啟動做完
+    // spectra-scenario: migration-diagnostics / A move of the shared database did not finish
+    /// 驗證移開做不完時不開始匯入，狀態頁不說成沒有問題，排除原因後的下次啟動做完
     ///
     /// - Throws: 建立裝置、讀寫檔案或刪除目錄失敗時丟出錯誤
     @Test
@@ -188,18 +219,25 @@ struct MigrationMoveAsideTests {
 
         // When
         let blockedLaunch = await device.launch(device.makeAssembly())
-        let blockedMode = await blockedLaunch.operations.perform(.importLegacyStore)
-        try await blockedLaunch.operations.terminate()
+        let blockedMode = await blockedLaunch.perform(.importLegacyStore)
+        _ = await blockedLaunch.perform(.refreshReport)
+        let statusPage = MigrationStatusFeature.State(
+            mode: blockedLaunch.status.mode,
+            report: blockedLaunch.status.report
+        )
+        try await blockedLaunch.terminate()
         try FileManager.default.removeItem(at: device.locations.sharedDatabaseDirectory)
         let launch = await device.launch(device.makeAssembly())
 
         // Then
-        #expect(blockedLaunch.mode == .needsAttention(.moveAsideUnfinished))
+        #expect(blockedLaunch.preparedMode == .needsAttention(.moveAsideUnfinished))
         #expect(blockedMode == .needsAttention(.moveAsideUnfinished))
+        #expect(statusPage.report != nil)
+        #expect(statusPage.issuesContent == .unavailable)
         #expect(device.summaries.count == 1)
-        #expect(launch.mode == .notImported)
+        #expect(launch.preparedMode == .notImported)
         #expect(try device.movedAsideDirectoryNames() == [targetName])
-        try await launch.operations.terminate()
+        try await launch.terminate()
         try device.remove()
     }
 
@@ -211,8 +249,8 @@ struct MigrationMoveAsideTests {
         // Given
         let device = try MigrationTestDevice(inserting: [MigrationTestDevice.makeOrderRecord()])
         let firstLaunch = await device.launch(device.makeAssembly())
-        #expect(await firstLaunch.operations.perform(.importLegacyStore) == .imported)
-        try await firstLaunch.operations.terminate()
+        #expect(await firstLaunch.perform(.importLegacyStore) == .imported)
+        try await firstLaunch.terminate()
         let stateURL = MigrationStateStoreTestSupport.stateFileURL(
             in: device.locations.rootDirectory
         )
@@ -229,10 +267,10 @@ struct MigrationMoveAsideTests {
             reference: "",
             detail: ""
         )
-        #expect(launch.mode == .imported)
+        #expect(launch.preparedMode == .imported)
         #expect(status.issues == [expectedIssue])
         #expect(FileManager.default.fileExists(atPath: stateURL.path))
-        try await launch.operations.terminate()
+        try await launch.terminate()
         try device.remove()
     }
 
@@ -244,8 +282,8 @@ struct MigrationMoveAsideTests {
         // Given
         let device = try MigrationTestDevice(inserting: [MigrationTestDevice.makeOrderRecord()])
         let firstLaunch = await device.launch(device.makeAssembly())
-        #expect(await firstLaunch.operations.perform(.importLegacyStore) == .imported)
-        try await firstLaunch.operations.terminate()
+        #expect(await firstLaunch.perform(.importLegacyStore) == .imported)
+        try await firstLaunch.terminate()
         let directory = device.locations.rootDirectory
         try FileManager.default.removeItem(
             at: MigrationStateStoreTestSupport.stateFileURL(in: directory)
@@ -259,9 +297,9 @@ struct MigrationMoveAsideTests {
         // Then
         try MigrationStateStoreTestSupport.setPermissions(0o755, at: directory)
         let status = try #require(await launch.operations.ledger.status())
-        #expect(launch.mode == .needsAttention(.stateFileUnavailable))
+        #expect(launch.preparedMode == .needsAttention(.stateFileUnavailable))
         #expect(status.issues.map(\.code) == ["migrationStateMissing"])
-        try await launch.operations.terminate()
+        try await launch.terminate()
         try device.remove()
     }
 }
@@ -309,9 +347,9 @@ private extension MigrationMoveAsideTests {
     /// - Throws: 關閉共用資料庫失敗時丟出錯誤
     func importWithRecordedIssue(on device: MigrationTestDevice) async throws {
         let launch = await device.launch(device.makeAssembly())
-        #expect(await launch.operations.perform(.importLegacyStore) == .imported)
+        #expect(await launch.perform(.importLegacyStore) == .imported)
         await launch.operations.ledger.recordMissingStateFile()
-        try await launch.operations.terminate()
+        try await launch.terminate()
     }
 
     /// 移開共用資料庫，做完指定的步驟就結束
@@ -336,7 +374,7 @@ private extension MigrationMoveAsideTests {
         case .stateCopied:
             #expect(await operations.ledger.moveAside(to: targetName))
         }
-        try await operations.terminate()
+        try await operations.ledger.environment.object.close()
     }
 
     /// 列出被移開的共用資料庫裡的檔案

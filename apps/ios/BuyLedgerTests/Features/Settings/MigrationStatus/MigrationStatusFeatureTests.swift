@@ -12,7 +12,7 @@ import Testing
 
 @testable import BuyLedger
 
-/// `MigrationStatusFeature` 的單元測試，涵蓋四種模式的呈現內容與重新檢查
+/// `MigrationStatusFeature` 的單元測試，涵蓋各種模式的呈現內容、統計與每個按鈕送出的工作
 @MainActor
 struct MigrationStatusFeatureTests {
 
@@ -65,37 +65,13 @@ struct MigrationStatusFeatureTests {
             orderCount: .init(entity: .order, legacyCount: 121, sharedCount: nil),
             issuesContent: .unavailable
         ),
+        ContentCase(
+            mode: .needsAttention(.repeatedInterruptions),
+            ledger: .notOpened,
+            orderCount: .init(entity: .order, legacyCount: 121, sharedCount: nil),
+            issuesContent: .unavailable
+        ),
     ]
-
-    /// 驗證收到還沒匯入、匯入完成或需要處理時，更新模式並讀出最新的內容
-    ///
-    /// - Parameter mode: 引擎回報的模式
-    @Test(
-        arguments: [
-            .notImported,
-            .imported,
-            .needsAttention(.insufficientSpace),
-        ] as [MigrationMode]
-    )
-    func modeReceived_不在匯入中_更新模式並讀出內容(mode: MigrationMode) async {
-        // Given
-        let report = MigrationReport(legacyRecordCounts: [.order: 120], ledger: .missing)
-        let store = TestStore(initialState: MigrationStatusFeature.State()) {
-            MigrationStatusFeature()
-        } withDependencies: {
-            $0.migrationService.report = { report }
-        }
-
-        // When
-        await store.send(.modeReceived(mode)) {
-            $0.mode = mode
-        }
-
-        // Then
-        await store.receive(\.reportResponse) {
-            $0.report = report
-        }
-    }
 
     // spectra-scenario: migration-diagnostics / The shared database cannot be read
     /// 驗證兩個區段分得出讀不到、還沒有內容與有內容，沒有完成的匯入不顯示共用資料庫的筆數
@@ -144,22 +120,159 @@ struct MigrationStatusFeatureTests {
         #expect(state.countsContent == .unavailable)
     }
 
-    /// 驗證畫面出現後依序收到每個模式，匯入期間保留原本的內容，結束後才重讀
+    // spectra-scenario: migration-diagnostics / Viewing the shadow period
+    /// 驗證雙重儲存開始滿 15 天時，顯示開始時間、天數與每一項次數
     @Test
-    func task_引擎從匯入中變成完成_結束後才重讀內容() async {
+    func statusReceived_雙重儲存滿十五天_顯示天數與次數() async {
         // Given
-        let (modes, continuation) = AsyncStream.makeStream(of: MigrationMode.self)
-        let reports = LockIsolated([
-            MigrationReport(legacyRecordCounts: [.order: 120], ledger: .missing),
-            MigrationReport(legacyRecordCounts: [.order: 121], ledger: .missing),
-        ])
+        let startTime = MigrationTestDevice.launchTime
+        let shadow = ShadowStatistics(
+            startedAt: EpochMilliseconds(startTime),
+            writeCount: 128,
+            checkCount: 40,
+            mismatchCount: 0,
+            queueLostCount: 0,
+            lastCheckAt: EpochMilliseconds(startTime.addingTimeInterval(86_400 * 14)),
+            lastCheckOutcome: .matched
+        )
+        let formula = FormulaCheckStatistics(checkCount: 41, mismatchCount: 1)
+        let report = MigrationReport(
+            legacyRecordCounts: [.order: 121],
+            ledger: Self.makeLedger(isImportCompleted: true, shadow: shadow, formula: formula)
+        )
+        let receivedTime = startTime.addingTimeInterval(86_400 * 15)
         let store = TestStore(initialState: MigrationStatusFeature.State()) {
             MigrationStatusFeature()
         } withDependencies: {
-            $0.migrationService.modes = { modes }
-            $0.migrationService.report = {
-                reports.withValue {
-                    $0.removeFirst()
+            $0.date.now = receivedTime
+        }
+
+        // When
+        await store.send(
+            .statusReceived(MigrationStatus(gate: .ready, mode: .imported, report: report))
+        ) {
+            $0.mode = .imported
+            $0.report = report
+            $0.receivedAt = receivedTime
+        }
+
+        // Then
+        #expect(store.state.shadow == shadow)
+        #expect(store.state.shadowDayCount == 15)
+        #expect(store.state.formula == formula)
+    }
+
+    /// 驗證還沒開始雙重儲存，或讀不到共用資料庫時，不顯示統計
+    ///
+    /// - Parameter ledger: 共用資料庫的讀取結果
+    @Test(arguments: [makeLedger(isImportCompleted: true), .missing, .unopenable])
+    func shadow_還沒開始或讀不到_不顯示統計(ledger: SharedLedgerAccess) {
+        // Given
+        let report = MigrationReport(legacyRecordCounts: [.order: 121], ledger: ledger)
+
+        // When
+        let state = MigrationStatusFeature.State(
+            mode: .imported,
+            report: report,
+            receivedAt: MigrationTestDevice.launchTime
+        )
+
+        // Then
+        #expect(state.shadow == nil)
+        #expect(state.shadowDayCount == nil)
+        #expect(state.formula == nil)
+        #expect(state.lastAlignment == nil)
+    }
+
+    /// 驗證只有匯入完成或正在比對時可以要求比對，其他模式下引擎不會執行
+    ///
+    /// - Parameters:
+    ///   - mode: 引擎的模式
+    ///   - isAvailable: 預期能不能要求比對
+    @Test(
+        arguments: [
+            (nil, false),
+            (.notImported, false),
+            (.importing, false),
+            (.imported, true),
+            (.comparing, true),
+            (.needsAttention(.repeatedInterruptions), false),
+        ] as [(MigrationMode?, Bool)]
+    )
+    func isCheckAvailable_各種模式_只在匯入完成後可以比對(
+        mode: MigrationMode?,
+        isAvailable: Bool
+    ) {
+        // Given
+        let state = MigrationStatusFeature.State(mode: mode)
+
+        // When
+        let isCheckAvailable = state.isCheckAvailable
+
+        // Then
+        #expect(isCheckAvailable == isAvailable)
+    }
+
+    // spectra-scenario: migration-diagnostics / A landing that removed records
+    /// 驗證最近一次寫回刪除過紀錄時，顯示刪除的筆數與冷備份，問題清單列出編號
+    ///
+    /// - Throws: 建立裝置、讀寫任何一個資料庫或刪除目錄失敗時丟出錯誤
+    @Test(.timeLimit(.minutes(1)))
+    func lastAlignment_寫回刪除過紀錄_顯示筆數備份與編號() async throws {
+        // Given
+        let device = try MigrationTestDevice(
+            inserting: ["A0001", "A0002", "A0003"].map {
+                MigrationTestDevice.makeOrderRecord(id: $0)
+            }
+        )
+        try await device.switchToSharedStore { orders in
+            try await orders.removeOrder("A0002")
+            try await orders.removeOrder("A0003")
+        }
+        let assembly = device.makeAssembly(at: MigrationTestDevice.landingTime)
+        let service = assembly.makeRuntime().service
+        await service.finishPreparing()
+
+        // When
+        let status = await service.refreshedStatus()
+        let state = MigrationStatusFeature.State(mode: status.mode, report: status.report)
+
+        // Then
+        #expect(
+            state.lastAlignment == SharedLedgerStatus.Alignment(
+                completedAt: EpochMilliseconds(MigrationTestDevice.landingTime),
+                counts: ReverseAlignment.Counts(removedCount: 2),
+                backupName: "landing-20261225T093015123Z"
+            )
+        )
+        guard case .items(let issues) = state.issuesContent else {
+            Issue.record("預期列出問題，實際是 \(state.issuesContent)")
+            return
+        }
+        #expect(
+            issues.filter { $0.code == "alignmentRemoved" }.map(\.reference).sorted()
+                == ["A0002", "A0003"]
+        )
+        try await assembly.environment.close()
+        try device.remove()
+    }
+
+    /// 驗證畫面出現後要求重新讀出內容一次，並依序顯示引擎的每個狀態
+    @Test
+    func task_引擎的狀態改變_要求內容並顯示每個狀態() async {
+        // Given
+        let (statuses, continuation) = AsyncStream.makeStream(of: MigrationStatus.self)
+        let requests = LockIsolated<[MigrationRequest]>([])
+        let report = MigrationReport(legacyRecordCounts: [.order: 121], ledger: .missing)
+        let receivedTime = MigrationTestDevice.launchTime
+        let store = TestStore(initialState: MigrationStatusFeature.State()) {
+            MigrationStatusFeature()
+        } withDependencies: {
+            $0.date.now = receivedTime
+            $0.migrationService.statuses = { statuses }
+            $0.migrationService.send = { request in
+                requests.withValue {
+                    $0.append(request)
                 }
             }
         }
@@ -168,48 +281,41 @@ struct MigrationStatusFeatureTests {
         await store.send(.view(.task))
 
         // Then
-        continuation.yield(.notImported)
-        await store.receive(\.modeReceived) {
-            $0.mode = .notImported
-        }
-        await store.receive(\.reportResponse) {
-            $0.report = MigrationReport(legacyRecordCounts: [.order: 120], ledger: .missing)
-        }
-        continuation.yield(.importing)
-        await store.receive(\.modeReceived) {
+        continuation.yield(MigrationStatus(gate: .ready, mode: .importing))
+        await store.receive(\.statusReceived) {
             $0.mode = .importing
+            $0.receivedAt = receivedTime
         }
-        #expect(reports.value.count == 1)
-        continuation.yield(.imported)
-        await store.receive(\.modeReceived) {
+        continuation.yield(MigrationStatus(gate: .ready, mode: .imported, report: report))
+        await store.receive(\.statusReceived) {
             $0.mode = .imported
-        }
-        await store.receive(\.reportResponse) {
-            $0.report = MigrationReport(legacyRecordCounts: [.order: 121], ledger: .missing)
+            $0.report = report
         }
         continuation.finish()
         await store.finish()
+        #expect(requests.value == [.refreshReport])
     }
 
-    /// 驗證兩個視窗都在顯示時，關掉其中一個，另一個仍然收到之後的模式
+    /// 驗證兩個視窗都在顯示時，關掉其中一個，另一個仍然收到之後的狀態
     @Test
-    func task_兩個視窗關掉其中一個_另一個繼續收到模式() async {
+    func task_兩個視窗關掉其中一個_另一個繼續收到狀態() async {
         // Given
         let streams = [
-            AsyncStream.makeStream(of: MigrationMode.self),
-            AsyncStream.makeStream(of: MigrationMode.self),
+            AsyncStream.makeStream(of: MigrationStatus.self),
+            AsyncStream.makeStream(of: MigrationStatus.self),
         ]
-        let pendingModes = LockIsolated(streams.map(\.stream))
-        let report = MigrationReport(legacyRecordCounts: [.order: 120], ledger: .missing)
+        let pendingStreams = LockIsolated(streams.map(\.stream))
+        let receivedTime = MigrationTestDevice.launchTime
         let store = TestStore(initialState: MigrationStatusFeature.State()) {
             MigrationStatusFeature()
         } withDependencies: {
-            $0.migrationService.modes = {
-                pendingModes.withValue {
+            $0.date.now = receivedTime
+            $0.migrationService.statuses = {
+                pendingStreams.withValue {
                     $0.removeFirst()
                 }
             }
-            $0.migrationService.report = { report }
+            $0.migrationService.send = { _ in }
         }
         await store.send(.view(.task))
         let secondWindow = await store.send(.view(.task))
@@ -219,13 +325,11 @@ struct MigrationStatusFeatureTests {
 
         // Then
         for stream in streams {
-            stream.continuation.yield(.imported)
+            stream.continuation.yield(MigrationStatus(gate: .ready, mode: .imported))
         }
-        await store.receive(\.modeReceived) {
+        await store.receive(\.statusReceived) {
             $0.mode = .imported
-        }
-        await store.receive(\.reportResponse) {
-            $0.report = report
+            $0.receivedAt = receivedTime
         }
         for stream in streams {
             stream.continuation.finish()
@@ -245,16 +349,16 @@ struct MigrationStatusFeatureTests {
         )
         for _ in 1...3 {
             let assembly = device.makeAssembly()
-            let service = assembly.makeService()
-            await service.prepare()
+            let service = assembly.makeRuntime().service
+            await service.finishPreparing()
             service.send(.importLegacyStore)
-            await service.prepare()
+            await service.waitUntilIdle()
             try await assembly.environment.close()
         }
         let assembly = device.makeAssembly()
-        let service = assembly.makeService()
-        await service.prepare()
-        let failuresBeforeRecheck = await service.report().ledger.status?.consecutiveImportFailures
+        let service = assembly.makeRuntime().service
+        await service.finishPreparing()
+        let statusBeforeRecheck = await service.refreshedStatus().report?.ledger.status
         let store = makeStore(service: service)
 
         // When
@@ -262,9 +366,10 @@ struct MigrationStatusFeatureTests {
 
         // Then
         await store.finish()
-        await service.prepare()
-        #expect(failuresBeforeRecheck == 3)
-        #expect(await service.report().ledger.status?.consecutiveImportFailures == 1)
+        await service.waitUntilIdle()
+        let status = await service.currentStatus().report?.ledger.status
+        #expect(statusBeforeRecheck?.consecutiveImportFailures == 3)
+        #expect(status?.consecutiveImportFailures == 1)
         #expect(device.summaries.count == 4)
         try await assembly.environment.close()
         try device.remove()
@@ -279,8 +384,8 @@ struct MigrationStatusFeatureTests {
         // Given
         let device = try MigrationTestDevice(inserting: [MigrationTestDevice.makeOrderRecord()])
         let assembly = device.makeAssembly()
-        let service = assembly.makeService()
-        await service.prepare()
+        let service = assembly.makeRuntime().service
+        await service.finishPreparing()
         let store = makeStore(service: service)
 
         // When
@@ -289,9 +394,93 @@ struct MigrationStatusFeatureTests {
 
         // Then
         await store.finish()
-        await service.prepare()
+        await service.waitUntilIdle()
         #expect(device.summaries.map(\.outcome) == [.completed])
-        #expect(await service.report().ledger.status?.recordCounts[.order] == 1)
+        #expect(
+            await service.currentStatus().report?.ledger.status?.recordCounts[.order] == 1
+        )
+        try await assembly.environment.close()
+        try device.remove()
+    }
+
+    // spectra-scenario: migration-diagnostics / Running a comparison on demand
+    /// 驗證按下立即比對後比對一次，結束時更新最後比對的時間與結果，也對照一次公式
+    ///
+    /// - Throws: 建立裝置、關閉共用資料庫或刪除目錄失敗時丟出錯誤
+    @Test(.timeLimit(.minutes(1)))
+    func compareButtonTapped_匯入完成之後_更新最後比對的時間與結果() async throws {
+        // Given
+        let device = try MigrationTestDevice(inserting: [MigrationTestDevice.makeOrderRecord()])
+        try await device.launchAfterImport().terminate()
+        let assembly = device.makeAssembly()
+        let service = assembly.makeRuntime().service
+        await service.finishPreparing()
+        let store = makeStore(service: service)
+
+        // When
+        await store.send(.view(.compareButtonTapped))
+
+        // Then
+        await store.finish()
+        await service.waitUntilIdle()
+        let status = try #require(await service.currentStatus().report?.ledger.status)
+        #expect(status.shadow.checkCount == 1)
+        #expect(status.shadow.lastCheckAt == EpochMilliseconds(MigrationTestDevice.launchTime))
+        #expect(status.shadow.lastCheckOutcome == .matched)
+        #expect(status.formula.checkCount == 1)
+        try await assembly.environment.close()
+        try device.remove()
+    }
+
+    // spectra-scenario: migration-diagnostics / Tapping compare-now during a comparison
+    /// 驗證比對途中連按兩次立即比對，結束後只再比對一次
+    @Test(.timeLimit(.minutes(1)))
+    func compareButtonTapped_比對途中連按兩次_只再比對一次() async {
+        // Given
+        let probe = MigrationEngineProbe()
+        let engine = probe.makeEngine()
+        var starts = probe.starts.makeAsyncIterator()
+        engine.send(.compareStores)
+        _ = await starts.next()
+        let store = TestStore(initialState: MigrationStatusFeature.State(mode: .comparing)) {
+            MigrationStatusFeature()
+        } withDependencies: {
+            $0.migrationService.send = { engine.send($0) }
+        }
+
+        // When
+        await store.send(.view(.compareButtonTapped)).finish()
+        await store.send(.view(.compareButtonTapped)).finish()
+        await probe.open()
+        await engine.waitUntilIdle()
+
+        // Then
+        let performedRequests = await probe.performedRequests
+        #expect(performedRequests == [.compareStores, .compareStores])
+    }
+
+    /// 驗證按下立即對照後只對照公式，不比對資料庫
+    ///
+    /// - Throws: 建立裝置、關閉共用資料庫或刪除目錄失敗時丟出錯誤
+    @Test(.timeLimit(.minutes(1)))
+    func checkFormulasButtonTapped_匯入完成之後_只對照公式() async throws {
+        // Given
+        let device = try MigrationTestDevice(inserting: [MigrationTestDevice.makeOrderRecord()])
+        try await device.launchAfterImport().terminate()
+        let assembly = device.makeAssembly()
+        let service = assembly.makeRuntime().service
+        await service.finishPreparing()
+        let store = makeStore(service: service)
+
+        // When
+        await store.send(.view(.checkFormulasButtonTapped))
+
+        // Then
+        await store.finish()
+        await service.waitUntilIdle()
+        let status = try #require(await service.currentStatus().report?.ledger.status)
+        #expect(status.formula.checkCount == 1)
+        #expect(status.shadow.checkCount == 0)
         try await assembly.environment.close()
         try device.remove()
     }
@@ -327,10 +516,14 @@ private extension MigrationStatusFeatureTests {
     /// - Parameters:
     ///   - isImportCompleted: 匯入是否完成
     ///   - issues: 記錄過的問題
+    ///   - shadow: 雙重儲存與比對的統計
+    ///   - formula: 公式對照的統計
     /// - Returns: 讀得出狀態的讀取結果
     nonisolated static func makeLedger(
         isImportCompleted: Bool,
-        issues: [MigrationIssue] = []
+        issues: [MigrationIssue] = [],
+        shadow: ShadowStatistics = ShadowStatistics(),
+        formula: FormulaCheckStatistics = FormulaCheckStatistics()
     ) -> SharedLedgerAccess {
         .readable(
             SharedLedgerStatus(
@@ -340,7 +533,9 @@ private extension MigrationStatusFeatureTests {
                 switchedAt: nil,
                 landedAt: nil,
                 recordCounts: [.order: 120],
-                issues: issues
+                issues: issues,
+                shadow: shadow,
+                formula: formula
             )
         )
     }

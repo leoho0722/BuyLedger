@@ -56,20 +56,17 @@ struct RootFeature {
         ///
         /// - Parameters:
         ///   - persistenceStatus: 持久層啟動狀態
-        ///   - launchGate: 主內容出現之前的關卡，App 啟動時傳入 `.preparing`
+        ///   - launchGate: 第一個畫面使用的關卡；一開始就阻擋時，不顯示持久層失敗的畫面
         ///   - preferences: 啟動時已載入的完整偏好
         ///   - appVersion: App 版本與建置號顯示文字
         ///   - orders: 建立容器時帶入的訂單功能狀態
         init(
             persistenceStatus: PersistenceContainer.Status = .healthy,
-            launchGate: RootLaunchFeature.Gate = .ready,
+            launchGate: MigrationStatus.LaunchGate = .ready,
             preferences: SettingsSnapshot = .default,
             appVersion: String = "—",
             orders: OrdersFeature.State = OrdersFeature.State()
         ) {
-            if case .degraded = persistenceStatus {
-                persistenceFailure = PersistenceFailureFeature.State()
-            }
             self.preferences = preferences
             self.orders = orders
             appLock = AppLockFeature.State(
@@ -78,7 +75,10 @@ struct RootFeature {
             )
             more = MoreFeature.State(appVersion: appVersion)
             more.preferences = preferences
-            launch.gate = launchGate
+            launch.updateGate(to: launchGate)
+            if case .degraded = persistenceStatus, launch.block == nil {
+                persistenceFailure = PersistenceFailureFeature.State()
+            }
             dashboard.monthlyProfitGoalTWD = preferences.monthlyProfitGoalTWD
             self.orders.defaultCurrency = preferences.defaultCurrency
             self.orders.aiSummarySettings = OrderAISummarySettings(
@@ -143,7 +143,7 @@ struct RootFeature {
         @CasePathable
         enum View: Equatable {
 
-            /// 主內容出現之前的空白畫面出現：準備資料遷移，完成後才顯示主內容
+            /// 主內容出現之前的空白畫面出現：判斷主內容能不能出現
             case launchGateAppeared
 
             /// 根畫面出現：各分頁載入資料 (訂單等主檔目錄讀完才載入)，刷新共用幣別清單並監聽重大時間變更
@@ -273,6 +273,11 @@ private extension RootFeature {
             return .send(.launch(.preparationRequested))
 
         case .view(.task):
+            // 主內容還不能出現時，兩個資料庫可能正在更新或不能使用
+            guard state.launch.gate == .ready, state.persistenceFailure == nil else {
+                return .none
+            }
+
             return .merge(
                 .send(.campaigns(.loadRequested)),
                 .send(.more(.catalogLoadRequested)),
@@ -285,7 +290,16 @@ private extension RootFeature {
 
         case .appLock(.delegate(.didBecomeActive)):
             navigation.refreshDateContexts(state: &state)
-            return .none
+            return .send(.launch(.dailyComparisonRequested))
+
+        case .appLock(.unlockResponse(let result)):
+            let isUnlocked = result == .success
+            // 之前沒有通過，之後自動驗證成功時，畫面的說明也要清除
+            let shouldClearFailure = isUnlocked && state.launch.block?.hasFailedUnlock == true
+            guard state.launch.requestAwaitingUnlock != nil || shouldClearFailure else {
+                return .none
+            }
+            return .send(.launch(.unlockFinished(isUnlocked: isUnlocked)))
 
         case .appLock:
             return .none
@@ -334,6 +348,13 @@ private extension RootFeature {
         case .launch(.delegate(.significantTimeChanged)):
             navigation.refreshDateContexts(state: &state)
             return .none
+
+        case .launch(.delegate(.unlockRequired)):
+            guard state.appLock.isLocked else {
+                return .send(.launch(.unlockFinished(isUnlocked: true)))
+            }
+            // 已經在驗證時等那一次的結果，不再要求一次
+            return state.appLock.isUnlocking ? .none : .send(.appLock(.unlockRequested))
 
         case .launch:
             return .none

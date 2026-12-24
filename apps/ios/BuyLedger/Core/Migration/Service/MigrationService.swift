@@ -12,17 +12,17 @@ struct MigrationService: Sendable {
 
     // MARK: - Properties
 
-    /// 讀取遷移狀態並處理不能使用的共用資料庫，完成後才返回；根畫面出現之前呼叫
+    /// 判斷能不能顯示主內容；先收到目前的關卡，之後每次改變收到一次，主內容可以出現後結束，工作可能還在執行
     var prepare: Prepare
 
     /// 送出一件工作後立刻返回
     var send: Send
 
-    /// 取得模式的串流，先收到目前的模式，之後每次改變收到一次
-    var modes: Modes
+    /// 取得狀態的串流，先收到目前的狀態，之後每次改變收到一次
+    var statuses: Statuses
 
-    /// 讀出狀態頁顯示的內容
-    var report: Report
+    /// 等到進行中的寫入、重做與遷移工作都結束
+    var waitUntilIdle: WaitUntilIdle
 }
 
 // MARK: - Nested Types
@@ -30,18 +30,18 @@ struct MigrationService: Sendable {
 extension MigrationService {
 
     /// `prepare` 的函式型別
-    typealias Prepare = @Sendable () async -> Void
+    typealias Prepare = @Sendable () -> AsyncStream<MigrationStatus.LaunchGate>
 
     /// `send` 的函式型別
     ///
     /// - Parameter request: 要執行的工作
     typealias Send = @Sendable (_ request: MigrationRequest) -> Void
 
-    /// `modes` 的函式型別
-    typealias Modes = @Sendable () -> AsyncStream<MigrationMode>
+    /// `statuses` 的函式型別
+    typealias Statuses = @Sendable () -> AsyncStream<MigrationStatus>
 
-    /// `report` 的函式型別
-    typealias Report = @Sendable () async -> MigrationReport
+    /// `waitUntilIdle` 的函式型別
+    typealias WaitUntilIdle = @Sendable () async -> Void
 }
 
 // MARK: - DependencyKey
@@ -62,15 +62,20 @@ extension MigrationService: DependencyKey {
             "MigrationService.previewValue 只能在 Preview、UI Test 或單元測試中使用"
         )
         return Self(
-            prepare: { },
-            send: { _ in },
-            modes: {
+            prepare: {
                 AsyncStream {
-                    $0.yield(.notImported)
+                    $0.yield(.ready)
                     $0.finish()
                 }
             },
-            report: { MigrationReport(legacyRecordCounts: nil, ledger: .missing) }
+            send: { _ in },
+            statuses: {
+                AsyncStream {
+                    $0.yield(MigrationStatus(gate: .ready))
+                    $0.finish()
+                }
+            },
+            waitUntilIdle: { }
         )
     }
 
@@ -79,18 +84,20 @@ extension MigrationService: DependencyKey {
     /// 測試預設不執行任何工作，未覆寫時會回報未實作 issue
     static var testValue: Self {
         Self(
-            prepare: unimplemented("MigrationService.prepare"),
-            send: unimplemented("MigrationService.send"),
-            modes: unimplemented(
-                "MigrationService.modes",
+            prepare: unimplemented(
+                "MigrationService.prepare",
                 placeholder: AsyncStream {
                     $0.finish()
                 }
             ),
-            report: unimplemented(
-                "MigrationService.report",
-                placeholder: MigrationReport(legacyRecordCounts: nil, ledger: .missing)
-            )
+            send: unimplemented("MigrationService.send"),
+            statuses: unimplemented(
+                "MigrationService.statuses",
+                placeholder: AsyncStream {
+                    $0.finish()
+                }
+            ),
+            waitUntilIdle: unimplemented("MigrationService.waitUntilIdle")
         )
     }
 }

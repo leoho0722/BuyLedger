@@ -46,7 +46,7 @@ enum MigrationIssueKind: String, CaseIterable, Sendable {
     /// 匯入之後兩邊的內容不同
     case checksumMismatch
 
-    /// 匯入之後讀不回共用資料庫的內容，沒辦法比對
+    /// 讀不出共用資料庫的內容，沒辦法比對
     case checksumUnavailable
 
     /// 違反資料表的限制
@@ -66,6 +66,36 @@ enum MigrationIssueKind: String, CaseIterable, Sendable {
 
     /// 狀態檔不見了，由共用資料庫的紀錄重建
     case migrationStateMissing
+
+    /// 同一次寫入在兩個資料庫的結果不同
+    case shadowResultMismatch
+
+    /// 不知道共用資料庫有沒有寫入
+    case shadowResultUnknown
+
+    /// 比對時兩個資料庫的紀錄不同
+    case shadowRecordMismatch
+
+    /// 每一筆紀錄都相同，但依幣別的金額合計不同
+    case shadowTotalMismatch
+
+    /// 資料相同，但同一次讀取的結果不同
+    case shadowReadMismatch
+
+    /// SwiftData 沒有訂單，共用資料庫卻有
+    case legacyStoreEmpty
+
+    /// 對齊時從 SwiftData 刪除了共用資料庫沒有的紀錄
+    case alignmentRemoved
+
+    /// 從 SwiftData 補回了共用資料庫遺失或毀損的照片檔
+    case photoFileRestored
+
+    /// 兩個資料庫都沒有這張照片
+    case photoFileMissing
+
+    /// App 與共用模組的公式結果不同
+    case formulaMismatch
 }
 
 // MARK: - Computed Properties
@@ -131,6 +161,69 @@ extension MigrationIssueKind {
 
         case .migrationStateMissing:
             "settings.migration.label.migrationStateMissing"
+
+        case .shadowResultMismatch:
+            "settings.migration.label.shadowResultMismatch"
+
+        case .shadowResultUnknown:
+            "settings.migration.label.shadowResultUnknown"
+
+        case .shadowRecordMismatch:
+            "settings.migration.label.shadowRecordMismatch"
+
+        case .shadowTotalMismatch:
+            "settings.migration.label.shadowTotalMismatch"
+
+        case .shadowReadMismatch:
+            "settings.migration.label.shadowReadMismatch"
+
+        case .legacyStoreEmpty:
+            "settings.migration.label.legacyStoreEmpty"
+
+        case .alignmentRemoved:
+            "settings.migration.label.alignmentRemoved"
+
+        case .photoFileRestored:
+            "settings.migration.label.photoFileRestored"
+
+        case .photoFileMissing:
+            "settings.migration.label.photoFileMissing"
+
+        case .formulaMismatch:
+            "settings.migration.label.formulaMismatch"
+        }
+    }
+}
+
+// MARK: - Internal Method
+
+extension MigrationIssueKind {
+
+    /// 狀態頁顯示的欄位或操作名稱
+    ///
+    /// - Parameter detail: 問題紀錄的補充說明
+    /// - Returns: 只有名稱的文字；補充說明是 checksum、代碼或備份名稱時為空字串
+    func names(in detail: String) -> String {
+        switch self {
+        case .unknownEnumValue, .invalidAmount, .quantityOutOfRange, .missingReference,
+             .mixedUnicodeForm, .invalidValue, .shadowResultUnknown, .shadowTotalMismatch:
+            detail
+
+        case .shadowRecordMismatch:
+            LedgerDifference.names(in: detail)
+
+        case .formulaMismatch:
+            FormulaMismatch.names(in: detail)
+
+        case .shadowResultMismatch, .shadowReadMismatch:
+            ReturnedContentDifference.names(in: detail)
+
+        case .duplicateOrderID, .duplicateCampaignID, .duplicateCampaignName,
+             .duplicateReferenceName, .caseOnlyNameDifference, .multipleReminderLinks,
+             .checksumMismatch, .checksumUnavailable, .constraintViolation, .writeFailed,
+             .photoFailed, .migrationMetaLost, .migrationStateMissing, .legacyStoreEmpty,
+             .alignmentRemoved, .photoFileRestored, .photoFileMissing:
+            ""
         }
     }
 }

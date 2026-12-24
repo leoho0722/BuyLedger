@@ -267,6 +267,24 @@ extension BLAccessibilityID {
         /// 重新檢查按鈕
         static let recheckButton = "migrationStatus.recheckButton"
 
+        /// 寫入次數的列
+        static let writeCountRow = "migrationStatus.writeCountRow"
+
+        /// 比對次數的列
+        static let comparisonCountRow = "migrationStatus.comparisonCountRow"
+
+        /// 最後一次比對結果的列
+        static let comparisonResultRow = "migrationStatus.comparisonResultRow"
+
+        /// 立即比對按鈕
+        static let compareButton = "migrationStatus.compareButton"
+
+        /// 公式對照次數的列
+        static let formulaCheckCountRow = "migrationStatus.formulaCheckCountRow"
+
+        /// 立即對照公式按鈕
+        static let checkFormulasButton = "migrationStatus.checkFormulasButton"
+
         /// 取得筆數列的識別碼，以紀錄種類指定
         ///
         /// - Parameter entity: 紀錄種類的原始字串

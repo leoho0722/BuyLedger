@@ -14,6 +14,7 @@ paths:
 ## 容器與注入
 
 - **容器共用、Service 注入與 `liveValue` 不 seed 的規則在 `apps/ios/CLAUDE.md` 的「環境相依性與依賴注入」**。
+- **KMP 遷移期間，`OrderService`、`CampaignService` 與 `LookupService` 的 `liveValue` 一律由 `<Feature>Mirror` 組成**：讀寫 SwiftData 的實作寫在 Service 主檔的 `.swiftData(database:)`，共用資料庫的寫在 `Shared<Feature>Adapter`，由鏡像先寫前者再在背景重做後者；新增或修改操作時兩邊與其他要一起補的項目見 [`ios-data-migration.md`](ios-data-migration.md)。
 - **持久層是普通 `actor` 的 `BuyLedgerDatabase`，不用 `@ModelActor`**：macro 綁定單一長命 `modelContext`，正是 save 失敗後殘留的成因 (見「訂單寫入」)；`@ModelActor` 的 init 還帶 main actor 隔離，只能在 `async` context 建立，同步的 computed `liveValue` 無法建立它。
 
 ## 訂單寫入
