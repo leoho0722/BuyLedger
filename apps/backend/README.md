@@ -129,3 +129,4 @@ Secret 的內容就是 Key 本身，不是 JSON，不含空白與換行。
 ## 持續整合
 
 `.github/workflows/ci.yml` 的 `backend-tests` job 在 Linux 檢查格式、`go vet`、所有測試與 arm64 編譯。只在改到 `apps/backend/`、`shared/backend-contract/` 或 `.github/` 的 Markdown 以外的檔案時執行，不使用 repository secret。
+
