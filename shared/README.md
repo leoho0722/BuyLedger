@@ -20,11 +20,12 @@ sdk.dir=/Users/<你的帳號>/Library/Android/sdk
 
 ```bash
 cd shared
-./gradlew check                        # 所有測試、模組分層與 Swift 介面檢查
+./gradlew check                        # 所有測試、模組分層、KDoc 與 Swift 介面檢查
 ./gradlew testAndroidHostTest          # 只跑 JVM 上的測試，最快
 ./gradlew iosSimulatorArm64Test        # 在 iOS 模擬器上跑
 ./gradlew checkModuleLayers            # 只檢查模組依賴方向與第三方函式庫的歸屬
 ./gradlew checkParityFixtures          # 只檢查每個對照檔都有模組負責
+./gradlew checkKDoc                    # 只檢查每個宣告都有完整的 KDoc
 ./gradlew :bridge:checkSwiftInterface  # 只檢查 Swift 介面
 ```
 
@@ -237,4 +238,5 @@ JDK 的版本只寫在 `gradle/gradle-daemon-jvm.properties`，CI 與 Xcode 的�
 | Xcode 顯示「KotlinBase.h 沒有 KT-90382 的修正」 | Kotlin 外掛改了任務名稱或輸出位置，以 `./gradlew :bridge:tasks --all` 對照，更新 `bridge/build.gradle.kts` 的 `swiftPackageTask` |
 | `checkModuleLayers` 顯示依賴方向的錯誤 | 把共用的型別移到較低層的模組 |
 | `checkModuleLayers` 顯示「不可依賴…，只有…可以」 | Koin 只能由 `:bridge`、SQLDelight 與它的 iOS 驅動只能由 `:data` 依賴；把用到的程式移到負責的模組 |
+| `checkKDoc` 顯示「缺少…」或「多了…」 | 補上或刪除訊息指出的 KDoc 與標籤，要寫哪些標籤見 `shared/CLAUDE.md` 的「KDoc」 |
 | 出現數百個 `could not open '…(libkotlin….a.o)'` 警告 | 可以忽略：Kotlin 標準函式庫預先編好的物件檔沒有 `dsymutil` 讀得到的除錯資訊，不影響執行，也不影響自己程式碼的除錯。只在 Debug 重新連結時出現，Release 沒有 |
