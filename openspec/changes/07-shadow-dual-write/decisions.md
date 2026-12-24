@@ -477,7 +477,7 @@ UI 測試時的執行期警告「Invalid frame dimension」也出現在只開設
 
 | 問題 | 處理 |
 | --- | --- |
-| 自動合併的條件沒有提到階段的進場條件，和「條件成立前不合併」互相矛盾 | 主規格的合併條件與 root `CLAUDE.md` 的清單各加一項 |
+| 自動合併的條件沒有提到階段的進場條件，和「條件成立前不合併」互相矛盾 | 本 change 的 `kmp-migration-governance` 規格與 root `CLAUDE.md` 的合併條件各加一項 |
 | 修正往後傳遞時，之後的 change 若有同一條需求的全文，封存會蓋回舊文字，而且沒有測試會失敗；2.7.0 出修正版後，之前的回退演練也不再有效 | 規則補上「同步那一份全文」與「以新的 tag 重做演練」；`08` 與 `13` 的同名需求已同步 |
 | (不成立) 交接沒有涵蓋執行切換的那一次啟動 | 原文已包含，改寫得更明確，`08` 的設計也補上 |
 | 給 `09` 的清單沒有列出目錄外持有寫入協調器的型別 | 交接補上五個型別 |
@@ -494,10 +494,52 @@ UI 測試時的執行期警告「Invalid frame dimension」也出現在只開設
 - 受影響的 68 個測試類別 (含所有守則檢查)：418 項通過；另 2 項是新截圖第一次錄製，看過圖檔後重跑通過。
 - 刻意改錯 12 處 (5 個清除 `keepsLedgerOnRebuild` 與判斷順序的位置、問題列的名稱、空間不足的用詞、驗證說明的清除)，每一處都有測試失敗，還原後檔案與修正版相同。
 
+### R3 複查第二次審查的修正
+
+- 範圍：提交 `66f66733` 到 `7ee4f4b2` 的差異。
+- 審查者：程式碼與測試由 `opus-xhigh-reviewer` 逐檔審查 (`/code-review` 執行結束但沒有交出報告，結論只來自逐檔審查)；規格、規則與架構由 `fable-arch-reviewer` 審查；建議修正以上的發現由另一個 `opus-xhigh-reviewer` 重新推導。
+- 結果：沒有必修項目，依複查規則到此結束。一項建議修正與其餘小問題留給之後的 change，列在下方的交接。
+- 提交 `7ee4f4b2` 的完整單元測試：3,146 項通過，1 項略過，1 項失敗。失敗的是 `SnapshotInsightsTests` 的「393 點寬最大輔助字級」，在這個 change 之前就存在，已登記為 issue #19。
+
+## 驗收與收尾
+
+### V1 測試
+
+單元測試在提交 `7ee4f4b2` 執行，UI 測試在同一份程式碼加上版號 2.7.0 (424) 之後執行：
+
+| 項目 | 結果 |
+| --- | --- |
+| iOS 單元測試全集 (iPhone 17 模擬器) | 3,146 項通過，1 項失敗，1 項略過；失敗的是 issue #19 |
+| `./gradlew check` | 0 失敗；在 `66f66733` 執行，之後沒有改動 `shared/` 的程式碼 |
+| UI 測試 `RootNavigationLaunchUITests`、`DataMigrationStatusUITests` | iPhone 17：6 項通過，1 項略過 (只在 iPad 執行)；iPad Air 11：7 項通過 |
+| 規格情境 | 106 個有測試，21 個記錄排除理由，沒有遺漏 |
+
+- UI 測試只跑和這個 change 有關的兩個類別，決定來源：使用者。
+- 實機的匯入與寫回時間還沒有量測，要先取得使用者同意在 iPhone 12 安裝。
+
+### V2 文件同步
+
+| root `CLAUDE.md` 列出的改動 | 結論 |
+| --- | --- |
+| 新的硬規則與慣例 | 有影響，已同步 root `CLAUDE.md`、`apps/ios/CLAUDE.md`、`shared/CLAUDE.md`，以及 `ios-data-layer`、`ios-data-migration`、`ios-navigation`、`ios-ui-tests` 四份規則 |
+| 技術棧、外部服務、API key 或環境設定 | 沒有新增套件或服務；遠端摘要沿用 Crashlytics。確認無文件影響 |
+| 目錄結構、功能模組、build 與測試指令 | 有影響，已同步 `apps/ios/README.md` 的專案結構與遷移說明；跨平台佈局不變。`ci.yml` 略過新的截圖測試，與其他截圖測試的做法相同 |
+| 讓既有規則或描述失效的行為改變 | 有影響，已改寫 root `README.md` 的進場條件，以及 iOS README 的資料遷移與狀態頁說明 |
+
+### V3 Kotlin 版本
+
+2026-12-24 查詢 Maven Central：正式版只到 2.5.0，另有 2.5.20-Beta1，還沒有 2.5.10 以上的正式版。維持 2.5.0 與 KT-90382 的修正，由下一個 change 再查一次。
+
 ## 交接
 
 給 `08` (重新 ingest 時寫進它的規格與 tasks)：
 
+- 第二次複查留下的項目：
+  - `shadow-dual-write`「A mismatch rebuilds the shared database from SwiftData」寫明例外：使用者選擇維持空白時可以清空共用資料庫。程式與測試已經是這個行為，只有規格文字沒有寫。
+  - `kmp-migration-governance` 的情境「The shadow phase finds a problem while a later change is in development」補上結果：之後的 change (含暫存的) 同名需求已同步、以新 build 的 tag 重做回退演練。root `CLAUDE.md` 加上做法。回退目標出修正版時，紀錄的 tag 與到期日一起更新。
+  - 情境「Rechecking while SwiftData still has no order」的前提寫完整，不依賴前一個情境。
+  - `FormulaMismatch` 的五個常數移到型別本體；公式無法對照時保留讀不懂的欄位名稱。
+  - `LaunchBlockFeature.State.hasFailedUnlock` 與 `RootLaunchFeature` 的 `unlockFinished` 說明補上「之後驗證成功時清除」。
 - 以共用資料庫為主的 build 每次啟動時 (包含執行切換的那一次)，一律清掉 `landingAttemptCount`、`landingBackupName` 與 `landingStop`。留著時，之後裝回 2.7.0 不會自動落地，還會沿用舊的備份。
 - 記錄切換的時間要晚於上一次落地的時間，兩邊 (狀態檔與 `MigrationMeta`) 都要併入比較，並加上「時間倒退後再切換，狀態檔遺失」的測試。順序反了，清空的保護會失效。
 - 每次出 build 前的回退演練加一步：2.7.0 落地中斷 → 裝 2.8.0 → 裝回 2.7.0，確認會自動落地並寫新的備份。
@@ -507,4 +549,5 @@ UI 測試時的執行期警告「Invalid frame dimension」也出現在只開設
 
 - 刪除 `Mirroring/` 與三個 `…Mirror` 之前，先移出讀取探針與比對要用的型別 (`ReturnedContent`、`ReturnedContentDifference`、`MirroredWriteOutcome`、`MirroredOperationError`、`Suspicion`)。比對到 `13` 才移除。
   - 目錄外還有五個型別持有 `LedgerWriteCoordinator` 或 `LedgerWriteSnapshot`：`LedgerComparison`、`MigrationOperations`、`LegacyLedgerExporter`、`LandingProcedure` 與 `LedgerPreparer`，要一起改接 Kotlin 的寫入器。
+  - 組裝的 `MigrationAssembly` 與 `MigrationRuntime` 也要改接：等到沒有進行中的寫入、結果不同時要求比對，這兩個行為要在 Kotlin 的寫入器有對應。
 - 決定「結果不同而還沒比對」是否仍寫進序號檔的 `unresolvedMismatchSequence`。不寫的話，比對之前被終止時要等到隔天才發現。
