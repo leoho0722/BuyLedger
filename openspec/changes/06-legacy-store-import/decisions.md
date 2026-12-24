@@ -327,7 +327,7 @@
 ### V1 只跑受影響的 UI 測試
 
 - 決定：不跑 UI 測試全集，只跑受這次改動影響的類別，iPhone 17 與 iPad Air 11-inch (M4) 模擬器各一次。
-- 決策來源：使用者決定不跑全集；類別由主對話依 diff 挑選。
+- 決策來源：使用者決定不跑全集；類別由主對話依 diff 挑選。`apps/ios/CLAUDE.md` 允許在最終驗收跑一次全集，這次不用這個額度。
 - 挑選的依據：
   - 根畫面之前多一道準備關卡：`RootNavigationLaunchUITests`、`RootNavigationLoadFailureUITests`、`AppLockUITests`、`AppLockLoadFailureUITests`、`DashboardLaunchLoadingUITests`、`InsightsLaunchLoadingUITests`。
   - UI 測試的啟動參數與重設資料：`BLUITestConfigurationUITests`、`OrderDetailUITests` 中重啟後讀回資料的測試。
@@ -338,14 +338,15 @@
 ### V2 README 只提供整機還原
 
 - 決定：移除 README 中以 `devicectl` 只還原 BuyLedger 的步驟，只留 Finder 整機還原與風險說明；演練與寫回移到 `07`。
-- 決策來源：使用者決定不先做實機測試、直接收尾；移除步驟由主對話依 design 原本的備案代選。
+- 決策來源：使用者決定 UI 測試通過後直接封存並開 PR；不做實機演練與移除步驟，由主對話據此並依 design 原本的備案代選。
 - 理由：步驟會清空整個 App 的資料，沒有在實機完整做過，不能當成正式的還原方式。
+- 和規格的關係：`kmp-migration-governance` 要求的還原步驟與模擬器演練，由 README 的「6. 在模擬器上以副本試跑」滿足。
 - 替代／更佳做法：保留步驟並標明未驗證。出事時最容易照著做，而失敗會遺失正式資料。
 
 ### V3 `06` 通過後先合併，不等 `07`
 
 - 決定：CI 與審查都通過後就合併，`07` 在同一條分支接著做。
-- 決策來源：使用者。`kmp-migration-governance` 原本規定兩個 PR 一起合併，這次以使用者的指示為準，規格不改。
+- 決策來源：使用者。`kmp-migration-governance` 原本規定兩個 PR 一起合併，root `CLAUDE.md` 也有同一條；這次是使用者指示的例外，兩處都不改。
 - 影響：`07` 合併之前不從 feature branch 出 build。這段期間 2.6.0 需要修正時依同一份規格的「A fix is needed while a behavior is incomplete」：修正併入 2.7.0，影響日常使用時先退回可安裝的舊版。
 
 ## 審查
@@ -397,3 +398,12 @@
   - 狀態頁的內容改由引擎提供讀取結果，不在引擎之外開啟共用資料庫。
   - 資料庫打不開的原因要不要帶出來；寫回狀態檔後再存一次的測試；守門測試加上 `prepareMigrationService`。
 - 移交 `08`：記錄切換失敗時，檔案可能已經是新內容，不能當成沒有切換。
+
+### R4 審查收尾的文件
+
+- 審查的提交：`5d08fde8`，範圍是 `d57fa9b9` 之後的差異，只有文件。
+- 審查者：`opus-xhigh-reviewer`，沒有參與修改。
+- 必修 2 項，都已修正；只改到 README，不必再複查：
+  - `apps/ios/README.md` 沒有說更新前的 Finder 備份要封存，之後的備份會取代它；也把冷備份寫成可以靠整機還原放回手機。
+  - root `README.md` 還寫著 `06` 要和 `07` 一起合併。
+- 建議都已採納：取出冷備份後要改 `OUTPUT`、未加密的備份不含哪些資料、V1 至 V3 補上對應的規則並更正決策來源。

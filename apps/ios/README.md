@@ -355,6 +355,8 @@ TestFlight 安裝的 App 沒有開發簽章 (`get-task-allow`)，Xcode 的 Devic
 
 iPhone 接上 Mac，在 Finder 側邊欄選取裝置，於「一般」選「將 iPhone 上的所有資料備份至此 Mac」，**不勾選**「加密本機備份」，再按「立即備份」。加密的備份無法直接取檔。
 
+備份完成後按「管理備份」，在這份備份上按右鍵選「封存」。沒有封存時，下一次備份會取代它，而整機還原要用的就是安裝新 build 之前的這一份。
+
 備份預設放在 `~/Library/Application Support/MobileSync/Backup/<裝置識別碼>/`。這個目錄若是指向外接硬碟的符號連結，先確認連結的目標存在。終端機讀不到目錄時，在「系統設定 › 隱私權與安全性 › 完整磁碟取用權限」加入終端機。
 
 ### 2. 取出資料庫
@@ -405,7 +407,7 @@ apps/ios/scripts/legacy-store-audit.sh "$OUTPUT/BuyLedger.store"
 
 ### 4. 還原
 
-在 Finder 選「回復備份」還原整機，所有 App 的資料都會回到備份當天。取出的檔案無法直接放回 TestFlight 安裝的 App。
+在 Finder 按「回復備份」還原整機，選安裝新 build 之前封存的那一份，所有 App 的資料都會回到備份當天。未加密的備份不含儲存的密碼、Wi-Fi 設定、網站瀏覽紀錄、健康資料與通話紀錄，這些不會還原。取出的檔案無法直接放回 TestFlight 安裝的 App。
 
 > [!WARNING]
 > 只還原 BuyLedger 的步驟還沒有在實機驗證過，所以沒有寫在這裡，不要自行對放正式資料的手機執行。`devicectl` 的 `--remove-existing-content` 會清空**整個 App 的資料**，不只指定的目錄；只覆蓋 `BuyLedger.store` 又會留下和它不一致的 `-wal`、共用資料庫與狀態檔。
@@ -418,7 +420,9 @@ App 第一次把資料匯入共用資料庫之前，會先把整個 SwiftData �
 
 1. 照「2. 取出資料庫」的方式取檔，把查詢條件改成 `relativePath LIKE 'Library/Application Support/MigrationBackups/%'`，並先執行 `mkdir -p "$(dirname "$OUTPUT/$name")"`。
 2. 以 `legacy-store-audit.sh` 盤點取出的 `BuyLedger.store`。
-3. 照「6. 在模擬器上以副本試跑」確認開得起來，內容在模擬器上查看。放回手機只能依「4. 還原」還原整機。
+3. 把 `OUTPUT` 改成取出的 `MigrationBackups/original-<UTC 時間>` 目錄，照「6. 在模擬器上以副本試跑」在模擬器上開啟並查看內容。
+
+冷備份無法放回手機。要讓手機回到更新之前，依「4. 還原」使用更新前封存的那份備份。
 
 ### 6. 在模擬器上以副本試跑
 
