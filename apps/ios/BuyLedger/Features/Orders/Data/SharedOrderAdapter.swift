@@ -14,6 +14,9 @@ struct SharedOrderAdapter: Sendable {
 
     // MARK: - Properties
 
+    /// 讀取照片檔的內容
+    var readFile: @Sendable (URL) throws -> Data = { try Data(contentsOf: $0) }
+
     /// 共用模組的訂單讀寫
     private let ledger: KotlinReference<SharedData.OrderLedger>
 
@@ -94,24 +97,36 @@ private extension SharedOrderAdapter {
     /// - Throws: 有任何一張照片讀不出來時丟出 `.fetchFailed(underlying: SharedLedgerError)`
     func fetchOrderPhotos(id: LedgerOrder.ID) async throws(PersistenceError) -> [Data] {
         do throws(SharedLedgerError) {
-            let result = try await SharedLedgerError.mapCall {
-                try await ledger.object.fetchOrderPhotos(orderId: id)
+            if let photos = try await readPhotos(ofOrder: id) {
+                return photos
             }
-            switch result.sealedType() {
-            case .loaded(let result):
-                return try result.value.photos.map { photo throws(SharedLedgerError) in
-                    do {
-                        return try Data(contentsOf: URL(filePath: photo.path))
-                    } catch {
-                        throw .failed(diagnosticCode: "photoFileUnreadable")
-                    }
-                }
-
-            case .failed(let result):
-                throw SharedLedgerError(result.value.failure)
+            // 取得檔案位置之後照片剛好被換掉，舊檔案已經刪除，重新取得位置再讀一次
+            if let photos = try await readPhotos(ofOrder: id) {
+                return photos
             }
+            throw .failed(diagnosticCode: "photoFileUnreadable")
         } catch {
             throw .fetchFailed(underlying: error)
+        }
+    }
+
+    /// 取得一筆訂單的照片檔位置並讀出內容
+    ///
+    /// - Parameter id: 訂單編號
+    /// - Returns: 保持儲存順序的照片；取得位置之後有任何一個檔案讀不出來時為 `nil`
+    /// - Throws: 取不到照片檔的位置時丟出 `SharedLedgerError`
+    func readPhotos(ofOrder id: LedgerOrder.ID) async throws(SharedLedgerError) -> [Data]? {
+        let result = try await SharedLedgerError.mapCall {
+            try await ledger.object.fetchOrderPhotos(orderId: id)
+        }
+        switch result.sealedType() {
+        case .loaded(let result):
+            return try? result.value.photos.map { photo in
+                try readFile(URL(filePath: photo.path))
+            }
+
+        case .failed(let result):
+            throw SharedLedgerError(result.value.failure)
         }
     }
 
