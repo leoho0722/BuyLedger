@@ -182,10 +182,14 @@ jobs:
           cat "$RUNNER_TEMP/unit-test-result.json"
           exit $TEST_EXIT
 
-      - name: Print remaining Gradle processes
-        # setup-shared-build 的設定失效時 Gradle 會留在背景，這裡看得出來
+      - name: Warn about remaining Gradle processes
         if: always()
-        run: pgrep -fl GradleDaemon || echo "沒有留在背景的 Gradle"
+        run: |
+          if pgrep -fl GradleDaemon; then
+            echo "::warning::Gradle 還留在背景，setup-shared-build 的設定可能失效"
+          else
+            echo "沒有留在背景的 Gradle"
+          fi
 
       - name: Collect test result bundle for upload
         if: always()
