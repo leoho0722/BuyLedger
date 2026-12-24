@@ -25,9 +25,11 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.decodeFromJsonElement
 
+/** [OrderRecords] 的寫入、讀取與刪除，在記憶體中的帳本上進行 */
 class OrderRecordsTest {
 
     // spectra-scenario: shared-ledger-database / Writing and reading back an order
+    /** 驗證每種清單都有多個項目的訂單寫入後，讀回的內容與各清單的順序都相同 */
     @Test
     fun insert_每種清單都有多個項目_讀回的內容與順序相同() = runTest {
         // Given
@@ -41,6 +43,7 @@ class OrderRecordsTest {
         assertEquals(order, ledger.fetchOrdersWithPhotos().first { it.id == "A0001" })
     }
 
+    /** 驗證對照檔中輸入與預期結果的訂單，寫入後讀回的內容與寫入的相同 */
     @Test
     fun insert_對照檔的每筆訂單_讀回的內容相同() = runTest {
         // Given
@@ -60,6 +63,7 @@ class OrderRecordsTest {
         assertEquals(orders.associateBy { it.id }, ledger.fetchOrdersWithPhotos().associateBy { it.id })
     }
 
+    /** 驗證備註與類別中的組合字、代理對與特殊字元寫入後逐字讀回 */
     @Test
     fun insert_組合字與特殊字元_讀回的內容逐字相同() = runTest {
         // Given：同一個字的兩種 Unicode 寫法、超出 UTF-16 基本平面的字、引號與控制字元
@@ -75,6 +79,7 @@ class OrderRecordsTest {
     }
 
     // spectra-scenario: shared-ledger-database / An order refers to a missing category
+    /** 驗證類別不在主檔時，訂單照樣保存，讀回的類別與寫入的相同 */
     @Test
     fun insert_類別不在主檔_照樣保存() = runTest {
         // Given
@@ -89,6 +94,7 @@ class OrderRecordsTest {
     }
 
     // spectra-scenario: shared-ledger-database / Removing an order
+    /** 驗證刪除有多種清單的訂單時另一筆訂單不受影響，全部刪除後各資料表都沒有殘留的列 */
     @Test
     fun delete_有多種清單的訂單_子資料表沒有殘留() = runTest {
         // Given
@@ -106,6 +112,7 @@ class OrderRecordsTest {
     }
 
     // spectra-scenario: shared-ledger-database / A stored amount that cannot be parsed
+    /** 驗證金額讀不懂時，讀取失敗並回報資料表、訂單編號與欄位 */
     @Test
     fun fetchAll_金額不是數字_回傳帶訂單編號的資料毀損() = runTest {
         // Given
@@ -120,6 +127,7 @@ class OrderRecordsTest {
         assertEquals(PersistenceFailure.DataCorruption("LedgerOrder", "A0002", "chargedAmount"), failure)
     }
 
+    /** 驗證清單的值或訂單狀態讀不懂時，讀取失敗並回報資料表、訂單編號與欄位 */
     @Test
     fun fetchAll_子資料表的值讀不懂_回傳帶訂單編號與欄位的資料毀損() = runTest {
         val updates = mapOf(
@@ -142,6 +150,7 @@ class OrderRecordsTest {
         }
     }
 
+    /** 驗證商品單價有 39 位有效數字時寫入失敗並回報 OrderItem 的 unitPrice，先寫入的訂單列也一併復原 */
     @Test
     fun insert_金額有39位有效數字_失敗且沒有寫入任何列() = runTest {
         // Given
@@ -157,6 +166,7 @@ class OrderRecordsTest {
         assertEquals(0, ledger.driver.rowCount("LedgerOrder"))
     }
 
+    /** 驗證金額有 38 位有效數字時，寫入後讀回的內容相同 */
     @Test
     fun insert_金額有38位有效數字_讀回的內容相同() = runTest {
         // Given
@@ -170,6 +180,7 @@ class OrderRecordsTest {
         assertEquals(order, ledger.fetchOrders().single())
     }
 
+    /** 驗證移除日期索引後，日期相同或編號只差大小寫的訂單，讀取順序仍與 [LedgerReadOrder] 相同 */
     @Test
     fun fetchAll_日期相同或編號只差大小寫_順序和LedgerReadOrder相同() = runTest {
         // Given
@@ -186,13 +197,28 @@ class OrderRecordsTest {
         assertEquals(orders.sortedWith(LedgerReadOrder).map { it.id }, ledger.fetchOrders().map { it.id })
     }
 
+    /**
+     * 在 [MemoryLedger] 的同一次寫入中依序保存訂單，寫入失敗時測試失敗
+     *
+     * @param orders 要保存的訂單
+     */
     private suspend fun MemoryLedger.save(vararg orders: LedgerOrder) {
         handle.write { database -> orders.forEach(OrderRecords(database)::insert) }.valueOrFail()
     }
 
+    /**
+     * 從 [MemoryLedger] 讀取全部訂單，讀取失敗時測試失敗
+     *
+     * @return 全部訂單，不含照片
+     */
     private suspend fun MemoryLedger.fetchOrders(): List<LedgerOrder> =
         handle.read { OrderRecords(it).fetchAll() }.valueOrFail()
 
+    /**
+     * 從 [MemoryLedger] 讀取全部訂單，並以 [OrderRecords.fetchPhotos] 補上每筆的照片紀錄，讀取失敗時測試失敗
+     *
+     * @return 全部訂單，每筆帶有照片的雜湊與大小
+     */
     private suspend fun MemoryLedger.fetchOrdersWithPhotos(): List<LedgerOrder> = handle.read { database ->
         val records = OrderRecords(database)
         records.fetchAll().map { it.copy(photos = records.fetchPhotos(it.id)) }

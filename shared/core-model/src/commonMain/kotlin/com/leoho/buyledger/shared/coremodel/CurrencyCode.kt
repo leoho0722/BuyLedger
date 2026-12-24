@@ -12,6 +12,7 @@ import kotlin.jvm.JvmInline
 @JvmInline
 public value class CurrencyCode(public val rawValue: String) {
 
+    /** 程式直接指名的幣別代碼 */
     public companion object {
 
         /** 新台幣，所有金額的基準幣別 */

@@ -16,6 +16,7 @@ internal object SwiftDeclarations {
     /** 在擴充裡為型別取的名稱：縮排與名稱；Kotlin 介面的巢狀型別以這種形式匯出 */
     private val nestedAlias = Regex("""^( +)public typealias (\w+) = """)
 
+    /** [extract] 的結果裡每一層巢狀的縮排 */
     private const val INDENT = "    "
 
     /** 每個產生的類別都有的接合程式碼，不是我們宣告的內容 */
@@ -24,7 +25,9 @@ internal object SwiftDeclarations {
     /**
      * 取出 [source] 的公開宣告
      *
-     * @return 每個宣告一行，巢狀的宣告以四個空格縮排
+     * @param source 一個 Swift 原始碼檔的全文
+     * @return 每個宣告一行，巢狀的宣告以四個空格縮排；包住其他宣告的另有一行 `}`
+     * @throws IllegalStateException 函式與屬性等本體的大括號、宣告的圓括號或字串沒有成對時；包住其他宣告的大括號不檢查
      */
     fun extract(source: String): List<String> = Scanner(source).declarations(isPublicScope = false, depth = 0)
 
@@ -32,6 +35,7 @@ internal object SwiftDeclarations {
      * 從 [declarations] 取出公開型別的完整名稱，略過產生器自己以底線開頭的型別
      *
      * @param declarations [extract] 的結果
+     * @return 不重複並排序的名稱，以 `.` 連接外層型別，不含 `ExportedKotlinPackages.` 前綴
      */
     fun typeNames(declarations: List<String>): List<String> {
         val scope = mutableListOf<String>()
@@ -53,15 +57,25 @@ internal object SwiftDeclarations {
         return names.distinct().sorted()
     }
 
-    /** 逐字元讀取原始碼；巢狀的宣告以遞迴處理 */
+    /**
+     * 逐字元讀取原始碼；巢狀的宣告以遞迴處理
+     *
+     * @property source 一個 Swift 原始碼檔的全文
+     */
     private class Scanner(private val source: String) {
 
+        /** 下一個要讀的字元在 [source] 的位置 */
         private var position = 0
 
         /**
          * 讀到這一層的 `}` 或檔案結尾
          *
+         * 包住其他宣告的以遞迴讀取，其他宣告的本體略過；擴充本身不必公開，有公開的成員就列出
+         *
          * @param isPublicScope 這一層的成員不寫存取層級時是否屬於公開介面
+         * @param depth 巢狀層數，決定縮排；最外層是 0
+         * @return 這一層的公開宣告，依原始碼順序
+         * @throws IllegalStateException 函式與屬性等本體的大括號、宣告的圓括號或字串沒有成對時；包住其他宣告的大括號不檢查
          */
         fun declarations(isPublicScope: Boolean, depth: Int): List<String> {
             val lines = mutableListOf<String>()
@@ -95,7 +109,14 @@ internal object SwiftDeclarations {
             }
         }
 
-        /** 讀出下一個宣告的開頭；遇到這一層的 `}` 或檔案結尾時回傳 `null` */
+        /**
+         * 讀出下一個宣告的開頭
+         *
+         * 開頭在圓括號外的 `{`、`}` 或換行處結束；註解略過，跨行的參數清單合併成一行
+         *
+         * @return 下一個宣告的開頭；遇到這一層的 `}` 或檔案結尾時是 `null`
+         * @throws IllegalStateException 字串沒有結尾，或讀到檔案結尾時圓括號沒有成對
+         */
         private fun nextHeader(): Header? {
             val text = StringBuilder()
             var parenthesisDepth = 0
@@ -125,7 +146,14 @@ internal object SwiftDeclarations {
             return if (text.isBlank()) null else Header(normalize(text), hasBody = false)
         }
 
-        /** 略過目前這個 `{` 對應的本體，回傳略過的內容 */
+        /**
+         * 略過目前這個 `{` 對應的本體
+         *
+         * 呼叫時 [position] 要在 `{` 之後；註解與字串裡的大括號不算
+         *
+         * @return 略過的內容，不含結尾的 `}`
+         * @throws IllegalStateException 本體的大括號或字串沒有成對時
+         */
         private fun skipBody(): String {
             val start = position
             var depth = 1
@@ -139,6 +167,13 @@ internal object SwiftDeclarations {
             error("Swift 原始碼的大括號沒有成對")
         }
 
+        /**
+         * 目前位置是註解開頭時略過整個註解
+         *
+         * 行註解停在換行字元之前，換行仍能結束宣告；沒有結尾的區塊註解略過到檔案結尾
+         *
+         * @return 有略過時是 `true`
+         */
         private fun skipComment(): Boolean {
             val end = when {
                 source.startsWith("//", position) -> source.indexOf('\n', position)
@@ -149,6 +184,12 @@ internal object SwiftDeclarations {
             return true
         }
 
+        /**
+         * 目前位置是 `"` 時略過整個字串常數，跳脫的字元不會結束字串
+         *
+         * @return 有略過時是 `true`
+         * @throws IllegalStateException 字串沒有結尾時
+         */
         private fun skipStringLiteral(): Boolean {
             if (source[position] != '"') return false
             position++
@@ -160,13 +201,28 @@ internal object SwiftDeclarations {
             return true
         }
 
+        /**
+         * 判斷宣告是否屬於公開介面
+         *
+         * 產生器的接合程式碼一律不算
+         *
+         * @param header 合併成一行的宣告
+         * @param isPublicScope 這一層的成員不寫存取層級時是否屬於公開介面
+         * @return 寫了 `public` 或 `open`，或在公開的範圍內以成員關鍵字開頭時是 `true`
+         */
         private fun isPublic(header: String, isPublicScope: Boolean): Boolean {
             if (GENERATED_REFERENCE in header) return false
             val words = header.substringBefore('(').split(' ')
             return "public" in words || "open" in words || (isPublicScope && words.first() in memberKeywords)
         }
 
-        /** 屬性與 subscript 標出可讀或可讀寫，其他宣告不標 */
+        /**
+         * 屬性與 subscript 標出可讀或可讀寫，其他宣告不標
+         *
+         * @param header 合併成一行的宣告
+         * @param body 宣告的本體；有以 `set` 開頭的行代表可寫
+         * @return 接在宣告後面的 `{ get }` 或 `{ get set }` (前面帶一個空格)；其他宣告是空字串
+         */
         private fun accessors(header: String, body: String): String {
             val words = header.substringBefore('(').substringBefore(':').split(' ')
             if ("var" !in words && "subscript" !in words) return ""
@@ -174,6 +230,12 @@ internal object SwiftDeclarations {
             return if (isWritable) " { get set }" else " { get }"
         }
 
+        /**
+         * 把宣告整理成一行
+         *
+         * @param text 讀到的宣告
+         * @return 去掉前後空白、把連續空白合併成一個空格，並移除圓括號內側的空格
+         */
         private fun normalize(text: CharSequence): String =
             text.trim().replace(Regex("\\s+"), " ").replace("( ", "(").replace(" )", ")")
     }

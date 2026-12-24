@@ -161,5 +161,11 @@ class LedgerDecimalTest {
         assertEquals(amount, result)
     }
 
+    /**
+     * 把十進位字串轉成 `BigDecimal`
+     *
+     * @param text 十進位數字的字串，例如 `-3.665`
+     * @return [text] 轉成的數值
+     */
     private fun decimal(text: String): BigDecimal = BigDecimal.parseString(text)
 }

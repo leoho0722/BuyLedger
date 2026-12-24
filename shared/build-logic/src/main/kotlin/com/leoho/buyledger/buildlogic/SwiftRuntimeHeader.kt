@@ -16,12 +16,17 @@ internal object SwiftRuntimeHeader {
     /** Kotlin 可能使用的標註寫法 */
     private val ownership = Regex("ns_returns_retained", RegexOption.IGNORE_CASE)
 
+    /** 用來找出建立包裝的兩個方法的文字，標註插在它們前面 */
     private val factories = listOf("NS_SWIFT_NAME(__createClassWrapper(", "NS_SWIFT_NAME(__createProtocolWrapper(")
 
     /**
      * 補上缺少的標註
      *
+     * 已經補過的方法維持原樣
+     *
      * @param header `KotlinBase.h` 的內容
+     * @return 兩個建立包裝的方法都有標註的內容
+     * @throws IllegalStateException 找不到要標註的方法，或 Kotlin 已經自己標註時
      */
     fun annotateOwnership(header: String): String = factories.fold(header) { text, factory ->
         val position = text.indexOf(factory)
@@ -42,6 +47,12 @@ internal object SwiftRuntimeHeader {
 /** 接在產生 Swift package 的任務之後，修正輸出的標頭檔 */
 class FixSwiftRuntimeHeader : Action<Task> {
 
+    /**
+     * 改寫任務輸出裡的每個 `KotlinBase.h`
+     *
+     * @param task 產生 Swift package 的任務
+     * @throws IllegalStateException 輸出沒有 `KotlinBase.h`，或 [SwiftRuntimeHeader.annotateOwnership] 失敗時
+     */
     override fun execute(task: Task) {
         val headers = task.outputs.files.asFileTree.filter { it.name == "KotlinBase.h" }.files
         check(headers.isNotEmpty()) { "${task.path} 的輸出沒有 KotlinBase.h" }

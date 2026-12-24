@@ -24,7 +24,9 @@ public data class OrderFeeEntry(
     /**
      * 以費用項目主檔的設定建立一筆費用
      *
+     * @param feeItem 提供名稱、計算方式、比例基準與尾數處理方式的費用項目
      * @param value 新訂單帶入時傳 [FeeItemInfo.defaultValue]，由訂單來源或付款方式帶入時傳設定的數值
+     * @param origin 費用來源
      */
     public constructor(feeItem: FeeItemInfo, value: BigDecimal, origin: FeeEntryOrigin) : this(
         name = feeItem.name,

@@ -6,10 +6,16 @@ import com.leoho.buyledger.shared.coremodel.FxRateSnapshot
 import com.leoho.buyledger.shared.coremodel.LedgerDecimal
 
 /**
- * [amount] 元的 [currency] 是多少新台幣；沒有可用的匯率時為 `null`
+ * 以這份匯率把 [currency] 的金額換算成新台幣
+ *
+ * 幣別是新台幣時原樣回傳；其他幣別要匯率的基準是新台幣或 [currency] 才換算得出來，不做交叉換算
  *
  * 只除或乘一次：先算匯率的倒數再相乘，剛好是整數的金額會略小。
  * 除不盡時有 50 位有效數字，見 [LedgerDecimal.quotient]
+ *
+ * @param amount 以 [currency] 計的金額
+ * @param currency 金額的幣別
+ * @return 新台幣金額；沒有可用的匯率時為 `null`
  */
 public fun FxRateSnapshot.twdAmount(amount: BigDecimal, currency: CurrencyCode): BigDecimal? {
     val rate = rates[currency]
@@ -22,5 +28,12 @@ public fun FxRateSnapshot.twdAmount(amount: BigDecimal, currency: CurrencyCode):
     }
 }
 
-/** 1 單位的 [currency] 是多少新台幣；只用於顯示與判斷匯率是否可用，換算金額用 [twdAmount] */
+/**
+ * 查詢 [currency] 對新台幣的匯率
+ *
+ * 只用於顯示與判斷匯率是否可用，換算金額用 [twdAmount]
+ *
+ * @param currency 要查的幣別
+ * @return 1 單位換得的新台幣；沒有可用的匯率時為 `null`
+ */
 public fun FxRateSnapshot.twdRate(currency: CurrencyCode): BigDecimal? = twdAmount(BigDecimal.ONE, currency)

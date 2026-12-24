@@ -1,6 +1,10 @@
 package com.leoho.buyledger.shared.coremodel
 
-/** 費用項目的計算方式 */
+/**
+ * 費用項目的計算方式
+ *
+ * @property rawValue 寫進資料庫與對照資料的字串
+ */
 public enum class FeeCalculation(override val rawValue: String) : RawValueEnum {
 
     /** 固定金額，數值以新台幣計 */

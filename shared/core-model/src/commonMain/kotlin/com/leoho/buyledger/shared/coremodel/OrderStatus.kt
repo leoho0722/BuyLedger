@@ -1,6 +1,10 @@
 package com.leoho.buyledger.shared.coremodel
 
-/** 訂單目前狀態 */
+/**
+ * 訂單目前狀態
+ *
+ * @property rawValue 寫進資料庫與對照資料的字串
+ */
 public enum class OrderStatus(override val rawValue: String) : RawValueEnum {
 
     /** 正在報價 */
@@ -34,6 +38,7 @@ public enum class OrderStatus(override val rawValue: String) : RawValueEnum {
     MERGED("merged"),
     ;
 
+    /** 依用途分組的訂單狀態 */
     public companion object {
 
         /** 已實現的狀態，計入營收與損益 */

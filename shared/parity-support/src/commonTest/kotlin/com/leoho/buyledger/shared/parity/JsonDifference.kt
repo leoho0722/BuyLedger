@@ -15,8 +15,10 @@ private const val RELATIVE_TOLERANCE = 1e-12
 /**
  * 找出計算結果和對照檔第一個不同的欄位
  *
+ * @param expected 對照檔中的值
+ * @param actual 計算結果中的值
  * @param path [expected] 在整份結果中的位置
- * @return 欄位的路徑與兩邊的值；完全相同時為 `null`
+ * @return 第一個不同之處的說明，含欄位路徑，值不同時也列出兩邊的值；沒有不同時為 `null`，非整數的數字在相對誤差內視為相同
  */
 internal fun firstDifference(expected: JsonElement, actual: JsonElement, path: String = ""): String? = when {
     expected is JsonObject && actual is JsonObject ->
@@ -37,7 +39,13 @@ internal fun firstDifference(expected: JsonElement, actual: JsonElement, path: S
     else -> "$path 的對照檔是 $expected，計算結果是 $actual"
 }
 
-/** 字串、布林與 `null` 要完全相同；整數完全相同，其他數字比相對誤差 */
+/**
+ * 字串、布林與 `null` 要完全相同；整數完全相同，其他數字比相對誤差
+ *
+ * @param expected 對照檔中的基本值
+ * @param actual 計算結果中的基本值
+ * @return 依上述規則視為相同時為 `true`
+ */
 private fun isSame(expected: JsonPrimitive, actual: JsonPrimitive): Boolean {
     if (expected.isString || actual.isString) return expected == actual
 

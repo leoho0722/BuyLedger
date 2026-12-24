@@ -14,14 +14,35 @@ import com.leoho.buyledger.shared.coremodel.OrderStatus
 import com.leoho.buyledger.shared.coremodel.PaymentReceiptStatus
 import kotlin.time.Instant
 
-/** 「が」的兩種寫法，內容不同但是同一個字 */
+/** 「が」的組合寫法，只有一個字元；字串和 [DECOMPOSED_NAME] 不同，但是同一個字 */
 internal const val COMPOSED_NAME = "\u304C"
+
+/** 「が」的分解寫法，由「か」加上結合濁點組成 */
 internal const val DECOMPOSED_NAME = "\u304B\u3099"
 
-/** 測試用的十進位數值 */
+/**
+ * 測試用的十進位數值
+ *
+ * @param text 十進位的文字，例如 `0.05`
+ * @return 解析後的 [BigDecimal]
+ */
 internal fun decimal(text: String): BigDecimal = BigDecimal.parseString(text)
 
-/** 測試用的訂單，只指定和測試有關的欄位 */
+/**
+ * 測試用的訂單，只指定和測試有關的欄位
+ *
+ * @param id 訂單編號
+ * @param customerName 客戶名稱
+ * @param status 訂單狀態
+ * @param date 訂單日期
+ * @param itemCost 商品成本
+ * @param chargedAmount 向客戶收取的金額
+ * @param categories 商品類別名稱
+ * @param paymentMethod 付款方式名稱
+ * @param campaignNames 所屬的開團名稱
+ * @param feeEntries 費用清單
+ * @return 以這些參數建立的 [LedgerOrder]，幣別是新台幣，沒有商品與照片
+ */
 internal fun makeOrder(
     id: String = "order",
     customerName: String = "Amy",
@@ -59,7 +80,15 @@ internal fun makeOrder(
     feeEntries = feeEntries,
 )
 
-/** 測試用的比例費用 */
+/**
+ * 測試用的比例費用
+ *
+ * @param name 費用名稱
+ * @param value 費用比例，存小數，0.05 是 5%
+ * @param rateBase 比例乘上的基準金額
+ * @param rounding 尾數處理方式
+ * @return 計算方式是比例、來源是 [FeeEntryOrigin.OTHER] 的費用
+ */
 internal fun makeRateFee(
     name: String = "Fee",
     value: BigDecimal,

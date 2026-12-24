@@ -17,6 +17,7 @@ import kotlinx.io.readByteArray
 /** 開啟共用資料庫與讀取遷移狀態的單元測試 */
 class MigrationLedgerTest {
 
+    /** 驗證還沒有共用資料庫時 `open` 回傳 `Missing`，讀不到狀態，而且不建立任何檔案 */
     @Test
     fun open_還沒有共用資料庫_不建立任何檔案() = runTest {
         withTestLedger {
@@ -30,6 +31,7 @@ class MigrationLedgerTest {
         }
     }
 
+    /** 驗證關閉後的共用資料庫可以重新開啟，已經開著時再開一次也回傳 `Opened`，之後讀得出剛建立時的狀態 */
     @Test
     fun open_已有共用資料庫_可以讀取狀態() = runTest {
         withTestLedger {
@@ -47,6 +49,7 @@ class MigrationLedgerTest {
         }
     }
 
+    /** 驗證檔案不是資料庫時 `open` 回傳 `Unreadable` 與非空的診斷代碼，讀不到狀態 */
     @Test
     fun open_檔案不是資料庫_回傳unreadable與診斷代碼() = runTest {
         withTestLedger {
@@ -62,6 +65,7 @@ class MigrationLedgerTest {
         }
     }
 
+    /** 驗證檔案的 schema 版本比目前支援的版本新時，`open` 回傳 `NewerSchema` 與檔案的版本 */
     @Test
     fun open_schema版本較新_回傳newerSchema與檔案的版本() = runTest {
         withTestLedger {
@@ -78,6 +82,7 @@ class MigrationLedgerTest {
         }
     }
 
+    /** 驗證完成時間、切換時間或寫回時間讀不懂時整份狀態讀不出來，匯入結果讀不懂時當作沒有值 */
     @Test
     fun status_保存的內容讀不懂_不當作沒有值() = runTest {
         withTestLedger {
@@ -105,6 +110,7 @@ class MigrationLedgerTest {
         }
     }
 
+    /** 驗證影子期、公式對照、落地與對齊的每一項紀錄都讀得出來 */
     @Test
     fun status_影子期公式與落地的紀錄_讀得到每一項() = runTest {
         withTestLedger {
@@ -147,6 +153,7 @@ class MigrationLedgerTest {
         }
     }
 
+    /** 驗證影子期、公式對照、落地與對齊的紀錄讀不懂時，只有那些項目當作沒有，狀態仍然讀得出來 */
     @Test
     fun status_影子期公式與落地的紀錄讀不懂_只有那些項目當作沒有() = runTest {
         withTestLedger {
@@ -178,6 +185,7 @@ class MigrationLedgerTest {
         }
     }
 
+    /** 驗證連續失敗次數讀不懂時當作 0 */
     @Test
     fun status_失敗次數讀不懂_當成沒有失敗過() = runTest {
         withTestLedger {
@@ -193,6 +201,7 @@ class MigrationLedgerTest {
         }
     }
 
+    /** 驗證切換的時間與寫回的時間各自讀出，互不影響 */
     @Test
     fun status_切換與寫回的時間不同_各自回傳() = runTest {
         withTestLedger {
@@ -210,6 +219,7 @@ class MigrationLedgerTest {
         }
     }
 
+    /** 驗證重設失敗次數後次數歸零，最近一次的匯入結果保留 */
     @Test
     fun resetImportFailures_已有失敗次數_歸零並保留最近的結果() = runTest {
         withTestLedger {
@@ -229,6 +239,7 @@ class MigrationLedgerTest {
         }
     }
 
+    /** 驗證資料庫沒有開啟時寫入問題與重設次數都回傳 `false`，開啟之後問題才寫得進去 */
     @Test
     fun addIssues_資料庫沒有開啟_回傳沒有寫入() = runTest {
         withTestLedger {
@@ -244,6 +255,7 @@ class MigrationLedgerTest {
         }
     }
 
+    /** 驗證匯入完成之前不清理照片，完成之後才清掉超過保留期限且沒有訂單使用的照片 */
     @Test
     fun cleanUpPhotos_匯入完成之前與之後_只在完成之後清理() = runTest {
         val content = TestImport()
@@ -272,7 +284,11 @@ class MigrationLedgerTest {
     }
 }
 
-/** 改寫資料庫檔頭記錄的 schema 版本 (偏移 60 起的 4 個位元組)；資料庫要先關閉 */
+/**
+ * 改寫這個測試帳本的資料庫檔頭記錄的 schema 版本 (偏移 60 起的 4 個位元組)；資料庫要先關閉
+ *
+ * @param version 新的版本，只寫入最後一個位元組
+ */
 private fun MigrationTestLedger.overwriteSchemaVersion(version: Byte) {
     val databasePath = "${location.databaseDirectory}/BuyLedger-shared.db"
     // 關閉時內容已寫回主檔，留下的 `-wal` 會蓋掉改過的檔頭

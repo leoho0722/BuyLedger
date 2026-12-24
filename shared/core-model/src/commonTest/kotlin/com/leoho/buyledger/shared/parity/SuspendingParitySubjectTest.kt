@@ -49,7 +49,12 @@ class SuspendingParitySubjectTest {
         assertEquals("sample 沒有案例", failure.message)
     }
 
-    /** 以案例名稱與預期結果組成對照檔；第 n 個案例的輸入是 n */
+    /**
+     * 以案例名稱與預期結果組成對照檔；第 n 個案例的輸入是 n
+     *
+     * @param cases 案例名稱與 `doubled` 的預期值，依序成為各個案例
+     * @return 主題是 `sample` 的對照檔，內容只放一段
+     */
     private fun fixture(vararg cases: Pair<String, Int>): ParityFixture {
         val text = cases.withIndex().joinToString(",") { (index, case) ->
             "{\"name\":\"${case.first}\",\"input\":{\"value\":${index + 1}},\"expected\":{\"doubled\":${case.second}}}"
@@ -61,7 +66,7 @@ class SuspendingParitySubjectTest {
     /**
      * 等待一次之後把輸入乘以 2 的主題
      *
-     * @param failingCall 第幾次計算時拋出例外；`null` 表示都不拋出
+     * @property failingCall 第幾次計算時拋出例外；`null` 表示都不拋出
      */
     private class DoublingSubject(private val failingCall: Int? = null) :
         SuspendingParitySubject<DoublingSubject.Input, DoublingSubject.Expected>(
@@ -73,6 +78,13 @@ class SuspendingParitySubjectTest {
         var computedCount = 0
             private set
 
+        /**
+         * 等待一次後回傳輸入的兩倍，第 [failingCall] 次計算時拋出例外
+         *
+         * @param input 案例的輸入，`value` 會乘以 2
+         * @return `doubled` 是輸入 `value` 的兩倍
+         * @throws IllegalStateException 計算到第 [failingCall] 次時
+         */
         override suspend fun compute(input: Input): Expected {
             yield()
             computedCount++
@@ -80,9 +92,19 @@ class SuspendingParitySubjectTest {
             return Expected(input.value * 2)
         }
 
+        /**
+         * 案例的輸入
+         *
+         * @property value 要乘以 2 的整數
+         */
         @Serializable
         class Input(val value: Int)
 
+        /**
+         * 計算結果
+         *
+         * @property doubled 輸入的兩倍
+         */
         @Serializable
         class Expected(@Suppress("unused") val doubled: Int)
     }

@@ -64,6 +64,7 @@ class DatasetSerializationKeysTest {
     ) + childTables.flatMap { (table, columns) -> columns.map { "$table.$it" to "表達屬於哪一筆與順序，寫成巢狀的清單" } }
 
     // spectra-scenario: ledger-dataset-checksum / An attribute is added to the order record
+    /** 驗證每張資料表的欄位，都寫進資料集或列在排除清單 */
     @Test
     fun lines_每張資料表的欄位_都寫進資料集或列在排除清單() = runTest {
         // Given
@@ -77,6 +78,7 @@ class DatasetSerializationKeysTest {
         assertEquals(storedColumns, serializedColumns)
     }
 
+    /** 驗證訂單與訂單來源的清單欄位，只有 [serializedColumns] 已對應到資料表的那幾個；`valueNames()` 會略過清單，資料集多出清單時要在這裡補上 */
     @Test
     fun lines_訂單與訂單來源的清單_都有對應的資料表() {
         // When
@@ -93,6 +95,11 @@ class DatasetSerializationKeysTest {
         )
     }
 
+    /**
+     * 建立每種資料表與清單都有資料的資料集
+     *
+     * @return 用來比對欄位名稱的 [LedgerDataset]
+     */
     private fun makeFullDataset() = LedgerDataset(
         categories = listOf("Tea"),
         paymentMethods = listOf(PaymentMethodInfo("Cash", PaymentMethodFlags(isCardless = false, isBankTransfer = false))),
@@ -112,20 +119,56 @@ class DatasetSerializationKeysTest {
         orders = listOf(makeFullOrder("A1")),
     )
 
-    /** 不是清單的欄位 */
+    /**
+     * 只取出不是清單的欄位
+     *
+     * @return 這些欄位的名稱
+     */
     private fun DatasetFields.valueNames(): Set<String> = fields.filter { it.second !is List<*> }.map { it.first }.toSet()
 
+    /**
+     * 只取出清單的欄位
+     *
+     * @return 這些欄位的名稱
+     */
     private fun DatasetFields.listNames(): Set<String> = fields.filter { it.second is List<*> }.map { it.first }.toSet()
 
+    /**
+     * 取出名稱對應的欄位值，欄位必須是清單
+     *
+     * @param name 欄位名稱
+     * @return 欄位的清單
+     */
     private fun DatasetFields.list(name: String): List<*> = fields.first { it.first == name }.second as List<*>
 
+    /**
+     * 取出清單的第一個元素，它是一筆多欄位的資料
+     *
+     * @param listName 清單欄位的名稱
+     * @return 清單的第一個元素
+     */
     private fun DatasetFields.element(listName: String): DatasetFields = list(listName).first() as DatasetFields
 
+    /**
+     * 確認清單的元素只有一個值，沒有欄位名稱
+     *
+     * @param listName 清單欄位的名稱
+     * @param column 這個值對應的欄位名稱
+     * @return 只有 [column] 的集合
+     * @throws IllegalStateException 清單的第一個元素不是字串時
+     */
     private fun DatasetFields.singleValue(listName: String, column: String): Set<String> {
         check(list(listName).first() is String) { "$listName 的元素不是一個值" }
         return setOf(column)
     }
 
+    /**
+     * 用 `pragma_table_info` 查出資料表的欄位
+     *
+     * @param table 資料表名稱，直接拼進 SQL 不做跳脫
+     * @return 欄位名稱，依查詢回傳的順序
+     * @throws IllegalArgumentException 欄位名稱是 `null` 時
+     */
     private fun SqlDriver.columnNames(table: String): List<String> = executeQuery(
         identifier = null,
         sql = "SELECT name FROM pragma_table_info('$table')",
@@ -137,6 +180,7 @@ class DatasetSerializationKeysTest {
         parameters = 0,
     ).value
 
+    /** 一對多資料表的設定，[excludedColumns] 會排除它們的上一層與順序欄位 */
     private companion object {
 
         /** 一對多的資料表用來指向上一層與保存順序的欄位 */

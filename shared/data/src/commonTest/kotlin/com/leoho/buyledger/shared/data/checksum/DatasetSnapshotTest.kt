@@ -44,10 +44,16 @@ import kotlinx.io.files.SystemFileSystem
 /** 讀出快照、檢查照片與計算分開執行時的行為 */
 class DatasetSnapshotTest {
 
+    /** 每個測試各自的暫存帳本，[deleteFiles] 會刪除它 */
     private val ledger = TemporaryLedger()
+
+    /** 以真實檔案開啟的 [DatabaseHandle]，時間用系統時鐘 */
     private val handle = DatabaseHandle(fileDriverFactory(), Clock.System, Dispatchers.Default)
+
+    /** 以 [handle] 計算 checksum 的 [DatasetChecksum] */
     private val checksum = DatasetChecksum(handle)
 
+    /** 刪除測試產生的暫存帳本 */
     @AfterTest
     fun deleteFiles() {
         ledger.delete()
@@ -55,6 +61,7 @@ class DatasetSnapshotTest {
 
     // region 快照與計算
 
+    /** 驗證一般帳本的快照算出的報告與 `compute` 相同，紀錄依 [DatasetEntity] 的順序列出 */
     @Test
     fun report_一般帳本的快照_和compute的結果相同() = runTest {
         // Given
@@ -77,6 +84,7 @@ class DatasetSnapshotTest {
         assertEquals(listOf("Tea", "C1", "A1", "A2"), report.records.map { it.key })
     }
 
+    /** 驗證空帳本的快照算出的報告與 `compute` 相同，checksum 是空內容的 SHA-256 */
     @Test
     fun report_空帳本的快照_和compute相同且checksum是空內容的雜湊() = runTest {
         // Given
@@ -92,6 +100,7 @@ class DatasetSnapshotTest {
         assertEquals(emptyList(), report.records)
     }
 
+    /** 驗證同一個開團的兩筆提醒都會被讀出 */
     @Test
     fun readSnapshot_同一個開團有兩筆提醒_兩筆都在() = runTest {
         // Given
@@ -110,6 +119,7 @@ class DatasetSnapshotTest {
         assertEquals(listOf("event-1", "event-2"), links.map { it.eventIdentifier })
     }
 
+    /** 驗證字串欄位的雜湊，是它的值寫成 JSON 後的 SHA-256 */
     @Test
     fun hashes_字串欄位_是該欄位JSON的SHA256() {
         // Given
@@ -126,6 +136,7 @@ class DatasetSnapshotTest {
 
     // region 照片檢查
 
+    /** 驗證檢查途中刪除訂單時，刪除會在檢查結束前完成，而且照片不算毀損 */
     @Test
     fun checkPhotos_檢查途中刪除訂單_刪除不等檢查結束就完成且不算毀損() = runTest {
         // Given
@@ -147,6 +158,7 @@ class DatasetSnapshotTest {
         assertEquals(emptyList(), result.valueOrFail())
     }
 
+    /** 驗證檢查途中訂單改用新照片時，被換掉的舊照片不算毀損 */
     @Test
     fun checkPhotos_照片在檢查途中換掉_不算毀損() = runTest {
         // Given
@@ -173,6 +185,7 @@ class DatasetSnapshotTest {
         assertEquals(emptyList(), result.valueOrFail())
     }
 
+    /** 驗證照片檔在檢查途中被刪除、訂單仍引用時，列為毀損 */
     @Test
     fun checkPhotos_檔案不在而訂單仍引用_列為毀損() = runTest {
         // Given
@@ -191,6 +204,7 @@ class DatasetSnapshotTest {
         assertEquals(listOf(PersistenceFailure.PhotoCorruption("A2", photoB.sha256)), result.valueOrFail())
     }
 
+    /** 驗證照片大小相符但內容不同時，只有重新讀取內容的檢查才列為毀損 */
     @Test
     fun checkPhotos_大小相符但內容不同_只有重新讀取內容時列為毀損() = runTest {
         // Given
@@ -209,6 +223,7 @@ class DatasetSnapshotTest {
         assertEquals(listOf(PersistenceFailure.PhotoCorruption("A1", photo.sha256)), byContent)
     }
 
+    /** 驗證有可疑的照片時，檢查途中資料庫關閉會回傳 [PersistenceFailure.DatabaseUnavailable] */
     @Test
     fun checkPhotos_檢查途中資料庫關閉_回傳資料庫無法使用() = runTest {
         // Given
@@ -225,6 +240,7 @@ class DatasetSnapshotTest {
         assertEquals(PersistenceFailure.DatabaseUnavailable, result.failureOrFail())
     }
 
+    /** 驗證有可疑的照片時，檢查途中關閉再開啟資料庫，重新開啟成功，但仍回傳 [PersistenceFailure.DatabaseUnavailable]，因為連線已經換過 */
     @Test
     fun checkPhotos_檢查途中資料庫關閉再開啟_回傳資料庫無法使用() = runTest {
         // Given
@@ -246,6 +262,7 @@ class DatasetSnapshotTest {
         assertEquals(PersistenceFailure.DatabaseUnavailable, result.failureOrFail())
     }
 
+    /** 驗證檢查途中取消後，不再檢查下一張照片 */
     @Test
     fun checkPhotos_檢查途中取消_不再檢查下一張() = runTest {
         // Given
@@ -273,16 +290,38 @@ class DatasetSnapshotTest {
 
     // endregion
 
+    /**
+     * 讀出資料庫的快照，不讀照片檔
+     *
+     * @return 讀出的 [LedgerDataset]
+     */
     private suspend fun snapshot(): LedgerDataset = checksum.readSnapshot().valueOrFail()
 
+    /**
+     * 把訂單寫入資料庫，寫入失敗時測試失敗
+     *
+     * @param orders 要寫入的訂單
+     */
     private suspend fun save(vararg orders: LedgerOrder) {
         handle.write { database -> orders.forEach(OrderRecords(database)::insert) }.valueOrFail()
     }
 
+    /**
+     * 寫入照片檔，檔名是內容的雜湊
+     *
+     * @param content 照片的內容
+     * @return 照片的雜湊與大小
+     */
     private fun savePhoto(content: String): PhotoRef {
         val bytes = content.encodeToByteArray()
         return PhotoRef(sha256(bytes), bytes.size.toLong()).also { writeFile(path(it), bytes) }
     }
 
+    /**
+     * 取得照片檔的路徑
+     *
+     * @param photo 照片
+     * @return 照片目錄底下、檔名是雜湊的路徑
+     */
     private fun path(photo: PhotoRef) = "${ledger.location.photosDirectory}/${photo.sha256}"
 }

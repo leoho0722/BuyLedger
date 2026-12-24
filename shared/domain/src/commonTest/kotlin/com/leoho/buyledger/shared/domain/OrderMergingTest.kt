@@ -64,6 +64,13 @@ class OrderMergingTest {
         assertEquals("Primary", merged.reconciliationStatus)
     }
 
+    /**
+     * 把副訂單併入主訂單；合併時間是紀元零點，所有付款方式都不視為無卡付款
+     *
+     * @param primary 主訂單
+     * @param secondary 副訂單
+     * @return 合併後的訂單
+     */
     private fun merge(primary: LedgerOrder, secondary: LedgerOrder): LedgerOrder =
         primary.merged(secondary, now = Instant.fromEpochMilliseconds(0), isCardless = { false })
 }

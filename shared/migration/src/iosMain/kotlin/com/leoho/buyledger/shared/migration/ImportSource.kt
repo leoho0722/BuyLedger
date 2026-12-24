@@ -15,14 +15,26 @@ public data class ImportSource(
     val records: List<ImportSourceRecord>,
 )
 
-/** 一種紀錄的筆數與 checksum */
+/**
+ * 一種紀錄的筆數與 checksum
+ *
+ * @property entity 紀錄的種類名稱
+ * @property recordCount 這一種紀錄的筆數
+ * @property checksum 這一種紀錄的 checksum
+ */
 public data class ImportSourceEntity(
     val entity: String,
     val recordCount: Int,
     val checksum: String,
 )
 
-/** 一筆紀錄的雜湊；同一種紀錄依 [key] 的碼點順序排列 */
+/**
+ * 一筆紀錄的雜湊；同一種紀錄依 [key] 的碼點順序排列
+ *
+ * @property entity 紀錄的種類名稱
+ * @property key 訂單與開團是編號，主檔是名稱，行事曆提醒是 `<開團編號>/<事件識別碼>`
+ * @property sha256 這一筆在資料集中那一行的 SHA-256，不含換行
+ */
 public data class ImportSourceRecord(
     val entity: String,
     val key: String,

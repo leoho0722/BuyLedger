@@ -4,7 +4,7 @@ package com.leoho.buyledger.shared.migration
  * 一次匯入的結果
  *
  * @property code 寫進遷移狀態的代碼
- * @property isCountedAsFailure 是否算進連續失敗的次數；沒有動到共用資料庫的結果不算
+ * @property isCountedAsFailure 是否算進連續失敗的次數；共用資料庫打不開或拒絕清空時不算
  */
 public enum class ImportOutcome(internal val code: String, internal val isCountedAsFailure: Boolean) {
 
@@ -42,7 +42,11 @@ public enum class ImportOutcome(internal val code: String, internal val isCounte
     CHECKSUM_MISMATCH("checksumMismatch", isCountedAsFailure = true),
 }
 
-/** 平台中止匯入的原因 */
+/**
+ * 平台中止匯入的原因
+ *
+ * @property outcome 中止時的匯入結果
+ */
 public enum class ImportAbortReason(internal val outcome: ImportOutcome) {
 
     /** 掃描發現要由使用者處理的資料 */

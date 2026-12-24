@@ -60,16 +60,28 @@ public sealed interface FeeItemWriteOutcome {
         val affectedOrders: List<LedgerOrder>,
     ) : FeeItemWriteOutcome
 
-    /** 被業務規則拒絕，沒有寫入任何資料 */
+    /**
+     * 被業務規則拒絕，沒有寫入任何資料
+     *
+     * @property rejection 拒絕的原因
+     */
     public data class Rejected(val rejection: FeeItemRejection) : FeeItemWriteOutcome
 }
 
 /** 更新訂單來源的結果 */
 public sealed interface OrderSourceWriteOutcome {
 
-    /** 已寫入；[catalog] 是寫入後的主檔 */
+    /**
+     * 已寫入
+     *
+     * @property catalog 寫入後的主檔
+     */
     public data class Written(val catalog: LookupCatalog) : OrderSourceWriteOutcome
 
-    /** 被業務規則拒絕，沒有寫入任何資料 */
+    /**
+     * 被業務規則拒絕，沒有寫入任何資料
+     *
+     * @property rejection 拒絕的原因
+     */
     public data class Rejected(val rejection: OrderSourceRejection) : OrderSourceWriteOutcome
 }

@@ -6,6 +6,7 @@ import kotlin.test.assertEquals
 /** 可以使用 `@LedgerLifecycleApi` 的模組表的單元測試 */
 class LifecycleApiUsersTest {
 
+    /** 以 `@OptIn` 使用帳本操作的原始碼範例 */
     private val optIn = "@OptIn(LedgerLifecycleApi::class)\nfun clear() = Unit"
 
     /** 驗證負責的模組、宣告標註的模組與各模組的測試都可以使用 */

@@ -3,8 +3,10 @@ package com.leoho.buyledger.shared.data
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
+/** 驗證 [sha256] 與 [startSha256] 的計算結果 */
 class Sha256Test {
 
+    /** 驗證空字串與 `abc` 的 [sha256] 結果與公開的測試向量相同 */
     @Test
     fun sha256_公開的測試向量_結果相同() {
         val expectedHashes = mapOf(
@@ -17,6 +19,7 @@ class Sha256Test {
         }
     }
 
+    /** 驗證分段加入內容，每段只計入指定的位元組數，`finish` 的結果與一次計算相同 */
     @Test
     fun finish_內容分成多段加入_和一次加入相同() {
         // Given

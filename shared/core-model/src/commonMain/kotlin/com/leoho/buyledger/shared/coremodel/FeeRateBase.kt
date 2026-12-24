@@ -1,6 +1,10 @@
 package com.leoho.buyledger.shared.coremodel
 
-/** 比例費用乘上的金額 */
+/**
+ * 比例費用乘上的金額
+ *
+ * @property rawValue 寫進資料庫與對照資料的字串
+ */
 public enum class FeeRateBase(override val rawValue: String) : RawValueEnum {
 
     /** 國外刷卡支付金額，即商品成本加上來源國當地運費 */

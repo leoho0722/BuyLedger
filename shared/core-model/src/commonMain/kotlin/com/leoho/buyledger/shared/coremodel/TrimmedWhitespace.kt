@@ -16,5 +16,7 @@ private const val WHITESPACE =
  *
  * 公式與訂單的文字一律用這個函式：Kotlin 的 `trim()` 認定的空白和 Swift 不同，
  * 例如它會去掉 U+001C，也不會去掉 U+200B
+ *
+ * @return 去掉之後的字串；整個字串都是空白時是空字串
  */
 public fun String.trimmedWhitespace(): String = trim { it in WHITESPACE }

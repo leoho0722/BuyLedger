@@ -21,8 +21,9 @@ import kotlinx.io.files.SystemFileSystem
  * 所有讀寫依序執行，一次只有一個。repository 每次操作都向它取得連線，不自己保存，
  * 所以關閉後再開啟另一個位置時，既有的 repository 會用到新的資料庫
  *
- * @param clock 清理照片時判斷檔案存放多久
- * @param dispatcher 執行資料庫讀寫的執行緒，不可以是主執行緒
+ * @property driverFactory 讀取 schema 版本與開啟資料庫的平台實作
+ * @property clock 清理照片時判斷檔案存放多久
+ * @property dispatcher 執行資料庫讀寫的執行緒，不可以是主執行緒
  */
 public class DatabaseHandle(
     private val driverFactory: DriverFactory,
@@ -30,12 +31,18 @@ public class DatabaseHandle(
     private val dispatcher: CoroutineDispatcher,
 ) {
 
+    /** 讓讀寫與開關連線依序執行的鎖 */
     private val mutex = Mutex()
 
     /** 目前的連線，關閉時為 `null`；只在持有 [mutex] 時讀寫 */
     private var connection: Connection? = null
 
-    /** 開啟既有的資料庫；檔案不存在時不建立任何檔案 */
+    /**
+     * 開啟既有的資料庫；檔案不存在時不建立任何檔案
+     *
+     * @param location 資料庫與照片的位置
+     * @return 開啟的結果；已經開啟任何位置的資料庫時是 [OpenDatabaseResult.AlreadyOpen]
+     */
     public suspend fun openExisting(location: LedgerStorageLocation): OpenDatabaseResult = exclusively {
         when {
             connection != null -> OpenDatabaseResult.AlreadyOpen
@@ -44,7 +51,12 @@ public class DatabaseHandle(
         }
     }
 
-    /** 建立空的資料庫；建立到一半被中斷的檔案會接著建完 */
+    /**
+     * 建立空的資料庫；建立到一半被中斷的檔案會接著建完
+     *
+     * @param location 資料庫與照片的位置
+     * @return 建立的結果，成功時資料庫已經開啟
+     */
     @LedgerLifecycleApi
     public suspend fun create(location: LedgerStorageLocation): CreateDatabaseResult = exclusively {
         when {
@@ -63,6 +75,10 @@ public class DatabaseHandle(
      * 關閉連線，再把 [location] 的資料庫目錄改名為 [targetDirectory]；之後要再開啟或建立才能讀寫
      *
      * [targetDirectory] 已經存在，或原本的目錄不存在時不改名，所以中斷後可以重做
+     *
+     * @param location 目前的資料庫位置
+     * @param targetDirectory 改名後的目錄路徑
+     * @return 改名的結果，不需改名也算成功；檔案系統操作失敗時是 [PersistenceFailure.SaveFailed]
      */
     @LedgerLifecycleApi
     public suspend fun moveDirectory(
@@ -86,11 +102,17 @@ public class DatabaseHandle(
      *
      * 開啟資料庫不會自動清理：匯入時照片比訂單先放好，要先讀出匯入是否完成才能決定。
      * App 每次啟動、確認帳本完整之後呼叫一次；沒有清完時資料庫照樣可以使用
+     *
+     * @return 清理的結果；個別檔案刪不掉不算失敗
      */
     public suspend fun cleanUpPhotos(): PersistenceResult<Unit> =
         access(PersistenceFailure::SaveFailed) { it.photos.cleanUp(clock.now()) }
 
-    /** 檢查資料庫檔案有沒有毀損 */
+    /**
+     * 檢查資料庫檔案有沒有毀損
+     *
+     * @return 檢查的結果；沒有開啟時是 [QuickCheckResult.DATABASE_UNAVAILABLE]，檢查本身執行失敗時是 [QuickCheckResult.DAMAGED]
+     */
     public suspend fun quickCheck(): QuickCheckResult = exclusively {
         val driver = connection?.driver ?: return@exclusively QuickCheckResult.DATABASE_UNAVAILABLE
         val report = try {
@@ -106,21 +128,45 @@ public class DatabaseHandle(
         if (report == "ok") QuickCheckResult.PASSED else QuickCheckResult.DAMAGED
     }
 
-    /** 讀取資料；[block] 丟出的例外轉成失敗 */
+    /**
+     * 讀取資料；[block] 丟出的例外轉成失敗
+     *
+     * @param T [block] 回傳值的型別
+     * @param block 以目前的資料庫執行的讀取
+     * @return [block] 的回傳值，或失敗原因
+     */
     internal suspend fun <T> read(block: suspend (LedgerDatabase) -> T): PersistenceResult<T> =
         access(PersistenceFailure::FetchFailed) { block(it.database) }
 
-    /** 讀取資料與照片檔；[block] 丟出的例外轉成失敗 */
+    /**
+     * 讀取資料與照片檔；[block] 丟出的例外轉成失敗
+     *
+     * @param T [block] 回傳值的型別
+     * @param block 以目前的資料庫與照片檔執行的讀取
+     * @return [block] 的回傳值，或失敗原因
+     */
     internal suspend fun <T> readPhotos(block: suspend (LedgerDatabase, PhotoFiles) -> T): PersistenceResult<T> =
         access(PersistenceFailure::FetchFailed) { block(it.database, it.photos) }
 
-    /** 在一個交易內寫入資料；[block] 丟出例外時整個交易復原，並轉成失敗 */
+    /**
+     * 在一個交易內寫入資料；[block] 丟出例外時整個交易復原，並轉成失敗
+     *
+     * @param T [block] 回傳值的型別
+     * @param block 在交易內執行的寫入
+     * @return [block] 的回傳值，或失敗原因
+     */
     internal suspend fun <T> write(block: (LedgerDatabase) -> T): PersistenceResult<T> =
         access(PersistenceFailure::SaveFailed) { connection ->
             connection.database.transactionWithResult { block(connection.database) }
         }
 
-    /** 寫入照片檔與資料；交易由 [PhotoFiles.write] 開始，因為照片檔要在交易之外放好與刪除 */
+    /**
+     * 寫入照片檔與資料；交易由 [PhotoFiles.write] 開始，因為照片檔要在交易之外放好與刪除
+     *
+     * @param T [block] 回傳值的型別
+     * @param block 以目前的資料庫與照片檔執行的寫入
+     * @return [block] 的回傳值，或失敗原因
+     */
     internal suspend fun <T> writePhotos(block: suspend (LedgerDatabase, PhotoFiles) -> T): PersistenceResult<T> =
         access(PersistenceFailure::SaveFailed) { block(it.database, it.photos) }
 
@@ -128,6 +174,10 @@ public class DatabaseHandle(
      * 取得目前連線的照片目錄，放開鎖之後在 [dispatcher] 上執行 [block]；[block] 丟出的例外轉成失敗
      *
      * [block] 執行期間其他操作照常進行，可能刪除或換掉照片檔，也可能關閉連線
+     *
+     * @param T [block] 回傳值的型別
+     * @param block 讀取照片目錄的工作
+     * @return [block] 的回傳值，或失敗原因
      */
     internal suspend fun <T> readPhotoDirectory(block: suspend (PhotoDirectory) -> T): PersistenceResult<T> {
         val directory = when (val result = access(PersistenceFailure::FetchFailed) { it.photos.directory }) {
@@ -137,6 +187,14 @@ public class DatabaseHandle(
         return withContext(dispatcher) { catchingFailure(PersistenceFailure::FetchFailed) { block(directory) } }
     }
 
+    /**
+     * 取得獨占權後，以目前的連線執行 [block]
+     *
+     * @param T [block] 回傳值的型別
+     * @param makeFailure 不是 [PersistenceFailureException] 的例外對應的失敗原因
+     * @param block 要在連線上執行的工作
+     * @return [block] 的回傳值，或失敗原因；沒有連線時是 [PersistenceFailure.DatabaseUnavailable]
+     */
     private suspend fun <T> access(
         makeFailure: (Throwable) -> PersistenceFailure,
         block: suspend (Connection) -> T,
@@ -151,6 +209,10 @@ public class DatabaseHandle(
      *
      * 開始之後不受取消影響：已經提交的寫入若因為取消而沒有回傳結果，呼叫端會以為沒有寫入。
      * 兩層 `withContext` 不可以合併，切換執行緒的那一層在呼叫端已取消時會丟掉結果
+     *
+     * @param T [block] 回傳值的型別
+     * @param block 獨占期間在 [dispatcher] 上執行的工作
+     * @return [block] 的回傳值
      */
     private suspend fun <T> exclusively(block: suspend () -> T): T = mutex.withLock {
         withContext(NonCancellable) {
@@ -158,12 +220,19 @@ public class DatabaseHandle(
         }
     }
 
+    /** 關閉並捨棄目前的連線，沒有連線時什麼都不做；只在持有 [mutex] 時呼叫 */
     private fun closeConnection() {
         val closing = connection
         connection = null
         closing?.driver?.closeQuietly()
     }
 
+    /**
+     * 依檔案的 schema 版本決定是否開啟，開啟成功後補建照片暫存目錄
+     *
+     * @param location 資料庫與照片的位置，資料庫檔案要已經存在
+     * @return 開啟的結果；schema 版本是 0 時是 [OpenDatabaseResult.Missing]
+     */
     private fun openExistingFile(location: LedgerStorageLocation): OpenDatabaseResult {
         val version = try {
             driverFactory.readSchemaVersion(location)
@@ -183,6 +252,12 @@ public class DatabaseHandle(
         }
     }
 
+    /**
+     * 判斷 [location] 是否已有不可以更動的資料庫
+     *
+     * @param location 資料庫與照片的位置
+     * @return 檔案存在，而且已建立過 schema 或讀不出版本時為 `true`
+     */
     private fun hasSchemaOrIsUnreadable(location: LedgerStorageLocation): Boolean {
         if (!SystemFileSystem.exists(Path(location.databasePath))) return false
         return try {
@@ -192,6 +267,12 @@ public class DatabaseHandle(
         }
     }
 
+    /**
+     * 建立資料庫目錄與照片暫存目錄，再開啟連線
+     *
+     * @param location 資料庫與照片的位置
+     * @return 建立的結果；建立目錄或開啟失敗時是 [CreateDatabaseResult.Failed]
+     */
     private fun createFile(location: LedgerStorageLocation): CreateDatabaseResult {
         try {
             SystemFileSystem.createDirectories(Path(location.databaseDirectory))
@@ -205,7 +286,12 @@ public class DatabaseHandle(
         )
     }
 
-    /** 建立連線並讀取一次；驅動可能到第一次查詢才開啟檔案，所以讀得到才算開啟 */
+    /**
+     * 建立連線並讀取一次；驅動可能到第一次查詢才開啟檔案，所以讀得到才算開啟
+     *
+     * @param location 資料庫與照片的位置
+     * @return 成功時 [connection] 已經設定；失敗時帶原本的例外，建立到一半的連線已關閉
+     */
     private fun connect(location: LedgerStorageLocation): Result<Unit> {
         var driver: SqlDriver? = null
         return try {
@@ -220,7 +306,11 @@ public class DatabaseHandle(
         }
     }
 
-    /** 補建照片目錄，還原備份之後可能不在；建不出來時訂單仍可讀寫，下次開啟會再試 */
+    /**
+     * 補建照片目錄，還原備份之後可能不在；建不出來時訂單仍可讀寫，下次開啟會再試
+     *
+     * @param location 資料庫與照片的位置
+     */
     private fun createStagingDirectory(location: LedgerStorageLocation) {
         try {
             SystemFileSystem.createDirectories(Path(location.photoStagingDirectory))
@@ -236,5 +326,12 @@ public class DatabaseHandle(
         }
     }
 
+    /**
+     * 一個開啟中的連線
+     *
+     * @property driver 資料庫驅動
+     * @property database 建立在 [driver] 上的資料庫
+     * @property photos 這個資料庫的照片檔
+     */
     private class Connection(val driver: SqlDriver, val database: LedgerDatabase, val photos: PhotoFiles)
 }
