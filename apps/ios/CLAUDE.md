@@ -164,7 +164,7 @@
 ### SwiftData 容器與範例資料
 
 - **Production 的 SwiftData 容器在同一 process 只建立一個**：多個容器會讓同一 process 的資料狀態不一致 (即使 SQLite 同名)。由 `BuyLedgerApp.init` 建立一次 `LaunchPersistence`，經 `AppLaunchConfigurator` 注入 `buyLedgerDatabase`、`persistenceStatus` 與遷移引擎；沒有注入時 `liveValue` 直接中止，不另開容器。
-  - Service 透過 `@Dependency(\.buyLedgerDatabase)` 共用該 Database，不另建容器或存取全域單例；工廠函式 (`make`、`makeBootstrap`) 維持 `private`。
+  - Service 透過 `@Dependency(\.buyLedgerDatabase)` 共用該 Database，不另建容器或存取全域單例；`makeBootstrap` 只由 `AppLaunchConfigurator` 呼叫，`make` 維持 `private`。
 - **Production `liveValue` 不載入範例資料**，首次啟動是真正的空狀態；`LedgerOrder.sampleOrders`、`FxRateSnapshot.fallback` 只用於 Preview 與測試。
   - Preview 的記憶體 Database 只 seed 一次 `LedgerOrder.sampleOrders` 與 `CurrencyCode.defaults`，幣別快取標成永不過期，Preview 不發網路請求；`previewValue` 的寫法依 kit。
 
@@ -220,7 +220,7 @@
   - `AppLaunchConfigurator` 以參數預設值注入 `CrashDiagnosticsClient`，預設正式實作並可由呼叫端替換。
 - **暫不遷移**：跨檔 extension 自己型別的既有檔 (`OrderStatus+Presentation`、`OrderDraft+WriteResult`、`LedgerOrder+OrderMutation`、`LedgerOrder+Samples`) 維持現狀；新程式不再新增這類檔。
 - **已決定改依 kit、尚未遷移**：
-  - `BLUITestHarness` 的可變 `static var modelContainer` 與 static I/O 函式，待連同 `AppLaunchConfigurator` 的啟動持有關係一起整理。
+  - `BLUITestHarness` 的 static I/O 函式，待連同 `AppLaunchConfigurator` 的啟動持有關係一起整理。
 
 ## 已裁定的產品決策
 

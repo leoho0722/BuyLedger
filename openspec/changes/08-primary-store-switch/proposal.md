@@ -25,6 +25,7 @@ Phase 3：2.8.0 起共用資料庫成為 App 讀寫的主要來源，SwiftData �
 - 持久層的建立：`PersistenceContainer.bootstrap` 改由 App 進入點建立並注入，根畫面在第一次繪製前取得兩個來源的狀態。
 - 幣別快取：改寫狀態檔之前把 SwiftData 的幣別快取複製到共用資料庫，之後由 Swift 經 `05` 的資料原語維護。
 - 回退演練：出 2.8.0 之前，以 2.7.0 的 tag 建出的 App 與候選 build 在模擬器互相覆蓋安裝，確認落地與再切換後資料相同；安裝後從 Finder 備份確認共用資料庫與狀態檔都在備份內。
+- 規格用語：`persistence-error-contract` 的幣別快取與 `campaign-calendar-reminder` 的提醒連結改成以主要來源描述，不再只寫 SwiftData。
 - UI 測試在 `06` 的遷移目錄完成匯入與切換後再顯示根畫面；`order-photo-attachments` 的整批讀取需求改寫成與儲存方式無關；`schema-migration-plan` 的凍結改成「寫回停止之後」才能新增資料形狀。
 - Phase 3 收尾：版號 2.8.0，依固定順序合併、上傳、標 tag、使用者實機確認後才 archive；README 寫明 2.7.0 的到期日與續期方式。
 
@@ -42,7 +43,7 @@ Phase 3：2.8.0 起共用資料庫成為 App 讀寫的主要來源，SwiftData �
 
 ## Impact
 
-- Affected specs: `primary-store-switch` (新)、`order-photo-attachments`、`ui-test-launch-harness`、`persistence-failure-recovery`、`migration-diagnostics`、`shadow-dual-write`、`legacy-store-import`、`schema-migration-plan`、`telemetry-transparency`
+- Affected specs: `primary-store-switch` (新)、`order-photo-attachments`、`ui-test-launch-harness`、`persistence-failure-recovery`、`migration-diagnostics`、`shadow-dual-write`、`legacy-store-import`、`schema-migration-plan`、`telemetry-transparency`、`persistence-error-contract`、`campaign-calendar-reminder`
 - Affected code:
   - Modified: `apps/ios/BuyLedger/Features/Orders/Data/OrderService.swift`、`apps/ios/BuyLedger/Features/Campaigns/Data/CampaignService.swift`、`apps/ios/BuyLedger/Features/Lookups/Data/LookupService.swift`、`apps/ios/BuyLedger/Core/Currency/CurrencyMetadataService.swift`、`apps/ios/BuyLedger/Core/Persistence/Database/PersistenceContainer.swift`、`apps/ios/BuyLedger/Core/Persistence/Database/BuyLedgerDatabase.swift`、`apps/ios/BuyLedger/Core/Migration/` (引擎的切換與對齊模式)、`apps/ios/BuyLedger/App/` (進入點、組裝根、`AppLaunchConfigurator.swift`)、`apps/ios/BuyLedger/Features/App/Presentation/Root/`、`apps/ios/BuyLedger/Features/App/Presentation/LaunchBlock/`、`apps/ios/BuyLedger/Features/App/Presentation/PersistenceFailure/`、`apps/ios/BuyLedger/App/Testing/`、`shared/migration/`、`shared/data/src/iosMain/`、`shared/bridge/`、`apps/ios/BuyLedger/Features/Settings/Presentation/MigrationStatus/`、`apps/ios/BuyLedger/Resources/Localizable.xcstrings`、`apps/ios/BuyLedger.xcodeproj/project.xcproj` (版號 2.8.0)、`apps/ios/README.md`、`apps/ios/CLAUDE.md`、`.claude/rules/ios-data-layer.md`、`.claude/rules/ios-data-migration.md`、`.claude/rules/ios-navigation.md`、`.claude/rules/ios-ui-tests.md`、`.claude/rules/ios-firebase-privacy.md`、`shared/CLAUDE.md`、`shared/README.md`
   - New: `apps/ios/BuyLedger/App/Migration/PrimaryLedgerStore.swift`、`apps/ios/BuyLedger/App/LaunchPersistence.swift`、`apps/ios/BuyLedger/Core/Migration/Launch/SwitchProcedure.swift`、`apps/ios/BuyLedger/Core/Migration/Alignment/AlignmentProcedure.swift`、`apps/ios/BuyLedger/Core/Currency/SharedCurrencyCache.swift`、`shared/migration/` 的 `SharedPrimaryJournal.kt`、`shared/data/` 的 `CurrencyLedger.kt`、對應的單元測試與 UI 測試

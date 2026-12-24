@@ -1,7 +1,7 @@
 ## RENAMED Requirements
 
-- FROM: `### Requirement: UI test launches isolate migration files and do not import by default`
-- TO: `### Requirement: UI test launches isolate migration files and use the primary store of the build`
+FROM: ### Requirement: UI test launches isolate migration files and do not import by default
+TO: ### Requirement: UI test launches isolate migration files and use the primary store of the build
 
 ## MODIFIED Requirements
 

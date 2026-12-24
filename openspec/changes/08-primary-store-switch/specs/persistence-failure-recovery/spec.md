@@ -51,4 +51,4 @@ The app entry point SHALL open the production SwiftData store exactly once per p
 
 - **WHEN** the app builds its window scene
 - **THEN** it does not attach the production container to the view hierarchy
-- **AND** it reads only the bootstrap status to decide whether to block the normal interface
+- **AND** the launch preparation, which receives the bootstrap status and the migration state, decides whether to block the normal interface

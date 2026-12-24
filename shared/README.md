@@ -47,7 +47,7 @@ shared/
 ├── core-model/                     # 領域值型別、十進位運算、日曆與名稱排序
 ├── domain/                         # 財務公式、統計與主檔規則
 ├── data/                           # 共用帳本資料庫、照片檔案與 repository；資料表在 src/commonMain/sqldelight/
-├── migration/                      # 把 SwiftData 的資料匯入共用帳本，以及清空或移開帳本
+├── migration/                      # 把 SwiftData 的資料匯入共用帳本、清空或移開帳本，以及記錄切換與比對的結果
 ├── interop-probe/                  # 驗證 Swift Export 行為的型別，只在 Debug 建置使用
 ├── bridge/                         # 依賴組裝與 Swift 入口；api/ 是 Swift 介面摘要，src/iosDebugMain/ 只給 Debug 使用
 ├── parity-support/                 # 讀取與比對對照資料的測試程式，直接編進各模組的測試
@@ -62,7 +62,7 @@ shared/
 | 1 | `:domain` | iOS、Android | 財務公式、統計與主檔規則，只有純計算 |
 | 1 | `:interop-probe` | iOS | 驗證 Swift Export 行為的型別，只有 Debug 建置的 `:bridge` 會依賴它 |
 | 2 | `:data` | iOS、Android | 共用帳本資料庫、照片檔案與 repository |
-| 3 | `:migration` | iOS | 把 SwiftData 的資料匯入共用帳本，以及清空或移開帳本 |
+| 3 | `:migration` | iOS | 把 SwiftData 的資料匯入共用帳本、清空或移開帳本，以及記錄切換與比對的結果 |
 | 4 | `:bridge` | iOS、Android | 組裝所有模組，提供 Swift 的入口；Android App 建立時加入它的入口 |
 
 其他模組隨功能搬移陸續加入，完整的表見 `openspec/` 的 `kmp-shared-module` 規格。
@@ -96,13 +96,17 @@ shared/
 
 ### 匯入與移開
 
-`:migration` 提供三個物件，由 `:bridge` 的 `SharedEnvironment` 交給 Swift：
+`:migration` 的物件由 `:bridge` 的 `SharedEnvironment` 交給 Swift：
 
 | 物件 | 用途 |
 | --- | --- |
 | `MigrationLedger` | 開啟共用資料庫、讀取遷移狀態、記錄問題、清理照片 |
 | `LegacyImportSession` | 一次匯入：`begin` 清空帳本，`append…` 依序交付資料，`finish` 在一個交易內寫入並比對 checksum |
 | `LedgerReset` | 清空帳本或移開整個資料庫目錄的唯一入口 |
+| `ShadowJournal` | 記錄雙重儲存的起點、次數與比對結果 |
+| `SharedPrimaryJournal` | 記錄切換到共用資料庫，以及之後每次比對與對齊的結果 |
+| `LandingJournal` | 記錄把資料寫回 SwiftData (換回前一個版本、比對後對齊) 的筆數與完成時間 |
+| `FormulaReconciliation` | 以共用模組的公式計算 Swift 交來的資料，只供比對兩邊的公式 |
 
 - **照片以檔案路徑交付**：Swift 把照片寫進 `photoStagingDirectory`，`appendPhoto` 移進照片目錄。
 - **checksum 相同才算完成**；不同時清空帳本，並把不同的地方記進 `MigrationIssue`。

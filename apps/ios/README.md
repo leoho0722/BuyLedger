@@ -6,13 +6,13 @@ BuyLedger 的 Apple 平台實作。產品介紹與 monorepo 結構見 repo 根�
 
 - **Swift 6 + SwiftUI**：strict concurrency
 - **TCA ([Swift Composable Architecture](https://github.com/pointfreeco/swift-composable-architecture))**：feature 狀態、商業邏輯、副作用與依賴注入
-- **SwiftData + CloudKit**：本機持久化為核心，CloudKit 同步介面 (`PersistenceContainer.CloudKitOption`) 已預留，待 Apple Developer 帳號 provision 後接上
+- **SwiftData**：切換到共用資料庫之前的主要資料庫；切換之後由 App 在背景寫回，供裝回 2.7.0 使用。CloudKit 同步介面 (`PersistenceContainer.CloudKitOption`) 已預留，待 Apple Developer 帳號 provision 後接上
 - **Swift Charts**：Insights 頁的趨勢、類別與成本結構視覺化
 - **EventKit**：開團訂購提醒寫入／移除系統行事曆 (`CalendarReminderService`)；因需移除既有事件而請求 full access
 - **[LKAIKit](https://github.com/leoho0722/LKAIKit)**：訂單 AI 商品明細總結 (chat streaming，`AISummaryService` 經 LKAIKit 呼叫 Anthropic)
 - **Firebase (Analytics／Crashlytics／Performance)**：崩潰與使用分析遙測 (`TelemetryService`)
 - **[swift-snapshot-testing](https://github.com/pointfreeco/swift-snapshot-testing)**：UI 視覺迴歸測試
-- **共用 Kotlin 模組 (`shared/`)**：與 Android 共用的程式碼，以 Kotlin 的 Swift Export 產生 `BuyLedgerShared` 模組，說明見 [`shared/README.md`](../../shared/README.md)
+- **共用 Kotlin 模組 (`shared/`)**：與 Android 共用的程式碼，正式資料也存在它管理的共用資料庫 (SQLite)；以 Kotlin 的 Swift Export 產生 `BuyLedgerShared` 模組，說明見 [`shared/README.md`](../../shared/README.md)
 
 Xcode 專案：`apps/ios/BuyLedger.xcodeproj`，scheme：`BuyLedger`。需要 **Xcode 27+** (專案檔 `project.xcproj` 是 Xcode 27 的 JSON 格式，Xcode 26 讀不到)，App 最低支援 **iOS / iPadOS 26.0**。
 
@@ -24,8 +24,8 @@ Xcode project 使用 file system synchronized groups，新增或搬移檔案請�
 apps/ios/
 ├── BuyLedger.xcodeproj/          # Xcode 專案；project.xcproj (JSON 格式) 提交、xcuserdata/ 不提交
 ├── BuyLedger/                    # App source root
-│   ├── App/                      # 進入點：BuyLedgerApp、AppDelegate、AppLaunchConfigurator
-│   │   ├── Migration/            # MigrationAssembly (組裝資料遷移引擎)
+│   ├── App/                      # 進入點：BuyLedgerApp、AppDelegate、AppLaunchConfigurator、LaunchPersistence
+│   │   ├── Migration/            # MigrationAssembly (組裝資料遷移引擎)、PrimaryLedgerStore (這個版本以哪一個資料庫為主)
 │   │   └── Testing/              # UI 測試啟動 harness (#if DEBUG，進入點 BLUITestHarness)
 │   │       ├── Configuration/    # 啟動參數解析 (BLUITestConfiguration 與各參數列舉)
 │   │       ├── Seed/             # 種子資料組合 (BLUITestSeedProfile) 與各情境資料
@@ -47,12 +47,12 @@ apps/ios/
 │   │   ├── Diagnostics/          # CrashDiagnosticsClient (啟動診斷的可替換介面)
 │   │   ├── Telemetry/            # TelemetryService (開啟 Firebase 遙測收集、送出資料遷移的摘要)
 │   │   ├── SharedBridge/         # 從 Swift 使用共用 Kotlin 模組：KotlinReference、命名空間別名，以及金額與時間的交換格式
-│   │   ├── Migration/            # 把 SwiftData 的資料匯入共用資料庫，並讓兩邊保持相同 (見「架構速覽 › 資料遷移」)
+│   │   ├── Migration/            # 匯入並切換到共用資料庫，並讓兩邊保持相同 (見「架構速覽 › 資料遷移」)
 │   │   │   ├── Engine/           # MigrationEngine：唯一執行遷移操作的地方，與遷移模式
-│   │   │   ├── Launch/           # 啟動時決定放行、寫回 SwiftData 或阻擋主內容
+│   │   │   ├── Launch/           # 啟動時決定匯入、切換、寫回 SwiftData、放行或阻擋主內容
 │   │   │   ├── State/            # MigrationStateStore：遷移狀態檔與序號檔
 │   │   │   ├── Import/           # 讀取、掃描與匯入
-│   │   │   ├── Mirroring/        # 把 SwiftData 的寫入依序在共用資料庫重做
+│   │   │   ├── Mirroring/        # 保存寫入的方向，把主要來源的寫入依序在另一個資料庫重做
 │   │   │   ├── Comparison/       # 比對兩個資料庫
 │   │   │   ├── Alignment/        # 以共用資料庫為準改寫 SwiftData 與補照片
 │   │   │   ├── Formula/          # 對照兩邊的計算公式
@@ -388,12 +388,14 @@ done
 rm -rf "$INDEX"
 ```
 
-主要資料庫切換為共用資料庫 (2.8.0) 之後，`BuyLedger.store` 可能已經落後，要另外取出 `BuyLedger-shared/` (含照片) 與 `BuyLedger-migration-state.json`：把查詢的最後一個條件換成下列條件，並在 `cp` 前先執行 `mkdir -p "$(dirname "$OUTPUT/$name")"`。
+主要資料庫切換為共用資料庫 (2.8.0) 之後，`BuyLedger.store` 可能已經落後，要另外取出 `BuyLedger-shared/` (含照片)、狀態檔與序號檔：把查詢的最後一個條件換成下列條件，並在 `cp` 前先執行 `mkdir -p "$(dirname "$OUTPUT/$name")"`。
 
 ```sql
 AND (relativePath LIKE 'Library/Application Support/BuyLedger.store%'
   OR relativePath LIKE 'Library/Application Support/BuyLedger-shared/%'
-  OR relativePath = 'Library/Application Support/BuyLedger-migration-state.json')
+  OR relativePath IN (
+    'Library/Application Support/BuyLedger-migration-state.json',
+    'Library/Application Support/BuyLedger-migration-sequence.json'))
 ```
 
 ### 3. 確認備份可用
@@ -407,7 +409,13 @@ apps/ios/scripts/legacy-store-audit.sh "$OUTPUT/BuyLedger.store"
 
 裝置上的 App 早於 2.5.0 時，腳本會說明 store 是舊格式並拒絕盤點。不要為了盤點先更新裝置上的 App；照第 6 步在模擬器以 2.5.0 開啟一份複本，讓 App 升級它，結束 App 後再從模擬器複製出來盤點。
 
-切換之後另外確認：共用資料庫能以 `sqlite3 -readonly` 開啟、訂單筆數不是 0，且狀態檔的 `primaryStore` 是共用資料庫。
+切換之後另外確認共用資料庫的檔案完整、訂單筆數不是 0，而且狀態檔的 `primaryStore` 是 `shared`：
+
+```bash
+sqlite3 -readonly "$OUTPUT/BuyLedger-shared/BuyLedger-shared.db" \
+  "PRAGMA integrity_check; SELECT COUNT(*) FROM LedgerOrder;"
+grep -o '"primaryStore" *: *"[a-zA-Z]*"' "$OUTPUT/BuyLedger-migration-state.json"
+```
 
 備份與取出的檔案含客戶姓名與照片，只放在自己的 Mac：**不進 repo、不上傳、不貼進 issue 或 PR**。3.0.0 正式版上架並觀察兩週之後再刪除。
 
@@ -446,11 +454,13 @@ mobilebuildmcp simulator stop --simulator-id <模擬器識別碼> --bundle-id co
 [ -f "$STORE" ] && [ -s "${OUTPUT:?}/BuyLedger.store" ] \
   && rm -rf "$(dirname "$STORE")" \
   && mkdir "$(dirname "$STORE")" \
-  && cp "$OUTPUT/BuyLedger.store"* "$(dirname "$STORE")/"
+  && cp -R "$OUTPUT/BuyLedger"* "$(dirname "$STORE")/"
 mobilebuildmcp simulator launch-app --simulator-id <模擬器識別碼> --bundle-id com.leoho.BuyLedger
 ```
 
 資料目錄要整個清空，不能只換 `BuyLedger.store`：App 第一次啟動時已經把空的帳本匯入共用資料庫，留著完成標記就不會再匯入換上的複本。
+
+切換之後取出的複本要連同 `BuyLedger-shared/`、狀態檔與序號檔一起放回，上面的 `cp` 會全部複製；只放回 `BuyLedger.store` 時，App 會把可能落後的 SwiftData 當成正式資料。啟動後再對模擬器上的 `BuyLedger-shared.db` 執行一次「3. 確認備份可用」的查詢，訂單筆數要和取出的檔案相同。
 
 App 沒有出現資料庫無法開啟的畫面，而且訂單清單有資料，才算演練成功。畫面出現「改用空白資料庫繼續」代表資料庫打不開，不要按下。
 
@@ -501,7 +511,7 @@ App 沒有出現資料庫無法開啟的畫面，而且訂單清單有資料，�
 
 ### 資料層
 
-- **Service 層**：`OrderService`、`LookupService`、`CampaignService` 等以資料庫為下層的 Service 放在各 Feature 的 `Data/`，透過 `BuyLedgerDatabase` 操作 SwiftData，每次讀寫使用一次性 context；跨 Feature 共用的 Service 放 `Core/` (依能力分資料夾)。production 唯一的 `ModelContainer` 由 `LaunchPersistence` 建立並注入，沒有注入時 `BuyLedgerDatabaseKey.liveValue` 直接中止，Feature 以 `@Dependency(\.xxxService)` 取用 Service。
+- **Service 層**：`OrderService`、`LookupService`、`CampaignService` 等以資料庫為下層的 Service 放在各 Feature 的 `Data/`，各有讀寫共用資料庫與 SwiftData 的版本，由 `LedgerMirroring` 依主要來源選用，寫入再由另一個版本在背景重做；SwiftData 經 `BuyLedgerDatabase` 操作，每次讀寫使用一次性 context。跨 Feature 共用的 Service 放 `Core/` (依能力分資料夾)。production 唯一的 `ModelContainer` 由 `LaunchPersistence` 建立並注入，沒有注入時 `BuyLedgerDatabaseKey.liveValue` 直接中止，Feature 以 `@Dependency(\.xxxService)` 取用 Service。
 - **訂單資料**：`OrdersFeature` 持有無鍵 `@Shared` 訂單，只有 `OrdersLoadFeature` 與 `OrderWritesFeature` 在 reducer 內更新，清單與詳情只拿 `SharedReader`。Root 在來源改動的同一次 action 把訂單投影給開團、「更多」、首頁與分析，並把開團、預設幣別與 AI 摘要設定投影給 Orders。
 - **主檔資料** (訂單來源／商品類別／付款方式／對帳狀態／費用項目)：以 `@Shared(.lookupCatalog)` 的 `LookupCatalog` 為單一來源，讀寫經 `LookupService`；寫入者只有 `Features/Lookups/` 內的 Feature (`LookupCatalogFeature` 負責載入與表單新增選項，四個管理 Feature 負責管理頁 CRUD，`PaymentMethodCorrectionFeature` 負責付款方式更正)，其他功能唯讀；目錄單次讀取，每筆寫入回傳交易內讀出的完整目錄並整份採用。商品類別與對帳狀態改名由 `LookupService.renameItem` 在同一筆交易內改主檔與引用訂單；訂單來源、付款方式與費用項目以整筆寫入 (`updateOrderSource`、`applyPaymentMethodEdit`、`updateFeeItem`) 在同一交易內完成。Root 依結果同步共用訂單：名稱替換 (含訂單來源) 送 `.orders(.rootRequest(.cascade(...)))`；付款方式與費用項目的整筆寫入回傳改寫後的訂單，送 `.orders(.rootRequest(.storedOrdersApply(...)))`。
 - **啟動順序**：Root 先讀主檔目錄，讀取結束後才載入訂單；開團載入與自動結單由 `CampaignLoadFeature` 負責，幣別快取載入到 `@Shared(.currencyCodes)`。訂單表單的選項 (主檔、開團、幣別與行事曆) 一律由容器建立 `OrderEditOptions` 交入，表單不自行讀取。
@@ -524,7 +534,7 @@ App 沒有出現資料庫無法開啟的畫面，而且訂單清單有資料，�
 | `BuyLedger-migration-state-unreadable-<時間>.json` | 使用者選擇以這台裝置上的資料繼續時，原本讀不到內容的狀態檔 |
 | `BuyLedger-migration-sequence.json` | 兩個資料庫各自的寫入序號、開啟共用資料庫時連續終止的次數，以及重建前是否要先保留共用資料庫 |
 | `BuyLedger-shared-retired-<時間>/` | 移開保留的共用資料庫：打不開 (最多自動移開三份)、使用者選擇以 SwiftData 的資料繼續，或它可能是唯一有訂單的一份而需要重建 |
-| `MigrationBackups/` | SwiftData 的冷備份：`original-<時間>` 在第一次匯入前；`alignment-<時間>` 在以共用資料庫更新 SwiftData 之前，`landing-<時間>` 在裝回 2.7.0 寫回或選擇以舊資料繼續之前，兩者合計只留最新兩份 |
+| `MigrationBackups/` | SwiftData 的冷備份：`original-<時間>` 在第一次匯入前；`alignment-<時間>` 在以共用資料庫更新 SwiftData 之前，`landing-<時間>` 在裝回 2.7.0 寫回或選擇以舊資料繼續之前，兩者合計只留最新兩份。2.7.0 只認得 `landing-`，在它執行期間 `alignment-` 不會移除，也不計入份數 |
 
 - **`MigrationEngine`** 依序執行匯入、比對、更新 SwiftData、重新檢查與移開，同一時間只做一件；畫面與啟動流程只送請求給它。
 - **先寫主要來源，再重做**：`LedgerWriteCoordinator` 保存寫入的方向與許可。使用者的存檔只等主要來源寫完；另一邊在背景依相同順序重做，失敗時停止並等下一次比對。
@@ -533,7 +543,7 @@ App 沒有出現資料庫無法開啟的畫面，而且訂單清單有資料，�
 - **比對期間不影響存檔**：存檔只等 App 讀出主要來源的快照；期間的寫入先存進主要來源，比對完才在另一邊重做。
 - **切換之後不清空也不重建共用資料庫**：它是唯一最新的一份。它沒有訂單而 SwiftData 有、差異記不下來、空間不足或讀不出來時，都不更新 SwiftData，只停止寫回並顯示需要處理。
 - **每次比對後對照公式**：以同一份訂單分別用 Swift 與 Kotlin 的公式計算每筆訂單與每個月的合計，不同時記下訂單編號或月份，以及項目名稱。
-- **遠端只收到摘要**：匯入、切換、比對與寫回結束時各送一次結果、筆數與耗時，加上問題代碼的數量；都不含名稱、編號與金額。
+- **遠端只收到摘要**：匯入、切換、比對與寫回結束時各送一次，內容是結果與筆數，再依工作加上耗時、比對次數或問題代碼的數量；都不含名稱、編號與金額。
 
 #### 切換到共用資料庫
 
@@ -601,6 +611,8 @@ SwiftData 打不開時，切換後的 App 照常使用，只是不再寫回也�
 
 切換之後只能裝回 2.7.0，不能裝回更早的版本：它們不知道資料庫已經切換，會繼續使用 SwiftData，在那裡新增的資料之後會被共用資料庫覆寫。
 
+TestFlight 的 build 上傳 90 天後過期，過期就不能安裝。需要能換回的期間，2.7.0 快過期時要先續期，做法見「[6. 發佈 TestFlight](#6-發佈-testflight)」。
+
 - **換回**：從 TestFlight 安裝 2.7.0。它在主內容出現之前檢查共用資料庫、備份 SwiftData 到 `landing-<時間>`，把共用資料庫的資料寫回 SwiftData 並確認相同，再改以 SwiftData 為主。這個步驟在程式裡稱為「落地」，連續兩次沒有做完就顯示「資料更新沒有完成」。
 - **再升級**：安裝新版本，它會重新執行「切換到共用資料庫」，在 2.7.0 期間的變更都會保留。
 - **狀態頁顯示暫時不能換回時不要換回**：SwiftData 沒有最新的資料，要等寫回恢復。
@@ -625,10 +637,13 @@ SwiftData 打不開時，切換後的 App 照常使用，只是不再寫回也�
    ```bash
    mobilebuildmcp simulator test \
      --derived-data-path <暫存目錄> \
-     --extra-args SWIFT_OPTIMIZATION_LEVEL=-O \
-     --extra-args KOTLIN_FRAMEWORK_BUILD_TYPE=release \
+     --extra-args 'SWIFT_OPTIMIZATION_LEVEL=$(OPTIMIZATION_$(TARGET_NAME):default=-Onone)' \
+     --extra-args OPTIMIZATION_BuyLedger=-O \
+     --extra-args KOTLIN_FRAMEWORK_BUILD_TYPE=Release \
      --extra-args -only-testing:BuyLedgerTests/SharedLedgerPerformanceTests
    ```
+
+   只最佳化 `BuyLedger` target：全部套件都開啟時，Swift 編譯器會在 `swift-issue-reporting` 當掉。
 
 3. 在 log 以 `[Performance]` 找出時間與記憶體，再還原測試計畫並刪除暫存目錄。
 
