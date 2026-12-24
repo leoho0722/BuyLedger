@@ -177,7 +177,7 @@ tests:
 ---
 ### Requirement: Orders reference reference data by name
 
-Orders SHALL reference categories, payment methods, order sources, reconciliation statuses, campaigns and fee items by name, without foreign keys to those tables, so that an order referring to a name that no longer exists is stored as it is. The child rows of an order SHALL reference the order through a foreign key with cascading deletion. Order identifiers, campaign identifiers, and the names of categories, payment methods, order sources, reconciliation statuses and fee items SHALL be unique by exact comparison, which is stricter than SwiftData V19, where no uniqueness is declared; campaigns SHALL be identified by their identifier and MAY share a name.
+Orders SHALL reference categories, payment methods, order sources, reconciliation statuses, campaigns and fee items by name, without foreign keys to those tables, so that an order referring to a name that no longer exists is stored as it is. The child rows of an order SHALL reference the order through a foreign key with cascading deletion. Order identifiers, campaign identifiers, and the names of categories, payment methods, order sources, reconciliation statuses and fee items SHALL be unique by exact comparison, which is stricter than SwiftData V19, where no uniqueness is declared; campaigns SHALL be identified by their identifier, and the database SHALL NOT enforce unique campaign names, because campaigns that shared a name before the uniqueness rule of `campaign-management` SHALL remain readable and editable. Rejecting a new duplicate campaign name SHALL stay with the caller that saves the campaign.
 
 #### Scenario: An order refers to a missing category
 
@@ -192,154 +192,234 @@ Orders SHALL reference categories, payment methods, order sources, reconciliatio
 
 
 <!-- @trace
-source: 05-shared-ledger-database
-updated: 2026-12-23
+source: 06-legacy-store-import
+updated: 2026-12-24
 code:
   - .github/workflows/ci.yml
-  - CLAUDE.md
   - README.md
-  - apps/ios/BuyLedger.xcodeproj/project.xcproj
+  - apps/ios/BuyLedger/App/AppLaunchConfigurator.swift
+  - apps/ios/BuyLedger/App/BuyLedgerApp.swift
+  - apps/ios/BuyLedger/App/Migration/MigrationAssembly.swift
+  - apps/ios/BuyLedger/App/Testing/BLUITestHarness.swift
+  - apps/ios/BuyLedger/App/Testing/Configuration/BLUITestConfiguration.swift
+  - apps/ios/BuyLedger/App/Testing/Configuration/BLUITestMigration.swift
+  - apps/ios/BuyLedger/App/Testing/Overrides/DependencyValues+BLUITestOverrides.swift
+  - apps/ios/BuyLedger/Core/Extensions/String+Extensions.swift
+  - apps/ios/BuyLedger/Core/Extensions/URL+Extensions.swift
+  - apps/ios/BuyLedger/Core/Migration/Backup/MigrationBackupError.swift
+  - apps/ios/BuyLedger/Core/Migration/Backup/MigrationBackupPurpose.swift
+  - apps/ios/BuyLedger/Core/Migration/Backup/MigrationColdBackup.swift
+  - apps/ios/BuyLedger/Core/Migration/Backup/SQLiteConnection.swift
+  - apps/ios/BuyLedger/Core/Migration/Checksum/CanonicalDecimal.swift
+  - apps/ios/BuyLedger/Core/Migration/Checksum/CanonicalDecimalError.swift
+  - apps/ios/BuyLedger/Core/Migration/Checksum/Data+SHA256.swift
+  - apps/ios/BuyLedger/Core/Migration/Checksum/DatasetEntity.swift
+  - apps/ios/BuyLedger/Core/Migration/Checksum/DatasetLine.swift
+  - apps/ios/BuyLedger/Core/Migration/Checksum/DatasetValue.swift
+  - apps/ios/BuyLedger/Core/Migration/Checksum/EpochMilliseconds.swift
+  - apps/ios/BuyLedger/Core/Migration/Checksum/LedgerDatasetChecksum.swift
+  - apps/ios/BuyLedger/Core/Migration/Checksum/LedgerDatasetReport.swift
+  - apps/ios/BuyLedger/Core/Migration/Engine/MigrationAttentionReason.swift
+  - apps/ios/BuyLedger/Core/Migration/Engine/MigrationEngine.swift
+  - apps/ios/BuyLedger/Core/Migration/Engine/MigrationMode.swift
+  - apps/ios/BuyLedger/Core/Migration/Engine/MigrationOperations.swift
+  - apps/ios/BuyLedger/Core/Migration/Engine/MigrationRequest.swift
+  - apps/ios/BuyLedger/Core/Migration/FormatStyle+MigrationTimestamp.swift
+  - apps/ios/BuyLedger/Core/Migration/Import/LegacyImportOutcome.swift
+  - apps/ios/BuyLedger/Core/Migration/Import/LegacyImportResult.swift
+  - apps/ios/BuyLedger/Core/Migration/Import/LegacyLedgerExporter.swift
+  - apps/ios/BuyLedger/Core/Migration/Import/LegacyLedgerFinding.swift
+  - apps/ios/BuyLedger/Core/Migration/Import/LegacyLedgerScanner.swift
+  - apps/ios/BuyLedger/Core/Migration/Import/LegacyNameScanner.swift
+  - apps/ios/BuyLedger/Core/Migration/Import/LegacyRecordConverter.swift
+  - apps/ios/BuyLedger/Core/Migration/Import/LegacyRecordScanner.swift
+  - apps/ios/BuyLedger/Core/Migration/Import/LegacyStoreFile.swift
+  - apps/ios/BuyLedger/Core/Migration/Import/LegacyStoreImporter.swift
+  - apps/ios/BuyLedger/Core/Migration/Import/MigrationImportSummary.swift
+  - apps/ios/BuyLedger/Core/Migration/Ledger/MigrationIssue.swift
+  - apps/ios/BuyLedger/Core/Migration/Ledger/SharedLedger.swift
+  - apps/ios/BuyLedger/Core/Migration/Ledger/SharedLedgerAccess.swift
+  - apps/ios/BuyLedger/Core/Migration/Ledger/SharedLedgerStatus.swift
+  - apps/ios/BuyLedger/Core/Migration/MigrationFileLocations.swift
+  - apps/ios/BuyLedger/Core/Migration/Service/MigrationReport.swift
+  - apps/ios/BuyLedger/Core/Migration/Service/MigrationReporter.swift
+  - apps/ios/BuyLedger/Core/Migration/Service/MigrationService.swift
+  - apps/ios/BuyLedger/Core/Migration/Snapshot/LegacyCampaign.swift
+  - apps/ios/BuyLedger/Core/Migration/Snapshot/LegacyFeeItem.swift
+  - apps/ios/BuyLedger/Core/Migration/Snapshot/LegacyLedgerSnapshot.swift
+  - apps/ios/BuyLedger/Core/Migration/Snapshot/LegacyOrder.swift
+  - apps/ios/BuyLedger/Core/Migration/Snapshot/LegacyOrderSource.swift
+  - apps/ios/BuyLedger/Core/Migration/Snapshot/LegacyPaymentMethod.swift
+  - apps/ios/BuyLedger/Core/Migration/Snapshot/LegacyReminderLink.swift
+  - apps/ios/BuyLedger/Core/Migration/State/MigrationPrimaryStore.swift
+  - apps/ios/BuyLedger/Core/Migration/State/MigrationSequences.swift
+  - apps/ios/BuyLedger/Core/Migration/State/MigrationState.swift
+  - apps/ios/BuyLedger/Core/Migration/State/MigrationStateError.swift
+  - apps/ios/BuyLedger/Core/Migration/State/MigrationStateStore.swift
+  - apps/ios/BuyLedger/Core/Migration/State/SharedDatabaseMarkers.swift
+  - apps/ios/BuyLedger/Core/SharedBridge/KotlinReference.swift
+  - apps/ios/BuyLedger/Core/SharedBridge/SharedNamespaces.swift
+  - apps/ios/BuyLedger/Core/Telemetry/TelemetryService.swift
+  - apps/ios/BuyLedger/Features/App/Presentation/Root/RootFeature.swift
+  - apps/ios/BuyLedger/Features/App/Presentation/Root/RootView.swift
+  - apps/ios/BuyLedger/Features/App/Presentation/RootLaunch/RootLaunchFeature.swift
+  - apps/ios/BuyLedger/Features/App/Presentation/RootLaunch/RootLaunchOperations.swift
+  - apps/ios/BuyLedger/Features/Settings/Presentation/MigrationStatus/MigrationCountRow.swift
+  - apps/ios/BuyLedger/Features/Settings/Presentation/MigrationStatus/MigrationIssueKind.swift
+  - apps/ios/BuyLedger/Features/Settings/Presentation/MigrationStatus/MigrationIssueRow.swift
+  - apps/ios/BuyLedger/Features/Settings/Presentation/MigrationStatus/MigrationModeStyle.swift
+  - apps/ios/BuyLedger/Features/Settings/Presentation/MigrationStatus/MigrationStatusFeature.swift
+  - apps/ios/BuyLedger/Features/Settings/Presentation/MigrationStatus/MigrationStatusView.swift
+  - apps/ios/BuyLedger/Features/Settings/Presentation/Root/SettingsFeature.swift
+  - apps/ios/BuyLedger/Features/Settings/Presentation/Root/SettingsView.swift
+  - apps/ios/BuyLedger/Resources/Localizable.xcstrings
+  - apps/ios/BuyLedger/Resources/PrivacyInfo.xcprivacy
+  - apps/ios/BuyLedgerAccessibilityIDs/BLAccessibilityID+More.swift
+  - apps/ios/BuyLedgerTests/App/Migration/MigrationAssemblyTests.swift
+  - apps/ios/BuyLedgerTests/App/Testing/BLUITestConfigurationTests.swift
+  - apps/ios/BuyLedgerTests/App/Testing/BLUITestHarnessMigrationTests.swift
+  - apps/ios/BuyLedgerTests/Core/Migration/Backup/MigrationColdBackupTests.swift
+  - apps/ios/BuyLedgerTests/Core/Migration/Checksum/CanonicalDecimalTests.swift
+  - apps/ios/BuyLedgerTests/Core/Migration/Checksum/EpochMillisecondsTests.swift
+  - apps/ios/BuyLedgerTests/Core/Migration/Engine/MigrationEngineModeStreamTests.swift
+  - apps/ios/BuyLedgerTests/Core/Migration/Engine/MigrationEngineProbe.swift
+  - apps/ios/BuyLedgerTests/Core/Migration/Engine/MigrationEngineTests.swift
+  - apps/ios/BuyLedgerTests/Core/Migration/Engine/MigrationImportFlowTests.swift
+  - apps/ios/BuyLedgerTests/Core/Migration/Engine/MigrationModeTests.swift
+  - apps/ios/BuyLedgerTests/Core/Migration/Engine/MigrationMoveAsideTests.swift
+  - apps/ios/BuyLedgerTests/Core/Migration/Engine/MigrationOperations+TestSupport.swift
+  - apps/ios/BuyLedgerTests/Core/Migration/Engine/MigrationPreconditionTests.swift
+  - apps/ios/BuyLedgerTests/Core/Migration/Import/LegacyDatabaseSpy.swift
+  - apps/ios/BuyLedgerTests/Core/Migration/Import/LegacyImportOutcomeTests.swift
+  - apps/ios/BuyLedgerTests/Core/Migration/Import/LegacyLedgerExporterTests.swift
+  - apps/ios/BuyLedgerTests/Core/Migration/Import/LegacyLedgerScannerTests.swift
+  - apps/ios/BuyLedgerTests/Core/Migration/Import/LegacyStoreFileTests.swift
+  - apps/ios/BuyLedgerTests/Core/Migration/Import/MigrationImportSummaryTests.swift
+  - apps/ios/BuyLedgerTests/Core/Migration/Ledger/SharedLedgerAccessTests.swift
+  - apps/ios/BuyLedgerTests/Core/Migration/MigrationFileLocationsTests.swift
+  - apps/ios/BuyLedgerTests/Core/Migration/MigrationTestDevice.swift
+  - apps/ios/BuyLedgerTests/Core/Migration/Snapshot/LegacyLedgerSnapshotTests.swift
+  - apps/ios/BuyLedgerTests/Core/Migration/State/MigrationStateStoreEstablishTests.swift
+  - apps/ios/BuyLedgerTests/Core/Migration/State/MigrationStateStoreReadTests.swift
+  - apps/ios/BuyLedgerTests/Core/Migration/State/MigrationStateStoreSequenceTests.swift
+  - apps/ios/BuyLedgerTests/Core/Migration/State/MigrationStateStoreTestSupport.swift
+  - apps/ios/BuyLedgerTests/Core/Migration/State/MigrationStateStoreUpdateTests.swift
+  - apps/ios/BuyLedgerTests/Features/App/RootFeatureCampaignLoadingTests.swift
+  - apps/ios/BuyLedgerTests/Features/App/RootFeatureCurrencyCodesTests.swift
+  - apps/ios/BuyLedgerTests/Features/App/RootFeatureForegroundTests.swift
+  - apps/ios/BuyLedgerTests/Features/App/RootFeatureLoadRequestsTests.swift
+  - apps/ios/BuyLedgerTests/Features/App/RootFeatureLookupCatalogTests.swift
+  - apps/ios/BuyLedgerTests/Features/App/RootFeatureTests.swift
+  - apps/ios/BuyLedgerTests/Features/App/RootLaunchFeatureTests.swift
+  - apps/ios/BuyLedgerTests/Features/Settings/MigrationStatus/MigrationIssueKindTests.swift
+  - apps/ios/BuyLedgerTests/Features/Settings/MigrationStatus/MigrationStatusFeatureTests.swift
+  - apps/ios/BuyLedgerTests/Fixtures/LegacyLedgerSnapshot+Fixture.swift
   - apps/ios/BuyLedgerTests/Guards/DatasetSerializationKeysTests.swift
+  - apps/ios/BuyLedgerTests/Guards/PrivacyManifestTests.swift
+  - apps/ios/BuyLedgerTests/Guards/UncheckedSendableScanTests.swift
+  - apps/ios/BuyLedgerTests/Parity/CanonicalDecimal+Parity.swift
+  - apps/ios/BuyLedgerTests/Parity/CanonicalDecimal.swift
+  - apps/ios/BuyLedgerTests/Parity/CanonicalDecimalError.swift
+  - apps/ios/BuyLedgerTests/Parity/CanonicalDecimalTests.swift
+  - apps/ios/BuyLedgerTests/Parity/Dataset/Data+SHA256.swift
+  - apps/ios/BuyLedgerTests/Parity/Dataset/DatasetEntity+Parity.swift
   - apps/ios/BuyLedgerTests/Parity/Dataset/DatasetEntity.swift
   - apps/ios/BuyLedgerTests/Parity/Dataset/DatasetLine.swift
   - apps/ios/BuyLedgerTests/Parity/Dataset/DatasetValue.swift
   - apps/ios/BuyLedgerTests/Parity/Dataset/LedgerDatasetChecksum.swift
-  - apps/ios/BuyLedgerTests/Parity/Dataset/LedgerDatasetChecksumTests.swift
   - apps/ios/BuyLedgerTests/Parity/Dataset/LedgerDatasetReport.swift
-  - apps/ios/BuyLedgerTests/Parity/Dataset/ParityDataset.swift
-  - apps/ios/BuyLedgerTests/Parity/ParityFixtureLibrary.swift
+  - apps/ios/BuyLedgerTests/Parity/Dataset/LegacyLedgerSnapshot+PhotoHashes.swift
+  - apps/ios/BuyLedgerTests/Parity/Dataset/LegacyOrder+PhotoHashes.swift
+  - apps/ios/BuyLedgerTests/Parity/Dataset/ParityDatasetReport.swift
+  - apps/ios/BuyLedgerTests/Parity/EpochMilliseconds+Parity.swift
+  - apps/ios/BuyLedgerTests/Parity/EpochMilliseconds.swift
+  - apps/ios/BuyLedgerTests/Parity/EpochMillisecondsTests.swift
+  - apps/ios/BuyLedgerTests/Parity/ParityDatedInputProtocol.swift
   - apps/ios/BuyLedgerTests/Parity/ParityFixtureLibraryTests.swift
-  - apps/ios/BuyLedgerTests/Parity/ParityFixtureTests.swift
   - apps/ios/BuyLedgerTests/Parity/ParityInputRules.swift
-  - apps/ios/BuyLedgerTests/Parity/ParityInputRulesTests.swift
-  - apps/ios/BuyLedgerTests/Parity/ParitySubjectProtocol.swift
-  - apps/ios/BuyLedgerTests/Parity/RepositoryScenarios/RepositoryScenario.swift
-  - apps/ios/BuyLedgerTests/Parity/RepositoryScenarios/RepositoryScenarioOutcome.swift
+  - apps/ios/BuyLedgerTests/Parity/ParityReminderLink.swift
+  - apps/ios/BuyLedgerTests/Parity/RepositoryScenarios/RepositoryResult.swift
   - apps/ios/BuyLedgerTests/Parity/RepositoryScenarios/RepositoryScenarioRunner.swift
-  - apps/ios/BuyLedgerTests/Parity/RepositoryScenarios/RepositoryScenariosParity+Campaigns.swift
-  - apps/ios/BuyLedgerTests/Parity/RepositoryScenarios/RepositoryScenariosParity+FeeItems.swift
-  - apps/ios/BuyLedgerTests/Parity/RepositoryScenarios/RepositoryScenariosParity+Names.swift
-  - apps/ios/BuyLedgerTests/Parity/RepositoryScenarios/RepositoryScenariosParity+OrderSources.swift
-  - apps/ios/BuyLedgerTests/Parity/RepositoryScenarios/RepositoryScenariosParity+Orders.swift
-  - apps/ios/BuyLedgerTests/Parity/RepositoryScenarios/RepositoryScenariosParity+PaymentMethods.swift
   - apps/ios/BuyLedgerTests/Parity/Subjects/DatasetChecksumParity.swift
   - apps/ios/BuyLedgerTests/Parity/Subjects/RepositoryScenariosParity.swift
+  - apps/ios/BuyLedgerTests/SharedBridge/KotlinReference.swift
+  - apps/ios/BuyLedgerTests/SharedBridge/SharedBridgeTests.swift
+  - apps/ios/BuyLedgerTests/SharedBridge/SharedInteropProbe.swift
+  - apps/ios/BuyLedgerTests/SharedBridge/SwiftExportCoroutineTests.swift
+  - apps/ios/BuyLedgerTests/SharedBridge/SwiftExportLifetimeTests.swift
+  - apps/ios/BuyLedgerTests/SharedBridge/SwiftExportPlatformTests.swift
+  - apps/ios/BuyLedgerTests/SharedBridge/SwiftExportValueTests.swift
+  - apps/ios/BuyLedgerTests/SnapshotTests/SnapshotMigrationStatusTests.swift
+  - apps/ios/BuyLedgerTests/SnapshotTests/SnapshotMoreTests.swift
+  - apps/ios/BuyLedgerTests/SnapshotTests/__Snapshots__/SnapshotMigrationStatusTests/migrationCountRow_英文最大字級_筆數完整換行.1.png
+  - apps/ios/BuyLedgerTests/SnapshotTests/__Snapshots__/SnapshotMigrationStatusTests/migrationStatusView_四種狀態_顯示對應內容-example-style.imported-dark.png
+  - apps/ios/BuyLedgerTests/SnapshotTests/__Snapshots__/SnapshotMigrationStatusTests/migrationStatusView_四種狀態_顯示對應內容-example-style.imported-light.png
+  - apps/ios/BuyLedgerTests/SnapshotTests/__Snapshots__/SnapshotMigrationStatusTests/migrationStatusView_四種狀態_顯示對應內容-example-style.importing-dark.png
+  - apps/ios/BuyLedgerTests/SnapshotTests/__Snapshots__/SnapshotMigrationStatusTests/migrationStatusView_四種狀態_顯示對應內容-example-style.importing-light.png
+  - apps/ios/BuyLedgerTests/SnapshotTests/__Snapshots__/SnapshotMigrationStatusTests/migrationStatusView_四種狀態_顯示對應內容-example-style.needsAttention-dark.png
+  - apps/ios/BuyLedgerTests/SnapshotTests/__Snapshots__/SnapshotMigrationStatusTests/migrationStatusView_四種狀態_顯示對應內容-example-style.needsAttention-light.png
+  - apps/ios/BuyLedgerTests/SnapshotTests/__Snapshots__/SnapshotMigrationStatusTests/migrationStatusView_四種狀態_顯示對應內容-example-style.notImported-dark.png
+  - apps/ios/BuyLedgerTests/SnapshotTests/__Snapshots__/SnapshotMigrationStatusTests/migrationStatusView_四種狀態_顯示對應內容-example-style.notImported-light.png
+  - apps/ios/BuyLedgerTests/SnapshotTests/__Snapshots__/SnapshotMoreTests/settingsView_開啟AI摘要與生物辨識_顯示對應列.1.png
+  - apps/ios/BuyLedgerTests/SnapshotTests/__Snapshots__/SnapshotMoreTests/settingsView_預設偏好_顯示版本與偏好列.1.png
+  - apps/ios/BuyLedgerTests/Support/TemporaryLedgerDirectory.swift
+  - apps/ios/BuyLedgerUITests/Screens/More/DataMigrationStatusScreen.swift
+  - apps/ios/BuyLedgerUITests/Screens/More/SettingsScreen.swift
+  - apps/ios/BuyLedgerUITests/Support/LaunchOptions.swift
+  - apps/ios/BuyLedgerUITests/Tests/More/DataMigrationStatusUITests.swift
+  - apps/ios/CLAUDE.md
   - apps/ios/README.md
   - shared/CLAUDE.md
   - shared/README.md
+  - shared/bridge/api/BuyLedgerShared.swift-api.txt
   - shared/bridge/build.gradle.kts
   - shared/bridge/src/commonMain/kotlin/com/leoho/buyledger/shared/bridge/CoreModule.kt
-  - shared/build-logic/build.gradle.kts
-  - shared/build-logic/src/main/kotlin/buyledger.parity-fixtures.gradle.kts
+  - shared/bridge/src/commonMain/kotlin/com/leoho/buyledger/shared/bridge/DataModule.kt
+  - shared/bridge/src/commonMain/kotlin/com/leoho/buyledger/shared/bridge/SharedConfiguration.kt
+  - shared/bridge/src/commonMain/kotlin/com/leoho/buyledger/shared/bridge/SharedKoin.kt
+  - shared/bridge/src/commonTest/kotlin/com/leoho/buyledger/shared/bridge/TestConfigurations.kt
+  - shared/bridge/src/iosMain/kotlin/com/leoho/buyledger/shared/bridge/IosPlatformModule.kt
+  - shared/bridge/src/iosMain/kotlin/com/leoho/buyledger/shared/bridge/MigrationModule.kt
+  - shared/bridge/src/iosMain/kotlin/com/leoho/buyledger/shared/bridge/SharedEntryPoints.kt
+  - shared/bridge/src/iosMain/kotlin/com/leoho/buyledger/shared/bridge/SharedEnvironment.kt
+  - shared/build-logic/src/main/kotlin/buyledger.shared-module.gradle.kts
   - shared/build-logic/src/main/kotlin/com/leoho/buyledger/buildlogic/CheckModuleLayers.kt
-  - shared/build-logic/src/main/kotlin/com/leoho/buyledger/buildlogic/CheckSchemaSnapshots.kt
-  - shared/build-logic/src/main/kotlin/com/leoho/buyledger/buildlogic/LibraryOwners.kt
-  - shared/build-logic/src/main/kotlin/com/leoho/buyledger/buildlogic/ParityFixtureSource.kt
-  - shared/build-logic/src/main/kotlin/com/leoho/buyledger/buildlogic/ParityFixtureTasks.kt
-  - shared/build-logic/src/main/kotlin/com/leoho/buyledger/buildlogic/ParityFixtures.kt
-  - shared/build-logic/src/main/kotlin/com/leoho/buyledger/buildlogic/SchemaSnapshots.kt
+  - shared/build-logic/src/main/kotlin/com/leoho/buyledger/buildlogic/LifecycleApiUsers.kt
   - shared/build.gradle.kts
-  - shared/core-model/src/commonMain/kotlin/com/leoho/buyledger/shared/coremodel/CampaignReminderLink.kt
-  - shared/core-model/src/commonMain/kotlin/com/leoho/buyledger/shared/coremodel/LookupCatalog.kt
-  - shared/data/build.gradle.kts
-  - shared/data/src/androidHostTest/kotlin/com/leoho/buyledger/shared/data/TestDriverFactories.android.kt
-  - shared/data/src/androidMain/kotlin/com/leoho/buyledger/shared/data/AndroidDriverFactory.kt
-  - shared/data/src/androidMain/kotlin/com/leoho/buyledger/shared/data/Sha256.android.kt
-  - shared/data/src/androidMain/kotlin/com/leoho/buyledger/shared/data/photo/PlatformFiles.android.kt
-  - shared/data/src/commonMain/kotlin/com/leoho/buyledger/shared/data/CampaignRepository.kt
-  - shared/data/src/commonMain/kotlin/com/leoho/buyledger/shared/data/CurrencyMetadataRepository.kt
   - shared/data/src/commonMain/kotlin/com/leoho/buyledger/shared/data/DatabaseHandle.kt
-  - shared/data/src/commonMain/kotlin/com/leoho/buyledger/shared/data/DatabaseHandleResults.kt
-  - shared/data/src/commonMain/kotlin/com/leoho/buyledger/shared/data/DriverFactory.kt
-  - shared/data/src/commonMain/kotlin/com/leoho/buyledger/shared/data/LedgerLifecycleApi.kt
-  - shared/data/src/commonMain/kotlin/com/leoho/buyledger/shared/data/LedgerStorageLocation.kt
-  - shared/data/src/commonMain/kotlin/com/leoho/buyledger/shared/data/LookupRepository.kt
-  - shared/data/src/commonMain/kotlin/com/leoho/buyledger/shared/data/LookupRepositoryResults.kt
+  - shared/data/src/commonMain/kotlin/com/leoho/buyledger/shared/data/LedgerDatasetRepository.kt
   - shared/data/src/commonMain/kotlin/com/leoho/buyledger/shared/data/MigrationState.kt
   - shared/data/src/commonMain/kotlin/com/leoho/buyledger/shared/data/MigrationStateRepository.kt
-  - shared/data/src/commonMain/kotlin/com/leoho/buyledger/shared/data/OrderRepository.kt
-  - shared/data/src/commonMain/kotlin/com/leoho/buyledger/shared/data/PersistenceResult.kt
-  - shared/data/src/commonMain/kotlin/com/leoho/buyledger/shared/data/Sha256.kt
-  - shared/data/src/commonMain/kotlin/com/leoho/buyledger/shared/data/checksum/DatasetChecksum.kt
-  - shared/data/src/commonMain/kotlin/com/leoho/buyledger/shared/data/checksum/DatasetReport.kt
-  - shared/data/src/commonMain/kotlin/com/leoho/buyledger/shared/data/checksum/DatasetSerialization.kt
+  - shared/data/src/commonMain/kotlin/com/leoho/buyledger/shared/data/RawLedgerRecordMapping.kt
+  - shared/data/src/commonMain/kotlin/com/leoho/buyledger/shared/data/RawLedgerRecords.kt
   - shared/data/src/commonMain/kotlin/com/leoho/buyledger/shared/data/checksum/LedgerDataset.kt
-  - shared/data/src/commonMain/kotlin/com/leoho/buyledger/shared/data/photo/PhotoFiles.kt
-  - shared/data/src/commonMain/kotlin/com/leoho/buyledger/shared/data/photo/PhotoInput.kt
-  - shared/data/src/commonMain/kotlin/com/leoho/buyledger/shared/data/photo/PhotoStore.kt
-  - shared/data/src/commonMain/kotlin/com/leoho/buyledger/shared/data/photo/PlatformFiles.kt
-  - shared/data/src/commonMain/kotlin/com/leoho/buyledger/shared/data/records/CampaignRecords.kt
-  - shared/data/src/commonMain/kotlin/com/leoho/buyledger/shared/data/records/LookupCatalogReader.kt
-  - shared/data/src/commonMain/kotlin/com/leoho/buyledger/shared/data/records/LookupEditor.kt
-  - shared/data/src/commonMain/kotlin/com/leoho/buyledger/shared/data/records/LookupRecords.kt
-  - shared/data/src/commonMain/kotlin/com/leoho/buyledger/shared/data/records/OrderRecords.kt
-  - shared/data/src/commonMain/kotlin/com/leoho/buyledger/shared/data/records/RecordValues.kt
-  - shared/data/src/commonMain/sqldelight/com/leoho/buyledger/shared/data/schema/Campaign.sq
-  - shared/data/src/commonMain/sqldelight/com/leoho/buyledger/shared/data/schema/LedgerOrder.sq
-  - shared/data/src/commonMain/sqldelight/com/leoho/buyledger/shared/data/schema/Lookup.sq
   - shared/data/src/commonMain/sqldelight/com/leoho/buyledger/shared/data/schema/MigrationState.sq
-  - shared/data/src/commonMain/sqldelight/databases/1.db
-  - shared/data/src/commonTest/kotlin/com/leoho/buyledger/shared/data/MemoryLedger.kt
-  - shared/data/src/commonTest/kotlin/com/leoho/buyledger/shared/data/TemporaryLedger.kt
-  - shared/data/src/commonTest/kotlin/com/leoho/buyledger/shared/data/TestDriverFactories.kt
-  - shared/data/src/commonTest/kotlin/com/leoho/buyledger/shared/data/TestLedgerOrders.kt
-  - shared/data/src/commonTest/kotlin/com/leoho/buyledger/shared/data/TestLedgerRecords.kt
-  - shared/data/src/commonTest/kotlin/com/leoho/buyledger/shared/data/TestQueries.kt
-  - shared/data/src/commonTest/kotlin/com/leoho/buyledger/shared/parity/DatasetChecksumParity.kt
-  - shared/data/src/commonTest/kotlin/com/leoho/buyledger/shared/parity/ParityDataset.kt
-  - shared/data/src/commonTest/kotlin/com/leoho/buyledger/shared/parity/RepositoryOperation.kt
-  - shared/data/src/commonTest/kotlin/com/leoho/buyledger/shared/parity/RepositoryResult.kt
-  - shared/data/src/commonTest/kotlin/com/leoho/buyledger/shared/parity/RepositoryScenariosParity.kt
-  - shared/data/src/iosMain/kotlin/com/leoho/buyledger/shared/data/NativeDriverFactory.kt
-  - shared/data/src/iosMain/kotlin/com/leoho/buyledger/shared/data/NulRejectingDriver.kt
-  - shared/data/src/iosMain/kotlin/com/leoho/buyledger/shared/data/Sha256.ios.kt
-  - shared/data/src/iosMain/kotlin/com/leoho/buyledger/shared/data/photo/PlatformFiles.ios.kt
-  - shared/data/src/iosTest/kotlin/com/leoho/buyledger/shared/data/TestDriverFactories.ios.kt
-  - shared/domain/src/commonMain/kotlin/com/leoho/buyledger/shared/domain/FeeItemRules.kt
-  - shared/domain/src/commonMain/kotlin/com/leoho/buyledger/shared/domain/LookupCatalogQueries.kt
-  - shared/domain/src/commonMain/kotlin/com/leoho/buyledger/shared/domain/LookupItemAddition.kt
-  - shared/domain/src/commonMain/kotlin/com/leoho/buyledger/shared/domain/LookupItemRename.kt
-  - shared/domain/src/commonMain/kotlin/com/leoho/buyledger/shared/domain/LookupKind.kt
-  - shared/domain/src/commonMain/kotlin/com/leoho/buyledger/shared/domain/LookupManagedKind.kt
-  - shared/domain/src/commonMain/kotlin/com/leoho/buyledger/shared/domain/OrderSourceConfigurationRules.kt
-  - shared/domain/src/commonMain/kotlin/com/leoho/buyledger/shared/domain/OrderSourceEditing.kt
-  - shared/domain/src/commonMain/kotlin/com/leoho/buyledger/shared/domain/OrderStatusRules.kt
-  - shared/domain/src/commonTest/kotlin/com/leoho/buyledger/shared/domain/TestLookups.kt
-  - shared/fixtures/dataset/README.md
-  - shared/fixtures/dataset/dataset-checksum.json
-  - shared/fixtures/parity/README.md
-  - shared/fixtures/parity/repository-scenarios.json
-  - shared/gradle/libs.versions.toml
-  - shared/parity-support/src/commonTest/kotlin/com/leoho/buyledger/shared/parity/ParitySubject.kt
+  - shared/data/src/iosMain/kotlin/com/leoho/buyledger/shared/data/ConstraintViolation.kt
+  - shared/migration/build.gradle.kts
+  - shared/migration/src/iosMain/kotlin/com/leoho/buyledger/shared/migration/ImportComparison.kt
+  - shared/migration/src/iosMain/kotlin/com/leoho/buyledger/shared/migration/ImportOutcome.kt
+  - shared/migration/src/iosMain/kotlin/com/leoho/buyledger/shared/migration/ImportSource.kt
+  - shared/migration/src/iosMain/kotlin/com/leoho/buyledger/shared/migration/LedgerReset.kt
+  - shared/migration/src/iosMain/kotlin/com/leoho/buyledger/shared/migration/LegacyImportSession.kt
+  - shared/migration/src/iosMain/kotlin/com/leoho/buyledger/shared/migration/MigrationFinding.kt
+  - shared/migration/src/iosMain/kotlin/com/leoho/buyledger/shared/migration/MigrationLedger.kt
+  - shared/migration/src/iosTest/kotlin/com/leoho/buyledger/shared/migration/MigrationTestLedger.kt
+  - shared/migration/src/iosTest/kotlin/com/leoho/buyledger/shared/migration/TestImport.kt
   - shared/settings.gradle.kts
 tests:
+  - shared/bridge/src/androidHostTest/kotlin/com/leoho/buyledger/shared/bridge/CoreModuleVerifyTest.kt
   - shared/bridge/src/commonTest/kotlin/com/leoho/buyledger/shared/bridge/CoreModuleTest.kt
-  - shared/build-logic/src/test/kotlin/com/leoho/buyledger/buildlogic/LibraryOwnersTest.kt
-  - shared/build-logic/src/test/kotlin/com/leoho/buyledger/buildlogic/ParityFixtureSourceTest.kt
-  - shared/build-logic/src/test/kotlin/com/leoho/buyledger/buildlogic/ParityFixturesTest.kt
-  - shared/build-logic/src/test/kotlin/com/leoho/buyledger/buildlogic/SchemaSnapshotsTest.kt
-  - shared/core-model/src/commonTest/kotlin/com/leoho/buyledger/shared/parity/SuspendingParitySubjectTest.kt
-  - shared/data/src/commonTest/kotlin/com/leoho/buyledger/shared/data/CampaignRepositoryTest.kt
-  - shared/data/src/commonTest/kotlin/com/leoho/buyledger/shared/data/CurrencyMetadataRepositoryTest.kt
+  - shared/bridge/src/commonTest/kotlin/com/leoho/buyledger/shared/bridge/SharedKoinTest.kt
+  - shared/bridge/src/iosTest/kotlin/com/leoho/buyledger/shared/bridge/SharedEntryPointsTest.kt
+  - shared/build-logic/src/test/kotlin/com/leoho/buyledger/buildlogic/LifecycleApiUsersTest.kt
   - shared/data/src/commonTest/kotlin/com/leoho/buyledger/shared/data/DatabaseHandleTest.kt
-  - shared/data/src/commonTest/kotlin/com/leoho/buyledger/shared/data/LookupRepositoryTest.kt
+  - shared/data/src/commonTest/kotlin/com/leoho/buyledger/shared/data/LedgerDatasetRepositoryTest.kt
   - shared/data/src/commonTest/kotlin/com/leoho/buyledger/shared/data/MigrationStateRepositoryTest.kt
-  - shared/data/src/commonTest/kotlin/com/leoho/buyledger/shared/data/OrderRepositoryTest.kt
-  - shared/data/src/commonTest/kotlin/com/leoho/buyledger/shared/data/Sha256Test.kt
-  - shared/data/src/commonTest/kotlin/com/leoho/buyledger/shared/data/checksum/DatasetChecksumTest.kt
-  - shared/data/src/commonTest/kotlin/com/leoho/buyledger/shared/data/checksum/DatasetSerializationKeysTest.kt
-  - shared/data/src/commonTest/kotlin/com/leoho/buyledger/shared/data/photo/PhotoStorageTest.kt
-  - shared/data/src/commonTest/kotlin/com/leoho/buyledger/shared/data/records/CampaignRecordsTest.kt
-  - shared/data/src/commonTest/kotlin/com/leoho/buyledger/shared/data/records/LookupRecordsTest.kt
-  - shared/data/src/commonTest/kotlin/com/leoho/buyledger/shared/data/records/OrderRecordsTest.kt
-  - shared/data/src/iosTest/kotlin/com/leoho/buyledger/shared/data/NativeDriverFactoryTest.kt
-  - shared/domain/src/commonTest/kotlin/com/leoho/buyledger/shared/domain/FeeItemRulesTest.kt
-  - shared/domain/src/commonTest/kotlin/com/leoho/buyledger/shared/domain/LookupCatalogTest.kt
-  - shared/domain/src/commonTest/kotlin/com/leoho/buyledger/shared/domain/LookupItemRenameTest.kt
-  - shared/domain/src/commonTest/kotlin/com/leoho/buyledger/shared/domain/LookupKindTest.kt
-  - shared/domain/src/commonTest/kotlin/com/leoho/buyledger/shared/domain/OrderSourceConfigurationRulesTest.kt
-  - shared/domain/src/commonTest/kotlin/com/leoho/buyledger/shared/domain/OrderSourceEditingTest.kt
-  - shared/domain/src/commonTest/kotlin/com/leoho/buyledger/shared/domain/OrderStatusRulesTest.kt
+  - shared/data/src/commonTest/kotlin/com/leoho/buyledger/shared/data/RawLedgerRecordMappingTest.kt
+  - shared/data/src/iosTest/kotlin/com/leoho/buyledger/shared/data/ConstraintViolationTest.kt
+  - shared/migration/src/iosTest/kotlin/com/leoho/buyledger/shared/migration/LedgerResetTest.kt
+  - shared/migration/src/iosTest/kotlin/com/leoho/buyledger/shared/migration/LegacyImportSessionTest.kt
+  - shared/migration/src/iosTest/kotlin/com/leoho/buyledger/shared/migration/MigrationLedgerTest.kt
 -->
 
 ---
@@ -1081,7 +1161,7 @@ tests:
 ---
 ### Requirement: Repository writes match the Swift services
 
-The shared repositories SHALL provide one operation for each operation of the Swift `OrderService`, `CampaignService` and `LookupService`, with the same name, the same failure cases, the same returned content and the same resulting data, with photo parameters and photo results expressed as file paths. Orders SHALL be read by date in descending order and campaigns by open date in descending order, and records with equal dates SHALL be ordered by identifier in ascending byte order. The catalog SHALL be ordered by the injected name collator, and callers SHALL NOT need to sort any read again. Names SHALL be matched, checked for conflicts and counted by Unicode canonical equivalence in every operation, including the operations in which the Swift services compare the stored bytes in a database query, and SHALL be stored and returned unchanged. When a name matches an existing category, payment method, order source, reconciliation status or fee item, the record SHALL keep its stored form, and the references that the operation rewrites SHALL use that stored form. A campaign, which is identified by its identifier, and the settings submitted for an order source SHALL be stored as submitted. The recorded scenarios SHALL NOT contain two names that differ only in their Unicode form, because the Swift services treat them as equal in some operations and as different in others. Each write operation SHALL run in one database transaction and SHALL return failures as values. The shared repositories SHALL differ from the Swift services in two cases that the app does not reach: a batch that contains the same new order identifier more than once SHALL store one order with the content and the photos of the last entry, and an operation that rewrites an order whose stored values cannot be parsed SHALL fail as a whole and name that order. Renaming or removing reference data SHALL update the affected orders through the shared order transformations. The currency metadata repository SHALL provide only data primitives, namely reading the last update time, replacing all records and reading all records, and SHALL NOT decide staleness or access the network. The fixture subject `repository-scenarios` SHALL record, from the Swift services running on an in-memory SwiftData store, sequences of operations with their results, including the returned content, and the final dataset snapshot, and the Kotlin repositories SHALL reproduce every recorded result and snapshot on every target.
+The shared repositories SHALL provide one operation for each operation of the Swift `OrderService`, `CampaignService` and `LookupService`, with the same name, the same failure cases, the same returned content and the same resulting data, with photo parameters and photo results expressed as file paths. Orders SHALL be read by date in descending order and campaigns by open date in descending order, and records with equal dates SHALL be ordered by identifier in ascending byte order. The catalog SHALL be ordered by the injected name collator, and callers SHALL NOT need to sort any read again. Names SHALL be matched, checked for conflicts and counted by Unicode canonical equivalence in every operation, including the operations in which the Swift services compare the stored bytes in a database query, and SHALL be stored and returned unchanged. When a name matches an existing category, payment method, order source, reconciliation status or fee item, the record SHALL keep its stored form, and the references that the operation rewrites SHALL use that stored form. A campaign, which is identified by its identifier, SHALL store its name in the submitted form. The fee and payment method names in the settings submitted by an order source edit SHALL be stored in the submitted form, except that merging into an existing order source SHALL keep the settings that the existing order source already stores. A payment method added to the accepted payment methods of an order source SHALL use the stored form of that payment method. The recorded scenarios SHALL NOT contain two names that differ only in their Unicode form, because the Swift services treat them as equal in some operations and as different in others. Each write operation SHALL run in one database transaction and SHALL return failures as values. The shared repositories SHALL differ from the Swift services in two cases that the app does not reach: a batch that contains the same new order identifier more than once SHALL store one order with the content and the photos of the last entry, and an operation that rewrites an order whose stored values cannot be parsed SHALL fail as a whole and name that order. Renaming or removing reference data SHALL update the affected orders through the shared order transformations. The currency metadata repository SHALL provide only data primitives, namely reading the last update time, replacing all records and reading all records, and SHALL NOT decide staleness or access the network. The fixture subject `repository-scenarios` SHALL record, from the Swift services running on an in-memory SwiftData store, sequences of operations with their results, including the returned content, and the final dataset snapshot, and the Kotlin repositories SHALL reproduce every recorded result and snapshot on every target.
 
 #### Scenario: Creating an order with an existing identifier
 
@@ -1151,154 +1231,234 @@ The shared repositories SHALL provide one operation for each operation of the Sw
 
 
 <!-- @trace
-source: 05-shared-ledger-database
-updated: 2026-12-23
+source: 06-legacy-store-import
+updated: 2026-12-24
 code:
   - .github/workflows/ci.yml
-  - CLAUDE.md
   - README.md
-  - apps/ios/BuyLedger.xcodeproj/project.xcproj
+  - apps/ios/BuyLedger/App/AppLaunchConfigurator.swift
+  - apps/ios/BuyLedger/App/BuyLedgerApp.swift
+  - apps/ios/BuyLedger/App/Migration/MigrationAssembly.swift
+  - apps/ios/BuyLedger/App/Testing/BLUITestHarness.swift
+  - apps/ios/BuyLedger/App/Testing/Configuration/BLUITestConfiguration.swift
+  - apps/ios/BuyLedger/App/Testing/Configuration/BLUITestMigration.swift
+  - apps/ios/BuyLedger/App/Testing/Overrides/DependencyValues+BLUITestOverrides.swift
+  - apps/ios/BuyLedger/Core/Extensions/String+Extensions.swift
+  - apps/ios/BuyLedger/Core/Extensions/URL+Extensions.swift
+  - apps/ios/BuyLedger/Core/Migration/Backup/MigrationBackupError.swift
+  - apps/ios/BuyLedger/Core/Migration/Backup/MigrationBackupPurpose.swift
+  - apps/ios/BuyLedger/Core/Migration/Backup/MigrationColdBackup.swift
+  - apps/ios/BuyLedger/Core/Migration/Backup/SQLiteConnection.swift
+  - apps/ios/BuyLedger/Core/Migration/Checksum/CanonicalDecimal.swift
+  - apps/ios/BuyLedger/Core/Migration/Checksum/CanonicalDecimalError.swift
+  - apps/ios/BuyLedger/Core/Migration/Checksum/Data+SHA256.swift
+  - apps/ios/BuyLedger/Core/Migration/Checksum/DatasetEntity.swift
+  - apps/ios/BuyLedger/Core/Migration/Checksum/DatasetLine.swift
+  - apps/ios/BuyLedger/Core/Migration/Checksum/DatasetValue.swift
+  - apps/ios/BuyLedger/Core/Migration/Checksum/EpochMilliseconds.swift
+  - apps/ios/BuyLedger/Core/Migration/Checksum/LedgerDatasetChecksum.swift
+  - apps/ios/BuyLedger/Core/Migration/Checksum/LedgerDatasetReport.swift
+  - apps/ios/BuyLedger/Core/Migration/Engine/MigrationAttentionReason.swift
+  - apps/ios/BuyLedger/Core/Migration/Engine/MigrationEngine.swift
+  - apps/ios/BuyLedger/Core/Migration/Engine/MigrationMode.swift
+  - apps/ios/BuyLedger/Core/Migration/Engine/MigrationOperations.swift
+  - apps/ios/BuyLedger/Core/Migration/Engine/MigrationRequest.swift
+  - apps/ios/BuyLedger/Core/Migration/FormatStyle+MigrationTimestamp.swift
+  - apps/ios/BuyLedger/Core/Migration/Import/LegacyImportOutcome.swift
+  - apps/ios/BuyLedger/Core/Migration/Import/LegacyImportResult.swift
+  - apps/ios/BuyLedger/Core/Migration/Import/LegacyLedgerExporter.swift
+  - apps/ios/BuyLedger/Core/Migration/Import/LegacyLedgerFinding.swift
+  - apps/ios/BuyLedger/Core/Migration/Import/LegacyLedgerScanner.swift
+  - apps/ios/BuyLedger/Core/Migration/Import/LegacyNameScanner.swift
+  - apps/ios/BuyLedger/Core/Migration/Import/LegacyRecordConverter.swift
+  - apps/ios/BuyLedger/Core/Migration/Import/LegacyRecordScanner.swift
+  - apps/ios/BuyLedger/Core/Migration/Import/LegacyStoreFile.swift
+  - apps/ios/BuyLedger/Core/Migration/Import/LegacyStoreImporter.swift
+  - apps/ios/BuyLedger/Core/Migration/Import/MigrationImportSummary.swift
+  - apps/ios/BuyLedger/Core/Migration/Ledger/MigrationIssue.swift
+  - apps/ios/BuyLedger/Core/Migration/Ledger/SharedLedger.swift
+  - apps/ios/BuyLedger/Core/Migration/Ledger/SharedLedgerAccess.swift
+  - apps/ios/BuyLedger/Core/Migration/Ledger/SharedLedgerStatus.swift
+  - apps/ios/BuyLedger/Core/Migration/MigrationFileLocations.swift
+  - apps/ios/BuyLedger/Core/Migration/Service/MigrationReport.swift
+  - apps/ios/BuyLedger/Core/Migration/Service/MigrationReporter.swift
+  - apps/ios/BuyLedger/Core/Migration/Service/MigrationService.swift
+  - apps/ios/BuyLedger/Core/Migration/Snapshot/LegacyCampaign.swift
+  - apps/ios/BuyLedger/Core/Migration/Snapshot/LegacyFeeItem.swift
+  - apps/ios/BuyLedger/Core/Migration/Snapshot/LegacyLedgerSnapshot.swift
+  - apps/ios/BuyLedger/Core/Migration/Snapshot/LegacyOrder.swift
+  - apps/ios/BuyLedger/Core/Migration/Snapshot/LegacyOrderSource.swift
+  - apps/ios/BuyLedger/Core/Migration/Snapshot/LegacyPaymentMethod.swift
+  - apps/ios/BuyLedger/Core/Migration/Snapshot/LegacyReminderLink.swift
+  - apps/ios/BuyLedger/Core/Migration/State/MigrationPrimaryStore.swift
+  - apps/ios/BuyLedger/Core/Migration/State/MigrationSequences.swift
+  - apps/ios/BuyLedger/Core/Migration/State/MigrationState.swift
+  - apps/ios/BuyLedger/Core/Migration/State/MigrationStateError.swift
+  - apps/ios/BuyLedger/Core/Migration/State/MigrationStateStore.swift
+  - apps/ios/BuyLedger/Core/Migration/State/SharedDatabaseMarkers.swift
+  - apps/ios/BuyLedger/Core/SharedBridge/KotlinReference.swift
+  - apps/ios/BuyLedger/Core/SharedBridge/SharedNamespaces.swift
+  - apps/ios/BuyLedger/Core/Telemetry/TelemetryService.swift
+  - apps/ios/BuyLedger/Features/App/Presentation/Root/RootFeature.swift
+  - apps/ios/BuyLedger/Features/App/Presentation/Root/RootView.swift
+  - apps/ios/BuyLedger/Features/App/Presentation/RootLaunch/RootLaunchFeature.swift
+  - apps/ios/BuyLedger/Features/App/Presentation/RootLaunch/RootLaunchOperations.swift
+  - apps/ios/BuyLedger/Features/Settings/Presentation/MigrationStatus/MigrationCountRow.swift
+  - apps/ios/BuyLedger/Features/Settings/Presentation/MigrationStatus/MigrationIssueKind.swift
+  - apps/ios/BuyLedger/Features/Settings/Presentation/MigrationStatus/MigrationIssueRow.swift
+  - apps/ios/BuyLedger/Features/Settings/Presentation/MigrationStatus/MigrationModeStyle.swift
+  - apps/ios/BuyLedger/Features/Settings/Presentation/MigrationStatus/MigrationStatusFeature.swift
+  - apps/ios/BuyLedger/Features/Settings/Presentation/MigrationStatus/MigrationStatusView.swift
+  - apps/ios/BuyLedger/Features/Settings/Presentation/Root/SettingsFeature.swift
+  - apps/ios/BuyLedger/Features/Settings/Presentation/Root/SettingsView.swift
+  - apps/ios/BuyLedger/Resources/Localizable.xcstrings
+  - apps/ios/BuyLedger/Resources/PrivacyInfo.xcprivacy
+  - apps/ios/BuyLedgerAccessibilityIDs/BLAccessibilityID+More.swift
+  - apps/ios/BuyLedgerTests/App/Migration/MigrationAssemblyTests.swift
+  - apps/ios/BuyLedgerTests/App/Testing/BLUITestConfigurationTests.swift
+  - apps/ios/BuyLedgerTests/App/Testing/BLUITestHarnessMigrationTests.swift
+  - apps/ios/BuyLedgerTests/Core/Migration/Backup/MigrationColdBackupTests.swift
+  - apps/ios/BuyLedgerTests/Core/Migration/Checksum/CanonicalDecimalTests.swift
+  - apps/ios/BuyLedgerTests/Core/Migration/Checksum/EpochMillisecondsTests.swift
+  - apps/ios/BuyLedgerTests/Core/Migration/Engine/MigrationEngineModeStreamTests.swift
+  - apps/ios/BuyLedgerTests/Core/Migration/Engine/MigrationEngineProbe.swift
+  - apps/ios/BuyLedgerTests/Core/Migration/Engine/MigrationEngineTests.swift
+  - apps/ios/BuyLedgerTests/Core/Migration/Engine/MigrationImportFlowTests.swift
+  - apps/ios/BuyLedgerTests/Core/Migration/Engine/MigrationModeTests.swift
+  - apps/ios/BuyLedgerTests/Core/Migration/Engine/MigrationMoveAsideTests.swift
+  - apps/ios/BuyLedgerTests/Core/Migration/Engine/MigrationOperations+TestSupport.swift
+  - apps/ios/BuyLedgerTests/Core/Migration/Engine/MigrationPreconditionTests.swift
+  - apps/ios/BuyLedgerTests/Core/Migration/Import/LegacyDatabaseSpy.swift
+  - apps/ios/BuyLedgerTests/Core/Migration/Import/LegacyImportOutcomeTests.swift
+  - apps/ios/BuyLedgerTests/Core/Migration/Import/LegacyLedgerExporterTests.swift
+  - apps/ios/BuyLedgerTests/Core/Migration/Import/LegacyLedgerScannerTests.swift
+  - apps/ios/BuyLedgerTests/Core/Migration/Import/LegacyStoreFileTests.swift
+  - apps/ios/BuyLedgerTests/Core/Migration/Import/MigrationImportSummaryTests.swift
+  - apps/ios/BuyLedgerTests/Core/Migration/Ledger/SharedLedgerAccessTests.swift
+  - apps/ios/BuyLedgerTests/Core/Migration/MigrationFileLocationsTests.swift
+  - apps/ios/BuyLedgerTests/Core/Migration/MigrationTestDevice.swift
+  - apps/ios/BuyLedgerTests/Core/Migration/Snapshot/LegacyLedgerSnapshotTests.swift
+  - apps/ios/BuyLedgerTests/Core/Migration/State/MigrationStateStoreEstablishTests.swift
+  - apps/ios/BuyLedgerTests/Core/Migration/State/MigrationStateStoreReadTests.swift
+  - apps/ios/BuyLedgerTests/Core/Migration/State/MigrationStateStoreSequenceTests.swift
+  - apps/ios/BuyLedgerTests/Core/Migration/State/MigrationStateStoreTestSupport.swift
+  - apps/ios/BuyLedgerTests/Core/Migration/State/MigrationStateStoreUpdateTests.swift
+  - apps/ios/BuyLedgerTests/Features/App/RootFeatureCampaignLoadingTests.swift
+  - apps/ios/BuyLedgerTests/Features/App/RootFeatureCurrencyCodesTests.swift
+  - apps/ios/BuyLedgerTests/Features/App/RootFeatureForegroundTests.swift
+  - apps/ios/BuyLedgerTests/Features/App/RootFeatureLoadRequestsTests.swift
+  - apps/ios/BuyLedgerTests/Features/App/RootFeatureLookupCatalogTests.swift
+  - apps/ios/BuyLedgerTests/Features/App/RootFeatureTests.swift
+  - apps/ios/BuyLedgerTests/Features/App/RootLaunchFeatureTests.swift
+  - apps/ios/BuyLedgerTests/Features/Settings/MigrationStatus/MigrationIssueKindTests.swift
+  - apps/ios/BuyLedgerTests/Features/Settings/MigrationStatus/MigrationStatusFeatureTests.swift
+  - apps/ios/BuyLedgerTests/Fixtures/LegacyLedgerSnapshot+Fixture.swift
   - apps/ios/BuyLedgerTests/Guards/DatasetSerializationKeysTests.swift
+  - apps/ios/BuyLedgerTests/Guards/PrivacyManifestTests.swift
+  - apps/ios/BuyLedgerTests/Guards/UncheckedSendableScanTests.swift
+  - apps/ios/BuyLedgerTests/Parity/CanonicalDecimal+Parity.swift
+  - apps/ios/BuyLedgerTests/Parity/CanonicalDecimal.swift
+  - apps/ios/BuyLedgerTests/Parity/CanonicalDecimalError.swift
+  - apps/ios/BuyLedgerTests/Parity/CanonicalDecimalTests.swift
+  - apps/ios/BuyLedgerTests/Parity/Dataset/Data+SHA256.swift
+  - apps/ios/BuyLedgerTests/Parity/Dataset/DatasetEntity+Parity.swift
   - apps/ios/BuyLedgerTests/Parity/Dataset/DatasetEntity.swift
   - apps/ios/BuyLedgerTests/Parity/Dataset/DatasetLine.swift
   - apps/ios/BuyLedgerTests/Parity/Dataset/DatasetValue.swift
   - apps/ios/BuyLedgerTests/Parity/Dataset/LedgerDatasetChecksum.swift
-  - apps/ios/BuyLedgerTests/Parity/Dataset/LedgerDatasetChecksumTests.swift
   - apps/ios/BuyLedgerTests/Parity/Dataset/LedgerDatasetReport.swift
-  - apps/ios/BuyLedgerTests/Parity/Dataset/ParityDataset.swift
-  - apps/ios/BuyLedgerTests/Parity/ParityFixtureLibrary.swift
+  - apps/ios/BuyLedgerTests/Parity/Dataset/LegacyLedgerSnapshot+PhotoHashes.swift
+  - apps/ios/BuyLedgerTests/Parity/Dataset/LegacyOrder+PhotoHashes.swift
+  - apps/ios/BuyLedgerTests/Parity/Dataset/ParityDatasetReport.swift
+  - apps/ios/BuyLedgerTests/Parity/EpochMilliseconds+Parity.swift
+  - apps/ios/BuyLedgerTests/Parity/EpochMilliseconds.swift
+  - apps/ios/BuyLedgerTests/Parity/EpochMillisecondsTests.swift
+  - apps/ios/BuyLedgerTests/Parity/ParityDatedInputProtocol.swift
   - apps/ios/BuyLedgerTests/Parity/ParityFixtureLibraryTests.swift
-  - apps/ios/BuyLedgerTests/Parity/ParityFixtureTests.swift
   - apps/ios/BuyLedgerTests/Parity/ParityInputRules.swift
-  - apps/ios/BuyLedgerTests/Parity/ParityInputRulesTests.swift
-  - apps/ios/BuyLedgerTests/Parity/ParitySubjectProtocol.swift
-  - apps/ios/BuyLedgerTests/Parity/RepositoryScenarios/RepositoryScenario.swift
-  - apps/ios/BuyLedgerTests/Parity/RepositoryScenarios/RepositoryScenarioOutcome.swift
+  - apps/ios/BuyLedgerTests/Parity/ParityReminderLink.swift
+  - apps/ios/BuyLedgerTests/Parity/RepositoryScenarios/RepositoryResult.swift
   - apps/ios/BuyLedgerTests/Parity/RepositoryScenarios/RepositoryScenarioRunner.swift
-  - apps/ios/BuyLedgerTests/Parity/RepositoryScenarios/RepositoryScenariosParity+Campaigns.swift
-  - apps/ios/BuyLedgerTests/Parity/RepositoryScenarios/RepositoryScenariosParity+FeeItems.swift
-  - apps/ios/BuyLedgerTests/Parity/RepositoryScenarios/RepositoryScenariosParity+Names.swift
-  - apps/ios/BuyLedgerTests/Parity/RepositoryScenarios/RepositoryScenariosParity+OrderSources.swift
-  - apps/ios/BuyLedgerTests/Parity/RepositoryScenarios/RepositoryScenariosParity+Orders.swift
-  - apps/ios/BuyLedgerTests/Parity/RepositoryScenarios/RepositoryScenariosParity+PaymentMethods.swift
   - apps/ios/BuyLedgerTests/Parity/Subjects/DatasetChecksumParity.swift
   - apps/ios/BuyLedgerTests/Parity/Subjects/RepositoryScenariosParity.swift
+  - apps/ios/BuyLedgerTests/SharedBridge/KotlinReference.swift
+  - apps/ios/BuyLedgerTests/SharedBridge/SharedBridgeTests.swift
+  - apps/ios/BuyLedgerTests/SharedBridge/SharedInteropProbe.swift
+  - apps/ios/BuyLedgerTests/SharedBridge/SwiftExportCoroutineTests.swift
+  - apps/ios/BuyLedgerTests/SharedBridge/SwiftExportLifetimeTests.swift
+  - apps/ios/BuyLedgerTests/SharedBridge/SwiftExportPlatformTests.swift
+  - apps/ios/BuyLedgerTests/SharedBridge/SwiftExportValueTests.swift
+  - apps/ios/BuyLedgerTests/SnapshotTests/SnapshotMigrationStatusTests.swift
+  - apps/ios/BuyLedgerTests/SnapshotTests/SnapshotMoreTests.swift
+  - apps/ios/BuyLedgerTests/SnapshotTests/__Snapshots__/SnapshotMigrationStatusTests/migrationCountRow_英文最大字級_筆數完整換行.1.png
+  - apps/ios/BuyLedgerTests/SnapshotTests/__Snapshots__/SnapshotMigrationStatusTests/migrationStatusView_四種狀態_顯示對應內容-example-style.imported-dark.png
+  - apps/ios/BuyLedgerTests/SnapshotTests/__Snapshots__/SnapshotMigrationStatusTests/migrationStatusView_四種狀態_顯示對應內容-example-style.imported-light.png
+  - apps/ios/BuyLedgerTests/SnapshotTests/__Snapshots__/SnapshotMigrationStatusTests/migrationStatusView_四種狀態_顯示對應內容-example-style.importing-dark.png
+  - apps/ios/BuyLedgerTests/SnapshotTests/__Snapshots__/SnapshotMigrationStatusTests/migrationStatusView_四種狀態_顯示對應內容-example-style.importing-light.png
+  - apps/ios/BuyLedgerTests/SnapshotTests/__Snapshots__/SnapshotMigrationStatusTests/migrationStatusView_四種狀態_顯示對應內容-example-style.needsAttention-dark.png
+  - apps/ios/BuyLedgerTests/SnapshotTests/__Snapshots__/SnapshotMigrationStatusTests/migrationStatusView_四種狀態_顯示對應內容-example-style.needsAttention-light.png
+  - apps/ios/BuyLedgerTests/SnapshotTests/__Snapshots__/SnapshotMigrationStatusTests/migrationStatusView_四種狀態_顯示對應內容-example-style.notImported-dark.png
+  - apps/ios/BuyLedgerTests/SnapshotTests/__Snapshots__/SnapshotMigrationStatusTests/migrationStatusView_四種狀態_顯示對應內容-example-style.notImported-light.png
+  - apps/ios/BuyLedgerTests/SnapshotTests/__Snapshots__/SnapshotMoreTests/settingsView_開啟AI摘要與生物辨識_顯示對應列.1.png
+  - apps/ios/BuyLedgerTests/SnapshotTests/__Snapshots__/SnapshotMoreTests/settingsView_預設偏好_顯示版本與偏好列.1.png
+  - apps/ios/BuyLedgerTests/Support/TemporaryLedgerDirectory.swift
+  - apps/ios/BuyLedgerUITests/Screens/More/DataMigrationStatusScreen.swift
+  - apps/ios/BuyLedgerUITests/Screens/More/SettingsScreen.swift
+  - apps/ios/BuyLedgerUITests/Support/LaunchOptions.swift
+  - apps/ios/BuyLedgerUITests/Tests/More/DataMigrationStatusUITests.swift
+  - apps/ios/CLAUDE.md
   - apps/ios/README.md
   - shared/CLAUDE.md
   - shared/README.md
+  - shared/bridge/api/BuyLedgerShared.swift-api.txt
   - shared/bridge/build.gradle.kts
   - shared/bridge/src/commonMain/kotlin/com/leoho/buyledger/shared/bridge/CoreModule.kt
-  - shared/build-logic/build.gradle.kts
-  - shared/build-logic/src/main/kotlin/buyledger.parity-fixtures.gradle.kts
+  - shared/bridge/src/commonMain/kotlin/com/leoho/buyledger/shared/bridge/DataModule.kt
+  - shared/bridge/src/commonMain/kotlin/com/leoho/buyledger/shared/bridge/SharedConfiguration.kt
+  - shared/bridge/src/commonMain/kotlin/com/leoho/buyledger/shared/bridge/SharedKoin.kt
+  - shared/bridge/src/commonTest/kotlin/com/leoho/buyledger/shared/bridge/TestConfigurations.kt
+  - shared/bridge/src/iosMain/kotlin/com/leoho/buyledger/shared/bridge/IosPlatformModule.kt
+  - shared/bridge/src/iosMain/kotlin/com/leoho/buyledger/shared/bridge/MigrationModule.kt
+  - shared/bridge/src/iosMain/kotlin/com/leoho/buyledger/shared/bridge/SharedEntryPoints.kt
+  - shared/bridge/src/iosMain/kotlin/com/leoho/buyledger/shared/bridge/SharedEnvironment.kt
+  - shared/build-logic/src/main/kotlin/buyledger.shared-module.gradle.kts
   - shared/build-logic/src/main/kotlin/com/leoho/buyledger/buildlogic/CheckModuleLayers.kt
-  - shared/build-logic/src/main/kotlin/com/leoho/buyledger/buildlogic/CheckSchemaSnapshots.kt
-  - shared/build-logic/src/main/kotlin/com/leoho/buyledger/buildlogic/LibraryOwners.kt
-  - shared/build-logic/src/main/kotlin/com/leoho/buyledger/buildlogic/ParityFixtureSource.kt
-  - shared/build-logic/src/main/kotlin/com/leoho/buyledger/buildlogic/ParityFixtureTasks.kt
-  - shared/build-logic/src/main/kotlin/com/leoho/buyledger/buildlogic/ParityFixtures.kt
-  - shared/build-logic/src/main/kotlin/com/leoho/buyledger/buildlogic/SchemaSnapshots.kt
+  - shared/build-logic/src/main/kotlin/com/leoho/buyledger/buildlogic/LifecycleApiUsers.kt
   - shared/build.gradle.kts
-  - shared/core-model/src/commonMain/kotlin/com/leoho/buyledger/shared/coremodel/CampaignReminderLink.kt
-  - shared/core-model/src/commonMain/kotlin/com/leoho/buyledger/shared/coremodel/LookupCatalog.kt
-  - shared/data/build.gradle.kts
-  - shared/data/src/androidHostTest/kotlin/com/leoho/buyledger/shared/data/TestDriverFactories.android.kt
-  - shared/data/src/androidMain/kotlin/com/leoho/buyledger/shared/data/AndroidDriverFactory.kt
-  - shared/data/src/androidMain/kotlin/com/leoho/buyledger/shared/data/Sha256.android.kt
-  - shared/data/src/androidMain/kotlin/com/leoho/buyledger/shared/data/photo/PlatformFiles.android.kt
-  - shared/data/src/commonMain/kotlin/com/leoho/buyledger/shared/data/CampaignRepository.kt
-  - shared/data/src/commonMain/kotlin/com/leoho/buyledger/shared/data/CurrencyMetadataRepository.kt
   - shared/data/src/commonMain/kotlin/com/leoho/buyledger/shared/data/DatabaseHandle.kt
-  - shared/data/src/commonMain/kotlin/com/leoho/buyledger/shared/data/DatabaseHandleResults.kt
-  - shared/data/src/commonMain/kotlin/com/leoho/buyledger/shared/data/DriverFactory.kt
-  - shared/data/src/commonMain/kotlin/com/leoho/buyledger/shared/data/LedgerLifecycleApi.kt
-  - shared/data/src/commonMain/kotlin/com/leoho/buyledger/shared/data/LedgerStorageLocation.kt
-  - shared/data/src/commonMain/kotlin/com/leoho/buyledger/shared/data/LookupRepository.kt
-  - shared/data/src/commonMain/kotlin/com/leoho/buyledger/shared/data/LookupRepositoryResults.kt
+  - shared/data/src/commonMain/kotlin/com/leoho/buyledger/shared/data/LedgerDatasetRepository.kt
   - shared/data/src/commonMain/kotlin/com/leoho/buyledger/shared/data/MigrationState.kt
   - shared/data/src/commonMain/kotlin/com/leoho/buyledger/shared/data/MigrationStateRepository.kt
-  - shared/data/src/commonMain/kotlin/com/leoho/buyledger/shared/data/OrderRepository.kt
-  - shared/data/src/commonMain/kotlin/com/leoho/buyledger/shared/data/PersistenceResult.kt
-  - shared/data/src/commonMain/kotlin/com/leoho/buyledger/shared/data/Sha256.kt
-  - shared/data/src/commonMain/kotlin/com/leoho/buyledger/shared/data/checksum/DatasetChecksum.kt
-  - shared/data/src/commonMain/kotlin/com/leoho/buyledger/shared/data/checksum/DatasetReport.kt
-  - shared/data/src/commonMain/kotlin/com/leoho/buyledger/shared/data/checksum/DatasetSerialization.kt
+  - shared/data/src/commonMain/kotlin/com/leoho/buyledger/shared/data/RawLedgerRecordMapping.kt
+  - shared/data/src/commonMain/kotlin/com/leoho/buyledger/shared/data/RawLedgerRecords.kt
   - shared/data/src/commonMain/kotlin/com/leoho/buyledger/shared/data/checksum/LedgerDataset.kt
-  - shared/data/src/commonMain/kotlin/com/leoho/buyledger/shared/data/photo/PhotoFiles.kt
-  - shared/data/src/commonMain/kotlin/com/leoho/buyledger/shared/data/photo/PhotoInput.kt
-  - shared/data/src/commonMain/kotlin/com/leoho/buyledger/shared/data/photo/PhotoStore.kt
-  - shared/data/src/commonMain/kotlin/com/leoho/buyledger/shared/data/photo/PlatformFiles.kt
-  - shared/data/src/commonMain/kotlin/com/leoho/buyledger/shared/data/records/CampaignRecords.kt
-  - shared/data/src/commonMain/kotlin/com/leoho/buyledger/shared/data/records/LookupCatalogReader.kt
-  - shared/data/src/commonMain/kotlin/com/leoho/buyledger/shared/data/records/LookupEditor.kt
-  - shared/data/src/commonMain/kotlin/com/leoho/buyledger/shared/data/records/LookupRecords.kt
-  - shared/data/src/commonMain/kotlin/com/leoho/buyledger/shared/data/records/OrderRecords.kt
-  - shared/data/src/commonMain/kotlin/com/leoho/buyledger/shared/data/records/RecordValues.kt
-  - shared/data/src/commonMain/sqldelight/com/leoho/buyledger/shared/data/schema/Campaign.sq
-  - shared/data/src/commonMain/sqldelight/com/leoho/buyledger/shared/data/schema/LedgerOrder.sq
-  - shared/data/src/commonMain/sqldelight/com/leoho/buyledger/shared/data/schema/Lookup.sq
   - shared/data/src/commonMain/sqldelight/com/leoho/buyledger/shared/data/schema/MigrationState.sq
-  - shared/data/src/commonMain/sqldelight/databases/1.db
-  - shared/data/src/commonTest/kotlin/com/leoho/buyledger/shared/data/MemoryLedger.kt
-  - shared/data/src/commonTest/kotlin/com/leoho/buyledger/shared/data/TemporaryLedger.kt
-  - shared/data/src/commonTest/kotlin/com/leoho/buyledger/shared/data/TestDriverFactories.kt
-  - shared/data/src/commonTest/kotlin/com/leoho/buyledger/shared/data/TestLedgerOrders.kt
-  - shared/data/src/commonTest/kotlin/com/leoho/buyledger/shared/data/TestLedgerRecords.kt
-  - shared/data/src/commonTest/kotlin/com/leoho/buyledger/shared/data/TestQueries.kt
-  - shared/data/src/commonTest/kotlin/com/leoho/buyledger/shared/parity/DatasetChecksumParity.kt
-  - shared/data/src/commonTest/kotlin/com/leoho/buyledger/shared/parity/ParityDataset.kt
-  - shared/data/src/commonTest/kotlin/com/leoho/buyledger/shared/parity/RepositoryOperation.kt
-  - shared/data/src/commonTest/kotlin/com/leoho/buyledger/shared/parity/RepositoryResult.kt
-  - shared/data/src/commonTest/kotlin/com/leoho/buyledger/shared/parity/RepositoryScenariosParity.kt
-  - shared/data/src/iosMain/kotlin/com/leoho/buyledger/shared/data/NativeDriverFactory.kt
-  - shared/data/src/iosMain/kotlin/com/leoho/buyledger/shared/data/NulRejectingDriver.kt
-  - shared/data/src/iosMain/kotlin/com/leoho/buyledger/shared/data/Sha256.ios.kt
-  - shared/data/src/iosMain/kotlin/com/leoho/buyledger/shared/data/photo/PlatformFiles.ios.kt
-  - shared/data/src/iosTest/kotlin/com/leoho/buyledger/shared/data/TestDriverFactories.ios.kt
-  - shared/domain/src/commonMain/kotlin/com/leoho/buyledger/shared/domain/FeeItemRules.kt
-  - shared/domain/src/commonMain/kotlin/com/leoho/buyledger/shared/domain/LookupCatalogQueries.kt
-  - shared/domain/src/commonMain/kotlin/com/leoho/buyledger/shared/domain/LookupItemAddition.kt
-  - shared/domain/src/commonMain/kotlin/com/leoho/buyledger/shared/domain/LookupItemRename.kt
-  - shared/domain/src/commonMain/kotlin/com/leoho/buyledger/shared/domain/LookupKind.kt
-  - shared/domain/src/commonMain/kotlin/com/leoho/buyledger/shared/domain/LookupManagedKind.kt
-  - shared/domain/src/commonMain/kotlin/com/leoho/buyledger/shared/domain/OrderSourceConfigurationRules.kt
-  - shared/domain/src/commonMain/kotlin/com/leoho/buyledger/shared/domain/OrderSourceEditing.kt
-  - shared/domain/src/commonMain/kotlin/com/leoho/buyledger/shared/domain/OrderStatusRules.kt
-  - shared/domain/src/commonTest/kotlin/com/leoho/buyledger/shared/domain/TestLookups.kt
-  - shared/fixtures/dataset/README.md
-  - shared/fixtures/dataset/dataset-checksum.json
-  - shared/fixtures/parity/README.md
-  - shared/fixtures/parity/repository-scenarios.json
-  - shared/gradle/libs.versions.toml
-  - shared/parity-support/src/commonTest/kotlin/com/leoho/buyledger/shared/parity/ParitySubject.kt
+  - shared/data/src/iosMain/kotlin/com/leoho/buyledger/shared/data/ConstraintViolation.kt
+  - shared/migration/build.gradle.kts
+  - shared/migration/src/iosMain/kotlin/com/leoho/buyledger/shared/migration/ImportComparison.kt
+  - shared/migration/src/iosMain/kotlin/com/leoho/buyledger/shared/migration/ImportOutcome.kt
+  - shared/migration/src/iosMain/kotlin/com/leoho/buyledger/shared/migration/ImportSource.kt
+  - shared/migration/src/iosMain/kotlin/com/leoho/buyledger/shared/migration/LedgerReset.kt
+  - shared/migration/src/iosMain/kotlin/com/leoho/buyledger/shared/migration/LegacyImportSession.kt
+  - shared/migration/src/iosMain/kotlin/com/leoho/buyledger/shared/migration/MigrationFinding.kt
+  - shared/migration/src/iosMain/kotlin/com/leoho/buyledger/shared/migration/MigrationLedger.kt
+  - shared/migration/src/iosTest/kotlin/com/leoho/buyledger/shared/migration/MigrationTestLedger.kt
+  - shared/migration/src/iosTest/kotlin/com/leoho/buyledger/shared/migration/TestImport.kt
   - shared/settings.gradle.kts
 tests:
+  - shared/bridge/src/androidHostTest/kotlin/com/leoho/buyledger/shared/bridge/CoreModuleVerifyTest.kt
   - shared/bridge/src/commonTest/kotlin/com/leoho/buyledger/shared/bridge/CoreModuleTest.kt
-  - shared/build-logic/src/test/kotlin/com/leoho/buyledger/buildlogic/LibraryOwnersTest.kt
-  - shared/build-logic/src/test/kotlin/com/leoho/buyledger/buildlogic/ParityFixtureSourceTest.kt
-  - shared/build-logic/src/test/kotlin/com/leoho/buyledger/buildlogic/ParityFixturesTest.kt
-  - shared/build-logic/src/test/kotlin/com/leoho/buyledger/buildlogic/SchemaSnapshotsTest.kt
-  - shared/core-model/src/commonTest/kotlin/com/leoho/buyledger/shared/parity/SuspendingParitySubjectTest.kt
-  - shared/data/src/commonTest/kotlin/com/leoho/buyledger/shared/data/CampaignRepositoryTest.kt
-  - shared/data/src/commonTest/kotlin/com/leoho/buyledger/shared/data/CurrencyMetadataRepositoryTest.kt
+  - shared/bridge/src/commonTest/kotlin/com/leoho/buyledger/shared/bridge/SharedKoinTest.kt
+  - shared/bridge/src/iosTest/kotlin/com/leoho/buyledger/shared/bridge/SharedEntryPointsTest.kt
+  - shared/build-logic/src/test/kotlin/com/leoho/buyledger/buildlogic/LifecycleApiUsersTest.kt
   - shared/data/src/commonTest/kotlin/com/leoho/buyledger/shared/data/DatabaseHandleTest.kt
-  - shared/data/src/commonTest/kotlin/com/leoho/buyledger/shared/data/LookupRepositoryTest.kt
+  - shared/data/src/commonTest/kotlin/com/leoho/buyledger/shared/data/LedgerDatasetRepositoryTest.kt
   - shared/data/src/commonTest/kotlin/com/leoho/buyledger/shared/data/MigrationStateRepositoryTest.kt
-  - shared/data/src/commonTest/kotlin/com/leoho/buyledger/shared/data/OrderRepositoryTest.kt
-  - shared/data/src/commonTest/kotlin/com/leoho/buyledger/shared/data/Sha256Test.kt
-  - shared/data/src/commonTest/kotlin/com/leoho/buyledger/shared/data/checksum/DatasetChecksumTest.kt
-  - shared/data/src/commonTest/kotlin/com/leoho/buyledger/shared/data/checksum/DatasetSerializationKeysTest.kt
-  - shared/data/src/commonTest/kotlin/com/leoho/buyledger/shared/data/photo/PhotoStorageTest.kt
-  - shared/data/src/commonTest/kotlin/com/leoho/buyledger/shared/data/records/CampaignRecordsTest.kt
-  - shared/data/src/commonTest/kotlin/com/leoho/buyledger/shared/data/records/LookupRecordsTest.kt
-  - shared/data/src/commonTest/kotlin/com/leoho/buyledger/shared/data/records/OrderRecordsTest.kt
-  - shared/data/src/iosTest/kotlin/com/leoho/buyledger/shared/data/NativeDriverFactoryTest.kt
-  - shared/domain/src/commonTest/kotlin/com/leoho/buyledger/shared/domain/FeeItemRulesTest.kt
-  - shared/domain/src/commonTest/kotlin/com/leoho/buyledger/shared/domain/LookupCatalogTest.kt
-  - shared/domain/src/commonTest/kotlin/com/leoho/buyledger/shared/domain/LookupItemRenameTest.kt
-  - shared/domain/src/commonTest/kotlin/com/leoho/buyledger/shared/domain/LookupKindTest.kt
-  - shared/domain/src/commonTest/kotlin/com/leoho/buyledger/shared/domain/OrderSourceConfigurationRulesTest.kt
-  - shared/domain/src/commonTest/kotlin/com/leoho/buyledger/shared/domain/OrderSourceEditingTest.kt
-  - shared/domain/src/commonTest/kotlin/com/leoho/buyledger/shared/domain/OrderStatusRulesTest.kt
+  - shared/data/src/commonTest/kotlin/com/leoho/buyledger/shared/data/RawLedgerRecordMappingTest.kt
+  - shared/data/src/iosTest/kotlin/com/leoho/buyledger/shared/data/ConstraintViolationTest.kt
+  - shared/migration/src/iosTest/kotlin/com/leoho/buyledger/shared/migration/LedgerResetTest.kt
+  - shared/migration/src/iosTest/kotlin/com/leoho/buyledger/shared/migration/LegacyImportSessionTest.kt
+  - shared/migration/src/iosTest/kotlin/com/leoho/buyledger/shared/migration/MigrationLedgerTest.kt
 -->
 
 ---

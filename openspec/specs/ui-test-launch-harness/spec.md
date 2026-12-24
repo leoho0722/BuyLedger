@@ -1297,3 +1297,255 @@ code:
   - apps/ios/BuyLedgerUITests/Tests/More/LookupManagementTests.swift
   - apps/ios/CLAUDE.md
 -->
+
+---
+### Requirement: UI test launches isolate migration files and do not import by default
+
+In UI test mode, the app SHALL place the shared database, the photo directory, the migration state and sequence files, the moved-aside directories and the cold backups in a migration directory owned by the UI test store, and SHALL NOT read or write the production locations of these files. An in-memory UI test store SHALL get a new migration directory on every launch, and resetting a file-based UI test store SHALL remove its migration directory. A UI test launch SHALL NOT start an import unless the launch arguments request it. When the launch argument `-BLUITestMigration completed` is present, the app SHALL complete the import from the seeded data before the root screen appears; with an in-memory UI test store, the cold backup step SHALL be recorded as skipped.
+
+#### Scenario: A default UI test launch does not import
+
+- **WHEN** the app launches in UI test mode without a migration launch argument
+- **THEN** the migration state reads not started and no shared database file exists in the migration directory
+
+#### Scenario: A migration UI test launch
+
+- **WHEN** the app launches in UI test mode with `-BLUITestMigration completed` and the default seed profile
+- **THEN** the migration status screen reads completed before any interaction, and the order counts of both stores are equal
+
+#### Scenario: Migration files do not survive a relaunch
+
+- **GIVEN** a UI test launch with an in-memory store that completed the import
+- **WHEN** the app is relaunched in UI test mode without a migration launch argument
+- **THEN** the migration state reads not started
+
+<!-- @trace
+source: 06-legacy-store-import
+updated: 2026-12-24
+code:
+  - .github/workflows/ci.yml
+  - README.md
+  - apps/ios/BuyLedger/App/AppLaunchConfigurator.swift
+  - apps/ios/BuyLedger/App/BuyLedgerApp.swift
+  - apps/ios/BuyLedger/App/Migration/MigrationAssembly.swift
+  - apps/ios/BuyLedger/App/Testing/BLUITestHarness.swift
+  - apps/ios/BuyLedger/App/Testing/Configuration/BLUITestConfiguration.swift
+  - apps/ios/BuyLedger/App/Testing/Configuration/BLUITestMigration.swift
+  - apps/ios/BuyLedger/App/Testing/Overrides/DependencyValues+BLUITestOverrides.swift
+  - apps/ios/BuyLedger/Core/Extensions/String+Extensions.swift
+  - apps/ios/BuyLedger/Core/Extensions/URL+Extensions.swift
+  - apps/ios/BuyLedger/Core/Migration/Backup/MigrationBackupError.swift
+  - apps/ios/BuyLedger/Core/Migration/Backup/MigrationBackupPurpose.swift
+  - apps/ios/BuyLedger/Core/Migration/Backup/MigrationColdBackup.swift
+  - apps/ios/BuyLedger/Core/Migration/Backup/SQLiteConnection.swift
+  - apps/ios/BuyLedger/Core/Migration/Checksum/CanonicalDecimal.swift
+  - apps/ios/BuyLedger/Core/Migration/Checksum/CanonicalDecimalError.swift
+  - apps/ios/BuyLedger/Core/Migration/Checksum/Data+SHA256.swift
+  - apps/ios/BuyLedger/Core/Migration/Checksum/DatasetEntity.swift
+  - apps/ios/BuyLedger/Core/Migration/Checksum/DatasetLine.swift
+  - apps/ios/BuyLedger/Core/Migration/Checksum/DatasetValue.swift
+  - apps/ios/BuyLedger/Core/Migration/Checksum/EpochMilliseconds.swift
+  - apps/ios/BuyLedger/Core/Migration/Checksum/LedgerDatasetChecksum.swift
+  - apps/ios/BuyLedger/Core/Migration/Checksum/LedgerDatasetReport.swift
+  - apps/ios/BuyLedger/Core/Migration/Engine/MigrationAttentionReason.swift
+  - apps/ios/BuyLedger/Core/Migration/Engine/MigrationEngine.swift
+  - apps/ios/BuyLedger/Core/Migration/Engine/MigrationMode.swift
+  - apps/ios/BuyLedger/Core/Migration/Engine/MigrationOperations.swift
+  - apps/ios/BuyLedger/Core/Migration/Engine/MigrationRequest.swift
+  - apps/ios/BuyLedger/Core/Migration/FormatStyle+MigrationTimestamp.swift
+  - apps/ios/BuyLedger/Core/Migration/Import/LegacyImportOutcome.swift
+  - apps/ios/BuyLedger/Core/Migration/Import/LegacyImportResult.swift
+  - apps/ios/BuyLedger/Core/Migration/Import/LegacyLedgerExporter.swift
+  - apps/ios/BuyLedger/Core/Migration/Import/LegacyLedgerFinding.swift
+  - apps/ios/BuyLedger/Core/Migration/Import/LegacyLedgerScanner.swift
+  - apps/ios/BuyLedger/Core/Migration/Import/LegacyNameScanner.swift
+  - apps/ios/BuyLedger/Core/Migration/Import/LegacyRecordConverter.swift
+  - apps/ios/BuyLedger/Core/Migration/Import/LegacyRecordScanner.swift
+  - apps/ios/BuyLedger/Core/Migration/Import/LegacyStoreFile.swift
+  - apps/ios/BuyLedger/Core/Migration/Import/LegacyStoreImporter.swift
+  - apps/ios/BuyLedger/Core/Migration/Import/MigrationImportSummary.swift
+  - apps/ios/BuyLedger/Core/Migration/Ledger/MigrationIssue.swift
+  - apps/ios/BuyLedger/Core/Migration/Ledger/SharedLedger.swift
+  - apps/ios/BuyLedger/Core/Migration/Ledger/SharedLedgerAccess.swift
+  - apps/ios/BuyLedger/Core/Migration/Ledger/SharedLedgerStatus.swift
+  - apps/ios/BuyLedger/Core/Migration/MigrationFileLocations.swift
+  - apps/ios/BuyLedger/Core/Migration/Service/MigrationReport.swift
+  - apps/ios/BuyLedger/Core/Migration/Service/MigrationReporter.swift
+  - apps/ios/BuyLedger/Core/Migration/Service/MigrationService.swift
+  - apps/ios/BuyLedger/Core/Migration/Snapshot/LegacyCampaign.swift
+  - apps/ios/BuyLedger/Core/Migration/Snapshot/LegacyFeeItem.swift
+  - apps/ios/BuyLedger/Core/Migration/Snapshot/LegacyLedgerSnapshot.swift
+  - apps/ios/BuyLedger/Core/Migration/Snapshot/LegacyOrder.swift
+  - apps/ios/BuyLedger/Core/Migration/Snapshot/LegacyOrderSource.swift
+  - apps/ios/BuyLedger/Core/Migration/Snapshot/LegacyPaymentMethod.swift
+  - apps/ios/BuyLedger/Core/Migration/Snapshot/LegacyReminderLink.swift
+  - apps/ios/BuyLedger/Core/Migration/State/MigrationPrimaryStore.swift
+  - apps/ios/BuyLedger/Core/Migration/State/MigrationSequences.swift
+  - apps/ios/BuyLedger/Core/Migration/State/MigrationState.swift
+  - apps/ios/BuyLedger/Core/Migration/State/MigrationStateError.swift
+  - apps/ios/BuyLedger/Core/Migration/State/MigrationStateStore.swift
+  - apps/ios/BuyLedger/Core/Migration/State/SharedDatabaseMarkers.swift
+  - apps/ios/BuyLedger/Core/SharedBridge/KotlinReference.swift
+  - apps/ios/BuyLedger/Core/SharedBridge/SharedNamespaces.swift
+  - apps/ios/BuyLedger/Core/Telemetry/TelemetryService.swift
+  - apps/ios/BuyLedger/Features/App/Presentation/Root/RootFeature.swift
+  - apps/ios/BuyLedger/Features/App/Presentation/Root/RootView.swift
+  - apps/ios/BuyLedger/Features/App/Presentation/RootLaunch/RootLaunchFeature.swift
+  - apps/ios/BuyLedger/Features/App/Presentation/RootLaunch/RootLaunchOperations.swift
+  - apps/ios/BuyLedger/Features/Settings/Presentation/MigrationStatus/MigrationCountRow.swift
+  - apps/ios/BuyLedger/Features/Settings/Presentation/MigrationStatus/MigrationIssueKind.swift
+  - apps/ios/BuyLedger/Features/Settings/Presentation/MigrationStatus/MigrationIssueRow.swift
+  - apps/ios/BuyLedger/Features/Settings/Presentation/MigrationStatus/MigrationModeStyle.swift
+  - apps/ios/BuyLedger/Features/Settings/Presentation/MigrationStatus/MigrationStatusFeature.swift
+  - apps/ios/BuyLedger/Features/Settings/Presentation/MigrationStatus/MigrationStatusView.swift
+  - apps/ios/BuyLedger/Features/Settings/Presentation/Root/SettingsFeature.swift
+  - apps/ios/BuyLedger/Features/Settings/Presentation/Root/SettingsView.swift
+  - apps/ios/BuyLedger/Resources/Localizable.xcstrings
+  - apps/ios/BuyLedger/Resources/PrivacyInfo.xcprivacy
+  - apps/ios/BuyLedgerAccessibilityIDs/BLAccessibilityID+More.swift
+  - apps/ios/BuyLedgerTests/App/Migration/MigrationAssemblyTests.swift
+  - apps/ios/BuyLedgerTests/App/Testing/BLUITestConfigurationTests.swift
+  - apps/ios/BuyLedgerTests/App/Testing/BLUITestHarnessMigrationTests.swift
+  - apps/ios/BuyLedgerTests/Core/Migration/Backup/MigrationColdBackupTests.swift
+  - apps/ios/BuyLedgerTests/Core/Migration/Checksum/CanonicalDecimalTests.swift
+  - apps/ios/BuyLedgerTests/Core/Migration/Checksum/EpochMillisecondsTests.swift
+  - apps/ios/BuyLedgerTests/Core/Migration/Engine/MigrationEngineModeStreamTests.swift
+  - apps/ios/BuyLedgerTests/Core/Migration/Engine/MigrationEngineProbe.swift
+  - apps/ios/BuyLedgerTests/Core/Migration/Engine/MigrationEngineTests.swift
+  - apps/ios/BuyLedgerTests/Core/Migration/Engine/MigrationImportFlowTests.swift
+  - apps/ios/BuyLedgerTests/Core/Migration/Engine/MigrationModeTests.swift
+  - apps/ios/BuyLedgerTests/Core/Migration/Engine/MigrationMoveAsideTests.swift
+  - apps/ios/BuyLedgerTests/Core/Migration/Engine/MigrationOperations+TestSupport.swift
+  - apps/ios/BuyLedgerTests/Core/Migration/Engine/MigrationPreconditionTests.swift
+  - apps/ios/BuyLedgerTests/Core/Migration/Import/LegacyDatabaseSpy.swift
+  - apps/ios/BuyLedgerTests/Core/Migration/Import/LegacyImportOutcomeTests.swift
+  - apps/ios/BuyLedgerTests/Core/Migration/Import/LegacyLedgerExporterTests.swift
+  - apps/ios/BuyLedgerTests/Core/Migration/Import/LegacyLedgerScannerTests.swift
+  - apps/ios/BuyLedgerTests/Core/Migration/Import/LegacyStoreFileTests.swift
+  - apps/ios/BuyLedgerTests/Core/Migration/Import/MigrationImportSummaryTests.swift
+  - apps/ios/BuyLedgerTests/Core/Migration/Ledger/SharedLedgerAccessTests.swift
+  - apps/ios/BuyLedgerTests/Core/Migration/MigrationFileLocationsTests.swift
+  - apps/ios/BuyLedgerTests/Core/Migration/MigrationTestDevice.swift
+  - apps/ios/BuyLedgerTests/Core/Migration/Snapshot/LegacyLedgerSnapshotTests.swift
+  - apps/ios/BuyLedgerTests/Core/Migration/State/MigrationStateStoreEstablishTests.swift
+  - apps/ios/BuyLedgerTests/Core/Migration/State/MigrationStateStoreReadTests.swift
+  - apps/ios/BuyLedgerTests/Core/Migration/State/MigrationStateStoreSequenceTests.swift
+  - apps/ios/BuyLedgerTests/Core/Migration/State/MigrationStateStoreTestSupport.swift
+  - apps/ios/BuyLedgerTests/Core/Migration/State/MigrationStateStoreUpdateTests.swift
+  - apps/ios/BuyLedgerTests/Features/App/RootFeatureCampaignLoadingTests.swift
+  - apps/ios/BuyLedgerTests/Features/App/RootFeatureCurrencyCodesTests.swift
+  - apps/ios/BuyLedgerTests/Features/App/RootFeatureForegroundTests.swift
+  - apps/ios/BuyLedgerTests/Features/App/RootFeatureLoadRequestsTests.swift
+  - apps/ios/BuyLedgerTests/Features/App/RootFeatureLookupCatalogTests.swift
+  - apps/ios/BuyLedgerTests/Features/App/RootFeatureTests.swift
+  - apps/ios/BuyLedgerTests/Features/App/RootLaunchFeatureTests.swift
+  - apps/ios/BuyLedgerTests/Features/Settings/MigrationStatus/MigrationIssueKindTests.swift
+  - apps/ios/BuyLedgerTests/Features/Settings/MigrationStatus/MigrationStatusFeatureTests.swift
+  - apps/ios/BuyLedgerTests/Fixtures/LegacyLedgerSnapshot+Fixture.swift
+  - apps/ios/BuyLedgerTests/Guards/DatasetSerializationKeysTests.swift
+  - apps/ios/BuyLedgerTests/Guards/PrivacyManifestTests.swift
+  - apps/ios/BuyLedgerTests/Guards/UncheckedSendableScanTests.swift
+  - apps/ios/BuyLedgerTests/Parity/CanonicalDecimal+Parity.swift
+  - apps/ios/BuyLedgerTests/Parity/CanonicalDecimal.swift
+  - apps/ios/BuyLedgerTests/Parity/CanonicalDecimalError.swift
+  - apps/ios/BuyLedgerTests/Parity/CanonicalDecimalTests.swift
+  - apps/ios/BuyLedgerTests/Parity/Dataset/Data+SHA256.swift
+  - apps/ios/BuyLedgerTests/Parity/Dataset/DatasetEntity+Parity.swift
+  - apps/ios/BuyLedgerTests/Parity/Dataset/DatasetEntity.swift
+  - apps/ios/BuyLedgerTests/Parity/Dataset/DatasetLine.swift
+  - apps/ios/BuyLedgerTests/Parity/Dataset/DatasetValue.swift
+  - apps/ios/BuyLedgerTests/Parity/Dataset/LedgerDatasetChecksum.swift
+  - apps/ios/BuyLedgerTests/Parity/Dataset/LedgerDatasetReport.swift
+  - apps/ios/BuyLedgerTests/Parity/Dataset/LegacyLedgerSnapshot+PhotoHashes.swift
+  - apps/ios/BuyLedgerTests/Parity/Dataset/LegacyOrder+PhotoHashes.swift
+  - apps/ios/BuyLedgerTests/Parity/Dataset/ParityDatasetReport.swift
+  - apps/ios/BuyLedgerTests/Parity/EpochMilliseconds+Parity.swift
+  - apps/ios/BuyLedgerTests/Parity/EpochMilliseconds.swift
+  - apps/ios/BuyLedgerTests/Parity/EpochMillisecondsTests.swift
+  - apps/ios/BuyLedgerTests/Parity/ParityDatedInputProtocol.swift
+  - apps/ios/BuyLedgerTests/Parity/ParityFixtureLibraryTests.swift
+  - apps/ios/BuyLedgerTests/Parity/ParityInputRules.swift
+  - apps/ios/BuyLedgerTests/Parity/ParityReminderLink.swift
+  - apps/ios/BuyLedgerTests/Parity/RepositoryScenarios/RepositoryResult.swift
+  - apps/ios/BuyLedgerTests/Parity/RepositoryScenarios/RepositoryScenarioRunner.swift
+  - apps/ios/BuyLedgerTests/Parity/Subjects/DatasetChecksumParity.swift
+  - apps/ios/BuyLedgerTests/Parity/Subjects/RepositoryScenariosParity.swift
+  - apps/ios/BuyLedgerTests/SharedBridge/KotlinReference.swift
+  - apps/ios/BuyLedgerTests/SharedBridge/SharedBridgeTests.swift
+  - apps/ios/BuyLedgerTests/SharedBridge/SharedInteropProbe.swift
+  - apps/ios/BuyLedgerTests/SharedBridge/SwiftExportCoroutineTests.swift
+  - apps/ios/BuyLedgerTests/SharedBridge/SwiftExportLifetimeTests.swift
+  - apps/ios/BuyLedgerTests/SharedBridge/SwiftExportPlatformTests.swift
+  - apps/ios/BuyLedgerTests/SharedBridge/SwiftExportValueTests.swift
+  - apps/ios/BuyLedgerTests/SnapshotTests/SnapshotMigrationStatusTests.swift
+  - apps/ios/BuyLedgerTests/SnapshotTests/SnapshotMoreTests.swift
+  - apps/ios/BuyLedgerTests/SnapshotTests/__Snapshots__/SnapshotMigrationStatusTests/migrationCountRow_英文最大字級_筆數完整換行.1.png
+  - apps/ios/BuyLedgerTests/SnapshotTests/__Snapshots__/SnapshotMigrationStatusTests/migrationStatusView_四種狀態_顯示對應內容-example-style.imported-dark.png
+  - apps/ios/BuyLedgerTests/SnapshotTests/__Snapshots__/SnapshotMigrationStatusTests/migrationStatusView_四種狀態_顯示對應內容-example-style.imported-light.png
+  - apps/ios/BuyLedgerTests/SnapshotTests/__Snapshots__/SnapshotMigrationStatusTests/migrationStatusView_四種狀態_顯示對應內容-example-style.importing-dark.png
+  - apps/ios/BuyLedgerTests/SnapshotTests/__Snapshots__/SnapshotMigrationStatusTests/migrationStatusView_四種狀態_顯示對應內容-example-style.importing-light.png
+  - apps/ios/BuyLedgerTests/SnapshotTests/__Snapshots__/SnapshotMigrationStatusTests/migrationStatusView_四種狀態_顯示對應內容-example-style.needsAttention-dark.png
+  - apps/ios/BuyLedgerTests/SnapshotTests/__Snapshots__/SnapshotMigrationStatusTests/migrationStatusView_四種狀態_顯示對應內容-example-style.needsAttention-light.png
+  - apps/ios/BuyLedgerTests/SnapshotTests/__Snapshots__/SnapshotMigrationStatusTests/migrationStatusView_四種狀態_顯示對應內容-example-style.notImported-dark.png
+  - apps/ios/BuyLedgerTests/SnapshotTests/__Snapshots__/SnapshotMigrationStatusTests/migrationStatusView_四種狀態_顯示對應內容-example-style.notImported-light.png
+  - apps/ios/BuyLedgerTests/SnapshotTests/__Snapshots__/SnapshotMoreTests/settingsView_開啟AI摘要與生物辨識_顯示對應列.1.png
+  - apps/ios/BuyLedgerTests/SnapshotTests/__Snapshots__/SnapshotMoreTests/settingsView_預設偏好_顯示版本與偏好列.1.png
+  - apps/ios/BuyLedgerTests/Support/TemporaryLedgerDirectory.swift
+  - apps/ios/BuyLedgerUITests/Screens/More/DataMigrationStatusScreen.swift
+  - apps/ios/BuyLedgerUITests/Screens/More/SettingsScreen.swift
+  - apps/ios/BuyLedgerUITests/Support/LaunchOptions.swift
+  - apps/ios/BuyLedgerUITests/Tests/More/DataMigrationStatusUITests.swift
+  - apps/ios/CLAUDE.md
+  - apps/ios/README.md
+  - shared/CLAUDE.md
+  - shared/README.md
+  - shared/bridge/api/BuyLedgerShared.swift-api.txt
+  - shared/bridge/build.gradle.kts
+  - shared/bridge/src/commonMain/kotlin/com/leoho/buyledger/shared/bridge/CoreModule.kt
+  - shared/bridge/src/commonMain/kotlin/com/leoho/buyledger/shared/bridge/DataModule.kt
+  - shared/bridge/src/commonMain/kotlin/com/leoho/buyledger/shared/bridge/SharedConfiguration.kt
+  - shared/bridge/src/commonMain/kotlin/com/leoho/buyledger/shared/bridge/SharedKoin.kt
+  - shared/bridge/src/commonTest/kotlin/com/leoho/buyledger/shared/bridge/TestConfigurations.kt
+  - shared/bridge/src/iosMain/kotlin/com/leoho/buyledger/shared/bridge/IosPlatformModule.kt
+  - shared/bridge/src/iosMain/kotlin/com/leoho/buyledger/shared/bridge/MigrationModule.kt
+  - shared/bridge/src/iosMain/kotlin/com/leoho/buyledger/shared/bridge/SharedEntryPoints.kt
+  - shared/bridge/src/iosMain/kotlin/com/leoho/buyledger/shared/bridge/SharedEnvironment.kt
+  - shared/build-logic/src/main/kotlin/buyledger.shared-module.gradle.kts
+  - shared/build-logic/src/main/kotlin/com/leoho/buyledger/buildlogic/CheckModuleLayers.kt
+  - shared/build-logic/src/main/kotlin/com/leoho/buyledger/buildlogic/LifecycleApiUsers.kt
+  - shared/build.gradle.kts
+  - shared/data/src/commonMain/kotlin/com/leoho/buyledger/shared/data/DatabaseHandle.kt
+  - shared/data/src/commonMain/kotlin/com/leoho/buyledger/shared/data/LedgerDatasetRepository.kt
+  - shared/data/src/commonMain/kotlin/com/leoho/buyledger/shared/data/MigrationState.kt
+  - shared/data/src/commonMain/kotlin/com/leoho/buyledger/shared/data/MigrationStateRepository.kt
+  - shared/data/src/commonMain/kotlin/com/leoho/buyledger/shared/data/RawLedgerRecordMapping.kt
+  - shared/data/src/commonMain/kotlin/com/leoho/buyledger/shared/data/RawLedgerRecords.kt
+  - shared/data/src/commonMain/kotlin/com/leoho/buyledger/shared/data/checksum/LedgerDataset.kt
+  - shared/data/src/commonMain/sqldelight/com/leoho/buyledger/shared/data/schema/MigrationState.sq
+  - shared/data/src/iosMain/kotlin/com/leoho/buyledger/shared/data/ConstraintViolation.kt
+  - shared/migration/build.gradle.kts
+  - shared/migration/src/iosMain/kotlin/com/leoho/buyledger/shared/migration/ImportComparison.kt
+  - shared/migration/src/iosMain/kotlin/com/leoho/buyledger/shared/migration/ImportOutcome.kt
+  - shared/migration/src/iosMain/kotlin/com/leoho/buyledger/shared/migration/ImportSource.kt
+  - shared/migration/src/iosMain/kotlin/com/leoho/buyledger/shared/migration/LedgerReset.kt
+  - shared/migration/src/iosMain/kotlin/com/leoho/buyledger/shared/migration/LegacyImportSession.kt
+  - shared/migration/src/iosMain/kotlin/com/leoho/buyledger/shared/migration/MigrationFinding.kt
+  - shared/migration/src/iosMain/kotlin/com/leoho/buyledger/shared/migration/MigrationLedger.kt
+  - shared/migration/src/iosTest/kotlin/com/leoho/buyledger/shared/migration/MigrationTestLedger.kt
+  - shared/migration/src/iosTest/kotlin/com/leoho/buyledger/shared/migration/TestImport.kt
+  - shared/settings.gradle.kts
+tests:
+  - shared/bridge/src/androidHostTest/kotlin/com/leoho/buyledger/shared/bridge/CoreModuleVerifyTest.kt
+  - shared/bridge/src/commonTest/kotlin/com/leoho/buyledger/shared/bridge/CoreModuleTest.kt
+  - shared/bridge/src/commonTest/kotlin/com/leoho/buyledger/shared/bridge/SharedKoinTest.kt
+  - shared/bridge/src/iosTest/kotlin/com/leoho/buyledger/shared/bridge/SharedEntryPointsTest.kt
+  - shared/build-logic/src/test/kotlin/com/leoho/buyledger/buildlogic/LifecycleApiUsersTest.kt
+  - shared/data/src/commonTest/kotlin/com/leoho/buyledger/shared/data/DatabaseHandleTest.kt
+  - shared/data/src/commonTest/kotlin/com/leoho/buyledger/shared/data/LedgerDatasetRepositoryTest.kt
+  - shared/data/src/commonTest/kotlin/com/leoho/buyledger/shared/data/MigrationStateRepositoryTest.kt
+  - shared/data/src/commonTest/kotlin/com/leoho/buyledger/shared/data/RawLedgerRecordMappingTest.kt
+  - shared/data/src/iosTest/kotlin/com/leoho/buyledger/shared/data/ConstraintViolationTest.kt
+  - shared/migration/src/iosTest/kotlin/com/leoho/buyledger/shared/migration/LedgerResetTest.kt
+  - shared/migration/src/iosTest/kotlin/com/leoho/buyledger/shared/migration/LegacyImportSessionTest.kt
+  - shared/migration/src/iosTest/kotlin/com/leoho/buyledger/shared/migration/MigrationLedgerTest.kt
+-->
