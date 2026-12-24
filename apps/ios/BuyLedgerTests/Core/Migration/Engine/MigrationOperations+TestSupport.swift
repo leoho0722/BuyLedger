@@ -50,10 +50,34 @@ extension MigrationOperations {
                 recordSummary: importer.recordSummary
             ),
             comparison: comparison,
+            alignment: alignment.replacing(readProbes: comparison.readProbes),
             formulaCheck: formulaCheck,
             reporter: reporter,
             calendar: calendar,
             now: now ?? self.now,
+            recordSummary: recordSummary
+        )
+    }
+}
+
+extension AlignmentProcedure {
+
+    /// 換掉讀取探針，其他元件維持相同
+    ///
+    /// - Parameter readProbes: 新的讀取探針
+    /// - Returns: 換掉之後的對齊流程
+    func replacing(readProbes: [LedgerReadProbe]) -> Self {
+        Self(
+            ledger: ledger,
+            coordinator: coordinator,
+            backup: backup,
+            sharedReader: sharedReader,
+            legacyReader: legacyReader,
+            readProbes: readProbes,
+            photoRestorer: photoRestorer,
+            alignment: alignment,
+            formulaCheck: formulaCheck,
+            now: now,
             recordSummary: recordSummary
         )
     }

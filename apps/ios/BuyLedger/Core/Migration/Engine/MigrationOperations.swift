@@ -37,6 +37,9 @@ struct MigrationOperations: Sendable {
     /// 比對兩個資料庫的方式
     let comparison: LedgerComparison
 
+    /// 以共用資料庫為主時，比對並對齊 SwiftData 的方式
+    let alignment: AlignmentProcedure
+
     /// 對照兩邊公式的方式
     let formulaCheck: FormulaCheck
 
@@ -202,6 +205,11 @@ private extension MigrationOperations {
         await coordinator.use(entry.primaryStore)
         let mode = makeMode(for: entry)
         update { $0.mode = mode }
+        guard entry.primaryStore == .swiftData else {
+            await startWritingBack(update, status: entry.access.status, mode: mode)
+            return
+        }
+
         switch mode {
         case .imported:
             guard await coordinator.startIfTrusted() else {
@@ -212,12 +220,29 @@ private extension MigrationOperations {
                 await ledger.recordShadowStart()
             }
 
-        case .sharedPrimary where isLegacyStoreAvailable:
-            _ = await coordinator.startIfTrusted()
-
         case .notImported, .importing, .comparing, .sharedPrimary, .needsAttention:
             break
         }
+    }
+
+    /// 以共用資料庫為主時，開始把寫入寫回 SwiftData；兩邊可能不同或上次對齊沒有做完時，先比對並對齊
+    ///
+    /// - Parameters:
+    ///   - update: 更新目前的狀態
+    ///   - status: 共用資料庫的遷移狀態，讀不到時為 `nil`
+    ///   - mode: 進入主內容時的模式；對齊連續太多次沒有結束時不再自動執行
+    func startWritingBack(
+        _ update: MigrationEngine.Update,
+        status: SharedLedgerStatus?,
+        mode: MigrationMode
+    ) async {
+        guard isLegacyStoreAvailable, mode != .needsAttention(.repeatedInterruptions) else {
+            return
+        }
+        if status?.alignmentBackupName == nil, await coordinator.startIfTrusted() {
+            return
+        }
+        await alignStores(update)
     }
 
     /// 啟動後匯入一次；已經匯入時清理沒有訂單使用的照片
@@ -229,6 +254,11 @@ private extension MigrationOperations {
         }
 
         importer.removeUnfinishedBackups()
+        guard coordinator.primaryStore == .swiftData else {
+            await ledger.cleanUpPhotos()
+            return
+        }
+
         switch makeMode(from: await preparer.currentAccess()) {
         case .imported:
             await ledger.cleanUpPhotos()
@@ -241,7 +271,7 @@ private extension MigrationOperations {
         }
     }
 
-    /// 匯入完成之後才比對，其他模式不做事
+    /// 匯入完成之後才比對，其他模式不做事；以共用資料庫為主時，寫回停止之後也不比對
     ///
     /// - Parameters:
     ///   - onlyWhenDue: 是否只在今天還沒比對過，或兩邊可能不同時比對
@@ -252,19 +282,28 @@ private extension MigrationOperations {
         }
 
         let access = await preparer.currentAccess()
-        guard makeMode(from: access) == .imported,
-              !onlyWhenDue || isComparisonDue(access.status) else {
+        guard !onlyWhenDue || isComparisonDue(access.status) else {
             return
         }
-        await compareStores(update)
+        switch coordinator.primaryStore {
+        case .swiftData:
+            if makeMode(from: access) == .imported {
+                await compareStores(update)
+            }
+
+        case .shared:
+            if coordinator.permission != .primaryOnly {
+                await alignStores(update)
+            }
+        }
     }
 
-    /// 匯入完成之後才讀出 SwiftData 的訂單並對照公式，其他模式不做事
+    /// 匯入完成或已經切換之後，讀出 SwiftData 的訂單並對照公式，其他模式不做事
     ///
     /// - Parameter update: 更新目前的狀態
     func checkFormulas(_ update: MigrationEngine.Update) async {
-        guard isLegacyStoreAvailable,
-              makeMode(from: await preparer.currentAccess()) == .imported else {
+        let isImported = makeMode(from: await preparer.currentAccess()) == .imported
+        guard isLegacyStoreAvailable, isImported || coordinator.primaryStore == .shared else {
             return
         }
 
@@ -284,6 +323,14 @@ private extension MigrationOperations {
     /// - Parameter update: 更新目前的狀態
     func recheck(_ update: MigrationEngine.Update) async {
         guard isLegacyStoreAvailable else {
+            return
+        }
+        guard coordinator.primaryStore == .swiftData else {
+            guard allowAutomaticRetry() else {
+                await publish(update, mode: .needsAttention(.stateFileUnavailable))
+                return
+            }
+            await alignStores(update)
             return
         }
 
@@ -328,6 +375,25 @@ private extension MigrationOperations {
     func compareStores(_ update: MigrationEngine.Update) async {
         await runCountedJob(startingAs: .comparing, update) {
             await runComparison(update)
+        }
+    }
+
+    /// 以共用資料庫為主時比對一次，資料不同時對齊 SwiftData
+    ///
+    /// - Parameter update: 更新目前的狀態
+    func alignStores(_ update: MigrationEngine.Update) async {
+        await runCountedJob(startingAs: .comparing, update) {
+            let outcome = await alignment.run {
+                // 之後的存檔不用再等比對
+                update { $0.gate = .ready }
+            }
+            switch outcome {
+            case .matched(let orderIDs):
+                return orderIDs.isEmpty ? .sharedPrimary : .needsAttention(.photosMissing)
+
+            case .stopped(let failure):
+                return .needsAttention(failure.attentionReason)
+            }
         }
     }
 

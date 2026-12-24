@@ -64,9 +64,17 @@ enum MigrationMode: Equatable, Sendable {
             self = .needsAttention(.stateFileUnavailable)
 
         case .established(let state) where state.primaryStore == .shared:
-            self = buildPrimaryStore == .shared
-                ? .sharedPrimary
-                : .needsAttention(.sharedStoreIsPrimary)
+            guard buildPrimaryStore == .shared else {
+                self = .needsAttention(.sharedStoreIsPrimary)
+                return
+            }
+            if state.unfinishedImportCount >= Self.maximumUnfinishedImports {
+                self = .needsAttention(.repeatedInterruptions)
+            } else if ledgerAccess.status?.orderIDsMissingPhotos.isEmpty == false {
+                self = .needsAttention(.photosMissing)
+            } else {
+                self = .sharedPrimary
+            }
 
         case .established(let state) where state.pendingMoveAsideDirectoryName != nil:
             self = .needsAttention(.moveAsideUnfinished)

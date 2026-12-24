@@ -140,12 +140,30 @@ extension MigrationAssembly {
             now: now,
             recordSummary: recordSummary
         )
+        let readProbes = makeReadProbes(coordinator: coordinator, ledger: ledger)
         let comparison = LedgerComparison(
             coordinator: coordinator,
             legacyReader: legacyReader,
             sharedReader: sharedReader,
-            readProbes: makeReadProbes(coordinator: coordinator, ledger: ledger)
+            readProbes: readProbes
         )
+        let formulaCheck = FormulaCheck(
+            ledger: ledger,
+            monthlyProbe: monthlyFormulaProbe,
+            deviceCalendar: calendar
+        )
+        let photoRestorer = LedgerPhotoRestorer(
+            inspector: sharedReader.inspector,
+            ledger: KotlinReference(environment.migrationLedger()),
+            database: database,
+            makeUUID: makeUUID
+        )
+        let reverseAlignment = ReverseAlignment(
+            inspector: sharedReader.inspector,
+            journal: KotlinReference(environment.landingJournal()),
+            database: database
+        )
+        let backup = LegacyStoreBackup(storeFile: storeFile, purpose: .landing)
         return MigrationOperations(
             isLegacyStoreAvailable: legacyStore != nil,
             stateStore: stateStore,
@@ -153,8 +171,18 @@ extension MigrationAssembly {
             preparer: preparer,
             launch: makeLaunchPreparation(
                 preparer: preparer,
-                storeFile: storeFile,
-                sharedReader: sharedReader,
+                backup: backup,
+                landing: LandingProcedure(
+                    stateStore: stateStore,
+                    ledger: ledger,
+                    backup: backup,
+                    sharedReader: sharedReader,
+                    photoRestorer: photoRestorer,
+                    alignment: reverseAlignment,
+                    coordinator: coordinator,
+                    now: now,
+                    recordSummary: recordSummary
+                ),
                 switching: makeSwitchProcedure(
                     preparer: preparer,
                     importer: importer,
@@ -164,11 +192,20 @@ extension MigrationAssembly {
             coordinator: coordinator,
             importer: importer,
             comparison: comparison,
-            formulaCheck: FormulaCheck(
+            alignment: AlignmentProcedure(
                 ledger: ledger,
-                monthlyProbe: monthlyFormulaProbe,
-                deviceCalendar: calendar
+                coordinator: coordinator,
+                backup: LegacyStoreBackup(storeFile: storeFile, purpose: .alignment),
+                sharedReader: sharedReader,
+                legacyReader: legacyReader,
+                readProbes: readProbes,
+                photoRestorer: photoRestorer,
+                alignment: reverseAlignment,
+                formulaCheck: formulaCheck,
+                now: now,
+                recordSummary: recordSummary
             ),
+            formulaCheck: formulaCheck,
             reporter: MigrationReporter(legacyReader: legacyReader, preparer: preparer),
             calendar: calendar,
             now: now,
@@ -189,48 +226,28 @@ private extension MigrationAssembly {
         return url
     }
 
-    /// 建立主內容出現之前的準備，包含把資料寫回 SwiftData 的流程
+    /// 建立主內容出現之前的準備
     ///
     /// - Parameters:
     ///   - preparer: 開啟與移開共用資料庫的方式
-    ///   - storeFile: SwiftData 的資料庫檔案，資料只在記憶體時為 `nil`
-    ///   - sharedReader: 讀取共用資料庫的方式
-    ///   - switching: 改以共用資料庫為主的方式
+    ///   - backup: 改回以 SwiftData 為主之前的冷備份
+    ///   - landing: 把共用資料庫的資料寫回 SwiftData 的流程
+    ///   - switching: 改以共用資料庫為主的流程
     /// - Returns: 主內容出現之前的準備
     func makeLaunchPreparation(
         preparer: LedgerPreparer,
-        storeFile: LegacyStoreFile?,
-        sharedReader: SharedLedgerReader,
+        backup: LegacyStoreBackup,
+        landing: LandingProcedure,
         switching: SwitchProcedure
     ) -> LaunchPreparation {
-        let backup = LandingBackup(storeFile: storeFile)
-        return LaunchPreparation(
+        LaunchPreparation(
             buildPrimaryStore: buildPrimaryStore,
             isLegacyStoreAvailable: legacyStore != nil,
             stateStore: preparer.stateStore,
             preparer: preparer,
             ledger: preparer.ledger,
             legacyReader: LegacyLedgerReader(database: database),
-            landing: LandingProcedure(
-                stateStore: preparer.stateStore,
-                ledger: preparer.ledger,
-                backup: backup,
-                sharedReader: sharedReader,
-                photoRestorer: LedgerPhotoRestorer(
-                    inspector: sharedReader.inspector,
-                    ledger: KotlinReference(environment.migrationLedger()),
-                    database: database,
-                    makeUUID: makeUUID
-                ),
-                alignment: ReverseAlignment(
-                    inspector: sharedReader.inspector,
-                    journal: KotlinReference(environment.landingJournal()),
-                    database: database
-                ),
-                coordinator: preparer.coordinator,
-                now: now,
-                recordSummary: recordSummary
-            ),
+            landing: landing,
             switching: switching,
             continuation: LegacyStoreContinuation(
                 stateStore: preparer.stateStore,

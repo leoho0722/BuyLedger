@@ -23,6 +23,11 @@ enum MigrationSummary: Equatable, Sendable {
     /// - Parameter summary: 寫回的摘要
     case landed(MigrationLandingSummary)
 
+    /// 以共用資料庫為主時的比對，以及它引起的對齊
+    ///
+    /// - Parameter summary: 比對與對齊的摘要
+    case aligned(MigrationAlignmentSummary)
+
     /// 改以共用資料庫為主
     ///
     /// - Parameter summary: 切換的摘要
@@ -45,6 +50,9 @@ extension MigrationSummary {
         case .landed(let summary):
             "Landing.\(summary.outcome.rawValue)"
 
+        case .aligned(let summary):
+            "PrimaryComparison.\(summary.outcomeCode)"
+
         case .switched(let summary):
             "PrimarySwitch.\(summary.outcomeCode)"
         }
@@ -60,6 +68,9 @@ extension MigrationSummary {
             summary.telemetryValues
 
         case .landed(let summary):
+            summary.telemetryValues
+
+        case .aligned(let summary):
             summary.telemetryValues
 
         case .switched(let summary):

@@ -29,6 +29,8 @@ struct MigrationOwnershipScanTests {
         Owner(expression: "LedgerWriteCoordinator", paths: [assemblyPath]),
         Owner(expression: "makeOperations", paths: [assemblyPath]),
         Owner(expression: "LedgerComparison", paths: [assemblyPath]),
+        Owner(expression: "SwitchProcedure", paths: [assemblyPath]),
+        Owner(expression: "AlignmentProcedure", paths: [assemblyPath]),
         // 比對用的鏡像只取它的讀取探針
         Owner(
             expression: "OrderMirror",

@@ -23,7 +23,7 @@ struct LandingProcedure: Sendable {
     let ledger: SharedLedger
 
     /// 落地之前的冷備份
-    let backup: LandingBackup
+    let backup: LegacyStoreBackup
 
     /// 讀取共用資料庫的快照
     let sharedReader: SharedLedgerReader
@@ -193,9 +193,7 @@ private extension LandingProcedure {
                     backupName: backupName
                 ) {
                 case .aligned(let newCounts):
-                    counts.insertedCount += newCounts.insertedCount
-                    counts.updatedCount += newCounts.updatedCount
-                    counts.removedCount += newCounts.removedCount
+                    counts = counts.adding(newCounts)
 
                 case .refused(let refusal):
                     return .refused(refusal)

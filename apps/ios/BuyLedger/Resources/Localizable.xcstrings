@@ -9654,6 +9654,22 @@
         }
       }
     },
+    "settings.migration.message.alignmentFailed" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The old database wasn't updated to match the shared database, so you can't go back to the previous version for now. The data in use isn't affected. The app tries again after you close it completely and open it again."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "舊資料庫沒有更新成和共用資料庫相同，暫時無法換回前一個版本。App 使用中的資料沒有受影響，完全關閉 App 再重新開啟時會再試。"
+          }
+        }
+      }
+    },
     "settings.migration.message.backupFailed" : {
       "localizations" : {
         "en" : {
@@ -9838,6 +9854,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "沒有記錄到問題"
+          }
+        }
+      }
+    },
+    "settings.migration.message.photosMissing" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Some order photos are missing from both databases. All other data matches."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "有訂單的照片在兩個資料庫都找不到，其他資料都相同。"
           }
         }
       }

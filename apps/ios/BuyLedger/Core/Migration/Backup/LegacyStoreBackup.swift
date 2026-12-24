@@ -1,5 +1,5 @@
 //
-//  LandingBackup.swift
+//  LegacyStoreBackup.swift
 //  BuyLedger
 //
 //  Created by Leo Ho on 2026/12/24.
@@ -7,18 +7,21 @@
 
 import OSLog
 
-/// 改回以 SwiftData 為主之前，為 SwiftData 寫的冷備份
-struct LandingBackup: Sendable {
+/// 改寫 SwiftData 或改回以它為主之前，為它寫的冷備份
+struct LegacyStoreBackup: Sendable {
 
     // MARK: - Properties
 
     /// SwiftData 的資料庫檔案；測試把資料只放在記憶體時為 `nil`，不檢查空間也不備份
     let storeFile: LegacyStoreFile?
+
+    /// 為了什麼而寫，決定備份的目錄名
+    let purpose: MigrationBackupPurpose
 }
 
 // MARK: - Internal Method
 
-extension LandingBackup {
+extension LegacyStoreBackup {
 
     /// 刪掉寫到一半的備份，並確認空間放得下一份新的
     ///
@@ -47,7 +50,7 @@ extension LandingBackup {
     ///
     /// - Returns: 帶著目前時間的目錄名，資料只在記憶體時是空字串
     func makeName() -> String {
-        storeFile?.backup.makeName(for: .landing) ?? ""
+        storeFile?.backup.makeName(for: purpose) ?? ""
     }
 
     /// 寫好指定名稱的備份，已經寫好時沿用
