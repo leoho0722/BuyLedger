@@ -18,6 +18,7 @@ import UIKit
 struct SnapshotCustomersTests {
 
     // spectra-scenario: shared-presentation-store / Previewing a screen
+    // spectra-scenario: design-system-color-contrast / Avatars on a screen that has adopted LeoKit
     /// 驗證客戶頁有客戶時，前三名以名次徽章與排行卡強調，畫面符合基準圖
     ///
     /// - Note: 包在 `NavigationStack` 內，與預覽相同
@@ -40,6 +41,7 @@ struct SnapshotCustomersTests {
         assertSnapshot(of: view, as: .image)
     }
 
+    // spectra-scenario: dynamic-type-adaptation / A decorative avatar at the largest text size
     /// 驗證深色外觀與最大字級時，前三名與名單的文字都看得到，畫面符合基準圖
     ///
     /// - Note: 最大字級的列改為上下排列，高度加到 3600 露出完整列表

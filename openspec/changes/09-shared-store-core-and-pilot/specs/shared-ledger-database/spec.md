@@ -74,7 +74,7 @@ Updating the status or the receipt status of orders SHALL read each order inside
 
 ### Requirement: Every change of the ledger content advances one change sequence
 
-The shared database SHALL provide one change sequence that only increases and that says nothing about what changed. It SHALL advance after a ledger write has changed the database and has been handed to the write-back, after the ledger was imported or cleared, and after the database was opened, created, closed or moved aside. A write that changed nothing SHALL NOT advance it, and neither SHALL statistics, migration records or cached currency metadata. Every reader of the ledger, including the TCA features during Phase 4, SHALL use this one sequence to decide whether its content is current.
+The shared database SHALL provide one change sequence that only increases and that says nothing about what changed. It SHALL advance after a ledger write has changed the database and has been handed to the write-back, after the ledger was imported or cleared, and after the database was opened, created, closed or moved aside. A write that changed nothing, that is, one that inserted, rewrote and deleted no row, SHALL NOT advance it, and neither SHALL statistics, migration records or cached currency metadata; rewriting a row with the same content counts as a change. Every reader of the ledger, including the TCA features during Phase 4, SHALL use this one sequence to decide whether its content is current.
 
 #### Scenario: A write that changes the ledger
 

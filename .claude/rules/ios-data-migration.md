@@ -6,6 +6,7 @@ paths:
   - "apps/ios/BuyLedger/App/AppLaunchConfigurator.swift"
   - "apps/ios/BuyLedger/Features/Settings/Presentation/MigrationStatus/**"
   - "apps/ios/BuyLedger/Features/*/Data/*Mirror.swift"
+  - "apps/ios/BuyLedger/Features/*/Data/*WriteBack.swift"
   - "apps/ios/BuyLedger/Features/*/Data/Shared*.swift"
   - "apps/ios/BuyLedger/Features/*/Data/*Service.swift"
   - "apps/ios/BuyLedgerTests/Core/Migration/**"

@@ -12,6 +12,7 @@ import Testing
 struct VisualTokenScanTests {
 
     // spectra-scenario: leokit-adoption / A literal padding
+    // spectra-scenario: color-system-foundation / A screen that has adopted LeoKit
     /// 驗證沒有列為例外的畫面都沒有寫死視覺數值，失敗時指出檔案與行號
     ///
     /// - Throws: 目錄或原始檔讀取失敗時丟出錯誤
@@ -107,6 +108,9 @@ struct VisualTokenScanTests {
             ("VStack(alignment: .leading, spacing: 0) {", .spacing),
             ("Grid(horizontalSpacing: 6) {", .spacing),
             ("VStack(spacing: isCompact ? LKSpacing.spacing4 : 8) {", .spacing),
+            ("VStack(spacing: index == 0 ? LKSpacing.spacing4 : 8) {", .spacing),
+            ("let spacing: CGFloat = 8", .spacing),
+            ("Spacer(minLength: 0)", .spacing),
             (".lineSpacing(4)", .spacing),
             (".cornerRadius(8)", .cornerRadius),
             ("content.cornerRadius(8)", .cornerRadius),
@@ -159,6 +163,10 @@ struct VisualTokenScanTests {
             ".font(.system(size: scaledSize))",
             ".font(.system(size: diameter * 0.4))",
             ".padding(.top, isFirst ? LKSpacing.spacing0 : LKSpacing.spacing8)",
+            ".padding(.top, index == 0 ? LKSpacing.spacing0 : LKSpacing.spacing8)",
+            ".padding(.top, index == count - 1 ? LKSpacing.spacing0 : LKSpacing.spacing8)",
+            ".padding(.top, count - 1 == index ? LKSpacing.spacing0 : LKSpacing.spacing8)",
+            "Spacer(minLength: LKSpacing.spacing8)",
             "EdgeInsets(top: LKSpacing.spacing8, leading: LKSpacing.spacing16)",
             ".foregroundStyle(LKColor.textPrimary)",
             "GridItem(.adaptive(minimum: 240, maximum: 360))",

@@ -17,6 +17,7 @@ import Testing
 struct SharedLedgerBridgeTests {
 
     // spectra-scenario: kmp-shared-module / Calling every accessor on iOS
+    // spectra-scenario: kmp-shared-module / An environment without a write-back
     /// 驗證訂單連同照片寫入後讀得回相同內容，編號重複與讀不懂的金額都以結果回報
     ///
     /// - Throws: 呼叫共用物件或存取檔案失敗時丟出錯誤

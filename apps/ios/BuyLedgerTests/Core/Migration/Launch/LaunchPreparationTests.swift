@@ -209,6 +209,67 @@ struct LaunchPreparationTests {
         try device.remove()
     }
 
+    // spectra-scenario: legacy-store-import / A retry past the limit fails
+    /// 驗證使用者的重試又失敗之後，下一次啟動仍然阻擋，不再匯入
+    ///
+    /// - Throws: 建立裝置或刪除目錄失敗時丟出錯誤
+    @Test("重試又失敗之後，下一次啟動仍然阻擋")
+    func perform_重試又失敗後再次啟動_仍然阻擋而且不匯入() async throws {
+        // Given
+        let device = try MigrationTestDevice(
+            inserting: [
+                MigrationTestDevice.makeOrderRecord(),
+                CategoryRecord(name: "Snacks"),
+                CategoryRecord(name: "Snacks"),
+            ]
+        )
+        for _ in 1...3 {
+            try await device.launchSharedBuild().terminate()
+        }
+        let retriedLaunch = await device.launchSharedBuild()
+        _ = await retriedLaunch.perform(
+            .resolveBlock(.retry, reason: .switchAborted(.repeatedFailures))
+        )
+        let importCount = device.summaries.count
+        try await retriedLaunch.terminate()
+
+        // When
+        let launch = await device.launchSharedBuild()
+
+        // Then
+        #expect(launch.blockReason == .switchAborted(.repeatedFailures))
+        #expect(importCount == 4)
+        #expect(device.summaries.count == importCount)
+        try await launch.terminate()
+        try device.remove()
+    }
+
+    // spectra-scenario: shadow-dual-write / Opening the shared database keeps terminating a build that uses it
+    /// 驗證以 SwiftData 為主而連續終止三次之後，以共用資料庫為主的版本不重試時，每次啟動都阻擋，也不開啟資料庫
+    ///
+    /// - Throws: 建立裝置、讀寫任何一個資料庫或刪除目錄失敗時丟出錯誤
+    @Test("連續終止後不重試，再啟動兩次都阻擋而且不開啟資料庫")
+    func perform_切換前連續終止且不重試_兩次啟動都不開啟資料庫() async throws {
+        // Given
+        let device = try MigrationTestDevice(inserting: [MigrationTestDevice.makeOrderRecord()])
+        try await device.launchAfterImport().terminate()
+        try recordUnfinishedLaunches(3, on: device)
+        let databaseData = try Data(contentsOf: device.sharedDatabaseURL)
+
+        for _ in 1...2 {
+            // When
+            let launch = await device.launchSharedBuild()
+
+            // Then
+            #expect(launch.blockReason == .switchAborted(.repeatedInterruptions))
+            #expect(try Data(contentsOf: device.sharedDatabaseURL) == databaseData)
+            #expect(try unfinishedLaunchCount(on: device) == 3)
+            #expect(try device.movedAsideDirectoryNames() == [])
+            try await launch.terminate()
+        }
+        try device.remove()
+    }
+
     // spectra-scenario: primary-store-switch / Opening the shared database keeps terminating the app
     // spectra-scenario: legacy-store-import / Moving aside without opening the old database
     /// 驗證開啟共用資料庫連續終止後，重試不開啟舊檔就移開它，匯入 SwiftData 的訂單並切換

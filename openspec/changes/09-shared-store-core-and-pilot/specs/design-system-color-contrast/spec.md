@@ -55,3 +55,22 @@ Non-informational glyphs, such as a disclosure indicator, are not held to this f
 
 - **WHEN** the sources are searched for definitions of the secondary label color
 - **THEN** exactly one is found, the palette member, and the contrast assertions measure that member
+
+### Requirement: Avatar initials remain legible across all generated hues
+
+An avatar that a screen draws with the app design system SHALL take its background color from the customer name, so that each customer keeps a stable distinct color, and its initials SHALL reach at least 4.5:1 against that generated background for every possible hue. The hue derivation SHALL NOT change; only the saturation and brightness of the generated gradient SHALL be adjusted to satisfy the floor. A screen that has adopted LeoKit SHALL draw its avatars with the LeoKit avatar, whose neutral background is the same for every customer; it SHALL show the full customer name next to the avatar, so that customers are not told apart by the avatar alone.
+
+#### Scenario: Initials are legible at the worst-case hue
+
+- **WHEN** an avatar of the app design system is generated for a name whose derived hue falls in the yellow-green range, previously the lowest-contrast case at 1.64:1
+- **THEN** the initials reach at least 4.5:1 against the generated gradient
+
+#### Scenario: Distinct customers keep distinct colors
+
+- **WHEN** avatars of the app design system are generated for two customers with different names
+- **THEN** their background hues differ exactly as they did before this change
+
+#### Scenario: Avatars on a screen that has adopted LeoKit
+
+- **WHEN** the customers screen shows customers with different names
+- **THEN** every avatar has the same neutral background, and the full name of the customer is next to it

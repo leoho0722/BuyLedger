@@ -124,6 +124,42 @@ struct SharedPrimaryRecoveryTests {
     }
 
     // spectra-scenario: primary-store-switch / Rebuilding from SwiftData after confirmation
+    /// 驗證對齊連續中斷到上限之後，共用資料庫又不能使用時，以舊資料繼續仍在同一次啟動匯入並切換
+    ///
+    /// - Throws: 建立裝置、讀寫任何一個資料庫或刪除目錄失敗時丟出錯誤
+    @Test("對齊連續中斷後以舊資料繼續，同一次啟動匯入並切換")
+    func perform_對齊連續中斷後以舊資料繼續_同一次啟動切換() async throws {
+        // Given
+        let damage = SharedStoreDamage.fileTruncated
+        let device = try await makeSwitchedDevice()
+        let checksum = try await device.legacyChecksum()
+        let stateStore = MigrationStateStore(
+            directory: device.locations.rootDirectory,
+            writerBuild: "3.0.0 (1)"
+        )
+        for _ in 0..<MigrationMode.maximumUnfinishedImports {
+            try stateStore.recordImportStart()
+        }
+        try damage.apply(to: device)
+        let launch = await device.launchSharedBuildNextDay()
+
+        // When
+        let mode = await launch.perform(
+            .resolveBlock(.continueWithLegacyStore, reason: .sharedUnavailable(damage.cause))
+        )
+
+        // Then
+        #expect(launch.status.gate == .ready)
+        #expect(mode == .sharedPrimary)
+        #expect(device.state?.primaryStore == .shared)
+        #expect(device.state?.unfinishedImportCount == 0)
+        #expect(try await launch.sharedChecksum() == checksum)
+        #expect(try await device.legacyChecksum() == checksum)
+        try await launch.terminate()
+        try device.remove()
+    }
+
+    // spectra-scenario: primary-store-switch / Rebuilding from SwiftData after confirmation
     /// 驗證確認之後備份 SwiftData、保留原本的共用資料庫、重新匯入並切換，之後繼續寫回
     ///
     /// - Parameter damage: 不能使用的原因

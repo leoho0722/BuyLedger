@@ -32,6 +32,7 @@ extension VisualTokenException {
             "10-migrate-leaf-features": [
                 "AISummary/Presentation/Root/AISummaryView.swift",
                 "Dashboard/Presentation/Root/Views/DashboardKPITile.swift",
+                "Dashboard/Presentation/Root/Views/DashboardOngoingCampaignsSection.swift",
                 "Dashboard/Presentation/Root/Views/DashboardRecentOrdersSection.swift",
                 "Dashboard/Presentation/Root/Views/DashboardView.swift",
                 "FX/Presentation/Root/FxRatesList.swift",
@@ -41,6 +42,7 @@ extension VisualTokenException {
                 "Quote/Presentation/Root/QuoteBreakdownCard.swift",
             ],
             "11-migrate-lookups-campaigns": [
+                "Campaigns/Presentation/CampaignDetail/CampaignDetailDistributionSection.swift",
                 "Campaigns/Presentation/CampaignList/Views/CampaignSectionList.swift",
                 "Lookups/Presentation/Components/LookupItemRow.swift",
             ],
@@ -48,7 +50,6 @@ extension VisualTokenException {
                 "App/Presentation/AppLock/AppLockView.swift",
                 "App/Presentation/PersistenceFailure/PersistenceFailureView.swift",
                 "App/Presentation/Root/RootNavigationLayout.swift",
-                "Orders/Presentation/Components/OrderCategoryGrid.swift",
                 "Orders/Presentation/Components/OrderCategorySearchRow.swift",
                 "Orders/Presentation/OrderDetail/Views/OrderDetailCostView.swift",
                 "Orders/Presentation/OrderDetail/Views/OrderDetailItemsView.swift",

@@ -161,7 +161,11 @@ public class SharedEnvironment internal constructor(internal val koin: Koin) {
      */
     internal fun storeRuntime(): StoreRuntime = koin.get()
 
-    /** 等寫入結束、停止帳本查詢的讀取，再關閉資料庫連線，之後的讀寫都失敗；測試刪除暫存目錄之前呼叫 */
+    /**
+     * 等畫面的 Store 啟動的寫入結束、停止帳本查詢的讀取，再關閉資料庫連線，之後的讀寫都失敗
+     *
+     * 測試刪除暫存目錄之前呼叫；直接呼叫帳本寫入的測試要先等到結果
+     */
     public suspend fun close() {
         // 呼叫端被取消時也要關閉連線，否則接著刪除的目錄還在使用
         withContext(NonCancellable) {

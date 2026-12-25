@@ -192,6 +192,34 @@ class LedgerQueryTest {
         assertEquals(listOf(initialSequence, initialSequence + 3), subscriber.results.map { it.changeSequence })
     }
 
+    /** 驗證訂閱者還在處理上一份時讀到的多份結果只留最新一份，不逐份送出過時的清單 */
+    @Test
+    fun results_訂閱者來不及處理_只再收到最新的結果() = runTest {
+        // Given
+        val ledger = makeQueryLedger()
+        val gate = CompletableDeferred<Unit>()
+        val query = LedgerQuery(ledger.handle.changes, backgroundScope) { ledger.orders.fetchOrders() }
+        val received = mutableListOf<List<String>>()
+        backgroundScope.launch {
+            query.results.collect {
+                received += it.orderIds()
+                gate.await()
+            }
+        }
+        runCurrent()
+
+        // When
+        listOf("A1", "A2", "A3").forEach {
+            ledger.create(it)
+            runCurrent()
+        }
+        gate.complete(Unit)
+        runCurrent()
+
+        // Then
+        assertEquals(listOf(emptyList(), listOf("A1", "A2", "A3")), received)
+    }
+
     // spectra-scenario: shared-ledger-database / A read fails unexpectedly
     /** 驗證讀取丟出一般例外或不是自己取消的取消例外時送出 `FetchFailed`，要求重試之後照常讀取 */
     @Test

@@ -47,7 +47,8 @@ extension VisualTokenRule {
                 + #"|EdgeInsets\([^()]*?(?:top|leading|bottom|trailing)\s*:\s*"# + number + ")"
 
         case .spacing:
-            identifierStart + #"(\w*[sS]pacing(?:\s*:|\()\s*"# + number + ")"
+            identifierStart
+                + #"((?:\w*[sS]pacing(?:\s*:|\()|Spacer\(\s*minLength\s*:)\s*"# + number + ")"
 
         case .cornerRadius:
             identifierStart
@@ -61,10 +62,21 @@ extension VisualTokenRule {
         "(?:^|[^A-Za-z0-9_])"
     }
 
-    /// 參數中寫死的數字：直接指定、條件式的任一個值，或和 token 相加減
+    /// 參數中寫死的數字：直接指定、預設值、條件式的任一個值，或和 token 相加減
     ///
-    /// 和數字相乘、相除是依元件尺寸等比縮放，不算寫死
+    /// 和數字相乘、相除是依元件尺寸等比縮放，不算寫死；條件裡用來比較的數字也不算
     private var number: String {
-        #"(?:(?:[^,()\[\]{}\n]|\n\s*(?=[?:+\-]))*[?:+\-=]\s*)?(?:CGFloat\(\s*)?-?\d"#
+        #"(?:(?:CGFloat|Double)\s*=\s*)?"#
+            + "(?:" + expression(excluding: "") + #"(?=\?))?"#
+            + "(?:" + expression(excluding: "=<>!") + #"[?:+\-]\s*)?"#
+            + #"(?:CGFloat\(\s*)?-?\d(?![\d.]*\s*[=<>!])"#
+    }
+
+    /// 同一個參數裡的一段運算式，換行只在下一行接著運算子時繼續
+    ///
+    /// - Parameter characters: 另外不可以出現的字元
+    /// - Returns: 比對這段運算式的正規表示式
+    private func expression(excluding characters: String) -> String {
+        #"(?:[^,()\[\]{}\n"# + characters + #"]|\n\s*(?=[?:+\-]))*"#
     }
 }

@@ -48,7 +48,8 @@ apps/ios/
 │   │   ├── Environment/          # RuntimeEnvironment (判斷 Preview／UI 測試／單元測試)
 │   │   ├── Diagnostics/          # CrashDiagnosticsClient (啟動診斷的可替換介面)
 │   │   ├── Telemetry/            # TelemetryService (開啟 Firebase 遙測收集、送出資料遷移的摘要)
-│   │   ├── SharedBridge/         # 從 Swift 使用共用 Kotlin 模組：KotlinReference、命名空間別名，以及金額與時間的交換格式
+│   │   ├── SharedBridge/         # 從 Swift 使用共用 Kotlin 模組：KotlinReference、命名空間別名、金額與時間的交換格式、資料變更通知與寫入的執行入口
+│   │   ├── Platform/             # 由 Swift 實作、交給共用模組使用的平台功能，不引用 Feature 型別
 │   │   ├── Migration/            # 匯入並切換到共用資料庫，並讓兩邊保持相同 (見「架構速覽 › 資料遷移」)
 │   │   │   ├── Engine/           # MigrationEngine：唯一執行遷移操作的地方，與遷移模式
 │   │   │   ├── Launch/           # 啟動時決定匯入、切換、寫回 SwiftData、放行或阻擋主內容

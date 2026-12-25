@@ -179,7 +179,7 @@ KMP 遷移第 9 個 change，Phase 4 第一段。合併後從 feature branch 出
   - spectra-exclude: leokit-adoption / The store commit of a feature | 提交的切法，App 的測試觀察不到；9.3 與本 task 的參考圖差異即為證據
   - spectra-exclude: leokit-adoption / The LeoKit commit of a feature | 同上
   - spectra-exclude: leokit-adoption / A color used only by an adopted feature | 資源已刪除，由本 task 的搜尋結果確認
-- [ ] 10.3 [after: 10.2] (提交三的內容已齊) 閘門三：先提交，再由獨立審查者執行 `/code-review`，範圍只有畫面、參考圖、套件與視覺數值掃描；沒有動到模組與資料歸屬，不需要架構審查。驗證：審查結果與取捨寫進 `decisions.md`；必修項目修正、重跑受影響的測試並複查差異。
+- [x] 10.3 [after: 10.2] (提交三的內容已齊) 閘門三：先提交，再由獨立審查者執行 `/code-review`，範圍只有畫面、參考圖、套件與視覺數值掃描；沒有動到模組與資料歸屬，不需要架構審查。驗證：審查結果與取捨寫進 `decisions.md`；必修項目修正、重跑受影響的測試並複查差異。
 
 ## 11. 文件、驗收與收尾
 

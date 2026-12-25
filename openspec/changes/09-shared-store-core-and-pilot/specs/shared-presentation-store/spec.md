@@ -94,7 +94,7 @@ Closing a store SHALL cancel its side effects, except the ones that write data, 
 
 ### Requirement: A shared store reports programming errors and keeps the screen usable
 
-A store SHALL report a fault through an injected reporter when it is called from another thread than the main thread, when its reducer raises an exception, when a side effect ends with an exception that it did not handle, and when a write fails after the store was closed. The app SHALL record every fault without exception messages, names, notes or amounts, and SHALL stop in Debug builds, except for a write that failed after its store was closed.
+A store SHALL report a fault through an injected reporter when it is called from another thread than the main thread, when its reducer raises an exception, when a side effect ends with an exception that it did not handle, when a write fails after the store was closed, and when reading data for the screen fails. The app SHALL record every fault without exception messages, names, notes or amounts, and SHALL stop in Debug builds, except for a write that failed after its store was closed and for a failed read, because neither is a programming error.
 
 After a fault, the screen SHALL stay usable. A send or close call from another thread SHALL be carried out on the main thread, and a take call from another thread SHALL return no outputs and SHALL keep them. A reducer exception SHALL leave the state unchanged, and the store SHALL process the next intent. A side effect that fails unexpectedly SHALL make the store process the failure intent that the effect declares, if any, and SHALL NOT affect other effects. A cancellation exception SHALL end an effect silently only when the effect itself was cancelled; otherwise it SHALL count as a failure.
 

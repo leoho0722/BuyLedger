@@ -212,6 +212,7 @@ struct SharedStoreLifetimeTests {
     }
 
     /// 驗證關卡還沒 `ready` 時沒有常駐 Store，重複收到 `ready` 只建立一次
+    // spectra-scenario: shared-presentation-store / The gate is not ready yet
     // spectra-scenario: shared-presentation-store / The gate becomes ready twice
     @Test("常駐分頁收到兩次 ready 只建立一次", .timeLimit(.minutes(1)))
     func gateChanged_重複收到ready_常駐Store只建立一次() async {

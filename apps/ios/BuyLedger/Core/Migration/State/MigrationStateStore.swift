@@ -310,6 +310,10 @@ extension MigrationStateStore {
             }
 
             state.pendingMoveAsideDirectoryName = directoryName
+            if state.primaryStore == .shared {
+                // 之前的次數屬於對齊，不可以擋住接下來的重新匯入
+                state.unfinishedImportCount = 0
+            }
             state.primaryStore = .swiftData
             if let landedAt {
                 state.landedAt = landedAt

@@ -15,7 +15,7 @@ paths:
 ## Dynamic Type 與無障礙
 
 - **無障礙字級改版面結構，不用縮放係數把字壓回去**：以 `dynamicTypeSize.isAccessibilitySize` 判斷 (不逐級列舉 case)，解除單行限制並降維 (多欄變單欄、橫排變堆疊)。
-    - 不用 `minimumScaleFactor`／`lineLimit(1)` 抵銷使用者的字級設定。唯一例外是已經獨占整行、沒有其他排列可以改的大金額：換行會從數字中間斷開而讀錯，改為單行並縮小 (下限 0.5)。
+    - 不用 `minimumScaleFactor`／`lineLimit(1)` 抵銷使用者的字級設定。
     - `NavigationSplitView` 的欄寬由版面分配決定 (如訂單清單欄維持系統預設)，不套 `@ScaledMetric`，是下一條的例外：隨字級加寬會擠壓相鄰欄。欄寬因此不隨字級變大，欄內固定在捲動區外的區塊 (如 iPad 訂單清單欄的篩選區) 在輔助字級會被壓縮而重疊，要在 `isAccessibilitySize` 時併入捲動區 (參考 `OrdersRegularListColumn`)。
 - **「名稱 + `Spacer` + 金額」橫列在輔助字級改為上下排列**：以 `AnyLayout` 在 `HStackLayout` 與 `VStackLayout` 間切換，間距用 token (參考 `CustomerListRow.detailLayout`)。
     - 改排之後朗讀順序跟著變時，以 `accessibilitySortPriority` 維持一般字級的順序 (參考 `CustomerTopCard.header`)。

@@ -352,6 +352,32 @@ Photo bytes carried by a write SHALL be passed to the shared database as staging
 - **WHEN** the write returns
 - **THEN** the caller receives a failure, SwiftData receives the write, the stores count as possibly different until a comparison has covered the write, and a comparison is requested
 
+### Requirement: The previous build can always read the data
+
+From the release that starts the shadow period until the write-back stops, the shared database schema SHALL NOT change, and values persisted in either store SHALL use only the enumeration cases and value formats that the 2.7.0 build can decode, so that the previous build can open and land a shared database written by the current one. During the same period the migration state file and the sequence file SHALL stay readable by 2.7.0: their schema version SHALL stay 1, new fields SHALL be optional, and existing fields SHALL keep their meaning. Installing the previous build SHALL show the data written by the current build, because its landing procedure aligns SwiftData to the shared database. The upload date and the expiry date of the 2.7.0 build SHALL be recorded, and the build SHALL be renewed before it expires. After the switch, 2.7.0 SHALL be the only rollback target from before the switch: when the first build whose constant selects the shared database is uploaded, every build older than 2.7.0 SHALL be expired in App Store Connect before that build is installed. Before a build is uploaded during this period, the rollback and the upgrade SHALL be rehearsed on a simulator with an app built from the 2.7.0 tag, installed over the candidate build and replaced by it again.
+
+#### Scenario: Rolling back after writing data
+
+- **GIVEN** orders were created and edited after the switch and one write-back was lost
+- **WHEN** the files are opened with the 2.7.0 composition and its landing completes
+- **THEN** the orders read from SwiftData equal those in the shared database, and the shared database opens without a migration
+
+#### Scenario: Rehearsing with the frozen build
+
+- **GIVEN** an app built from the 2.7.0 tag with orders, photos and reference data, over which the candidate build was installed and used, with its last write followed by a forced termination
+- **WHEN** the app from the 2.7.0 tag is installed over the candidate build, used, and replaced by the candidate build again
+- **THEN** after each installation the orders, photos and reference data equal those written last, and no write of either build is missing
+
+#### Scenario: An older build after the switch
+
+- **WHEN** the first build whose constant selects the shared database is available in TestFlight
+- **THEN** no build older than 2.7.0 can be installed from TestFlight, and the iOS README states that 2.7.0 is the oldest build that can be installed as a rollback, and that 2.8.0 is to be tried first when 3.0.0 has a problem
+
+#### Scenario: A new persisted enumeration case is proposed
+
+- **WHEN** a change during Phase 4 proposes a new order status case
+- **THEN** the case is deferred until the write-back has stopped
+
 ### Requirement: A shared database that cannot be opened blocks the normal interface
 
 This requirement applies after an inferred primary store has been inferred again under "The primary store is fixed by a build constant". While the migration state records the shared database as the primary store, when the shared database does not exist, cannot be opened, fails its quick integrity check or has no import completion marker, when its launch was interrupted three times in a row, or when it has no order while SwiftData opens and has orders, the app SHALL show the blocking screen of the shadow period with a message that names the shared database and states that the original files stay on the device, SHALL record a fault-level diagnostic, SHALL NOT fall back to showing SwiftData data, SHALL NOT import automatically, and SHALL NOT change SwiftData. The existence of the file SHALL be decided before a database driver is created. Moving the shared database aside SHALL require explicit confirmation after the screen states the number of SwiftData orders and that writes made after the last successful write-back are not in SwiftData. After the confirmation the app SHALL write a cold backup, then record SwiftData as the primary store together with the landing time and the target of the move in one atomic write of the migration state, then move the files through the single reset entry point without deleting them, and then run the switch procedure; an interruption between any two of these steps SHALL be continued at the next launch, except as defined by `legacy-store-import` for a move that renames the files without opening them. When the reason is three interrupted launches in a row, the app SHALL NOT open the shared database again: in the same launch it SHALL rename the files without opening them, SHALL record in the new database that the migration records of the old one were not carried over, and SHALL then run the switch procedure. When SwiftData cannot be opened either, the blocking screen SHALL offer the existing recovery of the SwiftData store instead of the rebuild; when the migration state file is the reason, it SHALL offer only a retry, because neither store is known to be the latest.

@@ -42,6 +42,8 @@ public class LedgerQuery<T : Any>(
     private val reads: SharedFlow<LedgerQueryResult<T>> = combine(changes.sequence, reloads) { _, _ -> }
         .conflate()
         .map { read() }
+        // 來不及處理的訂閱者只留最新一份，不堆積過時的完整清單
+        .conflate()
         .shareIn(scope, SharingStarted.WhileSubscribed(replayExpirationMillis = 0), replay = 1)
 
     /** 目前這一批訂閱者 */

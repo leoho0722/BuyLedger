@@ -538,6 +538,45 @@ struct MigrationStateStoreUpdateTests {
         #expect(store.access == .established(expected))
     }
 
+    /// 驗證由以共用資料庫為主改回時，對齊沒有結束的次數歸零；原本就以 SwiftData 為主時保留匯入的次數
+    ///
+    /// - Parameter scenario: 原本的主要來源、有沒有還沒寫回的資料，與移開之後的次數
+    /// - Throws: 暫存目錄建立或寫檔失敗時丟出錯誤
+    @Test(
+        "移開時只清除對齊的次數",
+        arguments: [
+            (primaryStore: "shared", hasUnlandedData: true, expectedCount: 0),
+            ("swiftData", false, 5),
+        ]
+    )
+    func beginMoveAside_有沒有結束的次數_只清除對齊的次數(
+        scenario: (primaryStore: String, hasUnlandedData: Bool, expectedCount: Int)
+    ) throws {
+        // Given
+        let directory = try MigrationStateStoreTestSupport.makeDirectory()
+        defer { MigrationStateStoreTestSupport.removeDirectory(directory) }
+        let content = """
+            {"schemaVersion": 1, "primaryStore": "\(scenario.primaryStore)", "writerBuild": "100",
+            "everSharedPrimary": \(scenario.hasUnlandedData), "switchedAt": 1000,
+            "unfinishedImportCount": 5}
+            """
+        try Data(content.utf8).write(
+            to: MigrationStateStoreTestSupport.stateFileURL(in: directory)
+        )
+        let store = MigrationStateStoreTestSupport.makeStore(in: directory)
+
+        // When
+        try store.beginMoveAside(to: "moved", landedAt: EpochMilliseconds(2_000))
+
+        // Then
+        guard case .established(let state) = store.access else {
+            Issue.record("預期已建立狀態")
+            return
+        }
+
+        #expect(state.unfinishedImportCount == scenario.expectedCount)
+    }
+
     /// 驗證沒有給寫回時間時保留原本的值
     ///
     /// - Throws: 暫存目錄建立或寫檔失敗時丟出錯誤

@@ -22,6 +22,7 @@ import Testing
 struct RootFeatureLoadCancellationTests {
 
     /// 驗證分析頁發起的共用訂單讀取被取消後，載入旗標仍為載入中，之後再次重新整理也不會再發起讀取
+    // spectra-scenario: app-layer-boundaries / A child asks its parent through a delegate / insights screen appears
     @Test
     func insights_發起讀取的工作被取消_載入旗標卡住且之後請求不再讀取() async {
         // Given

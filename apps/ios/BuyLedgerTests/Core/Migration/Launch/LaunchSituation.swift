@@ -440,6 +440,11 @@ struct LaunchSituation: CustomTestStringConvertible, Sendable {
             .block(.switchAborted(.repeatedFailures))
         ),
         LaunchSituation(
+            "還沒切換，匯入連續失敗四次",
+            makeSwitchFacts(.readable(makeStatus(orderCount: 0, importFailureCount: 4))),
+            .block(.switchAborted(.repeatedFailures))
+        ),
+        LaunchSituation(
             "還沒切換，中斷過四次",
             makeSwitchFacts(.missing, state: makeState(unfinishedImportCount: 4)),
             .perform(.switchPrimary)

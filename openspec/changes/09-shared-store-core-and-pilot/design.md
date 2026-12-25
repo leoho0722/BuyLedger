@@ -92,23 +92,28 @@ public class LedgerWriter internal constructor(
         callPlatform(onFailure = {}) { work.run() }
     }
 
-    internal suspend fun <T> write(commit: suspend () -> LedgerCommit<T>): PersistenceResult<T> = inOrder {
+    internal suspend fun <T> write(
+        commit: suspend () -> PersistenceResult<LedgerCommit<T>>,
+    ): PersistenceResult<T> = inOrder {
         val writeBack = writeBack.value
         if (writeBackPolicy == WriteBackPolicy.REQUIRED && writeBack == null) {
             val cause = IllegalStateException("寫回還沒接上")
             return@inOrder PersistenceResult.Failure(PersistenceFailure.SaveFailed(cause))
         }
         val sequence = writeBack?.beginWrite()
-        val committed = try {
+        val result = try {
             commit()
         } catch (error: Throwable) {
-            LedgerCommit.unchanged(PersistenceResult.Failure(PersistenceFailure.SaveFailed(error)))
+            PersistenceResult.Failure(PersistenceFailure.SaveFailed(error))
         }
         if (writeBack != null && sequence != null) {
-            writeBack.finishWrite(sequence, committed.operation, committed.resultCode)
+            writeBack.finishWrite(sequence, result.operation, result.resultCode)
         }
-        if (committed.didWrite) changes.advance()
-        committed.result
+        if (result.resultCode == WriteResultCode.WRITTEN) changes.advance()
+        when (result) {
+            is PersistenceResult.Success -> PersistenceResult.Success(result.value.value)
+            is PersistenceResult.Failure -> result
+        }
     }
 
     private suspend fun <T> inOrder(block: suspend () -> T): T = withContext(NonCancellable) {
@@ -118,25 +123,17 @@ public class LedgerWriter internal constructor(
 
 /** 一次交易的結果；有沒有寫入由 repository 明確說明，operation 只交給掛勾 */
 internal class LedgerCommit<out T> private constructor(
-    val result: PersistenceResult<T>,
+    val value: T,
     val didWrite: Boolean,
     val operation: WriteBackOperation?,
 ) {
-    val resultCode: WriteResultCode
-        get() = when {
-            didWrite -> WriteResultCode.WRITTEN
-            result is PersistenceResult.Success -> WriteResultCode.REJECTED
-            else -> WriteResultCode.FAILED
-        }
-
     companion object {
         /** 資料庫已經改變 */
-        fun <T> written(result: PersistenceResult<T>, operation: WriteBackOperation): LedgerCommit<T> =
-            LedgerCommit(result, didWrite = true, operation)
+        fun <T> written(value: T, operation: WriteBackOperation): LedgerCommit<T> =
+            LedgerCommit(value, didWrite = true, operation)
 
         /** 沒有改變任何資料 */
-        fun <T> unchanged(result: PersistenceResult<T>): LedgerCommit<T> =
-            LedgerCommit(result, didWrite = false, operation = null)
+        fun <T> unchanged(value: T): LedgerCommit<T> = LedgerCommit(value, didWrite = false, operation = null)
     }
 }
 
@@ -279,7 +276,7 @@ func finishWrite(_ sequence: Int64, replay: (@Sendable () async -> MirroredWrite
 - `use(_:)`、`markUnverified()`、`startIfTrusted()`、`takeSnapshot(reading:)`、`resume(settlingThrough:)`、`stop()`、`settle()`、`waitUntilIdle()` 與三個唯讀屬性的簽名與語意不變，所以 `SwitchProcedure`、`LedgerComparison`、`LandingProcedure`、`AlignmentProcedure`、`LegacyLedgerExporter`、`LedgerPreparer`、`LaunchPreparation`、`MigrationOperations`、`MigrationReporter` 都不因為改接而修改；其中 `LedgerPreparer`、`LaunchPreparation` 與 `MigrationOperations` 只在提交二因為 3.0.0 出口而改。`SerialWorkQueue` 與 `MigrationEngine` 在提交一只改啟動工作的方式，不繼承區段的標記。
 - `waitUntilIdle()` 先以空的排他區段等提交，再等還在準備或進行的存檔 (`PendingWorkCounter`)，最後等第二個佇列。順序不可以對調：在區段內誤用時要先回報，不可以先等同一個鎖後面的存檔。只留這一個名稱，不另外加清空佇列的方法。
 
-**寫入的呼叫端**：`SharedLedgerError.mapWrite` 與 `SharedOrderAdapter` 新增、合併的呼叫，連同照片暫存檔的建立與刪除，都放進自己的 `Task` 並等它的 `value`。TCA 取消 effect 時寫入照樣做完，呼叫端收到真正的結果。讀取維持可以取消。
+**寫入的呼叫端**：三個 adapter 的 `service` 把每個寫入交給 `SharedWriteRunner`，連同照片暫存檔的建立與刪除，都放進自己的 `Task` 並等它的 `value`；`SharedLedgerError.mapWrite` 不改。TCA 取消 effect 時寫入照樣做完，呼叫端收到真正的結果。讀取維持可以取消。
 
 **保留、改接與移除的檔案**
 
@@ -612,7 +609,7 @@ public sealed interface CommitResult<out I : Any> {
     public class Failed<out I : Any>(override val intent: I, public val code: String) : CommitResult<I>
 }
 
-public enum class StoreFaultKind { OFF_MAIN_THREAD, REDUCER_FAILED, EFFECT_FAILED, LATE_COMMIT_FAILED }
+public enum class StoreFaultKind { OFF_MAIN_THREAD, REDUCER_FAILED, EFFECT_FAILED, LATE_COMMIT_FAILED, LOAD_FAILED }
 
 /** 由平台實作；可能在任何執行緒呼叫，不可等待 */
 public interface StoreFaultReporter {
@@ -670,7 +667,7 @@ public class Store<S : Any, I : Any, O : Any>(
     public val outputSequence: StateFlow<Long> = mutableOutputSequence.asStateFlow()
 
     /** 供測試確認 */
-    internal val runningEffectKeys: Set<EffectKey> get() = runningJobs.filterValues { it.isNotEmpty() }.keys
+    internal val runningEffectKeys: List<EffectKey> get() = runningJobs.flatMap { (key, jobs) -> jobs.map { key } }
     internal val runningCommitKeys: List<EffectKey> get() = runningCommits.toList()
     internal val hasUnfinishedEffects: Boolean get() = scope.coroutineContext.job.children.any()
 
@@ -822,7 +819,7 @@ public class Store<S : Any, I : Any, O : Any>(
 - `send` 之後同一輪就 `close()`，寫入仍然完成。條件是送出的意圖直接回傳 `Commit`：不可以先啟動 `Run` 再由它回報的意圖啟動 `Commit`，因為關閉後 `Run` 回報的意圖會被丟棄。需要的前置檢查寫在 reducer 或 `Commit` 的工作內。
 - 關閉後完成的成功不通知這個 Store，其他畫面由變更序號更新。關閉後得到的失敗以 `LATE_COMMIT_FAILED` 交給 `StoreFaultReporter`，不會無聲丟棄。
 - 宿主收到寫入完成的輸出之後才關閉會寫入的 Store；上面的保證只給使用者提早離開的情況。
-- `waitForCommits()` 經 `SharedEnvironment.waitForCommits()` 提供。`LedgerBackgroundTime` 申請背景時間後先等它，再等遷移的閒置 (提交、寫回與引擎)：寫入完成時寫回已經排好，所以照這個順序各等一次就涵蓋全部。
+- `waitForCommits()` 經 `SharedEnvironment.waitForCommits()` 提供。`LedgerBackgroundTime` 申請背景時間後先等它，再等遷移的閒置 (提交、寫回與引擎)：寫入完成時寫回已經排好，所以照這個順序各等一次就涵蓋當時的全部工作。等待期間回到前景又啟動新的寫入，再進入背景時，歸還時間之前要再等一輪。
   - 遷移的閒置等待可以省略：`13` 之後全新安裝沒有遷移物件，`Commit` 仍需要背景時間。
   - 時間用完而被終止時，沒有提交的寫入等於沒有發生；已提交而沒有寫回的由下次啟動對齊。
 - 本 change 沒有會寫入的正式 Store，只實作契約與測試。第一個使用者在 `11`，畫面關閉後的失敗怎麼告知使用者由 `11` 定案。
@@ -871,7 +868,7 @@ internal fun <S : Any, I : Any, O : Any> testStore(
 - Swift 的入口是 `SharedEnvironment` 的成員，例如 `makeCustomersStore(): CustomersStoreFacade`，不寫全域頂層函式：測試各自建立環境，全域函式只能取到 App 的容器。
 - 狀態、意圖與輸出宣告在 `:presentation` commonMain，是 data class 或 sealed interface；頂層狀態一律是 data class。金額為字串，日期為毫秒，不出現 `BigDecimal`、`Instant` 與 `:domain` 的型別。副作用回報用的意圖宣告為 `internal`，Swift 看不到也送不出去。`checkSwiftInterface` 檢查。
 - `StoreRuntime` 由 iOS 的模組以 `makeStoreRuntime(faultReporter)` (`:presentation` iosMain) 註冊為啟動時建立的單例：`Dispatchers.Main`、`Dispatchers.Default`、`NSThread.isMainThread`。
-- `StoreFaultReporter` 的 Swift 實作是 `Core/Platform/SharedStoreFaultReporter.swift`：先寫 `AppLogger.sharedStore` 的 fault；`LATE_COMMIT_FAILED` 只記錄，其他種類再呼叫 `assertionFailure`，偵錯版中止、正式版返回。
+- `StoreFaultReporter` 的 Swift 實作是 `Core/Platform/SharedStoreFaultReporter.swift`：先寫 `AppLogger.sharedStore` 的 fault；`LATE_COMMIT_FAILED` 與 `LOAD_FAILED` 不是程式寫錯，只記錄；其他種類再呼叫 `assertionFailure`，偵錯版中止、正式版返回。
 
 ### Swift 端以 ViewState 對映 Kotlin 狀態
 
@@ -1153,6 +1150,7 @@ public sealed interface CustomersIntent {
     public data class CustomerTapped(val name: String) : CustomersIntent
 }
 internal data object Started : CustomersIntent
+internal data class OrdersReceived(val orders: List<LedgerOrder>) : CustomersIntent
 internal data class CustomersLoaded(val customers: List<CustomerItem>) : CustomersIntent
 internal data object CustomersLoadFailed : CustomersIntent
 
@@ -1171,7 +1169,7 @@ public fun makeCustomersStore(
 ): Store<CustomersState, CustomersIntent, CustomersOutput>
 ```
 
-- `Started` 訂閱訂單的查詢，由 `makeCustomersStore` 在建立後立刻送出，不等畫面出現，所以推入動畫開始時已經在讀取，Android 也不會漏掉這一步。`RetryRequested` 呼叫查詢的 `reload()` 並回到載入中。
+- `Started` 訂閱訂單的查詢，由 `makeCustomersStore` 在建立後立刻送出，不等畫面出現，所以推入動畫開始時已經在讀取，Android 也不會漏掉這一步。訂閱與彙總是兩個副作用：訂閱只送出 `OrdersReceived`，再由它啟動彙總。`RetryRequested` 呼叫查詢的 `reload()` 並回到載入中；已經有內容時保留內容。
 - 客戶列在副作用以 `compute` 呼叫 `CustomerRows` 與 `NameCollator` 算好。已經有內容時重新讀取失敗，保留內容並記錄；第一次就失敗才顯示失敗，沿用現在的文字 `orders.general.message.ordersLoadedTry`。
 - **Swift**：`CustomersViewState` 沿用現在的 `ScreenState` 四種畫面；前三名與 `topCountLabel` 由客戶列推導，是畫面的呈現規則，留在 Swift。分級由 Kotlin 的 `CustomerTier` 轉回 Swift 型別，`CustomerTierTitleFormatStyle` 不變。
 - `MoreFeature.Path` 的 `customers` case 改為 `SharedStoreElementFeature<CustomersViewState, …>`，收到前往 `ordersOfCustomer` 的輸出時送出既有的 `customerSelected` 委派，Root 的導覽與搜尋不變。
