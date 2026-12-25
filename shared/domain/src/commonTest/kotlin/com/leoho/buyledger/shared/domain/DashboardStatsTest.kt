@@ -115,6 +115,27 @@ class DashboardStatsTest {
         assertEquals(decimal("0.5"), growing.revenueDelta)
     }
 
+    /** 驗證本月成本包含商品成本、運費與以售價計算的費用，獲利與毛利率依這個成本計算 */
+    @Test
+    fun calculate_訂單有運費與費用_成本獲利毛利率都計入() {
+        // Given
+        val fee = makeRateFee(value = decimal("0.03"))
+        val order = makeOrder(
+            date = decemberDate,
+            itemCost = decimal("500"),
+            chargedAmount = decimal("2000"),
+            feeEntries = listOf(fee),
+        ).copy(domesticShipping = decimal("40"))
+
+        // When
+        val stats = calculateDecember(listOf(order))
+
+        // Then
+        assertEquals(decimal("600"), stats.cost)
+        assertEquals(decimal("1400"), stats.profit)
+        assertEquals(decimal("0.7"), stats.margin)
+    }
+
     /** 驗證毛利率差由兩個已捨入的毛利率相減，不再捨入一次：0.3333333333 減 0.6666666667 */
     @Test
     fun calculate_兩個月的毛利率除不盡_差是已捨入毛利率相減() {

@@ -36,7 +36,7 @@ final class QuoteTypingPerformanceTests: XCTestCase {
     /// 輸入的輪數，第一輪是暖機，不計入統計
     private static let roundCount = 6
 
-    /// 每按一鍵主執行緒執行時間的上限，超過時使用者會覺得輸入變慢
+    /// 每按一鍵主執行緒執行時間的上限，約為模擬器平常值的 6 倍，用來發現明顯變慢
     private static let busyThreshold = Duration.milliseconds(100)
 
     /// 驗證報價頁連續輸入金額與目標毛利時，每按一鍵主執行緒執行的時間不超過門檻
