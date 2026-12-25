@@ -25,9 +25,9 @@ paths:
     - 結果要給其他畫面用、或必須比畫面活得久的工作只送出不等待：view 消失或身分改變時 SwiftUI 取消 `.task`，等待中的 `finish()` 會連帶取消這次送出衍生的 effect，包括經 Root 串起的共用讀取 (`RootFeatureLoadCancellationTests` 固定此 TCA 行為)。
     - 以「只由回應清除的載入中旗標」去重的載入器 (例如 `OrdersLoadFeature`) 不可在會被取消的 `.task` 底下發起：回應一次被丟棄，旗標就停在載入中，之後的請求與重試全被擋下。State 在畫面消失後仍保留時 (根分頁、堆疊元素)，effect 的壽命不可短於去重旗標所在的 State。
     - 只該在畫面存在時執行的工作，才等待 `finish()` 或由 reducer 以 cancel id 管理；等待 `finish()` 的呼叫點在同一行或上一行寫 `// task-finish-exempt: <理由>`，由 `TaskFinishConventionScanTests` 掃描 `Features/` 守門；寫豁免理由前先確認 reducer 不以載入中旗標去重 (以 `hasLoaded` 這類成功後才設的旗標去重，或不去重，才可等待)。
-    - 元素會發起非同步 effect 的堆疊，路徑只由宿主 Feature 的 reducer 改動；父層要改時送宿主的請求 action (如 `MoreFeature` 的 `settingsRequested`)，不直接呼叫宿主 State 的方法，元素移除時由 `forEach` 當下取消其 effect (`MoreFeatureToolLoadCancellationTests`、`RootFeatureToolLoadCancellationTests` 守門)。理由：繞過宿主 reducer 改路徑時，`forEach` 要等下一個經過它的 action 才取消，期間的回應會送給已移除的元素。
-        - 共用 Store 的副作用不由 `forEach` 取消：元素移除後，由 `RootFeature.body` 最後的 `onChange(of: \.sharedStores)` 關閉 Store 才取消。
-        - 開團與訂單詳情的元素只同步送出 delegate，路徑仍由 Root 或容器呼叫 State 方法在同一次更新內改動 (見同檔開團與訂單詳情的條目)；要在這兩種詳情元素加入 `.run` 前，先把該堆疊的路徑變更改成經宿主 reducer。
+    - 元素會發起非同步 effect 的堆疊，路徑只由宿主 Feature 的 reducer 改動；父層要改時送宿主的請求 action (如 `MoreFeature` 的 `settingsRequested`)，不直接呼叫宿主 State 的方法，元素移除時由 `forEach` 當下取消其 effect。理由：繞過宿主 reducer 改路徑時，`forEach` 要等下一個經過它的 action 才取消，期間的回應會送給已移除的元素。
+        - 共用 Store 的元素 (`SharedStoreElementFeature`) 沒有自己的 effect，Store 的副作用不由 `forEach` 取消：元素移除後，由 `RootFeature.body` 最後的 `onChange(of: \.sharedStores)` 關閉 Store 才取消。
+        - 訂單詳情的元素只同步送出 delegate，路徑仍由容器的 State 方法在同一次更新內改動 (見同檔訂單詳情的條目)；要在它加入 `.run` 前，先把該堆疊的路徑變更改成經宿主 reducer。
     - `RootView` 的根層 `.task` 掛在持久層正常分支內、包住鎖定切換的單一 `ZStack` 上，只送出不等待，不以 `task-finish-exempt` 豁免 (持久層正常分支在同一個 process 內出現後不會消失)：
         - 容器不可改成條件內容：鎖定切換若讓 `.task` 重跑，每次上鎖與解鎖都會重送啟動鏈並重讀失敗的讀取，違反「App 鎖定」的不發起讀取規則。
         - 不可等待 `finish()`：啟動讀取與時間監聽屬於 App 持有的 store，根畫面重建 (含 iPad 關閉其中一個視窗) 時不可隨之取消。
@@ -51,10 +51,11 @@ paths:
     - 設定頁的堆疊綁定路徑 (`MoreView.settingsNavigation(for:)`)：資料遷移狀態頁由 `MoreFeature.State.isMigrationStatusPresented` 決定是否推入，由設定頁 Store 的輸出開啟、返回時清除。
         - 訂閱共用 Store 的 `SharedStoreElementView` 放在這個堆疊外層：放在根頁裡面時，推入子頁會停止訂閱，設定頁就收不到之後的輸出。
     - **切分頁不清空「更多」堆疊**：`RootFeature` 的 `tabSelected` 只更新 `selectedTab`，「更多」的 `path` 原樣保留，切回後回到原目的地；從「更多」堆疊交出跨分頁意圖的子畫面也不先清空。
-- **開團目前詳情只存在 `CampaignFeature.State.path`**：清單選取與深連結都經 State 的 `showDetail`／`clearDetail`；同一開團重開保留元素，其他開團在同一次更新內先清空再推入，找不到開團時不動；載入完成只移除已不存在開團的詳情，不自動選取。
-    - production 移除堆疊內的單一元素用 `pop(from:)`，不用 `StackState.removeAll(where:)`：它走 `RangeReplaceableCollection` 預設實作，會重配所有元素的 id，畫面可能 pop 再 push；開團以 `popDetail(campaignID:)` 移除已刪除開團的詳情。
+- **開團目前詳情只存在 `CampaignFeature.State.path`**：清單選取與深連結都轉成 `navigationRequested(.campaignDetail(campaignID:))`，由 `CampaignFeature` 建立詳情的共用 Store，再以 `showDetail` 取代堆疊；已經開啟同一個開團時不動，不自動選取。
+    - 沒有清單的 Store 時不建立詳情與表單：這時共用資料庫還不能使用。
+    - 詳情與表單的關閉要求帶元素的識別值 (`detailCloseRequested`、`formCloseRequested`)：移除元素時補送的輸出可能比下一個元素晚到，不比對識別值會關掉後來開啟的那一個。
 - **訂單目前目的地只有詳情導覽子 Feature (`OrdersDetailNavigationFeature`) 的 `path`**：窄版與寬版清單的選取都由它投影，收合推入與並排詳情欄以 `scope` 使用同一個 `path` 元素，不另存第二份目前訂單；相同訂單重開保留元素，其餘訂單替換詳情路徑。
-    - 刪除與合併後依 `path.popDetail(orderID:)` 移除，保留前方元素識別值。
+    - 刪除與合併後依 `path.popDetail(orderID:)` 移除，保留前方元素識別值：它用 `pop(from:)`，不用 `StackState.removeAll(where:)`，後者走 `RangeReplaceableCollection` 預設實作，會重配所有元素的 id，畫面可能 pop 再 push。
     - 清單篩選條件改變時，容器以 `OrdersFeature.body` 的 `.onChange(of: \.list.filterConditions)` 檢查 `path` (父層不能攔截清單的 `.view` action)：符合結果就保留；被排除時回傳 `.run` 送 `filterConditionsChanged`，下一個 action 才清空。載入完成只移除已不存在訂單的詳情，不自動開啟首筆。
         - 不在同一次更新內清空：`.searchable` 的文字綁定可能在畫面更新中送出 action，SwiftUI 收到巢狀狀態變更的通知會同步重算詳情欄，讀到 TCA 尚未寫回的舊 `path`；寫回時根狀態識別不變、不再通知，詳情欄就停在已被排除的訂單。延後清空時，被排除的訂單會在詳情欄多留一個 run loop。
     - 客戶名稱與類別深連結由 Root 呼叫容器的 `applyFilterNavigation(searchText:category:now:calendar:)`，容器套用清單篩選並在同一次更新內檢查 `path` (Root 的 action 不經過容器的 `.onChange`)；不符合時清空詳情，不改選其他訂單。Root 不直接改清單的篩選欄位。
@@ -78,44 +79,47 @@ paths:
 
 - **綁 store 的 View 不持有 presentation 狀態**：sheet／picker 開關、編輯草稿、焦點、導覽路徑一律放對應 `Feature.State`，以 `$store.xxx` 綁定，不留 `@State`。
     - 接共用 Store 的畫面同樣不留 `@State`：選擇器、提示與草稿放共用 Store 的狀態，以 `host.binding` 綁定；只有焦點放在宿主 (見「焦點與鍵盤」)。
+        - 例外是 `LookupPresentationHost` 的 sheet 是否還在畫面上 (只決定通知何時呈現)，以及 `CampaignEditView` 最近載入的內容 (只決定能不能下滑關閉，有沒有修改仍由 Store 判斷)。
     - `.binding` 要啟動副作用時只寫在觸發它的欄位 (如 `OrderEditPhotosFeature` 的 `case .binding(\.photoPickerSelection)`)，其他欄位由 `case .binding: return .none` 處理，改動純 UI 欄位才不會跟著執行。
 - **不綁 store 的可重用 sheet 元件** (`PaymentMethodEditorSheet`、`LookupNameEditorSheet`) 只以 `Binding` 與 closure 和呼叫端溝通，草稿、焦點真值與捨棄確認由呼叫端持有，例外如下：
     - `OptionPickerSheet` 的本地 `@State` 只限搜尋與推入等互動狀態。
     - 嵌入式付款方式編輯器的草稿也在其元件內，每次推入重建。
 - **`BLTextField`、`BLNumberField` 同屬不綁 store 的元件**：文字或金額由呼叫端 `Binding` 持有，`BLNumberField` 只在內部持有字串草稿 (`@State`)，焦點由呼叫端的 `FocusState` 傳入。
     - 金額 `Binding` 的 getter 要讀目前狀態 (store、`State` 的查詢方法，或共用 Store 的 `host.binding`)，不可讀列建立時捕捉的副本：`BLNumberField` 寫入後立即讀回，讀到舊值會被 `BLNumberFieldDraft.synchronizeValue` 當成外部修改，重排輸入中的文字 (參考 `OrderEditFeature.State.feeInputValue(named:)`)。
-- **任一時刻只呈現一層 modal**：同一畫面的 sheet 與 alert 依 kit `references/tca-architecture.md`「Tree：畫面內的 Destination」併進單一 `destination` (參考 `PaymentMethodManagementFeature.Destination`)；延後顯示的寫入失敗通知是唯一例外，放獨立的 `@Presents var notice`，接線、設定時點與原因見同一節。
-    - 表單 sheet 關閉後才呈現的回溯確認 alert 比照 kit 的延後通知：從開始關閉起暫存，等 `.sheet(item:onDismiss:)` 送出的 `formSheetDismissed` 才設進 `destination` (參考 `PaymentMethodManagementFeature.State.pendingAlert`)。
-    - 時序判斷由各容器的呈現佇列 (`LookupPresentationQueue`、`CampaignPresentationQueue`、`OrdersPresentationQueue`) 負責：通知顯示中又到達新通知時丟棄新通知 (依 kit)，其餘暫存與釋放的條件見各型別的 doc comment。
+- **任一時刻只呈現一層 modal**：同一畫面的 sheet 與 alert 依 kit `references/tca-architecture.md`「Tree：畫面內的 Destination」併進單一 `destination` (參考 `OrdersPresentationFeature.Destination`)；延後顯示的寫入失敗通知是唯一例外，放獨立的 `@Presents var notice`，接線、設定時點與原因見同一節。
+    - sheet 關閉後才輪到的另一個呈現比照 kit 的延後通知：從開始關閉起暫存，等 `.sheet(item:onDismiss:)` 送出的 `formSheetDismissed` 才設進 `destination` (參考 `OrdersPresentationQueue.pendingMergeConfirmation`)。
+    - 時序判斷各只有一處：訂單是 `OrdersPresentationQueue` (通知顯示中又到達新通知時丟棄新通知，依 kit)，開團是 `CampaignAlertPlan`，主檔管理是 `LookupPresentationHost`；先後與等待的條件見各型別的 doc comment。
+        - 後兩者不暫存內容：確認與通知都留在共用 Store 的狀態，表單離開畫面之後才呈現。
+    - 共用 Store 的 `ViewState.isPresentingModal` 只回報這個畫面自己的 sheet、alert 與確認框，推入的頁面與選單不算；sheet 由別的畫面呈現時回傳 `false`，由呈現它的畫面回報 (AI 摘要由訂單頁回報)。漏報時，根畫面的寫入失敗通知會在其他呈現之中送出，被系統丟棄後不再顯示。
     - kit 沒寫的細節：sheet 關閉動畫中設入的 alert 會被 SwiftUI 丟棄，但狀態仍停在 alert；確認框關閉動畫期間改設 `destination` 造成狀態卡住後，之後的確認框也出不來；TCA case 綁定的 setter 寫 nil 時不分 case，所以改成 `destination` 的另一個 case 配獨立 `.alert` 也不行。
     - 已在 sheet 內要開子畫面或選擇器時走 push，不疊第二層 sheet；訂單編輯以 `OrderEditPickersFeature.State.PickerRoute` + `navigationDestination(for:)` 驅動 (不用 `navigationDestination(item:)`，它會造成 test target 連結失敗)。
-    - 開團的操作確認 (刪除、結團) 與寫入、提醒失敗提示只由容器的呈現子 Feature (`CampaignPresentationFeature`) 呈現，提醒 Feature 與詳情都不自己呈現，只以 delegate 交容器；表單自身的捨棄確認 (`CampaignEditFeature` 的 `Destination` alert) 保留在表單內。
+    - 開團的操作確認 (刪除、結團) 與寫入、提醒失敗提示由清單與詳情的共用 Store 持有，只由容器以 `campaignAlerts` 呈現，清單與詳情的畫面都不自己呈現；表單的 sheet 由呈現子 Feature (`CampaignPresentationFeature`) 管理，表單自身的捨棄確認保留在表單內。
     - 訂單的 edit、merge、aiSummary 與確認 alert 由 `OrdersPresentationFeature` 統一呈現，清單與詳情只以 delegate 請容器處理；AI 摘要的關閉要求送專用的 `aiSummaryCloseRequested`，不送 `.destination(.dismiss)`：Store 關閉時補送的要求到達時，`destination` 可能已經換成別的呈現，會關錯對象。清單的篩選 sheet (iPhone) 與類別選擇器 (iPad) 是清單自己的 `destination`，不經容器的呈現佇列，但 `.sheet` 同樣掛在 `OrdersView` 分欄層，不掛在並排或單欄分支內：分支切換時 sheet 要有宿主。捨棄確認各留在自己的表單。
 - **容器直接設定 `destination` 呈現的 sheet，若 sheet 內會推入子畫面，內容畫面的 `.task` 同樣只送出** (通則見「根導覽與啟動」的 `.task` 條目)：呈現子 Feature 的 `ifLet` 沒參與那次呈現，TCA 的 dismiss effect 延到第一個送進呈現 reducer 的 action 才啟動，等於掛在 `.task` 這次送出底下；推入子畫面時 `.task` 被取消，dismiss effect 跟著取消，之後 `@Dependency(\.dismiss)` 不再關閉 sheet (參考 `OrderEditView`)。
-- **`NavigationStack` 外層的 `.alert` 在 iPad 的 `NavigationSplitView` 中無法顯示在推入的頁面之上 (`.sheet` 可以)**：容器統一呈現 alert 時，把 alert 綁定掛在目前最上層的畫面，堆疊為空時掛根內容、有推入時掛最上層目的地，另一處給 `.constant(nil)` (參考 `CampaignView.alertBinding(isDetail:)`)。
+- **`NavigationStack` 外層的 `.alert` 在 iPad 的 `NavigationSplitView` 中無法顯示在推入的頁面之上 (`.sheet` 可以)**：容器統一呈現 alert 時，把 alert 掛在目前最上層的畫面，堆疊為空時掛根內容、有推入時掛最上層目的地，另一處不給內容 (參考 `CampaignView` 的 `campaignAlerts`，沒有內容時傳 `CampaignAlertPlan.empty`)。
     - 同一個綁定同時掛兩處會破壞 iPhone：兩層各自呈現同一個 alert。
     - 訂單 split 的清單欄 (`OrdersCompactView`／`OrdersRegularListContent`) 與詳情欄 (`OrdersView`) 共用 `OrdersView.alertBinding(store:isDetail:)` 與通知用的 `noticeAlertBinding(store:isDetail:)`：`path` 有詳情時只有詳情欄拿到真綁定，否則只有清單欄拿到。
 - **push 目的地不自帶 `NavigationStack`**：巢狀 stack 會弄壞推進與 pop 動畫；嵌入元件不自帶 stack、不設關閉鈕，標題掛在內容上，由宿主 Back 返回。
-- **編輯類表單 (訂單、開團、主檔名稱、付款方式) 防未儲存變更遺失，取消與捨棄由表單的 reducer 處理**：
-    - dirty 是 `Feature.State` 的計算屬性，sheet 掛 `.interactiveDismissDisabled(<isDirty>)` 擋下滑。
-    - 取消鍵有變更時設定確認框狀態 (「捨棄變更／繼續編輯」)；沒有變更或確認捨棄時，由 reducer 以 `@Dependency(\.dismiss)` 關閉表單。
+- **編輯類表單 (訂單、開團、主檔名稱、付款方式) 防未儲存變更遺失，取消與捨棄由表單的 reducer 處理** (接共用 Store 的表單由共用模組的 reducer 處理)：
+    - dirty 由 `Feature.State` 或共用 Store 的狀態推導，sheet 掛 `.interactiveDismissDisabled(<isDirty>)` 擋下滑。
+    - 取消鍵有變更時設定確認框狀態 (「捨棄變更／繼續編輯」)；沒有變更或確認捨棄時，由 reducer 以 `@Dependency(\.dismiss)` 關閉表單，共用 Store 則清掉狀態裡的表單或送出關閉的輸出。
     - 原因：sheet 在版面變化時 (如 iPhone Duo 摺展) 可能被系統關閉後重新呈現，View 本地狀態與 View 的 `dismiss` 在重新呈現後不可靠；reducer 關閉會把 `destination` 設為 `nil`，子狀態一併移除。
     - closure 未提供的預覽、快照與嵌入選擇器沒有 feature，才由 View 的 `dismiss` 關閉。
     - 確認用 `AlertState`／`.alert`，不用 `.confirmationDialog`：取消鍵在 toolbar，iOS 26 起從 toolbar 觸發的 `.confirmationDialog` 會位置偏移。
     - 訂單照片非同步載入，不參與草稿相等比較 (載入完成會被誤判為變更)，改以 `OrderEditPhotosFeature.State.hasEditedPhotos` 旗標追蹤。
 - **主檔管理的表單與提示由 `MoreView` 分欄層的宿主 (`*ManagementPresentations`) 呈現，只隨目前主檔工具存在**，管理畫面本體不掛呈現修飾子。
     - 理由：詳情欄內的呈現在分欄收合或展開時會被系統重新呈現，確認框與表單狀態會失效；分欄層的宿主不受影響。
-    - 共用的列表、表單 sheet、提示與呈現時序判斷 (`LookupPresentationQueue`) 放 `Features/Lookups/Presentation/Components/`，新的管理 Feature 直接使用，不在 Feature 內另寫時序判斷。
-    - 費用項目改名撞名的合併確認框由表單 (`FeeItemEditFormFeature`) 自己呈現，不經管理 Feature 的 `destination`。
+    - 共用的列表、提示與呈現時序判斷 (`LookupPresentationHost`) 放 `Features/Lookups/Presentation/Components/`，新的管理畫面直接使用，不在畫面內另寫時序判斷。
+    - 費用項目改名撞名的合併確認與付款方式的更正確認由表單的 sheet 自己呈現 (`FeeItemEditFormSheet`、`PaymentMethodManagementFormSheet`)，不經 `LookupPresentationHost`：確認時表單還開著，取消後要保留輸入。
 - **開團訂購提醒用 Form 內 inline `DatePicker`**：`Toggle` 加條件顯示的 `DatePicker(displayedComponents: [.date, .hourAndMinute])`，時間戳隨表單草稿一起儲存；不另做 sheet、push 或自製對話框。
 - **alert 不裝表單**：有輸入框或開關的流程用 sheet 內表單；alert 的 actions 只支援 `Button`／`TextField`，放 `Toggle` 會被靜默丟棄。
 - **不用 `navigationBarBackButtonHidden(true)` 自繪返回鍵** (會停用邊緣滑動返回)，也不用 `.toolbarRole(.editor)` (inline 標題會變成 leading 對齊)。
-- **不可逆的狀態轉換 (如結團) 比照刪除**：先以 `AlertState` 確認、文案點明後果與不可復原，確認後才寫入。
+- **不可逆的狀態轉換 (如結團) 比照刪除**：先以 alert 確認、文案點明後果與不可復原，確認後才寫入。
 - **寫入先落盤、成功才改畫面狀態，不做樂觀更新加回滾**：訂單由 `OrderWritesFeature` 在各寫入的成功回應內更新共用資料。
     - 訂單合併 (`mergeSources` 非空) 是保留的樂觀更新例外：失敗時只移除合併結果並還原來源訂單 (`OrderMergeSavePlan.rollback`)，等待期間其他訂單的變更不可以蓋掉。
     - 一次性操作失敗與持續性載入失敗不共用狀態欄位：`OrdersLoadFeature.State.errorMessage` 只由載入流程更新；寫入失敗經容器進入呈現佇列，放進 `notice` 呈現，隨使用者關閉而結束。共用欄位時唯一的清空點常被「已載入」旗標擋住，錯誤訊息會在後續操作成功後仍殘留。
     - 表單新增主檔選項由 `LookupCatalogFeature` 先落盤，成功後才更新 `lookupCatalog`，結果經 Root 送回容器。由主檔衍生的選項 (付款方式與旗標、訂單來源設定、費用項目) 由編輯器以新的主檔目錄整份替換，不在編輯器端補名稱或旗標：寫入規則只在主檔端執行一次，兩邊各做一次容易不一致。請求與回應帶表單實例 id，只在目前表單 id 相符時加入並選取；新增付款方式另比對請求帶的訂單來源，寫入期間草稿的來源改過就只更新選項、不選取，否則會繞過換來源後要重選付款方式的存檔條件。
-- **表單先自行處理能由子層判斷的驗證**：驗證通過才送出 delegate；需要父層資料的驗證 (如 `CampaignEditFeature` 的名稱衝突) 才由父層決定是否關閉表單，拒絕時把原因寫回子層 State 顯示在表單上。
+- **表單先自行處理能由子層判斷的驗證**：驗證通過才送出 delegate；需要父層資料的驗證才由父層決定是否關閉表單，拒絕時把原因寫回子層 State 顯示在表單上。
 
 ## 焦點與鍵盤
 

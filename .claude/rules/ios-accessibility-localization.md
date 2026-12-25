@@ -29,6 +29,8 @@ paths:
     - 由 `DesignSystemSourceScanTests` 的規則十二守門，只辨識以單一識別字傳入的引數；傳入運算式或成員存取時人工確認。規則十二不接受 `// design-system-scan-exempt` 豁免標記，帶理由的標記也一樣失敗。
 - **驗證特定字級用啟動參數，不改系統設定**：`--launch-args '-UIPreferredContentSizeCategoryName' --launch-args 'UICTContentSizeCategoryAccessibilityXXXL'`。
     - 常數名拼錯會靜默無效，套用後先截圖確認字級真的變了。
+- **送出之後才出現的表單錯誤以 `AccessibilityNotification.Announcement` 朗讀，套用在整個表單** (參考 `lookupFormProblemAnnouncement`)：放在顯示錯誤的那一列時，表單較長、列還在畫面外就不會建立，VoiceOver 使用者只會知道沒有關閉。
+    - 公告的優先順序設為 `.high`：儲存鍵同時恢復可用，預設的公告可能被它的朗讀打斷。
 - **複合列 (訂單列、開團列、KPI 格) 加 `.accessibilityElement(children: .combine)` 合併為單一朗讀單位**，合併前把純裝飾元素標 `.accessibilityHidden(true)`。
     - 可重用元件以參數表達是否裝飾 (`BLAvatar.isDecorative`)，不在呼叫端外層硬蓋。
     - 整個 `BLProgressView` 以 `.accessibilityElement(children: .combine)` 合併，可見文字不隱藏：父層合併朗讀讀的是實際畫出的文字；隱藏文字再給 `ProgressView` 加 `.accessibilityLabel`／`.accessibilityValue`，合併朗讀會缺目前值 (由 `CampaignsProgressAccessibilityUITests` 守住)。

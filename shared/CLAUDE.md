@@ -17,7 +17,7 @@
 公式要改成什麼由使用者決定。怎麼改依主題有沒有 Swift 版本而不同，對照見 [`fixtures/parity/README.md`](fixtures/parity/README.md)。
 
 - **還有 Swift 版本的主題，兩邊的結果要逐位相同，改公式時一起改**：在同一個 PR 改 Swift 與 Kotlin、由 Swift 重錄 `fixtures/parity/`，並讓 Kotlin 的對照測試通過。
-- **只有 Kotlin 版本的主題 (`customer-rows`、`dashboard-stats`、`insights-stats`、`quote-pricing`) 不重錄**：在同一個 PR 改 Kotlin 與 JSON 的期望值，增減案例時一起改 `ParityFixtures` 的 `caseCount`。沒有 Swift 端比對，案例不見時只有這個數字會發現。
+- **只有 Kotlin 版本的主題 (`campaign-summary`、`customer-rows`、`dashboard-stats`、`insights-stats`、`quote-pricing`) 不重錄**：在同一個 PR 改 Kotlin 與 JSON 的期望值，增減案例時一起改 `ParityFixtures` 的 `caseCount`。沒有 Swift 端比對，案例不見時只有這個數字會發現。
 - **新的公式主題要登記**：加進 `build-logic` 的 `ParityFixtures`，負責的模組套用 `buyledger.parity-fixtures` 並寫 `<主題>Parity`。沒有套用外掛時檢查與編譯都會通過，那份對照檔就沒有人驗證。
 - **除法與捨入只經 `LedgerDecimal`**，不用 `/`、`divide`，也不自己建立 `DecimalMode`：`BigDecimal` 會記住 `DecimalMode`，之後的加法與乘法也會跟著捨入。
   - 比率 (毛利率、成長率) 是最後結果，用 `ratio`，捨入到小數 10 位。除法的結果還要再捨入時用 `quotient`：先捨入到小數 10 位再捨入一次，剛好一半的值會多進一位。
@@ -39,6 +39,8 @@
 - **連線只由 `DatabaseHandle` 擁有**，repository 每次操作都向它取用，不保存連線或查詢物件：資料庫會在 App 執行中關閉再開啟，保存的連線會寫進已經搬走的檔案。
   - 標註 `@LedgerLifecycleApi` 的操作 (建立資料庫、整份寫入、清空帳本、移開目錄) 只給 `:migration` 使用，其他模組的正式原始碼或建置設定 opt in 時 `checkModuleLayers` 失敗。
   - `:data` 不提供刪除資料庫檔案的操作。
+- **`DatabaseHandle`、寫入器、repository 與 `StoreRuntime` 只由 `:bridge` 建立**，其他模組以參數接收：另外建立的寫入器不和原本那一個排隊，也不經過它的寫回掛勾與排他區段。
+  - 建立入口標示 `@LedgerAssemblyApi`，新增同性質的公開入口時一起標示；`:bridge` 以外的正式原始碼或建置設定 opt in 時 `checkModuleLayers` 失敗。測試由 `buyledger.shared-module` 整批 opt in，測試檔不寫 `@OptIn`。
 - **帳本的寫入一律包在 `LedgerWriter.write` 內**，不在外面呼叫 `DatabaseHandle` 的寫入函式：繞過它的寫入不排隊、不寫回平台資料庫，畫面也不會重新讀取。
   - 執行期間不可以有新寫入的工作 (比對、對齊、切換) 放進 `LedgerWriter.runExclusive`，裡面不可以再寫入帳本或再呼叫它：兩者等同一個鎖，會永遠等不到。
   - 會寫資料庫的檔案都要登記在 `build-logic` 的 `LedgerWriteCallers`，否則 `checkModuleLayers` 失敗；帳本的 repository 與不屬於帳本的內容 (例如快取) 分開列。
@@ -67,15 +69,21 @@
   - 整份帳本內容放進狀態時，包成以實例比較的類別，不直接放清單：每次改變狀態都會逐欄比對，`toString()` 也會印出客戶資料。
 - **會影響顯示哪些項目、順序、分組與可否操作的推導放在狀態**，平台只做格式化與版面：放在平台時，iOS 與 Android 各寫一次也各測一次。
 - **reducer 是純函式**：現在的時間、設定與識別碼在副作用裡讀取，經意圖帶回。
-- **只依賴介面**：讀取用 `LedgerQuerySource`，寫入與平台能力用各自的介面，不引用 repository 與 `DatabaseHandle`。
+- **只依賴介面**：讀取用 `LedgerQuerySource`，寫入與平台能力用各自的介面。
+  - `:data` 只引用介面與值型別 (列舉、`sealed`、`data class`、`value class`、標註類別)：引用一般類別、`object`、`make…` 工廠或以萬用字元匯入時 `checkModuleLayers` 失敗。要給 Store 用的值型別宣告成 `data class`，做不到時登記在 `build-logic` 的 `PresentationDataAccess`。
 - **會改變資料的副作用用 `Effect.Commit`，其他用 `Effect.Run`**：`Run` 在畫面關閉時取消，寫到一半會留下不完整的結果。
   - 同一個 Store 的多個 `Commit` 之間，只有一開始就寫入的才保證依送出順序；先讀再寫的可能被後送出的超車。
+  - **編輯的基底在開啟表單時以寫入介面的 `fetchCurrent…()` 讀取，不用訂閱收到的內容**：訂閱可能還沒收到剛才的寫入，拿來當基底時，連續兩次存檔會誤報衝突。只改一個欄位的寫入在同一個 `Commit` 內重讀再寫；`ExclusiveWork` 內不可呼叫，會互相等待。
+  - **使用者沒有要求的寫入 (例如自動收單) 要寫明 `LateFailureNotice.LOG_ONLY`**：預設會在畫面關閉後才失敗時告知使用者。帳本已經寫好、還有事情要告知時也用 `CommitResult.Failed`。
+  - **Store 關閉後才完成的 `Commit` 不會送出它的意圖與輸出**：其他畫面不可只靠輸出 (例如 `CampaignDeleted`) 保持正確，要能從帳本的訂閱得到同樣的結果。
 - **寫入偏好只用 `PreferencesRepository.update { it.copy(…) }` 改自己的欄位**，不寫回畫面手上的整份設定：`transform` 收到的是目前保存的內容，寫回整份舊值會蓋掉別處剛改的欄位。
   - `transform` 裡不可再呼叫 `update`：兩次寫入使用同一個鎖，裡面那一次會一直等外面結束，執行緒就此停住。
 - **帳本的訂閱與重新讀取用 `observeLedger`、`observeLookupCatalog` (主檔) 與 `reloadLedger`**，不自己收集 `results`。主檔可能只有部分種類讀取失敗：reducer 要逐種看 `failures`，失敗的種類保留原本的內容，不換成空清單。訂閱與之後的計算是兩個副作用：寫在一起時，計算失敗會連訂閱一起結束，之後的變更畫面都收不到。
 - **一個 Store 需要多個查詢的結果彼此一致時，用 `observeStatisticsLedger` 合成一個訂閱** (總覽與分析的訂單和開團)，不各自訂閱：它等兩個查詢讀到同一個變更序號才回報。開團改名同時改訂單與開團，各自訂閱時會用新的訂單配舊的開團算出錯誤的結果。
   - 需要其他查詢的組合時，照它的做法比對 `LedgerQueryResult.changeSequence`。
 - **新增一種帳本查詢時一起改三處**：`LedgerQueries` 的屬性與 `makeLedgerQueries`、`LedgerQueryLoader` 的讀取函式，以及 `src/iosDebugMain` 的 `LedgerQueryTarget` 與 `FaultyLedgerQueryLoader`：漏了最後一處時，UI 測試模擬不出它讀取失敗的畫面，編譯不會提醒。
+- **`CampaignListStore` 由平台在帳本可以使用時建立，不等開團畫面出現，並比開團的詳情與表單存在得久**：自動收單與行事曆提醒由它執行，畫面第一次出現才建立時，啟動時不會收單，從總覽開啟的表單存檔後提醒沒有人處理，而且不會有任何錯誤。
+  - 平台收到詳情與表單的 `ReminderRequested` 時，直接以 `send` 交給它。
 - **畫面出現時送 `ScreenAppeared`，由 reducer 決定要不要讀取**：Store 建立時就開始讀取，會發出網路請求的畫面以 `hasAppeared` 略過第一次出現，否則開啟時送出兩次請求；只讀本機資料的畫面不必略過。
 - **輸入欄的文字以狀態為準，焦點與開關鍵盤由平台持有**：reducer 收到每次按鍵的完整文字，讀不懂時狀態不變；不把焦點放進狀態。
 - **費時的計算包在 `compute`**：副作用的其他部分在主執行緒執行。
@@ -98,6 +106,8 @@
     | `BuiltInCredentialReader` | 同步 | 讀取隨 App 打包的金鑰 |
     | `PreferenceStorage` | 同步，變更通知用 `suspend` 加 `emit` | 依鍵讀寫原始值 |
     | `BiometricAuthenticator` | 同步查詢，驗證用 `suspend` | 系統驗證畫面 |
+    | `CalendarReminderScheduler` | 同步查詢權限，其餘 `suspend` | 要求權限、建立與移除事件 |
+    | `SystemSettingsOpener` | 同步，不等待結果 | 開啟 App 的系統設定頁 |
     | `LedgerCalendarSource` | 同步 | 目前的時區與一週的第一天 |
     | `AppEnvironmentEvents` | `suspend` 加 `emit` | 回到前景、時區與日期改變 |
 

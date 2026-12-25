@@ -23,7 +23,7 @@ cd shared
 ./gradlew check                        # 所有測試、模組分層、KDoc 與 Swift 介面檢查
 ./gradlew testAndroidHostTest          # 只跑 JVM 上的測試，最快
 ./gradlew iosSimulatorArm64Test        # 在 iOS 模擬器上跑
-./gradlew checkModuleLayers            # 只檢查模組依賴方向與第三方函式庫的歸屬
+./gradlew checkModuleLayers            # 只檢查模組依賴、函式庫歸屬、帳本的建立與寫入入口、畫面層引用的型別
 ./gradlew checkParityFixtures          # 只檢查每個對照檔都有模組負責，以及案例數
 ./gradlew checkKDoc                    # 只檢查每個宣告都有完整的 KDoc
 ./gradlew :bridge:checkSwiftInterface  # 只檢查 Swift 介面
@@ -132,7 +132,7 @@ shared/
 
 公式與寫入結果放在 `fixtures/parity/` 與 `fixtures/dataset/`，平台能力的案例放在 `fixtures/platform/`。
 
-`:core-model` 與 `:domain` 的計算要和 Swift 逐位相同，以 [`fixtures/parity/`](fixtures/parity/README.md) 的對照檔驗證：Swift 錄下結果，Kotlin 在 Android host 與 iOS 模擬器各算一次並比對。Swift 版本已移除的主題 (目前是 `customer-rows`、`quote-pricing`、`dashboard-stats` 與 `insights-stats`) 不再重錄，`checkParityFixtures` 檢查它們的案例數，少了案例會失敗；iOS 端另以 `CustomersStoreParityTests` 與 `InsightsStoreParityTests` 經共用 Store 讀出 `customer-rows` 與 `insights-stats` 的案例。`:data` 以同樣的方式驗證每個寫入操作的結果 (`fixtures/parity/repository-scenarios.json`) 與帳本 checksum ([`fixtures/dataset/`](fixtures/dataset/README.md))。
+`:core-model` 與 `:domain` 的計算要和 Swift 逐位相同，以 [`fixtures/parity/`](fixtures/parity/README.md) 的對照檔驗證：Swift 錄下結果，Kotlin 在 Android host 與 iOS 模擬器各算一次並比對。Swift 版本已移除的主題 (目前是 `campaign-summary`、`customer-rows`、`quote-pricing`、`dashboard-stats` 與 `insights-stats`) 不再重錄，`checkParityFixtures` 檢查它們的案例數，少了案例會失敗；iOS 端另以 `CustomersStoreParityTests` 與 `InsightsStoreParityTests` 經共用 Store 讀出 `customer-rows` 與 `insights-stats` 的案例。`:data` 以同樣的方式驗證每個寫入操作的結果 (`fixtures/parity/repository-scenarios.json`) 與帳本 checksum ([`fixtures/dataset/`](fixtures/dataset/README.md))。
 
 `fixtures/platform/` 是平台能力的案例，檔案形狀和 `parity/` 相同，由 `apps/ios/BuyLedgerTests/Parity/Platform/` 的測試產生與比對，不要手改；重錄時同樣設定 `BL_RECORD_PARITY_FIXTURES=1`，`-only-testing` 改成下表的測試型別：
 
@@ -302,6 +302,8 @@ JDK 的版本只寫在 `gradle/gradle-daemon-jvm.properties`，CI 與 Xcode 的�
 | `checkModuleLayers` 顯示依賴方向的錯誤 | 把共用的型別移到較低層的模組 |
 | `checkModuleLayers` 顯示「不可依賴…，只有…可以」 | Koin 只能由 `:bridge`、SQLDelight 與它的 iOS 驅動只能由 `:data` 依賴；把用到的程式移到負責的模組 |
 | `checkModuleLayers` 顯示「直接寫入資料庫」 | 帳本的寫入包在 `LedgerWriter.write` 內，並把檔案登記到 `build-logic` 的 `LedgerWriteCallers` |
+| `checkModuleLayers` 顯示 `:presentation`「不可使用」某個型別或「不可用萬用字元匯入」 | 逐一匯入介面與值型別；顯示用的內容以 `LedgerQuerySource` 訂閱，修改改用 `CampaignEdits`、`LookupEdits` 這類介面 |
+| `checkModuleLayers` 顯示「不可 opt in @LedgerAssemblyApi」 | 帳本的物件與 `StoreRuntime` 由 `:bridge` 建立，改以參數接收 |
 | `checkKDoc` 顯示「缺少…」、「多了…」或「…沒有說明」 | 補上或刪除訊息指出的 KDoc、標籤或標籤後的說明，要寫哪些標籤見 `shared/CLAUDE.md` 的「KDoc」 |
 | `checkKDoc` 顯示「無法檢查…」 | 檢查看不懂那一行的寫法：縮排有誤就修正縮排；是新的語法就在 `build-logic` 的 `KotlinDeclarations.kt` 加上讀法與測試 |
 | 出現數百個 `could not open '…(libkotlin….a.o)'` 警告 | 可以忽略：Kotlin 標準函式庫預先編好的物件檔沒有 `dsymutil` 讀得到的除錯資訊，不影響執行，也不影響自己程式碼的除錯。只在 Debug 重新連結時出現，Release 沒有 |

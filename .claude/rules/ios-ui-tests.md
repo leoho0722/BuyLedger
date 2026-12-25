@@ -92,7 +92,7 @@ identifier 的定位原則、常數的定義形式與命名、App 端掛載位�
     - UIKit 本身認得的系統參數只加在 `LaunchOptions`，不經 `BLUITestConfiguration`：驗證輔助字級用 `LaunchOptions.contentSizeCategory`，序列化為 `-UIPreferredContentSizeCategoryName` (參考 `OrdersRegularAccessibilitySizeUITests`)。
     - `BLUITestHarness` 依 `BLUITestConfiguration` 建立測試 container (in-memory 或 persistent)，`DependencyValues+BLUITestOverrides.swift` 注入固定時間、`buyLedgerDatabase` 與外部相依替身；整套 harness 以 `#if DEBUG` 圈住，啟動掛鉤集中在 `AppLaunchConfigurator`。
       - 訂單、開團、主檔與幣別 Service 的失敗情境寫在 `applyUITestLedgerServices(_:)`，不寫在 `applyUITestOverrides`：前者在 `prepareMigrationService()` 注入 `ledgerMirroring` 之後才執行。提早取用它們的 `liveValue` 會直接中止 App。
-      - 訂單、開團與主檔的讀取失敗要同時作用於兩條路徑：TCA 端經 Service，共用 Store 的查詢經 `BLUITestLedgerQueryFault`；只加其中一邊時，總覽、分析與客戶頁和其他分頁的結果會不同。
+      - 訂單、開團與主檔的失敗情境要看走哪一條路徑：TCA 端經 Service，共用 Store 的查詢經 `BLUITestLedgerQueryFault`、寫入經 `BLUITestLedgerWriteFault`。讀取失敗要兩邊都加，只加其中一邊時，訂單頁和接共用 Store 的畫面結果會不同。
       - 測試預設以共用資料庫為主 (`-BLUITestMigration switched`)：種子資料先寫進 SwiftData，再於啟動時匯入並切換，主內容要等切換完成才出現。只有要驗證沒有完成切換時的阻擋畫面才用 `notSwitched`。
 - **測試前以 `LaunchOptions` 指定 seed profile 與語言**：模擬器首次啟動是空狀態。
 - **外部相依一律走 test double**：`PhotoService`／`CalendarReminderService`／`ExchangeRateService` 在 UI 測試模式換成不開系統彈窗、不打網路的替身。

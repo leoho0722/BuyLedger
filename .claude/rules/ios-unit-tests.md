@@ -39,7 +39,7 @@ paths:
 
 - **等待 effect 的操作放在 Then**：`store.finish()`、`clock.advance`、`continuation.finish()` 與 `continuation.yield(...)` 都屬此類。
 - **斷言由效果派送的 action 造成的變更前，先 `await store.receive(\.actionName)`**：`store.finish()` 不代替回應與 delegate 的接收，例如訂單狀態寫入要接收 `writes.statusResponse`，有後續 delegate 時也須接收。
-    - 省略這步的斷言可能只是還沒跑到就通過，屬假測試；寫法參考 `CampaignReminderFeatureTests`。
+    - 省略這步的斷言可能只是還沒跑到就通過，屬假測試；寫法參考 `OrderWritesFeatureReceiptTests`。
 - **effect 鏈經過 `.run` 時，reducer 以 `withLock` 寫入的共享變更寫在觸發該鏈的 `send` 之後的第一個 `receive`**：`send` 自己的 closure 看不到 (effect 尚未執行)，鏈中實際寫入的那個 `receive` 又太晚，TestStore 會在斷言前先處理完整條鏈；預期放錯位置時，兩個斷言點都會出現 state mismatch (參考 TCA `SharingState.md` 的 Tests 節)。
     - reducer 在 `send` 的同一步同步寫入 (沒有經過 effect) 的共享變更，照一般 State 寫在該 `send` 的 closure。
     - 觸發的 `send` 之後整條鏈只有 `.send` (沒有 `.run` 或替身閘門) 時，`Effect.send` 是同步送出，鏈中的共享寫入在該 `send` 的 closure 就看得到，寫在那裡 (參考 `RootFeatureLoadCancellationTests`)；鏈中出現 `.run` 時才延到之後的 `receive`。
@@ -50,7 +50,7 @@ paths:
 - **`StackState` 的 id 由測試用的 `StackElementID` 產生器從 0 起依序配發**：`send` 的預期 closure 可直接 `append`；`receive` 的預期 closure 取號時 reducer 已配過號，`append` 會多算一號，要以 `path[id: N] = …` 明指 id。
     - 初始 State 裡先 `showDetail` 或 `append` 的元素也佔號，N 要把它們算進去。
     - 參數化測試 (`@Test(arguments:)`) 的各案例共用同一個產生器 (依賴 `testValue` 以測試為單位快取)，後面案例的 id 不從 0 起；會推入堆疊的測試拆成多個測試方法並共用 helper，不要參數化。
-- **Swift 6.4 的 IRGen 會在 `Result<Void, PersistenceError>` 的 `.success`／`.failure` case key path 崩潰** (如 `receive(\.autoCloseResponse.failure)`)：這類回應只比對到 case (`receive(\.autoCloseResponse)`)，成敗以後續 action 或替身紀錄斷言。
+- **Swift 6.4 的 IRGen 會在 `Result<Void, PersistenceError>` 的 `.success`／`.failure` case key path 崩潰** (如 `receive(\.<回應>.failure)`)：這類回應只比對到 case (`receive(\.<回應>)`)，成敗以後續 action 或替身紀錄斷言。
 - **`@Reducer enum` 的 case 不能以 `destination?.edit?.x = …` 設值** (setter unavailable)：production 與 TestStore 的斷言 closure 都用 `destination?.modify(\.edit) { $0.x = … }`；讀取可以用 `?.edit?.x`。
 - **binding 測試送畫面實際送出的 action**：頂層欄位與可寫的 computed property 用 `store.send(\.binding.<欄位>, 值)`。
     - `$store.draft.name` 這類巢狀欄位綁定送出的是整個 `draft`，測試也送 `store.send(\.binding.draft, 改好的草稿)`，不送 `.set(\.draft.name, …)`：`BindingAction` 要 key path 完全相等才比對得上 (見 `apps/ios/CLAUDE.md`)。
@@ -96,7 +96,7 @@ paths:
     - CI 紅時，失敗名稱看 `Collect test result bundle for upload` 步驟印出的摘要或上傳的結果檔：測試步驟 JSON 的 `testFailures` 可能是空的。
     - 本機綠時，用 CI log 的 `simulatorId` 那台裝置和同一組 `-only-testing`／`-skip-testing` 重現。
 - **snapshot 測試型別用到會讀時間依賴的 reducer 時標 `@Suite(.dependencies(TestEnvironment.fixDateEnvironment))`**，測試內不直接呼叫 `Date()`；`Store` 只用 `EmptyReducer`、畫面不讀時間依賴的型別不標 (實跑兩次都通過才算不需要)。
-    - 畫面不讀時間時 (如開團列表)，改在建構 State 時帶入固定的 `dateContext`，不靠 trait 提供「現在」；型別內有讀時間的 reducer 時仍要標 trait (如 `SnapshotOrdersTests` 的 `OrdersFeature`)。
+    - 畫面不讀時間時 (如訂單篩選)，改在建構 State 時帶入固定的 `dateContext`，不靠 trait 提供「現在」；型別內有讀時間的 reducer 時仍要標 trait (如 `SnapshotOrdersTests` 的 `OrdersFeature`)。
     - 接共用 Store 的畫面以固定的畫面值拍攝 (直接傳入 `viewState`，需要宿主時用 `<Feature>StoreFactory.Handle(fixed:)`)，不建立共用 Store，也不標 trait：月份、期間與金額都已經算在畫面值裡。
     - baseline 在 `BuyLedgerTests/SnapshotTests/__Snapshots__/<測試檔名>/`：目錄跟著呼叫 `assertSnapshot` 的測試檔名 (如 `SnapshotOrdersTests.swift` 對應 `SnapshotOrdersTests/`)；拆檔或搬移測試時基準圖要連同目錄一起搬、不重錄，沒跟著搬會被當成缺少基準圖。record 流程見 `apps/ios/README.md`。
     - 新增 `Snapshot<X>Tests` 時在 `.github/workflows/ci.yml` 補一條 `-skip-testing:BuyLedgerTests/Snapshot<X>Tests`：CI 逐一列名略過快照，漏加的類別會在 CI 執行。
@@ -106,6 +106,7 @@ paths:
     - 訂單寬版清單欄拍 `OrdersRegularListContent` 320×768，包 `NavigationStack` 後渲染；離屏渲染的工具列與實機不同 (見上方)，工具列與欄位組合由 UI 測試守，snapshot 只守欄內內容。大尺寸 iPhone 橫向 (956×440) 例外，拍完整 `OrdersView`，守分欄與精簡篩選。
         - 詳情欄不拍：內容與 iPhone 推入詳情是同一份程式碼 (`OrderDetailView`)，由 iPhone 詳情截圖守；多拍一張只會讓每次調整詳情內容多重錄一張。
     - 以 sheet 內容 View 為拍攝對象時 (如 `OrderFilterSheet`、`OrderCategoryPickerSheet`) 用 `.image(drawHierarchyInKeyWindow: true)`：離屏渲染的 `.image` 會錄成整張白圖；錄製後逐張目視確認不是空白 (參考 `SnapshotOrderFilterEmptyStatesTests`)。
+    - 高度超過 2,700 點的畫面不用 `drawHierarchyInKeyWindow`：主視窗一次最多擷取 8192 像素高 (三倍解析度約 2,730 點)，超過時錄成整張空白的圖。改以 `TallViewImageRenderer` 分段擷取，再用 `.image` 比對；離屏渲染的 `.image` 沒有這個限制 (參考 `SnapshotCampaignDetailTests`)。
     - 依尺寸分類分流的畫面 (`OrdersView`) 連窄版 snapshot 也要同時注入 `.environment(\.horizontalSizeClass, …)` 與 `.environment(\.verticalSizeClass, …)`：iPhone 直向是水平 `.compact`、垂直 `.regular`，寬版是兩者都 `.regular`，iPhone 橫向是水平 `.regular`、垂直 `.compact`；只注入水平會落到 snapshot host 預設的垂直尺寸分類。
 - **執行前的模擬器外觀設定見 `apps/ios/CLAUDE.md`；含 `.borderedProminent` 工具列按鈕的畫面的渲染方式見 `ios-design-system.md`**。
 - **編輯表單 (訂單、開團) 逐區段拍攝，含系統 `DatePicker` 的區段不拍**：compact `DatePicker` 的日期膠囊會隨真實時間在數字、年月日與折成兩行之間切換，注入時間控制不到，整張表單的基準圖只在部分時段成立。
