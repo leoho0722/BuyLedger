@@ -9,6 +9,7 @@ import ComposableArchitecture
 import SnapshotTesting
 import SwiftUI
 import Testing
+import UIKit
 
 @testable import BuyLedger
 
@@ -183,5 +184,72 @@ struct SnapshotSharedTests {
 
         // Then
         assertSnapshot(of: view, as: .image(drawHierarchyInKeyWindow: true))
+    }
+
+    /// 驗證深色外觀與最大字級時，揭露、摘要、截斷說明與 AI 提醒都看得到，畫面符合基準圖
+    ///
+    /// - Note: 以逾時截斷的摘要涵蓋完成後的全部內容
+    /// - Note: 最大字級整頁改為捲動，高度加到 2400 露出全部內容
+    ///
+    /// - Parameter variant: 要驗證的外觀與字級
+    @Test("AI 總結的深色外觀與最大字級", arguments: AISummaryAppearanceVariant.allCases)
+    func aiSummaryView_不同外觀與字級_文字都看得到(variant: AISummaryAppearanceVariant) {
+        // Given
+        let viewState = AISummaryViewState(
+            summaryText: "# 商品摘要\n\n- **藍牙耳機** x3\n- **保溫瓶** x2",
+            phase: .finished(isTruncated: true)
+        )
+
+        // When
+        let view = AISummaryView(viewState: viewState, send: { _ in })
+            .environment(\.locale, AppLanguage.traditionalChinese.locale)
+            .environment(\.colorScheme, variant.colorScheme)
+            .environment(\.dynamicTypeSize, variant.dynamicTypeSize)
+            .frame(width: 393, height: variant.height)
+
+        // Then
+        assertSnapshot(
+            of: view,
+            as: .image(
+                drawHierarchyInKeyWindow: true,
+                traits: UITraitCollection(userInterfaceStyle: variant.interfaceStyle)
+            ),
+            named: variant.rawValue
+        )
+    }
+}
+
+// MARK: - Nested Types
+
+extension SnapshotSharedTests {
+
+    /// AI 總結要驗證的外觀與字級
+    enum AISummaryAppearanceVariant: String, CaseIterable, Sendable {
+
+        /// 深色外觀，字級不變
+        case dark
+
+        /// 支援範圍內最大的字級 (AX3)，淺色外觀
+        case largestText
+
+        /// 顏色的外觀
+        var colorScheme: ColorScheme {
+            self == .dark ? .dark : .light
+        }
+
+        /// 解析動態色彩時使用的外觀
+        var interfaceStyle: UIUserInterfaceStyle {
+            self == .dark ? .dark : .light
+        }
+
+        /// 文字大小
+        var dynamicTypeSize: DynamicTypeSize {
+            self == .largestText ? .accessibility3 : .large
+        }
+
+        /// 看得到全部內容的高度
+        var height: CGFloat {
+            self == .largestText ? 1_800 : 852
+        }
     }
 }
