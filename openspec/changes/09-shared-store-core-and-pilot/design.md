@@ -1144,7 +1144,7 @@ public sealed interface CustomersContent {
 
 /** totalSpent 是正規化字串，lastOrderEpochMillis 是毫秒 */
 public data class CustomerItem(
-    val name: String, val initials: String, val tier: CustomerTier,
+    val name: String, val tier: CustomerTier,
     val orderCount: Int, val totalSpent: String, val lastOrderEpochMillis: Long,
 )
 
@@ -1191,7 +1191,7 @@ public fun makeCustomersStore(
 ### LeoKit 的引入
 
 - `project.xcproj` 加遠端 SwiftPM 套件 `https://github.com/leoho0722/LeoKit.git`，以 exact 規則釘在實作當時最新的可用版本。規劃時查到 `0.3.0`；它改了圓角 token 的名稱，App 還沒有使用，現在就釘新版可以少改一次。加入時再查一次 tag 與變更內容，結果寫進紀錄；之後升級另開 PR。公開 repo，CI 不需要憑證。
-- 客戶頁改用 LeoKit 的列、卡片、頭像與空狀態元件和 tokens。`BLRankBadgeFirstBackground` 只有客戶頁使用，改用後刪除；其他 `BL*` 元件仍有別的畫面使用，保留。
+- 客戶頁改用 LeoKit 的卡片、頭像、名次標記與空狀態元件和 tokens；客戶列自行排版，只用 tokens (`LKListRow` 的前導位置只收圖示，文字固定一行)。`BLRankBadgeFirstBackground` 只有客戶頁使用，改用後刪除；其他 `BL*` 元件仍有別的畫面使用，保留。
   - 前三名徽章的顏色集中在 `CustomerRankBadgeStyle`，改用 LeoKit tokens，或由 LeoKit 的元件取代後刪除。
   - `ContrastComplianceTests` 以它驗證徽章的對比，資源清單也列了 `BLRankBadgeFirstBackground`：從清單移除這一項，前三名徽章的對比改以套用後的底色與數字色驗證，不可以刪除這個測試。
 - LeoKit 沒有對應元件的部分 (圖表、熱度圖) 留在 `Shared/DesignSystem`，改用 LeoKit tokens。輸入欄保留 `BLTextField` 與 `BLNumberField`，只換 tokens：LeoKit 的輸入欄沒有焦點、選取與鍵盤類型的參數。
@@ -1199,7 +1199,7 @@ public fun makeCustomersStore(
 
 ### 視覺數值掃描從試點開始
 
-- 提交三加入 `VisualTokenScanTests` (`BuyLedgerTests/Guards/VisualTokenScan/`)：`Features/` 下的 SwiftUI 程式碼不得出現 `Color(red:`、`Color(hue:`、`.font(.system(size:`、數字字面值的 `.padding(`、`.cornerRadius(`、`spacing:`。
+- 提交三加入 `VisualTokenScanTests` (`BuyLedgerTests/Guards/VisualTokenScan/`)：`Features/` 下的 SwiftUI 程式碼不得出現由分量建立的顏色、數字指定的系統字級、內距、間距與圓角。條件式裡的數字、`EdgeInsets` 與列的邊界也算；和元件尺寸相乘除的比例不算。
 - 允許清單以檔案列出還沒套 LeoKit 的 feature，每個項目寫理由與移除它的 change。每個套 LeoKit 的提交把自己的檔案移除，`12` 結束時只剩註明理由的例外。
 - 從試點就加入，`10` 至 `12` 每個套 LeoKit 的提交才有守門。
 

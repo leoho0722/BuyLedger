@@ -74,7 +74,7 @@ shared/
 
 | 目錄 | 內容 |
 | --- | --- |
-| `data/` | `DatabaseHandle` (開啟、建立、關閉)、各 repository 與結果型別 |
+| `data/` | `DatabaseHandle` (開啟、建立、關閉)、`LedgerWriter` (寫入的唯一入口)、`LedgerQueries` (給畫面訂閱的查詢)、各 repository 與結果型別 |
 | `data/records/` | 資料列與領域值型別的轉換，以及主檔的寫入規則 |
 | `data/photo/` | 照片檔案的存放、清理與修復 |
 | `data/checksum/` | 帳本的序列化與 checksum |
@@ -92,6 +92,7 @@ shared/
 - **`MigrationMeta` 的鍵**列在 `MigrationMetaKey`，每個鍵都標明清空帳本、移開資料庫之後是否保留。
 - **照片**放在呼叫端指定的照片目錄，檔名是內容的 SHA-256，相同的照片只存一份。App 先把新照片寫進暫存目錄，再把路徑交給 repository。
 - **checksum** 是整份帳本依固定格式序列化後的 SHA-256，用來判斷兩個資料庫的內容是否相同。
+- **寫入**經 `LedgerWriter` 依到達的順序一次提交一筆，提交後變更序號加一，訂閱中的查詢依它重新讀取。iOS 以 `LegacyWriteBack` 接上掛勾，把同一筆寫回 SwiftData；比對與切換這類不可以同時有新寫入的工作放進 `runExclusive`。
 
 完整規則見 `openspec/` 的 `shared-ledger-database` 與 `ledger-dataset-checksum` 規格。
 

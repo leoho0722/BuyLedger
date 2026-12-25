@@ -76,6 +76,26 @@ struct ContrastComplianceTests {
         #expect(ratio >= Self.textFloor, "\(tone) 表面文字疊在卡片上在 \(appearance) 下僅 \(ratio)")
     }
 
+    // spectra-scenario: design-system-color-contrast / Increased contrast is honored
+    /// 驗證開啟提高對比時，每種語意色軌的表面文字在淺色與深色外觀都換成高對比的色值
+    ///
+    /// - Parameter tone: 要驗證的語意色軌
+    @Test(arguments: BLTone.allCases)
+    func onSurface_開啟提高對比_換成高對比的色值(tone: BLTone) {
+        // Given
+        let text = tone.onSurface
+
+        // When
+        let light = ColorContrast.components(of: text, appearance: .light)
+        let lightIncreased = ColorContrast.components(of: text, appearance: .lightIncreasedContrast)
+        let dark = ColorContrast.components(of: text, appearance: .dark)
+        let darkIncreased = ColorContrast.components(of: text, appearance: .darkIncreasedContrast)
+
+        // Then
+        #expect(lightIncreased != light, "\(tone) 在淺色外觀沒有高對比的色值")
+        #expect(darkIncreased != dark, "\(tone) 在深色外觀沒有高對比的色值")
+    }
+
     /// 驗證客戶頁的文字疊在卡片與頁面背景上，每個外觀情境都達到文字對比下限
     ///
     /// - Parameter appearance: 要驗證的外觀情境
@@ -97,8 +117,9 @@ struct ContrastComplianceTests {
     }
 
     // spectra-scenario: design-system-color-contrast / Customer rank badge is legible at every rank
-    // spectra-scenario: design-system-color-contrast / Increased contrast is honored
     /// 驗證前三名的名次疊在標記底色與卡片上，每個名次與外觀情境都達到文字對比下限
+    ///
+    /// 數字與底色照 `LKBadge` 0.3.0 的配色，LeoKit 沒有公開它們
     ///
     /// - Parameters:
     ///   - rank: 要驗證的名次
@@ -106,9 +127,22 @@ struct ContrastComplianceTests {
     @Test(arguments: [1, 2, 3], ColorContrast.Appearance.allCases)
     func rankTone_名次疊在標記底色_對比達文字下限(rank: Int, appearance: ColorContrast.Appearance) {
         // Given
-        let isBrand = CustomerTopCard.badgeTone(forRank: rank) == .brand
-        let numeral = isBrand ? LKColor.brandInk : LKColor.textSecondary
-        let background = isBrand ? LKColor.brandSubtle : LKColor.bgSubtle
+        let tone = CustomerTopCard.badgeTone(forRank: rank)
+        let numeral: Color
+        let background: Color
+        switch tone {
+        case .brand:
+            numeral = LKColor.brandInk
+            background = LKColor.brandSubtle
+
+        case .neutral:
+            numeral = LKColor.textSecondary
+            background = LKColor.bgSubtle
+
+        default:
+            Issue.record("第 \(rank) 名用了沒有驗證過對比的色調 \(tone)")
+            return
+        }
 
         // When
         let ratio = ColorContrast.ratio(

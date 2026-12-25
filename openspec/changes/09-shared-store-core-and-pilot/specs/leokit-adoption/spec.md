@@ -29,7 +29,7 @@ For each feature migrated in Phase 4, the change of its state management to a sh
 
 ### Requirement: Components without a LeoKit counterpart use LeoKit tokens
 
-A component that LeoKit does not provide, such as a chart or the heat map, SHALL stay in the app design system and SHALL take its colors, spacing, radius and typography from LeoKit tokens once its feature adopts LeoKit. Text and number input fields SHALL stay in the app design system in the same way as long as the LeoKit fields do not offer focus, text selection and the keyboard type. A component or a color of the app design system that no screen uses after an adoption SHALL be removed.
+A component that LeoKit does not provide, such as a chart or the heat map, SHALL stay in the app design system and SHALL take its colors, spacing, radius and typography from LeoKit tokens once its feature adopts LeoKit. Colors that only tell categories apart, such as the segments of a cost breakdown, SHALL stay in the palette of the app design system as long as LeoKit has no categorical colors, because its status colors carry a meaning. Text and number input fields SHALL stay in the app design system in the same way as long as the LeoKit fields do not offer focus, text selection and the keyboard type. A component or a color of the app design system that no screen uses after an adoption SHALL be removed.
 
 #### Scenario: A color used only by an adopted feature
 
@@ -45,7 +45,7 @@ A component that LeoKit does not provide, such as a chart or the heat map, SHALL
 
 ### Requirement: Screens take visual values only from tokens
 
-SwiftUI code of the features SHALL take colors, font sizes, spacing, padding and corner radii only from LeoKit tokens or the app design system. A source scan SHALL fail when a feature uses a literal color constructor, a literal system font size or a numeric literal for padding, spacing or corner radius. Exceptions SHALL be listed in the scan by file with a stated reason. During Phase 4, a file of a feature that has not adopted LeoKit SHALL be accepted only when it is listed as an exception that names the change adopting it, and the commit in which a feature adopts LeoKit SHALL remove its files from the exceptions.
+SwiftUI code of the features SHALL take colors, font sizes, spacing, padding and corner radii only from LeoKit tokens or the app design system. A source scan SHALL fail when a feature uses a literal color constructor, a literal system font size or a numeric literal for padding, edge insets, spacing or corner radius, including a literal in one branch of a conditional value. A size scaled by a ratio of a component's own dimension SHALL be accepted. Exceptions SHALL be listed in the scan by file with a stated reason. During Phase 4, a file of a feature that has not adopted LeoKit SHALL be accepted only when it is listed as an exception that names the change adopting it, and the commit in which a feature adopts LeoKit SHALL remove its files from the exceptions. A file that uses LeoKit SHALL NOT be listed as an exception.
 
 #### Scenario: A literal padding
 

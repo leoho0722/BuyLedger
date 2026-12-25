@@ -57,7 +57,9 @@ private extension CustomerTopCard {
                 rankBadge
             }
 
+            // 名次排在上一列，仍要先朗讀姓名
             identity
+                .accessibilitySortPriority(1)
         } else {
             HStack(spacing: LKSpacing.spacing8) {
                 CustomerAvatar(name: customer.name, size: .large)

@@ -38,6 +38,7 @@ Swift 與 Kotlin 的公式並存期間，兩邊的結果要逐位相同。
   - 標註 `@LedgerLifecycleApi` 的操作 (建立資料庫、整份寫入、清空帳本、移開目錄) 只給 `:migration` 使用，其他模組的正式原始碼或建置設定 opt in 時 `checkModuleLayers` 失敗。
   - `:data` 不提供刪除資料庫檔案的操作。
 - **帳本的寫入一律包在 `LedgerWriter.write` 內**，不在外面呼叫 `DatabaseHandle` 的寫入函式：繞過它的寫入不排隊、不寫回平台資料庫，畫面也不會重新讀取。
+  - 執行期間不可以有新寫入的工作 (比對、對齊、切換) 放進 `LedgerWriter.runExclusive`，裡面不可以再寫入帳本或再呼叫它：兩者等同一個鎖，會永遠等不到。
   - 會寫資料庫的檔案都要登記在 `build-logic` 的 `LedgerWriteCallers`，否則 `checkModuleLayers` 失敗；帳本的 repository 與不屬於帳本的內容 (例如快取) 分開列。
   - 新增帳本的 repository 時，另外加進 `WriteFunctionTable` 與 `WriteFunctionRegistrationTest`：這兩處漏加時沒有檢查會提醒。
 - **清空或移開帳本一律經 `:migration` 的 `LedgerReset`**，不另寫刪除資料表或檔案的程式：它會擋下仍是主要來源、還沒寫回平台資料庫的帳本，清掉後資料救不回來。
@@ -105,7 +106,7 @@ Swift 與 Kotlin 的公式並存期間，兩邊的結果要逐位相同。
   - Swift 端在實作內接住錯誤並回傳失敗結果，只有自己的 `Task` 被取消時可以拋出 `CancellationError`。
   - Swift 端收到取消後要盡快返回：Kotlin 會等實作結束才繼續。
 - **Kotlin 呼叫平台的 `suspend` 成員，取得結果後要寫入前先 `ensureActive()`**：取消之後仍會收到 Swift 回傳的值。
-  - 例外由同一個輔助函式轉成失敗結果；自己沒有被取消卻收到取消例外時也算失敗。
+  - 例外由 `:core-model` 的 `callPlatform` 轉成失敗結果，不另寫 `try`：自己沒有被取消卻收到取消例外時也算失敗。
   - 結果一定要記錄的呼叫 (例如建立行事曆事件後要存識別碼)，連同記錄放進同一個 `Effect.Commit`，不呼叫 `ensureActive()`：分開放時，取消會讓事件已建立、識別碼卻沒有存。
 - **Swift 要送一串值時，介面宣告一個 `suspend` 成員，參數是 Kotlin 提供、只有 `emit` 的物件**，Swift 送完就返回；Swift 建不出 Kotlin 的 `Flow`。
   - `emit` 在函式返回之前可以從任何執行緒呼叫，返回之後不可再呼叫。

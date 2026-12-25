@@ -130,13 +130,14 @@ internal object ParityFixtures {
             val expected = fixture.caseCount ?: return@mapNotNull null
             // 缺少的檔案由 [violations] 列出
             val json = contents(fixture.path) ?: return@mapNotNull null
+            if (json.isBlank()) return@mapNotNull "${fixture.path} 沒有內容"
             val content = try {
                 JsonSlurper().parseText(json)
             } catch (_: JsonException) {
                 return@mapNotNull "${fixture.path} 不是有效的 JSON"
             } catch (_: IllegalArgumentException) {
-                // 空的檔案不會丟出 JsonException
-                return@mapNotNull "${fixture.path} 沒有內容"
+                // 過大或格式錯誤的數字不會丟出 JsonException
+                return@mapNotNull "${fixture.path} 不是有效的 JSON"
             }
             val cases = (content as? Map<*, *>)?.get("cases") as? List<*>
             when {

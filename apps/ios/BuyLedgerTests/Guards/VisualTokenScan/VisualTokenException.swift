@@ -41,15 +41,19 @@ extension VisualTokenException {
                 "Quote/Presentation/Root/QuoteBreakdownCard.swift",
             ],
             "11-migrate-lookups-campaigns": [
+                "Campaigns/Presentation/CampaignList/Views/CampaignSectionList.swift",
                 "Lookups/Presentation/Components/LookupItemRow.swift",
             ],
             "12-migrate-orders-and-app-coordinator": [
                 "App/Presentation/AppLock/AppLockView.swift",
                 "App/Presentation/PersistenceFailure/PersistenceFailureView.swift",
                 "App/Presentation/Root/RootNavigationLayout.swift",
+                "Orders/Presentation/Components/OrderCategoryGrid.swift",
+                "Orders/Presentation/Components/OrderCategorySearchRow.swift",
                 "Orders/Presentation/OrderDetail/Views/OrderDetailCostView.swift",
                 "Orders/Presentation/OrderDetail/Views/OrderDetailItemsView.swift",
                 "Orders/Presentation/OrderEditPhotos/OrderEditPhotosSection.swift",
+                "Orders/Presentation/OrderList/Views/OrdersCompactListView.swift",
                 "Orders/Presentation/Root/Views/OrdersRegularListColumn.swift",
             ],
         ]

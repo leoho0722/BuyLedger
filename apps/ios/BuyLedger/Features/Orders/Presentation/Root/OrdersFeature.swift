@@ -52,7 +52,7 @@ struct OrdersFeature {
         /// 表單、alert 與一次性通知的呈現子 Feature
         var presentation = OrdersPresentationFeature.State()
 
-        /// 等訂單的寫入回應之後才繼續的請求，只保留最後一個；詳情改變或改看別的篩選結果時放棄
+        /// 等訂單的寫入回應之後才繼續的請求，只保留最後一個；詳情改變或從其他畫面帶著篩選回來時放棄
         var pendingRequest: OrdersPendingRequest?
 
         /// iPhone 與 iPad 共用詳情路徑的導覽子 Feature

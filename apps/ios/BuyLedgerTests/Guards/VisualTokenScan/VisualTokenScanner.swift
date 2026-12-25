@@ -23,9 +23,13 @@ extension VisualTokenScanner {
     /// 掃描目錄內全部的 Swift 檔案
     ///
     /// - Returns: 依檔案、行號排序的違規位置
-    /// - Throws: 目錄或原始檔讀取失敗、規則的正規表示式無法解析時丟出錯誤
+    /// - Throws: 目錄或原始檔讀取失敗、目錄內沒有 Swift 檔、規則的正規表示式無法解析時丟出錯誤
     func findViolations() throws -> [VisualTokenViolation] {
-        try SwiftSourceFiles.strippedSources(under: root)
+        let sources = try SwiftSourceFiles.strippedSources(under: root)
+        guard !sources.isEmpty else {
+            throw VisualTokenScanError.noSources(root.path())
+        }
+        return try sources
             .sorted { $0.key < $1.key }
             .flatMap { try findViolations(in: $0.value, file: $0.key) }
     }
@@ -41,7 +45,8 @@ extension VisualTokenScanner {
         try VisualTokenRule.allCases
             .flatMap { rule in
                 try source.matches(of: Regex(rule.pattern)).map { match in
-                    let line = 1 + source[..<match.range.lowerBound].count(where: { $0 == "\n" })
+                    let start = match.output[1].range?.lowerBound ?? match.range.lowerBound
+                    let line = 1 + source[..<start].count(where: { $0 == "\n" })
                     return VisualTokenViolation(file: file, line: line, rule: rule)
                 }
             }

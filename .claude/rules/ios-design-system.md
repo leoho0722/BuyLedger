@@ -3,7 +3,7 @@ paths:
   - "apps/ios/BuyLedger/Shared/DesignSystem/**"
   - "apps/ios/BuyLedger/Core/Extensions/**"
   - "apps/ios/BuyLedger/Core/Formatters/**"
-  - "apps/ios/BuyLedger/Features/**/*{View,Sheet,Layout,Row,Content,Column,Card,Section,Tile,Tiles,List,Banner,Menu,Field,Destination}.swift"
+  - "apps/ios/BuyLedger/Features/**/*{View,Sheet,Layout,Row,Content,Column,Card,Section,Tile,Tiles,List,Banner,Menu,Field,Destination,Avatar}.swift"
   - "apps/ios/BuyLedger/Features/**/Components/**"
   - "apps/ios/BuyLedger/Resources/Assets.xcassets/**"
   - "apps/ios/BuyLedgerTests/Guards/DesignSystemSourceScan/*.swift"
@@ -26,13 +26,15 @@ paths:
 
 - **每個 feature 先換成共用 Store，再套 LeoKit，分成兩個提交**：換 Store 的提交不更新參考圖，才看得出版面有沒有被改到。
 - **已套用的畫面只用 LeoKit 的 tokens 與元件**：`LKSpacing`、`LKFont`、`LKColor`、`LKShape` 取代 `BLSpacing`、`.blTextStyle(_:)`、`.blX` 與 `BLRadius`，同一個畫面不混用兩套。
-    - 保留的 `BL*`：輸入欄 (`BLTextField`、`BLNumberField`，LeoKit 的輸入欄沒有焦點、選取與鍵盤類型的參數)、`BLLoadFailureView`、閱讀寬度修飾，以及圖表與熱度圖。
+    - 保留的 `BL*`：輸入欄 (`BLTextField`、`BLNumberField`，LeoKit 的輸入欄沒有焦點、選取與鍵盤類型的參數)、`BLLoadFailureView`、閱讀寬度修飾、彩色主卡的背景，以及圖表與熱度圖。
+    - 只用來分辨類別的顏色 (成本拆解、圓環圖、指標的色點) 保留 `.blX` 色盤：LeoKit 沒有分類色，成功、警告、危險不可以拿來分類。
     - 元件不足或有缺陷時在 LeoKit 的 repo 修正後升版，不在 App 內複製元件。
-- **畫面不寫視覺數值的字面值** (`Features/` 的內距、間距、圓角、字級與由分量建立的顏色，`0` 也算)，`VisualTokenScanTests` 守門：還沒套用的檔案列在 `VisualTokenException`，套用時一起移除；清單裡的檔案已經沒有違規時測試也會失敗。
+- **畫面不寫視覺數值的字面值** (`Features/` 的內距、間距、圓角、字級與由分量建立的顏色，`0` 與條件式裡的數字也算；依元件尺寸乘除的比例不算)，`VisualTokenScanTests` 守門：還沒套用的檔案列在 `VisualTokenException`，套用時一起移除；清單裡的檔案已經沒有違規時測試也會失敗。
 - **`LKAvatar` 的邊長固定，使用處不讓首字隨字級放大** (參考 `CustomerAvatar`)，否則首字會被截成「…」；姓名要另外以文字顯示並隨字級放大。
 - **左右並排的文字與金額在輔助使用的字級改為上下排列** (參考 `CustomerListRow.detailLayout`)：金額被擠到換行時數字會從中間斷開。套 LeoKit 的提交要有最大字級的參考圖。
 - **LeoKit 的元件收已解析的 `String`，不收 `LocalizedStringResource`**：經 `AppLanguage.resolve(_:locale:)` 以注入的 `locale` 解析，直接用 `String(localized:)` 會忽略 App 內的語言設定。
-- **`LKBadge` 的色調有意義** (成功、警告、危險)，不拿來區分名次或順序。
+- **`LKBadge` 的色調有意義**：成功、警告、危險不拿來區分名次或順序；只強調其中一項 (如第一名) 時用 `.brand`，其餘用 `.neutral`。
+- **LeoKit 的顏色沒有「增加對比」的色值**：套用的文字與底色組合要加進 `ContrastComplianceTests`，確認一般色值本身就達 4.5:1。
 
 ## 單一來源
 
@@ -41,7 +43,7 @@ paths:
     - 系統樣式在使用處寫完整的鏈並明確帶 `.locale(locale)`，或用 `Date.FormatStyle(date:time:locale:calendar:timeZone:)`；另設 `calendar`、時區時先以含 `locale` 的鏈建立再設屬性，不另寫一行 `style.locale = locale`。`DisplayFormatLocaleScanTests` 守門，例外只有輸入欄的數字格式與三個圖表座標軸。
     - 自訂樣式的 `locale`、`calendar`、`now` 由 init 傳入、不給預設值 (專案禁止讀 `Locale.current` 等，優先於 kit `file-templates.md`「core/FormatStyle.swift」的「給預設值」)；存取子名稱是型別名去掉 `FormatStyle` 的小駝峰。
     - 兩種短日期格式不同、不可合併：月日數字 `.month(.defaultDigits).day(.defaultDigits)` (客戶、訂單) 與縮寫月份 `.month(.abbreviated).day()` (開團詳情)。
-- **字級一律走 `BLTypographyStyle` token**：View 用 `.blTextStyle(_:)`，需要 `Font` 值才用 `BLTypographyStyle.<case>.font`，不手寫 `.font(.footnote)` 等字面值。
+- **還沒套 LeoKit 的畫面，字級一律走 `BLTypographyStyle` token**：View 用 `.blTextStyle(_:)`，需要 `Font` 值才用 `BLTypographyStyle.<case>.font`，不手寫 `.font(.footnote)` 等字面值。
     - token 沒內建的字重用 `BLTypographyStyle.<case>.font.weight(_:)` 組合。
     - 只有代表獨立具名層級的字重才新增 case (如 `title3Bold`)；純強調用的組合 (`subheadline` 搭 `.semibold` 等) 不論出現幾次都留在呼叫端。
     - `.bold()` 與 `.weight(.bold)` 的 snapshot 光柵化結果不同，收斂時沿用原寫法，兩者不可互換。
@@ -60,7 +62,7 @@ paths:
     - 成員宣告在 `extension ShapeStyle where Self == Color`：有型別脈絡 (`ShapeStyle` 泛型參數、`Color` 參數或回傳值、`[Color]` 字面值) 時寫前置點 `.blX`，沒有型別脈絡時 (如 `let color = Color.blAccent`) 才寫 `Color.blX`。
     - 從原始分量建構色彩 (十六進位、RGB、色彩空間) 只允許 `Color+Semantic.swift` 與 `BLAvatar` (演算法漸層)。
     - 具名系統色 (強調色、綠、橘、紅、藍等) 不得直接取代色盤色，只有白、黑、透明例外。
-- **資訊性次要文字用 `.blSecondaryLabel`，不用系統 `.secondary`**：系統 `secondaryLabel` 淺色對比低於本專案 4.5:1 的文字地板；section footer 也不豁免。
+- **資訊性次要文字用 `.blSecondaryLabel` (已套 LeoKit 的畫面用 `LKColor.textSecondary`)，不用系統 `.secondary`**：系統 `secondaryLabel` 淺色對比低於本專案 4.5:1 的文字地板；section footer 也不豁免。
 - **不設全域 tint，`AccentColor` 資源維持空值**：全域 tint 會把整個 App 強制上色；自訂元件的強調色取 `.blAccent`。
 - **色彩不做亮暗分支，view 不為取色宣告 `@Environment(\.colorScheme)`**：唯一例外是 `BLCardShadow.swift` (深色需要不同陰影不透明度)。
 - **語意色依「疊在什麼底色上」選 `BLTone` 四軌**：
