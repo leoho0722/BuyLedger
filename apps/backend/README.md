@@ -153,7 +153,7 @@ Secret 的內容就是 Key 本身，不是 JSON，不含空白與換行。
 | 使用者 | 部署驗證、Debug build | TestFlight 與 App Store 的 build | App 的建置設定 |
 | 部署 | 推送後自動 | 測試環境通過，並由開發者核准 | workflow 與 GitHub 的 environment |
 | 可以部署的分支 | 加上 `features/backend-*` | `main`、`features/kmp-3.0.0` | GitHub 的 environment，由 `scripts/check-environment-protection.sh` 檢查 |
-| Anthropic Key | 測試用的 Key，可以和 iOS App 內建的相同 | 正式工作區專用的 Key | environment secrets |
+| Anthropic Key | 測試工作區的 Key | 正式工作區專用的 Key | environment secrets |
 | 接受的 App | App 本身與部署測試專用的 App | 只有 App 本身 | environment secrets |
 | 匯率更新 | 每 12 小時 | 每小時 | `infra/service.yaml` 的 `Mappings` |
 | 停擺警報 | 36 小時沒有執行 | 3 小時沒有執行 | 同上，固定是 3 個排程週期 |
@@ -220,7 +220,7 @@ Secret 的內容就是 Key 本身，不是 JSON，不含空白與換行。
    | 名稱 | `backend-test` | `backend-production` | 內容 |
    | --- | --- | --- | --- |
    | `AWS_DEPLOY_ROLE_ARN` | 必要 | 必要 | 第 3 步的輸出值 `DeployRoleArn`，兩個環境不同 |
-   | `ANTHROPIC_API_KEY` | 必要 | 必要 | 兩個環境使用不同的 Key，正式的來自專用的工作區 |
+   | `ANTHROPIC_API_KEY` | 必要 | 必要 | 兩個環境使用不同的 Key，各自來自專用的工作區 |
    | `EXCHANGE_RATE_API_KEY` | 必要 | 必要 | 兩個環境可以相同 |
    | `FIREBASE_PROJECT_ID` | 必要 | 必要 | Firebase 專案 ID |
    | `FIREBASE_IOS_APP_ID` | 必要 | 必要 | iOS App 的 App ID，含有 `:ios:` |
