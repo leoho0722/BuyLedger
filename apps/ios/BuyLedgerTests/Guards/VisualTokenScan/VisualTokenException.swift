@@ -29,18 +29,6 @@ extension VisualTokenException {
     /// - Returns: 每個檔案一項，依移除它的 change 排列
     static func makePendingAdoptions() -> [VisualTokenException] {
         let pending = [
-            "10-migrate-leaf-features": [
-                "AISummary/Presentation/Root/AISummaryView.swift",
-                "Dashboard/Presentation/Root/Views/DashboardKPITile.swift",
-                "Dashboard/Presentation/Root/Views/DashboardOngoingCampaignsSection.swift",
-                "Dashboard/Presentation/Root/Views/DashboardRecentOrdersSection.swift",
-                "Dashboard/Presentation/Root/Views/DashboardView.swift",
-                "FX/Presentation/Root/FxRatesList.swift",
-                "Insights/Presentation/Root/Views/InsightsCategoryCard.swift",
-                "Insights/Presentation/Root/Views/InsightsCostStructureCard.swift",
-                "Insights/Presentation/Root/Views/InsightsHeatmapCard.swift",
-                "Quote/Presentation/Root/QuoteBreakdownCard.swift",
-            ],
             "11-migrate-lookups-campaigns": [
                 "Campaigns/Presentation/CampaignDetail/CampaignDetailDistributionSection.swift",
                 "Campaigns/Presentation/CampaignList/Views/CampaignSectionList.swift",

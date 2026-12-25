@@ -6,6 +6,7 @@
 //
 
 import BuyLedgerSharedPresentation
+import LeoKit
 import SwiftUI
 
 /// 設定頁畫面
@@ -111,8 +112,8 @@ private extension SettingsView {
             Text("orders.general.label.aiItemSummary")
         } footer: {
             Text("settings.preference.message.tapAiSummary")
-                .blTextStyle(.footnote)
-                .foregroundStyle(.blSecondaryLabel)
+                .font(LKFont.footnote)
+                .foregroundStyle(LKColor.textSecondary)
         }
     }
 
@@ -192,8 +193,8 @@ private extension SettingsView {
             Text("settings.preference.label.monthlyNetProfit")
         } footer: {
             Text("settings.preference.message.dashboardHeroProgress")
-                .blTextStyle(.footnote)
-                .foregroundStyle(.blSecondaryLabel)
+                .font(LKFont.footnote)
+                .foregroundStyle(LKColor.textSecondary)
         }
     }
 
@@ -227,8 +228,8 @@ private extension SettingsView {
             Text("settings.preference.label.appLock")
         } footer: {
             Text(viewState.protectionDescription)
-                .blTextStyle(.footnote)
-                .foregroundStyle(.blSecondaryLabel)
+                .font(LKFont.footnote)
+                .foregroundStyle(LKColor.textSecondary)
         }
     }
 

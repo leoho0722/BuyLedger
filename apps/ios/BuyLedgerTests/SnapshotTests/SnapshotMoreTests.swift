@@ -9,6 +9,7 @@ import ComposableArchitecture
 import SnapshotTesting
 import SwiftUI
 import Testing
+import UIKit
 
 @testable import BuyLedger
 
@@ -82,6 +83,34 @@ struct SnapshotMoreTests {
         assertSnapshot(of: view, as: .image)
     }
 
+    /// 驗證深色外觀與最大字級時，設定頁各區段的標題、列與說明都看得到，畫面符合基準圖
+    ///
+    /// - Note: 開啟 AI 摘要與 App 鎖定，以 Face ID 的文案呈現
+    /// - Note: 最大字級的列與說明會換行，高度加到 4800 露出全部區段
+    ///
+    /// - Parameter variant: 要驗證的外觀與字級
+    @Test("設定頁的深色外觀與最大字級", arguments: SettingsAppearanceVariant.allCases)
+    func settingsView_不同外觀與字級_文字都看得到(variant: SettingsAppearanceVariant) {
+        // Given
+        var viewState = SettingsViewState.sample
+        viewState.isAISummaryEnabled = true
+        viewState.isBiometricUnlockEnabled = true
+        viewState.biometryType = .faceID
+        viewState.appVersion = "1.0"
+
+        // When
+        let view = makeSettingsView(viewState, height: variant.height)
+            .environment(\.colorScheme, variant.colorScheme)
+            .environment(\.dynamicTypeSize, variant.dynamicTypeSize)
+
+        // Then
+        assertSnapshot(
+            of: view,
+            as: .image(traits: UITraitCollection(userInterfaceStyle: variant.interfaceStyle)),
+            named: variant.rawValue
+        )
+    }
+
     /// 驗證 App 鎖定畫面在已啟用生物辨識且尚未驗證失敗時，顯示鎖頭、說明文字與 Face ID 解鎖鈕，畫面符合基準圖
     ///
     /// - Note: 解鎖鈕為 `.borderedProminent`，離屏渲染會整張變黑，改於 key window 渲染
@@ -138,15 +167,55 @@ struct SnapshotMoreTests {
     }
 }
 
+// MARK: - Nested Types
+
+extension SnapshotMoreTests {
+
+    /// 設定頁要驗證的外觀與字級
+    enum SettingsAppearanceVariant: String, CaseIterable, Sendable {
+
+        /// 深色外觀，字級不變
+        case dark
+
+        /// 支援範圍內最大的字級 (AX3)，淺色外觀
+        case largestText
+
+        /// 顏色的外觀
+        var colorScheme: ColorScheme {
+            self == .dark ? .dark : .light
+        }
+
+        /// 解析動態色彩時使用的外觀
+        var interfaceStyle: UIUserInterfaceStyle {
+            self == .dark ? .dark : .light
+        }
+
+        /// 文字大小
+        var dynamicTypeSize: DynamicTypeSize {
+            self == .largestText ? .accessibility3 : .large
+        }
+
+        /// 看得到全部區段的高度
+        var height: CGFloat {
+            self == .largestText ? 3_600 : 1_800
+        }
+    }
+}
+
 // MARK: - Private Method
 
 private extension SnapshotMoreTests {
 
-    /// 建立從「更多」推入後的設定頁，尺寸為 393 × 1800
+    /// 建立從「更多」推入後的設定頁，寬度為 393
     ///
-    /// - Parameter viewState: 設定頁顯示的值
+    /// - Parameters:
+    ///   - viewState: 設定頁顯示的值
+    ///   - height: 畫面高度
     /// - Returns: 包在 `NavigationStack` 內、送出意圖沒有作用的設定頁
-    func makeSettingsView(_ viewState: SettingsViewState) -> some View {
+    func makeSettingsView(
+        _ viewState: SettingsViewState,
+        height: CGFloat = 1_800
+    ) -> some View {
         NavigationStack {
             SettingsView(host: SettingsStoreFactory.Handle(fixed: viewState).host, send: { _ in })
                 // 沒有登記目的地時，資料遷移狀態頁的入口會顯示成不能使用
@@ -155,6 +224,6 @@ private extension SnapshotMoreTests {
                 }
         }
         .environment(\.locale, AppLanguage.traditionalChinese.locale)
-        .frame(width: 393, height: 1_800)
+        .frame(width: 393, height: height)
     }
 }
