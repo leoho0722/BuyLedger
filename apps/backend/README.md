@@ -229,7 +229,7 @@ Secret 的內容就是 Key 本身，不是 JSON，不含空白與換行。
    | `SMOKE_DEBUG_TOKEN` | 必要 | 不使用 | 上面那個 App 的 debug token |
    | `SMOKE_FIREBASE_API_KEY` | 必要 | 不使用 | Firebase 的 Web API Key，換取 token 時使用 |
 
-   - secret 只新增，不改名也不刪除：30 天內的舊部署仍可能重新執行，它需要原本的名稱。
+   - secret 的名稱只增不減，值可以更新：30 天內的舊部署仍可能重新執行，它需要原本的名稱。
    - `DeployRoleArn` 帶有帳號 ID，不要貼到公開的地方：
 
      ```bash
@@ -247,12 +247,12 @@ Secret 的內容就是 Key 本身，不是 JSON，不含空白與換行。
 
 ### 查詢 API 的主機名稱
 
-App 的建置設定需要它。兩個環境的都在 bootstrap 部署後就固定，不要貼到公開的地方：
+App 的建置設定需要它，只填主機名稱，不含 `https://`。兩個環境的都在 bootstrap 部署後就固定，不要貼到公開的地方：
 
 ```bash
 aws cloudformation describe-stacks --region ap-northeast-1 \
   --stack-name buyledger-backend-bootstrap-test \
-  --query "Stacks[0].Outputs[?OutputKey=='ApiEndpoint'].OutputValue" --output text
+  --query "Stacks[0].Outputs[?OutputKey=='ApiEndpoint'].OutputValue" --output text | sed 's#^https://##'
 ```
 
 測試環境的 bootstrap stack 沒有終止保護，刪除後重建會換成新的主機名稱，使用它的 Debug build 要跟著改。
@@ -317,7 +317,7 @@ aws cloudformation describe-stacks --region ap-northeast-1 \
 
 iOS App 目前也內建 Anthropic 與 ExchangeRate-API 的 Key，可能和後端用的是同一把。停用之後，已安裝的 App 會立刻失去 AI 摘要，或匯率與幣別清單。
 
-要停用的 Key 也在 App 內時，先依 [`apps/ios/README.md`](../ios/README.md) 的「撤換金鑰」換掉 App 內的，確認使用中的裝置都裝了新的 build，才停用舊的。只有疑似外洩時不等這一步。
+要停用的 Key 也在 App 內時，依 [`apps/ios/README.md`](../ios/README.md) 的「撤換金鑰」同時換掉 App 內的，使用中的裝置都裝了新的 build，才停用舊的。只有疑似外洩時不等這一步。
 
 #### 撤換 Anthropic Key
 

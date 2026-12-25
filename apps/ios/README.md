@@ -228,15 +228,17 @@ App 使用兩把 API key，皆透過 `Config.xcconfig` 注入 (機密)：
 
 #### 撤換金鑰
 
-金鑰疑似外洩或需要更換時：
+撤銷舊 key 之後，內建它的 App 會立即進入 `invalidKey` 失敗狀態，所以定期更換時最後才撤銷：
 
-1. **ExchangeRate-API**：登入 [exchangerate-api.com](https://www.exchangerate-api.com) 帳號後台，撤銷既有 key 並產生新 key。
-2. **Anthropic**：登入 [Anthropic Console](https://platform.claude.com/) → API Keys，撤銷舊 key 並建立新 key。
-3. 將新值填入本機 `Config.xcconfig` 對應變數。
-4. **後端也使用同一把 Key 時，更新它的 environment secrets 並重新部署**：步驟見 [`apps/backend/README.md`](../backend/README.md) 的「操作」。沒有更新時，後端的匯率更新與之後的部署都會失敗。
-5. **重新 build 並重新安裝 App**：金鑰在建置期寫入產物，App 執行期不會重讀 `Config.xcconfig`。
+1. 建立新的 key，先不撤銷舊的。
+   - **ExchangeRate-API**：[exchangerate-api.com](https://www.exchangerate-api.com) 的帳號後台。還沒有確認能不能同時保留兩把；產生新的就會撤銷舊的時，已安裝的 App 在完成第 4 步之前查不到匯率。
+   - **Anthropic**：[Anthropic Console](https://platform.claude.com/) → API Keys。
+2. 將新值填入本機 `Config.xcconfig` 對應變數。
+3. 後端也使用同一把 key 時，更新它的 environment secrets 並重新部署，步驟見 [`apps/backend/README.md`](../backend/README.md) 的「操作」。舊的撤銷後還沒有更新時，後端的匯率更新與之後的部署都會失敗。
+4. 重新 build，並安裝到所有使用中的裝置：金鑰在建置期寫入產物，App 執行期不會重讀 `Config.xcconfig`。
+5. 撤銷舊的 key。
 
-完成第 5 步前換發不算生效；服務商後台撤銷舊 key 後，尚未重裝的產物會立即進入 `invalidKey` 失敗狀態。
+**疑似外洩時先撤銷舊的 key**，再依序完成第 1 至 4 步；完成之前，App 的 AI 摘要或匯率無法使用。
 
 ### 2. Firebase 設定 (GoogleService-Info.plist)
 

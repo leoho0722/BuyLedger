@@ -21,7 +21,7 @@
 - **`service.yaml` 的參數不寫 `Default`，由 `scripts/deploy-stack.sh` 逐一傳入**：沒有傳入的參數會沿用 stack 上一次的值，改預設值不會生效。固定的數值放 `Mappings`。
 - **部署的 log 是公開的，只寫名稱、狀態與錯誤代碼**：Key 只經過環境變數與權限受限的暫存檔，不放指令列參數或模板參數；AWS CLI 的錯誤訊息帶有 ARN，以 `aws_error` 取出代碼。
 - **回復不可越過已安裝的 App 依賴的契約與設定**：重新執行舊的部署會一起換回舊的 `service.yaml`、腳本與 workflow。會少掉 App 用到的路由、欄位、資源或接受的 App ID 時，以新的提交修正。
-- **environment secret 只新增，不改名也不刪除**：舊的部署在 30 天內仍可能重新執行，它讀的是現在的 secret。
+- **environment secret 的名稱只增不減，值可以更新**：舊的部署在 30 天內仍可能重新執行，它需要原本的名稱。
 
 ## 契約
 
