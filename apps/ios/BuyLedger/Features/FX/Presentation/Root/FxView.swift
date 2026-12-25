@@ -6,6 +6,7 @@
 //
 
 import BuyLedgerSharedPresentation
+import LeoKit
 import SwiftUI
 
 /// 匯率工具畫面
@@ -13,14 +14,11 @@ struct FxView: View {
 
     // MARK: - Properties
 
-    /// Dynamic Type 尺寸，無障礙字級時解除幣別名稱的單行限制
+    /// Dynamic Type 尺寸，無障礙字級時並排內容改為上下排列，並放寬換算結果的縮小下限
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     /// App 根層依語言偏好注入的 `locale`
     @Environment(\.locale) private var locale
-
-    /// 金額輸入欄與換算結果的字級，隨 Dynamic Type 縮放 (以 `.title` 為基準)
-    @ScaledMetric(relativeTo: .title) private var heroAmountSize: CGFloat = 32
 
     /// 數值欄位的鍵盤焦點鏡像
     ///
@@ -39,11 +37,11 @@ struct FxView: View {
     var body: some View {
         ScrollView {
             content
-                .padding(BLSpacing.large)
+                .padding(LKSpacing.spacing16)
                 .frame(maxWidth: .infinity, alignment: .leading)
         }
         .blReadableScrollContent(.form)
-        .background(.blBackground)
+        .background(LKColor.bgCanvas)
         .accessibilityIdentifier(BLAccessibilityID.Fx.root)
         .scrollDismissesKeyboard(.interactively)
         .sharedFocus($focusedField, host: host)
@@ -68,7 +66,7 @@ private extension FxView {
     /// FX 畫面主要內容
     @ViewBuilder
     var content: some View {
-        VStack(alignment: .leading, spacing: BLSpacing.large) {
+        VStack(alignment: .leading, spacing: LKSpacing.spacing16) {
             FxStatusBanner(
                 errorMessage: viewState.loadFailureMessage,
                 isLoading: viewState.isLoading,
@@ -94,25 +92,25 @@ private extension FxView {
     /// 換算卡片：幣別選擇、金額輸入與 TWD 結果
     @ViewBuilder
     var converterCard: some View {
-        BLCard {
-            VStack(alignment: .leading, spacing: BLSpacing.medium) {
+        LKCard {
+            VStack(alignment: .leading, spacing: LKSpacing.spacing12) {
                 Text("orders.list.label.from")
-                    .font(BLTypographyStyle.caption.font.weight(.semibold))
-                    .foregroundStyle(.blSecondaryLabel)
+                    .font(LKFont.labelSm)
+                    .foregroundStyle(LKColor.textSecondary)
                     .textCase(.uppercase)
 
                 currencyPicker
 
                 Text("orders.detail.label.amount")
-                    .padding(.top, BLSpacing.small)
-                    .font(BLTypographyStyle.caption.font.weight(.semibold))
-                    .foregroundStyle(.blSecondaryLabel)
+                    .padding(.top, LKSpacing.spacing8)
+                    .font(LKFont.labelSm)
+                    .foregroundStyle(LKColor.textSecondary)
                     .textCase(.uppercase)
 
                 amountField
 
                 Divider()
-                    .padding(.vertical, BLSpacing.small)
+                    .padding(.vertical, LKSpacing.spacing8)
 
                 conversionResult
             }
@@ -120,34 +118,43 @@ private extension FxView {
         }
     }
 
-    /// 來源幣別選擇按鈕
+    /// 來源幣別選擇按鈕，輔助字級時標題與幣別改為上下排列
     @ViewBuilder
     var currencyPicker: some View {
+        let layout = dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: LKSpacing.spacing8))
+            : AnyLayout(HStackLayout(spacing: LKSpacing.spacing8))
+
         Button {
             send(SharedPresentation.fx.FxIntent.CurrencyPickerTapped.shared)
         } label: {
-            HStack(spacing: BLSpacing.small) {
+            layout {
                 Text("fx.rates.label.sourceCurrency")
-                    .font(BLTypographyStyle.subhead.font.weight(.semibold))
-                    .foregroundStyle(.blSecondaryLabel)
+                    .font(LKFont.label)
+                    .foregroundStyle(LKColor.textSecondary)
 
-                Spacer()
+                if !dynamicTypeSize.isAccessibilitySize {
+                    Spacer()
+                }
 
-                Text(viewState.fromCurrencyCode.formatted(.currencyName(locale: locale)))
-                    .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 1)
-                    .font(BLTypographyStyle.subhead.font.weight(.semibold))
-                    .foregroundStyle(.blLabel)
+                HStack(spacing: LKSpacing.spacing8) {
+                    Text(viewState.fromCurrencyCode.formatted(.currencyName(locale: locale)))
+                        .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 1)
+                        .font(LKFont.label)
+                        .foregroundStyle(LKColor.textPrimary)
 
-                Image(systemName: "chevron.right")
-                    .font(BLTypographyStyle.caption.font.weight(.semibold))
-                    .foregroundStyle(.blTertiaryLabel)
-                    .accessibilityHidden(true)
+                    Image(systemName: "chevron.right")
+                        .font(LKFont.labelSm)
+                        .foregroundStyle(LKColor.textSecondary)
+                        .accessibilityHidden(true)
+                }
             }
-            .padding(.vertical, BLSpacing.small)
-            .padding(.horizontal, BLSpacing.medium)
-            .background(.blFillTertiary)
-            .clipShape(RoundedRectangle(cornerRadius: BLRadius.medium, style: .continuous))
-            .contentShape(RoundedRectangle(cornerRadius: BLRadius.medium, style: .continuous))
+            .padding(.vertical, LKSpacing.spacing8)
+            .padding(.horizontal, LKSpacing.spacing12)
+            .frame(maxWidth: .infinity, minHeight: LKSize.tapMinIos, alignment: .leading)
+            .background(LKColor.bgSubtle)
+            .clipShape(LKShape.md)
+            .contentShape(LKShape.md)
         }
         .buttonStyle(.plain)
         .accessibilityIdentifier(BLAccessibilityID.Fx.currencyPickerButton)
@@ -156,12 +163,12 @@ private extension FxView {
     /// 金額輸入欄的外框，內容讀不懂時仍保留位置與識別碼
     var amountField: some View {
         amountInput
-            .padding(.vertical, BLSpacing.medium)
-            .padding(.horizontal, BLSpacing.medium)
-            .font(.system(size: heroAmountSize, weight: .bold))
+            .padding(.vertical, LKSpacing.spacing12)
+            .padding(.horizontal, LKSpacing.spacing12)
+            .font(LKFont.display.weight(.bold))
             .monospacedDigit()
-            .background(.blFillQuaternary)
-            .clipShape(RoundedRectangle(cornerRadius: BLRadius.medium, style: .continuous))
+            .background(LKColor.bgSubtle)
+            .clipShape(LKShape.md)
             .keyboardType(.decimalPad)
             .accessibilityIdentifier(BLAccessibilityID.Fx.amountField)
     }
@@ -192,40 +199,47 @@ private extension FxView {
         let twdFormat: Decimal.FormatStyle.Currency = .twd(locale: locale)
         let optionalTwdFormat = OptionalPlaceholderFormatStyle(twdFormat)
 
-        VStack(alignment: .leading, spacing: BLSpacing.extraSmall) {
+        VStack(alignment: .leading, spacing: LKSpacing.spacing4) {
             Text("fx.rates.label.twd")
-                .font(BLTypographyStyle.caption.font.weight(.semibold))
-                .foregroundStyle(.blAccent)
+                .font(LKFont.labelSm)
+                .foregroundStyle(LKColor.brandInk)
 
             Text(viewState.convertedTWD, format: optionalTwdFormat)
-                .font(.system(size: heroAmountSize, weight: .bold))
+                .blSingleLineAmount()
+                .font(LKFont.display.weight(.bold))
                 .monospacedDigit()
-                .foregroundStyle(.blAccent)
+                .foregroundStyle(LKColor.brandInk)
 
             if viewState.isConversionOutOfRange {
                 Text("quote.calculator.message.amountOutOfRange")
-                    .blTextStyle(.caption)
-                    .foregroundStyle(.blSecondaryLabel)
+                    .font(LKFont.caption)
+                    .foregroundStyle(LKColor.brandInk)
             }
 
             Text(viewState.conversionLabel(locale: locale))
-                .blTextStyle(.caption)
-                .foregroundStyle(.blSecondaryLabel)
+                .font(LKFont.caption)
+                .foregroundStyle(LKColor.brandInk)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(BLSpacing.medium)
-        .background(.blAccent.opacity(0.12))
-        .clipShape(RoundedRectangle(cornerRadius: BLRadius.medium, style: .continuous))
+        .padding(LKSpacing.spacing12)
+        .background(LKColor.brandSubtle)
+        .clipShape(LKShape.md)
         .accessibilityElement(children: .combine)
         .accessibilityValue(optionalTwdFormat.format(viewState.convertedTWD))
         .accessibilityIdentifier(BLAccessibilityID.Fx.convertedValue)
     }
 
-    /// 快速金額按鈕列
+    /// 快速金額按鈕列，輔助字級時改為上下排列以免金額從中間折行
     @ViewBuilder
     var quickAmountRow: some View {
-        HStack(spacing: BLSpacing.small) {
+        let layout = dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(spacing: LKSpacing.spacing8))
+            : AnyLayout(HStackLayout(spacing: LKSpacing.spacing8))
+
+        layout {
             ForEach(presetAmounts, id: \.self) { value in
+                let isSelected = viewState.amount == value
+
                 Button {
                     send(
                         SharedPresentation.fx.FxIntent.AmountChanged(
@@ -234,20 +248,24 @@ private extension FxView {
                     )
                 } label: {
                     Text(value.formatted(.number.precision(.fractionLength(0)).locale(locale)))
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, BLSpacing.small)
-                        .font(BLTypographyStyle.footnote.font.weight(.semibold))
+                        .font(LKFont.footnote.weight(.semibold))
+                        .foregroundStyle(isSelected ? LKColor.brandInk : LKColor.textPrimary)
+                        .padding(.vertical, LKSpacing.spacing8)
+                        .frame(maxWidth: .infinity, minHeight: LKSize.tapMinIos)
                         .background(
-                            viewState.amount == value
-                                ? .blAccent.opacity(0.18)
-                                : .blFillTertiary
+                            isSelected ? LKColor.brandSubtle : LKColor.bgSurface,
+                            in: LKShape.md
                         )
-                        .foregroundStyle(viewState.amount == value ? .blAccent : .blLabel)
-                        .clipShape(
-                            RoundedRectangle(cornerRadius: BLRadius.small, style: .continuous)
-                        )
+                        .overlay {
+                            LKShape.md.stroke(
+                                isSelected ? LKColor.brand : LKColor.borderControl,
+                                lineWidth: LKSize.hairline
+                            )
+                        }
+                        .contentShape(LKShape.md)
                 }
                 .buttonStyle(.plain)
+                .accessibilityAddTraits(isSelected ? .isSelected : [])
                 .accessibilityIdentifier(
                     BLAccessibilityID.Fx.presetAmountButton(amount: "\(value)")
                 )

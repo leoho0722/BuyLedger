@@ -96,24 +96,77 @@ struct ContrastComplianceTests {
         #expect(darkIncreased != dark, "\(tone) 在深色外觀沒有高對比的色值")
     }
 
-    /// 驗證客戶頁的文字疊在卡片與頁面背景上，每個外觀情境都達到文字對比下限
+    /// 驗證已套 LeoKit 的畫面用到的文字與底色組合，每個外觀情境都達到文字對比下限
+    ///
+    /// LeoKit 的顏色沒有高對比的色值，開啟提高對比時以一般色值達到下限
     ///
     /// - Parameter appearance: 要驗證的外觀情境
     @Test(arguments: ColorContrast.Appearance.allCases)
-    func text_客戶頁文字疊在卡片與頁面背景_對比達文字下限(appearance: ColorContrast.Appearance) {
+    func text_LeoKit文字疊在底色_對比達文字下限(appearance: ColorContrast.Appearance) {
         // Given
-        let texts = [LKColor.textPrimary, LKColor.textSecondary, LKColor.brandInk]
-        let backgrounds = [LKColor.bgSurface, LKColor.bgCanvas]
+        let combinations: [(name: String, text: Color, backgrounds: [Color])] = [
+            ("主要文字", LKColor.textPrimary, [LKColor.bgSurface, LKColor.bgCanvas, LKColor.bgSubtle]),
+            (
+                "次要文字",
+                LKColor.textSecondary,
+                [
+                    LKColor.bgSurface,
+                    LKColor.bgCanvas,
+                    LKColor.bgSubtle,
+                    .blBackground,
+                    .blPlainBackground,
+                ]
+            ),
+            ("品牌色文字", LKColor.brandInk, [LKColor.bgSurface, LKColor.bgCanvas, LKColor.brandSubtle]),
+            ("品牌色按鈕", LKColor.brand, [LKColor.bgSurface, LKColor.bgCanvas, LKColor.warningSubtle]),
+            ("品牌底色上的文字", LKColor.textOnBrand, [LKColor.brand]),
+            ("上升", LKColor.successInk, [LKColor.bgSurface, LKColor.successSubtle]),
+            ("下降", LKColor.dangerInk, [LKColor.bgSurface]),
+            ("警告", LKColor.warningInk, [LKColor.warningSubtle]),
+        ]
+
+        for combination in combinations {
+            for background in combination.backgrounds {
+                // When
+                let ratio = ColorContrast.ratio(
+                    combination.text,
+                    on: background,
+                    appearance: appearance
+                )
+
+                // Then
+                #expect(
+                    ratio >= Self.textFloor,
+                    "\(combination.name)疊在 \(background) 上，在 \(appearance) 下僅 \(ratio)"
+                )
+            }
+        }
+    }
+
+    /// 驗證已套 LeoKit 的畫面單獨表達意義的圖形，每個外觀情境都達到圖形對比下限
+    ///
+    /// - Parameter appearance: 要驗證的外觀情境
+    @Test(arguments: ColorContrast.Appearance.allCases)
+    func graphic_LeoKit圖形疊在底色_對比達圖形下限(appearance: ColorContrast.Appearance) {
+        // Given
+        let deleteIcon = LKColor.danger
+        let buttonBorder = LKColor.borderControl
 
         // When
-        let ratios = texts.flatMap { text in
-            backgrounds.map { ColorContrast.ratio(text, on: $0, appearance: appearance) }
-        }
+        let deleteRatio = ColorContrast.ratio(
+            deleteIcon,
+            on: LKColor.bgSurface,
+            appearance: appearance
+        )
+        let borderRatio = ColorContrast.ratio(
+            buttonBorder,
+            on: LKColor.bgCanvas,
+            appearance: appearance
+        )
 
         // Then
-        for ratio in ratios {
-            #expect(ratio >= Self.textFloor, "客戶頁文字在 \(appearance) 下僅 \(ratio)")
-        }
+        #expect(deleteRatio >= 3, "刪除圖示在 \(appearance) 下僅 \(deleteRatio)")
+        #expect(borderRatio >= 3, "按鈕外框在 \(appearance) 下僅 \(borderRatio)")
     }
 
     // spectra-scenario: design-system-color-contrast / Customer rank badge is legible at every rank

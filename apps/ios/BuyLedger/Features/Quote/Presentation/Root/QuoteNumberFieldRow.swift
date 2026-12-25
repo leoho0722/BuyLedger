@@ -5,6 +5,7 @@
 //  Created by Leo Ho on 2026/12/16.
 //
 
+import LeoKit
 import SwiftUI
 
 /// 報價試算的數值輸入列：欄位名稱、數值輸入框與單位，無障礙字級時改為上下堆疊排列
@@ -63,13 +64,13 @@ private extension QuoteNumberFieldRow {
         label.text
             .fixedSize(horizontal: false, vertical: true)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .blTextStyle(.subhead)
-            .foregroundStyle(.blSecondaryLabel)
+            .font(LKFont.subhead)
+            .foregroundStyle(LKColor.textSecondary)
     }
 
     /// 輸入框與單位的橫排，無障礙字級時輸入框隨容器彈性調整寬度
     var inputRow: some View {
-        HStack(spacing: BLSpacing.small) {
+        HStack(spacing: LKSpacing.spacing8) {
             inputField
 
             unitLabel
@@ -146,8 +147,8 @@ private extension QuoteNumberFieldRow {
                 alignment: .leading
             )
             .layoutPriority(dynamicTypeSize.isAccessibilitySize ? 1 : 0)
-            .blTextStyle(.footnote)
-            .foregroundStyle(.blSecondaryLabel)
+            .font(LKFont.footnote)
+            .foregroundStyle(LKColor.textSecondary)
     }
 }
 
@@ -226,8 +227,8 @@ private extension QuoteNumberFieldRow {
     /// 一般字級的欄位名稱與輸入框橫排，無障礙字級時上下堆疊
     var layout: AnyLayout {
         dynamicTypeSize.isAccessibilitySize
-            ? AnyLayout(VStackLayout(alignment: .leading, spacing: BLSpacing.small))
-            : AnyLayout(HStackLayout(spacing: BLSpacing.small))
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: LKSpacing.spacing8))
+            : AnyLayout(HStackLayout(spacing: LKSpacing.spacing8))
     }
 }
 
@@ -236,7 +237,7 @@ private extension QuoteNumberFieldRow {
 #Preview("數值輸入列") {
     @Previewable @FocusState var focusedField: QuoteViewState.FocusedField?
 
-    VStack(spacing: BLSpacing.medium) {
+    VStack(spacing: LKSpacing.spacing12) {
         QuoteNumberFieldRow(
             value: .constant(100_000),
             field: .itemPrice,

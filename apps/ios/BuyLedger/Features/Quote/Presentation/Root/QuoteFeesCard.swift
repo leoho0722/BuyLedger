@@ -5,6 +5,7 @@
 //  Created by Leo Ho on 2026/12/16.
 //
 
+import LeoKit
 import SwiftUI
 
 /// 報價試算的費用卡：訂單來源與付款方式選擇列，以及由它們帶入、可修改與刪除的費用清單
@@ -46,8 +47,8 @@ struct QuoteFeesCard: View {
 
     /// 費用卡內容
     var body: some View {
-        BLCard {
-            VStack(alignment: .leading, spacing: BLSpacing.medium) {
+        LKCard {
+            VStack(alignment: .leading, spacing: LKSpacing.spacing12) {
                 sectionTitle
 
                 orderSourceRow
@@ -72,8 +73,8 @@ private extension QuoteFeesCard {
     /// 費用卡頂端的區塊標題
     var sectionTitle: some View {
         Text("quote.calculator.label.fees")
-            .font(BLTypographyStyle.caption.font.weight(.semibold))
-            .foregroundStyle(.blSecondaryLabel)
+            .font(LKFont.labelSm)
+            .foregroundStyle(LKColor.textSecondary)
             .textCase(.uppercase)
     }
 
@@ -130,11 +131,9 @@ private extension QuoteFeesCard {
         Button(action: onFeeAddTapped) {
             Label("orders.lookup.label.addFee", systemImage: "plus")
                 .labelStyle(.titleAndIcon)
-                .font(BLTypographyStyle.subhead.font.weight(.semibold))
-                .foregroundStyle(.blAccent)
-                .frame(maxWidth: .infinity, minHeight: BLHitTarget.minimum, alignment: .leading)
-                .contentShape(.rect)
+                .frame(maxWidth: .infinity, alignment: .leading)
         }
+        .buttonStyle(.lk(.plain, size: .medium))
         .accessibilityIdentifier(BLAccessibilityID.Quote.addFeeButton)
     }
 }

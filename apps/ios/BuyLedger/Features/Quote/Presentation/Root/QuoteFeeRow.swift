@@ -5,6 +5,7 @@
 //  Created by Leo Ho on 2026/12/16.
 //
 
+import LeoKit
 import SwiftUI
 
 /// 報價試算費用清單的一列：費用名稱、數值輸入框、單位與刪除鈕
@@ -57,8 +58,8 @@ private extension QuoteFeeRow {
     var deleteButton: some View {
         Button(role: .destructive, action: onDelete) {
             Image(systemName: "minus.circle")
-                .foregroundStyle(.blRed)
-                .frame(minWidth: BLHitTarget.minimum, minHeight: BLHitTarget.minimum)
+                .foregroundStyle(LKColor.danger)
+                .frame(minWidth: LKSize.tapMinIos, minHeight: LKSize.tapMinIos)
                 .contentShape(.rect)
         }
         .buttonStyle(.plain)
@@ -97,8 +98,8 @@ private extension QuoteFeeRow {
     /// 一般字級時數值輸入列與刪除鈕橫排，無障礙字級時上下堆疊
     var layout: AnyLayout {
         dynamicTypeSize.isAccessibilitySize
-            ? AnyLayout(VStackLayout(alignment: .trailing, spacing: BLSpacing.extraSmall))
-            : AnyLayout(HStackLayout(spacing: BLSpacing.small))
+            ? AnyLayout(VStackLayout(alignment: .trailing, spacing: LKSpacing.spacing4))
+            : AnyLayout(HStackLayout(spacing: LKSpacing.spacing8))
     }
 }
 
@@ -107,7 +108,7 @@ private extension QuoteFeeRow {
 #Preview("費用列") {
     @Previewable @FocusState var focusedField: QuoteViewState.FocusedField?
 
-    VStack(spacing: BLSpacing.medium) {
+    VStack(spacing: LKSpacing.spacing12) {
         QuoteFeeRow(
             value: .constant(2.75),
             fee: QuoteFeeItem(name: "金流手續費", calculation: .rate, value: 2.75),

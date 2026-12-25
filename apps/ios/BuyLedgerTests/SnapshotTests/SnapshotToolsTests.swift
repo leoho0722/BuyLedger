@@ -9,6 +9,7 @@ import Foundation
 import SnapshotTesting
 import SwiftUI
 import Testing
+import UIKit
 
 @testable import BuyLedger
 
@@ -132,25 +133,7 @@ struct SnapshotToolsTests {
     @Test
     func fxView_已載入匯率快照_顯示連線狀態() {
         // Given
-        let rate = Decimal.literal("0.0228")
-        let viewState = FxViewState(
-            amount: 150_000,
-            fromCurrencyCode: "KRW",
-            rate: rate,
-            convertedTWD: 3_420,
-            isConversionOutOfRange: false,
-            isLoading: false,
-            loadFailureMessage: nil,
-            rateDate: Date(timeIntervalSince1970: 0),
-            listedRates: [
-                FxRateRow(currencyCode: "KRW", rate: rate),
-                FxRateRow(currencyCode: "JPY", rate: Decimal.literal("0.2105")),
-                FxRateRow(currencyCode: "USD", rate: Decimal.literal("32.45")),
-                FxRateRow(currencyCode: "CNY", rate: nil),
-            ],
-            availableCurrencyCodes: ["KRW"],
-            isCurrencyPickerPresented: false
-        )
+        let viewState = makeLoadedRates()
 
         // When
         let view = fxView(viewState)
@@ -189,6 +172,96 @@ struct SnapshotToolsTests {
         // Then
         assertSnapshot(of: view, as: .image)
     }
+
+    /// 驗證深色外觀與最大字級時，費用卡、建議售價與成本拆解的文字都看得到，畫面符合基準圖
+    ///
+    /// - Note: 最大字級的內容改為上下排列，加高畫面露出完整內容，並用七位數以上的金額看出是否維持單行
+    ///
+    /// - Parameter variant: 要驗證的外觀與字級
+    @Test("報價試算的深色外觀與最大字級", arguments: AppearanceVariant.allCases)
+    func quoteView_不同外觀與字級_文字都看得到(variant: AppearanceVariant) {
+        // Given
+        let viewState = makeQuoteWithFees(scale: variant == .largestText ? 700 : 1)
+
+        // When
+        let view = quoteView(viewState)
+            .environment(\.locale, AppLanguage.traditionalChinese.locale)
+            .environment(\.colorScheme, variant.colorScheme)
+            .environment(\.dynamicTypeSize, variant.dynamicTypeSize)
+            .frame(width: 393, height: variant.quoteHeight)
+
+        // Then
+        assertSnapshot(
+            of: view,
+            as: .image(traits: UITraitCollection(userInterfaceStyle: variant.interfaceStyle)),
+            named: variant.rawValue
+        )
+    }
+
+    /// 驗證深色外觀與最大字級時，換算卡片、快速金額與匯率列表的文字都看得到，畫面符合基準圖
+    ///
+    /// - Note: 最大字級的內容改為上下排列，加高畫面露出完整內容，並用七位數以上的金額看出是否維持單行
+    ///
+    /// - Parameter variant: 要驗證的外觀與字級
+    @Test("匯率工具的深色外觀與最大字級", arguments: AppearanceVariant.allCases)
+    func fxView_不同外觀與字級_文字都看得到(variant: AppearanceVariant) {
+        // Given
+        let viewState = makeLoadedRates(amount: variant == .largestText ? 54_147_710 : 150_000)
+
+        // When
+        let view = fxView(viewState)
+            .environment(\.locale, AppLanguage.traditionalChinese.locale)
+            .environment(\.colorScheme, variant.colorScheme)
+            .environment(\.dynamicTypeSize, variant.dynamicTypeSize)
+            .frame(width: 393, height: variant.fxHeight)
+
+        // Then
+        assertSnapshot(
+            of: view,
+            as: .image(traits: UITraitCollection(userInterfaceStyle: variant.interfaceStyle)),
+            named: variant.rawValue
+        )
+    }
+}
+
+// MARK: - Nested Types
+
+extension SnapshotToolsTests {
+
+    /// 工具畫面要驗證的外觀與字級
+    enum AppearanceVariant: String, CaseIterable, Sendable {
+
+        /// 深色外觀，字級不變
+        case dark
+
+        /// 支援範圍內最大的字級 (AX3)，淺色外觀
+        case largestText
+
+        /// 顏色的外觀
+        var colorScheme: ColorScheme {
+            self == .dark ? .dark : .light
+        }
+
+        /// 解析動態色彩時使用的外觀
+        var interfaceStyle: UIUserInterfaceStyle {
+            self == .dark ? .dark : .light
+        }
+
+        /// 文字大小
+        var dynamicTypeSize: DynamicTypeSize {
+            self == .largestText ? .accessibility3 : .large
+        }
+
+        /// 看得到報價試算完整內容的高度
+        var quoteHeight: CGFloat {
+            self == .largestText ? 3_000 : 1_800
+        }
+
+        /// 看得到匯率工具完整內容的高度
+        var fxHeight: CGFloat {
+            self == .largestText ? 2_200 : 900
+        }
+    }
 }
 
 // MARK: - Private Method
@@ -209,6 +282,32 @@ private extension SnapshotToolsTests {
     /// - Returns: 匯率工具畫面
     func fxView(_ viewState: FxViewState) -> FxView {
         FxView(host: FxStoreFactory.Handle(fixed: viewState).host, send: { _ in })
+    }
+
+    /// 韓圓匯率已載入、含一筆沒有匯率幣別的匯率工具內容
+    ///
+    /// - Parameter amount: 要換算的韓圓金額，預設換算為 3,420 元
+    /// - Returns: 每韓圓 0.0228 元的匯率工具內容
+    func makeLoadedRates(amount: Decimal = 150_000) -> FxViewState {
+        let rate = Decimal.literal("0.0228")
+        return FxViewState(
+            amount: amount,
+            fromCurrencyCode: "KRW",
+            rate: rate,
+            convertedTWD: amount * rate,
+            isConversionOutOfRange: false,
+            isLoading: false,
+            loadFailureMessage: nil,
+            rateDate: Date(timeIntervalSince1970: 0),
+            listedRates: [
+                FxRateRow(currencyCode: "KRW", rate: rate),
+                FxRateRow(currencyCode: "JPY", rate: Decimal.literal("0.2105")),
+                FxRateRow(currencyCode: "USD", rate: Decimal.literal("32.45")),
+                FxRateRow(currencyCode: "CNY", rate: nil),
+            ],
+            availableCurrencyCodes: ["KRW"],
+            isCurrencyPickerPresented: false
+        )
     }
 
     /// 韓圓商品含當地與國際運費、目標毛利 25% 的報價，每韓圓 0.0228 元
@@ -245,21 +344,22 @@ private extension SnapshotToolsTests {
 
     /// 選了訂單來源與付款方式、帶入包材費與 2.75% 金流手續費的報價，匯率仍在載入
     ///
+    /// - Parameter scale: 所有金額同乘的倍數，預設不放大
     /// - Returns: 含國內運費、國際運費、30% 目標毛利與兩筆費用的報價內容
-    func makeQuoteWithFees() -> QuoteViewState {
-        let paymentFee = Decimal.literal("48.675")
-        let totalCost = Decimal.literal("1238.675")
+    func makeQuoteWithFees(scale: Decimal = 1) -> QuoteViewState {
+        let paymentFee = Decimal.literal("48.675") * scale
+        let totalCost = Decimal.literal("1238.675") * scale
         return .makeSample(
-            itemPrice: 1_000,
-            domesticShippingTWD: 60,
-            internationalShippingTWD: 100,
+            itemPrice: 1_000 * scale,
+            domesticShippingTWD: 60 * scale,
+            internationalShippingTWD: 100 * scale,
             targetMarginPercent: 30,
             rateStatus: .loading,
             fromCurrencyCode: "TWD",
             orderSource: "蝦皮",
             paymentMethod: "信用卡",
             fees: [
-                QuoteFeeItem(name: "包材費", calculation: .fixedAmount, value: 30),
+                QuoteFeeItem(name: "包材費", calculation: .fixedAmount, value: 30 * scale),
                 QuoteFeeItem(
                     name: "金流手續費",
                     calculation: .rate,
@@ -268,17 +368,17 @@ private extension SnapshotToolsTests {
             ],
             estimate: .available(
                 QuotePriceResult(
-                    suggestedTWD: 1_770,
+                    suggestedTWD: 1_770 * scale,
                     profit: QuotePriceResult.Profit(
-                        amountTWD: Decimal.literal("531.325"),
+                        amountTWD: Decimal.literal("531.325") * scale,
                         marginPercent: Decimal.literal("30.018361581920903954802259887005649718")
                     ),
                     breakdownItems: makeBreakdownItems(
-                        itemCost: 1_000,
-                        domesticShipping: 60,
-                        internationalShipping: 100,
+                        itemCost: 1_000 * scale,
+                        domesticShipping: 60 * scale,
+                        internationalShipping: 100 * scale,
                         foreignDomesticShipping: 0,
-                        fees: [("包材費", 30), ("金流手續費", paymentFee)],
+                        fees: [("包材費", 30 * scale), ("金流手續費", paymentFee)],
                         totalCost: totalCost
                     ),
                     totalCostTWD: totalCost

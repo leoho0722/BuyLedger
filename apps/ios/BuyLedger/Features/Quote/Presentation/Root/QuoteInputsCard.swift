@@ -5,6 +5,7 @@
 //  Created by Leo Ho on 2026/9/23.
 //
 
+import LeoKit
 import SwiftUI
 
 /// 報價試算的輸入卡：來源幣別選擇與各項數值輸入欄
@@ -31,8 +32,8 @@ struct QuoteInputsCard: View {
 
     /// 輸入卡內容
     var body: some View {
-        BLCard {
-            VStack(alignment: .leading, spacing: BLSpacing.medium) {
+        LKCard {
+            VStack(alignment: .leading, spacing: LKSpacing.spacing12) {
                 sectionTitle
 
                 currencyPicker
@@ -99,8 +100,8 @@ private extension QuoteInputsCard {
     /// 輸入卡頂端的區塊標題
     var sectionTitle: some View {
         Text("quote.calculator.label.itemInformation")
-            .font(BLTypographyStyle.caption.font.weight(.semibold))
-            .foregroundStyle(.blSecondaryLabel)
+            .font(LKFont.labelSm)
+            .foregroundStyle(LKColor.textSecondary)
             .textCase(.uppercase)
     }
 

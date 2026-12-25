@@ -6,6 +6,7 @@
 //
 
 import BuyLedgerSharedPresentation
+import LeoKit
 import SwiftUI
 
 /// 報價試算工具畫面
@@ -13,14 +14,8 @@ struct QuoteView: View {
 
     // MARK: - Properties
 
-    /// Dynamic Type 尺寸，無障礙字級時解除 hero 數字的單行限制
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-
     /// App 根層依語言偏好注入的 `locale`
     @Environment(\.locale) private var locale
-
-    /// hero 建議售價字級，隨 Dynamic Type 縮放 (以 `.largeTitle` 為基準)
-    @ScaledMetric(relativeTo: .largeTitle) private var heroPriceSize: CGFloat = 40
 
     /// 數值欄位的鍵盤焦點鏡像
     ///
@@ -39,11 +34,11 @@ struct QuoteView: View {
     var body: some View {
         ScrollView {
             content
-                .padding(BLSpacing.large)
+                .padding(LKSpacing.spacing16)
                 .frame(maxWidth: .infinity, alignment: .leading)
         }
         .blReadableScrollContent(.form)
-        .background(.blBackground)
+        .background(LKColor.bgCanvas)
         .accessibilityIdentifier(BLAccessibilityID.Quote.root)
         .scrollDismissesKeyboard(.interactively)
         .sharedFocus($focusedField, host: host)
@@ -76,7 +71,7 @@ private extension QuoteView {
 
     /// 報價試算畫面主要內容
     var content: some View {
-        VStack(alignment: .leading, spacing: BLSpacing.large) {
+        VStack(alignment: .leading, spacing: LKSpacing.spacing16) {
             QuoteStatusBanner(
                 hasAvailableShare: viewState.hasAvailableShare,
                 isLoading: viewState.isLoadingRates,
@@ -140,21 +135,21 @@ private extension QuoteView {
     /// 建議售價 hero 卡
     @ViewBuilder
     var suggestedHero: some View {
-        VStack(alignment: .leading, spacing: BLSpacing.extraSmall) {
+        VStack(alignment: .leading, spacing: LKSpacing.spacing4) {
             Text("quote.calculator.label.suggestedPrice")
-                .font(BLTypographyStyle.caption.font.weight(.semibold))
+                .font(LKFont.labelSm)
                 .textCase(.uppercase)
 
             Text(viewState.suggestedTWD, format: .optionalPlaceholder(.twd(locale: locale)))
-                .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 1)
-                .minimumScaleFactor(dynamicTypeSize.isAccessibilitySize ? 1 : 0.7)
-                .font(.system(size: heroPriceSize, weight: .bold))
+                .blSingleLineAmount()
+                .font(LKFont.display.weight(.bold))
                 .monospacedDigit()
 
             heroMessage
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(BLSpacing.large)
+        .padding(LKSpacing.spacing16)
+        // 漸層上的文字固定使用白色
         .foregroundStyle(.white)
         .blHeroCardBackground()
         .blCardShadow()
@@ -171,20 +166,20 @@ private extension QuoteView {
         switch viewState.estimate {
         case .rateUnavailable:
             Text("quote.calculator.message.exchangeRateAvailable")
-                .blTextStyle(.footnote)
+                .font(LKFont.footnote)
 
         case .shareUnavailable:
             Text(viewState.targetMarginLimitMessage(locale: locale))
-                .blTextStyle(.footnote)
+                .font(LKFont.footnote)
 
         case .outOfRange:
             Text("quote.calculator.message.amountOutOfRange")
-                .blTextStyle(.footnote)
+                .font(LKFont.footnote)
 
         case .available(let result):
             if let profit = result.profit {
                 Text(viewState.estimatedProfitMessage(profit: profit, locale: locale))
-                    .blTextStyle(.footnote)
+                    .font(LKFont.footnote)
             }
         }
     }

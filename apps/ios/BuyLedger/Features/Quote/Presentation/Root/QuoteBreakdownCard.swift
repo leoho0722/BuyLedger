@@ -5,6 +5,7 @@
 //  Created by Leo Ho on 2026/9/23.
 //
 
+import LeoKit
 import SwiftUI
 
 /// 報價試算的成本拆解卡片
@@ -12,7 +13,7 @@ struct QuoteBreakdownCard: View {
 
     // MARK: - Properties
 
-    /// Dynamic Type 尺寸，無障礙字級時總成本列改為上下排列
+    /// Dynamic Type 尺寸，無障礙字級時名稱與金額改為上下排列
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     /// App 根層依語言偏好注入的 `locale`
@@ -51,15 +52,18 @@ private extension QuoteBreakdownCard {
 
     /// 無匯率時顯示的說明性空狀態
     var unavailableContent: some View {
-        BLCard {
-            ContentUnavailableView {
-                Label(
+        LKCard {
+            LKEmptyState(
+                AppLanguage.resolve(
                     "quote.calculator.label.exchangeRateAvailable",
-                    systemImage: "dollarsign.arrow.circlepath"
+                    locale: locale
+                ),
+                systemImage: "dollarsign.arrow.circlepath",
+                message: AppLanguage.resolve(
+                    "quote.calculator.message.networkConnectionNeeded",
+                    locale: locale
                 )
-            } description: {
-                Text("quote.calculator.message.networkConnectionNeeded")
-            }
+            )
             .frame(maxWidth: .infinity)
         }
     }
@@ -69,12 +73,15 @@ private extension QuoteBreakdownCard {
     /// - Parameter message: 沒有建議售價的原因
     /// - Returns: 不列任何金額的說明
     func noEstimateContent(message: LocalizedStringResource) -> some View {
-        BLCard {
-            ContentUnavailableView {
-                Label("quote.calculator.label.breakdownUnavailable", systemImage: "percent")
-            } description: {
-                Text(message)
-            }
+        LKCard {
+            LKEmptyState(
+                AppLanguage.resolve(
+                    "quote.calculator.label.breakdownUnavailable",
+                    locale: locale
+                ),
+                systemImage: "percent",
+                message: AppLanguage.resolve(message, locale: locale)
+            )
             .frame(maxWidth: .infinity)
         }
     }
@@ -84,11 +91,11 @@ private extension QuoteBreakdownCard {
     /// - Parameter result: 建議售價與逐項成本明細
     /// - Returns: 逐項成本列與總成本
     func usableContent(result: QuotePriceResult) -> some View {
-        BLCard {
-            VStack(alignment: .leading, spacing: BLSpacing.medium) {
+        LKCard {
+            VStack(alignment: .leading, spacing: LKSpacing.spacing12) {
                 Text("orders.detail.label.costBreakdown")
-                    .font(BLTypographyStyle.caption.font.weight(.semibold))
-                    .foregroundStyle(.blSecondaryLabel)
+                    .font(LKFont.labelSm)
+                    .foregroundStyle(LKColor.textSecondary)
                     .textCase(.uppercase)
 
                 ForEach(result.breakdownItems) {
@@ -103,7 +110,7 @@ private extension QuoteBreakdownCard {
         }
     }
 
-    /// 組出成本拆解的一列，顯示比例與 TWD 金額；費用名稱是使用者資料，原樣顯示
+    /// 組出成本拆解的一列，顯示比例長條與 TWD 金額，無障礙字級時名稱與金額上下排列
     ///
     /// - Parameter item: 成本拆解項目
     /// - Returns: 成本拆解列 view
@@ -111,24 +118,42 @@ private extension QuoteBreakdownCard {
     func breakdownRow(item: QuoteBreakdownItem) -> some View {
         let amount = OptionalPlaceholderFormatStyle(.twd(locale: locale)).format(item.value)
 
-        switch item.title {
+        VStack(alignment: .leading, spacing: LKSpacing.spacing4) {
+            layout {
+                titleText(item.title)
+                    .font(LKFont.labelSm)
+                    .foregroundStyle(LKColor.textPrimary)
+
+                if !dynamicTypeSize.isAccessibilitySize {
+                    Spacer()
+                }
+
+                Text(amount)
+                    .font(LKFont.caption)
+                    .foregroundStyle(LKColor.textSecondary)
+                    .monospacedDigit()
+            }
+
+            ProgressView(value: min(max(item.share, 0), 1))
+                .progressViewStyle(
+                    BLProgressViewStyle(tint: color(for: item.tone), track: LKColor.bgInset)
+                )
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier(BLAccessibilityID.Quote.breakdownRow(item.id))
+    }
+
+    /// 組出拆解項目的標題，費用名稱是使用者資料，原樣顯示
+    ///
+    /// - Parameter title: 拆解項目的標題
+    /// - Returns: 標題文字
+    func titleText(_ title: QuoteBreakdownItem.Title) -> Text {
+        switch title {
         case .catalog(let resource):
-            BLProgressView(
-                tint: color(for: item.tone),
-                title: resource,
-                trailingText: amount,
-                value: item.share
-            )
-            .accessibilityIdentifier(BLAccessibilityID.Quote.breakdownRow(item.id))
+            Text(resource)
 
         case .verbatim(let name):
-            BLProgressView(
-                tint: color(for: item.tone),
-                verbatimTitle: name,
-                trailingText: amount,
-                value: item.share
-            )
-            .accessibilityIdentifier(BLAccessibilityID.Quote.breakdownRow(item.id))
+            Text(verbatim: name)
         }
     }
 
@@ -139,15 +164,15 @@ private extension QuoteBreakdownCard {
     func totalRow(costTWD: Decimal?) -> some View {
         layout {
             Text("orders.detail.label.totalCost")
-                .font(BLTypographyStyle.subhead.font.weight(.semibold))
-                .foregroundStyle(.blLabel)
+                .font(LKFont.label)
+                .foregroundStyle(LKColor.textPrimary)
 
             Spacer()
 
             Text(costTWD, format: .optionalPlaceholder(.twd(locale: locale)))
-                .font(BLTypographyStyle.subhead.font.bold())
+                .font(LKFont.label.weight(.bold))
                 .monospacedDigit()
-                .foregroundStyle(.blLabel)
+                .foregroundStyle(LKColor.textPrimary)
         }
         .fixedSize(horizontal: false, vertical: dynamicTypeSize.isAccessibilitySize)
     }
@@ -160,11 +185,11 @@ private extension QuoteBreakdownCard {
     /// 一般字級時名稱與金額橫排，無障礙字級時上下排列
     var layout: AnyLayout {
         dynamicTypeSize.isAccessibilitySize
-            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 0))
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: LKSpacing.spacing0))
             : AnyLayout(HStackLayout())
     }
 
-    /// 取得拆解項目語意色調對應的色盤顏色
+    /// 取得拆解項目語意色調對應的色盤顏色；LeoKit 沒有分類用的顏色
     ///
     /// - Parameter tone: 拆解項目的語意色調
     /// - Returns: 該色調在色盤中的顏色
