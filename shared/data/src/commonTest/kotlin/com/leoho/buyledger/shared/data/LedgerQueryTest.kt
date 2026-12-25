@@ -109,6 +109,33 @@ class LedgerQueryTest {
         assertEquals(2, loadCount)
     }
 
+    /** 驗證第一次讀取進行中有人加入、該次讀取之後失敗時，兩個訂閱者都收到這次失敗，而且只讀一次 */
+    @Test
+    fun results_第一次讀取途中有人加入後讀取失敗_兩邊都收到失敗() = runTest {
+        // Given
+        val ledger = makeQueryLedger()
+        val gate = CompletableDeferred<Unit>()
+        var loadCount = 0
+        val query = LedgerQuery<List<LedgerOrder>>(ledger.handle.changes, backgroundScope) {
+            loadCount += 1
+            gate.await()
+            PersistenceResult.Failure(PersistenceFailure.DatabaseUnavailable)
+        }
+        val first = subscribe(query)
+        runCurrent()
+
+        // When
+        val second = subscribe(query)
+        runCurrent()
+        gate.complete(Unit)
+        runCurrent()
+
+        // Then
+        assertEquals(1, loadCount)
+        assertEquals(PersistenceFailure.DatabaseUnavailable, first.results.single().content.failureOrFail())
+        assertSame(first.results.single(), second.results.single())
+    }
+
     // spectra-scenario: shared-ledger-database / Joining after a failed read
     /** 驗證其他訂閱者還在、最新的結果是失敗時，加入的訂閱者不收到那次失敗，而是再讀一次的結果 */
     @Test
