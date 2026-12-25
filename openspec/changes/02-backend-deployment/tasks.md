@@ -12,7 +12,7 @@
 
 ## 1. 開工確認
 
-- [ ] 1.1 開工確認：`01-backend-service` 已合併 (它的模型實測還在等 Anthropic 額度，所以不等歸檔)、`features/kmp-3.0.0` 是最新、`.github/workflows/ci.yml` 沒有其他進行中的 PR 在改；以唯讀指令核對 design「測試與正式兩套環境，放在現有的 AWS 帳戶」的前提 (帳戶內沒有 `buyledger-` 開頭的資源、GitHub 的 OIDC provider 仍存在、Lambda 並行上限)；上限還沒提高而且使用者還沒送出申請時，先提醒使用者送出。切出 `features/backend-deployment`。驗證：紀錄寫下基底提交與三項查詢結果，不含帳號 ID。
+- [x] 1.1 開工確認：`01-backend-service` 已合併 (它的模型實測還在等 Anthropic 額度，所以不等歸檔)、`features/kmp-3.0.0` 是最新、`.github/workflows/ci.yml` 沒有其他進行中的 PR 在改；以唯讀指令核對 design「測試與正式兩套環境，放在現有的 AWS 帳戶」的前提 (帳戶內沒有 `buyledger-` 開頭的資源、GitHub 的 OIDC provider 仍存在、Lambda 並行上限)；上限還沒提高而且使用者還沒送出申請時，先提醒使用者送出。切出 `features/backend-deployment`。驗證：紀錄寫下基底提交與三項查詢結果，不含帳號 ID。
 
 ## 2. 模板、冒煙測試與部署流程
 

@@ -192,4 +192,27 @@
 - 部署腳本以假的 `aws`、`gh`、`curl` 與暫時的 git repo 測試。
 - 第一次實作時故意改壞模板 6 處，修正審查發現後再改壞模板、腳本與 workflow 26 處 (權限範圍、版本號、保護檢查、回復判斷、Key 的確認、收件人、節流、警報)，每一處都有測試失敗。兩次複查的修正後另外改壞 34 處 (權限的條件與寫法、警報的對象、信任條件、輸出值的名稱、步驟的順序與條件、排隊方式、寫入後的摘要)，同樣每一處都有測試失敗。
 - 所有第三方 action 都是提交雜湊，`id-token: write` 只在兩個部署 job。
-- 還沒有任何內容部署到 AWS，IAM 權限是否足夠要等 3.2 才知道。
+- 後端的 stack 還沒有部署，IAM 權限是否足夠要等 3.2 才知道。
+
+## 帳號設定 (task 1.1、3.1)
+
+### 開工確認
+
+- 基底提交：`d9e4fb83` (`features/kmp-3.0.0`，已含 `01-backend-service`)。
+- 查詢結果 (2026-12-25)：帳戶內沒有 `buyledger` 開頭的 stack、角色、政策與 bucket；GitHub 的 OIDC provider 存在，audience 是 `sts.amazonaws.com`；Lambda 並行上限是 10，已送出提高到 1,000 的申請，AWS 已開案。
+- API Gateway 的服務連結角色已存在，沒有另外建立。
+- `ci.yml` 有兩個進行中的 PR 在改 (#41、#46)，和「沒有其他 PR 在改」的前提不符。它們只在 iOS 測試的步驟加上略過效能測試的參數，本 change 改的是後端的 job，試合併沒有衝突，所以繼續進行；4.2 合併前會再併入最新的 feature branch。
+
+### 由主對話代為執行的設定
+
+- 決定：使用者在 2026-12-25 明確同意由主對話執行第一次設定的指令，只限這一次。以後的 `bootstrap.yaml` 部署與 environment 保護仍由使用者操作。
+- AWS 使用使用者以 `aws login` 登入的 `buyledger` profile，身分是帳戶的 root，憑證最長 12 小時。
+
+| 項目 | 結果 |
+| --- | --- |
+| 兩個 GitHub environment | 已建立，`check-environment-protection.sh` 兩個都通過；GitHub 的 API 文件沒有列出「管理員不能略過」的參數，實際送出後有生效 |
+| OIDC subject | 已改成含數字 ID 的格式，repo 內沒有其他 workflow 使用 OIDC |
+| 兩個 bootstrap stack | 建立完成，正式環境已開啟終止保護；兩個部署角色各自只信任自己的 environment |
+| 警報的訂閱 | 兩個都已送出，等使用者點選確認信 |
+| Firebase | 已新增部署測試專用的 Web App；專案還沒啟用 App Check API，所以 debug token 還沒建立 |
+| `backend-test` 的 secrets | 已寫入 5 個；`SMOKE_DEBUG_TOKEN` 等 App Check API，`ANTHROPIC_API_KEY` 與 `EXCHANGE_RATE_API_KEY` 由使用者輸入 |
