@@ -333,6 +333,8 @@ aws lambda put-function-concurrency --region ap-northeast-1 --function-name "$fu
 aws lambda delete-function-concurrency --region ap-northeast-1 --function-name "$function"
 ```
 
+停用與恢復都在幾秒內生效。停用期間四條路由由 API Gateway 回 503，後端錯誤的警報會在幾分鐘後寄出，屬於正常。
+
 停用期間不要核准部署：冒煙測試會失敗，也可能把並行數改回來。已經核准時，部署結束後再查一次目前的值。
 
 #### 回復到較舊的版本
@@ -350,6 +352,17 @@ aws lambda delete-function-concurrency --region ap-northeast-1 --function-name "
    - 正式環境目前就停在那個失敗的版本時不算回復：修正原因後可以重新執行同一個 job。
 3. 超過 30 天時不能重新執行，改以還原的 PR 部署。
 
+#### 重建測試環境
+
+測試環境的服務 stack 可以整個刪除再部署，主機名稱不變，Key 與匯率由部署重新寫入。重建期間四條路由回 404，函式的 log 也會一起刪除：
+
+```bash
+aws cloudformation delete-stack --region ap-northeast-1 --stack-name buyledger-backend-test
+aws cloudformation wait stack-delete-complete --region ap-northeast-1 --stack-name buyledger-backend-test
+```
+
+刪除完成後，重新執行最新一次部署的 `Deploy Test`。正式環境不要這樣做，它的 stack 有終止保護。
+
 #### 正式環境部署後
 
 以已安裝的 App 開啟「更多」分頁的「匯率」，確認顯示更新時間。正式環境的實測不帶 token，看不出 App 的請求能不能通過驗證。
@@ -366,6 +379,7 @@ aws lambda delete-function-concurrency --region ap-northeast-1 --function-name "
 | `… 環境的警報沒有人收到` | 執行第 4 步 |
 | `目前的提交 … 不在 … 的歷史內` | 正式環境已有這次部署沒有的改動，先以 merge commit 把它合併進來。squash 與 rebase 會產生不同的提交，仍會被擋下 |
 | `第一次建立就失敗時，要先刪除這個 stack` | 到 CloudFormation 主控台看原因，刪除狀態是 `ROLLBACK_COMPLETE` 的服務 stack 後重新執行。主機名稱不會改變 |
+| 測試環境停在較舊的提交 | 部署依建置完成的先後排隊，兩次推送相隔很近時，較舊的可能後部署。重新執行最新那一次的 `Deploy Test` |
 | stack 的狀態是 `UPDATE_ROLLBACK_FAILED` | 在 CloudFormation 主控台排除原因後選擇 Continue update rollback。不要刪除正式環境的 stack |
 | `匯率更新失敗` 且分類是 `key-rejected` | ExchangeRate-API 的 Key 不對，重新輸入後重新執行 |
 | 正式部署的狀態是 cancelled，或 `Canceling since a higher priority waiting request … exists` | 正式環境只保留最後排進來的一個，不一定是最新的提交。取消的那一次有較新的改動時，重新執行它的 `Deploy Production` |
