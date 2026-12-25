@@ -14,10 +14,11 @@
 - 新增部署後的冒煙測試程式：沒有 token 的請求必須被拒絕；測試環境另以 Firebase 的 debug token 走完整流程，包含解開加密後的 Key。這個 debug token 屬於另外登記的測試用 App，正式環境不接受。
 - 設定請求上限、函式並行上限、log 保留 30 天與警報 (匯率更新失敗、後端錯誤、憑證發放量與請求量異常、App 驗證大量被拒、讀不到新的 Key 而沿用舊的)。
 - 新增操作手冊：部署、撤換 Key、疑似外洩時的處理、回復到前一版。
+- AI 摘要選單的預設模型改成 Sonnet 5.6：實測發現 Haiku 5.5 在品項多時會算錯數量 (使用者 2026-12-25 決定)。
 
 ## Non-Goals
 
-- 不改後端程式的行為或契約 (屬 `01-backend-service`)，實測發現問題時才修正。
+- 不改後端程式的行為或契約 (屬 `01-backend-service`)，實測發現問題時才修正；選單的預設模型就是這種修正。
 - 不改 iOS App (屬 `03-ios-backend-credentials`)。
 - 不買自訂網域，先用 API Gateway 的預設網址。使用者決定 (2026-12-25) 準備上架前再詢問一次，安排在 `13-finalize-ios-3-0-0`。
 - 不開新的 AWS 帳戶，不修改帳戶內其他專案的資源。
@@ -40,7 +41,7 @@
 - Affected specs: `backend-deployment` (新增)、`ci-guardrails`
 - Affected code:
   - New: `apps/backend/infra/bootstrap.yaml`、`apps/backend/infra/service.yaml`、`apps/backend/scripts/` (部署用的檢查與測試)、`apps/backend/cmd/smoke/main.go`、`.github/workflows/backend-deploy.yml`
-  - Modified: `.github/workflows/ci.yml` (模板檢查)、`apps/backend/README.md` (操作手冊)、`apps/backend/CLAUDE.md`、`README.md`
+  - Modified: `.github/workflows/ci.yml` (模板檢查)、`apps/backend/README.md` (操作手冊)、`apps/backend/internal/aimodels/models.json` (預設模型)、`apps/backend/CLAUDE.md`、`README.md`
   - Removed: 無
 - 使用者帳號內的新資源：AWS (兩套環境，各有自己的基礎設施)、GitHub (兩個 environment)、Firebase (App Check 登記)、Anthropic (正式環境專用的工作區；測試環境沿用現有的 Key)
 - 每月固定費用：最多約 US$4.80，依 2026-12-24 的東京區單價計算且未扣免費額度 (4 個 secret US$1.60、14 個警報 US$1.40、6 個自訂指標 US$1.80)；流量費用另計，以上線一個月後的帳單核對

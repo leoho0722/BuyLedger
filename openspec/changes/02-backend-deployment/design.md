@@ -230,9 +230,19 @@ push (改到 apps/backend/ 或這個 workflow)
   3. 不含選單模型的模型群組，速率上限設為 0。Anthropic 的上限以模型群組為單位：Sonnet 5.6 與 5.5 同一組，Opus 5.6 與 5.5 同一組，所以偷到 Key 的人還能用 Sonnet 5.5 與 Opus 5.5。它們的單價和 5.6 相同，損失仍由每月花費上限封住。
 - 這三項就是「可以把 Key 發給 App」的前提，只在 spec `backend-deployment`「A production provider key is uploaded only after its spending limit is confirmed」定義一次，`03-ios-backend-credentials`、`13-finalize-ios-3-0-0` 與 `15-android-feature-screens` 都引用它。前提在發放期間要一直成立，不是只在上傳那天。
 - 前提不再成立時 (例如花費上限被移除)，由開發者在 Anthropic 停用 Key，條件恢復後才重新啟用或換新。後端不另外做停止發放的開關：開關只能擋住還沒發出的 Key，停用對已經在裝置上的 Key 也有效。
-- 選單內的每個模型也要先通過 `01-backend-service` 定義的實測，使用者才核准第一次正式部署：三個模型在 2026-12-25 都通過 (六次都在 30 秒內完成)，但 Haiku 5.5 處理 200 個品項時三次有兩次數量算錯，要不要調整由使用者在核准之前決定。
+- 選單內的每個模型也要先通過 `01-backend-service` 定義的實測，使用者才核准第一次正式部署：三個模型在 2026-12-25 都通過 (六次都在 30 秒內完成)。Haiku 5.5 處理 200 個品項時三次有兩次數量算錯，處理方式見「預設模型改成 Sonnet 5.6 (使用者決定)」。
 - 到達上限時 AI 摘要對所有使用者停止，App 顯示「API 配額已用罄，請稍後再試。」；自填 Key 的使用者不受影響。
 - 決策來源：主對話代選，依據使用者「發放原始金鑰」的決定；只定義一次與「停止發放等於停用 Key」依架構審查的建議。
+
+### 預設模型改成 Sonnet 5.6 (使用者決定)
+
+- 選單的預設模型從 `claude-haiku-5-5` 改成 `claude-sonnet-5-6`。選單仍是原本的三個模型，順序不變，使用者仍可選 Haiku 5.5。
+- 理由：`01-backend-service` 的實測中，Haiku 5.5 處理 200 個品項時三次有兩次把 500 件寫成 200 件；Sonnet 5.6 的六次都正確，最慢 10.1 秒，Haiku 是 25.6 秒。
+- 代價：每百萬 token 的單價是 Haiku 的 20 倍 (輸入 US$2、輸出 US$10)，由開發者付費。設定正式工作區的每月花費上限時以 Sonnet 的單價估計。
+- 只取代 `01-backend-service`「模型選單是版本庫內的設定檔」初始內容裡的預設模型，那項決定的其他規則繼續有效，所以不標示為整項被取代。
+- 後端先改。現在的 App 還沒有讀這份選單，內建的預設模型由 `03-ios-backend-credentials` 一起改成 Sonnet 5.6；在那之前 App 仍以 Haiku 5.5 產生摘要。
+- 未採用：由程式先加總再交給模型 (要改 App 送出的提示，使用者沒有選)；維持 Haiku (品項多時數量不可信)；把 Haiku 移出選單 (8 筆範例訂單三次都正確，而且最便宜)。
+- 決策來源：換成 Sonnet 5.6 是使用者決定 (2026-12-25)；保留 Haiku 在選單內與分兩個 change 修改由主對話代選。
 
 ### 撤換與疑似外洩的處理
 
@@ -292,7 +302,6 @@ push (改到 apps/backend/ 或這個 workflow)
 | 第一次部署前 | GitHub | 輸入 `backend-test` 的 secrets；ExchangeRate-API 沿用現有的 Key |
 | 測試環境部署後 | Anthropic、GitHub | 建立第二把 Key 並更新 `backend-test` 的 secret，供撤換的演練使用。第一把仍內建在已安裝的 App 內，不停用 |
 | 正式部署前 | Anthropic | 建立正式工作區，設定花費上限、通知與模型速率上限，建立 Key |
-| 正式部署前 | 決定 | Haiku 5.5 在 200 個品項時會算錯數量 (見 `01-backend-service` 的 `decisions.md`)：維持現狀、更換預設模型，或改由程式先加總 |
 | 正式部署前 | GitHub | 輸入 `backend-production` 的 secrets；上面各列都完成後，核准正式部署 |
 | App 送審前 | ExchangeRate-API | 寫信確認條款 (見 Open Questions) |
 
