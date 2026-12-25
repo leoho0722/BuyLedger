@@ -1,0 +1,24 @@
+// Package failure 提供可以寫進 log 的失敗分類
+//
+// 雲端服務的錯誤文字帶有帳號 ID 與資源名稱，所以對外只公開分類，原本的錯誤只能以 errors.Is 與 errors.As 判斷
+package failure
+
+// Error 是帶有分類的失敗
+type Error struct {
+	category string
+	cause    error
+}
+
+// New 建立帶有分類的失敗，cause 是原本的錯誤，可以是 nil
+func New(category string, cause error) *Error {
+	return &Error{category: category, cause: cause}
+}
+
+// Error 只回傳分類，不含原本的錯誤文字
+func (e *Error) Error() string { return e.category }
+
+// Category 回傳分類
+func (e *Error) Category() string { return e.category }
+
+// Unwrap 回傳原本的錯誤
+func (e *Error) Unwrap() error { return e.cause }
