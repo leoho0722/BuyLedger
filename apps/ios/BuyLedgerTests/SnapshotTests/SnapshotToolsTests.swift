@@ -175,13 +175,20 @@ struct SnapshotToolsTests {
 
     /// 驗證深色外觀與最大字級時，費用卡、建議售價與成本拆解的文字都看得到，畫面符合基準圖
     ///
-    /// - Note: 最大字級的內容改為上下排列，加高畫面露出完整內容，並用七位數以上的金額看出是否維持單行
+    /// - Note: 最大字級的內容改為上下排列，加高畫面露出完整內容
+    /// - Note: 最大字級的建議售價比卡片寬，看得出縮小後仍是完整的一行
     ///
     /// - Parameter variant: 要驗證的外觀與字級
     @Test("報價試算的深色外觀與最大字級", arguments: AppearanceVariant.allCases)
     func quoteView_不同外觀與字級_文字都看得到(variant: AppearanceVariant) {
         // Given
-        let viewState = makeQuoteWithFees(scale: variant == .largestText ? 700 : 1)
+        let viewState = variant == .largestText
+            ? makeQuoteWithFees(
+                itemPrice: 70_000_000,
+                feeScale: 700,
+                suggestedPrice: 104_286_989
+            )
+            : makeQuoteWithFees()
 
         // When
         let view = quoteView(viewState)
@@ -200,13 +207,16 @@ struct SnapshotToolsTests {
 
     /// 驗證深色外觀與最大字級時，換算卡片、快速金額與匯率列表的文字都看得到，畫面符合基準圖
     ///
-    /// - Note: 最大字級的內容改為上下排列，加高畫面露出完整內容，並用七位數以上的金額看出是否維持單行
+    /// - Note: 最大字級的內容改為上下排列，加高畫面露出完整內容
+    /// - Note: 最大字級的換算結果比卡片寬，看得出縮小後仍是完整的一行
     ///
     /// - Parameter variant: 要驗證的外觀與字級
     @Test("匯率工具的深色外觀與最大字級", arguments: AppearanceVariant.allCases)
     func fxView_不同外觀與字級_文字都看得到(variant: AppearanceVariant) {
         // Given
-        let viewState = makeLoadedRates(amount: variant == .largestText ? 54_147_710 : 150_000)
+        let viewState = variant == .largestText
+            ? makeLoadedRates(amount: 12_345_678, currencyCode: "USD", rate: .literal("32.45"))
+            : makeLoadedRates()
 
         // When
         let view = fxView(viewState)
@@ -284,15 +294,21 @@ private extension SnapshotToolsTests {
         FxView(host: FxStoreFactory.Handle(fixed: viewState).host, send: { _ in })
     }
 
-    /// 韓圓匯率已載入、含一筆沒有匯率幣別的匯率工具內容
+    /// 匯率已載入、含一筆沒有匯率幣別的匯率工具內容
     ///
-    /// - Parameter amount: 要換算的韓圓金額，預設換算為 3,420 元
-    /// - Returns: 每韓圓 0.0228 元的匯率工具內容
-    func makeLoadedRates(amount: Decimal = 150_000) -> FxViewState {
-        let rate = Decimal.literal("0.0228")
-        return FxViewState(
+    /// - Parameters:
+    ///   - amount: 要換算的金額，預設換算為 3,420 元
+    ///   - currencyCode: 來源幣別，預設是韓圓
+    ///   - rate: 來源幣別對新台幣的匯率，預設每韓圓 0.0228 元
+    /// - Returns: 顯示換算結果的匯率工具內容
+    func makeLoadedRates(
+        amount: Decimal = 150_000,
+        currencyCode: String = "KRW",
+        rate: Decimal = .literal("0.0228")
+    ) -> FxViewState {
+        FxViewState(
             amount: amount,
-            fromCurrencyCode: "KRW",
+            fromCurrencyCode: currencyCode,
             rate: rate,
             convertedTWD: amount * rate,
             isConversionOutOfRange: false,
@@ -300,12 +316,12 @@ private extension SnapshotToolsTests {
             loadFailureMessage: nil,
             rateDate: Date(timeIntervalSince1970: 0),
             listedRates: [
-                FxRateRow(currencyCode: "KRW", rate: rate),
+                FxRateRow(currencyCode: "KRW", rate: .literal("0.0228")),
                 FxRateRow(currencyCode: "JPY", rate: Decimal.literal("0.2105")),
                 FxRateRow(currencyCode: "USD", rate: Decimal.literal("32.45")),
                 FxRateRow(currencyCode: "CNY", rate: nil),
             ],
-            availableCurrencyCodes: ["KRW"],
+            availableCurrencyCodes: [currencyCode],
             isCurrencyPickerPresented: false
         )
     }
@@ -344,22 +360,29 @@ private extension SnapshotToolsTests {
 
     /// 選了訂單來源與付款方式、帶入包材費與 2.75% 金流手續費的報價，匯率仍在載入
     ///
-    /// - Parameter scale: 所有金額同乘的倍數，預設不放大
+    /// - Parameters:
+    ///   - itemPrice: 商品定價，預設 1,000 元
+    ///   - feeScale: 運費與包材費同乘的倍數，預設不放大
+    ///   - suggestedPrice: 建議售價，預設 1,770 元
     /// - Returns: 含國內運費、國際運費、30% 目標毛利與兩筆費用的報價內容
-    func makeQuoteWithFees(scale: Decimal = 1) -> QuoteViewState {
-        let paymentFee = Decimal.literal("48.675") * scale
-        let totalCost = Decimal.literal("1238.675") * scale
+    func makeQuoteWithFees(
+        itemPrice: Decimal = 1_000,
+        feeScale: Decimal = 1,
+        suggestedPrice: Decimal = 1_770
+    ) -> QuoteViewState {
+        let paymentFee = suggestedPrice * .literal("0.0275")
+        let totalCost = itemPrice + 190 * feeScale + paymentFee
         return .makeSample(
-            itemPrice: 1_000 * scale,
-            domesticShippingTWD: 60 * scale,
-            internationalShippingTWD: 100 * scale,
+            itemPrice: itemPrice,
+            domesticShippingTWD: 60 * feeScale,
+            internationalShippingTWD: 100 * feeScale,
             targetMarginPercent: 30,
             rateStatus: .loading,
             fromCurrencyCode: "TWD",
             orderSource: "蝦皮",
             paymentMethod: "信用卡",
             fees: [
-                QuoteFeeItem(name: "包材費", calculation: .fixedAmount, value: 30 * scale),
+                QuoteFeeItem(name: "包材費", calculation: .fixedAmount, value: 30 * feeScale),
                 QuoteFeeItem(
                     name: "金流手續費",
                     calculation: .rate,
@@ -368,17 +391,17 @@ private extension SnapshotToolsTests {
             ],
             estimate: .available(
                 QuotePriceResult(
-                    suggestedTWD: 1_770 * scale,
+                    suggestedTWD: suggestedPrice,
                     profit: QuotePriceResult.Profit(
-                        amountTWD: Decimal.literal("531.325") * scale,
-                        marginPercent: Decimal.literal("30.018361581920903954802259887005649718")
+                        amountTWD: suggestedPrice - totalCost,
+                        marginPercent: (suggestedPrice - totalCost) / suggestedPrice * 100
                     ),
                     breakdownItems: makeBreakdownItems(
-                        itemCost: 1_000 * scale,
-                        domesticShipping: 60 * scale,
-                        internationalShipping: 100 * scale,
+                        itemCost: itemPrice,
+                        domesticShipping: 60 * feeScale,
+                        internationalShipping: 100 * feeScale,
                         foreignDomesticShipping: 0,
-                        fees: [("包材費", 30 * scale), ("金流手續費", paymentFee)],
+                        fees: [("包材費", 30 * feeScale), ("金流手續費", paymentFee)],
                         totalCost: totalCost
                     ),
                     totalCostTWD: totalCost

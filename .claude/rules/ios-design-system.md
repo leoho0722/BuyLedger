@@ -27,12 +27,12 @@ paths:
 - **每個 feature 先換成共用 Store，再套 LeoKit，分成兩個提交**：換 Store 的提交不更新參考圖，才看得出版面有沒有被改到。
 - **已套用的畫面只用 LeoKit 的 tokens 與元件**：`LKSpacing`、`LKFont`、`LKColor`、`LKShape` 取代 `BLSpacing`、`.blTextStyle(_:)`、`.blX` 與 `BLRadius`，同一個畫面不混用兩套。
     - 保留的 `BL*`：輸入欄 (`BLTextField`、`BLNumberField`，LeoKit 的輸入欄沒有焦點、選取與鍵盤類型的參數)、`BLLoadFailureView`、閱讀寬度修飾、彩色主卡的背景與陰影 (`blCardShadow()`)、清單列的尺寸 (`BLListMetrics`)、可指定顏色與軌道的進度條 (`BLProgressViewStyle`)，以及圖表與熱度圖。
-    - 進度條有兩種：單一品牌色或成功色、軌道用預設色的用 `LKProgress`；顏色用來分辨類別、或疊在彩底上要指定軌道色的，用 `ProgressView` 加 `BLProgressViewStyle`。
+    - 長條有兩種：表示完成多少的進度用 `LKProgress`；排行與成本拆解的長條是圖表，同一頁用同一種樣式，和疊在彩底上要指定軌道色的進度一樣用 `ProgressView` 加 `BLProgressViewStyle`。
     - 只用來分辨類別的顏色 (成本拆解、圓環圖、指標的色點) 保留 `.blX` 色盤：LeoKit 沒有分類色，成功、警告、危險不可以拿來分類。
     - 元件不足或有缺陷時在 LeoKit 的 repo 修正後升版，不在 App 內複製元件。
 - **畫面不寫視覺數值的字面值** (`Features/` 的內距、間距、圓角、字級與由分量建立的顏色，`0` 與條件式的任一個值也算；條件裡用來比較的數字和依元件尺寸乘除的比例不算)，`VisualTokenScanTests` 守門：還沒套用的檔案列在 `VisualTokenException`，套用時一起移除；清單裡的檔案已經沒有違規時測試也會失敗。
 - **`LKAvatar` 的邊長固定，使用處不讓首字隨字級放大** (參考 `CustomerAvatar`)，否則首字會被截成「…」；姓名要另外以文字顯示並隨字級放大。
-- **左右並排的文字與金額在輔助使用的字級改為上下排列** (參考 `CustomerListRow.detailLayout`)：金額被擠到換行時數字會從中間斷開。套 LeoKit 的提交要有最大字級的參考圖。
+- **左右並排的文字與金額在輔助使用的字級改為上下排列** (參考 `CustomerListRow.detailLayout`)：金額被擠到換行時數字會從中間斷開。套 LeoKit 的提交要有最大字級的參考圖：用支援的上限 AX3 (`.accessibility3`)，並放一個原本大小放不進一行的金額，才看得出縮小與斷行。
 - **LeoKit 的元件收已解析的 `String`，不收 `LocalizedStringResource`**：經 `AppLanguage.resolve(_:locale:)` 以注入的 `locale` 解析，直接用 `String(localized:)` 會忽略 App 內的語言設定。
 - **`LKBadge` 的色調有意義**：成功、警告、危險不拿來區分名次或順序；只強調其中一項 (如第一名) 時用 `.brand`，其餘用 `.neutral`。
 - **LeoKit 的顏色沒有「增加對比」的色值**：套用的文字與底色組合要加進 `ContrastComplianceTests`，確認一般色值本身就達 4.5:1。
@@ -93,7 +93,7 @@ paths:
 
 - **系統已提供的能力不自己重造** (搜尋、分段選擇、進度、列按壓回饋)：自製版會失去 Cancel 鈕、聽寫、進度語意、列 highlight 等目視檢查看不出的行為。
     - 自訂外觀走樣式擴充點：`ProgressViewStyle` (`BLProgressViewStyle`)、`ButtonStyle` (`LKButtonStyle`，以 `.lk(_:)` 套用)。
-    - 進度一律 `ProgressView` + `BLProgressViewStyle`，不用 `GeometryReader` 疊形狀模擬；彩底上以 `track` 參數指定軌道色。
+    - 進度與長條用 `LKProgress` 或 `ProgressView` + `BLProgressViewStyle` (分工見「LeoKit」)，不用 `GeometryReader` 疊形狀模擬；彩底上以 `track` 參數指定軌道色。
     - 帶標題的進度列由 `BLProgressView` 自行排版標題與目前值，系統 `ProgressView(value:)` 只套 `BLProgressViewStyle` 畫進度條：進度語意留在系統元件；不在 `ProgressViewStyle` 內以 `configuration.label`／`currentValueLabel` 畫文字，整批 snapshot 的離屏渲染會偶發漏畫那段文字。
     - 系統搜尋欄一律透過 `.blSearchable(text:prompt:)` 套用 (行為見 `BLSearchableModifier` 的 doc comment)；設定頁值選擇列用 `NavigationLink` + `LabeledContent` + `OptionPickerSheet(isEmbedded: true)`。
 - **文字與數字輸入欄一律用 `BLTextField`／`BLNumberField`，不直接宣告 `TextField(`** (`InputFieldConventionScanTests` 守門)：聚焦時的游標與清空由元件集中處理，數字欄聚焦即清空草稿，文字欄游標放在既有文字尾端，各畫面自行實作會漏掉其中一項。

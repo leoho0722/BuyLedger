@@ -13,7 +13,7 @@ struct DashboardHeroCard: View {
 
     // MARK: - Properties
 
-    /// 目前的動態字級；用來在無障礙字級下改為上下排列，並放寬淨獲利的縮小下限
+    /// 目前的動態字級；用來在無障礙字級下改為上下排列
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     /// App 根層依語言偏好注入的 `locale`

@@ -108,7 +108,7 @@ private extension InsightsCampaignProfitCard {
                     .layoutPriority(1)
             }
 
-            // 和類別排行的長條同一種樣式
+            // 排行的長條是圖表，和類別排行用同一種樣式
             ProgressView(value: min(max(rank.ratio, 0), 1))
                 .progressViewStyle(
                     BLProgressViewStyle(tint: LKColor.brand, track: LKColor.bgInset)

@@ -14,7 +14,7 @@ struct FxView: View {
 
     // MARK: - Properties
 
-    /// Dynamic Type 尺寸，無障礙字級時並排內容改為上下排列，並放寬換算結果的縮小下限
+    /// Dynamic Type 尺寸，無障礙字級時並排內容改為上下排列
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     /// App 根層依語言偏好注入的 `locale`

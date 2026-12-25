@@ -41,7 +41,6 @@ struct SnapshotDashboardTests {
         assertSnapshot(of: view, as: .image)
     }
 
-    // spectra-scenario: dynamic-type-adaptation / Net profit figure stays on one line
     /// 驗證儀表板在最大輔助字級時，hero 卡的目標進度改為垂直堆疊排列，進度文字不截斷數字，畫面符合基準圖
     ///
     /// - Note: 水平 `.compact`、垂直 `.regular` 模擬 iPhone 直向
@@ -92,13 +91,14 @@ struct SnapshotDashboardTests {
         assertSnapshot(of: view, as: .image)
     }
 
+    // spectra-scenario: dynamic-type-adaptation / Net profit figure stays on one line
     // spectra-scenario: dynamic-type-adaptation / Key metric values stay on one line
     // spectra-scenario: dynamic-type-adaptation / Text that is not an amount keeps wrapping
     /// 驗證深色外觀與最大字級時，摘要、開團與近期訂單的文字都看得到，畫面符合基準圖
     ///
     /// - Note: 帶進行中的開團，讓每個區段都入鏡
     /// - Note: 最大字級的內容改為上下排列，加高畫面露出整個總覽
-    /// - Note: 最大字級用八位數的金額，看得出金額是否維持單行
+    /// - Note: 最大字級的淨利與指標金額都比卡片寬，看得出縮小後仍是完整的一行
     ///
     /// - Parameter variant: 要驗證的外觀與字級
     @Test("深色外觀與最大字級", arguments: AppearanceVariant.allCases)
@@ -306,15 +306,15 @@ private extension SnapshotDashboardTests {
         )
     }
 
-    /// 收入與成本都是八位數、獲利為負的本月指標，用來檢查長金額
+    /// 收入與成本都是十位數、獲利為負的本月指標，最大字級時原本的大小放不進一行
     ///
     /// - Returns: 沒有上月可以比較的本月指標
     func makeLargeAmountMonth() -> DashboardMonth {
         DashboardMonth(
-            revenue: 12_345_678,
-            cost: 13_580_245,
-            profit: -1_234_567,
-            margin: .literal("-0.1"),
+            revenue: 1_234_567_890,
+            cost: 1_246_913_568,
+            profit: -12_345_678,
+            margin: .literal("-0.01"),
             orderCount: 128,
             revenueChange: nil,
             costChange: nil,

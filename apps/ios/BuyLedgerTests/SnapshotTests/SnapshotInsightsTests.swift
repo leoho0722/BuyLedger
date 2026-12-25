@@ -183,7 +183,8 @@ struct SnapshotInsightsTests {
     /// 驗證深色外觀與最大字級時，各張分析卡的文字都看得到，畫面符合基準圖
     ///
     /// - Note: 帶開團排行，讓每張卡都出現
-    /// - Note: 最大字級的列改為上下排列、熱力圖改為左右捲動，加高畫面露出完整內容，並用七位數以上的金額看出是否維持單行
+    /// - Note: 最大字級的列改為上下排列、熱力圖改為左右捲動，加高畫面露出完整內容
+    /// - Note: 最大字級的總獲利比卡片寬，看得出縮小後仍是完整的一行
     /// - Note: 最大字級的走勢只放最後兩個月，十二個月的軸標在這個字級會重疊
     ///
     /// - Parameter variant: 要驗證的外觀與字級
@@ -385,6 +386,64 @@ struct SnapshotInsightsTests {
         assertSnapshot(of: view, as: .image)
     }
 
+    /// 驗證橫排版面最大的字級下，類別名稱與金額都很長時由名稱換行，金額維持原本的大小
+    @Test
+    func insightsCategoryCard_橫排最大字級名稱與金額都很長_由名稱換行() {
+        // Given
+        let categories = [
+            InsightsCategory(
+                name: "韓國保養品與彩妝組合 (含限量聯名款與週年慶贈品)",
+                profit: -1_234_567_890,
+                ratio: 1
+            ),
+            InsightsCategory(name: "服飾", profit: 1_825, ratio: 0.1),
+        ]
+
+        // When
+        let view = InsightsCategoryCard(categories: categories) { _ in
+        }
+            .environment(\.locale, AppLanguage.traditionalChinese.locale)
+            .environment(\.dynamicTypeSize, .xxxLarge)
+            .frame(width: 393, height: 360, alignment: .top)
+
+        // Then
+        assertSnapshot(of: view, as: .image)
+    }
+
+    /// 驗證橫排版面最大的字級下，總成本有十位數時縮小在圓環中央，不壓到圓環
+    ///
+    /// - Note: 其中一項費用的名稱很長，圖例由名稱換行，金額維持原本的大小
+    @Test
+    func insightsCostStructureCard_橫排最大字級總成本有十位數_不壓到圓環() {
+        // Given
+        let segments = [
+            InsightsCostSegment(
+                kind: .itemCost,
+                title: .catalog("orders.detail.label.itemCost"),
+                value: 4_101_120_000,
+                tone: .accent
+            ),
+            InsightsCostSegment(
+                kind: .fee(name: "國際快遞與清關代辦費 (含保險)"),
+                title: .verbatim("國際快遞與清關代辦費 (含保險)"),
+                value: 1_234_567_890,
+                tone: .orange
+            ),
+        ]
+        let slices = segments.map {
+            InsightsCostSlice($0, locale: AppLanguage.traditionalChinese.locale)
+        }
+
+        // When
+        let view = InsightsCostStructureCard(slices: slices, totalCost: 5_335_687_890)
+            .environment(\.locale, AppLanguage.traditionalChinese.locale)
+            .environment(\.dynamicTypeSize, .xxxLarge)
+            .frame(width: 393, height: 380, alignment: .top)
+
+        // Then
+        assertSnapshot(of: view, as: .image)
+    }
+
     /// 驗證 393 點寬最大輔助字級下，類別排行列的金額保持單行不斷字，名稱負責換行
     ///
     /// - Note: 使用三個固定類別資料，高度足以容納整張排行卡
@@ -437,9 +496,9 @@ extension SnapshotInsightsTests {
             self == .largestText ? .accessibility3 : .large
         }
 
-        /// 金額同乘的倍數，最大字級放大到七位數以上
+        /// 金額同乘的倍數，最大字級放大到總獲利放不進一行
         var amountScale: Decimal {
-            self == .largestText ? 1_000 : 1
+            self == .largestText ? 100_000 : 1
         }
 
         /// 看得到完整畫面的高度

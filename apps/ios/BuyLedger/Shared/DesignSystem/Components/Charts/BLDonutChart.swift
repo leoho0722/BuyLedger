@@ -23,6 +23,9 @@ struct BLDonutChart: View {
     /// 圈狀圖直徑，隨字級縮放
     @ScaledMetric(relativeTo: .headline) private var diameter: CGFloat = 150
 
+    /// 中央空白的直徑占整個圓環的比例
+    private let innerRadiusRatio: CGFloat = 0.68
+
     /// 圖表無障礙描述的 X 軸標題；`nil` 時依環境 `locale` 解析預設文字；`AXChartDescriptor` 不會翻譯，呼叫端傳入字串時應已本地化
     var axisXTitle: String? = nil
 
@@ -73,7 +76,7 @@ private extension BLDonutChart {
         Chart(segments) {
             SectorMark(
                 angle: .value("orders.detail.label.share", $0.value),
-                innerRadius: .ratio(0.68),
+                innerRadius: .ratio(innerRadiusRatio),
                 angularInset: 1
             )
             // 以類別維度驅動配色，讓 Swift Charts 將區段身分帶進無障礙樹
@@ -115,6 +118,9 @@ private extension BLDonutChart {
         }
         // 輔助字級時中心文字移到圖下方並置中換行，標準字級維持預設對齊
         .multilineTextAlignment(dynamicTypeSize.isAccessibilitySize ? .center : .leading)
+        .padding(.horizontal, dynamicTypeSize.isAccessibilitySize ? 0 : BLSpacing.small)
+        // 標準字級的文字在圓環中央，限制在空白內，放不下時縮小而不壓到圓環
+        .frame(maxWidth: dynamicTypeSize.isAccessibilitySize ? nil : diameter * innerRadiusRatio)
     }
 }
 

@@ -19,7 +19,7 @@ struct InsightsCostStructureCard: View {
     /// App 根層依語言偏好注入的 `locale`
     @Environment(\.locale) private var locale
 
-    /// 圖例色塊的邊長，隨字級縮放 (以 `.caption` 為基準)
+    /// 圖例圓點的直徑，隨字級縮放 (以 `.caption` 為基準)
     @ScaledMetric(relativeTo: .caption) private var legendSwatchSize: CGFloat = LKSpacing.spacing8
 
     /// 成本結構的各個項目，金額描述已格式化
