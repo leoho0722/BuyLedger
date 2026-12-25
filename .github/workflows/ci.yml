@@ -4,6 +4,7 @@ name: CI
 # iOS 單元測試只在 apps/ios/、shared/ 或 .github/ 有 Markdown 以外的變動時執行；
 # 共用模組的 Android host 與 iOS 模擬器測試只在 shared/ 或 .github/ 有 Markdown 以外的變動時執行；
 # 後端檢查只在 apps/backend/、shared/backend-contract/ 或 .github/ 有 Markdown 以外的變動時執行；
+# .github/ 底下的 backend-deploy.yml 只影響後端，改到它時不因此執行 iOS 與共用模組的測試；
 # 以上依改動決定的測試在手動觸發時一律執行；UI 回歸僅在手動觸發時執行 (需 macOS runner 與模擬器、單輪約數十分鐘，故不掛 push/PR)
 on:
   push:
@@ -24,6 +25,8 @@ permissions:
 env:
   # 建置流程一律使用專案指定的建置 CLI，版本釘選以確保結果可重現；升級時同步更新此處與平台 CLAUDE.md
   MOBILEBUILDMCP_VERSION: "2.7.1"
+  # 檢查後端的 CloudFormation 模板
+  CFN_LINT_VERSION: "1.64.0"
 
 # 測試卡住時 (例如取消沒有傳到 Kotlin) 不會自己結束，每個 job 都設時限
 jobs:
@@ -60,9 +63,11 @@ jobs:
             fi
           }
 
-          report shared shared .github
+          # 後端的部署流程不會影響 App 與共用模組
+          backend_only=':(exclude).github/workflows/backend-deploy.yml'
+          report shared shared .github "$backend_only"
           # App 的建置會編譯 shared/，因此 shared/ 有變動時也要跑 iOS 單元測試
-          report ios apps/ios shared .github
+          report ios apps/ios shared .github "$backend_only"
           # 契約樣本由後端與各 App 的測試共用，改到樣本時後端也要重新比對
           report backend apps/backend shared/backend-contract .github
 
@@ -100,13 +105,21 @@ jobs:
       - name: Test with race detector
         run: go test -race -count=1 ./...
 
-      - name: Build every command for Lambda
-        # Lambda 使用 arm64；CGO 關閉才會是不依賴系統函式庫的單一執行檔
-        env:
-          GOOS: linux
-          GOARCH: arm64
-          CGO_ENABLED: "0"
-        run: go build -o "$RUNNER_TEMP/backend/" ./cmd/...
+      - name: Package the functions for Lambda
+        run: scripts/build-packages.sh "$RUNNER_TEMP/packages"
+
+      - name: Check shell scripts
+        run: shellcheck -x scripts/*.sh
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          enable-cache: false
+
+      - name: Check CloudFormation templates
+        run: >-
+          uvx "cfn-lint==$CFN_LINT_VERSION" --regions ap-northeast-1 --
+          infra/bootstrap.yaml infra/service.yaml
 
   shared-tests:
     name: Shared Tests (Android host)

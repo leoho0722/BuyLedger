@@ -7,6 +7,7 @@ import (
 	jsonv2 "encoding/json/v2"
 	"errors"
 	"log/slog"
+	"maps"
 	"net/http"
 	"slices"
 	"strings"
@@ -127,21 +128,33 @@ func (h *Handler) authenticate(ctx context.Context, request events.APIGatewayV2H
 	return verification.Platform, nil
 }
 
+// handlers 是每條路由的處理方式，名稱和 API Gateway 的 RouteKey 相同
+var handlers = map[string]func(*Handler, context.Context, events.APIGatewayV2HTTPRequest) (any, *failure){
+	"GET /v1/exchange-rates/{base}": func(h *Handler, ctx context.Context, request events.APIGatewayV2HTTPRequest) (any, *failure) {
+		return h.exchangeRates(ctx, request.PathParameters["base"])
+	},
+	"GET /v1/currencies": func(h *Handler, ctx context.Context, _ events.APIGatewayV2HTTPRequest) (any, *failure) {
+		return h.currencies(ctx)
+	},
+	"GET /v1/ai-models": func(h *Handler, _ context.Context, _ events.APIGatewayV2HTTPRequest) (any, *failure) {
+		return h.deps.Models, nil
+	},
+	"POST /v1/ai-credentials": (*Handler).credential,
+}
+
+// RouteKeys 回傳所有路由的名稱，由小到大排序，供測試和部署模板比對
+func RouteKeys() []string {
+	return slices.Sorted(maps.Keys(handlers))
+}
+
 // route 依 API Gateway 比對出的路由取得回應的資料
 func (h *Handler) route(ctx context.Context, request events.APIGatewayV2HTTPRequest) (any, *failure) {
-	switch request.RouteKey {
-	case "GET /v1/exchange-rates/{base}":
-		return h.exchangeRates(ctx, request.PathParameters["base"])
-	case "GET /v1/currencies":
-		return h.currencies(ctx)
-	case "GET /v1/ai-models":
-		return h.deps.Models, nil
-	case "POST /v1/ai-credentials":
-		return h.credential(ctx, request)
-	default:
+	handle, known := handlers[request.RouteKey]
+	if !known {
 		// API Gateway 只轉來設定過的路由，走到這裡代表路由設定和程式不一致
 		return nil, &failure{errInternal, categorized("unknown-route")}
 	}
+	return handle(h, ctx, request)
 }
 
 func (h *Handler) exchangeRates(ctx context.Context, base string) (any, *failure) {
