@@ -6,6 +6,7 @@
 //
 
 import BuyLedgerShared
+import BuyLedgerSharedData
 import BuyLedgerSharedPresentation
 import ComposableArchitecture
 import Foundation
@@ -16,7 +17,7 @@ import Testing
 
 #if DEBUG
 
-/// UI 測試注入的訂單讀取失敗，經客戶頁的共用 Store 看查詢結果的單元測試
+/// UI 測試注入的帳本讀取失敗，經共用 Store 看查詢結果的單元測試
 ///
 /// - Note: 狀態沒有送出時串流不會結束，以時間上限讓測試失敗
 @MainActor
@@ -66,6 +67,45 @@ struct LedgerQueryFaultTests {
 
             // Then
             #expect([firstOutcome, retriedOutcome] == expected)
+        }
+    }
+
+    /// 驗證開團或主檔讀取失敗時只有對應的畫面失敗，另一個畫面照常讀取
+    ///
+    /// - Parameters:
+    ///   - target: `-BLUITestLoadFailure` 的值
+    ///   - expected: 開團清單與商品類別管理頁的讀取是否失敗
+    /// - Throws: 建立資料庫或讀取串流失敗時丟出錯誤
+    @Test(
+        "開團與主檔的讀取各自失敗，不影響另一個畫面",
+        arguments: [
+            ("campaigns", [true, false]),
+            ("lookups", [false, true]),
+        ] as [(String, [Bool?])]
+    )
+    func injectLedgerQueryFault_開團或主檔失敗_只有對應的畫面失敗(
+        target: String,
+        expected: [Bool?]
+    ) async throws {
+        try await SharedLedgerTestSupport.withLedger { @MainActor environment in
+            // Given
+            BLUITestHarness.injectLedgerQueryFaultIfNeeded(
+                into: environment.object,
+                configuration: BLUITestConfiguration(
+                    arguments: ["-BLUITest", "-BLUITestLoadFailure", target]
+                )
+            )
+            let campaigns = environment.object.makeCampaignListStore()
+            let categories = environment.object.makeLookupManagementStore(kind: .CATEGORY)
+
+            // When
+            let haveCampaignsFailed = try await waitForFailure(of: campaigns)
+            let haveCategoriesFailed = try await waitForFailure(of: categories)
+            campaigns.close()
+            categories.close()
+
+            // Then
+            #expect([haveCampaignsFailed, haveCategoriesFailed] == expected)
         }
     }
 
@@ -317,6 +357,52 @@ private extension LedgerQueryFaultTests {
         for try await state in facade.state.asAsyncSequence() {
             if let outcome = QueryOutcome(state) {
                 return outcome
+            }
+        }
+        return nil
+    }
+
+    /// 等到開團清單第一次讀取有結果
+    ///
+    /// - Parameter facade: 開團清單的共用 Store
+    /// - Returns: 讀取是否失敗；串流先結束時為 `nil`
+    /// - Throws: 讀取串流失敗時丟出錯誤
+    func waitForFailure(
+        of facade: SharedPresentation.campaigns.CampaignListStoreFacade
+    ) async throws -> Bool? {
+        for try await state in facade.state.asAsyncSequence() {
+            switch state.content.sealedType() {
+            case .loading:
+                continue
+
+            case .failed:
+                return true
+
+            case .loaded:
+                return false
+            }
+        }
+        return nil
+    }
+
+    /// 等到主檔管理頁第一次讀取有結果
+    ///
+    /// - Parameter facade: 主檔管理頁的共用 Store
+    /// - Returns: 讀取是否失敗；串流先結束時為 `nil`
+    /// - Throws: 讀取串流失敗時丟出錯誤
+    func waitForFailure(
+        of facade: SharedPresentation.lookups.management.LookupManagementStoreFacade
+    ) async throws -> Bool? {
+        for try await state in facade.state.asAsyncSequence() {
+            switch state.content.sealedType() {
+            case .loading:
+                continue
+
+            case .failed:
+                return true
+
+            case .loaded:
+                return false
             }
         }
         return nil

@@ -24,6 +24,7 @@ struct RootFeatureLookupCatalogRequestsTests {
     func dashboardOutput_重新整理時主檔已載入_略過主檔讀取並保留原目錄() async {
         // Given
         var initial = RootFeatureTestSupport.makeIsolatedRootState()
+        initial.campaignLoad.hasLoaded = true
         initial.more.catalog.hasLoaded = true
         initial.more.catalog.$catalog.withLock {
             $0.categories = ["服飾"]
@@ -52,6 +53,7 @@ struct RootFeatureLookupCatalogRequestsTests {
         }
 
         // Then
+        await store.receive(\.campaignLoad.loadRequested)
         await store.receive(\.more.catalogLoadRequested)
         await store.receive(\.more.catalog.loadRequested)
         await RootFeatureTestSupport.receiveCatalogFinished(in: store)
@@ -72,12 +74,14 @@ struct RootFeatureLookupCatalogRequestsTests {
     @Test(arguments: [false, true])
     func orders_分頁要求載入_完成主檔後才讀取訂單(shouldRetry: Bool) async {
         // Given
+        var initial = RootFeatureTestSupport.makeIsolatedRootState()
+        initial.campaignLoad.hasLoaded = true
         let reads = LockIsolated(0)
         let orderReads = LockIsolated(0)
         let catalogRelease = AsyncStream<Void>.makeStream()
         let orderRelease = AsyncStream<Void>.makeStream()
         let action: OrderListFeature.Action.View = shouldRetry ? .retryTapped : .task
-        let store = TestStore(initialState: RootFeatureTestSupport.makeIsolatedRootState()) {
+        let store = TestStore(initialState: initial) {
             RootFeature()
         } withDependencies: {
             RootFeatureTestSupport.stubCatalogAndOrders(

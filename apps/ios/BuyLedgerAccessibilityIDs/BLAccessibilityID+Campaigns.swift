@@ -24,14 +24,37 @@ extension BLAccessibilityID {
         /// 開團清單載入失敗重試按鈕
         static let listLoadFailureRetryButton = "campaigns.list.loadFailure.retryButton"
 
+        /// 開團清單讀不到訂單時的說明
+        static let listOrdersLoadFailure = "campaigns.list.ordersLoadFailure"
+
+        /// 開團清單讀不到訂單時的重試按鈕
+        static let listOrdersLoadFailureRetryButton =
+            "campaigns.list.ordersLoadFailure.retryButton"
+
         /// 新增開團按鈕
         static let addButton = "campaigns.list.addButton"
 
         /// 開團篩選選單按鈕
         static let filterMenuButton = "campaigns.list.filterMenuButton"
 
+        /// 開團列長按選單的刪除按鈕
+        static let rowDeleteButton = "campaigns.list.rowDeleteButton"
+
         /// 開團詳情頁的根 accessibility identifier
         static let detailRoot = "campaigns.detail.root"
+
+        /// 開團詳情載入失敗容器
+        static let detailLoadFailure = "campaigns.detail.loadFailure"
+
+        /// 開團詳情載入失敗重試按鈕
+        static let detailLoadFailureRetryButton = "campaigns.detail.loadFailure.retryButton"
+
+        /// 開團詳情讀不到訂單時的說明
+        static let detailOrdersLoadFailure = "campaigns.detail.ordersLoadFailure"
+
+        /// 開團詳情讀不到訂單時的重試按鈕
+        static let detailOrdersLoadFailureRetryButton =
+            "campaigns.detail.ordersLoadFailure.retryButton"
 
         /// 開團詳情更多操作按鈕
         static let detailMoreButton = "campaigns.detail.moreButton"
@@ -100,6 +123,12 @@ extension BLAccessibilityID {
         /// 開團編輯表單的根 accessibility identifier
         static let root = "campaignEdit.root"
 
+        /// 開團內容讀取失敗容器
+        static let loadFailure = "campaignEdit.loadFailure"
+
+        /// 開團內容讀取失敗重試按鈕
+        static let loadFailureRetryButton = "campaignEdit.loadFailure.retryButton"
+
         /// 開團名稱欄位
         static let nameField = "campaignEdit.nameField"
 
@@ -117,6 +146,12 @@ extension BLAccessibilityID {
 
         /// 訂購提醒時間選擇器，提醒開啟時才出現
         static let reminderDatePicker = "campaignEdit.reminderDatePicker"
+
+        /// 表單沒有存成功的原因
+        static let problemMessage = "campaignEdit.problemMessage"
+
+        /// 載入最新內容按鈕
+        static let loadLatestButton = "campaignEdit.loadLatestButton"
 
         /// 儲存開團按鈕
         static let saveButton = "campaignEdit.saveButton"

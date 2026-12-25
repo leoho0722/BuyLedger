@@ -114,7 +114,9 @@ struct PlatformCapabilityBridgeTests {
                 ),
                 biometrics: SharedBiometricAuthenticator { biometrics },
                 calendar: SharedLedgerCalendarSource { Calendar(identifier: .gregorian) },
-                environmentEvents: StubAppEnvironmentEvents()
+                environmentEvents: StubAppEnvironmentEvents(),
+                calendarReminders: StubCalendarReminderScheduler(),
+                systemSettings: StubSystemSettingsOpener()
             )
         )
         let environment = KotlinReference(
@@ -186,7 +188,9 @@ struct PlatformCapabilityBridgeTests {
                 environmentEvents: StubAppEnvironmentEvents(push: { emitter in
                     emitter.emit(event: .FOREGROUND)
                     environmentObserved.send()
-                })
+                }),
+                calendarReminders: StubCalendarReminderScheduler(),
+                systemSettings: StubSystemSettingsOpener()
             )
         )
         let environment = KotlinReference(
@@ -241,7 +245,9 @@ private extension PlatformCapabilityBridgeTests {
             preferences: InMemoryPreferenceStorage(),
             biometrics: StubBiometricAuthenticator(),
             calendar: StubLedgerCalendarSource(),
-            environmentEvents: StubAppEnvironmentEvents()
+            environmentEvents: StubAppEnvironmentEvents(),
+            calendarReminders: StubCalendarReminderScheduler(),
+            systemSettings: StubSystemSettingsOpener()
         )
     ) -> IosPlatformBindings {
         IosPlatformBindings(

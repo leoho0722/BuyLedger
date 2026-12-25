@@ -45,4 +45,21 @@ extension SharedWriteRunner {
         }
         return try await task.value.get()
     }
+
+    /// 以目前保存的內容當基底寫入；寫入時內容又改變就重讀基底，再寫一次
+    ///
+    /// - Parameter attempt: 讀出基底後寫一次，基底和目前保存的內容不同時回傳 `nil`
+    /// - Returns: 寫入的結果
+    /// - Throws: `attempt` 的錯誤，或第二次仍然不同時丟出 `.outdatedContent`
+    func writeWithLatestBase<Value>(
+        _ attempt: () async throws(SharedLedgerError) -> Value?
+    ) async throws(SharedLedgerError) -> Value {
+        if let value = try await attempt() {
+            return value
+        }
+        if let value = try await attempt() {
+            return value
+        }
+        throw .outdatedContent
+    }
 }

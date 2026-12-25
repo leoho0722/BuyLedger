@@ -107,6 +107,7 @@ struct OrdersLoadFeatureRequestsTests {
         await store.finish()
     }
 
+    // spectra-scenario: campaign-analytics-surfaces / Opening the orders tab after a failed first load requests the orders again
     /// 驗證失敗後再次請求時，先清除 `errorMessage` 並重新讀取，讀取成功後回寫訂單，`errorMessage` 維持 `nil`
     @Test
     func loadRequested_失敗後再次請求_清除錯誤並重新讀取() async {

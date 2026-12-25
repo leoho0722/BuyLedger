@@ -105,7 +105,11 @@ struct ContrastComplianceTests {
     func text_LeoKit文字疊在底色_對比達文字下限(appearance: ColorContrast.Appearance) {
         // Given
         let combinations: [(name: String, text: Color, backgrounds: [Color])] = [
-            ("主要文字", LKColor.textPrimary, [LKColor.bgSurface, LKColor.bgCanvas, LKColor.bgSubtle]),
+            (
+                "主要文字",
+                LKColor.textPrimary,
+                [LKColor.bgSurface, LKColor.bgCanvas, LKColor.bgSubtle, .blSurface]
+            ),
             (
                 "次要文字",
                 LKColor.textSecondary,
@@ -115,13 +119,18 @@ struct ContrastComplianceTests {
                     LKColor.bgSubtle,
                     .blBackground,
                     .blPlainBackground,
+                    .blSurface,
                 ]
             ),
-            ("品牌色文字", LKColor.brandInk, [LKColor.bgSurface, LKColor.bgCanvas, LKColor.brandSubtle]),
+            (
+                "品牌色文字",
+                LKColor.brandInk,
+                [LKColor.bgSurface, LKColor.bgCanvas, LKColor.brandSubtle, .blSurface]
+            ),
             ("品牌色按鈕", LKColor.brand, [LKColor.bgSurface, LKColor.bgCanvas, LKColor.warningSubtle]),
             ("品牌底色上的文字", LKColor.textOnBrand, [LKColor.brand]),
-            ("上升", LKColor.successInk, [LKColor.bgSurface, LKColor.successSubtle]),
-            ("下降", LKColor.dangerInk, [LKColor.bgSurface]),
+            ("成功或上升", LKColor.successInk, [LKColor.bgSurface, LKColor.successSubtle, .blSurface]),
+            ("錯誤或下降", LKColor.dangerInk, [LKColor.bgSurface, .blSurface]),
             ("警告", LKColor.warningInk, [LKColor.warningSubtle]),
         ]
 
@@ -141,6 +150,27 @@ struct ContrastComplianceTests {
                 )
             }
         }
+    }
+
+    /// 驗證清單中選取的列，文字疊在選取的底色與卡片上，每個外觀情境都達到文字對比下限
+    ///
+    /// - Parameter appearance: 要驗證的外觀情境
+    @Test(arguments: ColorContrast.Appearance.allCases)
+    func text_疊在選取的列_對比達文字下限(appearance: ColorContrast.Appearance) {
+        // Given
+        let layers = [LKColor.brand.opacity(LKOpacity.opacitySelectedLayer), LKColor.bgSurface]
+
+        // When
+        let primary = ColorContrast.ratio(LKColor.textPrimary, on: layers, appearance: appearance)
+        let secondary = ColorContrast.ratio(
+            LKColor.textSecondary,
+            on: layers,
+            appearance: appearance
+        )
+
+        // Then
+        #expect(primary >= Self.textFloor, "主要文字在 \(appearance) 下僅 \(primary)")
+        #expect(secondary >= Self.textFloor, "次要文字在 \(appearance) 下僅 \(secondary)")
     }
 
     /// 驗證已套 LeoKit 的畫面單獨表達意義的圖形，每個外觀情境都達到圖形對比下限

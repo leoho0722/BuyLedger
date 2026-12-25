@@ -85,6 +85,11 @@ extension MockSharedStore {
         /// 對映來源是第幾次改變，不參與相等比較，用來看出宿主有沒有指派
         let revision: Int
 
+        /// 文字是 `sheet` 時當成正在呈現 sheet
+        var isPresentingModal: Bool {
+            text == "sheet"
+        }
+
         /// 只比較畫面顯示的文字
         ///
         /// - Parameters:

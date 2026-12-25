@@ -5,76 +5,83 @@
 //  Created by Leo Ho on 2026/10/2.
 //
 
-import Foundation
+import BuyLedgerSharedPresentation
 
-/// 保存提醒調解所需的開團、事件標題、全天日期與提示時間
-struct CampaignReminderRequest: Equatable, Sendable {
+/// 開團儲存或刪除之後的行事曆提醒要求，由表單與詳情送出、交給開團清單處理
+enum CampaignReminderRequest: Equatable, Sendable {
 
-    // MARK: - Properties
+    /// 開團已儲存，依表單的提醒設定建立、重建或移除行事曆事件
+    ///
+    /// - Parameters:
+    ///   - campaignID: 開團識別值
+    ///   - campaignName: 儲存後的名稱
+    ///   - previousName: 儲存前的名稱；新增時為 `nil`
+    ///   - wantsReminder: 是否要有提醒
+    ///   - reminderEpochMillis: 提醒的時間 (Unix 毫秒)，原樣交回共用模組
+    case saved(
+        campaignID: Campaign.ID,
+        campaignName: String,
+        previousName: String?,
+        wantsReminder: Bool,
+        reminderEpochMillis: Int64
+    )
 
-    /// 提醒連結對應的開團識別值
-    let campaignID: Campaign.ID
-
-    /// 要建立、移除或重建提醒事件的方式
-    let reconcile: CampaignReminderReconcile
-
-    /// 行事曆中顯示的訂購提醒標題
-    let title: String
-
-    /// 提醒時間戳在指定曆法中的當日起始
-    let eventDate: Date
-
-    /// 自當天零點起算的提示秒數，依時與分換算
-    let alarmOffset: TimeInterval
-
-    /// 使用者選定的完整提醒日期與時間
-    let timestamp: Date
+    /// 開團已刪除，但行事曆事件沒有移除成功，要告知使用者
+    ///
+    /// - Parameter campaignID: 已刪除的開團識別值
+    case removalFailed(campaignID: Campaign.ID)
 }
 
-// MARK: - Internal Method
+// MARK: - Init
 
 extension CampaignReminderRequest {
 
-    /// 取結單日或注入的今天，建立當日上午九點的預設提醒時間
+    /// 由共用模組的提醒要求建立
     ///
-    /// - Parameters:
-    ///   - closeDate: 開團的結單日；未設定時使用今天
-    ///   - now: 呼叫端提供的現在時間
-    ///   - calendar: 呼叫端提供的曆法與時區
-    /// - Returns: 對應日期的上午九點；曆法無法設定時間時保留當日起始
-    static func defaultTimestamp(closeDate: Date?, now: Date, calendar: Calendar) -> Date {
-        let baseDay = calendar.startOfDay(for: closeDate ?? now)
-        return calendar.date(
-            bySettingHour: 9,
-            minute: 0,
-            second: 0,
-            of: baseDay
-        ) ?? baseDay
-    }
+    /// - Parameter request: 共用模組的提醒要求
+    init(_ request: any SharedPresentation.campaigns.CampaignReminderRequest) {
+        switch request.sealedType() {
+        case .saved(let saved):
+            self = .saved(
+                campaignID: saved.value.campaignId,
+                campaignName: saved.value.campaignName,
+                previousName: saved.value.previousName,
+                wantsReminder: saved.value.wantsReminder,
+                reminderEpochMillis: saved.value.reminderEpochMillis
+            )
 
-    /// 依開團、調解與提醒時間戳組出全天事件日期和提示位移
-    ///
-    /// - Parameters:
-    ///   - campaign: 要套用提醒調解的開團
-    ///   - reconcile: 要執行的提醒調解
-    ///   - timestamp: 使用者選定的提醒日期與時間
-    ///   - calendar: 呼叫端提供的曆法與時區
-    /// - Returns: 帶有全天事件日期與分鐘提示位移的提醒請求
-    static func make(
-        campaign: Campaign,
-        reconcile: CampaignReminderReconcile,
-        timestamp: Date,
-        calendar: Calendar
-    ) -> Self {
-        let minuteOfDay = calendar.component(.hour, from: timestamp) * 60
-            + calendar.component(.minute, from: timestamp)
-        return Self(
-            campaignID: campaign.id,
-            reconcile: reconcile,
-            title: campaign.reminderTitle,
-            eventDate: calendar.startOfDay(for: timestamp),
-            alarmOffset: TimeInterval(minuteOfDay * 60),
-            timestamp: timestamp
-        )
+        case .removalFailed(let removalFailed):
+            self = .removalFailed(campaignID: removalFailed.value.campaignId)
+        }
+    }
+}
+
+// MARK: - Computed Properties
+
+extension CampaignReminderRequest {
+
+    /// 交給開團清單的提醒要求
+    var sharedReminderRequest: any SharedPresentation.campaigns.CampaignReminderRequest {
+        switch self {
+        case .saved(
+            let campaignID,
+            let campaignName,
+            let previousName,
+            let wantsReminder,
+            let reminderEpochMillis
+        ):
+            SharedPresentation.campaigns.CampaignReminderRequest.Saved(
+                campaignId: campaignID,
+                campaignName: campaignName,
+                previousName: previousName,
+                wantsReminder: wantsReminder,
+                reminderEpochMillis: reminderEpochMillis
+            )
+
+        case .removalFailed(let campaignID):
+            SharedPresentation.campaigns.CampaignReminderRequest.RemovalFailed(
+                campaignId: campaignID
+            )
+        }
     }
 }

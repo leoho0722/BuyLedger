@@ -108,6 +108,11 @@ extension DashboardViewState {
         }
     }
 
+    /// 總覽頁沒有 sheet 與 alert
+    var isPresentingModal: Bool {
+        false
+    }
+
     #if DEBUG
 
     /// Preview 使用的固定總覽統計

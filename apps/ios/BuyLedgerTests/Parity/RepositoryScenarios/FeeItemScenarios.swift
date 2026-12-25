@@ -29,11 +29,6 @@ extension FeeItemScenarios {
             ParityCase(name: "merging fee items keeping the existing", input: mergingKeeping),
             ParityCase(name: "merging fee items using the edited", input: mergingUsingEdited),
             ParityCase(name: "merging different calculations", input: mergingCalculations),
-            ParityCase(name: "updating a missing fee item", input: updatingMissingFeeItem),
-            ParityCase(
-                name: "updating a missing fee item into one with another calculation",
-                input: updatingMissingIntoAnotherCalculation
-            ),
         ]
     }
 }
@@ -305,66 +300,8 @@ private extension FeeItemScenarios {
                     onCollision: .mergeUsingEdited
                 ),
                 .updateFeeItem(
-                    originalName: "Tax",
+                    originalName: "Packing",
                     edited: ParityFeeItem(name: "Gift wrap", defaultValue: "0.07"),
-                    onCollision: .mergeUsingEdited
-                ),
-            ]
-        )
-    }
-
-    /// 主檔沒有舊名稱時新增或合併，訂單照樣改名
-    var updatingMissingFeeItem: RepositoryScenario {
-        RepositoryScenario(
-            dataset: ParityDataset(
-                feeItems: [ParityFeeItem(name: "Tax")],
-                orders: [
-                    ParityOrder(
-                        id: "A0001",
-                        chargedAmount: 1_000,
-                        feeEntries: [
-                            ParityFeeEntry(name: "Old fee", value: "0.05"),
-                            ParityFeeEntry(name: "Lost fee", value: "0.01"),
-                        ]
-                    ),
-                ]
-            ),
-            operations: [
-                .updateFeeItem(
-                    originalName: "Old fee",
-                    edited: ParityFeeItem(name: "Fresh fee"),
-                    onCollision: .refuse
-                ),
-                .updateFeeItem(
-                    originalName: "Lost fee",
-                    edited: ParityFeeItem(name: "Tax", defaultValue: "0.2"),
-                    onCollision: .mergeUsingEdited
-                ),
-                .updateFeeItem(
-                    originalName: "Extra fee",
-                    edited: ParityFeeItem(name: "Extra fee"),
-                    onCollision: .refuse
-                ),
-            ]
-        )
-    }
-
-    /// 主檔沒有舊名稱，新名稱那筆的算法不同且有訂單來源使用時不能合併
-    var updatingMissingIntoAnotherCalculation: RepositoryScenario {
-        RepositoryScenario(
-            dataset: ParityDataset(
-                orderSources: [
-                    ParityOrderSource(
-                        name: "Shop",
-                        fees: [ParityFeeValue(feeItemName: "Packing", value: 10)]
-                    ),
-                ],
-                feeItems: [fixedFee(named: "Packing")]
-            ),
-            operations: [
-                .updateFeeItem(
-                    originalName: "Lost fee",
-                    edited: ParityFeeItem(name: "Packing"),
                     onCollision: .mergeUsingEdited
                 ),
             ]

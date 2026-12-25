@@ -115,9 +115,9 @@ struct OrderWritesFeature {
             result: Result<[LedgerOrder], OrderError>
         )
 
-        /// 套用開團或主檔交易完成後的訂單調整
+        /// 套用開團交易完成後的訂單調整
         ///
-        /// - Parameter request: 開團刪除、開團改名或主檔改名
+        /// - Parameter request: 開團刪除或改名
         case cascadeRequested(OrdersCascadeRequest)
 
         /// 刪除指定訂單
@@ -178,11 +178,6 @@ struct OrderWritesFeature {
         ///   - id: 訂單編號
         ///   - result: 更新後的訂單或失敗原因
         case statusResponse(id: LedgerOrder.ID, result: Result<[LedgerOrder], OrderError>)
-
-        /// 以主檔交易回傳的已改寫訂單原樣替換現存訂單，不重算、不落盤
-        ///
-        /// - Parameter orders: 主檔交易完成後的權威訂單快照
-        case storedOrdersApplyRequested([LedgerOrder])
 
         /// 容器負責的寫入後續操作
         @CasePathable
@@ -302,11 +297,12 @@ private extension OrderWritesFeature {
             return finishUpdate(of: [id], result: result, failure: .receipt, state: &state)
 
         case .receiptToggleRequested(let id, let status):
+            state.beginWrite(of: [id])
             guard let order = state.orders.first(where: { $0.id == id }),
                   order.paymentReceiptStatus != status else {
-                return .none
+                // 開團詳情自己讀訂單，這份清單可能還沒讀到或還沒更新
+                return operations.updateStoredReceiptStatus(of: id, to: status)
             }
-            state.beginWrite(of: [id])
             return operations.updateReceiptStatus(of: SeenOrder(order), to: status)
 
         case .saveRequested(let edit):
@@ -335,16 +331,6 @@ private extension OrderWritesFeature {
 
         case .statusResponse(let id, let result):
             return finishUpdate(of: [id], result: result, failure: .status, state: &state)
-
-        case .storedOrdersApplyRequested(let updatedOrders):
-            // 編號重複時以後面的為準
-            let updatedByID = Dictionary(updatedOrders.map { ($0.id, $0) }) { _, latest in latest }
-            state.$orders.withLock {
-                $0 = $0.map {
-                    updatedByID[$0.id] ?? $0
-                }
-            }
-            return .none
         }
     }
 
@@ -415,7 +401,7 @@ private extension OrderWritesFeature {
     /// 依調整種類更新訂單，不執行持久化或寫入共用引用
     ///
     /// - Parameters:
-    ///   - request: 開團或主檔的調整請求
+    ///   - request: 開團的調整請求
     ///   - orders: 寫入子層鎖定後提供的訂單
     func applyCascade(_ request: OrdersCascadeRequest, in orders: inout [LedgerOrder]) {
         switch request {
@@ -440,21 +426,6 @@ private extension OrderWritesFeature {
                     return order
                 }
                 return order.renamingCampaign(from: rename.oldName, to: rename.newName)
-            }
-
-        case .lookupItemRenamed(let kind, let rename):
-            guard let normalized = normalizedRename(from: rename.oldName, to: rename.newName) else {
-                return
-            }
-            orders = orders.map { order in
-                guard kind.isReferenced(by: order, name: normalized.oldName) else {
-                    return order
-                }
-                return kind.renamingReference(
-                    in: order,
-                    from: normalized.oldName,
-                    to: normalized.newName
-                )
             }
         }
     }

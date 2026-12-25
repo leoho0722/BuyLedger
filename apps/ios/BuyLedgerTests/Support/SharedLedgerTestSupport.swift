@@ -83,7 +83,9 @@ extension SharedLedgerTestSupport {
                     timeZoneID: timeZoneID,
                     firstWeekday: firstWeekday
                 ),
-                environmentEvents: StubAppEnvironmentEvents()
+                environmentEvents: StubAppEnvironmentEvents(),
+                calendarReminders: StubCalendarReminderScheduler(),
+                systemSettings: StubSystemSettingsOpener()
             )
         )
     }

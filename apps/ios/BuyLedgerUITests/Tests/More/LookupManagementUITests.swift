@@ -135,7 +135,33 @@ final class LookupManagementUITests: BLUITestCase {
         )
     }
 
-    // spectra-scenario: lookup-management / A failed operation leaves the list unchanged and shows a one-time notice
+    /// 驗證刪除付款方式先按取消時保留，再確認刪除後清單不再出現該名稱
+    ///
+    /// - Throws: 付款方式列或刪除確認未就緒時丟出測試錯誤
+    func testConfirmDelete_刪除付款方式先取消再確認_確認後才移除() throws {
+        // Given
+        let app = try launch(LaunchOptions(seed: .lookupsOnly))
+        let lookupManagement = try LookupManagementScreen(app: app).open(.paymentMethods)
+        let deletedRow = lookupManagement.itemRow(named: LookupSeedFixture.cardlessPaymentMethod)
+        try lookupManagement.beginDeletion(named: LookupSeedFixture.cardlessPaymentMethod)
+
+        // When
+        try app.tapAlertButton(label: "取消")
+
+        // Then
+        XCTAssertTrue(app.alertDismissed(), "選取消後刪除確認未收回")
+        XCTAssertTrue(deletedRow.exists, "選取消後付款方式應保留在清單")
+
+        // When
+        try lookupManagement.deleteItem(named: LookupSeedFixture.cardlessPaymentMethod)
+
+        // Then
+        if !deletedRow.waitForDisappearance(timeout: 10) {
+            failWithDiagnostics(in: app, "確認刪除後付款方式仍留在清單")
+        }
+    }
+
+    // spectra-scenario: lookup-management / A failed operation leaves the list unchanged and states which operation failed
     /// 驗證刪除寫入失敗時，顯示「操作失敗」提示
     ///
     /// - Throws: 刪除確認流程未完成時丟出測試錯誤
@@ -155,7 +181,7 @@ final class LookupManagementUITests: BLUITestCase {
         try app.assertAlertMessage(contains: "操作失敗", timeout: 10)
     }
 
-    // spectra-scenario: lookup-management / A failed operation leaves the list unchanged and shows a one-time notice
+    // spectra-scenario: lookup-management / A failed operation leaves the list unchanged and states which operation failed
     // spectra-scenario: lookup-management / Dismissing a failure notice clears it
     /// 驗證刪除寫入失敗的提示按知道了後，原列保留且列數與標題筆數不變
     ///
@@ -261,10 +287,12 @@ final class LookupManagementUITests: BLUITestCase {
         try requireCondition(app.alertPresented(), in: app, "關閉失敗提示後再刪除「服飾」，刪除確認框未呈現")
     }
 
-    /// 驗證刪除失敗提示開啟時收到新增失敗，保留第一則，關閉後仍能開啟刪除確認框
+    // spectra-scenario: lookup-management / A notice that arrives while a form is open appears after the form closes
+    /// 驗證新增表單開著時刪除失敗，通知等表單關閉後才顯示一次，按知道了後仍能開啟刪除確認框
     ///
-    /// - Throws: 主檔管理、通知或後續刪除確認框未就緒時丟出測試錯誤
-    func testSaveButtonTapped_失敗通知顯示中收到第二則_維持第一則且仍能開刪除確認() throws {
+    /// - Throws: 主檔管理、新增表單、通知或後續刪除確認框未就緒時丟出測試錯誤
+    /// - Note: 刪除在新增送出後才失敗，新增再晚幾秒失敗，表單因此留著
+    func testDiscardChangesButtonTapped_新增表單開著時刪除失敗_表單關閉後才顯示通知() throws {
         // Given
         var options = LaunchOptions(seed: .lookupsOnly, language: .traditionalChinese)
         options.shouldStaggerCategoryWriteFailures = true
@@ -272,38 +300,34 @@ final class LookupManagementUITests: BLUITestCase {
         let app = try launch(options)
         let lookupManagement = try LookupManagementScreen(app: app).open(.categories)
         try lookupManagement.deleteItem(named: "生活雜貨")
-
-        // When
         try lookupManagement.addItem(named: "失敗類別")
-
-        // Then
-        try app.assertAlertMessage(contains: "刪除失敗，請稍後再試。")
-        let hasSecondNotice = Polling.wait(timeout: 10) {
-            lookupManagement.presentedAlertTexts.contains("新增失敗，請稍後再試。")
-        }
-        let shownText = lookupManagement.presentedAlertTexts
-        let hasFirstNotice = shownText.contains("刪除失敗，請稍後再試。")
-        let alertCount = app.alerts.count
-        let observation = "收到第二則通知後有 \(alertCount) 個 alert，文字為 \(shownText)"
-        XCTContext.runActivity(named: "觀察第二則主檔通知") {
-            let attachment = XCTAttachment(string: observation)
-            attachment.lifetime = .keepAlways
-            $0.add(attachment)
-        }
-
-        XCTAssertTrue(
-            !hasSecondNotice && hasFirstNotice && alertCount == 1,
-            "應維持第一則刪除失敗通知。\(observation)"
+        try requireCondition(
+            lookupManagement.waitForFormProblem("新增失敗，請稍後再試。", timeout: 20),
+            in: app,
+            "新增寫入失敗後表單未顯示原因"
+        )
+        try requireCondition(
+            !app.alertPresented(timeout: 0),
+            in: app,
+            "新增表單開著時不應呈現刪除失敗通知，文字為 \(lookupManagement.presentedAlertTexts)"
         )
 
         // When
+        try lookupManagement.discardNameForm()
+
+        // Then
+        try app.assertAlertMessage(contains: "刪除失敗，請稍後再試。", timeout: 10)
+        XCTAssertEqual(app.alerts.count, 1, "表單關閉後應只有一則刪除失敗通知")
+
+        // When
         try app.tapAlertButton(label: "知道了")
-        try requireCondition(app.alertDismissed(), in: app, "第一則通知未關閉。\(observation)")
-        try requireCondition(!app.alertPresented(timeout: 2), in: app, "第一則通知關閉後不應再呈現第二則")
+        try requireCondition(app.alertDismissed(), in: app, "刪除失敗通知未關閉")
+        try requireCondition(!app.alertPresented(timeout: 2), in: app, "通知關閉後不應再呈現第二則")
         try lookupManagement.beginDeletion(named: "服飾")
 
         // Then
         try app.assertAlertMessage(contains: "刪除項目")
+        XCTAssertTrue(lookupManagement.itemRow(named: "生活雜貨").exists, "刪除寫入失敗後清單應保留「生活雜貨」")
     }
 
     /// 驗證滑動刪除後在確認對話框按取消，列仍保留且列數不變，且沒有嘗試寫入
@@ -339,11 +363,12 @@ final class LookupManagementUITests: BLUITestCase {
         )
     }
 
-    /// 驗證新增「失敗類別」的寫入失敗時，顯示「操作失敗」提示
+    // spectra-scenario: lookup-management / A failed operation leaves the list unchanged and states which operation failed
+    // spectra-scenario: shared-presentation-store / A failed write on an open form
+    /// 驗證新增「失敗類別」的寫入失敗時，表單留著輸入並顯示原因，沒有另外呈現提示
     ///
     /// - Throws: 新增流程未完成時丟出測試錯誤
-    /// - Note: 失敗提示由寫入失敗的回應觸發，關閉後的清單內容由下一個測試驗證
-    func testSaveButtonTapped_新增寫入失敗_顯示操作失敗提示() throws {
+    func testSaveButtonTapped_新增寫入失敗_表單保留輸入並顯示原因() throws {
         // Given
         var options = LaunchOptions(seed: .lookupsOnly)
         options.shouldFailLookupWrites = true
@@ -355,15 +380,18 @@ final class LookupManagementUITests: BLUITestCase {
         try lookupManagement.addItem(named: "失敗類別")
 
         // Then
-        try app.assertAlertMessage(contains: "操作失敗", timeout: 10)
+        if !lookupManagement.waitForFormProblem("新增失敗，請稍後再試。") {
+            failWithDiagnostics(in: app, "新增寫入失敗後表單未顯示原因")
+        }
+        XCTAssertEqual(lookupManagement.nameFieldValue(), "失敗類別", "新增寫入失敗後應保留輸入的名稱")
+        XCTAssertFalse(app.alertPresented(timeout: 0), "原因已顯示在表單上，不應另外呈現提示")
     }
 
-    // spectra-scenario: lookup-management / A failed operation leaves the list unchanged and shows a one-time notice
-    /// 驗證新增寫入失敗的提示按知道了後，清單不出現「失敗類別」，且不留下載入錯誤文字
+    // spectra-scenario: lookup-management / A failed operation leaves the list unchanged and states which operation failed
+    /// 驗證新增寫入失敗後捨棄表單，清單不出現「失敗類別」，且不留下載入錯誤文字
     ///
-    /// - Throws: 新增失敗提示未呈現時丟出測試錯誤
-    /// - Note: 關閉同次新增失敗的提示後讀回清單，確認失敗項目沒有被加入
-    func testTapAlertButton_新增失敗提示按知道了_清單不出現新名稱() throws {
+    /// - Throws: 表單未顯示原因或捨棄未完成時丟出測試錯誤
+    func testDiscardChangesButtonTapped_新增寫入失敗後捨棄_清單不出現新名稱() throws {
         // Given
         var options = LaunchOptions(seed: .lookupsOnly)
         options.shouldFailLookupWrites = true
@@ -371,15 +399,17 @@ final class LookupManagementUITests: BLUITestCase {
         let app = try launch(options)
         let lookupManagement = try LookupManagementScreen(app: app).open(.categories)
         try lookupManagement.addItem(named: "失敗類別")
-        try app.assertAlertMessage(contains: "操作失敗", timeout: 10)
+        try requireCondition(
+            lookupManagement.waitForFormProblem("新增失敗，請稍後再試。"),
+            in: app,
+            "新增寫入失敗後表單未顯示原因"
+        )
 
         // When
-        try app.tapAlertButton(label: "知道了")
+        try lookupManagement.discardNameForm()
 
         // Then
-        if !app.alertDismissed() {
-            failWithDiagnostics(in: app, "關閉寫入失敗提示後 alert 未收回")
-        }
+        XCTAssertFalse(app.alertPresented(timeout: 2), "捨棄表單後不應再呈現新增失敗的提示")
         XCTAssertFalse(lookupManagement.itemRow(named: "失敗類別").exists, "寫入失敗後清單不應出現「失敗類別」")
         XCTAssertFalse(lookupManagement.loadFailureMessage.exists, "寫入失敗後不應留下主檔載入錯誤文字")
     }

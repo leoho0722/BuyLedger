@@ -140,6 +140,25 @@ struct QuoteViewStateTests {
         #expect(pickers == [.currency, .orderSource, .paymentMethod, .feeItem, nil])
     }
 
+    /// 驗證任一個選擇器開啟時都算正在呈現，讓其他提示等它關閉
+    @Test("任一個選擇器開啟都算正在呈現")
+    func isPresentingModal_各種選擇器_只有都沒有時為否() {
+        // Given
+        let viewStates = [
+            QuoteViewState.makeSample(presentedPicker: .currency),
+            .makeSample(presentedPicker: .orderSource),
+            .makeSample(presentedPicker: .paymentMethod),
+            .makeSample(presentedPicker: .feeItem),
+            .sample,
+        ]
+
+        // When
+        let results = viewStates.map(\.isPresentingModal)
+
+        // Then
+        #expect(results == [true, true, true, true, false])
+    }
+
     // spectra-scenario: content-truthfulness / A dependent screen explains and offers retry
     /// 驗證每一種匯率不可用的原因都對映成這一頁自己的說明；沒有失敗類別代表匯率裡沒有這個幣別，使用通用說明
     ///

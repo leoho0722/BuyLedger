@@ -118,6 +118,25 @@ struct SettingsViewStateTests {
         )
     }
 
+    /// 驗證兩種說明呈現時都算正在呈現，讓其他提示等它關閉
+    @Test("出現無法啟用的說明時算正在呈現")
+    func isPresentingModal_各種說明_只有沒有時為否() {
+        // Given
+        let states = [
+            makeState(alert: .AUTHENTICATION_FAILED),
+            makeState(alert: .DEVICE_UNSUPPORTED),
+            makeState(alert: nil),
+        ]
+
+        // When
+        let results = states.map {
+            SettingsViewState($0, reader: .failingOnUnreadable).isPresentingModal
+        }
+
+        // Then
+        #expect(results == [true, true, false])
+    }
+
     /// 驗證月度目標格式錯誤時沒有金額而不是 0，並記一筆只有欄位名稱的紀錄
     @Test("月度目標格式錯誤時沒有金額，紀錄只寫欄位名稱")
     func init_月度目標格式錯誤_沒有金額並只記欄位名稱() {

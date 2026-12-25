@@ -176,8 +176,12 @@ struct OrderWritesFeatureMergeTests {
         // Given
         let original = OrderWritesFeatureTestSupport.original()
         let other = OrderWritesFeatureTestSupport.other()
-        let third = LedgerOrder.fixture(id: "O3", categories: ["服飾"])
-        let changedThird = LedgerOrder.fixture(id: "O3", status: .arrived, categories: ["服飾"])
+        let third = LedgerOrder.fixture(id: "O3", categories: ["服飾"], campaignNames: ["舊團"])
+        let changedThird = LedgerOrder.fixture(
+            id: "O3",
+            categories: ["服飾"],
+            campaignNames: ["新團"]
+        )
         let initial = OrderWritesFeatureTestSupport.makeCascadeState(
             orders: [original, other, third]
         )
@@ -206,7 +210,7 @@ struct OrderWritesFeatureMergeTests {
         await store.receive(\.delegate, .merged(id: expected.id))
 
         // When
-        await store.send(.storedOrdersApplyRequested([changedThird])) {
+        await store.send(.cascadeRequested(.campaignRenamed(from: "舊團", to: "新團"))) {
             $0.$orders.withLock {
                 $0 = [expected, sourceA, sourceB, changedThird]
             }

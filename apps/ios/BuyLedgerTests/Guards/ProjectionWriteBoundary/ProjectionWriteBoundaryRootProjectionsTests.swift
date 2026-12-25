@@ -82,7 +82,7 @@ extension ProjectionWriteBoundaryRootProjectionsTests {
                 ),
                 Self(
                     relativePath: "Features/App/Presentation/Root/RootNavigationOperations.swift",
-                    source: "state.campaigns.campaigns = []",
+                    source: "state.campaignLoad.campaigns = []",
                     expectedCount: 0
                 ),
                 Self(
@@ -97,7 +97,7 @@ extension ProjectionWriteBoundaryRootProjectionsTests {
                 ),
                 Self(
                     relativePath: "Features/App/Presentation/Root/RootNavigationOperations.swift",
-                    source: "state.campaigns.orders[0] = order",
+                    source: "state.orders.campaigns[0] = campaign",
                     expectedCount: 1
                 ),
                 Self(
@@ -117,13 +117,11 @@ extension ProjectionWriteBoundaryRootProjectionsTests {
                 ),
                 Self(
                     relativePath: "Features/App/Presentation/Root/RootNavigationOperations.swift",
-                    source: "// state.orders.campaigns = []\n/* state.campaigns.orders.removeAll() */",
+                    source: """
+                    // state.orders.campaigns = []
+                    /* state.orders.campaigns.removeAll() */
+                    """,
                     expectedCount: 0
-                ),
-                Self(
-                    relativePath: "Features/App/Presentation/Root/RootNavigationOperations.swift",
-                    source: "state.campaigns.orders = []",
-                    expectedCount: 1
                 ),
                 Self(
                     relativePath: "Features/App/Presentation/Root/RootNavigationOperations.swift",

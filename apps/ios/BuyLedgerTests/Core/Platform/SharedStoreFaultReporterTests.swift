@@ -7,6 +7,7 @@
 
 import BuyLedgerShared
 import BuyLedgerSharedPresentation
+import OSLog
 import Testing
 
 @testable import BuyLedger
@@ -16,7 +17,7 @@ struct SharedStoreFaultReporterTests {
 
     // MARK: - Properties
 
-    /// 取代寫紀錄的動作收到的內容
+    /// 取代寫紀錄的動作收到的等級與內容
     private let records = EventLog()
 
     /// 取代中止的動作收到的內容
@@ -32,7 +33,7 @@ struct SharedStoreFaultReporterTests {
         reporter.report(kind: .LATE_COMMIT_FAILED, detail: "OrdersReducer：save，SAVE_FAILED")
 
         // Then
-        #expect(records.events == ["LATE_COMMIT_FAILED：OrdersReducer：save，SAVE_FAILED"])
+        #expect(records.events == ["error LATE_COMMIT_FAILED：OrdersReducer：save，SAVE_FAILED"])
         #expect(failures.events == [])
     }
 
@@ -46,7 +47,7 @@ struct SharedStoreFaultReporterTests {
         reporter.report(kind: .LOAD_FAILED, detail: "CustomersReducer：OBSERVE_ORDERS，Storage")
 
         // Then
-        #expect(records.events == ["LOAD_FAILED：CustomersReducer：OBSERVE_ORDERS，Storage"])
+        #expect(records.events == ["error LOAD_FAILED：CustomersReducer：OBSERVE_ORDERS，Storage"])
         #expect(failures.events == [])
     }
 
@@ -67,7 +68,7 @@ struct SharedStoreFaultReporterTests {
             "REDUCER_FAILED：CustomersReducer：IllegalStateException",
             "EFFECT_FAILED：CustomersReducer：query，NullPointerException",
         ]
-        #expect(records.events == expected)
+        #expect(records.events == expected.map { "fault \($0)" })
         #expect(failures.events == expected)
     }
 
@@ -92,7 +93,7 @@ struct SharedStoreFaultReporterTests {
 
         // Then
         let expected = ["REDUCER_FAILED：FaultInjectionReducer：IllegalStateException"]
-        #expect(records.events == expected)
+        #expect(records.events == expected.map { "fault \($0)" })
         #expect(failures.events == expected)
         try await environment.object.close()
         try directory.remove()
@@ -108,7 +109,9 @@ private extension SharedStoreFaultReporterTests {
     /// - Returns: 受測物件
     func makeReporter() -> SharedStoreFaultReporter {
         SharedStoreFaultReporter(
-            record: { [records] in records.append($0) },
+            record: { [records] level, message in
+                records.append("\(level == .fault ? "fault" : "error") \(message)")
+            },
             fail: { [failures] in failures.append($0) }
         )
     }

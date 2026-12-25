@@ -26,6 +26,7 @@ struct RootFeatureLoadCancellationTests {
     func orders_發起讀取的工作被取消_載入旗標卡住且之後請求不再讀取() async {
         // Given
         var initial = RootFeatureTestSupport.makeIsolatedRootState()
+        initial.campaignLoad.hasLoaded = true
         initial.more.catalog.hasLoaded = true
         initial.orders.load.$errorMessage.withLock {
             $0 = "orders.general.message.ordersLoadedTry"
@@ -59,6 +60,7 @@ struct RootFeatureLoadCancellationTests {
         }
         await store.receive(\.orders.list.delegate.loadRequested)
         await store.receive(\.orders.delegate.loadRequested)
+        await store.receive(\.campaignLoad.loadRequested)
         await store.receive(\.more.catalogLoadRequested)
         await store.receive(\.more.catalog.loadRequested)
         await store.receive(\.more.catalog.delegate.loadFinished)
@@ -75,6 +77,7 @@ struct RootFeatureLoadCancellationTests {
         // Then
         await store.receive(\.orders.list.delegate.loadRequested)
         await store.receive(\.orders.delegate.loadRequested)
+        await store.receive(\.campaignLoad.loadRequested)
         await store.receive(\.more.catalogLoadRequested)
         await store.receive(\.more.catalog.loadRequested)
         await store.receive(\.more.catalog.delegate.loadFinished)

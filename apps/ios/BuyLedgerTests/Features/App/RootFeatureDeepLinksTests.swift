@@ -19,26 +19,56 @@ import Testing
 )
 struct RootFeatureDeepLinksTests {
 
-    /// 驗證總覽點選已載入的開團時，切到開團分頁並推入該團詳情，詳情、訂單與開團頁的訂單內容一致
+    /// 驗證總覽要求開啟開團詳情時，切到開團分頁並推入該團的詳情
     @Test
     func dashboardOutput_點選總覽開團_切至開團頁並推入該團詳情() async {
         // Given
-        let initial = makeCampaignDeepLinkState()
-        let store = TestStore(initialState: initial) {
-            RootFeature()
-        }
+        let details = MockCampaignDetailStoreFactory()
+        let store = makeCampaignDeepLinkStore(details: details)
 
         // When
-        await store.send(.dashboardOutput(.navigate(.campaignNamed(campaignName: "四月韓國團")))) {
+        await store.send(.dashboardOutput(.navigate(.campaignDetail(campaignID: "C1")))) {
             $0.selectedTab = .campaigns
-            $0.campaigns.path.append(
-                CampaignFeatureTestSupport.detailPath("C1", in: initial.campaigns)
-            )
         }
 
         // Then
-        await assertCampaignDeepLink(store)
-        #expect(store.state.selectedTab == .campaigns)
+        await assertCampaignDeepLink(store, details: details)
+    }
+
+    // spectra-scenario: campaign-analytics-surfaces / The selected campaign no longer exists
+    /// 驗證總覽要求開啟開團清單時，只切到開團分頁，不推入詳情
+    @Test
+    func dashboardOutput_點選的開團已不存在_只切至開團頁() async {
+        // Given
+        let details = MockCampaignDetailStoreFactory()
+        let store = makeCampaignDeepLinkStore(details: details)
+
+        // When
+        await store.send(.dashboardOutput(.navigate(.allCampaigns))) {
+            $0.selectedTab = .campaigns
+        }
+
+        // Then
+        await store.finish()
+        #expect(details.requests.isEmpty)
+    }
+
+    /// 驗證更多頁要求前往開團詳情時，切到開團分頁並由開團的路由推入詳情
+    @Test
+    func more_前往開團詳情_切至開團頁並推入該團詳情() async {
+        // Given
+        let details = MockCampaignDetailStoreFactory()
+        let store = makeCampaignDeepLinkStore(details: details)
+
+        // When
+        await store.send(
+            .more(.delegate(.navigationRequested(.campaignDetail(campaignID: "C1"))))
+        ) {
+            $0.selectedTab = .campaigns
+        }
+
+        // Then
+        await assertCampaignDeepLink(store, details: details)
     }
 
     /// 驗證總覽點選新增訂單時，切到訂單分頁並開啟新增用的表單，表單不帶原始訂單
@@ -90,10 +120,10 @@ struct RootFeatureDeepLinksTests {
         #expect(store.state.selectedTab == .orders)
     }
 
-    /// 驗證收到總覽的重新整理輸出時，先經主檔目錄載入請求，再請求訂單載入，不重讀設定
+    /// 驗證收到總覽的重新整理輸出時，請求開團與主檔目錄載入，主檔完成後再請求訂單載入，不重讀設定
     ///
     /// - Note: 未覆寫 `settingsService.load` 的依賴，若被呼叫會使測試失敗
-    /// - Note: 主檔目錄與訂單都已載入，兩個載入請求都不再讀資料，本測試只驗證兩個載入請求依序送出
+    /// - Note: 開團、主檔目錄與訂單都已載入，載入請求都不再讀資料，本測試只驗證請求依序送出
     @Test
     func dashboardOutput_總覽要求重新整理_經主檔目錄後請求訂單且不重讀設定() async {
         // Given
@@ -102,6 +132,7 @@ struct RootFeatureDeepLinksTests {
             $0 = true
         }
         state.more.catalog.hasLoaded = true
+        state.campaignLoad.hasLoaded = true
 
         let store = TestStore(initialState: state) {
             RootFeature()
@@ -111,6 +142,7 @@ struct RootFeatureDeepLinksTests {
         await store.send(.dashboardOutput(.refreshRequested))
 
         // Then
+        await store.receive(\.campaignLoad.loadRequested)
         await store.receive(\.more.catalogLoadRequested)
         await store.receive(\.more.catalog.loadRequested)
         await store.receive(\.more.catalog.delegate.loadFinished)
@@ -120,26 +152,20 @@ struct RootFeatureDeepLinksTests {
         await store.finish()
     }
 
-    /// 驗證分析頁點選已載入的開團時，切到開團分頁並推入該團詳情，詳情、訂單與開團頁的訂單內容一致
+    /// 驗證分析頁要求開啟開團詳情時，切到開團分頁並推入該團的詳情
     @Test
     func insightsOutput_點選洞察開團_切至開團頁並推入該團詳情() async {
         // Given
-        let initial = makeCampaignDeepLinkState()
-        let store = TestStore(initialState: initial) {
-            RootFeature()
-        }
+        let details = MockCampaignDetailStoreFactory()
+        let store = makeCampaignDeepLinkStore(details: details)
 
         // When
-        await store.send(.insightsOutput(.navigate(.campaignNamed(campaignName: "四月韓國團")))) {
+        await store.send(.insightsOutput(.navigate(.campaignDetail(campaignID: "C1")))) {
             $0.selectedTab = .campaigns
-            $0.campaigns.path.append(
-                CampaignFeatureTestSupport.detailPath("C1", in: initial.campaigns)
-            )
         }
 
         // Then
-        await assertCampaignDeepLink(store)
-        #expect(store.state.selectedTab == .campaigns)
+        await assertCampaignDeepLink(store, details: details)
     }
 
     /// 驗證分析頁點選類別排行時，切到訂單分頁，並以該類別取代原本的多類別篩選
@@ -325,41 +351,40 @@ struct RootFeatureDeepLinksTests {
 
 private extension RootFeatureDeepLinksTests {
 
-    /// 建立已載入「四月韓國團」與同一筆訂單的根狀態，供總覽與分析頁的開團跳轉測試共用
+    /// 建立已載入「四月韓國團」並放入開團清單的測試 `store`，供各頁的開團跳轉測試共用
     ///
-    /// - Returns: 已載入開團、尚未處理跳轉的根狀態
-    func makeCampaignDeepLinkState() -> RootFeature.State {
+    /// - Parameter details: 建立詳情替身的工廠
+    /// - Returns: 尚未處理跳轉的測試 `store`
+    func makeCampaignDeepLinkStore(
+        details: MockCampaignDetailStoreFactory
+    ) -> TestStoreOf<RootFeature> {
         let campaign = Campaign.fixture(id: "C1", name: "四月韓國團", openDate: TestEnvironment.fixedNow)
-        let order = RootFeatureTestSupport.makeTestOrder(
-            id: "DEEP-LINK",
-            categories: ["美妝"],
-            customerName: "深連結測試",
-            campaignNames: ["四月韓國團"]
-        )
-        let initial = CampaignIntegrationTestSupport.makeRootState(
-            campaigns: [campaign],
-            orders: [order]
-        )
-        initial.campaigns.load.$hasLoaded.withLock {
-            $0 = true
+        var initial = RootFeatureTestSupport.makeIsolatedRootState {
+            CampaignIntegrationTestSupport.makeRootState(campaigns: [campaign], orders: [])
         }
-        return initial
+        RootFeatureTestSupport.placeTabStores(in: &initial)
+        return TestStore(initialState: initial) {
+            RootFeature()
+        } withDependencies: {
+            $0.campaignDetailStoreFactory = details.factory
+        }
     }
 
-    /// 核對跳轉到開團後的詳情，以及訂單與開團頁的訂單是否都一致
+    /// 接收跳轉後的導覽要求，核對堆疊只有「四月韓國團」的詳情
     ///
-    /// - Parameter store: 已完成跳轉狀態更新的根 `store`
-    func assertCampaignDeepLink(_ store: TestStoreOf<RootFeature>) async {
-        let order = RootFeatureTestSupport.makeTestOrder(
-            id: "DEEP-LINK",
-            categories: ["美妝"],
-            customerName: "深連結測試",
-            campaignNames: ["四月韓國團"]
-        )
+    /// - Parameters:
+    ///   - store: 已切到開團分頁的根 `store`
+    ///   - details: 建立詳情替身的工廠
+    func assertCampaignDeepLink(
+        _ store: TestStoreOf<RootFeature>,
+        details: MockCampaignDetailStoreFactory
+    ) async {
+        await store.receive(\.campaigns.navigationRequested, .campaignDetail(campaignID: "C1")) {
+            let handle = try #require(details.handles.first)
+            $0.campaigns.path[id: 0] = .detail(CampaignFeature.DetailElement.State(handle: handle))
+        }
         await store.finish()
-        #expect(store.state.campaigns.path.first?.detail?.campaignID == "C1")
-        #expect(store.state.campaigns.path.first?.detail?.orders == [order])
-        #expect(store.state.orders.orders == [order])
-        #expect(store.state.campaigns.orders == [order])
+        #expect(details.requests.map(\.campaignID) == ["C1"])
+        #expect(store.state.selectedTab == .campaigns)
     }
 }

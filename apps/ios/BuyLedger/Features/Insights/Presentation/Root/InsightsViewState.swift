@@ -75,9 +75,14 @@ extension InsightsViewState {
 
 // MARK: - Computed Properties
 
-#if DEBUG
-
 extension InsightsViewState {
+
+    /// 分析頁沒有 sheet 與 alert
+    var isPresentingModal: Bool {
+        false
+    }
+
+    #if DEBUG
 
     /// Preview 使用的固定分析內容
     static var sample: InsightsViewState {
@@ -86,6 +91,6 @@ extension InsightsViewState {
             content: .analytics(.sample)
         )
     }
-}
 
-#endif
+    #endif
+}

@@ -39,6 +39,9 @@ struct MoreFeature {
                 return nil
             }
             switch element {
+            case .categoryManagement:
+                return .categories
+
             case .customers:
                 return .customers
 
@@ -48,15 +51,6 @@ struct MoreFeature {
             case .fx:
                 return .fx
 
-            case .lookupManagement(let lookup):
-                switch lookup.kind {
-                case .category:
-                    return .categories
-
-                case .reconciliationStatus:
-                    return .reconciliationStatuses
-                }
-
             case .orderSourceManagement:
                 return .orderSources
 
@@ -65,6 +59,9 @@ struct MoreFeature {
 
             case .quote:
                 return .quote
+
+            case .reconciliationStatusManagement:
+                return .reconciliationStatuses
 
             case .settings:
                 return .settings
@@ -186,23 +183,6 @@ struct MoreFeature {
             /// - Parameter destination: 要前往的目的地
             case navigationRequested(AppDestination)
 
-            /// 指定種類的主檔已改名
-            ///
-            /// - Parameters:
-            ///   - kind: 發出改名的主檔種類
-            ///   - rename: 原名與新名
-            case lookupItemRenamed(kind: LookupKind, rename: LookupItemRename)
-
-            /// 付款方式更正已寫入完成
-            ///
-            /// - Parameter plan: 已正規化的寫入內容
-            case paymentMethodEdited(PaymentMethodEditPlan)
-
-            /// 費用項目改名或合併已寫入完成，交易同時回傳費用清單被改寫的訂單
-            ///
-            /// - Parameter orders: 交易回傳的已改寫訂單，不含照片，由根畫面原樣替換記憶體內的訂單
-            case feeItemOrdersRewritten([LedgerOrder])
-
             /// 使用者在設定頁修改了偏好
             ///
             /// - Parameter snapshot: 修改後的完整偏好
@@ -215,8 +195,21 @@ struct MoreFeature {
     /// 放入客戶頁元素時建立它的共用 Store
     @Dependency(\.customersStoreFactory) private var customersStoreFactory
 
+    /// 放入費用項目管理頁元素時建立它的共用 Store
+    @Dependency(\.feeItemManagementStoreFactory) private var feeItemManagementStoreFactory
+
     /// 放入匯率頁元素時建立它的共用 Store
     @Dependency(\.fxStoreFactory) private var fxStoreFactory
+
+    /// 放入商品類別或對帳狀態管理頁元素時建立它的共用 Store
+    @Dependency(\.lookupManagementStoreFactory) private var lookupManagementStoreFactory
+
+    /// 放入訂單來源管理頁元素時建立它的共用 Store
+    @Dependency(\.orderSourceManagementStoreFactory) private var orderSourceManagementStoreFactory
+
+    /// 放入付款方式管理頁元素時建立它的共用 Store
+    @Dependency(\.paymentMethodManagementStoreFactory)
+    private var paymentMethodManagementStoreFactory
 
     /// 放入報價頁元素時建立它的共用 Store
     @Dependency(\.quoteStoreFactory) private var quoteStoreFactory
@@ -252,10 +245,38 @@ extension MoreFeature {
         CustomersViewOutput
     >
 
+    /// 費用項目管理頁的導覽元素，沒有輸出
+    typealias FeeItemManagementElement = SharedStoreElementFeature<
+        FeeItemManagementViewState,
+        any SharedPresentation.lookups.feeitems.FeeItemManagementIntent,
+        Never
+    >
+
     /// 匯率頁的導覽元素，沒有輸出
     typealias FxElement = SharedStoreElementFeature<
         FxViewState,
         any SharedPresentation.fx.FxIntent,
+        Never
+    >
+
+    /// 商品類別與對帳狀態管理頁的導覽元素，沒有輸出
+    typealias LookupManagementElement = SharedStoreElementFeature<
+        LookupManagementViewState,
+        any SharedPresentation.lookups.management.LookupManagementIntent,
+        Never
+    >
+
+    /// 訂單來源管理頁的導覽元素，沒有輸出
+    typealias OrderSourceManagementElement = SharedStoreElementFeature<
+        OrderSourceManagementViewState,
+        any SharedPresentation.lookups.ordersources.OrderSourceManagementIntent,
+        Never
+    >
+
+    /// 付款方式管理頁的導覽元素，沒有輸出
+    typealias PaymentMethodManagementElement = SharedStoreElementFeature<
+        PaymentMethodManagementViewState,
+        any SharedPresentation.lookups.paymentmethods.PaymentMethodManagementIntent,
         Never
     >
 
@@ -273,9 +294,14 @@ extension MoreFeature {
         SettingsViewOutput
     >
 
-    /// 更多頁可以推入的八種子畫面
+    /// 更多頁可以推入的子畫面，每個入口各一種
     @Reducer
     enum Path {
+
+        /// 商品類別的管理畫面
+        ///
+        /// - Parameter feature: 持有主檔管理頁共用 Store 的元素
+        case categoryManagement(LookupManagementElement)
 
         /// 客戶名單
         ///
@@ -284,33 +310,33 @@ extension MoreFeature {
 
         /// 費用項目的管理畫面
         ///
-        /// - Parameter feature: 費用項目自己的管理功能
-        case feeItemManagement(FeeItemManagementFeature)
+        /// - Parameter feature: 持有費用項目管理頁共用 Store 的元素
+        case feeItemManagement(FeeItemManagementElement)
 
         /// 匯率工具
         ///
         /// - Parameter feature: 持有匯率頁共用 Store 的元素，每次進入重新建立
         case fx(FxElement)
 
-        /// 商品類別與對帳狀態共用的管理畫面
-        ///
-        /// - Parameter feature: 帶有主檔種類的管理功能
-        case lookupManagement(LookupManagementFeature)
-
         /// 訂單來源的管理畫面
         ///
-        /// - Parameter feature: 訂單來源自己的管理功能
-        case orderSourceManagement(OrderSourceManagementFeature)
+        /// - Parameter feature: 持有訂單來源管理頁共用 Store 的元素
+        case orderSourceManagement(OrderSourceManagementElement)
 
         /// 付款方式的管理畫面
         ///
-        /// - Parameter feature: 付款方式自己的管理功能
-        case paymentMethodManagement(PaymentMethodManagementFeature)
+        /// - Parameter feature: 持有付款方式管理頁共用 Store 的元素
+        case paymentMethodManagement(PaymentMethodManagementElement)
 
         /// 報價試算
         ///
         /// - Parameter feature: 持有報價頁共用 Store 的元素，每次進入重新建立
         case quote(QuoteElement)
+
+        /// 對帳狀態的管理畫面，和商品類別共用同一種元素
+        ///
+        /// - Parameter feature: 持有主檔管理頁共用 Store 的元素
+        case reconciliationStatusManagement(LookupManagementElement)
 
         /// 設定頁
         ///
@@ -318,7 +344,7 @@ extension MoreFeature {
         case settings(SettingsElement)
     }
 
-    /// 更多頁的入口，依管理 Feature 列出：付款方式、訂單來源與費用項目各自一個，商品類別與對帳狀態共用管理畫面
+    /// 更多頁的入口，五種主檔各一個；商品類別與對帳狀態共用同一種管理畫面
     enum Entry: Hashable {
 
         /// 匯率工具
@@ -389,7 +415,7 @@ extension MoreFeature {
 
 extension MoreFeature.Path.State {
 
-    /// 這個元素持有的共用 Store，沒有持有時是 `nil`
+    /// 這個元素持有的共用 Store
     ///
     /// 逐一列出每種工具，新增工具時編譯器要求在此決定
     ///
@@ -397,14 +423,26 @@ extension MoreFeature.Path.State {
     /// - Returns: 元素持有的共用 Store
     func sharedStore<ParentAction: SendableMetatype>(
         embed: @escaping @MainActor (_ action: MoreFeature.Action) -> ParentAction
-    ) -> SharedStoreEntry<ParentAction>? {
+    ) -> SharedStoreEntry<ParentAction> {
         switch self {
+        case .categoryManagement(let element), .reconciliationStatusManagement(let element):
+            SharedStoreEntry(element.handle)
+
         case .customers(let element):
             SharedStoreEntry(element.handle) { output in
                 embed(MoreFeature.action(forCustomers: output))
             }
 
+        case .feeItemManagement(let element):
+            SharedStoreEntry(element.handle)
+
         case .fx(let element):
+            SharedStoreEntry(element.handle)
+
+        case .orderSourceManagement(let element):
+            SharedStoreEntry(element.handle)
+
+        case .paymentMethodManagement(let element):
             SharedStoreEntry(element.handle)
 
         case .quote(let element):
@@ -414,10 +452,6 @@ extension MoreFeature.Path.State {
             SharedStoreEntry(element.handle) { output in
                 embed(MoreFeature.action(forSettings: output))
             }
-
-        case .feeItemManagement, .lookupManagement, .orderSourceManagement,
-            .paymentMethodManagement:
-            nil
         }
     }
 }
@@ -451,38 +485,6 @@ private extension MoreFeature {
 
         case .path(.element(id: _, action: .customers(.delegate(let output)))):
             return .send(Self.action(forCustomers: output))
-
-        case .path(
-            .element(id: let id, action: .lookupManagement(.delegate(.itemRenamed(let rename))))
-        ):
-            guard let kind = state.path[id: id, case: \.lookupManagement]?.kind else {
-                return .none
-            }
-            return .send(.delegate(.lookupItemRenamed(kind: kind.lookupKind, rename: rename)))
-
-        case .path(
-            .element(
-                id: _,
-                action: .orderSourceManagement(.delegate(.itemRenamed(let rename)))
-            )
-        ):
-            return .send(.delegate(.lookupItemRenamed(kind: .orderSource, rename: rename)))
-
-        case .path(
-            .element(
-                id: _,
-                action: .paymentMethodManagement(.delegate(.paymentMethodEdited(let plan)))
-            )
-        ):
-            return .send(.delegate(.paymentMethodEdited(plan)))
-
-        case .path(
-            .element(
-                id: _,
-                action: .feeItemManagement(.delegate(.feeItemOrdersRewritten(let orders)))
-            )
-        ):
-            return .send(.delegate(.feeItemOrdersRewritten(orders)))
 
         case .path(.element(id: _, action: .settings(.delegate(let output)))):
             return .send(Self.action(forSettings: output))
@@ -525,7 +527,7 @@ private extension MoreFeature {
         }
     }
 
-    /// 開啟入口對應的工具，設定頁使用分頁狀態的 App 版本
+    /// 開啟入口對應的工具，設定頁使用分頁狀態的 App 版本；同一工具已經開著時不建立新的元素，也不取用工廠
     ///
     /// - Parameters:
     ///   - entry: 要開啟的入口
@@ -537,7 +539,7 @@ private extension MoreFeature {
         }
     }
 
-    /// 依入口建立唯一導覽元素，工具狀態在每次開啟時重新建立；只有真的建立該頁時才取用它的工廠
+    /// 依入口建立唯一導覽元素，工具狀態在每次開啟時重新建立；只有走到該入口才取用它的工廠
     ///
     /// - Parameters:
     ///   - entry: 要建立的入口
@@ -555,19 +557,35 @@ private extension MoreFeature {
             .quote(QuoteElement.State(handle: quoteStoreFactory.make()))
 
         case .orderSources:
-            .orderSourceManagement(OrderSourceManagementFeature.State())
+            .orderSourceManagement(
+                OrderSourceManagementElement.State(
+                    handle: orderSourceManagementStoreFactory.make()
+                )
+            )
 
         case .categories:
-            .lookupManagement(LookupManagementFeature.State(kind: .category))
+            .categoryManagement(
+                LookupManagementElement.State(handle: lookupManagementStoreFactory.make(.category))
+            )
 
         case .paymentMethods:
-            .paymentMethodManagement(PaymentMethodManagementFeature.State())
+            .paymentMethodManagement(
+                PaymentMethodManagementElement.State(
+                    handle: paymentMethodManagementStoreFactory.make()
+                )
+            )
 
         case .feeItems:
-            .feeItemManagement(FeeItemManagementFeature.State())
+            .feeItemManagement(
+                FeeItemManagementElement.State(handle: feeItemManagementStoreFactory.make())
+            )
 
         case .reconciliationStatuses:
-            .lookupManagement(LookupManagementFeature.State(kind: .reconciliationStatus))
+            .reconciliationStatusManagement(
+                LookupManagementElement.State(
+                    handle: lookupManagementStoreFactory.make(.reconciliationStatus)
+                )
+            )
 
         case .settings:
             .settings(SettingsElement.State(handle: settingsStoreFactory.make(appVersion)))

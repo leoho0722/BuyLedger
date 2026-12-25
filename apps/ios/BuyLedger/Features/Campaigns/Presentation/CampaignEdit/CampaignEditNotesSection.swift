@@ -16,7 +16,7 @@ struct CampaignEditNotesSection: View {
     @Binding var notes: String
 
     /// 表單共用的鍵盤焦點綁定
-    let focusedField: FocusState<CampaignEditFeature.State.Field?>.Binding
+    let focusedField: FocusState<CampaignEditFormViewState.FocusedField?>.Binding
 
     // MARK: - Body
 
@@ -50,7 +50,7 @@ private extension CampaignEditNotesSection {
 // MARK: - Preview
 
 #Preview {
-    @Previewable @FocusState var focusedField: CampaignEditFeature.State.Field?
+    @Previewable @FocusState var focusedField: CampaignEditFormViewState.FocusedField?
 
     Form {
         CampaignEditNotesSection(notes: .constant(""), focusedField: $focusedField)

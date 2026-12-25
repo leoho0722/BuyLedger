@@ -66,7 +66,7 @@ private extension OrderSourceScenarios {
         )
     }
 
-    /// 名稱不變時取代設定，不存在時新增，訂單不變
+    /// 名稱不變時取代設定，包含把接受的付款方式清空，訂單不變
     var updatingOrderSource: RepositoryScenario {
         RepositoryScenario(
             dataset: orderSourceLedger,
@@ -81,15 +81,15 @@ private extension OrderSourceScenarios {
                     onCollision: .refuse
                 ),
                 .updateOrderSource(
-                    originalName: "Outlet",
-                    edited: ParityOrderSource(name: "Outlet", fees: [fee("Tax", 0)]),
+                    originalName: "Market",
+                    edited: ParityOrderSource(name: "Market", fees: [fee("Tax", 0)]),
                     onCollision: .refuse
                 ),
             ]
         )
     }
 
-    /// 訂單一起改名；主檔沒有舊名稱時新增
+    /// 訂單一起改名，選擇合併而新名稱沒有被使用時也是改名
     var renamingOrderSource: RepositoryScenario {
         RepositoryScenario(
             dataset: orderSourceLedger,
@@ -100,7 +100,7 @@ private extension OrderSourceScenarios {
                     onCollision: .refuse
                 ),
                 .updateOrderSource(
-                    originalName: "Closed shop",
+                    originalName: "Market",
                     edited: ParityOrderSource(name: "Outlet"),
                     onCollision: .merge
                 ),

@@ -125,6 +125,7 @@ extension BLUITestHarness {
             $0.applyUITestLedgerServices(configuration)
         }
         injectLedgerQueryFaultIfNeeded(into: environment, configuration: configuration)
+        injectLedgerWriteFaultIfNeeded(into: environment, configuration: configuration)
     }
 
     /// 讓共用 Store 的查詢依啟動參數失敗；不是 UI 測試或沒有要求查詢失敗時，不改變讀取的方式
@@ -144,6 +145,25 @@ extension BLUITestHarness {
             return
         }
         injectLedgerQueryFault(environment: environment, fault: fault)
+    }
+
+    /// 讓共用 Store 的主檔與開團寫入依啟動參數失敗；不是 UI 測試或沒有要求寫入失敗時，不改變寫入的方式
+    ///
+    /// - Parameters:
+    ///   - environment: 提供寫入操作的共用物件
+    ///   - configuration: UI 測試啟動設定
+    ///   - sleep: 交錯失敗時新增類別回覆之前的等待
+    static func injectLedgerWriteFaultIfNeeded(
+        into environment: SharedEnvironment,
+        configuration: BLUITestConfiguration,
+        sleep: @escaping BLUITestLedgerWriteFault.Sleep = { try await Task.sleep(for: $0) }
+    ) {
+        guard configuration.isEnabled,
+              let fault = BLUITestLedgerWriteFault(configuration: configuration, sleep: sleep)
+        else {
+            return
+        }
+        injectLedgerWriteFault(environment: environment, fault: fault)
     }
 
     /// 測試模式且未要求保留動畫時關閉一次 UIView 動畫，其餘情況不碰動畫開關

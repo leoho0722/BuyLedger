@@ -18,10 +18,8 @@ enum AppDestination: Equatable, Sendable {
     /// 資料遷移狀態頁
     case migrationStatus
 
-    /// 指定開團的詳情
-    ///
-    /// - Parameter campaignName: 開團名稱
-    case campaignNamed(campaignName: String)
+    /// 開團清單
+    case allCampaigns
 
     /// 新增訂單的表單
     case newOrder
@@ -33,6 +31,16 @@ enum AppDestination: Equatable, Sendable {
     ///
     /// - Parameter categoryName: 商品類別名稱
     case ordersOfCategory(categoryName: String)
+
+    /// 一個開團的詳情
+    ///
+    /// - Parameter campaignID: 開團識別值
+    case campaignDetail(campaignID: String)
+
+    /// 開團的新增或編輯表單
+    ///
+    /// - Parameter campaignID: 要編輯的開團識別值；新增時為 `nil`
+    case campaignForm(campaignID: String?)
 }
 
 // MARK: - Init
@@ -52,8 +60,8 @@ extension AppDestination {
         case .migrationStatus:
             self = .migrationStatus
 
-        case .campaignNamed(let campaignNamed):
-            self = .campaignNamed(campaignName: campaignNamed.value.campaignName)
+        case .allCampaigns:
+            self = .allCampaigns
 
         case .newOrder:
             self = .newOrder
@@ -63,6 +71,12 @@ extension AppDestination {
 
         case .ordersOfCategory(let ordersOfCategory):
             self = .ordersOfCategory(categoryName: ordersOfCategory.value.categoryName)
+
+        case .campaignDetail(let campaignDetail):
+            self = .campaignDetail(campaignID: campaignDetail.value.campaignId)
+
+        case .campaignForm(let campaignForm):
+            self = .campaignForm(campaignID: campaignForm.value.campaignId)
         }
     }
 }

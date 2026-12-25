@@ -23,6 +23,7 @@ struct RootFeatureLookupCatalogFailuresTests {
     func insightsOutput_上次付款方式讀取失敗後重新整理_重新單次讀取並保留空付款方式() async {
         // Given
         var initial = RootFeatureTestSupport.makeIsolatedRootState()
+        initial.campaignLoad.hasLoaded = true
         initial.more.catalog.$catalog.withLock {
             $0 = LookupCatalog(categories: ["服飾"])
         }
@@ -82,7 +83,8 @@ struct RootFeatureLookupCatalogFailuresTests {
     @Test(arguments: [false, true])
     func dashboardOutput_重新整理時部分主檔失敗_只更新成功來源並獨立處理訂單(shouldFailOrders: Bool) async {
         // Given
-        let initial = RootFeatureTestSupport.makeIsolatedRootState()
+        var initial = RootFeatureTestSupport.makeIsolatedRootState()
+        initial.campaignLoad.hasLoaded = true
         let existing = LedgerOrder.fixture(id: "existing", date: TestEnvironment.fixedNow)
         initial.orders.$orders.withLock {
             $0 = [existing]

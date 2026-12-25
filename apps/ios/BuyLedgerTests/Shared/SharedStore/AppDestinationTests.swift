@@ -42,8 +42,8 @@ extension AppDestinationTests {
         /// 資料遷移狀態頁
         case migrationStatus = "資料遷移狀態頁"
 
-        /// 指定開團的詳情
-        case campaignNamed = "指定開團的詳情"
+        /// 開團清單
+        case allCampaigns = "開團清單"
 
         /// 新增訂單的表單
         case newOrder = "新增訂單的表單"
@@ -53,6 +53,15 @@ extension AppDestinationTests {
 
         /// 指定商品類別的訂單
         case ordersOfCategory = "指定商品類別的訂單"
+
+        /// 一個開團的詳情
+        case campaignDetail = "一個開團的詳情"
+
+        /// 編輯既有開團的表單
+        case campaignEditForm = "編輯既有開團的表單"
+
+        /// 新增開團的表單
+        case campaignAdditionForm = "新增開團的表單"
     }
 }
 
@@ -74,8 +83,8 @@ extension AppDestinationTests.DestinationScenario {
         case .migrationStatus:
             .migrationStatus
 
-        case .campaignNamed:
-            .campaignNamed(campaignName: "四月韓國團")
+        case .allCampaigns:
+            .allCampaigns
 
         case .newOrder:
             .newOrder
@@ -85,6 +94,15 @@ extension AppDestinationTests.DestinationScenario {
 
         case .ordersOfCategory:
             .ordersOfCategory(categoryName: "美妝")
+
+        case .campaignDetail:
+            .campaignDetail(campaignID: "C1")
+
+        case .campaignEditForm:
+            .campaignForm(campaignID: "C1")
+
+        case .campaignAdditionForm:
+            .campaignForm(campaignID: nil)
         }
     }
 }
@@ -107,8 +125,8 @@ private extension AppDestinationTests {
         case .migrationStatus:
             SharedPresentation.Destination.MigrationStatus.shared
 
-        case .campaignNamed:
-            SharedPresentation.Destination.CampaignNamed(campaignName: "四月韓國團")
+        case .allCampaigns:
+            SharedPresentation.Destination.AllCampaigns.shared
 
         case .newOrder:
             SharedPresentation.Destination.NewOrder.shared
@@ -118,6 +136,15 @@ private extension AppDestinationTests {
 
         case .ordersOfCategory:
             SharedPresentation.Destination.OrdersOfCategory(categoryName: "美妝")
+
+        case .campaignDetail:
+            SharedPresentation.Destination.CampaignDetail(campaignId: "C1")
+
+        case .campaignEditForm:
+            SharedPresentation.Destination.CampaignForm(campaignId: "C1")
+
+        case .campaignAdditionForm:
+            SharedPresentation.Destination.CampaignForm(campaignId: nil)
         }
     }
 }

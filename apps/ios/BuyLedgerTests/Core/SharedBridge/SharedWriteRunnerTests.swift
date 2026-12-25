@@ -66,4 +66,52 @@ struct SharedWriteRunnerTests {
         #expect(log.events == (failure.isOutcomeUnknown ? ["確認", "返回"] : ["返回"]))
         await runner.pendingWrites.waitUntilIdle()
     }
+
+    /// 驗證基底在寫入前又改變時重讀再寫一次，成功就交回結果
+    ///
+    /// - Throws: 寫入失敗時丟出錯誤
+    @Test
+    func writeWithLatestBase_第一次基底不同_再寫一次() async throws {
+        // Given
+        let runner = SharedWriteRunner(
+            pendingWrites: PendingWorkCounter(),
+            onUnreadableResult: {}
+        )
+        var attempts = 0
+
+        // When
+        let value = try await runner.writeWithLatestBase {
+            () async throws(SharedLedgerError) -> Int? in
+            attempts += 1
+            return attempts == 1 ? nil : attempts
+        }
+
+        // Then
+        #expect(value == 2)
+        #expect(attempts == 2)
+    }
+
+    /// 驗證第二次寫入時基底仍然不同就回報沒有寫入，不再重試
+    @Test
+    func writeWithLatestBase_兩次基底都不同_回報內容已經改過() async {
+        // Given
+        let runner = SharedWriteRunner(
+            pendingWrites: PendingWorkCounter(),
+            onUnreadableResult: {}
+        )
+        var attempts = 0
+
+        // When
+        let error = await #expect(throws: SharedLedgerError.self) {
+            try await runner.writeWithLatestBase {
+                () async throws(SharedLedgerError) -> Int? in
+                attempts += 1
+                return nil
+            }
+        }
+
+        // Then
+        #expect(error == .outdatedContent)
+        #expect(attempts == 2)
+    }
 }

@@ -7,6 +7,7 @@
 
 import BuyLedgerSharedPresentation
 import ComposableArchitecture
+import Foundation
 
 /// App 根層級狀態與導覽
 @Reducer
@@ -20,6 +21,18 @@ struct RootFeature {
 
         /// SwiftData 要先復原才能繼續時的阻斷畫面；`nil` 時才可呈現正常導覽
         @Presents var persistenceFailure: PersistenceFailureFeature.State?
+
+        /// 畫面關閉後寫入失敗的通知
+        @Presents var lateWriteFailureAlert: AlertState<Never>?
+
+        /// 畫面關閉後寫入失敗的最新累計次數
+        var lateWriteFailureCount: Int64 = 0
+
+        /// 累計次數中已經告知使用者的部分
+        var reportedLateWriteFailureCount: Int64 = 0
+
+        /// 任何一個共用 Store 的畫面是否正在呈現 sheet、alert 或確認對話框，由根畫面回報
+        var isPresentingSharedModal = false
 
         /// 目前選取的主要分頁
         var selectedTab: RootTab = .dashboard
@@ -36,8 +49,11 @@ struct RootFeature {
         /// 訂單功能狀態
         var orders: OrdersFeature.State
 
-        /// 開團功能狀態，其中的訂單投影 ``CampaignFeature/State/orders`` 隨訂單變更同步
+        /// 開團分頁的路由狀態；清單的共用 Store 元素只在關卡是 `ready` 時存在
         var campaigns = CampaignFeature.State()
+
+        /// 開團讀取的狀態，讀到的開團是訂單的開團投影的來源
+        var campaignLoad = CampaignLoadFeature.State()
 
         /// 總覽頁的共用 Store 元素，只在關卡是 `ready` 時存在
         var dashboard: DashboardElement.State?
@@ -53,26 +69,28 @@ struct RootFeature {
             orders.orders.count { OrderStatus.activeStatuses.contains($0.status) }
         }
 
-        /// 目前 state 裡所有的共用 Store，依畫面順序
+        /// 目前 state 裡所有的共用 Store，依分頁順序
         var sharedStores: SharedStoreList<RootFeature.Action> {
-            var entries: [SharedStoreEntry<RootFeature.Action>] = []
-            if let dashboard {
-                entries.append(
-                    SharedStoreEntry(dashboard.handle) { RootFeature.action(forDashboard: $0) }
-                )
-            }
-            entries += orders.presentation.sharedStores {
-                RootFeature.Action.orders(.presentation($0))
-            }
-            if let insights {
-                entries.append(
-                    SharedStoreEntry(insights.handle) { RootFeature.action(forInsights: $0) }
-                )
-            }
-            entries += more.path.compactMap { element in
-                element.sharedStore { RootFeature.Action.more($0) }
-            }
-            return SharedStoreList(entries)
+            SharedStoreList(RootTab.allCases.flatMap { makeSharedStoreEntries(of: $0) })
+        }
+
+        /// 目前分頁的共用 Store；其他分頁的 alert 要等使用者切過去才會呈現，不算呈現中
+        var selectedTabSharedStores: SharedStoreList<RootFeature.Action> {
+            SharedStoreList(makeSharedStoreEntries(of: selectedTab))
+        }
+
+        /// 是否有 sheet、表單或 alert 呈現中；呈現中時系統不會再呈現另一個 alert
+        var isPresentingModal: Bool {
+            lateWriteFailureAlert != nil
+                || !orders.presentation.isIdle
+                || orders.list.destination != nil
+                || campaigns.presentation.form != nil
+                || isPresentingSharedModal
+        }
+
+        /// 是否還有沒告知使用者的寫入失敗
+        var hasUnreportedLateWriteFailure: Bool {
+            lateWriteFailureCount > reportedLateWriteFailureCount
         }
 
         /// 依關卡與設定狀態初始化畫面
@@ -128,6 +146,11 @@ struct RootFeature {
         /// - Parameter action: 開團功能送出的事件
         case campaigns(CampaignFeature.Action)
 
+        /// 開團讀取的請求與回應
+        ///
+        /// - Parameter action: 開團讀取送出的事件
+        case campaignLoad(CampaignLoadFeature.Action)
+
         /// 總覽頁元素的事件
         ///
         /// - Parameter action: 元素送出的事件
@@ -168,6 +191,14 @@ struct RootFeature {
         /// - Parameter action: 阻斷畫面的呈現或復原事件
         case persistenceFailure(PresentationAction<PersistenceFailureFeature.Action>)
 
+        /// 寫入失敗通知的關閉
+        ///
+        /// - Parameter action: 通知的關閉事件
+        case lateWriteFailureAlert(PresentationAction<Never>)
+
+        /// 畫面關閉動畫的等待時間已到，沒有其他呈現時告知使用者寫入失敗
+        case lateWriteFailureAlertDue
+
         /// 根導覽宿主的使用者操作
         @CasePathable
         enum View: Equatable {
@@ -175,8 +206,13 @@ struct RootFeature {
             /// 主內容出現之前的空白畫面出現：判斷主內容能不能出現
             case launchGateAppeared
 
-            /// 根畫面出現：建立還沒有的常駐分頁 Store，各分頁載入資料 (訂單等主檔目錄讀完才載入)，刷新共用幣別清單並監聽重大時間變更
+            /// 根畫面出現：建立還沒有的常駐分頁 Store，載入訂單與開團 (訂單等主檔目錄讀完才載入)，刷新共用幣別清單並監聽重大時間變更
             case task
+
+            /// 共用 Store 的畫面開始或結束呈現 sheet、alert 或確認對話框
+            ///
+            /// - Parameter isPresenting: 是否還有任何一個呈現中
+            case sharedModalPresentationChanged(isPresenting: Bool)
 
             /// 原生根分頁切換主要分頁，保留「更多」堆疊
             ///
@@ -196,6 +232,15 @@ struct RootFeature {
     /// 跨頁篩選訂單時使用的行事曆
     @Dependency(\.calendar) private var calendar
 
+    /// 等畫面關閉動畫完成後才呈現寫入失敗通知
+    @Dependency(\.continuousClock) private var clock
+
+    /// 帳本內容目前的變更序號，回到前景時用來判斷內容是不是最新的
+    @Dependency(\.ledgerChangeClient) private var ledgerChangeClient
+
+    /// 建立開團清單的共用 Store
+    @Dependency(\.campaignStoreFactory) private var campaignStoreFactory
+
     /// 建立總覽頁的共用 Store
     @Dependency(\.dashboardStoreFactory) private var dashboardStoreFactory
 
@@ -206,7 +251,7 @@ struct RootFeature {
 
     /// reducer 的骨架，只負責組合；保留 `CombineReducers` 讓尾端 `onChange` 在子層變更後才同步投影
     ///
-    /// 關閉共用 Store 的 `onChange` 放在最外層、也是最後一個，才比對得到前面所有的變更，包括關卡改變時放入或移除的常駐分頁 Store
+    /// 關閉共用 Store 的 `onChange` 放在會放入或移除元素的 `onChange` 之後，才比對得到前面所有的變更，包括關卡改變時放入或移除的常駐分頁 Store
     var body: some ReducerOf<Self> {
         CombineReducers {
             Scope(state: \.appLock, action: \.appLock) {
@@ -225,6 +270,10 @@ struct RootFeature {
                 CampaignFeature()
             }
 
+            Scope(state: \.campaignLoad, action: \.campaignLoad) {
+                CampaignLoadFeature()
+            }
+
             Scope(state: \.more, action: \.more) {
                 MoreFeature()
             }
@@ -233,6 +282,7 @@ struct RootFeature {
                 .ifLet(\.$persistenceFailure, action: \.persistenceFailure) {
                     PersistenceFailureFeature()
                 }
+                .ifLet(\.$lateWriteFailureAlert, action: \.lateWriteFailureAlert)
                 .ifLet(\.dashboard, action: \.dashboard) {
                     DashboardElement()
                 }
@@ -240,16 +290,9 @@ struct RootFeature {
                     InsightsElement()
                 }
         }
-        .onChange(of: \.orders.orders) { _, state in
-            let orders = state.orders.orders
-            state.campaigns.$orders.withLock {
-                $0 = orders
-            }
-            return .none
-        }
-        .onChange(of: \.campaigns.campaigns) { _, state in
+        .onChange(of: \.campaignLoad.campaigns) { _, state in
             state.orders.$campaigns.withLock {
-                $0 = state.campaigns.campaigns
+                $0 = state.campaignLoad.campaigns
             }
             return .none
         }
@@ -267,6 +310,7 @@ struct RootFeature {
             guard state.launch.gate == .ready else {
                 // 共用資料庫可能還沒開或正在更新，不留著讀它的 Store
                 state.dashboard = nil
+                state.campaigns.removeStores()
                 state.insights = nil
                 return .none
             }
@@ -276,12 +320,64 @@ struct RootFeature {
         .onChange(of: \.sharedStores) { previous, state in
             return .finishSharedStores(previous.removed(comparedTo: state.sharedStores))
         }
+        .onChange(of: \.isPresentingModal) { _, state in
+            scheduleLateWriteFailureAlert(state: state)
+        }
+    }
+}
+
+// MARK: - Private Method
+
+private extension RootFeature.State {
+
+    /// 列出一個分頁持有的共用 Store
+    ///
+    /// - Parameter tab: 主要分頁
+    /// - Returns: 分頁目前持有的共用 Store，依畫面順序
+    func makeSharedStoreEntries(of tab: RootTab) -> [SharedStoreEntry<RootFeature.Action>] {
+        switch tab {
+        case .dashboard:
+            guard let dashboard else {
+                return []
+            }
+            return [
+                SharedStoreEntry(dashboard.handle) { RootFeature.action(forDashboard: $0) },
+            ]
+
+        case .orders:
+            return orders.presentation.sharedStores {
+                RootFeature.Action.orders(.presentation($0))
+            }
+
+        case .campaigns:
+            return campaigns.sharedStores { RootFeature.Action.campaigns($0) }
+
+        case .insights:
+            guard let insights else {
+                return []
+            }
+            return [
+                SharedStoreEntry(insights.handle) { RootFeature.action(forInsights: $0) },
+            ]
+
+        case .more:
+            return more.path.map { element in
+                element.sharedStore { RootFeature.Action.more($0) }
+            }
+        }
     }
 }
 
 // MARK: - Nested Types
 
 extension RootFeature {
+
+    /// 根功能用來取代既有工作的取消識別
+    enum CancelID {
+
+        /// 呈現寫入失敗通知前的等待
+        case lateWriteFailureAlert
+    }
 
     /// 總覽頁的元素
     typealias DashboardElement = SharedStoreElementFeature<
@@ -317,6 +413,21 @@ extension RootFeature {
     static func action(forInsights output: InsightsViewOutput) -> Action {
         .insightsOutput(output)
     }
+
+    /// 離開畫面後操作沒有完成的通知，不含名稱與金額
+    ///
+    /// - Returns: 只有確認按鈕的通知
+    static func lateWriteFailureNotice() -> AlertState<Never> {
+        AlertState {
+            TextState("common.general.label.actionNotFinished")
+        } actions: {
+            ButtonState(role: .cancel) {
+                TextState("orders.merge.label.ok")
+            }
+        } message: {
+            TextState("common.general.message.leftScreenActionNotFinished")
+        }
+    }
 }
 
 // MARK: - Private Method
@@ -326,6 +437,36 @@ private extension RootFeature {
     /// 以根功能的現在時間與行事曆建立的共用導覽操作
     var navigation: RootNavigationOperations {
         RootNavigationOperations(referenceDate: date.now, calendar: calendar)
+    }
+
+    /// 要求訂單、開團與主檔更新到指定的變更，三個載入功能各自判斷要不要重新讀取
+    ///
+    /// - Parameter sequence: 帳本內容的變更序號
+    /// - Returns: 送給三個載入功能的要求
+    func refreshLedgerContent(sequence: Int64) -> Effect<Action> {
+        .merge(
+            .send(.orders(.rootRequest(.refresh(sequence: sequence)))),
+            .send(.campaignLoad(.refreshRequested(sequence: sequence))),
+            .send(.more(.catalogRefreshRequested(sequence: sequence)))
+        )
+    }
+
+    /// 有還沒告知的寫入失敗且沒有其他呈現時，等關閉動畫完成後呈現通知；等待中再次要求時重新計時
+    ///
+    /// - Note: sheet 的關閉動畫約半秒，動畫中要求呈現的 alert 會被 SwiftUI 略過，所以多留一些時間
+    ///
+    /// - Parameter state: 目前的根層狀態
+    /// - Returns: 等待後送出 `lateWriteFailureAlertDue` 的 Effect，不需要通知時為 `.none`
+    func scheduleLateWriteFailureAlert(state: State) -> Effect<Action> {
+        guard state.hasUnreportedLateWriteFailure, !state.isPresentingModal else {
+            return .none
+        }
+
+        return .run { [clock] send in
+            try await clock.sleep(for: .seconds(1))
+            await send(.lateWriteFailureAlertDue)
+        }
+        .cancellable(id: CancelID.lateWriteFailureAlert, cancelInFlight: true)
     }
 
     /// 依收到的事件更新 App 根層狀態，並回傳要執行的 Effect
@@ -349,18 +490,41 @@ private extension RootFeature {
             makeMissingTabStores(state: &state)
 
             return .merge(
-                .send(.campaigns(.loadRequested)),
+                .send(.campaignLoad(.loadRequested)),
                 .send(.more(.catalogLoadRequested)),
                 .send(.launch(.loadRequested))
             )
+
+        case .view(.sharedModalPresentationChanged(let isPresenting)):
+            state.isPresentingSharedModal = isPresenting
+            return .none
 
         case .view(.tabSelected(let tab)):
             state.selectedTab = tab
             return .none
 
+        case .lateWriteFailureAlertDue:
+            guard state.hasUnreportedLateWriteFailure, !state.isPresentingModal else {
+                return .none
+            }
+
+            state.reportedLateWriteFailureCount = state.lateWriteFailureCount
+            state.lateWriteFailureAlert = Self.lateWriteFailureNotice()
+            return .none
+
+        case .lateWriteFailureAlert:
+            return .none
+
         case .appLock(.delegate(.didBecomeActive)):
             navigation.refreshDateContexts(state: &state)
-            return .send(.launch(.dailyComparisonRequested))
+            // 之前讀取失敗的內容在這裡補讀，已經是最新的不會再讀
+            return .merge(
+                .send(.launch(.dailyComparisonRequested)),
+                state.campaignLoad.hasFirstLoadFailed
+                    ? .send(.campaignLoad(.loadRequested))
+                    : .none,
+                refreshLedgerContent(sequence: ledgerChangeClient.currentSequence())
+            )
 
         case .appLock(.unlockResponse(let result)):
             let isUnlocked = result == .success
@@ -383,7 +547,16 @@ private extension RootFeature {
         case .campaigns(.delegate(.receiptStatusToggled(let orderID, let status))):
             return .send(.orders(.rootRequest(.receiptStatusChange(id: orderID, status: status))))
 
+        case .campaigns(.delegate(.navigationRequested(let destination))),
+                .dashboardOutput(.navigate(let destination)),
+                .insightsOutput(.navigate(let destination)),
+                .more(.delegate(.navigationRequested(let destination))):
+            return navigate(to: destination, state: &state)
+
         case .campaigns:
+            return .none
+
+        case .campaignLoad:
             return .none
 
         case .dashboard(.delegate(let output)):
@@ -394,24 +567,22 @@ private extension RootFeature {
 
         case .dashboardOutput(.refreshRequested), .insightsOutput(.refreshRequested),
                 .orders(.delegate(.loadRequested)):
-            return .send(.more(.catalogLoadRequested))
-
-        case .dashboardOutput(.navigate(let destination)),
-                .insightsOutput(.navigate(let destination)),
-                .more(.delegate(.navigationRequested(let destination))):
-            return navigate(to: destination, state: &state)
+            // 開團已經讀到時略過，第一次讀取失敗後才會再讀
+            return .merge(
+                .send(.campaignLoad(.loadRequested)),
+                .send(.more(.catalogLoadRequested))
+            )
 
         case .launch(.delegate(.significantTimeChanged)):
             navigation.refreshDateContexts(state: &state)
             return .none
 
         case .launch(.delegate(.ledgerChanged(let sequence))):
-            // 三個載入功能各自判斷要不要重新讀取
-            return .merge(
-                .send(.orders(.rootRequest(.refresh(sequence: sequence)))),
-                .send(.campaigns(.refreshRequested(sequence: sequence))),
-                .send(.more(.catalogRefreshRequested(sequence: sequence)))
-            )
+            return refreshLedgerContent(sequence: sequence)
+
+        case .launch(.delegate(.lateWriteFailuresChanged(let count))):
+            state.lateWriteFailureCount = count
+            return scheduleLateWriteFailureAlert(state: state)
 
         case .launch(.gateChanged(.legacyStoreUnavailable)):
             state.persistenceFailure = PersistenceFailureFeature.State()
@@ -447,19 +618,6 @@ private extension RootFeature {
                 .orders(.rootRequest(.optionAdditionCompleted(request, isStored: isStored)))
             )
 
-        case .more(.delegate(.lookupItemRenamed(let kind, let rename))):
-            return .send(
-                .orders(.rootRequest(.cascade(.lookupItemRenamed(kind: kind, rename: rename))))
-            )
-
-        case .more(.delegate(.paymentMethodEdited(let plan))):
-            // 轉送已正規化的訂單，不重算付款方式旗標，也不重複落盤
-            return .send(.orders(.rootRequest(.storedOrdersApply(plan.affectedOrders))))
-
-        case .more(.delegate(.feeItemOrdersRewritten(let orders))):
-            // 轉送交易回傳已合成同名費用的訂單，不重做費用合成規則，也不重複落盤
-            return .send(.orders(.rootRequest(.storedOrdersApply(orders))))
-
         case .more(.delegate(.preferencesChanged(let snapshot))):
             state.preferences = snapshot
             return .none
@@ -489,6 +647,11 @@ private extension RootFeature {
         if state.dashboard == nil {
             state.dashboard = DashboardElement.State(handle: dashboardStoreFactory.make())
         }
+        if state.campaigns.list == nil {
+            state.campaigns.list = CampaignFeature.ListElement.State(
+                handle: campaignStoreFactory.make()
+            )
+        }
         if state.insights == nil {
             state.insights = InsightsElement.State(handle: insightsStoreFactory.make())
         }
@@ -513,9 +676,14 @@ private extension RootFeature {
             state.selectedTab = .more
             return .send(.more(.settingsRequested))
 
-        case .campaignNamed(let campaignName):
-            navigation.showCampaign(named: campaignName, state: &state)
+        case .allCampaigns:
+            state.selectedTab = .campaigns
             return .none
+
+        case .campaignDetail, .campaignForm:
+            // 詳情與表單由開團分頁自己的路由開啟
+            state.selectedTab = .campaigns
+            return .send(.campaigns(.navigationRequested(destination)))
 
         case .newOrder:
             // `OrdersView` 必須先進入畫面階層，才能掛上它持有的新訂單 sheet

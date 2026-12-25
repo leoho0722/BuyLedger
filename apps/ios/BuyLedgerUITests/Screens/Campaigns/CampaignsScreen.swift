@@ -145,6 +145,33 @@ extension CampaignsScreen {
         try row.tapAfterWaiting(in: app, file: file, line: line)
     }
 
+    /// 長按開團列並選刪除，等待確認對話框出現但不回應
+    ///
+    /// - Parameters:
+    ///   - campaignID: 開團 id
+    ///   - file: 失敗時回報的檔案位置
+    ///   - line: 失敗時回報的行號
+    /// - Throws: 開團列、選單或確認對話框未就緒時丟出測試錯誤
+    func beginDeletion(
+        campaignID: String,
+        file: StaticString = #filePath,
+        line: UInt = #line
+    ) throws(UITestError) {
+        let row = campaignRow(campaignID: campaignID)
+        guard row.waitUntilHittable(timeout: 10) else {
+            try app.stopWithDiagnostics("開團列未出現或無法操作", file: file, line: line)
+        }
+        row.press(forDuration: 1.0)
+        try app.tapMenuItem(
+            BLAccessibilityID.Campaigns.rowDeleteButton,
+            file: file,
+            line: line
+        )
+        guard app.alertPresented() else {
+            try app.stopWithDiagnostics("刪除確認 alert 未出現", file: file, line: line)
+        }
+    }
+
     /// 取指定開團 id 的列表卡片列
     ///
     /// - Parameter campaignID: 開團 id

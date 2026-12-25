@@ -29,11 +29,6 @@ extension VisualTokenException {
     /// - Returns: 每個檔案一項，依移除它的 change 排列
     static func makePendingAdoptions() -> [VisualTokenException] {
         let pending = [
-            "11-migrate-lookups-campaigns": [
-                "Campaigns/Presentation/CampaignDetail/CampaignDetailDistributionSection.swift",
-                "Campaigns/Presentation/CampaignList/Views/CampaignSectionList.swift",
-                "Lookups/Presentation/Components/LookupItemRow.swift",
-            ],
             "12-migrate-orders-and-app-coordinator": [
                 "App/Presentation/AppLock/AppLockView.swift",
                 "App/Presentation/PersistenceFailure/PersistenceFailureView.swift",

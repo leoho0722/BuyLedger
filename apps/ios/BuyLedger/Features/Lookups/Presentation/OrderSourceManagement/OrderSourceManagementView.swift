@@ -5,7 +5,7 @@
 //  Created by Leo Ho on 2026/11/18.
 //
 
-import ComposableArchitecture
+import BuyLedgerSharedPresentation
 import SwiftUI
 
 /// 訂單來源的管理畫面，表單與提示由分欄層的 `OrderSourceManagementPresentations` 呈現
@@ -13,8 +13,13 @@ struct OrderSourceManagementView: View {
 
     // MARK: - Properties
 
-    /// 畫面的狀態與事件來源，由父層建立後傳入
-    @Bindable var store: StoreOf<OrderSourceManagementFeature>
+    /// 畫面顯示的值
+    let viewState: OrderSourceManagementViewState
+
+    /// 把使用者的操作交給訂單來源管理的共用 Store
+    let send: @MainActor (
+        _ intent: any SharedPresentation.lookups.ordersources.OrderSourceManagementIntent
+    ) -> Void
 
     // MARK: - Body
 
@@ -22,20 +27,24 @@ struct OrderSourceManagementView: View {
     var body: some View {
         LookupItemList(
             footerText: nil,
-            hasLoadFailed: store.hasLoadFailed,
-            items: store.items,
+            hasLoaded: viewState.hasLoaded,
+            hasLoadFailed: viewState.hasLoadFailed,
+            items: viewState.names,
             kind: .orderSource,
             rowAction: .edit
         ) {
             Text($0)
         } onDelete: {
-            store.send(.view(.deleteButtonTapped(name: $0)))
+            send(OrderSourceManagementIntent.DeleteButtonTapped(name: $0))
         } onEdit: {
-            store.send(.view(.editButtonTapped(name: $0)))
+            send(OrderSourceManagementIntent.EditButtonTapped(name: $0))
         }
-        .task {
-            // task-finish-exempt: 讀取完整目錄但只採用訂單來源的項目，以 `hasLoaded` 擋重讀，離開時取消後下次進入會重讀，不影響共用目錄的載入旗標
-            await store.send(.view(.task)).finish()
+        .onAppear {
+            // Store 建立時就開始讀取並隨更多堆疊保留，再次出現時只有上次讀取失敗才要重讀
+            guard viewState.hasLoadFailed else {
+                return
+            }
+            send(OrderSourceManagementIntent.RetryRequested.shared)
         }
         .accessibilityIdentifier(BLAccessibilityID.LookupManagement.root)
         .navigationTitle(Text(LookupCatalogKind.orderSource.title))
@@ -55,7 +64,7 @@ private extension OrderSourceManagementView {
     /// 新增訂單來源的入口
     var addButton: some View {
         Button {
-            store.send(.view(.addButtonTapped))
+            send(OrderSourceManagementIntent.AddButtonTapped.shared)
         } label: {
             // icon-only 只留 +，完整標題留作無障礙標籤、新增流程標題仍顯示於 sheet
             Label(LookupCatalogKind.orderSource.addButtonTitle, systemImage: "plus")
@@ -65,58 +74,38 @@ private extension OrderSourceManagementView {
     }
 }
 
+// MARK: - Nested Types
+
+private extension OrderSourceManagementView {
+
+    /// 這個畫面送給共用 Store 的意圖
+    typealias OrderSourceManagementIntent
+        = SharedPresentation.lookups.ordersources.OrderSourceManagementIntent
+}
+
 // MARK: - Preview
+
+#if DEBUG
 
 #Preview("訂單來源管理") {
     NavigationStack {
-        OrderSourceManagementView(
-            store: {
-                var state = OrderSourceManagementFeature.State()
-                state.$catalog.withLock {
-                    $0.orderSourceInfos = ["蝦皮", "Instagram", "朋友推薦"].map {
-                        OrderSourceInfo(name: $0, fees: [], acceptedPaymentMethods: [])
-                    }
-                }
-                state.hasLoaded = true
-                return Store(initialState: state) {
-                    OrderSourceManagementFeature()
-                }
-            }()
-        )
+        OrderSourceManagementView(viewState: .sample, send: { _ in })
     }
 }
 
 #Preview("訂單來源空狀態") {
     NavigationStack {
-        OrderSourceManagementView(
-            store: {
-                var state = OrderSourceManagementFeature.State()
-                state.$catalog.withLock {
-                    $0.orderSourceInfos = []
-                }
-                state.hasLoaded = true
-                return Store(initialState: state) {
-                    OrderSourceManagementFeature()
-                }
-            }()
-        )
+        OrderSourceManagementView(viewState: .makeSample(), send: { _ in })
     }
 }
 
 #Preview("訂單來源載入失敗") {
     NavigationStack {
         OrderSourceManagementView(
-            store: {
-                var state = OrderSourceManagementFeature.State()
-                state.$catalog.withLock {
-                    $0.orderSourceInfos = []
-                }
-                state.hasLoadFailed = true
-                state.hasLoaded = true
-                return Store(initialState: state) {
-                    OrderSourceManagementFeature()
-                }
-            }()
+            viewState: .makeSample(hasLoaded: false, hasLoadFailed: true),
+            send: { _ in }
         )
     }
 }
+
+#endif

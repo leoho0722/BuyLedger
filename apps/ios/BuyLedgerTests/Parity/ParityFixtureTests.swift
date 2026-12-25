@@ -77,20 +77,6 @@ struct ParityFixtureTests {
         #expect(mismatch == nil)
     }
 
-    // spectra-scenario: financial-formula-parity / Name order in a fixture
-    /// 驗證開團彙總和對照檔相同
-    @Test
-    func check_campaignSummary_和對照檔相同() async {
-        // Given
-        let subject = CampaignSummaryParity()
-
-        // When
-        let mismatch = await mismatch(in: subject)
-
-        // Then
-        #expect(mismatch == nil)
-    }
-
     /// 驗證開團自動收單和對照檔相同
     @Test
     func check_campaignAutoClose_和對照檔相同() async {

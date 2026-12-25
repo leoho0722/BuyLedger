@@ -11,6 +11,7 @@ import XCTest
 @MainActor
 final class DashboardLaunchLoadingUITests: BLUITestCase {
 
+    // spectra-scenario: campaign-analytics-surfaces / The overview shows ongoing campaigns on a cold launch
     /// 驗證冷啟動停在首頁時，首頁的開團卡列出進行中的四月韓國團
     ///
     /// - Throws: App 啟動失敗、首頁未就緒或開團列無法捲入可見範圍時丟出測試錯誤
@@ -36,6 +37,7 @@ final class DashboardLaunchLoadingUITests: BLUITestCase {
         )
     }
 
+    // spectra-scenario: campaign-analytics-surfaces / Retrying after a failed first load shows the data
     // spectra-scenario: ui-test-launch-harness / Retry after injected failure
     /// 驗證首次讀取訂單失敗時，首頁顯示載入失敗，按下重試成功後失敗畫面消失，並出現種子中的近期訂單
     ///

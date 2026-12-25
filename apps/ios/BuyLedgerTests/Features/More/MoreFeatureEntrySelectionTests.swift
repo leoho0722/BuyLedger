@@ -101,20 +101,29 @@ struct MoreFeatureEntrySelectionTests {
     @Test
     func entrySelected_已開啟其他主檔_替換為新種類() async {
         // Given
+        let lookups = MockLookupManagementStoreFactory()
         var initial = MoreFeature.State(appVersion: "1.7.0")
-        await LookupCatalog.withIsolatedStorage {
-            initial.path.append(.paymentMethodManagement(PaymentMethodManagementFeature.State()))
-        }
-        let store = Self.makeStore(initial: initial)
+        initial.path.append(
+            .paymentMethodManagement(
+                MoreFeature.PaymentMethodManagementElement.State(
+                    handle: MockPaymentMethodManagementStoreFactory().makeHandle()
+                )
+            )
+        )
+        let store = Self.makeStore(initial: initial, lookupManagementStoreFactory: lookups)
 
         // When
         await store.send(.view(.entrySelected(.categories))) {
+            let handle = try #require(lookups.handles.first)
             $0.path.removeAll()
-            $0.path.append(.lookupManagement(LookupManagementFeature.State(kind: .category)))
+            $0.path.append(
+                .categoryManagement(MoreFeature.LookupManagementElement.State(handle: handle))
+            )
         }
 
         // Then
         #expect(store.state.path.count == 1)
+        #expect(lookups.kinds == [.category])
     }
 
     /// 驗證路徑推入設定頁時，目前入口推導為設定
@@ -133,12 +142,16 @@ struct MoreFeatureEntrySelectionTests {
 
     /// 驗證路徑推入付款方式主檔時，目前入口推導為付款方式入口
     @Test
-    func currentEntry_路徑推入主檔頁_回傳對應入口() async {
+    func currentEntry_路徑推入主檔頁_回傳對應入口() {
         // Given
         var state = MoreFeature.State(appVersion: "1.7.0")
-        await LookupCatalog.withIsolatedStorage {
-            state.path.append(.paymentMethodManagement(PaymentMethodManagementFeature.State()))
-        }
+        state.path.append(
+            .paymentMethodManagement(
+                MoreFeature.PaymentMethodManagementElement.State(
+                    handle: MockPaymentMethodManagementStoreFactory().makeHandle()
+                )
+            )
+        )
 
         // When
         let entry = state.currentEntry
@@ -147,20 +160,71 @@ struct MoreFeatureEntrySelectionTests {
         #expect(entry == .paymentMethods)
     }
 
+    /// 驗證商品類別與對帳狀態共用同一種元素時，目前入口仍分別推導為自己的入口
+    @Test
+    func currentEntry_路徑推入類別或對帳狀態頁_回傳各自的入口() {
+        // Given
+        let factory = MockLookupManagementStoreFactory()
+        var categories = MoreFeature.State(appVersion: "1.7.0")
+        categories.path.append(
+            .categoryManagement(
+                MoreFeature.LookupManagementElement.State(handle: factory.makeHandle(.category))
+            )
+        )
+        var reconciliationStatuses = MoreFeature.State(appVersion: "1.7.0")
+        reconciliationStatuses.path.append(
+            .reconciliationStatusManagement(
+                MoreFeature.LookupManagementElement.State(
+                    handle: factory.makeHandle(.reconciliationStatus)
+                )
+            )
+        )
+
+        // When
+        let entries = [categories.currentEntry, reconciliationStatuses.currentEntry]
+
+        // Then
+        #expect(entries == [.categories, .reconciliationStatuses])
+    }
+
     /// 驗證路徑推入訂單來源主檔時，目前入口推導為訂單來源入口
     @Test
-    func currentEntry_路徑推入訂單來源頁_回傳訂單來源入口() async {
+    func currentEntry_路徑推入訂單來源頁_回傳訂單來源入口() {
         // Given
         var state = MoreFeature.State(appVersion: "1.7.0")
-        await LookupCatalog.withIsolatedStorage {
-            state.path.append(.orderSourceManagement(OrderSourceManagementFeature.State()))
-        }
+        state.path.append(
+            .orderSourceManagement(
+                MoreFeature.OrderSourceManagementElement.State(
+                    handle: MockOrderSourceManagementStoreFactory().makeHandle()
+                )
+            )
+        )
 
         // When
         let entry = state.currentEntry
 
         // Then
         #expect(entry == .orderSources)
+    }
+
+    /// 驗證路徑推入費用項目主檔時，目前入口推導為費用項目入口
+    @Test
+    func currentEntry_路徑推入費用項目頁_回傳費用項目入口() {
+        // Given
+        var state = MoreFeature.State(appVersion: "1.7.0")
+        state.path.append(
+            .feeItemManagement(
+                MoreFeature.FeeItemManagementElement.State(
+                    handle: MockFeeItemManagementStoreFactory().makeHandle()
+                )
+            )
+        )
+
+        // When
+        let entry = state.currentEntry
+
+        // Then
+        #expect(entry == .feeItems)
     }
 
     /// 驗證初始更多頁沒有目前工具，入口清單不會自動開啟任何工具
@@ -188,11 +252,13 @@ private extension MoreFeatureEntrySelectionTests {
     ///   - initial: 要驗證的初始狀態
     ///   - fxStoreFactory: 建立匯率頁 Store 的替身；沒有傳入時取用工廠會讓測試失敗
     ///   - quoteStoreFactory: 建立報價頁 Store 的替身；沒有傳入時取用工廠會讓測試失敗
+    ///   - lookupManagementStoreFactory: 建立主檔管理頁 Store 的替身；沒有傳入時取用工廠會讓測試失敗
     /// - Returns: 不會污染其他測試主檔的 store
     static func makeStore(
         initial: MoreFeature.State = MoreFeature.State(appVersion: "1.7.0"),
         fxStoreFactory: MockFxStoreFactory? = nil,
-        quoteStoreFactory: MockQuoteStoreFactory? = nil
+        quoteStoreFactory: MockQuoteStoreFactory? = nil,
+        lookupManagementStoreFactory: MockLookupManagementStoreFactory? = nil
     ) -> TestStoreOf<MoreFeature> {
         TestStore(initialState: initial) {
             MoreFeature()
@@ -203,6 +269,9 @@ private extension MoreFeatureEntrySelectionTests {
             }
             if let quoteStoreFactory {
                 $0.quoteStoreFactory = quoteStoreFactory.factory
+            }
+            if let lookupManagementStoreFactory {
+                $0.lookupManagementStoreFactory = lookupManagementStoreFactory.factory
             }
         }
     }
