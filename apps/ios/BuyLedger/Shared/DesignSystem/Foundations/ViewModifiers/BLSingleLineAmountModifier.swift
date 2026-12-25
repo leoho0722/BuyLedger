@@ -29,6 +29,8 @@ extension BLSingleLineAmountModifier: ViewModifier {
         content
             .lineLimit(1)
             .minimumScaleFactor(dynamicTypeSize.isAccessibilitySize ? 0.5 : 0.7)
+            // 只依寬度縮小；父層分到的高度比一行矮時，寬度足夠也會被縮小
+            .fixedSize(horizontal: false, vertical: true)
     }
 }
 

@@ -404,7 +404,7 @@ struct SnapshotInsightsTests {
         }
             .environment(\.locale, AppLanguage.traditionalChinese.locale)
             .environment(\.dynamicTypeSize, .xxxLarge)
-            .frame(width: 393, height: 360, alignment: .top)
+            .frame(width: 361, height: 400, alignment: .top)
 
         // Then
         assertSnapshot(of: view, as: .image)
@@ -438,7 +438,7 @@ struct SnapshotInsightsTests {
         let view = InsightsCostStructureCard(slices: slices, totalCost: 5_335_687_890)
             .environment(\.locale, AppLanguage.traditionalChinese.locale)
             .environment(\.dynamicTypeSize, .xxxLarge)
-            .frame(width: 393, height: 380, alignment: .top)
+            .frame(width: 361, height: 400, alignment: .top)
 
         // Then
         assertSnapshot(of: view, as: .image)
@@ -498,7 +498,7 @@ extension SnapshotInsightsTests {
 
         /// 金額同乘的倍數，最大字級放大到總獲利放不進一行
         var amountScale: Decimal {
-            self == .largestText ? 100_000 : 1
+            self == .largestText ? 150_000 : 1
         }
 
         /// 看得到完整畫面的高度

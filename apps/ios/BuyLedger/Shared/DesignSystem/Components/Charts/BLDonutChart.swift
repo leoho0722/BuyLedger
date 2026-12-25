@@ -23,9 +23,6 @@ struct BLDonutChart: View {
     /// 圈狀圖直徑，隨字級縮放
     @ScaledMetric(relativeTo: .headline) private var diameter: CGFloat = 150
 
-    /// 中央空白的直徑占整個圓環的比例
-    private let innerRadiusRatio: CGFloat = 0.68
-
     /// 圖表無障礙描述的 X 軸標題；`nil` 時依環境 `locale` 解析預設文字；`AXChartDescriptor` 不會翻譯，呼叫端傳入字串時應已本地化
     var axisXTitle: String? = nil
 
@@ -37,6 +34,9 @@ struct BLDonutChart: View {
 
     /// 圈狀圖中央主要顯示值
     let centerValue: String
+
+    /// 中央空白的直徑占整個圓環的比例
+    private let innerRadiusRatio: CGFloat = 0.68
 
     /// 圈狀圖要呈現的區段
     let segments: [BLDonutSegment]
@@ -109,9 +109,9 @@ private extension BLDonutChart {
                 .foregroundStyle(.blSecondaryLabel)
 
             Text(centerValue)
-                // 無障礙字級解除單行與縮放限制，不以縮放係數壓回字級
-                .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 1)
-                .minimumScaleFactor(dynamicTypeSize.isAccessibilitySize ? 1 : 0.6)
+                // 一個數字換行會拆成兩段，任何字級都維持單行，放不下時才縮小
+                .lineLimit(1)
+                .minimumScaleFactor(dynamicTypeSize.isAccessibilitySize ? 0.5 : 0.6)
                 .blTextStyle(.headline)
                 .foregroundStyle(.blLabel)
                 .monospacedDigit()

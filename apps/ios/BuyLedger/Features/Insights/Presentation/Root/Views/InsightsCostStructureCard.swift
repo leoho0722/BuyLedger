@@ -83,7 +83,7 @@ private extension InsightsCostStructureCard {
         }
     }
 
-    /// 組出圖例單列，依序為色塊、區塊名稱與金額；無障礙字級時金額排到名稱下方
+    /// 組出圖例單列，依序為圓點、區塊名稱與金額；無障礙字級時金額排到名稱下方
     ///
     /// - Parameter slice: 成本區塊
     /// - Returns: 圖例列

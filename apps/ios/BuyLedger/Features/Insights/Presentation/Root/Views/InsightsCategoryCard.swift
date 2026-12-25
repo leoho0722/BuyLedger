@@ -89,12 +89,12 @@ private extension InsightsCategoryCard {
         }
     }
 
-    /// 組出類別排行單列，依序為名次、類別名稱、獲利金額與相對於第一名的進度條
+    /// 組出類別排行單列，依序為名次、類別名稱、獲利金額與相對於第一名的長條
     ///
     /// - Parameters:
     ///   - rank: 名次，由 1 起算
     ///   - category: 類別資料
-    ///   - tint: 進度條顏色
+    ///   - tint: 長條顏色
     /// - Returns: 類別列
     func categoryRow(rank: Int, category: InsightsCategory, tint: Color) -> some View {
         VStack(alignment: .leading, spacing: LKSpacing.spacing4) {
@@ -123,7 +123,7 @@ private extension InsightsCategoryCard {
                 .layoutPriority(1)
             }
 
-            // 進度條的顏色用來分辨類別，LeoKit 沒有分類色，沿用 App 色盤
+            // 長條的顏色用來分辨類別，LeoKit 沒有分類色，沿用 App 色盤
             ProgressView(value: category.ratio)
                 .progressViewStyle(BLProgressViewStyle(tint: tint, track: LKColor.bgInset))
         }
@@ -134,7 +134,7 @@ private extension InsightsCategoryCard {
 
 private extension InsightsCategoryCard {
 
-    /// 進度條依排行順序循環使用的色彩序列
+    /// 長條依排行順序循環使用的色彩序列
     var categoryTints: [Color] {
         [
             .blAccent,
@@ -160,10 +160,10 @@ private extension InsightsCategoryCard {
         OptionalPlaceholderFormatStyle(.twd(locale: locale)).format(profit)
     }
 
-    /// 依排行順位取用循環色彩中的進度條顏色
+    /// 依排行順位取用循環色彩中的長條顏色
     ///
     /// - Parameter index: 排行順位，由 0 起算
-    /// - Returns: 該列進度條的顏色
+    /// - Returns: 該列長條的顏色
     func tint(at index: Int) -> Color {
         categoryTints[index % categoryTints.count]
     }

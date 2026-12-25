@@ -128,10 +128,13 @@ private extension QuoteBreakdownCard {
                     Spacer()
                 }
 
+                // 費用名稱太長時由名稱換行，金額維持原本的大小
                 Text(amount)
+                    .blSingleLineAmount()
                     .font(LKFont.caption)
                     .foregroundStyle(LKColor.textSecondary)
                     .monospacedDigit()
+                    .layoutPriority(1)
             }
 
             ProgressView(value: min(max(item.share, 0), 1))
@@ -170,9 +173,11 @@ private extension QuoteBreakdownCard {
             Spacer()
 
             Text(costTWD, format: .optionalPlaceholder(.twd(locale: locale)))
+                .blSingleLineAmount()
                 .font(LKFont.label.weight(.bold))
                 .monospacedDigit()
                 .foregroundStyle(LKColor.textPrimary)
+                .layoutPriority(1)
         }
         .fixedSize(horizontal: false, vertical: dynamicTypeSize.isAccessibilitySize)
     }

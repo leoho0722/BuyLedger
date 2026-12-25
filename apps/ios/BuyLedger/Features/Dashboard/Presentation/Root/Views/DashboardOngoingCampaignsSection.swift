@@ -99,9 +99,11 @@ private extension DashboardOngoingCampaignsSection {
                         defaultValue: "\(campaign.orderCount)\(receivables)"
                     )
                 )
+                .blSingleLineAmount()
                 .font(LKFont.caption)
                 .foregroundStyle(LKColor.textSecondary)
                 .monospacedDigit()
+                .layoutPriority(1)
             }
 
             progressItem(
@@ -148,9 +150,11 @@ private extension DashboardOngoingCampaignsSection {
                 }
 
                 Text(trailingText)
+                    .blSingleLineAmount()
                     .font(LKFont.caption)
                     .foregroundStyle(LKColor.textSecondary)
                     .monospacedDigit()
+                    .layoutPriority(1)
             }
 
             // 名稱由上方的文字朗讀，進度條不帶標題，合併朗讀才不會唸兩次

@@ -27,10 +27,10 @@ final class QuoteTypingPerformanceTests: XCTestCase {
     /// 相鄰兩次按鍵的間隔
     private static let keystrokeInterval = Duration.milliseconds(100)
 
-    /// 每一輪依序輸入再逐字刪除的商品定價
-    private static let itemPrices: [Decimal] = [1, 12, 128, 1_280, 12_800, 1_280, 128, 12, 1, 0]
+    /// 每一輪逐字輸入的商品定價，刪除時反過來
+    private static let itemPrices: [Decimal] = [1, 12, 128, 1_280, 12_800]
 
-    /// 每一輪依序輸入再逐字刪除的目標毛利
+    /// 每一輪在定價輸入完後逐字輸入再刪除的目標毛利
     private static let targetMargins: [Decimal] = [3, 30, 3, 0]
 
     /// 輸入的輪數，第一輪是暖機，不計入統計
@@ -58,13 +58,15 @@ final class QuoteTypingPerformanceTests: XCTestCase {
 
             // When
             for round in 0..<Self.roundCount {
-                let keystrokes = Self.itemPrices.map { (QuoteViewState.FocusedField.itemPrice, $0) }
-                    + Self.targetMargins.map { (.targetMarginPercent, $0) }
                 for (field, value) in keystrokes {
+                    let previousPrice = handle.host.viewState.suggestedTWD
                     let busyStart = mainThreadTime
                     let start = Self.clock.now
                     handle.host.send(field.changeIntent(value: value))
                     XCTAssertEqual(handle.host.viewState.value(of: field), value)
+                    // 建議售價沒有改變時，量到的不是重算的時間
+                    XCTAssertNotNil(handle.host.viewState.suggestedTWD)
+                    XCTAssertNotEqual(handle.host.viewState.suggestedTWD, previousPrice)
                     try await Self.clock.sleep(until: start + Self.keystrokeInterval)
                     let busyTime = mainThreadTime - busyStart
                     // 第一輪是暖機
@@ -111,6 +113,14 @@ private extension QuoteTypingPerformanceTests {
 // MARK: - Computed Properties
 
 private extension QuoteTypingPerformanceTests {
+
+    /// 每一輪依序按的鍵：輸入定價、輸入並刪除目標毛利、刪除定價
+    var keystrokes: [(field: QuoteViewState.FocusedField, value: Decimal)] {
+        Self.itemPrices.map { (.itemPrice, $0) }
+            + Self.targetMargins.map { (.targetMarginPercent, $0) }
+            + Self.itemPrices.dropLast().reversed().map { (.itemPrice, $0) }
+            + [(.itemPrice, 0)]
+    }
 
     /// 主執行緒到目前為止實際執行的時間，不含等待
     var mainThreadTime: Duration {

@@ -84,7 +84,7 @@ private extension InsightsCampaignProfitCard {
         .accessibilityIdentifier(BLAccessibilityID.Insights.campaignRankRow(campaignID: rank.id))
     }
 
-    /// 組出排行列的內容，上方是名次、開團名稱與毛利，下方是相對於第一名的進度條
+    /// 組出排行列的內容，上方是名次、開團名稱與毛利，下方是相對於第一名的長條
     ///
     /// - Parameter rank: 開團的毛利排行資料
     /// - Returns: 合併成一個朗讀單位的列內容
