@@ -4,6 +4,7 @@ name: CI
 # iOS 單元測試只在 apps/ios/、shared/ 或 .github/ 有 Markdown 以外的變動時執行；
 # 共用模組的 Android host 與 iOS 模擬器測試只在 shared/ 或 .github/ 有 Markdown 以外的變動時執行；
 # 後端檢查只在 apps/backend/、shared/backend-contract/ 或 .github/ 有 Markdown 以外的變動時執行；
+# .github/ 底下的 backend-deploy.yml 只影響後端，改到它時不因此執行 iOS 與共用模組的測試；
 # 以上依改動決定的測試在手動觸發時一律執行；UI 回歸僅在手動觸發時執行 (需 macOS runner 與模擬器、單輪約數十分鐘，故不掛 push/PR)
 on:
   push:
@@ -62,9 +63,11 @@ jobs:
             fi
           }
 
-          report shared shared .github
+          # 後端的部署流程不會影響 App 與共用模組
+          backend_only=':(exclude).github/workflows/backend-deploy.yml'
+          report shared shared .github "$backend_only"
           # App 的建置會編譯 shared/，因此 shared/ 有變動時也要跑 iOS 單元測試
-          report ios apps/ios shared .github
+          report ios apps/ios shared .github "$backend_only"
           # 契約樣本由後端與各 App 的測試共用，改到樣本時後端也要重新比對
           report backend apps/backend shared/backend-contract .github
 

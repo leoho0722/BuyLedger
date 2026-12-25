@@ -6,7 +6,7 @@
 
 **Key 的處理**：Key 的值只由使用者在 GitHub 或供應商的網頁輸入。主對話不要求使用者把值貼進對話，也不讀取、不印出。紀錄不寫帳號 ID、含帳號 ID 的 ARN 與 API 主機名稱。
 
-**task 數超過 15 的理由**：共 20 個。其中 4 個只能由使用者操作，和主對話的工作分開，各自有完成的證據。
+**task 數超過 15 的理由**：共 21 個。其中 4 個只能由使用者操作，和主對話的工作分開，各自有完成的證據。
 
 **平行組**：1.1 完成後，2.1 (`infra/bootstrap.yaml`)、2.2 (`infra/service.yaml`、`ci.yml`)、2.3 (`cmd/smoke/`) 改的檔案不重疊，可以平行。3.4 是使用者操作，可以和 3.3 同時進行。其餘依序進行。
 
@@ -47,6 +47,7 @@
 - [x] 2.6 [after: 2.5] (動用帳號之前先審查) 由未參與實作的審查者審查模板、權限、部署流程與冒煙測試，重點是權限範圍、Key 是否可能進到 log、正式環境能否被略過核准；另跑 `/spectra-audit`。驗證：審查者、每項發現與處理結果寫進 `decisions.md`，必修項目全部修正。
 - [x] 2.7 [after: 2.6] (依審查的發現修正) 修正 2.1 至 2.5 的必修項目與採納的建議：依 design「API 不可被取代或刪除」把 API 與 SNS topic 移到 `bootstrap.yaml` 並加上版本號；執行角色只能操作自己環境的 API 底下的資源；依「先部署測試環境並實測，使用者核准後才部署正式環境」補上 environment 保護的完整檢查，並以「這次的 run 曾經成功部署正式環境」判斷回復；依「Key 由部署流程寫入 Secrets Manager (使用者決定)」在寫入前確認 Anthropic 接受 Key；依「警報寄到使用者訂閱的 email」檢查收件人並在兩個環境都建立停擺警報；同時寫好 `apps/backend/README.md` 的第一次設定與操作步驟、`apps/backend/CLAUDE.md` 的部署規則。驗證：`go test -race ./...`、`shellcheck`、`actionlint` 與 `cfn-lint` 都是 0 個問題；故意改壞權限、版本號、保護檢查與回復判斷，各有測試失敗；由沒有寫這些修正的審查者複查差異，必修項目都已修正並再次複查；結果寫進 `decisions.md`。
 - [x] 2.8 [after: 3.2] (要有測試環境才能驗證；使用者 2026-12-25 決定) 依 design「預設模型改成 Sonnet 5.6 (使用者決定)」把 `apps/backend/internal/aimodels/models.json` 的預設模型改成 `claude-sonnet-5-6`，選單的三個模型與順序不變。驗證：`TestMenuListsTheChosenModels` 先失敗、修改後通過；`go test -race ./...` 0 失敗；部署到測試環境後冒煙測試通過；`03-ios-backend-credentials` 與 `15-android-feature-screens` 的規劃同步，`13-finalize-ios-3-0-0` 的規格通知負責的對話更新。
+- [x] 2.9 [after: 2.5] (要先有部署流程的檔案；使用者 2026-12-25 決定) 依 design「只改部署流程時不跑 App 與共用模組的測試 (使用者決定)」讓 `ci.yml` 判斷 iOS 與共用模組時排除 `backend-deploy.yml`，並更新 `apps/ios/README.md` 與 `shared/README.md` 的執行條件。讓 spec「Repository-level checks are enforced by remote automation」與「Shared module checks run in continuous integration」(MODIFIED) 成立。驗證：`TestChangedFilesDecideWhichTestsRun` 先在部署流程的三種改動失敗、修改後通過；`actionlint` 沒有新的錯誤；`14-android-app-foundation` 的 Android job 條件同步。
 
 ## 3. 測試環境
 
@@ -63,7 +64,7 @@
   - spectra-exclude: backend-deployment / The key is suspected to have leaked | 操作手冊的步驟，由人執行
   - spectra-exclude: backend-deployment / The new exchange rate key could not be confirmed | 同上
   - spectra-exclude: backend-deployment / Searching the repository | 以搜尋整個 repo 確認
-- [ ] 4.2 [after: 2.8, 4.1] (文件和程式一起合併) 開 PR (`features/backend-deployment` → `features/kmp-3.0.0`)，由未參與實作的審查者審查完整差異，CI 與審查都通過後合併。驗證：開 PR 時部署的 workflow 沒有執行；CI 的 `backend-tests` 執行了 `cfn-lint`，在另一個暫時的 PR 故意寫錯一個屬性名稱時失敗，確認後關閉它並刪除分支 (分支名稱不可符合 `features/backend-*`)；合併後的部署在測試環境通過，正式環境的 job 停在等待核准，主對話沒有核准它；有較新的部署時，確認它要等前一個被拒絕或取消才輪到核准；同時確認還在等待核准時不能重新執行同一次的 `Deploy Test`，和操作手冊不同時修正手冊。
+- [ ] 4.2 [after: 2.8, 2.9, 4.1] (文件和程式一起合併) 開 PR (`features/backend-deployment` → `features/kmp-3.0.0`)，由未參與實作的審查者審查完整差異，CI 與審查都通過後合併。驗證：開 PR 時部署的 workflow 沒有執行；CI 的 `backend-tests` 執行了 `cfn-lint`，在另一個暫時的 PR 故意寫錯一個屬性名稱時失敗，確認後關閉它並刪除分支 (分支名稱不可符合 `features/backend-*`)；合併後的部署在測試環境通過，正式環境的 job 停在等待核准，主對話沒有核准它；有較新的部署時，確認它要等前一個被拒絕或取消才輪到核准；同時確認還在等待核准時不能重新執行同一次的 `Deploy Test`，和操作手冊不同時修正手冊。
 - [ ] 4.3 [after: 4.2] (正式環境的部署從合併後的分支執行) **使用者**：完成 design「使用者要做的事」表中「正式部署前」的各列，依 design「正式的 Anthropic Key 上傳前先設好花費上限」設定工作區，最後在 GitHub 核准正式部署。讓 spec「A production provider key is uploaded only after its spending limit is confirmed」成立。驗證：在 GitHub 輸入正式的 Key 之前，使用者回覆確認三項 (工作區只給正式環境使用、每月上限與通知、不含選單模型的模型群組速率上限為 0)，日期寫進 `decisions.md`；主對話以唯讀指令確認 Lambda 並行上限已提高、`backend-production` 的 secret 名稱齊全、兩個 bootstrap stack 的內容都和 repo 的模板相同 (依操作手冊「修改 `bootstrap.yaml`」的指令比對)，並先在測試環境試一次保留並行數 (在演練用的分支改 workflow 與 `TestInitialSettings`，部署成功後再改回不保留)，3.3 沒做成的停用演練也在這時完成；`01-backend-service` 的紀錄有選單內每個模型的實測結果，每個模型六次都通過，沒通過的已依使用者的決定處理，在那之前主對話不請使用者核准。上限還沒核准時先問使用者要繼續等，或先不保留並行就上線，決定與日期寫進 `decisions.md`；選後者時以新的 PR 修改 workflow 與 `TestInitialSettings`，先拒絕原本等待核准的那一次，並把核准後補上保留並行列為待辦。
   - spectra-exclude: backend-deployment / The spending limit is missing | 開發者在供應商網站的確認，寫進 `decisions.md`
   - spectra-exclude: backend-deployment / The spending limit is removed later | 同上，操作手冊寫明處理方式

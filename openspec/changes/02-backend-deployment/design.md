@@ -116,6 +116,15 @@ push (改到 apps/backend/ 或這個 workflow)
 - 未採用：合併後直接部署正式環境 (沒有人把關)；以 tag 觸發 (多一個發版步驟，目前只有一位開發者)。
 - 決策來源：主對話代選，其中以祖先關係檢查與回復的限制依架構審查的建議。
 
+### 只改部署流程時不跑 App 與共用模組的測試 (使用者決定)
+
+- `ci.yml` 判斷 iOS 與共用模組要不要測試時，排除 `.github/workflows/backend-deploy.yml`。這個檔案只部署後端，App 與共用模組的建置都不使用它；後端檢查不排除，因為 `TestWorkflowNeverRunsForAPullRequest` 等測試會讀它。
+- `.github/` 的其他檔案維持全部執行：`ci.yml` 與 `setup-shared-build` 是 iOS 與共用模組的測試本身，日後新增的流程也先當成有影響。
+- 規則由 `TestChangedFilesDecideWhichTestsRun` 執行 `ci.yml` 的同一段指令驗證，不另外複製一份條件。
+- `14-android-app-foundation` 新增的 Android job 使用同樣的排除。
+- 未採用：把後端檢查拆成另一個 workflow (`ci.yml` 的後端步驟改動也不會觸發 iOS，但判斷改動的邏輯要複製一份)；只列出有影響的檔案 (日後新增的檔案會被漏掉)。
+- 決策來源：不跑 iOS 與共用模組的測試是使用者決定 (2026-12-25)，排除的寫法由主對話代選。
+
 ### 部署後的匯率更新一定查詢供應商
 
 - 部署流程以「一定查詢上游」的方式執行 `refresh-rates` (`01-backend-service`)。平常的執行在資料還沒到期時不查上游，剛寫入的 Key 是錯的也會顯示成功，之後照流程停用舊 Key，匯率就停止更新。
@@ -271,7 +280,7 @@ push (改到 apps/backend/ 或這個 workflow)
   - 測試環境：`cmd/smoke` 四條路由無 token 皆 401、有 token 皆 200，解開的憑證和部署寫入的 Key 相同；歷次部署的主機名稱相同。
   - 正式環境：無 token 皆 401；接受的 App ID 只有 iOS App 一個；匯率更新成功；兩個 stack 的終止保護開啟。
   - 演練：撤換 Key、缺少 secret、stack 更新失敗的復原、操作別的 API 被拒絕、刪除並重建測試環境的服務 stack 後主機名稱不變、退回前一版、警報通知，各有一次實際執行的紀錄。
-- **範圍內**：`apps/backend/infra/`、`apps/backend/scripts/`、`apps/backend/cmd/smoke/`、`apps/backend/internal/aimodels/models.json` 的預設模型、`.github/workflows/backend-deploy.yml`、`ci.yml` 的模板檢查、操作手冊，以及使用者前置清單上的設定。
+- **範圍內**：`apps/backend/infra/`、`apps/backend/scripts/`、`apps/backend/cmd/smoke/`、`apps/backend/internal/aimodels/models.json` 的預設模型、`.github/workflows/backend-deploy.yml`、`ci.yml` 的模板檢查與改動判斷、操作手冊，以及使用者前置清單上的設定。
 - **範圍外**：後端契約、iOS App、帳戶內其他專案的資源、Android 的 App ID (由 `15-android-feature-screens` 填入)、自訂網域 (由 `13-finalize-ios-3-0-0` 詢問使用者)。
 
 ## Risks / Trade-offs

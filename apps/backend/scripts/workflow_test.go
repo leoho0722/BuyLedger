@@ -4,6 +4,8 @@ import (
 	"fmt"
 	"maps"
 	"os"
+	"os/exec"
+	"path/filepath"
 	"regexp"
 	"slices"
 	"strings"
@@ -42,7 +44,12 @@ type workflow struct {
 
 func loadWorkflow(t *testing.T) workflow {
 	t.Helper()
-	data, err := os.ReadFile("../../../.github/workflows/backend-deploy.yml")
+	return readWorkflow(t, "backend-deploy.yml")
+}
+
+func readWorkflow(t *testing.T, name string) workflow {
+	t.Helper()
+	data, err := os.ReadFile("../../../.github/workflows/" + name)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -209,5 +216,90 @@ func TestInitialSettings(t *testing.T) {
 		if !exists || reserved != want[0] || schedule != want[1] || period != want[2] {
 			t.Errorf("%s 保留 %q 個並行數，排程是 %s，警報的週期是 %s 秒", environment, reserved, schedule, period)
 		}
+	}
+}
+
+// 條件太寬時，只改後端也要等 App 的測試；太窄時，改壞 App 也沒有測試失敗
+//
+// spectra-scenario: ci-guardrails / A pull request changes only documents
+// spectra-scenario: ci-guardrails / A pull request changes only the deployment of the backend
+// spectra-scenario: ci-guardrails / A pull request changes shared code
+// spectra-scenario: ci-guardrails / A pull request changes only iOS code
+func TestChangedFilesDecideWhichTestsRun(t *testing.T) {
+	jobs := readWorkflow(t, "ci.yml").Jobs
+	for id, output := range map[string]string{
+		"ios-unit-tests": "ios", "shared-tests": "shared", "shared-ios-tests": "shared", "backend-tests": "backend",
+	} {
+		if condition := "needs.changes.outputs." + output + " == 'true'"; jobs[id].If != condition {
+			t.Errorf("%s 的條件是 %q，應為 %q", id, jobs[id].If, condition)
+		}
+	}
+	steps := jobs["changes"].Steps
+	index := slices.IndexFunc(steps, func(step workflowStep) bool { return step.Name == "Compare with base commit" })
+	if index < 0 {
+		t.Fatal("ci.yml 沒有判斷改動的步驟")
+	}
+
+	const deployment = ".github/workflows/backend-deploy.yml"
+	cases := []struct {
+		name     string
+		files    []string
+		expected string
+	}{
+		{"只改部署流程", []string{deployment}, "backend"},
+		{"部署流程與後端", []string{deployment, "apps/backend/cmd/api/main.go"}, "backend"},
+		{"部署流程與 iOS", []string{deployment, "apps/ios/BuyLedger/App.swift"}, "ios backend"},
+		{"檢查流程", []string{".github/workflows/ci.yml"}, "shared ios backend"},
+		{"日後新增的流程", []string{".github/workflows/example.yml"}, "shared ios backend"},
+		{"共用的建置步驟", []string{".github/actions/setup-shared-build/action.yml"}, "shared ios backend"},
+		{"iOS", []string{"apps/ios/BuyLedger/App.swift"}, "ios"},
+		{"共用模組", []string{"shared/core/Example.kt"}, "shared ios"},
+		{"契約樣本", []string{"shared/backend-contract/example.json"}, "shared ios backend"},
+		{"後端", []string{"apps/backend/cmd/api/main.go"}, "backend"},
+		{"只有文件", []string{"apps/ios/README.md", "shared/README.md", "apps/backend/README.md"}, ""},
+		{"沒有測試涵蓋的檔案", []string{"openspec/changes/archive/example/.openspec.yaml"}, ""},
+		{"找不到基準提交", nil, "shared ios backend"},
+	}
+	for _, test := range cases {
+		t.Run(test.name, func(t *testing.T) {
+			t.Parallel()
+			repository := t.TempDir()
+			git(t, repository, "init", "-q", "-b", "main")
+			git(t, repository, "commit", "-q", "--allow-empty", "-m", "base")
+			base := strings.Repeat("0", 40)
+			if test.files != nil {
+				base = git(t, repository, "rev-parse", "HEAD")
+			}
+			for _, name := range test.files {
+				file := filepath.Join(repository, name)
+				if err := os.MkdirAll(filepath.Dir(file), 0o700); err != nil {
+					t.Fatal(err)
+				}
+				if err := os.WriteFile(file, []byte("example"), 0o600); err != nil {
+					t.Fatal(err)
+				}
+			}
+			git(t, repository, "add", "--all")
+			git(t, repository, "commit", "-q", "--allow-empty", "-m", "change")
+
+			output := filepath.Join(t.TempDir(), "output")
+			command := exec.Command("bash", "-e", "-c", steps[index].Run)
+			command.Dir = repository
+			command.Env = append(os.Environ(), "BASE_SHA="+base, "GITHUB_OUTPUT="+output)
+			if log, err := command.CombinedOutput(); err != nil {
+				t.Fatalf("%v：%s", err, log)
+			}
+			written, err := os.ReadFile(output)
+			if err != nil {
+				t.Fatal(err)
+			}
+			var expected strings.Builder
+			for _, name := range []string{"shared", "ios", "backend"} {
+				fmt.Fprintf(&expected, "%s=%t\n", name, slices.Contains(strings.Fields(test.expected), name))
+			}
+			if string(written) != expected.String() {
+				t.Errorf("得到 %q，應為 %q", written, expected.String())
+			}
+		})
 	}
 }
