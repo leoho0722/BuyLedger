@@ -78,6 +78,22 @@ class ModuleLayersTest {
         )
     }
 
+    /** 驗證能用到 `:data` 宣告的只有它自己與分層表允許依賴它的模組 */
+    @Test
+    fun canUse_帳本資料層_只有自己與較高層() {
+        // Given
+        val modules = listOf(
+            ":core-model", ":domain", ":capabilities", ":interop-probe", ":data", ":migration", ":presentation",
+            ":network", ":bridge",
+        )
+
+        // When
+        val users = modules.filter { ModuleLayers.canUse(it, ":data") }
+
+        // Then
+        assertEquals(listOf(":data", ":migration", ":presentation", ":network", ":bridge"), users)
+    }
+
     // spectra-scenario: kmp-shared-module / A module depends on a higher layer / shared module table
     /** 驗證單一平台的模組只有列出的三個，其餘都編譯兩種平台 */
     @Test

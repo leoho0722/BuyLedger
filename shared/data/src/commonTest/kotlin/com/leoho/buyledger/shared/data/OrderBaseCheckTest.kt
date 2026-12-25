@@ -482,5 +482,5 @@ private fun basesWithOneChange(order: RawOrder): List<Pair<String, RawOrder>> {
  * @param record 資料類別；欄位值不可以含有 `=`
  * @return 欄位名稱，依宣告的順序
  */
-private fun fieldNames(record: Any): List<String> =
+internal fun fieldNames(record: Any): List<String> =
     Regex("(\\w+)=").findAll(record.toString()).map { it.groupValues[1] }.toList()

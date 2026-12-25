@@ -65,13 +65,13 @@ internal object ParityFixtures {
         ":domain" to ModuleFixtures(
             // 有案例數的主題沒有 Swift 版本可重錄，以案例數擋住案例無聲消失
             verified = listOf(
+                FixtureFile("parity", "campaign-summary", caseCount = 9),
                 FixtureFile("parity", "customer-rows", caseCount = 9),
                 FixtureFile("parity", "dashboard-stats", caseCount = 21),
                 FixtureFile("parity", "insights-stats", caseCount = 20),
                 FixtureFile("parity", "quote-pricing", caseCount = 16),
             ) + parity(
                 "campaign-auto-close",
-                "campaign-summary",
                 "fee-entry-editing",
                 "fee-entry-resolution",
                 "order-mutation",

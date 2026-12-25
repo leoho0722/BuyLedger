@@ -38,7 +38,8 @@ class CampaignLedgerTest {
     fun saveCampaign_新增後再更新_讀回送出的內容() = runTest {
         // Given
         handle.create(temporary.location)
-        val updated = rawCampaign("C1", "campaign").copy(
+        val original = rawCampaign("C1", "campaign")
+        val updated = original.copy(
             closeDateEpochMillis = null,
             status = "ongoing",
             settledDateEpochMillis = null,
@@ -46,13 +47,13 @@ class CampaignLedgerTest {
         )
 
         // When
-        val added = campaigns.saveCampaign(rawCampaign("C1", "campaign"))
+        val added = campaigns.saveCampaign(original, base = null)
         val loadedAfterAdding = campaigns.fetchCampaigns()
-        val saved = campaigns.saveCampaign(updated)
+        val saved = campaigns.saveCampaign(updated, base = original)
 
         // Then
-        assertEquals(listOf(LedgerWriteResult.Completed, LedgerWriteResult.Completed), listOf(added, saved))
-        assertEquals(CampaignsReadResult.Loaded(listOf(rawCampaign("C1", "campaign"))), loadedAfterAdding)
+        assertEquals(listOf(CampaignSaveResult.Saved, CampaignSaveResult.Saved), listOf(added, saved))
+        assertEquals(CampaignsReadResult.Loaded(listOf(original)), loadedAfterAdding)
         assertEquals(CampaignsReadResult.Loaded(listOf(updated)), campaigns.fetchCampaigns())
     }
 
@@ -61,14 +62,14 @@ class CampaignLedgerTest {
     fun renameCampaign_訂單屬於這個開團_開團與訂單一起改名() = runTest {
         // Given
         handle.create(temporary.location)
-        campaigns.saveCampaign(rawCampaign("C1", "old"))
+        campaigns.saveCampaign(rawCampaign("C1", "old"), base = null)
         orders.createOrder(StagedOrder(rawOrder("A1", listOf("old", "other")), emptyList()))
 
         // When
-        val result = campaigns.renameCampaign(rawCampaign("C1", "new"), previousName = "old")
+        val result = campaigns.renameCampaign(rawCampaign("C1", "new"), base = rawCampaign("C1", "old"))
 
         // Then
-        assertEquals(LedgerWriteResult.Completed, result)
+        assertEquals(CampaignSaveResult.Saved, result)
         assertEquals(CampaignsReadResult.Loaded(listOf(rawCampaign("C1", "new"))), campaigns.fetchCampaigns())
         assertEquals(listOf("new", "other"), fetchCampaignNames())
     }
@@ -78,14 +79,14 @@ class CampaignLedgerTest {
     fun removeCampaign_有提醒與沒有提醒_回傳事件識別碼或null() = runTest {
         // Given
         handle.create(temporary.location)
-        campaigns.saveCampaign(rawCampaign("C1", "first"))
-        campaigns.saveCampaign(rawCampaign("C2", "second"))
+        campaigns.saveCampaign(rawCampaign("C1", "first"), base = null)
+        campaigns.saveCampaign(rawCampaign("C2", "second"), base = null)
         campaigns.saveReminderLink(RawReminderLink("C1", "E1", 1_700_000_000_000))
         orders.createOrder(StagedOrder(rawOrder("A1", listOf("first", "other")), emptyList()))
 
         // When
-        val withReminder = campaigns.removeCampaign("C1", "first")
-        val withoutReminder = campaigns.removeCampaign("C2", "second")
+        val withReminder = campaigns.removeCampaign("C1")
+        val withoutReminder = campaigns.removeCampaign("C2")
 
         // Then
         assertEquals(CampaignRemovalResult.Removed("E1"), withReminder)
@@ -123,7 +124,7 @@ class CampaignLedgerTest {
     fun removeReminderLink_開團有提醒_只刪除提醒() = runTest {
         // Given
         handle.create(temporary.location)
-        campaigns.saveCampaign(rawCampaign("C1", "campaign"))
+        campaigns.saveCampaign(rawCampaign("C1", "campaign"), base = null)
         campaigns.saveReminderLink(RawReminderLink("C1", "E1", 1))
 
         // When
@@ -135,20 +136,105 @@ class CampaignLedgerTest {
         assertEquals(CampaignsReadResult.Loaded(listOf(rawCampaign("C1", "campaign"))), campaigns.fetchCampaigns())
     }
 
-    /** 驗證開團的狀態讀不懂時，儲存與改名都指出該欄位，且不寫入任何資料 */
+    /** 驗證基底是過期或已刪除的內容、或新增的編號已存在時不寫入，並交出目前的開團 */
+    @Test
+    fun saveCampaign與renameCampaign_基底過期或開團已刪除_交出目前的內容且不寫入() = runTest {
+        // Given
+        handle.create(temporary.location)
+        val original = rawCampaign("C1", "campaign")
+        val current = original.copy(notes = "new")
+        campaigns.saveCampaign(original, base = null)
+        campaigns.saveCampaign(current, base = original)
+        val edited = original.copy(name = "renamed")
+
+        // When
+        val outdated = listOf(
+            campaigns.saveCampaign(edited, base = original),
+            campaigns.renameCampaign(edited, base = original),
+            campaigns.saveCampaign(edited, base = null),
+        )
+        val loaded = campaigns.fetchCampaigns()
+        campaigns.removeCampaign("C1")
+        val removed = listOf(
+            campaigns.saveCampaign(edited, base = current),
+            campaigns.renameCampaign(edited, base = current),
+        )
+
+        // Then
+        assertEquals(List(3) { CampaignSaveResult.Conflict(current) }, outdated)
+        assertEquals(CampaignsReadResult.Loaded(listOf(current)), loaded)
+        assertEquals(List(2) { CampaignSaveResult.Conflict(current = null) }, removed)
+        assertEquals(CampaignsReadResult.Loaded(emptyList()), campaigns.fetchCampaigns())
+    }
+
+    // spectra-scenario: shared-ledger-database / Saving an unchanged campaign from Swift during Phase 4
+    /** 驗證 Swift 把三個日期都換算成少 1 毫秒時仍視為沒有改過，存回後日期和原本相同 */
+    @Test
+    fun saveCampaign與renameCampaign_日期差1毫秒_存回後內容不變() = runTest {
+        // Given
+        handle.create(temporary.location)
+        val stored = rawCampaign("C1", "campaign")
+        campaigns.saveCampaign(stored, base = null)
+        val converted = stored.copy(
+            openDateEpochMillis = 1_699_999_999_999,
+            closeDateEpochMillis = 1_700_086_399_999,
+            settledDateEpochMillis = 1_700_172_799_999,
+        )
+
+        // When
+        val results = listOf(
+            campaigns.saveCampaign(converted, base = converted),
+            campaigns.renameCampaign(converted, base = converted),
+        )
+
+        // Then
+        assertEquals(List(2) { CampaignSaveResult.Saved }, results)
+        assertEquals(CampaignsReadResult.Loaded(listOf(stored)), campaigns.fetchCampaigns())
+    }
+
+    /** 驗證任一個日期相差 2 毫秒時儲存與改名都視為已經改過 */
+    @Test
+    fun saveCampaign與renameCampaign_日期差2毫秒_視為已經改過() = runTest {
+        // Given
+        handle.create(temporary.location)
+        val stored = rawCampaign("C1", "campaign")
+        campaigns.saveCampaign(stored, base = null)
+        val bases = listOf(
+            stored.copy(openDateEpochMillis = 1_699_999_999_998),
+            stored.copy(closeDateEpochMillis = 1_700_086_399_998),
+            stored.copy(settledDateEpochMillis = 1_700_172_799_998),
+        )
+
+        // When
+        val results = bases.flatMap { base ->
+            listOf(campaigns.saveCampaign(base, base = base), campaigns.renameCampaign(base, base = base))
+        }
+
+        // Then
+        assertEquals(List(6) { CampaignSaveResult.Conflict(stored) }, results)
+        assertEquals(CampaignsReadResult.Loaded(listOf(stored)), campaigns.fetchCampaigns())
+    }
+
+    /** 驗證開團或基底的狀態讀不懂時，儲存與改名都指出該欄位，且不寫入任何資料 */
     @Test
     fun saveCampaign與renameCampaign_狀態讀不懂_指出欄位且不寫入() = runTest {
         // Given
         handle.create(temporary.location)
-        val invalid = rawCampaign("C1", "campaign").copy(status = "unknown")
+        val valid = rawCampaign("C1", "campaign")
+        val invalid = valid.copy(status = "unknown")
 
         // When
-        val results = listOf(campaigns.saveCampaign(invalid), campaigns.renameCampaign(invalid, "old"))
+        val results = listOf(
+            campaigns.saveCampaign(invalid, base = null),
+            campaigns.saveCampaign(valid, base = invalid),
+            campaigns.renameCampaign(invalid, base = valid),
+            campaigns.renameCampaign(valid, base = invalid),
+        )
 
         // Then
         val failure =
             LedgerFailure(LedgerFailureKind.DATA_CORRUPTION, "Campaign", "C1", "status", "dataCorruption")
-        assertEquals(List(2) { LedgerWriteResult.Failed(failure) }, results)
+        assertEquals(List(4) { CampaignSaveResult.Failed(failure) }, results)
         assertEquals(CampaignsReadResult.Loaded(emptyList()), campaigns.fetchCampaigns())
     }
 
@@ -163,9 +249,9 @@ class CampaignLedgerTest {
         // When
         val results = listOf(
             campaigns.fetchCampaigns(),
-            campaigns.saveCampaign(campaign),
-            campaigns.removeCampaign("C1", "campaign"),
-            campaigns.renameCampaign(campaign, "old"),
+            campaigns.saveCampaign(campaign, base = null),
+            campaigns.removeCampaign("C1"),
+            campaigns.renameCampaign(campaign, base = campaign),
             campaigns.fetchReminderLinks(),
             campaigns.saveReminderLink(RawReminderLink("C1", "E1", 1)),
             campaigns.removeReminderLink("C1"),
@@ -176,9 +262,9 @@ class CampaignLedgerTest {
             LedgerFailure(LedgerFailureKind.DATABASE_UNAVAILABLE, "", "", "", "databaseUnavailable")
         val expected = listOf(
             CampaignsReadResult.Failed(failure),
-            LedgerWriteResult.Failed(failure),
+            CampaignSaveResult.Failed(failure),
             CampaignRemovalResult.Failed(failure),
-            LedgerWriteResult.Failed(failure),
+            CampaignSaveResult.Failed(failure),
             ReminderLinksReadResult.Failed(failure),
             LedgerWriteResult.Failed(failure),
             LedgerWriteResult.Failed(failure),

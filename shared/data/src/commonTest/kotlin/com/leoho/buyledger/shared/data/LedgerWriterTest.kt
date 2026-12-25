@@ -2,9 +2,13 @@
 
 package com.leoho.buyledger.shared.data
 
+import com.leoho.buyledger.shared.coremodel.NameCollator
 import com.leoho.buyledger.shared.coremodel.OrderStatus
+import com.leoho.buyledger.shared.coremodel.PaymentMethodFlags
 import com.leoho.buyledger.shared.data.RecordingWriteBack.FinishedWrite
 import com.leoho.buyledger.shared.data.records.OrderRecords
+import com.leoho.buyledger.shared.domain.LookupItemAddition
+import com.leoho.buyledger.shared.domain.LookupKind
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -14,6 +18,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -21,7 +26,7 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 
-/** 測試 [LedgerWriter] 的順序、寫回掛勾、取消與排他區段 */
+/** 測試 [LedgerWriter] 的順序、寫回掛勾、取消、排他區段與編輯前的讀取 */
 class LedgerWriterTest {
 
     // spectra-scenario: shared-ledger-database / A write that changes the ledger
@@ -38,10 +43,10 @@ class LedgerWriterTest {
         val campaign = makeCampaign("C1", name = "New")
 
         // When
-        makeCampaignRepository(handle, writer).renameCampaign(campaign, previousName = "Old").valueOrFail()
+        makeCampaignRepository(handle, writer).saveCampaign(campaign, base = null).valueOrFail()
 
         // Then
-        val operation = CampaignWriteBackOperation.Rename(campaign.toRawCampaign(), previousName = "Old")
+        val operation = CampaignWriteBackOperation.Save(campaign.toRawCampaign())
         assertEquals(listOf(FinishedWrite(1, operation, WriteResultCode.WRITTEN)), writeBack.finishedWrites)
         assertEquals(listOf(initialSequence), sequencesAtFinish)
         assertEquals(initialSequence + 1, handle.changes.sequence.value)
@@ -203,7 +208,7 @@ class LedgerWriterTest {
 
         // When
         val attachments = listOf(writer.attachWriteBack(first), writer.attachWriteBack(second))
-        makeCampaignRepository(handle, writer).saveCampaign(makeCampaign("C1")).valueOrFail()
+        makeCampaignRepository(handle, writer).saveCampaign(makeCampaign("C1"), base = null).valueOrFail()
 
         // Then
         assertEquals(listOf(true, false), attachments)
@@ -344,6 +349,68 @@ class LedgerWriterTest {
         assertFalse(hasRunBeforeWriteFinished)
         assertTrue(hasRun)
         assertTrue(hasReturned)
+        assertEquals(listOf("A1"), handle.orderIds())
+    }
+
+    /** 驗證編輯前的讀取等先前送出的寫入結束，讀得到它們，而且不呼叫寫回掛勾 */
+    @Test
+    fun readAfterWrites_前面還有寫入_讀到寫入後的內容() = runTest {
+        // Given
+        val handle = makeMemoryLedger().handle
+        val writer = makeWriter(handle, scope = this)
+        val writeBack = RecordingWriteBack()
+        writer.attachWriteBack(writeBack)
+        val campaigns = makeCampaignRepository(handle, writer)
+        val catalog = makeLookupRepository(handle, NameCollator { lhs, rhs -> lhs.compareTo(rhs) }, writer)
+        val running = CompletableDeferred<Unit>()
+        launch {
+            writer.write {
+                running.await()
+                PersistenceResult.Success(LedgerCommit.unchanged(Unit))
+            }
+        }
+        val campaign = makeCampaign("C1", name = "New")
+        launch { campaigns.saveCampaign(campaign, base = null) }
+        launch { catalog.addItem(LookupKind.CATEGORY, LookupItemAddition("Tea", PaymentMethodFlags(false, false))) }
+
+        // When
+        val fetchedCampaigns = async { campaigns.fetchCurrentCampaigns() }
+        val fetchedCatalog = async { catalog.fetchCurrentCatalog() }
+        runCurrent()
+        val hasReadBeforeWrites = fetchedCampaigns.isCompleted || fetchedCatalog.isCompleted
+        running.complete(Unit)
+
+        // Then
+        assertEquals(listOf(campaign), fetchedCampaigns.await().valueOrFail())
+        assertEquals(listOf("Tea"), fetchedCatalog.await().catalog.categories)
+        assertFalse(hasReadBeforeWrites)
+        assertEquals(3, writeBack.finishedWrites.size)
+    }
+
+    /** 驗證等待途中取消編輯前的讀取時，鎖不會被占住，之後的寫入照常 */
+    @Test
+    fun readAfterWrites_等待途中取消_之後的寫入照常() = runTest {
+        // Given
+        val handle = makeMemoryLedger().handle
+        val writer = makeWriter(handle, WriteBackPolicy.NOT_USED, scope = this)
+        val running = CompletableDeferred<Unit>()
+        launch {
+            writer.write {
+                running.await()
+                PersistenceResult.Success(LedgerCommit.unchanged(Unit))
+            }
+        }
+        var hasRead = false
+        val reader = launch { writer.readAfterWrites { hasRead = true } }
+        runCurrent()
+
+        // When
+        reader.cancel()
+        running.complete(Unit)
+        makeOrderRepository(handle, writer).createOrder(OrderInput(makeOrder("A1"), emptyList())).valueOrFail()
+
+        // Then
+        assertFalse(hasRead)
         assertEquals(listOf("A1"), handle.orderIds())
     }
 

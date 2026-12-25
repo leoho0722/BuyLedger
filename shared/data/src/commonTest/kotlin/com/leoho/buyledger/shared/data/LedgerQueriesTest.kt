@@ -26,7 +26,7 @@ class LedgerQueriesTest {
         val noFlags = PaymentMethodFlags(isCardless = false, isBankTransfer = false)
         val link = CampaignReminderLink("C1", "event", Instant.fromEpochMilliseconds(1_700_000_000_000))
         orders.createOrder(OrderInput(makeOrder("A1"), photos = emptyList())).valueOrFail()
-        campaigns.saveCampaign(makeCampaign("C1", name = "四月團")).valueOrFail()
+        campaigns.saveCampaign(makeCampaign("C1", name = "四月團"), base = null).valueOrFail()
         campaigns.saveReminderLink(link).valueOrFail()
         lookups.addItem(LookupKind.CATEGORY, LookupItemAddition("服飾", noFlags)).valueOrFail()
 

@@ -1,30 +1,38 @@
 package com.leoho.buyledger.shared.presentation
 
+import com.leoho.buyledger.shared.data.LedgerAssemblyApi
 import kotlin.coroutines.EmptyCoroutineContext
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.job
 import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.withContext
 
-/** [Store] 回報給平台的錯誤種類 */
-public enum class StoreFaultKind {
+/**
+ * [Store] 回報給平台的錯誤種類
+ *
+ * @property isProgrammingError 代表程式寫錯時是 `true`；`false` 是正常使用也會發生的失敗，平台記錄時用較低的等級
+ */
+public enum class StoreFaultKind(public val isProgrammingError: Boolean) {
 
     /** `send`、`takeOutputs` 或 `close` 不是在主執行緒呼叫 */
-    OFF_MAIN_THREAD,
+    OFF_MAIN_THREAD(isProgrammingError = true),
 
     /** reducer 丟出例外，狀態保持不變 */
-    REDUCER_FAILED,
+    REDUCER_FAILED(isProgrammingError = true),
 
     /** 副作用丟出自己沒有處理的例外 */
-    EFFECT_FAILED,
+    EFFECT_FAILED(isProgrammingError = true),
 
     /** [Store] 關閉後寫入失敗，畫面不會知道；不是程式寫錯 */
-    LATE_COMMIT_FAILED,
+    LATE_COMMIT_FAILED(isProgrammingError = false),
 
     /** 讀取資料失敗，畫面已經有內容時看不出來；不是程式寫錯 */
-    LOAD_FAILED,
+    LOAD_FAILED(isProgrammingError = false),
 }
 
 /** 記錄 [Store] 的錯誤，由平台實作 */
@@ -50,7 +58,7 @@ public interface StoreFaultReporter {
  * @property faultReporter 記錄錯誤的物件
  * @throws IllegalArgumentException [mainDispatcher] 不排隊就直接執行時
  */
-public class StoreRuntime(
+public class StoreRuntime @LedgerAssemblyApi constructor(
     internal val mainDispatcher: CoroutineDispatcher,
     private val computeDispatcher: CoroutineDispatcher,
     internal val isMainThread: () -> Boolean,
@@ -59,6 +67,16 @@ public class StoreRuntime(
 
     /** 只執行 [Effect.Commit]；壽命和這個物件相同，從不取消 */
     internal val commitScope = CoroutineScope(SupervisorJob() + mainDispatcher)
+
+    /** [lateFailureCount] 的儲存位置 */
+    private val mutableLateFailureCount = MutableStateFlow(0L)
+
+    /**
+     * 畫面關閉後才失敗、需要告知使用者的寫入總數，只會增加
+     *
+     * 平台記住已經告知過的次數，比它大時告知一次；較晚訂閱或重新訂閱都不會漏掉
+     */
+    public val lateFailureCount: StateFlow<Long> = mutableLateFailureCount.asStateFlow()
 
     init {
         require(mainDispatcher.isDispatchNeeded(EmptyCoroutineContext)) {
@@ -77,6 +95,11 @@ public class StoreRuntime(
             if (commits.isEmpty()) return
             commits.joinAll()
         }
+    }
+
+    /** 記下一次需要告知使用者的失敗；在主執行緒呼叫 */
+    internal fun addLateFailure() {
+        mutableLateFailureCount.value += 1
     }
 
     /**

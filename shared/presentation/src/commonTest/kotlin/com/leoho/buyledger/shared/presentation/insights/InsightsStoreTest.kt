@@ -212,6 +212,7 @@ class InsightsStoreTest {
         )
     }
 
+    // spectra-scenario: campaign-analytics-surfaces / Insights shows the per-campaign ranking on a cold launch
     // spectra-scenario: campaign-analytics-surfaces / Profit ranking is shown
     /** 驗證開團改變後毛利排行由高到低重新排列，沒有訂單的開團不列出 */
     @Test
@@ -715,9 +716,25 @@ class InsightsStoreTest {
     }
 
     // spectra-scenario: campaign-analytics-surfaces / Navigate from the insights ranking
-    /** 驗證點選毛利排行的開團，送出一次帶有名稱的輸出，狀態不變 */
+    /** 驗證點選毛利排行的開團，送出一次前往該開團詳情的輸出，狀態不變 */
     @Test
-    fun send_點選開團_輸出前往該開團() = testInsights {
+    fun send_點選開團_輸出前往該開團的詳情() = testInsights {
+        // Given
+        send(Started)
+        receiveLedger(listOf(todayOrder.copy(campaignNames = listOf("A團"))), listOf(makeCampaign("A團")))
+        receiveAnalytics(todayAnalytics.copy(campaignRanks = listOf(makeSoleRank("A團"))))
+
+        // When
+        send(InsightsIntent.CampaignTapped("A團"))
+
+        // Then
+        expectOutputs(InsightsOutput.Navigate(Destination.CampaignDetail("A團-id")))
+    }
+
+    // spectra-scenario: campaign-analytics-surfaces / The selected campaign no longer exists
+    /** 驗證點選的開團已經不在帳本裡時，送出一次前往開團清單的輸出 */
+    @Test
+    fun send_點選已不存在的開團_輸出前往開團清單() = testInsights {
         // Given
         send(Started)
 
@@ -725,7 +742,7 @@ class InsightsStoreTest {
         send(InsightsIntent.CampaignTapped("A團"))
 
         // Then
-        expectOutputs(InsightsOutput.Navigate(Destination.CampaignNamed("A團")))
+        expectOutputs(InsightsOutput.Navigate(Destination.AllCampaigns))
     }
 
     /** 驗證點選類別排行的類別，送出一次前往該類別訂單的輸出 */

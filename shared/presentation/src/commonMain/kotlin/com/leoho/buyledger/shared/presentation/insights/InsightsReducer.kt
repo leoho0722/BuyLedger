@@ -95,7 +95,10 @@ internal class InsightsReducer(
         InsightsCalculationFailed -> Next(afterFailure(state))
         InsightsIntent.ScreenAppeared, InsightsIntent.RetryRequested -> refresh(state)
         is InsightsIntent.RangeSelected -> selectRange(state, intent.range)
-        is InsightsIntent.CampaignTapped -> navigate(state, Destination.CampaignNamed(intent.name))
+        is InsightsIntent.CampaignTapped -> navigate(
+            state,
+            state.inputs.ledger?.destinationOfCampaign(intent.name) ?: Destination.AllCampaigns,
+        )
         is InsightsIntent.CategoryTapped -> navigate(state, Destination.OrdersOfCategory(intent.name))
     }
 

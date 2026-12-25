@@ -18,7 +18,7 @@ import kotlin.time.Duration
  * @property handle 共用資料庫連線的擁有者
  * @property writer 帳本寫入的唯一入口
  */
-public class OrderRepository(
+public class OrderRepository @LedgerAssemblyApi constructor(
     private val handle: DatabaseHandle,
     private val writer: LedgerWriter,
 ) {

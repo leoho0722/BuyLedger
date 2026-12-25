@@ -30,6 +30,7 @@ public class LedgerQueries(
  * @param loader 讀取的方式
  * @return 都還沒有開始讀取的來源
  */
+@LedgerAssemblyApi
 public fun makeLedgerQueries(changes: LedgerChanges, scope: CoroutineScope, loader: LedgerQueryLoader): LedgerQueries =
     LedgerQueries(
         orders = LedgerQuery(changes, scope, loader::loadOrders),

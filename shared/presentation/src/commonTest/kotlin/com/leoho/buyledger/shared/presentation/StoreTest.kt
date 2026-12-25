@@ -631,6 +631,47 @@ class StoreTest {
         }
     }
 
+    /** 驗證只有關閉後才失敗、而且使用者要求的寫入會讓次數增加，每次失敗增加一次 */
+    @Test
+    fun lateFailureCount_寫入失敗的各種時機_只計入關閉後需要告知的失敗() = runTest {
+        for (case in LateFailureCase.entries) {
+            // Given
+            val gate = CompletableDeferred<Unit>()
+            val runtime = makeTestRuntime()
+            val reducer = TestReducer { intent ->
+                val save = commitEffect(case.notice) {
+                    gate.await()
+                    if (case.isFailing) CommitResult.Failed("failed", "constraint") else CommitResult.Completed("saved")
+                }
+                if (intent == "save") listOf(save) else emptyList()
+            }
+            val store = Store(reducer, runtime)
+            repeat(case.writeCount) { store.send("save") }
+            runCurrent()
+            if (case.isClosed) store.close()
+
+            // When
+            gate.complete(Unit)
+            runCurrent()
+
+            // Then
+            assertEquals(case.expectedCount, runtime.lateFailureCount.value, case.name)
+        }
+    }
+
+    /** 驗證只有代表程式寫錯的種類標為程式錯誤，讀取失敗與關閉後的寫入失敗不是 */
+    @Test
+    fun isProgrammingError_各種回報_只有程式寫錯的為真() {
+        // When
+        val programmingErrors = StoreFaultKind.entries.filter { it.isProgrammingError }
+
+        // Then
+        assertEquals(
+            listOf(StoreFaultKind.OFF_MAIN_THREAD, StoreFaultKind.REDUCER_FAILED, StoreFaultKind.EFFECT_FAILED),
+            programmingErrors,
+        )
+    }
+
     /** 驗證鍵帶有參數時，回報只有鍵的型別名稱，不含參數 */
     @Test
     fun report_鍵帶有客戶名稱_只回報型別名稱() = runTest {
@@ -1079,4 +1120,34 @@ class StoreTest {
             )
         }
     }
+}
+
+/**
+ * 寫入失敗的時機與應該增加的次數
+ *
+ * @property notice 要不要告知使用者
+ * @property isClosed 寫入結束前是否已經關閉
+ * @property isFailing 寫入是否失敗
+ * @property writeCount 寫入的次數
+ * @property expectedCount 應該增加的次數
+ */
+private enum class LateFailureCase(
+    val notice: LateFailureNotice,
+    val isClosed: Boolean,
+    val isFailing: Boolean,
+    val writeCount: Int,
+    val expectedCount: Long,
+) {
+
+    /** 關閉後失敗兩次 */
+    CLOSED_TWICE(LateFailureNotice.TELL_USER, isClosed = true, isFailing = true, writeCount = 2, expectedCount = 2),
+
+    /** 關閉後失敗，但使用者沒有要求這次寫入 */
+    CLOSED_LOG_ONLY(LateFailureNotice.LOG_ONLY, isClosed = true, isFailing = true, writeCount = 1, expectedCount = 0),
+
+    /** 畫面還開著，原因由畫面顯示 */
+    OPEN(LateFailureNotice.TELL_USER, isClosed = false, isFailing = true, writeCount = 1, expectedCount = 0),
+
+    /** 關閉後寫入成功 */
+    CLOSED_SUCCEEDED(LateFailureNotice.TELL_USER, isClosed = true, isFailing = false, writeCount = 1, expectedCount = 0),
 }

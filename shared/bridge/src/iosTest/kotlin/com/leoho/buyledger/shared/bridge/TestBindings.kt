@@ -39,5 +39,7 @@ internal fun makeBindings(
         biometrics = capabilities,
         calendar = capabilities,
         environmentEvents = capabilities,
+        calendarReminders = capabilities,
+        systemSettings = capabilities,
     ),
 )
