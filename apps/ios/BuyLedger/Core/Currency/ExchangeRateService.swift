@@ -5,10 +5,9 @@
 //  Created by Leo Ho on 2026/9/26.
 //
 
-import ComposableArchitecture
 import Foundation
 
-/// 取得指定基準幣別最新匯率的操作入口；正式實作在 `liveValue`、Preview 假資料在 `previewValue`、測試預設值在 `testValue`
+/// 取得指定基準幣別最新匯率的操作入口；`init(httpClient:configurationStore:now:)` 建立正式實作
 struct ExchangeRateService: Sendable {
 
     // MARK: - Properties
@@ -24,29 +23,22 @@ struct ExchangeRateService: Sendable {
     var fetchLatest: FetchLatest
 }
 
-// MARK: - Nested Types
+// MARK: - Init
 
 extension ExchangeRateService {
 
-    /// `fetchLatest` 的函式型別
-    typealias FetchLatest = @Sendable (
-        _ base: CurrencyCode
-    ) async throws(APIError) -> FxRateSnapshot
-}
-
-// MARK: - DependencyKey
-
-extension ExchangeRateService: DependencyKey {
-
-    /// 正式 App 使用注入的 HTTP、設定來源與目前時間取得最新匯率
+    /// 建立正式實作
     ///
-    /// - Note: 必須是 computed property，測試才能用 `withDependencies` 換掉 Client、Store 與時間
-    static var liveValue: Self {
-        @Dependency(\.httpClient) var httpClient
-        @Dependency(\.appConfigurationStore) var configurationStore
-        @Dependency(\.date) var date
-
-        return Self(
+    /// - Parameters:
+    ///   - httpClient: 傳送匯率請求的 HTTP client
+    ///   - configurationStore: 提供 API 金鑰的設定來源
+    ///   - now: 取得目前時間，回應沒有更新時間時使用
+    init(
+        httpClient: any HTTPClientProtocol,
+        configurationStore: any AppConfigurationStoreProtocol,
+        now: @escaping @Sendable () -> Date
+    ) {
+        self.init(
             fetchLatest: { base throws(APIError) in
                 guard let apiKey = configurationStore.string(
                     forKey: ExchangeRateEndpoint.apiKeyConfigurationKey
@@ -65,12 +57,27 @@ extension ExchangeRateService: DependencyKey {
                         errorType: response.errorType
                     )
                 }
-                return response.toSnapshot(base: base, fallbackDate: date.now)
+                return response.toSnapshot(base: base, fallbackDate: now())
             }
         )
     }
+}
 
-    #if DEBUG
+// MARK: - Nested Types
+
+extension ExchangeRateService {
+
+    /// `fetchLatest` 的函式型別
+    typealias FetchLatest = @Sendable (
+        _ base: CurrencyCode
+    ) async throws(APIError) -> FxRateSnapshot
+}
+
+// MARK: - Computed Properties
+
+#if DEBUG
+
+extension ExchangeRateService {
 
     /// Preview 使用固定匯率資料
     static var previewValue: Self {
@@ -82,31 +89,6 @@ extension ExchangeRateService: DependencyKey {
             fetchLatest: { _ in FxRateSnapshot.fallback }
         )
     }
-
-    #endif
-
-    /// 測試預設值；每個 closure 都必須由測試明確覆寫
-    static var testValue: Self {
-        Self(
-            fetchLatest: unimplemented(
-                "ExchangeRateService.fetchLatest",
-                placeholder: FxRateSnapshot(
-                    date: Date(timeIntervalSince1970: 0),
-                    base: .twd,
-                    rates: [:]
-                )
-            )
-        )
-    }
 }
 
-// MARK: - DependencyValues
-
-extension DependencyValues {
-
-    /// 供 reducer 以 `@Dependency(\.exchangeRateService)` 取得的 Exchange Rate Service
-    var exchangeRateService: ExchangeRateService {
-        get { self[ExchangeRateService.self] }
-        set { self[ExchangeRateService.self] = newValue }
-    }
-}
+#endif

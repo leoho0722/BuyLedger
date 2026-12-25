@@ -124,30 +124,33 @@ struct BLUITestConfigurationTests {
         #expect(configuration.shouldKeepViewAnimations == false)
     }
 
-    /// 驗證帶入合成訂單清單旗標時，設定要求顯示合成訂單清單
-    @Test
-    func init_帶合成訂單清單旗標_顯示合成訂單清單() {
+    /// 驗證只有 UI 測試而且沒有指定資料遷移時，種子資料直接寫進共用資料庫；一般啟動不寫種子資料
+    ///
+    /// - Parameters:
+    ///   - arguments: App 啟動參數
+    ///   - expected: 預期是否直接寫進共用資料庫
+    @Test(
+        "只有沒有指定資料遷移的 UI 測試直接寫進共用資料庫",
+        arguments: [
+            ([], false),
+            (["-BLUITestMigration", "switched"], false),
+            (["-BLUITest"], true),
+            (["-BLUITest", "-BLUITestMigration", "switched"], false),
+            (["-BLUITest", "-BLUITestMigration", "notSwitched"], false),
+        ] as [([String], Bool)]
+    )
+    func shouldSeedSharedDatabase_各種啟動_只有沒指定遷移的UI測試直接寫入(
+        arguments: [String],
+        expected: Bool
+    ) {
         // Given
-        let arguments = ["-BLUITest", "-BLUITestSyntheticOrderList"]
-
-        // When
         let configuration = BLUITestConfiguration(arguments: arguments)
 
-        // Then
-        #expect(configuration.shouldShowSyntheticOrderList == true)
-    }
-
-    /// 驗證只帶測試旗標時，設定不要求顯示合成訂單清單
-    @Test
-    func init_未帶合成訂單清單旗標_不顯示合成訂單清單() {
-        // Given
-        let arguments = ["-BLUITest"]
-
         // When
-        let configuration = BLUITestConfiguration(arguments: arguments)
+        let shouldSeedSharedDatabase = configuration.shouldSeedSharedDatabase
 
         // Then
-        #expect(configuration.shouldShowSyntheticOrderList == false)
+        #expect(shouldSeedSharedDatabase == expected)
     }
 
     /// 驗證沒有任何啟動參數時，UI 測試停用，其餘設定皆為預設值
@@ -177,11 +180,12 @@ struct BLUITestConfigurationTests {
         #expect(configuration.biometricScenario == .success)
         #expect(configuration.persistenceMode == .inMemory)
         #expect(configuration.shouldResetPersistentStore == false)
-        #expect(configuration.migration == .switched)
+        #expect(configuration.migration == nil)
+        #expect(configuration.shouldSeedSharedDatabase == false)
         #expect(configuration.shouldKeepViewAnimations == false)
-        #expect(configuration.shouldShowSyntheticOrderList == false)
     }
 
+    // spectra-scenario: ui-test-launch-harness / UI test launch activates the harness
     /// 驗證啟動參數含執行檔路徑與 `-BLUITest` 時，啟用 UI 測試設定
     @Test
     func init_帶測試旗標_啟用測試設定() {
@@ -232,7 +236,6 @@ struct BLUITestConfigurationTests {
             "-BLUITestMigration",
             "notSwitched",
             "-BLUITestKeepViewAnimations",
-            "-BLUITestSyntheticOrderList",
         ]
         let expectedReferenceDate = Date(timeIntervalSince1970: 1_768_465_800)
 
@@ -252,7 +255,6 @@ struct BLUITestConfigurationTests {
         #expect(configuration.migration == .notSwitched)
         #expect(configuration.persistenceMode == .persistent)
         #expect(configuration.shouldKeepViewAnimations)
-        #expect(configuration.shouldShowSyntheticOrderList)
     }
 
     /// 驗證切換要中止時一律使用檔案資料庫，其他啟動照參數指定

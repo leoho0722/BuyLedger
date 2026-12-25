@@ -8,7 +8,7 @@
 import BuyLedgerSharedMigration
 
 /// 落地 (把共用資料庫的資料寫回 SwiftData) 沒有完成的原因
-enum LandingFailure: Hashable, Sendable {
+enum LandingFailure: Codable, Hashable, Sendable {
 
     /// 之前幾次都在完成之前終止
     case interrupted

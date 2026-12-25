@@ -120,6 +120,7 @@ struct CustomersViewStateTests {
         #expect(viewState.customers.map(\.tier) == [.new, .regular, .vip])
     }
 
+    // spectra-scenario: shared-presentation-store / A malformed amount in a row
     /// 驗證金額字串格式錯誤時沒有金額而不是 0，並記一筆只有欄位名稱的紀錄
     @Test("金額格式錯誤時沒有金額，紀錄只寫欄位名稱")
     func init_金額格式錯誤_沒有金額並只記欄位名稱() {

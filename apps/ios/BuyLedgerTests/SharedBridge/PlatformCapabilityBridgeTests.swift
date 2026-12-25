@@ -112,7 +112,9 @@ struct PlatformCapabilityBridgeTests {
                     makeStore: { defaultsStore },
                     notificationCenter: NotificationCenter()
                 ),
-                biometrics: SharedBiometricAuthenticator { biometrics },
+                biometrics: SharedBiometricAuthenticator(
+                    locale: Locale(identifier: "zh-Hant")
+                ) { biometrics },
                 calendar: SharedLedgerCalendarSource { Calendar(identifier: .gregorian) },
                 environmentEvents: StubAppEnvironmentEvents(),
                 calendarReminders: StubCalendarReminderScheduler(),
@@ -128,9 +130,8 @@ struct PlatformCapabilityBridgeTests {
         )
         let store = KotlinReference(
             environment.object.makeSettingsStore(
-                authenticationReason: "解鎖",
                 appVersion: "3.0.0 (1)",
-                showsMigrationStatusEntry: true
+                legacyData: .IMPORTED
             )
         )
         try await waitForSettings(of: store) { $0.availableCurrencyCodes.contains("AUD") }
@@ -218,6 +219,24 @@ struct PlatformCapabilityBridgeTests {
         store.object.close()
         try await environment.object.close()
         try directory.remove()
+    }
+
+    /// 驗證寫入暫存照片使用共用模組的規格，最長邊 1,600 像素，JPEG 品質 0.75
+    ///
+    /// - Throws: 建立資料庫或刪除目錄失敗時丟出錯誤
+    @Test("暫存照片使用共用模組的規格")
+    func photoNormalizationSpec_寫入暫存照片_使用共用的規格() async throws {
+        try await SharedLedgerTestSupport.withLedger { environment in
+            // When
+            let spec = environment.object.photoNormalizationSpec()
+            let writer = StagedPhotoWriter(environment: environment.object) { UUID(1) }
+
+            // Then
+            #expect(spec.maxPixelSize == 1_600)
+            #expect(spec.jpegQuality == 0.75)
+            #expect(writer.maxPixelSize == 1_600)
+            #expect(writer.jpegQuality == 0.75)
+        }
     }
 }
 

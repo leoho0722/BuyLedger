@@ -11,6 +11,9 @@ import XCTest
 @MainActor
 final class DashboardMonthlyGoalUITests: BLUITestCase {
 
+    // spectra-scenario: app-settings / A settings write reaches every screen
+    // spectra-scenario: app-settings / A settings write reaches every screen / changing the monthly goal
+    // spectra-scenario: shared-presentation-store / Changing the monthly goal on the settings screen
     /// 驗證在設定頁改過月目標、總覽顯示新目標之後，以沒有指定月目標的參數重新啟動，總覽顯示預設的月目標
     ///
     /// - Throws: 設定頁或總覽未就緒、總覽沒有先顯示修改後的月目標時丟出測試錯誤

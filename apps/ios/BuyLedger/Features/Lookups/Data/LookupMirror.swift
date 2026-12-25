@@ -12,8 +12,23 @@ struct LookupMirror: Sendable {
 
     // MARK: - Properties
 
-    /// 兩個資料庫的主檔 Service
-    let pair: MirroredPair<LookupService>
+    /// 兩個資料庫的主檔讀取
+    let pair: MirroredPair<Reads>
+}
+
+// MARK: - Nested Types
+
+extension LookupMirror {
+
+    /// 一個資料庫要比較的讀取
+    struct Reads: Sendable {
+
+        /// 讀取完整目錄
+        let fetchCatalog: LookupService.FetchCatalog
+
+        /// 計算使用指定付款方式的訂單數
+        let countOrders: LookupService.CountOrders
+    }
 }
 
 // MARK: - Init
@@ -31,13 +46,17 @@ extension LookupMirror {
         environment: KotlinReference<SharedEnvironment>,
         mirroring: LedgerMirroring
     ) {
-        let adapter = SharedLookupAdapter(
-            environment: environment,
-            writeRunner: mirroring.writeRunner
-        )
+        let legacy = LookupService.swiftData(database: database)
+        let shared = SharedLookupReader(environment: environment)
         pair = MirroredPair(
-            legacy: .swiftData(database: database),
-            shared: adapter.service,
+            legacy: Reads(
+                fetchCatalog: legacy.fetchCatalog,
+                countOrders: legacy.countOrders
+            ),
+            shared: Reads(
+                fetchCatalog: shared.fetchCatalog,
+                countOrders: shared.countOrders
+            ),
             mirroring: mirroring
         )
     }
@@ -51,14 +70,14 @@ extension LookupMirror {
     var readProbes: [LedgerReadProbe] {
         [
             pair.readProbe("fetchCatalog", describing: describe(readResult:)) {
-                service throws(PersistenceError) in
-                await service.fetchCatalog()
+                reads throws(PersistenceError) in
+                await reads.fetchCatalog()
             },
             pair.readProbe("countOrders", describing: describe(orderCounts:)) {
-                service throws(PersistenceError) in
+                reads throws(PersistenceError) in
                 var counts: [Int] = []
-                for method in await service.fetchCatalog().catalog.paymentMethods {
-                    counts.append(try await service.countOrders(method.name))
+                for method in await reads.fetchCatalog().catalog.paymentMethods {
+                    counts.append(try await reads.countOrders(method.name))
                 }
                 return counts
             },

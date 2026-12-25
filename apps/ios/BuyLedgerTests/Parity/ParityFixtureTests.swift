@@ -118,6 +118,19 @@ struct ParityFixtureTests {
         #expect(mismatch == nil)
     }
 
+    /// 驗證訂單的搜尋文字與商品小計和對照檔相同
+    @Test
+    func check_orderSearchSubtotal_和對照檔相同() async {
+        // Given
+        let subject = OrderSearchSubtotalParity()
+
+        // When
+        let mismatch = await mismatch(in: subject)
+
+        // Then
+        #expect(mismatch == nil)
+    }
+
     // spectra-scenario: shared-ledger-database / Creating an order with an existing identifier
     // spectra-scenario: shared-ledger-database / Saving an order with its photos
     // spectra-scenario: shared-ledger-database / Renaming a fee item used by orders

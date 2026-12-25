@@ -41,6 +41,7 @@ struct LocalizationCatalogSourceGuardsTests {
         )
     }
 
+    // spectra-scenario: app-localization / Legacy string-key APIs are absent
     /// 驗證正式程式碼不呼叫舊本地化 API，且動態 `LocalizedStringKey` 只能使用字面值
     ///
     /// - Throws: 原始檔列舉或讀取失敗時丟出錯誤
@@ -171,6 +172,8 @@ struct LocalizationCatalogSourceGuardsTests {
         #expect(!violations.isEmpty == scenario.shouldViolate)
     }
 
+    // spectra-scenario: condition-readability / Existing invalid and boundary inputs remain unchanged
+    // spectra-scenario: condition-readability / Existing invalid and boundary inputs remain unchanged / Boundary outputs
     /// 驗證禁止寫法掃描器命中每個禁止的寫法，且不誤判不含禁止寫法的原始碼
     ///
     /// - Parameter scenario: 原始碼片段與是否應命中的固定預期

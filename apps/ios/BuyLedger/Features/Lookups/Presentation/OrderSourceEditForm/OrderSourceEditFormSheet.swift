@@ -14,11 +14,14 @@ struct OrderSourceEditFormSheet: View {
 
     // MARK: - Properties
 
+    /// App 語言的 `locale`，用來解析朗讀的文字
+    @Environment(\.locale) private var locale
+
     /// 目前使用的動態字級大小
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     /// 費用數值欄的最小寬度，隨字級放大，容得下七位數
-    @ScaledMetric(relativeTo: .body) private var feeValueMinWidth: CGFloat = 72
+    @ScaledMetric(relativeTo: .body) private var feeValueMinWidth: CGFloat = 80
 
     /// 輸入欄的鍵盤焦點
     ///
@@ -87,6 +90,7 @@ private extension OrderSourceEditFormSheet {
                     Text(rejection.message)
                         .foregroundStyle(LKColor.dangerInk)
                         .accessibilityIdentifier(BLAccessibilityID.OrderSourceEdit.problemMessage)
+                        .id(BLFormProblemNotice.Row.rejection)
                 }
             }
 
@@ -103,10 +107,7 @@ private extension OrderSourceEditFormSheet {
         .formStyle(.grouped)
         .scrollDismissesKeyboard(.interactively)
         .sharedFocus($focusedField, host: host)
-        .lookupFormProblemAnnouncement(
-            for: form.problem,
-            saveFailedMessage: form.saveFailedMessage
-        )
+        .blFormProblemFeedback(form.problemNotice(locale: locale))
         .accessibilityIdentifier(BLAccessibilityID.OrderSourceEdit.root)
         .navigationTitle(Text("orders.lookup.label.editOrderSource"))
         .navigationBarTitleDisplayMode(.inline)

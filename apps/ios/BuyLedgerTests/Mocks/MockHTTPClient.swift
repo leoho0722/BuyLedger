@@ -5,7 +5,6 @@
 //  Created by Leo Ho on 2026/9/26.
 //
 
-import ComposableArchitecture
 import Foundation
 
 @testable import BuyLedger
@@ -16,13 +15,13 @@ final class MockHTTPClient: Sendable {
     // MARK: - Properties
 
     /// `data(for:)` 的呼叫次數
-    private let dataCallCountState = LockIsolated(0)
+    private let dataCallCountState = LockedValue(0)
 
     /// `data(for:)` 依呼叫順序收到的請求
-    private let dataReceivedArgumentsState = LockIsolated<[URLRequest]>([])
+    private let dataReceivedArgumentsState = LockedValue<[URLRequest]>([])
 
     /// `data(for:)` 要回傳的固定結果
-    private let dataResultState = LockIsolated<Result<(Data, HTTPURLResponse), APIError>>(
+    private let dataResultState = LockedValue<Result<(Data, HTTPURLResponse), APIError>>(
         .failure(
             .transport(
                 underlying: NSError(
@@ -35,10 +34,10 @@ final class MockHTTPClient: Sendable {
     )
 
     /// `bytes(for:)` 的呼叫次數
-    private let bytesCallCountState = LockIsolated(0)
+    private let bytesCallCountState = LockedValue(0)
 
     /// `bytes(for:)` 依呼叫順序收到的請求
-    private let bytesReceivedArgumentsState = LockIsolated<[URLRequest]>([])
+    private let bytesReceivedArgumentsState = LockedValue<[URLRequest]>([])
 }
 
 // MARK: - Computed Properties

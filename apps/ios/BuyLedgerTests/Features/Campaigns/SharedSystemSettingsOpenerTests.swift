@@ -6,7 +6,6 @@
 //
 
 import BuyLedgerSharedCapabilities
-import ComposableArchitecture
 import Testing
 
 @testable import BuyLedger
@@ -40,7 +39,7 @@ struct SharedSystemSettingsOpenerTests {
     @Test("建立時不取用服務")
     func init_建立能力_不取用服務() {
         // Given
-        let accessCount = LockIsolated(0)
+        let accessCount = LockedValue(0)
 
         // When
         _ = SharedSystemSettingsOpener {

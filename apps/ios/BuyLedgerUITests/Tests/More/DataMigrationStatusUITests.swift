@@ -11,15 +11,39 @@ import XCTest
 @MainActor
 final class DataMigrationStatusUITests: BLUITestCase {
 
+    // spectra-scenario: ui-test-launch-harness / A default UI test launch
     // spectra-scenario: ui-test-launch-harness / Seeded orders appear with the shared database as primary
+    /// 驗證沒有指定資料遷移的啟動直接使用共用資料庫，訂單清單看得到種子訂單，原本的資料庫沒有任何訂單
+    ///
+    /// - Throws: 啟動、導覽或捲動失敗時丟出測試錯誤
+    func testOpenDataMigration_預設啟動_種子只在共用資料庫() throws {
+        // Given
+        let app = try launch(LaunchOptions(seed: .minimalOrders))
+        let orders = try OrdersScreen(app: app).open()
+        XCTAssertTrue(orders.orderRow(orderID: "UITEST-MIN-001").waitForExistence(timeout: 10))
+        let settings = try SettingsScreen(app: app).open()
+
+        // When
+        let status = try settings.openDataMigration()
+        let modeText = status.modeText
+        let primaryStoreText = status.primaryStoreText
+        try status.revealCount(of: "order")
+
+        // Then
+        XCTAssertEqual(modeText, "已完成")
+        XCTAssertEqual(primaryStoreText, "共用資料庫")
+        XCTAssertEqual(status.countText(of: "order"), "原本的資料庫 0，共用資料庫 3")
+    }
+
+    // spectra-scenario: ui-test-launch-harness / A migration scenario
     // spectra-scenario: migration-diagnostics / After a clean switch
-    /// 驗證預設啟動已切換到共用資料庫，訂單清單看得到種子訂單，狀態頁顯示使用中的資料庫、完成與切換的時間、
+    /// 驗證匯入並切換的啟動看得到種子訂單，狀態頁顯示使用中的資料庫、完成與切換的時間、
     /// 寫回進行中、可以換回與兩邊相同的訂單筆數
     ///
     /// - Throws: 啟動、導覽或捲動失敗時丟出測試錯誤
-    func testOpenDataMigration_預設啟動_顯示已切換到共用資料庫() throws {
+    func testOpenDataMigration_匯入並切換的啟動_顯示已切換到共用資料庫() throws {
         // Given
-        let app = try launch(LaunchOptions(seed: .minimalOrders))
+        let app = try launch(LaunchOptions(seed: .minimalOrders, migration: .switched))
         let orders = try OrdersScreen(app: app).open()
         XCTAssertTrue(orders.orderRow(orderID: "UITEST-MIN-001").waitForExistence(timeout: 10))
         let settings = try SettingsScreen(app: app).open()
@@ -86,7 +110,7 @@ final class DataMigrationStatusUITests: BLUITestCase {
     }
 
     // spectra-scenario: ui-test-launch-harness / Saving an order in a UI test launch
-    /// 驗證切換到共用資料庫之後，新增並儲存一筆訂單會寫回一次，狀態頁的寫入次數為 1
+    /// 驗證以共用資料庫為主時，新增並儲存一筆訂單會寫回一次，狀態頁的寫入次數為 1
     ///
     /// - Throws: 啟動、導覽、填寫表單或儲存失敗時丟出測試錯誤
     func testSaveOrder_預設啟動_寫入次數加一() throws {
@@ -106,7 +130,7 @@ final class DataMigrationStatusUITests: BLUITestCase {
     }
 
     // spectra-scenario: ui-test-launch-harness / Migration files do not survive a relaunch
-    /// 驗證切換後新增過訂單的啟動，以相同種子重新啟動後只剩種子訂單，寫入次數也重新計算
+    /// 驗證新增過訂單的啟動，以相同種子重新啟動後只剩種子訂單，寫入次數也重新計算
     ///
     /// - Throws: 啟動、導覽、填寫表單或儲存失敗時丟出測試錯誤
     func testLaunch_新增訂單後以相同種子重新啟動_不保留上次的遷移檔案() throws {

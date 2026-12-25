@@ -16,7 +16,7 @@ import XCTest
 
 @testable import BuyLedger
 
-/// 宿主的效能測試：大量資料的清單逐字輸入搜尋文字，以及客戶頁第一次讀取與訂單改變後的更新
+/// 宿主的效能測試：訂單清單逐字輸入搜尋文字，以及客戶頁第一次讀取與訂單改變後的更新
 ///
 /// - Note: 門檻只適用最佳化建置，執行方式見 `apps/ios/README.md`
 @MainActor
@@ -33,10 +33,17 @@ final class SharedStoreHostPerformanceTests: XCTestCase {
     /// 每一輪輸入再逐字刪除的搜尋文字
     private static let query = "customer 1"
 
+    /// 訂單清單量測的客戶數量，依序是 `customer 0` 到 `customer 39`；
+    /// 符合 `query` 的是 1 號與 10 到 19 號，共 11 位
+    private static let listCustomerCount = 40
+
+    /// 只存在主檔、沒有訂單使用的付款方式；清單列出它時，主檔已經讀完
+    private static let unusedPaymentMethod = "量測用付款方式"
+
     /// 輸入的輪數，第一輪是暖機，不計入統計
     private static let roundCount = 5
 
-    /// 邊輸入邊重建全部的列的次數
+    /// 邊輸入邊改變訂單、讓全部的列重建的次數
     private static let rebuildCount = 10
 
     /// 客戶頁量測的訂單數量
@@ -51,45 +58,54 @@ final class SharedStoreHostPerformanceTests: XCTestCase {
     /// 從建立客戶頁到有第一份內容的時間上限
     private static let firstContentThreshold = Duration.milliseconds(100)
 
-    /// 驗證沿用對映過的列時，2,000 列的送出時間不超過門檻
+    /// 驗證沿用對映過的列時，2,000 列的訂單清單送出時間不超過門檻
     ///
-    /// - Throws: 建立 Store、顯示畫面或寫出結果失敗時丟出錯誤
+    /// - Throws: 建立資料庫、寫入訂單、顯示畫面或寫出結果失敗時丟出錯誤
     func testSend_沿用對映過的列_送出時間不超過門檻() async throws {
-        // When
-        let result = try await typeQuery(rowCount: 2_000)
+        // Given
+        try await withOrderList(rowCount: 2_000) { [self] handle, mapping, _ in
+            // When
+            let result = try await typeQuery(in: handle, countedBy: mapping)
 
-        // Then
-        try record("2,000 列", rowCount: 2_000, result)
-        XCTAssertEqual(result.mappingCount, 100)
-        XCTAssertEqual(result.rowCounts, expectedRowCounts(total: 2_000, matching: 507))
-        XCTAssertLessThanOrEqual(percentile95(result.sends), sendThreshold)
+            // Then
+            try record("2,000 列", rowCount: 2_000, result)
+            XCTAssertEqual(result.mappingCount, 100)
+            XCTAssertEqual(result.rowCounts, expectedRowCounts(total: 2_000, matching: 550))
+            XCTAssertLessThanOrEqual(percentile95(result.sends), sendThreshold)
+        }
     }
 
     /// 記錄 240 列的送出時間作為對照，只檢查對映次數與符合的筆數
     ///
-    /// - Throws: 建立 Store、顯示畫面或寫出結果失敗時丟出錯誤
+    /// - Throws: 建立資料庫、寫入訂單、顯示畫面或寫出結果失敗時丟出錯誤
     func testSend_240列_記錄送出時間作為對照() async throws {
-        // When
-        let result = try await typeQuery(rowCount: 240)
+        // Given
+        try await withOrderList(rowCount: 240) { [self] handle, mapping, _ in
+            // When
+            let result = try await typeQuery(in: handle, countedBy: mapping)
 
-        // Then
-        try record("240 列對照", rowCount: 240, result)
-        XCTAssertEqual(result.mappingCount, 100)
-        XCTAssertEqual(result.rowCounts, expectedRowCounts(total: 240, matching: 62))
+            // Then
+            try record("240 列對照", rowCount: 240, result)
+            XCTAssertEqual(result.mappingCount, 100)
+            XCTAssertEqual(result.rowCounts, expectedRowCounts(total: 240, matching: 66))
+        }
     }
 
     /// 驗證 5,000 列邊輸入邊重建 10 次，第 10 次之後的記憶體用量和第 2 次相差不到一次重建增加的量
     ///
-    /// - Throws: 建立 Store、顯示畫面或寫出結果失敗時丟出錯誤
+    /// - Throws: 建立資料庫、寫入訂單、顯示畫面或寫出結果失敗時丟出錯誤
     func testSend_5000列邊輸入邊重建_記憶體不持續增加() async throws {
-        // When
-        let result = try await typeWhileRebuilding(rowCount: 5_000)
+        // Given
+        try await withOrderList(rowCount: 5_000) { [self] handle, mapping, service in
+            // When
+            let result = try await typeWhileRebuilding(handle, countedBy: mapping, writing: service)
 
-        // Then
-        try record("邊輸入邊重建", rowCount: 5_000, result)
-        XCTAssertEqual(result.rowCounts, Array(repeating: 5_000, count: 10))
-        let growth = result.settledBytes[9] - result.settledBytes[1]
-        XCTAssertLessThan(growth, result.peakBytes[0])
+            // Then
+            try record("邊輸入邊重建", rowCount: 5_000, result)
+            XCTAssertEqual(result.rowCounts, Array(repeating: 5_000, count: 10))
+            let growth = result.settledBytes[9] - result.settledBytes[1]
+            XCTAssertLessThan(growth, result.peakBytes[0])
+        }
     }
 
     /// 驗證 500 筆訂單、80 位客戶時，從建立客戶頁到有第一份內容的時間不超過門檻
@@ -313,23 +329,27 @@ private extension SharedStoreHostPerformanceTests {
         let readMedian: Double
     }
 
-    /// 計算對映次數的包裝，對映交給畫面使用的實作
+    /// 計算對映次數的包裝，對映的內容和正式的工廠相同
     @MainActor
     final class CountingMapping {
 
         /// 對映的次數
         private(set) var count = 0
 
-        /// 畫面使用的實作
-        private let base = SyntheticOrderListMapping(
-            reader: SharedFieldReader(screenName: "測試清單", record: { XCTFail($0) })
-        )
+        /// 最近一次對映的列物件版本
+        private(set) var latestGeneration: Int64 = 0
 
-        /// 每次對映的狀態是第幾次建立的列
-        private let generations: AsyncStream<Int32>
+        /// 讀取金額，讀不懂時測試失敗
+        private let reader = SharedFieldReader(screenName: "訂單清單", record: { XCTFail($0) })
+
+        /// 對映過的列
+        private let rows = OrderListViewState.RowCache()
+
+        /// 每次對映的列物件版本
+        private let generations: AsyncStream<Int64>
 
         /// 送出 `generations` 的物件
-        private let continuation: AsyncStream<Int32>.Continuation
+        private let continuation: AsyncStream<Int64>.Continuation
 
         /// 建立還沒有對映過的包裝
         init() {
@@ -341,22 +361,26 @@ private extension SharedStoreHostPerformanceTests {
         /// - Parameter state: 共用模組目前的狀態
         /// - Returns: 畫面要顯示的值
         func makeViewState(
-            from state: SyntheticOrderListState
-        ) -> SyntheticOrderListViewState {
+            from state: SharedPresentation.orderlist.OrderListState
+        ) -> OrderListViewState {
             count += 1
-            defer { continuation.yield(state.generation) }
-            return base.makeViewState(from: state)
+            latestGeneration = state.rowsGeneration
+            defer { continuation.yield(state.rowsGeneration) }
+            return OrderListViewState(state, reader: reader, rows: rows)
         }
 
-        /// 等到宿主對映過指定次數建立的列
+        /// 等到宿主對映過重建的列
         ///
-        /// - Parameter generation: 第幾次建立的列
-        func waitForGeneration(_ generation: Int32) async {
-            for await mapped in generations where mapped >= generation {
+        /// - Parameter generation: 重建之前的列物件版本
+        func waitForRows(after generation: Int64) async {
+            for await mapped in generations where mapped > generation {
                 return
             }
         }
     }
+
+    /// 送給訂單清單共用 Store 的意圖
+    typealias OrderListIntent = SharedPresentation.orderlist.OrderListIntent
 }
 
 // MARK: - Computed Properties
@@ -382,101 +406,143 @@ private extension SharedStoreHostPerformanceTests {
 
 private extension SharedStoreHostPerformanceTests {
 
-    /// 逐字輸入搜尋文字再逐字刪除，重複 `roundCount` 輪
+    /// 建立放好訂單的共用資料庫，在視窗顯示正式的訂單清單後執行量測，結束時關閉並刪除
     ///
-    /// - Parameter rowCount: 清單的筆數
-    /// - Returns: 每次按鍵的量測結果
-    /// - Throws: 建立 Store 或顯示畫面失敗時丟出錯誤
-    func typeQuery(rowCount: Int32) async throws -> TypingResult {
-        try await SyntheticOrderListTestSupport.withStore(rowCount: rowCount) { facade in
-            let countingMapping = CountingMapping()
-            let handle = SyntheticOrderListHandle(
-                source: SharedStoreSource(
-                    facade: facade,
-                    makeViewState: { countingMapping.makeViewState(from: $0) }
-                )
-            )
-            let window = try await ViewLayoutMeasurementSupport.show(
-                SyntheticOrderListScreen(handle: handle)
-            )
-            defer {
-                window.isHidden = true
-                window.rootViewController = nil
+    /// - Parameters:
+    ///   - rowCount: 訂單的筆數
+    ///   - body: 使用訂單清單、對映的包裝與訂單服務的量測
+    /// - Throws: 建立資料庫、寫入訂單、顯示畫面、`body` 或刪除目錄失敗時丟出錯誤
+    func withOrderList(
+        rowCount: Int,
+        _ body: @escaping @MainActor (
+            OrderListStoreFactory.Handle,
+            CountingMapping,
+            OrderService
+        ) async throws -> Void
+    ) async throws {
+        try await SharedLedgerTestSupport.withLedger { @MainActor [self] environment in
+            let service = try await makeOrderService(environment, writing: rowCount) { index in
+                makeOrder(at: index, customerName: "customer \(index % Self.listCustomerCount)")
             }
-            // 第一次對映在建立宿主時完成，不計入按鍵的次數
-            let initialCount = countingMapping.count
-            let lengths = Array(1...Self.query.count) + (0..<Self.query.count).reversed()
-            var result = TypingResult()
-            for round in 0..<Self.roundCount {
-                for length in lengths {
-                    let intent = SyntheticOrderListIntent.SearchTextChanged(
-                        text: String(Self.query.prefix(length))
-                    )
-                    let busyStart = mainThreadTime
-                    let start = Self.clock.now
-                    handle.host.send(intent)
-                    let sendTime = start.duration(to: Self.clock.now)
-                    result.rowCounts.append(handle.host.viewState.rowCount)
-                    try await Self.clock.sleep(until: start + Self.keystrokeInterval)
-                    let busyTime = mainThreadTime - busyStart
-                    // 第一輪是暖機
-                    if round > 0 {
-                        result.sends.append(sendTime)
-                        result.busyTimes.append(busyTime)
-                    }
-                }
+            _ = try await SharedLookupTestAccess(environment: environment).service.addItem(
+                .paymentMethod,
+                LookupItemAddition(name: Self.unusedPaymentMethod, flags: .none)
+            )
+            let mapping = CountingMapping()
+            let handle = SharedStoreHandle(
+                source: makeSource(of: environment.object.makeOrderListStore(), mapping: mapping)
+            )
+            await handle.host.waitUntil {
+                $0.itemCount == rowCount
+                    && $0.availablePaymentMethods.contains(Self.unusedPaymentMethod)
             }
-            result.mappingCount = countingMapping.count - initialCount
-            return result
+            let window = try await showOrderList(handle)
+            defer { hide(window) }
+            // 先畫完第一次的畫面，它用掉的時間與記憶體不算在按鍵
+            try await Self.clock.sleep(for: Self.keystrokeInterval)
+            try await body(handle, mapping, service)
+            _ = handle.close()
         }
     }
 
-    /// 每次按鍵的同時在背景重建全部的列，重複 `rebuildCount` 次
+    /// 把訂單清單的外觀類別接成宿主的入口，對映改由計算次數的包裝執行
+    ///
+    /// - Parameters:
+    ///   - facade: 訂單清單的共用 Store
+    ///   - mapping: 計算次數的包裝
+    /// - Returns: 宿主的入口
+    func makeSource(
+        of facade: SharedPresentation.orderlist.OrderListStoreFacade,
+        mapping: CountingMapping
+    ) -> OrderListStoreFactory.Source {
+        OrderListStoreFactory.Source(
+            state: facade.state,
+            outputSequence: facade.outputSequence,
+            currentState: { facade.currentState() },
+            makeViewState: { mapping.makeViewState(from: $0) },
+            send: { facade.send(intent: $0) },
+            takeOutputs: { facade.takeOutputs().map { OrderListViewOutput($0) } },
+            close: { facade.close() }
+        )
+    }
+
+    /// 逐字輸入搜尋文字再逐字刪除，重複 `roundCount` 輪
+    ///
+    /// - Parameters:
+    ///   - handle: 顯示中的訂單清單
+    ///   - mapping: 計算對映次數的包裝
+    /// - Returns: 每次按鍵的量測結果
+    /// - Throws: 等待下一次按鍵時被取消則丟出錯誤
+    func typeQuery(
+        in handle: OrderListStoreFactory.Handle,
+        countedBy mapping: CountingMapping
+    ) async throws -> TypingResult {
+        // 讀取訂單與第一次顯示時的對映不計入按鍵的次數
+        let initialCount = mapping.count
+        let lengths = Array(1...Self.query.count) + (0..<Self.query.count).reversed()
+        var result = TypingResult()
+        for round in 0..<Self.roundCount {
+            for length in lengths {
+                let intent = OrderListIntent.SearchTextChanged(
+                    text: String(Self.query.prefix(length))
+                )
+                let busyStart = mainThreadTime
+                let start = Self.clock.now
+                handle.host.send(intent)
+                let sendTime = start.duration(to: Self.clock.now)
+                result.rowCounts.append(handle.host.viewState.itemCount)
+                try await Self.clock.sleep(until: start + Self.keystrokeInterval)
+                let busyTime = mainThreadTime - busyStart
+                // 第一輪是暖機
+                if round > 0 {
+                    result.sends.append(sendTime)
+                    result.busyTimes.append(busyTime)
+                }
+            }
+        }
+        result.mappingCount = mapping.count - initialCount
+        return result
+    }
+
+    /// 改變一筆訂單的狀態讓背景重新讀取並建立全部的列，同時輸入一次，重複 `rebuildCount` 次
     ///
     /// 輸入的文字都符合全部的列，每次重建後畫面值的大小相同，記憶體用量才能互相比較
     ///
-    /// - Parameter rowCount: 清單的筆數
+    /// - Parameters:
+    ///   - handle: 顯示中的訂單清單
+    ///   - mapping: 等待重建完成的包裝
+    ///   - service: 寫入同一個資料庫的訂單服務
     /// - Returns: 每次重建的量測結果
-    /// - Throws: 建立 Store 或顯示畫面失敗時丟出錯誤
-    func typeWhileRebuilding(rowCount: Int32) async throws -> RebuildResult {
-        try await SyntheticOrderListTestSupport.withStore(rowCount: rowCount) { facade in
-            let countingMapping = CountingMapping()
-            let handle = SyntheticOrderListHandle(
-                source: SharedStoreSource(
-                    facade: facade,
-                    makeViewState: { countingMapping.makeViewState(from: $0) }
-                )
-            )
-            let window = try await ViewLayoutMeasurementSupport.show(
-                SyntheticOrderListScreen(handle: handle)
-            )
-            defer {
-                window.isHidden = true
-                window.rootViewController = nil
-            }
-            // 先畫完第一次的畫面，它用掉的記憶體不算在重建
+    /// - Throws: 清單沒有訂單、寫入訂單失敗，或等待畫面時被取消則丟出錯誤
+    func typeWhileRebuilding(
+        _ handle: OrderListStoreFactory.Handle,
+        countedBy mapping: CountingMapping,
+        writing service: OrderService
+    ) async throws -> RebuildResult {
+        let orderID = try XCTUnwrap(handle.host.viewState.items.first?.id)
+        var statuses: [OrderStatus] = [.delivered, .shipping]
+        makeLifetimeProbe().collectGarbage()
+        let baseline = MemoryFootprintSampler.currentFootprint
+        var result = RebuildResult()
+        for index in 0..<Self.rebuildCount {
+            let text = String(Self.query.prefix(index % 2 + 1))
+            let generation = mapping.latestGeneration
+            let footprint = MemoryFootprintSampler()
+            let seenOrder = SeenOrder(id: orderID, status: statuses[0])
+            _ = try await service.updateStatus([seenOrder], statuses[1])
+            statuses.swapAt(0, 1)
+            let start = Self.clock.now
+            handle.host.send(OrderListIntent.SearchTextChanged(text: text))
+            result.sends.append(start.duration(to: Self.clock.now))
+            await mapping.waitForRows(after: generation)
+            result.rowCounts.append(handle.host.viewState.itemCount)
+            // 讓主執行緒畫完並放開暫時的物件，回收後留下的才是真的還被持有的
             try await Self.clock.sleep(for: Self.keystrokeInterval)
+            result.peakBytes.append(await footprint.stop())
             makeLifetimeProbe().collectGarbage()
-            let baseline = MemoryFootprintSampler.currentFootprint
-            var result = RebuildResult()
-            for index in 0..<Self.rebuildCount {
-                let text = String(Self.query.prefix(index % 2 + 1))
-                let footprint = MemoryFootprintSampler()
-                handle.host.send(SyntheticOrderListIntent.RebuildRequested.shared)
-                let start = Self.clock.now
-                handle.host.send(SyntheticOrderListIntent.SearchTextChanged(text: text))
-                result.sends.append(start.duration(to: Self.clock.now))
-                // 列在建立 Store 時已經建立過一次
-                await countingMapping.waitForGeneration(Int32(index + 2))
-                result.rowCounts.append(handle.host.viewState.rowCount)
-                // 讓主執行緒畫完並放開暫時的物件，回收後留下的才是真的還被持有的
-                try await Self.clock.sleep(for: Self.keystrokeInterval)
-                result.peakBytes.append(await footprint.stop())
-                makeLifetimeProbe().collectGarbage()
-                result.settledBytes.append(MemoryFootprintSampler.currentFootprint - baseline)
-            }
-            return result
+            result.settledBytes.append(MemoryFootprintSampler.currentFootprint - baseline)
         }
+        return result
     }
 
     /// 建立放好 500 筆訂單的共用資料庫後執行量測，結束時關閉並刪除
@@ -490,26 +556,54 @@ private extension SharedStoreHostPerformanceTests {
         ) async throws -> Void
     ) async throws {
         try await SharedLedgerTestSupport.withLedger { @MainActor [self] environment in
-            let service = SharedOrderAdapter(environment: environment, makeUUID: { UUID() }).service
-            for index in 0..<Self.orderCount {
-                try await service.createOrder(makeCustomerOrder(at: index))
+            let service = try await makeOrderService(environment, writing: Self.orderCount) {
+                makeCustomerOrder(at: $0)
             }
             try await body(environment, service)
         }
     }
 
-    /// 建立客戶輪流出現的訂單，每筆有三項商品與兩項費用
+    /// 建立訂單服務並逐筆寫入訂單
+    ///
+    /// - Parameters:
+    ///   - environment: 共用物件
+    ///   - count: 要寫入的筆數
+    ///   - makeOrder: 依順序建立訂單
+    /// - Returns: 寫入完成的訂單服務
+    /// - Throws: 寫入失敗時丟出錯誤
+    func makeOrderService(
+        _ environment: KotlinReference<SharedEnvironment>,
+        writing count: Int,
+        makeOrder: (_ index: Int) -> LedgerOrder
+    ) async throws -> OrderService {
+        let service = SharedOrderTestAccess(
+            environment: environment,
+            makeUUID: { UUID() }
+        ).service
+        for index in 0..<count {
+            try await service.createOrder(makeOrder(index))
+        }
+        return service
+    }
+
+    /// 建立客戶輪流出現的訂單，供客戶頁量測
     ///
     /// - Parameter index: 訂單的順序
     /// - Returns: 訂單
     func makeCustomerOrder(at index: Int) -> LedgerOrder {
+        makeOrder(at: index, customerName: "客戶 \(index % Self.customerCount)")
+    }
+
+    /// 建立日期依序往前的訂單，每筆有三項商品與兩項費用
+    ///
+    /// - Parameters:
+    ///   - index: 訂單的順序
+    ///   - customerName: 客戶姓名
+    /// - Returns: 訂單
+    func makeOrder(at index: Int, customerName: String) -> LedgerOrder {
         .fixture(
             id: String(format: "A%04d", index),
-            customer: LedgerCustomer(
-                name: "客戶 \(index % Self.customerCount)",
-                initials: "客戶",
-                tier: .regular
-            ),
+            customer: LedgerCustomer(name: customerName, initials: "客戶", tier: .regular),
             status: .delivered,
             currency: .jpy,
             date: Date(timeIntervalSince1970: 1_700_000_000 - Double(index) * 40_000),
@@ -550,6 +644,26 @@ private extension SharedStoreHostPerformanceTests {
         try await ViewLayoutMeasurementSupport.show(
             SharedStoreContainerView(handle: handle, onOutput: { _ in }) { host, send in
                 CustomersView(viewState: host.viewState, send: send)
+            }
+        )
+    }
+
+    /// 在視窗顯示窄版的訂單清單，和 iPhone 的訂單分頁使用同一個畫面
+    ///
+    /// - Parameter handle: 訂單清單的 Store
+    /// - Returns: 顯示訂單清單的視窗
+    /// - Throws: 沒有可用的視窗場景時丟出錯誤
+    func showOrderList(_ handle: OrderListStoreFactory.Handle) async throws -> UIWindow {
+        try await ViewLayoutMeasurementSupport.show(
+            NavigationStack {
+                SharedStoreContainerView(handle: handle, onOutput: { _ in }) { host, send in
+                    OrdersCompactView(
+                        selection: ListSelection(read: { nil }, write: { _ in }),
+                        host: host,
+                        send: send,
+                        language: .traditionalChinese
+                    )
+                }
             }
         )
     }

@@ -35,7 +35,7 @@ struct CampaignEditFormStoreBridgeTests {
                 notes: "第一行\n第二行"
             )
             let reminderTimestamp = Date(timeIntervalSince1970: 1_777_420_800)
-            let service = SharedCampaignAdapter(environment: environment).service
+            let service = SharedCampaignTestAccess(environment: environment).service
             try await service.saveCampaign(campaign)
             try await service.saveReminderLink(
                 "C1",
@@ -102,7 +102,7 @@ struct CampaignEditFormStoreBridgeTests {
             facade.close()
 
             // Then
-            let campaigns = try await SharedCampaignAdapter(environment: environment).service
+            let campaigns = try await SharedCampaignTestAccess(environment: environment).service
                 .fetchCampaigns()
             #expect(edited.isNewCampaign)
             #expect(edited.canSave)

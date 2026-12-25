@@ -35,7 +35,7 @@ struct CampaignListStoreBridgeTests {
     func makeCampaignListStore_三個結單日已過的開團_都改為停止收單() async throws {
         try await SharedLedgerTestSupport.withLedger { @MainActor environment in
             // Given
-            let service = SharedCampaignAdapter(environment: environment).service
+            let service = SharedCampaignTestAccess(environment: environment).service
             for id in ["C1", "C2", "C3"] {
                 try await service.saveCampaign(
                     .fixture(id: id, name: "開團 \(id)", closeDate: pastCloseDate)
@@ -60,7 +60,7 @@ struct CampaignListStoreBridgeTests {
         }
     }
 
-    // spectra-scenario: shared-presentation-store / Reopening an overdue campaign
+    // spectra-scenario: campaign-management / Setting an overdue campaign back to ongoing
     /// 驗證結單日已過的開團在詳情改回收單中之後，清單重新讀取也不會再停止收單
     ///
     /// - Throws: 建立資料庫、讀寫開團或讀取串流失敗時丟出錯誤
@@ -69,7 +69,7 @@ struct CampaignListStoreBridgeTests {
     func state_改回收單中後重新讀取_仍是收單中() async throws {
         try await SharedLedgerTestSupport.withLedger { @MainActor environment in
             // Given
-            let service = SharedCampaignAdapter(environment: environment).service
+            let service = SharedCampaignTestAccess(environment: environment).service
             try await service.saveCampaign(
                 .fixture(id: "C1", name: "四月韓國團", closeDate: pastCloseDate, status: .closed)
             )

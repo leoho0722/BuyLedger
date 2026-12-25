@@ -7,7 +7,6 @@
 
 import BuyLedgerShared
 import BuyLedgerSharedPresentation
-import ComposableArchitecture
 
 /// 建立開團詳情的共用 Store 與承接它的 handle
 struct CampaignDetailStoreFactory: Sendable {
@@ -30,7 +29,7 @@ extension CampaignDetailStoreFactory {
     /// - Parameter environment: App 的共用物件
     init(environment: KotlinReference<SharedEnvironment>) {
         self.init(make: { request in
-            // 由 reducer 呼叫，reducer 在主執行緒執行但沒有標記 actor
+            // 由 Coordinator 在主執行緒呼叫，`Make` 沒有標記 actor
             MainActor.assumeIsolated {
                 SharedStoreHandle(
                     source: Self.source(
@@ -85,26 +84,11 @@ extension CampaignDetailStoreFactory {
     typealias Make = @Sendable (_ request: Request) -> Handle
 }
 
-// MARK: - DependencyKey
+// MARK: - Computed Properties
 
-extension CampaignDetailStoreFactory: DependencyKey {
+#if DEBUG
 
-    // 沒有宣告 `testValue`：測試沒有覆寫就取用時，預設實作回報問題
-
-    /// 正式 App 以共用資料庫建立 Store
-    ///
-    /// - Note: 必須是 computed property，測試才能用 `withDependencies` 換掉共用物件
-    static var liveValue: Self {
-        @Dependency(\.sharedEnvironment) var environment
-        guard let environment else {
-            fatalError(
-                "sharedEnvironment must be injected before CampaignDetailStoreFactory.liveValue."
-            )
-        }
-        return Self(environment: environment)
-    }
-
-    #if DEBUG
+extension CampaignDetailStoreFactory {
 
     /// Preview 顯示固定的開團詳情，不建立 Store 也不需要資料庫
     static var previewValue: Self {
@@ -118,20 +102,9 @@ extension CampaignDetailStoreFactory: DependencyKey {
             }
         })
     }
-
-    #endif
 }
 
-// MARK: - DependencyValues
-
-extension DependencyValues {
-
-    /// 供開團分頁推入詳情時建立 Store
-    var campaignDetailStoreFactory: CampaignDetailStoreFactory {
-        get { self[CampaignDetailStoreFactory.self] }
-        set { self[CampaignDetailStoreFactory.self] = newValue }
-    }
-}
+#endif
 
 // MARK: - Private Method
 

@@ -6,7 +6,6 @@
 //
 
 import BuyLedgerSharedCapabilities
-import ComposableArchitecture
 import Testing
 
 @testable import BuyLedger
@@ -21,7 +20,7 @@ struct SharedAiSummaryGeneratorTests {
     @Test("片段依序送出後回報完成，請求原樣交給服務")
     func generate_串流完成_依序送出片段() async throws {
         // Given
-        let requested = LockIsolated<[String]>([])
+        let requested = LockedValue<[String]>([])
         let generator = makeGenerator { prompt, provider, model, apiKey in
             requested.withValue { $0 = [prompt, provider.rawValue, model, apiKey] }
             return AsyncThrowingStream { continuation in
@@ -94,10 +93,10 @@ struct SharedAiSummaryGeneratorTests {
     @Test("認不得的供應商交回不明失敗，不取用服務")
     func generate_認不得的供應商_交回不明失敗() async throws {
         // Given
-        let accessCount = LockIsolated(0)
+        let accessCount = LockedValue(0)
         let generator = SharedAiSummaryGenerator {
             accessCount.withValue { $0 += 1 }
-            return AISummaryService.testValue
+            return AISummaryService.unset
         }
 
         // When
@@ -162,12 +161,12 @@ struct SharedAiSummaryGeneratorTests {
     @Test("建立時不取用 AI 摘要服務")
     func init_建立能力_不取用服務() {
         // Given
-        let accessCount = LockIsolated(0)
+        let accessCount = LockedValue(0)
 
         // When
         _ = SharedAiSummaryGenerator {
             accessCount.withValue { $0 += 1 }
-            return AISummaryService.testValue
+            return AISummaryService.unset
         }
 
         // Then

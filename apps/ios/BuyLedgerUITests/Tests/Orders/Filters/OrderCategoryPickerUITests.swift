@@ -48,6 +48,7 @@ final class OrderCategoryPickerUITests: BLUITestCase {
         try assertListedOrderIDs(threeCAndBeautyOrderIDs, orders)
     }
 
+    // spectra-scenario: sheet-dismissal-safeguard / Category picker with a changed pending set resists swipe-to-dismiss
     /// 驗證選取美妝後下滑，類別選擇器仍開啟且美妝仍為選中
     ///
     /// - Throws: 版面不符時由 `XCTSkip` 宣告適用版面
@@ -130,5 +131,29 @@ final class OrderCategoryPickerUITests: BLUITestCase {
         // Then
         XCTAssertTrue(orders.filterCategoryCell("美妝").exists, "清除搜尋後應恢復美妝")
         XCTAssertFalse(picker.hasCategoryPickerSearchText, "清除搜尋後搜尋欄應為空")
+    }
+
+    /// 驗證類別選擇器輸入「食」後按 return，搜尋欄失焦、鍵盤收起，且搜尋文字保留
+    ///
+    /// - Throws: 版面不符時由 `XCTSkip` 宣告適用版面
+    ///   輸入後搜尋欄沒有焦點，或按 return 後鍵盤未收起時丟出測試錯誤
+    func testDismissSearchKeyboard_選擇器搜尋欄輸入後按return_收起鍵盤並保留文字() throws {
+        // Given
+        let app = try launch(LaunchOptions(seed: .categoryFilter))
+        let orders = try OrdersScreen(app: app).open()
+        try XCTSkipUnless(try ordersLayout(in: app) == .regular, "compact 版面由篩選 sheet 測試覆蓋")
+        let picker = OrderCategoryPickerScreen(app: app)
+        try orders.openCategoryPicker()
+        try picker.typePickerSearch("食")
+        let field = picker.pickerSearchField
+        try requireCondition(field.hasKeyboardFocus, in: app, "輸入後搜尋欄應仍持有焦點")
+
+        // When
+        try app.dismissSearchKeyboard(keeping: "食", in: field)
+
+        // Then
+        XCTAssertFalse(field.hasKeyboardFocus, "按 return 後搜尋欄應失焦")
+        XCTAssertFalse(app.keyboards.firstMatch.exists, "按 return 後鍵盤應收起")
+        XCTAssertEqual(picker.categoryPickerSearchValue, "食", "收起鍵盤後應保留搜尋文字")
     }
 }

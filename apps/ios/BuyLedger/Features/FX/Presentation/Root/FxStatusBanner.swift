@@ -19,6 +19,9 @@ struct FxStatusBanner: View {
     /// App 根層依語言偏好注入的 `locale`
     @Environment(\.locale) private var locale
 
+    /// 判定匯率時間所屬月日與時分的時區
+    @Environment(\.timeZone) private var timeZone
+
     /// 匯率載入失敗訊息
     let errorMessage: LocalizedStringResource?
 
@@ -102,13 +105,10 @@ private extension FxStatusBanner {
 
     /// 已連線的狀態內容
     var connectedContent: some View {
-        let timestampFormat: Date.FormatStyle = .dateTime
-            .month(.defaultDigits)
-            .day(.defaultDigits)
-            .hour(.defaultDigits(amPM: .omitted))
-            .minute(.twoDigits)
-            .locale(locale)
-        let timestamp = OptionalPlaceholderFormatStyle(timestampFormat).format(snapshotDate)
+        let timestamp = OptionalPlaceholderFormatStyle(
+            .monthDayTime(timeZone: timeZone, locale: locale)
+        )
+        .format(snapshotDate)
         let message = AppLanguage.resolve(
             LocalizedStringResource(
                 "fx.rates.message.connectedTimestamp",

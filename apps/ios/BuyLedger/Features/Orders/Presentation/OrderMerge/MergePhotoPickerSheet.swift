@@ -5,31 +5,37 @@
 //  Created by Leo Ho on 2026/6/6.
 //
 
-import ComposableArchitecture
+import LeoKit
 import SwiftUI
 
 /// 合併照片挑選畫面，最多保留指定上限的照片
-struct MergePhotoPickerSheet: View {
+struct MergePhotoPickerSheet<PhotoContent: View>: View {
 
     // MARK: - Properties
 
     /// 縮圖格的最小欄寬，隨字級縮放
     @ScaledMetric private var photoSize: CGFloat = 96
 
-    /// 畫面的狀態與事件來源，由父層建立後傳入
-    @Bindable var store: StoreOf<OrderMergeFeature>
+    /// 可以保留的照片與上限
+    let selection: OrderMergePhotoSelection
+
+    /// 切換指定位置的照片是否保留
+    let onToggle: (_ index: Int) -> Void
+
+    /// 建立填滿照片格的照片，讀取方式由呼叫端決定
+    @ViewBuilder let photoContent: (_ photo: OrderMergePhotoSelection.Photo) -> PhotoContent
 
     // MARK: - Body
 
     /// 照片挑選步驟的骨架，包含說明與縮圖格
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: BLSpacing.medium) {
+            VStack(alignment: .leading, spacing: LKSpacing.spacing12) {
                 instructions
 
                 photoGrid
             }
-            .padding(BLSpacing.large)
+            .padding(LKSpacing.spacing16)
         }
     }
 }
@@ -40,32 +46,26 @@ private extension MergePhotoPickerSheet {
 
     /// 照片總數、上限與目前保留數量的說明
     var instructions: some View {
-        let totalCount = store.combinedPhotos.count
-        let maximumCount = LedgerOrder.maxPhotoCount
-        let selectedCount = store.selectedPhotoIndices.count
-        return Text(
-            LocalizedStringResource(
-                "orders.merge.message.photoLimitNotice",
-                defaultValue: "\(totalCount)\(maximumCount)\(selectedCount)\(maximumCount)"
-            )
-        )
-        .blTextStyle(.footnote)
-        .foregroundStyle(.blSecondaryLabel)
+        Text(selection.message)
+            .font(LKFont.footnote)
+            .foregroundStyle(LKColor.textSecondary)
     }
 
     /// 照片清單在此步驟維持固定順序，以位置識別每格
     var photoGrid: some View {
         LazyVGrid(
-            columns: [GridItem(.adaptive(minimum: photoSize), spacing: BLSpacing.small)],
-            spacing: BLSpacing.small
+            columns: [GridItem(.adaptive(minimum: photoSize), spacing: LKSpacing.spacing8)],
+            spacing: LKSpacing.spacing8
         ) {
-            ForEach(Array(store.combinedPhotos.enumerated()), id: \.offset) { index, data in
+            ForEach(Array(selection.photos.enumerated()), id: \.offset) { index, photo in
                 MergePhotoTile(
-                    data: data,
                     index: index,
-                    isSelected: store.selectedPhotoIndices.contains(index)
+                    isSelected: photo.isSelected,
+                    onToggle: {
+                        onToggle(index)
+                    }
                 ) {
-                    store.send(.view(.photoToggled(index)))
+                    photoContent(photo)
                 }
             }
         }
@@ -75,25 +75,19 @@ private extension MergePhotoPickerSheet {
 // MARK: - Preview
 
 #Preview("合併照片挑選") {
-    let calendar: Calendar = {
-        var calendar = Calendar(identifier: .gregorian)
-        calendar.timeZone = .gmt
-        return calendar
-    }()
-    let state: OrderMergeFeature.State = {
-        var state = OrderMergeFeature.State(
-            primary: LedgerOrder.sampleOrders[0],
-            orders: LedgerOrder.sampleOrders,
-            dateContext: OrderDateContext(now: LedgerOrder.sampleOrders[0].date, calendar: calendar)
-        )
-        state.combinedPhotos = Array(repeating: Data(), count: 7)
-        state.selectedPhotoIndices = Set(0..<LedgerOrder.maxPhotoCount)
-        return state
-    }()
-
     MergePhotoPickerSheet(
-        store: Store(initialState: state) {
-            OrderMergeFeature()
-        }
-    )
+        selection: OrderMergePhotoSelection(
+            photos: (0..<7).map {
+                OrderMergePhotoSelection.Photo(
+                    orderID: "BL-2604-016",
+                    sha256: "sample-\($0)",
+                    isSelected: $0 < 5
+                )
+            },
+            maximumCount: 5
+        ),
+        onToggle: { _ in }
+    ) { _ in
+        LKColor.brand
+    }
 }

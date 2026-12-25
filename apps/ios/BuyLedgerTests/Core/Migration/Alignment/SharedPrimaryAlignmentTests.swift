@@ -5,7 +5,6 @@
 //  Created by Leo Ho on 2026/12/24.
 //
 
-import ComposableArchitecture
 import Foundation
 import SwiftData
 import Testing
@@ -291,7 +290,7 @@ struct SharedPrimaryAlignmentTests {
         // Given
         let device = try await makeSwitchedDevice()
         try device.changeSharedOrders()
-        let isInterfering = LockIsolated(true)
+        let isInterfering = LockedValue(true)
         let database = device.makeDatabase()
         let spy = LegacyDatabaseSpy(
             database,
@@ -417,7 +416,7 @@ struct SharedPrimaryAlignmentTests {
         // Given
         let device = try await makeSwitchedDevice()
         let replacedPhoto = Data([7, 8, 9])
-        let changeOrder = LockIsolated<(@Sendable () async throws -> Void)?>(nil)
+        let changeOrder = LockedValue<(@Sendable () async throws -> Void)?>(nil)
         let spy = LegacyDatabaseSpy(
             device.makeDatabase(),
             // 比對讀完 SwiftData 之後、寫入之前，換掉還沒寫回的照片
@@ -465,7 +464,7 @@ struct SharedPrimaryAlignmentTests {
     func perform_比對途中換照片與新增訂單_不算不符() async throws {
         // Given
         let device = try await makeSwitchedDevice()
-        let changeOrders = LockIsolated<(@Sendable () async throws -> Void)?>(nil)
+        let changeOrders = LockedValue<(@Sendable () async throws -> Void)?>(nil)
         let spy = LegacyDatabaseSpy(
             device.makeDatabase(),
             // 共用資料庫的快照已經讀完，SwiftData 剛讀完
@@ -541,17 +540,17 @@ private extension SharedPrimaryAlignmentTests {
             buildPrimaryStore: .shared
         )
         .makeOperations()
-        let environment = operations.ledger.environment
-        let sharedOrders = SharedOrderAdapter(environment: environment, makeUUID: { UUID() })
-            .service
-        var reversedOrders = sharedOrders
-        reversedOrders.fetchOrders = { () async throws(PersistenceError) -> [LedgerOrder] in
-            try await sharedOrders.fetchOrders().reversed()
-        }
+        let sharedOrders = SharedOrderReader(environment: operations.ledger.environment)
         let mirror = OrderMirror(
             pair: MirroredPair(
-                legacy: .swiftData(database: device.makeDatabase()),
-                shared: reversedOrders,
+                legacy: OrderMirror.Reads(
+                    fetchOrders: OrderService.swiftData(database: device.makeDatabase()).fetchOrders
+                ),
+                shared: OrderMirror.Reads(
+                    fetchOrders: { () async throws(PersistenceError) -> [LedgerOrder] in
+                        try await sharedOrders.fetchOrders().reversed()
+                    }
+                ),
                 mirroring: LedgerMirroring(
                     coordinator: operations.coordinator,
                     requestComparison: {},
@@ -574,18 +573,26 @@ private extension SharedPrimaryAlignmentTests {
             buildPrimaryStore: .shared
         )
         .makeOperations()
-        let sharedLookups = SharedLookupAdapter(environment: operations.ledger.environment).service
-        var reversedLookups = sharedLookups
-        reversedLookups.fetchCatalog = {
-            let read = await sharedLookups.fetchCatalog()
-            var catalog = read.catalog
-            catalog.categories.reverse()
-            return LookupCatalogReadResult(catalog: catalog, failedKinds: read.failedKinds)
-        }
+        let sharedLookups = SharedLookupReader(environment: operations.ledger.environment)
+        let legacyLookups = LookupService.swiftData(database: device.makeDatabase())
         let mirror = LookupMirror(
             pair: MirroredPair(
-                legacy: .swiftData(database: device.makeDatabase()),
-                shared: reversedLookups,
+                legacy: LookupMirror.Reads(
+                    fetchCatalog: legacyLookups.fetchCatalog,
+                    countOrders: legacyLookups.countOrders
+                ),
+                shared: LookupMirror.Reads(
+                    fetchCatalog: {
+                        let read = await sharedLookups.fetchCatalog()
+                        var catalog = read.catalog
+                        catalog.categories.reverse()
+                        return LookupCatalogReadResult(
+                            catalog: catalog,
+                            failedKinds: read.failedKinds
+                        )
+                    },
+                    countOrders: sharedLookups.countOrders
+                ),
                 mirroring: LedgerMirroring(
                     coordinator: operations.coordinator,
                     requestComparison: {},

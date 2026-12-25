@@ -77,7 +77,7 @@ struct OrderSourceManagementStoreFactoryTests {
     func send_輸入費用後移除該列_收起鍵盤且名稱保留() async throws {
         try await SharedLedgerTestSupport.withLedger { @MainActor environment in
             // Given
-            let service = SharedLookupAdapter(environment: environment).service
+            let service = SharedLookupTestAccess(environment: environment).service
             _ = try await service.addItem(
                 .orderSource,
                 LookupItemAddition(name: "蝦皮", flags: .none)

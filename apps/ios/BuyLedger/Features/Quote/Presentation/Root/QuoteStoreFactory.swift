@@ -7,7 +7,6 @@
 
 import BuyLedgerShared
 import BuyLedgerSharedPresentation
-import ComposableArchitecture
 
 /// 建立報價頁的共用 Store 與承接它的 handle
 struct QuoteStoreFactory: Sendable {
@@ -29,7 +28,7 @@ extension QuoteStoreFactory {
     /// - Parameter environment: App 的共用物件
     init(environment: KotlinReference<SharedEnvironment>) {
         self.init(make: {
-            // 由 reducer 呼叫，reducer 在主執行緒執行但沒有標記 actor
+            // 由 Coordinator 在主執行緒呼叫，`Make` 沒有標記 actor
             MainActor.assumeIsolated {
                 SharedStoreHandle(source: Self.source(of: environment.object.makeQuoteStore()))
             }
@@ -66,24 +65,11 @@ extension QuoteStoreFactory {
     typealias Make = @Sendable () -> Handle
 }
 
-// MARK: - DependencyKey
+// MARK: - Computed Properties
 
-extension QuoteStoreFactory: DependencyKey {
+#if DEBUG
 
-    // 沒有宣告 `testValue`：測試沒有覆寫就取用時，預設實作回報問題
-
-    /// 正式 App 以共用物件建立 Store
-    ///
-    /// - Note: 必須是 computed property，測試才能用 `withDependencies` 換掉共用物件
-    static var liveValue: Self {
-        @Dependency(\.sharedEnvironment) var environment
-        guard let environment else {
-            fatalError("sharedEnvironment must be injected before QuoteStoreFactory.liveValue.")
-        }
-        return Self(environment: environment)
-    }
-
-    #if DEBUG
+extension QuoteStoreFactory {
 
     /// Preview 顯示固定的內容，不建立 Store 也不需要資料庫
     static var previewValue: Self {
@@ -97,20 +83,9 @@ extension QuoteStoreFactory: DependencyKey {
             }
         })
     }
-
-    #endif
 }
 
-// MARK: - DependencyValues
-
-extension DependencyValues {
-
-    /// 供父功能放入報價頁元素時建立 Store
-    var quoteStoreFactory: QuoteStoreFactory {
-        get { self[QuoteStoreFactory.self] }
-        set { self[QuoteStoreFactory.self] = newValue }
-    }
-}
+#endif
 
 // MARK: - Private Method
 

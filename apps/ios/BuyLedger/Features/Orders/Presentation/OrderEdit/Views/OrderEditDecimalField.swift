@@ -5,6 +5,7 @@
 //  Created by Leo Ho on 2026/10/8.
 //
 
+import LeoKit
 import SwiftUI
 
 /// 隨動態字級調整版面的整數金額輸入欄
@@ -16,10 +17,10 @@ struct OrderEditDecimalField: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     /// 對應的表單焦點欄位
-    private let field: OrderEditFeature.State.Field
+    private let field: OrderEditViewState.FocusedField
 
     /// 表單共用的鍵盤焦點綁定
-    private let focusedField: FocusState<OrderEditFeature.State.Field?>.Binding
+    private let focusedField: FocusState<OrderEditViewState.FocusedField?>.Binding
 
     /// UI 測試定位用的識別碼，未指定時沿用空值
     private let identifier: String?
@@ -27,8 +28,8 @@ struct OrderEditDecimalField: View {
     /// 欄位的本地化標題
     private let title: LocalizedStringResource
 
-    /// 金額的雙向綁定
-    private let value: Binding<Decimal>
+    /// 金額的雙向綁定；金額讀不懂時為 `nil`，不提供編輯
+    private let value: Binding<Decimal>?
 
     // MARK: - Init
 
@@ -36,15 +37,15 @@ struct OrderEditDecimalField: View {
     ///
     /// - Parameters:
     ///   - title: 欄位的本地化標題
-    ///   - value: 金額的雙向綁定
+    ///   - value: 金額的雙向綁定；金額讀不懂時為 `nil`
     ///   - field: 對應的焦點欄位
     ///   - focusedField: 表單共用的焦點綁定
     ///   - identifier: UI 測試使用的識別碼
     init(
         title: LocalizedStringResource,
-        value: Binding<Decimal>,
-        field: OrderEditFeature.State.Field,
-        focusedField: FocusState<OrderEditFeature.State.Field?>.Binding,
+        value: Binding<Decimal>?,
+        field: OrderEditViewState.FocusedField,
+        focusedField: FocusState<OrderEditViewState.FocusedField?>.Binding,
         identifier: String? = nil
     ) {
         self.title = title
@@ -60,16 +61,16 @@ struct OrderEditDecimalField: View {
     var body: some View {
         Group {
             if dynamicTypeSize.isAccessibilitySize {
-                VStack(alignment: .leading, spacing: BLSpacing.small) {
+                VStack(alignment: .leading, spacing: LKSpacing.spacing8) {
                     fieldTitle
 
-                    numberField
+                    amountContent
                 }
             } else {
-                HStack(alignment: .center, spacing: BLSpacing.small) {
+                HStack(alignment: .center, spacing: LKSpacing.spacing8) {
                     fieldTitle
 
-                    numberField
+                    amountContent
                 }
             }
         }
@@ -86,8 +87,23 @@ private extension OrderEditDecimalField {
             .fixedSize(horizontal: false, vertical: true)
     }
 
+    /// 整數數值輸入欄；金額讀不懂時改為不能編輯的「—」
+    @ViewBuilder
+    var amountContent: some View {
+        if let value {
+            numberField(value: value)
+        } else {
+            OrderEditUnreadableValue(label: Text(title))
+                .frame(maxWidth: .infinity, alignment: .trailing)
+                .frame(minHeight: LKSize.tapMinIos)
+        }
+    }
+
     /// 整數數值輸入，保留鍵盤、對齊、焦點與命中區
-    var numberField: some View {
+    ///
+    /// - Parameter value: 金額的雙向綁定
+    /// - Returns: 數字輸入欄
+    func numberField(value: Binding<Decimal>) -> some View {
         BLNumberField(
             value: value,
             format: .number.precision(.fractionLength(0)).grouping(.never),
@@ -95,7 +111,7 @@ private extension OrderEditDecimalField {
             equals: field
         )
         .frame(maxWidth: .infinity, alignment: .trailing)
-        .frame(minHeight: BLHitTarget.minimum)
+        .frame(minHeight: LKSize.tapMinIos)
         .multilineTextAlignment(.trailing)
         .monospacedDigit()
         .labelsHidden()
@@ -108,7 +124,7 @@ private extension OrderEditDecimalField {
 // MARK: - Preview
 
 #Preview {
-    @Previewable @FocusState var focusedField: OrderEditFeature.State.Field?
+    @Previewable @FocusState var focusedField: OrderEditViewState.FocusedField?
 
     Form {
         OrderEditDecimalField(

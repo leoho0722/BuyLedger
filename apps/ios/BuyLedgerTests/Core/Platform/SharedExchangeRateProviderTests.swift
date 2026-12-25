@@ -6,7 +6,6 @@
 //
 
 import BuyLedgerSharedCapabilities
-import ComposableArchitecture
 import Foundation
 import Testing
 
@@ -22,7 +21,7 @@ struct SharedExchangeRateProviderTests {
     @Test("匯率以正規化十進位字串交出，時間換成毫秒")
     func fetchLatest_取得快照_轉成匯率表() async throws {
         // Given
-        let requested = LockIsolated<[CurrencyCode]>([])
+        let requested = LockedValue<[CurrencyCode]>([])
         let provider = SharedExchangeRateProvider {
             ExchangeRateService(fetchLatest: { base throws(APIError) in
                 requested.withValue { $0.append(base) }
@@ -106,12 +105,12 @@ struct SharedExchangeRateProviderTests {
     @Test("建立時不取用匯率服務")
     func init_建立能力_不取用服務() {
         // Given
-        let accessCount = LockIsolated(0)
+        let accessCount = LockedValue(0)
 
         // When
         _ = SharedExchangeRateProvider {
             accessCount.withValue { $0 += 1 }
-            return ExchangeRateService.testValue
+            return ExchangeRateService.unset
         }
 
         // Then

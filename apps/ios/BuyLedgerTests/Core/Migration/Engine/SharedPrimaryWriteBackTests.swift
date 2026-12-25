@@ -239,7 +239,7 @@ private extension SharedPrimaryWriteBackTests {
         for runtime: MigrationRuntime,
         of assembly: MigrationAssembly
     ) -> OrderService {
-        SharedOrderAdapter(
+        SharedOrderTestAccess(
             environment: KotlinReference(assembly.environment),
             makeUUID: { UUID() },
             writeRunner: runtime.mirroring.writeRunner,

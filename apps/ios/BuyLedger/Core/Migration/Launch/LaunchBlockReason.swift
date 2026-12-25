@@ -6,7 +6,7 @@
 //
 
 /// 啟動時不能顯示主內容的原因
-enum LaunchBlockReason: Hashable, Sendable {
+enum LaunchBlockReason: Codable, Hashable, Sendable {
 
     /// 狀態檔由較新版本的 App 寫入
     case newerState

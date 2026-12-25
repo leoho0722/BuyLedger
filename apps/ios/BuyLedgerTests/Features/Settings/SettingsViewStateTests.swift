@@ -47,7 +47,7 @@ struct SettingsViewStateTests {
                 isBiometricUnlockEnabled: true
             ),
             availableCurrencyCodes: ["AUD", "TWD", "USD"],
-            biometryKind: .FACE_ID,
+            biometryKind: .FACE,
             alert: nil,
             appVersion: "1.7.0 (312)",
             showsMigrationStatusEntry: false
@@ -207,10 +207,10 @@ private extension SettingsViewStateTests.BiometryScenario {
     var sharedKind: SharedCapabilities.BiometryKind {
         switch self {
         case .faceID:
-            .FACE_ID
+            .FACE
 
         case .touchID:
-            .TOUCH_ID
+            .FINGERPRINT
 
         case .unavailable:
             .UNAVAILABLE

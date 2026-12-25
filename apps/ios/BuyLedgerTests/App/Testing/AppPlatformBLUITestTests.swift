@@ -1,0 +1,209 @@
+//
+//  AppPlatformBLUITestTests.swift
+//  BuyLedgerTests
+//
+//  Created by Leo Ho on 2026/12/25.
+//
+
+import BuyLedgerShared
+import Foundation
+import SwiftData
+import Testing
+
+@testable import BuyLedger
+
+#if DEBUG
+
+/// UI 測試使用的 `AppPlatform` 依啟動參數替換系統功能的單元測試
+@Suite(.timeLimit(.minutes(1)))
+struct AppPlatformBLUITestTests {
+
+    // MARK: - Properties
+
+    /// 啟動參數指定的現在 (2026-07-18 03:00:00 UTC)，和沒有指定時的預設時間不同
+    private let referenceTime = Date(timeIntervalSince1970: 1_784_343_600)
+
+    // spectra-scenario: app-layer-boundaries / A UI test launches with a fixed time
+    /// 驗證啟動參數指定的時間同時交給目前時間、共用模組的時鐘、匯率日期與幣別清單的更新時間
+    ///
+    /// - Throws: 讀取匯率或刷新幣別清單失敗時丟出錯誤
+    @Test("指定的時間交給每一個使用時間的物件")
+    func init_指定參考時間_每個物件收到同一個時間() async throws {
+        // Given
+        let platform = AppPlatform(
+            configuration: BLUITestConfiguration(
+                arguments: ["-BLUITest", "-BLUITestNow", "2026-07-18T03:00:00Z"]
+            )
+        )
+        let cache = RecordingCurrencyCache()
+
+        // When
+        let sharedConfiguration = AppLaunchConfigurator.makeSharedConfiguration(for: platform)
+        let rates = try await platform.exchangeRateService.fetchLatest(.twd)
+        let isRefreshed = try await platform.makeCurrencyMetadataService(cache).refreshIfStale(0)
+
+        // Then
+        #expect(platform.now() == referenceTime)
+        #expect(platform.fixedTime == referenceTime)
+        #expect(platform.fixedTimeZone == .gmt)
+        #expect(sharedConfiguration.clockEpochMillis == 1_784_343_600_000)
+        #expect(rates.date == referenceTime)
+        #expect(isRefreshed)
+        #expect(cache.content.updatedAt == referenceTime)
+    }
+
+    // spectra-scenario: app-layer-boundaries / A UI test launches with a fixed time
+    /// 驗證經資料遷移的測試資料日期由指定的時間推算，而且交給 App 的資料庫讀寫放好測試資料的同一個容器
+    ///
+    /// - Throws: 讀取資料庫失敗或沒有建立測試資料庫時丟出錯誤
+    /// - Note: 整個啟動只建立一個容器由 `MigrationOwnershipScanTests` 檢查
+    @Test("測試資料的日期由指定的時間推算")
+    @MainActor
+    func prepareDatabaseIfNeeded_指定參考時間_資料庫讀到由它推算的測試資料() async throws {
+        // Given
+        let configuration = BLUITestConfiguration(
+            arguments: [
+                "-BLUITest",
+                "-BLUITestNow", "2026-07-18T03:00:00Z",
+                "-BLUITestSeed", "minimalOrders",
+                "-BLUITestMigration", "switched",
+            ]
+        )
+
+        // When
+        let prepared = TestContainerCreationLock.withLock {
+            BLUITestHarness.prepareDatabaseIfNeeded(configuration: configuration)
+        }
+        let persistence = try #require(prepared)
+        let dates = try await persistence.database.read { context throws(PersistenceError) in
+            try PersistenceError.mapFetch {
+                try context.fetch(FetchDescriptor<OrderRecord>()).map(\.date).sorted(by: >)
+            }
+        }
+
+        // Then
+        let containerOrderCount = try ModelContext(persistence.container)
+            .fetchCount(FetchDescriptor<OrderRecord>())
+        #expect(
+            dates == [
+                Date(timeIntervalSince1970: 1_784_332_800),
+                Date(timeIntervalSince1970: 1_784_246_400),
+                Date(timeIntervalSince1970: 1_783_728_000),
+            ]
+        )
+        #expect(containerOrderCount == 3)
+    }
+
+    // spectra-scenario: ui-test-launch-harness / A default UI test launch
+    /// 驗證沒有指定遷移時種子不放進 SwiftData，由共用資料庫直接寫入
+    ///
+    /// - Throws: 讀取資料庫失敗或沒有建立測試資料庫時丟出錯誤
+    @Test("沒有指定遷移時 SwiftData 是空的")
+    @MainActor
+    func prepareDatabaseIfNeeded_沒有指定遷移_SwiftData是空的() throws {
+        // Given
+        let configuration = BLUITestConfiguration(
+            arguments: ["-BLUITest", "-BLUITestSeed", "minimalOrders"]
+        )
+
+        // When
+        let prepared = TestContainerCreationLock.withLock {
+            BLUITestHarness.prepareDatabaseIfNeeded(configuration: configuration)
+        }
+
+        // Then
+        let context = ModelContext(try #require(prepared).container)
+        #expect(try context.fetchCount(FetchDescriptor<OrderRecord>()) == 0)
+        #expect(try context.fetchCount(FetchDescriptor<PaymentMethodRecord>()) == 0)
+    }
+
+    /// 驗證識別碼每次啟動都從零開始依序加一
+    @Test("識別碼從零開始依序加一")
+    func makeUUID_連續產生_從零開始依序加一() {
+        // Given
+        let platform = AppPlatform(configuration: BLUITestConfiguration(arguments: ["-BLUITest"]))
+
+        // When
+        let identifiers = (0..<3).map { _ in platform.makeUUID().uuidString }
+
+        // Then
+        #expect(
+            identifiers == [
+                "00000000-0000-0000-0000-000000000000",
+                "00000000-0000-0000-0000-000000000001",
+                "00000000-0000-0000-0000-000000000002",
+            ]
+        )
+    }
+
+    // spectra-scenario: ui-test-launch-harness / UI test launch activates the harness
+    /// 驗證行事曆權限依啟動參數模擬，不詢問系統
+    ///
+    /// - Parameters:
+    ///   - value: `-BLUITestCalendarAccess` 的值
+    ///   - expected: 預期的權限
+    @Test(
+        "行事曆權限依啟動參數模擬",
+        arguments: [("granted", .granted), ("denied", .denied)] as [(String, CalendarAccessResult)]
+    )
+    func calendarReminderService_指定權限_回報指定的權限(
+        value: String,
+        expected: CalendarAccessResult
+    ) async {
+        // Given
+        let service = AppPlatform(
+            configuration: BLUITestConfiguration(
+                arguments: ["-BLUITest", "-BLUITestCalendarAccess", value]
+            )
+        ).calendarReminderService
+
+        // When
+        let requestedAccess = await service.requestAccess()
+
+        // Then
+        #expect(service.currentAccess() == expected)
+        #expect(requestedAccess == expected)
+    }
+
+    /// 驗證要求主檔讀取失敗時，幣別清單的讀取與刷新都失敗，也沒有寫入快取
+    @Test("主檔讀取失敗時幣別清單一起失敗")
+    func makeCurrencyMetadataService_要求主檔讀取失敗_讀取與刷新都失敗() async {
+        // Given
+        let platform = AppPlatform(
+            configuration: BLUITestConfiguration(
+                arguments: ["-BLUITest", "-BLUITestLoadFailure", "lookups"]
+            )
+        )
+        let cache = RecordingCurrencyCache()
+
+        // When
+        let service = platform.makeCurrencyMetadataService(cache)
+
+        // Then
+        await #expect(throws: CurrencyMetadataServiceError.self) {
+            _ = try await service.fetchCodes()
+        }
+        await #expect(throws: CurrencyMetadataServiceError.self) {
+            _ = try await service.refreshIfStale(0)
+        }
+        #expect(cache.content == CurrencyCacheContent(codes: [], updatedAt: nil))
+    }
+
+    /// 驗證要求匯率讀取失敗時讀取失敗，沒有指定秒數就不等待
+    @Test("要求匯率讀取失敗時讀取失敗")
+    func exchangeRateService_要求匯率讀取失敗_讀取失敗() async {
+        // Given
+        let service = AppPlatform(
+            configuration: BLUITestConfiguration(
+                arguments: ["-BLUITest", "-BLUITestLoadFailure", "exchangeRatesDelayed"]
+            )
+        ).exchangeRateService
+
+        // When / Then
+        await #expect(throws: APIError.self) {
+            _ = try await service.fetchLatest(.twd)
+        }
+    }
+}
+
+#endif

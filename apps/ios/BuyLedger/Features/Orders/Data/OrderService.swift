@@ -5,11 +5,10 @@
 //  Created by Leo Ho on 2026/9/26.
 //
 
-import ComposableArchitecture
 import Foundation
 import SwiftData
 
-/// 訂單讀寫的操作入口；正式實作在 `liveValue`、Preview 在 `previewValue`、測試預設值在 `testValue`
+/// 訂單讀寫的操作入口；`swiftData(database:)` 是只讀寫 SwiftData 的一組，供資料遷移使用
 struct OrderService: Sendable {
 
     // MARK: - Properties
@@ -138,65 +137,6 @@ extension OrderService {
         _ newOrder: LedgerOrder,
         _ sources: [LedgerOrder]
     ) async throws(OrderError) -> Void
-}
-
-// MARK: - DependencyKey
-
-extension OrderService: DependencyKey {
-
-    /// 正式 App 讀寫共用資料庫，寫入由寫入器的掛勾在 SwiftData 重做
-    ///
-    /// 必須是 computed property，測試才能用 `withDependencies` 換掉共用資料庫
-    static var liveValue: Self {
-        @Dependency(\.sharedEnvironment) var environment
-        @Dependency(\.ledgerMirroring) var mirroring
-        @Dependency(\.uuid) var uuid
-        guard let environment, let mirroring else {
-            // 不改用 SwiftData：寫入會在下次對齊時被共用資料庫的內容取代
-            fatalError(
-                "sharedEnvironment and ledgerMirroring must be injected "
-                    + "before OrderService.liveValue is used."
-            )
-        }
-        return SharedOrderAdapter(
-            environment: environment,
-            makeUUID: { [uuid] in uuid() },
-            writeRunner: mirroring.writeRunner,
-            requestPhotoRepair: mirroring.requestPhotoRepair
-        ).service
-    }
-
-    #if DEBUG
-
-    /// Preview 使用各 Service 共用、只存在記憶體的資料庫執行訂單操作
-    static var previewValue: Self {
-        assert(
-            RuntimeEnvironment.allowsPreviewStub,
-            "OrderService.previewValue 只能在 Preview、UI Test 或單元測試中使用"
-        )
-        @Dependency(\.buyLedgerDatabase) var database
-        return .swiftData(database: database)
-    }
-
-    #endif
-
-    /// 測試預設值；每個 closure 都必須由測試明確覆寫
-    static var testValue: Self {
-        Self(
-            fetchOrders: unimplemented("OrderService.fetchOrders", placeholder: []),
-            createOrder: unimplemented("OrderService.createOrder"),
-            saveOrder: unimplemented("OrderService.saveOrder"),
-            fetchOrderPhotos: unimplemented("OrderService.fetchOrderPhotos", placeholder: []),
-            saveOrderPersistingPhotos: unimplemented("OrderService.saveOrderPersistingPhotos"),
-            updateStatus: unimplemented("OrderService.updateStatus", placeholder: []),
-            updateReceiptStatus: unimplemented(
-                "OrderService.updateReceiptStatus",
-                placeholder: []
-            ),
-            removeOrder: unimplemented("OrderService.removeOrder"),
-            mergeOrders: unimplemented("OrderService.mergeOrders")
-        )
-    }
 }
 
 // MARK: - Internal Method
@@ -340,7 +280,7 @@ private extension OrderService {
     static func fetchOrders(in context: ModelContext) throws(PersistenceError) -> [LedgerOrder] {
         var descriptor = FetchDescriptor<OrderRecord>(sortBy: [
             SortDescriptor(\.date, order: .reverse),
-            // 預設的字串比較隨語系改變且數字依數值比較，指定位元組順序才與 `LedgerReadOrder` 相同
+            // 預設的字串比較隨語系改變且數字依數值比較，指定位元組順序才和共用模組的讀取順序相同
             SortDescriptor(\.id, comparator: .lexical),
         ])
         descriptor.propertiesToFetch = OrderRecord.propertiesToFetchExcludingPhotos
@@ -516,16 +456,5 @@ private extension OrderService {
         for record in records where record.id != newOrder.id {
             record.status = .merged
         }
-    }
-}
-
-// MARK: - DependencyValues
-
-extension DependencyValues {
-
-    /// 供 reducer 以 `@Dependency(\.orderService)` 取得的 Order Service
-    var orderService: OrderService {
-        get { self[OrderService.self] }
-        set { self[OrderService.self] = newValue }
     }
 }

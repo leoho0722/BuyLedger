@@ -66,6 +66,7 @@ struct LaunchPersistenceTests {
     }
 
     // spectra-scenario: persistence-failure-recovery / A UI test launch does not open the production store
+    // spectra-scenario: ui-test-launch-harness / UI test launch activates the harness
     /// 驗證 UI 測試的記憶體資料庫一律視為正常，匯入時不寫冷備份
     @Test
     func init_UI測試的記憶體資料庫_視為正常而且沒有檔案() {
@@ -75,7 +76,7 @@ struct LaunchPersistenceTests {
         }
 
         // When
-        let persistence = LaunchPersistence(uiTestContainer: container)
+        let persistence = LaunchPersistence(uiTestContainer: container, storeLocation: .inMemory)
 
         // Then
         #expect(persistence.container === container)
@@ -99,17 +100,21 @@ struct LaunchPersistenceTests {
         }
 
         // When
-        let persistence = LaunchPersistence(uiTestContainer: container)
+        let persistence = LaunchPersistence(
+            uiTestContainer: container,
+            storeLocation: .directory(directory)
+        )
 
         // Then
         #expect(persistence.legacyStore == .file(storeURL))
     }
 
-    /// 驗證注入的資料庫讀寫啟動時開啟的容器
+    // spectra-scenario: order-write-integrity / Database instance is reused
+    /// 驗證交給 App 的資料庫讀寫啟動時開啟的容器
     ///
     /// - Throws: 資料寫入或讀取失敗時丟出錯誤
     @Test
-    func makeDatabase_容器已有資料_讀到同一份資料() async throws {
+    func database_容器已有資料_讀到同一份資料() async throws {
         // Given
         let container = TestContainerCreationLock.withLock {
             PersistenceContainer.makeInMemory(for: .testing)
@@ -117,10 +122,10 @@ struct LaunchPersistenceTests {
         let context = ModelContext(container)
         context.insert(PaymentMethodRecord(name: "現金"))
         try context.save()
-        let persistence = LaunchPersistence(uiTestContainer: container)
+        let persistence = LaunchPersistence(uiTestContainer: container, storeLocation: .inMemory)
 
         // When
-        let names = try await persistence.makeDatabase().read { context throws(PersistenceError) in
+        let names = try await persistence.database.read { context throws(PersistenceError) in
             try PersistenceError.mapFetch {
                 try context.fetch(FetchDescriptor<PaymentMethodRecord>()).map(\.name)
             }

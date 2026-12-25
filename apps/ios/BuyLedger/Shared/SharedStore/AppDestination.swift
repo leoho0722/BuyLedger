@@ -18,11 +18,26 @@ enum AppDestination: Equatable, Sendable {
     /// 資料遷移狀態頁
     case migrationStatus
 
+    /// 設定頁
+    case settings
+
     /// 開團清單
     case allCampaigns
 
-    /// 新增訂單的表單
-    case newOrder
+    /// 一筆訂單的詳情
+    ///
+    /// - Parameter orderID: 訂單編號
+    case orderDetail(orderID: String)
+
+    /// 新增、編輯訂單或確認合併的表單
+    ///
+    /// - Parameter seed: 開啟表單的方式
+    case orderForm(OrderFormSeed)
+
+    /// 選擇要和一筆訂單合併的另一筆
+    ///
+    /// - Parameter primaryID: 主訂單編號
+    case orderMerge(primaryID: String)
 
     /// 全部訂單的清單
     case allOrders
@@ -60,11 +75,20 @@ extension AppDestination {
         case .migrationStatus:
             self = .migrationStatus
 
+        case .settings:
+            self = .settings
+
         case .allCampaigns:
             self = .allCampaigns
 
-        case .newOrder:
-            self = .newOrder
+        case .orderDetail(let orderDetail):
+            self = .orderDetail(orderID: orderDetail.value.orderId)
+
+        case .orderForm(let orderForm):
+            self = .orderForm(OrderFormSeed(orderForm.value.seed))
+
+        case .orderMerge(let orderMerge):
+            self = .orderMerge(primaryID: orderMerge.value.primaryId)
 
         case .allOrders:
             self = .allOrders

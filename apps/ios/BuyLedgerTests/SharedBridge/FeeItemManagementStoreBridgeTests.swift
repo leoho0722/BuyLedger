@@ -64,7 +64,7 @@ struct FeeItemManagementStoreBridgeTests {
             facade.close()
 
             // Then
-            let catalog = await SharedLookupAdapter(environment: environment).service.fetchCatalog()
+            let catalog = await SharedLookupTestAccess(environment: environment).service.fetchCatalog()
             #expect(opened.form == .makeSample())
             #expect(edited.form?.showsRateBase == true)
             #expect(edited.form?.value == 5)
@@ -91,7 +91,7 @@ struct FeeItemManagementStoreBridgeTests {
     func send_編輯既有費用項目_表單逐欄帶入設定() async throws {
         try await SharedLedgerTestSupport.withLedger { @MainActor environment in
             // Given
-            _ = try await SharedLookupAdapter(environment: environment).service.addFeeItem(
+            _ = try await SharedLookupTestAccess(environment: environment).service.addFeeItem(
                 .fixture(
                     name: "金流手續費",
                     calculation: .rate,
@@ -173,7 +173,7 @@ struct FeeItemManagementStoreBridgeTests {
     func send_別處已修改_標示原因並載入最新內容() async throws {
         try await SharedLedgerTestSupport.withLedger { @MainActor environment in
             // Given
-            let service = SharedLookupAdapter(environment: environment).service
+            let service = SharedLookupTestAccess(environment: environment).service
             _ = try await service.addFeeItem(
                 .fixture(name: "包材費", calculation: .fixedAmount, defaultValue: 30)
             )

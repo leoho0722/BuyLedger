@@ -72,6 +72,8 @@ struct CampaignEditFormViewStateTests {
         #expect(viewState.isPresentingModal)
     }
 
+    // spectra-scenario: sheet-dismissal-safeguard / Dirty edit sheet resists swipe-to-dismiss
+    // spectra-scenario: sheet-dismissal-safeguard / Clean edit sheet dismisses freely
     /// 驗證可以輸入且有還沒儲存的修改，或儲存中時阻擋下滑關閉，其他時候不阻擋
     @Test("有還沒儲存的修改或儲存中時阻擋下滑關閉")
     func isDismissDisabled_各種表單狀態_只在修改過或儲存中阻擋() {
@@ -125,6 +127,41 @@ struct CampaignEditFormViewStateTests {
         // Then
         #expect(kept == .notes)
         #expect(cleared == [nil, nil, nil])
+    }
+
+    /// 驗證表單在畫面上時才有說明，沒有存成功的原因優先於重複的名稱
+    @Test("讀取中沒有說明，再次失敗時說明會重新出現")
+    func problemNotice_各種狀態_表單在畫面上才有說明() {
+        // Given
+        let states: [CampaignEditFormViewState] = [
+            .makeSample(phase: .loading, problem: .reloadFailed),
+            .makeSample(problem: .reloadFailed),
+            .makeSample(isNameTaken: true, problem: .saveFailed),
+            .makeSample(isNameTaken: true),
+            .makeSample(),
+        ]
+
+        // When
+        let notices = states.map {
+            $0.problemNotice(locale: AppLanguage.traditionalChinese.locale)
+        }
+
+        // Then
+        #expect(
+            notices == [
+                nil,
+                BLFormProblemNotice(
+                    reason: .reloadFailed,
+                    message: "無法載入最新內容，請再試一次。"
+                ),
+                BLFormProblemNotice(reason: .saveFailed, message: "開團儲存失敗，請稍後再試。"),
+                BLFormProblemNotice(
+                    reason: .inputRejected,
+                    message: "已有其他開團使用這個名稱，請改用不同名稱。"
+                ),
+                nil,
+            ]
+        )
     }
 }
 

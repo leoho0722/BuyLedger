@@ -5,6 +5,7 @@
 //  Created by Leo Ho on 2026/10/9.
 //
 
+import LeoKit
 import SwiftUI
 
 /// 詳情中的無卡折抵與補款明細卡片
@@ -12,11 +13,14 @@ struct OrderDetailCardlessView: View {
 
     // MARK: - Properties
 
+    /// 目前的動態字級，無障礙字級時名稱與金額上下排列
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
     /// App 目前選用的語系
     @Environment(\.locale) private var locale
 
-    /// 目前詳情顯示的訂單
-    let order: LedgerOrder
+    /// 無卡折抵與補款
+    let cardless: OrderDetailCardless
 
     // MARK: - Body
 
@@ -32,44 +36,54 @@ private extension OrderDetailCardlessView {
 
     /// 無卡明細卡片，由父層在有折抵或補款金額時顯示
     var adjustmentsCard: some View {
-        BLCard {
-            VStack(alignment: .leading, spacing: BLSpacing.small) {
+        LKCard {
+            VStack(alignment: .leading, spacing: LKSpacing.spacing8) {
                 Text("orders.detail.label.cardlessDetails")
-                    .font(BLTypographyStyle.footnote.font.weight(.semibold))
-                    .foregroundStyle(.blSecondaryLabel)
+                    .font(LKFont.footnote.weight(.semibold))
+                    .foregroundStyle(LKColor.textSecondary)
                     .textCase(.uppercase)
 
-                HStack {
+                rowLayout {
                     Text("orders.detail.label.cardlessDeduction")
-                        .blTextStyle(.subhead)
-                        .foregroundStyle(.blLabel)
+                        .font(LKFont.subhead)
+                        .foregroundStyle(LKColor.textPrimary)
 
-                    Spacer()
+                    if !dynamicTypeSize.isAccessibilitySize {
+                        Spacer()
+                    }
 
                     Text(
-                        order.cardlessDeductionAmount.formatted(.leadingMinus(.twd(locale: locale)))
+                        OptionalPlaceholderFormatStyle(
+                            LeadingMinusFormatStyle(.twd(locale: locale))
+                        )
+                        .format(cardless.deductionAmount)
                     )
-                    .font(BLTypographyStyle.subhead.font.weight(.semibold))
+                    .font(LKFont.subhead.weight(.semibold))
                     .monospacedDigit()
-                    .foregroundStyle(.blRed)
+                    .foregroundStyle(LKColor.dangerInk)
+                    .blSingleLineAmount()
                 }
                 .accessibilityElement(children: .combine)
 
-                HStack {
+                rowLayout {
                     Text("orders.detail.label.cardlessTopup")
-                        .blTextStyle(.subhead)
-                        .foregroundStyle(.blLabel)
+                        .font(LKFont.subhead)
+                        .foregroundStyle(LKColor.textPrimary)
 
-                    Spacer()
+                    if !dynamicTypeSize.isAccessibilitySize {
+                        Spacer()
+                    }
 
                     Text(
-                        order.cardlessSupplementAmount.formatted(
+                        OptionalPlaceholderFormatStyle(
                             .twd(locale: locale).sign(strategy: .always(showZero: true))
                         )
+                        .format(cardless.supplementAmount)
                     )
-                    .font(BLTypographyStyle.subhead.font.weight(.semibold))
+                    .font(LKFont.subhead.weight(.semibold))
                     .monospacedDigit()
-                    .foregroundStyle(.blGreen)
+                    .foregroundStyle(LKColor.successInk)
+                    .blSingleLineAmount()
                 }
                 .accessibilityElement(children: .combine)
             }
@@ -78,8 +92,22 @@ private extension OrderDetailCardlessView {
     }
 }
 
+// MARK: - Private Method
+
+private extension OrderDetailCardlessView {
+
+    /// 名稱與金額的排列：一般字級左右並排，輔助使用的字級上下排列
+    var rowLayout: AnyLayout {
+        dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: LKSpacing.spacing4))
+            : AnyLayout(HStackLayout())
+    }
+}
+
 // MARK: - Preview
 
 #Preview("詳情中的無卡折抵與補款明細卡片") {
-    OrderDetailCardlessView(order: LedgerOrder.sampleOrders[0])
+    OrderDetailCardlessView(
+        cardless: OrderDetailCardless(deductionAmount: 300, supplementAmount: 120)
+    )
 }

@@ -11,7 +11,7 @@ import BuyLedgerSharedCapabilities
 
 extension SettingsSnapshot {
 
-    /// 由共用模組的偏好建立，讓仍使用 TCA 的功能讀到同一份設定
+    /// 由共用模組的偏好建立，供 App 讀取目前選用的語言
     ///
     /// 讀不懂的欄位使用預設值，月度目標不當成 0；供應商讀不懂時模型也使用預設值，兩者才會成對
     ///

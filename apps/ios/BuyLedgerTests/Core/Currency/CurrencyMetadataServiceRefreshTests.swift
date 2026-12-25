@@ -5,7 +5,6 @@
 //  Created by Leo Ho on 2026/9/26.
 //
 
-import ComposableArchitecture
 import Foundation
 import Testing
 
@@ -102,14 +101,14 @@ struct CurrencyMetadataServiceRefreshTests {
     }
 
     // spectra-scenario: primary-store-switch / Refreshing currency metadata after the switch
-    /// 驗證刷新只寫共用資料庫的快取，不寫回 SwiftData，也完全不讀寫 SwiftData
+    /// 驗證刷新只寫共用資料庫的快取，不寫回 SwiftData
     ///
     /// - Throws: 建立、讀取或寫入快取失敗時丟出錯誤
+    /// - Note: 服務只收到共用資料庫的快取，沒有 SwiftData 的資料庫可以讀寫
     @Test("刷新只寫共用資料庫的快取")
     func refreshIfStale_沒有快取_只寫共用資料庫() async throws {
         try await SharedLedgerTestSupport.withWriteBackRecorder { environment, recorder in
             // Given
-            let database = LegacyDatabaseSpy(BuyLedgerDatabaseTestSupport.makeInMemoryDatabase())
             let responseBody = Data(
                 #"{"result":"success","supported_codes":[["JPY","Yen"],["EUR","Euro"]]}"#.utf8
             )
@@ -117,16 +116,12 @@ struct CurrencyMetadataServiceRefreshTests {
             httpClient.dataResult = .success(
                 try CurrencyMetadataServiceTestSupport.makeHTTPResponse(body: responseBody)
             )
-            let service = withDependencies {
-                $0.buyLedgerDatabase = database
-            } operation: {
-                CurrencyMetadataServiceTestSupport.makeService(
-                    environment: environment,
-                    httpClient: httpClient,
-                    apiKey: "network-test-key",
-                    now: Date(timeIntervalSince1970: 1_700_000_100)
-                )
-            }
+            let service = CurrencyMetadataServiceTestSupport.makeService(
+                environment: environment,
+                httpClient: httpClient,
+                apiKey: "network-test-key",
+                now: Date(timeIntervalSince1970: 1_700_000_100)
+            )
 
             // When
             let isRefreshed = try await service.refreshIfStale(604_800)
@@ -140,8 +135,6 @@ struct CurrencyMetadataServiceRefreshTests {
             #expect(Set(content.codes) == ["EUR", "JPY"])
             #expect(content.updatedAt == Date(timeIntervalSince1970: 1_700_000_100))
             #expect(recorder.entries.isEmpty)
-            #expect(database.readCount == 0)
-            #expect(database.writeCount == 0)
         }
     }
 

@@ -23,7 +23,7 @@ struct LedgerComparisonPhotoTests {
             inserting: [OrderRecord(order: makeOrder(photos: [Data([1])]))]
         )
         let launch = await device.launchAfterImport()
-        let sharedOrders = SharedOrderAdapter(
+        let sharedOrders = SharedOrderTestAccess(
             environment: launch.operations.ledger.environment,
             makeUUID: { UUID() }
         ).service

@@ -12,6 +12,8 @@ import Testing
 /// `OrderService` 的單元測試，以 `withTaskGroup` 同時送出建立請求
 struct OrderServiceConcurrencyTests {
 
+    // spectra-scenario: order-write-integrity / Concurrent same-identifier writes yield one row
+    // spectra-scenario: order-write-integrity / Concurrent same-identifier writes yield one row / Twenty concurrent creates
     /// 驗證二十個並發建立同一編號的訂單時，只有一筆成功，其餘十九筆丟出撞號錯誤，資料庫最後只保留一筆
     ///
     /// - Throws: 讀取失敗時丟出 `.fetchFailed(underlying:)`

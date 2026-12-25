@@ -26,6 +26,11 @@ extension CampaignEditScreen {
         app.textFields[BLAccessibilityID.CampaignEdit.nameField]
     }
 
+    /// 名稱欄上緣在畫面上的位置；捲出畫面而不存在時為負無限大
+    var nameFieldTop: CGFloat {
+        nameField.exists ? nameField.frame.minY : -.infinity
+    }
+
     /// 開團多行備註輸入欄位
     var notesField: XCUIElement {
         app.descendants(matching: .any)[BLAccessibilityID.CampaignEdit.notesField].firstMatch

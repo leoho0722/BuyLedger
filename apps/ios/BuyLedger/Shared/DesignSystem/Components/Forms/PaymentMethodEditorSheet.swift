@@ -5,6 +5,7 @@
 //  Created by Leo Ho on 2026/5/23.
 //
 
+import LeoKit
 import SwiftUI
 
 /// 新增或編輯付款方式時的 sheet 表單，草稿、旗標、焦點與捨棄確認由呼叫端持有
@@ -73,6 +74,9 @@ struct PaymentMethodEditorSheet<Problem: View>: View {
     /// 名稱欄位下方說明沒有存成功原因的區段
     private let problem: Problem
 
+    /// `problem` 正在說明的原因，出現時捲到那一列並朗讀；沒有時為 `nil`
+    private let problemNotice: BLFormProblemNotice?
+
     /// 提交按鈕的文字
     private let submitTitle: LocalizedStringResource
 
@@ -99,6 +103,7 @@ struct PaymentMethodEditorSheet<Problem: View>: View {
     ///   - onCancel: 取消鍵的處理；`nil` 時由 `View` 依未儲存變更決定顯示捨棄確認或直接關閉
     ///   - onDiscardChanges: 捨棄確認選擇捨棄後的處理；`nil` 時由 `View` 直接關閉
     ///   - isEmbedded: 是否嵌入既有導覽堆疊，預設為 `false` 時以獨立 sheet 呈現
+    ///   - problemNotice: `problem` 正在說明的原因，沒有時為 `nil`；沒有預設值，呼叫端才不會漏掉捲動與朗讀
     ///   - problem: 名稱欄位下方說明沒有存成功原因的區段，預設沒有內容
     ///   - onSubmit: 提交付款方式時執行
     init(
@@ -117,6 +122,7 @@ struct PaymentMethodEditorSheet<Problem: View>: View {
         onCancel: (() -> Void)? = nil,
         onDiscardChanges: (() -> Void)? = nil,
         isEmbedded: Bool = false,
+        problemNotice: BLFormProblemNotice?,
         @ViewBuilder problem: () -> Problem = { EmptyView() },
         onSubmit: @escaping () -> Void
     ) {
@@ -135,6 +141,7 @@ struct PaymentMethodEditorSheet<Problem: View>: View {
         self.onCancel = onCancel
         self.onDiscardChanges = onDiscardChanges
         self.isEmbedded = isEmbedded
+        self.problemNotice = problemNotice
         self.problem = problem()
         self.onSubmit = onSubmit
     }
@@ -209,7 +216,8 @@ extension PaymentMethodEditorSheet where Problem == EmptyView {
             isDiscardConfirmationPresented: .constant(false),
             isDirty: false,
             canSubmit: !initialName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
-            isEmbedded: isEmbedded
+            isEmbedded: isEmbedded,
+            problemNotice: nil
         ) {
             onSubmit(initialName, isInitialCardless, isInitialBankTransfer)
         }
@@ -234,8 +242,8 @@ private extension PaymentMethodEditorSheet {
             } footer: {
                 if let message {
                     Text(message)
-                        .blTextStyle(.footnote)
-                        .foregroundStyle(.blSecondaryLabel)
+                        .font(LKFont.footnote)
+                        .foregroundStyle(LKColor.textSecondary)
                 }
             }
 
@@ -251,8 +259,8 @@ private extension PaymentMethodEditorSheet {
                 )
             } footer: {
                 Text("common.ui.message.whenEnabledOrders")
-                    .blTextStyle(.footnote)
-                    .foregroundStyle(.blSecondaryLabel)
+                    .font(LKFont.footnote)
+                    .foregroundStyle(LKColor.textSecondary)
             }
 
             Section {
@@ -264,30 +272,16 @@ private extension PaymentMethodEditorSheet {
                 )
             } footer: {
                 Text("common.ui.message.whenEnabledOrdersUsing")
-                    .blTextStyle(.footnote)
-                    .foregroundStyle(.blSecondaryLabel)
+                    .font(LKFont.footnote)
+                    .foregroundStyle(LKColor.textSecondary)
             }
         }
         .blReadableScrollContent(.form)
         .formStyle(.grouped)
         .accessibilityIdentifier(BLAccessibilityID.LookupManagement.paymentMethodEditorRoot)
         .scrollDismissesKeyboard(.interactively)
-        .onAppear {
-            // 重新呈現時依草稿還原焦點，與 `SwiftNavigation` 的 `bind` 語意相同
-            isNameFieldKeyboardFocused = isNameFieldFocused
-        }
-        .onChange(of: isNameFieldKeyboardFocused) { _, newValue in
-            guard newValue != isNameFieldFocused else {
-                return
-            }
-            isNameFieldFocused = newValue
-        }
-        .onChange(of: isNameFieldFocused) { _, newValue in
-            guard newValue != isNameFieldKeyboardFocused else {
-                return
-            }
-            isNameFieldKeyboardFocused = newValue
-        }
+        .blFocusSync($isNameFieldFocused, with: $isNameFieldKeyboardFocused)
+        .blFormProblemFeedback(problemNotice)
         .navigationTitle(Text(title))
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {

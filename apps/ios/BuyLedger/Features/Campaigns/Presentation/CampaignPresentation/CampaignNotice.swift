@@ -8,7 +8,7 @@
 import BuyLedgerSharedPresentation
 import Foundation
 
-/// 開團的寫入或行事曆提醒沒有完成時要告知使用者的事，清單與詳情共用
+/// 開團、收款狀態的寫入或行事曆提醒沒有完成時要告知使用者的事，清單與詳情共用
 enum CampaignNotice: Equatable, Sendable {
 
     /// 收單狀態沒有寫入
@@ -43,6 +43,12 @@ enum CampaignNotice: Equatable, Sendable {
 
     /// 開團已刪除，但行事曆事件沒有移除
     case reminderRemovalAfterDeleteFailed
+
+    /// 訂單的收款狀態沒有寫入
+    case receiptChangeFailed
+
+    /// 要改收款狀態的訂單已在別處變更或刪除
+    case receiptOrderChangedElsewhere
 }
 
 // MARK: - Init
@@ -88,6 +94,12 @@ extension CampaignNotice {
 
         case .REMINDER_REMOVAL_AFTER_DELETE_FAILED:
             self = .reminderRemovalAfterDeleteFailed
+
+        case .RECEIPT_CHANGE_FAILED:
+            self = .receiptChangeFailed
+
+        case .RECEIPT_ORDER_CHANGED_ELSEWHERE:
+            self = .receiptOrderChangedElsewhere
         }
     }
 }
@@ -112,6 +124,7 @@ extension CampaignNotice {
             "campaigns.general.label.unableCreateReminder"
 
         case .autoCloseFailed, .deleteFailed, .oldReminderRemovalFailed,
+                .receiptChangeFailed, .receiptOrderChangedElsewhere,
                 .reminderLinkRemovalFailed, .reminderRemovalAfterDeleteFailed,
                 .settlementFailed, .statusChangeFailed:
             "orders.list.label.operationFailed"
@@ -153,6 +166,12 @@ extension CampaignNotice {
 
         case .reminderRemovalAfterDeleteFailed:
             "campaigns.general.message.campaignDeletedBut"
+
+        case .receiptChangeFailed:
+            "orders.general.message.receiptStatusUpdated"
+
+        case .receiptOrderChangedElsewhere:
+            "orders.general.message.orderChangedElsewhere"
         }
     }
 

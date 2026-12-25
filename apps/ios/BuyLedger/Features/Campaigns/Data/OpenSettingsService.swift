@@ -5,10 +5,9 @@
 //  Created by Leo Ho on 2026/9/28.
 //
 
-import ComposableArchitecture
 import UIKit
 
-/// 開啟本 App 系統設定頁的操作入口；正式實作在 `liveValue`、Preview 假資料在 `previewValue`、測試預設值在 `testValue`
+/// 開啟本 App 系統設定頁的操作入口；`init()` 建立正式實作
 struct OpenSettingsService: Sendable {
 
     // MARK: - Properties
@@ -17,21 +16,13 @@ struct OpenSettingsService: Sendable {
     var open: Open
 }
 
-// MARK: - Nested Types
+// MARK: - Init
 
 extension OpenSettingsService {
 
-    /// `open` 的函式型別
-    typealias Open = @Sendable () async -> Void
-}
-
-// MARK: - DependencyKey
-
-extension OpenSettingsService: DependencyKey {
-
-    /// 正式 App 開啟本 App 的系統設定頁
-    static var liveValue: Self {
-        Self(
+    /// 建立正式實作，開啟本 App 的系統設定頁
+    init() {
+        self.init(
             open: {
                 guard let url = URL(string: UIApplication.openSettingsURLString) else {
                     return
@@ -45,8 +36,21 @@ extension OpenSettingsService: DependencyKey {
             }
         )
     }
+}
 
-    #if DEBUG
+// MARK: - Nested Types
+
+extension OpenSettingsService {
+
+    /// `open` 的函式型別
+    typealias Open = @Sendable () async -> Void
+}
+
+// MARK: - Computed Properties
+
+#if DEBUG
+
+extension OpenSettingsService {
 
     /// Preview 不開啟系統設定頁，只做空操作
     static var previewValue: Self {
@@ -58,24 +62,6 @@ extension OpenSettingsService: DependencyKey {
             open: { }
         )
     }
-
-    #endif
-
-    /// 測試時未覆寫的開啟操作會回報未實作 issue
-    static var testValue: Self {
-        Self(
-            open: unimplemented("OpenSettingsService.open")
-        )
-    }
 }
 
-// MARK: - DependencyValues
-
-extension DependencyValues {
-
-    /// 供開團功能取得開啟系統設定頁的操作
-    var openSettingsService: OpenSettingsService {
-        get { self[OpenSettingsService.self] }
-        set { self[OpenSettingsService.self] = newValue }
-    }
-}
+#endif

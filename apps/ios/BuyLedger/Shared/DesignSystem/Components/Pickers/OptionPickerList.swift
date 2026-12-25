@@ -5,6 +5,7 @@
 //  Created by Leo Ho on 2026/9/20.
 //
 
+import LeoKit
 import SwiftUI
 
 /// 顯示已過濾選項，依模式處理選取與清除後的返回
@@ -14,6 +15,12 @@ struct OptionPickerList: View {
 
     /// 單選與清除後返回上一頁或關閉獨立 sheet
     @Environment(\.dismiss) private var dismiss
+
+    /// App 根層依語言偏好注入的 `locale`，解析空狀態文案
+    @Environment(\.locale) private var locale
+
+    /// 單選與清除後是否由選擇器自己返回；宿主的導覽路徑會自己清空時為 `false`
+    let dismissesAfterSelection: Bool
 
     /// 將原始值轉成顯示名稱；`nil` 時直接顯示原值
     ///
@@ -63,19 +70,19 @@ private extension OptionPickerList {
     func listClearRow(_ clearOption: OptionPickerSheet.ClearOption, isSelected: Bool) -> some View {
         Button {
             clearOption.onClear()
-            dismiss()
+            dismissIfNeeded()
         } label: {
             HStack(alignment: .firstTextBaseline) {
                 Text(clearOption.title)
                     .fixedSize(horizontal: false, vertical: true)
-                    .foregroundStyle(.primary)
+                    .foregroundStyle(LKColor.textPrimary)
                     .multilineTextAlignment(.leading)
 
                 Spacer()
 
                 if isSelected {
                     Image(systemName: "checkmark")
-                        .foregroundStyle(.tint)
+                        .foregroundStyle(LKColor.brand)
                         .accessibilityHidden(true)
                 }
             }
@@ -87,11 +94,11 @@ private extension OptionPickerList {
 
     /// 沒有符合選項時顯示的空狀態
     var emptyPlaceholder: some View {
-        ContentUnavailableView {
-            Label(emptyState.title, systemImage: "tray")
-        } description: {
-            Text(emptyState.description)
-        }
+        LKEmptyState(
+            AppLanguage.resolve(emptyState.title, locale: locale),
+            systemImage: "tray",
+            message: AppLanguage.resolve(emptyState.description, locale: locale)
+        )
     }
 
     /// 可選的選項列，依選取模式顯示勾選
@@ -105,14 +112,14 @@ private extension OptionPickerList {
             HStack(alignment: .firstTextBaseline) {
                 Text(displayText(for: option))
                     .fixedSize(horizontal: false, vertical: true)
-                    .foregroundStyle(.primary)
+                    .foregroundStyle(LKColor.textPrimary)
                     .multilineTextAlignment(.leading)
 
                 Spacer()
 
                 if isSelected(option) {
                     Image(systemName: "checkmark")
-                        .foregroundStyle(.tint)
+                        .foregroundStyle(LKColor.brand)
                         .accessibilityHidden(true)
                 }
             }
@@ -150,14 +157,22 @@ private extension OptionPickerList {
         }
     }
 
-    /// 依模式選取或切換選項，單選後關閉選擇器
+    /// 單選或清除後返回；由宿主返回時不再呼叫，避免多返回一層
+    func dismissIfNeeded() {
+        guard dismissesAfterSelection else {
+            return
+        }
+        dismiss()
+    }
+
+    /// 依模式選取或切換選項，單選後返回
     ///
     /// - Parameter option: 使用者點選的原始值
     func selectOption(_ option: String) {
         switch selection {
         case .single(_, let onSelect, _):
             onSelect(option)
-            dismiss()
+            dismissIfNeeded()
 
         case .multiple(_, let onToggle):
             onToggle(option)
@@ -170,6 +185,7 @@ private extension OptionPickerList {
 #Preview("單選選項清單") {
     List {
         OptionPickerList(
+            dismissesAfterSelection: true,
             displayName: nil,
             emptyState: .init(
                 title: "orders.edit.label.categories",

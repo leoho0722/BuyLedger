@@ -6,7 +6,6 @@
 //
 
 import BuyLedgerShared
-import ComposableArchitecture
 import Foundation
 import Testing
 
@@ -69,7 +68,7 @@ extension CurrencyMetadataServiceTestSupport {
     ///   - httpClient: 要注入的 HTTP client
     ///   - apiKey: 要提供給 Service 的 API key
     ///   - now: 測試使用的固定時間
-    /// - Returns: 已注入測試依賴的正式 Service
+    /// - Returns: 使用測試替身的正式 Service
     static func makeService(
         environment: KotlinReference<SharedEnvironment>,
         httpClient: MockHTTPClient,
@@ -91,21 +90,19 @@ extension CurrencyMetadataServiceTestSupport {
     ///   - httpClient: 要注入的 HTTP client
     ///   - configurationStore: 要注入的設定來源
     ///   - now: 測試使用的固定時間
-    /// - Returns: 已注入測試依賴的正式 Service
+    /// - Returns: 使用測試替身的正式 Service
     static func makeService(
         environment: KotlinReference<SharedEnvironment>,
         httpClient: MockHTTPClient,
         configurationStore: MockAppConfigurationStore,
         now: Date
     ) -> CurrencyMetadataService {
-        withDependencies {
-            $0.sharedEnvironment = environment
-            $0.httpClient = httpClient
-            $0.appConfigurationStore = configurationStore
-            $0.date = .constant(now)
-        } operation: {
-            CurrencyMetadataService.liveValue
-        }
+        CurrencyMetadataService(
+            cache: SharedCurrencyCache(environment: environment),
+            httpClient: httpClient,
+            configurationStore: configurationStore,
+            now: { now }
+        )
     }
 
     /// 建立回傳指定 API key 的設定來源

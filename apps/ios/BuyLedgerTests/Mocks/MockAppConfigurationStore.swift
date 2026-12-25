@@ -5,8 +5,6 @@
 //  Created by Leo Ho on 2026/9/26.
 //
 
-import ComposableArchitecture
-
 @testable import BuyLedger
 
 /// 模擬 App 設定讀取的替身，可設定回傳值並記錄呼叫，供測試注入
@@ -15,13 +13,13 @@ final class MockAppConfigurationStore: Sendable {
     // MARK: - Properties
 
     /// `string(forKey:)` 的呼叫次數
-    private let stringCallCountState = LockIsolated(0)
+    private let stringCallCountState = LockedValue(0)
 
     /// `string(forKey:)` 依呼叫順序收到的 `key`
-    private let stringReceivedArgumentsState = LockIsolated<[String]>([])
+    private let stringReceivedArgumentsState = LockedValue<[String]>([])
 
     /// `string(forKey:)` 依 `key` 對應的回傳值
-    private let stringResultState = LockIsolated<[String: String]>([:])
+    private let stringResultState = LockedValue<[String: String]>([:])
 }
 
 // MARK: - Computed Properties

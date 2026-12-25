@@ -5,7 +5,7 @@
 //  Created by Leo Ho on 2026/12/25.
 //
 
-/// 執行寫入共用資料庫的操作，三個 Service 的轉接都經過這裡
+/// 執行寫入共用資料庫的操作；呼叫端取消時照樣做完，讀不懂結果時先要求確認
 struct SharedWriteRunner: Sendable {
 
     // MARK: - Properties

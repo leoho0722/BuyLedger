@@ -5,20 +5,24 @@
 //  Created by Leo Ho on 2026/9/28.
 //
 
-import ComposableArchitecture
 import PhotosUI
 import SwiftUI
 
-/// 從 `PhotosPicker` 選取項目匯入照片的操作入口；正式實作在 `liveValue`、Preview 假資料在 `previewValue`、測試預設值在 `testValue`
+/// 從 `PhotosPicker` 選取的項目匯入照片，以及刪除不會存檔的暫存檔
 struct PhotoService: Sendable {
 
     // MARK: - Properties
 
-    /// 載入選取的照片，縮小後轉成 JPEG
+    /// 載入選取的照片，正規化後寫成暫存檔
     ///
     /// - Parameter items: 使用者由 `PhotosPicker` 選取的項目
-    /// - Returns: 成功轉成 JPEG 的照片資料與失敗張數
-    var importPhotos: ImportPhotos
+    /// - Returns: 寫好的暫存檔與失敗張數
+    let importPhotos: ImportPhotos
+
+    /// 刪除不會存檔的暫存檔
+    ///
+    /// - Parameter paths: 暫存檔的完整路徑
+    let discardStagedPhotos: DiscardStagedPhotos
 }
 
 // MARK: - Nested Types
@@ -27,34 +31,28 @@ extension PhotoService {
 
     /// `importPhotos` 的函式型別
     typealias ImportPhotos = @Sendable (_ items: [PhotosPickerItem]) async -> PhotoImportResult
+
+    /// `discardStagedPhotos` 的函式型別
+    typealias DiscardStagedPhotos = @Sendable (_ paths: [String]) async -> Void
 }
 
-// MARK: - DependencyKey
+// MARK: - Internal Method
 
-extension PhotoService: DependencyKey {
+extension PhotoService {
 
-    /// 正式 App 逐張載入照片，縮小後轉成 JPEG
-    static var liveValue: Self {
+    /// 建立正式使用的一份
+    ///
+    /// - Parameter writer: 正規化照片並寫進暫存目錄
+    /// - Returns: 逐張載入選取項目的照片操作
+    static func live(writer: StagedPhotoWriter) -> Self {
         Self(
             importPhotos: { items in
-                var photos: [Data] = []
-                var failedCount = 0
-                for item in items {
-                    do {
-                        if let raw = try await item.loadTransferable(type: Data.self),
-                           let normalized = raw.downscaledJPEGData(
-                               maxPixelSize: 1_600,
-                               compressionQuality: 0.75
-                           ) {
-                            photos.append(normalized)
-                        } else {
-                            failedCount += 1
-                        }
-                    } catch {
-                        failedCount += 1
-                    }
+                await writer.stage(items) { item in
+                    try await item.loadTransferable(type: Data.self)
                 }
-                return PhotoImportResult(photos: photos, failedCount: failedCount)
+            },
+            discardStagedPhotos: { paths in
+                await writer.discard(paths: paths)
             }
         )
     }
@@ -70,30 +68,11 @@ extension PhotoService: DependencyKey {
         return Self(
             importPhotos: { _ in
                 PhotoImportResult(photos: [], failedCount: 0)
+            },
+            discardStagedPhotos: { _ in
             }
         )
     }
 
     #endif
-
-    /// 測試預設不匯入照片，未覆寫的操作會回報未實作 issue
-    static var testValue: Self {
-        Self(
-            importPhotos: unimplemented(
-                "PhotoService.importPhotos",
-                placeholder: PhotoImportResult(photos: [], failedCount: 0)
-            )
-        )
-    }
-}
-
-// MARK: - DependencyValues
-
-extension DependencyValues {
-
-    /// 供訂單編輯功能取得照片匯入操作
-    var photoService: PhotoService {
-        get { self[PhotoService.self] }
-        set { self[PhotoService.self] = newValue }
-    }
 }

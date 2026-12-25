@@ -5,39 +5,40 @@
 //  Created by Leo Ho on 2026/5/1.
 //
 
-import ComposableArchitecture
 import SwiftUI
 
-/// App 根畫面，資料不能使用時顯示阻擋畫面，其餘呈現自適應根導覽
+/// 一個視窗的根畫面，資料不能使用時顯示啟動階段的畫面，其餘呈現自適應根導覽
 struct RootView: View {
 
     // MARK: - Properties
 
-    /// 畫面的狀態與事件來源，由 App 進入點建立後傳入
-    @Bindable var store: StoreOf<RootFeature>
+    /// 這個視窗的場景階段，用來判斷哪一個視窗正在使用
+    @Environment(\.scenePhase) private var scenePhase
+
+    /// 這個視窗的根 Coordinator，由 `RootWindowView` 持有
+    let coordinator: AppCoordinator
 
     // MARK: - Body
 
-    /// 根畫面骨架：持久層無法開啟或資料遷移不能繼續時顯示阻擋畫面，資料遷移準備好之後才顯示主內容，並套用 App 選用的語系
+    /// 依啟動階段切換畫面，並套用 App 選用的語系
     var body: some View {
-        Group {
-            if let failureStore = store.scope(
-                \.persistenceFailure,
-                action: \.persistenceFailure.presented
-            ) {
-                PersistenceFailureView(store: failureStore)
-            } else if let blockStore = store.scope(
-                \.launch.block,
-                action: \.launch.block.presented
-            ) {
-                LaunchBlockView(store: blockStore)
-            } else if store.launch.gate == .ready {
-                mainContent
-            } else {
-                launchGate
-            }
+        LaunchPhaseView(
+            phase: coordinator.session.viewState.phase,
+            makeMigrationStatusModel: { [session = coordinator.session] blockReason in
+                session.makeMigrationStatusModel(blockReason: blockReason)
+            },
+            send: coordinator.session.send
+        ) {
+            mainContent
         }
-        .environment(\.locale, store.preferences.language.locale)
+        .environment(coordinator)
+        .environment(\.locale, coordinator.language.locale)
+        .onChange(of: coordinator.isDataAvailable, initial: true) {
+            coordinator.dataAvailabilityChanged()
+        }
+        .onChange(of: scenePhase, initial: true) { _, newPhase in
+            coordinator.windowPhaseChanged(to: AppScenePhase(newPhase))
+        }
     }
 }
 
@@ -45,57 +46,28 @@ struct RootView: View {
 
 private extension RootView {
 
-    /// 主內容出現之前的畫面：判斷通常很快，不顯示內容；要更新資料時才顯示準備中
-    @ViewBuilder
-    var launchGate: some View {
-        if store.launch.gate == .preparing {
-            LaunchPreparingView()
-        } else {
-            Color.blPlainBackground
-                .ignoresSafeArea()
-                .task {
-                    store.send(.view(.launchGateAppeared))
-                }
-        }
-    }
-
-    /// 持久層正常時的主內容，單一容器包住鎖定畫面與一般佈局的切換，鎖定與解鎖不會取消或重跑根層 `.task`
-    ///
-    /// - Note: `.task` 不可掛到 `body` 外層的 `Group`，持久層失敗時也會發起讀取；啟動工作壽命跟 store 而不跟 view，所以只送出
+    /// 資料可以使用時的主內容，單一容器包住鎖定畫面與一般佈局的切換；鎖定不會關閉任何共用 Store
     var mainContent: some View {
         ZStack {
-            if store.appLock.isLocked {
-                AppLockView(store: store.scope(\.appLock, action: \.appLock))
+            if coordinator.session.viewState.showsLockScreen {
+                AppLockView(
+                    viewState: coordinator.session.viewState.lock,
+                    send: coordinator.session.send
+                )
             } else {
-                rootNavigation
+                RootNavigationLayout(language: coordinator.language)
             }
         }
-        .task {
-            store.send(.view(.task))
-        }
-        .modifier(
-            SharedModalPresentationModifier(
-                isPresentingModal: { store.selectedTabSharedStores.isPresentingModal },
-                onPresentationChanged: { isPresenting in
-                    store.send(.view(.sharedModalPresentationChanged(isPresenting: isPresenting)))
-                }
-            )
-        )
-        .alert($store.scope(\.lateWriteFailureAlert, action: \.lateWriteFailureAlert))
-    }
-
-    /// 正式 App 使用的唯一自適應根導覽
-    var rootNavigation: some View {
-        RootNavigationLayout(store: store, language: store.preferences.language)
+        .modifier(LateFailureNoticeModifier())
     }
 }
 
 // MARK: - Preview
 
+#if DEBUG
+
 #Preview("Root") {
-    RootView(
-        store: Store(initialState: RootFeature.State()) {
-            RootFeature()
-        }
-    )
+    RootView(coordinator: .previewValue)
 }
+
+#endif

@@ -5,7 +5,6 @@
 //  Created by Leo Ho on 2026/9/26.
 //
 
-import ComposableArchitecture
 import Foundation
 import SwiftData
 
@@ -20,10 +19,10 @@ final class MockBuyLedgerDatabase: Sendable {
     private let database: BuyLedgerDatabase
 
     /// 目前的失敗模式，決定讀寫是否注入失敗
-    private let modeState = LockIsolated(Mode.passthrough)
+    private let modeState = LockedValue(Mode.passthrough)
 
     /// 讀寫與隔離 store 的呼叫次數
-    private let callCounts = LockIsolated(CallCounts())
+    private let callCounts = LockedValue(CallCounts())
 
     // MARK: - Init
 

@@ -8,7 +8,7 @@
 import Foundation
 import SwiftData
 
-/// 訂單來源設定的讀寫與連動，以及 record 與 domain 值的轉換，由 `LookupService` 的 `liveValue` 呼叫
+/// 訂單來源設定的讀寫與連動，以及 record 與 domain 值的轉換，由 `LookupService.swiftData(database:)` 呼叫
 enum OrderSourceRecords {
 
 }

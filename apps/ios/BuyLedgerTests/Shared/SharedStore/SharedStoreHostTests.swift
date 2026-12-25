@@ -59,6 +59,24 @@ struct SharedStoreHostTests {
         #expect(mock.mappedTexts == [""])
     }
 
+    /// 驗證輸出比狀態的通知先到時，處理輸出的當下畫面的值已經更新
+    @Test("輸出比狀態的通知先到時，處理輸出時畫面的值已更新")
+    func takeOutputs_輸出比狀態通知先到_畫面值已更新() {
+        // Given
+        let mock = MockSharedStore()
+        let host = SharedStoreHost(source: mock.source)
+
+        // When
+        mock.changeText("副作用改的")
+        mock.emit("Amy")
+        let outputs = host.takeOutputs()
+
+        // Then
+        #expect(outputs == ["Amy"])
+        #expect(host.viewState.text == "副作用改的")
+    }
+
+    // spectra-scenario: keyboard-dismissal-paths / A screen backed by a shared store holds focus in its view
     /// 驗證使用者換欄之後，其他狀態改變不影響聚焦的輸入欄
     @Test("輸入時聚焦的輸入欄維持不變")
     func focusedField_換欄後輸入_維持聚焦() {

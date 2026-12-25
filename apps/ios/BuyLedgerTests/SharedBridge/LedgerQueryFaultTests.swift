@@ -8,7 +8,6 @@
 import BuyLedgerShared
 import BuyLedgerSharedData
 import BuyLedgerSharedPresentation
-import ComposableArchitecture
 import Foundation
 import KotlinCoroutineSupport
 import Testing
@@ -51,7 +50,10 @@ struct LedgerQueryFaultTests {
     ) async throws {
         try await SharedLedgerTestSupport.withLedger { @MainActor environment in
             // Given
-            let orders = SharedOrderAdapter(environment: environment, makeUUID: { UUID() }).service
+            let orders = SharedOrderTestAccess(
+                environment: environment,
+                makeUUID: { UUID() }
+            ).service
             try await orders.createOrder(makeOrder(id: "A1"))
             BLUITestHarness.injectLedgerQueryFaultIfNeeded(
                 into: environment.object,
@@ -116,7 +118,7 @@ struct LedgerQueryFaultTests {
     func injectLedgerQueryFault_要求延遲_等完指定的秒數才失敗() async throws {
         try await SharedLedgerTestSupport.withLedger { @MainActor environment in
             // Given
-            let durations = LockIsolated<[Duration]>([])
+            let durations = LockedValue<[Duration]>([])
             let sleepStarted = Signal()
             let sleepFinished = Signal()
             BLUITestHarness.injectLedgerQueryFaultIfNeeded(
@@ -164,9 +166,12 @@ struct LedgerQueryFaultTests {
     func injectLedgerQueryFault_只有第一次失敗_一起等待的畫面看到同一次失敗() async throws {
         try await SharedLedgerTestSupport.withLedger { @MainActor environment in
             // Given
-            let orders = SharedOrderAdapter(environment: environment, makeUUID: { UUID() }).service
+            let orders = SharedOrderTestAccess(
+                environment: environment,
+                makeUUID: { UUID() }
+            ).service
             try await orders.createOrder(makeOrder(id: "A1"))
-            let durations = LockIsolated<[Duration]>([])
+            let durations = LockedValue<[Duration]>([])
             let sleepStarted = Signal()
             let sleepFinished = Signal()
             BLUITestHarness.injectLedgerQueryFaultIfNeeded(
@@ -228,7 +233,7 @@ struct LedgerQueryFaultTests {
     func injectLedgerQueryFault_沒有有效的秒數_不等待直接失敗(delayArguments: [String]) async throws {
         try await SharedLedgerTestSupport.withLedger { @MainActor environment in
             // Given
-            let durations = LockIsolated<[Duration]>([])
+            let durations = LockedValue<[Duration]>([])
             BLUITestHarness.injectLedgerQueryFaultIfNeeded(
                 into: environment.object,
                 configuration: BLUITestConfiguration(
@@ -254,7 +259,7 @@ struct LedgerQueryFaultTests {
     }
 
     // spectra-scenario: ui-test-launch-harness / A failing order read does not block the launch
-    /// 驗證查詢每次都失敗時，切換、比對與之後寫入的寫回仍然完成，沒有留下疑點
+    /// 驗證查詢每次都失敗時，匯入、切換、比對與之後寫入的寫回仍然完成，沒有留下疑點
     ///
     /// - Throws: 建立裝置、寫入訂單、讀取串流、關閉共用資料庫或刪除目錄失敗時丟出錯誤
     @Test("訂單查詢失敗時仍完成切換、比對與寫回")
@@ -262,7 +267,13 @@ struct LedgerQueryFaultTests {
         // Given
         let device = try MigrationTestDevice(inserting: [MigrationTestDevice.makeOrderRecord()])
         let configuration = BLUITestConfiguration(
-            arguments: ["-BLUITest", "-BLUITestLoadFailure", "orders"]
+            arguments: [
+                "-BLUITest",
+                "-BLUITestLoadFailure",
+                "orders",
+                "-BLUITestMigration",
+                "switched",
+            ]
         )
         let assembly = device.makeAssembly(buildPrimaryStore: .shared, requiresWriteBack: true)
         let environment = KotlinReference(assembly.environment)
@@ -273,9 +284,10 @@ struct LedgerQueryFaultTests {
         let runtime = assembly.makeRuntime()
         let service = BLUITestHarness.applyMigrationPolicy(
             to: runtime.service,
+            environment: environment,
             configuration: configuration
         )
-        let orders = SharedOrderAdapter(
+        let orders = SharedOrderTestAccess(
             environment: environment,
             makeUUID: { UUID() },
             writeRunner: runtime.mirroring.writeRunner,

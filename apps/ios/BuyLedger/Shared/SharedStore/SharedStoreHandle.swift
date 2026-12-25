@@ -7,7 +7,7 @@
 
 import OSLog
 
-/// 持有一個共用 Store 唯一的宿主，由導覽元素的 state 保存；同一個實例才相等
+/// 持有一個共用 Store 唯一的宿主，由導覽元素或 Coordinator 保存；同一個實例才相等
 ///
 /// 元素移除時由父層呼叫 `close()`，不靠 view 或 state 副本的釋放時機
 @MainActor
@@ -46,11 +46,12 @@ final class SharedStoreHandle<
 
     /// 保底：沒有關閉就釋放時在此關閉
     ///
-    /// 同一次更新內建立又移除的元素、測試與 Preview 釋放整個 TCA Store 時都會走到這裡，不算錯誤
+    /// 同一次更新內建立又移除的元素、測試與 Preview 直接釋放 Coordinator 時都會走到這裡，不算錯誤
     isolated deinit {
         guard !isClosed else {
             return
         }
+        host.markClosed()
         closeStore()
         AppLogger.sharedStore.notice("共用 Store 沒有關閉就釋放，已在釋放時關閉")
     }
@@ -88,6 +89,7 @@ extension SharedStoreHandle {
             return []
         }
         isClosed = true
+        host.markClosed()
         let outputs = undeliveredOutputs + host.takeOutputs()
         undeliveredOutputs = []
         closeStore()
@@ -95,9 +97,9 @@ extension SharedStoreHandle {
     }
 }
 
-// MARK: - Equatable
+// MARK: - Hashable
 
-extension SharedStoreHandle: nonisolated Equatable {
+extension SharedStoreHandle: nonisolated Hashable {
 
     /// 同一個實例才相等
     ///
@@ -107,6 +109,13 @@ extension SharedStoreHandle: nonisolated Equatable {
     /// - Returns: 兩者是否為同一個實例
     nonisolated static func == (lhs: SharedStoreHandle, rhs: SharedStoreHandle) -> Bool {
         lhs === rhs
+    }
+
+    /// 以實例的識別值計算雜湊，導覽路徑的元素才能帶著 handle
+    ///
+    /// - Parameter hasher: 累計雜湊的計算器
+    nonisolated func hash(into hasher: inout Hasher) {
+        hasher.combine(ObjectIdentifier(self))
     }
 }
 

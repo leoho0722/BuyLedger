@@ -17,6 +17,7 @@ struct MigrationOwnershipScanTests {
 
     /// 只能在組裝的位置建立或取用的元件，以及可以出現的檔案；每個檔案只能出現一次
     private static let owners = [
+        Owner(expression: "makePlatform", paths: ["App/BuyLedgerApp.swift"]),
         Owner(expression: "makeBootstrap", paths: ["App/AppLaunchConfigurator.swift"]),
         Owner(expression: "preparePersistence", paths: ["App/BuyLedgerApp.swift"]),
         Owner(expression: "MigrationAssembly", paths: ["App/AppLaunchConfigurator.swift"]),
@@ -24,6 +25,7 @@ struct MigrationOwnershipScanTests {
         Owner(expression: "makeRuntime", paths: ["App/AppLaunchConfigurator.swift"]),
         Owner(expression: "prepareMigrationService", paths: ["App/BuyLedgerApp.swift"]),
         Owner(expression: "LedgerBackgroundTime", paths: ["App/BuyLedgerApp.swift"]),
+        Owner(expression: "makeCoordinatorDependencies", paths: ["App/BuyLedgerApp.swift"]),
         Owner(expression: "MigrationEngine", paths: [assemblyPath]),
         Owner(expression: "MigrationStateStore", paths: [assemblyPath]),
         Owner(expression: "LedgerWriteCoordinator", paths: [assemblyPath]),
@@ -49,6 +51,7 @@ struct MigrationOwnershipScanTests {
     // spectra-scenario: persistence-failure-recovery / The app opens the store once
     // spectra-scenario: persistence-failure-recovery / Services do not construct or share their own production container
     // spectra-scenario: persistence-failure-recovery / The app scene does not attach the production container
+    // spectra-scenario: order-write-integrity / Database instance is reused
     /// 驗證 App 的正式原始碼只在組裝的位置開啟資料庫與建立遷移的元件，每個位置一次
     ///
     /// - Parameter owner: 元件與可以出現的檔案
@@ -85,11 +88,11 @@ struct MigrationOwnershipScanTests {
         #expect(writers == ["Core/Migration/Engine/MigrationOperations.swift"])
     }
 
-    /// 驗證只有 Service 自己、比對用的鏡像與寫回建立只讀寫 SwiftData 的版本，畫面的讀寫一定來自共用資料庫
+    /// 驗證只有比對用的鏡像與寫回建立只讀寫 SwiftData 的版本，畫面的讀寫一定來自共用資料庫
     ///
     /// - Throws: 目錄或原始檔讀取失敗時丟出錯誤
     @Test
-    func swiftDataServices_App原始碼_只在Service與鏡像和寫回建立() throws {
+    func swiftDataServices_App原始碼_只在鏡像和寫回建立() throws {
         // Given
         let root = TestPaths.iosRoot.appending(path: "BuyLedger")
         let sources = try SwiftSourceFiles.strippedSources(under: root)
@@ -101,13 +104,10 @@ struct MigrationOwnershipScanTests {
         #expect(
             paths == [
                 "Features/Campaigns/Data/CampaignMirror.swift",
-                "Features/Campaigns/Data/CampaignService.swift",
                 "Features/Campaigns/Data/CampaignWriteBack.swift",
                 "Features/Lookups/Data/LookupMirror.swift",
-                "Features/Lookups/Data/LookupService.swift",
                 "Features/Lookups/Data/LookupWriteBack.swift",
                 "Features/Orders/Data/OrderMirror.swift",
-                "Features/Orders/Data/OrderService.swift",
                 "Features/Orders/Data/OrderWriteBack.swift",
             ]
         )

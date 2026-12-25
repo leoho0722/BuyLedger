@@ -7,7 +7,7 @@
 
 import Foundation
 
-/// 依賴規範的逐檔規則判斷入口，以及各規則共用的違規組裝與 Service 檔名判斷
+/// 依賴規範的逐檔規則判斷入口，以及各規則共用的違規組裝
 enum DependencyConventionRules {}
 
 // MARK: - Internal Method
@@ -19,18 +19,16 @@ extension DependencyConventionRules {
     /// - Parameters:
     ///   - rule: 要套用的依賴規則
     ///   - file: 要檢查的 Swift 原始碼
-    ///   - viewTypeNames: 整棵 production 目錄中遵循 `View` 的型別名稱，只有畫面依賴規則使用
     /// - Returns: 此檔案適用的子規則與違規；規則不適用此檔案時回傳 `nil`
     static func violations(
         of rule: DependencyScanRule,
-        in file: DependencyScanFile,
-        viewTypeNames: Set<String>
+        in file: DependencyScanFile
     ) -> DependencyFileScanResult? {
         switch rule {
-        case .dependencyTypeSubscript:
+        case .removedFramework:
             return DependencyFileScanResult(
                 applicableSubrules: [],
-                violations: dependencyTypeSubscriptViolations(in: file)
+                violations: removedFrameworkViolations(in: file)
             )
 
         case .featureBoundary:
@@ -41,22 +39,6 @@ extension DependencyConventionRules {
             return DependencyFileScanResult(
                 applicableSubrules: subrules,
                 violations: featureBoundaryViolations(in: file, for: subrules)
-            )
-
-        case .testValue:
-            guard file.sourceTree == .production,
-                  DependencyConventionSyntax.declaresDependencyKey(
-                      in: DependencyConventionLexing.blankedCommentsAndStrings(in: file.contents)
-                  ) else {
-                return nil
-            }
-            let filename = URL(fileURLWithPath: file.relativePath).lastPathComponent
-            let subrule: DependencyScanSubrule = isServiceFilename(filename)
-                ? .serviceDependency
-                : .nonServiceDependency
-            return DependencyFileScanResult(
-                applicableSubrules: [subrule],
-                violations: DependencyConventionTestValueRules.testValueViolations(in: file)
             )
 
         case .sharedContainer:
@@ -74,30 +56,15 @@ extension DependencyConventionRules {
                 violations: appModelContainerViolations(in: file)
             )
 
-        case .viewDependency:
-            guard file.sourceTree == .production else {
+        case .systemValue:
+            guard file.sourceTree != .uiTests else {
                 return nil
             }
             return DependencyFileScanResult(
                 applicableSubrules: [],
-                violations: DependencyConventionViewRules.viewDependencyViolations(
-                    in: file,
-                    viewTypeNames: viewTypeNames
-                )
+                violations: DependencyConventionSystemValueRules.violations(in: file)
             )
         }
-    }
-
-    /// 比對大寫開頭、以 Service 結尾且可帶分類的 Swift 檔名，供邊界與測試值規則共用
-    ///
-    /// - Parameter filename: Swift 檔案名稱
-    /// - Returns: 是否符合上述 Service 檔名格式
-    static func isServiceFilename(_ filename: String) -> Bool {
-        let matches = DependencyConventionMatching.matches(
-            #"^[A-Z]\w*Service(\+\w+)?\.swift$"#,
-            in: filename
-        )
-        return !matches.isEmpty
     }
 
     /// 建立含檔案、行號及引用內容的違規，供各規則共用
@@ -132,75 +99,41 @@ extension DependencyConventionRules {
 
 private extension DependencyConventionRules {
 
-    /// 找出檔案中以型別注入或型別下標存取依賴的違規
+    /// 比對大寫開頭、以 Service 結尾且可帶分類的 Swift 檔名
+    ///
+    /// - Parameter filename: Swift 檔案名稱
+    /// - Returns: 是否符合上述 Service 檔名格式
+    static func isServiceFilename(_ filename: String) -> Bool {
+        let matches = DependencyConventionMatching.matches(
+            #"^[A-Z]\w*Service(\+\w+)?\.swift$"#,
+            in: filename
+        )
+        return !matches.isEmpty
+    }
+
+    /// 找出匯入或引用已移除套件的位置
     ///
     /// - Parameter file: 要檢查的 Swift 原始碼
-    /// - Returns: 型別注入或型別下標存取的違規
-    static func dependencyTypeSubscriptViolations(
+    /// - Returns: 匯入 `Dependencies` 的模組，或出現 `ComposableArchitecture` 的違規
+    /// - Note: 巢狀型別也會命名為 `Dependencies`，所以只有匯入宣告算違規
+    static func removedFrameworkViolations(
         in file: DependencyScanFile
     ) -> [DependencyScanViolation] {
         let source = DependencyConventionLexing.blankedCommentsAndStrings(in: file.contents)
-        let extensionRanges = DependencyConventionMatching
-            .matches(#"\bextension\s+DependencyValues\b[^{}]*\{"#, in: source)
-            .compactMap { match in
-                let openingBrace = source.index(before: match.range.upperBound)
-                return DependencyConventionSyntax.matchingDelimiter(
-                    in: source,
-                    openingAt: openingBrace
-                )
-            }
-        let isDependencyRegistration = DependencyConventionSyntax.declaresDependencyKey(in: source)
-        var violations: [DependencyScanViolation] = []
-
-        let dependencyPattern = #"@Dependency\s*\(\s*[A-Za-z_][A-Za-z0-9_]*(?:<[^<>]+>)?(?:\.[A-Za-z_][A-Za-z0-9_]*(?:<[^<>]+>)?)*\.self\s*\)"#
-        for match in DependencyConventionMatching.matches(dependencyPattern, in: source) {
-            violations.append(
-                violation(
-                    in: file,
-                    source: source,
-                    range: match.range,
-                    reason: "不得以型別下標注入依賴"
-                )
-            )
-        }
-
-        let typeSubscriptPattern = #"([A-Za-z_$][A-Za-z0-9_$]*(?:\s*\.\s*[A-Za-z_$][A-Za-z0-9_$]*)*|[A-Za-z_$][A-Za-z0-9_$]*\s*\([^()]*\))\??\s*\[\s*([A-Za-z_][A-Za-z0-9_]*(?:<[^<>]+>)?(?:\.[A-Za-z_][A-Za-z0-9_]*(?:<[^<>]+>)?)*\.self)\s*\]"#
-        let nonDependencyBases: Set<String> = [
-            "as",
-            "await",
-            "case",
-            "else",
-            "for",
-            "if",
-            "in",
-            "is",
-            "return",
-            "switch",
-            "throw",
-            "try",
-            "while",
-            "yield",
+        let patterns = [
+            #"\bComposableArchitecture\b"#,
+            #"\bimport\s+(?:(?:struct|class|enum|protocol|typealias|func|let|var)\s+)?Dependencies(?:Macros|TestSupport|TestObserver)?\b"#,
         ]
-        for match in DependencyConventionMatching.matches(typeSubscriptPattern, in: source) {
-            let base = match.captures.first.flatMap { $0 }
-            let start = match.range.lowerBound
-            let isWithinDependencyValuesExtension = extensionRanges.contains { $0.contains(start) }
-            let isDependencyValuesAccessor = base == "self"
-                && isDependencyRegistration
-                && isWithinDependencyValuesExtension
-            guard !isDependencyValuesAccessor, let base, !nonDependencyBases.contains(base) else {
-                continue
-            }
-            violations.append(
+        return patterns.flatMap { pattern in
+            DependencyConventionMatching.matches(pattern, in: source).map {
                 violation(
                     in: file,
                     source: source,
-                    range: match.range,
-                    reason: "不得以型別下標讀取依賴"
+                    range: $0.range,
+                    reason: "不得使用已移除的套件，依賴由 init 傳入"
                 )
-            )
+            }
         }
-        return violations
     }
 
     /// 列出 Feature 與 Service 邊界規則適用的子規則
@@ -226,7 +159,7 @@ private extension DependencyConventionRules {
         return subrules
     }
 
-    /// 找出 Feature 直接存取儲存與網路依賴，以及 Service 取得其他 Service
+    /// 找出 Feature 直接使用儲存與網路的型別，以及 Service 使用其他 Service
     ///
     /// - Parameters:
     ///   - file: 要檢查的 Swift 原始碼
@@ -241,14 +174,14 @@ private extension DependencyConventionRules {
         var violations: [DependencyScanViolation] = []
 
         if subrules.contains(.featureOutsideData) {
-            let dependencyPattern = #"(?:\\\.|\\DependencyValues\.|(?:\$0|DependencyValues)(?:\s*\.\s*\w+)*\s*\.\s*)(?:buyLedgerDatabase|httpClient|userDefaultsStore|appConfigurationStore)\b"#
-            for match in DependencyConventionMatching.matches(dependencyPattern, in: source) {
+            let typePattern = #"\b(?:Preview)?(?:BuyLedgerDatabase|HTTPClient|UserDefaultsStore|AppConfigurationStore)(?:Protocol)?\b"#
+            for match in DependencyConventionMatching.matches(typePattern, in: source) {
                 violations.append(
                     violation(
                         in: file,
                         source: source,
                         range: match.range,
-                        reason: "Feature 不得直接取得 Database、Client 或 Store"
+                        reason: "Feature 不得直接使用 Database、Client 或 Store"
                     )
                 )
             }
@@ -277,27 +210,19 @@ private extension DependencyConventionRules {
             return violations
         }
         let serviceName = String(filename.dropLast(".swift".count).prefix { $0 != "+" })
-        let serviceReferencePatterns = [
-            #"@Dependency\s*\(\s*(?:\\\.\s*|\\(?:DependencyValues\.)?)([a-z]\w*Service)\b"#,
-            #"\bDependencyValues\s*\.\s*_current\s*\.\s*([a-z]\w*Service)\b"#,
-            #"(?<!\\)\bDependencyValues\s*\.\s*([a-z]\w*Service)\b"#,
-            #"\b([A-Z]\w*Service)\s*\.\s*liveValue\b"#,
-        ]
-        for pattern in serviceReferencePatterns {
-            for match in DependencyConventionMatching.matches(pattern, in: source) {
-                guard let referencedService = match.captures.first.flatMap({ $0 }),
-                      referencedService.caseInsensitiveCompare(serviceName) != .orderedSame else {
-                    continue
-                }
-                violations.append(
-                    violation(
-                        in: file,
-                        source: source,
-                        range: match.range,
-                        reason: "Service 不得取得另一個 Service"
-                    )
-                )
+        for match in DependencyConventionMatching.matches(#"\b([A-Z]\w*Service)\b"#, in: source) {
+            guard let referencedService = match.captures.first.flatMap({ $0 }),
+                  referencedService != serviceName else {
+                continue
             }
+            violations.append(
+                violation(
+                    in: file,
+                    source: source,
+                    range: match.range,
+                    reason: "Service 不得使用另一個 Service"
+                )
+            )
         }
         return violations
     }

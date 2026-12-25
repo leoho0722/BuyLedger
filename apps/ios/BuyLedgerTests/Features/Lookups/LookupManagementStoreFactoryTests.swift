@@ -24,7 +24,7 @@ struct LookupManagementStoreFactoryTests {
     func make_兩種主檔_各自列出自己的項目() async throws {
         try await SharedLedgerTestSupport.withLedger { @MainActor environment in
             // Given
-            let service = SharedLookupAdapter(environment: environment).service
+            let service = SharedLookupTestAccess(environment: environment).service
             _ = try await service.addItem(
                 .category,
                 LookupItemAddition(name: "服飾", flags: .none)

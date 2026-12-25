@@ -8,7 +8,6 @@
 import BuyLedgerShared
 import BuyLedgerSharedCapabilities
 import BuyLedgerSharedPresentation
-import ComposableArchitecture
 import Foundation
 import Observation
 import Testing
@@ -35,7 +34,7 @@ struct SettingsStoreFactoryTests {
             expected.appVersion = "1.7.0 (312)"
 
             // When
-            let handle = factory.make("1.7.0 (312)")
+            let handle = factory.make(makeRequest(appVersion: "1.7.0 (312)"))
 
             // Then
             #expect(handle.host.viewState == expected)
@@ -65,7 +64,7 @@ struct SettingsStoreFactoryTests {
         let expected = service.load()
         try await withSettings(defaultsStore: defaultsStore) { environment in
             // When
-            let handle = makeFactory(environment).make("1.0")
+            let handle = makeFactory(environment).make(makeRequest())
             let viewState = handle.host.viewState
 
             // Then
@@ -76,6 +75,26 @@ struct SettingsStoreFactoryTests {
             #expect(viewState.aiSummaryModel == expected.aiSummaryModel)
             #expect(viewState.isBiometricUnlockEnabled == expected.isBiometricUnlockEnabled)
             #expect(handle.close() == [])
+        }
+    }
+
+    // spectra-scenario: shared-presentation-store / A platform without legacy data
+    /// 驗證只有回報沒有舊資料時，設定頁不提供資料遷移的入口
+    ///
+    /// - Parameter legacyData: 舊版資料的狀態
+    /// - Throws: 建立或關閉共用物件失敗時丟出錯誤
+    @Test(
+        "沒有舊資料時不提供資料遷移的入口",
+        arguments: [.absent, .pendingImport, .imported] as [LegacyDataState]
+    )
+    func make_舊資料狀態_決定資料遷移的入口(legacyData: LegacyDataState) async throws {
+        try await withSettings(defaultsStore: MockUserDefaultsStore()) { environment in
+            // When
+            let handle = makeFactory(environment).make(makeRequest(legacyData: legacyData))
+
+            // Then
+            #expect(handle.host.viewState.showsMigrationStatusEntry == (legacyData != .absent))
+            #expect(handle.close().isEmpty)
         }
     }
 
@@ -92,7 +111,7 @@ struct SettingsStoreFactoryTests {
         expected.defaultCurrency = .jpy
         makeService(serviceDefaultsStore).save(expected)
         try await withSettings(defaultsStore: defaultsStore) { environment in
-            let handle = makeFactory(environment).make("1.0")
+            let handle = makeFactory(environment).make(makeRequest())
             var outputs: [SettingsViewOutput] = []
 
             // When
@@ -124,7 +143,7 @@ struct SettingsStoreFactoryTests {
         var expected = SettingsSnapshot.default
         expected.monthlyProfitGoalTWD = 120_000
         try await withSettings(defaultsStore: defaultsStore) { environment in
-            let handle = makeFactory(environment).make("1.0")
+            let handle = makeFactory(environment).make(makeRequest())
             handle.host.send(
                 SharedPresentation.settings.SettingsIntent.MonthlyGoalChanged(amountTwd: "120000")
             )
@@ -150,7 +169,7 @@ struct SettingsStoreFactoryTests {
         scenario: ReasonScenario
     ) async throws {
         // Given
-        let reasons = LockIsolated<[String]>([])
+        let reasons = LockedValue<[String]>([])
         let biometrics = BiometricAuthService(
             isAvailable: { true },
             authenticate: { reason in
@@ -161,8 +180,8 @@ struct SettingsStoreFactoryTests {
         )
         var expected = SettingsSnapshot.default
         expected.isBiometricUnlockEnabled = true
-        try await withSettings(biometrics: biometrics) { environment in
-            let handle = makeFactory(environment, locale: scenario.locale).make("1.0")
+        try await withSettings(biometrics: biometrics, locale: scenario.locale) { environment in
+            let handle = makeFactory(environment).make(makeRequest())
             var outputs: [SettingsViewOutput] = []
 
             // When
@@ -198,7 +217,7 @@ struct SettingsStoreFactoryTests {
             defaultsStore: defaultsStore,
             biometrics: scenario.biometrics
         ) { environment in
-            let handle = makeFactory(environment).make("1.0")
+            let handle = makeFactory(environment).make(makeRequest())
 
             // When
             handle.host.send(
@@ -228,7 +247,7 @@ struct SettingsStoreFactoryTests {
     func send_點資料遷移狀態頁入口_交出前往該頁的輸出() async throws {
         try await withSettings { environment in
             // Given
-            let handle = makeFactory(environment).make("1.0")
+            let handle = makeFactory(environment).make(makeRequest())
 
             // When
             handle.host.send(
@@ -244,7 +263,9 @@ struct SettingsStoreFactoryTests {
     @Test("Preview 的 handle 顯示固定偏好而且沒有輸出")
     func previewValue_固定偏好_送出意圖沒有輸出() {
         // Given
-        let handle = SettingsStoreFactory.previewValue.make("1.7.0")
+        let handle = SettingsStoreFactory.previewValue.make(
+            SettingsStoreFactory.Request(appVersion: "1.7.0", legacyData: .imported)
+        )
         var expected = SettingsViewState.sample
         expected.appVersion = "1.7.0"
 
@@ -355,6 +376,7 @@ private extension SettingsStoreFactoryTests {
     /// - Parameters:
     ///   - defaultsStore: 共用物件讀寫的偏好儲存
     ///   - biometrics: 啟用 App 鎖定時的本機驗證，預設支援 Face ID 而且驗證成功
+    ///   - locale: 系統語言
     ///   - body: 使用共用物件的測試
     /// - Throws: 建立暫存目錄、`body`、關閉共用物件或刪除目錄失敗時丟出錯誤
     func withSettings(
@@ -364,13 +386,18 @@ private extension SettingsStoreFactoryTests {
             authenticate: { _ in .success },
             biometryType: { .faceID }
         ),
+        locale: Locale = Locale(identifier: "zh-Hant"),
         _ body: (KotlinReference<SharedEnvironment>) async throws -> Void
     ) async throws {
         let directory = try TemporaryLedgerDirectory()
         let environment = KotlinReference(
             makeSharedEnvironment(
                 configuration: directory.configuration(),
-                bindings: makeBindings(defaultsStore: defaultsStore, biometrics: biometrics),
+                bindings: makeBindings(
+                    defaultsStore: defaultsStore,
+                    biometrics: biometrics,
+                    locale: locale
+                ),
                 requiresWriteBack: false
             )
         )
@@ -384,10 +411,12 @@ private extension SettingsStoreFactoryTests {
     /// - Parameters:
     ///   - defaultsStore: 讀寫的偏好儲存
     ///   - biometrics: 本機驗證服務
+    ///   - locale: 系統語言
     /// - Returns: 不連網也不讀寫真正 `UserDefaults` 的平台功能
     func makeBindings(
         defaultsStore: MockUserDefaultsStore,
-        biometrics: BiometricAuthService
+        biometrics: BiometricAuthService,
+        locale: Locale
     ) -> IosPlatformBindings {
         IosPlatformBindings(
             storeFaultReporter: RecordingStoreFaultReporter(),
@@ -404,7 +433,7 @@ private extension SettingsStoreFactoryTests {
                     makeStore: { defaultsStore },
                     notificationCenter: NotificationCenter()
                 ),
-                biometrics: SharedBiometricAuthenticator { biometrics },
+                biometrics: SharedBiometricAuthenticator(locale: locale) { biometrics },
                 calendar: StubLedgerCalendarSource(),
                 environmentEvents: StubAppEnvironmentEvents(),
                 calendarReminders: StubCalendarReminderScheduler(),
@@ -415,15 +444,25 @@ private extension SettingsStoreFactoryTests {
 
     /// 建立使用共用物件的工廠
     ///
-    /// - Parameters:
-    ///   - environment: 測試的共用物件
-    ///   - locale: 系統語言
+    /// - Parameter environment: 測試的共用物件
     /// - Returns: 設定頁 Store 的工廠
     func makeFactory(
-        _ environment: KotlinReference<SharedEnvironment>,
-        locale: Locale = Locale(identifier: "zh-Hant")
+        _ environment: KotlinReference<SharedEnvironment>
     ) -> SettingsStoreFactory {
-        SettingsStoreFactory(environment: environment, locale: locale)
+        SettingsStoreFactory(environment: environment)
+    }
+
+    /// 建立設定頁的要求
+    ///
+    /// - Parameters:
+    ///   - appVersion: 設定頁要呈現的 App 版本
+    ///   - legacyData: 舊版資料的狀態，預設為已經匯入
+    /// - Returns: 設定頁的要求
+    func makeRequest(
+        appVersion: String = "1.0",
+        legacyData: LegacyDataState = .imported
+    ) -> SettingsStoreFactory.Request {
+        SettingsStoreFactory.Request(appVersion: appVersion, legacyData: legacyData)
     }
 
     /// 建立讀寫指定偏好儲存的設定服務
@@ -431,11 +470,7 @@ private extension SettingsStoreFactoryTests {
     /// - Parameter defaultsStore: 讀寫的偏好儲存
     /// - Returns: 正式的設定服務
     func makeService(_ defaultsStore: MockUserDefaultsStore) -> SettingsService {
-        withDependencies {
-            $0.userDefaultsStore = defaultsStore
-        } operation: {
-            SettingsService.liveValue
-        }
+        SettingsService(userDefaultsStore: defaultsStore)
     }
 
     /// 偏好儲存收到的寫入，同一個鍵寫入多次時取最後一次

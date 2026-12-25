@@ -6,7 +6,6 @@
 //
 
 import BuyLedgerSharedCapabilities
-import ComposableArchitecture
 import Foundation
 import Testing
 
@@ -85,7 +84,7 @@ struct SharedCalendarReminderSchedulerTests {
         let eventDay = try #require(
             calendar.date(from: DateComponents(year: 2026, month: 4, day: 20))
         )
-        let written = LockIsolated<[WrittenEvent]>([])
+        let written = LockedValue<[WrittenEvent]>([])
         let scheduler = makeScheduler(addReminder: { title, date, alarmOffset in
             written.withValue {
                 $0.append(WrittenEvent(title: title, date: date, alarmOffset: alarmOffset))
@@ -173,7 +172,7 @@ struct SharedCalendarReminderSchedulerTests {
     @Test("移除時交出識別碼，失敗時回報", arguments: [false, true])
     func removeReminder_服務回報結果_交回是否成功(isFailing: Bool) async throws {
         // Given
-        let removed = LockIsolated<[String]>([])
+        let removed = LockedValue<[String]>([])
         let scheduler = makeScheduler(removeReminder: { identifier throws(CalendarReminderError) in
             removed.withValue { $0.append(identifier) }
             if isFailing {
@@ -193,12 +192,12 @@ struct SharedCalendarReminderSchedulerTests {
     @Test("建立時不取用行事曆提醒服務")
     func init_建立能力_不取用服務() {
         // Given
-        let accessCount = LockIsolated(0)
+        let accessCount = LockedValue(0)
 
         // When
         _ = SharedCalendarReminderScheduler {
             accessCount.withValue { $0 += 1 }
-            return CalendarReminderService.testValue
+            return CalendarReminderService.unset
         }
 
         // Then

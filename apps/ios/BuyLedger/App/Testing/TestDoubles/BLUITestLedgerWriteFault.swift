@@ -7,11 +7,11 @@
 
 #if DEBUG
 
-import BuyLedgerShared
+import BuyLedgerSharedDebugSupport
 import KotlinRuntime
 
-/// 依啟動參數決定共用 Store 的主檔與開團寫入要不要失敗，和 TCA 畫面使用同一組參數
-final class BLUITestLedgerWriteFault: KotlinBase, LedgerWriteFault {
+/// 依啟動參數決定共用 Store 的主檔、開團與刪除訂單的寫入要不要失敗
+final class BLUITestLedgerWriteFault: KotlinBase, SharedDebugSupport.LedgerWriteFault {
 
     // MARK: - Properties
 
@@ -23,6 +23,9 @@ final class BLUITestLedgerWriteFault: KotlinBase, LedgerWriteFault {
 
     /// 開團寫入是否失敗
     private let failsCampaignWrites: Bool
+
+    /// 刪除訂單是否失敗
+    private let failsOrderDeletion: Bool
 
     /// 等待指定的時長
     private let sleep: Sleep
@@ -43,12 +46,14 @@ final class BLUITestLedgerWriteFault: KotlinBase, LedgerWriteFault {
     init?(configuration: BLUITestConfiguration, sleep: @escaping Sleep) {
         guard configuration.shouldFailLookupWrites
                 || configuration.shouldStaggerCategoryWriteFailures
-                || configuration.shouldFailCampaignWrites else {
+                || configuration.shouldFailCampaignWrites
+                || configuration.shouldFailOrderDeletion else {
             return nil
         }
         failsLookupWrites = configuration.shouldFailLookupWrites
         staggersCategoryWrites = configuration.shouldStaggerCategoryWriteFailures
         failsCampaignWrites = configuration.shouldFailCampaignWrites
+        failsOrderDeletion = configuration.shouldFailOrderDeletion
         self.sleep = sleep
         (categoryAdditions, categoryAdditionSignal) = AsyncStream<Void>.makeStream(
             bufferingPolicy: .bufferingNewest(1)
@@ -63,10 +68,13 @@ final class BLUITestLedgerWriteFault: KotlinBase, LedgerWriteFault {
     /// - Parameter target: 要執行的寫入
     /// - Returns: 這次寫入是否失敗
     /// - Throws: 介面要求的宣告，這個實作不丟出錯誤
-    func shouldFail(target: LedgerWriteTarget) async throws -> Bool {
+    func shouldFail(target: SharedDebugSupport.LedgerWriteTarget) async throws -> Bool {
         switch target {
         case .CAMPAIGN:
             return failsCampaignWrites
+
+        case .ORDER_REMOVAL:
+            return failsOrderDeletion
 
         case .CATEGORY_ADDITION:
             guard !failsLookupWrites else {

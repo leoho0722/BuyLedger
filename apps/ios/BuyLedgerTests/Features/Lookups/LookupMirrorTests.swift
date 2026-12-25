@@ -51,12 +51,12 @@ struct LookupMirrorTests {
             // Given
             let mirror = LookupMirror(
                 pair: MirroredPair(
-                    legacy: makeReadingService(
+                    legacy: makeReads(
                         paymentMethods: ["轉帳", "現金"],
                         failedKinds: [],
                         orderCounts: ["轉帳": 1, "現金": 2]
                     ),
-                    shared: makeReadingService(
+                    shared: makeReads(
                         paymentMethods: comparison.paymentMethods,
                         failedKinds: comparison.failedKinds,
                         orderCounts: comparison.orderCounts
@@ -126,28 +126,28 @@ private extension LookupMirrorTests.ReadComparison {
 
 private extension LookupMirrorTests {
 
-    /// 建立讀出固定內容的主檔 Service
+    /// 建立讀出固定內容的主檔讀取
     ///
     /// - Parameters:
     ///   - paymentMethods: 依順序的付款方式
     ///   - failedKinds: 讀取失敗的種類
     ///   - orderCounts: 各付款方式的訂單數
-    /// - Returns: 主檔 Service
-    func makeReadingService(
+    /// - Returns: 主檔的讀取操作
+    func makeReads(
         paymentMethods: [String],
         failedKinds: Set<LookupCatalogKind>,
         orderCounts: [String: Int]
-    ) -> LookupService {
-        var service = LookupService.testValue
-        service.fetchCatalog = {
-            LookupCatalogReadResult(
-                catalog: LookupCatalog(
-                    paymentMethods: paymentMethods.map { .withoutFlags(name: $0) }
-                ),
-                failedKinds: failedKinds
-            )
-        }
-        service.countOrders = { orderCounts[$0] ?? 0 }
-        return service
+    ) -> LookupMirror.Reads {
+        LookupMirror.Reads(
+            fetchCatalog: {
+                LookupCatalogReadResult(
+                    catalog: LookupCatalog(
+                        paymentMethods: paymentMethods.map { .withoutFlags(name: $0) }
+                    ),
+                    failedKinds: failedKinds
+                )
+            },
+            countOrders: { orderCounts[$0] ?? 0 }
+        )
     }
 }

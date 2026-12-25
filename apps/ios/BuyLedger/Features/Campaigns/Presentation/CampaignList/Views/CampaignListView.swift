@@ -26,8 +26,8 @@ struct CampaignListView: View {
     /// App 目前選用的顯示語系
     let language: AppLanguage
 
-    /// 原生分欄導覽選取的開團識別值綁定，未選取時為 `nil`
-    let selection: Binding<Campaign.ID?>
+    /// 清單的原生選取，由持有導覽的父層提供
+    let selection: ListSelection
 
     // MARK: - Body
 
@@ -241,7 +241,7 @@ private extension CampaignListView {
             host: CampaignStoreFactory.Handle(fixed: viewState).host,
             send: { _ in },
             language: .traditionalChinese,
-            selection: .constant(nil)
+            selection: ListSelection(read: { nil }, write: { _ in })
         )
     }
 }

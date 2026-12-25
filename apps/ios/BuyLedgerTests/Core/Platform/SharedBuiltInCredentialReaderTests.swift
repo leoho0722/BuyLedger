@@ -6,7 +6,6 @@
 //
 
 import BuyLedgerSharedCapabilities
-import ComposableArchitecture
 import Testing
 
 @testable import BuyLedger
@@ -67,7 +66,7 @@ struct SharedBuiltInCredentialReaderTests {
     @Test("建立時不取用設定來源")
     func init_建立能力_不取用設定來源() {
         // Given
-        let accessCount = LockIsolated(0)
+        let accessCount = LockedValue(0)
 
         // When
         _ = SharedBuiltInCredentialReader(makeStore: {

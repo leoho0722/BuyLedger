@@ -260,7 +260,7 @@ extension LedgerOrder {
     ///
     /// - Parameters:
     ///   - secondary: 副訂單 (使用者選定的那筆)
-    ///   - now: 合併當下時間；呼叫端應從 `@Dependency(\.date)` 取得
+    ///   - now: 合併當下時間
     ///   - isCardless: 由付款方式旗標判定是否為無卡付款
     /// - Returns: 合併後的訂單；客戶、訂單狀態、幣別、訂單來源與收款狀態沿用主訂單
     /// - Note: 編號在儲存時才產生，空字串表示尚未指派

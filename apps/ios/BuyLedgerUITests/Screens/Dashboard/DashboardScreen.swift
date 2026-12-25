@@ -134,6 +134,28 @@ extension DashboardScreen {
         )
     }
 
+    /// 點首頁開團卡中的開團，等待開團分頁的詳情就緒
+    ///
+    /// - Parameters:
+    ///   - campaignID: 開團編號
+    ///   - file: 失敗時回報的檔案位置
+    ///   - line: 失敗時回報的行號
+    /// - Returns: 已就緒的開團詳情
+    /// - Throws: 開團列無法點擊或詳情未就緒時丟出測試錯誤
+    @discardableResult
+    func openOngoingCampaign(
+        campaignID: String,
+        file: StaticString = #filePath,
+        line: UInt = #line
+    ) throws(UITestError) -> CampaignDetailScreen {
+        try revealOngoingCampaign(campaignID: campaignID, file: file, line: line)
+        try ongoingCampaignRow(campaignID: campaignID)
+            .tapAfterWaiting(in: app, file: file, line: line)
+        let detail = CampaignDetailScreen(app: app)
+        try detail.requireReady(file: file, line: line)
+        return detail
+    }
+
     /// 取首頁開團卡中指定編號的進行中開團列
     ///
     /// - Parameter campaignID: 開團編號

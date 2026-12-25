@@ -42,7 +42,7 @@ struct PaymentMethodManagementStoreBridgeTests {
 
             // Then
             let expected = PaymentMethodInfo(name: "轉帳", isCardless: false, isBankTransfer: true)
-            let catalog = await SharedLookupAdapter(environment: environment).service.fetchCatalog()
+            let catalog = await SharedLookupTestAccess(environment: environment).service.fetchCatalog()
             #expect(saved == .makeSample(paymentMethods: [expected]))
             #expect(catalog.catalog.paymentMethods == [expected])
         }
@@ -57,7 +57,10 @@ struct PaymentMethodManagementStoreBridgeTests {
     func send_改變使用中的分類_確認後寫入付款方式與訂單() async throws {
         try await SharedLedgerTestSupport.withLedger { @MainActor environment in
             // Given
-            let orders = SharedOrderAdapter(environment: environment, makeUUID: { UUID() }).service
+            let orders = SharedOrderTestAccess(
+                environment: environment,
+                makeUUID: { UUID() }
+            ).service
             try await addPaymentMethod("轉帳", isBankTransfer: true, to: environment)
             for id in ["A1", "A2"] {
                 try await orders.upsertOrder(
@@ -110,7 +113,10 @@ struct PaymentMethodManagementStoreBridgeTests {
     func send_取消更正_保留輸入且資料不變() async throws {
         try await SharedLedgerTestSupport.withLedger { @MainActor environment in
             // Given
-            let orders = SharedOrderAdapter(environment: environment, makeUUID: { UUID() }).service
+            let orders = SharedOrderTestAccess(
+                environment: environment,
+                makeUUID: { UUID() }
+            ).service
             try await addPaymentMethod("轉帳", isBankTransfer: true, to: environment)
             try await orders.upsertOrder(
                 LedgerOrder.fixture(
@@ -132,7 +138,7 @@ struct PaymentMethodManagementStoreBridgeTests {
             facade.close()
 
             // Then
-            let catalog = await SharedLookupAdapter(environment: environment).service.fetchCatalog()
+            let catalog = await SharedLookupTestAccess(environment: environment).service.fetchCatalog()
             let stored = try await orders.fetchOrders()
             #expect(declined.correctionOrderCount == nil)
             #expect(declined.form == .editing(.makeSample(name: "轉帳", hasUnsavedChanges: true)))
@@ -157,7 +163,7 @@ struct PaymentMethodManagementStoreBridgeTests {
             let facade = environment.object.makePaymentMethodManagementStore()
             facade.send(intent: PaymentMethodManagementIntent.EditTapped(name: "轉帳"))
             _ = try await firstViewState(of: facade) { $0.form != nil }
-            _ = try await SharedLookupAdapter(environment: environment).service
+            _ = try await SharedLookupTestAccess(environment: environment).service
                 .applyPaymentMethodEdit(
                     "轉帳",
                     "轉帳",
@@ -268,7 +274,7 @@ private extension PaymentMethodManagementStoreBridgeTests {
         isBankTransfer: Bool = false,
         to environment: KotlinReference<SharedEnvironment>
     ) async throws {
-        _ = try await SharedLookupAdapter(environment: environment).service.addItem(
+        _ = try await SharedLookupTestAccess(environment: environment).service.addItem(
             .paymentMethod,
             LookupItemAddition(
                 name: name,

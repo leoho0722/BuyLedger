@@ -53,16 +53,16 @@ struct OrderMirrorTests {
     func readProbes_兩邊讀出的訂單_回報是否相同(comparison: ReadComparison) async throws {
         try await SharedLedgerTestSupport.withMirroring { mirroring, _ in
             // Given
-            var primary = OrderService.testValue
-            primary.fetchOrders = { Self.makeOrders(["A2", "A1"]) }
-            var secondary = OrderService.testValue
-            secondary.fetchOrders = { () throws(PersistenceError) in
-                do throws(SharedLedgerError) {
-                    return Self.makeOrders(try comparison.secondaryOrders.get())
-                } catch {
-                    throw .fetchFailed(underlying: error)
+            let primary = OrderMirror.Reads(fetchOrders: { Self.makeOrders(["A2", "A1"]) })
+            let secondary = OrderMirror.Reads(
+                fetchOrders: { () throws(PersistenceError) in
+                    do throws(SharedLedgerError) {
+                        return Self.makeOrders(try comparison.secondaryOrders.get())
+                    } catch {
+                        throw .fetchFailed(underlying: error)
+                    }
                 }
-            }
+            )
             let mirror = OrderMirror(
                 pair: MirroredPair(legacy: primary, shared: secondary, mirroring: mirroring)
             )

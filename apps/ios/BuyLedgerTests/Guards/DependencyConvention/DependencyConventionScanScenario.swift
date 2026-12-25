@@ -12,24 +12,22 @@ enum DependencyConventionScanScenario {}
 
 extension DependencyConventionScanScenario {
 
-    /// 組合六條依賴規則的違規案例，作為 `fragmentViolations_違規案例_回報位置與原因(scenario:)` 的參數
+    /// 組合五條依賴規則的違規案例，作為 `fragmentViolations_違規案例_回報位置與原因(scenario:)` 的參數
     static var violationCases: [DependencyScanViolationCase] {
-        DependencyConventionDependencyCases.dependencyViolationCases
+        DependencyConventionFrameworkCases.frameworkViolationCases
             + DependencyConventionBoundaryCases.boundaryViolationCases
-            + DependencyConventionTestValueCases.testValueViolationCases
             + DependencyConventionSharedCases.sharedContainerViolationCases
             + DependencyConventionSharedCases.appModelContainerViolationCases
-            + DependencyConventionViewCases.viewViolationCases
+            + DependencyConventionSystemValueCases.systemValueViolationCases
     }
 
-    /// 組合六條依賴規則與詞法處理的合規案例，作為 `fragmentViolations_合規案例_不回報違規(scenario:)` 的參數
+    /// 組合五條依賴規則與詞法處理的合規案例，作為 `fragmentViolations_合規案例_不回報違規(scenario:)` 的參數
     static var passingCases: [DependencyScanPassingCase] {
-        DependencyConventionDependencyCases.dependencyPassingCases
+        DependencyConventionFrameworkCases.frameworkPassingCases
             + DependencyConventionBoundaryCases.boundaryPassingCases
-            + DependencyConventionTestValueCases.testValuePassingCases
             + DependencyConventionSharedCases.sharedContainerPassingCases
             + DependencyConventionSharedCases.appModelContainerPassingCases
-            + DependencyConventionViewCases.viewPassingCases
+            + DependencyConventionSystemValueCases.systemValuePassingCases
             + DependencyConventionLexicalCases.lexicalPassingCases
     }
 }

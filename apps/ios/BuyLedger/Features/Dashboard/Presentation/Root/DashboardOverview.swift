@@ -111,7 +111,6 @@ extension DashboardOverview {
                 DashboardRecentOrder(
                     id: "BL-2604-018",
                     customerName: "林書宇",
-                    customerInitials: "SY",
                     status: .shipping,
                     date: Date(timeIntervalSince1970: 1_777_161_600),
                     itemSummary: "Tamburins 香水 Chamo 50ml x1\nGentle Monster Her 02 x1",
@@ -122,7 +121,6 @@ extension DashboardOverview {
                 DashboardRecentOrder(
                     id: "BL-2604-015",
                     customerName: "Joyce 黃",
-                    customerInitials: "JH",
                     status: .quoting,
                     date: Date(timeIntervalSince1970: 1_776_729_600),
                     itemSummary: nil,

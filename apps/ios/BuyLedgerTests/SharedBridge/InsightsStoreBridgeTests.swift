@@ -183,11 +183,11 @@ struct InsightsStoreBridgeTests {
         }
     }
 
-    /// 驗證畫面出現後收到輸出通知，輸出只能取走一次，內容是要求父層重新載入
+    /// 驗證畫面出現沒有輸出，點選類別後收到輸出通知，輸出只能取走一次
     ///
     /// - Throws: 建立資料庫或讀取串流失敗時丟出錯誤
-    @Test("畫面出現後取得一次要求重新載入的輸出")
-    func send_畫面出現_取得一次重新載入的輸出() async throws {
+    @Test("點類別後取得一次導覽輸出，畫面出現沒有輸出")
+    func send_畫面出現後點類別_只取得一次導覽輸出() async throws {
         try await SharedLedgerTestSupport.withLedger { @MainActor environment in
             // Given
             let facade = environment.object.makeInsightsStore()
@@ -196,6 +196,9 @@ struct InsightsStoreBridgeTests {
 
             // When
             facade.send(intent: SharedPresentation.insights.InsightsIntent.ScreenAppeared.shared)
+            facade.send(
+                intent: SharedPresentation.insights.InsightsIntent.CategoryTapped(name: "美妝")
+            )
             for try await count in facade.outputSequence.asAsyncSequence() {
                 if count > 0 {
                     outputCount = count
@@ -207,15 +210,15 @@ struct InsightsStoreBridgeTests {
 
             // Then
             #expect(outputCount == 1)
-            #expect(outputs == [.refreshRequested])
+            #expect(outputs == [.navigate(.ordersOfCategory(categoryName: "美妝"))])
             #expect(remaining == [])
         }
     }
 
-    /// 驗證重試、點選開團與點選類別各交出一個輸出，依送出的順序取得
+    /// 驗證重試沒有輸出，點選開團與點選類別各交出一個輸出，依送出的順序取得
     ///
     /// - Throws: 建立資料庫失敗時丟出錯誤
-    @Test("重試、點開團與點類別依序交出輸出")
+    @Test("重試沒有輸出，點開團與點類別依序交出輸出")
     func send_重試與點選_依序交出輸出() async throws {
         try await SharedLedgerTestSupport.withLedger { @MainActor environment in
             // Given
@@ -235,7 +238,6 @@ struct InsightsStoreBridgeTests {
             // Then
             #expect(
                 outputs == [
-                    .refreshRequested,
                     .navigate(.allCampaigns),
                     .navigate(.ordersOfCategory(categoryName: "美妝")),
                 ]

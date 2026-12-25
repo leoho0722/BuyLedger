@@ -293,7 +293,7 @@ private extension SharedPrimaryAlignmentInterruptionTests {
         let device = try makeDevice(orderIDs: ["A0001", "A0002"])
         let launch = await device.launchSharedBuild()
         // 不經過寫入協調，兩邊不同而沒有留下疑點，由每日比對發現
-        let orders = SharedOrderAdapter(
+        let orders = SharedOrderTestAccess(
             environment: launch.operations.ledger.environment,
             makeUUID: { UUID() }
         ).service

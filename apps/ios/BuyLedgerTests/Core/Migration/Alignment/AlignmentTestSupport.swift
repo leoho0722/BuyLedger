@@ -33,8 +33,8 @@ extension AlignmentTestSupport {
         _ orders: [LedgerOrder],
         in environment: KotlinReference<SharedEnvironment>
     ) async throws {
-        let adapter = SharedOrderAdapter(environment: environment, makeUUID: { UUID() })
-        try await adapter.service.upsertOrders(orders)
+        let access = SharedOrderTestAccess(environment: environment, makeUUID: { UUID() })
+        try await access.service.upsertOrders(orders)
     }
 
     /// 在共用資料庫新增商品類別

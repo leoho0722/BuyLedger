@@ -12,7 +12,7 @@ enum BLCardRowMetrics {
 
     // MARK: - Properties
 
-    /// 卡片與列左右邊緣的距離，與 `BLCard` 的外距相同
+    /// 卡片與列左右邊緣的距離
     static let horizontalInset: CGFloat = BLSpacing.large
 
     /// 外緣陰影所需的留白高度，需大於陰影的模糊與位移範圍

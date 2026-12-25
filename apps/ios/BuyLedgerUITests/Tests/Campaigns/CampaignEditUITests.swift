@@ -70,6 +70,35 @@ final class CampaignEditUITests: BLUITestCase {
         XCTAssertFalse(app.alertPresented(timeout: 0), "原因已顯示在表單上，不應另外呈現提示")
     }
 
+    // spectra-scenario: shared-presentation-store / The save of a campaign form fails at a large text size
+    /// 驗證輔助字級時失敗原因原本在畫面下方，儲存失敗後捲到看得到的位置
+    ///
+    /// - Throws: 開團畫面或新增表單未就緒時丟出測試錯誤
+    func testSaveButtonTapped_輔助字級寫入失敗_原因捲到畫面內() throws {
+        // Given
+        let app = try launch(
+            LaunchOptions(
+                seed: .empty,
+                contentSizeCategory: .accessibilityExtraLarge,
+                shouldFailCampaignWrites: true
+            )
+        )
+        let campaigns = try CampaignsScreen(app: app).open()
+        let edit = try campaigns.tapAdd()
+        try edit.typeName(failedCampaignName)
+        let initialNameTop = edit.nameFieldTop
+
+        // When
+        try edit.tapSave()
+
+        // Then
+        XCTAssertTrue(edit.waitForProblem(saveFailedMessage), "開團寫入失敗後表單未顯示原因")
+        XCTAssertTrue(edit.problemMessage.waitUntilHittable(), "失敗原因應捲到看得到的位置")
+        XCTAssertLessThan(edit.nameFieldTop, initialNameTop, "表單應往下捲，名稱欄要往上移")
+    }
+
+    // spectra-scenario: campaign-write-ordering / A failed save keeps the form open
+    // spectra-scenario: campaign-write-ordering / A failed save keeps the form open / failing save of a new campaign
     /// 驗證開團寫入失敗後捨棄表單，回到空列表且沒有加入失敗的開團
     ///
     /// - Throws: 新增表單、失敗原因或空狀態未就緒時丟出測試錯誤

@@ -34,11 +34,11 @@ extension InsightsStoreTestSupport {
         campaigns: [Campaign] = [],
         in environment: KotlinReference<SharedEnvironment>
     ) async throws {
-        let campaignService = SharedCampaignAdapter(environment: environment).service
+        let campaignService = SharedCampaignTestAccess(environment: environment).service
         for campaign in campaigns {
             try await campaignService.saveCampaign(campaign)
         }
-        let orderService = SharedOrderAdapter(
+        let orderService = SharedOrderTestAccess(
             environment: environment,
             makeUUID: { UUID() }
         ).service

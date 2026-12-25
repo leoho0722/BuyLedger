@@ -6,7 +6,6 @@
 //
 
 import BuyLedgerShared
-import ComposableArchitecture
 import Foundation
 import Testing
 
@@ -122,7 +121,7 @@ struct SwitchAbortTests {
     func perform_空間不夠匯入_阻擋且重試後切換() async throws {
         // Given
         let device = try MigrationTestDevice(inserting: [MigrationTestDevice.makeOrderRecord()])
-        let capacity = LockIsolated<Int64>(1)
+        let capacity = LockedValue<Int64>(1)
         let launch = await device.launch(
             device.makeAssembly(
                 at: MigrationTestDevice.switchTime,

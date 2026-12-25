@@ -42,8 +42,8 @@ struct CampaignMirrorTests {
             // Given
             let mirror = CampaignMirror(
                 pair: MirroredPair(
-                    legacy: makeReadingService(campaignIDs: ["C2", "C1"], reminderSeconds: 100),
-                    shared: makeReadingService(
+                    legacy: makeReads(campaignIDs: ["C2", "C1"], reminderSeconds: 100),
+                    shared: makeReads(
                         campaignIDs: comparison.campaignIDs,
                         reminderSeconds: comparison.reminderSeconds
                     ),
@@ -111,27 +111,27 @@ private extension CampaignMirrorTests.ReadComparison {
 
 private extension CampaignMirrorTests {
 
-    /// 建立讀出固定內容的開團 Service
+    /// 建立讀出固定內容的開團讀取
     ///
     /// - Parameters:
     ///   - campaignIDs: 依順序的開團編號
     ///   - reminderSeconds: `C1` 與 `C2` 的提醒時間，1970 年起的秒數
-    /// - Returns: 開團 Service
-    func makeReadingService(
+    /// - Returns: 開團的讀取操作
+    func makeReads(
         campaignIDs: [String],
         reminderSeconds: TimeInterval
-    ) -> CampaignService {
-        var service = CampaignService.testValue
-        service.fetchCampaigns = {
-            campaignIDs.map { Campaign.fixture(id: $0, name: "團") }
-        }
-        service.fetchReminderLinks = {
-            let link = CampaignReminderLink(
-                eventIdentifier: "E1",
-                reminderTimestamp: Date(timeIntervalSince1970: reminderSeconds)
-            )
-            return ["C1": link, "C2": link]
-        }
-        return service
+    ) -> CampaignMirror.Reads {
+        CampaignMirror.Reads(
+            fetchCampaigns: {
+                campaignIDs.map { Campaign.fixture(id: $0, name: "團") }
+            },
+            fetchReminderLinks: {
+                let link = CampaignReminderLink(
+                    eventIdentifier: "E1",
+                    reminderTimestamp: Date(timeIntervalSince1970: reminderSeconds)
+                )
+                return ["C1": link, "C2": link]
+            }
+        )
     }
 }

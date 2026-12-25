@@ -14,42 +14,6 @@
   "packages": [
     {
       "kind": "remote",
-      "repository": "https://github.com/pointfreeco/swift-composable-architecture",
-      "version": {
-        "version": "1.26.2",
-      },
-    }, {
-      "kind": "remote",
-      "repository": "https://github.com/pointfreeco/swift-navigation",
-      "version": {
-        "version": "2.8.0",
-      },
-    }, {
-      "kind": "remote",
-      "repository": "https://github.com/pointfreeco/swift-clocks",
-      "version": {
-        "version": "1.0.6",
-      },
-    }, {
-      "kind": "remote",
-      "repository": "https://github.com/pointfreeco/swift-dependencies",
-      "version": {
-        "version": "1.12.0",
-      },
-    }, {
-      "kind": "remote",
-      "repository": "https://github.com/pointfreeco/swift-case-paths",
-      "version": {
-        "version": "1.7.3",
-      },
-    }, {
-      "kind": "remote",
-      "repository": "https://github.com/pointfreeco/swift-perception",
-      "version": {
-        "version": "2.0.10",
-      },
-    }, {
-      "kind": "remote",
       "repository": "https://github.com/pointfreeco/swift-snapshot-testing",
       "version": {
         "version": "1.19.2",
@@ -65,18 +29,6 @@
       "repository": "https://github.com/gonzalezreal/textual",
       "version": {
         "version": "0.1.0",
-      },
-    }, {
-      "kind": "remote",
-      "repository": "https://github.com/pointfreeco/swift-sharing",
-      "version": {
-        "version": "2.9.1",
-      },
-    }, {
-      "kind": "remote",
-      "repository": "https://github.com/pointfreeco/swift-identified-collections",
-      "version": {
-        "version": "1.1.1",
       },
     }, {
       "kind": "remote",
@@ -195,42 +147,6 @@
           "product-name": "LeoKit",
           "build-phase": { "build-phase": "frameworks" },
         }, {
-          "package": "swift-case-paths",
-          "product-name": "CasePaths",
-          "build-phase": { "build-phase": "frameworks" },
-        }, {
-          "package": "swift-composable-architecture",
-          "product-name": "ComposableArchitecture",
-          "build-phase": { "build-phase": "frameworks" },
-        }, {
-          "package": "swift-dependencies",
-          "product-name": "Dependencies",
-          "build-phase": { "build-phase": "frameworks" },
-        }, {
-          "package": "swift-identified-collections",
-          "product-name": "IdentifiedCollections",
-          "build-phase": { "build-phase": "frameworks" },
-        }, {
-          "package": "swift-navigation",
-          "product-name": "SwiftNavigation",
-          "build-phase": { "build-phase": "frameworks" },
-        }, {
-          "package": "swift-navigation",
-          "product-name": "SwiftNavigation",
-          "build-phase": { "build-phase": "frameworks" },
-        }, {
-          "package": "swift-perception",
-          "product-name": "Perception",
-          "build-phase": { "build-phase": "frameworks" },
-        }, {
-          "package": "swift-perception",
-          "product-name": "PerceptionCore",
-          "build-phase": { "build-phase": "frameworks" },
-        }, {
-          "package": "swift-sharing",
-          "product-name": "Sharing",
-          "build-phase": { "build-phase": "frameworks" },
-        }, {
           "package": "textual",
           "product-name": "Textual",
           "build-phase": { "build-phase": "frameworks" },
@@ -297,46 +213,6 @@
         {
           "package": "LeoKit",
           "product-name": "LeoKit",
-          "build-phase": { "build-phase": "frameworks" },
-        }, {
-          "package": "swift-case-paths",
-          "product-name": "CasePaths",
-          "build-phase": { "build-phase": "frameworks" },
-        }, {
-          "package": "swift-clocks",
-          "product-name": "Clocks",
-          "build-phase": { "build-phase": "frameworks" },
-        }, {
-          "package": "swift-composable-architecture",
-          "product-name": "ComposableArchitecture",
-          "build-phase": { "build-phase": "frameworks" },
-        }, {
-          "package": "swift-dependencies",
-          "product-name": "Dependencies",
-          "build-phase": { "build-phase": "frameworks" },
-        }, {
-          "package": "swift-identified-collections",
-          "product-name": "IdentifiedCollections",
-          "build-phase": { "build-phase": "frameworks" },
-        }, {
-          "package": "swift-navigation",
-          "product-name": "SwiftNavigation",
-          "build-phase": { "build-phase": "frameworks" },
-        }, {
-          "package": "swift-navigation",
-          "product-name": "SwiftNavigation",
-          "build-phase": { "build-phase": "frameworks" },
-        }, {
-          "package": "swift-perception",
-          "product-name": "Perception",
-          "build-phase": { "build-phase": "frameworks" },
-        }, {
-          "package": "swift-perception",
-          "product-name": "PerceptionCore",
-          "build-phase": { "build-phase": "frameworks" },
-        }, {
-          "package": "swift-sharing",
-          "product-name": "Sharing",
           "build-phase": { "build-phase": "frameworks" },
         }, {
           "package": "swift-snapshot-testing",

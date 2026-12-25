@@ -118,7 +118,6 @@ struct ContrastComplianceTests {
                     LKColor.bgCanvas,
                     LKColor.bgSubtle,
                     .blBackground,
-                    .blPlainBackground,
                     .blSurface,
                 ]
             ),
@@ -150,27 +149,6 @@ struct ContrastComplianceTests {
                 )
             }
         }
-    }
-
-    /// 驗證清單中選取的列，文字疊在選取的底色與卡片上，每個外觀情境都達到文字對比下限
-    ///
-    /// - Parameter appearance: 要驗證的外觀情境
-    @Test(arguments: ColorContrast.Appearance.allCases)
-    func text_疊在選取的列_對比達文字下限(appearance: ColorContrast.Appearance) {
-        // Given
-        let layers = [LKColor.brand.opacity(LKOpacity.opacitySelectedLayer), LKColor.bgSurface]
-
-        // When
-        let primary = ColorContrast.ratio(LKColor.textPrimary, on: layers, appearance: appearance)
-        let secondary = ColorContrast.ratio(
-            LKColor.textSecondary,
-            on: layers,
-            appearance: appearance
-        )
-
-        // Then
-        #expect(primary >= Self.textFloor, "主要文字在 \(appearance) 下僅 \(primary)")
-        #expect(secondary >= Self.textFloor, "次要文字在 \(appearance) 下僅 \(secondary)")
     }
 
     /// 驗證已套 LeoKit 的畫面單獨表達意義的圖形，每個外觀情境都達到圖形對比下限

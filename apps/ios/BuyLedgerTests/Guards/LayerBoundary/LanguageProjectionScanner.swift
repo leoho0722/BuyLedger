@@ -15,8 +15,8 @@ enum LanguageProjectionScanner {
     /// 宣告 SwiftUI 視圖的程式碼標記，涵蓋 `struct X: View` 與 `extension X: View`
     private static let viewDeclarationMarker = ": View"
 
-    /// 根功能偏好投影的讀法，功能目錄的 View 不得直接讀取
-    private static let preferenceProjectionMarker = "preferences.language"
+    /// 由根 Coordinator 讀取語言的寫法，只有根畫面可以使用
+    private static let rootLanguageMarker = "oordinator.language"
 }
 
 // MARK: - Nested Types
@@ -105,14 +105,11 @@ private extension LanguageProjectionScanner {
         return lines
     }
 
-    /// 判斷單行程式碼是否讀取跨功能語言投影：根功能偏好投影，或以 `@Shared` 讀取語言相關的共享鍵
+    /// 判斷單行程式碼是否由根 Coordinator 讀取跨功能語言投影
     ///
     /// - Parameter line: 已去除註解與字串的程式碼行
     /// - Returns: 命中禁止讀法時為 `true`
     static func readsCrossFeatureLanguage(_ line: String) -> Bool {
-        if line.contains(preferenceProjectionMarker) {
-            return true
-        }
-        return line.contains("@Shared") && line.contains("anguage")
+        line.contains(rootLanguageMarker)
     }
 }

@@ -5,7 +5,6 @@
 //  Created by Leo Ho on 2026/12/25.
 //
 
-import ComposableArchitecture
 import Testing
 import UIKit
 
@@ -47,7 +46,7 @@ struct LedgerBackgroundTimeTests {
         // Given
         let firstIdle = Signal()
         let secondIdle = Signal()
-        let idle = LockIsolated(firstIdle)
+        let idle = LockedValue(firstIdle)
         let hasStartedWaiting = Signal()
         let backgroundTime = makeBackgroundTime(waitUntilIdle: {
             let currentIdle = idle.value
@@ -136,7 +135,7 @@ struct LedgerBackgroundTimeTests {
         let hasReachedMigration = Signal()
         let newCommit = Signal()
         let hasStartedSecondRound = Signal()
-        let roundCount = LockIsolated(0)
+        let roundCount = LockedValue(0)
         let backgroundTime = makeBackgroundTime(
             waitForCommits: {
                 let round = roundCount.withValue { count in

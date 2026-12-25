@@ -88,6 +88,7 @@ private extension FeeItemEditFormSheet {
                     Text(rejection.localizedMessage(locale: locale))
                         .foregroundStyle(LKColor.dangerInk)
                         .accessibilityIdentifier(BLAccessibilityID.FeeItemEdit.problemMessage)
+                        .id(BLFormProblemNotice.Row.rejection)
                 }
             }
 
@@ -104,10 +105,7 @@ private extension FeeItemEditFormSheet {
         .formStyle(.grouped)
         .scrollDismissesKeyboard(.interactively)
         .sharedFocus($focusedField, host: host)
-        .lookupFormProblemAnnouncement(
-            for: form.problem,
-            saveFailedMessage: form.saveFailedMessage
-        )
+        .blFormProblemFeedback(form.problemNotice(locale: locale))
         .accessibilityIdentifier(BLAccessibilityID.FeeItemEdit.root)
         .navigationTitle(Text(form.title))
         .navigationBarTitleDisplayMode(.inline)

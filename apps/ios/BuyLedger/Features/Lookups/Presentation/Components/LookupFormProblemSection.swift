@@ -10,7 +10,7 @@ import SwiftUI
 
 /// 表單裡說明沒有存成功原因的區段；內容已在別處修改時附上載入最新內容的按鈕
 ///
-/// - Note: 表單另外套用 `lookupFormProblemAnnouncement(for:saveFailedMessage:)`，VoiceOver 才會朗讀剛出現的原因
+/// - Note: 表單另外套用 `blFormProblemFeedback(_:)`，才會捲到剛出現的原因並讓 VoiceOver 朗讀
 struct LookupFormProblemSection: View {
 
     // MARK: - Properties
@@ -32,6 +32,7 @@ struct LookupFormProblemSection: View {
             Text(problem.message(saveFailedMessage: saveFailedMessage))
                 .foregroundStyle(LKColor.dangerInk)
                 .accessibilityIdentifier(BLAccessibilityID.LookupManagement.formProblemMessage)
+                .id(BLFormProblemNotice.Row.problem)
 
             if problem.canLoadLatest, let onLoadLatest {
                 Button("common.general.label.loadLatestContent", action: onLoadLatest)

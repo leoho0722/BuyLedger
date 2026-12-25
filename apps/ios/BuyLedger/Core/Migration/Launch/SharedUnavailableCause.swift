@@ -6,7 +6,7 @@
 //
 
 /// 共用資料庫是主要來源，這個版本卻不能使用它的原因
-enum SharedUnavailableCause: CaseIterable, Hashable, Sendable {
+enum SharedUnavailableCause: CaseIterable, Codable, Hashable, Sendable {
 
     /// 找不到檔案
     case fileMissing

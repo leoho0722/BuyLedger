@@ -11,6 +11,7 @@ import XCTest
 @MainActor
 final class MergeFlowUITests: BLUITestCase {
 
+    // spectra-scenario: sheet-dismissal-safeguard / Clean edit sheet dismisses freely
     /// 驗證未修改的合併確認表單下滑時直接關閉，不顯示捨棄確認並回到來源訂單詳情
     ///
     /// - Throws: 必要的 UI 操作或合併確認前置不成立時丟出 UITestError.stopped

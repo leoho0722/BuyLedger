@@ -5,10 +5,11 @@
 //  Created by Leo Ho on 2026/9/26.
 //
 
-import ComposableArchitecture
 import Foundation
 
-/// 讀取與更新支援幣別主檔的操作入口；正式實作在 `liveValue`、Preview 假資料在 `previewValue`、測試預設值在 `testValue`
+/// 讀取與更新支援幣別主檔的操作入口
+///
+/// `init(cache:httpClient:configurationStore:now:)` 建立正式實作，快取放在哪個資料庫由 `cache` 決定
 struct CurrencyMetadataService: Sendable {
 
     // MARK: - Properties
@@ -32,6 +33,40 @@ struct CurrencyMetadataService: Sendable {
     var refreshIfStale: RefreshIfStale
 }
 
+// MARK: - Init
+
+extension CurrencyMetadataService {
+
+    /// 建立正式實作
+    ///
+    /// - Parameters:
+    ///   - cache: 幣別快取
+    ///   - httpClient: 傳送幣別清單請求的 HTTP client
+    ///   - configurationStore: 提供 API 金鑰的設定來源
+    ///   - now: 取得目前時間，判斷快取是否過期與標記更新時間
+    init(
+        cache: any CurrencyCacheProtocol,
+        httpClient: any HTTPClientProtocol,
+        configurationStore: any AppConfigurationStoreProtocol,
+        now: @escaping @Sendable () -> Date
+    ) {
+        self.init(
+            fetchCodes: { () throws(CurrencyMetadataServiceError) in
+                try await Self.loadCodes(from: cache)
+            },
+            refreshIfStale: { ttl throws(CurrencyMetadataServiceError) in
+                try await Self.refreshCodesIfNeeded(
+                    ttl: ttl,
+                    cache: cache,
+                    httpClient: httpClient,
+                    configurationStore: configurationStore,
+                    now: now
+                )
+            }
+        )
+    }
+}
+
 // MARK: - Nested Types
 
 extension CurrencyMetadataService {
@@ -45,77 +80,28 @@ extension CurrencyMetadataService {
     ) async throws(CurrencyMetadataServiceError) -> Bool
 }
 
-// MARK: - Init
+// MARK: - Computed Properties
 
-private extension CurrencyMetadataService {
+#if DEBUG
 
-    /// 以存放快取的位置建立，HTTP、設定來源與目前時間由依賴提供
-    ///
-    /// - Parameter cache: 幣別快取
-    init(cache: any CurrencyCacheProtocol) {
-        @Dependency(\.httpClient) var httpClient
-        @Dependency(\.appConfigurationStore) var configurationStore
-        @Dependency(\.date) var date
-        self.init(
-            fetchCodes: { () throws(CurrencyMetadataServiceError) in
-                try await Self.loadCodes(from: cache)
-            },
-            refreshIfStale: { ttl throws(CurrencyMetadataServiceError) in
-                try await Self.refreshCodesIfNeeded(
-                    ttl: ttl,
-                    cache: cache,
-                    httpClient: httpClient,
-                    configurationStore: configurationStore,
-                    now: { date.now }
-                )
-            }
-        )
-    }
-}
+extension CurrencyMetadataService {
 
-// MARK: - DependencyKey
-
-extension CurrencyMetadataService: DependencyKey {
-
-    /// 正式 App 把快取存在共用資料庫，HTTP、設定來源與目前時間由依賴提供；不在 SwiftData 重做
-    ///
-    /// - Note: 必須是 computed property，測試才能用 `withDependencies` 換掉共用資料庫、Client、Store 與時間
-    static var liveValue: Self {
-        @Dependency(\.sharedEnvironment) var environment
-        guard let environment else {
-            fatalError(
-                "sharedEnvironment must be injected "
-                    + "before CurrencyMetadataService.liveValue is used."
-            )
-        }
-        return Self(cache: SharedCurrencyCache(environment: environment))
-    }
-
-    #if DEBUG
-
-    /// Preview 使用各 Service 共用、只存在記憶體的資料庫，讀取預先放入的預設幣別
+    /// Preview 使用只存在記憶體的資料庫，讀取預先放入、不會過期的預設幣別
     static var previewValue: Self {
         assert(
             RuntimeEnvironment.allowsPreviewStub,
             "CurrencyMetadataService.previewValue 只能在 Preview、UI Test 或單元測試中使用"
         )
-        @Dependency(\.buyLedgerDatabase) var database
-        return Self(cache: SwiftDataCurrencyCache(database: database))
-    }
-
-    #endif
-
-    /// 測試預設值；每個 closure 都必須由測試明確覆寫
-    static var testValue: Self {
-        Self(
-            fetchCodes: unimplemented("CurrencyMetadataService.fetchCodes", placeholder: []),
-            refreshIfStale: unimplemented(
-                "CurrencyMetadataService.refreshIfStale",
-                placeholder: false
-            )
+        return Self(
+            cache: SwiftDataCurrencyCache(database: BuyLedgerDatabase.previewValue),
+            httpClient: PreviewHTTPClient(),
+            configurationStore: PreviewAppConfigurationStore(),
+            now: { .distantPast }
         )
     }
 }
+
+#endif
 
 // MARK: - Private Method
 
@@ -226,16 +212,5 @@ private extension CurrencyMetadataService {
         } catch {
             throw .api(error)
         }
-    }
-}
-
-// MARK: - DependencyValues
-
-extension DependencyValues {
-
-    /// 供 reducer 以 `@Dependency(\.currencyMetadataService)` 取得的 Currency Metadata Service
-    var currencyMetadataService: CurrencyMetadataService {
-        get { self[CurrencyMetadataService.self] }
-        set { self[CurrencyMetadataService.self] = newValue }
     }
 }

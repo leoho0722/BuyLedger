@@ -5,14 +5,12 @@
 //  Created by Leo Ho on 2026/9/26.
 //
 
-import ComposableArchitecture
 import Foundation
 import Testing
 
 @testable import BuyLedger
 
 /// `ExchangeRateService` 的單元測試，涵蓋請求組裝與回應解碼
-@Suite(.dependencies(TestEnvironment.fixDateEnvironment))
 struct ExchangeRateServiceTests {
 
     /// 驗證金鑰含控制字元時，請求在送出前就被拒絕，底層錯誤為 `com.leoho.BuyLedger.networking` 網域的 URL 組合失敗，且不發出請求
@@ -240,16 +238,15 @@ private extension ExchangeRateServiceTests {
     /// - Parameters:
     ///   - httpClient: 要注入的 HTTP client
     ///   - apiKey: 要提供給 Service 的 API key
-    /// - Returns: 已擷取測試依賴的正式 Service
+    /// - Returns: 使用測試替身與固定時間的正式 Service
     static func makeService(httpClient: MockHTTPClient, apiKey: String?) -> ExchangeRateService {
         let configurationStore = CurrencyMetadataServiceTestSupport.makeConfigurationStore(
             apiKey: apiKey
         )
-        return withDependencies {
-            $0.httpClient = httpClient
-            $0.appConfigurationStore = configurationStore
-        } operation: {
-            ExchangeRateService.liveValue
-        }
+        return ExchangeRateService(
+            httpClient: httpClient,
+            configurationStore: configurationStore,
+            now: { TestEnvironment.fixedNow }
+        )
     }
 }

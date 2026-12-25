@@ -1329,6 +1329,22 @@
         }
       }
     },
+    "common.general.label.changeNotSaved" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Change Not Saved"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "修改沒有儲存"
+          }
+        }
+      }
+    },
     "common.general.label.closed" : {
       "localizations" : {
         "en" : {
@@ -4685,6 +4701,38 @@
         }
       }
     },
+    "orders.edit.button.continueWithLatest" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Continue with Latest"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "以最新內容繼續"
+          }
+        }
+      }
+    },
+    "orders.edit.button.discardMyChanges" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Discard My Changes"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "捨棄我的修改"
+          }
+        }
+      }
+    },
     "orders.edit.button.save" : {
       "localizations" : {
         "en" : {
@@ -4957,6 +5005,38 @@
         }
       }
     },
+    "orders.edit.label.conflictCurrent" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Current"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "目前的內容"
+          }
+        }
+      }
+    },
+    "orders.edit.label.conflictEntered" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "What I Entered"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "我輸入的內容"
+          }
+        }
+      }
+    },
     "orders.edit.label.costNt" : {
       "localizations" : {
         "en" : {
@@ -5113,22 +5193,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "商品明細 (%@)"
-          }
-        }
-      }
-    },
-    "orders.edit.label.loadingPhotos" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Loading photos…"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "照片載入中…"
           }
         }
       }
@@ -5305,6 +5369,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "請選擇"
+          }
+        }
+      }
+    },
+    "orders.edit.label.quantity" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quantity"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "數量"
           }
         }
       }
@@ -5629,6 +5709,22 @@
         }
       }
     },
+    "orders.edit.message.addingPhotos" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Adding photos…"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在加入照片…"
+          }
+        }
+      }
+    },
     "orders.edit.message.cardlessDeductionCannot" : {
       "localizations" : {
         "en" : {
@@ -5641,6 +5737,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "無卡折抵金額不得超過客戶實付金額，請調整折抵金額。"
+          }
+        }
+      }
+    },
+    "orders.edit.message.conflictNotice" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This order was updated elsewhere, so nothing was saved. If you continue with the latest content, the fields you changed keep what you entered and the rest is replaced with the current content."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "這張訂單已在別處更新，這次沒有儲存。以最新內容繼續時，你改過的欄位會保留輸入，其餘換成目前的內容。"
           }
         }
       }
@@ -5789,6 +5901,22 @@
         }
       }
     },
+    "orders.edit.message.mergeSourcesChanged" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The source orders were updated elsewhere, so nothing was saved. Close this form and select the orders to merge again."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "來源訂單已在別處更新，這次沒有儲存。請關閉後重新選擇要合併的訂單。"
+          }
+        }
+      }
+    },
     "orders.edit.message.noAddableFeeItems" : {
       "localizations" : {
         "en" : {
@@ -5869,18 +5997,34 @@
         }
       }
     },
-    "orders.edit.message.photosLoadedTry" : {
+    "orders.edit.message.photosUnavailableNotice" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The photos could not be loaded. Try again later."
+            "value" : "%lld photos are no longer available and were not restored."
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "照片載入失敗，請稍後再試。"
+            "value" : "有 %lld 張照片已不存在，沒有還原。"
+          }
+        }
+      }
+    },
+    "orders.edit.message.photoUnavailable" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A photo file is missing or damaged, so nothing was saved. Remove any photos that cannot be displayed, then save again."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "有照片的檔案遺失或毀損，這次沒有儲存。請先移除無法顯示的照片，再儲存一次。"
           }
         }
       }
@@ -5913,6 +6057,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "輸入備註 (選填)"
+          }
+        }
+      }
+    },
+    "orders.edit.title.conflict" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Order Updated Elsewhere"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "訂單已在別處更新"
           }
         }
       }
@@ -8582,18 +8742,18 @@
         }
       }
     },
-    "orders.merge.message.orderPhotosLoaded" : {
+    "orders.merge.message.ordersChangedElsewhere" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The order photos could not be loaded. Try again later."
+            "value" : "One of these orders was changed or deleted elsewhere, so they can't be merged. Choose again."
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "無法讀取訂單照片，請稍後再試。"
+            "value" : "要合併的訂單已在別處變更或刪除，無法合併。請重新選擇。"
           }
         }
       }

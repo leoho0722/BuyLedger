@@ -6,7 +6,6 @@
 //
 
 import BuyLedgerSharedCapabilities
-import ComposableArchitecture
 import Foundation
 import Testing
 
@@ -92,7 +91,7 @@ struct SharedPreferenceStorageTests {
     @Test("建立時不取用偏好儲存")
     func init_建立能力_不取用偏好儲存() {
         // Given
-        let accessCount = LockIsolated(0)
+        let accessCount = LockedValue(0)
 
         // When
         _ = SharedPreferenceStorage(

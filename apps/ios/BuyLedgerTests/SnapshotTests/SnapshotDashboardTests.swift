@@ -103,6 +103,7 @@ struct SnapshotDashboardTests {
     /// - Note: 最大字級的開團名稱與「筆數 · 金額」都放不進一行，看得出是換行而不是縮小或截斷
     ///
     /// - Parameter variant: 要驗證的外觀與字級
+    // spectra-scenario: order-row-summary / A row in a list that is not grouped by day
     @Test("深色外觀與最大字級", arguments: AppearanceVariant.allCases)
     func dashboardView_不同外觀與字級_文字都看得到(variant: AppearanceVariant) {
         // Given
@@ -386,7 +387,6 @@ private extension SnapshotDashboardTests {
             DashboardRecentOrder(
                 id: "BL-2604-018",
                 customerName: "林書宇",
-                customerInitials: "SY",
                 status: .shipping,
                 date: Date(timeIntervalSince1970: 1_777_161_600),
                 itemSummary: "Tamburins 香水 Chamo 50ml x1\nGentle Monster Her 02 x1",
@@ -397,7 +397,6 @@ private extension SnapshotDashboardTests {
             DashboardRecentOrder(
                 id: "BL-2604-017",
                 customerName: "Mika 周",
-                customerInitials: "MZ",
                 status: .purchased,
                 date: Date(timeIntervalSince1970: 1_776_988_800),
                 itemSummary: "Snidel 春季針織外套 (M) x1",
@@ -408,7 +407,6 @@ private extension SnapshotDashboardTests {
             DashboardRecentOrder(
                 id: "BL-2604-016",
                 customerName: "Ariel 陳",
-                customerInitials: "AC",
                 status: .delivered,
                 date: Date(timeIntervalSince1970: 1_776_816_000),
                 itemSummary: "Aesop Rōzu Eau de Parfum 50ml x1\nHera Black Cushion #21 x2",
@@ -419,7 +417,6 @@ private extension SnapshotDashboardTests {
             DashboardRecentOrder(
                 id: "BL-2604-015",
                 customerName: "Joyce 黃",
-                customerInitials: "JH",
                 status: .quoting,
                 date: Date(timeIntervalSince1970: 1_776_729_600),
                 itemSummary: "Polène Numéro Un Nano 米色 x1",

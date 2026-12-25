@@ -5,131 +5,80 @@
 //  Created by Leo Ho on 2026/10/7.
 //
 
+import BuyLedgerSharedCoreModel
+import BuyLedgerSharedPresentation
 import Foundation
 
-/// 建立訂單編輯表單時帶入的選項與日期格式化行事曆
+/// 訂單表單各選擇器目前可以選的項目，已依顯示順序排好
 struct OrderEditOptions: Equatable, Sendable {
 
     // MARK: - Properties
 
-    /// 可選訂單來源，包含主檔與訂單已使用的名稱
+    /// 訂單來源名稱
     var orderSources: [String]
 
-    /// 可選商品類別，包含主檔與訂單已使用的名稱
+    /// 商品類別名稱
     var categories: [String]
 
-    /// 可選付款方式與分類旗標
-    var paymentMethods: [PaymentMethodInfo]
+    /// 目前訂單來源接受的付款方式名稱
+    var paymentMethods: [String]
 
-    /// 可選對帳狀態，包含主檔與訂單已使用的名稱
+    /// 對帳狀態名稱
     var reconciliationStatuses: [String]
 
-    /// 建立表單時仍在收單的開團名稱
+    /// 開團名稱
     var campaigns: [String]
 
-    /// 啟動時載入的幣別代碼清單
-    var currencyCodes: [CurrencyCode]
+    /// 幣別代碼
+    var currencyCodes: [String]
 
-    /// 費用項目主檔，供新訂單帶入自動帶入的項目，以及其他成本區加入尚未在清單內的項目
-    var feeItems: [FeeItemInfo]
+    /// 可以選的訂單狀態
+    var statuses: [OrderStatus]
 
-    /// 訂單來源主檔設定，含各來源的費用與接受的付款方式
-    var orderSourceInfos: [OrderSourceInfo]
+    /// 還沒加入這張訂單的費用項目名稱
+    var feeItems: [String]
+}
 
-    /// 表單完整時間使用的注入行事曆
-    var calendar: Calendar
+// MARK: - Init
 
-    // MARK: - Init
+extension OrderEditOptions {
 
-    /// 建立表單選項並保存呼叫端注入的行事曆
+    /// 由共用模組的選項建立
     ///
-    /// - Parameters:
-    ///   - orderSources: 可選訂單來源
-    ///   - categories: 可選商品類別
-    ///   - paymentMethods: 可選付款方式與分類旗標
-    ///   - reconciliationStatuses: 可選對帳狀態
-    ///   - campaigns: 可選開團名稱
-    ///   - currencyCodes: 可選幣別代碼；空清單保留表單的常用幣別退回行為
-    ///   - feeItems: 費用項目主檔
-    ///   - orderSourceInfos: 訂單來源主檔設定
-    ///   - calendar: 完整時間使用的行事曆
-    init(
-        orderSources: [String] = [],
-        categories: [String] = [],
-        paymentMethods: [PaymentMethodInfo] = [],
-        reconciliationStatuses: [String] = [],
-        campaigns: [String] = [],
-        currencyCodes: [CurrencyCode] = [],
-        feeItems: [FeeItemInfo] = [],
-        orderSourceInfos: [OrderSourceInfo] = [],
-        calendar: Calendar
-    ) {
-        self.orderSources = orderSources
-        self.categories = categories
-        self.paymentMethods = paymentMethods
-        self.reconciliationStatuses = reconciliationStatuses
-        self.campaigns = campaigns
-        self.currencyCodes = currencyCodes
-        self.feeItems = feeItems
-        self.orderSourceInfos = orderSourceInfos
-        self.calendar = calendar
+    /// - Parameter options: 共用模組的選項
+    init(_ options: SharedPresentation.orderedit.OrderEditOptions) {
+        self.init(
+            orderSources: options.orderSources,
+            categories: options.categories,
+            paymentMethods: options.paymentMethods,
+            reconciliationStatuses: options.reconciliationStatuses,
+            campaigns: options.campaigns,
+            currencyCodes: options.currencyCodes,
+            statuses: options.statuses.map { OrderStatus($0.status) },
+            feeItems: options.feeItems
+        )
     }
 }
 
 // MARK: - Computed Properties
 
-extension OrderEditOptions {
-
-    /// 未帶入選項時的空值，以固定 UTC 西曆維持初始化的可重現性
-    static var empty: Self {
-        var calendar = Calendar(identifier: .gregorian)
-        calendar.timeZone = .gmt
-        return Self(calendar: calendar)
-    }
-}
-
-// MARK: - Internal Method
+#if DEBUG
 
 extension OrderEditOptions {
 
-    /// 將已落盤的主檔名稱加入訂單來源、商品類別或對帳狀態清單，去重並自然排序
-    ///
-    /// - Parameter request: 已成功落盤且名稱已整理的主檔新增請求
-    /// - Note: 付款方式與旗標、訂單來源接受的付款方式由主檔目錄整份替換，這裡不處理
-    mutating func applyAddition(_ request: LookupAdditionRequest) {
-        let trimmed = request.addition.name
-        switch request.kind {
-        case .orderSource:
-            Self.append(trimmed, to: &orderSources)
-
-        case .category:
-            Self.append(trimmed, to: &categories)
-
-        case .paymentMethod:
-            break
-
-        case .reconciliationStatus:
-            Self.append(trimmed, to: &reconciliationStatuses)
-        }
+    /// Preview 與測試使用的選項
+    static var sample: Self {
+        Self(
+            orderSources: ["官網", "蝦皮"],
+            categories: ["美妝", "服飾"],
+            paymentMethods: ["信用卡", "銀行匯款"],
+            reconciliationStatuses: ["未對帳", "已對帳"],
+            campaigns: ["四月韓國團"],
+            currencyCodes: ["JPY", "KRW", "TWD"],
+            statuses: [.quoting, .confirmed, .purchased],
+            feeItems: ["包材費"]
+        )
     }
 }
 
-// MARK: - Private Method
-
-private extension OrderEditOptions {
-
-    /// 清單尚無同名項目時加入名稱，並沿用自然排序
-    ///
-    /// - Parameters:
-    ///   - name: 已整理的非空名稱
-    ///   - options: 要補入新名稱的可選清單
-    static func append(_ name: String, to options: inout [String]) {
-        if !options.contains(name) {
-            var updated = options
-            updated.append(name)
-            options = updated.sorted { lhs, rhs in
-                lhs.localizedStandardCompare(rhs) == .orderedAscending
-            }
-        }
-    }
-}
+#endif

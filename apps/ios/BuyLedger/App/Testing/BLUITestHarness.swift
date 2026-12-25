@@ -6,16 +6,17 @@
 //
 
 import BuyLedgerShared
-import Dependencies
 import Foundation
 import SwiftData
 import UIKit
 
 #if DEBUG
 
+import BuyLedgerSharedDebugSupport
+
 /// UI 測試模式的啟動 harness
 ///
-/// - Note: 必須早於第一次解析 `@Dependency`
+/// 系統功能與系統值由 `AppPlatform` 替換，這裡處理資料的清除與種子，以及套在正式組裝結果上的測試行為
 @MainActor
 enum BLUITestHarness {}
 
@@ -24,13 +25,17 @@ enum BLUITestHarness {}
 @MainActor
 extension BLUITestHarness {
 
-    /// 帶 UI 測試啟動參數時清除上一次啟動的資料，並準備設定、時間與外部服務，否則不影響正式路徑
+    /// 帶 UI 測試啟動參數時清除上一次啟動的資料，並寫入測試的設定，否則不影響正式路徑
     ///
-    /// - Note: 要在建立共用容器之前呼叫：容器建立時就會讀取偏好，並取用這裡替換的依賴
+    /// - Parameters:
+    ///   - settingsService: 寫入設定的操作
+    ///   - configuration: UI 測試啟動設定
+    /// - Note: 要在建立共用容器之前呼叫，容器建立時就會讀取偏好
     /// - Note: UI 測試模式預設關閉 UIView 動畫，帶 `-BLUITestKeepViewAnimations` 時保留
-    static func prepareEnvironmentIfNeeded() {
-        let configuration = BLUITestConfiguration.current
-
+    static func prepareEnvironmentIfNeeded(
+        settingsService: SettingsService,
+        configuration: BLUITestConfiguration = .current
+    ) {
         guard configuration.isEnabled else {
             return
         }
@@ -39,21 +44,18 @@ extension BLUITestHarness {
             UIView.setAnimationsEnabled($0)
         }
         resetStoredData(for: configuration)
-
-        prepareDependencies {
-            $0.applyUITestOverrides(configuration)
-        }
-        @Dependency(\.settingsService) var settingsService
         settingsService.save(configuration.initialSettings)
     }
 
-    /// 帶 UI 測試啟動參數時建立並注入測試的資料庫，否則不影響正式路徑
+    /// 帶 UI 測試啟動參數時建立測試的 SwiftData 資料庫，否則不影響正式路徑
     ///
-    /// - Returns: 已經放好測試資料的容器；不是 UI 測試時為 `nil`
-    /// - Note: 要在 `prepareEnvironmentIfNeeded()` 之後呼叫，需要重設的檔案那時已經刪除
-    static func prepareDatabaseIfNeeded() -> ModelContainer? {
-        let configuration = BLUITestConfiguration.current
-
+    /// - Parameter configuration: UI 測試啟動設定
+    /// - Returns: 測試使用的資料庫，要經過資料遷移時已經放好種子，否則是空的；不是 UI 測試時為 `nil`
+    /// - Note: 要在 `prepareEnvironmentIfNeeded(settingsService:configuration:)` 之後呼叫，
+    ///   需要重設的檔案那時已經刪除
+    static func prepareDatabaseIfNeeded(
+        configuration: BLUITestConfiguration = .current
+    ) -> LaunchPersistence? {
         guard configuration.isEnabled else {
             return nil
         }
@@ -87,7 +89,8 @@ extension BLUITestHarness {
             }
         }
 
-        if shouldSeed {
+        // 種子直接寫進共用資料庫時，SwiftData 維持空的
+        if shouldSeed, !configuration.shouldSeedSharedDatabase {
             let context = ModelContext(container)
             let seedData = BLUITestSeedData(context: context)
             seedData.seed(configuration.seedProfile, referenceDate: configuration.referenceDate)
@@ -100,30 +103,19 @@ extension BLUITestHarness {
             }
         }
 
-        prepareDependencies {
-            $0.buyLedgerDatabase = BuyLedgerDatabase(
-                modelContainer: container,
-                storeLocation: storeLocation
-            )
-        }
-        return container
+        return LaunchPersistence(uiTestContainer: container, storeLocation: storeLocation)
     }
 
-    /// 帶 UI 測試啟動參數時，在正式的資料庫 Service 與共用 Store 的查詢套上測試要求的失敗
+    /// 帶 UI 測試啟動參數時，讓共用 Store 的查詢與寫入依測試要求失敗
     ///
-    /// - Parameter environment: App 的共用物件
-    /// - Note: 要在注入 `sharedEnvironment` 與 `ledgerMirroring` 之後呼叫，缺少任何一個時無法建立正式的 Service；
-    ///   也要在建立任何 Store 之前，查詢建立之後不再改變讀取的方式
-    static func prepareLedgerServicesIfNeeded(environment: SharedEnvironment) {
-        let configuration = BLUITestConfiguration.current
-
-        guard configuration.isEnabled else {
-            return
-        }
-
-        prepareDependencies {
-            $0.applyUITestLedgerServices(configuration)
-        }
+    /// - Parameters:
+    ///   - environment: App 的共用物件
+    ///   - configuration: UI 測試啟動設定
+    /// - Note: 要在建立任何 Store 之前呼叫，查詢建立之後不再改變讀取的方式
+    static func injectLedgerFaultsIfNeeded(
+        into environment: SharedEnvironment,
+        configuration: BLUITestConfiguration = .current
+    ) {
         injectLedgerQueryFaultIfNeeded(into: environment, configuration: configuration)
         injectLedgerWriteFaultIfNeeded(into: environment, configuration: configuration)
     }
@@ -202,14 +194,66 @@ extension BLUITestHarness {
         return { _ in 0 }
     }
 
-    /// 讓 UI 測試的主內容出現之前先匯入並比對完，非 UI 測試模式原樣返回
+    /// 不讀系統相簿，改用固定的單色圖片走完正規化與寫入暫存檔，非 UI 測試模式原樣返回
+    ///
+    /// - Parameters:
+    ///   - service: 正式的照片操作
+    ///   - writer: 正規化照片並寫進暫存目錄
+    ///   - configuration: UI 測試啟動設定
+    /// - Returns: 匯入照片與刪除暫存檔的操作
+    static func photoService(
+        replacing service: PhotoService,
+        writer: StagedPhotoWriter,
+        configuration: BLUITestConfiguration = .current
+    ) -> PhotoService {
+        guard configuration.isEnabled else {
+            return service
+        }
+        let cache = BLUITestPhotoCache()
+        return PhotoService(
+            importPhotos: { items in
+                await writer.stage(Array(items.indices)) { index in
+                    cache.photo(at: index)
+                }
+            },
+            discardStagedPhotos: service.discardStagedPhotos
+        )
+    }
+
+    /// 種子要直接寫進共用資料庫時，還沒有狀態檔就先記為已切換，其他情況原樣返回
+    ///
+    /// - Parameters:
+    ///   - makeStateStore: 正式的建立方式
+    ///   - now: 取得目前時間，要和共用資料庫的時鐘相同
+    ///   - configuration: UI 測試啟動設定
+    /// - Returns: 依狀態檔所在的目錄與目前的版本建立讀寫狀態檔的物件的方式
+    static func stateStoreFactory(
+        replacing makeStateStore: @escaping @Sendable (URL, String) -> MigrationStateStore,
+        now: @escaping @Sendable () -> Date,
+        configuration: BLUITestConfiguration = .current
+    ) -> @Sendable (URL, String) -> MigrationStateStore {
+        guard configuration.shouldSeedSharedDatabase else {
+            return makeStateStore
+        }
+        return { directory, writerBuild in
+            let stateStore = makeStateStore(directory, writerBuild)
+            recordSwitchIfNeeded(in: stateStore, at: now())
+            return stateStore
+        }
+    }
+
+    /// 讓 UI 測試的主內容出現之前先放好資料，非 UI 測試模式原樣返回
+    ///
+    /// 沒有指定資料遷移要做到哪裡時，種子直接寫進共用資料庫，不匯入也不比對；指定時先匯入並比對完
     ///
     /// - Parameters:
     ///   - service: 正式的遷移服務
+    ///   - environment: 要放種子的共用物件
     ///   - configuration: UI 測試啟動設定
     /// - Returns: UI 測試使用的遷移服務
     static func applyMigrationPolicy(
         to service: MigrationService,
+        environment: KotlinReference<SharedEnvironment>,
         configuration: BLUITestConfiguration = .current
     ) -> MigrationService {
         guard configuration.isEnabled else {
@@ -217,8 +261,15 @@ extension BLUITestHarness {
         }
 
         var policyService = service
-        policyService.prepare = {
-            gatesAfterMigration(of: service)
+        if configuration.shouldSeedSharedDatabase {
+            let profile = configuration.seedProfile
+            policyService.prepare = {
+                gatesAfterSeeding(profile, in: environment, of: service)
+            }
+        } else {
+            policyService.prepare = {
+                gatesAfterMigration(of: service)
+            }
         }
         return policyService
     }
@@ -246,6 +297,81 @@ extension BLUITestHarness {
 
 @MainActor
 private extension BLUITestHarness {
+
+    /// 還沒有狀態檔時記為已切換，並記下兩個資料庫的寫入都已套用，啟動時才不會匯入，也不會比對或對齊
+    ///
+    /// - Parameters:
+    ///   - stateStore: 這次啟動使用的狀態檔
+    ///   - date: 記為切換的時間
+    nonisolated static func recordSwitchIfNeeded(
+        in stateStore: MigrationStateStore,
+        at date: Date
+    ) {
+        guard stateStore.access == .notEstablished else {
+            return
+        }
+
+        do throws(MigrationStateError) {
+            try stateStore.recordWriteIntent(1)
+            try stateStore.recordSecondaryResult(applied: 1, unresolvedMismatch: nil)
+            try stateStore.establish(
+                from: .readable(switchedAt: EpochMilliseconds(date), landedAt: nil)
+            )
+        } catch {
+            // UI 測試環境建不起來就無法進行測試，直接中止讓失敗立即浮現
+            fatalError("[BuyLedger][UITest] 寫不進遷移狀態檔：\(error)")
+        }
+    }
+
+    /// 取得關卡的串流，開始準備之前先把種子寫進共用資料庫
+    ///
+    /// - Parameters:
+    ///   - profile: 要寫入的種子組合
+    ///   - environment: 要放種子的共用物件
+    ///   - service: 正式的遷移服務
+    /// - Returns: 關卡的串流
+    nonisolated static func gatesAfterSeeding(
+        _ profile: BLUITestSeedProfile,
+        in environment: KotlinReference<SharedEnvironment>,
+        of service: MigrationService
+    ) -> AsyncStream<MigrationStatus.LaunchGate> {
+        AsyncStream { continuation in
+            let forwarding = Task {
+                await writeSeed(profile, to: environment)
+                for await gate in service.prepare() {
+                    continuation.yield(gate)
+                }
+                continuation.finish()
+            }
+            continuation.onTermination = { _ in
+                forwarding.cancel()
+            }
+        }
+    }
+
+    /// 把種子寫進共用資料庫；已經放過種子時維持原本的內容
+    ///
+    /// - Parameters:
+    ///   - profile: 要寫入的種子組合
+    ///   - environment: 要放種子的共用物件
+    nonisolated static func writeSeed(
+        _ profile: BLUITestSeedProfile,
+        to environment: KotlinReference<SharedEnvironment>
+    ) async {
+        do {
+            let result = try await seedLedger(
+                environment: environment.object,
+                profile: profile.sharedProfile
+            )
+            if case .failed(let failure) = result.sealedType() {
+                // 種子寫入失敗時 UI 測試的前提不成立，直接中止讓錯誤立即浮現
+                fatalError("[BuyLedger][UITest] 種子資料寫入失敗：\(failure.value.reason)")
+            }
+        } catch {
+            // 只有取消會丟出錯誤，這時不再需要關卡
+            print("[BuyLedger][UITest] 種子資料寫入中止：\(error)")
+        }
+    }
 
     /// 取得關卡的串流，主內容可以出現之前先匯入並比對完
     ///

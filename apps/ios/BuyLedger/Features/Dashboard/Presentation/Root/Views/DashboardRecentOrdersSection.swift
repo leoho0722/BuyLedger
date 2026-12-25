@@ -95,7 +95,7 @@ private extension DashboardRecentOrdersSection {
                     if index < recentOrders.count - 1 {
                         // 分隔線對齊訂單列的文字起點，縮排跟著訂單列的版面
                         Divider()
-                            .padding(.leading, BLListMetrics.dividerInset)
+                            .padding(.leading, OrderRowView.dividerInset)
                     }
                 }
             }

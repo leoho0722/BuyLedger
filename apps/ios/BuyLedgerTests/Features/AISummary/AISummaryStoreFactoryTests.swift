@@ -7,7 +7,6 @@
 
 import BuyLedgerShared
 import BuyLedgerSharedPresentation
-import ComposableArchitecture
 import Observation
 import Testing
 
@@ -28,7 +27,7 @@ struct AISummaryStoreFactoryTests {
     @Test("建立後立即以要求的內容產生摘要，文字陸續到達畫面")
     func make_串流送出兩段文字_請求內容正確且文字到達畫面() async throws {
         // Given
-        let requests = LockIsolated<[AISummaryStoreFactory.Request]>([])
+        let requests = LockedValue<[AISummaryStoreFactory.Request]>([])
         let chunks = AsyncThrowingStream<String, any Error>.makeStream()
         let request = makeRequest()
         try await withEnvironment(
@@ -37,7 +36,7 @@ struct AISummaryStoreFactoryTests {
                     $0.append(
                         AISummaryStoreFactory.Request(
                             prompt: prompt,
-                            provider: provider,
+                            providerID: provider.rawValue,
                             model: model
                         )
                     )
@@ -140,7 +139,7 @@ private extension AISummaryStoreFactoryTests {
     func makeRequest() -> AISummaryStoreFactory.Request {
         AISummaryStoreFactory.Request(
             prompt: "整理訂單",
-            provider: .anthropic,
+            providerID: "anthropic",
             model: "claude-haiku-5-5"
         )
     }

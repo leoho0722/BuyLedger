@@ -146,6 +146,49 @@ struct SharedStoreListTests {
         #expect(repeated.isEmpty)
         #expect(factory.closeCounts == [1])
     }
+
+    /// 驗證被移除的 Store 全部關閉之後，才依畫面順序處理它們剩下的輸出，留下的 Store 不受影響
+    @Test("收尾時先關閉全部被移除的 Store，再依序處理輸出")
+    func finishRemoved_移除兩個Store_全部關閉後才依序處理輸出() {
+        // Given
+        let factory = MockSharedStoreFactory()
+        let previous = makeList([factory.makeHandle(), factory.makeHandle(), factory.makeHandle()])
+        factory.stores[0].emit("留著")
+        factory.stores[1].emit("Amy")
+        factory.stores[1].emit("Bo")
+        factory.stores[2].emit("Cat")
+        var handled: [String] = []
+        var closeCountsWhenHandled: [[Int]] = []
+
+        // When
+        previous.finishRemoved(comparedTo: makeList([factory.handles[0]])) { output in
+            handled.append(output)
+            closeCountsWhenHandled.append(factory.stores.map(\.closeCount))
+        }
+
+        // Then
+        #expect(handled == ["Amy", "Bo", "Cat"])
+        #expect(closeCountsWhenHandled == [[0, 1, 1], [0, 1, 1], [0, 1, 1]])
+        #expect(factory.handles[0].close() == ["留著"])
+    }
+
+    /// 驗證沒有移除任何 Store 時，不關閉也不取走輸出
+    @Test("沒有移除 Store 時不關閉也不處理輸出")
+    func finishRemoved_沒有移除_不關閉也不處理輸出() {
+        // Given
+        let factory = MockSharedStoreFactory()
+        let list = makeList([factory.makeHandle()])
+        factory.stores[0].emit("Amy")
+        var handled: [String] = []
+
+        // When
+        list.finishRemoved(comparedTo: list) { handled.append($0) }
+
+        // Then
+        #expect(handled.isEmpty)
+        #expect(factory.stores[0].closeCount == 0)
+        #expect(factory.handles[0].host.takeOutputs() == ["Amy"])
+    }
 }
 
 // MARK: - Private Method

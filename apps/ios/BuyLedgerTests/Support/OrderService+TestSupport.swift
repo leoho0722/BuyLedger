@@ -7,6 +7,29 @@
 
 @testable import BuyLedger
 
+// MARK: - Computed Properties
+
+extension OrderService {
+
+    /// 每個操作都沒有指定，被呼叫就讓測試失敗
+    static var unset: Self {
+        Self(
+            fetchOrders: UnsetOperation(name: "OrderService.fetchOrders").returning([]),
+            createOrder: UnsetOperation(name: "OrderService.createOrder").returningNothing(),
+            saveOrder: UnsetOperation(name: "OrderService.saveOrder").returningNothing(),
+            fetchOrderPhotos: UnsetOperation(name: "OrderService.fetchOrderPhotos").returning([]),
+            saveOrderPersistingPhotos: UnsetOperation(
+                name: "OrderService.saveOrderPersistingPhotos"
+            ).returningNothing(),
+            updateStatus: UnsetOperation(name: "OrderService.updateStatus").returning([]),
+            updateReceiptStatus: UnsetOperation(name: "OrderService.updateReceiptStatus")
+                .returning([]),
+            removeOrder: UnsetOperation(name: "OrderService.removeOrder").returningNothing(),
+            mergeOrders: UnsetOperation(name: "OrderService.mergeOrders").returningNothing()
+        )
+    }
+}
+
 // MARK: - Internal Method
 
 extension OrderService {

@@ -5,12 +5,11 @@
 //  Created by Leo Ho on 2026/9/27.
 //
 
-import ComposableArchitecture
 import Foundation
 import LKAIKit
 import OSLog
 
-/// AI 摘要的串流入口；正式實作在 `liveValue`、Preview 假資料在 `previewValue`、測試預設值在 `testValue`
+/// AI 摘要的串流入口；`init(urlSession:)` 建立正式實作
 struct AISummaryService: Sendable {
 
     // MARK: - Properties
@@ -31,30 +30,15 @@ struct AISummaryService: Sendable {
     var streamSummary: StreamSummary
 }
 
-// MARK: - Nested Types
+// MARK: - Init
 
 extension AISummaryService {
 
-    /// `streamSummary` 的函式型別
-    typealias StreamSummary = @Sendable (
-        _ prompt: String,
-        _ provider: AISummaryProvider,
-        _ model: String,
-        _ apiKey: String
-    ) -> AsyncThrowingStream<String, any Error>
-}
-
-// MARK: - DependencyKey
-
-extension AISummaryService: DependencyKey {
-
-    /// 正式 App 經注入的 `URLSession` 呼叫 LKAIKit 串流摘要
+    /// 建立正式實作，經 LKAIKit 呼叫供應商串流摘要
     ///
-    /// - Note: 必須是 computed property，測試以 `withDependencies` 換掉 `urlSession`
-    static var liveValue: Self {
-        @Dependency(\.urlSession) var urlSession
-
-        return Self(
+    /// - Parameter urlSession: 送出請求的 `URLSession`
+    init(urlSession: URLSession) {
+        self.init(
             streamSummary: { prompt, provider, model, apiKey in
                 // 新增供應商時在這裡加對應的 case；Haiku 5.5 沒有伺服器端的拒答備援，
                 // 拒答備援維持預設的 `.disabled`
@@ -84,8 +68,26 @@ extension AISummaryService: DependencyKey {
             }
         )
     }
+}
 
-    #if DEBUG
+// MARK: - Nested Types
+
+extension AISummaryService {
+
+    /// `streamSummary` 的函式型別
+    typealias StreamSummary = @Sendable (
+        _ prompt: String,
+        _ provider: AISummaryProvider,
+        _ model: String,
+        _ apiKey: String
+    ) -> AsyncThrowingStream<String, any Error>
+}
+
+// MARK: - Computed Properties
+
+#if DEBUG
+
+extension AISummaryService {
 
     /// Preview 使用固定的 Markdown 摘要
     static var previewValue: Self {
@@ -111,23 +113,9 @@ extension AISummaryService: DependencyKey {
             }
         )
     }
-
-    #endif
-
-    /// 測試預設值；`streamSummary` 必須由測試明確覆寫
-    static var testValue: Self {
-        let emptyStream = AsyncThrowingStream<String, any Error> {
-            $0.finish()
-        }
-
-        return Self(
-            streamSummary: unimplemented(
-                "AISummaryService.streamSummary",
-                placeholder: emptyStream
-            )
-        )
-    }
 }
+
+#endif
 
 // MARK: - Private Method
 
@@ -180,7 +168,7 @@ private extension AISummaryService {
     /// 記錄串流失敗的種類，不記錄供應商的說明、提示內容或模型回覆
     ///
     /// - Parameter error: LKAIKit 丟出的錯誤
-    /// - Note: 為什麼是 `static`：呼叫點在 `liveValue` 建立的 closure 內，沒有實例可用
+    /// - Note: 為什麼是 `static`：呼叫點在 `init(urlSession:)` 建立的 closure 內，沒有實例可用
     /// - Note: `.transport` 只記 `URLError` 的代碼，`URLError` 的描述含完整請求網址
     /// - Note: `.invalidRequest`、`.refused` 與 `.invalidResponse` 帶的文字可能引用使用者內容或網址，
     ///   只記種類名稱
@@ -261,16 +249,5 @@ private extension AISummaryService {
         @unknown default:
             .apiError(code: "unknown")
         }
-    }
-}
-
-// MARK: - DependencyValues
-
-extension DependencyValues {
-
-    /// 交給共用模組的摘要能力以 `@Dependency(\.aiSummaryService)` 取得的 AI Summary Service
-    var aiSummaryService: AISummaryService {
-        get { self[AISummaryService.self] }
-        set { self[AISummaryService.self] = newValue }
     }
 }

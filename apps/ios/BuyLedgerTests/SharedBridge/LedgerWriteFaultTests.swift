@@ -6,14 +6,14 @@
 //
 
 import BuyLedgerShared
-import ComposableArchitecture
+import BuyLedgerSharedDebugSupport
 import Testing
 
 @testable import BuyLedger
 
 #if DEBUG
 
-/// UI 測試注入的主檔與開團寫入失敗的單元測試
+/// UI 測試注入的主檔、開團與刪除訂單失敗的單元測試
 ///
 /// - Note: 交錯失敗的等待沒有結束時，以時間上限讓測試失敗
 @MainActor
@@ -24,24 +24,31 @@ struct LedgerWriteFaultTests {
     ///
     /// - Parameters:
     ///   - arguments: App 啟動參數
-    ///   - expected: 依新增類別、刪除類別、其他主檔寫入、開團寫入的順序是否失敗
+    ///   - expected: 依新增類別、刪除類別、其他主檔寫入、開團寫入、刪除訂單的順序是否失敗
     /// - Throws: 建立資料庫或寫入失敗時丟出錯誤
     @Test(
-        "依啟動參數只讓對應的主檔或開團寫入失敗",
+        "依啟動參數只讓對應的寫入失敗",
         arguments: [
-            (["-BLUITest", "-BLUITestLookupWriteFailure"], [true, true, true, false]),
-            (["-BLUITest", "-BLUITestCampaignWriteFailure"], [false, false, false, true]),
-            (["-BLUITest", "-BLUITestStaggerCategoryWriteFailures"], [true, true, false, false]),
+            (["-BLUITest", "-BLUITestLookupWriteFailure"], [true, true, true, false, false]),
+            (["-BLUITest", "-BLUITestCampaignWriteFailure"], [false, false, false, true, false]),
+            (
+                ["-BLUITest", "-BLUITestStaggerCategoryWriteFailures"],
+                [true, true, false, false, false]
+            ),
             (
                 [
                     "-BLUITest",
                     "-BLUITestLookupWriteFailure",
                     "-BLUITestStaggerCategoryWriteFailures",
                 ],
-                [true, true, true, false]
+                [true, true, true, false, false]
             ),
-            (["-BLUITest"], [false, false, false, false]),
-            (["-BLUITestLookupWriteFailure"], [false, false, false, false]),
+            (
+                ["-BLUITest", "-BLUITestOrderDeleteFailure"],
+                [false, false, false, false, true]
+            ),
+            (["-BLUITest"], [false, false, false, false, false]),
+            (["-BLUITestLookupWriteFailure"], [false, false, false, false, false]),
         ] as [([String], [Bool])]
     )
     func injectLedgerWriteFault_各種啟動參數_只讓對應的寫入失敗(
@@ -71,7 +78,7 @@ struct LedgerWriteFaultTests {
     func shouldFail_交錯失敗_刪除等新增送出() async throws {
         // Given
         let events = EventLog()
-        let durations = LockIsolated<[Duration]>([])
+        let durations = LockedValue<[Duration]>([])
         let removalFinished = Signal()
         let staggeredFault = BLUITestLedgerWriteFault(
             configuration: BLUITestConfiguration(
@@ -117,17 +124,18 @@ private extension LedgerWriteFaultTests {
     /// 對每一種寫入各執行一次找不到對象的寫入
     ///
     /// - Parameter environment: 已經注入故障的共用物件
-    /// - Returns: 依新增類別、刪除類別、其他主檔寫入、開團寫入的順序是否失敗
+    /// - Returns: 依新增類別、刪除類別、其他主檔寫入、開團寫入、刪除訂單的順序是否失敗
     /// - Throws: 呼叫共用模組失敗時丟出錯誤
     @concurrent
     nonisolated func probeFailures(
         of environment: KotlinReference<SharedEnvironment>
     ) async throws -> [Bool] {
-        let targets: [LedgerWriteTarget] = [
+        let targets: [SharedDebugSupport.LedgerWriteTarget] = [
             .CATEGORY_ADDITION,
             .CATEGORY_REMOVAL,
             .OTHER_LOOKUP,
             .CAMPAIGN,
+            .ORDER_REMOVAL,
         ]
         var failures: [Bool] = []
         for target in targets {

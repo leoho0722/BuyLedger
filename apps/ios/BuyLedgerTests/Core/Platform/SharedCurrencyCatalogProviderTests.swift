@@ -6,7 +6,6 @@
 //
 
 import BuyLedgerSharedCapabilities
-import ComposableArchitecture
 import Foundation
 import Testing
 
@@ -64,7 +63,7 @@ struct SharedCurrencyCatalogProviderTests {
     @Test("刷新成功時分辨已刷新與仍有效", arguments: [true, false])
     func refreshIfStale_服務回報結果_交回對應的狀態(isRefreshed: Bool) async throws {
         // Given
-        let requested = LockIsolated<[TimeInterval]>([])
+        let requested = LockedValue<[TimeInterval]>([])
         let provider = makeProvider(records: EventLog()) {
             () throws(CurrencyMetadataServiceError) in
             []
@@ -184,7 +183,7 @@ struct SharedCurrencyCatalogProviderTests {
     @Test("建立時不取用幣別主檔服務")
     func init_建立能力_不取用服務() {
         // Given
-        let accessCount = LockIsolated(0)
+        let accessCount = LockedValue(0)
 
         // When
         _ = SharedCurrencyCatalogProvider(makeService: {

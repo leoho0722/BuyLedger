@@ -6,7 +6,6 @@
 //
 
 import BuyLedgerSharedCapabilities
-import ComposableArchitecture
 import Foundation
 import Testing
 
@@ -23,7 +22,7 @@ struct SharedLedgerCalendarSourceTests {
         // Given
         let taipei = try #require(TimeZone(identifier: "Asia/Taipei"))
         let tokyo = try #require(TimeZone(identifier: "Asia/Tokyo"))
-        let calendar = LockIsolated(Calendar(identifier: .gregorian))
+        let calendar = LockedValue(Calendar(identifier: .gregorian))
         calendar.withValue {
             $0.timeZone = taipei
             $0.firstWeekday = 1
@@ -51,7 +50,7 @@ struct SharedLedgerCalendarSourceTests {
     @Test("建立時不讀取曆法")
     func init_建立能力_不讀取曆法() {
         // Given
-        let accessCount = LockIsolated(0)
+        let accessCount = LockedValue(0)
 
         // When
         _ = SharedLedgerCalendarSource {

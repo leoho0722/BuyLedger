@@ -101,6 +101,7 @@ struct BuyLedgerDatabaseWriteFailuresTests {
         #expect(invalidChildCount == 0)
     }
 
+    // spectra-scenario: order-write-integrity / A transaction does not inherit another transaction's context
     /// 驗證前一筆寫入失敗後，其未儲存的模型不會帶入下一次 `write` 的 context
     ///
     /// - Throws: 建立測試資料失敗時丟出底層錯誤；後續讀寫失敗時丟出對應的持久化錯誤；第一次寫入未回報預期錯誤時丟出測試斷言錯誤

@@ -19,9 +19,6 @@ struct DashboardRecentOrder: Equatable, Identifiable, Sendable {
     /// 客戶姓名
     let customerName: String
 
-    /// 顯示在頭像上的姓名縮寫
-    let customerInitials: String
-
     /// 訂單狀態
     let status: OrderStatus
 
@@ -55,7 +52,6 @@ extension DashboardRecentOrder {
         self.init(
             id: item.id,
             customerName: item.customerName,
-            customerInitials: item.customerInitials,
             status: OrderStatus(item.status),
             date: EpochMilliseconds(item.orderedAtEpochMillis).date,
             itemSummary: item.itemSummary,
@@ -74,7 +70,6 @@ extension DashboardRecentOrder {
     var rowContent: OrderRowContent {
         OrderRowContent(
             customerName: customerName,
-            customerInitials: customerInitials,
             date: date,
             itemSummary: itemSummary ?? LedgerOrder.emptyItemSummary,
             categories: categories,

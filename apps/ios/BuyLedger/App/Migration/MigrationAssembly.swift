@@ -339,8 +339,7 @@ private extension MigrationAssembly {
         let orders = OrderMirror(
             database: database,
             environment: ledger.environment,
-            mirroring: mirroring,
-            makeUUID: makeUUID
+            mirroring: mirroring
         )
         let lookups = LookupMirror(
             database: database,

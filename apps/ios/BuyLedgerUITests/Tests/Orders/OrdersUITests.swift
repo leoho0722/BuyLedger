@@ -89,7 +89,7 @@ final class OrdersUITests: BLUITestCase {
         let app = try launch(LaunchOptions(seed: .fullOrders))
         let orders = try OrdersScreen(app: app).open()
         try XCTSkipUnless(try ordersLayout(in: app) == .compact, compactSearchScopeReason)
-        let originalMinY = try app.hittableSearchField().frame.minY
+        let originalMinY = try orders.expandLargeTitle()
         try orders.search("林書宇")
 
         // When
@@ -107,7 +107,7 @@ final class OrdersUITests: BLUITestCase {
         let app = try launch(LaunchOptions(seed: .fullOrders))
         let orders = try OrdersScreen(app: app).open()
         try XCTSkipUnless(try ordersLayout(in: app) == .compact, compactSearchScopeReason)
-        let originalMinY = try app.hittableSearchField().frame.minY
+        let originalMinY = try orders.expandLargeTitle()
         try orders.search("林書宇")
         let field = try app.hittableSearchField()
         try app.dismissSearchKeyboard(in: field)
@@ -127,7 +127,7 @@ final class OrdersUITests: BLUITestCase {
         let app = try launch(LaunchOptions(seed: .fullOrders))
         let orders = try OrdersScreen(app: app).open()
         try XCTSkipUnless(try ordersLayout(in: app) == .compact, compactSearchScopeReason)
-        let originalMinY = try app.hittableSearchField().frame.minY
+        let originalMinY = try orders.expandLargeTitle()
         try orders.search("林書宇")
         let field = try app.hittableSearchField()
         try app.clearSearchText()

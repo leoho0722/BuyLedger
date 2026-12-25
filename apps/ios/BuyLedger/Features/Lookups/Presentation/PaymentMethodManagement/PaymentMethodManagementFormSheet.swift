@@ -13,6 +13,9 @@ struct PaymentMethodManagementFormSheet: View {
 
     // MARK: - Properties
 
+    /// App 語言的 `locale`，用來解析朗讀的文字
+    @Environment(\.locale) private var locale
+
     /// 付款方式管理共用 Store 的宿主，提供表單的值、焦點與輸入元件的綁定
     let host: PaymentMethodManagementStoreFactory.Host
 
@@ -71,6 +74,10 @@ private extension PaymentMethodManagementFormSheet {
             closing: .byCaller(isSaving: form.isSaving),
             onCancel: { send(PaymentMethodManagementIntent.CancelTapped.shared) },
             onDiscardChanges: { send(PaymentMethodManagementIntent.DiscardConfirmed.shared) },
+            problemNotice: form.problem?.notice(
+                saveFailedMessage: form.saveFailedMessage,
+                locale: locale
+            ),
             problem: {
                 problemSection(
                     form.problem,
@@ -78,10 +85,6 @@ private extension PaymentMethodManagementFormSheet {
                 )
             },
             onSubmit: { send(PaymentMethodManagementIntent.SaveTapped.shared) }
-        )
-        .lookupFormProblemAnnouncement(
-            for: form.problem,
-            saveFailedMessage: form.saveFailedMessage
         )
     }
 
@@ -105,6 +108,10 @@ private extension PaymentMethodManagementFormSheet {
             closing: .byCaller(isSaving: form.isSaving),
             onCancel: { send(PaymentMethodManagementIntent.CancelTapped.shared) },
             onDiscardChanges: { send(PaymentMethodManagementIntent.DiscardConfirmed.shared) },
+            problemNotice: form.problem?.notice(
+                saveFailedMessage: form.saveFailedMessage,
+                locale: locale
+            ),
             problem: {
                 problemSection(
                     form.problem,
@@ -113,10 +120,6 @@ private extension PaymentMethodManagementFormSheet {
                 )
             },
             onSubmit: { send(PaymentMethodManagementIntent.SaveTapped.shared) }
-        )
-        .lookupFormProblemAnnouncement(
-            for: form.problem,
-            saveFailedMessage: form.saveFailedMessage
         )
     }
 

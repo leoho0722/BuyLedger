@@ -7,20 +7,20 @@
 
 import BuyLedgerShared
 import BuyLedgerSharedMigration
-import ComposableArchitecture
 import Foundation
+import SwiftData
 import Testing
 
 @testable import BuyLedger
 
-/// 正式的 Service 注入 `ledgerMirroring` 之後，在兩個資料庫執行寫入的單元測試
+/// 以正式組裝的 `LedgerMirroring` 寫入共用資料庫的單元測試，涵蓋寫回 SwiftData 與切換之後的讀取
 struct LedgerMirroringCompositionTests {
 
-    /// 驗證注入後三個 Service 的寫入都進到共用資料庫並寫回 SwiftData，也記下寫入次數
+    /// 驗證訂單、開團與主檔的寫入都進到共用資料庫並寫回 SwiftData，也記下寫入次數
     ///
     /// - Throws: 建立裝置、寫入、關閉共用資料庫或刪除目錄失敗時丟出錯誤
     @Test(.timeLimit(.minutes(1)))
-    func liveValue_已注入_三個Service都寫入共用資料庫並寫回() async throws {
+    func writeRunner_三種帳本寫入_都寫入共用資料庫並寫回() async throws {
         // Given
         let device = try MigrationTestDevice(inserting: [], isStoredInMemoryOnly: true)
         let assembly = device.makeAssembly(buildPrimaryStore: .shared, requiresWriteBack: true)
@@ -28,13 +28,7 @@ struct LedgerMirroringCompositionTests {
         let runtime = assembly.makeRuntime()
         await runtime.service.finishPreparing()
         #expect(runtime.mirroring.coordinator.primaryStore == .shared)
-        let (orders, campaigns, lookups) = withDependencies {
-            $0.ledgerMirroring = runtime.mirroring
-            $0.sharedEnvironment = environment
-            $0.uuid = .incrementing
-        } operation: {
-            (OrderService.liveValue, CampaignService.liveValue, LookupService.liveValue)
-        }
+        let (orders, campaigns, lookups) = makeServices(environment, mirroring: runtime.mirroring)
 
         // When
         try await orders.upsertOrder(
@@ -59,26 +53,18 @@ struct LedgerMirroringCompositionTests {
     }
 
     // spectra-scenario: primary-store-switch / Reading after the switch
-    /// 驗證切換之後三個 Service 的讀取都只來自共用資料庫，不讀取 SwiftData
+    /// 驗證切換之後訂單、開團與主檔的讀取都只來自共用資料庫，SwiftData 沒有這些資料
     ///
     /// - Throws: 建立裝置、讀寫、關閉共用資料庫或刪除目錄失敗時丟出錯誤
     @Test("切換之後的讀取只來自共用資料庫", .timeLimit(.minutes(1)))
-    func liveValue_切換之後讀取_只使用共用資料庫() async throws {
+    func fetch_切換之後讀取_只使用共用資料庫() async throws {
         // Given
         let device = try MigrationTestDevice(inserting: [], isStoredInMemoryOnly: true)
         let assembly = device.makeAssembly(buildPrimaryStore: .shared, requiresWriteBack: true)
         let environment = KotlinReference(assembly.environment)
         let runtime = assembly.makeRuntime()
         await runtime.service.finishPreparing()
-        let database = LegacyDatabaseSpy(device.makeDatabase())
-        let (orders, campaigns, lookups) = withDependencies {
-            $0.buyLedgerDatabase = database
-            $0.ledgerMirroring = runtime.mirroring
-            $0.sharedEnvironment = environment
-            $0.uuid = .incrementing
-        } operation: {
-            (OrderService.liveValue, CampaignService.liveValue, LookupService.liveValue)
-        }
+        let (orders, campaigns, lookups) = makeServices(environment, mirroring: runtime.mirroring)
         // 停在快照時，之後的寫入都不會寫回，SwiftData 仍是空的
         _ = await runtime.mirroring.coordinator.takeSnapshot {}
         _ = try await lookups.addItem(
@@ -103,6 +89,7 @@ struct LedgerMirroringCompositionTests {
         let reminderLinks = try await campaigns.fetchReminderLinks()
         let paymentMethods = await lookups.fetchCatalog().catalog.paymentMethods.map(\.name)
         let orderCount = try await lookups.countOrders("轉帳")
+        let legacyRecordCount = try await countLegacyRecords(in: device.makeDatabase())
 
         // Then
         #expect(orderIDs == ["A1"])
@@ -111,9 +98,57 @@ struct LedgerMirroringCompositionTests {
         #expect(reminderLinks == ["C1": link])
         #expect(paymentMethods == ["轉帳"])
         #expect(orderCount == 1)
-        #expect(database.readCount == 0)
-        #expect(database.writeCount == 0)
+        #expect(legacyRecordCount == 0)
         try await environment.object.close()
         try device.remove()
+    }
+}
+
+// MARK: - Private Method
+
+private extension LedgerMirroringCompositionTests {
+
+    /// 建立經由正式組裝的方式寫入共用資料庫的三個 Service
+    ///
+    /// - Parameters:
+    ///   - environment: 共用物件
+    ///   - mirroring: 正式組裝的寫入方式
+    /// - Returns: 訂單、開團與主檔的 Service
+    func makeServices(
+        _ environment: KotlinReference<SharedEnvironment>,
+        mirroring: LedgerMirroring
+    ) -> (orders: OrderService, campaigns: CampaignService, lookups: LookupService) {
+        let identifiers = UUIDSequence()
+        let orders = SharedOrderTestAccess(
+            environment: environment,
+            makeUUID: { identifiers.next() },
+            writeRunner: mirroring.writeRunner,
+            requestPhotoRepair: mirroring.requestPhotoRepair
+        )
+        let campaigns = SharedCampaignTestAccess(
+            environment: environment,
+            writeRunner: mirroring.writeRunner
+        )
+        let lookups = SharedLookupTestAccess(
+            environment: environment,
+            writeRunner: mirroring.writeRunner
+        )
+        return (orders.service, campaigns.service, lookups.service)
+    }
+
+    /// 計算 SwiftData 裡的訂單、開團、開團提醒與付款方式
+    ///
+    /// - Parameter database: 要讀取的資料庫
+    /// - Returns: 四種紀錄的總筆數
+    /// - Throws: 讀取失敗時丟出 `PersistenceError`
+    func countLegacyRecords(in database: any BuyLedgerDatabaseProtocol) async throws -> Int {
+        try await database.read { context throws(PersistenceError) in
+            try PersistenceError.mapFetch {
+                try context.fetchCount(FetchDescriptor<OrderRecord>())
+                    + context.fetchCount(FetchDescriptor<CampaignRecord>())
+                    + context.fetchCount(FetchDescriptor<CampaignReminderRecord>())
+                    + context.fetchCount(FetchDescriptor<PaymentMethodRecord>())
+            }
+        }
     }
 }

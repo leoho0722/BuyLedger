@@ -144,7 +144,6 @@ struct CustomersStoreBridgeTests {
     }
 
     // spectra-scenario: customer-summary / Orders change while the screen is open
-    // spectra-scenario: shared-presentation-store / A write from a TCA screen
     /// 驗證客戶列顯示中新增訂單時直接換成新的彙總，不回到載入中
     ///
     /// - Throws: 建立資料庫、寫入訂單或讀取串流失敗時丟出錯誤
@@ -271,7 +270,7 @@ private extension CustomersStoreBridgeTests {
         _ orders: [LedgerOrder],
         in environment: KotlinReference<SharedEnvironment>
     ) async throws {
-        let service = SharedOrderAdapter(environment: environment, makeUUID: { UUID() }).service
+        let service = SharedOrderTestAccess(environment: environment, makeUUID: { UUID() }).service
         for order in orders {
             try await service.createOrder(order)
         }

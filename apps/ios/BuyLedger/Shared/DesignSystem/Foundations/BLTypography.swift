@@ -13,26 +13,11 @@ enum BLTypographyStyle: String, CaseIterable {
     /// 頁面最主要標題
     case largeTitle = "Large Title"
 
-    /// 第一層標題
-    case title1 = "Title 1"
-
-    /// 第二層標題
-    case title2 = "Title 2"
-
-    /// 第三層標題
-    case title3 = "Title 3"
-
-    /// 第三層標題尺寸的粗體數值
-    case title3Bold = "Title 3 Bold"
-
     /// 列表或卡片中的強調標題
     case headline = "Headline"
 
     /// 主要內文
     case body = "Body"
-
-    /// 次要內文或輔助說明
-    case subhead = "Subhead"
 
     /// 補充說明文字
     case footnote = "Footnote"
@@ -53,20 +38,10 @@ extension BLTypographyStyle {
         switch self {
         case .largeTitle:
                 .largeTitle.bold()
-        case .title1:
-                .title.bold()
-        case .title2:
-                .title2.bold()
-        case .title3:
-                .title3.weight(.semibold)
-        case .title3Bold:
-                .title3.bold()
         case .headline:
                 .headline
         case .body:
                 .body
-        case .subhead:
-                .subheadline
         case .footnote:
                 .footnote
         case .caption:

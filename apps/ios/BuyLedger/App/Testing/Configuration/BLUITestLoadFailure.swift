@@ -7,7 +7,7 @@
 
 #if DEBUG
 
-/// UI 測試要模擬的載入失敗情境；訂單、開團與主檔的情境同時作用於 TCA 的 Service 與共用 Store 的查詢
+/// UI 測試要模擬的載入失敗情境；訂單、開團與主檔的情境作用於共用 Store 的查詢
 enum BLUITestLoadFailure: String, CaseIterable, Sendable {
 
     /// 不模擬失敗

@@ -48,11 +48,11 @@ struct CampaignDetailStoreFactoryTests {
         }
     }
 
-    /// 驗證點選收款狀態時只交出要寫入的狀態，編輯時交出表單的目的地，詳情自己不寫入訂單
+    /// 驗證點選收款狀態時把兩筆訂單寫成相反的狀態，編輯時交出表單的目的地
     ///
     /// - Throws: 建立資料庫、讀寫資料或關閉資料庫失敗時丟出錯誤
-    @Test("切換收款與編輯都以輸出交給父層")
-    func send_切換收款與編輯_交出輸出而且不寫入訂單() async throws {
+    @Test("切換收款寫入訂單，編輯交出表單的目的地")
+    func send_切換收款與編輯_寫入收款狀態並交出目的地() async throws {
         try await SharedLedgerTestSupport.withLedger { @MainActor environment in
             // Given
             try await seed(environment)
@@ -61,23 +61,24 @@ struct CampaignDetailStoreFactoryTests {
             )
             await handle.host.waitUntil { $0.content != .loading }
             let service = makeOrderService(environment)
-            let ordersBefore = try await service.fetchOrders()
 
             // When
             handle.host.send(Intent.ReceiptToggleTapped(orderId: "PENDING"))
             handle.host.send(Intent.ReceiptToggleTapped(orderId: "RECEIVED"))
             handle.host.send(Intent.EditTapped.shared)
+            await handle.host.waitUntil { state in
+                let statuses = receiptStatuses(in: state)
+                return statuses["PENDING"] == .received && statuses["RECEIVED"] == .pending
+            }
 
             // Then
-            let ordersAfter = try await service.fetchOrders()
-            #expect(
-                handle.host.takeOutputs() == [
-                    .receiptStatusToggleRequested(orderID: "PENDING", status: .received),
-                    .receiptStatusToggleRequested(orderID: "RECEIVED", status: .pending),
-                    .navigate(.campaignForm(campaignID: "C1")),
-                ]
+            let orders = try await service.fetchOrders()
+            let statuses = Dictionary(
+                uniqueKeysWithValues: orders.map { ($0.id, $0.paymentReceiptStatus) }
             )
-            #expect(ordersAfter == ordersBefore)
+            #expect(statuses["PENDING"] == .received)
+            #expect(statuses["RECEIVED"] == .pending)
+            #expect(handle.host.takeOutputs() == [.navigate(.campaignForm(campaignID: "C1"))])
             #expect(handle.close().isEmpty)
         }
     }
@@ -96,7 +97,7 @@ struct CampaignDetailStoreFactoryTests {
             await handle.host.waitUntil { $0.content != .loading }
 
             // When
-            let service = SharedCampaignAdapter(environment: environment).service
+            let service = SharedCampaignTestAccess(environment: environment).service
             _ = try await service.removeCampaign("C1", "四月韓國團")
             let outputs = await handle.host.waitForOutputs()
 
@@ -127,11 +128,48 @@ struct CampaignDetailStoreFactoryTests {
             await handle.host.waitUntil { loadedContent(of: $0)?.isSettled == true }
 
             // Then
-            let campaigns = try await SharedCampaignAdapter(environment: environment).service
+            let campaigns = try await SharedCampaignTestAccess(environment: environment).service
                 .fetchCampaigns()
             #expect(confirmation == .settlement(campaignName: "四月韓國團"))
             #expect(campaigns.map(\.settledDate) == [Date(timeIntervalSince1970: 1_700_000_000)])
             #expect(campaigns.map(\.status) == [.closed])
+            #expect(handle.close().isEmpty)
+        }
+    }
+
+    // spectra-scenario: condition-readability / Existing invalid and boundary inputs remain unchanged
+    // spectra-scenario: condition-readability / Existing invalid and boundary inputs remain unchanged / Boundary outputs
+    /// 驗證開團的訂單全部取消或已合併時，進行中筆數、到貨筆數與到貨比例都是 0
+    ///
+    /// - Throws: 建立資料庫、寫入資料或關閉資料庫失敗時丟出錯誤，沒有結算時由 `#require` 丟出
+    @Test("訂單全部取消或已合併時進行中筆數與到貨比例是 0")
+    func make_訂單全部取消或已合併_筆數與比例是零() async throws {
+        try await SharedLedgerTestSupport.withLedger { @MainActor environment in
+            // Given
+            try await SharedCampaignTestAccess(environment: environment).service.saveCampaign(
+                .fixture(id: "C1", name: "四月韓國團")
+            )
+            let orders = makeOrderService(environment)
+            try await orders.upsertOrder(
+                .fixture(id: "CANCELLED", status: .cancelled, campaignNames: ["四月韓國團"])
+            )
+            try await orders.upsertOrder(
+                .fixture(id: "MERGED", status: .merged, campaignNames: ["四月韓國團"])
+            )
+
+            // When
+            let handle = CampaignDetailStoreFactory(environment: environment).make(
+                CampaignDetailStoreFactory.Request(campaignID: "C1", isShowingUnpaidOnly: false)
+            )
+            await handle.host.waitUntil { $0.content != .loading }
+
+            // Then
+            let settlement = try #require(
+                loadedContent(of: handle.host.viewState)?.figures?.settlement
+            )
+            #expect(settlement.activeCount == 0)
+            #expect(settlement.arrivedCount == 0)
+            #expect(settlement.deliveryRatio == 0)
             #expect(handle.close().isEmpty)
         }
     }
@@ -170,7 +208,7 @@ private extension CampaignDetailStoreFactoryTests {
     /// - Parameter environment: 共用物件
     /// - Throws: 寫入失敗時丟出錯誤
     func seed(_ environment: KotlinReference<SharedEnvironment>) async throws {
-        let campaigns = SharedCampaignAdapter(environment: environment).service
+        let campaigns = SharedCampaignTestAccess(environment: environment).service
         try await campaigns.saveCampaign(
             .fixture(id: "C1", name: "四月韓國團", status: .closed)
         )
@@ -198,7 +236,7 @@ private extension CampaignDetailStoreFactoryTests {
     /// - Parameter environment: 共用物件
     /// - Returns: 訂單 Service
     func makeOrderService(_ environment: KotlinReference<SharedEnvironment>) -> OrderService {
-        SharedOrderAdapter(environment: environment, makeUUID: { UUID() }).service
+        SharedOrderTestAccess(environment: environment, makeUUID: { UUID() }).service
     }
 
     /// 取得已讀到的詳情內容
@@ -210,6 +248,18 @@ private extension CampaignDetailStoreFactoryTests {
             return nil
         }
         return content
+    }
+
+    /// 取得分貨區每筆訂單的收款狀態
+    ///
+    /// - Parameter viewState: 詳情的畫面值
+    /// - Returns: 訂單編號與收款狀態
+    func receiptStatuses(
+        in viewState: CampaignDetailViewState
+    ) -> [LedgerOrder.ID: PaymentReceiptStatus] {
+        let figures = loadedContent(of: viewState)?.figures
+        let orders = figures?.distribution.flatMap(\.orders) ?? []
+        return Dictionary(uniqueKeysWithValues: orders.map { ($0.id, $0.receiptStatus) })
     }
 
     /// 取得分貨區目前列出的客戶

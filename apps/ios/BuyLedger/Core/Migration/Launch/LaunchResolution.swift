@@ -5,8 +5,8 @@
 //  Created by Leo Ho on 2026/12/24.
 //
 
-/// 使用者在阻擋畫面可以選擇的動作
-enum LaunchResolution: CaseIterable, Hashable, Sendable {
+/// 使用者在阻擋畫面可以選擇的動作；`rawValue` 是交給共用模組的處置代碼
+enum LaunchResolution: String, CaseIterable, Sendable {
 
     /// 再試一次
     case retry
@@ -39,13 +39,13 @@ extension LaunchResolution {
         }
     }
 
-    /// 執行之後可能看不到部分資料，要先再確認一次；復原 SwiftData 由它自己的畫面確認
+    /// 執行之後可能看不到部分資料，要先再確認一次
     var needsConfirmation: Bool {
         switch self {
-        case .retry, .recoverLegacyStore, .restoreFromSharedStore:
+        case .retry, .restoreFromSharedStore:
             false
 
-        case .continueWithLegacyStore, .continueEmpty:
+        case .continueWithLegacyStore, .recoverLegacyStore, .continueEmpty:
             true
         }
     }

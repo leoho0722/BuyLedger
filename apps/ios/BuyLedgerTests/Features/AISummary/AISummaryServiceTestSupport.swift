@@ -5,7 +5,6 @@
 //  Created by Leo Ho on 2026/9/27.
 //
 
-import ComposableArchitecture
 import Foundation
 
 @testable import BuyLedger
@@ -21,12 +20,7 @@ extension AISummaryServiceTestSupport {
     ///
     /// - Returns: 以替身 `URLSession` 建立的 `AISummaryService`
     static func makeService() -> AISummaryService {
-        let urlSession = makeURLSession()
-        return withDependencies {
-            $0.urlSession = urlSession
-        } operation: {
-            AISummaryService.liveValue
-        }
+        AISummaryService(urlSession: makeURLSession())
     }
 }
 

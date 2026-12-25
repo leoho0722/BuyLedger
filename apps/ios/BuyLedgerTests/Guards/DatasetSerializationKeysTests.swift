@@ -125,7 +125,7 @@ struct DatasetSerializationKeysTests {
     func lines_內嵌的值_欄位等於儲存屬性() throws {
         // Given
         let customer = LedgerCustomer(name: "Amy", initials: "AM", tier: .regular)
-        let item = LedgerOrderItem(name: "Item", quantity: 1, unitPrice: 0)
+        let item = LedgerOrderItem(id: UUID(1), name: "Item", quantity: 1, unitPrice: 0)
         let feeEntry = PersistedFeeEntry(
             name: "Tax",
             calculation: "rate",

@@ -89,4 +89,37 @@ extension LookupFormProblem {
             return "common.general.message.latestContentNotLoaded"
         }
     }
+
+    /// 表單捲動與朗讀用的說明
+    ///
+    /// - Parameters:
+    ///   - saveFailedMessage: 寫入失敗時顯示的文字，依表單的種類決定
+    ///   - locale: App 語言的 `locale`
+    /// - Returns: 原因與解析好的文字
+    func notice(
+        saveFailedMessage: LocalizedStringResource,
+        locale: Locale
+    ) -> BLFormProblemNotice {
+        let reason: BLFormProblemNotice.Reason
+        switch self {
+        case .saveFailed:
+            reason = .saveFailed
+
+        case .changedElsewhere:
+            reason = .changedElsewhere
+
+        case .removedElsewhere:
+            reason = .removedElsewhere
+
+        case .reloadFailed:
+            reason = .reloadFailed
+        }
+        return BLFormProblemNotice(
+            reason: reason,
+            message: AppLanguage.resolve(
+                message(saveFailedMessage: saveFailedMessage),
+                locale: locale
+            )
+        )
+    }
 }

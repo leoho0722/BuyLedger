@@ -13,62 +13,43 @@ struct VisualTokenScanTests {
 
     // spectra-scenario: leokit-adoption / A literal padding
     // spectra-scenario: color-system-foundation / A screen that has adopted LeoKit
-    /// 驗證沒有列為例外的畫面都沒有寫死視覺數值，失敗時指出檔案與行號
+    /// 驗證所有畫面都沒有寫死視覺數值，失敗時指出檔案與行號
     ///
     /// - Throws: 目錄或原始檔讀取失敗時丟出錯誤
-    @Test("沒有列為例外的畫面都使用 token")
-    func findViolations_沒有列為例外的畫面_沒有寫死的視覺數值() throws {
+    @Test("所有畫面都使用 token")
+    func findViolations_所有畫面_沒有寫死的視覺數值() throws {
         // Given
-        let exceptions = VisualTokenException.makePendingAdoptions()
+        let scanner = VisualTokenScanner(root: featuresRoot)
 
         // When
-        let violations = try VisualTokenScanner(root: featuresRoot)
-            .findViolations()
-            .filter { violation in !exceptions.contains { $0.file == violation.file } }
+        let violations = try scanner.findViolations()
 
         // Then
         #expect(violations.isEmpty, "改用 LeoKit 或 App 設計系統的 token：\(violations)")
     }
 
-    /// 驗證每個例外都還有寫死的數值，已經改用 token 的檔案要從清單移除
+    /// 驗證客戶列使用 LeoKit，而且客戶頁沒有寫死的視覺數值
     ///
     /// - Throws: 目錄或原始檔讀取失敗時丟出錯誤
-    @Test("例外的檔案都還有寫死的視覺數值")
-    func makePendingAdoptions_每個例外_檔案存在且仍有寫死的數值() throws {
+    @Test("客戶頁使用 LeoKit 的元件與 token")
+    func findViolations_客戶頁_使用LeoKit且沒有違規() throws {
         // Given
-        let exceptions = VisualTokenException.makePendingAdoptions()
+        let customerRow = "Customers/Presentation/Root/CustomerListRow.swift"
 
         // When
-        let files = Set(try VisualTokenScanner(root: featuresRoot).findViolations().map(\.file))
-
-        // Then
-        for exception in exceptions {
-            #expect(files.contains(exception.file), "可以從例外移除：\(exception.file)")
-            #expect(!exception.reason.isEmpty)
-            #expect(!exception.removedBy.isEmpty)
-        }
-    }
-
-    // spectra-scenario: leokit-adoption / The customers screen adopts LeoKit
-    /// 驗證使用 LeoKit 的檔案都不在例外清單，套用後不會因為還留著一個數值就一直列為例外
-    ///
-    /// - Throws: 目錄或原始檔讀取失敗時丟出錯誤
-    @Test("使用 LeoKit 的檔案不可以列為例外")
-    func makePendingAdoptions_使用LeoKit的檔案_都不在清單() throws {
-        // Given
         let adopted = try SwiftSourceFiles.strippedSources(under: featuresRoot)
             .filter { $0.value.contains("import LeoKit") }
             .keys
-
-        // When
-        let exceptions = VisualTokenException.makePendingAdoptions().map(\.file)
+        let violations = try VisualTokenScanner(root: featuresRoot)
+            .findViolations()
+            .filter { $0.file.hasPrefix("Customers/") }
 
         // Then
-        #expect(adopted.contains("Customers/Presentation/Root/CustomerListRow.swift"))
-        #expect(exceptions.filter(adopted.contains).isEmpty)
-        #expect(exceptions.filter { $0.hasPrefix("Customers/") }.isEmpty)
+        #expect(adopted.contains(customerRow))
+        #expect(violations.isEmpty)
     }
 
+    // spectra-scenario: leokit-adoption / No source file to scan
     /// 驗證目錄內沒有 Swift 檔時失敗，不會當成沒有違規
     ///
     /// - Throws: 測試目錄無法建立時丟出錯誤
@@ -86,6 +67,8 @@ struct VisualTokenScanTests {
         }
     }
 
+    // spectra-scenario: leokit-adoption / A literal padding
+    // spectra-scenario: leokit-adoption / A literal in one branch of a conditional value
     /// 驗證每種寫死的寫法都會被找到，並回報所在的行號與規則
     ///
     /// - Parameter scenario: 原始碼片段與預期的規則

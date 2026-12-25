@@ -5,11 +5,10 @@
 //  Created by Leo Ho on 2026/9/26.
 //
 
-import ComposableArchitecture
 import Foundation
 import SwiftData
 
-/// 開團主檔讀寫與刪除清理的操作入口；正式實作在 `liveValue`、Preview 在 `previewValue`、測試預設值在 `testValue`
+/// 開團主檔讀寫與刪除清理的操作入口；`swiftData(database:)` 是只讀寫 SwiftData 的一組，供資料遷移使用
 struct CampaignService: Sendable {
 
     // MARK: - Properties
@@ -107,60 +106,6 @@ extension CampaignService {
     ) async throws(PersistenceError) -> Void
 }
 
-// MARK: - DependencyKey
-
-extension CampaignService: DependencyKey {
-
-    /// 正式 App 讀寫共用資料庫，寫入由寫入器的掛勾在 SwiftData 重做
-    ///
-    /// - Note: 必須是 computed property，測試才能用 `withDependencies` 換掉資料庫相依
-    static var liveValue: Self {
-        @Dependency(\.sharedEnvironment) var environment
-        @Dependency(\.ledgerMirroring) var mirroring
-        guard let environment, let mirroring else {
-            // 不改用 SwiftData：寫入會在下次對齊時被共用資料庫的內容取代
-            fatalError(
-                "sharedEnvironment and ledgerMirroring must be injected "
-                    + "before CampaignService.liveValue is used."
-            )
-        }
-        return SharedCampaignAdapter(
-            environment: environment,
-            writeRunner: mirroring.writeRunner
-        ).service
-    }
-
-    #if DEBUG
-
-    /// Preview 使用各 Service 共用、只存在記憶體的資料庫執行開團操作
-    static var previewValue: Self {
-        assert(
-            RuntimeEnvironment.allowsPreviewStub,
-            "CampaignService.previewValue 只能在 Preview、UI Test 或單元測試中使用"
-        )
-        @Dependency(\.buyLedgerDatabase) var database
-        return .swiftData(database: database)
-    }
-
-    #endif
-
-    /// 測試預設值；每個 closure 都必須由測試明確覆寫
-    static var testValue: Self {
-        Self(
-            fetchCampaigns: unimplemented("CampaignService.fetchCampaigns", placeholder: []),
-            saveCampaign: unimplemented("CampaignService.saveCampaign"),
-            removeCampaign: unimplemented("CampaignService.removeCampaign", placeholder: nil),
-            renameCampaign: unimplemented("CampaignService.renameCampaign"),
-            fetchReminderLinks: unimplemented(
-                "CampaignService.fetchReminderLinks",
-                placeholder: [:]
-            ),
-            saveReminderLink: unimplemented("CampaignService.saveReminderLink"),
-            removeReminderLink: unimplemented("CampaignService.removeReminderLink")
-        )
-    }
-}
-
 // MARK: - Internal Method
 
 extension CampaignService {
@@ -223,7 +168,7 @@ private extension CampaignService {
     static func fetchCampaigns(in context: ModelContext) throws(PersistenceError) -> [Campaign] {
         let descriptor = FetchDescriptor<CampaignRecord>(sortBy: [
             SortDescriptor(\.openDate, order: .reverse),
-            // 預設的字串比較隨語系改變且數字依數值比較，指定位元組順序才與 `LedgerReadOrder` 相同
+            // 預設的字串比較隨語系改變且數字依數值比較，指定位元組順序才和共用模組的讀取順序相同
             SortDescriptor(\.id, comparator: .lexical),
         ])
         let records = try PersistenceError.mapFetch {
@@ -419,16 +364,5 @@ private extension CampaignService {
         for record in records {
             context.delete(record)
         }
-    }
-}
-
-// MARK: - DependencyValues
-
-extension DependencyValues {
-
-    /// 供 reducer 以 `@Dependency(\.campaignService)` 取得的 Campaign Service
-    var campaignService: CampaignService {
-        get { self[CampaignService.self] }
-        set { self[CampaignService.self] = newValue }
     }
 }

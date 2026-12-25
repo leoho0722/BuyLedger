@@ -5,7 +5,7 @@
 //  Created by Leo Ho on 2026/9/28.
 //
 
-/// App 正式程式碼或單元測試；決定各依賴規則是否適用
+/// 原始碼屬於哪一棵目錄；決定各依賴規則是否適用
 enum DependencySourceTree: Sendable {
 
     /// App 正式程式碼
@@ -13,4 +13,7 @@ enum DependencySourceTree: Sendable {
 
     /// App 單元測試程式碼
     case unitTests
+
+    /// App UI 測試程式碼
+    case uiTests
 }

@@ -71,3 +71,33 @@ extension CampaignFormProblem {
         }
     }
 }
+
+// MARK: - Internal Method
+
+extension CampaignFormProblem {
+
+    /// 表單捲動與朗讀用的說明
+    ///
+    /// - Parameter locale: App 語言的 `locale`
+    /// - Returns: 原因與解析好的文字
+    func notice(locale: Locale) -> BLFormProblemNotice {
+        let reason: BLFormProblemNotice.Reason
+        switch self {
+        case .saveFailed:
+            reason = .saveFailed
+
+        case .changedElsewhere:
+            reason = .changedElsewhere
+
+        case .removedElsewhere:
+            reason = .removedElsewhere
+
+        case .reloadFailed:
+            reason = .reloadFailed
+        }
+        return BLFormProblemNotice(
+            reason: reason,
+            message: AppLanguage.resolve(message, locale: locale)
+        )
+    }
+}

@@ -5,7 +5,6 @@
 //  Created by Leo Ho on 2026/12/25.
 //
 
-import Dependencies
 import Foundation
 import Testing
 
@@ -44,7 +43,6 @@ struct OrderRowContentTests {
         #expect(
             content == OrderRowContent(
                 customerName: "林小明",
-                customerInitials: "LM",
                 date: TestEnvironment.fixedNow,
                 itemSummary: "香水 x1\n針織外套 x2",
                 categories: ["美妝", "服飾"],
@@ -65,7 +63,6 @@ struct OrderRowContentTests {
         #expect(
             content == OrderRowContent(
                 customerName: "林小明",
-                customerInitials: "LM",
                 date: TestEnvironment.fixedNow,
                 itemSummary: "香水 x1\n針織外套 x2",
                 categories: ["美妝", "服飾"],

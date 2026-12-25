@@ -63,8 +63,7 @@ struct MirroredRepositoryScenarioTests {
         let orders = OrderMirror(
             database: database,
             environment: environment,
-            mirroring: mirroring,
-            makeUUID: { UUID() }
+            mirroring: mirroring
         )
         let campaigns = CampaignMirror(
             database: database,
@@ -77,28 +76,28 @@ struct MirroredRepositoryScenarioTests {
             mirroring: mirroring
         )
         let serviceRunner = RepositoryScenarioRunner(
-            orderService: SharedOrderAdapter(
+            orderService: SharedOrderTestAccess(
                 environment: environment,
                 makeUUID: { UUID() },
                 writeRunner: mirroring.writeRunner,
                 requestPhotoRepair: mirroring.requestPhotoRepair
             ).service,
-            campaignService: SharedCampaignAdapter(
+            campaignService: SharedCampaignTestAccess(
                 environment: environment,
                 writeRunner: mirroring.writeRunner
             ).service,
-            lookupService: SharedLookupAdapter(
+            lookupService: SharedLookupTestAccess(
                 environment: environment,
                 writeRunner: mirroring.writeRunner
             ).service
         )
         let sharedRunner = RepositoryScenarioRunner(
-            orderService: SharedOrderAdapter(
+            orderService: SharedOrderTestAccess(
                 environment: environment,
                 makeUUID: { UUID() }
             ).service,
-            campaignService: SharedCampaignAdapter(environment: environment).service,
-            lookupService: SharedLookupAdapter(environment: environment).service
+            campaignService: SharedCampaignTestAccess(environment: environment).service,
+            lookupService: SharedLookupTestAccess(environment: environment).service
         )
 
         // When

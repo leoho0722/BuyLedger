@@ -5,18 +5,17 @@
 //  Created by Leo Ho on 2026/9/27.
 //
 
-import ComposableArchitecture
 import Foundation
 
 /// 依授權標頭回傳固定 HTTP 狀態、本文或傳輸錯誤的 `URLProtocol` 替身
 ///
-/// - Note: URL Loading System 在其他執行緒呼叫，可變狀態只有 `LockIsolated` 保護的靜態回應表，故標記 `@unchecked Sendable`
+/// - Note: URL Loading System 在其他執行緒呼叫，可變狀態只有 `LockedValue` 保護的靜態回應表，故標記 `@unchecked Sendable`
 final class MockURLProtocol: URLProtocol, @unchecked Sendable {
 
     // MARK: - Properties
 
     /// 依授權標頭索引、尚未被請求取用的回應
-    private static let responsesState = LockIsolated<[String: StubResponse]>([:])
+    private static let responsesState = LockedValue<[String: StubResponse]>([:])
 }
 
 // MARK: - Nested Types

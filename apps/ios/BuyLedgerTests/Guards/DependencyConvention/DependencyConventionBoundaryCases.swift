@@ -16,39 +16,49 @@ extension DependencyConventionBoundaryCases {
     static var boundaryViolationCases: [DependencyScanViolationCase] {
         [
             DependencyScanViolationCase(
-                name: "Feature 直接讀取 Database",
-                source: #"@Dependency(\.buyLedgerDatabase) private var database"#,
-                relativePath: "Features/Orders/Presentation/Root/OrdersFeature.swift",
+                name: "Feature 直接使用 Database",
+                source: "init(database: any BuyLedgerDatabaseProtocol) {}",
+                relativePath: "Features/Orders/Presentation/Root/OrdersView.swift",
                 sourceTree: .production,
                 rules: [.featureBoundary],
                 expectedLine: 1,
-                expectedReference: #"\.buyLedgerDatabase"#,
-                expectedReason: "Feature 不得直接取得 Database、Client 或 Store"
+                expectedReference: "BuyLedgerDatabaseProtocol",
+                expectedReason: "Feature 不得直接使用 Database、Client 或 Store"
             ),
             DependencyScanViolationCase(
-                name: "Feature 在 DataSomething 目錄讀取 Store",
-                source: #"@Dependency(\.userDefaultsStore) private var store"#,
-                relativePath: "Features/Orders/DataSomething/OrderFeature.swift",
+                name: "Feature 直接使用 HTTP client",
+                source: "let client: HTTPClient",
+                relativePath: "Features/FX/Presentation/Root/FxView.swift",
                 sourceTree: .production,
                 rules: [.featureBoundary],
                 expectedLine: 1,
-                expectedReference: #"\.userDefaultsStore"#,
-                expectedReason: "Feature 不得直接取得 Database、Client 或 Store"
+                expectedReference: "HTTPClient",
+                expectedReason: "Feature 不得直接使用 Database、Client 或 Store"
+            ),
+            DependencyScanViolationCase(
+                name: "Feature 在 DataSomething 目錄使用 Store",
+                source: "let store: any UserDefaultsStoreProtocol",
+                relativePath: "Features/Orders/DataSomething/OrderPreferences.swift",
+                sourceTree: .production,
+                rules: [.featureBoundary],
+                expectedLine: 1,
+                expectedReference: "UserDefaultsStoreProtocol",
+                expectedReason: "Feature 不得直接使用 Database、Client 或 Store"
             ),
             DependencyScanViolationCase(
                 name: "Feature Views 目錄中的 Data.swift 讀取 App configuration",
-                source: "$0.appConfigurationStore",
+                source: "let store = AppConfigurationStore(bundle: .main)",
                 relativePath: "Features/Orders/Views/Data.swift",
                 sourceTree: .production,
                 rules: [.featureBoundary],
                 expectedLine: 1,
-                expectedReference: "$0.appConfigurationStore",
-                expectedReason: "Feature 不得直接取得 Database、Client 或 Store"
+                expectedReference: "AppConfigurationStore",
+                expectedReason: "Feature 不得直接使用 Database、Client 或 Store"
             ),
             DependencyScanViolationCase(
                 name: "Feature 直接使用 SwiftData context",
                 source: "let context: ModelContext",
-                relativePath: "Features/Orders/Presentation/Root/OrdersFeature.swift",
+                relativePath: "Features/Orders/Presentation/Root/OrdersView.swift",
                 sourceTree: .production,
                 rules: [.featureBoundary],
                 expectedLine: 1,
@@ -56,24 +66,28 @@ extension DependencyConventionBoundaryCases {
                 expectedReason: "Feature 不得直接使用 SwiftData context 或 container"
             ),
             DependencyScanViolationCase(
-                name: "Service 透過 key path 取得另一個 Service",
-                source: #"@Dependency(\.settingsService) private var settingsService"#,
-                relativePath: "Features/Orders/Data/Order/OrderService.swift",
+                name: "Service 由 init 收到另一個 Service",
+                source: """
+                extension OrderService {
+                    init(settingsService: SettingsService) {}
+                }
+                """,
+                relativePath: "Features/Orders/Data/OrderService.swift",
                 sourceTree: .production,
                 rules: [.featureBoundary],
-                expectedLine: 1,
-                expectedReference: #"@Dependency(\.settingsService"#,
-                expectedReason: "Service 不得取得另一個 Service"
+                expectedLine: 2,
+                expectedReference: "SettingsService",
+                expectedReason: "Service 不得使用另一個 Service"
             ),
             DependencyScanViolationCase(
-                name: "Service 直接讀取另一個 live value",
-                source: "SettingsService.liveValue",
-                relativePath: "Features/Orders/Data/Order/OrderService.swift",
+                name: "Service 的擴充檔建立另一個 Service",
+                source: "let service = SettingsService(userDefaultsStore: store)",
+                relativePath: "Features/Orders/Data/OrderService+SwiftData.swift",
                 sourceTree: .production,
                 rules: [.featureBoundary],
                 expectedLine: 1,
-                expectedReference: "SettingsService.liveValue",
-                expectedReason: "Service 不得取得另一個 Service"
+                expectedReference: "SettingsService",
+                expectedReason: "Service 不得使用另一個 Service"
             ),
         ]
     }
@@ -82,26 +96,40 @@ extension DependencyConventionBoundaryCases {
     static var boundaryPassingCases: [DependencyScanPassingCase] {
         [
             DependencyScanPassingCase(
-                name: "Feature Data 可存取 Database 與 context",
-                source: #"""
-                @Dependency(\.buyLedgerDatabase) private var database
+                name: "Feature Data 可使用 Database 與 context",
+                source: """
+                init(database: any BuyLedgerDatabaseProtocol) {}
                 let context: ModelContext
-                """#,
-                relativePath: "Features/Orders/Data/Order/OrderService.swift",
+                """,
+                relativePath: "Features/Orders/Data/OrderService.swift",
                 sourceTree: .production,
                 rules: [.featureBoundary]
             ),
             DependencyScanPassingCase(
-                name: "沒有加號的 Service 檔可引用自身",
-                source: #"@Dependency(\.settingsService) private var settingsService"#,
+                name: "Service 檔可引用自身",
+                source: """
+                extension SettingsService {
+                    static var previewValue: SettingsService { SettingsService() }
+                }
+                """,
                 relativePath: "Features/Settings/Data/SettingsService.swift",
                 sourceTree: .production,
                 rules: [.featureBoundary]
             ),
             DependencyScanPassingCase(
                 name: "縮寫開頭的 Service 檔可引用自身",
-                source: #"@Dependency(\.aiSummaryService) private var service"#,
+                source: "let service: AISummaryService",
                 relativePath: "Features/AISummary/Data/AISummaryService.swift",
+                sourceTree: .production,
+                rules: [.featureBoundary]
+            ),
+            DependencyScanPassingCase(
+                name: "組裝根可使用 Database 與所有 Service",
+                source: """
+                let database: any BuyLedgerDatabaseProtocol
+                let service: SettingsService
+                """,
+                relativePath: "App/AppLaunchConfigurator.swift",
                 sourceTree: .production,
                 rules: [.featureBoundary]
             ),

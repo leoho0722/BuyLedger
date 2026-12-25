@@ -175,6 +175,22 @@ extension OrderSourceEditForm {
             .value
     }
 
+    /// 表單捲動與朗讀用的說明；沒有存成功的原因優先於業務規則的原因
+    ///
+    /// - Parameter locale: App 語言的 `locale`
+    /// - Returns: 正在說明的原因；沒有時為 `nil`
+    func problemNotice(locale: Locale) -> BLFormProblemNotice? {
+        if let problem {
+            return problem.notice(saveFailedMessage: saveFailedMessage, locale: locale)
+        }
+        return rejection.map {
+            BLFormProblemNotice(
+                reason: .inputRejected,
+                message: AppLanguage.resolve($0.message, locale: locale)
+            )
+        }
+    }
+
     #if DEBUG
 
     /// 建立 Preview、畫面快照與測試使用的固定內容，沒有指定的欄位和剛開啟、沒有設定費用的表單相同

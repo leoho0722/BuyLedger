@@ -38,7 +38,7 @@ struct CampaignViewOutputTests {
         )
     }
 
-    /// 驗證詳情的六種輸出各對映成同一種，並保留各自的內容
+    /// 驗證詳情的五種輸出各對映成同一種，並保留各自的內容
     @Test("詳情的每種輸出各對映成一種")
     func init_詳情的輸出_逐一對映() {
         // Given
@@ -56,10 +56,6 @@ struct CampaignViewOutputTests {
             SharedPresentation.campaigns.CampaignDetailOutput.UnpaidOnlyChanged(
                 isShowingUnpaidOnly: true
             ),
-            SharedPresentation.campaigns.CampaignDetailOutput.ReceiptStatusToggleRequested(
-                orderId: "O1",
-                status: .RECEIVED
-            ),
         ]
 
         // When
@@ -73,7 +69,6 @@ struct CampaignViewOutputTests {
                 .campaignDeleted(name: "四月韓國團"),
                 .reminderRequested(.removalFailed(campaignID: "C1")),
                 .unpaidOnlyChanged(true),
-                .receiptStatusToggleRequested(orderID: "O1", status: .received),
             ]
         )
     }

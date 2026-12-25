@@ -7,7 +7,6 @@
 
 import BuyLedgerShared
 import BuyLedgerSharedData
-import ComposableArchitecture
 import Foundation
 import Testing
 
@@ -157,7 +156,7 @@ final class LedgerWriteCoordinatorTests: Sendable {
         // Given
         let coordinator = makeCoordinator()
         _ = await coordinator.startIfTrusted()
-        let sequences = LockIsolated<MigrationSequences?>(nil)
+        let sequences = LockedValue<MigrationSequences?>(nil)
 
         // When
         await write("1", through: coordinator) { [directory] in
@@ -631,7 +630,7 @@ final class LedgerWriteCoordinatorTests: Sendable {
         // Given
         let coordinator = makeCoordinator()
         let misuses = EventLog()
-        let call = LockIsolated<Task<Void, Never>?>(nil)
+        let call = LockedValue<Task<Void, Never>?>(nil)
 
         // When
         await writer.performExclusively {
@@ -656,7 +655,7 @@ final class LedgerWriteCoordinatorTests: Sendable {
         // Given
         let coordinator = makeCoordinator()
         let misuses = EventLog()
-        let call = LockIsolated<Task<Void, Never>?>(nil)
+        let call = LockedValue<Task<Void, Never>?>(nil)
         coordinator.pendingWrites.begin()
 
         // When

@@ -87,10 +87,10 @@ struct DashboardStoreBridgeTests {
         }
     }
 
-    /// 驗證重試與點選開團各交出一個輸出，依送出的順序取得，而且只能取走一次
+    /// 驗證重試沒有輸出，點選開團與全部訂單各交出一個輸出，依送出的順序取得，而且只能取走一次
     ///
     /// - Throws: 建立資料庫失敗時丟出錯誤
-    @Test("重試與點開團依序交出輸出")
+    @Test("重試沒有輸出，點開團與全部訂單依序交出輸出")
     func send_重試與點選開團_依序交出輸出() async throws {
         try await SharedLedgerTestSupport.withLedger { @MainActor environment in
             // Given
@@ -102,17 +102,62 @@ struct DashboardStoreBridgeTests {
             facade.send(
                 intent: SharedPresentation.dashboard.DashboardIntent.CampaignTapped(name: "春季團")
             )
+            facade.send(intent: SharedPresentation.dashboard.DashboardIntent.AllOrdersTapped.shared)
             let outputs = facade.takeOutputs().map { DashboardViewOutput($0) }
             let remaining = facade.takeOutputs().map { DashboardViewOutput($0) }
 
             // Then
             #expect(
                 outputs == [
-                    .refreshRequested,
                     .navigate(.allCampaigns),
+                    .navigate(.allOrders),
                 ]
             )
             #expect(remaining == [])
+        }
+    }
+
+    // spectra-scenario: shared-presentation-store / An order changes while another tab is on screen
+    // spectra-scenario: shared-presentation-store / The tab returns after a change
+    // spectra-scenario: shared-presentation-store / The order count badge follows a change
+    /// 驗證分頁不在畫面上時，新增的訂單只更新進行中的筆數；回到畫面才換成新的統計
+    ///
+    /// - Throws: 建立資料庫、寫入資料或讀取串流失敗時丟出錯誤
+    @Test("分頁不在畫面上時新增訂單，回到畫面才換成新的統計")
+    func send_分頁不在畫面上時新增訂單_回到畫面才更新統計() async throws {
+        try await SharedLedgerTestSupport.withLedger { @MainActor environment in
+            // Given
+            try await InsightsStoreTestSupport.save(
+                orders: [makeOrder(id: "1")],
+                campaigns: [],
+                in: environment
+            )
+            let facade = environment.object.makeDashboardStore()
+            defer { facade.close() }
+            _ = try await settledOverview(of: facade)
+            facade.send(
+                intent: SharedPresentation.dashboard.DashboardIntent.TabVisibilityChanged(
+                    isVisible: false
+                )
+            )
+
+            // When
+            try await InsightsStoreTestSupport.save(
+                orders: [makeOrder(id: "2")],
+                campaigns: [],
+                in: environment
+            )
+            let hidden = try await firstState(of: facade) { $0.activeOrderCount == 2 }
+            facade.send(
+                intent: SharedPresentation.dashboard.DashboardIntent.TabVisibilityChanged(
+                    isVisible: true
+                )
+            )
+            let returned = try await firstState(of: facade) { $0.monthOrderCount == 2 }
+
+            // Then
+            #expect(hidden?.monthOrderCount == 1)
+            #expect(returned?.activeOrderCount == 2)
         }
     }
 }
@@ -120,6 +165,34 @@ struct DashboardStoreBridgeTests {
 // MARK: - Private Method
 
 private extension DashboardStoreBridgeTests {
+
+    /// 建立今天的訂單，計入本月也算進行中
+    ///
+    /// - Parameter id: 訂單編號
+    /// - Returns: 訂單
+    func makeOrder(id: String) -> LedgerOrder {
+        .fixture(id: id, date: now, chargedAmount: 1_000)
+    }
+
+    /// 等到第一個符合條件的狀態
+    ///
+    /// - Parameters:
+    ///   - facade: 總覽頁的共用 Store
+    ///   - isExpected: 是否為要等的狀態
+    /// - Returns: 符合條件的狀態；串流提早結束時為 `nil`
+    /// - Throws: 讀取狀態串流失敗時丟出錯誤
+    func firstState(
+        of facade: SharedPresentation.dashboard.DashboardStoreFacade,
+        where isExpected: (DashboardViewState) -> Bool
+    ) async throws -> DashboardViewState? {
+        for try await state in facade.state.asAsyncSequence() {
+            let viewState = DashboardViewState(state, reader: .failingOnUnreadable)
+            if isExpected(viewState) {
+                return viewState
+            }
+        }
+        return nil
+    }
 
     /// 等到讀取有結果，數值讀不懂時測試失敗
     ///
@@ -150,5 +223,16 @@ private extension DashboardStoreBridgeTests {
             return nil
         }
         return overview
+    }
+}
+
+private extension DashboardViewState {
+
+    /// 本月計入營收的訂單筆數；沒有統計時為 `nil`
+    var monthOrderCount: Int? {
+        guard case .overview(let overview) = content else {
+            return nil
+        }
+        return overview.month.orderCount
     }
 }

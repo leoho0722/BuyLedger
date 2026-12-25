@@ -5,7 +5,6 @@
 //  Created by Leo Ho on 2026/9/27.
 //
 
-import ComposableArchitecture
 import Foundation
 import Testing
 
@@ -25,11 +24,7 @@ struct SettingsServiceTests {
         if let storedGoal = scenario.storedGoal {
             userDefaultsStore.doubleResult = storedGoal
         }
-        let service = withDependencies {
-            $0.userDefaultsStore = userDefaultsStore
-        } operation: {
-            SettingsService.liveValue
-        }
+        let service = SettingsService(userDefaultsStore: userDefaultsStore)
 
         // When
         let snapshot = service.load()
@@ -59,11 +54,7 @@ struct SettingsServiceTests {
     func save_完整設定快照_儲存後讀回相同設定() {
         // Given
         let userDefaultsStore = MockUserDefaultsStore()
-        let service = withDependencies {
-            $0.userDefaultsStore = userDefaultsStore
-        } operation: {
-            SettingsService.liveValue
-        }
+        let service = SettingsService(userDefaultsStore: userDefaultsStore)
         let expected = SettingsSnapshot(
             language: .english,
             defaultCurrency: .jpy,
@@ -117,11 +108,7 @@ struct SettingsServiceTests {
         userDefaultsStore.set("anthropic", forKey: "settings.aiSummaryProvider")
         userDefaultsStore.set("claude-sonnet-5-5", forKey: "settings.aiSummaryModel")
         userDefaultsStore.set(true, forKey: "settings.isBiometricUnlockEnabled")
-        let service = withDependencies {
-            $0.userDefaultsStore = userDefaultsStore
-        } operation: {
-            SettingsService.liveValue
-        }
+        let service = SettingsService(userDefaultsStore: userDefaultsStore)
 
         // When
         let snapshot = service.load()
@@ -169,11 +156,7 @@ struct SettingsServiceTests {
         if let storedModel = scenario.storedModel {
             userDefaultsStore.set(storedModel, forKey: "settings.aiSummaryModel")
         }
-        let service = withDependencies {
-            $0.userDefaultsStore = userDefaultsStore
-        } operation: {
-            SettingsService.liveValue
-        }
+        let service = SettingsService(userDefaultsStore: userDefaultsStore)
 
         // When
         let snapshot = service.load()
@@ -191,11 +174,7 @@ struct SettingsServiceTests {
     func save_供應商與模型_依是否為預設模型寫入偏好值(scenario: AISummarySaveScenario) {
         // Given
         let userDefaultsStore = MockUserDefaultsStore()
-        let service = withDependencies {
-            $0.userDefaultsStore = userDefaultsStore
-        } operation: {
-            SettingsService.liveValue
-        }
+        let service = SettingsService(userDefaultsStore: userDefaultsStore)
         let snapshot = SettingsSnapshot(
             language: .english,
             defaultCurrency: .jpy,

@@ -10,7 +10,7 @@ import SwiftUI
 /// 繪製水平進度條的軌道與填色
 ///
 /// - Note: 經 `configuration.label` 轉交的標籤在整批 snapshot (畫面比對) 測試中偶爾漏畫，
-///   因此標籤由 `BLProgressView` 自行繪製
+///   因此本樣式只畫進度條，標籤由呼叫端自行繪製
 struct BLProgressViewStyle {
 
     // MARK: - Properties

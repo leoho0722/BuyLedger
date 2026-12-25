@@ -121,7 +121,7 @@ private extension FxRatesList {
 
     FxRatesList(
         rates: viewState.listedRates,
-        rateSourceSubtitle: viewState.rateSourceSubtitle(locale: locale)
+        rateSourceSubtitle: viewState.rateSourceSubtitle(timeZone: .gmt, locale: locale)
     )
     .padding()
 }
@@ -132,7 +132,7 @@ private extension FxRatesList {
 
     FxRatesList(
         rates: viewState.listedRates,
-        rateSourceSubtitle: viewState.rateSourceSubtitle(locale: locale)
+        rateSourceSubtitle: viewState.rateSourceSubtitle(timeZone: .gmt, locale: locale)
     )
     .padding()
 }

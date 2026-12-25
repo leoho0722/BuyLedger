@@ -6,7 +6,6 @@
 //
 
 import BuyLedgerShared
-import ComposableArchitecture
 import Foundation
 import Testing
 
@@ -70,7 +69,7 @@ struct MigrationAssemblyTests {
     func makeRuntime_從主執行緒要求匯入_在背景讀取() async throws {
         // Given
         let device = try MigrationTestDevice(inserting: [MigrationTestDevice.makeOrderRecord()])
-        let isMainThread = LockIsolated<Bool?>(nil)
+        let isMainThread = LockedValue<Bool?>(nil)
         let database = LegacyDatabaseSpy(device.makeDatabase()) {
             isMainThread.setValue(pthread_main_np() != 0)
         }

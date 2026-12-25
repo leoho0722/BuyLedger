@@ -42,7 +42,7 @@ struct LookupManagementStoreBridgeTests {
             facade.close()
 
             // Then
-            let catalog = await SharedLookupAdapter(environment: environment).service.fetchCatalog()
+            let catalog = await SharedLookupTestAccess(environment: environment).service.fetchCatalog()
             #expect(
                 edited.form
                     == .addition(
@@ -55,6 +55,8 @@ struct LookupManagementStoreBridgeTests {
     }
 
     // spectra-scenario: lookup-management / Rename a lookup item
+    // spectra-scenario: lookup-management / Renaming reaches every consumer once the write succeeds
+    // spectra-scenario: lookup-management / Renaming reaches every consumer once the write succeeds / renaming a reconciliation status
     /// 驗證對帳狀態改名後表單關閉，使用原名稱的訂單在同一次寫入換成新名稱
     ///
     /// - Throws: 建立資料庫、寫入主檔與訂單或讀取串流失敗時丟出錯誤
@@ -62,8 +64,11 @@ struct LookupManagementStoreBridgeTests {
     func send_對帳狀態改名_訂單一起改寫() async throws {
         try await SharedLedgerTestSupport.withLedger { @MainActor environment in
             // Given
-            let service = SharedLookupAdapter(environment: environment).service
-            let orders = SharedOrderAdapter(environment: environment, makeUUID: { UUID() }).service
+            let service = SharedLookupTestAccess(environment: environment).service
+            let orders = SharedOrderTestAccess(
+                environment: environment,
+                makeUUID: { UUID() }
+            ).service
             _ = try await service.addItem(
                 .reconciliationStatus,
                 LookupItemAddition(name: "待對帳", flags: .none)
@@ -100,7 +105,7 @@ struct LookupManagementStoreBridgeTests {
     func send_改名的項目已刪除_表單標示原因() async throws {
         try await SharedLedgerTestSupport.withLedger { @MainActor environment in
             // Given
-            let service = SharedLookupAdapter(environment: environment).service
+            let service = SharedLookupTestAccess(environment: environment).service
             _ = try await service.addItem(
                 .category,
                 LookupItemAddition(name: "服飾", flags: .none)
@@ -144,7 +149,7 @@ struct LookupManagementStoreBridgeTests {
     func send_確認刪除_清單移除項目() async throws {
         try await SharedLedgerTestSupport.withLedger { @MainActor environment in
             // Given
-            _ = try await SharedLookupAdapter(environment: environment).service.addItem(
+            _ = try await SharedLookupTestAccess(environment: environment).service.addItem(
                 .category,
                 LookupItemAddition(name: "服飾", flags: .none)
             )
@@ -172,7 +177,7 @@ struct LookupManagementStoreBridgeTests {
     func state_其他畫面新增類別_清單出現新名稱() async throws {
         try await SharedLedgerTestSupport.withLedger { @MainActor environment in
             // Given
-            let service = SharedLookupAdapter(environment: environment).service
+            let service = SharedLookupTestAccess(environment: environment).service
             _ = try await service.addItem(
                 .category,
                 LookupItemAddition(name: "服飾", flags: .none)

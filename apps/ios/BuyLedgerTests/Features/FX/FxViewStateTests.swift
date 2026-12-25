@@ -301,38 +301,36 @@ struct FxViewStateTests {
         let viewState = FxViewState(makeState(), reader: .failingOnUnreadable)
 
         // When
-        let subtitle = viewState.rateSourceSubtitle(locale: scenario.language.locale)
+        let subtitle = viewState.rateSourceSubtitle(
+            timeZone: .gmt,
+            locale: scenario.language.locale
+        )
 
         // Then
         #expect(subtitle.key == "fx.rates.label.connected")
         #expect(scenario.language.resolve(subtitle) == scenario.expected)
     }
 
-    /// 驗證有匯率時副標顯示來源名稱與非空的時間文字
+    /// 驗證有匯率時副標顯示來源名稱與注入時區的匯率時間
     ///
     /// - Parameter language: 解析來源副標的 App 語言
-    /// - Note: 匯率時間沿用系統時區，各機器輸出可能不同，因此不斷言完整時間文字
     @Test(
         "有匯率時副標顯示來源與時間",
         arguments: [AppLanguage.english, .traditionalChinese]
     )
-    func rateSourceSubtitle_有匯率_顯示來源與非空時間(language: AppLanguage) {
+    func rateSourceSubtitle_有匯率_顯示來源與匯率時間(language: AppLanguage) {
         // Given
         let viewState = FxViewState(
             makeState(rateEpochMillis: 1_777_000_000_000),
             reader: .failingOnUnreadable
         )
-        let expectedPrefix = "ExchangeRate-API · "
 
         // When
-        let subtitle = viewState.rateSourceSubtitle(locale: language.locale)
+        let subtitle = viewState.rateSourceSubtitle(timeZone: .gmt, locale: language.locale)
 
         // Then
-        let text = language.resolve(subtitle)
-        let timestamp = text.dropFirst(expectedPrefix.count)
         #expect(subtitle.key == "fx.rates.label.sourceTimestamp")
-        #expect(text.hasPrefix(expectedPrefix))
-        #expect(timestamp.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == false)
+        #expect(language.resolve(subtitle) == "ExchangeRate-API · 4/24 03:06")
     }
 }
 

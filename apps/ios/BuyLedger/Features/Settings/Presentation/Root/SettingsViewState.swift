@@ -65,10 +65,10 @@ extension SettingsViewState {
         let preferences = state.preferences
         let biometryType: BiometricAuthService.BiometryKind
         switch state.biometryKind {
-        case .FACE_ID:
+        case .FACE:
             biometryType = .faceID
 
-        case .TOUCH_ID:
+        case .FINGERPRINT:
             biometryType = .touchID
 
         case .UNAVAILABLE:

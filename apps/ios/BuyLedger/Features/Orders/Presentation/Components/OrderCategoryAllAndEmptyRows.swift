@@ -5,12 +5,16 @@
 //  Created by Leo Ho on 2026/10/19.
 //
 
+import LeoKit
 import SwiftUI
 
 /// 呈現「全部」列與無符合類別時的空狀態列，不綁 store，由宿主放在同一個 section 內並以 closure 溝通
 struct OrderCategoryAllAndEmptyRows: View {
 
     // MARK: - Properties
+
+    /// App 根層依語言偏好注入的 `locale`
+    @Environment(\.locale) private var locale
 
     /// 「全部」列的 accessibility identifier
     let allIdentifier: String
@@ -45,25 +49,25 @@ private extension OrderCategoryAllAndEmptyRows {
         Button {
             onAllTapped()
         } label: {
-            HStack(alignment: .firstTextBaseline, spacing: BLSpacing.small) {
+            HStack(alignment: .firstTextBaseline, spacing: LKSpacing.spacing8) {
                 Image(systemName: "tag")
-                    .foregroundStyle(.blAccent)
+                    .foregroundStyle(LKColor.brand)
                     .accessibilityHidden(true)
 
                 Text("common.action.label.all")
                     .fixedSize(horizontal: false, vertical: true)
-                    .foregroundStyle(.blLabel)
+                    .foregroundStyle(LKColor.textPrimary)
 
                 Spacer()
 
                 if isAllSelected {
                     Image(systemName: "checkmark")
-                        .foregroundStyle(.blAccent)
+                        .foregroundStyle(LKColor.brand)
                         .accessibilityHidden(true)
                 }
             }
-            .frame(maxWidth: .infinity, minHeight: BLHitTarget.minimum, alignment: .leading)
-            .blTextStyle(.body)
+            .frame(maxWidth: .infinity, minHeight: LKSize.tapMinIos, alignment: .leading)
+            .font(LKFont.body)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -73,10 +77,10 @@ private extension OrderCategoryAllAndEmptyRows {
 
     /// 沒有符合類別時的空狀態
     var emptyState: some View {
-        ContentUnavailableView(
-            "orders.list.label.matchingCategories",
+        LKEmptyState(
+            AppLanguage.resolve("orders.list.label.matchingCategories", locale: locale),
             systemImage: "tray",
-            description: Text("orders.filter.message.tryAnotherSearch")
+            message: AppLanguage.resolve("orders.filter.message.tryAnotherSearch", locale: locale)
         )
     }
 }

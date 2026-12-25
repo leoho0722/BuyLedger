@@ -5,7 +5,8 @@
 //  Created by Leo Ho on 2026/7/31.
 //
 
-import ComposableArchitecture
+import BuyLedgerSharedPresentation
+import LeoKit
 import SwiftUI
 
 /// 訂單清單的多選工具列，供 compact 與 regular 版面共用
@@ -13,20 +14,17 @@ struct OrdersToolbarContent: ToolbarContent {
 
     // MARK: - Properties
 
-    /// 套用篩選後的訂單識別值，用於顯示筆數
-    let filteredIDs: [LedgerOrder.ID]
+    /// 訂單清單顯示的值
+    let viewState: OrderListViewState
 
-    /// 目前是否已全選篩選結果，由清單狀態計算後傳入
-    let isAllFilteredSelected: Bool
-
-    /// 畫面的狀態與事件來源，由父層建立後傳入
-    let store: StoreOf<OrderListFeature>
+    /// 把使用者的操作交給訂單清單的共用 Store
+    let send: @MainActor (_ intent: any SharedPresentation.orderlist.OrderListIntent) -> Void
 
     // MARK: - Body
 
     /// 顯示多選或一般模式的工具列
     var body: some ToolbarContent {
-        if store.isSelecting {
+        if viewState.isSelecting {
             ToolbarItem(placement: .topBarLeading) {
                 selectionButton
             }
@@ -59,11 +57,15 @@ private extension OrdersToolbarContent {
     /// 切換為全選目前結果或清除選取
     var selectionButton: some View {
         Button(
-            isAllFilteredSelected
+            viewState.isAllSelected
                 ? LocalizedStringResource("common.action.button.clear")
                 : LocalizedStringResource("orders.list.label.selectAll")
         ) {
-            store.send(.view(isAllFilteredSelected ? .clearSelectionTapped : .selectAllTapped))
+            if viewState.isAllSelected {
+                send(OrderListIntent.SelectionCleared.shared)
+            } else {
+                send(OrderListIntent.SelectAllTapped.shared)
+            }
         }
         .accessibilityIdentifier(BLAccessibilityID.Orders.selectAllButton)
     }
@@ -72,32 +74,32 @@ private extension OrdersToolbarContent {
     var batchStatusMenu: some View {
         Menu {
             // 「已合併」僅能由合併流程寫入，批次目標清單一律排除
-            ForEach(store.batchTargetStatuses) { status in
+            ForEach(viewState.batchTargetStatuses) { status in
                 Button(status.title) {
-                    store.send(.view(.batchStatusChanged(status)))
+                    send(OrderListIntent.BatchStatusPicked(status: status.sharedOrderStatus))
                 }
             }
         } label: {
             Text("orders.general.label.changeStatus")
         }
-        .disabled(store.selectedOrderIDs.isEmpty)
+        .disabled(viewState.selectedOrderIDs.isEmpty)
         .accessibilityIdentifier(BLAccessibilityID.Orders.batchStatusMenuButton)
     }
 
     /// 結束多選並返回一般瀏覽模式
     var selectionDoneButton: some View {
         Button("common.action.button.done") {
-            store.send(.view(.selectionModeToggled))
+            send(OrderListIntent.SelectionModeToggled.shared)
         }
         .accessibilityIdentifier(BLAccessibilityID.Orders.selectionDoneButton)
     }
 
     /// 顯示目前篩選結果的訂單筆數
     var orderCount: some View {
-        Text(verbatim: "\(filteredIDs.count)")
-            .font(BLTypographyStyle.subhead.font.weight(.medium))
+        Text(verbatim: "\(viewState.itemCount)")
+            .font(LKFont.subhead.weight(.medium))
             .monospacedDigit()
-            .foregroundStyle(.blSecondaryLabel)
+            .foregroundStyle(LKColor.textSecondary)
             .accessibilityIdentifier(BLAccessibilityID.Orders.orderCountLabel)
     }
 
@@ -117,29 +119,29 @@ private extension OrdersToolbarContent {
     /// 建立目前篩選結果的 AI 總結，沒有結果時停用
     var aiSummaryButton: some View {
         Button {
-            store.send(.view(.aiSummaryTapped))
+            send(OrderListIntent.AiSummaryTapped.shared)
         } label: {
             Label("orders.list.label.aiSummary", systemImage: "sparkles")
         }
-        .disabled(filteredIDs.isEmpty)
+        .disabled(viewState.sections.isEmpty)
         .accessibilityIdentifier(BLAccessibilityID.Orders.aiSummaryButton)
     }
 
     /// 進入訂單多選模式，沒有訂單時停用
     var selectionModeButton: some View {
         Button {
-            store.send(.view(.selectionModeToggled))
+            send(OrderListIntent.SelectionModeToggled.shared)
         } label: {
             Label("orders.list.label.selectOrders", systemImage: "checklist")
         }
-        .disabled(store.orders.isEmpty)
+        .disabled(!viewState.hasOrders)
         .accessibilityIdentifier(BLAccessibilityID.Orders.selectionModeButton)
     }
 
     /// 開啟新增訂單表單
     var newOrderButton: some View {
         Button {
-            store.send(.view(.newOrderTapped))
+            send(OrderListIntent.NewOrderTapped.shared)
         } label: {
             Image(systemName: "plus")
         }
@@ -148,21 +150,37 @@ private extension OrdersToolbarContent {
     }
 }
 
+// MARK: - Nested Types
+
+private extension OrdersToolbarContent {
+
+    /// 這個工具列送給共用 Store 的意圖
+    typealias OrderListIntent = SharedPresentation.orderlist.OrderListIntent
+}
+
 // MARK: - Preview
+
+#if DEBUG
 
 #Preview("訂單工具列") {
     NavigationStack {
         Color.clear
             .toolbar {
+                OrdersToolbarContent(viewState: .sample, send: { _ in })
+            }
+    }
+}
+
+#Preview("訂單多選工具列") {
+    NavigationStack {
+        Color.clear
+            .toolbar {
                 OrdersToolbarContent(
-                    filteredIDs: [],
-                    isAllFilteredSelected: false,
-                    store: Store(
-                        initialState: OrderListFeature.State(orders: SharedReader(value: []))
-                    ) {
-                        OrderListFeature()
-                    }
+                    viewState: .makeSample(orders: LedgerOrder.sampleOrders, isSelecting: true),
+                    send: { _ in }
                 )
             }
     }
 }
+
+#endif

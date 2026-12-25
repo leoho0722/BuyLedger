@@ -7,7 +7,7 @@
 
 import SwiftUI
 
-/// 殼層處理的場景階段，避免 reducer 依賴 SwiftUI 的場景型別
+/// 殼層處理的場景階段，`AppSession` 才不用依賴 SwiftUI 的場景型別
 enum AppScenePhase: CaseIterable, Equatable, Sendable {
 
     /// App 在前景可互動

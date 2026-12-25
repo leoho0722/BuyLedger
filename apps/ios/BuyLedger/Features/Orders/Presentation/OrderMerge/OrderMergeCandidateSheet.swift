@@ -5,7 +5,8 @@
 //  Created by Leo Ho on 2026/6/6.
 //
 
-import ComposableArchitecture
+import BuyLedgerSharedPresentation
+import LeoKit
 import SwiftUI
 
 /// 合併候選與照片挑選的 sheet
@@ -16,8 +17,19 @@ struct OrderMergeCandidateSheet: View {
     /// App 根層依語言偏好注入的 `locale`
     @Environment(\.locale) private var locale
 
-    /// 畫面的狀態與事件來源，由父層建立後傳入
-    @Bindable var store: StoreOf<OrderMergeFeature>
+    /// 裝置的時區，候選訂單以它分日期
+    @Environment(\.timeZone) private var timeZone
+
+    /// 合併流程共用 Store 的宿主，提供畫面的值與搜尋框的綁定
+    let host: OrderMergeStoreFactory.Host
+
+    /// 把使用者的操作交給合併流程的共用 Store
+    let send: @MainActor (
+        _ intent: any SharedPresentation.ordermerge.OrderMergeIntent
+    ) -> Void
+
+    /// 讀取並核對要挑選的照片
+    let photoLoader: OrderPhotoLoader
 
     // MARK: - Body
 
@@ -32,11 +44,19 @@ struct OrderMergeCandidateSheet: View {
                         cancelButton
                     }
                 }
-                .navigationDestination(for: OrderMergeFeature.Step.self) { _ in
+                .navigationDestination(for: PushedStep.self) { _ in
                     photoSelectionStep
                 }
         }
-        .alert($store.scope(\.destination?.alert, action: \.destination.alert))
+        .alert(
+            "orders.list.label.operationFailed",
+            isPresented: isNoticePresented,
+            presenting: host.viewState.notice
+        ) { _ in
+            Button("orders.merge.label.ok", role: .cancel) {}
+        } message: {
+            Text($0.message)
+        }
     }
 }
 
@@ -44,65 +64,92 @@ struct OrderMergeCandidateSheet: View {
 
 private extension OrderMergeCandidateSheet {
 
-    /// 候選訂單清單，依日期分組並支援搜尋
-    @ViewBuilder
+    /// 依讀取結果切換候選清單，並支援搜尋
     var candidateList: some View {
-        let sections = store.state.candidateSections(locale: locale)
-
         Group {
-            if sections.isEmpty {
-                ContentUnavailableView(
-                    "orders.merge.label.ordersAvailableMerge",
-                    systemImage: "tray",
-                    description: Text("orders.merge.message.ordersOnlyMerged")
+            switch host.viewState.content {
+            case .loading:
+                ProgressView()
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+
+            case .failed:
+                BLLoadFailureView(
+                    message: "orders.general.message.ordersLoadedTry",
+                    onRetry: {
+                        send(OrderMergeIntent.RetryRequested.shared)
+                    },
+                    retryIdentifier: BLAccessibilityID.OrderMerge.loadFailureRetryButton
                 )
-                .accessibilityIdentifier(BLAccessibilityID.OrderMerge.candidateListEmptyState)
-            } else {
-                List {
-                    ForEach(sections) { section in
-                        Section {
-                            ForEach(section.orders) {
-                                candidateRow($0)
-                            }
-                        } header: {
-                            Text(verbatim: section.title)
-                        } footer: {
-                            if let notice = store.state.candidateFilterNotice(
-                                for: section,
-                                in: sections
-                            ) {
-                                Text(notice)
-                                    .blTextStyle(.footnote)
-                                    .foregroundStyle(.blSecondaryLabel)
-                            }
-                        }
-                    }
+                .accessibilityIdentifier(BLAccessibilityID.OrderMerge.loadFailure)
+
+            case .loaded(let sections):
+                if sections.isEmpty {
+                    emptyState
+                } else {
+                    sectionList(sections)
                 }
-                .accessibilityIdentifier(BLAccessibilityID.OrderMerge.candidateListRoot)
             }
         }
-        .blSearchable(text: $store.searchText, prompt: Text("common.action.action.search"))
+        .blSearchable(text: searchText, prompt: Text("common.action.action.search"))
+    }
+
+    /// 沒有可合併或符合搜尋的訂單
+    var emptyState: some View {
+        LKEmptyState(
+            AppLanguage.resolve("orders.merge.label.ordersAvailableMerge", locale: locale),
+            systemImage: "tray",
+            message: AppLanguage.resolve("orders.merge.message.ordersOnlyMerged", locale: locale)
+        )
+        .accessibilityIdentifier(BLAccessibilityID.OrderMerge.candidateListEmptyState)
+    }
+
+    /// 依日期分組的候選訂單
+    ///
+    /// - Parameter sections: 依日期由新到舊的區段
+    /// - Returns: 候選訂單清單
+    func sectionList(_ sections: [OrderMergeSection]) -> some View {
+        List {
+            ForEach(sections) { section in
+                Section {
+                    ForEach(section.candidates) {
+                        candidateRow($0)
+                    }
+                } header: {
+                    Text(
+                        section.title,
+                        format: .orderDateSectionTitle(timeZone: timeZone, locale: locale)
+                    )
+                } footer: {
+                    if let notice = section.filterNotice {
+                        Text(notice.message)
+                            .font(LKFont.footnote)
+                            .foregroundStyle(LKColor.textSecondary)
+                    }
+                }
+            }
+        }
+        .accessibilityIdentifier(BLAccessibilityID.OrderMerge.candidateListRoot)
     }
 
     /// 顯示候選訂單列，並列出客戶實付
     ///
-    /// - Parameter order: 該列代表的候選訂單
+    /// - Parameter candidate: 該列代表的候選訂單
     /// - Returns: 可點選的候選訂單列
-    func candidateRow(_ order: LedgerOrder) -> some View {
+    func candidateRow(_ candidate: OrderMergeCandidate) -> some View {
         Button {
-            store.send(.view(.candidateTapped(order.id)))
+            send(OrderMergeIntent.CandidateTapped(orderId: candidate.id))
         } label: {
-            OrderRowView(content: OrderRowContent(mergeCandidate: order), isShowingDate: false)
+            OrderRowView(content: candidate.rowContent, isShowingDate: false)
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .accessibilityIdentifier(BLAccessibilityID.OrderMerge.candidateRow(orderID: order.id))
+        .accessibilityIdentifier(BLAccessibilityID.OrderMerge.candidateRow(orderID: candidate.id))
     }
 
     /// 關閉整個合併流程的工具列按鈕
     var cancelButton: some View {
         Button {
-            store.send(.view(.cancelTapped))
+            send(OrderMergeIntent.CancelTapped.shared)
         } label: {
             Image(systemName: "xmark")
         }
@@ -110,9 +157,9 @@ private extension OrderMergeCandidateSheet {
         .accessibilityIdentifier(BLAccessibilityID.OrderMerge.cancelButton)
     }
 
-    /// 照片挑選步驟；返回由系統導覽處理
+    /// 照片挑選步驟；返回由系統導覽處理，返回動畫期間已經沒有要挑選的照片
     var photoSelectionStep: some View {
-        MergePhotoPickerSheet(store: store)
+        photoPicker
             .navigationTitle(Text("orders.merge.label.keepPhotos"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -122,12 +169,50 @@ private extension OrderMergeCandidateSheet {
             }
     }
 
+    /// 要挑選的照片格
+    @ViewBuilder
+    var photoPicker: some View {
+        if let selection = host.viewState.photoSelection {
+            MergePhotoPickerSheet(
+                selection: selection,
+                onToggle: {
+                    send(OrderMergeIntent.PhotoToggled(index: Int32($0)))
+                }
+            ) { photo in
+                OrderPhotoView(
+                    reference: OrderPhotoReference(
+                        savedPhotoHash: photo.sha256,
+                        orderID: photo.orderID
+                    ),
+                    loader: photoLoader
+                )
+            }
+        } else {
+            Color.clear
+        }
+    }
+
     /// 確認目前保留照片的工具列按鈕
     var continueButton: some View {
         Button("orders.list.button.continue") {
-            store.send(.view(.photoStepConfirmTapped))
+            send(OrderMergeIntent.PhotoSelectionConfirmed.shared)
         }
         .accessibilityIdentifier(BLAccessibilityID.OrderMerge.photoContinueButton)
+    }
+}
+
+// MARK: - Nested Types
+
+private extension OrderMergeCandidateSheet {
+
+    /// 這個畫面送給共用 Store 的意圖
+    typealias OrderMergeIntent = SharedPresentation.ordermerge.OrderMergeIntent
+
+    /// 候選清單之後推入的步驟
+    enum PushedStep: Hashable {
+
+        /// 挑選要保留的照片
+        case selectPhotos
     }
 }
 
@@ -135,39 +220,61 @@ private extension OrderMergeCandidateSheet {
 
 private extension OrderMergeCandidateSheet {
 
-    /// 合併流程的導覽路徑
-    var stepPath: Binding<[OrderMergeFeature.Step]> {
+    /// 合併流程的導覽路徑，步驟由共用 Store 決定
+    var stepPath: Binding<[PushedStep]> {
         Binding {
-            store.step == .selectPhotos ? [.selectPhotos] : []
+            host.viewState.photoSelection == nil ? [] : [.selectPhotos]
         } set: { newPath in
-            if newPath.isEmpty, store.step == .selectPhotos {
-                store.send(.view(.backToCandidatesTapped))
+            guard newPath.isEmpty, host.viewState.photoSelection != nil else {
+                return
             }
+            send(OrderMergeIntent.BackToCandidatesTapped.shared)
+        }
+    }
+
+    /// 搜尋文字的綁定
+    var searchText: Binding<String> {
+        host.binding(
+            { $0.searchText },
+            send: { OrderMergeIntent.SearchTextChanged(text: $0) }
+        )
+    }
+
+    /// 失敗通知的呈現綁定，關閉時告知共用 Store
+    var isNoticePresented: Binding<Bool> {
+        Binding {
+            host.viewState.notice != nil
+        } set: { isPresented in
+            guard !isPresented, host.viewState.notice != nil else {
+                return
+            }
+            send(OrderMergeIntent.NoticeDismissed.shared)
         }
     }
 }
 
 // MARK: - Preview
 
-#Preview("候選選擇") {
-    let calendar: Calendar = {
-        var calendar = Calendar(identifier: .gregorian)
-        calendar.timeZone = .gmt
-        return calendar
-    }()
+#if DEBUG
 
+/// 組出預覽用的合併流程
+///
+/// - Parameter viewState: 預覽顯示的固定內容
+/// - Returns: 不讀取照片檔的合併流程
+@MainActor private func mergePreview(_ viewState: OrderMergeViewState) -> some View {
     OrderMergeCandidateSheet(
-        store: Store(
-            initialState: OrderMergeFeature.State(
-                primary: LedgerOrder.sampleOrders[0],
-                orders: LedgerOrder.sampleOrders,
-                dateContext: OrderDateContext(
-                    now: LedgerOrder.sampleOrders[0].date,
-                    calendar: calendar
-                )
-            )
-        ) {
-            OrderMergeFeature()
-        }
+        host: OrderMergeStoreFactory.Handle(fixed: viewState).host,
+        send: { _ in },
+        photoLoader: .fixed()
     )
 }
+
+#Preview("候選選擇") {
+    mergePreview(.sample)
+}
+
+#Preview("候選訂單載入失敗") {
+    mergePreview(.makeSample(content: .failed))
+}
+
+#endif

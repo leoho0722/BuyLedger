@@ -28,7 +28,11 @@ typealias SharedPresentation = ExportedKotlinPackages.com.leoho.buyledger.shared
 
 #if DEBUG
 
+import BuyLedgerSharedDebugSupport
 import BuyLedgerSharedInteropProbe
+
+/// UI 測試的種子與讓讀取或寫入失敗的替身的命名空間，只給 Debug 建置使用
+typealias SharedDebugSupport = ExportedKotlinPackages.com.leoho.buyledger.shared.debugsupport
 
 /// 驗證 Swift Export 行為的模組的命名空間，只給測試使用
 typealias SharedInteropProbe = ExportedKotlinPackages.com.leoho.buyledger.shared.interopprobe

@@ -5,7 +5,6 @@
 //  Created by Leo Ho on 2026/12/24.
 //
 
-import ComposableArchitecture
 import Foundation
 import Testing
 
@@ -332,7 +331,7 @@ struct LaunchPreparationTests {
         let device = try MigrationTestDevice(inserting: [MigrationTestDevice.makeOrderRecord()])
         try await interruption.prepare(device)
         try recordUnfinishedLaunches(3, on: device)
-        let isRetryStarted = LockIsolated(false)
+        let isRetryStarted = LockedValue(false)
         var assembly = device.makeAssembly(
             at: MigrationTestDevice.landingTime,
             buildPrimaryStore: .shared
@@ -380,7 +379,7 @@ struct LaunchPreparationTests {
         try await device.launchAfterImport().terminate()
         try recordUnfinishedLaunches(3, on: device)
         let databaseData = try Data(contentsOf: device.sharedDatabaseURL)
-        let isFailing = LockIsolated(false)
+        let isFailing = LockedValue(false)
         var assembly = device.makeAssembly(
             at: MigrationTestDevice.landingTime,
             buildPrimaryStore: .shared
@@ -637,7 +636,7 @@ struct LaunchPreparationTests {
         let sequenceFileURL = MigrationStateStoreTestSupport.sequenceFileURL(
             in: device.locations.rootDirectory
         )
-        let countDuringCheck = LockIsolated<Int?>(nil)
+        let countDuringCheck = LockedValue<Int?>(nil)
         let database = LegacyDatabaseSpy(
             device.makeDatabase(),
             afterRead: {

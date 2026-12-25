@@ -169,20 +169,16 @@ extension FxViewState {
 
     /// 組出即時匯率列的副標，未連線時顯示尚未連線，有匯率時顯示來源與匯率時間
     ///
-    /// - Parameter locale: App 選定、用於呈現的 `locale`
+    /// - Parameters:
+    ///   - timeZone: 判定匯率時間所屬月日與時分的時區
+    ///   - locale: App 選定、用於呈現的 `locale`
     /// - Returns: 尚未連線或來源與匯率時間的本地化文字
-    func rateSourceSubtitle(locale: Locale) -> LocalizedStringResource {
+    func rateSourceSubtitle(timeZone: TimeZone, locale: Locale) -> LocalizedStringResource {
         guard let rateDate else {
             return "fx.rates.label.connected"
         }
 
-        let timestampFormat: Date.FormatStyle = .dateTime
-            .month(.defaultDigits)
-            .day(.defaultDigits)
-            .hour(.defaultDigits(amPM: .omitted))
-            .minute(.twoDigits)
-            .locale(locale)
-        let timestamp = rateDate.formatted(timestampFormat)
+        let timestamp = rateDate.formatted(.monthDayTime(timeZone: timeZone, locale: locale))
 
         return LocalizedStringResource(
             "fx.rates.label.sourceTimestamp",

@@ -34,7 +34,7 @@ struct CampaignDetailStoreBridgeTests {
             // Given
             let reminderTimestamp = Date(timeIntervalSince1970: 1_777_420_800)
             try await seed(environment)
-            try await SharedCampaignAdapter(environment: environment).service.saveReminderLink(
+            try await SharedCampaignTestAccess(environment: environment).service.saveReminderLink(
                 "C1",
                 CampaignReminderLink(
                     eventIdentifier: "EVENT",
@@ -138,7 +138,7 @@ private extension CampaignDetailStoreBridgeTests {
     /// - Parameter environment: 共用物件
     /// - Throws: 寫入失敗時丟出錯誤
     func seed(_ environment: KotlinReference<SharedEnvironment>) async throws {
-        try await SharedCampaignAdapter(environment: environment).service.saveCampaign(
+        try await SharedCampaignTestAccess(environment: environment).service.saveCampaign(
             .fixture(id: "C1", name: "四月韓國團")
         )
         try await saveOrder(
@@ -183,7 +183,7 @@ private extension CampaignDetailStoreBridgeTests {
         campaignNames: [String] = ["四月韓國團"],
         in environment: KotlinReference<SharedEnvironment>
     ) async throws {
-        let service = SharedOrderAdapter(environment: environment, makeUUID: { UUID() }).service
+        let service = SharedOrderTestAccess(environment: environment, makeUUID: { UUID() }).service
         try await service.upsertOrder(
             .fixture(
                 id: id,

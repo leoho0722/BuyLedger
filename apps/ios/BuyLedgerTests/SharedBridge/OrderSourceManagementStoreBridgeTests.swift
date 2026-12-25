@@ -58,7 +58,7 @@ struct OrderSourceManagementStoreBridgeTests {
             facade.close()
 
             // Then
-            let catalog = await SharedLookupAdapter(environment: environment).service.fetchCatalog()
+            let catalog = await SharedLookupTestAccess(environment: environment).service.fetchCatalog()
             #expect(opened.form == .addition(.makeSample()))
             #expect(
                 edited.form == .addition(
@@ -78,7 +78,7 @@ struct OrderSourceManagementStoreBridgeTests {
     func send_設定費用與付款方式_寫入後關閉表單() async throws {
         try await SharedLedgerTestSupport.withLedger { @MainActor environment in
             // Given
-            let service = SharedLookupAdapter(environment: environment).service
+            let service = SharedLookupTestAccess(environment: environment).service
             try await seedCatalog(service)
             let facade = environment.object.makeOrderSourceManagementStore()
             facade.send(intent: OrderSourceManagementIntent.EditButtonTapped(name: "蝦皮"))
@@ -157,7 +157,7 @@ struct OrderSourceManagementStoreBridgeTests {
     func send_編輯既有訂單來源_表單逐欄帶入設定() async throws {
         try await SharedLedgerTestSupport.withLedger { @MainActor environment in
             // Given
-            let service = SharedLookupAdapter(environment: environment).service
+            let service = SharedLookupTestAccess(environment: environment).service
             try await seedCatalog(service)
             _ = try await service.addItem(
                 .paymentMethod,
@@ -248,7 +248,7 @@ struct OrderSourceManagementStoreBridgeTests {
     func send_改成既有名稱_詢問後合併() async throws {
         try await SharedLedgerTestSupport.withLedger { @MainActor environment in
             // Given
-            let service = SharedLookupAdapter(environment: environment).service
+            let service = SharedLookupTestAccess(environment: environment).service
             for name in ["蝦皮", "賣貨便"] {
                 _ = try await service.addItem(
                     .orderSource,
@@ -284,7 +284,7 @@ struct OrderSourceManagementStoreBridgeTests {
     func send_別處已刪除_標示原因且不能送出() async throws {
         try await SharedLedgerTestSupport.withLedger { @MainActor environment in
             // Given
-            let service = SharedLookupAdapter(environment: environment).service
+            let service = SharedLookupTestAccess(environment: environment).service
             try await seedCatalog(service)
             let facade = environment.object.makeOrderSourceManagementStore()
             facade.send(intent: OrderSourceManagementIntent.EditButtonTapped(name: "蝦皮"))

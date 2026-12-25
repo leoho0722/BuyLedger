@@ -21,58 +21,68 @@ struct LaunchPersistence: Sendable {
 
     /// 匯入時讀取的資料庫，沒有正常開啟或找不到檔案時為 `nil`
     let legacyStore: LegacyStoreSource?
+
+    /// 讀寫 ``container`` 的資料庫；每次啟動只有一個，交易才會依序執行
+    let database: any BuyLedgerDatabaseProtocol
 }
 
 // MARK: - Init
 
 extension LaunchPersistence {
 
-    /// 使用正式資料庫的開啟結果
+    /// 使用正式資料庫的開啟結果，復原時從 Application Support 目錄搬移檔案
     ///
     /// - Parameter bootstrap: 開啟的結果
     init(bootstrap: PersistenceContainer.Bootstrap) {
+        self.init(
+            bootstrap: bootstrap,
+            database: BuyLedgerDatabase(
+                modelContainer: bootstrap.container,
+                storeLocation: .applicationSupport {
+                    try FileManager.default.url(
+                        for: .applicationSupportDirectory,
+                        in: .userDomainMask,
+                        appropriateFor: nil,
+                        create: true
+                    )
+                }
+            )
+        )
+    }
+
+    /// 使用正式資料庫的開啟結果與指定的資料庫，Preview 以這個方式改用範例資料
+    ///
+    /// - Parameters:
+    ///   - bootstrap: 開啟的結果
+    ///   - database: 讀寫資料的資料庫
+    init(bootstrap: PersistenceContainer.Bootstrap, database: any BuyLedgerDatabaseProtocol) {
         let storeURL = Self.storeURL(of: bootstrap.container)
         self.init(
             container: bootstrap.container,
             status: bootstrap.status,
-            legacyStore: bootstrap.status == .healthy ? storeURL.map { .file($0) } : nil
+            legacyStore: bootstrap.status == .healthy ? storeURL.map { .file($0) } : nil,
+            database: database
         )
     }
 
 #if DEBUG
     /// 使用 UI 測試準備好的資料庫，一律視為正常
     ///
-    /// - Parameter uiTestContainer: 已經放好測試資料的容器
-    init(uiTestContainer: ModelContainer) {
+    /// - Parameters:
+    ///   - uiTestContainer: 已經放好測試資料的容器
+    ///   - storeLocation: 復原時要處理的位置
+    init(uiTestContainer: ModelContainer, storeLocation: BuyLedgerDatabase.StoreLocation) {
         self.init(
             container: uiTestContainer,
             status: .healthy,
-            legacyStore: Self.storeURL(of: uiTestContainer).map { .file($0) } ?? .inMemory
+            legacyStore: Self.storeURL(of: uiTestContainer).map { .file($0) } ?? .inMemory,
+            database: BuyLedgerDatabase(
+                modelContainer: uiTestContainer,
+                storeLocation: storeLocation
+            )
         )
     }
 #endif
-}
-
-// MARK: - Internal Method
-
-extension LaunchPersistence {
-
-    /// 建立正式的資料庫，復原時從 Application Support 目錄搬移檔案
-    ///
-    /// - Returns: 使用 ``container`` 的資料庫；每次啟動只建立一個，交易才會依序執行
-    func makeDatabase() -> BuyLedgerDatabase {
-        BuyLedgerDatabase(
-            modelContainer: container,
-            storeLocation: .applicationSupport {
-                try FileManager.default.url(
-                    for: .applicationSupportDirectory,
-                    in: .userDomainMask,
-                    appropriateFor: nil,
-                    create: true
-                )
-            }
-        )
-    }
 }
 
 // MARK: - Private Method

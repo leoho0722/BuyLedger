@@ -50,7 +50,10 @@ struct LedgerWriterBridgeTests {
     func write_還沒接上掛勾_寫入失敗而且資料庫不變() async throws {
         try await SharedLedgerTestSupport.withLedger(requiresWriteBack: true) { environment in
             // Given
-            let service = SharedOrderAdapter(environment: environment, makeUUID: { UUID() }).service
+            let service = SharedOrderTestAccess(
+                environment: environment,
+                makeUUID: { UUID() }
+            ).service
             let order = OrderServiceTestSupport.makeOrder(id: "A1")
 
             // When
@@ -79,7 +82,7 @@ struct LedgerWriterBridgeTests {
         try await SharedLedgerTestSupport.withWriteBackRecorder { environment, recorder in
             // Given
             let lateRecorder = WriteBackRecorder()
-            let service = SharedCampaignAdapter(environment: environment).service
+            let service = SharedCampaignTestAccess(environment: environment).service
 
             // When
             let isAttached = environment.object.ledgerWriter()
@@ -108,7 +111,7 @@ struct LedgerWriterBridgeTests {
                 await canFinish.wait()
                 log.append("排他工作結束")
             }
-            let service = SharedCampaignAdapter(environment: environment).service
+            let service = SharedCampaignTestAccess(environment: environment).service
 
             // When
             async let exclusive: Void = environment.object.ledgerWriter().runExclusive(work: work)

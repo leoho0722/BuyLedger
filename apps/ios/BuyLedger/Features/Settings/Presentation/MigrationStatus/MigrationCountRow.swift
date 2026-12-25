@@ -5,6 +5,7 @@
 //  Created by Leo Ho on 2026/12/24.
 //
 
+import LeoKit
 import SwiftUI
 
 /// 狀態頁的一種紀錄：名稱，以及 SwiftData 與共用資料庫的筆數
@@ -31,7 +32,7 @@ struct MigrationCountRow: View {
 
     /// 名稱在上，兩個筆數在下
     var body: some View {
-        VStack(alignment: .leading, spacing: BLSpacing.extraSmall) {
+        VStack(alignment: .leading, spacing: LKSpacing.spacing4) {
             Text(entity.title)
 
             counts
@@ -57,9 +58,9 @@ private extension MigrationCountRow {
                 .fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .blTextStyle(.footnote)
+        .font(LKFont.footnote)
         .monospacedDigit()
-        .foregroundStyle(.blSecondaryLabel)
+        .foregroundStyle(LKColor.textSecondary)
     }
 }
 
@@ -70,8 +71,8 @@ private extension MigrationCountRow {
     /// 一般字級左右並排，輔助字級上下排列
     var countsLayout: AnyLayout {
         dynamicTypeSize.isAccessibilitySize
-            ? AnyLayout(VStackLayout(alignment: .leading, spacing: BLSpacing.extraSmall))
-            : AnyLayout(HStackLayout(spacing: BLSpacing.medium))
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: LKSpacing.spacing4))
+            : AnyLayout(HStackLayout(spacing: LKSpacing.spacing12))
     }
 
     /// SwiftData 的筆數文字

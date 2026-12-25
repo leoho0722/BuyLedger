@@ -5,22 +5,22 @@
 //  Created by Leo Ho on 2026/10/19.
 //
 
-import ComposableArchitecture
+import LeoKit
 import SwiftUI
 
-/// 呈現類別搜尋的普通列，不綁 store，由宿主以 binding 與 closure 溝通，固定識別並同步宿主的搜尋焦點
+/// 呈現類別搜尋的普通列，由呼叫端以 binding 與 closure 溝通，固定識別避免結果更新時失焦
 struct OrderCategorySearchRow: View {
 
     // MARK: - Properties
 
-    /// 元件內的搜尋欄焦點，與宿主的焦點狀態雙向同步
-    @FocusState private var isFieldFocused: Bool
-
-    /// 宿主的搜尋欄焦點狀態
-    @Binding var isSearchFieldFocused: Bool
-
     /// 搜尋文字
     @Binding var searchText: String
+
+    /// 呼叫端的鍵盤焦點
+    let focus: FocusState<OrderListViewState.FocusedField?>.Binding
+
+    /// 搜尋欄對應的焦點值
+    let field: OrderListViewState.FocusedField
 
     /// 清除搜尋鈕的 accessibility identifier
     let clearIdentifier: String
@@ -38,7 +38,7 @@ struct OrderCategorySearchRow: View {
 
     /// 列設定放在最外層，避免被其他修飾覆寫
     var body: some View {
-        HStack(spacing: BLSpacing.small) {
+        HStack(spacing: LKSpacing.spacing8) {
             searchIcon
 
             searchField
@@ -47,14 +47,13 @@ struct OrderCategorySearchRow: View {
                 clearButton
             }
         }
-        .padding(.horizontal, BLSpacing.small)
-        .frame(maxWidth: .infinity, minHeight: BLHitTarget.minimum)
-        .blTextStyle(.body)
-        .foregroundStyle(.blLabel)
-        .bind($isSearchFieldFocused, to: $isFieldFocused)
+        .padding(.horizontal, LKSpacing.spacing8)
+        .frame(maxWidth: .infinity, minHeight: LKSize.tapMinIos)
+        .font(LKFont.body)
+        .foregroundStyle(LKColor.textPrimary)
         .id(fieldIdentifier)
-        .listRowInsets(.all, 0)
-        .listRowBackground(Capsule().fill(.blFillTertiary))
+        .listRowInsets(.all, LKSpacing.spacing0)
+        .listRowBackground(Capsule().fill(LKColor.bgSubtle))
         .listRowSeparator(.hidden)
     }
 }
@@ -66,7 +65,7 @@ private extension OrderCategorySearchRow {
     /// 搜尋列前方的放大鏡，僅作裝飾
     var searchIcon: some View {
         Image(systemName: "magnifyingglass")
-            .foregroundStyle(.blSecondaryLabel)
+            .foregroundStyle(LKColor.textSecondary)
             .accessibilityHidden(true)
     }
 
@@ -75,7 +74,8 @@ private extension OrderCategorySearchRow {
         BLTextField(
             "orders.filter.placeholder.searchCategories",
             text: $searchText,
-            focus: $isFieldFocused
+            focus: focus,
+            equals: field
         )
         .textFieldStyle(.plain)
         .submitLabel(.search)
@@ -83,14 +83,14 @@ private extension OrderCategorySearchRow {
         .accessibilityIdentifier(fieldIdentifier)
     }
 
-    /// 搜尋文字清除入口，焦點與宿主的選取值保持原值
+    /// 搜尋文字清除入口，不改變焦點
     var clearButton: some View {
         Button {
             onClear()
         } label: {
             Image(systemName: "xmark.circle.fill")
-                .frame(minWidth: BLHitTarget.minimum, minHeight: BLHitTarget.minimum)
-                .foregroundStyle(.blSecondaryLabel)
+                .frame(minWidth: LKSize.tapMinIos, minHeight: LKSize.tapMinIos)
+                .foregroundStyle(LKColor.textSecondary)
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -103,12 +103,13 @@ private extension OrderCategorySearchRow {
 
 #Preview("搜尋列") {
     @Previewable @State var searchText = "保養"
-    @Previewable @State var isSearchFieldFocused = false
+    @Previewable @FocusState var focusedField: OrderListViewState.FocusedField?
 
     List {
         OrderCategorySearchRow(
-            isSearchFieldFocused: $isSearchFieldFocused,
             searchText: $searchText,
+            focus: $focusedField,
+            field: .filterCategorySearch,
             clearIdentifier: "preview.clearSearch",
             fieldIdentifier: "preview.searchField"
         ) {

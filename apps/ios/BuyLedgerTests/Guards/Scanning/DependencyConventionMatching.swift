@@ -7,7 +7,7 @@
 
 import Foundation
 
-/// 以正規表示式比對原始碼並保留命中範圍與擷取文字，供依賴規範與服務擁有權守門共用
+/// 以正規表示式比對原始碼並保留命中範圍與擷取文字，供依賴規範、服務擁有權與分層邊界守門共用
 enum DependencyConventionMatching {}
 
 // MARK: - Nested Types

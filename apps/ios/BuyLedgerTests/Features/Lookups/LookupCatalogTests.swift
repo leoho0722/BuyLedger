@@ -78,6 +78,7 @@ struct LookupCatalogTests {
         ),
     ]
 
+    // spectra-scenario: lookup-management / Duplicate payment method names do not terminate the screen / classification lookup by name
     /// 驗證目錄包含重複名稱時，`paymentMethodFlags(named:)` 回傳第一筆同名項目的旗標
     ///
     /// - Parameter example: 目錄內容、查詢名稱與預期旗標

@@ -5,10 +5,11 @@
 //  Created by Leo Ho on 2026/5/1.
 //
 
-import ComposableArchitecture
 import SwiftUI
 
 /// 訂單功能的自適應清單與詳情分欄宿主
+///
+/// 清單的共用 Store 在分欄外面訂閱，詳情蓋住清單時仍收得到它的輸出
 struct OrdersView: View {
 
     // MARK: - Properties
@@ -16,37 +17,26 @@ struct OrdersView: View {
     /// 訂單宿主可用的水平尺寸分類
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
 
-    /// 畫面的狀態與事件來源，由父層建立後傳入
-    @Bindable var store: StoreOf<OrdersFeature>
+    /// 決定詳情、sheet、確認框與通知的 Coordinator
+    @Environment(OrdersCoordinator.self) private var coordinator
 
     /// App 目前選用的顯示語系
     let language: AppLanguage
 
     // MARK: - Body
 
-    /// 以唯一詳情路徑承載 Orders split 與共用表單的分欄宿主
+    /// 清單的共用 Store 建立之後才有內容
     var body: some View {
-        NavigationSplitView {
-            listContent
-        } detail: {
-            detailContent
-        }
-        .sheet(item: editFormStore, onDismiss: sendFormSheetDismissed) {
-            OrderEditView(store: $0)
-        }
-        .sheet(item: aiSummaryStore, onDismiss: sendFormSheetDismissed) {
-            SharedStoreElementView(store: $0) { host, send in
-                AISummaryView(viewState: host.viewState, send: send)
+        if let list = coordinator.list {
+            SharedStoreContainerView(handle: list) { output in
+                coordinator.receive(.list(output))
+            } content: { host, _ in
+                // 清單的操作都經過 Coordinator，篩選面板關閉時它才知道要等關閉動畫
+                splitContent(host: host)
             }
-        }
-        .sheet(item: mergeStore, onDismiss: sendFormSheetDismissed) {
-            OrderMergeCandidateSheet(store: $0)
-        }
-        .sheet(item: filterSheetStore) {
-            OrderFilterSheet(store: $0)
-        }
-        .sheet(item: categoryPickerStore) {
-            OrderCategoryPickerSheet(store: $0)
+            .onAppear {
+                coordinator.screenAppeared()
+            }
         }
     }
 }
@@ -55,67 +45,51 @@ struct OrdersView: View {
 
 private extension OrdersView {
 
-    /// 清單欄內容，依 Orders 自身的水平尺寸分類決定並排或單欄
+    /// 以唯一詳情路徑承載的分欄；所有 sheet 掛在這一層，版面在窄版與寬版之間切換時不會關閉
+    ///
+    /// 這裡不讀取清單的畫面值，否則每次按鍵都會重算整個分欄
+    ///
+    /// - Parameter host: 清單共用 Store 的宿主
+    /// - Returns: 分欄畫面
+    func splitContent(host: OrderListStoreFactory.Host) -> some View {
+        NavigationSplitView {
+            listContent(host: host)
+                .ordersAlerts(isDetail: false)
+        } detail: {
+            OrdersRegularDetailColumn()
+                .ordersAlerts(isDetail: true)
+        }
+        .sheet(item: presentedSheet) {
+            coordinator.sheetDidDismiss()
+        } content: { sheet in
+            coordinator.view(for: sheet)
+        }
+        .orderListSheets(host: host, send: coordinator.sendToList) {
+            coordinator.listSheetDidDismiss()
+        }
+    }
+
+    /// 清單欄內容，依訂單分頁自身的水平尺寸分類決定並排或單欄
+    ///
+    /// - Parameter host: 清單共用 Store 的宿主
+    /// - Returns: 寬版或窄版的清單
     @ViewBuilder
-    var listContent: some View {
+    func listContent(host: OrderListStoreFactory.Host) -> some View {
         if horizontalSizeClass == .regular {
-            OrdersRegularListContent(store: store, language: language)
+            OrdersRegularListContent(
+                selection: coordinator.listSelection,
+                host: host,
+                send: coordinator.sendToList,
+                language: language
+            )
         } else {
-            OrdersCompactView(store: store, language: language)
+            OrdersCompactView(
+                selection: coordinator.listSelection,
+                host: host,
+                send: coordinator.sendToList,
+                language: language
+            )
         }
-    }
-
-    /// 目前詳情或未選取提示，alert 只掛在可見層
-    var detailContent: some View {
-        OrdersRegularDetailColumn(store: store)
-            .alert(OrdersView.alertBinding(store: store, isDetail: true))
-            .alert(OrdersView.noticeAlertBinding(store: store, isDetail: true))
-    }
-}
-
-// MARK: - Nested Types
-
-extension OrdersView {
-
-    /// 訂單容器共用的 alert 綁定型別
-    typealias AlertBinding = Binding<
-        Store<
-            AlertState<OrdersPresentationFeature.Destination.Alert>,
-            OrdersPresentationFeature.Destination.Alert
-        >?
-    >
-}
-
-// MARK: - Internal Method
-
-extension OrdersView {
-
-    /// 提供目前可見層的 alert 綁定，另一層使用常數 `nil`
-    ///
-    /// - Parameters:
-    ///   - store: Orders 容器的狀態與事件來源
-    ///   - isDetail: 是否為目前詳情層
-    /// - Returns: 目前可見層的 alert 綁定
-    static func alertBinding(store: StoreOf<OrdersFeature>, isDetail: Bool) -> AlertBinding {
-        guard isDetail == !store.detail.path.isEmpty else {
-            return .constant(nil)
-        }
-        @Bindable var presentation = store.scope(\.presentation, action: \.presentation)
-        return $presentation.scope(\.destination?.alert, action: \.destination.alert)
-    }
-
-    /// 提供目前可見層的獨立通知綁定
-    ///
-    /// - Parameters:
-    ///   - store: Orders 容器的狀態與事件來源
-    ///   - isDetail: 是否為目前詳情層
-    /// - Returns: 目前可見層的通知綁定，另一層為常數 `nil`
-    static func noticeAlertBinding(store: StoreOf<OrdersFeature>, isDetail: Bool) -> AlertBinding {
-        guard isDetail == !store.detail.path.isEmpty else {
-            return .constant(nil)
-        }
-        @Bindable var presentation = store.scope(\.presentation, action: \.presentation)
-        return $presentation.scope(\.notice, action: \.notice)
     }
 }
 
@@ -123,56 +97,37 @@ extension OrdersView {
 
 private extension OrdersView {
 
-    /// 訂單編輯表單 sheet 的子 store 綁定
-    var editFormStore: Binding<StoreOf<OrderEditFeature>?> {
-        $store.scope(\.presentation.destination?.edit, action: \.presentation.destination.edit)
-    }
-
-    /// AI 摘要 sheet 的子 store 綁定
-    var aiSummaryStore: Binding<StoreOf<OrdersPresentationFeature.AISummaryElement>?> {
-        $store.scope(
-            \.presentation.destination?.aiSummary,
-            action: \.presentation.destination.aiSummary
-        )
-    }
-
-    /// 合併候選 sheet 的子 store 綁定
-    var mergeStore: Binding<StoreOf<OrderMergeFeature>?> {
-        $store.scope(\.presentation.destination?.merge, action: \.presentation.destination.merge)
-    }
-
-    /// 清單篩選 sheet 的子 store 綁定
-    var filterSheetStore: Binding<StoreOf<OrderFilterFeature>?> {
-        $store.scope(\.list.destination?.filterSheet, action: \.list.destination.filterSheet)
-    }
-
-    /// 類別選擇器 sheet 的子 store 綁定
-    var categoryPickerStore: Binding<StoreOf<OrderCategoryPickerFeature>?> {
-        $store.scope(\.list.destination?.categoryPicker, action: \.list.destination.categoryPicker)
-    }
-
-    /// 表單的關閉動畫完成後通知容器取出暫存通知
-    func sendFormSheetDismissed() {
-        store.send(.view(.formSheetDismissed))
+    /// sheet 的呈現綁定；往下滑關閉時請它的共用 Store 關閉，不直接清除
+    var presentedSheet: Binding<OrdersCoordinator.Sheet?> {
+        Binding {
+            coordinator.sheet
+        } set: { sheet in
+            guard sheet == nil else {
+                return
+            }
+            coordinator.dismissSheet()
+        }
     }
 }
 
 // MARK: - Preview
 
-#Preview("訂單瀏覽") {
-    let previewState: OrdersFeature.State = {
-        let state = OrdersFeature.State(orders: LedgerOrder.sampleOrders)
-        state.load.$hasLoaded.withLock {
-            $0 = true
-        }
-        return state
-    }()
+#if DEBUG
 
-    OrdersView(
-        store: Store(initialState: previewState) {
-            OrdersFeature()
-        },
-        language: .traditionalChinese
+#Preview("訂單瀏覽") {
+    @Previewable @State var coordinator = OrdersCoordinator(
+        factories: .previewValue,
+        photoService: .previewValue,
+        photoLoader: .fixed(photosByHash: [:]),
+        navigate: { _ in }
     )
-    .environment(\.horizontalSizeClass, .regular)
+
+    OrdersView(language: .traditionalChinese)
+        .environment(coordinator)
+        .environment(\.horizontalSizeClass, .regular)
+        .onAppear {
+            coordinator.open()
+        }
 }
+
+#endif

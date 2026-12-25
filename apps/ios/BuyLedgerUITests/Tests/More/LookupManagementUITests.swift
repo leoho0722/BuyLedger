@@ -32,6 +32,7 @@ final class LookupManagementUITests: BLUITestCase {
 
     // spectra-scenario: lookup-management / Rename a lookup item
     // spectra-scenario: lookup-management / iOS swipe-to-delete is retained
+    // spectra-scenario: lookup-management / Renaming reaches every consumer once the write succeeds
     /// 驗證商品類別「服飾」改名為「衣著」後，管理清單只顯示「衣著」，不再有「服飾」
     ///
     /// - Throws: 改名前的商品類別列不存在時丟出測試錯誤
@@ -474,6 +475,7 @@ final class LookupManagementUITests: BLUITestCase {
         try requireCondition(app.alertPresented(), in: app, "有未儲存內容時按取消未顯示捨棄確認")
     }
 
+    // spectra-scenario: ui-test-element-identity / A custom alert button is located by its identifier
     /// 驗證新增表單有未儲存內容時，捨棄確認選繼續編輯後草稿保留且仍為單層 sheet
     ///
     /// - Throws: 新增表單或捨棄確認未就緒時丟出測試錯誤

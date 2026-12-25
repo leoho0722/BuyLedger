@@ -91,7 +91,7 @@ struct CampaignEditFormStoreFactoryTests {
             let outputs = await handle.host.waitForOutputs()
 
             // Then
-            let campaigns = try await SharedCampaignAdapter(environment: environment).service
+            let campaigns = try await SharedCampaignTestAccess(environment: environment).service
                 .fetchCampaigns()
             #expect(saving.isSaving)
             #expect(!saving.canSave)
@@ -109,7 +109,7 @@ struct CampaignEditFormStoreFactoryTests {
     func send_別處修改後重新載入_再儲存時交出改名與提醒() async throws {
         try await SharedLedgerTestSupport.withLedger { @MainActor environment in
             // Given
-            let service = SharedCampaignAdapter(environment: environment).service
+            let service = SharedCampaignTestAccess(environment: environment).service
             try await service.saveCampaign(.fixture(id: "C1", name: "三月日本團"))
             let handle = CampaignEditFormStoreFactory(environment: environment).make("C1")
             let initialPhase = handle.host.viewState.phase
@@ -169,7 +169,7 @@ struct CampaignEditFormStoreFactoryTests {
     func send_名稱重複_不寫入並說明() async throws {
         try await SharedLedgerTestSupport.withLedger { @MainActor environment in
             // Given
-            let service = SharedCampaignAdapter(environment: environment).service
+            let service = SharedCampaignTestAccess(environment: environment).service
             try await service.saveCampaign(.fixture(id: "C1", name: "四月韓國團"))
             let handle = CampaignEditFormStoreFactory(environment: environment).make(nil)
             handle.host.send(Intent.NameChanged(name: "四月韓國團"))

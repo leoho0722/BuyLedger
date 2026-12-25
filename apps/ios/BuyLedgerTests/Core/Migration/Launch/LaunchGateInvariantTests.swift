@@ -6,7 +6,6 @@
 //
 
 import BuyLedgerShared
-import ComposableArchitecture
 import Testing
 
 @testable import BuyLedger
@@ -34,7 +33,7 @@ struct LaunchGateInvariantTests {
             buildPrimaryStore: buildPrimaryStore
         )
         .makeOperations()
-        let gates = LockIsolated<[MigrationStatus.LaunchGate]>([])
+        let gates = LockedValue<[MigrationStatus.LaunchGate]>([])
         let engine = makeEngine(performing: operations, recordingGatesTo: gates)
         engine.send(.prepareLedger)
         await engine.waitUntilIdle()
@@ -73,7 +72,7 @@ private extension LaunchGateInvariantTests {
     /// - Returns: 遷移引擎
     func makeEngine(
         performing operations: MigrationOperations,
-        recordingGatesTo gates: LockIsolated<[MigrationStatus.LaunchGate]>
+        recordingGatesTo gates: LockedValue<[MigrationStatus.LaunchGate]>
     ) -> MigrationEngine {
         MigrationEngine(initialGate: operations.launch.initialGate) { request, update in
             await operations.perform(request) { change in

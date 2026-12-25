@@ -5,8 +5,6 @@
 //  Created by Leo Ho on 2026/12/24.
 //
 
-import ComposableArchitecture
-
 /// 三個資料庫 Service 寫入共用資料庫，並確認 SwiftData 相同時共用的部分
 struct LedgerMirroring: Sendable {
 
@@ -53,25 +51,5 @@ extension LedgerMirroring {
     func confirmUnreadableWrite() async {
         await coordinator.markUnverified()
         requestComparison()
-    }
-}
-
-// MARK: - DependencyKey
-
-/// `LedgerMirroring` 的依賴；需要狀態檔與共用容器，沒有合理的預設值，由 App 啟動時注入
-enum LedgerMirroringKey: DependencyKey {
-
-    /// 沒有注入時為 `nil`，三個資料庫 Service 會中止 App
-    static var liveValue: LedgerMirroring? { nil }
-}
-
-// MARK: - DependencyValues
-
-extension DependencyValues {
-
-    /// 寫入共用資料庫，並確認 SwiftData 相同的方式；沒有注入時的行為見 `LedgerMirroringKey`
-    var ledgerMirroring: LedgerMirroring? {
-        get { self[LedgerMirroringKey.self] }
-        set { self[LedgerMirroringKey.self] = newValue }
     }
 }

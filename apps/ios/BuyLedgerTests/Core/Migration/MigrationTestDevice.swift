@@ -6,7 +6,6 @@
 //
 
 import BuyLedgerShared
-import ComposableArchitecture
 import Foundation
 import SQLite3
 import SwiftData
@@ -29,7 +28,7 @@ struct MigrationTestDevice {
     let locations: MigrationFileLocations
 
     /// 記下每件工作送出的摘要
-    private let recordedSummaries = LockIsolated<[MigrationSummary]>([])
+    private let recordedSummaries = LockedValue<[MigrationSummary]>([])
 
     /// 放全部檔案的暫存目錄
     private let directory: TemporaryLedgerDirectory
@@ -208,7 +207,7 @@ extension MigrationTestDevice {
         database: (any BuyLedgerDatabaseProtocol)? = nil,
         requiresWriteBack: Bool = false
     ) -> MigrationAssembly {
-        let uuid = UUIDGenerator.incrementing
+        let identifiers = UUIDSequence()
         return MigrationAssembly(
             buildPrimaryStore: buildPrimaryStore,
             environment: SharedLedgerTestSupport.makeEnvironment(
@@ -222,7 +221,7 @@ extension MigrationTestDevice {
             appVersion: "2.7.0 (1)",
             calendar: calendar,
             now: { time },
-            makeUUID: { uuid() },
+            makeUUID: { identifiers.next() },
             recordSummary: { [recordedSummaries] summary in
                 recordedSummaries.withValue {
                     $0.append(summary)
@@ -421,7 +420,7 @@ extension MigrationTestDevice {
         let launch = await launchAfterImport()
         let environment = launch.operations.ledger.environment
         try await change(
-            SharedOrderAdapter(environment: environment, makeUUID: { UUID() }).service
+            SharedOrderTestAccess(environment: environment, makeUUID: { UUID() }).service
         )
         try launch.operations.stateStore.recordSwitch(at: EpochMilliseconds(time))
         try await launch.terminate()

@@ -34,6 +34,7 @@ struct CampaignEditView: View {
     var body: some View {
         NavigationStack {
             formContent
+                .blFormProblemFeedback(host.viewState.problemNotice(locale: locale))
                 .navigationTitle(Text(host.viewState.title))
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
@@ -116,6 +117,7 @@ private extension CampaignEditView {
                 Text("campaigns.edit.message.anotherCampaignAlready")
                     .font(LKFont.footnote)
                     .foregroundStyle(LKColor.dangerInk)
+                    .id(BLFormProblemNotice.Row.rejection)
             }
 
             // 沿用訂單編輯頁的做法：`DatePicker` 明確指定 `locale`，避免退回開發語言而顯示英文

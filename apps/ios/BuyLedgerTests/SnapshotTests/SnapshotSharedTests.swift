@@ -5,7 +5,6 @@
 //  Created by Leo Ho on 2026/10/5.
 //
 
-import ComposableArchitecture
 import SnapshotTesting
 import SwiftUI
 import Testing
@@ -15,7 +14,6 @@ import UIKit
 
 /// `BLBarChart`、`PersistenceFailureView`、`PaymentMethodEditorSheet` 與 `AISummaryView` 的快照測試，涵蓋共用元件
 @MainActor
-@Suite(.dependencies(TestEnvironment.fixDateEnvironment))
 struct SnapshotSharedTests {
 
     /// 驗證長條圖放入 30 天資料並開啟捲動時，預設停在最新的一端，每根長條都標出日期，畫面符合基準圖
@@ -52,6 +50,7 @@ struct SnapshotSharedTests {
         assertSnapshot(of: view, as: .image)
     }
 
+    // spectra-scenario: app-localization / User data equal to a key stays verbatim in a shared component
     /// 驗證商品類別名稱是使用者資料，等於本地化鍵時在英文模式仍顯示原文
     @Test
     func blTagPill_英文且類別名稱等於本地化鍵_顯示原文() {
@@ -76,9 +75,8 @@ struct SnapshotSharedTests {
 
         // When
         let view = PersistenceFailureView(
-            store: Store(initialState: PersistenceFailureFeature.State()) {
-                PersistenceFailureFeature()
-            }
+            viewState: PersistenceFailureViewState(),
+            send: { _ in }
         )
             .environment(\.locale, AppLanguage.traditionalChinese.locale)
             .frame(width: 393, height: 852)

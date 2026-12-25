@@ -28,6 +28,7 @@ struct SharedStoreHandleTests {
         // Then
         #expect(outputs == ["已儲存", "Amy"])
         #expect(handle.isClosed)
+        #expect(handle.host.isClosed)
         #expect(mock.closeCount == 1)
     }
 
@@ -139,5 +140,22 @@ struct SharedStoreHandleTests {
         #expect(isSame)
         #expect(isDifferent)
         #expect(first.id != second.id)
+    }
+
+    /// 驗證雜湊依實例決定，導覽路徑的元素帶著 handle 時不會把兩個 Store 當成同一個
+    @Test("同一個實例的雜湊相同，不同實例在集合裡各算一個")
+    func hash_同一個Store的兩個handle_集合裡各算一個() {
+        // Given
+        let mock = MockSharedStore()
+        let first = SharedStoreHandle(source: mock.source)
+        let second = SharedStoreHandle(source: mock.source)
+
+        // When
+        let handles: Set = [first, second, first]
+
+        // Then
+        #expect(handles.count == 2)
+        #expect(handles.contains(first))
+        #expect(handles.contains(second))
     }
 }

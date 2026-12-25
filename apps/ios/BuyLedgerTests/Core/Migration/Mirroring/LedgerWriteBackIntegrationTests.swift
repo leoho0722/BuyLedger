@@ -7,7 +7,6 @@
 
 import BuyLedgerShared
 import BuyLedgerSharedData
-import ComposableArchitecture
 import Foundation
 import KotlinRuntime
 import Testing
@@ -151,7 +150,7 @@ struct LedgerWriteBackIntegrationTests {
             in: launch.operations.ledger.environment
         )
         let orders = launch.makeOrderService(for: device.makeDatabase())
-        let legacyIDsAtReturn = LockIsolated<[String]>([])
+        let legacyIDsAtReturn = LockedValue<[String]>([])
         createOrder.set { [photo] in
             try await orders.createOrder(.fixture(id: "C0001", photos: [photo]))
             let legacyIDs = try device.legacyPhotos().keys.sorted()
@@ -237,7 +236,7 @@ struct LedgerWriteBackIntegrationTests {
         let environment = launch.operations.ledger.environment
         let writeBack = InterruptedWriteBack(coordinator: launch.operations.coordinator)
         #expect(environment.object.ledgerWriter().attachWriteBack(writeBack: writeBack))
-        try await SharedOrderAdapter(environment: environment, makeUUID: { UUID() }).service
+        try await SharedOrderTestAccess(environment: environment, makeUUID: { UUID() }).service
             .createOrder(.fixture(id: "B0001", photos: [photo]))
         try await launch.terminate()
         let photosBeforeRelaunch = try device.legacyPhotos()
@@ -449,7 +448,7 @@ struct LedgerWriteBackIntegrationTests {
             requestComparison: { requests.append("比對") },
             requestPhotoRepair: { _ in }
         )
-        let lookups = SharedLookupAdapter(
+        let lookups = SharedLookupTestAccess(
             environment: launch.operations.ledger.environment,
             writeRunner: mirroring.writeRunner
         ).service
@@ -639,7 +638,7 @@ struct LedgerWriteBackIntegrationTests {
         let writer = KotlinReference(launch.operations.ledger.environment.object.ledgerWriter())
         let orders = launch.makeOrderService(for: device.makeDatabase())
         let misuses = EventLog()
-        let write = LockIsolated<Task<Void, any Error>?>(nil)
+        let write = LockedValue<Task<Void, any Error>?>(nil)
 
         // When
         await writer.performExclusively {
@@ -701,7 +700,7 @@ private extension LedgerWriteBackIntegrationTests {
     struct OneTimeAction: Sendable {
 
         /// 還沒執行的動作
-        private let action = LockIsolated<(@Sendable () async throws -> Void)?>(nil)
+        private let action = LockedValue<(@Sendable () async throws -> Void)?>(nil)
 
         /// 指定要執行的動作
         ///
@@ -786,7 +785,7 @@ private extension LedgerWriteBackIntegrationTests {
         let environment = launch.operations.ledger.environment
         return [
             launch.makeOrderService(for: database),
-            SharedOrderAdapter(environment: environment, makeUUID: { UUID() }).service,
+            SharedOrderTestAccess(environment: environment, makeUUID: { UUID() }).service,
         ]
     }
 

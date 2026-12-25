@@ -5,16 +5,15 @@
 //  Created by Leo Ho on 2026/10/19.
 //
 
-import ComposableArchitecture
+import Foundation
 import SnapshotTesting
 import SwiftUI
 import Testing
 
 @testable import BuyLedger
 
-/// `OrdersView`、`OrderFilterSheet` 與 `OrderCategoryPickerSheet` 的快照測試，涵蓋空狀態
+/// 寬版清單欄、`OrderFilterSheet` 與 `OrderCategoryPickerSheet` 的快照測試，涵蓋空狀態
 @MainActor
-@Suite(.dependencies(TestEnvironment.fixDateEnvironment))
 struct SnapshotOrderFilterEmptyStatesTests {
 
     /// 驗證寬版清單欄在主檔與訂單都沒有付款方式與類別時，不顯示付款方式 Menu 與類別觸發鈕，畫面符合基準圖
@@ -22,75 +21,60 @@ struct SnapshotOrderFilterEmptyStatesTests {
     /// - Note: 只拍清單欄，三欄組合由 `OrdersRegularColumnScopeUITests` 守
     /// - Note: 離屏渲染的工具列與實機不同，筆數、「⋯」「+」與多選控制項由 `OrdersRegularColumnScopeUITests` 守
     @Test
-    func ordersRegularListContent_寬版清單欄無付款方式與類別_符合基準圖() async {
-        await LookupCatalog.withIsolatedStorage {
-            // Given
-            let order = LedgerOrder.fixture(
-                id: "BL-ORDERS-OPTIONLESS-001",
-                customer: LedgerCustomer(name: "", initials: "", tier: .regular),
-                status: .purchased,
-                currency: .twd,
-                date: TestEnvironment.fixedNow,
-                items: [],
-                itemCost: 0,
-                domesticShipping: 0,
-                internationalShipping: 0,
-                foreignDomesticShipping: 0,
-                chargedAmount: 0,
-                cardlessDeductionAmount: 0,
-                cardlessSupplementAmount: 0,
-                orderSource: "",
-                categories: [],
-                paymentMethod: "",
-                notes: "",
-                reconciliationStatus: "",
-                campaignNames: [],
-                paymentReceiptStatus: .pending,
-                photos: [],
-                mergedSourceIDs: []
-            )
-            var state = OrdersFeature.State(orders: [order])
-            state.refreshDateContext(
-                now: TestEnvironment.fixedNow,
-                calendar: TestEnvironment.fixedCalendar()
-            )
-            state.load.$hasLoaded.withLock {
-                $0 = true
-            }
+    func ordersRegularListContent_寬版清單欄無付款方式與類別_符合基準圖() {
+        // Given
+        let order = LedgerOrder.fixture(
+            id: "BL-ORDERS-OPTIONLESS-001",
+            customer: LedgerCustomer(name: "", initials: "", tier: .regular),
+            status: .purchased,
+            date: TestEnvironment.fixedNow,
+            categories: [],
+            paymentMethod: ""
+        )
+        let viewState = OrderListViewState.makeSample(orders: [order])
 
-            // When
-            let view = NavigationStack {
-                OrdersRegularListContent(
-                    store: Store(initialState: state) {
-                        OrdersFeature()
-                    },
-                    language: .traditionalChinese
-                )
-            }
-                .environment(\.locale, AppLanguage.traditionalChinese.locale)
-                .environment(\.calendar, TestEnvironment.fixedCalendar())
-                .environment(\.timeZone, TestEnvironment.fixedCalendar().timeZone)
-                .environment(\.horizontalSizeClass, .regular)
-                .environment(\.verticalSizeClass, .regular)
-                .frame(width: 320, height: 768)
-
-            // Then
-            assertSnapshot(of: view, as: .image)
+        // When
+        let view = NavigationStack {
+            OrdersRegularListContent(
+                selection: ListSelection(read: { nil }, write: { _ in }),
+                host: OrderListStoreFactory.Handle(fixed: viewState).host,
+                send: { _ in },
+                language: .traditionalChinese
+            )
         }
+            .environment(\.locale, AppLanguage.traditionalChinese.locale)
+            .environment(\.calendar, TestEnvironment.fixedCalendar())
+            .environment(\.timeZone, TestEnvironment.fixedCalendar().timeZone)
+            .environment(\.horizontalSizeClass, .regular)
+            .environment(\.verticalSizeClass, .regular)
+            .frame(width: 320, height: 768)
+
+        // Then
+        assertSnapshot(of: view, as: .image)
     }
 
+    // spectra-scenario: order-filter-sheet / Search with no matches shows the all row and an empty state
     /// 驗證 iPhone 篩選 sheet 搜尋不命中任何類別時，只剩「全部」列與沒有符合的類別空狀態列，畫面符合基準圖
     @Test
     func orderFilterSheet_搜尋無符合類別_符合基準圖() {
         // Given
-        var state = makeFilterState(categories: ["beauty", "snacks"])
-        state.filterSheetSearchText = "無此類別"
+        let sheet = OrderFilterSheetContent(
+            datePeriod: .all,
+            categories: [],
+            paymentMethod: nil,
+            searchText: "無此類別",
+            categoryGroups: [],
+            hasActiveDraft: false,
+            hasUnappliedChanges: false,
+            isDiscardConfirmationPresented: false
+        )
+        let viewState = OrderListViewState.makeSample(filterSheet: sheet)
 
         // When
         let view = OrderFilterSheet(
-            store: Store(initialState: state) {
-                OrderFilterFeature()
-            }
+            host: OrderListStoreFactory.Handle(fixed: viewState).host,
+            presentedSheet: sheet,
+            send: { _ in }
         )
             .environment(\.locale, AppLanguage.traditionalChinese.locale)
             .environment(\.calendar, TestEnvironment.fixedCalendar())
@@ -107,14 +91,20 @@ struct SnapshotOrderFilterEmptyStatesTests {
     @Test
     func orderCategoryPickerSheet_搜尋無符合類別_符合基準圖() {
         // Given
-        var state = makeCategoryPickerState(categories: ["beauty", "snacks"])
-        state.searchText = "無此類別"
+        let picker = OrderCategoryPickerContent(
+            categories: [],
+            searchText: "無此類別",
+            categoryGroups: [],
+            hasUnappliedChanges: false,
+            isDiscardConfirmationPresented: false
+        )
+        let viewState = OrderListViewState.makeSample(categoryPicker: picker)
 
         // When
         let view = OrderCategoryPickerSheet(
-            store: Store(initialState: state) {
-                OrderCategoryPickerFeature()
-            }
+            host: OrderListStoreFactory.Handle(fixed: viewState).host,
+            presentedPicker: picker,
+            send: { _ in }
         )
             .environment(\.locale, AppLanguage.traditionalChinese.locale)
             .environment(\.calendar, TestEnvironment.fixedCalendar())
@@ -125,48 +115,5 @@ struct SnapshotOrderFilterEmptyStatesTests {
 
         // Then
         assertSnapshot(of: view, as: .image(drawHierarchyInKeyWindow: true))
-    }
-}
-
-// MARK: - Private Method
-
-private extension SnapshotOrderFilterEmptyStatesTests {
-
-    /// 建立只含指定類別、沒有訂單與開團的篩選狀態
-    ///
-    /// - Parameter categories: 主檔的類別
-    /// - Returns: 篩選狀態，未套用任何條件
-    func makeFilterState(categories: [String]) -> OrderFilterFeature.State {
-        OrderFilterFeature.State(
-            orders: SharedReader(value: []),
-            campaigns: SharedReader(value: []),
-            lookupCatalog: SharedReader(
-                value: LookupCatalog(categories: categories, paymentMethods: [])
-            ),
-            committedFilterSelection: OrderFilterSelection(),
-            dateContext: OrderDateContext(
-                now: TestEnvironment.fixedNow,
-                calendar: TestEnvironment.fixedCalendar()
-            )
-        )
-    }
-
-    /// 建立只含指定類別、沒有訂單與開團的類別選擇器狀態
-    ///
-    /// - Parameter categories: 主檔的類別
-    /// - Returns: 類別選擇器狀態，未選取任何類別
-    func makeCategoryPickerState(categories: [String]) -> OrderCategoryPickerFeature.State {
-        OrderCategoryPickerFeature.State(
-            orders: SharedReader(value: []),
-            campaigns: SharedReader(value: []),
-            lookupCatalog: SharedReader(
-                value: LookupCatalog(categories: categories, paymentMethods: [])
-            ),
-            committedCategories: [],
-            dateContext: OrderDateContext(
-                now: TestEnvironment.fixedNow,
-                calendar: TestEnvironment.fixedCalendar()
-            )
-        )
     }
 }

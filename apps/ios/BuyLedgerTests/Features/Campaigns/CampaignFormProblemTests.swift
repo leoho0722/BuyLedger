@@ -15,6 +15,7 @@ import Testing
 @MainActor
 struct CampaignFormProblemTests {
 
+    // spectra-scenario: campaign-write-ordering / Silent failure is not possible
     /// 驗證共用模組的四個原因各對映成一個原因，文字分別說明存檔失敗、別處修改、別處刪除與載入失敗
     @Test("四個原因逐一對映並各有說明文字")
     func init_共用模組的每個原因_對映並各有說明文字() {

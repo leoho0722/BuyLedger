@@ -20,6 +20,9 @@ struct FxView: View {
     /// App 根層依語言偏好注入的 `locale`
     @Environment(\.locale) private var locale
 
+    /// 判定匯率時間所屬月日與時分的時區
+    @Environment(\.timeZone) private var timeZone
+
     /// 數值欄位的鍵盤焦點鏡像
     ///
     /// - Note: 實際狀態由宿主的 `focusedField` 持有
@@ -84,7 +87,10 @@ private extension FxView {
 
             FxRatesList(
                 rates: viewState.listedRates,
-                rateSourceSubtitle: viewState.rateSourceSubtitle(locale: locale)
+                rateSourceSubtitle: viewState.rateSourceSubtitle(
+                    timeZone: timeZone,
+                    locale: locale
+                )
             )
         }
     }
