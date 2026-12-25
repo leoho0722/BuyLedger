@@ -117,7 +117,6 @@ internal class CustomersReducer(
  */
 private fun CustomerRow.toItem(): CustomerItem = CustomerItem(
     name = name,
-    initials = initials,
     tier = tier,
     orderCount = orderCount,
     totalSpent = CanonicalDecimal.format(totalSpent),

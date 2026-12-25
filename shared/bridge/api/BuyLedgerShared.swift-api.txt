@@ -1957,14 +1957,13 @@ extension ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.custome
     public protocol __CustomersOutput: KotlinRuntimeSupport._KotlinBridgeable {
     }
     public final class CustomerItem: KotlinRuntime.KotlinBase {
-        public var initials: Swift.String { get }
         public var lastOrderEpochMillis: Swift.Int64 { get }
         public var name: Swift.String { get }
         public var orderCount: Swift.Int32 { get }
         public var tier: ExportedKotlinPackages.com.leoho.buyledger.shared.coremodel.CustomerTier { get }
         public var totalSpent: Swift.String { get }
-        public init(name: Swift.String, initials: Swift.String, tier: ExportedKotlinPackages.com.leoho.buyledger.shared.coremodel.CustomerTier, orderCount: Swift.Int32, totalSpent: Swift.String, lastOrderEpochMillis: Swift.Int64)
-        public func copy(name: Swift.String, initials: Swift.String, tier: ExportedKotlinPackages.com.leoho.buyledger.shared.coremodel.CustomerTier, orderCount: Swift.Int32, totalSpent: Swift.String, lastOrderEpochMillis: Swift.Int64) -> ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.customers.CustomerItem
+        public init(name: Swift.String, tier: ExportedKotlinPackages.com.leoho.buyledger.shared.coremodel.CustomerTier, orderCount: Swift.Int32, totalSpent: Swift.String, lastOrderEpochMillis: Swift.Int64)
+        public func copy(name: Swift.String, tier: ExportedKotlinPackages.com.leoho.buyledger.shared.coremodel.CustomerTier, orderCount: Swift.Int32, totalSpent: Swift.String, lastOrderEpochMillis: Swift.Int64) -> ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.customers.CustomerItem
     }
     public final class CustomersState: KotlinRuntime.KotlinBase {
         public var content: any ExportedKotlinPackages.com.leoho.buyledger.shared.presentation.customers.CustomersContent { get }

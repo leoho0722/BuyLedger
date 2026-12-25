@@ -43,7 +43,6 @@ struct CustomersViewStateTests {
         let state = makeLoadedState([
             SharedPresentation.customers.CustomerItem(
                 name: "Amy",
-                initials: "AM",
                 tier: .VIP,
                 orderCount: 2,
                 totalSpent: "830.5",
@@ -59,7 +58,6 @@ struct CustomersViewStateTests {
             viewState.customers == [
                 CustomerSummary(
                     name: "Amy",
-                    initials: "AM",
                     tier: .vip,
                     orderCount: 2,
                     totalSpent: .literal("830.5"),
@@ -77,7 +75,6 @@ struct CustomersViewStateTests {
         let state = makeLoadedState([
             SharedPresentation.customers.CustomerItem(
                 name: "New",
-                initials: "N",
                 tier: .NEW,
                 orderCount: 1,
                 totalSpent: "3",
@@ -85,7 +82,6 @@ struct CustomersViewStateTests {
             ),
             SharedPresentation.customers.CustomerItem(
                 name: "Regular",
-                initials: "R",
                 tier: .REGULAR,
                 orderCount: 1,
                 totalSpent: "2",
@@ -93,7 +89,6 @@ struct CustomersViewStateTests {
             ),
             SharedPresentation.customers.CustomerItem(
                 name: "Vip",
-                initials: "V",
                 tier: .VIP,
                 orderCount: 1,
                 totalSpent: "1",
@@ -309,7 +304,6 @@ private extension CustomersViewStateTests {
     ) -> SharedPresentation.customers.CustomerItem {
         SharedPresentation.customers.CustomerItem(
             name: name,
-            initials: "XX",
             tier: .REGULAR,
             orderCount: 1,
             totalSpent: totalSpent,

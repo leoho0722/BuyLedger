@@ -141,7 +141,6 @@ extension CustomersViewState {
             content: .loaded([
                 CustomerSummary(
                     name: "陳小美",
-                    initials: "陳",
                     tier: .vip,
                     orderCount: 12,
                     totalSpent: 48_600,
@@ -149,7 +148,6 @@ extension CustomersViewState {
                 ),
                 CustomerSummary(
                     name: "林大同",
-                    initials: "林",
                     tier: .regular,
                     orderCount: 3,
                     totalSpent: 5_200,

@@ -9,10 +9,11 @@ import Foundation
 import SnapshotTesting
 import SwiftUI
 import Testing
+import UIKit
 
 @testable import BuyLedger
 
-/// `CustomersView` 的快照測試，涵蓋有資料與無資料兩種狀態
+/// `CustomersView` 的快照測試，涵蓋有資料 (含深色外觀與最大字級) 與無資料
 @MainActor
 struct SnapshotCustomersTests {
 
@@ -39,6 +40,33 @@ struct SnapshotCustomersTests {
         assertSnapshot(of: view, as: .image)
     }
 
+    /// 驗證深色外觀與最大字級時，前三名與名單的文字都看得到，畫面符合基準圖
+    ///
+    /// - Note: 最大字級的列改為上下排列，高度加到 3600 露出完整列表
+    ///
+    /// - Parameter variant: 要驗證的外觀與字級
+    @Test("深色外觀與最大字級", arguments: AppearanceVariant.allCases)
+    func customersView_不同外觀與字級_文字都看得到(variant: AppearanceVariant) {
+        // Given
+        let viewState = CustomersViewState(content: .loaded(makeSampleCustomers()))
+
+        // When
+        let view = NavigationStack {
+            CustomersView(viewState: viewState, send: { _ in })
+        }
+            .environment(\.locale, AppLanguage.traditionalChinese.locale)
+            .environment(\.colorScheme, variant.colorScheme)
+            .environment(\.dynamicTypeSize, variant.dynamicTypeSize)
+            .frame(width: 393, height: variant.height)
+
+        // Then
+        assertSnapshot(
+            of: view,
+            as: .image(traits: UITraitCollection(userInterfaceStyle: variant.interfaceStyle)),
+            named: variant.rawValue
+        )
+    }
+
     /// 驗證客戶頁沒有任何客戶時顯示空狀態，不顯示名次徽章與排行卡，畫面符合基準圖
     ///
     /// - Note: 包在 `NavigationStack` 內，與預覽相同
@@ -61,6 +89,41 @@ struct SnapshotCustomersTests {
     }
 }
 
+// MARK: - Nested Types
+
+extension SnapshotCustomersTests {
+
+    /// 客戶頁要驗證的外觀與字級
+    enum AppearanceVariant: String, CaseIterable, Sendable {
+
+        /// 深色外觀，字級不變
+        case dark
+
+        /// 最大的輔助使用字級，淺色外觀
+        case largestText
+
+        /// 顏色的外觀
+        var colorScheme: ColorScheme {
+            self == .dark ? .dark : .light
+        }
+
+        /// 解析動態色彩時使用的外觀
+        var interfaceStyle: UIUserInterfaceStyle {
+            self == .dark ? .dark : .light
+        }
+
+        /// 文字大小
+        var dynamicTypeSize: DynamicTypeSize {
+            self == .largestText ? .accessibility5 : .large
+        }
+
+        /// 看得到完整名單的高度
+        var height: CGFloat {
+            self == .largestText ? 3_600 : 1_800
+        }
+    }
+}
+
 // MARK: - Private Method
 
 private extension SnapshotCustomersTests {
@@ -72,7 +135,6 @@ private extension SnapshotCustomersTests {
         [
             CustomerSummary(
                 name: "林書宇",
-                initials: "SY",
                 tier: .vip,
                 orderCount: 2,
                 totalSpent: 17_480,
@@ -80,7 +142,6 @@ private extension SnapshotCustomersTests {
             ),
             CustomerSummary(
                 name: "Ariel 陳",
-                initials: "AC",
                 tier: .regular,
                 orderCount: 1,
                 totalSpent: 9_890,
@@ -88,7 +149,6 @@ private extension SnapshotCustomersTests {
             ),
             CustomerSummary(
                 name: "Mika 周",
-                initials: "MZ",
                 tier: .regular,
                 orderCount: 2,
                 totalSpent: 9_340,
@@ -96,7 +156,6 @@ private extension SnapshotCustomersTests {
             ),
             CustomerSummary(
                 name: "Vivi 王",
-                initials: "VW",
                 tier: .regular,
                 orderCount: 1,
                 totalSpent: 8_650,
@@ -104,7 +163,6 @@ private extension SnapshotCustomersTests {
             ),
             CustomerSummary(
                 name: "Iris 楊",
-                initials: "IY",
                 tier: .new,
                 orderCount: 1,
                 totalSpent: 8_420,
@@ -112,7 +170,6 @@ private extension SnapshotCustomersTests {
             ),
             CustomerSummary(
                 name: "Joyce 黃",
-                initials: "JH",
                 tier: .vip,
                 orderCount: 0,
                 totalSpent: 0,

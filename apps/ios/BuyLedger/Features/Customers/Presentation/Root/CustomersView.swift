@@ -6,6 +6,7 @@
 //
 
 import BuyLedgerSharedPresentation
+import LeoKit
 import SwiftUI
 
 /// 客戶名單畫面
@@ -15,10 +16,6 @@ struct CustomersView: View {
 
     /// App 根層依語言偏好注入的 `locale`
     @Environment(\.locale) private var locale
-
-    /// 客戶列頭像尺寸，隨 Dynamic Type 縮放
-    @ScaledMetric(relativeTo: .body)
-    private var customerAvatarSize: CGFloat = CustomerListRow.avatarSize
 
     /// 畫面顯示的值
     let viewState: CustomersViewState
@@ -32,11 +29,11 @@ struct CustomersView: View {
     var body: some View {
         ScrollView {
             content
-                .padding(BLSpacing.large)
+                .padding(LKSpacing.spacing16)
                 .frame(maxWidth: .infinity, alignment: .leading)
         }
         .blReadableScrollContent(.text)
-        .background(.blBackground)
+        .background(LKColor.bgCanvas)
         .accessibilityIdentifier(BLAccessibilityID.Customers.listRoot)
         .navigationTitle(Text("settings.more.label.customers"))
     }
@@ -62,7 +59,7 @@ private extension CustomersView {
             emptyState
 
         case .customers:
-            VStack(alignment: .leading, spacing: BLSpacing.large) {
+            VStack(alignment: .leading, spacing: LKSpacing.spacing16) {
                 topThree(topCustomers: viewState.topCustomers)
 
                 customerList(customers: viewState.customers)
@@ -97,14 +94,14 @@ private extension CustomersView {
     /// 沒有訂單時的客戶空狀態
     @ViewBuilder
     var emptyState: some View {
-        ContentUnavailableView(
-            "customers.list.label.customers",
+        LKEmptyState(
+            AppLanguage.resolve("customers.list.label.customers", locale: locale),
             systemImage: "person.2",
-            description: Text("customers.list.message.createOrderSee")
+            message: AppLanguage.resolve("customers.list.message.createOrderSee", locale: locale)
         )
         .frame(maxWidth: .infinity)
         .containerRelativeFrame(.vertical)
-        .background(.blBackground)
+        .background(LKColor.bgCanvas)
         .accessibilityIdentifier(BLAccessibilityID.Customers.listEmptyState)
     }
 
@@ -114,17 +111,17 @@ private extension CustomersView {
     /// - Returns: 強調卡片區塊
     @ViewBuilder
     func topThree(topCustomers: [TopCustomer]) -> some View {
-        VStack(alignment: .leading, spacing: BLSpacing.medium) {
+        VStack(alignment: .leading, spacing: LKSpacing.spacing12) {
             Text(viewState.topCountLabel)
-                .font(BLTypographyStyle.subhead.font.weight(.semibold))
-                .foregroundStyle(.blSecondaryLabel)
+                .font(LKFont.label)
+                .foregroundStyle(LKColor.textSecondary)
                 .textCase(.uppercase)
 
             LazyVGrid(
                 columns: [
-                    GridItem(.adaptive(minimum: 240, maximum: 360), spacing: BLSpacing.medium),
+                    GridItem(.adaptive(minimum: 240, maximum: 360), spacing: LKSpacing.spacing12),
                 ],
-                spacing: BLSpacing.medium
+                spacing: LKSpacing.spacing12
             ) {
                 ForEach(topCustomers) { ranked in
                     Button {
@@ -135,9 +132,7 @@ private extension CustomersView {
                         )
                     } label: {
                         CustomerTopCard(customer: ranked.customer, rank: ranked.rank)
-                            .contentShape(
-                                RoundedRectangle(cornerRadius: BLRadius.large, style: .continuous)
-                            )
+                            .contentShape(LKShape.lg)
                     }
                     .buttonStyle(.plain)
                     .accessibilityHint(
@@ -167,11 +162,11 @@ private extension CustomersView {
     /// - Returns: 客戶列表
     @ViewBuilder
     func customerList(customers: [CustomerSummary]) -> some View {
-        VStack(alignment: .leading, spacing: BLSpacing.medium) {
+        VStack(alignment: .leading, spacing: LKSpacing.spacing12) {
             HStack(alignment: .firstTextBaseline) {
                 Text("customers.list.label.allCustomers")
-                    .font(BLTypographyStyle.subhead.font.weight(.semibold))
-                    .foregroundStyle(.blSecondaryLabel)
+                    .font(LKFont.label)
+                    .foregroundStyle(LKColor.textSecondary)
                     .textCase(.uppercase)
 
                 Spacer()
@@ -182,12 +177,12 @@ private extension CustomersView {
                         defaultValue: "\(customers.count)"
                     )
                 )
-                .blTextStyle(.footnote)
-                .foregroundStyle(.blSecondaryLabel)
+                .font(LKFont.footnote)
+                .foregroundStyle(LKColor.textSecondary)
             }
 
-            BLCard(padding: 0) {
-                LazyVStack(spacing: 0) {
+            LKCard(flush: true) {
+                LazyVStack(spacing: LKSpacing.spacing0) {
                     ForEach(Array(customers.enumerated()), id: \.element.id) { index, customer in
                         Button {
                             send(
@@ -219,10 +214,7 @@ private extension CustomersView {
 
                         if index < customers.count - 1 {
                             Divider()
-                                .padding(
-                                    .leading,
-                                    CustomerListRow.dividerInset(avatarSize: customerAvatarSize)
-                                )
+                                .padding(.leading, CustomerListRow.dividerInset)
                         }
                     }
                 }

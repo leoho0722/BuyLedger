@@ -461,7 +461,6 @@ class CustomersStoreTest {
      */
     private fun makeItem(name: String, orderCount: Int, totalSpent: String, day: Int = 1) = CustomerItem(
         name = name,
-        initials = name.take(1),
         tier = CustomerTier.REGULAR,
         orderCount = orderCount,
         totalSpent = totalSpent,

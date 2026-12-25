@@ -30,7 +30,6 @@ public sealed interface CustomersContent {
  * 客戶名單的一列
  *
  * @property name 客戶名稱
- * @property initials 顯示在頭像上的姓名縮寫
  * @property tier 客戶分級
  * @property orderCount 計入營收的訂單筆數
  * @property totalSpent 累計消費的正規化十進位字串，單位是新台幣
@@ -38,7 +37,6 @@ public sealed interface CustomersContent {
  */
 public data class CustomerItem(
     val name: String,
-    val initials: String,
     val tier: CustomerTier,
     val orderCount: Int,
     val totalSpent: String,

@@ -7,6 +7,7 @@ BuyLedger 的 Apple 平台實作。產品介紹與 monorepo 結構見 repo 根�
 - **Swift 6 + SwiftUI**：strict concurrency
 - **TCA ([Swift Composable Architecture](https://github.com/pointfreeco/swift-composable-architecture))**：feature 狀態、商業邏輯、副作用與依賴注入
 - **SwiftData**：切換到共用資料庫之前的主要資料庫；切換之後由 App 在背景寫回，供裝回 2.7.0 使用。CloudKit 同步介面 (`PersistenceContainer.CloudKitOption`) 已預留，待 Apple Developer 帳號 provision 後接上
+- **[LeoKit](https://github.com/leoho0722/LeoKit)**：設計系統的 tokens 與元件，畫面改用共用 Store 之後逐一套用；還沒套用的畫面使用 `Shared/DesignSystem/`
 - **Swift Charts**：Insights 頁的趨勢、類別與成本結構視覺化
 - **EventKit**：開團訂購提醒寫入／移除系統行事曆 (`CalendarReminderService`)；因需移除既有事件而請求 full access
 - **[LKAIKit](https://github.com/leoho0722/LKAIKit)**：訂單 AI 商品明細總結 (chat streaming，`AISummaryService` 經 LKAIKit 呼叫 Anthropic)
@@ -97,7 +98,7 @@ apps/ios/
 │   │   ├── Customers/            # 客戶名單
 │   │   │   └── Presentation/
 │   │   │       ├── Root/         # CustomersView、畫面狀態與共用 Store 工廠 (資料來自 shared/ 的客戶 Store)
-│   │   │       └── Formatting/   # CustomerTierTitleFormatStyle 與名次徽章樣式
+│   │   │       └── Formatting/   # CustomerTierTitleFormatStyle
 │   │   ├── Dashboard/            # 總覽頁
 │   │   │   ├── Presentation/
 │   │   │   │   ├── Root/         # DashboardFeature
@@ -177,7 +178,7 @@ apps/ios/
 ├── BuyLedgerTests/               # 單元測試，鏡像正式程式碼目錄
 │   ├── Features/<Feature>/、Core/、Shared/、App/Testing/ # 對應正式程式碼同名目錄的測試
 │   ├── AccessibilityIDs/         # BLAccessibilityID 測試
-│   ├── Guards/                   # 原始碼掃描與守門測試；多檔的守門分 AccessibilityIdentifier、ActionGrouping、DependencyConvention、DesignSystemSourceScan、LayerBoundary、LocalizationCatalog、ProjectionWriteBoundary、ServiceOwnership、UITestConvention，共用掃描器在 Scanning/
+│   ├── Guards/                   # 原始碼掃描與守門測試；多檔的守門分 AccessibilityIdentifier、ActionGrouping、DependencyConvention、DesignSystemSourceScan、LayerBoundary、LocalizationCatalog、ProjectionWriteBoundary、ServiceOwnership、UITestConvention、VisualTokenScan，共用掃描器在 Scanning/
 │   ├── SnapshotTests/            # snapshot 測試；baseline 在 __Snapshots__/<測試檔名>/
 │   ├── Parity/                   # 公式、寫入結果與帳本 checksum 對照資料的錄製與比對 (資料在 shared/fixtures/)，各主題的輸入與計算在 Subjects/，帳本的序列化在 Dataset/，寫入情境在 RepositoryScenarios/
 │   ├── SharedBridge/             # 從 Swift 呼叫共用 Kotlin 模組的測試

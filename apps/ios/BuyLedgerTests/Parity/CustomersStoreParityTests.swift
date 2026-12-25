@@ -79,9 +79,6 @@ private extension CustomersStoreParityTests {
     /// 對照檔內一位客戶的彙總
     struct Row: Decodable, Sendable {
 
-        /// 姓名縮寫
-        let initials: String
-
         /// 最近一筆訂單的日期
         let lastOrderDateEpochMillis: EpochMilliseconds
 
@@ -105,7 +102,6 @@ private extension CustomersStoreParityTests.Row {
     var summary: CustomerSummary {
         CustomerSummary(
             name: name,
-            initials: initials,
             tier: tier,
             orderCount: orderCount,
             totalSpent: totalSpent.value,

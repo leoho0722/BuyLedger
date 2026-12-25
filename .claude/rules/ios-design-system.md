@@ -7,6 +7,7 @@ paths:
   - "apps/ios/BuyLedger/Features/**/Components/**"
   - "apps/ios/BuyLedger/Resources/Assets.xcassets/**"
   - "apps/ios/BuyLedgerTests/Guards/DesignSystemSourceScan/*.swift"
+  - "apps/ios/BuyLedgerTests/Guards/VisualTokenScan/*.swift"
   - "apps/ios/BuyLedgerTests/Shared/DesignSystem/ContrastComplianceTests.swift"
 ---
 
@@ -20,6 +21,18 @@ paths:
 - **元件上移到 `Shared/DesignSystem/` 須同時滿足三條件**：不綁 store、以 closure 與呼叫端溝通、不依賴任何 Feature 型別；任一不滿足就留在 feature 底下，即使被多個 feature 呼叫。
     - 帶領域詞彙不構成上移理由 (`PaymentMethodEditorSheet` 以布林旗標參數化才得以上移)；每個新元件都逐條核對三條件。
 - **與特定元件耦合的 extension 留在元件檔** (kit「放 `Core/Extensions/`」的例外)：`blCardShadow()`／`blTextStyle()` 與其 `ViewModifier` 同檔，`ButtonStyle where Self == BLButtonStyle` 的工廠留在 `BLButtonStyle.swift`；可獨立重用的通用 extension 才依 kit 抽出。
+
+## LeoKit
+
+- **每個 feature 先換成共用 Store，再套 LeoKit，分成兩個提交**：換 Store 的提交不更新參考圖，才看得出版面有沒有被改到。
+- **已套用的畫面只用 LeoKit 的 tokens 與元件**：`LKSpacing`、`LKFont`、`LKColor`、`LKShape` 取代 `BLSpacing`、`.blTextStyle(_:)`、`.blX` 與 `BLRadius`，同一個畫面不混用兩套。
+    - 保留的 `BL*`：輸入欄 (`BLTextField`、`BLNumberField`，LeoKit 的輸入欄沒有焦點、選取與鍵盤類型的參數)、`BLLoadFailureView`、閱讀寬度修飾，以及圖表與熱度圖。
+    - 元件不足或有缺陷時在 LeoKit 的 repo 修正後升版，不在 App 內複製元件。
+- **畫面不寫視覺數值的字面值** (`Features/` 的內距、間距、圓角、字級與由分量建立的顏色，`0` 也算)，`VisualTokenScanTests` 守門：還沒套用的檔案列在 `VisualTokenException`，套用時一起移除；清單裡的檔案已經沒有違規時測試也會失敗。
+- **`LKAvatar` 的邊長固定，使用處不讓首字隨字級放大** (參考 `CustomerAvatar`)，否則首字會被截成「…」；姓名要另外以文字顯示並隨字級放大。
+- **左右並排的文字與金額在輔助使用的字級改為上下排列** (參考 `CustomerListRow.detailLayout`)：金額被擠到換行時數字會從中間斷開。套 LeoKit 的提交要有最大字級的參考圖。
+- **LeoKit 的元件收已解析的 `String`，不收 `LocalizedStringResource`**：經 `AppLanguage.resolve(_:locale:)` 以注入的 `locale` 解析，直接用 `String(localized:)` 會忽略 App 內的語言設定。
+- **`LKBadge` 的色調有意義** (成功、警告、危險)，不拿來區分名次或順序。
 
 ## 單一來源
 

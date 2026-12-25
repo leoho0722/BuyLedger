@@ -17,9 +17,6 @@ struct CustomerSummary: Equatable, Sendable {
     /// 客戶姓名
     let name: String
 
-    /// 顯示在頭像上的姓名縮寫
-    let initials: String
-
     /// 客戶分級
     let tier: CustomerTier
 
@@ -67,7 +64,6 @@ extension CustomerSummary {
         }
         self.init(
             name: item.name,
-            initials: item.initials,
             tier: tier,
             orderCount: Int(item.orderCount),
             totalSpent: totalSpent,
