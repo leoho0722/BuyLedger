@@ -23,9 +23,10 @@
   - spectra-exclude: ci-guardrails / Running on a fork without secrets | `ci.yml` 沒有讀取任何 secret，以搜尋 `secrets.` 確認
   - spectra-exclude: backend-api-access / A sample is changed | workflow 的行為無法在專案的測試內執行；判斷步驟在只改樣本時回報後端與 iOS 都要執行
 - [x] 1.3 [after: 1.2] (要先有 Go module) 依 design「契約樣本放 `shared/backend-contract/`」與「API 契約與錯誤格式」新增 `shared/backend-contract/` (README、樣本與 `future/` 的未來版樣本)，並實作 `internal/httpapi`：四條路由、把資料組成回應、錯誤格式、`Cache-Control: no-store`、4 KB 的請求上限，以及依 design「Log 只記診斷需要的欄位」寫的 log；驗證器、匯率、選單與憑證都以介面注入，介面交換的是資料，不是組好的 JSON 文字。README 寫明匯率字串的寫法、Base64 的寫法，以及用戶端要忽略不認得的欄位與供應商。讓 spec「Errors have one documented shape and reveal no internals」、「Field names in JSON bodies are camelCase」、「Published routes stay compatible with released apps」、「Backend logs carry only diagnostic fields」與「Backend responses are not stored by HTTP caches」成立。驗證：以替身呼叫四條路由，輸出和樣本相同；`future/` 的每一份去掉多出來的欄位與供應商後和基本樣本相同，只改其中一份時測試失敗並指出檔案；多帶一個不認得欄位的憑證請求照常處理；錯誤代碼表的九列各有一個測試；把任一欄位改名時測試失敗；樣本的 key 都是 camelCase (`rates` 的幣別代碼除外)，故意放入 `updated_at` 時測試失敗並指出檔案與欄位；以 `public_key` 取代 `publicKey` 的請求回 400 `invalid_request`；以已知的假 token、假公鑰與假 Key 搜尋 log 與錯誤回應，沒有結果。
-- [ ] 1.4 [after: 1.1] (要先確認基底) 依 design「模型選單是版本庫內的設定檔」實測 `claude-haiku-5-5`、`claude-sonnet-5-6` 與 `claude-opus-5-6`：以量完即刪的探針測試，在 iPhone 17 模擬器的單元測試 host 呼叫 `AISummaryService.liveValue`，每個模型各用 8 筆範例訂單與 200 個品項的提示執行三次，記錄第一段文字與完成的秒數、字數，以及有沒有失敗。Key 由 App 自己從本機設定讀取，主對話不讀取也不印出它。驗證：18 次的結果寫進紀錄；一個模型六次都在 30 秒內完成而且沒有失敗才算通過；有模型沒通過時，先把 design 列出的三種做法交給使用者決定，再以 `/spectra-ingest` 依結果更新 design 的初始內容 (spec 不寫死有哪些模型)；`git status --short` 沒有探針測試。
+- [x] 1.4 [after: 1.1] (要先確認基底) 依 design「模型選單是版本庫內的設定檔」實測 `claude-haiku-5-5`、`claude-sonnet-5-6` 與 `claude-opus-5-6`：以量完即刪的探針測試，在 iPhone 17 模擬器的單元測試 host 呼叫 `AISummaryService.liveValue`，每個模型各用 8 筆範例訂單與 200 個品項的提示執行三次，記錄第一段文字與完成的秒數、字數，以及有沒有失敗。Key 由 App 自己從本機設定讀取，主對話不讀取也不印出它。驗證：18 次的結果寫進紀錄；一個模型六次都在 30 秒內完成而且沒有失敗才算通過；有模型沒通過時，先把 design 列出的三種做法交給使用者決定，再以 `/spectra-ingest` 依結果更新 design 的初始內容 (spec 不寫死有哪些模型)；`git status --short` 沒有探針測試。
   - 2026-12-25 執行 18 次，全部在 0.5 秒內以額度已用完被 Anthropic 拒絕，沒有量到速度。等使用者處理帳號額度後重跑；提示內容與測試程式都已確認可用。
   - PR 不等這一項就合併，改為擋下第一次正式部署 (`02-backend-deployment` 的 4.3)；理由見 `decisions.md` 的 G2。
+  - 2026-12-25 使用者提高用量限制後重跑，18 次都完成，三個模型都通過，最慢的一次是 25.6 秒；數字見 `decisions.md` 的 G2。
 
 ## 2. 驗證呼叫者
 
@@ -38,7 +39,7 @@
 
 ## 4. AI 模型選單與憑證
 
-- [ ] 4.1 [after: 1.3, 1.4] (輸出格式要和契約樣本一致；只放 1.4 通過的模型) 依 design「模型選單是版本庫內的設定檔」實作 `internal/aimodels`。讓 spec「The backend provides the menu of selectable AI models」成立。驗證：`models.json` 的模型等於 1.4 通過的模型，預設是 `claude-haiku-5-5`；以測試專用的假選單經處理函式的輸出和契約樣本相同，改動 `models.json` 時這個測試不受影響；以錯誤的選單 (未知的預設、重複的識別碼、空白名稱、沒有模型) 測試，每種都回報供應商名稱。
+- [x] 4.1 [after: 1.3, 1.4] (輸出格式要和契約樣本一致；只放 1.4 通過的模型) 依 design「模型選單是版本庫內的設定檔」實作 `internal/aimodels`。讓 spec「The backend provides the menu of selectable AI models」成立。驗證：`models.json` 的模型等於 1.4 通過的模型，預設是 `claude-haiku-5-5`；以測試專用的假選單經處理函式的輸出和契約樣本相同，改動 `models.json` 時這個測試不受影響；以錯誤的選單 (未知的預設、重複的識別碼、空白名稱、沒有模型) 測試，每種都回報供應商名稱。
   - spectra-exclude: backend-ai-service / A candidate model is too slow for one app | 這是把模型放進選單之前的人工實測規則，結果寫在紀錄；程式沒有對應的分支
 - [x] 4.2 [after: 1.3] (輸出格式要和契約樣本一致) 依 design「AI 摘要金鑰以 HPKE 封裝後回傳」實作 `internal/credential`，並產生 `shared/backend-contract/sealed-key.json`。讓 spec「The provider key leaves the backend only sealed to the requesting app instance」成立。驗證：從樣本內的私鑰導出的公鑰和樣本的公鑰相同，並以這把私鑰解出明文；換私鑰或換 `info` 都解不開；同一公鑰兩次的結果不同；用一次性的 Swift 程式以 CryptoKit 導出公鑰並解開同一份樣本，結果寫進紀錄。
 - [x] 4.3 [after: 3.2, 4.1, 4.2] (與 3.2 都改 `go.mod`；路由要用選單與封裝) 依 design「讀取金鑰的快取與失敗處理」實作 `internal/secret`，並接上 `POST /v1/ai-credentials`。讓 spec「A credential request is validated before the key is read」與「The provider key is read from the secret store with a bounded cache」成立。驗證：「request validation」的七列都有測試，被拒絕的請求沒有讀取 Secrets Manager；以注入的時間涵蓋 5 分鐘快取、重新讀取失敗時沿用舊值、沒有值時 30 秒內只讀一次；強制查詢的匯率更新在快取有效時仍重新讀取，並回報所用 Key 的版本識別碼；空字串與含換行的 Key 視為失敗。
@@ -54,4 +55,5 @@
   - spectra-exclude: monorepo-layout / Reading the layout contract | 文件內容，以人工核對 README
   - spectra-exclude: monorepo-layout / No placeholder directories on disk | 目錄狀態，以 `ls apps shared` 確認
 - [x] 5.3 [after: 5.2] (審查完整的改動) 由未參與實作的審查者以 `/code-review` 審查完整差異，`fable-arch-reviewer` 審架構，另跑 `/spectra-audit` 檢查驗證、加密與 log。驗證：審查者、每項發現與處理結果寫進 `decisions.md`；必修項目修完後受影響的測試 0 失敗。
-- [ ] 5.4 [after: 5.3] (審查通過才能合併；1.4 與 4.1 完成後才歸檔) 開 PR (`features/backend-service` → `features/kmp-3.0.0`)，CI 與審查都通過後合併；接著以 `/spectra-archive` 歸檔 (短命分支加自己的 PR)。驗證：合併後的提交 CI 全部通過；`spectra list` 不再列出本 change；最後的回覆指向 `decisions.md`。
+- [x] 5.4 [after: 5.3] (審查通過才能合併；1.4 與 4.1 完成後才歸檔) 開 PR (`features/backend-service` → `features/kmp-3.0.0`)，CI 與審查都通過後合併；接著以 `/spectra-archive` 歸檔 (短命分支加自己的 PR)。驗證：合併後的提交 CI 全部通過；`spectra list` 不再列出本 change；最後的回覆指向 `decisions.md`。
+  - PR #42 於 2026-12-25 合併，合併後的提交 `d9e4fb83` CI 全部通過。歸檔放在自己的 PR，合併後才算全部完成。
