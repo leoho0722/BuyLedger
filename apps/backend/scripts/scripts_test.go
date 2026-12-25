@@ -13,6 +13,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/leoho0722/BuyLedger/apps/backend/internal/templatetest"
 )
@@ -767,6 +768,7 @@ func TestStackIsUpdatedThenProtected(t *testing.T) {
 }
 
 func TestFailedUpdateStopsAndNamesTheResource(t *testing.T) {
+	started := time.Now().Truncate(time.Second)
 	r := newRun(t)
 	r.write("app-ids", iosAppID, 0o600)
 	r.env = deployEnvironment("test", "", r.folder)
@@ -778,6 +780,14 @@ func TestFailedUpdateStopsAndNamesTheResource(t *testing.T) {
 	// 失敗原因可能帶有 ARN，只列出資源名稱與狀態
 	if strings.Contains(r.read("aws/arguments"), "ResourceStatusReason") {
 		t.Error("查詢了失敗原因")
+	}
+	// 事件包含以前的部署，不限制時間的話會列出早就排除的失敗
+	since := regexp.MustCompile(`Timestamp>='([^']+)'`).FindStringSubmatch(r.read("aws/arguments"))
+	if since == nil {
+		t.Fatal("查詢事件時沒有限制在這次部署")
+	}
+	if from, err := time.Parse(time.RFC3339, since[1]); err != nil || from.Before(started) || from.After(time.Now()) {
+		t.Errorf("事件從 %q 開始列出，部署是 %v 開始的", since[1], started)
 	}
 }
 

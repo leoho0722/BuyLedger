@@ -27,6 +27,8 @@ jq -n --rawfile appIds "$APP_IDS_FILE" '{
   ApiReservedConcurrency: env.API_RESERVED_CONCURRENCY
 } | to_entries | map({ParameterKey: .key, ParameterValue: .value})' >"$temporary/parameters.json"
 
+started=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+
 # 重新執行同一次部署時沒有變更，視為成功
 if ! aws cloudformation deploy --stack-name "$service_stack" --template-file "$(dirname "$0")/../infra/service.yaml" \
   --parameter-overrides "file://$temporary/parameters.json" --role-arn "$EXECUTION_ROLE_ARN" \
@@ -35,8 +37,9 @@ if ! aws cloudformation deploy --stack-name "$service_stack" --template-file "$(
   reason=$(aws_error)
   # 失敗原因可能帶有 ARN 或主機名稱，公開的 log 只列出資源與狀態
   # 第一次建立失敗時，復原會再產生每個資源的刪除事件，所以要看得夠多
+  # 事件包含以前的部署，只看這次開始之後的
   aws cloudformation describe-stack-events --stack-name "$service_stack" --max-items 300 \
-    --query "StackEvents[?contains(ResourceStatus, 'FAILED')].[LogicalResourceId, ResourceType, ResourceStatus]" --output text 2>/dev/null || true
+    --query "StackEvents[?Timestamp>='$started' && contains(ResourceStatus, 'FAILED')].[LogicalResourceId, ResourceType, ResourceStatus]" --output text 2>/dev/null || true
   fail "更新 $service_stack 失敗$reason，原因請看 AWS 主控台裡這個 stack 的事件與變更集；第一次建立就失敗時，要先刪除這個 stack 才能再部署"
 fi
 
