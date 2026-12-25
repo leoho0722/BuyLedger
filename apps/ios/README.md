@@ -655,6 +655,7 @@ TestFlight 的 build 上傳 90 天後過期，過期就不能安裝。需要能�
 
 - `AISummaryStorePerformanceTests`：AI 摘要連續收到 500 個片段，記錄宿主把共用狀態對映成畫面值的時間總和，不設門檻。
 - `OrdersFeaturePerformanceTests`、`OrdersFeatureFilterSheetPerformanceTests`：以大量訂單量測訂單清單的篩選與篩選面板的分組。
+- `QuoteTypingPerformanceTests`：在報價頁每 100 毫秒改一次商品定價或目標毛利，量測每按一鍵主執行緒執行的時間。
 - `SharedLedgerPerformanceTests`：以 1,000 筆訂單與 960 張照片量測整批讀取、切換與對齊。
 - `SharedStoreHostPerformanceTests`：在合成訂單清單每 100 毫秒輸入一個字，量測共用 Store 的宿主送出意圖的時間、對映次數與記憶體；另外量測開啟客戶頁到第一份內容，以及寫入訂單後更新的時間。結果與門檻見 [`shared/README.md`](../../shared/README.md) 的「畫面與寫入的量測」。
 
@@ -674,7 +675,7 @@ TestFlight 的 build 上傳 90 天後過期，過期就不能安裝。需要能�
 
    只最佳化 `BuyLedger` target：全部套件都開啟時，Swift 編譯器會在 `swift-issue-reporting` 當掉。
 
-3. 在 log 以 `[Performance]` 找出時間與記憶體 (`SharedStoreHostPerformanceTests` 與 `AISummaryStorePerformanceTests` 每個測試印出一行 JSON，時間的單位是毫秒)，再還原測試計畫並刪除暫存目錄。
+3. 在 log 以 `[Performance]` 找出時間與記憶體 (`QuoteTypingPerformanceTests`、`SharedStoreHostPerformanceTests` 與 `AISummaryStorePerformanceTests` 每個測試印出一行 JSON，時間的單位是毫秒)，再還原測試計畫並刪除暫存目錄。
 
 完整規則見 `openspec/` 的 `primary-store-switch`、`legacy-store-import`、`shadow-dual-write` 與 `migration-diagnostics` 規格。
 

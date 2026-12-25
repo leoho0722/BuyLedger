@@ -34,6 +34,7 @@
         "AISummaryStorePerformanceTests",
         "OrdersFeatureFilterSheetPerformanceTests",
         "OrdersFeaturePerformanceTests",
+        "QuoteTypingPerformanceTests",
         "SharedLedgerPerformanceTests",
         "SharedStoreHostPerformanceTests"
       ]

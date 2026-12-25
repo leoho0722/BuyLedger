@@ -80,12 +80,12 @@ paths:
 - **`BuyLedger.xctestplan` 的 `BuyLedgerTests` 關閉平行執行 (`"parallelizable" : false`)，不得改回平行**：同一 process 內並行使用多個版本化 schema 的容器 (`SchemaMigrationTests` 與 `FeeBackfillRecords*Tests` 的舊版 schema 與其他 SwiftData 測試) 時，SwiftData `save` 會從 `KeyedEncodingContainer.encodeNil` 丟出 Objective-C 例外，整個測試 process 崩潰。
     - 再出現 `Crash: BuyLedger` 時，先查 test plan 是否被改回平行、`BuyLedgerDatabase` 的 context 是否仍關閉自動存檔 (見 `ios-data-layer.md`「訂單寫入」)，以及崩潰報告 `~/Library/Logs/DiagnosticReports/BuyLedger-*.ips` 的崩潰執行緒。
 
-## 效能測試 (`AISummaryStorePerformanceTests`、`OrdersFeaturePerformanceTests`、`OrdersFeatureFilterSheetPerformanceTests`、`SharedLedgerPerformanceTests`、`SharedStoreHostPerformanceTests`)
+## 效能測試 (`AISummaryStorePerformanceTests`、`OrdersFeaturePerformanceTests`、`OrdersFeatureFilterSheetPerformanceTests`、`QuoteTypingPerformanceTests`、`SharedLedgerPerformanceTests`、`SharedStoreHostPerformanceTests`)
 
 - **用 `ContinuousClock` 計時加顯式上限斷言，不用 `measure { }`**：MobileBuildMCP 拆成 `build-for-testing` + `test-without-building` 執行，`.xctestrun` 讀不到 baseline，`measure` 恆為通過。
     - 門檻抓數量級退化 (約正常耗時的 6 倍)；過寬的門檻在此工具鏈下等同恆真。
     - `AISummaryStorePerformanceTests` 例外，只記錄時間、不設上限：測試通過不代表沒有退化，要看 log 的數字。
-    - `SharedLedgerPerformanceTests`、`SharedStoreHostPerformanceTests` 的門檻只適用最佳化的建置，Debug 建置超過門檻不代表退化；執行步驟見 `apps/ios/README.md` 的「效能測試」。
+    - `QuoteTypingPerformanceTests`、`SharedLedgerPerformanceTests`、`SharedStoreHostPerformanceTests` 的門檻只適用最佳化的建置，Debug 建置超過門檻不代表退化；執行步驟見 `apps/ios/README.md` 的「效能測試」。
     - 效能測試類別都列在 `BuyLedger.xctestplan` 的 `skippedTests`，`-only-testing:BuyLedgerTests/<類別>` 不會覆寫它 (執行數為 0)；單獨跑時暫時把它移出 `skippedTests`，跑完還原。
     - 新增效能測試類別時同步加進 `skippedTests` 與 `.github/workflows/ci.yml` 的 `-skip-testing`：兩邊都依類別名列舉，漏加會讓完整回歸與 CI 跑到效能測試。
 
