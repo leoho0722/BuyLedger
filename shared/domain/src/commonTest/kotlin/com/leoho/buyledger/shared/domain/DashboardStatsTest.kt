@@ -3,6 +3,7 @@ package com.leoho.buyledger.shared.domain
 import com.ionspin.kotlin.bignum.decimal.BigDecimal
 import com.leoho.buyledger.shared.coremodel.LedgerCalendar
 import com.leoho.buyledger.shared.coremodel.LedgerOrder
+import com.leoho.buyledger.shared.coremodel.OrderStatus
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.time.Instant
@@ -43,6 +44,22 @@ class DashboardStatsTest {
         // Then
         assertEquals(listOf(decimal("100"), BigDecimal.ZERO), stats.map(DashboardStats::revenue))
         assertEquals(listOf(listOf(0.0, 100.0), listOf(100.0, 0.0)), stats.map { it.sparkline.takeLast(2) })
+    }
+
+    /** 驗證合併後的訂單取消時，仍是已確認狀態的來源訂單也不計入營業額 */
+    @Test
+    fun calculate_合併後的訂單已取消_來源維持不計入() {
+        // Given
+        val sources = listOf("A", "B").map { makeOrder(id = it, date = decemberDate, chargedAmount = decimal("100")) }
+        val merged = makeOrder(id = "M", date = decemberDate, chargedAmount = decimal("200"))
+            .copy(status = OrderStatus.CANCELLED, mergedSourceIds = listOf("A", "B"))
+
+        // When
+        val stats = calculateDecember(sources + merged)
+
+        // Then
+        assertEquals(BigDecimal.ZERO, stats.revenue)
+        assertEquals(0, stats.orderCount)
     }
 
     // spectra-scenario: analytics-trend-comparison / A whole percentage is not reported one lower
