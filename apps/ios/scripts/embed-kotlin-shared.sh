@@ -60,7 +60,8 @@ if [ "$DEBUG_BRIDGE" = false ]; then
     done
     for debug_entry in \
         BuyLedgerSharedInteropProbe \
-        makeSyntheticOrderListStore \
+        BuyLedgerSharedDebugSupport \
+        seedLedger \
         injectLedgerQueryFault \
         injectLedgerWriteFault \
         probeLedgerWrite \

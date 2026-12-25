@@ -41,7 +41,7 @@ paths:
     - Info.plist 帶 `NSCalendarsFullAccessUsageDescription`；權限在實際新增或移除時才請求，不在啟動時請求。
 - **提醒連結存在獨立的 `CampaignReminderRecord`，不進 `Campaign` 領域型別**：`eventIdentifier` 是裝置本機資料。
     - 連結由共用模組的 `CampaignReminderReconciler` 寫入與移除；例外是開團刪除時，在刪除開團的同一交易清除該開團的連結 (見 `ios-data-layer.md`)。
-    - 表單存檔後的提醒，以及詳情刪除開團後「事件沒有移除」的告知，都以輸出送出 `CampaignReminderRequest`，由 `CampaignFeature` 直接交給清單的共用 Store：清單的 Store 在啟動關卡就緒後一直存在，表單關閉或清單不在畫面上時仍會完成並告知失敗。
+    - 表單存檔後的提醒，以及詳情刪除開團後「事件沒有移除」的告知，都以輸出送出 `CampaignReminderRequest`，由 `CampaignsCoordinator` 直接交給清單的共用 Store：清單的 Store 在啟動關卡就緒後一直存在，表單關閉或清單不在畫面上時仍會完成並告知失敗。
 - **提醒是全天事件 (`isAllDay`)，時間由使用者自選並存成 `reminderTimestamp`**：事件日期與提示位移的換算只在 `CampaignReminderReconciler`，預設時間在共用模組的 `campaignDraft`，Swift 只原樣傳遞時間。
     - 儲存時名稱或時間變更即重建事件；開團詳情頁只顯示提醒時間，新增與移除走編輯頁。
 - **重建提醒先建新事件、保存新識別碼後才刪舊事件** (`CampaignReminderReconciler.create`)：先刪後建在中途失敗會留下無法解析的連結。

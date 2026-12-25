@@ -24,13 +24,12 @@ paths:
 
 ## LeoKit
 
-- **每個 feature 先換成共用 Store，再套 LeoKit，分成兩個提交**：換 Store 的提交不更新參考圖，才看得出版面有沒有被改到。
-- **已套用的畫面只用 LeoKit 的 tokens 與元件**：`LKSpacing`、`LKFont`、`LKColor`、`LKShape` 取代 `BLSpacing`、`.blTextStyle(_:)`、`.blX` 與 `BLRadius`，同一個畫面不混用兩套。
+- **畫面只用 LeoKit 的 tokens 與元件** (`Features/` 與 `App/`)：間距、字級、顏色、圓角用 `LKSpacing`、`LKFont`、`LKColor`、`LKShape`，不用 `BLSpacing`、`.blTextStyle(_:)`、`.blX` 與 `BLRadius`；例外是下面列出的 `BL*`、類別顏色與滑動操作的 `.tint`。
     - 保留的 `BL*`：輸入欄 (`BLTextField`、`BLNumberField`，LeoKit 的輸入欄沒有焦點、選取與鍵盤類型的參數)、`BLLoadFailureView`、閱讀寬度修飾、彩色主卡的背景與陰影 (`blCardShadow()`)、清單列的尺寸 (`BLListMetrics`)、可指定顏色與軌道的進度條 (`BLProgressViewStyle`)，以及圖表與熱度圖。
     - 長條有兩種：表示完成多少的進度用 `LKProgress`；排行與成本拆解的長條是圖表，同一頁用同一種樣式，和疊在彩底上要指定軌道色的進度一樣用 `ProgressView` 加 `BLProgressViewStyle`。
     - 只用來分辨類別的顏色 (成本拆解、圓環圖、指標的色點) 保留 `.blX` 色盤：LeoKit 沒有分類色，成功、警告、危險不可以拿來分類。
     - 元件不足或有缺陷時在 LeoKit 的 repo 修正後升版，不在 App 內複製元件。
-- **畫面不寫視覺數值的字面值** (`Features/` 的內距、間距、圓角、字級與由分量建立的顏色，`0` 與條件式的任一個值也算；條件裡用來比較的數字和依元件尺寸乘除的比例不算)，`VisualTokenScanTests` 守門：還沒套用的檔案列在 `VisualTokenException`，套用時一起移除；清單裡的檔案已經沒有違規時測試也會失敗。
+- **畫面不寫視覺數值的字面值** (`Features/` 的內距、間距、圓角、字級與由分量建立的顏色，`0` 與條件式的任一個值也算；條件裡用來比較的數字和依元件尺寸乘除的比例不算)，`VisualTokenScanTests` 守門。
 - **`LKAvatar` 的邊長固定，使用處不讓首字隨字級放大** (參考 `CustomerAvatar`)，否則首字會被截成「…」；姓名要另外以文字顯示並隨字級放大。
 - **左右並排的文字與金額在輔助使用的字級改為上下排列** (參考 `CustomerListRow.detailLayout`)：金額被擠到換行時數字會從中間斷開。套 LeoKit 的提交要有最大字級的參考圖：用支援的上限 AX3 (`.accessibility3`)，並放一個原本大小放不進一行的金額，才看得出縮小與斷行。
 - **LeoKit 的元件收已解析的 `String`，不收 `LocalizedStringResource`**：經 `AppLanguage.resolve(_:locale:)` 以注入的 `locale` 解析，直接用 `String(localized:)` 會忽略 App 內的語言設定。
@@ -44,9 +43,9 @@ paths:
     - 系統樣式在使用處寫完整的鏈並明確帶 `.locale(locale)`，或用 `Date.FormatStyle(date:time:locale:calendar:timeZone:)`；另設 `calendar`、時區時先以含 `locale` 的鏈建立再設屬性，不另寫一行 `style.locale = locale`。`DisplayFormatLocaleScanTests` 守門，例外只有輸入欄的數字格式與三個圖表座標軸。
     - 自訂樣式的 `locale`、`calendar`、`now` 由 init 傳入、不給預設值 (專案禁止讀 `Locale.current` 等，優先於 kit `file-templates.md`「core/FormatStyle.swift」的「給預設值」)；存取子名稱是型別名去掉 `FormatStyle` 的小駝峰。
     - 兩種短日期格式不同、不可合併：月日數字 `.month(.defaultDigits).day(.defaultDigits)` (客戶、訂單) 與縮寫月份 `.month(.abbreviated).day()` (開團詳情)。
-- **還沒套 LeoKit 的畫面，字級一律走 `BLTypographyStyle` token**：View 用 `.blTextStyle(_:)`，需要 `Font` 值才用 `BLTypographyStyle.<case>.font`，不手寫 `.font(.footnote)` 等字面值。
+- **`Shared/DesignSystem/` 的元件字級一律走 `BLTypographyStyle` token**：View 用 `.blTextStyle(_:)`，需要 `Font` 值才用 `BLTypographyStyle.<case>.font`，不手寫 `.font(.footnote)` 等字面值。
     - token 沒內建的字重用 `BLTypographyStyle.<case>.font.weight(_:)` 組合。
-    - 只有代表獨立具名層級的字重才新增 case (如 `title3Bold`)；純強調用的組合 (`subheadline` 搭 `.semibold` 等) 不論出現幾次都留在呼叫端。
+    - 只有代表獨立具名層級的字重才新增 case；純強調用的組合 (`subheadline` 搭 `.semibold` 等) 不論出現幾次都留在呼叫端。
     - `.bold()` 與 `.weight(.bold)` 的 snapshot 光柵化結果不同，收斂時沿用原寫法，兩者不可互換。
     - 隨元件尺寸等比縮放的字級 (`BLAvatar` 縮寫、`@ScaledMetric` 驅動的數字) 維持 `.font(.system(size:))`。
 - **版面不以全 App 尺寸分類政策判定**：各功能依自身可用區域與環境調整 (閱讀寬度見下方)，不建立全域的 compact／regular 分類；根導覽的分頁列與側邊欄由原生 `TabView` 決定。
@@ -55,7 +54,7 @@ paths:
     - 閱讀寬度修飾跨越上限時只能更新可選邊距，不得切換 view 結構；避免重建容器與其內部焦點、`@State` 或捲動位置。
     - `List`／`Form` 必須直接對其值呼叫專用 overload；若先接上其他修飾並把值轉成一般 `View`，會改選一般 overload。
     - 例外：內容本身已用 `GeometryReader` 給明確寬度的捲動畫面 (訂單詳情 `OrderDetailContentView`) 只把上限換成 `BLReadableContentType` 的對應值，不再疊加 `blReadableScrollContent`：兩套限寬各自量測容易分歧，拿掉明確寬度又會改變內部圖表收到的尺寸。
-- **清單列要呈現共用卡片外觀時用 `BLCardRowBackground`／`BLCardRowPosition` 逐列給背景** (`listRowBackground`＋`cardRowInsets`)，不把多列包進一張 `BLCard`。分組標題列另設 `.environment(\.defaultMinListRowHeight, 0)` 的清單才不會被最小列高撐高。
+- **清單列要呈現共用卡片外觀時用各 Feature 的列背景 (`OrderCardRowBackground`、`CampaignCardRowBackground`) 搭 `BLCardRowPosition` 逐列給背景** (`listRowBackground`＋`cardRowInsets`)，不把多列包進一張 `LKCard`。分組標題列另設 `.environment(\.defaultMinListRowHeight, 0)` 的清單才不會被最小列高撐高。
 
 ## 色彩
 
@@ -63,7 +62,7 @@ paths:
     - 成員宣告在 `extension ShapeStyle where Self == Color`：有型別脈絡 (`ShapeStyle` 泛型參數、`Color` 參數或回傳值、`[Color]` 字面值) 時寫前置點 `.blX`，沒有型別脈絡時 (如 `let color = Color.blAccent`) 才寫 `Color.blX`。
     - 從原始分量建構色彩 (十六進位、RGB、色彩空間) 只允許 `Color+Semantic.swift` 與 `BLAvatar` (演算法漸層)。
     - 具名系統色 (強調色、綠、橘、紅、藍等) 不得直接取代色盤色，只有白、黑、透明例外。
-- **資訊性次要文字用 `.blSecondaryLabel` (已套 LeoKit 的畫面用 `LKColor.textSecondary`)，不用系統 `.secondary`**：系統 `secondaryLabel` 淺色對比低於本專案 4.5:1 的文字地板；section footer 也不豁免。
+- **資訊性次要文字用 `LKColor.textSecondary` (`Shared/DesignSystem/` 的元件用 `.blSecondaryLabel`)，不用系統 `.secondary`**：系統 `secondaryLabel` 淺色對比低於本專案 4.5:1 的文字地板；section footer 也不豁免。
 - **不設全域 tint，`AccentColor` 資源維持空值**：全域 tint 會把整個 App 強制上色；自訂元件的強調色取 `.blAccent`。
 - **色彩不做亮暗分支，view 不為取色宣告 `@Environment(\.colorScheme)`**：唯一例外是 `BLCardShadow.swift` (深色需要不同陰影不透明度)。
 - **語意色依「疊在什麼底色上」選 `BLTone` 四軌**：
@@ -73,11 +72,10 @@ paths:
     - 色值定義在 asset catalog 的 `BLTone<Tone><Role>` (Any／Dark 各含 High Contrast 變體)，不在程式碼計算：程式碼表達不了 Increase Contrast。
     - 具名色彩資源缺失時 SwiftUI 會靜默回退系統預設色：新增 Color Set 與引用它的程式碼同批合入，並逐一目視確認顏色。
     - 旁有文字標籤的圖形 (如膠囊色點) 屬裝飾，豁免 3:1 並標 `.accessibilityHidden(true)`；3:1 只約束單獨承載意義的圖形。
-- **訂單狀態色由 `OrderStatus.tone` 統一映射到 `BLTone`**：依狀態的語意選色，畫面再依背景取對應色彩軌道。
+- **訂單狀態色由 `OrderStatusStyle.tone(for:)` 統一映射到 `LKBadgeTone`**：依狀態的語意選色，畫面不自己選色。
     - 呼叫端不內嵌狀態到顏色的映射。
 - **資料型別帶語意色調與方向，不持有 `Color`，由畫面換算色彩**：如 `InsightsCostSegment.tone`、走勢方向 `BLTrend` (`init(delta:)` 依差值正負判定)；成功、危險、次要文字色等換算留在畫面的 Private Method。
-- **`Shared/DesignSystem/` 不得引用 `Core/Domain/` 的領域型別，也不得 import `ComposableArchitecture`**：領域值由呼叫端轉成 primitive 或 Design System 自有型別，架構框架的依賴容器只留在 Feature 層。
-    - `LayerBoundaryTests` 守門 (TCA import 的比對範圍見 `LayerBoundaryPatterns.composableArchitectureImportPattern` 的 doc comment)。
+- **`Shared/DesignSystem/` 不得引用 `Core/Domain/` 的領域型別** (`LayerBoundaryTests` 守門)：領域值由呼叫端轉成 primitive 或 Design System 自有型別。
 - **幣別顯示名稱一律用 `CurrencyNameFormatStyle`，Foundation 查表只在 `CurrencyDisplayName`**：避免其他模組重新建立查表；選擇器的標題與搜尋補充文字由 `CurrencyDisplayName.optionLabeling(locale:)` 提供。
 - **語言判斷只能由 `AppLanguage(locale:)` 提供**：畫面不得自行以 `languageCode?.identifier` 比對 locale，否則兩個畫面的語言判斷不一致時沒有任何測試會偵測到。
 - **彩底 hero 卡一律用 `.blHeroCardBackground()`，不以系統色自組漸層，也不在其他地方讀取 `BLHeroGradientStart`／`End` 資源**：漸層端點 (`BLHeroCardBackground.gradientColors`) 由 `ContrastComplianceTests` 以白字對比把關，自組或另讀都會繞過這組受測色。
@@ -94,7 +92,7 @@ paths:
 - **系統已提供的能力不自己重造** (搜尋、分段選擇、進度、列按壓回饋)：自製版會失去 Cancel 鈕、聽寫、進度語意、列 highlight 等目視檢查看不出的行為。
     - 自訂外觀走樣式擴充點：`ProgressViewStyle` (`BLProgressViewStyle`)、`ButtonStyle` (`LKButtonStyle`，以 `.lk(_:)` 套用)。
     - 進度與長條用 `LKProgress` 或 `ProgressView` + `BLProgressViewStyle` (分工見「LeoKit」)，不用 `GeometryReader` 疊形狀模擬；彩底上以 `track` 參數指定軌道色。
-    - 帶標題的進度列由 `BLProgressView` 自行排版標題與目前值，系統 `ProgressView(value:)` 只套 `BLProgressViewStyle` 畫進度條：進度語意留在系統元件；不在 `ProgressViewStyle` 內以 `configuration.label`／`currentValueLabel` 畫文字，整批 snapshot 的離屏渲染會偶發漏畫那段文字。
+    - 帶標題的進度列由畫面排版標題與目前值 (參考 `CampaignProgressItem`)，進度元件只畫長條：進度語意留在系統元件；不在 `ProgressViewStyle` 內以 `configuration.label`／`currentValueLabel` 畫文字，整批 snapshot 的離屏渲染會偶發漏畫那段文字。
     - 系統搜尋欄一律透過 `.blSearchable(text:prompt:)` 套用 (行為見 `BLSearchableModifier` 的 doc comment)；設定頁值選擇列用 `NavigationLink` + `LabeledContent` + `OptionPickerSheet(isEmbedded: true)`。
 - **文字與數字輸入欄一律用 `BLTextField`／`BLNumberField`，不直接宣告 `TextField(`** (`InputFieldConventionScanTests` 守門)：聚焦時的游標與清空由元件集中處理，數字欄聚焦即清空草稿，文字欄游標放在既有文字尾端，各畫面自行實作會漏掉其中一項。
     - 允許直接宣告的只有兩個元件本身、`OptionPickerAddSection` (alert 內的輸入欄，alert 只接受原生控制項) 與 Preview 示範；`.searchable` 不經這兩個元件，由 `.blSearchable` 處理，列表內一般輸入欄形式的搜尋 (類別搜尋) 仍用 `BLTextField`。
@@ -110,7 +108,8 @@ paths:
     - 需要維持貼齊角落的外觀時用 `.offset(...)` 推回原位；命中區撐高造成的版面位移是必然代價，元件視覺尺寸不變。
 - **`Label` 在 `Form`／`List` row 內且後接 `Spacer` 時加 `.labelStyle(.titleAndIcon)`**，否則 icon 與文字被撐到兩端。
 - **iPad 有硬體鍵盤焦點時，split list 的選取列會套用系統強調樣式，未指定前景色的文字會轉成單色**：
-    - 自訂 `.listRowBackground` 繪製卡片的選取列，主要文字指定色盤前景色 `.blLabel` (參考 `OrdersRegularListColumn.navigableRow`、`CampaignRow.titleLine`)。
+    - 自訂 `.listRowBackground` 繪製卡片的選取列，主要文字指定前景色 `LKColor.textPrimary` (參考 `OrdersRegularListColumn.navigableRow`、`CampaignRow.titleLine`)。
     - 使用系統預設選取外觀的列 (`MoreView.entryRow`) 不指定前景色。
+    - 訂單與開團清單選取的列不畫底色 (使用者決定)，外觀和其他列相同，只保留 `.isSelected`；不要以 HIG 的選取標示為由加回來。
     - 離屏 snapshot 與 XCUITest 沒有鍵盤焦點，無法重現此狀態；修改這類列時啟用模擬器硬體鍵盤，以 UI Automation 確認。
 - **`List` 列設定 (`listRowInsets`／`listRowSeparator`／`listRowBackground`) 必須是列 View 最外層的修飾**：外面再包 `.onGeometryChange` 等修飾會讓列設定失效 (列內距回到預設、分隔線重現)，`formatting.md` 的 modifier 四組順序不適用於列設定 (參考 `OrderCategoryGrid.gridRow`)。

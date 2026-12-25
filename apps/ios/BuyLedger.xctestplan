@@ -32,9 +32,8 @@
       },
       "skippedTests" : [
         "AISummaryStorePerformanceTests",
-        "OrdersFeatureFilterSheetPerformanceTests",
-        "OrdersFeaturePerformanceTests",
         "QuoteTypingPerformanceTests",
+        "ResidentTabsPerformanceTests",
         "SharedLedgerPerformanceTests",
         "SharedStoreHostPerformanceTests"
       ]

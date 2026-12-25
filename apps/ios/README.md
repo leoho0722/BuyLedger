@@ -4,16 +4,15 @@ BuyLedger 的 Apple 平台實作。產品介紹與 monorepo 結構見 repo 根�
 
 ## 技術棧
 
-- **Swift 6 + SwiftUI**：strict concurrency
-- **TCA ([Swift Composable Architecture](https://github.com/pointfreeco/swift-composable-architecture))**：feature 狀態、商業邏輯、副作用與依賴注入
+- **Swift 6 + SwiftUI**：strict concurrency；導覽由 `@Observable` 的 Coordinator 決定，畫面狀態與商業邏輯在共用 Kotlin 模組的 Store，依賴一律由 `init` 傳入
 - **SwiftData**：切換到共用資料庫之前的主要資料庫；切換之後由 App 在背景寫回，供裝回 2.7.0 使用。CloudKit 同步介面 (`PersistenceContainer.CloudKitOption`) 已預留，待 Apple Developer 帳號 provision 後接上
-- **[LeoKit](https://github.com/leoho0722/LeoKit)**：設計系統的 tokens 與元件，畫面改用共用 Store 之後逐一套用；還沒套用的畫面使用 `Shared/DesignSystem/`
+- **[LeoKit](https://github.com/leoho0722/LeoKit)**：設計系統的 tokens 與元件，所有畫面都使用；`Shared/DesignSystem/` 只留 LeoKit 沒有提供的元件與 token
 - **Swift Charts**：Insights 頁的趨勢、類別與成本結構視覺化
 - **EventKit**：開團訂購提醒寫入／移除系統行事曆 (`CalendarReminderService`)；因需移除既有事件而請求 full access
 - **[LKAIKit](https://github.com/leoho0722/LKAIKit)**：訂單 AI 商品明細總結 (chat streaming，`AISummaryService` 經 LKAIKit 呼叫 Anthropic)
 - **Firebase (Analytics／Crashlytics／Performance)**：崩潰與使用分析遙測 (`TelemetryService`)
 - **[swift-snapshot-testing](https://github.com/pointfreeco/swift-snapshot-testing)**：UI 視覺迴歸測試
-- **共用 Kotlin 模組 (`shared/`)**：與 Android 共用的程式碼，正式資料也存在它管理的共用資料庫 (SQLite)；以 Kotlin 的 Swift Export 產生 `BuyLedgerShared` 模組，說明見 [`shared/README.md`](../../shared/README.md)
+- **共用 Kotlin 模組 (`shared/`)**：與 Android 共用的畫面狀態、商業邏輯與資料存取，正式資料也存在它管理的共用資料庫 (SQLite)；以 Kotlin 的 Swift Export 產生 `BuyLedgerShared` 模組，說明見 [`shared/README.md`](../../shared/README.md)
 
 Xcode 專案：`apps/ios/BuyLedger.xcodeproj`，scheme：`BuyLedger`。需要 **Xcode 27+** (專案檔 `project.xcproj` 是 Xcode 27 的 JSON 格式，Xcode 26 讀不到)，App 最低支援 **iOS / iPadOS 26.0**。
 
@@ -25,14 +24,13 @@ Xcode project 使用 file system synchronized groups，新增或搬移檔案請�
 apps/ios/
 ├── BuyLedger.xcodeproj/          # Xcode 專案；project.xcproj (JSON 格式) 提交、xcuserdata/ 不提交
 ├── BuyLedger/                    # App source root
-│   ├── App/                      # 進入點：BuyLedgerApp、AppDelegate、AppLaunchConfigurator、LaunchPersistence、LedgerBackgroundTime (進入背景時把寫入與遷移做完)，以及 PlatformBindingsAssembly (組裝 shared/ 要的平台能力)
+│   ├── App/                      # 進入點與組裝：BuyLedgerApp、AppDelegate、AppLaunchConfigurator、AppPlatform (系統時間、曆法、識別碼與系統功能的唯一來源)、AppCoordinator (每個視窗的根 Coordinator)、AppStoreFactories (各畫面共用 Store 的工廠)、LaunchPersistence、LedgerBackgroundTime (進入背景時把寫入與遷移做完)、PlatformBindingsAssembly (組裝 shared/ 要的平台能力)
 │   │   ├── Migration/            # MigrationAssembly (組裝資料遷移引擎)、MigrationRuntime、LedgerWriteBack (寫回的掛勾)、PrimaryLedgerStore (這個版本以哪一個資料庫為主)
 │   │   └── Testing/              # UI 測試啟動 harness (#if DEBUG，進入點 BLUITestHarness)
 │   │       ├── Configuration/    # 啟動參數解析 (BLUITestConfiguration 與各參數列舉)
 │   │       ├── Seed/             # 種子資料組合 (BLUITestSeedProfile) 與各情境資料
-│   │       ├── SyntheticOrderList/ # 合成訂單清單：以共用 Store 保存輸入，在真的鍵盤上驗證
-│   │       ├── TestDoubles/      # 幣別 API、設定、照片快取等依賴替身，AI 摘要的假金鑰，與共用 Store 的訂單、開團與主檔讀取失敗
-│   │       └── Overrides/        # 依啟動設定換上替身的 DependencyValues extension
+│   │       ├── TestDoubles/      # 幣別 API、設定、照片快取等依賴替身，AI 摘要的假金鑰，與共用 Store 的讀取失敗、寫入失敗
+│   │       └── Overrides/        # UI 測試使用的 AppPlatform，依啟動設定換上替身
 │   ├── Core/
 │   │   ├── Domain/               # LedgerOrder、Campaign、FxRateSnapshot、CurrencyCode 等領域 model
 │   │   ├── Persistence/
@@ -46,7 +44,7 @@ apps/ios/
 │   │   │   ├── Client/           # HTTPClient (send／stream) 與 APIError
 │   │   │   └── ExchangeRate/     # ExchangeRateEndpoint 與回應型別
 │   │   ├── Environment/          # RuntimeEnvironment (判斷 Preview／UI 測試／單元測試)
-│   │   ├── Diagnostics/          # CrashDiagnosticsClient (啟動診斷的可替換介面)
+│   │   ├── Diagnostics/          # AppLogger、CrashDiagnosticsClient (啟動診斷的可替換介面)
 │   │   ├── Telemetry/            # TelemetryService (開啟 Firebase 遙測收集、送出資料遷移的摘要)
 │   │   ├── SharedBridge/         # 從 Swift 使用共用 Kotlin 模組：KotlinReference、命名空間別名、金額與時間的交換格式、資料變更通知與寫入的執行入口
 │   │   ├── Platform/             # 以 Swift 實作 shared/ 的平台能力介面，不引用 Feature 型別：偏好儲存、本機驗證、曆法、匯率、幣別清單、AI 摘要金鑰與 Store 錯誤回報
@@ -66,7 +64,7 @@ apps/ios/
 │   │   │   └── Service/          # MigrationService (啟動流程與狀態頁使用)
 │   │   ├── Formatters/           # 跨 Feature 共用的自訂 FormatStyle (如日期區段標題、頓號串接、幣別名稱)
 │   │   └── Extensions/           # 系統型別的通用 extension (一型一檔，含台幣金額與最多一位小數百分比的 FormatStyle 存取子)
-│   ├── Features/                 # 依功能切分的 TCA feature，依 ios-dev-kit 分 Presentation／Domain／Data
+│   ├── Features/                 # 依功能切分的畫面，依 ios-dev-kit 分 Presentation／Domain／Data
 │   │   ├── AISummary/            # 訂單 AI 商品明細總結 (LKAIKit／Anthropic 串流)
 │   │   │   ├── Presentation/
 │   │   │   │   └── Root/         # AISummaryView、畫面狀態與共用 Store 工廠 (串流過程由 shared/ 的 AI 摘要 Store 控制)
@@ -74,33 +72,33 @@ apps/ios/
 │   │   │   └── Data/             # AISummaryService (依供應商建立 LKAIKit client) 與接給 shared/ 的 SharedAiSummaryGenerator
 │   │   ├── App/                  # App 殼層
 │   │   │   ├── Presentation/
-│   │   │   │   ├── Root/         # RootFeature、RootView、RootNavigationLayout (原生根導覽)、RootNavigationOperations
+│   │   │   │   ├── Root/         # RootWindowView、RootView、RootNavigationLayout (原生根導覽)、寫入失敗通知
+│   │   │   │   ├── AppSession/   # 所有視窗共用的啟動階段、App 鎖定與寫入失敗狀態，以及依啟動階段切換的 LaunchPhaseView
 │   │   │   │   ├── LaunchBlock/  # 資料無法開啟時取代主內容的畫面，與準備中的畫面
-│   │   │   │   ├── RootLaunch/   # 無畫面：啟動幣別載入與系統重大時間變更
-│   │   │   │   ├── AppLock/      # AppLockFeature + AppLockView
+│   │   │   │   ├── AppLock/      # 鎖定畫面 AppLockView
 │   │   │   │   └── PersistenceFailure/ # 資料庫無法開啟時的復原畫面
 │   │   │   ├── Domain/           # RootTab、AppScenePhase
-│   │   │   └── Data/             # PersistenceRecoveryService、SignificantTimeChangeService，以及把前景與時間變更交給 shared/ 的 SharedAppEnvironmentEvents
+│   │   │   └── Data/             # PersistenceRecoveryService、SignificantTimeChangeService、AppForegroundSignal，以及把前景與時間變更交給 shared/ 的 SharedAppEnvironmentEvents
 │   │   ├── Campaigns/            # 開團管理
-│   │   │   ├── Presentation/
-│   │   │   │   ├── CampaignLoad/ # 無畫面：載入訂單功能使用的開團
-│   │   │   │   ├── Root/         # CampaignFeature (路由)、CampaignView 與清單的共用 Store 工廠 (資料來自 shared/ 的開團 Store)
+│   │   │   ├── Presentation/     # CampaignsCoordinator (詳情、表單與提醒要求)
+│   │   │   │   ├── Root/         # CampaignView 與清單的共用 Store 工廠 (資料來自 shared/ 的開團 Store)
 │   │   │   │   ├── CampaignList/ # 清單的畫面狀態與輸出
 │   │   │   │   │   ├── Views/    # 列表、區段與列
 │   │   │   │   │   └── Queries/  # 日期區段與分組
 │   │   │   │   ├── CampaignDetail/ # 詳情畫面、畫面狀態與共用 Store 工廠
 │   │   │   │   ├── CampaignEdit/ # 編輯表單、CampaignDraft、畫面狀態與共用 Store 工廠
 │   │   │   │   ├── CampaignReminder/ # 表單與詳情交給清單處理的提醒要求
-│   │   │   │   ├── CampaignPresentation/ # 表單的呈現，以及確認框與通知
+│   │   │   │   ├── CampaignPresentation/ # 確認框與通知
+│   │   │   │   ├── Components/   # 跨畫面共用的進度與金額排版元件
 │   │   │   │   └── Formatting/   # CampaignSectionTitleFormatStyle 與狀態樣式
 │   │   │   ├── Domain/           # 日期脈絡、提醒連結、行事曆權限與錯誤型別
-│   │   │   └── Data/             # CampaignService、CalendarReminderService、OpenSettingsService
+│   │   │   └── Data/             # CalendarReminderService、OpenSettingsService 與接給 shared/ 的轉接，以及寫回 SwiftData 與比對使用的 CampaignService、CampaignMirror、CampaignWriteBack
 │   │   ├── Customers/            # 客戶名單
 │   │   │   └── Presentation/
 │   │   │       ├── Root/         # CustomersView、畫面狀態與共用 Store 工廠 (資料來自 shared/ 的客戶 Store)
 │   │   │       └── Formatting/   # CustomerTierTitleFormatStyle
 │   │   ├── Dashboard/            # 總覽頁
-│   │   │   └── Presentation/
+│   │   │   └── Presentation/         # DashboardCoordinator
 │   │   │       ├── Root/         # 畫面狀態與共用 Store 工廠 (資料來自 shared/ 的總覽 Store)
 │   │   │       │   └── Views/    # DashboardView 與各區段
 │   │   │       └── Formatting/   # GoalProgressFormatStyle
@@ -108,7 +106,7 @@ apps/ios/
 │   │   │   └── Presentation/
 │   │   │       └── Root/         # FxView、畫面狀態與共用 Store 工廠 (資料來自 shared/ 的匯率 Store)
 │   │   ├── Insights/             # 趨勢分析
-│   │   │   └── Presentation/
+│   │   │   └── Presentation/         # InsightsCoordinator
 │   │   │       └── Root/         # 畫面狀態與共用 Store 工廠 (資料來自 shared/ 的分析 Store)
 │   │   │           └── Views/    # InsightsView 與五張分析卡
 │   │   ├── Lookups/              # 主檔管理 (訂單來源／商品類別／付款方式／對帳狀態／費用項目)
@@ -118,42 +116,36 @@ apps/ios/
 │   │   │   │   ├── OrderSourceManagement/、PaymentMethodManagement/、FeeItemManagement/ # 訂單來源、付款方式與費用項目各自的管理畫面、畫面狀態、共用 Store 工廠與呈現宿主 (資料來自 shared/ 的 Store)
 │   │   │   │   ├── OrderSourceEditForm/、FeeItemEditForm/ # 訂單來源與費用項目的整筆編輯表單與它顯示的值
 │   │   │   │   ├── Components/   # 管理畫面共用的列表、名稱編輯表單、沒有存成功的原因區段，以及呈現表單、刪除確認與失敗通知的宿主
-│   │   │   │   ├── LookupAddForm/、LookupRenameForm/、PaymentMethodEditForm/ # 新增、改名與付款方式編輯表單顯示的值
-│   │   │   │   └── LookupCatalog/ # 無畫面：載入與新增主檔目錄
+│   │   │   │   └── LookupAddForm/、LookupRenameForm/、PaymentMethodEditForm/ # 新增、改名與付款方式編輯表單顯示的值
 │   │   │   ├── Domain/           # LookupCatalog、主檔種類 (LookupKind／LookupCatalogKind／LookupManagedKind)、費用項目與訂單來源設定的規則與結果型別
-│   │   │   └── Data/             # LookupService 與依主檔種類拆出的讀寫輔助型別 (LookupCatalogRecords、NameLookupRecords、PaymentMethodRecords、FeeItemRecords、OrderSourceRecords)
+│   │   │   └── Data/             # 寫回 SwiftData 與比對使用的 LookupService、LookupMirror、LookupWriteBack，以及依主檔種類拆出的讀寫輔助型別 (LookupCatalogRecords、NameLookupRecords、PaymentMethodRecords、FeeItemRecords、OrderSourceRecords)
 │   │   ├── More/                 # iOS「更多」分頁
-│   │   │   └── Presentation/
-│   │   │       └── Root/         # MoreFeature + MoreView
+│   │   │   └── Presentation/         # MoreCoordinator
+│   │   │       └── Root/         # MoreView
 │   │   ├── Orders/               # 訂單
-│   │   │   ├── Presentation/
-│   │   │   │   ├── Root/         # OrdersFeature (容器，持有共用訂單與 Root 投影)
-│   │   │   │   │   ├── Views/    # OrdersView (清單與詳情分欄宿主)
-│   │   │   │   │   ├── Requests/ # Root 與清單／詳情送進容器的請求
-│   │   │   │   │   └── Plans/    # 容器請求與寫入的結果型別 (OrdersRequestOutcome、OrdersWriteOutcome)
-│   │   │   │   ├── OrderList/    # OrderListFeature (搜尋、多選、日期分組與 iPad 選取)
+│   │   │   ├── Presentation/     # OrdersCoordinator (詳情、表單、合併與 AI 摘要的呈現)
+│   │   │   │   ├── Root/
+│   │   │   │   │   └── Views/    # OrdersView (清單與詳情分欄宿主) 與窄版、寬版的欄位
+│   │   │   │   ├── OrderList/    # 清單的畫面狀態、輸出與共用 Store 工廠 (資料來自 shared/ 的訂單清單 Store)
 │   │   │   │   │   ├── Views/
-│   │   │   │   │   └── Queries/
-│   │   │   │   ├── OrderDetail/  # OrderDetailFeature (iPhone 推入與 iPad 詳情欄共用)
+│   │   │   │   │   └── Queries/  # 日期區段、類別與載入狀態的顯示值
+│   │   │   │   ├── OrderDetail/  # 詳情的畫面狀態與共用 Store 工廠 (iPhone 推入與 iPad 詳情欄共用)
 │   │   │   │   │   └── Views/
-│   │   │   │   ├── OrdersDetailNavigation/ # 無畫面：iPhone 詳情堆疊與 iPad 詳情欄同步
-│   │   │   │   ├── OrderEdit/    # OrderEditFeature (草稿、驗證、焦點與存檔請求)
+│   │   │   │   ├── OrderEdit/    # 新增與編輯表單的畫面狀態、綁定與共用 Store 工廠
 │   │   │   │   │   ├── Views/    # 表單畫面與欄位
-│   │   │   │   │   │   └── Sections/ # 十個表單區段
-│   │   │   │   │   └── Models/   # OrderDraft、OrderEditOptions
-│   │   │   │   ├── OrderEditPhotos/ # 表單的照片載入、匯入與編輯
-│   │   │   │   ├── OrderEditPickers/ # 表單的選項清單與選擇器路由
-│   │   │   │   ├── OrderFilter/  # OrderFilterFeature (iPhone 篩選 sheet)
+│   │   │   │   │   │   ├── Sections/ # 十個表單區段
+│   │   │   │   │   │   └── Conflict/ # 存檔時發現訂單已被改過的比較畫面
+│   │   │   │   │   └── Models/   # 表單顯示的值
+│   │   │   │   ├── OrderEditPhotos/ # 表單的照片匯入、縮圖與檢視
+│   │   │   │   ├── OrderFilter/  # iPhone 篩選 sheet
 │   │   │   │   │   └── Views/
 │   │   │   │   ├── OrderCategoryPicker/ # iPad 類別選擇器
-│   │   │   │   ├── OrderMerge/   # OrderMergeFeature (合併候選與照片挑選)
-│   │   │   │   ├── OrdersLoad/   # 無畫面：訂單載入與共享載入狀態
-│   │   │   │   ├── OrderWrites/  # 無畫面：寫入與交易後的調整
-│   │   │   │   ├── OrdersPresentation/ # 無畫面：編輯、合併、AI 摘要與 alert 的呈現
+│   │   │   │   ├── OrderMerge/   # 合併候選與照片挑選
+│   │   │   │   ├── OrdersPresentation/ # 確認框與通知
 │   │   │   │   ├── Components/   # 跨畫面共用的列、選單與類別篩選元件
-│   │   │   │   └── Formatting/   # OrderMarginFormatStyle、RevenueAndProfitFormatStyle 與狀態樣式
-│   │   │   ├── Domain/           # 日期脈絡、狀態規則、載入狀態、OrderError 等訂單領域型別
-│   │   │   └── Data/             # OrderService、PhotoService
+│   │   │   │   └── Formatting/   # RevenueAndProfitFormatStyle 與狀態樣式
+│   │   │   ├── Domain/           # 狀態規則、載入狀態、照片參照、OrderError 等訂單領域型別
+│   │   │   └── Data/             # PhotoService、OrderPhotoLoader (讀照片並核對內容)，以及寫回 SwiftData 與比對使用的 OrderService、OrderMirror、OrderWriteBack
 │   │   ├── Quote/                # 報價試算
 │   │   │   └── Presentation/
 │   │   │       └── Root/         # QuoteView、畫面狀態與共用 Store 工廠 (計算與資料來自 shared/ 的報價 Store)
@@ -164,23 +156,23 @@ apps/ios/
 │   │       ├── Domain/           # SettingsSnapshot
 │   │       └── Data/             # SettingsService
 │   ├── Shared/
-│   │   ├── SharedStore/          # 畫面接 shared/ 的 Store 用的宿主、handle、導覽目的地與 SharedFieldReader (讀出金額與代碼，讀不懂時回報)，TCA/ 是父 Feature 持有元素用的 Feature 與 View
+│   │   ├── SharedStore/          # 畫面接 shared/ 的 Store 用的宿主、handle、容器 View、導覽目的地與 SharedFieldReader (讀出金額與代碼，讀不懂時回報)
 │   │   ├── Localization/         # AppLanguage、CurrencyDisplayName (幣別查表與選擇器設定)
 │   │   └── DesignSystem/
 │   │       ├── Foundations/      # 色彩、字級、間距等 token 與 ViewModifiers/
-│   │       └── Components/       # 可重用元件，依類型分 Avatar、Buttons、Cards、Charts、Chips、Forms、Images、Pickers、Progress、States、Status、Tags
+│   │       └── Components/       # 可重用元件，依類型分 Avatar、Cards、Charts、Forms、Images、Pickers、Progress、States、Status、Tags
 │   └── Resources/                # Info.plist、PrivacyInfo.xcprivacy、字串目錄、assets 與設定範本 (見「開發環境設定」)
 ├── BuyLedgerAccessibilityIDs/    # UI 測試 identifier 常數 (BLAccessibilityID+<區域>.swift，同時編入 App 與 UITests)
 ├── BuyLedgerTests/               # 單元測試，鏡像正式程式碼目錄
 │   ├── Features/<Feature>/、Core/、Shared/、App/Testing/ # 對應正式程式碼同名目錄的測試
 │   ├── AccessibilityIDs/         # BLAccessibilityID 測試
-│   ├── Guards/                   # 原始碼掃描與守門測試；多檔的守門分 AccessibilityIdentifier、ActionGrouping、DependencyConvention、DesignSystemSourceScan、LayerBoundary、LocalizationCatalog、ProjectionWriteBoundary、ServiceOwnership、UITestConvention、VisualTokenScan，共用掃描器在 Scanning/
+│   ├── Guards/                   # 原始碼掃描與守門測試；多檔的守門分 AccessibilityIdentifier、DependencyConvention、DesignSystemSourceScan、LayerBoundary、LocalizationCatalog、ServiceOwnership、UITestConvention、VisualTokenScan，共用掃描器在 Scanning/
 │   ├── SnapshotTests/            # snapshot 測試；baseline 在 __Snapshots__/<測試檔名>/
 │   ├── Parity/                   # 公式、寫入結果與帳本 checksum 對照資料的錄製與比對 (資料在 shared/fixtures/)，各主題的輸入與計算在 Subjects/，匯率、幣別清單、偏好與 AI 供應商目錄的案例測試在 Platform/，帳本的序列化在 Dataset/，寫入情境在 RepositoryScenarios/
 │   ├── SharedBridge/             # 從 Swift 呼叫共用 Kotlin 模組的測試
 │   ├── Mocks/                    # Database、HTTPClient、偏好與設定來源、共用 Store 與各畫面 Store 工廠的 Mock、MockURLProtocol 與 MockChatURLProtocol (AI 摘要的 x-api-key 請求替身)
 │   ├── Fixtures/                 # 測試用固定資料
-│   └── Support/                  # TestEnvironment (固定時間環境)、DependenciesTrait (取代 DependenciesTestSupport 的 `.dependencies(_:)` trait)、TestErrors、TestPaths、以主題命名的共用命名空間 (如 SnapshotTestData) 與共用的 <Base>TestSupport
+│   └── Support/                  # TestEnvironment (固定的時間與曆法)、各依賴未設定時呼叫就失敗的 `.unset` 替身、TestErrors、TestPaths、以主題命名的共用命名空間 (如 SnapshotTestData) 與共用的 <Base>TestSupport
 ├── BuyLedgerUITests/             # XCUITest
 │   ├── Support/                  # 共用 helper 平放：自有型別一型一檔，系統型別擴充為 <Type>+<Feature>.swift (操作、等待、斷言、版面、開團流程與種子固定值)
 │   ├── Screens/                  # Page Object，依區域分 App、Orders、Campaigns、Dashboard、Insights、Customers、More、Tools，跨區共用的放 Shared
@@ -291,7 +283,7 @@ mobilebuildmcp simulator test \
 
 需要實機時改用 `mobilebuildmcp device test --device-id <裝置識別碼>` (iPhone 12，以 `mobilebuildmcp device list` 查詢)；讀 repo 檔案的測試 (`*ScanTests`、`*GuardsTests`、`LayerBoundaryTests`、`LegacyStoreAuditScriptTests`、`ParityFixtureTests`、`*StoreParityTests`、`*ServiceCaseTests` 等) 與 snapshot 測試在實機一定失敗，以 `--extra-args -skip-testing:BuyLedgerTests/<類別>` 排除後仍在模擬器跑。
 
-Snapshot baseline 第一次跑會自動 record 並回報 fail (屬正常)，確認視覺正確後 commit baseline；之後變更若與 baseline 不符會 fail。snapshot 跑在模擬器時先把外觀鎖淺色 (`mobilebuildmcp simulator-management set-appearance --simulator-id <模擬器識別碼> --mode light`)，否則自動外觀入夜切深色會讓整批 baseline 失敗。守門測試會讀原始碼，執行期間不可改檔。固定時間注入的規則見 [`.claude/rules/ios-unit-tests.md`](../../.claude/rules/ios-unit-tests.md) 的「Snapshot 測試」。
+Snapshot baseline 第一次跑會自動 record 並回報 fail (屬正常)，確認視覺正確後 commit baseline；之後變更若與 baseline 不符會 fail。snapshot 跑在模擬器時先把外觀鎖淺色 (`mobilebuildmcp simulator-management set-appearance --simulator-id <模擬器識別碼> --mode light`)，否則自動外觀入夜切深色會讓整批 baseline 失敗。守門測試會讀原始碼，執行期間不可改檔。拍攝規則見 [`.claude/rules/ios-unit-tests.md`](../../.claude/rules/ios-unit-tests.md) 的「Snapshot 測試」。
 
 查 App target 覆蓋率 (不設門檻，僅供盤點盲區)：
 
@@ -310,7 +302,7 @@ mobilebuildmcp simulator test \
   --extra-args -skip-testing:BuyLedgerUITests/LaunchPerformanceTests
 ```
 
-UI 測試以啟動參數宣告前置條件：測試端用 `LaunchOptions` 組出、App 端由 `BLUITestConfiguration` 解析，常用旗標為 `-BLUITest` (開啟測試模式)、`-BLUITestSeed <profile>` (種子資料)、`-BLUITestNow <ISO8601>` (固定時間)、`-BLUITestLanguage <traditionalChinese|english>`、`-BLUITestLoadFailure <orders|...>` (模擬載入失敗；訂單、開團與主檔的情境同時作用於 TCA 畫面與共用 Store 的查詢，不影響匯入、切換與比對)、`-BLUITestReadDelaySeconds <秒數>` (只在 `ordersDelayed`、`ordersFirstReadOnly` 與 `exchangeRatesDelayed` 帶入，失敗前先等待，預設 8 秒)、`-BLUITestMigration <switched|notSwitched>` (資料遷移做到哪裡；不帶時為 `switched`，顯示第一個畫面之前先把種子資料匯入並改以共用資料庫為主，`notSwitched` 改用檔案資料庫並回報沒有可用空間，切換中止而顯示阻擋畫面，用來驗證沒有完成切換時的畫面)。整套 harness 以 `#if DEBUG` 圈住、不進 Release。UI 測試模式會關閉 UIView 動畫，驗證呈現競態的測試以 `-BLUITestKeepViewAnimations` 保留。`-BLUITestSyntheticOrderList` 以合成訂單清單取代主內容，用來在真的鍵盤上驗證文字與數值由共用 Store 保存時的輸入。硬規則 (一律用 identifier 定位、測試前必 seed、找不到元素不得 skip 掩蓋) 見 [`.claude/rules/ios-ui-tests.md`](../../.claude/rules/ios-ui-tests.md)。
+UI 測試以啟動參數宣告前置條件：測試端用 `LaunchOptions` 組出、App 端由 `BLUITestConfiguration` 解析，常用旗標為 `-BLUITest` (開啟測試模式)、`-BLUITestSeed <profile>` (種子資料)、`-BLUITestNow <ISO8601>` (固定時間)、`-BLUITestLanguage <traditionalChinese|english>`、`-BLUITestLoadFailure <orders|...>` (模擬載入失敗；訂單、開團與主檔的情境只作用於共用 Store 的查詢，不影響匯入、切換與比對)、`-BLUITestReadDelaySeconds <秒數>` (只在 `ordersDelayed`、`ordersFirstReadOnly` 與 `exchangeRatesDelayed` 帶入，失敗前先等待，預設 8 秒)、`-BLUITestMigration <switched|notSwitched>` (資料遷移做到哪裡；不帶時種子資料直接寫進共用資料庫，並標記為已切換、今天已比對，不執行匯入、切換與比對。`switched` 把種子資料寫進 SwiftData，顯示第一個畫面之前匯入並改以共用資料庫為主，只用在驗證遷移本身的測試；`notSwitched` 改用檔案資料庫並回報沒有可用空間，切換中止而顯示阻擋畫面，用來驗證沒有完成切換時的畫面)。整套 harness 以 `#if DEBUG` 圈住、不進 Release。UI 測試模式會關閉 UIView 動畫，驗證呈現競態的測試以 `-BLUITestKeepViewAnimations` 保留。硬規則 (一律用 identifier 定位、測試前必 seed、找不到元素不得 skip 掩蓋) 見 [`.claude/rules/ios-ui-tests.md`](../../.claude/rules/ios-ui-tests.md)。
 
 測試模式的設定寫進 App 真正的偏好儲存，測試結束後會留著：改用一般模式開啟同一個安裝時，可能看到英文介面或 App 鎖，在設定頁改回或重新安裝即可。
 
@@ -509,11 +501,20 @@ App 沒有出現資料庫無法開啟的畫面，而且訂單清單有資料，�
 
 ## 架構速覽
 
-整體與各 Feature 的架構圖在 repo 根目錄的 `.archify/` (HTML，於本機以瀏覽器開啟)。
+整體與各 Feature 的架構圖在 repo 根目錄的 `.archify/` (HTML，於本機以瀏覽器開啟)；圖還是 KMP 遷移之前的架構，遷移完成後重畫，現在的架構以本節文字為準。
 
 ### App 進入點與平台導覽
 
-`BuyLedgerApp` 以單一 `RootFeature` store 驅動 `RootView`：啟動時讀出一次設定快照直接傳入 `RootFeature.State`，首幀即使用已保存的語言與鎖定狀態；`BuyLedgerApp` 只建立一次 `LaunchPersistence` (SwiftData 的開啟結果與檔案位置)，由 `AppLaunchConfigurator` 注入，SwiftData container 不經 SwiftUI environment，統一由 `BuyLedgerDatabase` 持有；單元測試 host 不建立根畫面。`RootView` 在持久層失敗或資料遷移不能繼續時顯示阻擋畫面，並負責鎖定畫面，`RootFeature.State.selectedTab` 驅動原生分頁：
+畫面分成三層：SwiftUI 的 View 只顯示畫面值並送出意圖；Coordinator 決定推入、sheet、確認框與分頁；狀態與商業邏輯在 `shared/` 的 Store，由各 Feature 的 `<Feature>StoreFactory` 建立，經 `SharedStoreHost` 對映成 `<Feature>ViewState`。Store 由 Coordinator 持有與關閉，View 離開畫面不會關閉它。
+
+`BuyLedgerApp` 在 `init` 組好整個 App 使用的物件，單元測試 host 不建立它們，也不建立根畫面：
+
+- `AppPlatform`：系統時間、曆法、語系、識別碼與系統功能，正式 App、UI 測試與 Preview 各有一組，之後一律由 `init` 往下傳。
+- `LaunchPersistence`：SwiftData 的開啟結果與檔案位置，只建立一次；SwiftData container 不經 SwiftUI environment，統一由 `BuyLedgerDatabase` 持有。
+- `AppSession`：所有視窗共用的啟動階段、App 鎖定與寫入失敗通知。
+- `AppLanguageSetting`：目前選用的介面語言，啟動時以已保存的偏好建立，首幀就是正確的語言。
+
+每個視窗的 `RootWindowView` 建立並持有一個 `AppCoordinator`，`RootView` 依它顯示內容；`AppCoordinator` 持有目前分頁與五個分頁的 Coordinator。`LaunchPhaseView` 在持久層失敗或資料遷移不能繼續時以阻擋畫面取代主內容，鎖定時由 `AppLockView` 取代；資料可以使用時 `AppCoordinator` 才建立總覽、訂單、開團與分析的 Store，不能使用時全部關閉。跨分頁的導覽一律由 `AppCoordinator.navigate(to:)` 解讀 `AppDestination`。`AppCoordinator.selectedTab` 驅動原生分頁：
 
 | 呈現 | 元件 | 說明 |
 | --- | --- | --- |
@@ -521,18 +522,19 @@ App 沒有出現資料庫無法開啟的畫面，而且訂單清單有資料，�
 
 版面不以全 App 的尺寸分類政策判定，各功能依自身可用區域與環境調整，捲動內容以 `blReadableScrollContent`、一般內容以 `blReadableContent` 限制閱讀寬度。
 
-- **訂單**：`OrdersView` 以 `NavigationSplitView` 呈現清單欄與詳情欄，目前詳情只存在 `OrdersDetailNavigationFeature` 的 `StackState`；寬度不足時由系統收合為堆疊並提供原生返回。清單欄依自身環境選呈現：水平 compact 用窄版清單，水平 regular 用寬版清單欄，垂直 compact 時寬版清單欄改用精簡篩選。編輯、合併與 AI 摘要 sheet 綁定 `OrdersPresentationFeature` 的單一 `destination`，掛在 `OrdersView` 外層。AI 摘要的元素持有一個 `shared/` 的 Store，sheet 關閉或改為其他呈現時由 `RootFeature` 關閉。
-- **開團**：`CampaignView` 以 `NavigationSplitView` 呈現開團清單與目前詳情，詳情只存在 `CampaignFeature` 的 `StackState`；清單選取由該路徑投影，未選取時詳情欄顯示提示。清單、詳情與編輯表單各持有一個 `shared/` 的 Store：清單的 Store 在主內容可以顯示時由 `RootFeature` 建立，切分頁時保留，也處理表單與詳情交來的行事曆提醒；詳情與表單的 Store 在開啟時建立，離開堆疊或關閉表單時由 `RootFeature` 關閉。
-- **總覽與分析**：所有寬度都依同一順序垂直排列 (總覽為日期、本月摘要、含成本的四項 KPI、進行中開團、近期訂單；分析為期間、走勢、類別、成本、有資料才出現的開團毛利、熱力圖)，KPI 標準字級兩欄、輔助字級單欄；捲動內容以閱讀寬度限寬置中。兩頁各持有一個 `shared/` 的 Store，統計、月目標與日期都由它提供；主內容可以顯示時由 `RootFeature` 建立並立刻開始讀取，切分頁時保留，主內容不能再顯示時關閉。
-- **更多**：`MoreView` 以 `NavigationSplitView` 呈現入口清單與目前工具 (匯率工具、客戶名單、報價試算、五種主檔管理與設定)，目前工具是 `MoreFeature` 的 `StackState` 根元素；重選同一工具保留狀態，改選其他工具才替換。工具的子畫面由詳情欄的 `NavigationStack` 承載；切分頁時保留，回到「更多」時仍在原目的地。每個工具的元素各持有一個 `shared/` 的 Store，元素移出堆疊 (改選工具或返回) 時由 `RootFeature` 關閉。設定頁之上的資料遷移狀態頁由 `MoreFeature` 推入，離開設定頁時收起。
+- **訂單**：`OrdersView` 以 `NavigationSplitView` 呈現清單欄與詳情欄，目前詳情只存在 `OrdersCoordinator` 的 `path`；寬度不足時由系統收合為堆疊並提供原生返回。清單欄依自身環境選呈現：水平 compact 用窄版清單，水平 regular 用寬版清單欄，垂直 compact 時寬版清單欄改用精簡篩選。編輯、合併與 AI 摘要 sheet 綁定 `OrdersCoordinator` 的單一 `sheet`，掛在 `OrdersView` 外層；前一張的關閉動畫結束後才呈現下一張。清單、詳情與每張 sheet 各持有一個 `shared/` 的 Store。
+- **開團**：`CampaignView` 以 `NavigationSplitView` 呈現開團清單與目前詳情，詳情只存在 `CampaignsCoordinator` 的 `path`；清單選取由該路徑算出，未選取時詳情欄顯示提示。清單、詳情與編輯表單各持有一個 `shared/` 的 Store：清單的 Store 在資料可以使用時建立，切分頁時保留，也處理表單與詳情交來的行事曆提醒；詳情與表單的 Store 在開啟時建立，離開堆疊或關閉表單時關閉。
+- **總覽與分析**：所有寬度都依同一順序垂直排列 (總覽為日期、本月摘要、含成本的四項 KPI、進行中開團、近期訂單；分析為期間、走勢、類別、成本、有資料才出現的開團毛利、熱力圖)，KPI 標準字級兩欄、輔助字級單欄；捲動內容以閱讀寬度限寬置中。兩頁各持有一個 `shared/` 的 Store，統計、月目標與日期都由它提供；資料可以使用時建立並立刻開始讀取，切分頁時保留，資料不能使用時關閉。
+- **更多**：`MoreView` 以 `NavigationSplitView` 呈現入口清單與目前工具 (匯率工具、客戶名單、報價試算、五種主檔管理與設定)，目前工具是 `MoreCoordinator` 的 `path`；重選同一工具保留狀態，改選其他工具才替換。切分頁時保留，回到「更多」時仍在原目的地。每個工具各持有一個 `shared/` 的 Store，改選工具或返回時關閉。設定頁另有自己的 `NavigationStack`，資料遷移狀態頁由 `MoreCoordinator` 推入，離開設定頁時收起。
 
 ### 資料層
 
-- **Service 層**：`OrderService`、`LookupService`、`CampaignService` 等以資料庫為下層的 Service 放在各 Feature 的 `Data/`，`liveValue` 由 `Shared<Feature>Adapter` 組成，只讀寫共用資料庫，寫入再於背景寫回 SwiftData；另有讀寫 SwiftData 的 `.swiftData(database:)`，只給寫回、比對、Preview 與測試使用。SwiftData 經 `BuyLedgerDatabase` 操作，每次讀寫使用一次性 context。跨 Feature 共用的 Service 放 `Core/` (依能力分資料夾)。production 唯一的 `ModelContainer` 由 `LaunchPersistence` 建立並注入，沒有注入時 `BuyLedgerDatabaseKey.liveValue` 直接中止，Feature 以 `@Dependency(\.xxxService)` 取用 Service。
-- **訂單資料**：`OrdersFeature` 持有無鍵 `@Shared` 訂單，只有 `OrdersLoadFeature` 與 `OrderWritesFeature` 在 reducer 內更新，清單與詳情只拿 `SharedReader`。Root 在來源改動的同一次 action 把開團、預設幣別與 AI 摘要設定投影給 Orders。其他頁面不用這份訂單，由 `shared/` 各自的 Store 查詢共用資料庫。
-- **主檔資料** (訂單來源／商品類別／付款方式／對帳狀態／費用項目)：主檔管理的四個畫面由 `shared/` 的 Store 讀寫共用資料庫，改名與整筆編輯在同一筆交易內改主檔與引用訂單。其他 TCA 功能以 `@Shared(.lookupCatalog)` 的 `LookupCatalog` 為單一來源，寫入者只有 `LookupCatalogFeature` (載入目錄與新增表單選項，經 `LookupService`)，其餘唯讀；目錄單次讀取，新增選項的寫入回傳交易內讀出的完整目錄並整份採用。管理畫面的寫入不以輸出通知 TCA：主檔目錄與訂單收到帳本變更通知後重新讀取。
-- **啟動順序**：Root 先讀主檔目錄，讀取結束後才載入訂單；訂單使用的開團由 `CampaignLoadFeature` 載入，自動停止收單由 `shared/` 的開團清單 Store 負責，幣別快取載入到 `@Shared(.currencyCodes)`。訂單表單的選項 (主檔、開團、幣別與行事曆) 一律由容器建立 `OrderEditOptions` 交入，表單不自行讀取。
-- **範例資料**：正式資料只在本機、**不自動 seed**，首次啟動是真正的空狀態；`BuyLedgerDatabaseKey.previewValue` 是 seed 過 `LedgerOrder.sampleOrders` 與 `CurrencyCode.defaults` 的記憶體資料庫，以資料庫為下層的 Service 的 `previewValue` 共用它，只能在 Preview 與測試使用。`LedgerOrder.sampleOrders` 與 `FxRateSnapshot.fallback` runtime 不讀取。
+- **讀寫**：畫面不直接讀寫資料庫，查詢與寫入都由 `shared/` 的 Store 經 Kotlin repository 執行，寫入再於背景寫回 SwiftData。帳本變更後，用到它的 Store 自行重新查詢。
+- **SwiftData**：`OrderService`、`LookupService`、`CampaignService` 以 `.swiftData(database:)` 建立，只給寫回與比對使用。SwiftData 經 `BuyLedgerDatabase` 操作，每次讀寫使用一次性 context。正式 App 唯一的 `ModelContainer` 由 `LaunchPersistence` 建立，再由 `init` 傳給使用者。
+- **系統能力**：匯率、幣別清單、行事曆、照片、本機驗證等由 Swift 的 Service 實作，放在各 Feature 的 `Data/`，跨 Feature 共用的放 `Core/` (依能力分資料夾)；Kotlin 需要的由 `PlatformBindingsAssembly` 轉接後交給 `shared/`。
+- **主檔** (訂單來源／商品類別／付款方式／對帳狀態／費用項目)：改名與整筆編輯在同一筆交易內改主檔與引用訂單。訂單表單的選項 (主檔、開團與幣別) 由表單的 Store 讀取，畫面不自行查詢。
+- **啟動之後**：主內容可以出現時，`AppSession` 要求一次匯入與比對，並更新幣別清單；自動停止收單由 `shared/` 的開團清單 Store 負責。
+- **範例資料**：正式資料只在本機、**不自動 seed**，首次啟動是真正的空狀態；`BuyLedgerDatabase.previewValue` 是 seed 過 `LedgerOrder.sampleOrders` 與 `CurrencyCode.defaults` 的記憶體資料庫，只能在 Preview 與測試使用。`LedgerOrder.sampleOrders` 與 `FxRateSnapshot.fallback` 正式執行時不讀取。
 - **Schema 版本化**：`BuyLedgerSchema.swift` 以 `VersionedSchema` (floor `BuyLedgerSchemaV16` → target `BuyLedgerSchemaV19`) 與 `BuyLedgerMigrationPlan` 管理遷移，新增欄位／表走 lightweight；要搬移既有值 (改 `@Model` 類別名、改欄位的表示方式) 時，新舊形式先在一個版本並存，值留在資料庫內補齊後再移除舊形式；移除欄位而遷移時要讀舊欄位、或需由既有資料列回填衍生資料時走 custom；硬規則見 [`.claude/rules/ios-data-layer.md`](../../.claude/rules/ios-data-layer.md) 的「Schema 與遷移」。行事曆事件識別碼是裝置本機資料，存在獨立的 `CampaignReminderRecord`，不進 `Campaign` 領域型別。
 
 ### 資料遷移
@@ -655,10 +657,10 @@ TestFlight 的 build 上傳 90 天後過期，過期就不能安裝。需要能�
 下列類別不在預設的測試計畫與 CI 內：
 
 - `AISummaryStorePerformanceTests`：AI 摘要連續收到 500 個片段，記錄宿主把共用狀態對映成畫面值的時間總和，不設門檻。
-- `OrdersFeaturePerformanceTests`、`OrdersFeatureFilterSheetPerformanceTests`：以大量訂單量測訂單清單的篩選與篩選面板的分組。
 - `QuoteTypingPerformanceTests`：在報價頁每 100 毫秒改一次商品定價或目標毛利，量測每按一鍵主執行緒執行的時間。
+- `ResidentTabsPerformanceTests`：在 2,000 筆訂單的訂單分頁改變一筆訂單，比較總覽、開團與分析是否也重算時的處理器時間，以及緊接著輸入搜尋字時主執行緒執行的時間。
 - `SharedLedgerPerformanceTests`：以 1,000 筆訂單與 960 張照片量測整批讀取、切換與對齊。
-- `SharedStoreHostPerformanceTests`：在合成訂單清單每 100 毫秒輸入一個字，量測共用 Store 的宿主送出意圖的時間、對映次數與記憶體；另外量測開啟客戶頁到第一份內容，以及寫入訂單後更新的時間。結果與門檻見 [`shared/README.md`](../../shared/README.md) 的「畫面與寫入的量測」。
+- `SharedStoreHostPerformanceTests`：在 2,000 筆訂單的訂單清單每 100 毫秒輸入一個搜尋字，量測共用 Store 的宿主送出意圖的時間與對映次數，並在 5,000 筆訂單反覆改變訂單時量測記憶體；另外量測開啟客戶頁到第一份內容，以及寫入訂單後更新的時間。結果與門檻見 [`shared/README.md`](../../shared/README.md) 的「畫面與寫入的量測」。
 
 門檻只適用最佳化的建置；Release 不能執行單元測試，所以在 Debug 開啟最佳化：
 
@@ -676,7 +678,7 @@ TestFlight 的 build 上傳 90 天後過期，過期就不能安裝。需要能�
 
    只最佳化 `BuyLedger` target：全部套件都開啟時，Swift 編譯器會在 `swift-issue-reporting` 當掉。
 
-3. 在 log 以 `[Performance]` 找出時間與記憶體 (`QuoteTypingPerformanceTests`、`SharedStoreHostPerformanceTests` 與 `AISummaryStorePerformanceTests` 每個測試印出一行 JSON，時間的單位是毫秒)，再還原測試計畫並刪除暫存目錄。
+3. 在 log 以 `[Performance]` 找出時間與記憶體 (`QuoteTypingPerformanceTests`、`ResidentTabsPerformanceTests`、`SharedStoreHostPerformanceTests` 與 `AISummaryStorePerformanceTests` 每個測試印出一行 JSON，時間的單位是毫秒)，再還原測試計畫並刪除暫存目錄。
 
 完整規則見 `openspec/` 的 `primary-store-switch`、`legacy-store-import`、`shadow-dual-write` 與 `migration-diagnostics` 規格。
 
@@ -688,14 +690,14 @@ TestFlight 的 build 上傳 90 天後過期，過期就不能安裝。需要能�
 
 「更多 → 設定」的「帳本保護」單一開關同時啟用「App 進入背景即上鎖」與「回到前景或冷啟動需通過驗證才顯示內容」，關閉時完全回到現況。開啟前需先通過一次系統本機驗證 (`BiometricAuthService`，涵蓋生物辨識與裝置密碼後備)，成功才寫入偏好；失敗、取消或裝置不支援時開關回到關閉並以對話框說明原因。上鎖只保證回到前景需要驗證，不保證多工切換器縮圖排除內容 (已知取捨)；觸發訊號與接線規則見 [`.claude/rules/ios-navigation.md`](../../.claude/rules/ios-navigation.md) 的「App 鎖定」。
 
-- `AppLockFeature`：鎖定／解鎖狀態機，常駐於 `RootFeature.State.appLock`，啟用狀態由 Root 依偏好同步；`BuyLedgerApp` 把 `\.scenePhase` 轉成 `AppScenePhase` 交給它決定上鎖與解鎖。
+- `AppSession`：持有 `shared/` 的啟動與鎖定 Store，所有視窗共用；`BuyLedgerApp` 把 `\.scenePhase` 轉成 `AppScenePhase` 交給它，由 Store 決定上鎖與解鎖。
 - `AppLockView`：鎖定時取代整個介面的阻斷畫面，只提供「重新驗證」(不提供跳過)。
-- 設定頁的 `shared/` Store：負責啟用前的驗證與失敗說明，成功才寫回偏好；`MoreFeature` 把它的輸出轉成 `delegate(.preferencesChanged)` 回報給 Root。
+- 設定頁的 `shared/` Store：負責啟用前的驗證與失敗說明，成功才寫回偏好；偏好改變時由 `MoreCoordinator` 把它的輸出交給 `AppLanguageSetting`。
 - UI 測試以 `-BLUITestAppLockEnabled` 直接抵達鎖定狀態、`-BLUITestBiometricScenario` 選擇驗證情境，全程不觸發系統生物辨識提示。
 
 ### 外部 API
 
-- **ExchangeRate-API v6**：`latest/{base}` (匯率) 與 `codes` (幣別清單) 兩個 endpoint，請求組裝、解碼與服務錯誤分類集中在 `ExchangeRateEndpoint`。`shared/` 的匯率與報價 Store 經 `SharedExchangeRateProvider` 呼叫 `ExchangeRateService.fetchLatest`，以新台幣為基準取最新匯率；App 啟動時經 `CurrencyMetadataService.refreshIfStale` 打 `/codes` 載入幣別主檔，在共用資料庫快取 7 天。
+- **ExchangeRate-API v6**：`latest/{base}` (匯率) 與 `codes` (幣別清單) 兩個 endpoint，請求組裝、解碼與服務錯誤分類集中在 `ExchangeRateEndpoint`。`shared/` 的匯率與報價 Store 經 `SharedExchangeRateProvider` 呼叫 `ExchangeRateService.fetchLatest`，以新台幣為基準取最新匯率；主內容可以出現時經 `CurrencyMetadataService.refreshIfStale` 打 `/codes` 載入幣別主檔，在共用資料庫快取 7 天。
 - **Anthropic (經 LKAIKit)**：`AISummaryService` 依 `AISummaryProvider` 建立 LKAIKit 的 chat client (Anthropic 為 `LKAnthropicClient`)，串流 `POST https://api.anthropic.com/v1/messages`，從「訂單」分頁清單的工具列開啟，依目前篩選結果串流產生 Markdown 商品明細總結 (預設模型 `claude-haiku-5-5`，Debug 設定頁可改選候選模型或自訂)；金鑰的讀取、30 秒的時間上限與失敗的分類由 `shared/` 的 AI 摘要 Store 負責：缺金鑰或服務錯誤時進入失敗狀態並提供重試，面板關閉時取消串流。
 
 **Fallback 原則**：遵循 root [README.md › 產品政策](../../README.md#產品政策)，匯率與分析 UI 顯示「—」、「尚無可用匯率資料」、「尚未有足夠可用於分析的資料」等空狀態，避免使用者誤信過期或內建匯率。
@@ -708,7 +710,7 @@ TestFlight 的 build 上傳 90 天後過期，過期就不能安裝。需要能�
 
 ### Snapshot baseline 漂移
 
-設計大改時請刪掉對應 baseline (`BuyLedgerTests/SnapshotTests/__Snapshots__/<測試檔名>/*.png`) 讓下一次跑測試自動重建。Baseline 失準若不是來自設計變動，先確認 snapshot 跑在 iPhone 17 iOS 27.2 模擬器且外觀是淺色，以及會讀時間依賴的 snapshot 型別是否標了 `@Suite(.dependencies(TestEnvironment.fixDateEnvironment))` 注入固定 `Date`、`TimeZone`、`Calendar`。
+設計大改時請刪掉對應 baseline (`BuyLedgerTests/SnapshotTests/__Snapshots__/<測試檔名>/*.png`) 讓下一次跑測試自動重建。Baseline 失準若不是來自設計變動，先確認 snapshot 跑在 iPhone 17 iOS 27.2 模擬器且外觀是淺色，以及拍攝用的畫面值是否都是固定的日期與金額，沒有讀現在時間。
 
 ### 重開模擬器
 
