@@ -365,6 +365,17 @@
 | 7.2 沒有列出 UI 測試的類別，也沒有寫明已知失敗是接受的例外；3.1 沒有寫為什麼不拆報價畫面 | 已補在下面 |
 | AI 摘要開關的測試返回上一頁，iPad 並排版面可能沒有返回鍵 | 只在 iPhone 跑這個類別，不改 |
 
+### 第四次複查修正的核對 (2026-12-25)
+
+範圍是第四次複查的修正 (`78f2025a..3b0d449b`)，由使用者同意多做這一次，由提出意見的 `opus-xhigh-reviewer` 子代理進行。程式碼沒有問題，必修 1 項在驗收紀錄：
+
+| 發現 | 處理 |
+| --- | --- |
+| 必修：7.2 寫 AI 摘要與工具頁的載入失敗在套 LeoKit 之前跑過、之後沒有動到，但套 LeoKit 的提交改了這兩個類別測的畫面 | 在最終的程式碼上補跑，全部通過，紀錄改成實際結果 |
+| 建議：沒有記錄 `./gradlew check` 的結果；iPad 略過的那一個測試查不到在 iPhone 通過的出處 | 都已補上 |
+
+這次只改紀錄，沒有改程式碼、規格或規則，審查在此結束。
+
 ## 驗收
 
 ### 報價的輸入延遲 (3.1)
@@ -379,10 +390,12 @@
 ### 自動測試 (7.2)
 
 - iOS 單元測試與 snapshot：3,448 個通過，1 個失敗。失敗的是 `insightsTrendCard_393點寬最大輔助字級_走勢軸標不重疊`，屬於 issue #19，2.7.0 就會失敗，是這次驗收接受的唯一例外，留給調整動態字級範圍的 change。
-- UI 測試只跑受影響的類別：iPhone 的匯率、報價、設定、總覽與分析共 31 個，iPad 的總覽版面與 Root 導覽共 17 個，都通過；iPad 略過的 1 個只適用 iPhone 的單欄導覽，已在 iPhone 通過。
+- UI 測試只跑受影響的類別：iPhone 的匯率、報價、設定、總覽與分析共 31 個，iPad 的總覽版面與 Root 導覽共 17 個，都通過；iPad 略過的 1 個只適用 iPhone 的單欄導覽 (`RootNavigationMoreUITests.testEntrySelected_收合版原生返回_清空目前工具`)，在下面補跑的一輪於 iPhone 通過。
   - iPhone：`FxUITests`、`FxInputFocusUITests`、`QuoteUITests`、`QuoteFeesUITests`、`QuoteInputFocusUITests`、`SettingsGoalInputUITests`、`SettingsInputFocusUITests`、`SettingsPreferenceUITests`、`DashboardLayoutUITests`、`InsightsLayoutUITests`。
   - iPad：`DashboardAdaptiveLayoutUITests`、`RootNavigationContinuityUITests`、`RootNavigationLaunchUITests`、`RootNavigationMoreUITests`、`RootNavigationRegularColumnsUITests`。
-  - 套 LeoKit 之前的完整一輪在 iPhone 另外跑過 AI 摘要 (`AISummaryUITests`)、匯率與主檔的載入 (`RootNavigationToolLoadUITests`)、各畫面的載入失敗 (`RootNavigationLoadFailureUITests`、`RootNavigationCampaignLoadFailureUITests`、`CustomersLoadStateUITests`)、App 鎖與選擇器，之後的改動沒有動到這些流程。
+  - 補跑 (iPhone，最終的程式碼)：`AISummaryUITests`、`RootNavigationToolLoadUITests`、`RootNavigationLoadFailureUITests` 與 `RootNavigationMoreUITests`，7 個通過，略過的 1 個只適用寬版，已在 iPad 通過。
+  - 套 LeoKit 之前的完整一輪在 iPhone 另外跑過開團的載入失敗 (`RootNavigationCampaignLoadFailureUITests`)、客戶頁的載入 (`CustomersLoadStateUITests`)、App 鎖與選擇器，之後的改動沒有動到這些流程。
+- `shared/` 的 `./gradlew check`：併入 feature branch 之後 (`78f2025a`) 執行，全部通過；之後的提交沒有改 `shared/`。
 - 第四次複查的修正只動到測試與說明，重跑受影響的類別：`SnapshotDashboardTests` 與 `SharedStoreClosingScanTests` 共 11 個、`FxUITests`、`QuoteUITests` 與 `SettingsPreferenceUITests` 共 11 個，都通過。新增的參考圖看過，名稱換成三行，沒有截斷。
 - 最大字級的參考圖做過一輪反證：暫時停用單行縮小，總覽、類別排行、成本結構與訂單詳情的 4 個測試都失敗，還原後通過。
 
