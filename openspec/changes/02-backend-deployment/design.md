@@ -271,7 +271,7 @@ push (改到 apps/backend/ 或這個 workflow)
   - 測試環境：`cmd/smoke` 四條路由無 token 皆 401、有 token 皆 200，解開的憑證和部署寫入的 Key 相同；歷次部署的主機名稱相同。
   - 正式環境：無 token 皆 401；接受的 App ID 只有 iOS App 一個；匯率更新成功；兩個 stack 的終止保護開啟。
   - 演練：撤換 Key、缺少 secret、stack 更新失敗的復原、操作別的 API 被拒絕、刪除並重建測試環境的服務 stack 後主機名稱不變、退回前一版、警報通知，各有一次實際執行的紀錄。
-- **範圍內**：`apps/backend/infra/`、`apps/backend/scripts/`、`apps/backend/cmd/smoke/`、`.github/workflows/backend-deploy.yml`、`ci.yml` 的模板檢查、操作手冊，以及使用者前置清單上的設定。
+- **範圍內**：`apps/backend/infra/`、`apps/backend/scripts/`、`apps/backend/cmd/smoke/`、`apps/backend/internal/aimodels/models.json` 的預設模型、`.github/workflows/backend-deploy.yml`、`ci.yml` 的模板檢查、操作手冊，以及使用者前置清單上的設定。
 - **範圍外**：後端契約、iOS App、帳戶內其他專案的資源、Android 的 App ID (由 `15-android-feature-screens` 填入)、自訂網域 (由 `13-finalize-ios-3-0-0` 詢問使用者)。
 
 ## Risks / Trade-offs

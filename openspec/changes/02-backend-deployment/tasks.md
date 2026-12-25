@@ -46,7 +46,7 @@
   - spectra-exclude: ci-guardrails / Real configuration is never committed | 本 change 沒有改動；提交前以 `git status --short` 確認
 - [x] 2.6 [after: 2.5] (動用帳號之前先審查) 由未參與實作的審查者審查模板、權限、部署流程與冒煙測試，重點是權限範圍、Key 是否可能進到 log、正式環境能否被略過核准；另跑 `/spectra-audit`。驗證：審查者、每項發現與處理結果寫進 `decisions.md`，必修項目全部修正。
 - [x] 2.7 [after: 2.6] (依審查的發現修正) 修正 2.1 至 2.5 的必修項目與採納的建議：依 design「API 不可被取代或刪除」把 API 與 SNS topic 移到 `bootstrap.yaml` 並加上版本號；執行角色只能操作自己環境的 API 底下的資源；依「先部署測試環境並實測，使用者核准後才部署正式環境」補上 environment 保護的完整檢查，並以「這次的 run 曾經成功部署正式環境」判斷回復；依「Key 由部署流程寫入 Secrets Manager (使用者決定)」在寫入前確認 Anthropic 接受 Key；依「警報寄到使用者訂閱的 email」檢查收件人並在兩個環境都建立停擺警報；同時寫好 `apps/backend/README.md` 的第一次設定與操作步驟、`apps/backend/CLAUDE.md` 的部署規則。驗證：`go test -race ./...`、`shellcheck`、`actionlint` 與 `cfn-lint` 都是 0 個問題；故意改壞權限、版本號、保護檢查與回復判斷，各有測試失敗；由沒有寫這些修正的審查者複查差異，必修項目都已修正並再次複查；結果寫進 `decisions.md`。
-- [ ] 2.8 [after: 2.7] (`01-backend-service` 的實測結果出來後，使用者 2026-12-25 決定) 依 design「預設模型改成 Sonnet 5.6 (使用者決定)」把 `apps/backend/internal/aimodels/models.json` 的預設模型改成 `claude-sonnet-5-6`，選單的三個模型與順序不變。驗證：`TestMenuListsTheChosenModels` 先失敗、修改後通過；`go test -race ./...` 0 失敗；部署到測試環境後冒煙測試通過；`03-ios-backend-credentials` 與 `15-android-feature-screens` 的規劃同步，`13-finalize-ios-3-0-0` 的規格通知負責的對話更新。
+- [x] 2.8 [after: 3.2] (要有測試環境才能驗證；使用者 2026-12-25 決定) 依 design「預設模型改成 Sonnet 5.6 (使用者決定)」把 `apps/backend/internal/aimodels/models.json` 的預設模型改成 `claude-sonnet-5-6`，選單的三個模型與順序不變。驗證：`TestMenuListsTheChosenModels` 先失敗、修改後通過；`go test -race ./...` 0 失敗；部署到測試環境後冒煙測試通過；`03-ios-backend-credentials` 與 `15-android-feature-screens` 的規劃同步，`13-finalize-ios-3-0-0` 的規格通知負責的對話更新。
 
 ## 3. 測試環境
 
