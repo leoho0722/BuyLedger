@@ -455,6 +455,18 @@ func TestRatesOlderThanTwoDaysAreAlwaysDue(t *testing.T) {
 	}
 }
 
+// 供應商的時鐘可能稍快，差距太大才代表時間的格式變了
+func TestPublicationTimeMayBeSlightlyAhead(t *testing.T) {
+	for ahead, stored := range map[int64]bool{hour: true, hour + 1: false} {
+		f := newFixture(t)
+		f.upstream.rates = strings.Replace(goodRates, `"time_last_update_unix":1766534401`,
+			fmt.Sprintf(`"time_last_update_unix":%d`, int64(currentTime+ahead)), 1)
+		if report := f.refresher.Run(context.Background(), false); report.Failed() == stored {
+			t.Errorf("公布時間晚 %d 秒時得到 %+v", ahead, report)
+		}
+	}
+}
+
 // log 要看得出資料多舊，以及是不是部署流程要求的執行
 func TestRefreshLogTellsTheAgeOfTheRates(t *testing.T) {
 	f := newFixture(t)

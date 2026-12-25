@@ -16,7 +16,7 @@ func TestMenuListsTheChosenModels(t *testing.T) {
 		t.Fatal(err)
 	}
 	expected := Menu{Providers: []Provider{{
-		ID: "anthropic", DefaultModel: "claude-haiku-5-5",
+		ID: "anthropic", DefaultModel: "claude-sonnet-5-6",
 		Models: []Model{
 			{"claude-haiku-5-5", "Claude Haiku 5.5"},
 			{"claude-sonnet-5-6", "Claude Sonnet 5.6"},
