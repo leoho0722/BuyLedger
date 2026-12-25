@@ -40,6 +40,7 @@ Parameters:
 Mappings:
   Settings:
     test:
+      # 實測後選定：CPU 隨記憶體增加，512 MB 的冷啟動約是 256 MB 的一半，再往上差別很小
       MemorySize: 512
       RefreshSchedule: rate(12 hours)
       RefreshPeriodSeconds: 43200
