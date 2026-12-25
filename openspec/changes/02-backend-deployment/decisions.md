@@ -409,3 +409,11 @@ workflow、腳本、模板、IAM 與冒煙測試沒有必修項目；45 個 scen
 - 審查 (`859d1462..0feb5817`)：由 `opus-xhigh-reviewer` 複查，沒有必修，建議 8 項。
   - 已處理 6 項：delta 帶入的三個情境補上不測試的理由；`apps/ios/README.md` 的敘述改精確；本機測試指令加上 `-count=1`，避免只改 workflow 時沿用舊結果；4.2 與 PR 描述寫明例外；`03` 的拒答備援刪掉不成立的第二個理由；`14` 的平行組與影響範圍補上測試檔。
   - 留給 `14-android-app-foundation` 的 4.3 兩項，它會改同一個測試檔：檢查 `changes` job 的 `outputs` 對應；測試執行 git 時清掉 `GIT_DIR` 等環境變數。目前的對應正確，repo 也沒有會帶入這些變數的 hook。
+
+## 合併後的確認 (task 4.2)
+
+- PR #49 在 2026-12-25 合併，合併提交 `74ffa30a`。合併的提交 `1498980c` 比審查過的 `0feb5817` 只多了審查的修正、`tasks.md` 與 `decisions.md`；iOS 單元測試依使用者同意的例外沒有等，其他檢查都成功。
+- 合併後的部署 run `51739896466`：`Build` 與 `Deploy Test` 成功，`Deploy Production` 停在等待核准，核准者是使用者。主對話沒有核准。
+- 等待核准時重新執行同一次的 `Deploy Test` 被 GitHub 拒絕 (`cannot be rerun`)，和操作手冊相同。
+- 主對話代選：「較新的部署要等前一個被拒絕或取消」移到 4.3 確認，現在只有一個正式部署，觀察不到。
+- 這時 Lambda 並行上限仍是 10，提高到 1,000 的申請審核中 (`CASE_OPENED`)。
