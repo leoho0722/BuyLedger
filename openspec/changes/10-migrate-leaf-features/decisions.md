@@ -347,17 +347,43 @@
 | --- | --- |
 | **必修**：「筆數 · 金額」是筆數和金額寫在一起的句子，不是單獨的金額，卻套了單行縮小，輔助使用字級不換行 | 改成輔助使用字級可以換行、不縮小；規則寫明同一句的金額不套用 |
 | **必修**：右邊有了優先權，開團名稱仍限制一行，比原本更容易被截斷 | 名稱改成換行 |
-| 沒有參考圖能證明圓環圖的總額在輔助使用字級維持一行，也看不出上面兩項有沒有換行 | 成本卡的總額改成十位數；總覽大字級改用長名稱、三位數筆數與十位數金額 |
+| 沒有參考圖能證明圓環圖的總額在輔助使用字級維持一行，也看不出摘要有沒有換行 | 成本卡的總額改成十位數；總覽大字級改用長名稱、三位數筆數與十位數金額。一般字級的名稱換行由第四次複查補的參考圖驗證 |
 | 圓環圖的總額沒有固定垂直方向的大小，和其他金額不一致 | 已補上 |
 | 規則、註解與測試說明的用詞沒有跟上，效能測試的私有屬性放錯分區 | 已修正 |
 | 圓環圖文字的規格落差沒有寫明交給誰 | 交給 `issue #19` 範圍調整的 change；使用者已決定另外開，尚未建立 |
 
+### 套 LeoKit 修正的第四次複查
+
+審查的範圍：第三次複查的修正、補上缺口的測試與併入 feature branch (`604651eb..78f2025a`)，由使用者決定多做這一次。審查者是沒有參與修正的 `opus-xhigh-reviewer`，唯讀。必修 1 項，是測試的寫法，不影響產品的行為；第三次複查的兩項必修確認都已修好。
+
+| 發現 | 處理 |
+| --- | --- |
+| **必修**：匯率與報價各一個 UI 測試把「再開啟選擇器」寫在 Then，動作應該放在 Given 或 When | 改成在 When 再開啟，Then 只剩斷言；方法名同時改用 Support 的方法名 |
+| 一般字級的名稱截斷沒有測試抓得到，紀錄卻寫有圖證明 | 補上一般字級最大一級的參考圖；第三次複查的紀錄改成準確的說法 |
+| 對照表有一句過時，沒有寫明同名搬移的測試不列 | 已修正 |
+| 開團區段、關閉方式守門測試的說明和內容不符，AI 摘要開關的測試名稱大小寫不合規則 | 已修正 |
+| 7.2 沒有列出 UI 測試的類別，也沒有寫明已知失敗是接受的例外；3.1 沒有寫為什麼不拆報價畫面 | 已補在下面 |
+| AI 摘要開關的測試返回上一頁，iPad 並排版面可能沒有返回鍵 | 只在 iPhone 跑這個類別，不改 |
+
 ## 驗收
+
+### 報價的輸入延遲 (3.1)
+
+- 遇到的問題：3.1 寫「變慢或超過 100 毫秒時，把畫面拆成只收自己欄位值的子 view 再量一次」。實機每按一鍵的中位數由 24 毫秒變成 35 毫秒，符合「變慢」，離 100 毫秒還遠。
+- 決定：不拆。
+- 理由：多出的 11 毫秒看不出來；拆開之後每個欄位各自觀察狀態，要多一層介面，也和其他畫面的寫法不同。
+- 替代做法：照 3.1 拆開再量。使用者在 3.2 的實機輸入覺得有延遲時採用。
+- 來源：主對話。
+- 證據：`shared/README.md` 的「畫面與寫入的量測」。
 
 ### 自動測試 (7.2)
 
-- iOS 單元測試與 snapshot：3,448 個通過，1 個失敗。失敗的是 `insightsTrendCard_393點寬最大輔助字級_走勢軸標不重疊`，屬於 issue #19，2.7.0 就會失敗，留給調整動態字級範圍的 change。
+- iOS 單元測試與 snapshot：3,448 個通過，1 個失敗。失敗的是 `insightsTrendCard_393點寬最大輔助字級_走勢軸標不重疊`，屬於 issue #19，2.7.0 就會失敗，是這次驗收接受的唯一例外，留給調整動態字級範圍的 change。
 - UI 測試只跑受影響的類別：iPhone 的匯率、報價、設定、總覽與分析共 31 個，iPad 的總覽版面與 Root 導覽共 17 個，都通過；iPad 略過的 1 個只適用 iPhone 的單欄導覽，已在 iPhone 通過。
+  - iPhone：`FxUITests`、`FxInputFocusUITests`、`QuoteUITests`、`QuoteFeesUITests`、`QuoteInputFocusUITests`、`SettingsGoalInputUITests`、`SettingsInputFocusUITests`、`SettingsPreferenceUITests`、`DashboardLayoutUITests`、`InsightsLayoutUITests`。
+  - iPad：`DashboardAdaptiveLayoutUITests`、`RootNavigationContinuityUITests`、`RootNavigationLaunchUITests`、`RootNavigationMoreUITests`、`RootNavigationRegularColumnsUITests`。
+  - 套 LeoKit 之前的完整一輪在 iPhone 另外跑過 AI 摘要 (`AISummaryUITests`)、匯率與主檔的載入 (`RootNavigationToolLoadUITests`)、各畫面的載入失敗 (`RootNavigationLoadFailureUITests`、`RootNavigationCampaignLoadFailureUITests`、`CustomersLoadStateUITests`)、App 鎖與選擇器，之後的改動沒有動到這些流程。
+- 第四次複查的修正只動到測試與說明，重跑受影響的類別：`SnapshotDashboardTests` 與 `SharedStoreClosingScanTests` 共 11 個、`FxUITests`、`QuoteUITests` 與 `SettingsPreferenceUITests` 共 11 個，都通過。新增的參考圖看過，名稱換成三行，沒有截斷。
 - 最大字級的參考圖做過一輪反證：暫時停用單行縮小，總覽、類別排行、成本結構與訂單詳情的 4 個測試都失敗，還原後通過。
 
 ### 模擬器操作 (3.3、4.2、5.2、6.1、6.2)

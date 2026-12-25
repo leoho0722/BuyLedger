@@ -14,7 +14,7 @@ struct DashboardOngoingCampaignsSection: View {
 
     // MARK: - Properties
 
-    /// 目前的動態字級；用來在無障礙字級下允許開團名稱換行，並改為上下排列
+    /// 目前的動態字級；輔助使用字級時名稱與摘要改為上下排列，摘要可以換行
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     /// App 根層依語言偏好注入的 `locale`

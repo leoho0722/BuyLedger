@@ -8,6 +8,8 @@
 - 行為不再存在：這個行為隨架構移除，寫出理由。
 - 沒有接手：核對當時還沒有測試驗證，處理方式在同一組最後的「缺口的處理」。
 
+測試方法的名稱不變、只搬到另一個測試類別的 14 個不列在表內，行為仍由同名的測試驗證。
+
 由一個子代理逐一對照、另一個子代理核對，缺口由主對話處理。
 
 ## 第 1 組：總覽、分析、匯率與根層級
@@ -240,7 +242,7 @@
 
 | 被刪的測試 | 處理 | 接手的測試或理由 |
 | --- | --- | --- |
-| `evaluateMonths_任何月目標_等於手算的四項結果` | 接手 | 對照月份合計的入口已移除，但月份合計的公式仍在共用模組。只計合併結果與分月：對照案例 `merged result counts in its own month`；虧損月份的毛利率：對照案例 `loss against a goal`；毛利率捨入：Kotlin `DashboardStatsTest.calculate_兩個月的毛利率除不盡_差是已捨入毛利率相減`。本月成本含運費與費用：`DashboardLayoutUITests.testPrepareLayoutSnapshot_標準字級_四項KPI兩欄且內容順序固定` (商品成本 11,000、運費 680、費用 165，總覽的成本是 11,845)；Kotlin 的總覽測試沒有含運費或費用的訂單 |
+| `evaluateMonths_任何月目標_等於手算的四項結果` | 接手 | 對照月份合計的入口已移除，但月份合計的公式仍在共用模組。只計合併結果與分月：對照案例 `merged result counts in its own month`；虧損月份的毛利率：對照案例 `loss against a goal`；毛利率捨入：Kotlin `DashboardStatsTest.calculate_兩個月的毛利率除不盡_差是已捨入毛利率相減`。本月成本含運費與費用：`DashboardLayoutUITests.testPrepareLayoutSnapshot_標準字級_四項KPI兩欄且內容順序固定` (商品成本 11,000、運費 680、費用 165，總覽的成本是 11,845)；Kotlin `DashboardStatsTest.calculate_訂單有運費與費用_成本獲利毛利率都計入` |
 | `mismatches_跨月與月份邊界的訂單_兩邊相同` | 行為不再存在 | Swift 的月份公式已移除，沒有另一份可以對照；月份邊界的數字由對照案例 `one millisecond before the month starts in Taipei` 等六個案例驗證，逐筆訂單的對照由 `FormulaComparisonTests.mismatches_各種訂單_兩邊每一項相同` 與 `FormulaComparisonTests.mismatches_手算的訂單_兩邊都等於手算的數值` 驗證 |
 
 ### `DashboardStatsComparisonTests`
@@ -476,7 +478,7 @@
 | `orderSourcePickerTapped_幣別選擇器呈現中_不開啟訂單來源選擇器`、`orderSourcePickerTapped_付款方式選擇器呈現中_不開啟訂單來源選擇器`、`paymentMethodPickerTapped_幣別選擇器呈現中_不開啟付款方式選擇器`、`feeItemPickerTapped_幣別選擇器呈現中_不開啟費用項目選擇器`、`currencyPickerTapped_訂單來源選擇器呈現中_不開啟幣別選擇器`、`currencyPickerTapped_付款方式選擇器呈現中_不開啟幣別選擇器`、`currencyPickerTapped_費用項目選擇器呈現中_不開啟幣別選擇器` | 接手 | Kotlin `QuoteStorePickersTest.send_已有選擇器時點選其他欄位_保留原本的選擇器`：四種選擇器的所有組合。原測試另外斷言焦點留在原欄位，現在選擇器呈現期間一律沒有焦點 (`QuoteViewStateTests.resolvedFocus_開啟選擇器_清除焦點`)，這個組合不再出現 |
 | `paymentMethodSelected_選擇器開啟中_寫入付款方式並關閉選擇器` | 接手 | Kotlin `QuoteStorePickersTest.send_選定付款方式_更新付款方式並關閉選擇器` |
 | `feeItemSelected_選擇器開啟中_加入費用並關閉選擇器` | 接手 | Kotlin `QuoteStorePickersTest.send_選定費用項目_加入費用並關閉選擇器` |
-| `destination_使用者下滑關閉選擇器_清除呈現狀態並保留選取`、`destination_使用者下滑關閉幣別選擇器_清除呈現狀態並保留來源幣別` | 接手 | 收到關閉的意圖後清除呈現狀態並保留選取：Kotlin `QuoteStorePickersTest.send_沒有選擇就關閉選擇器_保留選取的內容`。下滑時由畫面送出這個意圖：`QuoteUITests.testCurrencyPicker_不選就下滑關閉_還能開啟其他選擇器`，匯率頁相同的寫法由 `FxUITests.testCurrencyPicker_不選就下滑關閉_還能再開啟` 確認 |
+| `destination_使用者下滑關閉選擇器_清除呈現狀態並保留選取`、`destination_使用者下滑關閉幣別選擇器_清除呈現狀態並保留來源幣別` | 接手 | 收到關閉的意圖後清除呈現狀態並保留選取：Kotlin `QuoteStorePickersTest.send_沒有選擇就關閉選擇器_保留選取的內容`。下滑時由畫面送出這個意圖：`QuoteUITests.testDismissSheetBySwipe_幣別選擇器不選就關閉_還能開啟其他選擇器`，匯率頁相同的寫法由 `FxUITests.testDismissSheetBySwipe_幣別選擇器不選就關閉_還能再開啟` 確認 |
 
 ### `QuoteFeaturePricingTests`
 
@@ -583,6 +585,6 @@
 | 項次 | 行為 | 處理 | 測試或理由 |
 | --- | --- | --- | --- |
 | 1 | 離開匯率頁與報價頁時關閉共用的 Store | 補測試 | `SharedStoreClosingScanTests.unclosedPaths_App原始碼的工廠_全部接上關閉` 掃描全部的工廠 |
-| 2 | 設定頁的 AI 摘要開關通知 Store | 補測試 | `SettingsPreferenceUITests.testAISummaryToggled_切換後離開再返回_保留新的值` |
+| 2 | 設定頁的 AI 摘要開關通知 Store | 補測試 | `SettingsPreferenceUITests.testAiSummaryToggled_切換後離開再返回_保留新的值` |
 | 3 | 總覽統計的耗時門檻 | 接受 | 計算移到背景，資料改變時取消上一次，變慢只會晚一點更新數字 |
 | 4 | App 鎖定提示的標題、關閉鍵與關閉後的通知 | 接受 | 文字固定，只在驗證失敗或裝置不支援時出現；內文與收到通知後的處理有測試 |

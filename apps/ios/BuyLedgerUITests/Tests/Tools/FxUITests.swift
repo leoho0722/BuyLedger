@@ -109,16 +109,17 @@ final class FxUITests: BLUITestCase {
     /// 驗證幣別選擇器不選就下滑關閉後，還能再開啟一次
     ///
     /// - Throws: 選擇器沒有關閉，或關閉後開不了第二次時丟出 UITestError.stopped
-    func testCurrencyPicker_不選就下滑關閉_還能再開啟() throws {
+    func testDismissSheetBySwipe_幣別選擇器不選就關閉_還能再開啟() throws {
         // Given
         let app = try launch(LaunchOptions(seed: .empty))
         let fx = try FxScreen(app: app).open()
+        let dismissedPicker = try fx.openCurrencyPicker()
 
         // When
-        let picker = try fx.openCurrencyPicker()
-        try app.dismissSheetBySwipe(picker.rootElement)
+        try app.dismissSheetBySwipe(dismissedPicker.rootElement)
+        let reopenedPicker = try fx.openCurrencyPicker()
 
         // Then
-        try fx.openCurrencyPicker()
+        XCTAssertTrue(reopenedPicker.rootElement.exists, "下滑關閉後應能再開啟幣別選擇器")
     }
 }

@@ -104,18 +104,20 @@ final class QuoteUITests: BLUITestCase {
     /// 驗證幣別選擇器不選就下滑關閉後，來源幣別不變，而且還能開啟其他選擇器
     ///
     /// - Throws: 選擇器沒有關閉，或關閉後開不了訂單來源選擇器時丟出 UITestError.stopped
-    func testCurrencyPicker_不選就下滑關閉_還能開啟其他選擇器() throws {
+    func testDismissSheetBySwipe_幣別選擇器不選就關閉_還能開啟其他選擇器() throws {
         // Given
         let app = try launch(LaunchOptions(seed: .empty))
         let quote = try QuoteScreen(app: app).open()
         let currencyCode = try requireValue(quote.sourceCurrencyCode(), in: app, "報價頁來源幣別元素不存在")
+        let currencyPicker = try quote.openCurrencyPicker()
 
         // When
-        let currencyPicker = try quote.openCurrencyPicker()
         try app.dismissSheetBySwipe(currencyPicker.rootElement)
+        let currencyCodeAfterDismissal = quote.sourceCurrencyCode()
+        let orderSourcePicker = try quote.openOrderSourcePicker()
 
         // Then
-        XCTAssertEqual(quote.sourceCurrencyCode(), currencyCode, "沒有選取時來源幣別不應改變")
-        try quote.openOrderSourcePicker()
+        XCTAssertEqual(currencyCodeAfterDismissal, currencyCode, "沒有選取時來源幣別不應改變")
+        XCTAssertTrue(orderSourcePicker.rootElement.exists, "關閉幣別選擇器後應能開啟訂單來源選擇器")
     }
 }

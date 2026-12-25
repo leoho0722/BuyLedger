@@ -29,7 +29,7 @@ struct SharedStoreClosingScanTests {
         #expect(paths == [])
     }
 
-    /// 驗證空的閉包、漏掉參數與註解掉的呼叫都算沒有接上，不建立來源的檔案不檢查
+    /// 驗證空的閉包與漏掉參數都算沒有接上，檔名不是工廠的檔案不檢查
     @Test
     func unclosedPaths_合成原始碼_只列出沒有接上的工廠() {
         // Given

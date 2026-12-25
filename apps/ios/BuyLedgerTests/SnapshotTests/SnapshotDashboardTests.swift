@@ -6,6 +6,7 @@
 //
 
 import Foundation
+import LeoKit
 import SnapshotTesting
 import SwiftUI
 import Testing
@@ -132,6 +133,25 @@ struct SnapshotDashboardTests {
             as: .image(traits: UITraitCollection(userInterfaceStyle: variant.interfaceStyle)),
             named: variant.rawValue
         )
+    }
+
+    /// 驗證一般字級的最大一級、名稱與摘要放不進同一行時，名稱換行，摘要保持完整的一行，符合基準圖
+    @Test
+    func dashboardOngoingCampaignsSection_一般字級最大一級_名稱換行而不截斷() {
+        // Given
+        let campaigns = [makeLargeAmountCampaign()]
+
+        // When
+        let view = DashboardOngoingCampaignsSection(campaigns: campaigns, send: { _ in })
+            .environment(\.locale, AppLanguage.traditionalChinese.locale)
+            .environment(\.dynamicTypeSize, .xxxLarge)
+            .padding(LKSpacing.spacing16)
+            .frame(width: 393)
+            .fixedSize(horizontal: false, vertical: true)
+            .background(LKColor.bgCanvas)
+
+        // Then
+        assertSnapshot(of: view, as: .image)
     }
 
     /// 驗證寬版 (iPad 的 `regular` 寬度) 儀表板的摘要在上、含成本的四項 KPI 兩欄在下，內容限寬置中，畫面符合基準圖

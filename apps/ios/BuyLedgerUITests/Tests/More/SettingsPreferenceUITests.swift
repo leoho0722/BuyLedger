@@ -14,7 +14,7 @@ final class SettingsPreferenceUITests: BLUITestCase {
     /// 驗證切換 AI 摘要的開關後值改變，離開設定頁再回來仍是新值
     ///
     /// - Throws: 設定頁未就緒、開關沒有值或點擊後沒有改變時丟出測試錯誤
-    func testAISummaryToggled_切換後離開再返回_保留新的值() throws {
+    func testAiSummaryToggled_切換後離開再返回_保留新的值() throws {
         // Given
         let app = try launch(LaunchOptions(seed: .empty))
         let settings = try SettingsScreen(app: app).open()
