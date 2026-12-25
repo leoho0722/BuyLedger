@@ -213,6 +213,14 @@
 | 兩個 GitHub environment | 已建立，`check-environment-protection.sh` 兩個都通過；GitHub 的 API 文件沒有列出「管理員不能略過」的參數，實際送出後有生效 |
 | OIDC subject | 已改成含數字 ID 的格式，repo 內沒有其他 workflow 使用 OIDC |
 | 兩個 bootstrap stack | 建立完成，正式環境已開啟終止保護；兩個部署角色各自只信任自己的 environment |
-| 警報的訂閱 | 兩個都已送出，等使用者點選確認信 |
-| Firebase | 已新增部署測試專用的 Web App；專案還沒啟用 App Check API，所以 debug token 還沒建立 |
-| `backend-test` 的 secrets | 已寫入 5 個；`SMOKE_DEBUG_TOKEN` 等 App Check API，`ANTHROPIC_API_KEY` 與 `EXCHANGE_RATE_API_KEY` 由使用者輸入 |
+| 警報的訂閱 | 兩個都已由使用者確認 |
+| Firebase | 使用者啟用 App Check API 後，已新增部署測試專用的 Web App 與它的 debug token；token 直接寫入 secret，沒有留在本機 |
+| `backend-test` 的 secrets | 8 個必要項目齊全 |
+
+### 兩把供應商 Key 由主對話代為寫入，測試環境沿用現有的 Anthropic Key
+
+- 決定：使用者要求主對話代為輸入兩把 Key (2026-12-25)。做法是從本機的 `Config.xcconfig` 直接送進 GitHub secret，不顯示值。design 原本寫明只由使用者輸入，這是單次的例外。
+- 決定：使用者選擇直接提高現有 Anthropic Key 的用量限制，沒有另外建立測試工作區 (2026-12-25)。所以測試環境目前和 App 內建的是同一把 Key。
+- 影響：撤換或停用這把 Key 時，已安裝的舊 build 與測試環境會一起失效；3.5 的撤換演練要先另外建立一把測試用的 Key，不能停用這一把。
+- 不受影響：正式環境仍要使用獨立的工作區，並符合 `backend-deployment`「A production provider key is uploaded only after its spending limit is confirmed」的三個條件。
+- 證據：以這把 Key 送出一次最小的請求，回應 200，額度已恢復。
