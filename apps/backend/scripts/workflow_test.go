@@ -197,15 +197,17 @@ func TestInitialSettings(t *testing.T) {
 	require("預設值", template.Property(t, "DefaultStage", "DefaultRouteSettings"), limits["POST /v1/ai-credentials"])
 
 	flow := loadWorkflow(t)
-	for environment, want := range map[string][2]string{"test": {"", "rate(12 hours)"}, "production": {"20", "rate(1 hour)"}} {
+	for environment, want := range map[string][3]string{"test": {"", "rate(12 hours)", "43200"}, "production": {"20", "rate(1 hour)", "3600"}} {
 		job := flow.Jobs["deploy-"+environment]
 		if job.Env["ENVIRONMENT"] != environment || job.Environment != "backend-"+environment {
 			t.Errorf("deploy-%s 部署的是 %q，使用 %q 的 secret", environment, job.Env["ENVIRONMENT"], job.Environment)
 		}
 		reserved, exists := job.Env["API_RESERVED_CONCURRENCY"]
-		schedule := fmt.Sprint(template.Mappings["Settings"][environment]["RefreshSchedule"])
-		if !exists || reserved != want[0] || schedule != want[1] {
-			t.Errorf("%s 保留 %q 個並行數，排程是 %s", environment, reserved, schedule)
+		settings := template.Mappings["Settings"][environment]
+		// 警報以秒數計算排程的週期，只改其中一個時不會報錯
+		schedule, period := fmt.Sprint(settings["RefreshSchedule"]), fmt.Sprint(settings["RefreshPeriodSeconds"])
+		if !exists || reserved != want[0] || schedule != want[1] || period != want[2] {
+			t.Errorf("%s 保留 %q 個並行數，排程是 %s，警報的週期是 %s 秒", environment, reserved, schedule, period)
 		}
 	}
 }

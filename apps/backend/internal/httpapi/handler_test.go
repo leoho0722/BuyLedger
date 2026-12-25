@@ -214,7 +214,7 @@ func TestRoutesMatchContractSamples(t *testing.T) {
 		"GET /v1/ai-models":             "ai-models.json",
 		"POST /v1/ai-credentials":       "ai-credentials.json",
 	}
-	for _, route := range routes {
+	for _, route := range RouteKeys() {
 		t.Run(route, func(t *testing.T) {
 			response := newFixture(t, nil).call(t, route, sampleRequest(t), authorized())
 			if response.StatusCode != 200 {

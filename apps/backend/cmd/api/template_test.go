@@ -11,6 +11,7 @@ import (
 
 	"github.com/leoho0722/BuyLedger/apps/backend/internal/appchecktest"
 	"github.com/leoho0722/BuyLedger/apps/backend/internal/contracttest"
+	"github.com/leoho0722/BuyLedger/apps/backend/internal/httpapi"
 	"github.com/leoho0722/BuyLedger/apps/backend/internal/lambdaenv"
 	"github.com/leoho0722/BuyLedger/apps/backend/internal/templatetest"
 )
@@ -22,20 +23,10 @@ func TestTemplateSetsEveryRequiredVariable(t *testing.T) {
 	}
 }
 
-// 模板少了一條時 App 會得到 404，多了一條時程式不認得
+// 模板少了一條時 App 會得到 404，多了一條時程式會回 500
 func TestTemplatePublishesEveryRoute(t *testing.T) {
-	want := []string{
-		"GET /v1/ai-models", "GET /v1/currencies", "GET /v1/exchange-rates/{base}", "POST /v1/ai-credentials",
-	}
-	routes := templatetest.Load(t).RouteKeys(t)
-	if !slices.Equal(routes, want) {
-		t.Fatalf("模板的路由是 %v，應為 %v", routes, want)
-	}
-	f := newFixture(t)
-	for _, route := range routes {
-		if response := f.call(t, events.APIGatewayV2HTTPRequest{RouteKey: route}); response.StatusCode == 500 {
-			t.Errorf("程式不認得 %s", route)
-		}
+	if got, want := templatetest.Load(t).RouteKeys(t), httpapi.RouteKeys(); !slices.Equal(got, want) {
+		t.Fatalf("模板的路由是 %v，程式的是 %v", got, want)
 	}
 }
 

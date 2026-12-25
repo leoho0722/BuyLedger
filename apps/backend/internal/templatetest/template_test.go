@@ -79,6 +79,21 @@ func TestEveryRouteHasItsOwnLimit(t *testing.T) {
 	}
 }
 
+// allows 判斷這些權限能不能對資源執行動作
+func allows(statements []Statement, action, resource string) bool {
+	return slices.ContainsFunc(statements, func(statement Statement) bool {
+		return slices.Contains(statement.Actions, action) && covers(statement.Resources, resource)
+	})
+}
+
+func covers(patterns []string, resource string) bool {
+	return slices.ContainsFunc(patterns, func(pattern string) bool {
+		// 萬用字元在 IAM 也會符合斜線，換成別的字元再比對
+		matched, err := path.Match(strings.ReplaceAll(pattern, "/", "|"), strings.ReplaceAll(resource, "/", "|"))
+		return err == nil && matched
+	})
+}
+
 // 名稱超出 bootstrap.yaml 允許的範圍時，部署會因為沒有權限而失敗，而且 cfn-lint 看不出來
 func TestExecutionRoleCoversEveryNamedResource(t *testing.T) {
 	template := Load(t)
@@ -102,15 +117,6 @@ func TestExecutionRoleCoversEveryNamedResource(t *testing.T) {
 		"AWS::Lambda::EventInvokeConfig": {}, "AWS::Lambda::Permission": {}, "AWS::Logs::MetricFilter": {},
 	}
 	statements := LoadBootstrap(t).Statements(t, "ExecutionRole")
-	allows := func(action, resource string) bool {
-		return slices.ContainsFunc(statements, func(statement Statement) bool {
-			return slices.Contains(statement.Actions, action) && slices.ContainsFunc(statement.Resources, func(pattern string) bool {
-				// 萬用字元在 IAM 也會符合斜線，換成別的字元再比對
-				matched, err := path.Match(strings.ReplaceAll(pattern, "/", "|"), strings.ReplaceAll(resource, "/", "|"))
-				return err == nil && matched
-			})
-		})
-	}
 	for name, resource := range template.Resources {
 		arn, known := arns[resource.Type]
 		if !known {
@@ -121,7 +127,7 @@ func TestExecutionRoleCoversEveryNamedResource(t *testing.T) {
 		}
 		full := "arn:${AWS::Partition}:" + fmt.Sprintf(arn.format, template.Property(t, name, arn.property))
 		for _, action := range arn.actions {
-			if !allows(action, full) {
+			if !allows(statements, action, full) {
 				t.Errorf("執行角色不能對 %s 執行 %s：%s", name, action, full)
 			}
 		}
@@ -129,6 +135,51 @@ func TestExecutionRoleCoversEveryNamedResource(t *testing.T) {
 			boundary := fmt.Sprint(template.Property(t, name, "PermissionsBoundary"))
 			if managed := fmt.Sprint(LoadBootstrap(t).Property(t, "FunctionBoundary", "ManagedPolicyName")); !strings.HasSuffix(boundary, ":policy/"+managed) {
 				t.Errorf("%s 沒有套用權限邊界：%s", name, boundary)
+			}
+		}
+	}
+}
+
+// 部署流程以自己的身分寫入 Key 與執行匯率更新，那時 stack 已經更新完成
+func TestDeployRoleCoversTheSecretsAndTheRefreshFunction(t *testing.T) {
+	template := Load(t)
+	statements := LoadBootstrap(t).Statements(t, "DeployRole")
+	require := func(action, resource string) {
+		t.Helper()
+		if full := "arn:${AWS::Partition}:" + resource; !allows(statements, action, full) {
+			t.Errorf("部署角色不能對 %s 執行 %s", full, action)
+		}
+	}
+	for name, resource := range template.Resources {
+		if resource.Type == "AWS::SecretsManager::Secret" {
+			require("secretsmanager:PutSecretValue", fmt.Sprint("secretsmanager:${AWS::Region}:${AWS::AccountId}:secret:", template.Property(t, name, "Name")))
+		}
+	}
+	require("lambda:InvokeFunction", fmt.Sprint("lambda:${AWS::Region}:${AWS::AccountId}:function:", template.Property(t, "RefreshRatesFunction", "FunctionName")))
+}
+
+// 執行角色能改信任條件與刪除角色，只靠名稱和部署身分錯開；改名後重疊時，不需要核准的測試部署就能改到部署身分
+func TestExecutionRoleCannotReachTheDeploymentIdentities(t *testing.T) {
+	bootstrap := LoadBootstrap(t)
+	environments := []string{"test", "production"}
+	in := func(environment, text string) string { return strings.ReplaceAll(text, "${Environment}", environment) }
+	for name, resource := range bootstrap.Resources {
+		if resource.Type != "AWS::IAM::Role" {
+			continue
+		}
+		role := fmt.Sprint("arn:${AWS::Partition}:iam::${AWS::AccountId}:role/", bootstrap.Property(t, name, "RoleName"))
+		for _, statement := range bootstrap.Statements(t, "ExecutionRole") {
+			if !slices.ContainsFunc(statement.Actions, func(action string) bool { return strings.HasPrefix(action, "iam:") }) {
+				continue
+			}
+			for _, pattern := range statement.Resources {
+				for _, own := range environments {
+					for _, other := range environments {
+						if covers([]string{in(own, pattern)}, in(other, role)) {
+							t.Errorf("%s 的執行角色能對 %s 執行 %v", own, in(other, role), statement.Actions)
+						}
+					}
+				}
 			}
 		}
 	}

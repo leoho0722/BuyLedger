@@ -42,13 +42,11 @@ if [[ $version != "$EXPECTED_VERSION_ID" ]]; then
 fi
 
 if [[ $failed == false ]]; then
-  set_output rates confirmed
   summarize "匯率更新：成功，ExchangeRate-API 的 Key 已驗證"
   echo "匯率更新成功"
 elif jq -e '.items | map(select(.outcome == "failed"))
-  | all(.hasStoredData and (.category == "provider-unavailable" or .category == "quota-reached"))' <<<"$report" >/dev/null; then
+  | length > 0 and all(.hasStoredData and (.category == "provider-unavailable" or .category == "quota-reached"))' <<<"$report" >/dev/null; then
   # 供應商停擺時 App 照樣讀得到舊匯率，擋下部署會連不相關的修正都不能上線
-  set_output rates unconfirmed
   warn "匯率沒有更新，ExchangeRate-API 的 Key 還沒有驗證：$categories"
   summarize "**匯率沒有更新，ExchangeRate-API 的 Key 還沒有驗證**：$categories"
 else

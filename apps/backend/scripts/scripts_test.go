@@ -444,36 +444,36 @@ func TestRefreshResultDecidesTheDeployment(t *testing.T) {
 		name     string
 		prepare  func(*run)
 		allowed  bool
-		status   string
 		mentions string
 	}{
-		{"成功", func(r *run) { r.invoke(false, report(newVersion, updated...)) }, true, "confirmed", ""},
+		{"成功", func(r *run) { r.invoke(false, report(newVersion, updated...)) }, true, "Key 已驗證"},
 		{"第二次才讀到新的版本", func(r *run) {
 			r.invoke(false, report(oldVersion, updated...)).invoke(false, report(newVersion, updated...))
-		}, true, "confirmed", ""},
+		}, true, "Key 已驗證"},
 		{"三次都是舊的版本", func(r *run) {
 			for range 3 {
 				r.invoke(false, report(oldVersion, updated...))
 			}
-		}, false, "", "版本"},
+		}, false, "版本"},
 		{"舊的版本被拒絕之後換成新的", func(r *run) {
 			r.invoke(true, failedRun(report(oldVersion, rejected...))).invoke(false, report(newVersion, updated...))
-		}, true, "confirmed", ""},
-		{"供應商暫時不能用，已有舊資料", func(r *run) { r.invoke(true, failedRun(report(newVersion, unavailable...))) }, true, "unconfirmed", "匯率沒有更新"},
-		{"供應商暫時不能用，沒有舊資料", func(r *run) { r.invoke(true, failedRun(report(newVersion, withoutStored...))) }, false, "", "provider-unavailable"},
-		{"Key 被拒絕", func(r *run) { r.invoke(true, failedRun(report(newVersion, rejected...))) }, false, "", "key-rejected"},
-		{"我們自己的錯誤", func(r *run) { r.invoke(true, failedRun(report(newVersion, internal...))) }, false, "", "internal"},
+		}, true, "Key 已驗證"},
+		{"供應商暫時不能用，已有舊資料", func(r *run) { r.invoke(true, failedRun(report(newVersion, unavailable...))) }, true, "Key 還沒有驗證"},
+		{"供應商暫時不能用，沒有舊資料", func(r *run) { r.invoke(true, failedRun(report(newVersion, withoutStored...))) }, false, "provider-unavailable"},
+		{"Key 被拒絕", func(r *run) { r.invoke(true, failedRun(report(newVersion, rejected...))) }, false, "key-rejected"},
+		{"我們自己的錯誤", func(r *run) { r.invoke(true, failedRun(report(newVersion, internal...))) }, false, "internal"},
+		{"失敗但沒有列出失敗的項目", func(r *run) { r.invoke(true, failedRun(report(newVersion, updated...))) }, false, "匯率更新失敗"},
 		{"讀不到 Key", func(r *run) {
 			r.invoke(true, failedRun(`{"items":[`+strings.Join(internal, ",")+`]}`))
-		}, false, "", "internal"},
+		}, false, "internal"},
 		{"函式逾時", func(r *run) {
 			r.invoke(true, `{"errorType":"Sandbox.Timedout","errorMessage":"RequestId: example Error: Task timed out"}`)
-		}, false, "", "Sandbox.Timedout"},
+		}, false, "Sandbox.Timedout"},
 		{"成功但沒有版本", func(r *run) {
 			for range 3 {
 				r.invoke(false, `{"items":[]}`)
 			}
-		}, false, "", "版本"},
+		}, false, "版本"},
 	}
 	for _, test := range cases {
 		t.Run(test.name, func(t *testing.T) {
@@ -484,9 +484,6 @@ func TestRefreshResultDecidesTheDeployment(t *testing.T) {
 			output, succeeded := r.script("refresh-rates.sh")
 			if succeeded != test.allowed {
 				t.Fatalf("得到 %v：%s", succeeded, output)
-			}
-			if test.status != "" && !strings.Contains(r.read("output"), "rates="+test.status) {
-				t.Errorf("輸出是 %q", r.read("output"))
 			}
 			if !strings.Contains(output+r.read("summary"), test.mentions) {
 				t.Errorf("沒有寫出 %q：%s", test.mentions, output)
