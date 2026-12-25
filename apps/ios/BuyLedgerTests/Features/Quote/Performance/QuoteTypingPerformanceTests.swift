@@ -110,7 +110,7 @@ private extension QuoteTypingPerformanceTests {
     }
 }
 
-// MARK: - Computed Properties
+// MARK: - Private Method
 
 private extension QuoteTypingPerformanceTests {
 
@@ -126,11 +126,6 @@ private extension QuoteTypingPerformanceTests {
     var mainThreadTime: Duration {
         .nanoseconds(clock_gettime_nsec_np(CLOCK_THREAD_CPUTIME_ID))
     }
-}
-
-// MARK: - Private Method
-
-private extension QuoteTypingPerformanceTests {
 
     /// 取第 95 百分位，也就是至少 95% 的值不超過它
     ///

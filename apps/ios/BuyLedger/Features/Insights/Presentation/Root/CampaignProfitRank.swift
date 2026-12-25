@@ -25,7 +25,7 @@ struct CampaignProfitRank: Identifiable, Equatable, Sendable {
     /// 該團毛利，共用模組交出的字串讀不懂時為 `nil`
     let profit: Decimal?
 
-    /// 相對於最高毛利團的比例 (0...1)，供進度條呈現
+    /// 相對於最高毛利團的比例 (0...1)，供長條呈現
     let ratio: Double
 }
 

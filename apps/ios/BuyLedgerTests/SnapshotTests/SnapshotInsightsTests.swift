@@ -237,6 +237,7 @@ struct SnapshotInsightsTests {
     ///
     /// - Note: 高度足以容納圓餅圖、中心文字與圖例
     /// - Note: 使用固定的三筆成本區塊資料
+    /// - Note: 總額是十位數，原本的大小放不進一行，看得出縮小後仍是完整的一行
     @Test
     func insightsCostStructureCard_393點寬最大輔助字級_圓餅圖與中心文字留在卡片內() {
         // Given
@@ -265,7 +266,7 @@ struct SnapshotInsightsTests {
         }
 
         // When
-        let view = InsightsCostStructureCard(slices: slices, totalCost: 14_400)
+        let view = InsightsCostStructureCard(slices: slices, totalCost: 5_335_687_890)
             .environment(\.locale, AppLanguage.traditionalChinese.locale)
             .environment(\.dynamicTypeSize, .accessibility5)
             .frame(width: 393, height: 900, alignment: .top)
@@ -275,7 +276,7 @@ struct SnapshotInsightsTests {
     }
 
     // spectra-scenario: color-system-foundation / Data types describe colors with tones / cost segment tones
-    /// 驗證成本結構卡依規格表格的色盤顏色欄，為七種語意色調的圓環區段與圖例色塊著色，基準圖由目視逐列核對
+    /// 驗證成本結構卡依規格表格的色盤顏色欄，為七種語意色調的圓環區段與圖例圓點著色，基準圖由目視逐列核對
     ///
     /// - Note: 固定區塊依序是商品金額 (accent)、國內運費 (teal)、國際運費 (purple)、外國國內運費 (indigo)
     /// - Note: 其後三個費用區塊依建構順序取 orange、pink、yellow，不經名稱排序
@@ -387,6 +388,8 @@ struct SnapshotInsightsTests {
     }
 
     /// 驗證橫排版面最大的字級下，類別名稱與金額都很長時由名稱換行，金額維持原本的大小
+    ///
+    /// - Note: 第二列的名稱只有一行，金額要和第一列一樣大，不因列的高度較矮而縮小
     @Test
     func insightsCategoryCard_橫排最大字級名稱與金額都很長_由名稱換行() {
         // Given

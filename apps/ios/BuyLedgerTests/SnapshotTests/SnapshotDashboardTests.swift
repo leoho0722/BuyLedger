@@ -99,6 +99,7 @@ struct SnapshotDashboardTests {
     /// - Note: 帶進行中的開團，讓每個區段都入鏡
     /// - Note: 最大字級的內容改為上下排列，加高畫面露出整個總覽
     /// - Note: 最大字級的淨利與指標金額都比卡片寬，看得出縮小後仍是完整的一行
+    /// - Note: 最大字級的開團名稱與「筆數 · 金額」都放不進一行，看得出是換行而不是縮小或截斷
     ///
     /// - Parameter variant: 要驗證的外觀與字級
     @Test("深色外觀與最大字級", arguments: AppearanceVariant.allCases)
@@ -108,7 +109,7 @@ struct SnapshotDashboardTests {
             ? makeOverviewState(
                 month: makeLargeAmountMonth(),
                 goal: DashboardGoal(amount: 8_000_000, progress: 0, percent: 0),
-                ongoingCampaigns: [makeOngoingCampaign()]
+                ongoingCampaigns: [makeLargeAmountCampaign()]
             )
             : makeOverviewState(ongoingCampaigns: [makeOngoingCampaign()])
 
@@ -336,6 +337,23 @@ private extension SnapshotDashboardTests {
             receivedRatio: 0.7032181168057211,
             arrivedCount: 0,
             activeCount: 3,
+            deliveryRatio: 0
+        )
+    }
+
+    /// 名稱、筆數與金額都很長的開團，最大字級時名稱與摘要都放不進一行
+    ///
+    /// - Returns: 進行中的開團
+    func makeLargeAmountCampaign() -> DashboardOngoingCampaign {
+        DashboardOngoingCampaign(
+            id: "CMP-SAMPLE-LARGE",
+            name: "四月韓國春季服飾與美妝聯合團",
+            orderCount: 128,
+            receivables: 1_234_567_890,
+            receivedAmount: 868_168_935,
+            receivedRatio: 0.7032171,
+            arrivedCount: 0,
+            activeCount: 128,
             deliveryRatio: 0
         )
     }

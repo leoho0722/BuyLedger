@@ -16,7 +16,7 @@ paths:
 
 - **無障礙字級改版面結構，不用縮放係數把字壓回去**：以 `dynamicTypeSize.isAccessibilitySize` 判斷 (不逐級列舉 case)，解除單行限制並降維 (多欄變單欄、橫排變堆疊)。
     - 不用 `minimumScaleFactor`／`lineLimit(1)` 抵銷使用者的字級設定。
-    - 例外只有金額：改排到獨占一行後仍放不下時，用 `.blSingleLineAmount()` 維持單行並縮小，下限是放大後字級的一半；換行會把一個數字拆成兩段，比縮小更容易讀錯。能改排的先改排，不自行另寫縮放係數 (圓環圖的總額在一般字級受圓環大小限制，由 `BLDonutChart` 自己決定)。
+    - 例外只有金額：改排到獨占一行後仍放不下時，用 `.blSingleLineAmount()` 維持單行並縮小，下限是放大後字級的一半；換行會把一個數字拆成兩段，比縮小更容易讀錯。能改排的先改排，不自行另寫縮放係數 (圓環圖的總額受圓環大小限制，由 `BLDonutChart` 自己設定，輔助使用字級的下限和它相同)。和文字寫在同一句的金額可以在文字之間換行，不套用。
     - 一般字級和名稱並排的金額也用 `.blSingleLineAmount()`，另加 `.layoutPriority(1)`：名稱太長時由名稱換行，金額不縮小 (參考 `InsightsCategoryCard`)。
     - `NavigationSplitView` 的欄寬由版面分配決定 (如訂單清單欄維持系統預設)，不套 `@ScaledMetric`，是下一條的例外：隨字級加寬會擠壓相鄰欄。欄寬因此不隨字級變大，欄內固定在捲動區外的區塊 (如 iPad 訂單清單欄的篩選區) 在輔助字級會被壓縮而重疊，要在 `isAccessibilitySize` 時併入捲動區 (參考 `OrdersRegularListColumn`)。
 - **「名稱 + `Spacer` + 金額」橫列在輔助字級改為上下排列**：以 `AnyLayout` 在 `HStackLayout` 與 `VStackLayout` 間切換，間距用 token (參考 `CustomerListRow.detailLayout`)。

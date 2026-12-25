@@ -85,7 +85,6 @@ private extension DashboardOngoingCampaignsSection {
         return VStack(alignment: .leading, spacing: LKSpacing.spacing8) {
             detailLayout {
                 Text(campaign.name)
-                    .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 1)
                     .font(LKFont.label)
                     .foregroundStyle(LKColor.textPrimary)
 
@@ -99,7 +98,8 @@ private extension DashboardOngoingCampaignsSection {
                         defaultValue: "\(campaign.orderCount)\(receivables)"
                     )
                 )
-                .blSingleLineAmount()
+                // 筆數與金額之間可以換行，輔助使用字級放不下時換行而不縮小
+                .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 1)
                 .font(LKFont.caption)
                 .foregroundStyle(LKColor.textSecondary)
                 .monospacedDigit()

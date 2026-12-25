@@ -19,7 +19,7 @@ struct InsightsCategory: Equatable, Sendable {
     /// 該類別累計獲利，共用模組交出的字串讀不懂時為 `nil`
     let profit: Decimal?
 
-    /// 相對第一名類別獲利的比例，介於 0 與 1 之間，供進度條使用
+    /// 相對第一名類別獲利的比例，介於 0 與 1 之間，供長條使用
     let ratio: Double
 }
 

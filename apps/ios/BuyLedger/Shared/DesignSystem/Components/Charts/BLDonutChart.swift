@@ -112,11 +112,12 @@ private extension BLDonutChart {
                 // 一個數字換行會拆成兩段，任何字級都維持單行，放不下時才縮小
                 .lineLimit(1)
                 .minimumScaleFactor(dynamicTypeSize.isAccessibilitySize ? 0.5 : 0.6)
+                .fixedSize(horizontal: false, vertical: true)
                 .blTextStyle(.headline)
                 .foregroundStyle(.blLabel)
                 .monospacedDigit()
         }
-        // 輔助字級時中心文字移到圖下方並置中換行，標準字級維持預設對齊
+        // 輔助字級時中心文字移到圖下方並置中，標題放不下時換行；標準字級維持預設對齊
         .multilineTextAlignment(dynamicTypeSize.isAccessibilitySize ? .center : .leading)
         .padding(.horizontal, dynamicTypeSize.isAccessibilitySize ? 0 : BLSpacing.small)
         // 標準字級的文字在圓環中央，限制在空白內，放不下時縮小而不壓到圓環
