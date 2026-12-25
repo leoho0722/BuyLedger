@@ -294,7 +294,7 @@ public class Store<S : Any, I : Any, O : Any>(
          * @param code 失敗的種類
          */
         override fun reportLoadFailure(code: String) {
-            if (job.isActive) report(StoreFaultKind.LOAD_FAILED, "$key，$code")
+            if (job.isActive) report(StoreFaultKind.LOAD_FAILED, "${key.logName}，$code")
         }
     }
 }

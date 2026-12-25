@@ -134,6 +134,9 @@ internal object ParityFixtures {
                 JsonSlurper().parseText(json)
             } catch (_: JsonException) {
                 return@mapNotNull "${fixture.path} 不是有效的 JSON"
+            } catch (_: IllegalArgumentException) {
+                // 空的檔案不會丟出 JsonException
+                return@mapNotNull "${fixture.path} 沒有內容"
             }
             val cases = (content as? Map<*, *>)?.get("cases") as? List<*>
             when {

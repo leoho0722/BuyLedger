@@ -102,13 +102,13 @@ extension LedgerBackgroundTime {
 
         currentTaskID = taskID
         return Task {
-            // 時間用完後又進入背景時，目前的已經是另一段
             repeat {
                 needsAnotherRound = false
                 // 寫入完成時寫回已經排好，所以先等寫入，再等資料遷移
                 await waitForCommits()
                 await waitUntilIdle?()
             } while currentTaskID == taskID && needsAnotherRound
+            // 時間用完後又進入背景時，目前的已經是另一段，由它自己歸還
             if currentTaskID == taskID {
                 finish()
             }

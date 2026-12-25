@@ -653,6 +653,32 @@ class StoreTest {
         store.close()
     }
 
+    /** 驗證鍵帶有參數時，讀取失敗的記錄只有鍵的型別名稱與失敗的種類，不含參數 */
+    @Test
+    fun reportLoadFailure_鍵帶有客戶名稱_只回報型別名稱() = runTest {
+        // Given
+        val reporter = RecordingFaultReporter()
+        val reducer = TestReducer {
+            listOf(
+                Effect.Run(CustomerKey("Amy"), cancelInFlight = false, failureIntent = null) {
+                    reportLoadFailure("UNREADABLE")
+                },
+            )
+        }
+        val store = Store(reducer, makeTestRuntime(reporter))
+
+        // When
+        store.send("load")
+        runCurrent()
+
+        // Then
+        assertEquals(
+            listOf(Fault(StoreFaultKind.LOAD_FAILED, "TestReducer：CustomerKey，UNREADABLE")),
+            reporter.faults.toList(),
+        )
+        store.close()
+    }
+
     // spectra-scenario: shared-presentation-store / Waiting for pending writes
     /** 驗證 `waitForCommits` 等到寫入的結果接著啟動的寫入也結束 */
     @Test

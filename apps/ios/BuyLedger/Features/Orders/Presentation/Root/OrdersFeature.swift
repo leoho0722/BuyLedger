@@ -52,7 +52,7 @@ struct OrdersFeature {
         /// 表單、alert 與一次性通知的呈現子 Feature
         var presentation = OrdersPresentationFeature.State()
 
-        /// 等訂單的寫入回應之後才繼續的請求，只保留最後一個；詳情換成別筆或關閉時放棄
+        /// 等訂單的寫入回應之後才繼續的請求，只保留最後一個；詳情改變或改看別的篩選結果時放棄
         var pendingRequest: OrdersPendingRequest?
 
         /// iPhone 與 iPad 共用詳情路徑的導覽子 Feature
@@ -107,6 +107,8 @@ struct OrdersFeature {
             now: Date,
             calendar: Calendar
         ) {
+            // 使用者已經要看別的內容，等到寫入回應才開啟的表單會蓋住它
+            pendingRequest = nil
             // 日期脈絡與新篩選都套用後才檢查，避免以舊篩選清掉新篩選仍命中的詳情
             list.refreshDateContext(OrderDateContext(now: now, calendar: calendar))
             list.applyFilterNavigation(searchText: searchText, category: category)
@@ -134,6 +136,7 @@ struct OrdersFeature {
                 return
             }
             detail.clearDetail()
+            pendingRequest = nil
         }
 
         /// 建立並呈現新訂單表單，供訂單分頁與首頁共用
