@@ -104,3 +104,7 @@ apps/ios/BuyLedger/Resources/GoogleService-Info.plist
 .gradle/
 .kotlin/
 local.properties
+
+# 後端的建置產物
+apps/backend/bin/
+apps/backend/dist/

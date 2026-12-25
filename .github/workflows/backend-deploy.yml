@@ -1,0 +1,250 @@
+name: Backend Deploy
+
+# 把後端部署到 AWS：先部署測試環境並實測，開發者在 GitHub 核准之後才部署正式環境
+# 拉取請求不觸發；log 是公開的，只印出名稱與狀態
+#
+# 兩個 environment (backend-test、backend-production) 要先建立並設好保護，步驟見 apps/backend/README.md
+on:
+  push:
+    branches: [main, features/kmp-3.0.0, "features/backend-*"]
+    paths:
+      - apps/backend/**
+      - .github/workflows/backend-deploy.yml
+      - "!**/*.md"
+  # 只有這個檔案已經在預設分支時才能手動執行
+  workflow_dispatch:
+
+# 每個 job 各自列出需要的權限
+permissions: {}
+
+env:
+  AWS_REGION: ap-northeast-1
+
+jobs:
+  build:
+    name: Build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      # 查詢 environment 的保護
+      actions: read
+    outputs:
+      api_sha256: ${{ steps.package.outputs.api_sha256 }}
+      refresh_rates_sha256: ${{ steps.package.outputs.refresh_rates_sha256 }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # 放在最前面：後面的 job 一引用不存在的 environment，GitHub 就會建立沒有保護的
+      - name: Check the protection of both environments
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for name in test production; do
+            ENVIRONMENT="$name" apps/backend/scripts/check-environment-protection.sh
+          done
+
+      # 正式環境的執行檔不使用其他 workflow 也能寫入的快取
+      - name: Set up Go
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: apps/backend/go.mod
+          cache: false
+
+      - name: Test
+        working-directory: apps/backend
+        run: go test -race -count=1 ./...
+
+      - name: Package the functions
+        id: package
+        run: apps/backend/scripts/build-packages.sh "$RUNNER_TEMP/packages"
+
+      # 冒煙測試在部署的 job 執行，先編譯好就不必在那裡安裝 Go
+      - name: Build the smoke test
+        working-directory: apps/backend
+        run: go build -trimpath -o "$RUNNER_TEMP/packages/smoke" ./cmd/smoke
+
+      - name: Upload packages
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: backend-packages
+          path: ${{ runner.temp }}/packages
+          if-no-files-found: error
+          # 和重新執行的期限相同
+          retention-days: 30
+
+  deploy-test:
+    name: Deploy Test
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    environment: backend-test
+    # 一次只跑一個部署，新的部署不中斷進行中的
+    # 依序全部執行：預設只留最後排進來的，工作分支的推送會取消另一個分支合併後的部署，正式環境就不會出現核准
+    concurrency:
+      group: backend-deploy-test
+      cancel-in-progress: false
+      queue: max
+    permissions: &deploy-permissions
+      contents: read
+      # 查詢 environment 的保護與這次部署先前的結果
+      actions: read
+      # 以 OIDC 取得短期的 AWS 憑證
+      id-token: write
+    env:
+      ENVIRONMENT: test
+      # 測試環境不保留並行數
+      API_RESERVED_CONCURRENCY: ""
+    # 正式環境使用同一組步驟，差異只在 env 與各步驟的 if
+    steps: &deploy-steps
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # 要判斷目前部署的提交是不是祖先
+          fetch-depth: 0
+          persist-credentials: false
+
+      # 只重新執行這個 job 時不會經過 build
+      - name: Check the protection of the environment
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: apps/backend/scripts/check-environment-protection.sh
+
+      - name: Check settings
+        env:
+          AWS_DEPLOY_ROLE_ARN: ${{ secrets.AWS_DEPLOY_ROLE_ARN }}
+          FIREBASE_PROJECT_ID: ${{ secrets.FIREBASE_PROJECT_ID }}
+        run: apps/backend/scripts/require-settings.sh AWS_DEPLOY_ROLE_ARN FIREBASE_PROJECT_ID
+
+      - name: Check settings of the smoke test
+        if: env.ENVIRONMENT == 'test'
+        env:
+          SMOKE_DEBUG_TOKEN: ${{ secrets.SMOKE_DEBUG_TOKEN }}
+          SMOKE_FIREBASE_API_KEY: ${{ secrets.SMOKE_FIREBASE_API_KEY }}
+        run: apps/backend/scripts/require-settings.sh SMOKE_DEBUG_TOKEN SMOKE_FIREBASE_API_KEY
+
+      - name: Check provider keys
+        env: &provider-keys
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          EXCHANGE_RATE_API_KEY: ${{ secrets.EXCHANGE_RATE_API_KEY }}
+        run: apps/backend/scripts/provider-keys.sh check
+
+      - name: Collect accepted apps
+        env:
+          FIREBASE_IOS_APP_ID: ${{ secrets.FIREBASE_IOS_APP_ID }}
+          FIREBASE_ANDROID_APP_ID: ${{ secrets.FIREBASE_ANDROID_APP_ID }}
+          SMOKE_APP_ID: ${{ secrets.SMOKE_APP_ID }}
+        run: apps/backend/scripts/firebase-app-ids.sh "$RUNNER_TEMP/app-ids"
+
+      - name: Download packages
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: backend-packages
+          path: ${{ runner.temp }}/packages
+
+      - name: Assume the deployment role
+        uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
+        with:
+          role-to-assume: ${{ secrets.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+          mask-aws-account-id: true
+
+      - name: Read deployment resources
+        id: bootstrap
+        run: apps/backend/scripts/bootstrap-outputs.sh
+
+      - name: Check that the alarms have a recipient
+        env:
+          ALARM_TOPIC_ARN: ${{ steps.bootstrap.outputs.alarm_topic_arn }}
+        run: apps/backend/scripts/check-alarm-recipient.sh
+
+      - name: Check the deployed commit
+        if: env.ENVIRONMENT == 'production'
+        env:
+          COMMIT: ${{ github.sha }}
+          GH_TOKEN: ${{ github.token }}
+          # 和下面這個 job 的 name 相同
+          JOB_NAME: Deploy Production
+        run: apps/backend/scripts/check-deployed-commit.sh
+
+      - name: Upload the request function
+        id: api
+        env:
+          ARTIFACT_BUCKET: ${{ steps.bootstrap.outputs.artifact_bucket }}
+          EXPECTED_SHA256: ${{ needs.build.outputs.api_sha256 }}
+        run: apps/backend/scripts/upload-package.sh api "$RUNNER_TEMP/packages/api.zip" "$EXPECTED_SHA256"
+
+      - name: Upload the rate refresh function
+        id: refresh-rates
+        env:
+          ARTIFACT_BUCKET: ${{ steps.bootstrap.outputs.artifact_bucket }}
+          EXPECTED_SHA256: ${{ needs.build.outputs.refresh_rates_sha256 }}
+        run: apps/backend/scripts/upload-package.sh refresh-rates "$RUNNER_TEMP/packages/refresh-rates.zip" "$EXPECTED_SHA256"
+
+      - name: Update the stack
+        env:
+          COMMIT: ${{ github.sha }}
+          API_ID: ${{ steps.bootstrap.outputs.api_id }}
+          ALARM_TOPIC_ARN: ${{ steps.bootstrap.outputs.alarm_topic_arn }}
+          ARTIFACT_BUCKET: ${{ steps.bootstrap.outputs.artifact_bucket }}
+          EXECUTION_ROLE_ARN: ${{ steps.bootstrap.outputs.execution_role_arn }}
+          API_PACKAGE_KEY: ${{ steps.api.outputs.api_package_key }}
+          REFRESH_RATES_PACKAGE_KEY: ${{ steps.refresh-rates.outputs.refresh_rates_package_key }}
+          FIREBASE_PROJECT_ID: ${{ secrets.FIREBASE_PROJECT_ID }}
+          APP_IDS_FILE: ${{ runner.temp }}/app-ids
+        run: apps/backend/scripts/deploy-stack.sh
+
+      - name: Write provider keys
+        id: keys
+        env: *provider-keys
+        run: apps/backend/scripts/provider-keys.sh write
+
+      - name: Refresh exchange rates with the new key
+        env:
+          EXPECTED_VERSION_ID: ${{ steps.keys.outputs.exchange_rate_version_id }}
+        run: apps/backend/scripts/refresh-rates.sh
+
+      # zip 與下載都不保留執行權限
+      - name: Smoke test without a token
+        env:
+          SMOKE_BASE_URL: ${{ steps.bootstrap.outputs.api_endpoint }}
+        run: |
+          chmod +x "$RUNNER_TEMP/packages/smoke"
+          "$RUNNER_TEMP/packages/smoke"
+          echo "- 冒煙測試 (沒有 token)：通過" >>"$GITHUB_STEP_SUMMARY"
+
+      # 走完四條路由，並確認發放的是這次寫入的 Key；舊的 Key 最多保留 5 分鐘
+      - name: Smoke test with a token
+        if: env.ENVIRONMENT == 'test'
+        env:
+          SMOKE_BASE_URL: ${{ steps.bootstrap.outputs.api_endpoint }}
+          FIREBASE_PROJECT_ID: ${{ secrets.FIREBASE_PROJECT_ID }}
+          SMOKE_APP_ID: ${{ secrets.SMOKE_APP_ID }}
+          SMOKE_DEBUG_TOKEN: ${{ secrets.SMOKE_DEBUG_TOKEN }}
+          SMOKE_FIREBASE_API_KEY: ${{ secrets.SMOKE_FIREBASE_API_KEY }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: |
+          "$RUNNER_TEMP/packages/smoke" -authenticated
+          echo "- 冒煙測試 (有 token，發放的是這次寫入的 Key)：通過" >>"$GITHUB_STEP_SUMMARY"
+
+  deploy-production:
+    name: Deploy Production
+    needs: [build, deploy-test]
+    if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/features/kmp-3.0.0'
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    # 開發者在 GitHub 核准之後才開始，在那之前讀不到這個環境的 secret
+    environment: backend-production
+    # 只留最後排進來的一個等待核准；較舊的提交晚排進來時，由檢查提交的步驟擋下
+    concurrency:
+      group: backend-deploy-production
+      cancel-in-progress: false
+    permissions: *deploy-permissions
+    env:
+      ENVIRONMENT: production
+      # 帳戶的並行上限要先提高到 1,000；留空代表不保留，設成 0 會停用函式
+      API_RESERVED_CONCURRENCY: "20"
+    steps: *deploy-steps

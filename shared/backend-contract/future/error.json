@@ -1,0 +1,8 @@
+{
+  "error": {
+    "code": "rates_unavailable",
+    "message": "No exchange rate data is available yet.",
+    "futureField": "用戶端要忽略這個欄位"
+  },
+  "futureField": "用戶端要忽略這個欄位"
+}

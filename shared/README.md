@@ -53,6 +53,7 @@ shared/
 ├── interop-probe/                  # 驗證 Swift Export 行為的型別，只在 Debug 建置使用
 ├── bridge/                         # 依賴組裝與 Swift 入口；api/ 是 Swift 介面摘要，src/iosDebugMain/ 只給 Debug 使用
 ├── parity-support/                 # 讀取與比對對照資料的測試程式，直接編進各模組的測試
+├── backend-contract/               # App 與後端的契約與 JSON 樣本，不屬於 Gradle build，見該目錄的 README.md
 └── fixtures/                       # 兩個平台的對照資料：parity/ 是公式與寫入結果，dataset/ 是帳本 checksum，platform/ 是平台能力
 ```
 
@@ -282,7 +283,7 @@ Kotlin 2.5.0 交給 Swift 的物件都不會釋放 ([KT-90382](https://youtrack.
 
 ## 持續整合
 
-`.github/workflows/ci.yml` 的 `shared-tests` job 在 Linux 執行 Android host 測試、模組依賴、對照檔與 KDoc 檢查，以及資料庫的遷移驗證與快照檢查；`shared-ios-tests` job 在 macOS 執行 iOS 模擬器測試、Swift 介面檢查與實機架構的連結。兩者只在改到 `shared/` 或 `.github/` 的 Markdown 以外的檔案時執行 (由 `changes` job 判斷)，都不使用 repository secret。
+`.github/workflows/ci.yml` 的 `shared-tests` job 在 Linux 執行 Android host 測試、模組依賴、對照檔與 KDoc 檢查，以及資料庫的遷移驗證與快照檢查；`shared-ios-tests` job 在 macOS 執行 iOS 模擬器測試、Swift 介面檢查與實機架構的連結。兩者只在改到 `shared/` 或 `.github/` 的 Markdown 以外的檔案時執行 (由 `changes` job 判斷，後端的部署流程 `backend-deploy.yml` 不算)，都不使用 repository secret。
 
 JDK 的版本只寫在 `gradle/gradle-daemon-jvm.properties`，CI 與 Xcode 的建置步驟都讀這個檔。
 
