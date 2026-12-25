@@ -6,6 +6,8 @@ import java.math.RoundingMode
 import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 
 /** `java.math.BigDecimal` 的別名，用來算出對照的標準答案 */
 private typealias JavaDecimal = java.math.BigDecimal
@@ -82,18 +84,49 @@ class LedgerDecimalOracleTest {
         }
     }
 
+    /** 驗證往零捨去到 38 位有效數字與 128 位小數，整數部分超過 38 位時沒有結果 */
+    @Test
+    fun 捨去位數_大量隨機數_和標準函式庫相同() {
+        repeat(CASE_COUNT) {
+            // Given
+            val value = randomDecimalWithin(digitLimit = 90, scaleLimit = 150)
+            val label = value.toPlainString()
+
+            // When
+            val actual = LedgerDecimal.truncatedToCanonicalDigits(value.shared())
+
+            // Then
+            if (value.precision() - value.scale() > 38) {
+                assertNull(actual, label)
+            } else {
+                val rounded = value.round(MathContext(38, RoundingMode.DOWN))
+                val expected = if (rounded.scale() > 128) rounded.setScale(128, RoundingMode.DOWN) else rounded
+                assertSame(expected, assertNotNull(actual, label), "truncatedToCanonicalDigits $label")
+            }
+        }
+    }
+
     /**
      * 產生一個十進位數；一半的數字只由 0、4、5、9 組成，讓中點與連續進位常常出現
      *
+     * @param digitLimit 數字個數的上限，不含
+     * @param scaleLimit 小數位數的上限，不含
      * @return 隨機產生的十進位數，約四分之一是負數
      */
-    private fun randomDecimal(): JavaDecimal {
+    private fun randomDecimalWithin(digitLimit: Int, scaleLimit: Int): JavaDecimal {
         val digits = if (random.nextBoolean()) "0459" else "0123456789"
-        val text = String(CharArray(random.nextInt(1, 25)) { digits.random(random) })
-        val scale = random.nextInt(0, 15)
+        val text = String(CharArray(random.nextInt(1, digitLimit)) { digits.random(random) })
+        val scale = random.nextInt(0, scaleLimit)
         val value = JavaDecimal(text.toBigInteger(), scale)
         return if (random.nextInt(4) == 0) value.negate() else value
     }
+
+    /**
+     * 產生除法與捨入案例用的十進位數，位數在公式實際使用的範圍
+     *
+     * @return 最多 24 個數字、14 位小數的十進位數
+     */
+    private fun randomDecimal(): JavaDecimal = randomDecimalWithin(digitLimit = 25, scaleLimit = 15)
 
     /**
      * 把這個 [JavaDecimal] 轉成 `LedgerDecimal` 使用的 `BigDecimal`

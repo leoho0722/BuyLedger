@@ -24,7 +24,20 @@ internal class RecordingStoreFaultReporter : StoreFaultReporter {
  * 測試用的平台功能
  *
  * @param reporter 收錯誤回報的物件
- * @return 以 [reporter] 組成的平台功能
+ * @param capabilities 全部能力的實作
+ * @return 以 [reporter] 與 [capabilities] 組成的平台功能
  */
-internal fun makeBindings(reporter: StoreFaultReporter = RecordingStoreFaultReporter()) =
-    IosPlatformBindings(storeFaultReporter = reporter)
+internal fun makeBindings(
+    reporter: StoreFaultReporter = RecordingStoreFaultReporter(),
+    capabilities: TestCapabilities = TestCapabilities(),
+): IosPlatformBindings = IosPlatformBindings(
+    storeFaultReporter = reporter,
+    network = IosNetworkBindings(exchangeRates = capabilities, currencyCatalog = capabilities),
+    aiSummary = IosAiSummaryBindings(generator = capabilities, credentialReader = capabilities),
+    device = IosDeviceBindings(
+        preferences = capabilities,
+        biometrics = capabilities,
+        calendar = capabilities,
+        environmentEvents = capabilities,
+    ),
+)

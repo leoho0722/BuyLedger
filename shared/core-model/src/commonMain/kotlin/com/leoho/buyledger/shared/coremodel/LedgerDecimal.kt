@@ -3,6 +3,7 @@ package com.leoho.buyledger.shared.coremodel
 import com.ionspin.kotlin.bignum.decimal.BigDecimal
 import com.ionspin.kotlin.bignum.decimal.DecimalMode
 import com.ionspin.kotlin.bignum.decimal.RoundingMode
+import com.ionspin.kotlin.bignum.integer.BigInteger
 
 /**
  * 公式使用的除法與捨入
@@ -19,8 +20,14 @@ public object LedgerDecimal {
     /** 百分比保留的小數位數 */
     private const val PERCENT_SCALE = 2L
 
-    /** 商的有效位數，比 Swift 的 `Decimal` (38 位) 多，之後取整與判斷中點都不受截斷影響 */
+    /** 商的有效位數，比 Swift 的 `Decimal` (38 到 39 位) 多，之後取整與判斷中點都不受截斷影響 */
     private const val QUOTIENT_DIGITS = 50L
+
+    /** 要交給 Swift 或保存的數值最多的有效位數，和 [CanonicalDecimal.parse] 的上限相同 */
+    private const val CANONICAL_DIGITS = 38L
+
+    /** 要交給 Swift 或保存的數值最多的小數位數，和 [CanonicalDecimal.parse] 的上限相同 */
+    private const val CANONICAL_FRACTION_DIGITS = 128L
 
     /** 中點遠離零的捨入方式 */
     private val half = RoundingMode.ROUND_HALF_AWAY_FROM_ZERO
@@ -41,7 +48,8 @@ public object LedgerDecimal {
     /**
      * 相除並往零的方向截斷到 50 位有效數字；用於之後才捨入的商，例如報價與外幣換算
      *
-     * 位數超過 [CanonicalDecimal.parse] 的上限，交給 Swift 或保存之前要先捨入
+     * 50 位只是中間值，超過 [CanonicalDecimal.parse] 的上限：交給 Swift 或保存之前要先捨入，
+     * 或以 [truncatedToCanonicalDigits] 捨去
      *
      * @param numerator 被除數
      * @param denominator 除數
@@ -50,6 +58,30 @@ public object LedgerDecimal {
      */
     public fun quotient(numerator: BigDecimal, denominator: BigDecimal): BigDecimal =
         numerator.divide(denominator, DecimalMode(QUOTIENT_DIGITS, RoundingMode.TOWARDS_ZERO)).withoutMode()
+
+    /**
+     * 往零的方向捨去到 [CanonicalDecimal.parse] 讀得回的位數：有效數字 38 位、小數 128 位
+     *
+     * Swift 的 `Decimal` 相除與相乘超過位數時也是往零截斷，保留 38 到 39 位，所以兩邊的前 38 位相同
+     *
+     * @param value 要捨去的數值
+     * @return 捨去後的數值，不帶 `DecimalMode`；整數部分超過 38 位時沒有讀得回的寫法，回傳 `null`
+     */
+    public fun truncatedToCanonicalDigits(value: BigDecimal): BigDecimal? {
+        if (value.isZero()) return BigDecimal.ZERO
+        // `exponent` 是最高位的次方，整數部分有 `exponent + 1` 位
+        if (value.exponent >= CANONICAL_DIGITS) return null
+
+        val digitCount = value.significand.numberOfDecimalDigits()
+        val fractionDigitCount = digitCount - 1 - value.exponent
+        val discardedCount =
+            maxOf(digitCount - CANONICAL_DIGITS, fractionDigitCount - CANONICAL_FRACTION_DIGITS, 0L)
+        if (discardedCount >= digitCount) return BigDecimal.ZERO
+
+        // 整數除法往零捨去；最高位不變，`exponent` 照舊
+        val keptDigits = value.significand / BigInteger.TEN.pow(discardedCount)
+        return BigDecimal.fromBigIntegerWithExponent(keptDigits, value.exponent)
+    }
 
     /**
      * 百分比換成比例，不捨入；30 是 0.3

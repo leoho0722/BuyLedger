@@ -20,8 +20,9 @@ internal class FakeLedgerQuerySource<T : Any> : LedgerQuerySource<T> {
     /** 送出的結果；緩衝讓訂閱端還沒處理完時也能再送 */
     private val mutableResults = MutableSharedFlow<LedgerQueryResult<T>>(replay = 1, extraBufferCapacity = 16)
 
-    /** 下一個結果的變更序號 */
-    private var nextSequence = 0L
+    /** 沒有指定序號時，下一個結果的變更序號：最近一次送出的序號加一 */
+    var nextSequence = 0L
+        private set
 
     /** 測試送出的讀取結果 */
     override val results: Flow<LedgerQueryResult<T>> = mutableResults
@@ -43,27 +44,34 @@ internal class FakeLedgerQuerySource<T : Any> : LedgerQuerySource<T> {
      * 送出一次讀取成功的結果
      *
      * @param content 讀到的內容
+     * @param changeSequence 結果帶的變更序號
      */
-    fun succeed(content: T) {
-        publish(PersistenceResult.Success(content))
+    fun succeed(content: T, changeSequence: Long = nextSequence) {
+        publish(changeSequence, PersistenceResult.Success(content))
     }
 
     /**
      * 送出一次讀取失敗的結果
      *
      * @param failure 失敗的原因
+     * @param changeSequence 結果帶的變更序號
      */
-    fun fail(failure: PersistenceFailure = PersistenceFailure.DatabaseUnavailable) {
-        publish(PersistenceResult.Failure(failure))
+    fun fail(
+        failure: PersistenceFailure = PersistenceFailure.DatabaseUnavailable,
+        changeSequence: Long = nextSequence,
+    ) {
+        publish(changeSequence, PersistenceResult.Failure(failure))
     }
 
     /**
      * 送出一個結果
      *
+     * @param changeSequence 結果帶的變更序號
      * @param content 內容或失敗原因
      * @throws AssertionError 緩衝滿了、結果送不出去時
      */
-    private fun publish(content: PersistenceResult<T>) {
-        assertTrue(mutableResults.tryEmit(LedgerQueryResult(nextSequence++, content)), "結果送不出去")
+    private fun publish(changeSequence: Long, content: PersistenceResult<T>) {
+        nextSequence = changeSequence + 1
+        assertTrue(mutableResults.tryEmit(LedgerQueryResult(changeSequence, content)), "結果送不出去")
     }
 }

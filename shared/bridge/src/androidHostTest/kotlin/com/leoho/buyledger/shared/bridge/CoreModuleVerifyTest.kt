@@ -1,16 +1,22 @@
 package com.leoho.buyledger.shared.bridge
 
+import com.leoho.buyledger.shared.capabilities.AiCredentialResolver
+import com.leoho.buyledger.shared.capabilities.AppEnvironmentEventBus
+import com.leoho.buyledger.shared.capabilities.AppEnvironmentEvents
+import com.leoho.buyledger.shared.capabilities.BuiltInCredentialReader
+import com.leoho.buyledger.shared.capabilities.PreferenceStorage
+import com.leoho.buyledger.shared.capabilities.PreferencesRepository
 import com.leoho.buyledger.shared.coremodel.IdGenerator
 import com.leoho.buyledger.shared.coremodel.NameCollator
 import com.leoho.buyledger.shared.data.CampaignRepository
 import com.leoho.buyledger.shared.data.DatabaseHandle
 import com.leoho.buyledger.shared.data.DriverFactory
 import com.leoho.buyledger.shared.data.LedgerQueries
+import com.leoho.buyledger.shared.data.LedgerQueryLoader
 import com.leoho.buyledger.shared.data.LedgerQuerySource
 import com.leoho.buyledger.shared.data.LedgerWriter
 import com.leoho.buyledger.shared.data.LookupRepository
 import com.leoho.buyledger.shared.data.OrderRepository
-import com.leoho.buyledger.shared.data.OrdersQueryLoader
 import kotlin.test.Test
 import kotlin.time.Clock
 import kotlinx.coroutines.CoroutineDispatcher
@@ -30,18 +36,25 @@ class CoreModuleVerifyTest {
     fun verify_共用模組_對外提供的型別都有註冊() {
         // Given
         val module = module {
-            includes(sharedModules(makeConfiguration()))
-            single { ExposedTypes(get(), get(), get(), get(), get(), get(), get(), get(), get()) }
+            includes(sharedModules(makeConfiguration()) + capabilityModule())
+            single {
+                ExposedTypes(
+                    get(), get(), get(), get(), get(), get(), get(), get(), get(), get(), get(), get(),
+                )
+            }
         }
 
         // When / Then
         module.verify(
-            // `DriverFactory` 與 `NameCollator` 由各平台的模組註冊，執行緒與每種查詢的來源由定義直接傳入，
+            // `DriverFactory`、`NameCollator` 與平台能力由各平台的模組註冊，執行緒與每種查詢的來源由定義直接傳入，
             // 都不在共用模組的註冊裡
             injections = injectedParameters(
                 definition<DatabaseHandle>(DriverFactory::class, CoroutineDispatcher::class),
                 definition<LookupRepository>(NameCollator::class),
                 definition<LedgerQueries>(LedgerQuerySource::class),
+                definition<PreferencesRepository>(PreferenceStorage::class),
+                definition<AppEnvironmentEventBus>(AppEnvironmentEvents::class),
+                definition<AiCredentialResolver>(BuiltInCredentialReader::class),
             ),
         )
     }
@@ -57,7 +70,10 @@ class CoreModuleVerifyTest {
      * @property campaignRepository 開團的讀寫
      * @property lookupRepository 主檔的讀寫
      * @property ledgerQueries 帳本每一種查詢的來源
-     * @property ordersQueryLoader 訂單查詢讀取訂單的方式
+     * @property ledgerQueryLoader 帳本查詢讀取一次的方式
+     * @property preferencesRepository 偏好設定目前的值
+     * @property environmentEventBus App 執行環境的事件
+     * @property credentialResolver 供應商的金鑰
      */
     @Suppress("unused")
     private class ExposedTypes(
@@ -69,6 +85,9 @@ class CoreModuleVerifyTest {
         val campaignRepository: CampaignRepository,
         val lookupRepository: LookupRepository,
         val ledgerQueries: LedgerQueries,
-        val ordersQueryLoader: OrdersQueryLoader,
+        val ledgerQueryLoader: LedgerQueryLoader,
+        val preferencesRepository: PreferencesRepository,
+        val environmentEventBus: AppEnvironmentEventBus,
+        val credentialResolver: AiCredentialResolver,
     )
 }

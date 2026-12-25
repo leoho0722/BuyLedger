@@ -150,7 +150,7 @@ class SharedEntryPointsTest {
             }
         }
         firstResult.await()
-        val queryJob = koin.get<CoroutineScope>(ledgerQueryScope).coroutineContext.job
+        val queryJob = koin.get<CoroutineScope>(environmentScope).coroutineContext.job
         assertTrue(queryJob.children.any(), "讀取沒有跑在環境的範圍裡")
 
         // When

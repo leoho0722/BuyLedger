@@ -14,14 +14,16 @@
 
 ## 公式 (`:domain`)
 
-Swift 與 Kotlin 的公式並存期間，兩邊的結果要逐位相同。
+公式要改成什麼由使用者決定。怎麼改依主題有沒有 Swift 版本而不同，對照見 [`fixtures/parity/README.md`](fixtures/parity/README.md)。
 
-- **改公式時兩邊一起改**：改了 Swift 公式就在同一個 PR 重錄 `fixtures/parity/`，並讓 Kotlin 的對照測試通過；公式要改成什麼由使用者決定。
-  - Swift 實作已經刪除的主題 (`ParityFixtures` 裡有 `caseCount` 的) 只由 Kotlin 驗證，不能重錄：公式改變時直接改 JSON 的期望值，增減案例時一起改 `caseCount`。
-  - 新的公式主題要加進 `build-logic` 的 `ParityFixtures`，負責的模組要套用 `buyledger.parity-fixtures` 並寫 `<主題>Parity`。沒有套用外掛時檢查與編譯都會通過，那份對照檔就沒有人驗證。
+- **還有 Swift 版本的主題，兩邊的結果要逐位相同，改公式時一起改**：在同一個 PR 改 Swift 與 Kotlin、由 Swift 重錄 `fixtures/parity/`，並讓 Kotlin 的對照測試通過。
+- **只有 Kotlin 版本的主題 (`customer-rows`、`dashboard-stats`、`insights-stats`、`quote-pricing`) 不重錄**：在同一個 PR 改 Kotlin 與 JSON 的期望值，增減案例時一起改 `ParityFixtures` 的 `caseCount`。沒有 Swift 端比對，案例不見時只有這個數字會發現。
+- **新的公式主題要登記**：加進 `build-logic` 的 `ParityFixtures`，負責的模組套用 `buyledger.parity-fixtures` 並寫 `<主題>Parity`。沒有套用外掛時檢查與編譯都會通過，那份對照檔就沒有人驗證。
 - **除法與捨入只經 `LedgerDecimal`**，不用 `/`、`divide`，也不自己建立 `DecimalMode`：`BigDecimal` 會記住 `DecimalMode`，之後的加法與乘法也會跟著捨入。
-  - 除法的結果還要再捨入時用 `quotient`，不用 `ratio`：先捨入到小數 10 位再捨入一次，剛好一半的值會多進一位。
-  - `quotient` 與外幣換算的結果有 50 位有效數字，交給 Swift 或寫進資料庫之前要先捨入：`CanonicalDecimal` 超過 38 位時寫得出來、讀不回來。
+  - 比率 (毛利率、成長率) 是最後結果，用 `ratio`，捨入到小數 10 位。除法的結果還要再捨入時用 `quotient`：先捨入到小數 10 位再捨入一次，剛好一半的值會多進一位。
+  - `quotient` 往零截斷到 50 位有效數字，只當中間值。交給 Swift 或保存的數值最多有效數字 38 位、小數 128 位，超過時 `CanonicalDecimal` 寫得出來、讀不回來：先捨入到需要的位數，不捨入時以 `truncatedToCanonicalDigits` 往零捨去，和 Swift `Decimal` 截斷的方向相同；相乘的結果超過時也一樣。
+  - `truncatedToCanonicalDigits` 在整數部分超過 38 位時回傳 `null`，由呼叫端當成沒有結果或計算失敗處理，不以 0 代替。
+  - 外幣換算只用 `FxRateSnapshot.twdAmount`，它的結果已經捨去到這個位數，呼叫端不自己相除或再捨去。
   - `Double` 只用於進度條與走勢圖的比例，不參與金額計算。
 - **去掉頭尾空白用 `trimmedWhitespace()`**，不用 `trim()`：兩者包含的字元不同，去掉的空白會和 Swift 不一樣。
 - **比對與分組名稱用 `nameKey`**，不直接用 `==`：同一個字可能有兩種 Unicode 寫法，Swift 視為相同，Kotlin 的 `==` 視為不同。編號不用。
@@ -68,7 +70,11 @@ Swift 與 Kotlin 的公式並存期間，兩邊的結果要逐位相同。
 - **只依賴介面**：讀取用 `LedgerQuerySource`，寫入與平台能力用各自的介面，不引用 repository 與 `DatabaseHandle`。
 - **會改變資料的副作用用 `Effect.Commit`，其他用 `Effect.Run`**：`Run` 在畫面關閉時取消，寫到一半會留下不完整的結果。
   - 同一個 Store 的多個 `Commit` 之間，只有一開始就寫入的才保證依送出順序；先讀再寫的可能被後送出的超車。
+- **寫入偏好只用 `PreferencesRepository.update { it.copy(…) }` 改自己的欄位**，不寫回畫面手上的整份設定：`transform` 收到的是目前保存的內容，寫回整份舊值會蓋掉別處剛改的欄位。
+  - `transform` 裡不可再呼叫 `update`：兩次寫入使用同一個鎖，裡面那一次會一直等外面結束，執行緒就此停住。
 - **帳本的訂閱與重新讀取用 `observeLedger` 與 `reloadLedger`**，不自己收集 `results`。訂閱與之後的計算是兩個副作用：寫在一起時，計算失敗會連訂閱一起結束，之後的變更畫面都收不到。
+- **一個 Store 需要多個查詢的結果彼此一致時，用 `observeStatisticsLedger` 合成一個訂閱** (總覽與分析的訂單和開團)，不各自訂閱：它等兩個查詢讀到同一個變更序號才回報。開團改名同時改訂單與開團，各自訂閱時會用新的訂單配舊的開團算出錯誤的結果。
+  - 需要其他查詢的組合時，照它的做法比對 `LedgerQueryResult.changeSequence`。
 - **費時的計算包在 `compute`**：副作用的其他部分在主執行緒執行。
 - **表單存檔成功後停在不能再送出的狀態，直到畫面關閉**：回到可編輯時，第二次送出會以舊的內容當基底，和自己剛才的存檔衝突。
 - **失敗的紀錄只寫種類與欄位名稱**，不寫例外的訊息，它可能帶有客戶名稱與金額。副作用鍵帶參數時，log 只寫型別名稱。
@@ -97,7 +103,6 @@ Swift 與 Kotlin 的公式並存期間，兩邊的結果要逐位相同。
 - **給 Swift 的 `suspend` 函式不回傳要由呼叫端釋放的物件**：取消和回傳同時發生時，Swift 可能只收到取消，物件就沒有人釋放。
 - **只給 Debug 使用的入口放 `:bridge` 的 `src/iosDebugMain/kotlin`**，不放進 `iosMain`：Release 不編譯這個目錄。
   - `./gradlew check` 也不編譯它，改完要加上 `-Pbuyledger.debugBridge=true` 編譯一次。
-  - 新增入口函式時，把名稱加進 `apps/ios/scripts/embed-kotlin-shared.sh` 最後的名單：Release 建置只檢查名單上的入口。
 
 ## 非同步、串流與檔案
 
@@ -119,7 +124,6 @@ Swift 與 Kotlin 的公式並存期間，兩邊的結果要逐位相同。
 
 ## 從 Swift 使用
 
-- **匯出的列舉不可以有名為 `rawValue` 的屬性，保存用的代碼叫 `storedValue`**：Swift Export 替每個列舉產生 `rawValue: Int32`，同名時 App 無法編譯，而 Kotlin 的建置不會發現。
 - **長期存在的 Kotlin 物件要經 `KotlinReference` 才能跨 `Task` 或 actor**：匯出的型別都不是 `Sendable`；data class 與列舉先轉成 App 的型別，不替 Kotlin 型別加 `@unchecked Sendable`。
   - 只包裝設計成可以在任何執行緒使用的物件 (例如 repository)；畫面的 Store 由 `@MainActor` 型別直接持有，不包裝，所以只提供同步函式與 `Flow`：直接持有的物件呼叫 `suspend` 函式時編譯失敗。
   - 函式的參數也收 `KotlinReference`，每次使用時才取 `.object`：以 Kotlin 型別當參數，函式內呼叫它的 `suspend` 函式會編譯失敗。

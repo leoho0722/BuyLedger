@@ -277,6 +277,48 @@ class LedgerQueryTest {
         assertEquals(listOf("A1"), subscriber.results.last().orderIds())
     }
 
+    // spectra-scenario: shared-ledger-database / A subscriber that cannot keep up
+    /** 驗證訂閱者來不及處理時，讀到內容之後又讀取失敗只會收到失敗，重試後收到最新的內容 */
+    @Test
+    fun results_訂閱者來不及處理時成功後失敗_收到失敗並可重試() = runTest {
+        // Given
+        val ledger = makeQueryLedger()
+        val gate = CompletableDeferred<Unit>()
+        var shouldFail = false
+        val query = LedgerQuery(ledger.handle.changes, backgroundScope) {
+            if (shouldFail) {
+                PersistenceResult.Failure(PersistenceFailure.DatabaseUnavailable)
+            } else {
+                ledger.orders.fetchOrders()
+            }
+        }
+        val received = mutableListOf<PersistenceResult<List<LedgerOrder>>>()
+        backgroundScope.launch {
+            query.results.collect {
+                received += it.content
+                gate.await()
+            }
+        }
+        runCurrent()
+
+        // When
+        ledger.create("A1")
+        runCurrent()
+        shouldFail = true
+        ledger.create("A2")
+        runCurrent()
+        gate.complete(Unit)
+        runCurrent()
+        shouldFail = false
+        query.reload()
+        runCurrent()
+
+        // Then
+        assertEquals(3, received.size)
+        assertEquals(PersistenceFailure.DatabaseUnavailable, received[1].failureOrFail())
+        assertEquals(listOf("A1", "A2"), received[2].valueOrFail().map { it.id })
+    }
+
     /** 驗證帳本沒有變更時，`reload` 仍讓來源重新讀取一次 */
     @Test
     fun reload_帳本沒有變更_重新讀取一次() = runTest {
