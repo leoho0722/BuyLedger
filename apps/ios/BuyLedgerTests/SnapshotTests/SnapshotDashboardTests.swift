@@ -9,6 +9,7 @@ import Foundation
 import SnapshotTesting
 import SwiftUI
 import Testing
+import UIKit
 
 @testable import BuyLedger
 
@@ -40,6 +41,7 @@ struct SnapshotDashboardTests {
         assertSnapshot(of: view, as: .image)
     }
 
+    // spectra-scenario: dynamic-type-adaptation / Net profit figure stays on one line
     /// 驗證儀表板在最大輔助字級時，hero 卡的目標進度改為垂直堆疊排列，進度文字不截斷數字，畫面符合基準圖
     ///
     /// - Note: 水平 `.compact`、垂直 `.regular` 模擬 iPhone 直向
@@ -73,19 +75,7 @@ struct SnapshotDashboardTests {
     @Test
     func dashboardView_含進行中開團_顯示進行中的開團區段() {
         // Given
-        let viewState = makeOverviewState(ongoingCampaigns: [
-            DashboardOngoingCampaign(
-                id: "CMP-SAMPLE-KR-APR",
-                name: "四月韓國團",
-                orderCount: 3,
-                receivables: 16_780,
-                receivedAmount: 11_800,
-                receivedRatio: 0.7032181168057211,
-                arrivedCount: 0,
-                activeCount: 3,
-                deliveryRatio: 0
-            ),
-        ])
+        let viewState = makeOverviewState(ongoingCampaigns: [makeOngoingCampaign()])
 
         // When
         let view = DashboardView(
@@ -100,6 +90,47 @@ struct SnapshotDashboardTests {
 
         // Then
         assertSnapshot(of: view, as: .image)
+    }
+
+    // spectra-scenario: dynamic-type-adaptation / Key metric values stay on one line
+    // spectra-scenario: dynamic-type-adaptation / Text that is not an amount keeps wrapping
+    /// 驗證深色外觀與最大字級時，摘要、開團與近期訂單的文字都看得到，畫面符合基準圖
+    ///
+    /// - Note: 帶進行中的開團，讓每個區段都入鏡
+    /// - Note: 最大字級的內容改為上下排列，加高畫面露出整個總覽
+    /// - Note: 最大字級用八位數的金額，看得出金額是否維持單行
+    ///
+    /// - Parameter variant: 要驗證的外觀與字級
+    @Test("深色外觀與最大字級", arguments: AppearanceVariant.allCases)
+    func dashboardView_不同外觀與字級_文字都看得到(variant: AppearanceVariant) {
+        // Given
+        let viewState = variant == .largestText
+            ? makeOverviewState(
+                month: makeLargeAmountMonth(),
+                goal: DashboardGoal(amount: 8_000_000, progress: 0, percent: 0),
+                ongoingCampaigns: [makeOngoingCampaign()]
+            )
+            : makeOverviewState(ongoingCampaigns: [makeOngoingCampaign()])
+
+        // When
+        let view = DashboardView(
+            viewState: viewState,
+            send: { _ in },
+            language: .traditionalChinese
+        )
+            .environment(\.locale, AppLanguage.traditionalChinese.locale)
+            .environment(\.horizontalSizeClass, .compact)
+            .environment(\.verticalSizeClass, .regular)
+            .environment(\.colorScheme, variant.colorScheme)
+            .environment(\.dynamicTypeSize, variant.dynamicTypeSize)
+            .frame(width: 393, height: variant.height)
+
+        // Then
+        assertSnapshot(
+            of: view,
+            as: .image(traits: UITraitCollection(userInterfaceStyle: variant.interfaceStyle)),
+            named: variant.rawValue
+        )
     }
 
     /// 驗證寬版 (iPad 的 `regular` 寬度) 儀表板的摘要在上、含成本的四項 KPI 兩欄在下，內容限寬置中，畫面符合基準圖
@@ -198,15 +229,55 @@ struct SnapshotDashboardTests {
     }
 }
 
+// MARK: - Nested Types
+
+extension SnapshotDashboardTests {
+
+    /// 總覽要驗證的外觀與字級
+    enum AppearanceVariant: String, CaseIterable, Sendable {
+
+        /// 深色外觀，字級不變
+        case dark
+
+        /// 支援範圍內最大的字級 (AX3)，淺色外觀
+        case largestText
+
+        /// 顏色的外觀
+        var colorScheme: ColorScheme {
+            self == .dark ? .dark : .light
+        }
+
+        /// 解析動態色彩時使用的外觀
+        var interfaceStyle: UIUserInterfaceStyle {
+            self == .dark ? .dark : .light
+        }
+
+        /// 文字大小
+        var dynamicTypeSize: DynamicTypeSize {
+            self == .largestText ? .accessibility3 : .large
+        }
+
+        /// 看得到整個總覽的高度
+        var height: CGFloat {
+            self == .largestText ? 4_200 : 1_800
+        }
+    }
+}
+
 // MARK: - Private Method
 
 private extension SnapshotDashboardTests {
 
-    /// 範例帳本在 2026 年 4 月 30 日的總覽統計，月目標是 80,000 元，沒有上月可以比較
+    /// 範例帳本在 2026 年 4 月 30 日的總覽統計，沒有上月可以比較
     ///
-    /// - Parameter ongoingCampaigns: 進行中的開團，預設沒有
+    /// - Parameters:
+    ///   - month: 本月的指標，預設是範例帳本的數字
+    ///   - goal: 月目標，預設是 80,000 元
+    ///   - ongoingCampaigns: 進行中的開團，預設沒有
     /// - Returns: 顯示統計的畫面狀態
     func makeOverviewState(
+        month: DashboardMonth? = nil,
+        goal: DashboardGoal = DashboardGoal(amount: 80_000, progress: 0.1110454, percent: 11),
         ongoingCampaigns: [DashboardOngoingCampaign] = []
     ) -> DashboardViewState {
         DashboardViewState(
@@ -214,7 +285,7 @@ private extension SnapshotDashboardTests {
                 DashboardOverview(
                     calculatedAt: TestEnvironment.fixedNow,
                     timeZone: TimeZone(secondsFromGMT: 0),
-                    month: DashboardMonth(
+                    month: month ?? DashboardMonth(
                         revenue: 53_780,
                         cost: .literal("44896.368"),
                         profit: .literal("8883.632"),
@@ -226,12 +297,46 @@ private extension SnapshotDashboardTests {
                         marginChange: nil
                     ),
                     activeOrderCount: 4,
-                    goal: DashboardGoal(amount: 80_000, progress: 0.1110454, percent: 11),
+                    goal: goal,
                     profitTrend: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 8_883.632],
                     ongoingCampaigns: ongoingCampaigns,
                     recentOrders: makeRecentOrders()
                 )
             )
+        )
+    }
+
+    /// 收入與成本都是八位數、獲利為負的本月指標，用來檢查長金額
+    ///
+    /// - Returns: 沒有上月可以比較的本月指標
+    func makeLargeAmountMonth() -> DashboardMonth {
+        DashboardMonth(
+            revenue: 12_345_678,
+            cost: 13_580_245,
+            profit: -1_234_567,
+            margin: .literal("-0.1"),
+            orderCount: 128,
+            revenueChange: nil,
+            costChange: nil,
+            profitChange: nil,
+            marginChange: nil
+        )
+    }
+
+    /// 範例帳本進行中的四月韓國團，還沒有訂單到貨
+    ///
+    /// - Returns: 進行中的開團
+    func makeOngoingCampaign() -> DashboardOngoingCampaign {
+        DashboardOngoingCampaign(
+            id: "CMP-SAMPLE-KR-APR",
+            name: "四月韓國團",
+            orderCount: 3,
+            receivables: 16_780,
+            receivedAmount: 11_800,
+            receivedRatio: 0.7032181168057211,
+            arrivedCount: 0,
+            activeCount: 3,
+            deliveryRatio: 0
         )
     }
 

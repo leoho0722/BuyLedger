@@ -9,10 +9,11 @@ import Foundation
 import SnapshotTesting
 import SwiftUI
 import Testing
+import UIKit
 
 @testable import BuyLedger
 
-/// `InsightsView` 的快照測試，涵蓋各尺寸分類與資料狀態
+/// `InsightsView` 的快照測試，涵蓋各尺寸分類、資料狀態、深色外觀與最大字級
 @MainActor
 struct SnapshotInsightsTests {
 
@@ -179,6 +180,58 @@ struct SnapshotInsightsTests {
         assertSnapshot(of: view, as: .image)
     }
 
+    /// 驗證深色外觀與最大字級時，各張分析卡的文字都看得到，畫面符合基準圖
+    ///
+    /// - Note: 帶開團排行，讓每張卡都出現
+    /// - Note: 最大字級的列改為上下排列、熱力圖改為左右捲動，加高畫面露出完整內容，並用七位數以上的金額看出是否維持單行
+    /// - Note: 最大字級的走勢只放最後兩個月，十二個月的軸標在這個字級會重疊
+    ///
+    /// - Parameter variant: 要驗證的外觀與字級
+    @Test("深色外觀與最大字級", arguments: AppearanceVariant.allCases)
+    func insightsView_不同外觀與字級_文字都看得到(variant: AppearanceVariant) {
+        // Given
+        let viewState = makeViewState(
+            campaignRanks: [
+                CampaignProfitRank(
+                    id: "CMP-SAMPLE-JP-MAR",
+                    rank: 1,
+                    campaignName: "三月日本團",
+                    profit: .literal("1064.448") * variant.amountScale,
+                    ratio: 1
+                ),
+                CampaignProfitRank(
+                    id: "CMP-SAMPLE-KR-APR",
+                    rank: 2,
+                    campaignName: "四月韓國團",
+                    profit: .literal("-11804.69525") * variant.amountScale,
+                    ratio: 0
+                ),
+            ],
+            trend: variant == .largestText ? Array(makeTrend().suffix(2)) : nil,
+            amountScale: variant.amountScale
+        )
+
+        // When
+        let view = InsightsView(
+            viewState: viewState,
+            send: { _ in },
+            language: .traditionalChinese
+        )
+            .environment(\.locale, AppLanguage.traditionalChinese.locale)
+            .environment(\.horizontalSizeClass, .compact)
+            .environment(\.verticalSizeClass, .regular)
+            .environment(\.colorScheme, variant.colorScheme)
+            .environment(\.dynamicTypeSize, variant.dynamicTypeSize)
+            .frame(width: 393, height: variant.height)
+
+        // Then
+        assertSnapshot(
+            of: view,
+            as: .image(traits: UITraitCollection(userInterfaceStyle: variant.interfaceStyle)),
+            named: variant.rawValue
+        )
+    }
+
     /// 驗證 393 點寬最大輔助字級下，成本結構卡的圓餅圖與中心文字留在卡片內，圖例完整呈現
     ///
     /// - Note: 高度足以容納圓餅圖、中心文字與圖例
@@ -214,7 +267,7 @@ struct SnapshotInsightsTests {
         let view = InsightsCostStructureCard(slices: slices, totalCost: 14_400)
             .environment(\.locale, AppLanguage.traditionalChinese.locale)
             .environment(\.dynamicTypeSize, .accessibility5)
-            .frame(width: 393, height: 800, alignment: .top)
+            .frame(width: 393, height: 900, alignment: .top)
 
         // Then
         assertSnapshot(of: view, as: .image)
@@ -356,34 +409,85 @@ struct SnapshotInsightsTests {
     }
 }
 
+// MARK: - Nested Types
+
+extension SnapshotInsightsTests {
+
+    /// 分析頁要驗證的外觀與字級
+    enum AppearanceVariant: String, CaseIterable, Sendable {
+
+        /// 深色外觀，字級不變
+        case dark
+
+        /// 支援範圍內最大的字級 (AX3)，淺色外觀
+        case largestText
+
+        /// 顏色的外觀
+        var colorScheme: ColorScheme {
+            self == .dark ? .dark : .light
+        }
+
+        /// 解析動態色彩時使用的外觀
+        var interfaceStyle: UIUserInterfaceStyle {
+            self == .dark ? .dark : .light
+        }
+
+        /// 文字大小
+        var dynamicTypeSize: DynamicTypeSize {
+            self == .largestText ? .accessibility3 : .large
+        }
+
+        /// 金額同乘的倍數，最大字級放大到七位數以上
+        var amountScale: Decimal {
+            self == .largestText ? 1_000 : 1
+        }
+
+        /// 看得到完整畫面的高度
+        var height: CGFloat {
+            self == .largestText ? 3_300 : 1_800
+        }
+    }
+}
+
 // MARK: - Private Method
 
 private extension SnapshotInsightsTests {
 
     /// 建立選取過去 12 個月、只有 2026 年 4 月有訂單的分析頁
     ///
-    /// - Parameter campaignRanks: 每團毛利排行，沒有時不顯示排行卡
+    /// - Parameters:
+    ///   - campaignRanks: 每團毛利排行，沒有時不顯示排行卡
+    ///   - trend: 走勢，預設是過去 12 個月
+    ///   - amountScale: 其他卡片的金額同乘的倍數，預設不放大
     /// - Returns: 有統計的分析頁
     /// - Note: 數字是範例訂單以 2026-04-30 (UTC) 為現在算出的結果，和基準圖一致
-    func makeViewState(campaignRanks: [CampaignProfitRank]) -> InsightsViewState {
+    func makeViewState(
+        campaignRanks: [CampaignProfitRank],
+        trend: [InsightsTrendBucket]? = nil,
+        amountScale: Decimal = 1
+    ) -> InsightsViewState {
         InsightsViewState(
             selectedRange: .twelveMonths,
             content: .analytics(
                 InsightsAnalytics(
                     range: .twelveMonths,
-                    trend: makeTrend(),
-                    totalProfit: .literal("8883.632"),
+                    trend: trend ?? makeTrend(),
+                    totalProfit: .literal("8883.632") * amountScale,
                     profitChange: .noComparison,
                     categories: [
-                        InsightsCategory(name: "美妝", profit: .literal("5395.64525"), ratio: 1),
+                        InsightsCategory(
+                            name: "美妝",
+                            profit: .literal("5395.64525") * amountScale,
+                            ratio: 1
+                        ),
                         InsightsCategory(
                             name: "服飾",
-                            profit: .literal("1825.32875"),
+                            profit: .literal("1825.32875") * amountScale,
                             ratio: 0.33829665691976324
                         ),
                     ],
-                    costSegments: makeCostSegments(),
-                    totalCost: .literal("44896.368"),
+                    costSegments: makeCostSegments(amountScale: amountScale),
+                    totalCost: .literal("44896.368") * amountScale,
                     campaignRanks: campaignRanks,
                     heatmap: makeHeatmap()
                 )
@@ -415,37 +519,38 @@ private extension SnapshotInsightsTests {
 
     /// 建立三個固定成本與兩項費用的成本結構
     ///
+    /// - Parameter amountScale: 金額同乘的倍數
     /// - Returns: 依顯示順序的成本區塊
-    func makeCostSegments() -> [InsightsCostSegment] {
+    func makeCostSegments(amountScale: Decimal) -> [InsightsCostSegment] {
         [
             InsightsCostSegment(
                 kind: .itemCost,
                 title: .catalog("orders.detail.label.itemCost"),
-                value: .literal("41011.2"),
+                value: .literal("41011.2") * amountScale,
                 tone: .accent
             ),
             InsightsCostSegment(
                 kind: .domesticShipping,
                 title: .catalog("orders.detail.label.localShipping"),
-                value: 450,
+                value: 450 * amountScale,
                 tone: .teal
             ),
             InsightsCostSegment(
                 kind: .internationalShipping,
                 title: .catalog("orders.detail.label.internationalShipping"),
-                value: 2_270,
+                value: 2_270 * amountScale,
                 tone: .purple
             ),
             InsightsCostSegment(
                 kind: .fee(name: "平台手續費"),
                 title: .verbatim("平台手續費"),
-                value: 550,
+                value: 550 * amountScale,
                 tone: .orange
             ),
             InsightsCostSegment(
                 kind: .fee(name: "刷卡手續費"),
                 title: .verbatim("刷卡手續費"),
-                value: .literal("615.168"),
+                value: .literal("615.168") * amountScale,
                 tone: .pink
             ),
         ]

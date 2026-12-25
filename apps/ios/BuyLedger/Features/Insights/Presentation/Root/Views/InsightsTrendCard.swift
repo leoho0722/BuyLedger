@@ -5,6 +5,7 @@
 //  Created by Leo Ho on 2026/10/5.
 //
 
+import LeoKit
 import SwiftUI
 
 /// 分析頁的淨獲利走勢卡，顯示期間標題、成長率、期間總獲利與長條圖
@@ -12,11 +13,11 @@ struct InsightsTrendCard: View {
 
     // MARK: - Properties
 
+    /// 目前的動態字級，無障礙字級時期間標題與成長率上下排列
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
     /// App 根層依語言偏好注入的 `locale`
     @Environment(\.locale) private var locale
-
-    /// 總獲利金額字級，隨 Dynamic Type 縮放 (以 `.title` 為基準)
-    @ScaledMetric(relativeTo: .title) private var heroProfitSize: CGFloat = 28
 
     /// 走勢長條圖資料，30 天逐日、6 與 12 個月逐月
     let bars: [BLBarChartValue]
@@ -37,15 +38,14 @@ struct InsightsTrendCard: View {
 
     /// 卡片骨架，由上而下是標題列、期間總獲利與走勢長條圖
     var body: some View {
-        BLCard {
-            VStack(alignment: .leading, spacing: BLSpacing.medium) {
+        LKCard {
+            VStack(alignment: .leading, spacing: LKSpacing.spacing12) {
                 header
 
                 profitText
 
                 chart
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
         }
     }
 }
@@ -54,17 +54,19 @@ struct InsightsTrendCard: View {
 
 private extension InsightsTrendCard {
 
-    /// 標題列：左側為期間標題，右側為與上期比較的成長率
+    /// 標題列：期間標題與成長率，標準字級分列左右兩端，無障礙字級時上下排列
     var header: some View {
-        HStack(alignment: .firstTextBaseline) {
+        headerLayout {
             Text(range.trendCardTitle)
-                .font(BLTypographyStyle.subhead.font.weight(.medium))
-                .foregroundStyle(.blSecondaryLabel)
+                .font(LKFont.subhead.weight(.medium))
+                .foregroundStyle(LKColor.textSecondary)
 
-            Spacer()
+            if !dynamicTypeSize.isAccessibilitySize {
+                Spacer()
+            }
 
             deltaText
-                .font(BLTypographyStyle.subhead.font.weight(.semibold))
+                .font(LKFont.label)
                 .foregroundStyle(deltaColor)
         }
     }
@@ -82,9 +84,10 @@ private extension InsightsTrendCard {
     /// 期間內的淨獲利金額，朗讀內容與顯示金額相同
     var profitText: some View {
         Text(verbatim: totalProfitText)
-            .font(.system(size: heroProfitSize, weight: .bold))
+            .blSingleLineAmount()
+            .font(LKFont.title1.weight(.bold))
             .monospacedDigit()
-            .foregroundStyle(.blLabel)
+            .foregroundStyle(LKColor.textPrimary)
             .accessibilityValue(Text(verbatim: totalProfitText))
             .accessibilityIdentifier(BLAccessibilityID.Insights.trendTotalProfit)
     }
@@ -100,22 +103,29 @@ private extension InsightsTrendCard {
 
 private extension InsightsTrendCard {
 
+    /// 標題列的排列版面，標準字級橫排，無障礙字級時成長率另起一列
+    var headerLayout: AnyLayout {
+        dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: LKSpacing.spacing0))
+            : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: LKSpacing.spacing8))
+    }
+
     /// 期間內淨獲利總和的顯示文字
     var totalProfitText: String {
         OptionalPlaceholderFormatStyle(.twd(locale: locale)).format(totalProfit)
     }
 
-    /// 成長率文字的顏色：上升為綠色、下降為紅色、沒有比較值為三級文字色
+    /// 成長率文字的顏色：上升為成功色、下降為危險色、沒有比較值為次要文字色
     var deltaColor: Color {
         switch trend {
         case .up:
-            .blGreen
+            LKColor.successInk
 
         case .down:
-            .blRed
+            LKColor.dangerInk
 
         case .unavailable:
-            .blTertiaryLabel
+            LKColor.textSecondary
         }
     }
 }

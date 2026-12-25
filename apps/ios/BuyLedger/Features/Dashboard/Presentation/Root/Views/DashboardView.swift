@@ -6,6 +6,7 @@
 //
 
 import BuyLedgerSharedPresentation
+import LeoKit
 import SwiftUI
 
 /// 總覽分頁的主要畫面
@@ -51,7 +52,7 @@ struct DashboardView: View {
         NavigationStack {
             content
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .background(.blBackground)
+                .background(LKColor.bgCanvas)
                 .rootNavigationTitle("dashboard.overview.title.overview", language: language)
         }
         .task {
@@ -104,28 +105,28 @@ private extension DashboardView {
     /// 首次載入訂單前顯示的骨架
     var loadingPlaceholder: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: BLSpacing.large) {
-                RoundedRectangle(cornerRadius: BLRadius.large, style: .continuous)
+            VStack(alignment: .leading, spacing: LKSpacing.spacing16) {
+                LKShape.lg
                     .frame(height: heroPlaceholderHeight)
-                    .foregroundStyle(.blFillTertiary)
+                    .foregroundStyle(LKColor.bgSubtle)
 
                 LazyVGrid(
                     columns: DashboardKPITiles.columns(for: dynamicTypeSize),
-                    spacing: BLSpacing.small
+                    spacing: LKSpacing.spacing8
                 ) {
                     ForEach(0..<4, id: \.self) { _ in
-                        RoundedRectangle(cornerRadius: BLRadius.large, style: .continuous)
+                        LKShape.lg
                             .frame(height: kpiPlaceholderHeight)
-                            .foregroundStyle(.blFillQuaternary)
+                            .foregroundStyle(LKColor.bgSubtle)
                     }
                 }
 
-                RoundedRectangle(cornerRadius: BLRadius.large, style: .continuous)
+                LKShape.lg
                     .frame(height: listPlaceholderHeight)
-                    .foregroundStyle(.blFillQuaternary)
+                    .foregroundStyle(LKColor.bgSubtle)
             }
-            .padding(.horizontal, BLSpacing.large)
-            .padding(.vertical, BLSpacing.large)
+            .padding(.horizontal, LKSpacing.spacing16)
+            .padding(.vertical, LKSpacing.spacing16)
         }
         .blReadableScrollContent(.text)
         .overlay {
@@ -144,55 +145,49 @@ private extension DashboardView {
     func scrollContainer<Content: View>(@ViewBuilder _ content: () -> Content) -> some View {
         ScrollView {
             content()
-                .padding(.horizontal, BLSpacing.large)
-                .padding(.vertical, BLSpacing.large)
+                .padding(.horizontal, LKSpacing.spacing16)
+                .padding(.vertical, LKSpacing.spacing16)
                 .frame(maxWidth: .infinity, alignment: .leading)
         }
     }
 
     /// 第一次開 App 還沒有任何訂單時的引導畫面
     var onboardingHero: some View {
-        VStack(spacing: BLSpacing.large) {
+        VStack(spacing: LKSpacing.spacing16) {
             ZStack {
                 Circle()
                     .frame(width: onboardingCircleSize, height: onboardingCircleSize)
-                    .foregroundStyle(
-                        LinearGradient(
-                            colors: [.blAccent, .blIndigo],
-                            startPoint: .topLeading,
-                            endPoint: .bottomTrailing
-                        )
-                    )
+                    .foregroundStyle(LKColor.brand)
 
                 Image(systemName: "shippingbox.fill")
                     .font(.system(size: onboardingIconSize, weight: .semibold))
-                    .foregroundStyle(.white)
+                    .foregroundStyle(LKColor.textOnBrand)
             }
             // 純裝飾插圖：訊息由下方文字承載，朗讀符號名稱只是雜訊
             .accessibilityHidden(true)
 
-            VStack(spacing: BLSpacing.small) {
+            VStack(spacing: LKSpacing.spacing8) {
                 Text("dashboard.overview.label.welcomeBuyledger")
-                    .blTextStyle(.title1)
-                    .foregroundStyle(.blLabel)
+                    .font(LKFont.title1.weight(.bold))
+                    .foregroundStyle(LKColor.textPrimary)
 
                 Text("dashboard.overview.message.thereOrdersYet")
                     .multilineTextAlignment(.center)
-                    .blTextStyle(.subhead)
-                    .foregroundStyle(.blSecondaryLabel)
+                    .font(LKFont.subhead)
+                    .foregroundStyle(LKColor.textSecondary)
             }
-            .padding(.horizontal, BLSpacing.large)
+            .padding(.horizontal, LKSpacing.spacing16)
 
             Button {
                 send(SharedPresentation.dashboard.DashboardIntent.NewOrderTapped.shared)
             } label: {
                 Label("dashboard.overview.label.createFirstOrder", systemImage: "plus")
             }
-            .buttonStyle(BLButtonStyle(variant: .primary))
+            .buttonStyle(.lk(.primary))
             .accessibilityIdentifier(BLAccessibilityID.Dashboard.emptyStateActionButton)
         }
         .frame(maxWidth: .infinity)
-        .padding(.vertical, BLSpacing.section * 2)
+        .padding(.vertical, LKSpacing.spacing64)
         // 保留子元素 identifier，讓測試可點擊行動按鈕
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier(BLAccessibilityID.Dashboard.emptyState)
@@ -203,7 +198,7 @@ private extension DashboardView {
     /// - Parameter overview: 以同一個時間計算的統計
     /// - Returns: 各區段 view
     func sections(overview: DashboardOverview) -> some View {
-        VStack(alignment: .leading, spacing: BLSpacing.large) {
+        VStack(alignment: .leading, spacing: LKSpacing.spacing16) {
             titleHeader(overview: overview)
 
             DashboardSummarySection(overview: overview)
@@ -219,10 +214,10 @@ private extension DashboardView {
     /// - Parameter overview: 以同一個時間計算的統計
     /// - Returns: 日期子標 view
     func titleHeader(overview: DashboardOverview) -> some View {
-        VStack(alignment: .leading, spacing: 2) {
+        VStack(alignment: .leading, spacing: LKSpacing.spacing2) {
             Text(overview.dateText(locale: locale))
-                .font(BLTypographyStyle.footnote.font.weight(.medium))
-                .foregroundStyle(.blSecondaryLabel)
+                .font(LKFont.footnote.weight(.medium))
+                .foregroundStyle(LKColor.textSecondary)
                 .accessibilityIdentifier(BLAccessibilityID.Dashboard.currentDateSubtitle)
         }
     }

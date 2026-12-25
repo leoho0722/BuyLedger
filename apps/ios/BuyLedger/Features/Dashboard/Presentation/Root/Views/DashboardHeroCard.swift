@@ -5,6 +5,7 @@
 //  Created by Leo Ho on 2026/10/5.
 //
 
+import LeoKit
 import SwiftUI
 
 /// 總覽的漸層 hero 卡：本月淨獲利、走勢圖與月目標進度
@@ -12,14 +13,11 @@ struct DashboardHeroCard: View {
 
     // MARK: - Properties
 
-    /// 目前的動態字級；用來在無障礙字級下允許淨獲利換行
+    /// 目前的動態字級；用來在無障礙字級下改為上下排列，並放寬淨獲利的縮小下限
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     /// App 根層依語言偏好注入的 `locale`
     @Environment(\.locale) private var locale
-
-    /// hero 淨獲利金額字級，隨 Dynamic Type 縮放 (以 `.largeTitle` 為基準)
-    @ScaledMetric(relativeTo: .largeTitle) private var heroProfitSize: CGFloat = 36
 
     /// 本月淨獲利、月目標與走勢的來源
     let overview: DashboardOverview
@@ -28,14 +26,14 @@ struct DashboardHeroCard: View {
 
     /// 卡片骨架，由上而下是淨獲利摘要、走勢圖與月目標進度條
     var body: some View {
-        VStack(alignment: .leading, spacing: BLSpacing.medium) {
+        VStack(alignment: .leading, spacing: LKSpacing.spacing12) {
             profitSummary
 
             sparkline
 
             goalProgressBar
         }
-        .padding(BLSpacing.large)
+        .padding(LKSpacing.spacing16)
         .frame(maxWidth: .infinity, alignment: .leading)
         // 漸層上的文字固定使用白色
         .foregroundStyle(.white)
@@ -56,26 +54,26 @@ private extension DashboardHeroCard {
 
     /// 本月淨獲利、與上月的變化率及訂單筆數
     var profitSummary: some View {
-        VStack(alignment: .leading, spacing: BLSpacing.extraSmall) {
+        VStack(alignment: .leading, spacing: LKSpacing.spacing4) {
             // 層級由字重與字級表達；不透明度降階會直接損害對比
             Text("dashboard.overview.label.monthNet")
-                .font(BLTypographyStyle.footnote.font.weight(.medium))
+                .font(LKFont.footnote.weight(.medium))
 
             profitText
-                // 無障礙字級允許換行，保留使用者設定的字級
-                .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 1)
-                .minimumScaleFactor(dynamicTypeSize.isAccessibilitySize ? 1 : 0.7)
-                .font(.system(size: heroProfitSize, weight: .bold))
+                .blSingleLineAmount()
+                .font(LKFont.display.weight(.bold))
                 .monospacedDigit()
 
-            HStack(spacing: BLSpacing.small) {
+            detailLayout {
                 Text(
                     overview.month.profitChange,
                     format: .monthOverMonth(.arrowPercent, locale: locale)
                 )
-                .blTextStyle(.footnote)
+                .font(LKFont.footnote)
 
-                Text(verbatim: "·")
+                if !dynamicTypeSize.isAccessibilitySize {
+                    Text(verbatim: "·")
+                }
 
                 Text(
                     LocalizedStringResource(
@@ -83,7 +81,7 @@ private extension DashboardHeroCard {
                         defaultValue: "\(overview.month.orderCount)"
                     )
                 )
-                .blTextStyle(.footnote)
+                .font(LKFont.footnote)
             }
         }
     }
@@ -115,11 +113,8 @@ private extension DashboardHeroCard {
             let goalText = goal.percent.formatted(
                 .goalProgress(goal: goal.amount, locale: locale)
             )
-            let layout = dynamicTypeSize.isAccessibilitySize
-                ? AnyLayout(VStackLayout(alignment: .leading, spacing: BLSpacing.extraSmall))
-                : AnyLayout(HStackLayout(spacing: BLSpacing.small))
 
-            layout {
+            detailLayout {
                 // 軌道與文字固定使用白色
                 ProgressView(value: goal.progress)
                     .progressViewStyle(
@@ -127,11 +122,23 @@ private extension DashboardHeroCard {
                     )
 
                 Text(verbatim: goalText)
-                    .font(BLTypographyStyle.caption.font.weight(.semibold))
+                    .font(LKFont.labelSm)
                     .monospacedDigit()
                     .accessibilityIdentifier(BLAccessibilityID.Dashboard.monthlyGoalProgress)
             }
         }
+    }
+}
+
+// MARK: - Private Method
+
+private extension DashboardHeroCard {
+
+    /// 卡片內成對內容的排列：一般字級左右並排，輔助使用的字級上下排列
+    var detailLayout: AnyLayout {
+        dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: LKSpacing.spacing4))
+            : AnyLayout(HStackLayout(spacing: LKSpacing.spacing8))
     }
 }
 

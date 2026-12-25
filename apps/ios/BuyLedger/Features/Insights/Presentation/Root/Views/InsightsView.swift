@@ -6,6 +6,7 @@
 //
 
 import BuyLedgerSharedPresentation
+import LeoKit
 import SwiftUI
 
 /// 分析分頁的主要畫面
@@ -17,7 +18,7 @@ struct InsightsView: View {
     @Environment(\.locale) private var locale
 
     /// 骨架中期間選擇器的高度，隨字級縮放
-    @ScaledMetric private var rangePlaceholderHeight: CGFloat = 32
+    @ScaledMetric private var rangePlaceholderHeight: CGFloat = LKSize.controlHSm
 
     /// 骨架中排行卡的高度，隨字級縮放
     @ScaledMetric private var rankingPlaceholderHeight: CGFloat = 220
@@ -41,7 +42,7 @@ struct InsightsView: View {
         NavigationStack {
             content
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .background(.blBackground)
+                .background(LKColor.bgCanvas)
                 .rootNavigationTitle("orders.filter.title.insights", language: language)
         }
         .task {
@@ -84,29 +85,29 @@ private extension InsightsView {
     /// 讀取帳本或第一次計算期間顯示的骨架
     var loadingPlaceholder: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: BLSpacing.large) {
-                RoundedRectangle(cornerRadius: BLRadius.small, style: .continuous)
+            VStack(alignment: .leading, spacing: LKSpacing.spacing16) {
+                LKShape.md
                     .frame(height: rangePlaceholderHeight)
-                    .foregroundStyle(.blFillQuaternary)
+                    .foregroundStyle(LKColor.bgSubtle)
 
-                RoundedRectangle(cornerRadius: BLRadius.large, style: .continuous)
+                LKShape.lg
                     .frame(height: trendPlaceholderHeight)
-                    .foregroundStyle(.blFillTertiary)
+                    .foregroundStyle(LKColor.bgSubtle)
 
-                RoundedRectangle(cornerRadius: BLRadius.large, style: .continuous)
+                LKShape.lg
                     .frame(height: rankingPlaceholderHeight)
-                    .foregroundStyle(.blFillQuaternary)
+                    .foregroundStyle(LKColor.bgSubtle)
 
-                RoundedRectangle(cornerRadius: BLRadius.large, style: .continuous)
+                LKShape.lg
                     .frame(height: rankingPlaceholderHeight)
-                    .foregroundStyle(.blFillQuaternary)
+                    .foregroundStyle(LKColor.bgSubtle)
 
-                RoundedRectangle(cornerRadius: BLRadius.large, style: .continuous)
+                LKShape.lg
                     .frame(height: rankingPlaceholderHeight)
-                    .foregroundStyle(.blFillQuaternary)
+                    .foregroundStyle(LKColor.bgSubtle)
             }
-            .padding(.horizontal, BLSpacing.large)
-            .padding(.vertical, BLSpacing.large)
+            .padding(.horizontal, LKSpacing.spacing16)
+            .padding(.vertical, LKSpacing.spacing16)
         }
         .blReadableScrollContent(.chart)
         .overlay {
@@ -120,11 +121,11 @@ private extension InsightsView {
 
     /// 沒有訂單時的空狀態，引導使用者先建立訂單
     var emptyState: some View {
-        ContentUnavailableView {
-            Label("insights.chart.label.enoughDataInsights", systemImage: "chart.bar.xaxis")
-        } description: {
-            Text("insights.chart.message.addFewOrders")
-        }
+        LKEmptyState(
+            AppLanguage.resolve("insights.chart.label.enoughDataInsights", locale: locale),
+            systemImage: "chart.bar.xaxis",
+            message: AppLanguage.resolve("insights.chart.message.addFewOrders", locale: locale)
+        )
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .accessibilityIdentifier(BLAccessibilityID.Insights.emptyState)
     }
@@ -135,7 +136,7 @@ private extension InsightsView {
     /// - Returns: 可捲動的分析內容
     func analyticsContent(_ analytics: InsightsAnalytics) -> some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: BLSpacing.large) {
+            VStack(alignment: .leading, spacing: LKSpacing.spacing16) {
                 rangePicker
 
                 trendCard(analytics)
@@ -149,8 +150,8 @@ private extension InsightsView {
                     weekdayLabels: analytics.heatmap.weekdayLabels(locale: locale)
                 )
             }
-            .padding(.horizontal, BLSpacing.large)
-            .padding(.vertical, BLSpacing.large)
+            .padding(.horizontal, LKSpacing.spacing16)
+            .padding(.vertical, LKSpacing.spacing16)
             .frame(maxWidth: .infinity, alignment: .leading)
         }
         .blReadableScrollContent(.chart)
@@ -190,7 +191,7 @@ private extension InsightsView {
     /// - Parameter analytics: 已計算的分析資料
     /// - Returns: 兩張卡的排列
     func breakdownGrid(_ analytics: InsightsAnalytics) -> some View {
-        VStack(spacing: BLSpacing.medium) {
+        VStack(spacing: LKSpacing.spacing12) {
             categoryCard(analytics)
 
             costStructureCard(analytics)

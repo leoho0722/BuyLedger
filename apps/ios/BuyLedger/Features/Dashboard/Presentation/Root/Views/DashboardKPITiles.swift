@@ -5,6 +5,7 @@
 //  Created by Leo Ho on 2026/10/5.
 //
 
+import LeoKit
 import SwiftUI
 
 /// 總覽的 KPI 卡區段：營業額、成本、毛利率與進行中訂單
@@ -38,7 +39,7 @@ private extension DashboardKPITiles {
 
     /// 格狀排列的 4 張 KPI 卡；無障礙字級改為單欄
     var gridTiles: some View {
-        LazyVGrid(columns: Self.columns(for: dynamicTypeSize), spacing: BLSpacing.small) {
+        LazyVGrid(columns: Self.columns(for: dynamicTypeSize), spacing: LKSpacing.spacing8) {
             revenueTile
 
             costTile
@@ -120,7 +121,7 @@ extension DashboardKPITiles {
     /// - Returns: 供 `LazyVGrid` 使用的欄位設定
     static func columns(for dynamicTypeSize: DynamicTypeSize) -> [GridItem] {
         let count = dynamicTypeSize.isAccessibilitySize ? 1 : 2
-        return Array(repeating: GridItem(.flexible(), spacing: BLSpacing.small), count: count)
+        return Array(repeating: GridItem(.flexible(), spacing: LKSpacing.spacing8), count: count)
     }
 }
 

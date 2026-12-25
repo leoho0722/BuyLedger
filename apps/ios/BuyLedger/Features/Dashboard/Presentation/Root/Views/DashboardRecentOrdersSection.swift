@@ -6,12 +6,19 @@
 //
 
 import BuyLedgerSharedPresentation
+import LeoKit
 import SwiftUI
 
 /// 總覽的「近期訂單」區段：標題列與「查看全部」，下方是訂單卡，沒有訂單時顯示空狀態
 struct DashboardRecentOrdersSection: View {
 
     // MARK: - Properties
+
+    /// 目前的動態字級；用來在無障礙字級下把標題列改為上下排列
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    /// App 根層依語言偏好注入的 `locale`
+    @Environment(\.locale) private var locale
 
     /// 近期訂單，依日期由新到舊，已由共用模組取好顯示筆數
     let recentOrders: [DashboardRecentOrder]
@@ -23,7 +30,7 @@ struct DashboardRecentOrdersSection: View {
 
     /// 區段骨架，標題列下方依有無訂單顯示訂單卡或空狀態
     var body: some View {
-        VStack(alignment: .leading, spacing: BLSpacing.small) {
+        VStack(alignment: .leading, spacing: LKSpacing.spacing8) {
             header
 
             if recentOrders.isEmpty {
@@ -41,54 +48,70 @@ private extension DashboardRecentOrdersSection {
 
     /// 區段標題與「查看全部」按鈕
     var header: some View {
-        HStack(alignment: .firstTextBaseline) {
+        headerLayout {
             Text("dashboard.overview.label.recentOrders")
-                .blTextStyle(.title3Bold)
-                .foregroundStyle(.blLabel)
+                .font(LKFont.title3.weight(.bold))
+                .foregroundStyle(LKColor.textPrimary)
 
-            Spacer()
+            if !dynamicTypeSize.isAccessibilitySize {
+                Spacer()
+            }
 
             Button("dashboard.overview.label.viewAll") {
                 send(SharedPresentation.dashboard.DashboardIntent.AllOrdersTapped.shared)
             }
-            .buttonStyle(.plain)
-            .foregroundStyle(.blAccent)
-            .font(BLTypographyStyle.subhead.font.weight(.medium))
+            .buttonStyle(.lk(.plain))
             .accessibilityIdentifier(BLAccessibilityID.Dashboard.recentOrdersSeeAllButton)
         }
     }
 
     /// 沒有任何訂單時的空狀態
     var emptyState: some View {
-        ContentUnavailableView(
-            "dashboard.overview.label.orders",
+        LKEmptyState(
+            AppLanguage.resolve("dashboard.overview.label.orders", locale: locale),
             systemImage: "tray",
-            description: Text("dashboard.overview.message.createFirstOrder")
+            message: AppLanguage.resolve(
+                "dashboard.overview.message.createFirstOrder",
+                locale: locale
+            )
         )
         .frame(maxWidth: .infinity, alignment: .center)
-        .padding(.vertical, BLSpacing.large)
-        .background(.blBackground)
+        .padding(.vertical, LKSpacing.spacing16)
+        .background(LKColor.bgCanvas)
     }
 
     /// 裝著近期訂單列的卡片，列與列之間以分隔線隔開
     var orderList: some View {
-        BLCard(padding: 0) {
-            VStack(spacing: 0) {
+        LKCard(flush: true) {
+            VStack(spacing: LKSpacing.spacing0) {
                 ForEach(Array(recentOrders.enumerated()), id: \.element.id) { index, order in
                     OrderRowView(content: order.rowContent)
-                        .padding(.horizontal, BLSpacing.large)
-                        .padding(.vertical, BLSpacing.extraSmall)
+                        .padding(.horizontal, LKSpacing.spacing16)
+                        .padding(.vertical, LKSpacing.spacing4)
                         .accessibilityIdentifier(
                             BLAccessibilityID.Dashboard.recentOrderRow(orderID: order.id)
                         )
 
                     if index < recentOrders.count - 1 {
+                        // 分隔線對齊訂單列的文字起點，縮排跟著訂單列的版面
                         Divider()
                             .padding(.leading, BLListMetrics.dividerInset)
                     }
                 }
             }
         }
+    }
+}
+
+// MARK: - Private Method
+
+private extension DashboardRecentOrdersSection {
+
+    /// 標題與「查看全部」的排列：一般字級左右並排，輔助使用的字級上下排列
+    var headerLayout: AnyLayout {
+        dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: LKSpacing.spacing4))
+            : AnyLayout(HStackLayout(alignment: .firstTextBaseline))
     }
 }
 

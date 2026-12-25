@@ -5,15 +5,13 @@
 //  Created by Leo Ho on 2026/10/5.
 //
 
+import LeoKit
 import SwiftUI
 
 /// 總覽的單一 KPI 卡片，由上而下是 `tint` 色點與標籤、大數字、變化指標
 struct DashboardKPITile: View {
 
     // MARK: - Properties
-
-    /// 目前的動態字級；用來在無障礙字級下允許數值換行
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     /// 指標下方的變化說明，例如 `+18.2% MoM` (已格式化，原樣顯示)；沒有上月比較值時為 `— MoM`
     let delta: String
@@ -37,19 +35,14 @@ struct DashboardKPITile: View {
 
     /// 卡片骨架，合併成單一朗讀單位並以 identifier 供測試定位
     var body: some View {
-        VStack(alignment: .leading, spacing: BLSpacing.extraSmall) {
-            header
+        LKCard {
+            VStack(alignment: .leading, spacing: LKSpacing.spacing4) {
+                header
 
-            valueText
+                valueText
 
-            deltaText
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(BLSpacing.medium)
-        .background(.blSurface)
-        .clipShape(RoundedRectangle(cornerRadius: BLRadius.large, style: .continuous))
-        .overlay {
-            border
+                deltaText
+            }
         }
         // 保留合併朗讀，數值由 `accessibilityValue` 提供
         // 合併後子元素查不到，測試以卡片 identifier 定位後讀該元素的 value
@@ -65,40 +58,33 @@ private extension DashboardKPITile {
 
     /// 左上方的 `tint` 色點與指標名稱
     var header: some View {
-        HStack(spacing: 6) {
+        HStack(spacing: LKSpacing.spacing8) {
             // 純裝飾色點，語意已由標籤文字承載
             Circle()
-                .frame(width: 8, height: 8)
+                .frame(width: LKSpacing.spacing8, height: LKSpacing.spacing8)
                 .foregroundStyle(tint)
                 .accessibilityHidden(true)
 
             Text(label)
-                .font(BLTypographyStyle.footnote.font.weight(.medium))
-                .foregroundStyle(.blSecondaryLabel)
+                .font(LKFont.footnote.weight(.medium))
+                .foregroundStyle(LKColor.textSecondary)
         }
     }
 
-    /// 中段的大數字，無障礙字級允許換行
+    /// 中段的大數字，維持單行，放不下時才縮小，數字不會從中間換行
     var valueText: some View {
         Text(value)
-            .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 1)
-            .minimumScaleFactor(dynamicTypeSize.isAccessibilitySize ? 1 : 0.8)
-            .blTextStyle(.title3Bold)
+            .blSingleLineAmount()
+            .font(LKFont.title3.weight(.bold))
             .monospacedDigit()
-            .foregroundStyle(.blLabel)
+            .foregroundStyle(LKColor.textPrimary)
     }
 
     /// 下方的變化指標，依走向著色
     var deltaText: some View {
         Text(verbatim: delta)
-            .font(BLTypographyStyle.caption.font.weight(.medium))
+            .font(LKFont.caption.weight(.medium))
             .foregroundStyle(deltaColor)
-    }
-
-    /// 卡片外緣 0.5 pt 的分隔線描邊，圓角與卡片裁切形狀一致
-    var border: some View {
-        RoundedRectangle(cornerRadius: BLRadius.large, style: .continuous)
-            .stroke(.blSeparator, lineWidth: 0.5)
     }
 }
 
@@ -106,17 +92,17 @@ private extension DashboardKPITile {
 
 private extension DashboardKPITile {
 
-    /// 變化率文字的顏色，上升為綠、下降為紅，沒有上月資料可比時為三級文字色
+    /// 變化率文字的顏色，上升為綠、下降為紅，沒有上月資料可比時為次要文字色
     var deltaColor: Color {
         switch trend {
         case .up:
-            return .blGreen
+            return LKColor.successInk
 
         case .down:
-            return .blRed
+            return LKColor.dangerInk
 
         case .unavailable:
-            return .blTertiaryLabel
+            return LKColor.textSecondary
         }
     }
 }
@@ -130,7 +116,7 @@ private extension DashboardKPITile {
         delta: delta,
         kpi: .revenue,
         label: "dashboard.overview.label.revenue",
-        tint: .blAccent,
+        tint: LKColor.brand,
         trend: .up,
         value: "$53,780"
     )
