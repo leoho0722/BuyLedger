@@ -233,7 +233,7 @@ Resources:
     Type: AWS::Logs::LogGroup
     Properties:
       LogGroupName: !Sub /aws/lambda/buyledger-backend-${Environment}-refresh-rates
-      RetentionInDays: 30
+      RetentionDays: 30
 
   RefreshRatesRole:
     Type: AWS::IAM::Role
