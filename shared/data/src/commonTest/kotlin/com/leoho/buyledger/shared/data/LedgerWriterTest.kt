@@ -362,6 +362,8 @@ class LedgerWriterTest {
         writer.attachWriteBack(writeBack)
         val campaigns = makeCampaignRepository(handle, writer)
         val catalog = makeLookupRepository(handle, NameCollator { lhs, rhs -> lhs.compareTo(rhs) }, writer)
+        val orders = makeOrderRepository(handle, writer)
+        orders.createOrder(OrderInput(makeOrder("A1"), emptyList())).valueOrFail()
         val running = CompletableDeferred<Unit>()
         launch {
             writer.write {
@@ -370,21 +372,24 @@ class LedgerWriterTest {
             }
         }
         val campaign = makeCampaign("C1", name = "New")
+        launch { orders.updateStatus(listOf(SeenOrder("A1", OrderStatus.CONFIRMED)), OrderStatus.DELIVERED) }
         launch { campaigns.saveCampaign(campaign, base = null) }
         launch { catalog.addItem(LookupKind.CATEGORY, LookupItemAddition("Tea", PaymentMethodFlags(false, false))) }
 
         // When
         val fetchedCampaigns = async { campaigns.fetchCurrentCampaigns() }
         val fetchedCatalog = async { catalog.fetchCurrentCatalog() }
+        val fetchedOrder = async { orders.fetchCurrentOrder("A1") }
         runCurrent()
-        val hasReadBeforeWrites = fetchedCampaigns.isCompleted || fetchedCatalog.isCompleted
+        val hasReadBeforeWrites = listOf(fetchedCampaigns, fetchedCatalog, fetchedOrder).any { it.isCompleted }
         running.complete(Unit)
 
         // Then
         assertEquals(listOf(campaign), fetchedCampaigns.await().valueOrFail())
         assertEquals(listOf("Tea"), fetchedCatalog.await().catalog.categories)
+        assertEquals(OrderStatus.DELIVERED, fetchedOrder.await().valueOrFail()?.order?.status)
         assertFalse(hasReadBeforeWrites)
-        assertEquals(3, writeBack.finishedWrites.size)
+        assertEquals(5, writeBack.finishedWrites.size)
     }
 
     /** 驗證等待途中取消編輯前的讀取時，鎖不會被占住，之後的寫入照常 */

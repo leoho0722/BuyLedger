@@ -18,6 +18,14 @@ public interface CampaignEdits {
     public suspend fun fetchCurrentCampaigns(): PersistenceResult<List<Campaign>>
 
     /**
+     * 讀取一個開團的提醒，排在先前送出的寫入之後；[ExclusiveWork] 內不可以呼叫，會永遠等不到
+     *
+     * @param campaignId 開團編號
+     * @return 這個開團的提醒；沒有時為 `null`，有多筆時取最後寫入的
+     */
+    public suspend fun fetchCurrentReminderLink(campaignId: String): PersistenceResult<CampaignReminderLink?>
+
+    /**
      * 新增或更新開團；改名時改用 [renameCampaign]
      *
      * @param campaign 要儲存的開團

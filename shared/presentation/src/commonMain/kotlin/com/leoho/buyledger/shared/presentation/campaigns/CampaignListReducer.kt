@@ -5,7 +5,6 @@ import com.leoho.buyledger.shared.capabilities.CalendarReminderScheduler
 import com.leoho.buyledger.shared.capabilities.LedgerCalendarSource
 import com.leoho.buyledger.shared.capabilities.SystemSettingsOpener
 import com.leoho.buyledger.shared.coremodel.Campaign
-import com.leoho.buyledger.shared.coremodel.CampaignReminderLink
 import com.leoho.buyledger.shared.coremodel.LedgerOrder
 import com.leoho.buyledger.shared.coremodel.NameCollator
 import com.leoho.buyledger.shared.data.CampaignEdits
@@ -17,7 +16,6 @@ import com.leoho.buyledger.shared.presentation.EffectKey
 import com.leoho.buyledger.shared.presentation.LateFailureNotice
 import com.leoho.buyledger.shared.presentation.Next
 import com.leoho.buyledger.shared.presentation.Reducer
-import com.leoho.buyledger.shared.presentation.observeLedger
 import com.leoho.buyledger.shared.presentation.reloadLedger
 import com.leoho.buyledger.shared.presentation.statistics.LedgerMoment
 import com.leoho.buyledger.shared.presentation.statistics.observeEnvironment
@@ -30,9 +28,6 @@ internal enum class CampaignListEffectKey : EffectKey {
 
     /** 訂閱訂單與開團的查詢，直到 Store 關閉 */
     OBSERVE_LEDGER,
-
-    /** 訂閱提醒的查詢，直到 Store 關閉 */
-    OBSERVE_REMINDER_LINKS,
 
     /** 訂閱 App 的環境事件，直到 Store 關閉 */
     OBSERVE_ENVIRONMENT,
@@ -49,9 +44,6 @@ internal enum class CampaignListEffectKey : EffectKey {
     /** 刪除開團的寫入 */
     DELETE,
 
-    /** 詢問行事曆權限 */
-    REMINDER_ACCESS,
-
     /** 提醒的寫入 */
     REMINDER,
 
@@ -63,19 +55,21 @@ internal enum class CampaignListEffectKey : EffectKey {
 private typealias ListNext = Next<CampaignListState, CampaignListIntent, CampaignListOutput>
 
 /**
- * 開團清單的邏輯：訂閱帳本與提醒、分組、刪除、自動停止收單與行事曆提醒
+ * 開團清單的邏輯：訂閱帳本、分組、刪除、自動停止收單與行事曆提醒
  *
  * 開團第一次讀取成功後、回到前景與裝置時間大幅改變時評估自動停止收單，同一個本地日只評估一次
  *
- * 區段標題依據的時間只在畫面出現、重試、回到前景與裝置時間大幅改變時更新，資料、篩選或分組改變時沿用
+ * 區段標題依據的時間只在畫面出現、重試、回到畫面補算、回到前景與裝置時間大幅改變時更新，資料、篩選或分組改變時沿用
+ *
+ * 所在的分頁離開畫面時，已經顯示的清單等回到畫面才重新計算；自動停止收單與提醒照常處理
  *
  * @property edits 開團與提醒的寫入
  * @property orders 全部訂單的查詢
  * @property campaigns 全部開團的查詢
- * @property reminderLinks 提醒的查詢
  * @param scheduler 系統行事曆
  * @property settingsOpener 開啟系統設定
  * @param schedule 自動停止收單的評估紀錄
+ * @param reminderQueue App 共用的提醒排隊
  * @property environmentEvents App 共用的環境事件
  * @property clock 現在時間的來源
  * @property calendarSource 裝置曆法設定的來源
@@ -85,10 +79,10 @@ internal class CampaignListReducer(
     private val edits: CampaignEdits,
     private val orders: LedgerQuerySource<List<LedgerOrder>>,
     private val campaigns: LedgerQuerySource<List<Campaign>>,
-    private val reminderLinks: LedgerQuerySource<Map<String, CampaignReminderLink>>,
     scheduler: CalendarReminderScheduler,
     private val settingsOpener: SystemSettingsOpener,
     schedule: CampaignAutoCloseSchedule,
+    reminderQueue: CampaignReminderQueue,
     private val environmentEvents: AppEnvironmentEventBus,
     private val clock: Clock,
     private val calendarSource: LedgerCalendarSource,
@@ -96,10 +90,10 @@ internal class CampaignListReducer(
 ) : Reducer<CampaignListState, CampaignListIntent, CampaignListOutput> {
 
     /** 刪除開團與提醒事件 */
-    private val reconciler = CampaignReminderReconciler(edits, scheduler)
+    private val reconciler = CampaignReminderReconciler(edits, scheduler, reminderQueue)
 
     /** 行事曆提醒的轉移 */
-    private val reminders = CampaignListReminders(scheduler, reconciler, calendarSource)
+    private val reminders = CampaignListReminders(reconciler, calendarSource)
 
     /** 自動停止收單的寫入 */
     private val autoCloser = CampaignAutoCloser(edits, schedule, clock, calendarSource)
@@ -129,8 +123,6 @@ internal class CampaignListReducer(
         ListStarted -> Next(state, effects = observeEverything())
         is ListLedgerReceived -> receiveLedger(state, intent.ledger)
         ListLoadFailed -> Next(afterFailure(state))
-        is ReminderLinksReceived -> Next(state.copy(inputs = state.inputs.copy(reminderLinks = intent.links)))
-        ReminderLinksFailed -> Next(state)
         ListEnvironmentChanged -> environmentChanged(state)
         is ListCalculated -> Next(
             state.copy(
@@ -138,10 +130,12 @@ internal class CampaignListReducer(
                 inputs = state.inputs.copy(
                     calendarSettings = intent.calendarSettings,
                     referenceTime = Instant.fromEpochMilliseconds(intent.content.referenceEpochMillis),
+                    tab = state.inputs.tab.finishingCatchUp(),
                 ),
             ),
         )
-        ListCalculationFailed -> Next(afterFailure(state))
+        ListCalculationFailed ->
+            Next(afterFailure(state.copy(inputs = state.inputs.copy(tab = state.inputs.tab.finishingCatchUp()))))
         AutoCloseFinished -> Next(state)
         AutoCloseFailed -> Next(state.copy(notice = CampaignNotice.AUTO_CLOSE_FAILED))
         is CampaignRemovalFinished -> removalFinished(state, intent)
@@ -151,9 +145,10 @@ internal class CampaignListReducer(
                 inputs = state.inputs.copy(deletingIds = state.inputs.deletingIds - intent.campaignId),
             ),
         )
-        is ReminderAccessResolved -> reminders.accessResolved(state, intent.request, intent.access)
-        is ReminderFinished -> reminders.finished(state, intent)
-        CampaignListIntent.ScreenAppeared, CampaignListIntent.RetryRequested -> refresh(state)
+        is ReminderFinished -> Next(state.copy(notice = intent.notice ?: state.notice))
+        CampaignListIntent.ScreenAppeared -> refresh(state, isCatchUpRunning = state.inputs.tab.isCatchingUp)
+        CampaignListIntent.RetryRequested -> refresh(state, isCatchUpRunning = false)
+        is CampaignListIntent.TabVisibilityChanged -> changeVisibility(state, intent.isVisible)
         is CampaignListIntent.StatusFilterSelected -> recalculate(state.copy(statusFilter = intent.status))
         is CampaignListIntent.GroupingSelected -> recalculate(state.copy(grouping = intent.grouping))
         CampaignListIntent.CreateTapped -> navigate(state, Destination.CampaignForm(campaignId = null))
@@ -198,33 +193,70 @@ internal class CampaignListReducer(
      * 以目前的內容重新計算清單
      *
      * @param state 目前的狀態
-     * @return 開團還沒讀到時不計算
+     * @return 開團還沒讀到時不計算；不在畫面上而且已經有清單時取消進行中的計算並記下略過
      */
     private fun recalculate(state: CampaignListState): ListNext {
         val ledger = state.inputs.ledger ?: return Next(state)
+        if (!state.inputs.tab.isVisible && state.content is CampaignListContent.Loaded) {
+            return Next(
+                state.copy(inputs = state.inputs.copy(tab = state.inputs.tab.deferringCalculation())),
+                effects = listOf(Effect.Cancel(CampaignListEffectKey.CALCULATE)),
+            )
+        }
         return Next(state, effects = listOf(calculate(ledger, state)))
+    }
+
+    /**
+     * 所在的分頁顯示或離開畫面
+     *
+     * @param state 目前的狀態
+     * @param isVisible 分頁是否在畫面上
+     * @return 回到畫面而且離開期間略過了計算時，以目前的時間重新計算
+     */
+    private fun changeVisibility(state: CampaignListState, isVisible: Boolean): ListNext {
+        val tab = state.inputs.tab
+        val changed = state.copy(inputs = state.inputs.copy(tab = tab.changingVisibility(isVisible)))
+        return if (isVisible && tab.isCalculationDeferred) {
+            recalculate(forgetReferenceTime(changed))
+        } else {
+            Next(changed)
+        }
     }
 
     /**
      * 畫面出現或重試
      *
      * @param state 目前的狀態
+     * @param isCatchUpRunning 補算是否還在進行；是的話不重新啟動計算
      * @return 顯示讀取失敗或訂單讀取失敗時重新讀取，否則以目前的時間重新計算
      */
-    private fun refresh(state: CampaignListState): ListNext {
-        val refreshed = forgetReferenceTime(state)
+    private fun refresh(state: CampaignListState, isCatchUpRunning: Boolean): ListNext {
+        val tab = state.inputs.tab.changingVisibility(isVisible = true)
+        val refreshed = forgetReferenceTime(state.copy(inputs = state.inputs.copy(tab = tab)))
         val isFailed = state.content == CampaignListContent.Failed
-        if (!isFailed && state.inputs.ledger?.isOrderReadFailed != true) return recalculate(refreshed)
+        if (!isFailed && state.inputs.ledger?.isOrderReadFailed != true) {
+            return recalculateUnlessRunning(refreshed, isCatchUpRunning)
+        }
         val reload = reloadLedger<CampaignListIntent>(
             key = CampaignListEffectKey.RELOAD,
-            sources = listOf(orders, campaigns, reminderLinks),
+            sources = listOf(orders, campaigns),
             loadFailed = ListLoadFailed,
         )
         if (isFailed) return Next(refreshed.copy(content = CampaignListContent.Loading), effects = listOf(reload))
         // 訂單仍讀不到時沒有新的內容可以觸發計算，先以目前的時間更新標題
-        val calculated = recalculate(refreshed)
+        val calculated = recalculateUnlessRunning(refreshed, isCatchUpRunning)
         return Next(calculated.state, effects = calculated.effects + reload)
     }
+
+    /**
+     * 沒有進行中的補算時重新計算清單
+     *
+     * @param state 目前的狀態
+     * @param isCatchUpRunning 補算是否還在進行
+     * @return 補算進行中時狀態不變
+     */
+    private fun recalculateUnlessRunning(state: CampaignListState, isCatchUpRunning: Boolean): ListNext =
+        if (isCatchUpRunning) Next(state) else recalculate(state)
 
     /**
      * 讓下一次計算改用現在時間
@@ -320,11 +352,7 @@ internal class CampaignListReducer(
         return Next(
             state.copy(
                 notice = notice,
-                inputs = state.inputs.copy(
-                    deletingIds = state.inputs.deletingIds - id,
-                    reminderLinks = state.inputs.reminderLinks - id,
-                    pendingReminders = state.inputs.pendingReminders - id,
-                ),
+                inputs = state.inputs.copy(deletingIds = state.inputs.deletingIds - id),
             ),
             outputs = listOf(CampaignListOutput.CampaignDeleted(intent.name)),
         )
@@ -333,7 +361,7 @@ internal class CampaignListReducer(
     /**
      * 訂閱清單需要的全部來源
      *
-     * @return 三個訂閱的副作用
+     * @return 兩個訂閱的副作用
      */
     private fun observeEverything(): List<Effect<CampaignListIntent>> = listOf(
         observeCampaignLedger<CampaignListIntent>(
@@ -342,12 +370,6 @@ internal class CampaignListReducer(
             campaigns = campaigns,
             loadFailed = ListLoadFailed,
             received = ::ListLedgerReceived,
-        ),
-        observeLedger<Map<String, CampaignReminderLink>, CampaignListIntent>(
-            key = CampaignListEffectKey.OBSERVE_REMINDER_LINKS,
-            source = reminderLinks,
-            loadFailed = ReminderLinksFailed,
-            received = ::ReminderLinksReceived,
         ),
         observeEnvironment<CampaignListIntent>(
             key = CampaignListEffectKey.OBSERVE_ENVIRONMENT,

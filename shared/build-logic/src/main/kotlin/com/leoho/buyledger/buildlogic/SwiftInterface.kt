@@ -29,18 +29,34 @@ internal class SwiftInterface(private val modules: Map<String, List<String>>) {
      *
      * @return 每個違規一則說明；沒有違規時是空清單
      */
-    fun violations(): List<String> = modules.flatMap { (module, declarations) ->
-        when {
-            module in librariesUsedByPublicApi -> emptyList()
-            module == FORMULA_MODULE -> listOf("$module：公式不對 Swift 公開，改由 :bridge 提供入口")
-            !module.startsWith(MODULE_PREFIX) ->
-                listOf("$module：公開介面提到了這個套件的型別，或共用模組沒有以 $MODULE_PREFIX 開頭命名")
-            else -> declarations.flatMap { declaration ->
-                forbiddenTypes
-                    .filter { (pattern, _) -> pattern.containsMatchIn(declaration) }
-                    .map { (_, reason) -> "$module：$reason：${declaration.trim()}" }
+    fun violations(): List<String> {
+        val enums = modules.values.flatMap(SwiftDeclarations::enumNames).toSet()
+        return modules.flatMap { (module, declarations) ->
+            when {
+                module in librariesUsedByPublicApi -> emptyList()
+                module == FORMULA_MODULE -> listOf("$module：公式不對 Swift 公開，改由 :bridge 提供入口")
+                !module.startsWith(MODULE_PREFIX) ->
+                    listOf("$module：公開介面提到了這個套件的型別，或共用模組沒有以 $MODULE_PREFIX 開頭命名")
+                else -> declarations.flatMap { declaration ->
+                    reasons(declaration, enums).map { reason -> "$module：$reason：${declaration.trim()}" }
+                }
             }
         }
+    }
+
+    /**
+     * 找出一個宣告違反的規則
+     *
+     * @param declaration 合併成一行的宣告
+     * @param enums 所有模組的列舉名稱
+     * @return 每條違反的規則一則說明；沒有違反時是空清單
+     */
+    private fun reasons(declaration: String, enums: Set<String>): List<String> {
+        val forbidden = forbiddenTypes.filter { (pattern, _) -> pattern.containsMatchIn(declaration) }.map { it.second }
+        val hasEnumElement = containerElements.findAll(declaration)
+            .flatMap { typeName.findAll(it.value) }
+            .any { it.value.removePrefix("ExportedKotlinPackages.") in enums }
+        return if (hasEnumElement) forbidden + ENUM_ELEMENT_REASON else forbidden
     }
 
     /** 模組名稱與型別的規則，以及讀取產生的 Swift package */
@@ -70,6 +86,15 @@ internal class SwiftInterface(private val modules: Map<String, List<String>>) {
             Regex("""\bany KotlinRuntimeSupport\._KotlinBridgeable\b""") to "泛型或 Any 到 Swift 會失去型別",
             Regex("""\bkotlin\.\w*Array\b""") to "不可使用 Kotlin 陣列，清單用 List，檔案改傳路徑",
         )
+
+        /** 清單、`Map`、`Set` 或 `Flow` 的元素；巢狀時符合最內層 */
+        private val containerElements = Regex("""\[[^\[\]]+]|\b(?:Set|KotlinTyped\w*Flow)<[^<>]+>""")
+
+        /** 一個型別的完整名稱 */
+        private val typeName = Regex("""[\w.]+""")
+
+        /** 列舉作為元素時的說明；轉型在執行時才失敗，編譯不會發現 */
+        private const val ENUM_ELEMENT_REASON = "清單、集合或 Flow 的元素不可以是列舉，Swift 讀取時 App 會終止；改放包住它的資料類別"
 
         /**
          * 讀取產生的 Swift package

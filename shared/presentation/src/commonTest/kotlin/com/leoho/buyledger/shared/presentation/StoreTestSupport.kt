@@ -2,6 +2,7 @@
 
 package com.leoho.buyledger.shared.presentation
 
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
@@ -81,21 +82,33 @@ internal class RecordingFaultReporter : StoreFaultReporter {
 }
 
 /**
- * 建立兩個派送器都排在測試排程器上的執行環境
+ * 建立派送器排在測試排程器上的執行環境
  *
  * @param reporter 記錄錯誤的物件
  * @param isMainThread 目前是否在主執行緒；回傳 `false` 可以模擬其他執行緒
+ * @param computeDispatcher 執行費時計算的派送器；傳入 [HeldDispatcher] 可以讓計算停在完成之前
  * @return 新的 [StoreRuntime]
  */
 internal fun TestScope.makeTestRuntime(
     reporter: StoreFaultReporter = RecordingFaultReporter(),
     isMainThread: () -> Boolean = { true },
+    computeDispatcher: CoroutineDispatcher = StandardTestDispatcher(testScheduler),
 ): StoreRuntime = StoreRuntime(
     mainDispatcher = StandardTestDispatcher(testScheduler),
-    computeDispatcher = StandardTestDispatcher(testScheduler),
+    computeDispatcher = computeDispatcher,
     isMainThread = isMainThread,
     faultReporter = reporter,
 )
+
+/**
+ * 執行全部暫停中的計算，並處理它們回報的意圖
+ *
+ * @param computeDispatcher 暫停計算的派送器
+ */
+internal fun TestScope.finishHeldComputations(computeDispatcher: HeldDispatcher) {
+    computeDispatcher.runNewestFirst()
+    testScheduler.runCurrent()
+}
 
 /**
  * 建立回報字串意圖的 [Effect.Run]

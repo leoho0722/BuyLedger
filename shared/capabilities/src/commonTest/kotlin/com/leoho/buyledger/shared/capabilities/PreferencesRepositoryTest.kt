@@ -15,6 +15,8 @@ import kotlinx.coroutines.withContext
 /** 測試 [PreferencesRepository] 的讀取、寫入與外部變更 */
 class PreferencesRepositoryTest {
 
+    // spectra-scenario: app-settings / A dashboard refresh does not re-read settings
+    // spectra-scenario: app-settings / A dashboard refresh does not re-read settings / reading the held preferences twice
     /** 驗證建立時讀取一次，之後讀取目前值不再讀儲存 */
     @Test
     fun current_建立之後_只在建立時讀一次() = runTest {
@@ -124,7 +126,7 @@ class PreferencesRepositoryTest {
         assertEquals("${initialGoal + count}", repository.current().monthlyProfitGoalTwd)
     }
 
-    // spectra-scenario: shared-presentation-store / Changing the monthly goal on the TCA settings screen
+    // spectra-scenario: shared-presentation-store / Changing the monthly goal on the settings screen
     /** 驗證其他程式碼改了儲存並發出通知後，收集者收到新的值 */
     @Test
     fun preferences_外部改變月目標_送出新的值() = runTest {

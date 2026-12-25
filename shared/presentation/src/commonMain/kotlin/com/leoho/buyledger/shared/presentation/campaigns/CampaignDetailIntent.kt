@@ -39,7 +39,7 @@ public sealed interface CampaignDetailIntent {
     public data object EditTapped : CampaignDetailIntent
 
     /**
-     * 使用者點選一筆訂單的收款狀態
+     * 使用者點選一筆訂單的收款狀態，改成另一個狀態；這筆訂單寫入中時忽略
      *
      * @property orderId 訂單編號
      */
@@ -87,6 +87,14 @@ internal data object DetailStatusSaved : CampaignDetailIntent
 
 /** 狀態沒有寫入成功 */
 internal data object DetailStatusFailed : CampaignDetailIntent
+
+/**
+ * 收款狀態的寫入結束
+ *
+ * @property orderId 訂單編號，結束後可以再次變更
+ * @property notice 沒有變更時要告知的事；已變更時為 `null`
+ */
+internal data class DetailReceiptFinished(val orderId: String, val notice: CampaignNotice?) : CampaignDetailIntent
 
 /** 結團已寫入 */
 internal data object DetailSettlementSaved : CampaignDetailIntent

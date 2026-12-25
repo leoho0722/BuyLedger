@@ -10,11 +10,14 @@ import com.leoho.buyledger.shared.data.LedgerStorageLocation
 import com.leoho.buyledger.shared.data.LedgerWriter
 import com.leoho.buyledger.shared.data.LookupEdits
 import com.leoho.buyledger.shared.data.LookupRepository
+import com.leoho.buyledger.shared.data.OrderEdits
 import com.leoho.buyledger.shared.data.OrderRepository
 import com.leoho.buyledger.shared.data.WriteBackPolicy
 import com.leoho.buyledger.shared.data.makeLedgerQueries
 import com.leoho.buyledger.shared.data.makeLedgerQueryLoader
 import com.leoho.buyledger.shared.data.makeLedgerWriter
+import com.leoho.buyledger.shared.data.photo.StagedPhotoPresence
+import com.leoho.buyledger.shared.data.photo.makeStagedPhotoPresence
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
 import org.koin.core.module.Module
@@ -27,8 +30,8 @@ import org.koin.dsl.module
  * [WriteBackPolicy.REQUIRED]，沒有註冊就視為不需要寫回
  *
  * @param location 資料庫與照片的位置
- * @return 註冊 [location]、[DatabaseHandle]、[LedgerWriter]、三個 repository、[CampaignEdits]、[LookupEdits]、
- * [LedgerQueryLoader] 與 [LedgerQueries] 單例的模組
+ * @return 註冊 [location]、[DatabaseHandle]、[LedgerWriter]、三個 repository、[OrderEdits]、[CampaignEdits]、
+ * [LookupEdits]、[StagedPhotoPresence]、[LedgerQueryLoader] 與 [LedgerQueries] 單例的模組
  */
 @OptIn(LedgerAssemblyApi::class)
 internal fun dataModule(location: LedgerStorageLocation): Module = module {
@@ -44,9 +47,11 @@ internal fun dataModule(location: LedgerStorageLocation): Module = module {
     single { OrderRepository(handle = get(), writer = get()) }
     single { CampaignRepository(handle = get(), writer = get()) }
     single { LookupRepository(handle = get(), writer = get(), collator = get()) }
-    // 畫面的 Store 只取用這兩個介面，模擬寫入失敗時取代的也是它們
+    // 畫面的 Store 只取用這三個介面，模擬寫入失敗時取代的也是它們
+    single<OrderEdits> { get<OrderRepository>() }
     single<CampaignEdits> { get<CampaignRepository>() }
     single<LookupEdits> { get<LookupRepository>() }
+    single<StagedPhotoPresence> { makeStagedPhotoPresence(location = get(), dispatcher = Dispatchers.IO) }
     single<LedgerQueryLoader> { makeLedgerQueryLoader(orders = get(), campaigns = get(), lookups = get()) }
     // 查詢在第一次取用時取得讀取的方式，要取代 `LedgerQueryLoader` 得在那之前
     single<LedgerQueries> {

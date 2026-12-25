@@ -1,15 +1,24 @@
 package com.leoho.buyledger.shared.presentation.campaigns
 
-import com.leoho.buyledger.shared.capabilities.CalendarAccess
 import com.leoho.buyledger.shared.capabilities.LedgerCalendarSettings
-import com.leoho.buyledger.shared.coremodel.CampaignReminderLink
 import com.leoho.buyledger.shared.coremodel.CampaignStatus
 
 /** 開團清單處理的意圖；副作用回報用的意圖是 `internal`，Swift 看不到也送不出 */
 public sealed interface CampaignListIntent {
 
-    /** 畫面出現：以目前的時間重新計算，讀取失敗過時重新讀取 */
+    /** 畫面出現：以目前的時間重新計算 (補算還沒完成時沿用進行中的那一次)，讀取失敗過時重新讀取 */
     public data object ScreenAppeared : CampaignListIntent
+
+    /**
+     * 所在的分頁顯示或離開畫面
+     *
+     * 離開期間收下新的內容但不計算，回到畫面時才以最新的內容計算一次
+     *
+     * 建立 Store 之後，平台要對不在畫面上的分頁先送一次 `false`，沒有送之前視為在畫面上
+     *
+     * @property isVisible 分頁是否在畫面上
+     */
+    public data class TabVisibilityChanged(val isVisible: Boolean) : CampaignListIntent
 
     /** 使用者在讀取失敗後重試 */
     public data object RetryRequested : CampaignListIntent
@@ -72,7 +81,7 @@ public sealed interface CampaignListIntent {
     public data class ReminderRequested(val request: CampaignReminderRequest) : CampaignListIntent
 }
 
-/** 開始訂閱帳本、提醒與環境事件，Store 建立後立刻送出一次 */
+/** 開始訂閱帳本與環境事件，Store 建立後立刻送出一次 */
 internal data object ListStarted : CampaignListIntent
 
 /**
@@ -84,16 +93,6 @@ internal data class ListLedgerReceived(val ledger: CampaignLedger) : CampaignLis
 
 /** 開團從來沒有讀取成功，或無法訂閱 */
 internal data object ListLoadFailed : CampaignListIntent
-
-/**
- * 讀到提醒
- *
- * @property links 以開團識別碼對應的提醒
- */
-internal data class ReminderLinksReceived(val links: Map<String, CampaignReminderLink>) : CampaignListIntent
-
-/** 提醒讀取失敗，沿用上一次的內容 */
-internal data object ReminderLinksFailed : CampaignListIntent
 
 /** 回到前景或裝置時間大幅改變 */
 internal data object ListEnvironmentChanged : CampaignListIntent
@@ -136,27 +135,8 @@ internal data class CampaignRemovalFinished(val campaignId: String, val name: St
 internal data class CampaignRemovalFailed(val campaignId: String) : CampaignListIntent
 
 /**
- * 行事曆權限詢問完成
+ * 一個提醒要求處理完
  *
- * @property request 要建立提醒的開團
- * @property access 詢問之後的權限
- */
-internal data class ReminderAccessResolved(
-    val request: CampaignReminderRequest.Saved,
-    val access: CalendarAccess,
-) : CampaignListIntent
-
-/**
- * 一個開團的提醒處理完
- *
- * @property campaignId 開團的識別碼
- * @property link 新保存的提醒；沒有建立時為 `null`
- * @property isLinkRemoved 保存的提醒是否已清除
  * @property notice 要告知使用者的事；沒有時為 `null`
  */
-internal data class ReminderFinished(
-    val campaignId: String,
-    val link: CampaignReminderLink? = null,
-    val isLinkRemoved: Boolean = false,
-    val notice: CampaignNotice? = null,
-) : CampaignListIntent
+internal data class ReminderFinished(val notice: CampaignNotice?) : CampaignListIntent

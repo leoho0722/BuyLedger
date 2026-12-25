@@ -357,6 +357,7 @@ class PaymentMethodManagementStoreTest {
     }
 
     // spectra-scenario: lookup-management / Confirmation states the blast radius
+    // spectra-scenario: condition-readability / Existing feature flows remain unchanged
     /** 驗證任一分類改變且有訂單使用時，先要求確認並帶出筆數，確認後才寫入一次 */
     @Test
     fun send_分類改變且有訂單_確認後才寫入() = testForms {

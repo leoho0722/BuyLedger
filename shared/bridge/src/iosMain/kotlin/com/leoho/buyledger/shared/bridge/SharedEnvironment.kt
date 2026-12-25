@@ -1,9 +1,11 @@
 package com.leoho.buyledger.shared.bridge
 
+import com.leoho.buyledger.shared.capabilities.AppLaunchPreparer
+import com.leoho.buyledger.shared.capabilities.LegacyDataState
+import com.leoho.buyledger.shared.capabilities.PhotoNormalizationSpec
 import com.leoho.buyledger.shared.data.CampaignLedger
 import com.leoho.buyledger.shared.data.CurrencyLedger
 import com.leoho.buyledger.shared.data.DatabaseHandle
-import com.leoho.buyledger.shared.data.LedgerChangeFeed
 import com.leoho.buyledger.shared.data.LedgerInspector
 import com.leoho.buyledger.shared.data.LedgerManagedLookupKind
 import com.leoho.buyledger.shared.data.LedgerWriter
@@ -41,15 +43,25 @@ import com.leoho.buyledger.shared.presentation.lookups.ordersources.OrderSourceM
 import com.leoho.buyledger.shared.presentation.lookups.ordersources.makeOrderSourceManagementStoreFacade
 import com.leoho.buyledger.shared.presentation.lookups.paymentmethods.PaymentMethodManagementStoreFacade
 import com.leoho.buyledger.shared.presentation.lookups.paymentmethods.makePaymentMethodManagementStoreFacade
+import com.leoho.buyledger.shared.presentation.orderdetail.OrderDetailStoreFacade
+import com.leoho.buyledger.shared.presentation.orderdetail.makeOrderDetailStoreFacade
+import com.leoho.buyledger.shared.presentation.orderedit.OrderEditSeed
+import com.leoho.buyledger.shared.presentation.orderedit.OrderEditStoreFacade
+import com.leoho.buyledger.shared.presentation.orderedit.makeOrderEditStoreFacade
+import com.leoho.buyledger.shared.presentation.orderlist.OrderListStoreFacade
+import com.leoho.buyledger.shared.presentation.orderlist.makeOrderListStoreFacade
+import com.leoho.buyledger.shared.presentation.ordermerge.OrderMergeStoreFacade
+import com.leoho.buyledger.shared.presentation.ordermerge.makeOrderMergeStoreFacade
 import com.leoho.buyledger.shared.presentation.quote.QuoteStoreFacade
 import com.leoho.buyledger.shared.presentation.quote.makeQuoteStoreFacade
+import com.leoho.buyledger.shared.presentation.session.AppSessionStoreFacade
+import com.leoho.buyledger.shared.presentation.session.makeAppSessionStoreFacade
 import com.leoho.buyledger.shared.presentation.settings.SettingsStoreFacade
 import com.leoho.buyledger.shared.presentation.settings.makeSettingsStoreFacade
 import kotlin.time.Clock
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.cancelAndJoin
-import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.job
 import kotlinx.coroutines.withContext
 import org.koin.core.Koin
@@ -110,17 +122,12 @@ public class SharedEnvironment internal constructor(internal val koin: Koin) {
     /**
      * 以保存的設定建立設定頁的 Store；在主執行緒呼叫
      *
-     * @param authenticationReason 系統驗證對話框顯示的理由
      * @param appVersion App 的版本與建置號
-     * @param showsMigrationStatusEntry 是否顯示資料遷移狀態頁的入口
+     * @param legacyData 舊版資料的狀態，沒有舊版資料時不顯示資料遷移狀態頁的入口
      * @return 每次呼叫都是新的 [SettingsStoreFacade]，用完要呼叫它的 `close()`
      */
-    public fun makeSettingsStore(
-        authenticationReason: String,
-        appVersion: String,
-        showsMigrationStatusEntry: Boolean,
-    ): SettingsStoreFacade =
-        makeSettingsStoreFacade(koin.buildSettingsStore(authenticationReason, appVersion, showsMigrationStatusEntry))
+    public fun makeSettingsStore(appVersion: String, legacyData: LegacyDataState): SettingsStoreFacade =
+        makeSettingsStoreFacade(koin.buildSettingsStore(appVersion, legacyData))
 
     /**
      * 建立總覽的 Store 並立刻開始讀取訂單與開團；在主執行緒呼叫
@@ -211,18 +218,63 @@ public class SharedEnvironment internal constructor(internal val koin: Koin) {
         makeCampaignEditFormStoreFacade(koin.buildCampaignEditFormStore(campaignId))
 
     /**
+     * 建立 App 層級的 Store 並立刻開始啟動準備；在主執行緒呼叫
+     *
+     * 一個行程只建立一次，所有視窗共用。建立後要送一次目前的場景階段
+     *
+     * @param preparer 平台的啟動準備
+     * @return 每次呼叫都是新的 [AppSessionStoreFacade]
+     */
+    public fun makeAppSessionStore(preparer: AppLaunchPreparer): AppSessionStoreFacade =
+        makeAppSessionStoreFacade(koin.buildAppSessionStore(preparer))
+
+    /**
+     * 建立訂單清單的 Store 並立刻開始讀取帳本；在主執行緒呼叫
+     *
+     * @return 每次呼叫都是新的 [OrderListStoreFacade]，用完要呼叫它的 `close()`
+     */
+    public fun makeOrderListStore(): OrderListStoreFacade = makeOrderListStoreFacade(koin.buildOrderListStore())
+
+    /**
+     * 建立訂單詳情的 Store 並立刻開始讀取訂單；在主執行緒呼叫
+     *
+     * @param orderId 要顯示的訂單編號
+     * @return 每次呼叫都是新的 [OrderDetailStoreFacade]，用完要呼叫它的 `close()`
+     */
+    public fun makeOrderDetailStore(orderId: String): OrderDetailStoreFacade =
+        makeOrderDetailStoreFacade(koin.buildOrderDetailStore(orderId))
+
+    /**
+     * 建立合併訂單畫面的 Store 並立刻開始讀取訂單；在主執行緒呼叫
+     *
+     * @param primaryId 主訂單編號
+     * @return 每次呼叫都是新的 [OrderMergeStoreFacade]，用完要呼叫它的 `close()`
+     */
+    public fun makeOrderMergeStore(primaryId: String): OrderMergeStoreFacade =
+        makeOrderMergeStoreFacade(koin.buildOrderMergeStore(primaryId))
+
+    /**
+     * 建立訂單表單的 Store 並立刻開始讀取帳本；在主執行緒呼叫
+     *
+     * @param seed 開啟表單的方式
+     * @return 每次呼叫都是新的 [OrderEditStoreFacade]，用完要呼叫它的 `close()`
+     */
+    public fun makeOrderEditStore(seed: OrderEditSeed): OrderEditStoreFacade =
+        makeOrderEditStoreFacade(koin.buildOrderEditStore(seed))
+
+    /**
+     * 照片存進帳本之前的正規化規格
+     *
+     * @return 兩個平台共用的數值
+     */
+    public fun photoNormalizationSpec(): PhotoNormalizationSpec = PhotoNormalizationSpec
+
+    /**
      * 帳本寫入的唯一入口，用來接上寫回掛勾與執行排他的工作
      *
      * @return 這個環境唯一的 [LedgerWriter]
      */
     public fun ledgerWriter(): LedgerWriter = koin.get()
-
-    /**
-     * 帳本內容的變更通知
-     *
-     * @return 這個環境唯一的 [LedgerChangeFeed]
-     */
-    public fun ledgerChangeFeed(): LedgerChangeFeed = koin.get()
 
     /**
      * 讀寫訂單
@@ -295,13 +347,6 @@ public class SharedEnvironment internal constructor(internal val koin: Koin) {
     public suspend fun waitForCommits() {
         storeRuntime().waitForCommits()
     }
-
-    /**
-     * 畫面關閉後才失敗、需要告知使用者的寫入總數
-     *
-     * @return 收集時先送出目前的次數，之後每次增加送出新值；來不及接收的中間值會略過
-     */
-    public fun lateFailureCount(): Flow<Long> = storeRuntime().lateFailureCount
 
     /**
      * 畫面的 Store 共用的執行環境

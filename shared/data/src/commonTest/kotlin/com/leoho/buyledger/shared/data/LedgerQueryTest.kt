@@ -368,6 +368,57 @@ class LedgerQueryTest {
         assertEquals(2, subscriber.results.size)
     }
 
+    // spectra-scenario: shared-ledger-database / Returning to the foreground after a failed read
+    /** 驗證最近一次讀取失敗時 `reloadAfterFailure` 再讀一次而收到內容，已經讀到內容時不再讀取 */
+    @Test
+    fun reloadAfterFailure_重讀失敗後_補讀一次而且之後不再讀取() = runTest {
+        // Given
+        val ledger = makeQueryLedger()
+        var loadCount = 0
+        val query = LedgerQuery(ledger.handle.changes, backgroundScope) {
+            loadCount += 1
+            if (loadCount == 2) {
+                PersistenceResult.Failure(PersistenceFailure.DatabaseUnavailable)
+            } else {
+                ledger.orders.fetchOrders()
+            }
+        }
+        val subscriber = subscribe(query)
+        runCurrent()
+        ledger.create("A1")
+        runCurrent()
+
+        // When
+        query.reloadAfterFailure()
+        runCurrent()
+        query.reloadAfterFailure()
+        runCurrent()
+
+        // Then
+        assertEquals(3, loadCount)
+        assertEquals(3, subscriber.results.size)
+        assertEquals(listOf("A1"), subscriber.results.last().orderIds())
+    }
+
+    /** 驗證內容不完整的成功結果也會補讀 */
+    @Test
+    fun reloadAfterFailure_內容不完整_再讀一次() = runTest {
+        // Given
+        val ledger = makeQueryLedger()
+        val query = LedgerQuery(ledger.handle.changes, backgroundScope, isComplete = { it.isNotEmpty() }) {
+            ledger.orders.fetchOrders()
+        }
+        val subscriber = subscribe(query)
+        runCurrent()
+
+        // When
+        query.reloadAfterFailure()
+        runCurrent()
+
+        // Then
+        assertEquals(2, subscriber.results.size)
+    }
+
     // spectra-scenario: shared-ledger-database / Subscribing again later
     /** 驗證訂閱者都離開後不再讀取，下一個訂閱者收到的第一份結果含有期間新增的訂單 */
     @Test

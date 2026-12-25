@@ -161,61 +161,6 @@ class CampaignBaseCheckTest {
         assertEquals(listOf(stored.copy(notes = "edited")), repository.fetchCampaigns().valueOrFail())
     }
 
-    /** 驗證容許 1 毫秒時，每個日期都少 1 毫秒的內容仍可寫入，資料庫的日期不變 */
-    @Test
-    fun saveCampaign與renameCampaign_日期差一毫秒且容許一毫秒_寫入並保留資料庫的日期() = runTest {
-        // Given
-        val repository = makeCampaignRepository(makeMemoryLedger().handle)
-        repository.saveCampaign(detailedCampaign, base = null).valueOrFail()
-        val seen = detailedCampaign.copy(
-            openDate = detailedCampaign.openDate - 1.milliseconds,
-            closeDate = detailedCampaign.closeDate?.minus(1.milliseconds),
-            settledDate = detailedCampaign.settledDate?.minus(1.milliseconds),
-        )
-        val edited = seen.copy(notes = "edited")
-
-        // When
-        val unchanged = repository.saveCampaign(seen, base = seen, dateTolerance = 1.milliseconds).valueOrFail()
-        val afterUnchanged = repository.fetchCampaigns().valueOrFail()
-        val saved = repository.saveCampaign(edited, base = seen, dateTolerance = 1.milliseconds).valueOrFail()
-        val renamed = repository
-            .renameCampaign(edited.copy(name = "Summer"), base = edited, dateTolerance = 1.milliseconds)
-            .valueOrFail()
-
-        // Then
-        assertEquals(List(3) { CampaignSaveOutcome.Saved }, listOf(unchanged, saved, renamed))
-        assertEquals(listOf(detailedCampaign), afterUnchanged)
-        assertEquals(
-            listOf(detailedCampaign.copy(name = "Summer", notes = "edited")),
-            repository.fetchCampaigns().valueOrFail(),
-        )
-    }
-
-    /** 驗證容許 1 毫秒時，任一個日期差 2 毫秒仍是衝突 */
-    @Test
-    fun saveCampaign與renameCampaign_日期差兩毫秒且容許一毫秒_回報衝突() = runTest {
-        // Given
-        val repository = makeCampaignRepository(makeMemoryLedger().handle)
-        repository.saveCampaign(detailedCampaign, base = null).valueOrFail()
-        val bases = listOf(
-            "openDate" to detailedCampaign.copy(openDate = detailedCampaign.openDate - 2.milliseconds),
-            "closeDate" to detailedCampaign.copy(closeDate = detailedCampaign.closeDate?.minus(2.milliseconds)),
-            "settledDate" to detailedCampaign.copy(settledDate = detailedCampaign.settledDate?.minus(2.milliseconds)),
-        )
-
-        for ((field, base) in bases) {
-            // When
-            val outcomes = listOf(
-                repository.saveCampaign(base, base, dateTolerance = 1.milliseconds).valueOrFail(),
-                repository.renameCampaign(base, base, dateTolerance = 1.milliseconds).valueOrFail(),
-            )
-
-            // Then
-            assertEquals(List(2) { CampaignSaveOutcome.Conflict(detailedCampaign) }, outcomes, field)
-        }
-        assertEquals(listOf(detailedCampaign), repository.fetchCampaigns().valueOrFail())
-    }
-
     // spectra-scenario: shared-ledger-database / Removing a campaign that was renamed
     /** 驗證刪除改過名的開團時，以資料庫目前的名稱改寫訂單 */
     @Test

@@ -24,10 +24,12 @@ internal fun Koin.buildCampaignDetailStore(
         campaignId = campaignId,
         isShowingUnpaidOnly = isShowingUnpaidOnly,
         edits = get(),
+        orderEdits = get(),
         orders = get<LedgerQueries>().orders,
         campaigns = get<LedgerQueries>().campaigns,
         reminderLinks = get<LedgerQueries>().reminderLinks,
         scheduler = get(),
+        reminderQueue = get(),
         clock = get(),
         nameCollator = get(),
     )

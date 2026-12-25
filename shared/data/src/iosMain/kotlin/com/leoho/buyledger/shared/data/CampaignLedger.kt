@@ -2,12 +2,11 @@ package com.leoho.buyledger.shared.data
 
 import com.leoho.buyledger.shared.coremodel.Campaign
 import com.leoho.buyledger.shared.coremodel.compareCodePoints
-import kotlin.time.Duration.Companion.milliseconds
 
 /**
  * 交給平台的開團與行事曆提醒讀寫，每個函式呼叫 [CampaignRepository] 的同名函式
  *
- * 交進來的值讀不懂時回傳失敗，不寫入任何資料；和呼叫端讀到的內容比對日期時，相差 1 毫秒以內視為相同
+ * 交進來的值讀不懂時回傳失敗，不寫入任何資料
  *
  * @property repository 實際讀寫開團的 repository
  */
@@ -36,7 +35,7 @@ public class CampaignLedger internal constructor(private val repository: Campaig
      */
     public suspend fun saveCampaign(campaign: RawCampaign, base: RawCampaign?): CampaignSaveResult =
         campaign.toCampaign().flatMapSuccess { edited ->
-            base.toBaseCampaign().flatMapSuccess { repository.saveCampaign(edited, it, DATE_TOLERANCE) }
+            base.toBaseCampaign().flatMapSuccess { repository.saveCampaign(edited, it) }
         }.toCampaignSaveResult()
 
     /**
@@ -63,7 +62,7 @@ public class CampaignLedger internal constructor(private val repository: Campaig
      */
     public suspend fun renameCampaign(campaign: RawCampaign, base: RawCampaign): CampaignSaveResult =
         campaign.toCampaign().flatMapSuccess { edited ->
-            base.toCampaign().flatMapSuccess { repository.renameCampaign(edited, it, DATE_TOLERANCE) }
+            base.toCampaign().flatMapSuccess { repository.renameCampaign(edited, it) }
         }.toCampaignSaveResult()
 
     /**
@@ -105,13 +104,6 @@ public class CampaignLedger internal constructor(private val repository: Campaig
      */
     public suspend fun removeReminderLink(campaignId: String): LedgerWriteResult =
         repository.removeReminderLink(campaignId).toLedgerWriteResult()
-
-    /** 換算日期用的固定值 */
-    private companion object {
-
-        /** iOS 的日期是浮點數，換算成毫秒時可能相差 1 毫秒 */
-        val DATE_TOLERANCE = 1.milliseconds
-    }
 }
 
 /**

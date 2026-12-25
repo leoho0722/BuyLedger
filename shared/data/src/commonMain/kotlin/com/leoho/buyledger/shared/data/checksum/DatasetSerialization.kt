@@ -200,7 +200,7 @@ private fun LedgerOrder.datasetFields() = DatasetFields(
 /**
  * 商品項目寫進資料集的欄位
  *
- * 不含識別碼：SwiftData 沒有保存它，每次讀出都不同
+ * 不含識別碼：SwiftData 沒有保存它，兩邊的值本來就不同
  *
  * @return 名稱、數量與單價
  */

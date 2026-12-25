@@ -19,6 +19,7 @@
 | `insights-stats.json` | 走勢、類別、成本結構、下單熱力圖與開團毛利排行 | 已移除，由 Kotlin 的 `InsightsStats` 與 `InsightsHeatmap` 計算 |
 | `quote-pricing.json` | 外幣換算、建議售價與預估獲利 | 已移除，由 Kotlin 的 `QuotePricing` 計算 |
 | `customer-rows.json` | 客戶名單的彙總與排序 | 已移除，由 Kotlin 的 `CustomerRow` 計算 |
+| `order-search-subtotal.json` | 訂單清單的搜尋文字與各項商品的小計 | `LedgerOrder`、`LedgerOrderItem` |
 | `campaign-auto-close.json` | 結單日隔天自動轉為已收單 | `Campaign` |
 | `order-mutation.json` | 訂單合併、覆寫欄位、各種改名、移除開團與套用付款方式旗標 | `LedgerOrder`、`OrderFeeEntry` |
 | `fee-entry-editing.json` | 兩筆費用合併、輸入百分比、夾在有效範圍與金額取整 | `OrderFeeEntry`、`FeeRounding` |
@@ -58,6 +59,7 @@
 公式的定義在 `openspec/specs/` 的 `order-financial-formula`、`order-fee-items`、`order-merge`、`quote-pricing-formula` 與 `analytics-trend-comparison`。輸入含多個步驟的主題，兩個平台要依同樣的順序計算：
 
 - **`order-summary`**：有 `mergingOrder` 時先把它併入 `order` (以 `order` 的日期當作現在，沒有任何付款方式屬於無卡付款；同名費率依收款或刷卡金額加權並捨入到百分比兩位，另一筆沒有這項費用時它的費率視為 0；兩筆費率相同或只有一筆有基準金額時沿用有基準金額那一筆的費率，兩筆都沒有基準金額時用主訂單的；算法不同時改為固定金額並相加)，再套用 `paymentMethodFlags`，最後才算摘要。
+- **`order-search-subtotal`**：`searchableText` 是訂單編號、客戶名稱、客戶縮寫、訂單來源、幣別代碼、各個類別與各項商品名稱依序以半形空格連接 (空字串一樣占一格)，再逐字轉成小寫，不依前後文 (字尾的 Σ 也轉成 σ)；`subtotals` 依商品順序，各是單價乘以數量，不捨入。名稱可以是任何文字。
 - **`revenue-attribution`**：有 `merge` 時先合併 `primaryID` 與 `secondaryID` 兩筆，兩筆來源改為已合併，結果以 `resultID` 加入清單，再判斷歸屬。`mergedOrder` 是合併結果的全部欄位。
 - **`fee-entry-resolution`**：依 `action` 對 `entries` 做一次操作，`target` 是選擇的訂單來源、付款方式或加入的費用項目；兩個名稱清單以操作後的狀態計算。
 - **`order-mutation`**：依 `action` 對 `order` 做一次操作，結果的 `order` 是操作後的完整訂單，沒有預期改變的欄位也要相同；用不到的欄位為 `null`。

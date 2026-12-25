@@ -4,18 +4,10 @@ import com.leoho.buyledger.shared.coremodel.Campaign
 import com.leoho.buyledger.shared.coremodel.nameKey
 import com.leoho.buyledger.shared.data.RawCampaign
 import com.leoho.buyledger.shared.data.toRawCampaign
-import kotlin.time.Duration
 import kotlin.time.Instant
 
-/**
- * 比對資料庫的開團和呼叫端編輯前讀到的內容，兩者不同代表開團已經在別處改過
- *
- * @param dateTolerance 日期相差在這個範圍內視為相同；平台的日期換算會有誤差時才大於 0
- */
-internal class CampaignBaseComparison(dateTolerance: Duration) {
-
-    /** 視為相同的日期最多相差多少毫秒 */
-    private val toleranceMillis = dateTolerance.inWholeMilliseconds
+/** 比對資料庫的開團和呼叫端編輯前讀到的內容，兩者不同代表開團已經在別處改過 */
+internal object CampaignBaseComparison {
 
     /**
      * 檢查開團是否還是呼叫端讀到的內容；名稱以 [nameKey] 比對
@@ -52,13 +44,13 @@ internal class CampaignBaseComparison(dateTolerance: Duration) {
      *
      * @param first 其中一個日期
      * @param second 另一個日期
-     * @return 兩者都沒有，或相差在容許的範圍內時為 `true`
+     * @return 兩者都沒有，或相差不到 1 毫秒時為 `true`
      */
     private fun isSameDate(first: Instant?, second: Instant?): Boolean =
         if (first == null || second == null) {
             first == second
         } else {
-            (first - second).absoluteValue.inWholeMilliseconds <= toleranceMillis
+            (first - second).absoluteValue.inWholeMilliseconds == 0L
         }
 
     /**

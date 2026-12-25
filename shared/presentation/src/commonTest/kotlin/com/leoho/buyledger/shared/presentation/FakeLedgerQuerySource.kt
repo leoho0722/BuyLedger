@@ -40,6 +40,9 @@ internal class FakeLedgerQuerySource<T : Any> : LedgerQuerySource<T> {
         reloadCount += 1
     }
 
+    /** 不補讀：由 `AppSessionStore` 的測試以傳入的函式驗證 */
+    override fun reloadAfterFailure() = Unit
+
     /**
      * 送出一次讀取成功的結果
      *

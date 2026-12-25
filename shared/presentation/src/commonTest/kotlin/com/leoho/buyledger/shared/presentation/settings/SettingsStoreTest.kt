@@ -3,7 +3,9 @@
 package com.leoho.buyledger.shared.presentation.settings
 
 import com.leoho.buyledger.shared.capabilities.AuthenticationResult
+import com.leoho.buyledger.shared.capabilities.BiometricAuthenticationPurpose
 import com.leoho.buyledger.shared.capabilities.BiometryKind
+import com.leoho.buyledger.shared.capabilities.LegacyDataState
 import com.leoho.buyledger.shared.capabilities.Preferences
 import com.leoho.buyledger.shared.capabilities.PreferencesCodec
 import com.leoho.buyledger.shared.capabilities.PreferencesRepository
@@ -40,9 +42,6 @@ class SettingsStoreTest {
 
     /** 依 UTF-16 的順序比較，讓結果不受平台的名稱排序影響 */
     private val collator = NameCollator { lhs, rhs -> lhs.compareTo(rhs) }
-
-    /** 系統驗證對話框的理由 */
-    private val authenticationReason = "驗證身份以解鎖 App"
 
     /** 送出開始的意圖後一直執行的副作用 */
     private val observing = setOf<EffectKey>(SettingsEffectKey.OBSERVE_PREFERENCES)
@@ -83,7 +82,7 @@ class SettingsStoreTest {
                 isBiometricUnlockEnabled = false,
             ),
             availableCurrencyCodes = listOf("TWD", "KRW", "JPY", "USD", "CNY"),
-            biometryKind = BiometryKind.FACE_ID,
+            biometryKind = BiometryKind.FACE,
             alert = null,
             appVersion = "3.0.0 (430)",
             showsMigrationStatusEntry = true,
@@ -92,6 +91,7 @@ class SettingsStoreTest {
         assertEquals(listOf("claude-haiku-5-5", "claude-sonnet-5-5", "claude-opus-5-5"), state.candidateModels)
     }
 
+    // spectra-scenario: app-settings / The first frame uses the persisted language / state at construction
     /** 驗證已有保存的設定時，第一個狀態就是保存的內容，不必等副作用 */
     @Test
     fun makeSettingsStore_已有保存的設定_第一個狀態就是保存的內容() = runTest {
@@ -267,6 +267,7 @@ class SettingsStoreTest {
         assertEquals<Map<String, Any>>(expectedValues, storage.values)
     }
 
+    // spectra-scenario: app-settings / A settings write reaches every screen
     /** 驗證修改月目標時保存一次正規化後的整份設定並通知父層 */
     @Test
     fun send_修改月目標_保存正規化的目標並通知父層() = testSettings {
@@ -475,7 +476,7 @@ class SettingsStoreTest {
         expectOutputs(SettingsOutput.PreferencesChanged(expected))
         receive(PreferencesWriteFinished(expected)) { copy(pendingWriteCount = 0) }
         assertSavedOnce(expected)
-        assertEquals(listOf(authenticationReason), authenticator.reasons.toList())
+        assertEquals(listOf(BiometricAuthenticationPurpose.ENABLE_APP_LOCK), authenticator.purposes.toList())
     }
 
     // spectra-scenario: app-lock / Failed authentication leaves protection off
@@ -525,7 +526,7 @@ class SettingsStoreTest {
         // Then
         receive(AuthenticationUnavailable) { copy(alert = SettingsAlert.DEVICE_UNSUPPORTED) }
         send(SettingsIntent.AlertDismissed) { copy(alert = null) }
-        assertTrue(authenticator.reasons.isEmpty(), "要求了驗證")
+        assertTrue(authenticator.purposes.isEmpty(), "要求了驗證")
         assertNothingSaved()
     }
 
@@ -556,7 +557,7 @@ class SettingsStoreTest {
         expectOutputs(SettingsOutput.PreferencesChanged(expected))
         receive(PreferencesWriteFinished(expected)) { copy(pendingWriteCount = 0) }
         assertTrue(isFirstCancelled, "第一次驗證沒有取消")
-        assertEquals(2, authenticator.reasons.size)
+        assertEquals(2, authenticator.purposes.size)
     }
 
     /** 驗證關閉 App 鎖定不經驗證，立刻保存整份設定並通知父層 */
@@ -566,7 +567,7 @@ class SettingsStoreTest {
         sendEdit(SettingsIntent.AppLockToggled(false), expected = customized)
 
         // Then
-        assertTrue(authenticator.reasons.isEmpty(), "要求了驗證")
+        assertTrue(authenticator.purposes.isEmpty(), "要求了驗證")
         assertSavedOnce(customized)
     }
 
@@ -580,14 +581,36 @@ class SettingsStoreTest {
         expectOutputs(SettingsOutput.Navigate(Destination.MigrationStatus))
     }
 
-    /** 驗證沒有資料遷移狀態頁的入口時不會送出這個目的地 */
+    // spectra-scenario: shared-presentation-store / A platform without legacy data
+    /** 驗證沒有舊版資料時不會送出資料遷移狀態頁這個目的地 */
     @Test
-    fun send_沒有資料遷移狀態的入口_不送出目的地() = testSettings(showsMigrationStatusEntry = false) {
+    fun send_沒有舊版資料_不送出資料遷移狀態頁() = testSettings(legacyData = LegacyDataState.ABSENT) {
         // Given / When
         send(SettingsIntent.MigrationStatusTapped)
 
         // Then
         expectOutputs()
+    }
+
+    // spectra-scenario: shared-presentation-store / A platform without legacy data
+    /** 驗證只有沒有舊版資料時不顯示資料遷移狀態頁的入口，還沒匯入與已經匯入都顯示 */
+    @Test
+    fun makeSettingsStore_舊版資料的每種狀態_只有不存在時沒有入口() = runTest {
+        // 不用 `StoreTester`：受測的是建立 Store 的函式與第一個狀態
+        // Given / When
+        val entries = LegacyDataState.entries.associateWith { legacyData ->
+            val store = openStore(legacyData = legacyData)
+            store.state.value.showsMigrationStatusEntry.also { store.close() }
+        }
+        testScheduler.runCurrent()
+
+        // Then
+        val expected = mapOf(
+            LegacyDataState.ABSENT to false,
+            LegacyDataState.PENDING_IMPORT to true,
+            LegacyDataState.IMPORTED to true,
+        )
+        assertEquals(expected, entries)
     }
 
     /** 驗證修改後立刻離開時，父層仍取得到通知，設定也會寫入 */
@@ -631,7 +654,7 @@ class SettingsStoreTest {
         testScheduler.runCurrent()
 
         // Then
-        assertEquals(1, authenticator.reasons.size)
+        assertEquals(1, authenticator.purposes.size)
         assertTrue(isCancelled, "驗證沒有取消")
         assertEquals(Preferences.defaults, store.state.value.preferences)
         assertNothingSaved()
@@ -641,14 +664,14 @@ class SettingsStoreTest {
      * 以窮舉的方式測試設定頁的 reducer
      *
      * @param saved 建立前已經保存的設定
-     * @param showsMigrationStatusEntry 是否顯示資料遷移狀態頁的入口
+     * @param legacyData 舊版資料的狀態
      * @param runningEffects 測試結束時預期還在執行的副作用
      * @param body 送出意圖並說明結果
      * @return 測試的結果
      */
     private fun testSettings(
         saved: Preferences = Preferences.defaults,
-        showsMigrationStatusEntry: Boolean = true,
+        legacyData: LegacyDataState = LegacyDataState.IMPORTED,
         runningEffects: Set<EffectKey> = emptySet(),
         body: suspend StoreTester<SettingsState, SettingsIntent, SettingsOutput>.() -> Unit,
     ): TestResult {
@@ -662,9 +685,8 @@ class SettingsStoreTest {
                     authenticator = authenticator,
                     currencyCatalog = catalog,
                     nameCollator = collator,
-                    authenticationReason = authenticationReason,
                     appVersion = "3.0.0 (430)",
-                    showsMigrationStatusEntry = showsMigrationStatusEntry,
+                    legacyData = legacyData,
                 )
             },
             body = body,
@@ -675,19 +697,20 @@ class SettingsStoreTest {
      * 以正式的建立函式開啟設定頁的 Store
      *
      * @param preferencesRepository 讀寫設定；沒有指定時建立新的
+     * @param legacyData 舊版資料的狀態
      * @return 還沒執行任何副作用的 Store
      */
     private fun TestScope.openStore(
         preferencesRepository: PreferencesRepository = PreferencesRepository(storage, backgroundScope),
+        legacyData: LegacyDataState = LegacyDataState.IMPORTED,
     ): Store<SettingsState, SettingsIntent, SettingsOutput> = makeSettingsStore(
         runtime = makeTestRuntime(),
         preferencesRepository = preferencesRepository,
         authenticator = authenticator,
         currencyCatalog = catalog,
         nameCollator = collator,
-        authenticationReason = authenticationReason,
         appVersion = "3.0.0 (430)",
-        showsMigrationStatusEntry = true,
+        legacyData = legacyData,
     )
 
     /**

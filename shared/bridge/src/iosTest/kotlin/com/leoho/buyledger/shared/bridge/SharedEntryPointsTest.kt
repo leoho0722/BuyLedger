@@ -79,7 +79,6 @@ class SharedEntryPointsTest {
             ledgerReset()
             makeLegacyImportSession()
             ledgerWriter()
-            ledgerChangeFeed()
             orderLedger()
             campaignLedger()
             lookupLedger()

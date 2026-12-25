@@ -75,6 +75,7 @@ internal object ParityFixtures {
                 "fee-entry-editing",
                 "fee-entry-resolution",
                 "order-mutation",
+                "order-search-subtotal",
                 "order-summary",
                 "revenue-attribution",
             ),

@@ -6,6 +6,12 @@ public enum class CampaignNotice {
     /** 變更狀態沒有寫入成功 */
     STATUS_CHANGE_FAILED,
 
+    /** 收款狀態沒有寫入成功 */
+    RECEIPT_CHANGE_FAILED,
+
+    /** 訂單已在別處合併或刪除，收款狀態沒有變更 */
+    RECEIPT_ORDER_CHANGED_ELSEWHERE,
+
     /** 結團沒有寫入成功 */
     SETTLEMENT_FAILED,
 

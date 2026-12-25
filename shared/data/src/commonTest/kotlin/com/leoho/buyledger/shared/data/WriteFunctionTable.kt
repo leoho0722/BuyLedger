@@ -43,7 +43,7 @@ internal class WriteFunctionTable(private val location: LedgerStorageLocation) {
             WriteFunction(
                 name = "saveOrderPersistingPhotos",
                 operation = OrderWriteBackOperation.SavePersistingPhotos(order.toRawOrder(), listOf(file("replaced"))),
-            ) { it.saveOrderPersistingPhotos(input("A1", "replaced"), order) },
+            ) { it.saveOrderPersistingPhotos(input("A1", "replaced"), order, listOf(file("created").sha256)) },
             WriteFunction("updateStatus", saveOrders("updateStatus", shipped)) {
                 it.updateStatus(listOf(SeenOrder("A1", OrderStatus.CONFIRMED)), OrderStatus.SHIPPING)
             },

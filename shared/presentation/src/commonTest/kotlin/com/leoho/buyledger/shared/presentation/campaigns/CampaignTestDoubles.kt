@@ -9,10 +9,13 @@ import com.leoho.buyledger.shared.coremodel.Campaign
 import com.leoho.buyledger.shared.coremodel.CampaignReminderLink
 import com.leoho.buyledger.shared.data.CampaignEdits
 import com.leoho.buyledger.shared.data.CampaignSaveOutcome
+import com.leoho.buyledger.shared.data.PersistenceFailure
 import com.leoho.buyledger.shared.data.PersistenceResult
 
 /**
- * 由測試決定結果的開團寫入，依呼叫順序記下函式與參數；不模擬寫入後的內容
+ * 由測試決定結果的開團寫入，依呼叫順序記下函式與參數
+ *
+ * 只模擬刪除開團與提醒的寫入結果，新增、更新與改名不改變讀到的內容
  *
  * @property campaigns 讀到的開團
  */
@@ -21,8 +24,11 @@ internal class FakeCampaignEdits(var campaigns: List<Campaign> = emptyList()) : 
     /** 依順序記下的呼叫，每一筆是函式名稱與參數；行事曆替身也記在這裡，可以比對先後 */
     val calls = mutableListOf<List<Any?>>()
 
-    /** 每次呼叫返回之前執行，測試用它讓操作停在途中 */
+    /** 每次寫入返回之前執行，測試用它讓操作停在途中；讀取不執行 */
     var beforeReturn: suspend () -> Unit = {}
+
+    /** 目前保存的提醒，以開團識別碼對應 */
+    val reminderLinks = mutableMapOf<String, CampaignReminderLink>()
 
     /** 讀取開團的結果；`null` 時成功讀到 [campaigns] */
     var readResult: PersistenceResult<List<Campaign>>? = null
@@ -30,15 +36,18 @@ internal class FakeCampaignEdits(var campaigns: List<Campaign> = emptyList()) : 
     /** 新增、更新與改名的結果 */
     var saveResult: PersistenceResult<CampaignSaveOutcome> = PersistenceResult.Success(CampaignSaveOutcome.Saved)
 
-    /** 刪除的結果，成功時的值是要移除的事件識別碼 */
-    var removeResult: PersistenceResult<String?> = PersistenceResult.Success(null)
+    /** 刪除的結果，成功時的值是要移除的事件識別碼；`null` 時成功回傳 [reminderLinks] 裡的識別碼 */
+    var removeResult: PersistenceResult<String?>? = null
 
     /** 保存與清除提醒的結果 */
     var linkResult: PersistenceResult<Unit> = PersistenceResult.Success(Unit)
 
+    /** 讀取提醒失敗的原因；`null` 時成功讀到 [reminderLinks] 裡的提醒 */
+    var linkReadFailure: PersistenceFailure? = null
+
     /** 讀取以外的呼叫 */
     val writes: List<List<Any?>>
-        get() = calls.filter { it.first() != "fetchCurrentCampaigns" }
+        get() = calls.filterNot { (it.first() as String).startsWith("fetch") }
 
     /**
      * 測試指定的結果
@@ -46,8 +55,20 @@ internal class FakeCampaignEdits(var campaigns: List<Campaign> = emptyList()) : 
      * @return [readResult]，沒有指定時是 [campaigns]
      */
     override suspend fun fetchCurrentCampaigns(): PersistenceResult<List<Campaign>> {
-        record("fetchCurrentCampaigns")
+        calls.add(listOf("fetchCurrentCampaigns"))
         return readResult ?: PersistenceResult.Success(campaigns)
+    }
+
+    /**
+     * 測試指定的結果
+     *
+     * @param campaignId 開團編號
+     * @return [linkReadFailure]，沒有指定時是 [reminderLinks] 裡的提醒
+     */
+    override suspend fun fetchCurrentReminderLink(campaignId: String): PersistenceResult<CampaignReminderLink?> {
+        calls.add(listOf("fetchCurrentReminderLink", campaignId))
+        val failure = linkReadFailure ?: return PersistenceResult.Success(reminderLinks[campaignId])
+        return PersistenceResult.Failure(failure)
     }
 
     /**
@@ -78,11 +99,16 @@ internal class FakeCampaignEdits(var campaigns: List<Campaign> = emptyList()) : 
      * 測試指定的結果
      *
      * @param campaignId 開團編號
-     * @return [removeResult]
+     * @return [removeResult]，沒有指定時是保存的提醒的事件識別碼
      */
     override suspend fun removeCampaign(campaignId: String): PersistenceResult<String?> {
         record("removeCampaign", campaignId)
-        return removeResult
+        val result = removeResult ?: PersistenceResult.Success(reminderLinks[campaignId]?.eventIdentifier)
+        if (result is PersistenceResult.Success) {
+            campaigns = campaigns.filterNot { it.id == campaignId }
+            reminderLinks.remove(campaignId)
+        }
+        return result
     }
 
     /**
@@ -93,6 +119,7 @@ internal class FakeCampaignEdits(var campaigns: List<Campaign> = emptyList()) : 
      */
     override suspend fun saveReminderLink(link: CampaignReminderLink): PersistenceResult<Unit> {
         record("saveReminderLink", link)
+        if (linkResult is PersistenceResult.Success) reminderLinks[link.campaignId] = link
         return linkResult
     }
 
@@ -104,11 +131,12 @@ internal class FakeCampaignEdits(var campaigns: List<Campaign> = emptyList()) : 
      */
     override suspend fun removeReminderLink(campaignId: String): PersistenceResult<Unit> {
         record("removeReminderLink", campaignId)
+        if (linkResult is PersistenceResult.Success) reminderLinks.remove(campaignId)
         return linkResult
     }
 
     /**
-     * 記下呼叫並等 [beforeReturn]
+     * 記下寫入並等 [beforeReturn]
      *
      * @param function 函式名稱
      * @param arguments 參數
@@ -131,6 +159,12 @@ internal class FakeCalendarReminderScheduler(
     /** 詢問權限後的結果 */
     var accessResult = CalendarAccess.GRANTED
 
+    /** 是否還沒有詢問過使用者；詢問完成後變成 `false` */
+    var isAccessUndetermined = false
+
+    /** 詢問權限返回之前執行，測試用它讓系統對話框停著 */
+    var beforeAccess: suspend () -> Unit = {}
+
     /** 建立事件的結果 */
     var creation: CalendarReminderCreation = CalendarReminderCreation.Created("event-new")
 
@@ -150,9 +184,10 @@ internal class FakeCalendarReminderScheduler(
     /**
      * 目前的權限
      *
-     * @return [accessResult]
+     * @return 還沒詢問過時是 [CalendarAccess.NOT_DETERMINED]，否則是 [accessResult]
      */
-    override fun access(): CalendarAccess = accessResult
+    override fun access(): CalendarAccess =
+        if (isAccessUndetermined) CalendarAccess.NOT_DETERMINED else accessResult
 
     /**
      * 記下詢問次數
@@ -161,6 +196,8 @@ internal class FakeCalendarReminderScheduler(
      */
     override suspend fun requestAccess(): CalendarAccess {
         accessRequestCount += 1
+        beforeAccess()
+        isAccessUndetermined = false
         return accessResult
     }
 

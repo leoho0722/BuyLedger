@@ -5,11 +5,15 @@ package com.leoho.buyledger.shared.data
 import com.leoho.buyledger.shared.coremodel.LedgerOrder
 import com.leoho.buyledger.shared.coremodel.OrderStatus
 import com.leoho.buyledger.shared.coremodel.PaymentReceiptStatus
+import com.leoho.buyledger.shared.coremodel.PhotoRef
+import com.leoho.buyledger.shared.data.RecordingWriteBack.FinishedWrite
 import com.leoho.buyledger.shared.data.photo.PhotoInput
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Clock
 import kotlinx.coroutines.Dispatchers
@@ -59,7 +63,7 @@ class OrderBaseCheckTest {
             val outcome = repository.saveOrder(edited, base.toLedgerOrder().valueOrFail()).valueOrFail()
 
             // Then
-            assertEquals(OrderSaveOutcome.Conflict(order), outcome, field)
+            assertEquals(OrderSaveOutcome.Conflict(order, currentPhotos = emptyList()), outcome, field)
         }
         assertEquals(listOf(order), storedOrders())
         assertEquals(initialSequence, handle.changes.sequence.value)
@@ -82,23 +86,31 @@ class OrderBaseCheckTest {
     }
 
     // spectra-scenario: shared-ledger-database / Saving an order that was deleted
-    /** 驗證訂單已刪除時兩種存檔都回報沒有目前內容的衝突，也不會重新新增它 */
+    /** 驗證訂單已刪除時兩種存檔都回報沒有目前內容的衝突，不重新新增它，新照片的暫存檔還在，也沒有寫回操作 */
     @Test
     fun saveOrder與saveOrderPersistingPhotos_訂單已刪除_回報衝突且不新增() = runTest {
         // Given
-        val order = create(makeOrder("A1"))
+        val order = create(makeOrder("A1"), stage("1", "photo A"))
         repository.removeOrder("A1").valueOrFail()
+        val writeBack = RecordingWriteBack()
+        val recorded = makeRecordedRepository(writeBack)
         val initialSequence = handle.changes.sequence.value
+        val staged = stage("2", "photo B")
+        val edited = OrderInput(order, listOf(staged))
 
         // When
         val outcomes = listOf(
-            repository.saveOrder(OrderInput(order, emptyList()), order).valueOrFail(),
-            repository.saveOrderPersistingPhotos(OrderInput(order, emptyList()), order).valueOrFail(),
+            recorded.saveOrder(edited, order).valueOrFail(),
+            recorded.saveOrderPersistingPhotos(edited, order, listOf(photoRef("photo A").sha256)).valueOrFail(),
         )
 
         // Then
-        assertEquals(List(2) { OrderSaveOutcome.Conflict(current = null) }, outcomes)
+        val deleted = OrderSaveOutcome.Conflict(current = null, currentPhotos = emptyList())
+        assertEquals(List(2) { deleted }, outcomes)
         assertEquals(emptyList(), storedOrders())
+        assertTrue(fileExists(staged.path))
+        assertFalse(fileExists(photoPath("photo B")))
+        assertEquals((1L..2L).map { FinishedWrite(it, null, WriteResultCode.REJECTED) }, writeBack.finishedWrites)
         assertEquals(initialSequence, handle.changes.sequence.value)
     }
 
@@ -116,16 +128,90 @@ class OrderBaseCheckTest {
         // When
         val outcomes = listOf(
             repository.saveOrder(edited, base = order).valueOrFail(),
-            repository.saveOrderPersistingPhotos(edited, base = order).valueOrFail(),
+            repository.saveOrderPersistingPhotos(edited, order, listOf(photoRef("photo A").sha256)).valueOrFail(),
         )
 
         // Then
-        assertEquals(List(2) { OrderSaveOutcome.Conflict(current) }, outcomes)
+        assertEquals(List(2) { OrderSaveOutcome.Conflict(current, listOf(photoRef("photo A"))) }, outcomes)
         assertEquals(listOf(current), storedOrders())
         assertEquals(listOf("photo A"), storedPhotos("A1"))
         assertTrue(fileExists(staged.path))
     }
 
+    /** 驗證照片清單和基底完全相同時照常寫入，可以沿用已保存的照片並加上新照片 */
+    @Test
+    fun saveOrderPersistingPhotos_照片清單和基底相同_換成新的照片() = runTest {
+        // Given
+        val order = create(makeOrder("A1"), stage("1", "photo A"), stage("2", "photo B"))
+        val kept = PhotoInput.Stored(photoRef("photo B").sha256)
+        val edited = OrderInput(order, listOf(kept, stage("3", "photo C")))
+        val baseHashes = listOf("photo A", "photo B").map { photoRef(it).sha256 }
+
+        // When
+        val outcome = repository.saveOrderPersistingPhotos(edited, order, baseHashes).valueOrFail()
+
+        // Then
+        assertEquals(OrderSaveOutcome.Saved, outcome)
+        assertEquals(listOf("photo B", "photo C"), storedPhotos("A1"))
+        assertFalse(fileExists(photoPath("photo A")))
+    }
+
+    /** 驗證照片清單比基底少、比基底多或順序不同時回報衝突，資料列、照片檔與暫存檔都不變，也沒有寫回操作 */
+    @Test
+    fun saveOrderPersistingPhotos_照片清單和基底不同_回報衝突且不寫入() = runTest {
+        // Given
+        val order = create(makeOrder("A1"), stage("1", "photo A"), stage("2", "photo B"))
+        val writeBack = RecordingWriteBack()
+        val recorded = makeRecordedRepository(writeBack)
+        val initialSequence = handle.changes.sequence.value
+        val staged = stage("3", "photo C")
+        val edited = OrderInput(order.copy(notes = "mine"), listOf(staged))
+        val outdatedBases = listOf(
+            "基底少一張" to listOf("photo A"),
+            "基底多一張" to listOf("photo A", "photo B", "photo D"),
+            "基底順序不同" to listOf("photo B", "photo A"),
+        )
+        val current = OrderSaveOutcome.Conflict(order, listOf(photoRef("photo A"), photoRef("photo B")))
+
+        for ((case, contents) in outdatedBases) {
+            // When
+            val baseHashes = contents.map { photoRef(it).sha256 }
+            val outcome = recorded.saveOrderPersistingPhotos(edited, order, baseHashes).valueOrFail()
+
+            // Then
+            assertEquals(current, outcome, case)
+        }
+        assertEquals(listOf(order), storedOrders())
+        assertEquals(listOf("photo A", "photo B"), storedPhotos("A1"))
+        assertTrue(fileExists(staged.path))
+        assertFalse(fileExists(photoPath("photo C")))
+        assertEquals((1L..3L).map { FinishedWrite(it, null, WriteResultCode.REJECTED) }, writeBack.finishedWrites)
+        assertEquals(initialSequence, handle.changes.sequence.value)
+    }
+
+    // spectra-scenario: shared-ledger-database / Only the photos changed elsewhere
+    /** 驗證只有照片在別處換過時，以舊的照片雜湊存檔回報衝突並交出目前的照片，目前的照片仍保留 */
+    @Test
+    fun saveOrderPersistingPhotos_只有照片在別處換過_回報衝突並交出目前的照片() = runTest {
+        // Given
+        val order = create(makeOrder("A1"), stage("1", "photo A"))
+        val baseHashes = listOf(photoRef("photo A").sha256)
+        val replaced = OrderInput(order, listOf(stage("2", "photo B")))
+        repository.saveOrderPersistingPhotos(replaced, order, baseHashes).valueOrFail()
+        val staged = stage("3", "photo C")
+
+        // When
+        val outcome = repository
+            .saveOrderPersistingPhotos(OrderInput(order, listOf(staged)), order, baseHashes)
+            .valueOrFail()
+
+        // Then
+        assertEquals(OrderSaveOutcome.Conflict(order, listOf(photoRef("photo B"))), outcome)
+        assertEquals(listOf("photo B"), storedPhotos("A1"))
+        assertTrue(fileExists(staged.path))
+    }
+
+    // spectra-scenario: shared-ledger-database / Saving without touching the photos
     /** 驗證訂單有照片而基底沒有時不算不同，換掉照片後再以同一個基底存檔也不算 */
     @Test
     fun saveOrder_基底不帶照片_不影響比對() = runTest {
@@ -136,7 +222,7 @@ class OrderBaseCheckTest {
 
         // When
         val outcomes = listOf(
-            repository.saveOrderPersistingPhotos(replaced, base = order).valueOrFail(),
+            repository.saveOrderPersistingPhotos(replaced, order, listOf(photoRef("photo A").sha256)).valueOrFail(),
             repository.saveOrder(edited, base = order).valueOrFail(),
         )
 
@@ -161,7 +247,7 @@ class OrderBaseCheckTest {
         // Then
         val stored = storedOrders().single()
         assertEquals(1, outcomes.count { it == OrderSaveOutcome.Saved })
-        assertEquals(1, outcomes.count { it == OrderSaveOutcome.Conflict(stored) })
+        assertEquals(1, outcomes.count { it == OrderSaveOutcome.Conflict(stored, currentPhotos = emptyList()) })
         assertEquals(edits[outcomes.indexOf(OrderSaveOutcome.Saved)], stored)
     }
 
@@ -324,6 +410,22 @@ class OrderBaseCheckTest {
         assertEquals(listOf(source, existing), storedOrders())
     }
 
+    /** 驗證有一張照片檔的大小不符時，仍交出訂單與每張照片的雜湊和大小，照片依原本的順序 */
+    @Test
+    fun fetchCurrentOrder_有照片檔無法使用_仍交出訂單與全部照片的雜湊() = runTest {
+        // Given
+        val order = create(makeOrder("A1"), stage("1", "photo A"), stage("2", "photo B"))
+        writeFile(photoPath("photo A"), "x".encodeToByteArray())
+
+        // When
+        val snapshot = repository.fetchCurrentOrder("A1").valueOrFail()
+
+        // Then
+        assertEquals(OrderSnapshot(order, listOf(photoRef("photo A"), photoRef("photo B"))), snapshot)
+        assertTrue(repository.fetchOrderPhotos("A1") !is PersistenceResult.Success)
+        assertNull(repository.fetchCurrentOrder("missing").valueOrFail())
+    }
+
     /** 驗證來源列出合併後訂單自己的編號時略過它，新訂單不會變成已合併 */
     @Test
     fun mergeOrders_來源包含新訂單的編號_略過它() = runTest {
@@ -367,6 +469,37 @@ class OrderBaseCheckTest {
      */
     private suspend fun storedPhotos(orderId: String): List<String> =
         repository.fetchOrderPhotos(orderId).valueOrFail().map { readFile(it.path).decodeToString() }
+
+    /**
+     * 建立把每筆寫入記到 [writeBack] 的 repository，用來確認衝突沒有交出寫回操作
+     *
+     * @param writeBack 記下寫入的掛勾
+     * @return 和 [repository] 讀寫同一個資料庫的 [OrderRepository]
+     */
+    private fun makeRecordedRepository(writeBack: RecordingWriteBack): OrderRepository {
+        val writer = makeLedgerWriter(handle, WriteBackPolicy.REQUIRED, Dispatchers.Default)
+        check(writer.attachWriteBack(writeBack))
+        return makeOrderRepository(handle, writer)
+    }
+
+    /**
+     * 照片存好之後的雜湊與大小
+     *
+     * @param content 照片的內容
+     * @return 照片參照
+     */
+    private fun photoRef(content: String): PhotoRef {
+        val bytes = content.encodeToByteArray()
+        return PhotoRef(sha256(bytes), bytes.size.toLong())
+    }
+
+    /**
+     * 照片存好之後的檔案路徑
+     *
+     * @param content 照片的內容
+     * @return 照片目錄裡以雜湊命名的路徑
+     */
+    private fun photoPath(content: String): String = "${ledger.location.photosDirectory}/${photoRef(content).sha256}"
 
     /**
      * 寫好一個照片暫存檔

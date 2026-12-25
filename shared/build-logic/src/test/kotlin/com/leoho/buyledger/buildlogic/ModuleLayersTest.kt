@@ -23,7 +23,8 @@ class ModuleLayersTest {
             ":migration" to belowData + ":data",
             ":presentation" to belowData + ":data",
             ":network" to belowData + ":data",
-            ":bridge" to belowBridge + ":interop-probe",
+            ":debug-support" to belowData + ":data",
+            ":bridge" to belowBridge + ":interop-probe" + ":debug-support",
         )
         val modules = allowedDependencies.keys
 
@@ -60,12 +61,19 @@ class ModuleLayersTest {
         assertEquals(expected, violations)
     }
 
-    /** 驗證互通驗證模組只有組裝根可以依賴 */
+    /** 驗證只給 Debug 使用的模組只有組裝根可以依賴 */
     @Test
-    fun violations_組裝根以外的模組依賴互通驗證模組_列為違規() {
+    fun violations_組裝根以外的模組依賴只給Debug使用的模組_列為違規() {
+        // Given
+        val dependencies = mapOf(
+            ":data" to setOf(":interop-probe"),
+            ":presentation" to setOf(":debug-support"),
+        )
+
+        // When / Then
         assertEquals(
-            listOf(":data 不可依賴 :interop-probe"),
-            ModuleLayers.violations(mapOf(":data" to setOf(":interop-probe"))),
+            listOf(":data 不可依賴 :interop-probe", ":presentation 不可依賴 :debug-support"),
+            ModuleLayers.violations(dependencies),
         )
     }
 
@@ -84,14 +92,15 @@ class ModuleLayersTest {
         // Given
         val modules = listOf(
             ":core-model", ":domain", ":capabilities", ":interop-probe", ":data", ":migration", ":presentation",
-            ":network", ":bridge",
+            ":network", ":debug-support", ":bridge",
         )
 
         // When
         val users = modules.filter { ModuleLayers.canUse(it, ":data") }
 
         // Then
-        assertEquals(listOf(":data", ":migration", ":presentation", ":network", ":bridge"), users)
+        val expected = listOf(":data", ":migration", ":presentation", ":network", ":debug-support", ":bridge")
+        assertEquals(expected, users)
     }
 
     // spectra-scenario: kmp-shared-module / A module depends on a higher layer / shared module table
@@ -104,7 +113,9 @@ class ModuleLayersTest {
             ":migration" to setOf(ModulePlatform.IOS),
             ":network" to setOf(ModulePlatform.ANDROID),
         )
-        val sharedModules = listOf(":core-model", ":domain", ":capabilities", ":data", ":presentation", ":bridge")
+        val sharedModules = listOf(
+            ":core-model", ":domain", ":capabilities", ":data", ":presentation", ":debug-support", ":bridge",
+        )
         val everyPlatform = setOf(ModulePlatform.IOS, ModulePlatform.ANDROID)
 
         // When

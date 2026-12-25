@@ -185,6 +185,21 @@ class PhotoStorageTest {
         assertEquals(emptyList(), orderIds())
     }
 
+    /** 驗證只有還在暫存目錄的檔案才算暫存照片還在，已被系統清掉或放在其他位置的都不算 */
+    @Test
+    fun exists_暫存目錄的檔案_只有還在的才成立() = runTest {
+        // Given
+        handle.create(ledger.location)
+        save("A1", stage("1", photoA)).valueOrFail()
+        val staged = stage("2", photoB)
+        val presence = makeStagedPhotoPresence(ledger.location, Dispatchers.Default)
+
+        // When / Then
+        assertTrue(presence.exists(staged.path))
+        assertFalse(presence.exists("${ledger.location.photoStagingDirectory}/1"))
+        assertFalse(presence.exists(photoPath(photoA)))
+    }
+
     // spectra-scenario: shared-ledger-database / A stored photo is handed over as a staging file
     /** 驗證交出照片目錄裡的檔案當作暫存檔時，寫入、匯入與補回都失敗，照片仍在 */
     @Test

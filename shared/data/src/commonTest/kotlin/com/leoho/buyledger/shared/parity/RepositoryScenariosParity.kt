@@ -173,7 +173,10 @@ private class RepositoryScenarioRunner(handle: DatabaseHandle, private val locat
             RepositoryResult.Photos(orders.fetchOrderPhotos(operation.id).valueOrFail().map { sha256(readFile(it.path)) })
         is RepositoryOperation.SaveOrderPersistingPhotos -> {
             val input = operation.order.toOrderInput()
-            val outcome = orders.saveOrderPersistingPhotos(input, base = storedOrder(input.order.id)).valueOrFail()
+            val basePhotoHashes = orders.fetchOrderPhotos(input.order.id).valueOrFail().map { it.sha256 }
+            val outcome = orders
+                .saveOrderPersistingPhotos(input, storedOrder(input.order.id), basePhotoHashes)
+                .valueOrFail()
             check(outcome == OrderSaveOutcome.Saved)
             RepositoryResult.Completed
         }

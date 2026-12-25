@@ -31,7 +31,7 @@ cd shared
 
 第一次執行會下載 Kotlin/Native 編譯器 (放在 `~/.konan`)，需要幾分鐘。
 
-Xcode 的 Debug 建置會傳入 `-Pbuyledger.debugBridge=true`，把 `bridge/src/iosDebugMain/` 與 `:interop-probe` 加進 `:bridge`。上面的指令都不含這兩部分，改到它們時以下列指令確認能編譯：
+Xcode 的 Debug 建置會傳入 `-Pbuyledger.debugBridge=true`，把 `bridge/src/iosDebugMain/`、`:interop-probe` 與 `:debug-support` 加進 `:bridge`。上面的指令不編譯 `bridge/src/iosDebugMain/`，改到它，或改到這兩個模組的公開介面時以下列指令確認能編譯：
 
 ```bash
 ./gradlew :bridge:compileKotlinIosSimulatorArm64 -Pbuyledger.debugBridge=true
@@ -51,6 +51,7 @@ shared/
 ├── migration/                      # 把 SwiftData 的資料匯入共用帳本、清空或移開帳本，以及記錄切換與比對的結果
 ├── presentation/                   # 畫面的 Store：每個畫面一個套件，含狀態、意圖、輸出與 reducer
 ├── interop-probe/                  # 驗證 Swift Export 行為的型別，只在 Debug 建置使用
+├── debug-support/                  # UI 測試的種子資料與讀寫失敗的替身，只在 Debug 建置使用
 ├── bridge/                         # 依賴組裝與 Swift 入口；api/ 是 Swift 介面摘要，src/iosDebugMain/ 只給 Debug 使用
 ├── parity-support/                 # 讀取與比對對照資料的測試程式，直接編進各模組的測試
 ├── backend-contract/               # App 與後端的契約與 JSON 樣本，不屬於 Gradle build，見該目錄的 README.md
@@ -68,6 +69,7 @@ shared/
 | 2 | `:data` | iOS、Android | 共用帳本資料庫、照片檔案與 repository |
 | 3 | `:migration` | iOS | 把 SwiftData 的資料匯入共用帳本、清空或移開帳本，以及記錄切換與比對的結果 |
 | 3 | `:presentation` | iOS、Android | 畫面的 Store：狀態、意圖、輸出與 reducer，以及兩個平台共用的導覽目的地 |
+| 3 | `:debug-support` | iOS、Android | UI 測試的種子資料，與讓讀取或寫入失敗的替身，只有 Debug 建置會依賴它 |
 | 4 | `:bridge` | iOS、Android | 組裝所有模組，提供 Swift 的入口；Android App 建立時加入它的入口 |
 
 其他模組隨功能搬移陸續加入，完整的表見 `openspec/` 的 `kmp-shared-module` 規格。
@@ -197,19 +199,22 @@ App 以 `-O` 編譯、Kotlin framework 為 Release，不平行執行；模擬器
 
 | 項目 | 模擬器 | 實機 | 門檻 |
 | --- | --- | --- | --- |
-| 2,000 列的清單逐字搜尋，送出意圖的 p95 (80 次) | 3.8 毫秒 | 3.8 毫秒 | 8 毫秒／16 毫秒 |
-| 同上，按鍵後 100 毫秒內主執行緒忙碌的 p95 | 65 毫秒 | 59 毫秒 | 只記錄 |
-| 240 列對照，送出意圖的 p95 | 1.8 毫秒 | 1.1 毫秒 | 只記錄 |
-| 5,000 列邊輸入邊重建，送出意圖的 p95 | 8.9 毫秒 | 8.8 毫秒 | 只記錄 |
-| 開啟客戶頁到第一份內容的 p95 (500 筆訂單、80 位客戶，20 次) | 74 毫秒 | 63 毫秒 | 100 毫秒 |
-| 客戶頁開著時寫入一筆訂單，寫入返回到畫面更新的中位數 | 45 毫秒 | 43 毫秒 | 84 毫秒 (2.8.0 的兩倍) |
-| 同上，主執行緒忙碌的中位數／p95 | 14／20 毫秒 | 14／15 毫秒 | 只記錄 |
+| 2,000 列的訂單清單逐字搜尋，送出意圖的 p95 (80 次) | 2.9 毫秒 | 2.8 毫秒 | 8 毫秒／16 毫秒 |
+| 同上，每按一鍵主執行緒忙碌的 p95 | 120 毫秒 | 119 毫秒 | 只記錄 |
+| 240 列對照，送出意圖／主執行緒忙碌的 p95 | 1.0／72 毫秒 | 1.0／71 毫秒 | 只記錄 |
+| 5,000 列邊輸入邊重建，送出意圖的 p95 | 6.5 毫秒 | 7.0 毫秒 | 只記錄 |
+| 四個分頁都建立時改變一筆訂單的狀態，處理器時間的中位數比只有訂單分頁時多多少 (2,000 筆訂單) | 沒有增加 | 9 毫秒 | 100 毫秒 |
+| 開啟客戶頁到第一份內容的 p95 (500 筆訂單、80 位客戶，20 次) | 92 毫秒 | 71 毫秒 | 100 毫秒 |
+| 客戶頁開著時寫入一筆訂單，寫入返回到畫面更新的中位數 | 44 毫秒 | 44 毫秒 | 84 毫秒 (2.8.0 的兩倍) |
+| 同上，主執行緒忙碌的中位數／p95 | 14／16 毫秒 | 14／17 毫秒 | 只記錄 |
 | 報價頁輸入金額與目標毛利，每按一鍵主執行緒執行時間的中位數／p95 (70 次) | 17／27 毫秒 | 35／38 毫秒 | p95 100 毫秒 |
 | AI 摘要連續收到 500 個片段，對映成畫面值的時間總和 | 3.2 毫秒 | 2.2 毫秒 | 只記錄 |
 | 每日比對期間，存檔最久的等待 (1,000 筆訂單) | 0.23 秒 | 0.15 秒 | 1 秒 |
 | 全部訂單都不同時對齊，存檔最久的等待 (同上) | 0.71 秒 | 0.16 秒 | 1 秒 |
 
 - **金額的換算**：清單每次按鍵都重新篩選時，把全部列的金額重新換成 `Decimal` 要 13.2 毫秒，所以沿用同一個 Kotlin 列已經換算好的 Swift 列 (`apps/ios` 的 `Shared/SharedStore/SharedRowCache.swift`)。只有這種長清單需要，其他畫面在對映時直接換算。
+- **訂單清單的基準**：2.8.0 在模擬器以同樣的 2,000 筆訂單逐字搜尋，每按一鍵主執行緒忙碌的 p95 是 151 毫秒。清單的 View 有 `Binding` 欄位時 (以閉包或 `@Bindable` 建立都一樣)，每按一鍵會重算整份清單好幾次，比 2.8.0 還慢。
+- **離開畫面的分頁**：總覽、開團與分析不在畫面上時收下新的帳本但不計算，回到分頁才計算一次，所以四個分頁都建立時，改變一筆訂單的處理器時間沒有明顯增加。
 - **記憶體**：重建 10 次之後沒有持續增加，對映不需要以 `autoreleasepool` 分批。
 - **客戶頁的基準**：2.8.0 以同樣的訂單在模擬器量，加入一筆訂單後主執行緒忙碌的中位數 42 毫秒、p95 44 毫秒，統計與畫面都在主執行緒。改用共用 Store 後統計在背景計算，含讀取資料庫的全程仍和 2.8.0 相近。
 - **報價頁的基準**：2.8.0 以同樣的輸入量，每按一鍵的中位數／p95 是模擬器 18／21 毫秒、實機 24／26 毫秒。改用共用 Store 後實機每按一鍵多約 11 毫秒，離看得出延遲的 100 毫秒還遠。
@@ -254,6 +259,7 @@ Xcode 的 App target 在編譯 Swift 之前執行 `apps/ios/scripts/embed-kotlin
 | `Sendable` | 類別、data class 與列舉都不是；直接捕捉會編譯失敗，經 `KotlinReference` 可行 | `sendable_*`；手動實驗：在 `Task` 直接使用 Kotlin 物件 |
 | 型別對應 | `Long`／`Int`／`Boolean` 對應 `Int64`／`Int32`／`Bool`，可為 null 的值是 optional，`List` 是 Swift 陣列 | `typeMapping_*` |
 | data class、sealed、列舉 | 可建立並以 `==` 比較；`sealedType()` 與列舉可窮舉 | `dataClass_*`、`sealed_*`、`enumMapping_*` |
+| 元素是列舉的清單與集合 | 可以編譯，Swift 讀取時轉型失敗，App 終止；單一的列舉正常。`Flow` 的元素走同一段轉型。改放包住列舉的 data class | 手動實驗：讀取 `List<OrderStatus>` 的屬性；`Flow` 看產生的 `KotlinCoroutineSupport.swift` |
 | Kotlin 新增列舉的 case | 沒有 `default` 的 `switch` 編譯失敗，不會漏處理 | 手動實驗：在驗證模組的列舉加一個 case |
 | 參數預設值 | 不匯出，Swift 必須傳全部參數 | 介面摘要 |
 | 字串 | emoji、組合字元與控制字元來回後位元組相同 | `stringRoundTrip_*` |
@@ -279,7 +285,8 @@ Kotlin 2.5.0 交給 Swift 的物件都不會釋放 ([KT-90382](https://youtrack.
 2. 執行 `./gradlew check`。介面和摘要不同時，確認差異後執行 `./gradlew :bridge:updateSwiftInterface`。
 3. 跑 iOS 的 `SwiftExportCoroutineTests`、`SwiftExportPlatformTests`、`SwiftExportValueTests`、`SwiftExportLifetimeTests`、`SharedBridgeTests` 與 `SharedBridgeInterfaceTests`。
 4. 在測試 log 找「以路徑交接」與「5,000 筆」的耗時，和上表比較；測試不檢查時間。
-5. 結果改變時，在同一個 PR 更新上表與受影響的規則；手動實驗的項目在大版本升級時重做。
+5. 確認清單能不能直接以列舉為元素交給 Swift：可以的話移除 `OrderStatusOption` 與 `build-logic` 對這種清單的檢查。
+6. 結果改變時，在同一個 PR 更新上表與受影響的規則；手動實驗的項目在大版本升級時重做。
 
 ## 持續整合
 

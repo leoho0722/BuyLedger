@@ -1,8 +1,10 @@
 package com.leoho.buyledger.shared.presentation.settings
 
 import com.leoho.buyledger.shared.capabilities.AuthenticationResult
+import com.leoho.buyledger.shared.capabilities.BiometricAuthenticationPurpose
 import com.leoho.buyledger.shared.capabilities.BiometricAuthenticator
 import com.leoho.buyledger.shared.capabilities.CurrencyCatalogProvider
+import com.leoho.buyledger.shared.capabilities.LegacyDataState
 import com.leoho.buyledger.shared.capabilities.Preferences
 import com.leoho.buyledger.shared.capabilities.PreferencesRepository
 import com.leoho.buyledger.shared.capabilities.authenticateOrFailure
@@ -47,18 +49,16 @@ internal enum class SettingsEffectKey : EffectKey {
  * @property authenticator 啟用 App 鎖定前的本機驗證
  * @property currencyCatalog 快取的幣別清單
  * @property nameCollator 幣別代碼的排序規則
- * @property authenticationReason 系統驗證對話框顯示的理由
  * @property appVersion 平台提供的 App 版本與建置號
- * @property showsMigrationStatusEntry 是否顯示資料遷移狀態頁的入口
+ * @property legacyData 舊版資料的狀態
  */
 internal class SettingsReducer(
     private val preferencesRepository: PreferencesRepository,
     private val authenticator: BiometricAuthenticator,
     private val currencyCatalog: CurrencyCatalogProvider,
     private val nameCollator: NameCollator,
-    private val authenticationReason: String,
     private val appVersion: String,
-    private val showsMigrationStatusEntry: Boolean,
+    private val legacyData: LegacyDataState,
 ) : Reducer<SettingsState, SettingsIntent, SettingsOutput> {
 
     /**
@@ -72,7 +72,7 @@ internal class SettingsReducer(
         biometryKind = authenticator.biometryKind(),
         alert = null,
         appVersion = appVersion,
-        showsMigrationStatusEntry = showsMigrationStatusEntry,
+        showsMigrationStatusEntry = legacyData != LegacyDataState.ABSENT,
     )
 
     /**
@@ -284,7 +284,8 @@ internal class SettingsReducer(
         failureIntent = AuthenticationFinished(AuthenticationResult.FAILURE),
     ) {
         if (authenticator.isAvailable()) {
-            emit(AuthenticationFinished(authenticator.authenticateOrFailure(authenticationReason)))
+            val result = authenticator.authenticateOrFailure(BiometricAuthenticationPurpose.ENABLE_APP_LOCK)
+            emit(AuthenticationFinished(result))
         } else {
             emit(AuthenticationUnavailable)
         }

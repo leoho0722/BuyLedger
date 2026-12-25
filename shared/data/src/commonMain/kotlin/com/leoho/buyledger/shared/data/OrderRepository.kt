@@ -3,12 +3,12 @@ package com.leoho.buyledger.shared.data
 import com.leoho.buyledger.shared.coremodel.LedgerOrder
 import com.leoho.buyledger.shared.coremodel.OrderStatus
 import com.leoho.buyledger.shared.coremodel.PaymentReceiptStatus
+import com.leoho.buyledger.shared.coremodel.PhotoRef
 import com.leoho.buyledger.shared.data.photo.PhotoFile
 import com.leoho.buyledger.shared.data.photo.PhotoFiles
 import com.leoho.buyledger.shared.data.photo.PhotoInput
 import com.leoho.buyledger.shared.data.records.OrderBaseComparison
 import com.leoho.buyledger.shared.data.records.OrderRecords
-import kotlin.time.Duration
 
 /**
  * 訂單的讀寫；每個函式對應 iOS `OrderService` 的同名操作，寫入各是一個交易
@@ -21,7 +21,7 @@ import kotlin.time.Duration
 public class OrderRepository @LedgerAssemblyApi constructor(
     private val handle: DatabaseHandle,
     private val writer: LedgerWriter,
-) {
+) : OrderEdits {
 
     /**
      * 讀取全部訂單
@@ -47,12 +47,26 @@ public class OrderRepository @LedgerAssemblyApi constructor(
     }
 
     /**
+     * 讀取一筆訂單與它的照片清單，排在先前送出的寫入之後，兩者來自同一次讀取
+     *
+     * @param orderId 訂單編號
+     * @return 目前的內容；訂單已經不存在時為 `null`
+     */
+    override suspend fun fetchCurrentOrder(orderId: String): PersistenceResult<OrderSnapshot?> =
+        writer.readAfterWrites {
+            handle.read { database ->
+                val records = OrderRecords(database)
+                records.find(orderId)?.let { OrderSnapshot(it, records.fetchPhotos(orderId)) }
+            }
+        }
+
+    /**
      * 新增一筆訂單
      *
      * @param input 要寫入的訂單與照片
      * @return 新增的結果；編號已存在時不寫入，是 [OrderCreationOutcome.IdentifierCollision]
      */
-    public suspend fun createOrder(input: OrderInput): PersistenceResult<OrderCreationOutcome> = writer.write {
+    override suspend fun createOrder(input: OrderInput): PersistenceResult<OrderCreationOutcome> = writer.write {
         handle.writePhotos { database, photoFiles ->
             val records = OrderRecords(database)
             if (records.exists(input.order.id)) {
@@ -68,63 +82,42 @@ public class OrderRepository @LedgerAssemblyApi constructor(
      * 更新一筆訂單，照片維持原樣；這次交出的照片暫存檔在寫入成功後刪除
      *
      * @param input 要寫入的訂單與照片
-     * @param base 編輯前讀到的訂單；和資料庫目前的內容不同時不寫入
+     * @param base 編輯前讀到的訂單；和資料庫目前的內容不同時不寫入，照片不比對
      * @return 已儲存，或訂單已經在別處改過
      */
-    public suspend fun saveOrder(input: OrderInput, base: LedgerOrder): PersistenceResult<OrderSaveOutcome> =
-        saveOrder(input, base, dateTolerance = Duration.ZERO)
-
-    /**
-     * 更新一筆訂單，規則和公開的同名函式相同
-     *
-     * @param input 要寫入的訂單與照片
-     * @param base 編輯前讀到的訂單
-     * @param dateTolerance 日期相差在這個範圍內視為沒有改過
-     * @return 已儲存，或訂單已經在別處改過
-     */
-    internal suspend fun saveOrder(
-        input: OrderInput,
-        base: LedgerOrder,
-        dateTolerance: Duration,
-    ): PersistenceResult<OrderSaveOutcome> = saveUnchanged(input, base, dateTolerance) { records, order, photoFiles ->
-        photoFiles.write(photosByOrder = emptyMap(), unusedPhotos = input.photos) {
-            records.update(order)
-            OrderWriteBackOperation.SaveOrders("saveOrder", listOf(order.toRawOrder()))
+    override suspend fun saveOrder(input: OrderInput, base: LedgerOrder): PersistenceResult<OrderSaveOutcome> =
+        saveUnchanged(input, base, basePhotoHashes = null) { records, order, photoFiles ->
+            photoFiles.write(photosByOrder = emptyMap(), unusedPhotos = input.photos) {
+                records.update(order)
+                OrderWriteBackOperation.SaveOrders("saveOrder", listOf(order.toRawOrder()))
+            }
         }
-    }
 
     /**
      * 更新一筆訂單，並以傳入的照片取代原本的照片
      *
      * @param input 要寫入的訂單與照片
-     * @param base 編輯前讀到的訂單，不比對照片；和資料庫目前的內容不同時不寫入，照片的暫存檔也還在原處
-     * @return 已儲存，或訂單已經在別處改過
+     * @param base 編輯前讀到的訂單，它的 `photos` 不使用；和資料庫目前的內容不同時不寫入
+     * @param basePhotoHashes 編輯前讀到的照片雜湊，依顯示的順序；和資料庫目前的清單或順序不同時不寫入
+     * @return 已儲存，或訂單已經在別處改過；沒有寫入時照片的暫存檔也還在原處
      */
-    public suspend fun saveOrderPersistingPhotos(
+    override suspend fun saveOrderPersistingPhotos(
         input: OrderInput,
         base: LedgerOrder,
-    ): PersistenceResult<OrderSaveOutcome> = saveOrderPersistingPhotos(input, base, dateTolerance = Duration.ZERO)
+        basePhotoHashes: List<String>,
+    ): PersistenceResult<OrderSaveOutcome> = replaceOrderAndPhotos(input, base, basePhotoHashes)
 
     /**
-     * 更新一筆訂單與它的照片，規則和公開的同名函式相同
+     * 更新一筆訂單與它的照片，不比對照片清單，其餘規則和公開的同名函式相同；給不帶照片雜湊的平台入口使用
      *
      * @param input 要寫入的訂單與照片
      * @param base 編輯前讀到的訂單
-     * @param dateTolerance 日期相差在這個範圍內視為沒有改過
      * @return 已儲存，或訂單已經在別處改過
      */
     internal suspend fun saveOrderPersistingPhotos(
         input: OrderInput,
         base: LedgerOrder,
-        dateTolerance: Duration,
-    ): PersistenceResult<OrderSaveOutcome> = saveUnchanged(input, base, dateTolerance) { records, order, photoFiles ->
-        photoFiles.write(mapOf(order.id to input.photos)) { photos ->
-            val savedPhotos = photos.getValue(order.id)
-            records.delete(order.id)
-            records.insert(order.copy(photos = savedPhotos))
-            OrderWriteBackOperation.SavePersistingPhotos(order.toRawOrder(), savedPhotos.map(photoFiles::file))
-        }
-    }
+    ): PersistenceResult<OrderSaveOutcome> = replaceOrderAndPhotos(input, base, basePhotoHashes = null)
 
     /**
      * 只更新訂單狀態，其他內容維持資料庫目前的值
@@ -133,7 +126,7 @@ public class OrderRepository @LedgerAssemblyApi constructor(
      * @param status 新的狀態；不可以是 [OrderStatus.MERGED]，只有合併訂單會產生它
      * @return 更新後的訂單；有任何一筆在呼叫端不知情時被合併，就全部不寫入
      */
-    public suspend fun updateStatus(
+    override suspend fun updateStatus(
         orders: List<SeenOrder>,
         status: OrderStatus,
     ): PersistenceResult<OrderUpdateOutcome> {
@@ -151,7 +144,7 @@ public class OrderRepository @LedgerAssemblyApi constructor(
      * @param receiptStatus 新的收款狀態
      * @return 更新後的訂單；它在呼叫端不知情時被合併，就不寫入
      */
-    public suspend fun updateReceiptStatus(
+    override suspend fun updateReceiptStatus(
         order: SeenOrder,
         receiptStatus: PaymentReceiptStatus,
     ): PersistenceResult<OrderUpdateOutcome> =
@@ -163,7 +156,7 @@ public class OrderRepository @LedgerAssemblyApi constructor(
      * @param orderId 訂單編號
      * @return 刪除的結果；沒有這個編號時不變更資料，仍是成功
      */
-    public suspend fun removeOrder(orderId: String): PersistenceResult<Unit> = writer.write {
+    override suspend fun removeOrder(orderId: String): PersistenceResult<Unit> = writer.write {
         handle.writePhotos { database, photoFiles ->
             val records = OrderRecords(database)
             if (!records.exists(orderId)) return@writePhotos LedgerCommit.unchanged(Unit)
@@ -178,27 +171,15 @@ public class OrderRepository @LedgerAssemblyApi constructor(
     /**
      * 新增合併後的訂單，並把來源訂單標記為已合併
      *
+     * 來源不比對照片：合併只改來源的狀態，不取代也不刪除它們的照片
+     *
      * @param newOrder 合併後的訂單與照片
      * @param sources 計算合併結果時讀到的來源訂單，略過和合併後訂單相同的編號
      * @return 新增的結果；編號已被使用，或任何一筆來源已經改過或刪除時，全部不寫入
      */
-    public suspend fun mergeOrders(
+    override suspend fun mergeOrders(
         newOrder: OrderInput,
         sources: List<LedgerOrder>,
-    ): PersistenceResult<OrderMergeOutcome> = mergeOrders(newOrder, sources, dateTolerance = Duration.ZERO)
-
-    /**
-     * 新增合併後的訂單，規則和公開的同名函式相同
-     *
-     * @param newOrder 合併後的訂單與照片
-     * @param sources 計算合併結果時讀到的來源訂單
-     * @param dateTolerance 日期相差在這個範圍內視為沒有改過
-     * @return 新增的結果
-     */
-    internal suspend fun mergeOrders(
-        newOrder: OrderInput,
-        sources: List<LedgerOrder>,
-        dateTolerance: Duration,
     ): PersistenceResult<OrderMergeOutcome> = writer.write {
         handle.writePhotos { database, photoFiles ->
             val records = OrderRecords(database)
@@ -207,9 +188,11 @@ public class OrderRepository @LedgerAssemblyApi constructor(
                 return@writePhotos LedgerCommit.unchanged(OrderMergeOutcome.IdentifierCollision(order.id))
             }
 
-            val comparison = OrderBaseComparison(dateTolerance)
             val consumedOrders = sources.filter { it.id != order.id }.associateWith { records.find(it.id) }
-            if (consumedOrders.any { (base, stored) -> stored == null || !comparison.isUnchanged(stored, base) }) {
+            val isChanged = consumedOrders.any { (base, stored) ->
+                stored == null || !OrderBaseComparison.isUnchanged(stored, base)
+            }
+            if (isChanged) {
                 val current = consumedOrders.values.filterNotNull()
                 return@writePhotos LedgerCommit.unchanged(OrderMergeOutcome.SourcesChanged(current))
             }
@@ -224,30 +207,56 @@ public class OrderRepository @LedgerAssemblyApi constructor(
     }
 
     /**
+     * 訂單還是呼叫端讀到的內容時，改寫它並取代它的照片
+     *
+     * @param input 要寫入的訂單與照片
+     * @param base 編輯前讀到的訂單
+     * @param basePhotoHashes 編輯前讀到的照片雜湊；`null` 代表不比對照片
+     * @return 已儲存，或訂單已經在別處改過
+     */
+    private suspend fun replaceOrderAndPhotos(
+        input: OrderInput,
+        base: LedgerOrder,
+        basePhotoHashes: List<String>?,
+    ): PersistenceResult<OrderSaveOutcome> =
+        saveUnchanged(input, base, basePhotoHashes) { records, order, photoFiles ->
+            photoFiles.write(mapOf(order.id to input.photos)) { photos ->
+                val savedPhotos = photos.getValue(order.id)
+                records.delete(order.id)
+                records.insert(order.copy(photos = savedPhotos))
+                OrderWriteBackOperation.SavePersistingPhotos(order.toRawOrder(), savedPhotos.map(photoFiles::file))
+            }
+        }
+
+    /**
      * 資料庫的訂單還是 [base] 時才執行 [write]
      *
      * 比對與寫入都在同一次獨占操作內，中間不會插入其他寫入
      *
      * @param input 要寫入的訂單與照片
      * @param base 編輯前讀到的訂單
-     * @param dateTolerance 日期相差在這個範圍內視為沒有改過
+     * @param basePhotoHashes 編輯前讀到的照片雜湊，連同順序都要和資料庫相同；`null` 代表不比對照片
      * @param write 寫入訂單並回傳寫回操作，收到的訂單已沿用資料庫的日期與商品識別碼
-     * @return 已儲存；訂單已經改過時帶目前的內容，已經刪除時是 `null`
+     * @return 已儲存；訂單已經改過時帶目前的內容與照片，已經刪除時沒有內容
      */
     private suspend fun saveUnchanged(
         input: OrderInput,
         base: LedgerOrder,
-        dateTolerance: Duration,
+        basePhotoHashes: List<String>?,
         write: (OrderRecords, LedgerOrder, PhotoFiles) -> OrderWriteBackOperation,
     ): PersistenceResult<OrderSaveOutcome> = writer.write {
         handle.writePhotos { database, photoFiles ->
             val records = OrderRecords(database)
-            val comparison = OrderBaseComparison(dateTolerance)
             val stored = records.find(input.order.id)
-            if (stored == null || !comparison.isUnchanged(stored, base)) {
-                return@writePhotos LedgerCommit.unchanged(OrderSaveOutcome.Conflict(stored))
+            val storedPhotos = records.fetchPhotos(input.order.id)
+            if (
+                stored == null ||
+                !OrderBaseComparison.isUnchanged(stored, base) ||
+                (basePhotoHashes != null && basePhotoHashes != storedPhotos.map { it.sha256 })
+            ) {
+                return@writePhotos LedgerCommit.unchanged(OrderSaveOutcome.Conflict(stored, storedPhotos))
             }
-            val order = comparison.preservingStoredForm(input.order, stored)
+            val order = OrderBaseComparison.preservingStoredForm(input.order, stored)
             LedgerCommit.written(OrderSaveOutcome.Saved, write(records, order, photoFiles))
         }
     }
@@ -347,9 +356,10 @@ public sealed interface OrderSaveOutcome {
     /**
      * 訂單已經在別處改過，沒有寫入任何資料，照片的暫存檔也還在原處
      *
-     * @property current 資料庫目前的訂單；已經刪除時為 `null`
+     * @property current 資料庫目前的訂單，`photos` 是空清單；已經刪除時為 `null`
+     * @property currentPhotos 資料庫目前的照片，依顯示的順序，不檢查照片檔；沒有照片或訂單已經刪除時是空清單
      */
-    public data class Conflict(val current: LedgerOrder?) : OrderSaveOutcome
+    public data class Conflict(val current: LedgerOrder?, val currentPhotos: List<PhotoRef>) : OrderSaveOutcome
 }
 
 /** 只更新一個欄位的結果 */

@@ -1,4 +1,4 @@
-@file:OptIn(LedgerLifecycleApi::class)
+@file:OptIn(ExperimentalCoroutinesApi::class, LedgerLifecycleApi::class)
 
 package com.leoho.buyledger.shared.data
 
@@ -11,7 +11,13 @@ import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertTrue
 import kotlin.time.Clock
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.async
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 
 /** 對照檔沒有的行為：照片檔的去向，以及訂單已經在別處改過時不寫入；其餘由 `RepositoryScenariosParity` 驗證 */
@@ -71,7 +77,9 @@ class OrderRepositoryTest {
         repository.createOrder(input("A1", stage("1", photoA))).valueOrFail()
         repository.saveOrder(input("A1"), base = makeOrder("A1")).valueOrFail()
         repository.createOrder(input("A2")).valueOrFail()
-        repository.saveOrderPersistingPhotos(input("A2", stage("2", photoB)), base = makeOrder("A2")).valueOrFail()
+        repository
+            .saveOrderPersistingPhotos(input("A2", stage("2", photoB)), makeOrder("A2"), basePhotoHashes = emptyList())
+            .valueOrFail()
         repository.mergeOrders(input("A3"), sources = listOf(makeOrder("A1"))).valueOrFail()
 
         // Then
@@ -112,13 +120,56 @@ class OrderRepositoryTest {
         val edited = OrderInput(makeOrder("A1").copy(notes = "new"), listOf(staged, missing))
 
         // When
-        val failure = repository.saveOrderPersistingPhotos(edited, base = makeOrder("A1")).failureOrFail()
+        val failure = repository
+            .saveOrderPersistingPhotos(edited, makeOrder("A1"), basePhotoHashes = listOf(sha256(photoA)))
+            .failureOrFail()
 
         // Then
         assertIs<PersistenceFailure.SaveFailed>(failure)
         assertEquals("", repository.fetchOrders().valueOrFail().single().notes)
         assertEquals(listOf(sha256(photoA)), photoHashes("A1"))
         assertTrue(fileExists(staged.path))
+    }
+
+    // spectra-scenario: order-write-ordering / A failed merge leaves the source orders untouched
+    // spectra-scenario: order-write-ordering / Another order changes while a merge is being saved
+    // spectra-scenario: order-write-ordering / Presented ledger survives a relaunch unchanged
+    /** 驗證合併等待寫入時其他訂單改過，之後合併失敗，仍沒有合併後的訂單、來源不變而且保留那筆修改，重新開啟後相同 */
+    @Test
+    fun mergeOrders_寫入失敗_來源不變且其他訂單的修改保留() = runTest {
+        // Given
+        handle.create(ledger.location)
+        val writer = makeLedgerWriter(handle, WriteBackPolicy.NOT_USED, StandardTestDispatcher(testScheduler))
+        val repository = makeOrderRepository(handle, writer)
+        val sources = listOf("A1", "A2").map(::makeOrder)
+        (sources + makeOrder("A3")).forEach { repository.createOrder(OrderInput(it, emptyList())).valueOrFail() }
+        val missing = PhotoInput.Staged("${ledger.location.photoStagingDirectory}/missing")
+        val changed = makeOrder("A3").copy(notes = "changed")
+        val running = CompletableDeferred<Unit>()
+        launch {
+            writer.write {
+                running.await()
+                PersistenceResult.Success(LedgerCommit.unchanged(Unit))
+            }
+        }
+
+        // When
+        val change = async { repository.saveOrder(OrderInput(changed, emptyList()), base = makeOrder("A3")) }
+        val merge = async { repository.mergeOrders(OrderInput(makeOrder("M1"), listOf(missing)), sources) }
+        runCurrent()
+        val hasFinishedBeforeRelease = change.isCompleted || merge.isCompleted
+        running.complete(Unit)
+        change.await().valueOrFail()
+        val failure = merge.await().failureOrFail()
+        val presented = repository.fetchOrders().valueOrFail()
+        handle.close()
+        handle.openExisting(ledger.location)
+
+        // Then
+        assertFalse(hasFinishedBeforeRelease)
+        assertIs<PersistenceFailure.SaveFailed>(failure)
+        assertEquals((sources + changed).associateBy { it.id }, presented.associateBy { it.id })
+        assertEquals(presented, repository.fetchOrders().valueOrFail())
     }
 
     /**

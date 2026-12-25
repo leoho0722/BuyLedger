@@ -16,16 +16,20 @@ import com.leoho.buyledger.shared.coremodel.NameCollator
 import com.leoho.buyledger.shared.coremodel.OrderStatus
 import com.leoho.buyledger.shared.coremodel.PaymentReceiptStatus
 import com.leoho.buyledger.shared.data.PersistenceFailure
+import com.leoho.buyledger.shared.domain.activeOrderCount
 import com.leoho.buyledger.shared.presentation.Destination
 import com.leoho.buyledger.shared.presentation.EffectKey
 import com.leoho.buyledger.shared.presentation.FakeLedgerQuerySource
 import com.leoho.buyledger.shared.presentation.HeldDispatcher
 import com.leoho.buyledger.shared.presentation.RecordingFaultReporter
+import com.leoho.buyledger.shared.presentation.ResidentTabActivity
 import com.leoho.buyledger.shared.presentation.Store
 import com.leoho.buyledger.shared.presentation.StoreFaultKind
 import com.leoho.buyledger.shared.presentation.StoreRuntime
 import com.leoho.buyledger.shared.presentation.StoreTester
+import com.leoho.buyledger.shared.presentation.finishHeldComputations
 import com.leoho.buyledger.shared.presentation.makeTestRuntime
+import com.leoho.buyledger.shared.presentation.orderedit.OrderEditSeed
 import com.leoho.buyledger.shared.presentation.statistics.AdjustableCalendarSource
 import com.leoho.buyledger.shared.presentation.statistics.AdjustableClock
 import com.leoho.buyledger.shared.presentation.statistics.ControlledEnvironmentEvents
@@ -164,7 +168,6 @@ class DashboardStoreTest {
                     RecentOrderItem(
                         id = "5",
                         customerName = "Amy",
-                        customerInitials = "A",
                         status = OrderStatus.CANCELLED,
                         orderedAtEpochMillis = taipeiTime("2026-05-11T12:00:00").toEpochMilliseconds(),
                         itemSummary = "娃娃 x2",
@@ -203,6 +206,7 @@ class DashboardStoreTest {
     }
 
     // spectra-scenario: campaign-analytics-surfaces / Card lists ongoing campaigns
+    // spectra-scenario: condition-readability / Existing feature flows remain unchanged
     /** 驗證只列出進行中的開團並保持清單順序，彙總訂單數、應收、已收與到貨；沒有訂單的開團也列出 */
     @Test
     fun results_混合狀態的開團_依清單順序彙總進行中的開團() = testDashboard {
@@ -323,7 +327,6 @@ class DashboardStoreTest {
 
         // When
         send(DashboardIntent.ScreenAppeared) { copy(inputs = inputs.copy(isReloadNeeded = false)) }
-        expectOutputs(DashboardOutput.RefreshRequested)
         receiveOverview(mayOverview)
 
         // Then
@@ -407,7 +410,6 @@ class DashboardStoreTest {
 
         // When
         send(DashboardIntent.ScreenAppeared) { copy(inputs = inputs.copy(isReloadNeeded = false)) }
-        expectOutputs(DashboardOutput.RefreshRequested)
         receiveOverview(mayOverview)
 
         // Then
@@ -431,7 +433,6 @@ class DashboardStoreTest {
         send(Started)
         failFirstLoad()
         send(DashboardIntent.RetryRequested) { reloading() }
-        expectOutputs(DashboardOutput.RefreshRequested)
         val campaigns = listOf(makeCampaign("A團"))
 
         // When
@@ -479,7 +480,8 @@ class DashboardStoreTest {
     // spectra-scenario: analytics-trend-comparison / A retry reads the orders again and uses the date of the retry
     // spectra-scenario: analytics-trend-comparison / A retry reads the orders again and uses the date of the retry / retrying the next morning
     // spectra-scenario: honest-state-feedback / Retry restores normal content
-    /** 驗證隔天早上重試時回到載入中、通知父層並重新讀取，讀到後以重試當時的日期計算 */
+    // spectra-scenario: app-settings / A dashboard refresh does not re-read settings
+    /** 驗證隔天早上重試時回到載入中並重新讀取訂單，偏好不重讀，讀到後以重試當時的日期計算 */
     @Test
     fun send_讀取失敗後隔天重試_重新讀取並以當時的日期計算() = testDashboard {
         // Given
@@ -489,7 +491,6 @@ class DashboardStoreTest {
 
         // When
         send(DashboardIntent.RetryRequested) { reloading() }
-        expectOutputs(DashboardOutput.RefreshRequested)
         testScope.testScheduler.runCurrent()
 
         // Then
@@ -499,6 +500,7 @@ class DashboardStoreTest {
         receiveOverview(
             mayOverview.copy(calculatedAtEpochMillis = taipeiTime("2026-05-13T09:00:00").toEpochMilliseconds()),
         )
+        assertEquals(1, storage.readKeys.count { it == PreferencesCodec.MONTHLY_PROFIT_GOAL_KEY })
     }
 
     // spectra-scenario: honest-state-feedback / Repeated failure does not loop
@@ -509,7 +511,6 @@ class DashboardStoreTest {
         send(Started)
         failFirstLoad()
         send(DashboardIntent.RetryRequested) { reloading() }
-        expectOutputs(DashboardOutput.RefreshRequested)
 
         // When
         failFirstLoad()
@@ -520,9 +521,9 @@ class DashboardStoreTest {
         assertEquals(1, campaignSource.reloadCount)
     }
 
-    /** 驗證讀取失敗後切換分頁再回來時重新讀取，和重試相同 */
+    /** 驗證讀取失敗後切換分頁再回來時重新讀取而且沒有輸出，和重試相同 */
     @Test
-    fun send_讀取失敗後畫面再次出現_重新讀取() = testDashboard {
+    fun send_讀取失敗後畫面再次出現_重新讀取而且沒有輸出() = testDashboard {
         // Given
         send(Started)
         failFirstLoad()
@@ -532,14 +533,14 @@ class DashboardStoreTest {
         testScope.testScheduler.runCurrent()
 
         // Then
-        expectOutputs(DashboardOutput.RefreshRequested)
+        expectOutputs()
         assertEquals(1, orderSource.reloadCount)
         assertEquals(1, campaignSource.reloadCount)
     }
 
-    /** 驗證還沒讀到訂單時畫面出現只通知父層，不重複要求讀取 */
+    /** 驗證還沒讀到訂單時畫面出現不重複要求讀取，也沒有輸出 */
     @Test
-    fun send_第一次讀取中畫面出現_只通知父層() = testDashboard {
+    fun send_第一次讀取中畫面出現_不重複讀取也沒有輸出() = testDashboard {
         // Given
         send(Started)
 
@@ -548,7 +549,7 @@ class DashboardStoreTest {
         testScope.testScheduler.runCurrent()
 
         // Then
-        expectOutputs(DashboardOutput.RefreshRequested)
+        expectOutputs()
         assertEquals(0, orderSource.reloadCount)
         assertEquals(0, campaignSource.reloadCount)
     }
@@ -564,7 +565,6 @@ class DashboardStoreTest {
 
         // When
         send(DashboardIntent.ScreenAppeared)
-        expectOutputs(DashboardOutput.RefreshRequested)
 
         // Then
         receiveOverview(
@@ -678,7 +678,6 @@ class DashboardStoreTest {
 
         // When
         send(DashboardIntent.RetryRequested) { copy(content = DashboardContent.Loading) }
-        expectOutputs(DashboardOutput.RefreshRequested)
 
         // Then
         receiveOverview(mayOverview)
@@ -686,7 +685,7 @@ class DashboardStoreTest {
         assertEquals(0, campaignSource.reloadCount)
     }
 
-    // spectra-scenario: shared-presentation-store / Changing the monthly goal on the TCA settings screen
+    // spectra-scenario: shared-presentation-store / Changing the monthly goal on the settings screen
     /** 驗證其他程式碼改了保存的月目標時，進度立刻重新計算 */
     @Test
     fun preferences_外部修改月目標_進度重新計算() = testDashboard(monthlyGoal = 2000.0) {
@@ -740,6 +739,318 @@ class DashboardStoreTest {
         testScope.testScheduler.runCurrent()
     }
 
+    // spectra-scenario: shared-presentation-store / An order changes while another tab is on screen
+    // spectra-scenario: shared-presentation-store / The tab returns after a change
+    // spectra-scenario: shared-presentation-store / The order count badge follows a change
+    /** 驗證分頁不在畫面上時，新增訂單只更新進行中的筆數；回到畫面才以最新的訂單計算一次 */
+    @Test
+    fun results_分頁不在畫面上時新增兩次訂單_回到畫面才計算一次() = testDashboard {
+        // Given
+        val orders = (10..11).map { day ->
+            makeLedgerOrder(id = "$day", chargedAmount = "500", date = taipeiTime("2026-05-${day}T12:00:00"))
+        }
+        send(Started)
+        receiveLedger(listOf(mayOrder))
+        receiveOverview(mayOverview)
+        send(DashboardIntent.TabVisibilityChanged(isVisible = false)) { hidden(isDeferred = false) }
+
+        // When
+        receiveDeferredLedger(listOf(mayOrder, orders[0]))
+        receiveDeferredLedger(listOf(mayOrder) + orders)
+        testScope.testScheduler.runCurrent()
+
+        // Then
+        send(DashboardIntent.TabVisibilityChanged(isVisible = true)) { catchingUp() }
+        receiveOverview(
+            mayOverview.copy(
+                month = makeMonth(revenue = "2000", orderCount = 3),
+                activeOrderCount = 3,
+                profitTrend = makeTrend(0 to 2000.0),
+                recentOrders = listOf(makeRecentItem(orders[1]), makeRecentItem(orders[0]), makeRecentItem(mayOrder)),
+            ),
+        )
+    }
+
+    // spectra-scenario: shared-presentation-store / The tab returns without a change
+    /** 驗證離開畫面的期間沒有任何變更時，回到畫面不重新計算 */
+    @Test
+    fun send_離開期間沒有變更_回到畫面不重新計算() = testDashboard {
+        // Given
+        send(Started)
+        receiveLedger(listOf(mayOrder))
+        receiveOverview(mayOverview)
+        send(DashboardIntent.TabVisibilityChanged(isVisible = false)) { hidden(isDeferred = false) }
+
+        // When
+        send(DashboardIntent.TabVisibilityChanged(isVisible = true)) { shown() }
+
+        // Then
+        // 重新計算時會有沒說明的意圖，結束時的檢查會失敗
+        testScope.testScheduler.runCurrent()
+    }
+
+    // spectra-scenario: shared-presentation-store / The first content is computed off screen
+    /** 驗證分頁不在畫面上而且還沒有統計時照常計算，第一次切換過去就有內容 */
+    @Test
+    fun results_分頁不在畫面上而且還沒有統計_照常計算() = testDashboard {
+        // Given
+        send(Started)
+        send(DashboardIntent.TabVisibilityChanged(isVisible = false)) { hidden(isDeferred = false) }
+
+        // When
+        receiveLedger(listOf(mayOrder))
+
+        // Then
+        receiveOverview(mayOverview)
+    }
+
+    /** 驗證分頁不在畫面上時訂單全部刪除，立刻換成首次使用的內容，再新增訂單時照常計算 */
+    @Test
+    fun results_分頁不在畫面上時訂單清空後新增_立刻換成新的內容() = testDashboard {
+        // Given
+        send(Started)
+        receiveLedger(listOf(mayOrder))
+        receiveOverview(mayOverview)
+        send(DashboardIntent.TabVisibilityChanged(isVisible = false)) { hidden(isDeferred = false) }
+
+        // When
+        receiveNoOrders()
+        receiveLedger(listOf(mayOrder))
+
+        // Then
+        receiveOverview(mayOverview)
+    }
+
+    /** 驗證離開期間改了月目標又回到前景，畫面出現時以當時的時間與新的月目標計算一次 */
+    @Test
+    fun send_離開期間改了月目標與時間_畫面出現時計算一次() = testDashboard {
+        // Given
+        send(Started)
+        receiveLedger(listOf(mayOrder))
+        receiveOverview(mayOverview)
+        send(DashboardIntent.TabVisibilityChanged(isVisible = false)) { hidden(isDeferred = false) }
+        storage.setDouble(PreferencesCodec.MONTHLY_PROFIT_GOAL_KEY, 4000.0)
+        storage.notifyExternalChange()
+        receive(MonthlyGoalChanged("4000")) { copy(monthlyGoalTwd = "4000").hidden(isDeferred = true) }
+        clock.instant = taipeiTime("2026-05-12T18:00:00")
+        environment.send(AppEnvironmentEvent.FOREGROUND)
+        receive(EnvironmentChanged)
+
+        // When
+        send(DashboardIntent.ScreenAppeared) { catchingUp() }
+
+        // Then
+        receiveOverview(
+            mayOverview.copy(
+                calculatedAtEpochMillis = taipeiTime("2026-05-12T18:00:00").toEpochMilliseconds(),
+                goal = DashboardGoal(amount = "4000", progress = 0.25, percent = 25),
+            ),
+        )
+    }
+
+    // spectra-scenario: shared-presentation-store / The tab returns after a change
+    /** 驗證補算還沒完成時畫面出現不重新啟動計算，完成之後畫面出現照常重新計算 */
+    @Test
+    fun send_補算中畫面出現_完成前不重新啟動計算() = runTest {
+        // 不用 `StoreTester`：要讓計算停在完成之前
+        // Given
+        val computeDispatcher = HeldDispatcher()
+        val store = openHeldStore(computeDispatcher)
+        store.send(DashboardIntent.TabVisibilityChanged(isVisible = false))
+        publishRevenue(400)
+        store.send(DashboardIntent.TabVisibilityChanged(isVisible = true))
+        testScheduler.runCurrent()
+
+        // When
+        store.send(DashboardIntent.ScreenAppeared)
+        testScheduler.runCurrent()
+
+        // Then
+        assertEquals(1, computeDispatcher.heldCount)
+
+        // When
+        finishHeldComputations(computeDispatcher)
+        store.send(DashboardIntent.ScreenAppeared)
+        testScheduler.runCurrent()
+
+        // Then
+        assertEquals("400", revenueOf(store))
+        assertEquals(1, computeDispatcher.heldCount)
+        store.close()
+        testScheduler.runCurrent()
+    }
+
+    // spectra-scenario: shared-presentation-store / The tab returns after a change
+    /** 驗證離開期間讀取失敗時，補算還沒完成也會在畫面出現時重新讀取，但不重新啟動計算 */
+    @Test
+    fun send_讀取失敗而且補算中畫面出現_重新讀取但不重新啟動計算() = runTest {
+        // Given
+        val computeDispatcher = HeldDispatcher()
+        val store = openHeldStore(computeDispatcher)
+        store.send(DashboardIntent.TabVisibilityChanged(isVisible = false))
+        publishRevenue(400)
+        publishOrderFailure(orderSource, campaignSource)
+        testScheduler.runCurrent()
+        store.send(DashboardIntent.TabVisibilityChanged(isVisible = true))
+        testScheduler.runCurrent()
+
+        // When
+        store.send(DashboardIntent.ScreenAppeared)
+        testScheduler.runCurrent()
+
+        // Then
+        assertEquals(1, orderSource.reloadCount)
+        assertEquals(1, computeDispatcher.heldCount)
+        store.close()
+        testScheduler.runCurrent()
+    }
+
+    // spectra-scenario: shared-presentation-store / The tab returns after a change
+    /** 驗證畫面出現早於分頁回到畫面時只啟動一次計算 */
+    @Test
+    fun send_畫面出現早於分頁回到畫面_只計算一次() = runTest {
+        // Given
+        val computeDispatcher = HeldDispatcher()
+        val store = openHeldStore(computeDispatcher)
+        store.send(DashboardIntent.TabVisibilityChanged(isVisible = false))
+        publishRevenue(400)
+
+        // When
+        store.send(DashboardIntent.ScreenAppeared)
+        testScheduler.runCurrent()
+        store.send(DashboardIntent.TabVisibilityChanged(isVisible = true))
+        testScheduler.runCurrent()
+
+        // Then
+        assertEquals(1, computeDispatcher.heldCount)
+        finishHeldComputations(computeDispatcher)
+        assertEquals("400", revenueOf(store))
+        store.close()
+        testScheduler.runCurrent()
+    }
+
+    /** 驗證補算還沒完成時使用者要求重試，重新啟動計算 */
+    @Test
+    fun send_補算中要求重試_重新啟動計算() = runTest {
+        // Given
+        val computeDispatcher = HeldDispatcher()
+        val store = openHeldStore(computeDispatcher)
+        store.send(DashboardIntent.TabVisibilityChanged(isVisible = false))
+        publishRevenue(400)
+        store.send(DashboardIntent.TabVisibilityChanged(isVisible = true))
+        testScheduler.runCurrent()
+
+        // When
+        store.send(DashboardIntent.RetryRequested)
+        testScheduler.runCurrent()
+
+        // Then
+        assertEquals(2, computeDispatcher.heldCount)
+        finishHeldComputations(computeDispatcher)
+        assertEquals("400", revenueOf(store))
+        store.close()
+        testScheduler.runCurrent()
+    }
+
+    // spectra-scenario: shared-presentation-store / The tab returns without a change
+    /** 驗證計算進行中離開畫面而且沒有新內容時算完並顯示，回到畫面不再計算 */
+    @Test
+    fun results_計算中離開畫面且沒有新內容_算完並顯示() = runTest {
+        // Given
+        val computeDispatcher = HeldDispatcher()
+        val store = openHeldStore(computeDispatcher)
+        publishRevenue(400)
+        store.send(DashboardIntent.TabVisibilityChanged(isVisible = false))
+
+        // When
+        finishHeldComputations(computeDispatcher)
+        store.send(DashboardIntent.TabVisibilityChanged(isVisible = true))
+        testScheduler.runCurrent()
+
+        // Then
+        assertEquals("400", revenueOf(store))
+        assertEquals(0, computeDispatcher.heldCount)
+        store.close()
+        testScheduler.runCurrent()
+    }
+
+    // spectra-scenario: shared-presentation-store / The tab returns after a change
+    /** 驗證計算進行中離開畫面後收到新訂單時取消過時的計算，回到畫面以最新的訂單補算 */
+    @Test
+    fun results_計算中離開畫面後收到新內容_取消計算並於回到畫面時補算() = runTest {
+        // Given
+        val computeDispatcher = HeldDispatcher()
+        val store = openHeldStore(computeDispatcher)
+        publishRevenue(400)
+        store.send(DashboardIntent.TabVisibilityChanged(isVisible = false))
+
+        // When
+        publishRevenue(500)
+        finishHeldComputations(computeDispatcher)
+
+        // Then
+        assertEquals("1000", revenueOf(store))
+
+        // When
+        store.send(DashboardIntent.TabVisibilityChanged(isVisible = true))
+        testScheduler.runCurrent()
+        finishHeldComputations(computeDispatcher)
+
+        // Then
+        assertEquals("500", revenueOf(store))
+        store.close()
+        testScheduler.runCurrent()
+    }
+
+    /** 驗證補算失敗後保留原本的統計，下次畫面出現照常重新計算 */
+    @Test
+    fun results_補算失敗_下次畫面出現照常計算() = runTest {
+        // Given
+        val computeDispatcher = HeldDispatcher()
+        val reporter = RecordingFaultReporter()
+        val store = openHeldStore(computeDispatcher, reporter)
+        store.send(DashboardIntent.TabVisibilityChanged(isVisible = false))
+        val unreadableOrder = mayOrder.copy(chargedAmount = BigDecimal.parseString("1" + "0".repeat(38)))
+        publishLedger(orderSource, campaignSource, listOf(unreadableOrder))
+        testScheduler.runCurrent()
+        store.send(DashboardIntent.TabVisibilityChanged(isVisible = true))
+        testScheduler.runCurrent()
+        finishHeldComputations(computeDispatcher)
+
+        // When
+        store.send(DashboardIntent.ScreenAppeared)
+        testScheduler.runCurrent()
+
+        // Then
+        assertEquals(1, computeDispatcher.heldCount)
+        assertEquals("1000", revenueOf(store))
+        assertEquals(listOf(StoreFaultKind.EFFECT_FAILED), reporter.faults.map { it.kind })
+        store.close()
+        testScheduler.runCurrent()
+    }
+
+    /** 驗證補算還沒完成時訂單全部刪除，直接換成首次使用的內容並結束補算 */
+    @Test
+    fun results_補算中訂單清空_換成首次使用的內容並結束補算() = runTest {
+        // Given
+        val computeDispatcher = HeldDispatcher()
+        val store = openHeldStore(computeDispatcher)
+        store.send(DashboardIntent.TabVisibilityChanged(isVisible = false))
+        publishRevenue(400)
+        store.send(DashboardIntent.TabVisibilityChanged(isVisible = true))
+        testScheduler.runCurrent()
+
+        // When
+        publishLedger(orderSource, campaignSource, emptyList())
+        testScheduler.runCurrent()
+
+        // Then
+        assertEquals(DashboardContent.Onboarding, store.state.value.content)
+        assertEquals(ResidentTabActivity(), store.state.value.inputs.tab)
+        store.close()
+        testScheduler.runCurrent()
+    }
+
     // spectra-scenario: campaign-analytics-surfaces / Navigate from the dashboard card
     /** 驗證點選進行中的開團，送出一次前往該開團詳情的輸出，狀態不變 */
     @Test
@@ -780,7 +1091,7 @@ class DashboardStoreTest {
         send(DashboardIntent.NewOrderTapped)
 
         // Then
-        expectOutputs(DashboardOutput.Navigate(Destination.NewOrder))
+        expectOutputs(DashboardOutput.Navigate(Destination.OrderForm(OrderEditSeed.New(campaignName = null))))
     }
 
     /** 驗證點選查看全部，送出一次前往訂單清單的輸出 */
@@ -846,6 +1157,7 @@ class DashboardStoreTest {
     }
 
     // spectra-scenario: app-settings / The overview goal uses the stored goal from the first frame
+    // spectra-scenario: app-settings / The overview goal uses the stored goal from the first frame / stored goal of 50,000
     /** 驗證已有保存的月目標時，第一次顯示的統計就採用它，中間沒有預設目標的結果 */
     @Test
     fun makeDashboardStore_已有保存的月目標_第一次顯示就採用() = runTest {
@@ -946,6 +1258,44 @@ class DashboardStoreTest {
     )
 
     /**
+     * 建立已經顯示 [mayOrder] 統計的 Store，之後的計算停在完成之前
+     *
+     * @param computeDispatcher 暫停計算的派送器
+     * @param reporter 記錄錯誤的物件
+     * @return 所在分頁在畫面上的 Store
+     */
+    private fun TestScope.openHeldStore(
+        computeDispatcher: HeldDispatcher,
+        reporter: RecordingFaultReporter = RecordingFaultReporter(),
+    ): Store<DashboardState, DashboardIntent, DashboardOutput> {
+        val store = openStore(makeTestRuntime(reporter, computeDispatcher = computeDispatcher))
+        publishLedger(orderSource, campaignSource, listOf(mayOrder))
+        testScheduler.runCurrent()
+        finishHeldComputations(computeDispatcher)
+        return store
+    }
+
+    /**
+     * 帳本改成只有一筆指定收款的 [mayOrder]，並處理到計算啟動
+     *
+     * @param amount 收款金額
+     */
+    private fun TestScope.publishRevenue(amount: Int) {
+        val order = mayOrder.copy(chargedAmount = BigDecimal.fromInt(amount))
+        publishLedger(orderSource, campaignSource, listOf(order))
+        testScheduler.runCurrent()
+    }
+
+    /**
+     * 目前顯示的本月營業額
+     *
+     * @param store 已經顯示統計的 Store
+     * @return 營業額
+     */
+    private fun revenueOf(store: Store<DashboardState, DashboardIntent, DashboardOutput>): String =
+        (store.state.value.content as DashboardContent.Overview).month.revenue
+
+    /**
      * 兩個查詢以同一個序號讀到內容，並說明收到的意圖；計算的結果另外以 [receiveOverview] 說明
      *
      * @param orders 查詢讀到的訂單，至少一筆
@@ -973,9 +1323,51 @@ class DashboardStoreTest {
     ) {
         val ledger = StatisticsLedger(orders, campaigns)
         receive(LedgerReceived(ledger, isCampaignReadFailed)) {
-            copy(inputs = inputs.copy(ledger = ledger, isReloadNeeded = isCampaignReadFailed))
+            copy(
+                activeOrderCount = orders.activeOrderCount(),
+                inputs = inputs.copy(ledger = ledger, isReloadNeeded = isCampaignReadFailed),
+            )
         }
     }
+
+    /**
+     * 分頁不在畫面上時兩個查詢讀到內容，並說明只更新進行中的筆數、記下略過計算
+     *
+     * @param orders 查詢讀到的訂單，至少一筆
+     */
+    private fun StoreTester<DashboardState, DashboardIntent, DashboardOutput>.receiveDeferredLedger(
+        orders: List<LedgerOrder>,
+    ) {
+        publishLedger(orderSource, campaignSource, orders)
+        val ledger = StatisticsLedger(orders, emptyList())
+        receive(LedgerReceived(ledger, isCampaignReadFailed = false)) {
+            copy(activeOrderCount = orders.size, inputs = inputs.copy(ledger = ledger)).hidden(isDeferred = true)
+        }
+    }
+
+    /**
+     * 所在的分頁離開畫面的狀態
+     *
+     * @param isDeferred 是否已經略過計算
+     * @return 內容不變的狀態
+     */
+    private fun DashboardState.hidden(isDeferred: Boolean): DashboardState =
+        copy(inputs = inputs.copy(tab = ResidentTabActivity(isVisible = false, isCalculationDeferred = isDeferred)))
+
+    /**
+     * 所在的分頁在畫面上的狀態
+     *
+     * @return 內容不變的狀態
+     */
+    private fun DashboardState.shown(): DashboardState = copy(inputs = inputs.copy(tab = ResidentTabActivity()))
+
+    /**
+     * 回到畫面、略過的計算還沒補完的狀態
+     *
+     * @return 內容不變的狀態
+     */
+    private fun DashboardState.catchingUp(): DashboardState =
+        copy(inputs = inputs.copy(tab = ResidentTabActivity(isCatchingUp = true)))
 
     /** 兩個查詢讀到空的內容，並說明換成首次使用的內容 */
     private fun StoreTester<DashboardState, DashboardIntent, DashboardOutput>.receiveNoOrders() {
@@ -983,7 +1375,7 @@ class DashboardStoreTest {
         publishLedger(orderSource, campaignSource, orders)
         val ledger = StatisticsLedger(orders, emptyList())
         receive(LedgerReceived(ledger, isCampaignReadFailed = false)) {
-            copy(content = DashboardContent.Onboarding, inputs = inputs.copy(ledger = ledger))
+            copy(content = DashboardContent.Onboarding, activeOrderCount = 0, inputs = inputs.copy(ledger = ledger))
         }
     }
 
@@ -998,7 +1390,8 @@ class DashboardStoreTest {
         calendarSettings: LedgerCalendarSettings = taipeiCalendar,
     ) {
         receive(OverviewCalculated(expected, calendarSettings)) {
-            copy(content = expected, inputs = inputs.copy(calendarSettings = calendarSettings))
+            val tab = inputs.tab.finishingCatchUp()
+            copy(content = expected, inputs = inputs.copy(calendarSettings = calendarSettings, tab = tab))
         }
     }
 
@@ -1081,7 +1474,6 @@ class DashboardStoreTest {
     private fun makeRecentItem(order: LedgerOrder) = RecentOrderItem(
         id = order.id,
         customerName = "Amy",
-        customerInitials = "A",
         status = order.status,
         orderedAtEpochMillis = order.date.toEpochMilliseconds(),
         itemSummary = null,

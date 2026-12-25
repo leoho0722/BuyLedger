@@ -6,7 +6,6 @@ import com.leoho.buyledger.shared.coremodel.PaymentReceiptStatus
 import com.leoho.buyledger.shared.data.photo.PhotoFile
 import com.leoho.buyledger.shared.data.photo.PhotoInput
 import com.leoho.buyledger.shared.data.records.RecordValues
-import kotlin.time.Duration.Companion.milliseconds
 
 /**
  * 交給平台的訂單讀寫，每個函式呼叫 [OrderRepository] 的同名函式
@@ -65,7 +64,7 @@ public class OrderLedger internal constructor(
      * @return 已儲存、訂單已經在別處改過，或失敗的原因
      */
     public suspend fun saveOrder(order: StagedOrder, base: RawOrder): OrderSaveResult =
-        order.withBase(base) { input, baseOrder -> repository.saveOrder(input, baseOrder, DATE_TOLERANCE) }
+        order.withBase(base) { input, baseOrder -> repository.saveOrder(input, baseOrder) }
             .toOrderSaveResult()
 
     /**
@@ -76,9 +75,8 @@ public class OrderLedger internal constructor(
      * @return 已儲存、訂單已經在別處改過，或失敗的原因
      */
     public suspend fun saveOrderPersistingPhotos(order: StagedOrder, base: RawOrder): OrderSaveResult =
-        order.withBase(base) { input, baseOrder ->
-            repository.saveOrderPersistingPhotos(input, baseOrder, DATE_TOLERANCE)
-        }.toOrderSaveResult()
+        order.withBase(base) { input, baseOrder -> repository.saveOrderPersistingPhotos(input, baseOrder) }
+            .toOrderSaveResult()
 
     /**
      * 只更新訂單狀態，其他內容維持目前保存的值
@@ -128,15 +126,8 @@ public class OrderLedger internal constructor(
      */
     public suspend fun mergeOrders(newOrder: StagedOrder, sources: List<RawOrder>): OrderMergeResult =
         newOrder.toOrderInput().flatMapSuccess { input ->
-            sources.toLedgerOrders().flatMapSuccess { repository.mergeOrders(input, it, DATE_TOLERANCE) }
+            sources.toLedgerOrders().flatMapSuccess { repository.mergeOrders(input, it) }
         }.toOrderMergeResult()
-
-    /** 比對基底時的容許值 */
-    private companion object {
-
-        /** iOS 的日期是浮點數，換算成毫秒時可能相差 1 毫秒 */
-        val DATE_TOLERANCE = 1.milliseconds
-    }
 }
 
 /**

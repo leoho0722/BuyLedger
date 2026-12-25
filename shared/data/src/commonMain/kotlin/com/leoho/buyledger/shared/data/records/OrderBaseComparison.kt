@@ -3,18 +3,10 @@ package com.leoho.buyledger.shared.data.records
 import com.leoho.buyledger.shared.coremodel.LedgerOrder
 import com.leoho.buyledger.shared.data.RawOrder
 import com.leoho.buyledger.shared.data.toRawOrder
-import kotlin.time.Duration
 import kotlin.time.Instant
 
-/**
- * 比對資料庫的訂單和呼叫端編輯前讀到的內容，兩者不同代表訂單已經在別處改過
- *
- * @param dateTolerance 日期相差在這個範圍內視為相同；平台的日期換算會有誤差時才大於 0
- */
-internal class OrderBaseComparison(dateTolerance: Duration) {
-
-    /** 視為相同的日期最多相差多少毫秒 */
-    private val toleranceMillis = dateTolerance.inWholeMilliseconds
+/** 比對資料庫的訂單和呼叫端編輯前讀到的內容，兩者不同代表訂單已經在別處改過 */
+internal object OrderBaseComparison {
 
     /**
      * 檢查訂單是否還是呼叫端讀到的內容
@@ -48,10 +40,10 @@ internal class OrderBaseComparison(dateTolerance: Duration) {
      *
      * @param first 其中一個日期
      * @param second 另一個日期
-     * @return 相差在容許的範圍內時為 `true`
+     * @return 相差不到 1 毫秒時為 `true`
      */
     private fun isSameDate(first: Instant, second: Instant): Boolean =
-        (first - second).absoluteValue.inWholeMilliseconds <= toleranceMillis
+        (first - second).absoluteValue.inWholeMilliseconds == 0L
 
     /**
      * 轉成可以直接比較的內容，數值不同的寫法會變成相同

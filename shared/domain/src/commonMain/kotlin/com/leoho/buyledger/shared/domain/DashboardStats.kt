@@ -86,7 +86,7 @@ public data class DashboardStats(
                 cost = current.cost,
                 profit = current.profit,
                 margin = current.margin,
-                activeCount = orders.count { it.status in OrderStatus.activeStatuses },
+                activeCount = orders.activeOrderCount(),
                 orderCount = current.orderCount,
                 goal = monthlyGoal,
                 goalProgress = displayRatio(current.profit, monthlyGoal).coerceIn(0.0, 1.0),
@@ -138,3 +138,10 @@ public data class DashboardStats(
         val orderCount = summaries.size
     }
 }
+
+/**
+ * 進行中的訂單筆數，不限月份
+ *
+ * @return 狀態屬於 [OrderStatus.activeStatuses] 的筆數
+ */
+public fun List<LedgerOrder>.activeOrderCount(): Int = count { it.status in OrderStatus.activeStatuses }

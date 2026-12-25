@@ -20,7 +20,13 @@ public class LedgerQueries(
     public val campaigns: LedgerQuerySource<List<Campaign>>,
     public val lookups: LedgerQuerySource<LookupCatalogReadResult>,
     public val reminderLinks: LedgerQuerySource<Map<String, CampaignReminderLink>>,
-)
+) {
+
+    /** 讓最近一次讀取沒有完整成功的查詢各再讀一次；其他查詢不讀取 */
+    public fun reloadAfterFailures() {
+        listOf(orders, campaigns, lookups, reminderLinks).forEach { it.reloadAfterFailure() }
+    }
+}
 
 /**
  * 建立每一種查詢的來源；有人訂閱時才讀取
@@ -33,8 +39,8 @@ public class LedgerQueries(
 @LedgerAssemblyApi
 public fun makeLedgerQueries(changes: LedgerChanges, scope: CoroutineScope, loader: LedgerQueryLoader): LedgerQueries =
     LedgerQueries(
-        orders = LedgerQuery(changes, scope, loader::loadOrders),
-        campaigns = LedgerQuery(changes, scope, loader::loadCampaigns),
-        lookups = LedgerQuery(changes, scope, loader::loadLookups),
-        reminderLinks = LedgerQuery(changes, scope, loader::loadReminderLinks),
+        orders = LedgerQuery(changes, scope, load = loader::loadOrders),
+        campaigns = LedgerQuery(changes, scope, load = loader::loadCampaigns),
+        lookups = LedgerQuery(changes, scope, isComplete = { it.failures.isEmpty() }, load = loader::loadLookups),
+        reminderLinks = LedgerQuery(changes, scope, load = loader::loadReminderLinks),
     )

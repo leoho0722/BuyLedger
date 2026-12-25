@@ -10,7 +10,9 @@ import com.leoho.buyledger.shared.coremodel.PaymentReceiptStatus
 import com.leoho.buyledger.shared.data.CampaignEdits
 import com.leoho.buyledger.shared.data.CampaignSaveOutcome
 import com.leoho.buyledger.shared.data.LedgerQuerySource
+import com.leoho.buyledger.shared.data.OrderEdits
 import com.leoho.buyledger.shared.data.PersistenceResult
+import com.leoho.buyledger.shared.data.SeenOrder
 import com.leoho.buyledger.shared.domain.isSettled
 import com.leoho.buyledger.shared.presentation.CommitResult
 import com.leoho.buyledger.shared.presentation.Destination
@@ -41,6 +43,9 @@ internal enum class CampaignDetailEffectKey : EffectKey {
     /** 變更狀態的寫入 */
     CHANGE_STATUS,
 
+    /** 變更訂單收款狀態的寫入 */
+    CHANGE_RECEIPT,
+
     /** 結團的寫入 */
     SETTLE,
 
@@ -52,15 +57,17 @@ internal enum class CampaignDetailEffectKey : EffectKey {
 private typealias DetailNext = Next<CampaignDetailState, CampaignDetailIntent, CampaignDetailOutput>
 
 /**
- * 開團詳情的邏輯：訂閱開團、訂單與提醒，變更狀態、結團、刪除，開團消失時要求關閉
+ * 開團詳情的邏輯：訂閱開團、訂單與提醒，變更狀態與訂單的收款狀態、結團、刪除，開團消失時要求關閉
  *
  * @property campaignId 要顯示的開團
  * @property isShowingUnpaidOnly 開啟時是否只顯示未收款
  * @property edits 開團的寫入
+ * @property orderEdits 訂單收款狀態的寫入
  * @property orders 全部訂單的查詢
  * @property campaigns 全部開團的查詢
  * @property reminderLinks 提醒的查詢
  * @param scheduler 系統行事曆
+ * @param reminderQueue App 共用的提醒排隊
  * @property clock 結團日期的來源
  * @property nameCollator 名稱的排序規則
  */
@@ -68,16 +75,18 @@ internal class CampaignDetailReducer(
     private val campaignId: String,
     private val isShowingUnpaidOnly: Boolean,
     private val edits: CampaignEdits,
+    private val orderEdits: OrderEdits,
     private val orders: LedgerQuerySource<List<LedgerOrder>>,
     private val campaigns: LedgerQuerySource<List<Campaign>>,
     private val reminderLinks: LedgerQuerySource<Map<String, CampaignReminderLink>>,
     scheduler: CalendarReminderScheduler,
+    reminderQueue: CampaignReminderQueue,
     private val clock: Clock,
     private val nameCollator: NameCollator,
 ) : Reducer<CampaignDetailState, CampaignDetailIntent, CampaignDetailOutput> {
 
     /** 刪除開團與提醒事件 */
-    private val reconciler = CampaignReminderReconciler(edits, scheduler)
+    private val reconciler = CampaignReminderReconciler(edits, scheduler, reminderQueue)
 
     /**
      * 還沒有讀到帳本的狀態
@@ -111,6 +120,7 @@ internal class CampaignDetailReducer(
         DetailStatusSaved, DetailSettlementSaved -> Next(state.copy(isWriting = false))
         DetailStatusFailed -> Next(state.copy(isWriting = false, notice = CampaignNotice.STATUS_CHANGE_FAILED))
         DetailSettlementFailed -> Next(state.copy(isWriting = false, notice = CampaignNotice.SETTLEMENT_FAILED))
+        is DetailReceiptFinished -> finishReceipt(state, intent)
         is DetailDeleted -> deleted(state, intent)
         DetailDeletionFailed -> closeIfMissing(
             Next(
@@ -314,19 +324,36 @@ internal class CampaignDetailReducer(
     }
 
     /**
-     * 要求切換訂單的收款狀態
+     * 把訂單改成另一個收款狀態，畫面在資料庫變更後才更新
      *
      * @param state 目前的狀態
      * @param orderId 訂單編號
-     * @return 找不到訂單時沒有輸出
+     * @return 找不到訂單或這筆訂單寫入中時不寫入
      */
     private fun toggleReceipt(state: CampaignDetailState, orderId: String): DetailNext {
-        val order = state.inputs.ledger?.orders?.firstOrNull { it.id == orderId } ?: return Next(state)
+        val inputs = state.inputs
+        val order = inputs.ledger?.orders?.firstOrNull { it.id == orderId }
+        if (order == null || orderId in inputs.receiptWritingOrderIds) return Next(state)
         val target = when (order.paymentReceiptStatus) {
             PaymentReceiptStatus.PENDING -> PaymentReceiptStatus.RECEIVED
             PaymentReceiptStatus.RECEIVED -> PaymentReceiptStatus.PENDING
         }
-        return Next(state, outputs = listOf(CampaignDetailOutput.ReceiptStatusToggleRequested(orderId, target)))
+        val writing = inputs.copy(receiptWritingOrderIds = inputs.receiptWritingOrderIds + orderId)
+        val write = updateReceiptStatus(orderEdits, SeenOrder(order.id, order.status), target)
+        return Next(state.copy(inputs = writing), effects = listOf(write))
+    }
+
+    /**
+     * 收款狀態的寫入結束
+     *
+     * @param state 目前的狀態
+     * @param intent 寫入的結果
+     * @return 這筆訂單可以再次變更；沒有變更時帶有通知
+     */
+    private fun finishReceipt(state: CampaignDetailState, intent: DetailReceiptFinished): DetailNext {
+        val inputs = state.inputs
+        val finished = inputs.copy(receiptWritingOrderIds = inputs.receiptWritingOrderIds - intent.orderId)
+        return Next(state.copy(notice = intent.notice ?: state.notice, inputs = finished))
     }
 
     /**

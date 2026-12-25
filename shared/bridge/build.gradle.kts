@@ -42,6 +42,7 @@ kotlin {
             iosMain {
                 kotlin.srcDir("src/iosDebugMain/kotlin")
                 dependencies {
+                    implementation(projects.debugSupport)
                     implementation(projects.interopProbe)
                 }
             }

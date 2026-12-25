@@ -9,10 +9,13 @@ import com.leoho.buyledger.shared.coremodel.CustomerTier
 import com.leoho.buyledger.shared.coremodel.LedgerCustomer
 import com.leoho.buyledger.shared.coremodel.LedgerOrder
 import com.leoho.buyledger.shared.coremodel.NameCollator
+import com.leoho.buyledger.shared.coremodel.OrderStatus
 import com.leoho.buyledger.shared.coremodel.PaymentReceiptStatus
 import com.leoho.buyledger.shared.data.CampaignSaveOutcome
+import com.leoho.buyledger.shared.data.OrderUpdateOutcome
 import com.leoho.buyledger.shared.data.PersistenceFailure
 import com.leoho.buyledger.shared.data.PersistenceResult
+import com.leoho.buyledger.shared.data.SeenOrder
 import com.leoho.buyledger.shared.presentation.Destination
 import com.leoho.buyledger.shared.presentation.EffectKey
 import com.leoho.buyledger.shared.presentation.FakeLedgerQuerySource
@@ -22,6 +25,7 @@ import com.leoho.buyledger.shared.presentation.StoreFaultKind
 import com.leoho.buyledger.shared.presentation.StoreRuntime
 import com.leoho.buyledger.shared.presentation.StoreTester
 import com.leoho.buyledger.shared.presentation.makeTestRuntime
+import com.leoho.buyledger.shared.presentation.orderdetail.FakeOrderEdits
 import com.leoho.buyledger.shared.presentation.statistics.AdjustableClock
 import com.leoho.buyledger.shared.presentation.statistics.makeCampaign
 import com.leoho.buyledger.shared.presentation.statistics.makeLedgerOrder
@@ -58,6 +62,9 @@ class CampaignDetailStoreTest {
 
     /** 開團寫入的替身 */
     private val edits = FakeCampaignEdits()
+
+    /** 訂單寫入的替身 */
+    private val orderEdits = FakeOrderEdits()
 
     /** 和寫入共用呼叫紀錄的行事曆 */
     private val scheduler = FakeCalendarReminderScheduler(edits.calls)
@@ -285,10 +292,9 @@ class CampaignDetailStoreTest {
         val kept = content.copy(name = "B團", isOrderReadFailed = true)
         receive(DetailCalculated(kept)) { copy(content = kept) }
         expectFault(StoreFaultKind.LOAD_FAILED)
-        send(CampaignDetailIntent.ReceiptToggleTapped(unpaidOrder.id))
-        expectOutputs(
-            CampaignDetailOutput.ReceiptStatusToggleRequested(unpaidOrder.id, PaymentReceiptStatus.RECEIVED),
-        )
+        orderEdits.storeOrders(*orders.toTypedArray())
+        send(CampaignDetailIntent.ReceiptToggleTapped(unpaidOrder.id)) { writingReceipts(unpaidOrder.id) }
+        receive(DetailReceiptFinished(unpaidOrder.id, notice = null)) { writingReceipts() }
         send(CampaignDetailIntent.RetryRequested)
         testScope.testScheduler.runCurrent()
         assertEquals(1, orderSource.reloadCount)
@@ -545,23 +551,72 @@ class CampaignDetailStoreTest {
         }
     }
 
-    /** 驗證點選收款狀態只送出要改成的狀態，找不到訂單時沒有輸出 */
+    // spectra-scenario: app-layer-boundaries / Cross-feature intent is written by the screen's own store
+    /** 驗證點選收款狀態時以畫面看到的訂單寫入相反的狀態，不同訂單可以同時寫入，同一筆寫入中不重複寫入 */
     @Test
-    fun send_切換收款_送出相反狀態() = testDetail {
+    fun send_切換收款_寫入相反狀態() = testDetail {
         // Given
         loadDetail()
+        orderEdits.storeOrders(paidOrder, unpaidOrder)
+
+        // When
+        send(CampaignDetailIntent.ReceiptToggleTapped(paidOrder.id)) { writingReceipts(paidOrder.id) }
+        send(CampaignDetailIntent.ReceiptToggleTapped(paidOrder.id))
+        send(CampaignDetailIntent.ReceiptToggleTapped(unpaidOrder.id)) {
+            writingReceipts(paidOrder.id, unpaidOrder.id)
+        }
+        send(CampaignDetailIntent.ReceiptToggleTapped("missing"))
+
+        // Then
+        receive(DetailReceiptFinished(paidOrder.id, notice = null)) { writingReceipts(unpaidOrder.id) }
+        receive(DetailReceiptFinished(unpaidOrder.id, notice = null)) { writingReceipts() }
+        assertEquals(
+            listOf(
+                listOf("updateReceiptStatus", SeenOrder(paidOrder.id, paidOrder.status), PaymentReceiptStatus.PENDING),
+                listOf(
+                    "updateReceiptStatus",
+                    SeenOrder(unpaidOrder.id, unpaidOrder.status),
+                    PaymentReceiptStatus.RECEIVED,
+                ),
+            ),
+            orderEdits.calls,
+        )
+    }
+
+    // spectra-scenario: order-write-ordering / Failed receipt status change leaves the order untouched
+    /** 驗證收款狀態寫入失敗時顯示通知，內容不變且可以再試一次 */
+    @Test
+    fun send_收款寫入失敗_顯示通知且內容不變() = testDetail {
+        // Given
+        loadDetail()
+        orderEdits.updateResult = PersistenceResult.Failure(PersistenceFailure.DatabaseUnavailable)
+
+        // When
+        send(CampaignDetailIntent.ReceiptToggleTapped(unpaidOrder.id)) { writingReceipts(unpaidOrder.id) }
+
+        // Then
+        receive(DetailReceiptFinished(unpaidOrder.id, CampaignNotice.RECEIPT_CHANGE_FAILED)) {
+            writingReceipts().copy(notice = CampaignNotice.RECEIPT_CHANGE_FAILED)
+        }
+    }
+
+    /** 驗證訂單已在別處合併或刪除時不寫入，並告知這次沒有變更 */
+    @Test
+    fun send_訂單已在別處合併或刪除_告知沒有變更() = testDetail {
+        // Given
+        loadDetail()
+        val notice = CampaignNotice.RECEIPT_ORDER_CHANGED_ELSEWHERE
+        val merged = unpaidOrder.copy(status = OrderStatus.MERGED)
+        orderEdits.updateResult = PersistenceResult.Success(OrderUpdateOutcome.Conflict(listOf(merged)))
 
         // When / Then
-        send(CampaignDetailIntent.ReceiptToggleTapped(paidOrder.id))
-        expectOutputs(
-            CampaignDetailOutput.ReceiptStatusToggleRequested(paidOrder.id, PaymentReceiptStatus.PENDING),
-        )
-        send(CampaignDetailIntent.ReceiptToggleTapped(unpaidOrder.id))
-        expectOutputs(
-            CampaignDetailOutput.ReceiptStatusToggleRequested(unpaidOrder.id, PaymentReceiptStatus.RECEIVED),
-        )
-        send(CampaignDetailIntent.ReceiptToggleTapped("missing"))
-        assertEquals(emptyList(), edits.calls)
+        send(CampaignDetailIntent.ReceiptToggleTapped(unpaidOrder.id)) { writingReceipts(unpaidOrder.id) }
+        receive(DetailReceiptFinished(unpaidOrder.id, notice)) { writingReceipts().copy(notice = notice) }
+        send(CampaignDetailIntent.NoticeDismissed) { copy(notice = null) }
+
+        orderEdits.updateResult = null
+        send(CampaignDetailIntent.ReceiptToggleTapped(unpaidOrder.id)) { writingReceipts(unpaidOrder.id) }
+        receive(DetailReceiptFinished(unpaidOrder.id, notice)) { writingReceipts().copy(notice = notice) }
     }
 
     /** 驗證點選編輯送出表單目的地 */
@@ -586,11 +641,13 @@ class CampaignDetailStoreTest {
         // When
         store.send(CampaignDetailIntent.StatusSelected(CampaignStatus.CLOSED))
         store.send(CampaignDetailIntent.StatusSelected(CampaignStatus.CLOSED))
+        store.send(CampaignDetailIntent.ReceiptToggleTapped(unpaidOrder.id))
         store.close()
         testScheduler.runCurrent()
 
         // Then
         assertEquals(1, edits.writes.size)
+        assertEquals(1, orderEdits.calls.size)
     }
 
     /** 驗證關閉後才知道寫入失敗時告知使用者一次 */
@@ -656,6 +713,15 @@ class CampaignDetailStoreTest {
         return content
     }
 
+    /**
+     * 正在寫入收款狀態的訂單改成 [orderIds]
+     *
+     * @param orderIds 訂單編號
+     * @return 新的狀態
+     */
+    private fun CampaignDetailState.writingReceipts(vararg orderIds: String): CampaignDetailState =
+        copy(inputs = inputs.copy(receiptWritingOrderIds = orderIds.toSet()))
+
     /** 點選刪除並確認 */
     private fun DetailTester.confirmDeletion() {
         send(CampaignDetailIntent.DeleteTapped) {
@@ -681,10 +747,12 @@ class CampaignDetailStoreTest {
             campaignId = campaign.id,
             isShowingUnpaidOnly = false,
             edits = edits,
+            orderEdits = orderEdits,
             orders = orderSource,
             campaigns = campaignSource,
             reminderLinks = linkSource,
             scheduler = scheduler,
+            reminderQueue = CampaignReminderQueue(),
             clock = clock,
             nameCollator = collator,
         )
@@ -706,10 +774,12 @@ class CampaignDetailStoreTest {
                 campaignId = campaign.id,
                 isShowingUnpaidOnly = false,
                 edits = edits,
+                orderEdits = orderEdits,
                 orders = orderSource,
                 campaigns = campaignSource,
                 reminderLinks = linkSource,
                 scheduler = scheduler,
+                reminderQueue = CampaignReminderQueue(),
                 clock = clock,
                 nameCollator = collator,
             )

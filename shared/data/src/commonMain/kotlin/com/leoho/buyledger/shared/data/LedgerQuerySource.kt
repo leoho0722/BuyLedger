@@ -14,4 +14,7 @@ public interface LedgerQuerySource<out T : Any> {
 
     /** 重新讀取一次，給使用者按重試時使用 */
     public fun reload()
+
+    /** 最近一次讀取沒有完整成功時再讀一次；回到前景時使用，已經讀到完整內容時不讀取 */
+    public fun reloadAfterFailure()
 }

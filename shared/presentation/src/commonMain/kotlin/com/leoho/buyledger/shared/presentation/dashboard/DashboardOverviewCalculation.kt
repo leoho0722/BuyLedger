@@ -120,7 +120,6 @@ private fun LedgerOrder.toRecentItem(): RecentOrderItem {
     return RecentOrderItem(
         id = id,
         customerName = customer.name,
-        customerInitials = customer.initials,
         status = status,
         orderedAtEpochMillis = date.toEpochMilliseconds(),
         itemSummary = itemSummary,

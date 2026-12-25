@@ -9,6 +9,17 @@ public sealed interface InsightsIntent {
     /** 分析頁出現，包含從其他分頁切換回來 */
     public data object ScreenAppeared : InsightsIntent
 
+    /**
+     * 所在的分頁顯示或離開畫面
+     *
+     * 離開期間收下新的內容但不計算，回到畫面時才以最新的內容計算一次
+     *
+     * 建立 Store 之後，平台要對不在畫面上的分頁先送一次 `false`，沒有送之前視為在畫面上
+     *
+     * @property isVisible 分頁是否在畫面上
+     */
+    public data class TabVisibilityChanged(val isVisible: Boolean) : InsightsIntent
+
     /** 讀取失敗後使用者要求重試 */
     public data object RetryRequested : InsightsIntent
 
