@@ -193,8 +193,8 @@ push (改到 apps/backend/ 或這個 workflow)
   - 正式部署時仍沒有核准的話，由使用者決定繼續等，或先不保留就上線 (保留並行的模板參數留空；設成 0 會停用函式)。後者的風險是帳戶內另一個專案用滿並行數時，App 的請求會失敗。核准後補上保留並重新部署。
 - 排程與 Lambda 的自動重試都設為 0，下一次排程就是重試。
 - 兩個環境共用同一把 ExchangeRate-API Key：正常情況各約每月 62 次，合計約 124 次 (計算值)，免費方案的額度是 1,500 次。上游連續失敗時正式環境每小時重查，第 3 次就有警報，不會等到額度用完。
-- 函式設定 (初始估計，在測試環境量測後調整)：arm64、256 MB、`api` 逾時 12 秒 (下載公鑰與讀取 Key 各最多 5 秒，並小於 App 的 15 秒)、`refresh-rates` 逾時 60 秒 (最壞約 50 秒)。量測冷啟動時比較 256、512 與 1024 MB。
-- 費用 (以 Context 的單價計算)：固定費用每月最多約 US$4.80 (4 個 secret US$1.60、14 個警報 US$1.40、6 個自訂指標 US$1.80)。有人以每秒 10 個請求連續打一個月 (2,592 萬次) 約 US$64，其中 API Gateway US$33、log US$20、Lambda US$7、DynamoDB US$4；單次執行 20 ms 與每次 1 KB log 是估計，以測試環境的實際 log 核對。
+- 函式設定：arm64、512 MB (2026-12-25 在測試環境量測：冷啟動加第一個請求的中位數，256 MB 是 0.91 秒、512 MB 是 0.51 秒、1,024 MB 是 0.41 秒)、`api` 逾時 12 秒 (下載公鑰與讀取 Key 各最多 5 秒，並小於 App 的 15 秒)、`refresh-rates` 逾時 60 秒 (最壞約 50 秒)。
+- 費用 (以 Context 的單價計算)：固定費用每月最多約 US$4.80 (4 個 secret US$1.60、14 個警報 US$1.40、6 個自訂指標 US$1.80)。有人以每秒 10 個請求連續打一個月 (2,592 萬次) 約 US$62，其中 API Gateway US$33、log US$16、Lambda US$9、DynamoDB US$4。每次 0.82 KB 的 log 是測試環境的實測值；單次執行 20 ms 是偏高的估計，實測沒有 token 的請求約 2 ms。
 - AWS 沒有「到達金額就停」的功能，所以靠節流封住速度、靠警報通知；必要時把函式的保留並行設為 0 立即停用。
 - 節流在驗證 App Check 之前計數，不帶 token 的請求也會用掉額度，所以有人持續亂送請求時，App 可能暫時收到 429。這是使用 HTTP API 與預設網址的已知限制，由請求量警報發現；要改善時在前面加上 CloudFront 與 WAF，那時才需要自訂網域。
 - 未採用：AWS WAF (HTTP API 不支援)、API Gateway 的存取 log (會記下 IP)。
@@ -229,7 +229,7 @@ push (改到 apps/backend/ 或這個 workflow)
   3. 不含選單模型的模型群組，速率上限設為 0。Anthropic 的上限以模型群組為單位：Sonnet 5.6 與 5.5 同一組，Opus 5.6 與 5.5 同一組，所以偷到 Key 的人還能用 Sonnet 5.5 與 Opus 5.5。它們的單價和 5.6 相同，損失仍由每月花費上限封住。
 - 這三項就是「可以把 Key 發給 App」的前提，只在 spec `backend-deployment`「A production provider key is uploaded only after its spending limit is confirmed」定義一次，`03-ios-backend-credentials`、`13-finalize-ios-3-0-0` 與 `15-android-feature-screens` 都引用它。前提在發放期間要一直成立，不是只在上傳那天。
 - 前提不再成立時 (例如花費上限被移除)，由開發者在 Anthropic 停用 Key，條件恢復後才重新啟用或換新。後端不另外做停止發放的開關：開關只能擋住還沒發出的 Key，停用對已經在裝置上的 Key 也有效。
-- 選單內的每個模型也要先通過 `01-backend-service` 定義的實測，使用者才核准第一次正式部署：`models.json` 先放了使用者選定的三個模型，2026-12-25 實測時 Anthropic 帳號的額度已用完，還沒有結果。
+- 選單內的每個模型也要先通過 `01-backend-service` 定義的實測，使用者才核准第一次正式部署：三個模型在 2026-12-25 都通過 (六次都在 30 秒內完成)，但 Haiku 5.5 處理 200 個品項時三次有兩次數量算錯，要不要調整由使用者在核准之前決定。
 - 到達上限時 AI 摘要對所有使用者停止，App 顯示「API 配額已用罄，請稍後再試。」；自填 Key 的使用者不受影響。
 - 決策來源：主對話代選，依據使用者「發放原始金鑰」的決定；只定義一次與「停止發放等於停用 Key」依架構審查的建議。
 
@@ -291,7 +291,7 @@ push (改到 apps/backend/ 或這個 workflow)
 | 第一次部署前 | GitHub | 輸入 `backend-test` 的 secrets；ExchangeRate-API 沿用現有的 Key |
 | 測試環境部署後 | Anthropic、GitHub | 在測試工作區建立第二把 Key 並更新 `backend-test` 的 secret，再停用第一把，供撤換與疑似外洩的演練使用 |
 | 正式部署前 | Anthropic | 建立正式工作區，設定花費上限、通知與模型速率上限，建立 Key |
-| 正式部署前 | Anthropic | 儲值或提高額度，讓主對話完成選單內三個模型的實測；沒通過的模型由使用者決定做法 |
+| 正式部署前 | 決定 | Haiku 5.5 在 200 個品項時會算錯數量 (見 `01-backend-service` 的 `decisions.md`)：維持現狀、更換預設模型，或改由程式先加總 |
 | 正式部署前 | GitHub | 輸入 `backend-production` 的 secrets；上面各列都完成後，核准正式部署 |
 | App 送審前 | ExchangeRate-API | 寫信確認條款 (見 Open Questions) |
 

@@ -40,13 +40,13 @@ Parameters:
 Mappings:
   Settings:
     test:
-      MemorySize: 256
+      MemorySize: 512
       RefreshSchedule: rate(12 hours)
       RefreshPeriodSeconds: 43200
       # 1 小時內發放的 Key 超過這個次數就通知
       CredentialAlarmThreshold: 200
     production:
-      MemorySize: 256
+      MemorySize: 512
       RefreshSchedule: rate(1 hour)
       RefreshPeriodSeconds: 3600
       CredentialAlarmThreshold: 200
