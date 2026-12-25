@@ -35,7 +35,7 @@
 | --- | --- | --- |
 | stack | `buyledger-backend-test` | `buyledger-backend-production` |
 | 用途 | 部署驗證、Debug build | TestFlight 與 App Store 的 build |
-| Anthropic Key | 測試工作區的 Key | 正式工作區的 Key |
+| Anthropic Key | 測試用的 Key，不另設工作區 (見 `decisions.md`) | 正式工作區的 Key |
 | 接受的 App | iOS App、部署測試用的 App | 只有 iOS App |
 | 匯率更新 | 每 12 小時 | 每小時 |
 | `api` 的保留並行數 | 不保留 | 20 |
@@ -287,9 +287,9 @@ push (改到 apps/backend/ 或這個 workflow)
 | 第一次部署前 | AWS | 在本機部署 `bootstrap.yaml` 兩次 (測試與正式各一次，正式的另外開啟終止保護)，或明確同意由主對話以使用者的 AWS 身分執行 |
 | 第一次部署前 | AWS | 訂閱兩個環境的警報 email，並點選確認信裡的連結 |
 | 第一次部署前 | Firebase | 登記部署測試用的 App 與它的 debug token |
-| 第一次部署前 | Anthropic | 建立測試工作區 (低額花費上限) 與 Key |
+| 第一次部署前 | Anthropic | 提高現有 Key 的用量限制 (使用者 2026-12-25 決定，取代另建測試工作區) |
 | 第一次部署前 | GitHub | 輸入 `backend-test` 的 secrets；ExchangeRate-API 沿用現有的 Key |
-| 測試環境部署後 | Anthropic、GitHub | 在測試工作區建立第二把 Key 並更新 `backend-test` 的 secret，再停用第一把，供撤換與疑似外洩的演練使用 |
+| 測試環境部署後 | Anthropic、GitHub | 建立第二把 Key 並更新 `backend-test` 的 secret，供撤換的演練使用。第一把仍內建在已安裝的 App 內，不停用 |
 | 正式部署前 | Anthropic | 建立正式工作區，設定花費上限、通知與模型速率上限，建立 Key |
 | 正式部署前 | 決定 | Haiku 5.5 在 200 個品項時會算錯數量 (見 `01-backend-service` 的 `decisions.md`)：維持現狀、更換預設模型，或改由程式先加總 |
 | 正式部署前 | GitHub | 輸入 `backend-production` 的 secrets；上面各列都完成後，核准正式部署 |

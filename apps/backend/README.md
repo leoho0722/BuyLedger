@@ -153,7 +153,7 @@ Secret 的內容就是 Key 本身，不是 JSON，不含空白與換行。
 | 使用者 | 部署驗證、Debug build | TestFlight 與 App Store 的 build | App 的建置設定 |
 | 部署 | 推送後自動 | 測試環境通過，並由開發者核准 | workflow 與 GitHub 的 environment |
 | 可以部署的分支 | 加上 `features/backend-*` | `main`、`features/kmp-3.0.0` | GitHub 的 environment，由 `scripts/check-environment-protection.sh` 檢查 |
-| 供應商的 Key | 測試工作區的 Anthropic Key | 正式工作區的 Anthropic Key | environment secrets |
+| Anthropic Key | 測試用的 Key，只給部署驗證與 Debug build | 正式工作區專用的 Key | environment secrets |
 | 接受的 App | App 本身與部署測試專用的 App | 只有 App 本身 | environment secrets |
 | 匯率更新 | 每 12 小時 | 每小時 | `infra/service.yaml` 的 `Mappings` |
 | 停擺警報 | 36 小時沒有執行 | 3 小時沒有執行 | 同上，固定是 3 個排程週期 |
@@ -220,7 +220,7 @@ Secret 的內容就是 Key 本身，不是 JSON，不含空白與換行。
    | 名稱 | `backend-test` | `backend-production` | 內容 |
    | --- | --- | --- | --- |
    | `AWS_DEPLOY_ROLE_ARN` | 必要 | 必要 | 第 3 步的輸出值 `DeployRoleArn`，兩個環境不同 |
-   | `ANTHROPIC_API_KEY` | 必要 | 必要 | 各自工作區的 Key |
+   | `ANTHROPIC_API_KEY` | 必要 | 必要 | 兩個環境使用不同的 Key，正式的來自專用的工作區 |
    | `EXCHANGE_RATE_API_KEY` | 必要 | 必要 | 兩個環境可以相同 |
    | `FIREBASE_PROJECT_ID` | 必要 | 必要 | Firebase 專案 ID |
    | `FIREBASE_IOS_APP_ID` | 必要 | 必要 | iOS App 的 App ID，含有 `:ios:` |
@@ -244,7 +244,7 @@ Secret 的內容就是 Key 本身，不是 JSON，不含空白與換行。
 
 第一次部署測試或正式環境時，可能收到一封「匯率更新連續 3 個排程週期沒有執行」的警報，因為建立當下還沒有任何執行紀錄。正式環境幾分鐘內恢復；測試環境的這個警報每小時才評估一次，要 1 至 2 小時。恢復時不會另外寄信，在 CloudWatch 的 Alarms 查看狀態。
 
-### 修改 `bootstrap.yaml`
+### 修改 `bootstrap.yaml` (尚未演練)
 
 部署流程不會套用這份模板的改動，要由開發者部署。以下情況需要重新部署：
 
@@ -268,6 +268,8 @@ Secret 的內容就是 Key 本身，不是 JSON，不含空白與換行。
    - `FunctionBoundary` 有改動時，確認正式環境目前的函式仍有它需要的權限。
 
 ### 操作
+
+標題寫著「尚未演練」的步驟是依設計寫成的，還沒有實際執行過；其餘的都在測試環境執行過。
 
 **同一時間只有一個正式部署在等待核准**：它會擋住較新的部署與回復，所以要部署別的版本時，先拒絕 (Reject) 或取消舊的那一個。沒有處理的核准在 30 天後失敗。
 
@@ -302,15 +304,15 @@ Secret 的內容就是 Key 本身，不是 JSON，不含空白與換行。
 3. 確認**那個環境的 job 成功**，而且它自己的摘要同時寫明「供應商已接受」與「兩把 Key 已寫入這個環境」。「供應商已接受」在寫入之前就會出現，另一個環境的摘要也不算數。寫的是還沒有驗證時，先不要停用舊的 Key，之後再重新執行一次。
 4. 24 小時後停用舊的 Key，因為 App 每天更新一次。
 
-#### 撤換 ExchangeRate-API Key
+#### 撤換 ExchangeRate-API Key (尚未演練)
 
 更新兩個環境的 `EXCHANGE_RATE_API_KEY`，再重新執行兩個環境的部署。兩個 job 都成功，而且摘要都寫明「Key 已驗證」之後，才停用舊的 Key。
 
-#### Key 疑似外洩
+#### Key 疑似外洩 (尚未演練)
 
 先停用舊的 Key，再依上面的步驟換新，不必等 24 小時。期間 AI 摘要會失敗，換好之後 App 會自動重新取一次；匯率則沿用已存的資料。
 
-#### 停止發放 Anthropic Key
+#### 停止發放 Anthropic Key (尚未演練)
 
 在 Anthropic 停用正式的 Key，對已經在裝置上的 Key 也有效。刪除 AWS 的 secret 沒有立即的效果，執行中的後端會沿用記憶體內的 Key。
 
@@ -363,7 +365,7 @@ aws cloudformation wait stack-delete-complete --region ap-northeast-1 --stack-na
 
 刪除完成後，重新執行最新一次部署的 `Deploy Test`。正式環境不要這樣做，它的 stack 有終止保護。
 
-#### 正式環境部署後
+#### 正式環境部署後 (尚未演練)
 
 以已安裝的 App 開啟「更多」分頁的「匯率」，確認顯示更新時間。正式環境的實測不帶 token，看不出 App 的請求能不能通過驗證。
 
