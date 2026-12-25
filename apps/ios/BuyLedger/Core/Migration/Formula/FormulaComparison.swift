@@ -166,23 +166,22 @@ private extension FormulaComparison {
     /// - Parameter order: 快照的訂單
     /// - Returns: 不同的項目；全部相同時為 `nil`
     func mismatch(in order: LegacyOrder) -> FormulaMismatch? {
-        let subject = FormulaMismatch.Subject.order(id: order.id)
         do throws(SharedLedgerError) {
             let ledgerOrder = try OrderDecoder().decode(order)
             let rawOrder = try LegacyRecordConverter().convert(order)
             switch reconciliation.object.evaluateOrder(order: rawOrder).sealedType() {
             case .evaluated(let result):
                 return FormulaMismatch(
-                    subject: subject,
+                    orderID: order.id,
                     appItems: items(of: ledgerOrder.summary),
                     sharedItems: result.value.values.map { ResultItem($0) }
                 )
 
             case .failed(let result):
-                return FormulaMismatch(subject: subject, sharedFailure: result.value.failure)
+                return FormulaMismatch(orderID: order.id, sharedFailure: result.value.failure)
             }
         } catch {
-            return FormulaMismatch(subject: subject, conversionError: error)
+            return FormulaMismatch(orderID: order.id, conversionError: error)
         }
     }
 

@@ -27,8 +27,8 @@ struct InsightsTrendCard: View {
     /// 目前選取的趨勢期間，決定卡片標題
     let range: InsightsDateRange
 
-    /// 期間內淨獲利總和
-    let totalProfit: Decimal
+    /// 期間內淨獲利總和，讀不懂時為 `nil`，顯示「—」
+    let totalProfit: Decimal?
 
     /// 相對上期的成長方向，決定成長率文字的顏色
     let trend: BLTrend
@@ -81,11 +81,11 @@ private extension InsightsTrendCard {
 
     /// 期間內的淨獲利金額，朗讀內容與顯示金額相同
     var profitText: some View {
-        Text(totalProfit.formatted(.twd(locale: locale)))
+        Text(verbatim: totalProfitText)
             .font(.system(size: heroProfitSize, weight: .bold))
             .monospacedDigit()
             .foregroundStyle(.blLabel)
-            .accessibilityValue(Text(totalProfit.formatted(.twd(locale: locale))))
+            .accessibilityValue(Text(verbatim: totalProfitText))
             .accessibilityIdentifier(BLAccessibilityID.Insights.trendTotalProfit)
     }
 
@@ -99,6 +99,11 @@ private extension InsightsTrendCard {
 // MARK: - Private Method
 
 private extension InsightsTrendCard {
+
+    /// 期間內淨獲利總和的顯示文字
+    var totalProfitText: String {
+        OptionalPlaceholderFormatStyle(.twd(locale: locale)).format(totalProfit)
+    }
 
     /// 成長率文字的顏色：上升為綠色、下降為紅色、沒有比較值為三級文字色
     var deltaColor: Color {

@@ -24,23 +24,38 @@ enum BLUITestHarness {}
 @MainActor
 extension BLUITestHarness {
 
-    /// 帶 UI 測試啟動參數時準備資料庫、時間與外部服務，否則不影響正式路徑
+    /// 帶 UI 測試啟動參數時清除上一次啟動的資料，並準備設定、時間與外部服務，否則不影響正式路徑
     ///
-    /// - Returns: 已經放好測試資料的容器；不是 UI 測試時為 `nil`
+    /// - Note: 要在建立共用容器之前呼叫：容器建立時就會讀取偏好，並取用這裡替換的依賴
     /// - Note: UI 測試模式預設關閉 UIView 動畫，帶 `-BLUITestKeepViewAnimations` 時保留
-    static func prepareIfNeeded() -> ModelContainer? {
+    static func prepareEnvironmentIfNeeded() {
         let configuration = BLUITestConfiguration.current
 
         guard configuration.isEnabled else {
-            return nil
+            return
         }
 
         applyViewAnimationPolicy(for: configuration) {
             UIView.setAnimationsEnabled($0)
         }
+        resetStoredData(for: configuration)
 
-        if configuration.shouldRemoveMigrationFiles {
-            removeMigrationFiles(at: configuration.migrationFileLocations)
+        prepareDependencies {
+            $0.applyUITestOverrides(configuration)
+        }
+        @Dependency(\.settingsService) var settingsService
+        settingsService.save(configuration.initialSettings)
+    }
+
+    /// 帶 UI 測試啟動參數時建立並注入測試的資料庫，否則不影響正式路徑
+    ///
+    /// - Returns: 已經放好測試資料的容器；不是 UI 測試時為 `nil`
+    /// - Note: 要在 `prepareEnvironmentIfNeeded()` 之後呼叫，需要重設的檔案那時已經刪除
+    static func prepareDatabaseIfNeeded() -> ModelContainer? {
+        let configuration = BLUITestConfiguration.current
+
+        guard configuration.isEnabled else {
+            return nil
         }
 
         let container: ModelContainer
@@ -49,26 +64,20 @@ extension BLUITestHarness {
 
         switch configuration.persistenceMode {
         case .inMemory:
-            resetPersistedState()
             container = PersistenceContainer.makeInMemory(for: .testing)
             storeLocation = .inMemory
             shouldSeed = true
 
         case .persistent:
-            let storeURL = preparePersistentStoreURL(for: configuration)
+            let storeURL = configuration.persistentStoreURL
             storeLocation = .directory(storeURL.deletingLastPathComponent())
-            let hasExistingStore = FileManager.default.fileExists(atPath: storeURL.path)
-
-            if configuration.shouldResetPersistentStore {
-                resetPersistedState()
-                removePersistentStore(at: storeURL)
-            }
-            if !hasExistingStore {
-                // 資料庫重新建立時，不可以沿用上一個資料庫切換過的共用資料庫
-                removeMigrationFiles(at: configuration.migrationFileLocations)
-            }
+            shouldSeed = !FileManager.default.fileExists(atPath: storeURL.path)
 
             do {
+                try FileManager.default.createDirectory(
+                    at: storeURL.deletingLastPathComponent(),
+                    withIntermediateDirectories: true
+                )
                 container = try PersistenceContainer.makePersistentForTesting(storeURL: storeURL)
             } catch {
                 // UI 測試環境建不起來就無法進行測試，直接中止讓失敗立即浮現
@@ -76,8 +85,6 @@ extension BLUITestHarness {
                     "Unable to create the persistent UI test container: \(error.localizedDescription)"
                 )
             }
-
-            shouldSeed = configuration.shouldResetPersistentStore || !hasExistingStore
         }
 
         if shouldSeed {
@@ -94,9 +101,8 @@ extension BLUITestHarness {
         }
 
         prepareDependencies {
-            $0.applyUITestOverrides(
-                configuration,
-                container: container,
+            $0.buyLedgerDatabase = BuyLedgerDatabase(
+                modelContainer: container,
                 storeLocation: storeLocation
             )
         }
@@ -118,26 +124,26 @@ extension BLUITestHarness {
         prepareDependencies {
             $0.applyUITestLedgerServices(configuration)
         }
-        injectOrdersQueryFaultIfNeeded(into: environment, configuration: configuration)
+        injectLedgerQueryFaultIfNeeded(into: environment, configuration: configuration)
     }
 
-    /// 讓共用 Store 的訂單查詢依啟動參數失敗；不是 UI 測試或沒有要求訂單失敗時，不改變讀取的方式
+    /// 讓共用 Store 的查詢依啟動參數失敗；不是 UI 測試或沒有要求查詢失敗時，不改變讀取的方式
     ///
     /// - Parameters:
     ///   - environment: 提供查詢的共用物件
     ///   - configuration: UI 測試啟動設定
     ///   - sleep: 失敗之前等待指定的時長
-    static func injectOrdersQueryFaultIfNeeded(
+    static func injectLedgerQueryFaultIfNeeded(
         into environment: SharedEnvironment,
         configuration: BLUITestConfiguration,
-        sleep: @escaping BLUITestOrdersQueryFault.Sleep = { try await Task.sleep(for: $0) }
+        sleep: @escaping BLUITestLedgerQueryFault.Sleep = { try await Task.sleep(for: $0) }
     ) {
         guard configuration.isEnabled,
-              let fault = BLUITestOrdersQueryFault(configuration: configuration, sleep: sleep)
+              let fault = BLUITestLedgerQueryFault(configuration: configuration, sleep: sleep)
         else {
             return
         }
-        injectOrdersQueryFault(environment: environment, fault: fault)
+        injectLedgerQueryFault(environment: environment, fault: fault)
     }
 
     /// 測試模式且未要求保留動畫時關閉一次 UIView 動畫，其餘情況不碰動畫開關
@@ -196,6 +202,24 @@ extension BLUITestHarness {
         }
         return policyService
     }
+
+    /// 清除指定的資料庫檔案，以及 SQLite 放在旁邊的 `-shm` 與 `-wal`
+    ///
+    /// - Parameter storeURL: 要清除的 store 路徑
+    static func removePersistentStore(at storeURL: URL) {
+        let paths = ["", "-shm", "-wal"].map { storeURL.path + $0 }
+
+        for path in paths where FileManager.default.fileExists(atPath: path) {
+            do {
+                try FileManager.default.removeItem(atPath: path)
+            } catch {
+                // UI 測試環境建不起來就無法進行測試，直接中止讓失敗立即浮現
+                fatalError(
+                    "Unable to reset the persistent UI test store: \(error.localizedDescription)"
+                )
+            }
+        }
+    }
 }
 
 // MARK: - Private Method
@@ -230,6 +254,33 @@ private extension BLUITestHarness {
         }
     }
 
+    /// 清除上一次啟動留下的設定、資料庫與遷移檔案，要保留的資料不清除
+    ///
+    /// - Parameter configuration: UI 測試啟動設定
+    static func resetStoredData(for configuration: BLUITestConfiguration) {
+        var shouldRemoveMigrationFiles = configuration.shouldRemoveMigrationFiles
+
+        switch configuration.persistenceMode {
+        case .inMemory:
+            resetPersistedState()
+
+        case .persistent:
+            let storeURL = configuration.persistentStoreURL
+            if configuration.shouldResetPersistentStore {
+                resetPersistedState()
+                removePersistentStore(at: storeURL)
+            }
+            if !FileManager.default.fileExists(atPath: storeURL.path) {
+                // 資料庫重新建立時，不可以沿用上一個資料庫切換過的共用資料庫
+                shouldRemoveMigrationFiles = true
+            }
+        }
+
+        if shouldRemoveMigrationFiles {
+            removeMigrationFiles(at: configuration.migrationFileLocations)
+        }
+    }
+
     /// 清除 App 的 `UserDefaults` 測試資料
     static func resetPersistedState() {
         if let domain = Bundle.main.bundleIdentifier {
@@ -237,35 +288,6 @@ private extension BLUITestHarness {
         } else {
             print("[BuyLedger][UITest] 取不到 bundle identifier，跳過設定重置")
         }
-    }
-
-    /// 取得 UI 測試使用的穩定 store 路徑，必要時建立資料夾
-    ///
-    /// - Parameter configuration: UI 測試啟動設定
-    /// - Returns: 依種子 profile 分隔的 persistent store 路徑
-    static func preparePersistentStoreURL(for configuration: BLUITestConfiguration) -> URL {
-        let applicationSupport = FileManager.default.urls(
-            for: .applicationSupportDirectory,
-            in: .userDomainMask
-        )[0]
-        let directory = applicationSupport.appendingPathComponent(
-            "BuyLedgerUITest",
-            isDirectory: true
-        )
-
-        do {
-            try FileManager.default.createDirectory(
-                at: directory,
-                withIntermediateDirectories: true
-            )
-        } catch {
-            // UI 測試環境建不起來就無法進行測試，直接中止讓失敗立即浮現
-            fatalError(
-                "Unable to create the persistent UI test directory: \(error.localizedDescription)"
-            )
-        }
-
-        return directory.appendingPathComponent("\(configuration.seedProfile.rawValue).store")
     }
 
     /// 清除上一次啟動留下的遷移檔案
@@ -281,28 +303,6 @@ private extension BLUITestHarness {
         } catch {
             // UI 測試環境建不起來就無法進行測試，直接中止讓失敗立即浮現
             fatalError("Unable to reset the UI test migration files: \(error.localizedDescription)")
-        }
-    }
-
-    /// 清除指定 persistent store 及 SQLite sidecar 檔案
-    ///
-    /// - Parameter storeURL: 要清除的 store 路徑
-    static func removePersistentStore(at storeURL: URL) {
-        // SQLite 的附屬檔案接在完整檔名之後，不是另一個副檔名
-        let candidates = ["", "-shm", "-wal"].map { suffix in
-            storeURL.deletingLastPathComponent()
-                .appending(path: storeURL.lastPathComponent + suffix)
-        }
-
-        for candidate in candidates where FileManager.default.fileExists(atPath: candidate.path) {
-            do {
-                try FileManager.default.removeItem(at: candidate)
-            } catch {
-                // UI 測試環境建不起來就無法進行測試，直接中止讓失敗立即浮現
-                fatalError(
-                    "Unable to reset the persistent UI test store: \(error.localizedDescription)"
-                )
-            }
         }
     }
 }

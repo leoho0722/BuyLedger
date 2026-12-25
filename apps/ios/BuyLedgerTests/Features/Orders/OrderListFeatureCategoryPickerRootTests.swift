@@ -56,14 +56,6 @@ struct OrderListFeatureCategoryPickerRootTests {
             $0.orders.list.destination?.modify(\.categoryPicker) {
                 $0.dateContext = context
             }
-            $0.dashboard.dateContext = DashboardDateContext(
-                now: TestEnvironment.fixedNow,
-                calendar: TestEnvironment.fixedCalendar()
-            )
-            $0.insights.dateContext = InsightsDateContext(
-                now: TestEnvironment.fixedNow,
-                calendar: TestEnvironment.fixedCalendar()
-            )
         }
 
         // Then
@@ -133,8 +125,6 @@ struct OrderListFeatureCategoryPickerRootTests {
             $0.orders.$campaigns.withLock {
                 $0 = [updated]
             }
-            $0.dashboard.campaigns = [updated]
-            $0.insights.campaigns = [updated]
         }
 
         // Then

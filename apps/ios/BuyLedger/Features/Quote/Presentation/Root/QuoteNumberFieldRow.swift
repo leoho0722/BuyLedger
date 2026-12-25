@@ -21,14 +21,14 @@ struct QuoteNumberFieldRow: View {
     /// 單位欄位的最小寬度，隨 Dynamic Type 縮放
     @ScaledMetric private var unitMinWidth: CGFloat = 60
 
-    /// 雙向繫結的數值
-    @Binding var value: Decimal
+    /// 雙向繫結的數值；數值讀不懂時為 `nil`，顯示「—」且不提供編輯
+    let value: Binding<Decimal>?
 
     /// 此輸入列對應的焦點欄位
-    let field: QuoteFeature.State.Field
+    let field: QuoteViewState.FocusedField
 
     /// 數值欄位的鍵盤焦點，由宿主畫面持有
-    let focus: FocusState<QuoteFeature.State.Field?>.Binding
+    let focus: FocusState<QuoteViewState.FocusedField?>.Binding
 
     /// UI 測試定位用的識別碼
     let identifier: String
@@ -78,7 +78,7 @@ private extension QuoteNumberFieldRow {
 
     /// 數值輸入框，保留鍵盤類型、小數精度與焦點狀態；無障礙字級時填滿可用寬度
     var inputField: some View {
-        numberField
+        valueContent
             .frame(width: dynamicTypeSize.isAccessibilitySize ? nil : inputFieldWidth)
             .frame(maxWidth: dynamicTypeSize.isAccessibilitySize ? .infinity : nil)
             .textFieldStyle(.roundedBorder)
@@ -88,14 +88,37 @@ private extension QuoteNumberFieldRow {
             .accessibilityIdentifier(identifier)
     }
 
-    /// 以欄位名稱當無障礙名稱的數字輸入欄，使用者資料的名稱沒有 catalog key，改以無障礙標籤提供
+    /// 數字輸入欄；數值讀不懂時改為不能編輯的「—」
     @ViewBuilder
-    var numberField: some View {
+    var valueContent: some View {
+        if let value {
+            numberField(value: value)
+        } else {
+            unreadableValue
+        }
+    }
+
+    /// 數值讀不懂時顯示的「—」，沿用欄位名稱當無障礙名稱
+    @ViewBuilder
+    var unreadableValue: some View {
+        let placeholder = OptionalPlaceholderFormatStyle(Decimal.FormatStyle.number).format(nil)
+        Text(verbatim: placeholder)
+            .frame(maxWidth: .infinity, alignment: .trailing)
+            .accessibilityLabel(label.text)
+            .accessibilityValue(Text(verbatim: placeholder))
+    }
+
+    /// 以欄位名稱當無障礙名稱的數字輸入欄，使用者資料的名稱沒有 catalog key，改以無障礙標籤提供
+    ///
+    /// - Parameter value: 雙向繫結的數值
+    /// - Returns: 數字輸入欄
+    @ViewBuilder
+    func numberField(value: Binding<Decimal>) -> some View {
         switch label {
         case .localized(let resource):
             BLNumberField(
                 resource,
-                value: $value,
+                value: value,
                 format: .number.precision(precision.fractionDigits).grouping(.never),
                 prompt: Text(verbatim: "0"),
                 focus: focus,
@@ -104,7 +127,7 @@ private extension QuoteNumberFieldRow {
 
         case .verbatim(let name):
             BLNumberField(
-                value: $value,
+                value: value,
                 format: .number.precision(precision.fractionDigits).grouping(.never),
                 prompt: Text(verbatim: "0"),
                 focus: focus,
@@ -211,7 +234,7 @@ private extension QuoteNumberFieldRow {
 // MARK: - Preview
 
 #Preview("數值輸入列") {
-    @Previewable @FocusState var focusedField: QuoteFeature.State.Field?
+    @Previewable @FocusState var focusedField: QuoteViewState.FocusedField?
 
     VStack(spacing: BLSpacing.medium) {
         QuoteNumberFieldRow(
@@ -231,6 +254,16 @@ private extension QuoteNumberFieldRow {
             identifier: BLAccessibilityID.Quote.feeValueField("金流手續費"),
             label: .verbatim("金流手續費"),
             precision: .exactlyTwoDecimals,
+            unit: .verbatim("%")
+        )
+
+        QuoteNumberFieldRow(
+            value: nil,
+            field: .targetMarginPercent,
+            focus: $focusedField,
+            identifier: BLAccessibilityID.Quote.targetMarginField,
+            label: .localized("quote.calculator.label.targetMargin"),
+            precision: .wholeNumber,
             unit: .verbatim("%")
         )
     }

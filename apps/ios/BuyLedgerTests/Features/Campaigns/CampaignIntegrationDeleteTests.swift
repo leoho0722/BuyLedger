@@ -122,25 +122,17 @@ struct CampaignIntegrationDeleteTests {
             }
         }
         await store.receive(\.campaigns.writes.deleteRequested)
-        await store.receive(\.campaigns.writes.deleteResponse.success) {
-            $0.dashboard.campaigns = [otherCampaign]
-            $0.insights.campaigns = [otherCampaign]
-        }
+        await store.receive(\.campaigns.writes.deleteResponse.success)
         await store.receive(\.campaigns.writes.delegate.deleted)
         await store.receive(\.campaigns.delegate.campaignDeleted)
         await store.receive(\.campaigns.reminder.campaignRemoved)
         await store.receive(\.orders.rootRequest.cascade, cascade)
-        await store.receive(\.orders.writes.cascadeRequested, cascade) {
-            $0.dashboard.orders = expectedOrders
-            $0.insights.orders = expectedOrders
-        }
+        await store.receive(\.orders.writes.cascadeRequested, cascade)
         await store.finish()
         #expect(calls.value == ["C1", "四月團"])
         #expect(store.state.campaigns.campaigns == [otherCampaign])
         #expect(store.state.orders.orders == expectedOrders)
         #expect(store.state.campaigns.orders == expectedOrders)
-        #expect(store.state.dashboard.orders == expectedOrders)
-        #expect(store.state.insights.orders == expectedOrders)
         #expect(store.state.orders.orders[0].campaignNames == [])
         #expect(store.state.orders.orders[1].campaignNames == [])
         #expect(store.state.orders.orders[2] == other)

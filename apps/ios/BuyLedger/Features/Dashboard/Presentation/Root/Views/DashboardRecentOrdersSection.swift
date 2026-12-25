@@ -5,7 +5,7 @@
 //  Created by Leo Ho on 2026/10/5.
 //
 
-import ComposableArchitecture
+import BuyLedgerSharedPresentation
 import SwiftUI
 
 /// 總覽的「近期訂單」區段：標題列與「查看全部」，下方是訂單卡，沒有訂單時顯示空狀態
@@ -13,11 +13,11 @@ struct DashboardRecentOrdersSection: View {
 
     // MARK: - Properties
 
-    /// 畫面的狀態與事件來源，由父層建立後傳入
-    @Bindable var store: StoreOf<DashboardFeature>
+    /// 近期訂單，依日期由新到舊，已由共用模組取好顯示筆數
+    let recentOrders: [DashboardRecentOrder]
 
-    /// 近期訂單，依日期由新到舊，已由 ``DashboardStats`` 取好顯示筆數
-    let recentOrders: [LedgerOrder]
+    /// 把使用者的操作交給總覽頁的共用 Store
+    let send: @MainActor (_ intent: any SharedPresentation.dashboard.DashboardIntent) -> Void
 
     // MARK: - Body
 
@@ -49,7 +49,7 @@ private extension DashboardRecentOrdersSection {
             Spacer()
 
             Button("dashboard.overview.label.viewAll") {
-                store.send(.view(.viewAllOrdersTapped))
+                send(SharedPresentation.dashboard.DashboardIntent.AllOrdersTapped.shared)
             }
             .buttonStyle(.plain)
             .foregroundStyle(.blAccent)
@@ -75,7 +75,7 @@ private extension DashboardRecentOrdersSection {
         BLCard(padding: 0) {
             VStack(spacing: 0) {
                 ForEach(Array(recentOrders.enumerated()), id: \.element.id) { index, order in
-                    OrderRowView(order: order)
+                    OrderRowView(content: order.rowContent)
                         .padding(.horizontal, BLSpacing.large)
                         .padding(.vertical, BLSpacing.extraSmall)
                         .accessibilityIdentifier(
@@ -94,22 +94,19 @@ private extension DashboardRecentOrdersSection {
 
 // MARK: - Preview
 
+#if DEBUG
+
 #Preview("dashboard.overview.label.recentOrders") {
     DashboardRecentOrdersSection(
-        store: Store(initialState: DashboardFeature.State()) {
-            DashboardFeature()
-        },
-        recentOrders: Array(LedgerOrder.sampleOrders.prefix(4))
+        recentOrders: DashboardOverview.sample.recentOrders,
+        send: { _ in }
     )
     .padding()
 }
 
+#endif
+
 #Preview("沒有訂單") {
-    DashboardRecentOrdersSection(
-        store: Store(initialState: DashboardFeature.State()) {
-            DashboardFeature()
-        },
-        recentOrders: []
-    )
-    .padding()
+    DashboardRecentOrdersSection(recentOrders: [], send: { _ in })
+        .padding()
 }

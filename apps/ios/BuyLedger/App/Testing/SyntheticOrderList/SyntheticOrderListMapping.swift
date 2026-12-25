@@ -15,8 +15,8 @@ struct SyntheticOrderListMapping {
 
     // MARK: - Properties
 
-    /// 讀取金額與狀態，讀不懂時記錄
-    private let reader: SyntheticFieldReader
+    /// 讀取金額，讀不懂的金額與狀態都由它記錄
+    private let reader: SharedFieldReader
 
     /// 對映過的列
     private let rows = SharedRowCache<SyntheticOrderRow, SyntheticOrderRowValue>()
@@ -25,8 +25,8 @@ struct SyntheticOrderListMapping {
 
     /// 建立沒有任何列的對映
     ///
-    /// - Parameter reader: 讀取金額與狀態
-    init(reader: SyntheticFieldReader) {
+    /// - Parameter reader: 讀取金額並記錄讀不懂的欄位
+    init(reader: SharedFieldReader) {
         self.reader = reader
     }
 }
@@ -66,10 +66,22 @@ private extension SyntheticOrderListMapping {
     func makeRow(_ row: SyntheticOrderRow) -> SyntheticOrderRowValue {
         SyntheticOrderRowValue(
             row: row,
-            status: reader.status(row.status, field: "status"),
+            status: status(of: row),
             total: reader.decimal(row.total, field: "total"),
             profit: reader.decimal(row.profit, field: "profit")
         )
+    }
+
+    /// 讀取一列的訂單狀態，讀不懂時記錄
+    ///
+    /// - Parameter row: 共用模組的列
+    /// - Returns: 訂單狀態；讀不懂時為 `nil`
+    func status(of row: SyntheticOrderRow) -> OrderStatus? {
+        guard let status = OrderStatus(rawValue: row.status) else {
+            reader.reportUnreadable("status")
+            return nil
+        }
+        return status
     }
 }
 

@@ -12,7 +12,7 @@ import OSLog
 /// 元素移除時由父層呼叫 `close()`，不靠 view 或 state 副本的釋放時機
 @MainActor
 final class SharedStoreHandle<
-    ViewState: Equatable & SendableMetatype,
+    ViewState: SharedViewState,
     Intent: SendableMetatype,
     Output: SendableMetatype
 > {

@@ -5,7 +5,7 @@
 //  Created by Leo Ho on 2026/5/1.
 //
 
-import ComposableArchitecture
+import BuyLedgerSharedPresentation
 import SwiftUI
 
 /// 分析分頁的主要畫面
@@ -25,8 +25,11 @@ struct InsightsView: View {
     /// 骨架中走勢卡的高度，隨字級縮放
     @ScaledMetric private var trendPlaceholderHeight: CGFloat = 280
 
-    /// 畫面的狀態與事件來源，由父層建立後傳入
-    @Bindable var store: StoreOf<InsightsFeature>
+    /// 畫面顯示的值
+    let viewState: InsightsViewState
+
+    /// 把使用者的操作交給分析頁的共用 Store
+    let send: @MainActor (_ intent: any SharedPresentation.insights.InsightsIntent) -> Void
 
     /// App 目前選用的顯示語系
     let language: AppLanguage
@@ -42,8 +45,8 @@ struct InsightsView: View {
                 .rootNavigationTitle("orders.filter.title.insights", language: language)
         }
         .task {
-            // 共用載入掛在穩定堆疊上且只送出，避免分支互換重跑或離開畫面時取消讀取
-            store.send(.view(.task))
+            // 掛在穩定的堆疊上且只送出意圖，避免分支互換時重跑或離開畫面時取消讀取
+            send(SharedPresentation.insights.InsightsIntent.ScreenAppeared.shared)
         }
     }
 }
@@ -52,10 +55,10 @@ struct InsightsView: View {
 
 private extension InsightsView {
 
-    /// 依畫面狀態切換的主體：載入骨架、載入失敗、空狀態或分析內容，狀態只讀一次
+    /// 依讀取結果切換的主體：載入骨架、載入失敗、空狀態或分析內容
     var content: some View {
         Group {
-            switch store.screenState {
+            switch viewState.content {
             case .loading:
                 loadingPlaceholder
 
@@ -63,7 +66,7 @@ private extension InsightsView {
                 BLLoadFailureView(
                     message: message,
                     onRetry: {
-                        store.send(.view(.retryTapped))
+                        send(SharedPresentation.insights.InsightsIntent.RetryRequested.shared)
                     },
                     retryIdentifier: BLAccessibilityID.Insights.loadFailureRetryButton
                 )
@@ -72,13 +75,13 @@ private extension InsightsView {
             case .empty:
                 emptyState
 
-            case .analytics(let stats, let heatmap):
-                analyticsContent(stats: stats, heatmap: heatmap)
+            case .analytics(let analytics):
+                analyticsContent(analytics)
             }
         }
     }
 
-    /// 載入中或尚未記錄日期時顯示的骨架
+    /// 讀取帳本或第一次計算期間顯示的骨架
     var loadingPlaceholder: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: BLSpacing.large) {
@@ -97,12 +100,6 @@ private extension InsightsView {
                 RoundedRectangle(cornerRadius: BLRadius.large, style: .continuous)
                     .frame(height: rankingPlaceholderHeight)
                     .foregroundStyle(.blFillQuaternary)
-
-                if !store.campaignRanks.isEmpty {
-                    RoundedRectangle(cornerRadius: BLRadius.large, style: .continuous)
-                        .frame(height: rankingPlaceholderHeight)
-                        .foregroundStyle(.blFillQuaternary)
-                }
 
                 RoundedRectangle(cornerRadius: BLRadius.large, style: .continuous)
                     .frame(height: rankingPlaceholderHeight)
@@ -134,24 +131,22 @@ private extension InsightsView {
 
     /// 組出有分析資料時的完整內容：期間選擇器與各張分析卡片
     ///
-    /// - Parameters:
-    ///   - stats: 依記錄的日期脈絡計算的分析統計
-    ///   - heatmap: 依記錄的日期脈絡計算的下單熱力圖
+    /// - Parameter analytics: 以同一個期間與時間計算的分析統計
     /// - Returns: 可捲動的分析內容
-    func analyticsContent(stats: InsightsStats, heatmap: InsightsHeatmap) -> some View {
+    func analyticsContent(_ analytics: InsightsAnalytics) -> some View {
         ScrollView {
             VStack(alignment: .leading, spacing: BLSpacing.large) {
                 rangePicker
 
-                trendCard(stats: stats)
+                trendCard(analytics)
 
-                breakdownGrid(stats: stats)
+                breakdownGrid(analytics)
 
-                campaignProfitCard(ranks: store.campaignRanks)
+                campaignProfitCard(ranks: analytics.campaignRanks)
 
                 InsightsHeatmapCard(
-                    heatmap: heatmap,
-                    weekdayLabels: store.state.weekdayLabels(locale: locale)
+                    heatmap: analytics.heatmap,
+                    weekdayLabels: analytics.heatmap.weekdayLabels(locale: locale)
                 )
             }
             .padding(.horizontal, BLSpacing.large)
@@ -165,7 +160,7 @@ private extension InsightsView {
     /// 期間選擇器，切換走勢卡統計的期間
     var rangePicker: some View {
         // segmented picker 的選項無法個別掛 identifier，identifier 掛在 `Picker` 本體，測試端依宣告順序點選選項
-        Picker("orders.list.label.period", selection: $store.insightsDateRange) {
+        Picker("orders.list.label.period", selection: selectedRange) {
             ForEach(InsightsDateRange.allCases) {
                 Text($0.title)
                     .tag($0)
@@ -175,50 +170,51 @@ private extension InsightsView {
         .accessibilityIdentifier(BLAccessibilityID.Insights.rangePicker)
     }
 
-    /// 組出走勢卡，顯示目前選取期間的淨獲利與成長率
+    /// 組出走勢卡，顯示統計期間的淨獲利與成長率
     ///
-    /// - Parameter stats: 已計算的分析資料
+    /// - Parameter analytics: 已計算的分析資料
     /// - Returns: 走勢卡
-    func trendCard(stats: InsightsStats) -> some View {
+    func trendCard(_ analytics: InsightsAnalytics) -> some View {
         InsightsTrendCard(
-            bars: store.state.trendBars(stats.trendBuckets, locale: locale),
-            delta: stats.trendRatio.map { $0.formatted(.trendArrowPercent(locale: locale)) },
-            range: store.insightsDateRange,
-            totalProfit: stats.totalProfit,
-            trend: BLTrend(delta: stats.trendRatio)
+            bars: analytics.trendBars(locale: locale),
+            delta: analytics.profitChangeText(locale: locale),
+            // 標題用統計的期間：剛切換期間、還沒算完時，標題仍和數字一致
+            range: analytics.range,
+            totalProfit: analytics.totalProfit,
+            trend: analytics.profitTrend
         )
     }
 
     /// 固定先顯示類別排行，再顯示成本結構
     ///
-    /// - Parameter stats: 已計算的分析資料
+    /// - Parameter analytics: 已計算的分析資料
     /// - Returns: 兩張卡的排列
-    func breakdownGrid(stats: InsightsStats) -> some View {
+    func breakdownGrid(_ analytics: InsightsAnalytics) -> some View {
         VStack(spacing: BLSpacing.medium) {
-            categoryCard(stats: stats)
+            categoryCard(analytics)
 
-            costStructureCard(stats: stats)
+            costStructureCard(analytics)
         }
     }
 
     /// 組出類別排行卡，點擊一列會要求查看該類別的訂單
     ///
-    /// - Parameter stats: 已計算的分析資料
+    /// - Parameter analytics: 已計算的分析資料
     /// - Returns: 類別排行卡
-    func categoryCard(stats: InsightsStats) -> some View {
-        InsightsCategoryCard(categories: stats.categories) {
-            store.send(.view(.categoryTapped($0)))
+    func categoryCard(_ analytics: InsightsAnalytics) -> some View {
+        InsightsCategoryCard(categories: analytics.categories) {
+            send(SharedPresentation.insights.InsightsIntent.CategoryTapped(name: $0))
         }
     }
 
     /// 組出成本結構卡，以圈狀圖與圖例呈現各項成本占總成本的比例
     ///
-    /// - Parameter stats: 已計算的分析資料
+    /// - Parameter analytics: 已計算的分析資料
     /// - Returns: 圈狀圖加圖例的成本結構卡
-    func costStructureCard(stats: InsightsStats) -> some View {
+    func costStructureCard(_ analytics: InsightsAnalytics) -> some View {
         InsightsCostStructureCard(
-            slices: store.state.costDonutSlices(stats.costSegments, locale: locale),
-            totalCost: stats.totalCost
+            slices: analytics.costSlices(locale: locale),
+            totalCost: analytics.totalCost
         )
     }
 
@@ -231,7 +227,7 @@ private extension InsightsView {
         if !ranks.isEmpty {
             InsightsCampaignProfitCard(
                 onCampaignTapped: {
-                    store.send(.view(.campaignTapped($0)))
+                    send(SharedPresentation.insights.InsightsIntent.CampaignTapped(name: $0))
                 },
                 ranks: ranks
             )
@@ -239,67 +235,53 @@ private extension InsightsView {
     }
 }
 
+// MARK: - Private Method
+
+private extension InsightsView {
+
+    /// 期間選擇器的綁定，讀取已生效的期間，選取時只送出意圖
+    var selectedRange: Binding<InsightsDateRange> {
+        Binding {
+            viewState.selectedRange
+        } set: {
+            send(SharedPresentation.insights.InsightsIntent.RangeSelected(range: $0.sharedRange))
+        }
+    }
+}
+
 // MARK: - Preview
 
-#Preview("orders.filter.title.insights") {
-    let previewState: InsightsFeature.State = {
-        var state = InsightsFeature.State()
-        state.orders = LedgerOrder.sampleOrders
-        state.loadState = .loaded
-        state.dateContext = InsightsDateContext(
-            now: LedgerOrder.sampleOrders[0].date,
-            calendar: Calendar(identifier: .gregorian)
-        )
-        return state
-    }()
+#if DEBUG
 
-    InsightsView(
-        store: Store(initialState: previewState) {
-            InsightsFeature()
-        },
-        language: .traditionalChinese
-    )
+#Preview("orders.filter.title.insights") {
+    InsightsView(viewState: .sample, send: { _ in }, language: .traditionalChinese)
 }
+
+#endif
 
 #Preview("common.action.label.loading") {
     InsightsView(
-        store: Store(initialState: InsightsFeature.State()) {
-            InsightsFeature()
-        },
+        viewState: InsightsViewState(selectedRange: .twelveMonths, content: .loading),
+        send: { _ in },
         language: .traditionalChinese
     )
 }
 
 #Preview("載入失敗") {
-    let previewState: InsightsFeature.State = {
-        var state = InsightsFeature.State()
-        state.loadState = .failed("orders.general.message.ordersLoadedTry")
-        return state
-    }()
-
     InsightsView(
-        store: Store(initialState: previewState) {
-            InsightsFeature()
-        },
+        viewState: InsightsViewState(
+            selectedRange: .twelveMonths,
+            content: .failed("orders.general.message.ordersLoadedTry")
+        ),
+        send: { _ in },
         language: .traditionalChinese
     )
 }
 
 #Preview("首次使用") {
-    let previewState: InsightsFeature.State = {
-        var state = InsightsFeature.State()
-        state.loadState = .loaded
-        state.dateContext = InsightsDateContext(
-            now: LedgerOrder.sampleOrders[0].date,
-            calendar: Calendar(identifier: .gregorian)
-        )
-        return state
-    }()
-
     InsightsView(
-        store: Store(initialState: previewState) {
-            InsightsFeature()
-        },
+        viewState: InsightsViewState(selectedRange: .twelveMonths, content: .empty),
+        send: { _ in },
         language: .traditionalChinese
     )
 }

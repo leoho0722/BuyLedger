@@ -201,22 +201,22 @@ struct ProjectionWriteBoundaryGuardsTests {
     /// 投影直接賦值的非法寫入與合法初始化案例
     private static let directProjectionScenarios: [ProjectionWriteBoundaryScenario] = [
         ProjectionWriteBoundaryScenario(
-            relativePath: "Features/More/Presentation/Root/MoreFeature.swift",
+            relativePath: "Features/Orders/Presentation/Root/OrdersFeature.swift",
             source: """
-                struct MoreFeature {
+                struct OrdersFeature {
                     func update(state: inout State) {
-                        state.preferences = .default
+                        state.defaultCurrency = .usd
                     }
                 }
                 """,
             expectedCount: 1
         ),
         ProjectionWriteBoundaryScenario(
-            relativePath: "Features/More/Presentation/Root/MoreFeature.swift",
+            relativePath: "Features/App/Presentation/AppLock/AppLockFeature.swift",
             source: """
-                struct MoreFeature {
+                struct AppLockFeature {
                     func update(state: inout State) {
-                        state.biometryType = .faceID
+                        state.isBiometricUnlockEnabled = true
                     }
                 }
                 """,
@@ -224,7 +224,7 @@ struct ProjectionWriteBoundaryGuardsTests {
         ),
         ProjectionWriteBoundaryScenario(
             relativePath: "Features/Orders/Presentation/Root/OrdersFeature.swift",
-            source: "state.more.preferences = .default",
+            source: "state.appLock.isBiometricUnlockEnabled = true",
             expectedCount: 1
         ),
         ProjectionWriteBoundaryScenario(
@@ -242,7 +242,7 @@ struct ProjectionWriteBoundaryGuardsTests {
         ),
         ProjectionWriteBoundaryScenario(
             relativePath: "Features/App/Presentation/Root/RootFeature.swift",
-            source: "state.more.preferences = .default",
+            source: "state.appLock.isBiometricUnlockEnabled = true",
             expectedCount: 0
         ),
     ]

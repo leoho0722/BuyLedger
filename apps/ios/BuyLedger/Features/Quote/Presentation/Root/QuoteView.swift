@@ -5,7 +5,7 @@
 //  Created by Leo Ho on 2026/5/1.
 //
 
-import ComposableArchitecture
+import BuyLedgerSharedPresentation
 import SwiftUI
 
 /// 報價試算工具畫面
@@ -22,13 +22,16 @@ struct QuoteView: View {
     /// hero 建議售價字級，隨 Dynamic Type 縮放 (以 `.largeTitle` 為基準)
     @ScaledMetric(relativeTo: .largeTitle) private var heroPriceSize: CGFloat = 40
 
-    /// 畫面的狀態與事件來源，由父層建立後傳入
-    @Bindable var store: StoreOf<QuoteFeature>
-
     /// 數值欄位的鍵盤焦點鏡像
     ///
-    /// - Note: 實際狀態由 ``QuoteFeature/State/focusedField`` 持有
-    @FocusState private var focusedField: QuoteFeature.State.Field?
+    /// - Note: 實際狀態由宿主的 `focusedField` 持有
+    @FocusState private var focusedField: QuoteViewState.FocusedField?
+
+    /// 報價頁共用 Store 的宿主，提供畫面的值、焦點與輸入欄的綁定
+    let host: QuoteStoreFactory.Host
+
+    /// 把使用者的操作交給報價頁的共用 Store
+    let send: @MainActor (_ intent: any SharedPresentation.quote.QuoteIntent) -> Void
 
     // MARK: - Body
 
@@ -43,25 +46,25 @@ struct QuoteView: View {
         .background(.blBackground)
         .accessibilityIdentifier(BLAccessibilityID.Quote.root)
         .scrollDismissesKeyboard(.interactively)
-        .bind($store.focusedField, to: $focusedField)
+        .sharedFocus($focusedField, host: host)
         .task {
-            // 工具狀態隨更多堆疊保留，讀取不隨畫面消失而取消
-            store.send(.view(.task))
+            // Store 隨更多堆疊保留，讀取不隨畫面消失而取消；再次出現時重讀幣別清單，沒有匯率時一併補讀
+            send(SharedPresentation.quote.QuoteIntent.ScreenAppeared.shared)
         }
         .navigationTitle(Text("settings.more.label.quoteCalculator"))
         .toolbar {
             keyboardToolbar
         }
-        .sheet(isPresented: isCurrencyPickerPresented) {
+        .sheet(isPresented: isPresented(.currency)) {
             currencyPickerSheet
         }
-        .sheet(isPresented: isOrderSourcePickerPresented) {
+        .sheet(isPresented: isPresented(.orderSource)) {
             orderSourcePickerSheet
         }
-        .sheet(isPresented: isPaymentMethodPickerPresented) {
+        .sheet(isPresented: isPresented(.paymentMethod)) {
             paymentMethodPickerSheet
         }
-        .sheet(isPresented: isFeeItemPickerPresented) {
+        .sheet(isPresented: isPresented(.feeItem)) {
             feeItemPickerSheet
         }
     }
@@ -75,41 +78,35 @@ private extension QuoteView {
     var content: some View {
         VStack(alignment: .leading, spacing: BLSpacing.large) {
             QuoteStatusBanner(
-                hasAvailableShare: store.hasAvailableShare,
-                isLoading: store.rateSource.isLoading,
+                hasAvailableShare: viewState.hasAvailableShare,
+                isLoading: viewState.isLoadingRates,
                 onRetry: {
-                    store.send(.view(.retryTapped))
+                    send(SharedPresentation.quote.QuoteIntent.RetryRequested.shared)
                 },
-                rateUnavailableReason: store.rateSource.rateUnavailableReason,
-                targetMarginLimitMessage: store.state.targetMarginLimitMessage(locale: locale)
+                rateUnavailableReason: viewState.rateUnavailableReason,
+                targetMarginLimitMessage: viewState.targetMarginLimitMessage(locale: locale)
             )
             .accessibilityElement(children: .contain)
             .accessibilityIdentifier(BLAccessibilityID.Quote.statusBanner)
 
             QuoteInputsCard(
-                domesticShippingTWD: $store.domesticShippingTWD,
-                foreignDomesticShipping: $store.foreignDomesticShipping,
-                internationalShippingTWD: $store.internationalShippingTWD,
-                itemPrice: $store.itemPrice,
-                targetMarginPercent: $store.targetMarginPercent,
-                currencyCode: store.rateSource.fromCurrency.rawValue,
-                focus: $focusedField
-            ) {
-                store.send(.view(.currencyPickerTapped))
-            }
+                currencyCode: viewState.fromCurrencyCode,
+                focus: $focusedField,
+                value: {
+                    valueBinding(for: $0)
+                },
+                onCurrencyPickerTapped: {
+                    send(SharedPresentation.quote.QuoteIntent.CurrencyPickerTapped.shared)
+                }
+            )
 
             feesCard
 
             suggestedHero
 
             QuoteBreakdownCard(
-                costShare: {
-                    store.state.costShare(of: $0)
-                },
-                costTWD: store.displayedTotalCostTWD,
-                hasUsableRate: store.rateSource.hasUsableRate,
-                items: store.breakdownItems,
-                shareUnavailableMessage: store.state.targetMarginLimitMessage(locale: locale)
+                estimate: viewState.estimate,
+                shareUnavailableMessage: viewState.targetMarginLimitMessage(locale: locale)
             )
         }
     }
@@ -117,30 +114,26 @@ private extension QuoteView {
     /// 訂單來源與付款方式選擇列，以及由它們帶入的費用清單
     var feesCard: some View {
         QuoteFeesCard(
-            feeEntries: store.feeEntries,
-            feeValue: { name in
-                Binding {
-                    store.state.feeInputValue(named: name)
-                } set: {
-                    store.send(.view(.feeValueChanged(name: name, value: $0)))
-                }
+            fees: viewState.fees,
+            value: {
+                valueBinding(for: $0)
             },
             focus: $focusedField,
-            isPaymentMethodSelectable: store.isPaymentMethodSelectable,
+            isPaymentMethodSelectable: viewState.isPaymentMethodSelectable,
             onFeeAddTapped: {
-                store.send(.view(.feeItemPickerTapped))
+                send(SharedPresentation.quote.QuoteIntent.FeeItemPickerTapped.shared)
             },
             onFeeDeleted: {
-                store.send(.view(.feeDeleteTapped($0)))
+                send(SharedPresentation.quote.QuoteIntent.FeeDeleted(name: $0))
             },
             onOrderSourceTapped: {
-                store.send(.view(.orderSourcePickerTapped))
+                send(SharedPresentation.quote.QuoteIntent.OrderSourcePickerTapped.shared)
             },
             onPaymentMethodTapped: {
-                store.send(.view(.paymentMethodPickerTapped))
+                send(SharedPresentation.quote.QuoteIntent.PaymentMethodPickerTapped.shared)
             },
-            orderSource: store.orderSource,
-            paymentMethod: store.paymentMethod
+            orderSource: viewState.orderSource,
+            paymentMethod: viewState.paymentMethod
         )
     }
 
@@ -152,34 +145,13 @@ private extension QuoteView {
                 .font(BLTypographyStyle.caption.font.weight(.semibold))
                 .textCase(.uppercase)
 
-            Text(store.displayedSuggestedTWD, format: .optionalPlaceholder(.twd(locale: locale)))
+            Text(viewState.suggestedTWD, format: .optionalPlaceholder(.twd(locale: locale)))
                 .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 1)
                 .minimumScaleFactor(dynamicTypeSize.isAccessibilitySize ? 1 : 0.7)
                 .font(.system(size: heroPriceSize, weight: .bold))
                 .monospacedDigit()
 
-            switch store.heroMessage {
-            case .rateUnavailable:
-                Text("quote.calculator.message.exchangeRateAvailable")
-                    .blTextStyle(.footnote)
-
-            case .estimate(let profitTWD, let marginPercent):
-                Text(
-                    store.state.estimatedProfitMessage(
-                        profitTWD: profitTWD,
-                        marginPercent: marginPercent,
-                        locale: locale
-                    )
-                )
-                .blTextStyle(.footnote)
-
-            case .marginTooHigh:
-                Text(store.state.targetMarginLimitMessage(locale: locale))
-                    .blTextStyle(.footnote)
-
-            case .noEstimate:
-                EmptyView()
-            }
+            heroMessage
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(BLSpacing.large)
@@ -188,9 +160,33 @@ private extension QuoteView {
         .blCardShadow()
         .accessibilityElement(children: .combine)
         .accessibilityValue(
-            OptionalPlaceholderFormatStyle(.twd(locale: locale)).format(store.displayedSuggestedTWD)
+            OptionalPlaceholderFormatStyle(.twd(locale: locale)).format(viewState.suggestedTWD)
         )
         .accessibilityIdentifier(BLAccessibilityID.Quote.suggestedPriceValue)
+    }
+
+    /// 建議售價下方的一句話：預估獲利，或沒有建議售價的原因
+    @ViewBuilder
+    var heroMessage: some View {
+        switch viewState.estimate {
+        case .rateUnavailable:
+            Text("quote.calculator.message.exchangeRateAvailable")
+                .blTextStyle(.footnote)
+
+        case .shareUnavailable:
+            Text(viewState.targetMarginLimitMessage(locale: locale))
+                .blTextStyle(.footnote)
+
+        case .outOfRange:
+            Text("quote.calculator.message.amountOutOfRange")
+                .blTextStyle(.footnote)
+
+        case .available(let result):
+            if let profit = result.profit {
+                Text(viewState.estimatedProfitMessage(profit: profit, locale: locale))
+                    .blTextStyle(.footnote)
+            }
+        }
     }
 
     /// 數字鍵盤的完成按鈕
@@ -199,7 +195,7 @@ private extension QuoteView {
             Spacer()
 
             Button {
-                store.focusedField = nil
+                host.focusedField = nil
             } label: {
                 Image(systemName: "checkmark")
             }
@@ -212,11 +208,11 @@ private extension QuoteView {
     var currencyPickerSheet: some View {
         OptionPickerSheet(
             title: "fx.rates.label.selectSourceCurrency",
-            options: store.rateSource.availableCurrencyCodes,
+            options: viewState.availableCurrencyCodes,
             selection: .single(
-                selected: store.rateSource.fromCurrency.rawValue,
+                selected: viewState.fromCurrencyCode,
                 onSelect: {
-                    store.send(.view(.currencySelected($0)))
+                    send(SharedPresentation.quote.QuoteIntent.CurrencySelected(code: $0))
                 }
             ),
             emptyState: .init(
@@ -232,11 +228,11 @@ private extension QuoteView {
     var orderSourcePickerSheet: some View {
         OptionPickerSheet(
             title: "orders.edit.label.selectOrderSource",
-            options: store.orderSourceOptions,
+            options: viewState.orderSourceOptions,
             selection: .single(
-                selected: store.orderSource,
+                selected: viewState.orderSource,
                 onSelect: {
-                    store.send(.view(.orderSourceSelected($0)))
+                    send(SharedPresentation.quote.QuoteIntent.OrderSourceSelected(name: $0))
                 }
             ),
             emptyState: .init(
@@ -250,11 +246,11 @@ private extension QuoteView {
     var paymentMethodPickerSheet: some View {
         OptionPickerSheet(
             title: "orders.list.label.selectPaymentMethod",
-            options: store.paymentMethodOptions,
+            options: viewState.paymentMethodOptions,
             selection: .single(
-                selected: store.paymentMethod,
+                selected: viewState.paymentMethod,
                 onSelect: {
-                    store.send(.view(.paymentMethodSelected($0)))
+                    send(SharedPresentation.quote.QuoteIntent.PaymentMethodSelected(name: $0))
                 }
             ),
             emptyState: .init(
@@ -268,11 +264,11 @@ private extension QuoteView {
     var feeItemPickerSheet: some View {
         OptionPickerSheet(
             title: "orders.lookup.label.feeItem",
-            options: store.addableFeeItemNames,
+            options: viewState.feeItemOptions,
             selection: .single(
                 selected: "",
                 onSelect: {
-                    store.send(.view(.feeItemSelected($0)))
+                    send(SharedPresentation.quote.QuoteIntent.FeeItemSelected(name: $0))
                 }
             ),
             emptyState: .init(
@@ -287,117 +283,81 @@ private extension QuoteView {
 
 private extension QuoteView {
 
-    /// 幣別選擇 sheet 的呈現綁定
-    var isCurrencyPickerPresented: Binding<Bool> {
-        Binding($store.scope(\.destination?.currencyPicker, action: \.destination.currencyPicker))
+    /// 畫面目前顯示的值
+    var viewState: QuoteViewState {
+        host.viewState
     }
 
-    /// 訂單來源選擇 sheet 的呈現綁定
-    var isOrderSourcePickerPresented: Binding<Bool> {
-        Binding(
-            $store.scope(\.destination?.orderSourcePicker, action: \.destination.orderSourcePicker)
+    /// 建立一個數值欄的綁定，寫入時送出正規化十進位字串
+    ///
+    /// - Parameter field: 數值欄
+    /// - Returns: 讀宿主目前值的綁定；數值讀不懂時為 `nil`，不提供編輯
+    func valueBinding(for field: QuoteViewState.FocusedField) -> Binding<Decimal>? {
+        guard let value = viewState.value(of: field) else {
+            return nil
+        }
+        // 輸入欄移除之前數值才消失時，維持最後讀得懂的數值，不當成 0
+        return host.binding(
+            { $0.value(of: field) ?? value },
+            send: { field.changeIntent(value: $0) }
         )
     }
 
-    /// 付款方式選擇 sheet 的呈現綁定
-    var isPaymentMethodPickerPresented: Binding<Bool> {
-        Binding(
-            $store.scope(
-                \.destination?.paymentMethodPicker,
-                action: \.destination.paymentMethodPicker
-            )
-        )
-    }
-
-    /// 費用項目選擇 sheet 的呈現綁定
-    var isFeeItemPickerPresented: Binding<Bool> {
-        Binding($store.scope(\.destination?.feeItemPicker, action: \.destination.feeItemPicker))
+    /// 選擇器 sheet 的呈現綁定
+    ///
+    /// - Parameter picker: 要呈現的選擇器
+    /// - Returns: 這個選擇器是否開啟的綁定
+    func isPresented(_ picker: QuoteViewState.Picker) -> Binding<Bool> {
+        Binding {
+            viewState.presentedPicker == picker
+        } set: { isPresented in
+            // 選定時 Store 已經關閉選擇器，只在使用者自己關閉時通知
+            guard !isPresented, viewState.presentedPicker == picker else {
+                return
+            }
+            send(SharedPresentation.quote.QuoteIntent.PickerDismissed.shared)
+        }
     }
 }
 
 // MARK: - Preview
 
+#if DEBUG
+
 /// 組出預覽用的報價試算畫面容器
 ///
-/// - Parameter state: 預覽使用的報價試算狀態
+/// - Parameter viewState: 預覽顯示的固定內容
 /// - Returns: 包在導覽堆疊內的報價試算畫面
-@MainActor private func quotePreview(state: QuoteFeature.State) -> some View {
+@MainActor private func quotePreview(viewState: QuoteViewState) -> some View {
     NavigationStack {
-        QuoteView(
-            store: Store(initialState: state) {
-                QuoteFeature()
-            }
-        )
+        QuoteView(host: QuoteStoreFactory.Handle(fixed: viewState).host, send: { _ in })
     }
 }
 
-#Preview("報價試算可試算") {
-    quotePreview(
-        state: QuoteFeature.State(
-            rateSource: QuoteRateFeature.State(
-                fromCurrency: .krw,
-                snapshot: FxRateSnapshot.fallback
-            ),
-            itemPrice: 1_000,
-            targetMarginPercent: 25
-        )
-    )
+#Preview("報價試算含訂單來源與費用") {
+    quotePreview(viewState: .sample)
 }
 
 #Preview("報價試算匯率不可用") {
-    let unavailableSnapshot = FxRateSnapshot(
-        date: Date(timeIntervalSince1970: 0),
-        base: .twd,
-        rates: [.twd: 1]
-    )
-
-    return quotePreview(
-        state: QuoteFeature.State(
-            rateSource: QuoteRateFeature.State(fromCurrency: .krw, snapshot: unavailableSnapshot)
+    quotePreview(
+        viewState: .makeSample(
+            rateStatus: .unavailable(reason: "quote.calculator.message.exchangeRateAvailable")
         )
     )
 }
 
 #Preview("報價試算毛利 100%") {
     quotePreview(
-        state: QuoteFeature.State(
-            rateSource: QuoteRateFeature.State(
-                fromCurrency: .krw,
-                snapshot: FxRateSnapshot.fallback
-            ),
+        viewState: .makeSample(
             itemPrice: 1_000,
-            targetMarginPercent: 100
+            targetMarginPercent: 100,
+            estimate: .shareUnavailable
         )
     )
 }
 
-#Preview("報價試算含訂單來源與費用") {
-    quotePreview(
-        state: QuoteFeature.State(
-            rateSource: QuoteRateFeature.State(fromCurrency: .twd),
-            itemPrice: 1_000,
-            domesticShippingTWD: 60,
-            targetMarginPercent: 30,
-            orderSource: "蝦皮",
-            paymentMethod: "信用卡",
-            feeEntries: [
-                OrderFeeEntry(
-                    name: "金流手續費",
-                    calculation: .rate,
-                    rateBase: .chargedAmount,
-                    rounding: .unrounded,
-                    value: 0.0275,
-                    origin: .paymentMethod
-                ),
-                OrderFeeEntry(
-                    name: "包材費",
-                    calculation: .fixedAmount,
-                    rateBase: .chargedAmount,
-                    rounding: .unrounded,
-                    value: 30,
-                    origin: .other
-                ),
-            ]
-        )
-    )
+#Preview("報價試算金額超出範圍") {
+    quotePreview(viewState: .makeSample(itemPrice: 1_000, estimate: .outOfRange))
 }
+
+#endif

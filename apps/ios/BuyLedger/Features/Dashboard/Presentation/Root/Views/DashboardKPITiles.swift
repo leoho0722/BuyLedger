@@ -18,8 +18,11 @@ struct DashboardKPITiles: View {
     /// App 根層依語言偏好注入的 `locale`
     @Environment(\.locale) private var locale
 
-    /// 已計算的本月統計
-    let stats: DashboardStats
+    /// 進行中的訂單筆數，不限本月
+    let activeOrderCount: Int
+
+    /// 本月的金額與和上月的比較
+    let month: DashboardMonth
 
     // MARK: - Body
 
@@ -50,12 +53,12 @@ private extension DashboardKPITiles {
     var revenueTile: some View {
         DashboardKPITile(
             delta: MonthOverMonthFormatStyle(.signedPercent, locale: locale)
-                .format(stats.revenueDelta),
+                .format(month.revenueChange),
             kpi: .revenue,
             label: "dashboard.overview.label.revenue",
             tint: .blAccent,
-            trend: BLTrend(delta: stats.revenueDelta),
-            value: stats.revenue.formatted(.twd(locale: locale))
+            trend: BLTrend(delta: month.revenueChange),
+            value: OptionalPlaceholderFormatStyle(.twd(locale: locale)).format(month.revenue)
         )
     }
 
@@ -63,12 +66,12 @@ private extension DashboardKPITiles {
     var costTile: some View {
         DashboardKPITile(
             delta: MonthOverMonthFormatStyle(.signedPercent, locale: locale)
-                .format(stats.costDelta),
+                .format(month.costChange),
             kpi: .cost,
             label: "orders.detail.label.cost",
             tint: .blOrange,
-            trend: BLTrend(delta: stats.costDelta),
-            value: stats.cost.formatted(.twd(locale: locale))
+            trend: BLTrend(delta: month.costChange),
+            value: OptionalPlaceholderFormatStyle(.twd(locale: locale)).format(month.cost)
         )
     }
 
@@ -76,12 +79,15 @@ private extension DashboardKPITiles {
     var grossMarginTile: some View {
         DashboardKPITile(
             delta: MonthOverMonthFormatStyle(.signedPoints, locale: locale)
-                .format(stats.marginDelta),
+                .format(month.marginChange),
             kpi: .grossMargin,
             label: "orders.detail.label.grossMargin",
             tint: .blGreen,
-            trend: BLTrend(delta: stats.marginDelta),
-            value: stats.margin.formatted(.percent.precision(.fractionLength(1)).locale(locale))
+            trend: BLTrend(delta: month.marginChange),
+            value: OptionalPlaceholderFormatStyle(
+                .percent.precision(.fractionLength(1)).locale(locale)
+            )
+            .format(month.margin)
         )
     }
 
@@ -91,7 +97,7 @@ private extension DashboardKPITiles {
             delta: AppLanguage.resolve(
                 LocalizedStringResource(
                     "dashboard.overview.label.activeCountInProgress",
-                    defaultValue: "\(stats.activeCount)"
+                    defaultValue: "\(activeOrderCount)"
                 ),
                 locale: locale
             ),
@@ -99,7 +105,7 @@ private extension DashboardKPITiles {
             label: "dashboard.overview.label.activeOrders",
             tint: .blPurple,
             trend: .unavailable,
-            value: "\(stats.activeCount)"
+            value: "\(activeOrderCount)"
         )
     }
 }
@@ -120,14 +126,14 @@ extension DashboardKPITiles {
 
 // MARK: - Preview
 
+#if DEBUG
+
 #Preview("KPI 卡格狀") {
     DashboardKPITiles(
-        stats: DashboardStats(
-            orders: LedgerOrder.sampleOrders,
-            monthlyGoal: 80_000,
-            referenceDate: LedgerOrder.sampleOrders[0].date,
-            calendar: Calendar(identifier: .gregorian)
-        )
+        activeOrderCount: DashboardOverview.sample.activeOrderCount,
+        month: DashboardOverview.sample.month
     )
     .padding()
 }
+
+#endif

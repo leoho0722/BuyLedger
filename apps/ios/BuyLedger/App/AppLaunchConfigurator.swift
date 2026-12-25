@@ -52,27 +52,37 @@ extension AppLaunchConfigurator {
 
 extension AppLaunchConfigurator {
 
+    /// 帶 UI 測試啟動參數時清除上一次啟動的資料並替換依賴；要在建立共用容器之前呼叫
+    @MainActor
+    static func prepareUITestEnvironmentIfNeeded() {
+#if DEBUG
+        BLUITestHarness.prepareEnvironmentIfNeeded()
+#endif
+    }
+
     /// 建立共用 Kotlin 程式碼的全域容器，之後才能取用共用物件；每個行程只能呼叫一次
     ///
-    /// - Parameter configuration: 資料庫與照片的位置，以及要不要固定時間
+    /// - Parameters:
+    ///   - configuration: 資料庫與照片的位置，以及要不要固定時間
+    ///   - bindings: 交給共用模組的平台功能
     /// - Returns: 是否由這次呼叫建立
     @discardableResult
-    static func startSharedContainer(configuration: SharedConfiguration) -> SharedStartResult {
-        let result = initKoin(
-            configuration: configuration,
-            bindings: IosPlatformBindings(storeFaultReporter: SharedStoreFaultReporter())
-        )
+    static func startSharedContainer(
+        configuration: SharedConfiguration,
+        bindings: IosPlatformBindings
+    ) -> SharedStartResult {
+        let result = initKoin(configuration: configuration, bindings: bindings)
         assert(result == .STARTED, "共用容器已經建立過")
         return result
     }
 
-    /// 開啟 SwiftData 資料庫並注入；帶 UI 測試啟動參數時改用測試準備的資料庫與依賴。每個行程只能呼叫一次
+    /// 開啟 SwiftData 資料庫並注入；帶 UI 測試啟動參數時改用測試準備的資料庫。每個行程只能呼叫一次
     ///
     /// - Returns: 這次啟動使用的資料庫
     @MainActor
     static func preparePersistence() -> LaunchPersistence {
 #if DEBUG
-        if let container = BLUITestHarness.prepareIfNeeded() {
+        if let container = BLUITestHarness.prepareDatabaseIfNeeded() {
             return LaunchPersistence(uiTestContainer: container)
         }
 #endif
@@ -112,7 +122,6 @@ extension AppLaunchConfigurator {
             calendar: calendar,
             now: { date.now },
             makeUUID: { uuid() },
-            monthlyFormulaProbe: DashboardFormulaProbe(monthlyGoal: 0).probe,
             recordSummary: telemetryService.recordMigrationSummary
         )
 #if DEBUG

@@ -13,13 +13,13 @@ struct QuoteFeesCard: View {
     // MARK: - Properties
 
     /// 目前套用的費用清單
-    let feeEntries: [OrderFeeEntry]
+    let fees: [QuoteFeeItem]
 
-    /// 依費用名稱取得數值欄的繫結，由宿主讀目前狀態；比例費用是百分比，固定金額是新台幣金額
-    let feeValue: (String) -> Binding<Decimal>
+    /// 依數值欄取得繫結，由宿主讀目前狀態；數值讀不懂時為 `nil`
+    let value: (QuoteViewState.FocusedField) -> Binding<Decimal>?
 
     /// 數值欄位的鍵盤焦點，由宿主畫面持有
-    let focus: FocusState<QuoteFeature.State.Field?>.Binding
+    let focus: FocusState<QuoteViewState.FocusedField?>.Binding
 
     /// 付款方式是否可以選擇；要先選訂單來源
     let isPaymentMethodSelectable: Bool
@@ -54,7 +54,7 @@ struct QuoteFeesCard: View {
 
                 paymentMethodRow
 
-                ForEach(feeEntries, id: \.name) {
+                ForEach(fees) {
                     feeRow(for: $0)
                 }
 
@@ -112,15 +112,15 @@ private extension QuoteFeesCard {
 
     /// 組出一筆費用的列
     ///
-    /// - Parameter entry: 要呈現的費用
+    /// - Parameter fee: 要呈現的費用
     /// - Returns: 含數值輸入框與刪除鈕的費用列
-    func feeRow(for entry: OrderFeeEntry) -> some View {
+    func feeRow(for fee: QuoteFeeItem) -> some View {
         QuoteFeeRow(
-            value: feeValue(entry.name),
-            entry: entry,
+            value: value(.feeValue(name: fee.name)),
+            fee: fee,
             focus: focus,
             onDelete: {
-                onFeeDeleted(entry.name)
+                onFeeDeleted(fee.name)
             }
         )
     }
@@ -141,33 +141,19 @@ private extension QuoteFeesCard {
 
 // MARK: - Preview
 
+#if DEBUG
+
 #Preview("費用卡") {
-    @Previewable @FocusState var focusedField: QuoteFeature.State.Field?
+    @Previewable @FocusState var focusedField: QuoteViewState.FocusedField?
+    let viewState = QuoteViewState.sample
 
     QuoteFeesCard(
-        feeEntries: [
-            OrderFeeEntry(
-                name: "金流手續費",
-                calculation: .rate,
-                rateBase: .chargedAmount,
-                rounding: .unrounded,
-                value: 0.0275,
-                origin: .paymentMethod
-            ),
-            OrderFeeEntry(
-                name: "包材費",
-                calculation: .fixedAmount,
-                rateBase: .chargedAmount,
-                rounding: .unrounded,
-                value: 30,
-                origin: .other
-            ),
-        ],
-        feeValue: {
-            $0 == "包材費" ? .constant(30) : .constant(2.75)
+        fees: viewState.fees,
+        value: { field in
+            viewState.value(of: field).map { .constant($0) }
         },
         focus: $focusedField,
-        isPaymentMethodSelectable: true,
+        isPaymentMethodSelectable: viewState.isPaymentMethodSelectable,
         onFeeAddTapped: {
         },
         onFeeDeleted: { _ in
@@ -176,20 +162,20 @@ private extension QuoteFeesCard {
         },
         onPaymentMethodTapped: {
         },
-        orderSource: "蝦皮",
-        paymentMethod: "信用卡"
+        orderSource: viewState.orderSource,
+        paymentMethod: viewState.paymentMethod
     )
     .padding()
 }
 
+#endif
+
 #Preview("費用卡未選訂單來源") {
-    @Previewable @FocusState var focusedField: QuoteFeature.State.Field?
+    @Previewable @FocusState var focusedField: QuoteViewState.FocusedField?
 
     QuoteFeesCard(
-        feeEntries: [],
-        feeValue: { _ in
-            .constant(0)
-        },
+        fees: [],
+        value: { _ in nil },
         focus: $focusedField,
         isPaymentMethodSelectable: false,
         onFeeAddTapped: {

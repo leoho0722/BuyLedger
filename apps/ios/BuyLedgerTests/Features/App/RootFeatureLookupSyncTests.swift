@@ -111,10 +111,7 @@ struct RootFeatureLookupSyncTests {
         await store.receive(\.more.path[id: 0].lookupManagement.delegate.itemRenamed, rename)
         await store.receive(\.more.delegate, .lookupItemRenamed(kind: .category, rename: rename))
         await store.receive(\.orders.rootRequest.cascade, cascade)
-        await store.receive(\.orders.writes.cascadeRequested, cascade) {
-            $0.dashboard.orders = [renamedMulti, renamedSingle, renamedCosmeticsOnly]
-            $0.insights.orders = [renamedMulti, renamedSingle, renamedCosmeticsOnly]
-        }
+        await store.receive(\.orders.writes.cascadeRequested, cascade)
         #expect(renameKinds.value == [.category])
         #expect(store.state.more.path[id: 0, case: \.lookupManagement]?.items == ["服飾", "彩妝保養"])
         #expect(store.state.orders.list.availableCategories.contains("彩妝保養"))

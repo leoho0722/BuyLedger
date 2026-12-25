@@ -27,7 +27,7 @@ struct SharedStoreEntry<Action: SendableMetatype>: Identifiable, Sendable {
     ///   - handle: 元素保存的 handle
     ///   - action: 把輸出轉成父層事件，和收到元素的 `.delegate` 時用同一個函式
     init<
-        ViewState: Equatable & SendableMetatype,
+        ViewState: SharedViewState,
         Intent: SendableMetatype,
         Output: SendableMetatype
     >(
@@ -37,5 +37,20 @@ struct SharedStoreEntry<Action: SendableMetatype>: Identifiable, Sendable {
         id = handle.id
         detach = { handle.detach() }
         finish = { handle.close().map { action($0) } }
+    }
+
+    /// 由沒有輸出的元素保存的 handle 建立，關閉時沒有要補送的事件
+    ///
+    /// - Parameter handle: 元素保存的 handle
+    init<ViewState: SharedViewState, Intent: SendableMetatype>(
+        _ handle: SharedStoreHandle<ViewState, Intent, Never>
+    ) {
+        id = handle.id
+        detach = { handle.detach() }
+        finish = {
+            // 輸出的型別是 `Never`，取走的清單一定是空的
+            _ = handle.close()
+            return []
+        }
     }
 }

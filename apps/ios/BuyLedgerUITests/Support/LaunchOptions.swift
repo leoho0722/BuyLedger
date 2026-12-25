@@ -187,7 +187,7 @@ extension LaunchOptions {
         /// 訂單載入每次都失敗
         case orders
 
-        /// 訂單只有第一次讀取失敗
+        /// 訂單只有第一次讀取先延遲再失敗，重試即成功
         case ordersFirstReadOnly
 
         /// 訂單每次讀取都先延遲再失敗，用來驗證讀取中離開畫面
@@ -235,7 +235,7 @@ extension LaunchOptions {
         }
         arguments += ["-BLUITestCalendarAccess", calendarAccess.rawValue]
         arguments += ["-BLUITestLoadFailure", loadFailure.rawValue]
-        if loadFailure == .ordersDelayed || loadFailure == .exchangeRatesDelayed {
+        if [.ordersDelayed, .ordersFirstReadOnly, .exchangeRatesDelayed].contains(loadFailure) {
             arguments += ["-BLUITestReadDelaySeconds", String(readDelaySeconds)]
         }
         if shouldFailLookupWrites {

@@ -20,17 +20,16 @@ import Testing
 struct MoreFeatureRelaysTests {
 
     // spectra-scenario: app-layer-boundaries / Selecting a customer from the customers screen
-    /// 驗證客戶頁送出前往客戶訂單的輸出時，保留來源路徑與子頁狀態，再把客戶名稱送給 Root
+    /// 驗證客戶頁送出前往客戶訂單的輸出時，保留來源路徑與子頁狀態，再把目的地送給 Root
     ///
     /// - Throws: 找不到來源路徑識別碼時由 `#require` 丟出
     @Test
     func path_客戶頁前往客戶訂單_保留來源路徑並轉送委派() async throws {
         // Given
         var initial = MoreFeature.State(appVersion: "1.7.0")
-        var fx = FxFeature.State()
-        fx.fromCurrency = .krw
-        fx.amount = 150_000
-        initial.path.append(.fx(fx))
+        let fxFactory = MockFxStoreFactory()
+        let fxHandle = fxFactory.makeHandle()
+        initial.path.append(.fx(MoreFeature.FxElement.State(handle: fxHandle)))
         let factory = MockCustomersStoreFactory()
         initial.path.append(
             .customers(MoreFeature.CustomersElement.State(handle: factory.makeHandle()))
@@ -56,11 +55,13 @@ struct MoreFeatureRelaysTests {
         )
 
         // Then
-        await store.receive(\.delegate.customerSelected, "Alice")
+        await store.receive(
+            \.delegate.navigationRequested,
+            .ordersOfCustomer(customerName: "Alice")
+        )
         await store.finish()
         #expect(store.state.path.ids == sourcePathIDs)
-        #expect(store.state.path[id: fxPathID, case: \.fx]?.fromCurrency == .krw)
-        #expect(store.state.path[id: fxPathID, case: \.fx]?.amount == 150_000)
+        #expect(store.state.path[id: fxPathID, case: \.fx]?.handle == fxHandle)
         #expect(factory.closeCounts == [0])
     }
 
@@ -89,7 +90,10 @@ struct MoreFeatureRelaysTests {
         }
 
         // Then
-        await store.receive(\.more.delegate.customerSelected, "Alice") {
+        await store.receive(
+            \.more.delegate.navigationRequested,
+            .ordersOfCustomer(customerName: "Alice")
+        ) {
             $0.selectedTab = .orders
             $0.orders.list.dateContext = OrderDateContext(
                 now: TestEnvironment.fixedNow,
@@ -195,45 +199,66 @@ struct MoreFeatureRelaysTests {
         #expect(store.state.path.count == 1)
     }
 
-    /// 驗證設定頁保存後，更多頁把完整偏好送給 Root，自身的偏好欄位維持原值
+    // spectra-scenario: app-settings / A settings write updates the root's preferences
+    /// 驗證設定頁送出設定變更後，更多頁把完整偏好送給 Root，設定頁維持開啟
     @Test
     func path_設定變更_轉送偏好委派() async {
         // Given
+        let factory = MockSettingsStoreFactory()
         var initial = MoreFeature.State(appVersion: "1.7.0")
-        initial.path.append(.settings(SettingsFeature.State()))
-        let saved = LockIsolated<[SettingsSnapshot]>([])
-        let expected = SettingsSnapshot(
-            language: .english,
-            defaultCurrency: .twd,
-            monthlyProfitGoalTWD: 80_000,
-            isAISummaryEnabled: false,
-            aiSummaryProvider: .anthropic,
-            aiSummaryModel: "claude-haiku-5-5",
-            isBiometricUnlockEnabled: false
-        )
+        initial.path.append(factory.makeElement())
+        var expected = SettingsSnapshot.default
+        expected.language = .english
         let store = TestStore(initialState: initial) {
             MoreFeature()
-        } withDependencies: {
-            $0.settingsService.save = { snapshot in
-                saved.withValue {
-                    $0.append(snapshot)
-                }
-            }
         }
 
         // When
         await store.send(
-            .path(.element(id: 0, action: .settings(.binding(.set(\.language, .english)))))
-        ) {
-            $0.path[id: 0, case: \.settings]?.language = .english
+            .path(.element(id: 0, action: .settings(.delegate(.preferencesChanged(expected)))))
+        )
+
+        // Then
+        await store.receive(\.delegate.preferencesChanged, expected)
+        await store.finish()
+        #expect(store.state.currentEntry == .settings)
+        #expect(factory.closeCounts == [0])
+    }
+
+    // spectra-scenario: app-layer-boundaries / The element is removed with a waiting output
+    // spectra-scenario: shared-presentation-store / An output emitted right before the element is removed
+    /// 驗證離開設定頁時，還沒取走的設定變更仍更新根功能的偏好與投影，補送的開啟要求不推入狀態頁，之後 Store 關閉
+    @Test("離開設定頁時還沒取走的設定變更仍送達根功能")
+    func path_設定頁關閉前的輸出_送達父層() async {
+        // Given
+        let factory = MockSettingsStoreFactory()
+        let element = factory.makeElement()
+        let initial = RootFeatureTestSupport.makeIsolatedRootState {
+            var state = RootFeature.State()
+            state.selectedTab = .more
+            state.more.path.append(element)
+            return state
+        }
+        var expected = SettingsSnapshot.default
+        expected.defaultCurrency = .jpy
+        factory.pendingOutputs = [.preferencesChanged(expected), .navigate(.migrationStatus)]
+        let store = TestStore(initialState: initial) {
+            RootFeature()
+        }
+
+        // When
+        await store.send(.more(.view(.entrySelected(nil)))) {
+            $0.more.path.removeAll()
         }
 
         // Then
-        await store.receive(\.path[id: 0].settings.delegate.preferencesChanged, expected)
-        await store.receive(\.delegate.preferencesChanged, expected)
+        await store.receive(\.more.delegate.preferencesChanged, expected) {
+            $0.preferences = expected
+            $0.orders.defaultCurrency = .jpy
+        }
+        await store.receive(\.more.migrationStatusRequested)
         await store.finish()
-        #expect(saved.value == [expected])
-        #expect(store.state.preferences.language == .traditionalChinese)
+        #expect(factory.closeCounts == [1])
     }
 
     /// 驗證 Root 要求主檔目錄載入時，更多頁把載入請求交給目錄功能，目錄已載入時仍回報完成

@@ -15,14 +15,14 @@ struct QuoteFeeRow: View {
     /// Dynamic Type 尺寸，無障礙字級時刪除鈕改排在數值輸入列之下
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
-    /// 費用數值的雙向繫結，由宿主讀目前狀態；比例費用是百分比，固定金額是新台幣金額
-    @Binding var value: Decimal
+    /// 費用數值的雙向繫結，由宿主讀目前狀態；數值讀不懂時為 `nil`
+    let value: Binding<Decimal>?
 
     /// 這一列呈現的費用
-    let entry: OrderFeeEntry
+    let fee: QuoteFeeItem
 
     /// 數值欄位的鍵盤焦點，由宿主畫面持有
-    let focus: FocusState<QuoteFeature.State.Field?>.Binding
+    let focus: FocusState<QuoteViewState.FocusedField?>.Binding
 
     /// 使用者點擊刪除鈕時呼叫
     let onDelete: () -> Void
@@ -33,11 +33,11 @@ struct QuoteFeeRow: View {
     var body: some View {
         layout {
             QuoteNumberFieldRow(
-                value: $value,
-                field: .feeValue(name: entry.name),
+                value: value,
+                field: .feeValue(name: fee.name),
                 focus: focus,
-                identifier: BLAccessibilityID.Quote.feeValueField(entry.name),
-                label: .verbatim(entry.name),
+                identifier: BLAccessibilityID.Quote.feeValueField(fee.name),
+                label: .verbatim(fee.name),
                 precision: precision,
                 unit: unit
             )
@@ -45,7 +45,7 @@ struct QuoteFeeRow: View {
             deleteButton
         }
         .accessibilityElement(children: .contain)
-        .accessibilityIdentifier(BLAccessibilityID.Quote.feeRow(entry.name))
+        .accessibilityIdentifier(BLAccessibilityID.Quote.feeRow(fee.name))
     }
 }
 
@@ -63,8 +63,8 @@ private extension QuoteFeeRow {
         }
         .buttonStyle(.plain)
         .accessibilityLabel(Text("common.action.button.delete"))
-        .accessibilityValue(Text(verbatim: entry.name))
-        .accessibilityIdentifier(BLAccessibilityID.Quote.feeDeleteButton(entry.name))
+        .accessibilityValue(Text(verbatim: fee.name))
+        .accessibilityIdentifier(BLAccessibilityID.Quote.feeDeleteButton(fee.name))
     }
 }
 
@@ -74,7 +74,7 @@ private extension QuoteFeeRow {
 
     /// 比例費用固定兩位小數，固定金額最多兩位小數
     var precision: QuoteNumberFieldRow.Precision {
-        switch entry.calculation {
+        switch fee.calculation {
         case .rate:
             .exactlyTwoDecimals
 
@@ -85,7 +85,7 @@ private extension QuoteFeeRow {
 
     /// 比例費用的單位是百分比符號，固定金額的單位是新台幣代碼
     var unit: QuoteNumberFieldRow.Caption {
-        switch entry.calculation {
+        switch fee.calculation {
         case .rate:
             .verbatim("%")
 
@@ -105,19 +105,12 @@ private extension QuoteFeeRow {
 // MARK: - Preview
 
 #Preview("費用列") {
-    @Previewable @FocusState var focusedField: QuoteFeature.State.Field?
+    @Previewable @FocusState var focusedField: QuoteViewState.FocusedField?
 
     VStack(spacing: BLSpacing.medium) {
         QuoteFeeRow(
             value: .constant(2.75),
-            entry: OrderFeeEntry(
-                name: "金流手續費",
-                calculation: .rate,
-                rateBase: .chargedAmount,
-                rounding: .unrounded,
-                value: 0.0275,
-                origin: .paymentMethod
-            ),
+            fee: QuoteFeeItem(name: "金流手續費", calculation: .rate, value: 2.75),
             focus: $focusedField,
             onDelete: {
             }
@@ -125,14 +118,7 @@ private extension QuoteFeeRow {
 
         QuoteFeeRow(
             value: .constant(30),
-            entry: OrderFeeEntry(
-                name: "包材費",
-                calculation: .fixedAmount,
-                rateBase: .chargedAmount,
-                rounding: .unrounded,
-                value: 30,
-                origin: .other
-            ),
+            fee: QuoteFeeItem(name: "包材費", calculation: .fixedAmount, value: 30),
             focus: $focusedField,
             onDelete: {
             }

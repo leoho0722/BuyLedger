@@ -141,29 +141,22 @@ struct SnapshotSharedTests {
         assertSnapshot(of: view, as: .image(drawHierarchyInKeyWindow: true))
     }
 
+    // spectra-scenario: shared-presentation-store / Previewing a screen
     /// 驗證 AI 總結完成後顯示 Markdown 格式的摘要內容，底部附 AI 免責膠囊，畫面符合基準圖
     ///
     /// - Note: 基準只涵蓋 `.finished` 與 `.failed`
-    /// - Note: `.idle`、`.streaming` 顯示進度轉圈，不是靜態畫面，因此不列入基準
-    /// - Note: 使用 `EmptyReducer`，`.task` 不會觸發 `AISummaryService`
+    /// - Note: `.streaming` 顯示進度轉圈，不是靜態畫面，因此不列入基準
     /// - Note: 尺寸為 iPhone 直向 393 × 852
     @Test
     func aiSummaryView_總結完成_顯示摘要內容() {
         // Given
-        var state = AISummaryFeature.State(
-            prompt: "範例 prompt",
-            provider: .anthropic,
-            model: "claude-haiku-5-5"
+        let viewState = AISummaryViewState(
+            summaryText: "# 商品摘要\n\n已取得的部分內容",
+            phase: .finished(isTruncated: false)
         )
-        state.phase = .finished
-        state.summaryText = "# 商品摘要\n\n已取得的部分內容"
 
         // When
-        let view = AISummaryView(
-            store: Store(initialState: state) {
-                EmptyReducer()
-            }
-        )
+        let view = AISummaryView(viewState: viewState, send: { _ in })
             .environment(\.locale, AppLanguage.traditionalChinese.locale)
             .frame(width: 393, height: 852)
 
@@ -174,25 +167,17 @@ struct SnapshotSharedTests {
     /// 驗證 AI 總結失敗時顯示失敗說明與重試鈕，不顯示摘要內容，畫面符合基準圖
     ///
     /// - Note: 重試鈕為 `.borderedProminent`，於 key window 渲染
-    /// - Note: 使用 `EmptyReducer`
     /// - Note: 尺寸為 iPhone 直向 393 × 852
     @Test
     func aiSummaryView_總結失敗_顯示重試鈕() {
         // Given
-        var state = AISummaryFeature.State(
-            prompt: "範例 prompt",
-            provider: .anthropic,
-            model: "claude-haiku-5-5"
+        let viewState = AISummaryViewState(
+            summaryText: "",
+            phase: .failed(message: "ai.summary.message.summaryFailedTry")
         )
-        state.phase = .failed
-        state.errorMessage = "ai.summary.message.summaryFailedTry"
 
         // When
-        let view = AISummaryView(
-            store: Store(initialState: state) {
-                EmptyReducer()
-            }
-        )
+        let view = AISummaryView(viewState: viewState, send: { _ in })
             .environment(\.locale, AppLanguage.traditionalChinese.locale)
             .frame(width: 393, height: 852)
 

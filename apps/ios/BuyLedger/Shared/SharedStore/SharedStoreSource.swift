@@ -10,7 +10,7 @@
 /// 匯出的外觀類別不能遵循帶 associated type 的 Swift 協定，所以以閉包傳入；測試以閉包建立替身
 @MainActor
 struct SharedStoreSource<
-    ViewState: Equatable & SendableMetatype,
+    ViewState: SharedViewState,
     Intent: SendableMetatype,
     Output: SendableMetatype
 > {

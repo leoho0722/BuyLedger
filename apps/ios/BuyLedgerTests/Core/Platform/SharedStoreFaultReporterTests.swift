@@ -82,7 +82,7 @@ struct SharedStoreFaultReporterTests {
         let environment = KotlinReference(
             makeSharedEnvironment(
                 configuration: directory.configuration(),
-                bindings: IosPlatformBindings(storeFaultReporter: makeReporter()),
+                bindings: SharedLedgerTestSupport.makeBindings(reporter: makeReporter()),
                 requiresWriteBack: false
             )
         )

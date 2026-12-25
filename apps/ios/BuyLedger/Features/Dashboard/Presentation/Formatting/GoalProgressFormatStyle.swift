@@ -12,8 +12,8 @@ struct GoalProgressFormatStyle {
 
     // MARK: - Properties
 
-    /// 月目標金額，單位為新台幣；0 表示未設定
-    private let goal: Decimal
+    /// 月目標金額，單位為新台幣；來源讀不懂時為 `nil`
+    private let goal: Decimal?
 
     /// 目標金額呈現使用的地區設定
     private let locale: Locale
@@ -23,9 +23,9 @@ struct GoalProgressFormatStyle {
     /// 建立目標進度格式
     ///
     /// - Parameters:
-    ///   - goal: 月目標金額，0 表示未設定
+    ///   - goal: 月目標金額，來源讀不懂時為 `nil`
     ///   - locale: 用於呈現目標金額的地區設定
-    init(goal: Decimal, locale: Locale) {
+    init(goal: Decimal?, locale: Locale) {
         self.goal = goal
         self.locale = locale
     }
@@ -35,12 +35,12 @@ struct GoalProgressFormatStyle {
 
 extension GoalProgressFormatStyle: FormatStyle {
 
-    /// 整數百分比後接 ` / ` 與目標金額
+    /// 整數百分比後接 ` / ` 與目標金額，沒有金額時顯示「—」
     ///
     /// - Parameter value: 已達月目標的整數百分比 (0 ~ 100)
     /// - Returns: 例如「50% / $80,000」
     func format(_ value: Int) -> String {
-        "\(value)% / \(goal.formatted(.twd(locale: locale)))"
+        "\(value)% / \(OptionalPlaceholderFormatStyle(.twd(locale: locale)).format(goal))"
     }
 }
 
@@ -51,10 +51,10 @@ extension FormatStyle where Self == GoalProgressFormatStyle {
     /// 建立目標進度格式
     ///
     /// - Parameters:
-    ///   - goal: 月目標金額，0 表示未設定
+    ///   - goal: 月目標金額，來源讀不懂時為 `nil`
     ///   - locale: 用於呈現目標金額的地區設定
     /// - Returns: 使用指定目標金額與地區設定的目標進度格式
-    static func goalProgress(goal: Decimal, locale: Locale) -> Self {
+    static func goalProgress(goal: Decimal?, locale: Locale) -> Self {
         Self(goal: goal, locale: locale)
     }
 }

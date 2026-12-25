@@ -5,7 +5,7 @@
 //  Created by Leo Ho on 2026/5/27.
 //
 
-import ComposableArchitecture
+import BuyLedgerSharedPresentation
 import SwiftUI
 import Textual
 
@@ -14,8 +14,11 @@ struct AISummaryView: View {
 
     // MARK: - Properties
 
-    /// 畫面的狀態與事件來源，由父層建立後傳入
-    @Bindable var store: StoreOf<AISummaryFeature>
+    /// 畫面顯示的值
+    let viewState: AISummaryViewState
+
+    /// 把使用者的操作交給 AI 摘要的共用 Store
+    let send: @MainActor (_ intent: any SharedPresentation.aisummary.AiSummaryIntent) -> Void
 
     // MARK: - Body
 
@@ -28,10 +31,6 @@ struct AISummaryView: View {
                 content
                     .accessibilityElement(children: .contain)
                     .accessibilityIdentifier(BLAccessibilityID.AISummary.root)
-            }
-            .task {
-                // task-finish-exempt: AI 摘要串流只在摘要畫面呈現期間執行，離開畫面時應停止
-                await store.send(.view(.task)).finish()
             }
             .navigationTitle(Text("orders.general.label.aiItemSummary"))
             .navigationBarTitleDisplayMode(.inline)
@@ -65,23 +64,23 @@ private extension AISummaryView {
     /// 依目前串流階段呈現的主內容
     @ViewBuilder
     var content: some View {
-        switch store.phase {
-        case .failed:
+        switch viewState.phase {
+        case .failed(let message):
             ContentUnavailableView {
                 Label("ai.summary.label.summaryFailed", systemImage: "exclamationmark.triangle")
             } description: {
-                Text(store.failureMessage)
+                Text(message)
             } actions: {
                 Button("common.action.button.retry") {
-                    store.send(.view(.retryTapped))
+                    send(SharedPresentation.aisummary.AiSummaryIntent.RetryRequested.shared)
                 }
                 .buttonStyle(.borderedProminent)
                 .accessibilityIdentifier(BLAccessibilityID.AISummary.retryButton)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
 
-        case .idle, .streaming, .finished:
-            if store.summaryText.isEmpty {
+        case .streaming, .finished:
+            if viewState.summaryText.isEmpty {
                 VStack(spacing: BLSpacing.medium) {
                     ProgressView()
 
@@ -93,10 +92,10 @@ private extension AISummaryView {
             } else {
                 ScrollView {
                     VStack(alignment: .leading, spacing: BLSpacing.small) {
-                        StructuredText(markdown: store.summaryText)
+                        StructuredText(markdown: viewState.summaryText)
                             .textual.structuredTextStyle(.gitHub)
 
-                        if store.phase == .streaming {
+                        if viewState.phase == .streaming {
                             HStack(spacing: BLSpacing.extraSmall) {
                                 ProgressView()
                                     .controlSize(.small)
@@ -108,7 +107,7 @@ private extension AISummaryView {
                             .padding(.top, BLSpacing.small)
                         }
 
-                        if let truncationMessage = store.truncationMessage {
+                        if let truncationMessage = viewState.truncationMessage {
                             Text(truncationMessage)
                                 .padding(.top, BLSpacing.small)
                                 .multilineTextAlignment(.leading)
@@ -116,7 +115,7 @@ private extension AISummaryView {
                                 .foregroundStyle(.blSecondaryLabel)
                         }
 
-                        if store.phase == .finished {
+                        if viewState.isFinished {
                             aiDisclaimerCapsule
                                 .padding(.top, BLSpacing.medium)
                         }
@@ -153,7 +152,7 @@ private extension AISummaryView {
     var closeToolbarItem: some ToolbarContent {
         ToolbarItem(placement: .cancellationAction) {
             Button {
-                store.send(.view(.closeTapped))
+                send(SharedPresentation.aisummary.AiSummaryIntent.CloseTapped.shared)
             } label: {
                 Image(systemName: "xmark")
             }
@@ -165,51 +164,40 @@ private extension AISummaryView {
 
 // MARK: - Preview
 
-#Preview("AI 總結串流中") {
-    var state = AISummaryFeature.State(
-        prompt: "範例 prompt",
-        provider: .anthropic,
-        model: "claude-haiku-5-5"
-    )
-    state.phase = .streaming
-    state.summaryText = "# 商品摘要\n\nAI 正在產生內容"
+#if DEBUG
 
-    return AISummaryView(
-        store: Store(initialState: state) {
-            AISummaryFeature()
-        }
+#Preview("AI 總結完成") {
+    AISummaryView(viewState: .sample, send: { _ in })
+}
+
+#endif
+
+#Preview("AI 總結串流中") {
+    AISummaryView(
+        viewState: AISummaryViewState(
+            summaryText: "# 商品摘要\n\nAI 正在產生內容",
+            phase: .streaming
+        ),
+        send: { _ in }
     )
 }
 
 #Preview("AI 總結失敗") {
-    var state = AISummaryFeature.State(
-        prompt: "範例 prompt",
-        provider: .anthropic,
-        model: "claude-haiku-5-5"
-    )
-    state.phase = .failed
-    state.errorMessage = "ai.summary.message.summaryFailedTry"
-
-    return AISummaryView(
-        store: Store(initialState: state) {
-            AISummaryFeature()
-        }
+    AISummaryView(
+        viewState: AISummaryViewState(
+            summaryText: "",
+            phase: .failed(message: "ai.summary.message.summaryFailedTry")
+        ),
+        send: { _ in }
     )
 }
 
 #Preview("AI 總結逾時截斷") {
-    var state = AISummaryFeature.State(
-        prompt: "範例 prompt",
-        provider: .anthropic,
-        model: "claude-haiku-5-5"
-    )
-    state.phase = .finished
-    state.summaryText = "# 商品摘要\n\n已取得的部分內容"
-    state.truncationMessage = "ai.summary.message.aiSummaryReached"
-
-    return AISummaryView(
-        store: Store(initialState: state) {
-            AISummaryFeature()
-        }
+    AISummaryView(
+        viewState: AISummaryViewState(
+            summaryText: "# 商品摘要\n\n已取得的部分內容",
+            phase: .finished(isTruncated: true)
+        ),
+        send: { _ in }
     )
 }

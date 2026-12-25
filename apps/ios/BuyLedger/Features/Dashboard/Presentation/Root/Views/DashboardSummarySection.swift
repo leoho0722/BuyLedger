@@ -12,39 +12,31 @@ struct DashboardSummarySection: View {
 
     // MARK: - Properties
 
-    /// 走勢圖的無障礙摘要，由 `DashboardFeature.State.sparklineSummary(_:locale:)` 提供
-    let sparklineSummary: LocalizedStringResource
-
-    /// 已計算的本月統計
-    let stats: DashboardStats
+    /// 本月金額、月目標與走勢的來源
+    let overview: DashboardOverview
 
     // MARK: - Body
 
     /// 先顯示本月摘要，再依動態字級排列四項 KPI
     var body: some View {
         VStack(spacing: BLSpacing.medium) {
-            DashboardHeroCard(sparklineSummary: sparklineSummary, stats: stats)
+            DashboardHeroCard(overview: overview)
 
-            DashboardKPITiles(stats: stats)
+            DashboardKPITiles(
+                activeOrderCount: overview.activeOrderCount,
+                month: overview.month
+            )
         }
     }
 }
 
 // MARK: - Preview
 
+#if DEBUG
+
 #Preview("本月摘要") {
-    let stats = DashboardStats(
-        orders: LedgerOrder.sampleOrders,
-        monthlyGoal: 80_000,
-        referenceDate: LedgerOrder.sampleOrders[0].date,
-        calendar: Calendar(identifier: .gregorian)
-    )
-    return DashboardSummarySection(
-        sparklineSummary: DashboardFeature.State().sparklineSummary(
-            stats.sparkline,
-            locale: AppLanguage.traditionalChinese.locale
-        ),
-        stats: stats
-    )
-    .padding()
+    DashboardSummarySection(overview: .sample)
+        .padding()
 }
+
+#endif

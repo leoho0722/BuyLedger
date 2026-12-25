@@ -79,7 +79,7 @@ private extension InsightsCategoryCard {
                     )
                 )
             )
-            .accessibilityValue(Text(category.profit.formatted(.twd(locale: locale))))
+            .accessibilityValue(Text(verbatim: profitText(category.profit)))
             .accessibilityIdentifier(
                 BLAccessibilityID.Insights.categoryRankRow(category: category.name)
             )
@@ -104,7 +104,7 @@ private extension InsightsCategoryCard {
                 Spacer()
 
                 HStack {
-                    Text(category.profit.formatted(.twd(locale: locale)))
+                    Text(verbatim: profitText(category.profit))
                         .font(BLTypographyStyle.subhead.font.weight(.semibold))
                         .monospacedDigit()
                         .foregroundStyle(.blLabel)
@@ -143,6 +143,14 @@ private extension InsightsCategoryCard {
         dynamicTypeSize.isAccessibilitySize
             ? AnyLayout(VStackLayout(alignment: .leading, spacing: 0))
             : AnyLayout(HStackLayout())
+    }
+
+    /// 獲利的顯示文字，讀不懂時為「—」
+    ///
+    /// - Parameter profit: 類別的獲利
+    /// - Returns: 台幣金額或「—」
+    func profitText(_ profit: Decimal?) -> String {
+        OptionalPlaceholderFormatStyle(.twd(locale: locale)).format(profit)
     }
 
     /// 依排行順位取用循環色彩中的進度條顏色

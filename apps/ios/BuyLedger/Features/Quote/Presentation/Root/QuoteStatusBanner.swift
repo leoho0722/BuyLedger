@@ -119,6 +119,8 @@ private extension QuoteStatusBanner {
 
 // MARK: - Preview
 
+#if DEBUG
+
 #Preview("common.action.label.loading") {
     QuoteStatusBanner(
         hasAvailableShare: true,
@@ -126,7 +128,7 @@ private extension QuoteStatusBanner {
         onRetry: {
         },
         rateUnavailableReason: nil,
-        targetMarginLimitMessage: QuoteFeature.State().targetMarginLimitMessage(
+        targetMarginLimitMessage: QuoteViewState.sample.targetMarginLimitMessage(
             locale: AppLanguage.traditionalChinese.locale
         )
     )
@@ -140,7 +142,7 @@ private extension QuoteStatusBanner {
         onRetry: {
         },
         rateUnavailableReason: "quote.calculator.message.exchangeRateAvailable",
-        targetMarginLimitMessage: QuoteFeature.State().targetMarginLimitMessage(
+        targetMarginLimitMessage: QuoteViewState.sample.targetMarginLimitMessage(
             locale: AppLanguage.traditionalChinese.locale
         )
     )
@@ -154,9 +156,11 @@ private extension QuoteStatusBanner {
         onRetry: {
         },
         rateUnavailableReason: nil,
-        targetMarginLimitMessage: QuoteFeature.State().targetMarginLimitMessage(
+        targetMarginLimitMessage: QuoteViewState.sample.targetMarginLimitMessage(
             locale: AppLanguage.traditionalChinese.locale
         )
     )
     .padding()
 }
+
+#endif

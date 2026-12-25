@@ -5773,22 +5773,6 @@
         }
       }
     },
-    "orders.edit.message.pleaseTryAgain" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Please try again later."
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "請稍後再試。"
-          }
-        }
-      }
-    },
     "orders.edit.message.thereItemsYet" : {
       "localizations" : {
         "en" : {
@@ -8758,6 +8742,22 @@
         }
       }
     },
+    "quote.calculator.message.amountOutOfRange" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The amount is out of range."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "金額超出可計算的範圍"
+          }
+        }
+      }
+    },
     "quote.calculator.message.apiErrorCode" : {
       "localizations" : {
         "en" : {
@@ -10343,13 +10343,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Calculates each order and each monthly total with the current and new formulas to make sure the results match."
+            "value" : "Calculates each order with the current and new formulas to make sure the results match."
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "以新舊兩個版本的公式計算每筆訂單與每個月的合計，確認結果相同。"
+            "value" : "以新舊兩個版本的公式計算每筆訂單，確認結果相同。"
           }
         }
       }

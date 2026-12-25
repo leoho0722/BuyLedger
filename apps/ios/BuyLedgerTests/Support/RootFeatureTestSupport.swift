@@ -89,6 +89,19 @@ extension RootFeatureTestSupport {
         }
     }
 
+    /// 放入總覽與分析的元素，讓送出啟動事件的測試不必替換 Store 工廠
+    ///
+    /// - Parameter state: 要放入元素的根狀態，兩個元素都停在載入中
+    @MainActor
+    static func placeTabStores(in state: inout RootFeature.State) {
+        state.dashboard = RootFeature.DashboardElement.State(
+            handle: MockDashboardStoreFactory().makeHandle()
+        )
+        state.insights = RootFeature.InsightsElement.State(
+            handle: MockInsightsStoreFactory().makeHandle()
+        )
+    }
+
     /// 依主檔種類建立更多頁堆疊的管理畫面元素，訂單來源與付款方式各使用自己的管理畫面
     ///
     /// - Parameter kind: 要開啟的主檔種類
@@ -472,7 +485,7 @@ extension RootFeatureTestSupport {
         }
     }
 
-    /// 釋放訂單讀取，核對成功時清單為空、失敗時標示載入失敗，並核對首頁與分析頁的投影
+    /// 釋放訂單讀取，核對成功時清單為空、失敗時標示載入失敗
     ///
     /// - Parameters:
     ///   - store: 訂單正在讀取中的測試 `store`
@@ -493,8 +506,6 @@ extension RootFeatureTestSupport {
                 $0.orders.load.$errorMessage.withLock {
                     $0 = "orders.general.message.ordersLoadedTry"
                 }
-                $0.dashboard.loadState = .failed("orders.general.message.ordersLoadedTry")
-                $0.insights.loadState = .failed("orders.general.message.ordersLoadedTry")
             } else {
                 $0.orders.$orders.withLock {
                     $0 = []
@@ -502,13 +513,9 @@ extension RootFeatureTestSupport {
                 $0.campaigns.$orders.withLock {
                     $0 = []
                 }
-                $0.dashboard.orders = []
-                $0.insights.orders = []
                 $0.orders.load.$hasLoaded.withLock {
                     $0 = true
                 }
-                $0.dashboard.loadState = .loaded
-                $0.insights.loadState = .loaded
             }
         }
         if shouldFail {

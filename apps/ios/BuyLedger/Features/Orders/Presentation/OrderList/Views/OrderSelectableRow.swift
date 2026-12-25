@@ -54,7 +54,7 @@ private extension OrderSelectableRow {
         HStack(spacing: BLSpacing.medium) {
             selectionIndicator
 
-            OrderRowView(isShowingDate: isShowingDate, order: order)
+            OrderRowView(content: OrderRowContent(order), isShowingDate: isShowingDate)
                 .accessibilityIdentifier(BLAccessibilityID.Orders.row(orderID: order.id))
         }
         .padding(.horizontal, BLSpacing.large)

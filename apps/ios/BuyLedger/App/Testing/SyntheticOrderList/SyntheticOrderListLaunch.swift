@@ -34,7 +34,7 @@ extension SyntheticOrderListLaunch {
         guard configuration.isEnabled, configuration.shouldShowSyntheticOrderList else {
             return nil
         }
-        let mapping = SyntheticOrderListMapping(reader: SyntheticFieldReader())
+        let mapping = SyntheticOrderListMapping(reader: SharedFieldReader(screenName: "測試清單"))
         return SyntheticOrderListHandle(
             source: SharedStoreSource(
                 facade: makeSyntheticOrderListStore(environment: environment, rowCount: rowCount),

@@ -32,7 +32,7 @@ struct MigrationAssembly {
     /// 目前的 App 版本與組建版號
     let appVersion: String
 
-    /// 裝置的曆法與時區，判斷今天是否比對過，也用來劃分對照公式的月份
+    /// 裝置的曆法與時區，判斷今天是否比對過
     let calendar: Calendar
 
     /// 取得目前時間
@@ -40,9 +40,6 @@ struct MigrationAssembly {
 
     /// 產生識別碼
     let makeUUID: @Sendable () -> UUID
-
-    /// 對照各月份合計的方式，App 端的公式由總覽提供
-    let monthlyFormulaProbe: MonthlyFormulaProbe
 
     /// 記錄一件遷移工作的摘要
     let recordSummary: @Sendable (MigrationSummary) -> Void
@@ -181,11 +178,7 @@ extension MigrationAssembly {
             sharedReader: sharedReader,
             readProbes: readProbes
         )
-        let formulaCheck = FormulaCheck(
-            ledger: ledger,
-            monthlyProbe: monthlyFormulaProbe,
-            deviceCalendar: calendar
-        )
+        let formulaCheck = FormulaCheck(ledger: ledger)
         let photoRestorer = LedgerPhotoRestorer(
             inspector: sharedReader.inspector,
             ledger: KotlinReference(environment.migrationLedger()),

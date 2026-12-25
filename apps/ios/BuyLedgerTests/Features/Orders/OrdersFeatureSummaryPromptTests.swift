@@ -317,9 +317,9 @@ private extension OrdersFeatureSummaryPromptTests {
     /// - Parameter outcome: `requestOutcome` 回傳的請求結果
     /// - Returns: 摘要的提示文字；其他結果為 `nil`
     func summaryPrompt(of outcome: OrdersRequestOutcome) -> String? {
-        guard case .present(.aiSummary(let summary)) = outcome else {
+        guard case .presentAISummary(let request) = outcome else {
             return nil
         }
-        return summary.prompt
+        return request.prompt
     }
 }

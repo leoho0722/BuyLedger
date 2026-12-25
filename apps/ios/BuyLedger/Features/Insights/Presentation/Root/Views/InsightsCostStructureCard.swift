@@ -15,11 +15,11 @@ struct InsightsCostStructureCard: View {
     /// App 根層依語言偏好注入的 `locale`
     @Environment(\.locale) private var locale
 
-    /// 成本結構的各個區塊，金額描述已由 `InsightsFeature.State` 格式化
-    let slices: [InsightsFeature.State.CostSlice]
+    /// 成本結構的各個項目，金額描述已格式化
+    let slices: [InsightsCostSlice]
 
-    /// 全期成本總和，顯示在圈狀圖中央
-    let totalCost: Decimal
+    /// 全期成本總和，顯示在圈狀圖中央；讀不懂時為 `nil`，顯示「—」
+    let totalCost: Decimal?
 
     // MARK: - Body
 
@@ -60,7 +60,7 @@ private extension InsightsCostStructureCard {
     var donut: some View {
         BLDonutChart(
             centerTitle: "orders.detail.label.totalCost",
-            centerValue: totalCost.formatted(.twd(locale: locale)),
+            centerValue: OptionalPlaceholderFormatStyle(.twd(locale: locale)).format(totalCost),
             segments: donutSegments
         )
         .frame(maxWidth: .infinity)
@@ -80,7 +80,7 @@ private extension InsightsCostStructureCard {
     ///
     /// - Parameter slice: 成本區塊
     /// - Returns: 圖例列
-    func legendRow(_ slice: InsightsFeature.State.CostSlice) -> some View {
+    func legendRow(_ slice: InsightsCostSlice) -> some View {
         HStack(spacing: BLSpacing.small) {
             RoundedRectangle(cornerRadius: 2, style: .continuous)
                 .frame(width: 8, height: 8)
@@ -122,15 +122,19 @@ private extension InsightsCostStructureCard {
 private extension InsightsCostStructureCard {
 
     /// 圈狀圖的區段：標籤依環境 `locale` 解析，色彩依語意色調套用
+    ///
+    /// - Note: 金額讀不懂的項目算不出占比，只在圖例以「—」列出
     var donutSegments: [BLDonutSegment] {
-        slices.map {
-            BLDonutSegment(
-                id: $0.id,
-                label: titleText(for: $0.title),
-                value: $0.value,
-                color: color(for: $0.tone),
-                valueDescription: $0.valueDescription
-            )
+        slices.compactMap { slice in
+            slice.value.map {
+                BLDonutSegment(
+                    id: slice.id,
+                    label: titleText(for: slice.title),
+                    value: $0,
+                    color: color(for: slice.tone),
+                    valueDescription: slice.valueDescription
+                )
+            }
         }
     }
 
@@ -203,10 +207,9 @@ private extension InsightsCostStructureCard {
     ]
 
     InsightsCostStructureCard(
-        slices: InsightsFeature.State().costDonutSlices(
-            segments,
-            locale: AppLanguage.traditionalChinese.locale
-        ),
+        slices: segments.map {
+            InsightsCostSlice($0, locale: AppLanguage.traditionalChinese.locale)
+        },
         totalCost: 14_400
     )
     .padding()

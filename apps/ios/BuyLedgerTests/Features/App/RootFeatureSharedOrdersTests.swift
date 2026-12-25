@@ -11,7 +11,7 @@ import Testing
 
 @testable import BuyLedger
 
-/// `RootFeature` 的單元測試，以 `TestStore` 驗證訂單載入、儲存與收款更新時，開團、總覽與分析的訂單投影如何同步
+/// `RootFeature` 的單元測試，以 `TestStore` 驗證訂單載入與儲存時，開團的訂單投影如何同步
 @MainActor
 @Suite(
     .dependencies(TestEnvironment.fixDateEnvironment),
@@ -19,9 +19,9 @@ import Testing
 )
 struct RootFeatureSharedOrdersTests {
 
-    /// 驗證收到載入回應時，共用的訂單資料與開團、總覽與分析頁的訂單在同一次回應中更新
+    /// 驗證收到載入回應時，共用的訂單資料與開團頁的訂單在同一次回應中更新
     @Test
-    func orders_收到載入回應_同次更新開團與總覽分析投影() async {
+    func orders_收到載入回應_同次更新開團投影() async {
         // Given
         let loaded = [LedgerOrder.fixture(id: "O1", date: TestEnvironment.fixedNow)]
         let initial = RootFeatureTestSupport.makeIsolatedRootState()
@@ -42,10 +42,6 @@ struct RootFeatureSharedOrdersTests {
             $0.campaigns.$orders.withLock {
                 $0 = loaded
             }
-            $0.dashboard.orders = loaded
-            $0.dashboard.loadState = .loaded
-            $0.insights.orders = loaded
-            $0.insights.loadState = .loaded
         }
         await store.receive(\.orders.load.delegate.contentApplied)
 
@@ -54,9 +50,9 @@ struct RootFeatureSharedOrdersTests {
         #expect(store.state.campaigns.orders == loaded)
     }
 
-    /// 驗證載入失敗時，同一次回應就把錯誤訊息同步給總覽與分析頁的載入狀態
+    /// 驗證載入失敗時，訂單的載入狀態在同一次回應中改為失敗並帶著訊息
     @Test
-    func orders_收到載入失敗_同次更新首頁與分析載入投影() async {
+    func orders_收到載入失敗_同次更新載入狀態() async {
         // Given
         let initial = RootFeatureTestSupport.makeIsolatedRootState()
         initial.orders.load.$isLoading.withLock {
@@ -78,23 +74,17 @@ struct RootFeatureSharedOrdersTests {
             $0.orders.load.$errorMessage.withLock {
                 $0 = "orders.general.message.ordersLoadedTry"
             }
-            $0.dashboard.loadState = .failed("orders.general.message.ordersLoadedTry")
-            $0.insights.loadState = .failed("orders.general.message.ordersLoadedTry")
         }
 
         // Then
         await store.receive(\.orders.load.delegate.loadFailed)
         await store.finish()
         #expect(store.state.orders.loadState == .failed("orders.general.message.ordersLoadedTry"))
-        #expect(
-            store.state.dashboard.loadState == .failed("orders.general.message.ordersLoadedTry")
-        )
-        #expect(store.state.insights.loadState == .failed("orders.general.message.ordersLoadedTry"))
     }
 
-    /// 驗證儲存成功時，共用的訂單換成儲存後的版本，並在同一次回應中更新開團、總覽與分析頁的訂單
+    /// 驗證儲存成功時，共用的訂單換成儲存後的版本，並在同一次回應中更新開團頁的訂單
     @Test
-    func orders_收到儲存成功回應_同次更新開團與總覽分析投影() async {
+    func orders_收到儲存成功回應_同次更新開團投影() async {
         // Given
         let original = LedgerOrder.fixture(id: "O1", date: TestEnvironment.fixedNow)
         let saved = LedgerOrder.fixture(id: "O1", date: TestEnvironment.fixedNow, notes: "已儲存")
@@ -105,8 +95,6 @@ struct RootFeatureSharedOrdersTests {
         initial.campaigns.$orders.withLock {
             $0 = [original]
         }
-        initial.dashboard.orders = [original]
-        initial.insights.orders = [original]
         let store = TestStore(initialState: initial) {
             RootFeature()
         }
@@ -125,8 +113,6 @@ struct RootFeatureSharedOrdersTests {
             $0.campaigns.$orders.withLock {
                 $0 = [saved]
             }
-            $0.dashboard.orders = [saved]
-            $0.insights.orders = [saved]
         }
 
         // Then

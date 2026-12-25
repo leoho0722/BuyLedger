@@ -41,13 +41,19 @@ struct CustomersStoreBridgeTests {
 
             // When
             let facade = environment.object.makeCustomersStore()
-            let initialContent = CustomersViewState(facade.currentState()).content
+            let initialContent = CustomersViewState(
+                facade.currentState(),
+                reader: .failingOnUnreadable
+            ).content
             for try await state in facade.state.asAsyncSequence() {
-                if CustomersViewState(state).content != .loading {
+                if CustomersViewState(state, reader: .failingOnUnreadable).content != .loading {
                     break
                 }
             }
-            let customers = CustomersViewState(facade.currentState()).customers
+            let customers = CustomersViewState(
+                facade.currentState(),
+                reader: .failingOnUnreadable
+            ).customers
             facade.close()
 
             // Then
@@ -90,11 +96,14 @@ struct CustomersStoreBridgeTests {
             // When
             let facade = environment.object.makeCustomersStore()
             for try await state in facade.state.asAsyncSequence() {
-                if CustomersViewState(state).content != .loading {
+                if CustomersViewState(state, reader: .failingOnUnreadable).content != .loading {
                     break
                 }
             }
-            let customers = CustomersViewState(facade.currentState()).customers
+            let customers = CustomersViewState(
+                facade.currentState(),
+                reader: .failingOnUnreadable
+            ).customers
             facade.close()
 
             // Then
@@ -152,7 +161,7 @@ struct CustomersStoreBridgeTests {
             )
             let facade = environment.object.makeCustomersStore()
             for try await state in facade.state.asAsyncSequence() {
-                if CustomersViewState(state).content != .loading {
+                if CustomersViewState(state, reader: .failingOnUnreadable).content != .loading {
                     break
                 }
             }
@@ -164,13 +173,16 @@ struct CustomersStoreBridgeTests {
                 in: environment
             )
             for try await state in facade.state.asAsyncSequence() {
-                let viewState = CustomersViewState(state)
+                let viewState = CustomersViewState(state, reader: .failingOnUnreadable)
                 contents.append(viewState.content)
                 if viewState.customers.first?.name == "Bob" {
                     break
                 }
             }
-            let customers = CustomersViewState(facade.currentState()).customers
+            let customers = CustomersViewState(
+                facade.currentState(),
+                reader: .failingOnUnreadable
+            ).customers
             facade.close()
 
             // Then
@@ -220,7 +232,7 @@ struct CustomersStoreBridgeTests {
             // Given
             let facade = environment.object.makeCustomersStore()
             for try await state in facade.state.asAsyncSequence() {
-                if CustomersViewState(state).content != .loading {
+                if CustomersViewState(state, reader: .failingOnUnreadable).content != .loading {
                     break
                 }
             }
@@ -238,8 +250,9 @@ struct CustomersStoreBridgeTests {
             facade.close()
 
             // Then
+            let viewState = CustomersViewState(facade.currentState(), reader: .failingOnUnreadable)
             #expect(outputs == [])
-            #expect(CustomersViewState(facade.currentState()).content == .loaded([]))
+            #expect(viewState.content == .loaded([]))
         }
     }
 }

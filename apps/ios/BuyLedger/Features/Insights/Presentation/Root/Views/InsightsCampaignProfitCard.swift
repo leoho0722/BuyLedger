@@ -65,7 +65,7 @@ private extension InsightsCampaignProfitCard {
             BLProgressView(
                 tint: .blAccent,
                 verbatimTitle: "\(rank.rank). \(rank.campaignName)",
-                trailingText: rank.profit.formatted(.twd(locale: locale)),
+                trailingText: profitText(rank.profit),
                 value: rank.ratio
             )
             .contentShape(.rect)
@@ -79,8 +79,21 @@ private extension InsightsCampaignProfitCard {
                 )
             )
         )
-        .accessibilityValue(Text(rank.profit.formatted(.twd(locale: locale))))
+        .accessibilityValue(Text(verbatim: profitText(rank.profit)))
         .accessibilityIdentifier(BLAccessibilityID.Insights.campaignRankRow(campaignID: rank.id))
+    }
+}
+
+// MARK: - Private Method
+
+private extension InsightsCampaignProfitCard {
+
+    /// 毛利的顯示文字，讀不懂時為「—」
+    ///
+    /// - Parameter profit: 開團的毛利
+    /// - Returns: 台幣金額或「—」
+    func profitText(_ profit: Decimal?) -> String {
+        OptionalPlaceholderFormatStyle(.twd(locale: locale)).format(profit)
     }
 }
 

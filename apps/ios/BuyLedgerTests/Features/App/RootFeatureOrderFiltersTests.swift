@@ -56,7 +56,10 @@ struct RootFeatureOrderFiltersTests {
         await store.send(customerOrdersRequest(id: sourcePathID, name: "Alice"))
 
         // Then
-        await store.receive(\.more.delegate.customerSelected, "Alice") {
+        await store.receive(
+            \.more.delegate.navigationRequested,
+            .ordersOfCustomer(customerName: "Alice")
+        ) {
             $0.selectedTab = .orders
             $0.orders.list.dateContext = OrderDateContext(
                 now: TestEnvironment.fixedNow,
@@ -109,7 +112,10 @@ struct RootFeatureOrderFiltersTests {
         await store.send(customerOrdersRequest(id: sourcePathID, name: "Alice"))
 
         // Then
-        await store.receive(\.more.delegate.customerSelected, "Alice") {
+        await store.receive(
+            \.more.delegate.navigationRequested,
+            .ordersOfCustomer(customerName: "Alice")
+        ) {
             $0.selectedTab = .orders
             $0.orders.list.dateContext = OrderDateContext(
                 now: TestEnvironment.fixedNow,
@@ -164,7 +170,10 @@ struct RootFeatureOrderFiltersTests {
         await store.send(customerOrdersRequest(id: sourcePathID, name: "Alice"))
 
         // Then
-        await store.receive(\.more.delegate.customerSelected, "Alice") {
+        await store.receive(
+            \.more.delegate.navigationRequested,
+            .ordersOfCustomer(customerName: "Alice")
+        ) {
             $0.selectedTab = .orders
             $0.orders.list.dateContext = OrderDateContext(
                 now: TestEnvironment.fixedNow,
@@ -223,7 +232,10 @@ struct RootFeatureOrderFiltersTests {
         await store.send(customerOrdersRequest(id: sourcePathID, name: "Alice"))
 
         // Then
-        await store.receive(\.more.delegate.customerSelected, "Alice") {
+        await store.receive(
+            \.more.delegate.navigationRequested,
+            .ordersOfCustomer(customerName: "Alice")
+        ) {
             $0.selectedTab = .orders
             $0.orders.list.dateContext = OrderDateContext(
                 now: TestEnvironment.fixedNow,
@@ -242,7 +254,7 @@ struct RootFeatureOrderFiltersTests {
 
     /// 驗證分析頁點選類別時，重設其他篩選並保留仍符合類別的詳情路徑
     @Test
-    func insights_點選分類且有殘留其他篩選_重設篩選並保留符合路徑() async {
+    func insightsOutput_點選分類且有殘留其他篩選_重設篩選並保留符合路徑() async {
         // Given
         var state = RootFeature.State()
         state.orders.$orders.withLock {
@@ -259,7 +271,7 @@ struct RootFeatureOrderFiltersTests {
         }
 
         // When
-        await store.send(.insights(.delegate(.categoryTapped("美妝")))) {
+        await store.send(.insightsOutput(.navigate(.ordersOfCategory(categoryName: "美妝")))) {
             $0.selectedTab = .orders
             $0.orders.list.selectedStatus = .all
             $0.orders.list.selectedDatePeriod = .all
@@ -282,7 +294,7 @@ struct RootFeatureOrderFiltersTests {
 
     /// 驗證分析頁點選類別時只比對訂單類別，只列出符合的訂單，不自動開啟詳情
     @Test
-    func insights_點選分類_只篩分類且不自動開啟詳情() async {
+    func insightsOutput_點選分類_只篩分類且不自動開啟詳情() async {
         // Given
         let realBeauty1 = RootFeatureTestSupport.makeTestOrder(
             id: "O1",
@@ -309,7 +321,7 @@ struct RootFeatureOrderFiltersTests {
         }
 
         // When
-        await store.send(.insights(.delegate(.categoryTapped("beauty")))) {
+        await store.send(.insightsOutput(.navigate(.ordersOfCategory(categoryName: "beauty")))) {
             $0.selectedTab = .orders
             $0.orders.list.dateContext = OrderDateContext(
                 now: TestEnvironment.fixedNow,
@@ -360,7 +372,10 @@ struct RootFeatureOrderFiltersTests {
         await store.send(customerOrdersRequest(id: sourcePathID, name: "Alice"))
 
         // Then
-        await store.receive(\.more.delegate.customerSelected, "Alice") {
+        await store.receive(
+            \.more.delegate.navigationRequested,
+            .ordersOfCustomer(customerName: "Alice")
+        ) {
             $0.selectedTab = .orders
             $0.orders.list.dateContext = OrderDateContext(
                 now: TestEnvironment.fixedNow,

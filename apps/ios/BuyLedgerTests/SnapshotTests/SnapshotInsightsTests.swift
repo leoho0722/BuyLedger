@@ -5,7 +5,7 @@
 //  Created by Leo Ho on 2026/10/5.
 //
 
-import ComposableArchitecture
+import Foundation
 import SnapshotTesting
 import SwiftUI
 import Testing
@@ -14,28 +14,21 @@ import Testing
 
 /// `InsightsView` 的快照測試，涵蓋各尺寸分類與資料狀態
 @MainActor
-@Suite(.dependencies(TestEnvironment.fixDateEnvironment))
 struct SnapshotInsightsTests {
 
-    /// 驗證洞察頁以範例訂單計算後顯示分析畫面，畫面符合基準圖
+    /// 驗證洞察頁有統計時顯示分析畫面，畫面符合基準圖
     ///
+    /// - Note: 以固定的值建立畫面，不建立共用 Store
     /// - Note: 水平 `.compact`、垂直 `.regular` 模擬 iPhone 直向，不依賴 snapshot host 的尺寸分類
     @Test
     func insightsView_一般洞察資料_符合基準圖() {
         // Given
-        var state = InsightsFeature.State()
-        state.orders = LedgerOrder.sampleOrders
-        state.loadState = .loaded
-        state.dateContext = InsightsDateContext(
-            now: TestEnvironment.fixedNow,
-            calendar: TestEnvironment.fixedCalendar()
-        )
+        let viewState = makeViewState(campaignRanks: [])
 
         // When
         let view = InsightsView(
-            store: Store(initialState: state) {
-                InsightsFeature()
-            },
+            viewState: viewState,
+            send: { _ in },
             language: .traditionalChinese
         )
             .environment(\.locale, AppLanguage.traditionalChinese.locale)
@@ -53,19 +46,12 @@ struct SnapshotInsightsTests {
     @Test
     func insightsView_寬版_卡片依固定順序垂直排列() {
         // Given
-        var state = InsightsFeature.State()
-        state.orders = LedgerOrder.sampleOrders
-        state.loadState = .loaded
-        state.dateContext = InsightsDateContext(
-            now: TestEnvironment.fixedNow,
-            calendar: TestEnvironment.fixedCalendar()
-        )
+        let viewState = makeViewState(campaignRanks: [])
 
         // When
         let view = InsightsView(
-            store: Store(initialState: state) {
-                InsightsFeature()
-            },
+            viewState: viewState,
+            send: { _ in },
             language: .traditionalChinese
         )
             .environment(\.locale, AppLanguage.traditionalChinese.locale)
@@ -85,19 +71,12 @@ struct SnapshotInsightsTests {
     @Test
     func insightsView_大尺寸iPhone橫向_類別排行與成本結構上下堆疊() {
         // Given
-        var state = InsightsFeature.State()
-        state.orders = LedgerOrder.sampleOrders
-        state.loadState = .loaded
-        state.dateContext = InsightsDateContext(
-            now: TestEnvironment.fixedNow,
-            calendar: TestEnvironment.fixedCalendar()
-        )
+        let viewState = makeViewState(campaignRanks: [])
 
         // When
         let view = InsightsView(
-            store: Store(initialState: state) {
-                InsightsFeature()
-            },
+            viewState: viewState,
+            send: { _ in },
             language: .traditionalChinese
         )
             .environment(\.locale, AppLanguage.traditionalChinese.locale)
@@ -111,19 +90,17 @@ struct SnapshotInsightsTests {
 
     /// 驗證洞察資料載入前顯示骨架：範圍列、趨勢卡與排行卡的佔位區塊，延遲出現的轉圈不列入基準，畫面符合基準圖
     ///
-    /// - Note: `loadState` 維持初始值 `.loading`
-    /// - Note: 使用 `EmptyReducer`，`.task` 不會觸發 Service
+    /// - Note: 以固定的值建立畫面，不建立共用 Store
     /// - Note: 水平 `.compact`、垂直 `.regular` 模擬 iPhone 直向，不依賴 snapshot host 的尺寸分類
     @Test
     func insightsView_載入中_顯示載入骨架() {
         // Given
-        let state = InsightsFeature.State()
+        let viewState = InsightsViewState(selectedRange: .twelveMonths, content: .loading)
 
         // When
         let view = InsightsView(
-            store: Store(initialState: state) {
-                EmptyReducer()
-            },
+            viewState: viewState,
+            send: { _ in },
             language: .traditionalChinese
         )
             .environment(\.locale, AppLanguage.traditionalChinese.locale)
@@ -137,25 +114,18 @@ struct SnapshotInsightsTests {
 
     /// 驗證訂單載入完成但沒有任何訂單時，以空狀態取代分析內容，引導使用者先建立訂單，畫面符合基準圖
     ///
-    /// - Note: `loadState` 為 `.loaded`、`orders` 為空，並帶入記錄的日期脈絡
-    /// - Note: 使用 `EmptyReducer`
+    /// - Note: 以固定的值建立畫面，不建立共用 Store
     /// - Note: 水平 `.compact`、垂直 `.regular` 模擬 iPhone 直向，不依賴 snapshot host 的尺寸分類
     /// - Note: 使用離屏快照，避免 key window 是直向 iPhone 而裁切
     @Test
     func insightsView_已載入無訂單_顯示空狀態() {
         // Given
-        var state = InsightsFeature.State()
-        state.loadState = .loaded
-        state.dateContext = InsightsDateContext(
-            now: TestEnvironment.fixedNow,
-            calendar: TestEnvironment.fixedCalendar()
-        )
+        let viewState = InsightsViewState(selectedRange: .twelveMonths, content: .empty)
 
         // When
         let view = InsightsView(
-            store: Store(initialState: state) {
-                EmptyReducer()
-            },
+            viewState: viewState,
+            send: { _ in },
             language: .traditionalChinese
         )
             .environment(\.locale, AppLanguage.traditionalChinese.locale)
@@ -167,30 +137,37 @@ struct SnapshotInsightsTests {
         assertSnapshot(of: view, as: .image)
     }
 
-    /// 驗證分析頁帶範例開團訂單與開團資料時，於趨勢卡下方顯示每團毛利排行卡，畫面符合基準圖
+    /// 驗證分析頁有開團排行時，於成本結構卡下方顯示每團毛利排行卡，畫面符合基準圖
     ///
     /// - Note: 排行卡只在有可排行的開團時出現，其餘測試不帶開團，因此不含此卡
     /// - Note: 高度加到 1800 讓排行卡露出
-    /// - Note: 使用 `EmptyReducer`
+    /// - Note: 以固定的值建立畫面，不建立共用 Store
     /// - Note: 水平 `.compact`、垂直 `.regular` 模擬 iPhone 直向，不依賴 snapshot host 的尺寸分類
     /// - Note: 使用離屏快照，避免 key window 是直向 iPhone 而裁切
     @Test
     func insightsView_帶開團資料_顯示每團毛利排行卡() {
         // Given
-        var state = InsightsFeature.State()
-        state.orders = LedgerOrder.sampleCampaignOrders
-        state.campaigns = Campaign.sampleCampaigns
-        state.loadState = .loaded
-        state.dateContext = InsightsDateContext(
-            now: TestEnvironment.fixedNow,
-            calendar: TestEnvironment.fixedCalendar()
-        )
+        let viewState = makeViewState(campaignRanks: [
+            CampaignProfitRank(
+                id: "CMP-SAMPLE-JP-MAR",
+                rank: 1,
+                campaignName: "三月日本團",
+                profit: .literal("1064.448"),
+                ratio: 1
+            ),
+            CampaignProfitRank(
+                id: "CMP-SAMPLE-KR-APR",
+                rank: 2,
+                campaignName: "四月韓國團",
+                profit: .literal("-11804.69525"),
+                ratio: 0
+            ),
+        ])
 
         // When
         let view = InsightsView(
-            store: Store(initialState: state) {
-                EmptyReducer()
-            },
+            viewState: viewState,
+            send: { _ in },
             language: .traditionalChinese
         )
             .environment(\.locale, AppLanguage.traditionalChinese.locale)
@@ -229,8 +206,9 @@ struct SnapshotInsightsTests {
                 tone: .orange
             ),
         ]
-        let state = InsightsFeature.State()
-        let slices = state.costDonutSlices(segments, locale: AppLanguage.traditionalChinese.locale)
+        let slices = segments.map {
+            InsightsCostSlice($0, locale: AppLanguage.traditionalChinese.locale)
+        }
 
         // When
         let view = InsightsCostStructureCard(slices: slices, totalCost: 14_400)
@@ -296,8 +274,9 @@ struct SnapshotInsightsTests {
                 tone: .yellow
             ),
         ]
-        let state = InsightsFeature.State()
-        let slices = state.costDonutSlices(segments, locale: AppLanguage.traditionalChinese.locale)
+        let slices = segments.map {
+            InsightsCostSlice($0, locale: AppLanguage.traditionalChinese.locale)
+        }
 
         // When
         let view = InsightsCostStructureCard(slices: slices, totalCost: 18_200)
@@ -374,5 +353,120 @@ struct SnapshotInsightsTests {
 
         // Then
         assertSnapshot(of: view, as: .image)
+    }
+}
+
+// MARK: - Private Method
+
+private extension SnapshotInsightsTests {
+
+    /// 建立選取過去 12 個月、只有 2026 年 4 月有訂單的分析頁
+    ///
+    /// - Parameter campaignRanks: 每團毛利排行，沒有時不顯示排行卡
+    /// - Returns: 有統計的分析頁
+    /// - Note: 數字是範例訂單以 2026-04-30 (UTC) 為現在算出的結果，和基準圖一致
+    func makeViewState(campaignRanks: [CampaignProfitRank]) -> InsightsViewState {
+        InsightsViewState(
+            selectedRange: .twelveMonths,
+            content: .analytics(
+                InsightsAnalytics(
+                    range: .twelveMonths,
+                    trend: makeTrend(),
+                    totalProfit: .literal("8883.632"),
+                    profitChange: .noComparison,
+                    categories: [
+                        InsightsCategory(name: "美妝", profit: .literal("5395.64525"), ratio: 1),
+                        InsightsCategory(
+                            name: "服飾",
+                            profit: .literal("1825.32875"),
+                            ratio: 0.33829665691976324
+                        ),
+                    ],
+                    costSegments: makeCostSegments(),
+                    totalCost: .literal("44896.368"),
+                    campaignRanks: campaignRanks,
+                    heatmap: makeHeatmap()
+                )
+            )
+        )
+    }
+
+    /// 建立過去 12 個月的走勢，只有最後一個月有獲利
+    ///
+    /// - Returns: 由舊到新的走勢段
+    func makeTrend() -> [InsightsTrendBucket] {
+        let emptyMonths = [
+            "25/05",
+            "25/06",
+            "25/07",
+            "25/08",
+            "25/09",
+            "25/10",
+            "25/11",
+            "25/12",
+            "26/01",
+            "26/02",
+            "26/03",
+        ]
+        return emptyMonths.map { InsightsTrendBucket(label: $0, profit: 0) } + [
+            InsightsTrendBucket(label: "26/04", profit: .literal("8883.632")),
+        ]
+    }
+
+    /// 建立三個固定成本與兩項費用的成本結構
+    ///
+    /// - Returns: 依顯示順序的成本區塊
+    func makeCostSegments() -> [InsightsCostSegment] {
+        [
+            InsightsCostSegment(
+                kind: .itemCost,
+                title: .catalog("orders.detail.label.itemCost"),
+                value: .literal("41011.2"),
+                tone: .accent
+            ),
+            InsightsCostSegment(
+                kind: .domesticShipping,
+                title: .catalog("orders.detail.label.localShipping"),
+                value: 450,
+                tone: .teal
+            ),
+            InsightsCostSegment(
+                kind: .internationalShipping,
+                title: .catalog("orders.detail.label.internationalShipping"),
+                value: 2_270,
+                tone: .purple
+            ),
+            InsightsCostSegment(
+                kind: .fee(name: "平台手續費"),
+                title: .verbatim("平台手續費"),
+                value: 550,
+                tone: .orange
+            ),
+            InsightsCostSegment(
+                kind: .fee(name: "刷卡手續費"),
+                title: .verbatim("刷卡手續費"),
+                value: .literal("615.168"),
+                tone: .pink
+            ),
+        ]
+    }
+
+    /// 建立八筆訂單各落在不同日子的熱力圖
+    ///
+    /// - Returns: 每格一筆訂單的熱力圖
+    func makeHeatmap() -> InsightsHeatmap {
+        InsightsHeatmap(
+            cells: [
+                InsightsHeatmap.Key(week: 4, weekday: 6): 1,
+                InsightsHeatmap.Key(week: 5, weekday: 2): 1,
+                InsightsHeatmap.Key(week: 5, weekday: 5): 1,
+                InsightsHeatmap.Key(week: 6, weekday: 0): 1,
+                InsightsHeatmap.Key(week: 6, weekday: 1): 1,
+                InsightsHeatmap.Key(week: 6, weekday: 2): 1,
+                InsightsHeatmap.Key(week: 6, weekday: 4): 1,
+                InsightsHeatmap.Key(week: 6, weekday: 6): 1,
+            ],
+            maxCount: 1
+        )
     }
 }

@@ -56,7 +56,7 @@ struct RootFeatureDefaultCurrencyTests {
 
     /// 驗證在總覽頁按新增訂單時，Root 套用預設日圓建立表單，初始表單不算已修改
     @Test
-    func dashboard_預設日圓開新訂單_草稿為日圓且未修改() async {
+    func dashboardOutput_預設日圓開新訂單_草稿為日圓且未修改() async {
         // Given
         var preferences = SettingsSnapshot.default
         preferences.defaultCurrency = .jpy
@@ -70,7 +70,7 @@ struct RootFeatureDefaultCurrencyTests {
         }
 
         // When
-        await store.send(.dashboard(.delegate(.newOrderTapped))) {
+        await store.send(.dashboardOutput(.navigate(.newOrder))) {
             $0.selectedTab = .orders
             $0.orders.presentation.destination = .edit(
                 OrderEditFeature.State(
@@ -239,7 +239,6 @@ struct RootFeatureDefaultCurrencyTests {
         // When
         await store.send(.more(.delegate(.preferencesChanged(preferences)))) {
             $0.preferences = preferences
-            $0.more.preferences = preferences
             $0.orders.defaultCurrency = .jpy
         }
 

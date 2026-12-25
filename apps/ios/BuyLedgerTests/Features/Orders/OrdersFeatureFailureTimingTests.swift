@@ -207,10 +207,10 @@ private extension OrdersFeatureFailureTimingTests {
 
         case .aiSummary:
             return .aiSummary(
-                AISummaryFeature.State(
-                    prompt: "測試摘要",
-                    provider: .anthropic,
-                    model: "claude-haiku-5-5"
+                OrdersPresentationFeature.AISummaryElement.State(
+                    handle: SharedStoreHandle(
+                        fixed: AISummaryViewState(summaryText: "", phase: .streaming)
+                    )
                 )
             )
         }

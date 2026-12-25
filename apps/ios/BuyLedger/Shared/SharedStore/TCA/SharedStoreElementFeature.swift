@@ -12,7 +12,7 @@ import ComposableArchitecture
 /// 元素沒有自己的邏輯；父層移除它時以 `SharedStoreList` 比對出來並關閉 Store
 @Reducer
 struct SharedStoreElementFeature<
-    ViewState: Equatable & SendableMetatype,
+    ViewState: SharedViewState,
     Intent: SendableMetatype,
     Output: SendableMetatype
 > {

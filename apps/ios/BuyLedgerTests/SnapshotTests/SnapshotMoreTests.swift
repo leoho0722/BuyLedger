@@ -43,24 +43,17 @@ struct SnapshotMoreTests {
     /// 驗證設定頁以預設偏好開啟時，依序顯示語言、AI 摘要、預設幣別、月度目標、App 鎖定與版本等區段，畫面符合基準圖
     ///
     /// - Note: 包在 `NavigationStack` 內，與從「更多」推入後的畫面相同
-    /// - Note: 使用 `EmptyReducer`，`.task` 不會呼叫 Service
+    /// - Note: 使用固定畫面值的宿主，不建立共用 Store 也不讀寫 `UserDefaults`
     /// - Note: 版本以字面值 "1.0" 注入，不讀取 `Bundle`
     /// - Note: 表單共七個區段，高度加到 1800 露出全部列
     @Test
     func settingsView_預設偏好_顯示版本與偏好列() {
         // Given
-        let state = SettingsFeature.State(appVersion: "1.0")
+        var viewState = SettingsViewState.sample
+        viewState.appVersion = "1.0"
 
         // When
-        let view = NavigationStack {
-            SettingsView(
-                store: Store(initialState: state) {
-                    EmptyReducer()
-                }
-            )
-        }
-            .environment(\.locale, AppLanguage.traditionalChinese.locale)
-            .frame(width: 393, height: 1_800)
+        let view = makeSettingsView(viewState)
 
         // Then
         assertSnapshot(of: view, as: .image)
@@ -71,30 +64,19 @@ struct SnapshotMoreTests {
     /// - Note: 以預設偏好改寫 AI 摘要與 App 鎖定兩個欄位，其餘欄位維持預設值
     /// - Note: `biometryType` 以字面值 `.faceID` 注入
     /// - Note: 包在 `NavigationStack` 內
-    /// - Note: 使用 `EmptyReducer`
+    /// - Note: 使用固定畫面值的宿主
     /// - Note: 尺寸與預設偏好的設定頁相同，為 393 × 1800
     @Test
     func settingsView_開啟AI摘要與生物辨識_顯示對應列() {
         // Given
-        var snapshot = SettingsSnapshot.default
-        snapshot.isAISummaryEnabled = true
-        snapshot.isBiometricUnlockEnabled = true
-        let state = SettingsFeature.State(
-            snapshot: snapshot,
-            appVersion: "1.0",
-            biometryType: .faceID
-        )
+        var viewState = SettingsViewState.sample
+        viewState.isAISummaryEnabled = true
+        viewState.isBiometricUnlockEnabled = true
+        viewState.biometryType = .faceID
+        viewState.appVersion = "1.0"
 
         // When
-        let view = NavigationStack {
-            SettingsView(
-                store: Store(initialState: state) {
-                    EmptyReducer()
-                }
-            )
-        }
-            .environment(\.locale, AppLanguage.traditionalChinese.locale)
-            .frame(width: 393, height: 1_800)
+        let view = makeSettingsView(viewState)
 
         // Then
         assertSnapshot(of: view, as: .image)
@@ -153,5 +135,26 @@ struct SnapshotMoreTests {
 
         // Then
         assertSnapshot(of: view, as: .image(drawHierarchyInKeyWindow: true))
+    }
+}
+
+// MARK: - Private Method
+
+private extension SnapshotMoreTests {
+
+    /// 建立從「更多」推入後的設定頁，尺寸為 393 × 1800
+    ///
+    /// - Parameter viewState: 設定頁顯示的值
+    /// - Returns: 包在 `NavigationStack` 內、送出意圖沒有作用的設定頁
+    func makeSettingsView(_ viewState: SettingsViewState) -> some View {
+        NavigationStack {
+            SettingsView(host: SettingsStoreFactory.Handle(fixed: viewState).host, send: { _ in })
+                // 沒有登記目的地時，資料遷移狀態頁的入口會顯示成不能使用
+                .navigationDestination(for: SettingsView.Route.self) { _ in
+                    EmptyView()
+                }
+        }
+        .environment(\.locale, AppLanguage.traditionalChinese.locale)
+        .frame(width: 393, height: 1_800)
     }
 }

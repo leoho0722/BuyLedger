@@ -5,6 +5,7 @@
 //  Created by Leo Ho on 2026/5/1.
 //
 
+import BuyLedgerSharedPresentation
 import ComposableArchitecture
 
 /// App 根層級狀態與導覽
@@ -38,13 +39,13 @@ struct RootFeature {
         /// 開團功能狀態，其中的訂單投影 ``CampaignFeature/State/orders`` 隨訂單變更同步
         var campaigns = CampaignFeature.State()
 
-        /// 總覽功能狀態，其中四份投影隨各自來源變更同步
-        var dashboard = DashboardFeature.State()
+        /// 總覽頁的共用 Store 元素，只在關卡是 `ready` 時存在
+        var dashboard: DashboardElement.State?
 
-        /// 分析功能狀態與選取的趨勢期間
-        var insights = InsightsFeature.State()
+        /// 分析頁的共用 Store 元素，只在關卡是 `ready` 時存在
+        var insights: InsightsElement.State?
 
-        /// 更多頁的堆疊導覽與子畫面投影
+        /// 更多頁的堆疊導覽與子畫面狀態
         var more: MoreFeature.State
 
         /// 進行中的訂單數量，顯示在側邊欄「訂單」分頁的紅色徽章
@@ -54,11 +55,24 @@ struct RootFeature {
 
         /// 目前 state 裡所有的共用 Store，依畫面順序
         var sharedStores: SharedStoreList<RootFeature.Action> {
-            SharedStoreList(
-                more.path.compactMap { element in
-                    element.sharedStore { RootFeature.Action.more($0) }
-                }
-            )
+            var entries: [SharedStoreEntry<RootFeature.Action>] = []
+            if let dashboard {
+                entries.append(
+                    SharedStoreEntry(dashboard.handle) { RootFeature.action(forDashboard: $0) }
+                )
+            }
+            entries += orders.presentation.sharedStores {
+                RootFeature.Action.orders(.presentation($0))
+            }
+            if let insights {
+                entries.append(
+                    SharedStoreEntry(insights.handle) { RootFeature.action(forInsights: $0) }
+                )
+            }
+            entries += more.path.compactMap { element in
+                element.sharedStore { RootFeature.Action.more($0) }
+            }
+            return SharedStoreList(entries)
         }
 
         /// 依關卡與設定狀態初始化畫面
@@ -81,12 +95,10 @@ struct RootFeature {
                 isLocked: preferences.isBiometricUnlockEnabled
             )
             more = MoreFeature.State(appVersion: appVersion)
-            more.preferences = preferences
             launch.updateGate(to: launchGate)
             if launchGate == .legacyStoreUnavailable {
                 persistenceFailure = PersistenceFailureFeature.State()
             }
-            dashboard.monthlyProfitGoalTWD = preferences.monthlyProfitGoalTWD
             self.orders.defaultCurrency = preferences.defaultCurrency
             self.orders.aiSummarySettings = OrderAISummarySettings(
                 isEnabled: preferences.isAISummaryEnabled,
@@ -116,15 +128,25 @@ struct RootFeature {
         /// - Parameter action: 開團功能送出的事件
         case campaigns(CampaignFeature.Action)
 
-        /// 總覽功能事件
+        /// 總覽頁元素的事件
         ///
-        /// - Parameter action: 總覽功能送出的事件
-        case dashboard(DashboardFeature.Action)
+        /// - Parameter action: 元素送出的事件
+        case dashboard(DashboardElement.Action)
 
-        /// 分析功能事件
+        /// 總覽頁共用 Store 的輸出；元素已經移除時也要處理，所以不掛在元素底下
         ///
-        /// - Parameter action: 分析功能送出的事件
-        case insights(InsightsFeature.Action)
+        /// - Parameter output: 要處理的輸出
+        case dashboardOutput(DashboardViewOutput)
+
+        /// 分析頁元素的事件
+        ///
+        /// - Parameter action: 元素送出的事件
+        case insights(InsightsElement.Action)
+
+        /// 分析頁共用 Store 的輸出；元素已經移除時也要處理，所以不掛在元素底下
+        ///
+        /// - Parameter output: 要處理的輸出
+        case insightsOutput(InsightsViewOutput)
 
         /// 啟動載入功能事件
         ///
@@ -153,7 +175,7 @@ struct RootFeature {
             /// 主內容出現之前的空白畫面出現：判斷主內容能不能出現
             case launchGateAppeared
 
-            /// 根畫面出現：各分頁載入資料 (訂單等主檔目錄讀完才載入)，刷新共用幣別清單並監聽重大時間變更
+            /// 根畫面出現：建立還沒有的常駐分頁 Store，各分頁載入資料 (訂單等主檔目錄讀完才載入)，刷新共用幣別清單並監聽重大時間變更
             case task
 
             /// 原生根分頁切換主要分頁，保留「更多」堆疊
@@ -174,11 +196,17 @@ struct RootFeature {
     /// 跨頁篩選訂單時使用的行事曆
     @Dependency(\.calendar) private var calendar
 
+    /// 建立總覽頁的共用 Store
+    @Dependency(\.dashboardStoreFactory) private var dashboardStoreFactory
+
+    /// 建立分析頁的共用 Store
+    @Dependency(\.insightsStoreFactory) private var insightsStoreFactory
+
     // MARK: - Body
 
     /// reducer 的骨架，只負責組合；保留 `CombineReducers` 讓尾端 `onChange` 在子層變更後才同步投影
     ///
-    /// 關閉共用 Store 的 `onChange` 放在最外層、也是最後一個，才比對得到前面所有的變更
+    /// 關閉共用 Store 的 `onChange` 放在最外層、也是最後一個，才比對得到前面所有的變更，包括關卡改變時放入或移除的常駐分頁 Store
     var body: some ReducerOf<Self> {
         CombineReducers {
             Scope(state: \.appLock, action: \.appLock) {
@@ -197,14 +225,6 @@ struct RootFeature {
                 CampaignFeature()
             }
 
-            Scope(state: \.dashboard, action: \.dashboard) {
-                DashboardFeature()
-            }
-
-            Scope(state: \.insights, action: \.insights) {
-                InsightsFeature()
-            }
-
             Scope(state: \.more, action: \.more) {
                 MoreFeature()
             }
@@ -213,33 +233,28 @@ struct RootFeature {
                 .ifLet(\.$persistenceFailure, action: \.persistenceFailure) {
                     PersistenceFailureFeature()
                 }
+                .ifLet(\.dashboard, action: \.dashboard) {
+                    DashboardElement()
+                }
+                .ifLet(\.insights, action: \.insights) {
+                    InsightsElement()
+                }
         }
         .onChange(of: \.orders.orders) { _, state in
             let orders = state.orders.orders
             state.campaigns.$orders.withLock {
                 $0 = orders
             }
-            state.dashboard.orders = state.orders.orders
-            state.insights.orders = state.orders.orders
             return .none
         }
         .onChange(of: \.campaigns.campaigns) { _, state in
             state.orders.$campaigns.withLock {
                 $0 = state.campaigns.campaigns
             }
-            state.dashboard.campaigns = state.campaigns.campaigns
-            state.insights.campaigns = state.campaigns.campaigns
-            return .none
-        }
-        .onChange(of: \.orders.loadState) { _, state in
-            state.dashboard.loadState = state.orders.loadState
-            state.insights.loadState = state.orders.loadState
             return .none
         }
         .onChange(of: \.preferences) { _, state in
             state.appLock.isBiometricUnlockEnabled = state.preferences.isBiometricUnlockEnabled
-            state.more.preferences = state.preferences
-            state.dashboard.monthlyProfitGoalTWD = state.preferences.monthlyProfitGoalTWD
             state.orders.defaultCurrency = state.preferences.defaultCurrency
             state.orders.aiSummarySettings = OrderAISummarySettings(
                 isEnabled: state.preferences.isAISummaryEnabled,
@@ -248,13 +263,59 @@ struct RootFeature {
             )
             return .none
         }
-        .onChange(of: \.appLock.biometryType) { _, state in
-            state.more.biometryType = state.appLock.biometryType
+        .onChange(of: \.launch.gate) { _, state in
+            guard state.launch.gate == .ready else {
+                // 共用資料庫可能還沒開或正在更新，不留著讀它的 Store
+                state.dashboard = nil
+                state.insights = nil
+                return .none
+            }
+            makeMissingTabStores(state: &state)
             return .none
         }
         .onChange(of: \.sharedStores) { previous, state in
             return .finishSharedStores(previous.removed(comparedTo: state.sharedStores))
         }
+    }
+}
+
+// MARK: - Nested Types
+
+extension RootFeature {
+
+    /// 總覽頁的元素
+    typealias DashboardElement = SharedStoreElementFeature<
+        DashboardViewState,
+        any SharedPresentation.dashboard.DashboardIntent,
+        DashboardViewOutput
+    >
+
+    /// 分析頁的元素
+    typealias InsightsElement = SharedStoreElementFeature<
+        InsightsViewState,
+        any SharedPresentation.insights.InsightsIntent,
+        InsightsViewOutput
+    >
+}
+
+// MARK: - Internal Method
+
+extension RootFeature {
+
+    /// 把總覽頁的輸出轉成根層事件，收到 `.delegate` 與移除元素時補送都經過這裡
+    ///
+    /// - Parameter output: 總覽頁共用 Store 的輸出
+    /// - Returns: 根層事件
+    static func action(forDashboard output: DashboardViewOutput) -> Action {
+        .dashboardOutput(output)
+    }
+
+    /// 把分析頁的輸出轉成根層事件，收到 `.delegate` 與移除元素時補送都經過這裡
+    ///
+    /// - Parameter output: 分析頁共用 Store 的輸出
+    /// - Returns: 根層事件
+    static func action(forInsights output: InsightsViewOutput) -> Action {
+        .insightsOutput(output)
     }
 }
 
@@ -283,6 +344,9 @@ private extension RootFeature {
             guard state.launch.gate == .ready, state.persistenceFailure == nil else {
                 return .none
             }
+
+            // 一開始就是 `ready` 時關卡沒有改變過，在這裡建立
+            makeMissingTabStores(state: &state)
 
             return .merge(
                 .send(.campaigns(.loadRequested)),
@@ -322,34 +386,20 @@ private extension RootFeature {
         case .campaigns:
             return .none
 
-        case .dashboard(.delegate(.refresh)), .insights(.delegate(.refresh)),
+        case .dashboard(.delegate(let output)):
+            return .send(Self.action(forDashboard: output))
+
+        case .insights(.delegate(let output)):
+            return .send(Self.action(forInsights: output))
+
+        case .dashboardOutput(.refreshRequested), .insightsOutput(.refreshRequested),
                 .orders(.delegate(.loadRequested)):
             return .send(.more(.catalogLoadRequested))
 
-        case .dashboard(.delegate(.campaignTapped(let name))),
-                .insights(.delegate(.campaignTapped(let name))):
-            navigation.showCampaign(named: name, state: &state)
-            return .none
-
-        case .dashboard(.delegate(.newOrderTapped)):
-            // `OrdersView` 必須先進入畫面階層，才能掛上它持有的新訂單 sheet
-            state.selectedTab = .orders
-            state.orders.presentNewOrder(id: uuid(), now: date.now, calendar: calendar)
-            return .none
-
-        case .dashboard(.delegate(.viewAllOrdersTapped)):
-            state.selectedTab = .orders
-            return .none
-
-        case .dashboard:
-            return .none
-
-        case .insights(.delegate(.categoryTapped(let name))):
-            navigation.showOrders(category: name, state: &state)
-            return .none
-
-        case .insights:
-            return .none
+        case .dashboardOutput(.navigate(let destination)),
+                .insightsOutput(.navigate(let destination)),
+                .more(.delegate(.navigationRequested(let destination))):
+            return navigate(to: destination, state: &state)
 
         case .launch(.delegate(.significantTimeChanged)):
             navigation.refreshDateContexts(state: &state)
@@ -397,10 +447,6 @@ private extension RootFeature {
                 .orders(.rootRequest(.optionAdditionCompleted(request, isStored: isStored)))
             )
 
-        case .more(.delegate(.customerSelected(let name))):
-            navigation.showOrders(customer: name, state: &state)
-            return .none
-
         case .more(.delegate(.lookupItemRenamed(let kind, let rename))):
             return .send(
                 .orders(.rootRequest(.cascade(.lookupItemRenamed(kind: kind, rename: rename))))
@@ -432,6 +478,57 @@ private extension RootFeature {
             return .none
 
         case .persistenceFailure:
+            return .none
+        }
+    }
+
+    /// 建立還沒有的常駐分頁 Store，已經建立的不重建
+    ///
+    /// - Parameter state: 目前的根層狀態，直接就地修改
+    func makeMissingTabStores(state: inout State) {
+        if state.dashboard == nil {
+            state.dashboard = DashboardElement.State(handle: dashboardStoreFactory.make())
+        }
+        if state.insights == nil {
+            state.insights = InsightsElement.State(handle: insightsStoreFactory.make())
+        }
+    }
+
+    /// 前往共用畫面要求的目的地
+    ///
+    /// 逐一列出每個種類，新增目的地時編譯器要求在此決定
+    ///
+    /// - Parameters:
+    ///   - destination: 要前往的目的地
+    ///   - state: 目前的根層狀態，直接就地修改
+    /// - Returns: 還要由子功能完成的部分，沒有就回 `.none`
+    func navigate(to destination: AppDestination, state: inout State) -> Effect<Action> {
+        switch destination {
+        case .ordersOfCustomer(let customerName):
+            navigation.showOrders(customer: customerName, state: &state)
+            return .none
+
+        case .migrationStatus:
+            // 狀態頁的入口在設定頁
+            state.selectedTab = .more
+            return .send(.more(.settingsRequested))
+
+        case .campaignNamed(let campaignName):
+            navigation.showCampaign(named: campaignName, state: &state)
+            return .none
+
+        case .newOrder:
+            // `OrdersView` 必須先進入畫面階層，才能掛上它持有的新訂單 sheet
+            state.selectedTab = .orders
+            state.orders.presentNewOrder(id: uuid(), now: date.now, calendar: calendar)
+            return .none
+
+        case .allOrders:
+            state.selectedTab = .orders
+            return .none
+
+        case .ordersOfCategory(let categoryName):
+            navigation.showOrders(category: categoryName, state: &state)
             return .none
         }
     }

@@ -59,10 +59,7 @@ struct RootFeatureFeeItemOrdersTests {
 
         // Then
         await store.receive(\.orders.rootRequest.storedOrdersApply, [rewrittenA])
-        await store.receive(\.orders.writes.storedOrdersApplyRequested, [rewrittenA]) {
-            $0.dashboard.orders = [rewrittenA, orderB]
-            $0.insights.orders = [rewrittenA, orderB]
-        }
+        await store.receive(\.orders.writes.storedOrdersApplyRequested, [rewrittenA])
         await store.finish()
         #expect(store.state.orders.orders == [rewrittenA, orderB])
     }
@@ -104,10 +101,7 @@ struct RootFeatureFeeItemOrdersTests {
 
         // Then
         await store.receive(\.orders.rootRequest.storedOrdersApply, [deleted, rewrittenA])
-        await store.receive(\.orders.writes.storedOrdersApplyRequested, [deleted, rewrittenA]) {
-            $0.dashboard.orders = [rewrittenA]
-            $0.insights.orders = [rewrittenA]
-        }
+        await store.receive(\.orders.writes.storedOrdersApplyRequested, [deleted, rewrittenA])
         await store.finish()
         #expect(store.state.orders.orders == [rewrittenA])
     }

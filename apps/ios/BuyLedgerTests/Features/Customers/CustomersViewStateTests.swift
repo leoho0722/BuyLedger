@@ -13,7 +13,24 @@ import Testing
 @testable import BuyLedger
 
 /// `CustomersViewState` 的單元測試，涵蓋共用狀態的對映與由客戶列推導的呈現規則
+@MainActor
 struct CustomersViewStateTests {
+
+    // MARK: - Properties
+
+    /// 收下讀不懂的欄位紀錄
+    private let faults = EventLog()
+
+    /// 測試使用的讀取器，紀錄寫進 `faults`
+    private let reader: SharedFieldReader
+
+    // MARK: - Init
+
+    /// 建立把紀錄寫進 `faults` 的讀取器
+    init() {
+        let faults = faults
+        reader = SharedFieldReader(screenName: "客戶頁", record: { faults.append($0) })
+    }
 
     // spectra-scenario: customer-summary / Empty state when there are no orders
     // spectra-scenario: customer-summary / Empty state when there are no orders / screen state by order load state
@@ -29,7 +46,7 @@ struct CustomersViewStateTests {
         let state = makeState(for: scenario)
 
         // When
-        let viewState = CustomersViewState(state)
+        let viewState = CustomersViewState(state, reader: .failingOnUnreadable)
 
         // Then
         #expect(viewState.screenState == scenario.expectedScreenState)
@@ -51,7 +68,7 @@ struct CustomersViewStateTests {
         ])
 
         // When
-        let viewState = CustomersViewState(state)
+        let viewState = CustomersViewState(state, reader: .failingOnUnreadable)
 
         // Then
         #expect(
@@ -97,7 +114,7 @@ struct CustomersViewStateTests {
         ])
 
         // When
-        let viewState = CustomersViewState(state)
+        let viewState = CustomersViewState(state, reader: .failingOnUnreadable)
 
         // Then
         #expect(viewState.customers.map(\.tier) == [.new, .regular, .vip])
@@ -108,18 +125,13 @@ struct CustomersViewStateTests {
     func init_金額格式錯誤_沒有金額並只記欄位名稱() {
         // Given
         let state = makeLoadedState([makeItem(name: "Amy", totalSpent: "1,5")])
-        var messages: [String] = []
 
         // When
-        let viewState = CustomersViewState(state) {
-            messages.append($0)
-        }
+        let viewState = CustomersViewState(state, reader: reader)
 
         // Then
         #expect(viewState.customers.map(\.totalSpent) == [nil])
-        #expect(messages.count == 1)
-        #expect(messages.first?.contains("totalSpent") == true)
-        #expect(messages.first?.contains("1,5") == false)
+        #expect(faults.events == ["客戶頁的欄位讀不懂：totalSpent"])
     }
 
     /// 驗證客戶超過三位時，強調區塊只取前三位，並依序標示第一到第三名
@@ -134,7 +146,7 @@ struct CustomersViewStateTests {
         ])
 
         // When
-        let topCustomers = CustomersViewState(state).topCustomers
+        let topCustomers = CustomersViewState(state, reader: .failingOnUnreadable).topCustomers
 
         // Then
         #expect(topCustomers.map(\.rank) == [1, 2, 3])
@@ -152,7 +164,7 @@ struct CustomersViewStateTests {
         ])
 
         // When
-        let topCustomers = CustomersViewState(state).topCustomers
+        let topCustomers = CustomersViewState(state, reader: .failingOnUnreadable).topCustomers
 
         // Then
         #expect(topCustomers.map(\.rank) == [1, 2])
@@ -171,7 +183,7 @@ struct CustomersViewStateTests {
         ])
 
         // When
-        let topCustomers = CustomersViewState(state).topCustomers
+        let topCustomers = CustomersViewState(state, reader: .failingOnUnreadable).topCustomers
 
         // Then
         #expect(topCustomers.map(\.rank) == [1, 2, 3])

@@ -18,19 +18,10 @@ struct QuoteBreakdownCard: View {
     /// App 根層依語言偏好注入的 `locale`
     @Environment(\.locale) private var locale
 
-    /// 依成本項目金額計算其占總成本的比例
-    let costShare: (Decimal) -> Double
+    /// 報價的結果，決定顯示成本明細或說明
+    let estimate: QuoteViewState.Estimate
 
-    /// 總成本 TWD
-    let costTWD: Decimal
-
-    /// 是否有可用匯率資料
-    let hasUsableRate: Bool
-
-    /// 逐項成本明細，各項金額相加等於 `costTWD`；沒有建議售價時為 `nil`
-    let items: [QuoteFeature.State.BreakdownItem]?
-
-    /// 沒有建議售價時顯示的說明
+    /// 可用比例用盡、沒有建議售價時顯示的說明
     let shareUnavailableMessage: LocalizedStringResource
 
     // MARK: - Body
@@ -38,12 +29,18 @@ struct QuoteBreakdownCard: View {
     /// 成本拆解卡片內容：沒有匯率或沒有建議售價時改顯示說明，不列任何金額
     @ViewBuilder
     var body: some View {
-        if !hasUsableRate {
+        switch estimate {
+        case .rateUnavailable:
             unavailableContent
-        } else if let items {
-            usableContent(items: items)
-        } else {
-            shareUnavailableContent
+
+        case .shareUnavailable:
+            noEstimateContent(message: shareUnavailableMessage)
+
+        case .outOfRange:
+            noEstimateContent(message: "quote.calculator.message.amountOutOfRange")
+
+        case .available(let result):
+            usableContent(result: result)
         }
     }
 }
@@ -67,13 +64,16 @@ private extension QuoteBreakdownCard {
         }
     }
 
-    /// 可用比例用盡、沒有建議售價時顯示的說明性空狀態：收款基準費用的金額算不出來，不顯示任何數字
-    var shareUnavailableContent: some View {
+    /// 組出有匯率但沒有建議售價時的說明性空狀態：收款基準費用的金額算不出來，不顯示任何數字
+    ///
+    /// - Parameter message: 沒有建議售價的原因
+    /// - Returns: 不列任何金額的說明
+    func noEstimateContent(message: LocalizedStringResource) -> some View {
         BLCard {
             ContentUnavailableView {
                 Label("quote.calculator.label.breakdownUnavailable", systemImage: "percent")
             } description: {
-                Text(shareUnavailableMessage)
+                Text(message)
             }
             .frame(maxWidth: .infinity)
         }
@@ -81,9 +81,9 @@ private extension QuoteBreakdownCard {
 
     /// 組出有建議售價時的成本拆解內容
     ///
-    /// - Parameter items: 逐項成本明細
+    /// - Parameter result: 建議售價與逐項成本明細
     /// - Returns: 逐項成本列與總成本
-    func usableContent(items: [QuoteFeature.State.BreakdownItem]) -> some View {
+    func usableContent(result: QuotePriceResult) -> some View {
         BLCard {
             VStack(alignment: .leading, spacing: BLSpacing.medium) {
                 Text("orders.detail.label.costBreakdown")
@@ -91,13 +91,13 @@ private extension QuoteBreakdownCard {
                     .foregroundStyle(.blSecondaryLabel)
                     .textCase(.uppercase)
 
-                ForEach(items) {
+                ForEach(result.breakdownItems) {
                     breakdownRow(item: $0)
                 }
 
                 Divider()
 
-                totalRow
+                totalRow(costTWD: result.totalCostTWD)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }
@@ -108,14 +108,16 @@ private extension QuoteBreakdownCard {
     /// - Parameter item: 成本拆解項目
     /// - Returns: 成本拆解列 view
     @ViewBuilder
-    func breakdownRow(item: QuoteFeature.State.BreakdownItem) -> some View {
+    func breakdownRow(item: QuoteBreakdownItem) -> some View {
+        let amount = OptionalPlaceholderFormatStyle(.twd(locale: locale)).format(item.value)
+
         switch item.title {
         case .catalog(let resource):
             BLProgressView(
                 tint: color(for: item.tone),
                 title: resource,
-                trailingText: item.value.formatted(.twd(locale: locale)),
-                value: costShare(item.value)
+                trailingText: amount,
+                value: item.share
             )
             .accessibilityIdentifier(BLAccessibilityID.Quote.breakdownRow(item.id))
 
@@ -123,15 +125,18 @@ private extension QuoteBreakdownCard {
             BLProgressView(
                 tint: color(for: item.tone),
                 verbatimTitle: name,
-                trailingText: item.value.formatted(.twd(locale: locale)),
-                value: costShare(item.value)
+                trailingText: amount,
+                value: item.share
             )
             .accessibilityIdentifier(BLAccessibilityID.Quote.breakdownRow(item.id))
         }
     }
 
-    /// 總成本列，無障礙字級時名稱與金額上下排列
-    var totalRow: some View {
+    /// 組出總成本列，無障礙字級時名稱與金額上下排列
+    ///
+    /// - Parameter costTWD: 總成本 TWD，讀不懂時為 `nil`
+    /// - Returns: 總成本列
+    func totalRow(costTWD: Decimal?) -> some View {
         layout {
             Text("orders.detail.label.totalCost")
                 .font(BLTypographyStyle.subhead.font.weight(.semibold))
@@ -139,7 +144,7 @@ private extension QuoteBreakdownCard {
 
             Spacer()
 
-            Text(costTWD, format: .twd(locale: locale))
+            Text(costTWD, format: .optionalPlaceholder(.twd(locale: locale)))
                 .font(BLTypographyStyle.subhead.font.bold())
                 .monospacedDigit()
                 .foregroundStyle(.blLabel)
@@ -163,7 +168,7 @@ private extension QuoteBreakdownCard {
     ///
     /// - Parameter tone: 拆解項目的語意色調
     /// - Returns: 該色調在色盤中的顏色
-    func color(for tone: QuoteFeature.State.BreakdownItem.Tone) -> Color {
+    func color(for tone: QuoteBreakdownItem.Tone) -> Color {
         switch tone {
         case .accent:
             .blAccent
@@ -191,42 +196,14 @@ private extension QuoteBreakdownCard {
 
 // MARK: - Preview
 
-#Preview("可試算含費用") {
-    let state = QuoteFeature.State(
-        rateSource: QuoteRateFeature.State(fromCurrency: .krw, snapshot: FxRateSnapshot.fallback),
-        itemPrice: 100_000,
-        foreignDomesticShipping: 5_000,
-        domesticShippingTWD: 60,
-        internationalShippingTWD: 180,
-        targetMarginPercent: 25,
-        feeEntries: [
-            OrderFeeEntry(
-                name: "金流手續費",
-                calculation: .rate,
-                rateBase: .chargedAmount,
-                rounding: .unrounded,
-                value: 0.0275,
-                origin: .paymentMethod
-            ),
-            OrderFeeEntry(
-                name: "包材費",
-                calculation: .fixedAmount,
-                rateBase: .chargedAmount,
-                rounding: .unrounded,
-                value: 30,
-                origin: .other
-            ),
-        ]
-    )
+#if DEBUG
 
-    return QuoteBreakdownCard(
-        costShare: {
-            state.costShare(of: $0)
-        },
-        costTWD: state.displayedTotalCostTWD,
-        hasUsableRate: state.rateSource.hasUsableRate,
-        items: state.breakdownItems,
-        shareUnavailableMessage: state.targetMarginLimitMessage(
+#Preview("可試算含費用") {
+    let viewState = QuoteViewState.sample
+
+    QuoteBreakdownCard(
+        estimate: viewState.estimate,
+        shareUnavailableMessage: viewState.targetMarginLimitMessage(
             locale: AppLanguage.traditionalChinese.locale
         )
     )
@@ -234,21 +211,19 @@ private extension QuoteBreakdownCard {
 }
 
 #Preview("可用比例用盡") {
-    let state = QuoteFeature.State(
-        rateSource: QuoteRateFeature.State(fromCurrency: .twd),
-        itemPrice: 1_000,
-        targetMarginPercent: 100,
-        feeEntries: []
+    QuoteBreakdownCard(
+        estimate: .shareUnavailable,
+        shareUnavailableMessage: QuoteViewState.sample.targetMarginLimitMessage(
+            locale: AppLanguage.traditionalChinese.locale
+        )
     )
+    .padding()
+}
 
-    return QuoteBreakdownCard(
-        costShare: {
-            state.costShare(of: $0)
-        },
-        costTWD: state.displayedTotalCostTWD,
-        hasUsableRate: state.rateSource.hasUsableRate,
-        items: state.breakdownItems,
-        shareUnavailableMessage: state.targetMarginLimitMessage(
+#Preview("金額超出範圍") {
+    QuoteBreakdownCard(
+        estimate: .outOfRange,
+        shareUnavailableMessage: QuoteViewState.sample.targetMarginLimitMessage(
             locale: AppLanguage.traditionalChinese.locale
         )
     )
@@ -256,22 +231,13 @@ private extension QuoteBreakdownCard {
 }
 
 #Preview("無可用匯率") {
-    let state = QuoteFeature.State(
-        rateSource: QuoteRateFeature.State(fromCurrency: .krw),
-        internationalShippingTWD: 180,
-        feeEntries: []
-    )
-
-    return QuoteBreakdownCard(
-        costShare: {
-            state.costShare(of: $0)
-        },
-        costTWD: state.displayedTotalCostTWD,
-        hasUsableRate: state.rateSource.hasUsableRate,
-        items: state.breakdownItems,
-        shareUnavailableMessage: state.targetMarginLimitMessage(
+    QuoteBreakdownCard(
+        estimate: .rateUnavailable,
+        shareUnavailableMessage: QuoteViewState.sample.targetMarginLimitMessage(
             locale: AppLanguage.traditionalChinese.locale
         )
     )
     .padding()
 }
+
+#endif

@@ -29,6 +29,7 @@ struct RootFeatureCurrencyCodesTests {
         } operation: {
             RootFeature.State()
         }
+        RootFeatureTestSupport.placeTabStores(in: &initial)
         initial.campaigns.load.$hasLoaded.withLock {
             $0 = true
         }
@@ -91,6 +92,7 @@ struct RootFeatureCurrencyCodesTests {
         } operation: {
             RootFeature.State()
         }
+        RootFeatureTestSupport.placeTabStores(in: &initial)
         initial.launch.$currencyCodes.withLock {
             $0 = [.usd]
         }
@@ -139,6 +141,7 @@ struct RootFeatureCurrencyCodesTests {
         } operation: {
             RootFeature.State()
         }
+        RootFeatureTestSupport.placeTabStores(in: &initial)
         initial.launch.$currencyCodes.withLock {
             $0 = [.usd]
         }
@@ -196,6 +199,7 @@ struct RootFeatureCurrencyCodesTests {
         } operation: {
             RootFeature.State()
         }
+        RootFeatureTestSupport.placeTabStores(in: &initial)
         initial.launch.$currencyCodes.withLock {
             $0 = [.usd]
         }

@@ -21,18 +21,15 @@ import Testing
 )
 struct RootFeatureLoadCancellationTests {
 
-    /// 驗證分析頁發起的共用訂單讀取被取消後，載入旗標仍為載入中，之後再次重新整理也不會再發起讀取
-    // spectra-scenario: app-layer-boundaries / A child asks its parent through a delegate / insights screen appears
+    /// 驗證訂單頁發起的共用訂單讀取被取消後，載入旗標仍為載入中，之後再次重新整理也不會再發起讀取
     @Test
-    func insights_發起讀取的工作被取消_載入旗標卡住且之後請求不再讀取() async {
+    func orders_發起讀取的工作被取消_載入旗標卡住且之後請求不再讀取() async {
         // Given
         var initial = RootFeatureTestSupport.makeIsolatedRootState()
         initial.more.catalog.hasLoaded = true
         initial.orders.load.$errorMessage.withLock {
             $0 = "orders.general.message.ordersLoadedTry"
         }
-        initial.dashboard.loadState = .failed("orders.general.message.ordersLoadedTry")
-        initial.insights.loadState = .failed("orders.general.message.ordersLoadedTry")
         let reads = LockIsolated(0)
         // 刻意不放行，讀取只在 effect 被取消時結束
         let neverReleased = AsyncStream<Void>.makeStream()
@@ -48,8 +45,8 @@ struct RootFeatureLoadCancellationTests {
                 return []
             }
         }
-        let task = await store.send(.insights(.view(.task))) {
-            $0.insights.dateContext = InsightsDateContext(
+        let task = await store.send(.orders(.list(.view(.task)))) {
+            $0.orders.list.dateContext = OrderDateContext(
                 now: TestEnvironment.fixedNow,
                 calendar: TestEnvironment.fixedCalendar()
             )
@@ -60,7 +57,8 @@ struct RootFeatureLoadCancellationTests {
                 $0 = nil
             }
         }
-        await store.receive(\.insights.delegate.refresh)
+        await store.receive(\.orders.list.delegate.loadRequested)
+        await store.receive(\.orders.delegate.loadRequested)
         await store.receive(\.more.catalogLoadRequested)
         await store.receive(\.more.catalog.loadRequested)
         await store.receive(\.more.catalog.delegate.loadFinished)
@@ -68,16 +66,15 @@ struct RootFeatureLoadCancellationTests {
         await store.receive(\.orders.rootRequest.load)
         await store.receive(\.orders.load.loadRequested) {
             $0.orders.load.refreshGate.beginRead(sequence: 0)
-            $0.dashboard.loadState = .loading
-            $0.insights.loadState = .loading
         }
         await task.cancel()
 
         // When
-        await store.send(.insights(.view(.retryTapped)))
+        await store.send(.orders(.list(.view(.retryTapped))))
 
         // Then
-        await store.receive(\.insights.delegate.refresh)
+        await store.receive(\.orders.list.delegate.loadRequested)
+        await store.receive(\.orders.delegate.loadRequested)
         await store.receive(\.more.catalogLoadRequested)
         await store.receive(\.more.catalog.loadRequested)
         await store.receive(\.more.catalog.delegate.loadFinished)

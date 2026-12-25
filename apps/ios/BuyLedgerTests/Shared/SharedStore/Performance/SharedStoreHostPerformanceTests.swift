@@ -321,7 +321,9 @@ private extension SharedStoreHostPerformanceTests {
         private(set) var count = 0
 
         /// 畫面使用的實作
-        private let base = SyntheticOrderListMapping(reader: SyntheticFieldReader())
+        private let base = SyntheticOrderListMapping(
+            reader: SharedFieldReader(screenName: "測試清單", record: { XCTFail($0) })
+        )
 
         /// 每次對映的狀態是第幾次建立的列
         private let generations: AsyncStream<Int32>

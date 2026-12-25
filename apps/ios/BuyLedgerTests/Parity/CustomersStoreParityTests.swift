@@ -128,7 +128,7 @@ private extension CustomersStoreParityTests {
         )
     }
 
-    /// 建立客戶頁的共用 Store，等到讀取有結果後取出客戶列
+    /// 建立客戶頁的共用 Store，等到讀取有結果後取出客戶列，金額讀不懂時測試失敗
     ///
     /// - Parameter environment: 已寫入訂單的共用物件
     /// - Returns: 客戶列；讀取失敗時是 `nil`
@@ -139,7 +139,7 @@ private extension CustomersStoreParityTests {
         let facade = environment.object.makeCustomersStore()
         defer { facade.close() }
         for try await state in facade.state.asAsyncSequence() {
-            switch CustomersViewState(state).content {
+            switch CustomersViewState(state, reader: .failingOnUnreadable).content {
             case .loading:
                 continue
 

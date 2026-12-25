@@ -57,6 +57,47 @@ struct BLUITestConfigurationTests {
         #expect(Set(locations + [MigrationFileLocations.production.rootDirectory]).count == 3)
     }
 
+    /// 驗證沒有帶設定旗標時，啟動時的使用者設定是預設值
+    @Test
+    func initialSettings_沒有帶設定旗標_使用預設值() {
+        // Given
+        let configuration = BLUITestConfiguration(arguments: ["-BLUITest"])
+
+        // When
+        let settings = configuration.initialSettings
+
+        // Then
+        #expect(settings == .default)
+    }
+
+    /// 驗證設定旗標各自改變一項使用者設定，其他項目維持預設值
+    @Test
+    func initialSettings_帶設定旗標_改變指定的項目() {
+        // Given
+        let configuration = BLUITestConfiguration(
+            arguments: [
+                "-BLUITest",
+                "-BLUITestLanguage", "en",
+                "-BLUITestDefaultCurrency", "JPY",
+                "-BLUITestMonthlyGoal", "50000",
+                "-BLUITestAiSummary",
+                "-BLUITestAppLockEnabled",
+            ]
+        )
+        var expected = SettingsSnapshot.default
+        expected.language = .english
+        expected.defaultCurrency = .jpy
+        expected.monthlyProfitGoalTWD = 50_000
+        expected.isAISummaryEnabled = true
+        expected.isBiometricUnlockEnabled = true
+
+        // When
+        let settings = configuration.initialSettings
+
+        // Then
+        #expect(settings == expected)
+    }
+
     /// 驗證帶入保留動畫旗標時，設定要求保留 UIView 動畫
     @Test
     func init_帶保留動畫旗標_保留動畫() {
@@ -312,7 +353,9 @@ struct BLUITestConfigurationTests {
         #expect(configuration.loadFailure == BLUITestLoadFailure.none)
     }
 
-    /// 驗證訂單與匯率的延遲失敗各自採用啟動參數指定的秒數
+    // spectra-scenario: ui-test-launch-harness / The read delay comes from the launch options
+    // spectra-scenario: ui-test-launch-harness / The read delay comes from the launch options / launch arguments for a delayed read
+    /// 驗證訂單每次失敗、訂單只有第一次失敗與匯率的延遲各自採用啟動參數指定的秒數
     ///
     /// - Parameter scenario: 延遲情境、秒數字串與字面值指定的預期延遲
     @Test(arguments: [
@@ -320,6 +363,11 @@ struct BLUITestConfigurationTests {
             loadFailure: "ordersDelayed",
             readDelaySeconds: "8",
             expectedReadDelay: .seconds(8)
+        ),
+        ReadDelayCase(
+            loadFailure: "ordersFirstReadOnly",
+            readDelaySeconds: "20",
+            expectedReadDelay: .seconds(20)
         ),
         ReadDelayCase(
             loadFailure: "exchangeRatesDelayed",

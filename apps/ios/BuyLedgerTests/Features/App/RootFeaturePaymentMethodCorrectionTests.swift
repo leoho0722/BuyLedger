@@ -130,10 +130,7 @@ struct RootFeaturePaymentMethodCorrectionTests {
         )
         await store.receive(\.more.delegate.paymentMethodEdited, plan)
         await store.receive(\.orders.rootRequest.storedOrdersApply, [normalized])
-        await store.receive(\.orders.writes.storedOrdersApplyRequested, [normalized]) {
-            $0.dashboard.orders = [normalized]
-            $0.insights.orders = [normalized]
-        }
+        await store.receive(\.orders.writes.storedOrdersApplyRequested, [normalized])
         #expect(store.state.orders.orders == [normalized])
         #expect(store.state.orders.lookupCatalog.paymentMethods == [updatedMaster])
         #expect(

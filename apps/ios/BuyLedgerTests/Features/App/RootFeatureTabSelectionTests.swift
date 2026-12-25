@@ -16,15 +16,15 @@ import Testing
 @Suite(.dependencies(LedgerChangeClient.keepUnchanged))
 struct RootFeatureTabSelectionTests {
 
-    /// 驗證更多頁停在設定頁時切到訂單分頁，`tabSelected` 保留導覽路徑與設定頁狀態
+    /// 驗證更多頁停在設定頁時切到訂單分頁，`tabSelected` 保留導覽路徑，設定頁的共用 Store 不關閉
     @Test
-    func tabSelected_設定頁非空時切到訂單_保留更多路徑與設定狀態() async {
+    func tabSelected_設定頁非空時切到訂單_保留更多路徑與設定頁Store() async {
         // Given
+        let factory = MockSettingsStoreFactory()
+        let element = factory.makeElement()
         var state = RootFeatureTestSupport.makeIsolatedRootState {
             var initial = RootFeature.State()
-            var settings = SettingsFeature.State(appVersion: "1.7.0")
-            settings.monthlyProfitGoalTWD = 123_456
-            initial.more.path.append(.settings(settings))
+            initial.more.path.append(element)
             return initial
         }
         state.selectedTab = .more
@@ -39,8 +39,10 @@ struct RootFeatureTabSelectionTests {
         }
 
         // Then
+        await store.finish()
         #expect(store.state.more.path.count == 1)
-        #expect(store.state.more.path[id: 0, case: \.settings]?.monthlyProfitGoalTWD == 123_456)
+        #expect(store.state.more.path[id: 0] == element)
+        #expect(factory.closeCounts == [0])
     }
 
     /// 驗證更多頁停在主檔管理頁時切到訂單分頁，`tabSelected` 保留導覽路徑與載入狀態

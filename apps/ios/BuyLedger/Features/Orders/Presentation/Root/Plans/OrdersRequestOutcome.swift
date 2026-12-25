@@ -16,6 +16,11 @@ enum OrdersRequestOutcome {
     /// - Parameter destination: 要呈現的目的地
     case present(OrdersPresentationFeature.Destination.State)
 
+    /// 建立 AI 摘要的共用 Store 並呈現
+    ///
+    /// - Parameter request: 要產生的摘要
+    case presentAISummary(AISummaryStoreFactory.Request)
+
     /// 轉送寫入子層的請求
     ///
     /// - Parameter action: 寫入子層的請求

@@ -551,6 +551,8 @@ private extension RootLaunchFeatureTests {
         }
         // 放行之後才讀取，讀取結果一定排在通知分派的事件之後
         let gate = LockIsolated(WriteGate())
+        let dashboardFactory = MockDashboardStoreFactory()
+        let insightsFactory = MockInsightsStoreFactory()
         let initial = RootFeatureTestSupport.makeIsolatedRootState {
             RootFeature.State(launchGate: .checking)
         }
@@ -560,6 +562,8 @@ private extension RootLaunchFeatureTests {
         let store = TestStore(initialState: initial) {
             RootFeature()
         } withDependencies: {
+            $0.dashboardStoreFactory = dashboardFactory.factory
+            $0.insightsStoreFactory = insightsFactory.factory
             $0.ledgerChangeClient = changes
             $0.orderService.fetchOrders = { () throws(PersistenceError) in
                 await gate.value.wait()
@@ -567,8 +571,12 @@ private extension RootLaunchFeatureTests {
             }
         }
         await store.send(.launch(.gateChanged(.ready))) {
+            let dashboardHandle = try #require(dashboardFactory.handles.first)
+            let insightsHandle = try #require(insightsFactory.handles.first)
             $0.launch.updateGate(to: .ready)
             $0.launch.isObservingLedgerChanges = true
+            $0.dashboard = RootFeature.DashboardElement.State(handle: dashboardHandle)
+            $0.insights = RootFeature.InsightsElement.State(handle: insightsHandle)
         }
         await receiveLedgerChange(in: store, changes: changes)
         gate.value.open()
@@ -590,8 +598,6 @@ private extension RootLaunchFeatureTests {
             $0.campaigns.$orders.withLock {
                 $0 = created
             }
-            $0.dashboard.orders = created
-            $0.insights.orders = created
         }
         await store.receive(\.orders.load.delegate.contentApplied)
         #expect(created.map(\.id) == ["A1"])
@@ -613,8 +619,6 @@ private extension RootLaunchFeatureTests {
             $0.campaigns.$orders.withLock {
                 $0 = []
             }
-            $0.dashboard.orders = []
-            $0.insights.orders = []
         }
         await store.receive(\.orders.load.delegate.contentApplied) {
             $0.orders.detail.path = StackState()
@@ -622,6 +626,8 @@ private extension RootLaunchFeatureTests {
         await store.send(.launch(.gateChanged(.preparing))) {
             $0.launch.updateGate(to: .preparing)
             $0.launch.isObservingLedgerChanges = false
+            $0.dashboard = nil
+            $0.insights = nil
         }
         await store.finish()
     }
