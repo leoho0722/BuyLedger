@@ -233,9 +233,10 @@ App 使用兩把 API key，皆透過 `Config.xcconfig` 注入 (機密)：
 1. **ExchangeRate-API**：登入 [exchangerate-api.com](https://www.exchangerate-api.com) 帳號後台，撤銷既有 key 並產生新 key。
 2. **Anthropic**：登入 [Anthropic Console](https://platform.claude.com/) → API Keys，撤銷舊 key 並建立新 key。
 3. 將新值填入本機 `Config.xcconfig` 對應變數。
-4. **重新 build 並重新安裝 App**：金鑰在建置期寫入產物，App 執行期不會重讀 `Config.xcconfig`。
+4. **後端也使用同一把 Key 時，更新它的 environment secrets 並重新部署**：步驟見 [`apps/backend/README.md`](../backend/README.md) 的「操作」。沒有更新時，後端的匯率更新與之後的部署都會失敗。
+5. **重新 build 並重新安裝 App**：金鑰在建置期寫入產物，App 執行期不會重讀 `Config.xcconfig`。
 
-完成第 4 步前換發不算生效；服務商後台撤銷舊 key 後，尚未重裝的產物會立即進入 `invalidKey` 失敗狀態。
+完成第 5 步前換發不算生效；服務商後台撤銷舊 key 後，尚未重裝的產物會立即進入 `invalidKey` 失敗狀態。
 
 ### 2. Firebase 設定 (GoogleService-Info.plist)
 

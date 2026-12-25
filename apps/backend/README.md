@@ -153,7 +153,7 @@ Secret 的內容就是 Key 本身，不是 JSON，不含空白與換行。
 | 使用者 | 部署驗證、Debug build | TestFlight 與 App Store 的 build | App 的建置設定 |
 | 部署 | 推送後自動 | 測試環境通過，並由開發者核准 | workflow 與 GitHub 的 environment |
 | 可以部署的分支 | 加上 `features/backend-*` | `main`、`features/kmp-3.0.0` | GitHub 的 environment，由 `scripts/check-environment-protection.sh` 檢查 |
-| Anthropic Key | 測試用的 Key，只給部署驗證與 Debug build | 正式工作區專用的 Key | environment secrets |
+| Anthropic Key | 測試用的 Key，可以和 iOS App 內建的相同 | 正式工作區專用的 Key | environment secrets |
 | 接受的 App | App 本身與部署測試專用的 App | 只有 App 本身 | environment secrets |
 | 匯率更新 | 每 12 小時 | 每小時 | `infra/service.yaml` 的 `Mappings` |
 | 停擺警報 | 36 小時沒有執行 | 3 小時沒有執行 | 同上，固定是 3 個排程週期 |
@@ -229,6 +229,7 @@ Secret 的內容就是 Key 本身，不是 JSON，不含空白與換行。
    | `SMOKE_DEBUG_TOKEN` | 必要 | 不使用 | 上面那個 App 的 debug token |
    | `SMOKE_FIREBASE_API_KEY` | 必要 | 不使用 | Firebase 的 Web API Key，換取 token 時使用 |
 
+   - secret 只新增，不改名也不刪除：30 天內的舊部署仍可能重新執行，它需要原本的名稱。
    - `DeployRoleArn` 帶有帳號 ID，不要貼到公開的地方：
 
      ```bash
@@ -243,6 +244,18 @@ Secret 的內容就是 Key 本身，不是 JSON，不含空白與換行。
 正式環境的 `api` 函式保留 20 個並行數，帳戶的 Lambda 並行上限要先提高到 1,000，否則部署會失敗。
 
 第一次部署測試或正式環境時，可能收到一封「匯率更新連續 3 個排程週期沒有執行」的警報，因為建立當下還沒有任何執行紀錄。正式環境幾分鐘內恢復；測試環境的這個警報每小時才評估一次，要 1 至 2 小時。恢復時不會另外寄信，在 CloudWatch 的 Alarms 查看狀態。
+
+### 查詢 API 的主機名稱
+
+App 的建置設定需要它。兩個環境的都在 bootstrap 部署後就固定，不要貼到公開的地方：
+
+```bash
+aws cloudformation describe-stacks --region ap-northeast-1 \
+  --stack-name buyledger-backend-bootstrap-test \
+  --query "Stacks[0].Outputs[?OutputKey=='ApiEndpoint'].OutputValue" --output text
+```
+
+測試環境的 bootstrap stack 沒有終止保護，刪除後重建會換成新的主機名稱，使用它的 Debug build 要跟著改。
 
 ### 修改 `bootstrap.yaml` (尚未演練)
 
@@ -266,10 +279,21 @@ Secret 的內容就是 Key 本身，不是 JSON，不含空白與換行。
 
    - `Api` 與 `AlarmTopic` 不可以是 `Remove`，`Replacement` 也不可以是 `True` 或 `Conditional`。
    - `FunctionBoundary` 有改動時，確認正式環境目前的函式仍有它需要的權限。
+4. 確認兩個環境的內容都和這份模板相同，沒有輸出代表相同。忘了部署其中一個時，沒有加 `Version` 的改動不會被部署流程發現：
+
+   ```bash
+   for name in test production; do
+     diff -B <(grep -v '^ *#' apps/backend/infra/bootstrap.yaml) \
+       <(aws cloudformation get-template --region ap-northeast-1 --template-stage Original \
+         --stack-name "buyledger-backend-bootstrap-$name" --query TemplateBody --output text | grep -v '^ *#')
+   done
+   ```
+
+   CloudFormation 不保留註解裡的中文，所以先去掉註解。
 
 ### 操作
 
-標題寫著「尚未演練」的步驟是依設計寫成的，還沒有實際執行過；其餘的都在測試環境執行過。
+標題寫著「尚未演練」的步驟是依設計寫成的，還沒有實際執行過。其餘的只在測試環境執行過，正式環境特有的核准與祖先檢查、停用舊的 Key 都還沒有實際做過。
 
 **同一時間只有一個正式部署在等待核准**：它會擋住較新的部署與回復，所以要部署別的版本時，先拒絕 (Reject) 或取消舊的那一個。沒有處理的核准在 30 天後失敗。
 
@@ -289,6 +313,12 @@ Secret 的內容就是 Key 本身，不是 JSON，不含空白與換行。
 
 只能重新執行 30 天內的部署。超過時，改以只修改 `service.yaml` 註解的 PR 觸發。environment secrets 在 job 開始時才讀取，所以重新執行會用到更新後的值。
 
+#### 停用舊的 Key 之前
+
+iOS App 目前也內建 Anthropic 與 ExchangeRate-API 的 Key，可能和後端用的是同一把。停用之後，已安裝的 App 會立刻失去 AI 摘要，或匯率與幣別清單。
+
+要停用的 Key 也在 App 內時，先依 [`apps/ios/README.md`](../ios/README.md) 的「撤換金鑰」換掉 App 內的，確認使用中的裝置都裝了新的 build，才停用舊的。只有疑似外洩時不等這一步。
+
 #### 撤換 Anthropic Key
 
 兩個環境使用不同的 Key，以下只處理要換 Key 的那個環境：
@@ -302,15 +332,17 @@ Secret 的內容就是 Key 本身，不是 JSON，不含空白與換行。
 
 2. 重新執行那個環境的部署。
 3. 確認**那個環境的 job 成功**，而且它自己的摘要同時寫明「供應商已接受」與「兩把 Key 已寫入這個環境」。「供應商已接受」在寫入之前就會出現，另一個環境的摘要也不算數。寫的是還沒有驗證時，先不要停用舊的 Key，之後再重新執行一次。
-4. 24 小時後停用舊的 Key，因為 App 每天更新一次。
+4. 24 小時後停用舊的 Key，因為 App 每天向後端更新一次。先確認「停用舊的 Key 之前」的條件。
 
 #### 撤換 ExchangeRate-API Key (尚未演練)
 
-更新兩個環境的 `EXCHANGE_RATE_API_KEY`，再重新執行兩個環境的部署。兩個 job 都成功，而且摘要都寫明「Key 已驗證」之後，才停用舊的 Key。
+更新兩個環境的 `EXCHANGE_RATE_API_KEY`，再重新執行兩個環境的部署。兩個 job 都成功，而且摘要都寫明「Key 已驗證」之後，才停用舊的 Key。先確認「停用舊的 Key 之前」的條件。
+
+還沒有確認 ExchangeRate-API 的後台能不能同時保留兩把 Key。產生新的就會撤銷舊的時，更換後立刻更新兩個環境並重新部署；期間後端仍以已存的匯率回應，直接查詢供應商的舊版 App 會失敗。
 
 #### Key 疑似外洩 (尚未演練)
 
-先停用舊的 Key，再依上面的步驟換新，不必等 24 小時。期間 AI 摘要會失敗，換好之後 App 會自動重新取一次；匯率則沿用已存的資料。
+先停用舊的 Key，再依上面的步驟換新，不必等 24 小時。期間 AI 摘要會失敗，換好之後 App 會自動重新取一次；匯率則沿用已存的資料。App 內建同一把 Key 時，已安裝的 App 要換成新的 build 才會恢復。
 
 #### 停止發放 Anthropic Key (尚未演練)
 
@@ -341,14 +373,19 @@ aws lambda delete-function-concurrency --region ap-northeast-1 --function-name "
 
 #### 回復到較舊的版本
 
+回復會一起換回舊的程式、`service.yaml`、腳本與 workflow，但讀到的是現在的 secret、environment 保護與 bootstrap stack。
+
 1. 比對兩個版本：
 
    ```bash
-   git diff <舊的提交> <目前的提交> -- shared/backend-contract/ \
-     apps/backend/infra/bootstrap.yaml apps/backend/scripts/bootstrap-outputs.sh
+   git diff <舊的提交> <目前的提交> -- shared/backend-contract/ apps/backend/infra/ \
+     apps/backend/scripts/bootstrap-outputs.sh apps/backend/scripts/firebase-app-ids.sh \
+     .github/workflows/backend-deploy.yml
    ```
 
-   - 會少掉已安裝的 App 用到的路由或欄位時不可以回復，改以新的提交修正。
+   - 會少掉已安裝的 App 依賴的東西時不可以回復，改以新的提交修正：路由、欄位、接受的 App，或 `service.yaml` 內 App 用到的資源。
+   - 舊的版本需要的 secret 現在都要還有，名稱也沒有改過。
+   - 那個版本之後曾經替 environment 新增允許的分支時，舊的保護檢查會擋下它，改以還原的 PR 部署。
    - 舊的版本需要的 bootstrap 輸出值與權限，現在的 `bootstrap.yaml` 都要還有。
 2. 打開那個版本**成功部署過正式環境**的那一次，在 `Deploy Production` 選 Re-run job 並核准。沒有成功過的會被擋下，包含更新 stack 之後才失敗的。
    - 正式環境目前就停在那個失敗的版本時不算回復：修正原因後可以重新執行同一個 job。

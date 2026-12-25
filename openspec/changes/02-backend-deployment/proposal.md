@@ -42,5 +42,5 @@
   - New: `apps/backend/infra/bootstrap.yaml`、`apps/backend/infra/service.yaml`、`apps/backend/scripts/` (部署用的檢查與測試)、`apps/backend/cmd/smoke/main.go`、`.github/workflows/backend-deploy.yml`
   - Modified: `.github/workflows/ci.yml` (模板檢查)、`apps/backend/README.md` (操作手冊)、`apps/backend/CLAUDE.md`、`README.md`
   - Removed: 無
-- 使用者帳號內的新資源：AWS (兩套環境，各有自己的基礎設施)、GitHub (兩個 environment)、Firebase (App Check 登記)、Anthropic (兩個工作區)
+- 使用者帳號內的新資源：AWS (兩套環境，各有自己的基礎設施)、GitHub (兩個 environment)、Firebase (App Check 登記)、Anthropic (正式環境專用的工作區；測試環境沿用現有的 Key)
 - 每月固定費用：最多約 US$4.80，依 2026-12-24 的東京區單價計算且未扣免費額度 (4 個 secret US$1.60、14 個警報 US$1.40、6 個自訂指標 US$1.80)；流量費用另計，以上線一個月後的帳單核對
