@@ -55,4 +55,5 @@
   - spectra-exclude: monorepo-layout / Reading the layout contract | 文件內容，以人工核對 README
   - spectra-exclude: monorepo-layout / No placeholder directories on disk | 目錄狀態，以 `ls apps shared` 確認
 - [x] 5.3 [after: 5.2] (審查完整的改動) 由未參與實作的審查者以 `/code-review` 審查完整差異，`fable-arch-reviewer` 審架構，另跑 `/spectra-audit` 檢查驗證、加密與 log。驗證：審查者、每項發現與處理結果寫進 `decisions.md`；必修項目修完後受影響的測試 0 失敗。
-- [ ] 5.4 [after: 5.3] (審查通過才能合併；1.4 與 4.1 完成後才歸檔) 開 PR (`features/backend-service` → `features/kmp-3.0.0`)，CI 與審查都通過後合併；接著以 `/spectra-archive` 歸檔 (短命分支加自己的 PR)。驗證：合併後的提交 CI 全部通過；`spectra list` 不再列出本 change；最後的回覆指向 `decisions.md`。
+- [x] 5.4 [after: 5.3] (審查通過才能合併；1.4 與 4.1 完成後才歸檔) 開 PR (`features/backend-service` → `features/kmp-3.0.0`)，CI 與審查都通過後合併；接著以 `/spectra-archive` 歸檔 (短命分支加自己的 PR)。驗證：合併後的提交 CI 全部通過；`spectra list` 不再列出本 change；最後的回覆指向 `decisions.md`。
+  - PR #42 於 2026-12-25 合併，合併後的提交 `d9e4fb83` CI 全部通過。歸檔放在自己的 PR，合併後才算全部完成。
