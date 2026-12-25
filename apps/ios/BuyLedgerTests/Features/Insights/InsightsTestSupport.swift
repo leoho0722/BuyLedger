@@ -6,6 +6,7 @@
 //
 
 import BuyLedgerSharedPresentation
+import Foundation
 
 @testable import BuyLedger
 

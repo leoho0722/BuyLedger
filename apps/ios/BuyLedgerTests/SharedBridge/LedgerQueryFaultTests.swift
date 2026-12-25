@@ -117,11 +117,11 @@ struct LedgerQueryFaultTests {
         }
     }
 
-    /// 驗證只有第一次失敗時，等完啟動參數的秒數才失敗；等待途中加入的畫面看到同一次失敗，重試不等待也不失敗
+    /// 驗證只有第一次失敗時，等完啟動參數的秒數才失敗；一起等待的兩個畫面看到同一次失敗，重試不等待也不失敗
     ///
     /// - Throws: 建立資料庫、寫入訂單或讀取串流失敗時丟出錯誤
-    @Test("只有第一次失敗時，等待途中加入的畫面看到同一次失敗")
-    func injectLedgerQueryFault_只有第一次失敗_途中加入的畫面看到同一次失敗() async throws {
+    @Test("只有第一次失敗時，一起等待的兩個畫面看到同一次失敗")
+    func injectLedgerQueryFault_只有第一次失敗_一起等待的畫面看到同一次失敗() async throws {
         try await SharedLedgerTestSupport.withLedger { @MainActor environment in
             // Given
             let orders = SharedOrderAdapter(environment: environment, makeUUID: { UUID() }).service
@@ -150,22 +150,23 @@ struct LedgerQueryFaultTests {
             )
 
             // When
-            let earlyFacade = environment.object.makeCustomersStore()
+            // 兩個畫面都在讀取開始之前訂閱；讀取失敗之後才訂閱的畫面會重新讀取
+            let firstFacade = environment.object.makeCustomersStore()
+            let secondFacade = environment.object.makeCustomersStore()
             await sleepStarted.wait()
-            let lateFacade = environment.object.makeCustomersStore()
             sleepFinished.send()
-            let earlyOutcome = try await waitForOutcome(of: earlyFacade)
-            let lateOutcome = try await waitForOutcome(of: lateFacade)
-            lateFacade.send(
+            let firstOutcome = try await waitForOutcome(of: firstFacade)
+            let secondOutcome = try await waitForOutcome(of: secondFacade)
+            secondFacade.send(
                 intent: SharedPresentation.customers.CustomersIntent.RetryRequested.shared
             )
-            let retriedOutcome = try await waitForOutcome(of: lateFacade)
-            earlyFacade.close()
-            lateFacade.close()
+            let retriedOutcome = try await waitForOutcome(of: secondFacade)
+            firstFacade.close()
+            secondFacade.close()
 
             // Then
-            #expect(earlyOutcome == .failed)
-            #expect(lateOutcome == .failed)
+            #expect(firstOutcome == .failed)
+            #expect(secondOutcome == .failed)
             #expect(retriedOutcome == .loaded(["Amy"]))
             #expect(durations.value == [.seconds(20)])
         }

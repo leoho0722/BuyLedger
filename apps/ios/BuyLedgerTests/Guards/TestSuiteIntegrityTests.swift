@@ -15,7 +15,7 @@ struct TestSuiteIntegrityTests {
 
     /// 建立 `Store` 的呼叫樣式：`Store(`、`Store<…>(`、`StoreOf<…>(`，前面不可緊接識別字字元或 `.`，泛型參數內可再含一層 `<…>`
     private let storeConstructionPattern =
-        #"(?<![A-Za-z0-9_.])(?:StoreOf|Store)(?:<(?:[^<>\n]|<[^<>\n]*>)*>)?\("#
+        #"(?<![\w.])(?:StoreOf|Store)(?:<(?:[^<>\n]|<[^<>\n]*>)*>)?\("#
 
     /// 快照測試以外允許建立 `Store` 的具名清單：測試目錄的相對路徑與理由
     private let allowedStoreFiles = [

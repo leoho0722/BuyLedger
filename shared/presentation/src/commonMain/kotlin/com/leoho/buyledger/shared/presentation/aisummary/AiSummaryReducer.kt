@@ -109,8 +109,9 @@ internal class AiSummaryReducer(
             generator.summaryEvents(request)
                 .onEach { event ->
                     if (event is AiSummaryEvent.Chunk) {
-                        if (event.text.trimmedWhitespace().isNotEmpty()) hasContent = true
                         emit(SummaryTextReceived(event.text))
+                        // 文字進入狀態之後才算有內容，達到時間上限時兩者才一致
+                        if (event.text.trimmedWhitespace().isNotEmpty()) hasContent = true
                     }
                 }
                 .filterIsInstance<AiSummaryEvent.Finished>()

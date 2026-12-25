@@ -25,6 +25,7 @@ import com.leoho.buyledger.shared.presentation.currency.initialSourceCurrency
  * @property feeEntries 費用清單
  * @property orderSources 訂單來源主檔
  * @property feeItems 費用項目主檔；還沒成功讀到時為 `null`
+ * @property needsCatalogReload 最近一次讀取主檔時，報價用到的種類是否有失敗的
  * @property snapshot 最近一次讀到的匯率；還沒讀到時為 `null`
  * @property isLoadingRates 是否正在讀取匯率
  * @property rateFailure 最近一次讀取匯率失敗的類別；讀取中或讀取成功後為 `null`
@@ -40,6 +41,7 @@ internal data class QuoteDraft(
     val feeEntries: List<OrderFeeEntry> = emptyList(),
     val orderSources: List<OrderSourceInfo> = emptyList(),
     val feeItems: List<FeeItemInfo>? = null,
+    val needsCatalogReload: Boolean = false,
     val snapshot: FxRateSnapshot? = null,
     val isLoadingRates: Boolean = false,
     val rateFailure: NetworkFailure? = null,

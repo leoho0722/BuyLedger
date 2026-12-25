@@ -5,6 +5,7 @@
 //  Created by Leo Ho on 2026/12/25.
 //
 
+import BuyLedgerSharedCoreModel
 import BuyLedgerSharedPresentation
 import Foundation
 import Testing
@@ -18,7 +19,7 @@ struct QuoteViewStateTests {
     // MARK: - Properties
 
     /// 依畫面順序逐一驗證的六個輸入欄，最後一個是費用清單內的費用數值欄
-    private static let focusFields: [QuoteViewState.FocusedField] = [
+    private nonisolated static let focusFields: [QuoteViewState.FocusedField] = [
         .itemPrice,
         .foreignDomesticShipping,
         .domesticShippingTWD,

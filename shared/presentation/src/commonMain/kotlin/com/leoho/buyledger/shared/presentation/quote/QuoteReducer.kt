@@ -10,7 +10,6 @@ import com.leoho.buyledger.shared.coremodel.nameKey
 import com.leoho.buyledger.shared.data.LedgerQuerySource
 import com.leoho.buyledger.shared.data.LookupCatalogKind
 import com.leoho.buyledger.shared.data.LookupCatalogReadResult
-import com.leoho.buyledger.shared.data.PersistenceResult
 import com.leoho.buyledger.shared.domain.OrderFeeEntryResolver
 import com.leoho.buyledger.shared.domain.clampedToValidRange
 import com.leoho.buyledger.shared.domain.replacingInputValue
@@ -21,6 +20,8 @@ import com.leoho.buyledger.shared.presentation.Reducer
 import com.leoho.buyledger.shared.presentation.currency.loadCurrencyCodes
 import com.leoho.buyledger.shared.presentation.currency.loadExchangeRates
 import com.leoho.buyledger.shared.presentation.currency.mergedCurrencyCodes
+import com.leoho.buyledger.shared.presentation.observeLookupCatalog
+import com.leoho.buyledger.shared.presentation.reloadLedger
 
 /** 報價用到的主檔種類，其他種類讀取失敗不影響這一頁 */
 private val usedCatalogKinds = listOf(LookupCatalogKind.ORDER_SOURCE, LookupCatalogKind.FEE_ITEM)
@@ -30,6 +31,9 @@ internal enum class QuoteEffectKey : EffectKey {
 
     /** 訂閱主檔的查詢，直到 Store 關閉 */
     OBSERVE_CATALOG,
+
+    /** 主檔讀取失敗後，畫面再次出現時要求重新讀取 */
+    RELOAD_CATALOG,
 
     /** 讀取最新的匯率 */
     LOAD_RATES,
@@ -74,9 +78,10 @@ internal class QuoteReducer(
         return when (intent) {
             Started -> start(draft)
             QuoteIntent.ScreenAppeared ->
-                if (draft.hasAppeared) loadMissing(draft) else next(draft.copy(hasAppeared = true))
+                if (draft.hasAppeared) reloadMissing(draft) else next(draft.copy(hasAppeared = true))
             QuoteIntent.RetryRequested -> reloadRates(draft)
             is CatalogReceived -> next(draft.withCatalog(intent.result))
+            CatalogLoadFailed -> next(draft.copy(needsCatalogReload = true))
             is CurrencyCodesReceived -> next(draft.withCurrencyCodes(intent.codes))
             is RatesReceived ->
                 next(draft.copy(isLoadingRates = false, rateFailure = null, snapshot = intent.snapshot))
@@ -124,6 +129,18 @@ internal class QuoteReducer(
     }
 
     /**
+     * 畫面再次出現時，重新讀取幣別清單與先前讀取失敗的內容
+     *
+     * @param draft 目前的輸入
+     * @return 同 [loadMissing]，主檔有讀取失敗的內容時一併要求重新讀取
+     */
+    private fun reloadMissing(draft: QuoteDraft): Next<QuoteState, QuoteIntent, QuoteOutput> {
+        val loading = loadMissing(draft)
+        if (!draft.needsCatalogReload) return loading
+        return Next(loading.state, effects = loading.effects + reloadCatalog())
+    }
+
+    /**
      * 重新讀取幣別清單，還沒有匯率時一併讀取匯率
      *
      * @param draft 目前的輸入
@@ -159,34 +176,31 @@ internal class QuoteReducer(
     }
 
     /**
-     * 訂閱主檔的查詢，每次讀取的結果回報成一個意圖
-     *
-     * 整次讀取失敗時只記錄，畫面保留既有的主檔
+     * 訂閱主檔的查詢；整次讀取失敗時畫面保留既有的主檔
      *
      * @return 訂閱的副作用
      */
-    private fun observeCatalog(): Effect<QuoteIntent> = Effect.Run<QuoteIntent>(
+    private fun observeCatalog(): Effect<QuoteIntent> = observeLookupCatalog<QuoteIntent>(
         key = QuoteEffectKey.OBSERVE_CATALOG,
-        cancelInFlight = false,
-        failureIntent = null,
-    ) {
-        lookups.results.collect { result ->
-            when (val content = result.content) {
-                is PersistenceResult.Success -> {
-                    for (kind in usedCatalogKinds) {
-                        // 只記失敗的種類，失敗的內容可能帶有名稱
-                        val failure = content.value.failures[kind] ?: continue
-                        reportLoadFailure("$kind，${failure::class.simpleName}")
-                    }
-                    emit(CatalogReceived(content.value))
-                }
-                is PersistenceResult.Failure -> reportLoadFailure("${content.failure::class.simpleName}")
-            }
-        }
-    }
+        source = lookups,
+        kinds = usedCatalogKinds,
+        loadFailed = CatalogLoadFailed,
+        received = ::CatalogReceived,
+    )
 
     /**
-     * 換成讀到的主檔；第一次讀到費用項目時，帶入套用於新訂單的費用
+     * 要求主檔重新讀取，結果由訂閱收到
+     *
+     * @return 重新讀取的副作用
+     */
+    private fun reloadCatalog(): Effect<QuoteIntent> = reloadLedger<QuoteIntent>(
+        key = QuoteEffectKey.RELOAD_CATALOG,
+        sources = listOf(lookups),
+        loadFailed = CatalogLoadFailed,
+    )
+
+    /**
+     * 換成讀到的主檔；第一次讀到費用項目時，帶入套用於新訂單的費用，已經選好訂單來源時再帶入它的費用
      *
      * 之後主檔改變只更新選項，不改費用清單
      *
@@ -197,16 +211,16 @@ internal class QuoteReducer(
         val hasNewFeeItems = LookupCatalogKind.FEE_ITEM !in result.failures
         val isFirstFeeItems = hasNewFeeItems && feeItems == null
         val catalog = result.catalog
-        return copy(
+        val updated = copy(
             orderSources =
                 if (LookupCatalogKind.ORDER_SOURCE in result.failures) orderSources else catalog.orderSourceInfos,
             feeItems = if (hasNewFeeItems) catalog.feeItems else feeItems,
-            feeEntries = if (isFirstFeeItems) {
-                OrderFeeEntryResolver.newOrderEntries(catalog.feeItems, nameCollator)
-            } else {
-                feeEntries
-            },
+            needsCatalogReload = usedCatalogKinds.any { it in result.failures },
         )
+        if (!isFirstFeeItems) return updated
+        val initial =
+            updated.copy(feeEntries = OrderFeeEntryResolver.newOrderEntries(catalog.feeItems, nameCollator))
+        return if (orderSource.isEmpty()) initial else initial.applyingOrderSource(orderSource)
     }
 
     /**
@@ -253,6 +267,16 @@ internal class QuoteReducer(
      */
     private fun QuoteDraft.withOrderSource(name: String): QuoteDraft {
         if (nameKey(name) == nameKey(orderSource)) return this
+        return applyingOrderSource(name)
+    }
+
+    /**
+     * 換成訂單來源 [name]，並以它的設定換掉先前來源與付款方式帶入的費用
+     *
+     * @param name 訂單來源名稱
+     * @return 更新後的輸入；這個來源不接受目前的付款方式時清空付款方式
+     */
+    private fun QuoteDraft.applyingOrderSource(name: String): QuoteDraft {
         val resolution = OrderFeeEntryResolver.selectingOrderSource(
             orderSourceName = name,
             entries = feeEntries,

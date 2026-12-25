@@ -52,6 +52,10 @@ struct SettingsView: View {
         .accessibilityIdentifier(BLAccessibilityID.Settings.root)
         .scrollDismissesKeyboard(.interactively)
         .sharedFocus($focusedField, host: host)
+        .task {
+            // Store 隨更多堆疊保留；啟動後才下載完成的幣別清單，再次出現時才會列出來
+            send(SettingsIntent.ScreenAppeared.shared)
+        }
         .rootNavigationTitle("orders.edit.title.settings", language: viewState.language)
         .toolbar {
             keyboardToolbar

@@ -291,7 +291,9 @@ JDK 的版本只寫在 `gradle/gradle-daemon-jvm.properties`，CI 與 Xcode 的�
 | Gradle 顯示 `SDK location not found` | 建立 `shared/local.properties` |
 | `checkSwiftInterface` 顯示介面和摘要不同 | 確認改動是預期的，再執行 `updateSwiftInterface` 並提交摘要 |
 | CI 的 Gradle 下載顯示 `Received status code 429` | Maven Central 限流，常發生在沒有快取的分支；整個 workflow 結束後重跑失敗的 job |
-| 建置失敗並顯示「Kotlin 已經修正 KT-90382」 | 刪除 `build-logic` 的 `SwiftRuntimeHeader.kt` 與測試、`bridge/build.gradle.kts` 的使用處，以及 `embed-kotlin-shared.sh` 最後的檢查 |
+| 建置失敗並顯示「Kotlin 已經修正 KT-90382」 | 刪除 `build-logic` 的 `SwiftRuntimeHeader.kt` 與測試、`bridge/build.gradle.kts` 的使用處，以及 `embed-kotlin-shared.sh` 裡 `KotlinBase.h` 的檢查 |
+| Xcode 顯示「發佈的 App 含有只給 Debug 使用的 …」 | 把訊息指出的入口移回 `bridge/src/iosDebugMain/`；已經在那裡時，查 `bridge/build.gradle.kts` 為什麼在 `buyledger.debugBridge` 是 `false` 時仍編譯它 |
+| Xcode 顯示「… 找不到 makeSharedEnvironment」 | 產物的位置或格式改變，更新 `embed-kotlin-shared.sh` 檢查只給 Debug 使用的入口時讀取的路徑 |
 | Xcode 顯示「KotlinBase.h 沒有 KT-90382 的修正」 | Kotlin 外掛改了任務名稱或輸出位置，以 `./gradlew :bridge:tasks --all` 對照，更新 `bridge/build.gradle.kts` 的 `swiftPackageTask` |
 | `checkModuleLayers` 顯示依賴方向的錯誤 | 把共用的型別移到較低層的模組 |
 | `checkModuleLayers` 顯示「不可依賴…，只有…可以」 | Koin 只能由 `:bridge`、SQLDelight 與它的 iOS 驅動只能由 `:data` 依賴；把用到的程式移到負責的模組 |

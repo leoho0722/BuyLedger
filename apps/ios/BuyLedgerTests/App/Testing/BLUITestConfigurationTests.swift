@@ -77,7 +77,7 @@ struct BLUITestConfigurationTests {
         let configuration = BLUITestConfiguration(
             arguments: [
                 "-BLUITest",
-                "-BLUITestLanguage", "en",
+                "-BLUITestLanguage", "english",
                 "-BLUITestDefaultCurrency", "JPY",
                 "-BLUITestMonthlyGoal", "50000",
                 "-BLUITestAiSummary",

@@ -186,6 +186,25 @@ class SettingsStoreTest {
         receive(CurrencyCodesLoaded(emptyList()))
     }
 
+    /** 驗證畫面再次出現時重新讀取幣別清單，啟動後才下載完成的清單也會列出來 */
+    @Test
+    fun send_畫面再次出現_重新讀取幣別清單() = testSettings(runningEffects = observing) {
+        // Given
+        catalog.succeed(emptyList())
+        send(Started)
+        receive(CurrencyCodesLoaded(emptyList()))
+
+        // When
+        catalog.succeed(listOf("USD", "TWD", "EUR"))
+        send(SettingsIntent.ScreenAppeared)
+
+        // Then
+        receive(CurrencyCodesLoaded(listOf("USD", "TWD", "EUR"))) {
+            copy(availableCurrencyCodes = listOf("EUR", "TWD", "USD"))
+        }
+        assertEquals(2, catalog.requestCount)
+    }
+
     /** 驗證選擇語言時保存一次整份設定並通知父層 */
     @Test
     fun send_選擇語言_保存整份設定並通知父層() = testSettings {

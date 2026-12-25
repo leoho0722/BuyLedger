@@ -4,7 +4,7 @@
 
 檔案由測試產生，**不要手改**：案例的輸入寫在 Swift 測試內，只改 JSON 會讓測試失敗。Swift 實作已移除的主題不再重錄，修改方式見「修改公式或案例」。
 
-例外是 Swift 實作已經隨畫面移除的主題 (下表的 Swift 實作寫「已移除」)：期望值是移除當下的 Swift 結果，之後由 Kotlin 驗證，iOS 端另以 `CustomersStoreParityTests` 經共用 Store 讀出同一批案例，案例與期望值直接在 JSON 修改。案例數登記在 `shared/build-logic/` 的 `ParityFixtures`，不符時 `./gradlew check` 失敗，案例才不會無意間變少。
+例外是 Swift 實作已經隨畫面移除的主題 (下表的 Swift 實作寫「已移除」)：期望值是移除當下的 Swift 結果，之後由 Kotlin 驗證，案例與期望值直接在 JSON 修改。其中 `customer-rows` 與 `insights-stats` 另由 iOS 端的 `CustomersStoreParityTests`、`InsightsStoreParityTests` 經共用 Store 讀出同一批案例；`dashboard-stats` 與 `quote-pricing` 只由 Kotlin 驗證。案例數登記在 `shared/build-logic/` 的 `ParityFixtures`，不符時 `./gradlew check` 失敗，案例才不會無意間變少。
 
 ## 主題
 

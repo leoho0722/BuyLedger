@@ -8753,7 +8753,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "金額超出可計算的範圍"
+            "value" : "金額超出可計算的範圍。"
           }
         }
       }

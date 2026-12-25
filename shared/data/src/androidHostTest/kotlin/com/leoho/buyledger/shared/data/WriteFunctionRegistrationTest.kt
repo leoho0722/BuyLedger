@@ -24,6 +24,7 @@ class WriteFunctionRegistrationTest {
             val (internalNames, publicNames) = repository.declaredMethods
                 .filter { Modifier.isPublic(it.modifiers) && !it.isSynthetic }
                 .map { it.name }
+                .filterNot { it.startsWith("fetch") || it == "countOrders" }
                 .partition { '$' in it }
                 .let { (internal, public) -> internal.map(::declaredName) to public.map(::declaredName) }
 

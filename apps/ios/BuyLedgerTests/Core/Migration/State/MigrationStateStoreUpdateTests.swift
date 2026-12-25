@@ -540,21 +540,25 @@ struct MigrationStateStoreUpdateTests {
 
     /// 驗證由以共用資料庫為主改回時，對齊沒有結束的次數歸零；原本就以 SwiftData 為主時保留匯入的次數
     ///
-    /// - Parameter scenario: 原本的主要來源與移開之後的次數
+    /// - Parameter scenario: 原本的主要來源、有沒有還沒寫回的資料，與移開之後的次數
     /// - Throws: 暫存目錄建立或寫檔失敗時丟出錯誤
     @Test(
         "移開時只清除對齊的次數",
-        arguments: [(primaryStore: "shared", expectedCount: 0), ("swiftData", 5)]
+        arguments: [
+            (primaryStore: "shared", hasUnlandedData: true, expectedCount: 0),
+            ("swiftData", false, 5),
+        ]
     )
     func beginMoveAside_有沒有結束的次數_只清除對齊的次數(
-        scenario: (primaryStore: String, expectedCount: Int)
+        scenario: (primaryStore: String, hasUnlandedData: Bool, expectedCount: Int)
     ) throws {
         // Given
         let directory = try MigrationStateStoreTestSupport.makeDirectory()
         defer { MigrationStateStoreTestSupport.removeDirectory(directory) }
         let content = """
             {"schemaVersion": 1, "primaryStore": "\(scenario.primaryStore)", "writerBuild": "100",
-            "everSharedPrimary": true, "switchedAt": 1000, "unfinishedImportCount": 5}
+            "everSharedPrimary": \(scenario.hasUnlandedData), "switchedAt": 1000,
+            "unfinishedImportCount": 5}
             """
         try Data(content.utf8).write(
             to: MigrationStateStoreTestSupport.stateFileURL(in: directory)

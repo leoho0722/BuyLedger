@@ -86,7 +86,7 @@ struct QuoteStoreBridgeTests {
             #expect(result.suggestedTWD == 2_000)
             #expect(result.profit == QuotePriceResult.Profit(amountTWD: 1_000, marginPercent: 50))
             #expect(result.totalCostTWD == 1_000)
-            #expect(result.breakdownItems.map(\.value) == [970, 30])
+            #expect(result.breakdownItems.map(\.value) == [970, 0, 0, 0, 30])
             #expect(result.breakdownItems.last?.title == .verbatim("包材費"))
             #expect(faults.events == [])
         }

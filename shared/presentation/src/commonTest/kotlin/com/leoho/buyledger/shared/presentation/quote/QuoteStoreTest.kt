@@ -4,8 +4,11 @@ package com.leoho.buyledger.shared.presentation.quote
 
 import com.ionspin.kotlin.bignum.decimal.BigDecimal
 import com.leoho.buyledger.shared.capabilities.NetworkFailure
+import com.leoho.buyledger.shared.coremodel.AcceptedPaymentMethod
 import com.leoho.buyledger.shared.coremodel.CurrencyCode
 import com.leoho.buyledger.shared.coremodel.FeeCalculation
+import com.leoho.buyledger.shared.coremodel.FeeEntryOrigin
+import com.leoho.buyledger.shared.coremodel.FeeItemValue
 import com.leoho.buyledger.shared.coremodel.LookupCatalog
 import com.leoho.buyledger.shared.coremodel.OrderSourceInfo
 import com.leoho.buyledger.shared.data.LookupCatalogKind
@@ -313,16 +316,97 @@ class QuoteStoreTest {
             LookupCatalog(orderSourceInfos = makeSources("蝦皮")),
             failures = mapOf(LookupCatalogKind.FEE_ITEM to failure),
         ) {
-            copy(orderSources = makeSources("蝦皮"))
+            copy(orderSources = makeSources("蝦皮"), needsCatalogReload = true)
         }
         expectFault(StoreFaultKind.LOAD_FAILED, detail = "RecordingReducer：OBSERVE_CATALOG，FEE_ITEM，DataCorruption")
         val feeItems = listOf(makeFeeItem(name = "金流手續費", defaultValue = "0.02", appliesToNewOrders = true))
         val content = receiveCatalog(LookupCatalog(orderSourceInfos = makeSources("蝦皮"), feeItems = feeItems)) {
-            copy(feeItems = feeItems, feeEntries = listOf(makeRateFee(name = "金流手續費", rate = "0.02")))
+            copy(
+                feeItems = feeItems,
+                feeEntries = listOf(makeRateFee(name = "金流手續費", rate = "0.02")),
+                needsCatalogReload = false,
+            )
         }
 
         // Then
         assertEquals(listOf("金流手續費"), content.fees.map { it.name })
+    }
+
+    /** 驗證還沒讀到費用項目就先選好訂單來源與付款方式時，讀到後同時帶入新訂單、來源與付款方式的費用 */
+    @Test
+    fun results_選好來源後才讀到費用項目_帶入來源與付款方式的費用() = testStarted {
+        // Given
+        start()
+        receiveRates("KRW" to "0.125")
+        val source = OrderSourceInfo(
+            name = "蝦皮",
+            fees = listOf(FeeItemValue("平台手續費", BigDecimal.parseString("0.05"))),
+            acceptedPaymentMethods = listOf(
+                AcceptedPaymentMethod(
+                    paymentMethodName = "信用卡",
+                    fees = listOf(FeeItemValue("金流手續費", BigDecimal.parseString("0.02"))),
+                ),
+            ),
+        )
+        receiveCatalog(
+            LookupCatalog(orderSourceInfos = listOf(source)),
+            failures = mapOf(LookupCatalogKind.FEE_ITEM to PersistenceFailure.DatabaseUnavailable),
+        ) {
+            copy(orderSources = listOf(source), needsCatalogReload = true)
+        }
+        expectFault(
+            StoreFaultKind.LOAD_FAILED,
+            detail = "RecordingReducer：OBSERVE_CATALOG，FEE_ITEM，DatabaseUnavailable",
+        )
+        update(QuoteIntent.OrderSourceSelected("蝦皮")) { copy(orderSource = "蝦皮") }
+        update(QuoteIntent.PaymentMethodSelected("信用卡")) { copy(paymentMethod = "信用卡") }
+
+        // When
+        val feeItems = listOf(
+            makeFeeItem("平台手續費"),
+            makeFeeItem("金流手續費"),
+            makeFeeItem("包材費", FeeCalculation.FIXED_AMOUNT, defaultValue = "30", appliesToNewOrders = true),
+        )
+        val content = receiveCatalog(LookupCatalog(orderSourceInfos = listOf(source), feeItems = feeItems)) {
+            copy(
+                feeItems = feeItems,
+                feeEntries = listOf(
+                    makeFixedFee(name = "包材費", amount = "30"),
+                    makeRateFee(name = "平台手續費", rate = "0.05", origin = FeeEntryOrigin.ORDER_SOURCE),
+                    makeRateFee(name = "金流手續費", rate = "0.02", origin = FeeEntryOrigin.PAYMENT_METHOD),
+                ),
+                needsCatalogReload = false,
+            )
+        }
+
+        // Then
+        val expectedFees = listOf("包材費" to "30", "平台手續費" to "5", "金流手續費" to "2")
+        assertEquals(expectedFees, content.fees.map { it.name to it.value })
+        assertEquals("信用卡", content.paymentMethod)
+    }
+
+    /** 驗證主檔讀取失敗後畫面再次出現時重新讀取，讀到之後再出現就不再讀 */
+    @Test
+    fun send_主檔讀取失敗後再次出現_重新讀取主檔() = testStarted {
+        // Given
+        start()
+        receiveRates("KRW" to "0.125")
+        update(QuoteIntent.ScreenAppeared) { copy(hasAppeared = true) }
+        lookups.fail()
+        receiveUpdate(CatalogLoadFailed) { copy(needsCatalogReload = true) }
+        expectFault(StoreFaultKind.LOAD_FAILED, detail = "RecordingReducer：OBSERVE_CATALOG，DatabaseUnavailable")
+
+        // When
+        appearAgain()
+        val reloadsAfterFailure = lookups.reloadCount
+        receiveCatalog(LookupCatalog(orderSourceInfos = makeSources("蝦皮"))) {
+            copy(orderSources = makeSources("蝦皮"), feeItems = emptyList(), needsCatalogReload = false)
+        }
+        appearAgain()
+
+        // Then
+        assertEquals(1, reloadsAfterFailure)
+        assertEquals(1, lookups.reloadCount)
     }
 
     /** 驗證訂單來源讀取失敗時保留原本的來源，沒有用到的主檔失敗不記錄 */
@@ -342,7 +426,9 @@ class QuoteStoreTest {
                 LookupCatalogKind.ORDER_SOURCE to PersistenceFailure.DatabaseUnavailable,
                 LookupCatalogKind.CATEGORY to PersistenceFailure.DatabaseUnavailable,
             ),
-        )
+        ) {
+            copy(needsCatalogReload = true)
+        }
 
         // Then
         expectFault(
@@ -352,19 +438,24 @@ class QuoteStoreTest {
         assertEquals(listOf("蝦皮"), content.orderSourceOptions)
     }
 
-    /** 驗證整次讀取主檔失敗時只記錄種類，狀態不變，訂閱仍在 */
+    /** 驗證整次讀取主檔失敗時只記錄種類，保留原本的選項，訂閱仍在 */
     @Test
-    fun results_整次讀取主檔失敗_只記錄種類() = testStarted {
+    fun results_整次讀取主檔失敗_保留選項並記錄種類() = testStarted {
         // Given
         start()
         receiveRates("KRW" to "0.125")
+        receiveCatalog(LookupCatalog(orderSourceInfos = makeSources("蝦皮"))) {
+            copy(orderSources = makeSources("蝦皮"), feeItems = emptyList())
+        }
 
         // When
         lookups.fail()
+        val content = receiveUpdate(CatalogLoadFailed) { copy(needsCatalogReload = true) }
 
         // Then
         expectFault(StoreFaultKind.LOAD_FAILED, detail = "RecordingReducer：OBSERVE_CATALOG，DatabaseUnavailable")
-        receiveCatalog(LookupCatalog()) { copy(feeItems = emptyList()) }
+        assertEquals(listOf("蝦皮"), content.orderSourceOptions)
+        assertEquals(1, lookups.subscriberCount)
     }
 
     /** 驗證 1,200 日圓以 4.75 換算並加上國際運費 800 元時，每個金額都捨去到平台讀得回的位數 */
@@ -530,6 +621,13 @@ class QuoteStoreTest {
     /** 開始讀取，幣別清單沒有快取，主檔與匯率還沒有結果 */
     private fun QuoteTester.start() {
         update(Started) { copy(isLoadingRates = true) }
+        currencyCatalog.succeed(emptyList())
+        receiveUpdate(CurrencyCodesReceived(emptyList()))
+    }
+
+    /** 畫面再次出現；已有匯率，幣別清單沒有快取 */
+    private fun QuoteTester.appearAgain() {
+        update(QuoteIntent.ScreenAppeared)
         currencyCatalog.succeed(emptyList())
         receiveUpdate(CurrencyCodesReceived(emptyList()))
     }

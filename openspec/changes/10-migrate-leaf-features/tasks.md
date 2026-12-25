@@ -44,12 +44,12 @@ KMP 遷移第 10 個 change (Phase 4 第二段)，在 `kmp/phase-4-shared-presen
   - 驗證：依本檔開頭「每組的固定步驟」；`QuoteStoreTest` 涵蓋併入的匯率子層與四個選擇器；`FxStoreTest` 含 33 日圓以 4.4 換算為 7.5 (`quote-pricing-formula`)；`quote-pricing` 的 Kotlin 對照測試通過；對照表中每個被刪的焦點測試都對到宿主或畫面的測試；`resolvedFocus` 的測試涵蓋聚焦的欄位消失、不變與換欄；使用這兩個故障入口的 UI 測試結果不變；同一個容器同時取用訂單與主檔兩個查詢來源時，各自讀到正確的內容。
   - 量測輸入時的重算 (`09` 整體審查交接)：以 `SharedStoreHostPerformanceTests` 的方法，在報價畫面連續輸入金額與利潤率，記錄每按一鍵主執行緒忙碌的時間，並和 2.8.0 的 TCA 畫面以同一個操作比較。變慢或超過 100 毫秒時，把畫面拆成只收自己欄位值的子 view 再量一次；採用的寫法寫進 `apps/ios/CLAUDE.md`，數字寫進 `shared/README.md`。
 - [ ] 3.2 [after: 3.1] (試點驗收在換 Store 之後、其餘各組之前) 依 design「搬移的組別、宿主形狀與 Root 流程的改接」的第二個試點條件驗收：使用者在實機 (iPhone 12) 的報價各金額欄連續輸入數字，包含「12.5」、清空、沒有輸入就離開與換欄。驗證：游標不跳，清空與還原的行為與 2.8.0 相同 (使用者回報)；不通過時停止並 `/spectra-ingest` 調整 `09` 的 Store 或宿主，不開始 3.3。
-- [ ] 3.3 [after: 3.2] (同一組畫面，接上共用 Store 之後才套) 套 LeoKit：匯率與報價畫面。驗證：依「每組的固定步驟」；UI automation 實測匯率查詢、幣別切換、報價輸入與建議售價 (截圖紀錄)。
+- [ ] 3.3 [after: 3.2] (同一組畫面，接上共用 Store 之後才套) 套 LeoKit：匯率與報價畫面。讓 spec `dynamic-type-adaptation`「大金額維持一行」的情境對匯率結果與建議售價成立 (S10)。驗證：依「每組的固定步驟」；最大字級的 snapshot 以六位數以上的金額確認維持一行、沒有截斷；UI automation 實測匯率查詢、幣別切換、報價輸入與建議售價 (截圖紀錄)。
 
 ## 4. 第二組：總覽與分析
 
 - [ ] 4.1 [after: 3.3] (前一組通過才開始，且同改 `RootFeature.swift`) 換 Store：`DashboardStore`、`InsightsStore` (依 design「環境訊號與帳本曆法」訂閱事件、每次計算讀 `LedgerCalendarSource`)，`RootFeature.State` 的 `dashboard`、`insights` 改為可空的 `SharedStoreElementFeature` 狀態，由 `.onChange(of: \.launch.gate)` 在關卡變成 `ready` 時建立；在 `LedgerQueries` 加開團的查詢來源，並加 `campaigns` 的故障入口；依「搬移的組別、宿主形狀與 Root 流程的改接」刪除 `refreshDateContexts` 對兩頁的寫入、Root `onChange` 的月目標與訂單寫入及 `ProjectionWriteBoundaryScanner` 的登記，`Destination` 加四個 case 並轉成既有委派；依「Swift 公式退場」刪除 `Features/Dashboard/Domain/`、`Features/Insights/Domain/`、逐月的公式對照 (`DashboardFormulaProbe`、`MonthlyFormulaProbe` 與共用模組的逐月入口) 與 `dashboard-stats`、`insights-stats` 的 Swift 對照測試，新增 `InsightsStoreParityTests`；公式對照的測試改成只涵蓋逐筆訂單。讓 spec「Date-dependent shared stores follow the device calendar and environment events」成立。驗證：依「每組的固定步驟」；`grep -rn "struct DashboardStats\|struct InsightsStats" apps/ios/BuyLedger` 沒有結果；Kotlin 對照測試與 `InsightsStoreParityTests` (含同分) 通過；Store 測試涵蓋跨日與改時區後重算；Root 測試確認 `ready` 之前沒有建立任何 Store、變成 `ready` 時兩個各建立一次、重複的 `ready` 不重建；在 TCA 設定頁改月目標後總覽立即反映 (UI automation)；改過月目標再以重設的參數啟動時，總覽顯示預設的月目標 (UI 測試)。
-- [ ] 4.2 [after: 4.1] (同一組畫面，接上共用 Store 之後才套) 套 LeoKit：總覽與分析畫面 (圖表與熱度圖留在 App 設計系統、改用 LeoKit tokens)。驗證：依「每組的固定步驟」；UI automation 實測總覽本月數字、走勢、分析趨勢與熱度圖，並在模擬器改時區後回到 App 看到日期更新 (截圖紀錄)。
+- [ ] 4.2 [after: 4.1] (同一組畫面，接上共用 Store 之後才套) 套 LeoKit：總覽與分析畫面 (圖表與熱度圖留在 App 設計系統、改用 LeoKit tokens)。讓 S10 的規則對總覽的淨利與指標成立。驗證：依「每組的固定步驟」；最大字級的 snapshot 以六位數以上的金額確認維持一行、沒有截斷；UI automation 實測總覽本月數字、走勢、分析趨勢與熱度圖，並在模擬器改時區後回到 App 看到日期更新 (截圖紀錄)。
 
 ## 5. 第三組：AI 摘要
 

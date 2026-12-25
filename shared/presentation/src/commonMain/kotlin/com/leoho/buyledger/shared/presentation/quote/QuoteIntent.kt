@@ -90,6 +90,9 @@ internal data object Started : QuoteIntent
  */
 internal data class CatalogReceived(val result: LookupCatalogReadResult) : QuoteIntent
 
+/** 整次讀取主檔失敗，或無法要求重新讀取 */
+internal data object CatalogLoadFailed : QuoteIntent
+
 /**
  * 幣別清單讀取完成
  *

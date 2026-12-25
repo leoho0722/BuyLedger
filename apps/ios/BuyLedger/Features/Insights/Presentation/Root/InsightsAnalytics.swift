@@ -135,13 +135,13 @@ extension InsightsAnalytics {
         InsightsAnalytics(
             range: .sixMonths,
             trend: [
-                InsightsTrendBucket(label: "2025/11", profit: 1_200),
-                InsightsTrendBucket(label: "2025/12", profit: 2_800),
-                InsightsTrendBucket(label: "2026/01", profit: 1_900),
-                InsightsTrendBucket(label: "2026/02", profit: 2_400),
-                InsightsTrendBucket(label: "2026/03", profit: 3_100),
-                InsightsTrendBucket(label: "2026/04", profit: 3_600),
-            ],
+                ("2025/11", 1_200),
+                ("2025/12", 2_800),
+                ("2026/01", 1_900),
+                ("2026/02", 2_400),
+                ("2026/03", 3_100),
+                ("2026/04", 3_600),
+            ].map { InsightsTrendBucket(label: $0, profit: $1) },
             totalProfit: 15_000,
             profitChange: .ratio(Decimal(185) / 1_000),
             categories: [

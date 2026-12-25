@@ -311,6 +311,8 @@ mobilebuildmcp simulator test \
 
 UI 測試以啟動參數宣告前置條件：測試端用 `LaunchOptions` 組出、App 端由 `BLUITestConfiguration` 解析，常用旗標為 `-BLUITest` (開啟測試模式)、`-BLUITestSeed <profile>` (種子資料)、`-BLUITestNow <ISO8601>` (固定時間)、`-BLUITestLanguage <traditionalChinese|english>`、`-BLUITestLoadFailure <orders|...>` (模擬載入失敗；訂單、開團與主檔的情境同時作用於 TCA 畫面與共用 Store 的查詢，不影響匯入、切換與比對)、`-BLUITestReadDelaySeconds <秒數>` (只在 `ordersDelayed`、`ordersFirstReadOnly` 與 `exchangeRatesDelayed` 帶入，失敗前先等待，預設 8 秒)、`-BLUITestMigration <switched|notSwitched>` (資料遷移做到哪裡；不帶時為 `switched`，顯示第一個畫面之前先把種子資料匯入並改以共用資料庫為主，`notSwitched` 改用檔案資料庫並回報沒有可用空間，切換中止而顯示阻擋畫面，用來驗證沒有完成切換時的畫面)。整套 harness 以 `#if DEBUG` 圈住、不進 Release。UI 測試模式會關閉 UIView 動畫，驗證呈現競態的測試以 `-BLUITestKeepViewAnimations` 保留。`-BLUITestSyntheticOrderList` 以合成訂單清單取代主內容，用來在真的鍵盤上驗證文字與數值由共用 Store 保存時的輸入。硬規則 (一律用 identifier 定位、測試前必 seed、找不到元素不得 skip 掩蓋) 見 [`.claude/rules/ios-ui-tests.md`](../../.claude/rules/ios-ui-tests.md)。
 
+測試模式的設定寫進 App 真正的偏好儲存，測試結束後會留著：改用一般模式開啟同一個安裝時，可能看到英文介面或 App 鎖，在設定頁改回或重新安裝即可。
+
 > 💡 CLI 端篩選測試一律用 `-only-testing:`／`-skip-testing:` 旗標，不要用 `-testPlan`：`mobilebuildmcp` 的 `test` 子命令不理會經 `--extra-args` 傳入的 `-testPlan`。
 
 ### 5. 持續整合 (CI)

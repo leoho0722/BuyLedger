@@ -7,6 +7,9 @@ import com.leoho.buyledger.shared.capabilities.PreferredLanguage
 /** 設定頁處理的意圖；副作用回報用的意圖是 `internal`，Swift 看不到也送不出 */
 public sealed interface SettingsIntent {
 
+    /** 畫面出現，每次出現都送；重新讀取快取的幣別清單 */
+    public data object ScreenAppeared : SettingsIntent
+
     /**
      * 使用者選擇介面語言
      *

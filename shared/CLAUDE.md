@@ -72,15 +72,50 @@
   - 同一個 Store 的多個 `Commit` 之間，只有一開始就寫入的才保證依送出順序；先讀再寫的可能被後送出的超車。
 - **寫入偏好只用 `PreferencesRepository.update { it.copy(…) }` 改自己的欄位**，不寫回畫面手上的整份設定：`transform` 收到的是目前保存的內容，寫回整份舊值會蓋掉別處剛改的欄位。
   - `transform` 裡不可再呼叫 `update`：兩次寫入使用同一個鎖，裡面那一次會一直等外面結束，執行緒就此停住。
-- **帳本的訂閱與重新讀取用 `observeLedger` 與 `reloadLedger`**，不自己收集 `results`。訂閱與之後的計算是兩個副作用：寫在一起時，計算失敗會連訂閱一起結束，之後的變更畫面都收不到。
+- **帳本的訂閱與重新讀取用 `observeLedger`、`observeLookupCatalog` (主檔) 與 `reloadLedger`**，不自己收集 `results`。主檔可能只有部分種類讀取失敗：reducer 要逐種看 `failures`，失敗的種類保留原本的內容，不換成空清單。訂閱與之後的計算是兩個副作用：寫在一起時，計算失敗會連訂閱一起結束，之後的變更畫面都收不到。
 - **一個 Store 需要多個查詢的結果彼此一致時，用 `observeStatisticsLedger` 合成一個訂閱** (總覽與分析的訂單和開團)，不各自訂閱：它等兩個查詢讀到同一個變更序號才回報。開團改名同時改訂單與開團，各自訂閱時會用新的訂單配舊的開團算出錯誤的結果。
   - 需要其他查詢的組合時，照它的做法比對 `LedgerQueryResult.changeSequence`。
+- **新增一種帳本查詢時一起改三處**：`LedgerQueries` 的屬性與 `makeLedgerQueries`、`LedgerQueryLoader` 的讀取函式，以及 `src/iosDebugMain` 的 `LedgerQueryTarget` 與 `FaultyLedgerQueryLoader`：漏了最後一處時，UI 測試模擬不出它讀取失敗的畫面，編譯不會提醒。
+- **畫面出現時送 `ScreenAppeared`，由 reducer 決定要不要讀取**：Store 建立時就開始讀取，會發出網路請求的畫面以 `hasAppeared` 略過第一次出現，否則開啟時送出兩次請求；只讀本機資料的畫面不必略過。
+- **輸入欄的文字以狀態為準，焦點與開關鍵盤由平台持有**：reducer 收到每次按鍵的完整文字，讀不懂時狀態不變；不把焦點放進狀態。
 - **費時的計算包在 `compute`**：副作用的其他部分在主執行緒執行。
 - **表單存檔成功後停在不能再送出的狀態，直到畫面關閉**：回到可編輯時，第二次送出會以舊的內容當基底，和自己剛才的存檔衝突。
 - **失敗的紀錄只寫種類與欄位名稱**，不寫例外的訊息，它可能帶有客戶名稱與金額。副作用鍵帶參數時，log 只寫型別名稱。
 - **每個 Store 都以 `testStore` 測試**：每個意圖造成的狀態變化、副作用回報的意圖、輸出與錯誤都要說明，漏掉時測試失敗。
-- **Store 在 `commonMain` 的 `make<Feature>Store` 建立**，依賴由 `:bridge` 的 `Koin.build<Feature>Store()` 取出，並在 `:bridge` 的 `<Feature>StoreBindingTest` 執行一次；Koin 以去掉泛型的類別當鍵，不登記 `Store` 與個別的查詢。
+- **Store 在 `commonMain` 的 `make<Feature>Store` 建立**，依賴由 `:bridge` 的 `Koin.build<Feature>Store()` 取出，並在 `:bridge` 的 `StoreBindingsTest` 執行一次；Koin 以去掉泛型的類別當鍵，不登記 `Store` 與個別的查詢。
 - **給 Swift 的 `<Feature>StoreFacade` 只轉呼叫 `Store`**，不加邏輯。
+
+## 平台能力 (`:capabilities`)
+
+- **介面只留原始能力，會影響保存的值或顯示結果的規則放在共用程式碼**：偏好的鍵名、預設值與格式在 `PreferencesCodec`，AI 摘要的時間上限、截斷與金鑰選擇在 `AiSummaryReducer` 與 `AiCredentialResolver`。
+  - 平台實作一定得帶規則時 (下面的匯率與幣別清單)，規則寫在這一節，並錄成 `fixtures/platform/` 的案例表，每個平台的實作都要通過同一份。
+
+    | 介面 | 形狀 | 平台負責 |
+    | --- | --- | --- |
+    | `ExchangeRateProvider` | `suspend` | 請求、解析與錯誤分類 |
+    | `CurrencyCatalogProvider` | `suspend` | 請求、快取、過期判斷與錯誤分類 |
+    | `AiSummaryGenerator` | `suspend` 加 `emit` | 串流與錯誤分類，不設時間上限 |
+    | `BuiltInCredentialReader` | 同步 | 讀取隨 App 打包的金鑰 |
+    | `PreferenceStorage` | 同步，變更通知用 `suspend` 加 `emit` | 依鍵讀寫原始值 |
+    | `BiometricAuthenticator` | 同步查詢，驗證用 `suspend` | 系統驗證畫面 |
+    | `LedgerCalendarSource` | 同步 | 目前的時區與一週的第一天 |
+    | `AppEnvironmentEvents` | `suspend` 加 `emit` | 回到前景、時區與日期改變 |
+
+- **Store 呼叫會等待的能力時用 `…OrFailure`、`…OrEmpty` 或轉成串流的擴充函式**，不直接呼叫介面的成員：平台丟出的錯誤要先轉成失敗結果。
+- **平台能力只經 `IosPlatformBindings` 交給共用模組**，新的能力加進它的分組。寫回 SwiftData 不在其中，由 `SharedEnvironment` 掛上。
+- **能力介面不用 `Store` 後綴**，它留給 `:presentation` 的畫面；例外是 `:data` 的 `PhotoStore` 與平台保存金鑰的 `SecureCredentialStore`。
+- **金鑰以 `SecretText` 傳遞，不放進狀態、意圖、例外訊息與紀錄**。
+- **匯率 (`exchange-rate-cases.json`)**：
+  - 匯率取回應文字的十進位寫法，全程不經過浮點數；數字以字串寫成時算讀不懂。
+  - 結果的基準幣別是請求的那一個，不看回應的 `base_code`；沒有時間時用現在的時間；沒有匯率表時是空的表，不算失敗。
+- **幣別清單 (`currency-catalog-cases.json`)**：
+  - 有效時間由呼叫端傳入，剛好到期算過期；快取的時間比現在晚時算沒有過期。
+  - 只有拿到非空的清單才替換快取並更新時間：空清單、請求失敗與寫入失敗都保留原本的內容。讀不到快取時不送請求。
+  - 沒有代碼的項目略過；讀取快取時依名稱規則排序，不論有沒有過期。
+- **兩個服務的錯誤分類相同**：
+  - 沒有金鑰、`invalid-key` 與 `inactive-account` 是 `InvalidKey`，沒有金鑰時不送請求；金鑰含控制字元時也不送請求，是 `Transport`。
+  - `quota-reached` 是 `QuotaExceeded`；其他 `error-type` 原樣放進 `Api`，沒有寫時是 `unknown`；`result` 不是 `success` 也不是 `error` 時是 `unexpected-result-<值>`。
+  - 狀態碼不是 2xx 是 `Http`，內容讀不懂是 `Decoding`，連線失敗是 `Transport`。
 
 ## 對 Swift 公開的介面
 
@@ -103,6 +138,7 @@
 - **給 Swift 的 `suspend` 函式不回傳要由呼叫端釋放的物件**：取消和回傳同時發生時，Swift 可能只收到取消，物件就沒有人釋放。
 - **只給 Debug 使用的入口放 `:bridge` 的 `src/iosDebugMain/kotlin`**，不放進 `iosMain`：Release 不編譯這個目錄。
   - `./gradlew check` 也不編譯它，改完要加上 `-Pbuyledger.debugBridge=true` 編譯一次。
+  - 新增入口函式時，把名稱加進 `apps/ios/scripts/embed-kotlin-shared.sh` 最後的名單：Release 建置只檢查名單上的入口。
 
 ## 非同步、串流與檔案
 
@@ -124,6 +160,7 @@
 
 ## 從 Swift 使用
 
+- **匯出的列舉不可以有名為 `rawValue` 的屬性，保存用的代碼叫 `storedValue`**：Swift Export 替每個列舉產生 `rawValue: Int32`，同名時 App 無法編譯，而 Kotlin 的建置不會發現。
 - **長期存在的 Kotlin 物件要經 `KotlinReference` 才能跨 `Task` 或 actor**：匯出的型別都不是 `Sendable`；data class 與列舉先轉成 App 的型別，不替 Kotlin 型別加 `@unchecked Sendable`。
   - 只包裝設計成可以在任何執行緒使用的物件 (例如 repository)；畫面的 Store 由 `@MainActor` 型別直接持有，不包裝，所以只提供同步函式與 `Flow`：直接持有的物件呼叫 `suspend` 函式時編譯失敗。
   - 函式的參數也收 `KotlinReference`，每次使用時才取 `.object`：以 Kotlin 型別當參數，函式內呼叫它的 `suspend` 函式會編譯失敗。

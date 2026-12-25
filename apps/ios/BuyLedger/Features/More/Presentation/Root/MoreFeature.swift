@@ -220,6 +220,7 @@ struct MoreFeature {
 
     /// 放入報價頁元素時建立它的共用 Store
     @Dependency(\.quoteStoreFactory) private var quoteStoreFactory
+
     /// 放入設定頁元素時建立它的共用 Store
     @Dependency(\.settingsStoreFactory) private var settingsStoreFactory
 

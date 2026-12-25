@@ -122,7 +122,7 @@ struct CustomersStoreBridgeTests {
             // Given
             let facade = environment.object.makeCustomersStore()
             for try await state in facade.state.asAsyncSequence() {
-                if CustomersViewState(state).content != .loading {
+                if CustomersViewState(state, reader: .failingOnUnreadable).content != .loading {
                     break
                 }
             }

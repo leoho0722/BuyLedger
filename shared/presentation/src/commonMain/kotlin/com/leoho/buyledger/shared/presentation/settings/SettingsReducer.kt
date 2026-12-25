@@ -88,11 +88,9 @@ internal class SettingsReducer(
     ): Next<SettingsState, SettingsIntent, SettingsOutput> = when (intent) {
         Started -> Next(
             state,
-            effects = listOf(
-                observePreferences(state.preferences),
-                loadCurrencyCodes(SettingsEffectKey.LOAD_CURRENCY_CODES, currencyCatalog, ::CurrencyCodesLoaded),
-            ),
+            effects = listOf(observePreferences(state.preferences), readCurrencyCodes()),
         )
+        SettingsIntent.ScreenAppeared -> Next(state, effects = listOf(readCurrencyCodes()))
         is CurrencyCodesLoaded -> Next(
             state.copy(
                 availableCurrencyCodes = mergedCurrencyCodes(
@@ -122,6 +120,14 @@ internal class SettingsReducer(
             effects = listOf(reloadPreferences()),
         )
     }
+
+    /**
+     * 讀取快取的幣別清單；只讀本機，每次出現都讀，啟動後才下載完成的清單也會列出來
+     *
+     * @return 讀取的副作用
+     */
+    private fun readCurrencyCodes(): Effect<SettingsIntent> =
+        loadCurrencyCodes(SettingsEffectKey.LOAD_CURRENCY_CODES, currencyCatalog, ::CurrencyCodesLoaded)
 
     /**
      * 套用一個修改：畫面立刻更新並通知父層，寫入時把同一個修改套用在保存的設定上
