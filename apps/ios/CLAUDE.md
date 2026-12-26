@@ -37,7 +37,7 @@
     - 腳本不遞增 build 號，執行前先提交版號；代為上傳前先取得使用者確認。
     - KMP 遷移期間只在 `features/kmp-3.0.0` 執行，其他分支會被拒絕；唯一例外是以 `--renew=<tag>` 續期回退用的 build。
   - CI (`.github/workflows/ci.yml`) 以 `npm install -g mobilebuildmcp@<釘選版本>` 安裝 CLI，build 與 test 仍經它執行；升級 CLI 時同步更新釘選版本。
-  - 唯讀讀取 result bundle 摘要用 `xcrun xcresulttool get test-results summary --path <bundle>` (MobileBuildMCP 與 Xcode MCP 都沒有等價工具)。
+  - 唯讀讀取 result bundle：摘要用 `xcrun xcresulttool get test-results summary --path <bundle>`，匯出截圖等附件用 `xcrun xcresulttool export attachments --path <bundle> --output-path <資料夾>` (MobileBuildMCP 與 Xcode MCP 都沒有等價工具)。
 - **實測橫向畫面用 Xcode 27 MCP 的 `orientation` 指令**：`mobilebuildmcp` 沒有轉向指令；Device Hub 的旋轉鈕只轉外框，Orientation 選單也不一定讓介面轉向 (iPad 會轉、iPhone 17 Pro Max 不會)，兩者都不能驗證橫向版面；`orientation` 讓介面跟著轉，並回傳完整的橫向截圖。
   - Xcode MCP 的裝置互動 (`DeviceInteraction*`) 只接受 iOS 27 以上的模擬器，與實機 XCUITest 無關。
   - 互動交給載入 `xcode-integration:device-interaction` skill 的子代理：以 `DeviceInteractionStartSession` (不綁 workspace) 開連線，`DeviceInteractionSynthesize` 帶 `activationBundleId` 操作；以結構檔的 `Application UI orientation` 與 Window frame 確認方向。
