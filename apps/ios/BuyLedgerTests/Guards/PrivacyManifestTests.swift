@@ -11,6 +11,7 @@ import Testing
 /// 隱私清單與 Firebase 相關 plist 的單元測試，直接讀取 source tree 內的 plist 逐項檢查
 struct PrivacyManifestTests {
 
+    // spectra-scenario: telemetry-transparency / Required-reason API usage is declared
     /// 驗證隱私宣告含三種系統 API 的存取理由與指定的五種資料類別，DeviceID 用途為分析與 App 功能，且未追蹤、無追蹤網域
     ///
     /// - Throws: 隱私宣告讀取或必要欄位驗證失敗時丟出錯誤

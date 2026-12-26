@@ -88,7 +88,8 @@ struct HTTPClientTests {
         case .http(let statusCode):
             receivedStatusCode = statusCode
 
-        case .transport, .decoding, .apiError, .quotaExceeded, .invalidKey:
+        case .transport, .decoding, .apiError, .quotaExceeded, .invalidKey, .permissionDenied,
+                .appVerificationFailed:
             receivedStatusCode = nil
         }
         let statusCode = try #require(receivedStatusCode)
@@ -126,7 +127,8 @@ struct HTTPClientTests {
         case .transport(let underlying):
             receivedUnderlying = underlying
 
-        case .http, .decoding, .apiError, .quotaExceeded, .invalidKey:
+        case .http, .decoding, .apiError, .quotaExceeded, .invalidKey, .permissionDenied,
+                .appVerificationFailed:
             receivedUnderlying = nil
         }
         let underlying = try #require(receivedUnderlying)
@@ -170,7 +172,8 @@ struct HTTPClientTests {
         case .transport(let underlying):
             receivedUnderlying = underlying
 
-        case .http, .decoding, .apiError, .quotaExceeded, .invalidKey:
+        case .http, .decoding, .apiError, .quotaExceeded, .invalidKey, .permissionDenied,
+                .appVerificationFailed:
             receivedUnderlying = nil
         }
         #expect(receivedUnderlying != nil)
@@ -182,6 +185,46 @@ struct HTTPClientTests {
         #expect(request.value(forHTTPHeaderField: "Content-Type") == "application/x-ndjson")
         #expect(request.httpBody == body)
         #expect(request.timeoutInterval == 12.5)
+    }
+
+    // spectra-scenario: network-error-handling / A transport failure keeps the framework error
+    // spectra-scenario: network-error-handling / A transport failure keeps the framework error / Request times out
+    /// 驗證 `URLSession` 回報逾時時，底層錯誤的網域與代碼都保留
+    ///
+    /// - Throws: 建立測試 URL 失敗、沒有丟出錯誤或沒有底層錯誤時，由 `#require` 丟出
+    @Test
+    func send_連線逾時_保留系統回報的錯誤() async throws {
+        // Given
+        let url = try #require(URL(string: "https://example.com/timeout"))
+        let authorization = "Bearer http-client-timeout-test"
+        MockURLProtocol.setStub(
+            authorization: authorization,
+            statusCode: 200,
+            body: Data(),
+            failure: MockURLProtocol.StubFailure(
+                afterByteCount: 0,
+                domain: NSURLErrorDomain,
+                code: NSURLErrorTimedOut
+            )
+        )
+        let configuration = URLSessionConfiguration.ephemeral
+        configuration.protocolClasses = [MockURLProtocol.self]
+        let client = HTTPClient(session: URLSession(configuration: configuration))
+        var actualError: APIError?
+
+        // When
+        do throws(APIError) {
+            _ = try await client.send(url: url, headers: ["Authorization": authorization])
+        } catch {
+            actualError = error
+        }
+
+        // Then
+        let error = try #require(actualError)
+        #expect(ParityNetworkFailure(error).kind == .transport)
+        let underlying = try #require(error.underlyingError)
+        #expect(underlying.domain == NSURLErrorDomain)
+        #expect(underlying.code == NSURLErrorTimedOut)
     }
 
     /// 驗證串流回應狀態碼為 503 (非 2xx) 時歸類為 `APIError.http`，並保留該狀態碼
@@ -216,7 +259,8 @@ struct HTTPClientTests {
         case .http(let statusCode):
             receivedStatusCode = statusCode
 
-        case .transport, .decoding, .apiError, .quotaExceeded, .invalidKey:
+        case .transport, .decoding, .apiError, .quotaExceeded, .invalidKey, .permissionDenied,
+                .appVerificationFailed:
             receivedStatusCode = nil
         }
         #expect(receivedStatusCode == 503)

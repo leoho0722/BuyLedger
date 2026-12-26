@@ -33,6 +33,11 @@ final class MockHTTPClient: Sendable {
         )
     )
 
+    /// `data(for:)` 依序取用的結果，用完之後改用 `dataResultState`
+    private let queuedDataResultsState = LockedValue<
+        [Result<(Data, HTTPURLResponse), APIError>]
+    >([])
+
     /// `bytes(for:)` 的呼叫次數
     private let bytesCallCountState = LockedValue(0)
 
@@ -64,6 +69,16 @@ extension MockHTTPClient {
         }
     }
 
+    /// `data(for:)` 依序取用的結果，測試中可設定；用完之後改用 `dataResult`
+    var queuedDataResults: [Result<(Data, HTTPURLResponse), APIError>] {
+        get {
+            queuedDataResultsState.withValue { $0 }
+        }
+        set {
+            queuedDataResultsState.withValue { $0 = newValue }
+        }
+    }
+
     /// `bytes(for:)` 的呼叫次數
     var bytesCallCount: Int {
         bytesCallCountState.withValue { $0 }
@@ -83,13 +98,14 @@ extension MockHTTPClient: HTTPClientProtocol {
     ///
     /// - Parameter request: 呼叫端送來的 `URLRequest`
     /// - Returns: 設定成功時的資料與 `HTTPURLResponse`
-    /// - Throws: `dataResult` 失敗時丟出設定的 `APIError` case
-    ///   `.transport(underlying:)`、`.http(statusCode:)`、`.decoding(underlying:)`、
-    ///   `.apiError(code:)`、`.quotaExceeded` 或 `.invalidKey`
+    /// - Throws: 取用的結果是失敗時，原樣丟出設定的 `APIError`
     func data(for request: URLRequest) async throws(APIError) -> (Data, HTTPURLResponse) {
         dataCallCountState.withValue { $0 += 1 }
         dataReceivedArgumentsState.withValue { $0.append(request) }
-        let result = dataResultState.withValue { $0 }
+        let queuedResult = queuedDataResultsState.withValue { results in
+            results.isEmpty ? nil : results.removeFirst()
+        }
+        let result = queuedResult ?? dataResult
         return try result.get()
     }
 

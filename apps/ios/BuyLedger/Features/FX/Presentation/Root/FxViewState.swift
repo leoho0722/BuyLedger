@@ -254,6 +254,12 @@ private extension FxViewState {
         case .api(let api):
             let code = api.value.code
             return LocalizedStringResource("fx.rates.message.apiErrorCode", defaultValue: "\(code)")
+
+        case .appVerificationFailed:
+            return "fx.rates.message.appVerificationFailed"
+
+        case .permissionDenied, .unclassified:
+            return "fx.rates.message.ratesUnavailable"
         }
     }
 }

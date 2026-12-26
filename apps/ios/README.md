@@ -43,6 +43,7 @@ apps/ios/
 │   │   ├── Storage/              # UserDefaultsStore、AppConfigurationStore (讀 Info.plist 設定)
 │   │   ├── Networking/
 │   │   │   ├── Client/           # HTTPClient (send／stream) 與 APIError
+│   │   │   ├── Backend/          # BackendClient (呼叫 BuyLedger 後端的唯一出口) 與取得 App Check token 的 AppCheckTokenSource
 │   │   │   └── ExchangeRate/     # ExchangeRateEndpoint 與回應型別
 │   │   ├── Environment/          # RuntimeEnvironment (判斷 Preview／UI 測試／單元測試)
 │   │   ├── Diagnostics/          # AppLogger、CrashDiagnosticsClient (啟動診斷的可替換介面)
@@ -198,20 +199,24 @@ App 使用兩把 API key，皆透過 `Config.xcconfig` 注入 (機密)：
 | `EXCHANGE_RATE_API_KEY` | 匯率與幣別清單 (ExchangeRate-API v6) | [exchangerate-api.com](https://www.exchangerate-api.com) |
 | `ANTHROPIC_API_KEY` | 訂單 AI 商品明細總結 (經 LKAIKit 串流 Anthropic Messages API) | [Anthropic Console](https://platform.claude.com/) → API Keys |
 
+另外以 `BACKEND_HOST` 指定 BuyLedger 後端的主機名稱，Debug 連測試環境，Release 連正式環境。目前還沒有畫面使用它，保留範本的假值也能執行。
+
 1. 複製範本 (`Config.xcconfig` 已列入 `.gitignore`，**請勿提交**)：
 
    ```bash
    cp apps/ios/BuyLedger/Resources/Config.example.xcconfig apps/ios/BuyLedger/Resources/Config.xcconfig
    ```
 
-2. 編輯 `Config.xcconfig`，填入你的 key：
+2. 編輯 `Config.xcconfig`，填入後端的主機名稱與你的 key。主機名稱的查詢方式見 [`apps/backend/README.md`](../backend/README.md) 的「查詢 API 的主機名稱」，不含 `https://` 與路徑：xcconfig 把 `//` 當成註解，寫完整網址會被截斷。
 
    ```text
+   BACKEND_HOST[config=Debug] = your-test-host
+   BACKEND_HOST[config=Release] = your-production-host
    EXCHANGE_RATE_API_KEY = your-key-here
    ANTHROPIC_API_KEY = your-key-here
    ```
 
-既有開發者：本機 `Config.xcconfig` 新增 `ANTHROPIC_API_KEY` 並移除舊的 AI 摘要金鑰變數，重新建置後生效。
+既有開發者：本機 `Config.xcconfig` 新增 `BACKEND_HOST` 的兩行與 `ANTHROPIC_API_KEY`，並移除舊的 AI 摘要金鑰變數，重新建置後生效。
 
 金鑰在 build 時注入產物：`Config.xcconfig` 掛在 app target 的 Debug 與 Release config，`Info.plist` 以 `$(EXCHANGE_RATE_API_KEY)`／`$(ANTHROPIC_API_KEY)` 引用，執行期由 `AppConfigurationStore` 從 `Bundle.main` 讀回 (空字串或未展開的 `$(KEY)` 視為未設定)。匯率服務的請求以 Authorization header (`Bearer <key>`) 攜帶金鑰；AI 摘要由 LKAIKit 依供應商放在對應的標頭 (Anthropic 為 `x-api-key`)。兩者的網址都不含金鑰。
 

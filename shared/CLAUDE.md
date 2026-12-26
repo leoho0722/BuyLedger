@@ -99,7 +99,7 @@
 ## 平台能力 (`:capabilities`)
 
 - **介面只留原始能力，會影響保存的值或顯示結果的規則放在共用程式碼**：偏好的鍵名、預設值與格式在 `PreferencesCodec`，AI 摘要的時間上限、截斷與金鑰選擇在 `AiSummaryReducer` 與 `AiCredentialResolver`。
-  - 平台實作一定得帶規則時 (下面的匯率與幣別清單)，規則寫在這一節，並錄成 `fixtures/platform/` 的案例表，每個平台的實作都要通過同一份。
+  - 平台實作一定得帶規則時 (下面的後端請求、匯率與幣別清單)，規則寫在這一節，並錄成 `fixtures/platform/` 的案例表，每個平台的實作都要通過同一份。
 
     | 介面 | 形狀 | 平台負責 |
     | --- | --- | --- |
@@ -119,10 +119,15 @@
   - `DataAvailable` 之前不建立其他 Store：帳本可能還在匯入或搬移。
   - 處置帶著使用者做選擇時的 `explanation`，原因已經改變時不執行：否則針對舊原因選的處置 (例如移開資料庫) 會用在新的狀態。
 - **有沒有舊版資料以 `LegacyDataState` 交給畫面**，沒有舊版資料的平台回報 `ABSENT`：畫面不依平台名稱決定要不要提供資料遷移的入口。
-- **Store 呼叫會等待的能力時用 `…OrFailure`、`…OrEmpty` 或轉成串流的擴充函式**，不直接呼叫介面的成員：平台丟出的錯誤要先轉成失敗結果。
+- **Store 呼叫會等待的能力時用 `…OrFailure`、`…OrEmpty` 或轉成串流的擴充函式**，不直接呼叫介面的成員：平台丟出的錯誤要先轉成失敗結果。匯率與幣別清單轉成 `NetworkFailure.Unclassified`，不借用 `Api` 的代碼，否則畫面會把不存在的代碼顯示給使用者。
 - **平台能力只經 `IosPlatformBindings` 交給共用模組**，新的能力加進它的分組。寫回 SwiftData 不在其中，由 `SharedEnvironment` 掛上。
 - **能力介面不用 `Store` 後綴**，它留給 `:presentation` 的畫面；例外是 `:data` 的 `PhotoStore` 與平台保存金鑰的 `SecureCredentialStore`。
 - **金鑰以 `SecretText` 傳遞，不放進狀態、意圖、例外訊息與紀錄**。
+- **後端請求 (`backend-client-cases.json`)**：
+  - 每個請求附上 App Check token；AI 憑證用 limited-use token，其他路由用一般的 token。
+  - 只有回應 401 時換新 token 再送一次，其他結果都不重試；第二次仍是 401 時是 `AppVerificationFailed`。
+  - 拿不到 token 時不送請求：連不上 App Check 或逾時是 `Transport`，其他原因是 `AppVerificationFailed`。
+  - 先看狀態碼再讀內容：API Gateway 自己回的錯誤沒有後端的格式。
 - **匯率 (`exchange-rate-cases.json`)**：
   - 匯率取回應文字的十進位寫法，全程不經過浮點數；數字以字串寫成時算讀不懂。
   - 結果的基準幣別是請求的那一個，不看回應的 `base_code`；沒有時間時用現在的時間；沒有匯率表時是空的表，不算失敗。

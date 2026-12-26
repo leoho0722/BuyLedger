@@ -183,7 +183,8 @@ struct CurrencyMetadataServiceRefreshTests {
                 underlying = actualUnderlying
 
             case .api(.http), .api(.decoding), .api(.apiError), .api(.quotaExceeded),
-                    .api(.invalidKey), .persistence:
+                    .api(.invalidKey), .api(.permissionDenied), .api(.appVerificationFailed),
+                    .persistence:
                 underlying = nil
             }
             let actualTransportError = try #require(underlying) as NSError

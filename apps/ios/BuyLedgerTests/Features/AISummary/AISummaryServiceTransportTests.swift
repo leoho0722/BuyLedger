@@ -46,7 +46,8 @@ struct AISummaryServiceTransportTests {
         case .transport(let underlying):
             underlyingError = underlying
 
-        case .http, .decoding, .apiError, .quotaExceeded, .invalidKey:
+        case .http, .decoding, .apiError, .quotaExceeded, .invalidKey, .permissionDenied,
+                .appVerificationFailed:
             underlyingError = nil
         }
         let underlying = try #require(underlyingError)

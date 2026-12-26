@@ -134,8 +134,11 @@ private extension AISummaryViewState {
         for failure: any SharedCapabilities.NetworkFailure
     ) -> LocalizedStringResource {
         switch failure.sealedType() {
-        case .invalidKey:
+        case .invalidKey, .permissionDenied:
             return "ai.summary.message.aiServiceAuthentication"
+
+        case .appVerificationFailed:
+            return "ai.summary.message.appVerificationFailed"
 
         case .quotaExceeded:
             return "ai.summary.message.apiQuotaHas"
@@ -160,6 +163,9 @@ private extension AISummaryViewState {
                 "ai.summary.message.serviceErrorCode",
                 defaultValue: "\(code)"
             )
+
+        case .unclassified:
+            return "ai.summary.message.summaryFailedTry"
         }
     }
 }

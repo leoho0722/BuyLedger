@@ -37,7 +37,8 @@ struct APIErrorMappingTests {
         case .invalidKey:
             isInvalidKey = true
 
-        case .transport, .http, .decoding, .apiError, .quotaExceeded:
+        case .transport, .http, .decoding, .apiError, .quotaExceeded, .permissionDenied,
+                .appVerificationFailed:
             isInvalidKey = false
         }
         #expect(isInvalidKey)
@@ -66,7 +67,8 @@ struct APIErrorMappingTests {
         case .quotaExceeded:
             isQuotaExceeded = true
 
-        case .transport, .http, .decoding, .apiError, .invalidKey:
+        case .transport, .http, .decoding, .apiError, .invalidKey, .permissionDenied,
+                .appVerificationFailed:
             isQuotaExceeded = false
         }
         #expect(isQuotaExceeded)
@@ -95,7 +97,8 @@ struct APIErrorMappingTests {
         case .apiError(let code):
             actualCode = code
 
-        case .transport, .http, .decoding, .quotaExceeded, .invalidKey:
+        case .transport, .http, .decoding, .quotaExceeded, .invalidKey, .permissionDenied,
+                .appVerificationFailed:
             actualCode = nil
         }
         #expect(actualCode == "malformed-request")

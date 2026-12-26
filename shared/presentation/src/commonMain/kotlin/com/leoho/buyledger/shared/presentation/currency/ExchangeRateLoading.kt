@@ -43,7 +43,7 @@ internal fun <I : Any> loadExchangeRates(
     key = key,
     cancelInFlight = true,
     // 少了這個意圖，未預期的例外會讓畫面一直停在載入中
-    failureIntent = onFailed(NetworkFailure.Api(code = "unknown")),
+    failureIntent = onFailed(NetworkFailure.Unclassified),
 ) {
     when (val result = provider.fetchLatestOrFailure(CurrencyCode.TWD.storedValue)) {
         is ExchangeRateResult.Success -> {

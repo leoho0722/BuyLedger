@@ -28,7 +28,13 @@ public sealed interface NetworkFailure {
 
     /** 沒有金鑰或金鑰無效 */
     public data object InvalidKey : NetworkFailure
-}
 
-/** 平台實作丟出沒有分類的錯誤時使用的類別 */
-internal val unclassifiedNetworkFailure: NetworkFailure = NetworkFailure.Api(code = "unknown")
+    /** 金鑰有效，但沒有使用這項服務的權限 */
+    public data object PermissionDenied : NetworkFailure
+
+    /** 後端無法確認請求來自沒有被改過的 App */
+    public data object AppVerificationFailed : NetworkFailure
+
+    /** 平台的實作丟出約定以外的錯誤 */
+    public data object Unclassified : NetworkFailure
+}

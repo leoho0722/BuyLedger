@@ -72,6 +72,7 @@ struct AISummaryViewStateTests {
         #expect(viewState.truncationMessage == "ai.summary.message.aiSummaryReached")
     }
 
+    // spectra-scenario: network-error-handling / User-facing text is unaffected by the wrapped error
     /// 驗證每一種失敗類別都對映成對應的文字 (key 與中英文字)，已收到的文字保留
     ///
     /// - Parameter scenario: 失敗類別與預期的訊息
@@ -110,8 +111,14 @@ extension AISummaryViewStateTests {
         /// 沒有設定 API 金鑰
         case notConfigured
 
-        /// 金鑰無效或沒有權限
+        /// 金鑰無效
         case invalidKey
+
+        /// 金鑰有效但沒有權限
+        case permissionDenied
+
+        /// 後端無法確認請求來自沒有被改過的 App
+        case appVerificationFailed
 
         /// API 配額耗盡
         case quotaExceeded
@@ -137,7 +144,10 @@ extension AISummaryViewStateTests {
         /// 結束時沒有任何可顯示的內容
         case emptySummary
 
-        /// 無法分類的失敗
+        /// 平台回報約定以外的失敗
+        case unclassified
+
+        /// 產生摘要的過程中無法分類的失敗
         case unknown
     }
 }
@@ -150,8 +160,11 @@ private extension AISummaryViewStateTests.FailureScenario {
         case .notConfigured:
             "ai.summary.message.aiSummariesSet"
 
-        case .invalidKey:
+        case .invalidKey, .permissionDenied:
             "ai.summary.message.aiServiceAuthentication"
+
+        case .appVerificationFailed:
+            "ai.summary.message.appVerificationFailed"
 
         case .quotaExceeded:
             "ai.summary.message.apiQuotaHas"
@@ -168,7 +181,7 @@ private extension AISummaryViewStateTests.FailureScenario {
         case .invalidRequest, .refused:
             "ai.summary.message.serviceErrorCode"
 
-        case .emptySummary, .unknown:
+        case .emptySummary, .unclassified, .unknown:
             "ai.summary.message.summaryFailedTry"
         }
     }
@@ -179,8 +192,11 @@ private extension AISummaryViewStateTests.FailureScenario {
         case .notConfigured:
             "AI 總結尚未完成設定，目前無法使用。"
 
-        case .invalidKey:
+        case .invalidKey, .permissionDenied:
             "AI 服務驗證失敗，目前無法使用總結功能。"
+
+        case .appVerificationFailed:
+            "無法完成 App 驗證，目前無法使用總結功能。"
 
         case .quotaExceeded:
             "API 配額已用罄，請稍後再試。"
@@ -203,7 +219,7 @@ private extension AISummaryViewStateTests.FailureScenario {
         case .refused:
             "服務發生錯誤 (refused)，請稍後再試。"
 
-        case .emptySummary, .unknown:
+        case .emptySummary, .unclassified, .unknown:
             "總結失敗，請稍後再試。"
         }
     }
@@ -214,8 +230,11 @@ private extension AISummaryViewStateTests.FailureScenario {
         case .notConfigured:
             "AI summaries are not set up yet and cannot be used right now."
 
-        case .invalidKey:
+        case .invalidKey, .permissionDenied:
             "AI service authentication failed; summaries are unavailable right now."
+
+        case .appVerificationFailed:
+            "The app could not be verified; summaries are unavailable right now."
 
         case .quotaExceeded:
             "The API quota has been exhausted. Try again later."
@@ -238,7 +257,7 @@ private extension AISummaryViewStateTests.FailureScenario {
         case .refused:
             "The service returned an error (refused). Try again later."
 
-        case .emptySummary, .unknown:
+        case .emptySummary, .unclassified, .unknown:
             "The summary failed. Try again later."
         }
     }
@@ -275,6 +294,14 @@ private extension AISummaryViewStateTests {
         case .invalidKey:
             return makeServiceFailure(SharedCapabilities.NetworkFailure.InvalidKey.shared)
 
+        case .permissionDenied:
+            return makeServiceFailure(SharedCapabilities.NetworkFailure.PermissionDenied.shared)
+
+        case .appVerificationFailed:
+            return makeServiceFailure(
+                SharedCapabilities.NetworkFailure.AppVerificationFailed.shared
+            )
+
         case .quotaExceeded:
             return makeServiceFailure(SharedCapabilities.NetworkFailure.QuotaExceeded.shared)
 
@@ -300,6 +327,9 @@ private extension AISummaryViewStateTests {
 
         case .emptySummary:
             return SharedPresentation.aisummary.AiSummaryFailure.EmptySummary.shared
+
+        case .unclassified:
+            return makeServiceFailure(SharedCapabilities.NetworkFailure.Unclassified.shared)
 
         case .unknown:
             return SharedPresentation.aisummary.AiSummaryFailure.Unknown.shared

@@ -38,7 +38,8 @@ struct ExchangeRateServiceTests {
         case .transport(let actualUnderlying):
             underlying = actualUnderlying
 
-        case .http, .decoding, .apiError, .quotaExceeded, .invalidKey:
+        case .http, .decoding, .apiError, .quotaExceeded, .invalidKey, .permissionDenied,
+                .appVerificationFailed:
             underlying = nil
         }
         let diagnosticError = try #require(underlying) as NSError
@@ -73,7 +74,8 @@ struct ExchangeRateServiceTests {
         case .invalidKey:
             isInvalidKey = true
 
-        case .transport, .http, .decoding, .apiError, .quotaExceeded:
+        case .transport, .http, .decoding, .apiError, .quotaExceeded, .permissionDenied,
+                .appVerificationFailed:
             isInvalidKey = false
         }
         #expect(isInvalidKey)
@@ -156,6 +158,7 @@ struct ExchangeRateServiceTests {
         )
     }
 
+    // spectra-scenario: network-error-handling / A decoding failure keeps the decoding error / Missing required field
     /// 驗證缺少必要回應欄位時分類為解碼錯誤，底層錯誤網域為 `NSCocoaErrorDomain`，且只送出一次請求
     ///
     /// - Throws: 未取得預期的解碼錯誤或無法建立回應資料時丟出測試斷言錯誤
@@ -184,7 +187,8 @@ struct ExchangeRateServiceTests {
         case .decoding(let actualUnderlying):
             underlying = actualUnderlying
 
-        case .transport, .http, .apiError, .quotaExceeded, .invalidKey:
+        case .transport, .http, .apiError, .quotaExceeded, .invalidKey, .permissionDenied,
+                .appVerificationFailed:
             underlying = nil
         }
         let decodingError = try #require(underlying) as NSError
@@ -221,7 +225,8 @@ struct ExchangeRateServiceTests {
         case .apiError(let code):
             actualCode = code
 
-        case .transport, .http, .decoding, .quotaExceeded, .invalidKey:
+        case .transport, .http, .decoding, .quotaExceeded, .invalidKey, .permissionDenied,
+                .appVerificationFailed:
             actualCode = nil
         }
         #expect(actualCode == "unexpected-result-partial")

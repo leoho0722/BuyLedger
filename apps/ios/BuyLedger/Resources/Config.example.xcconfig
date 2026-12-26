@@ -2,12 +2,17 @@
 //  Config.example.xcconfig
 //  BuyLedger
 //
-//  將此檔複製成 `Config.xcconfig` (已加入 .gitignore) 並填入個人 API key；
+//  將此檔複製成 `Config.xcconfig` (已加入 .gitignore) 並填入後端的主機名稱與個人 API key；
 //  app target 的 Debug 與 Release configuration 已指向 `Config.xcconfig`，不需另外設定
 //
-//  Info.plist 已經以 `$(EXCHANGE_RATE_API_KEY)` 與 `$(ANTHROPIC_API_KEY)` 引用這兩個變數，App 執行時由
+//  Info.plist 已經以 `$(BACKEND_HOST)`、`$(EXCHANGE_RATE_API_KEY)` 與 `$(ANTHROPIC_API_KEY)` 引用這些變數，App 執行時由
 //  `AppPlatform` 建立的 `AppConfigurationStore` 從 `Bundle.main` 的 Info.plist 讀回
 //
+
+// 後端的主機名稱：Debug 連測試環境，Release 連正式環境。只填主機名稱，不含 https 與路徑；
+// 沒有填或格式不對時，需要後端的功能會顯示失敗，其他功能照常
+BACKEND_HOST[config=Debug] = test-backend.invalid
+BACKEND_HOST[config=Release] = production-backend.invalid
 
 // 申請於 https://www.exchangerate-api.com/：匯率與幣別清單走 ExchangeRate-API v6
 EXCHANGE_RATE_API_KEY =

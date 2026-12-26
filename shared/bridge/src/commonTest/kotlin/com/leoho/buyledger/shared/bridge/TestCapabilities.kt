@@ -53,7 +53,9 @@ internal class TestCapabilities :
      * @return 以 [baseCurrencyCode] 為基準、沒有任何匯率的表
      */
     override suspend fun fetchLatest(baseCurrencyCode: String): ExchangeRateResult =
-        ExchangeRateResult.Success(ExchangeRateTable(timestampEpochMillis = 0, baseCurrencyCode, rates = emptyList()))
+        ExchangeRateResult.Success(
+            ExchangeRateTable(timestampEpochMillis = 0, baseCurrencyCode, rates = emptyList(), source = null),
+        )
 
     /**
      * 固定的幣別清單

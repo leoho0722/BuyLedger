@@ -23,6 +23,9 @@ extension APIError {
         case .decoding:
             return SharedCapabilities.NetworkFailure.Decoding.shared
 
+        case .appVerificationFailed:
+            return SharedCapabilities.NetworkFailure.AppVerificationFailed.shared
+
         case .apiError(let code):
             return SharedCapabilities.NetworkFailure.Api(code: code)
 
@@ -31,6 +34,9 @@ extension APIError {
 
         case .invalidKey:
             return SharedCapabilities.NetworkFailure.InvalidKey.shared
+
+        case .permissionDenied:
+            return SharedCapabilities.NetworkFailure.PermissionDenied.shared
         }
     }
 }

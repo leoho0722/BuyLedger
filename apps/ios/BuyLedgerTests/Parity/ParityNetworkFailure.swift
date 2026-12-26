@@ -46,6 +46,12 @@ extension ParityNetworkFailure {
 
         /// 沒有金鑰或金鑰無效
         case invalidKey
+
+        /// 金鑰有效，但沒有使用服務的權限
+        case permissionDenied
+
+        /// 後端無法確認請求來自沒有被改過的 App
+        case appVerification
     }
 }
 
@@ -75,6 +81,12 @@ extension ParityNetworkFailure {
 
         case .invalidKey:
             self.init(kind: .invalidKey, statusCode: nil, code: nil)
+
+        case .permissionDenied:
+            self.init(kind: .permissionDenied, statusCode: nil, code: nil)
+
+        case .appVerificationFailed:
+            self.init(kind: .appVerification, statusCode: nil, code: nil)
         }
     }
 }

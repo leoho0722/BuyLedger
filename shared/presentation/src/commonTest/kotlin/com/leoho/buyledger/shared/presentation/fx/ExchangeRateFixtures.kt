@@ -23,6 +23,7 @@ internal fun makeRateTable(vararg rates: Pair<String, String>, base: String = "T
     timestampEpochMillis = FIXTURE_RATE_EPOCH_MILLIS,
     baseCurrencyCode = base,
     rates = rates.map { (code, rate) -> ExchangeRate(currencyCode = code, rate = rate) },
+    source = null,
 )
 
 /**

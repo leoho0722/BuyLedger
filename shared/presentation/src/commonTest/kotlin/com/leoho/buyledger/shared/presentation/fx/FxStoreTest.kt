@@ -304,6 +304,25 @@ class FxStoreTest {
         assertNull(content.convertedTwd)
     }
 
+    // spectra-scenario: network-error-handling / A platform implementation raises an unexpected error
+    /** 驗證平台丟出約定以外的錯誤時結束載入並帶出無法分類的失敗 */
+    @Test
+    fun results_平台丟出約定以外的錯誤_結束載入並帶出無法分類() = testFx {
+        // Given
+        start()
+
+        // When
+        exchangeRates.failUnexpectedly(IllegalStateException("error"))
+        val content = receiveUpdate(RatesLoadFailed(NetworkFailure.Unclassified)) {
+            copy(isLoading = false, loadFailure = NetworkFailure.Unclassified)
+        }
+
+        // Then
+        expectFault(StoreFaultKind.LOAD_FAILED, detail = "RecordingReducer：LOAD_RATES，Unclassified")
+        assertFalse(content.isLoading)
+        assertEquals(NetworkFailure.Unclassified, content.loadFailure)
+    }
+
     // spectra-scenario: content-truthfulness / Retry restores content on success
     /** 驗證失敗後重試會重新讀取匯率與幣別清單，成功後清除失敗並顯示換算金額 */
     @Test

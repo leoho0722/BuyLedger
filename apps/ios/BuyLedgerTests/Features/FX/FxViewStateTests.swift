@@ -5,6 +5,7 @@
 //  Created by Leo Ho on 2026/12/25.
 //
 
+import BuyLedgerSharedCapabilities
 import BuyLedgerSharedPresentation
 import Foundation
 import Testing
@@ -106,6 +107,7 @@ struct FxViewStateTests {
     }
 
     // spectra-scenario: content-truthfulness / Exchange rate failure offers retry
+    // spectra-scenario: network-error-handling / User-facing text is unaffected by the wrapped error
     /// 驗證每一種讀取失敗都對映成這一頁自己的說明，狀態碼與錯誤代碼原樣帶入
     ///
     /// - Parameter scenario: 失敗的類別與預期的文字
@@ -141,10 +143,20 @@ struct FxViewStateTests {
             key: "fx.rates.message.exchangeRateApiKeyMissing",
             expected: "尚未設定 ExchangeRate-API 金鑰；無法顯示即時匯率。"
         ),
+        FailureScenario(
+            error: .appVerificationFailed(underlying: nil),
+            key: "fx.rates.message.appVerificationFailed",
+            expected: "無法完成 App 驗證；無法顯示即時匯率，請稍後再試。"
+        ),
+        FailureScenario(
+            error: .permissionDenied,
+            key: "fx.rates.message.ratesUnavailable",
+            expected: "無法顯示即時匯率，請稍後再試。"
+        ),
     ])
     func init_讀取匯率失敗_顯示對應說明(scenario: FailureScenario) throws {
         // Given
-        let state = makeState(loadFailure: scenario.error)
+        let state = makeState(loadFailure: scenario.error.sharedNetworkFailure)
 
         // When
         let viewState = FxViewState(state, reader: .failingOnUnreadable)
@@ -153,6 +165,22 @@ struct FxViewStateTests {
         let message = try #require(viewState.loadFailureMessage)
         #expect(message.key == scenario.key)
         #expect(AppLanguage.traditionalChinese.resolve(message) == scenario.expected)
+    }
+
+    /// 驗證共用模組無法分類的失敗也有說明，不會停在沒有任何訊息的畫面
+    ///
+    /// - Throws: 沒有失敗說明時由 `#require` 丟出
+    @Test("無法分類的失敗顯示通用說明")
+    func init_無法分類的失敗_顯示通用說明() throws {
+        // Given
+        let state = makeState(loadFailure: SharedCapabilities.NetworkFailure.Unclassified.shared)
+
+        // When
+        let viewState = FxViewState(state, reader: .failingOnUnreadable)
+
+        // Then
+        let message = try #require(viewState.loadFailureMessage)
+        #expect(message.key == "fx.rates.message.ratesUnavailable")
     }
 
     /// 驗證四種數值格式錯誤時都沒有值而不是 0，每個欄位各記一筆只有欄位名稱的紀錄
@@ -370,7 +398,7 @@ private extension FxViewStateTests {
     ///
     /// - Parameters:
     ///   - isLoading: 是否正在讀取匯率
-    ///   - loadFailure: 讀取失敗的底層錯誤
+    ///   - loadFailure: 讀取失敗的類別
     ///   - rateEpochMillis: 匯率時間的毫秒
     ///   - amount: 輸入的金額
     ///   - rate: 1 韓圓換得的新台幣
@@ -380,7 +408,7 @@ private extension FxViewStateTests {
     /// - Returns: 共用模組的匯率頁狀態
     func makeState(
         isLoading: Bool = false,
-        loadFailure: APIError? = nil,
+        loadFailure: (any SharedCapabilities.NetworkFailure)? = nil,
         rateEpochMillis: Int64? = nil,
         amount: String = "150000",
         rate: String? = nil,
@@ -391,7 +419,7 @@ private extension FxViewStateTests {
         SharedPresentation.fx.FxState(
             content: SharedPresentation.fx.FxContent(
                 isLoading: isLoading,
-                loadFailure: loadFailure?.sharedNetworkFailure,
+                loadFailure: loadFailure,
                 rateEpochMillis: rateEpochMillis,
                 fromCurrencyCode: "KRW",
                 amount: amount,

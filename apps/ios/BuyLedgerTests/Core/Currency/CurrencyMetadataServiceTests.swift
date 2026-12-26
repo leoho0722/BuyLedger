@@ -44,7 +44,8 @@ struct CurrencyMetadataServiceTests {
                 underlying = actualUnderlying
 
             case .api(.http), .api(.decoding), .api(.apiError), .api(.quotaExceeded),
-                    .api(.invalidKey), .persistence:
+                    .api(.invalidKey), .api(.permissionDenied), .api(.appVerificationFailed),
+                    .persistence:
                 underlying = nil
             }
             let diagnosticError = try #require(underlying) as NSError
@@ -127,7 +128,7 @@ struct CurrencyMetadataServiceTests {
                 isQuotaExceeded = true
 
             case .api(.transport), .api(.http), .api(.decoding), .api(.apiError), .api(.invalidKey),
-                    .persistence:
+                    .api(.permissionDenied), .api(.appVerificationFailed), .persistence:
                 isQuotaExceeded = false
             }
             #expect(isQuotaExceeded)
@@ -170,7 +171,8 @@ struct CurrencyMetadataServiceTests {
                 actualCode = code
 
             case .api(.transport), .api(.http), .api(.decoding), .api(.quotaExceeded),
-                    .api(.invalidKey), .persistence:
+                    .api(.invalidKey), .api(.permissionDenied), .api(.appVerificationFailed),
+                    .persistence:
                 actualCode = nil
             }
             #expect(actualCode == "unexpected-result-partial")

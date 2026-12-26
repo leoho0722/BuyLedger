@@ -241,6 +241,8 @@ struct AISummaryServiceTests {
         #expect(chunks == ["第一段"])
     }
 
+    // spectra-scenario: network-error-handling / Failures of the AI provider keep their categories
+    // spectra-scenario: network-error-handling / A platform implementation raises an unexpected error / error classification
     /// 驗證 `streamSummary` 遇到非成功狀態碼 (本文不是 JSON) 時，依 LKAIKit 的狀態碼預設分類轉成 App 的錯誤
     ///
     /// - Parameter scenario: 固定回傳的 HTTP 狀態碼與預期的錯誤分類
@@ -252,7 +254,7 @@ struct AISummaryServiceTests {
         ),
         HTTPStatusErrorScenario(statusCode: 401, expectedClassification: .invalidKey),
         HTTPStatusErrorScenario(statusCode: 402, expectedClassification: .quotaExceeded),
-        HTTPStatusErrorScenario(statusCode: 403, expectedClassification: .invalidKey),
+        HTTPStatusErrorScenario(statusCode: 403, expectedClassification: .permissionDenied),
         HTTPStatusErrorScenario(statusCode: 429, expectedClassification: .http(statusCode: 429)),
         HTTPStatusErrorScenario(statusCode: 500, expectedClassification: .http(statusCode: 500)),
         HTTPStatusErrorScenario(statusCode: 529, expectedClassification: .http(statusCode: 529)),
@@ -297,6 +299,12 @@ extension AISummaryServiceTests {
 
         /// 金鑰無效 (`APIError.invalidKey`)
         case invalidKey
+
+        /// 金鑰有效但沒有權限 (`APIError.permissionDenied`)
+        case permissionDenied
+
+        /// App 驗證失敗 (`APIError.appVerificationFailed(underlying:)`)
+        case appVerificationFailed
 
         /// 配額耗盡 (`APIError.quotaExceeded`)
         case quotaExceeded
@@ -433,6 +441,12 @@ private extension AISummaryServiceTests {
         switch error {
         case .invalidKey:
             .invalidKey
+
+        case .permissionDenied:
+            .permissionDenied
+
+        case .appVerificationFailed:
+            .appVerificationFailed
 
         case .quotaExceeded:
             .quotaExceeded

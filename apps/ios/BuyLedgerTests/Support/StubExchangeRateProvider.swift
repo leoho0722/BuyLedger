@@ -26,7 +26,8 @@ final class StubExchangeRateProvider: KotlinBase, SharedCapabilities.ExchangeRat
             table: SharedCapabilities.ExchangeRateTable(
                 timestampEpochMillis: 0,
                 baseCurrencyCode: baseCurrencyCode,
-                rates: []
+                rates: [],
+                source: nil
             )
         )
     }

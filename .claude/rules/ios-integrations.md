@@ -26,6 +26,11 @@ paths:
 - **網路層錯誤訊息不內插網址、header 或設定值**，避免金鑰進入使用者可見訊息。
 - **使用者可見訊息與診斷輸出不內插完整 URL 或 `URLRequest`** (含 `absoluteString`／`description` 等攤平存取)：避免憑證外洩。
     - `TestSuiteIntegrityTests` 以子字串比對守門 (見 `ios-unit-tests.md`)，改名後再內插等迂迴寫法守門抓不到，仍要人工複核。
+- **`BackendClient` 是呼叫 BuyLedger 後端的唯一出口**：其他程式碼不組後端的網址、不取 App Check token，也不自己重試。
+    - 只有後端回 401 時換新 token 再送一次，其他失敗直接交給呼叫端：重試會增加後端的用量，而且畫面本來就有重試按鈕。
+    - 憑證的路由用 limited-use token：看得到請求標頭的人可以拿 token 換取憑證，有效時間要短。
+    - 修改 token 種類、重試或失敗分類時，一起重錄 `shared/fixtures/platform/backend-client-cases.json`：另一個平台的用戶端要通過同一份。
+- **`BACKEND_HOST` 只寫主機名稱，實際的值只放 `Config.xcconfig`**：xcconfig 把 `//` 當成註解，寫完整網址會被截斷；repo 是公開的，主機名稱不提交。
 - **`ExchangeRateEndpoint.fetch` 送出前獨立拒絕含控制字元的金鑰** (避免注入 Authorization header 值)，不以 `URL(string:)` 的失敗 guard 取代；該 guard 仍要保留。
 - **`ExchangeRateEndpoint.serviceError` 是唯一的服務錯誤映射**，各 Service 共用、不各自複製；請求組裝與解碼同樣收在 `ExchangeRateEndpoint`。
 - **幣別清單 cache 只在 `/codes` 回傳非空結果時替換**：空結果保留舊 cache 並回報。

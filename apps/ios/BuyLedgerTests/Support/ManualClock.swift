@@ -99,6 +99,13 @@ extension ManualClock {
         lockedState.withLock { $0.now }
     }
 
+    /// 還沒到期的等待各自離現在多久，依開始等待的順序
+    var pendingDelays: [Swift.Duration] {
+        lockedState.withLock { state in
+            state.sleepers.map { state.now.duration(to: $0.deadline) }
+        }
+    }
+
     /// 時鐘的最小間隔
     var minimumResolution: Swift.Duration {
         .zero

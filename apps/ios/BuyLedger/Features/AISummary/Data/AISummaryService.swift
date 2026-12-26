@@ -22,8 +22,8 @@ struct AISummaryService: Sendable {
     ///   - model: 供應商的模型名稱
     ///   - apiKey: 供應商的 API 金鑰
     /// - Returns: 文字片段的串流，依序接起來就是完整摘要
-    /// - Note: 迭代摘要串流時，金鑰無效或沒有權限會丟出 `.invalidKey`；傳輸失敗會丟出
-    ///   `.transport(underlying:)`；其他錯誤依 LKAIKit 的錯誤種類轉成 `APIError`；
+    /// - Note: 迭代摘要串流時，金鑰無效會丟出 `.invalidKey`；金鑰有效但沒有權限會丟出
+    ///   `.permissionDenied`；傳輸失敗會丟出 `.transport(underlying:)`；其他錯誤依 LKAIKit 的錯誤種類轉成 `APIError`；
     ///   呼叫被取消時正常結束，不丟出錯誤
     /// - Note: Service 內建立的 `Task` 只為把 LKAIKit 串流接到回傳的 `AsyncThrowingStream`，
     ///   生命週期只由 `onTermination` 取消，不另外保存
@@ -219,8 +219,11 @@ private extension AISummaryService {
     /// - Returns: 對應的 `APIError`；呼叫被取消時為 `nil`，由呼叫端視為正常結束
     static func apiError(from error: LKAIError) -> APIError? {
         switch error {
-        case .invalidAPIKey, .permissionDenied:
+        case .invalidAPIKey:
             .invalidKey
+
+        case .permissionDenied:
+            .permissionDenied
 
         case .quotaExceeded:
             .quotaExceeded

@@ -248,6 +248,12 @@ private extension QuoteViewState.RateStatus {
                 "quote.calculator.message.apiErrorCode",
                 defaultValue: "\(code)"
             )
+
+        case .appVerificationFailed:
+            return "quote.calculator.message.appVerificationFailed"
+
+        case .permissionDenied, .unclassified:
+            return "quote.calculator.message.suggestedPriceUnavailable"
         }
     }
 }

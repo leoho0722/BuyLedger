@@ -113,6 +113,22 @@
         }
       }
     },
+    "ai.summary.message.appVerificationFailed" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The app could not be verified; summaries are unavailable right now."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "無法完成 App 驗證，目前無法使用總結功能。"
+          }
+        }
+      }
+    },
     "ai.summary.message.connectionProblemOccurred" : {
       "localizations" : {
         "en" : {
@@ -2593,6 +2609,22 @@
         }
       }
     },
+    "fx.rates.message.appVerificationFailed" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The app could not be verified, so live rates cannot be displayed. Try again later."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "無法完成 App 驗證；無法顯示即時匯率，請稍後再試。"
+          }
+        }
+      }
+    },
     "fx.rates.message.connectedTimestamp" : {
       "localizations" : {
         "en" : {
@@ -2685,6 +2717,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "網路連線異常；無法顯示即時匯率，請稍後再試。"
+          }
+        }
+      }
+    },
+    "fx.rates.message.ratesUnavailable" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Live rates cannot be displayed. Try again later."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "無法顯示即時匯率，請稍後再試。"
           }
         }
       }
@@ -9046,6 +9094,22 @@
         }
       }
     },
+    "quote.calculator.message.appVerificationFailed" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The app could not be verified, so the suggested price cannot be calculated."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "無法完成 App 驗證，目前無法計算建議售價。"
+          }
+        }
+      }
+    },
     "quote.calculator.message.availableShareLimitNotice" : {
       "localizations" : {
         "en" : {
@@ -9218,6 +9282,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "尚未建立任何訂單來源，請先到訂單來源管理新增。"
+          }
+        }
+      }
+    },
+    "quote.calculator.message.suggestedPriceUnavailable" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The suggested price cannot be calculated right now. Try again later."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "目前無法計算建議售價，請稍後再試。"
           }
         }
       }

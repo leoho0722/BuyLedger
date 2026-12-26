@@ -194,6 +194,10 @@ public final class _ExportedKotlinPackages_com_leoho_buyledger_shared_capabiliti
     public func copy(code: Swift.String) -> BuyLedgerSharedCapabilities._ExportedKotlinPackages_com_leoho_buyledger_shared_capabilities_NetworkFailure_Api
     public func sealedType() -> ExportedKotlinPackages.com.leoho.buyledger.shared.capabilities.NetworkFailure_SealedType
 }
+public final class _ExportedKotlinPackages_com_leoho_buyledger_shared_capabilities_NetworkFailure_AppVerificationFailed: KotlinRuntime.KotlinBase, ExportedKotlinPackages.com.leoho.buyledger.shared.capabilities.NetworkFailure, ExportedKotlinPackages.com.leoho.buyledger.shared.capabilities.__NetworkFailure {
+    public static var shared: BuyLedgerSharedCapabilities._ExportedKotlinPackages_com_leoho_buyledger_shared_capabilities_NetworkFailure_AppVerificationFailed { get }
+    public func sealedType() -> ExportedKotlinPackages.com.leoho.buyledger.shared.capabilities.NetworkFailure_SealedType
+}
 public final class _ExportedKotlinPackages_com_leoho_buyledger_shared_capabilities_NetworkFailure_Decoding: KotlinRuntime.KotlinBase, ExportedKotlinPackages.com.leoho.buyledger.shared.capabilities.NetworkFailure, ExportedKotlinPackages.com.leoho.buyledger.shared.capabilities.__NetworkFailure {
     public static var shared: BuyLedgerSharedCapabilities._ExportedKotlinPackages_com_leoho_buyledger_shared_capabilities_NetworkFailure_Decoding { get }
     public func sealedType() -> ExportedKotlinPackages.com.leoho.buyledger.shared.capabilities.NetworkFailure_SealedType
@@ -208,12 +212,20 @@ public final class _ExportedKotlinPackages_com_leoho_buyledger_shared_capabiliti
     public static var shared: BuyLedgerSharedCapabilities._ExportedKotlinPackages_com_leoho_buyledger_shared_capabilities_NetworkFailure_InvalidKey { get }
     public func sealedType() -> ExportedKotlinPackages.com.leoho.buyledger.shared.capabilities.NetworkFailure_SealedType
 }
+public final class _ExportedKotlinPackages_com_leoho_buyledger_shared_capabilities_NetworkFailure_PermissionDenied: KotlinRuntime.KotlinBase, ExportedKotlinPackages.com.leoho.buyledger.shared.capabilities.NetworkFailure, ExportedKotlinPackages.com.leoho.buyledger.shared.capabilities.__NetworkFailure {
+    public static var shared: BuyLedgerSharedCapabilities._ExportedKotlinPackages_com_leoho_buyledger_shared_capabilities_NetworkFailure_PermissionDenied { get }
+    public func sealedType() -> ExportedKotlinPackages.com.leoho.buyledger.shared.capabilities.NetworkFailure_SealedType
+}
 public final class _ExportedKotlinPackages_com_leoho_buyledger_shared_capabilities_NetworkFailure_QuotaExceeded: KotlinRuntime.KotlinBase, ExportedKotlinPackages.com.leoho.buyledger.shared.capabilities.NetworkFailure, ExportedKotlinPackages.com.leoho.buyledger.shared.capabilities.__NetworkFailure {
     public static var shared: BuyLedgerSharedCapabilities._ExportedKotlinPackages_com_leoho_buyledger_shared_capabilities_NetworkFailure_QuotaExceeded { get }
     public func sealedType() -> ExportedKotlinPackages.com.leoho.buyledger.shared.capabilities.NetworkFailure_SealedType
 }
 public final class _ExportedKotlinPackages_com_leoho_buyledger_shared_capabilities_NetworkFailure_Transport: KotlinRuntime.KotlinBase, ExportedKotlinPackages.com.leoho.buyledger.shared.capabilities.NetworkFailure, ExportedKotlinPackages.com.leoho.buyledger.shared.capabilities.__NetworkFailure {
     public static var shared: BuyLedgerSharedCapabilities._ExportedKotlinPackages_com_leoho_buyledger_shared_capabilities_NetworkFailure_Transport { get }
+    public func sealedType() -> ExportedKotlinPackages.com.leoho.buyledger.shared.capabilities.NetworkFailure_SealedType
+}
+public final class _ExportedKotlinPackages_com_leoho_buyledger_shared_capabilities_NetworkFailure_Unclassified: KotlinRuntime.KotlinBase, ExportedKotlinPackages.com.leoho.buyledger.shared.capabilities.NetworkFailure, ExportedKotlinPackages.com.leoho.buyledger.shared.capabilities.__NetworkFailure {
+    public static var shared: BuyLedgerSharedCapabilities._ExportedKotlinPackages_com_leoho_buyledger_shared_capabilities_NetworkFailure_Unclassified { get }
     public func sealedType() -> ExportedKotlinPackages.com.leoho.buyledger.shared.capabilities.NetworkFailure_SealedType
 }
 public struct _ExportedKotlinPackages_com_leoho_buyledger_shared_capabilities_AiSummaryResult_Completed_SealedType: KotlinRuntimeSupport.SealedType {
@@ -270,6 +282,9 @@ public struct _ExportedKotlinPackages_com_leoho_buyledger_shared_capabilities_La
 public struct _ExportedKotlinPackages_com_leoho_buyledger_shared_capabilities_NetworkFailure_Api_SealedType: KotlinRuntimeSupport.SealedType {
     public let value: BuyLedgerSharedCapabilities._ExportedKotlinPackages_com_leoho_buyledger_shared_capabilities_NetworkFailure_Api
 }
+public struct _ExportedKotlinPackages_com_leoho_buyledger_shared_capabilities_NetworkFailure_AppVerificationFailed_SealedType: KotlinRuntimeSupport.SealedType {
+    public let value: BuyLedgerSharedCapabilities._ExportedKotlinPackages_com_leoho_buyledger_shared_capabilities_NetworkFailure_AppVerificationFailed
+}
 public struct _ExportedKotlinPackages_com_leoho_buyledger_shared_capabilities_NetworkFailure_Decoding_SealedType: KotlinRuntimeSupport.SealedType {
     public let value: BuyLedgerSharedCapabilities._ExportedKotlinPackages_com_leoho_buyledger_shared_capabilities_NetworkFailure_Decoding
 }
@@ -279,11 +294,17 @@ public struct _ExportedKotlinPackages_com_leoho_buyledger_shared_capabilities_Ne
 public struct _ExportedKotlinPackages_com_leoho_buyledger_shared_capabilities_NetworkFailure_InvalidKey_SealedType: KotlinRuntimeSupport.SealedType {
     public let value: BuyLedgerSharedCapabilities._ExportedKotlinPackages_com_leoho_buyledger_shared_capabilities_NetworkFailure_InvalidKey
 }
+public struct _ExportedKotlinPackages_com_leoho_buyledger_shared_capabilities_NetworkFailure_PermissionDenied_SealedType: KotlinRuntimeSupport.SealedType {
+    public let value: BuyLedgerSharedCapabilities._ExportedKotlinPackages_com_leoho_buyledger_shared_capabilities_NetworkFailure_PermissionDenied
+}
 public struct _ExportedKotlinPackages_com_leoho_buyledger_shared_capabilities_NetworkFailure_QuotaExceeded_SealedType: KotlinRuntimeSupport.SealedType {
     public let value: BuyLedgerSharedCapabilities._ExportedKotlinPackages_com_leoho_buyledger_shared_capabilities_NetworkFailure_QuotaExceeded
 }
 public struct _ExportedKotlinPackages_com_leoho_buyledger_shared_capabilities_NetworkFailure_Transport_SealedType: KotlinRuntimeSupport.SealedType {
     public let value: BuyLedgerSharedCapabilities._ExportedKotlinPackages_com_leoho_buyledger_shared_capabilities_NetworkFailure_Transport
+}
+public struct _ExportedKotlinPackages_com_leoho_buyledger_shared_capabilities_NetworkFailure_Unclassified_SealedType: KotlinRuntimeSupport.SealedType {
+    public let value: BuyLedgerSharedCapabilities._ExportedKotlinPackages_com_leoho_buyledger_shared_capabilities_NetworkFailure_Unclassified
 }
 extension ExportedKotlinPackages.com.leoho.buyledger.shared.capabilities.AiSummaryEmitter where Self : ExportedKotlinPackages.com.leoho.buyledger.shared.capabilities.__AiSummaryEmitter {
     public func emit(chunk: Swift.String) -> Swift.Void
@@ -394,17 +415,23 @@ extension ExportedKotlinPackages.com.leoho.buyledger.shared.capabilities.Network
 }
 extension ExportedKotlinPackages.com.leoho.buyledger.shared.capabilities.NetworkFailure {
     public typealias Api = BuyLedgerSharedCapabilities._ExportedKotlinPackages_com_leoho_buyledger_shared_capabilities_NetworkFailure_Api
+    public typealias AppVerificationFailed = BuyLedgerSharedCapabilities._ExportedKotlinPackages_com_leoho_buyledger_shared_capabilities_NetworkFailure_AppVerificationFailed
     public typealias Decoding = BuyLedgerSharedCapabilities._ExportedKotlinPackages_com_leoho_buyledger_shared_capabilities_NetworkFailure_Decoding
     public typealias Http = BuyLedgerSharedCapabilities._ExportedKotlinPackages_com_leoho_buyledger_shared_capabilities_NetworkFailure_Http
     public typealias InvalidKey = BuyLedgerSharedCapabilities._ExportedKotlinPackages_com_leoho_buyledger_shared_capabilities_NetworkFailure_InvalidKey
+    public typealias PermissionDenied = BuyLedgerSharedCapabilities._ExportedKotlinPackages_com_leoho_buyledger_shared_capabilities_NetworkFailure_PermissionDenied
     public typealias QuotaExceeded = BuyLedgerSharedCapabilities._ExportedKotlinPackages_com_leoho_buyledger_shared_capabilities_NetworkFailure_QuotaExceeded
     public typealias Transport = BuyLedgerSharedCapabilities._ExportedKotlinPackages_com_leoho_buyledger_shared_capabilities_NetworkFailure_Transport
+    public typealias Unclassified = BuyLedgerSharedCapabilities._ExportedKotlinPackages_com_leoho_buyledger_shared_capabilities_NetworkFailure_Unclassified
     public typealias _ExportedKotlinPackages_com_leoho_buyledger_shared_capabilities_NetworkFailure_Api_SealedType = BuyLedgerSharedCapabilities._ExportedKotlinPackages_com_leoho_buyledger_shared_capabilities_NetworkFailure_Api_SealedType
+    public typealias _ExportedKotlinPackages_com_leoho_buyledger_shared_capabilities_NetworkFailure_AppVerificationFailed_SealedType = BuyLedgerSharedCapabilities._ExportedKotlinPackages_com_leoho_buyledger_shared_capabilities_NetworkFailure_AppVerificationFailed_SealedType
     public typealias _ExportedKotlinPackages_com_leoho_buyledger_shared_capabilities_NetworkFailure_Decoding_SealedType = BuyLedgerSharedCapabilities._ExportedKotlinPackages_com_leoho_buyledger_shared_capabilities_NetworkFailure_Decoding_SealedType
     public typealias _ExportedKotlinPackages_com_leoho_buyledger_shared_capabilities_NetworkFailure_Http_SealedType = BuyLedgerSharedCapabilities._ExportedKotlinPackages_com_leoho_buyledger_shared_capabilities_NetworkFailure_Http_SealedType
     public typealias _ExportedKotlinPackages_com_leoho_buyledger_shared_capabilities_NetworkFailure_InvalidKey_SealedType = BuyLedgerSharedCapabilities._ExportedKotlinPackages_com_leoho_buyledger_shared_capabilities_NetworkFailure_InvalidKey_SealedType
+    public typealias _ExportedKotlinPackages_com_leoho_buyledger_shared_capabilities_NetworkFailure_PermissionDenied_SealedType = BuyLedgerSharedCapabilities._ExportedKotlinPackages_com_leoho_buyledger_shared_capabilities_NetworkFailure_PermissionDenied_SealedType
     public typealias _ExportedKotlinPackages_com_leoho_buyledger_shared_capabilities_NetworkFailure_QuotaExceeded_SealedType = BuyLedgerSharedCapabilities._ExportedKotlinPackages_com_leoho_buyledger_shared_capabilities_NetworkFailure_QuotaExceeded_SealedType
     public typealias _ExportedKotlinPackages_com_leoho_buyledger_shared_capabilities_NetworkFailure_Transport_SealedType = BuyLedgerSharedCapabilities._ExportedKotlinPackages_com_leoho_buyledger_shared_capabilities_NetworkFailure_Transport_SealedType
+    public typealias _ExportedKotlinPackages_com_leoho_buyledger_shared_capabilities_NetworkFailure_Unclassified_SealedType = BuyLedgerSharedCapabilities._ExportedKotlinPackages_com_leoho_buyledger_shared_capabilities_NetworkFailure_Unclassified_SealedType
 }
 extension ExportedKotlinPackages.com.leoho.buyledger.shared.capabilities.PreferenceChangeEmitter where Self : ExportedKotlinPackages.com.leoho.buyledger.shared.capabilities.__PreferenceChangeEmitter {
     public func emit() -> Swift.Void
@@ -510,11 +537,14 @@ extension ExportedKotlinPackages.com.leoho.buyledger.shared.capabilities {
     }
     public enum NetworkFailure_SealedType: KotlinRuntimeSupport.SealedType {
         case api(BuyLedgerSharedCapabilities._ExportedKotlinPackages_com_leoho_buyledger_shared_capabilities_NetworkFailure_Api_SealedType)
+        case appVerificationFailed(BuyLedgerSharedCapabilities._ExportedKotlinPackages_com_leoho_buyledger_shared_capabilities_NetworkFailure_AppVerificationFailed_SealedType)
         case decoding(BuyLedgerSharedCapabilities._ExportedKotlinPackages_com_leoho_buyledger_shared_capabilities_NetworkFailure_Decoding_SealedType)
         case http(BuyLedgerSharedCapabilities._ExportedKotlinPackages_com_leoho_buyledger_shared_capabilities_NetworkFailure_Http_SealedType)
         case invalidKey(BuyLedgerSharedCapabilities._ExportedKotlinPackages_com_leoho_buyledger_shared_capabilities_NetworkFailure_InvalidKey_SealedType)
+        case permissionDenied(BuyLedgerSharedCapabilities._ExportedKotlinPackages_com_leoho_buyledger_shared_capabilities_NetworkFailure_PermissionDenied_SealedType)
         case quotaExceeded(BuyLedgerSharedCapabilities._ExportedKotlinPackages_com_leoho_buyledger_shared_capabilities_NetworkFailure_QuotaExceeded_SealedType)
         case transport(BuyLedgerSharedCapabilities._ExportedKotlinPackages_com_leoho_buyledger_shared_capabilities_NetworkFailure_Transport_SealedType)
+        case unclassified(BuyLedgerSharedCapabilities._ExportedKotlinPackages_com_leoho_buyledger_shared_capabilities_NetworkFailure_Unclassified_SealedType)
         public var value: ExportedKotlinPackages.com.leoho.buyledger.shared.capabilities.NetworkFailure { get }
     }
     public enum PreferredLanguage: KotlinRuntimeSupport._KotlinBridgeable, Swift.CaseIterable, Swift.LosslessStringConvertible, Swift.RawRepresentable {
@@ -713,9 +743,10 @@ extension ExportedKotlinPackages.com.leoho.buyledger.shared.capabilities {
     public final class ExchangeRateTable: KotlinRuntime.KotlinBase {
         public var baseCurrencyCode: Swift.String { get }
         public var rates: [ExportedKotlinPackages.com.leoho.buyledger.shared.capabilities.ExchangeRate] { get }
+        public var source: Swift.String? { get }
         public var timestampEpochMillis: Swift.Int64 { get }
-        public init(timestampEpochMillis: Swift.Int64, baseCurrencyCode: Swift.String, rates: [ExportedKotlinPackages.com.leoho.buyledger.shared.capabilities.ExchangeRate])
-        public func copy(timestampEpochMillis: Swift.Int64, baseCurrencyCode: Swift.String, rates: [ExportedKotlinPackages.com.leoho.buyledger.shared.capabilities.ExchangeRate]) -> ExportedKotlinPackages.com.leoho.buyledger.shared.capabilities.ExchangeRateTable
+        public init(timestampEpochMillis: Swift.Int64, baseCurrencyCode: Swift.String, rates: [ExportedKotlinPackages.com.leoho.buyledger.shared.capabilities.ExchangeRate], source: Swift.String?)
+        public func copy(timestampEpochMillis: Swift.Int64, baseCurrencyCode: Swift.String, rates: [ExportedKotlinPackages.com.leoho.buyledger.shared.capabilities.ExchangeRate], source: Swift.String?) -> ExportedKotlinPackages.com.leoho.buyledger.shared.capabilities.ExchangeRateTable
     }
     public final class LaunchResolutionOption: KotlinRuntime.KotlinBase {
         public var code: Swift.String { get }
