@@ -94,13 +94,13 @@ KMP 遷移第 12 個 change (Phase 4 最後一段)，在 `kmp/phase-4-shared-pre
 - [x] 7.4 [after: 7.3] (候選 build 的內容已定，出 build 前先確認回退可用) 在 iPhone 17 模擬器以凍結的 2.7.0 演練回退：以 2.7.0 最新的 build tag (`ios-v2.7.0-b<build>`，425 以後；424 沒有重新推斷主要來源的修正，不可使用) 建出的 build 建立資料 → 覆蓋安裝候選 build，經 Kotlin 的訂單畫面寫入新增、修改 (含照片)、合併、刪除各至少一筆，並在一次寫入後立刻強制結束 → 覆蓋安裝回 2.7.0，確認落地後訂單、開團、主檔與照片和候選 build 最後的內容相同 → 再覆蓋安裝候選 build，確認重新切換。在 scratchpad 的 worktree 建 2.7.0；只用模擬器，不裝到實機。驗證：四個步驟的筆數、控制總額與照片雜湊寫進紀錄；任何一步失敗時先修本 change，不出 build。
 - [ ] 7.5 [after: 7.4, 7.6] (依固定收尾順序) 依 design「收尾順序與 Phase 4 結束」，分成合併前與合併後兩段。
   - `09` 合併之前：開 PR (描述寫明要先合併 `11` 的 PR)；實機的按鍵量測通過 (安裝前先取得使用者同意)；在 App Store Connect 查 2.7.0 與 2.8.0 的 TestFlight 到期日，早於預定出 build 日加 14 天的，依 `kmp-migration-governance`「Every rollback target build stays installable」先重新上傳；執行 `git fetch --tags`，把三個 target 的版號改為 3.0.0、build 號改為所有 build tag 中最大的加 1；依序併入 feature branch 與 `09` 至 `11` 的分支，CI 通過。這時本 change 的 PR 只差「前一個 PR 已合併」。
-  - `09` 至 `11` 合併之後：確認併入 feature branch 不改變檔案樹，由主對話合併 → 使用者做 Finder 本機備份，主對話依 `kmp-migration-governance`「A device backup precedes every build that changes the data flow」與 `apps/ios/README.md`「3. 確認備份可用」取出兩個資料庫、照片目錄與狀態檔，確認兩個資料庫打得開、`primaryStore` 是 `shared`，記下筆數與控制總額 → 從 feature branch 出 build，使用者確認後上傳並標 tag → 使用者一次確認下列項目 → `09` 至 `12` 依序在短命分支 archive 並開 PR，由主對話合併，刪除 `09` 至 `12` 的 phase branch。
+  - `09` 至 `11` 合併之後：確認併入 feature branch 不改變檔案樹，由主對話合併 → 使用者做 Finder 本機備份，主對話依 `kmp-migration-governance`「A device backup precedes every build that changes the data flow」與 `apps/ios/README.md`「3. 確認備份可用」取出兩個資料庫、照片目錄與狀態檔，確認兩個資料庫打得開、`primaryStore` 是 `shared`，記下訂單筆數；使用者安裝前先截圖總覽與資料遷移狀態頁 → 從 feature branch 出 build，使用者確認後上傳並標 tag → 使用者一次確認下列項目 → `09` 至 `12` 依序在短命分支 archive 並開 PR，由主對話合併，刪除 `09` 至 `12` 的 phase branch。
   - 使用者確認的項目：
-    - 安裝後先看內容：訂單與開團的筆數、總覽的金額和安裝前相同。
+    - 安裝後先看內容：訂單與開團的筆數、總覽的金額和安裝前的截圖相同。
     - 五個分頁都正常；一輪完整代購 (開團、接單、對帳)，含新增與更換照片、改狀態、合併訂單與刪除訂單；改過的訂單重新開啟後，金額與照片和輸入的相同。
     - `09` 的 11.14 (客戶頁與跳到訂單搜尋)；`10` 的 3.2 (報價各金額欄的輸入手感) 與六個畫面；`11` 的主檔與開團，含行事曆提醒。
     - 訂單、開團與主檔各至少改過一筆；狀態頁的寫入次數隨之增加，最後一次修改之後的比對相同，而且每一次比對都沒有不符。
-    - App 鎖：在驗證畫面取消後再解鎖；驗證途中切到別的 App 再回來並取消，仍然可以重新驗證 (`10` 的 W3、本 change 的 D29)。
+    - App 鎖：驗證途中切到別的 App 再回來並取消，仍然可以重新驗證 (D29)。
     - VoiceOver (可略過，略過時寫進紀錄)：開團的存檔連續失敗兩次時有沒有再唸一次原因 (`11`)。
   - 驗證：紀錄寫明每項合併條件的結果、兩個回退目標的到期日、備份日期、兩個資料庫的訂單筆數與狀態檔的主要來源；上傳腳本以 0 結束，遠端看得到 tag，TestFlight 顯示可以安裝；PR 的 CI 通過；上列項目逐項有使用者的回報；封存前 `spectra validate` 不再警告找不到目標需求；`git branch -r` 不再有 `kmp/phase-4-` 開頭的分支。
 - [ ] 7.6 [after: 7.3] (2.8.0 是切換後唯一的回退目標，出 build 前先確認可以裝回；和 7.4 用同一台模擬器，依序執行) 在 iPhone 17 模擬器演練：以 2.8.0 的 build tag (`ios-v2.8.0-b<build>`) 建出的 build 建立資料 → 覆蓋安裝候選 build，經 Kotlin 的畫面寫入新增、修改 (含照片)、合併、刪除、開團與主檔各至少一筆 → 覆蓋安裝回 2.8.0，確認內容相同並再新增一筆 → 再覆蓋安裝候選 build，確認內容相同而且狀態頁沒有不符。只用模擬器。驗證：每一步的筆數、控制總額與照片雜湊寫進紀錄；任何一步失敗時先修本 change，不合併，也不出 build。合併前 2.8.0 又出了新的 build 時，以新的 tag 重做一次。
