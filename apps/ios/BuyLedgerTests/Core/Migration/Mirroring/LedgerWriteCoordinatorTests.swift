@@ -574,7 +574,8 @@ final class LedgerWriteCoordinatorTests: Sendable {
         // When
         let relaunched = LedgerWriteCoordinator(
             stateStore: MigrationStateStoreTestSupport.makeStore(in: directory),
-            writer: writer
+            writer: writer,
+            writeBackPriority: .userInitiated
         )
 
         // Then
@@ -594,7 +595,8 @@ final class LedgerWriteCoordinatorTests: Sendable {
         // When
         let relaunched = LedgerWriteCoordinator(
             stateStore: MigrationStateStoreTestSupport.makeStore(in: directory),
-            writer: writer
+            writer: writer,
+            writeBackPriority: .userInitiated
         )
 
         // Then
@@ -756,7 +758,11 @@ private extension LedgerWriteCoordinatorTests {
     ///
     /// - Returns: 還沒開始重做的協調者
     func makeCoordinator() -> LedgerWriteCoordinator {
-        LedgerWriteCoordinator(stateStore: stateStore, writer: writer)
+        LedgerWriteCoordinator(
+            stateStore: stateStore,
+            writer: writer,
+            writeBackPriority: .userInitiated
+        )
     }
 
     /// 代替寫入器的掛勾寫入一筆，兩邊各記下開始、完成與重做

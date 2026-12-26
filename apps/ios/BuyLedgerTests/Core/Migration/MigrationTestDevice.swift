@@ -233,7 +233,8 @@ extension MigrationTestDevice {
                     return availableCapacity
                 }
                 return readAvailableCapacity()
-            }
+            },
+            writeBackPriority: .userInitiated
         )
     }
 

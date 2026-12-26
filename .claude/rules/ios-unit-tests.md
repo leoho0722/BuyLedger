@@ -20,6 +20,7 @@ paths:
 - **選擇性測試與變異驗證必須確認實際執行數大於 0 (從 xcresult 確認 `totalTestCount` ≥ 1)**：`0 tests executed` 不是通過，不能用成功退出碼判定測試有效。
     - 參數化測試有多筆案例失敗時，xcresult 摘要的 `testFailures` 只列一筆；要確認 RED 涵蓋哪些案例，在同目錄放量完即刪的探針測試，逐筆比對後以一個 `Issue.record` 列出全部不符的案例。
 - **非同步結果不得以 `Task.yield` 輪詢**：用 `TestStore.receive`、`finish` 或注入的 clock 等待明確事件，避免排程快慢造成偶發假失敗。
+    - 正式程式以 `.utility` 執行、測試又要等它做完的工作，優先權由外部傳入，測試使用 `.userInitiated`：CI 的核心被其他程式占滿時，低優先權的工作幾分鐘都排不到，測試會逾時。
 
 ## 依賴與替身
 
