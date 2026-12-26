@@ -104,7 +104,7 @@
   - 只有程式碼依賴算違規，文件註解以反引號引用 Feature 符號不算。
   - `LayerBoundaryTests` 動態掃描 `Core/` 與 `Shared/` 守門，`App/` 刻意不掃。
 - **呼叫共用 Kotlin 程式碼，或以 Swift 實作它的介面時，先讀 [`shared/CLAUDE.md`](../../shared/CLAUDE.md) 的「對 Swift 公開的介面」、「非同步、串流與檔案」與「從 Swift 使用」**：例外、併發與物件釋放的行為和一般 Swift 型別不同，違反時可能編譯通過、執行時才終止 App。
-- **`Shared/` 依 kit 屬 Core 層級，`Core/` 可以引用它**：例如 `Core/Formatters` 的樣式使用 `Shared/Localization` 的 `AppLanguage` 與 `CurrencyDisplayName`；`Shared/DesignSystem/` 反過來不使用 Core 的格式樣式 (見 `ios-design-system.md`)。
+- **`Shared/` 屬 Core 層級，`Core/` 可以引用它**：例如 `Core/Formatters` 的樣式使用 `Shared/Localization` 的 `AppLanguage` 與 `CurrencyDisplayName`；`Shared/DesignSystem/` 反過來不使用 Core 的格式樣式 (見 `ios-design-system.md`)。
 
 ### Coordinator 與 Feature 之間
 
@@ -114,13 +114,15 @@
   - `AppCoordinator` 只由組裝根與根畫面使用 (`AppCoordinatorReferenceTests` 的允許清單守門)，其他畫面與分頁的 Coordinator 以注入的 `navigate` 交出目的地；分頁之間不互相引用由 `FeatureCoordinatorReferenceTests` 守門。
   - 目前的介面語言只由 `RootView` 讀 `AppCoordinator.language`，再以建構參數往下傳；其他畫面使用這個參數或 `@Environment(\.locale)`，不從根 Coordinator 讀 (`LanguageProjectionBoundaryTests` 守門)。
   - 常駐分頁 (總覽、訂單、開團、分析) 的 Coordinator 在 `tabSelected()` 與 `tabDeselected()` 把 `TabVisibilityChanged` 交給它的共用 Store：Store 在離開期間不重新計算，漏掉顯示的那一次會停在舊的內容。
+- **`path` 的元素與 sheet 持有 `SharedStoreHandle`，以識別值比較**：Store 的壽命等於導覽元素，移除元素就關閉 Store。
+- **前一張 sheet 關閉後才呈現下一張**：關閉動畫期間呈現的項目會被系統丟棄，Coordinator 先保留等待中的要求。
 - **跨 Feature 的目的地只在 `AppCoordinator.navigate(to:)` 解讀**：畫面只送意圖給自己的 Store，Store 決定要去哪裡並送出輸出，分頁的 Coordinator 在 `receive(_:)` 以注入的 `navigate` 交給它。
   - 兩個平台共用同一組目的地 (`AppDestination`)：在畫面或分頁的 Coordinator 另外決定時，兩邊的導覽會不同。
 - **處理輸出、目的地與 `Route` 的 `switch` 逐一列出每個 case，不寫 `default`** (`receive(_:)`、`AppCoordinator.navigate(to:)`、`<Feature>ViewOutput` 以 `output.sealedType()` 對映)：共用模組新增輸出或目的地時，才會由編譯器標出還沒處理的地方；用預設分支略過時，畫面沒有反應也沒有錯誤。沒有測試守門，審查時人工確認。
 - **接共用 Store 的畫面只收 `viewState` 與 `send`，有輸入欄或自己的呈現時改收 `SharedStoreHost`** (參考 `CustomersView`)：不持有 Store、不讀 Kotlin 的狀態，Preview 與快照才能直接傳入固定的值。
   - Kotlin 狀態只在 `<Feature>ViewState` 的 init 對映一次，內容都是 Swift 的值型別；金額讀不懂時是 `nil` 並記下欄位名稱，畫面顯示「—」。
   - `<Feature>ViewState`、`<Feature>StoreFactory` 和根畫面放同一個資料夾；沒有輸出的畫面 (如匯率頁與報價頁) 輸出型別用 `Never`。
-  - Coordinator 的測試以 `MockAppStoreFactories` 交出固定的狀態與輸出；真的 Store 只用在驗證對映與接線的測試 (如 `OrderEditStoreFactoryTests` 與 `SharedBridge/`)。
+  - Coordinator 要寫單元測試 (如 `AppCoordinatorTests`、`MoreCoordinatorTests`)：導覽與呈現的規則只在這裡，沒有其他單元測試。測試以 `MockAppStoreFactories` 交出固定的狀態與輸出，真的 Store 只用在驗證對映與接線的測試 (如 `OrderEditStoreFactoryTests` 與 `SharedBridge/`)。
 - **畫面的共用 Store 的 handle 只由 Coordinator 以工廠建立，放進它的屬性、`path` 或 `sheet`，每次改變都包在 `update(_:)`**：`SharedStoreOwner` 比對前後的 `sharedStores`，關閉移除的 Store 並補送還沒取走的輸出；沒有經過 `update(_:)` 時不會關閉。
 - **新增接共用 Store 的畫面時，兩處漏掉不會編譯失敗**：Coordinator 有新的地方放 handle 時，它的 `sharedStores` 要列出，否則畫面關閉後 Store 不會立刻關閉，還沒取走的輸出也不會送達；新增只給 Debug 使用的 Kotlin 入口時，`scripts/embed-kotlin-shared.sh` 的名單要加上它。
 - **第一個畫面需要的值在建立物件時就帶齊**：保存的語言與 App 版本由 `AppLaunchConfigurator.makeCoordinatorDependencies(platform:persistence:ledger:notifyForeground:)` 讀出後傳入，不等畫面出現才載入，否則啟動時會先以錯的語言顯示一次。
@@ -170,33 +172,24 @@
   - 以上由 `DependencyConventionScanTests` 與 `MigrationOwnershipScanTests` 掃描正式程式碼守門，時間、曆法、時區與語系的規則也套用單元測試。
 - **需要現在時間的內容由 `shared/` 的 Store 計算**：共用模組在每次計算時自己讀取時間與時區，回到前景與重大時間變更時經 `SharedAppEnvironmentEvents` 重新計算；畫面需要時間才能排版時 (如開團清單的分組標題) 使用狀態帶出來的值，不自己取得現在時間。
 
-## ios-dev-kit 規範與專案差異
+## ios-dev-kit 的適用範圍
 
-- **程式風格、排版、MARK 分區與新檔樣板一律依 `/ios-dev-kit`**：分區見 `references/formatting.md`，新檔從 `assets/templates/` 複製 (樣板選擇表見 `references/file-templates.md`)，架構依 kit 的 MVVM + Coordinator。
+- **`/ios-dev-kit` 只用於程式風格、排版與 Swift 語法**：命名、存取控制、optional、錯誤處理、concurrency 與註解見 `references/coding-style.md`，排版、MARK 分區與 import 順序見 `references/formatting.md`；新檔的檔頭與分區骨架從 `assets/templates/` 複製，測試的寫法也依 kit。
   - 改到的檔整檔對齊，不因只改一行延後；未改到的檔不順手重排。
-  - 以下是本專案與 kit 不同或 kit 未涵蓋的規則。
+- **架構、導覽、依賴注入與專案結構不依 kit，也不以 kit 判定違規**：kit 以純 Swift 的 App 為前提，由 Swift 的 ViewModel 與 Service 持有邏輯與資料；本專案的這些部分在 `shared/`，以本檔、`.claude/rules/` 與 `shared/CLAUDE.md` 為準。
+  - 樣板內和這些規則不同的部分 (如 ViewModel、從環境取得 Service) 不使用。
 
-### 架構與 kit 的差異
-
-| 項目 | kit | 本專案 | 理由 |
-| --- | --- | --- | --- |
-| 畫面邏輯 | Swift 的 ViewModel | Kotlin 的 Store，畫面經宿主與 `ViewState` 使用 | 兩個平台共用同一份邏輯 |
-| 決定去哪裡 | ViewModel 呼叫 Coordinator | Store 送出輸出，Coordinator 轉成 `Route`、`Sheet` 或切換分頁 | 兩個平台共用同一組目的地 |
-| path 元素與呈現項目 | 只帶值 | 另外持有 `SharedStoreHandle`，以識別值比較 | Store 的壽命等於導覽元素 |
-| 呈現 | 一個 `sheet` | 加上等待中的要求，前一張關閉後才呈現下一張 | 關閉動畫期間呈現的項目會被系統丟棄 |
-| 「更多」底下的 Feature | 每個 Feature 一個 Coordinator | 共用 `MoreCoordinator` | 同一個分頁只有一個導覽堆疊 |
-| `AppCoordinator` 的數量 | 未規定 | 每個視窗一份 | iPad 可以同時開兩個視窗 |
-| Coordinator 的單元測試 | 不寫 | 寫 (如 `AppCoordinatorTests`、`MoreCoordinatorTests`) | 導覽與呈現的規則只在這裡，沒有其他單元測試 |
+## 專案結構
 
 ### Feature 目錄
 
-- **Feature 依 kit 分 `Presentation/`、`Domain/`、`Data/`，沒有內容的層不建資料夾**：根畫面放 `Presentation/Root/`。
+- **Feature 分 `Presentation/`、`Domain/`、`Data/`，沒有內容的層不建資料夾**：根畫面放 `Presentation/Root/`。
   - 檔案多的畫面資料夾再依用途分 `Views/`、`Queries/`、`Models/` 等子資料夾，`<Feature>ViewState`、`<Feature>StoreFactory` 與輸出型別留在畫面資料夾最上層 (如 `Orders/Presentation/OrderEdit/`)。
-  - `Data/` 只平放 Service 主檔與只給 Service 內部用的型別 (傳輸型別、依主檔種類拆出的 `<Name>Records`、讀取共用資料庫的 `SharedOrderReader`，以及遷移期間的 `<Feature>Mirror` 與 `<Feature>WriteBack` 等)，有多個 Service 也不分子資料夾；Records 依 kit `file-templates.md`「data/Records.swift」，對外只放同步 `static func`，最外層入口限 Service 主檔讀寫 SwiftData 的實作 (`.swiftData(database:)`)、Database 實作與版本化 migration callback (Records 之間傳同一個 `context` 互呼也算)。
+  - `Data/` 只平放 Service 主檔與只給 Service 內部用的型別 (傳輸型別、依主檔種類拆出的 `<Name>Records`、讀取共用資料庫的 `SharedOrderReader`，以及遷移期間的 `<Feature>Mirror` 與 `<Feature>WriteBack` 等)，有多個 Service 也不分子資料夾；Records 對外只放同步 `static func`，最外層入口限 Service 主檔讀寫 SwiftData 的實作 (`.swiftData(database:)`)、Database 實作與版本化 migration callback (Records 之間傳同一個 `context` 互呼也算)。
 
 ### 既有架構 (新程式碼沿用現行寫法)
 
-- **`MoreCoordinator` 是 App 殼層的分頁宿主**，沒有自己的領域資料；它的 `Route` 引用其他 Feature 的型別，視為 kit「避免跨 Feature 引用對方的 View 與 Coordinator」的殼層例外，目錄放在 `Features/More/`。
+- **`MoreCoordinator` 是 App 殼層的分頁宿主**，沒有自己的領域資料，目錄放在 `Features/More/`。分頁的 Coordinator 只有它可以在 `Route` 引用其他 Feature 的型別。
 - **使用者的設定只由 `shared/` 的設定頁 Store 寫入**：每次修改同時以 `SettingsViewOutput.preferencesChanged` 交給 `AppLanguageSetting`，介面語言才會立刻改變；從別處寫入偏好時它不會知道。
 
 ### 過渡例外

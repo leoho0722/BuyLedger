@@ -160,7 +160,7 @@
 
 - 移除 TCA 之後，iOS 採用 `ios-dev-kit` 的「MVVM + Coordinator」，由 Kotlin Store 取代 ViewModel。Coordinator 的檔案位置、分區、`Route`／`Sheet` 與 `push`、`pop`、`popToRoot`、`present`、`dismissSheet` 依 kit 的樣板；不修改 kit。
 - 名稱兩個平台相同：App 層的根是 `AppCoordinator`，每個分頁一個 `<Feature>Coordinator`。Android (`14`、`15`) 用同樣的名稱與職責，內部以 Navigation 3 的返回堆疊實作，規則寫在 `apps/android/CLAUDE.md`。
-- 和 kit 不同的地方只有下表，寫進 `apps/ios/CLAUDE.md` (task 7.1)；沒有列出的一律依 kit：
+- 使用者在 2026-12-26 決定 kit 只用於程式風格與 Swift 語法，架構以專案自己的規則為準，所以不在 `apps/ios/CLAUDE.md` 維護差異。下表是規劃時的對照，保留作為設計理由：
 
 | 項目 | kit | 本專案 | 理由 |
 | --- | --- | --- | --- |
@@ -172,7 +172,7 @@
 | `AppCoordinator` 的數量 | 未規定 | 每個視窗一份 | iPad 可以同時開兩個視窗 |
 | 測試 | 不為 Coordinator 寫單元測試 | 寫 (`AppCoordinatorTests`) | 被刪的 TCA 導覽測試要有對應 |
 
-- 決策來源：採用 Coordinator 的名稱與 kit 規則、兩個平台名稱一致、差異寫在專案而不改 kit 是使用者決定 (2026-12-22)；表中的差異由主對話整理。未採用原本的 `AppShell` 與各分頁的 Router：職責和 Coordinator 相同，另取名稱會讓人以為是新的架構。
+- 決策來源：採用 Coordinator 的名稱與 kit 規則、兩個平台名稱一致、不修改 kit 是使用者決定 (2026-12-22)；表中的差異由主對話整理。未採用原本的 `AppShell` 與各分頁的 Router：職責和 Coordinator 相同，另取名稱會讓人以為是新的架構。
 
 ### 移除 TCA 的範圍
 

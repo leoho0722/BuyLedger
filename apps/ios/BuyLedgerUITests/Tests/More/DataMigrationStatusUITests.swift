@@ -31,8 +31,8 @@ final class DataMigrationStatusUITests: BLUITestCase {
 
         // Then
         XCTAssertEqual(modeText, "已完成")
-        XCTAssertEqual(primaryStoreText, "共用資料庫")
-        XCTAssertEqual(status.countText(of: "order"), "原本的資料庫 0，共用資料庫 3")
+        XCTAssertEqual(primaryStoreText, "新資料庫")
+        XCTAssertEqual(status.countText(of: "order"), "原本的資料庫 0，新資料庫 3")
     }
 
     // spectra-scenario: ui-test-launch-harness / A migration scenario
@@ -61,13 +61,13 @@ final class DataMigrationStatusUITests: BLUITestCase {
 
         // Then
         XCTAssertEqual(modeText, "已完成")
-        XCTAssertEqual(primaryStoreText, "共用資料庫")
+        XCTAssertEqual(primaryStoreText, "新資料庫")
         XCTAssertNotEqual(try XCTUnwrap(completionTimeText), "—")
         XCTAssertNotEqual(try XCTUnwrap(switchTimeText), "—")
         XCTAssertEqual(writeBackText, "進行中")
         XCTAssertEqual(rollbackText, "可以")
         XCTAssertFalse(hasRecheckButton)
-        XCTAssertEqual(status.countText(of: "order"), "原本的資料庫 3，共用資料庫 3")
+        XCTAssertEqual(status.countText(of: "order"), "原本的資料庫 3，新資料庫 3")
     }
 
     // spectra-scenario: ui-test-launch-harness / A test that needs an aborted switch

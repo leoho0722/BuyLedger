@@ -3110,13 +3110,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Restore from the Shared Database"
+            "value" : "Restore from the Other Copy"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "用共用資料庫的資料還原"
+            "value" : "用另一份資料還原"
           }
         }
       }
@@ -3270,13 +3270,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Orders in the shared database"
+            "value" : "Orders in the other copy"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "共用資料庫的訂單"
+            "value" : "另一份資料的訂單"
           }
         }
       }
@@ -3318,13 +3318,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "If the shared database has newer changes, they won't appear. The app backs up the data on this device first, and keeps the shared database files."
+            "value" : "If the other copy has newer changes, they won't appear. The app backs up the data on this device first, and keeps the files of the other copy."
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "如果共用資料庫有較新的變更，那些變更不會出現。App 會先備份這台裝置上的資料，也會保留共用資料庫的檔案。"
+            "value" : "如果另一份資料有較新的變更，那些變更不會出現。App 會先備份這台裝置上的資料，也會保留另一份資料的檔案。"
           }
         }
       }
@@ -3334,13 +3334,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The orders in the shared database will be erased. This can't be undone."
+            "value" : "The orders in the other copy will be erased. This can't be undone."
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "共用資料庫裡的訂單會清除，而且無法復原。"
+            "value" : "另一份資料裡的訂單會清除，而且無法復原。"
           }
         }
       }
@@ -3350,13 +3350,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The older data on this device only goes up to the last successful sync, so later changes won't appear. The app backs up the older data first, and keeps the shared database files."
+            "value" : "The older data on this device only goes up to the last successful sync, so later changes won't appear. The app backs up the older data first, and keeps the files that hold your latest data."
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "這台裝置上的舊資料只到上次成功同步為止，之後的變更不會出現。App 會先備份舊資料，也會保留共用資料庫的檔案。"
+            "value" : "這台裝置上的舊資料只到上次成功同步為止，之後的變更不會出現。App 會先備份舊資料，也會保留存放最新資料的檔案。"
           }
         }
       }
@@ -3366,13 +3366,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Some of your data may already be updated, and the rest is still the older data. The app keeps the backup from before the update and the shared database files."
+            "value" : "Some of your data may already be updated, and the rest is still the older data. The app keeps the backup from before the update and the files that hold your latest data."
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "部分資料可能已經更新，其餘的仍是舊資料。App 會保留更新前的備份與共用資料庫的檔案。"
+            "value" : "部分資料可能已經更新，其餘的仍是舊資料。App 會保留更新前的備份與存放最新資料的檔案。"
           }
         }
       }
@@ -3382,13 +3382,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Everything except the missing photos has been updated. The app keeps the backup from before the update and the shared database files."
+            "value" : "Everything except the missing photos has been updated. The app keeps the backup from before the update and the files that hold your latest data."
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "除了找不到的照片，其他資料都已更新。App 會保留更新前的備份與共用資料庫的檔案。"
+            "value" : "除了找不到的照片，其他資料都已更新。App 會保留更新前的備份與存放最新資料的檔案。"
           }
         }
       }
@@ -3398,13 +3398,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Your current data has no orders. The shared database still has earlier orders, but it's incomplete and can't restore them. Nothing changes until you choose."
+            "value" : "Your current data has no orders. The other copy still has earlier orders, but it's incomplete and can't restore them. Nothing changes until you choose."
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "目前的資料沒有訂單。共用資料庫還有之前的訂單，但內容不完整，不能用來還原。選擇之前，兩邊的資料都不會變更。"
+            "value" : "目前的資料沒有訂單。另一份資料還有之前的訂單，但內容不完整，不能用來還原。選擇之前，兩份資料都不會變更。"
           }
         }
       }
@@ -3414,13 +3414,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Your current data has no orders, but the shared database still has your earlier orders and can restore them. Nothing changes until you choose."
+            "value" : "Your current data has no orders, but the other copy still has your earlier orders and can restore them. Nothing changes until you choose."
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "目前的資料沒有訂單，但共用資料庫還有之前的訂單，可以用來還原。選擇之前，兩邊的資料都不會變更。"
+            "value" : "目前的資料沒有訂單，但另一份資料還有之前的訂單，可以用來還原。選擇之前，兩份資料都不會變更。"
           }
         }
       }
@@ -3814,13 +3814,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The shared database that holds your latest data is damaged."
+            "value" : "The file that holds your latest data is damaged."
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "存放最新資料的共用資料庫已經毀損。"
+            "value" : "存放最新資料的檔案已經毀損。"
           }
         }
       }
@@ -3830,13 +3830,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The shared database that holds your latest data can't be found."
+            "value" : "The file that holds your latest data can't be found."
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "找不到存放最新資料的共用資料庫。"
+            "value" : "找不到存放最新資料的檔案。"
           }
         }
       }
@@ -3846,13 +3846,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The shared database that holds your latest data is incomplete."
+            "value" : "The file that holds your latest data is incomplete."
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "存放最新資料的共用資料庫內容不完整。"
+            "value" : "存放最新資料的檔案內容不完整。"
           }
         }
       }
@@ -3862,13 +3862,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The shared database that holds your latest data was written by a newer version of the app, and this version can't open it. Install the newer version to keep using your latest data."
+            "value" : "The file that holds your latest data was written by a newer version of the app, and this version can't open it. Install the newer version to keep using your latest data."
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "存放最新資料的共用資料庫由較新版本的 App 寫入，這個版本無法開啟。安裝較新的版本就能繼續使用最新的資料。"
+            "value" : "存放最新資料的檔案由較新版本的 App 寫入，這個版本無法開啟。安裝較新的版本就能繼續使用最新的資料。"
           }
         }
       }
@@ -3878,13 +3878,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The shared database that holds your latest data has no orders, but the older data on this device does."
+            "value" : "Your latest data has no orders, but the older data on this device does."
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "存放最新資料的共用資料庫沒有訂單，但這台裝置上的舊資料有。"
+            "value" : "最新的資料沒有訂單，但這台裝置上的舊資料有。"
           }
         }
       }
@@ -3894,13 +3894,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The app was interrupted several times while opening the shared database, so it wasn't opened this time. The shared database holds your latest data."
+            "value" : "The app was interrupted several times while opening your latest data, so it wasn't opened this time."
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "App 開啟共用資料庫時中斷了好幾次，因此這次沒有開啟。最新的資料存放在共用資料庫。"
+            "value" : "App 開啟最新的資料時中斷了好幾次，因此這次沒有開啟。"
           }
         }
       }
@@ -3910,13 +3910,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The shared database that holds your latest data can't be read."
+            "value" : "The file that holds your latest data can't be read."
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "無法讀取存放最新資料的共用資料庫。"
+            "value" : "無法讀取存放最新資料的檔案。"
           }
         }
       }
@@ -3942,13 +3942,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The data on this device wasn't fully updated. Your latest data is still in the shared database. Make sure there is enough storage space, then retry."
+            "value" : "The data on this device wasn't fully updated. Your latest data is still kept in a separate file. Make sure there is enough storage space, then retry."
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "這台裝置上的資料沒有更新完成。最新的資料仍保留在共用資料庫。請確認儲存空間足夠，再重試。"
+            "value" : "這台裝置上的資料沒有更新完成。最新的資料仍保留在另一份檔案。請確認儲存空間足夠，再重試。"
           }
         }
       }
@@ -3958,13 +3958,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Updating the data on this device was interrupted several times. Your latest data is still in the shared database."
+            "value" : "Updating the data on this device was interrupted several times. Your latest data is still kept in a separate file."
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "更新這台裝置上的資料時中斷了好幾次。最新的資料仍保留在共用資料庫。"
+            "value" : "更新這台裝置上的資料時中斷了好幾次。最新的資料仍保留在另一份檔案。"
           }
         }
       }
@@ -3974,13 +3974,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "After the update, the data on this device still differs from the shared database. Your latest data is still in the shared database."
+            "value" : "After the update, the data on this device still differs from your latest data, which is still kept in a separate file."
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "更新之後，這台裝置上的資料仍和共用資料庫不同。最新的資料仍保留在共用資料庫。"
+            "value" : "更新之後，這台裝置上的資料仍和最新的資料不同。最新的資料仍保留在另一份檔案。"
           }
         }
       }
@@ -9227,13 +9227,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Original database: %1$@, shared database: %2$@"
+            "value" : "Original database: %1$@, new database: %2$@"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "原本的資料庫 %1$@，共用資料庫 %2$@"
+            "value" : "原本的資料庫 %1$@，新資料庫 %2$@"
           }
         }
       }
@@ -9307,13 +9307,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Removed from the original database because the shared database didn't have it"
+            "value" : "Removed from the original database because the new database didn't have it"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "共用資料庫沒有這筆紀錄，已從原本的資料庫刪除"
+            "value" : "新資料庫沒有這筆紀錄，已從原本的資料庫刪除"
           }
         }
       }
@@ -9355,13 +9355,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The shared database couldn't be read for a comparison"
+            "value" : "The new database couldn't be read for a comparison"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "比對時無法讀取共用資料庫"
+            "value" : "比對時無法讀取新資料庫"
           }
         }
       }
@@ -9867,13 +9867,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The original database has no orders, but the shared database does"
+            "value" : "The original database has no orders, but the new database does"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "原本的資料庫沒有訂單，但共用資料庫有"
+            "value" : "原本的資料庫沒有訂單，但新資料庫有"
           }
         }
       }
@@ -10091,13 +10091,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "A missing photo was restored to the shared database"
+            "value" : "A missing photo was restored to the new database"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "共用資料庫缺少的照片已補回"
+            "value" : "新資料庫缺少的照片已補回"
           }
         }
       }
@@ -10123,13 +10123,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Didn't switch to the shared database"
+            "value" : "Didn't switch to the new database"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "沒有切換到共用資料庫"
+            "value" : "沒有切換到新資料庫"
           }
         }
       }
@@ -10283,13 +10283,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "A save may be missing from the shared database"
+            "value" : "A save may be missing from the new database"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "共用資料庫可能少了一次儲存"
+            "value" : "新資料庫可能少了一次儲存"
           }
         }
       }
@@ -10315,13 +10315,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Shared database: %@"
+            "value" : "New database: %@"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "共用資料庫 %@"
+            "value" : "新資料庫 %@"
           }
         }
       }
@@ -10331,13 +10331,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Shared Database"
+            "value" : "New Database"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "共用資料庫"
+            "value" : "新資料庫"
           }
         }
       }
@@ -10523,13 +10523,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The original database wasn't updated to match the shared database. The data in use isn't affected. The app tries again after you close it completely and open it again."
+            "value" : "The original database wasn't updated to match the new database. The data in use isn't affected. The app tries again after you close it completely and open it again."
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "原本的資料庫沒有更新成和共用資料庫相同。App 使用中的資料沒有受影響，完全關閉 App 再重新開啟時會再試。"
+            "value" : "原本的資料庫沒有更新成和新資料庫相同。App 使用中的資料沒有受影響，完全關閉 App 再重新開啟時會再試。"
           }
         }
       }
@@ -10555,13 +10555,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Each save is also written to the shared database, and the two are compared every day. If they differ, the shared database is rebuilt from the original database."
+            "value" : "Each save is also written to the new database, and the two are compared every day. If they differ, the new database is rebuilt from the original database."
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "每次儲存也會寫入共用資料庫，並且每天比對一次。資料不同時，會以原本的資料庫重新建立共用資料庫。"
+            "value" : "每次儲存也會寫入新資料庫，並且每天比對一次。資料不同時，會以原本的資料庫重新建立新資料庫。"
           }
         }
       }
@@ -10571,13 +10571,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Each save is also written back to the original database, and the two are compared every day. If they differ, the original database is backed up, then updated from the shared database."
+            "value" : "Each save is also written back to the original database, and the two are compared every day. If they differ, the original database is backed up, then updated from the new database."
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "每次儲存也會寫回原本的資料庫，並且每天比對一次。資料不同時，會先備份，再以共用資料庫更新原本的資料庫。"
+            "value" : "每次儲存也會寫回原本的資料庫，並且每天比對一次。資料不同時，會先備份，再以新資料庫更新原本的資料庫。"
           }
         }
       }
@@ -10647,13 +10647,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The original database has no orders, but the shared database does, so the shared database wasn't updated."
+            "value" : "The original database has no orders, but the new database does, so the new database wasn't updated."
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "原本的資料庫沒有訂單，但共用資料庫有，因此沒有更新共用資料庫。"
+            "value" : "原本的資料庫沒有訂單，但新資料庫有，因此沒有更新新資料庫。"
           }
         }
       }
@@ -10679,13 +10679,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The shared database needs to be set aside first. Close the app completely, then open it again."
+            "value" : "The new database needs to be set aside first. Close the app completely, then open it again."
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "共用資料庫需要先移開。請完全關閉 App 再重新開啟。"
+            "value" : "新資料庫需要先移開。請完全關閉 App 再重新開啟。"
           }
         }
       }
@@ -10759,13 +10759,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Data migration copies your data to the new shared database without changing the original database. The original database is updated only when you return from a newer version or restore from the shared database, and it's backed up first."
+            "value" : "Data migration copies your data to the new database without changing the original database. The original database is updated only when you return from a newer version or restore from the new database, and it's backed up first."
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "資料遷移會把資料複製到新的共用資料庫，不會更改原本的資料庫。只有從較新版本換回來，或用共用資料庫還原時，才會更新原本的資料庫，而且會先備份。"
+            "value" : "資料遷移會把資料複製到新資料庫，不會更改原本的資料庫。只有從較新版本換回來，或用新資料庫還原時，才會更新原本的資料庫，而且會先備份。"
           }
         }
       }
@@ -10775,13 +10775,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The app now uses the shared database. Each save is also written back to the original database, so you can return to the previous version if you need to."
+            "value" : "The app now uses the new database. Each save is also written back to the original database, so you can return to the previous version if you need to."
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "App 已改用共用資料庫，並把每次儲存寫回原本的資料庫，需要時才能換回前一個版本。"
+            "value" : "App 已改用新資料庫，並把每次儲存寫回原本的資料庫，需要時才能換回前一個版本。"
           }
         }
       }
@@ -10791,13 +10791,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The app now uses the shared database. Saves aren't being written back to the original database right now. You can return to the previous version after write-back resumes."
+            "value" : "The app now uses the new database. Saves aren't being written back to the original database right now. You can return to the previous version after write-back resumes."
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "App 已改用共用資料庫。目前沒有把儲存寫回原本的資料庫，恢復後才能換回前一個版本。"
+            "value" : "App 已改用新資料庫。目前沒有把儲存寫回原本的資料庫，恢復後才能換回前一個版本。"
           }
         }
       }
@@ -10807,13 +10807,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The removed records weren't in the shared database. Their identifiers are listed under Issues. Your data from before the update is kept in the backup."
+            "value" : "The removed records weren't in the new database. Their identifiers are listed under Issues. Your data from before the update is kept in the backup."
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "刪除的紀錄不在共用資料庫，編號列在「問題」。更新前的資料保留在備份中。"
+            "value" : "刪除的紀錄不在新資料庫，編號列在「問題」。更新前的資料保留在備份中。"
           }
         }
       }
@@ -10903,13 +10903,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The shared database can't be read. Check again."
+            "value" : "The new database can't be read. Check again."
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "無法讀取共用資料庫。請重新檢查。"
+            "value" : "無法讀取新資料庫。請重新檢查。"
           }
         }
       }
@@ -10919,13 +10919,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Your data is now kept in the shared database, which this version can't handle. Update the app."
+            "value" : "Your data is now kept in the new database, which this version can't handle. Update the app."
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "資料已改存在共用資料庫，這個版本無法處理。請更新 App。"
+            "value" : "資料已改存在新資料庫，這個版本無法處理。請更新 App。"
           }
         }
       }
@@ -10951,13 +10951,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The app didn't switch to the shared database and still uses the original database. No data was lost. It tries again after you close the app completely and open it again."
+            "value" : "The app didn't switch to the new database and still uses the original database. No data was lost. It tries again after you close the app completely and open it again."
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "沒有切換到共用資料庫，App 仍使用原本的資料庫，資料沒有遺失。完全關閉 App 再重新開啟時會再試。"
+            "value" : "沒有切換到新資料庫，App 仍使用原本的資料庫，資料沒有遺失。完全關閉 App 再重新開啟時會再試。"
           }
         }
       }
@@ -10967,13 +10967,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The shared database can't be used and the limit of old copies has been reached, so automatic recovery has stopped. Check again."
+            "value" : "The new database can't be used and the limit of old copies has been reached, so automatic recovery has stopped. Check again."
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "共用資料庫無法使用，保留的舊檔也已達上限，已停止自動處理。請重新檢查。"
+            "value" : "新資料庫無法使用，保留的舊檔也已達上限，已停止自動處理。請重新檢查。"
           }
         }
       }

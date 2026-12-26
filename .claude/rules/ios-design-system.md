@@ -20,7 +20,7 @@ paths:
 - **零呼叫點的元件直接刪除**：留在 Design System 目錄等同背書為標準作法。
 - **元件上移到 `Shared/DesignSystem/` 須同時滿足三條件**：不綁 store、以 closure 與呼叫端溝通、不依賴任何 Feature 型別；任一不滿足就留在 feature 底下，即使被多個 feature 呼叫。
     - 帶領域詞彙不構成上移理由 (`PaymentMethodEditorSheet` 以布林旗標參數化才得以上移)；每個新元件都逐條核對三條件。
-- **與特定元件耦合的 extension 留在元件檔** (kit「放 `Core/Extensions/`」的例外)：`blCardShadow()`／`blTextStyle()` 與其 `ViewModifier` 同檔；可獨立重用的通用 extension 才依 kit 抽出。
+- **與特定元件耦合的 extension 留在元件檔**：`blCardShadow()`／`blTextStyle()` 與其 `ViewModifier` 同檔；可獨立重用的通用 extension 才放 `Core/Extensions/`。
 
 ## LeoKit
 
@@ -39,9 +39,9 @@ paths:
 ## 單一來源
 
 - **必須對齊的尺寸由單一來源推導，不各自寫死** (`BLListMetrics.dividerInset` 由 `avatarSize` 推導)：各自寫死會在一方改動時默默錯開。
-- **給畫面顯示的格式化依 kit 寫成 `FormatStyle`** (放置依 kit `project-structure.md`「Formatters」；DesignSystem 不用 Core 的樣式與存取子，`LayerBoundaryTests` 守門)，以下是專案差異：
+- **給畫面顯示的格式化寫成 `FormatStyle`**：只用到 Core 看得到的型別時放 `Core/Formatters/`，用到 Feature 自己的型別時放該 Feature 的 `Presentation/Formatting/`；DesignSystem 不用 Core 的樣式與存取子 (`LayerBoundaryTests` 守門)。
     - 系統樣式在使用處寫完整的鏈並明確帶 `.locale(locale)`，或用 `Date.FormatStyle(date:time:locale:calendar:timeZone:)`；另設 `calendar`、時區時先以含 `locale` 的鏈建立再設屬性，不另寫一行 `style.locale = locale`。`DisplayFormatLocaleScanTests` 守門，例外只有輸入欄的數字格式與三個圖表座標軸。
-    - 自訂樣式的 `locale`、`calendar`、`now` 由 init 傳入、不給預設值 (專案禁止讀 `Locale.current` 等，優先於 kit `file-templates.md`「core/FormatStyle.swift」的「給預設值」)；存取子名稱是型別名去掉 `FormatStyle` 的小駝峰。
+    - 自訂樣式的 `locale`、`calendar`、`now` 由 init 傳入、不給預設值 (專案禁止讀 `Locale.current` 等)；存取子名稱是型別名去掉 `FormatStyle` 的小駝峰。
     - 兩種短日期格式不同、不可合併：月日數字 `.month(.defaultDigits).day(.defaultDigits)` (客戶、訂單) 與縮寫月份 `.month(.abbreviated).day()` (開團詳情)。
 - **`Shared/DesignSystem/` 的元件字級一律走 `BLTypographyStyle` token**：View 用 `.blTextStyle(_:)`，需要 `Font` 值才用 `BLTypographyStyle.<case>.font`，不手寫 `.font(.footnote)` 等字面值。
     - token 沒內建的字重用 `BLTypographyStyle.<case>.font.weight(_:)` 組合。

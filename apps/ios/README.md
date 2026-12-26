@@ -64,7 +64,7 @@ apps/ios/
 │   │   │   └── Service/          # MigrationService (啟動流程與狀態頁使用)
 │   │   ├── Formatters/           # 跨 Feature 共用的自訂 FormatStyle (如日期區段標題、頓號串接、幣別名稱)
 │   │   └── Extensions/           # 系統型別的通用 extension (一型一檔，含台幣金額與最多一位小數百分比的 FormatStyle 存取子)
-│   ├── Features/                 # 依功能切分的畫面，依 ios-dev-kit 分 Presentation／Domain／Data
+│   ├── Features/                 # 依功能切分的畫面，各分 Presentation／Domain／Data
 │   │   ├── AISummary/            # 訂單 AI 商品明細總結 (LKAIKit／Anthropic 串流)
 │   │   │   ├── Presentation/
 │   │   │   │   └── Root/         # AISummaryView、畫面狀態與共用 Store 工廠 (串流過程由 shared/ 的 AI 摘要 Store 控制)

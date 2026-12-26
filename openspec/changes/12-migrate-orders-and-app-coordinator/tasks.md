@@ -25,8 +25,8 @@ KMP 遷移第 12 個 change (Phase 4 最後一段)，在 `kmp/phase-4-shared-pre
 ## 1. 開工閘門與盤點
 
 - [x] 1.1 依 design「收尾順序與 Phase 4 結束」核對開工條件：`11` 的 PR 已開，CI 與獨立審查都通過；本分支自它的分支頂端切出。`09` 至 `11` 的合併、封存與實機確認都不擋開工，在 7.5 合併前核對。`09` 至 `11` 的 PR 之後又有修正時，併入本分支並重跑受影響的測試。`09` 至 `11` 還沒封存時，`spectra validate 12-migrate-orders-and-app-coordinator` 會警告 REMOVED 或 MODIFIED 找不到目標需求；這時逐一確認標題存在於它們的 delta。驗證：紀錄列出 `11` 的 PR、切出的提交，以及每個 REMOVED 與 MODIFIED 標題所在的規格。
-- [ ] 1.2 [after: 1.1] (閘門通過才開始) 依 design「Presentation 沿用 ios-dev-kit 的 Coordinator，ViewModel 換成 Kotlin Store」逐條核對當時版本的 kit 規則與樣板：差異表的每一列仍成立，沒有漏列的差異；kit 有改動而影響設計時先 `/spectra-ingest`，新增的差異請使用者確認。架構與注入方式都已由使用者決定，不再詢問。驗證：紀錄列出 kit 版本與逐列的核對結果。
-- [ ] 1.3 [after: 1.2] (規則改寫的方向依 1.2 的核對結果) 依 design「規格盤點以需求標題逐份檢查」列出所有描述 Swift 端實作方式的需求並逐條判斷，改寫與移除以 `/spectra-ingest` 補進本 change 的 delta spec；列出 `.claude/rules/` 與 `apps/ios/CLAUDE.md` 中 TCA 規則的刪改候選給使用者勾選；依「葉節點先行，樞紐一次換」的「Store 的粒度」確認「更多」根畫面不需要 Store，寫進對照表。驗證：清單、判斷與對照表寫進紀錄；`spectra validate` 通過；使用者勾選結果寫進紀錄。
+- [x] 1.2 [after: 1.1] (閘門通過才開始) 依 design「Presentation 沿用 ios-dev-kit 的 Coordinator，ViewModel 換成 Kotlin Store」逐條核對當時版本的 kit 規則與樣板：差異表的每一列仍成立，沒有漏列的差異；kit 有改動而影響設計時先 `/spectra-ingest`，新增的差異請使用者確認。架構與注入方式都已由使用者決定，不再詢問。驗證：紀錄列出 kit 版本與逐列的核對結果。
+- [x] 1.3 [after: 1.2] (規則改寫的方向依 1.2 的核對結果) 依 design「規格盤點以需求標題逐份檢查」列出所有描述 Swift 端實作方式的需求並逐條判斷，改寫與移除以 `/spectra-ingest` 補進本 change 的 delta spec；列出 `.claude/rules/` 與 `apps/ios/CLAUDE.md` 中 TCA 規則的刪改候選給使用者勾選；依「葉節點先行，樞紐一次換」的「Store 的粒度」確認「更多」根畫面不需要 Store，寫進對照表。驗證：清單、判斷與對照表寫進紀錄；`spectra validate` 通過；使用者勾選結果寫進紀錄。
   - spectra-exclude: app-layer-boundaries / A component receiving domain-shaped data takes primitives | 元件的介面由編譯期決定，送出的是名稱與各個分類的基本型別，執行時觀察不到
   - spectra-exclude: app-layer-boundaries / The scan detects an introduced violation | 改動守門測試時的突變檢查：放入違規寫法確認失敗後還原，不留在測試裡
   - spectra-exclude: campaign-write-ordering / No unread failure carrier remains | 狀態型別內容的規定，由審查確認；每種失敗都有說明文字由「Silent failure is not possible」的測試驗證
@@ -88,7 +88,7 @@ KMP 遷移第 12 個 change (Phase 4 最後一段)，在 `kmp/phase-4-shared-pre
 
 ## 7. 文件、驗收與收尾
 
-- [ ] 7.1 [after: 6.5] (文件寫最終狀態) 依 1.3 使用者勾選的結果改寫或刪除 `.claude/rules/` 與 `apps/ios/CLAUDE.md` 的 TCA 規則，加入「和 kit 的 Coordinator 規則不同的地方」(design 的差異表)，把 `@Dependency`、`withDependencies` 與固定時間 trait 的規則改寫成 init 注入，核對「過渡例外」各項並刪除已完成的，更新 `apps/ios/README.md` (架構、專案結構、測試方式)、root `README.md` (遷移進度)、`shared/CLAUDE.md` (啟動準備與 `LegacyDataState`，核對 `09` 寫的目的地詞彙)。依 root `CLAUDE.md`「文件同步」逐列檢查 `git status --short`。驗證：主對話內容審查；`grep -rn "TestStore\|ComposableArchitecture" .claude/rules apps/ios/CLAUDE.md` 只剩使用者決定保留的條目。
+- [x] 7.1 [after: 6.5] (文件寫最終狀態) 依 1.3 使用者勾選的結果改寫或刪除 `.claude/rules/` 與 `apps/ios/CLAUDE.md` 的 TCA 規則，寫明 `ios-dev-kit` 只用於程式風格與 Swift 語法 (使用者決定 (2026-12-26)，不列差異)，把 `@Dependency`、`withDependencies` 與固定時間 trait 的規則改寫成 init 注入，核對「過渡例外」各項並刪除已完成的，更新 `apps/ios/README.md` (架構、專案結構、測試方式)、root `README.md` (遷移進度)、`shared/CLAUDE.md` (啟動準備與 `LegacyDataState`，核對 `09` 寫的目的地詞彙)。依 root `CLAUDE.md`「文件同步」逐列檢查 `git status --short`。驗證：主對話內容審查；`grep -rn "TestStore\|ComposableArchitecture" .claude/rules apps/ios/CLAUDE.md` 只剩使用者決定保留的條目。
 - [x] 7.2 [after: 7.1] (驗收在文件完成後的最終狀態上跑) 主對話跑全部 iOS 單元測試、snapshot、受影響的 UI 測試類別 (訂單、Root 與更多的導覽、App 鎖、資料庫失敗與復原、資料遷移狀態頁，類別名稱列在紀錄；上次 0 失敗之後沒有再改到的不重跑)、以 Tab 鍵切換訂單編輯與報價的欄位、`cd shared && ./gradlew check`，以及 iOS 的 Release 建置 (測試都以 Debug 執行，`#if DEBUG` 以外引用到除錯程式碼時只有 Release 會失敗)。驗證：全部 0 失敗且執行數大於 0。
 - [ ] 7.3 [after: 7.2] (審查最終的整體 diff) 審查本 change 的整體 diff (分工見本檔開頭，含架構審查)。驗證：審查結果與取捨寫進紀錄。
 - [x] 7.4 [after: 7.3] (候選 build 的內容已定，出 build 前先確認回退可用) 在 iPhone 17 模擬器以凍結的 2.7.0 演練回退：以 2.7.0 最新的 build tag (`ios-v2.7.0-b<build>`，425 以後；424 沒有重新推斷主要來源的修正，不可使用) 建出的 build 建立資料 → 覆蓋安裝候選 build，經 Kotlin 的訂單畫面寫入新增、修改 (含照片)、合併、刪除各至少一筆，並在一次寫入後立刻強制結束 → 覆蓋安裝回 2.7.0，確認落地後訂單、開團、主檔與照片和候選 build 最後的內容相同 → 再覆蓋安裝候選 build，確認重新切換。在 scratchpad 的 worktree 建 2.7.0；只用模擬器，不裝到實機。驗證：四個步驟的筆數、控制總額與照片雜湊寫進紀錄；任何一步失敗時先修本 change，不出 build。
