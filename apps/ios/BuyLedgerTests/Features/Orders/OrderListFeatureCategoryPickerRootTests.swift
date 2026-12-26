@@ -48,10 +48,6 @@ struct OrderListFeatureCategoryPickerRootTests {
 
         // When
         await store.send(.launch(.delegate(.significantTimeChanged))) {
-            $0.campaigns.list.dateContext = CampaignDateContext(
-                now: TestEnvironment.fixedNow,
-                calendar: TestEnvironment.fixedCalendar()
-            )
             $0.orders.list.dateContext = context
             $0.orders.list.destination?.modify(\.categoryPicker) {
                 $0.dateContext = context
@@ -78,9 +74,7 @@ struct OrderListFeatureCategoryPickerRootTests {
         let previous = Campaign.fixture(id: "C1", name: "春季團", status: .ongoing)
         let updated = Campaign.fixture(id: "C1", name: "春季團", status: .closed)
         var initial = RootFeatureTestSupport.makeIsolatedRootState()
-        initial.campaigns.$campaigns.withLock {
-            $0 = [previous]
-        }
+        initial.campaignLoad.campaigns = [previous]
         initial.orders.$campaigns.withLock {
             $0 = [previous]
         }
@@ -115,20 +109,15 @@ struct OrderListFeatureCategoryPickerRootTests {
             campaigns: .success([updated]),
             sequence: 0
         )
-        await store.send(.campaigns(.load(.campaignsResponse(outcome)))) {
-            $0.campaigns.$campaigns.withLock {
-                $0 = [updated]
-            }
-            $0.campaigns.load.$hasLoaded.withLock {
-                $0 = true
-            }
+        await store.send(.campaignLoad(.campaignsResponse(outcome))) {
+            $0.campaignLoad.campaigns = [updated]
+            $0.campaignLoad.hasLoaded = true
             $0.orders.$campaigns.withLock {
                 $0 = [updated]
             }
         }
 
         // Then
-        await store.receive(\.campaigns.load.delegate.contentApplied)
         await store.finish()
         #expect(pickerCampaigns.wrappedValue == [updated])
         #expect(store.state.orders.list.destination?.categoryPicker?.campaigns == [updated])

@@ -406,7 +406,9 @@ private extension SettingsStoreFactoryTests {
                 ),
                 biometrics: SharedBiometricAuthenticator { biometrics },
                 calendar: StubLedgerCalendarSource(),
-                environmentEvents: StubAppEnvironmentEvents()
+                environmentEvents: StubAppEnvironmentEvents(),
+                calendarReminders: StubCalendarReminderScheduler(),
+                systemSettings: StubSystemSettingsOpener()
             )
         )
     }

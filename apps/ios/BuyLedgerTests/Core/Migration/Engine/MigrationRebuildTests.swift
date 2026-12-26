@@ -35,10 +35,12 @@ struct MigrationRebuildTests {
         let photoFileNumber = try fileNumber(of: photoURL)
         _ = try await CampaignService.swiftData(database: device.makeDatabase())
             .removeCampaign("C1", "四月團")
-        // 名稱不符時，共用資料庫不會改寫引用它的訂單
-        _ = try await SharedCampaignAdapter(environment: launch.operations.ledger.environment)
-            .service
-            .removeCampaign("C1", "其他開團")
+        // 共用資料庫先只改開團的名稱，刪除時就找不到訂單上的舊名稱
+        let sharedCampaigns = SharedCampaignAdapter(
+            environment: launch.operations.ledger.environment
+        ).service
+        try await sharedCampaigns.saveCampaign(.fixture(id: "C1", name: "其他開團"))
+        _ = try await sharedCampaigns.removeCampaign("C1", "其他開團")
 
         // When
         let mode = await launch.perform(.compareStores)

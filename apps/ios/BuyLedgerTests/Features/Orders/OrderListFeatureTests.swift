@@ -15,6 +15,7 @@ import Testing
 @MainActor
 struct OrderListFeatureTests {
 
+    // spectra-scenario: campaign-analytics-surfaces / Opening the orders tab after a failed first load requests the orders again
     /// 驗證任務開始時，不論是否已載入，都先記錄日期脈絡，再送出載入請求，由 `OrdersFeature` 決定是否真正載入
     ///
     /// - Parameter hasLoaded: 是否已載入

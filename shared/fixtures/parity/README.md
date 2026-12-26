@@ -14,7 +14,7 @@
 | `order-summary.json` | 收款、成本、費用、獲利與毛利率，含合併後的訂單 | `OrderSummary`、`LedgerOrder` |
 | `fee-entry-resolution.json` | 新訂單、換訂單來源、換付款方式與新增費用時帶入的費用 | `OrderFeeEntryResolver` |
 | `revenue-attribution.json` | 哪些訂單計入營收與類別，以及合併後的欄位 | `LedgerOrder` |
-| `campaign-summary.json` | 開團的分貨、收款與到貨進度 | `CampaignSummary` |
+| `campaign-summary.json` | 開團的分貨、收款與到貨進度 | 已移除，由 Kotlin 的 `CampaignSummary` 計算 |
 | `dashboard-stats.json` | 本月統計、與上月的比較、月目標與近期訂單 | 已移除，由 Kotlin 的 `DashboardStats` 計算 |
 | `insights-stats.json` | 走勢、類別、成本結構、下單熱力圖與開團毛利排行 | 已移除，由 Kotlin 的 `InsightsStats` 與 `InsightsHeatmap` 計算 |
 | `quote-pricing.json` | 外幣換算、建議售價與預估獲利 | 已移除，由 Kotlin 的 `QuotePricing` 計算 |
@@ -141,6 +141,6 @@ cd shared && ./gradlew :core-model:allTests :domain:allTests :data:allTests
 ## 修改公式或案例
 
 - **改了 Swift 公式，就在同一個 PR 重錄**，並在 PR 說明列出哪些期望值改變、為什麼。沒有預期的改變表示公式被無意改動。
-- **Swift 實作已移除的主題** (`customer-rows`、`dashboard-stats`、`insights-stats`、`quote-pricing`)：公式的決定有紀錄時才改期望值，Kotlin 實作與 JSON 在同一個 PR 一起改；案例數登記在 `ParityFixtures`，增減案例時一起改。
+- **Swift 實作已移除的主題** (`campaign-summary`、`customer-rows`、`dashboard-stats`、`insights-stats`、`quote-pricing`)：公式的決定有紀錄時才改期望值，Kotlin 實作與 JSON 在同一個 PR 一起改；案例數登記在 `ParityFixtures`，增減案例時一起改。
 - **新增案例** (Swift 仍有實作的主題) 寫在 `apps/ios/BuyLedgerTests/Parity/Subjects/` 對應主題的 `cases`，再重錄；`repository-scenarios` 的案例在 `Parity/RepositoryScenarios/`。
 - **新增主題** (Swift 有實作時)：Swift 端新增一個 `ParitySubjectProtocol` 的實作，並在 `ParityFixtureTests` 加一個測試；Kotlin 端在 `ParityFixtures` 的對應表加上它，並在負責的模組寫 `<主題>Parity`。最後更新上面的表格。

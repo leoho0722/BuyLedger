@@ -5,6 +5,7 @@ import com.leoho.buyledger.shared.coremodel.LookupCatalog
 import com.leoho.buyledger.shared.coremodel.NameCollator
 import com.leoho.buyledger.shared.coremodel.OrderSourceInfo
 import com.leoho.buyledger.shared.coremodel.PaymentMethodFlags
+import com.leoho.buyledger.shared.coremodel.PaymentMethodInfo
 import com.leoho.buyledger.shared.coremodel.trimmedWhitespace
 import com.leoho.buyledger.shared.data.records.LookupCatalogReader
 import com.leoho.buyledger.shared.data.records.LookupEditor
@@ -23,17 +24,18 @@ import com.leoho.buyledger.shared.domain.violation
 /**
  * 主檔的讀寫；每個函式對應 iOS `LookupService` 的同名操作，寫入各是一個交易，連同訂單一起更新
  *
- * 名稱以 Unicode 正規等價比對，回傳的主檔都已依名稱排序
+ * 名稱以 Unicode 正規等價比對，回傳的主檔都已依名稱排序。更新既有的主檔時帶呼叫端讀到的內容，
+ * 和資料庫目前的內容不同就不寫入，也不新增
  *
  * @property handle 共用資料庫連線的擁有者
  * @property writer 帳本寫入的唯一入口
  * @property collator 名稱在畫面上的排序規則
  */
-public class LookupRepository(
+public class LookupRepository @LedgerAssemblyApi constructor(
     private val handle: DatabaseHandle,
     private val writer: LedgerWriter,
     private val collator: NameCollator,
-) {
+) : LookupEdits {
 
     /**
      * 讀取全部主檔；一種讀不出來不影響其他種類
@@ -63,13 +65,20 @@ public class LookupRepository(
     }
 
     /**
+     * 讀取全部主檔，排在先前送出的寫入之後
+     *
+     * @return 讀到的主檔與失敗原因，規則和 [fetchCatalog] 相同
+     */
+    override suspend fun fetchCurrentCatalog(): LookupCatalogReadResult = writer.readAfterWrites { fetchCatalog() }
+
+    /**
      * 新增主檔項目；名稱是空白時不寫入，已有相同名稱時只有付款方式會更新分類
      *
      * @param kind 主檔的種類
      * @param addition 要新增的名稱 (會去掉頭尾空白) 與付款方式的分類
      * @return 寫入後的主檔
      */
-    public suspend fun addItem(kind: LookupKind, addition: LookupItemAddition): PersistenceResult<LookupCatalog> =
+    override suspend fun addItem(kind: LookupKind, addition: LookupItemAddition): PersistenceResult<LookupCatalog> =
         edit(
             LookupWriteBackOperation.AddItem(
                 kind = kind.toLedgerLookupKind(),
@@ -86,7 +95,7 @@ public class LookupRepository(
      * @param name 要刪除的名稱
      * @return 刪除後的主檔
      */
-    public suspend fun removeItem(kind: LookupKind, name: String): PersistenceResult<LookupCatalog> =
+    override suspend fun removeItem(kind: LookupKind, name: String): PersistenceResult<LookupCatalog> =
         edit(LookupWriteBackOperation.RemoveItem(kind.toLedgerLookupKind(), name)) { it.removeItem(kind, name) }
 
     /**
@@ -94,16 +103,21 @@ public class LookupRepository(
      *
      * @param kind 主檔的種類
      * @param rename 原本的名稱與新名稱，新名稱會去掉頭尾空白
-     * @return 改名後的主檔；新名稱是空白或沒有改變時不寫入，回傳 `null`
+     * @return 寫入的結果，原本的名稱已不存在時是衝突；新名稱是空白或沒有改變時不寫入，回傳 `null`
      */
-    public suspend fun renameItem(
+    override suspend fun renameItem(
         kind: LookupManagedKind,
         rename: LookupItemRename,
-    ): PersistenceResult<LookupCatalog?> {
+    ): PersistenceResult<LookupRenameOutcome?> {
         val newName = rename.normalizedNewName ?: return PersistenceResult.Success(null)
         val operation =
             LookupWriteBackOperation.RenameItem(kind.toLedgerManagedLookupKind(), rename.oldName, rename.newName)
-        return edit(operation) { it.renameItem(kind.lookupKind, rename.oldName, newName) }
+        return write { editor ->
+            when (val outcome = editor.renameItem(kind.lookupKind, rename.oldName, newName)) {
+                is LookupRenameOutcome.Written -> LedgerCommit.written(outcome, operation)
+                LookupRenameOutcome.Conflict -> LedgerCommit.unchanged(outcome)
+            }
+        }
     }
 
     /**
@@ -112,36 +126,38 @@ public class LookupRepository(
      * @param paymentMethod 付款方式的名稱
      * @return 使用它的訂單數
      */
-    public suspend fun countOrders(paymentMethod: String): PersistenceResult<Int> = handle.read { database ->
+    override suspend fun countOrders(paymentMethod: String): PersistenceResult<Int> = handle.read { database ->
         OrderRecords(database).idsReferencing(LookupKind.PAYMENT_METHOD, paymentMethod).size
     }
 
     /**
      * 更新付款方式的名稱與分類，並套用到使用它的訂單；[newName] 已存在時併入它，分類改用 [flags]
      *
-     * @param originalName 原本的名稱
+     * @param base 開啟表單時讀到的付款方式；和資料庫目前的內容不同或已不存在時不寫入
      * @param newName 新的名稱，會去掉頭尾空白
      * @param flags 更新後的分類
-     * @return 更新後的主檔與訂單；[newName] 是空白時不寫入，回傳 `null`
+     * @return 寫入的結果；[newName] 是空白時不寫入，回傳 `null`
      */
-    public suspend fun applyPaymentMethodEdit(
-        originalName: String,
+    override suspend fun applyPaymentMethodEdit(
+        base: PaymentMethodInfo,
         newName: String,
         flags: PaymentMethodFlags,
     ): PersistenceResult<PaymentMethodEditResult?> {
         val name = newName.trimmedWhitespace()
         if (name.isEmpty()) return PersistenceResult.Success(null)
         return write { editor ->
-            val affectedOrders = editor.editPaymentMethod(originalName, name, flags)
-            LedgerCommit.written(
-                PaymentMethodEditResult(editor.catalog(), affectedOrders),
-                LookupWriteBackOperation.ApplyPaymentMethodEdit(
-                    originalName = originalName,
-                    newName = newName,
-                    isCardless = flags.isCardless,
-                    isBankTransfer = flags.isBankTransfer,
-                ),
-            )
+            when (val outcome = editor.editPaymentMethod(base, name, flags)) {
+                is PaymentMethodEditResult.Written -> LedgerCommit.written(
+                    outcome,
+                    LookupWriteBackOperation.ApplyPaymentMethodEdit(
+                        originalName = base.name,
+                        newName = newName,
+                        isCardless = flags.isCardless,
+                        isBankTransfer = flags.isBankTransfer,
+                    ),
+                )
+                is PaymentMethodEditResult.Conflict -> LedgerCommit.unchanged(outcome)
+            }
         }
     }
 
@@ -151,7 +167,7 @@ public class LookupRepository(
      * @param feeItem 要新增的費用項目，名稱會去掉頭尾空白
      * @return 寫入的結果；被拒絕時帶原因
      */
-    public suspend fun addFeeItem(feeItem: FeeItemInfo): PersistenceResult<FeeItemWriteOutcome> =
+    override suspend fun addFeeItem(feeItem: FeeItemInfo): PersistenceResult<FeeItemWriteOutcome> =
         writeValid(feeItem, LookupWriteBackOperation::AddFeeItem) { editor, normalized ->
             editor.addFeeItem(normalized)
         }
@@ -162,38 +178,38 @@ public class LookupRepository(
      * @param name 費用項目的名稱
      * @return 刪除後的主檔
      */
-    public suspend fun removeFeeItem(name: String): PersistenceResult<LookupCatalog> =
+    override suspend fun removeFeeItem(name: String): PersistenceResult<LookupCatalog> =
         edit(LookupWriteBackOperation.RemoveFeeItem(name)) { it.removeFeeItem(name) }
 
     /**
-     * 更新費用項目，改名時一起更新訂單來源與訂單的費用；[originalName] 不存在時新增
+     * 更新費用項目，改名時一起更新訂單來源與訂單的費用
      *
-     * @param originalName 原本的名稱
+     * @param base 開啟表單時讀到的費用項目；和資料庫目前的內容不同或已不存在時不寫入，也不新增
      * @param edited 更新後的內容，名稱會去掉頭尾空白
      * @param onCollision 新名稱和另一個費用項目撞名時的處理方式
-     * @return 寫入的結果；被拒絕時帶原因
+     * @return 寫入的結果；被拒絕時帶原因，衝突時帶目前的內容
      */
-    public suspend fun updateFeeItem(
-        originalName: String,
+    override suspend fun updateFeeItem(
+        base: FeeItemInfo,
         edited: FeeItemInfo,
         onCollision: FeeItemCollisionPolicy,
     ): PersistenceResult<FeeItemWriteOutcome> = writeValid(
         edited,
         makeOperation = {
-            LookupWriteBackOperation.UpdateFeeItem(originalName, it, onCollision.toLedgerFeeItemCollision())
+            LookupWriteBackOperation.UpdateFeeItem(base.name, it, onCollision.toLedgerFeeItemCollision())
         },
-    ) { editor, normalized -> editor.updateFeeItem(originalName, normalized, onCollision) }
+    ) { editor, normalized -> editor.updateFeeItem(base, normalized, onCollision) }
 
     /**
-     * 更新訂單來源，改名時一起更新訂單；[originalName] 不存在時新增
+     * 更新訂單來源，改名時一起更新訂單
      *
-     * @param originalName 原本的名稱
+     * @param base 開啟表單時讀到的訂單來源；和資料庫目前的內容不同或已不存在時不寫入，也不新增
      * @param edited 更新後的內容，名稱會去掉頭尾空白
      * @param onCollision 新名稱和另一個訂單來源撞名時的處理方式
-     * @return 寫入的結果；被拒絕時帶原因
+     * @return 寫入的結果；被拒絕時帶原因，衝突時帶目前的內容
      */
-    public suspend fun updateOrderSource(
-        originalName: String,
+    override suspend fun updateOrderSource(
+        base: OrderSourceInfo,
         edited: OrderSourceInfo,
         onCollision: OrderSourceCollisionPolicy,
     ): PersistenceResult<OrderSourceWriteOutcome> {
@@ -202,16 +218,18 @@ public class LookupRepository(
             return PersistenceResult.Success(OrderSourceWriteOutcome.Rejected(OrderSourceRejection.EmptyName))
         }
         return write { editor ->
-            when (val outcome = editor.updateOrderSource(originalName, edited.copy(name = name), onCollision)) {
+            when (val outcome = editor.updateOrderSource(base, edited.copy(name = name), onCollision)) {
                 is OrderSourceWriteOutcome.Written -> LedgerCommit.written(
                     outcome,
                     LookupWriteBackOperation.UpdateOrderSource(
-                        originalName = originalName,
+                        originalName = base.name,
                         edited = edited.toRawOrderSource(),
                         onCollision = onCollision.toLedgerOrderSourceCollision(),
                     ),
                 )
-                is OrderSourceWriteOutcome.Rejected -> LedgerCommit.unchanged(outcome)
+                is OrderSourceWriteOutcome.Rejected,
+                is OrderSourceWriteOutcome.Conflict,
+                -> LedgerCommit.unchanged(outcome)
             }
         }
     }
@@ -225,7 +243,7 @@ public class LookupRepository(
      * @param addition 付款方式的名稱 (會去掉頭尾空白) 與分類，分類只用在新增的付款方式
      * @return 寫入後的主檔
      */
-    public suspend fun addAcceptedPaymentMethod(
+    override suspend fun addAcceptedPaymentMethod(
         orderSourceName: String,
         addition: LookupItemAddition,
     ): PersistenceResult<LookupCatalog> = edit(
@@ -284,7 +302,9 @@ public class LookupRepository(
             when (val outcome = change(editor, normalized)) {
                 is FeeItemWriteOutcome.Written ->
                     LedgerCommit.written(outcome, makeOperation(normalized.toRawFeeItem()))
-                is FeeItemWriteOutcome.Rejected -> LedgerCommit.unchanged(outcome)
+                is FeeItemWriteOutcome.Rejected,
+                is FeeItemWriteOutcome.Conflict,
+                -> LedgerCommit.unchanged(outcome)
             }
         }
     }

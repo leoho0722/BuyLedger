@@ -158,21 +158,29 @@ struct SharedLedgerBridgeTests {
             )
 
             // When
-            let saved = try await ledger.object.saveCampaign(campaign: makeCampaign(name: "Spring"))
+            let saved = try await ledger.object.saveCampaign(
+                campaign: makeCampaign(name: "Spring"),
+                base: nil
+            )
             let linked = try await ledger.object.saveReminderLink(link: link)
             let renamed = try await ledger.object.renameCampaign(
                 campaign: makeCampaign(name: "Summer"),
-                previousName: "Spring"
+                base: makeCampaign(name: "Spring")
+            )
+            let stale = try await ledger.object.saveCampaign(
+                campaign: makeCampaign(name: "Winter"),
+                base: makeCampaign(name: "Spring")
             )
             let campaigns = try await ledger.object.fetchCampaigns()
             let links = try await ledger.object.fetchReminderLinks()
-            let removed = try await ledger.object.removeCampaign(campaignId: "C1", name: "Summer")
+            let removed = try await ledger.object.removeCampaign(campaignId: "C1")
             let unlinked = try await ledger.object.removeReminderLink(campaignId: "C1")
 
             // Then
-            guard case .completed = saved.sealedType(),
+            guard case .saved = saved.sealedType(),
                   case .completed = linked.sealedType(),
-                  case .completed = renamed.sealedType(),
+                  case .saved = renamed.sealedType(),
+                  case .conflict(let conflict) = stale.sealedType(),
                   case .completed = unlinked.sealedType(),
                   case .loaded(let loadedCampaigns) = campaigns.sealedType(),
                   case .loaded(let loadedLinks) = links.sealedType(),
@@ -180,6 +188,7 @@ struct SharedLedgerBridgeTests {
                 Issue.record("有一個操作的結果不是預期的種類")
                 return
             }
+            #expect(conflict.value.current == makeCampaign(name: "Summer"))
             #expect(loadedCampaigns.value.campaigns == [makeCampaign(name: "Summer")])
             #expect(loadedLinks.value.links == [link])
             #expect(removal.value.eventIdentifier == "event-1")
@@ -222,8 +231,14 @@ struct SharedLedgerBridgeTests {
                 isCardless: false,
                 isBankTransfer: false
             )
+            _ = try await ledger.object.addItem(
+                kind: .ORDER_SOURCE,
+                name: "Shop",
+                isCardless: false,
+                isBankTransfer: false
+            )
             _ = try await ledger.object.updateOrderSource(
-                originalName: "Shop",
+                base: source,
                 edited: source,
                 onCollision: .REFUSE
             )
@@ -234,7 +249,11 @@ struct SharedLedgerBridgeTests {
                 isBankTransfer: true
             )
             _ = try await ledger.object.applyPaymentMethodEdit(
-                originalName: "Card",
+                base: SharedData.RawPaymentMethod(
+                    name: "Card",
+                    isCardless: false,
+                    isBankTransfer: true
+                ),
                 newName: "Transfer",
                 isCardless: false,
                 isBankTransfer: true
@@ -242,7 +261,7 @@ struct SharedLedgerBridgeTests {
             let counted = try await ledger.object.countOrders(paymentMethod: "Transfer")
             let read = try await ledger.object.fetchCatalog()
             _ = try await ledger.object.updateFeeItem(
-                originalName: "Fee",
+                base: feeItem,
                 edited: feeItem,
                 onCollision: .MERGE_KEEPING_EXISTING
             )

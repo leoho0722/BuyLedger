@@ -244,11 +244,11 @@ struct LocalizationCatalogSourceGuardsTests {
 
         // Then
         #expect(
-            sectionSource.contains("Text(order.paymentReceiptStatus.title)"),
+            sectionSource.contains("Text(order.receiptStatus.title)"),
             "開團詳情的收款狀態文字必須直接以 resource 交給 Text"
         )
         #expect(
-            !sectionSource.contains("LocalizedStringKey(order.paymentReceiptStatus.title)"),
+            !sectionSource.contains("LocalizedStringKey(order.receiptStatus.title)"),
             "開團詳情的收款狀態文字不得以 String 包 LocalizedStringKey"
         )
         #expect(

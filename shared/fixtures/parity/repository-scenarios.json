@@ -2975,113 +2975,6 @@
       "expected" : {
         "results" : [
           {
-            "campaignRemoved" : {
-              "eventIdentifiers" : [
-                "e1"
-              ]
-            }
-          }
-        ],
-        "snapshot" : [
-          "{\"id\":\"c2\",\"name\":\"Summer\",\"openDate\":1774972800000,\"closeDate\":null,\"status\":\"ongoing\",\"settledDate\":null,\"notes\":\"\"}",
-          "{\"id\":\"A0001\",\"customerName\":\"Amy\",\"customerInitials\":\"AM\",\"customerTier\":\"regular\",\"status\":\"confirmed\",\"currency\":\"TWD\",\"date\":1776225600000,\"items\":[],\"itemCost\":\"0\",\"domesticShipping\":\"0\",\"internationalShipping\":\"0\",\"foreignDomesticShipping\":\"0\",\"chargedAmount\":\"0\",\"cardlessDeductionAmount\":\"0\",\"cardlessSupplementAmount\":\"0\",\"orderSource\":\"Shop\",\"categories\":[],\"paymentMethod\":\"Cash\",\"notes\":\"\",\"reconciliationStatus\":\"\",\"campaignNames\":[\"Summer\"],\"paymentReceiptStatus\":\"pending\",\"photos\":[],\"mergedSourceIds\":[],\"feeEntries\":[]}"
-        ]
-      },
-      "input" : {
-        "dataset" : {
-          "campaigns" : [
-            {
-              "closeDateEpochMillis" : null,
-              "id" : "c2",
-              "name" : "Summer",
-              "notes" : "",
-              "openDateEpochMillis" : 1774972800000,
-              "settledDateEpochMillis" : null,
-              "status" : "ongoing"
-            }
-          ],
-          "categories" : [
-
-          ],
-          "feeItems" : [
-
-          ],
-          "orderSources" : [
-
-          ],
-          "orders" : [
-            {
-              "campaignNames" : [
-                "Spring",
-                "Summer"
-              ],
-              "cardlessDeductionAmount" : "0",
-              "cardlessSupplementAmount" : "0",
-              "categories" : [
-
-              ],
-              "chargedAmount" : "0",
-              "currency" : "TWD",
-              "customer" : {
-                "initials" : "AM",
-                "name" : "Amy",
-                "tier" : "regular"
-              },
-              "dateEpochMillis" : 1776225600000,
-              "domesticShipping" : "0",
-              "feeEntries" : [
-
-              ],
-              "foreignDomesticShipping" : "0",
-              "id" : "A0001",
-              "internationalShipping" : "0",
-              "itemCost" : "0",
-              "items" : [
-
-              ],
-              "mergedSourceIDs" : [
-
-              ],
-              "notes" : "",
-              "orderSource" : "Shop",
-              "paymentMethod" : "Cash",
-              "paymentReceiptStatus" : "pending",
-              "photos" : [
-
-              ],
-              "reconciliationStatus" : "",
-              "status" : "confirmed"
-            }
-          ],
-          "paymentMethods" : [
-
-          ],
-          "reconciliationStatuses" : [
-
-          ],
-          "reminderLinks" : [
-            {
-              "campaignID" : "c1",
-              "eventIdentifier" : "e1",
-              "reminderTimestampEpochMillis" : 1776000000000
-            }
-          ]
-        },
-        "operations" : [
-          {
-            "removeCampaign" : {
-              "id" : "c1",
-              "name" : "Spring"
-            }
-          }
-        ]
-      },
-      "name" : "removing a missing campaign"
-    },
-    {
-      "expected" : {
-        "results" : [
-          {
             "completed" : {
 
             }
@@ -3432,106 +3325,6 @@
         ]
       },
       "name" : "renaming a campaign without a new name"
-    },
-    {
-      "expected" : {
-        "results" : [
-          {
-            "completed" : {
-
-            }
-          }
-        ],
-        "snapshot" : [
-          "{\"id\":\"c1\",\"name\":\"Summer\",\"openDate\":1774972800000,\"closeDate\":null,\"status\":\"ongoing\",\"settledDate\":null,\"notes\":\"\"}",
-          "{\"id\":\"A0001\",\"customerName\":\"Amy\",\"customerInitials\":\"AM\",\"customerTier\":\"regular\",\"status\":\"confirmed\",\"currency\":\"TWD\",\"date\":1776225600000,\"items\":[],\"itemCost\":\"0\",\"domesticShipping\":\"0\",\"internationalShipping\":\"0\",\"foreignDomesticShipping\":\"0\",\"chargedAmount\":\"0\",\"cardlessDeductionAmount\":\"0\",\"cardlessSupplementAmount\":\"0\",\"orderSource\":\"Shop\",\"categories\":[],\"paymentMethod\":\"Cash\",\"notes\":\"\",\"reconciliationStatus\":\"\",\"campaignNames\":[\"Summer\"],\"paymentReceiptStatus\":\"pending\",\"photos\":[],\"mergedSourceIds\":[],\"feeEntries\":[]}"
-        ]
-      },
-      "input" : {
-        "dataset" : {
-          "campaigns" : [
-
-          ],
-          "categories" : [
-
-          ],
-          "feeItems" : [
-
-          ],
-          "orderSources" : [
-
-          ],
-          "orders" : [
-            {
-              "campaignNames" : [
-                "Spring"
-              ],
-              "cardlessDeductionAmount" : "0",
-              "cardlessSupplementAmount" : "0",
-              "categories" : [
-
-              ],
-              "chargedAmount" : "0",
-              "currency" : "TWD",
-              "customer" : {
-                "initials" : "AM",
-                "name" : "Amy",
-                "tier" : "regular"
-              },
-              "dateEpochMillis" : 1776225600000,
-              "domesticShipping" : "0",
-              "feeEntries" : [
-
-              ],
-              "foreignDomesticShipping" : "0",
-              "id" : "A0001",
-              "internationalShipping" : "0",
-              "itemCost" : "0",
-              "items" : [
-
-              ],
-              "mergedSourceIDs" : [
-
-              ],
-              "notes" : "",
-              "orderSource" : "Shop",
-              "paymentMethod" : "Cash",
-              "paymentReceiptStatus" : "pending",
-              "photos" : [
-
-              ],
-              "reconciliationStatus" : "",
-              "status" : "confirmed"
-            }
-          ],
-          "paymentMethods" : [
-
-          ],
-          "reconciliationStatuses" : [
-
-          ],
-          "reminderLinks" : [
-
-          ]
-        },
-        "operations" : [
-          {
-            "renameCampaign" : {
-              "campaign" : {
-                "closeDateEpochMillis" : null,
-                "id" : "c1",
-                "name" : "Summer",
-                "notes" : "",
-                "openDateEpochMillis" : 1774972800000,
-                "settledDateEpochMillis" : null,
-                "status" : "ongoing"
-              },
-              "previousName" : "Spring"
-            }
-          }
-        ]
-      },
-      "name" : "renaming a missing campaign"
     },
     {
       "expected" : {
@@ -4949,117 +4742,6 @@
         ]
       },
       "name" : "renaming a category to a used name"
-    },
-    {
-      "expected" : {
-        "results" : [
-          {
-            "catalog" : {
-              "content" : {
-                "categories" : [
-                  "Cups",
-                  "Snacks"
-                ],
-                "feeItems" : [
-
-                ],
-                "orderSources" : [
-
-                ],
-                "paymentMethods" : [
-
-                ],
-                "reconciliationStatuses" : [
-
-                ]
-              }
-            }
-          }
-        ],
-        "snapshot" : [
-          "{\"name\":\"Cups\"}",
-          "{\"name\":\"Snacks\"}",
-          "{\"id\":\"A0001\",\"customerName\":\"Amy\",\"customerInitials\":\"AM\",\"customerTier\":\"regular\",\"status\":\"confirmed\",\"currency\":\"TWD\",\"date\":1776225600000,\"items\":[],\"itemCost\":\"0\",\"domesticShipping\":\"0\",\"internationalShipping\":\"0\",\"foreignDomesticShipping\":\"0\",\"chargedAmount\":\"0\",\"cardlessDeductionAmount\":\"0\",\"cardlessSupplementAmount\":\"0\",\"orderSource\":\"Shop\",\"categories\":[\"Snacks\"],\"paymentMethod\":\"Cash\",\"notes\":\"\",\"reconciliationStatus\":\"\",\"campaignNames\":[],\"paymentReceiptStatus\":\"pending\",\"photos\":[],\"mergedSourceIds\":[],\"feeEntries\":[]}"
-        ]
-      },
-      "input" : {
-        "dataset" : {
-          "campaigns" : [
-
-          ],
-          "categories" : [
-            "Cups"
-          ],
-          "feeItems" : [
-
-          ],
-          "orderSources" : [
-
-          ],
-          "orders" : [
-            {
-              "campaignNames" : [
-
-              ],
-              "cardlessDeductionAmount" : "0",
-              "cardlessSupplementAmount" : "0",
-              "categories" : [
-                "Tea"
-              ],
-              "chargedAmount" : "0",
-              "currency" : "TWD",
-              "customer" : {
-                "initials" : "AM",
-                "name" : "Amy",
-                "tier" : "regular"
-              },
-              "dateEpochMillis" : 1776225600000,
-              "domesticShipping" : "0",
-              "feeEntries" : [
-
-              ],
-              "foreignDomesticShipping" : "0",
-              "id" : "A0001",
-              "internationalShipping" : "0",
-              "itemCost" : "0",
-              "items" : [
-
-              ],
-              "mergedSourceIDs" : [
-
-              ],
-              "notes" : "",
-              "orderSource" : "Shop",
-              "paymentMethod" : "Cash",
-              "paymentReceiptStatus" : "pending",
-              "photos" : [
-
-              ],
-              "reconciliationStatus" : "",
-              "status" : "confirmed"
-            }
-          ],
-          "paymentMethods" : [
-
-          ],
-          "reconciliationStatuses" : [
-
-          ],
-          "reminderLinks" : [
-
-          ]
-        },
-        "operations" : [
-          {
-            "renameItem" : {
-              "kind" : "category",
-              "newName" : "Snacks",
-              "oldName" : "Tea"
-            }
-          }
-        ]
-      },
-      "name" : "renaming a missing category"
     },
     {
       "expected" : {
@@ -6722,135 +6404,6 @@
         ]
       },
       "name" : "editing a payment method without a name"
-    },
-    {
-      "expected" : {
-        "results" : [
-          {
-            "catalogAndOrders" : {
-              "affectedOrders" : [
-                "{\"id\":\"A0001\",\"customerName\":\"Amy\",\"customerInitials\":\"AM\",\"customerTier\":\"regular\",\"status\":\"confirmed\",\"currency\":\"TWD\",\"date\":1776225600000,\"items\":[],\"itemCost\":\"0\",\"domesticShipping\":\"0\",\"internationalShipping\":\"0\",\"foreignDomesticShipping\":\"0\",\"chargedAmount\":\"0\",\"cardlessDeductionAmount\":\"0\",\"cardlessSupplementAmount\":\"0\",\"orderSource\":\"Shop\",\"categories\":[],\"paymentMethod\":\"Bank\",\"notes\":\"\",\"reconciliationStatus\":\"\",\"campaignNames\":[],\"paymentReceiptStatus\":\"pending\",\"photos\":[],\"mergedSourceIds\":[],\"feeEntries\":[]}"
-              ],
-              "content" : {
-                "categories" : [
-
-                ],
-                "feeItems" : [
-
-                ],
-                "orderSources" : [
-                  "{\"name\":\"Shop\",\"fees\":[],\"acceptedPaymentMethods\":[{\"paymentMethodName\":\"Bank\",\"fees\":[]}]}"
-                ],
-                "paymentMethods" : [
-                  "{\"name\":\"Bank\",\"isCardless\":false,\"isBankTransfer\":true}"
-                ],
-                "reconciliationStatuses" : [
-
-                ]
-              }
-            }
-          }
-        ],
-        "snapshot" : [
-          "{\"name\":\"Bank\",\"isCardless\":false,\"isBankTransfer\":true}",
-          "{\"name\":\"Shop\",\"fees\":[],\"acceptedPaymentMethods\":[{\"paymentMethodName\":\"Bank\",\"fees\":[]}]}",
-          "{\"id\":\"A0001\",\"customerName\":\"Amy\",\"customerInitials\":\"AM\",\"customerTier\":\"regular\",\"status\":\"confirmed\",\"currency\":\"TWD\",\"date\":1776225600000,\"items\":[],\"itemCost\":\"0\",\"domesticShipping\":\"0\",\"internationalShipping\":\"0\",\"foreignDomesticShipping\":\"0\",\"chargedAmount\":\"0\",\"cardlessDeductionAmount\":\"0\",\"cardlessSupplementAmount\":\"0\",\"orderSource\":\"Shop\",\"categories\":[],\"paymentMethod\":\"Bank\",\"notes\":\"\",\"reconciliationStatus\":\"\",\"campaignNames\":[],\"paymentReceiptStatus\":\"pending\",\"photos\":[],\"mergedSourceIds\":[],\"feeEntries\":[]}"
-        ]
-      },
-      "input" : {
-        "dataset" : {
-          "campaigns" : [
-
-          ],
-          "categories" : [
-
-          ],
-          "feeItems" : [
-
-          ],
-          "orderSources" : [
-            {
-              "acceptedPaymentMethods" : [
-                {
-                  "fees" : [
-
-                  ],
-                  "paymentMethodName" : "Cash"
-                }
-              ],
-              "fees" : [
-
-              ],
-              "name" : "Shop"
-            }
-          ],
-          "orders" : [
-            {
-              "campaignNames" : [
-
-              ],
-              "cardlessDeductionAmount" : "0",
-              "cardlessSupplementAmount" : "0",
-              "categories" : [
-
-              ],
-              "chargedAmount" : "0",
-              "currency" : "TWD",
-              "customer" : {
-                "initials" : "AM",
-                "name" : "Amy",
-                "tier" : "regular"
-              },
-              "dateEpochMillis" : 1776225600000,
-              "domesticShipping" : "0",
-              "feeEntries" : [
-
-              ],
-              "foreignDomesticShipping" : "0",
-              "id" : "A0001",
-              "internationalShipping" : "0",
-              "itemCost" : "0",
-              "items" : [
-
-              ],
-              "mergedSourceIDs" : [
-
-              ],
-              "notes" : "",
-              "orderSource" : "Shop",
-              "paymentMethod" : "Cash",
-              "paymentReceiptStatus" : "pending",
-              "photos" : [
-
-              ],
-              "reconciliationStatus" : "",
-              "status" : "confirmed"
-            }
-          ],
-          "paymentMethods" : [
-
-          ],
-          "reconciliationStatuses" : [
-
-          ],
-          "reminderLinks" : [
-
-          ]
-        },
-        "operations" : [
-          {
-            "applyPaymentMethodEdit" : {
-              "flags" : {
-                "isBankTransfer" : true,
-                "isCardless" : false
-              },
-              "newName" : "Bank",
-              "originalName" : "Cash"
-            }
-          }
-        ]
-      },
-      "name" : "editing a missing payment method"
     },
     {
       "expected" : {
@@ -10634,7 +10187,7 @@
           {
             "catalogAndOrders" : {
               "affectedOrders" : [
-
+                "{\"id\":\"A0001\",\"customerName\":\"Amy\",\"customerInitials\":\"AM\",\"customerTier\":\"regular\",\"status\":\"confirmed\",\"currency\":\"TWD\",\"date\":1776225600000,\"items\":[],\"itemCost\":\"0\",\"domesticShipping\":\"0\",\"internationalShipping\":\"0\",\"foreignDomesticShipping\":\"0\",\"chargedAmount\":\"1000\",\"cardlessDeductionAmount\":\"0\",\"cardlessSupplementAmount\":\"0\",\"orderSource\":\"Shop\",\"categories\":[],\"paymentMethod\":\"Cash\",\"notes\":\"\",\"reconciliationStatus\":\"\",\"campaignNames\":[],\"paymentReceiptStatus\":\"pending\",\"photos\":[],\"mergedSourceIds\":[],\"feeEntries\":[{\"name\":\"Platform fee\",\"calculation\":\"rate\",\"rateBase\":\"chargedAmount\",\"rounding\":\"unrounded\",\"value\":\"0.055\",\"origin\":\"orderSource\"},{\"name\":\"Gift wrap\",\"calculation\":\"rate\",\"rateBase\":\"chargedAmount\",\"rounding\":\"unrounded\",\"value\":\"0.1\",\"origin\":\"other\"}]}"
               ],
               "content" : {
                 "categories" : [
@@ -10643,7 +10196,6 @@
                 "feeItems" : [
                   "{\"name\":\"Card fee\",\"calculation\":\"rate\",\"rateBase\":\"chargedAmount\",\"rounding\":\"roundHalfUp\",\"defaultValue\":\"0.02\",\"appliesToNewOrders\":true}",
                   "{\"name\":\"Gift wrap\",\"calculation\":\"rate\",\"rateBase\":\"chargedAmount\",\"rounding\":\"roundHalfUp\",\"defaultValue\":\"0.07\",\"appliesToNewOrders\":true}",
-                  "{\"name\":\"Packing\",\"calculation\":\"rate\",\"rateBase\":\"chargedAmount\",\"rounding\":\"roundHalfUp\",\"defaultValue\":\"0.05\",\"appliesToNewOrders\":true}",
                   "{\"name\":\"Platform fee\",\"calculation\":\"rate\",\"rateBase\":\"chargedAmount\",\"rounding\":\"roundHalfUp\",\"defaultValue\":\"0.05\",\"appliesToNewOrders\":true}"
                 ],
                 "orderSources" : [
@@ -10666,9 +10218,8 @@
           "{\"name\":\"Shop 2\",\"fees\":[{\"feeItemName\":\"Platform fee\",\"value\":\"0.055\"}],\"acceptedPaymentMethods\":[{\"paymentMethodName\":\"Card\",\"fees\":[{\"feeItemName\":\"Card fee\",\"value\":\"0.015\"}]}]}",
           "{\"name\":\"Card fee\",\"calculation\":\"rate\",\"rateBase\":\"chargedAmount\",\"rounding\":\"roundHalfUp\",\"defaultValue\":\"0.02\",\"appliesToNewOrders\":true}",
           "{\"name\":\"Gift wrap\",\"calculation\":\"rate\",\"rateBase\":\"chargedAmount\",\"rounding\":\"roundHalfUp\",\"defaultValue\":\"0.07\",\"appliesToNewOrders\":true}",
-          "{\"name\":\"Packing\",\"calculation\":\"rate\",\"rateBase\":\"chargedAmount\",\"rounding\":\"roundHalfUp\",\"defaultValue\":\"0.05\",\"appliesToNewOrders\":true}",
           "{\"name\":\"Platform fee\",\"calculation\":\"rate\",\"rateBase\":\"chargedAmount\",\"rounding\":\"roundHalfUp\",\"defaultValue\":\"0.05\",\"appliesToNewOrders\":true}",
-          "{\"id\":\"A0001\",\"customerName\":\"Amy\",\"customerInitials\":\"AM\",\"customerTier\":\"regular\",\"status\":\"confirmed\",\"currency\":\"TWD\",\"date\":1776225600000,\"items\":[],\"itemCost\":\"0\",\"domesticShipping\":\"0\",\"internationalShipping\":\"0\",\"foreignDomesticShipping\":\"0\",\"chargedAmount\":\"1000\",\"cardlessDeductionAmount\":\"0\",\"cardlessSupplementAmount\":\"0\",\"orderSource\":\"Shop\",\"categories\":[],\"paymentMethod\":\"Cash\",\"notes\":\"\",\"reconciliationStatus\":\"\",\"campaignNames\":[],\"paymentReceiptStatus\":\"pending\",\"photos\":[\"317900802a901f2f7bcc8ccf0e4b0d5c0b72b6c13d76f90348e2d4db1085277f\"],\"mergedSourceIds\":[],\"feeEntries\":[{\"name\":\"Platform fee\",\"calculation\":\"rate\",\"rateBase\":\"chargedAmount\",\"rounding\":\"unrounded\",\"value\":\"0.055\",\"origin\":\"orderSource\"},{\"name\":\"Packing\",\"calculation\":\"rate\",\"rateBase\":\"chargedAmount\",\"rounding\":\"unrounded\",\"value\":\"0.1\",\"origin\":\"other\"}]}",
+          "{\"id\":\"A0001\",\"customerName\":\"Amy\",\"customerInitials\":\"AM\",\"customerTier\":\"regular\",\"status\":\"confirmed\",\"currency\":\"TWD\",\"date\":1776225600000,\"items\":[],\"itemCost\":\"0\",\"domesticShipping\":\"0\",\"internationalShipping\":\"0\",\"foreignDomesticShipping\":\"0\",\"chargedAmount\":\"1000\",\"cardlessDeductionAmount\":\"0\",\"cardlessSupplementAmount\":\"0\",\"orderSource\":\"Shop\",\"categories\":[],\"paymentMethod\":\"Cash\",\"notes\":\"\",\"reconciliationStatus\":\"\",\"campaignNames\":[],\"paymentReceiptStatus\":\"pending\",\"photos\":[\"317900802a901f2f7bcc8ccf0e4b0d5c0b72b6c13d76f90348e2d4db1085277f\"],\"mergedSourceIds\":[],\"feeEntries\":[{\"name\":\"Platform fee\",\"calculation\":\"rate\",\"rateBase\":\"chargedAmount\",\"rounding\":\"unrounded\",\"value\":\"0.055\",\"origin\":\"orderSource\"},{\"name\":\"Gift wrap\",\"calculation\":\"rate\",\"rateBase\":\"chargedAmount\",\"rounding\":\"unrounded\",\"value\":\"0.1\",\"origin\":\"other\"}]}",
           "{\"id\":\"A0002\",\"customerName\":\"Amy\",\"customerInitials\":\"AM\",\"customerTier\":\"regular\",\"status\":\"confirmed\",\"currency\":\"TWD\",\"date\":1776225600000,\"items\":[],\"itemCost\":\"0\",\"domesticShipping\":\"0\",\"internationalShipping\":\"0\",\"foreignDomesticShipping\":\"0\",\"chargedAmount\":\"1000\",\"cardlessDeductionAmount\":\"0\",\"cardlessSupplementAmount\":\"0\",\"orderSource\":\"Shop\",\"categories\":[],\"paymentMethod\":\"Cash\",\"notes\":\"\",\"reconciliationStatus\":\"\",\"campaignNames\":[],\"paymentReceiptStatus\":\"pending\",\"photos\":[],\"mergedSourceIds\":[],\"feeEntries\":[{\"name\":\"Platform fee\",\"calculation\":\"rate\",\"rateBase\":\"chargedAmount\",\"rounding\":\"unrounded\",\"value\":\"0.055\",\"origin\":\"orderSource\"},{\"name\":\"Service fee\",\"calculation\":\"rate\",\"rateBase\":\"chargedAmount\",\"rounding\":\"unrounded\",\"value\":\"0.01\",\"origin\":\"other\"},{\"name\":\"Card fee\",\"calculation\":\"rate\",\"rateBase\":\"chargedAmount\",\"rounding\":\"unrounded\",\"value\":\"0.02\",\"origin\":\"paymentMethod\"}]}",
           "{\"id\":\"A0003\",\"customerName\":\"Amy\",\"customerInitials\":\"AM\",\"customerTier\":\"regular\",\"status\":\"confirmed\",\"currency\":\"TWD\",\"date\":1776225600000,\"items\":[],\"itemCost\":\"0\",\"domesticShipping\":\"0\",\"internationalShipping\":\"0\",\"foreignDomesticShipping\":\"0\",\"chargedAmount\":\"1000\",\"cardlessDeductionAmount\":\"0\",\"cardlessSupplementAmount\":\"0\",\"orderSource\":\"Shop\",\"categories\":[],\"paymentMethod\":\"Cash\",\"notes\":\"\",\"reconciliationStatus\":\"\",\"campaignNames\":[],\"paymentReceiptStatus\":\"pending\",\"photos\":[],\"mergedSourceIds\":[],\"feeEntries\":[{\"name\":\"Service fee\",\"calculation\":\"fixedAmount\",\"rateBase\":\"chargedAmount\",\"rounding\":\"unrounded\",\"value\":\"25\",\"origin\":\"other\"},{\"name\":\"Card fee\",\"calculation\":\"rate\",\"rateBase\":\"chargedAmount\",\"rounding\":\"roundUp\",\"value\":\"0.0155\",\"origin\":\"other\"},{\"name\":\"Platform fee\",\"calculation\":\"rate\",\"rateBase\":\"chargedAmount\",\"rounding\":\"unrounded\",\"value\":\"0.055\",\"origin\":\"orderSource\"}]}",
           "{\"id\":\"A0004\",\"customerName\":\"Amy\",\"customerInitials\":\"AM\",\"customerTier\":\"regular\",\"status\":\"confirmed\",\"currency\":\"TWD\",\"date\":1776225600000,\"items\":[],\"itemCost\":\"0\",\"domesticShipping\":\"0\",\"internationalShipping\":\"0\",\"foreignDomesticShipping\":\"0\",\"chargedAmount\":\"1000\",\"cardlessDeductionAmount\":\"0\",\"cardlessSupplementAmount\":\"0\",\"orderSource\":\"Shop\",\"categories\":[],\"paymentMethod\":\"Cash\",\"notes\":\"\",\"reconciliationStatus\":\"\",\"campaignNames\":[],\"paymentReceiptStatus\":\"pending\",\"photos\":[],\"mergedSourceIds\":[],\"feeEntries\":[]}"
@@ -11053,316 +10604,12 @@
                 "rounding" : "roundHalfUp"
               },
               "onCollision" : "mergeUsingEdited",
-              "originalName" : "Tax"
+              "originalName" : "Packing"
             }
           }
         ]
       },
       "name" : "merging different calculations"
-    },
-    {
-      "expected" : {
-        "results" : [
-          {
-            "catalogAndOrders" : {
-              "affectedOrders" : [
-                "{\"id\":\"A0001\",\"customerName\":\"Amy\",\"customerInitials\":\"AM\",\"customerTier\":\"regular\",\"status\":\"confirmed\",\"currency\":\"TWD\",\"date\":1776225600000,\"items\":[],\"itemCost\":\"0\",\"domesticShipping\":\"0\",\"internationalShipping\":\"0\",\"foreignDomesticShipping\":\"0\",\"chargedAmount\":\"1000\",\"cardlessDeductionAmount\":\"0\",\"cardlessSupplementAmount\":\"0\",\"orderSource\":\"Shop\",\"categories\":[],\"paymentMethod\":\"Cash\",\"notes\":\"\",\"reconciliationStatus\":\"\",\"campaignNames\":[],\"paymentReceiptStatus\":\"pending\",\"photos\":[],\"mergedSourceIds\":[],\"feeEntries\":[{\"name\":\"Fresh fee\",\"calculation\":\"rate\",\"rateBase\":\"chargedAmount\",\"rounding\":\"unrounded\",\"value\":\"0.05\",\"origin\":\"other\"},{\"name\":\"Lost fee\",\"calculation\":\"rate\",\"rateBase\":\"chargedAmount\",\"rounding\":\"unrounded\",\"value\":\"0.01\",\"origin\":\"other\"}]}"
-              ],
-              "content" : {
-                "categories" : [
-
-                ],
-                "feeItems" : [
-                  "{\"name\":\"Fresh fee\",\"calculation\":\"rate\",\"rateBase\":\"chargedAmount\",\"rounding\":\"roundHalfUp\",\"defaultValue\":\"0.05\",\"appliesToNewOrders\":true}",
-                  "{\"name\":\"Tax\",\"calculation\":\"rate\",\"rateBase\":\"chargedAmount\",\"rounding\":\"roundHalfUp\",\"defaultValue\":\"0.05\",\"appliesToNewOrders\":true}"
-                ],
-                "orderSources" : [
-
-                ],
-                "paymentMethods" : [
-
-                ],
-                "reconciliationStatuses" : [
-
-                ]
-              }
-            }
-          },
-          {
-            "catalogAndOrders" : {
-              "affectedOrders" : [
-                "{\"id\":\"A0001\",\"customerName\":\"Amy\",\"customerInitials\":\"AM\",\"customerTier\":\"regular\",\"status\":\"confirmed\",\"currency\":\"TWD\",\"date\":1776225600000,\"items\":[],\"itemCost\":\"0\",\"domesticShipping\":\"0\",\"internationalShipping\":\"0\",\"foreignDomesticShipping\":\"0\",\"chargedAmount\":\"1000\",\"cardlessDeductionAmount\":\"0\",\"cardlessSupplementAmount\":\"0\",\"orderSource\":\"Shop\",\"categories\":[],\"paymentMethod\":\"Cash\",\"notes\":\"\",\"reconciliationStatus\":\"\",\"campaignNames\":[],\"paymentReceiptStatus\":\"pending\",\"photos\":[],\"mergedSourceIds\":[],\"feeEntries\":[{\"name\":\"Fresh fee\",\"calculation\":\"rate\",\"rateBase\":\"chargedAmount\",\"rounding\":\"unrounded\",\"value\":\"0.05\",\"origin\":\"other\"},{\"name\":\"Tax\",\"calculation\":\"rate\",\"rateBase\":\"chargedAmount\",\"rounding\":\"unrounded\",\"value\":\"0.01\",\"origin\":\"other\"}]}"
-              ],
-              "content" : {
-                "categories" : [
-
-                ],
-                "feeItems" : [
-                  "{\"name\":\"Fresh fee\",\"calculation\":\"rate\",\"rateBase\":\"chargedAmount\",\"rounding\":\"roundHalfUp\",\"defaultValue\":\"0.05\",\"appliesToNewOrders\":true}",
-                  "{\"name\":\"Tax\",\"calculation\":\"rate\",\"rateBase\":\"chargedAmount\",\"rounding\":\"roundHalfUp\",\"defaultValue\":\"0.2\",\"appliesToNewOrders\":true}"
-                ],
-                "orderSources" : [
-
-                ],
-                "paymentMethods" : [
-
-                ],
-                "reconciliationStatuses" : [
-
-                ]
-              }
-            }
-          },
-          {
-            "catalogAndOrders" : {
-              "affectedOrders" : [
-
-              ],
-              "content" : {
-                "categories" : [
-
-                ],
-                "feeItems" : [
-                  "{\"name\":\"Extra fee\",\"calculation\":\"rate\",\"rateBase\":\"chargedAmount\",\"rounding\":\"roundHalfUp\",\"defaultValue\":\"0.05\",\"appliesToNewOrders\":true}",
-                  "{\"name\":\"Fresh fee\",\"calculation\":\"rate\",\"rateBase\":\"chargedAmount\",\"rounding\":\"roundHalfUp\",\"defaultValue\":\"0.05\",\"appliesToNewOrders\":true}",
-                  "{\"name\":\"Tax\",\"calculation\":\"rate\",\"rateBase\":\"chargedAmount\",\"rounding\":\"roundHalfUp\",\"defaultValue\":\"0.2\",\"appliesToNewOrders\":true}"
-                ],
-                "orderSources" : [
-
-                ],
-                "paymentMethods" : [
-
-                ],
-                "reconciliationStatuses" : [
-
-                ]
-              }
-            }
-          }
-        ],
-        "snapshot" : [
-          "{\"name\":\"Extra fee\",\"calculation\":\"rate\",\"rateBase\":\"chargedAmount\",\"rounding\":\"roundHalfUp\",\"defaultValue\":\"0.05\",\"appliesToNewOrders\":true}",
-          "{\"name\":\"Fresh fee\",\"calculation\":\"rate\",\"rateBase\":\"chargedAmount\",\"rounding\":\"roundHalfUp\",\"defaultValue\":\"0.05\",\"appliesToNewOrders\":true}",
-          "{\"name\":\"Tax\",\"calculation\":\"rate\",\"rateBase\":\"chargedAmount\",\"rounding\":\"roundHalfUp\",\"defaultValue\":\"0.2\",\"appliesToNewOrders\":true}",
-          "{\"id\":\"A0001\",\"customerName\":\"Amy\",\"customerInitials\":\"AM\",\"customerTier\":\"regular\",\"status\":\"confirmed\",\"currency\":\"TWD\",\"date\":1776225600000,\"items\":[],\"itemCost\":\"0\",\"domesticShipping\":\"0\",\"internationalShipping\":\"0\",\"foreignDomesticShipping\":\"0\",\"chargedAmount\":\"1000\",\"cardlessDeductionAmount\":\"0\",\"cardlessSupplementAmount\":\"0\",\"orderSource\":\"Shop\",\"categories\":[],\"paymentMethod\":\"Cash\",\"notes\":\"\",\"reconciliationStatus\":\"\",\"campaignNames\":[],\"paymentReceiptStatus\":\"pending\",\"photos\":[],\"mergedSourceIds\":[],\"feeEntries\":[{\"name\":\"Fresh fee\",\"calculation\":\"rate\",\"rateBase\":\"chargedAmount\",\"rounding\":\"unrounded\",\"value\":\"0.05\",\"origin\":\"other\"},{\"name\":\"Tax\",\"calculation\":\"rate\",\"rateBase\":\"chargedAmount\",\"rounding\":\"unrounded\",\"value\":\"0.01\",\"origin\":\"other\"}]}"
-        ]
-      },
-      "input" : {
-        "dataset" : {
-          "campaigns" : [
-
-          ],
-          "categories" : [
-
-          ],
-          "feeItems" : [
-            {
-              "appliesToNewOrders" : true,
-              "calculation" : "rate",
-              "defaultValue" : "0.05",
-              "name" : "Tax",
-              "rateBase" : "chargedAmount",
-              "rounding" : "roundHalfUp"
-            }
-          ],
-          "orderSources" : [
-
-          ],
-          "orders" : [
-            {
-              "campaignNames" : [
-
-              ],
-              "cardlessDeductionAmount" : "0",
-              "cardlessSupplementAmount" : "0",
-              "categories" : [
-
-              ],
-              "chargedAmount" : "1000",
-              "currency" : "TWD",
-              "customer" : {
-                "initials" : "AM",
-                "name" : "Amy",
-                "tier" : "regular"
-              },
-              "dateEpochMillis" : 1776225600000,
-              "domesticShipping" : "0",
-              "feeEntries" : [
-                {
-                  "calculation" : "rate",
-                  "name" : "Old fee",
-                  "origin" : "other",
-                  "rateBase" : "chargedAmount",
-                  "rounding" : "unrounded",
-                  "value" : "0.05"
-                },
-                {
-                  "calculation" : "rate",
-                  "name" : "Lost fee",
-                  "origin" : "other",
-                  "rateBase" : "chargedAmount",
-                  "rounding" : "unrounded",
-                  "value" : "0.01"
-                }
-              ],
-              "foreignDomesticShipping" : "0",
-              "id" : "A0001",
-              "internationalShipping" : "0",
-              "itemCost" : "0",
-              "items" : [
-
-              ],
-              "mergedSourceIDs" : [
-
-              ],
-              "notes" : "",
-              "orderSource" : "Shop",
-              "paymentMethod" : "Cash",
-              "paymentReceiptStatus" : "pending",
-              "photos" : [
-
-              ],
-              "reconciliationStatus" : "",
-              "status" : "confirmed"
-            }
-          ],
-          "paymentMethods" : [
-
-          ],
-          "reconciliationStatuses" : [
-
-          ],
-          "reminderLinks" : [
-
-          ]
-        },
-        "operations" : [
-          {
-            "updateFeeItem" : {
-              "edited" : {
-                "appliesToNewOrders" : true,
-                "calculation" : "rate",
-                "defaultValue" : "0.05",
-                "name" : "Fresh fee",
-                "rateBase" : "chargedAmount",
-                "rounding" : "roundHalfUp"
-              },
-              "onCollision" : "refuse",
-              "originalName" : "Old fee"
-            }
-          },
-          {
-            "updateFeeItem" : {
-              "edited" : {
-                "appliesToNewOrders" : true,
-                "calculation" : "rate",
-                "defaultValue" : "0.2",
-                "name" : "Tax",
-                "rateBase" : "chargedAmount",
-                "rounding" : "roundHalfUp"
-              },
-              "onCollision" : "mergeUsingEdited",
-              "originalName" : "Lost fee"
-            }
-          },
-          {
-            "updateFeeItem" : {
-              "edited" : {
-                "appliesToNewOrders" : true,
-                "calculation" : "rate",
-                "defaultValue" : "0.05",
-                "name" : "Extra fee",
-                "rateBase" : "chargedAmount",
-                "rounding" : "roundHalfUp"
-              },
-              "onCollision" : "refuse",
-              "originalName" : "Extra fee"
-            }
-          }
-        ]
-      },
-      "name" : "updating a missing fee item"
-    },
-    {
-      "expected" : {
-        "results" : [
-          {
-            "rejected" : {
-              "names" : [
-                "Shop"
-              ],
-              "reason" : "calculationLocked"
-            }
-          }
-        ],
-        "snapshot" : [
-          "{\"name\":\"Shop\",\"fees\":[{\"feeItemName\":\"Packing\",\"value\":\"10\"}],\"acceptedPaymentMethods\":[]}",
-          "{\"name\":\"Packing\",\"calculation\":\"fixedAmount\",\"rateBase\":\"chargedAmount\",\"rounding\":\"roundHalfUp\",\"defaultValue\":\"15\",\"appliesToNewOrders\":true}"
-        ]
-      },
-      "input" : {
-        "dataset" : {
-          "campaigns" : [
-
-          ],
-          "categories" : [
-
-          ],
-          "feeItems" : [
-            {
-              "appliesToNewOrders" : true,
-              "calculation" : "fixedAmount",
-              "defaultValue" : "15",
-              "name" : "Packing",
-              "rateBase" : "chargedAmount",
-              "rounding" : "roundHalfUp"
-            }
-          ],
-          "orderSources" : [
-            {
-              "acceptedPaymentMethods" : [
-
-              ],
-              "fees" : [
-                {
-                  "feeItemName" : "Packing",
-                  "value" : "10"
-                }
-              ],
-              "name" : "Shop"
-            }
-          ],
-          "orders" : [
-
-          ],
-          "paymentMethods" : [
-
-          ],
-          "reconciliationStatuses" : [
-
-          ],
-          "reminderLinks" : [
-
-          ]
-        },
-        "operations" : [
-          {
-            "updateFeeItem" : {
-              "edited" : {
-                "appliesToNewOrders" : true,
-                "calculation" : "rate",
-                "defaultValue" : "0.05",
-                "name" : "Packing",
-                "rateBase" : "chargedAmount",
-                "rounding" : "roundHalfUp"
-              },
-              "onCollision" : "mergeUsingEdited",
-              "originalName" : "Lost fee"
-            }
-          }
-        ]
-      },
-      "name" : "updating a missing fee item into one with another calculation"
     },
     {
       "expected" : {
@@ -11407,8 +10654,7 @@
                   "{\"name\":\"Tax\",\"calculation\":\"rate\",\"rateBase\":\"chargedAmount\",\"rounding\":\"roundHalfUp\",\"defaultValue\":\"0.05\",\"appliesToNewOrders\":true}"
                 ],
                 "orderSources" : [
-                  "{\"name\":\"Market\",\"fees\":[{\"feeItemName\":\"Tax\",\"value\":\"0.08\"}],\"acceptedPaymentMethods\":[{\"paymentMethodName\":\"Card\",\"fees\":[{\"feeItemName\":\"Packing\",\"value\":\"10\"}]},{\"paymentMethodName\":\"Cash\",\"fees\":[{\"feeItemName\":\"Packing\",\"value\":\"5\"}]}]}",
-                  "{\"name\":\"Outlet\",\"fees\":[{\"feeItemName\":\"Tax\",\"value\":\"0\"}],\"acceptedPaymentMethods\":[]}",
+                  "{\"name\":\"Market\",\"fees\":[{\"feeItemName\":\"Tax\",\"value\":\"0\"}],\"acceptedPaymentMethods\":[]}",
                   "{\"name\":\"Shop\",\"fees\":[{\"feeItemName\":\"Packing\",\"value\":\"15\"},{\"feeItemName\":\"Tax\",\"value\":\"0.1\"}],\"acceptedPaymentMethods\":[{\"paymentMethodName\":\"Card\",\"fees\":[]},{\"paymentMethodName\":\"Cash\",\"fees\":[]}]}"
                 ],
                 "paymentMethods" : [
@@ -11427,8 +10673,7 @@
           "{\"name\":\"Bank\",\"isCardless\":false,\"isBankTransfer\":false}",
           "{\"name\":\"Card\",\"isCardless\":false,\"isBankTransfer\":false}",
           "{\"name\":\"Cash\",\"isCardless\":false,\"isBankTransfer\":false}",
-          "{\"name\":\"Market\",\"fees\":[{\"feeItemName\":\"Tax\",\"value\":\"0.08\"}],\"acceptedPaymentMethods\":[{\"paymentMethodName\":\"Card\",\"fees\":[{\"feeItemName\":\"Packing\",\"value\":\"10\"}]},{\"paymentMethodName\":\"Cash\",\"fees\":[{\"feeItemName\":\"Packing\",\"value\":\"5\"}]}]}",
-          "{\"name\":\"Outlet\",\"fees\":[{\"feeItemName\":\"Tax\",\"value\":\"0\"}],\"acceptedPaymentMethods\":[]}",
+          "{\"name\":\"Market\",\"fees\":[{\"feeItemName\":\"Tax\",\"value\":\"0\"}],\"acceptedPaymentMethods\":[]}",
           "{\"name\":\"Shop\",\"fees\":[{\"feeItemName\":\"Packing\",\"value\":\"15\"},{\"feeItemName\":\"Tax\",\"value\":\"0.1\"}],\"acceptedPaymentMethods\":[{\"paymentMethodName\":\"Card\",\"fees\":[]},{\"paymentMethodName\":\"Cash\",\"fees\":[]}]}",
           "{\"name\":\"Card fee\",\"calculation\":\"rate\",\"rateBase\":\"chargedAmount\",\"rounding\":\"roundHalfUp\",\"defaultValue\":\"0.05\",\"appliesToNewOrders\":true}",
           "{\"name\":\"Packing\",\"calculation\":\"fixedAmount\",\"rateBase\":\"chargedAmount\",\"rounding\":\"roundHalfUp\",\"defaultValue\":\"0.05\",\"appliesToNewOrders\":true}",
@@ -11724,10 +10969,10 @@
                     "value" : "0"
                   }
                 ],
-                "name" : "Outlet"
+                "name" : "Market"
               },
               "onCollision" : "refuse",
-              "originalName" : "Outlet"
+              "originalName" : "Market"
             }
           }
         ]
@@ -11778,7 +11023,6 @@
                 ],
                 "orderSources" : [
                   "{\"name\":\"Corner shop\",\"fees\":[{\"feeItemName\":\"Tax\",\"value\":\"1\"}],\"acceptedPaymentMethods\":[]}",
-                  "{\"name\":\"Market\",\"fees\":[{\"feeItemName\":\"Tax\",\"value\":\"0.08\"}],\"acceptedPaymentMethods\":[{\"paymentMethodName\":\"Card\",\"fees\":[{\"feeItemName\":\"Packing\",\"value\":\"10\"}]},{\"paymentMethodName\":\"Cash\",\"fees\":[{\"feeItemName\":\"Packing\",\"value\":\"5\"}]}]}",
                   "{\"name\":\"Outlet\",\"fees\":[],\"acceptedPaymentMethods\":[]}"
                 ],
                 "paymentMethods" : [
@@ -11798,15 +11042,14 @@
           "{\"name\":\"Card\",\"isCardless\":false,\"isBankTransfer\":false}",
           "{\"name\":\"Cash\",\"isCardless\":false,\"isBankTransfer\":false}",
           "{\"name\":\"Corner shop\",\"fees\":[{\"feeItemName\":\"Tax\",\"value\":\"1\"}],\"acceptedPaymentMethods\":[]}",
-          "{\"name\":\"Market\",\"fees\":[{\"feeItemName\":\"Tax\",\"value\":\"0.08\"}],\"acceptedPaymentMethods\":[{\"paymentMethodName\":\"Card\",\"fees\":[{\"feeItemName\":\"Packing\",\"value\":\"10\"}]},{\"paymentMethodName\":\"Cash\",\"fees\":[{\"feeItemName\":\"Packing\",\"value\":\"5\"}]}]}",
           "{\"name\":\"Outlet\",\"fees\":[],\"acceptedPaymentMethods\":[]}",
           "{\"name\":\"Card fee\",\"calculation\":\"rate\",\"rateBase\":\"chargedAmount\",\"rounding\":\"roundHalfUp\",\"defaultValue\":\"0.05\",\"appliesToNewOrders\":true}",
           "{\"name\":\"Packing\",\"calculation\":\"fixedAmount\",\"rateBase\":\"chargedAmount\",\"rounding\":\"roundHalfUp\",\"defaultValue\":\"0.05\",\"appliesToNewOrders\":true}",
           "{\"name\":\"Platform fee\",\"calculation\":\"rate\",\"rateBase\":\"chargedAmount\",\"rounding\":\"roundHalfUp\",\"defaultValue\":\"0.05\",\"appliesToNewOrders\":true}",
           "{\"name\":\"Tax\",\"calculation\":\"rate\",\"rateBase\":\"chargedAmount\",\"rounding\":\"roundHalfUp\",\"defaultValue\":\"0.05\",\"appliesToNewOrders\":true}",
           "{\"id\":\"A0001\",\"customerName\":\"Amy\",\"customerInitials\":\"AM\",\"customerTier\":\"regular\",\"status\":\"confirmed\",\"currency\":\"TWD\",\"date\":1776225600000,\"items\":[],\"itemCost\":\"0\",\"domesticShipping\":\"0\",\"internationalShipping\":\"0\",\"foreignDomesticShipping\":\"0\",\"chargedAmount\":\"0\",\"cardlessDeductionAmount\":\"0\",\"cardlessSupplementAmount\":\"0\",\"orderSource\":\"Corner shop\",\"categories\":[],\"paymentMethod\":\"Cash\",\"notes\":\"\",\"reconciliationStatus\":\"\",\"campaignNames\":[],\"paymentReceiptStatus\":\"pending\",\"photos\":[],\"mergedSourceIds\":[],\"feeEntries\":[]}",
-          "{\"id\":\"A0002\",\"customerName\":\"Amy\",\"customerInitials\":\"AM\",\"customerTier\":\"regular\",\"status\":\"confirmed\",\"currency\":\"TWD\",\"date\":1776225600000,\"items\":[],\"itemCost\":\"0\",\"domesticShipping\":\"0\",\"internationalShipping\":\"0\",\"foreignDomesticShipping\":\"0\",\"chargedAmount\":\"0\",\"cardlessDeductionAmount\":\"0\",\"cardlessSupplementAmount\":\"0\",\"orderSource\":\"Market\",\"categories\":[],\"paymentMethod\":\"Cash\",\"notes\":\"\",\"reconciliationStatus\":\"\",\"campaignNames\":[],\"paymentReceiptStatus\":\"pending\",\"photos\":[],\"mergedSourceIds\":[],\"feeEntries\":[]}",
-          "{\"id\":\"A0003\",\"customerName\":\"Amy\",\"customerInitials\":\"AM\",\"customerTier\":\"regular\",\"status\":\"confirmed\",\"currency\":\"TWD\",\"date\":1776225600000,\"items\":[],\"itemCost\":\"0\",\"domesticShipping\":\"0\",\"internationalShipping\":\"0\",\"foreignDomesticShipping\":\"0\",\"chargedAmount\":\"0\",\"cardlessDeductionAmount\":\"0\",\"cardlessSupplementAmount\":\"0\",\"orderSource\":\"Outlet\",\"categories\":[],\"paymentMethod\":\"Cash\",\"notes\":\"\",\"reconciliationStatus\":\"\",\"campaignNames\":[],\"paymentReceiptStatus\":\"pending\",\"photos\":[],\"mergedSourceIds\":[],\"feeEntries\":[]}"
+          "{\"id\":\"A0002\",\"customerName\":\"Amy\",\"customerInitials\":\"AM\",\"customerTier\":\"regular\",\"status\":\"confirmed\",\"currency\":\"TWD\",\"date\":1776225600000,\"items\":[],\"itemCost\":\"0\",\"domesticShipping\":\"0\",\"internationalShipping\":\"0\",\"foreignDomesticShipping\":\"0\",\"chargedAmount\":\"0\",\"cardlessDeductionAmount\":\"0\",\"cardlessSupplementAmount\":\"0\",\"orderSource\":\"Outlet\",\"categories\":[],\"paymentMethod\":\"Cash\",\"notes\":\"\",\"reconciliationStatus\":\"\",\"campaignNames\":[],\"paymentReceiptStatus\":\"pending\",\"photos\":[],\"mergedSourceIds\":[],\"feeEntries\":[]}",
+          "{\"id\":\"A0003\",\"customerName\":\"Amy\",\"customerInitials\":\"AM\",\"customerTier\":\"regular\",\"status\":\"confirmed\",\"currency\":\"TWD\",\"date\":1776225600000,\"items\":[],\"itemCost\":\"0\",\"domesticShipping\":\"0\",\"internationalShipping\":\"0\",\"foreignDomesticShipping\":\"0\",\"chargedAmount\":\"0\",\"cardlessDeductionAmount\":\"0\",\"cardlessSupplementAmount\":\"0\",\"orderSource\":\"Closed shop\",\"categories\":[],\"paymentMethod\":\"Cash\",\"notes\":\"\",\"reconciliationStatus\":\"\",\"campaignNames\":[],\"paymentReceiptStatus\":\"pending\",\"photos\":[],\"mergedSourceIds\":[],\"feeEntries\":[]}"
         ]
       },
       "input" : {
@@ -12079,7 +11322,7 @@
                 "name" : "Outlet"
               },
               "onCollision" : "merge",
-              "originalName" : "Closed shop"
+              "originalName" : "Market"
             }
           }
         ]

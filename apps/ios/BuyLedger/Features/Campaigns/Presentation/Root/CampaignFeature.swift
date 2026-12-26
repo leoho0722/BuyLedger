@@ -5,92 +5,49 @@
 //  Created by Leo Ho on 2026/5/30.
 //
 
+import BuyLedgerSharedPresentation
 import ComposableArchitecture
-import Foundation
+import OSLog
 
-/// 開團分頁的容器：持有共用資料，轉送列表與詳情的請求，並把寫入與呈現結果交給對應的子 Feature
+/// 開團分頁的路由：持有清單、詳情與表單的共用 Store 元素，處理導覽、表單呈現與提醒要求的轉送
 @Reducer
 struct CampaignFeature {
 
     // MARK: - State
 
-    /// 容器狀態：共用資料的來源、子 Feature 狀態與詳情導覽堆疊
+    /// 三種共用 Store 元素與跨詳情保留的篩選
     @ObservableState
     struct State: Equatable {
 
-        /// 目前載入的開團，依開團日期由新到舊排序
-        @Shared var campaigns: [Campaign]
-
-        /// 訂單投影，由 ``RootFeature`` 單向同步，列表與詳情只讀
-        @Shared var orders: [LedgerOrder]
+        /// 開團清單的共用 Store 元素，只在關卡是 `ready` 時存在，由根功能建立
+        var list: ListElement.State?
 
         /// 詳情頁「只看未收款」篩選，跨導覽保留
-        @Shared(value: false) var isShowingUnpaidOnly: Bool
+        var isShowingUnpaidOnly = false
 
-        /// 各開團的提醒連結，只有提醒子 Feature 寫入
-        @Shared var reminderLinks: [Campaign.ID: CampaignReminderLink]
-
-        /// 開團載入與自動結單子 Feature 的狀態
-        var load: CampaignLoadFeature.State
-
-        /// 列表子 Feature 的狀態
-        var list: CampaignListFeature.State
-
-        /// 提醒連結載入與行事曆提醒子 Feature 的狀態
-        var reminder: CampaignReminderFeature.State
-
-        /// 開團寫入子 Feature 的狀態
-        var writes: CampaignWritesFeature.State
-
-        /// 呈現子 Feature 的狀態：編輯表單、alert 與一次性通知的佇列
+        /// 呈現子 Feature 的狀態：表單元素與 sheet 的關閉進度
         var presentation = CampaignPresentationFeature.State()
 
         /// 已推入的詳情堆疊，同一時間最多一個
         var path = StackState<Path.State>()
 
-        /// 建立容器與各子層，共享資料的引用同時指派給自己與子層
-        init() {
-            let sharedCampaigns = Shared<[Campaign]>(value: [])
-            let sharedOrders = Shared<[LedgerOrder]>(value: [])
-            let sharedReminderLinks = Shared<[Campaign.ID: CampaignReminderLink]>(value: [:])
-            self._campaigns = sharedCampaigns
-            self._orders = sharedOrders
-            self._reminderLinks = sharedReminderLinks
-            let load = CampaignLoadFeature.State(campaigns: sharedCampaigns)
-            self.load = load
-            self.list = CampaignListFeature.State(
-                campaigns: SharedReader(sharedCampaigns),
-                orders: SharedReader(sharedOrders),
-                isLoading: SharedReader(load.$isLoading),
-                hasLoaded: SharedReader(load.$hasLoaded),
-                errorMessage: SharedReader(load.$errorMessage)
-            )
-            self.reminder = CampaignReminderFeature.State(links: sharedReminderLinks)
-            self.writes = CampaignWritesFeature.State(campaigns: sharedCampaigns)
+        /// 目前詳情的開團識別值；沒有開啟詳情時為 `nil`
+        var detailCampaignID: Campaign.ID? {
+            guard let handle = path.last?.detail?.handle else {
+                return nil
+            }
+            // 只由 reducer 與畫面讀取，兩者都在主執行緒執行但沒有標記 actor
+            return MainActor.assumeIsolated {
+                handle.host.viewState.campaignID
+            }
         }
 
-        /// 以指定開團取代堆疊成為唯一的詳情；找不到開團時不動
+        /// 以指定詳情取代堆疊，成為唯一的詳情
         ///
-        /// - Parameter campaignID: 要顯示詳情的開團識別值
-        mutating func showDetail(campaignID: Campaign.ID) {
-            guard campaigns.contains(where: { $0.id == campaignID }) else {
-                return
-            }
-            if path.count == 1, path.last?.detail?.campaignID == campaignID {
-                return
-            }
+        /// - Parameter handle: 詳情的共用 Store
+        mutating func showDetail(_ handle: CampaignDetailStoreFactory.Handle) {
             path.removeAll()
-            path.append(
-                .detail(
-                    CampaignDetailFeature.State(
-                        campaignID: campaignID,
-                        campaigns: SharedReader($campaigns),
-                        orders: SharedReader($orders),
-                        reminderLinks: SharedReader($reminderLinks),
-                        isShowingUnpaidOnly: $isShowingUnpaidOnly
-                    )
-                )
-            )
+            path.append(.detail(DetailElement.State(handle: handle)))
         }
 
         /// 清空所有詳情路徑，回到開團根清單
@@ -98,22 +55,27 @@ struct CampaignFeature {
             path.removeAll()
         }
 
-        /// 載入完成後只移除已不存在開團的詳情
-        mutating func applyLoadedCampaigns() {
-            path.popUnavailable(campaigns: campaigns)
+        /// 移除指定的詳情；已經換成另一個詳情時不動
+        ///
+        /// - Parameter id: 要移除的詳情識別值
+        mutating func closeDetail(id: ObjectIdentifier) {
+            guard path.last?.detail?.id == id else {
+                return
+            }
+            path.removeAll()
         }
 
-        /// 更新列表的日期脈絡，不重新載入或評估結單狀態
-        ///
-        /// - Parameter context: 殼層解析後的目前日期與行事曆
-        mutating func refreshDateContext(_ context: CampaignDateContext) {
-            list.dateContext = context
+        /// 移除所有共用 Store 元素；共用資料庫不能使用時不留著讀它的 Store
+        mutating func removeStores() {
+            list = nil
+            path.removeAll()
+            presentation = CampaignPresentationFeature.State()
         }
     }
 
     // MARK: - Action
 
-    /// 容器的使用者操作、對根功能的委派，以及各子 Feature 與導覽的事件
+    /// 容器的使用者操作、三種元素的事件、共用 Store 輸出轉成的事件與對根功能的委派
     enum Action {
 
         /// 使用者在容器畫面上的操作
@@ -126,58 +88,55 @@ struct CampaignFeature {
         /// - Parameter action: 要交給根畫面的意圖
         case delegate(Delegate)
 
+        /// 清單元素的事件
+        ///
+        /// - Parameter action: 元素送出的事件
+        case list(ListElement.Action)
+
         /// 詳情導覽堆疊的事件
         ///
-        /// - Parameter action: 堆疊元素的操作與返回
+        /// - Parameter action: 堆疊元素的事件
         case path(StackActionOf<Path>)
-
-        /// 列表子 Feature 的事件
-        ///
-        /// - Parameter action: 列表操作與委派請求
-        case list(CampaignListFeature.Action)
-
-        /// 開團載入子 Feature 的事件
-        ///
-        /// - Parameter action: 讀取結果、自動結單結果或失敗委派
-        case load(CampaignLoadFeature.Action)
-
-        /// 父層要求載入開團，由載入子層處理去重
-        case loadRequested
-
-        /// 父層轉來的帳本變更通知，由載入子層決定要不要重新讀取
-        ///
-        /// - Parameter sequence: 通知帶來的變更序號
-        case refreshRequested(sequence: Int64)
 
         /// 呈現子 Feature 的事件
         ///
-        /// - Parameter action: 編輯表單與 alert 的事件、一次性通知與子層委派
+        /// - Parameter action: 表單的輸出、關閉與子層委派
         case presentation(CampaignPresentationFeature.Action)
 
-        /// 提醒子 Feature 的事件
+        /// 前往一個目的地；清單、詳情與其他分頁都經過這裡
         ///
-        /// - Parameter action: 連結載入、提醒調解與其失敗結果
-        case reminder(CampaignReminderFeature.Action)
+        /// - Parameter destination: 要前往的目的地
+        case navigationRequested(AppDestination)
 
-        /// 寫入子 Feature 的事件
+        /// 表單與詳情的提醒要求，交給開團清單的共用 Store
         ///
-        /// - Parameter action: 開團寫入請求與結果
-        case writes(CampaignWritesFeature.Action)
+        /// - Parameter request: 提醒要求
+        case reminderRequested(CampaignReminderRequest)
+
+        /// 使用者切換只看未收款，之後建立的詳情沿用
+        ///
+        /// - Parameter isShowingUnpaidOnly: 是否只顯示尚未全部收款的客戶
+        case unpaidOnlyChanged(Bool)
+
+        /// 詳情要求關閉；帶著識別值，移除元素之後補送的要求不會關掉另一個詳情
+        ///
+        /// - Parameter id: 要關閉的詳情識別值
+        case detailCloseRequested(ObjectIdentifier)
 
         /// 容器畫面送出的操作
         @CasePathable
-        enum View {
+        enum View: Equatable {
 
-            /// 容器出現，轉送提醒連結載入請求
-            case task
+            /// 系統返回開團清單
+            case detailClosed
 
-            /// 編輯表單的 sheet 關閉動畫結束，讓暫存的通知接著呈現
-            case formSheetDismissed
-
-            /// 原生分欄選取改變或返回清單
+            /// 下滑關閉表單時，表單的共用 Store 立刻交出的輸出
             ///
-            /// - Parameter campaignID: 選取的開團識別值，`nil` 表示已返回清單
-            case detailSelectionChanged(Campaign.ID?)
+            /// - Parameter output: 要處理的輸出
+            case formOutputReceived(CampaignEditFormViewOutput)
+
+            /// 表單的 sheet 關閉動畫結束，輪到等待中的確認框或通知
+            case formSheetDismissed
         }
 
         /// 開團功能可能發出的跨 feature 意圖
@@ -196,7 +155,12 @@ struct CampaignFeature {
             ///   - to: 儲存後的開團名稱
             case campaignRenamed(from: String, to: String)
 
-            /// 訂單收款狀態變更，轉發到 ``OrdersFeature/Action/receiptStatusChangeRequested(id:status:)``
+            /// 前往開團分頁以外的畫面
+            ///
+            /// - Parameter destination: 要前往的目的地
+            case navigationRequested(AppDestination)
+
+            /// 訂單收款狀態變更，由根功能交給訂單寫入
             ///
             /// - Parameters:
             ///   - orderID: 收款狀態變更的訂單識別值
@@ -207,41 +171,140 @@ struct CampaignFeature {
 
     // MARK: - Dependencies
 
-    /// 日期來源，供新開團、編輯表單與提醒預設時間使用，方便在測試中注入固定值
-    @Dependency(\.date) private var date
+    /// 推入詳情時建立它的共用 Store
+    @Dependency(\.campaignDetailStoreFactory) private var campaignDetailStoreFactory
 
-    /// 行事曆，供提醒時間換算使用，可由測試注入
-    @Dependency(\.calendar) private var calendar
-
-    /// `UUID` 產生器，供新開團與編輯表單的識別值使用，方便在測試中注入固定值
-    @Dependency(\.uuid) private var uuid
+    /// 呈現表單時建立它的共用 Store
+    @Dependency(\.campaignEditFormStoreFactory) private var campaignEditFormStoreFactory
 
     // MARK: - Body
 
-    /// 組合各子 Feature，容器自己的轉送與分派邏輯在 `core(state:action:)`
+    /// 組合呈現子 Feature 與兩種元素，路由邏輯在 `core(state:action:)`
     var body: some ReducerOf<Self> {
-        Scope(state: \.load, action: \.load) {
-            CampaignLoadFeature()
-        }
-
-        Scope(state: \.list, action: \.list) {
-            CampaignListFeature()
-        }
-
-        Scope(state: \.reminder, action: \.reminder) {
-            CampaignReminderFeature()
-        }
-
-        Scope(state: \.writes, action: \.writes) {
-            CampaignWritesFeature()
-        }
-
         Scope(state: \.presentation, action: \.presentation) {
             CampaignPresentationFeature()
         }
 
         Reduce(core)
+            .ifLet(\.list, action: \.list) {
+                ListElement()
+            }
             .forEach(\.path, action: \.path)
+    }
+}
+
+// MARK: - Nested Types
+
+extension CampaignFeature {
+
+    /// 開團清單的元素
+    typealias ListElement = SharedStoreElementFeature<
+        CampaignListViewState,
+        any SharedPresentation.campaigns.CampaignListIntent,
+        CampaignListViewOutput
+    >
+
+    /// 開團詳情的元素
+    typealias DetailElement = SharedStoreElementFeature<
+        CampaignDetailViewState,
+        any SharedPresentation.campaigns.CampaignDetailIntent,
+        CampaignDetailViewOutput
+    >
+}
+
+// MARK: - Internal Method
+
+extension CampaignFeature {
+
+    /// 把清單的輸出轉成路由事件，收到 `.delegate` 與移除元素時補送都經過這裡
+    ///
+    /// - Parameter output: 清單共用 Store 的輸出
+    /// - Returns: 路由事件
+    static func action(forList output: CampaignListViewOutput) -> Action {
+        switch output {
+        case .navigate(let destination):
+            .navigationRequested(destination)
+
+        case .campaignDeleted(let name):
+            .delegate(.campaignDeleted(name: name))
+        }
+    }
+
+    /// 把詳情的輸出轉成路由事件，收到 `.delegate` 與移除元素時補送都經過這裡
+    ///
+    /// - Parameters:
+    ///   - output: 詳情共用 Store 的輸出
+    ///   - id: 送出輸出的詳情識別值
+    /// - Returns: 路由事件
+    static func action(
+        forDetail output: CampaignDetailViewOutput,
+        of id: ObjectIdentifier
+    ) -> Action {
+        switch output {
+        case .navigate(let destination):
+            .navigationRequested(destination)
+
+        case .closeRequested:
+            .detailCloseRequested(id)
+
+        case .campaignDeleted(let name):
+            .delegate(.campaignDeleted(name: name))
+
+        case .reminderRequested(let request):
+            .reminderRequested(request)
+
+        case .unpaidOnlyChanged(let isShowingUnpaidOnly):
+            .unpaidOnlyChanged(isShowingUnpaidOnly)
+
+        case .receiptStatusToggleRequested(let orderID, let status):
+            .delegate(.receiptStatusToggled(orderID: orderID, status: status))
+        }
+    }
+}
+
+extension CampaignFeature.State {
+
+    /// 開團分頁持有的所有共用 Store，依畫面順序：清單、詳情、表單
+    ///
+    /// - Parameter embed: 把路由事件包成父層事件
+    /// - Returns: 目前持有的共用 Store
+    func sharedStores<ParentAction: SendableMetatype>(
+        embed: @escaping @MainActor (_ action: CampaignFeature.Action) -> ParentAction
+    ) -> [SharedStoreEntry<ParentAction>] {
+        var entries: [SharedStoreEntry<ParentAction>] = []
+        if let list {
+            entries.append(
+                SharedStoreEntry(list.handle) { output in
+                    embed(CampaignFeature.action(forList: output))
+                }
+            )
+        }
+        entries += path.map { $0.sharedStore(embed: embed) }
+        if let form = presentation.sharedStore(embed: { embed(.presentation($0)) }) {
+            entries.append(form)
+        }
+        return entries
+    }
+}
+
+extension CampaignFeature.Path.State {
+
+    /// 這個元素持有的共用 Store
+    ///
+    /// 逐一列出每種畫面，新增畫面時編譯器要求在此決定
+    ///
+    /// - Parameter embed: 把路由事件包成父層事件
+    /// - Returns: 元素持有的共用 Store
+    func sharedStore<ParentAction: SendableMetatype>(
+        embed: @escaping @MainActor (_ action: CampaignFeature.Action) -> ParentAction
+    ) -> SharedStoreEntry<ParentAction> {
+        switch self {
+        case .detail(let element):
+            let id = element.id
+            return SharedStoreEntry(element.handle) { output in
+                embed(CampaignFeature.action(forDetail: output, of: id))
+            }
+        }
     }
 }
 
@@ -249,166 +312,126 @@ struct CampaignFeature {
 
 private extension CampaignFeature {
 
-    /// 處理列表與詳情的請求、子 Feature 的委派與寫入結果，呈現事件交給呈現子 Feature
+    /// 處理畫面操作、三種元素的輸出與導覽，資料的讀寫都在共用 Store
     ///
     /// - Parameters:
-    ///   - state: 開團容器狀態
-    ///   - action: 使用者操作、子 Feature 委派或導覽事件
-    /// - Returns: 子 Feature 的請求或根功能同步意圖
+    ///   - state: 路由狀態，直接就地修改
+    ///   - action: 使用者操作、元素事件或輸出轉成的事件
+    /// - Returns: 後續的事件或根功能同步意圖
     func core(state: inout State, action: Action) -> Effect<Action> {
         switch action {
-        case .view(.task):
-            return .send(.reminder(.linksRequested))
+        case .view(.detailClosed):
+            state.clearDetail()
+            return .none
+
+        case .view(.formOutputReceived(let output)):
+            guard let id = state.presentation.form?.id else {
+                return .none
+            }
+            return .send(
+                .presentation(CampaignPresentationFeature.action(forForm: output, of: id))
+            )
 
         case .view(.formSheetDismissed):
             state.presentation.finishFormClosing()
             return .none
 
-        case .view(.detailSelectionChanged(let campaignID)):
-            if let campaignID {
-                state.showDetail(campaignID: campaignID)
-            } else {
-                state.clearDetail()
-            }
-            return .none
-
         case .delegate:
             return .none
 
-        case .path(.element(id: _, action: .detail(.delegate(.requested(let request))))):
-            return fulfill(request, state: &state)
+        case .list(.delegate(let output)):
+            return .send(Self.action(forList: output))
+
+        case .path(.element(id: let elementID, action: .detail(.delegate(let output)))):
+            guard let id = state.path[id: elementID, case: \.detail]?.id else {
+                return .none
+            }
+            return .send(Self.action(forDetail: output, of: id))
 
         case .path:
             return .none
 
-        case .list(.delegate(.requested(let request))):
-            return fulfill(request, state: &state)
+        case .presentation(.delegate(.campaignRenamed(let from, let to))):
+            return .send(.delegate(.campaignRenamed(from: from, to: to)))
 
-        case .list(.delegate(.loadRequested)):
-            return .send(.load(.loadRequested))
-
-        case .list:
-            return .none
-
-        case .load(.delegate(.autoCloseFailed)):
-            return .send(.presentation(.noticeRequested(.autoCloseFailure)))
-
-        case .load(.delegate(.contentApplied)):
-            state.applyLoadedCampaigns()
-            return .none
-
-        case .load:
-            return .none
-
-        case .loadRequested:
-            return .send(.load(.loadRequested))
-
-        case .refreshRequested(let sequence):
-            return .send(.load(.refreshRequested(sequence: sequence)))
-
-        case .presentation(.delegate(.saveRequested(let request))):
-            return save(request, state: &state)
-
-        case .presentation(.delegate(.deleteConfirmed(let id))):
-            guard let campaign = state.campaigns.first(where: { $0.id == id }) else {
-                return .none
-            }
-            return .send(.writes(.deleteRequested(id: id, name: campaign.name)))
-
-        case .presentation(.delegate(.settleConfirmed(let id))):
-            return .send(.writes(.settleRequested(id)))
+        case .presentation(.delegate(.reminderRequested(let request))):
+            return .send(.reminderRequested(request))
 
         case .presentation:
             return .none
 
-        case .reminder(.delegate(.failed(let failure))):
-            return .send(.presentation(.noticeRequested(.reminderFailure(failure))))
+        case .navigationRequested(let destination):
+            return navigate(to: destination, state: &state)
 
-        case .reminder:
+        case .reminderRequested(let request):
+            return deliver(request, to: state.list)
+
+        case .unpaidOnlyChanged(let isShowingUnpaidOnly):
+            state.isShowingUnpaidOnly = isShowingUnpaidOnly
             return .none
 
-        case .writes(.delegate(.saved(let request?))):
-            return .send(.reminder(.reconcileRequested(request)))
-
-        case .writes(.delegate(.renamed(let from, let to))):
-            return .send(.delegate(.campaignRenamed(from: from, to: to)))
-
-        case .writes(.delegate(.deleted(let deletion))):
-            let id = deletion.id
-            let eventIdentifier = deletion.eventIdentifier
-            state.path.popDetail(campaignID: id)
-            return .concatenate(
-                .send(.delegate(.campaignDeleted(name: deletion.name))),
-                .send(.reminder(.campaignRemoved(campaignID: id, eventIdentifier: eventIdentifier)))
-            )
-
-        case .writes(.delegate(.failed(let failure))):
-            return .send(.presentation(.noticeRequested(.writeFailure(failure))))
-
-        case .writes:
+        case .detailCloseRequested(let id):
+            state.closeDetail(id: id)
             return .none
         }
     }
 
-    /// 依列表或詳情送出的請求解析操作，並交由容器或呈現子 Feature 套用
+    /// 開啟詳情或表單，其他目的地交給根功能
+    ///
+    /// 逐一列出每個種類，新增目的地時編譯器要求在此決定
     ///
     /// - Parameters:
-    ///   - request: 列表或詳情送出的請求
-    ///   - state: 開團容器狀態，直接就地修改
-    /// - Returns: 容器接續執行的 Effect，沒有就回 `.none`
-    func fulfill(_ request: CampaignRequest, state: inout State) -> Effect<Action> {
-        switch CampaignRequestPlan.fulfill(
-            request,
-            campaigns: state.campaigns,
-            reminderLinks: state.reminderLinks
-        ) {
-        case .none:
-            return .none
-
-        case .edit(let original, let link):
-            let form = CampaignEditFeature.State(
-                original: original,
-                link: link,
-                id: uuid(),
-                now: date.now,
-                calendar: calendar
+    ///   - destination: 要前往的目的地
+    ///   - state: 路由狀態，直接就地修改
+    /// - Returns: 交給根功能的委派，沒有就回 `.none`
+    func navigate(to destination: AppDestination, state: inout State) -> Effect<Action> {
+        switch destination {
+        case .campaignDetail(let campaignID):
+            // 沒有清單時共用資料庫還不能使用，不建立讀它的 Store
+            guard state.list != nil, state.detailCampaignID != campaignID else {
+                return .none
+            }
+            let request = CampaignDetailStoreFactory.Request(
+                campaignID: campaignID,
+                isShowingUnpaidOnly: state.isShowingUnpaidOnly
             )
-            state.presentation.present(.edit(form))
+            state.showDetail(campaignDetailStoreFactory.make(request))
             return .none
 
-        case .present(let destination):
-            state.presentation.present(destination)
+        case .campaignForm(let campaignID):
+            guard state.list != nil, state.presentation.form == nil else {
+                return .none
+            }
+            state.presentation.presentForm(campaignEditFormStoreFactory.make(campaignID))
             return .none
 
-        case .send(let action):
-            return .send(action)
+        case .allCampaigns, .allOrders, .migrationStatus, .newOrder, .ordersOfCategory,
+                .ordersOfCustomer:
+            return .send(.delegate(.navigationRequested(destination)))
         }
     }
 
-    /// 以最新開團清單驗證重名，通過才關閉表單並轉送儲存計畫
+    /// 把提醒要求交給開團清單的共用 Store；直接送進 Store，清單的畫面不在時也會處理
     ///
     /// - Parameters:
-    ///   - request: 表單送出的儲存意圖
-    ///   - state: 容器狀態
-    /// - Returns: 重名時只把原因寫回表單；通過時轉送給寫入子 Feature
-    func save(_ request: CampaignEditFeature.SaveRequest, state: inout State) -> Effect<Action> {
-        if CampaignSavePlan.conflicts(
-            name: request.name,
-            originalName: request.original?.name,
-            editingID: request.original?.id,
-            campaigns: state.campaigns
-        ) {
-            state.presentation.showNameConflict()
+    ///   - request: 提醒要求
+    ///   - list: 清單的元素
+    /// - Returns: 送出一次意圖的 Effect
+    func deliver(
+        _ request: CampaignReminderRequest,
+        to list: ListElement.State?
+    ) -> Effect<Action> {
+        guard let handle = list?.handle else {
+            // 表單與詳情只在清單存在時開啟，走到這裡代表關卡在寫入途中離開 `ready`
+            AppLogger.sharedStore.error("開團清單不存在，提醒要求沒有處理")
             return .none
         }
-        state.presentation.closeFormForSave()
-        let id = request.original?.id ?? uuid().uuidString
-        let plan = CampaignSavePlan.make(
-            request: request,
-            existingLink: state.reminderLinks[id],
-            newID: id,
-            calendar: calendar
-        )
-        return .send(.writes(.saveRequested(plan)))
+        return .run { @MainActor _ in
+            handle.host.send(
+                SharedPresentation.campaigns.CampaignListIntent.ReminderRequested(
+                    request: request.sharedReminderRequest
+                )
+            )
+        }
     }
 }

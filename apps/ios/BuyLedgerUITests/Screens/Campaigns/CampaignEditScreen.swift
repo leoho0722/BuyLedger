@@ -50,11 +50,34 @@ extension CampaignEditScreen {
     var reminderDatePicker: XCUIElement {
         app.descendants(matching: .any)[BLAccessibilityID.CampaignEdit.reminderDatePicker]
     }
+
+    /// 說明沒有存成功原因的文字
+    var problemMessage: XCUIElement {
+        app.descendants(matching: .any)[BLAccessibilityID.CampaignEdit.problemMessage].firstMatch
+    }
 }
 
 // MARK: - Internal Method
 
 extension CampaignEditScreen {
+
+    /// 取消有未儲存內容的表單並確認捨棄，等待表單關閉
+    ///
+    /// - Parameters:
+    ///   - file: 失敗時回報的檔案位置
+    ///   - line: 失敗時回報的行號
+    /// - Throws: 支援的 UI 操作或等待失敗時丟出測試錯誤
+    func discardChanges(
+        file: StaticString = #filePath,
+        line: UInt = #line
+    ) throws(UITestError) {
+        let button = app.buttons[BLAccessibilityID.CampaignEdit.cancelButton]
+        try button.tapAfterWaiting(in: app, file: file, line: line)
+        try app.tapAlertButton(label: "捨棄變更", file: file, line: line)
+        guard rootElement.waitForDisappearance() else {
+            try app.stopWithDiagnostics("確認捨棄後開團表單未關閉", file: file, line: line)
+        }
+    }
 
     /// 以 return 收起名稱欄鍵盤並確認焦點解除
     ///
@@ -222,6 +245,18 @@ extension CampaignEditScreen {
     func tapSave(file: StaticString = #filePath, line: UInt = #line) throws(UITestError) {
         let button = app.buttons[BLAccessibilityID.CampaignEdit.saveButton]
         try button.tapAfterWaiting(in: app, file: file, line: line)
+    }
+
+    /// 等待表單顯示指定的原因
+    ///
+    /// - Parameters:
+    ///   - message: 預期的完整文字
+    ///   - timeout: 等待文字出現的秒數
+    /// - Returns: 原因文字是否在逾時前整個等於預期
+    func waitForProblem(_ message: String, timeout: TimeInterval = 10) -> Bool {
+        Polling.wait(timeout: timeout) {
+            problemMessage.exists && problemMessage.label == message
+        }
     }
 }
 

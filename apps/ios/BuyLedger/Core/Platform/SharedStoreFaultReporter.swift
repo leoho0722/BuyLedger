@@ -28,10 +28,12 @@ final class SharedStoreFaultReporter: KotlinBase, SharedPresentation.StoreFaultR
     /// 指定寫下紀錄與中止的方式
     ///
     /// - Parameters:
-    ///   - record: 寫下一筆紀錄，預設寫進 `AppLogger.sharedStore`
+    ///   - record: 以指定的等級寫下一筆紀錄，預設寫進 `AppLogger.sharedStore`
     ///   - fail: 讓偵錯版中止，預設 `assertionFailure`
     init(
-        record: @escaping Record = { AppLogger.sharedStore.fault("\($0, privacy: .public)") },
+        record: @escaping Record = { level, message in
+            AppLogger.sharedStore.log(level: level, "\(message, privacy: .public)")
+        },
         fail: @escaping Fail = { assertionFailure($0) }
     ) {
         self.record = record
@@ -43,20 +45,19 @@ final class SharedStoreFaultReporter: KotlinBase, SharedPresentation.StoreFaultR
 
     /// 記錄一個錯誤；代表程式寫錯時，記錄後讓偵錯版中止
     ///
+    /// 讀取失敗與離開畫面後寫入失敗是正常使用也會發生的情況，以較低的等級記錄
+    ///
     /// - Parameters:
     ///   - kind: 錯誤的種類
     ///   - detail: 出錯的類別名稱，加上函式名稱或失敗的種類
     func report(kind: SharedPresentation.StoreFaultKind, detail: String) {
         let message = "\(kind)：\(detail)"
-        record(message)
-        switch kind {
-        case .OFF_MAIN_THREAD, .REDUCER_FAILED, .EFFECT_FAILED:
-            fail(message)
-
-        // 讀取失敗與離開畫面後寫入失敗是可能發生的情況，不是程式寫錯
-        case .LATE_COMMIT_FAILED, .LOAD_FAILED:
-            break
+        guard kind.isProgrammingError else {
+            record(.error, message)
+            return
         }
+        record(.fault, message)
+        fail(message)
     }
 }
 
@@ -66,8 +67,10 @@ extension SharedStoreFaultReporter {
 
     /// 寫下一筆紀錄
     ///
-    /// - Parameter message: 要寫下的內容
-    typealias Record = @Sendable (_ message: String) -> Void
+    /// - Parameters:
+    ///   - level: 紀錄的等級
+    ///   - message: 要寫下的內容
+    typealias Record = @Sendable (_ level: OSLogType, _ message: String) -> Void
 
     /// 讓偵錯版中止
     ///

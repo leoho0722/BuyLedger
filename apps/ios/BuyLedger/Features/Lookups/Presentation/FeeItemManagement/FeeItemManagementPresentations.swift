@@ -5,7 +5,7 @@
 //  Created by Leo Ho on 2026/11/18.
 //
 
-import ComposableArchitecture
+import BuyLedgerSharedPresentation
 import SwiftUI
 
 /// 費用項目管理的表單與提示，由 `MoreView` 的分欄層掛載
@@ -15,61 +15,84 @@ struct FeeItemManagementPresentations: View {
 
     // MARK: - Properties
 
-    /// 費用項目管理的子 store，表單與提示的狀態由其 `destination` 與 `notice` 持有
-    @Bindable var store: StoreOf<FeeItemManagementFeature>
+    /// 費用項目管理共用 Store 的宿主，提供表單、確認框與通知的狀態
+    let host: FeeItemManagementStoreFactory.Host
+
+    /// 把使用者的操作交給費用項目管理的共用 Store
+    let send: @MainActor (
+        _ intent: any SharedPresentation.lookups.feeitems.FeeItemManagementIntent
+    ) -> Void
 
     // MARK: - Body
 
     /// 不佔版面的宿主，只承載表單與提示的呈現
     var body: some View {
-        Color.clear
-            .frame(width: 0, height: 0)
-            .accessibilityHidden(true)
-            .allowsHitTesting(false)
-            .sheet(
-                item: $store.scope(\.destination?.add, action: \.destination.add),
-                onDismiss: sendFormSheetDismissed,
-                content: editFormSheet
-            )
-            .sheet(
-                item: $store.scope(\.destination?.edit, action: \.destination.edit),
-                onDismiss: sendFormSheetDismissed,
-                content: editFormSheet
-            )
-            .alert($store.scope(\.destination?.alert, action: \.destination.alert))
-            .alert($store.scope(\.notice, action: \.notice))
+        LookupPresentationHost(
+            form: host.viewState.form,
+            deletionCandidate: host.viewState.deletionCandidate,
+            noticeMessage: host.viewState.notice?.message,
+            onAction: { send(intent(for: $0)) }
+        ) { form in
+            // 新增與編輯共用同一份表單
+            FeeItemEditFormSheet(host: host, presentedForm: form, send: send)
+        }
     }
 }
 
-// MARK: - Private Views
+// MARK: - Nested Types
 
-private extension FeeItemManagementPresentations {
+extension FeeItemManagementPresentations {
 
-    /// 費用項目的編輯表單 sheet，新增與編輯共用同一份呈現
+    /// 這個畫面送給共用 Store 的意圖
+    typealias FeeItemManagementIntent
+        = SharedPresentation.lookups.feeitems.FeeItemManagementIntent
+}
+
+// MARK: - Internal Method
+
+extension FeeItemManagementPresentations {
+
+    /// 把主檔管理共有的操作轉成費用項目管理的意圖
     ///
-    /// - Parameter formStore: 表單的子 store
-    /// - Returns: 費用項目的編輯表單
-    func editFormSheet(_ formStore: StoreOf<FeeItemEditFormFeature>) -> some View {
-        FeeItemEditFormSheet(store: formStore)
-    }
-}
+    /// - Parameter action: 使用者對表單與提示的操作
+    /// - Returns: 對應的意圖
+    func intent(for action: LookupManagementAction) -> any FeeItemManagementIntent {
+        switch action {
+        case .formCancelTapped:
+            return FeeItemManagementIntent.CancelButtonTapped.shared
 
-// MARK: - Private Method
+        case .formSaveTapped:
+            return FeeItemManagementIntent.SaveButtonTapped.shared
 
-private extension FeeItemManagementPresentations {
+        case .discardConfirmed:
+            return FeeItemManagementIntent.DiscardConfirmed.shared
 
-    /// 通知 Feature 表單 sheet 的關閉動畫已結束，讓暫存的提示接著顯示
-    func sendFormSheetDismissed() {
-        store.send(.view(.formSheetDismissed))
+        case .discardCancelled:
+            return FeeItemManagementIntent.DiscardCancelled.shared
+
+        case .deletionConfirmed:
+            return FeeItemManagementIntent.DeletionConfirmed.shared
+
+        case .deletionCancelled:
+            return FeeItemManagementIntent.DeletionCancelled.shared
+
+        case .noticeDismissed:
+            return FeeItemManagementIntent.NoticeDismissed.shared
+        }
     }
 }
 
 // MARK: - Preview
 
-#Preview("費用項目管理的表單與提示") {
+#if DEBUG
+
+#Preview("費用項目管理的刪除確認") {
     FeeItemManagementPresentations(
-        store: Store(initialState: FeeItemManagementFeature.State()) {
-            FeeItemManagementFeature()
-        }
+        host: FeeItemManagementStoreFactory.Handle(
+            fixed: .makeSample(deletionCandidate: "平台手續費")
+        ).host,
+        send: { _ in }
     )
 }
+
+#endif

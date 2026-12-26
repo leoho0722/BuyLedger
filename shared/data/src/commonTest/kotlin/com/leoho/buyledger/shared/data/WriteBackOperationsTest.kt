@@ -4,6 +4,7 @@ package com.leoho.buyledger.shared.data
 
 import com.leoho.buyledger.shared.coremodel.OrderSourceInfo
 import com.leoho.buyledger.shared.coremodel.PaymentMethodFlags
+import com.leoho.buyledger.shared.coremodel.PaymentMethodInfo
 import com.leoho.buyledger.shared.data.RecordingWriteBack.FinishedWrite
 import com.leoho.buyledger.shared.domain.FeeItemCollisionPolicy
 import com.leoho.buyledger.shared.domain.LookupItemAddition
@@ -48,6 +49,10 @@ class WriteBackOperationsTest {
         handle.create(ledger.location)
         val table = WriteFunctionTable(ledger.location)
         makeCampaignRepository(handle, writer).saveReminderLink(table.removedLink).valueOrFail()
+        val status = LookupItemAddition(table.renamedStatus, PaymentMethodFlags(false, false))
+        makeLookupRepository(handle, NaturalAsciiCollator(), writer)
+            .addItem(LookupKind.RECONCILIATION_STATUS, status)
+            .valueOrFail()
 
         // When / Then
         verify(table.orders, makeOrderRepository(handle, writer))
@@ -65,18 +70,48 @@ class WriteBackOperationsTest {
         listOf("Fee 1", "Fee 2").forEach { lookups.addFeeItem(makeFeeItem(it)).valueOrFail() }
         val refuse = FeeItemCollisionPolicy.REFUSE
         for (name in listOf("Source 1", "Source 2")) {
-            lookups.updateOrderSource(name, makeSource(name), OrderSourceCollisionPolicy.REFUSE).valueOrFail()
+            val source = LookupItemAddition(name, PaymentMethodFlags(false, false))
+            lookups.addItem(LookupKind.ORDER_SOURCE, source).valueOrFail()
         }
         val initialSequence = handle.changes.sequence.value
 
         // When
         lookups.addFeeItem(makeFeeItem("Fee 1")).valueOrFail()
-        lookups.updateFeeItem("Fee 1", makeFeeItem("Fee 2"), refuse).valueOrFail()
-        lookups.updateOrderSource("Source 1", makeSource("Source 2"), OrderSourceCollisionPolicy.REFUSE).valueOrFail()
+        lookups.updateFeeItem(makeFeeItem("Fee 1"), makeFeeItem("Fee 2"), refuse).valueOrFail()
+        lookups.updateOrderSource(makeSource("Source 1"), makeSource("Source 2"), OrderSourceCollisionPolicy.REFUSE)
+            .valueOrFail()
 
         // Then
         val expected = (5L..7L).map { FinishedWrite(it, null, WriteResultCode.REJECTED) }
         assertEquals(expected, writeBack.finishedWrites.takeLast(3))
+        assertEquals(initialSequence, handle.changes.sequence.value)
+        handle.close()
+    }
+
+    /** 驗證寫入所根據的內容已經過期時沒有操作，變更序號不變 */
+    @Test
+    fun write_內容已經在別處改過_沒有操作() = runTest {
+        // Given
+        handle.create(ledger.location)
+        val campaigns = makeCampaignRepository(handle, writer)
+        val lookups = makeLookupRepository(handle, NaturalAsciiCollator(), writer)
+        val flags = PaymentMethodFlags(isCardless = false, isBankTransfer = false)
+        val missing = makeCampaign("C1")
+        val initialSequence = handle.changes.sequence.value
+
+        // When
+        campaigns.saveCampaign(missing, base = missing).valueOrFail()
+        campaigns.renameCampaign(missing.copy(name = "Renamed"), base = missing).valueOrFail()
+        campaigns.removeCampaign(missing.id).valueOrFail()
+        lookups.renameItem(LookupManagedKind.CATEGORY, LookupItemRename("Missing", "New")).valueOrFail()
+        lookups.applyPaymentMethodEdit(PaymentMethodInfo("Missing", flags), "New", flags).valueOrFail()
+        lookups.updateFeeItem(makeFeeItem("Missing"), makeFeeItem("New"), FeeItemCollisionPolicy.REFUSE).valueOrFail()
+        lookups.updateOrderSource(makeSource("Missing"), makeSource("New"), OrderSourceCollisionPolicy.REFUSE)
+            .valueOrFail()
+
+        // Then
+        val expected = (1L..7L).map { FinishedWrite(it, null, WriteResultCode.REJECTED) }
+        assertEquals(expected, writeBack.finishedWrites)
         assertEquals(initialSequence, handle.changes.sequence.value)
         handle.close()
     }
@@ -120,9 +155,10 @@ class WriteBackOperationsTest {
 
         // When
         lookups.renameItem(LookupManagedKind.CATEGORY, LookupItemRename("Same", " Same ")).valueOrFail()
-        lookups.applyPaymentMethodEdit("Card", " ", PaymentMethodFlags(false, false)).valueOrFail()
+        val card = PaymentMethodInfo("Card", PaymentMethodFlags(false, false))
+        lookups.applyPaymentMethodEdit(card, " ", PaymentMethodFlags(false, false)).valueOrFail()
         lookups.addFeeItem(makeFeeItem(" ")).valueOrFail()
-        lookups.updateOrderSource("Source", makeSource(" "), OrderSourceCollisionPolicy.MERGE).valueOrFail()
+        lookups.updateOrderSource(makeSource("Source"), makeSource(" "), OrderSourceCollisionPolicy.MERGE).valueOrFail()
 
         // Then
         assertEquals(emptyList(), writeBack.begunSequences)

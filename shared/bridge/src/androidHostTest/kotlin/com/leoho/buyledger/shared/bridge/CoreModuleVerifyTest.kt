@@ -8,6 +8,7 @@ import com.leoho.buyledger.shared.capabilities.PreferenceStorage
 import com.leoho.buyledger.shared.capabilities.PreferencesRepository
 import com.leoho.buyledger.shared.coremodel.IdGenerator
 import com.leoho.buyledger.shared.coremodel.NameCollator
+import com.leoho.buyledger.shared.data.CampaignEdits
 import com.leoho.buyledger.shared.data.CampaignRepository
 import com.leoho.buyledger.shared.data.DatabaseHandle
 import com.leoho.buyledger.shared.data.DriverFactory
@@ -15,8 +16,10 @@ import com.leoho.buyledger.shared.data.LedgerQueries
 import com.leoho.buyledger.shared.data.LedgerQueryLoader
 import com.leoho.buyledger.shared.data.LedgerQuerySource
 import com.leoho.buyledger.shared.data.LedgerWriter
+import com.leoho.buyledger.shared.data.LookupEdits
 import com.leoho.buyledger.shared.data.LookupRepository
 import com.leoho.buyledger.shared.data.OrderRepository
+import com.leoho.buyledger.shared.presentation.campaigns.CampaignAutoCloseSchedule
 import kotlin.test.Test
 import kotlin.time.Clock
 import kotlinx.coroutines.CoroutineDispatcher
@@ -39,7 +42,8 @@ class CoreModuleVerifyTest {
             includes(sharedModules(makeConfiguration()) + capabilityModule())
             single {
                 ExposedTypes(
-                    get(), get(), get(), get(), get(), get(), get(), get(), get(), get(), get(), get(),
+                    get(), get(), get(), get(), get(), get(), get(), get(), get(), get(), get(), get(), get(), get(),
+                    get(),
                 )
             }
         }
@@ -69,11 +73,14 @@ class CoreModuleVerifyTest {
      * @property orderRepository 訂單的讀寫
      * @property campaignRepository 開團的讀寫
      * @property lookupRepository 主檔的讀寫
+     * @property campaignEdits 畫面使用的開團寫入
+     * @property lookupEdits 畫面使用的主檔寫入
      * @property ledgerQueries 帳本每一種查詢的來源
      * @property ledgerQueryLoader 帳本查詢讀取一次的方式
      * @property preferencesRepository 偏好設定目前的值
      * @property environmentEventBus App 執行環境的事件
      * @property credentialResolver 供應商的金鑰
+     * @property autoCloseSchedule 自動停止收單最後一次評估的日期
      */
     @Suppress("unused")
     private class ExposedTypes(
@@ -84,10 +91,13 @@ class CoreModuleVerifyTest {
         val orderRepository: OrderRepository,
         val campaignRepository: CampaignRepository,
         val lookupRepository: LookupRepository,
+        val campaignEdits: CampaignEdits,
+        val lookupEdits: LookupEdits,
         val ledgerQueries: LedgerQueries,
         val ledgerQueryLoader: LedgerQueryLoader,
         val preferencesRepository: PreferencesRepository,
         val environmentEventBus: AppEnvironmentEventBus,
         val credentialResolver: AiCredentialResolver,
+        val autoCloseSchedule: CampaignAutoCloseSchedule,
     )
 }

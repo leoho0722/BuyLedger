@@ -25,7 +25,7 @@ import kotlinx.io.files.SystemFileSystem
  * @property clock 清理照片時判斷檔案存放多久
  * @property dispatcher 執行資料庫讀寫的執行緒，不可以是主執行緒
  */
-public class DatabaseHandle(
+public class DatabaseHandle @LedgerAssemblyApi constructor(
     private val driverFactory: DriverFactory,
     private val clock: Clock,
     private val dispatcher: CoroutineDispatcher,

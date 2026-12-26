@@ -204,7 +204,7 @@ public class Store<S : Any, I : Any, O : Any>(
     }
 
     /**
-     * 執行 [Effect.Commit] 並處理結果；關閉後的失敗只能回報
+     * 執行 [Effect.Commit] 並處理結果；關閉後的失敗記錄下來，使用者要求的寫入另外計數
      *
      * @param effect 要執行的寫入
      */
@@ -219,8 +219,10 @@ public class Store<S : Any, I : Any, O : Any>(
         runningCommits.remove(effect.key)
         when {
             !isClosed -> send(result.intent)
-            result is CommitResult.Failed ->
+            result is CommitResult.Failed -> {
                 report(StoreFaultKind.LATE_COMMIT_FAILED, "${effect.key.logName}，${result.code}")
+                if (effect.lateFailure == LateFailureNotice.TELL_USER) runtime.addLateFailure()
+            }
         }
     }
 

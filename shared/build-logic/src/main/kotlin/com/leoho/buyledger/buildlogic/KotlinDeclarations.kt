@@ -7,6 +7,8 @@ import com.leoho.buyledger.buildlogic.KotlinToken.Kind
  *
  * @property name 包含外層型別的名稱，例如 `OrderRepository.save`
  * @property line 宣告的關鍵字所在的行
+ * @property keyword 宣告的關鍵字，例如 `class` 或 `fun`；列舉項目是它的名稱
+ * @property modifiers 寫在關鍵字前面的修飾詞
  * @property documentation 宣告上方的 KDoc 原文；沒有寫時是 `null`
  * @property parameters 函式或主要建構式的參數
  * @property typeParameters 型別參數的名稱
@@ -16,6 +18,8 @@ import com.leoho.buyledger.buildlogic.KotlinToken.Kind
 internal data class KotlinDeclaration(
     val name: String,
     val line: Int,
+    val keyword: String,
+    val modifiers: Set<String>,
     val documentation: String?,
     val parameters: List<Parameter> = emptyList(),
     val typeParameters: List<String> = emptyList(),
@@ -487,6 +491,8 @@ internal object KotlinDeclarations {
             declarations += KotlinDeclaration(
                 name = name,
                 line = tokens[prefix.keywordIndex].line,
+                keyword = text(prefix.keywordIndex),
+                modifiers = prefix.modifiers,
                 documentation = prefix.documentation,
                 parameters = parameters,
                 typeParameters = typeParameters,

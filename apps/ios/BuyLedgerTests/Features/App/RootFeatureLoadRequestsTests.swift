@@ -11,7 +11,7 @@ import Testing
 
 @testable import BuyLedger
 
-/// `RootFeature` 的單元測試，以 `TestStore` 驗證啟動與首次載入失敗後重試時，訂單載入請求如何送出，以及各頁如何同步
+/// `RootFeature` 的單元測試，以 `TestStore` 驗證啟動與首次載入失敗後重試時，訂單載入請求如何送出
 @MainActor
 @Suite(
     .dependencies(TestEnvironment.fixDateEnvironment),
@@ -24,14 +24,12 @@ struct RootFeatureLoadRequestsTests {
     func task_啟動根功能_送訂單與開團載入請求各一次() async {
         // Given
         var initial = RootFeatureTestSupport.makeIsolatedRootState()
-        RootFeatureTestSupport.placeTabStores(in: &initial)
         initial.more.catalog.hasLoaded = true
         initial.orders.load.$hasLoaded.withLock {
             $0 = true
         }
-        initial.campaigns.load.$hasLoaded.withLock {
-            $0 = true
-        }
+        initial.campaignLoad.hasLoaded = true
+        RootFeatureTestSupport.placeTabStores(in: &initial)
         let requests = LockIsolated<[String]>([])
         let currencyRelease = AsyncStream<Void>.makeStream()
         let store = TestStore(initialState: initial) {
@@ -43,7 +41,7 @@ struct RootFeatureLoadRequestsTests {
                             $0.append("orders")
                         }
                     }
-                    if case .campaigns(.loadRequested) = action {
+                    if case .campaignLoad(.loadRequested) = action {
                         requests.withValue {
                             $0.append("campaigns")
                         }
@@ -80,7 +78,7 @@ struct RootFeatureLoadRequestsTests {
         #expect(store.state.selectedTab == .dashboard)
     }
 
-    /// 驗證首次載入失敗後收到總覽頁的重新整理輸出時，根功能只向訂單功能送出一次載入請求，成功後同步訂單與開團頁的訂單
+    /// 驗證首次載入失敗後收到總覽頁的重新整理輸出時，根功能只向訂單功能送出一次載入請求，成功後更新訂單
     @Test
     func dashboardOutput_首次載入失敗後重試_轉送一次載入並同步訂單() async {
         // Given
@@ -114,10 +112,9 @@ struct RootFeatureLoadRequestsTests {
         await store.finish()
         #expect(reads.value == 1)
         #expect(store.state.orders.orders == [loaded])
-        #expect(store.state.campaigns.orders == [loaded])
     }
 
-    /// 驗證首次載入失敗後收到分析頁的重新整理輸出時，根功能只向訂單功能送出一次載入請求，成功後同步訂單與開團頁的訂單
+    /// 驗證首次載入失敗後收到分析頁的重新整理輸出時，根功能只向訂單功能送出一次載入請求，成功後更新訂單
     @Test
     func insightsOutput_首次載入失敗後重試_轉送一次載入並同步訂單() async {
         // Given
@@ -151,7 +148,6 @@ struct RootFeatureLoadRequestsTests {
         await store.finish()
         #expect(reads.value == 1)
         #expect(store.state.orders.orders == [loaded])
-        #expect(store.state.campaigns.orders == [loaded])
     }
 }
 
@@ -159,11 +155,12 @@ struct RootFeatureLoadRequestsTests {
 
 private extension RootFeatureLoadRequestsTests {
 
-    /// 建立訂單首次載入失敗的根狀態
+    /// 建立開團已載入、訂單首次載入失敗的根狀態
     ///
     /// - Returns: 訂單載入失敗的根狀態
     func makeOrdersLoadFailedState() -> RootFeature.State {
-        let initial = RootFeatureTestSupport.makeIsolatedRootState()
+        var initial = RootFeatureTestSupport.makeIsolatedRootState()
+        initial.campaignLoad.hasLoaded = true
         initial.orders.load.$errorMessage.withLock {
             $0 = "orders.general.message.ordersLoadedTry"
         }
@@ -205,7 +202,7 @@ private extension RootFeatureLoadRequestsTests {
     ///
     /// - Parameters:
     ///   - store: 已送出重試事件的測試 `store`
-    ///   - loaded: 載入成功後同步到各頁的訂單
+    ///   - loaded: 載入成功後的訂單
     ///   - release: 控制載入何時完成的 `continuation`
     ///   - catalogRelease: 控制主檔讀取何時完成的 `continuation`
     func receiveOrdersReload(
@@ -214,6 +211,7 @@ private extension RootFeatureLoadRequestsTests {
         release: AsyncStream<Void>.Continuation,
         catalogRelease: AsyncStream<Void>.Continuation
     ) async {
+        await store.receive(\.campaignLoad.loadRequested)
         await store.receive(\.more.catalogLoadRequested)
         await store.receive(\.more.catalog.loadRequested) {
             $0.more.catalog.isLoading = true
@@ -257,9 +255,6 @@ private extension RootFeatureLoadRequestsTests {
                 $0 = true
             }
             $0.orders.$orders.withLock {
-                $0 = [loaded]
-            }
-            $0.campaigns.$orders.withLock {
                 $0 = [loaded]
             }
         }

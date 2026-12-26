@@ -61,13 +61,6 @@ enum OrderStatus: String, CaseIterable, Codable, Sendable {
         .partiallyArrived,
         .arrived,
     ]
-
-    /// 視為「已到貨」的訂單狀態集合，為開團到貨進度的單一事實來源
-    static let deliveryStatuses: Set<OrderStatus> = [
-        .arrived,
-        .delivered,
-        .pickedUp,
-    ]
 }
 
 // MARK: - Computed Properties

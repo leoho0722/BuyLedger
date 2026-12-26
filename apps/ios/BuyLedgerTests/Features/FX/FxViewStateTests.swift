@@ -185,6 +185,22 @@ struct FxViewStateTests {
         )
     }
 
+    /// 驗證只有幣別選擇器開啟時算正在呈現，讓其他提示等它關閉
+    @Test("幣別選擇器開啟時算正在呈現")
+    func isPresentingModal_選擇器開啟與關閉_只有開啟時為是() {
+        // Given
+        let viewStates = [
+            FxViewState(makeState(presentedPicker: .CURRENCY), reader: .failingOnUnreadable),
+            .sample,
+        ]
+
+        // When
+        let results = viewStates.map(\.isPresentingModal)
+
+        // Then
+        #expect(results == [true, false])
+    }
+
     /// 驗證金額或匯率改變時焦點不動，沒有聚焦時也不會自己聚焦
     ///
     /// - Parameter focus: 改變之前的焦點

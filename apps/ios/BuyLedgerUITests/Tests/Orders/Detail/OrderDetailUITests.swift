@@ -68,6 +68,13 @@ final class OrderDetailUITests: BLUITestCase {
         try requireCondition(!isCardlessAfterToggle, in: app, "點擊後無卡旗標未切換為關閉")
         try editor.tapSave()
 
+        // 先取消一次，確認表單與改動都留著
+        try app.assertAlertMessage(contains: "重算 1 筆", timeout: 15)
+        try app.tapAlertButton(label: "取消")
+        try requireCondition(app.alertDismissed(), in: app, "取消更正後確認 alert 未收回")
+        try requireCondition(!editor.isCardlessOn, in: app, "取消更正後表單的無卡旗標應維持關閉")
+        try editor.tapSave()
+
         try app.assertAlertMessage(contains: "重算 1 筆", timeout: 15)
         try app.tapAlertButton(label: "確認更正")
         try requireCondition(app.alertDismissed(), in: app, "回溯重算確認 alert 未收回")

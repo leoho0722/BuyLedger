@@ -43,6 +43,7 @@ extension DependencyValues {
             resolvedAccess = .denied
         }
         self.calendarReminderService = CalendarReminderService(
+            currentAccess: { resolvedAccess },
             requestAccess: { resolvedAccess },
             addReminder: { _, _, _ in "ui-test-event-identifier" },
             removeReminder: { _ in }

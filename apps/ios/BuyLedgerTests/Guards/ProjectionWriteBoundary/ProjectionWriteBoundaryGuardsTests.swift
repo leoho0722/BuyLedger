@@ -13,7 +13,7 @@ struct ProjectionWriteBoundaryGuardsTests {
 
     // MARK: - Properties
 
-    /// 涵蓋完整路徑、值參數、唯讀轉換，以及註解與字串的守門案例
+    /// 涵蓋完整路徑、值參數、註解與字串的守門案例
     private static let sharedOrderScenarios: [ProjectionWriteBoundaryScenario] = [
         ProjectionWriteBoundaryScenario(
             relativePath: "Features/Orders/Presentation/OrderWrites/OrderWriteOperations.swift",
@@ -23,10 +23,10 @@ struct ProjectionWriteBoundaryGuardsTests {
         ProjectionWriteBoundaryScenario(
             relativePath: "Features/Other/Helper.swift",
             source: """
-                /// 以值接收開團狀態的外部 helper
+                /// 以值接收訂單狀態的外部 helper
                 ///
-                /// - Parameter state: 不能寫入訂單投影的開團狀態
-                func update(state: CampaignFeature.State) {
+                /// - Parameter state: 不能寫入訂單投影的訂單狀態
+                func update(state: OrdersFeature.State) {
                     state.$orders.withLock { $0 = [] }
                 }
                 """,
@@ -34,47 +34,30 @@ struct ProjectionWriteBoundaryGuardsTests {
         ),
         ProjectionWriteBoundaryScenario(
             relativePath: "Features/Campaigns/Presentation/Root/CampaignFeature.swift",
-            source: "state.campaigns.$orders.withLock { $0 = [] }",
-            expectedCount: 2
-        ),
-        ProjectionWriteBoundaryScenario(
-            relativePath: "Features/Campaigns/Presentation/Root/CampaignFeature.swift",
-            source: "CampaignListFeature.State(orders: state.$orders)",
+            source: "state.orders.$orders.withLock { $0 = [] }",
             expectedCount: 1
-        ),
-        ProjectionWriteBoundaryScenario(
-            relativePath: "Features/Campaigns/Presentation/Root/CampaignFeature.swift",
-            source: "SharedReader(state.$orders)",
-            expectedCount: 0
         ),
         ProjectionWriteBoundaryScenario(
             relativePath: "Features/App/Presentation/Root/RootFeature.swift",
-            source: "state.campaigns.$orders.withLock { $0 = orders }",
+            source: "state.orders.$orders.withLock { $0 = orders }",
             expectedCount: 0
         ),
         ProjectionWriteBoundaryScenario(
-            relativePath: "Features/Campaigns/Presentation/Root/CampaignFeature.swift",
-            source: "let orders = state.$orders",
-            expectedCount: 1
-        ),
-        ProjectionWriteBoundaryScenario(
-            relativePath: "Features/Campaigns/Presentation/Root/CampaignFeature.swift",
-            source: "SharedReader(\n    state.campaigns.$orders\n)",
+            relativePath: "Features/Other/Helper.swift",
+            source: """
+                // state.$orders.withLock { $0 = [] }
+                /* state.$orders.withLock { $0 = [] } */
+                """,
             expectedCount: 0
         ),
         ProjectionWriteBoundaryScenario(
-            relativePath: "Features/Campaigns/Presentation/Root/CampaignFeature.swift",
-            source: "// state.$orders.withLock { $0 = [] }\n/* let orders = state.$orders */",
-            expectedCount: 0
-        ),
-        ProjectionWriteBoundaryScenario(
-            relativePath: "Features/Campaigns/Presentation/Root/CampaignFeature.swift",
+            relativePath: "Features/Other/Helper.swift",
             source: "let example = \"state.$orders.withLock { $0 = [] }\"",
             expectedCount: 0
         ),
         ProjectionWriteBoundaryScenario(
             relativePath: "Features/Orders/Presentation/OrderWrites/OrderWriteOperations.swift",
-            source: "state.campaigns.$orders.withLock { $0 = orders }",
+            source: "state.orders.$orders.withLock { $0 = orders }",
             expectedCount: 1
         ),
         ProjectionWriteBoundaryScenario(
@@ -228,12 +211,12 @@ struct ProjectionWriteBoundaryGuardsTests {
             expectedCount: 1
         ),
         ProjectionWriteBoundaryScenario(
-            relativePath: "Features/Campaigns/Presentation/Root/CampaignFeature.swift",
+            relativePath: "Features/More/Presentation/Root/MoreFeature.swift",
             source: """
-                struct CampaignFeature {
+                struct MoreFeature {
                     struct State {
                         init() {
-                            _orders = Shared<[LedgerOrder]>(value: [])
+                            _preferences = Shared<SettingsSnapshot>(value: .default)
                         }
                     }
                 }
@@ -313,11 +296,11 @@ struct ProjectionWriteBoundaryGuardsTests {
         )
     }
 
-    /// 驗證共享投影只由各自的合法寫入者更新，唯讀目錄不寫入也不外傳可寫參考
+    /// 驗證共享投影只由各自的合法寫入者更新
     ///
     /// - Throws: 原始檔讀取或規則建立失敗時丟出錯誤
     @Test
-    func sharedProjectionViolations_掃描正式原始碼_沒有投影寫入或可寫參考外傳() throws {
+    func sharedProjectionViolations_掃描正式原始碼_沒有投影寫入() throws {
         // Given
         let files = try SwiftSourceFiles.swiftFiles(
             under: ProjectionWriteBoundaryScanner.productionRoot
@@ -345,7 +328,7 @@ struct ProjectionWriteBoundaryGuardsTests {
         )
     }
 
-    /// 驗證訂單投影的原始碼片段違規筆數符合預期，涵蓋寫入邊界與唯讀轉換規則
+    /// 驗證訂單投影的原始碼片段違規筆數符合預期，涵蓋合法寫入者與其他檔案的寫入
     ///
     /// - Parameter scenario: 檔案路徑、原始碼與預期違規筆數
     /// - Throws: 規則建立失敗時丟出錯誤
@@ -367,7 +350,7 @@ struct ProjectionWriteBoundaryGuardsTests {
         #expect(violations.count == scenario.expectedCount)
     }
 
-    /// 驗證投影直接賦值只允許在根功能處理，開團功能初始化共享來源時不會被誤判
+    /// 驗證投影直接賦值只允許在根功能處理，功能初始化共享來源時不會被誤判
     ///
     /// - Parameter scenario: 直接賦值或初始化的原始碼片段與預期違規筆數
     /// - Throws: 規則建立失敗時丟出錯誤

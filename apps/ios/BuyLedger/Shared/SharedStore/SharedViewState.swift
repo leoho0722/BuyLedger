@@ -11,6 +11,11 @@ protocol SharedViewState: Equatable, SendableMetatype {
     /// 可以聚焦的輸入欄；沒有輸入欄的畫面不用宣告
     associatedtype FocusedField: Hashable = Never
 
+    /// 畫面是否正在呈現 sheet、alert 或確認對話框；沒有這些呈現的畫面回傳 `false`
+    ///
+    /// 呈現中時系統不會再呈現另一個 alert，根畫面以它決定何時顯示寫入失敗的通知
+    var isPresentingModal: Bool { get }
+
     /// 狀態改變之後應該聚焦的輸入欄
     ///
     /// 有輸入欄的畫面要自己實作：聚焦的欄位消失，或畫面開啟選擇器時回傳 `nil`

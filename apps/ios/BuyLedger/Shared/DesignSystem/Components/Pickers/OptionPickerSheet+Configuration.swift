@@ -5,7 +5,7 @@
 //  Created by Leo Ho on 2026/10/17.
 //
 
-import Foundation
+import SwiftUI
 
 // MARK: - Nested Types
 
@@ -45,7 +45,7 @@ extension OptionPickerSheet {
         /// - Parameters:
         ///   - addPrompt: 新增按鈕與付款方式編輯器的文案
         ///   - onSubmit: 編輯器送出名稱與付款方式旗標的回呼
-        case paymentMethod(AddPrompt, onSubmit: PaymentMethodEditorSheet.SubmitAction)
+        case paymentMethod(AddPrompt, onSubmit: PaymentMethodEditorSheet<EmptyView>.SubmitAction)
     }
 
     /// 新增按鈕與輸入畫面使用的文案

@@ -329,6 +329,11 @@ extension QuoteViewState {
         return result.suggestedTWD
     }
 
+    /// 任一個選擇器正在呈現
+    var isPresentingModal: Bool {
+        presentedPicker != nil
+    }
+
     #if DEBUG
 
     /// Preview 使用的固定內容，選了訂單來源與付款方式並帶入兩筆費用

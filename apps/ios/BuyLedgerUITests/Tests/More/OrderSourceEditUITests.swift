@@ -74,4 +74,77 @@ final class OrderSourceEditUITests: BLUITestCase {
         )
         XCTAssertEqual(form.paymentFeeValueText(atPaymentFeeIndex: 0), "2", "表單應以百分比帶出信用卡金流手續費")
     }
+
+    /// 驗證改名成既有名稱時先確認合併；選取消時表單與兩筆都還在，選合併後只剩一筆
+    ///
+    /// - Throws: 訂單來源管理頁、表單或確認框未就緒時丟出測試錯誤
+    func testSaveButtonTapped_訂單來源改名撞名_確認後才合併() throws {
+        // Given
+        let app = try launch(LaunchOptions(seed: .lookupsOnly))
+        let management = try LookupManagementScreen(app: app).open(.orderSources)
+        let form = try management.openOrderSourceEditor(named: "代購社團")
+        try form.typeName(LookupSeedFixture.shopeeOrderSource)
+
+        // When
+        try form.tapSave()
+
+        // Then
+        try app.assertAlertMessage(contains: "已有同名的訂單來源", timeout: 10)
+
+        // When
+        try app.tapAlertButton(label: "取消")
+
+        // Then
+        XCTAssertTrue(app.alertDismissed(), "選取消後合併確認框未收回")
+        XCTAssertEqual(form.presentedRootCount, 1, "選取消後表單應維持開啟")
+        XCTAssertEqual(form.nameText, LookupSeedFixture.shopeeOrderSource, "選取消後輸入的名稱應保留")
+
+        // When
+        try form.tapSave()
+        try app.assertAlertMessage(contains: "已有同名的訂單來源", timeout: 10)
+        try app.tapAlertButton(label: "合併")
+
+        // Then
+        if !form.waitUntilClosed() {
+            failWithDiagnostics(in: app, "確認合併後訂單來源表單未關閉")
+        }
+        XCTAssertTrue(
+            management.itemRow(named: "代購社團").waitForDisappearance(timeout: 10),
+            "合併後清單仍有「代購社團」"
+        )
+        XCTAssertTrue(management.waitForRowCount(3), "合併後清單列數不為 3")
+    }
+
+    /// 驗證有改動時按取消先確認捨棄；選繼續編輯保留輸入，選捨棄才關閉且名稱不變
+    ///
+    /// - Throws: 訂單來源管理頁、表單或確認框未就緒時丟出測試錯誤
+    func testCancelButtonTapped_訂單來源有未儲存變更_確認後才捨棄() throws {
+        // Given
+        let app = try launch(LaunchOptions(seed: .lookupsOnly))
+        let management = try LookupManagementScreen(app: app).open(.orderSources)
+        let form = try management.openOrderSourceEditor(named: "代購社團")
+        try form.typeName("代購群組")
+
+        // When
+        try form.tapCancel()
+        try app.assertAlertMessage(contains: "尚未儲存的變更", timeout: 10)
+        try app.tapAlertButton(label: "繼續編輯")
+
+        // Then
+        XCTAssertTrue(app.alertDismissed(), "選繼續編輯後捨棄確認框未收回")
+        XCTAssertEqual(form.nameText, "代購群組", "選繼續編輯後輸入的名稱應保留")
+
+        // When
+        try form.tapCancel()
+        try app.tapAlertButton(label: "捨棄變更")
+
+        // Then
+        if !form.waitUntilClosed() {
+            failWithDiagnostics(in: app, "確認捨棄後訂單來源表單未關閉")
+        }
+        XCTAssertTrue(
+            management.itemRow(named: "代購社團").waitForExistence(timeout: 5),
+            "捨棄後清單應保留原本的「代購社團」"
+        )
+    }
 }

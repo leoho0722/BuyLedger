@@ -42,7 +42,9 @@ extension PlatformBindingsAssembly {
                 preferences: makePreferenceStorage(),
                 biometrics: makeBiometricAuthenticator(),
                 calendar: makeLedgerCalendarSource(),
-                environmentEvents: makeEnvironmentEvents()
+                environmentEvents: makeEnvironmentEvents(),
+                calendarReminders: makeCalendarReminderScheduler(),
+                systemSettings: makeSystemSettingsOpener()
             )
         )
     }
@@ -117,6 +119,26 @@ extension PlatformBindingsAssembly {
         SharedLedgerCalendarSource {
             @Dependency(\.calendar) var calendar
             return calendar
+        }
+    }
+
+    /// 建立行事曆提醒能力
+    ///
+    /// - Returns: 包住 `calendarReminderService` 的實作
+    func makeCalendarReminderScheduler() -> SharedCalendarReminderScheduler {
+        SharedCalendarReminderScheduler {
+            @Dependency(\.calendarReminderService) var calendarReminderService
+            return calendarReminderService
+        }
+    }
+
+    /// 建立開啟系統設定頁的能力
+    ///
+    /// - Returns: 包住 `openSettingsService` 的實作
+    func makeSystemSettingsOpener() -> SharedSystemSettingsOpener {
+        SharedSystemSettingsOpener {
+            @Dependency(\.openSettingsService) var openSettingsService
+            return openSettingsService
         }
     }
 

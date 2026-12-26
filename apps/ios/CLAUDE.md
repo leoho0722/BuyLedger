@@ -21,7 +21,7 @@
 
 - **`SWIFT_DEFAULT_ACTOR_ISOLATION = nonisolated`，不改成 `MainActor`**：`MainActor` 會讓 SwiftData `@Model` 與 `@ModelActor` 編不過；需要主執行緒的型別個別標 `@MainActor`。
 - **`$store.draft.name` 這類巢狀欄位綁定，SwiftUI 會寫回整個 `draft`，送出 `.set(\.draft, …)`**：TCA 的 `BindingAction ~=` 要求 key path 完全相等，reducer 的 `.binding(\.draft.name)` 永遠不成立。
-  - 要對單一欄位的變更反應時，在 State 加可寫的 computed property 並讓畫面綁定它 (開團表單的 `CampaignEditFeature.State.draftName`，reducer 比對 `.binding(\.draftName)`)；其他欄位的變更走 `case .binding:`。
+  - 要對單一欄位的變更反應時，在 State 加可寫的 computed property 並讓畫面綁定它，reducer 比對這個 property 的 `.binding`；其他欄位的變更走 `case .binding:`。
 - **`Feature.State` 上顯式標註的 `Sendable` 是編譯期契約，不可當冗餘刪除** (`struct State: … Sendable` 與 `extension ….State: Sendable` 的宣告)：刪掉後 State 混入非 Sendable 成員也不會報錯，且沒有測試會轉紅。
   - 其餘 State 尚未統一標註是刻意保留的範圍，不要以此為由移除既有標註。
 - **`MemberImportVisibility` 已開啟：只 `import ComposableArchitecture` 的檔 (如 reducer，不 `import SwiftUI`) 若寫 `TextState("…")` 字面值或插值，要另外 `import Foundation`**：字面值走 `LocalizedStringResource` 初始化器，缺 import 會編譯失敗。
@@ -118,7 +118,7 @@
 - **綁 store 的畫面只吃自己 feature 的 scoped store**：跨 feature 資料走根 feature 單向同步的唯讀投影，純顯示值 (如目前的 App 語言) 走建構參數。
   - `Features/` 內只有 `RootView` 與 `RootNavigationLayout` 可宣告根 store，由 `LayerBoundaryTests.filesDeclaringRootStore_功能目錄_僅由兩個根導覽宿主持有` 鎖住 (App 進入點 `BuyLedgerApp` 建立並持有根 store，不在掃描範圍)；`MoreView` 只持有 `MoreFeature` 的 scoped store。
   - 投影的變更監看集中在 `RootFeature.body` 尾端的連續 `onChange(of:)`：新增跨 feature 投影 (含 `@Shared` 投影) 要在此補一條；漏掛不會編譯失敗，只會讓畫面顯示舊資料而不易察覺。新增的監看放在關閉共用 Store 的那一條之前，它要留在最後才比對得到前面所有的變更。
-- **跨 feature 意圖由子層 reducer 以 delegate 交給根 feature**：畫面只送自身 Feature 的 `view` action，由 reducer 轉成 delegate；Root 的 view case 與子層 delegate case 呼叫同一個 `RootNavigationOperations` 方法 (如 `showOrders(customer:state:)`、`showCampaign(named:state:)`)，不以 `.send` 轉成另一個根 case，也不新增平行的根 action；`RootNavigationOperations` 不改「更多」的堆疊，「更多」的深連結送 `MoreFeature` 的請求 action。
+- **跨 feature 意圖由子層 reducer 以 delegate 交給根 feature**：畫面只送自身 Feature 的 `view` action，由 reducer 轉成 delegate；Root 的 view case 與子層 delegate case 呼叫 `RootFeature` 的同一個 `navigate(to:state:)` 或同一個 `RootNavigationOperations` 方法 (如 `showOrders(customer:state:)`)，不以 `.send` 轉成另一個根 case，也不新增平行的根 action；`RootNavigationOperations` 不改「更多」的堆疊，「更多」的深連結送 `MoreFeature` 的請求 action。
   - 接 `shared/` Store 的畫面 (如客戶頁、設定頁與 AI 摘要) 送意圖給 Store，父層以單一函式把 Store 的輸出轉成自己的 action (如 `MoreFeature.action(forCustomers:)`)；沒有輸出的畫面 (如匯率頁與報價頁) 輸出型別用 `Never`，不寫這個函式。
   - 上述「不新增平行的根 action」的例外是根分頁的 Store 輸出：Root 以 `dashboardOutput`、`insightsOutput` 接住。元素移除時還沒取走的輸出要補送，那時元素已經是 `nil`，不能再送 `.dashboard(.delegate(...))`。
 - **接共用 Store 的畫面只收 `viewState` 與 `send`，有輸入欄或自己的呈現時改收 `SharedStoreHost`** (參考 `CustomersView`)：不持有 Store、不讀 Kotlin 的狀態，Preview 與快照才能直接傳入固定的值。
@@ -129,18 +129,18 @@
 - **父層不以 `.send` 或 reducer case 送出、攔截子層的 `.view(...)` action**。
 - **父層要求子層載入或套用資料時送專用請求 action，子層是有 View 的容器也一樣**：請求只由父層送、子層 reducer 處理，不代替使用者互動。
   - Root 對 Orders 送 `rootRequest(OrdersRootRequest)`，由容器轉給載入、寫入或呈現子 Feature；需要父層處理的結果經 delegate 回報，其餘成功結果由共用資料觀察。
-  - 例外：無 View 的呈現與導覽子 Feature (`OrdersPresentationFeature`、`OrdersDetailNavigationFeature`、`CampaignPresentationFeature`) 在同一次更新內必須完成的呈現與導覽 (Root 開新訂單、寫入結果關閉表單、顯示詳情、表單關閉收尾)，由容器直接呼叫子 State 的 `mutating` 方法；寫入失敗等一次性通知仍送 `noticeRequested` action，維持下一個 action 才呈現的時序。
+  - 例外：無 View 的呈現與導覽子 Feature (`OrdersPresentationFeature`、`OrdersDetailNavigationFeature`、`CampaignPresentationFeature`) 在同一次更新內必須完成的呈現與導覽 (Root 開新訂單、寫入結果關閉表單、顯示詳情、表單關閉收尾)，由容器直接呼叫子 State 的 `mutating` 方法；訂單的寫入失敗等一次性通知仍送 `noticeRequested` action，維持下一個 action 才呈現的時序。
   - 例外：訂單的寫入回應要在同一次更新內取消較舊的讀取並重新讀取，`OrdersFeature` 直接設定載入子 Feature 的 `isHoldingRefreshes` 並呼叫 `restartRefresh(sequence:state:)`；改成送 action 時，較舊的讀取會先蓋掉寫入的結果。
 - **子層啟動所需資料在建立 State 時帶齊，首幀不依賴額外的載入 action**：`BuyLedgerApp` 讀出的設定快照與 App 版本直接傳入 `RootFeature.State`；設定頁由它的 `shared/` Store 在建立時讀出保存的偏好與辨識類型，`MoreFeature` 只傳入 App 版本。
 
 ### Reducer 與 State
 
-- **沒有自己 View 的子 Feature 不設 `view` 分組，由父層轉送** (如 `PaymentMethodCorrectionFeature`、`OrdersPresentationFeature`、`RootLaunchFeature`)。
+- **沒有自己 View 的子 Feature 不設 `view` 分組，由父層轉送** (如 `OrdersPresentationFeature`、`RootLaunchFeature`)。
 - **重複的計算或讀寫分派收進同域輔助型別**：
-  - 需要依賴的讀寫分派放持有依賴值的 struct，由 reducer 以自己的 `@Dependency` 建立 (如 `LookupItemOperations`)。
+  - 需要依賴的讀寫分派放持有依賴值的 struct，由 reducer 以自己的 `@Dependency` 建立 (如 `OrderWriteOperations`)。
   - 需要 reducer 解析後的時間與行事曆的操作放持有這兩個值的 struct，由 reducer 以注入的 `date.now`、`calendar` 建立 (如 `RootNavigationOperations`)。
   - 輔助型別不宣告 `@Dependency`，也不呼叫 `Date()`／`UUID()`／`Calendar.current`，由 reducer 解析後傳入；被它跨檔呼叫的 State 方法或靜態工廠要是 internal。
-  - 投影擁有者 (含 `OrdersFeature`、`CampaignFeature`) 的主檔以外不接收 `inout` 容器 State，也不外傳可寫的共享引用：讀容器狀態產生結果的計算寫成主檔內容器 `State` 的方法，只回傳結果值 (如 `OrdersFeature.State.requestOutcome(for:context:formID:)`、`writeOutcome(for:)`)，由容器 reducer 套用，避免繞過投影與共享寫入守門。
+  - 投影擁有者 (如 `OrdersFeature`) 的主檔以外不接收 `inout` 容器 State，也不外傳可寫的共享引用：讀容器狀態產生結果的計算寫成主檔內容器 `State` 的方法，只回傳結果值 (如 `OrdersFeature.State.requestOutcome(for:context:formID:)`、`writeOutcome(for:)`)，由容器 reducer 套用，避免繞過投影與共享寫入守門。
 - **主 switch 維持窮舉、零預設分支**：`TestSuiteIntegrityTests` 守門，不得改寫成 `default:` 換行再 `return .none` 等規避形式。
   - 因型別檢查逾時拆成多段 `Reduce` 時，段間以明列的 case 清單交出，不用預設分支；每段抽成具名方法，以 `Reduce(段名)` 組合。
 - **草稿型別標 `@ObservableState`**：只標 `Equatable` 會退化成整張表單重繪；非同步載入的欄位不參與草稿相等比較，另以旗標追蹤。

@@ -4,6 +4,7 @@ import com.leoho.buyledger.shared.data.LedgerQuerySource
 import com.leoho.buyledger.shared.data.LookupCatalogKind
 import com.leoho.buyledger.shared.data.LookupCatalogReadResult
 import com.leoho.buyledger.shared.data.PersistenceResult
+import com.leoho.buyledger.shared.presentation.lookups.failureCodes
 
 /**
  * 訂閱一種帳本查詢直到 Store 關閉，每次讀取的結果回報成一個意圖
@@ -31,8 +32,7 @@ internal fun <T : Any, I : Any> observeLedger(
                 emit(received(content.value))
             }
             is PersistenceResult.Failure -> {
-                // 只記失敗的種類，失敗的內容可能帶有名稱
-                reportLoadFailure("${content.failure::class.simpleName}")
+                reportLoadFailure(content.failure.faultCode)
                 emit(loadFailed)
             }
         }
@@ -62,9 +62,7 @@ internal fun <I : Any> observeLookupCatalog(
     key = key,
     source = source,
     loadFailed = loadFailed,
-    partialFailureCodes = { result ->
-        kinds.mapNotNull { kind -> result.failures[kind]?.let { "$kind，${it::class.simpleName}" } }
-    },
+    partialFailureCodes = { it.failureCodes(kinds) },
     received = received,
 )
 

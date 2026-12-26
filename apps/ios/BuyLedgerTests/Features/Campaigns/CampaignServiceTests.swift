@@ -189,7 +189,6 @@ struct CampaignServiceTests {
         let fetched = try #require(campaigns.first)
         #expect(fetched.closeDate == close)
         #expect(fetched.settledDate == settled)
-        #expect(fetched.isSettled)
     }
 
     /// 驗證訂單更新存檔失敗後再改開團名稱，訂單保留失敗前的欄位，只有開團名稱連動更新

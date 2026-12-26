@@ -25,10 +25,8 @@ struct RootFeatureLookupCatalogTests {
     func task_主檔尚未完成_等待單次讀取後才載入訂單() async {
         // Given
         var initial = RootFeatureTestSupport.makeIsolatedRootState()
+        initial.campaignLoad.hasLoaded = true
         RootFeatureTestSupport.placeTabStores(in: &initial)
-        initial.campaigns.load.$hasLoaded.withLock {
-            $0 = true
-        }
         initial.more.catalog.$catalog.withLock {
             $0.orderSourceInfos = [.fixture(name: "舊來源")]
             $0.categories = ["舊類別"]

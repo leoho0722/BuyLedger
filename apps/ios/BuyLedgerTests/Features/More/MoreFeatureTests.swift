@@ -168,60 +168,114 @@ struct MoreFeatureTests {
         #expect(quoteFactory.closeCounts == [1])
     }
 
-    /// 驗證點選訂單來源列時，推入的主檔頁種類為訂單來源，且路徑只有這一頁
+    // spectra-scenario: shared-presentation-store / Selecting the tool that is already open
+    /// 驗證訂單來源與費用項目頁各以自己的工廠建立一個 Store，重選時沿用，換工具與返回清單時各關閉一次
+    ///
+    /// - Note: Store 由根功能最外層的比對關閉，所以經根功能送出更多頁的操作
     @Test
-    func entrySelected_推入訂單來源頁_建立對應種類() async {
+    func toolSelected_訂單來源換到費用項目再返回_各建立與關閉一次() async {
         // Given
-        let store = makeStore()
+        let orderSources = MockOrderSourceManagementStoreFactory()
+        let feeItems = MockFeeItemManagementStoreFactory()
+        let initial = RootFeatureTestSupport.makeIsolatedRootState {
+            var state = RootFeature.State()
+            state.selectedTab = .more
+            return state
+        }
+        let store = TestStore(initialState: initial) {
+            RootFeature()
+        } withDependencies: {
+            $0.orderSourceManagementStoreFactory = orderSources.factory
+            $0.feeItemManagementStoreFactory = feeItems.factory
+        }
+        await store.send(.more(.view(.entrySelected(.orderSources)))) {
+            let handle = try #require(orderSources.handles.first)
+            $0.more.path.append(
+                .orderSourceManagement(
+                    MoreFeature.OrderSourceManagementElement.State(handle: handle)
+                )
+            )
+        }
+        await store.send(.more(.view(.entrySelected(.orderSources))))
+        let closeCountsBeforeLeaving = orderSources.closeCounts
 
         // When
-        await selectLookup(kind: .orderSource, store: store)
+        await store.send(.more(.view(.entrySelected(.feeItems)))) {
+            let handle = try #require(feeItems.handles.first)
+            $0.more.path.removeAll()
+            $0.more.path.append(
+                .feeItemManagement(MoreFeature.FeeItemManagementElement.State(handle: handle))
+            )
+        }
+        await store.send(.more(.view(.entrySelected(nil)))) {
+            $0.more.path.removeAll()
+        }
 
         // Then
-        #expect(store.state.path[id: 0, case: \.orderSourceManagement] != nil)
         await store.finish()
+        #expect(closeCountsBeforeLeaving == [0])
+        #expect(orderSources.closeCounts == [1])
+        #expect(feeItems.closeCounts == [1])
     }
 
-    /// 驗證點選商品類別列時，推入的主檔頁種類為商品類別，且路徑只有這一頁
+    // spectra-scenario: shared-presentation-store / Selecting the tool that is already open
+    /// 驗證商品類別、對帳狀態與付款方式頁各建立一個 Store 而且種類正確，重選時沿用，換工具與返回清單時各關閉一次
+    ///
+    /// - Note: Store 由根功能最外層的比對關閉，所以經根功能送出更多頁的操作
     @Test
-    func entrySelected_推入商品類別頁_建立對應種類() async {
+    func toolSelected_類別換到對帳狀態與付款方式再返回_各建立與關閉一次() async {
         // Given
-        let store = makeStore()
+        let lookups = MockLookupManagementStoreFactory()
+        let paymentMethods = MockPaymentMethodManagementStoreFactory()
+        let initial = RootFeatureTestSupport.makeIsolatedRootState {
+            var state = RootFeature.State()
+            state.selectedTab = .more
+            return state
+        }
+        let store = TestStore(initialState: initial) {
+            RootFeature()
+        } withDependencies: {
+            $0.lookupManagementStoreFactory = lookups.factory
+            $0.paymentMethodManagementStoreFactory = paymentMethods.factory
+        }
+        await store.send(.more(.view(.entrySelected(.categories)))) {
+            let handle = try #require(lookups.handles.first)
+            $0.more.path.append(
+                .categoryManagement(MoreFeature.LookupManagementElement.State(handle: handle))
+            )
+        }
+        await store.send(.more(.view(.entrySelected(.categories))))
+        let closeCountsBeforeLeaving = lookups.closeCounts
 
         // When
-        await selectLookup(kind: .category, store: store)
+        await store.send(.more(.view(.entrySelected(.reconciliationStatuses)))) {
+            let handle = try #require(lookups.handles.last)
+            $0.more.path.removeAll()
+            $0.more.path.append(
+                .reconciliationStatusManagement(
+                    MoreFeature.LookupManagementElement.State(handle: handle)
+                )
+            )
+        }
+        await store.send(.more(.view(.entrySelected(.paymentMethods)))) {
+            let handle = try #require(paymentMethods.handles.first)
+            $0.more.path.removeAll()
+            $0.more.path.append(
+                .paymentMethodManagement(
+                    MoreFeature.PaymentMethodManagementElement.State(handle: handle)
+                )
+            )
+        }
+        await store.send(.more(.view(.entrySelected(nil)))) {
+            $0.more.path.removeAll()
+        }
 
         // Then
-        #expect(store.state.path[id: 0, case: \.lookupManagement]?.kind == .category)
         await store.finish()
-    }
-
-    /// 驗證點選付款方式列時，推入的主檔頁種類為付款方式，且路徑只有這一頁
-    @Test
-    func entrySelected_推入付款方式頁_建立對應種類() async {
-        // Given
-        let store = makeStore()
-
-        // When
-        await selectLookup(kind: .paymentMethod, store: store)
-
-        // Then
-        #expect(store.state.path[id: 0, case: \.paymentMethodManagement] != nil)
-        await store.finish()
-    }
-
-    /// 驗證點選對帳狀態列時，推入的主檔頁種類為對帳狀態，且路徑只有這一頁
-    @Test
-    func entrySelected_推入對帳狀態頁_建立對應種類() async {
-        // Given
-        let store = makeStore()
-
-        // When
-        await selectLookup(kind: .reconciliationStatus, store: store)
-
-        // Then
-        #expect(store.state.path[id: 0, case: \.lookupManagement]?.kind == .reconciliationStatus)
-        await store.finish()
+        #expect(closeCountsBeforeLeaving == [0])
+        #expect(lookups.kinds == [.category, .reconciliationStatus])
+        #expect(lookups.closeCounts == [1, 1])
+        #expect(paymentMethods.closeCounts == [1])
     }
 
     /// 驗證報價頁返回後再進入時建立新的共用 Store，不沿用上一次的試算輸入與匯率
@@ -309,31 +363,6 @@ private extension MoreFeatureTests {
             if let settingsStoreFactory {
                 $0.settingsStoreFactory = settingsStoreFactory.factory
             }
-        }
-    }
-
-    /// 送出一個主檔入口並完整斷言推入的種類
-    ///
-    /// - Parameters:
-    ///   - kind: 預期建立的主檔種類
-    ///   - store: 此條獨立測試的 store
-    func selectLookup(kind: LookupKind, store: TestStoreOf<MoreFeature>) async {
-        let entry: MoreFeature.Entry
-        switch kind {
-        case .orderSource:
-            entry = .orderSources
-
-        case .category:
-            entry = .categories
-
-        case .paymentMethod:
-            entry = .paymentMethods
-
-        case .reconciliationStatus:
-            entry = .reconciliationStatuses
-        }
-        await store.send(.view(.entrySelected(entry))) {
-            $0.path.append(RootFeatureTestSupport.makeLookupElement(for: kind))
         }
     }
 }

@@ -15,8 +15,8 @@ struct CampaignDetailSettlementSection: View {
     /// App 根層依語言偏好注入的 `locale`
     @Environment(\.locale) private var locale
 
-    /// 由詳情 Feature 組好的開團彙總
-    let summary: CampaignSummary
+    /// 所有歸屬訂單的結算
+    let settlement: CampaignSettlement
 
     // MARK: - Body
 
@@ -39,6 +39,7 @@ struct CampaignDetailSettlementSection: View {
 
             marginRow
         }
+        .labeledContentStyle(CampaignLabeledContentStyle(keepsValueOnOneLine: true))
     }
 }
 
@@ -50,10 +51,10 @@ private extension CampaignDetailSettlementSection {
     var receivablesRow: some View {
         LabeledContent(
             "campaigns.detail.label.receivable",
-            value: summary.receivables.formatted(.twd(locale: locale))
+            value: twdText(settlement.receivables)
         )
         .accessibilityElement(children: .combine)
-        .accessibilityValue(summary.receivables.formatted(.twd(locale: locale)))
+        .accessibilityValue(twdText(settlement.receivables))
         .accessibilityIdentifier(BLAccessibilityID.Campaigns.detailSummary(.receivables))
     }
 
@@ -61,10 +62,10 @@ private extension CampaignDetailSettlementSection {
     var receivedRow: some View {
         LabeledContent(
             "orders.edit.label.paid",
-            value: summary.receivedAmount.formatted(.twd(locale: locale))
+            value: twdText(settlement.receivedAmount)
         )
         .accessibilityElement(children: .combine)
-        .accessibilityValue(summary.receivedAmount.formatted(.twd(locale: locale)))
+        .accessibilityValue(twdText(settlement.receivedAmount))
         .accessibilityIdentifier(BLAccessibilityID.Campaigns.detailSummary(.received))
     }
 
@@ -72,30 +73,30 @@ private extension CampaignDetailSettlementSection {
     var outstandingRow: some View {
         LabeledContent(
             "campaigns.detail.label.unpaid",
-            value: summary.outstandingAmount.formatted(.twd(locale: locale))
+            value: twdText(settlement.outstandingAmount)
         )
     }
 
     /// 收款進度與整數百分比
     var receiptProgress: some View {
-        BLProgressView(
-            tint: .blGreen,
+        CampaignProgressItem(
             title: "campaigns.detail.label.paymentProgress",
-            trailingText: Decimal(summary.receivedRatio).formatted(
+            trailingText: Decimal(settlement.receivedRatio).formatted(
                 .percent.precision(.fractionLength(0)).locale(locale)
             ),
-            value: summary.receivedRatio
+            value: settlement.receivedRatio,
+            tint: .blGreen
         )
     }
 
     /// 已到貨筆數與未取消且未合併的訂單筆數
     var deliveryProgress: some View {
-        BLProgressView(
+        CampaignProgressItem(
             title: "campaigns.detail.label.arrivalProgress",
-            trailingText: summary.arrivedCount.formatted(
-                .progressCount(total: summary.activeCount)
+            trailingText: settlement.arrivedCount.formatted(
+                .progressCount(total: settlement.activeCount)
             ),
-            value: summary.deliveryRatio
+            value: settlement.deliveryRatio
         )
     }
 
@@ -103,7 +104,7 @@ private extension CampaignDetailSettlementSection {
     var costRow: some View {
         LabeledContent(
             "orders.detail.label.totalCost",
-            value: summary.totalCost.formatted(.twd(locale: locale))
+            value: twdText(settlement.totalCost)
         )
     }
 
@@ -111,7 +112,7 @@ private extension CampaignDetailSettlementSection {
     var profitRow: some View {
         LabeledContent(
             "orders.detail.label.grossProfit",
-            value: summary.profit.formatted(.twd(locale: locale))
+            value: twdText(settlement.profit)
         )
     }
 
@@ -119,20 +120,36 @@ private extension CampaignDetailSettlementSection {
     var marginRow: some View {
         LabeledContent(
             "campaigns.detail.label.profitMargin",
-            value: summary.margin.formatted(.percent.precision(.fractionLength(1)).locale(locale))
+            value: settlement.margin.formatted(
+                .optionalPlaceholder(
+                    Decimal.FormatStyle.Percent(locale: locale).precision(.fractionLength(1))
+                )
+            )
         )
+    }
+}
+
+// MARK: - Private Method
+
+private extension CampaignDetailSettlementSection {
+
+    /// 新台幣金額文字；數值讀不懂時顯示「—」
+    ///
+    /// - Parameter amount: 金額
+    /// - Returns: 依 App 語系格式化的文字
+    func twdText(_ amount: Decimal?) -> String {
+        amount.formatted(.optionalPlaceholder(.twd(locale: locale)))
     }
 }
 
 // MARK: - Preview
 
+#if DEBUG
+
 #Preview("campaigns.detail.label.campaignSettlement") {
     List {
-        CampaignDetailSettlementSection(
-            summary: CampaignSummary(
-                campaignName: Campaign.sampleCampaigns[0].name,
-                orders: LedgerOrder.sampleCampaignOrders
-            )
-        )
+        CampaignDetailSettlementSection(settlement: CampaignDetailFigures.sample.settlement)
     }
 }
+
+#endif

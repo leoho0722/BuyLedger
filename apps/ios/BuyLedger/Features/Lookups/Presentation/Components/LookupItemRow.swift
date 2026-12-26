@@ -5,12 +5,16 @@
 //  Created by Leo Ho on 2026/9/24.
 //
 
+import LeoKit
 import SwiftUI
 
 /// 顯示主檔名稱與付款方式分類
 struct LookupItemRow: View {
 
     // MARK: - Properties
+
+    /// 目前使用的動態字級大小
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     /// App 語言的 `locale`，用來解析分類名稱與串接清單
     @Environment(\.locale) private var locale
@@ -37,7 +41,7 @@ struct LookupItemRow: View {
 
 private extension LookupItemRow {
 
-    /// 顯示名稱與已啟用的付款方式分類
+    /// 顯示名稱與已啟用的付款方式分類；輔助使用的字級把分類排到名稱下方，文字才不會被擠到截斷
     ///
     /// - Parameter classification: 付款方式分類旗標
     /// - Returns: 合併成單一無障礙元素的付款方式列，已啟用的分類名稱放在其 `accessibilityValue`
@@ -45,10 +49,12 @@ private extension LookupItemRow {
     func classifiedRow(_ classification: PaymentMethodFlags) -> some View {
         let classificationNames = enabledClassificationNames(classification)
 
-        HStack(spacing: BLSpacing.small) {
+        classificationLayout {
             Text(name)
 
-            Spacer()
+            if !dynamicTypeSize.isAccessibilitySize {
+                Spacer()
+            }
 
             if classification.isCardless {
                 classificationBadge("orders.detail.label.cardless")
@@ -68,12 +74,8 @@ private extension LookupItemRow {
     /// - Parameter title: 徽章文字
     /// - Returns: 分類徽章
     func classificationBadge(_ title: LocalizedStringResource) -> some View {
-        Text(title)
-            .padding(.horizontal, BLSpacing.small)
-            .padding(.vertical, 2)
-            .font(BLTypographyStyle.caption.font.weight(.semibold))
-            .foregroundStyle(.blAccent)
-            .background(Capsule().fill(.blAccent.opacity(0.12)))
+        // 分類只是標籤、沒有好壞之分，用中性色調
+        LKBadge(AppLanguage.resolve(title, locale: locale), tone: .neutral)
             .accessibilityHidden(true)
     }
 
@@ -86,6 +88,13 @@ private extension LookupItemRow {
 // MARK: - Private Method
 
 private extension LookupItemRow {
+
+    /// 名稱與分類徽章的排列：一般字級左右並排，輔助使用的字級上下排列
+    var classificationLayout: AnyLayout {
+        dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: LKSpacing.spacing4))
+            : AnyLayout(HStackLayout(spacing: LKSpacing.spacing8))
+    }
 
     /// 依 App 語言解析已啟用的付款方式分類名稱，以清單格式串接
     ///

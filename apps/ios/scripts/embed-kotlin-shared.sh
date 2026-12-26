@@ -62,6 +62,8 @@ if [ "$DEBUG_BRIDGE" = false ]; then
         BuyLedgerSharedInteropProbe \
         makeSyntheticOrderListStore \
         injectLedgerQueryFault \
+        injectLedgerWriteFault \
+        probeLedgerWrite \
         injectStoreReducerFault; do
         if grep -rq "$debug_entry" "$@"; then
             fail "發佈的 App 含有只給 Debug 使用的 $debug_entry"

@@ -27,13 +27,7 @@ struct ActionGroupingScanTests {
         // Given
         let allowlist: [AllowlistEntry] = []
         let migratedViewPaths = [
-            "Features/Lookups/Presentation/Root/Views/LookupManagementView.swift",
-            "Features/Lookups/Presentation/OrderSourceManagement/OrderSourceManagementView.swift",
-            "Features/Lookups/Presentation/PaymentMethodManagement/PaymentMethodManagementView.swift",
             "Features/Campaigns/Presentation/Root/CampaignView.swift",
-            "Features/Campaigns/Presentation/CampaignList/Views/CampaignListView.swift",
-            "Features/Campaigns/Presentation/CampaignDetail/CampaignDetailView.swift",
-            "Features/Campaigns/Presentation/CampaignEdit/CampaignEditView.swift",
             "Features/Orders/Presentation/OrderEdit/Views/OrderEditView.swift",
             "Features/Orders/Presentation/OrderEditPhotos/OrderEditPhotosSection.swift",
             "Features/Orders/Presentation/OrderEdit/Views/OrderEditSelectionRow.swift",
@@ -85,9 +79,6 @@ struct ActionGroupingScanTests {
             "Features/Lookups/Presentation/Components",
             "Features/Lookups/Presentation/OrderSourceManagement",
             "Features/Lookups/Presentation/PaymentMethodManagement",
-            "Features/Campaigns/Presentation/CampaignList",
-            "Features/Campaigns/Presentation/CampaignDetail",
-            "Features/Campaigns/Presentation/CampaignEdit",
             "Features/Orders/Presentation",
             "Shared/SharedStore",
         ]

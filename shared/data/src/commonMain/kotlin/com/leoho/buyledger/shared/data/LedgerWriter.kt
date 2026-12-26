@@ -87,6 +87,18 @@ public class LedgerWriter internal constructor(
     }
 
     /**
+     * 等先前送出的寫入結束後讀取，讀到的內容一定包含它們
+     *
+     * 不呼叫寫回掛勾，也不推進變更序號；等待途中可以取消。在 [runExclusive] 的工作內呼叫會永遠等不到
+     *
+     * @param T 讀到的內容型別
+     * @param block 執行一次讀取
+     * @return [block] 的回傳值
+     */
+    internal suspend fun <T> readAfterWrites(block: suspend () -> T): T =
+        withContext(serialDispatcher) { mutex.withLock { block() } }
+
+    /**
      * 依到達的順序執行 [block]，一次一件，不受取消影響
      *
      * 兩層 `withContext` 不可以合併，切換執行緒的那一層在呼叫端已取消時會丟掉結果
@@ -203,6 +215,7 @@ public interface ExclusiveWork {
  * @param dispatcher 執行提交的執行緒，不可以是主執行緒
  * @return 新的 [LedgerWriter]
  */
+@LedgerAssemblyApi
 public fun makeLedgerWriter(
     handle: DatabaseHandle,
     writeBackPolicy: WriteBackPolicy,

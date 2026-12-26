@@ -115,7 +115,7 @@ internal sealed interface RepositoryOperation {
     data object FetchCampaigns : RepositoryOperation
 
     /**
-     * 新增或更新開團
+     * 新增開團，或以目前保存的開團為基底更新它
      *
      * @property campaign 要儲存的開團
      */
@@ -127,17 +127,17 @@ internal sealed interface RepositoryOperation {
      * 刪除開團與它的提醒，並從訂單移除開團名稱
      *
      * @property id 開團編號
-     * @property name 開團名稱，以 Unicode 正規等價比對訂單上的名稱
+     * @property name 開團名稱；刪除時改用資料庫保存的名稱，不使用它
      */
     @Serializable
     @SerialName("removeCampaign")
     class RemoveCampaign(val id: String, val name: String) : RepositoryOperation
 
     /**
-     * 改名開團，並更新訂單上的開團名稱
+     * 以目前保存的開團為基底改名，並更新訂單上的開團名稱
      *
      * @property campaign 改名後的開團
-     * @property previousName 改名前的開團名稱
+     * @property previousName 改名前的開團名稱；改用基底的名稱，不使用它
      */
     @Serializable
     @SerialName("renameCampaign")
@@ -213,7 +213,7 @@ internal sealed interface RepositoryOperation {
     class CountOrders(val paymentMethod: String) : RepositoryOperation
 
     /**
-     * 更新付款方式的名稱與分類，並套用到使用它的訂單
+     * 以目前保存的付款方式為基底更新名稱與分類，並套用到使用它的訂單
      *
      * @property originalName 原本的名稱
      * @property newName 新名稱，空白時不寫入，已存在時併入它
@@ -246,7 +246,7 @@ internal sealed interface RepositoryOperation {
     class RemoveFeeItem(val name: String) : RepositoryOperation
 
     /**
-     * 更新費用項目，改名時一起更新訂單來源與訂單的費用；原本的名稱不存在時新增，撞名仍依 [onCollision] 處理
+     * 以目前保存的費用項目為基底更新，改名時一起更新訂單來源與訂單的費用；撞名依 [onCollision] 處理
      *
      * @property originalName 原本的名稱
      * @property edited 更新後的費用項目
@@ -261,7 +261,7 @@ internal sealed interface RepositoryOperation {
     ) : RepositoryOperation
 
     /**
-     * 更新訂單來源，改名時一起更新訂單；原本的名稱不存在時新增，撞名仍依 [onCollision] 處理
+     * 以目前保存的訂單來源為基底更新，改名時一起更新訂單；撞名依 [onCollision] 處理
      *
      * @property originalName 原本的名稱
      * @property edited 更新後的訂單來源

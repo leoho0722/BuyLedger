@@ -19,7 +19,7 @@ enum OrdersRootRequest: Equatable, Sendable {
     /// - Parameter sequence: 通知帶來的變更序號
     case refresh(sequence: Int64)
 
-    /// 套用開團刪除、開團改名或主檔改名後的訂單調整
+    /// 套用開團刪除或改名後的訂單調整
     ///
     /// - Parameter request: 本機交易完成後應套用的訂單調整
     case cascade(OrdersCascadeRequest)
@@ -30,11 +30,6 @@ enum OrdersRootRequest: Equatable, Sendable {
     ///   - id: 要更新收款狀態的訂單編號
     ///   - status: 要套用的收款狀態
     case receiptStatusChange(id: LedgerOrder.ID, status: PaymentReceiptStatus)
-
-    /// 以主檔交易回傳的已改寫訂單原樣替換現存訂單，不重算、不落盤
-    ///
-    /// - Parameter orders: 主檔交易回傳的已改寫訂單，付款方式編輯與費用項目改名、合併共用
-    case storedOrdersApply([LedgerOrder])
 
     /// 主檔端新增選項的結果，只由發起表單套用
     ///

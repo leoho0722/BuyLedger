@@ -13,12 +13,8 @@ public sealed interface Destination {
     /** 資料遷移狀態頁，只有顯示這個入口的平台會送出 */
     public data object MigrationStatus : Destination
 
-    /**
-     * 一個開團的詳情，以名稱指定
-     *
-     * @property campaignName 開團名稱
-     */
-    public data class CampaignNamed(val campaignName: String) : Destination
+    /** 開團清單 */
+    public data object AllCampaigns : Destination
 
     /** 新增一筆訂單的表單 */
     public data object NewOrder : Destination
@@ -32,4 +28,18 @@ public sealed interface Destination {
      * @property categoryName 類別名稱
      */
     public data class OrdersOfCategory(val categoryName: String) : Destination
+
+    /**
+     * 一個開團的詳情
+     *
+     * @property campaignId 開團的識別碼
+     */
+    public data class CampaignDetail(val campaignId: String) : Destination
+
+    /**
+     * 開團的新增或編輯表單
+     *
+     * @property campaignId 要編輯的開團識別碼；新增時為 `null`
+     */
+    public data class CampaignForm(val campaignId: String?) : Destination
 }

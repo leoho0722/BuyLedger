@@ -24,7 +24,6 @@ extension PaymentMethodScenarios {
             ParityCase(name: "merging payment methods", input: mergingPaymentMethods),
             ParityCase(name: "changing the flags of a payment method", input: changingFlags),
             ParityCase(name: "editing a payment method without a name", input: editingToNoName),
-            ParityCase(name: "editing a missing payment method", input: editingMissingMethod),
             ParityCase(name: "accepting a payment method", input: acceptingPaymentMethod),
             ParityCase(name: "accepting without a name", input: acceptingWithoutName),
         ]
@@ -164,30 +163,6 @@ private extension PaymentMethodScenarios {
             dataset: paymentMethodLedger,
             operations: [
                 .applyPaymentMethodEdit(originalName: "Cash", newName: "  ", flags: .none),
-            ]
-        )
-    }
-
-    /// 主檔沒有舊名稱時新增新名稱，訂單與訂單來源照樣改名
-    var editingMissingMethod: RepositoryScenario {
-        RepositoryScenario(
-            dataset: ParityDataset(
-                orderSources: [
-                    ParityOrderSource(
-                        name: "Shop",
-                        acceptedPaymentMethods: [
-                            ParityAcceptedPaymentMethod(paymentMethodName: "Cash"),
-                        ]
-                    ),
-                ],
-                orders: [ParityOrder(id: "A0001")]
-            ),
-            operations: [
-                .applyPaymentMethodEdit(
-                    originalName: "Cash",
-                    newName: "Bank",
-                    flags: PaymentMethodFlags(isCardless: false, isBankTransfer: true)
-                ),
             ]
         )
     }

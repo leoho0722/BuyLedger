@@ -142,6 +142,33 @@ extension OrderWriteOperations {
         )
     }
 
+    /// 先讀出目前保存的訂單再更新收款狀態；用在畫面上的訂單不是這份清單提供時
+    ///
+    /// - Parameters:
+    ///   - id: 要更新的訂單編號
+    ///   - status: 目標收款狀態
+    /// - Returns: 一次寫入回應；訂單已經刪除時是衝突，已經是目標狀態時不寫入
+    func updateStoredReceiptStatus(
+        of id: LedgerOrder.ID,
+        to status: PaymentReceiptStatus
+    ) -> Effect<OrderWritesFeature.Action> {
+        write(
+            { () throws(OrderError) in
+                let orders = try await OrderError.mapStorage { () throws(PersistenceError) in
+                    try await orderService.fetchOrders()
+                }
+                guard let order = orders.first(where: { $0.id == id }) else {
+                    throw .conflict(current: nil)
+                }
+                guard order.paymentReceiptStatus != status else {
+                    return [order]
+                }
+                return try await orderService.updateReceiptStatus(SeenOrder(order), status)
+            },
+            response: { .receiptResponse(id: id, result: $0) }
+        )
+    }
+
     /// 刪除一筆訂單
     ///
     /// - Parameter id: 要刪除的訂單編號

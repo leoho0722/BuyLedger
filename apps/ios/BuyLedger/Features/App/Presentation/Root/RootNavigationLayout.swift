@@ -86,7 +86,9 @@ private extension RootNavigationLayout {
 
     /// 依根分頁回傳其專屬功能畫面與 scoped Store
     ///
-    /// 總覽與分析在它們的共用 Store 建立之後才有內容；Store 在關卡變成 `ready` 時建立，一開始就是 `ready` 時由根畫面出現的事件建立
+    /// 總覽、開團與分析在它們的共用 Store 建立之後才有內容，開團由 `CampaignView` 判斷
+    ///
+    /// Store 在關卡變成 `ready` 時建立，一開始就是 `ready` 時由根畫面出現的事件建立
     ///
     /// - Parameter tab: 要呈現的根分頁
     /// - Returns: 以所屬功能 Store 建立的畫面
@@ -159,6 +161,9 @@ private extension RootNavigationLayout {
         // 這個 Preview 沒有根畫面，不會送出建立 Store 的事件
         state.dashboard = RootFeature.DashboardElement.State(
             handle: DashboardStoreFactory.previewValue.make()
+        )
+        state.campaigns.list = CampaignFeature.ListElement.State(
+            handle: CampaignStoreFactory.previewValue.make()
         )
         state.insights = RootFeature.InsightsElement.State(
             handle: InsightsStoreFactory.previewValue.make()

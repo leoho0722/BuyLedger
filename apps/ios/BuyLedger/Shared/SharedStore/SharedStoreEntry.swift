@@ -13,6 +13,9 @@ struct SharedStoreEntry<Action: SendableMetatype>: Identifiable, Sendable {
     /// Store 的識別值
     let id: ObjectIdentifier
 
+    /// 畫面目前是否正在呈現 sheet、alert 或確認對話框
+    let isPresentingModal: @MainActor () -> Bool
+
     /// 父層移除元素的當下呼叫，之後的輸出只由 `finish` 取走
     let detach: @MainActor () -> Void
 
@@ -35,6 +38,7 @@ struct SharedStoreEntry<Action: SendableMetatype>: Identifiable, Sendable {
         action: @escaping @MainActor (_ output: Output) -> Action
     ) {
         id = handle.id
+        isPresentingModal = { handle.host.viewState.isPresentingModal }
         detach = { handle.detach() }
         finish = { handle.close().map { action($0) } }
     }
@@ -46,6 +50,7 @@ struct SharedStoreEntry<Action: SendableMetatype>: Identifiable, Sendable {
         _ handle: SharedStoreHandle<ViewState, Intent, Never>
     ) {
         id = handle.id
+        isPresentingModal = { handle.host.viewState.isPresentingModal }
         detach = { handle.detach() }
         finish = {
             // 輸出的型別是 `Never`，取走的清單一定是空的

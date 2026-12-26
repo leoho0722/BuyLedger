@@ -93,11 +93,16 @@ extension FxViewState {
     }
 }
 
-#if DEBUG
-
 // MARK: - Computed Properties
 
 extension FxViewState {
+
+    /// 幣別選擇器正在呈現
+    var isPresentingModal: Bool {
+        isCurrencyPickerPresented
+    }
+
+    #if DEBUG
 
     /// Preview 使用的固定內容，已經讀到匯率
     static var sample: FxViewState {
@@ -125,9 +130,9 @@ extension FxViewState {
             isCurrencyPickerPresented: false
         )
     }
-}
 
-#endif
+    #endif
+}
 
 // MARK: - Internal Method
 

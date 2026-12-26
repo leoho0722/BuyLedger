@@ -4,18 +4,27 @@ package com.leoho.buyledger.shared.bridge
 
 import com.leoho.buyledger.shared.coremodel.NameCollator
 import com.leoho.buyledger.shared.data.DriverFactory
+import com.leoho.buyledger.shared.data.LedgerManagedLookupKind
 import com.leoho.buyledger.shared.presentation.StoreFaultKind
 import com.leoho.buyledger.shared.presentation.StoreFaultReporter
 import com.leoho.buyledger.shared.presentation.StoreRuntime
 import com.leoho.buyledger.shared.presentation.aisummary.AiSummaryFailure
 import com.leoho.buyledger.shared.presentation.aisummary.AiSummaryPhase
+import com.leoho.buyledger.shared.presentation.campaigns.CampaignAutoCloseSchedule
+import com.leoho.buyledger.shared.presentation.campaigns.CampaignDetailContent
+import com.leoho.buyledger.shared.presentation.campaigns.CampaignFormPhase
+import com.leoho.buyledger.shared.presentation.campaigns.CampaignListContent
 import com.leoho.buyledger.shared.presentation.customers.CustomersContent
 import com.leoho.buyledger.shared.presentation.dashboard.DashboardContent
 import com.leoho.buyledger.shared.presentation.insights.InsightsContent
+import com.leoho.buyledger.shared.presentation.lookups.management.LookupManagementContent
+import com.leoho.buyledger.shared.presentation.lookups.paymentmethods.PaymentMethodManagementContent
 import com.leoho.buyledger.shared.presentation.quote.QuoteRateStatus
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
+import kotlin.test.assertSame
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.cancel
@@ -154,6 +163,129 @@ class StoreBindingsTest {
         assertEquals(listOf("JPY", "TWD"), codes)
         assertEquals("3.0.0 (1)", store.state.value.appVersion)
         store.close()
+        koin.get<CoroutineScope>(environmentScope).cancel()
+    }
+
+    /** 驗證共用模組加上平台能力就能建立主檔管理的 Store，而且讀得到帳本查詢的結果 */
+    @Test
+    fun buildLookupManagementStore_測試容器_收到帳本查詢的結果() = runTest {
+        // Given
+        val koin = makeKoin(testScheduler)
+
+        // When
+        val store = koin.buildLookupManagementStore(LedgerManagedLookupKind.CATEGORY)
+        val content = store.state.first { it.content != LookupManagementContent.Loading }.content
+
+        // Then
+        assertEquals(LookupManagementContent.Failed, content)
+        store.close()
+        koin.get<CoroutineScope>(environmentScope).cancel()
+    }
+
+    /** 驗證共用模組加上平台能力就能建立付款方式管理的 Store，而且讀得到帳本查詢的結果 */
+    @Test
+    fun buildPaymentMethodManagementStore_測試容器_收到帳本查詢的結果() = runTest {
+        // Given
+        val koin = makeKoin(testScheduler)
+
+        // When
+        val store = koin.buildPaymentMethodManagementStore()
+        val content = store.state.first { it.content != PaymentMethodManagementContent.Loading }.content
+
+        // Then
+        assertEquals(PaymentMethodManagementContent.Failed, content)
+        store.close()
+        koin.get<CoroutineScope>(environmentScope).cancel()
+    }
+
+    /** 驗證共用模組加上平台能力就能建立費用項目管理的 Store，而且讀得到帳本查詢的結果 */
+    @Test
+    fun buildFeeItemManagementStore_測試容器_收到帳本查詢的結果() = runTest {
+        // Given
+        val koin = makeKoin(testScheduler)
+
+        // When
+        val store = koin.buildFeeItemManagementStore()
+        val state = store.state.first { it.hasLoadFailed }
+
+        // Then
+        assertFalse(state.hasLoaded)
+        store.close()
+        koin.get<CoroutineScope>(environmentScope).cancel()
+    }
+
+    /** 驗證共用模組加上平台能力就能建立訂單來源管理的 Store，而且讀得到帳本查詢的結果 */
+    @Test
+    fun buildOrderSourceManagementStore_測試容器_收到帳本查詢的結果() = runTest {
+        // Given
+        val koin = makeKoin(testScheduler)
+
+        // When
+        val store = koin.buildOrderSourceManagementStore()
+        val state = store.state.first { it.hasLoadFailed }
+
+        // Then
+        assertFalse(state.hasLoaded)
+        store.close()
+        koin.get<CoroutineScope>(environmentScope).cancel()
+    }
+
+    /** 驗證共用模組加上平台能力就能建立開團清單的 Store，而且讀得到帳本查詢的結果 */
+    @Test
+    fun buildCampaignListStore_測試容器_收到帳本查詢的結果() = runTest {
+        // Given
+        val koin = makeKoin(testScheduler)
+
+        // When
+        val store = koin.buildCampaignListStore()
+        val content = store.state.first { it.content != CampaignListContent.Loading }.content
+
+        // Then
+        assertEquals(CampaignListContent.Failed, content)
+        store.close()
+        koin.get<CoroutineScope>(environmentScope).cancel()
+    }
+
+    /** 驗證共用模組加上平台能力就能建立開團詳情的 Store，而且讀得到帳本查詢的結果 */
+    @Test
+    fun buildCampaignDetailStore_測試容器_收到帳本查詢的結果() = runTest {
+        // Given
+        val koin = makeKoin(testScheduler)
+
+        // When
+        val store = koin.buildCampaignDetailStore(campaignId = "campaign", isShowingUnpaidOnly = false)
+        val content = store.state.first { it.content != CampaignDetailContent.Loading }.content
+
+        // Then
+        assertEquals(CampaignDetailContent.Failed, content)
+        store.close()
+        koin.get<CoroutineScope>(environmentScope).cancel()
+    }
+
+    /** 驗證共用模組加上平台能力就能建立開團表單的 Store；讀不到要編輯的開團時顯示讀取失敗 */
+    @Test
+    fun buildCampaignEditFormStore_測試容器編輯開團_顯示讀取失敗() = runTest {
+        // Given
+        val koin = makeKoin(testScheduler)
+
+        // When
+        val store = koin.buildCampaignEditFormStore(campaignId = "campaign")
+        val phase = store.state.first { it.phase != CampaignFormPhase.LOADING }.phase
+
+        // Then
+        assertEquals(CampaignFormPhase.LOAD_FAILED, phase)
+        store.close()
+        koin.get<CoroutineScope>(environmentScope).cancel()
+    }
+
+    /** 驗證開團清單的 Store 重新建立時沿用同一份評估日期，同一天不會再評估一次自動停止收單 */
+    @Test
+    fun presentationModule_取得兩次_是同一個評估日期() {
+        // Given
+        val koin = makeKoin(TestCoroutineScheduler())
+
+        // When / Then
+        assertSame(koin.get<CampaignAutoCloseSchedule>(), koin.get<CampaignAutoCloseSchedule>())
         koin.get<CoroutineScope>(environmentScope).cancel()
     }
 

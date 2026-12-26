@@ -14,7 +14,10 @@ import Testing
 
 /// `RootLaunchFeature` 的單元測試，涵蓋主內容出現之前的關卡、幣別快取寫入，以及系統時間與帳本變更的通知
 @MainActor
-@Suite(.dependencies(LedgerChangeClient.keepUnchanged))
+@Suite(
+    .dependencies(LedgerChangeClient.keepUnchanged),
+    .dependencies(LateWriteFailureClient.reportNoFailures)
+)
 struct RootLaunchFeatureTests {
 
     // spectra-scenario: legacy-store-import / The move is interrupted between any two steps
@@ -79,6 +82,44 @@ struct RootLaunchFeatureTests {
         }
         await store.finish()
         #expect(changes.cancellationCount == 1)
+    }
+
+    /// 驗證主內容可以出現時訂閱寫入失敗次數，離開主內容時取消
+    @Test("主內容出現時訂閱寫入失敗次數，離開時取消", .timeLimit(.minutes(1)))
+    func gateChanged_主內容出現與離開_訂閱寫入失敗次數並在離開時取消() async {
+        // Given
+        let cancellationCount = LockIsolated(0)
+        var initial = makeIsolatedLaunchState()
+        initial.updateGate(to: .checking)
+        let store = TestStore(initialState: initial) {
+            RootLaunchFeature()
+        } withDependencies: {
+            $0.lateWriteFailureClient.counts = {
+                AsyncStream { continuation in
+                    continuation.yield(2)
+                    continuation.onTermination = { _ in
+                        cancellationCount.withValue {
+                            $0 += 1
+                        }
+                    }
+                }
+            }
+        }
+
+        // When
+        await store.send(.gateChanged(.ready)) {
+            $0.updateGate(to: .ready)
+            $0.isObservingLedgerChanges = true
+        }
+
+        // Then
+        await store.receive(\.delegate.lateWriteFailuresChanged, 2)
+        await store.send(.gateChanged(.preparing)) {
+            $0.updateGate(to: .preparing)
+            $0.isObservingLedgerChanges = false
+        }
+        await store.finish()
+        #expect(cancellationCount.value == 1)
     }
 
     // spectra-scenario: shared-presentation-store / A write through the shared module
@@ -559,10 +600,12 @@ private extension RootLaunchFeatureTests {
         initial.orders.load.$hasLoaded.withLock {
             $0 = true
         }
+        let campaignFactory = MockCampaignStoreFactory()
         let store = TestStore(initialState: initial) {
             RootFeature()
         } withDependencies: {
             $0.dashboardStoreFactory = dashboardFactory.factory
+            $0.campaignStoreFactory = campaignFactory.factory
             $0.insightsStoreFactory = insightsFactory.factory
             $0.ledgerChangeClient = changes
             $0.orderService.fetchOrders = { () throws(PersistenceError) in
@@ -572,10 +615,12 @@ private extension RootLaunchFeatureTests {
         }
         await store.send(.launch(.gateChanged(.ready))) {
             let dashboardHandle = try #require(dashboardFactory.handles.first)
+            let campaignsHandle = try #require(campaignFactory.handles.first)
             let insightsHandle = try #require(insightsFactory.handles.first)
             $0.launch.updateGate(to: .ready)
             $0.launch.isObservingLedgerChanges = true
             $0.dashboard = RootFeature.DashboardElement.State(handle: dashboardHandle)
+            $0.campaigns.list = CampaignFeature.ListElement.State(handle: campaignsHandle)
             $0.insights = RootFeature.InsightsElement.State(handle: insightsHandle)
         }
         await receiveLedgerChange(in: store, changes: changes)
@@ -593,9 +638,6 @@ private extension RootLaunchFeatureTests {
         // Then
         await store.receive(\.orders.load.loadResponse, timeout: .seconds(5)) {
             $0.orders.$orders.withLock {
-                $0 = created
-            }
-            $0.campaigns.$orders.withLock {
                 $0 = created
             }
         }
@@ -616,9 +658,6 @@ private extension RootLaunchFeatureTests {
             $0.orders.$orders.withLock {
                 $0 = []
             }
-            $0.campaigns.$orders.withLock {
-                $0 = []
-            }
         }
         await store.receive(\.orders.load.delegate.contentApplied) {
             $0.orders.detail.path = StackState()
@@ -627,6 +666,7 @@ private extension RootLaunchFeatureTests {
             $0.launch.updateGate(to: .preparing)
             $0.launch.isObservingLedgerChanges = false
             $0.dashboard = nil
+            $0.campaigns.list = nil
             $0.insights = nil
         }
         await store.finish()
@@ -643,12 +683,11 @@ private extension RootLaunchFeatureTests {
     ) async {
         await store.receive(\.launch.delegate.ledgerChanged, timeout: .seconds(5))
         await store.receive(\.orders.rootRequest.refresh)
-        await store.receive(\.campaigns.refreshRequested)
+        await store.receive(\.campaignLoad.refreshRequested)
         await store.receive(\.more.catalogRefreshRequested)
         await store.receive(\.orders.load.refreshRequested) {
             $0.orders.load.refreshGate.beginRead(sequence: changes.currentSequence())
         }
-        await store.receive(\.campaigns.load.refreshRequested)
         await store.receive(\.more.catalog.refreshRequested)
     }
 

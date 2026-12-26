@@ -23,7 +23,6 @@ extension LookupNameScenarios {
             ParityCase(name: "removing names used by orders", input: removingUsedNames),
             ParityCase(name: "renaming a category", input: renamingCategory),
             ParityCase(name: "renaming a category to a used name", input: mergingCategories),
-            ParityCase(name: "renaming a missing category", input: renamingMissingCategory),
             ParityCase(name: "renaming a category without a new name", input: renamingToNoName),
             ParityCase(name: "renaming a reconciliation status", input: renamingStatus),
         ]
@@ -206,17 +205,6 @@ private extension LookupNameScenarios {
                 orders: [ParityOrder(id: "A0001", categories: ["Tea", "Cups"])]
             ),
             operations: [.renameItem(kind: .category, oldName: "Tea", newName: "Cups")]
-        )
-    }
-
-    /// 舊名稱不在主檔時新增新名稱，訂單照樣改名
-    var renamingMissingCategory: RepositoryScenario {
-        RepositoryScenario(
-            dataset: ParityDataset(
-                categories: ["Cups"],
-                orders: [ParityOrder(id: "A0001", categories: ["Tea"])]
-            ),
-            operations: [.renameItem(kind: .category, oldName: "Tea", newName: "Snacks")]
         )
     }
 

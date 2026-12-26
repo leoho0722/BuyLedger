@@ -126,4 +126,102 @@ struct OrderWritesFeatureReceiptTests {
         #expect(requestedStatuses.value == [.received])
         #expect(initial.orders == [original, other])
     }
+
+    /// 驗證開團詳情要求切換的訂單不在這份清單，或清單上已經是目標狀態時，依資料庫保存的訂單寫入，不會沒有反應
+    ///
+    /// - Parameter isListed: 訂單是否在這份清單，在的時候清單上已經是目標狀態
+    @Test(arguments: [false, true])
+    func receiptToggleRequested_清單沒有最新的訂單_讀出保存的訂單後寫入(isListed: Bool) async {
+        // Given
+        let stored = LedgerOrder.fixture(id: "O2", status: .shipping, categories: ["美妝"])
+        let expected = LedgerOrder.fixture(
+            id: "O2",
+            status: .shipping,
+            categories: ["美妝"],
+            paymentReceiptStatus: .received
+        )
+        let initial = OrderWritesFeatureTestSupport.makeCascadeState(
+            orders: isListed ? [expected, other] : [other]
+        )
+        let requestedOrders = LockIsolated<[SeenOrder]>([])
+        let store = TestStore(initialState: initial) {
+            OrderWritesFeature()
+        } withDependencies: {
+            $0.orderService.fetchOrders = {
+                [stored, other]
+            }
+            $0.orderService.updateReceiptStatus = { order, _ in
+                requestedOrders.withValue {
+                    $0.append(order)
+                }
+                return [expected]
+            }
+        }
+
+        // When
+        await store.send(.receiptToggleRequested(id: "O2", status: .received)) {
+            $0.pendingWriteCounts = ["O2": 1]
+        }
+
+        // Then
+        await store.receive(\.receiptResponse) {
+            $0.pendingWriteCounts = [:]
+        }
+        await store.finish()
+        #expect(requestedOrders.value == [SeenOrder(id: "O2", status: .shipping)])
+    }
+
+    /// 驗證保存的訂單已經是目標狀態時不再寫入
+    @Test
+    func receiptToggleRequested_保存的訂單已經是目標狀態_不寫入() async {
+        // Given
+        let stored = LedgerOrder.fixture(id: "O2", paymentReceiptStatus: .received)
+        let store = TestStore(
+            initialState: OrderWritesFeature.State(orders: Shared(value: [stored]))
+        ) {
+            OrderWritesFeature()
+        } withDependencies: {
+            $0.orderService.fetchOrders = {
+                [stored]
+            }
+        }
+
+        // When
+        await store.send(.receiptToggleRequested(id: "O2", status: .received)) {
+            $0.pendingWriteCounts = ["O2": 1]
+        }
+
+        // Then
+        await store.receive(\.receiptResponse) {
+            $0.pendingWriteCounts = [:]
+        }
+        await store.finish()
+    }
+
+    /// 驗證要求切換的訂單已經刪除時告知使用者
+    @Test
+    func receiptToggleRequested_訂單已經刪除_回報衝突() async {
+        // Given
+        let store = TestStore(
+            initialState: OrderWritesFeature.State(orders: Shared(value: [other]))
+        ) {
+            OrderWritesFeature()
+        } withDependencies: {
+            $0.orderService.fetchOrders = {
+                [other]
+            }
+        }
+
+        // When
+        await store.send(.receiptToggleRequested(id: "O2", status: .received)) {
+            $0.pendingWriteCounts = ["O2": 1]
+        }
+
+        // Then
+        await store.receive(\.receiptResponse) {
+            $0.pendingWriteCounts = [:]
+        }
+        await store.receive(\.delegate, .failed(.conflict(isDeleted: true)))
+        await store.finish()
+    }
 }

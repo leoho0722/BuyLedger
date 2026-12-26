@@ -85,6 +85,11 @@ extension AISummaryViewState {
         return true
     }
 
+    /// 摘要自己不再呈現 sheet 與 alert；摘要的 sheet 由訂單頁呈現，也由訂單頁回報
+    var isPresentingModal: Bool {
+        false
+    }
+
     #if DEBUG
 
     /// Preview 使用的固定摘要

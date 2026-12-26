@@ -73,6 +73,15 @@ private extension RootView {
         .task {
             store.send(.view(.task))
         }
+        .modifier(
+            SharedModalPresentationModifier(
+                isPresentingModal: { store.selectedTabSharedStores.isPresentingModal },
+                onPresentationChanged: { isPresenting in
+                    store.send(.view(.sharedModalPresentationChanged(isPresenting: isPresenting)))
+                }
+            )
+        )
+        .alert($store.scope(\.lateWriteFailureAlert, action: \.lateWriteFailureAlert))
     }
 
     /// 正式 App 使用的唯一自適應根導覽

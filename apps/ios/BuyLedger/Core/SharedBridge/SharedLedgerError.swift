@@ -28,6 +28,12 @@ enum SharedLedgerError: Error, Equatable, Sendable {
     /// 照片檔不在、讀不出來，或大小與內容和紀錄不同
     static let photoFileUnreadable = Self.failed(diagnosticCode: "photoFileUnreadable")
 
+    /// 讀出基底之後內容一直又被改掉，沒有寫入
+    static let outdatedContent = Self.failed(diagnosticCode: "outdatedContent")
+
+    /// 要修改的項目在共用資料庫裡已經不存在
+    static let missingItem = Self.failed(diagnosticCode: "missingItem")
+
     // MARK: - Init
 
     /// 以共用模組回報的失敗建立

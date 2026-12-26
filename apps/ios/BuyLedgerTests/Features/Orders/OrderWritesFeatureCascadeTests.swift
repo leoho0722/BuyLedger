@@ -10,7 +10,7 @@ import Testing
 
 @testable import BuyLedger
 
-/// `OrderWritesFeature` 的單元測試，以 `TestStore` 逐步驗證開團刪除、開團改名與主檔改名時，連帶更新的訂單歸屬
+/// `OrderWritesFeature` 的單元測試，以 `TestStore` 逐步驗證開團刪除與改名時，連帶更新的訂單歸屬
 @MainActor
 struct OrderWritesFeatureCascadeTests {
 
@@ -56,76 +56,6 @@ struct OrderWritesFeatureCascadeTests {
 
         // When
         await store.send(.cascadeRequested(.campaignRenamed(from: " 舊團 ", to: " 新團 "))) {
-            $0.$orders.withLock {
-                $0 = [expected, other]
-            }
-        }
-
-        // Then
-        await store.finish()
-        #expect(initial.orders == [expected, other])
-        #expect(store.state.orders == [expected, other])
-    }
-
-    /// 驗證主檔改名時，只替換指定種類的欄位，其他種類中同名的值保持不變
-    ///
-    /// - Parameter kind: 要改名的四種主檔
-    @Test(arguments: LookupKind.allCases)
-    func cascadeRequested_四種主檔改名_只更新指定種類(kind: LookupKind) async {
-        // Given
-        let original = LedgerOrder.fixture(
-            id: "O1",
-            orderSource: "舊名",
-            categories: ["舊名", "其他類別"],
-            paymentMethod: "舊名",
-            reconciliationStatus: "舊名"
-        )
-        let expected: LedgerOrder
-        switch kind {
-        case .orderSource:
-            expected = LedgerOrder.fixture(
-                id: "O1",
-                orderSource: "新名",
-                categories: ["舊名", "其他類別"],
-                paymentMethod: "舊名",
-                reconciliationStatus: "舊名"
-            )
-
-        case .category:
-            expected = LedgerOrder.fixture(
-                id: "O1",
-                orderSource: "舊名",
-                categories: ["新名", "其他類別"],
-                paymentMethod: "舊名",
-                reconciliationStatus: "舊名"
-            )
-
-        case .paymentMethod:
-            expected = LedgerOrder.fixture(
-                id: "O1",
-                orderSource: "舊名",
-                categories: ["舊名", "其他類別"],
-                paymentMethod: "新名",
-                reconciliationStatus: "舊名"
-            )
-
-        case .reconciliationStatus:
-            expected = LedgerOrder.fixture(
-                id: "O1",
-                orderSource: "舊名",
-                categories: ["舊名", "其他類別"],
-                paymentMethod: "舊名",
-                reconciliationStatus: "新名"
-            )
-        }
-        let initial = OrderWritesFeatureTestSupport.makeCascadeState(orders: [original, other])
-        let store = TestStore(initialState: initial) {
-            OrderWritesFeature()
-        }
-        let rename = LookupItemRename(oldName: " 舊名 ", newName: " 新名 ")
-
-        // When
-        await store.send(.cascadeRequested(.lookupItemRenamed(kind: kind, rename: rename))) {
             $0.$orders.withLock {
                 $0 = [expected, other]
             }

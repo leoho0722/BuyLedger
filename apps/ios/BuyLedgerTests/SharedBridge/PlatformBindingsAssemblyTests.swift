@@ -181,6 +181,50 @@ struct PlatformBindingsAssemblyTests {
         }
     }
 
+    /// 驗證行事曆提醒與系統設定的能力呼叫目前註冊的服務
+    ///
+    /// - Throws: 能力呼叫失敗時丟出錯誤
+    @Test("行事曆提醒與系統設定呼叫目前註冊的服務")
+    func makeCalendarCapabilities_覆寫依賴_呼叫覆寫的服務() async throws {
+        // Given
+        let assembly = PlatformBindingsAssembly(foregroundSignal: foregroundSignal)
+        let calls = EventLog()
+        let opened = Signal()
+
+        // When
+        let results = try await withDependencies {
+            $0.calendarReminderService = CalendarReminderService(
+                currentAccess: { .restricted },
+                requestAccess: { .granted },
+                addReminder: { title, _, _ in
+                    calls.append(title)
+                    return "event-1"
+                },
+                removeReminder: { calls.append($0) }
+            )
+            $0.openSettingsService = OpenSettingsService(open: { opened.send() })
+        } operation: {
+            let scheduler = KotlinReference(assembly.makeCalendarReminderScheduler())
+            let access = scheduler.object.access()
+            let requested = try await scheduler.object.requestAccess()
+            _ = try await scheduler.object.addReminder(
+                reminder: SharedCapabilities.CalendarReminder(
+                    campaignName: "四月團",
+                    dayStartEpochMillis: 0,
+                    alarmMinuteOfDay: 540
+                )
+            )
+            _ = try await scheduler.object.removeReminder(eventIdentifier: "event-1")
+            assembly.makeSystemSettingsOpener().open()
+            await opened.wait()
+            return [access, requested]
+        }
+
+        // Then
+        #expect(results == [.RESTRICTED, .GRANTED])
+        #expect(calls.events == ["「四月團」訂購提醒", "event-1"])
+    }
+
     /// 驗證環境事件的能力回報前景訊號與目前註冊的重大時間變更服務
     @Test("環境事件回報前景訊號與重大時間變更")
     func makeEnvironmentEvents_覆寫依賴_回報兩種事件() async {

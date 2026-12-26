@@ -991,8 +991,20 @@ private extension ReverseAlignmentTests {
             }
         }
         try await AlignmentTestSupport.writeSharedLookup {
+            try await environment.object.lookupLedger().addItem(
+                kind: .ORDER_SOURCE,
+                name: "蝦皮",
+                isCardless: false,
+                isBankTransfer: false
+            )
+        }
+        try await AlignmentTestSupport.writeSharedLookup {
             try await environment.object.lookupLedger().updateOrderSource(
-                originalName: "蝦皮",
+                base: SharedData.RawOrderSource(
+                    name: "蝦皮",
+                    fees: [],
+                    acceptedPaymentMethods: []
+                ),
                 edited: SharedData.RawOrderSource(
                     name: "蝦皮",
                     fees: [SharedData.RawFeeValue(feeItemName: "平台費", value: "0.05")],

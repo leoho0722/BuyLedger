@@ -87,13 +87,25 @@ public sealed interface Effect<out I : Any> {
      * @param I 回報的意圖型別
      * @property key 寫入的鍵，只用於 log 與測試
      * @property failureIntent [work] 丟出未預期的例外時要處理的意圖
+     * @property lateFailure [Store] 關閉後才失敗時要不要告知使用者
      * @property work 要執行的寫入，在主執行緒開始
      */
     public class Commit<out I : Any>(
         public val key: EffectKey,
         public val failureIntent: I,
+        public val lateFailure: LateFailureNotice = LateFailureNotice.TELL_USER,
         public val work: suspend ComputeScope.() -> CommitResult<I>,
     ) : Effect<I>
+}
+
+/** 畫面關閉後才失敗的寫入要不要告知使用者 */
+public enum class LateFailureNotice {
+
+    /** 使用者要求的寫入，失敗時由平台告知剛才離開的畫面有一項操作沒有完成 */
+    TELL_USER,
+
+    /** 使用者沒有要求的寫入，例如自動結單，只記錄 */
+    LOG_ONLY,
 }
 
 /**
@@ -115,7 +127,7 @@ public sealed interface CommitResult<out I : Any> {
     public class Completed<out I : Any>(override val intent: I) : CommitResult<I>
 
     /**
-     * 寫入失敗
+     * 寫入失敗，或帳本已經寫好但行事曆事件沒有移除
      *
      * @param I 意圖的型別
      * @property intent [Store] 還開著時要處理的意圖

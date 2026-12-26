@@ -1,4 +1,5 @@
 import com.android.build.api.dsl.KotlinMultiplatformAndroidLibraryTarget
+import com.leoho.buyledger.buildlogic.AssemblyApiUsers
 import com.leoho.buyledger.buildlogic.ModuleLayers
 import com.leoho.buyledger.buildlogic.ModulePlatform
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
@@ -41,6 +42,12 @@ kotlin {
     sourceSets {
         commonTest.dependencies {
             implementation(kotlin("test"))
+        }
+        // 測試自己建立帳本的物件，整批 opt in 後測試檔不必逐一標示；看不到 `:data` 的模組 opt in 會有警告
+        if (ModuleLayers.canUse(project.path, ":data")) {
+            matching { it.name.endsWith("Test") }.configureEach {
+                languageSettings.optIn(AssemblyApiUsers.QUALIFIED_ANNOTATION)
+            }
         }
     }
 }

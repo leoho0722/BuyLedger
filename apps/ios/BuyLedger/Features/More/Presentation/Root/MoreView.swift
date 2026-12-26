@@ -145,8 +145,8 @@ private extension MoreView {
         case .settings(let settingsStore):
             settingsNavigation(for: settingsStore)
 
-        case .customers, .feeItemManagement, .fx, .lookupManagement, .orderSourceManagement,
-            .paymentMethodManagement, .quote:
+        case .categoryManagement, .customers, .feeItemManagement, .fx, .orderSourceManagement,
+            .paymentMethodManagement, .quote, .reconciliationStatusManagement:
             NavigationStack {
                 toolContent(for: destinationStore)
             }
@@ -184,6 +184,11 @@ private extension MoreView {
     @ViewBuilder
     func toolContent(for destinationStore: StoreOf<MoreFeature.Path>) -> some View {
         switch destinationStore.case {
+        case .categoryManagement(let categoryStore):
+            SharedStoreElementView(store: categoryStore) { host, send in
+                LookupManagementView(kind: .category, viewState: host.viewState, send: send)
+            }
+
         case .customers(let customersStore):
             SharedStoreElementView(store: customersStore) { host, send in
                 CustomersView(viewState: host.viewState, send: send)
@@ -194,21 +199,33 @@ private extension MoreView {
                 FxView(host: host, send: send)
             }
 
-        case .lookupManagement(let managementStore):
-            LookupManagementView(store: managementStore)
-
         case .orderSourceManagement(let orderSourceStore):
-            OrderSourceManagementView(store: orderSourceStore)
+            SharedStoreElementView(store: orderSourceStore) { host, send in
+                OrderSourceManagementView(viewState: host.viewState, send: send)
+            }
 
         case .paymentMethodManagement(let paymentMethodStore):
-            PaymentMethodManagementView(store: paymentMethodStore)
+            SharedStoreElementView(store: paymentMethodStore) { host, send in
+                PaymentMethodManagementView(viewState: host.viewState, send: send)
+            }
 
         case .feeItemManagement(let feeItemStore):
-            FeeItemManagementView(store: feeItemStore)
+            SharedStoreElementView(store: feeItemStore) { host, send in
+                FeeItemManagementView(viewState: host.viewState, send: send)
+            }
 
         case .quote(let quoteStore):
             SharedStoreElementView(store: quoteStore) { host, send in
                 QuoteView(host: host, send: send)
+            }
+
+        case .reconciliationStatusManagement(let statusStore):
+            SharedStoreElementView(store: statusStore) { host, send in
+                LookupManagementView(
+                    kind: .reconciliationStatus,
+                    viewState: host.viewState,
+                    send: send
+                )
             }
 
         case .settings:
@@ -223,17 +240,34 @@ private extension MoreView {
         if let pathID = store.path.ids.last,
            let toolStore = store.scope(\.path[id: pathID], action: \.path[id: pathID]) {
             switch toolStore.case {
-            case .lookupManagement(let lookupStore):
-                LookupManagementPresentations(store: lookupStore)
+            case .categoryManagement(let categoryStore):
+                SharedStoreElementView(store: categoryStore) { host, send in
+                    LookupManagementPresentations(kind: .category, host: host, send: send)
+                }
 
             case .orderSourceManagement(let orderSourceStore):
-                OrderSourceManagementPresentations(store: orderSourceStore)
+                SharedStoreElementView(store: orderSourceStore) { host, send in
+                    OrderSourceManagementPresentations(host: host, send: send)
+                }
 
             case .paymentMethodManagement(let paymentMethodStore):
-                PaymentMethodManagementPresentations(store: paymentMethodStore)
+                SharedStoreElementView(store: paymentMethodStore) { host, send in
+                    PaymentMethodManagementPresentations(host: host, send: send)
+                }
 
             case .feeItemManagement(let feeItemStore):
-                FeeItemManagementPresentations(store: feeItemStore)
+                SharedStoreElementView(store: feeItemStore) { host, send in
+                    FeeItemManagementPresentations(host: host, send: send)
+                }
+
+            case .reconciliationStatusManagement(let statusStore):
+                SharedStoreElementView(store: statusStore) { host, send in
+                    LookupManagementPresentations(
+                        kind: .reconciliationStatus,
+                        host: host,
+                        send: send
+                    )
+                }
 
             case .customers, .fx, .quote, .settings:
                 EmptyView()

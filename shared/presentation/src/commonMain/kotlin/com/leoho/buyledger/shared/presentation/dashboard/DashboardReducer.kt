@@ -104,7 +104,10 @@ internal class DashboardReducer(
         DashboardLoadFailed -> Next(afterFailure(state.copy(inputs = state.inputs.copy(isReloadNeeded = true))))
         DashboardCalculationFailed -> Next(afterFailure(state))
         DashboardIntent.ScreenAppeared, DashboardIntent.RetryRequested -> refresh(state)
-        is DashboardIntent.CampaignTapped -> navigate(state, Destination.CampaignNamed(intent.name))
+        is DashboardIntent.CampaignTapped -> navigate(
+            state,
+            state.inputs.ledger?.destinationOfCampaign(intent.name) ?: Destination.AllCampaigns,
+        )
         DashboardIntent.NewOrderTapped -> navigate(state, Destination.NewOrder)
         DashboardIntent.AllOrdersTapped -> navigate(state, Destination.AllOrders)
     }

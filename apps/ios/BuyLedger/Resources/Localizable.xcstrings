@@ -241,22 +241,6 @@
         }
       }
     },
-    "campaigns.detail.label.campaignFound" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Campaign Not Found"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "開團不存在"
-          }
-        }
-      }
-    },
     "campaigns.detail.label.campaignInformation" : {
       "localizations" : {
         "en" : {
@@ -1297,6 +1281,22 @@
         }
       }
     },
+    "common.general.label.actionNotFinished" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Action Not Finished"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "有一項操作沒有完成"
+          }
+        }
+      }
+    },
     "common.general.label.active" : {
       "localizations" : {
         "en" : {
@@ -1409,6 +1409,22 @@
         }
       }
     },
+    "common.general.label.loadLatestContent" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Load Latest Version"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "載入最新內容"
+          }
+        }
+      }
+    },
     "common.general.label.partiallyArrived" : {
       "localizations" : {
         "en" : {
@@ -1505,6 +1521,86 @@
         }
       }
     },
+    "common.general.message.contentChangedElsewhere" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This was changed elsewhere. Load the latest version to keep editing, or close the form."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "內容已在別處修改。可以載入最新內容再編輯，或關閉表單。"
+          }
+        }
+      }
+    },
+    "common.general.message.contentNotOpened" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't open this item. Try again."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "無法讀取這項內容，請再試一次。"
+          }
+        }
+      }
+    },
+    "common.general.message.contentRemovedElsewhere" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This was deleted elsewhere and can't be saved."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "這項內容已在別處刪除，無法儲存。"
+          }
+        }
+      }
+    },
+    "common.general.message.itemAlreadyRemoved" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This item was already deleted."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "這個項目已經刪除。"
+          }
+        }
+      }
+    },
+    "common.general.message.latestContentNotLoaded" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't load the latest version. Try again."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "無法載入最新內容，請再試一次。"
+          }
+        }
+      }
+    },
     "common.general.message.ledgerDataCannot" : {
       "localizations" : {
         "en" : {
@@ -1517,6 +1613,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "帳本資料目前無法開啟。原始資料仍完整保留在這台裝置上。請勿新增或修改資料，以免資料只留在暫存記憶體中。"
+          }
+        }
+      }
+    },
+    "common.general.message.leftScreenActionNotFinished" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Something on the screen you just left didn't finish. A change may not be saved, or a reminder may still be in Calendar. Check the screen and Calendar."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "剛才離開的畫面有一項操作沒有完成：可能是修改沒有儲存，或行事曆裡的提醒沒有移除。請到該畫面與行事曆確認。"
           }
         }
       }

@@ -21,13 +21,8 @@ extension ProjectionWriteBoundarySharedCampaignScenarios {
                 expectedCount: 0
             ),
             ProjectionWriteBoundaryScenario(
-                relativePath: "Features/Campaigns/Presentation/Root/CampaignFeature.swift",
-                source: "state.$campaigns.withLock { $0 = loaded }",
-                expectedCount: 0
-            ),
-            ProjectionWriteBoundaryScenario(
-                relativePath: "Features/Campaigns/Presentation/CampaignWrites/CampaignWritesFeature.swift",
-                source: "state.$campaigns.withLock { $0 = loaded }",
+                relativePath: "Features/App/Presentation/CampaignLoad/CampaignLoadFeature.swift",
+                source: "state.campaigns = loaded",
                 expectedCount: 0
             ),
             ProjectionWriteBoundaryScenario(

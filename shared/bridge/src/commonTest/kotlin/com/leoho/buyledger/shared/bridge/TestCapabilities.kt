@@ -10,6 +10,10 @@ import com.leoho.buyledger.shared.capabilities.AuthenticationResult
 import com.leoho.buyledger.shared.capabilities.BiometricAuthenticator
 import com.leoho.buyledger.shared.capabilities.BiometryKind
 import com.leoho.buyledger.shared.capabilities.BuiltInCredentialReader
+import com.leoho.buyledger.shared.capabilities.CalendarAccess
+import com.leoho.buyledger.shared.capabilities.CalendarReminder
+import com.leoho.buyledger.shared.capabilities.CalendarReminderCreation
+import com.leoho.buyledger.shared.capabilities.CalendarReminderScheduler
 import com.leoho.buyledger.shared.capabilities.CurrencyCatalogProvider
 import com.leoho.buyledger.shared.capabilities.CurrencyRefreshResult
 import com.leoho.buyledger.shared.capabilities.ExchangeRateProvider
@@ -20,6 +24,7 @@ import com.leoho.buyledger.shared.capabilities.LedgerCalendarSource
 import com.leoho.buyledger.shared.capabilities.PreferenceChangeEmitter
 import com.leoho.buyledger.shared.capabilities.PreferenceStorage
 import com.leoho.buyledger.shared.capabilities.SecretText
+import com.leoho.buyledger.shared.capabilities.SystemSettingsOpener
 import kotlinx.coroutines.awaitCancellation
 import org.koin.core.module.Module
 import org.koin.dsl.module
@@ -33,7 +38,9 @@ internal class TestCapabilities :
     PreferenceStorage,
     BiometricAuthenticator,
     LedgerCalendarSource,
-    AppEnvironmentEvents {
+    AppEnvironmentEvents,
+    CalendarReminderScheduler,
+    SystemSettingsOpener {
 
     /** 保存過的偏好設定 */
     private val preferences = mutableMapOf<String, Any>()
@@ -188,6 +195,40 @@ internal class TestCapabilities :
     override suspend fun observe(emitter: AppEnvironmentEventEmitter) {
         awaitCancellation()
     }
+
+    /**
+     * 固定已經授權
+     *
+     * @return [CalendarAccess.GRANTED]
+     */
+    override fun access(): CalendarAccess = CalendarAccess.GRANTED
+
+    /**
+     * 固定授權
+     *
+     * @return [CalendarAccess.GRANTED]
+     */
+    override suspend fun requestAccess(): CalendarAccess = CalendarAccess.GRANTED
+
+    /**
+     * 固定回報建立成功
+     *
+     * @param reminder 不使用
+     * @return 識別碼固定的 [CalendarReminderCreation.Created]
+     */
+    override suspend fun addReminder(reminder: CalendarReminder): CalendarReminderCreation =
+        CalendarReminderCreation.Created("test-event")
+
+    /**
+     * 固定回報移除成功
+     *
+     * @param eventIdentifier 不使用
+     * @return 固定為 `true`
+     */
+    override suspend fun removeReminder(eventIdentifier: String): Boolean = true
+
+    /** 不開啟任何畫面 */
+    override fun open() = Unit
 }
 
 /**
@@ -205,4 +246,6 @@ internal fun makeCapabilityBindings(capabilities: TestCapabilities = TestCapabil
     single<BiometricAuthenticator> { capabilities }
     single<LedgerCalendarSource> { capabilities }
     single<AppEnvironmentEvents> { capabilities }
+    single<CalendarReminderScheduler> { capabilities }
+    single<SystemSettingsOpener> { capabilities }
 }

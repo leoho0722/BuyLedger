@@ -8,6 +8,7 @@ import com.leoho.buyledger.shared.coremodel.LedgerOrder
 import com.leoho.buyledger.shared.coremodel.OrderSourceInfo
 import com.leoho.buyledger.shared.coremodel.OrderStatus
 import com.leoho.buyledger.shared.coremodel.PaymentMethodFlags
+import com.leoho.buyledger.shared.coremodel.PaymentMethodInfo
 import com.leoho.buyledger.shared.coremodel.PaymentReceiptStatus
 import com.leoho.buyledger.shared.data.photo.PhotoFile
 import com.leoho.buyledger.shared.data.photo.PhotoInput
@@ -67,6 +68,9 @@ internal class WriteFunctionTable(private val location: LedgerStorageLocation) {
     /** 要由 `removeReminderLink` 刪除的提醒，執行 [campaigns] 之前先存好 */
     val removedLink = CampaignReminderLink("C2", "other event", reminderDate)
 
+    /** 要由 `renameItem` 改名的對帳狀態，執行 [lookups] 之前先存好 */
+    val renamedStatus = "Old"
+
     /** 開團的寫入函式 */
     val campaigns: List<WriteFunction<CampaignRepository>> = run {
         val campaign = makeCampaign("C1", name = "Campaign")
@@ -74,18 +78,18 @@ internal class WriteFunctionTable(private val location: LedgerStorageLocation) {
         val link = CampaignReminderLink("C1", "event", reminderDate)
         listOf(
             WriteFunction("saveCampaign", CampaignWriteBackOperation.Save(campaign.toRawCampaign())) {
-                it.saveCampaign(campaign)
+                it.saveCampaign(campaign, base = null)
             },
             WriteFunction(
                 "renameCampaign",
                 CampaignWriteBackOperation.Rename(renamed.toRawCampaign(), previousName = "Campaign"),
-            ) { it.renameCampaign(renamed, previousName = "Campaign") },
+            ) { it.renameCampaign(renamed, base = campaign) },
             WriteFunction(
                 "saveReminderLink",
                 CampaignWriteBackOperation.SaveReminderLink(link.toRawReminderLink()),
             ) { it.saveReminderLink(link) },
             WriteFunction("removeCampaign", CampaignWriteBackOperation.Remove("C1", "Renamed", "event")) {
-                it.removeCampaign("C1", "Renamed")
+                it.removeCampaign("C1")
             },
             WriteFunction(
                 "removeReminderLink",
@@ -125,7 +129,7 @@ internal class WriteFunctionTable(private val location: LedgerStorageLocation) {
         WriteFunction(
             "renameItem",
             LookupWriteBackOperation.RenameItem(LedgerManagedLookupKind.RECONCILIATION_STATUS, "Old", "New"),
-        ) { it.renameItem(LookupManagedKind.RECONCILIATION_STATUS, LookupItemRename("Old", "New")) },
+        ) { it.renameItem(LookupManagedKind.RECONCILIATION_STATUS, LookupItemRename(renamedStatus, "New")) },
         WriteFunction(
             "applyPaymentMethodEdit",
             LookupWriteBackOperation.ApplyPaymentMethodEdit(
@@ -134,7 +138,10 @@ internal class WriteFunctionTable(private val location: LedgerStorageLocation) {
                 isCardless = false,
                 isBankTransfer = true,
             ),
-        ) { it.applyPaymentMethodEdit("Card", "Bank", PaymentMethodFlags(false, true)) },
+        ) {
+            val card = PaymentMethodInfo("Card", PaymentMethodFlags(true, false))
+            it.applyPaymentMethodEdit(card, "Bank", PaymentMethodFlags(false, true))
+        },
         WriteFunction(
             "addAcceptedPaymentMethod",
             LookupWriteBackOperation.AddAcceptedPaymentMethod(
@@ -154,6 +161,11 @@ internal class WriteFunctionTable(private val location: LedgerStorageLocation) {
     private fun makeFeeAndSourceWrites(): List<WriteFunction<LookupRepository>> {
         val feeItem = makeFeeItem("Fee")
         val editedFeeItem = makeFeeItem("Edited fee")
+        val addedSource = OrderSourceInfo(
+            name = "Source",
+            fees = emptyList(),
+            acceptedPaymentMethods = listOf(AcceptedPaymentMethod("Wallet", emptyList())),
+        )
         val source = OrderSourceInfo(
             name = "Edited source",
             fees = emptyList(),
@@ -172,7 +184,7 @@ internal class WriteFunctionTable(private val location: LedgerStorageLocation) {
                     edited = editedFeeItem.toRawFeeItem(),
                     onCollision = LedgerFeeItemCollision.MERGE_USING_EDITED,
                 ),
-            ) { it.updateFeeItem("Fee", editedFeeItem, FeeItemCollisionPolicy.MERGE_USING_EDITED) },
+            ) { it.updateFeeItem(feeItem, editedFeeItem, FeeItemCollisionPolicy.MERGE_USING_EDITED) },
             WriteFunction(
                 "updateOrderSource",
                 LookupWriteBackOperation.UpdateOrderSource(
@@ -180,7 +192,7 @@ internal class WriteFunctionTable(private val location: LedgerStorageLocation) {
                     edited = source.toRawOrderSource(),
                     onCollision = LedgerOrderSourceCollision.MERGE,
                 ),
-            ) { it.updateOrderSource("Source", source, OrderSourceCollisionPolicy.MERGE) },
+            ) { it.updateOrderSource(addedSource, source, OrderSourceCollisionPolicy.MERGE) },
             WriteFunction("removeFeeItem", LookupWriteBackOperation.RemoveFeeItem("Edited fee")) {
                 it.removeFeeItem("Edited fee")
             },

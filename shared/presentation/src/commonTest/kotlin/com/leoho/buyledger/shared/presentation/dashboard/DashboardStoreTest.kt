@@ -741,9 +741,25 @@ class DashboardStoreTest {
     }
 
     // spectra-scenario: campaign-analytics-surfaces / Navigate from the dashboard card
-    /** 驗證點選進行中的開團，送出一次帶有名稱的輸出，狀態不變 */
+    /** 驗證點選進行中的開團，送出一次前往該開團詳情的輸出，狀態不變 */
     @Test
-    fun send_點選開團_輸出前往該開團() = testDashboard {
+    fun send_點選開團_輸出前往該開團的詳情() = testDashboard {
+        // Given
+        send(Started)
+        receiveLedger(listOf(mayOrder.copy(campaignNames = listOf("A團"))), listOf(makeCampaign("A團")))
+        receiveOverview(mayOverview.copy(ongoingCampaigns = listOf(makePendingCampaignItem("A團"))))
+
+        // When
+        send(DashboardIntent.CampaignTapped("A團"))
+
+        // Then
+        expectOutputs(DashboardOutput.Navigate(Destination.CampaignDetail("A團-id")))
+    }
+
+    // spectra-scenario: campaign-analytics-surfaces / The selected campaign no longer exists
+    /** 驗證點選的開團已經不在帳本裡時，送出一次前往開團清單的輸出 */
+    @Test
+    fun send_點選已不存在的開團_輸出前往開團清單() = testDashboard {
         // Given
         send(Started)
 
@@ -751,7 +767,7 @@ class DashboardStoreTest {
         send(DashboardIntent.CampaignTapped("A團"))
 
         // Then
-        expectOutputs(DashboardOutput.Navigate(Destination.CampaignNamed("A團")))
+        expectOutputs(DashboardOutput.Navigate(Destination.AllCampaigns))
     }
 
     /** 驗證點選建立第一筆訂單，送出一次前往新增訂單的輸出 */

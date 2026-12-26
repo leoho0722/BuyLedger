@@ -109,7 +109,7 @@ struct DashboardStoreBridgeTests {
             #expect(
                 outputs == [
                     .refreshRequested,
-                    .navigate(.campaignNamed(campaignName: "春季團")),
+                    .navigate(.allCampaigns),
                 ]
             )
             #expect(remaining == [])

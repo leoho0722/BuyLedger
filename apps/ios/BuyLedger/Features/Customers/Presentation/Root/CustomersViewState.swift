@@ -44,6 +44,16 @@ extension CustomersViewState {
     }
 }
 
+// MARK: - Computed Properties
+
+extension CustomersViewState {
+
+    /// 客戶頁沒有 sheet 與 alert
+    var isPresentingModal: Bool {
+        false
+    }
+}
+
 // MARK: - Nested Types
 
 extension CustomersViewState {

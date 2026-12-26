@@ -339,6 +339,12 @@ extension BLAccessibilityID {
         /// 主檔管理頁的載入失敗文字
         static let loadFailureMessage = "lookupManagement.loadFailureMessage"
 
+        /// 主檔表單沒有存成功的原因文字，各種主檔表單共用
+        static let formProblemMessage = "lookupManagement.form.problemMessage"
+
+        /// 主檔表單載入最新內容的按鈕，各種主檔表單共用
+        static let loadLatestButton = "lookupManagement.form.loadLatestButton"
+
         /// 付款方式名稱輸入欄位
         static let paymentMethodNameField = "lookupManagement.paymentMethodEditor.nameField"
 

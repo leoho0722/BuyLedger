@@ -161,6 +161,11 @@ extension SettingsViewState {
         }
     }
 
+    /// 無法啟用 App 鎖定的說明正在呈現；語言、幣別與模型的選項是推入的頁面，不算在內
+    var isPresentingModal: Bool {
+        alert != nil
+    }
+
     #if DEBUG
 
     /// Preview 與畫面快照使用的固定內容，偏好是還沒改過任何設定時的值

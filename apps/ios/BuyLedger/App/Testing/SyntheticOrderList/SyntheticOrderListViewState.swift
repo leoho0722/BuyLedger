@@ -60,6 +60,11 @@ extension SyntheticOrderListViewState {
 
 extension SyntheticOrderListViewState {
 
+    /// 合成訂單清單沒有 sheet 與 alert
+    var isPresentingModal: Bool {
+        false
+    }
+
     /// 是否可以儲存；金額格式錯誤時不行，避免以其他數值蓋掉原本的內容
     var canSave: Bool {
         amount != nil

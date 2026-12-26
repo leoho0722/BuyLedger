@@ -12,7 +12,7 @@ class CampaignSummaryTest {
     /** 依 `String.compareTo` 比較名稱的排序規則 */
     private val collator = NameCollator { lhs, rhs -> lhs.compareTo(rhs) }
 
-    /** 驗證批次彙總和逐一彙總相同，沒有訂單的開團也有一筆 */
+    /** 驗證批次彙總和逐一彙總相同，重複的名稱不重複計算，沒有訂單的開團也有一筆 */
     @Test
     fun batch_多個開團_和逐一彙總相同() {
         // Given
@@ -23,7 +23,7 @@ class CampaignSummaryTest {
                 .copy(mergedSourceIds = listOf("x", "y")),
             makeOrder(id = "c", chargedAmount = decimal("400"), campaignNames = listOf("Other")),
         )
-        val names = listOf("Spring", "Summer", "Winter")
+        val names = listOf("Spring", "Summer", "Winter", "Summer")
 
         // When
         val summaries = CampaignSummary.batch(names, orders, collator)

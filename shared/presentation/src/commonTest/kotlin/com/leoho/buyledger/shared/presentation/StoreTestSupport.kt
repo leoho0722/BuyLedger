@@ -116,8 +116,11 @@ internal fun runEffect(
 /**
  * 建立回報字串意圖的 [Effect.Commit]，鍵是 [TestKey.SAVE]，未預期的例外回報 `SAVE failed`
  *
+ * @param lateFailure 關閉後才失敗時要不要告知使用者
  * @param work 要執行的寫入
  * @return 新的寫入副作用
  */
-internal fun commitEffect(work: suspend ComputeScope.() -> CommitResult<String>): Effect.Commit<String> =
-    Effect.Commit(TestKey.SAVE, failureIntent = "SAVE failed", work = work)
+internal fun commitEffect(
+    lateFailure: LateFailureNotice = LateFailureNotice.TELL_USER,
+    work: suspend ComputeScope.() -> CommitResult<String>,
+): Effect.Commit<String> = Effect.Commit(TestKey.SAVE, failureIntent = "SAVE failed", lateFailure, work)

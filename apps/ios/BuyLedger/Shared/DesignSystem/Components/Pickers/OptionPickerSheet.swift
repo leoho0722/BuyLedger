@@ -205,7 +205,7 @@ private extension OptionPickerSheet {
         @State private var isNameFieldFocused = false
 
         /// 編輯器送出名稱與付款方式旗標的回呼
-        let onSubmit: PaymentMethodEditorSheet.SubmitAction
+        let onSubmit: PaymentMethodEditorSheet<EmptyView>.SubmitAction
 
         /// 新增按鈕與編輯器的文案
         let prompt: AddPrompt
@@ -215,7 +215,10 @@ private extension OptionPickerSheet {
         /// - Parameters:
         ///   - prompt: 新增按鈕與編輯器的文案
         ///   - onSubmit: 編輯器送出名稱與付款方式旗標的回呼
-        init(prompt: AddPrompt, onSubmit: @escaping PaymentMethodEditorSheet.SubmitAction) {
+        init(
+            prompt: AddPrompt,
+            onSubmit: @escaping PaymentMethodEditorSheet<EmptyView>.SubmitAction
+        ) {
             self.prompt = prompt
             self.onSubmit = onSubmit
         }

@@ -89,6 +89,26 @@ struct SharedStoreListTests {
         #expect(!isEqual)
     }
 
+    /// 驗證任何一個 Store 的畫面呈現 sheet 時回報呈現中，關閉後回報沒有
+    @Test("任何一個畫面呈現 sheet 時回報呈現中")
+    func isPresentingModal_其中一個畫面呈現sheet_回報呈現中() {
+        // Given
+        let factory = MockSharedStoreFactory()
+        let list = makeList([factory.makeHandle(), factory.makeHandle()])
+
+        // When
+        let initial = list.isPresentingModal
+        factory.handles[1].host.send(.textChanged("sheet"))
+        let presenting = list.isPresentingModal
+        factory.handles[1].host.send(.textChanged(""))
+        let dismissed = list.isPresentingModal
+
+        // Then
+        #expect(!initial)
+        #expect(presenting)
+        #expect(!dismissed)
+    }
+
     /// 驗證項目收尾時取完輸出、關閉 Store，回傳轉換後的父層事件
     @Test("項目收尾時取完輸出並關閉，回傳轉換後的事件")
     func finish_有等待中的輸出_關閉並回傳轉換後的事件() {

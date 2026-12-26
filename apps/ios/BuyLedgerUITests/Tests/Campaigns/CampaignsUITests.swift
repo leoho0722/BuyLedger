@@ -7,7 +7,7 @@
 
 import XCTest
 
-/// 開團列表的 UI 測試，涵蓋空狀態、載入失敗與詳情選取
+/// 開團列表的 UI 測試，涵蓋空狀態、載入失敗、從清單刪除與詳情選取
 @MainActor
 final class CampaignsUITests: BLUITestCase {
 
@@ -42,6 +42,34 @@ final class CampaignsUITests: BLUITestCase {
         XCTAssertTrue(campaigns.waitForLoadFailure(timeout: 10), "重試後載入失敗畫面未持續顯示")
         XCTAssertTrue(campaigns.waitForRetryButton(), "重試後載入失敗畫面沒有可點的重試鍵")
         XCTAssertEqual(app.state, .runningForeground)
+    }
+
+    /// 驗證從開團列的長按選單刪除時，按取消保留開團，按刪除才移除
+    ///
+    /// - Throws: 開團畫面、選單或確認對話框未就緒時丟出測試錯誤
+    func testConfirmDelete_長按選單刪除先取消再確認_確認後才移除() throws {
+        // Given
+        let app = try launch(LaunchOptions(seed: .campaignsWithOrders))
+        let campaigns = try CampaignsScreen(app: app).open()
+        let campaignID = CampaignSeedFixture.koreaCampaignID
+        try campaigns.beginDeletion(campaignID: campaignID)
+
+        // When
+        try app.tapAlertButton(label: "取消")
+
+        // Then
+        try requireCondition(app.alertDismissed(), in: app, "點取消後刪除確認未收回")
+        XCTAssertTrue(campaigns.hasCampaign(campaignID: campaignID), "取消刪除後開團不應消失")
+
+        // When
+        try campaigns.beginDeletion(campaignID: campaignID)
+        try app.tapAlertButton(label: "刪除")
+
+        // Then
+        XCTAssertTrue(
+            campaigns.campaignRow(campaignID: campaignID).waitForDisappearance(timeout: 10),
+            "確認刪除後開團仍顯示在列表"
+        )
     }
 
     /// 驗證收合版面返回清空選取，轉成並排版面後詳情欄顯示未選取提示

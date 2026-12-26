@@ -20,6 +20,7 @@ class ParityFixturesTest {
 
     /** 沒有 Swift 版本可重錄的對照檔與登記的案例數 */
     private val countsByPath = mapOf(
+        "parity/campaign-summary.json" to 9,
         "parity/customer-rows.json" to 9,
         "parity/dashboard-stats.json" to 21,
         "parity/insights-stats.json" to 20,

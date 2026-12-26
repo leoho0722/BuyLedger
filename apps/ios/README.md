@@ -83,16 +83,15 @@ apps/ios/
 │   │   │   └── Data/             # PersistenceRecoveryService、SignificantTimeChangeService，以及把前景與時間變更交給 shared/ 的 SharedAppEnvironmentEvents
 │   │   ├── Campaigns/            # 開團管理
 │   │   │   ├── Presentation/
-│   │   │   │   ├── Root/         # CampaignFeature (容器) + CampaignView
-│   │   │   │   ├── CampaignList/ # CampaignListFeature
+│   │   │   │   ├── CampaignLoad/ # 無畫面：載入訂單功能使用的開團
+│   │   │   │   ├── Root/         # CampaignFeature (路由)、CampaignView 與清單的共用 Store 工廠 (資料來自 shared/ 的開團 Store)
+│   │   │   │   ├── CampaignList/ # 清單的畫面狀態與輸出
 │   │   │   │   │   ├── Views/    # 列表、區段與列
 │   │   │   │   │   └── Queries/  # 日期區段與分組
-│   │   │   │   ├── CampaignDetail/ # CampaignDetailFeature + 詳情畫面
-│   │   │   │   ├── CampaignEdit/ # CampaignEditFeature + 編輯表單與 CampaignDraft
-│   │   │   │   ├── CampaignLoad/ # 無畫面：載入與自動結單
-│   │   │   │   ├── CampaignWrites/ # 無畫面：寫入
-│   │   │   │   ├── CampaignReminder/ # 無畫面：訂購提醒
-│   │   │   │   ├── CampaignPresentation/ # 無畫面：表單、確認框與通知的呈現
+│   │   │   │   ├── CampaignDetail/ # 詳情畫面、畫面狀態與共用 Store 工廠
+│   │   │   │   ├── CampaignEdit/ # 編輯表單、CampaignDraft、畫面狀態與共用 Store 工廠
+│   │   │   │   ├── CampaignReminder/ # 表單與詳情交給清單處理的提醒要求
+│   │   │   │   ├── CampaignPresentation/ # 表單的呈現，以及確認框與通知
 │   │   │   │   └── Formatting/   # CampaignSectionTitleFormatStyle 與狀態樣式
 │   │   │   ├── Domain/           # 日期脈絡、提醒連結、行事曆權限與錯誤型別
 │   │   │   └── Data/             # CampaignService、CalendarReminderService、OpenSettingsService
@@ -114,13 +113,12 @@ apps/ios/
 │   │   │           └── Views/    # InsightsView 與五張分析卡
 │   │   ├── Lookups/              # 主檔管理 (訂單來源／商品類別／付款方式／對帳狀態／費用項目)
 │   │   │   ├── Presentation/
-│   │   │   │   ├── Root/         # LookupManagementFeature (商品類別與對帳狀態共用)
+│   │   │   │   ├── Root/         # 商品類別與對帳狀態共用的畫面狀態與共用 Store 工廠 (資料來自 shared/ 的 Store)
 │   │   │   │   │   └── Views/    # 共用管理頁與其呈現宿主
-│   │   │   │   ├── OrderSourceManagement/、PaymentMethodManagement/、FeeItemManagement/ # 訂單來源、付款方式與費用項目各自的管理 Feature、畫面與呈現宿主
-│   │   │   │   ├── OrderSourceEditForm/、FeeItemEditForm/ # 訂單來源與費用項目的整筆編輯表單 Feature 與畫面
-│   │   │   │   ├── Components/   # 管理畫面共用的讀寫操作、列表、名稱編輯與表單 sheet、提示與失敗通知暫存
-│   │   │   │   ├── LookupAddForm/、LookupRenameForm/、PaymentMethodEditForm/ # 三種表單的無畫面 Feature
-│   │   │   │   ├── PaymentMethodCorrection/ # 無畫面：付款方式更正
+│   │   │   │   ├── OrderSourceManagement/、PaymentMethodManagement/、FeeItemManagement/ # 訂單來源、付款方式與費用項目各自的管理畫面、畫面狀態、共用 Store 工廠與呈現宿主 (資料來自 shared/ 的 Store)
+│   │   │   │   ├── OrderSourceEditForm/、FeeItemEditForm/ # 訂單來源與費用項目的整筆編輯表單與它顯示的值
+│   │   │   │   ├── Components/   # 管理畫面共用的列表、名稱編輯表單、沒有存成功的原因區段，以及呈現表單、刪除確認與失敗通知的宿主
+│   │   │   │   ├── LookupAddForm/、LookupRenameForm/、PaymentMethodEditForm/ # 新增、改名與付款方式編輯表單顯示的值
 │   │   │   │   └── LookupCatalog/ # 無畫面：載入與新增主檔目錄
 │   │   │   ├── Domain/           # LookupCatalog、主檔種類 (LookupKind／LookupCatalogKind／LookupManagedKind)、費用項目與訂單來源設定的規則與結果型別
 │   │   │   └── Data/             # LookupService 與依主檔種類拆出的讀寫輔助型別 (LookupCatalogRecords、NameLookupRecords、PaymentMethodRecords、FeeItemRecords、OrderSourceRecords)
@@ -524,16 +522,16 @@ App 沒有出現資料庫無法開啟的畫面，而且訂單清單有資料，�
 版面不以全 App 的尺寸分類政策判定，各功能依自身可用區域與環境調整，捲動內容以 `blReadableScrollContent`、一般內容以 `blReadableContent` 限制閱讀寬度。
 
 - **訂單**：`OrdersView` 以 `NavigationSplitView` 呈現清單欄與詳情欄，目前詳情只存在 `OrdersDetailNavigationFeature` 的 `StackState`；寬度不足時由系統收合為堆疊並提供原生返回。清單欄依自身環境選呈現：水平 compact 用窄版清單，水平 regular 用寬版清單欄，垂直 compact 時寬版清單欄改用精簡篩選。編輯、合併與 AI 摘要 sheet 綁定 `OrdersPresentationFeature` 的單一 `destination`，掛在 `OrdersView` 外層。AI 摘要的元素持有一個 `shared/` 的 Store，sheet 關閉或改為其他呈現時由 `RootFeature` 關閉。
-- **開團**：`CampaignView` 以 `NavigationSplitView` 呈現開團清單與目前詳情，詳情只存在 `CampaignFeature` 的 `StackState`；清單選取由該路徑投影，未選取時詳情欄顯示提示。
+- **開團**：`CampaignView` 以 `NavigationSplitView` 呈現開團清單與目前詳情，詳情只存在 `CampaignFeature` 的 `StackState`；清單選取由該路徑投影，未選取時詳情欄顯示提示。清單、詳情與編輯表單各持有一個 `shared/` 的 Store：清單的 Store 在主內容可以顯示時由 `RootFeature` 建立，切分頁時保留，也處理表單與詳情交來的行事曆提醒；詳情與表單的 Store 在開啟時建立，離開堆疊或關閉表單時由 `RootFeature` 關閉。
 - **總覽與分析**：所有寬度都依同一順序垂直排列 (總覽為日期、本月摘要、含成本的四項 KPI、進行中開團、近期訂單；分析為期間、走勢、類別、成本、有資料才出現的開團毛利、熱力圖)，KPI 標準字級兩欄、輔助字級單欄；捲動內容以閱讀寬度限寬置中。兩頁各持有一個 `shared/` 的 Store，統計、月目標與日期都由它提供；主內容可以顯示時由 `RootFeature` 建立並立刻開始讀取，切分頁時保留，主內容不能再顯示時關閉。
-- **更多**：`MoreView` 以 `NavigationSplitView` 呈現入口清單與目前工具 (匯率工具、客戶名單、報價試算、五種主檔管理與設定)，目前工具是 `MoreFeature` 的 `StackState` 根元素；重選同一工具保留狀態，改選其他工具才替換。工具的子畫面由詳情欄的 `NavigationStack` 承載；切分頁時保留，回到「更多」時仍在原目的地。匯率工具、客戶名單、報價試算與設定的元素各持有一個 `shared/` 的 Store，元素移出堆疊 (改選工具或返回) 時由 `RootFeature` 關閉。設定頁之上的資料遷移狀態頁由 `MoreFeature` 推入，離開設定頁時收起。
+- **更多**：`MoreView` 以 `NavigationSplitView` 呈現入口清單與目前工具 (匯率工具、客戶名單、報價試算、五種主檔管理與設定)，目前工具是 `MoreFeature` 的 `StackState` 根元素；重選同一工具保留狀態，改選其他工具才替換。工具的子畫面由詳情欄的 `NavigationStack` 承載；切分頁時保留，回到「更多」時仍在原目的地。每個工具的元素各持有一個 `shared/` 的 Store，元素移出堆疊 (改選工具或返回) 時由 `RootFeature` 關閉。設定頁之上的資料遷移狀態頁由 `MoreFeature` 推入，離開設定頁時收起。
 
 ### 資料層
 
 - **Service 層**：`OrderService`、`LookupService`、`CampaignService` 等以資料庫為下層的 Service 放在各 Feature 的 `Data/`，`liveValue` 由 `Shared<Feature>Adapter` 組成，只讀寫共用資料庫，寫入再於背景寫回 SwiftData；另有讀寫 SwiftData 的 `.swiftData(database:)`，只給寫回、比對、Preview 與測試使用。SwiftData 經 `BuyLedgerDatabase` 操作，每次讀寫使用一次性 context。跨 Feature 共用的 Service 放 `Core/` (依能力分資料夾)。production 唯一的 `ModelContainer` 由 `LaunchPersistence` 建立並注入，沒有注入時 `BuyLedgerDatabaseKey.liveValue` 直接中止，Feature 以 `@Dependency(\.xxxService)` 取用 Service。
-- **訂單資料**：`OrdersFeature` 持有無鍵 `@Shared` 訂單，只有 `OrdersLoadFeature` 與 `OrderWritesFeature` 在 reducer 內更新，清單與詳情只拿 `SharedReader`。Root 在來源改動的同一次 action 把訂單投影給開團，並把開團、預設幣別與 AI 摘要設定投影給 Orders。客戶名單、總覽與分析不用這份投影，由 `shared/` 各自的 Store 查詢共用資料庫。
-- **主檔資料** (訂單來源／商品類別／付款方式／對帳狀態／費用項目)：以 `@Shared(.lookupCatalog)` 的 `LookupCatalog` 為單一來源，讀寫經 `LookupService`；寫入者只有 `Features/Lookups/` 內的 Feature (`LookupCatalogFeature` 負責載入與表單新增選項，四個管理 Feature 負責管理頁 CRUD，`PaymentMethodCorrectionFeature` 負責付款方式更正)，其他功能唯讀；目錄單次讀取，每筆寫入回傳交易內讀出的完整目錄並整份採用。商品類別與對帳狀態改名由 `LookupService.renameItem` 在同一筆交易內改主檔與引用訂單；訂單來源、付款方式與費用項目以整筆寫入 (`updateOrderSource`、`applyPaymentMethodEdit`、`updateFeeItem`) 在同一交易內完成。Root 依結果同步共用訂單：名稱替換 (含訂單來源) 送 `.orders(.rootRequest(.cascade(...)))`；付款方式與費用項目的整筆寫入回傳改寫後的訂單，送 `.orders(.rootRequest(.storedOrdersApply(...)))`。
-- **啟動順序**：Root 先讀主檔目錄，讀取結束後才載入訂單；開團載入與自動結單由 `CampaignLoadFeature` 負責，幣別快取載入到 `@Shared(.currencyCodes)`。訂單表單的選項 (主檔、開團、幣別與行事曆) 一律由容器建立 `OrderEditOptions` 交入，表單不自行讀取。
+- **訂單資料**：`OrdersFeature` 持有無鍵 `@Shared` 訂單，只有 `OrdersLoadFeature` 與 `OrderWritesFeature` 在 reducer 內更新，清單與詳情只拿 `SharedReader`。Root 在來源改動的同一次 action 把開團、預設幣別與 AI 摘要設定投影給 Orders。其他頁面不用這份訂單，由 `shared/` 各自的 Store 查詢共用資料庫。
+- **主檔資料** (訂單來源／商品類別／付款方式／對帳狀態／費用項目)：主檔管理的四個畫面由 `shared/` 的 Store 讀寫共用資料庫，改名與整筆編輯在同一筆交易內改主檔與引用訂單。其他 TCA 功能以 `@Shared(.lookupCatalog)` 的 `LookupCatalog` 為單一來源，寫入者只有 `LookupCatalogFeature` (載入目錄與新增表單選項，經 `LookupService`)，其餘唯讀；目錄單次讀取，新增選項的寫入回傳交易內讀出的完整目錄並整份採用。管理畫面的寫入不以輸出通知 TCA：主檔目錄與訂單收到帳本變更通知後重新讀取。
+- **啟動順序**：Root 先讀主檔目錄，讀取結束後才載入訂單；訂單使用的開團由 `CampaignLoadFeature` 載入，自動停止收單由 `shared/` 的開團清單 Store 負責，幣別快取載入到 `@Shared(.currencyCodes)`。訂單表單的選項 (主檔、開團、幣別與行事曆) 一律由容器建立 `OrderEditOptions` 交入，表單不自行讀取。
 - **範例資料**：正式資料只在本機、**不自動 seed**，首次啟動是真正的空狀態；`BuyLedgerDatabaseKey.previewValue` 是 seed 過 `LedgerOrder.sampleOrders` 與 `CurrencyCode.defaults` 的記憶體資料庫，以資料庫為下層的 Service 的 `previewValue` 共用它，只能在 Preview 與測試使用。`LedgerOrder.sampleOrders` 與 `FxRateSnapshot.fallback` runtime 不讀取。
 - **Schema 版本化**：`BuyLedgerSchema.swift` 以 `VersionedSchema` (floor `BuyLedgerSchemaV16` → target `BuyLedgerSchemaV19`) 與 `BuyLedgerMigrationPlan` 管理遷移，新增欄位／表走 lightweight；要搬移既有值 (改 `@Model` 類別名、改欄位的表示方式) 時，新舊形式先在一個版本並存，值留在資料庫內補齊後再移除舊形式；移除欄位而遷移時要讀舊欄位、或需由既有資料列回填衍生資料時走 custom；硬規則見 [`.claude/rules/ios-data-layer.md`](../../.claude/rules/ios-data-layer.md) 的「Schema 與遷移」。行事曆事件識別碼是裝置本機資料，存在獨立的 `CampaignReminderRecord`，不進 `Campaign` 領域型別。
 

@@ -236,7 +236,7 @@ struct InsightsStoreBridgeTests {
             #expect(
                 outputs == [
                     .refreshRequested,
-                    .navigate(.campaignNamed(campaignName: "春季團")),
+                    .navigate(.allCampaigns),
                     .navigate(.ordersOfCategory(categoryName: "美妝")),
                 ]
             )

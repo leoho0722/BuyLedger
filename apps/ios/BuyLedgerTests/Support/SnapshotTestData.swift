@@ -11,29 +11,8 @@ import Testing
 
 @testable import BuyLedger
 
-/// 快照測試共用的開團訂單、日期與訂單編輯狀態
+/// 快照測試共用的開團日期與訂單編輯狀態
 enum SnapshotTestData {}
-
-// MARK: - Nested Types
-
-extension SnapshotTestData {
-
-    /// 單筆快照訂單的客戶、金額、訂單狀態與收款狀態
-    struct CampaignOrderRow: Sendable {
-
-        /// 分貨列顯示的客戶名稱
-        let customer: String
-
-        /// 向客戶收取的金額
-        let amount: Decimal
-
-        /// 訂單目前的狀態
-        let status: OrderStatus
-
-        /// 是否已收到這筆訂單的款項
-        let isReceived: Bool
-    }
-}
 
 // MARK: - Internal Method
 
@@ -47,39 +26,6 @@ extension SnapshotTestData {
         // UTC 沒有日光節約時間，每一天都是 86,400 秒
         let offset = TimeInterval(12 * 3_600 - days * 86_400)
         return TestEnvironment.fixedNow.addingTimeInterval(offset)
-    }
-
-    /// 建立歸屬指定開團的訂單，訂單識別值依開團識別值與順序固定
-    ///
-    /// - Parameters:
-    ///   - campaign: 訂單所屬的開團
-    ///   - rows: 每筆訂單的客戶名稱、收款金額、訂單狀態與是否已收款
-    /// - Returns: 依傳入順序排列的訂單，每筆訂單一項商品，成本為收款金額的六成
-    static func makeOrders(for campaign: Campaign, rows: [CampaignOrderRow]) -> [LedgerOrder] {
-        rows.enumerated().map { index, row in
-            LedgerOrder.fixture(
-                id: "\(campaign.id)-order-\(index + 1)",
-                customer: LedgerCustomer(
-                    name: row.customer,
-                    initials: String(row.customer.prefix(1)),
-                    tier: .regular
-                ),
-                status: row.status,
-                date: TestEnvironment.fixedNow,
-                items: [
-                    LedgerOrderItem(
-                        id: UUID(0),
-                        name: "示範商品",
-                        quantity: 2,
-                        unitPrice: row.amount / 2
-                    ),
-                ],
-                itemCost: row.amount * 3 / 5,
-                chargedAmount: row.amount,
-                campaignNames: [campaign.name],
-                paymentReceiptStatus: row.isReceived ? .received : .pending
-            )
-        }
     }
 
     /// 建立內容固定且照片已載入的訂單編輯快照，避免區段出現時啟動讀取

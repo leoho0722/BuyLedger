@@ -659,9 +659,6 @@ private extension OrdersFeature {
         case .rootRequest(.receiptStatusChange(let id, let status)):
             return .send(.writes(.receiptToggleRequested(id: id, status: status)))
 
-        case .rootRequest(.storedOrdersApply(let orders)):
-            return .send(.writes(.storedOrdersApplyRequested(orders)))
-
         case .rootRequest(.optionAdditionCompleted(let request, let isStored)):
             // 先取出目錄再改呈現狀態，避免同時存取容器狀態
             let catalog = state.lookupCatalog
@@ -708,8 +705,7 @@ private extension OrdersFeature {
                 .map(Action.load)
 
         case .delegate, .batchStatusChangeRequested, .cascadeRequested, .deleteRequested,
-            .receiptToggleRequested, .saveRequested, .statusChangeRequested,
-            .storedOrdersApplyRequested:
+            .receiptToggleRequested, .saveRequested, .statusChangeRequested:
             return .none
         }
     }

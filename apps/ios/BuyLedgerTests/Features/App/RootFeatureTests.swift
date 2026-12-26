@@ -12,7 +12,10 @@ import Testing
 @testable import BuyLedger
 
 /// `RootFeature` 的單元測試：分頁切換、跨頁跳轉與跨功能資料同步
-@Suite(.dependencies(LedgerChangeClient.keepUnchanged))
+@Suite(
+    .dependencies(LedgerChangeClient.keepUnchanged),
+    .dependencies(LateWriteFailureClient.reportNoFailures)
+)
 struct RootFeatureTests {
 
     // spectra-scenario: persistence-failure-recovery / Failure state is decided before first render
@@ -68,10 +71,12 @@ struct RootFeatureTests {
         let initial = RootFeatureTestSupport.makeIsolatedRootState {
             RootFeature.State(launchGate: .checking)
         }
+        let campaignFactory = MockCampaignStoreFactory()
         let store = TestStore(initialState: initial) {
             RootFeature()
         } withDependencies: {
             $0.dashboardStoreFactory = dashboardFactory.factory
+            $0.campaignStoreFactory = campaignFactory.factory
             $0.insightsStoreFactory = insightsFactory.factory
             $0.migrationService.prepare = {
                 preparationCount.withValue {
@@ -91,15 +96,18 @@ struct RootFeatureTests {
         await store.receive(\.launch.preparationRequested)
         await store.receive(\.launch.gateChanged) {
             let dashboardHandle = try #require(dashboardFactory.handles.first)
+            let campaignsHandle = try #require(campaignFactory.handles.first)
             let insightsHandle = try #require(insightsFactory.handles.first)
             $0.launch.updateGate(to: .ready)
             $0.launch.isObservingLedgerChanges = true
             $0.dashboard = RootFeature.DashboardElement.State(handle: dashboardHandle)
+            $0.campaigns.list = CampaignFeature.ListElement.State(handle: campaignsHandle)
             $0.insights = RootFeature.InsightsElement.State(handle: insightsHandle)
         }
         await store.finish()
         #expect(initial.launch.gate == .checking)
         #expect(preparationCount.value == 1)
+        #expect(campaignFactory.handles.count == 1)
     }
 
     // spectra-scenario: app-lock / The setting persists across launches
@@ -156,10 +164,8 @@ struct RootFeatureTests {
         // Given
         let refreshTTLs = LockIsolated<[TimeInterval]>([])
         var initial = RootFeatureTestSupport.makeIsolatedRootState()
+        initial.campaignLoad.hasLoaded = true
         RootFeatureTestSupport.placeTabStores(in: &initial)
-        initial.campaigns.load.$hasLoaded.withLock {
-            $0 = true
-        }
         initial.orders.load.$hasLoaded.withLock {
             $0 = true
         }
@@ -203,10 +209,11 @@ struct RootFeatureTests {
     @MainActor
     func tabSelected_更多路徑非空_保留路徑() async {
         // Given
+        let handle = MockLookupManagementStoreFactory().makeHandle(.category)
         var state = RootFeatureTestSupport.makeIsolatedRootState {
             var initial = RootFeature.State()
             initial.more.path.append(
-                .lookupManagement(LookupManagementFeature.State(kind: .category))
+                .categoryManagement(MoreFeature.LookupManagementElement.State(handle: handle))
             )
             return initial
         }

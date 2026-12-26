@@ -5,7 +5,8 @@
 //  Created by Leo Ho on 2026/11/18.
 //
 
-import ComposableArchitecture
+import BuyLedgerSharedPresentation
+import LeoKit
 import SwiftUI
 
 /// 費用項目的管理畫面，表單與提示由分欄層的 `FeeItemManagementPresentations` 呈現
@@ -16,8 +17,13 @@ struct FeeItemManagementView: View {
     /// App 語系，供比例與金額的文字格式化
     @Environment(\.locale) private var locale
 
-    /// 畫面的狀態與事件來源，由父層建立後傳入
-    @Bindable var store: StoreOf<FeeItemManagementFeature>
+    /// 畫面顯示的值
+    let viewState: FeeItemManagementViewState
+
+    /// 把使用者的操作交給費用項目管理的共用 Store
+    let send: @MainActor (
+        _ intent: any SharedPresentation.lookups.feeitems.FeeItemManagementIntent
+    ) -> Void
 
     // MARK: - Body
 
@@ -25,20 +31,24 @@ struct FeeItemManagementView: View {
     var body: some View {
         LookupItemList(
             footerText: nil,
-            hasLoadFailed: store.hasLoadFailed,
-            items: store.state.itemNames,
+            hasLoaded: viewState.hasLoaded,
+            hasLoadFailed: viewState.hasLoadFailed,
+            items: viewState.itemNames,
             kind: .feeItem,
             rowAction: .edit
         ) {
             feeItemRow(for: $0)
         } onDelete: {
-            store.send(.view(.deleteButtonTapped(name: $0)))
+            send(FeeItemManagementIntent.DeleteButtonTapped(name: $0))
         } onEdit: {
-            store.send(.view(.editButtonTapped(name: $0)))
+            send(FeeItemManagementIntent.EditButtonTapped(name: $0))
         }
-        .task {
-            // task-finish-exempt: 讀取完整目錄但只採用費用項目的項目，以 `hasLoaded` 擋重讀，離開時取消後下次進入會重讀，不影響共用目錄的載入旗標
-            await store.send(.view(.task)).finish()
+        .onAppear {
+            // Store 建立時就開始讀取並隨更多堆疊保留，再次出現時只有上次讀取失敗才要重讀
+            guard viewState.hasLoadFailed else {
+                return
+            }
+            send(FeeItemManagementIntent.RetryRequested.shared)
         }
         .accessibilityIdentifier(BLAccessibilityID.LookupManagement.root)
         .navigationTitle(Text(LookupCatalogKind.feeItem.title))
@@ -61,13 +71,13 @@ private extension FeeItemManagementView {
     /// - Returns: 名稱與副標題的列內容
     @ViewBuilder
     func feeItemRow(for name: String) -> some View {
-        if let subtitle = store.state.rowSubtitle(forName: name, locale: locale) {
+        if let subtitle = viewState.item(named: name)?.subtitle(locale: locale) {
             VStack(alignment: .leading) {
                 Text(verbatim: name)
 
                 Text(subtitle)
-                    .blTextStyle(.footnote)
-                    .foregroundStyle(.blSecondaryLabel)
+                    .font(LKFont.footnote)
+                    .foregroundStyle(LKColor.textSecondary)
                     .accessibilityHidden(true)
             }
             .accessibilityElement(children: .combine)
@@ -80,7 +90,7 @@ private extension FeeItemManagementView {
     /// 新增費用項目的入口
     var addButton: some View {
         Button {
-            store.send(.view(.addButtonTapped))
+            send(FeeItemManagementIntent.AddButtonTapped.shared)
         } label: {
             // icon-only 只留 +，完整標題留作無障礙標籤、新增流程標題仍顯示於 sheet
             Label(LookupCatalogKind.feeItem.addButtonTitle, systemImage: "plus")
@@ -90,38 +100,22 @@ private extension FeeItemManagementView {
     }
 }
 
+// MARK: - Nested Types
+
+private extension FeeItemManagementView {
+
+    /// 這個畫面送給共用 Store 的意圖
+    typealias FeeItemManagementIntent = SharedPresentation.lookups.feeitems.FeeItemManagementIntent
+}
+
 // MARK: - Preview
+
+#if DEBUG
 
 #Preview("費用項目管理") {
     NavigationStack {
-        FeeItemManagementView(
-            store: {
-                var state = FeeItemManagementFeature.State()
-                state.$catalog.withLock {
-                    $0.feeItems = [
-                        FeeItemInfo(
-                            name: "平台手續費",
-                            calculation: .rate,
-                            rateBase: .chargedAmount,
-                            rounding: .unrounded,
-                            defaultValue: 0.05,
-                            appliesToNewOrders: false
-                        ),
-                        FeeItemInfo(
-                            name: "包材費",
-                            calculation: .fixedAmount,
-                            rateBase: .chargedAmount,
-                            rounding: .unrounded,
-                            defaultValue: 30,
-                            appliesToNewOrders: true
-                        ),
-                    ]
-                }
-                state.hasLoaded = true
-                return Store(initialState: state) {
-                    FeeItemManagementFeature()
-                }
-            }()
-        )
+        FeeItemManagementView(viewState: .sample, send: { _ in })
     }
 }
+
+#endif

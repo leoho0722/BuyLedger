@@ -29,10 +29,8 @@ struct RootFeatureCurrencyCodesTests {
         } operation: {
             RootFeature.State()
         }
+        initial.campaignLoad.hasLoaded = true
         RootFeatureTestSupport.placeTabStores(in: &initial)
-        initial.campaigns.load.$hasLoaded.withLock {
-            $0 = true
-        }
         initial.orders.load.$hasLoaded.withLock {
             $0 = true
         }
@@ -92,13 +90,11 @@ struct RootFeatureCurrencyCodesTests {
         } operation: {
             RootFeature.State()
         }
-        RootFeatureTestSupport.placeTabStores(in: &initial)
         initial.launch.$currencyCodes.withLock {
             $0 = [.usd]
         }
-        initial.campaigns.load.$hasLoaded.withLock {
-            $0 = true
-        }
+        initial.campaignLoad.hasLoaded = true
+        RootFeatureTestSupport.placeTabStores(in: &initial)
         initial.orders.load.$hasLoaded.withLock {
             $0 = true
         }
@@ -141,13 +137,11 @@ struct RootFeatureCurrencyCodesTests {
         } operation: {
             RootFeature.State()
         }
-        RootFeatureTestSupport.placeTabStores(in: &initial)
         initial.launch.$currencyCodes.withLock {
             $0 = [.usd]
         }
-        initial.campaigns.load.$hasLoaded.withLock {
-            $0 = true
-        }
+        initial.campaignLoad.hasLoaded = true
+        RootFeatureTestSupport.placeTabStores(in: &initial)
         initial.orders.load.$hasLoaded.withLock {
             $0 = true
         }
@@ -199,13 +193,11 @@ struct RootFeatureCurrencyCodesTests {
         } operation: {
             RootFeature.State()
         }
-        RootFeatureTestSupport.placeTabStores(in: &initial)
         initial.launch.$currencyCodes.withLock {
             $0 = [.usd]
         }
-        initial.campaigns.load.$hasLoaded.withLock {
-            $0 = true
-        }
+        initial.campaignLoad.hasLoaded = true
+        RootFeatureTestSupport.placeTabStores(in: &initial)
         initial.orders.load.$hasLoaded.withLock {
             $0 = true
         }
