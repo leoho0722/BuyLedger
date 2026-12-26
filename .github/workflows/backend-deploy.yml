@@ -117,7 +117,11 @@ jobs:
         env:
           AWS_DEPLOY_ROLE_ARN: ${{ secrets.AWS_DEPLOY_ROLE_ARN }}
           FIREBASE_PROJECT_ID: ${{ secrets.FIREBASE_PROJECT_ID }}
-        run: apps/backend/scripts/require-settings.sh AWS_DEPLOY_ROLE_ARN FIREBASE_PROJECT_ID
+          ANTHROPIC_FEDERATION_RULE_ID: ${{ secrets.ANTHROPIC_FEDERATION_RULE_ID }}
+          ANTHROPIC_ORGANIZATION_ID: ${{ secrets.ANTHROPIC_ORGANIZATION_ID }}
+        run: >-
+          apps/backend/scripts/require-settings.sh AWS_DEPLOY_ROLE_ARN FIREBASE_PROJECT_ID
+          ANTHROPIC_FEDERATION_RULE_ID ANTHROPIC_ORGANIZATION_ID
 
       - name: Check settings of the smoke test
         if: env.ENVIRONMENT == 'test'
@@ -126,9 +130,8 @@ jobs:
           SMOKE_FIREBASE_API_KEY: ${{ secrets.SMOKE_FIREBASE_API_KEY }}
         run: apps/backend/scripts/require-settings.sh SMOKE_DEBUG_TOKEN SMOKE_FIREBASE_API_KEY
 
-      - name: Check provider keys
+      - name: Check the exchange rate key
         env: &provider-keys
-          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           EXCHANGE_RATE_API_KEY: ${{ secrets.EXCHANGE_RATE_API_KEY }}
         run: apps/backend/scripts/provider-keys.sh check
 
@@ -195,40 +198,48 @@ jobs:
           REFRESH_RATES_PACKAGE_KEY: ${{ steps.refresh-rates.outputs.refresh_rates_package_key }}
           FIREBASE_PROJECT_ID: ${{ secrets.FIREBASE_PROJECT_ID }}
           APP_IDS_FILE: ${{ runner.temp }}/app-ids
+          ANTHROPIC_FEDERATION_RULE_ID: ${{ secrets.ANTHROPIC_FEDERATION_RULE_ID }}
+          ANTHROPIC_ORGANIZATION_ID: ${{ secrets.ANTHROPIC_ORGANIZATION_ID }}
         run: apps/backend/scripts/deploy-stack.sh
 
-      - name: Write provider keys
+      - name: Write the exchange rate key
         id: keys
         env: *provider-keys
         run: apps/backend/scripts/provider-keys.sh write
 
       - name: Refresh exchange rates with the new key
+        id: refresh
         env:
           EXPECTED_VERSION_ID: ${{ steps.keys.outputs.exchange_rate_version_id }}
         run: apps/backend/scripts/refresh-rates.sh
 
+      - name: Check the credential of the AI provider
+        id: credential
+        run: apps/backend/scripts/check-ai-credential.sh
+
+      # 上一步失敗時仍然執行，才知道後端的其他部分能不能用；job 照樣以失敗結束
       # zip 與下載都不保留執行權限
       - name: Smoke test without a token
+        id: smoke
+        if: ${{ !cancelled() && steps.refresh.outcome == 'success' }}
         env:
           SMOKE_BASE_URL: ${{ steps.bootstrap.outputs.api_endpoint }}
         run: |
           chmod +x "$RUNNER_TEMP/packages/smoke"
           "$RUNNER_TEMP/packages/smoke"
-          echo "- 冒煙測試 (沒有 token)：通過" >>"$GITHUB_STEP_SUMMARY"
 
-      # 走完四條路由，並確認發放的是這次寫入的 Key；舊的 Key 最多保留 5 分鐘
+      # 走完四條路由，並以發放的 token 詢問供應商
       - name: Smoke test with a token
-        if: env.ENVIRONMENT == 'test'
+        if: ${{ !cancelled() && steps.smoke.outcome == 'success' && env.ENVIRONMENT == 'test' }}
         env:
           SMOKE_BASE_URL: ${{ steps.bootstrap.outputs.api_endpoint }}
           FIREBASE_PROJECT_ID: ${{ secrets.FIREBASE_PROJECT_ID }}
           SMOKE_APP_ID: ${{ secrets.SMOKE_APP_ID }}
           SMOKE_DEBUG_TOKEN: ${{ secrets.SMOKE_DEBUG_TOKEN }}
           SMOKE_FIREBASE_API_KEY: ${{ secrets.SMOKE_FIREBASE_API_KEY }}
-          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          CREDENTIAL_CHECK: ${{ steps.credential.outputs.result }}
         run: |
           "$RUNNER_TEMP/packages/smoke" -authenticated
-          echo "- 冒煙測試 (有 token，發放的是這次寫入的 Key)：通過" >>"$GITHUB_STEP_SUMMARY"
 
   deploy-production:
     name: Deploy Production
