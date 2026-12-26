@@ -8,6 +8,7 @@ import (
 	"github.com/aws/aws-lambda-go/lambda"
 	"github.com/aws/aws-sdk-go-v2/config"
 
+	"github.com/leoho0722/BuyLedger/apps/backend/internal/accesstoken"
 	"github.com/leoho0722/BuyLedger/apps/backend/internal/aimodels"
 	"github.com/leoho0722/BuyLedger/apps/backend/internal/lambdaenv"
 )
@@ -27,7 +28,7 @@ func main() {
 	if err != nil {
 		stop(errAWSConfig)
 	}
-	handler, err := newHandler(awsConfig, menu, os.Getenv, logger, lambdaenv.Now)
+	handler, err := newHandler(awsConfig, accesstoken.DefaultEndpoint, menu, os.Getenv, logger, lambdaenv.Now)
 	if err != nil {
 		stop(err)
 	}

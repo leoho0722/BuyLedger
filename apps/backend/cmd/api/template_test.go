@@ -12,7 +12,7 @@ import (
 	"github.com/leoho0722/BuyLedger/apps/backend/internal/appchecktest"
 	"github.com/leoho0722/BuyLedger/apps/backend/internal/contracttest"
 	"github.com/leoho0722/BuyLedger/apps/backend/internal/httpapi"
-	"github.com/leoho0722/BuyLedger/apps/backend/internal/lambdaenv"
+	"github.com/leoho0722/BuyLedger/apps/backend/internal/providertest"
 	"github.com/leoho0722/BuyLedger/apps/backend/internal/templatetest"
 )
 
@@ -34,14 +34,6 @@ func TestTemplatePublishesEveryRoute(t *testing.T) {
 func TestAlarmsCountTheLogOfTheProgram(t *testing.T) {
 	template := templatetest.Load(t)
 	f := newFixture(t)
-	current := time.Now()
-	values := environment()
-	handler, err := newHandler(f.aws.Config(), testMenu, func(name string) string { return values[name] },
-		lambdaenv.NewLogger(&f.log), func() time.Time { return current })
-	if err != nil {
-		t.Fatal(err)
-	}
-	f.handler = handler
 	requireCounts := func(step string, issued int, rejected int, degraded int) {
 		t.Helper()
 		log := f.log.String()
@@ -57,7 +49,7 @@ func TestAlarmsCountTheLogOfTheProgram(t *testing.T) {
 
 	credential := events.APIGatewayV2HTTPRequest{RouteKey: "POST /v1/ai-credentials", Body: string(contracttest.Load(t, "ai-credentials-request.json"))}
 	requireStatus(t, f.call(t, credential), 200, "sealedKey")
-	requireCounts("發放 Key", 1, 0, 0)
+	requireCounts("發放 token", 1, 0, 0)
 
 	requireStatus(t, f.call(t, events.APIGatewayV2HTTPRequest{RouteKey: "GET /v1/ai-models"}), 200, "")
 	requireCounts("讀取選單", 0, 0, 0)
@@ -75,13 +67,21 @@ func TestAlarmsCountTheLogOfTheProgram(t *testing.T) {
 		requireCounts("被拒絕的請求", 0, rejected, 0)
 	}
 
-	// 讀不到新的 Key 時仍發放舊的，回應是 200，只有 log 看得出來
-	current = current.Add(6 * time.Minute)
-	f.aws.Fail("AccessDeniedException")
+	// 換不到新的 token 時仍發放記憶體內的，回應是 200，只有 log 看得出來
+	f.clock.advance(31 * time.Minute)
+	f.provider.AnswerExchange(providertest.Response{Status: 401, Body: providertest.ErrorBody})
 	requireStatus(t, f.call(t, credential), 200, "sealedKey")
-	requireCounts("沿用舊的 Key", 1, 0, 1)
+	requireCounts("沿用記憶體內的 token", 1, 0, 1)
+	requireStatus(t, f.call(t, credential), 200, "sealedKey")
+	requireCounts("30 秒內沒有再換發", 1, 0, 0)
+
+	// 沒有 token 可以發放時也計入一筆：用量低時次數不到 5xx 警報的門檻
+	f.clock.advance(25 * time.Minute)
+	requireStatus(t, f.call(t, credential), 503, "credential_unavailable")
+	requireCounts("沒有 token 可以發放", 0, 0, 1)
 
 	// 5xx 已有自己的警報，不重複計入
+	f.aws.Fail("AccessDeniedException")
 	requireStatus(t, f.call(t, ratesRequest), 500, "internal")
 	requireCounts("讀取資料表失敗", 0, 0, 0)
 }

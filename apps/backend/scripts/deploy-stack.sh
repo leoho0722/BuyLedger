@@ -12,7 +12,7 @@ if [[ -z ${API_RESERVED_CONCURRENCY+set} ]]; then
   fail "沒有設定 API_RESERVED_CONCURRENCY，不保留並行數時要設成空字串"
 fi
 
-# 參數放在檔案，App ID 就不會出現在指令列
+# 參數放在檔案，App ID 與 Anthropic 的識別碼就不會出現在指令列
 # 模板的每個參數都要列出：沒有傳入的會沿用 stack 上一次的值，改模板的預設值不會生效
 jq -n --rawfile appIds "$APP_IDS_FILE" '{
   Environment: env.ENVIRONMENT,
@@ -24,6 +24,8 @@ jq -n --rawfile appIds "$APP_IDS_FILE" '{
   RefreshRatesPackageKey: env.REFRESH_RATES_PACKAGE_KEY,
   FirebaseProjectId: env.FIREBASE_PROJECT_ID,
   FirebaseAppIds: $appIds,
+  AnthropicFederationRuleId: env.ANTHROPIC_FEDERATION_RULE_ID,
+  AnthropicOrganizationId: env.ANTHROPIC_ORGANIZATION_ID,
   ApiReservedConcurrency: env.API_RESERVED_CONCURRENCY
 } | to_entries | map({ParameterKey: .key, ParameterValue: .value})' >"$temporary/parameters.json"
 

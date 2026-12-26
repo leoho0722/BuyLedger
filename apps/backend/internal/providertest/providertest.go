@@ -32,7 +32,7 @@ type Response struct {
 	Body   string
 }
 
-// Server 是假端點：每次換發不同的 token，同一張 JWT 只接受一次
+// Server 是假端點：每次換發不同的 token，只接受上面的識別碼，同一張 JWT 只接受一次
 type Server struct {
 	URL string
 
@@ -170,7 +170,9 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 
 func (s *Server) answerExchange(w http.ResponseWriter, body []byte) {
 	var request struct {
-		Assertion string `json:"assertion"`
+		Assertion      string `json:"assertion"`
+		RuleID         string `json:"federation_rule_id"`
+		OrganizationID string `json:"organization_id"`
 	}
 	_ = json.Unmarshal(body, &request)
 	reused := s.assertions[request.Assertion]
@@ -182,7 +184,7 @@ func (s *Server) answerExchange(w http.ResponseWriter, body []byte) {
 		}
 		w.WriteHeader(s.exchange.Status)
 		_, _ = io.WriteString(w, s.exchange.Body)
-	case request.Assertion == "" || reused:
+	case request.Assertion == "" || reused || request.RuleID != RuleID || request.OrganizationID != OrganizationID:
 		w.WriteHeader(http.StatusUnauthorized)
 		_, _ = io.WriteString(w, ErrorBody)
 	default:

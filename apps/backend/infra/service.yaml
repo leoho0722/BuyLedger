@@ -30,6 +30,16 @@ Parameters:
     Type: String
     Description: Comma-separated Firebase App IDs that the API accepts
     AllowedPattern: ^[^,\s]+(,[^,\s]+)*$
+  # 兩個識別碼不是密碼，但能指出開發者在 Anthropic 的組織，所以不顯示在 CloudFormation 的紀錄
+  AnthropicFederationRuleId:
+    Type: String
+    Description: Federation rule of this environment at Anthropic
+    NoEcho: true
+    MinLength: 1
+  AnthropicOrganizationId:
+    Type: String
+    NoEcho: true
+    MinLength: 1
   ApiReservedConcurrency:
     Type: String
     Description: Reserved concurrent executions of the API function, empty for none
@@ -147,7 +157,7 @@ Resources:
       Handler: bootstrap
       Architectures: [arm64]
       MemorySize: !FindInMap [Settings, !Ref Environment, MemorySize]
-      # 最壞的情況是下載公鑰 5 秒再讀 Key 5 秒；iOS App 等 15 秒就放棄，要在那之前回應
+      # 最壞的情況是下載公鑰 5 秒再換發 token 5 秒；iOS App 等 15 秒就放棄，要在那之前回應
       Timeout: 12
       ReservedConcurrentExecutions: !If [HasReservedConcurrency, !Ref ApiReservedConcurrency, !Ref AWS::NoValue]
       Role: !GetAtt ApiRole.Arn
@@ -157,7 +167,8 @@ Resources:
       Environment:
         Variables:
           RATES_TABLE: !Ref RatesTable
-          ANTHROPIC_SECRET_ID: !Ref AnthropicSecret
+          ANTHROPIC_FEDERATION_RULE_ID: !Ref AnthropicFederationRuleId
+          ANTHROPIC_ORGANIZATION_ID: !Ref AnthropicOrganizationId
           FIREBASE_PROJECT_ID: !Ref FirebaseProjectId
           FIREBASE_APP_IDS: !Ref FirebaseAppIds
       LoggingConfig:

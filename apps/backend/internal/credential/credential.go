@@ -1,4 +1,4 @@
-// Package credential 把 AI 供應商的 Key 加密給提出請求的 App
+// Package credential 把 AI 供應商的憑證加密給提出請求的 App
 //
 // 使用 HPKE (RFC 9180) base mode：DHKEM(X25519, HKDF-SHA256)、HKDF-SHA256、AES-256-GCM
 package credential
@@ -24,7 +24,7 @@ func ParseRecipient(publicKey []byte) (*Recipient, error) {
 	if err != nil {
 		return nil, fmt.Errorf("credential: 公鑰格式不對：%w", err)
 	}
-	// NewPublicKey 只檢查長度。試做一次金鑰交換，共用密鑰會固定為 0 的公鑰在這裡就會失敗，不必等到讀取 Key 之後
+	// NewPublicKey 只檢查長度。試做一次金鑰交換，共用密鑰會固定為 0 的公鑰在這裡就會失敗，不必等到取得憑證之後
 	trial, err := ecdh.X25519().GenerateKey(rand.Reader)
 	if err != nil {
 		return nil, fmt.Errorf("credential: 產生金鑰失敗：%w", err)
@@ -39,9 +39,9 @@ func ParseRecipient(publicKey []byte) (*Recipient, error) {
 	return &Recipient{publicKey: key}, nil
 }
 
-// Seal 加密 Key，回傳 32 bytes 的封裝金鑰接密文；每次使用新的臨時金鑰，結果都不同
-func (r *Recipient) Seal(provider, key string) ([]byte, error) {
-	sealed, err := hpke.Seal(r.publicKey, hpke.HKDFSHA256(), hpke.AES256GCM(), []byte(infoPrefix+provider), []byte(key))
+// Seal 加密憑證，回傳 32 bytes 的封裝金鑰接密文；每次使用新的臨時金鑰，結果都不同
+func (r *Recipient) Seal(provider, credential string) ([]byte, error) {
+	sealed, err := hpke.Seal(r.publicKey, hpke.HKDFSHA256(), hpke.AES256GCM(), []byte(infoPrefix+provider), []byte(credential))
 	if err != nil {
 		return nil, fmt.Errorf("credential: 加密失敗：%w", err)
 	}

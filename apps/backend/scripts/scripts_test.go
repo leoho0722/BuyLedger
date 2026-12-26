@@ -15,6 +15,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/leoho0722/BuyLedger/apps/backend/internal/providertest"
 	"github.com/leoho0722/BuyLedger/apps/backend/internal/templatetest"
 )
 
@@ -699,6 +700,7 @@ func deployEnvironment(environment, concurrency string, folder string) map[strin
 		"API_PACKAGE_KEY": "functions/api.zip", "REFRESH_RATES_PACKAGE_KEY": "functions/refresh-rates.zip",
 		"EXECUTION_ROLE_ARN": "example-role", "FIREBASE_PROJECT_ID": "example-project",
 		"APP_IDS_FILE": filepath.Join(folder, "app-ids"), "API_RESERVED_CONCURRENCY": concurrency,
+		"ANTHROPIC_FEDERATION_RULE_ID": providertest.RuleID, "ANTHROPIC_ORGANIZATION_ID": providertest.OrganizationID,
 	}
 }
 
@@ -747,6 +749,7 @@ func TestStackIsUpdatedThenProtected(t *testing.T) {
 				"Environment": test.environment, "Commit": strings.Repeat("c", 40), "ApiId": "example-api", "AlarmTopicArn": "example-topic", "ArtifactBucket": "example-bucket",
 				"ApiPackageKey": "functions/api.zip", "RefreshRatesPackageKey": "functions/refresh-rates.zip",
 				"FirebaseProjectId": "example-project", "FirebaseAppIds": iosAppID, "ApiReservedConcurrency": test.concurrency,
+				"AnthropicFederationRuleId": providertest.RuleID, "AnthropicOrganizationId": providertest.OrganizationID,
 			}; !maps.Equal(got, want) {
 				t.Errorf("參數是 %v", got)
 			}
@@ -757,8 +760,10 @@ func TestStackIsUpdatedThenProtected(t *testing.T) {
 			if summary := r.read("summary"); !strings.Contains(summary, test.environment) || !strings.Contains(summary, strings.Repeat("c", 40)) {
 				t.Errorf("摘要沒有環境與提交：%q", summary)
 			}
-			if strings.Contains(output, iosAppID) || strings.Contains(strings.Join(calls, ""), iosAppID) {
-				t.Error("輸出或參數含有 App ID")
+			for _, identifier := range []string{iosAppID, providertest.RuleID, providertest.OrganizationID} {
+				if strings.Contains(output+r.read("summary")+strings.Join(calls, ""), identifier) {
+					t.Errorf("輸出或參數含有 %s", identifier)
+				}
 			}
 		})
 	}

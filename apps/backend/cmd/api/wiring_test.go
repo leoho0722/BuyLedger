@@ -15,25 +15,26 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
 	"github.com/aws/aws-lambda-go/events"
 	"github.com/aws/aws-sdk-go-v2/service/dynamodb"
 
+	"github.com/leoho0722/BuyLedger/apps/backend/internal/accesstoken"
 	"github.com/leoho0722/BuyLedger/apps/backend/internal/aimodels"
 	"github.com/leoho0722/BuyLedger/apps/backend/internal/appchecktest"
 	"github.com/leoho0722/BuyLedger/apps/backend/internal/awstest"
 	"github.com/leoho0722/BuyLedger/apps/backend/internal/contracttest"
 	"github.com/leoho0722/BuyLedger/apps/backend/internal/httpapi"
 	"github.com/leoho0722/BuyLedger/apps/backend/internal/lambdaenv"
+	"github.com/leoho0722/BuyLedger/apps/backend/internal/providertest"
 	"github.com/leoho0722/BuyLedger/apps/backend/internal/rates"
 )
 
 const (
 	table       = "example-table"
-	secretID    = "buyledger/backend/example/anthropic"
-	providerKey = "example-anthropic-key-not-real"
 	refreshedAt = 1766538000
 )
 
@@ -48,33 +49,66 @@ var testMenu = aimodels.Menu{Providers: []aimodels.Provider{{
 
 func environment() map[string]string {
 	return map[string]string{
-		"RATES_TABLE":         table,
-		"ANTHROPIC_SECRET_ID": secretID,
-		"FIREBASE_PROJECT_ID": appchecktest.ProjectID,
-		"FIREBASE_APP_IDS":    "1:1234567890:android:fedcba9876543210," + appchecktest.AppID,
+		"RATES_TABLE":                  table,
+		"ANTHROPIC_FEDERATION_RULE_ID": providertest.RuleID,
+		"ANTHROPIC_ORGANIZATION_ID":    providertest.OrganizationID,
+		"FIREBASE_PROJECT_ID":          appchecktest.ProjectID,
+		"FIREBASE_APP_IDS":             "1:1234567890:android:fedcba9876543210," + appchecktest.AppID,
 	}
 }
 
+// clock 是測試的時鐘，假端點會在另一個 goroutine 推進它
+type clock struct {
+	mu      sync.Mutex
+	current time.Time
+}
+
+func (c *clock) now() time.Time {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return c.current
+}
+
+func (c *clock) advance(duration time.Duration) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.current = c.current.Add(duration)
+}
+
 type fixture struct {
-	aws     *awstest.Server
-	key     appchecktest.Key
-	log     bytes.Buffer
-	handler *httpapi.Handler
+	aws      *awstest.Server
+	provider *providertest.Server
+	key      appchecktest.Key
+	clock    *clock
+	log      bytes.Buffer
+	handler  *httpapi.Handler
 }
 
 func newFixture(t *testing.T) *fixture {
 	t.Helper()
-	f := &fixture{aws: awstest.New(t), key: appchecktest.NewKey(t, "first")}
+	f := &fixture{
+		aws: awstest.New(t), provider: providertest.New(t), key: appchecktest.NewKey(t, "first"), clock: &clock{current: time.Now()},
+	}
 	appchecktest.New(t, f.key)
-	f.aws.SetSecret(secretID, awstest.Secret{Value: providerKey, VersionID: "version-1"})
 	values := environment()
-	handler, err := newHandler(f.aws.Config(), testMenu, func(name string) string { return values[name] },
-		lambdaenv.NewLogger(&f.log), time.Now)
+	handler, err := newHandler(f.aws.Config(), f.provider.URL, testMenu, func(name string) string { return values[name] },
+		lambdaenv.NewLogger(&f.log), f.clock.now)
 	if err != nil {
 		t.Fatal(err)
 	}
 	f.handler = handler
 	return f
+}
+
+// requireNothingSecret 確認 log 沒有 token、識別碼、雲端資源的名稱，以及 others 列出的值
+func (f *fixture) requireNothingSecret(t *testing.T, others ...string) {
+	t.Helper()
+	for _, value := range append(others, "example-identity-token", "example-access-token",
+		providertest.RuleID, providertest.OrganizationID, awstest.ResourceName, "not authorized", "Authentication failed") {
+		if strings.Contains(f.log.String(), value) {
+			t.Errorf("log 含有 %q：%s", value, f.log.String())
+		}
+	}
 }
 
 // refresh 以假的上游回應執行一次匯率更新，寫入假的資料表
@@ -190,8 +224,9 @@ func TestExpiredRatesAreReturnedWithTheirOriginalTime(t *testing.T) {
 
 // 以 API Gateway 的事件樣本走完全程：小寫標頭、Base64 編碼的內容
 //
-// spectra-scenario: backend-ai-service / An app instance obtains the key
-func TestCredentialEventReturnsKeyOnlyTheAppCanOpen(t *testing.T) {
+// spectra-scenario: backend-ai-service / An app instance obtains the credential
+// spectra-scenario: backend-api-access / Inspecting the log of a credential request
+func TestCredentialEventReturnsATokenOnlyTheAppCanOpen(t *testing.T) {
 	f := newFixture(t)
 	data, err := os.ReadFile("testdata/credential-event.json")
 	if err != nil {
@@ -209,23 +244,96 @@ func TestCredentialEventReturnsKeyOnlyTheAppCanOpen(t *testing.T) {
 	event.Body = base64.StdEncoding.EncodeToString([]byte(`{"provider":"anthropic","publicKey":"` + publicKey + `"}`))
 
 	response := f.call(t, event)
-	requireStatus(t, response, 200, `"refreshAfter":86400`)
+	requireStatus(t, response, 200, `"credentialType":"access_token"`)
+	if token := openToken(t, key, response); token != providertest.AccessToken(1) {
+		t.Fatalf("解開的是 %q", token)
+	}
+	if strings.Contains(response.Body, providertest.AccessToken(1)) {
+		t.Fatal("回應含有沒有加密的 token")
+	}
+	if lines := strings.Count(f.log.String(), "\n"); lines != 1 {
+		t.Errorf("應該只有一筆 log：%s", f.log.String())
+	}
+	f.requireNothingSecret(t, publicKey, event.Headers["x-firebase-appcheck"], "203.0.113.7")
+}
+
+// openToken 以 App 的私鑰解開回應內的 token
+func openToken(t *testing.T, key hpke.PrivateKey, response events.APIGatewayV2HTTPResponse) string {
+	t.Helper()
 	var body struct{ SealedKey []byte }
 	if err := json.Unmarshal([]byte(response.Body), &body); err != nil {
 		t.Fatal(err)
 	}
-	plaintext, err := hpke.Open(key, hpke.HKDFSHA256(), hpke.AES256GCM(), []byte("buyledger/v1/ai-credentials/anthropic"), body.SealedKey)
-	if err != nil || string(plaintext) != providerKey {
-		t.Fatalf("解開的內容不對：%v", err)
+	token, err := hpke.Open(key, hpke.HKDFSHA256(), hpke.AES256GCM(), []byte("buyledger/v1/ai-credentials/anthropic"), body.SealedKey)
+	if err != nil {
+		t.Fatal(err)
 	}
-	for _, value := range []string{providerKey, publicKey, event.Headers["x-firebase-appcheck"], "203.0.113.7"} {
-		if strings.Contains(f.log.String(), value) || strings.Contains(response.Body, providerKey) {
-			t.Fatal("log 或回應含有不該出現的值")
+	return string(token)
+}
+
+// requestToken 取得一次憑證，回傳 token、剩餘秒數與狀態碼
+func (f *fixture) requestToken(t *testing.T) (string, int, int) {
+	t.Helper()
+	key, err := hpke.DHKEM(ecdh.X25519()).GenerateKey()
+	if err != nil {
+		t.Fatal(err)
+	}
+	publicKey := base64.StdEncoding.EncodeToString(key.PublicKey().Bytes())
+	response := f.call(t, events.APIGatewayV2HTTPRequest{
+		RouteKey: "POST /v1/ai-credentials", Body: `{"provider":"anthropic","publicKey":"` + publicKey + `"}`,
+	})
+	if response.StatusCode != 200 {
+		requireStatus(t, response, 503, "credential_unavailable")
+		return "", 0, response.StatusCode
+	}
+	var body struct{ ExpiresAfter int }
+	if err := json.Unmarshal([]byte(response.Body), &body); err != nil {
+		t.Fatal(err)
+	}
+	return openToken(t, key, response), body.ExpiresAfter, response.StatusCode
+}
+
+// spectra-scenario: backend-ai-service / Reading a new token
+// spectra-scenario: backend-ai-service / Half of the lifetime has passed / remaining lifetime of the token in memory
+// spectra-scenario: backend-ai-service / The AI provider is unavailable after the first exchange
+// spectra-scenario: backend-ai-service / A token is close to its end
+// spectra-scenario: backend-ai-service / The attempt uses up the remaining lifetime
+func TestRemainingLifetimeDecidesWhichTokenIsIssued(t *testing.T) {
+	first, second := providertest.AccessToken(1), providertest.AccessToken(2)
+	for _, test := range []struct {
+		remaining, takes int
+		fails            bool
+		token            string
+		expiresAfter     int
+	}{
+		{3540, 0, false, first, 3540},
+		{1800, 1, true, first, 1800},
+		{1799, 1, false, second, 3599},
+		{1799, 1, true, first, 1798},
+		{1000, 5, true, first, 995},
+		{301, 1, true, first, 300},
+		{300, 1, true, "", 0},
+		{299, 0, true, "", 0},
+		{303, 5, true, "", 0},
+	} {
+		f := newFixture(t)
+		if token, expiresAfter, _ := f.requestToken(t); token != first || expiresAfter != 3600 {
+			t.Fatalf("第一次得到 %q，剩 %d 秒", token, expiresAfter)
+		}
+		f.clock.advance(time.Duration(3600-test.remaining) * time.Second)
+		f.provider.BeforeAnswer(func() { f.clock.advance(time.Duration(test.takes) * time.Second) })
+		if test.fails {
+			f.provider.AnswerExchange(providertest.Response{Status: 503})
+		}
+		token, expiresAfter, status := f.requestToken(t)
+		if token != test.token || expiresAfter != test.expiresAfter || (status == 200) != (test.token != "") {
+			t.Errorf("剩 %d 秒，換發花 %d 秒：得到 %d %q，剩 %d 秒，應為 %q，剩 %d 秒",
+				test.remaining, test.takes, status, token, expiresAfter, test.token, test.expiresAfter)
 		}
 	}
 }
 
-// 被拒絕的請求不讀取任何資料或 Key
+// 被拒絕的請求不讀取任何資料，也不換取憑證
 //
 // spectra-scenario: backend-api-access / A request without a usable token
 // spectra-scenario: backend-ai-service / An unusable public key / request validation
@@ -257,31 +365,43 @@ func TestRejectedRequestsReadNothing(t *testing.T) {
 	if calls := f.aws.Calls(""); len(calls) != 0 {
 		t.Fatalf("被拒絕的請求呼叫了 AWS：%v", calls)
 	}
+	if exchanges := f.provider.Exchanges(); exchanges != 0 {
+		t.Fatalf("被拒絕的請求換取了 %d 次 token", exchanges)
+	}
 }
 
-// spectra-scenario: backend-api-access / The secret store denies access
-func TestDeniedSecretIsReportedWithoutItsName(t *testing.T) {
-	f := newFixture(t)
-	f.aws.Fail("AccessDeniedException")
-	response := f.call(t, events.APIGatewayV2HTTPRequest{
-		RouteKey: "POST /v1/ai-credentials", Body: string(contracttest.Load(t, "ai-credentials-request.json")),
-	})
-	requireStatus(t, response, 503, "credential_unavailable")
-	for _, text := range []string{awstest.ResourceName, secretID, "not authorized"} {
-		if strings.Contains(response.Body, text) || strings.Contains(f.log.String(), text) {
-			t.Fatalf("回應或 log 含有 %q", text)
-		}
-	}
-	if !strings.Contains(f.log.String(), `"category":"access-denied"`) {
-		t.Fatalf("log 沒有分類：%s", f.log.String())
+// 兩邊的錯誤文字都帶有不可以公開的名稱
+//
+// spectra-scenario: backend-api-access / The AI provider refuses the exchange
+// spectra-scenario: backend-api-access / The cloud provider refuses the identity token
+func TestRefusedExchangeIsReportedWithoutItsReason(t *testing.T) {
+	for category, refuse := range map[string]func(*fixture){
+		"exchange-rejected": func(f *fixture) {
+			f.provider.AnswerExchange(providertest.Response{Status: 401, Body: providertest.ErrorBody})
+		},
+		"access-denied": func(f *fixture) { f.aws.FailIdentityToken(403, "AccessDenied") },
+	} {
+		t.Run(category, func(t *testing.T) {
+			f := newFixture(t)
+			refuse(f)
+			response := f.call(t, events.APIGatewayV2HTTPRequest{
+				RouteKey: "POST /v1/ai-credentials", Body: string(contracttest.Load(t, "ai-credentials-request.json")),
+			})
+			// 錯誤代碼與固定的句子，沒有其他內容
+			requireStatus(t, response, 503, `{"error":{"code":"credential_unavailable","message":"The credential is not available right now."}}`)
+			if !strings.Contains(f.log.String(), `"category":"`+category+`"`) {
+				t.Fatalf("log 沒有分類：%s", f.log.String())
+			}
+			f.requireNothingSecret(t)
+		})
 	}
 }
 
 func TestStartupRejectsIncompleteConfiguration(t *testing.T) {
-	for _, name := range []string{"RATES_TABLE", "ANTHROPIC_SECRET_ID", "FIREBASE_PROJECT_ID", "FIREBASE_APP_IDS"} {
+	for name := range environment() {
 		values := environment()
 		delete(values, name)
-		_, err := newHandler(awstest.New(t).Config(), testMenu, func(name string) string { return values[name] },
+		_, err := newHandler(awstest.New(t).Config(), accesstoken.DefaultEndpoint, testMenu, func(name string) string { return values[name] },
 			lambdaenv.NewLogger(io.Discard), time.Now)
 		if err == nil || !strings.Contains(err.Error(), name) {
 			t.Errorf("缺少 %s 時得到 %v", name, err)
@@ -291,25 +411,25 @@ func TestStartupRejectsIncompleteConfiguration(t *testing.T) {
 	// 清單多了逗號時，空的項目不可以被當成允許的 App
 	values := environment()
 	values["FIREBASE_APP_IDS"] += ","
-	if _, err := newHandler(awstest.New(t).Config(), testMenu, func(name string) string { return values[name] },
+	if _, err := newHandler(awstest.New(t).Config(), accesstoken.DefaultEndpoint, testMenu, func(name string) string { return values[name] },
 		lambdaenv.NewLogger(io.Discard), time.Now); err == nil || !strings.Contains(err.Error(), "FIREBASE_APP_IDS") {
 		t.Errorf("App ID 清單有空的項目時得到 %v", err)
 	}
 
-	// 選單多了供應商而沒有設定它的 Key，要在啟動時發現，不是等到 App 請求時
+	// 選單多了供應商而沒有設定它的憑證，要在啟動時發現，不是等到 App 請求時
 	menu := aimodels.Menu{Providers: append([]aimodels.Provider{{ID: "example"}}, testMenu.Providers...)}
 	values = environment()
-	if _, err := newHandler(awstest.New(t).Config(), menu, func(name string) string { return values[name] },
+	if _, err := newHandler(awstest.New(t).Config(), accesstoken.DefaultEndpoint, menu, func(name string) string { return values[name] },
 		lambdaenv.NewLogger(io.Discard), time.Now); err == nil || !strings.Contains(err.Error(), "example") {
-		t.Errorf("供應商沒有 Key 的設定時得到 %v", err)
+		t.Errorf("供應商沒有憑證的設定時得到 %v", err)
 	}
 }
 
-// 只讀取自己需要的環境變數，另一把 Key 的位置不在其中
+// 只讀取自己需要的環境變數，匯率供應商的 Key 不在其中
 func TestOnlyOwnSettingsAreRead(t *testing.T) {
 	values := environment()
 	read := map[string]string{}
-	if _, err := newHandler(awstest.New(t).Config(), testMenu, func(name string) string { read[name] = values[name]; return values[name] },
+	if _, err := newHandler(awstest.New(t).Config(), accesstoken.DefaultEndpoint, testMenu, func(name string) string { read[name] = values[name]; return values[name] },
 		lambdaenv.NewLogger(io.Discard), time.Now); err != nil {
 		t.Fatal(err)
 	}
