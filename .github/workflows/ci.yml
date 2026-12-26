@@ -187,8 +187,29 @@ jobs:
         run: npm install -g "mobilebuildmcp@${MOBILEBUILDMCP_VERSION}"
 
       - name: Print runner Xcode version
+        id: xcode
         run: |
           echo "Xcode $(xcodebuild -version | awk 'NR==1 {print $2}')"
+          echo "build=$(xcodebuild -version | awk 'NR==2 {print $3}')" >> "$GITHUB_OUTPUT"
+
+      # 推送到目標分支時不還原，從頭建置後存下快取給之後的 PR 用；這樣固定有一次完整建置，快取也不會越存越大
+      - name: Restore build cache
+        id: build-cache
+        if: github.event_name != 'push'
+        uses: actions/cache/restore@v6
+        with:
+          # App 的建置產物與下載的套件，以及 Kotlin 的建置結果；儲存的步驟要用相同的清單
+          path: |
+            ${{ runner.temp }}/ios-build/derived-data
+            shared/.gradle
+            shared/build
+            shared/*/build
+          key: ios-build-${{ steps.xcode.outputs.build }}-${{ github.sha }}
+          restore-keys: ios-build-${{ steps.xcode.outputs.build }}-
+
+      # Kotlin 外掛會把這裡留下的目的檔一起合併；PR 移除或改名模組時，舊的目的檔不可進入 App
+      - name: Remove restored Kotlin object files
+        run: rm -rf shared/bridge/build/SPMBuild
 
       - name: Resolve simulator by identifier
         id: sim
@@ -209,12 +230,37 @@ jobs:
           fi
           echo "simulator-id=$SIM_ID" >> "$GITHUB_OUTPUT"
 
+      - name: Stamp source modification times
+        run: >-
+          .github/scripts/stamp-source-mtimes.sh
+          apps/ios/BuyLedger/Resources/GoogleService-Info.plist
+          apps/ios/BuyLedger/Resources/Config.xcconfig
+
+      - name: Build for testing
+        id: build
+        env:
+          # 還原的檔案 inode 一定不同，不列入「檔案有沒有變」的判斷
+          IgnoreFileSystemDeviceInodeChanges: "1"
+        run: |
+          mobilebuildmcp simulator build --build-for-testing \
+            --project-path apps/ios/BuyLedger.xcodeproj \
+            --scheme BuyLedger \
+            --simulator-id "${{ steps.sim.outputs.simulator-id }}" \
+            --derived-data-path "$RUNNER_TEMP/ios-build/derived-data" \
+            --test-products-path "$RUNNER_TEMP/ios-build/BuyLedger.xctestproducts" \
+            --extra-args "-only-testing:BuyLedgerTests" \
+            --extra-args "-enableCodeCoverage" \
+            --extra-args "NO"
+
+      # 建置完才開機：3 核心的 runner 同時編譯與開機時，兩邊都會變慢，加起來更久
+      - name: Boot simulator without unrelated services
+        run: .github/scripts/boot-quiet-simulator.sh "${{ steps.sim.outputs.simulator-id }}"
+
       - name: Run unit tests (main scheme, snapshot 與效能測試首波排除)
         run: |
           set +e
           mobilebuildmcp simulator test \
-            --project-path apps/ios/BuyLedger.xcodeproj \
-            --scheme BuyLedger \
+            --test-products-path "$RUNNER_TEMP/ios-build/BuyLedger.xctestproducts" \
             --simulator-id "${{ steps.sim.outputs.simulator-id }}" \
             --extra-args "-only-testing:BuyLedgerTests" \
             --extra-args "-skip-testing:BuyLedgerTests/SnapshotCampaignDetailTests" \
@@ -249,6 +295,22 @@ jobs:
           TEST_EXIT=$?
           cat "$RUNNER_TEMP/unit-test-result.json"
           exit $TEST_EXIT
+
+      # 建置成功就存，測試失敗不影響；PR 還原得到快取時不另外存，避免每個 PR 各占一份空間
+      - name: Save build cache
+        if: >-
+          !cancelled() && steps.build.outcome == 'success' &&
+          (github.event_name == 'push' ||
+          (github.event_name == 'pull_request' && steps.build-cache.outputs.cache-matched-key == ''))
+        uses: actions/cache/save@v6
+        with:
+          # 和還原的步驟相同，不同時讀不到快取
+          path: |
+            ${{ runner.temp }}/ios-build/derived-data
+            shared/.gradle
+            shared/build
+            shared/*/build
+          key: ios-build-${{ steps.xcode.outputs.build }}-${{ github.sha }}
 
       - name: Warn about remaining Gradle processes
         if: always()
