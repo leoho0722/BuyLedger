@@ -102,7 +102,7 @@ App 每次請求都產生一組新的 X25519 金鑰對，只送出公鑰，再�
 
 - `/v1` 已經公布的欄位不改名稱、型別與意義，只會增加選填的欄位、新的路由與新的錯誤代碼。舊版 App 讀不懂的改動會用新的版本前綴。
 - **遇到不認得的錯誤代碼時只看狀態碼**，樣本是 [`error-unknown-code.json`](error-unknown-code.json)。
-- **後端可以停止對舊版 App 發放 AI 摘要的憑證**：模型選單沒有 App 支援的供應商，或取得憑證時收到 `unsupported_provider`、不認得的 `credentialType`，都代表這個版本不再提供。App 要告訴使用者 AI 摘要目前無法使用，不要重試，也不要當成網路或驗證錯誤。
+- **後端可以停止對舊版 App 發放 AI 摘要的憑證**：模型選單沒有 App 支援的供應商，取得憑證時收到狀態碼 400 的 `unsupported_provider`，或收到不認得的 `credentialType`，都代表這個版本不再提供。App 要告訴使用者 AI 摘要目前無法使用，不要重試，也不要當成網路或驗證錯誤。
 - **用戶端要忽略不認得的欄位 (不論在哪一層) 與模型選單內不認得的供應商**。Swift 的 `Decodable` 預設就會忽略；Kotlin 的 kotlinx.serialization 預設會丟錯，要設定 `ignoreUnknownKeys`。
 - 後端也會忽略請求內不認得的欄位。
 
