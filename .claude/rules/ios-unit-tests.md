@@ -33,7 +33,7 @@ paths:
     - `.saveFailureAfterBody` 要求容器 schema 含 `ResidueProbeModels` 的探測 model，磁碟 store 以 `ResidueProbeModels.makeDiskFixture` 建立 (參考 `OrderServiceTestSupport.makeSaveFailingService(orders:)`)。
 - **現在時間、曆法、時區與語系以參數傳入固定值** (`TestEnvironment.fixedNow`、`TestEnvironment.fixedCalendar()`)，不讀取執行環境的值 (`DependencyConventionScanTests` 守門)；需要多個識別碼時用 `UUIDSequence`。
     - 例外：驗證「依傳入的時區或曆法格式化」的測試不用這組固定值：傳入的值要與執行環境不同，才分得出傳入值與裝置值 (如 `DaySectionTitleFormatStyleTests`、`FullTimestampFormatStyleTests` 的 `Pacific/Kiritimati` 與民國曆)。
-- **單元測試 host 不建立根畫面**：`BuyLedgerApp.init` 與 `AppLaunchConfigurator.configure` 在 `RuntimeEnvironment.isUnitTesting` 時直接略過；新增的啟動工作若寫在略過條件之外，會在每次測試時讀寫 host App 的正式資料。
+- **單元測試 host 不建立根畫面**：`BuyLedgerApp.init` 在 `RuntimeEnvironment.isUnitTesting` 時、`AppLaunchConfigurator.configure` 在 `LaunchMode` 不是 `.standard` 時直接略過；新增的啟動工作若寫在略過條件之外，會在每次測試時讀寫 host App 的正式資料。
 
 ## Coordinator 與共用 Store
 

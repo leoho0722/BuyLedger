@@ -163,7 +163,7 @@ private extension UnsetOperationTests {
         systemValueCalls + storeCalls + deviceServiceCalls + networkServiceCalls
     }
 
-    /// 系統值、時間變更、設定、遙測與診斷的操作
+    /// 系統值、時間變更、設定、Firebase、遙測與診斷的操作
     static var systemValueCalls: [UnsetCall<AppPlatform>] {
         [
             UnsetCall(operation: "AppPlatform.now") { _ = $0.now() },
@@ -173,6 +173,12 @@ private extension UnsetOperationTests {
             },
             UnsetCall(operation: "SettingsService.load") { _ = $0.settingsService.load() },
             UnsetCall(operation: "SettingsService.save") { $0.settingsService.save(.default) },
+            UnsetCall(operation: "FirebaseSetupClient.installAppCheckProvider") {
+                $0.firebaseSetupClient.installAppCheckProvider()
+            },
+            UnsetCall(operation: "FirebaseSetupClient.configureApp") {
+                $0.firebaseSetupClient.configureApp()
+            },
             UnsetCall(operation: "TelemetryService.enablePreInitializationCollection") {
                 $0.telemetryService.enablePreInitializationCollection()
             },

@@ -38,7 +38,8 @@ extension AppPlatform {
             // 只有 AI 摘要的金鑰由共用模組經設定來源讀取，匯率與幣別的服務都已另外替換
             appConfigurationStore: BLUITestAISummaryConfigurationStore(),
             settingsService: production.settingsService,
-            // UI 測試模式沒有初始化 Firebase，不可呼叫正式的遙測
+            // UI 測試模式不初始化 Firebase，不可呼叫正式的遙測
+            firebaseSetupClient: .noop,
             telemetryService: .previewValue,
             crashDiagnosticsClient: .noop,
             biometricAuthService: Self.makeBiometricAuthService(

@@ -44,6 +44,9 @@ struct AppPlatform: Sendable {
     /// 讀寫使用者設定
     var settingsService: SettingsService
 
+    /// 啟動時設定 Firebase 與 App Check
+    var firebaseSetupClient: FirebaseSetupClient
+
     /// 啟用遙測並送出資料遷移的摘要
     var telemetryService: TelemetryService
 
@@ -93,6 +96,7 @@ extension AppPlatform {
             userDefaultsStore: userDefaultsStore,
             appConfigurationStore: appConfigurationStore,
             settingsService: SettingsService(userDefaultsStore: userDefaultsStore),
+            firebaseSetupClient: .live,
             telemetryService: TelemetryService(),
             crashDiagnosticsClient: .live,
             biometricAuthService: BiometricAuthService(),
@@ -160,6 +164,7 @@ extension AppPlatform {
             userDefaultsStore: PreviewUserDefaultsStore(),
             appConfigurationStore: PreviewAppConfigurationStore(),
             settingsService: .previewValue,
+            firebaseSetupClient: .noop,
             telemetryService: .previewValue,
             crashDiagnosticsClient: .noop,
             biometricAuthService: .previewValue,

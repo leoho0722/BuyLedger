@@ -6,7 +6,6 @@
 //
 
 import BuyLedgerShared
-import FirebaseCore
 import Foundation
 
 /// App 啟動時的組裝步驟，由 App 進入點依序呼叫；正式 App 與 UI 測試走相同的步驟，只有收到的 `AppPlatform` 不同
@@ -231,12 +230,16 @@ extension AppLaunchConfigurator {
     /// 初始化 Firebase 並強制開啟遙測，不讀取任何使用者偏好；資料庫開不起來時另外回報給崩潰診斷
     ///
     /// - Parameters:
+    ///   - mode: 這次啟動的執行方式
+    ///   - firebaseSetupClient: 設定 Firebase 與 App Check 的操作
     ///   - telemetryService: 啟用遙測的操作
     ///   - crashDiagnosticsClient: 記錄診斷訊息的操作
     ///   - persistenceStatus: SwiftData 資料庫開不開得起來
     ///   - signal: 返回前一定會送出的訊號，資料遷移等到它才開始準備
     /// - Note: 單元測試與 UI 測試模式下直接略過，只送出訊號
     static func configure(
+        mode: LaunchMode,
+        firebaseSetupClient: FirebaseSetupClient,
         telemetryService: TelemetryService,
         crashDiagnosticsClient: CrashDiagnosticsClient,
         persistenceStatus: PersistenceContainer.Status,
@@ -247,19 +250,14 @@ extension AppLaunchConfigurator {
             signal.complete()
         }
 
-        guard !RuntimeEnvironment.isUnitTesting else {
+        guard mode == .standard else {
             return
         }
 
-#if DEBUG
-        guard !BLUITestConfiguration.current.isEnabled else {
-            return
-        }
-#endif
-
+        // 順序不可調換：Performance 的初始狀態與 App Check 的提供者都要在初始化 Firebase 之前設定
         telemetryService.enablePreInitializationCollection()
-
-        FirebaseApp.configure()
+        firebaseSetupClient.installAppCheckProvider()
+        firebaseSetupClient.configureApp()
         telemetryService.enableCollection()
 
         if case .degraded(let reason) = persistenceStatus {

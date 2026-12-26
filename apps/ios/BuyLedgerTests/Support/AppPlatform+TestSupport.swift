@@ -30,6 +30,7 @@ extension AppPlatform {
             userDefaultsStore: UnsetUserDefaultsStore(),
             appConfigurationStore: UnsetAppConfigurationStore(),
             settingsService: .unset,
+            firebaseSetupClient: .unset,
             telemetryService: .unset,
             crashDiagnosticsClient: .unset,
             biometricAuthService: .unset,

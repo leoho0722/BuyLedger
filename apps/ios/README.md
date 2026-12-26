@@ -11,6 +11,7 @@ BuyLedger 的 Apple 平台實作。產品介紹與 monorepo 結構見 repo 根�
 - **EventKit**：開團訂購提醒寫入／移除系統行事曆 (`CalendarReminderService`)；因需移除既有事件而請求 full access
 - **[LKAIKit](https://github.com/leoho0722/LKAIKit)**：訂單 AI 商品明細總結 (chat streaming，`AISummaryService` 經 LKAIKit 呼叫 Anthropic)
 - **Firebase (Analytics／Crashlytics／Performance)**：崩潰與使用分析遙測 (`TelemetryService`)
+- **Firebase App Check**：向後端證明請求來自沒有被改過的 App (`FirebaseSetupClient`)；Release 用 App Attest，Debug 用除錯用的提供者
 - **[swift-snapshot-testing](https://github.com/pointfreeco/swift-snapshot-testing)**：UI 視覺迴歸測試
 - **共用 Kotlin 模組 (`shared/`)**：與 Android 共用的畫面狀態、商業邏輯與資料存取，正式資料也存在它管理的共用資料庫 (SQLite)；以 Kotlin 的 Swift Export 產生 `BuyLedgerShared` 模組，說明見 [`shared/README.md`](../../shared/README.md)
 
@@ -24,7 +25,7 @@ Xcode project 使用 file system synchronized groups，新增或搬移檔案請�
 apps/ios/
 ├── BuyLedger.xcodeproj/          # Xcode 專案；project.xcproj (JSON 格式) 提交、xcuserdata/ 不提交
 ├── BuyLedger/                    # App source root
-│   ├── App/                      # 進入點與組裝：BuyLedgerApp、AppDelegate、AppLaunchConfigurator、AppPlatform (系統時間、曆法、識別碼與系統功能的唯一來源)、AppCoordinator (每個視窗的根 Coordinator)、AppStoreFactories (各畫面共用 Store 的工廠)、LaunchPersistence、LedgerBackgroundTime (進入背景時把寫入與遷移做完)、PlatformBindingsAssembly (組裝 shared/ 要的平台能力)
+│   ├── App/                      # 進入點與組裝：BuyLedgerApp、AppDelegate、AppLaunchConfigurator、AppPlatform (系統時間、曆法、識別碼與系統功能的唯一來源)、AppCoordinator (每個視窗的根 Coordinator)、AppStoreFactories (各畫面共用 Store 的工廠)、LaunchMode (正式啟動或測試)、LaunchPersistence、LedgerBackgroundTime (進入背景時把寫入與遷移做完)、PlatformBindingsAssembly (組裝 shared/ 要的平台能力)
 │   │   ├── Migration/            # MigrationAssembly (組裝資料遷移引擎)、MigrationRuntime、LedgerWriteBack (寫回的掛勾)、PrimaryLedgerStore (這個版本以哪一個資料庫為主)
 │   │   └── Testing/              # UI 測試啟動 harness (#if DEBUG，進入點 BLUITestHarness)
 │   │       ├── Configuration/    # 啟動參數解析 (BLUITestConfiguration 與各參數列舉)
@@ -45,6 +46,7 @@ apps/ios/
 │   │   │   └── ExchangeRate/     # ExchangeRateEndpoint 與回應型別
 │   │   ├── Environment/          # RuntimeEnvironment (判斷 Preview／UI 測試／單元測試)
 │   │   ├── Diagnostics/          # AppLogger、CrashDiagnosticsClient (啟動診斷的可替換介面)
+│   │   ├── Firebase/             # FirebaseSetupClient (初始化 Firebase 與 App Check 的可替換介面)、AppAttestProviderFactory
 │   │   ├── Telemetry/            # TelemetryService (開啟 Firebase 遙測收集、送出資料遷移的摘要)
 │   │   ├── SharedBridge/         # 從 Swift 使用共用 Kotlin 模組：KotlinReference、命名空間別名、金額與時間的交換格式、資料變更通知與寫入的執行入口
 │   │   ├── Platform/             # 以 Swift 實作 shared/ 的平台能力介面，不引用 Feature 型別：偏好儲存、本機驗證、曆法、匯率、幣別清單、AI 摘要金鑰與 Store 錯誤回報

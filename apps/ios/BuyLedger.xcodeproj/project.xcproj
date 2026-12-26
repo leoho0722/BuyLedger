@@ -55,6 +55,7 @@
         {
           "target": "BuyLedger",
           "exclusions": [
+            "Resources/BuyLedger.entitlements",
             "Resources/Config.example.xcconfig",
             "Resources/Config.xcconfig",
             "Resources/GoogleService-Info.example.plist",
@@ -128,6 +129,10 @@
           "build-phase": { "build-phase": "frameworks" },
         }, {
           "package": "firebase-ios-sdk",
+          "product-name": "FirebaseAppCheck",
+          "build-phase": { "build-phase": "frameworks" },
+        }, {
+          "package": "firebase-ios-sdk",
           "product-name": "FirebaseCore",
           "build-phase": { "build-phase": "frameworks" },
         }, {
@@ -155,6 +160,7 @@
       "build-settings": {
         "ASSETCATALOG_COMPILER_APPICON_NAME": "AppIcon",
         "ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME": "AccentColor",
+        "CODE_SIGN_ENTITLEMENTS": "BuyLedger/Resources/BuyLedger.entitlements",
         "CODE_SIGN_STYLE": "Automatic",
         "CURRENT_PROJECT_VERSION": "426",
         "DEAD_CODE_STRIPPING": "YES",

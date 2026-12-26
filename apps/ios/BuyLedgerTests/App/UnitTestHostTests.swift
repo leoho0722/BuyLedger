@@ -42,6 +42,8 @@ struct UnitTestHostTests {
 
         // When
         AppLaunchConfigurator.configure(
+            mode: .current,
+            firebaseSetupClient: .unset,
             telemetryService: .unset,
             crashDiagnosticsClient: .unset,
             persistenceStatus: status,
@@ -60,6 +62,8 @@ struct UnitTestHostTests {
 
         // When
         AppLaunchConfigurator.configure(
+            mode: .current,
+            firebaseSetupClient: .unset,
             telemetryService: .unset,
             crashDiagnosticsClient: .unset,
             persistenceStatus: .healthy,
