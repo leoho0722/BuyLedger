@@ -46,7 +46,7 @@ shared/
 ├── build-logic/                    # 各模組共用的設定與檢查任務
 ├── core-model/                     # 領域值型別、十進位運算、日曆與名稱排序
 ├── domain/                         # 財務公式、統計與主檔規則
-├── capabilities/                   # 平台能力介面、偏好設定規則與 AI 供應商目錄
+├── capabilities/                   # 平台能力介面、偏好設定規則、AI 供應商目錄與憑證的使用規則
 ├── data/                           # 共用帳本資料庫、照片檔案與 repository；資料表在 src/commonMain/sqldelight/
 ├── migration/                      # 把 SwiftData 的資料匯入共用帳本、清空或移開帳本，以及記錄切換與比對的結果
 ├── presentation/                   # 畫面的 Store：每個畫面一個套件，含狀態、意圖、輸出與 reducer
@@ -64,7 +64,7 @@ shared/
 | --- | --- | --- | --- |
 | 0 | `:core-model` | iOS、Android | 領域值型別與基礎介面 |
 | 1 | `:domain` | iOS、Android | 財務公式、統計與主檔規則，只有純計算 |
-| 1 | `:capabilities` | iOS、Android | 平台能力介面與值型別、偏好設定規則、AI 供應商目錄 |
+| 1 | `:capabilities` | iOS、Android | 平台能力介面與值型別、偏好設定規則、AI 供應商目錄與憑證的使用規則 |
 | 1 | `:interop-probe` | iOS | 驗證 Swift Export 行為的型別，只有 Debug 建置的 `:bridge` 會依賴它 |
 | 2 | `:data` | iOS、Android | 共用帳本資料庫、照片檔案與 repository |
 | 3 | `:migration` | iOS | 把 SwiftData 的資料匯入共用帳本、清空或移開帳本，以及記錄切換與比對的結果 |
