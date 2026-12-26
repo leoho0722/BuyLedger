@@ -6,6 +6,8 @@
 
 **Key 的處理**：Key 的值只由使用者在 GitHub 或供應商的網頁輸入。主對話不要求使用者把值貼進對話，也不讀取、不印出。紀錄不寫帳號 ID、含帳號 ID 的 ARN 與 API 主機名稱。
 
+**移交**：3.6 與 4.3 至 4.5 由 `04-ai-access-tokens` 接手，下面只留說明，不是完成的工作。
+
 **task 數超過 15 的理由**：共 22 個。其中 5 個只能由使用者操作，和主對話的工作分開，各自有完成的證據。
 
 **平行組**：1.1 完成後，2.1 (`infra/bootstrap.yaml`)、2.2 (`infra/service.yaml`、`ci.yml`)、2.3 (`cmd/smoke/`) 改的檔案不重疊，可以平行。3.4 是使用者操作，可以和 3.3 同時進行。其餘依序進行。
@@ -60,7 +62,7 @@
 - [x] 3.4 [after: 3.2] (要先有用第一把 Key 部署過的環境) **使用者**：完成 design「使用者要做的事」表中「測試環境部署後」的一列 (建立第二把測試用的 Anthropic Key 並更新 `backend-test` 的 secret)。第一把和 App 內建的是同一把，不停用。驗證：GitHub 顯示該 secret 的更新時間晚於 3.2 的部署。
 - [x] 3.5 [after: 3.3, 3.4] (使用同一個測試環境，避免和節流演練互相干擾；要有新的 Key) 依 design「撤換與疑似外洩的處理」重新執行目前提交的 `Deploy Test`。冒煙測試確認發放的就是這次寫入的 Key；每次部署都會寫入新的版本，所以版本改變不能證明值不同，另外由使用者在 Anthropic 主控台確認新的 Key 有使用紀錄。接著在演練用的分支把冒煙測試的次數參數設為 201，實際觸發一次發放量警報；暫時以 Anthropic secret 的資源政策拒絕 `api` 函式讀取，確認後端沿用舊的 Key 時仍發放憑證，並觸發「沿用舊資料」的警報，結束後移除這條政策；其餘的警報以設定警報狀態確認通知內容。資源政策與警報狀態由使用者設定，或在使用者明確同意後由主對話執行；警報狀態在下一次評估時自動恢復，測試環境的兩個匯率更新警報每小時才評估一次。讓 spec「A provider key is replaced without an app release」與「Problems raise an alarm」成立。驗證：冒煙測試確認發放的是新的 Key；部署的摘要寫明兩把 Key 都已驗證並已寫入；以格式正確但無效的 token 請求一次，App 驗證被拒的指標 Sum 至少為 1；每個警報的指標名稱與維度確實有資料點，SNS 的送達數量等於觸發次數；紀錄寫下每個警報的觸發方式與時間。
   - spectra-exclude: backend-deployment / Replacing the AI provider key | 在測試環境實際撤換一次
-- [ ] 3.6 [after: 3.5] (撤換的步驟已演練過，這次照做) **使用者**：完成 design「使用者要做的事」表中測試工作區的一列。主對話接著重新執行測試環境的部署。驗證：使用者回覆測試工作區的花費上限、通知與速率上限已設好 (速率上限不能設成 0 時記下允許的最小值，並先處理規格再做 4.3)；部署成功，發放的 Key 就是這次寫入的 Key；使用者確認測試工作區的 Key 有使用紀錄。
+- 3.6 沒有執行，移到 `04-ai-access-tokens` 的 3.1 與 3.2：使用者 2026-12-26 決定改發短效 access token，測試工作區仍要設定花費上限、通知與速率上限，但不再建立 Key。
 
 ## 4. 正式環境
 
@@ -69,12 +71,12 @@
   - spectra-exclude: backend-deployment / The new exchange rate key could not be confirmed | 同上
   - spectra-exclude: backend-deployment / Searching the repository | 以搜尋整個 repo 確認
 - [x] 4.2 [after: 2.8, 2.9, 4.1] (文件和程式一起合併) 開 PR (`features/backend-deployment` → `features/kmp-3.0.0`)，由未參與實作的審查者審查完整差異，CI 與審查都通過後合併 (使用者 2026-12-25 同意這個 PR 不等 iOS 單元測試，見 `decisions.md`)。驗證：開 PR 時部署的 workflow 沒有執行；CI 的 `backend-tests` 執行了 `cfn-lint`，在另一個暫時的 PR 故意寫錯一個屬性名稱時失敗，確認後關閉它並刪除分支 (分支名稱不可符合 `features/backend-*`)；合併後的部署在測試環境通過，正式環境的 job 停在等待核准，主對話沒有核准它；同時確認還在等待核准時不能重新執行同一次的 `Deploy Test`，和操作手冊不同時修正手冊。
-- [ ] 4.3 [after: 3.6, 4.2] (先在測試工作區確認設定方式可行；正式環境的部署從合併後的分支執行) **使用者**：完成 design「使用者要做的事」表中「正式部署前」的各列，依 design「正式的 Anthropic Key 上傳前先設好花費上限」設定工作區，最後在 GitHub 核准正式部署。讓 spec「A production provider key is uploaded only after its spending limit is confirmed」成立。驗證：在 GitHub 輸入正式的 Key 之前，使用者回覆確認三項 (工作區只給正式環境使用、每月上限與通知、不含選單模型的模型群組速率上限為 0)，日期寫進 `decisions.md`；主對話以唯讀指令確認 Lambda 並行上限已提高、`backend-production` 的 secret 名稱齊全、兩個 bootstrap stack 的內容都和 repo 的模板相同 (依操作手冊「修改 `bootstrap.yaml`」的指令比對)，並先在測試環境試一次保留並行數 (在演練用的分支改 workflow 與 `TestInitialSettings`，部署成功後再改回不保留)，3.3 沒做成的停用演練也在這時完成；第一次有較新的正式部署時，確認它要等前一個被拒絕或取消才輪到核准；`01-backend-service` 的紀錄有選單內每個模型的實測結果，每個模型六次都通過，沒通過的已依使用者的決定處理，在那之前主對話不請使用者核准。上限還沒核准時先問使用者要繼續等，或先不保留並行就上線，決定與日期寫進 `decisions.md`；選後者時以新的 PR 修改 workflow 與 `TestInitialSettings`，先拒絕原本等待核准的那一次，並把核准後補上保留並行列為待辦。
+- 4.3 沒有執行，移到 `04-ai-access-tokens` 的 5.1：正式工作區的三個條件、Lambda 並行上限、保留並行數的試用、停用演練與使用者核准都由它接手；上傳正式的 Anthropic Key 不再需要。「較新的部署要等前一個被拒絕或取消」由它的 3.4 確認。
   - spectra-exclude: backend-deployment / The spending limit is missing | 開發者在供應商網站的確認，寫進 `decisions.md`
   - spectra-exclude: backend-deployment / The spending limit is removed later | 同上，操作手冊寫明處理方式
   - spectra-exclude: backend-deployment / A stolen key is used with a model outside the menu | 由 Anthropic 工作區的速率上限執行；核准前由開發者確認設定
-- [ ] 4.4 [after: 4.3] (使用者核准後才有正式環境) 驗證正式環境。驗證：部署流程的冒煙測試確認四條路由無 token 皆 401；匯率更新成功；以唯讀指令確認正式環境的兩個 stack 都開啟終止保護、`api` 函式保留 20 個並行數 (使用者決定先不保留時，確認紀錄有這個決定)、接受的 App ID 只有 iOS App 一個。
+- 4.4 沒有執行，移到 `04-ai-access-tokens` 的 5.2：正式環境的四條路由、匯率更新、終止保護、保留並行數與接受的 App ID 都由它確認。
   - spectra-exclude: backend-deployment / Deleting the production stack by mistake | 終止保護由 AWS 執行；以唯讀指令確認已開啟
   - spectra-exclude: backend-deployment / The debug token of the workflow is used against production | 正式環境的清單不含測試用的 App ID，由 `TestAppIDsMustMatchTheirPlatform` 測試；4.4 以唯讀指令確認
-- [ ] 4.5 [after: 4.4] (正式環境確定可用後才需要確認) **使用者**：寄信向 ExchangeRate-API 確認條款 (design「Open Questions」)。驗證：使用者回覆寄出日期。對方的答覆不阻擋本 change 結束，記為 App 送審前的待辦。
-- [ ] 4.6 [after: 4.5] (兩個環境都驗證完成) 以 `/spectra-archive` 歸檔 (短命分支加自己的 PR)。驗證：`spectra list` 不再列出本 change；最後的回覆指向 `decisions.md`，並列出仍待使用者完成的事 (ExchangeRate-API 的答覆；自訂網域在 `13-finalize-ios-3-0-0` 上架前再詢問)。
+- 4.5 沒有執行，移到 `04-ai-access-tokens` 的 5.3：寄信向 ExchangeRate-API 確認條款。
+- [x] 4.6 [after: 4.2] (程式與測試環境已合併，正式環境移交給下一個 change) 以 `/spectra-archive` 歸檔 (短命分支加自己的 PR)。驗證：`spectra list` 不再列出本 change；最後的回覆指向 `decisions.md`，並列出仍待使用者完成的事。
