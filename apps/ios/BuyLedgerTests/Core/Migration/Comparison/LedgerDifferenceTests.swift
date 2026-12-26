@@ -219,19 +219,21 @@ struct LedgerDifferenceTests {
             ]
 
             // When
+            let legacySnapshot = LegacyLedgerSnapshot.fixture(
+                categories: ["Cafe\u{301}"],
+                campaigns: [LegacyCampaign(CampaignRecord(campaign: campaign))],
+                reminderLinks: [
+                    LegacyReminderLink(
+                        campaignID: "C1",
+                        eventIdentifier: "E1",
+                        reminderTimestamp: reminderLink.reminderTimestamp
+                    ),
+                ],
+                orders: legacyOrders
+            )
             let legacy = LedgerDifference.Side(
-                legacy: .fixture(
-                    categories: ["Cafe\u{301}"],
-                    campaigns: [LegacyCampaign(CampaignRecord(campaign: campaign))],
-                    reminderLinks: [
-                        LegacyReminderLink(
-                            campaignID: "C1",
-                            eventIdentifier: "E1",
-                            reminderTimestamp: reminderLink.reminderTimestamp
-                        ),
-                    ],
-                    orders: legacyOrders
-                )
+                legacy: legacySnapshot,
+                records: LedgerDatasetChecksum(snapshot: legacySnapshot).report().records
             )
             let shared = try LedgerDifference.Side(shared: snapshot, records: report.records)
 

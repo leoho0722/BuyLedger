@@ -13,6 +13,12 @@ struct LaunchFacts: Equatable, Sendable {
     /// 狀態檔的讀取結果
     var stateAccess: MigrationStateStore.Access
 
+    /// 這個版本要以哪一個資料庫為主
+    var buildPrimaryStore = MigrationPrimaryStore.swiftData
+
+    /// SwiftData 的資料庫是否正常開啟
+    var isLegacyStoreAvailable = true
+
     /// 共用資料庫的開啟結果，還沒開啟時為 `.notOpened`
     var ledgerAccess = SharedLedgerAccess.notOpened
 
@@ -33,6 +39,9 @@ struct LaunchFacts: Equatable, Sendable {
 
     /// 這次落地沒有完成的原因，還沒落地或已經完成時為 `nil`
     var landingBlockReason: LaunchBlockReason?
+
+    /// 這次切換的結果，還沒切換時為 `nil`
+    var switchOutcome: SwitchProcedure.Outcome?
 
     /// 是否由使用者要求重試，這時不看落地已經試過幾次
     var isRetrying = false

@@ -139,6 +139,7 @@ struct MigrationAssemblyTests {
             PersistenceContainer.makeInMemory(for: .testing)
         }
         let assembly = MigrationAssembly(
+            buildPrimaryStore: .swiftData,
             environment: environment,
             locations: directory.locations,
             database: BuyLedgerDatabase(modelContainer: container, storeLocation: .inMemory),

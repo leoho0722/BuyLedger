@@ -52,9 +52,11 @@ class SharedEntryPointsTest {
             orderLedger()
             campaignLedger()
             lookupLedger()
+            currencyLedger()
             ledgerInspector()
             shadowJournal()
             landingJournal()
+            sharedPrimaryJournal()
             formulaReconciliation()
             close()
         }

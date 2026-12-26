@@ -1,10 +1,12 @@
 package com.leoho.buyledger.shared.bridge
 
 import com.leoho.buyledger.shared.data.CampaignLedger
+import com.leoho.buyledger.shared.data.CurrencyLedger
 import com.leoho.buyledger.shared.data.LedgerInspector
 import com.leoho.buyledger.shared.data.LookupLedger
 import com.leoho.buyledger.shared.data.OrderLedger
 import com.leoho.buyledger.shared.data.makeCampaignLedger
+import com.leoho.buyledger.shared.data.makeCurrencyLedger
 import com.leoho.buyledger.shared.data.makeLedgerInspector
 import com.leoho.buyledger.shared.data.makeLookupLedger
 import com.leoho.buyledger.shared.data.makeOrderLedger
@@ -20,5 +22,6 @@ internal fun ledgerModule(): Module = module {
     single<OrderLedger> { makeOrderLedger(handle = get(), location = get()) }
     single<CampaignLedger> { makeCampaignLedger(handle = get()) }
     single<LookupLedger> { makeLookupLedger(handle = get(), nameCollator = get()) }
+    single<CurrencyLedger> { makeCurrencyLedger(handle = get()) }
     single<LedgerInspector> { makeLedgerInspector(handle = get(), location = get()) }
 }

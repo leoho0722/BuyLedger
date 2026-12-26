@@ -338,12 +338,10 @@ private extension SharedLookupAdapter {
         do throws(SharedLedgerError) {
             switch try await SharedLedgerError.mapCall(operation).sealedType() {
             case .written(let result):
+                let written = try converter.decode(result.value)
                 return .written(
-                    catalog: try converter.decode(result.value.catalog),
-                    affectedOrders: try result.value.affectedOrders.map {
-                        order throws(SharedLedgerError) in
-                        try SharedRecordDecoder().decode(order)
-                    }
+                    catalog: written.catalog,
+                    affectedOrders: written.affectedOrders
                 )
 
             case .unchanged:
@@ -355,7 +353,7 @@ private extension SharedLookupAdapter {
                 )
 
             case .failed(let result):
-                throw SharedLedgerError(result.value.failure)
+                throw SharedLedgerError(writing: result.value.failure)
             }
         } catch {
             throw .saveFailed(underlying: error)

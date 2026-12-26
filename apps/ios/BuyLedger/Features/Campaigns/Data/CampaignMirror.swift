@@ -21,12 +21,12 @@ extension CampaignMirror {
     /// 以兩個資料庫建立；寫在 extension 才能保留合成的 memberwise init
     ///
     /// - Parameters:
-    ///   - database: 主要來源的資料庫
-    ///   - mirroring: 在共用資料庫重做寫入的方式
+    ///   - database: SwiftData 的資料庫
+    ///   - mirroring: 決定先後順序並在第二個資料庫重做的方式
     init(database: any BuyLedgerDatabaseProtocol, mirroring: LedgerMirroring) {
         pair = MirroredPair(
-            primary: .swiftData(database: database),
-            secondary: SharedCampaignAdapter(environment: mirroring.environment).service,
+            legacy: .swiftData(database: database),
+            shared: SharedCampaignAdapter(environment: mirroring.environment).service,
             mirroring: mirroring
         )
     }
@@ -39,7 +39,11 @@ extension CampaignMirror {
     /// 讀取只用主要來源，寫入在兩邊各做一次的開團 Service
     var service: CampaignService {
         CampaignService(
-            fetchCampaigns: pair.primary.fetchCampaigns,
+            fetchCampaigns: { () throws(PersistenceError) in
+                try await pair.read { service throws(PersistenceError) in
+                    try await service.fetchCampaigns()
+                }
+            },
             saveCampaign: { campaign throws(PersistenceError) in
                 try await pair.write("saveCampaign") { service throws(PersistenceError) in
                     try await service.saveCampaign(campaign)
@@ -62,7 +66,11 @@ extension CampaignMirror {
                     try await service.renameCampaign(campaign, previousName)
                 }
             },
-            fetchReminderLinks: pair.primary.fetchReminderLinks,
+            fetchReminderLinks: { () throws(PersistenceError) in
+                try await pair.read { service throws(PersistenceError) in
+                    try await service.fetchReminderLinks()
+                }
+            },
             saveReminderLink: { campaignID, link throws(PersistenceError) in
                 try await pair.write("saveReminderLink") { service throws(PersistenceError) in
                     try await service.saveReminderLink(campaignID, link)

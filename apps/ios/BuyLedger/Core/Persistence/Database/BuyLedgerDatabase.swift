@@ -215,24 +215,15 @@ private extension BuyLedgerDatabase {
 
 // MARK: - DependencyKey
 
-/// 把 `BuyLedgerDatabaseProtocol` 註冊進 TCA 依賴系統：正式 App 用正式實作，Preview 用 seed 過的記憶體資料庫
+/// 把 `BuyLedgerDatabaseProtocol` 註冊進 TCA 依賴系統：正式 App 由進入點注入，Preview 用 seed 過的記憶體資料庫
 ///
 /// - Note: 不宣告測試值，測 Service 時漏了以 `withDependencies` 注入 mock 就會直接失敗
 enum BuyLedgerDatabaseKey: DependencyKey {
 
-    /// 正式環境使用啟動時建立的 `ModelContainer`，並在依賴註冊處注入 Application Support 目錄解析
+    /// 正式環境的資料庫由 App 進入點在啟動時注入，這裡不建立
     static var liveValue: any BuyLedgerDatabaseProtocol {
-        BuyLedgerDatabase(
-            modelContainer: PersistenceContainer.bootstrap.container,
-            storeLocation: .applicationSupport {
-                try FileManager.default.url(
-                    for: .applicationSupportDirectory,
-                    in: .userDomainMask,
-                    appropriateFor: nil,
-                    create: true
-                )
-            }
-        )
+        // 另開一個容器會讓同一份資料有兩個狀態，沒有注入代表啟動順序有誤，直接中止
+        fatalError("BuyLedgerDatabase must be injected by AppLaunchConfigurator before it is used.")
     }
 
     #if DEBUG

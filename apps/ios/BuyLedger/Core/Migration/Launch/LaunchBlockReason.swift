@@ -41,7 +41,7 @@ enum LaunchBlockReason: Hashable, Sendable {
 
 extension LaunchBlockReason {
 
-    /// 使用者可以選擇的動作；畫面只顯示這裡列出的
+    /// SwiftData 正常開啟時可以選擇的動作；畫面使用 `LaunchBlock` 的 `resolutions`
     var resolutions: [LaunchResolution] {
         switch self {
         case .newerState:

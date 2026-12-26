@@ -348,7 +348,7 @@ private extension MigrationMoveAsideTests {
     func importWithRecordedIssue(on device: MigrationTestDevice) async throws {
         let launch = await device.launch(device.makeAssembly())
         #expect(await launch.perform(.importLegacyStore) == .imported)
-        await launch.operations.ledger.recordMissingStateFile()
+        await launch.operations.ledger.recordIssue(MigrationIssue(.migrationStateMissing))
         try await launch.terminate()
     }
 

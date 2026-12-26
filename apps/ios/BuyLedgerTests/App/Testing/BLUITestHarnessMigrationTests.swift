@@ -14,17 +14,19 @@ import Testing
 
 #if DEBUG
 
-/// `BLUITestHarness` 決定資料遷移要不要匯入的單元測試
+/// `BLUITestHarness` 決定資料遷移要做到哪裡的單元測試
 @MainActor
 struct BLUITestHarnessMigrationTests {
 
-    // spectra-scenario: ui-test-launch-harness / A default UI test launch does not import
-    /// 驗證預設的 UI 測試啟動只交給引擎準備、處理阻擋畫面與讀取內容，不匯入也不比對
+    // spectra-scenario: ui-test-launch-harness / A launch without migration does not import
+    /// 驗證要求不匯入的啟動只交給引擎準備、處理阻擋畫面與讀取內容，不匯入也不比對
     @Test
-    func applyMigrationPolicy_預設啟動_不匯入也不比對() {
+    func applyMigrationPolicy_要求不匯入_不匯入也不比對() {
         // Given
         let requests = LockIsolated<[MigrationRequest]>([])
-        let configuration = BLUITestConfiguration(arguments: ["-BLUITest"])
+        let configuration = BLUITestConfiguration(
+            arguments: ["-BLUITest", "-BLUITestMigration", "disabled"]
+        )
         let resolution = MigrationRequest.resolveBlock(.retry, reason: .stateFileUnavailable)
 
         // When
@@ -43,21 +45,29 @@ struct BLUITestHarnessMigrationTests {
         #expect(requests.value == [.prepareLedger, resolution, .refreshReport])
     }
 
-    // spectra-scenario: ui-test-launch-harness / A default UI test launch does not import
-    /// 驗證預設的 UI 測試啟動準備完畢並收到匯入要求之後，裝置上沒有共用資料庫
+    // spectra-scenario: ui-test-launch-harness / A launch without migration does not import
+    /// 驗證要求不匯入的啟動準備完畢並收到匯入要求之後，裝置上沒有共用資料庫
     ///
     /// - Throws: 建立裝置、關閉共用資料庫或刪除目錄失敗時丟出錯誤
     @Test(.timeLimit(.minutes(1)))
-    func applyMigrationPolicy_預設啟動_不建立共用資料庫() async throws {
+    func applyMigrationPolicy_要求不匯入_不建立共用資料庫() async throws {
         // Given
         let device = try MigrationTestDevice(
             inserting: [MigrationTestDevice.makeOrderRecord()],
             isStoredInMemoryOnly: true
         )
-        let assembly = device.makeAssembly()
+        let configuration = BLUITestConfiguration(
+            arguments: ["-BLUITest", "-BLUITestMigration", "disabled"]
+        )
+        let assembly = device.makeAssembly(
+            buildPrimaryStore: BLUITestHarness.primaryStore(
+                ofBuild: .shared,
+                configuration: configuration
+            )
+        )
         let service = BLUITestHarness.applyMigrationPolicy(
             to: assembly.makeRuntime().service,
-            configuration: BLUITestConfiguration(arguments: ["-BLUITest"])
+            configuration: configuration
         )
 
         // When
@@ -67,9 +77,41 @@ struct BLUITestHarnessMigrationTests {
 
         // Then
         #expect(await service.currentStatus().gate == .ready)
+        #expect(await service.currentStatus().mode == .notImported)
         #expect(!FileManager.default.fileExists(atPath: device.sharedDatabaseURL.path))
         try await assembly.environment.close()
         try device.remove()
+    }
+
+    /// 驗證只有預設的 UI 測試啟動與一般啟動使用這個版本的主要資料庫
+    ///
+    /// - Parameters:
+    ///   - arguments: App 啟動參數
+    ///   - expected: 預期的主要資料庫
+    @Test(
+        arguments: [
+            ([], .shared),
+            (["-BLUITestMigration", "disabled"], .shared),
+            (["-BLUITest"], .shared),
+            (["-BLUITest", "-BLUITestMigration", "notSwitched"], .swiftData),
+            (["-BLUITest", "-BLUITestMigration", "disabled"], .swiftData),
+        ] as [([String], MigrationPrimaryStore)]
+    )
+    func primaryStore_各種啟動_依設定決定主要資料庫(
+        arguments: [String],
+        expected: MigrationPrimaryStore
+    ) {
+        // Given
+        let configuration = BLUITestConfiguration(arguments: arguments)
+
+        // When
+        let primaryStore = BLUITestHarness.primaryStore(
+            ofBuild: .shared,
+            configuration: configuration
+        )
+
+        // Then
+        #expect(primaryStore == expected)
     }
 
     /// 驗證不是 UI 測試啟動時，匯入照常交給引擎
@@ -90,20 +132,25 @@ struct BLUITestHarnessMigrationTests {
         #expect(requests.value == [.importLegacyStore])
     }
 
-    // spectra-scenario: ui-test-launch-harness / A migration UI test launch
-    /// 驗證要求完成匯入的啟動在準備結束時已經匯入並比對過，之後同一天不再比對
+    // spectra-scenario: ui-test-launch-harness / A test that needs the state before the switch
+    /// 驗證要求停在切換前的啟動在準備結束時已經匯入並比對過，之後同一天不再比對
     ///
     /// - Throws: 建立裝置、關閉共用資料庫或刪除目錄失敗時丟出錯誤
     @Test(.timeLimit(.minutes(1)))
-    func applyMigrationPolicy_要求完成匯入_準備結束時已匯入() async throws {
+    func applyMigrationPolicy_要求停在切換前_準備結束時已匯入() async throws {
         // Given
         let device = try MigrationTestDevice(
             inserting: [MigrationTestDevice.makeOrderRecord()],
             isStoredInMemoryOnly: true
         )
-        let assembly = device.makeAssembly()
         let configuration = BLUITestConfiguration(
-            arguments: ["-BLUITest", "-BLUITestMigration", "completed"]
+            arguments: ["-BLUITest", "-BLUITestMigration", "notSwitched"]
+        )
+        let assembly = device.makeAssembly(
+            buildPrimaryStore: BLUITestHarness.primaryStore(
+                ofBuild: .shared,
+                configuration: configuration
+            )
         )
         let service = BLUITestHarness.applyMigrationPolicy(
             to: assembly.makeRuntime().service,
@@ -117,6 +164,7 @@ struct BLUITestHarnessMigrationTests {
         let status = await service.currentStatus()
         let report = try #require(status.report)
         #expect(status.mode == .imported)
+        #expect(report.primary.store == .swiftData)
         #expect(report.ledger.status?.recordCounts[.order] == 1)
         #expect(report.legacyRecordCounts?[.order] == 1)
         #expect(report.ledger.status?.shadow.lastCheckOutcome == .matched)

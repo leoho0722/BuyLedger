@@ -10,11 +10,11 @@ struct MirroredPair<Service: Sendable>: Sendable {
 
     // MARK: - Properties
 
-    /// 主要來源的 Service
-    let primary: Service
+    /// SwiftData 的 Service
+    let legacy: Service
 
-    /// 第二個資料庫的 Service
-    let secondary: Service
+    /// 共用資料庫的 Service
+    let shared: Service
 
     /// 依序執行寫入並記錄結果
     let mirroring: LedgerMirroring
@@ -23,6 +23,17 @@ struct MirroredPair<Service: Sendable>: Sendable {
 // MARK: - Internal Method
 
 extension MirroredPair {
+
+    /// 以目前的主要來源讀取
+    ///
+    /// - Parameter operation: 以收到的 Service 讀取
+    /// - Returns: 讀出的內容
+    /// - Throws: 讀取的錯誤
+    func read<Value, Failure: Error>(
+        _ operation: (Service) async throws(Failure) -> Value
+    ) async throws(Failure) -> Value {
+        try await operation(service(of: mirroring.coordinator.primaryStore))
+    }
 
     /// 執行一次有回傳內容的寫入，呼叫端只會收到主要來源的結果
     ///
@@ -37,17 +48,23 @@ extension MirroredPair {
         describing describe: @escaping @Sendable (Value) -> ReturnedContent,
         _ operation: @escaping @Sendable (Service) async throws(Failure) -> Value
     ) async throws(Failure) -> Value {
-        try await mirroring.coordinator.write(
-            primary: { [primary] () async throws(Failure) -> Value in
-                try await operation(primary)
+        let primaryStore = mirroring.coordinator.primaryStore
+        return try await mirroring.coordinator.write(
+            primary: { [self] () async throws(Failure) -> Value in
+                try await operation(service(of: primaryStore))
             },
-            secondary: { [secondary, mirroring] value in
-                let outcome = await Self.compare(describe(value), describing: describe) {
-                    () async throws(Failure) -> Value in
-                    try await operation(secondary)
-                }
+            secondary: { [self] value in
+                let outcome = await compare(
+                    describe(value),
+                    of: primaryStore,
+                    describing: describe,
+                    operation
+                )
                 await mirroring.recordWrite(operationName, outcome)
                 return outcome
+            },
+            onUnknownOutcome: { [mirroring] in
+                await mirroring.recordWrite(operationName, .unknown)
             }
         )
     }
@@ -78,13 +95,11 @@ extension MirroredPair {
         _ operation: @escaping @Sendable (Service) async throws(PersistenceError) -> Value
     ) -> LedgerReadProbe {
         LedgerReadProbe(operationName: operationName) {
-            [primary, secondary] () async throws(PersistenceError) in
-            let content = describe(try await operation(primary))
+            [self] () async throws(PersistenceError) in
+            let primaryStore = mirroring.coordinator.primaryStore
+            let content = describe(try await operation(service(of: primaryStore)))
             return {
-                await Self.compare(content, describing: describe) {
-                    () async throws(PersistenceError) -> Value in
-                    try await operation(secondary)
-                }
+                await compare(content, of: primaryStore, describing: describe, operation)
             }
         }
     }
@@ -94,27 +109,48 @@ extension MirroredPair {
 
 private extension MirroredPair {
 
+    /// 取得指定資料庫的 Service
+    ///
+    /// - Parameter store: 要使用的資料庫
+    /// - Returns: 讀寫這個資料庫的 Service
+    func service(of store: MigrationPrimaryStore) -> Service {
+        switch store {
+        case .swiftData:
+            return legacy
+
+        case .shared:
+            return shared
+        }
+    }
+
     /// 在第二個資料庫執行一次操作，和主要來源的結果比較
     ///
     /// - Parameters:
     ///   - primaryContent: 主要來源的結果
+    ///   - primaryStore: 作為主要來源的資料庫，另一個就是第二個資料庫
     ///   - describe: 把回傳內容攤平成可以比較的欄位
     ///   - operation: 在第二個資料庫執行的操作
     /// - Returns: 相同、不同或不明；操作失敗算不同，比較的是失敗的代碼
-    static func compare<Value, Failure: MirroredOperationError>(
+    func compare<Value, Failure: MirroredOperationError>(
         _ primaryContent: ReturnedContent,
+        of primaryStore: MigrationPrimaryStore,
         describing describe: (Value) -> ReturnedContent,
-        _ operation: () async throws(Failure) -> Value
+        _ operation: (Service) async throws(Failure) -> Value
     ) async -> MirroredWriteOutcome {
+        let secondary = primaryStore == .swiftData ? shared : legacy
         let secondaryContent: ReturnedContent
         do throws(Failure) {
-            secondaryContent = describe(try await operation())
+            secondaryContent = describe(try await operation(secondary))
         } catch {
             guard !error.isOutcomeUnknown else {
                 return .unknown
             }
             secondaryContent = ReturnedContent(resultCode: error.resultCode)
         }
-        return primaryContent.difference(from: secondaryContent).map { .different($0) } ?? .same
+
+        // 問題紀錄固定先寫 SwiftData 的結果，不隨主要來源改變
+        let legacyContent = primaryStore == .swiftData ? primaryContent : secondaryContent
+        let sharedContent = primaryStore == .swiftData ? secondaryContent : primaryContent
+        return legacyContent.difference(from: sharedContent).map { .different($0) } ?? .same
     }
 }

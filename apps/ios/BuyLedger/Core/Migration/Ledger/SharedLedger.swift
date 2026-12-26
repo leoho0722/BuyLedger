@@ -20,6 +20,18 @@ struct SharedLedger: Sendable {
     let environment: KotlinReference<SharedEnvironment>
 }
 
+// MARK: - Nested Types
+
+extension SharedLedger {
+
+    /// 記錄一次切換後的比對之後的狀態
+    struct RecordedComparison: Equatable, Sendable {
+
+        /// 進行中的對齊使用的冷備份目錄名，沒有進行中的對齊時為 `nil`
+        let backupName: String?
+    }
+}
+
 // MARK: - Internal Method
 
 extension SharedLedger {
@@ -104,13 +116,14 @@ extension SharedLedger {
         }
     }
 
-    /// 記錄一筆「狀態檔遺失」的問題
-    func recordMissingStateFile() async {
+    /// 記錄一個問題，相同的問題只留一筆；資料庫沒有開啟時不記錄
+    ///
+    /// - Parameter issue: 要記錄的問題
+    func recordIssue(_ issue: MigrationIssue) async {
         do {
-            _ = try await environment.object.migrationLedger()
-                .addIssues(findings: [MigrationIssue(.migrationStateMissing).finding])
+            _ = try await environment.object.migrationLedger().addIssues(findings: [issue.finding])
         } catch {
-            logFailure(of: "記錄狀態檔遺失", error)
+            logFailure(of: "記錄問題", error)
         }
     }
 
@@ -293,6 +306,71 @@ extension SharedLedger {
             }
         } catch {
             logFailure(of: "記錄寫回的時間", error)
+        }
+    }
+
+    /// 記下已經改用共用資料庫為主，並清除沒有完成的落地；中斷後可以重做
+    ///
+    /// - Parameters:
+    ///   - switchedAt: 狀態檔記錄的切換時間，資料庫記錄的較舊時才改寫
+    ///   - checksum: 切換當時的資料集 checksum，補寫時不知道，為 `nil`
+    /// - Returns: 是否已經寫入；匯入沒有完成時不寫入
+    func recordSwitch(at switchedAt: EpochMilliseconds, checksum: String?) async -> Bool {
+        do {
+            let isRecorded = try await environment.object.sharedPrimaryJournal()
+                .recordSwitch(switchedAtEpochMillis: switchedAt.value, checksum: checksum)
+            if !isRecorded {
+                AppLogger.persistence.error("切換的時間沒有記錄")
+            }
+            return isRecorded
+        } catch {
+            logFailure(of: "記錄切換的時間", error)
+            return false
+        }
+    }
+
+    /// 在同一個交易記下切換後一次比對的結果、差異與次數，不標記為待重建
+    ///
+    /// - Parameters:
+    ///   - result: 比對的結果
+    ///   - plannedBackupName: 接著要對齊時使用的冷備份目錄名，不需要對齊時為 `nil`
+    /// - Returns: 記錄之後的狀態；沒有寫入時為 `nil`，這時不可以對齊，否則差異就查不到了
+    func recordPrimaryComparison(
+        _ result: LedgerComparisonResult,
+        plannedBackupName: String?
+    ) async -> RecordedComparison? {
+        do {
+            let record = try await environment.object.sharedPrimaryJournal().recordComparison(
+                outcome: result.outcome.sharedOutcome,
+                findings: result.issues.map(\.finding),
+                plannedBackupName: plannedBackupName
+            )
+            guard let record else {
+                AppLogger.persistence.error("切換後比對的結果沒有記錄")
+                return nil
+            }
+            return RecordedComparison(backupName: record.backupName)
+        } catch {
+            logFailure(of: "記錄切換後比對的結果", error)
+            return nil
+        }
+    }
+
+    /// 兩邊已經相同時結束對齊，並取代照片找不到的訂單清單
+    ///
+    /// - Parameter orderIDsMissingPhotos: 兩邊都沒有照片檔的訂單編號
+    /// - Returns: 是否已經寫入
+    func finishAlignment(orderIDsMissingPhotos: [String]) async -> Bool {
+        do {
+            let isRecorded = try await environment.object.sharedPrimaryJournal()
+                .finishAlignment(orderIdsMissingPhotos: orderIDsMissingPhotos)
+            if !isRecorded {
+                AppLogger.persistence.error("對齊的結束沒有記錄")
+            }
+            return isRecorded
+        } catch {
+            logFailure(of: "記錄對齊的結束", error)
+            return false
         }
     }
 

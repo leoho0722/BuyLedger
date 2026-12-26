@@ -201,6 +201,31 @@ final class MigrationColdBackupTests {
         withExtendedLifetime(container) {}
     }
 
+    /// 驗證對齊與落地的備份合計只留最新兩份，原始備份不動
+    ///
+    /// - Throws: 建立測試資料、備份或讀取備份失敗時丟出錯誤
+    @Test
+    func prepareBackup_落地與對齊的備份交錯_合計保留最新兩份() throws {
+        // Given
+        let container = try makeStore()
+        _ = try makeColdBackup().prepareOriginal()
+        try writeBackup(for: .landing, with: makeColdBackup(after: 60))
+        try writeBackup(for: .alignment, with: makeColdBackup(after: 120))
+        let coldBackup = makeColdBackup(after: 180)
+
+        // When
+        try writeBackup(for: .landing, with: coldBackup)
+
+        // Then
+        let expectedNames = [
+            "alignment-20231114T221520125Z",
+            "landing-20231114T221620125Z",
+            "original-20231114T221320125Z",
+        ]
+        #expect(try contentNames(of: backupsDirectory) == expectedNames)
+        withExtendedLifetime(container) {}
+    }
+
     /// 驗證裝置時間倒退時，剛寫好的備份仍然保留
     ///
     /// - Throws: 建立測試資料、備份或讀取目錄失敗時丟出錯誤
@@ -533,7 +558,22 @@ private extension MigrationColdBackupTests {
     func writeLandingBackup(
         with coldBackup: MigrationColdBackup
     ) throws(MigrationBackupError) -> URL {
-        let name = coldBackup.makeName(for: .landing)
+        try writeBackup(for: .landing, with: coldBackup)
+    }
+
+    /// 以目前時間寫一份指定用途的備份
+    ///
+    /// - Parameters:
+    ///   - purpose: 備份的用途，決定目錄名的開頭
+    ///   - coldBackup: 使用的備份工具
+    /// - Returns: 備份的目錄
+    /// - Throws: 備份失敗時丟出 `MigrationBackupError`
+    @discardableResult
+    func writeBackup(
+        for purpose: MigrationBackupPurpose,
+        with coldBackup: MigrationColdBackup
+    ) throws(MigrationBackupError) -> URL {
+        let name = coldBackup.makeName(for: purpose)
         try coldBackup.prepareBackup(named: name)
         return backupsDirectory.appending(path: name)
     }

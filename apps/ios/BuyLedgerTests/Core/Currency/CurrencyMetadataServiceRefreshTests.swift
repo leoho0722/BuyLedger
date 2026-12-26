@@ -5,6 +5,8 @@
 //  Created by Leo Ho on 2026/9/26.
 //
 
+import BuyLedgerShared
+import BuyLedgerSharedMigration
 import Foundation
 import Testing
 
@@ -13,6 +15,7 @@ import Testing
 /// `CurrencyMetadataService` 的單元測試，涵蓋刷新時的快取期限、快取取代與失敗時保留快取
 struct CurrencyMetadataServiceRefreshTests {
 
+    // spectra-scenario: persistence-error-contract / An empty code list does not clear an existing cache
     /// 驗證 API 回傳空清單時，刷新回報空清單錯誤，既有的 TWD 與 USD 快取保持不變
     ///
     /// - Throws: 建立或讀取快取失敗時丟出持久化錯誤；回應資料、刷新前快取或預期錯誤不符時丟出測試斷言錯誤
@@ -98,6 +101,53 @@ struct CurrencyMetadataServiceRefreshTests {
         #expect(codes == [CurrencyCode(rawValue: "EUR"), .jpy])
     }
 
+    /// 驗證以共用資料庫為主時只讀寫共用資料庫的快取，SwiftData 的快取不變
+    ///
+    /// - Throws: 建立、讀取或寫入任何一份快取失敗時丟出錯誤
+    @Test
+    func refreshIfStale_以共用資料庫為主_只寫共用資料庫() async throws {
+        try await SharedLedgerTestSupport.withMirroring(direction: .afterSwitch) {
+            mirroring, writes in
+            // Given
+            _ = try await mirroring.environment.object.makeLegacyImportSession().begin()
+            let database = BuyLedgerDatabaseTestSupport.makeInMemoryDatabase()
+            let updatedAt = Date(timeIntervalSince1970: 1_700_000_000)
+            try await CurrencyMetadataServiceTestSupport.seedCache(
+                ["TWD", "USD"],
+                at: updatedAt,
+                in: database
+            )
+            let responseBody = Data(
+                #"{"result":"success","supported_codes":[["JPY","Yen"],["EUR","Euro"]]}"#.utf8
+            )
+            let httpClient = MockHTTPClient()
+            httpClient.dataResult = .success(
+                try CurrencyMetadataServiceTestSupport.makeHTTPResponse(body: responseBody)
+            )
+            let service = CurrencyMetadataServiceTestSupport.makeService(
+                database: database,
+                httpClient: httpClient,
+                apiKey: "network-test-key",
+                now: Date(timeIntervalSince1970: 1_700_000_100),
+                mirroring: mirroring
+            )
+
+            // When
+            let isRefreshed = try await service.refreshIfStale(604_800)
+            let isRefreshedAgain = try await service.refreshIfStale(604_800)
+
+            // Then
+            let legacyContent = try await SwiftDataCurrencyCache(database: database).fetch()
+            #expect(isRefreshed)
+            #expect(!isRefreshedAgain)
+            #expect(try await service.fetchCodes() == [CurrencyCode(rawValue: "EUR"), .jpy])
+            #expect(Set(legacyContent.codes) == ["TWD", "USD"])
+            #expect(legacyContent.updatedAt == updatedAt)
+            #expect(writes.entries == [])
+        }
+    }
+
+    // spectra-scenario: persistence-error-contract / An API failure is not classified as persistence failure
     /// 驗證 API 傳輸失敗時，回報的底層錯誤與原錯誤的網域、代碼及描述相同，且既有快取不變
     ///
     /// - Throws: 建立或讀取快取失敗時丟出持久化錯誤；前置快取或回報的傳輸錯誤不符時丟出測試斷言錯誤

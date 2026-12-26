@@ -45,8 +45,8 @@ struct MigrationComparisonTests {
 
     /// 重做時欄位不同的結果
     private static let writeDifference = ReturnedContentDifference(
-        primaryCode: "succeeded",
-        secondaryCode: "succeeded",
+        legacyCode: "succeeded",
+        sharedCode: "succeeded",
         fieldNames: ["name"]
     )
 
@@ -61,7 +61,11 @@ struct MigrationComparisonTests {
         let device = try MigrationTestDevice(inserting: [MigrationTestDevice.makeOrderRecord()])
         let launch = await device.launchAfterImport()
         if let suspectedWrite = resultCase.suspectedWrite {
-            await launch.operations.coordinator.write(primary: {}, secondary: { suspectedWrite })
+            await launch.operations.coordinator.write(
+                primary: {},
+                secondary: { suspectedWrite },
+                onUnknownOutcome: {}
+            )
             await launch.operations.coordinator.waitUntilIdle()
         }
         if !resultCase.isDataEqual {
@@ -134,7 +138,11 @@ struct MigrationComparisonTests {
         let device = try MigrationTestDevice(inserting: [MigrationTestDevice.makeOrderRecord()])
         let launch = await device.launchAfterImport()
         _ = await launch.perform(.compareStoresDaily)
-        await launch.operations.coordinator.write(primary: {}, secondary: { .unknown })
+        await launch.operations.coordinator.write(
+            primary: {},
+            secondary: { .unknown },
+            onUnknownOutcome: {}
+        )
         await launch.operations.coordinator.waitUntilIdle()
 
         // When
@@ -291,7 +299,11 @@ struct MigrationComparisonTests {
         let device = try MigrationTestDevice(inserting: [MigrationTestDevice.makeOrderRecord()])
         let firstLaunch = await device.launchAfterImport()
         if hasSuspicion {
-            await firstLaunch.operations.coordinator.write(primary: {}, secondary: { .unknown })
+            await firstLaunch.operations.coordinator.write(
+                primary: {},
+                secondary: { .unknown },
+                onUnknownOutcome: {}
+            )
             await firstLaunch.operations.coordinator.waitUntilIdle()
         }
         try await firstLaunch.terminate()
@@ -321,7 +333,11 @@ struct MigrationComparisonTests {
         // Given
         let device = try MigrationTestDevice(inserting: [MigrationTestDevice.makeOrderRecord()])
         let launch = await device.launchAfterImport()
-        await launch.operations.coordinator.write(primary: {}, secondary: { .unknown })
+        await launch.operations.coordinator.write(
+            primary: {},
+            secondary: { .unknown },
+            onUnknownOutcome: {}
+        )
         await launch.operations.coordinator.waitUntilIdle()
         try device.rejectComparisonRecords()
 
@@ -388,12 +404,13 @@ private extension MigrationComparisonTests {
         }
         let mirror = OrderMirror(
             pair: MirroredPair(
-                primary: .swiftData(database: device.makeDatabase()),
-                secondary: changedOrders,
+                legacy: .swiftData(database: device.makeDatabase()),
+                shared: changedOrders,
                 mirroring: LedgerMirroring(
                     coordinator: operations.coordinator,
                     environment: operations.ledger.environment,
-                    recordWrite: { _, _ in }
+                    recordWrite: { _, _ in },
+                    requestPhotoRepair: { _ in }
                 )
             )
         )

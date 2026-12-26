@@ -127,7 +127,7 @@ struct SchemaMigrationTests {
     ///
     /// - Throws: 暫存 store 建立、資料寫入或讀取失敗時丟出錯誤；開啟狀態不是 `.healthy` 或讀回筆數不是 1 時由 `#require` 丟出
     @Test
-    func makeBootstrapForTesting_V19資料庫重新開啟_維持正常狀態並保留陣列欄位與照片() throws {
+    func makeBootstrap_V19資料庫重新開啟_維持正常狀態並保留陣列欄位與照片() throws {
         // Given
         let storeURL = try makeTemporaryStoreURL()
         defer {
@@ -137,7 +137,7 @@ struct SchemaMigrationTests {
         let photo = Data([0xFF, 0xD8, 0xFF, 0xE0, 0x10])
         do {
             let bootstrap = TestContainerCreationLock.withLock {
-                PersistenceContainer.makeBootstrapForTesting(storeURL: storeURL)
+                PersistenceContainer.makeBootstrap(storeURL: storeURL)
             }
             try #require(bootstrap.status == .healthy)
             let context = ModelContext(bootstrap.container)
@@ -155,7 +155,7 @@ struct SchemaMigrationTests {
 
         // When
         let reopened = TestContainerCreationLock.withLock {
-            PersistenceContainer.makeBootstrapForTesting(storeURL: storeURL)
+            PersistenceContainer.makeBootstrap(storeURL: storeURL)
         }
 
         // Then

@@ -33,8 +33,8 @@ struct ReturnedContentTests {
             primary: ReturnedContent(fields: ["name": .string("甲"), "count": .integer(1)]),
             secondary: ReturnedContent(fields: ["name": .string("甲"), "count": .integer(2)]),
             expected: ReturnedContentDifference(
-                primaryCode: "succeeded",
-                secondaryCode: "succeeded",
+                legacyCode: "succeeded",
+                sharedCode: "succeeded",
                 fieldNames: ["count"]
             )
         ),
@@ -43,8 +43,8 @@ struct ReturnedContentTests {
             primary: ReturnedContent(fields: ["names": .strings(["甲", "乙"])]),
             secondary: ReturnedContent(fields: ["names": .strings(["乙", "甲"])]),
             expected: ReturnedContentDifference(
-                primaryCode: "succeeded",
-                secondaryCode: "succeeded",
+                legacyCode: "succeeded",
+                sharedCode: "succeeded",
                 fieldNames: ["names"]
             )
         ),
@@ -53,8 +53,8 @@ struct ReturnedContentTests {
             primary: ReturnedContent(fields: ["name": .string("caf\u{E9}")]),
             secondary: ReturnedContent(fields: ["name": .string("cafe\u{301}")]),
             expected: ReturnedContentDifference(
-                primaryCode: "succeeded",
-                secondaryCode: "succeeded",
+                legacyCode: "succeeded",
+                sharedCode: "succeeded",
                 fieldNames: ["name"]
             )
         ),
@@ -63,8 +63,8 @@ struct ReturnedContentTests {
             primary: ReturnedContent(fields: ["name": .string("甲"), "old": .null]),
             secondary: ReturnedContent(fields: ["new": .null, "name": .string("甲")]),
             expected: ReturnedContentDifference(
-                primaryCode: "succeeded",
-                secondaryCode: "succeeded",
+                legacyCode: "succeeded",
+                sharedCode: "succeeded",
                 fieldNames: ["old", "new"]
             )
         ),
@@ -73,8 +73,8 @@ struct ReturnedContentTests {
             primary: ReturnedContent(fields: ["name": .string("甲")]),
             secondary: ReturnedContent(resultCode: "identifierCollision"),
             expected: ReturnedContentDifference(
-                primaryCode: "succeeded",
-                secondaryCode: "identifierCollision",
+                legacyCode: "succeeded",
+                sharedCode: "identifierCollision",
                 fieldNames: []
             )
         ),
@@ -89,8 +89,8 @@ struct ReturnedContentTests {
             primary: ReturnedContent(records: [.init(category: "甲"), .init(category: "乙")]),
             secondary: ReturnedContent(records: [.init(category: "乙"), .init(category: "甲")]),
             expected: ReturnedContentDifference(
-                primaryCode: "succeeded",
-                secondaryCode: "succeeded",
+                legacyCode: "succeeded",
+                sharedCode: "succeeded",
                 fieldNames: ["name"]
             )
         ),
@@ -99,8 +99,8 @@ struct ReturnedContentTests {
             primary: ReturnedContent(records: [.init(category: "甲"), .init(category: "乙")]),
             secondary: ReturnedContent(records: [.init(category: "甲")]),
             expected: ReturnedContentDifference(
-                primaryCode: "succeeded",
-                secondaryCode: "succeeded",
+                legacyCode: "succeeded",
+                sharedCode: "succeeded",
                 fieldNames: ["name"]
             )
         ),
@@ -109,8 +109,8 @@ struct ReturnedContentTests {
             primary: ReturnedContent(records: []),
             secondary: ReturnedContent(records: [.init(category: "甲")]),
             expected: ReturnedContentDifference(
-                primaryCode: "succeeded",
-                secondaryCode: "succeeded",
+                legacyCode: "succeeded",
+                sharedCode: "succeeded",
                 fieldNames: ["name"]
             )
         ),
@@ -123,8 +123,8 @@ struct ReturnedContentTests {
                 OrderServiceTestSupport.makeOrder(id: "A1", paymentMethod: "現金"),
             ]),
             expected: ReturnedContentDifference(
-                primaryCode: "succeeded",
-                secondaryCode: "succeeded",
+                legacyCode: "succeeded",
+                sharedCode: "succeeded",
                 fieldNames: ["paymentMethod"]
             )
         ),
@@ -135,8 +135,8 @@ struct ReturnedContentTests {
             secondary: ReturnedContent(fields: ["name": .string("甲")])
                 .appending(ReturnedContent(fields: ["name": .string("丙")]), prefix: "orders."),
             expected: ReturnedContentDifference(
-                primaryCode: "succeeded",
-                secondaryCode: "succeeded",
+                legacyCode: "succeeded",
+                sharedCode: "succeeded",
                 fieldNames: ["orders.name"]
             )
         ),
@@ -146,8 +146,8 @@ struct ReturnedContentTests {
                 .appending(ReturnedContent(fields: ["name": .string("甲")])),
             secondary: ReturnedContent(fields: ["name": .string("甲")]),
             expected: ReturnedContentDifference(
-                primaryCode: "unchanged",
-                secondaryCode: "succeeded",
+                legacyCode: "unchanged",
+                sharedCode: "succeeded",
                 fieldNames: []
             )
         ),

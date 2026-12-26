@@ -8,11 +8,15 @@
 import BuyLedgerShared
 import BuyLedgerSharedData
 import Foundation
+import OSLog
 
 /// 以共用資料庫執行 `OrderService` 的操作
 struct SharedOrderAdapter: Sendable {
 
     // MARK: - Properties
+
+    /// 讀取照片檔的內容
+    var readFile: @Sendable (URL) throws -> Data = { try Data(contentsOf: $0) }
 
     /// 共用模組的訂單讀寫
     private let ledger: KotlinReference<SharedData.OrderLedger>
@@ -94,24 +98,50 @@ private extension SharedOrderAdapter {
     /// - Throws: 有任何一張照片讀不出來時丟出 `.fetchFailed(underlying: SharedLedgerError)`
     func fetchOrderPhotos(id: LedgerOrder.ID) async throws(PersistenceError) -> [Data] {
         do throws(SharedLedgerError) {
-            let result = try await SharedLedgerError.mapCall {
-                try await ledger.object.fetchOrderPhotos(orderId: id)
+            if let photos = try await readPhotos(ofOrder: id) {
+                return photos
             }
-            switch result.sealedType() {
-            case .loaded(let result):
-                return try result.value.photos.map { photo throws(SharedLedgerError) in
-                    do {
-                        return try Data(contentsOf: URL(filePath: photo.path))
-                    } catch {
-                        throw .failed(diagnosticCode: "photoFileUnreadable")
-                    }
-                }
-
-            case .failed(let result):
-                throw SharedLedgerError(result.value.failure)
+            // 取得檔案位置之後照片可能剛好被換掉，舊檔案已經刪除，重新取得位置再讀一次
+            if let photos = try await readPhotos(ofOrder: id) {
+                return photos
             }
+            throw .photoFileUnreadable
         } catch {
             throw .fetchFailed(underlying: error)
+        }
+    }
+
+    /// 取得一筆訂單的照片檔位置並讀出內容
+    ///
+    /// - Parameter id: 訂單編號
+    /// - Returns: 保持儲存順序的照片；取得位置之後有任何一個檔案讀不出來，或內容和紀錄不同時為 `nil`
+    /// - Throws: 照片檔不在或大小和紀錄不同時丟出 `.photoFileUnreadable`，
+    ///   其他取不到位置的原因丟出對應的 `SharedLedgerError`
+    func readPhotos(ofOrder id: LedgerOrder.ID) async throws(SharedLedgerError) -> [Data]? {
+        let result = try await SharedLedgerError.mapCall {
+            try await ledger.object.fetchOrderPhotos(orderId: id)
+        }
+        switch result.sealedType() {
+        case .loaded(let result):
+            do {
+                return try result.value.photos.map { photo in
+                    let content = try readFile(URL(filePath: photo.path))
+                    // 毀損的內容不可以交給畫面，之後存檔會蓋掉 SwiftData 完好的那一份
+                    guard content.sha256 == photo.sha256 else {
+                        throw SharedLedgerError.failed(diagnosticCode: "photoFileDamaged")
+                    }
+                    return content
+                }
+            } catch {
+                AppLogger.persistence.error("照片檔讀不出來：\(String(describing: error))")
+                return nil
+            }
+
+        case .failed(let result):
+            guard result.value.failure.kind != .PHOTO_CORRUPTION else {
+                throw .photoFileUnreadable
+            }
+            throw SharedLedgerError(result.value.failure)
         }
     }
 

@@ -79,7 +79,7 @@ private extension LaunchBlockView {
         }
     }
 
-    /// 發生了什麼事、受影響的訂單，以及重試以外的處理方式
+    /// 發生了什麼事、受影響的訂單，以及補充說明
     var explanation: some View {
         VStack(spacing: BLSpacing.medium) {
             Text(reason.message(locale: locale))
@@ -93,7 +93,7 @@ private extension LaunchBlockView {
                 .monospacedDigit()
             }
 
-            if let hint = reason.hint {
+            if let hint = store.block.hint {
                 Text(hint)
                     .blTextStyle(.footnote)
                     .foregroundStyle(.blSecondaryLabel)
@@ -115,9 +115,10 @@ private extension LaunchBlockView {
     /// 只列出這個原因可以選擇的動作
     @ViewBuilder
     var resolutionButtons: some View {
-        if !reason.resolutions.isEmpty {
+        let resolutions = store.block.resolutions
+        if !resolutions.isEmpty {
             VStack(spacing: BLSpacing.medium) {
-                ForEach(reason.resolutions, id: \.self) { resolution in
+                ForEach(resolutions, id: \.self) { resolution in
                     resolutionButton(resolution)
                 }
             }
@@ -150,7 +151,8 @@ private extension LaunchBlockView {
     /// - Returns: 動作按鈕
     @ViewBuilder
     func resolutionButton(_ resolution: LaunchResolution) -> some View {
-        let button = Button(role: resolution == .continueEmpty ? .destructive : nil) {
+        let isDestructive = [.recoverLegacyStore, .continueEmpty].contains(resolution)
+        let button = Button(role: isDestructive ? .destructive : nil) {
             store.send(.view(.resolutionTapped(resolution)))
         } label: {
             Text(reason.title(of: resolution))
@@ -167,6 +169,11 @@ private extension LaunchBlockView {
             button
                 .buttonStyle(.bordered)
                 .accessibilityIdentifier(BLAccessibilityID.LaunchBlock.continueButton)
+
+        case .recoverLegacyStore:
+            button
+                .buttonStyle(.bordered)
+                .accessibilityIdentifier(BLAccessibilityID.LaunchBlock.recoverButton)
 
         case .restoreFromSharedStore:
             button

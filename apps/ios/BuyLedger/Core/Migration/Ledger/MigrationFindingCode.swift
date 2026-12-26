@@ -43,4 +43,7 @@ enum MigrationFindingCode: String, CaseIterable, Sendable {
 
     /// App 與共用模組的公式結果不同
     case formulaMismatch
+
+    /// 沒有改以共用資料庫為主
+    case primarySwitchAborted
 }

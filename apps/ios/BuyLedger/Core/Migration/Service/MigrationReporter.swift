@@ -12,6 +12,9 @@ struct MigrationReporter: Sendable {
 
     // MARK: - Properties
 
+    /// SwiftData 的資料庫是否正常開啟；沒有時讀到的是空的替代資料庫，不可以計算筆數
+    let isLegacyStoreAvailable: Bool
+
     /// 計算 SwiftData 的筆數
     let legacyReader: LegacyLedgerReader
 
@@ -29,7 +32,8 @@ extension MigrationReporter {
     func makeReport() async -> MigrationReport {
         MigrationReport(
             legacyRecordCounts: await legacyRecordCounts(),
-            ledger: await preparer.currentAccess()
+            ledger: await preparer.currentAccess(),
+            primary: primaryStoreStatus
         )
     }
 }
@@ -38,10 +42,33 @@ extension MigrationReporter {
 
 private extension MigrationReporter {
 
+    /// 目前以哪一個資料庫為主；以共用資料庫為主時，包含切換的時間與寫回的狀況
+    var primaryStoreStatus: PrimaryStoreStatus {
+        guard preparer.coordinator.primaryStore == .shared else {
+            return PrimaryStoreStatus(store: .swiftData)
+        }
+        var switchedAt: EpochMilliseconds?
+        if case .established(let state) = preparer.stateStore.access {
+            switchedAt = state.switchedAt
+        }
+        return PrimaryStoreStatus(store: .shared, switchedAt: switchedAt, writeBack: writeBack)
+    }
+
+    /// 把寫入寫回 SwiftData 的狀況
+    var writeBack: PrimaryStoreStatus.WriteBack {
+        guard isLegacyStoreAvailable else {
+            return .unavailable
+        }
+        return preparer.coordinator.permission == .primaryOnly ? .stopped : .active
+    }
+
     /// 計算 SwiftData 每一種紀錄的筆數，不讀出內容
     ///
-    /// - Returns: 每一種紀錄的筆數，讀取失敗時為 `nil`
+    /// - Returns: 每一種紀錄的筆數，資料庫沒有開啟或讀取失敗時為 `nil`
     func legacyRecordCounts() async -> [DatasetEntity: Int]? {
+        guard isLegacyStoreAvailable else {
+            return nil
+        }
         do {
             return try await legacyReader.countRecords()
         } catch {

@@ -64,6 +64,18 @@ extension LedgerPhotoRestorer {
         } catch {
             throw .fetchFailed(underlying: error)
         }
+        return try await restore(damagedPhotos)
+    }
+
+    /// 補回指定的照片；SwiftData 也沒有的照片記下訂單編號與雜湊後繼續
+    ///
+    /// - Parameter damagedPhotos: 遺失或毀損的照片
+    /// - Returns: 補回的張數，以及仍然找不到的照片
+    /// - Throws: 讀取 SwiftData 失敗時丟出 `.fetchFailed(underlying:)`；
+    ///   補不回去或寫不進紀錄時丟出 `.saveFailed(underlying: SharedLedgerError)`
+    func restore(
+        _ damagedPhotos: [SharedLedgerReader.DamagedPhoto]
+    ) async throws(PersistenceError) -> Outcome {
         guard !damagedPhotos.isEmpty else {
             return Outcome(restoredCount: 0, missingPhotos: [:])
         }

@@ -83,6 +83,11 @@ struct CanonicalDecimalTests {
         "１",
         "",
         "123456789012345678901234567890.123456789",
+        "1.2.3",
+        "--1",
+        "1-",
+        "1\u{301}",
+        "-.5",
     ])
     func initParsing_不完整的十進位字串_讀取失敗(text: String) {
         // Given
@@ -97,6 +102,24 @@ struct CanonicalDecimalTests {
 
         // Then
         #expect(actualError == .malformed(text))
+    }
+
+    /// 驗證有效數字剛好 38 位時讀得出來，開頭的 0 不計入
+    ///
+    /// - Parameter digits: 38 位有效數字，可能另外有開頭的 0
+    /// - Throws: 數值無法讀取時拋出錯誤
+    @Test(arguments: [
+        "12345678901234567890123456789012345678",
+        "00012345678901234567890123456789012345678",
+        "-0.00012345678901234567890123456789012345678",
+    ])
+    func initParsing_有效數字剛好38位_讀得出完整的數值(digits: String) throws {
+        // When
+        let decimal = try CanonicalDecimal(parsing: digits)
+
+        // Then
+        #expect(decimal.text.hasSuffix("12345678901234567890123456789012345678"))
+        #expect(decimal.text.hasPrefix("-") == digits.hasPrefix("-"))
     }
 
     /// 驗證整數與小數位數不含負號與小數點

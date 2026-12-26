@@ -15,8 +15,18 @@ enum SharedLedgerError: Error, Equatable, Sendable {
     /// - Parameter diagnosticCode: 供診斷的代碼
     case failed(diagnosticCode: String)
 
+    /// 已經寫入，但是交回的內容讀不懂
+    ///
+    /// - Parameter diagnosticCode: 供診斷的代碼
+    case committedWithUnreadableResult(diagnosticCode: String)
+
     /// 等待途中被取消，不能確定有沒有寫入
     case interrupted
+
+    // MARK: - Properties
+
+    /// 照片檔不在、讀不出來，或大小與內容和紀錄不同
+    static let photoFileUnreadable = Self.failed(diagnosticCode: "photoFileUnreadable")
 
     // MARK: - Init
 
@@ -25,6 +35,18 @@ enum SharedLedgerError: Error, Equatable, Sendable {
     /// - Parameter failure: 共用模組回報的失敗
     init(_ failure: SharedData.LedgerFailure) {
         self = .failed(diagnosticCode: failure.diagnosticCode)
+    }
+
+    /// 以寫入回報的失敗建立
+    ///
+    /// - Parameter failure: 共用模組回報的失敗；寫入失敗時不會是 `FETCH_FAILED`，它表示寫入之後才整理不出內容
+    init(writing failure: SharedData.LedgerFailure) {
+        guard failure.kind == .FETCH_FAILED else {
+            self.init(failure)
+            return
+        }
+
+        self = .committedWithUnreadableResult(diagnosticCode: failure.diagnosticCode)
     }
 }
 
@@ -67,7 +89,8 @@ extension SharedLedgerError: MirroredOperationError {
     /// 失敗的代碼
     var resultCode: String {
         switch self {
-        case .failed(let diagnosticCode):
+        case .failed(let diagnosticCode),
+            .committedWithUnreadableResult(let diagnosticCode):
             return diagnosticCode
 
         case .interrupted:
@@ -75,8 +98,14 @@ extension SharedLedgerError: MirroredOperationError {
         }
     }
 
-    /// 是否不能確定寫入有沒有完成
+    /// 是否不能確定寫入有沒有完成；已經寫入卻交回失敗時也算，呼叫端才會要求比對
     var isOutcomeUnknown: Bool {
-        self == .interrupted
+        switch self {
+        case .failed:
+            return false
+
+        case .committedWithUnreadableResult, .interrupted:
+            return true
+        }
     }
 }

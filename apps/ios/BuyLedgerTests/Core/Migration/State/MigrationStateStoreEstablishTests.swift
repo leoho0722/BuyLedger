@@ -131,6 +131,7 @@ struct MigrationStateStoreEstablishTests {
         #expect(store.access == .established(expected))
     }
 
+    // spectra-scenario: primary-store-switch / An inferred primary store is confirmed later
     // spectra-scenario: legacy-store-import / An inferred primary store is confirmed later
     /// 驗證推斷時打不開共用資料庫，之後讀得到它的紀錄時，依兩個時間重新推斷並寫檔
     ///

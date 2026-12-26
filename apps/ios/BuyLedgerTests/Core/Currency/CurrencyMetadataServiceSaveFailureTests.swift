@@ -14,6 +14,8 @@ import Testing
 /// `CurrencyMetadataService` 的單元測試，涵蓋快取寫入失敗
 struct CurrencyMetadataServiceSaveFailureTests {
 
+    // spectra-scenario: persistence-error-contract / A cache failure is not classified as an API failure
+    // spectra-scenario: persistence-error-contract / A cache failure is not classified as an API failure / Cache save failure
     /// 驗證快取過期後寫入失敗時，丟出持久化儲存錯誤而非 API 錯誤，底層錯誤為 `NSCocoaErrorDomain` 的關聯數量超過上限，且舊快取原樣保留
     ///
     /// - Throws: 建立磁碟資料庫或快取失敗時丟出持久化錯誤；未取得預期的儲存錯誤時丟出測試斷言錯誤；讀回快取失敗時丟出讀取錯誤

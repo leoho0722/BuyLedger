@@ -13,8 +13,10 @@ enum LaunchDecision: Equatable, Sendable {
     /// - Parameter step: 要做的步驟
     case perform(LaunchStep)
 
-    /// 以 SwiftData 為主要來源，顯示主內容
-    case enter
+    /// 顯示主內容
+    ///
+    /// - Parameter primaryStore: 這次啟動以哪一個資料庫為主
+    case enter(MigrationPrimaryStore)
 
     /// 顯示阻擋畫面
     ///
@@ -77,24 +79,29 @@ private extension LaunchDecision {
         // 寫不出狀態檔時，確定是 SwiftData 為主才放行
         return facts.ledgerAccess.markers.indicatesSharedPrimary
             ? .block(.stateFileUnavailable)
-            : .enter
+            : .enter(.swiftData)
     }
 
-    /// SwiftData 是主要來源：共用資料庫有問題也不擋主內容，只有它可能是唯一有訂單的一份時才由使用者決定
+    /// SwiftData 是主要來源：共用資料庫有問題也不擋主內容，只有它可能是唯一有訂單的一份時才由使用者決定；
+    /// 都沒有問題時，要以共用資料庫為主的版本接著切換
     ///
     /// - Parameters:
     ///   - state: 狀態檔的內容
     ///   - facts: 目前看到的狀況
     /// - Returns: 下一步
     static func nextForLegacyPrimary(_ state: MigrationState, _ facts: LaunchFacts) -> Self {
+        guard facts.isLegacyStoreAvailable else {
+            // 由 `MigrationOperations` 改為顯示 SwiftData 打不開的畫面
+            return .enter(.swiftData)
+        }
         guard !facts.isLedgerSuspended else {
             return facts.attemptedSteps.contains(.protectLedger)
-                ? .enter
+                ? .enter(.swiftData)
                 : .perform(.protectLedger)
         }
         let canMoveAside = !facts.attemptedSteps.contains(.moveAside)
         guard state.pendingMoveAsideDirectoryName == nil else {
-            return canMoveAside ? .perform(.moveAside) : .enter
+            return canMoveAside ? .perform(.moveAside) : .enter(.swiftData)
         }
 
         switch facts.ledgerAccess {
@@ -102,19 +109,19 @@ private extension LaunchDecision {
             return .perform(.openLedger)
 
         case .missing:
-            return .enter
+            return nextForSwitch(state, facts)
 
         case .newerSchema, .unopenable, .unreadable:
             return canMoveAside && facts.canMoveAsideAutomatically
                 ? .perform(.moveAside)
-                : .enter
+                : .enter(.swiftData)
 
         case .readable(let status):
             let isRepairNeeded = state.landedAt != nil && state.landedAt != status.landedAt
             guard !isRepairNeeded || facts.attemptedSteps.contains(.repairLandingRecord) else {
                 return .perform(.repairLandingRecord)
             }
-            return nextForReadableLedger(status, facts)
+            return nextForReadableLedger(status, state, facts)
         }
     }
 
@@ -122,14 +129,16 @@ private extension LaunchDecision {
     ///
     /// - Parameters:
     ///   - status: 共用資料庫的遷移狀態
+    ///   - state: 狀態檔的內容
     ///   - facts: 目前看到的狀況
     /// - Returns: 下一步
     static func nextForReadableLedger(
         _ status: SharedLedgerStatus,
+        _ state: MigrationState,
         _ facts: LaunchFacts
     ) -> Self {
         guard status.orderCount > 0 else {
-            return .enter
+            return nextForSwitch(state, facts)
         }
 
         switch facts.legacyOrders {
@@ -141,11 +150,45 @@ private extension LaunchDecision {
             return .block(.legacyStoreEmpty(canRestore: status.importCompletedAt != nil))
 
         case .notCounted, .unreadable, .counted:
-            return .enter
+            return nextForSwitch(state, facts)
         }
     }
 
-    /// 共用資料庫是主要來源：能用才落地，否則由使用者決定
+    /// 沒有其他要處理的事：要以共用資料庫為主的版本切換一次，連續失敗或中斷太多次之後不再自動執行
+    ///
+    /// - Parameters:
+    ///   - state: 狀態檔的內容
+    ///   - facts: 目前看到的狀況
+    /// - Returns: 下一步
+    static func nextForSwitch(_ state: MigrationState, _ facts: LaunchFacts) -> Self {
+        let failureCount = facts.ledgerAccess.status?.consecutiveImportFailures ?? 0
+        guard facts.buildPrimaryStore == .shared,
+              !facts.attemptedSteps.contains(.switchPrimary),
+              failureCount < MigrationMode.maximumConsecutiveFailures,
+              state.unfinishedImportCount < MigrationMode.maximumUnfinishedImports
+        else {
+            return .enter(.swiftData)
+        }
+        guard case .readable = facts.ledgerAccess else {
+            return .perform(.switchPrimary)
+        }
+
+        // 切換之後才發現毀損就只能由使用者選擇，切換之前還可以移開再重新匯入
+        guard let isLedgerIntact = facts.isLedgerIntact else {
+            return .perform(.checkLedger)
+        }
+        guard isLedgerIntact else {
+            // 讀不到 SwiftData 的筆數時，共用資料庫可能是唯一有訂單的一份
+            return facts.canMoveAsideAutomatically
+                && !facts.attemptedSteps.contains(.moveAside)
+                && facts.legacyOrders != .unreadable
+                ? .perform(.moveAside)
+                : .enter(.swiftData)
+        }
+        return .perform(.switchPrimary)
+    }
+
+    /// 共用資料庫是主要來源：能用才繼續，否則由使用者決定
     ///
     /// - Parameters:
     ///   - state: 狀態檔的內容
@@ -201,13 +244,50 @@ private extension LaunchDecision {
         guard status.importCompletedAt != nil else {
             return .block(.sharedUnavailable(.importNotCompleted))
         }
-        if status.orderCount == 0, facts.legacyOrders != .counted(0) {
-            // 讀不到 SwiftData 的筆數時當成有訂單，落地才不會清空它
+        // SwiftData 打不開時沒有可以比較的訂單，也不會改動它
+        if status.orderCount == 0, facts.legacyOrders != .counted(0), facts.isLegacyStoreAvailable {
+            // 讀不到 SwiftData 的筆數時當成有訂單，之後才不會清空它
             return facts.attemptedSteps.contains(.countLegacyOrders)
                 ? .block(.sharedUnavailable(.ordersMissing))
                 : .perform(.countLegacyOrders)
         }
+        return switch facts.buildPrimaryStore {
+        case .swiftData:
+            nextForLanding(status, facts)
 
+        case .shared:
+            nextForSwitchedLedger(status, state, facts)
+        }
+    }
+
+    /// 已經以共用資料庫為主：共用資料庫的紀錄不完整時先補寫，寫不進去也照常使用
+    ///
+    /// - Parameters:
+    ///   - status: 共用資料庫的遷移狀態
+    ///   - state: 狀態檔的內容
+    ///   - facts: 目前看到的狀況
+    /// - Returns: 下一步
+    static func nextForSwitchedLedger(
+        _ status: SharedLedgerStatus,
+        _ state: MigrationState,
+        _ facts: LaunchFacts
+    ) -> Self {
+        let isSwitchTimeOutdated = state.switchedAt.map { switchedAt in
+            status.switchedAt.map { $0 < switchedAt } ?? true
+        } ?? false
+        let isRepairNeeded = isSwitchTimeOutdated || status.landing.isUnfinished
+        return isRepairNeeded && !facts.attemptedSteps.contains(.repairSwitchRecord)
+            ? .perform(.repairSwitchRecord)
+            : .enter(.shared)
+    }
+
+    /// 要以 SwiftData 為主的版本：把共用資料庫的資料寫回去，試過幾次仍沒有完成時由使用者決定
+    ///
+    /// - Parameters:
+    ///   - status: 共用資料庫的遷移狀態
+    ///   - facts: 目前看到的狀況
+    /// - Returns: 下一步
+    static func nextForLanding(_ status: SharedLedgerStatus, _ facts: LaunchFacts) -> Self {
         let attemptCount = status.landing.attemptCount
         guard !facts.attemptedSteps.contains(.land) else {
             return .block(

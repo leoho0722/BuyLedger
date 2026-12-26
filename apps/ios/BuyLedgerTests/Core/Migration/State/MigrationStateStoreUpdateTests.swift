@@ -269,6 +269,171 @@ struct MigrationStateStoreUpdateTests {
         #expect(try Data(contentsOf: fileURL) == original)
     }
 
+    /// 驗證記錄切換時清除之前沒有結束的次數，否則接下來的對齊不會執行
+    ///
+    /// - Throws: 暫存目錄建立或寫檔失敗時丟出錯誤
+    @Test
+    func recordSwitch_之前有沒結束的匯入_次數歸零() throws {
+        // Given
+        let directory = try MigrationStateStoreTestSupport.makeDirectory()
+        defer { MigrationStateStoreTestSupport.removeDirectory(directory) }
+        let store = MigrationStateStoreTestSupport.makeStore(in: directory)
+        try store.establish(from: .missing)
+        for _ in 1...5 {
+            try store.recordImportStart()
+        }
+
+        // When
+        try store.recordSwitch(at: EpochMilliseconds(3_000))
+
+        // Then
+        let expected = MigrationState(
+            primaryStore: .shared,
+            writerBuild: "200",
+            hasUnlandedSharedData: true,
+            switchedAt: EpochMilliseconds(3_000)
+        )
+        #expect(store.access == .established(expected))
+    }
+
+    /// 驗證寫檔後存不進儲存裝置又不能還原時視為讀不到，再讀一次以檔案實際的內容為準
+    ///
+    /// - Throws: 暫存目錄建立、寫檔或讀檔失敗時丟出錯誤
+    @Test
+    func recordSwitch_不能還原而檔案是新的內容_再讀一次以共用資料庫為主() throws {
+        // Given
+        let directory = try MigrationStateStoreTestSupport.makeDirectory()
+        defer { MigrationStateStoreTestSupport.removeDirectory(directory) }
+        let fileURL = MigrationStateStoreTestSupport.stateFileURL(in: directory)
+        try Data(MigrationStateStoreTestSupport.swiftDataStateJSON.utf8).write(to: fileURL)
+        let store = MigrationStateStoreTestSupport.makeStoreWithFailingRestoration(
+            in: directory,
+            writeLimit: 1
+        )
+
+        // When
+        let error = #expect(throws: MigrationStateError.self) {
+            try store.recordSwitch(at: EpochMilliseconds(3_000))
+        }
+        let accessAfterFailure = store.access
+        try store.reloadIfUnreadable()
+
+        // Then
+        guard case .outcomeUnknown? = error else {
+            Issue.record("預期不能確定內容，實際是 \(String(describing: error))")
+            return
+        }
+
+        #expect(accessAfterFailure == .unreadable)
+        let expected = MigrationState(
+            primaryStore: .shared,
+            writerBuild: "200",
+            hasUnlandedSharedData: true,
+            switchedAt: EpochMilliseconds(3_000)
+        )
+        #expect(store.access == .established(expected))
+    }
+
+    /// 驗證不能確定內容之後不再改寫；檔案其實是原本的內容時，再讀一次仍以 SwiftData 為主
+    ///
+    /// - Throws: 暫存目錄建立、寫檔或讀檔失敗時丟出錯誤
+    @Test
+    func recordSwitch_不能還原而檔案是原本的內容_再讀一次以SwiftData為主() throws {
+        // Given
+        let directory = try MigrationStateStoreTestSupport.makeDirectory()
+        defer { MigrationStateStoreTestSupport.removeDirectory(directory) }
+        let fileURL = MigrationStateStoreTestSupport.stateFileURL(in: directory)
+        let original = Data(MigrationStateStoreTestSupport.swiftDataStateJSON.utf8)
+        try original.write(to: fileURL)
+        let store = MigrationStateStoreTestSupport.makeStoreWithFailingRestoration(
+            in: directory,
+            writeLimit: 1
+        )
+        #expect(throws: MigrationStateError.self) {
+            try store.recordSwitch(at: EpochMilliseconds(3_000))
+        }
+
+        // When
+        let laterError = #expect(throws: MigrationStateError.self) {
+            try store.recordLaunchOnSwiftData()
+        }
+        try original.write(to: fileURL)
+        try store.reloadIfUnreadable()
+
+        // Then
+        guard case .notEstablished? = laterError else {
+            Issue.record("預期沒有可用的狀態檔，實際是 \(String(describing: laterError))")
+            return
+        }
+
+        let expected = MigrationState(
+            primaryStore: .swiftData,
+            writerBuild: "100",
+            hasUnlandedSharedData: false
+        )
+        #expect(store.access == .established(expected))
+    }
+
+    /// 驗證還沒做完移開時不可以切換，否則下次啟動會移開使用者的資料
+    ///
+    /// - Throws: 暫存目錄建立、寫檔或讀檔失敗時丟出錯誤
+    @Test
+    func recordSwitch_移開進行中_拒絕且不改寫檔案() throws {
+        // Given
+        let directory = try MigrationStateStoreTestSupport.makeDirectory()
+        defer { MigrationStateStoreTestSupport.removeDirectory(directory) }
+        let fileURL = MigrationStateStoreTestSupport.stateFileURL(in: directory)
+        let content = """
+            {"schemaVersion": 1, "primaryStore": "swiftData", "writerBuild": "100",
+            "everSharedPrimary": true, "pendingMoveAside": "moved"}
+            """
+        try Data(content.utf8).write(to: fileURL)
+        let store = MigrationStateStoreTestSupport.makeStore(in: directory)
+
+        // When
+        let error = #expect(throws: MigrationStateError.self) {
+            try store.recordSwitch(at: EpochMilliseconds(3_000))
+        }
+
+        // Then
+        guard case .moveAsidePending? = error else {
+            Issue.record("預期還沒做完移開，實際是 \(String(describing: error))")
+            return
+        }
+
+        #expect(try Data(contentsOf: fileURL) == Data(content.utf8))
+    }
+
+    /// 驗證中止的切換記下來源的 checksum，切換成功後不留下
+    ///
+    /// - Throws: 暫存目錄建立、寫檔或讀檔失敗時丟出錯誤
+    @Test
+    func recordSwitchAttempt_之後切換成功_讀回checksum而切換後移除() throws {
+        // Given
+        let directory = try MigrationStateStoreTestSupport.makeDirectory()
+        defer { MigrationStateStoreTestSupport.removeDirectory(directory) }
+        let fileURL = MigrationStateStoreTestSupport.stateFileURL(in: directory)
+        try Data(MigrationStateStoreTestSupport.swiftDataStateJSON.utf8).write(to: fileURL)
+        let store = MigrationStateStoreTestSupport.makeStore(in: directory)
+
+        // When
+        try store.recordSwitchAttempt(sourceChecksum: "abc")
+        let attempted = MigrationStateStoreTestSupport.makeStore(in: directory).access
+        try store.recordSwitch(at: EpochMilliseconds(3_000))
+
+        // Then
+        let expected = MigrationState(
+            primaryStore: .swiftData,
+            writerBuild: "200",
+            hasUnlandedSharedData: false,
+            lastSwitchAttemptSourceChecksum: "abc"
+        )
+        #expect(attempted == .established(expected))
+        let object = try MigrationStateStoreTestSupport.readObject(at: fileURL)
+        #expect(object["lastSwitchAttemptSourceChecksum"] == nil)
+        #expect(object["primaryStore"] as? String == "shared")
+    }
+
     /// 驗證原本沒有狀態檔、寫檔後又沒辦法確實存到儲存裝置時，不留下寫到一半的狀態檔
     ///
     /// - Throws: 暫存目錄建立失敗時丟出錯誤
@@ -402,6 +567,33 @@ struct MigrationStateStoreUpdateTests {
         #expect(state.landedAt == EpochMilliseconds(2_000))
     }
 
+    /// 驗證以共用資料庫為主時，沒有寫回時間就不排定移開，使用者目前的資料才不會被移走
+    ///
+    /// - Throws: 暫存目錄建立、寫檔或讀檔失敗時丟出錯誤
+    @Test
+    func beginMoveAside_共用資料庫為主而沒有寫回時間_拒絕且不改寫檔案() throws {
+        // Given
+        let directory = try MigrationStateStoreTestSupport.makeDirectory()
+        defer { MigrationStateStoreTestSupport.removeDirectory(directory) }
+        let fileURL = MigrationStateStoreTestSupport.stateFileURL(in: directory)
+        let original = Data(MigrationStateStoreTestSupport.sharedStateJSON.utf8)
+        try original.write(to: fileURL)
+        let store = MigrationStateStoreTestSupport.makeStore(in: directory)
+
+        // When
+        let error = #expect(throws: MigrationStateError.self) {
+            try store.beginMoveAside(to: "moved", landedAt: nil)
+        }
+
+        // Then
+        guard case .sharedStoreIsPrimary? = error else {
+            Issue.record("預期以共用資料庫為主，實際是 \(String(describing: error))")
+            return
+        }
+
+        #expect(try Data(contentsOf: fileURL) == original)
+    }
+
     /// 驗證移開完成時清除目錄與未寫回旗標
     ///
     /// - Throws: 暫存目錄建立或寫檔失敗時丟出錯誤
@@ -461,6 +653,7 @@ struct MigrationStateStoreUpdateTests {
         WriteOperation.recordImportStart,
         WriteOperation.clearUnfinishedImports,
         WriteOperation.recordSwitch,
+        WriteOperation.recordSwitchAttempt,
         WriteOperation.beginMoveAside,
         WriteOperation.finishMoveAside
     ])
@@ -540,6 +733,9 @@ extension MigrationStateStoreUpdateTests {
         /// 記錄切換
         case recordSwitch
 
+        /// 記下中止的切換
+        case recordSwitchAttempt
+
         /// 開始移開
         case beginMoveAside
 
@@ -578,6 +774,9 @@ extension MigrationStateStoreUpdateTests {
 
             case .recordSwitch:
                 try store.recordSwitch(at: EpochMilliseconds(3_000))
+
+            case .recordSwitchAttempt:
+                try store.recordSwitchAttempt(sourceChecksum: "abc")
 
             case .beginMoveAside:
                 try store.beginMoveAside(to: "moved", landedAt: nil)

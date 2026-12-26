@@ -38,6 +38,11 @@ struct PersistenceFailureFeature {
         /// - Parameter action: 使用者點擊復原入口
         case view(View)
 
+        /// 回報給上層的事件
+        ///
+        /// - Parameter action: 需要上層處理的事件
+        case delegate(Delegate)
+
         /// 二次確認 alert 的呈現事件
         ///
         /// - Parameter action: alert 被關閉或使用者確認搬移隔離備份
@@ -54,6 +59,14 @@ struct PersistenceFailureFeature {
 
             /// 使用者點擊「改用空白資料庫繼續」，開啟二次確認 alert
             case recoveryTapped
+        }
+
+        /// 需要上層處理的事件
+        @CasePathable
+        enum Delegate: Equatable {
+
+            /// 使用者在確認視窗取消復原
+            case recoveryCancelled
         }
     }
 
@@ -114,6 +127,31 @@ extension PersistenceFailureFeature {
     }
 }
 
+// MARK: - Internal Method
+
+extension PersistenceFailureFeature.Destination.State {
+
+    /// 建立復原前的二次確認 alert，說明資料只搬到備份、不會被刪除
+    ///
+    /// - Returns: 包含標題、訊息與按鈕的 Destination state
+    static func recoveryConfirmation() -> Self {
+        .alert(
+            AlertState {
+                TextState("common.general.label.continueBlankDatabase")
+            } actions: {
+                ButtonState(role: .destructive, action: .confirmRecovery) {
+                    TextState("common.general.label.keepBackupContinue")
+                }
+                ButtonState(role: .cancel) {
+                    TextState("common.action.cancel")
+                }
+            } message: {
+                TextState("common.general.message.movesDataCannot")
+            }
+        )
+    }
+}
+
 // MARK: - Equatable
 
 extension PersistenceFailureFeature.Destination.State: Equatable {}
@@ -121,22 +159,6 @@ extension PersistenceFailureFeature.Destination.State: Equatable {}
 // MARK: - Private Method
 
 private extension PersistenceFailureFeature {
-
-    /// 復原前的二次確認內容，說明資料只搬到備份、不會被刪除
-    var recoveryConfirmation: AlertState<Destination.Alert> {
-        AlertState {
-            TextState("common.general.label.continueBlankDatabase")
-        } actions: {
-            ButtonState(role: .destructive, action: .confirmRecovery) {
-                TextState("common.general.label.keepBackupContinue")
-            }
-            ButtonState(role: .cancel) {
-                TextState("common.action.cancel")
-            }
-        } message: {
-            TextState("common.general.message.movesDataCannot")
-        }
-    }
 
     /// 依畫面操作、確認與復原結果更新阻斷畫面的狀態
     ///
@@ -147,13 +169,16 @@ private extension PersistenceFailureFeature {
     func core(state: inout State, action: Action) -> Effect<Action> {
         switch action {
         case .view(.recoveryTapped):
-            state.destination = .alert(recoveryConfirmation)
+            state.destination = .recoveryConfirmation()
             return .none
 
         case .destination(.presented(.alert(.confirmRecovery))):
             return recoverStore()
 
-        case .destination:
+        case .destination(.dismiss):
+            return .send(.delegate(.recoveryCancelled))
+
+        case .destination, .delegate:
             return .none
 
         case .recoveryResponse(.success):

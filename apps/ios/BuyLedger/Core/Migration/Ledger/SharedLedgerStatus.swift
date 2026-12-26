@@ -48,6 +48,12 @@ struct SharedLedgerStatus: Equatable, Sendable {
 
     /// 最近一次寫回 SwiftData 的結果，沒有寫回過或讀不懂時為 `nil`
     var lastAlignment: Alignment?
+
+    /// 切換後還沒完成的對齊使用的冷備份目錄名，沒有時為 `nil`
+    var alignmentBackupName: String?
+
+    /// 兩邊都沒有照片檔的訂單編號
+    var orderIDsMissingPhotos: [String] = []
 }
 
 // MARK: - Nested Types
@@ -65,6 +71,11 @@ extension SharedLedgerStatus {
 
         /// 上一次沒有完成的原因；執行到一半就終止、還沒開始或讀不懂時為 `nil`
         var failure: LandingFailure?
+
+        /// 開始過卻沒有完成，SwiftData 可能已經改寫了一部分
+        var isUnfinished: Bool {
+            self != Self()
+        }
     }
 
     /// 一次把共用資料庫的資料寫回 SwiftData 的結果
@@ -132,7 +143,9 @@ extension SharedLedgerStatus {
                     ),
                     backupName: alignment.backupName
                 )
-            }
+            },
+            alignmentBackupName: status.alignmentBackupName,
+            orderIDsMissingPhotos: status.orderIdsMissingPhotos
         )
     }
 }
@@ -144,5 +157,10 @@ extension SharedLedgerStatus {
     /// 訂單的筆數
     var orderCount: Int {
         recordCounts[.order] ?? 0
+    }
+
+    /// 匯入已經完成，也沒有等待重建
+    var isImported: Bool {
+        importCompletedAt != nil && !isRebuildPending
     }
 }

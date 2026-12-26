@@ -85,7 +85,7 @@ struct MigrationSuspicionTests {
         let operations = device.makeAssembly().makeOperations()
         _ = await operations.ledger.open()
         await operations.coordinator.resume(settlingThrough: nil)
-        await operations.coordinator.write(primary: {}, secondary: { .same })
+        await operations.coordinator.write(primary: {}, secondary: { .same }, onUnknownOutcome: {})
         await operations.coordinator.waitUntilIdle()
         try await operations.ledger.environment.object.close()
 
@@ -110,13 +110,14 @@ struct MigrationSuspicionTests {
         let firstLaunch = await device.launchAfterImport()
         _ = await firstLaunch.perform(.compareStoresDaily)
         let difference = ReturnedContentDifference(
-            primaryCode: "succeeded",
-            secondaryCode: "succeeded",
+            legacyCode: "succeeded",
+            sharedCode: "succeeded",
             fieldNames: ["name"]
         )
         await firstLaunch.operations.coordinator.write(
             primary: {},
-            secondary: { .different(difference) }
+            secondary: { .different(difference) },
+            onUnknownOutcome: {}
         )
         await firstLaunch.operations.coordinator.waitUntilIdle()
         try await firstLaunch.terminate()
@@ -149,7 +150,8 @@ struct MigrationSuspicionTests {
                 primary: { () async throws(PersistenceError) in
                     throw .saveFailed(underlying: TestErrors.makeUnderlyingError(message: "失敗"))
                 },
-                secondary: { .same }
+                secondary: { .same },
+                onUnknownOutcome: {}
             )
         }
         await firstLaunch.operations.coordinator.waitUntilIdle()

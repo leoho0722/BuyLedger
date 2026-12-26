@@ -318,6 +318,7 @@ struct CampaignReminderFeatureRebuildTests {
         )
     }
 
+    // spectra-scenario: campaign-calendar-reminder / Interrupted rebuild leaves a resolvable link
     /// 驗證重建後移除舊事件失敗時，連結維持指向新事件不回滾，並回報舊事件移除失敗
     @Test
     func reconcileRequested_重建後移除舊事件失敗_保留新連結並回報() async {

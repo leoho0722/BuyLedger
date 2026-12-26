@@ -32,6 +32,11 @@ if [ "$CONFIGURATION" = "Debug" ]; then
     DEBUG_BRIDGE=true
 fi
 
+# 效能測試以 Debug 執行，但要量測最佳化的 Kotlin；Gradle 外掛只在 CONFIGURATION 不是 Debug 或 Release 時才看這個變數
+if [ -n "${KOTLIN_FRAMEWORK_BUILD_TYPE:-}" ]; then
+    export CONFIGURATION="$KOTLIN_FRAMEWORK_BUILD_TYPE"
+fi
+
 cd "$SHARED_DIR"
 ./gradlew :bridge:embedSwiftExportForXcode -Pbuyledger.debugBridge="$DEBUG_BRIDGE"
 

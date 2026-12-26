@@ -13,7 +13,7 @@ import Testing
 
 @testable import BuyLedger
 
-/// 正式的 Service 依 `ledgerMirroring` 決定要不要在共用資料庫重做寫入的單元測試
+/// 正式的 Service 注入 `ledgerMirroring` 之後，在兩個資料庫執行寫入的單元測試
 struct LedgerMirroringCompositionTests {
 
     /// 驗證注入後三個 Service 的寫入都進到兩個資料庫，並記下寫入次數
@@ -55,49 +55,6 @@ struct LedgerMirroringCompositionTests {
         try device.remove()
     }
 
-    /// 驗證沒有注入時每個 Service 都回報問題，寫入仍存進 SwiftData
-    ///
-    /// - Throws: 讀寫 SwiftData 失敗時丟出錯誤
-    @Test
-    func liveValue_沒有注入_回報問題並只寫SwiftData() async throws {
-        // Given
-        let database = BuyLedgerDatabaseTestSupport.makeInMemoryDatabase()
-
-        // When
-        try await withDependencies {
-            $0.buyLedgerDatabase = database
-            $0.ledgerMirroring = nil
-            $0.uuid = .incrementing
-        } operation: {
-            try await withKnownIssue {
-                try await OrderService.liveValue
-                    .saveOrder(OrderServiceTestSupport.makeOrder(id: "A1"))
-            } matching: {
-                $0.description.contains("ledgerMirroring")
-            }
-            try await withKnownIssue {
-                try await CampaignService.liveValue
-                    .saveCampaign(.fixture(id: "C1", name: "四月團"))
-            } matching: {
-                $0.description.contains("ledgerMirroring")
-            }
-            try await withKnownIssue {
-                _ = try await LookupService.liveValue
-                    .addItem(.category, LookupItemAddition(name: "衣服", flags: .none))
-            } matching: {
-                $0.description.contains("ledgerMirroring")
-            }
-        }
-
-        // Then
-        let orders = try await OrderService.swiftData(database: database).fetchOrders()
-        let campaigns = try await CampaignService.swiftData(database: database).fetchCampaigns()
-        let read = await LookupService.swiftData(database: database).fetchCatalog()
-        #expect(orders.map(\.id) == ["A1"])
-        #expect(campaigns.map(\.id) == ["C1"])
-        #expect(read.catalog.categories == ["衣服"])
-    }
-
     // spectra-scenario: shadow-dual-write / Refreshing currency metadata
     /// 驗證刷新幣別清單只寫 SwiftData，不經過寫入協調者
     ///
@@ -114,16 +71,13 @@ struct LedgerMirroringCompositionTests {
                 try CurrencyMetadataServiceTestSupport.makeHTTPResponse(body: responseBody)
             )
             let database = BuyLedgerDatabaseTestSupport.makeInMemoryDatabase()
-            let service = withDependencies {
-                $0.ledgerMirroring = mirroring
-            } operation: {
-                CurrencyMetadataServiceTestSupport.makeService(
-                    database: database,
-                    httpClient: httpClient,
-                    apiKey: "network-test-key",
-                    now: Date(timeIntervalSince1970: 1_700_000_100)
-                )
-            }
+            let service = CurrencyMetadataServiceTestSupport.makeService(
+                database: database,
+                httpClient: httpClient,
+                apiKey: "network-test-key",
+                now: Date(timeIntervalSince1970: 1_700_000_100),
+                mirroring: mirroring
+            )
             // 停在快照時，經過協調者的寫入會留在佇列
             let snapshot = await mirroring.coordinator.takeSnapshot {}
 

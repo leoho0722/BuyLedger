@@ -96,7 +96,12 @@ struct MigrationIssueKindTests {
                 "profit, feeLines#1.missingInShared, margin.missingInApp",
                 "profit, feeLines#1, margin"
             ),
-            (.formulaMismatch, "unconvertible.unexpectedValue", ""),
+            (
+                .formulaMismatch,
+                "unconvertible.unreadableValue.feeEntries.rounding",
+                "feeEntries.rounding"
+            ),
+            (.formulaMismatch, "unconvertible.unstorableValue", ""),
             (.formulaMismatch, "sharedFailed.dataCorruption", ""),
             (.checksumMismatch, "039058c6 787c798e", ""),
             (.writeFailed, "insertAll diskFull", ""),

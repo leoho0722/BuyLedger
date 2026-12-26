@@ -75,6 +75,17 @@ extension ComparisonOutcome {
 
 extension ComparisonOutcome {
 
+    /// 兩邊的紀錄或照片不同；SwiftData 沒有訂單時由使用者決定，不算在內
+    var isDataDifferent: Bool {
+        switch self {
+        case .mismatched, .queueLost:
+            true
+
+        case .matched, .resultMismatched, .legacyStoreEmpty:
+            false
+        }
+    }
+
     /// 交給共用模組記錄的結果
     var sharedOutcome: SharedMigration.ComparisonOutcome {
         switch self {

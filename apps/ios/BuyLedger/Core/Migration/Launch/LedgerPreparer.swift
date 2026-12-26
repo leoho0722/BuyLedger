@@ -143,7 +143,7 @@ extension LedgerPreparer {
     func establishState(from access: SharedLedgerAccess) async {
         if stateStore.isInferenceNeeded, case .readable = access {
             // 先記錄再寫出狀態檔，兩者之間中斷時下次還會再記；相同的問題只留一筆
-            await ledger.recordMissingStateFile()
+            await ledger.recordIssue(MigrationIssue(.migrationStateMissing))
         }
         updateState { store throws(MigrationStateError) in
             try store.establish(from: access.markers)
@@ -170,8 +170,11 @@ extension LedgerPreparer {
 
     /// 使用者要求重新檢查時再準備一次；開著的資料庫可能有畫面在使用，只記下來由下次啟動移開
     ///
+    /// - Parameter countLegacyOrders: 計算 SwiftData 的訂單，讀不到時為 `nil`
     /// - Returns: 開啟與讀取的結果
-    func prepareAgain() async -> SharedLedgerAccess {
+    func prepareAgain(
+        countLegacyOrders: () async -> Int?
+    ) async -> SharedLedgerAccess {
         clearUnfinishedLaunches()
         recordUnfinishedLaunch()
         defer {
@@ -182,9 +185,16 @@ extension LedgerPreparer {
         let access = await ledger.open()
         await establishState(from: access)
         guard case .established(let state) = stateStore.access,
-              state.primaryStore == .swiftData,
-              state.pendingMoveAsideDirectoryName != nil || access.isBroken
-        else {
+              state.primaryStore == .swiftData else {
+            return access
+        }
+        var isMoveAsideNeeded = state.pendingMoveAsideDirectoryName != nil || access.isBroken
+        if !isMoveAsideNeeded, case .readable(let status) = access, await !ledger.isIntact() {
+            // 讀寫正常的檔案也可能已經毀損，切換之前會停在這裡；SwiftData 沒有訂單時要由使用者選擇，不可以移開
+            let legacyOrderCount = await countLegacyOrders() ?? 0
+            isMoveAsideNeeded = status.orderCount == 0 || legacyOrderCount > 0
+        }
+        guard isMoveAsideNeeded else {
             return access
         }
         guard !access.isOpen else {

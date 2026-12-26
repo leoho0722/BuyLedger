@@ -38,6 +38,10 @@ struct MigrationStateStoreReadTests {
         """
         {"schemaVersion": 1, "primaryStore": "swiftData", "everSharedPrimary": false,
         "unfinishedImportCount": "2"}
+        """,
+        """
+        {"schemaVersion": 1, "primaryStore": "swiftData", "everSharedPrimary": false,
+        "lastSwitchAttemptSourceChecksum": 7}
         """
     ]
 
@@ -88,7 +92,8 @@ struct MigrationStateStoreReadTests {
         let content = """
             {"schemaVersion": 1, "primaryStore": "swiftData", "writerBuild": "100",
             "everSharedPrimary": true, "pendingMoveAside": "moved", "switchedAt": 1000,
-            "landedAt": 2000, "unfinishedImportCount": 2}
+            "landedAt": 2000, "unfinishedImportCount": 2,
+            "lastSwitchAttemptSourceChecksum": "abc"}
             """
         try Data(content.utf8).write(
             to: MigrationStateStoreTestSupport.stateFileURL(in: directory)
@@ -105,7 +110,8 @@ struct MigrationStateStoreReadTests {
             pendingMoveAsideDirectoryName: "moved",
             switchedAt: EpochMilliseconds(1_000),
             landedAt: EpochMilliseconds(2_000),
-            unfinishedImportCount: 2
+            unfinishedImportCount: 2,
+            lastSwitchAttemptSourceChecksum: "abc"
         )
         #expect(store.access == .established(expected))
     }

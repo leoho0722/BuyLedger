@@ -7,7 +7,7 @@
 
 import SwiftUI
 
-/// 狀態頁的一種紀錄：名稱，以及現有資料與共用資料庫的筆數
+/// 狀態頁的一種紀錄：名稱，以及 SwiftData 與共用資料庫的筆數
 struct MigrationCountRow: View {
 
     // MARK: - Properties
@@ -21,7 +21,7 @@ struct MigrationCountRow: View {
     /// 紀錄的種類
     let entity: DatasetEntity
 
-    /// 現有資料的筆數，讀不出來時為 `nil`
+    /// SwiftData 的筆數，讀不出來時為 `nil`
     let legacyCount: Int?
 
     /// 共用資料庫的筆數，讀不出來時為 `nil`
@@ -74,7 +74,7 @@ private extension MigrationCountRow {
             : AnyLayout(HStackLayout(spacing: BLSpacing.medium))
     }
 
-    /// 現有資料的筆數文字
+    /// SwiftData 的筆數文字
     var legacyCountText: LocalizedStringResource {
         LocalizedStringResource(
             "settings.migration.label.legacyCount",

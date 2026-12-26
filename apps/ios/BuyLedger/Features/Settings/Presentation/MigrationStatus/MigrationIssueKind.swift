@@ -96,6 +96,9 @@ enum MigrationIssueKind: String, CaseIterable, Sendable {
 
     /// App 與共用模組的公式結果不同
     case formulaMismatch
+
+    /// 沒有改以共用資料庫為主
+    case primarySwitchAborted
 }
 
 // MARK: - Computed Properties
@@ -191,6 +194,9 @@ extension MigrationIssueKind {
 
         case .formulaMismatch:
             "settings.migration.label.formulaMismatch"
+
+        case .primarySwitchAborted:
+            "settings.migration.label.primarySwitchAborted"
         }
     }
 }
@@ -222,7 +228,7 @@ extension MigrationIssueKind {
              .duplicateReferenceName, .caseOnlyNameDifference, .multipleReminderLinks,
              .checksumMismatch, .checksumUnavailable, .constraintViolation, .writeFailed,
              .photoFailed, .migrationMetaLost, .migrationStateMissing, .legacyStoreEmpty,
-             .alignmentRemoved, .photoFileRestored, .photoFileMissing:
+             .alignmentRemoved, .photoFileRestored, .photoFileMissing, .primarySwitchAborted:
             ""
         }
     }

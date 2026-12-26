@@ -40,8 +40,8 @@ struct MigrationRebuildTests {
         }
         let campaigns = CampaignMirror(
             pair: MirroredPair(
-                primary: .swiftData(database: device.makeDatabase()),
-                secondary: faultyCampaigns,
+                legacy: .swiftData(database: device.makeDatabase()),
+                shared: faultyCampaigns,
                 mirroring: launch.mirroring
             )
         )

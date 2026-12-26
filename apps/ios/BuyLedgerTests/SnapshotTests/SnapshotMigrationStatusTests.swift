@@ -18,11 +18,15 @@ struct SnapshotMigrationStatusTests {
 
     // spectra-scenario: migration-diagnostics / Viewing the shadow period
     // spectra-scenario: migration-diagnostics / A landing that removed records
+    // spectra-scenario: migration-diagnostics / After a clean switch
+    // spectra-scenario: migration-diagnostics / A photo is missing from both stores
+    // spectra-scenario: migration-diagnostics / An aborted switch
+    // spectra-scenario: migration-diagnostics / SwiftData cannot be opened after the switch
     /// 驗證狀態頁在每一種狀態與外觀下的內容，畫面符合基準圖
     ///
     /// - Note: 使用 `EmptyReducer`，畫面不會送出任何 Service 呼叫
     /// - Note: 時區固定為 UTC，完成時間不受執行環境影響
-    /// - Note: 高度加到 1500 或 2700 露出全部列
+    /// - Note: 高度加到 1800 或 3000 露出全部列
     /// - Parameters:
     ///   - example: 要拍攝的狀態
     ///   - style: 淺色或深色外觀
@@ -139,16 +143,30 @@ extension SnapshotMigrationStatusTests {
         /// 讀不到共用資料庫，需要處理
         case unreadable
 
-        // MARK: - Computed Properties
+        /// 沒有切換到共用資料庫，需要處理
+        case switchAborted
+
+        /// 已經切換，每次寫入都寫回
+        case switched
+
+        /// 已經切換，有訂單的照片在兩邊都找不到
+        case photosMissing
+
+        /// 已經切換，對齊失敗而停止寫回
+        case writeBackStopped
+
+        /// 已經切換，SwiftData 打不開
+        case writeBackUnavailable
 
         /// 露出全部列需要的高度
         var height: CGFloat {
             switch self {
-            case .shadowing, .aligned:
-                2_700
+            case .shadowing, .aligned, .switchAborted, .switched, .photosMissing,
+                 .writeBackStopped, .writeBackUnavailable:
+                3_000
 
             case .notImported, .importing, .imported, .needsAttention, .unreadable:
-                1_500
+                1_800
             }
         }
 
@@ -181,15 +199,7 @@ extension SnapshotMigrationStatusTests {
                 makeState(
                     mode: .imported,
                     ledger: .readable(
-                        makeShadowingStatus(
-                            shadow: ShadowStatistics(
-                                startedAt: EpochMilliseconds(MigrationTestDevice.launchTime),
-                                writeCount: 1_280,
-                                checkCount: 40,
-                                lastCheckAt: EpochMilliseconds(receivedTime),
-                                lastCheckOutcome: .matched
-                            )
-                        )
+                        makeShadowingStatus(shadow: matchedShadow)
                     )
                 )
 
@@ -284,12 +294,80 @@ extension SnapshotMigrationStatusTests {
                     mode: .needsAttention(.sharedDatabaseUnreadable),
                     ledger: .unopenable
                 )
+
+            case .switchAborted:
+                makeState(
+                    mode: .needsAttention(.switchAborted),
+                    ledger: .readable(
+                        makeShadowingStatus(
+                            shadow: matchedShadow,
+                            issues: [
+                                MigrationIssue(.primarySwitchAborted, detail: "notEqual"),
+                            ]
+                        )
+                    )
+                )
+
+            case .switched:
+                makeState(
+                    mode: .sharedPrimary,
+                    ledger: .readable(makeShadowingStatus(shadow: matchedShadow)),
+                    primary: makeSwitchedPrimary(writeBack: .active)
+                )
+
+            case .photosMissing:
+                makeState(
+                    mode: .needsAttention(.photosMissing),
+                    ledger: .readable(
+                        makeShadowingStatus(
+                            shadow: matchedShadow,
+                            issues: [
+                                MigrationIssue(
+                                    .photoFileMissing,
+                                    entity: .order,
+                                    reference: "A0005"
+                                ),
+                            ],
+                            orderIDsMissingPhotos: ["A0005"]
+                        )
+                    ),
+                    primary: makeSwitchedPrimary(writeBack: .active)
+                )
+
+            case .writeBackStopped:
+                makeState(
+                    mode: .needsAttention(.alignmentFailed),
+                    ledger: .readable(makeShadowingStatus(shadow: matchedShadow)),
+                    primary: makeSwitchedPrimary(writeBack: .stopped)
+                )
+
+            case .writeBackUnavailable:
+                MigrationStatusFeature.State(
+                    mode: .needsAttention(.writeBackUnavailable),
+                    report: MigrationReport(
+                        legacyRecordCounts: nil,
+                        ledger: .readable(makeShadowingStatus(shadow: matchedShadow)),
+                        primary: makeSwitchedPrimary(writeBack: .unavailable)
+                    ),
+                    receivedAt: receivedTime
+                )
             }
         }
 
         /// 收到內容的時間，在雙重儲存開始的 15 天之後
         private var receivedTime: Date {
             MigrationTestDevice.launchTime.addingTimeInterval(86_400 * 15)
+        }
+
+        /// 雙重儲存進行 15 天，比對都相同的統計
+        private var matchedShadow: ShadowStatistics {
+            ShadowStatistics(
+                startedAt: EpochMilliseconds(MigrationTestDevice.launchTime),
+                writeCount: 1_280,
+                checkCount: 40,
+                lastCheckAt: EpochMilliseconds(receivedTime),
+                lastCheckOutcome: .matched
+            )
         }
 
         /// 每一種紀錄的筆數
@@ -306,22 +384,40 @@ extension SnapshotMigrationStatusTests {
             ]
         }
 
-        // MARK: - Private Method
-
         /// 建立讀出內容之後的狀態
         ///
         /// - Parameters:
         ///   - mode: 引擎的模式
         ///   - ledger: 共用資料庫的讀取結果
+        ///   - primary: 目前以哪一個資料庫為主
         /// - Returns: 狀態頁的內容
         private func makeState(
             mode: MigrationMode,
-            ledger: SharedLedgerAccess
+            ledger: SharedLedgerAccess,
+            primary: PrimaryStoreStatus = PrimaryStoreStatus(store: .swiftData)
         ) -> MigrationStatusFeature.State {
             MigrationStatusFeature.State(
                 mode: mode,
-                report: MigrationReport(legacyRecordCounts: recordCounts, ledger: ledger),
+                report: MigrationReport(
+                    legacyRecordCounts: recordCounts,
+                    ledger: ledger,
+                    primary: primary
+                ),
                 receivedAt: receivedTime
+            )
+        }
+
+        /// 建立已經改以共用資料庫為主的狀況
+        ///
+        /// - Parameter writeBack: 寫回的狀況
+        /// - Returns: 目前以哪一個資料庫為主
+        private func makeSwitchedPrimary(
+            writeBack: PrimaryStoreStatus.WriteBack
+        ) -> PrimaryStoreStatus {
+            PrimaryStoreStatus(
+                store: .shared,
+                switchedAt: EpochMilliseconds(MigrationTestDevice.switchTime),
+                writeBack: writeBack
             )
         }
 
@@ -329,13 +425,15 @@ extension SnapshotMigrationStatusTests {
         ///
         /// - Parameters:
         ///   - shadow: 雙重儲存與比對的統計
-        ///   - lastAlignment: 最近一次寫回現有資料的結果
+        ///   - lastAlignment: 最近一次更新 SwiftData 的結果
         ///   - issues: 記錄過的問題
+        ///   - orderIDsMissingPhotos: 有照片在兩個資料庫都找不到的訂單編號
         /// - Returns: 共用資料庫的遷移狀態
         private func makeShadowingStatus(
             shadow: ShadowStatistics,
             lastAlignment: SharedLedgerStatus.Alignment? = nil,
-            issues: [MigrationIssue] = []
+            issues: [MigrationIssue] = [],
+            orderIDsMissingPhotos: [String] = []
         ) -> SharedLedgerStatus {
             SharedLedgerStatus(
                 importCompletedAt: EpochMilliseconds(MigrationTestDevice.launchTime),
@@ -350,7 +448,8 @@ extension SnapshotMigrationStatusTests {
                     checkCount: 41,
                     lastCheckAt: EpochMilliseconds(receivedTime)
                 ),
-                lastAlignment: lastAlignment
+                lastAlignment: lastAlignment,
+                orderIDsMissingPhotos: orderIDsMissingPhotos
             )
         }
     }

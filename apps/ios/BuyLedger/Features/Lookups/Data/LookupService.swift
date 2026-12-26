@@ -185,15 +185,15 @@ extension LookupService {
 
 extension LookupService: DependencyKey {
 
-    /// 正式 App 讀寫注入的資料庫，寫入另外在共用資料庫重做一次
+    /// 正式 App 讀寫主要來源的資料庫，寫入另外在另一個資料庫重做一次
     ///
     /// - Note: 必須是 computed property，測試才能用 `withDependencies` 換掉資料庫相依
     static var liveValue: Self {
         @Dependency(\.buyLedgerDatabase) var database
         @Dependency(\.ledgerMirroring) var mirroring
         guard let mirroring else {
-            reportIssue("沒有注入 ledgerMirroring，主檔的寫入不會在共用資料庫重做")
-            return .swiftData(database: database)
+            // 只讀寫 SwiftData 時，寫入會在下次對齊時被共用資料庫的內容取代
+            fatalError("ledgerMirroring must be injected before LookupService.liveValue is used.")
         }
         return LookupMirror(database: database, mirroring: mirroring).service
     }

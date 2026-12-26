@@ -7,7 +7,6 @@
 
 import ComposableArchitecture
 import Foundation
-import SwiftData
 
 /// 讀取與更新支援幣別主檔的操作入口；正式實作在 `liveValue`、Preview 假資料在 `previewValue`、測試預設值在 `testValue`
 struct CurrencyMetadataService: Sendable {
@@ -50,23 +49,32 @@ extension CurrencyMetadataService {
 
 extension CurrencyMetadataService: DependencyKey {
 
-    /// 正式 App 使用注入的資料庫、HTTP、設定來源與目前時間
+    /// 正式 App 使用注入的資料庫、HTTP、設定來源與目前時間；快取和帳本存在同一個資料庫，不雙寫
     ///
     /// - Note: 必須是 computed property，測試才能用 `withDependencies` 換掉 Database、Client、Store 與時間
     static var liveValue: Self {
         @Dependency(\.buyLedgerDatabase) var database
+        @Dependency(\.ledgerMirroring) var mirroring
         @Dependency(\.httpClient) var httpClient
         @Dependency(\.appConfigurationStore) var configurationStore
         @Dependency(\.date) var date
 
+        // 主要來源在 App 啟動途中才決定，每次使用時才選
+        let makeCache: @Sendable () -> any CurrencyCacheProtocol = {
+            guard let mirroring, mirroring.coordinator.primaryStore == .shared else {
+                return SwiftDataCurrencyCache(database: database)
+            }
+            return SharedCurrencyCache(environment: mirroring.environment)
+        }
+
         return Self(
             fetchCodes: { () throws(CurrencyMetadataServiceError) in
-                try await Self.loadCodes(from: database)
+                try await Self.loadCodes(from: makeCache())
             },
             refreshIfStale: { ttl throws(CurrencyMetadataServiceError) in
                 try await Self.refreshCodesIfNeeded(
                     ttl: ttl,
-                    database: database,
+                    cache: makeCache(),
                     httpClient: httpClient,
                     configurationStore: configurationStore,
                     now: {
@@ -106,38 +114,31 @@ extension CurrencyMetadataService: DependencyKey {
 
 private extension CurrencyMetadataService {
 
-    /// 從資料庫讀取並排序快取中的幣別代碼
+    /// 讀取並排序快取中的幣別代碼
     ///
-    /// - Parameter database: 執行快取讀取的資料庫
+    /// - Parameter cache: 幣別快取
     /// - Returns: 已排序的支援幣別代碼
     /// - Throws: 讀取失敗時丟出
     ///   `.persistence(.storage(.fetchFailed(underlying:)))`
     static func loadCodes(
-        from database: any BuyLedgerDatabaseProtocol
+        from cache: any CurrencyCacheProtocol
     ) async throws(CurrencyMetadataServiceError) -> [CurrencyCode] {
-        let codes: [String]
         do throws(PersistenceError) {
-            codes = try await database.read { context throws(PersistenceError) in
-                let records = try PersistenceError.mapFetch {
-                    try context.fetch(FetchDescriptor<CurrencyMetadataRecord>())
+            return try await cache.fetch().codes
+                .sorted { lhs, rhs in
+                    lhs.localizedStandardCompare(rhs) == .orderedAscending
                 }
-                return records
-                    .map(\.code)
-                    .sorted { lhs, rhs in
-                        lhs.localizedStandardCompare(rhs) == .orderedAscending
-                    }
-            }
+                .map { CurrencyCode(rawValue: $0) }
         } catch {
             throw .persistence(.storage(error))
         }
-        return codes.map { CurrencyCode(rawValue: $0) }
     }
 
     /// 快取過期或不存在時取得支援幣別並替換快取
     ///
     /// - Parameters:
     ///   - ttl: 判斷快取是否過期的存活時間門檻
-    ///   - database: 執行快取讀寫的資料庫
+    ///   - cache: 幣別快取
     ///   - httpClient: 傳送幣別清單請求的 HTTP client
     ///   - configurationStore: 提供 API 金鑰的設定來源
     ///   - now: 判斷快取時間與標記更新時間的目前時刻
@@ -149,22 +150,14 @@ private extension CurrencyMetadataService {
     ///   快取儲存失敗時丟出 `.persistence(.storage(.saveFailed(underlying:)))`
     static func refreshCodesIfNeeded(
         ttl: TimeInterval,
-        database: any BuyLedgerDatabaseProtocol,
+        cache: any CurrencyCacheProtocol,
         httpClient: any HTTPClientProtocol,
         configurationStore: any AppConfigurationStoreProtocol,
         now: @Sendable () -> Date
     ) async throws(CurrencyMetadataServiceError) -> Bool {
         let latestUpdate: Date?
         do throws(PersistenceError) {
-            latestUpdate = try await database.read { context throws(PersistenceError) in
-                var descriptor = FetchDescriptor<CurrencyMetadataRecord>(sortBy: [
-                    SortDescriptor(\.lastUpdated, order: .reverse),
-                ])
-                descriptor.fetchLimit = 1
-                return try PersistenceError.mapFetch {
-                    try context.fetch(descriptor).first?.lastUpdated
-                }
-            }
+            latestUpdate = try await cache.fetch().updatedAt
         } catch {
             throw .persistence(.storage(error))
         }
@@ -177,32 +170,14 @@ private extension CurrencyMetadataService {
             using: httpClient,
             configurationStore: configurationStore
         )
-        do throws(CurrencyMetadataPersistenceError) {
-            try await database.write { context throws(CurrencyMetadataPersistenceError) in
-                guard !codes.isEmpty else {
-                    throw .emptyCodeList
-                }
+        guard !codes.isEmpty else {
+            throw .persistence(.emptyCodeList)
+        }
 
-                let records: [CurrencyMetadataRecord]
-                do throws(PersistenceError) {
-                    records = try PersistenceError.mapFetch {
-                        try context.fetch(FetchDescriptor<CurrencyMetadataRecord>())
-                    }
-                } catch {
-                    throw .storage(error)
-                }
-
-                for record in records {
-                    context.delete(record)
-                }
-
-                let lastUpdated = now()
-                for code in codes {
-                    context.insert(CurrencyMetadataRecord(code: code, lastUpdated: lastUpdated))
-                }
-            }
+        do throws(PersistenceError) {
+            try await cache.replaceAll(codes, updatedAt: now())
         } catch {
-            throw .persistence(error)
+            throw .persistence(.storage(error))
         }
         return true
     }

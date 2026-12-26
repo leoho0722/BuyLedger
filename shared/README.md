@@ -47,7 +47,7 @@ shared/
 ├── core-model/                     # 領域值型別、十進位運算、日曆與名稱排序
 ├── domain/                         # 財務公式、統計與主檔規則
 ├── data/                           # 共用帳本資料庫、照片檔案與 repository；資料表在 src/commonMain/sqldelight/
-├── migration/                      # 把 SwiftData 的資料匯入共用帳本，以及清空或移開帳本
+├── migration/                      # 把 SwiftData 的資料匯入共用帳本、清空或移開帳本，以及記錄切換與比對的結果
 ├── interop-probe/                  # 驗證 Swift Export 行為的型別，只在 Debug 建置使用
 ├── bridge/                         # 依賴組裝與 Swift 入口；api/ 是 Swift 介面摘要，src/iosDebugMain/ 只給 Debug 使用
 ├── parity-support/                 # 讀取與比對對照資料的測試程式，直接編進各模組的測試
@@ -63,14 +63,14 @@ shared/
 | 1 | `:domain` | iOS、Android | 財務公式、統計與主檔規則，只有純計算 |
 | 1 | `:interop-probe` | iOS | 驗證 Swift Export 行為的型別，只有 Debug 建置的 `:bridge` 會依賴它 |
 | 2 | `:data` | iOS、Android | 共用帳本資料庫、照片檔案與 repository |
-| 3 | `:migration` | iOS | 把 SwiftData 的資料匯入共用帳本，以及清空或移開帳本 |
+| 3 | `:migration` | iOS | 把 SwiftData 的資料匯入共用帳本、清空或移開帳本，以及記錄切換與比對的結果 |
 | 4 | `:bridge` | iOS、Android | 組裝所有模組，提供 Swift 的入口；Android App 建立時加入它的入口 |
 
 其他模組隨功能搬移陸續加入，完整的表見 `openspec/` 的 `kmp-shared-module` 規格。
 
 ## 共用帳本資料庫
 
-`:data` 以 SQLDelight 存取 `BuyLedger-shared.db`，內容和 iOS 的 SwiftData 相同。iOS 啟動後在背景把 SwiftData 的資料匯入這裡；正式資料仍在 SwiftData，畫面也還沒有讀取共用資料庫。
+`:data` 以 SQLDelight 存取 `BuyLedger-shared.db`，內容和 iOS 的 SwiftData 相同。它是 iOS 的正式資料：App 第一次以它為主之前從 SwiftData 匯入，之後畫面都讀寫這裡，並把每一筆寫入寫回 SwiftData，需要時才能換回前一個版本。
 
 | 目錄 | 內容 |
 | --- | --- |
@@ -97,13 +97,17 @@ shared/
 
 ### 匯入與移開
 
-`:migration` 提供三個物件，由 `:bridge` 的 `SharedEnvironment` 交給 Swift：
+`:migration` 的物件由 `:bridge` 的 `SharedEnvironment` 交給 Swift：
 
 | 物件 | 用途 |
 | --- | --- |
 | `MigrationLedger` | 開啟共用資料庫、讀取遷移狀態、記錄問題、清理照片 |
 | `LegacyImportSession` | 一次匯入：`begin` 清空帳本，`append…` 依序交付資料，`finish` 在一個交易內寫入並比對 checksum |
 | `LedgerReset` | 清空帳本或移開整個資料庫目錄的唯一入口 |
+| `ShadowJournal` | 記錄雙重儲存的起點、次數與比對結果 |
+| `SharedPrimaryJournal` | 記錄切換到共用資料庫，以及之後每次比對與對齊的結果 |
+| `LandingJournal` | 記錄把資料寫回 SwiftData (換回前一個版本、比對後對齊) 的筆數與完成時間 |
+| `FormulaReconciliation` | 以共用模組的公式計算 Swift 交來的資料，只供比對兩邊的公式 |
 
 - **照片以檔案路徑交付**：Swift 把照片寫進 `photoStagingDirectory`，`appendPhoto` 移進照片目錄。
 - **checksum 相同才算完成**；不同時清空帳本，並把不同的地方記進 `MigrationIssue`。
@@ -239,5 +243,6 @@ JDK 的版本只寫在 `gradle/gradle-daemon-jvm.properties`，CI 與 Xcode 的�
 | Xcode 顯示「KotlinBase.h 沒有 KT-90382 的修正」 | Kotlin 外掛改了任務名稱或輸出位置，以 `./gradlew :bridge:tasks --all` 對照，更新 `bridge/build.gradle.kts` 的 `swiftPackageTask` |
 | `checkModuleLayers` 顯示依賴方向的錯誤 | 把共用的型別移到較低層的模組 |
 | `checkModuleLayers` 顯示「不可依賴…，只有…可以」 | Koin 只能由 `:bridge`、SQLDelight 與它的 iOS 驅動只能由 `:data` 依賴；把用到的程式移到負責的模組 |
-| `checkKDoc` 顯示「缺少…」或「多了…」 | 補上或刪除訊息指出的 KDoc 與標籤，要寫哪些標籤見 `shared/CLAUDE.md` 的「KDoc」 |
+| `checkKDoc` 顯示「缺少…」、「多了…」或「…沒有說明」 | 補上或刪除訊息指出的 KDoc、標籤或標籤後的說明，要寫哪些標籤見 `shared/CLAUDE.md` 的「KDoc」 |
+| `checkKDoc` 顯示「無法檢查…」 | 檢查看不懂那一行的寫法：縮排有誤就修正縮排；是新的語法就在 `build-logic` 的 `KotlinDeclarations.kt` 加上讀法與測試 |
 | 出現數百個 `could not open '…(libkotlin….a.o)'` 警告 | 可以忽略：Kotlin 標準函式庫預先編好的物件檔沒有 `dsymutil` 讀得到的除錯資訊，不影響執行，也不影響自己程式碼的除錯。只在 Debug 重新連結時出現，Release 沒有 |

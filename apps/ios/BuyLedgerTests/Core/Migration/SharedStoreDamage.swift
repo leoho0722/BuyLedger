@@ -19,6 +19,9 @@ enum SharedStoreDamage: CaseIterable, Sendable {
     /// 把檔案內容換成不是資料庫的內容
     case contentReplaced
 
+    /// 檔案只剩前面一部分
+    case fileTruncated
+
     /// 遷移狀態的內容讀不懂
     case statusUnreadable
 
@@ -45,7 +48,7 @@ extension SharedStoreDamage {
         case .directoryRemoved:
             .fileMissing
 
-        case .contentReplaced, .statusUnreadable:
+        case .contentReplaced, .fileTruncated, .statusUnreadable:
             .unreadable
 
         case .freePageCountChanged:
@@ -67,6 +70,24 @@ extension SharedStoreDamage {
 
 extension SharedStoreDamage {
 
+    /// 破壞之後還讀得到的訂單筆數
+    ///
+    /// - Parameter orderCount: 破壞之前的筆數
+    /// - Returns: 筆數，讀不出來時為 `nil`
+    func readableOrderCount(of orderCount: Int) -> Int? {
+        switch self {
+        case .directoryRemoved, .contentReplaced, .fileTruncated, .statusUnreadable,
+             .schemaVersionRaised:
+            nil
+
+        case .freePageCountChanged, .completionMarkerRemoved:
+            orderCount
+
+        case .ordersRemoved:
+            0
+        }
+    }
+
     /// 破壞裝置上的共用資料庫；先結束使用它的啟動
     ///
     /// - Parameter device: 要破壞的裝置
@@ -78,6 +99,12 @@ extension SharedStoreDamage {
 
         case .contentReplaced:
             try device.damageSharedDatabase()
+
+        case .fileTruncated:
+            try device.executeOnSharedDatabase("PRAGMA journal_mode = DELETE")
+            let file = try FileHandle(forUpdating: device.sharedDatabaseURL)
+            try file.truncate(atOffset: 6_000)
+            try file.close()
 
         case .statusUnreadable:
             try device.makeSharedStatusUnreadable()

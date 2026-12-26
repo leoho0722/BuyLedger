@@ -13,6 +13,7 @@ import Testing
 /// `CampaignService` 的單元測試，涵蓋刪除開團時對訂單開團名稱與提醒連結的連動
 struct CampaignServiceDeleteTests {
 
+    // spectra-scenario: campaign-calendar-reminder / Deleting the campaign removes its link
     /// 驗證刪除開團時，訂單上的開團名稱與提醒連結一併移除，並回傳提醒的事件識別值
     ///
     /// - Throws: 開團查詢失敗時丟出 `PersistenceError.fetchFailed(underlying:)`；

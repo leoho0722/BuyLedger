@@ -23,7 +23,7 @@ struct LandingProcedure: Sendable {
     let ledger: SharedLedger
 
     /// 落地之前的冷備份
-    let backup: LandingBackup
+    let backup: LegacyStoreBackup
 
     /// 讀取共用資料庫的快照
     let sharedReader: SharedLedgerReader
@@ -47,20 +47,6 @@ struct LandingProcedure: Sendable {
 // MARK: - Internal Method
 
 extension LandingProcedure {
-
-    /// 把共用資料庫記為主要來源；之後才落地，落地中斷時下次啟動也會接著執行
-    ///
-    /// - Throws: 沒有可改寫的狀態檔或寫檔失敗時丟出 `MigrationStateError`
-    func makeSharedStorePrimary() async throws(MigrationStateError) {
-        var landingTimes = [await ledger.status()?.landedAt]
-        if case .established(let state) = stateStore.access {
-            landingTimes.append(state.landedAt)
-        }
-        // 要晚於上次寫回的時間，共用資料庫才算有還沒寫回的資料
-        try stateStore.recordSwitch(
-            at: EpochMilliseconds(now()).later(than: landingTimes.compactMap(\.self))
-        )
-    }
 
     /// 執行一次落地；沒有完成時狀態檔不變，也不清空共用資料庫
     ///
@@ -207,9 +193,7 @@ private extension LandingProcedure {
                     backupName: backupName
                 ) {
                 case .aligned(let newCounts):
-                    counts.insertedCount += newCounts.insertedCount
-                    counts.updatedCount += newCounts.updatedCount
-                    counts.removedCount += newCounts.removedCount
+                    counts = counts.adding(newCounts)
 
                 case .refused(let refusal):
                     return .refused(refusal)

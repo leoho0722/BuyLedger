@@ -184,7 +184,7 @@ struct MigrationStatusFeatureTests {
         #expect(state.lastAlignment == nil)
     }
 
-    /// 驗證只有匯入完成或正在比對時可以要求比對，其他模式下引擎不會執行
+    /// 驗證只有匯入完成、正在比對，或切換之後仍在寫回時可以要求比對，其他模式下引擎不會執行
     ///
     /// - Parameters:
     ///   - mode: 引擎的模式
@@ -196,10 +196,13 @@ struct MigrationStatusFeatureTests {
             (.importing, false),
             (.imported, true),
             (.comparing, true),
+            (.sharedPrimary, true),
+            (.needsAttention(.photosMissing), true),
+            (.needsAttention(.alignmentFailed), false),
             (.needsAttention(.repeatedInterruptions), false),
         ] as [(MigrationMode?, Bool)]
     )
-    func isCheckAvailable_各種模式_只在匯入完成後可以比對(
+    func isCheckAvailable_各種模式_只在引擎會執行時可以比對(
         mode: MigrationMode?,
         isAvailable: Bool
     ) {
@@ -211,6 +214,31 @@ struct MigrationStatusFeatureTests {
 
         // Then
         #expect(isCheckAvailable == isAvailable)
+    }
+
+    /// 驗證每次儲存是否寫入兩個資料庫：切換前看模式，切換後看有沒有寫回
+    ///
+    /// - Parameter example: 狀態頁收到的內容與預期的結果
+    @Test(arguments: DualSavingExample.allCases)
+    func isDualSaving_各種狀況_只在兩邊都寫入時成立(example: DualSavingExample) {
+        // Given
+        let state = MigrationStatusFeature.State(
+            mode: example.mode,
+            report: example.primary.map {
+                MigrationReport(
+                    legacyRecordCounts: nil,
+                    ledger: Self.makeLedger(isImportCompleted: true),
+                    primary: $0
+                )
+            }
+        )
+
+        // When
+        let isDualSaving = state.isDualSaving
+
+        // Then
+        #expect(isDualSaving == example.isDualSaving)
+        #expect(state.primaryStore == example.primary?.store)
     }
 
     // spectra-scenario: migration-diagnostics / A landing that removed records
@@ -253,6 +281,197 @@ struct MigrationStatusFeatureTests {
             issues.filter { $0.code == "alignmentRemoved" }.map(\.reference).sorted()
                 == ["A0002", "A0003"]
         )
+        try await assembly.environment.close()
+        try device.remove()
+    }
+
+    // spectra-scenario: migration-diagnostics / After a clean switch
+    /// 驗證切換之後以共用資料庫為主，顯示切換時間、寫回進行中，而且可以換回前一個版本
+    ///
+    /// - Throws: 建立裝置、讀寫任何一個資料庫或刪除目錄失敗時丟出錯誤
+    @Test(.timeLimit(.minutes(1)))
+    nonisolated func primary_切換之後_寫回進行中且可以換回() async throws {
+        // Given
+        let device = try MigrationTestDevice(inserting: [MigrationTestDevice.makeOrderRecord()])
+        let assembly = device.makeAssembly(
+            at: MigrationTestDevice.switchTime,
+            buildPrimaryStore: .shared
+        )
+
+        // When
+        let state = await makeStateAfterLaunch(assembly)
+
+        // Then
+        #expect(state.mode == .sharedPrimary)
+        #expect(
+            state.report?.primary == PrimaryStoreStatus(
+                store: .shared,
+                switchedAt: EpochMilliseconds(MigrationTestDevice.switchTime),
+                writeBack: .active
+            )
+        )
+        #expect(state.report?.primary.isRollbackAvailable == true)
+        #expect(state.orderIDsMissingPhotos == [])
+        #expect(state.lastAlignment == nil)
+        #expect(!state.isRecheckAvailable)
+        try await assembly.environment.close()
+        try device.remove()
+    }
+
+    // spectra-scenario: migration-diagnostics / An alignment removed a record
+    /// 驗證對齊刪除過訂單時，顯示刪除的筆數與冷備份，問題清單列出編號
+    ///
+    /// - Throws: 建立裝置、讀寫任何一個資料庫或刪除目錄失敗時丟出錯誤
+    @Test(.timeLimit(.minutes(1)))
+    nonisolated func lastAlignment_對齊刪除過訂單_顯示筆數備份與編號() async throws {
+        // Given
+        let device = try MigrationTestDevice(
+            inserting: ["A0001", "A0002"].map { MigrationTestDevice.makeOrderRecord(id: $0) }
+        )
+        try await device.terminateBeforeWriteBack { orders in
+            try await orders.removeOrder("A0002")
+        }
+        let assembly = device.makeAssembly(
+            at: MigrationTestDevice.landingTime,
+            buildPrimaryStore: .shared
+        )
+
+        // When
+        let state = await makeStateAfterLaunch(assembly)
+
+        // Then
+        #expect(state.mode == .sharedPrimary)
+        #expect(
+            state.lastAlignment == SharedLedgerStatus.Alignment(
+                completedAt: EpochMilliseconds(MigrationTestDevice.landingTime),
+                counts: ReverseAlignment.Counts(removedCount: 1),
+                backupName: "alignment-20261225T093015123Z"
+            )
+        )
+        #expect(state.report?.primary.writeBack == .active)
+        #expect(state.report?.primary.isRollbackAvailable == true)
+        guard case .items(let issues) = state.issuesContent else {
+            Issue.record("預期列出問題，實際是 \(state.issuesContent)")
+            return
+        }
+        #expect(
+            issues.filter { $0.code == "alignmentRemoved" }.map(\.reference) == ["A0002"]
+        )
+        try await assembly.environment.close()
+        try device.remove()
+    }
+
+    // spectra-scenario: migration-diagnostics / A photo is missing from both stores
+    /// 驗證照片在兩邊都找不到時列出訂單編號，仍然可以換回前一個版本
+    ///
+    /// - Throws: 建立裝置、讀寫任何一個資料庫或刪除目錄失敗時丟出錯誤
+    @Test(.timeLimit(.minutes(1)))
+    nonisolated func orderIDsMissingPhotos_照片在兩邊都找不到_列出編號且可以換回() async throws {
+        // Given
+        let photo = Data([1, 2, 3])
+        let device = try MigrationTestDevice(
+            inserting: [MigrationTestDevice.makeOrderRecord(id: "A0005", photos: [photo])]
+        )
+        try await device.launchSharedBuild().terminate()
+        try device.removeSharedPhotoFile(of: photo)
+        try device.replaceLegacyPhotos(ofOrder: "A0005", with: [])
+        let assembly = device.makeAssembly(
+            at: MigrationTestDevice.landingTime,
+            buildPrimaryStore: .shared
+        )
+
+        // When
+        let state = await makeStateAfterLaunch(assembly, sending: .compareStoresDaily)
+
+        // Then
+        #expect(state.mode == .needsAttention(.photosMissing))
+        #expect(state.orderIDsMissingPhotos == ["A0005"])
+        #expect(state.report?.primary.writeBack == .active)
+        #expect(state.report?.primary.isRollbackAvailable == true)
+        #expect(state.isCheckAvailable)
+        #expect(state.isRecheckAvailable)
+        try await assembly.environment.close()
+        try device.remove()
+    }
+
+    // spectra-scenario: migration-diagnostics / An aborted switch
+    /// 驗證切換中止時仍以 SwiftData 為主，需要處理而且可以重新檢查
+    ///
+    /// - Throws: 建立裝置、讀寫任何一個資料庫或刪除目錄失敗時丟出錯誤
+    @Test(.timeLimit(.minutes(1)))
+    nonisolated func primary_切換中止_仍以SwiftData為主且可以重新檢查() async throws {
+        // Given
+        let device = try MigrationTestDevice(inserting: [MigrationTestDevice.makeOrderRecord()])
+        try await device.launchAfterImport().terminate()
+        try device.changeSharedOrdersAfterEachImport()
+        let assembly = device.makeAssembly(
+            at: MigrationTestDevice.switchTime,
+            buildPrimaryStore: .shared
+        )
+
+        // When
+        let state = await makeStateAfterLaunch(assembly)
+
+        // Then
+        #expect(state.mode == .needsAttention(.switchAborted))
+        #expect(state.report?.primary == PrimaryStoreStatus(store: .swiftData))
+        #expect(state.isRecheckAvailable)
+        try await assembly.environment.close()
+        try device.remove()
+    }
+
+    // spectra-scenario: migration-diagnostics / SwiftData cannot be opened after the switch
+    /// 驗證切換後 SwiftData 打不開時，不能寫回也不能換回；重新檢查不會有作用，因此不提供
+    ///
+    /// - Throws: 建立裝置、讀寫任何一個資料庫或刪除目錄失敗時丟出錯誤
+    @Test(.timeLimit(.minutes(1)))
+    nonisolated func primary_切換後SwiftData打不開_不能寫回也不能換回() async throws {
+        // Given
+        let device = try MigrationTestDevice(inserting: [MigrationTestDevice.makeOrderRecord()])
+        try await device.launchSharedBuild().terminate()
+        let assembly = device.makeAssembly(
+            at: MigrationTestDevice.landingTime,
+            buildPrimaryStore: .shared,
+            isLegacyStoreAvailable: false
+        )
+
+        // When
+        let state = await makeStateAfterLaunch(assembly)
+
+        // Then
+        #expect(state.mode == .needsAttention(.writeBackUnavailable))
+        #expect(state.report?.primary.writeBack == .unavailable)
+        #expect(state.report?.primary.isRollbackAvailable == false)
+        #expect(!state.isCheckAvailable)
+        #expect(!state.isRecheckAvailable)
+        try await assembly.environment.close()
+        try device.remove()
+    }
+
+    /// 驗證對齊失敗而停止寫回時，不能換回前一個版本，但可以重新檢查
+    ///
+    /// - Throws: 建立裝置、讀寫任何一個資料庫或刪除目錄失敗時丟出錯誤
+    @Test(.timeLimit(.minutes(1)))
+    nonisolated func primary_對齊空間不足_停止寫回且可以重新檢查() async throws {
+        // Given
+        let device = try MigrationTestDevice(inserting: [MigrationTestDevice.makeOrderRecord()])
+        try await device.launchSharedBuild().terminate()
+        try device.changeSharedOrders()
+        let assembly = device.makeAssembly(
+            at: MigrationTestDevice.landingTime,
+            buildPrimaryStore: .shared,
+            availableCapacity: 0
+        )
+
+        // When
+        let state = await makeStateAfterLaunch(assembly, sending: .compareStoresDaily)
+
+        // Then
+        #expect(state.mode == .needsAttention(.insufficientSpace))
+        #expect(state.report?.primary.writeBack == .stopped)
+        #expect(state.report?.primary.isRollbackAvailable == false)
+        #expect(!state.isCheckAvailable)
+        #expect(state.isRecheckAvailable)
         try await assembly.environment.close()
         try device.remove()
     }
@@ -505,6 +724,95 @@ extension MigrationStatusFeatureTests {
         /// 預期的問題區段內容
         let issuesContent: MigrationStatusFeature.State.SectionContent<MigrationIssue>
     }
+
+    /// 是否寫入兩個資料庫的一種狀況
+    enum DualSavingExample: CaseIterable, Sendable {
+
+        /// 還沒讀出內容
+        case notLoaded
+
+        /// 還沒匯入
+        case notImported
+
+        /// 匯入完成
+        case imported
+
+        /// 切換中止，只寫 SwiftData
+        case switchAborted
+
+        /// 已經切換，每次寫入都寫回
+        case writingBack
+
+        /// 已經切換，有照片在兩邊都找不到，仍然寫回
+        case photosMissing
+
+        /// 已經切換，停止寫回
+        case writeBackStopped
+
+        /// 已經切換，SwiftData 打不開
+        case writeBackUnavailable
+
+        /// 引擎的模式
+        var mode: MigrationMode? {
+            switch self {
+            case .notLoaded:
+                nil
+
+            case .notImported:
+                .notImported
+
+            case .imported:
+                .imported
+
+            case .switchAborted:
+                .needsAttention(.switchAborted)
+
+            case .writingBack:
+                .sharedPrimary
+
+            case .photosMissing:
+                .needsAttention(.photosMissing)
+
+            case .writeBackStopped:
+                .needsAttention(.alignmentFailed)
+
+            case .writeBackUnavailable:
+                .needsAttention(.writeBackUnavailable)
+            }
+        }
+
+        /// 目前以哪一個資料庫為主，還沒讀出時為 `nil`
+        var primary: PrimaryStoreStatus? {
+            switch self {
+            case .notLoaded:
+                nil
+
+            case .notImported, .imported, .switchAborted:
+                PrimaryStoreStatus(store: .swiftData)
+
+            case .writingBack, .photosMissing:
+                PrimaryStoreStatus(store: .shared, writeBack: .active)
+
+            case .writeBackStopped:
+                PrimaryStoreStatus(store: .shared, writeBack: .stopped)
+
+            case .writeBackUnavailable:
+                PrimaryStoreStatus(store: .shared, writeBack: .unavailable)
+            }
+        }
+
+        /// 預期是否寫入兩個資料庫
+        var isDualSaving: Bool {
+            switch self {
+            case .imported, .writingBack, .photosMissing:
+                true
+
+            case .notLoaded, .notImported, .switchAborted, .writeBackStopped,
+                 .writeBackUnavailable:
+                false
+            }
+        }
+    }
 }
 
 // MARK: - Private Method
@@ -538,6 +846,26 @@ private extension MigrationStatusFeatureTests {
                 formula: formula
             )
         )
+    }
+
+    /// 啟動 App 並做完一件工作，取得狀態頁收到的內容
+    ///
+    /// - Parameters:
+    ///   - assembly: 這次啟動的組裝
+    ///   - request: 進入主內容之後執行的工作，`nil` 時只重新讀出內容
+    /// - Returns: 狀態頁的內容
+    nonisolated func makeStateAfterLaunch(
+        _ assembly: MigrationAssembly,
+        sending request: MigrationRequest? = nil
+    ) async -> MigrationStatusFeature.State {
+        let service = assembly.makeRuntime().service
+        await service.finishPreparing()
+        if let request {
+            service.send(request)
+        }
+        await service.waitUntilIdle()
+        let status = await service.refreshedStatus()
+        return MigrationStatusFeature.State(mode: status.mode, report: status.report)
     }
 
     /// 建立使用指定遷移服務的狀態頁 store

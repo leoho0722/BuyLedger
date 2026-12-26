@@ -50,7 +50,7 @@ struct PersistenceFailureFeatureTests {
         #expect(store.state.phase == .blocked)
     }
 
-    /// 驗證取消復原確認時關閉確認視窗，畫面仍維持阻斷，且不執行復原
+    /// 驗證取消復原確認時關閉確認視窗並回報上層，畫面仍維持阻斷，且不執行復原
     ///
     /// - Note: `testValue` 的 `quarantineStore` 為 `unimplemented`，非預期呼叫會使測試失敗
     @Test
@@ -68,6 +68,7 @@ struct PersistenceFailureFeatureTests {
         }
 
         // Then
+        await store.receive(\.delegate.recoveryCancelled)
         #expect(store.state.phase == .blocked)
     }
 
