@@ -1,6 +1,6 @@
 ## Context
 
-- KMP 遷移第 10 個 change，Phase 4 第二段。工作分支 `kmp/phase-4-shared-presentation-10`，自 `09` 的 PR 分支頂端切出；PR 目標是 `features/kmp-3.0.0`，描述寫明要先合併 `09` 的 PR，合併後出下一個 3.0.0 TestFlight build。
+- KMP 遷移第 10 個 change，Phase 4 第二段。工作分支 `kmp/phase-4-shared-presentation-10`，自 `09` 的 PR 分支頂端切出；PR 目標是 `features/kmp-3.0.0`，描述寫明要先合併 `09` 的 PR。和 `09`、`11`、`12` 共用 `12` 的 TestFlight build，不單獨出 build (`09` 的 G8)。
 - 閘門只擋合併與出 build，不擋開工：`09` 的 PR 還沒合併時可以先實作、測試與審查；`09` 之後的修正都要併入本分支，並重跑受影響的測試。
 - `09` 定下的寫法：
   - Store：`send` 在 main thread 同步執行 reducer，輸出有緩衝，Store 以畫面為粒度；一般副作用用 `Effect.Run`，會寫入帳本的用 `Effect.Commit`，費時的計算以 `compute` 交給計算用的派送器；Kotlin 呼叫 Swift 實作的 `suspend` 成員一律經 `callPlatform`。
@@ -189,9 +189,8 @@
 
 ### 收尾順序
 
-- 依 `kmp-migration-governance`「Each phase closes in a fixed order」：PR 帶實作與版號、build 號改動 → 合併進 feature branch → 從 feature branch 出 build、上傳、標 tag → 使用者實機逐畫面確認 → 才 archive (短命分支經 PR 合併)。
-- 本 change 不寫帳本資料，`09` 合併之後不必等它的觀察期就能合併與出 build。`09` 的觀察結果是 `11` 合併與出 build 的條件；`11` 可以先在自己的分支實作。
-- 決策來源：依 `01` 的收尾順序與 `09` 的觀察期設計。
+- 依 `kmp-migration-governance`「Each phase closes in a fixed order」的共用 build 規則：`09` 至 `12` 的 PR 都只差「前一個 PR 已合併」時依序合併，版號與 build 號由 `12` 的 PR 改 → 從 feature branch 出 `12` 的 build → 使用者在那個 build 逐畫面確認 → 四個 change 依序 archive (短命分支經 PR 合併)。
+- 決策來源：依 `01` 的收尾順序；四個 change 共用一個 build 是使用者的決定 (`09` 的 G8)。
 
 ## Implementation Contract
 
@@ -199,7 +198,7 @@
 - **案例表**：`preferences-cases.json` 由 Swift 錄製，`SettingsServiceCaseTests` 與 `PreferencesCodecTest` 都 0 失敗；`currency-catalog-cases.json`、`exchange-rate-cases.json` 由 Swift 錄製並在 Swift 端驗證；月目標 `0`、`12345.67`、`10000000` 來回不變；`AiSummaryProviderCatalogTests` 兩邊相同。
 - **每組換 Store**：該組 snapshot 不更新參考圖即通過；Kotlin Store 測試涵蓋被刪 TCA 測試的每個行為 (對照表寫進紀錄，含選擇器與 alert 的開關)；宿主測試以替身驗證輸出轉接與 `close()` 次數，每種輸出經 `.delegate` 與關閉時補送得到同一個父層 action。
 - **常駐分頁**：關卡變成 `ready` 之前沒有建立任何 Store，變成 `ready` 時兩個 Store 各建立一次，重複的 `ready` 不重建。
-- **第二個試點**：`QuoteStoreTest` 涵蓋併入的匯率子層；實機 (iPhone 12) 在報價金額欄連續輸入數字與「12.5」並換欄，游標不跳，清空與還原的行為與 2.8.0 相同 (使用者回報或截圖紀錄)。
+- **第二個試點**：`QuoteStoreTest` 涵蓋併入的匯率子層；使用者在 `12` 的 build 於報價金額欄連續輸入數字與「12.5」並換欄，游標不跳，清空與還原的行為與 2.8.0 相同 (使用者回報或截圖紀錄)。
 - **環境訊號**：`DashboardStoreTest`、`InsightsStoreTest` 以替身事件與 `Clock` 驗證跨日與改時區後重算；UI automation 在模擬器改時區後回到 App，總覽的本月數字與日期標題更新 (截圖紀錄)。
 - **啟動順序**：UI 測試先把月目標改成其他值，再以重設的啟動參數重新啟動，Kotlin 的總覽顯示預設的月目標；平台實作在建立時沒有取用底層的 Service (單元測試)。
 - **偏好同步**：第二、三組期間在 TCA 設定頁改月目標，Kotlin 總覽立即反映 (UI automation)；第四組之後在 Kotlin 設定頁改預設幣別，訂單新增表單的預設幣別跟著變 (UI automation)，UserDefaults 的值與遷移前寫入的值相同 (單元測試)。
@@ -220,5 +219,5 @@
 
 ## Migration Plan
 
-- 依「收尾順序」：合併後從 feature branch 出 3.0.0 的下一個 TestFlight build，使用者實機逐畫面確認後才 archive。
-- 回退：revert 本 change 的 PR，或裝回前一個 3.0.0 build；偏好設定的 key 與格式不變，2.8.0 照常讀取。
+- 依「收尾順序」：合併後不單獨出 build，使用者在 `12` 的 build 逐畫面確認後才 archive。
+- 回退：revert 本 change 的 PR，或裝回 2.8.0；偏好設定的 key 與格式不變，2.8.0 照常讀取。
