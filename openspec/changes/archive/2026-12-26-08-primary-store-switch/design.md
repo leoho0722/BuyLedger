@@ -170,7 +170,7 @@
 
 ### Phase 3 依固定順序收尾
 
-- 順序：以候選 commit 完成「以 2.7.0 的 tag 演練回退與再升級」 → 本 change 的 PR 同時帶實作與版號 (2.8.0、build 號為最大的 build tag 加 1，先 `git fetch --tags`) → 合併進 feature branch 並刪除 phase branch → 使用者做 Finder 本機備份 → 從 feature branch 上傳並標 `ios-v2.8.0-b<build>`，記錄上傳日與到期日 → 在 App Store Connect 把 2.6.0 以下設為過期 → 使用者安裝並在實機確認 → 使用者再做一次 Finder 本機備份，依 `01` 寫進 `apps/ios/README.md` 的取檔步驟確認備份內含切換後的共用資料庫與狀態檔 → 以短命分支 archive 並經自己的 PR 合併。修正走 `kmp/phase-3-fix-<m>`，只加 build 號，重做演練。
+- 順序：以候選 commit 完成「以 2.7.0 的 tag 演練回退與再升級」 → 本 change 的 PR 同時帶實作與版號 (2.8.0、build 號為最大的 build tag 加 1，先 `git fetch --tags`) → 合併進 feature branch 並刪除 phase branch → 使用者做 Finder 本機備份 → 從 feature branch 上傳並標 `ios-v2.8.0-b<build>` (實際先上傳再備份，見 `decisions.md` 的 V3)，記錄上傳日與到期日 → 在 App Store Connect 把 2.6.0 以下設為過期 → 使用者安裝並在實機確認 → 使用者再做一次 Finder 本機備份，依 `01` 寫進 `apps/ios/README.md` 的取檔步驟確認備份內含切換後的共用資料庫與狀態檔 → 以短命分支 archive 並經自己的 PR 合併。修正走 `kmp/phase-3-fix-<m>`，只加 build 號，重做演練。
 - 備份內容的檢查放在本 change：切換後共用資料庫才是使用者的主要資料，若它不在裝置備份內，到 `13` 才發現就太晚。
 - 決策來源：`01` 的規格；演練、設為過期與備份內容檢查依第二輪審查建議。
 

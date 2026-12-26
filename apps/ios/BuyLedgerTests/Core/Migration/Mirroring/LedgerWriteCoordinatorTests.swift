@@ -576,7 +576,7 @@ final class LedgerWriteCoordinatorTests: Sendable {
     }
 
     /// 驗證停止會等重做中的一筆結束，返回之後才可以清空第二個資料庫
-    @Test
+    @Test(.timeLimit(.minutes(1)))
     func stop_重做中的寫入還沒結束_等它結束才返回() async {
         // Given
         let coordinator = LedgerWriteCoordinator(stateStore: stateStore)
@@ -594,10 +594,13 @@ final class LedgerWriteCoordinatorTests: Sendable {
         await repeatStarted.wait()
 
         // When
-        // 立刻執行到第一個等待，停止已經排在下一筆寫入的前面
         let stopping = Task.immediate { [log] in
             await coordinator.stop()
             log.append("已停止")
+        }
+        // 停止的工作執行之後許可才會改變，這時再寫入一定排在它後面；逾時取消時離開迴圈
+        while coordinator.permission != .primaryOnly, !Task.isCancelled {
+            await Task.yield()
         }
         await write("2", through: coordinator)
         repeatMayFinish.send()
