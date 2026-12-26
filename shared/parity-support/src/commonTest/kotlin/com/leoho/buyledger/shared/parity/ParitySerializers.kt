@@ -10,8 +10,8 @@ import com.leoho.buyledger.shared.coremodel.FeeRateBase
 import com.leoho.buyledger.shared.coremodel.FeeRounding
 import com.leoho.buyledger.shared.coremodel.OrderStatus
 import com.leoho.buyledger.shared.coremodel.PaymentReceiptStatus
-import com.leoho.buyledger.shared.coremodel.RawValueEnum
-import com.leoho.buyledger.shared.coremodel.enumFromRawValue
+import com.leoho.buyledger.shared.coremodel.StoredValueEnum
+import com.leoho.buyledger.shared.coremodel.enumFromStoredValue
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.descriptors.PrimitiveKind
 import kotlinx.serialization.descriptors.PrimitiveSerialDescriptor
@@ -53,7 +53,7 @@ internal object DecimalSerializer : KSerializer<BigDecimal> {
  * @param name 描述器名稱，前面加上 `parity.`
  * @property parse 把保存值轉成列舉，不認得時回傳失敗的 `Result`
  */
-internal abstract class RawValueSerializer<T : RawValueEnum>(
+internal abstract class StoredValueSerializer<T : StoredValueEnum>(
     name: String,
     private val parse: (String) -> Result<T>,
 ) : KSerializer<T> {
@@ -67,46 +67,46 @@ internal abstract class RawValueSerializer<T : RawValueEnum>(
      * @param encoder 寫入的目的地
      * @param value 要寫入的列舉
      */
-    override fun serialize(encoder: Encoder, value: T) = encoder.encodeString(value.rawValue)
+    override fun serialize(encoder: Encoder, value: T) = encoder.encodeString(value.storedValue)
 
     /**
      * 讀取保存值並轉成列舉
      *
      * @param decoder 讀取字串的解碼器
      * @return 保存值對應的列舉項目
-     * @throws com.leoho.buyledger.shared.coremodel.UnknownRawValueException 保存值不是 [T] 的任何項目時
+     * @throws com.leoho.buyledger.shared.coremodel.UnknownStoredValueException 保存值不是 [T] 的任何項目時
      */
     override fun deserialize(decoder: Decoder): T = parse(decoder.decodeString()).getOrThrow()
 }
 
 /** 以保存值讀寫 [OrderStatus] */
 internal object OrderStatusSerializer :
-    RawValueSerializer<OrderStatus>("OrderStatus", { enumFromRawValue(it) })
+    StoredValueSerializer<OrderStatus>("OrderStatus", { enumFromStoredValue(it) })
 
 /** 以保存值讀寫 [PaymentReceiptStatus] */
 internal object PaymentReceiptStatusSerializer :
-    RawValueSerializer<PaymentReceiptStatus>("PaymentReceiptStatus", { enumFromRawValue(it) })
+    StoredValueSerializer<PaymentReceiptStatus>("PaymentReceiptStatus", { enumFromStoredValue(it) })
 
 /** 以保存值讀寫 [CampaignStatus] */
 internal object CampaignStatusSerializer :
-    RawValueSerializer<CampaignStatus>("CampaignStatus", { enumFromRawValue(it) })
+    StoredValueSerializer<CampaignStatus>("CampaignStatus", { enumFromStoredValue(it) })
 
 /** 以保存值讀寫 [CustomerTier] */
 internal object CustomerTierSerializer :
-    RawValueSerializer<CustomerTier>("CustomerTier", { enumFromRawValue(it) })
+    StoredValueSerializer<CustomerTier>("CustomerTier", { enumFromStoredValue(it) })
 
 /** 以保存值讀寫 [FeeCalculation] */
 internal object FeeCalculationSerializer :
-    RawValueSerializer<FeeCalculation>("FeeCalculation", { enumFromRawValue(it) })
+    StoredValueSerializer<FeeCalculation>("FeeCalculation", { enumFromStoredValue(it) })
 
 /** 以保存值讀寫 [FeeRateBase] */
 internal object FeeRateBaseSerializer :
-    RawValueSerializer<FeeRateBase>("FeeRateBase", { enumFromRawValue(it) })
+    StoredValueSerializer<FeeRateBase>("FeeRateBase", { enumFromStoredValue(it) })
 
 /** 以保存值讀寫 [FeeRounding] */
 internal object FeeRoundingSerializer :
-    RawValueSerializer<FeeRounding>("FeeRounding", { enumFromRawValue(it) })
+    StoredValueSerializer<FeeRounding>("FeeRounding", { enumFromStoredValue(it) })
 
 /** 以保存值讀寫 [FeeEntryOrigin] */
 internal object FeeEntryOriginSerializer :
-    RawValueSerializer<FeeEntryOrigin>("FeeEntryOrigin", { enumFromRawValue(it) })
+    StoredValueSerializer<FeeEntryOrigin>("FeeEntryOrigin", { enumFromStoredValue(it) })

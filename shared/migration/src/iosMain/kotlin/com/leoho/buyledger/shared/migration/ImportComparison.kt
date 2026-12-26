@@ -12,7 +12,7 @@ import com.leoho.buyledger.shared.data.checksum.DatasetReport
 internal fun ImportSource.differences(report: DatasetReport): List<MigrationFinding> = buildList {
     add(mismatch(detail = "source=$checksum shared=${report.checksum}"))
 
-    val sharedEntities = report.entities.associateBy { it.entity.rawValue }
+    val sharedEntities = report.entities.associateBy { it.entity.storedValue }
     for (source in entities) {
         val shared = sharedEntities[source.entity]
         if (shared?.checksum == source.checksum) continue
@@ -27,16 +27,16 @@ internal fun ImportSource.differences(report: DatasetReport): List<MigrationFind
 
     val corruptedOrderIds = report.corruptedPhotos.map { it.orderId }.toSet()
     report.corruptedPhotos.forEach {
-        add(mismatch(DatasetEntity.ORDER.rawValue, it.orderId, detail = "corruptedPhoto ${it.sha256}"))
+        add(mismatch(DatasetEntity.ORDER.storedValue, it.orderId, detail = "corruptedPhoto ${it.sha256}"))
     }
 
     val sourceRecords = groupRecords(records.map { Record(it.entity, it.key, it.sha256) })
-    val sharedRecords = groupRecords(report.records.map { Record(it.entity.rawValue, it.key, it.sha256) })
+    val sharedRecords = groupRecords(report.records.map { Record(it.entity.storedValue, it.key, it.sha256) })
     for ((id, source) in sourceRecords) {
         val shared = sharedRecords[id]
         when {
             // 照片毀損的訂單沒有雜湊，已經在上面列出
-            id.entity == DatasetEntity.ORDER.rawValue && id.key in corruptedOrderIds -> continue
+            id.entity == DatasetEntity.ORDER.storedValue && id.key in corruptedOrderIds -> continue
             shared == null -> add(mismatch(id.entity, source.reference, detail = "missing"))
             shared.hashes != source.hashes -> add(mismatch(id.entity, source.reference, detail = "different"))
         }
@@ -105,7 +105,7 @@ private class RecordGroup(val reference: String, val hashes: List<String>)
  */
 private fun groupRecords(records: List<Record>): Map<RecordId, RecordGroup> =
     records.groupBy { it.entity }.flatMap { (rawEntity, entityRecords) ->
-        val entity = DatasetEntity.entries.firstOrNull { it.rawValue == rawEntity }
+        val entity = DatasetEntity.entries.firstOrNull { it.storedValue == rawEntity }
         entityRecords.withIndex().groupBy { it.value.key }.map { (key, group) ->
             RecordId(rawEntity, key) to
                 RecordGroup(reference(entity, key, group.first().index), group.map { it.value.sha256 }.sorted())

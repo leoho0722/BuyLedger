@@ -54,11 +54,7 @@ extension RepositoryScenarioRunner {
     func run(_ operation: RepositoryOperation) async throws -> RepositoryResult {
         switch operation {
         case .fetchOrders:
-            return .orders(
-                lines: try await orderService.fetchOrders().map {
-                    DatasetLine(LegacyOrder(includingPhotoHashes: OrderRecord(order: $0))).text
-                }
-            )
+            return orders(try await orderService.fetchOrders())
 
         case .createOrder(let order):
             return try await catchingCollision { () throws(OrderError) in
@@ -66,18 +62,24 @@ extension RepositoryScenarioRunner {
             }
 
         case .saveOrder(let order):
-            try await orderService.saveOrder(order.ledgerOrder)
+            let base = try await storedOrders([order.id])[0]
+            try await orderService.saveOrder(order.ledgerOrder, base)
             return .completed
 
-        case .saveOrders(let orders):
-            try await orderService.saveOrders(orders.map(\.ledgerOrder))
-            return .completed
+        case .updateStatus(let ids, let status):
+            let seenOrders = try await storedOrders(ids).map { SeenOrder($0) }
+            return orders(try await orderService.updateStatus(seenOrders, status))
+
+        case .updateReceiptStatus(let id, let status):
+            let seenOrder = SeenOrder(try await storedOrders([id])[0])
+            return orders(try await orderService.updateReceiptStatus(seenOrder, status))
 
         case .fetchOrderPhotos(let id):
             return .photos(sha256: try await orderService.fetchOrderPhotos(id).map(\.sha256))
 
         case .saveOrderPersistingPhotos(let order):
-            try await orderService.saveOrderPersistingPhotos(order.ledgerOrder)
+            let base = try await storedOrders([order.id])[0]
+            try await orderService.saveOrderPersistingPhotos(order.ledgerOrder, base)
             return .completed
 
         case .removeOrder(let id):
@@ -85,8 +87,9 @@ extension RepositoryScenarioRunner {
             return .completed
 
         case .mergeOrders(let newOrder, let consumedIDs):
+            let sources = try await storedOrders(consumedIDs)
             return try await catchingCollision { () throws(OrderError) in
-                try await orderService.mergeOrders(newOrder.ledgerOrder, consumedIDs)
+                try await orderService.mergeOrders(newOrder.ledgerOrder, sources)
             }
 
         case .fetchCampaigns:
@@ -190,6 +193,33 @@ extension RepositoryScenarioRunner {
 // MARK: - Private Method
 
 private extension RepositoryScenarioRunner {
+
+    /// 讀取目前保存的訂單，作為寫入的基底
+    ///
+    /// - Parameter ids: 訂單編號
+    /// - Returns: 不含照片的訂單，依 `ids` 的順序
+    /// - Throws: 資料庫無法讀取，或有編號不存在時拋出錯誤
+    func storedOrders(_ ids: [String]) async throws -> [LedgerOrder] {
+        let allOrders = try await orderService.fetchOrders()
+        return try ids.map { id in
+            guard let order = allOrders.first(where: { $0.id == id }) else {
+                throw ParityFixtureError.invalidInput(reason: "找不到訂單 \(id)")
+            }
+            return order
+        }
+    }
+
+    /// 只回傳訂單的結果
+    ///
+    /// - Parameter orders: 訂單
+    /// - Returns: 每筆訂單一行
+    func orders(_ orders: [LedgerOrder]) -> RepositoryResult {
+        .orders(
+            lines: orders.map {
+                DatasetLine(LegacyOrder(includingPhotoHashes: OrderRecord(order: $0))).text
+            }
+        )
+    }
 
     /// 執行會檢查編號的寫入，編號已存在時轉成結果
     ///

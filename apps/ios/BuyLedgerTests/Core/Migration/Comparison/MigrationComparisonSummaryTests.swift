@@ -24,19 +24,13 @@ struct MigrationComparisonSummaryTests {
             inserting: [
                 CategoryRecord(name: "Snacks"),
                 MigrationTestDevice.makeOrderRecord(customerName: "Wang Xiaoming"),
+                MigrationTestDevice.makeOrderRecord(id: "A0002"),
+                MigrationTestDevice.makeOrderRecord(id: "A0003"),
             ]
         )
         try await device.launchAfterImport().terminate()
         let comparisonTime = MigrationTestDevice.launchTime.addingTimeInterval(3.5 * 86_400)
         let launch = await device.launch(device.makeAssembly(at: comparisonTime))
-        let orders = OrderMirror(
-            database: device.makeDatabase(),
-            mirroring: launch.mirroring,
-            makeUUID: { UUID() }
-        )
-        try await orders.service.createOrder(.fixture(id: "A0002"))
-        try await orders.service.createOrder(.fixture(id: "A0003"))
-        await launch.operations.coordinator.waitUntilIdle()
         try await AlignmentTestSupport.saveSharedOrders(
             [.fixture(id: "A0001", notes: "只在共用資料庫")],
             in: launch.operations.ledger.environment
@@ -60,7 +54,7 @@ struct MigrationComparisonSummaryTests {
                     "records.order": "3",
                     "differingEntities": "order",
                     "shadowDays": "3",
-                    "writes": "2",
+                    "writes": "0",
                     "comparisons": "1",
                     "mismatches": "1",
                     "lostQueues": "0",

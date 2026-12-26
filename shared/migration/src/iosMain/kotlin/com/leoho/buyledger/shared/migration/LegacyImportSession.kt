@@ -206,7 +206,7 @@ public class LegacyImportSession internal constructor(
         if (photo == null) {
             val finding = MigrationFinding(
                 code = SharedFindingCode.PHOTO_FAILED.code,
-                entity = DatasetEntity.ORDER.rawValue,
+                entity = DatasetEntity.ORDER.storedValue,
                 reference = orderId,
                 detail = "photos#${position + 1} ${adopted?.failureOrNull()?.diagnosticCode ?: "outOfOrder"}",
             )
@@ -367,7 +367,7 @@ public class LegacyImportSession internal constructor(
      */
     private suspend fun end(failure: PersistenceFailure, entity: DatasetEntity, reference: String): ImportOutcome {
         fun finding(code: SharedFindingCode, detail: String) =
-            listOf(MigrationFinding(code.code, entity.rawValue, reference, detail))
+            listOf(MigrationFinding(code.code, entity.storedValue, reference, detail))
         return when {
             failure is PersistenceFailure.DataCorruption ->
                 end(ImportOutcome.INVALID_VALUE, finding(SharedFindingCode.INVALID_VALUE, failure.field))
@@ -451,4 +451,4 @@ public fun makeLegacyImportSession(
  * @return 以紀錄種類名稱為鍵、筆數為值的 JSON 物件
  */
 private fun DatasetReport.entityCountsJson(): String =
-    entities.joinToString(",", prefix = "{", postfix = "}") { "\"${it.entity.rawValue}\":${it.recordCount}" }
+    entities.joinToString(",", prefix = "{", postfix = "}") { "\"${it.entity.storedValue}\":${it.recordCount}" }

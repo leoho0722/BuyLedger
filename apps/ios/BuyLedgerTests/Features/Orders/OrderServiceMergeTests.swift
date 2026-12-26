@@ -13,6 +13,7 @@ import Testing
 /// `OrderService` 的單元測試，涵蓋合併結果的寫入、來源狀態標記，以及失敗時的落盤範圍
 struct OrderServiceMergeTests {
 
+    // spectra-scenario: order-merge / Save commits the merge
     /// 驗證合併兩筆來源訂單後，結果新增一筆並帶入兩個來源編號、草稿的類別、金額與狀態，兩筆來源改標為已合併，其餘訂單都不標為已合併
     ///
     /// - Throws: 合併時以 `OrderError` 丟出 `.identifierCollision(id:)`、
@@ -38,7 +39,7 @@ struct OrderServiceMergeTests {
         let service = OrderServiceTestSupport.makeService(database: database)
 
         // When
-        try await service.mergeOrders(merged, [primaryID, secondaryID, merged.id])
+        try await service.mergeOrders(merged, [primary, secondary, merged])
 
         // Then
         let stored = try await service.fetchOrders()
@@ -58,6 +59,7 @@ struct OrderServiceMergeTests {
         #expect(untouched.allSatisfy { $0.status != .merged })
     }
 
+    // spectra-scenario: order-merge / Identifier collision aborts the merge
     /// 驗證合併結果的識別值撞到既有訂單時，合併丟出撞號錯誤，既有訂單的欄位與照片都不被覆寫，兩筆來源的狀態也維持原狀
     ///
     /// - Throws: 準備或讀取失敗時丟出 `.saveFailed(underlying:)` 或 `.fetchFailed(underlying:)`；
@@ -81,7 +83,7 @@ struct OrderServiceMergeTests {
 
         // When
         do {
-            try await service.mergeOrders(attempted, [primary.id, secondary.id])
+            try await service.mergeOrders(attempted, [primary, secondary])
         } catch {
             actualError = error
         }
@@ -93,7 +95,7 @@ struct OrderServiceMergeTests {
         case .identifierCollision(let id):
             actualCollisionID = id
 
-        case .storage:
+        case .conflict, .statusConflict, .mergeSourcesChanged, .storage:
             actualCollisionID = nil
         }
         let storedCollisionID = try #require(actualCollisionID)
@@ -143,7 +145,7 @@ struct OrderServiceMergeTests {
         do {
             try await service.mergeOrders(
                 OrderServiceTestSupport.makeOrder(id: "ORDER-MERGE-FAIL-RESULT"),
-                [initial.id]
+                [initial]
             )
         } catch {
             actualError = error
@@ -153,13 +155,11 @@ struct OrderServiceMergeTests {
         let error = try #require(actualError)
         let actualFailureDescription: String?
         switch error {
-        case .identifierCollision:
-            actualFailureDescription = nil
-
         case .storage(.fetchFailed(let underlying)):
             actualFailureDescription = underlying.localizedDescription
 
-        case .storage(.saveFailed), .storage(.containerCreationFailed):
+        case .identifierCollision, .conflict, .statusConflict, .mergeSourcesChanged,
+            .storage(.saveFailed), .storage(.containerCreationFailed):
             actualFailureDescription = nil
         }
         let failureDescription = try #require(actualFailureDescription)
@@ -170,7 +170,8 @@ struct OrderServiceMergeTests {
         #expect(storedSource.status == initial.status)
     }
 
-    /// 驗證合併主體執行後磁碟 store 的存檔確實失敗時，`mergeOrders` 丟出儲存錯誤，資料庫只剩來源訂單且其狀態不變，不留下合併結果
+    // spectra-scenario: order-merge / Persistence failure leaves no partial merge
+    /// 驗證合併主體執行後磁碟 store 的存檔確實失敗時，`mergeOrders` 丟出儲存錯誤，資料庫只剩兩筆來源訂單且其狀態不變，不留下合併結果
     ///
     /// - Throws: `makeDiskFixture` 建立時丟出底層檔案或 SwiftData 錯誤；
     ///   讀取失敗時丟出 `.fetchFailed(underlying:)`；未取得合併錯誤、儲存錯誤或原訂單時由
@@ -178,8 +179,11 @@ struct OrderServiceMergeTests {
     @Test
     func mergeOrders_真正儲存失敗_不留下合併結果() async throws {
         // Given
-        let source = OrderServiceTestSupport.makeOrder(id: "ORDER-MERGE-SAVE-FAIL-SOURCE")
-        let fixture = try ResidueProbeModels.makeDiskFixture(orders: [source])
+        let sources = [
+            OrderServiceTestSupport.makeOrder(id: "ORDER-MERGE-SAVE-FAIL-SOURCE-1"),
+            OrderServiceTestSupport.makeOrder(id: "ORDER-MERGE-SAVE-FAIL-SOURCE-2"),
+        ]
+        let fixture = try ResidueProbeModels.makeDiskFixture(orders: sources)
         defer {
             BuyLedgerDatabaseTestSupport.removeTemporaryDirectory(at: fixture.directoryURL)
         }
@@ -193,7 +197,7 @@ struct OrderServiceMergeTests {
         do {
             try await service.mergeOrders(
                 OrderServiceTestSupport.makeOrder(id: "ORDER-MERGE-SAVE-FAIL-RESULT"),
-                [source.id]
+                sources
             )
         } catch {
             actualError = error
@@ -206,7 +210,7 @@ struct OrderServiceMergeTests {
         case .storage(let storageError):
             actualStorageError = storageError
 
-        case .identifierCollision:
+        case .identifierCollision, .conflict, .statusConflict, .mergeSourcesChanged:
             actualStorageError = nil
         }
         let storageError = try #require(actualStorageError)
@@ -220,9 +224,8 @@ struct OrderServiceMergeTests {
         }
         #expect(isSaveFailure)
         let stored = try await service.fetchOrders()
-        #expect(stored.map(\.id) == [source.id])
-        let storedSource = try #require(stored.first)
-        #expect(storedSource.status == source.status)
+        #expect(stored.map(\.id) == sources.map(\.id))
+        #expect(stored.map(\.status) == sources.map(\.status))
     }
 
     /// 驗證從五十筆訂單中合併兩筆時，兩筆來源標為已合併，其餘四十八筆仍為原狀態且照片完整保留
@@ -249,8 +252,10 @@ struct OrderServiceMergeTests {
         let merged = OrderServiceTestSupport.makeOrder(id: "BL-MERGEBULK-NEW", photos: [photo])
         let service = OrderServiceTestSupport.makeService(database: database)
 
+        let sources = seeded.filter { [primaryID, secondaryID].contains($0.id) }
+
         // When
-        try await service.mergeOrders(merged, [primaryID, secondaryID])
+        try await service.mergeOrders(merged, sources)
 
         // Then
         let stored = try await service.fetchOrders()

@@ -5,14 +5,16 @@
 //  Created by Leo Ho on 2026/10/9.
 //
 
+import BuyLedgerShared
 import ComposableArchitecture
 import Foundation
 import Testing
 
 @testable import BuyLedger
 
-/// `RootLaunchFeature` 的單元測試，涵蓋主內容出現之前的關卡、幣別快取寫入，以及系統時間變更的通知
+/// `RootLaunchFeature` 的單元測試，涵蓋主內容出現之前的關卡、幣別快取寫入，以及系統時間與帳本變更的通知
 @MainActor
+@Suite(.dependencies(LedgerChangeClient.keepUnchanged))
 struct RootLaunchFeatureTests {
 
     // spectra-scenario: legacy-store-import / The move is interrupted between any two steps
@@ -41,8 +43,57 @@ struct RootLaunchFeatureTests {
         gates.continuation.finish()
         await store.receive(\.gateChanged) {
             $0.updateGate(to: .ready)
+            $0.isObservingLedgerChanges = true
         }
         await store.finish()
+    }
+
+    /// 驗證主內容可以出現時訂閱帳本變更，重複回報可出現不再訂閱，離開時取消訂閱
+    @Test("重複回報可出現只訂閱一次帳本變更，離開主內容時取消", .timeLimit(.minutes(1)))
+    func gateChanged_主內容出現與離開_訂閱一次並在離開時取消() async {
+        // Given
+        let changes = FakeLedgerChanges()
+        var initial = makeIsolatedLaunchState()
+        initial.updateGate(to: .checking)
+        let store = TestStore(initialState: initial) {
+            RootLaunchFeature()
+        } withDependencies: {
+            $0.ledgerChangeClient = changes.client
+        }
+
+        // When
+        await store.send(.gateChanged(.ready)) {
+            $0.updateGate(to: .ready)
+            $0.isObservingLedgerChanges = true
+        }
+        await store.receive(\.delegate.ledgerChanged, 0)
+        await store.send(.gateChanged(.ready))
+        changes.advance()
+
+        // Then
+        await store.receive(\.delegate.ledgerChanged, 1)
+        #expect(changes.subscriptionCount == 1)
+        await store.send(.gateChanged(.preparing)) {
+            $0.updateGate(to: .preparing)
+            $0.isObservingLedgerChanges = false
+        }
+        await store.finish()
+        #expect(changes.cancellationCount == 1)
+    }
+
+    // spectra-scenario: shared-presentation-store / A write through the shared module
+    // spectra-scenario: shared-presentation-store / An open record is removed through the shared module
+    /// 驗證經共用模組寫入後訂單清單含這筆變更，刪除正在看的訂單後詳情關閉
+    ///
+    /// - Throws: 建立共用資料庫或讀寫失敗時丟出錯誤
+    @Test(
+        "經共用模組寫入後訂單清單更新，刪除正在看的訂單後詳情關閉",
+        .dependencies(TestEnvironment.fixDateEnvironment), .timeLimit(.minutes(1))
+    )
+    nonisolated func gateChanged_經共用模組寫入_訂單清單與詳情更新() async throws {
+        try await SharedLedgerTestSupport.withLedger { environment in
+            try await assertOrderListFollowsSharedWrites(environment)
+        }
     }
 
     /// 驗證阻擋時帶出阻擋畫面，使用者重試期間收起，之後的原因換成新的
@@ -148,6 +199,42 @@ struct RootLaunchFeatureTests {
         // Then
         await store.finish()
         #expect(requests.value == (isUnlocked ? [request] : []))
+    }
+
+    /// 驗證阻擋畫面的狀態頁要等解鎖的結果，成功才打開，沒有成功就說明，兩者都不要求遷移引擎做事
+    ///
+    /// - Parameter isUnlocked: 是否已經解鎖
+    @Test("阻擋畫面的遷移狀態頁解鎖後才打開", arguments: [true, false])
+    func unlockFinished_打開狀態頁_解鎖後才打開(isUnlocked: Bool) async {
+        // Given
+        let reason = LaunchBlockReason.switchAborted(.switchAborted)
+        let requests = LockIsolated<[MigrationRequest]>([])
+        let store = makeBlockedStore(reason: reason, recording: requests)
+        await store.send(.block(.presented(.view(.migrationStatusButtonTapped))))
+        await store.receive(\.block.presented.delegate.migrationStatusUnlockRequested) {
+            $0.requestAwaitingUnlock = .refreshReport
+        }
+        await store.receive(\.delegate.unlockRequired)
+
+        // When
+        await store.send(.unlockFinished(isUnlocked: isUnlocked)) {
+            $0.requestAwaitingUnlock = nil
+            $0.block?.hasFailedUnlock = !isUnlocked
+        }
+
+        // Then
+        if isUnlocked {
+            await store.receive(\.block.presented.migrationStatusUnlocked) {
+                $0.block?.destination = .migrationStatus(
+                    MigrationStatusFeature.State(
+                        mode: .needsAttention(.switchAborted),
+                        blockReason: reason
+                    )
+                )
+            }
+        }
+        await store.finish()
+        #expect(requests.value.isEmpty)
     }
 
     // spectra-scenario: shadow-dual-write / The app is closed after every use
@@ -446,6 +533,117 @@ private extension RootLaunchFeatureTests {
         } operation: {
             RootLaunchFeature.State()
         }
+    }
+
+    /// 讓根功能接收正式的變更通知，確認共用模組的寫入反映到訂單清單與詳情
+    ///
+    /// - Parameter environment: 資料庫是空的共用物件
+    /// - Throws: 讀寫共用資料庫失敗時丟出錯誤
+    func assertOrderListFollowsSharedWrites(
+        _ environment: KotlinReference<SharedEnvironment>
+    ) async throws {
+        // Given
+        let service = SharedOrderAdapter(environment: environment, makeUUID: { UUID() }).service
+        let changes = withDependencies {
+            $0.sharedEnvironment = environment
+        } operation: {
+            LedgerChangeClient.liveValue
+        }
+        // 放行之後才讀取，讀取結果一定排在通知分派的事件之後
+        let gate = LockIsolated(WriteGate())
+        let initial = RootFeatureTestSupport.makeIsolatedRootState {
+            RootFeature.State(launchGate: .checking)
+        }
+        initial.orders.load.$hasLoaded.withLock {
+            $0 = true
+        }
+        let store = TestStore(initialState: initial) {
+            RootFeature()
+        } withDependencies: {
+            $0.ledgerChangeClient = changes
+            $0.orderService.fetchOrders = { () throws(PersistenceError) in
+                await gate.value.wait()
+                return try await service.fetchOrders()
+            }
+        }
+        await store.send(.launch(.gateChanged(.ready))) {
+            $0.launch.updateGate(to: .ready)
+            $0.launch.isObservingLedgerChanges = true
+        }
+        await receiveLedgerChange(in: store, changes: changes)
+        gate.value.open()
+        await store.receive(\.orders.load.loadResponse, timeout: .seconds(5))
+        await store.receive(\.orders.load.delegate.contentApplied)
+
+        // When
+        gate.setValue(WriteGate())
+        try await service.createOrder(OrderServiceTestSupport.makeOrder(id: "A1"))
+        let created = try await service.fetchOrders()
+        await receiveLedgerChange(in: store, changes: changes)
+        gate.value.open()
+
+        // Then
+        await store.receive(\.orders.load.loadResponse, timeout: .seconds(5)) {
+            $0.orders.$orders.withLock {
+                $0 = created
+            }
+            $0.campaigns.$orders.withLock {
+                $0 = created
+            }
+            $0.dashboard.orders = created
+            $0.insights.orders = created
+        }
+        await store.receive(\.orders.load.delegate.contentApplied)
+        #expect(created.map(\.id) == ["A1"])
+
+        // When
+        await store.send(.orders(.view(.detailSelectionChanged("A1")))) {
+            $0.orders.detail.showDetail(orderID: "A1")
+        }
+        gate.setValue(WriteGate())
+        try await service.removeOrder("A1")
+        await receiveLedgerChange(in: store, changes: changes)
+        gate.value.open()
+
+        // Then
+        await store.receive(\.orders.load.loadResponse, timeout: .seconds(5)) {
+            $0.orders.$orders.withLock {
+                $0 = []
+            }
+            $0.campaigns.$orders.withLock {
+                $0 = []
+            }
+            $0.dashboard.orders = []
+            $0.insights.orders = []
+        }
+        await store.receive(\.orders.load.delegate.contentApplied) {
+            $0.orders.detail.path = StackState()
+        }
+        await store.send(.launch(.gateChanged(.preparing))) {
+            $0.launch.updateGate(to: .preparing)
+            $0.launch.isObservingLedgerChanges = false
+        }
+        await store.finish()
+    }
+
+    /// 依序接收一次帳本變更分派給三個載入功能的事件；只有載入過的訂單開始重新讀取
+    ///
+    /// - Parameters:
+    ///   - store: 帳本剛改變或剛開始訂閱的測試 `store`
+    ///   - changes: 讀取變更序號的依賴
+    func receiveLedgerChange(
+        in store: TestStoreOf<RootFeature>,
+        changes: LedgerChangeClient
+    ) async {
+        await store.receive(\.launch.delegate.ledgerChanged, timeout: .seconds(5))
+        await store.receive(\.orders.rootRequest.refresh)
+        await store.receive(\.campaigns.refreshRequested)
+        await store.receive(\.more.catalogRefreshRequested)
+        await store.receive(\.orders.load.refreshRequested) {
+            $0.orders.load.refreshGate.beginRead(sequence: changes.currentSequence())
+        }
+        await store.receive(\.campaigns.load.refreshRequested)
+        await store.receive(\.more.catalog.refreshRequested)
     }
 
     /// 建立停在阻擋畫面的 `TestStore`

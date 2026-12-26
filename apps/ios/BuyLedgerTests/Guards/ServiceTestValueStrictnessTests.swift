@@ -13,7 +13,10 @@ import Testing
 
 /// Service 測試替身守門規則的單元測試，涵蓋未覆寫主檔與訂單 closure 時，TestStore 仍回報未實作問題
 @MainActor
-@Suite(.dependencies(TestEnvironment.fixDateEnvironment))
+@Suite(
+    .dependencies(TestEnvironment.fixDateEnvironment),
+    .dependencies(LedgerChangeClient.keepUnchanged)
+)
 struct ServiceTestValueStrictnessTests {
 
     /// 驗證訂單載入未覆寫 `fetchOrders` 時，`TestStore` 回報 `OrderService.fetchOrders` 的未實作問題，載入仍會結束並標記為已載入
@@ -34,6 +37,7 @@ struct ServiceTestValueStrictnessTests {
 
             // Then
             await store.receive(\.load.loadRequested) {
+                $0.load.refreshGate.beginRead(sequence: 0)
                 $0.load.$isLoading.withLock {
                     $0 = false
                 }
@@ -42,6 +46,7 @@ struct ServiceTestValueStrictnessTests {
                 }
             }
             await store.receive(\.load.loadResponse)
+            await store.receive(\.load.delegate.contentApplied)
             await store.finish()
         } matching: {
             $0.description.contains("OrderService.fetchOrders")
@@ -65,6 +70,7 @@ struct ServiceTestValueStrictnessTests {
             // When
             await store.send(.loadRequested) {
                 $0.isLoading = true
+                $0.refreshGate.beginRead(sequence: 0)
             }
 
             // Then
@@ -132,8 +138,12 @@ struct ServiceTestValueStrictnessTests {
                     $0 = []
                 }
             }
-            await store.receive(\.writes.deleteRequested)
-            await store.receive(\.writes.deleteResponse)
+            await store.receive(\.writes.deleteRequested) {
+                $0.writes.pendingWriteCounts = [originalID: 1]
+            }
+            await store.receive(\.writes.deleteResponse) {
+                $0.writes.pendingWriteCounts = [:]
+            }
             await store.receive(\.writes.delegate, .deleted(originalID))
             await store.finish()
         } matching: {

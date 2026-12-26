@@ -19,6 +19,9 @@ struct LaunchBlockView: View {
     /// 目前的字級，輔助字級時筆數的標籤與數字改為上下排列
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
+    /// 目前場景的階段，進入背景時關閉狀態頁
+    @Environment(\.scenePhase) private var scenePhase
+
     /// 隨 Dynamic Type 文字大小縮放的圖示大小
     @ScaledMetric private var iconSize: CGFloat = 44
 
@@ -27,7 +30,7 @@ struct LaunchBlockView: View {
 
     // MARK: - Body
 
-    /// 阻擋畫面的骨架：內容置中並限寬 520，放不下時可以捲動，確認以 alert 呈現
+    /// 阻擋畫面的骨架：內容置中並限寬 520，放不下時可以捲動，確認以 alert、狀態頁以 sheet 呈現
     var body: some View {
         ScrollView {
             content
@@ -41,6 +44,19 @@ struct LaunchBlockView: View {
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier(BLAccessibilityID.LaunchBlock.root)
         .alert($store.scope(\.destination?.alert, action: \.destination.alert))
+        .sheet(
+            item: $store.scope(
+                \.destination?.migrationStatus,
+                action: \.destination.migrationStatus
+            )
+        ) { statusStore in
+            migrationStatusSheet(statusStore)
+        }
+        .onChange(of: scenePhase) { _, newPhase in
+            if newPhase == .background {
+                store.send(.view(.sceneEnteredBackground))
+            }
+        }
     }
 }
 
@@ -75,7 +91,7 @@ private extension LaunchBlockView {
                     .accessibilityIdentifier(BLAccessibilityID.LaunchBlock.failedMessage)
             }
 
-            resolutionButtons
+            actionButtons
         }
     }
 
@@ -107,22 +123,61 @@ private extension LaunchBlockView {
         VStack(spacing: BLSpacing.small) {
             orderCountRow(reason.legacyOrdersTitle, count: store.block.legacyOrderCount)
 
-            orderCountRow("launch.block.label.sharedOrders", count: store.block.sharedOrderCount)
+            orderCountRow(reason.sharedOrdersTitle, count: store.block.sharedOrderCount)
         }
         .monospacedDigit()
     }
 
-    /// 只列出這個原因可以選擇的動作
+    /// 只列出這個原因可以選擇的動作；切換沒有完成時再加上狀態頁入口
     @ViewBuilder
-    var resolutionButtons: some View {
+    var actionButtons: some View {
         let resolutions = store.block.resolutions
         if !resolutions.isEmpty {
             VStack(spacing: BLSpacing.medium) {
                 ForEach(resolutions, id: \.self) { resolution in
                     resolutionButton(resolution)
                 }
+
+                if case .switchAborted = reason {
+                    migrationStatusButton
+                }
             }
             .controlSize(.large)
+        }
+    }
+
+    /// 打開資料遷移狀態頁的次要按鈕
+    var migrationStatusButton: some View {
+        Button {
+            store.send(.view(.migrationStatusButtonTapped))
+        } label: {
+            Text("launch.block.button.migrationStatus")
+                .frame(maxWidth: .infinity)
+        }
+        .buttonStyle(.bordered)
+        .accessibilityIdentifier(BLAccessibilityID.LaunchBlock.migrationStatusButton)
+    }
+
+    /// 以 sheet 呈現的資料遷移狀態頁
+    ///
+    /// - Parameter statusStore: 狀態頁的狀態與事件來源
+    /// - Returns: 帶關閉按鈕的狀態頁
+    func migrationStatusSheet(_ statusStore: StoreOf<MigrationStatusFeature>) -> some View {
+        NavigationStack {
+            MigrationStatusView(store: statusStore)
+                .toolbar {
+                    ToolbarItem(placement: .cancellationAction) {
+                        Button {
+                            store.send(.view(.migrationStatusCloseButtonTapped))
+                        } label: {
+                            Image(systemName: "xmark")
+                        }
+                        .accessibilityLabel(Text("common.action.label.close"))
+                        .accessibilityIdentifier(
+                            BLAccessibilityID.LaunchBlock.migrationStatusCloseButton
+                        )
+                    }
+                }
         }
     }
 
@@ -262,6 +317,21 @@ private extension LaunchBlockView {
                     reason: .legacyStoreEmpty(canRestore: true),
                     legacyOrderCount: 0,
                     sharedOrderCount: 1_240
+                )
+            )
+        ) {
+            LaunchBlockFeature()
+        }
+    )
+}
+
+#Preview("切換沒有完成") {
+    LaunchBlockView(
+        store: Store(
+            initialState: LaunchBlockFeature.State(
+                block: LaunchBlock(
+                    reason: .switchAborted(.insufficientSpace),
+                    legacyOrderCount: 1_240
                 )
             )
         ) {

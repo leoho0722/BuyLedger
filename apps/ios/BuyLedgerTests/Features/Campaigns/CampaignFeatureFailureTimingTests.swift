@@ -13,6 +13,7 @@ import Testing
 
 /// `CampaignFeature` 的單元測試，涵蓋表單關閉期間到達的寫入失敗，提示延到表單關好才呈現
 @MainActor
+@Suite(.dependencies(LedgerChangeClient.keepUnchanged))
 struct CampaignFeatureFailureTimingTests {
 
     /// 驗證儲存新開團失敗時，表單先關閉，失敗提示先暫存，清單不加入該開團
@@ -120,30 +121,49 @@ struct CampaignFeatureFailureTimingTests {
         let failingSave: CampaignService.SaveCampaign = { _ throws(PersistenceError) in
             throw .saveFailed(underlying: TestErrors.makeUnderlyingError(message: "boom"))
         }
+        let release = Signal()
         let store = TestStore(initialState: initial) {
             CampaignFeature()
         } withDependencies: {
             $0.date = .constant(Date(timeIntervalSince1970: 1_777_597_200))
+            $0.campaignService.fetchCampaigns = {
+                await release.wait()
+                return [overdue]
+            }
             $0.campaignService.saveCampaign = failingSave
         }
 
         // When
-        await store.send(.load(.campaignsResponse(.success([overdue])))) {
+        let outcome = CampaignLoadFeature.Outcome(campaigns: .success([overdue]), sequence: 0)
+        await store.send(.load(.campaignsResponse(outcome))) {
             $0.load.$hasLoaded.withLock {
                 $0 = true
             }
             $0.$campaigns.withLock {
                 $0 = [closed]
             }
+            $0.load.refreshGate.isHoldingRefreshes = true
         }
 
         // Then
-        await store.receive(\.load.autoCloseResponse)
+        await store.receive(\.load.delegate.contentApplied)
+        await store.receive(\.load.autoCloseResponse) {
+            $0.load.refreshGate.isHoldingRefreshes = false
+            $0.load.refreshGate.beginRead(sequence: 0)
+        }
         await store.receive(\.load.delegate.autoCloseFailed)
         await store.receive(\.presentation.noticeRequested, expectedNotice) {
             $0.presentation.queue.pendingNotice = expectedNotice
         }
         #expect(store.state.presentation.destination == .edit(editState))
+        release.send()
+        await store.receive(\.load.campaignsResponse) {
+            $0.$campaigns.withLock {
+                $0 = [overdue]
+            }
+        }
+        await store.receive(\.load.delegate.contentApplied)
+        await store.finish()
     }
 
     /// 驗證表單關閉中已有自動轉狀態失敗提示時，表單關好才呈現並清除暫存

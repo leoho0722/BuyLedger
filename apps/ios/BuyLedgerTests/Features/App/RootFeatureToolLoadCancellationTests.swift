@@ -14,7 +14,10 @@ import Testing
 ///
 /// - Note: 堆疊變更透過 `MoreFeature` 的請求 action 處理，讓已移除工具的讀取隨之取消
 @MainActor
-@Suite(.dependencies(TestEnvironment.fixDateEnvironment))
+@Suite(
+    .dependencies(TestEnvironment.fixDateEnvironment),
+    .dependencies(LedgerChangeClient.keepUnchanged)
+)
 struct RootFeatureToolLoadCancellationTests {
 
     /// 驗證匯率頁讀取中從訂單要求 AI 設定時，切到更多頁並替換工具，已移除匯率頁不再收到回應

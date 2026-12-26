@@ -2,6 +2,7 @@
 
 package com.leoho.buyledger.shared.parity
 
+import com.leoho.buyledger.shared.coremodel.LedgerOrder
 import com.leoho.buyledger.shared.coremodel.PaymentMethodFlags
 import com.leoho.buyledger.shared.coremodel.compareCodePoints
 import com.leoho.buyledger.shared.data.CampaignRepository
@@ -11,11 +12,16 @@ import com.leoho.buyledger.shared.data.LedgerStorageLocation
 import com.leoho.buyledger.shared.data.LookupRepository
 import com.leoho.buyledger.shared.data.OrderInput
 import com.leoho.buyledger.shared.data.OrderRepository
+import com.leoho.buyledger.shared.data.OrderSaveOutcome
+import com.leoho.buyledger.shared.data.SeenOrder
 import com.leoho.buyledger.shared.data.TemporaryLedger
 import com.leoho.buyledger.shared.data.checksum.lines
 import com.leoho.buyledger.shared.data.checksum.readDataset
 import com.leoho.buyledger.shared.data.fileDriverFactory
 import com.leoho.buyledger.shared.data.fileExists
+import com.leoho.buyledger.shared.data.makeCampaignRepository
+import com.leoho.buyledger.shared.data.makeLookupRepository
+import com.leoho.buyledger.shared.data.makeOrderRepository
 import com.leoho.buyledger.shared.data.photo.PhotoInput
 import com.leoho.buyledger.shared.data.readFile
 import com.leoho.buyledger.shared.data.sha256
@@ -39,7 +45,7 @@ internal object RepositoryScenariosParity :
     ) {
 
     // spectra-scenario: shared-ledger-database / Creating an order with an existing identifier
-    // spectra-scenario: shared-ledger-database / Saving an order whose identifier does not exist
+    // spectra-scenario: shared-ledger-database / Saving an order with its photos
     // spectra-scenario: shared-ledger-database / Renaming a fee item used by orders
     // spectra-scenario: shared-ledger-database / A read returns a different order
     // spectra-scenario: shared-ledger-database / Orders with the same date
@@ -120,13 +126,13 @@ internal object RepositoryScenariosParity :
 private class RepositoryScenarioRunner(handle: DatabaseHandle, private val location: LedgerStorageLocation) {
 
     /** 訂單的讀寫 */
-    private val orders = OrderRepository(handle)
+    private val orders = makeOrderRepository(handle)
 
     /** 開團與提醒的讀寫 */
-    private val campaigns = CampaignRepository(handle)
+    private val campaigns = makeCampaignRepository(handle)
 
     /** 主檔的讀寫，名稱排序使用 `parityNameCollator()` */
-    private val lookups = LookupRepository(handle, parityNameCollator())
+    private val lookups = makeLookupRepository(handle, parityNameCollator())
 
     /** 已暫存的照片數，用來組成不重複的暫存檔名 */
     private var stagedPhotoCount = 0
@@ -146,17 +152,24 @@ private class RepositoryScenarioRunner(handle: DatabaseHandle, private val locat
             orders.createOrder(input).valueOrFail().toRepositoryResult().also { discardIfCollided(it, input) }
         }
         is RepositoryOperation.SaveOrder -> {
-            orders.saveOrder(operation.order.toOrderInput()).valueOrFail()
+            val input = operation.order.toOrderInput()
+            check(orders.saveOrder(input, base = storedOrder(input.order.id)).valueOrFail() == OrderSaveOutcome.Saved)
             RepositoryResult.Completed
         }
-        is RepositoryOperation.SaveOrders -> {
-            orders.saveOrders(operation.orders.map { it.toOrderInput() }).valueOrFail()
-            RepositoryResult.Completed
+        is RepositoryOperation.UpdateStatus -> {
+            val seenOrders = operation.ids.map { SeenOrder(it, storedOrder(it).status) }
+            orders.updateStatus(seenOrders, operation.status).valueOrFail().toRepositoryResult()
+        }
+        is RepositoryOperation.UpdateReceiptStatus -> {
+            val seenOrder = SeenOrder(operation.id, storedOrder(operation.id).status)
+            orders.updateReceiptStatus(seenOrder, operation.status).valueOrFail().toRepositoryResult()
         }
         is RepositoryOperation.FetchOrderPhotos ->
             RepositoryResult.Photos(orders.fetchOrderPhotos(operation.id).valueOrFail().map { sha256(readFile(it.path)) })
         is RepositoryOperation.SaveOrderPersistingPhotos -> {
-            orders.saveOrderPersistingPhotos(operation.order.toOrderInput()).valueOrFail()
+            val input = operation.order.toOrderInput()
+            val outcome = orders.saveOrderPersistingPhotos(input, base = storedOrder(input.order.id)).valueOrFail()
+            check(outcome == OrderSaveOutcome.Saved)
             RepositoryResult.Completed
         }
         is RepositoryOperation.RemoveOrder -> {
@@ -165,7 +178,7 @@ private class RepositoryScenarioRunner(handle: DatabaseHandle, private val locat
         }
         is RepositoryOperation.MergeOrders -> {
             val input = operation.newOrder.toOrderInput()
-            orders.mergeOrders(input, operation.consumedIds).valueOrFail().toRepositoryResult()
+            orders.mergeOrders(input, operation.consumedIds.map { storedOrder(it) }).valueOrFail().toRepositoryResult()
                 .also { discardIfCollided(it, input) }
         }
 
@@ -240,6 +253,15 @@ private class RepositoryScenarioRunner(handle: DatabaseHandle, private val locat
             lookups.addAcceptedPaymentMethod(operation.orderSourceName, addition(operation.name, operation.flags))
                 .valueOrFail().toRepositoryResult()
     }
+
+    /**
+     * 目前保存的訂單，當作寫入的基底
+     *
+     * @param id 訂單編號，沒有這筆訂單時測試失敗
+     * @return 不含照片的訂單
+     */
+    private suspend fun storedOrder(id: String): LedgerOrder =
+        orders.fetchOrders().valueOrFail().single { it.id == id }
 
     /**
      * 已保存的照片以雜湊沿用，其餘寫成暫存檔，和 App 編輯訂單時相同

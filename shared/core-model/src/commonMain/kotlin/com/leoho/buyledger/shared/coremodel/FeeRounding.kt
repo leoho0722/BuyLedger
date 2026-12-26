@@ -3,9 +3,9 @@ package com.leoho.buyledger.shared.coremodel
 /**
  * 費用金額的尾數處理方式，由 [LedgerDecimal.rounded] 套用
  *
- * @property rawValue 寫進資料庫與對照資料的字串
+ * @property storedValue 寫進資料庫與對照資料的字串
  */
-public enum class FeeRounding(override val rawValue: String) : RawValueEnum {
+public enum class FeeRounding(override val storedValue: String) : StoredValueEnum {
 
     /** 不處理尾數，保留小數 */
     UNROUNDED("unrounded"),

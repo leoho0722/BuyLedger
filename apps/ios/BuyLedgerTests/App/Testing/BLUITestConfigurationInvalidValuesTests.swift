@@ -44,7 +44,7 @@ struct BLUITestConfigurationInvalidValuesTests {
         #expect(configuration.referenceDate == expectedReferenceDate)
     }
 
-    /// 驗證語言、行事曆權限與載入失敗的旗標值都無法辨識時，三者各自退回預設值
+    /// 驗證語言、行事曆權限、載入失敗與資料遷移的旗標值都無法辨識時，各自退回預設值
     @Test
     func init_列舉旗標值無法辨識_退回預設設定() {
         // Given
@@ -55,6 +55,8 @@ struct BLUITestConfigurationInvalidValuesTests {
             "maybe",
             "-BLUITestLoadFailure",
             "everything",
+            "-BLUITestMigration",
+            "disabled",
         ]
 
         // When
@@ -64,6 +66,8 @@ struct BLUITestConfigurationInvalidValuesTests {
         #expect(configuration.language == nil)
         #expect(configuration.calendarAccess == .granted)
         #expect(configuration.loadFailure == BLUITestLoadFailure.none)
+        #expect(configuration.migration == .switched)
+        #expect(configuration.persistenceMode == .inMemory)
     }
 
     /// 驗證延遲失敗缺少秒數參數時不使用內建等待時長

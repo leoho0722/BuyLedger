@@ -10,10 +10,12 @@ import kotlinx.coroutines.withContext
  * 供平台比對帳本內容、檢查資料庫與補回照片
  *
  * @property handle 共用資料庫連線的擁有者
+ * @property orders 讀取訂單的照片檔
  * @property location 資料庫與照片的位置
  */
 public class LedgerInspector internal constructor(
     private val handle: DatabaseHandle,
+    private val orders: OrderRepository,
     private val location: LedgerStorageLocation,
 ) {
 
@@ -22,9 +24,6 @@ public class LedgerInspector internal constructor(
 
     /** 以暫存檔補回照片 */
     private val photoStore = PhotoStore(handle)
-
-    /** 讀取訂單的照片檔 */
-    private val orders = OrderRepository(handle)
 
     /** [restorePhoto] 的暫存檔要寫在這個目錄 */
     public val photoStagingDirectory: String
@@ -99,11 +98,15 @@ public class LedgerInspector internal constructor(
  * 建立 [LedgerInspector]；不寫成公開的建構式，Swift 才不會看到資料庫的型別
  *
  * @param handle 共用資料庫連線的擁有者
+ * @param orders 讀取訂單的照片檔
  * @param location 資料庫與照片的位置
  * @return 新的 [LedgerInspector]
  */
-public fun makeLedgerInspector(handle: DatabaseHandle, location: LedgerStorageLocation): LedgerInspector =
-    LedgerInspector(handle, location)
+public fun makeLedgerInspector(
+    handle: DatabaseHandle,
+    orders: OrderRepository,
+    location: LedgerStorageLocation,
+): LedgerInspector = LedgerInspector(handle, orders, location)
 
 /** [LedgerInspector.takeSnapshot] 的結果 */
 public sealed interface LedgerSnapshotResult {

@@ -10,6 +10,7 @@ import com.leoho.buyledger.shared.data.LedgerLifecycleApi
 import com.leoho.buyledger.shared.data.OpenDatabaseResult
 import com.leoho.buyledger.shared.data.OrderInput
 import com.leoho.buyledger.shared.data.OrderRepository
+import com.leoho.buyledger.shared.data.OrderSaveOutcome
 import com.leoho.buyledger.shared.data.PersistenceFailure
 import com.leoho.buyledger.shared.data.PersistenceResult
 import com.leoho.buyledger.shared.data.TemporaryLedger
@@ -18,6 +19,7 @@ import com.leoho.buyledger.shared.data.fileDriverFactory
 import com.leoho.buyledger.shared.data.fileExists
 import com.leoho.buyledger.shared.data.makeCampaign
 import com.leoho.buyledger.shared.data.makeOrder
+import com.leoho.buyledger.shared.data.makeOrderRepository
 import com.leoho.buyledger.shared.data.photo.PhotoInput
 import com.leoho.buyledger.shared.data.records.CampaignRecords
 import com.leoho.buyledger.shared.data.records.LookupRecords
@@ -136,6 +138,7 @@ class DatasetSnapshotTest {
 
     // region 照片檢查
 
+    // spectra-scenario: primary-store-switch / An order is deleted while the photo files are checked
     /** 驗證檢查途中刪除訂單時，刪除會在檢查結束前完成，而且照片不算毀損 */
     @Test
     fun checkPhotos_檢查途中刪除訂單_刪除不等檢查結束就完成且不算毀損() = runTest {
@@ -149,7 +152,7 @@ class DatasetSnapshotTest {
 
         // When
         val result = checksum.checkPhotos(dataset, PhotoCheck.SIZE) { checked ->
-            if (checked == photoA) removal = OrderRepository(handle).removeOrder("A2")
+            if (checked == photoA) removal = makeOrderRepository(handle).removeOrder("A2")
         }
 
         // Then
@@ -169,18 +172,18 @@ class DatasetSnapshotTest {
         val dataset = snapshot()
         val stagingPath = "${ledger.location.photoStagingDirectory}/1"
         writeFile(stagingPath, "photo C".encodeToByteArray())
-        var replacement: PersistenceResult<Unit>? = null
+        var replacement: PersistenceResult<OrderSaveOutcome>? = null
 
         // When
         val result = checksum.checkPhotos(dataset, PhotoCheck.SIZE) { checked ->
             if (checked == photoA) {
                 val input = OrderInput(makeOrder("A2"), listOf(PhotoInput.Staged(stagingPath)))
-                replacement = OrderRepository(handle).saveOrderPersistingPhotos(input)
+                replacement = makeOrderRepository(handle).saveOrderPersistingPhotos(input, base = makeOrder("A2"))
             }
         }
 
         // Then
-        assertEquals(PersistenceResult.Success(Unit), replacement)
+        assertEquals(PersistenceResult.Success(OrderSaveOutcome.Saved), replacement)
         assertFalse(fileExists(path(photoB)))
         assertEquals(emptyList(), result.valueOrFail())
     }

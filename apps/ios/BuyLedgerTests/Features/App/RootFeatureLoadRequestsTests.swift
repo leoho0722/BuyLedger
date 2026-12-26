@@ -13,7 +13,10 @@ import Testing
 
 /// `RootFeature` 的單元測試，以 `TestStore` 驗證啟動與首次載入失敗後重試時，訂單載入請求如何送出，以及各頁如何同步
 @MainActor
-@Suite(.dependencies(TestEnvironment.fixDateEnvironment))
+@Suite(
+    .dependencies(TestEnvironment.fixDateEnvironment),
+    .dependencies(LedgerChangeClient.keepUnchanged)
+)
 struct RootFeatureLoadRequestsTests {
 
     /// 驗證啟動時，訂單與開團各只收到一次載入請求，啟動後停在總覽分頁
@@ -117,7 +120,6 @@ struct RootFeatureLoadRequestsTests {
         #expect(reads.value == 1)
         #expect(store.state.orders.orders == [loaded])
         #expect(store.state.campaigns.orders == [loaded])
-        #expect(store.state.more.orders == [loaded])
         #expect(store.state.dashboard.orders == [loaded])
         #expect(store.state.insights.orders == [loaded])
     }
@@ -163,61 +165,6 @@ struct RootFeatureLoadRequestsTests {
         #expect(reads.value == 1)
         #expect(store.state.orders.orders == [loaded])
         #expect(store.state.campaigns.orders == [loaded])
-        #expect(store.state.more.orders == [loaded])
-        #expect(store.state.dashboard.orders == [loaded])
-        #expect(store.state.insights.orders == [loaded])
-    }
-
-    /// 驗證經「更多」推入的客戶頁首次載入失敗後按下重試，根功能只向訂單功能送出一次載入請求，成功後同步所有頁面的訂單
-    ///
-    /// - Throws: 客戶頁沒有推入「更多」路徑時由 `try #require` 丟出
-    @Test
-    func more_客戶頁首次載入失敗後重試_轉送一次載入並同步所有頁面() async throws {
-        // Given
-        let loaded = LedgerOrder.fixture(id: "RETRY-ORDER", date: TestEnvironment.fixedNow)
-        var initial = makeOrdersLoadFailedState()
-        initial.selectedTab = .more
-        initial.more.path.append(
-            .customers(
-                CustomersFeature.State(
-                    orders: SharedReader(initial.more.$orders),
-                    loadState: SharedReader(initial.more.$ordersLoadState)
-                )
-            )
-        )
-        let id = try #require(initial.more.path.ids.first)
-        let reads = LockIsolated(0)
-        let release = AsyncStream<Void>.makeStream()
-        let catalogRelease = AsyncStream<Void>.makeStream()
-        let store = TestStore(initialState: initial) {
-            RootFeature()
-        } withDependencies: {
-            stubOrdersReload(
-                &$0,
-                loaded: loaded,
-                reads: reads,
-                release: release.stream,
-                catalogRelease: catalogRelease.stream
-            )
-        }
-
-        // When
-        await store.send(.more(.path(.element(id: id, action: .customers(.view(.task))))))
-
-        // Then
-        await store.receive(\.more.path[id: id].customers.delegate.ordersLoadRequested)
-        await store.receive(\.more.delegate.ordersLoadRequested)
-        await receiveOrdersReload(
-            in: store,
-            loaded: loaded,
-            release: release.continuation,
-            catalogRelease: catalogRelease.continuation
-        )
-        await store.finish()
-        #expect(reads.value == 1)
-        #expect(store.state.orders.orders == [loaded])
-        #expect(store.state.campaigns.orders == [loaded])
-        #expect(store.state.more.orders == [loaded])
         #expect(store.state.dashboard.orders == [loaded])
         #expect(store.state.insights.orders == [loaded])
     }
@@ -234,9 +181,6 @@ private extension RootFeatureLoadRequestsTests {
         var initial = RootFeatureTestSupport.makeIsolatedRootState()
         initial.orders.load.$errorMessage.withLock {
             $0 = "orders.general.message.ordersLoadedTry"
-        }
-        initial.more.$ordersLoadState.withLock {
-            $0 = .failed("orders.general.message.ordersLoadedTry")
         }
         initial.dashboard.loadState = .failed("orders.general.message.ordersLoadedTry")
         initial.insights.loadState = .failed("orders.general.message.ordersLoadedTry")
@@ -290,19 +234,21 @@ private extension RootFeatureLoadRequestsTests {
         await store.receive(\.more.catalogLoadRequested)
         await store.receive(\.more.catalog.loadRequested) {
             $0.more.catalog.isLoading = true
+            $0.more.catalog.refreshGate.beginRead(sequence: 0)
         }
         catalogRelease.finish()
+        let catalogResult = LookupCatalogReadResult(
+            catalog: LookupCatalog(
+                orderSourceInfos: [],
+                categories: [],
+                paymentMethods: [],
+                reconciliationStatuses: []
+            ),
+            failedKinds: []
+        )
         await store.receive(
             \.more.catalog.catalogResponse,
-            LookupCatalogReadResult(
-                catalog: LookupCatalog(
-                    orderSourceInfos: [],
-                    categories: [],
-                    paymentMethods: [],
-                    reconciliationStatuses: []
-                ),
-                failedKinds: []
-            )
+            LookupCatalogFeature.Outcome(result: catalogResult, sequence: 0)
         ) {
             $0.more.catalog.isLoading = false
             $0.more.catalog.hasLoaded = true
@@ -312,14 +258,12 @@ private extension RootFeatureLoadRequestsTests {
             $0.orders.load.$errorMessage.withLock {
                 $0 = nil
             }
-            $0.more.$ordersLoadState.withLock {
-                $0 = .loading
-            }
         }
         await store.receive(\.more.catalog.delegate.loadFinished)
         await store.receive(\.more.delegate.catalogLoadFinished)
         await store.receive(\.orders.rootRequest.load)
         await store.receive(\.orders.load.loadRequested) {
+            $0.orders.load.refreshGate.beginRead(sequence: 0)
             $0.dashboard.loadState = .loading
             $0.insights.loadState = .loading
         }
@@ -337,16 +281,11 @@ private extension RootFeatureLoadRequestsTests {
             $0.campaigns.$orders.withLock {
                 $0 = [loaded]
             }
-            $0.more.$orders.withLock {
-                $0 = [loaded]
-            }
             $0.dashboard.orders = [loaded]
-            $0.more.$ordersLoadState.withLock {
-                $0 = .loaded
-            }
             $0.dashboard.loadState = .loaded
             $0.insights.orders = [loaded]
             $0.insights.loadState = .loaded
         }
+        await store.receive(\.orders.load.delegate.contentApplied)
     }
 }

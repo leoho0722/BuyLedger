@@ -149,7 +149,7 @@ struct SharedStoreUnavailableTests {
         // Given
         let device = try MigrationTestDevice(inserting: [MigrationTestDevice.makeOrderRecord()])
         try await device.switchToSharedStore { orders in
-            try await orders.saveOrder(.fixture(id: "A0002"))
+            try await orders.upsertOrder(.fixture(id: "A0002"))
         }
         let directory = device.locations.sharedDatabaseDirectory
         let temporaryDirectory = device.locations.rootDirectory.appending(path: "Taken")

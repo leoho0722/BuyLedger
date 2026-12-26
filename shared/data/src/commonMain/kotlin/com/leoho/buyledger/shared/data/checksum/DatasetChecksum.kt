@@ -200,7 +200,7 @@ internal fun makeReport(
                     itemCost = orders.fold(BigDecimal.ZERO) { total, order -> total + order.itemCost },
                 )
             }
-            .sortedWith { a, b -> compareCodePoints(a.currency.rawValue, b.currency.rawValue) },
+            .sortedWith { a, b -> compareCodePoints(a.currency.storedValue, b.currency.storedValue) },
         corruptedPhotos = corruptedPhotos,
     )
 }

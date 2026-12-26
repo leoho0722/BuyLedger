@@ -13,6 +13,7 @@ import Testing
 
 /// `MoreFeature` 的費用項目管理測試，驗證入口開啟費用項目管理，以及管理功能改寫訂單後的委派轉送
 @MainActor
+@Suite(.dependencies(LedgerChangeClient.keepUnchanged))
 struct MoreFeatureFeeItemRelayTests {
 
     /// 驗證選取費用項目入口時，更多頁推入費用項目管理，入口對應為費用項目

@@ -11,7 +11,8 @@ import Testing
 
 @testable import BuyLedger
 
-/// `OrderWritesFeature` 的單元測試，以 `TestStore` 逐步驗證儲存請求依原訂單是否存在更新或建立，以及新建撞號時的失敗回報
+/// `OrderWritesFeature` 的單元測試，以 `TestStore` 逐步驗證編輯既有訂單一律以更新寫入、
+/// 新建訂單寫入後插入，以及新建撞號時的失敗回報
 @MainActor
 @Suite(.dependencies(TestEnvironment.fixDateEnvironment))
 struct OrderWritesFeatureCreateTests {
@@ -24,11 +25,13 @@ struct OrderWritesFeatureCreateTests {
     /// 不參與操作的另一筆訂單
     private let other = OrderWritesFeatureTestSupport.other()
 
-    /// 驗證儲存請求時，原訂單仍在共用清單內就呼叫 `saveOrder` 更新，已被並行移除就呼叫 `createOrder` 建立新訂單，兩種情境都依解析出的寫入意圖決定
+    /// 驗證開啟表單時的訂單不論是否仍在共用清單內，儲存都以開啟時的內容當基底呼叫 `saveOrder`，不建立新訂單；
+    /// 已不在清單內時，成功回應不把它插回清單
     ///
     /// - Parameter isOriginalPresent: 原訂單是否仍在共用清單內
+    /// - Note: 未覆寫的 `createOrder` 與 `uuid` 被呼叫時測試會失敗
     @Test(arguments: [true, false])
-    func saveRequested_原訂單存在或已移除_依解析意圖更新或建立(isOriginalPresent: Bool) async {
+    func saveRequested_原訂單存在或已移除_一律以原訂單為基底更新(isOriginalPresent: Bool) async {
         // Given
         let initial = OrderWritesFeatureTestSupport.makeState()
         if !isOriginalPresent {
@@ -38,12 +41,8 @@ struct OrderWritesFeatureCreateTests {
         }
         let edit = OrderWritesFeatureTestSupport.makeEdit()
         let expected = LedgerOrder.fixture(
-            id: isOriginalPresent ? "O1" : "BL-DRAFT-00000000-0000-0000-0000-000000000001",
-            customer: LedgerCustomer(
-                name: "測試客戶",
-                initials: isOriginalPresent ? "TC" : "測試",
-                tier: isOriginalPresent ? .regular : .new
-            ),
+            id: "O1",
+            customer: LedgerCustomer(name: "測試客戶", initials: "TC", tier: .regular),
             status: .confirmed,
             categories: ["美妝"],
             notes: "已修改"
@@ -51,43 +50,44 @@ struct OrderWritesFeatureCreateTests {
         let sharedOrders = initial.$orders
         let observedOrders = LockIsolated<[[LedgerOrder]]>([])
         let calls = LockIsolated<[LedgerOrder]>([])
-        let record: @Sendable (LedgerOrder) -> Void = { order in
-            observedOrders.withValue {
-                $0.append(sharedOrders.wrappedValue)
-            }
-            calls.withValue {
-                $0.append(order)
-            }
-        }
+        let bases = LockIsolated<[LedgerOrder]>([])
         let store = TestStore(initialState: initial) {
             OrderWritesFeature()
         } withDependencies: {
-            $0.uuid = .constant(UUID(1))
-            if isOriginalPresent {
-                $0.orderService.saveOrder = {
-                    record($0)
+            $0.orderService.saveOrder = { order, base in
+                observedOrders.withValue {
+                    $0.append(sharedOrders.wrappedValue)
                 }
-            } else {
-                $0.orderService.createOrder = {
-                    record($0)
+                calls.withValue {
+                    $0.append(order)
+                }
+                bases.withValue {
+                    $0.append(base)
                 }
             }
         }
 
         // When
-        await store.send(.saveRequested(edit))
+        await store.send(.saveRequested(edit)) {
+            $0.pendingWriteCounts = ["O1": 1]
+        }
 
         // Then
         await store.receive(\.saveResponse) {
-            $0.$orders.withLock {
-                $0 = [expected, other]
+            $0.pendingWriteCounts = [:]
+            if isOriginalPresent {
+                $0.$orders.withLock {
+                    $0 = [expected, other]
+                }
             }
         }
-        await store.receive(\.delegate, .saved(id: expected.id, isNewOrder: !isOriginalPresent))
+        await store.receive(\.delegate, .saved(id: "O1", isNewOrder: false))
         await store.finish()
         let expectedBeforeWrite = isOriginalPresent ? [original, other] : [other]
         #expect(observedOrders.value == [expectedBeforeWrite])
         #expect(calls.value == [expected])
+        #expect(bases.value == [original])
+        #expect(initial.orders == (isOriginalPresent ? [expected, other] : [other]))
     }
 
     /// 驗證新建訂單帶有照片時，`createOrder` 收到的訂單含該照片，寫入成功的回應後才把新訂單插入共用清單最前方
@@ -128,10 +128,13 @@ struct OrderWritesFeatureCreateTests {
         }
 
         // When
-        await store.send(.saveRequested(edit))
+        await store.send(.saveRequested(edit)) {
+            $0.pendingWriteCounts = [expected.id: 1]
+        }
 
         // Then
         await store.receive(\.saveResponse) {
+            $0.pendingWriteCounts = [:]
             $0.$orders.withLock {
                 $0.insert(expected, at: 0)
             }
@@ -168,10 +171,14 @@ struct OrderWritesFeatureCreateTests {
         }
 
         // When
-        await store.send(.saveRequested(edit))
+        await store.send(.saveRequested(edit)) {
+            $0.pendingWriteCounts = ["BL-DRAFT-00000000-0000-0000-0000-000000000001": 1]
+        }
 
         // Then
-        await store.receive(\.saveResponse)
+        await store.receive(\.saveResponse) {
+            $0.pendingWriteCounts = [:]
+        }
         await store.receive(\.delegate, .failed(.save))
         await store.finish()
         #expect(observedOrders.value == [[original, other]])

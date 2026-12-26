@@ -62,6 +62,26 @@ extension OrderServiceResidueTestSupport {
         )
     }
 
+    /// 執行指定訂單寫入，並要求它以違規 relationship 的保存失敗結束
+    ///
+    /// - Parameter operation: 會觸發注入失敗的訂單寫入
+    /// - Throws: 沒有失敗或錯誤不是指定 relationship 限制時由 `#require` 丟出測試斷言錯誤
+    static func requireOrderRelationshipSaveFailure(
+        _ operation: () async throws(OrderError) -> Void
+    ) async throws {
+        try await requireRelationshipSaveFailure { () throws(PersistenceError) in
+            do throws(OrderError) {
+                try await operation()
+            } catch {
+                guard case .storage(let storageError) = error else {
+                    Issue.record("預期儲存失敗，實際是 \(String(describing: error))")
+                    return
+                }
+                throw storageError
+            }
+        }
+    }
+
     /// 以原 fixture 的 store URL 建立獨立 `ModelContainer` 與資料庫
     ///
     /// - Parameter directoryURL: 原 fixture 的暫存 store 目錄

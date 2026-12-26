@@ -11,6 +11,7 @@ import XCTest
 @MainActor
 final class CustomersLoadStateUITests: BLUITestCase {
 
+    // spectra-scenario: honest-state-feedback / Customers screen failure is not shown as an empty result
     /// 驗證訂單讀取失敗時客戶頁顯示失敗訊息與重試鍵而非空狀態
     ///
     /// - Throws: 客戶頁或穩定載入失敗狀態未就緒時丟出測試錯誤
@@ -27,6 +28,7 @@ final class CustomersLoadStateUITests: BLUITestCase {
         try assertLoadFailureStaysStable(in: app, context: "訂單讀取失敗時的客戶頁")
     }
 
+    // spectra-scenario: honest-state-feedback / Customers screen shows loading while orders are still loading
     /// 驗證延遲讀取失敗後開啟客戶頁，讀取中無空狀態且完成後顯示失敗
     ///
     /// - Throws: 訂單或客戶頁未進入預期載入狀態時丟出測試錯誤
@@ -54,6 +56,7 @@ final class CustomersLoadStateUITests: BLUITestCase {
         )
     }
 
+    // spectra-scenario: honest-state-feedback / Repeated failure does not loop
     /// 驗證客戶頁延遲讀取失敗後重試，再次顯示載入中與失敗訊息
     ///
     /// - Throws: 訂單或客戶頁未進入預期載入狀態時丟出測試錯誤
@@ -96,6 +99,29 @@ final class CustomersLoadStateUITests: BLUITestCase {
             in: app,
             context: "客戶頁重試後",
             firstAppearanceTimeout: options.delayedReadFailureTimeout
+        )
+    }
+
+    // spectra-scenario: ui-test-launch-harness / Only the first read of the customers screen fails
+    // spectra-scenario: customer-summary / Retrying after a failed load
+    /// 驗證客戶頁第一次讀取訂單失敗時顯示失敗訊息，重試成功後顯示種子資料的客戶
+    ///
+    /// - Throws: 客戶頁、載入失敗畫面或重試鍵未就緒時丟出測試錯誤
+    /// - Note: 使用只有一位客戶的種子，客戶列不必捲動就可點
+    func testRetryTapped_訂單第一次讀取失敗後重試_顯示客戶() throws {
+        // Given
+        let options = LaunchOptions(seed: .mergeCandidates, loadFailure: .ordersFirstReadOnly)
+        let app = try launch(options)
+        let customers = try CustomersScreen(app: app).open()
+        try assertLoadFailureStaysStable(in: app, context: "第一次讀取失敗的客戶頁")
+
+        // When
+        try customers.tapRetry()
+
+        // Then
+        XCTAssertNotNil(
+            customers.customerRowLabel(customerName: "林書宇"),
+            "重試成功後客戶頁未顯示種子資料的客戶"
         )
     }
 }

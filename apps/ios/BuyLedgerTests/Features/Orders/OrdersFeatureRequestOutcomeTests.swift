@@ -108,22 +108,22 @@ struct OrdersFeatureRequestOutcomeTests {
         #expect(isStatusChangeRequest(outcome, id: "A", status: .shipping))
     }
 
-    /// 驗證批次狀態變更時，`requestOutcome` 回傳交給寫入功能的批次請求，內容保留傳入的已選訂單
+    /// 驗證批次狀態變更時，`requestOutcome` 回傳交給寫入功能的批次請求，內容保留傳入的已選訂單與目標狀態
     @Test
     func requestOutcome_批次狀態變更_轉送寫入子層的請求() {
         // Given
-        let order = LedgerOrder.fixture(id: "A")
-        let state = OrdersFeatureTestSupport.makeState(orders: [order])
+        let state = OrdersFeatureTestSupport.makeState(orders: [LedgerOrder.fixture(id: "A")])
+        let seenOrders = [SeenOrder(id: "A", status: .confirmed)]
 
         // When
         let outcome = state.requestOutcome(
-            for: .batchStatusChange([order]),
+            for: .batchStatusChange(orders: seenOrders, status: .shipping),
             context: nil,
             formID: nil
         )
 
         // Then
-        #expect(isBatchStatusChangeRequest(outcome, orders: [order]))
+        #expect(isBatchStatusChangeRequest(outcome, orders: seenOrders, status: .shipping))
     }
 
     /// 驗證多類別篩選後要求 AI 摘要時，提示詞只含相符類別的商品明細，並列出全部已選類別
@@ -206,20 +206,23 @@ private extension OrdersFeatureRequestOutcomeTests {
         return actualID == id && actualStatus == status
     }
 
-    /// 判斷結果是否為指定訂單清單的批次狀態變更寫入請求
+    /// 判斷結果是否為指定訂單清單與狀態的批次狀態變更寫入請求
     ///
     /// - Parameters:
     ///   - outcome: `requestOutcome` 回傳的請求結果
     ///   - orders: 預期的已選訂單
+    ///   - status: 目標狀態
     /// - Returns: 結果是對應的批次狀態變更寫入請求時為 `true`
     func isBatchStatusChangeRequest(
         _ outcome: OrdersRequestOutcome,
-        orders: [LedgerOrder]
+        orders: [SeenOrder],
+        status: OrderStatus
     ) -> Bool {
-        guard case .write(.batchStatusChangeRequested(let changed)) = outcome else {
+        guard case .write(.batchStatusChangeRequested(let actualOrders, let actualStatus)) = outcome
+        else {
             return false
         }
-        return changed == orders
+        return actualOrders == orders && actualStatus == status
     }
 
     /// 取出請求結果中的 AI 摘要

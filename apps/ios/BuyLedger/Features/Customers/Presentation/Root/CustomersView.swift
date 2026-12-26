@@ -5,7 +5,8 @@
 //  Created by Leo Ho on 2026/5/1.
 //
 
-import ComposableArchitecture
+import BuyLedgerSharedPresentation
+import LeoKit
 import SwiftUI
 
 /// 客戶名單畫面
@@ -16,12 +17,11 @@ struct CustomersView: View {
     /// App 根層依語言偏好注入的 `locale`
     @Environment(\.locale) private var locale
 
-    /// 客戶列頭像尺寸，隨 Dynamic Type 縮放
-    @ScaledMetric(relativeTo: .body)
-    private var customerAvatarSize: CGFloat = CustomerListRow.avatarSize
+    /// 畫面顯示的值
+    let viewState: CustomersViewState
 
-    /// 畫面的狀態與事件來源，由父層建立後傳入
-    @Bindable var store: StoreOf<CustomersFeature>
+    /// 把使用者的操作交給客戶頁的共用 Store
+    let send: @MainActor (_ intent: any SharedPresentation.customers.CustomersIntent) -> Void
 
     // MARK: - Body
 
@@ -29,16 +29,12 @@ struct CustomersView: View {
     var body: some View {
         ScrollView {
             content
-                .padding(BLSpacing.large)
+                .padding(LKSpacing.spacing16)
                 .frame(maxWidth: .infinity, alignment: .leading)
         }
         .blReadableScrollContent(.text)
-        .background(.blBackground)
+        .background(LKColor.bgCanvas)
         .accessibilityIdentifier(BLAccessibilityID.Customers.listRoot)
-        .task {
-            // 客戶頁經 Root 發起共用訂單讀取，離開畫面時不可取消
-            store.send(.view(.task))
-        }
         .navigationTitle(Text("settings.more.label.customers"))
     }
 }
@@ -49,10 +45,10 @@ private extension CustomersView {
 
     /// 依訂單載入結果顯示進度、失敗原因、空狀態，或前三名與完整清單
     ///
-    /// - Note: 狀態來源是 `CustomersFeature.State.screenState`，這裡只讀一次
+    /// - Note: 狀態來源是 `CustomersViewState.screenState`，這裡只讀一次
     @ViewBuilder
     var content: some View {
-        switch store.screenState {
+        switch viewState.screenState {
         case .loading:
             loadingIndicator
 
@@ -63,10 +59,10 @@ private extension CustomersView {
             emptyState
 
         case .customers:
-            VStack(alignment: .leading, spacing: BLSpacing.large) {
-                topThree(topCustomers: store.topCustomers)
+            VStack(alignment: .leading, spacing: LKSpacing.spacing16) {
+                topThree(topCustomers: viewState.topCustomers)
 
-                customerList(customers: store.customers)
+                customerList(customers: viewState.customers)
             }
         }
     }
@@ -87,7 +83,7 @@ private extension CustomersView {
         BLLoadFailureView(
             message: message,
             onRetry: {
-                store.send(.view(.retryTapped))
+                send(SharedPresentation.customers.CustomersIntent.RetryRequested.shared)
             },
             retryIdentifier: BLAccessibilityID.Customers.listLoadFailureRetryButton
         )
@@ -98,14 +94,14 @@ private extension CustomersView {
     /// 沒有訂單時的客戶空狀態
     @ViewBuilder
     var emptyState: some View {
-        ContentUnavailableView(
-            "customers.list.label.customers",
+        LKEmptyState(
+            AppLanguage.resolve("customers.list.label.customers", locale: locale),
             systemImage: "person.2",
-            description: Text("customers.list.message.createOrderSee")
+            message: AppLanguage.resolve("customers.list.message.createOrderSee", locale: locale)
         )
         .frame(maxWidth: .infinity)
         .containerRelativeFrame(.vertical)
-        .background(.blBackground)
+        .background(LKColor.bgCanvas)
         .accessibilityIdentifier(BLAccessibilityID.Customers.listEmptyState)
     }
 
@@ -114,27 +110,29 @@ private extension CustomersView {
     /// - Parameter topCustomers: 已依累計消費排序並標示名次的前幾名客戶
     /// - Returns: 強調卡片區塊
     @ViewBuilder
-    func topThree(topCustomers: [CustomerRank]) -> some View {
-        VStack(alignment: .leading, spacing: BLSpacing.medium) {
-            Text(store.topCountLabel)
-                .font(BLTypographyStyle.subhead.font.weight(.semibold))
-                .foregroundStyle(.blSecondaryLabel)
+    func topThree(topCustomers: [TopCustomer]) -> some View {
+        VStack(alignment: .leading, spacing: LKSpacing.spacing12) {
+            Text(viewState.topCountLabel)
+                .font(LKFont.label)
+                .foregroundStyle(LKColor.textSecondary)
                 .textCase(.uppercase)
 
             LazyVGrid(
                 columns: [
-                    GridItem(.adaptive(minimum: 240, maximum: 360), spacing: BLSpacing.medium),
+                    GridItem(.adaptive(minimum: 240, maximum: 360), spacing: LKSpacing.spacing12),
                 ],
-                spacing: BLSpacing.medium
+                spacing: LKSpacing.spacing12
             ) {
                 ForEach(topCustomers) { ranked in
                     Button {
-                        store.send(.view(.customerTapped(ranked.customer.name)))
+                        send(
+                            SharedPresentation.customers.CustomersIntent.CustomerTapped(
+                                name: ranked.customer.name
+                            )
+                        )
                     } label: {
                         CustomerTopCard(customer: ranked.customer, rank: ranked.rank)
-                            .contentShape(
-                                RoundedRectangle(cornerRadius: BLRadius.large, style: .continuous)
-                            )
+                            .contentShape(LKShape.lg)
                     }
                     .buttonStyle(.plain)
                     .accessibilityHint(
@@ -150,7 +148,8 @@ private extension CustomersView {
                     )
                     // 累計消費放在 `accessibilityValue`，UI 測試從 `element.value` 讀取
                     .accessibilityValue(
-                        ranked.customer.totalSpent.formatted(.twd(locale: locale))
+                        OptionalPlaceholderFormatStyle(.twd(locale: locale))
+                            .format(ranked.customer.totalSpent)
                     )
                 }
             }
@@ -162,12 +161,12 @@ private extension CustomersView {
     /// - Parameter customers: 已聚合的客戶清單
     /// - Returns: 客戶列表
     @ViewBuilder
-    func customerList(customers: [CustomerRow]) -> some View {
-        VStack(alignment: .leading, spacing: BLSpacing.medium) {
+    func customerList(customers: [CustomerSummary]) -> some View {
+        VStack(alignment: .leading, spacing: LKSpacing.spacing12) {
             HStack(alignment: .firstTextBaseline) {
                 Text("customers.list.label.allCustomers")
-                    .font(BLTypographyStyle.subhead.font.weight(.semibold))
-                    .foregroundStyle(.blSecondaryLabel)
+                    .font(LKFont.label)
+                    .foregroundStyle(LKColor.textSecondary)
                     .textCase(.uppercase)
 
                 Spacer()
@@ -178,15 +177,19 @@ private extension CustomersView {
                         defaultValue: "\(customers.count)"
                     )
                 )
-                .blTextStyle(.footnote)
-                .foregroundStyle(.blSecondaryLabel)
+                .font(LKFont.footnote)
+                .foregroundStyle(LKColor.textSecondary)
             }
 
-            BLCard(padding: 0) {
-                LazyVStack(spacing: 0) {
+            LKCard(flush: true) {
+                LazyVStack(spacing: LKSpacing.spacing0) {
                     ForEach(Array(customers.enumerated()), id: \.element.id) { index, customer in
                         Button {
-                            store.send(.view(.customerTapped(customer.name)))
+                            send(
+                                SharedPresentation.customers.CustomersIntent.CustomerTapped(
+                                    name: customer.name
+                                )
+                            )
                         } label: {
                             CustomerListRow(customer: customer)
                                 .contentShape(.rect)
@@ -204,14 +207,14 @@ private extension CustomersView {
                             BLAccessibilityID.Customers.row(customerName: customer.id)
                         )
                         // 累計消費放在 `accessibilityValue`，UI 測試從 `element.value` 讀取
-                        .accessibilityValue(customer.totalSpent.formatted(.twd(locale: locale)))
+                        .accessibilityValue(
+                            OptionalPlaceholderFormatStyle(.twd(locale: locale))
+                                .format(customer.totalSpent)
+                        )
 
                         if index < customers.count - 1 {
                             Divider()
-                                .padding(
-                                    .leading,
-                                    CustomerListRow.dividerInset(avatarSize: customerAvatarSize)
-                                )
+                                .padding(.leading, CustomerListRow.dividerInset)
                         }
                     }
                 }
@@ -222,64 +225,30 @@ private extension CustomersView {
 
 // MARK: - Preview
 
-#Preview("settings.more.label.customers") {
-    let previewState = CustomersFeature.State(
-        orders: SharedReader(value: LedgerOrder.sampleOrders),
-        loadState: SharedReader(value: .loaded)
-    )
+#if DEBUG
 
-    return NavigationStack {
-        CustomersView(
-            store: Store(initialState: previewState) {
-                CustomersFeature()
-            }
-        )
+#Preview("settings.more.label.customers") {
+    NavigationStack {
+        CustomersView(viewState: .sample, send: { _ in })
     }
 }
 
+#endif
+
 #Preview("客戶名單空狀態") {
     NavigationStack {
-        CustomersView(
-            store: Store(
-                initialState: CustomersFeature.State(
-                    orders: SharedReader(value: []),
-                    loadState: SharedReader(value: .loaded)
-                )
-            ) {
-                CustomersFeature()
-            }
-        )
+        CustomersView(viewState: CustomersViewState(content: .loaded([])), send: { _ in })
     }
 }
 
 #Preview("客戶名單載入中") {
     NavigationStack {
-        CustomersView(
-            store: Store(
-                initialState: CustomersFeature.State(
-                    orders: SharedReader(value: []),
-                    loadState: SharedReader(value: .loading)
-                )
-            ) {
-                CustomersFeature()
-            }
-        )
+        CustomersView(viewState: CustomersViewState(content: .loading), send: { _ in })
     }
 }
 
 #Preview("客戶名單載入失敗") {
     NavigationStack {
-        CustomersView(
-            store: Store(
-                initialState: CustomersFeature.State(
-                    orders: SharedReader(value: []),
-                    loadState: SharedReader(
-                        value: .failed("orders.general.message.ordersLoadedTry")
-                    )
-                )
-            ) {
-                CustomersFeature()
-            }
-        )
+        CustomersView(viewState: CustomersViewState(content: .failed), send: { _ in })
     }
 }

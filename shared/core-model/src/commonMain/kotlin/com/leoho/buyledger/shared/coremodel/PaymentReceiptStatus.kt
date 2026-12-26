@@ -3,9 +3,9 @@ package com.leoho.buyledger.shared.coremodel
 /**
  * 訂單的收款進度
  *
- * @property rawValue 寫進資料庫與對照資料的字串
+ * @property storedValue 寫進資料庫與對照資料的字串
  */
-public enum class PaymentReceiptStatus(override val rawValue: String) : RawValueEnum {
+public enum class PaymentReceiptStatus(override val storedValue: String) : StoredValueEnum {
 
     /** 尚未收款 */
     PENDING("pending"),

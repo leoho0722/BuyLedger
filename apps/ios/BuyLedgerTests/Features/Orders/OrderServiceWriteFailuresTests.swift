@@ -14,6 +14,7 @@ import Testing
 /// `OrderService` 的單元測試，涵蓋各種寫入遇到儲存失敗時，資料庫不留下新增的訂單
 struct OrderServiceWriteFailuresTests {
 
+    // spectra-scenario: persistence-error-contract / A domain write exposes a mapped storage failure
     /// 驗證建立訂單存檔失敗時，回報寫入錯誤並保留底層 `NSError`，資料庫只剩原有訂單
     ///
     /// - Throws: fixture 建立或讀取失敗時丟出底層檔案、SwiftData 或
@@ -48,7 +49,7 @@ struct OrderServiceWriteFailuresTests {
         case .storage(let storageError):
             actualStorageError = storageError
 
-        case .identifierCollision:
+        case .identifierCollision, .conflict, .statusConflict, .mergeSourcesChanged:
             actualStorageError = nil
         }
         let storageError = try #require(actualStorageError)
@@ -66,7 +67,8 @@ struct OrderServiceWriteFailuresTests {
         #expect(try await service.fetchOrders().map(\.id) == [initial.id])
     }
 
-    /// 驗證 `saveOrder` 存檔失敗時丟出 `.saveFailed`，資料庫只剩原有的訂單，失敗時送入的新編號訂單不留下
+    /// 驗證 SwiftData 版的 `saveOrder` 存檔失敗時丟出 `.storage(.saveFailed)`，資料庫只剩原有的訂單，
+    /// 失敗時送入的新編號訂單不留下
     ///
     /// - Throws: fixture 建立或讀取失敗時丟出底層檔案、SwiftData 或
     ///   `.fetchFailed(underlying:)` 錯誤；未捕捉到寫入錯誤時由 `try #require` 丟出
@@ -81,13 +83,12 @@ struct OrderServiceWriteFailuresTests {
         defer {
             BuyLedgerDatabaseTestSupport.removeTemporaryDirectory(at: directoryURL)
         }
-        var actualError: PersistenceError?
+        let attempted = OrderServiceTestSupport.makeOrder(id: "ORDER-SAVE-FAIL-UPDATE")
+        var actualError: OrderError?
 
         // When
         do {
-            try await service.saveOrder(
-                OrderServiceTestSupport.makeOrder(id: "ORDER-SAVE-FAIL-UPDATE")
-            )
+            try await service.saveOrder(attempted, attempted)
         } catch {
             actualError = error
         }
@@ -96,57 +97,19 @@ struct OrderServiceWriteFailuresTests {
         let error = try #require(actualError)
         let isSaveFailure: Bool
         switch error {
-        case .saveFailed:
+        case .storage(.saveFailed):
             isSaveFailure = true
 
-        case .fetchFailed, .containerCreationFailed:
+        case .identifierCollision, .conflict, .statusConflict, .mergeSourcesChanged,
+            .storage(.fetchFailed), .storage(.containerCreationFailed):
             isSaveFailure = false
         }
         #expect(isSaveFailure)
         #expect(try await service.fetchOrders().map(\.id) == [initial.id])
     }
 
-    /// 驗證 `saveOrders` 批次存檔失敗時丟出 `.saveFailed`，批次中的新訂單都不留下，資料庫只剩原有的訂單
-    ///
-    /// - Throws: fixture 建立或讀取失敗時丟出底層檔案、SwiftData 或
-    ///   `.fetchFailed(underlying:)` 錯誤；未捕捉到寫入錯誤時由 `try #require` 丟出
-    ///   測試斷言錯誤
-    @Test
-    func saveOrders_批次儲存失敗_不留下新增訂單() async throws {
-        // Given
-        let initial = OrderServiceTestSupport.makeOrder(id: "ORDER-SAVE-FAIL-SEED")
-        let (service, directoryURL) = try OrderServiceTestSupport.makeSaveFailingService(orders: [
-            initial,
-        ])
-        defer {
-            BuyLedgerDatabaseTestSupport.removeTemporaryDirectory(at: directoryURL)
-        }
-        var actualError: PersistenceError?
-
-        // When
-        do {
-            try await service.saveOrders([
-                OrderServiceTestSupport.makeOrder(id: "ORDER-SAVE-FAIL-BATCH"),
-            ])
-        } catch {
-            actualError = error
-        }
-
-        // Then
-        let error = try #require(actualError)
-        let isSaveFailure: Bool
-        switch error {
-        case .saveFailed:
-            isSaveFailure = true
-
-        case .fetchFailed, .containerCreationFailed:
-            isSaveFailure = false
-        }
-        #expect(isSaveFailure)
-        #expect(try await service.fetchOrders().map(\.id) == [initial.id])
-    }
-
-    /// 驗證 `saveOrderPersistingPhotos` 含照片的新訂單存檔失敗時丟出 `.saveFailed`，資料庫只剩原有的訂單，含照片的新訂單不留下
+    /// 驗證 SwiftData 版的 `saveOrderPersistingPhotos` 含照片的新訂單存檔失敗時丟出 `.storage(.saveFailed)`，
+    /// 資料庫只剩原有的訂單，含照片的新訂單不留下
     ///
     /// - Throws: fixture 建立或讀取失敗時丟出底層檔案、SwiftData 或
     ///   `.fetchFailed(underlying:)` 錯誤；未捕捉到寫入錯誤時由 `try #require` 丟出
@@ -161,16 +124,15 @@ struct OrderServiceWriteFailuresTests {
         defer {
             BuyLedgerDatabaseTestSupport.removeTemporaryDirectory(at: directoryURL)
         }
-        var actualError: PersistenceError?
+        let attempted = OrderServiceTestSupport.makeOrder(
+            id: "ORDER-SAVE-FAIL-PHOTOS",
+            photos: [Data([0x01])]
+        )
+        var actualError: OrderError?
 
         // When
         do {
-            try await service.saveOrderPersistingPhotos(
-                OrderServiceTestSupport.makeOrder(
-                    id: "ORDER-SAVE-FAIL-PHOTOS",
-                    photos: [Data([0x01])]
-                )
-            )
+            try await service.saveOrderPersistingPhotos(attempted, attempted)
         } catch {
             actualError = error
         }
@@ -179,10 +141,11 @@ struct OrderServiceWriteFailuresTests {
         let error = try #require(actualError)
         let isSaveFailure: Bool
         switch error {
-        case .saveFailed:
+        case .storage(.saveFailed):
             isSaveFailure = true
 
-        case .fetchFailed, .containerCreationFailed:
+        case .identifierCollision, .conflict, .statusConflict, .mergeSourcesChanged,
+            .storage(.fetchFailed), .storage(.containerCreationFailed):
             isSaveFailure = false
         }
         #expect(isSaveFailure)

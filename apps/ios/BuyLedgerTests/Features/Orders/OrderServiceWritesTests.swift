@@ -35,7 +35,7 @@ struct OrderServiceWritesTests {
         )
 
         // When
-        try await service.saveOrder(changed)
+        try await service.saveOrder(changed, original)
 
         // Then
         let stored = try #require(
@@ -68,7 +68,7 @@ struct OrderServiceWritesTests {
         )
 
         // When
-        try await service.saveOrderPersistingPhotos(replacement)
+        try await service.saveOrderPersistingPhotos(replacement, original)
 
         // Then
         let storedOrders = try await service.fetchOrders()
@@ -83,7 +83,7 @@ struct OrderServiceWritesTests {
         #expect(stored.photos == replacementPhotos)
     }
 
-    /// 驗證 `saveOrderPersistingPhotos` 的編號不存在時，插入一筆含照片的新訂單，欄位與照片都與送入的相同
+    /// 驗證 SwiftData 版的 `saveOrderPersistingPhotos` 不比對基底，編號不存在時插入一筆含照片的新訂單
     ///
     /// - Throws: 寫入或讀取失敗時丟出 `.saveFailed(underlying:)` 或
     ///   `.fetchFailed(underlying:)`；讀回訂單不存在時由 `try #require` 丟出測試斷言錯誤
@@ -98,7 +98,7 @@ struct OrderServiceWritesTests {
         )
 
         // When
-        try await service.saveOrderPersistingPhotos(inserted)
+        try await service.saveOrderPersistingPhotos(inserted, inserted)
 
         // Then
         let storedOrders = try await service.fetchOrders()
@@ -113,7 +113,7 @@ struct OrderServiceWritesTests {
         #expect(stored.photos == inserted.photos)
     }
 
-    /// 驗證 `saveOrder` 的編號不存在時，插入一筆新訂單，對帳狀態與照片都與送入的相同
+    /// 驗證 SwiftData 版的 `saveOrder` 不比對基底，編號不存在時插入一筆含對帳狀態與照片的新訂單
     ///
     /// - Throws: 寫入或讀取失敗時丟出 `.saveFailed(underlying:)` 或
     ///   `.fetchFailed(underlying:)`；讀回訂單不存在時由 `try #require` 丟出測試斷言錯誤
@@ -129,7 +129,7 @@ struct OrderServiceWritesTests {
         )
 
         // When
-        try await service.saveOrder(inserted)
+        try await service.saveOrder(inserted, inserted)
 
         // Then
         let storedOrders = try await service.fetchOrders()

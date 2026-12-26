@@ -431,7 +431,7 @@ class LookupRepositoryTest {
 
     /** [MemoryLedger] 的 [LookupRepository]，排序使用 [NaturalAsciiCollator] */
     private val MemoryLedger.lookups: LookupRepository
-        get() = LookupRepository(handle, NaturalAsciiCollator())
+        get() = makeLookupRepository(handle, NaturalAsciiCollator())
 
     /**
      * 把主檔與訂單寫入 [MemoryLedger]，寫入失敗時測試失敗
@@ -456,7 +456,7 @@ class LookupRepositoryTest {
      *
      * @return 全部訂單，依訂單日期由新到舊，日期相同時依編號
      */
-    private suspend fun MemoryLedger.fetchOrders() = OrderRepository(handle).fetchOrders().valueOrFail()
+    private suspend fun MemoryLedger.fetchOrders() = makeOrderRepository(handle).fetchOrders().valueOrFail()
 
     /**
      * 以 [FeeItemInfo] 更新 [MemoryLedger] 的費用項目，寫入失敗時測試失敗

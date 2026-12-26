@@ -21,10 +21,10 @@ class CampaignLedgerTest {
     private val handle = DatabaseHandle(fileDriverFactory(), Clock.System, Dispatchers.Default)
 
     /** 被測試的開團帳本 */
-    private val campaigns = makeCampaignLedger(handle)
+    private val campaigns = makeCampaignLedger(makeCampaignRepository(handle))
 
     /** 訂單帳本，用來確認開團名稱有沒有同步到訂單 */
-    private val orders = makeOrderLedger(handle, temporary.location)
+    private val orders = makeOrderLedger(makeOrderRepository(handle), temporary.location)
 
     /** 關閉資料庫並刪除暫存目錄 */
     @AfterTest
@@ -62,7 +62,7 @@ class CampaignLedgerTest {
         // Given
         handle.create(temporary.location)
         campaigns.saveCampaign(rawCampaign("C1", "old"))
-        orders.saveOrder(StagedOrder(rawOrder("A1", listOf("old", "other")), emptyList()))
+        orders.createOrder(StagedOrder(rawOrder("A1", listOf("old", "other")), emptyList()))
 
         // When
         val result = campaigns.renameCampaign(rawCampaign("C1", "new"), previousName = "old")
@@ -81,7 +81,7 @@ class CampaignLedgerTest {
         campaigns.saveCampaign(rawCampaign("C1", "first"))
         campaigns.saveCampaign(rawCampaign("C2", "second"))
         campaigns.saveReminderLink(RawReminderLink("C1", "E1", 1_700_000_000_000))
-        orders.saveOrder(StagedOrder(rawOrder("A1", listOf("first", "other")), emptyList()))
+        orders.createOrder(StagedOrder(rawOrder("A1", listOf("first", "other")), emptyList()))
 
         // When
         val withReminder = campaigns.removeCampaign("C1", "first")

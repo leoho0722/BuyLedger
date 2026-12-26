@@ -13,6 +13,7 @@ import Testing
 
 /// `OrderEditFeature` 的單元測試，以 `TestStore` 逐步驗證必填守門，以及存檔請求如何經 `OrdersFeature` 寫入
 @MainActor
+@Suite(.dependencies(LedgerChangeClient.keepUnchanged))
 struct OrderSaveGuardTests {
 
     // MARK: - Properties
@@ -115,12 +116,16 @@ struct OrderSaveGuardTests {
             }
         }
         await store.receive(\.presentation.delegate.saveRequested)
-        await store.receive(\.writes.saveRequested)
+        await store.receive(\.writes.saveRequested) {
+            $0.writes.pendingWriteCounts = [expectedOrder.id: 1]
+        }
         await store.receive(\.presentation.destination.dismiss) {
             $0.presentation.destination = nil
             $0.presentation.queue.isFormClosing = true
         }
-        await store.receive(\.writes.saveResponse)
+        await store.receive(\.writes.saveResponse) {
+            $0.writes.pendingWriteCounts = [:]
+        }
         await store.receive(\.writes.delegate.saved)
         await store.finish()
         #expect(writeCount.value == 1)

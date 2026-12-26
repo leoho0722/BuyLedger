@@ -182,11 +182,18 @@ private extension MigrationOperations {
             entry = enteredEntry
 
         case .blocked(let block):
-            // 等使用者選擇時共用資料庫是好的，不能說成一直中斷
             let mode: MigrationMode
-            if case .legacyStoreEmpty = block.reason {
+            switch block.reason {
+            case .switchAborted(let reason):
+                // 狀態頁要顯示和阻擋畫面相同的原因
+                mode = .needsAttention(reason)
+
+            case .legacyStoreEmpty:
+                // 等使用者選擇時共用資料庫是好的，不能說成一直中斷
                 mode = .needsAttention(.legacyStoreEmpty)
-            } else {
+
+            case .newerState, .stateFileUnavailable, .insufficientSpace, .sharedUnavailable,
+                 .landingFailed:
                 mode = makeMode(from: .notOpened)
             }
             if !isLegacyStoreAvailable {
@@ -197,6 +204,10 @@ private extension MigrationOperations {
                 status.mode = mode
                 status.gate = .blocked(block)
             }
+            return
+
+        case .requireLegacyStoreRecovery:
+            requireLegacyStoreRecovery(update)
             return
         }
         guard isLegacyStoreAvailable || entry.primaryStore == .shared else {
@@ -625,12 +636,12 @@ private extension MigrationOperations {
     /// 進入主內容時的模式
     ///
     /// - Parameter entry: 進入主內容時的狀況
-    /// - Returns: 不能寫回或沒有切換時顯示原因，其他情況由兩個資料庫的紀錄決定
+    /// - Returns: 不能寫回時顯示原因，其他情況由兩個資料庫的紀錄決定
     func makeMode(for entry: LaunchPreparation.Entry) -> MigrationMode {
         guard isLegacyStoreAvailable else {
             return .needsAttention(.writeBackUnavailable)
         }
-        return entry.switchAbortReason.map { .needsAttention($0) } ?? makeMode(from: entry.access)
+        return makeMode(from: entry.access)
     }
 
     /// 依兩個資料庫目前的紀錄決定模式

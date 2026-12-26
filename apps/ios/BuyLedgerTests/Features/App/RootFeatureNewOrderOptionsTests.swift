@@ -13,7 +13,10 @@ import Testing
 
 /// `RootFeature` 的單元測試，以 TestStore 驗證從總覽與訂單分頁新增訂單時，表單帶入的主檔、費用項目、進行中開團與幣別
 @MainActor
-@Suite(.dependencies(TestEnvironment.fixDateEnvironment))
+@Suite(
+    .dependencies(TestEnvironment.fixDateEnvironment),
+    .dependencies(LedgerChangeClient.keepUnchanged)
+)
 struct RootFeatureNewOrderOptionsTests {
 
     // MARK: - Properties

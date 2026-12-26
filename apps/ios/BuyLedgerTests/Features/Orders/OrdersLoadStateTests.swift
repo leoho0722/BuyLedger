@@ -12,6 +12,7 @@ import Testing
 @testable import BuyLedger
 
 /// `OrdersFeature.State` 的單元測試，涵蓋 `loadState` 與重試流程
+@Suite(.dependencies(LedgerChangeClient.keepUnchanged))
 struct OrdersLoadStateTests {
 
     /// 驗證 `hasLoaded` 為真時，`loadState` 解析為 `loaded`
@@ -90,12 +91,13 @@ struct OrdersLoadStateTests {
         let error = PersistenceError.fetchFailed(
             underlying: TestErrors.makeUnderlyingError(message: "read")
         )
+        let outcome = OrdersLoadFeature.Outcome(orders: .failure(error), sequence: 0)
         let store = TestStore(initialState: initial) {
             OrdersFeature()
         }
 
         // When
-        await store.send(.load(.loadResponse(OrdersLoadFeature.Outcome(orders: .failure(error))))) {
+        await store.send(.load(.loadResponse(outcome))) {
             $0.load.$isLoading.withLock {
                 $0 = false
             }
@@ -145,15 +147,17 @@ struct OrdersLoadStateTests {
             $0.$orders.withLock {
                 $0 = [order]
             }
+            $0.load.refreshGate.beginRead(sequence: 0)
         }
         await store.receive(\.load.loadResponse)
+        await store.receive(\.load.delegate.contentApplied)
         await store.finish()
         #expect(store.state.orders == [order])
         #expect(store.state.detail.path.isEmpty)
         #expect(store.state.loadState == .loaded)
     }
 
-    /// 驗證已在失敗狀態時再收到相同的載入失敗，`errorMessage` 保留、`hasLoaded` 維持 `false`，且不自動重試
+    /// 驗證已有載入錯誤時再收到相同的載入失敗，`errorMessage` 保留、`hasLoaded` 維持 `false`，且不自動重試
     ///
     /// - Note: `TestStore` 會要求測試接收每一個產生的 action，漏接的自動重試會使測試失敗
     @Test(.dependencies(TestEnvironment.fixDateEnvironment))
@@ -164,15 +168,23 @@ struct OrdersLoadStateTests {
         initial.load.$errorMessage.withLock {
             $0 = "orders.general.message.ordersLoadedTry"
         }
+        initial.load.$isLoading.withLock {
+            $0 = true
+        }
         let error = PersistenceError.fetchFailed(
             underlying: TestErrors.makeUnderlyingError(message: "read")
         )
+        let outcome = OrdersLoadFeature.Outcome(orders: .failure(error), sequence: 0)
         let store = TestStore(initialState: initial) {
             OrdersFeature()
         }
 
         // When
-        await store.send(.load(.loadResponse(OrdersLoadFeature.Outcome(orders: .failure(error)))))
+        await store.send(.load(.loadResponse(outcome))) {
+            $0.load.$isLoading.withLock {
+                $0 = false
+            }
+        }
 
         // Then
         await store.receive(\.load.delegate.loadFailed)
@@ -219,7 +231,9 @@ struct OrdersLoadStateTests {
         }
 
         // Then
-        await store.receive(\.load.loadRequested)
+        await store.receive(\.load.loadRequested) {
+            $0.load.refreshGate.beginRead(sequence: 0)
+        }
         responses.continuation.yield(.success([order]))
         responses.continuation.finish()
         await store.receive(\.load.loadResponse) {
@@ -233,6 +247,7 @@ struct OrdersLoadStateTests {
                 $0 = [order]
             }
         }
+        await store.receive(\.load.delegate.contentApplied)
         await store.finish()
         #expect(reads.value == 1)
         #expect(store.state.orders == [order])

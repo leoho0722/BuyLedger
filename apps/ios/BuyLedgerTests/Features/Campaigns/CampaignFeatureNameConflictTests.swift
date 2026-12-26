@@ -13,6 +13,7 @@ import Testing
 
 /// `CampaignFeature` 的單元測試，涵蓋開團名稱與既有開團重複時的拒絕寫入
 @MainActor
+@Suite(.dependencies(LedgerChangeClient.keepUnchanged))
 struct CampaignFeatureNameConflictTests {
 
     /// 驗證新名稱去掉前後空白後與既有開團相同時，表單顯示重名原因，不寫入也不要求行事曆權限
@@ -92,12 +93,13 @@ struct CampaignFeatureNameConflictTests {
             $0 = true
         }
         initial.presentation.destination = .edit(editState)
+        let outcome = CampaignLoadFeature.Outcome(campaigns: .success([loaded]), sequence: 0)
         let store = TestStore(initialState: initial) {
             CampaignFeature()
         }
 
         // When
-        await store.send(.load(.campaignsResponse(.success([loaded])))) {
+        await store.send(.load(.campaignsResponse(outcome))) {
             $0.load.$isLoading.withLock {
                 $0 = false
             }
@@ -108,6 +110,7 @@ struct CampaignFeatureNameConflictTests {
                 $0 = [loaded]
             }
         }
+        await store.receive(\.load.delegate.contentApplied)
 
         // Then
         await store.finish()

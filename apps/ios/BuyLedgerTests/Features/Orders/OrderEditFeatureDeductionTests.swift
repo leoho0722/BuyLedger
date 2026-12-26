@@ -191,7 +191,10 @@ struct OrderEditFeatureDeductionTests {
                 currentDate: TestEnvironment.fixedNow,
                 prefill: .init(
                     draft: draft,
-                    mergeSourceIDs: ["PRIMARY", "SECONDARY"],
+                    mergeSources: [
+                        LedgerOrder.fixture(id: "PRIMARY"),
+                        LedgerOrder.fixture(id: "SECONDARY"),
+                    ],
                     keptPhotos: []
                 )
             )
@@ -336,9 +339,8 @@ struct OrderEditFeatureDeductionTests {
         let result = store.state.draft.resolveWriteResult(
             original: store.state.original,
             photos: store.state.photos,
-            mergeSourceIDs: store.state.mergeSourceIDs,
-            paymentMethodFlags: store.state.selectedPaymentMethodFlags,
-            existingOrders: [original]
+            mergeSources: store.state.mergeSources,
+            paymentMethodFlags: store.state.selectedPaymentMethodFlags
         ) {
             "UNUSED"
         }
@@ -348,6 +350,7 @@ struct OrderEditFeatureDeductionTests {
         #expect(store.state.draft.cardlessDeductionAmount == testCase.enteredDeduction)
         #expect(store.state.canSave)
         #expect(!store.state.isCardlessDeductionExceeded)
+        #expect(result.base == original)
         #expect(result.order.cardlessDeductionAmount == testCase.expectedStoredDeduction)
         #expect(summary.revenue == testCase.expectedRevenue)
     }

@@ -7,7 +7,7 @@
 
 @testable import BuyLedger
 
-/// 雙寫的方向，讓同一個測試在切換前後各跑一次
+/// 以哪一個資料庫為主，讓同一個測試的兩個方向各跑一次
 enum MirrorDirection: CaseIterable, Sendable {
 
     /// 切換之前：以 SwiftData 為主
@@ -32,7 +32,7 @@ extension MirrorDirection {
         }
     }
 
-    /// 兩個資料庫在事件紀錄裡的名稱，先寫入的在前
+    /// 兩個資料庫在事件紀錄裡的名稱，主要來源在前
     var storeNames: [String] {
         switch self {
         case .beforeSwitch:

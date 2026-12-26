@@ -91,43 +91,35 @@ struct SharedOrderAdapterTests {
         }
     }
 
-    /// 驗證更新既有訂單時保留原本的照片，還沒有的訂單連同照片新增
+    /// 驗證以讀到的內容為基底更新既有訂單時保留原本的照片，不寫暫存檔
     ///
     /// - Throws: 建立或使用共用資料庫失敗時丟出錯誤
     @Test
-    func saveOrder_已存在與不存在的訂單_只有新增時寫入照片() async throws {
+    func saveOrder_更新既有訂單_保留原本的照片() async throws {
         try await withService { service, stagingDirectory in
             // Given
             try await service.createOrder(
                 OrderServiceTestSupport.makeOrder(id: "A1", photos: [Data([1])])
             )
+            let base = try #require(try await service.fetchOrders().first)
 
             // When
             try await service.saveOrder(
-                OrderServiceTestSupport.makeOrder(
-                    id: "A1",
-                    photos: [Data([9])],
-                    paymentMethod: "轉帳"
-                )
+                base.rebuilt(paymentMethod: "轉帳", photos: [Data([9])]),
+                base
             )
-            try await service.saveOrders([
-                OrderServiceTestSupport.makeOrder(id: "A2", photos: [Data([2])]),
-                OrderServiceTestSupport.makeOrder(id: "A3", photos: [Data([3]), Data([4])]),
-            ])
-            try await service.saveOrders([])
 
             // Then
             let orders = try await service.fetchOrders()
-            #expect(orders.map(\.id) == ["A1", "A2", "A3"])
-            #expect(orders.map(\.paymentMethod) == ["轉帳", "測試付款", "測試付款"])
+            #expect(orders.map(\.id) == ["A1"])
+            #expect(orders.map(\.paymentMethod) == ["轉帳"])
             #expect(try await service.fetchOrderPhotos("A1") == [Data([1])])
-            #expect(try await service.fetchOrderPhotos("A2") == [Data([2])])
-            #expect(try await service.fetchOrderPhotos("A3") == [Data([3]), Data([4])])
             #expect(try fileNames(in: stagingDirectory) == [])
         }
     }
 
-    /// 驗證取代照片時整份換成傳入的照片
+    // spectra-scenario: order-write-integrity / Update intent still replaces
+    /// 驗證取代照片時整份換成傳入的照片，其他欄位也一併更新
     ///
     /// - Throws: 建立或使用共用資料庫失敗時丟出錯誤
     @Test
@@ -137,13 +129,16 @@ struct SharedOrderAdapterTests {
             try await service.createOrder(
                 OrderServiceTestSupport.makeOrder(id: "A1", photos: [Data([1]), Data([2])])
             )
+            let base = try #require(try await service.fetchOrders().first)
 
             // When
             try await service.saveOrderPersistingPhotos(
-                OrderServiceTestSupport.makeOrder(id: "A1", photos: [Data([2]), Data([3])])
+                base.rebuilt(notes: "換照片", photos: [Data([2]), Data([3])]),
+                base
             )
 
             // Then
+            #expect(try await service.fetchOrders().map(\.notes) == ["換照片"])
             #expect(try await service.fetchOrderPhotos("A1") == [Data([2]), Data([3])])
         }
     }
@@ -155,17 +150,13 @@ struct SharedOrderAdapterTests {
     func mergeOrders_合併後刪除_來源維持已合併() async throws {
         try await withService { service in
             // Given
-            try await service.saveOrders([
-                OrderServiceTestSupport.makeOrder(id: "A1"),
-                OrderServiceTestSupport.makeOrder(id: "A2"),
-                OrderServiceTestSupport.makeOrder(id: "A3"),
-            ])
+            for id in ["A1", "A2", "A3"] {
+                try await service.createOrder(OrderServiceTestSupport.makeOrder(id: id))
+            }
+            let sources = try await service.fetchOrders().filter { ["A1", "A2"].contains($0.id) }
 
             // When
-            try await service.mergeOrders(
-                OrderServiceTestSupport.makeOrder(id: "M1"),
-                ["A1", "A2", "不存在"]
-            )
+            try await service.mergeOrders(OrderServiceTestSupport.makeOrder(id: "M1"), sources)
             let mergedOrders = try await service.fetchOrders()
             try await service.removeOrder("M1")
             try await service.removeOrder("不存在")
@@ -180,33 +171,316 @@ struct SharedOrderAdapterTests {
         }
     }
 
-    /// 驗證數量超出共用資料庫的範圍時失敗，不夾成另一個數量，整批都不寫入
+    /// 驗證數量超出共用資料庫的範圍時失敗，不夾成另一個數量，新訂單與來源的狀態都不寫入
     ///
     /// - Throws: 建立或使用共用資料庫失敗時丟出錯誤
     @Test
-    func saveOrders_數量超出範圍_整批失敗() async throws {
+    func mergeOrders_數量超出範圍_整批失敗() async throws {
         try await withService { service, stagingDirectory in
             // Given
+            try await service.createOrder(OrderServiceTestSupport.makeOrder(id: "A1"))
+            let sources = try await service.fetchOrders()
             let oversizedOrder = LedgerOrder.fixture(
-                id: "A2",
+                id: "M1",
                 items: [LedgerOrderItem(name: "商品", quantity: 2_147_483_648, unitPrice: 1)],
                 photos: [Data([1])]
             )
 
             // When
-            let error = await #expect(throws: PersistenceError.self) {
-                try await service.saveOrders([
-                    OrderServiceTestSupport.makeOrder(id: "A1"),
-                    oversizedOrder,
-                ])
+            let error = await #expect(throws: OrderError.self) {
+                try await service.mergeOrders(oversizedOrder, sources)
             }
             let orders = try await service.fetchOrders()
 
             // Then
             #expect(error?.resultCode == "unstorableValue")
             #expect(error?.isOutcomeUnknown == false)
-            #expect(orders == [])
+            #expect(orders.map(\.id) == ["A1"])
+            #expect(orders.map(\.status) == [.confirmed])
             #expect(try fileNames(in: stagingDirectory) == [])
+        }
+    }
+
+    // spectra-scenario: shared-ledger-database / Saving an unchanged order from Swift
+    /// 驗證日期換算後少 1 毫秒、商品識別碼是小寫的訂單，讀出後原樣存回會成功，保存的日期與識別碼不變
+    ///
+    /// - Throws: 建立或使用共用資料庫失敗時丟出錯誤
+    @Test
+    func saveOrder_讀出後原樣存回_成功且日期與識別碼不變() async throws {
+        try await SharedLedgerTestSupport.withLedger { environment in
+            // Given
+            let ledger = KotlinReference(environment.object.orderLedger())
+            let service = SharedOrderAdapter(environment: environment, makeUUID: { UUID() }).service
+            let itemID = "0f8fad5b-d9cb-469f-a165-70867728950e"
+            let item = SharedData.RawOrderItem(id: itemID, name: "商品", quantity: 1, unitPrice: "1")
+            _ = try await ledger.object.createOrder(
+                order: SharedData.StagedOrder(
+                    order: .fixture(id: "A1", dateEpochMillis: 1_002, items: [item]),
+                    stagedPhotoPaths: []
+                )
+            )
+            let read = try #require(try await service.fetchOrders().first)
+
+            // When
+            try await service.saveOrder(read, read)
+
+            // Then
+            guard case .loaded(let stored) = try await ledger.object.fetchOrders()
+                .sealedType() else {
+                Issue.record("讀不出存回的訂單")
+                return
+            }
+            #expect(EpochMilliseconds(read.date).value == 1_001)
+            #expect(read.items.map(\.id.uuidString) == [itemID.uppercased()])
+            #expect(stored.value.orders.map(\.dateEpochMillis) == [1_002])
+            #expect(stored.value.orders.flatMap(\.items).map(\.id) == [itemID])
+        }
+    }
+
+    // spectra-scenario: persistence-error-contract / A save conflict remains a semantic error
+    // spectra-scenario: shared-ledger-database / Saving with an outdated base
+    /// 驗證讀取之後類別改名，以讀到的內容為基底存檔時丟出內容衝突並帶目前內容，不寫入也不寫回
+    ///
+    /// - Throws: 建立或使用共用資料庫失敗時丟出錯誤
+    @Test
+    func saveOrder_基底的類別已經改名_丟出衝突並帶目前內容() async throws {
+        try await SharedLedgerTestSupport.withWriteBackRecorder { environment, recorder in
+            // Given
+            let service = SharedOrderAdapter(environment: environment, makeUUID: { UUID() }).service
+            let lookups = SharedLookupAdapter(environment: environment).service
+            _ = try await lookups.addItem(
+                .category,
+                LookupItemAddition(name: "Snacks", flags: .none)
+            )
+            try await service.createOrder(
+                OrderServiceTestSupport.makeOrder(id: "A0001", categories: ["Snacks"])
+            )
+            let base = try #require(try await service.fetchOrders().first)
+            _ = try await lookups.renameItem(
+                .category,
+                LookupItemRename(oldName: "Snacks", newName: "Food")
+            )
+            let stored = try #require(try await service.fetchOrders().first)
+            let operationCount = recorder.operations.count
+
+            // When
+            let error = await #expect(throws: OrderError.self) {
+                try await service.saveOrder(base.rebuilt(notes: "新備註"), base)
+            }
+
+            // Then
+            guard case .conflict(let current) = error else {
+                Issue.record("預期內容衝突，實際是 \(String(describing: error))")
+                return
+            }
+            let currentOrder = try #require(current)
+            #expect(currentOrder.categories == ["Food"])
+            #expect(difference(between: [currentOrder], and: [stored]) == nil)
+            let remaining = try await service.fetchOrders()
+            #expect(difference(between: remaining, and: [stored]) == nil)
+            #expect(recorder.operations.count == operationCount)
+        }
+    }
+
+    // spectra-scenario: persistence-error-contract / A save of a deleted order remains a semantic error
+    // spectra-scenario: order-write-integrity / Update intent does not insert
+    // spectra-scenario: shared-ledger-database / Saving an order that was deleted
+    /// 驗證讀取之後訂單被刪除時丟出不帶目前內容的衝突，不重新新增也不寫回
+    ///
+    /// - Throws: 建立或使用共用資料庫失敗時丟出錯誤
+    @Test
+    func saveOrder_訂單已經刪除_丟出衝突而不重新新增() async throws {
+        try await SharedLedgerTestSupport.withWriteBackRecorder { environment, recorder in
+            // Given
+            let service = SharedOrderAdapter(environment: environment, makeUUID: { UUID() }).service
+            try await service.createOrder(OrderServiceTestSupport.makeOrder(id: "A0001"))
+            let base = try #require(try await service.fetchOrders().first)
+            try await service.removeOrder("A0001")
+            let operationCount = recorder.operations.count
+
+            // When
+            let error = await #expect(throws: OrderError.self) {
+                try await service.saveOrder(base.rebuilt(notes: "新備註"), base)
+            }
+
+            // Then
+            guard case .conflict(let current) = error else {
+                Issue.record("預期內容衝突，實際是 \(String(describing: error))")
+                return
+            }
+            #expect(current == nil)
+            #expect(try await service.fetchOrders().isEmpty)
+            #expect(recorder.operations.count == operationCount)
+        }
+    }
+
+    /// 驗證基底過時時換照片的存檔不換掉照片、不寫回，也不留下暫存檔
+    ///
+    /// - Throws: 建立或使用共用資料庫失敗時丟出錯誤
+    @Test
+    func saveOrderPersistingPhotos_基底過時_照片不變() async throws {
+        try await SharedLedgerTestSupport.withWriteBackRecorder { environment, recorder in
+            // Given
+            let service = SharedOrderAdapter(environment: environment, makeUUID: { UUID() }).service
+            let stagingDirectory = URL(
+                filePath: environment.object.orderLedger().photoStagingDirectory
+            )
+            try await service.createOrder(
+                OrderServiceTestSupport.makeOrder(id: "A0001", photos: [Data([1])])
+            )
+            let base = try #require(try await service.fetchOrders().first)
+            try await service.saveOrder(base.rebuilt(notes: "別處改的"), base)
+            let operationCount = recorder.operations.count
+
+            // When
+            let error = await #expect(throws: OrderError.self) {
+                try await service.saveOrderPersistingPhotos(
+                    base.rebuilt(photos: [Data([9])]),
+                    base
+                )
+            }
+
+            // Then
+            guard case .conflict(let current) = error else {
+                Issue.record("預期內容衝突，實際是 \(String(describing: error))")
+                return
+            }
+            #expect(current?.notes == "別處改的")
+            #expect(try await service.fetchOrderPhotos("A0001") == [Data([1])])
+            #expect(try fileNames(in: stagingDirectory) == [])
+            #expect(recorder.operations.count == operationCount)
+        }
+    }
+
+    // spectra-scenario: shared-ledger-database / One order of a batch has been merged
+    /// 驗證批次中有訂單在畫面不知情時被合併，丟出狀態衝突並帶目前內容，全部不寫入也不寫回
+    ///
+    /// - Throws: 建立或使用共用資料庫失敗時丟出錯誤
+    @Test
+    func updateStatus_批次中的訂單剛被合併_整批不寫入() async throws {
+        try await SharedLedgerTestSupport.withWriteBackRecorder { environment, recorder in
+            // Given
+            let service = SharedOrderAdapter(environment: environment, makeUUID: { UUID() }).service
+            for id in ["A0001", "A0002"] {
+                try await service.createOrder(OrderServiceTestSupport.makeOrder(id: id))
+            }
+            let seen = try await service.fetchOrders().map { SeenOrder($0) }
+            let mergedSource = try await service.fetchOrders().filter { $0.id == "A0002" }
+            try await service.mergeOrders(
+                OrderServiceTestSupport.makeOrder(id: "M0001"),
+                mergedSource
+            )
+            let stored = try await service.fetchOrders()
+            let operationCount = recorder.operations.count
+
+            // When
+            let error = await #expect(throws: OrderError.self) {
+                try await service.updateStatus(seen, .purchased)
+            }
+
+            // Then
+            guard case .statusConflict(let current) = error else {
+                Issue.record("預期狀態衝突，實際是 \(String(describing: error))")
+                return
+            }
+            #expect(current.map(\.id) == ["A0001", "A0002"])
+            #expect(current.map(\.status) == [.confirmed, .merged])
+            #expect(
+                difference(between: current, and: stored.filter { $0.id != "M0001" }) == nil
+            )
+            let remaining = try await service.fetchOrders()
+            #expect(difference(between: remaining, and: stored) == nil)
+            #expect(recorder.operations.count == operationCount)
+        }
+    }
+
+    // spectra-scenario: order-merge / A source order changed after the draft was calculated
+    // spectra-scenario: shared-ledger-database / A merge source changed
+    /// 驗證合併的來源在讀取之後改過時丟出衝突並帶目前內容，不新增訂單、來源狀態不變也不寫回
+    ///
+    /// - Throws: 建立或使用共用資料庫失敗時丟出錯誤
+    @Test
+    func mergeOrders_來源已經改過_丟出衝突並帶目前內容() async throws {
+        try await SharedLedgerTestSupport.withWriteBackRecorder { environment, recorder in
+            // Given
+            let service = SharedOrderAdapter(environment: environment, makeUUID: { UUID() }).service
+            try await service.createOrder(
+                LedgerOrder.fixture(id: "A0001", chargedAmount: 300)
+            )
+            try await service.createOrder(
+                LedgerOrder.fixture(id: "A0002", chargedAmount: 200)
+            )
+            let sources = try await service.fetchOrders()
+            let second = try #require(sources.first { $0.id == "A0002" })
+            try await service.saveOrder(second.rebuilt(chargedAmount: 250), second)
+            let stored = try await service.fetchOrders()
+            let operationCount = recorder.operations.count
+
+            // When
+            let error = await #expect(throws: OrderError.self) {
+                try await service.mergeOrders(
+                    OrderServiceTestSupport.makeOrder(id: "M0001"),
+                    sources
+                )
+            }
+
+            // Then
+            guard case .mergeSourcesChanged(let current) = error else {
+                Issue.record("預期來源衝突，實際是 \(String(describing: error))")
+                return
+            }
+            #expect(current.map(\.id) == ["A0001", "A0002"])
+            #expect(current.map(\.chargedAmount) == [300, 250])
+            #expect(difference(between: current, and: stored) == nil)
+            let remaining = try await service.fetchOrders()
+            #expect(difference(between: remaining, and: stored) == nil)
+            #expect(recorder.operations.count == operationCount)
+        }
+    }
+
+    // spectra-scenario: shared-ledger-database / An update after another field changed
+    /// 驗證其他欄位改過之後只改狀態，回傳與保存的內容帶著新狀態與別處改的備註
+    ///
+    /// - Throws: 建立或使用共用資料庫失敗時丟出錯誤
+    @Test
+    func updateStatus_其他欄位改過之後_只改狀態() async throws {
+        try await withService { service in
+            // Given
+            try await service.createOrder(OrderServiceTestSupport.makeOrder(id: "A0001"))
+            let original = try #require(try await service.fetchOrders().first)
+            try await service.saveOrder(original.rebuilt(notes: "別處改的"), original)
+
+            // When
+            let updated = try await service.updateStatus([SeenOrder(original)], .purchased)
+
+            // Then
+            let stored = try await service.fetchOrders()
+            #expect(updated.map(\.status) == [.purchased])
+            #expect(updated.map(\.notes) == ["別處改的"])
+            #expect(difference(between: updated, and: stored) == nil)
+        }
+    }
+
+    // spectra-scenario: shared-ledger-database / Status and receipt status change at the same time
+    /// 驗證同時改狀態與收款狀態時，保存的訂單帶著兩項改動
+    ///
+    /// - Throws: 建立或使用共用資料庫失敗時丟出錯誤
+    @Test
+    func updateReceiptStatus_和改狀態同時進行_兩項改動都保存() async throws {
+        try await withService { service in
+            // Given
+            try await service.createOrder(OrderServiceTestSupport.makeOrder(id: "A0001"))
+            let seen = SeenOrder(id: "A0001", status: .confirmed)
+
+            // When
+            async let statusUpdate = service.updateStatus([seen], .purchased)
+            async let receiptUpdate = service.updateReceiptStatus(seen, .received)
+            _ = try await (statusUpdate, receiptUpdate)
+
+            // Then
+            let stored = try #require(try await service.fetchOrders().first)
+            #expect(stored.status == .purchased)
+            #expect(stored.paymentReceiptStatus == .received)
         }
     }
 
@@ -245,7 +519,7 @@ struct SharedOrderAdapterTests {
             // Given
             let readCount = LockIsolated(0)
             var adapter = SharedOrderAdapter(environment: environment, makeUUID: { UUID() })
-            adapter.readFile = { url in
+            adapter.photoReader.readFile = { url in
                 let isFirstRead = readCount.withValue { count in
                     count += 1
                     return count == 1
@@ -278,7 +552,7 @@ struct SharedOrderAdapterTests {
             // Given
             let readCount = LockIsolated(0)
             var adapter = SharedOrderAdapter(environment: environment, makeUUID: { UUID() })
-            adapter.readFile = { _ in
+            adapter.photoReader.readFile = { _ in
                 readCount.withValue { $0 += 1 }
                 throw CocoaError(.fileReadNoPermission)
             }
@@ -347,17 +621,101 @@ struct SharedOrderAdapterTests {
         }
     }
 
+    // spectra-scenario: primary-store-switch / Opening an order whose photo file is damaged
+    /// 驗證只有照片檔讀不出來時才要求補回，資料庫失敗時不要求
+    ///
+    /// - Parameter failure: 讀取照片失敗的原因
+    /// - Throws: 建立或使用共用資料庫、或刪除照片檔失敗時丟出錯誤
+    @Test("只有照片檔讀不出來時才要求補回", arguments: PhotoReadFailure.allCases)
+    func fetchOrderPhotos_讀取失敗_只有照片檔讀不出來才要求補回(
+        failure: PhotoReadFailure
+    ) async throws {
+        try await SharedLedgerTestSupport.withLedger { environment in
+            // Given
+            let log = EventLog()
+            var adapter = SharedOrderAdapter(
+                environment: environment,
+                makeUUID: { UUID() },
+                requestPhotoRepair: { log.append("補回 \($0)") }
+            )
+            if failure == .fileUnreadable {
+                adapter.photoReader.readFile = { _ in throw CocoaError(.fileReadNoPermission) }
+            }
+            let service = adapter.service
+            let photo = Data([1])
+            try await service.createOrder(
+                OrderServiceTestSupport.makeOrder(id: "A1", photos: [photo])
+            )
+            switch failure {
+            case .fileMissing:
+                let stagingPath = environment.object.orderLedger().photoStagingDirectory
+                try FileManager.default.removeItem(
+                    at: URL(filePath: stagingPath).deletingLastPathComponent()
+                        .appending(path: photo.sha256)
+                )
+
+            case .databaseClosed:
+                try await environment.object.close()
+
+            case .fileUnreadable:
+                break
+            }
+
+            // When
+            let error = await #expect(throws: PersistenceError.self) {
+                try await service.fetchOrderPhotos("A1")
+            }
+
+            // Then
+            #expect(error?.resultCode == failure.resultCode)
+            #expect(log.events == failure.repairRequests)
+        }
+    }
+
+    /// 驗證呼叫端取消讀取照片時不要求補回；取消來不及中斷時照樣讀到內容
+    ///
+    /// - Throws: 建立或使用共用資料庫失敗時丟出錯誤
+    @Test
+    func fetchOrderPhotos_呼叫端已經取消_不要求補回() async throws {
+        try await SharedLedgerTestSupport.withLedger { environment in
+            // Given
+            let log = EventLog()
+            let service = SharedOrderAdapter(
+                environment: environment,
+                makeUUID: { UUID() },
+                requestPhotoRepair: { log.append("補回 \($0)") }
+            ).service
+            let photos = [Data([1])]
+            try await service.createOrder(OrderServiceTestSupport.makeOrder(id: "A1", photos: photos))
+
+            // When
+            let reading = Task {
+                withUnsafeCurrentTask { $0?.cancel() }
+                return try await service.fetchOrderPhotos("A1")
+            }
+            let result = await reading.result
+
+            // Then
+            switch result {
+            case .success(let loadedPhotos):
+                #expect(loadedPhotos == photos)
+
+            case .failure(let error):
+                #expect((error as? PersistenceError)?.resultCode == "interrupted")
+            }
+            #expect(log.events.isEmpty)
+        }
+    }
+
+    // spectra-scenario: swift-export-interop / A shared operation fails
     /// 驗證資料庫沒有開啟時每個操作都失敗，讀取與寫入的錯誤種類和 SwiftData 相同
     ///
     /// - Throws: 建立或刪除暫存目錄失敗時丟出錯誤
     @Test
     func service_資料庫沒有開啟_回報無法使用() async throws {
-        try await SharedLedgerTestSupport.withMirroring { mirroring, _ in
+        try await SharedLedgerTestSupport.withMirroring { _, environment in
             // Given
-            let service = SharedOrderAdapter(
-                environment: mirroring.environment,
-                makeUUID: { UUID() }
-            ).service
+            let service = SharedOrderAdapter(environment: environment, makeUUID: { UUID() }).service
 
             // When
             let readError = await #expect(throws: PersistenceError.self) {
@@ -382,22 +740,53 @@ struct SharedOrderAdapterTests {
         }
     }
 
-    /// 驗證所在的工作被取消時照樣寫完並回報成功，不會寫入了卻回報失敗
+    // spectra-scenario: primary-store-switch / The caller is cancelled
+    // spectra-scenario: swift-export-interop / A ledger write is cancelled
+    /// 驗證等待前一筆寫入時取消呼叫端，仍寫入一次並回報成功，照片暫存檔在返回之後才不見
     ///
     /// - Throws: 建立或使用共用資料庫失敗時丟出錯誤
-    @Test
-    func saveOrder_所在的工作被取消_照樣寫完() async throws {
-        try await withService { service in
-            // When
-            let task = Task {
-                withUnsafeCurrentTask { $0?.cancel() }
-                try await service.saveOrder(OrderServiceTestSupport.makeOrder(id: "A1"))
+    @Test(.timeLimit(.minutes(1)))
+    func createOrder_等待途中取消呼叫端_仍寫入一次並回報成功() async throws {
+        try await SharedLedgerTestSupport.withWriteBackRecorder { environment, recorder in
+            // Given
+            let writer = KotlinReference(environment.object.ledgerWriter())
+            let service = SharedOrderAdapter(environment: environment, makeUUID: { UUID() }).service
+            let stagingDirectory = URL(
+                filePath: environment.object.orderLedger().photoStagingDirectory
+            )
+            let hasStarted = Signal()
+            let canFinish = Signal()
+            let runningWrite = Task {
+                await writer.performExclusively {
+                    hasStarted.send()
+                    await canFinish.wait()
+                }
             }
-            try await task.value
+            await hasStarted.wait()
+            let creation = Task {
+                try await service.createOrder(
+                    OrderServiceTestSupport.makeOrder(id: "A1", photos: [Data([1])])
+                )
+            }
+            while try fileNames(in: stagingDirectory).isEmpty {
+                try await Task.sleep(for: .milliseconds(1))
+            }
+
+            // When
+            creation.cancel()
+            try await Task.sleep(for: .milliseconds(20))
+            let stagedCount = try fileNames(in: stagingDirectory).count
+            canFinish.send()
+            await runningWrite.value
+            try await creation.value
 
             // Then
             let orders = try await service.fetchOrders()
+            #expect(stagedCount == 1)
             #expect(orders.map(\.id) == ["A1"])
+            #expect(try await service.fetchOrderPhotos("A1") == [Data([1])])
+            #expect(recorder.operations.map(\.object.name) == ["createOrder"])
+            #expect(try fileNames(in: stagingDirectory) == [])
         }
     }
 }
@@ -414,6 +803,19 @@ extension SharedOrderAdapterTests {
 
         /// 合併訂單
         case mergeOrders
+    }
+
+    /// 讀取照片失敗的原因
+    enum PhotoReadFailure: CaseIterable, Sendable {
+
+        /// 照片檔不在
+        case fileMissing
+
+        /// 照片檔在，但讀不出內容
+        case fileUnreadable
+
+        /// 資料庫已經關閉
+        case databaseClosed
     }
 }
 
@@ -432,6 +834,31 @@ private extension SharedOrderAdapterTests.Insertion {
 
         case .mergeOrders:
             try await service.mergeOrders(order, [])
+        }
+    }
+}
+
+private extension SharedOrderAdapterTests.PhotoReadFailure {
+
+    /// 預期的失敗代碼
+    var resultCode: String {
+        switch self {
+        case .fileMissing, .fileUnreadable:
+            return "photoFileUnreadable"
+
+        case .databaseClosed:
+            return "databaseUnavailable"
+        }
+    }
+
+    /// 預期收到的補回要求
+    var repairRequests: [String] {
+        switch self {
+        case .fileMissing, .fileUnreadable:
+            return ["補回 A1"]
+
+        case .databaseClosed:
+            return []
         }
     }
 }
@@ -458,6 +885,20 @@ private extension SharedOrderAdapterTests {
     /// - Throws: 建立或刪除共用資料庫、或 `body` 失敗時丟出錯誤
     func withService(_ body: (OrderService) async throws -> Void) async throws {
         try await withService { service, _ in try await body(service) }
+    }
+
+    /// 比較兩組訂單的內容，不含照片與每次讀取都重新產生的識別值
+    ///
+    /// - Parameters:
+    ///   - orders: 第一組訂單
+    ///   - otherOrders: 第二組訂單
+    /// - Returns: 差異，相同時為 `nil`
+    func difference(
+        between orders: [LedgerOrder],
+        and otherOrders: [LedgerOrder]
+    ) -> ReturnedContentDifference? {
+        ReturnedContent(orders: orders.sorted { $0.id < $1.id })
+            .difference(from: ReturnedContent(orders: otherOrders.sorted { $0.id < $1.id }))
     }
 
     /// 列出目錄內的檔案

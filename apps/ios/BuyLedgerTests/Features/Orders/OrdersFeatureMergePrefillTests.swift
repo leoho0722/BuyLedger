@@ -13,7 +13,10 @@ import Testing
 
 /// `OrdersFeature` 的單元測試，以 TestStore 逐步驗證合併草稿的預填欄位與未儲存變更判斷
 @MainActor
-@Suite(.dependencies(TestEnvironment.fixDateEnvironment))
+@Suite(
+    .dependencies(TestEnvironment.fixDateEnvironment),
+    .dependencies(LedgerChangeClient.keepUnchanged)
+)
 struct OrdersFeatureMergePrefillTests {
 
     /// 驗證合併確認表單帶著預填內容與照片開啟，未改動時按取消會直接關閉
@@ -91,7 +94,15 @@ struct OrdersFeatureMergePrefillTests {
 
         // When
         await store.send(
-            .presentation(.delegate(.mergeConfirmationDue(merged: fixture.merged, keptPhotos: [])))
+            .presentation(
+                .delegate(
+                    .mergeConfirmationDue(
+                        merged: fixture.merged,
+                        sources: fixture.sources,
+                        keptPhotos: []
+                    )
+                )
+            )
         ) {
             $0.presentation.destination = .edit(fixture.expected)
         }
@@ -153,6 +164,9 @@ private extension OrdersFeatureMergePrefillTests {
         /// 合併結果訂單，付款方式為蝦皮不接受的信用卡
         let merged: LedgerOrder
 
+        /// 計算合併結果時的來源訂單，主訂單在前
+        let sources: [LedgerOrder]
+
         /// 帶著合併費用清單與保留付款方式的預期表單狀態
         let expected: OrderEditFeature.State
     }
@@ -207,6 +221,10 @@ private extension OrdersFeatureMergePrefillTests {
             mergedSourceIDs: ["PRIMARY", "SECONDARY"],
             feeEntries: mergedEntries
         )
+        let sources = [
+            LedgerOrder.fixture(id: "PRIMARY", date: TestEnvironment.fixedNow, orderSource: "蝦皮"),
+            LedgerOrder.fixture(id: "SECONDARY", date: TestEnvironment.fixedNow),
+        ]
         var expectedDraft = OrderDraft(original: nil, currentDate: TestEnvironment.fixedNow)
         expectedDraft.customerName = "測試客戶"
         expectedDraft.orderSource = "蝦皮"
@@ -224,7 +242,7 @@ private extension OrdersFeatureMergePrefillTests {
             currentDate: TestEnvironment.fixedNow,
             prefill: OrderEditFeature.State.Prefill(
                 draft: expectedDraft,
-                mergeSourceIDs: ["PRIMARY", "SECONDARY"],
+                mergeSources: sources,
                 keptPhotos: []
             )
         )
@@ -232,6 +250,7 @@ private extension OrdersFeatureMergePrefillTests {
             initial: initial,
             mergedEntries: mergedEntries,
             merged: merged,
+            sources: sources,
             expected: expected
         )
     }
@@ -294,7 +313,7 @@ private extension OrdersFeatureMergePrefillTests {
             currentDate: TestEnvironment.fixedNow,
             prefill: OrderEditFeature.State.Prefill(
                 draft: expectedDraft,
-                mergeSourceIDs: ["PRIMARY", "SECONDARY"],
+                mergeSources: orders,
                 keptPhotos: [Data([2])]
             )
         )

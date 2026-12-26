@@ -7,10 +7,10 @@ import kotlin.jvm.JvmInline
  *
  * 任何代碼都原樣保存；幣別清單由匯率服務提供，所以不是列舉
  *
- * @property rawValue 三位代碼，例如 `TWD`
+ * @property storedValue 三位代碼，例如 `TWD`
  */
 @JvmInline
-public value class CurrencyCode(public val rawValue: String) {
+public value class CurrencyCode(public val storedValue: String) {
 
     /** 程式直接指名的幣別代碼 */
     public companion object {

@@ -5,12 +5,9 @@ import com.leoho.buyledger.shared.coremodel.compareCodePoints
 /**
  * 交給平台的開團與行事曆提醒讀寫，每個函式呼叫 [CampaignRepository] 的同名函式
  *
- * @param handle 共用資料庫連線的擁有者
+ * @property repository 實際讀寫開團的 repository
  */
-public class CampaignLedger internal constructor(handle: DatabaseHandle) {
-
-    /** 開團與行事曆提醒的讀寫 */
-    private val repository = CampaignRepository(handle)
+public class CampaignLedger internal constructor(private val repository: CampaignRepository) {
 
     /**
      * 讀取全部開團
@@ -107,10 +104,10 @@ public class CampaignLedger internal constructor(handle: DatabaseHandle) {
 /**
  * 建立 [CampaignLedger]；不寫成公開的建構式，Swift 才不會看到資料庫的型別
  *
- * @param handle 共用資料庫連線的擁有者
+ * @param repository 實際讀寫開團的 repository
  * @return 新的 [CampaignLedger]
  */
-public fun makeCampaignLedger(handle: DatabaseHandle): CampaignLedger = CampaignLedger(handle)
+public fun makeCampaignLedger(repository: CampaignRepository): CampaignLedger = CampaignLedger(repository)
 
 /** 讀取全部開團的結果 */
 public sealed interface CampaignsReadResult {

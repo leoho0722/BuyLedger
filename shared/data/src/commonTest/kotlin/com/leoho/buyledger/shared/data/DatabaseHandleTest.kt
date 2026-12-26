@@ -127,6 +127,33 @@ class DatabaseHandleTest {
         assertTrue(fileExists(ledger.location.databasePath))
     }
 
+    /** 驗證建立、關閉、開啟與移開資料庫之後變更序號各前進一次；沒有換成另一份內容時不變 */
+    @Test
+    fun changes_資料庫開關或移開_變更序號前進() = runTest {
+        // Given
+        val sequences = mutableListOf(handle.changes.sequence.value)
+        val target = ledger.location("moved")
+
+        // When
+        handle.openExisting(ledger.location)
+        sequences += handle.changes.sequence.value
+        handle.create(ledger.location)
+        sequences += handle.changes.sequence.value
+        handle.create(ledger.location)
+        sequences += handle.changes.sequence.value
+        handle.close()
+        sequences += handle.changes.sequence.value
+        handle.close()
+        sequences += handle.changes.sequence.value
+        handle.openExisting(ledger.location)
+        sequences += handle.changes.sequence.value
+        handle.moveDirectory(ledger.location, target.databaseDirectory).valueOrFail()
+        sequences += handle.changes.sequence.value
+
+        // Then
+        assertEquals(listOf(0L, 0L, 1L, 1L, 2L, 2L, 3L, 4L), sequences)
+    }
+
     // spectra-scenario: shared-ledger-database / Opening a truncated file
     /** 驗證檔案被截斷時回傳 [OpenDatabaseResult.Unreadable]，之後的讀取回報資料庫無法使用 */
     @Test

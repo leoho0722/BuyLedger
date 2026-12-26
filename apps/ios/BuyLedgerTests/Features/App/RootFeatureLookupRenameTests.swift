@@ -13,7 +13,10 @@ import Testing
 
 /// `RootFeature` 的單元測試，以 TestStore 驗證訂單來源、商品類別與對帳狀態改名後，引用舊名的訂單如何改寫
 @MainActor
-@Suite(.dependencies(TestEnvironment.fixDateEnvironment))
+@Suite(
+    .dependencies(TestEnvironment.fixDateEnvironment),
+    .dependencies(LedgerChangeClient.keepUnchanged)
+)
 struct RootFeatureLookupRenameTests {
 
     // spectra-scenario: lookup-management / Configure a platform fee and an accepted payment method
@@ -86,9 +89,6 @@ struct RootFeatureLookupRenameTests {
                 $0 = returnedCatalog
             }
             $0.campaigns.$orders.withLock {
-                $0 = [renamedOrder]
-            }
-            $0.more.$orders.withLock {
                 $0 = [renamedOrder]
             }
             $0.orders.$orders.withLock {
@@ -179,9 +179,6 @@ struct RootFeatureLookupRenameTests {
             $0.campaigns.$orders.withLock {
                 $0 = [renamedOrder]
             }
-            $0.more.$orders.withLock {
-                $0 = [renamedOrder]
-            }
             $0.orders.$orders.withLock {
                 $0 = [renamedOrder]
             }
@@ -266,9 +263,6 @@ struct RootFeatureLookupRenameTests {
                 $0.reconciliationStatuses = ["已對帳"]
             }
             $0.campaigns.$orders.withLock {
-                $0 = [renamedOrder]
-            }
-            $0.more.$orders.withLock {
                 $0 = [renamedOrder]
             }
             $0.orders.$orders.withLock {

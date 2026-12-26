@@ -38,7 +38,7 @@ extension OrderWriteOperationsFailureTests {
     /// 失敗原因與其預期訊息的測試案例
     struct MessageCase: Sendable {
 
-        /// 十一種失敗原因 (狀態寫入與已合併狀態拒絕共用同一個 key)
+        /// 十三種失敗原因 (狀態寫入與已合併狀態拒絕共用同一個 key)
         static let allCases = [
             Self(
                 failure: .save,
@@ -81,6 +81,19 @@ extension OrderWriteOperationsFailureTests {
                 key: "orders.general.message.mergedOrderSaved",
                 traditionalChinese: "合併訂單儲存失敗，請稍後再試。",
                 english: "The merged order could not be saved. Try again later."
+            ),
+            Self(
+                failure: .conflict(isDeleted: false),
+                key: "orders.general.message.orderChangedElsewhere",
+                traditionalChinese: "訂單已在其他地方更新，這次的變更沒有儲存。已顯示最新的內容，請確認後再修改。",
+                english: "The order was updated elsewhere, so this change was not saved. "
+                    + "The latest content is now shown."
+            ),
+            Self(
+                failure: .conflict(isDeleted: true),
+                key: "orders.general.message.orderNoLongerExists",
+                traditionalChinese: "訂單已經不存在，這次的變更沒有儲存。",
+                english: "The order no longer exists, so this change was not saved."
             ),
             Self(
                 failure: .option(.orderSource),

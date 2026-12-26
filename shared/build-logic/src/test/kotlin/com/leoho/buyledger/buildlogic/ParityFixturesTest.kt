@@ -149,6 +149,91 @@ class ParityFixturesTest {
         assertEquals(expected, violations)
     }
 
+    // spectra-scenario: financial-formula-parity / A case is deleted
+    /** 驗證 `customer-rows` 比登記的少一個案例時指出主題、預期與實際的筆數 */
+    @Test
+    fun caseCountViolations_客戶列少一個案例_指出主題與兩個筆數() {
+        // Given
+        val json = fixtureWithCases(8)
+
+        // When
+        val violations = ParityFixtures.caseCountViolations { json }
+
+        // Then
+        assertEquals(listOf("customer-rows 的案例數不符：預期 9 筆，實際 8 筆"), violations)
+    }
+
+    /** 驗證案例數和登記的相同時沒有違規 */
+    @Test
+    fun caseCountViolations_案例數相同_沒有違規() {
+        // Given
+        val json = fixtureWithCases(9)
+
+        // When
+        val violations = ParityFixtures.caseCountViolations { json }
+
+        // Then
+        assertEquals(emptyList(), violations)
+    }
+
+    /** 驗證沒有填案例數的對照檔不讀取內容 */
+    @Test
+    fun caseCountViolations_沒有填案例數的對照檔_不檢查() {
+        // Given
+        val readPaths = mutableListOf<String>()
+
+        // When
+        val violations = ParityFixtures.caseCountViolations(assignment) { path ->
+            readPaths.add(path)
+            fixtureWithCases(0)
+        }
+
+        // Then
+        assertEquals(emptyList(), violations)
+        assertEquals(emptyList(), readPaths)
+    }
+
+    /** 驗證內容沒有案例清單時列出檔案路徑 */
+    @Test
+    fun caseCountViolations_沒有案例清單_列出路徑() {
+        // Given
+        val json = "{}"
+
+        // When
+        val violations = ParityFixtures.caseCountViolations { json }
+
+        // Then
+        assertEquals(listOf("parity/customer-rows.json 讀不出案例清單"), violations)
+    }
+
+    /** 驗證內容不是有效的 JSON 時列出檔案路徑 */
+    @Test
+    fun caseCountViolations_內容不是有效的JSON_列出路徑() {
+        // Given
+        val path = "parity/customer-rows.json"
+        val json = "{ \"cases\": [{} {}] }"
+
+        // When
+        val violations = ParityFixtures.caseCountViolations { if (it == path) json else null }
+
+        // Then
+        assertEquals(listOf("$path 不是有效的 JSON"), violations)
+    }
+
+    /** 驗證檔案是空的時列出檔案路徑 */
+    @Test
+    fun caseCountViolations_檔案是空的_列出路徑() {
+        // Given
+        val path = "parity/customer-rows.json"
+        val json = ""
+
+        // When
+        val violations = ParityFixtures.caseCountViolations { if (it == path) json else null }
+
+        // Then
+        assertEquals(listOf("$path 沒有內容"), violations)
+    }
+
     /** 驗證兩個目錄有相同的主題時失敗，產生的程式才不會互相覆蓋 */
     @Test
     fun violations_兩個目錄有相同的主題_列出兩個路徑() {
@@ -164,4 +249,13 @@ class ParityFixturesTest {
         val expected = listOf("order-summary.json 在多個目錄同名：dataset/order-summary.json、parity/order-summary.json")
         assertEquals(expected, violations)
     }
+
+    /**
+     * 組出只有案例清單的對照檔內容
+     *
+     * @param count 案例數
+     * @return 有 [count] 個空案例的 JSON
+     */
+    private fun fixtureWithCases(count: Int): String =
+        List(count) { "{}" }.joinToString(separator = ",", prefix = "{\"cases\":[", postfix = "]}")
 }

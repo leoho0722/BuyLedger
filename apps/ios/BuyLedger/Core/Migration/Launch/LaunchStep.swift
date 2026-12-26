@@ -17,6 +17,9 @@ enum LaunchStep: CaseIterable, Hashable, Sendable {
     /// 把共用資料庫移開並建立空的；之前沒做完時接著做
     case moveAside
 
+    /// 不開啟共用資料庫就把它移開並建立空的；開啟它連續讓 App 終止時使用
+    case moveAsideWithoutOpening
+
     /// 把狀態檔的落地時間補寫進共用資料庫
     case repairLandingRecord
 

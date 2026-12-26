@@ -22,7 +22,7 @@ public class CurrencyLedger internal constructor(handle: DatabaseHandle) {
         // 先讀時間：兩次讀取之間換了快取時，舊的時間只會讓平台再更新一次
         val read = repository.lastUpdatedAt().flatMapSuccess { updatedAt ->
             repository.fetchAll().mapSuccess(PersistenceFailure::FetchFailed) { codes ->
-                CurrenciesReadResult.Loaded(codes.map { it.rawValue }, updatedAt?.toEpochMilliseconds())
+                CurrenciesReadResult.Loaded(codes.map { it.storedValue }, updatedAt?.toEpochMilliseconds())
             }
         }
         return when (read) {

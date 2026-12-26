@@ -24,7 +24,7 @@ struct LaunchBlockFeature {
         /// 上一次選的動作是否因為沒有通過驗證而沒有執行，下一次選擇動作或解鎖成功時清除
         var hasFailedUnlock = false
 
-        /// 可能看不到部分資料的動作執行之前顯示的確認 alert
+        /// 執行動作之前的確認 alert，或資料遷移狀態頁
         @Presents var destination: Destination.State?
     }
 
@@ -43,9 +43,12 @@ struct LaunchBlockFeature {
         /// - Parameter delegate: 需要上層處理的事件
         case delegate(Delegate)
 
-        /// 確認 alert 的呈現事件
+        /// 啟動載入功能在解鎖之後送出，打開資料遷移狀態頁
+        case migrationStatusUnlocked
+
+        /// 確認 alert 與狀態頁的呈現事件
         ///
-        /// - Parameter action: alert 被關閉或使用者確認
+        /// - Parameter action: alert 被關閉、使用者確認或狀態頁的事件
         case destination(PresentationAction<Destination.Action>)
 
         /// 使用者在阻擋畫面上的操作
@@ -56,6 +59,15 @@ struct LaunchBlockFeature {
             ///
             /// - Parameter resolution: 選擇的動作
             case resolutionTapped(LaunchResolution)
+
+            /// 使用者要查看資料遷移狀態頁
+            case migrationStatusButtonTapped
+
+            /// 使用者關閉資料遷移狀態頁
+            case migrationStatusCloseButtonTapped
+
+            /// App 進入背景
+            case sceneEnteredBackground
         }
 
         /// 需要上層處理的事件
@@ -68,12 +80,15 @@ struct LaunchBlockFeature {
             ///   - resolution: 選擇的動作
             ///   - reason: 做選擇時畫面顯示的原因
             case resolutionRequested(LaunchResolution, reason: LaunchBlockReason)
+
+            /// 使用者要查看資料遷移狀態頁，啟用 App 鎖定時要先解鎖
+            case migrationStatusUnlockRequested
         }
     }
 
     // MARK: - Body
 
-    /// 組合動作邏輯與確認視窗，具體事件由 `core(state:action:)` 處理
+    /// 組合動作邏輯與呈現的目的地，具體事件由 `core(state:action:)` 處理
     var body: some ReducerOf<Self> {
         Reduce(core)
             .ifLet(\.$destination, action: \.destination)
@@ -84,7 +99,7 @@ struct LaunchBlockFeature {
 
 extension LaunchBlockFeature {
 
-    /// 阻擋畫面唯一可呈現的確認視窗
+    /// 阻擋畫面可呈現的確認視窗與狀態頁，同一時間只有一個
     @Reducer
     enum Destination {
 
@@ -93,7 +108,12 @@ extension LaunchBlockFeature {
         /// - Parameter state: 確認視窗的標題、訊息與按鈕
         @ReducerCaseIgnored case alert(AlertState<Alert>)
 
-        /// 確認視窗送回的事件
+        /// 資料遷移狀態頁
+        ///
+        /// - Parameter feature: 顯示遷移狀態的 Feature
+        case migrationStatus(MigrationStatusFeature)
+
+        /// 確認視窗與狀態頁送回的事件
         @CasePathable
         enum Action {
 
@@ -101,6 +121,11 @@ extension LaunchBlockFeature {
             ///
             /// - Parameter action: 使用者選取的確認選項
             case alert(Alert)
+
+            /// 狀態頁事件
+            ///
+            /// - Parameter action: 讀出內容與要求重新檢查的事件
+            case migrationStatus(MigrationStatusFeature.Action)
         }
 
         /// 確認 alert 的選項
@@ -154,7 +179,7 @@ extension LaunchBlockFeature.Destination.State: Equatable {}
 
 private extension LaunchBlockFeature {
 
-    /// 依使用者的操作顯示確認視窗，或把決定的動作交給上層
+    /// 依使用者的操作顯示確認視窗或狀態頁，或把決定的動作交給上層
     ///
     /// - Parameters:
     ///   - state: 目前的阻擋畫面狀態，直接就地修改
@@ -174,6 +199,34 @@ private extension LaunchBlockFeature {
             }
 
             state.destination = .confirmation(of: resolution, for: reason)
+            return .none
+
+        case .view(.migrationStatusButtonTapped):
+            guard case .switchAborted = reason else {
+                return .none
+            }
+
+            state.hasFailedUnlock = false
+            return .send(.delegate(.migrationStatusUnlockRequested))
+
+        case .migrationStatusUnlocked:
+            guard case .switchAborted(let attentionReason) = reason else {
+                return .none
+            }
+
+            state.destination = .migrationStatus(
+                MigrationStatusFeature.State(
+                    mode: .needsAttention(attentionReason),
+                    blockReason: reason
+                )
+            )
+            return .none
+
+        case .view(.migrationStatusCloseButtonTapped), .view(.sceneEnteredBackground):
+            // 狀態頁有筆數與問題紀錄：回到前景時要重新解鎖才能再看
+            if case .migrationStatus? = state.destination {
+                state.destination = nil
+            }
             return .none
 
         case .destination(.presented(.alert(.confirm(let resolution)))):

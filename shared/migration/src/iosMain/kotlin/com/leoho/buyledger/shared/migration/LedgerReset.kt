@@ -13,6 +13,7 @@ import kotlin.time.Clock
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.withContext
 import kotlinx.io.files.Path
+import kotlinx.io.files.SystemFileSystem
 
 /**
  * 清空或移開共用資料庫的唯一入口
@@ -35,19 +36,30 @@ public class LedgerReset internal constructor(
     /**
      * 把整個共用資料庫目錄改名為同一層的 [targetName]，並在原本的位置建立空的資料庫
      *
-     * 每一步都可以重做：中斷後以同一個名稱再呼叫一次，結果和一次完成相同。
+     * 每一步都可以重做：中斷後以同一個名稱再呼叫一次，結果和一次完成相同；
+     * 改名之後新建的資料庫打不開時不再改名，每次都回傳 [MoveAsideResult.DATABASE_NOT_CREATED]。
      * 呼叫之前要先在遷移狀態檔記下 [targetName]，而且還沒有畫面使用共用資料庫
      *
      * @param targetName 改名後的目錄名，不是路徑
      * @return 移開的結果
      */
-    public suspend fun moveAside(targetName: String): MoveAsideResult {
-        val target = targetDirectory(targetName) ?: return MoveAsideResult.DIRECTORY_NOT_MOVED
-        if (!handle.moveDirectory(location, target).isSuccess) return MoveAsideResult.DIRECTORY_NOT_MOVED
-        if (!handle.openOrCreate(location)) return MoveAsideResult.DATABASE_NOT_CREATED
-        val isCopied = copyRetainedState(targetName, location.moved(target))
-        return if (isCopied) MoveAsideResult.MOVED else MoveAsideResult.STATE_NOT_COPIED
-    }
+    public suspend fun moveAside(targetName: String): MoveAsideResult =
+        moveAndRecreate(targetName) { retired -> copyRetainedState(targetName, retired) }
+
+    /**
+     * 和 [moveAside] 一樣改名並建立空的資料庫，但不開啟被移開的資料庫，也不帶走任何遷移狀態；
+     * 有目錄被移開時，在新的資料庫記下遷移狀態遺失
+     *
+     * 開啟舊的資料庫可能讓 App 終止時使用；重做的規則和 [moveAside] 相同。
+     * 呼叫之前要先在遷移狀態檔記下 [targetName]，而且還沒有畫面使用共用資料庫
+     *
+     * @param targetName 改名後的目錄名，不是路徑
+     * @return 移開的結果
+     */
+    public suspend fun moveAsideWithoutOpening(targetName: String): MoveAsideResult =
+        moveAndRecreate(targetName) { retired ->
+            !SystemFileSystem.exists(Path(retired.databaseDirectory)) || recordLostState(targetName)
+        }
 
     /**
      * 清空帳本與隨帳本清除的遷移狀態 (見 [MigrationMetaKey.isClearedWithLedger])，保留照片檔與其餘的遷移狀態
@@ -84,6 +96,24 @@ public class LedgerReset internal constructor(
     }
 
     /**
+     * 把資料庫目錄改名、在原本的位置建立資料庫，再以 [carryState] 把被移開的資料庫的事寫進新的資料庫
+     *
+     * @param targetName 改名後的目錄名
+     * @param carryState 收到被移開的資料庫與照片的位置，回傳要寫的內容是否已寫進新的資料庫
+     * @return 移開的結果
+     */
+    private suspend fun moveAndRecreate(
+        targetName: String,
+        carryState: suspend (LedgerStorageLocation) -> Boolean,
+    ): MoveAsideResult {
+        val target = targetDirectory(targetName) ?: return MoveAsideResult.DIRECTORY_NOT_MOVED
+        if (!handle.moveDirectory(location, target).isSuccess) return MoveAsideResult.DIRECTORY_NOT_MOVED
+        if (!handle.openOrCreate(location)) return MoveAsideResult.DATABASE_NOT_CREATED
+        val isCarried = carryState(location.moved(target))
+        return if (isCarried) MoveAsideResult.MOVED else MoveAsideResult.STATE_NOT_COPIED
+    }
+
+    /**
      * 資料庫目錄移開後的路徑
      *
      * @param name 移開後的目錄名；不可以是空字串、`.`、`..`、含 `/` 或和資料庫目錄同名
@@ -117,6 +147,16 @@ public class LedgerReset internal constructor(
             withContext(NonCancellable) { detachedHandle.close() }
         }
         if (retainedState != null) return state.insertMissing(retainedState).isSuccess
+        return recordLostState(targetName)
+    }
+
+    /**
+     * 在新的資料庫記下遷移狀態遺失；重複呼叫只記一筆
+     *
+     * @param targetName 移開後的目錄名，寫在問題裡
+     * @return 是否寫進新的資料庫
+     */
+    private suspend fun recordLostState(targetName: String): Boolean {
         val code = SharedFindingCode.MIGRATION_META_LOST.code
         val finding = MigrationFinding(code, entity = "", reference = targetName, detail = "")
         return state.addIssues(listOf(finding).toIssues(clock)).isSuccess
@@ -163,7 +203,7 @@ internal suspend fun DatabaseHandle.openOrCreate(location: LedgerStorageLocation
         is OpenDatabaseResult.NewerSchema, is OpenDatabaseResult.Unreadable -> false
     }
 
-/** [LedgerReset.moveAside] 的結果；沒有完成時以同一個名稱再呼叫一次會接著做 */
+/** [LedgerReset.moveAside] 與 [LedgerReset.moveAsideWithoutOpening] 的結果；沒有完成時以同一個名稱再呼叫一次會接著做 */
 public enum class MoveAsideResult {
 
     /** 已移開，原本的位置是空的資料庫 */
@@ -175,7 +215,7 @@ public enum class MoveAsideResult {
     /** 已改名，但沒有建立新的資料庫，例如空間不足 */
     DATABASE_NOT_CREATED,
 
-    /** 新的資料庫已建立，但遷移狀態沒有寫進去 */
+    /** 新的資料庫已建立，但帶過來的遷移狀態或遺失狀態的問題沒有寫進去 */
     STATE_NOT_COPIED,
 }
 

@@ -77,9 +77,6 @@ private extension AlignmentProcedure {
         /// 整份帳本，不含照片
         let snapshot: KotlinReference<SharedData.LedgerSnapshot>
 
-        /// 遺失或毀損的照片；存檔換掉照片時會刪除舊檔，所以要在存檔恢復之前檢查
-        let damagedPhotos: [SharedLedgerReader.DamagedPhoto]
-
         /// 已經讀過共用資料庫、還沒讀 SwiftData 的探針
         let pendingReads: [LedgerReadProbe.PendingRead]
     }
@@ -239,12 +236,22 @@ private extension AlignmentProcedure {
     ) async throws(AlignmentFailure) -> Comparison {
         let baseline: LedgerWriteSnapshot<Baseline>
         do throws(PersistenceError) {
-            baseline = try await takeSnapshot(photoCheck: photoCheck)
+            baseline = try await takeSnapshot()
         } catch {
             throw failure(.sharedStoreUnreadable, from: error)
         }
         onSnapshotTaken()
 
+        let damagedPhotos: [SharedLedgerReader.DamagedPhoto]
+        do throws(SharedLedgerError) {
+            // 讀過全部照片可能超過一秒，不可以讓存檔等；存檔剛換掉的照片由共用模組複查後排除
+            damagedPhotos = try await sharedReader.damagedPhotos(
+                in: baseline.content.snapshot,
+                check: photoCheck
+            )
+        } catch {
+            throw failure(.sharedStoreUnreadable, from: error)
+        }
         let legacy: LegacyLedgerSnapshot
         do throws(PersistenceError) {
             legacy = try await legacyReader.readLedger()
@@ -253,8 +260,7 @@ private extension AlignmentProcedure {
         }
         let missingPhotos: [LedgerDifference.Key: Set<String>]
         do throws(PersistenceError) {
-            missingPhotos = try await photoRestorer.restore(baseline.content.damagedPhotos)
-                .missingPhotos
+            missingPhotos = try await photoRestorer.restore(damagedPhotos).missingPhotos
         } catch {
             throw failure(.notWritten, from: error)
         }
@@ -288,24 +294,16 @@ private extension AlignmentProcedure {
         )
     }
 
-    /// 讀出共用資料庫的帳本、檢查照片檔並讀探針，之後的寫入先不寫回
+    /// 讀出共用資料庫的帳本與探針，之後的寫入先不寫回
     ///
-    /// - Parameter photoCheck: 檢查照片檔的方式
     /// - Returns: 比對的基準
     /// - Throws: 讀取失敗時丟出 `.fetchFailed(underlying:)`，這時寫回的許可不變
-    func takeSnapshot(
-        photoCheck: SharedLedgerReader.PhotoCheck
-    ) async throws(PersistenceError) -> LedgerWriteSnapshot<Baseline> {
+    func takeSnapshot() async throws(PersistenceError) -> LedgerWriteSnapshot<Baseline> {
         try await coordinator.takeSnapshot {
             [sharedReader, readProbes] () async throws(PersistenceError) -> Baseline in
             let snapshot: KotlinReference<SharedData.LedgerSnapshot>
-            let damagedPhotos: [SharedLedgerReader.DamagedPhoto]
             do throws(SharedLedgerError) {
                 snapshot = try await sharedReader.takeSnapshot()
-                damagedPhotos = try await sharedReader.damagedPhotos(
-                    in: snapshot,
-                    check: photoCheck
-                )
             } catch {
                 throw .fetchFailed(underlying: error)
             }
@@ -313,11 +311,7 @@ private extension AlignmentProcedure {
             for probe in readProbes {
                 pendingReads.append(try await probe.read())
             }
-            return Baseline(
-                snapshot: snapshot,
-                damagedPhotos: damagedPhotos,
-                pendingReads: pendingReads
-            )
+            return Baseline(snapshot: snapshot, pendingReads: pendingReads)
         }
     }
 

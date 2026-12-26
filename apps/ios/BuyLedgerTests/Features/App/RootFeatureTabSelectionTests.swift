@@ -13,6 +13,7 @@ import Testing
 
 /// `RootFeature` 的單元測試，以 `TestStore` 驗證切換根分頁時更多頁導覽狀態的保留
 @MainActor
+@Suite(.dependencies(LedgerChangeClient.keepUnchanged))
 struct RootFeatureTabSelectionTests {
 
     /// 驗證更多頁停在設定頁時切到訂單分頁，`tabSelected` 保留導覽路徑與設定頁狀態

@@ -144,6 +144,11 @@ struct CampaignFeature {
         /// 父層要求載入開團，由載入子層處理去重
         case loadRequested
 
+        /// 父層轉來的帳本變更通知，由載入子層決定要不要重新讀取
+        ///
+        /// - Parameter sequence: 通知帶來的變更序號
+        case refreshRequested(sequence: Int64)
+
         /// 呈現子 Feature 的事件
         ///
         /// - Parameter action: 編輯表單與 alert 的事件、一次性通知與子層委派
@@ -218,13 +223,6 @@ struct CampaignFeature {
         Scope(state: \.load, action: \.load) {
             CampaignLoadFeature()
         }
-        .onChange(of: \.load.hasLoaded) { _, state in
-            guard state.load.hasLoaded else {
-                return .none
-            }
-            state.applyLoadedCampaigns()
-            return .none
-        }
 
         Scope(state: \.list, action: \.list) {
             CampaignListFeature()
@@ -295,11 +293,18 @@ private extension CampaignFeature {
         case .load(.delegate(.autoCloseFailed)):
             return .send(.presentation(.noticeRequested(.autoCloseFailure)))
 
+        case .load(.delegate(.contentApplied)):
+            state.applyLoadedCampaigns()
+            return .none
+
         case .load:
             return .none
 
         case .loadRequested:
             return .send(.load(.loadRequested))
+
+        case .refreshRequested(let sequence):
+            return .send(.load(.refreshRequested(sequence: sequence)))
 
         case .presentation(.delegate(.saveRequested(let request))):
             return save(request, state: &state)

@@ -2,8 +2,8 @@ package com.leoho.buyledger.shared.data.records
 
 import com.ionspin.kotlin.bignum.decimal.BigDecimal
 import com.leoho.buyledger.shared.coremodel.CanonicalDecimal
-import com.leoho.buyledger.shared.coremodel.RawValueEnum
-import com.leoho.buyledger.shared.coremodel.enumFromRawValue
+import com.leoho.buyledger.shared.coremodel.StoredValueEnum
+import com.leoho.buyledger.shared.coremodel.enumFromStoredValue
 import com.leoho.buyledger.shared.data.PersistenceFailure
 import com.leoho.buyledger.shared.data.PersistenceFailureException
 
@@ -38,8 +38,8 @@ internal class RecordValues(private val entity: String, private val identifier: 
      * @return 保存值是 [text] 的列舉項目
      * @throws PersistenceFailureException [T] 沒有這個保存值時 ([PersistenceFailure.DataCorruption])
      */
-    inline fun <reified T> rawValue(field: String, text: String): T where T : Enum<T>, T : RawValueEnum =
-        enumFromRawValue<T>(text).getOrElse { throw corruption(field) }
+    inline fun <reified T> storedValue(field: String, text: String): T where T : Enum<T>, T : StoredValueEnum =
+        enumFromStoredValue<T>(text).getOrElse { throw corruption(field) }
 
     /**
      * 讀取整數，超出 32 位元的範圍時不截斷

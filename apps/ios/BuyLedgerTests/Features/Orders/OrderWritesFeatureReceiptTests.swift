@@ -22,7 +22,9 @@ struct OrderWritesFeatureReceiptTests {
     /// 不參與操作的另一筆訂單
     private let other = OrderWritesFeatureTestSupport.other()
 
-    /// 驗證收款切換的寫入服務尚未完成前共用清單維持原值，寫入成功的回應到達後只更新目標訂單，其他訂單保留
+    // spectra-scenario: order-write-ordering / Successful write updates the list
+    /// 驗證收款切換只把畫面上的訂單與目標收款狀態交給寫入服務，服務尚未完成前共用清單維持原值；
+    /// 寫入成功的回應到達後以回傳的訂單更新目標訂單，其他訂單保留
     @Test
     func receiptToggleRequested_寫入成功_成功後更新共用訂單() async {
         // Given
@@ -35,78 +37,93 @@ struct OrderWritesFeatureReceiptTests {
         )
         let sharedOrders = initial.$orders
         let observedOrders = LockIsolated<[[LedgerOrder]]>([])
-        let calls = LockIsolated<[LedgerOrder]>([])
+        let requestedOrders = LockIsolated<[SeenOrder]>([])
+        let requestedStatuses = LockIsolated<[PaymentReceiptStatus]>([])
         let release = AsyncStream<Void>.makeStream()
         let store = TestStore(initialState: initial) {
             OrderWritesFeature()
         } withDependencies: {
-            $0.orderService.saveOrder = { order in
+            $0.orderService.updateReceiptStatus = { order, status in
                 observedOrders.withValue {
                     $0.append(sharedOrders.wrappedValue)
                 }
-                calls.withValue {
+                requestedOrders.withValue {
                     $0.append(order)
+                }
+                requestedStatuses.withValue {
+                    $0.append(status)
                 }
                 var iterator = release.stream.makeAsyncIterator()
                 _ = await iterator.next()
+                return [expected]
             }
         }
 
         // When
-        await store.send(.receiptToggleRequested(id: "O1", status: .received))
+        await store.send(.receiptToggleRequested(id: "O1", status: .received)) {
+            $0.pendingWriteCounts = ["O1": 1]
+        }
 
         // Then
         #expect(initial.orders == [original, other])
         release.continuation.finish()
-        await store.receive(\.receiptResponse.success, expected) {
+        await store.receive(\.receiptResponse) {
+            $0.pendingWriteCounts = [:]
             $0.$orders.withLock {
                 $0 = [expected, other]
             }
         }
         await store.finish()
         #expect(observedOrders.value == [[original, other]])
-        #expect(calls.value == [expected])
+        #expect(requestedOrders.value == [SeenOrder(id: "O1", status: .confirmed)])
+        #expect(requestedStatuses.value == [.received])
         #expect(initial.orders == [expected, other])
     }
 
+    // spectra-scenario: order-write-ordering / Failed receipt status change leaves the order untouched
     /// 驗證收款切換寫入失敗時，共用清單不套用目標值，且只回報一次收款狀態寫入失敗
     @Test
     func receiptToggleRequested_寫入失敗_資料不變並回報失敗() async {
         // Given
         let initial = OrderWritesFeatureTestSupport.makeState()
-        let expected = LedgerOrder.fixture(
-            id: "O1",
-            status: .confirmed,
-            categories: ["美妝"],
-            paymentReceiptStatus: .received
-        )
         let sharedOrders = initial.$orders
         let observedOrders = LockIsolated<[[LedgerOrder]]>([])
-        let calls = LockIsolated<[LedgerOrder]>([])
-        let failingSave: OrderService.SaveOrder = { order throws(PersistenceError) in
+        let requestedOrders = LockIsolated<[SeenOrder]>([])
+        let requestedStatuses = LockIsolated<[PaymentReceiptStatus]>([])
+        let failingUpdate: OrderService.UpdateReceiptStatus = { order, status throws(OrderError) in
             observedOrders.withValue {
                 $0.append(sharedOrders.wrappedValue)
             }
-            calls.withValue {
+            requestedOrders.withValue {
                 $0.append(order)
             }
-            throw .saveFailed(underlying: TestErrors.makeUnderlyingError(message: "receipt"))
+            requestedStatuses.withValue {
+                $0.append(status)
+            }
+            throw .storage(
+                .saveFailed(underlying: TestErrors.makeUnderlyingError(message: "receipt"))
+            )
         }
         let store = TestStore(initialState: initial) {
             OrderWritesFeature()
         } withDependencies: {
-            $0.orderService.saveOrder = failingSave
+            $0.orderService.updateReceiptStatus = failingUpdate
         }
 
         // When
-        await store.send(.receiptToggleRequested(id: "O1", status: .received))
+        await store.send(.receiptToggleRequested(id: "O1", status: .received)) {
+            $0.pendingWriteCounts = ["O1": 1]
+        }
 
         // Then
-        await store.receive(\.receiptResponse.failure)
+        await store.receive(\.receiptResponse) {
+            $0.pendingWriteCounts = [:]
+        }
         await store.receive(\.delegate, .failed(.receipt))
         await store.finish()
         #expect(observedOrders.value == [[original, other]])
-        #expect(calls.value == [expected])
+        #expect(requestedOrders.value == [SeenOrder(id: "O1", status: .confirmed)])
+        #expect(requestedStatuses.value == [.received])
         #expect(initial.orders == [original, other])
     }
 }

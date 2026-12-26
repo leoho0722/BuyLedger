@@ -70,7 +70,7 @@ public class LedgerSnapshot internal constructor(internal val dataset: LedgerDat
      * @return 每一筆紀錄一個元素；不認得 [entity]，或沒有這個鍵的紀錄時是空清單
      */
     public fun fieldHashes(entity: String, key: String): List<RawRecordFields> {
-        val datasetEntity = DatasetEntity.entries.firstOrNull { it.rawValue == entity } ?: return emptyList()
+        val datasetEntity = DatasetEntity.entries.firstOrNull { it.storedValue == entity } ?: return emptyList()
         return linesByRecord[datasetEntity to key].orEmpty().map { line ->
             RawRecordFields(line.fields.hashes().map { (name, hash) -> RawFieldHash(name, hash) })
         }

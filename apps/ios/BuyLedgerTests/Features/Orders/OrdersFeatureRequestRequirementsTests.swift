@@ -75,7 +75,10 @@ extension OrdersFeatureRequestRequirementsTests {
             Self(request: .merge("A"), isFormIDRequired: false),
             Self(request: .delete("A"), isFormIDRequired: false),
             Self(
-                request: .batchStatusChange([LedgerOrder.fixture(id: "A")]),
+                request: .batchStatusChange(
+                    orders: [SeenOrder(id: "A", status: .confirmed)],
+                    status: .shipping
+                ),
                 isFormIDRequired: false
             ),
             Self(request: .changeStatus(id: "A", status: .shipping), isFormIDRequired: false),
@@ -103,7 +106,10 @@ extension OrdersFeatureRequestRequirementsTests {
             Self(request: .merge("missing"), isDateContextRequired: false),
             Self(request: .delete("A"), isDateContextRequired: false),
             Self(
-                request: .batchStatusChange([LedgerOrder.fixture(id: "A")]),
+                request: .batchStatusChange(
+                    orders: [SeenOrder(id: "A", status: .confirmed)],
+                    status: .shipping
+                ),
                 isDateContextRequired: false
             ),
             Self(request: .changeStatus(id: "A", status: .shipping), isDateContextRequired: false),

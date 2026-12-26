@@ -1,5 +1,5 @@
 {
-  "originHash" : "0548b4d880239bc965bb7ade37cfcd67340a2100553c03c7c99567a0cea7dd88",
+  "originHash" : "89dead84b4656e8083ee0d4c15a20a8668624dc5fdd20413ad3311e3975c6b37",
   "pins" : [
     {
       "identity" : "abseil-cpp-binary",
@@ -98,6 +98,15 @@
       "state" : {
         "revision" : "040d087ac2267d2ddd4cca36c757d1c6a05fdbfe",
         "version" : "101.0.0"
+      }
+    },
+    {
+      "identity" : "leokit",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/leoho0722/LeoKit.git",
+      "state" : {
+        "revision" : "48a34a9f15c6a927d79288a508dbd8cf69320dd4",
+        "version" : "0.3.0"
       }
     },
     {

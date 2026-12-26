@@ -13,6 +13,7 @@ import Testing
 
 /// `CampaignLoadFeature` 的單元測試，以 TestStore 逐步驗證載入流程、失敗錯誤回報與已載入時略過讀取
 @MainActor
+@Suite(.dependencies(LedgerChangeClient.keepUnchanged))
 struct CampaignLoadFeatureTests {
 
     /// 驗證讀取成功時，共用的開團清單更新，載入中旗標清為 `false`、已載入旗標設為 `true`
@@ -41,10 +42,11 @@ struct CampaignLoadFeatureTests {
             $0.$isLoading.withLock {
                 $0 = true
             }
+            $0.refreshGate.beginRead(sequence: 0)
         }
 
         // Then
-        await store.receive(\.campaignsResponse.success) {
+        await store.receive(\.campaignsResponse) {
             $0.$isLoading.withLock {
                 $0 = false
             }
@@ -55,6 +57,7 @@ struct CampaignLoadFeatureTests {
                 $0 = [campaign]
             }
         }
+        await store.receive(\.delegate.contentApplied)
         await store.finish()
         #expect(store.state.campaigns == [campaign])
     }
@@ -91,10 +94,11 @@ struct CampaignLoadFeatureTests {
             $0.$isLoading.withLock {
                 $0 = true
             }
+            $0.refreshGate.beginRead(sequence: 0)
         }
 
         // Then
-        await store.receive(\.campaignsResponse.failure) {
+        await store.receive(\.campaignsResponse) {
             $0.$isLoading.withLock {
                 $0 = false
             }

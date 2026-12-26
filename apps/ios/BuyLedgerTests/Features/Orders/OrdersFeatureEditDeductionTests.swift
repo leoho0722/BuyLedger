@@ -13,6 +13,7 @@ import Testing
 
 /// `OrdersFeature` 的單元測試，涵蓋超額折抵的儲存守門與調整後寫入
 @MainActor
+@Suite(.dependencies(LedgerChangeClient.keepUnchanged))
 struct OrdersFeatureEditDeductionTests {
 
     /// 驗證改成無卡付款並輸入超額折抵時，按儲存不寫入也不關閉表單
@@ -34,7 +35,7 @@ struct OrdersFeatureEditDeductionTests {
         let store = TestStore(initialState: initial) {
             OrdersFeature()
         } withDependencies: {
-            $0.orderService.saveOrder = { _ in
+            $0.orderService.saveOrder = { _, _ in
                 saveCount.withValue {
                     $0 += 1
                 }
@@ -74,7 +75,7 @@ struct OrdersFeatureEditDeductionTests {
         let store = TestStore(initialState: initial) {
             OrdersFeature()
         } withDependencies: {
-            $0.orderService.saveOrder = { _ in
+            $0.orderService.saveOrder = { _, _ in
                 saveCount.withValue {
                     $0 += 1
                 }
@@ -118,12 +119,16 @@ struct OrdersFeatureEditDeductionTests {
             paymentMethod: "無卡存款"
         )
         let savedOrders = LockIsolated<[LedgerOrder]>([])
+        let savedBases = LockIsolated<[LedgerOrder]>([])
         let store = TestStore(initialState: initial) {
             OrdersFeature()
         } withDependencies: {
-            $0.orderService.saveOrder = { order in
+            $0.orderService.saveOrder = { order, base in
                 savedOrders.withValue {
                     $0.append(order)
+                }
+                savedBases.withValue {
+                    $0.append(base)
                 }
             }
         }
@@ -138,15 +143,20 @@ struct OrdersFeatureEditDeductionTests {
             }
         }
         await store.receive(\.presentation.delegate.saveRequested, edit)
-        await store.receive(\.writes.saveRequested)
+        await store.receive(\.writes.saveRequested) {
+            $0.writes.pendingWriteCounts = [original.id: 1]
+        }
         await store.receive(\.presentation.destination.dismiss) {
             $0.presentation.destination = nil
             $0.presentation.queue.isFormClosing = true
         }
-        await store.receive(\.writes.saveResponse)
+        await store.receive(\.writes.saveResponse) {
+            $0.writes.pendingWriteCounts = [:]
+        }
         await store.receive(\.writes.delegate.saved)
         await store.finish()
         #expect(savedOrders.value == [expectedOrder])
+        #expect(savedBases.value == [original])
         #expect(savedOrders.value.first?.cardlessDeductionAmount == 800)
         #expect(store.state.presentation.destination?.edit == nil)
     }

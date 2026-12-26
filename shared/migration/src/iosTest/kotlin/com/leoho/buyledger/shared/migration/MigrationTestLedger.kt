@@ -7,8 +7,11 @@ import com.leoho.buyledger.shared.data.LedgerRecordCounts
 import com.leoho.buyledger.shared.data.LedgerStorageLocation
 import com.leoho.buyledger.shared.data.MigrationStateRepository
 import com.leoho.buyledger.shared.data.NativeDriverFactory
+import com.leoho.buyledger.shared.data.OrderRepository
 import com.leoho.buyledger.shared.data.PersistenceResult
+import com.leoho.buyledger.shared.data.WriteBackPolicy
 import com.leoho.buyledger.shared.data.checksum.DatasetReport
+import com.leoho.buyledger.shared.data.makeLedgerWriter
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertNotNull
@@ -52,6 +55,9 @@ internal class MigrationTestLedger {
 
     /** 使用 [handle] 的遷移狀態讀寫 */
     val state = MigrationStateRepository(handle)
+
+    /** 使用 [handle] 的訂單讀寫，不需要寫回 */
+    val orders = OrderRepository(handle, makeLedgerWriter(handle, WriteBackPolicy.NOT_USED, Dispatchers.Default))
 
     /** 清空與移開共用資料庫的 [LedgerReset] */
     val reset = makeLedgerReset(handle, location, clock, ::makeHandle)
@@ -124,6 +130,20 @@ internal suspend fun withTestLedger(block: suspend MigrationTestLedger.() -> Uni
     } finally {
         ledger.delete()
     }
+}
+
+/**
+ * 改寫這個測試帳本的資料庫檔頭記錄的 schema 版本 (偏移 60 起的 4 個位元組)；資料庫要先關閉
+ *
+ * @param version 新的版本，只寫入最後一個位元組
+ */
+internal fun MigrationTestLedger.overwriteSchemaVersion(version: Byte) {
+    val databasePath = "${location.databaseDirectory}/BuyLedger-shared.db"
+    // 關閉時內容已寫回主檔，留下的 `-wal` 會蓋掉改過的檔頭
+    for (suffix in listOf("-wal", "-shm")) SystemFileSystem.delete(Path(databasePath + suffix), mustExist = false)
+    val content = SystemFileSystem.source(Path(databasePath)).buffered().use { it.readByteArray() }
+    content[63] = version
+    SystemFileSystem.sink(Path(databasePath)).buffered().use { it.write(content) }
 }
 
 /**

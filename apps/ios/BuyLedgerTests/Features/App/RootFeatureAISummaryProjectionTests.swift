@@ -12,6 +12,7 @@ import Testing
 
 /// `RootFeature` 的單元測試，以 TestStore 驗證 AI 摘要在偏好改動前後使用的供應商與模型
 @MainActor
+@Suite(.dependencies(LedgerChangeClient.keepUnchanged))
 struct RootFeatureAISummaryProjectionTests {
 
     /// 驗證建立根狀態時已帶入啟用的 AI 摘要偏好，第一次要求摘要即使用初始偏好的模型

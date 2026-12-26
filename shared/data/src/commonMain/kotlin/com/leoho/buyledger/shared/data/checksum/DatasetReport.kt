@@ -2,15 +2,15 @@ package com.leoho.buyledger.shared.data.checksum
 
 import com.ionspin.kotlin.bignum.decimal.BigDecimal
 import com.leoho.buyledger.shared.coremodel.CurrencyCode
-import com.leoho.buyledger.shared.coremodel.RawValueEnum
+import com.leoho.buyledger.shared.coremodel.StoredValueEnum
 import com.leoho.buyledger.shared.data.PersistenceFailure
 
 /**
  * 帳本的紀錄種類，依寫進資料集的順序排列
  *
- * @property rawValue 種類的名稱，交給平台的報告與對照檔使用
+ * @property storedValue 種類的名稱，交給平台的報告與對照檔使用
  */
-public enum class DatasetEntity(override val rawValue: String) : RawValueEnum {
+public enum class DatasetEntity(override val storedValue: String) : StoredValueEnum {
 
     /** 商品類別 */
     CATEGORY("category"),

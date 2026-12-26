@@ -12,6 +12,7 @@ import Testing
 
 /// `CampaignFeature` 的單元測試，以 `TestStore` 逐步驗證狀態轉換與副作用
 @MainActor
+@Suite(.dependencies(LedgerChangeClient.keepUnchanged))
 struct CampaignFeatureTests {
 
     /// 驗證列表要求變更開團狀態時，寫入的開團帶著新狀態，寫入成功後清單同步更新

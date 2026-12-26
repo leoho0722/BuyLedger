@@ -12,7 +12,10 @@ import Testing
 
 /// `OrdersFeature` 的單元測試，以 `TestStore` 驗證篩選後的詳情路徑
 @MainActor
-@Suite(.dependencies(TestEnvironment.fixDateEnvironment))
+@Suite(
+    .dependencies(TestEnvironment.fixDateEnvironment),
+    .dependencies(LedgerChangeClient.keepUnchanged)
+)
 struct OrdersFeatureFilterPathTests {
 
     /// 驗證篩選更新後仍命中目前詳情的訂單時，保留 BL-2604-017 的詳情路徑與詳情狀態

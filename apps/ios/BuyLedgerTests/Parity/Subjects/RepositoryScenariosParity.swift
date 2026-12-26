@@ -11,7 +11,7 @@ import Foundation
 
 /// 訂單、開團與主檔的讀寫：每個操作的回傳內容，以及全部完成後的帳本
 ///
-/// - Note: 名稱不可只差 Unicode 寫法，也不可有重複的提醒或同一批重複的訂單編號：現行實作的結果取決於資料庫內的順序
+/// - Note: 名稱不可只差 Unicode 寫法，也不可有重複的提醒：現行實作的結果取決於資料庫內的順序
 struct RepositoryScenariosParity {
 
     // MARK: - Properties

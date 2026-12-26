@@ -32,12 +32,7 @@ struct BLUITestSeedSwitchTests {
         let configuration = BLUITestConfiguration(
             arguments: ["-BLUITest", "-BLUITestSeed", profile.rawValue]
         )
-        let assembly = await device.makeAssembly(
-            buildPrimaryStore: BLUITestHarness.primaryStore(
-                ofBuild: .shared,
-                configuration: configuration
-            )
-        )
+        let assembly = device.makeAssembly(buildPrimaryStore: .shared)
         let service = await BLUITestHarness.applyMigrationPolicy(
             to: assembly.makeRuntime().service,
             configuration: configuration

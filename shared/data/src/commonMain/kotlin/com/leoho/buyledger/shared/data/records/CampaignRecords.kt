@@ -122,7 +122,7 @@ internal class CampaignRecords(database: LedgerDatabase) {
         name = campaign.name,
         openDate = campaign.openDate.toEpochMilliseconds(),
         closeDate = campaign.closeDate?.toEpochMilliseconds(),
-        status = campaign.status.rawValue,
+        status = campaign.status.storedValue,
         settledDate = campaign.settledDate?.toEpochMilliseconds(),
         notes = campaign.notes,
     )
@@ -139,7 +139,7 @@ internal class CampaignRecords(database: LedgerDatabase) {
         name = row.name,
         openDate = Instant.fromEpochMilliseconds(row.openDate),
         closeDate = row.closeDate?.let(Instant::fromEpochMilliseconds),
-        status = RecordValues("Campaign", row.id).rawValue("status", row.status),
+        status = RecordValues("Campaign", row.id).storedValue("status", row.status),
         settledDate = row.settledDate?.let(Instant::fromEpochMilliseconds),
         notes = row.notes,
     )

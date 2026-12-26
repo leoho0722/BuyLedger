@@ -13,7 +13,10 @@ import Testing
 
 /// `RootFeature` 的單元測試，以 TestStore 驗證啟動時的幣別快取刷新與讀取，如何更新或保留共用幣別清單
 @MainActor
-@Suite(.dependencies(TestEnvironment.fixDateEnvironment))
+@Suite(
+    .dependencies(TestEnvironment.fixDateEnvironment),
+    .dependencies(LedgerChangeClient.keepUnchanged)
+)
 struct RootFeatureCurrencyCodesTests {
 
     /// 驗證啟動後先刷新幣別快取再讀取，快取有三種幣別時，共用幣別清單換成快取內容

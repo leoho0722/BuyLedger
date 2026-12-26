@@ -73,6 +73,7 @@ struct MigrationStatusFeatureTests {
         ),
     ]
 
+    // spectra-scenario: migration-diagnostics / Before any import
     // spectra-scenario: migration-diagnostics / The shared database cannot be read
     /// 驗證兩個區段分得出讀不到、還沒有內容與有內容，沒有完成的匯入不顯示共用資料庫的筆數
     ///
@@ -395,7 +396,9 @@ struct MigrationStatusFeatureTests {
     }
 
     // spectra-scenario: migration-diagnostics / An aborted switch
-    /// 驗證切換中止時仍以 SwiftData 為主，需要處理而且可以重新檢查
+    // spectra-scenario: primary-store-switch / Opening the status screen from the blocking screen
+    /// 驗證切換因為資料不同而中止時，狀態頁顯示和阻擋畫面相同的原因與兩邊的筆數，可以重新檢查、
+    /// 不能比對，打開它不改變任何一邊
     ///
     /// - Throws: 建立裝置、讀寫任何一個資料庫或刪除目錄失敗時丟出錯誤
     @Test(.timeLimit(.minutes(1)))
@@ -404,6 +407,7 @@ struct MigrationStatusFeatureTests {
         let device = try MigrationTestDevice(inserting: [MigrationTestDevice.makeOrderRecord()])
         try await device.launchAfterImport().terminate()
         try device.changeSharedOrdersAfterEachImport()
+        let checksum = try await device.legacyChecksum()
         let assembly = device.makeAssembly(
             at: MigrationTestDevice.switchTime,
             buildPrimaryStore: .shared
@@ -413,11 +417,153 @@ struct MigrationStatusFeatureTests {
         let state = await makeStateAfterLaunch(assembly)
 
         // Then
+        let locale = Locale(identifier: "zh_TW")
+        let orderCount = MigrationStatusFeature.State.RecordCount(
+            entity: .order,
+            legacyCount: 1,
+            sharedCount: 1
+        )
         #expect(state.mode == .needsAttention(.switchAborted))
+        #expect(state.blockReason == .switchAborted(.switchAborted))
+        #expect(
+            state.attentionMessage(locale: locale)?.key
+                == "launch.block.message.migrationSwitchAborted"
+        )
+        guard case .items(let counts) = state.countsContent else {
+            Issue.record("筆數區段沒有列出紀錄：\(state.countsContent)")
+            return
+        }
+        #expect(counts.contains(orderCount))
         #expect(state.report?.primary == PrimaryStoreStatus(store: .swiftData))
         #expect(state.isRecheckAvailable)
+        #expect(!state.isCheckAvailable)
+        // 第一次是 2.7.0 的匯入，第二次是切換時的重建；打開狀態頁不再匯入
+        #expect(device.summaries.count == 2)
+        #expect(try await device.legacyChecksum() == checksum)
         try await assembly.environment.close()
         try device.remove()
+    }
+
+    // spectra-scenario: migration-diagnostics / Re-checking from the blocking screen
+    /// 驗證匯入連續失敗三次而阻擋時，在狀態頁重新檢查只重試一次，失敗次數沒有先歸零，也不能比對
+    ///
+    /// - Throws: 建立裝置、讀寫任何一個資料庫或刪除目錄失敗時丟出錯誤
+    @Test("阻擋中在狀態頁重新檢查只重試一次", .timeLimit(.minutes(1)))
+    func recheckButtonTapped_阻擋中_只重試一次() async throws {
+        // Given
+        let device = try MigrationTestDevice(
+            inserting: [CategoryRecord(name: "Snacks"), CategoryRecord(name: "Snacks")]
+        )
+        for _ in 1...3 {
+            let launch = await device.launchSharedBuild()
+            try await launch.terminate()
+        }
+        let assembly = device.makeAssembly(
+            at: MigrationTestDevice.switchTime,
+            buildPrimaryStore: .shared
+        )
+        let service = assembly.makeRuntime().service
+        await service.finishPreparing()
+        let state = makeState(from: await service.refreshedStatus())
+        let summaryCount = device.summaries.count
+        let store = makeStore(service: service, state: state)
+
+        // When
+        await store.send(.view(.recheckButtonTapped))
+
+        // Then
+        await store.finish()
+        await service.waitUntilIdle()
+        let status = await service.refreshedStatus()
+        #expect(state.blockReason == .switchAborted(.repeatedFailures))
+        #expect(!state.isCheckAvailable)
+        #expect(device.summaries.count == summaryCount + 1)
+        #expect(status.report?.ledger.status?.consecutiveImportFailures == 4)
+        #expect(makeState(from: status).blockReason == .switchAborted(.repeatedFailures))
+        try await assembly.environment.close()
+        try device.remove()
+    }
+
+    /// 驗證阻擋中收到狀態時帶出阻擋原因，列出讀得到的筆數、不能比對；主內容出現後清除
+    @Test("阻擋中收到狀態時帶出阻擋原因且不能比對")
+    func statusReceived_阻擋中_帶出阻擋原因且不能比對() async {
+        // Given
+        let report = MigrationReport(legacyRecordCounts: [.order: 121], ledger: .missing)
+        let reason = LaunchBlockReason.switchAborted(.insufficientSpace)
+        let receivedTime = MigrationTestDevice.launchTime
+        let store = TestStore(initialState: MigrationStatusFeature.State()) {
+            MigrationStatusFeature()
+        } withDependencies: {
+            $0.date.now = receivedTime
+        }
+
+        // When
+        await store.send(
+            .statusReceived(
+                MigrationStatus(
+                    gate: .blocked(LaunchBlock(reason: reason)),
+                    mode: .needsAttention(.insufficientSpace),
+                    report: report
+                )
+            )
+        ) {
+            $0.mode = .needsAttention(.insufficientSpace)
+            $0.report = report
+            $0.receivedAt = receivedTime
+            $0.blockReason = reason
+        }
+
+        // Then
+        let locale = Locale(identifier: "zh_TW")
+        let orderCount = MigrationStatusFeature.State.RecordCount(
+            entity: .order,
+            legacyCount: 121,
+            sharedCount: nil
+        )
+        #expect(!store.state.isCheckAvailable)
+        #expect(store.state.isRecheckAvailable)
+        #expect(
+            store.state.attentionMessage(locale: locale)?.key
+                == "launch.block.message.migrationInsufficientSpace"
+        )
+        if case .items(let counts) = store.state.countsContent {
+            #expect(counts.contains(orderCount))
+        } else {
+            Issue.record("筆數區段沒有列出紀錄：\(store.state.countsContent)")
+        }
+        await store.send(
+            .statusReceived(MigrationStatus(gate: .ready, mode: .sharedPrimary, report: report))
+        ) {
+            $0.mode = .sharedPrimary
+            $0.blockReason = nil
+        }
+        #expect(store.state.countsContent == .empty)
+    }
+
+    /// 驗證阻擋中按下重新檢查時送出目前原因的重試，和阻擋畫面的重試是同一件工作
+    @Test("阻擋中按重新檢查送出目前原因的重試")
+    func recheckButtonTapped_阻擋中_送出目前原因的重試() async {
+        // Given
+        let requests = LockIsolated<[MigrationRequest]>([])
+        let reason = LaunchBlockReason.switchAborted(.switchAborted)
+        var state = MigrationStatusFeature.State(mode: .needsAttention(.switchAborted))
+        state.blockReason = reason
+        let store = TestStore(initialState: state) {
+            MigrationStatusFeature()
+        } withDependencies: {
+            $0.migrationService.send = { request in
+                requests.withValue {
+                    $0.append(request)
+                }
+            }
+        }
+
+        // When
+        await store.send(.view(.recheckButtonTapped))
+
+        // Then
+        await store.finish()
+        #expect(requests.value == [.resolveBlock(.retry, reason: reason)])
     }
 
     // spectra-scenario: migration-diagnostics / SwiftData cannot be opened after the switch
@@ -864,16 +1010,32 @@ private extension MigrationStatusFeatureTests {
             service.send(request)
         }
         await service.waitUntilIdle()
-        let status = await service.refreshedStatus()
-        return MigrationStatusFeature.State(mode: status.mode, report: status.report)
+        return makeState(from: await service.refreshedStatus())
+    }
+
+    /// 依引擎的狀態組出狀態頁的內容，阻擋中時帶著阻擋原因
+    ///
+    /// - Parameter status: 引擎目前的狀態
+    /// - Returns: 狀態頁的內容
+    nonisolated func makeState(from status: MigrationStatus) -> MigrationStatusFeature.State {
+        var state = MigrationStatusFeature.State(mode: status.mode, report: status.report)
+        if case .blocked(let block) = status.gate {
+            state.blockReason = block.reason
+        }
+        return state
     }
 
     /// 建立使用指定遷移服務的狀態頁 store
     ///
-    /// - Parameter service: 遷移服務
+    /// - Parameters:
+    ///   - service: 遷移服務
+    ///   - state: 狀態頁一開始的內容
     /// - Returns: 狀態頁的 `TestStore`
-    func makeStore(service: MigrationService) -> TestStoreOf<MigrationStatusFeature> {
-        TestStore(initialState: MigrationStatusFeature.State()) {
+    func makeStore(
+        service: MigrationService,
+        state: MigrationStatusFeature.State = MigrationStatusFeature.State()
+    ) -> TestStoreOf<MigrationStatusFeature> {
+        TestStore(initialState: state) {
             MigrationStatusFeature()
         } withDependencies: {
             $0.migrationService = service

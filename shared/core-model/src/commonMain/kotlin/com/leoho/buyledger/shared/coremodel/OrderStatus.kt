@@ -3,9 +3,9 @@ package com.leoho.buyledger.shared.coremodel
 /**
  * 訂單目前狀態
  *
- * @property rawValue 寫進資料庫與對照資料的字串
+ * @property storedValue 寫進資料庫與對照資料的字串
  */
-public enum class OrderStatus(override val rawValue: String) : RawValueEnum {
+public enum class OrderStatus(override val storedValue: String) : StoredValueEnum {
 
     /** 正在報價 */
     QUOTING("quoting"),

@@ -84,6 +84,12 @@
       "version": {
         "version": "0.1.0",
       },
+    }, {
+      "kind": "remote",
+      "repository": "https://github.com/leoho0722/LeoKit.git",
+      "version": {
+        "version": "0.3.0",
+      },
     },
   ],
   "files": [
@@ -183,6 +189,10 @@
         }, {
           "package": "LKAIKit",
           "product-name": "LKAIKit",
+          "build-phase": { "build-phase": "frameworks" },
+        }, {
+          "package": "LeoKit",
+          "product-name": "LeoKit",
           "build-phase": { "build-phase": "frameworks" },
         }, {
           "package": "swift-case-paths",
@@ -285,6 +295,10 @@
       ],
       "package-product-members": [
         {
+          "package": "LeoKit",
+          "product-name": "LeoKit",
+          "build-phase": { "build-phase": "frameworks" },
+        }, {
           "package": "swift-case-paths",
           "product-name": "CasePaths",
           "build-phase": { "build-phase": "frameworks" },

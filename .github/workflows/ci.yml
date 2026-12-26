@@ -240,6 +240,7 @@ jobs:
             --extra-args "-skip-testing:BuyLedgerTests/OrdersFeaturePerformanceTests" \
             --extra-args "-skip-testing:BuyLedgerTests/OrdersFeatureFilterSheetPerformanceTests" \
             --extra-args "-skip-testing:BuyLedgerTests/SharedLedgerPerformanceTests" \
+            --extra-args "-skip-testing:BuyLedgerTests/SharedStoreHostPerformanceTests" \
             --extra-args "-parallel-testing-enabled" \
             --extra-args "NO" \
             --extra-args "-enableCodeCoverage" \

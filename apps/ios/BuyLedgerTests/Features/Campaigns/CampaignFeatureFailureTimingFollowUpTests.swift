@@ -13,6 +13,7 @@ import Testing
 
 /// `CampaignFeature` 的單元測試，涵蓋寫入失敗在表單開啟或關閉中到達時的提示時機
 @MainActor
+@Suite(.dependencies(LedgerChangeClient.keepUnchanged))
 struct CampaignFeatureFailureTimingFollowUpTests {
 
     /// 驗證改名存檔失敗時，表單先關閉，存檔失敗提示先暫存、不立即呈現，開團維持原名

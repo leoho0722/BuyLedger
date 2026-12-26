@@ -56,6 +56,12 @@ extension DataMigrationStatusScreen {
         valueText(of: BLAccessibilityID.MigrationStatus.writeCountRow)
     }
 
+    /// 需要處理的原因的文字；沒有需要處理的事時為 `nil`
+    var attentionText: String? {
+        let message = element(BLAccessibilityID.MigrationStatus.attentionMessage)
+        return message.exists ? message.label : nil
+    }
+
     /// 重新檢查按鈕是否出現
     var hasRecheckButton: Bool {
         app.buttons[BLAccessibilityID.MigrationStatus.recheckButton].exists

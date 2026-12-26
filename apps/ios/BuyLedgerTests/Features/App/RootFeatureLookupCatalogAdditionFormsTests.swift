@@ -13,7 +13,10 @@ import Testing
 
 /// `RootFeature` 的單元測試，以 TestStore 驗證新增主檔選項尚未完成時，表單關閉、另開表單或合併表單後，目錄與表單的更新
 @MainActor
-@Suite(.dependencies(TestEnvironment.fixDateEnvironment))
+@Suite(
+    .dependencies(TestEnvironment.fixDateEnvironment),
+    .dependencies(LedgerChangeClient.keepUnchanged)
+)
 struct RootFeatureLookupCatalogAdditionFormsTests {
 
     /// 驗證新增類別的寫入在來源表單已關閉後才完成時，只更新主檔目錄，不重新開啟表單

@@ -27,7 +27,7 @@ enum ProjectionWriteBoundaryScanner {
             name: "MoreFeature",
             rootStateKey: "more",
             homeFileRelativePath: "Features/More/Presentation/Root/MoreFeature.swift",
-            properties: ["orders", "ordersLoadState", "preferences", "biometryType"]
+            properties: ["preferences", "biometryType"]
         ),
         ProjectionOwner(
             name: "AppLockFeature",
@@ -40,12 +40,6 @@ enum ProjectionWriteBoundaryScanner {
             rootStateKey: "campaigns",
             homeFileRelativePath: "Features/Campaigns/Presentation/Root/CampaignFeature.swift",
             properties: ["orders"]
-        ),
-        ProjectionOwner(
-            name: "CustomersFeature",
-            rootStateKey: "customers",
-            homeFileRelativePath: "Features/Customers/Presentation/Root/CustomersFeature.swift",
-            properties: ["orders", "loadState"]
         ),
         ProjectionOwner(
             name: "DashboardFeature",
@@ -70,12 +64,7 @@ enum ProjectionWriteBoundaryScanner {
                 "Features/Orders/Presentation/OrdersLoad/OrdersLoadFeature.swift",
                 "Features/Orders/Presentation/OrderWrites/OrderWritesFeature.swift",
             ],
-            readerOnlyDirectories: ["Features/Campaigns/", "Features/More/"]
-        ),
-        SharedProjection(
-            name: "ordersLoadState",
-            writerPaths: [rootFeatureRelativePath],
-            readerOnlyDirectories: ["Features/More/"]
+            readerOnlyDirectories: ["Features/Campaigns/"]
         ),
     ]
 }

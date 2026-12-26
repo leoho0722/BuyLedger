@@ -141,4 +141,34 @@ struct SharedImportBridgeTests {
             #expect(status?.issues.map(\.code) == ["migrationStateMissing"])
         }
     }
+
+    // spectra-scenario: legacy-store-import / Moving aside without opening the old database
+    /// 驗證不開啟舊檔的移開建立空的共用資料庫，原本的問題不帶過來，只記下遷移紀錄遺失
+    ///
+    /// - Throws: 呼叫共用物件失敗時丟出錯誤
+    @Test("不開啟舊檔移開之後，新的資料庫只記下遷移紀錄遺失")
+    func moveAsideWithoutOpening_已有問題紀錄_新的資料庫只記遺失() async throws {
+        try await SharedLedgerTestSupport.withLedger { environment in
+            // Given
+            let ledger = KotlinReference(environment.object.migrationLedger())
+            let reset = KotlinReference(environment.object.ledgerReset())
+            let finding = SharedMigration.MigrationFinding(
+                code: "migrationStateMissing",
+                entity: "",
+                reference: "",
+                detail: ""
+            )
+            let isAdded = try await ledger.object.addIssues(findings: [finding])
+
+            // When
+            let result = try await reset.object.moveAsideWithoutOpening(targetName: "moved")
+
+            // Then
+            let status = try await ledger.object.status()
+            #expect(isAdded)
+            #expect(result == .MOVED)
+            #expect(status?.issues.map(\.code) == ["migrationMetaLost"])
+            #expect(status?.issues.map(\.reference) == ["moved"])
+        }
+    }
 }

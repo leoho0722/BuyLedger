@@ -10,7 +10,9 @@ import com.leoho.buyledger.shared.coremodel.PaymentMethodInfo
 import com.leoho.buyledger.shared.coremodel.compareCodePoints
 import com.leoho.buyledger.shared.data.FeeItemWriteOutcome
 import com.leoho.buyledger.shared.data.OrderCreationOutcome
+import com.leoho.buyledger.shared.data.OrderMergeOutcome
 import com.leoho.buyledger.shared.data.OrderSourceWriteOutcome
+import com.leoho.buyledger.shared.data.OrderUpdateOutcome
 import com.leoho.buyledger.shared.data.PaymentMethodEditResult
 import com.leoho.buyledger.shared.data.checksum.LedgerDataset
 import com.leoho.buyledger.shared.data.checksum.lines
@@ -212,13 +214,36 @@ internal sealed interface RepositoryResult {
 internal object RepositoryResultSerializer : SwiftEnumSerializer<RepositoryResult>(RepositoryResult.serializer())
 
 /**
- * 新增或合併訂單的結果轉成對照檔的結果
+ * 新增訂單的結果轉成對照檔的結果
  *
  * @return 建立成功是 [RepositoryResult.Completed]，編號衝突是 [RepositoryResult.IdentifierCollision]
  */
 internal fun OrderCreationOutcome.toRepositoryResult(): RepositoryResult = when (this) {
     OrderCreationOutcome.Created -> RepositoryResult.Completed
     is OrderCreationOutcome.IdentifierCollision -> RepositoryResult.IdentifierCollision(orderId)
+}
+
+/**
+ * 合併訂單的結果轉成對照檔的結果
+ *
+ * @return 合併成功是 [RepositoryResult.Completed]，編號衝突是 [RepositoryResult.IdentifierCollision]
+ * @throws IllegalStateException 來源已經改過時；對照檔的操作都以目前的內容當基底，不會發生
+ */
+internal fun OrderMergeOutcome.toRepositoryResult(): RepositoryResult = when (this) {
+    OrderMergeOutcome.Created -> RepositoryResult.Completed
+    is OrderMergeOutcome.IdentifierCollision -> RepositoryResult.IdentifierCollision(orderId)
+    is OrderMergeOutcome.SourcesChanged -> error("來源訂單和目前保存的內容不同：$current")
+}
+
+/**
+ * 更新狀態的結果轉成對照檔的結果
+ *
+ * @return [RepositoryResult.Orders]，內容是更新後的訂單
+ * @throws IllegalStateException 有訂單已經被合併時；對照檔的操作都以目前的狀態更新，不會發生
+ */
+internal fun OrderUpdateOutcome.toRepositoryResult(): RepositoryResult = when (this) {
+    is OrderUpdateOutcome.Updated -> RepositoryResult.Orders(orders.map { it.datasetLine() })
+    is OrderUpdateOutcome.Conflict -> error("訂單的狀態和目前保存的狀態不同：$current")
 }
 
 /**

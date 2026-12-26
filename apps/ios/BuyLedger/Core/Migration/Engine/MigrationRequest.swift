@@ -57,6 +57,11 @@ extension MigrationRequest {
 
         /// 不限制次數
         case always
+
+        /// 只讀出筆數與紀錄，不改變任何一邊的帳本；阻擋畫面顯示時也接受
+        ///
+        /// - Note: 以 SwiftData 為主而共用資料庫還沒開啟時 (包含阻擋畫面) 會開啟它，並計入一次還沒做完的啟動
+        case readOnly
     }
 }
 
@@ -77,8 +82,11 @@ extension MigrationRequest {
             // 每個視窗都會送出，重複執行會很快用完自動重試的次數
             .oncePerLaunch
 
-        case .compareStoresDaily, .compareStores, .checkFormulas, .recheck, .refreshReport:
+        case .compareStoresDaily, .compareStores, .checkFormulas, .recheck:
             .always
+
+        case .refreshReport:
+            .readOnly
         }
     }
 

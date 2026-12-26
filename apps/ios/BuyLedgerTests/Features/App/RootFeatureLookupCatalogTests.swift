@@ -13,7 +13,10 @@ import Testing
 
 /// `RootFeature` 的單元測試，以 TestStore 驗證主檔單次讀取完成後才載入訂單，以及首次新增訂單時表單帶入的主檔類別
 @MainActor
-@Suite(.dependencies(TestEnvironment.fixDateEnvironment))
+@Suite(
+    .dependencies(TestEnvironment.fixDateEnvironment),
+    .dependencies(LedgerChangeClient.keepUnchanged)
+)
 struct RootFeatureLookupCatalogTests {
 
     // spectra-scenario: lookup-management / The lookup catalog is read before the orders load
@@ -79,7 +82,10 @@ struct RootFeatureLookupCatalogTests {
         await store.send(.view(.task))
 
         // Then
-        await RootFeatureTestSupport.receiveLaunchCatalogRequests(in: store)
+        await RootFeatureTestSupport.receiveLaunchCatalogRequests(
+            in: store,
+            shouldLoadCampaigns: false
+        )
         #expect(orderReads.value == 0)
         #expect(store.state.orders.load.isLoading == false)
         #expect(store.state.more.catalog.catalog.categories == ["舊類別"])
@@ -142,9 +148,6 @@ struct RootFeatureLookupCatalogTests {
         initial.more.catalog.hasLoaded = true
         initial.orders.load.$hasLoaded.withLock {
             $0 = true
-        }
-        initial.more.$ordersLoadState.withLock {
-            $0 = .loaded
         }
         initial.dashboard.loadState = .loaded
         initial.insights.loadState = .loaded

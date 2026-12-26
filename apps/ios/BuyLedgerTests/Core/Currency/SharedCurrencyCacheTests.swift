@@ -106,9 +106,9 @@ struct SharedCurrencyCacheTests {
     /// - Throws: 建立或刪除暫存目錄失敗時丟出錯誤
     @Test
     func cache_資料庫沒有開啟_回報無法使用() async throws {
-        try await SharedLedgerTestSupport.withMirroring { mirroring, _ in
+        try await SharedLedgerTestSupport.withMirroring { _, environment in
             // Given
-            let cache = SharedCurrencyCache(environment: mirroring.environment)
+            let cache = SharedCurrencyCache(environment: environment)
 
             // When
             let errors = [

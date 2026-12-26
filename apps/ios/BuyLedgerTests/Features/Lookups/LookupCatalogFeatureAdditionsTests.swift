@@ -13,7 +13,10 @@ import Testing
 
 /// `LookupCatalogFeature` 的單元測試，以 TestStore 逐步驗證新增項目的寫入、空白名稱略過、付款方式旗標保存，以及帶訂單來源的付款方式新增走單一寫入
 @MainActor
-@Suite(.dependencies(TestEnvironment.fixDateEnvironment))
+@Suite(
+    .dependencies(TestEnvironment.fixDateEnvironment),
+    .dependencies(LedgerChangeClient.keepUnchanged)
+)
 struct LookupCatalogFeatureAdditionsTests {
 
     // spectra-scenario: lookup-management / A write adopts the catalog read in its transaction

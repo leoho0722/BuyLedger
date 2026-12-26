@@ -20,6 +20,7 @@ paths:
 - **選擇性測試與變異驗證必須確認實際執行數大於 0 (從 xcresult 確認 `totalTestCount` ≥ 1)**：`0 tests executed` 不是通過，不能用成功退出碼判定測試有效。
     - 參數化測試有多筆案例失敗時，xcresult 摘要的 `testFailures` 只列一筆；要確認 RED 涵蓋哪些案例，在同目錄放量完即刪的探針測試，逐筆比對後以一個 `Issue.record` 列出全部不符的案例。
 - **非同步結果不得以 `Task.yield` 輪詢**：用 `TestStore.receive`、`finish` 或注入的 clock 等待明確事件，避免排程快慢造成偶發假失敗。
+    - 正式程式以 `.utility` 執行、測試又要等它做完的工作，優先權由外部傳入，測試使用 `.userInitiated`：CI 的核心被其他程式占滿時，低優先權的工作幾分鐘都排不到，測試會逾時。
 
 ## 依賴與替身
 
@@ -44,6 +45,8 @@ paths:
     - 觸發的 `send` 之後整條鏈只有 `.send` (沒有 `.run` 或替身閘門) 時，`Effect.send` 是同步送出，鏈中的共享寫入在該 `send` 的 closure 就看得到，寫在那裡 (參考 `RootFeatureLoadCancellationTests`)；鏈中出現 `.run` 時才延到之後的 `receive`。
     - 鏈中有測試閘門 (替身等待 `continuation.yield`、`finish()` 才回傳) 時，TestStore 只處理到閘門前；閘門釋放後的共享寫入寫在承接回應的那個 `receive` (參考 `OrdersLoadStateTests` 的重讀測試)。
     - 非共享欄位維持在各自的步驟斷言。
+- **會載入訂單、主檔目錄或開團的 reducer 測試標 `.dependencies(LedgerChangeClient.keepUnchanged)`**：載入時會讀取帳本的變更序號，`LedgerChangeClient` 沒有測試用的預設值，沒有覆寫就以問題回報而失敗。
+    - 驗證「帳本改變後重讀」時改用 `FakeLedgerChanges`，以 `advance()` 推進序號，再送出 `refresh(sequence:)` 或等待它的通知。
 - **`StackState` 的 id 由測試用的 `StackElementID` 產生器從 0 起依序配發**：`send` 的預期 closure 可直接 `append`；`receive` 的預期 closure 取號時 reducer 已配過號，`append` 會多算一號，要以 `path[id: N] = …` 明指 id。
     - 初始 State 裡先 `showDetail` 或 `append` 的元素也佔號，N 要把它們算進去。
     - 參數化測試 (`@Test(arguments:)`) 的各案例共用同一個產生器 (依賴 `testValue` 以測試為單位快取)，後面案例的 id 不從 0 起；會推入堆疊的測試拆成多個測試方法並共用 helper，不要參數化。
@@ -81,11 +84,11 @@ paths:
 - **`BuyLedger.xctestplan` 的 `BuyLedgerTests` 關閉平行執行 (`"parallelizable" : false`)，不得改回平行**：同一 process 內並行使用多個版本化 schema 的容器 (`SchemaMigrationTests` 與 `FeeBackfillRecords*Tests` 的舊版 schema 與其他 SwiftData 測試) 時，SwiftData `save` 會從 `KeyedEncodingContainer.encodeNil` 丟出 Objective-C 例外，整個測試 process 崩潰。
     - 再出現 `Crash: BuyLedger` 時，先查 test plan 是否被改回平行、`BuyLedgerDatabase` 的 context 是否仍關閉自動存檔 (見 `ios-data-layer.md`「訂單寫入」)，以及崩潰報告 `~/Library/Logs/DiagnosticReports/BuyLedger-*.ips` 的崩潰執行緒。
 
-## 效能測試 (`OrdersFeaturePerformanceTests`、`OrdersFeatureFilterSheetPerformanceTests`、`SharedLedgerPerformanceTests`)
+## 效能測試 (`OrdersFeaturePerformanceTests`、`OrdersFeatureFilterSheetPerformanceTests`、`SharedLedgerPerformanceTests`、`SharedStoreHostPerformanceTests`)
 
 - **用 `ContinuousClock` 計時加顯式上限斷言，不用 `measure { }`**：MobileBuildMCP 拆成 `build-for-testing` + `test-without-building` 執行，`.xctestrun` 讀不到 baseline，`measure` 恆為通過。
     - 門檻抓數量級退化 (約正常耗時的 6 倍)；過寬的門檻在此工具鏈下等同恆真。
-    - `SharedLedgerPerformanceTests` 的門檻只適用最佳化的建置，Debug 建置超過門檻不代表退化；執行步驟見 `apps/ios/README.md` 的「效能測試」。
+    - `SharedLedgerPerformanceTests`、`SharedStoreHostPerformanceTests` 的門檻只適用最佳化的建置，Debug 建置超過門檻不代表退化；執行步驟見 `apps/ios/README.md` 的「效能測試」。
     - 效能測試類別都列在 `BuyLedger.xctestplan` 的 `skippedTests`，`-only-testing:BuyLedgerTests/<類別>` 不會覆寫它 (執行數為 0)；單獨跑時暫時把它移出 `skippedTests`，跑完還原。
     - 新增效能測試類別時同步加進 `skippedTests` 與 `.github/workflows/ci.yml` 的 `-skip-testing`：兩邊都依類別名列舉，漏加會讓完整回歸與 CI 跑到效能測試。
 

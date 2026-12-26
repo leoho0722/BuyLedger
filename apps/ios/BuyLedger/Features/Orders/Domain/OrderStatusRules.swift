@@ -29,4 +29,17 @@ extension OrderStatusRules {
     static func canMerge(status: OrderStatus) -> Bool {
         status != .merged && status != .cancelled
     }
+
+    /// 判斷訂單是否可以併入主訂單
+    ///
+    /// - Parameters:
+    ///   - candidate: 要併入的訂單
+    ///   - primary: 主訂單
+    /// - Returns: 不是同一筆、可進入合併流程，而且幣別與客戶都和主訂單相同時為 `true`
+    static func canMerge(_ candidate: LedgerOrder, into primary: LedgerOrder) -> Bool {
+        candidate.id != primary.id
+            && canMerge(status: candidate.status)
+            && candidate.currency == primary.currency
+            && candidate.customer.name == primary.customer.name
+    }
 }

@@ -13,7 +13,10 @@ import Testing
 
 /// `CampaignFeature` 的單元測試，涵蓋編輯既有開團沒改名時的儲存
 @MainActor
-@Suite(.dependencies(TestEnvironment.fixDateEnvironment))
+@Suite(
+    .dependencies(TestEnvironment.fixDateEnvironment),
+    .dependencies(LedgerChangeClient.keepUnchanged)
+)
 struct CampaignFeatureUnchangedNameTests {
 
     /// 驗證編輯既有開團沒改名時，直接儲存成功並關閉表單

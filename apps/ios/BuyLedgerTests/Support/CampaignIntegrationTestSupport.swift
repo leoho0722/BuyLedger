@@ -105,7 +105,7 @@ extension CampaignIntegrationTestSupport {
     ///
     /// - Parameters:
     ///   - campaigns: 開團來源及三份副本
-    ///   - orders: 訂單來源及四份投影
+    ///   - orders: 訂單來源及三份投影
     /// - Returns: 各頁資料一致且尚未載入的根狀態
     static func makeRootState(campaigns: [Campaign], orders: [LedgerOrder]) -> RootFeature.State {
         var state = RootFeature.State()
@@ -113,9 +113,6 @@ extension CampaignIntegrationTestSupport {
             $0 = campaigns
         }
         state.campaigns.$orders.withLock {
-            $0 = orders
-        }
-        state.more.$orders.withLock {
             $0 = orders
         }
         state.orders.$orders.withLock {

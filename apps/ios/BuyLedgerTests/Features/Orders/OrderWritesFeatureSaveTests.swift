@@ -23,7 +23,9 @@ struct OrderWritesFeatureSaveTests {
     /// 不參與操作的另一筆訂單
     private let other = OrderWritesFeatureTestSupport.other()
 
-    /// 驗證編輯儲存成功時，照片已載入且有修改才呼叫 `saveOrderPersistingPhotos`，否則呼叫 `saveOrder`，成功回應後目標訂單被替換為編輯結果
+    // spectra-scenario: order-write-ordering / Successful write updates the list
+    /// 驗證編輯儲存成功時，照片已載入且有修改才呼叫 `saveOrderPersistingPhotos`，否則呼叫 `saveOrder`，
+    /// 兩者都帶開啟表單時的訂單當基底，成功回應後目標訂單被替換為編輯結果
     ///
     /// - Parameter hasPhotoEdits: 是否完成照片載入並修改照片
     @Test(arguments: [false, true])
@@ -44,12 +46,16 @@ struct OrderWritesFeatureSaveTests {
         let sharedOrders = initial.$orders
         let observedOrders = LockIsolated<[[LedgerOrder]]>([])
         let calls = LockIsolated<[LedgerOrder]>([])
-        let save: OrderService.SaveOrder = { order in
+        let bases = LockIsolated<[LedgerOrder]>([])
+        let save: OrderService.SaveOrder = { order, base in
             observedOrders.withValue {
                 $0.append(sharedOrders.wrappedValue)
             }
             calls.withValue {
                 $0.append(order)
+            }
+            bases.withValue {
+                $0.append(base)
             }
         }
         let store = TestStore(initialState: initial) {
@@ -63,10 +69,13 @@ struct OrderWritesFeatureSaveTests {
         }
 
         // When
-        await store.send(.saveRequested(edit))
+        await store.send(.saveRequested(edit)) {
+            $0.pendingWriteCounts = ["O1": 1]
+        }
 
         // Then
         await store.receive(\.saveResponse) {
+            $0.pendingWriteCounts = [:]
             $0.$orders.withLock {
                 $0 = [expected, other]
             }
@@ -75,9 +84,11 @@ struct OrderWritesFeatureSaveTests {
         await store.finish()
         #expect(observedOrders.value == [[original, other]])
         #expect(calls.value == [expected])
+        #expect(bases.value == [original])
         #expect(initial.orders == [expected, other])
     }
 
+    // spectra-scenario: order-write-ordering / Failed save leaves the order untouched
     /// 驗證一般寫入與照片寫入失敗時，共用清單保留原訂單，並回報儲存失敗
     ///
     /// - Parameter hasPhotoEdits: 是否使用照片寫入入口
@@ -92,14 +103,20 @@ struct OrderWritesFeatureSaveTests {
         let sharedOrders = initial.$orders
         let observedOrders = LockIsolated<[[LedgerOrder]]>([])
         let calls = LockIsolated<[LedgerOrder]>([])
-        let failingSave: OrderService.SaveOrder = { order throws(PersistenceError) in
+        let bases = LockIsolated<[LedgerOrder]>([])
+        let failingSave: OrderService.SaveOrder = { order, base throws(OrderError) in
             observedOrders.withValue {
                 $0.append(sharedOrders.wrappedValue)
             }
             calls.withValue {
                 $0.append(order)
             }
-            throw .saveFailed(underlying: TestErrors.makeUnderlyingError(message: "save"))
+            bases.withValue {
+                $0.append(base)
+            }
+            throw .storage(
+                .saveFailed(underlying: TestErrors.makeUnderlyingError(message: "save"))
+            )
         }
         let store = TestStore(initialState: initial) {
             OrderWritesFeature()
@@ -112,16 +129,21 @@ struct OrderWritesFeatureSaveTests {
         }
 
         // When
-        await store.send(.saveRequested(edit))
+        await store.send(.saveRequested(edit)) {
+            $0.pendingWriteCounts = ["O1": 1]
+        }
 
         // Then
-        await store.receive(\.saveResponse)
+        await store.receive(\.saveResponse) {
+            $0.pendingWriteCounts = [:]
+        }
         await store.receive(\.delegate, .failed(.save))
         await store.finish()
         #expect(observedOrders.value == [[original, other]])
         #expect(calls.value.count == 1)
         #expect(calls.value.first?.id == "O1")
         #expect(calls.value.first?.notes == "已修改")
+        #expect(bases.value == [original])
         #expect(initial.orders == [original, other])
     }
 
@@ -135,12 +157,12 @@ struct OrderWritesFeatureSaveTests {
         }
         let result = OrderDraft.WriteResult(
             order: original,
-            isNewOrder: false,
+            base: original,
             shouldWritePhotos: false
         )
 
         // When
-        await store.send(.saveResponse(.success(result)))
+        await store.send(.saveResponse(draft: result, result: .success(())))
 
         // Then
         await store.receive(\.delegate, .saved(id: "O1", isNewOrder: false))

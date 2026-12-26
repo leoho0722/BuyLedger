@@ -85,7 +85,7 @@ struct OrderServiceFeeEntriesTests {
         let changed = original.rebuilt(feeEntries: [feeEntries[2], feeEntries[3]])
 
         // When
-        try await service.saveOrder(changed)
+        try await service.saveOrder(changed, original)
 
         // Then
         let stored = try #require(

@@ -14,11 +14,7 @@ import kotlin.time.Clock
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.test.runTest
 
-/**
- * 對照檔沒有的行為：照片檔的去向，以及同一批有重複的新編號；其餘由 `RepositoryScenariosParity` 驗證
- *
- * iOS 的資料表沒有唯一性限制，重複的新編號會存成兩筆；這裡的編號是主鍵，只留後面的一筆
- */
+/** 對照檔沒有的行為：照片檔的去向，以及訂單已經在別處改過時不寫入；其餘由 `RepositoryScenariosParity` 驗證 */
 class OrderRepositoryTest {
 
     /** 測試用的暫存帳本，資料庫與照片都放在它的目錄裡 */
@@ -28,7 +24,7 @@ class OrderRepositoryTest {
     private val handle = DatabaseHandle(fileDriverFactory(), Clock.System, Dispatchers.Default)
 
     /** 以 [handle] 建立的 [OrderRepository] */
-    private val repository = OrderRepository(handle)
+    private val repository = makeOrderRepository(handle)
 
     /** 測試用的第一張照片內容 */
     private val photoA = "photo A".encodeToByteArray()
@@ -51,32 +47,14 @@ class OrderRepositoryTest {
         val ignored = stage("2", photoB)
 
         // When
-        repository.saveOrder(OrderInput(makeOrder("A1").copy(notes = "new"), listOf(ignored))).valueOrFail()
+        val edited = OrderInput(makeOrder("A1").copy(notes = "new"), listOf(ignored))
+        val outcome = repository.saveOrder(edited, base = makeOrder("A1")).valueOrFail()
 
         // Then
+        assertEquals(OrderSaveOutcome.Saved, outcome)
         assertEquals("new", repository.fetchOrders().valueOrFail().single().notes)
         assertEquals(listOf(sha256(photoA)), photoHashes("A1"))
         assertFalse(fileExists(ignored.path))
-    }
-
-    // spectra-scenario: shared-ledger-database / A batch repeats a new identifier
-    /** 驗證同一批有重複的新編號時，以後面的內容與照片為準，兩個暫存檔都不再存在 */
-    @Test
-    fun saveOrders_同一個編號出現兩次_以後面的內容與照片為準() = runTest {
-        // Given
-        handle.create(ledger.location)
-        val photos = listOf(stage("1", photoA), stage("2", photoB))
-        val inputs = photos.mapIndexed { index, photo ->
-            OrderInput(makeOrder("A1").copy(notes = "$index"), listOf(photo))
-        }
-
-        // When
-        repository.saveOrders(inputs).valueOrFail()
-
-        // Then
-        assertEquals("1", repository.fetchOrders().valueOrFail().single().notes)
-        assertEquals(listOf(sha256(photoB)), photoHashes("A1"))
-        assertEquals(emptyList(), photos.filter { fileExists(it.path) })
     }
 
     /** 驗證訂單物件自己帶的照片不會被使用，只採用另外交出的照片，已存在的訂單保留原本的照片 */
@@ -91,17 +69,16 @@ class OrderRepositoryTest {
 
         // When
         repository.createOrder(input("A1", stage("1", photoA))).valueOrFail()
-        repository.saveOrder(input("A1")).valueOrFail()
-        repository.saveOrder(input("A2")).valueOrFail()
-        repository.saveOrderPersistingPhotos(input("A3", stage("3", photoB))).valueOrFail()
-        repository.mergeOrders(input("A4"), consumedIds = listOf("A1")).valueOrFail()
+        repository.saveOrder(input("A1"), base = makeOrder("A1")).valueOrFail()
+        repository.createOrder(input("A2")).valueOrFail()
+        repository.saveOrderPersistingPhotos(input("A2", stage("2", photoB)), base = makeOrder("A2")).valueOrFail()
+        repository.mergeOrders(input("A3"), sources = listOf(makeOrder("A1"))).valueOrFail()
 
         // Then
         val expected = mapOf(
             "A1" to listOf(sha256(photoA)),
-            "A2" to emptyList(),
-            "A3" to listOf(sha256(photoB)),
-            "A4" to emptyList(),
+            "A2" to listOf(sha256(photoB)),
+            "A3" to emptyList(),
         )
         assertEquals(expected, expected.mapValues { (id, _) -> photoHashes(id) })
     }
@@ -116,7 +93,7 @@ class OrderRepositoryTest {
 
         // When
         val edited = OrderInput(makeOrder("A1").copy(notes = "new"), listOf(PhotoInput.Staged(storedPath)))
-        val failure = repository.saveOrder(edited).failureOrFail()
+        val failure = repository.saveOrder(edited, base = makeOrder("A1")).failureOrFail()
 
         // Then
         assertIs<PersistenceFailure.SaveFailed>(failure)
@@ -135,7 +112,7 @@ class OrderRepositoryTest {
         val edited = OrderInput(makeOrder("A1").copy(notes = "new"), listOf(staged, missing))
 
         // When
-        val failure = repository.saveOrderPersistingPhotos(edited).failureOrFail()
+        val failure = repository.saveOrderPersistingPhotos(edited, base = makeOrder("A1")).failureOrFail()
 
         // Then
         assertIs<PersistenceFailure.SaveFailed>(failure)

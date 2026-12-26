@@ -110,15 +110,11 @@ extension LedgerComparison {
             )
         }
 
-        // 確認照片時會先重做保留的寫入，讀取要在那之前比，兩邊才是同一個時點
         var readIssues: [MigrationIssue] = []
         for read in baseline.content.pendingReads {
             readIssues += await read.findIssues()
         }
-        let dataIssues = makeIssues(
-            of: try await confirmingPhotos(in: differences),
-            damagedPhotos: damagedPhotos
-        )
+        let dataIssues = makeIssues(of: differences, damagedPhotos: damagedPhotos)
         // 資料不同時讀取的結果與合計也會不同，不另外記下
         return LedgerComparisonResult(
             after: baseline.suspicion,
@@ -134,49 +130,6 @@ extension LedgerComparison {
 // MARK: - Private Method
 
 private extension LedgerComparison {
-
-    /// 重讀照片不同的訂單，去掉只是因為比對期間換了照片而不同的
-    ///
-    /// SwiftData 的照片在取快照之後才讀，可能已經包含還沒重做的寫入；先重做那些寫入，兩邊才能再比一次
-    ///
-    /// - Parameter differences: 第一次比對的差異
-    /// - Returns: 重讀之後仍然存在的差異
-    /// - Throws: 讀取 SwiftData 失敗時丟出 `.fetchFailed(underlying:)`
-    func confirmingPhotos(
-        in differences: [LedgerDifference]
-    ) async throws(PersistenceError) -> [LedgerDifference] {
-        let orderIDs = Set(differences.filter(\.includesPhotos).map(\.key))
-        guard !orderIDs.isEmpty else {
-            return differences
-        }
-
-        typealias PhotoHashes = [LedgerDifference.Key: [String]]
-        let legacyHashes = try await coordinator.takeSnapshot {
-            [legacyReader] () async throws(PersistenceError) -> PhotoHashes in
-            var hashes: PhotoHashes = [:]
-            for orderID in orderIDs {
-                hashes[orderID] = try await legacyReader.readOrders(withID: orderID)
-                    .flatMap(\.photoHashes)
-            }
-            return hashes
-        }
-        let sharedSnapshot: KotlinReference<SharedData.LedgerSnapshot>
-        do throws(SharedLedgerError) {
-            sharedSnapshot = try await sharedReader.takeSnapshot()
-        } catch {
-            return differences
-        }
-
-        return differences.compactMap { difference in
-            guard difference.includesPhotos else {
-                return difference
-            }
-            let sharedHashes = sharedSnapshot.object.photoHashes(orderId: difference.key.text)
-            return legacyHashes.content[difference.key] == sharedHashes
-                ? difference.excludingPhotos()
-                : difference
-        }
-    }
 
     /// 把資料的差異轉成問題紀錄
     ///

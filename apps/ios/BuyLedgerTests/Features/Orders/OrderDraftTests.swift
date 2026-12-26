@@ -83,9 +83,8 @@ struct OrderDraftTests {
         let result = editState.draft.resolveWriteResult(
             original: editState.original,
             photos: editState.photos,
-            mergeSourceIDs: editState.mergeSourceIDs,
-            paymentMethodFlags: editState.selectedPaymentMethodFlags,
-            existingOrders: [existing]
+            mergeSources: editState.mergeSources,
+            paymentMethodFlags: editState.selectedPaymentMethodFlags
         ) {
             "unused"
         }
@@ -96,6 +95,7 @@ struct OrderDraftTests {
         #expect(result.order.categories == ["舊類別"])
         #expect(result.order.paymentMethod == "舊付款")
         #expect(result.isNewOrder == false)
+        #expect(result.base == existing)
         #expect(result.order.id == existing.id)
     }
 
@@ -113,9 +113,8 @@ struct OrderDraftTests {
         let result = editState.draft.resolveWriteResult(
             original: editState.original,
             photos: editState.photos,
-            mergeSourceIDs: editState.mergeSourceIDs,
-            paymentMethodFlags: editState.selectedPaymentMethodFlags,
-            existingOrders: []
+            mergeSources: editState.mergeSources,
+            paymentMethodFlags: editState.selectedPaymentMethodFlags
         ) { "GENID" }
 
         // Then
@@ -152,9 +151,8 @@ struct OrderDraftTests {
         let result = editState.draft.resolveWriteResult(
             original: editState.original,
             photos: editState.photos,
-            mergeSourceIDs: editState.mergeSourceIDs,
-            paymentMethodFlags: editState.selectedPaymentMethodFlags,
-            existingOrders: []
+            mergeSources: editState.mergeSources,
+            paymentMethodFlags: editState.selectedPaymentMethodFlags
         ) { "GENID" }
 
         // Then
@@ -187,9 +185,8 @@ struct OrderDraftTests {
         let result = editState.draft.resolveWriteResult(
             original: editState.original,
             photos: editState.photos,
-            mergeSourceIDs: editState.mergeSourceIDs,
-            paymentMethodFlags: editState.selectedPaymentMethodFlags,
-            existingOrders: []
+            mergeSources: editState.mergeSources,
+            paymentMethodFlags: editState.selectedPaymentMethodFlags
         ) { "GENID" }
 
         // Then
@@ -213,9 +210,8 @@ struct OrderDraftTests {
         let result = editState.draft.resolveWriteResult(
             original: editState.original,
             photos: editState.photos,
-            mergeSourceIDs: editState.mergeSourceIDs,
-            paymentMethodFlags: editState.selectedPaymentMethodFlags,
-            existingOrders: []
+            mergeSources: editState.mergeSources,
+            paymentMethodFlags: editState.selectedPaymentMethodFlags
         ) { "GENID" }
 
         // Then
@@ -244,9 +240,8 @@ struct OrderDraftTests {
         let result = editState.draft.resolveWriteResult(
             original: editState.original,
             photos: editState.photos,
-            mergeSourceIDs: editState.mergeSourceIDs,
-            paymentMethodFlags: editState.selectedPaymentMethodFlags,
-            existingOrders: []
+            mergeSources: editState.mergeSources,
+            paymentMethodFlags: editState.selectedPaymentMethodFlags
         ) { "GENID" }
 
         // Then
@@ -278,9 +273,8 @@ struct OrderDraftTests {
         let result = editState.draft.resolveWriteResult(
             original: editState.original,
             photos: editState.photos,
-            mergeSourceIDs: editState.mergeSourceIDs,
-            paymentMethodFlags: editState.selectedPaymentMethodFlags,
-            existingOrders: [existing]
+            mergeSources: editState.mergeSources,
+            paymentMethodFlags: editState.selectedPaymentMethodFlags
         ) {
             "unused"
         }
@@ -304,9 +298,8 @@ struct OrderDraftTests {
         let result = editState.draft.resolveWriteResult(
             original: editState.original,
             photos: editState.photos,
-            mergeSourceIDs: editState.mergeSourceIDs,
-            paymentMethodFlags: editState.selectedPaymentMethodFlags,
-            existingOrders: []
+            mergeSources: editState.mergeSources,
+            paymentMethodFlags: editState.selectedPaymentMethodFlags
         ) { "GENID" }
 
         // Then
@@ -329,9 +322,8 @@ struct OrderDraftTests {
         let result = editState.draft.resolveWriteResult(
             original: editState.original,
             photos: editState.photos,
-            mergeSourceIDs: editState.mergeSourceIDs,
-            paymentMethodFlags: editState.selectedPaymentMethodFlags,
-            existingOrders: []
+            mergeSources: editState.mergeSources,
+            paymentMethodFlags: editState.selectedPaymentMethodFlags
         ) { "GENID" }
 
         // Then
@@ -359,9 +351,8 @@ struct OrderDraftTests {
         let result = editState.draft.resolveWriteResult(
             original: editState.original,
             photos: editState.photos,
-            mergeSourceIDs: editState.mergeSourceIDs,
-            paymentMethodFlags: editState.selectedPaymentMethodFlags,
-            existingOrders: [existing]
+            mergeSources: editState.mergeSources,
+            paymentMethodFlags: editState.selectedPaymentMethodFlags
         ) {
             "unused"
         }
@@ -396,9 +387,8 @@ struct OrderDraftTests {
         let result = editState.draft.resolveWriteResult(
             original: editState.original,
             photos: editState.photos,
-            mergeSourceIDs: editState.mergeSourceIDs,
-            paymentMethodFlags: editState.selectedPaymentMethodFlags,
-            existingOrders: [existing]
+            mergeSources: editState.mergeSources,
+            paymentMethodFlags: editState.selectedPaymentMethodFlags
         ) {
             "unused"
         }

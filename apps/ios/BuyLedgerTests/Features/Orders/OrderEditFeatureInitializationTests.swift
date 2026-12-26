@@ -48,7 +48,7 @@ struct OrderEditFeatureInitializationTests {
         #expect(AppLanguage.resolve(title, locale: Locale(identifier: "en")) == "Edit Order")
     }
 
-    /// 驗證合併預填帶有來源訂單編號但沒有原始訂單時，導覽標題鍵仍是「新訂單」本地化鍵
+    /// 驗證合併預填帶有來源訂單但沒有原始訂單時，導覽標題鍵仍是「新訂單」本地化鍵
     @Test
     func navigationTitleKey_合併預填無原始訂單_提供新訂單標題() {
         // Given
@@ -57,7 +57,10 @@ struct OrderEditFeatureInitializationTests {
             currentDate: TestEnvironment.fixedNow,
             prefill: OrderEditFeature.State.Prefill(
                 draft: OrderDraft(original: nil, currentDate: TestEnvironment.fixedNow),
-                mergeSourceIDs: ["BL-FIRST", "BL-SECOND"],
+                mergeSources: [
+                    LedgerOrder.fixture(id: "BL-FIRST"),
+                    LedgerOrder.fixture(id: "BL-SECOND"),
+                ],
                 keptPhotos: []
             )
         )

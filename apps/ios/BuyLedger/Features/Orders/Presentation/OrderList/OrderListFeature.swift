@@ -682,11 +682,10 @@ private extension OrderListFeature {
             return .none
         }
 
-        // 先計算完整結果，避免寫入失敗時只更新部分畫面
         let selectedIDs = state.selectedOrderIDs
         let changed = state.orders
             .filter { selectedIDs.contains($0.id) && $0.status != newStatus }
-            .map { $0.withStatus(newStatus) }
+            .map { SeenOrder($0) }
 
         // 批次送出後結束多選，讓下一次多選從空白開始
         state.isSelecting = false
@@ -695,7 +694,9 @@ private extension OrderListFeature {
         guard !changed.isEmpty else {
             return .none
         }
-        return .send(.delegate(.requested(.batchStatusChange(changed))))
+        return .send(
+            .delegate(.requested(.batchStatusChange(orders: changed, status: newStatus)))
+        )
     }
 
     /// 套用篩選面板提交的三欄選擇並關閉面板，與已套用值相同的欄位不重寫

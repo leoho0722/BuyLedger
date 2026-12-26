@@ -13,6 +13,7 @@ import Testing
 
 /// `RootFeature` 顯示阻擋畫面的時機、復原 SwiftData 的入口，以及以舊資料繼續之前要求解鎖的單元測試
 @MainActor
+@Suite(.dependencies(LedgerChangeClient.keepUnchanged))
 struct RootFeatureLaunchBlockTests {
 
     /// 驗證狀態檔由較新版本寫入時，從第一個畫面就只顯示要求較新版本的阻擋畫面
@@ -244,6 +245,60 @@ struct RootFeatureLaunchBlockTests {
         #expect(store.state.launch.block != nil)
     }
 
+    /// 驗證 App 鎖定時，遷移狀態頁通過驗證才打開，沒有通過就留在阻擋畫面
+    ///
+    /// - Parameter result: 驗證的結果
+    @Test(
+        "App 鎖定時遷移狀態頁通過驗證才打開",
+        arguments: [.success, .failure] as [BiometricAuthService.AuthenticationResult]
+    )
+    func migrationStatusButtonTapped_App鎖定_通過驗證才打開(
+        result: BiometricAuthService.AuthenticationResult
+    ) async {
+        // Given
+        let reason = LaunchBlockReason.switchAborted(.switchAborted)
+        let requests = LockIsolated<[MigrationRequest]>([])
+        let store = makeBlockedStore(
+            reason: reason,
+            isAwaitingUnlock: false,
+            isLocked: true,
+            recording: requests
+        ) { result }
+
+        // When
+        await store.send(.launch(.block(.presented(.view(.migrationStatusButtonTapped)))))
+
+        // Then
+        await store.receive(\.launch.block.presented.delegate.migrationStatusUnlockRequested) {
+            $0.launch.requestAwaitingUnlock = .refreshReport
+        }
+        await store.receive(\.launch.delegate.unlockRequired)
+        await store.receive(\.appLock.unlockRequested) {
+            $0.appLock.isUnlocking = true
+        }
+        await store.receive(\.appLock.unlockResponse) {
+            $0.appLock.isLocked = result != .success
+            $0.appLock.unlockDidFail = result != .success
+            $0.appLock.isUnlocking = false
+        }
+        await store.receive(\.launch.unlockFinished) {
+            $0.launch.requestAwaitingUnlock = nil
+            $0.launch.block?.hasFailedUnlock = result != .success
+        }
+        if result == .success {
+            await store.receive(\.launch.block.presented.migrationStatusUnlocked) {
+                $0.launch.block?.destination = .migrationStatus(
+                    MigrationStatusFeature.State(
+                        mode: .needsAttention(.switchAborted),
+                        blockReason: reason
+                    )
+                )
+            }
+        }
+        await store.finish()
+        #expect(requests.value.isEmpty)
+    }
+
     /// 驗證已經在驗證時不再要求一次，沿用那一次的結果
     @Test
     func unlockRequired_已經在驗證_等那一次的結果() async {
@@ -311,21 +366,24 @@ struct RootFeatureLaunchBlockTests {
 
 private extension RootFeatureLaunchBlockTests {
 
-    /// 建立停在阻擋畫面、使用者已經決定以舊資料繼續的 `TestStore`
+    /// 建立停在阻擋畫面的 `TestStore`，預設使用者已經決定以舊資料繼續、等待解鎖
     ///
     /// - Parameters:
+    ///   - reason: 阻擋的原因
+    ///   - isAwaitingUnlock: 是否已經有等待解鎖的動作
     ///   - isLocked: App 是否鎖定
     ///   - isUnlocking: 是否已經在等驗證結果
     ///   - requests: 記下交給遷移引擎的工作
     ///   - authenticate: 驗證的結果
     /// - Returns: 等待解鎖的 `TestStore`
     func makeBlockedStore(
+        reason: LaunchBlockReason = .sharedUnavailable(.fileMissing),
+        isAwaitingUnlock: Bool = true,
         isLocked: Bool,
         isUnlocking: Bool = false,
         recording requests: LockIsolated<[MigrationRequest]>,
         authenticate: @escaping @Sendable () -> BiometricAuthService.AuthenticationResult
     ) -> TestStoreOf<RootFeature> {
-        let reason = LaunchBlockReason.sharedUnavailable(.fileMissing)
         var preferences = SettingsSnapshot.default
         preferences.isBiometricUnlockEnabled = true
         var initial = RootFeatureTestSupport.makeIsolatedRootState { [preferences] in
@@ -336,10 +394,12 @@ private extension RootFeatureLaunchBlockTests {
         }
         initial.appLock.isLocked = isLocked
         initial.appLock.isUnlocking = isUnlocking
-        initial.launch.requestAwaitingUnlock = .resolveBlock(
-            .continueWithLegacyStore,
-            reason: reason
-        )
+        if isAwaitingUnlock {
+            initial.launch.requestAwaitingUnlock = .resolveBlock(
+                .continueWithLegacyStore,
+                reason: reason
+            )
+        }
         return TestStore(initialState: initial) {
             RootFeature()
         } withDependencies: {

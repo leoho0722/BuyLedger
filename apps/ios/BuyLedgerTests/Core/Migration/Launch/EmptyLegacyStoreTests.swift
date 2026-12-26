@@ -483,7 +483,9 @@ struct EmptyLegacyStoreTests {
     }
 
     // spectra-scenario: shadow-dual-write / Rechecking a damaged shared database while SwiftData has no order
-    /// 驗證共用資料庫讀得到但已經毀損，而 SwiftData 沒有訂單時，重新檢查不移開它，下次啟動由使用者選擇
+    // spectra-scenario: primary-store-switch / Opening keeps terminating the app and SwiftData has no order
+    /// 驗證共用資料庫讀得到但已經毀損，而 SwiftData 沒有訂單時，重新檢查不移開它，下次啟動由使用者選擇；
+    /// 以共用資料庫為主時阻擋畫面上的重試也只開啟一次，接著由使用者選擇
     ///
     /// - Parameter buildPrimaryStore: 這個版本要以哪一個資料庫為主
     /// - Throws: 建立裝置、讀寫任何一個資料庫或刪除目錄失敗時丟出錯誤
@@ -499,8 +501,17 @@ struct EmptyLegacyStoreTests {
             buildPrimaryStore: buildPrimaryStore
         )
 
+        // 以共用資料庫為主時停在阻擋畫面，只能重試
+        let request = buildPrimaryStore == .shared
+            ? MigrationRequest.resolveBlock(
+                .retry,
+                reason: .switchAborted(.repeatedInterruptions)
+            )
+            : .recheck
+
         // When
-        let recheckedMode = await suspendedLaunch.perform(.recheck)
+        let recheckedMode = await suspendedLaunch.perform(request)
+        let reasonAfterRequest = suspendedLaunch.blockReason
         let pendingDirectoryName = device.state?.pendingMoveAsideDirectoryName
         try await suspendedLaunch.terminate()
         let launch = await device.launch(
@@ -509,6 +520,10 @@ struct EmptyLegacyStoreTests {
 
         // Then
         #expect(recheckedMode == .needsAttention(.legacyStoreEmpty))
+        #expect(
+            reasonAfterRequest
+                == (buildPrimaryStore == .shared ? .legacyStoreEmpty(canRestore: true) : nil)
+        )
         #expect(pendingDirectoryName == nil)
         #expect(launch.blockReason == .legacyStoreEmpty(canRestore: true))
         #expect(try await launch.sharedStatus().orderCount == 12)

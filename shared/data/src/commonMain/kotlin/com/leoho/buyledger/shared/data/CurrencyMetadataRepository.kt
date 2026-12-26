@@ -33,7 +33,9 @@ public class CurrencyMetadataRepository(private val handle: DatabaseHandle) {
         handle.write { database ->
             database.lookupQueries.deleteCurrencies()
             codes.distinct().forEach { code ->
-                database.lookupQueries.insertCurrency(CurrencyMetadata(code.rawValue, updatedAt.toEpochMilliseconds()))
+                database.lookupQueries.insertCurrency(
+                    CurrencyMetadata(code.storedValue, updatedAt.toEpochMilliseconds()),
+                )
             }
         }
 

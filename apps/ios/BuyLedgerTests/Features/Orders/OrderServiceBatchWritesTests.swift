@@ -10,7 +10,7 @@ import Testing
 
 @testable import BuyLedger
 
-/// `OrderService` 的單元測試，涵蓋單筆與批次儲存，只更新指定的訂單，其餘欄位與照片保持不變
+/// `OrderService` 的單元測試，涵蓋單筆儲存與批次更新狀態，只更新指定的訂單，其餘欄位與照片保持不變
 struct OrderServiceBatchWritesTests {
 
     /// 驗證 `saveOrder` 更新完整欄位時，所有欄位都寫入新值，照片仍是既有的那一組
@@ -96,7 +96,7 @@ struct OrderServiceBatchWritesTests {
         )
 
         // When
-        try await service.saveOrder(updated)
+        try await service.saveOrder(updated, original)
 
         // Then
         let stored = try #require(
@@ -109,15 +109,18 @@ struct OrderServiceBatchWritesTests {
         #expect(stored.photos == original.photos)
     }
 
-    /// 驗證 `saveOrders` 只更新批次中的訂單，未列入的訂單狀態與照片都不變
+    /// 驗證 `updateStatus` 只更新指定的訂單，回傳更新後的內容，未列入的訂單狀態與照片都不變
     ///
-    /// - Throws: 寫入或讀取失敗時丟出 `.saveFailed(underlying:)` 或 `.fetchFailed(underlying:)`；
+    /// - Throws: 寫入或讀取失敗時丟出 `OrderError` 或 `.fetchFailed(underlying:)`；
     ///   未讀回更新或未指定的訂單時由 `#require` 丟出測試斷言錯誤
     @Test
-    func saveOrders_部分訂單更新_不動未指定訂單() async throws {
+    func updateStatus_部分訂單更新_不動未指定訂單() async throws {
         // Given
         let database = BuyLedgerDatabaseTestSupport.makeInMemoryDatabase()
-        let target = OrderServiceTestSupport.makeOrder(id: "ORDER-BATCH-TARGET")
+        let target = OrderServiceTestSupport.makeOrder(
+            id: "ORDER-BATCH-TARGET",
+            photos: [Data([0x10])]
+        )
         let unrelated = OrderServiceTestSupport.makeOrder(
             id: "ORDER-BATCH-OTHER",
             photos: [Data([0x20])]
@@ -126,7 +129,7 @@ struct OrderServiceBatchWritesTests {
         let service = OrderServiceTestSupport.makeService(database: database)
 
         // When
-        try await service.saveOrders([LedgerOrder.fixture(id: target.id, status: .shipping)])
+        let updated = try await service.updateStatus([SeenOrder(target)], .shipping)
 
         // Then
         let targetAfter = try #require(
@@ -135,17 +138,153 @@ struct OrderServiceBatchWritesTests {
         let unrelatedAfter = try #require(
             try await OrderServiceTestSupport.fetchOrder(id: unrelated.id, from: database)
         )
+        #expect(updated.map(\.id) == [target.id])
+        #expect(updated.map(\.status) == [.shipping])
         #expect(targetAfter.status == .shipping)
+        #expect(targetAfter.photos == target.photos)
         #expect(unrelatedAfter.status == unrelated.status)
         #expect(unrelatedAfter.photos == unrelated.photos)
     }
 
-    /// 驗證 500 筆既有訂單中只有三筆經 `saveOrders` 改為 `confirmed`，其餘 497 筆維持 `quoting`，並每 25 筆抽樣一筆確認照片完整
+    // spectra-scenario: order-batch-status-update / Single persistence for a multi-order batch
+    /// 驗證四筆訂單的狀態在同一次寫入內更新
     ///
-    /// - Throws: 寫入或讀取失敗時丟出 `.saveFailed(underlying:)` 或 `.fetchFailed(underlying:)`；
+    /// - Throws: 寫入或讀取失敗時丟出 `OrderError` 或 `.fetchFailed(underlying:)`
+    @Test
+    func updateStatus_四筆訂單_只寫入一次() async throws {
+        // Given
+        let database = BuyLedgerDatabaseTestSupport.makeInMemoryDatabase()
+        let ids = ["ORDER-ONCE-1", "ORDER-ONCE-2", "ORDER-ONCE-3", "ORDER-ONCE-4"]
+        let originals = ids.map { OrderServiceTestSupport.makeOrder(id: $0) }
+        try await OrderServiceTestSupport.seed(originals, database: database)
+        let recorder = OrderWriteRecordingDatabase(database)
+        let service = OrderServiceTestSupport.makeService(database: recorder)
+
+        // When
+        _ = try await service.updateStatus(originals.map { SeenOrder($0) }, .purchased)
+
+        // Then
+        #expect(recorder.writeCount == 1)
+        #expect(
+            recorder.writes == [
+                OrderWriteRecordingDatabase.Write(
+                    insertedOrderIDs: [],
+                    updatedOrderIDs: ids,
+                    deletedOrderIDs: []
+                ),
+            ]
+        )
+        let stored = try await service.fetchOrders()
+        #expect(stored.map(\.status) == Array(repeating: OrderStatus.purchased, count: 4))
+    }
+
+    // spectra-scenario: order-batch-status-update / Failed batch changes nothing
+    /// 驗證批次更新儲存失敗時丟出 `.storage(.saveFailed)`，四筆訂單都維持原本的狀態
+    ///
+    /// - Throws: fixture 建立或讀取失敗時丟出底層錯誤；未捕捉到寫入錯誤時由 `#require` 丟出
+    ///   測試斷言錯誤
+    @Test
+    func updateStatus_儲存失敗_全部訂單維持原狀() async throws {
+        // Given
+        let originals = (1...4).map {
+            OrderServiceTestSupport.makeOrder(id: "ORDER-BATCH-FAIL-\($0)")
+        }
+        let (service, directoryURL) = try OrderServiceTestSupport.makeSaveFailingService(
+            orders: originals
+        )
+        defer {
+            BuyLedgerDatabaseTestSupport.removeTemporaryDirectory(at: directoryURL)
+        }
+        var actualError: OrderError?
+
+        // When
+        do {
+            _ = try await service.updateStatus(originals.map { SeenOrder($0) }, .purchased)
+        } catch {
+            actualError = error
+        }
+
+        // Then
+        let error = try #require(actualError)
+        #expect(error.resultCode == "saveFailed")
+        let stored = try await service.fetchOrders()
+        #expect(stored.count == 4)
+        #expect(stored.allSatisfy { $0.status == .confirmed })
+    }
+
+    /// 驗證寫回整批訂單時儲存失敗，兩筆既有訂單維持原樣，新的訂單也沒有留下
+    ///
+    /// - Throws: fixture 建立或讀取失敗時丟出底層錯誤；未捕捉到寫入錯誤時由 `#require` 丟出
+    ///   測試斷言錯誤
+    @Test
+    func saveCommittedOrders_儲存失敗_全部訂單維持原狀() async throws {
+        // Given
+        let originals = (1...2).map {
+            OrderServiceTestSupport.makeOrder(id: "ORDER-COMMITTED-FAIL-\($0)")
+        }
+        let added = OrderServiceTestSupport.makeOrder(id: "ORDER-COMMITTED-FAIL-3")
+        let (database, directoryURL) = try OrderServiceTestSupport.makeSaveFailingDatabase(
+            orders: originals
+        )
+        defer {
+            BuyLedgerDatabaseTestSupport.removeTemporaryDirectory(at: directoryURL)
+        }
+        let committed = originals.map { $0.withStatus(.purchased) } + [added]
+        var actualError: PersistenceError?
+
+        // When
+        do {
+            try await OrderService.saveCommittedOrders(committed, database: database)
+        } catch {
+            actualError = error
+        }
+
+        // Then
+        let error = try #require(actualError)
+        #expect(error.resultCode == "saveFailed")
+        let stored = try await OrderServiceTestSupport.makeService(database: database).fetchOrders()
+        #expect(stored.map(\.id).sorted() == originals.map(\.id))
+        #expect(stored.allSatisfy { $0.status == .confirmed })
+    }
+
+    // spectra-scenario: order-batch-status-update / A selected order was deleted in the meantime
+    /// 驗證批次中已經刪除的訂單略過且不重新插入，其餘三筆照常更新，不丟出錯誤
+    ///
+    /// - Throws: 寫入或讀取失敗時丟出 `OrderError` 或 `.fetchFailed(underlying:)`
+    @Test
+    func updateStatus_批次含已刪除的訂單_略過並更新其餘() async throws {
+        // Given
+        let database = BuyLedgerDatabaseTestSupport.makeInMemoryDatabase()
+        let originals = (1...4).map {
+            OrderServiceTestSupport.makeOrder(
+                id: "ORDER-BATCH-GONE-\($0)",
+                photos: [Data([UInt8($0)])]
+            )
+        }
+        try await OrderServiceTestSupport.seed(originals, database: database)
+        let service = OrderServiceTestSupport.makeService(database: database)
+        try await service.removeOrder(originals[1].id)
+        let remaining = [originals[0], originals[2], originals[3]]
+
+        // When
+        let updated = try await service.updateStatus(originals.map { SeenOrder($0) }, .purchased)
+
+        // Then
+        #expect(updated.map(\.id) == remaining.map(\.id))
+        let stored = try await service.fetchOrders()
+        #expect(stored.map(\.id).sorted() == remaining.map(\.id))
+        #expect(stored.allSatisfy { $0.status == .purchased })
+        for order in remaining {
+            #expect(try await service.fetchOrderPhotos(order.id) == order.photos)
+        }
+    }
+
+    /// 驗證 500 筆既有訂單中只有三筆經 `updateStatus` 改為 `confirmed`，其餘 497 筆維持 `quoting`，並每 25 筆抽樣一筆確認照片完整
+    ///
+    /// - Throws: 寫入或讀取失敗時丟出 `OrderError` 或 `.fetchFailed(underlying:)`；
     ///   未讀回指定訂單或照片抽樣訂單時由 `#require` 丟出測試斷言錯誤
     @Test
-    func saveOrders_大型批次只指定三筆_完整保留其餘狀態並抽樣照片() async throws {
+    func updateStatus_大型批次只指定三筆_完整保留其餘狀態並抽樣照片() async throws {
         // Given
         let database = BuyLedgerDatabaseTestSupport.makeInMemoryDatabase()
         let service = OrderServiceTestSupport.makeService(database: database)
@@ -159,19 +298,19 @@ struct OrderServiceBatchWritesTests {
         }
         try await OrderServiceTestSupport.seed(originals, database: database)
         let targetIDs = ["ORDER-LARGE-010", "ORDER-LARGE-250", "ORDER-LARGE-499"]
-        let changed = targetIDs.map {
-            LedgerOrder.fixture(id: $0, status: .confirmed, photos: [photo])
-        }
+        let targets = targetIDs.map { SeenOrder(id: $0, status: .quoting) }
 
         // When
-        try await service.saveOrders(changed)
+        let updatedOrders = try await service.updateStatus(targets, .confirmed)
 
         // Then
+        #expect(updatedOrders.map(\.id) == targetIDs)
         let stored = try await service.fetchOrders()
         #expect(stored.count == 500)
         for id in targetIDs {
             let updated = try #require(stored.first { $0.id == id })
             #expect(updated.status == .confirmed)
+            #expect(try await service.fetchOrderPhotos(id) == [photo])
         }
         let untouchedIDs = originals.map(\.id).filter { !targetIDs.contains($0) }
         let storedUntouched = stored.filter { !targetIDs.contains($0.id) }
@@ -188,11 +327,11 @@ struct OrderServiceBatchWritesTests {
         }
     }
 
-    /// 驗證 300 筆既有訂單經 `saveOrders` 一次批次更新後，每筆狀態都變為 `confirmed`，總筆數仍為 300
+    /// 驗證 300 筆既有訂單經 `updateStatus` 一次批次更新後，每筆狀態都變為 `confirmed`，總筆數仍為 300
     ///
-    /// - Throws: 資料庫寫入或讀取失敗時丟出 `.saveFailed(underlying:)` 或 `.fetchFailed(underlying:)`
+    /// - Throws: 資料庫寫入或讀取失敗時丟出 `OrderError` 或 `.fetchFailed(underlying:)`
     @Test
-    func saveOrders_三百筆既有訂單_全部改為已確認() async throws {
+    func updateStatus_三百筆既有訂單_全部改為已確認() async throws {
         // Given
         let database = BuyLedgerDatabaseTestSupport.makeInMemoryDatabase()
         let service = OrderServiceTestSupport.makeService(database: database)
@@ -200,14 +339,12 @@ struct OrderServiceBatchWritesTests {
             LedgerOrder.fixture(id: String(format: "BL-LARGEBATCH-%03d", $0), status: .quoting)
         }
         try await OrderServiceTestSupport.seed(seeded, database: database)
-        let changed = (0..<300).map {
-            LedgerOrder.fixture(id: String(format: "BL-LARGEBATCH-%03d", $0), status: .confirmed)
-        }
 
         // When
-        try await service.saveOrders(changed)
+        let updated = try await service.updateStatus(seeded.map { SeenOrder($0) }, .confirmed)
 
         // Then
+        #expect(updated.count == 300)
         let stored = try await service.fetchOrders()
         #expect(stored.count == 300)
         #expect(stored.allSatisfy { $0.status == .confirmed })
@@ -241,56 +378,12 @@ struct OrderServiceBatchWritesTests {
         #expect(try await service.fetchOrderPhotos(order.id) == photos)
     }
 
-    /// 驗證 `saveOrders` 同批包含兩筆既有訂單與一筆新訂單時，既有訂單的狀態改為 `shipping` 且照片保留，新訂單則插入並寫入照片
+    /// 驗證 `updateStatus` 傳入空陣列時不丟出錯誤，既有訂單的欄位與照片都不變
     ///
-    /// - Throws: 寫入或讀取失敗時丟出 `.saveFailed(underlying:)` 或 `.fetchFailed(underlying:)`；
-    ///   未讀回批次中的訂單時由 `#require` 丟出測試斷言錯誤
-    @Test
-    func saveOrders_批次包含既有與新訂單_更新新增並保留照片() async throws {
-        // Given
-        let database = BuyLedgerDatabaseTestSupport.makeInMemoryDatabase()
-        let original = OrderServiceTestSupport.makeOrder(
-            id: "ORDER-BATCH-UPDATE",
-            photos: [Data([0x41])]
-        )
-        let secondOriginal = OrderServiceTestSupport.makeOrder(
-            id: "ORDER-BATCH-UPDATE-SECOND",
-            photos: [Data([0x43])]
-        )
-        try await OrderServiceTestSupport.seed([original, secondOriginal], database: database)
-        let service = OrderServiceTestSupport.makeService(database: database)
-        let updated = LedgerOrder.fixture(id: original.id, status: .shipping)
-        let secondUpdated = LedgerOrder.fixture(id: secondOriginal.id, status: .shipping)
-        let inserted = LedgerOrder.fixture(
-            id: "ORDER-BATCH-INSERT",
-            status: .shipping,
-            photos: [Data([0x42])]
-        )
-
-        // When
-        try await service.saveOrders([updated, secondUpdated, inserted])
-
-        // Then
-        let stored = try await service.fetchOrders()
-        #expect(stored.count == 3)
-        #expect(stored.map(\.id).sorted() == [original.id, secondOriginal.id, inserted.id].sorted())
-        let updatedOrder = try #require(stored.first { $0.id == original.id })
-        let secondUpdatedOrder = try #require(stored.first { $0.id == secondOriginal.id })
-        let insertedOrder = try #require(stored.first { $0.id == inserted.id })
-        #expect(updatedOrder.status == .shipping)
-        #expect(secondUpdatedOrder.status == .shipping)
-        #expect(insertedOrder.status == .shipping)
-        #expect(try await service.fetchOrderPhotos(original.id) == original.photos)
-        #expect(try await service.fetchOrderPhotos(secondOriginal.id) == secondOriginal.photos)
-        #expect(try await service.fetchOrderPhotos(inserted.id) == inserted.photos)
-    }
-
-    /// 驗證 `saveOrders` 傳入空陣列時不丟出錯誤，既有訂單的欄位與照片都不變
-    ///
-    /// - Throws: 寫入或讀取失敗時丟出 `.saveFailed(underlying:)` 或 `.fetchFailed(underlying:)`；
+    /// - Throws: 寫入或讀取失敗時丟出 `OrderError` 或 `.fetchFailed(underlying:)`；
     ///   未讀回原訂單時由 `#require` 丟出測試斷言錯誤
     @Test
-    func saveOrders_輸入為空_不改變既有訂單() async throws {
+    func updateStatus_輸入為空_不改變既有訂單() async throws {
         // Given
         let database = BuyLedgerDatabaseTestSupport.makeInMemoryDatabase()
         let original = OrderServiceTestSupport.makeFullFieldOrder(
@@ -301,9 +394,10 @@ struct OrderServiceBatchWritesTests {
         let service = OrderServiceTestSupport.makeService(database: database)
 
         // When
-        try await service.saveOrders([])
+        let updated = try await service.updateStatus([], .confirmed)
 
         // Then
+        #expect(updated.isEmpty)
         let storedOrders = try await service.fetchOrders()
         #expect(storedOrders.count == 1)
         let stored = try #require(

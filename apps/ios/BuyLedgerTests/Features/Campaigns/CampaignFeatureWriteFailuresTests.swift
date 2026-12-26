@@ -13,6 +13,7 @@ import Testing
 
 /// `CampaignFeature` 的單元測試，涵蓋新增、狀態變更、結團與刪除寫入失敗時，保留原資料並呈現失敗提示
 @MainActor
+@Suite(.dependencies(LedgerChangeClient.keepUnchanged))
 struct CampaignFeatureWriteFailuresTests {
 
     /// 驗證新增開團儲存失敗時，表單開始關閉，清單不加入新開團，失敗提示先暫存而不立即呈現

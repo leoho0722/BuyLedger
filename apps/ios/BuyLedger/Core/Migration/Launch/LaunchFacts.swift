@@ -43,7 +43,7 @@ struct LaunchFacts: Equatable, Sendable {
     /// 這次切換的結果，還沒切換時為 `nil`
     var switchOutcome: SwitchProcedure.Outcome?
 
-    /// 是否由使用者要求重試，這時不看落地已經試過幾次
+    /// 是否由使用者要求重試；這時各種次數與保留份數的上限放行一次
     var isRetrying = false
 }
 

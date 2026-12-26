@@ -28,13 +28,13 @@ extension AlignmentTestSupport {
     /// - Parameters:
     ///   - orders: 要寫入的訂單
     ///   - environment: 共用物件
-    /// - Throws: 寫入失敗時丟出 `PersistenceError`
+    /// - Throws: 讀取或寫入失敗時丟出錯誤
     static func saveSharedOrders(
         _ orders: [LedgerOrder],
         in environment: KotlinReference<SharedEnvironment>
     ) async throws {
         let adapter = SharedOrderAdapter(environment: environment, makeUUID: { UUID() })
-        try await adapter.service.saveOrders(orders)
+        try await adapter.service.upsertOrders(orders)
     }
 
     /// 在共用資料庫新增商品類別

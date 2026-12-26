@@ -12,6 +12,7 @@ import Testing
 @testable import BuyLedger
 
 /// `RootFeature` 的單元測試：分頁切換、跨頁跳轉與跨功能資料同步
+@Suite(.dependencies(LedgerChangeClient.keepUnchanged))
 struct RootFeatureTests {
 
     // spectra-scenario: persistence-failure-recovery / Failure state is decided before first render
@@ -39,6 +40,21 @@ struct RootFeatureTests {
 
         // Then
         #expect(state.persistenceFailure == nil)
+    }
+
+    // spectra-scenario: app-layer-boundaries / Creating the root state
+    /// 驗證沒有覆寫任何畫面的 Store 工廠時建立根狀態，不會取用工廠，也沒有任何共用 Store
+    ///
+    /// - Note: 取用沒有覆寫的工廠會回報問題，讓本測試失敗
+    @Test
+    func init_建立根狀態_任何共用Store都沒有建立() {
+        // Given
+
+        // When
+        let state = RootFeatureTestSupport.makeIsolatedRootState()
+
+        // Then
+        #expect(state.sharedStores.entries.isEmpty)
     }
 
     /// 驗證主內容出現之前的空白畫面出現時，準備資料遷移，完成後才放行主內容
@@ -71,6 +87,7 @@ struct RootFeatureTests {
         await store.receive(\.launch.preparationRequested)
         await store.receive(\.launch.gateChanged) {
             $0.launch.updateGate(to: .ready)
+            $0.launch.isObservingLedgerChanges = true
         }
         await store.finish()
         #expect(initial.launch.gate == .checking)

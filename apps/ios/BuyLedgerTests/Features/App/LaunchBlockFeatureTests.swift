@@ -11,7 +11,7 @@ import Testing
 
 @testable import BuyLedger
 
-/// `LaunchBlockFeature` 的單元測試：哪些動作要先確認，以及交給上層的內容
+/// `LaunchBlockFeature` 的單元測試：哪些動作要先確認、交給上層的內容，以及資料遷移狀態頁的開關
 @MainActor
 struct LaunchBlockFeatureTests {
 
@@ -141,6 +141,96 @@ struct LaunchBlockFeatureTests {
         await store.send(.view(.resolutionTapped(.continueWithLegacyStore)))
 
         // Then
+        #expect(store.state.destination == nil)
+    }
+
+    /// 驗證沒有切換時要查看狀態頁，先交給上層解鎖，不直接打開
+    @Test("查看資料遷移狀態頁之前先交給上層解鎖")
+    func migrationStatusButtonTapped_沒有切換_先交給上層解鎖() async {
+        // Given
+        var state = LaunchBlockFeature.State(
+            block: LaunchBlock(reason: .switchAborted(.switchAborted))
+        )
+        state.hasFailedUnlock = true
+        let store = TestStore(initialState: state) {
+            LaunchBlockFeature()
+        }
+
+        // When
+        await store.send(.view(.migrationStatusButtonTapped)) {
+            $0.hasFailedUnlock = false
+        }
+
+        // Then
+        await store.receive(\.delegate.migrationStatusUnlockRequested)
+        #expect(store.state.destination == nil)
+    }
+
+    /// 驗證解鎖之後打開的狀態頁帶著阻擋的原因，關閉或 App 進入背景時收起
+    ///
+    /// - Parameter isSentToBackground: 是否因為 App 進入背景而收起
+    @Test("解鎖後打開的狀態頁在關閉或進背景時收起", arguments: [true, false])
+    func migrationStatusUnlocked_打開狀態頁_關閉或進背景時收起(isSentToBackground: Bool) async {
+        // Given
+        let reason = LaunchBlockReason.switchAborted(.insufficientSpace)
+        let store = makeStore(reason: reason)
+
+        // When
+        await store.send(.migrationStatusUnlocked) {
+            $0.destination = .migrationStatus(
+                MigrationStatusFeature.State(
+                    mode: .needsAttention(.insufficientSpace),
+                    blockReason: reason
+                )
+            )
+        }
+
+        // Then
+        await store.send(
+            .view(isSentToBackground ? .sceneEnteredBackground : .migrationStatusCloseButtonTapped)
+        ) {
+            $0.destination = nil
+        }
+    }
+
+    /// 驗證 App 進入背景不會收起執行動作之前的確認視窗
+    @Test("進背景不收起確認視窗")
+    func sceneEnteredBackground_確認視窗_保留() async {
+        // Given
+        let example = ConfirmationExample.continueWithDeviceData
+        let store = makeStore(reason: example.reason)
+        await store.send(.view(.resolutionTapped(example.resolution))) {
+            $0.destination = .alert(example.alert)
+        }
+
+        // When
+        await store.send(.view(.sceneEnteredBackground))
+
+        // Then
+        #expect(store.state.destination == .alert(example.alert))
+    }
+
+    /// 驗證其他原因沒有狀態頁，按鈕與解鎖之後的事件都不做事
+    ///
+    /// - Parameter reason: 阻擋的原因
+    @Test(
+        "其他阻擋原因不打開狀態頁",
+        arguments: [
+            .sharedUnavailable(.fileMissing),
+            .stateFileUnavailable,
+            .insufficientSpace(requiredByteCount: 1_000),
+        ] as [LaunchBlockReason]
+    )
+    func migrationStatus_其他阻擋原因_不打開(reason: LaunchBlockReason) async {
+        // Given
+        let store = makeStore(reason: reason)
+
+        // When
+        await store.send(.view(.migrationStatusButtonTapped))
+        await store.send(.migrationStatusUnlocked)
+
+        // Then
+        await store.finish()
         #expect(store.state.destination == nil)
     }
 }

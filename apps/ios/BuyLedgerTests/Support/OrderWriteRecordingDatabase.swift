@@ -22,6 +22,9 @@ final class OrderWriteRecordingDatabase: Sendable {
     /// 第幾次寫入要失敗，從 1 開始；都不失敗時為 `nil`
     private let failingWrite: Int?
 
+    /// 失敗的那一次寫入的原因
+    private let failure: any Error
+
     /// 到目前為止的寫入
     private let log = Mutex(Log())
 
@@ -32,9 +35,15 @@ final class OrderWriteRecordingDatabase: Sendable {
     /// - Parameters:
     ///   - database: 實際讀寫的資料庫
     ///   - failingWrite: 第幾次寫入要失敗，從 1 開始
-    init(_ database: BuyLedgerDatabase, failingWrite: Int? = nil) {
+    ///   - failure: 失敗的那一次寫入的原因
+    init(
+        _ database: BuyLedgerDatabase,
+        failingWrite: Int? = nil,
+        failure: any Error = CocoaError(.fileWriteUnknown)
+    ) {
         self.database = database
         self.failingWrite = failingWrite
+        self.failure = failure
     }
 }
 
@@ -111,7 +120,7 @@ extension OrderWriteRecordingDatabase: BuyLedgerDatabaseProtocol {
         return try await database.write { context throws(Failure) in
             let value = try body(context)
             guard callCount != failingWrite else {
-                throw Failure.storage(.saveFailed(underlying: CocoaError(.fileWriteUnknown)))
+                throw Failure.storage(.saveFailed(underlying: failure))
             }
             let insertedModels = context.insertedModelsArray
             let insertedIDs = Set(insertedModels.map { $0.persistentModelID })

@@ -69,7 +69,10 @@ public class LedgerDatasetRepository(private val handle: DatabaseHandle) {
             current = null
         }
         return when (result) {
-            is PersistenceResult.Success -> InsertDatasetResult.Inserted
+            is PersistenceResult.Success -> {
+                handle.changes.advance()
+                InsertDatasetResult.Inserted
+            }
             is PersistenceResult.Failure -> InsertDatasetResult.Failed(current, result.failure)
         }
     }

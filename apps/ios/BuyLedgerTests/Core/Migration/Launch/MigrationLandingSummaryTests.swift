@@ -21,6 +21,7 @@ struct MigrationLandingSummaryTests {
         (.sharedUnavailable(.importNotCompleted), .refused),
         (.sharedUnavailable(.ordersMissing), .refused),
         (.legacyStoreEmpty(canRestore: true), .refused),
+        (.switchAborted(.insufficientSpace), .refused),
         (.landingFailed(.notEqual, attemptCount: 1), .notEqual),
         (.landingFailed(.photosMissing(orderIDs: ["A0005"]), attemptCount: 1), .photosMissing),
         (.landingFailed(.failed, attemptCount: nil), .failed),
@@ -35,8 +36,8 @@ struct MigrationLandingSummaryTests {
         // Given
         let device = try MigrationTestDevice(inserting: [MigrationTestDevice.makeOrderRecord()])
         try await device.switchToSharedStore { orders in
-            try await orders.saveOrder(.fixture(id: "A0002"))
-            try await orders.saveOrder(.fixture(id: "A0003"))
+            try await orders.upsertOrder(.fixture(id: "A0002"))
+            try await orders.upsertOrder(.fixture(id: "A0003"))
         }
         try device.insert([CategoryRecord(name: "Snacks")])
 
@@ -72,10 +73,10 @@ struct MigrationLandingSummaryTests {
             inserting: [MigrationTestDevice.makeOrderRecord(id: "A0005", photos: [Data([1])])]
         )
         try await device.switchToSharedStore { orders in
-            try await orders.saveOrderPersistingPhotos(
+            try await orders.upsertOrderPersistingPhotos(
                 .fixture(id: "A0005", photos: [missingPhoto])
             )
-            try await orders.saveOrder(.fixture(id: "A0006"))
+            try await orders.upsertOrder(.fixture(id: "A0006"))
         }
         try device.removeSharedPhotoFile(of: missingPhoto)
 

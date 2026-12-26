@@ -16,6 +16,7 @@ import Testing
 @MainActor
 struct SnapshotMigrationStatusTests {
 
+    // spectra-scenario: migration-diagnostics / Before any import
     // spectra-scenario: migration-diagnostics / Viewing the shadow period
     // spectra-scenario: migration-diagnostics / A landing that removed records
     // spectra-scenario: migration-diagnostics / After a clean switch

@@ -13,6 +13,7 @@ import Testing
 
 /// `CampaignFeature` 的單元測試，涵蓋從開團列表開啟新增與編輯表單
 @MainActor
+@Suite(.dependencies(LedgerChangeClient.keepUnchanged))
 struct CampaignFeatureEditingTests {
 
     /// 驗證按下新增開團時開啟新表單，提醒時間預設為當天上午 9 點 (以注入的曆法計算)

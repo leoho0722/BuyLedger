@@ -25,7 +25,7 @@ struct OrderWritesFeatureTests {
 
     /// 驗證狀態變更直接要求為已合併時，拒絕並保留訂單，不呼叫寫入服務，並回報不能改為已合併
     ///
-    /// - Note: 未覆寫的 `saveOrder` 被呼叫時測試會失敗
+    /// - Note: 未覆寫的 `updateStatus` 被呼叫時測試會失敗
     @Test
     func statusChangeRequested_目標為已合併_拒絕且保留訂單() async {
         // Given
@@ -64,18 +64,23 @@ struct OrderWritesFeatureTests {
         #expect(store.state.orders == [original, other])
     }
 
-    /// 驗證批次狀態變更含已合併的目標時整批拒絕，共用清單保持原樣，並回報不能改為已合併，批次路徑不會繞過已合併的寫入守門
+    /// 驗證批次狀態變更的目標為已合併時整批拒絕，共用清單保持原樣，並回報不能改為已合併，
+    /// 批次路徑不會繞過已合併的寫入守門
     @Test
     func batchStatusChangeRequested_含已合併目標_拒絕整批寫入() async {
         // Given
-        let changed = LedgerOrder.fixture(id: "O1", status: .merged, categories: ["美妝"])
         let initial = OrderWritesFeatureTestSupport.makeState()
         let store = TestStore(initialState: initial) {
             OrderWritesFeature()
         }
 
         // When
-        await store.send(.batchStatusChangeRequested([changed]))
+        await store.send(
+            .batchStatusChangeRequested(
+                orders: [SeenOrder(id: "O1", status: .confirmed)],
+                status: .merged
+            )
+        )
 
         // Then
         await store.receive(\.delegate, .failed(.mergedStatusRejected))
@@ -83,9 +88,9 @@ struct OrderWritesFeatureTests {
         #expect(store.state.orders == [original, other])
     }
 
-    /// 驗證刪除成功的回應抵達時，目標訂單已不在共用清單中，清單保持原樣，且不送出刪除完成通知
+    /// 驗證刪除成功的回應抵達時，重新讀取已經先移除目標訂單，清單保持原樣，仍送出刪除完成通知
     @Test
-    func deleteResponse_目標已移除_保留清單且不發出委派() async {
+    func deleteResponse_目標已移除_保留清單並回報刪除完成() async {
         // Given
         let initial = OrderWritesFeatureTestSupport.makeState()
         let store = TestStore(initialState: initial) {
@@ -93,9 +98,10 @@ struct OrderWritesFeatureTests {
         }
 
         // When
-        await store.send(.deleteResponse(.success("MISSING")))
+        await store.send(.deleteResponse(id: "MISSING", result: .success(())))
 
         // Then
+        await store.receive(\.delegate, .deleted("MISSING"))
         await store.finish()
         #expect(store.state.orders == [original, other])
     }

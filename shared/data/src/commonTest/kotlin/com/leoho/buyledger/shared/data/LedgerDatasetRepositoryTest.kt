@@ -46,6 +46,28 @@ class LedgerDatasetRepositoryTest {
     /** [dataset] 中每一種紀錄的筆數 */
     private val counts = LedgerRecordCounts(1, 2, 3, 4, 5, 6, 7, 8)
 
+    // spectra-scenario: shared-ledger-database / Importing the ledger
+    /** 驗證匯入之後變更序號前進，這時讀得到匯入的訂單；匯入失敗時不變 */
+    @Test
+    fun insertAll_匯入成功與失敗_只有成功時變更序號前進() = runTest {
+        // Given
+        val handle = makeMemoryLedger().handle
+        val repository = LedgerDatasetRepository(handle)
+        val initialSequence = handle.changes.sequence.value
+
+        // When
+        repository.insertAll(dataset)
+        val importedSequence = handle.changes.sequence.value
+        val orders = makeOrderRepository(handle).fetchOrders().valueOrFail()
+        val duplicate = repository.insertAll(dataset)
+
+        // Then
+        assertEquals(initialSequence + 1, importedSequence)
+        assertEquals(dataset.orders.size, orders.size)
+        assertIs<InsertDatasetResult.Failed>(duplicate)
+        assertEquals(importedSequence, handle.changes.sequence.value)
+    }
+
     /** 驗證每一種紀錄都寫入，筆數可以數出來，讀回的內容算出的 checksum 與原本的相同 */
     @Test
     fun insertAll_每一種紀錄_全部寫入並可以數出筆數() = runTest {

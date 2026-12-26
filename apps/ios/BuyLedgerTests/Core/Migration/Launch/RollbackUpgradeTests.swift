@@ -23,7 +23,7 @@ struct RollbackUpgradeTests {
 
     // spectra-scenario: primary-store-switch / Rolling back after writing data
     // spectra-scenario: primary-store-switch / Upgrading again after a rollback
-    /// 驗證切換後的寫入遺失一次寫回，換回 2.7.0 時補齊；在 2.7.0 的寫入遺失一次重做，再升級時也補齊
+    /// 驗證切換後的寫入遺失一次寫回，換回 2.7.0 時補齊；換回後的寫入只進到 SwiftData，再升級時也補齊
     ///
     /// - Throws: 建立裝置、讀寫任何一個資料庫或刪除目錄失敗時丟出錯誤
     @Test(.timeLimit(.minutes(1)))
@@ -34,12 +34,12 @@ struct RollbackUpgradeTests {
         )
         let switched = await device.launchSharedBuild()
         let switchedOrders = switched.makeOrderService(for: device.makeDatabase())
-        try await switchedOrders.saveOrderPersistingPhotos(
+        try await switchedOrders.upsertOrderPersistingPhotos(
             .fixture(id: "A0002", photos: [importedPhoto])
         )
         // 停在快照時，之後的寫入都不會寫回
         _ = await switched.operations.coordinator.takeSnapshot {}
-        try await switchedOrders.saveOrderPersistingPhotos(
+        try await switchedOrders.upsertOrderPersistingPhotos(
             .fixture(id: "A0001", notes: "切換後修改", photos: [newerPhoto])
         )
         try await switchedOrders.createOrder(.fixture(id: "A0003"))
@@ -50,13 +50,13 @@ struct RollbackUpgradeTests {
         let rolledBack = await device.launch(
             device.makeAssembly(at: MigrationTestDevice.landingTime)
         )
-        let landedOrders = try await rolledBack.makeOrderService(for: device.makeDatabase())
+        let landedOrders = try await OrderService.swiftData(database: device.makeDatabase())
             .fetchOrders()
         let landedPhotos = try device.legacyPhotos()
         let landedChecksums = try await (device.legacyChecksum(), rolledBack.sharedChecksum())
-        _ = await rolledBack.operations.coordinator.takeSnapshot {}
-        try await rolledBack.makeOrderService(for: device.makeDatabase())
-            .createOrder(.fixture(id: "B0001"))
+        try await rolledBack.saveToLegacyStore(device.makeDatabase()) { orders in
+            try await orders.createOrder(.fixture(id: "B0001"))
+        }
         try await rolledBack.terminate()
         let upgraded = await device.launchSharedBuild(
             at: MigrationTestDevice.landingTime.addingTimeInterval(3_600)
@@ -93,7 +93,7 @@ struct RollbackUpgradeTests {
             inserting: [MigrationTestDevice.makeOrderRecord(photos: [importedPhoto])]
         )
         try await device.terminateBeforeWriteBack { orders in
-            try await orders.saveOrderPersistingPhotos(
+            try await orders.upsertOrderPersistingPhotos(
                 .fixture(id: "A0001", notes: "切換後修改", photos: [newerPhoto])
             )
         }

@@ -98,7 +98,7 @@ internal class ParityOrder(
         id = order.id,
         customer = Customer(order.customer.name, order.customer.initials, order.customer.tier),
         status = order.status,
-        currency = order.currency.rawValue,
+        currency = order.currency.storedValue,
         dateEpochMillis = order.date.toEpochMilliseconds(),
         items = order.items.map { Item(it.name, it.quantity, it.unitPrice) },
         itemCost = order.itemCost,

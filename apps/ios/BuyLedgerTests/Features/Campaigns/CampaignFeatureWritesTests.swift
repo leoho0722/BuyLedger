@@ -12,6 +12,7 @@ import Testing
 
 /// `CampaignFeature` 的單元測試，涵蓋確認結團與刪除後，寫入成功才套用到開團清單
 @MainActor
+@Suite(.dependencies(LedgerChangeClient.keepUnchanged))
 struct CampaignFeatureWritesTests {
 
     /// 驗證確認結團後，結算日期寫入成功才套用到清單，開團狀態維持不變
