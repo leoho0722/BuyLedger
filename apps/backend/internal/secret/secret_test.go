@@ -69,7 +69,6 @@ func TestReadsConfiguredSecret(t *testing.T) {
 	}
 }
 
-// spectra-scenario: backend-ai-service / The key is replaced
 func TestReplacedKeyIsUsedAfterFiveMinutes(t *testing.T) {
 	f := newFixture(t)
 	f.requireGet(t, oldValue)
@@ -87,7 +86,6 @@ func TestReplacedKeyIsUsedAfterFiveMinutes(t *testing.T) {
 	}
 }
 
-// spectra-scenario: backend-ai-service / The secret store is unavailable after the first read
 func TestPreviousKeyIsKeptWhenReloadFails(t *testing.T) {
 	f := newFixture(t)
 	f.requireGet(t, oldValue)
@@ -109,7 +107,6 @@ func TestPreviousKeyIsKeptWhenReloadFails(t *testing.T) {
 	f.requireGet(t, newValue)
 }
 
-// spectra-scenario: backend-ai-service / The secret store has never answered
 func TestSecretStoreIsReadOncePerThirtySecondsWithoutKey(t *testing.T) {
 	f := newFixture(t)
 	f.server.Hang(true)

@@ -1,5 +1,5 @@
 #!/bin/bash
-# 檢查或寫入兩把供應商的 Key
+# 檢查或寫入匯率供應商的 Key；AI 供應商沒有 Key，由 check-ai-credential.sh 確認
 #
 # 用法：provider-keys.sh check|write
 # Key 只經過環境變數與權限受限的暫存檔：指令列參數會被同一台機器的其他程式看到，錯誤訊息只寫 secret 的名稱
@@ -31,47 +31,17 @@ write_key() {
   rm -f "$file"
 }
 
-# confirm_anthropic_key：以不計費的模型清單確認供應商接受這把 Key
-#
-# 後端只負責發放，發出錯誤的 Key 時仍回應 200，沒有任何警報；匯率的 Key 由部署後的匯率更新確認
-# 重試會照供應商要求的時間等待，所以另外限制總時間
-confirm_anthropic_key() {
-  local status
-  printf 'x-api-key: %s\n' "$ANTHROPIC_API_KEY" >"$temporary/header"
-  status=$(curl --silent --output /dev/null --write-out '%{http_code}' --max-time 20 --retry 2 --retry-max-time 60 \
-    --header "@$temporary/header" --header 'anthropic-version: 2023-06-01' 'https://api.anthropic.com/v1/models?limit=1') || true
-  rm -f "$temporary/header"
-  case $status in
-    200)
-      echo "Anthropic 接受這把 Key"
-      summarize "Anthropic 的 Key：供應商已接受"
-      ;;
-    401 | 403)
-      fail "Anthropic 不接受 ANTHROPIC_API_KEY ($status)，請確認後重新輸入"
-      ;;
-    *)
-      # 供應商停擺時不擋下不相關的修正
-      warn "無法確認 Anthropic 是否接受這把 Key (${status:-沒有回應})"
-      summarize "**Anthropic 的 Key 還沒有驗證** (${status:-沒有回應})"
-      ;;
-  esac
-}
-
-# 兩把都合格才寫入，不會只換掉其中一把
-check_key ANTHROPIC_API_KEY
 check_key EXCHANGE_RATE_API_KEY
 
 case ${1:-} in
   check)
-    echo "兩把 Key 的格式正確"
-    confirm_anthropic_key
+    echo "ExchangeRate-API 的 Key 格式正確"
     ;;
   write)
-    write_key ANTHROPIC_API_KEY anthropic
     write_key EXCHANGE_RATE_API_KEY exchange-rate
     set_output exchange_rate_version_id "$version_id"
-    summarize "兩把 Key 已寫入這個環境"
-    echo "兩把 Key 已寫入"
+    summarize "ExchangeRate-API 的 Key 已寫入這個環境"
+    echo "ExchangeRate-API 的 Key 已寫入"
     ;;
   *)
     fail "用法：provider-keys.sh check|write"

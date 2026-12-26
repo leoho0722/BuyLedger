@@ -46,9 +46,9 @@ func TestConcurrentRequestsShareOneExchange(t *testing.T) {
 	}
 }
 
-// spectra-scenario: backend-ai-service / Half of the lifetime has passed / remaining lifetime of the token in memory
+// spectra-scenario: backend-ai-service / Half of the lifetime has passed
 // spectra-scenario: backend-ai-service / The AI provider is unavailable after the first exchange
-// spectra-scenario: backend-ai-service / The attempt uses up the remaining lifetime
+// spectra-scenario: backend-ai-service / The attempt uses up the remaining lifetime / remaining lifetime of the token in memory
 func TestTokenInMemoryIsRenewedBelowHalfOfItsLifetime(t *testing.T) {
 	first, second := providertest.AccessToken(1), providertest.AccessToken(2)
 	for _, test := range []struct {

@@ -14,6 +14,7 @@ import (
 	"slices"
 	"time"
 
+	"github.com/leoho0722/BuyLedger/apps/backend/internal/failure"
 	"github.com/leoho0722/BuyLedger/apps/backend/internal/lambdaenv"
 )
 
@@ -21,13 +22,8 @@ const (
 	// appCheckEndpoint 是以 debug token 換取 App Check token 的服務
 	appCheckEndpoint = "https://firebaseappcheck.googleapis.com"
 
-	provider = "anthropic"
-
-	// keyDeadline 是等待新 Key 生效的時間，執行中的函式最多保留舊值 5 分鐘
-	keyDeadline = 6 * time.Minute
-
-	// keyInterval 是還沒換成新 Key 時隔多久再試
-	keyInterval = 15 * time.Second
+	provider         = "anthropic"
+	providerEndpoint = "https://api.anthropic.com"
 
 	// requestInterval 是連續取得憑證的間隔，這條路由每秒只接受 1 個請求
 	requestInterval = 1100 * time.Millisecond
@@ -36,7 +32,15 @@ const (
 	maxResponseBytes = 1 << 20
 )
 
+// temporaryCategories 是供應商暫時不能用的分類，這時不能判斷設定對不對
+var temporaryCategories = []string{"provider-unavailable", "timeout", "unreachable"}
+
+// errNoCredential 代表後端回報目前沒有可以發放的憑證
+var errNoCredential = errors.New("狀態碼是 503，後端沒有可以發放的憑證")
+
 // options 是一次執行的設定；authenticated 是 false 時只檢查沒有 token 的請求會被拒絕
+//
+// checkUnavailable 代表前一個步驟直接檢查憑證時，雲端或供應商暫時不能用
 type options struct {
 	baseURL            string
 	authenticated      bool
@@ -44,15 +48,15 @@ type options struct {
 	appID              string
 	debugToken         string
 	firebaseAPIKey     string
-	expectedKey        string
+	checkUnavailable   bool
 	credentialRequests int
 }
 
-// parseOptions 從環境變數讀取網址、token 與 Key，它們不可以出現在指令列參數
+// parseOptions 從環境變數讀取網址與 token，它們不可以出現在指令列參數
 func parseOptions(arguments []string, getenv func(string) string) (options, error) {
 	flags := flag.NewFlagSet("smoke", flag.ContinueOnError)
 	authenticated := flags.Bool("authenticated", false, "以 debug token 走完四條路由，只用在測試環境")
-	requests := flags.Int("credential-requests", 1, "取得 AI 摘要 Key 的次數，警報演練時使用")
+	requests := flags.Int("credential-requests", 1, "取得 AI 摘要憑證的次數，警報演練時使用")
 	if err := flags.Parse(arguments); err != nil {
 		return options{}, err
 	}
@@ -61,7 +65,7 @@ func parseOptions(arguments []string, getenv func(string) string) (options, erro
 	}
 	names := []string{"SMOKE_BASE_URL"}
 	if *authenticated {
-		names = append(names, "FIREBASE_PROJECT_ID", "SMOKE_APP_ID", "SMOKE_DEBUG_TOKEN", "SMOKE_FIREBASE_API_KEY", "ANTHROPIC_API_KEY")
+		names = append(names, "FIREBASE_PROJECT_ID", "SMOKE_APP_ID", "SMOKE_DEBUG_TOKEN", "SMOKE_FIREBASE_API_KEY")
 	}
 	environment, err := lambdaenv.Require(getenv, names...)
 	if err != nil {
@@ -74,17 +78,18 @@ func parseOptions(arguments []string, getenv func(string) string) (options, erro
 		appID:              environment["SMOKE_APP_ID"],
 		debugToken:         environment["SMOKE_DEBUG_TOKEN"],
 		firebaseAPIKey:     environment["SMOKE_FIREBASE_API_KEY"],
-		expectedKey:        environment["ANTHROPIC_API_KEY"],
+		checkUnavailable:   getenv("CREDENTIAL_CHECK") == "unavailable",
 		credentialRequests: *requests,
 	}, nil
 }
 
-// smoke 檢查一個已部署的後端；輸出與錯誤只寫步驟與狀態碼，不含網址、識別碼、token 與 Key
+// smoke 檢查一個已部署的後端；輸出與錯誤只寫步驟、狀態碼與分類，不含網址、識別碼與 token
 type smoke struct {
 	options
 	exchangeEndpoint string
+	confirm          func(ctx context.Context, token string) error
 	output           io.Writer
-	now              func() time.Time
+	summary          io.Writer
 	sleep            func(time.Duration)
 }
 
@@ -106,9 +111,9 @@ func (s *smoke) run(ctx context.Context) error {
 		return err
 	}
 	if !s.authenticated {
-		return nil
+		return s.summarize("- 冒煙測試 (沒有 token)：通過")
 	}
-	token, err := s.exchangeToken(ctx)
+	token, err := s.exchangeToken(ctx, false)
 	if err != nil {
 		return fmt.Errorf("換取 App Check token：%w", err)
 	}
@@ -116,14 +121,28 @@ func (s *smoke) run(ctx context.Context) error {
 	if err := s.checkData(ctx, token); err != nil {
 		return err
 	}
-	if err := s.awaitDeployedKey(ctx, token); err != nil {
-		return fmt.Errorf("AI 摘要 Key：%w", err)
+	unconfirmed, err := s.checkCredential(ctx)
+	if err != nil {
+		return fmt.Errorf("AI 摘要的憑證：%w", err)
 	}
-	s.passed("AI 摘要 Key 可以解開，而且是這次部署的 Key")
-	return s.repeatCredentials(ctx, token)
+	if err := s.repeatCredentials(ctx); err != nil {
+		return err
+	}
+	if unconfirmed != "" {
+		return s.summarize("- **冒煙測試 (有 token)：其餘通過，AI 摘要的憑證還沒有驗證** (" + unconfirmed + ")")
+	}
+	return s.summarize("- 冒煙測試 (有 token)：通過")
 }
 
 func (s *smoke) passed(step string) { fmt.Fprintf(s.output, "通過：%s\n", step) }
+
+// summarize 寫進 job 摘要
+func (s *smoke) summarize(line string) error {
+	if _, err := fmt.Fprintln(s.summary, line); err != nil {
+		return errors.New("無法寫入 job 摘要")
+	}
+	return nil
+}
 
 // checkRejection 確認四條路由都拒絕沒有 token 的請求
 func (s *smoke) checkRejection(ctx context.Context) error {
@@ -148,9 +167,9 @@ func (s *smoke) checkRejection(ctx context.Context) error {
 	return nil
 }
 
-// exchangeToken 以登記過的 debug token 換取 App Check token
-func (s *smoke) exchangeToken(ctx context.Context) (string, error) {
-	body, err := json.Marshal(map[string]string{"debugToken": s.debugToken})
+// exchangeToken 以登記過的 debug token 換取 App Check token，limitedUse 是 true 時換取只用一次的
+func (s *smoke) exchangeToken(ctx context.Context, limitedUse bool) (string, error) {
+	body, err := json.Marshal(map[string]any{"debugToken": s.debugToken, "limitedUse": limitedUse})
 	if err != nil {
 		return "", err
 	}
@@ -214,40 +233,55 @@ func (s *smoke) checkData(ctx context.Context, token string) error {
 	return nil
 }
 
-// awaitDeployedKey 取得 Key 並和這次部署寫入的比對，還是舊的 Key 時等到期限為止
-func (s *smoke) awaitDeployedKey(ctx context.Context, token string) error {
-	deadline := s.now().Add(keyDeadline)
-	for {
-		key, err := s.credential(ctx, token)
-		if err != nil {
-			return err
+// checkCredential 取得憑證並確認供應商接受它
+//
+// 供應商暫時不能用時回傳沒有驗證的原因，不當成失敗，不相關的修正才能上線
+func (s *smoke) checkCredential(ctx context.Context) (unconfirmed string, err error) {
+	token, err := s.credential(ctx)
+	switch {
+	case s.checkUnavailable && errors.Is(err, errNoCredential):
+		unconfirmed = "後端沒有憑證"
+	case err != nil:
+		return "", err
+	default:
+		if err := s.confirm(ctx, token); err != nil {
+			category := failure.CategoryOf(err)
+			if !slices.Contains(temporaryCategories, category) {
+				return "", fmt.Errorf("供應商不接受 (%s)", category)
+			}
+			unconfirmed = category
 		}
-		if key == s.expectedKey {
-			return nil
-		}
-		if !s.now().Before(deadline) {
-			return errors.New("部署 6 分鐘後，後端發放的仍不是這次部署的 Key")
-		}
-		s.sleep(keyInterval)
 	}
+	if unconfirmed != "" {
+		fmt.Fprintf(s.output, "::warning::AI 摘要的憑證還沒有驗證 (%s)\n", unconfirmed)
+		return unconfirmed, nil
+	}
+	s.passed("AI 摘要的憑證可以解開，而且供應商接受")
+	return "", nil
 }
 
 // repeatCredentials 補足指定的請求次數，用來實際觸發發放量的警報
-func (s *smoke) repeatCredentials(ctx context.Context, token string) error {
+func (s *smoke) repeatCredentials(ctx context.Context) error {
 	for range s.credentialRequests - 1 {
 		s.sleep(requestInterval)
-		if _, err := s.credential(ctx, token); err != nil {
-			return fmt.Errorf("重複取得 AI 摘要 Key：%w", err)
+		if _, err := s.credential(ctx); err != nil {
+			return fmt.Errorf("重複取得 AI 摘要的憑證：%w", err)
 		}
 	}
 	if s.credentialRequests > 1 {
-		s.passed(fmt.Sprintf("重複取得 AI 摘要 Key，共 %d 次", s.credentialRequests))
+		s.passed(fmt.Sprintf("重複取得 AI 摘要的憑證，共 %d 次", s.credentialRequests))
 	}
 	return nil
 }
 
 // credential 以新的金鑰對取得一次憑證並解開，解法依契約文件，不引用後端的加密程式
-func (s *smoke) credential(ctx context.Context, token string) (string, error) {
+//
+// 和 App 相同，每次都用新的一次性 App Check token
+func (s *smoke) credential(ctx context.Context) (string, error) {
+	token, err := s.exchangeToken(ctx, true)
+	if err != nil {
+		return "", fmt.Errorf("換取一次性的 App Check token：%w", err)
+	}
 	privateKey, body, err := newCredentialRequest()
 	if err != nil {
 		return "", err
@@ -256,20 +290,38 @@ func (s *smoke) credential(ctx context.Context, token string) (string, error) {
 	if err != nil {
 		return "", err
 	}
+	if status == http.StatusServiceUnavailable && errorCode(response) == "credential_unavailable" {
+		return "", errNoCredential
+	}
 	if status != http.StatusOK {
 		return "", fmt.Errorf("狀態碼是 %d", status)
 	}
 	var sealed struct {
-		SealedKey []byte `json:"sealedKey"`
+		CredentialType string `json:"credentialType"`
+		SealedKey      []byte `json:"sealedKey"`
 	}
 	if json.Unmarshal(response, &sealed) != nil {
 		return "", errors.New("回應的格式不對")
 	}
-	key, err := hpke.Open(privateKey, hpke.HKDFSHA256(), hpke.AES256GCM(), []byte("buyledger/v1/ai-credentials/"+provider), sealed.SealedKey)
-	if err != nil {
-		return "", errors.New("解不開回應內的 Key")
+	if sealed.CredentialType != "access_token" {
+		return "", errors.New("credentialType 不是 access_token")
 	}
-	return string(key), nil
+	opened, err := hpke.Open(privateKey, hpke.HKDFSHA256(), hpke.AES256GCM(), []byte("buyledger/v1/ai-credentials/"+provider), sealed.SealedKey)
+	if err != nil {
+		return "", errors.New("解不開回應內的憑證")
+	}
+	return string(opened), nil
+}
+
+// errorCode 取出後端錯誤回應的代碼，格式不對時是空字串
+func errorCode(response []byte) string {
+	var body struct {
+		Error struct {
+			Code string `json:"code"`
+		} `json:"error"`
+	}
+	_ = json.Unmarshal(response, &body)
+	return body.Error.Code
 }
 
 func newCredentialRequest() (hpke.PrivateKey, []byte, error) {
