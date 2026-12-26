@@ -198,7 +198,7 @@ KMP 遷移第 9 個 change，Phase 4 第一段。和 `10` 至 `12` 共用 `12` �
   - spectra-exclude: kmp-migration-governance / The shadow phase finds a problem while a later change is in development | 同上；出現不符時才會發生
   - spectra-exclude: kmp-migration-governance / Starting Android before the iOS release change | 開工與合併的順序，由 `14` 的 1.1 核對
   - spectra-exclude: kmp-migration-governance / A finding contradicts a later design | 規劃的流程，發現時以 ingest 改後面 change 的文件，提交紀錄即為證據
-- [ ] 11.10 [after: 11.7] (到期日要以預定的出 build 日計算) **需要使用者的 App Store Connect 登入**：查 2.7.0 與 2.8.0 的 TestFlight 到期日，早於預定出 build 日加 14 天的 (天數由主對話代選) 依 `kmp-migration-governance`「Every rollback target build stays installable」先續期。驗證：兩個版本的到期日寫進紀錄；續期的 build 有自己的 tag；2.7.0 有新的 build 時回到 11.4 以新的 tag 重做演練。
+- [x] 11.10 [after: 11.7] (到期日要以預定的出 build 日計算) **需要使用者的 App Store Connect 登入**：查 2.7.0 與 2.8.0 的 TestFlight 到期日，早於預定出 build 日加 14 天的 (天數由主對話代選) 依 `kmp-migration-governance`「Every rollback target build stays installable」先續期。驗證：兩個版本的到期日寫進紀錄；續期的 build 有自己的 tag；2.7.0 有新的 build 時回到 11.4 以新的 tag 重做演練。
 - [ ] 11.11 [after: 11.5, 11.8, 11.9, 11.10] (四個 PR 的合併條件都成立才開始合併) 併入 `08` 合併後的 feature branch，`10` 至 `12` 的分支再依序併入前一個分支，各自通過 CI；依 root `CLAUDE.md`「KMP 遷移期間」的合併條件逐項核對，並確認 `10` 至 `12` 的 PR 也都只差「前一個 PR 已合併」，讓 `kmp-migration-governance`「Each phase closes in a fixed order」的共用 build 規則成立；再以 `gh pr merge --merge --match-head-commit <SHA>` 合併。版號與 build 號由 `12` 的 PR 改。驗證：`08` 的 PR 已合併；併入 feature branch 不改變檔案樹；提交的 CI 成功；審查過的提交之後只有允許的改動；PR 狀態是已合併。
   - spectra-exclude: kmp-migration-governance / Several changes of a phase share one build | 合併與出 build 的流程，由人與 GitHub 執行，App 的測試觀察不到；四個 PR 的合併紀錄即為證據
   - spectra-exclude: kmp-migration-governance / The device check of a phase build fails | 同上；實機確認沒有通過時才會發生
