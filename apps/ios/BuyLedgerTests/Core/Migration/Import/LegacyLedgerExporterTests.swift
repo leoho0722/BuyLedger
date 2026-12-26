@@ -346,7 +346,8 @@ private extension LegacyLedgerExporterTests {
                 ),
                 writer: KotlinReference(
                     SharedLedgerTestSupport.makeEnvironment(in: directory).ledgerWriter()
-                )
+                ),
+                writeBackPriority: .userInitiated
             ),
             makeUUID: { uuid() },
             appVersion: "2.7.0 (1)"

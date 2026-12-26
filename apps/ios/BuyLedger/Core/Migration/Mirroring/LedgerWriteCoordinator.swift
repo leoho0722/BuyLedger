@@ -26,7 +26,7 @@ final class LedgerWriteCoordinator: Sendable {
     let pendingWrites = PendingWorkCounter()
 
     /// 在第二個資料庫重做的寫入
-    private let secondaryWrites = SerialWorkQueue(priority: .utility)
+    private let secondaryWrites: SerialWorkQueue
 
     /// 保存序號的檔案
     private let stateStore: MigrationStateStore
@@ -41,9 +41,15 @@ final class LedgerWriteCoordinator: Sendable {
     /// - Parameters:
     ///   - stateStore: 保存序號的檔案
     ///   - writer: 共用模組的寫入器
-    init(stateStore: MigrationStateStore, writer: KotlinReference<SharedData.LedgerWriter>) {
+    ///   - writeBackPriority: 在第二個資料庫重做寫入的優先權
+    init(
+        stateStore: MigrationStateStore,
+        writer: KotlinReference<SharedData.LedgerWriter>,
+        writeBackPriority: TaskPriority
+    ) {
         self.stateStore = stateStore
         self.writer = writer
+        secondaryWrites = SerialWorkQueue(priority: writeBackPriority)
         lockedState = Mutex(
             State(tracker: MirrorSequenceTracker(restoring: stateStore.sequences))
         )

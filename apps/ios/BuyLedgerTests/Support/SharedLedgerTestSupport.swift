@@ -109,7 +109,8 @@ extension SharedLedgerTestSupport {
                 stateStore: MigrationStateStoreTestSupport.makeStore(
                     in: directory.locations.rootDirectory
                 ),
-                writer: KotlinReference(environment.object.ledgerWriter())
+                writer: KotlinReference(environment.object.ledgerWriter()),
+                writeBackPriority: .userInitiated
             ),
             requestComparison: {},
             requestPhotoRepair: { _ in }
