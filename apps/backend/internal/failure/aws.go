@@ -1,7 +1,6 @@
 package failure
 
 import (
-	"context"
 	"errors"
 	"net/http"
 	"strings"
@@ -39,9 +38,7 @@ func FromAWS(err error) *Error {
 		return New(categoryCloudUnavailable, err)
 	case code != "":
 		return New("aws-"+code, err)
-	case errors.Is(err, context.DeadlineExceeded):
-		return New("timeout", err)
 	default:
-		return New("unreachable", err)
+		return FromConnection(err)
 	}
 }

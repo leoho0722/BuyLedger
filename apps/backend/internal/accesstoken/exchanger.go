@@ -7,7 +7,6 @@ import (
 	"bytes"
 	"context"
 	"encoding/json/v2"
-	"errors"
 	"io"
 	"net/http"
 	"strings"
@@ -47,8 +46,6 @@ const (
 	categoryRejected    = "exchange-rejected"
 	categoryMalformed   = "malformed-token"
 	categoryWrongScope  = "wrong-scope"
-	categoryTimeout     = "timeout"
-	categoryUnreachable = "unreachable"
 	categoryInternal    = "internal"
 )
 
@@ -130,11 +127,11 @@ func (e *Exchanger) send(ctx context.Context, assertion string) ([]byte, error) 
 	request.Header.Set("Content-Type", "application/json")
 	response, err := e.client.Do(request)
 	if err != nil {
-		return nil, connectionFailure(err)
+		return nil, failure.FromConnection(err)
 	}
 	defer response.Body.Close()
 	switch status := response.StatusCode; {
-	case status == http.StatusRequestTimeout, status == http.StatusTooManyRequests, status >= http.StatusInternalServerError:
+	case failure.IsTemporary(status):
 		return nil, failure.New(categoryUnavailable, nil)
 	case status < http.StatusOK || status >= http.StatusMultipleChoices:
 		return nil, failure.New(categoryRejected, nil)
@@ -142,7 +139,7 @@ func (e *Exchanger) send(ctx context.Context, assertion string) ([]byte, error) 
 	// 超過上限的內容會被截斷，解析時就不是完整的 JSON
 	body, err := io.ReadAll(io.LimitReader(response.Body, maxResponseBytes))
 	if err != nil {
-		return nil, connectionFailure(err)
+		return nil, failure.FromConnection(err)
 	}
 	return body, nil
 }
@@ -170,12 +167,4 @@ func (e *Exchanger) parse(body []byte, start time.Time) (Token, error) {
 		return Token{}, failure.New(categoryWrongScope, nil)
 	}
 	return token, nil
-}
-
-// connectionFailure 分類沒有收到完整回應的失敗；原本的錯誤文字帶有網址
-func connectionFailure(err error) error {
-	if errors.Is(err, context.DeadlineExceeded) {
-		return failure.New(categoryTimeout, err)
-	}
-	return failure.New(categoryUnreachable, err)
 }

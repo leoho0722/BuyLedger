@@ -28,9 +28,9 @@ func main() {
 	if err != nil {
 		stop(errAWSConfig)
 	}
-	handler, err := newHandler(awsConfig, accesstoken.DefaultEndpoint, menu, os.Getenv, logger, lambdaenv.Now)
+	function, err := newFunction(awsConfig, accesstoken.DefaultEndpoint, menu, os.Getenv, logger, lambdaenv.Now)
 	if err != nil {
 		stop(err)
 	}
-	lambda.Start(handler.Handle)
+	lambda.Start(function.Handle)
 }

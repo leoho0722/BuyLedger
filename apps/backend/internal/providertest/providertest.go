@@ -161,11 +161,19 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 				status = http.StatusUnauthorized
 			}
 		}
-		w.WriteHeader(status)
+		s.writeStatus(w, status)
 		_, _ = io.WriteString(w, `{"data":[]}`)
 	default:
 		http.NotFound(w, r)
 	}
+}
+
+// writeStatus 寫入狀態碼，轉址時指向另一個路徑，測試用它確認沒有跟隨
+func (s *Server) writeStatus(w http.ResponseWriter, status int) {
+	if status/100 == 3 {
+		w.Header().Set("Location", s.URL+"/redirected")
+	}
+	w.WriteHeader(status)
 }
 
 func (s *Server) answerExchange(w http.ResponseWriter, body []byte) {
@@ -179,10 +187,7 @@ func (s *Server) answerExchange(w http.ResponseWriter, body []byte) {
 	s.assertions[request.Assertion] = true
 	switch {
 	case s.exchange.Status != 0:
-		if s.exchange.Status/100 == 3 {
-			w.Header().Set("Location", s.URL+"/redirected")
-		}
-		w.WriteHeader(s.exchange.Status)
+		s.writeStatus(w, s.exchange.Status)
 		_, _ = io.WriteString(w, s.exchange.Body)
 	case request.Assertion == "" || reused || request.RuleID != RuleID || request.OrganizationID != OrganizationID:
 		w.WriteHeader(http.StatusUnauthorized)

@@ -1,7 +1,6 @@
 package main
 
 import (
-	"context"
 	"maps"
 	"slices"
 	"testing"
@@ -59,11 +58,7 @@ func TestAlarmsCountTheLogOfTheProgram(t *testing.T) {
 		if token != "" {
 			request.Headers["x-firebase-appcheck"] = token
 		}
-		response, err := f.handler.Handle(context.Background(), request)
-		if err != nil {
-			t.Fatal(err)
-		}
-		requireStatus(t, response, 401, "")
+		requireStatus(t, f.send(t, request), 401, "")
 		requireCounts("被拒絕的請求", 0, rejected, 0)
 	}
 

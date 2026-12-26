@@ -19,14 +19,15 @@ import (
 	"github.com/leoho0722/BuyLedger/apps/backend/internal/failure"
 	"github.com/leoho0722/BuyLedger/apps/backend/internal/httpapi"
 	"github.com/leoho0722/BuyLedger/apps/backend/internal/lambdaenv"
+	"github.com/leoho0722/BuyLedger/apps/backend/internal/providerprobe"
 	"github.com/leoho0722/BuyLedger/apps/backend/internal/rates"
 )
 
 // errAWSConfig 取代 SDK 的錯誤文字，它可能帶有本機路徑或帳號資訊
 var errAWSConfig = errors.New("無法載入 AWS 設定")
 
-// newHandler 讀取環境變數並組成處理請求的 Handler，設定不完整時回傳錯誤；aiEndpoint 是 AI 供應商的網址
-func newHandler(awsConfig aws.Config, aiEndpoint string, menu aimodels.Menu, getenv func(string) string, logger *slog.Logger, now func() time.Time) (*httpapi.Handler, error) {
+// newFunction 讀取環境變數並組成 Lambda 的進入點，設定不完整時回傳錯誤；aiEndpoint 是 AI 供應商的網址
+func newFunction(awsConfig aws.Config, aiEndpoint string, menu aimodels.Menu, getenv func(string) string, logger *slog.Logger, now func() time.Time) (*function, error) {
 	environment, err := lambdaenv.Require(getenv,
 		"RATES_TABLE", "ANTHROPIC_FEDERATION_RULE_ID", "ANTHROPIC_ORGANIZATION_ID", "FIREBASE_PROJECT_ID", "FIREBASE_APP_IDS")
 	if err != nil {
@@ -46,7 +47,7 @@ func newHandler(awsConfig aws.Config, aiEndpoint string, menu aimodels.Menu, get
 			return nil, fmt.Errorf("模型選單的供應商 %s 沒有設定憑證的來源", provider.ID)
 		}
 	}
-	return httpapi.New(httpapi.Dependencies{
+	app, err := httpapi.New(httpapi.Dependencies{
 		Verifier:    appVerifier{verifier},
 		Rates:       storedRates{rates.NewDynamoStore(dynamodb.NewFromConfig(awsConfig), environment["RATES_TABLE"])},
 		Bases:       rates.BaseCurrencies,
@@ -56,6 +57,12 @@ func newHandler(awsConfig aws.Config, aiEndpoint string, menu aimodels.Menu, get
 		Logger:      logger,
 		Now:         now,
 	})
+	if err != nil {
+		return nil, err
+	}
+	return &function{app: app, check: credentialCheck{
+		exchange: exchanger.Exchange, confirm: providerprobe.New(aiEndpoint).Confirm, logger: logger, now: now,
+	}}, nil
 }
 
 // appVerifier 讓處理函式驗證 App Check token

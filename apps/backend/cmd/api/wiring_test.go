@@ -20,6 +20,8 @@ import (
 	"time"
 
 	"github.com/aws/aws-lambda-go/events"
+	"github.com/aws/aws-lambda-go/lambda"
+	"github.com/aws/aws-sdk-go-v2/aws"
 	"github.com/aws/aws-sdk-go-v2/service/dynamodb"
 
 	"github.com/leoho0722/BuyLedger/apps/backend/internal/accesstoken"
@@ -27,7 +29,6 @@ import (
 	"github.com/leoho0722/BuyLedger/apps/backend/internal/appchecktest"
 	"github.com/leoho0722/BuyLedger/apps/backend/internal/awstest"
 	"github.com/leoho0722/BuyLedger/apps/backend/internal/contracttest"
-	"github.com/leoho0722/BuyLedger/apps/backend/internal/httpapi"
 	"github.com/leoho0722/BuyLedger/apps/backend/internal/lambdaenv"
 	"github.com/leoho0722/BuyLedger/apps/backend/internal/providertest"
 	"github.com/leoho0722/BuyLedger/apps/backend/internal/rates"
@@ -81,7 +82,7 @@ type fixture struct {
 	key      appchecktest.Key
 	clock    *clock
 	log      bytes.Buffer
-	handler  *httpapi.Handler
+	function lambda.Handler
 }
 
 func newFixture(t *testing.T) *fixture {
@@ -91,12 +92,15 @@ func newFixture(t *testing.T) *fixture {
 	}
 	appchecktest.New(t, f.key)
 	values := environment()
-	handler, err := newHandler(f.aws.Config(), f.provider.URL, testMenu, func(name string) string { return values[name] },
+	config := f.aws.Config()
+	// 分類由第一次的錯誤決定，測試不等待 SDK 重試的間隔
+	config.Retryer = func() aws.Retryer { return aws.NopRetryer{} }
+	function, err := newFunction(config, f.provider.URL, testMenu, func(name string) string { return values[name] },
 		lambdaenv.NewLogger(&f.log), f.clock.now)
 	if err != nil {
 		t.Fatal(err)
 	}
-	f.handler = handler
+	f.function = lambda.NewHandler(function.Handle)
 	return f
 }
 
@@ -148,7 +152,27 @@ func (f *fixture) call(t *testing.T, request events.APIGatewayV2HTTPRequest) eve
 		request.Headers = map[string]string{}
 	}
 	request.Headers["x-firebase-appcheck"] = appchecktest.Token(t, f.key, nil)
-	response, err := f.handler.Handle(context.Background(), request)
+	return f.send(t, request)
+}
+
+// send 送出一個 App 的請求，不加上 App Check token
+func (f *fixture) send(t *testing.T, request events.APIGatewayV2HTTPRequest) events.APIGatewayV2HTTPResponse {
+	t.Helper()
+	event, err := json.Marshal(request)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var response events.APIGatewayV2HTTPResponse
+	if err := json.Unmarshal(f.invoke(t, event), &response); err != nil {
+		t.Fatal(err)
+	}
+	return response
+}
+
+// invoke 以 Lambda 收到的原始內容呼叫一次函式
+func (f *fixture) invoke(t *testing.T, event []byte) []byte {
+	t.Helper()
+	response, err := f.function.Invoke(context.Background(), event)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -354,13 +378,9 @@ func TestRejectedRequestsReadNothing(t *testing.T) {
 	requireStatus(t, f.call(t, credential("openai", request.PublicKey)), 400, "unsupported_provider")
 
 	for _, route := range []string{ratesRequest.RouteKey, "GET /v1/currencies", "GET /v1/ai-models", "POST /v1/ai-credentials"} {
-		response, err := f.handler.Handle(context.Background(), events.APIGatewayV2HTTPRequest{
+		requireStatus(t, f.send(t, events.APIGatewayV2HTTPRequest{
 			RouteKey: route, Headers: map[string]string{"x-firebase-appcheck": "random text"},
-		})
-		if err != nil {
-			t.Fatal(err)
-		}
-		requireStatus(t, response, 401, "app_check_invalid")
+		}), 401, "app_check_invalid")
 	}
 	if calls := f.aws.Calls(""); len(calls) != 0 {
 		t.Fatalf("被拒絕的請求呼叫了 AWS：%v", calls)
@@ -401,7 +421,7 @@ func TestStartupRejectsIncompleteConfiguration(t *testing.T) {
 	for name := range environment() {
 		values := environment()
 		delete(values, name)
-		_, err := newHandler(awstest.New(t).Config(), accesstoken.DefaultEndpoint, testMenu, func(name string) string { return values[name] },
+		_, err := newFunction(awstest.New(t).Config(), accesstoken.DefaultEndpoint, testMenu, func(name string) string { return values[name] },
 			lambdaenv.NewLogger(io.Discard), time.Now)
 		if err == nil || !strings.Contains(err.Error(), name) {
 			t.Errorf("缺少 %s 時得到 %v", name, err)
@@ -411,7 +431,7 @@ func TestStartupRejectsIncompleteConfiguration(t *testing.T) {
 	// 清單多了逗號時，空的項目不可以被當成允許的 App
 	values := environment()
 	values["FIREBASE_APP_IDS"] += ","
-	if _, err := newHandler(awstest.New(t).Config(), accesstoken.DefaultEndpoint, testMenu, func(name string) string { return values[name] },
+	if _, err := newFunction(awstest.New(t).Config(), accesstoken.DefaultEndpoint, testMenu, func(name string) string { return values[name] },
 		lambdaenv.NewLogger(io.Discard), time.Now); err == nil || !strings.Contains(err.Error(), "FIREBASE_APP_IDS") {
 		t.Errorf("App ID 清單有空的項目時得到 %v", err)
 	}
@@ -419,7 +439,7 @@ func TestStartupRejectsIncompleteConfiguration(t *testing.T) {
 	// 選單多了供應商而沒有設定它的憑證，要在啟動時發現，不是等到 App 請求時
 	menu := aimodels.Menu{Providers: append([]aimodels.Provider{{ID: "example"}}, testMenu.Providers...)}
 	values = environment()
-	if _, err := newHandler(awstest.New(t).Config(), accesstoken.DefaultEndpoint, menu, func(name string) string { return values[name] },
+	if _, err := newFunction(awstest.New(t).Config(), accesstoken.DefaultEndpoint, menu, func(name string) string { return values[name] },
 		lambdaenv.NewLogger(io.Discard), time.Now); err == nil || !strings.Contains(err.Error(), "example") {
 		t.Errorf("供應商沒有憑證的設定時得到 %v", err)
 	}
@@ -429,7 +449,7 @@ func TestStartupRejectsIncompleteConfiguration(t *testing.T) {
 func TestOnlyOwnSettingsAreRead(t *testing.T) {
 	values := environment()
 	read := map[string]string{}
-	if _, err := newHandler(awstest.New(t).Config(), accesstoken.DefaultEndpoint, testMenu, func(name string) string { read[name] = values[name]; return values[name] },
+	if _, err := newFunction(awstest.New(t).Config(), accesstoken.DefaultEndpoint, testMenu, func(name string) string { read[name] = values[name]; return values[name] },
 		lambdaenv.NewLogger(io.Discard), time.Now); err != nil {
 		t.Fatal(err)
 	}
