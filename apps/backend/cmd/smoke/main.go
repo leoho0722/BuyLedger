@@ -3,22 +3,40 @@ package main
 
 import (
 	"context"
+	"errors"
 	"fmt"
+	"io"
 	"os"
 	"time"
+
+	"github.com/leoho0722/BuyLedger/apps/backend/internal/providerprobe"
 )
 
 func main() {
-	parsed, err := parseOptions(os.Args[1:], os.Getenv)
-	if err == nil {
-		check := smoke{
-			options: parsed, exchangeEndpoint: appCheckEndpoint,
-			output: os.Stdout, now: time.Now, sleep: time.Sleep,
-		}
-		err = check.run(context.Background())
-	}
-	if err != nil {
+	if err := run(); err != nil {
 		fmt.Fprintln(os.Stdout, "失敗："+err.Error())
 		os.Exit(1)
 	}
+}
+
+func run() error {
+	parsed, err := parseOptions(os.Args[1:], os.Getenv)
+	if err != nil {
+		return err
+	}
+	summary := io.Discard
+	// 只有在 GitHub Actions 執行時才有 job 摘要
+	if path := os.Getenv("GITHUB_STEP_SUMMARY"); path != "" {
+		file, err := os.OpenFile(path, os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0o644)
+		if err != nil {
+			return errors.New("無法寫入 job 摘要")
+		}
+		defer file.Close()
+		summary = file
+	}
+	check := smoke{
+		options: parsed, exchangeEndpoint: appCheckEndpoint, confirm: providerprobe.New(providerEndpoint).Confirm,
+		output: os.Stdout, summary: summary, sleep: time.Sleep,
+	}
+	return check.run(context.Background())
 }

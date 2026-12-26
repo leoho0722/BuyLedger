@@ -31,18 +31,24 @@ type RatesReader interface {
 	Currencies(ctx context.Context) (Currencies, bool, error)
 }
 
-// ProviderKeyReader 讀取 AI 供應商的 Key
-type ProviderKeyReader interface {
-	ProviderKey(ctx context.Context, provider string) (string, error)
+// CredentialSource 取得可以發給 App 的 AI 供應商憑證
+type CredentialSource interface {
+	Credential(ctx context.Context, provider string) (Credential, error)
 }
 
-// KeySealer 把 Key 加密給一個公鑰的持有者
-type KeySealer interface {
-	Seal(provider, key string) ([]byte, error)
+// Credential 是 AI 供應商的 access token，到了 ExpiresAt 供應商就不再接受它
+type Credential struct {
+	AccessToken string
+	ExpiresAt   time.Time
 }
 
-// KeySealerFactory 檢查 App 送來的公鑰並建立 KeySealer；公鑰不能使用時回傳錯誤
-type KeySealerFactory func(publicKey []byte) (KeySealer, error)
+// Sealer 把憑證加密給一個公鑰的持有者
+type Sealer interface {
+	Seal(provider, credential string) ([]byte, error)
+}
+
+// SealerFactory 檢查 App 送來的公鑰並建立 Sealer；公鑰不能使用時回傳錯誤
+type SealerFactory func(publicKey []byte) (Sealer, error)
 
 // ExchangeRates 是一個基準幣別的匯率；匯率是十進位文字，不轉成浮點數
 type ExchangeRates struct {
@@ -79,14 +85,14 @@ type AIModel struct {
 
 // Dependencies 是處理請求需要的實作與設定，全部必填
 type Dependencies struct {
-	Verifier  TokenVerifier
-	Rates     RatesReader
-	Bases     []string
-	Models    AIModels
-	Keys      ProviderKeyReader
-	NewSealer KeySealerFactory
-	Logger    *slog.Logger
-	Now       func() time.Time
+	Verifier    TokenVerifier
+	Rates       RatesReader
+	Bases       []string
+	Models      AIModels
+	Credentials CredentialSource
+	NewSealer   SealerFactory
+	Logger      *slog.Logger
+	Now         func() time.Time
 }
 
 // Handler 處理 API Gateway 轉來的請求
@@ -97,7 +103,7 @@ type Handler struct {
 // New 建立 Handler；缺少任何一項時回傳錯誤
 func New(deps Dependencies) (*Handler, error) {
 	if deps.Verifier == nil || deps.Rates == nil || len(deps.Bases) == 0 || len(deps.Models.Providers) == 0 ||
-		deps.Keys == nil || deps.NewSealer == nil || deps.Logger == nil || deps.Now == nil {
+		deps.Credentials == nil || deps.NewSealer == nil || deps.Logger == nil || deps.Now == nil {
 		return nil, errors.New("httpapi: 缺少必要的實作或設定")
 	}
 	return &Handler{deps: deps}, nil
