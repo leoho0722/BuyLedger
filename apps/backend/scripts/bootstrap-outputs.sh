@@ -7,7 +7,7 @@ require_environment_name
 
 # 這個提交需要的 bootstrap.yaml 版本；部署流程不能更新那個 stack，內容不夠新時要由開發者先部署
 # 用最低版本而不是完全相同，回復到較舊的提交時才不會被擋下
-required_version=1
+required_version=2
 
 if ! outputs=$(aws cloudformation describe-stacks --stack-name "$bootstrap_stack" --query "Stacks[0].Outputs" --output json 2>"$temporary/aws-error"); then
   fail "讀不到 $bootstrap_stack，請確認 $ENVIRONMENT 環境已部署 infra/bootstrap.yaml$(aws_error)"

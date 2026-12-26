@@ -54,7 +54,7 @@ Mappings:
       MemorySize: 512
       RefreshSchedule: rate(12 hours)
       RefreshPeriodSeconds: 43200
-      # 1 小時內發放的 Key 超過這個次數就通知
+      # 1 小時內發放的憑證超過這個次數就通知
       CredentialAlarmThreshold: 200
     production:
       MemorySize: 512
@@ -183,7 +183,7 @@ Resources:
       LogGroupName: !Sub /aws/lambda/buyledger-backend-${Environment}-api
       RetentionInDays: 30
 
-  # 只能讀 AI 供應商的 Key 與已存的匯率
+  # 只能讀已存的匯率，以及取得交給 Anthropic 的身分 token；不能讀取任何 secret
   ApiRole:
     Type: AWS::IAM::Role
     Properties:
@@ -201,9 +201,20 @@ Resources:
           PolicyDocument:
             Version: "2012-10-17"
             Statement:
+              # 這個動作沒有資源可以指定，由條件限制；bootstrap.yaml 的權限上限寫了同樣的條件
               - Effect: Allow
-                Action: secretsmanager:GetSecretValue
-                Resource: !Ref AnthropicSecret
+                Action: sts:GetWebIdentityToken
+                Resource: "*"
+                Condition:
+                  # 每一個對象都要是 Anthropic；用 ForAnyValue 時，同時指定另一個服務也會通過
+                  ForAllValues:StringEquals:
+                    sts:IdentityTokenAudience: https://api.anthropic.com
+                  # 沒有指定對象時上一條也會通過，所以另外拒絕
+                  "Null":
+                    sts:IdentityTokenAudience: "false"
+                  # 沒有指定期限時也拒絕，不可以加上 IfExists
+                  NumericLessThanEquals:
+                    sts:DurationSeconds: "1800"
               - Effect: Allow
                 Action: dynamodb:GetItem
                 Resource: !GetAtt RatesTable.Arn
@@ -349,6 +360,7 @@ Resources:
           KeyType: HASH
 
   # 模板只建立空的 secret，內容由部署流程寫入；放在模板參數會留在 CloudFormation 的紀錄
+  # 沒有函式讀取 AnthropicSecret，新的做法在測試環境確認後移除
   AnthropicSecret:
     Type: AWS::SecretsManager::Secret
     Properties:
@@ -387,7 +399,8 @@ Resources:
           DefaultValue: 0
           Unit: Count
 
-  # 沿用舊的 Key 或舊的公鑰時，App 仍得到 200 或 401，只有 log 看得出來；請求本身的錯誤另有 5xx 警報
+  # 換不到新的憑證或更新不了公鑰時，App 可能仍得到 200 或 401，只有 log 看得出來；請求本身的錯誤另有 5xx 警報
+  # 部署流程的檢查失敗記成 WARN，不計入
   DegradedMetric:
     Type: AWS::Logs::MetricFilter
     Properties:
@@ -459,7 +472,7 @@ Resources:
     Properties:
       AlarmName: !Sub buyledger-backend-${Environment}-credentials-issued
       AlarmDescription: !Sub
-        - "BuyLedger ${Environment}：1 小時內發放的 AI 摘要 Key 超過 ${Threshold} 次"
+        - "BuyLedger ${Environment}：1 小時內發放的 AI 摘要憑證超過 ${Threshold} 次"
         - Threshold: !FindInMap [Settings, !Ref Environment, CredentialAlarmThreshold]
       Namespace: !Sub buyledger-backend-${Environment}
       MetricName: CredentialsIssued
@@ -509,7 +522,7 @@ Resources:
     Type: AWS::CloudWatch::Alarm
     Properties:
       AlarmName: !Sub buyledger-backend-${Environment}-degraded
-      AlarmDescription: !Sub "BuyLedger ${Environment}：1 小時內有 3 次以上不影響狀態碼的錯誤，後端可能正在沿用舊的 Key 或公鑰"
+      AlarmDescription: !Sub "BuyLedger ${Environment}：1 小時內有 3 次以上換不到 AI 摘要憑證，或更新不了驗證 App 的公鑰"
       Namespace: !Sub buyledger-backend-${Environment}
       MetricName: Degraded
       Statistic: Sum

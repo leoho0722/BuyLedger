@@ -75,8 +75,40 @@ func TestAlarmsCountTheLogOfTheProgram(t *testing.T) {
 	requireStatus(t, f.call(t, credential), 503, "credential_unavailable")
 	requireCounts("沒有 token 可以發放", 0, 0, 1)
 
+	// 部署流程自己會通知，警報只計算 App 遇到的問題
+	f.requireCheck(t, checkFailed("exchange-rejected"))
+	requireCounts("部署流程的檢查失敗", 0, 0, 0)
+
 	// 5xx 已有自己的警報，不重複計入
 	f.aws.Fail("AccessDeniedException")
 	requireStatus(t, f.call(t, ratesRequest), 500, "internal")
 	requireCounts("讀取資料表失敗", 0, 0, 0)
+}
+
+// 權限只允許一個對象與最長的期限，程式要求的不同時，每次換發都會被拒絕
+func TestTemplateAllowsTheIdentityTokenOfTheProgram(t *testing.T) {
+	f := newFixture(t)
+	f.requestToken(t)
+	calls := f.aws.Calls("GetWebIdentityToken")
+	if len(calls) != 1 {
+		t.Fatalf("取得身分 token %d 次", len(calls))
+	}
+	for owner, statements := range map[string][]templatetest.Statement{
+		"ApiRole":          templatetest.Load(t).Statements(t, "ApiRole"),
+		"FunctionBoundary": templatetest.LoadBootstrap(t).PolicyStatements(t, "FunctionBoundary"),
+	} {
+		index := slices.IndexFunc(statements, func(statement templatetest.Statement) bool {
+			return slices.Contains(statement.Actions, "sts:GetWebIdentityToken")
+		})
+		if index < 0 {
+			t.Errorf("%s 不能取得身分 token", owner)
+			continue
+		}
+		condition := statements[index].Condition
+		audience := condition["ForAllValues:StringEquals"].(map[string]any)["sts:IdentityTokenAudience"]
+		seconds := condition["NumericLessThanEquals"].(map[string]any)["sts:DurationSeconds"]
+		if calls[0].Input["Audience.member.1"] != audience || calls[0].Input["DurationSeconds"] != seconds {
+			t.Errorf("%s 允許 %v 與 %v 秒，程式要求的是 %v", owner, audience, seconds, calls[0].Input)
+		}
+	}
 }

@@ -56,14 +56,14 @@ func TestEveryRouteHasItsOwnLimit(t *testing.T) {
 	for route, setting := range settings {
 		total += rate(setting)
 		if rate(setting) < credential {
-			t.Errorf("%s 的限制比發放 Key 還低", route)
+			t.Errorf("%s 的限制比發放憑證還低", route)
 		}
 	}
 	if total > 10 {
 		t.Errorf("所有路由合計每秒 %d 個請求，上限是 10", total)
 	}
 	if fallback := rate(template.Property(t, "DefaultStage", "DefaultRouteSettings")); fallback > credential {
-		t.Errorf("預設值 %d 比發放 Key 的 %d 還高", fallback, credential)
+		t.Errorf("預設值 %d 比發放憑證的 %d 還高", fallback, credential)
 	}
 
 	var routes []string
@@ -76,6 +76,38 @@ func TestEveryRouteHasItsOwnLimit(t *testing.T) {
 		return slices.Contains(template.Resources["DefaultStage"].DependsOn, name)
 	}); len(missing) != 0 {
 		t.Errorf("DefaultStage 沒有等待 %v", missing)
+	}
+}
+
+// identityTokenLimits 是取得身分 token 的三個條件，函式的角色與權限上限要相同
+//
+// 用 ForAnyValue 時，同時指定另一個服務也會通過；少了 Null，沒有指定對象也會通過；加上 IfExists，沒有指定期限也會通過
+const identityTokenLimits = "map[ForAllValues:StringEquals:map[sts:IdentityTokenAudience:https://api.anthropic.com] " +
+	"Null:map[sts:IdentityTokenAudience:false] NumericLessThanEquals:map[sts:DurationSeconds:1800]]"
+
+// 接受外部請求的函式就算有漏洞，也只拿得到自己需要的：已存的匯率，以及交給 AI 供應商的身分
+func TestTheRequestFunctionHasNothingItDoesNotNeed(t *testing.T) {
+	template := Load(t)
+	want := []string{"dynamodb:GetItem", "logs:CreateLogStream", "logs:PutLogEvents", "sts:GetWebIdentityToken"}
+	if actions := template.AllowedActions(t, "ApiRole"); !slices.Equal(actions, want) {
+		t.Fatalf("api 函式的角色能執行 %v，應為 %v", actions, want)
+	}
+	for _, statement := range template.Statements(t, "ApiRole") {
+		if identity := slices.Contains(statement.Actions, "sts:GetWebIdentityToken"); identity != slices.Contains(statement.Resources, "*") {
+			t.Errorf("%v 的資源是 %v", statement.Actions, statement.Resources)
+		} else if identity && (len(statement.Actions) != 1 || fmt.Sprint(statement.Condition) != identityTokenLimits) {
+			t.Errorf("取得身分 token 的條件是 %v", statement.Condition)
+		}
+	}
+}
+
+// 規則與組織的識別碼會指出開發者在供應商的組織，不可以出現在 CloudFormation 的紀錄
+func TestProviderIdentifiersAreHidden(t *testing.T) {
+	parameters := Load(t).Parameters
+	for _, name := range []string{"AnthropicFederationRuleId", "AnthropicOrganizationId"} {
+		if parameters[name]["NoEcho"] != true {
+			t.Errorf("%s 沒有設定 NoEcho", name)
+		}
 	}
 }
 
@@ -140,8 +172,8 @@ func TestExecutionRoleCoversEveryNamedResource(t *testing.T) {
 	}
 }
 
-// 部署流程以自己的身分寫入 Key 與執行匯率更新，那時 stack 已經更新完成
-func TestDeployRoleCoversTheSecretsAndTheRefreshFunction(t *testing.T) {
+// 部署流程以自己的身分寫入 Key 與呼叫兩個函式，那時 stack 已經更新完成
+func TestDeployRoleCoversTheSecretsAndTheFunctions(t *testing.T) {
 	template := Load(t)
 	statements := LoadBootstrap(t).Statements(t, "DeployRole")
 	require := func(action, resource string) {
@@ -155,7 +187,9 @@ func TestDeployRoleCoversTheSecretsAndTheRefreshFunction(t *testing.T) {
 			require("secretsmanager:PutSecretValue", fmt.Sprint("secretsmanager:${AWS::Region}:${AWS::AccountId}:secret:", template.Property(t, name, "Name")))
 		}
 	}
-	require("lambda:InvokeFunction", fmt.Sprint("lambda:${AWS::Region}:${AWS::AccountId}:function:", template.Property(t, "RefreshRatesFunction", "FunctionName")))
+	for _, function := range []string{"ApiFunction", "RefreshRatesFunction"} {
+		require("lambda:InvokeFunction", fmt.Sprint("lambda:${AWS::Region}:${AWS::AccountId}:function:", template.Property(t, function, "FunctionName")))
+	}
 }
 
 // 執行角色能改信任條件與刪除角色，只靠名稱和部署身分錯開；改名後重疊時，不需要核准的測試部署就能改到部署身分
@@ -234,6 +268,8 @@ func TestPermissionsStayInsideTheEnvironment(t *testing.T) {
 		"ExecutionRole iam:PassRole":              "map[StringEquals:map[iam:PassedToService:[lambda.amazonaws.com scheduler.amazonaws.com]]]",
 		"DeployRole iam:PassRole":                 "map[StringEquals:map[iam:PassedToService:cloudformation.amazonaws.com]]",
 		"ExecutionRole cloudwatch:PutMetricAlarm": "map[ForAllValues:StringEquals:map[cloudwatch:AlarmActions:AlarmTopic]]",
+		// 這個動作沒有資源可以指定，由條件限制對象與期限
+		"FunctionBoundary sts:GetWebIdentityToken": identityTokenLimits,
 	}
 	forbidden := []string{
 		"cloudwatch:PutCompositeAlarm", "cloudwatch:PutLogAlarm", "iam:AttachRolePolicy", "iam:DeleteRolePermissionsBoundary",
@@ -251,7 +287,8 @@ func TestPermissionsStayInsideTheEnvironment(t *testing.T) {
 				if action == "secretsmanager:GetSecretValue" && owner != "FunctionBoundary" {
 					t.Errorf("%s 能讀取 Key", owner)
 				}
-				if slices.Contains(statement.Resources, "*") && (owner != "ExecutionRole" || !slices.Contains(listing, action)) {
+				limited := owner == "ExecutionRole" && slices.Contains(listing, action) || owner+" "+action == "FunctionBoundary sts:GetWebIdentityToken"
+				if slices.Contains(statement.Resources, "*") && !limited {
 					t.Errorf("%s 能對所有資源執行 %s", owner, action)
 				}
 				if want := conditions[owner+" "+action]; want != "" && fmt.Sprint(statement.Condition) != want {

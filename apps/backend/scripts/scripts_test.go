@@ -920,7 +920,7 @@ func TestDeployRoleAllowsExactlyWhatTheScriptsCall(t *testing.T) {
 // bootstrapOutputs 是 bootstrap stack 的輸出值，changes 覆寫個別的值，空字串代表沒有這個輸出
 func bootstrapOutputs(changes map[string]string) string {
 	values := map[string]string{
-		"Version": "1", "ApiId": "example-api", "ApiEndpoint": "https://example-api.invalid", "AlarmTopicArn": "example-topic",
+		"Version": "2", "ApiId": "example-api", "ApiEndpoint": "https://example-api.invalid", "AlarmTopicArn": "example-topic",
 		"ArtifactBucketName": "example-bucket", "ExecutionRoleArn": "example-role", "DeployRoleArn": "example-deploy-role",
 	}
 	maps.Copy(values, changes)
@@ -970,7 +970,7 @@ func TestOutdatedBootstrapStopsTheDeployment(t *testing.T) {
 			r.fail("An error occurred (ValidationError) when calling the DescribeStacks operation: example")
 		}, "ValidationError"},
 		"沒有輸出值":  {func(r *run) { r.respond("0", "null\n") }, "Version"},
-		"版本太舊":   {func(r *run) { r.respond("0", bootstrapOutputs(map[string]string{"Version": "0"})) }, "舊的版本"},
+		"版本太舊":   {func(r *run) { r.respond("0", bootstrapOutputs(map[string]string{"Version": "1"})) }, "舊的版本"},
 		"版本不是數字": {func(r *run) { r.respond("0", bootstrapOutputs(map[string]string{"Version": "one"})) }, "舊的版本"},
 		"缺少 API": {func(r *run) { r.respond("0", bootstrapOutputs(map[string]string{"ApiId": ""})) }, "ApiId"},
 		"缺少執行角色": {func(r *run) { r.respond("0", bootstrapOutputs(map[string]string{"ExecutionRoleArn": ""})) }, "ExecutionRoleArn"},
@@ -1003,7 +1003,7 @@ func TestRequiredBootstrapVersionMatchesTheTemplate(t *testing.T) {
 
 // 部署流程不會套用 bootstrap.yaml，忘記重新部署時測試與部署都會成功；所以改了內容就先在這裡停下來
 func TestChangingTheBootstrapTemplateIsDeliberate(t *testing.T) {
-	const reviewed = "bb6e54e5ed03869dc260b1176b6a5eac8b8bf7f892199e9376f82b3bd05e45b8"
+	const reviewed = "526b01d00633c4fa9c0108461a2db8d1dfaba7415a6418bb15aa652c5b611338"
 	data, err := os.ReadFile("../infra/bootstrap.yaml")
 	if err != nil {
 		t.Fatal(err)
