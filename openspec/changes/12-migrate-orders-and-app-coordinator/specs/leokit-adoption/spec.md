@@ -4,8 +4,8 @@
 
 ## RENAMED Requirements
 
-- FROM: `### Requirement: Components without a LeoKit counterpart use LeoKit tokens`
-- TO: `### Requirement: Components without a LeoKit counterpart stay in the app design system`
+FROM: ### Requirement: Components without a LeoKit counterpart use LeoKit tokens
+TO: ### Requirement: Components without a LeoKit counterpart stay in the app design system
 
 ## MODIFIED Requirements
 

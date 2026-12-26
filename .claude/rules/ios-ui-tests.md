@@ -56,7 +56,7 @@ identifier 的定位原則、常數的定義形式與命名、App 端掛載位�
 
 ## 進入畫面與 helper 放置
 
-- **根導覽可抵達的畫面提供 instance `open(file:line:)`** (Page Object 形狀依 kit)：簽章為 `throws(UITestError) -> Self`，切到目的地並等前景就緒 (內容、空狀態、載入失敗或已推入的詳情) 才回傳。需要內容的測試再 `try requireCondition(screen.waitUntilReady(), in: app, "...")`；`waitUntilReady` 只等根 identifier，不等內容。
+- **根導覽可抵達的畫面提供 instance `open(file:line:)`** (Page Object 形狀依 kit)：簽章為 `throws(UITestError) -> Self`，切到目的地並等前景就緒 (載入中、內容、空狀態、載入失敗或已推入的詳情) 才回傳。需要內容的測試再 `try requireCondition(screen.waitUntilReady(), in: app, "...")`；`waitUntilReady` 只等根 identifier，不等內容。
     - 前景就緒判定選固定在畫面上方的元素 (參考 `QuoteScreen.open()` 以幣別選擇鈕判定)：內容下方的卡片在英文或較大字級下可能被推到分頁列後方，就緒判定會失敗。
     - 需要對象參數的畫面多一個參數，如 `try LookupManagementScreen(app: app).open(.categories)`。
     - 由其他畫面呈現或推入的畫面，由呈現它的 Page Object 動作在新畫面就緒後回傳，如 `OrdersScreen.tapAddOrder(file:line:)` 回傳 `OrderEditScreen`、`CampaignsScreen.openDetail(campaignID:file:line:)`、`OptionPickerScreen.tapAddPaymentMethod(file:line:)` 回傳 `PaymentMethodEditorScreen`、`OrdersScreen.openAISummary(file:line:)` 回傳 `AISummaryScreen`。

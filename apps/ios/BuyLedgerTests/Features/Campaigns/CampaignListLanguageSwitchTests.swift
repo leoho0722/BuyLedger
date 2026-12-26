@@ -17,7 +17,8 @@ import UIKit
 struct CampaignListLanguageSwitchTests {
 
     // spectra-scenario: app-localization / Open screens update when the App language changes
-    /// 驗證換語言後看到的內容，與一開始就以英文開啟相同
+    // spectra-scenario: app-localization / Root titles update in both directions
+    /// 驗證換語言後看到的內容與一開始就以英文開啟相同，換回正體中文時標題跟著換回
     ///
     /// - Throws: 沒有可用的視窗場景或畫面畫不出來時丟出錯誤
     @Test("開著的開團清單顯示失敗畫面時換語言，標題與畫面文字跟著換", .timeLimit(.minutes(1)))
@@ -48,12 +49,19 @@ struct CampaignListLanguageSwitchTests {
         }
         let switchedImage = try centerImage(of: window)
         let switchedTitle = navigationTitle(in: window)
+        preferences.language = .traditionalChinese
+        setting.preferencesChanged(preferences)
+        for await _ in applied.stream {
+            break
+        }
+        let restoredTitle = navigationTitle(in: window)
 
         // Then
         #expect(chineseTitle == "開團")
         #expect(switchedTitle == "Campaigns")
         #expect(switchedImage != chineseImage)
         #expect(switchedImage == englishImage)
+        #expect(restoredTitle == "開團")
     }
 
     // spectra-scenario: app-localization / Open screens update when the App language changes

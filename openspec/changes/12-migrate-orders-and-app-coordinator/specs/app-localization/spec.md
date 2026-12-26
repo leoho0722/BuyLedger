@@ -1,7 +1,7 @@
 ## RENAMED Requirements
 
-- FROM: `### Requirement: Date section titles and timestamps follow the injected calendar's time zone`
-- TO: `### Requirement: Date section titles follow the time zone that grouped them and the order timestamp follows the environment's time zone`
+FROM: ### Requirement: Date section titles and timestamps follow the injected calendar's time zone
+TO: ### Requirement: Date section titles follow the time zone that grouped them and the order timestamp follows the environment's time zone
 
 ## MODIFIED Requirements
 

@@ -78,6 +78,64 @@ struct LayerBoundaryTests {
         #expect(violations.isEmpty, "核心與共用層不得引用功能層：\(LayerBoundaryFileScan.describe(violations))")
     }
 
+    // spectra-scenario: app-layer-boundaries / Symbol references in documentation are not violations
+    /// 驗證只在文件註解提到候選型別名的檔案不回報，程式碼引用同一個名稱時回報所在的行號
+    ///
+    /// - Throws: 暫存目錄無法建立，或原始檔讀寫、正規表示式建立失敗時丟出錯誤
+    @Test
+    func findViolations_文件註解提到型別名_只回報程式碼引用() throws {
+        // Given
+        let root = FileManager.default.temporaryDirectory.appending(
+            path: "LayerBoundary-\(UUID().uuidString)",
+            directoryHint: .isDirectory
+        )
+        let documentedRoot = root.appending(path: "Documented", directoryHint: .isDirectory)
+        let referencingRoot = root.appending(path: "Referencing", directoryHint: .isDirectory)
+        for directory in [documentedRoot, referencingRoot] {
+            try FileManager.default.createDirectory(
+                at: directory,
+                withIntermediateDirectories: true
+            )
+        }
+        defer { try? FileManager.default.removeItem(at: root) }  // 暫存目錄清不掉不影響結果
+        try """
+            /// 供 `OrderRowView` 顯示的內容
+            /** 欄位順序與 `OrderRowView` 相同 */
+            struct RowContent {}
+            """.write(
+                to: documentedRoot.appending(path: "RowContent.swift"),
+                atomically: true,
+                encoding: .utf8
+            )
+        try """
+            /// 供 `OrderRowView` 顯示的內容
+            let rowType = OrderRowView.self
+            """.write(
+                to: referencingRoot.appending(path: "RowReference.swift"),
+                atomically: true,
+                encoding: .utf8
+            )
+        let names: Set<String> = ["OrderRowView"]
+
+        // When
+        let documented = try LayerBoundaryScanner.findViolations(
+            candidateNames: names,
+            under: [documentedRoot]
+        )
+        let referenced = try LayerBoundaryScanner.findViolations(
+            candidateNames: names,
+            under: [referencingRoot]
+        )
+
+        // Then
+        #expect(documented.isEmpty, "文件註解不建立依賴：\(LayerBoundaryFileScan.describe(documented))")
+        #expect(
+            referenced.map { URL(filePath: $0.file).lastPathComponent } == ["RowReference.swift"]
+        )
+        #expect(referenced.map(\.line) == [2])
+        #expect(referenced.map(\.typeName) == ["OrderRowView"])
+    }
+
     // spectra-scenario: app-layer-boundaries / Every domain file is part of the scanned inventory
     // spectra-scenario: app-layer-boundaries / Every domain file is part of the scanned inventory / file names map to inventory entries
     /// 驗證領域目錄的宣告清單收錄每個檔名對應的型別，並包含 spec 指定的錨點型別

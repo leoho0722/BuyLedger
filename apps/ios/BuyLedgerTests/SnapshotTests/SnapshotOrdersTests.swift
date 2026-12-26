@@ -62,6 +62,7 @@ struct SnapshotOrdersTests {
     }
 
     /// 驗證窄版清單中同一天的三筆訂單共用一張日期卡片，另一天的一筆獨立成卡，畫面符合基準圖
+    // spectra-scenario: system-component-preference / Card backgrounds remain intact
     // spectra-scenario: order-row-summary / A row in a list grouped by day
     @Test
     func ordersCompactView_同日三筆與他日一筆_符合基準圖() {

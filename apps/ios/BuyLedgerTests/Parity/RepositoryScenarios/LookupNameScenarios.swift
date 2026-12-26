@@ -5,6 +5,8 @@
 //  Created by Leo Ho on 2026/12/23.
 //
 
+import Foundation
+
 @testable import BuyLedger
 
 /// 讀取主檔，以及只處理名稱的主檔操作情境
@@ -182,18 +184,25 @@ private extension LookupNameScenarios {
         )
     }
 
-    /// 訂單使用去掉前後空白的新名稱，順序不變
+    /// 訂單使用去掉前後空白的新名稱，順序與照片不變
     var renamingCategory: RepositoryScenario {
         RepositoryScenario(
             dataset: ParityDataset(
                 categories: ["Tea", "Cups"],
                 orders: [
-                    ParityOrder(id: "A0001", categories: ["Cups", "Tea"]),
+                    ParityOrder(
+                        id: "A0001",
+                        categories: ["Cups", "Tea"],
+                        photos: [Data("photo A".utf8), Data("photo B".utf8)]
+                    ),
                     ParityOrder(id: "A0002", categories: ["Cups"]),
                     ParityOrder(id: "A0003", categories: ["Tea pot"]),
                 ]
             ),
-            operations: [.renameItem(kind: .category, oldName: "Tea", newName: " Green tea ")]
+            operations: [
+                .renameItem(kind: .category, oldName: "Tea", newName: " Green tea "),
+                .fetchOrderPhotos(id: "A0001"),
+            ]
         )
     }
 
@@ -223,13 +232,17 @@ private extension LookupNameScenarios {
         )
     }
 
-    /// 對帳狀態改名，再改成已存在的名稱
+    /// 對帳狀態改名，再改成已存在的名稱，照片不變
     var renamingStatus: RepositoryScenario {
         RepositoryScenario(
             dataset: ParityDataset(
                 reconciliationStatuses: ["Open", "Done"],
                 orders: [
-                    ParityOrder(id: "A0001", reconciliationStatus: "Open"),
+                    ParityOrder(
+                        id: "A0001",
+                        reconciliationStatus: "Open",
+                        photos: [Data("photo A".utf8), Data("photo B".utf8)]
+                    ),
                     ParityOrder(id: "A0002", reconciliationStatus: "Done"),
                     ParityOrder(id: "A0003"),
                 ]
@@ -237,6 +250,7 @@ private extension LookupNameScenarios {
             operations: [
                 .renameItem(kind: .reconciliationStatus, oldName: "Open", newName: " Waiting "),
                 .renameItem(kind: .reconciliationStatus, oldName: "Waiting", newName: "Done"),
+                .fetchOrderPhotos(id: "A0001"),
             ]
         )
     }

@@ -172,6 +172,29 @@ class OrderRepositoryTest {
         assertEquals(presented, repository.fetchOrders().valueOrFail())
     }
 
+    // spectra-scenario: order-photo-attachments / Photos survive app relaunch
+    /** 驗證存了兩張照片的訂單在資料庫關閉並重新開啟後，依原順序讀回相同的照片內容 */
+    @Test
+    fun createOrder_存兩張照片後重新開啟_讀回相同的照片() = runTest {
+        // Given
+        handle.create(ledger.location)
+        val photos = listOf(stage("1", photoA), stage("2", photoB))
+        repository.createOrder(OrderInput(makeOrder("A1"), photos)).valueOrFail()
+
+        // When
+        handle.close()
+        val reopened = DatabaseHandle(fileDriverFactory(), Clock.System, Dispatchers.Default)
+        assertEquals(OpenDatabaseResult.Opened, reopened.openExisting(ledger.location))
+        val stored = makeOrderRepository(reopened).fetchOrderPhotos("A1").valueOrFail()
+
+        // Then
+        assertEquals(
+            listOf(photoA.decodeToString(), photoB.decodeToString()),
+            stored.map { readFile(it.path).decodeToString() },
+        )
+        reopened.close()
+    }
+
     /**
      * 把 [content] 寫進暫存目錄裡名為 [name] 的檔案
      *

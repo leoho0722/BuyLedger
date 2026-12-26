@@ -38,6 +38,15 @@ extension OrderEditScreen {
         customerField.value as? String
     }
 
+    /// 客戶名稱欄位是否存在且沒有輸入文字，空欄位的值是空字串或提示文字
+    var isCustomerFieldEmpty: Bool {
+        guard customerField.exists else {
+            return false
+        }
+        let value = customerValue ?? ""
+        return value.isEmpty || value == customerField.placeholderValue
+    }
+
     /// 實付金額輸入欄位
     var chargedAmountField: XCUIElement {
         app.textFields[BLAccessibilityID.OrderEdit.chargedAmountField].firstMatch
@@ -660,6 +669,93 @@ extension OrderEditScreen {
         element(withIdentifierPrefix: BLAccessibilityID.OrderEdit.feeRow(name))
     }
 
+    /// 長按客戶名稱欄叫出系統文字選單
+    ///
+    /// - Parameters:
+    ///   - file: 失敗時回報的檔案位置
+    ///   - line: 失敗時回報的行號
+    /// - Throws: 客戶名稱欄框線未穩定或仍不可點時丟出測試錯誤
+    /// - Note: 不等待選單出現，由 `tapTextMenuItem` 等待要點的項目
+    func openCustomerTextMenu(
+        file: StaticString = #filePath,
+        line: UInt = #line
+    ) throws(UITestError) {
+        let field = customerField
+        guard field.waitUntilStableAndHittable(timeout: 5) else {
+            try app.stopWithDiagnostics("長按前客戶名稱欄框線未穩定或仍不可點", file: file, line: line)
+        }
+        field.press(forDuration: 1.2)
+    }
+
+    /// 點系統文字選單的指定項目
+    ///
+    /// - Parameters:
+    ///   - label: 項目的顯示文字，系統項目沒有 App 可指定的 identifier
+    ///   - file: 失敗時回報的檔案位置
+    ///   - line: 失敗時回報的行號
+    /// - Throws: 選單項目沒有出現或不可點時丟出測試錯誤
+    func tapTextMenuItem(
+        _ label: String,
+        file: StaticString = #filePath,
+        line: UInt = #line
+    ) throws(UITestError) {
+        let item = app.menuItems[label].firstMatch
+        guard item.waitUntilHittable(timeout: 10) else {
+            try app.stopWithDiagnostics("系統文字選單沒有可點的「\(label)」", file: file, line: line)
+        }
+        try item.tapAfterWaiting(in: app, file: file, line: line)
+    }
+
+    /// 指定序位的照片縮圖
+    ///
+    /// - Parameter index: 照片縮圖的序位
+    /// - Returns: 對應的縮圖元素，不存在時元素的 `exists` 為 `false`
+    func photoThumbnail(index: Int) -> XCUIElement {
+        app.descendants(matching: .any)[BLAccessibilityID.OrderEdit.photoThumbnail(index: index)]
+    }
+
+    /// 以慢速拖曳把指定序位的照片縮圖捲進表單可見範圍，不點擊
+    ///
+    /// - Parameters:
+    ///   - index: 照片縮圖的序位
+    ///   - file: 失敗時回報的檔案位置
+    ///   - line: 失敗時回報的行號
+    /// - Throws: 捲動後照片縮圖仍不可點時丟出測試錯誤
+    /// - Note: 不用整頁滑動，避免鍵盤顯示中時把聚焦的欄位帶出畫面
+    func revealPhotoThumbnail(
+        index: Int,
+        file: StaticString = #filePath,
+        line: UInt = #line
+    ) throws(UITestError) {
+        let thumbnail = photoThumbnail(index: index)
+        guard revealInForm(thumbnail), thumbnail.waitUntilStableAndHittable(timeout: 2) else {
+            try app.stopWithDiagnostics("捲動後仍找不到可點的照片縮圖", file: file, line: line)
+        }
+    }
+
+    /// 點指定序位照片縮圖右上角的刪除鈕
+    ///
+    /// - Parameters:
+    ///   - index: 照片的序位
+    ///   - file: 失敗時回報的檔案位置
+    ///   - line: 失敗時回報的行號
+    /// - Throws: 刪除鈕不存在或不可點時丟出測試錯誤
+    /// - Note: 不等待照片移除，由呼叫端確認
+    func tapPhotoDeleteButton(
+        index: Int,
+        file: StaticString = #filePath,
+        line: UInt = #line
+    ) throws(UITestError) {
+        // 刪除鈕沒有 identifier，依標籤查詢，順序即照片順序
+        let button = app.buttons
+            .matching(NSPredicate(format: "label == %@", "刪除照片"))
+            .element(boundBy: index)
+        guard button.waitUntilHittable(timeout: 10) else {
+            try app.stopWithDiagnostics("找不到可點的照片刪除鈕", file: file, line: line)
+        }
+        try button.tapAfterWaiting(in: app, file: file, line: line)
+    }
+
     /// 捲到照片區並點指定序位的照片縮圖，開啟照片檢視器
     ///
     /// - Parameters:
@@ -674,9 +770,7 @@ extension OrderEditScreen {
         file: StaticString = #filePath,
         line: UInt = #line
     ) throws(UITestError) -> PhotoViewerScreen {
-        let thumbnail = app.descendants(matching: .any)[
-            BLAccessibilityID.OrderEdit.photoThumbnail(index: index)
-        ]
+        let thumbnail = photoThumbnail(index: index)
         if !waitForFormElement(thumbnail, isSwipingUp: true),
            !app.waitUntilHittableByScrolling(thumbnail, within: rootElement) {
             try app.stopWithDiagnostics("捲到照片區底端或達上限後仍找不到可點的照片縮圖", file: file, line: line)

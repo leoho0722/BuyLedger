@@ -957,6 +957,7 @@ class OrderListFilterTest {
     // spectra-scenario: condition-readability / Existing invalid and boundary inputs remain unchanged / Boundary outputs
     // spectra-scenario: condition-readability / Targeted rules agree with the truth table
     // spectra-scenario: order-category-filter / A selection whose categories disappear is kept until cleared
+    // spectra-scenario: condition-readability / Active filter state is named
     /** 驗證日期、類別與付款方式任一項不是全部時視為有篩選，搜尋與狀態不算 */
     @Test
     fun hasActiveFilters_各個條件_只看日期類別與付款方式() {
@@ -974,6 +975,31 @@ class OrderListFilterTest {
 
         // Then
         assertEquals(listOf(false, false, true, true, true), results)
+    }
+
+    // spectra-scenario: condition-readability / Active filter state is named
+    /** 驗證面板暫存的日期、類別與付款方式任一項不是全部時視為有篩選，搜尋文字與狀態不算 */
+    @Test
+    fun hasActiveDraft_各個條件_只看日期類別與付款方式() = withReducer {
+        // Given
+        val opened = reduceAll(
+            loadedListState(orders),
+            OrderListIntent.SearchTextChanged("a"),
+            OrderListIntent.StatusFilterPicked(OrderStatus.CONFIRMED),
+            OrderListIntent.FilterSheetTapped,
+        ).state
+
+        // When
+        val results = listOf(
+            opened,
+            reduceAll(opened, OrderListIntent.SheetSearchChanged("美")).state,
+            reduceAll(opened, OrderListIntent.SheetDatePeriodPicked(OrderListDatePeriod.THIS_WEEK)).state,
+            reduceAll(opened, OrderListIntent.SheetCategoryToggled("美妝")).state,
+            reduceAll(opened, OrderListIntent.SheetPaymentMethodPicked("Card")).state,
+        ).map { it.filterSheet?.hasActiveDraft }
+
+        // Then
+        assertEquals(listOf<Boolean?>(false, false, true, true, true), results)
     }
 
     // spectra-scenario: order-category-filter / Expansion resets on the next presentation

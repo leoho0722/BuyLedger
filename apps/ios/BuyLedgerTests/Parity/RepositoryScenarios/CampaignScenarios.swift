@@ -5,6 +5,8 @@
 //  Created by Leo Ho on 2026/12/23.
 //
 
+import Foundation
+
 @testable import BuyLedger
 
 /// 開團與行事曆提醒的讀寫情境
@@ -115,7 +117,7 @@ private extension CampaignScenarios {
         )
     }
 
-    /// 訂單使用去掉前後空白的新名稱，已有新名稱的訂單會出現兩次
+    /// 訂單使用去掉前後空白的新名稱，已有新名稱的訂單會出現兩次，照片不變
     var renamingCampaign: RepositoryScenario {
         RepositoryScenario(
             dataset: ParityDataset(
@@ -124,7 +126,11 @@ private extension CampaignScenarios {
                     ParityCampaign(id: "c2", name: "Summer"),
                 ],
                 orders: [
-                    ParityOrder(id: "A0001", campaignNames: ["Spring", "Autumn"]),
+                    ParityOrder(
+                        id: "A0001",
+                        campaignNames: ["Spring", "Autumn"],
+                        photos: [Data("photo A".utf8), Data("photo B".utf8)]
+                    ),
                     ParityOrder(id: "A0002", campaignNames: ["Summer", "Spring"]),
                     ParityOrder(id: "A0003", campaignNames: ["Spring sale"]),
                 ]
@@ -135,6 +141,7 @@ private extension CampaignScenarios {
                     previousName: "Spring"
                 ),
                 .fetchCampaigns,
+                .fetchOrderPhotos(id: "A0001"),
             ]
         )
     }

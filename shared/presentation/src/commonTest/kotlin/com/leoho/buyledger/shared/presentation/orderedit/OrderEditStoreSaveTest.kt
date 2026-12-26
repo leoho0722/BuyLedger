@@ -454,6 +454,31 @@ class OrderEditStoreSaveTest {
         assertEquals(listOf<PhotoInput>(PhotoInput.Stored("b"), PhotoInput.Stored("a")), call.input.photos)
     }
 
+    // spectra-scenario: order-campaign-assignment / Empty selection means unassigned
+    /** 驗證合併確認表單取消全部開團後儲存，合併訂單沒有任何開團 */
+    @Test
+    fun merge_取消全部開團後儲存_合併訂單沒有開團() = orderEditTest(
+        seed = OrderEditSeed.Merge("O1", "O2", keptPhotoHashes = emptyList()),
+        configure = {
+            register(formOrder(id = "O1", campaignNames = listOf("春季團")))
+            register(formOrder(id = "O2", campaignNames = listOf("夏季團")))
+        },
+    ) {
+        // Given
+        assertEquals(listOf("春季團", "夏季團"), form.campaignNames)
+
+        // When
+        send(
+            OrderEditIntent.CampaignToggled("春季團"),
+            OrderEditIntent.CampaignToggled("夏季團"),
+            OrderEditIntent.SaveTapped,
+        )
+
+        // Then
+        val call = assertIs<OrderWriteCall.Merge>(writes.calls.single())
+        assertEquals(emptyList(), call.input.order.campaignNames)
+    }
+
     // spectra-scenario: order-write-ordering / A merge source changed before the merge was saved
     /** 驗證合併來源在寫入前改過時不儲存，只能關閉 */
     @Test

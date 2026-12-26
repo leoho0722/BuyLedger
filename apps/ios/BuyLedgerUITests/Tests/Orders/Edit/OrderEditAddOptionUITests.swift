@@ -36,9 +36,11 @@ final class OrderEditAddOptionUITests: BLUITestCase {
     }
 
     // spectra-scenario: order-editor-options / A payment method added from the picker is accepted by the current source
-    /// 驗證選蝦皮後新增 JKO Pay，選擇器列出該項且表單選取它，重開選擇器仍列出，代表已加入蝦皮接受的清單
+    // spectra-scenario: option-picker / Add a payment method via the editor sheet
+    /// 驗證選蝦皮後新增無卡的 JKO Pay，選擇器列出該項且表單選取它，重開選擇器仍列出，代表已加入蝦皮接受的清單，
+    /// 付款方式主檔的分類只有無卡
     ///
-    /// - Throws: 必要的 UI 操作或返回選擇器的前置不成立時丟出 UITestError.stopped
+    /// - Throws: 必要的 UI 操作、返回選擇器或捨棄訂單的前置不成立時丟出 UITestError.stopped
     func testAddPaymentMethodTapped_從付款方式選擇器新增_回到選擇器且表單保留() throws {
         // Given
         // 新增的付款方式名稱，以英文避免輸入法影響輸入
@@ -50,6 +52,7 @@ final class OrderEditAddOptionUITests: BLUITestCase {
         let picker = try edit.openPaymentPicker()
         let editor = try picker.tapAddPaymentMethod()
         try editor.typeName(newPaymentMethod)
+        try editor.toggleCardless()
 
         // When
         try editor.tapSave()
@@ -69,5 +72,22 @@ final class OrderEditAddOptionUITests: BLUITestCase {
 
         // Then
         XCTAssertTrue(isStillListed, "重開付款方式選擇器後，新增的付款方式應仍在蝦皮接受的清單內")
+
+        // When
+        try reopenedPicker.tapBack()
+        try edit.tapCancel()
+        try app.tapAlertButton(label: "捨棄變更")
+        try requireCondition(edit.rootElement.waitForDisappearance(), in: app, "捨棄訂單後編輯表單未關閉")
+        let management = try LookupManagementScreen(app: app).open(.paymentMethods)
+        _ = Polling.wait(timeout: 10) { // 逾時由下方預期值斷言判定
+            management.paymentMethodClassification(named: newPaymentMethod) == "無卡"
+        }
+
+        // Then
+        XCTAssertEqual(
+            management.paymentMethodClassification(named: newPaymentMethod),
+            "無卡",
+            "只開無卡旗標新增的付款方式應保存為無卡，而且不是銀行匯款"
+        )
     }
 }

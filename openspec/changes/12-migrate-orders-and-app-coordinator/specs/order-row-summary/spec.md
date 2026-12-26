@@ -9,8 +9,8 @@ TO: ### Requirement: Row shows item details below the customer
 FROM: ### Requirement: Row third line shows product category as a tag
 TO: ### Requirement: Row shows the product categories as one tag
 
-- FROM: `### Requirement: Optional charged-amount trailing variant`
-- TO: `### Requirement: The order row has a status variant and a charged-amount variant`
+FROM: ### Requirement: Optional charged-amount trailing variant
+TO: ### Requirement: The order row has a status variant and a charged-amount variant
 
 ## MODIFIED Requirements
 
