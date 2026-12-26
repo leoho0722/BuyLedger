@@ -22,13 +22,17 @@ public sealed interface AiCredentialIssueResult {
      */
     public data class Issued(val credential: IssuedAiCredential) : AiCredentialIssueResult
 
-    /** 後端不再提供這個供應商；不是網路或驗證的錯誤，重試也不會成功 */
+    /**
+     * 後端不再提供這個供應商；不是網路或驗證的錯誤，重試也不會成功
+     *
+     * 只有狀態碼 400 而且錯誤代碼是 `unsupported_provider` 時使用
+     */
     public data object NotOffered : AiCredentialIssueResult
 
     /**
      * 取得失敗
      *
-     * @property failure 失敗的類別
+     * @property failure 失敗的類別；回應讀不懂或憑證解不開時是 [NetworkFailure.Decoding]
      */
     public data class Failed(val failure: NetworkFailure) : AiCredentialIssueResult
 }
@@ -56,9 +60,14 @@ public sealed interface AiModelMenuResult {
     /**
      * 取得成功
      *
-     * @property providers 這個版本支援的供應商，依顯示的順序；空的代表後端不再提供
+     * @property providers 回應中的全部供應商，依顯示的順序，包含這個版本不支援的
      */
-    public data class Success(val providers: List<AiMenuProvider>) : AiModelMenuResult
+    public data class Success(val providers: List<AiMenuProvider>) : AiModelMenuResult {
+
+        /** 這個版本支援的供應商，順序和 [providers] 相同；空的代表後端不再對這個版本提供 */
+        public val supportedProviders: List<AiMenuProvider>
+            get() = providers.filter { AiSummaryProviderOption.find(it.id) != null }
+    }
 
     /**
      * 取得失敗
@@ -77,6 +86,8 @@ public interface BackendAiService {
 
     /**
      * 取得一個供應商的憑證，每次都使用新的金鑰對
+     *
+     * 種類不認得時照樣解開並交出原文
      *
      * @param providerId 供應商代碼
      * @return 憑證或失敗的原因

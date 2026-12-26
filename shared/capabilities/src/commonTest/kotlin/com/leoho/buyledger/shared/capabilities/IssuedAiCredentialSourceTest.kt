@@ -2,6 +2,7 @@
 
 package com.leoho.buyledger.shared.capabilities
 
+import kotlin.coroutines.cancellation.CancellationException
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.time.Duration.Companion.hours
@@ -73,10 +74,10 @@ class IssuedAiCredentialSourceTest {
         advanceTimeBy((LIFETIME_SECONDS - 60).seconds)
 
         // When
-        val result = source.obtain(PROVIDER)
+        val results = listOf(source.obtain(PROVIDER), source.obtain(PROVIDER))
 
         // Then
-        assertEquals(makeAvailable("example-token-1"), result)
+        assertEquals(List(2) { makeAvailable("example-token-1") }, results)
         assertEquals(1, service.requestedProviderIds.size)
     }
 
@@ -143,6 +144,27 @@ class IssuedAiCredentialSourceTest {
         assertEquals(AiCredentialResult.Failed(NetworkFailure.Transport), first)
         assertEquals(20_000, waited)
         assertEquals(makeAvailable("example-token-1"), second)
+        assertEquals(1, service.requestedProviderIds.size)
+    }
+
+    /** 驗證逾時後立刻重試時，加入還在進行的請求 */
+    @Test
+    fun obtain_逾時後立刻重試_加入進行中的請求() = runTest {
+        // Given
+        val service = FakeBackendAiService {
+            delay(25.seconds)
+            makeIssued("example-token-$it")
+        }
+        val source = makeSource(service)
+        val timedOut = source.obtain(PROVIDER)
+
+        // When
+        val result = source.obtain(PROVIDER)
+
+        // Then
+        assertEquals(AiCredentialResult.Failed(NetworkFailure.Transport), timedOut)
+        assertEquals(makeAvailable("example-token-1"), result)
+        assertEquals(25_000, currentTime)
         assertEquals(1, service.requestedProviderIds.size)
     }
 
@@ -261,6 +283,27 @@ class IssuedAiCredentialSourceTest {
         assertEquals(1, service.requestedProviderIds.size)
     }
 
+    /** 驗證唯一等待的摘要關閉後立刻再開，加入還在進行的請求 */
+    @Test
+    fun obtain_唯一的摘要關閉後立刻再開_加入進行中的請求() = runTest {
+        // Given
+        val answer = CompletableDeferred<AiCredentialIssueResult>()
+        val service = FakeBackendAiService { answer.await() }
+        val source = makeSource(service)
+        val closed = async { source.obtain(PROVIDER) }
+        runCurrent()
+        closed.cancelAndJoin()
+
+        // When
+        val reopened = async { source.obtain(PROVIDER) }
+        runCurrent()
+        answer.complete(makeIssued("example-token-1"))
+
+        // Then
+        assertEquals(makeAvailable("example-token-1"), reopened.await())
+        assertEquals(1, service.requestedProviderIds.size)
+    }
+
     /** 驗證不同供應商的憑證分開取得與保留 */
     @Test
     fun obtain_不同的供應商_各自取得與保留() = runTest {
@@ -322,24 +365,26 @@ class IssuedAiCredentialSourceTest {
         assertEquals(AiCredentialResult.NotOffered, result)
     }
 
-    /** 驗證平台丟出錯誤時回報無法分類的失敗，下一次仍能取得 */
+    /** 驗證平台丟出一般錯誤或自行丟出取消時回報無法分類的失敗，下一次仍能取得 */
     @Test
     fun obtain_平台丟出錯誤_回報失敗且下一次重新取得() = runTest {
-        // Given
-        val service = FakeBackendAiService {
-            if (it == 1) error("example-failure")
-            makeIssued("example-token-$it")
+        for (error in listOf(IllegalStateException("example-failure"), CancellationException("example-cancel"))) {
+            // Given
+            val service = FakeBackendAiService {
+                if (it == 1) throw error
+                makeIssued("example-token-$it")
+            }
+            val source = makeSource(service)
+
+            // When
+            val results = listOf(source.obtain(PROVIDER), source.obtain(PROVIDER))
+
+            // Then
+            assertEquals(
+                listOf(AiCredentialResult.Failed(NetworkFailure.Unclassified), makeAvailable("example-token-2")),
+                results,
+            )
         }
-        val source = makeSource(service)
-
-        // When
-        val results = listOf(source.obtain(PROVIDER), source.obtain(PROVIDER))
-
-        // Then
-        assertEquals(
-            listOf(AiCredentialResult.Failed(NetworkFailure.Unclassified), makeAvailable("example-token-2")),
-            results,
-        )
     }
 
     /** 驗證 App 的範圍在等待期間結束時，等待的摘要收到失敗而不是無聲結束 */
@@ -466,6 +511,70 @@ class IssuedAiCredentialSourceTest {
         )
         assertEquals(2, requestCount)
         assertEquals(makeAvailable("example-token-3"), next)
+    }
+
+    // spectra-scenario: api-key-handling / The provider rejects the new credential as well
+    /** 驗證換到的憑證又被拒絕時只捨棄它，下一次與另一個摘要的換新都重新取得 */
+    @Test
+    fun discard_換到的又被拒絕_不請求且之後重新取得() = runTest {
+        for (isReplacedByOther in listOf(false, true)) {
+            // Given
+            val service = FakeBackendAiService { makeIssued("example-token-$it") }
+            val source = makeSource(service)
+            source.obtain(PROVIDER)
+            source.replace(PROVIDER, makeCredential("example-token-1"))
+
+            // When
+            source.discard(PROVIDER, makeCredential("example-token-2"))
+            runCurrent()
+            val requestCount = service.requestedProviderIds.size
+            val next = if (isReplacedByOther) {
+                source.replace(PROVIDER, makeCredential("example-token-1"))
+            } else {
+                source.obtain(PROVIDER)
+            }
+
+            // Then
+            assertEquals(2, requestCount)
+            assertEquals(makeAvailable("example-token-3"), next)
+        }
+    }
+
+    /** 驗證記憶體內已經是別的憑證時不捨棄它 */
+    @Test
+    fun discard_記憶體內是別的憑證_保留它() = runTest {
+        // Given
+        val service = FakeBackendAiService { makeIssued("example-token-$it") }
+        val source = makeSource(service)
+        source.obtain(PROVIDER)
+
+        // When
+        source.discard(PROVIDER, makeCredential("example-token-0"))
+        val result = source.obtain(PROVIDER)
+
+        // Then
+        assertEquals(makeAvailable("example-token-1"), result)
+        assertEquals(1, service.requestedProviderIds.size)
+    }
+
+    /** 驗證請求還在進行時捨棄的憑證，請求又拿到它也不保留 */
+    @Test
+    fun discard_請求進行中且拿到被捨棄的_不保留() = runTest {
+        // Given
+        val answer = CompletableDeferred<AiCredentialIssueResult>()
+        val service = FakeBackendAiService { if (it == 1) answer.await() else makeIssued("example-token-$it") }
+        val source = makeSource(service)
+        val waiting = async { source.obtain(PROVIDER) }
+        runCurrent()
+
+        // When
+        source.discard(PROVIDER, makeCredential("example-token-1"))
+        answer.complete(makeIssued("example-token-1"))
+        waiting.await()
+        val next = source.obtain(PROVIDER)
+
+        // Then
+        assertEquals(makeAvailable("example-token-2"), next)
     }
 
     /**

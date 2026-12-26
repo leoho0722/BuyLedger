@@ -1,5 +1,6 @@
 package com.leoho.buyledger.shared.capabilities
 
+import kotlin.coroutines.cancellation.CancellationException
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -24,16 +25,42 @@ class BackendAiServiceTest {
         assertFalse(printed.contains("example-token-print"))
     }
 
-    /** 驗證平台丟出錯誤時轉成無法分類的失敗 */
+    /** 驗證平台丟出一般錯誤或自行丟出取消時，都轉成無法分類的失敗 */
     @Test
     fun issueCredentialOrFailure_平台丟出錯誤_回報無法分類() = runTest {
+        for (error in listOf(IllegalStateException("example-failure"), CancellationException("example-cancel"))) {
+            // Given
+            val service = FakeBackendAiService { throw error }
+
+            // When
+            val result = service.issueCredentialOrFailure("anthropic")
+
+            // Then
+            assertEquals(AiCredentialIssueResult.Failed(NetworkFailure.Unclassified), result)
+        }
+    }
+
+    /** 驗證選單有這個版本不支援的供應商時略過它，只剩不支援的時候是空的 */
+    @Test
+    fun supportedProviders_含有不支援的供應商_略過它() {
         // Given
-        val service = FakeBackendAiService { error("example-failure") }
+        val supported = makeProvider(AiSummaryProviderOption.ANTHROPIC.id)
+        val unsupported = makeProvider("example-provider")
 
         // When
-        val result = service.issueCredentialOrFailure("anthropic")
+        val providers = listOf(listOf(unsupported, supported), listOf(unsupported))
+            .map { AiModelMenuResult.Success(it).supportedProviders }
 
         // Then
-        assertEquals(AiCredentialIssueResult.Failed(NetworkFailure.Unclassified), result)
+        assertEquals(listOf(listOf(supported), emptyList()), providers)
     }
+
+    /**
+     * 建立只有一個模型的供應商
+     *
+     * @param id 供應商代碼
+     * @return 供應商
+     */
+    private fun makeProvider(id: String): AiMenuProvider =
+        AiMenuProvider(id, defaultModel = "example-model", models = listOf(AiMenuModel("example-model", "Example")))
 }

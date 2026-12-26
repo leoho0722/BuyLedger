@@ -1,5 +1,6 @@
 package com.leoho.buyledger.shared.capabilities
 
+import kotlin.coroutines.cancellation.CancellationException
 import kotlin.time.Clock
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
@@ -43,17 +44,19 @@ public class IssuedAiCredentialSource(
      *
      * @param providerId 供應商代碼
      * @return 憑證或失敗的類別
+     * @throws CancellationException 呼叫端被取消時；請求照常進行
      */
     public suspend fun obtain(providerId: String): AiCredentialResult = resolve(providerId, rejected = null)
 
     /**
      * 供應商拒絕憑證之後換一個新的，每個摘要只呼叫一次
      *
-     * 只用在供應商回報驗證失敗；沒有權限時換新也不會成功
+     * 只用在供應商回報驗證失敗；沒有權限時換新也不會成功。換到的憑證又被拒絕時改呼叫 [discard]
      *
      * @param providerId 供應商代碼
      * @param rejected 被拒絕的憑證
      * @return 和 [rejected] 不同的憑證，或失敗的類別
+     * @throws CancellationException 呼叫端被取消時；請求照常進行
      */
     public suspend fun replace(providerId: String, rejected: AiCredential): AiCredentialResult {
         val result = resolve(providerId, rejected)
@@ -65,11 +68,28 @@ public class IssuedAiCredentialSource(
     }
 
     /**
+     * 捨棄被供應商拒絕的憑證，不向後端取得新的
+     *
+     * 用在 [replace] 換到的憑證又被拒絕時：留著它，下一次摘要會先用一次已知無效的憑證
+     *
+     * @param providerId 供應商代碼
+     * @param rejected 被拒絕的憑證
+     * @throws CancellationException 呼叫端被取消時
+     */
+    public suspend fun discard(providerId: String, rejected: AiCredential) {
+        mutex.withLock {
+            if (kept[providerId]?.credential == rejected) kept.remove(providerId)
+            requests[providerId]?.let { it.rejected += rejected }
+        }
+    }
+
+    /**
      * 使用記憶體內的憑證，或等待向後端的請求
      *
      * @param providerId 供應商代碼
      * @param rejected 不可以再使用的憑證；沒有時為 `null`
      * @return 憑證或失敗的類別
+     * @throws CancellationException 呼叫端被取消時；請求照常進行
      */
     private suspend fun resolve(providerId: String, rejected: AiCredential?): AiCredentialResult {
         val request = mutex.withLock {
@@ -144,6 +164,7 @@ public class IssuedAiCredentialSource(
          * 等待請求的結果
          *
          * @return 請求的結果；App 的範圍已經結束時是 [NetworkFailure.Unclassified]
+         * @throws CancellationException 呼叫端被取消時；請求照常進行
          */
         suspend fun awaitResult(): AiCredentialResult {
             // `await` 會把請求的取消丟給沒有被取消的呼叫端，摘要會無聲結束

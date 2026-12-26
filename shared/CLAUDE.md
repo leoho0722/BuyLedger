@@ -127,12 +127,15 @@
 - **後端發放的 AI 憑證只經 `IssuedAiCredentialSource` 取得，整個 App 共用一份**：各自建立時，同時開始的兩個摘要會各取一次憑證。
   - 憑證只放在記憶體，不寫進檔案、Keychain 或偏好設定。
   - 供應商回報驗證失敗時才呼叫 `replace`，每個摘要一次；回報沒有權限時不呼叫，換新也不會成功。
+  - 換到的憑證又被拒絕時呼叫 `discard`，不再換新：留著它，下一次摘要會先用一次已知無效的憑證。
   - `scope` 傳入壽命和 App 相同的範圍：用畫面的範圍時，關閉一個視窗會讓另一個視窗的摘要失敗。
 - **後端請求 (`backend-client-cases.json`)**：
   - 每個請求附上 App Check token；AI 憑證用 limited-use token，其他路由用一般的 token。
   - 只有回應 401 時換新 token 再送一次，其他結果都不重試；第二次仍是 401 時是 `AppVerificationFailed`。
   - 拿不到 token 時不送請求：連不上 App Check 或逾時是 `Transport`，其他原因是 `AppVerificationFailed`。
   - 先看狀態碼再讀內容：API Gateway 自己回的錯誤沒有後端的格式。
+  - AI 憑證只有狀態碼 400 而且錯誤代碼是 `unsupported_provider` 時是 `NotOffered`；401 依上面的規則，其他非 2xx 都是 `Http`，讀不懂或解不開是 `Decoding`。
+  - 模型選單由平台交出回應中的全部供應商，這個版本不支援的由 `AiModelMenuResult.Success.supportedProviders` 略過。
 - **匯率 (`exchange-rate-cases.json`)**：
   - 匯率取回應文字的十進位寫法，全程不經過浮點數；數字以字串寫成時算讀不懂。
   - 結果的基準幣別是請求的那一個，不看回應的 `base_code`；沒有時間時用現在的時間；沒有匯率表時是空的表，不算失敗。
