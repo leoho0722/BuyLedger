@@ -10,89 +10,16 @@ concurrency:
 
 permissions:
   contents: read
+  actions: read
 
 env:
   MOBILEBUILDMCP_VERSION: "2.7.1"
 
 jobs:
-  prepare:
-    name: Prepare caches
+  quiet-early:
+    name: Quiet simulator, boot early
     runs-on: xcode-27
     timeout-minutes: 75
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v7
-
-      - name: Restore Firebase configuration from committed template
-        # GoogleService-Info.plist 被 .gitignore 排除；值一律為明顯佔位字串，不含任何真實識別碼
-        run: |
-          cp apps/ios/BuyLedger/Resources/GoogleService-Info.example.plist apps/ios/BuyLedger/Resources/GoogleService-Info.plist
-          # 複製後只修改 CI 產生的檔案，將 API_KEY placeholder 換成格式合法的範例 key
-          plutil -replace API_KEY -string "A00000000000000000000000000000000000000" apps/ios/BuyLedger/Resources/GoogleService-Info.plist
-
-      - name: Restore API key configuration from committed template
-        # Config.xcconfig 同樣被 .gitignore 排除；是 app target 兩個 configuration 的 baseConfigurationReference，缺檔會讓建置產生警告
-        run: cp apps/ios/BuyLedger/Resources/Config.example.xcconfig apps/ios/BuyLedger/Resources/Config.xcconfig
-
-      - name: Install pinned mobilebuildmcp CLI
-        run: npm install -g "mobilebuildmcp@${MOBILEBUILDMCP_VERSION}"
-
-      - name: Print runner Xcode version
-        run: |
-          echo "Xcode $(xcodebuild -version | awk 'NR==1 {print $2}')"
-
-      - name: Resolve simulator by identifier
-        id: sim
-        run: |
-          set -euo pipefail
-          mobilebuildmcp simulator list --output json > "$RUNNER_TEMP/simulators.json"
-          cat "$RUNNER_TEMP/simulators.json"
-          SIM_ID=$(jq -r '
-            [ .data.simulators[]
-              | select(.isAvailable == true)
-              | select(.name | test("^iPhone"))
-              | select((.runtime | capture("iOS (?<major>[0-9]+)").major | tonumber) >= 26)
-            ] | sort_by(.runtime) | last | .simulatorId // empty
-          ' "$RUNNER_TEMP/simulators.json")
-          if [ -z "$SIM_ID" ]; then
-            echo "::error::找不到符合 iOS 26 以上版本的可用 iPhone 模擬器執行環境，拒絕退回舊版執行環境"
-            exit 1
-          fi
-          echo "simulator-id=$SIM_ID" >> "$GITHUB_OUTPUT"
-
-      - name: Set up shared Kotlin build
-        # App 的建置會執行 shared/ 的 Gradle build
-        uses: ./.github/actions/setup-shared-build
-
-      - name: Measure
-        env:
-          SIM_ID: ${{ steps.sim.outputs.simulator-id }}
-          ONLY: /LayerBoundaryTests
-        run: .github/scripts/trial.sh COMPILATION_CACHE_ENABLE_CACHING=YES COMPILATION_CACHE_ENABLE_DIAGNOSTIC_REMARKS=YES COMPILATION_CACHE_CAS_PATH=${{ runner.temp }}/cas COMPILER_INDEX_STORE_ENABLE=NO
-
-      - if: always()
-        run: cat "$RUNNER_TEMP/boot.log" || true
-
-      - name: Pack caches
-        run: |
-          mkdir -p "$RUNNER_TEMP/pack"
-          time tar -C "$RUNNER_TEMP" -cf - cas | zstd -T0 -3 -q -o "$RUNNER_TEMP/pack/cas.tar.zst"
-          time tar -C "$RUNNER_TEMP" -cf - dd/SourcePackages | zstd -T0 -3 -q -o "$RUNNER_TEMP/pack/spm.tar.zst"
-          time tar -cf - shared/.gradle shared/build shared/*/build | zstd -T0 -3 -q -o "$RUNNER_TEMP/pack/shared.tar.zst"
-          ls -lh "$RUNNER_TEMP/pack"
-
-      - uses: actions/upload-artifact@v7
-        with:
-          name: caches
-          path: ${{ runner.temp }}/pack
-          compression-level: 0
-          retention-days: 1
-
-  warm-app:
-    name: Warm (one app file changed)
-    runs-on: xcode-27
-    timeout-minutes: 75
-    needs: prepare
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -139,7 +66,7 @@ jobs:
 
       - name: Boot simulator in background
         run: |
-          nohup bash -c 'mobilebuildmcp simulator boot --simulator-id "${{ steps.sim.outputs.simulator-id }}"; date; xcrun simctl bootstatus "${{ steps.sim.outputs.simulator-id }}"; date' > "$RUNNER_TEMP/boot.log" 2>&1 &
+          nohup bash -c 'date; .github/scripts/boot-quiet-simulator.sh "${{ steps.sim.outputs.simulator-id }}"; date' > "$RUNNER_TEMP/boot.log" 2>&1 &
 
       - name: Set up shared Kotlin build
         # App 的建置會執行 shared/ 的 Gradle build
@@ -149,6 +76,8 @@ jobs:
         with:
           name: caches
           path: ${{ runner.temp }}/pack
+          run-id: 51986328259
+          github-token: ${{ github.token }}
 
       - name: Unpack caches
         run: |
@@ -160,6 +89,7 @@ jobs:
 
       - name: Measure
         env:
+          BOOT: early
           SIM_ID: ${{ steps.sim.outputs.simulator-id }}
         run: .github/scripts/trial.sh COMPILATION_CACHE_ENABLE_CACHING=YES COMPILATION_CACHE_ENABLE_DIAGNOSTIC_REMARKS=YES COMPILATION_CACHE_CAS_PATH=${{ runner.temp }}/cas COMPILER_INDEX_STORE_ENABLE=NO
 
@@ -169,15 +99,14 @@ jobs:
       - if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: warm-app
+          name: quiet-early
           path: ${{ runner.temp }}/out
           retention-days: 3
 
-  warm-shared:
-    name: Warm (one Kotlin file changed)
+  quiet-late:
+    name: Quiet simulator, boot after build
     runs-on: xcode-27
     timeout-minutes: 75
-    needs: prepare
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -222,10 +151,6 @@ jobs:
       - name: Stop Spotlight indexing
         run: sudo mdutil -a -i off || true
 
-      - name: Boot simulator in background
-        run: |
-          nohup bash -c 'mobilebuildmcp simulator boot --simulator-id "${{ steps.sim.outputs.simulator-id }}"; date; xcrun simctl bootstatus "${{ steps.sim.outputs.simulator-id }}"; date' > "$RUNNER_TEMP/boot.log" 2>&1 &
-
       - name: Set up shared Kotlin build
         # App 的建置會執行 shared/ 的 Gradle build
         uses: ./.github/actions/setup-shared-build
@@ -234,6 +159,8 @@ jobs:
         with:
           name: caches
           path: ${{ runner.temp }}/pack
+          run-id: 51986328259
+          github-token: ${{ github.token }}
 
       - name: Unpack caches
         run: |
@@ -241,10 +168,11 @@ jobs:
           zstd -dc "$RUNNER_TEMP/pack/spm.tar.zst" | tar -C "$RUNNER_TEMP" -xf - &
           zstd -dc "$RUNNER_TEMP/pack/shared.tar.zst" | tar -xf - &
           wait
-          printf "\n/** 試驗 */\npublic val ciTrialMarker: Int = 1\n" >> shared/core-model/src/commonMain/kotlin/com/leoho/buyledger/shared/coremodel/Campaign.kt
+          echo "// trial" >> apps/ios/BuyLedger/App/BuyLedgerApp.swift
 
       - name: Measure
         env:
+          BOOT: late
           SIM_ID: ${{ steps.sim.outputs.simulator-id }}
         run: .github/scripts/trial.sh COMPILATION_CACHE_ENABLE_CACHING=YES COMPILATION_CACHE_ENABLE_DIAGNOSTIC_REMARKS=YES COMPILATION_CACHE_CAS_PATH=${{ runner.temp }}/cas COMPILER_INDEX_STORE_ENABLE=NO
 
@@ -254,7 +182,7 @@ jobs:
       - if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: warm-shared
+          name: quiet-late
           path: ${{ runner.temp }}/out
           retention-days: 3
 

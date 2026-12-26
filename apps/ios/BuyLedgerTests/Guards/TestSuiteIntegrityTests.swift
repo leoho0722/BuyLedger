@@ -236,7 +236,9 @@ private extension TestSuiteIntegrityTests {
         }
         var findings: [String] = []
         let lines = source.components(separatedBy: "\n")
-        for (index, line) in lines.enumerated() where !isCommentLine(line) {
+        // 規則含 `Store`，沒出現的行不必比對
+        for (index, line) in lines.enumerated()
+            where line.contains("Store") && !isCommentLine(line) {
             if line.range(of: storeConstructionPattern, options: .regularExpression) != nil {
                 findings.append("\(relativePath):\(index + 1)")
             }

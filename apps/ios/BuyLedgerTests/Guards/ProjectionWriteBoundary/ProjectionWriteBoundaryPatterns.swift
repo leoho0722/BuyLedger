@@ -43,6 +43,10 @@ extension ProjectionWriteBoundaryPatterns {
     /// - Returns: 是否有寫入
     /// - Throws: 正規表示式建立失敗時丟出錯誤
     static func isWritten(_ property: String, in line: String) throws -> Bool {
+        // 每條規則都含屬性名稱，沒出現就不必建立規則
+        guard line.contains(property) else {
+            return false
+        }
         for prefix in ["state", "self"] {
             if try assignmentPattern(prefix: prefix, property: property).firstMatch(
                 in: line,
@@ -88,12 +92,7 @@ extension ProjectionWriteBoundaryPatterns {
 
         for file in files {
             let content = try String(contentsOf: file, encoding: .utf8)
-            var stripMode = SwiftSourceStripping.StripMode.normal
-            for rawLine in content.components(separatedBy: "\n") {
-                let stripped = SwiftSourceStripping.stripCommentsAndStrings(
-                    from: rawLine,
-                    mode: &stripMode
-                )
+            for stripped in SwiftSourceStripping.strippedLines(of: content) {
                 if pattern.firstMatch(in: stripped, range: fullRange(of: stripped)) != nil {
                     return true
                 }
@@ -134,10 +133,7 @@ extension ProjectionWriteBoundaryPatterns {
         guard relativePath != owner.homeFileRelativePath else {
             return []
         }
-        var mode = SwiftSourceStripping.StripMode.normal
-        let lines = source.components(separatedBy: "\n").map {
-            SwiftSourceStripping.stripCommentsAndStrings(from: $0, mode: &mode)
-        }
+        let lines = SwiftSourceStripping.strippedLines(of: source)
         let stripped = lines.joined(separator: "\n")
         let escapedOwner = NSRegularExpression.escapedPattern(for: owner.name)
         let parameters = try NSRegularExpression(

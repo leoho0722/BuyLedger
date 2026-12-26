@@ -144,13 +144,9 @@ private extension InputFieldConventionScanTests {
         for file in try SwiftSourceFiles.swiftFiles(under: root) {
             let text = try String(contentsOf: file, encoding: .utf8)
             let relativePath = SwiftSourceFiles.relativePath(of: file, under: root)
-            var mode = DesignSystemSourceLexer.StripMode.normal
+            let lines = DesignSystemSourceLexer.strippedLines(of: text)
 
-            for (index, line) in text.components(separatedBy: "\n").enumerated() {
-                let stripped = DesignSystemSourceLexer.stripCommentsAndStrings(
-                    from: line,
-                    mode: &mode
-                )
+            for (index, stripped) in lines.enumerated() {
                 let range = NSRange(stripped.startIndex..., in: stripped)
                 if regex.firstMatch(in: stripped, range: range) != nil {
                     occurrences.append(Occurrence(file: relativePath, line: index + 1))

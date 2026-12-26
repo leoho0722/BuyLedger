@@ -14,15 +14,25 @@ for s in "$@"; do args+=(--extra-args "$s"); done
 sysctl -n hw.ncpu hw.memsize
 ( while true; do echo "== $(date +%H:%M:%S) $(sysctl -n vm.loadavg vm.swapusage | tr '\n' ' ')"; memory_pressure -Q | tail -1 | grep -oE '[0-9]+%'; ps -Ao pcpu,comm -r 2>/dev/null | sed -n 2,8p | awk '{n=split($0,a,"/"); printf "%s%% %s | ", $1, (n>1?a[n]:$2)} END{print ""}'; sleep 30; done ) > "$RUNNER_TEMP/mem.log" 2>&1 &
 sampler=$!
-mobilebuildmcp simulator test --project-path apps/ios/BuyLedger.xcodeproj --scheme BuyLedger \
-  --simulator-id "$SIM_ID" --derived-data-path "$RUNNER_TEMP/dd" "${args[@]}" --output raw 2>&1 \
-  | perl -MPOSIX -ne 'BEGIN{$|=1} print strftime("%H:%M:%S ",localtime).$_' > "$RUNNER_TEMP/raw.log"
-code=${PIPESTATUS[0]}
+stamp() { perl -MPOSIX -ne 'BEGIN{$|=1} print strftime("%H:%M:%S ",localtime).$_'; }
+if [ "${BOOT:-}" = late ]; then
+  mobilebuildmcp simulator build --build-for-testing --test-products-path "$RUNNER_TEMP/products.xctestproducts" \
+    --project-path apps/ios/BuyLedger.xcodeproj --scheme BuyLedger \
+    --simulator-id "$SIM_ID" --derived-data-path "$RUNNER_TEMP/dd" "${args[@]}" --output raw 2>&1 | stamp > "$RUNNER_TEMP/raw.log"
+  .github/scripts/boot-quiet-simulator.sh "$SIM_ID" 2>&1 | stamp | tee -a "$RUNNER_TEMP/raw.log"
+  mobilebuildmcp simulator test --test-products-path "$RUNNER_TEMP/products.xctestproducts" \
+    --simulator-id "$SIM_ID" "${args[@]}" --output raw 2>&1 | stamp >> "$RUNNER_TEMP/raw.log"
+  code=${PIPESTATUS[0]}
+else
+  mobilebuildmcp simulator test --project-path apps/ios/BuyLedger.xcodeproj --scheme BuyLedger \
+    --simulator-id "$SIM_ID" --derived-data-path "$RUNNER_TEMP/dd" "${args[@]}" --output raw 2>&1 | stamp > "$RUNNER_TEMP/raw.log"
+  code=${PIPESTATUS[0]}
+fi
 kill "$sampler"
 L="$RUNNER_TEMP/raw.log"
 echo "##### 行數與里程碑"; wc -l "$L"
 sed -n '1p;$p' "$L" | cut -c1-200
-grep -nE 'Resolve Package|Resolved source packages|Build description|BUILD SUCCEEDED|TEST BUILD|TEST EXECUTE|Test run started|Test run with|BUILD SUCCESSFUL|PhaseScriptExecution|Testing started|Test Suite .All tests' "$L" | cut -c1-220 | head -60
+grep -nE '個背景服務|error: |Resolve Package|Resolved source packages|Build description|BUILD SUCCEEDED|TEST BUILD|TEST EXECUTE|Test run started|Test run with|BUILD SUCCESSFUL|PhaseScriptExecution|Testing started|Test Suite .All tests' "$L" | cut -c1-220 | head -60
 echo "##### 每分鐘的主要工作"
 awk '{m=substr($1,1,5); c[m" "$2]++} END{for(k in c) if(c[k]>=8) print k, c[k]}' "$L" | grep -E ' (Swift[A-Za-z]*|Compile[A-Za-z]*|Ld|Libtool|ScanDependencies|Clang[A-Za-z]*|CodeSign|CopySwiftLibs|✔|◇|Test) ' | sort | head -150
 echo "##### 建置時間摘要"; grep -A45 'Build Timing Summary' "$L" | cut -c1-160 | head -100

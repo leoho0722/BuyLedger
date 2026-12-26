@@ -202,12 +202,7 @@ extension ProjectionWriteBoundaryScanner {
         relativePath: String,
         source: String
     ) throws -> [Violation] {
-        var mode = SwiftSourceStripping.StripMode.normal
-        let stripped = source.components(separatedBy: "\n")
-            .map {
-                SwiftSourceStripping.stripCommentsAndStrings(from: $0, mode: &mode)
-            }
-            .joined(separator: "\n")
+        let stripped = SwiftSourceStripping.strippedLines(of: source).joined(separator: "\n")
         let text = stripped as NSString
         var violations: [Violation] = []
 
@@ -285,16 +280,12 @@ extension ProjectionWriteBoundaryScanner {
         guard relativePath != rootFeatureRelativePath else {
             return []
         }
-        var mode = SwiftSourceStripping.StripMode.normal
-        let stripped = source.components(separatedBy: "\n")
-            .map {
-                SwiftSourceStripping.stripCommentsAndStrings(from: $0, mode: &mode)
-            }
-            .joined(separator: "\n")
+        let stripped = SwiftSourceStripping.strippedLines(of: source).joined(separator: "\n")
         let text = stripped as NSString
         var violations: [Violation] = []
         for owner in projectionOwners {
-            for property in owner.properties {
+            // 規則含屬性名稱，沒出現就不必建立規則
+            for property in owner.properties where stripped.contains(property) {
                 let pattern = try ProjectionWriteBoundaryPatterns.rootProjectionWritePattern(
                     rootKey: owner.rootStateKey,
                     property: property
@@ -342,12 +333,7 @@ private extension ProjectionWriteBoundaryScanner {
         guard relativePath.hasPrefix("Features/Orders/") else {
             return []
         }
-        var mode = SwiftSourceStripping.StripMode.normal
-        let stripped = source.components(separatedBy: "\n")
-            .map {
-                SwiftSourceStripping.stripCommentsAndStrings(from: $0, mode: &mode)
-            }
-            .joined(separator: "\n")
+        let stripped = SwiftSourceStripping.strippedLines(of: source).joined(separator: "\n")
         let text = stripped as NSString
         let declaration = #"@SharedReader\s+var\s+campaigns\b"#
         let isReaderFile = relativePath != "Features/Orders/Presentation/Root/OrdersFeature.swift"
@@ -450,19 +436,14 @@ private extension ProjectionWriteBoundaryScanner {
         relativePath: String,
         owner: ProjectionOwner
     ) throws -> [Violation] {
-        let rawLines = source.components(separatedBy: "\n")
-        var stripMode = SwiftSourceStripping.StripMode.normal
         var depth = 0
         var ownerBlockStartDepths: [Int] = []
         var violations: [Violation] = []
 
-        for (index, rawLine) in rawLines.enumerated() {
-            let stripped = SwiftSourceStripping.stripCommentsAndStrings(
-                from: rawLine,
-                mode: &stripMode
-            )
+        for (index, stripped) in SwiftSourceStripping.strippedLines(of: source).enumerated() {
 
-            if stripped.contains("{"), try opensOwnerContext(stripped, ownerName: owner.name) {
+            if stripped.contains("{"), stripped.contains(owner.name),
+               try opensOwnerContext(stripped, ownerName: owner.name) {
                 ownerBlockStartDepths.append(depth + 1)
             }
 
@@ -523,19 +504,13 @@ private extension ProjectionWriteBoundaryScanner {
             return []
         }
 
-        let rawLines = source.components(separatedBy: "\n")
-        var stripMode = SwiftSourceStripping.StripMode.normal
         var violations: [Violation] = []
         let escapedOwner = NSRegularExpression.escapedPattern(for: owner.name)
         let pattern = try NSRegularExpression(
             pattern: #"\binout\s+"# + escapedOwner + #"\.State\b"#
         )
 
-        for (index, rawLine) in rawLines.enumerated() {
-            let stripped = SwiftSourceStripping.stripCommentsAndStrings(
-                from: rawLine,
-                mode: &stripMode
-            )
+        for (index, stripped) in SwiftSourceStripping.strippedLines(of: source).enumerated() {
             if pattern.firstMatch(
                 in: stripped,
                 range: ProjectionWriteBoundaryPatterns.fullRange(of: stripped)
