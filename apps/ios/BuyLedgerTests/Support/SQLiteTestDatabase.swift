@@ -33,6 +33,8 @@ extension SQLiteTestDatabase {
         defer { sqlite3_close_v2(database) }
         let openCode = sqlite3_open_v2(url.path(percentEncoded: false), &database, flags, nil)
         try #require(openCode == SQLITE_OK)
+        // 受測程式可能正在背景寫入同一個檔案，沒有設定等待時間時會立刻失敗
+        sqlite3_busy_timeout(database, 5_000)
 
         var pointer: OpaquePointer?
         defer { sqlite3_finalize(pointer) }
