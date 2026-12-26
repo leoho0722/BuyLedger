@@ -3,6 +3,8 @@ name: CI
 # 版本庫層級守門：推送與拉取請求依改動的檔案決定要跑的測試，只改 Markdown 時全部略過；
 # iOS 單元測試只在 apps/ios/、shared/ 或 .github/ 有 Markdown 以外的變動時執行；
 # 共用模組的 Android host 與 iOS 模擬器測試只在 shared/ 或 .github/ 有 Markdown 以外的變動時執行；
+# 後端檢查只在 apps/backend/、shared/backend-contract/ 或 .github/ 有 Markdown 以外的變動時執行；
+# .github/ 底下的 backend-deploy.yml 只影響後端，改到它時不因此執行 iOS 與共用模組的測試；
 # 以上依改動決定的測試在手動觸發時一律執行；UI 回歸僅在手動觸發時執行 (需 macOS runner 與模擬器、單輪約數十分鐘，故不掛 push/PR)
 on:
   push:
@@ -16,9 +18,15 @@ concurrency:
   group: ci-${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
   cancel-in-progress: true
 
+# 檢查只需要讀取原始碼
+permissions:
+  contents: read
+
 env:
   # 建置流程一律使用專案指定的建置 CLI，版本釘選以確保結果可重現；升級時同步更新此處與平台 CLAUDE.md
   MOBILEBUILDMCP_VERSION: "2.7.1"
+  # 檢查後端的 CloudFormation 模板
+  CFN_LINT_VERSION: "1.64.0"
 
 # 測試卡住時 (例如取消沒有傳到 Kotlin) 不會自己結束，每個 job 都設時限
 jobs:
@@ -29,6 +37,7 @@ jobs:
     outputs:
       shared: ${{ steps.compare.outputs.shared }}
       ios: ${{ steps.compare.outputs.ios }}
+      backend: ${{ steps.compare.outputs.backend }}
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -54,9 +63,63 @@ jobs:
             fi
           }
 
-          report shared shared .github
+          # 後端的部署流程不會影響 App 與共用模組
+          backend_only=':(exclude).github/workflows/backend-deploy.yml'
+          report shared shared .github "$backend_only"
           # App 的建置會編譯 shared/，因此 shared/ 有變動時也要跑 iOS 單元測試
-          report ios apps/ios shared .github
+          report ios apps/ios shared .github "$backend_only"
+          # 契約樣本由後端與各 App 的測試共用，改到樣本時後端也要重新比對
+          report backend apps/backend shared/backend-contract .github
+
+  backend-tests:
+    name: Backend Tests
+    needs: changes
+    if: needs.changes.outputs.backend == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: apps/backend
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Set up Go
+        uses: actions/setup-go@v7
+        with:
+          go-version-file: apps/backend/go.mod
+          cache-dependency-path: apps/backend/go.sum
+
+      - name: Check source format
+        run: |
+          unformatted=$(gofmt -l .)
+          if [ -n "$unformatted" ]; then
+            echo "以下檔案沒有套用 gofmt："
+            echo "$unformatted"
+            exit 1
+          fi
+
+      - name: Vet
+        run: go vet ./...
+
+      - name: Test with race detector
+        run: go test -race -count=1 ./...
+
+      - name: Package the functions for Lambda
+        run: scripts/build-packages.sh "$RUNNER_TEMP/packages"
+
+      - name: Check shell scripts
+        run: shellcheck -x scripts/*.sh
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          enable-cache: false
+
+      - name: Check CloudFormation templates
+        run: >-
+          uvx "cfn-lint==$CFN_LINT_VERSION" --regions ap-northeast-1 --
+          infra/bootstrap.yaml infra/service.yaml
 
   shared-tests:
     name: Shared Tests (Android host)

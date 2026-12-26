@@ -1,0 +1,423 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: >-
+  BuyLedger backend: public address, alarm topic, artifact bucket and deployment identities of one environment.
+  Deployed by the developer, once for test and once for production.
+
+# 由開發者在本機部署，每個環境各一次，步驟見 apps/backend/README.md
+#
+# 部署流程不可以改的，或換掉就回不來的資源放在這裡，其餘放在 service.yaml
+# 部署流程的身分沒有修改這個 stack 的權限
+
+Parameters:
+  Environment:
+    Type: String
+    AllowedValues: [test, production]
+  GitHubSubjectPrefix:
+    Type: String
+    Description: The repository part of the immutable OIDC subject, repo:OWNER@OWNER-ID/REPO@REPO-ID
+    # 含數字 ID 的格式，舊名稱被別人取用時也不能冒充；改名或移轉後名稱的部分會變，要重新部署這個 stack
+    AllowedPattern: ^repo:[^@/:*?]+@[0-9]+/[^@/:*?]+@[0-9]+$
+
+Resources:
+  # App 內寫死了這個 API 的主機名稱，換掉它，已安裝的 App 就找不到後端；路由與節流在 service.yaml
+  # 建立失敗時才刪除，否則會留下沒有人管理的 API
+  Api:
+    Type: AWS::ApiGatewayV2::Api
+    DeletionPolicy: RetainExceptOnCreate
+    UpdateReplacePolicy: Retain
+    Properties:
+      Name: !Sub buyledger-backend-${Environment}
+      ProtocolType: HTTP
+
+  # 收件地址由開發者在 AWS 主控台訂閱，不寫進公開的 repo；topic 不隨部署重建，訂閱才不會消失
+  AlarmTopic:
+    Type: AWS::SNS::Topic
+    Properties:
+      TopicName: !Sub buyledger-backend-${Environment}-alarms
+      DisplayName: !Sub BuyLedger ${Environment}
+
+  # 每個環境各有一個 bucket，測試環境的角色不能替換正式環境要用的執行檔
+  # 不設過期刪除：部署失敗時 CloudFormation 要取回上一版的執行檔才能復原
+  ArtifactBucket:
+    Type: AWS::S3::Bucket
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      OwnershipControls:
+        Rules:
+          - ObjectOwnership: BucketOwnerEnforced
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault:
+              SSEAlgorithm: AES256
+
+  ArtifactBucketPolicy:
+    Type: AWS::S3::BucketPolicy
+    Properties:
+      Bucket: !Ref ArtifactBucket
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Sid: DenyInsecureTransport
+            Effect: Deny
+            Principal: "*"
+            Action: s3:*
+            Resource:
+              - !GetAtt ArtifactBucket.Arn
+              - !Sub ${ArtifactBucket.Arn}/*
+            Condition:
+              Bool:
+                aws:SecureTransport: "false"
+
+  # GitHub Actions 使用的身分，只信任本 repo 對應 environment 的 workflow
+  # GitHub 的 OIDC provider 屬於帳戶內另一個專案的 stack，這裡只引用；每個帳戶只能有一個，ARN 是固定的
+  DeployRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: !Sub buyledger-backend-deploy-${Environment}
+      Description: Assumed by the backend deployment workflow of BuyLedger
+      MaxSessionDuration: 3600
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              Federated: !Sub arn:${AWS::Partition}:iam::${AWS::AccountId}:oidc-provider/token.actions.githubusercontent.com
+            Action: sts:AssumeRoleWithWebIdentity
+            Condition:
+              StringEquals:
+                token.actions.githubusercontent.com:aud: sts.amazonaws.com
+                token.actions.githubusercontent.com:sub: !Sub ${GitHubSubjectPrefix}:environment:backend-${Environment}
+      Policies:
+        - PolicyName: deploy
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Sid: UpdateOwnStack
+                Effect: Allow
+                Action:
+                  - cloudformation:CreateChangeSet
+                  - cloudformation:DescribeChangeSet
+                  - cloudformation:DescribeStackEvents
+                  - cloudformation:DescribeStacks
+                  - cloudformation:ExecuteChangeSet
+                  - cloudformation:GetTemplateSummary
+                  - cloudformation:TagResource
+                  - cloudformation:UntagResource
+                  - cloudformation:UpdateTerminationProtection
+                Resource: !Sub arn:${AWS::Partition}:cloudformation:${AWS::Region}:${AWS::AccountId}:stack/buyledger-backend-${Environment}/*
+              # 部署流程從這個 stack 的輸出值取得 bucket 名稱與執行角色
+              - Sid: ReadBootstrapOutputs
+                Effect: Allow
+                Action: cloudformation:DescribeStacks
+                Resource: !Sub arn:${AWS::Partition}:cloudformation:${AWS::Region}:${AWS::AccountId}:stack/buyledger-backend-bootstrap-${Environment}/*
+              # 只查得到訂閱的數量，查不到收件地址
+              - Sid: CountAlarmRecipients
+                Effect: Allow
+                Action: sns:GetTopicAttributes
+                Resource: !Ref AlarmTopic
+              - Sid: PassOwnExecutionRole
+                Effect: Allow
+                Action: iam:PassRole
+                Resource: !GetAtt ExecutionRole.Arn
+                Condition:
+                  StringEquals:
+                    iam:PassedToService: cloudformation.amazonaws.com
+              - Sid: UploadArtifacts
+                Effect: Allow
+                Action: s3:PutObject
+                Resource: !Sub ${ArtifactBucket.Arn}/functions/*
+              # 只能寫入，不能讀取
+              - Sid: WriteOwnSecrets
+                Effect: Allow
+                Action: secretsmanager:PutSecretValue
+                Resource: !Sub arn:${AWS::Partition}:secretsmanager:${AWS::Region}:${AWS::AccountId}:secret:buyledger/backend/${Environment}/*
+              - Sid: RunRateRefresh
+                Effect: Allow
+                Action: lambda:InvokeFunction
+                Resource: !Sub arn:${AWS::Partition}:lambda:${AWS::Region}:${AWS::AccountId}:function:buyledger-backend-${Environment}-refresh-rates
+
+  # 函式角色的權限上限：即使部署的模板給了更大的權限，實際能做的事也不會超過這裡
+  FunctionBoundary:
+    Type: AWS::IAM::ManagedPolicy
+    Properties:
+      ManagedPolicyName: !Sub buyledger-backend-boundary-${Environment}
+      Description: Upper limit of every function role of the BuyLedger backend
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Action: secretsmanager:GetSecretValue
+            Resource: !Sub arn:${AWS::Partition}:secretsmanager:${AWS::Region}:${AWS::AccountId}:secret:buyledger/backend/${Environment}/*
+          - Effect: Allow
+            Action:
+              - dynamodb:GetItem
+              - dynamodb:PutItem
+            Resource: !Sub arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/buyledger-backend-${Environment}-*
+          - Effect: Allow
+            Action:
+              - logs:CreateLogStream
+              - logs:PutLogEvents
+            Resource: !Sub arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:/aws/lambda/buyledger-backend-${Environment}-*:*
+          - Effect: Allow
+            Action: lambda:InvokeFunction
+            Resource: !Sub arn:${AWS::Partition}:lambda:${AWS::Region}:${AWS::AccountId}:function:buyledger-backend-${Environment}-*
+
+  # CloudFormation 更新 stack 時使用的角色，只有 CloudFormation 能擔任
+  # 動作清單取自各資源類型公開的 schema，沒有用到的功能 (例如 KMS、VPC) 不列入
+  ExecutionRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: !Sub buyledger-backend-cloudformation-${Environment}
+      Description: Used by CloudFormation to manage the BuyLedger backend stack
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: cloudformation.amazonaws.com
+            Action: sts:AssumeRole
+            # 公開專案的實際紀錄都有帶這個值，但 AWS 沒有寫明，所以沒帶時不拒絕
+            Condition:
+              StringEqualsIfExists:
+                aws:SourceAccount: !Ref AWS::AccountId
+      Policies:
+        - PolicyName: compute
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Sid: ManageOwnFunctions
+                Effect: Allow
+                Action:
+                  - lambda:AddPermission
+                  - lambda:CreateFunction
+                  - lambda:DeleteFunction
+                  - lambda:DeleteFunctionConcurrency
+                  - lambda:DeleteFunctionEventInvokeConfig
+                  - lambda:GetFunction
+                  - lambda:GetFunctionCodeSigningConfig
+                  - lambda:GetFunctionConfiguration
+                  - lambda:GetFunctionEventInvokeConfig
+                  - lambda:GetFunctionRecursionConfig
+                  - lambda:GetFunctionScalingConfig
+                  - lambda:GetPolicy
+                  - lambda:GetRuntimeManagementConfig
+                  - lambda:ListTags
+                  - lambda:PutFunctionConcurrency
+                  - lambda:PutFunctionEventInvokeConfig
+                  - lambda:RemovePermission
+                  - lambda:TagResource
+                  - lambda:UntagResource
+                  - lambda:UpdateFunctionCode
+                  - lambda:UpdateFunctionConfiguration
+                  - lambda:UpdateFunctionEventInvokeConfig
+                Resource: !Sub arn:${AWS::Partition}:lambda:${AWS::Region}:${AWS::AccountId}:function:buyledger-backend-${Environment}-*
+              - Sid: ReadArtifacts
+                Effect: Allow
+                Action: s3:GetObject
+                Resource: !Sub ${ArtifactBucket.Arn}/functions/*
+              - Sid: ManageOwnSchedule
+                Effect: Allow
+                Action:
+                  - scheduler:CreateSchedule
+                  - scheduler:CreateScheduleGroup
+                  - scheduler:DeleteSchedule
+                  - scheduler:DeleteScheduleGroup
+                  - scheduler:GetSchedule
+                  - scheduler:GetScheduleGroup
+                  - scheduler:ListTagsForResource
+                  - scheduler:TagResource
+                  - scheduler:UntagResource
+                  - scheduler:UpdateSchedule
+                Resource:
+                  - !Sub arn:${AWS::Partition}:scheduler:${AWS::Region}:${AWS::AccountId}:schedule-group/buyledger-backend-${Environment}
+                  - !Sub arn:${AWS::Partition}:scheduler:${AWS::Region}:${AWS::AccountId}:schedule/buyledger-backend-${Environment}/*
+              # 只能管理自己的 API 底下的路由、整合與 stage，不能建立、修改或刪除 API 本身
+              - Sid: ManageOwnRoutes
+                Effect: Allow
+                Action:
+                  - apigateway:DELETE
+                  - apigateway:GET
+                  - apigateway:PATCH
+                  - apigateway:POST
+                  - apigateway:PUT
+                Resource: !Sub arn:${AWS::Partition}:apigateway:${AWS::Region}::/apis/${Api}/*
+        - PolicyName: roles
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              # 建立角色與寫入權限時，角色一定要帶著上面的權限上限
+              - Sid: WriteRolesWithinBoundary
+                Effect: Allow
+                Action:
+                  - iam:CreateRole
+                  - iam:DeleteRolePolicy
+                  - iam:PutRolePermissionsBoundary
+                  - iam:PutRolePolicy
+                Resource: !Sub arn:${AWS::Partition}:iam::${AWS::AccountId}:role/buyledger-backend-${Environment}-*
+                Condition:
+                  StringEquals:
+                    iam:PermissionsBoundary: !Ref FunctionBoundary
+              - Sid: ManageOwnRoles
+                Effect: Allow
+                Action:
+                  - iam:DeleteRole
+                  - iam:GetRole
+                  - iam:GetRolePolicy
+                  - iam:ListAttachedRolePolicies
+                  - iam:ListRolePolicies
+                  - iam:ListRoleTags
+                  - iam:TagRole
+                  - iam:UntagRole
+                  - iam:UpdateAssumeRolePolicy
+                  - iam:UpdateRole
+                  - iam:UpdateRoleDescription
+                Resource: !Sub arn:${AWS::Partition}:iam::${AWS::AccountId}:role/buyledger-backend-${Environment}-*
+              - Sid: PassOwnRoles
+                Effect: Allow
+                Action: iam:PassRole
+                Resource: !Sub arn:${AWS::Partition}:iam::${AWS::AccountId}:role/buyledger-backend-${Environment}-*
+                Condition:
+                  StringEquals:
+                    iam:PassedToService:
+                      - lambda.amazonaws.com
+                      - scheduler.amazonaws.com
+        - PolicyName: data
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Sid: ManageOwnTable
+                Effect: Allow
+                Action:
+                  - dynamodb:CreateTable
+                  - dynamodb:DeleteTable
+                  - dynamodb:DescribeContinuousBackups
+                  - dynamodb:DescribeContributorInsights
+                  - dynamodb:DescribeKinesisStreamingDestination
+                  - dynamodb:DescribeTable
+                  - dynamodb:DescribeTimeToLive
+                  - dynamodb:GetResourcePolicy
+                  - dynamodb:ListTagsOfResource
+                  - dynamodb:TagResource
+                  - dynamodb:UntagResource
+                  - dynamodb:UpdateTable
+                Resource: !Sub arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/buyledger-backend-${Environment}-*
+              # 不含讀取內容的權限：模板只建立空的 secret，內容由部署流程寫入
+              # 資源的 schema 在更新與讀取時列有 GetSecretValue，所以改 secret 的說明或標籤、偵測偏移時可能被拒絕
+              - Sid: ManageOwnSecrets
+                Effect: Allow
+                Action:
+                  - secretsmanager:CreateSecret
+                  - secretsmanager:DeleteSecret
+                  - secretsmanager:DescribeSecret
+                  - secretsmanager:TagResource
+                  - secretsmanager:UntagResource
+                  - secretsmanager:UpdateSecret
+                Resource: !Sub arn:${AWS::Partition}:secretsmanager:${AWS::Region}:${AWS::AccountId}:secret:buyledger/backend/${Environment}/*
+        - PolicyName: monitoring
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Sid: ManageOwnLogs
+                Effect: Allow
+                Action:
+                  - logs:CreateLogGroup
+                  - logs:DeleteDataProtectionPolicy
+                  - logs:DeleteLogGroup
+                  - logs:DeleteMetricFilter
+                  - logs:DescribeMetricFilters
+                  - logs:GetDataProtectionPolicy
+                  - logs:ListTagsForResource
+                  - logs:PutMetricFilter
+                  - logs:PutRetentionPolicy
+                  - logs:TagResource
+                  - logs:UntagResource
+                Resource:
+                  - !Sub arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:/aws/lambda/buyledger-backend-${Environment}-*
+                  - !Sub arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:/aws/lambda/buyledger-backend-${Environment}-*:*
+              - Sid: ManageOwnAlarms
+                Effect: Allow
+                Action:
+                  - cloudwatch:DeleteAlarms
+                  - cloudwatch:ListTagsForResource
+                  - cloudwatch:TagResource
+                  - cloudwatch:UntagResource
+                Resource: !Sub arn:${AWS::Partition}:cloudwatch:${AWS::Region}:${AWS::AccountId}:alarm:buyledger-backend-${Environment}-*
+              # 警報只能通知自己環境的 topic，不能觸發正式環境或其他專案的動作
+              - Sid: WriteAlarmsForOwnTopic
+                Effect: Allow
+                Action: cloudwatch:PutMetricAlarm
+                Resource: !Sub arn:${AWS::Partition}:cloudwatch:${AWS::Region}:${AWS::AccountId}:alarm:buyledger-backend-${Environment}-*
+                Condition:
+                  ForAllValues:StringEquals:
+                    cloudwatch:AlarmActions: !Ref AlarmTopic
+              # 只列出名稱與設定；logs 的三個動作不支援限制到單一資源
+              - Sid: ListForStatusChecks
+                Effect: Allow
+                Action:
+                  - cloudwatch:DescribeAlarms
+                  - logs:DescribeIndexPolicies
+                  - logs:DescribeLogGroups
+                  - logs:DescribeResourcePolicies
+                Resource: "*"
+
+  # stage 會帶有 stack 的標籤，建立與更新時需要這兩個動作；只在這個 API 的 stage 有效
+  # 它們列在 CloudFormation 的資源 schema，但不在 IAM 的動作清單，所以獨立成一個資源並略過 cfn-lint 的動作名稱檢查
+  # 不可以為了通過檢查而移除：少了它們，第一次部署會在建立 stage 時被拒絕
+  StageTaggingPolicy:
+    Type: AWS::IAM::RolePolicy
+    Metadata:
+      cfn-lint:
+        config:
+          ignore_checks: [W3037]
+    Properties:
+      RoleName: !Ref ExecutionRole
+      PolicyName: stage-tagging
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Action:
+              - apigateway:TagResource
+              - apigateway:UntagResource
+            Resource:
+              - !Sub arn:${AWS::Partition}:apigateway:${AWS::Region}::/apis/${Api}/stages
+              - !Sub arn:${AWS::Partition}:apigateway:${AWS::Region}::/apis/${Api}/stages/*
+          # 標籤的路徑帶有編碼過的 ARN，實際的錯誤訊息裡兩種寫法都有
+          - Effect: Allow
+            Action:
+              - apigateway:DELETE
+              - apigateway:GET
+              - apigateway:POST
+              - apigateway:PUT
+            Resource:
+              - !Sub arn:${AWS::Partition}:apigateway:${AWS::Region}::/tags/arn%3A${AWS::Partition}%3Aapigateway%3A${AWS::Region}%3A%3A%2Fapis%2F${Api}%2Fstages%2F*
+              - !Sub arn:${AWS::Partition}:apigateway:${AWS::Region}::/tags/arn%3A${AWS::Partition}%3Aapigateway%3A${AWS::Region}%3A%3A%2Fv2%2Fapis%2F${Api}%2Fstages%2F*
+
+Outputs:
+  # 部署腳本需要這份模板的新內容時，把這裡與 scripts/bootstrap-outputs.sh 的版本一起加 1
+  Version:
+    Description: Version of this template, compared by the deployment workflow
+    Value: "1"
+  ApiId:
+    Value: !Ref Api
+  ApiEndpoint:
+    Description: Base URL of the API, never printed by the deployment workflow
+    Value: !GetAtt Api.ApiEndpoint
+  AlarmTopicArn:
+    Description: Topic to subscribe to in order to receive the alarms
+    Value: !Ref AlarmTopic
+  DeployRoleArn:
+    Description: Value of the GitHub environment secret AWS_DEPLOY_ROLE_ARN
+    Value: !GetAtt DeployRole.Arn
+  ExecutionRoleArn:
+    Description: Role that CloudFormation uses to update the backend stack
+    Value: !GetAtt ExecutionRole.Arn
+  ArtifactBucketName:
+    Description: Bucket that holds the function packages
+    Value: !Ref ArtifactBucket

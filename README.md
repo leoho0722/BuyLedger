@@ -20,10 +20,12 @@
 BuyLedger (repo)/
 ├── .github/                              # 版本庫層級自動化 (CI workflow)
 │   ├── actions/setup-shared-build/       # 各 job 共用的步驟：安裝 JDK、還原 Gradle 與 Kotlin/Native 快取、關閉 Gradle 常駐
-│   └── workflows/ci.yml                  # iOS 單元測試與共用模組測試 (push / PR 依改動的檔案決定要跑的測試，手動觸發時全部執行)
+│   └── workflows/
+│       ├── ci.yml                        # iOS 單元測試、共用模組測試與後端檢查 (push / PR 依改動的檔案決定要跑的測試，手動觸發時全部執行)
+│       └── backend-deploy.yml            # 後端部署：測試環境自動，正式環境由開發者核准
 ├── .claude/                              # AI 協作設定：rules/ (依目錄載入的規則)、skills/
 ├── .archify/                             # 整體與各 Feature 的架構圖 (HTML) 與繪製來源
-├── apps/                                 # 可部署單元 (每個平台一個子目錄)
+├── apps/                                 # 可部署單元 (每個平台或後端服務一個子目錄)
 │   ├── ios/                              # Apple 平台 App (iOS / iPadOS)
 │   │   ├── BuyLedger.xcodeproj/          # Xcode 專案；project.xcproj (JSON 格式) 提交、xcuserdata/ 不提交
 │   │   ├── BuyLedger/                    # App source root (App / Core / Features / Shared / Resources)
@@ -31,6 +33,11 @@ BuyLedger (repo)/
 │   │   ├── BuyLedgerTests/               # 單元測試 + swift-snapshot-testing baseline
 │   │   ├── BuyLedgerUITests/             # UI 與啟動畫面測試
 │   │   └── scripts/                      # 打包上傳 TestFlight、盤點舊資料庫、建置時編譯共用模組的腳本
+│   ├── backend/                          # App 使用的後端 (Go，在 AWS Lambda 執行)
+│   │   ├── cmd/                          # 兩個 Lambda 函式 (回應 App 的請求、定時更新匯率) 與部署後的實測程式
+│   │   ├── infra/                        # AWS 資源的 CloudFormation 模板
+│   │   ├── internal/                     # App Check 驗證、匯率、模型選單、Key 的讀取與加密
+│   │   └── scripts/                      # 部署流程使用的腳本
 │   └── android/                          # (未來，尚未建立) Android App
 ├── shared/                               # 跨平台共享內容，同時是獨立的 Gradle build (Kotlin Multiplatform)
 │   ├── core-model/                       # 領域值型別與基礎介面
@@ -39,22 +46,24 @@ BuyLedger (repo)/
 │   ├── bridge/                           # 依賴組裝與 Swift 入口，Swift 只看得到這裡公開的內容
 │   ├── interop-probe/                    # 驗證 Kotlin 與 Swift 互通的實驗程式，只編進 Debug
 │   ├── build-logic/                      # 各模組共用的建置設定與檢查
+│   ├── backend-contract/                 # App 與後端的契約：路由、錯誤代碼與兩邊測試共用的 JSON 樣本
 │   ├── parity-support/                   # 讀取與比對對照資料的測試程式，編進各模組的測試
 │   └── fixtures/                         # 兩個平台的對照資料：parity/ 是公式與寫入結果，dataset/ 是帳本 checksum，說明見各目錄的 README.md
 ├── openspec/                             # Spectra 規格與變更提案
 └── assets/                               # README 圖片等共用素材
 ```
 
-**佈局契約**：可部署單元放 `apps/<platform>/`，跨平台共享內容放 `shared/`，管轄所有平台的 `openspec/`、`assets/`、`.github/` 留在根目錄。尚未動工的平台 (如 `apps/android`) 只在文件中保留位置，動工時才建立目錄，repo 不放 stub。
+**佈局契約**：可部署單元 (平台 App 與後端服務) 各自放在 `apps/` 底下的一個目錄，跨平台共享內容放 `shared/`，管轄所有平台的 `openspec/`、`assets/`、`.github/` 留在根目錄。尚未動工的平台 (如 `apps/android`) 只在文件中保留位置，動工時才建立目錄，repo 不放 stub。
 
 ## 平台導覽
 
 | 平台 | 位置 | 開發指南 |
 | --- | --- | --- |
 | Apple (iOS / iPadOS) | `apps/ios/` | [apps/ios/README.md](apps/ios/README.md)：技術棧、環境設定、build / test、CI、發佈、架構速覽 |
+| 後端 | `apps/backend/` | [apps/backend/README.md](apps/backend/README.md)：開發與測試、環境變數、log、部署與操作手冊 |
 | Android | `apps/android/` | (未來，尚未建立) |
 
-共用模組的開發指南見 [shared/README.md](shared/README.md)：JDK 與 Android SDK 需求、build / test、模組分層、Swift 介面摘要。建置 iOS App 也需要其中的 JDK。
+共用模組的開發指南見 [shared/README.md](shared/README.md)：JDK 與 Android SDK 需求、build / test、模組分層、Swift 介面摘要。建置 iOS App 也需要其中的 JDK。App 與後端之間的契約見 [shared/backend-contract/README.md](shared/backend-contract/README.md)。
 
 各平台與 shared 模組的 AI 協作硬規則見該目錄的 `CLAUDE.md` (如 `apps/ios/CLAUDE.md`)，只涉特定子目錄的規則在 `.claude/rules/`；跨平台通用規範見根目錄 [`CLAUDE.md`](CLAUDE.md)。
 
