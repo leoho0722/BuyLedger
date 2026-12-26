@@ -50,10 +50,8 @@ extension AppCoordinatorReferenceScanner {
     /// - Parameter source: 要掃描的 Swift 原始碼
     /// - Returns: 命中的行號，從 1 起算
     static func referenceLines(in source: String) -> [Int] {
-        var mode = SwiftSourceStripping.StripMode.normal
         var lines: [Int] = []
-        for (index, rawLine) in source.components(separatedBy: "\n").enumerated() {
-            let code = SwiftSourceStripping.stripCommentsAndStrings(from: rawLine, mode: &mode)
+        for (index, code) in SwiftSourceStripping.strippedLines(of: source).enumerated() {
             if code.range(of: typeNamePattern, options: .regularExpression) != nil {
                 lines.append(index + 1)
             }

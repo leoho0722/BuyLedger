@@ -104,9 +104,7 @@ private extension FeatureCoordinatorReferenceScanner {
     /// - Parameter source: Swift 原始碼
     /// - Returns: 只剩程式碼的內容
     static func strippedCode(of source: String) -> String {
-        var mode = SwiftSourceStripping.StripMode.normal
-        return source.components(separatedBy: "\n")
-            .map { SwiftSourceStripping.stripCommentsAndStrings(from: $0, mode: &mode) }
+        SwiftSourceStripping.strippedLines(of: source)
             .joined(separator: "\n")
     }
 

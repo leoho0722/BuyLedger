@@ -235,6 +235,8 @@ private extension MigrationOwnershipScanTests {
             as: (Substring, Substring?).self
         )
         return sources
+            // 先以名稱篩選，不含名稱的檔案不可能有呼叫
+            .filter { $0.value.contains(name) }
             .flatMap { path, source in
                 source.matches(of: call)
                     .filter { $0.output.1 == nil }

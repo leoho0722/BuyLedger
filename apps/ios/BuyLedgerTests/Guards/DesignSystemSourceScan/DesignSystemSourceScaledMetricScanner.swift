@@ -125,9 +125,7 @@ private extension DesignSystemSourceScaledMetricScanner {
     /// - Parameter source: 待剝除的完整原始碼
     /// - Returns: 移除註解與字串內容的原始碼
     static func strippedText(of source: String) -> String {
-        var mode = DesignSystemSourceLexer.StripMode.normal
-        return source.components(separatedBy: "\n")
-            .map { DesignSystemSourceLexer.stripCommentsAndStrings(from: $0, mode: &mode) }
+        DesignSystemSourceLexer.strippedLines(of: source)
             .joined(separator: "\n")
     }
 

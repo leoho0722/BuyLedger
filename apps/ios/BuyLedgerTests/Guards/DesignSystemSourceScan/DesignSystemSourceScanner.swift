@@ -159,12 +159,9 @@ extension DesignSystemSourceScanner {
         shouldHonorExemptions: Bool
     ) -> [Int] {
         var lineNumbers: [Int] = []
-        var stripMode = DesignSystemSourceLexer.StripMode.normal
-        for (index, rawLine) in source.components(separatedBy: "\n").enumerated() {
-            let stripped = DesignSystemSourceLexer.stripCommentsAndStrings(
-                from: rawLine,
-                mode: &stripMode
-            )
+        let rawLines = source.components(separatedBy: "\n")
+        let strippedLines = DesignSystemSourceLexer.strippedLines(of: source)
+        for (index, (rawLine, stripped)) in zip(rawLines, strippedLines).enumerated() {
             guard lineViolates(pattern, in: stripped) else {
                 continue
             }

@@ -8,7 +8,13 @@
 import Foundation
 
 /// 逐行剝除註解與字串，供設計系統與清單快照守門共用
-enum DesignSystemSourceLexer {}
+enum DesignSystemSourceLexer {
+
+    // MARK: - Properties
+
+    /// 已剝除註解與字串的原始碼
+    private static let strippedLinesCache = SourceScanCache<[String]>()
+}
 
 // MARK: - Nested Types
 
@@ -31,6 +37,18 @@ extension DesignSystemSourceLexer {
 // MARK: - Internal Method
 
 extension DesignSystemSourceLexer {
+
+    /// 逐行移除整份原始碼的註解與字串，同一份內容只處理一次
+    ///
+    /// - Parameter source: 原始碼內容
+    /// - Returns: 移除註解與字串後的每一行，行號與原始碼相同
+    static func strippedLines(of source: String) -> [String] {
+        strippedLinesCache.value(for: source) { source in
+            var mode = StripMode.normal
+            return source.components(separatedBy: "\n")
+                .map { stripCommentsAndStrings(from: $0, mode: &mode) }
+        }
+    }
 
     /// 逐個 Unicode 碼位剝除 `//` 行註解、非巢狀區塊註解與單行、多行一般字串
     ///
