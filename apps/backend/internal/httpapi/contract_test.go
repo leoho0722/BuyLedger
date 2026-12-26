@@ -194,6 +194,34 @@ func TestUnknownErrorSampleUsesAnUnpublishedCode(t *testing.T) {
 	}
 }
 
+// 後端只發放 access_token；另外兩份樣本讓已安裝的 App 日後遇到別的種類時也能正確處理
+func TestCredentialSamplesCoverEveryType(t *testing.T) {
+	readme := string(contracttest.Load(t, "README.md"))
+	for name, kind := range map[string]string{
+		"ai-credentials.json": "access_token", "ai-credentials-api-key.json": "api_key", "ai-credentials-unknown-type.json": "",
+	} {
+		var sample struct {
+			CredentialType string
+			ExpiresAfter   int64
+		}
+		if err := json.Unmarshal(contracttest.Load(t, name), &sample); err != nil {
+			t.Fatal(err)
+		}
+		if sample.ExpiresAfter < 300 {
+			t.Errorf("%s 的 expiresAfter 是 %d，至少要 300", name, sample.ExpiresAfter)
+		}
+		if kind != "" && (sample.CredentialType != kind || !strings.Contains(readme, "| `"+kind+"` |")) {
+			t.Errorf("%s 的種類是 %q，應為 README 列出的 %q", name, sample.CredentialType, kind)
+		}
+		if kind == "" && (sample.CredentialType == "" || strings.Contains(readme, "`"+sample.CredentialType+"`")) {
+			t.Errorf("%s 的種類 %q 應該是還沒有公布的", name, sample.CredentialType)
+		}
+		if !strings.Contains(readme, "]("+name+")") {
+			t.Errorf("README 沒有列出 %s", name)
+		}
+	}
+}
+
 // README 的錯誤代碼表是用戶端的依據，要和程式相同
 //
 // 只改 Markdown 的提交不會執行後端檢查，改壞表格要到下一次檢查才會發現
