@@ -57,6 +57,7 @@ class OrderListCategoryRulesTest {
     private fun exampleLists(): List<OrderListCategoryList> =
         listOf(ongoing("3C", "美妝", "零食"), closed("保健", "食品", "書籍", "精品"))
 
+    // spectra-scenario: order-category-filter / Categories are grouped by ongoing campaigns / grouping from orders and campaigns
     /** 驗證進行中開團的訂單用到的類別歸入進行中，已過結單日的開團不算 */
     @Test
     fun orderCategoryLists_開團範例_依開團狀態分組() {

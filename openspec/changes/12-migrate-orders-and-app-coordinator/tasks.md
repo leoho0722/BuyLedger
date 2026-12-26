@@ -173,3 +173,8 @@ KMP 遷移第 12 個 change (Phase 4 最後一段)，在 `kmp/phase-4-shared-pre
   - spectra-exclude: ui-test-support-layer / Tests read as flows | 撰寫 UI 測試的規則：測試檔裡有沒有直接查詢元素是原始碼的寫法，執行結果看不出差別，由審查確認
   - spectra-exclude: ui-test-support-layer / Entering a root destination has one shape | 撰寫 UI 測試的規則：不同資料夾的測試是否都走同一個進入點是原始碼的寫法，執行時觀察不到，由審查確認
   - spectra-exclude: ui-test-support-layer / A Given step chains page object calls in a private helper | 撰寫 UI 測試的規則：前置步驟的 private helper 是否只串接 Page Object 呼叫、沒有重寫切分頁與等待，是原始碼的寫法，執行時觀察不到，由審查確認
+  - spectra-exclude: control-touch-target / Enlarged hit region does not alter layout / measured controls | 放大之前的尺寸是歷史量測值，現在沒有可以對照的版面
+  - spectra-exclude: gesture-and-target-affordance / Each chip is independently tappable / measured chips before consolidation | 統一元件之前的尺寸是歷史量測值，現在沒有可以對照的版面
+  - spectra-exclude: order-photo-attachments / Swiping navigates between photos in stored order / swipe boundaries | 換頁與停在第一張、最後一張都由系統的分頁捲動提供，App 只決定照片的順序，順序由同一情境的 UI 測試驗證
+  - spectra-exclude: persistence-error-contract / A persistence-only service exposes the persistence error type / Fetching orders through the service | 函式簽名宣告的錯誤型別由編譯器檢查
+  - spectra-exclude: test-guard-effectiveness / Batch snapshot run passes at any time of day / editor sections and how each is guarded | 列出各區段由哪一種測試守護，是撰寫測試的規定，由審查確認

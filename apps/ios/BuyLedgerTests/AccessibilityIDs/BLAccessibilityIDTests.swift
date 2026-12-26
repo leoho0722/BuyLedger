@@ -12,6 +12,7 @@ import Testing
 /// `BLAccessibilityID` 的單元測試
 struct BLAccessibilityIDTests {
 
+    // spectra-scenario: ui-test-element-identity / Enumeration-backed chip / identifier shapes by collection kind
     /// 驗證 `option` 把鍵值原樣接在前綴後，中間以點號分隔
     @Test
     func option_給定前綴與鍵值_以點號串接() {

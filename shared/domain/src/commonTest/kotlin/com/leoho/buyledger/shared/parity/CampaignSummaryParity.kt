@@ -22,6 +22,7 @@ internal object CampaignSummaryParity :
 
     // spectra-scenario: condition-readability / Delivery status membership is centralized
     // spectra-scenario: condition-readability / Targeted rules agree with the truth table
+    // spectra-scenario: condition-readability / Targeted rules agree with the truth table / Targeted rule truth table
     /**
      * 以 [CampaignSummary.of] 彙總開團的分貨與結算
      *

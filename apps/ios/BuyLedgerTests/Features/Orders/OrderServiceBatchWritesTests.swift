@@ -13,6 +13,7 @@ import Testing
 /// `OrderService` 的單元測試，涵蓋單筆儲存與批次更新狀態，只更新指定的訂單，其餘欄位與照片保持不變
 struct OrderServiceBatchWritesTests {
 
+    // spectra-scenario: persistence-error-contract / Successful persistence behavior remains unchanged / Successful order update
     /// 驗證 `saveOrder` 更新完整欄位時，所有欄位都寫入新值，照片仍是既有的那一組
     ///
     /// - Throws: 寫入或讀取失敗時丟出 `.saveFailed(underlying:)` 或 `.fetchFailed(underlying:)`；

@@ -494,6 +494,7 @@ class OrderEditStoreDialogTest {
     // spectra-scenario: order-photo-attachments / Failed items are skipped and reported
     // spectra-scenario: order-photo-attachments / A fully successful import reports nothing
     // spectra-scenario: order-photo-attachments / A later import clears the previous report
+    // spectra-scenario: order-photo-attachments / A later import clears the previous report / import outcome by picked items
     /** 驗證處理失敗的張數只反映最近一批 */
     @Test
     fun photos_部分失敗_回報最近一批的失敗張數() = orderEditTest {

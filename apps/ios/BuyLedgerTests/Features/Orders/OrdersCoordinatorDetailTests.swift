@@ -141,6 +141,7 @@ struct OrdersCoordinatorDetailTests {
     }
 
     // spectra-scenario: navigation-path-integrity / Filtering retains or clears the current order deterministically
+    // spectra-scenario: navigation-path-integrity / Filtering retains or clears the current order deterministically / selection after a filter update
     /// 驗證篩選排除詳情的訂單時，等清單完成這次更新才收合
     @Test("篩選排除詳情的訂單時延後一個動作才收合")
     func receive_篩選排除詳情的訂單_延後才收合() async {

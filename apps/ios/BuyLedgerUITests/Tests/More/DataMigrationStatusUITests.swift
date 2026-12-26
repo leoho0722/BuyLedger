@@ -70,6 +70,7 @@ final class DataMigrationStatusUITests: BLUITestCase {
         XCTAssertEqual(status.countText(of: "order"), "原本的資料庫 3，新資料庫 3")
     }
 
+    // spectra-scenario: honest-state-feedback / Launch failure is distinguished from screen load failure / failure scope resolution
     // spectra-scenario: ui-test-launch-harness / A test that needs an aborted switch
     /// 驗證空間不足而沒有切換時顯示阻擋畫面，沒有任何帳本分頁，狀態頁入口打得開並顯示相同的原因
     ///

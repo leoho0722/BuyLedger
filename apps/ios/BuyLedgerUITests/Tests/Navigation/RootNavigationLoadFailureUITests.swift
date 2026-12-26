@@ -14,6 +14,7 @@ final class RootNavigationLoadFailureUITests: BLUITestCase {
     // spectra-scenario: ui-test-launch-harness / Injected failure surfaces the failure view
     // spectra-scenario: honest-state-feedback / Switching tabs after a load failure does not start a reload loop
     // spectra-scenario: honest-state-feedback / Launch failure is distinguished from screen load failure
+    // spectra-scenario: honest-state-feedback / Launch failure is distinguished from screen load failure / failure scope resolution
     /// 驗證訂單每次讀取失敗時，依序切換分頁後訂單、總覽與分析持續顯示失敗訊息且不再載入
     ///
     /// - Throws: 切換分頁失敗，或任一頁的失敗畫面未出現、取樣期間狀態不穩定時丟出測試錯誤

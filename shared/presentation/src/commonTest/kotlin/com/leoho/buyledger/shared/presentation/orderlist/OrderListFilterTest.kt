@@ -956,6 +956,7 @@ class OrderListFilterTest {
     // spectra-scenario: condition-readability / Existing invalid and boundary inputs remain unchanged
     // spectra-scenario: condition-readability / Existing invalid and boundary inputs remain unchanged / Boundary outputs
     // spectra-scenario: condition-readability / Targeted rules agree with the truth table
+    // spectra-scenario: condition-readability / Targeted rules agree with the truth table / Targeted rule truth table
     // spectra-scenario: order-category-filter / A selection whose categories disappear is kept until cleared
     // spectra-scenario: condition-readability / Active filter state is named
     /** 驗證日期、類別與付款方式任一項不是全部時視為有篩選，搜尋與狀態不算 */

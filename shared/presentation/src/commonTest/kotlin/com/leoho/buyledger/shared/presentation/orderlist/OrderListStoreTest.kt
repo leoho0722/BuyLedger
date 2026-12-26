@@ -683,6 +683,7 @@ class OrderListStoreTest {
         expectOutputs(OrderListOutput.DatePeriodExcluded(listOf("A")))
     }
 
+    // spectra-scenario: navigation-path-integrity / Date context refresh clears an order excluded by a date filter / current order after a date context refresh
     // spectra-scenario: navigation-path-integrity / The list updates its date context when it appears
     /** 驗證跨月後清單再次出現時更新日期脈絡，只通知這次才被排除的訂單，更新前就被狀態排除的不通知 */
     @Test

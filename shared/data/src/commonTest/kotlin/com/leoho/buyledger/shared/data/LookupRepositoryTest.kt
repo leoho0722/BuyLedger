@@ -30,7 +30,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlinx.coroutines.test.runTest
 
-/** 對照檔沒有的行為：讀取失敗、復原，以及名稱只差 Unicode 寫法；其餘由 `RepositoryScenariosParity` 驗證 */
+/** 對照檔沒有的行為：讀取失敗、復原、多筆訂單一起重算，以及名稱只差 Unicode 寫法；其餘由 `RepositoryScenariosParity` 驗證 */
 class LookupRepositoryTest {
 
     /** 無卡付款的付款方式分類 */
@@ -168,6 +168,39 @@ class LookupRepositoryTest {
         // Then
         assertEquals(emptyList(), catalog.feeItems)
         assertEquals(emptyList(), catalog.orderSourceInfos.single().fees)
+    }
+
+    // endregion
+
+    // region 多筆訂單一起重算
+
+    // spectra-scenario: lookup-management / Recomputation reads the orders stored when the write runs
+    // spectra-scenario: lookup-management / Recomputation reads the orders stored when the write runs / orders not yet loaded into memory
+    /** 驗證取消付款方式的無卡分類時，已存的每一筆訂單都清除無卡折抵與補款，不需要先讀出訂單 */
+    @Test
+    fun applyPaymentMethodEdit_取消無卡分類_已存的每筆訂單都清除無卡金額() = runTest {
+        // Given
+        val ledger = makeMemoryLedger()
+        val method = PaymentMethodInfo("無卡", cardless)
+        val amounts = mapOf("A0001" to 100, "A0002" to 50)
+        val orders = amounts.map { (id, amount) ->
+            makeOrder(id).copy(
+                paymentMethod = method.name,
+                cardlessDeductionAmount = amount.toBigDecimal(),
+                cardlessSupplementAmount = amount.toBigDecimal(),
+            )
+        }
+        ledger.insert(makeCatalog("名稱").copy(paymentMethods = listOf(method)), *orders.toTypedArray())
+
+        // When
+        val count = ledger.lookups.countOrders(method.name).valueOrFail()
+        val outcome = ledger.lookups.applyPaymentMethodEdit(method, method.name, noFlags).valueOrFail()
+
+        // Then
+        val result = assertIs<PaymentMethodEditResult.Written>(outcome)
+        assertEquals(2, count)
+        assertEquals(amounts.keys.map { makeOrder(it).copy(paymentMethod = method.name) }, ledger.fetchOrders())
+        assertEquals(listOf(PaymentMethodInfo(method.name, noFlags)), result.catalog.paymentMethods)
     }
 
     // endregion

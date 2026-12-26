@@ -380,6 +380,7 @@ class OrderListDataTest {
     }
 
     // spectra-scenario: navigation-path-integrity / Date context refresh clears an order excluded by a date filter
+    // spectra-scenario: navigation-path-integrity / Date context refresh clears an order excluded by a date filter / current order after a date context refresh
     /** 驗證日期脈絡更新但沒有多排除訂單時不通知：全部時間跨月、本月同月跨日、原本就被狀態排除 */
     @Test
     fun receivingData_沒有多排除訂單_不通知() {
