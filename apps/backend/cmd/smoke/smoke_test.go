@@ -271,7 +271,8 @@ func TestCredentialIsConfirmedWithTheProvider(t *testing.T) {
 }
 
 func TestUnansweredConfirmationIsNotAFailure(t *testing.T) {
-	for _, category := range failure.TemporaryCategories {
+	// 直接寫出名稱：用程式的清單當預期值時，清單少了一種也看不出來
+	for _, category := range []string{"provider-unavailable", "timeout", "unreachable"} {
 		s, output, _ := newSmoke(t, &backend{})
 		s.confirm = func(context.Context, string) error { return failure.New(category, nil) }
 		if err := s.run(context.Background()); err != nil {

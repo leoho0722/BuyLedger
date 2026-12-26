@@ -239,7 +239,7 @@ Secret 的內容就是 Key 本身，不是 JSON，不含空白與換行。
    aws iam get-outbound-web-identity-federation-info
    ```
 
-6. **Anthropic (尚未演練)**：需要組織的 admin 角色。每個環境各做一次，issuer 兩個環境共用，只登記一次。
+6. **Anthropic (尚未演練)**：需要組織的 admin 角色。每個環境各做一次。issuer 兩個環境共用，名稱在組織內不能重複，第二個環境要沿用已登記的那一個，怎麼在精靈選取還沒有確認過。
    1. 建立只給這個環境使用的工作區，並確認三件事，發放期間都要一直成立：**工作區沒有其他用途、設好每月花費上限與通知、選單以外的模型群組速率上限是 0**。token 會發給 App，也就可能被取出，能用掉多少由這三件事限制。速率上限約 1 小時後才生效。
    2. 在 Workload identity 頁面選 Connect workload → AWS。精靈會一次建立 issuer (上一步的網址)、這個環境專用的 service account 與規則。service account 只加入這個環境的工作區。
    3. 規則的每一欄都照下表填，畫面預填的權限與期限不是我們要的：
@@ -256,6 +256,7 @@ Secret 的內容就是 Key 本身，不是 JSON，不含空白與換行。
    4. 精靈最後會等待第一次換發，最多 15 分鐘。還沒部署時一定等不到，可以直接離開，建立的東西都會保留。
    5. 記下規則的識別碼 (`fdrl_` 開頭)，下一步要輸入。
    6. 再逐項核對一次規則，尤其是工作區：綁錯工作區時照樣換得到 token，部署的檢查看不出來，但花費上限不會生效。
+   7. 確認 service account 已加入這個環境的工作區，沒有時手動加入，否則換不到 token。
 7. **secret**：在每個 environment 的 Environment secrets 輸入。不要放在 repository secrets，那裡任何 workflow 都讀得到，也不受核准限制。
 
    | 名稱 | `backend-test` | `backend-production` | 內容 |
@@ -409,12 +410,12 @@ iOS App 目前也內建 ExchangeRate-API 的 Key，可能和後端用的是同�
 
 | 分類 | 處理 |
 | --- | --- |
-| `exchange-rejected` | 刻意暫停時屬於正常，不要改設定。其他情況到 Anthropic 的 Workload identity 頁面查看 authentication history：`match_subject_prefix` 是規則的身分和函式的角色不符，改過 `ApiRole` 的名稱時要建立新的規則；完全沒有紀錄時，通常是 `ANTHROPIC_FEDERATION_RULE_ID` 或 `ANTHROPIC_ORGANIZATION_ID` 填錯 |
+| `exchange-rejected` | 刻意暫停時屬於正常，不要改設定。其他情況到 Anthropic 的 Workload identity 頁面查看 authentication history：`match_subject_prefix` 是規則的身分和函式的角色不符，改過 `ApiRole` 的名稱時要建立新的規則；service account 沒有加入規則的工作區時也換不到；完全沒有紀錄時，通常是 `ANTHROPIC_FEDERATION_RULE_ID` 或 `ANTHROPIC_ORGANIZATION_ID` 填錯 |
 | `wrong-scope`、`short-lifetime` | 規則的權限或期限和第一次設定第 6 步的表不同。規則已經設成 3600 仍出現 `short-lifetime` 時，是 JWT 的期限太短，從程式查起 |
 | `credential-rejected` | 換得到 token，但 Anthropic 不接受它。確認規則的工作區，以及 service account 還在這個工作區 |
 | `federation-disabled` | 執行第一次設定的第 5 步 |
 | `access-denied` | 函式的角色不能簽發 JWT。確認 `bootstrap.yaml` 已部署最新的版本 |
-| `session-too-short` | 函式的 AWS 憑證剩不到 30 分鐘，重新執行一次。一再發生時要縮短 JWT 的期限：程式與 `ApiRole` 一起改，`FunctionBoundary` 維持原值，它也套用在執行中的舊版 |
+| `session-too-short` | 函式的 AWS 憑證剩不到 30 分鐘，重新執行一次。一再發生時要縮短 JWT 的期限：token 的期限最多是它的兩倍，所以規則的期限、更新的門檻與檢查要求的 3,500 秒也要一起縮短，先修改規格再改程式與 `ApiRole`。`FunctionBoundary` 維持原值，它也套用在執行中的舊版 |
 | `malformed-token`、`aws-…`、`panic`、`unknown`、`internal` | 程式的問題或 Anthropic 改了格式，從 log 與程式查起 |
 | `無法判斷` | 函式逾時或沒有正常回應，看 `api` 函式的 log |
 | `cloud-unavailable`、`exchange-unavailable`、`provider-unavailable`、`timeout`、`unreachable` | AWS 或 Anthropic 暫時不能用，部署照常成功，摘要寫明**還沒有驗證**。之後重新執行一次來確認 |
